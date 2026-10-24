@@ -16,10 +16,26 @@ lemmas:
 * it stops at `pure`, leaving `Q x f orc []` (with `Q` accumulated from the
   memory events).
 -/
-import JuicySteak.Proc.TFin
+import JuicySteak.Proc.Gpr
 import JuicySteak.Proc.WalkSimp
 
+/-- Evaluate closed `Bool`/`Nat`/`Int`/`BitVec` subterms of the goal and hypotheses. -/
+syntax "twalk_fold" : tactic
+/-- Normalise Sail idioms (the `twalk_simp` set plus Boolean logic). -/
+syntax "twalk_norm" : tactic
+
+register_option twalk.trace : Bool := {
+  defValue := false
+  descr := "print each twalk step (and decided condition) to stderr while walking" }
+
 namespace JuicySteak.Proc.TWalk
+
+/-- Append a line to `$TWALK_LOG` (default `/tmp/twalk.log`); stderr is
+captured during elaboration, so live progress goes to a file. -/
+def traceLine (s : String) : IO Unit := do
+  let p := (← IO.getEnv "TWALK_LOG").getD "/tmp/twalk.log"
+  let h ← IO.FS.Handle.mk p .append
+  h.putStrLn s; h.flush
 
 open Lean Meta Elab Tactic
 open Sail Sail.ArchSem
@@ -77,16 +93,25 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
       for i in [0:mi.numDiscrs] do
         let j := mi.getFirstDiscrPos + i
         let d := args[j]!
-        let d' ← match Lean.Kernel.whnf (← getEnv) (← getLCtx) d with
+        let isBool := (← whnfR (← inferType d)).isConstOf ``Bool
+        -- full evaluation of a symbolic bit-vector term can diverge (`2^w`, …)
+        let d' ← if d.hasFVar && !isBool then whnfR d else
+          match Lean.Kernel.whnf (← getEnv) (← getLCtx) d with
           | .ok r => pure r | .error _ => whnf d
         if d'.isConstOf ``Bool.true || d'.isConstOf ``Bool.false then
           if d' != d then changed := true; args' := args'.set! j d'
-        else if (← whnfR (← inferType d)).isConstOf ``Bool then
+        else if isBool then
           return (e, some (.disc d))
         else if d' != d && (d'.getAppFn.isConst &&
             ((← getEnv).find? d'.getAppFn.constName!).any (·.isCtor)) then
           changed := true; args' := args'.set! j d'
       let e2 := mkAppN fn args'
+      -- a symbolic bit-vector discriminant against literal patterns: deciding
+      -- `x = lit` by evaluation diverges, so it is normalised instead
+      for i in [0:mi.numDiscrs] do
+        let d := args'[mi.getFirstDiscrPos + i]!
+        if d.hasFVar && (← whnfR (← inferType d)).isAppOfArity ``BitVec 1 then
+          return (e2, some (.disc d))
       match ← withTransparency .all <| Meta.reduceMatcher? e2 with
       | ReduceMatcherResult.reduced e' => return ← hnfHead e' (fuel - 1)
       | _ =>
@@ -109,31 +134,64 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
 
 /-! ## Register reads -/
 
-/-- Resolve `f r` through the write tower and the hypotheses. Returns the
-value and a proof of `f r = v`. -/
+/-- A proof of `NotGpr r` for a closed register `r`, if it holds. -/
+def notGprProof (r : Lean.Expr) : MetaM (Option Lean.Expr) := do
+  if r.hasFVar || r.hasMVar then return none
+  let p := mkApp (mkConst ``NotGpr) r
+  let inst ← synthInstance (mkApp (mkConst ``Decidable) p)
+  match ← decideClosed p inst with
+  | some true => return some (← mkDecideProof p)
+  | _ => return none
+
+/-- Resolve `f r` through the write tower (`BootRegs.set`, and `setGpr` for a
+register other than `x1`…`x31`) and, at the base file, through a hypothesis
+`f r = v`.  Returns the value and a proof of `f r = v`. -/
 partial def resolve (f r : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr) := do
   let r ← whnfR r
-  let rec go (cur : Lean.Expr) : MetaM (Lean.Expr × Option Lean.Expr) := do
+  let rec go (cur : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr) := do
     let cur := cur.headBeta
     if isApp cur ``MachCSL.BootRegs.set && cur.getAppNumArgs == 3 then
       let a := cur.getAppArgs
       let r1 ← whnfR a[1]!
-      if r1 == r then return (a[2]!, none)
-      if r1.isConst && r.isConst then return ← go a[0]!
+      if r1 == r then
+        return (a[2]!, ← mkExpectedTypeHint (← mkEqRefl a[2]!) (← mkEq (mkApp cur r) a[2]!))
+      if r1.isConst && r.isConst then
+        let (v, p) ← go a[0]!
+        return (v, ← mkExpectedTypeHint p (← mkEq (mkApp cur r) v))
       throwError "twalk: register not a constant{indentExpr r1}"
+    if isApp cur ``setGpr && cur.getAppNumArgs == 3 then
+      if let some h ← notGprProof r then
+        let a := cur.getAppArgs
+        let h1 ← mkAppM ``setGpr_apply_notGpr #[a[0]!, a[1]!, a[2]!, r, h]
+        let (v, p) ← go a[0]!
+        return (v, ← mkEqTrans h1 p)
     -- the base file: a hypothesis `cur r = v`
     let v := mkApp cur r
     for ld in (← getLCtx) do
       if ld.isImplementationDetail then continue
       let t ← instantiateMVars ld.type
       if let some (_, l, rhs) := t.eq? then
-        if l == v then return (rhs, some ld.toExpr)
-    return (v, none)
-  let (v, pf) ← go f
-  let ty ← mkEq (mkApp f r) v
-  match pf with
-  | none => return (v, ← mkExpectedTypeHint (← mkEqRefl v) ty)
-  | some p => return (v, ← mkExpectedTypeHint p ty)
+        if l == v then return (rhs, ld.toExpr)
+    return (v, ← mkEqRefl v)
+  go f
+
+/-- Resolve `gpr f i` past writes to other registers and, at the base file,
+through a hypothesis `gpr f i = v`.  Returns the value and a proof. -/
+partial def resolveGpr (f i : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr) := do
+  let cur := f.headBeta
+  if isApp cur ``MachCSL.BootRegs.set && cur.getAppNumArgs == 3 then
+    let a := cur.getAppArgs
+    if let some h ← notGprProof (← whnfR a[1]!) then
+      let h1 ← mkAppM ``gpr_set_notGpr #[a[0]!, a[1]!, a[2]!, h, i]
+      let (v, p) ← resolveGpr a[0]! i
+      return (v, ← mkEqTrans h1 p)
+  let v ← mkAppM ``gpr #[cur, i]
+  for ld in (← getLCtx) do
+    if ld.isImplementationDetail then continue
+    let t ← instantiateMVars ld.type
+    if let some (_, l, rhs) := t.eq? then
+      if l == v then return (rhs, ld.toExpr)
+  return (v, ← mkEqRefl v)
 
 /-! ## The discharger -/
 
@@ -175,6 +233,14 @@ def foldClosed (e : Lean.Expr) : MetaM Lean.Expr := do
     | none => none
   Meta.transform e (pre := fun t => do
     if t.isAppOfArity ``Sail.BitVec.length 2 then return .visit t.appFn!.appArg!
+    -- a model predicate may decide without looking at its symbolic arguments
+    if t.hasFVar && !t.hasMVar && !t.hasLooseBVars && t.isApp then
+      if let .const n _ := t.getAppFn then
+        if (`LeanRV64D).isPrefixOf n then
+          if (← try whnfR (← inferType t) catch _ => pure t).isConstOf ``Bool then
+            if let some r := kwhnf t then
+              if r.isConstOf ``Bool.true || r.isConstOf ``Bool.false then return .done r
+      return .continue
     if t.hasFVar || t.hasMVar || t.hasLooseBVars || !t.isApp then return .continue
     if t.isAppOf ``OfNat.ofNat || t.isAppOf ``BitVec.ofNat then return .done t
     let ty ← try whnfR (← inferType t) catch _ => return .continue
@@ -202,9 +268,33 @@ def foldClosed (e : Lean.Expr) : MetaM Lean.Expr := do
       return .done (mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit w) (mkNatLit n))
     return .continue)
 
+/-- Normalise `e` with the `twalk_norm` simp set, then fold closed subterms. -/
+def simpNorm (g : MVarId) (e : Lean.Expr) : TacticM Simp.Result := do
+  let saved ← getGoals
+  setGoals [g]
+  try
+    let stx ← liftMacroM <| expandMacros (← `(tactic| twalk_norm))
+    let { ctx, simprocs, .. } ← mkSimpContext stx (eraseLocal := false)
+    let r := (← simp e ctx simprocs).1
+    let e' ← foldClosed r.expr
+    let r ← if e' == r.expr then pure r else
+      match r.proof? with
+      | some p => pure { expr := e', proof? := some (← mkExpectedTypeHint p (← mkEq e e')) }
+      | none => pure { expr := e', proof? := some (← mkExpectedTypeHint (← mkEqRefl e) (← mkEq e e')) }
+    return r
+  finally
+    setGoals saved
+
 /-- Decide condition `c` with the discharger: `(true, h : c)` or `(false, h : ¬c)`. -/
 def decideCond (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (c : Lean.Expr) : TacticM (Bool × Lean.Expr) := do
   let c' ← foldClosed c
+  if twalk.trace.get (← getOptions) then
+    traceLine s!"[twalk cond] {← ppExpr c'}"
+  -- cheap normalisation first, on both polarities: most decoder conditions
+  -- reduce to `True`/`False` without a decision procedure
+  let cheap ← `(tacticSeq| (try twalk_fold) <;> twalk_norm <;> (try twalk_fold) <;> (try decide) <;> fail)
+  if let some h ← discharge cheap c' then return (true, ← mkExpectedTypeHint h c)
+  if let some h ← discharge cheap (mkNot c') then return (false, ← mkExpectedTypeHint h (mkNot c))
   if let some h ← discharge disch c' then return (true, ← mkExpectedTypeHint h c)
   if let some h ← discharge disch (mkNot c') then return (false, ← mkExpectedTypeHint h (mkNot c))
   let diag (p : Lean.Expr) : TacticM MessageData := do
@@ -254,6 +344,9 @@ def resolveStop (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (s
         else mkAppOptM ``decide_eq_false #[c, d.getArg! 1, h]
       rewriteGoal g eq
     else if !(← whnfR (← inferType d)).isConstOf ``Bool then
+      let rn ← simpNorm g d
+      if rn.expr != d then
+        if let some h := rn.proof? then return ← rewriteGoal g h
       let r ← simpRw disch g d
       if r.expr == d then throwError "twalk: no twalk_rw lemma applies to{indentExpr d}"
       match r.proof? with
@@ -363,6 +456,21 @@ def step (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM
   if fn.isConstOf ``FreeM.bind then
     let ma := m.getAppArgs
     let x := ma[ma.size - 2]!; let k := ma[ma.size - 1]!
+    -- general-purpose registers at a symbolic index: one macro step
+    let x0 := (← instantiateMVars x).headBeta
+    if x0.isAppOfArity ``LeanRV64D.Functions.rX_bits 1 && x0.appArg!.hasFVar then
+      let r := x0.appArg!
+      let (v, hv) ← resolveGpr f (← mkAppM ``ridx #[r])
+      let g' ← mkFreshExprSyntheticOpaqueMVar (mkTFin a (k.beta #[v]))
+      g.assign (← mkAppOptM ``tfin_rX_bits #[X, Q, orc, ans, f, r, k, v, hv, g'])
+      return .inl g'.mvarId!
+    if x0.isAppOfArity ``LeanRV64D.Functions.wX_bits 2 && x0.appFn!.appArg!.hasFVar then
+      let r := x0.appFn!.appArg!; let v := x0.appArg!
+      let f' ← mkAppM ``setGpr #[f, ← mkAppM ``ridx #[r], v]
+      let g' ← mkFreshExprSyntheticOpaqueMVar
+        (mkAppN (mkConst ``TFin) #[X, Q, orc, ans, f', k.beta #[mkConst ``Unit.unit]])
+      g.assign (← mkAppOptM ``tfin_wX_bits #[X, Q, orc, ans, f, r, v, k, g'])
+      return .inl g'.mvarId!
     let (x, stop) ← hnfHead x
     let m1 ← mkAppM ``FreeM.bind #[x, k]
     if let some s := stop then
@@ -395,8 +503,7 @@ def step (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM
 end JuicySteak.Proc.TWalk
 
 open Lean Elab Tactic in
-/-- Evaluate closed `Bool`/`Nat`/`Int`/`BitVec` subterms of the goal and hypotheses. -/
-elab "twalk_fold" : tactic => do
+elab_rules : tactic | `(tactic| twalk_fold) => do
   let mut g ← getMainGoal
   for ld in (← g.getDecl).lctx do
     if ld.isImplementationDetail then continue
@@ -409,16 +516,15 @@ elab "twalk_fold" : tactic => do
   if t' != t then g ← g.replaceTargetDefEq t'
   replaceMainGoal [g]
 
-open Lean Elab Tactic in
-/-- Normalise Sail idioms (the `twalk_simp` set plus Boolean logic). -/
-macro "twalk_norm" : tactic =>
-  `(tactic| simp only [twalk_simp, Int.toNat_natCast, bne_iff_ne, ne_eq, decide_eq_true_eq,
-      decide_not, Bool.not_eq_true', decide_eq_false_iff_not, Sail.BitVec.addInt,
-      Sail.BitVec.extractLsb, Bool.false_and, Bool.and_false, Bool.true_and,
-      Bool.and_true, Bool.or_false, Bool.false_or, Bool.or_true, Bool.true_or,
-      Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
-      Bool.not_false, not_or, not_and, ite_true, ite_false, beq_self_eq_true,
-      beq_iff_eq, Classical.not_not, Bool.false_eq_true, ↓reduceIte] at *)
+macro_rules
+  | `(tactic| twalk_norm) =>
+    `(tactic| simp only [twalk_simp, Int.toNat_natCast, bne_iff_ne, ne_eq, decide_eq_true_eq,
+        decide_not, Bool.not_eq_true', decide_eq_false_iff_not, Sail.BitVec.addInt,
+        Sail.BitVec.extractLsb, Bool.false_and, Bool.and_false, Bool.true_and,
+        Bool.and_true, Bool.or_false, Bool.false_or, Bool.or_true, Bool.true_or,
+        Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
+        Bool.not_false, not_or, not_and, ite_true, ite_false, beq_self_eq_true,
+        beq_iff_eq, Classical.not_not, Bool.false_eq_true, ↓reduceIte] at *)
 
 /-- The default discharger. -/
 macro "twalk_disch" : tactic =>
@@ -439,8 +545,18 @@ open Lean Elab Tactic in
   let limit := if stx[2].getNumArgs == 0 then 1000000 else stx[2][0].isNatLit?.getD 1000000
   let mut g ← getMainGoal
   let mut n := 0
+  let tr := twalk.trace.get (← getOptions)
   while n < limit do
-    match ← JuicySteak.Proc.TWalk.step disch g with
+    let t0 ← IO.monoMsNow
+    if tr then
+      let m ← g.withContext do
+        let t ← instantiateMVars (← g.getType)
+        let p := t.getAppArgs.back!
+        pure s!"{p.getAppFn.constName?.getD `_}"
+      JuicySteak.Proc.TWalk.traceLine s!"[twalk {n}] {m}"
+    let r ← JuicySteak.Proc.TWalk.step disch g
+    if tr then JuicySteak.Proc.TWalk.traceLine s!"[twalk {n}] {(← IO.monoMsNow) - t0}ms"
+    match r with
     | .inr g' => replaceMainGoal [g']; logInfo m!"twalk: {n} steps"; return
     | .inl g' => g := g'; n := n + 1; replaceMainGoal [g]
   logInfo m!"twalk: stopped after {n} steps"

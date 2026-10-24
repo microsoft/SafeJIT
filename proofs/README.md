@@ -91,10 +91,19 @@ before it is used.
      `twalk_simp` and `twalk_rw` (`Proc/WalkSimp.lean`, `Proc/WalkLemmas.lean`).
      `Proc/WalkExamples.lean` walks `addi`, `ld` and `sd` from `ExecPost`, taking
      5–25 s per cycle. Trust: `bv_decide` adds `Lean.ofReduceBool` axioms, as in xv6iris.
-2. **Abstract ISA bridge** (next): a small computable RV64G instruction set (decoder and
-   semantics, with FP results left arbitrary). One lemma per instruction form, proved once
-   against Sail under `ExecPost`-style config, says that `try_step` performs exactly the
-   abstract step. Everything below then reasons about the abstract ISA only.
+     Matches on symbolic bit-vector discriminants (the decoder) are normalised by
+     simprocs that select instruction fields by width (`extractAppend`, `setWidthSame`,
+     `updateSubrangeFull`). `set_option twalk.trace true` logs every step and condition
+     to `$TWALK_LOG` (default `/tmp/twalk.log`).
+2. **Abstract ISA bridge** (in progress): a small computable RV64G instruction set (decoder
+   and semantics, with FP results left arbitrary). One lemma per instruction form, proved
+   once against Sail under `ExecPost`-style config, says that `cycle` performs exactly
+   the abstract step. Everything below then reasons about the abstract ISA only.
+   * `Proc/Gpr.lean`: the integer register view `gpr f i` / `setGpr f i v` (`x0` reads 0),
+     and macro steps so `twalk` reads and writes `x[rs]` at a symbolic index in one step.
+   * `Proc/Bridge.lean`: `cycle_addi` proves `addi rd, rs1, imm` for all `rd`, `rs1`, `imm`
+     (487 steps, about 25 s). It gives the fetch event, `PC = pc + 4` and
+     `gpr f' = gpr (setGpr f rd (x[rs1] + sext imm))`.
 3. **ELF dump**: the `juicy` ELF's segments and symbols as Lean data, plus decoding lemmas.
 4. **Instruction-level program logic** over `Proc`: weakest preconditions per instruction,
    points-to for registers and memory with protections, and the syscall rules.
