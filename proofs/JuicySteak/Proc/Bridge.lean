@@ -64,6 +64,15 @@ macro "cfg_post" : tactic => `(tactic| (
 @[simp] theorem zopz0zI_s_eq {n : Nat} (x y : BitVec n) : zopz0zI_s x y = x.slt y := by
   simp [zopz0zI_s, BitVec.slt]
 
+@[simp] theorem zopz0zKzJ_s_eq {n : Nat} (x y : BitVec n) : zopz0zKzJ_s x y = !x.slt y := by
+  simp only [zopz0zKzJ_s, BitVec.slt]
+  rw [Bool.eq_iff_iff]; simp
+
+@[simp] theorem zopz0zKzJ_u_eq {n : Nat} (x y : BitVec n) :
+    zopz0zKzJ_u x y = !decide (x < y) := by
+  simp only [zopz0zKzJ_u, Sail.BitVec.toNatInt, BitVec.lt_def]
+  rw [Bool.eq_iff_iff]; simp
+
 theorem extractLsb'_extractLsb'_zero {n a b : Nat} (x : BitVec n) (h : a ≤ b) :
     (x.extractLsb' 0 b).extractLsb' 0 a = x.extractLsb' 0 a := by
   ext i hi; simp [BitVec.getElem_extractLsb']; omega
@@ -89,6 +98,28 @@ macro "alu_leaf" rd:term : tactic => `(tactic| (
       | (split <;> simp_all <;> done)
       | (have hrd : $rd = 0#5 := by bv_decide
          subst hrd; simp))))
+
+/-- Close the leaves of a control-transfer walk (post: fetch event, `Cfg`,
+`PC = target` (an `if` on the branch condition for branches), `nextPC = PC`, and the
+register file `setGpr f rd link` or unchanged). -/
+macro "ctl_leaf" : tactic => `(tactic| (
+  all_goals (try twalk_fold)
+  all_goals (try twalk_norm)
+  all_goals (try twalk_fold)
+  all_goals (try simp only [ridx_Regidx, zopz0zI_u_eq, zopz0zI_s_eq, zopz0zKzJ_s_eq,
+    zopz0zKzJ_u_eq] at *)
+  all_goals (
+    refine ⟨by simp only [BitVec.add_zero], by cfg_post, ?_, ?_, fun j => ?_⟩
+    · simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
+        dite_false, dite_true]
+      try split
+      all_goals first | rfl | (exfalso; simp_all; done) | bv_decide
+    · simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
+        dite_false, dite_true]
+    · simp (disch := first | decide | bv_omega) only [gpr_set_notGpr, gpr_setGpr] <;>
+      first
+        | rfl
+        | (split <;> simp_all <;> done))))
 
 /-- An instruction word `w` at `pc` in the text region. -/
 def TextPC (pc : BitVec 64) : Prop :=

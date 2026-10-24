@@ -83,6 +83,9 @@ open LeanRV64D LeanRV64D.Functions
     Sail.BitVec.updateSubrange' x start len y =
       ((~~~(((BitVec.allOnes len).zeroExtend w) <<< start)) &&& x) ||| ((y.zeroExtend w) <<< start) := rfl
 
+@[twalk_simp] theorem update_eq {w : Nat} (x : BitVec w) (n : Nat) (b : BitVec 1) :
+    Sail.BitVec.update x n b = Sail.BitVec.updateSubrange' x n 1 b := rfl
+
 @[twalk_simp] theorem isRVC_eq (h : BitVec 16) :
     isRVC h = !(Sail.BitVec.extractLsb h 1 0 == 0b11#2) := rfl
 
@@ -139,7 +142,7 @@ simproc [twalk_simp] extractAppend (BitVec.extractLsb' _ _ _) := fun e => do
   let some l ← natVal? len | return .continue
   let some n ← bvWidth? (← inferType x) | return .continue
   if s == 0 && l == n then
-    let pf ← mkAppM ``BitVec.extractLsb'_eq_self #[x]
+    let pf ← mkAppOptM ``BitVec.extractLsb'_eq_self #[none, some x]
     return .visit { expr := x, proof? := some (← mkExpectedTypeHint pf (← mkEq e x)) }
   let_expr HAppend.hAppend tx ty _ _ xhi xlo := x | return .continue
   let some v ← bvWidth? tx | return .continue
