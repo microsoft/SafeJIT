@@ -25,7 +25,7 @@ structure ExecPost (entry sp : BitVec 64) (f : BootRegs) : Prop where
   priv : f .cur_privilege = Privilege.User
   hart : f .hart_state = HartState.HART_ACTIVE ()
   mhartid : f .mhartid = 0#64
-  mstatus : f .mstatus = 0xA00002000#64
+  mstatus : f .mstatus = 0x8000000A00006000#64
   misa : f .misa = 0x800000000014112D#64
   mseccfg : f .mseccfg = 0#64
   menvcfg : f .menvcfg = 0#64

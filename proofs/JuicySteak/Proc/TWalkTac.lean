@@ -16,7 +16,7 @@ lemmas:
 * it stops at `pure`, leaving `Q x f orc []` (with `Q` accumulated from the
   memory events).
 -/
-import JuicySteak.Proc.Gpr
+import JuicySteak.Proc.Fpr
 import JuicySteak.Proc.WalkSimp
 
 /-- Evaluate closed `Bool`/`Nat`/`Int`/`BitVec` subterms of the goal and hypotheses. -/
@@ -152,6 +152,15 @@ def notGprProof (r : Lean.Expr) : MetaM (Option Lean.Expr) := do
   | some true => return some (← mkDecideProof p)
   | _ => return none
 
+/-- A proof of `NotFpr r` for a closed register `r`, if it holds. -/
+def notFprProof (r : Lean.Expr) : MetaM (Option Lean.Expr) := do
+  if r.hasFVar || r.hasMVar then return none
+  let p := mkApp (mkConst ``NotFpr) r
+  let inst ← synthInstance (mkApp (mkConst ``Decidable) p)
+  match ← decideClosed p inst with
+  | some true => return some (← mkDecideProof p)
+  | _ => return none
+
 /-- Resolve `f r` through the write tower (`BootRegs.set`, and `setGpr` for a
 register other than `x1`…`x31`) and, at the base file, through a hypothesis
 `f r = v`.  Returns the value and a proof of `f r = v`. -/
@@ -174,6 +183,12 @@ partial def resolve (f r : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr) := do
         let h1 ← mkAppM ``setGpr_apply_notGpr #[a[0]!, a[1]!, a[2]!, r, h]
         let (v, p) ← go a[0]!
         return (v, ← mkEqTrans h1 p)
+    if isApp cur ``setFpr && cur.getAppNumArgs == 3 then
+      if let some h ← notFprProof r then
+        let a := cur.getAppArgs
+        let h1 ← mkAppM ``setFpr_apply_notFpr #[a[0]!, a[1]!, a[2]!, r, h]
+        let (v, p) ← go a[0]!
+        return (v, ← mkEqTrans h1 p)
     -- the base file: a hypothesis `cur r = v`
     let v := mkApp cur r
     for ld in (← getLCtx) do
@@ -194,7 +209,35 @@ partial def resolveGpr (f i : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr) := do
       let h1 ← mkAppM ``gpr_set_notGpr #[a[0]!, a[1]!, a[2]!, h, i]
       let (v, p) ← resolveGpr a[0]! i
       return (v, ← mkEqTrans h1 p)
+  if isApp cur ``setFpr && cur.getAppNumArgs == 3 then
+    let a := cur.getAppArgs
+    let h1 ← mkAppM ``gpr_setFpr #[a[0]!, a[1]!, a[2]!, i]
+    let (v, p) ← resolveGpr a[0]! i
+    return (v, ← mkEqTrans h1 p)
   let v ← mkAppM ``gpr #[cur, i]
+  for ld in (← getLCtx) do
+    if ld.isImplementationDetail then continue
+    let t ← instantiateMVars ld.type
+    if let some (_, l, rhs) := t.eq? then
+      if l == v then return (rhs, ld.toExpr)
+  return (v, ← mkEqRefl v)
+
+/-- Resolve `fpr f i` past writes to other registers (including `setGpr`) and, at
+the base file, through a hypothesis `fpr f i = v`.  Returns the value and a proof. -/
+partial def resolveFpr (f i : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr) := do
+  let cur := f.headBeta
+  if isApp cur ``MachCSL.BootRegs.set && cur.getAppNumArgs == 3 then
+    let a := cur.getAppArgs
+    if let some h ← notFprProof (← whnfR a[1]!) then
+      let h1 ← mkAppM ``fpr_set_notFpr #[a[0]!, a[1]!, a[2]!, h, i]
+      let (v, p) ← resolveFpr a[0]! i
+      return (v, ← mkEqTrans h1 p)
+  if isApp cur ``setGpr && cur.getAppNumArgs == 3 then
+    let a := cur.getAppArgs
+    let h1 ← mkAppM ``fpr_setGpr #[a[0]!, a[1]!, a[2]!, i]
+    let (v, p) ← resolveFpr a[0]! i
+    return (v, ← mkEqTrans h1 p)
+  let v ← mkAppM ``fpr #[cur, i]
   for ld in (← getLCtx) do
     if ld.isImplementationDetail then continue
     let t ← instantiateMVars ld.type
@@ -353,7 +396,7 @@ def rewriteGoal (g : MVarId) (h : Lean.Expr) : MetaM MVarId := do
 component: the Sail model and lean-sail define several variants). -/
 def fieldHeads : List String :=
   ["extractLsb", "extractLsb'", "setWidth", "signExtend", "zeroExtend", "sign_extend",
-   "zero_extend"]
+   "zero_extend", "encdec_freg_backwards"]
 
 /-- Normalise the instruction-field subterms of the goal (maximal closed terms with
 free variables headed by a field operation), so that the decoded fields do not
@@ -602,6 +645,20 @@ def step (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM
       let g' ← mkFreshExprSyntheticOpaqueMVar
         (mkAppN (mkConst ``TFin) #[X, Q, orc, ans, f', k.beta #[mkConst ``Unit.unit]])
       g.assign (← mkAppOptM ``tfin_wX_bits #[X, Q, orc, ans, f, r, v, k, g'])
+      return [.inl g'.mvarId!]
+    -- floating-point registers at a symbolic index
+    if x0.isAppOfArity ``LeanRV64D.Functions.rF_bits 1 && x0.appArg!.hasFVar then
+      let r := x0.appArg!
+      let (v, hv) ← resolveFpr f (← mkAppM ``fidx #[r])
+      let g' ← mkFreshExprSyntheticOpaqueMVar (mkTFin a (k.beta #[v]))
+      g.assign (← mkAppOptM ``tfin_rF_bits #[X, Q, orc, ans, f, r, k, v, hv, g'])
+      return [.inl g'.mvarId!]
+    if x0.isAppOfArity ``LeanRV64D.Functions.wF_bits 2 && x0.appFn!.appArg!.hasFVar then
+      let r := x0.appFn!.appArg!; let v := x0.appArg!
+      let f' ← mkAppM ``setFpr #[f, ← mkAppM ``fidx #[r], v]
+      let k' ← mkAppM ``FreeM.bind #[← mkAppM ``LeanRV64D.Functions.dirty_fd_context #[mkConst ``Unit.unit], k]
+      let g' ← mkFreshExprSyntheticOpaqueMVar (mkAppN (mkConst ``TFin) #[X, Q, orc, ans, f', k'])
+      g.assign (← mkAppOptM ``tfin_wF_bits #[X, Q, orc, ans, f, r, v, k, g'])
       return [.inl g'.mvarId!]
     let (x, stop) ← hnfHead x
     let m1 ← mkAppM ``FreeM.bind #[x, k]

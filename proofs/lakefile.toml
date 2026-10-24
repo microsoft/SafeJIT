@@ -2,11 +2,12 @@ name = "juicysteak"
 defaultTargets = ["JuicySteak"]
 
 # The xv6iris machine-code CSL framework (MachCSL), its Sail RV64 model and
-# iris-lean. Pinned; only the MachCSL library is used.
+# iris-lean, pinned at d4f20820. Only the MachCSL library is used. The model is
+# regenerated with the F/D instructions by tools/regen_model_fd.sh, which
+# creates .machcsl-fd/ (not committed); run it before `lake build`.
 [[require]]
 name = "machcsl"
-git = "https://github.com/mit-pdos/xv6iris"
-rev = "d4f20820b381017c958971459423314da2ca5c3f"
+path = ".machcsl-fd"
 
 [[lean_lib]]
 name = "JuicySteak"

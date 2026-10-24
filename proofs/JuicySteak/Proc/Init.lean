@@ -81,8 +81,10 @@ def userPMA : List PMA_Region :=
      size := BitVec.ofNat 64 (2 ^ 56 - (Mem.clintBase + Mem.clintSize)),
      attributes := mainAttrs, include_in_device_tree := false }]
 
-/-- `mstatus.FS = Initial`: Linux enables the FPU for every process. -/
-def mstatusFS : BitVec 64 := 0x2000#64
+/-- `mstatus.FS = Dirty` (and the summary bit `SD`): Linux enables the FPU for
+every process.  Starting out Dirty makes the FPR writes' `dirty_fd_context`
+a no-op, so `mstatus` stays constant; U-mode cannot observe the difference. -/
+def mstatusFS : BitVec 64 := 0x8000000000006000#64
 
 /-- `pmpcfg` entry: TOR, R, W, X. -/
 def pmpTorRWX : BitVec 8 := 0x0F#8

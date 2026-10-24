@@ -30,7 +30,13 @@ from an initial state of the program is *not stuck*. The process language
 
 ## The trusted base
 
-* **The Sail RISC-V model** (as generated in xv6iris) and the free-monad Sail library.
+* **The Sail RISC-V model** and the free-monad Sail library. xv6iris's MachCSL generates
+  the model without the F/D extensions, so every FP instruction decodes as illegal. We
+  regenerate it with `FD_instructions` using `tools/regen_model_fd.sh`, which needs the
+  patched Sail toolchain; see the comments in the script. The script also fixes a bug in
+  Sail's Lean backend: `flen = flen_bytes * 8` is printed without parentheses, so it
+  parses as `flen = 8` and every FP register is 8 bits wide. The lakefile points
+  `machcsl` at the regenerated copy in `.machcsl-fd/`.
 * **The process abstraction** (`Proc/Lang.lean`, `Proc/Init.lean`): one U-mode hart with
   `satp = Bare` over a byte-addressed address space with per-page RWX protection;
   sequentially consistent memory; no signals; no interrupts. The model's PMA table
@@ -80,7 +86,9 @@ before it is used.
    * `Proc/InitRegs.lean`: exec always succeeds (`initRegs_nonempty`, so the theorem is
      not vacuous). `ExecPost` pins every configuration register at entry: User mode,
      `satp = 0`, PMP entry 0 TOR RWX, `mstatus`, `misa`, the PMA table, `fcsr = 0`, and
-     so on. This reuses MachCSL's `boot_peel`.
+     so on. `mstatus.FS` is Dirty (with `SD` set) from the start. Linux enables the FPU
+     lazily, but every FP register write sets Dirty anyway, so with this choice `mstatus`
+     is a constant. This reuses MachCSL's `boot_peel`.
    * `Proc/Walk.lean`, `Proc/TFin.lean`, `Proc/TWalkTac.lean`: the symbolic walker.
      `texec` runs a Sail program over a register file, answering memory reads from a
      list and recording the memory trace. `TFin Q orc ans f m` says that run succeeds into
@@ -125,6 +133,16 @@ before it is used.
      these with `Int` arithmetic (`tdiv`/`tmod`, overflow clamp, `to_bits_truncate`).
      `MulDiv` proves that each result equals the `BitVec` operation (`*`, `sdiv`, `/`,
      `srem`, `%`, high half of the 128-bit product), which the lemmas then state.
+   * `Proc/Fpr.lean`: the FP register view `fpr f i` / `setFpr f i v`, plus `twalk` macro
+     steps for `rF_bits`/`wF_bits` at a symbolic index. `Cfg` allows any accrued flags:
+     `fcsr = fcsrOf fl` (rounding mode RNE).
+   * `Proc/BridgeF/*.lean`: the 24 F/D/Zicsr forms that occur in the binary or that the JIT
+     emits: `fld`/`fsd`, `fmv.x.d`/`fmv.d.x`, `fadd`/`fsub`/`fmul`/`fdiv`/`fsqrt`/`fmadd.d`
+     (dynamic rounding), `fsgnj{,n,x}.d`, `feq`/`flt`/`fle.d`, `fcvt.d.{w,wu}` (RNE),
+     `fcvt.d.{l,lu}` (dynamic), `fcvt.{w,wu}.d` (RTZ), `frflags` and `fsflags`. Each one
+     is in its own module so that they build in parallel (each takes about 5 minutes).
+     Results are the model's opaque softfloat functions (`riscv_f64Add 0#3 a b`, …). The
+     `fp_leaf` tactic closes the leaves.
 3. **ELF dump**: the `juicy` ELF's segments and symbols as Lean data, plus decoding lemmas.
 4. **Instruction-level program logic** over `Proc`: weakest preconditions per instruction,
    points-to for registers and memory with protections, and the syscall rules.
