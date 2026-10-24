@@ -92,7 +92,7 @@ open LeanRV64D LeanRV64D.Functions
     x.extractLsb hi lo = x.extractLsb' lo (hi - lo + 1) := rfl
 attribute [twalk_simp] BitVec.extractLsb'_append_eq_of_add_le BitVec.extractLsb'_append_eq_of_le
   BitVec.extractLsb'_eq_self BitVec.setWidth_eq BitVec.zero_or BitVec.zero_and BitVec.not_allOnes
-  BitVec.shiftLeft_zero BitVec.setWidth_setWidth_of_le
+  BitVec.shiftLeft_zero BitVec.setWidth_setWidth_of_le BitVec.zeroExtend_eq_setWidth
 
 @[twalk_simp 1100] theorem updateSubrange_full {w : Nat} (x : BitVec w) (hi : Nat)
     (y : BitVec (hi - 0 + 1)) (h : hi + 1 = w) :
@@ -180,5 +180,50 @@ simproc [twalk_simp] updateSubrangeFull (Sail.BitVec.updateSubrange _ _ 0 _) := 
   let yw := yt.appArg!
   let rhs := mkApp3 (mkConst ``BitVec.setWidth) yw w y
   return .visit { expr := rhs, proof? := some pf }
+
+theorem bv_forall_of_lt {w : Nat} {P : BitVec w → Prop}
+    (h : ∀ n, n < 2 ^ w → P (BitVec.ofNat w n)) (x : BitVec w) : P x := by
+  have := h x.toNat x.isLt
+  rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq] at this
+
+/-- A `Bool`-valued model function (`LeanRV64D…`) of one small symbolic bit-vector
+`x`: replace it by the explicit `x == v₁ || …` over the values it accepts,
+computed by evaluation and proved by `decide` over all `2^w` inputs. -/
+simproc [twalk_simp] boolPredEnum (_) := fun e => do
+  unless e.isApp && e.hasFVar && !e.hasLooseBVars && !e.hasMVar do return .continue
+  let .const fn _ := e.getAppFn | return .continue
+  unless (`LeanRV64D).isPrefixOf fn do return .continue
+  let x := e.appArg!
+  let some w ← bvWidth? (← inferType x) | return .continue
+  unless w ≤ 7 && x.hasFVar do return .continue
+  unless (← whnfR (← inferType e)).isConstOf ``Bool do return .continue
+  let f := e.appFn!
+  if f.hasFVar then return .continue
+  let env ← getEnv
+  let mut accepted : Array Nat := #[]
+  for n in [0:2^w] do
+    let v := mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit w) (mkNatLit n)
+    match Lean.Kernel.whnf env (← getLCtx) (mkApp f v) with
+    | .ok r =>
+      if r.isConstOf ``Bool.true then accepted := accepted.push n
+      else unless r.isConstOf ``Bool.false do return .continue
+    | .error _ => return .continue
+  let bvTy := mkApp (mkConst ``BitVec) (mkNatLit w)
+  let rhsOf (y : Expr) : MetaM Expr := do
+    let mut acc := mkConst ``Bool.false
+    for n in accepted.reverse do
+      let v := mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit w) (mkNatLit n)
+      let t ← mkAppOptM ``BEq.beq #[bvTy, none, y, v]
+      acc ← if acc.isConstOf ``Bool.false then pure t else mkAppM ``or #[t, acc]
+    return acc
+  let P ← withLocalDeclD `y bvTy fun y => do
+    mkLambdaFVars #[y] (← mkEq (mkApp f y) (← rhsOf y))
+  let hyp ← withLocalDeclD `n (mkConst ``Nat) fun n => do
+    let lt ← mkAppM ``LT.lt #[n, ← mkAppM ``HPow.hPow #[mkNatLit 2, mkNatLit w]]
+    mkForallFVars #[n] (← mkArrow lt (P.beta #[mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit w) n]))
+  let hpf ← mkDecideProof hyp
+  let pf ← mkAppOptM ``bv_forall_of_lt #[mkNatLit w, P, hpf, x]
+  let rhs ← rhsOf x
+  return .visit { expr := rhs, proof? := some (← mkExpectedTypeHint pf (← mkEq e rhs)) }
 
 end JuicySteak.Proc.WalkSimprocs
