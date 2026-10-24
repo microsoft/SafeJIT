@@ -54,6 +54,20 @@ macro "cfg_post" : tactic => `(tactic| (
     dite_true] <;>
   assumption))
 
+@[simp] theorem zero_extend_bool_to_bit (b : Bool) :
+    (zero_extend (m := 64) (bool_to_bit b) : BitVec 64) = if b then 1 else 0 := by
+  cases b <;> rfl
+
+@[simp] theorem zopz0zI_u_eq {n : Nat} (x y : BitVec n) : zopz0zI_u x y = decide (x < y) := by
+  simp [zopz0zI_u, BitVec.toNatInt, BitVec.lt_def]
+
+@[simp] theorem zopz0zI_s_eq {n : Nat} (x y : BitVec n) : zopz0zI_s x y = x.slt y := by
+  simp [zopz0zI_s, BitVec.slt]
+
+theorem extractLsb'_extractLsb'_zero {n a b : Nat} (x : BitVec n) (h : a ≤ b) :
+    (x.extractLsb' 0 b).extractLsb' 0 a = x.extractLsb' 0 a := by
+  ext i hi; simp [BitVec.getElem_extractLsb']; omega
+
 /-- Close the leaves of an ALU instruction walk (post: fetch event, `Cfg`, pc pair
 `pc + 4`, register file `setGpr f rd v`). In hint encodings (`rd = 0`) the
 model writes nothing; `rd = 0` then follows from the split hypotheses. -/
@@ -68,10 +82,11 @@ macro "alu_leaf" rd:term : tactic => `(tactic| (
         dite_false, dite_true]; rfl,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
         dite_false, dite_true]; rfl, fun j => ?_⟩
-    simp (disch := decide) only [gpr_set_notGpr]
-    simp (disch := bv_omega) only [gpr_setGpr] <;>
+    simp (disch := first | decide | bv_omega) only [gpr_set_notGpr, gpr_setGpr,
+      zero_extend_bool_to_bit, zopz0zI_u_eq, zopz0zI_s_eq, extractLsb'_extractLsb'_zero] <;>
     first
       | rfl
+      | (split <;> simp_all <;> done)
       | (have hrd : $rd = 0#5 := by bv_decide
          subst hrd; simp))))
 

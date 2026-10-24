@@ -111,6 +111,9 @@ before it is used.
      NTL hint encodings). Each lemma gives the fetch event, preservation of `Cfg`,
      `PC = nextPC = pc + 4` and the new register file `setGpr f rd v`. The `alu_leaf`
      tactic closes the leaves.
+   * `Proc/BridgeR.lean`, `Proc/BridgeI.lean`: the remaining integer ALU forms of RV64I
+     (OP, OP-32, OP-IMM, OP-IMM-32, LUI, AUIPC), 30 lemmas in total. `ori` requires
+     `rd ≠ 0`, because `ori x0, …` encodes the Zicbop prefetch hints.
 3. **ELF dump**: the `juicy` ELF's segments and symbols as Lean data, plus decoding lemmas.
 4. **Instruction-level program logic** over `Proc`: weakest preconditions per instruction,
    points-to for registers and memory with protections, and the syscall rules.
