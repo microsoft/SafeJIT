@@ -25,11 +25,21 @@ make                 # builds ./juicy (static riscv64 binary)
 make test            # runs tests/cases/*.js in 4 tiering modes and compares with Node's output
 make bench           # interpreter vs. JIT timings
 make juicy-host      # host-native build (interpreter only; the JIT needs RISC-V)
+make libc-test       # differential tests of src/libc against the host glibc
+make robustness      # ~200 hostile inputs x 4 modes: must exit cleanly, never crash
 
 qemu-riscv64 ./juicy bench/mandel.js
 ```
 
 On a real RISC-V machine, run `./juicy` directly.
+
+The riscv64 binary does not use glibc: it links against `src/libc`, a small freestanding
+C library written to be easy to verify (straight-line code, bounded loops, fixed-size
+buffers, no heap in the number conversions). `_start` switches to a static 64 MiB stack,
+`malloc` is a bump allocator over 64 MiB mmap'ed chunks (`free` is a no-op), and
+`printf("%e")`/`strtod` are exact (correctly rounded) using a fixed 4096-bit bignum.
+`strtod` deliberately accepts only decimal numbers, hexadecimal *integers* and `Infinity`
+(no `inf`/`nan` words or hex floats), matching what JavaScript needs.
 
 Flags:
 
@@ -51,6 +61,33 @@ Builtins: `print`, `sqrt`, `floor`, `Array(n)`, `push(a, v)`, `clock()`.
 
 Not supported: objects, closures, exceptions, and GC (memory is never freed).
 
+### Limits and errors
+
+The engine is meant to never crash, whatever the input (see `proofs/`). Every resource limit
+is an explicit, clean error (exit status 1) instead of undefined behaviour:
+
+| limit | value | error |
+|---|---|---|
+| syntactic nesting (expressions + statements) | 1000 | `SyntaxError: nesting too deep` |
+| bytecode / constants / locals per function | 65535 each | `SyntaxError` |
+| operand stack depth per function | 30000 | `internal error: invalid bytecode` |
+| call depth | 20000 | `RangeError: Maximum call stack size exceeded` |
+| string length | 2^30 - 25 | `RangeError: Invalid string length` |
+| nested array-to-string conversions | 1000 | `RangeError: Maximum call stack size exceeded` |
+| source file size | 1 GiB | error reading the file |
+
+Converting a cyclic array to a string prints the cycle as `""`, as in Node. Running out of
+memory is a clean `out of memory` exit. A backslash-newline inside a string literal is a
+`SyntaxError` (real JS treats it as a line continuation).
+
+### The bytecode verifier
+
+`analyze()` in `compiler.c` is a verifier, not just a stack-depth pass: before any function
+runs it checks that the code decodes exactly into valid instructions, that every operand
+(constant, local, global index, jump target) is in range, and that the stack depth is the
+same on every path into each instruction and never under- or overflows. The interpreter and
+the JIT rely only on these facts, so their safety does not depend on the parser being right.
+
 ## How it works
 
 ### Values: NaN-boxing (`js.h`)
@@ -65,6 +102,12 @@ Every value is 64 bits. A double is stored as-is. Other types are hidden in the 
 | `0xFFFC` | pointer to a heap object (strings, arrays, functions) |
 
 A type check is a shift and a compare, which keeps JIT guards cheap.
+
+A double whose bits would read back as another type is unsafe, so every double result is
+canonicalized with an *integer* test (`bits >= 0xFFF9 << 48` becomes `0x7FF8…`), in
+`mk_double` and after every floating-point instruction the JIT emits. RISC-V already
+produces canonical NaNs, but the integer test means memory safety does not depend on
+floating-point semantics at all.
 
 ### The shared frame: why OSR and deopt are easy
 
@@ -152,6 +195,8 @@ Pinned registers: `s1` = slots, `s2` = int tag, `s3` = `false`, `s4` = `0xFFF9`,
 | `src/jit.c` | RV64 encoders, strategies, guards, code generation |
 | `src/runtime.c` | generic JS semantics (conversions, `+`, comparisons, number printing), builtins |
 | `src/rvdisasm.c` | RV64IMD disassembler |
+| `src/libc/` | freestanding C library used by the riscv64 build |
+| `proofs/` | Lean 4 verification of the binary (in progress; see `proofs/README.md`) |
 
 ## Benchmarks (qemu-riscv64 on x86-64)
 

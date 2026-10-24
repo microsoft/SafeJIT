@@ -30,6 +30,15 @@ void *xmalloc(size_t n) {
   return p;
 }
 
+void *xrealloc(void *p, size_t n) {
+  p = realloc(p, n ? n : 1);
+  if (!p) {
+    fprintf(stderr, "out of memory\n");
+    exit(1);
+  }
+  return p;
+}
+
 /* Produce the canonical representation of a number: int32 if possible. */
 Value mk_number(double d) {
   if (d >= -2147483648.0 && d <= 2147483647.0) {
@@ -43,6 +52,7 @@ Value mk_number(double d) {
 /* Strings                                                                 */
 /* ---------------------------------------------------------------------- */
 static String *str_alloc(size_t len) {
+  if (len > MAX_STRING_LEN) js_error("RangeError: Invalid string length");
   String *s = xmalloc(sizeof(String) + len + 1);
   s->h.type = OBJ_STRING;
   s->len = (uint32_t)len;
@@ -60,9 +70,15 @@ static Array *as_array(Value v) { return (Array *)as_obj(v); }
 
 /* Number::toString per ECMA-262: shortest round-tripping digits. */
 static void number_to_cstr(double d, char *out) {
-  if (d != d) { strcpy(out, "NaN"); return; }
-  if (isinf(d)) { strcpy(out, d < 0 ? "-Infinity" : "Infinity"); return; }
-  if (d == 0) { strcpy(out, "0"); return; }
+  /* Classify by bits, so that the parsing of tmp below is safe whatever the
+     floating-point comparisons answer. */
+  uint64_t bits;
+  memcpy(&bits, &d, 8);
+  if ((bits >> 52 & 0x7ff) == 0x7ff) {
+    strcpy(out, bits << 12 ? "NaN" : bits >> 63 ? "-Infinity" : "Infinity");
+    return;
+  }
+  if (bits << 1 == 0) { strcpy(out, "0"); return; }
   char tmp[40];
   for (int p = 1; p <= 17; p++) {
     snprintf(tmp, sizeof tmp, "%.*e", p - 1, d);
@@ -96,6 +112,11 @@ static void number_to_cstr(double d, char *out) {
   *o = 0;
 }
 
+/* Arrays currently being converted by to_string (cycle detection). */
+#define MAX_JOIN_DEPTH 1000
+static Array *joining[MAX_JOIN_DEPTH];
+static int njoining;
+
 String *to_string(Value v) {
   char buf[64];
   if (is_int(v)) {
@@ -115,18 +136,26 @@ String *to_string(Value v) {
     switch (o->type) {
     case OBJ_STRING: return (String *)o;
     case OBJ_ARRAY: {
-      /* Array.prototype.join(","), with null/undefined as "". */
+      /* Array.prototype.join(","), with null/undefined as "". Like JS
+       * engines, an array that is already being joined (a cycle) joins to
+       * "", and too deep nesting is a RangeError. */
       Array *a = (Array *)o;
+      for (int i = 0; i < njoining; i++)
+        if (joining[i] == a) return str_new("", 0);
+      if (njoining == MAX_JOIN_DEPTH) js_error("RangeError: Maximum call stack size exceeded");
+      joining[njoining++] = a;
       size_t cap = 64, len = 0;
       char *s = xmalloc(cap);
       for (uint32_t i = 0; i < a->len; i++) {
         String *e = (a->data[i] == V_UNDEF || a->data[i] == V_NULL) ? str_new("", 0)
                                                                     : to_string(a->data[i]);
-        while (len + e->len + 2 > cap) s = realloc(s, cap *= 2);
+        if (len + e->len + 1 > MAX_STRING_LEN) js_error("RangeError: Invalid string length");
+        while (len + e->len + 2 > cap) s = xrealloc(s, cap *= 2);
         if (i) s[len++] = ',';
         memcpy(s + len, e->chars, e->len);
         len += e->len;
       }
+      njoining--;
       String *r = str_new(s, len);
       free(s);
       return r;
@@ -233,7 +262,7 @@ Value rt_binop(int op, Value a, Value b) {
   case OP_ADD:
     if (is_string(a) || is_string(b) || is_array(a) || is_array(b)) {
       String *x = to_string(a), *y = to_string(b);
-      String *r = str_alloc(x->len + y->len);
+      String *r = str_alloc((size_t)x->len + y->len);
       memcpy(r->chars, x->chars, x->len);
       memcpy(r->chars + x->len, y->chars, y->len);
       return mk_obj(r);
@@ -332,7 +361,7 @@ Value rt_set_elem(Value a, Value i, Value v) {
     if (idx >= arr->cap) {
       uint32_t cap = arr->cap ? arr->cap : 4;
       while (cap <= idx) cap *= 2;
-      arr->data = realloc(arr->data, cap * sizeof(Value));
+      arr->data = xrealloc(arr->data, cap * sizeof(Value));
       arr->cap = cap;
     }
     for (uint32_t j = arr->len; j < idx; j++) arr->data[j] = V_UNDEF;
@@ -385,8 +414,11 @@ static Value nat_floor(Value *args, int argc) { return mk_number(floor(to_number
 static Value nat_array(Value *args, int argc) {
   double n = to_number(arg(args, argc, 0));
   if (argc == 0) n = 0;
-  if (!(n >= 0 && n <= 100000000 && n == (uint32_t)n)) js_error("RangeError: Invalid array length");
-  return mk_obj(array_new((uint32_t)n));
+  uint32_t len = (uint32_t)n;
+  /* len is re-checked as an integer: its bound must not rest on floating point. */
+  if (!(n >= 0 && n <= 100000000 && n == len) || len > 100000000)
+    js_error("RangeError: Invalid array length");
+  return mk_obj(array_new(len));
 }
 static Value nat_push(Value *args, int argc) {
   Value a = arg(args, argc, 0);

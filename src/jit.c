@@ -112,7 +112,7 @@ typedef struct J {
 static void put(J *j, uint32_t insn) {
   if (j->len == j->cap) {
     j->cap = j->cap ? j->cap * 2 : 1024;
-    j->buf = realloc(j->buf, j->cap * sizeof(uint32_t));
+    j->buf = xrealloc(j->buf, j->cap * sizeof(uint32_t));
   }
   j->buf[j->len++] = insn;
 }
@@ -236,7 +236,7 @@ static void jump_back(J *j, int target) {
 static void jump_to_pc(J *j, int target_pc) {
   if (j->nfix == j->cap_fix) {
     j->cap_fix = j->cap_fix ? j->cap_fix * 2 : 64;
-    j->fix = realloc(j->fix, j->cap_fix * sizeof *j->fix);
+    j->fix = xrealloc(j->fix, j->cap_fix * sizeof *j->fix);
   }
   j->fix[j->nfix].at = j->len;
   j->fix[j->nfix++].target_pc = target_pc;
@@ -354,6 +354,16 @@ static void load_double(J *j, int freg, int k) {
   deopt_if(j, BGEU, T0, R_INTTAG); /* not a number */
   FMV_D_X(j, freg, T1);
   patch_here(j, done);
+}
+
+/* Replace r by the canonical NaN if its tag would not read back as a double.
+   RISC-V already produces canonical NaNs, but this integer-only check makes
+   NaN-boxing safety independent of floating-point semantics. */
+static void canon_nan(J *j, int r) {
+  int ok = branch_fwd(j, BLTU, r, R_INTBOX);
+  LUI(j, r, 0x7ff8);
+  SLLI(j, r, r, 36); /* CANON_NAN */
+  patch_here(j, ok);
 }
 
 /* Box the (sign-extended) int32 in r. */
@@ -527,8 +537,8 @@ static void gen_binop(J *j, int pc, int op, int d, int branch_op, int branch_tar
       return;
     }
     }
-    /* RISC-V always produces the canonical NaN, so no NaN fixup is needed. */
     FMV_X_D(j, A3, FT0);
+    canon_nan(j, A3);
     store_stack(j, A3, ka, AT_DOUBLE);
     return;
   }
@@ -599,6 +609,7 @@ static void gen_unop(J *j, int pc, int op, int d) {
       else FSUB_D(j, FT0, FT0, FT1);
     }
     FMV_X_D(j, A3, FT0);
+    canon_nan(j, A3);
     store_stack(j, A3, k, AT_DOUBLE);
     return;
   }
@@ -904,7 +915,11 @@ JitCode *jit_compile(Function *fn) {
     pc = next;
   }
 
-  for (int i = 0; i < j->nfix; i++) patch_to(j, j->fix[i].at, j->pc_map[j->fix[i].target_pc]);
+  for (int i = 0; i < j->nfix; i++) {
+    int target = j->pc_map[j->fix[i].target_pc];
+    if (target < 0) j->failed = true; /* can't happen for verified bytecode */
+    else patch_to(j, j->fix[i].at, target);
+  }
 
   JitCode *jc = NULL;
   if (!j->failed) {
@@ -913,7 +928,12 @@ JitCode *jit_compile(Function *fn) {
     if (mem != MAP_FAILED) {
       memcpy(mem, j->buf, j->len * 4);
       /* W^X: make it executable only after writing it. */
-      mprotect(mem, size, PROT_READ | PROT_EXEC);
+      if (mprotect(mem, size, PROT_READ | PROT_EXEC) != 0) {
+        munmap(mem, size);
+        mem = MAP_FAILED;
+      }
+    }
+    if (mem != MAP_FAILED) {
       __builtin___clear_cache((char *)mem, (char *)mem + j->len * 4);
       jc = xmalloc(sizeof(JitCode));
       jc->mem = mem;

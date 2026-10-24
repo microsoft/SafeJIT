@@ -1,2 +1,6 @@
 juicy
 juicy-host
+build/
+tests/libc/obj/
+tests/libc/difftest
+proofs/.lake/

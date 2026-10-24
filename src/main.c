@@ -21,11 +21,14 @@ static char *read_file(const char *path) {
     perror(path);
     exit(1);
   }
-  fseek(f, 0, SEEK_END);
-  long n = ftell(f);
-  fseek(f, 0, SEEK_SET);
-  char *buf = xmalloc(n + 1);
-  if (fread(buf, 1, n, f) != (size_t)n) {
+  long n = -1;
+  if (fseek(f, 0, SEEK_END) == 0) n = ftell(f);
+  if (n < 0 || n > MAX_SOURCE_LEN || fseek(f, 0, SEEK_SET) != 0) {
+    fprintf(stderr, "%s: not a regular file or too large\n", path);
+    exit(1);
+  }
+  char *buf = xmalloc((size_t)n + 1);
+  if (fread(buf, 1, (size_t)n, f) != (size_t)n) {
     perror(path);
     exit(1);
   }

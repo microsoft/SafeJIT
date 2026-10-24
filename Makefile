@@ -5,29 +5,49 @@
 CROSS ?= riscv64-linux-gnu-
 CC = $(CROSS)gcc
 CFLAGS ?= -O2 -g -Wall -Wextra -Wno-unused-parameter -std=gnu11
-LDFLAGS ?= -static
-LDLIBS = -lm
 RUN ?= qemu-riscv64
 
 SRCS = $(wildcard src/*.c)
 HDRS = $(wildcard src/*.h)
 
+# The riscv64 binary uses our own small freestanding C library (src/libc)
+# instead of glibc, so that the whole executable can be verified.
+LIBC_SRCS = $(wildcard src/libc/*.c) src/libc/start.S
+LIBC_HDRS = $(wildcard src/libc/*.h src/libc/include/*.h src/libc/include/*/*.h)
+LIBC_OBJS = $(patsubst src/libc/%,build/libc/%.o,$(LIBC_SRCS))
+FREESTANDING = -nostdinc -isystem src/libc/include -isystem $(shell $(CC) -print-file-name=include) \
+  -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-tree-loop-distribute-patterns
+
 all: juicy
 
-juicy: $(SRCS) $(HDRS)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCS) $(LDLIBS)
+juicy: $(SRCS) $(HDRS) $(LIBC_OBJS)
+	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(SRCS) $(LIBC_OBJS) -lgcc
+
+# The libc itself is additionally built with -ffreestanding (no builtins).
+build/libc/%.o: src/libc/% $(LIBC_HDRS)
+	@mkdir -p build/libc
+	$(CC) $(CFLAGS) $(FREESTANDING) -ffreestanding -fno-math-errno -c -o $@ $<
 
 # Interpreter-only build for the host machine (handy for debugging).
 juicy-host: $(SRCS) $(HDRS)
-	cc $(CFLAGS) -o $@ $(SRCS) $(LDLIBS)
+	cc $(CFLAGS) -o $@ $(SRCS) -lm
+
+# Differential tests of the libc's printf/strtod/math against the host glibc.
+libc-test:
+	$(MAKE) -C tests/libc run
 
 test: juicy
 	RUN="$(RUN)" ./tests/run.sh
+
+# Hostile inputs (deep nesting, lexer edge cases, limits, fuzz) must never crash.
+robustness: juicy
+	RUN="$(RUN)" JUICY=./juicy ./tests/robustness/run.sh
 
 bench: juicy
 	RUN="$(RUN)" ./bench/run.sh
 
 clean:
-	rm -f juicy juicy-host
+	rm -rf juicy juicy-host build
+	$(MAKE) -C tests/libc clean
 
-.PHONY: all test bench clean
+.PHONY: all test bench clean libc-test robustness

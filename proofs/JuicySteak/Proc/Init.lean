@@ -1,0 +1,141 @@
+/-
+The initial state of the process: what `execve` of a static ELF establishes.
+
+REGISTERS.  Following MachCSL's `bootProg`, the register file is the result
+of RUNNING a Sail program over an arbitrary ("garbage") register file:
+
+1. MachCSL's board writes with our PMA table (`boardInit`), then the
+   model's own `init_model` (configuration check + privileged-spec reset);
+2. `execWrites`: the short, explicit list of what the kernel establishes
+   before it first returns to the process.  This list is TRUSTED: each line
+   is a claim about Linux's riscv64 `start_thread` / FP setup, or about how
+   the process language abstracts the kernel's MMU (`satp`, PMP, PMA).
+
+MEMORY.  The loadable segments of the ELF at their addresses with their
+protections, and a read-write stack holding the System V initial frame
+(`argc`, `argv[]`, `NULL`, ...).  Anything else may or may not be mapped
+(e.g. the vDSO): the process must not rely on it.
+
+KERNEL.  stdin/stdout/stderr on fds 0/1/2, nothing else open, nothing
+written yet, and an arbitrary file system.
+-/
+import JuicySteak.Proc.Lang
+import MachCSL.ArchReset
+
+namespace JuicySteak.Proc
+
+open Sail Sail.ConcurrencyInterfaceV1
+open LeanRV64D LeanRV64D.Functions
+open MachCSL (BootRegs bootRun boardInit)
+open Register
+
+/-- One PMA region covering every user address: ordinary cacheable main
+memory allowing every access.  Protection is enforced by the process
+language instead (see `Proc.Mem`). -/
+def userPMA : List PMA_Region :=
+  [{ base := 0#64
+     size := BitVec.ofNat 64 (2 ^ 56)
+     attributes := {
+       mem_type := .MainMemory
+       cacheable := true
+       coherent := true
+       executable := true
+       readable := true
+       writable := true
+       read_idempotent := true
+       write_idempotent := true
+       -- Linux emulates misaligned accesses that the hardware traps.
+       misaligned_exceptions := { load_store := none, vector := none, amo := .AccessFault }
+       atomic_support := .AMOArithmetic
+       reservability := .RsrvEventual
+       supports_cbo_zero := false
+       supports_pte_read := false
+       supports_pte_write := false
+       misaligned_atomicity_granule_size_exp := 0
+       vector_misaligned_atomicity_granule_size_exp := 0 }
+     include_in_device_tree := false }]
+
+/-- `mstatus.FS = Initial`: Linux enables the FPU for every process. -/
+def mstatusFS : BitVec 64 := 0x2000#64
+
+/-- `pmpcfg` entry: TOR, R, W, X. -/
+def pmpTorRWX : BitVec 8 := 0x0F#8
+
+/-- THE KERNEL'S EXEC WRITES (trusted).  The entry and initial stack pointer
+come from the ELF header and the kernel's stack placement. -/
+def execWrites (entry sp : BitVec 64) : SailM Unit := do
+  -- FPU on, rounding mode RNE, no accrued flags
+  let s ← readReg mstatus
+  writeReg mstatus (s ||| mstatusFS)
+  writeReg fcsr 0#32
+  -- the MMU is abstracted by the process language: no translation, and one
+  -- PMP entry letting User mode reach every address
+  writeReg satp 0#64
+  writeReg pmpaddr_n ((← readReg pmpaddr_n).set 0 (BitVec.ofNat 64 (2 ^ 54 - 1)))
+  writeReg pmpcfg_n ((← readReg pmpcfg_n).set 0 pmpTorRWX)
+  -- no interrupts reach the process (signals are out of scope)
+  writeReg mie 0#64
+  -- enter User mode at the ELF entry point with the initial stack
+  writeReg cur_privilege .User
+  writeReg PC entry
+  writeReg nextPC entry
+  writeReg x2 sp
+
+/-- The whole register-side exec program. -/
+def execProg (entry sp : BitVec 64) : SailM Unit := do
+  boardInit 0#64 userPMA
+  init_model ""
+  execWrites entry sp
+
+/-- The register files exec can produce. -/
+def InitRegs (entry sp : BitVec 64) (f : Regs) : Prop :=
+  ∃ garbage : BootRegs, bootRun (execProg entry sp) garbage = some ((), f)
+
+/-- A loadable ELF segment: `filesz` bytes of `data`, zero-filled to
+`memsz`, at `vaddr` with protection `perm`. -/
+structure Segment where
+  vaddr : Addr
+  memsz : Nat
+  data : List Byte
+  perm : Perm
+
+/-- The segment is mapped as loaded. -/
+def Segment.loaded (s : Segment) (μ : Mem) : Prop :=
+  ∀ i < s.memsz, μ (s.vaddr + BitVec.ofNat 64 i) = some ⟨s.perm, s.data.getD i 0⟩
+
+/-- The System V initial stack frame at `sp`: `argc`, the `argv` pointers to
+C strings, and the terminating `NULL`, all inside the read-write stack
+`[lo, hi)`.  The strings may live anywhere readable (Linux puts them above
+the frame). -/
+def StackFrame (μ : Mem) (sp lo hi : Addr) (argv : List (List Byte)) : Prop :=
+  sp.toNat % 16 = 0 ∧ lo.toNat ≤ sp.toNat ∧ sp.toNat + 8 * (argv.length + 2) ≤ hi.toNat ∧
+  (∀ x : Addr, lo.toNat ≤ x.toNat → x.toNat < hi.toNat →
+      ∃ v, μ x = some ⟨⟨true, true, false⟩, v⟩) ∧
+  μ.load sp 8 = some (BitVec.ofNat 64 argv.length) ∧
+  (∀ i (h : i < argv.length), ∃ p : Addr,
+      μ.load (sp + BitVec.ofNat 64 (8 * (i + 1))) 8 = some p ∧ μ.cstring p argv[i]) ∧
+  μ.load (sp + BitVec.ofNat 64 (8 * (argv.length + 1))) 8 = some 0
+
+/-- Minimum stack Linux guarantees below the initial frame (the default
+`RLIMIT_STACK` is 8 MiB; juicy's own `_start` switches to a static stack, so
+it needs only a little of it). -/
+def minStack : Nat := 64 * 1024
+
+/-- The initial kernel state for file system `fs`. -/
+def initOS (fs : List Byte → Option (List Byte)) : OS where
+  fs := fs
+  fds n := if n = 0 then some .input else if n = 1 then some (.out 1)
+    else if n = 2 then some (.out 2) else none
+  out := []
+
+/-- The initial states of a process executing the static ELF with entry
+point `entry` and segments `segs` on arguments `argv`. -/
+def Init (entry : Addr) (segs : List Segment) (argv : List (List Byte))
+    (fs : List Byte → Option (List Byte)) (σ : PState) : Prop :=
+  ∃ sp lo hi, InitRegs entry sp σ.regs ∧
+    (∀ s ∈ segs, s.loaded σ.mem) ∧
+    StackFrame σ.mem sp lo hi argv ∧ lo.toNat + minStack ≤ sp.toNat ∧
+    (∀ a ∈ argv, 0 ∉ a) ∧
+    σ.os = initOS fs
+
+end JuicySteak.Proc

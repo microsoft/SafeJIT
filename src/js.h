@@ -58,7 +58,9 @@ static inline Value mk_bool(bool b) { return b ? V_TRUE : V_FALSE; }
 static inline Value mk_double(double d) {
   Value v;
   memcpy(&v, &d, 8);
-  return d != d ? CANON_NAN : v;
+  /* The integer test alone keeps NaN-boxing sound whatever bits the FPU
+     produced; safety does not depend on floating-point semantics. */
+  return d != d || v >= INT_BOX ? CANON_NAN : v;
 }
 static inline double as_double(Value v) {
   double d;
@@ -212,6 +214,12 @@ enum {
  * Global VM state and options.
  * ------------------------------------------------------------------------ */
 #define MAX_GLOBALS 4096
+#define MAX_CODE 65535    /* bytecode bytes per function (u16 jump targets) */
+#define MAX_CONSTS 65535  /* constants per function (u16 operands) */
+#define MAX_LOCALS 65535  /* locals per function (u16 operands) */
+#define MAX_SOURCE_LEN (1L << 30)
+#define MAX_STRING_LEN ((1u << 30) - 25) /* like V8 */
+#define MAX_DEPTH 30000   /* operand stack depth (fits Function.depth's int16_t) */
 #define STACK_SLOTS (1 << 20)
 
 extern Value vm_globals[MAX_GLOBALS];
@@ -238,6 +246,7 @@ int disasm_insn(FILE *out, Function *fn, int pc);
 /* runtime.c */
 __attribute__((noreturn, format(printf, 1, 2))) void js_error(const char *fmt, ...);
 void *xmalloc(size_t n);
+void *xrealloc(void *p, size_t n);
 Value mk_number(double d);
 Value str_value(const char *s, size_t len);
 String *to_string(Value v);

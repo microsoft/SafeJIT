@@ -1,0 +1,13 @@
+name = "juicysteak"
+defaultTargets = ["JuicySteak"]
+
+# The xv6iris machine-code CSL framework (MachCSL), its Sail RV64 model and
+# iris-lean. Pinned; only the MachCSL library is used.
+[[require]]
+name = "machcsl"
+git = "https://github.com/mit-pdos/xv6iris"
+rev = "d4f20820b381017c958971459423314da2ca5c3f"
+
+[[lean_lib]]
+name = "JuicySteak"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
