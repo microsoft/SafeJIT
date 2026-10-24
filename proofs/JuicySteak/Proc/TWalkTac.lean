@@ -313,10 +313,13 @@ def decideCond (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (c : Lean.Expr) 
   -- cheap normalisation first, on both polarities: most decoder conditions
   -- reduce to `True`/`False` without a decision procedure
   let cheap ← `(tacticSeq| (try twalk_fold) <;> twalk_norm <;> (try twalk_fold) <;> (try decide) <;> fail)
-  if let some h ← discharge cheap c' then return some (true, ← mkExpectedTypeHint h c)
-  if let some h ← discharge cheap (mkNot c') then return some (false, ← mkExpectedTypeHint h (mkNot c))
-  if let some h ← discharge disch c' then return some (true, ← mkExpectedTypeHint h c)
-  if let some h ← discharge disch (mkNot c') then return some (false, ← mkExpectedTypeHint h (mkNot c))
+  let tr (s : String) : TacticM Unit := do
+    if twalk.trace.get (← getOptions) then traceLine s!"[twalk cond] => {s}"
+  if let some h ← discharge cheap c' then tr "true"; return some (true, ← mkExpectedTypeHint h c)
+  if let some h ← discharge cheap (mkNot c') then tr "false"; return some (false, ← mkExpectedTypeHint h (mkNot c))
+  if let some h ← discharge disch c' then tr "true"; return some (true, ← mkExpectedTypeHint h c)
+  if let some h ← discharge disch (mkNot c') then tr "false"; return some (false, ← mkExpectedTypeHint h (mkNot c))
+  tr "undecided"
   unless diagnose do return none
   let diag (p : Lean.Expr) : TacticM MessageData := do
     let m ← mkFreshExprSyntheticOpaqueMVar p
@@ -345,6 +348,47 @@ def mkTFin (a : Array Lean.Expr) (m : Lean.Expr) : Lean.Expr :=
 def rewriteGoal (g : MVarId) (h : Lean.Expr) : MetaM MVarId := do
   let r ← g.rewrite (← g.getType) h
   g.replaceTargetEq r.eNew r.eqProof
+
+/-- Heads of instruction-field expressions produced by the decoder (by last name
+component: the Sail model and lean-sail define several variants). -/
+def fieldHeads : List String :=
+  ["extractLsb", "extractLsb'", "setWidth", "signExtend", "zeroExtend", "sign_extend",
+   "zero_extend"]
+
+/-- Normalise the instruction-field subterms of the goal (maximal closed terms with
+free variables headed by a field operation), so that the decoded fields do not
+stay as large expressions over the instruction word. -/
+def normFields (g : MVarId) : TacticM MVarId := g.withContext do
+  let tgt ← instantiateMVars (← g.getType)
+  let cands : IO.Ref (Array Lean.Expr) ← IO.mkRef #[]
+  let seen : IO.Ref (Std.HashSet Lean.Expr) ← IO.mkRef {}
+  let rec visit (e : Lean.Expr) : MetaM Unit := do
+    if !e.hasFVar then return
+    if (← seen.get).contains e then return
+    seen.modify (·.insert e)
+    if !e.hasLooseBVars then
+      if let .const n _ := e.getAppFn then
+        if n.isStr && fieldHeads.contains n.getString! then
+          cands.modify (·.push e); return
+    match e with
+    | .app f a => visit f; visit a
+    | .lam _ t b _ | .forallE _ t b _ => visit t; visit b
+    | .letE _ t v b _ => visit t; visit v; visit b
+    | .mdata _ b => visit b
+    | .proj _ _ b => visit b
+    | _ => return
+  visit tgt
+  let mut g := g
+  let tr := twalk.trace.get (← getOptions)
+  for c in (← cands.get) do
+    let r ← simpNorm g c
+    if r.expr == c then continue
+    let some h := r.proof? | continue
+    try g ← rewriteGoal g h
+    catch ex =>
+      if tr then traceLine s!"[twalk fields] rewrite failed: {← ex.toMessageData.toString}"
+  if tr then traceLine s!"[twalk fields] {(← cands.get).size} candidates"
+  return g
 
 /-- Normalise a split hypothesis; `none` if it turned out to be `False`. -/
 def normHyp (g : MVarId) (h : FVarId) : TacticM (Option MVarId) := g.withContext do
@@ -450,6 +494,8 @@ def step (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM
   let (m, stop) ← hnfHead a[5]!
   if let some s := stop then
     let g' ← replace m
+    let g2 ← normFields g'
+    if g2 != g' then return [.inl g2]
     return (← resolveStop disch g' s).map .inl
   let fn := m.getAppFn
   if fn.isConstOf ``FreeM.pure then
@@ -561,6 +607,8 @@ def step (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM
     let m1 ← mkAppM ``FreeM.bind #[x, k]
     if let some s := stop then
       let g' ← replace m1
+      let g2 ← normFields g'
+      if g2 != g' then return [.inl g2]
       return (← resolveStop disch g' s).map .inl
     let xf := x.getAppFn
     if xf.isConstOf ``FreeM.pure then return [.inl (← replace (k.beta #[x.appArg!]))]

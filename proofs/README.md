@@ -116,6 +116,11 @@ before it is used.
      `rd ≠ 0`, because `ori x0, …` encodes the Zicbop prefetch hints.
    * `Proc/BridgeC.lean`: the six conditional branches, `jal` and `jalr`, with the new
      `PC` (an `if` on the condition for branches) and the link register.
+   * `Proc/BridgeM.lean`: the 11 loads and stores, for a naturally aligned main-memory
+     address (`DataAddr`). The trace records the data access, and a load's value `v` is
+     the oracle. Walking these needs `normFields` in `twalk`, which simp-normalizes
+     decoder field expressions before each stop. Without it, address checks on
+     unnormalized fields exceed the recursion depth.
 3. **ELF dump**: the `juicy` ELF's segments and symbols as Lean data, plus decoding lemmas.
 4. **Instruction-level program logic** over `Proc`: weakest preconditions per instruction,
    points-to for registers and memory with protections, and the syscall rules.

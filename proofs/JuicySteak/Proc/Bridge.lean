@@ -12,7 +12,7 @@ import JuicySteak.Proc.InitRegs
 namespace JuicySteak.Proc
 open Sail LeanRV64D LeanRV64D.Functions MachCSL
 
-@[simp] theorem ridx_Regidx (i : BitVec 5) : ridx (.Regidx i) = i.toNat := rfl
+@[simp, twalk_simp] theorem ridx_Regidx (i : BitVec 5) : ridx (.Regidx i) = i.toNat := rfl
 
 /-- The machine configuration that every user-mode cycle preserves: everything
 `ExecPost` pins except the pc pair and the integer registers. -/
@@ -120,6 +120,34 @@ macro "ctl_leaf" : tactic => `(tactic| (
       first
         | rfl
         | (split <;> simp_all <;> done))))
+
+/-- A data access of `n` bytes at `a`: naturally aligned, in main memory (above the
+text base and below the top of the user address space, so outside the CLINT). -/
+def DataAddr (a : BitVec 64) (n : Nat) : Prop :=
+  a % BitVec.ofNat 64 n = 0 ∧ 0x40000000#64 ≤ a ∧ a < 0x00F0000000000000#64
+
+/-- The access kind of an ordinary data load. -/
+abbrev akData : AK := .AK_explicit { variety := .AV_plain, strength := .AS_normal }
+
+/-- Close the leaves of a load/store walk (post: fetch and data events, `Cfg`,
+`PC = nextPC = pc + 4`, and the register file). -/
+macro "mem_leaf" : tactic => `(tactic| (
+  all_goals (try twalk_fold)
+  all_goals (try twalk_norm)
+  all_goals (try twalk_fold)
+  all_goals (try simp only [ridx_Regidx] at *)
+  all_goals (
+    refine ⟨by simp only [BitVec.add_zero], by cfg_post,
+      by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
+        dite_false, dite_true]; rfl,
+      by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
+        dite_false, dite_true]; rfl, fun j => ?_⟩
+    simp (disch := first | decide | bv_omega) only [gpr_set_notGpr, gpr_setGpr] <;>
+    first
+      | rfl
+      | (split <;> simp_all [extend_value] <;>
+          first | done | (simp only [sign_extend, zero_extend, Sail.BitVec.signExtend,
+            Sail.BitVec.zeroExtend] at *; bv_decide)))))
 
 /-- An instruction word `w` at `pc` in the text region. -/
 def TextPC (pc : BitVec 64) : Prop :=
