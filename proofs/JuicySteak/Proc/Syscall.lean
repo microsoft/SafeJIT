@@ -127,6 +127,7 @@ def sysStep (nr : BitVec 64) (a : Nat → BitVec 64) (μ : Mem) (os : OS) (o : S
     (fail ∨ ∃ base : Addr, pageAligned base ∧
         let len := ((a 1).toNat + pageSize - 1) / pageSize * pageSize
         base.toNat + len ≤ userTop ∧ μ.free base len ∧
+        (base.toNat + len ≤ Mem.clintBase ∨ Mem.clintBase + Mem.clintSize ≤ base.toNat) ∧
         o = .ret base (μ.mapZero base len (Perm.ofProt (a 2))) os)
   -- mprotect/munmap of whole mapped pages.
   else if nr.toNat = nr_mprotect ∨ nr.toNat = nr_munmap then

@@ -14,7 +14,8 @@ of RUNNING a Sail program over an arbitrary ("garbage") register file:
 MEMORY.  The loadable segments of the ELF at their addresses with their
 protections, and a read-write stack holding the System V initial frame
 (`argc`, `argv[]`, `NULL`, ...).  Anything else may or may not be mapped
-(e.g. the vDSO): the process must not rely on it.
+(e.g. the vDSO): the process must not rely on it.  Nothing is mapped at or
+above 2^56 or in the model's CLINT (`Mem.Sane`).
 
 KERNEL.  stdin/stdout/stderr on fds 0/1/2, nothing else open, nothing
 written yet, and an arbitrary file system.
@@ -29,31 +30,56 @@ open LeanRV64D LeanRV64D.Functions
 open MachCSL (BootRegs bootRun boardInit)
 open Register
 
-/-- One PMA region covering every user address: ordinary cacheable main
-memory allowing every access.  Protection is enforced by the process
-language instead (see `Proc.Mem`). -/
+/-- Attributes of ordinary memory, as in MachCSL's `bootPMA` RAM region.
+Protection is enforced by the process language instead (see `Proc.Mem`). -/
+def mainAttrs : PMA where
+  mem_type := .MainMemory
+  cacheable := true
+  coherent := true
+  executable := true
+  readable := true
+  writable := true
+  read_idempotent := true
+  write_idempotent := true
+  misaligned_exceptions := { load_store := none, vector := none, amo := .AccessFault }
+  atomic_support := .AMOCASQ
+  reservability := .RsrvEventual
+  supports_cbo_zero := true
+  supports_pte_read := true
+  supports_pte_write := true
+  misaligned_atomicity_granule_size_exp := 4
+  vector_misaligned_atomicity_granule_size_exp := 4
+
+/-- Attributes of the CLINT, as in MachCSL's `bootPMA`. -/
+def clintAttrs : PMA where
+  mem_type := .IOMemory
+  cacheable := false
+  coherent := true
+  executable := false
+  readable := true
+  writable := true
+  read_idempotent := false
+  write_idempotent := false
+  misaligned_exceptions := { load_store := none, vector := none, amo := .AccessFault }
+  atomic_support := .AMONone
+  reservability := .RsrvNone
+  supports_cbo_zero := false
+  supports_pte_read := false
+  supports_pte_write := false
+  misaligned_atomicity_granule_size_exp := 0
+  vector_misaligned_atomicity_granule_size_exp := 0
+
+/-- Main memory everywhere below 2^56 except the CLINT, which the model's
+configuration check requires to be an I/O region.  The process never maps
+the CLINT or anything at or above 2^56 (`Mem.Sane`). -/
 def userPMA : List PMA_Region :=
-  [{ base := 0#64
-     size := BitVec.ofNat 64 (2 ^ 56)
-     attributes := {
-       mem_type := .MainMemory
-       cacheable := true
-       coherent := true
-       executable := true
-       readable := true
-       writable := true
-       read_idempotent := true
-       write_idempotent := true
-       -- Linux emulates misaligned accesses that the hardware traps.
-       misaligned_exceptions := { load_store := none, vector := none, amo := .AccessFault }
-       atomic_support := .AMOArithmetic
-       reservability := .RsrvEventual
-       supports_cbo_zero := false
-       supports_pte_read := false
-       supports_pte_write := false
-       misaligned_atomicity_granule_size_exp := 0
-       vector_misaligned_atomicity_granule_size_exp := 0 }
-     include_in_device_tree := false }]
+  [{ base := 0#64, size := BitVec.ofNat 64 Mem.clintBase, attributes := mainAttrs,
+     include_in_device_tree := false },
+   { base := BitVec.ofNat 64 Mem.clintBase, size := BitVec.ofNat 64 Mem.clintSize,
+     attributes := clintAttrs, include_in_device_tree := false },
+   { base := BitVec.ofNat 64 (Mem.clintBase + Mem.clintSize),
+     size := BitVec.ofNat 64 (2 ^ 56 - (Mem.clintBase + Mem.clintSize)),
+     attributes := mainAttrs, include_in_device_tree := false }]
 
 /-- `mstatus.FS = Initial`: Linux enables the FPU for every process. -/
 def mstatusFS : BitVec 64 := 0x2000#64
@@ -135,6 +161,7 @@ def Init (entry : Addr) (segs : List Segment) (argv : List (List Byte))
   ∃ sp lo hi, InitRegs entry sp σ.regs ∧
     (∀ s ∈ segs, s.loaded σ.mem) ∧
     StackFrame σ.mem sp lo hi argv ∧ lo.toNat + minStack ≤ sp.toNat ∧
+    σ.mem.Sane ∧
     (∀ a ∈ argv, 0 ∉ a) ∧
     σ.os = initOS fs
 

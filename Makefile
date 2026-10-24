@@ -15,13 +15,15 @@ HDRS = $(wildcard src/*.h)
 LIBC_SRCS = $(wildcard src/libc/*.c) src/libc/start.S
 LIBC_HDRS = $(wildcard src/libc/*.h src/libc/include/*.h src/libc/include/*/*.h)
 LIBC_OBJS = $(patsubst src/libc/%,build/libc/%.o,$(LIBC_SRCS))
-FREESTANDING = -nostdinc -isystem src/libc/include -isystem $(shell $(CC) -print-file-name=include) \
+# No compressed instructions (RV64G): the verified decoder handles 32-bit words only.
+# Linked at 1 GiB, clear of the Sail platform's CLINT at 32 MiB (see proofs/).
+FREESTANDING = -march=rv64g -mabi=lp64d -Wl,-Ttext-segment=0x40000000 -nostdinc -isystem src/libc/include -isystem $(shell $(CC) -print-file-name=include) \
   -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-tree-loop-distribute-patterns
 
 all: juicy
 
 juicy: $(SRCS) $(HDRS) $(LIBC_OBJS)
-	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(SRCS) $(LIBC_OBJS) -lgcc
+	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(SRCS) $(LIBC_OBJS)
 
 # The libc itself is additionally built with -ffreestanding (no builtins).
 build/libc/%.o: src/libc/% $(LIBC_HDRS)

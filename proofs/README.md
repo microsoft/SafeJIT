@@ -33,7 +33,11 @@ from an initial state of the program is *not stuck*. The process language
 * **The Sail RISC-V model** (as generated in xv6iris) and the free-monad Sail library.
 * **The process abstraction** (`Proc/Lang.lean`, `Proc/Init.lean`): one U-mode hart with
   `satp = Bare` over a byte-addressed address space with per-page RWX protection;
-  sequentially consistent memory; no signals; no interrupts.
+  sequentially consistent memory; no signals; no interrupts. The model's PMA table
+  (`userPMA`) is main memory below 2^56, except for the model's CLINT at
+  `[0x2000000, 0x20C0000)`. The model's configuration check requires that hole, so the
+  process must never map anything there (`Mem.Sane`, the `mmap` contract). `juicy` is
+  linked at 1 GiB, well clear of it.
 * **The syscall contract** (`Proc/Syscall.lean`): `read`, `write`, `openat`, `close`,
   `lseek`, `mmap` (anonymous only), `mprotect`, `munmap`, `clock_gettime`,
   `riscv_flush_icache`, `exit_group`. Every call except `exit_group` may fail with any errno.
@@ -58,16 +62,33 @@ before it is used.
   (operands in range, stack depths consistent along every path, no underflow,
   `depth + pushes <= max_stack`), and safety of the interpreter and JIT for any well-formed
   bytecode.
+* **RV64G, no compressed instructions** (`-march=rv64g`, no libgcc). The binary and the
+  JIT's output are made only of 32-bit instruction words.
 * **Freestanding libc** (`src/libc`): no glibc, raw syscalls, a static 64 MiB stack, bump
   allocation, and fixed-size bignums.
 
 ## Proof architecture (roadmap)
 
 1. **Process language and theorem statement** — done (`Proc/*`).
-2. **ELF dump**: the `juicy` ELF's segments and symbols as Lean data, plus decoding lemmas.
-3. **Instruction-level program logic** over `Proc`: weakest preconditions per instruction,
+   * `Proc/Exec.lean`: `wpS`, a weakest precondition for one Sail program over a
+     `PState`. It holds when every answer to every effect is fine and some step exists.
+     `pexec` is a computable executor parameterized by an oracle for `choose`, and
+     `wpS_of_pexec` reduces `wpS` to running it.
+   * `Proc/Adequacy.lean`: `safe_of_inv`. An invariant that holds initially and is
+     preserved by every cycle (`StepOK`: either a syscall or a `wpS` of `try_step`)
+     implies `Safe`.
+   * `Proc/InitRegs.lean`: exec always succeeds (`initRegs_nonempty`, so the theorem is
+     not vacuous). `ExecPost` pins every configuration register at entry: User mode,
+     `satp = 0`, PMP entry 0 TOR RWX, `mstatus`, `misa`, the PMA table, `fcsr = 0`, and
+     so on. This reuses MachCSL's `boot_peel`.
+2. **Abstract ISA bridge** (next): a small computable RV64G instruction set (decoder and
+   semantics, with FP results left arbitrary). One lemma per instruction form, proved once
+   against Sail under `ExecPost`-style config, says that `try_step` performs exactly the
+   abstract step. Everything below then reasons about the abstract ISA only.
+3. **ELF dump**: the `juicy` ELF's segments and symbols as Lean data, plus decoding lemmas.
+4. **Instruction-level program logic** over `Proc`: weakest preconditions per instruction,
    points-to for registers and memory with protections, and the syscall rules.
-4. **Specs of the C code**, function by function on the binary:
+5. **Specs of the C code**, function by function on the binary:
    * libc: allocation (fresh, disjoint, zeroed), formatting, `strtod`, I/O;
    * heap invariant: objects, arrays (`len ≤ cap`, `cap` elements), strings;
    * value invariant: NaN-boxing tags and pointer validity;
@@ -75,11 +96,11 @@ before it is used.
      by bytecode well-formedness;
    * the compiler: every emitted function is well-formed bytecode;
    * interpreter dispatch for every opcode.
-5. **The JIT**. A Lean functional model `jitModel` of `jit_compile`, from well-formed bytecode
+6. **The JIT**. A Lean functional model `jitModel` of `jit_compile`, from well-formed bytecode
    and feedback to instructions; a proof that the binary's `jit_compile` refines it; and a
    generic theorem that **for every well-formed function and every feedback**, the emitted
    code preserves the frame and value invariants. That theorem is built from per-opcode
    template lemmas, soundness of the abstract slot/local types used for guard elimination,
    and correctness of the deopt/OSR exits, which store pc and depth consistently with the
    interpreter. `mprotect` to R+X and `riscv_flush_icache` make the code fetchable.
-6. **Adequacy**: from the Iris invariant to `Safe`.
+7. **Adequacy**: from the Iris invariant to `Safe`.

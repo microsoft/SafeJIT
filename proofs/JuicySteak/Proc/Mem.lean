@@ -98,6 +98,18 @@ def protect (μ : Mem) (a : Addr) (n : Nat) (p : Perm) : Mem := fun x =>
 def unmap (μ : Mem) (a : Addr) (n : Nat) : Mem := fun x =>
   if inRange a n x then none else μ x
 
+/-- The model's CLINT, `[0x2000000, 0x20C0000)`: an MMIO device, not memory,
+in the Sail platform.  Linux never maps it for juicy (see `Init` and the
+`mmap` contract), and the process must never access it. -/
+def clintBase : Nat := 0x2000000
+def clintSize : Nat := 0xC0000
+
+def inClint (a : Addr) : Prop := clintBase ≤ a.toNat ∧ a.toNat < clintBase + clintSize
+
+/-- Every mapped byte is below the model's physical address limit 2^56 and
+outside the CLINT, so the model treats every mapped address as main memory. -/
+def Sane (μ : Mem) : Prop := ∀ a c, μ a = some c → a.toNat < 2 ^ 56 ∧ ¬ inClint a
+
 /-- A NUL-terminated string starting at `a`, readable including its
 terminator; `s` excludes the NUL. -/
 def cstring (μ : Mem) (a : Addr) (s : List Byte) : Prop :=
