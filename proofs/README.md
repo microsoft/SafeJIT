@@ -121,6 +121,10 @@ before it is used.
      the oracle. Walking these needs `normFields` in `twalk`, which simp-normalizes
      decoder field expressions before each stop. Without it, address checks on
      unnormalized fields exceed the recursion depth.
+   * `Proc/MulDiv.lean`, `Proc/BridgeMul.lean`: the 13 RV64M instructions. Sail computes
+     these with `Int` arithmetic (`tdiv`/`tmod`, overflow clamp, `to_bits_truncate`).
+     `MulDiv` proves that each result equals the `BitVec` operation (`*`, `sdiv`, `/`,
+     `srem`, `%`, high half of the 128-bit product), which the lemmas then state.
 3. **ELF dump**: the `juicy` ELF's segments and symbols as Lean data, plus decoding lemmas.
 4. **Instruction-level program logic** over `Proc`: weakest preconditions per instruction,
    points-to for registers and memory with protections, and the syscall rules.
