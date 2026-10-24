@@ -112,8 +112,8 @@ typedef struct Function {
   Value *consts;
   int nconsts;
 
-  /* Filled in by analyze() after compilation. */
-  int16_t *depth;     /* operand stack depth before each insn, -1 = not an insn start */
+  /* Recorded by the compiler during emission. */
+  int16_t *depth;     /* operand stack depth before each insn, -1 for operand bytes */
   uint8_t *is_target; /* 1 if some jump targets this pc */
 
   /* Profiling / tiering state. */

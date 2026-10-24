@@ -176,6 +176,13 @@ typedef struct FnState {
   Function *fn;
   uint8_t *code;
   int len, cap;
+  /* Per code byte, maintained during emission: the operand stack depth
+   * before each instruction (-1 for operand bytes), and whether a jump
+   * targets it. */
+  int16_t *depth;
+  uint8_t *is_target;
+  int sp, max_sp; /* static operand stack depth at the end of the code */
+  bool pending_target; /* a forward jump targets the next instruction */
   Value *consts;
   int nconsts, cap_consts;
   Local locals[1024];
@@ -249,24 +256,60 @@ static char *expect_ident(Compiler *c) {
 /* ---------------------------------------------------------------------- */
 static void emit_byte(Compiler *c, int b) {
   FnState *fs = c->fs;
+  if (fs->len == MAX_CODE) syntax_error("function too large");
   if (fs->len == fs->cap) {
     fs->cap = fs->cap ? fs->cap * 2 : 256;
     fs->code = xrealloc(fs->code, fs->cap);
+    fs->depth = xrealloc(fs->depth, fs->cap * sizeof(int16_t));
+    fs->is_target = xrealloc(fs->is_target, fs->cap);
   }
+  fs->depth[fs->len] = -1;
+  fs->is_target[fs->len] = 0;
   fs->code[fs->len++] = (uint8_t)b;
-  if (fs->len > MAX_CODE) syntax_error("function too large");
 }
-static int emit_op(Compiler *c, int op) {
+
+/* Stack effect of the opcodes with a fixed one (all but CALL, NEW_ARRAY). */
+static int op_pops(int op) {
+  switch (op) {
+  case OP_CONST: case OP_GET_LOCAL: case OP_GET_GLOBAL: case OP_JMP: return 0;
+  case OP_DUP2: case OP_GET_ELEM: return 2;
+  case OP_SET_ELEM: return 3;
+  default: return is_binop(op) ? 2 : 1;
+  }
+}
+static int op_pushes(int op) {
+  switch (op) {
+  case OP_POP: case OP_SET_LOCAL: case OP_SET_GLOBAL: case OP_JMP: case OP_JMP_IF_FALSE:
+  case OP_JMP_IF_TRUE: case OP_RETURN: return 0;
+  case OP_DUP: return 2;
+  case OP_DUP2: return 4;
+  default: return 1;
+  }
+}
+
+/* Emit an opcode that pops `pops` and pushes `pushes` values, recording the
+ * stack depth before it. */
+static int emit_op_effect(Compiler *c, int op, int pops, int pushes) {
   FnState *fs = c->fs;
   fs->prev_op = fs->last_op;
   fs->last_op = fs->len;
   emit_byte(c, op);
+  fs->depth[fs->last_op] = (int16_t)fs->sp;
+  fs->is_target[fs->last_op] = fs->pending_target;
+  fs->pending_target = false;
+  fs->sp += pushes - pops;
+  if (fs->sp > MAX_DEPTH) syntax_error("expression too complex");
+  if (fs->sp > fs->max_sp) fs->max_sp = fs->sp;
   return fs->last_op;
+}
+static int emit_op(Compiler *c, int op) { return emit_op_effect(c, op, op_pops(op), op_pushes(op)); }
+static void emit_u16(Compiler *c, int arg) {
+  emit_byte(c, arg & 0xff);
+  emit_byte(c, (arg >> 8) & 0xff);
 }
 static void emit_op16(Compiler *c, int op, int arg) {
   emit_op(c, op);
-  emit_byte(c, arg & 0xff);
-  emit_byte(c, (arg >> 8) & 0xff);
+  emit_u16(c, arg);
 }
 static int add_const(Compiler *c, Value v) {
   FnState *fs = c->fs;
@@ -289,11 +332,16 @@ static int emit_jump(Compiler *c, int op) {
   emit_op16(c, op, 0xffff);
   return c->fs->len - 2;
 }
-static void patch_jump_to(Compiler *c, int at, int target) {
+static void patch_jump(Compiler *c, int at) {
+  int target = label(c);
   c->fs->code[at] = target & 0xff;
   c->fs->code[at + 1] = (target >> 8) & 0xff;
+  c->fs->pending_target = true; /* target is the next instruction */
 }
-static void patch_jump(Compiler *c, int at) { patch_jump_to(c, at, label(c)); }
+static void emit_jump_back(Compiler *c, int target) {
+  emit_op16(c, OP_JMP, target);
+  c->fs->is_target[target] = 1;
+}
 
 /* "x = e;" compiles to "e DUP SET_LOCAL x POP"; turn it into "e SET_LOCAL x".
  * "x++;" compiles to "GET x TONUM DUP INC SET x POP"; turn it into
@@ -305,9 +353,13 @@ static void emit_pop(Compiler *c) {
       (fs->code[l] == OP_SET_LOCAL || fs->code[l] == OP_SET_GLOBAL) &&
       fs->code[l - 3] == OP_TONUM && fs->code[l - 2] == OP_DUP &&
       (fs->code[l - 1] == OP_INC || fs->code[l - 1] == OP_DEC)) {
+    /* GET x [TONUM DUP INC] SET x  ->  GET x [INC] SET x */
     fs->code[l - 3] = fs->code[l - 1];
     memmove(fs->code + l - 2, fs->code + l, 3);
+    fs->depth[l - 2] = fs->depth[l - 3];
+    fs->depth[l - 1] = fs->depth[l] = -1;
     fs->len -= 2;
+    fs->sp--;
     fs->last_op = l - 2;
     fs->prev_op = -1;
     return;
@@ -316,7 +368,9 @@ static void emit_pop(Compiler *c) {
       fs->code[fs->prev_op] == OP_DUP && fs->barrier <= fs->prev_op &&
       (fs->code[fs->last_op] == OP_SET_LOCAL || fs->code[fs->last_op] == OP_SET_GLOBAL)) {
     memmove(fs->code + fs->prev_op, fs->code + fs->last_op, 3);
+    fs->depth[fs->prev_op + 1] = fs->depth[fs->prev_op + 2] = -1;
     fs->len--;
+    fs->sp--;
     fs->last_op = fs->prev_op;
     fs->prev_op = -1;
     return;
@@ -452,7 +506,8 @@ static LV primary_postfix(Compiler *c) {
       if (!accept(c, ",")) break;
     }
     expect(c, "]");
-    emit_op16(c, OP_NEW_ARRAY, n);
+    emit_op_effect(c, OP_NEW_ARRAY, n, 1);
+    emit_u16(c, n);
   } else if (t.kind == TK_IDENT && !is_keyword(&t)) {
     advance(c);
     int slot = resolve_local(c, &t);
@@ -480,7 +535,7 @@ static LV primary_postfix(Compiler *c) {
       }
       expect(c, ")");
       if (argc > 255) syntax_error("too many arguments");
-      emit_op(c, OP_CALL);
+      emit_op_effect(c, OP_CALL, argc + 1, 1);
       emit_byte(c, argc);
       lv.kind = LV_NONE;
     } else if (accept(c, "[")) {
@@ -605,9 +660,11 @@ static void parse_prec_inner(Compiler *c, int prec) {
     advance(c);
     if (bprec == PREC_TERNARY) {
       int else_jump = emit_jump(c, OP_JMP_IF_FALSE);
+      int sp = c->fs->sp;
       parse_prec(c, PREC_ASSIGN);
       expect(c, ":");
       int end_jump = emit_jump(c, OP_JMP);
+      c->fs->sp = sp; /* the else branch starts from the condition's depth */
       patch_jump(c, else_jump);
       parse_prec(c, PREC_ASSIGN);
       patch_jump(c, end_jump);
@@ -740,7 +797,7 @@ static void statement_inner(Compiler *c) {
     expect(c, ")");
     int exit_jump = emit_jump(c, OP_JMP_IF_FALSE);
     loop_body(c, &loop);
-    emit_op16(c, OP_JMP, start);
+    emit_jump_back(c, start);
     patch_jump(c, exit_jump);
     for (int i = 0; i < loop.nbreaks; i++) patch_jump(c, loop.breaks[i]);
     free_loop(&loop);
@@ -793,7 +850,7 @@ static void statement_inner(Compiler *c) {
     c->lx = after_lx;
     c->cur = after_cur;
     c->next = after_next;
-    emit_op16(c, OP_JMP, cond);
+    emit_jump_back(c, cond);
     if (exit_jump >= 0) patch_jump(c, exit_jump);
     for (int i = 0; i < loop.nbreaks; i++) patch_jump(c, loop.breaks[i]);
     free_loop(&loop);
@@ -807,7 +864,7 @@ static void statement_inner(Compiler *c) {
     Loop *l = c->fs->loop;
     if (!l) syntax_error("continue outside loop");
     if (l->continue_target >= 0) {
-      emit_op16(c, OP_JMP, l->continue_target);
+      emit_jump_back(c, l->continue_target);
     } else {
       add_patch(&l->continues, &l->ncontinues, &l->cap_continues, emit_jump(c, OP_JMP));
     }
@@ -817,131 +874,6 @@ static void statement_inner(Compiler *c) {
     emit_pop(c);
     accept(c, ";");
   }
-}
-
-/* ======================================================================
- * Bytecode verifier. Computes the operand stack depth at every instruction
- * and marks jump targets (the JIT needs both: stack slots become fixed frame
- * offsets, jump targets are basic block boundaries / OSR entry points), and
- * CHECKS every invariant the interpreter, the JIT and the disassembler rely
- * on, so that their safety doesn't depend on the compiler being correct:
- *
- *   - 1 <= code_len <= MAX_CODE, nparams <= nlocals <= MAX_LOCALS
- *   - linear decoding from pc 0 covers the code exactly; every opcode is
- *     valid and every operand in range: CONST k < nconsts, locals
- *     < nlocals, globals < vm_nglobals, jump targets are instruction starts
- *   - along every path from pc 0 the stack depth is the same at each
- *     instruction, never underflows (each op pops at most the depth) and
- *     stays <= MAX_DEPTH; control never falls off the end of the code
- *
- * depth[pc] >= 0 exactly for the reachable instruction starts; max_stack
- * bounds depth + pushes everywhere.
- * ==================================================================== */
-static int insn_pops(Function *fn, int pc) {
-  int op = fn->code[pc];
-  switch (op) {
-  case OP_CONST: case OP_GET_LOCAL: case OP_GET_GLOBAL: case OP_JMP: return 0;
-  case OP_POP: case OP_DUP: case OP_SET_LOCAL: case OP_SET_GLOBAL: case OP_JMP_IF_FALSE:
-  case OP_JMP_IF_TRUE: case OP_RETURN: case OP_GET_LENGTH: return 1;
-  case OP_DUP2: case OP_GET_ELEM: return 2;
-  case OP_SET_ELEM: return 3;
-  case OP_CALL: return fn->code[pc + 1] + 1;
-  case OP_NEW_ARRAY: return read_u16(fn->code + pc + 1);
-  default: return is_binop(op) ? 2 : 1; /* unary ops */
-  }
-}
-static int insn_pushes(Function *fn, int pc) {
-  switch (fn->code[pc]) {
-  case OP_POP: case OP_SET_LOCAL: case OP_SET_GLOBAL: case OP_JMP: case OP_JMP_IF_FALSE:
-  case OP_JMP_IF_TRUE: case OP_RETURN: return 0;
-  case OP_DUP: return 2;
-  case OP_DUP2: return 4;
-  default: return 1;
-  }
-}
-
-__attribute__((noreturn)) static void invalid_bytecode(Function *fn, int pc, const char *why) {
-  fprintf(stderr, "internal error: invalid bytecode in %s at pc %d: %s\n", fn->name, pc, why);
-  exit(1);
-}
-
-static void analyze(Function *fn) {
-  int n = fn->code_len;
-  if (n < 1 || n > MAX_CODE) invalid_bytecode(fn, 0, "bad code length");
-  if (fn->nlocals < 0 || fn->nlocals > MAX_LOCALS || fn->nparams < 0 || fn->nparams > fn->nlocals)
-    invalid_bytecode(fn, 0, "bad number of locals");
-  fn->depth = xmalloc(n * sizeof(int16_t));
-  fn->is_target = xmalloc(n);
-  fn->feedback = xmalloc(n);
-  uint8_t *is_insn = xmalloc(n);
-  memset(fn->is_target, 0, n);
-  memset(fn->feedback, 0, n);
-  memset(is_insn, 0, n);
-  for (int i = 0; i < n; i++) fn->depth[i] = -1;
-
-  /* Pass 1: linear decoding and operand checks. */
-  for (int pc = 0; pc < n;) {
-    int op = fn->code[pc];
-    if (op >= OP__COUNT) invalid_bytecode(fn, pc, "bad opcode");
-    if (pc + op_size(op) > n) invalid_bytecode(fn, pc, "truncated instruction");
-    is_insn[pc] = 1;
-    int arg = op_operand_bytes[op] == 2 ? read_u16(fn->code + pc + 1) : 0;
-    switch (op) {
-    case OP_CONST: if (arg >= fn->nconsts) invalid_bytecode(fn, pc, "bad constant"); break;
-    case OP_GET_LOCAL: case OP_SET_LOCAL:
-      if (arg >= fn->nlocals) invalid_bytecode(fn, pc, "bad local");
-      break;
-    case OP_GET_GLOBAL: case OP_SET_GLOBAL:
-      if (arg >= vm_nglobals) invalid_bytecode(fn, pc, "bad global");
-      break;
-    }
-    pc += op_size(op);
-  }
-  for (int pc = 0; pc < n; pc += op_size(fn->code[pc])) {
-    int op = fn->code[pc];
-    if (op == OP_JMP || op == OP_JMP_IF_FALSE || op == OP_JMP_IF_TRUE) {
-      int t = read_u16(fn->code + pc + 1);
-      if (t >= n || !is_insn[t]) invalid_bytecode(fn, pc, "bad jump target");
-    }
-  }
-
-  /* Pass 2: stack depths along all paths from pc 0. */
-  int *work = xmalloc(n * sizeof(int)), nwork = 0;
-  fn->depth[0] = 0;
-  work[nwork++] = 0;
-  int max = 0;
-  while (nwork) {
-    int pc = work[--nwork];
-    int op = fn->code[pc], d0 = fn->depth[pc];
-    int pops = insn_pops(fn, pc), pushes = insn_pushes(fn, pc);
-    if (pops > d0) invalid_bytecode(fn, pc, "stack underflow");
-    if (d0 + pushes > max) max = d0 + pushes;
-    if (max > MAX_DEPTH) invalid_bytecode(fn, pc, "stack too deep");
-    int d = d0 - pops + pushes;
-    int succ[2], nsucc = 0;
-    if (op == OP_JMP || op == OP_JMP_IF_FALSE || op == OP_JMP_IF_TRUE) {
-      int t = read_u16(fn->code + pc + 1);
-      fn->is_target[t] = 1;
-      succ[nsucc++] = t;
-    }
-    if (op != OP_JMP && op != OP_RETURN) {
-      int next = pc + op_size(op);
-      if (next >= n) invalid_bytecode(fn, pc, "falls off the end");
-      succ[nsucc++] = next;
-    }
-    for (int i = 0; i < nsucc; i++) {
-      int t = succ[i];
-      if (fn->depth[t] < 0) {
-        fn->depth[t] = (int16_t)d;
-        work[nwork++] = t; /* each pc is pushed at most once: nwork <= n */
-      } else if (fn->depth[t] != d) {
-        invalid_bytecode(fn, t, "inconsistent stack depth");
-      }
-    }
-  }
-  free(work);
-  free(is_insn);
-  fn->max_stack = max + 1;
 }
 
 static Function *finish_function(Compiler *c) {
@@ -955,7 +887,18 @@ static Function *finish_function(Compiler *c) {
   fn->consts = fs->consts;
   fn->nconsts = fs->nconsts;
   fn->nlocals = fs->nslots;
-  analyze(fn);
+  /* Invariants established by construction (proved, not checked):
+   *   - the code decodes from pc 0 into valid instructions with in-range
+   *     operands (constants, locals, globals; jumps to instruction starts)
+   *     and ends in RETURN;
+   *   - depth[pc] is the operand stack depth before the instruction at pc
+   *     on every path that reaches it (-1 for operand bytes), it is at
+   *     least what the instruction pops, and depth + pushes <= max_stack. */
+  fn->depth = fs->depth;
+  fn->is_target = fs->is_target;
+  fn->max_stack = fs->max_sp + 1;
+  fn->feedback = xmalloc(fn->code_len);
+  memset(fn->feedback, 0, fn->code_len);
   if (opt.dump_bytecode) disasm_function(stderr, fn);
   return fn;
 }

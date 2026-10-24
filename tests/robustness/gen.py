@@ -26,6 +26,12 @@ cases["nest_assign"] = "let x; x=" * 50000 + "1;"
 cases["nest_index"] = "let a=[1]; print(a" + "[0" * 50000 + "]" * 50000 + ");"
 cases["nest_calls"] = "print(" + "sqrt(" * 50000 + "4" + ")" * 50000 + ");"
 cases["nest_for_update"] = "for(let i=0;i<1;" + "(" * 50000 + "i++" + ")" * 50000 + ") print(i);"
+# Operand stack depth: deep but within MAX_DEPTH, and beyond it.
+cases["stack_wide_array"] = "print([" + ",".join(["1"] * 20000) + "].length);"
+cases["stack_nested_calls"] = "function f(){return 1;} print(" + ("f(" + "1," * 200) * 100 + "1" + ")" * 100 + ");"
+cases["stack_nested_calls_deep"] = "function f(){return 1;} print(" + ("f(" + "1," * 250) * 150 + "1" + ")" * 150 + ");"
+cases["stack_ternary_loop"] = ("function g(a,b){ let s=0; for(let i=0;i<300;i++){ s = s + (i%3 ? (i%2 ? a : [a,b,a][1]) : b) + (a&&b) + (a||i); } return s; }"
+                               "for(let k=0;k<50;k++) print(g(k,2));")
 
 # Lexer edge cases.
 cases["unterminated_escape"] = 'let s = "abc\\'

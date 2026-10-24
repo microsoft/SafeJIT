@@ -70,7 +70,7 @@ is an explicit, clean error (exit status 1) instead of undefined behaviour:
 |---|---|---|
 | syntactic nesting (expressions + statements) | 1000 | `SyntaxError: nesting too deep` |
 | bytecode / constants / locals per function | 65535 each | `SyntaxError` |
-| operand stack depth per function | 30000 | `internal error: invalid bytecode` |
+| operand stack depth per function | 30000 | `SyntaxError: expression too complex` |
 | call depth | 20000 | `RangeError: Maximum call stack size exceeded` |
 | string length | 2^30 - 25 | `RangeError: Invalid string length` |
 | nested array-to-string conversions | 1000 | `RangeError: Maximum call stack size exceeded` |
@@ -80,13 +80,13 @@ Converting a cyclic array to a string prints the cycle as `""`, as in Node. Runn
 memory is a clean `out of memory` exit. A backslash-newline inside a string literal is a
 `SyntaxError` (real JS treats it as a line continuation).
 
-### The bytecode verifier
+### Bytecode invariants
 
-`analyze()` in `compiler.c` is a verifier, not just a stack-depth pass: before any function
-runs it checks that the code decodes exactly into valid instructions, that every operand
-(constant, local, global index, jump target) is in range, and that the stack depth is the
-same on every path into each instruction and never under- or overflows. The interpreter and
-the JIT rely only on these facts, so their safety does not depend on the parser being right.
+The compiler records, while it emits each instruction, the operand stack depth before it and
+whether a jump targets it (the JIT turns stack slots into fixed frame offsets and starts basic
+blocks at jump targets). Nothing re-checks the bytecode at run time: that every operand is in
+range, that every path reaches an instruction with the same stack depth, and that the stack
+never underflows are properties of the compiler, to be proved (see `proofs/`).
 
 ## How it works
 

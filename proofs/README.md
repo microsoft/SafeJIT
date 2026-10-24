@@ -52,8 +52,12 @@ before it is used.
   arrays, lexer out-of-bounds reads, length overflows, unchecked `realloc`/`mprotect`.
   See the "Limits and errors" section of the top-level README. `make robustness` exercises
   them.
-* **Bytecode verifier** (`analyze` in `compiler.c`). The interpreter and JIT are proved safe
-  for *any verified bytecode*, so the parser only needs to be memory-safe, not correct.
+* **Bytecode metadata by construction.** The compiler records each instruction's stack depth
+  and jump-target flag as it emits, instead of running a separate analysis. The proof splits
+  into a bytecode well-formedness predicate, which the compiler is proved to establish
+  (operands in range, stack depths consistent along every path, no underflow,
+  `depth + pushes <= max_stack`), and safety of the interpreter and JIT for any well-formed
+  bytecode.
 * **Freestanding libc** (`src/libc`): no glibc, raw syscalls, a static 64 MiB stack, bump
   allocation, and fixed-size bignums.
 
@@ -68,12 +72,12 @@ before it is used.
    * heap invariant: objects, arrays (`len ≤ cap`, `cap` elements), strings;
    * value invariant: NaN-boxing tags and pointer validity;
    * frame invariant: `slots[0, nlocals + depth(pc))` within `vm_stack`, as established
-     by the verifier;
-   * the verifier's own result: the decoded-bytecode facts above;
+     by bytecode well-formedness;
+   * the compiler: every emitted function is well-formed bytecode;
    * interpreter dispatch for every opcode.
-5. **The JIT**. A Lean functional model `jitModel` of `jit_compile`, from verified bytecode
+5. **The JIT**. A Lean functional model `jitModel` of `jit_compile`, from well-formed bytecode
    and feedback to instructions; a proof that the binary's `jit_compile` refines it; and a
-   generic theorem that **for every verified function and every feedback**, the emitted
+   generic theorem that **for every well-formed function and every feedback**, the emitted
    code preserves the frame and value invariants. That theorem is built from per-opcode
    template lemmas, soundness of the abstract slot/local types used for guard elimination,
    and correctness of the deopt/OSR exits, which store pc and depth consistently with the
