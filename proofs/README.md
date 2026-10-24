@@ -81,6 +81,16 @@ before it is used.
      not vacuous). `ExecPost` pins every configuration register at entry: User mode,
      `satp = 0`, PMP entry 0 TOR RWX, `mstatus`, `misa`, the PMA table, `fcsr = 0`, and
      so on. This reuses MachCSL's `boot_peel`.
+   * `Proc/Walk.lean`, `Proc/TFin.lean`, `Proc/TWalkTac.lean`: the symbolic walker.
+     `texec` runs a Sail program over a register file, answering memory reads from a
+     list and recording the memory trace. `TFin Q orc ans f m` says that run succeeds into
+     `Q`. The `twalk` tactic proves `TFin` goals for a whole `cycle` at a symbolic pc and
+     symbolic addresses. It does this one effect at a time: branch conditions are decided
+     by a discharger (`twalk_disch`: `decide`, then `bv_decide`, then `bv_omega`), and
+     closed subterms are folded by kernel `whnf`. The rewrite lemmas are the simp sets
+     `twalk_simp` and `twalk_rw` (`Proc/WalkSimp.lean`, `Proc/WalkLemmas.lean`).
+     `Proc/WalkExamples.lean` walks `addi`, `ld` and `sd` from `ExecPost`, taking
+     5–25 s per cycle. Trust: `bv_decide` adds `Lean.ofReduceBool` axioms, as in xv6iris.
 2. **Abstract ISA bridge** (next): a small computable RV64G instruction set (decoder and
    semantics, with FP results left arbitrary). One lemma per instruction form, proved once
    against Sail under `ExecPost`-style config, says that `try_step` performs exactly the

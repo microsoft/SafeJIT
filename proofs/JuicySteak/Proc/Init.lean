@@ -87,6 +87,13 @@ def mstatusFS : BitVec 64 := 0x2000#64
 /-- `pmpcfg` entry: TOR, R, W, X. -/
 def pmpTorRWX : BitVec 8 := 0x0F#8
 
+/-- PMP addresses: entry 0 tops out at 2^56; the rest are unused. -/
+def pmpaddrUser : Vector (BitVec 64) 64 :=
+  (Vector.replicate 64 0#64).set 0 (BitVec.ofNat 64 (2 ^ 54 - 1))
+
+/-- PMP configuration: entry 0 is TOR RWX; all others are off. -/
+def pmpcfgUser : Vector (BitVec 8) 64 := (Vector.replicate 64 0#8).set 0 pmpTorRWX
+
 /-- THE KERNEL'S EXEC WRITES (trusted).  The entry and initial stack pointer
 come from the ELF header and the kernel's stack placement. -/
 def execWrites (entry sp : BitVec 64) : SailM Unit := do
@@ -97,10 +104,18 @@ def execWrites (entry sp : BitVec 64) : SailM Unit := do
   -- the MMU is abstracted by the process language: no translation, and one
   -- PMP entry letting User mode reach every address
   writeReg satp 0#64
-  writeReg pmpaddr_n ((← readReg pmpaddr_n).set 0 (BitVec.ofNat 64 (2 ^ 54 - 1)))
-  writeReg pmpcfg_n ((← readReg pmpcfg_n).set 0 pmpTorRWX)
-  -- no interrupts reach the process (signals are out of scope)
+  writeReg pmpaddr_n pmpaddrUser
+  writeReg pmpcfg_n pmpcfgUser
+  -- no interrupts reach the process (signals are out of scope): none enabled
+  -- and none pending
   writeReg mie 0#64
+  writeReg mip 0#64
+  writeReg sig_meip 0#1
+  writeReg sig_seip 0#1
+  -- machine-mode counter configuration (invisible to the process, which
+  -- never reads the counters): nothing inhibited or filtered
+  writeReg mcountinhibit 0#32
+  writeReg minstretcfg 0#64
   -- enter User mode at the ELF entry point with the initial stack
   writeReg cur_privilege .User
   writeReg PC entry

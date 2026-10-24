@@ -1,6 +1,5 @@
 import JuicySteak.Proc.Init
 import MachCSL.BootInitModel
-import MachCSL.WpPmpDefs
 
 namespace JuicySteak.Proc
 
@@ -35,15 +34,19 @@ structure ExecPost (entry sp : BitVec 64) (f : BootRegs) : Prop where
   elp : f .elp = landing_pad_bits_backwards landing_pad_expectation.NO_LP_EXPECTED
   pma : f .pma_regions = userPMA
   mie : f .mie = 0#64
+  mip : f .mip = 0#64
+  sig_meip : f .sig_meip = 0#1
+  sig_seip : f .sig_seip = 0#1
+  mcountinhibit : f .mcountinhibit = 0#32
+  minstretcfg : f .minstretcfg = 0#64
   mideleg : f .mideleg = 0#64
   mstateen0 : f .mstateen0 = 0#64
   sstateen0 : f .sstateen0 = 0#32
   satp : f .satp = 0#64
   fcsr : f .fcsr = 0#32
   sp : f .x2 = sp
-  pmpcfg0 : (f .pmpcfg_n)[0]! = pmpTorRWX
-  pmpcfgOff : ∀ j, j ≠ 0 → pmpEntryOff (f .pmpcfg_n)[j]!
-  pmpaddr0 : (f .pmpaddr_n)[0]! = BitVec.ofNat 64 (2 ^ 54 - 1)
+  pmpcfg : f .pmpcfg_n = pmpcfgUser
+  pmpaddr : f .pmpaddr_n = pmpaddrUser
 
 theorem bootFin_execWrites (entry sp : BitVec 64) (f : BootRegs) (h : bootPost 0#64 userPMA f) :
     BootFin (fun _ f' => ExecPost entry sp f') (execWrites entry sp) f := by
@@ -51,18 +54,9 @@ theorem bootFin_execWrites (entry sp : BitVec 64) (f : BootRegs) (h : bootPost 0
     hmdl, hpmp, hsenv, hms0, hss0⟩ := h
   boot_peel []
   refine bootFin_pure _ _ _ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals boot_lk
-  all_goals first | rfl | assumption | skip
-  · simp
-  · intro j hj
-    have : ∀ (v : Vector (BitVec 8) 64) (x : BitVec 8) (h : 0 < 64),
-        (v.set 0 x h)[j]! = v[j]! := by
-      intro v x h
-      have h0 : (0 = j) = False := propext ⟨fun e => hj e.symm, False.elim⟩
-      simp only [getElem!_def, Vector.getElem?_set, h0, if_false]
-    rw [this]; exact hpmp j
-  · simp
+  all_goals first | rfl | assumption
 
 theorem bootFin_execProg (entry sp : BitVec 64) (f : BootRegs) :
     BootFin (fun _ f' => ExecPost entry sp f') (execProg entry sp) f :=

@@ -3,3 +3,8 @@ import JuicySteak.Proc.Theorem
 import JuicySteak.Proc.Exec
 import JuicySteak.Proc.Adequacy
 import JuicySteak.Proc.InitRegs
+import JuicySteak.Proc.Walk
+import JuicySteak.Proc.TFin
+import JuicySteak.Proc.TWalkTac
+import JuicySteak.Proc.WalkLemmas
+import JuicySteak.Proc.WalkExamples

@@ -1,0 +1,446 @@
+/-
+`twalk`: a proof-producing symbolic walker for `TFin` goals.
+
+It steps through the Sail program one event at a time, applying the `TFin`
+lemmas:
+
+* the program's head is put in head normal form by definitional unfolding
+  (functions, instances, matchers on constructors, `if` on a closed
+  condition decided by evaluation);
+* a register read is resolved through the write tower `f.set r v …` and, at
+  the base file, through a hypothesis `f r = v` from the context;
+* a memory read takes the next supplied answer;
+* an `if`/`dite` whose condition is not closed, or a matcher stuck on a
+  `Bool` discriminant, is decided by the DISCHARGER (a tactic, default
+  `twalk_disch`) and rewritten;
+* it stops at `pure`, leaving `Q x f orc []` (with `Q` accumulated from the
+  memory events).
+-/
+import JuicySteak.Proc.TFin
+import JuicySteak.Proc.WalkSimp
+
+namespace JuicySteak.Proc.TWalk
+
+open Lean Meta Elab Tactic
+open Sail Sail.ArchSem
+open LeanRV64D
+
+def isApp (e : Lean.Expr) (n : Name) : Bool := e.getAppFn.isConstOf n
+
+/-- Decide a closed proposition by kernel evaluation. -/
+def decideClosed (c inst : Lean.Expr) : MetaM (Option Bool) := do
+  if c.hasFVar || c.hasMVar then return none
+  let d := mkApp2 (mkConst ``Decidable.decide) c inst
+  match Lean.Kernel.whnf (← getEnv) (← getLCtx) d with
+  | .ok r =>
+    if r.isConstOf ``Bool.true then return some true
+    if r.isConstOf ``Bool.false then return some false
+    return none
+  | .error _ => return none
+
+/-- What stopped head normalisation. -/
+inductive Stop where
+  /-- an `ite`/`dite` on an undecided condition (the whole `ite` term) -/
+  | cond (ite : Lean.Expr)
+  /-- a matcher or recursor stuck on an undecided discriminant -/
+  | disc (d : Lean.Expr)
+
+/-- Head-normalise a program to `pure`/`impure`/`bind`, definitionally.
+Returns the normalised program, or the point where it got stuck. -/
+partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
+    MetaM (Lean.Expr × Option Stop) := do
+  if fuel = 0 then throwError "twalk: hnfHead out of fuel{indentExpr e}"
+  let e ← whnfCore e.headBeta
+  let fn := e.getAppFn
+  if fn.isConstOf ``FreeM.pure || fn.isConstOf ``FreeM.impure || fn.isConstOf ``FreeM.bind then
+    return (e, none)
+  if let .const n _ := fn then
+    if n == ``ite && e.getAppNumArgs == 5 then
+      let a := e.getAppArgs
+      match ← decideClosed a[1]! a[2]! with
+      | some true => return ← hnfHead a[3]! (fuel - 1)
+      | some false => return ← hnfHead a[4]! (fuel - 1)
+      | none => return (e, some (.cond e))
+    if n == ``dite && e.getAppNumArgs == 5 then
+      let a := e.getAppArgs
+      match ← decideClosed a[1]! a[2]! with
+      | some true =>
+        return ← hnfHead (mkApp a[3]! (← mkDecideProof a[1]!)) (fuel - 1)
+      | some false =>
+        return ← hnfHead (mkApp a[4]! (← mkDecideProof (mkNot a[1]!))) (fuel - 1)
+      | none => return (e, some (.cond e))
+    if let some mi ← Meta.getMatcherInfo? n then
+      -- reduce the discriminants; a stuck Bool one is reported
+      let args := e.getAppArgs
+      let mut changed := false
+      let mut args' := args
+      for i in [0:mi.numDiscrs] do
+        let j := mi.getFirstDiscrPos + i
+        let d := args[j]!
+        let d' ← match Lean.Kernel.whnf (← getEnv) (← getLCtx) d with
+          | .ok r => pure r | .error _ => whnf d
+        if d'.isConstOf ``Bool.true || d'.isConstOf ``Bool.false then
+          if d' != d then changed := true; args' := args'.set! j d'
+        else if (← whnfR (← inferType d)).isConstOf ``Bool then
+          return (e, some (.disc d))
+        else if d' != d && (d'.getAppFn.isConst &&
+            ((← getEnv).find? d'.getAppFn.constName!).any (·.isCtor)) then
+          changed := true; args' := args'.set! j d'
+      let e2 := mkAppN fn args'
+      match ← withTransparency .all <| Meta.reduceMatcher? e2 with
+      | ReduceMatcherResult.reduced e' => return ← hnfHead e' (fuel - 1)
+      | _ =>
+        if changed then return ← hnfHead e2 (fuel - 1)
+    if let some e' ← withTransparency .all <| unfoldDefinition? e then
+      return ← hnfHead e' (fuel - 1)
+    if let some e' ← withTransparency .all <| delta? e then
+      return ← hnfHead e' (fuel - 1)
+  if fn.isProj || fn.isConstOf ``Bind.bind || fn.isConstOf ``Pure.pure then
+    let e' ← withTransparency .instances <| whnf e
+    if e' != e then return ← hnfHead e' (fuel - 1)
+  let e' ← withTransparency .all <| whnf e
+  if e' != e then return ← hnfHead e' (fuel - 1)
+  -- a recursor stuck on its major premise
+  if let .const n _ := fn then
+    if let some (.recInfo rv) := (← getEnv).find? n then
+      if let some d := e.getAppArgs[rv.getMajorIdx]? then
+        return (e, some (.disc d))
+  throwError "twalk: stuck at{indentExpr e}"
+
+/-! ## Register reads -/
+
+/-- Resolve `f r` through the write tower and the hypotheses. Returns the
+value and a proof of `f r = v`. -/
+partial def resolve (f r : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr) := do
+  let r ← whnfR r
+  let rec go (cur : Lean.Expr) : MetaM (Lean.Expr × Option Lean.Expr) := do
+    let cur := cur.headBeta
+    if isApp cur ``MachCSL.BootRegs.set && cur.getAppNumArgs == 3 then
+      let a := cur.getAppArgs
+      let r1 ← whnfR a[1]!
+      if r1 == r then return (a[2]!, none)
+      if r1.isConst && r.isConst then return ← go a[0]!
+      throwError "twalk: register not a constant{indentExpr r1}"
+    -- the base file: a hypothesis `cur r = v`
+    let v := mkApp cur r
+    for ld in (← getLCtx) do
+      if ld.isImplementationDetail then continue
+      let t ← instantiateMVars ld.type
+      if let some (_, l, rhs) := t.eq? then
+        if l == v then return (rhs, some ld.toExpr)
+    return (v, none)
+  let (v, pf) ← go f
+  let ty ← mkEq (mkApp f r) v
+  match pf with
+  | none => return (v, ← mkExpectedTypeHint (← mkEqRefl v) ty)
+  | some p => return (v, ← mkExpectedTypeHint p ty)
+
+/-! ## The discharger -/
+
+/-- Rewrite `e` with the conditional `twalk_rw` lemmas, side conditions by the
+discharger. -/
+def simpRw (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (e : Lean.Expr) :
+    TacticM Simp.Result := do
+  let saved ← getGoals
+  setGoals [g]
+  try
+    let stx ← `(tactic| simp (disch := $disch) only [twalk_rw])
+    let { ctx, simprocs, dischargeWrapper, .. } ← mkSimpContext stx (eraseLocal := false)
+    dischargeWrapper.with fun d? => return (← simp e ctx simprocs d?).1
+  finally
+    setGoals saved
+
+/-- Prove `p` with the discharger, or fail. -/
+def discharge (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (p : Lean.Expr) : TacticM (Option Lean.Expr) := do
+  let m ← mkFreshExprSyntheticOpaqueMVar p
+  let s ← saveState
+  try
+    let gs ← Tactic.run m.mvarId! (Tactic.withoutRecover (evalTactic disch))
+    let pf ← instantiateMVars m
+    -- `done`-like tactics admit goals and abort; never accept such a proof
+    if gs.isEmpty && !pf.hasSorry && !pf.hasMVar then return some pf
+    s.restore; return none
+  catch _ => s.restore; return none
+
+/-- Replace closed `Bool`, `Nat`, `Int` and `BitVec` subterms by their values,
+computed by the kernel. The result is definitionally equal to the input. -/
+def foldClosed (e : Lean.Expr) : MetaM Lean.Expr := do
+  let env ← getEnv
+  let lctx ← getLCtx
+  let kwhnf (t : Lean.Expr) : Option Lean.Expr :=
+    match Lean.Kernel.whnf env lctx t with | .ok r => some r | .error _ => none
+  let natVal (t : Lean.Expr) : Option Nat := match kwhnf t with
+    | some (.lit (.natVal n)) => some n
+    | some r => if r.isConstOf ``Nat.zero then some 0 else none
+    | none => none
+  Meta.transform e (pre := fun t => do
+    if t.isAppOfArity ``Sail.BitVec.length 2 then return .visit t.appFn!.appArg!
+    if t.hasFVar || t.hasMVar || t.hasLooseBVars || !t.isApp then return .continue
+    if t.isAppOf ``OfNat.ofNat || t.isAppOf ``BitVec.ofNat then return .done t
+    let ty ← try whnfR (← inferType t) catch _ => return .continue
+    if ty.isConstOf ``Bool then
+      match kwhnf t with
+      | some r => if r.isConstOf ``Bool.true || r.isConstOf ``Bool.false then
+          return .done r else return .continue
+      | none => return .continue
+    if ty.isConstOf ``Nat then
+      match natVal t with
+      | some n => return .done (mkNatLit n)
+      | none => return .continue
+    if ty.isConstOf ``Int then
+      match kwhnf t with
+      | some r =>
+        if r.isAppOfArity ``Int.ofNat 1 then
+          if let some n := natVal r.appArg! then return .done (toExpr (n : Int))
+        if r.isAppOfArity ``Int.negSucc 1 then
+          if let some n := natVal r.appArg! then return .done (toExpr (Int.negSucc n))
+        return .continue
+      | none => return .continue
+    if ty.isAppOfArity ``BitVec 1 then
+      let some w := natVal ty.appArg! | return .continue
+      let some n := natVal (mkApp2 (mkConst ``BitVec.toNat) (mkNatLit w) t) | return .continue
+      return .done (mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit w) (mkNatLit n))
+    return .continue)
+
+/-- Decide condition `c` with the discharger: `(true, h : c)` or `(false, h : ¬c)`. -/
+def decideCond (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (c : Lean.Expr) : TacticM (Bool × Lean.Expr) := do
+  let c' ← foldClosed c
+  if let some h ← discharge disch c' then return (true, ← mkExpectedTypeHint h c)
+  if let some h ← discharge disch (mkNot c') then return (false, ← mkExpectedTypeHint h (mkNot c))
+  let diag (p : Lean.Expr) : TacticM MessageData := do
+    let m ← mkFreshExprSyntheticOpaqueMVar p
+    let s ← saveState
+    let err ← try
+        let gs ← Tactic.run m.mvarId! (Tactic.withoutRecover (evalTactic disch))
+        let fs ← gs.mapM fun g => do return MessageData.ofFormat (← Meta.ppGoal g)
+        pure m!"goals remain:{indentD (MessageData.joinSep fs "\n")}"
+      catch ex => pure ex.toMessageData
+    s.restore
+    return err
+  let e1 ← diag c'
+  let e2 ← diag (mkNot c')
+  throwError "twalk: cannot decide{indentExpr c'}\nproving it failed with:{indentD e1}\nproving the negation failed with:{indentD e2}"
+
+/-! ## One step -/
+
+def tfinArgs (t : Lean.Expr) : MetaM (Array Lean.Expr) := do
+  unless t.isAppOfArity ``TFin 6 do throwError "twalk: not a TFin goal{indentExpr t}"
+  return t.getAppArgs
+
+def mkTFin (a : Array Lean.Expr) (m : Lean.Expr) : Lean.Expr :=
+  mkAppN (mkConst ``TFin) #[a[0]!, a[1]!, a[2]!, a[3]!, a[4]!, m]
+
+/-- Rewrite the goal with `h : lhs = rhs`. -/
+def rewriteGoal (g : MVarId) (h : Lean.Expr) : MetaM MVarId := do
+  let r ← g.rewrite (← g.getType) h
+  g.replaceTargetEq r.eNew r.eqProof
+
+/-- Resolve a stop: decide it with the discharger and rewrite the goal. -/
+def resolveStop (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (s : Stop) : TacticM MVarId := g.withContext do
+  match s with
+  | .cond e =>
+    let a := e.getAppArgs
+    let c := a[1]!
+    let (b, h) ← decideCond disch c
+    let lem := if e.isAppOf ``ite then (if b then ``if_pos else ``if_neg)
+      else (if b then ``dif_pos else ``dif_neg)
+    let eq ← mkAppOptM lem #[c, a[2]!, h, a[0]!, a[3]!, a[4]!]
+    rewriteGoal g eq
+  | .disc d =>
+    if isApp d ``Decidable.decide && d.getAppNumArgs == 2 then
+      let c := d.getArg! 0
+      let (b, h) ← decideCond disch c
+      let eq ← if b then mkAppOptM ``decide_eq_true #[c, d.getArg! 1, h]
+        else mkAppOptM ``decide_eq_false #[c, d.getArg! 1, h]
+      rewriteGoal g eq
+    else if !(← whnfR (← inferType d)).isConstOf ``Bool then
+      let r ← simpRw disch g d
+      if r.expr == d then throwError "twalk: no twalk_rw lemma applies to{indentExpr d}"
+      match r.proof? with
+      | some h => rewriteGoal g h
+      | none => rewriteGoal g (← mkEqRefl r.expr)  -- unreachable in practice
+    else
+      let tt ← mkEq d (mkConst ``Bool.true)
+      if let some h ← discharge disch tt then return ← rewriteGoal g h
+      let ff ← mkEq d (mkConst ``Bool.false)
+      if let some h ← discharge disch ff then return ← rewriteGoal g h
+      throwError "twalk: cannot decide Bool{indentExpr d}"
+
+/-- One step on the main goal: `.inl g'` to continue, `.inr g'` at the `pure`
+leaf (`g'` is then `Q x f orc []`). -/
+def step (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM (MVarId ⊕ MVarId) := g.withContext do
+  let tgt ← instantiateMVars (← g.getType)
+  let a ← tfinArgs tgt
+  let X := a[0]!; let Q := a[1]!; let orc := a[2]!; let ans := a[3]!; let f := a[4]!
+  let replace (m' : Lean.Expr) : MetaM MVarId := g.replaceTargetDefEq (mkTFin a m')
+  let (m, stop) ← hnfHead a[5]!
+  if let some s := stop then
+    let g' ← replace m
+    return .inl (← resolveStop disch g' s)
+  let fn := m.getAppFn
+  if fn.isConstOf ``FreeM.pure then
+    let x := m.appArg!
+    let g' ← mkFreshExprSyntheticOpaqueMVar (mkAppN Q #[x, f, orc, ← mkAppOptM ``List.nil #[mkConst ``MemEv]])
+    g.assign (← mkAppOptM ``tfin_pure #[X, Q, orc, ans, f, x, g'])
+    return .inr g'.mvarId!
+  if fn.isConstOf ``FreeM.impure then
+    let ma := m.getAppArgs
+    let call ← whnf ma[ma.size - 2]!
+    let k := ma[ma.size - 1]!
+    unless call.isAppOfArity ``Except.ok 3 do throwError "twalk: failure reached{indentExpr m}"
+    let o ← whnf call.appArg!
+    let oa := o.getAppArgs
+    let some (.const cn _) := some o.getAppFn | throwError "twalk: event{indentExpr o}"
+    match cn with
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.regRead =>
+      let r := oa[oa.size - 1]!
+      let (v, hv) ← resolve f r
+      let g' ← mkFreshExprSyntheticOpaqueMVar (mkTFin a (k.beta #[v]))
+      g.assign (← mkAppOptM ``tfin_regRead #[X, Q, orc, ans, f, r, k, v, hv, g'])
+      return .inl g'.mvarId!
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.regWrite =>
+      let r := oa[oa.size - 2]!; let v := oa[oa.size - 1]!
+      let f' := mkAppN (mkConst ``MachCSL.BootRegs.set) #[f, r, v]
+      let hok ← mkExpectedTypeHint (← mkEqRefl (mkConst ``Bool.true))
+        (← mkEq (← mkAppM ``regWriteOk #[r, v]) (mkConst ``Bool.true))
+      let g' ← mkFreshExprSyntheticOpaqueMVar
+        (mkAppN (mkConst ``TFin) #[X, Q, orc, ans, f', k.beta #[mkConst ``PUnit.unit [Level.one]]])
+      g.assign (← mkAppOptM ``tfin_regWrite #[X, Q, orc, ans, f, r, v, k, hok, g'])
+      return .inl g'.mvarId!
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.memRead =>
+      let ans' ← whnf ans
+      unless ans'.isAppOfArity ``List.cons 3 do
+        throwError "twalk: memory read with no answer left{indentExpr o}"
+      let hd ← whnf (ans'.getArg! 1)
+      let w := hd.getArg! 3
+      let req := oa[oa.size - 1]!
+      let n := oa[oa.size - 3]!; let vas := oa[oa.size - 2]!
+      let rest := ans'.getArg! 2
+      let pf ← mkAppOptM ``tfin_memRead #[X, Q, orc, rest, f, n, vas, req, k, w]
+      let gs ← g.apply pf
+      let [g'] := gs | throwError "twalk: memRead apply"
+      return .inl g'
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.memWrite =>
+      let req := oa[oa.size - 1]!
+      let n := oa[oa.size - 3]!; let vas := oa[oa.size - 2]!
+      let val ← whnf (← mkAppM ``Sail.ConcurrencyInterfaceV1.Mem_write_request.value #[req])
+      unless val.isAppOfArity ``Option.some 2 do
+        throwError "twalk: memory write without a value{indentExpr val}"
+      let w := val.appArg!
+      let hw ← mkExpectedTypeHint (← mkEqRefl val)
+        (← mkEq (← mkAppM ``Sail.ConcurrencyInterfaceV1.Mem_write_request.value #[req]) val)
+      let pf ← mkAppOptM ``tfin_memWrite #[X, Q, orc, ans, f, n, vas, req, k, w, hw]
+      let [g'] ← g.apply pf | throwError "twalk: memWrite apply"
+      return .inl g'
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.choose =>
+      let p := oa[oa.size - 1]!
+      let pf ← mkAppOptM ``tfin_choose #[X, Q, orc, ans, f, p, k]
+      let [g'] ← g.apply pf | throwError "twalk: choose apply"
+      return .inl g'
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.barrier | ``Sail.ConcurrencyInterfaceV1.Outcome.cacheOp
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.tlbi
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.translationStart
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.translationEnd
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.takeException
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.returnException
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.cycleCount
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.getCycleCount
+    | ``Sail.ConcurrencyInterfaceV1.Outcome.message =>
+      let dom := (← whnf (← inferType k)).bindingDomain!
+      let u := if cn == ``Sail.ConcurrencyInterfaceV1.Outcome.getCycleCount then
+          toExpr (0 : Nat) else mkConst ``Unit.unit
+      let u ← mkExpectedTypeHint u dom
+      let pf0 ← mkAppOptM ``tfin_silent #[X, Q, orc, ans, f, o, k, u]
+      let hTy := (← whnf (← inferType pf0)).bindingDomain!
+      -- `texec` steps over these definitionally; the kernel checks it
+      let hpf ← forallTelescope hTy fun ms body => do
+        let some (lhs, _) := body.iff? | throwError "twalk: silent step shape"
+        mkLambdaFVars ms (← mkExpectedTypeHint (mkApp (mkConst ``Iff.refl) lhs) body)
+      let g' ← mkFreshExprSyntheticOpaqueMVar (mkTFin a (k.beta #[u]))
+      g.assign (mkApp2 pf0 hpf g')
+      return .inl g'.mvarId!
+    | _ => throwError "twalk: unsupported event {cn}"
+  if fn.isConstOf ``FreeM.bind then
+    let ma := m.getAppArgs
+    let x := ma[ma.size - 2]!; let k := ma[ma.size - 1]!
+    let (x, stop) ← hnfHead x
+    let m1 ← mkAppM ``FreeM.bind #[x, k]
+    if let some s := stop then
+      let g' ← replace m1
+      return .inl (← resolveStop disch g' s)
+    let xf := x.getAppFn
+    if xf.isConstOf ``FreeM.pure then return .inl (← replace (k.beta #[x.appArg!]))
+    if xf.isConstOf ``FreeM.impure then
+      let xa := x.getAppArgs
+      let op := xa[xa.size - 2]!; let k1 := xa[xa.size - 1]!
+      let kty ← inferType k1
+      let m' ← withLocalDeclD `r kty.bindingDomain! fun rv => do
+        mkLambdaFVars #[rv] (← mkAppM ``FreeM.bind #[k1.beta #[rv], k])
+      return .inl (← replace (← mkAppOptM ``FreeM.impure #[none, none, none, some op, some m']))
+    if xf.isConstOf ``FreeM.bind then
+      let xa := x.getAppArgs
+      let y := xa[xa.size - 2]!; let g1 := xa[xa.size - 1]!
+      let Y := (← whnf (← inferType g1)).bindingDomain!
+      let Z := (← whnf (← inferType k)).bindingDomain!
+      let g2 ← withLocalDeclD `z Y fun z => do
+        mkLambdaFVars #[z] (← mkAppM ``FreeM.bind #[g1.beta #[z], k])
+      let m' ← mkAppM ``FreeM.bind #[y, g2]
+      let g' ← mkFreshExprSyntheticOpaqueMVar (mkTFin a m')
+      let pf ← mkAppOptM ``tfin_assoc #[Y, Z, orc, ans, f, X, Q, y, g1, k, g']
+      g.assign (← mkExpectedTypeHint pf (mkTFin a m1))
+      return .inl g'.mvarId!
+    throwError "twalk: unexpected head{indentExpr x}"
+  throwError "twalk: unexpected program{indentExpr m}"
+
+end JuicySteak.Proc.TWalk
+
+open Lean Elab Tactic in
+/-- Evaluate closed `Bool`/`Nat`/`Int`/`BitVec` subterms of the goal and hypotheses. -/
+elab "twalk_fold" : tactic => do
+  let mut g ← getMainGoal
+  for ld in (← g.getDecl).lctx do
+    if ld.isImplementationDetail then continue
+    let t ← g.withContext <| instantiateMVars ld.type
+    unless (← g.withContext <| Meta.isProp t) do continue
+    let t' ← g.withContext <| JuicySteak.Proc.TWalk.foldClosed t
+    if t' != t then g ← g.replaceLocalDeclDefEq ld.fvarId t'
+  let t ← g.withContext <| instantiateMVars (← g.getType)
+  let t' ← g.withContext <| JuicySteak.Proc.TWalk.foldClosed t
+  if t' != t then g ← g.replaceTargetDefEq t'
+  replaceMainGoal [g]
+
+open Lean Elab Tactic in
+/-- Normalise Sail idioms (the `twalk_simp` set plus Boolean logic). -/
+macro "twalk_norm" : tactic =>
+  `(tactic| simp only [twalk_simp, Int.toNat_natCast, bne_iff_ne, ne_eq, decide_eq_true_eq,
+      decide_not, Bool.not_eq_true', decide_eq_false_iff_not, Sail.BitVec.addInt,
+      Sail.BitVec.extractLsb, Bool.false_and, Bool.and_false, Bool.true_and,
+      Bool.and_true, Bool.or_false, Bool.false_or, Bool.or_true, Bool.true_or,
+      Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
+      Bool.not_false, not_or, not_and, ite_true, ite_false, beq_self_eq_true,
+      beq_iff_eq, Classical.not_not, Bool.false_eq_true, ↓reduceIte] at *)
+
+/-- The default discharger. -/
+macro "twalk_disch" : tactic =>
+  `(tactic| first
+    | decide
+    | ((try twalk_fold) <;> (try twalk_norm) <;> (try twalk_fold) <;> bv_decide)
+    | ((try twalk_fold) <;> (try twalk_norm) <;>
+        (try simp only [JuicySteak.Proc.bv_umod_eq_zero, JuicySteak.Proc.bv_umod_eq_zero'] at *) <;> (try twalk_fold) <;>
+        first | bv_omega | omega)
+    | (simp_all <;> fail))
+
+syntax (name := twalkTac) "twalk" (" (" &"disch" " := " tacticSeq ")")? (num)? : tactic
+
+open Lean Elab Tactic in
+@[tactic twalkTac] def evalTWalk : Tactic := fun stx => do
+  let disch : TSyntax ``Lean.Parser.Tactic.tacticSeq ← if stx[1].getNumArgs == 0 then `(tacticSeq| twalk_disch)
+    else pure ⟨stx[1][3]⟩
+  let limit := if stx[2].getNumArgs == 0 then 1000000 else stx[2][0].isNatLit?.getD 1000000
+  let mut g ← getMainGoal
+  let mut n := 0
+  while n < limit do
+    match ← JuicySteak.Proc.TWalk.step disch g with
+    | .inr g' => replaceMainGoal [g']; logInfo m!"twalk: {n} steps"; return
+    | .inl g' => g := g'; n := n + 1; replaceMainGoal [g]
+  logInfo m!"twalk: stopped after {n} steps"
