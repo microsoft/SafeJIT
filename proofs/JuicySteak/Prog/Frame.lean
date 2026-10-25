@@ -255,9 +255,9 @@ elab "pc_cases" h:(ppSpace colGt ident)? : tactic => withMainContext do
 
 /-- Evaluate `updX` register reads at concrete indices without simplifying the written values
 (simp's BitVec simprocs on large constants can produce proofs the kernel cannot check). -/
-macro "reg_simp" : tactic => `(tactic|
+macro "reg_simp" loc:(Lean.Parser.Tactic.location)? : tactic => `(tactic|
   simp only [updX, Nat.reduceEqDiff, ↓reduceIte, ne_eq, and_false, and_true, not_false_eq_true,
-    Nat.succ_ne_zero, if_false])
+    Nat.succ_ne_zero, if_false] $[$loc]?)
 /-- `reg_simp` then `exact h`. -/
 macro "reg_eq " h:term : tactic => `(tactic| (reg_simp; exact $h))
 

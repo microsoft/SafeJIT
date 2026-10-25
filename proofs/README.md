@@ -191,7 +191,7 @@ before it is used.
    - `Prog/Spec.lean`: function specs, either as `Wp n post → Wp n pre` or in
      calling-convention form (the continuation receives the result registers and
      `Clobbers x x' rs`). Verified so far: `memset`, `memcpy`, `strlen`, `_Exit`, `malloc`,
-     `calloc`, `free`, `realloc`, `strcmp`, `strncmp`, `parse_int`.
+     `calloc`, `free`, `realloc`, `strcmp`, `strncmp`, `parse_int`, `atoi`.
    - `Prog/Start.lean`: `juicySafe_of_main` runs `_start` and the prologue of
      `__libc_start_main` symbolically, reducing `JuicySafe` to `Wp` at `main` from every
      `MainEntry` state.
@@ -216,7 +216,7 @@ before it is used.
      whose first `m` bytes are a copy of the old block's contents and whose rest is zero
      (`ReallocPost`).
    - `Prog/String.lean`: `strcmp_spec`, `strncmp_spec` (reads stay inside both C strings).
-   - `Prog/Strtol.lean`: `parse_int_spec`, the parser behind `atoi`/`strtol`/`strtoull`.
+   - `Prog/Strtol.lean`: `parse_int_spec` and `atoi_spec`; `parse_int` is the parser behind `atoi`/`strtol`/`strtoull`.
      It reads only its C string and writes only `*neg`, `*ovf`, `*end` and `errno`
      (`parseFoot`), for every base.
    - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.

@@ -2,7 +2,7 @@
 `parse_int` (`src/libc/strtod.c`), the integer parser behind `atoi`, `strtol`
 and `strtoull`, proven safe on the binary: it reads only the bytes of its C
 string argument (each read is guarded by the previous byte being non-zero) and
-writes only `*neg`, `*ovf`, `*end` and `errno`.
+writes only `*neg`, `*ovf`, `*end` and `errno`. `atoi` adds its stack frame.
 -/
 import JuicySteak.Prog.Alloc
 import JuicySteak.Prog.String
@@ -438,5 +438,110 @@ theorem parse_int_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
       (by reg_eq hy6) (hyc.trans (by unfold callerSaved; clobbers)) hF2 hK2
   · exact h878 i _ _ hi (by reg_eq hy0) (by reg_eq hy3) (by reg_eq hy11) (by reg_eq hy15)
       (by reg_eq hy6) (hyc.trans (by unfold callerSaved; clobbers)) hF2 hK2
+
+/-- `atoi(s)` is `(int) strtol(s, NULL, 10)`, inlined into a call of `parse_int`. -/
+def atoiAddr : Addr := 0x4000e084#64
+
+/-- The bytes `atoi` may write: its stack frame and `errno`. -/
+def atoiFoot (sp a : Addr) : Prop := InR (sp - 32) 32 a ∨ InR errnoAddr 4 a
+
+set_option maxHeartbeats 1000000 in
+theorem atoi_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (hgp : x 3 = gpAddr) (hD : RW μ dataLo dataLen)
+    (hsp : stackLo.toNat + 32 ≤ (x 2).toNat ∧ (x 2).toNat ≤ stackTop.toNat ∧ (x 2).toNat % 16 = 0)
+    (str : List Byte) (hs : μ.cstring (x 10) str) (hr : DataRange (x 10) (str.length + 1))
+    (hdis : ∀ i < str.length + 1, ¬ atoiFoot (x 2) (x 10 + BitVec.ofNat 64 i))
+    (k : ∀ x' μ', Clobbers x x' callerSaved → Frame μ μ' (atoiFoot (x 2)) → KeepPerm μ μ' →
+      Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os⟩) :
+    Wp n ⟨atoiAddr, x, f, μ, os⟩ := by
+  have hsp' := hsp
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := hD
+  unfold dataLo dataLen at hD'
+  unfold atoiAddr
+  simp only [BitVec.reduceNot] at k
+  wp_step
+  wps hD'
+  iterate 6 wp_step
+  wps hD'
+  wp_step
+  mem_let μ1
+  have hK1 : KeepPerm μ μ1 := by keep_perm
+  have hF1 : Frame μ μ1 (InR (x 2 - 32) 32) := by stack_frame
+  have hl16 : μ1.load (x 2 + 18446744073709551584#64 + 16#64) 8 = some (x 8) := by simp only [μ1]; mem_simp hD'
+  have hl24 : μ1.load (x 2 + 18446744073709551584#64 + 24#64) 8 = some (x 1) := by simp only [μ1]; mem_simp hD'
+  have hD1 := hD'.keep hK1
+  have hs32 : x 2 + 18446744073709551584#64 = x 2 - 32 := by bv_omega
+  refine parse_int_spec n _ f μ1 os (by reg_eq hx0) (by reg_eq hgp) str
+    (by reg_simp; exact hF1.cstring hs fun i hi h => hdis i hi (.inl h)) (by reg_eq hr) ?_ ?_ ?_
+  · intro i hi h
+    unfold parseFoot InR at h
+    reg_simp at h
+    have := hdis i hi
+    unfold atoiFoot InR errnoAddr at *
+    rcases h with h | h | ⟨h0, -⟩ | h
+    · bv_omega
+    · bv_omega
+    · exact h0 trivial
+    · bv_omega
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (try reg_simp)
+    · exact hD1.sub (by bv_omega) (by bv_omega)
+    · bv_omega
+    · exact hD1.sub (by bv_omega) (by bv_omega)
+    · bv_omega
+    · exact .inl trivial
+    · exact hD1.sub (by decide) (by decide)
+  intro x' μ2 hc hF2 hK2
+  have hout : ∀ a, parseFoot (updX (updX (updX (updX (updX (updX (updX (updX x 2
+      (x 2 + 18446744073709551584#64)) 8 18446744073709551615#64) 15
+      (x 2 + 18446744073709551584#64 + 12#64)) 14 (18446744073709551615#64 <<< 63#6))
+      13 (x 2 + 18446744073709551584#64 + 8#64)) 12 10#64) 11 0) 1 1073799340#64) a →
+      InR (x 2 - 24) 8 a ∨ InR errnoAddr 4 a := fun a h => by
+    unfold parseFoot at h; reg_simp at h
+    rcases h with h | h | ⟨h0, -⟩ | h
+    · left; unfold InR at *; bv_omega
+    · left; unfold InR at *; bv_omega
+    · exact absurd trivial h0
+    · right; exact h
+  have hF : Frame μ μ2 (atoiFoot (x 2)) :=
+    (hF1.mono fun a h => .inl h).trans (hF2.mono fun a h => (hout a h).imp_left fun h => by unfold InR at *; bv_omega)
+  have hK := hK1.trans hK2
+  have hm16 : μ2.load (x 2 + 18446744073709551584#64 + 16#64) 8 = some (x 8) :=
+    hF2.load hl16 fun i hi h => by
+      rcases hout _ h with h | h <;> unfold InR at h <;> (try unfold errnoAddr at h) <;> bv_omega
+  have hm24 : μ2.load (x 2 + 18446744073709551584#64 + 24#64) 8 = some (x 1) :=
+    hF2.load hl24 fun i hi h => by
+      rcases hout _ h with h | h <;> unfold InR at h <;> (try unfold errnoAddr at h) <;> bv_omega
+  have hD2 := hD1.keep hK2
+  rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+  reg_simp
+  simp only [BitVec.reduceAnd, BitVec.reduceNot]
+  wps hD2
+  wp_step
+  pc_cases
+  · wp_step; wp_step
+    pc_cases
+    · wp_step; wp_step
+      wps hD2; wps hD2; wp_step; wp_step
+      simp only [hm16, hm24, Option.getD_some]
+      exact k _ _ (by saved_regs) hF hK
+    · wp_step
+      wps hD2; wps hD2; wp_step; wp_step
+      simp only [hm16, hm24, Option.getD_some]
+      exact k _ _ (by saved_regs) hF hK
+  · wp_step
+    pc_cases
+    · have hE : RW μ2 errnoAddr 4 := hD2.sub (by decide) (by decide)
+      wps hD2; wps hD2; wp_step
+      wp_step
+      · rw [show x 3 + 18446744073709549752#64 = errnoAddr by rw [hgp]; rfl]
+        wp_step; wp_step; wp_step
+        simp only [hm16, hm24, Option.getD_some]
+        refine k _ _ (by saved_regs) (hF.trans (frame_store _ _ _ fun a h => ?_)) (hK.trans (keepPerm_store _ _ _ _))
+        simp only [inRange, decide_eq_true_eq] at h; unfold atoiFoot InR; right; unfold errnoAddr at *; bv_omega
+      · rw [hgp]; exact hE.dataAddr (by decide) (by decide) (by decide)
+    · wps hD2; wps hD2; wp_step; wp_step; wp_step
+      simp only [hm16, hm24, Option.getD_some]
+      exact k _ _ (by saved_regs) hF hK
 
 end JuicySteak.Image
