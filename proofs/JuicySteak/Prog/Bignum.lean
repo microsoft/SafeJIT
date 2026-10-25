@@ -37,19 +37,19 @@ theorem loaded_frame_w {μ ν : Mem} {b : Addr} {m : Nat} (ht : textSegment.load
       textSegment.vaddr + BitVec.ofNat 64 i by rw [hv]; unfold InR at hI; bv_omega, ht i hi] at hc
     cases hc; rw [hp] at hcw; exact absurd hcw (by decide)
 
-theorem bn_fin {μ ν : Mem} {a : Addr} (ha : BnOk μ a) (ht : textSegment.loaded μ)
+theorem bn_fin {μ ν : Mem} {a : Addr} (ha : RW μ a 516 ∧ a.toNat % 4 = 0) (ht : textSegment.loaded μ)
     (hF : Frame μ ν (InR a 516)) (hK : KeepPerm μ ν) {k : BitVec 32}
     (hn : ν.load (a + 512#64) 4 = some k) (hk : k.toNat ≤ 128) :
     BnOk ν a ∧ textSegment.loaded ν :=
-  ⟨⟨ha.1.keep hK, ha.2.1, k, hn, hk⟩, loaded_frame_w ht hF ha.1.2.2⟩
+  ⟨⟨ha.1.keep hK, ha.2, k, hn, hk⟩, loaded_frame_w ht hF ha.1.2.2⟩
 
 set_option maxHeartbeats 4000000 in
 theorem bn_set_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
-    (hx0 : x 0 = 0) (htext : textSegment.loaded μ) (hD : RW μ dataLo dataLen) (ha : BnOk μ (x 10))
-    (k : BnK n x f μ os (x 10) callerSaved) :
+    (hx0 : x 0 = 0) (htext : textSegment.loaded μ) (hD : RW μ dataLo dataLen)
+    (ha : RW μ (x 10) 516 ∧ (x 10).toNat % 4 = 0) (k : BnK n x f μ os (x 10) callerSaved) :
     Wp n ⟨0x4000abd4#64, x, f, μ, os⟩ := by
   have hD' := hD; unfold dataLo dataLen at hD'
-  have hal := ha.2.1
+  have hal := ha.2
   have hr := ha.1.1.lt
   have hRW := ha.1
   wp_step; wp_step
@@ -101,7 +101,7 @@ theorem bn_ret {n : Nat} {x f y : Nat → BitVec 64} {μ ν : Mem} {os : OS} {a 
     (hn : ∃ kk : BitVec 32, ν.load (a + 512#64) 4 = some kk ∧ kk.toNat ≤ 128) :
     Wp n ⟨p &&& 18446744073709551614#64, y, f, ν, os⟩ := by
   obtain ⟨kk, h1, h2⟩ := hn
-  have := bn_fin ha ht hF hK h1 h2
+  have := bn_fin ⟨ha.1, ha.2.1⟩ ht hF hK h1 h2
   rw [hp]; exact k y ν hy hF hK this.1 this.2
 
 set_option maxHeartbeats 4000000 in
