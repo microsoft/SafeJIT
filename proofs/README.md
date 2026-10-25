@@ -216,9 +216,9 @@ before it is used.
      whose first `m` bytes are a copy of the old block's contents and whose rest is zero
      (`ReallocPost`).
    - `Prog/String.lean`: `strcmp_spec`, `strncmp_spec` (reads stay inside both C strings).
-   - `Prog/Strtol.lean`: `parse_int_spec` and `atoi_spec`; `parse_int` is the parser behind `atoi`/`strtol`/`strtoull`.
+   - `Prog/Strtol.lean`: `parse_int_spec`, the parser behind `atoi`/`strtol`/`strtoull`.
      It reads only its C string and writes only `*neg`, `*ovf`, `*end` and `errno`
-     (`parseFoot`), for every base.
+     (`parseFoot`), for every base. `atoi_spec` adds `atoi`'s stack frame (`atoiFoot`).
    - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.
 5. **Specs of the C code**, function by function on the binary:
    * libc: allocation, string comparison, integer parsing (done), formatting, `strtod`, I/O;
