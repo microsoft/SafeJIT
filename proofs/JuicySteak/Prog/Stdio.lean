@@ -1187,4 +1187,94 @@ theorem fflush_null_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with rfl | rfl <;> reg_simp <;> first | with_reducible rfl | bv_omega
 
+/-! ## `exit` and `abort` -/
+
+/-- `stdout` and `stderr` point to valid, disjoint streams. -/
+def StdStreams (μ : Mem) (os : OS) : Prop :=
+  ∃ po pe, μ.load stdoutAddr 8 = some po ∧ μ.load stderrAddr 8 = some pe ∧
+    FilePtr po ∧ FilePtr pe ∧ FileSep po pe ∧ FileOk μ os po ∧ FileOk μ os pe
+
+/-- Stack stores below `sp` keep `StdStreams`. -/
+theorem StdStreams.frame {μ ν : Mem} {os : OS} {sp : Addr} {d : Nat} (h : StdStreams μ os)
+    (hsp : SpOk d sp) (hF : Frame μ ν (InR (sp - BitVec.ofNat 64 d) d)) : StdStreams ν os := by
+  obtain ⟨po, pe, hpo, hpe, hfo, hfe, hsep, ⟨p1, h1, h1', h1o⟩, ⟨p2, h2, h2', h2o⟩⟩ := h
+  unfold SpOk at hsp
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
+  have hfo' := hfo; have hfe' := hfe; unfold FilePtr at hfo' hfe'
+  unfold stdoutAddr stderrAddr at *
+  have fr : ∀ {a : Addr} {m : Nat} {v : BitVec (8 * m)}, μ.load a m = some v →
+      0x40013000 ≤ a.toNat → a.toNat + m ≤ 0x4001e2d8 → ν.load a m = some v := fun h ha hb =>
+    hF.load h fun i hi h' => by unfold InR at h'; bv_omega
+  refine ⟨po, pe, fr hpo (by decide) (by decide), fr hpe (by decide) (by decide), hfo, hfe, hsep,
+    ⟨p1, fr h1 (by bv_omega) (by bv_omega), h1', fun h => let ⟨w, s, hw, hs⟩ := h1o h
+      ⟨w, s, fr hw (by bv_omega) (by bv_omega), hs⟩⟩,
+    ⟨p2, fr h2 (by bv_omega) (by bv_omega), h2', fun h => let ⟨w, s, hw, hs⟩ := h2o h
+      ⟨w, s, fr hw (by bv_omega) (by bv_omega), hs⟩⟩⟩
+
+def libcExitAddr : Addr := 0x4000e000#64
+def abortAddr : Addr := 0x4000e020#64
+
+set_option maxHeartbeats 1000000 in
+/-- `exit(status)`: flushes `stdout` and `stderr` and terminates. -/
+theorem libc_exit_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hD : RW μ dataLo dataLen) (htext : textSegment.loaded μ)
+    (hsp : SpOk 80 (x 2)) (hs : StdStreams μ os) :
+    Wp n ⟨libcExitAddr, x, f, μ, os⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := hD
+  unfold dataLo dataLen at hD'
+  unfold libcExitAddr
+  wp_step; wps hD'; wp_step; wp_step; wps hD'
+  mem_let μ1
+  have hK1 : KeepPerm μ μ1 := by
+    simp only [μ1]; exact (keepPerm_store _ _ _ _).trans (keepPerm_store _ _ _ _)
+  have hF1 : Frame μ μ1 (InR (x 2 - BitVec.ofNat 64 80) 80) := by
+    refine Frame.mono (S := InR (x 2 - 16) 16) ?_ fun a h => by unfold InR at *; bv_omega
+    stack_frame
+  have ht1 : textSegment.loaded μ1 := Frame.text htext hF1 fun a h => by unfold InR at h; bv_omega
+  obtain ⟨po, pe, hpo, hpe, hfo, hfe, hsep, hoko, hoke⟩ := hs.frame hsp hF1
+  wp_step
+  refine fflush_null_spec n _ f μ1 os (by reg_eq hx0) (by reg_simp; exact hgp) (by reg_simp)
+    (hD.keep hK1) ht1 ?_ po pe hpo hpe hfo hfe hsep hoko hoke ?_
+  · reg_simp; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
+      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  intro x' μ' os' hc _ _ _ _ _ _ _
+  rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+  reg_simp
+  simp only [BitVec.reduceAnd, BitVec.reduceNot]
+  wp_step; wp_step
+  exact exit_spec n _ f μ' os' (by reg_eq hx0)
+
+set_option maxHeartbeats 1000000 in
+/-- `abort()`: flushes `stdout` and `stderr` and terminates. -/
+theorem abort_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hD : RW μ dataLo dataLen) (htext : textSegment.loaded μ)
+    (hsp : SpOk 80 (x 2)) (hs : StdStreams μ os) :
+    Wp n ⟨abortAddr, x, f, μ, os⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := hD
+  unfold dataLo dataLen at hD'
+  unfold abortAddr
+  wp_step; wp_step; wps hD'
+  mem_let μ1
+  have hK1 : KeepPerm μ μ1 := by simp only [μ1]; exact keepPerm_store _ _ _ _
+  have hF1 : Frame μ μ1 (InR (x 2 - BitVec.ofNat 64 80) 80) := by
+    refine Frame.mono (S := InR (x 2 - 16) 16) ?_ fun a h => by unfold InR at *; bv_omega
+    stack_frame
+  have ht1 : textSegment.loaded μ1 := Frame.text htext hF1 fun a h => by unfold InR at h; bv_omega
+  obtain ⟨po, pe, hpo, hpe, hfo, hfe, hsep, hoko, hoke⟩ := hs.frame hsp hF1
+  wp_step
+  refine fflush_null_spec n _ f μ1 os (by reg_eq hx0) (by reg_simp; exact hgp) (by reg_simp)
+    (hD.keep hK1) ht1 ?_ po pe hpo hpe hfo hfe hsep hoko hoke ?_
+  · reg_simp; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
+      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  intro x' μ' os' hc _ _ _ _ _ _ _
+  rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+  reg_simp
+  simp only [BitVec.reduceAnd, BitVec.reduceNot]
+  wp_step; wp_step
+  exact exit_spec n _ f μ' os' (by reg_eq hx0)
+
 end JuicySteak.Image
