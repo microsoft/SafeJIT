@@ -84,7 +84,7 @@ elab "wp_step" : tactic => do
     evalTactic (← `(tactic|
       refine wp_ecall $kStx (by decide) (by exact (by decide : ($pcStx : BitVec 64) = textAddr $kStx))
         rfl ?_ ?_))
-    evalTactic (← `(tactic| all_goals ((try simp only [sysArgA]); wp_simp)))
+    evalTactic (← `(tactic| all_goals ((try simp only [sysArgA_eq]); wp_simp)))
     wpX0
     return
   evalTactic (← `(tactic|

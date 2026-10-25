@@ -194,6 +194,10 @@ before it is used.
    - `Prog/Start.lean`: `juicySafe_of_main` runs `_start` and the prologue of
      `__libc_start_main` symbolically, reducing `JuicySafe` to `Wp` at `main` from every
      `MainEntry` state.
+   - `Prog/LibcSys.lean`: the syscall wrappers `__syscall`, `__syscall_ret`, `mmap`,
+     `munmap`, `mprotect`, `clock_gettime` and `__riscv_flush_icache`. Each spec asks for
+     the contract's precondition and, for every allowed outcome, an intact text segment
+     and a writable `errno`; on a kernel error the wrapper stores `errno = -r`.
    - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.
 5. **Specs of the C code**, function by function on the binary:
    * libc: allocation (fresh, disjoint, zeroed), formatting, `strtod`, I/O;

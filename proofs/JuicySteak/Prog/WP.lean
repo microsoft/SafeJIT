@@ -60,6 +60,18 @@ def sysArgA (s : AState) : Nat → BitVec 64
   | 0 => s.x 10 | 1 => s.x 11 | 2 => s.x 12 | 3 => s.x 13 | 4 => s.x 14 | 5 => s.x 15
   | _ => 0
 
+/-- Six syscall arguments, then zeros. -/
+def args6 (a0 a1 a2 a3 a4 a5 : BitVec 64) : Nat → BitVec 64
+  | 0 => a0 | 1 => a1 | 2 => a2 | 3 => a3 | 4 => a4 | 5 => a5
+  | _ => 0
+
+theorem sysArgA_eq (s : AState) :
+    sysArgA s = args6 (s.x 10) (s.x 11) (s.x 12) (s.x 13) (s.x 14) (s.x 15) := by
+  funext i
+  match i with
+  | 0 | 1 | 2 | 3 | 4 | 5 => rfl
+  | _ + 6 => rfl
+
 theorem sysArg_of (σ : PState) : sysArg σ.regs = sysArgA (AState.of σ) := by
   funext i
   match i with
