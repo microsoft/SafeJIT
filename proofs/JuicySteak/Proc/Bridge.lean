@@ -138,6 +138,10 @@ theorem extractLsb'_extractLsb'_zero {n a b : Nat} (x : BitVec n) (h : a ≤ b) 
     (x.extractLsb' 0 b).extractLsb' 0 a = x.extractLsb' 0 a := by
   ext i hi; simp [BitVec.getElem_extractLsb']; omega
 
+/-- `∀ j, fpr f' j = fpr f j` for a post-state built from `f` without FP writes. -/
+macro "fpr_pres" : tactic => `(tactic|
+  simp (disch := decide) only [fpr_set_notFpr, fpr_setGpr])
+
 /-- Close the leaves of an ALU instruction walk (post: fetch event, `Cfg`, pc pair
 `pc + 4`, register file `setGpr f rd v`). In hint encodings (`rd = 0`) the
 model writes nothing; `rd = 0` then follows from the split hypotheses. -/
@@ -151,7 +155,7 @@ macro "alu_leaf" rd:term : tactic => `(tactic| (
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
         dite_false, dite_true]; rfl,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
-        dite_false, dite_true]; rfl, fun j => ?_⟩
+        dite_false, dite_true]; rfl, fun j => ?_, fun j => by fpr_pres⟩
     simp (disch := first | decide | bv_omega) only [gpr_set_notGpr, gpr_setGpr,
       zero_extend_bool_to_bit, zopz0zI_u_eq, zopz0zI_s_eq, extractLsb'_extractLsb'_zero] <;>
     first
@@ -170,7 +174,7 @@ macro "ctl_leaf" : tactic => `(tactic| (
   all_goals (try simp only [ridx_Regidx, zopz0zI_u_eq, zopz0zI_s_eq, zopz0zKzJ_s_eq,
     zopz0zKzJ_u_eq] at *)
   all_goals (
-    refine ⟨by simp only [BitVec.add_zero], by cfg_post, ?_, ?_, fun j => ?_⟩
+    refine ⟨by simp only [BitVec.add_zero], by cfg_post, ?_, ?_, fun j => ?_, fun j => by fpr_pres⟩
     · simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
         dite_false, dite_true]
       try split
@@ -202,7 +206,7 @@ macro "mem_leaf" : tactic => `(tactic| (
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
         dite_false, dite_true]; rfl,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
-        dite_false, dite_true]; rfl, fun j => ?_⟩
+        dite_false, dite_true]; rfl, fun j => ?_, fun j => by fpr_pres⟩
     simp (disch := first | decide | bv_omega) only [gpr_set_notGpr, gpr_setGpr] <;>
     first
       | rfl
@@ -258,11 +262,12 @@ def TextPC (pc : BitVec 64) : Prop :=
 
 set_option maxHeartbeats 0 in
 /-- `addi rd, rs1, imm`, for all `rd`, `rs1`, `imm`. -/
-theorem cycle_addi (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12) :
+theorem cycle_addi (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (imm ++ rs1 ++ 0#3 ++ rd ++ 0x13#7)] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr (setGpr f rd.toNat (gpr f rs1.toNat + imm.signExtend 64)) j) default
+        (∀ j, gpr f' j = gpr (setGpr f rd.toNat (gpr f rs1.toNat + imm.signExtend 64)) j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (imm ++ rs1 ++ 0#3 ++ rd ++ 0x13#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -271,11 +276,12 @@ theorem cycle_addi (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = p
   alu_leaf rd
 
 set_option maxHeartbeats 0 in
-theorem cycle_add (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rd rs1 rs2 : BitVec 5) :
+theorem cycle_add (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rd rs1 rs2 : BitVec 5) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (0#7 ++ rs2 ++ rs1 ++ 0#3 ++ rd ++ 0x33#7)] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr (setGpr f rd.toNat (gpr f rs1.toNat + gpr f rs2.toNat)) j) default
+        (∀ j, gpr f' j = gpr (setGpr f rd.toNat (gpr f rs1.toNat + gpr f rs2.toNat)) j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (0#7 ++ rs2 ++ rs1 ++ 0#3 ++ rd ++ 0x33#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc

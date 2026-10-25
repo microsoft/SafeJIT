@@ -17,3 +17,8 @@ import JuicySteak.Proc.BridgeM
 import JuicySteak.Proc.MulDiv
 import JuicySteak.Proc.BridgeMul
 import JuicySteak.Proc.BridgeF
+import JuicySteak.Proc.BridgeFence
+import JuicySteak.Proc.Step
+import JuicySteak.Proc.ISA
+import JuicySteak.Image
+import JuicySteak.ImageFacts

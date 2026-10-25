@@ -10,12 +10,13 @@ namespace JuicySteak.Proc
 open Sail LeanRV64D LeanRV64D.Functions MachCSL
 
 set_option maxHeartbeats 0 in
-theorem cycle_lb (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
+theorem cycle_lb (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
     (hda : DataAddr (gpr f rs1.toNat + imm.signExtend 64) 1) (v : BitVec (8 * 1)) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (imm ++ rs1 ++ 0#3 ++ rd ++ 0x03#7 : BitVec 32), .read akData (gpr f rs1.toNat + imm.signExtend 64) 1 v] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.signExtend 64)) j) default
+        (∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.signExtend 64)) j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (imm ++ rs1 ++ 0#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨1, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -25,12 +26,13 @@ theorem cycle_lb (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
   mem_leaf
 
 set_option maxHeartbeats 0 in
-theorem cycle_lh (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
+theorem cycle_lh (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
     (hda : DataAddr (gpr f rs1.toNat + imm.signExtend 64) 2) (v : BitVec (8 * 2)) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (imm ++ rs1 ++ 1#3 ++ rd ++ 0x03#7 : BitVec 32), .read akData (gpr f rs1.toNat + imm.signExtend 64) 2 v] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.signExtend 64)) j) default
+        (∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.signExtend 64)) j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (imm ++ rs1 ++ 1#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨2, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -40,12 +42,13 @@ theorem cycle_lh (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
   mem_leaf
 
 set_option maxHeartbeats 0 in
-theorem cycle_lw (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
+theorem cycle_lw (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
     (hda : DataAddr (gpr f rs1.toNat + imm.signExtend 64) 4) (v : BitVec (8 * 4)) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (imm ++ rs1 ++ 2#3 ++ rd ++ 0x03#7 : BitVec 32), .read akData (gpr f rs1.toNat + imm.signExtend 64) 4 v] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.signExtend 64)) j) default
+        (∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.signExtend 64)) j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (imm ++ rs1 ++ 2#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨4, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -55,12 +58,13 @@ theorem cycle_lw (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
   mem_leaf
 
 set_option maxHeartbeats 0 in
-theorem cycle_ld (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
+theorem cycle_ld (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
     (hda : DataAddr (gpr f rs1.toNat + imm.signExtend 64) 8) (v : BitVec (8 * 8)) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (imm ++ rs1 ++ 3#3 ++ rd ++ 0x03#7 : BitVec 32), .read akData (gpr f rs1.toNat + imm.signExtend 64) 8 v] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr (setGpr f rd.toNat (v)) j) default
+        (∀ j, gpr f' j = gpr (setGpr f rd.toNat (v)) j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (imm ++ rs1 ++ 3#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨8, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -70,12 +74,13 @@ theorem cycle_ld (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
   mem_leaf
 
 set_option maxHeartbeats 0 in
-theorem cycle_lbu (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
+theorem cycle_lbu (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
     (hda : DataAddr (gpr f rs1.toNat + imm.signExtend 64) 1) (v : BitVec (8 * 1)) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (imm ++ rs1 ++ 4#3 ++ rd ++ 0x03#7 : BitVec 32), .read akData (gpr f rs1.toNat + imm.signExtend 64) 1 v] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.setWidth 64)) j) default
+        (∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.setWidth 64)) j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (imm ++ rs1 ++ 4#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨1, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -85,12 +90,13 @@ theorem cycle_lbu (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc
   mem_leaf
 
 set_option maxHeartbeats 0 in
-theorem cycle_lhu (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
+theorem cycle_lhu (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
     (hda : DataAddr (gpr f rs1.toNat + imm.signExtend 64) 2) (v : BitVec (8 * 2)) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (imm ++ rs1 ++ 5#3 ++ rd ++ 0x03#7 : BitVec 32), .read akData (gpr f rs1.toNat + imm.signExtend 64) 2 v] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.setWidth 64)) j) default
+        (∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.setWidth 64)) j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (imm ++ rs1 ++ 5#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨2, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -100,12 +106,13 @@ theorem cycle_lhu (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc
   mem_leaf
 
 set_option maxHeartbeats 0 in
-theorem cycle_lwu (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
+theorem cycle_lwu (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12)
     (hda : DataAddr (gpr f rs1.toNat + imm.signExtend 64) 4) (v : BitVec (8 * 4)) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (imm ++ rs1 ++ 6#3 ++ rd ++ 0x03#7 : BitVec 32), .read akData (gpr f rs1.toNat + imm.signExtend 64) 4 v] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.setWidth 64)) j) default
+        (∀ j, gpr f' j = gpr (setGpr f rd.toNat (v.setWidth 64)) j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (imm ++ rs1 ++ 6#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨4, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -115,12 +122,13 @@ theorem cycle_lwu (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc
   mem_leaf
 
 set_option maxHeartbeats 0 in
-theorem cycle_sb (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rs1 rs2 : BitVec 5) (a : BitVec 7) (b : BitVec 5)
+theorem cycle_sb (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rs1 rs2 : BitVec 5) (a : BitVec 7) (b : BitVec 5)
     (hda : DataAddr (gpr f rs1.toNat + (a ++ b).signExtend 64) 1) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (a ++ rs2 ++ rs1 ++ 0#3 ++ b ++ 0x23#7 : BitVec 32), .write (gpr f rs1.toNat + (a ++ b).signExtend 64) 1 ((gpr f rs2.toNat).extractLsb' 0 8)] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr f j) default
+        (∀ j, gpr f' j = gpr f j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (a ++ rs2 ++ rs1 ++ 0#3 ++ b ++ 0x23#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -130,12 +138,13 @@ theorem cycle_sb (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
   mem_leaf
 
 set_option maxHeartbeats 0 in
-theorem cycle_sh (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rs1 rs2 : BitVec 5) (a : BitVec 7) (b : BitVec 5)
+theorem cycle_sh (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rs1 rs2 : BitVec 5) (a : BitVec 7) (b : BitVec 5)
     (hda : DataAddr (gpr f rs1.toNat + (a ++ b).signExtend 64) 2) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (a ++ rs2 ++ rs1 ++ 1#3 ++ b ++ 0x23#7 : BitVec 32), .write (gpr f rs1.toNat + (a ++ b).signExtend 64) 2 ((gpr f rs2.toNat).extractLsb' 0 16)] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr f j) default
+        (∀ j, gpr f' j = gpr f j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (a ++ rs2 ++ rs1 ++ 1#3 ++ b ++ 0x23#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -145,12 +154,13 @@ theorem cycle_sh (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
   mem_leaf
 
 set_option maxHeartbeats 0 in
-theorem cycle_sw (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rs1 rs2 : BitVec 5) (a : BitVec 7) (b : BitVec 5)
+theorem cycle_sw (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rs1 rs2 : BitVec 5) (a : BitVec 7) (b : BitVec 5)
     (hda : DataAddr (gpr f rs1.toNat + (a ++ b).signExtend 64) 4) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (a ++ rs2 ++ rs1 ++ 2#3 ++ b ++ 0x23#7 : BitVec 32), .write (gpr f rs1.toNat + (a ++ b).signExtend 64) 4 ((gpr f rs2.toNat).extractLsb' 0 32)] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr f j) default
+        (∀ j, gpr f' j = gpr f j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (a ++ rs2 ++ rs1 ++ 2#3 ++ b ++ 0x23#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
@@ -160,12 +170,13 @@ theorem cycle_sw (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
   mem_leaf
 
 set_option maxHeartbeats 0 in
-theorem cycle_sd (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) (rs1 rs2 : BitVec 5) (a : BitVec 7) (b : BitVec 5)
+theorem cycle_sd (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) (rs1 rs2 : BitVec 5) (a : BitVec 7) (b : BitVec 5)
     (hda : DataAddr (gpr f rs1.toNat + (a ++ b).signExtend 64) 8) :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (a ++ rs2 ++ rs1 ++ 3#3 ++ b ++ 0x23#7 : BitVec 32), .write (gpr f rs1.toNat + (a ++ b).signExtend 64) 8 (gpr f rs2.toNat)] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        ∀ j, gpr f' j = gpr f j) default
+        (∀ j, gpr f' j = gpr f j) ∧
+        ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (a ++ rs2 ++ rs1 ++ 3#3 ++ b ++ 0x23#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc

@@ -17,11 +17,11 @@ def lemma(name, args, word, post_regs, evs_extra="", inputs="", extra_hyp="", le
     w = f"({word} : BitVec 32)"
     pre = PRE if pre is None else pre
     return f'''set_option maxHeartbeats 0 in
-theorem cycle_{name} (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
-    (hnpc : f .nextPC = pc) (htx : TextPC pc) {args}{extra_hyp} :
+theorem cycle_{name} (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
+    (htx : TextPC pc) {args}{extra_hyp} :
     TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 {w}{evs_extra}] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
-        {post_regs}) default
+        {post_regs}) orc
       [⟨4, {w}⟩{inputs}] f cycle := by
 {pre}{"  obtain ⟨hdal, hdlo, hdhi⟩ := hda" + chr(10) if "hda" in extra_hyp else ""}  twalk
   {leaf}

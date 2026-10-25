@@ -182,7 +182,7 @@ macro "md_leaf" rd:term : tactic => `(tactic| (
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
         dite_false, dite_true]; rfl,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
-        dite_false, dite_true]; rfl, fun j => ?_⟩
+        dite_false, dite_true]; rfl, fun j => ?_, fun j => by fpr_pres⟩
     simp (disch := first | decide | bv_omega) only [gpr_set_notGpr, gpr_setGpr,
       extractLsb'_extractLsb'_zero, true_and, Bool.true_eq_false, false_and, ↓reduceIte,
       mth_ss_low_x, mth_ss_high_x, mth_su_high_x, mth_uu_high_x, to_bits_truncate_eq,
