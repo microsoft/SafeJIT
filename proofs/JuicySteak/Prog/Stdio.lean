@@ -48,10 +48,10 @@ theorem Clobbers.upd {x y : Nat → BitVec 64} {rs : List Nat} {j : Nat} {v : Bi
 macro "clob" h:term : tactic => `(tactic| repeat' (first | exact $h | refine Clobbers.upd ?_ (by decide)))
 
 theorem Frame.text {μ μ' : Mem} {S : Addr → Prop} (h : textSegment.loaded μ) (hF : Frame μ μ' S)
-    (hS : ∀ a, S a → 0x40012bcc ≤ a.toNat) : textSegment.loaded μ' := by
+    (hS : ∀ a, S a → 0x400128f4 ≤ a.toNat) : textSegment.loaded μ' := by
   intro i hi
   have hv : textSegment.vaddr = 0x40000000#64 := rfl
-  have hm : textSegment.memsz = 0x12bcc := rfl
+  have hm : textSegment.memsz = 0x128f4 := rfl
   refine hF _ _ (h i hi) fun hs => ?_
   have := hS _ hs
   rw [hv] at this; rw [hm] at hi
@@ -370,7 +370,7 @@ theorem readable_byte {μ : Mem} {a : Addr} {n i : Nat} (h : DataRange a n) (hr 
 def writeFoot (sp fp a : Addr) : Prop := InR (sp - 96) 96 a ∨ InR (fp + 12#64) 4108 a
 
 theorem writeFoot_text {sp fp a : Addr} (hsp : SpOk 96 sp) (hf : FilePtr fp) (h : writeFoot sp fp a) :
-    0x40012bcc ≤ a.toNat := by
+    0x400128f4 ≤ a.toNat := by
   unfold SpOk at hsp; unfold FilePtr at hf
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
   unfold writeFoot InR at h; rcases h with h | h <;> bv_omega

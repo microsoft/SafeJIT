@@ -52,7 +52,7 @@ theorem StackFrame.dataAddr {μ : Mem} {sp lo hi : Addr} {argv : List (List Byte
 /-- `main`. -/
 abbrev mainAddr : Addr := 0x4000017c
 /-- Where `main` returns to in `__libc_start_main` (`jal exit`). -/
-abbrev mainRet : Addr := 0x4000e31c
+abbrev mainRet : Addr := 0x4000e048
 /-- `__global_pointer$`. -/
 abbrev gpAddr : Addr := 0x4001ea68
 /-- `__libc_stack_top`: the end of `.bss`, top of the 64 MiB static stack. -/
@@ -75,7 +75,7 @@ structure MainEntry (s : AState) : Prop where
     μ₀.Sane ∧ (∀ a ∈ argv, 0 ∉ a) ∧ s.os = initOS fs ∧
     s.x 10 = BitVec.signExtend 64 ((BitVec.ofNat 64 argv.length).extractLsb' 0 32) ∧
     s.x 11 = sp₀ + 8 ∧
-    s.mem = μ₀.store (stackTop - 8) 8 0x4000e344
+    s.mem = μ₀.store (stackTop - 8) 8 0x4000e070
 
 /-- **Start-up**: `JuicySafe` follows from the safety of `main` on every
 `MainEntry` state. -/

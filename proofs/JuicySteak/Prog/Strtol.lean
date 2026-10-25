@@ -38,7 +38,7 @@ theorem parse_exit (n : Nat) (f : Nat → BitVec 64) (os : OS) (x₀ : Nat → B
     (hgp : x 3 = gpAddr) (h11 : x 11 = x₀ 11) (h15 : x 15 = x₀ 15) (hP : ParseOut x₀ μ₀) (hF : Frame μ₀ μ (parseFoot x₀)) (hK : KeepPerm μ₀ μ)
     (k : ∀ x' μ', Clobbers x₀ x' callerSaved → Frame μ₀ μ' (parseFoot x₀) → KeepPerm μ₀ μ' →
       Wp n ⟨x₀ 1 &&& ~~~1#64, x', f, μ', os⟩) :
-    Wp n ⟨0x4000d8b8#64, x, f, μ, os⟩ := by
+    Wp n ⟨0x4000d5e4#64, x, f, μ, os⟩ := by
   have h1 : x 1 = x₀ 1 := hc 1 (by decide)
   simp only [BitVec.reduceNot] at k
   have hP' := hP.keep hK
@@ -48,7 +48,7 @@ theorem parse_exit (n : Nat) (f : Nat → BitVec 64) (os : OS) (x₀ : Nat → B
   -- the tail at 4000d8c4: load `*ovf`, maybe set `errno`, return
   have tail : ∀ (y : Nat → BitVec 64) (ν : Mem), y 0 = 0 → y 3 = gpAddr → y 1 = x₀ 1 →
       y 15 = x₀ 15 → Clobbers x₀ y callerSaved → Frame μ₀ ν (parseFoot x₀) → KeepPerm μ₀ ν →
-      Wp n ⟨0x4000d8c4#64, y, f, ν, os⟩ := by
+      Wp n ⟨0x4000d5f0#64, y, f, ν, os⟩ := by
     intro y ν hy0 hy3 hy1 hy15 hyc hyF hyK
     have hO := (hP.keep hyK).ovf
     have hOal := hP.ovfal
@@ -103,7 +103,7 @@ theorem parse_loop (n : Nat) (f : Nat → BitVec 64) (os : OS) (x₀ : Nat → B
     ∀ j x μ, str.length - j = m → j ≤ str.length → x 0 = 0 → Clobbers x₀ x callerSaved →
       x 3 = gpAddr → x 11 = x₀ 11 → x 15 = x₀ 15 → x 17 = x₀ 10 + BitVec.ofNat 64 j →
       x 28 = 25#64 → x 29 = 9#64 → Frame μ₀ μ (parseFoot x₀) → KeepPerm μ₀ μ →
-      Wp n ⟨0x4000d89c#64, x, f, μ, os⟩ := by
+      Wp n ⟨0x4000d5c8#64, x, f, μ, os⟩ := by
   induction m using Nat.strongRecOn with
   | ind m ih =>
   intro j x μ hm hj hx0 hc hgp h11 h15 h17 h28 h29 hF hK
@@ -115,7 +115,7 @@ theorem parse_loop (n : Nat) (f : Nat → BitVec 64) (os : OS) (x₀ : Nat → B
   rw [h17, load_one hcj]
   wp_step; wp_step
   have hexit : ∀ (y : Nat → BitVec 64), y 0 = 0 → y 3 = gpAddr → y 11 = x₀ 11 → y 15 = x₀ 15 →
-      (∀ j, j ∉ callerSaved → y j = x j) → Wp n ⟨0x4000d8b8#64, y, f, μ, os⟩ := fun y h0 h3 h11' h15' hy =>
+      (∀ j, j ∉ callerSaved → y j = x j) → Wp n ⟨0x4000d5e4#64, y, f, μ, os⟩ := fun y h0 h3 h11' h15' hy =>
     parse_exit n f os x₀ μ₀ y μ h0 (fun j hj => (hy j hj).trans (hc j hj)) h3 h11' h15' hP hF hK k
   by_cases hz : c.val = 0
   · rw [if_neg (by rw [hz]; decide)]
@@ -129,7 +129,7 @@ theorem parse_loop (n : Nat) (f : Nat → BitVec 64) (os : OS) (x₀ : Nat → B
   have hcont : ∀ (y : Nat → BitVec 64) (ν : Mem), y 0 = 0 → y 3 = gpAddr → y 11 = x₀ 11 →
       y 15 = x₀ 15 → y 17 = x₀ 10 + BitVec.ofNat 64 j → y 28 = 25#64 → y 29 = 9#64 →
       Clobbers x₀ y callerSaved → Frame μ₀ ν (parseFoot x₀) → KeepPerm μ₀ ν →
-      Wp n ⟨0x4000d914#64, y, f, ν, os⟩ := by
+      Wp n ⟨0x4000d640#64, y, f, ν, os⟩ := by
     intro y ν hy0 hy3 hy11 hy15 hy17 hy28 hy29 hyc hyF hyK
     have hO := (hP.keep hyK).ovf
     have hOal := hP.ovfal
@@ -181,7 +181,7 @@ theorem parse_digits (n : Nat) (f : Nat → BitVec 64) (os : OS) (x₀ : Nat →
     (j : Nat) (x : Nat → BitVec 64) (μ : Mem) (hj : j ≤ str.length) (hx0 : x 0 = 0)
     (hc : Clobbers x₀ x callerSaved) (hgp : x 3 = gpAddr) (h11 : x 11 = x₀ 11) (h15 : x 15 = x₀ 15)
     (h6 : x 6 = x₀ 10 + BitVec.ofNat 64 j) (hF : Frame μ₀ μ (parseFoot x₀)) (hK : KeepPerm μ₀ μ) :
-    Wp n ⟨0x4000d888#64, x, f, μ, os⟩ := by
+    Wp n ⟨0x4000d5b4#64, x, f, μ, os⟩ := by
   wp_step; wp_step; wp_step; wp_step; wp_step
   exact parse_loop n f os x₀ μ₀ str hs hr hdis hP k _ j _ μ rfl hj (by simpa using hx0)
     (hc.trans (by unfold callerSaved; clobbers)) (by simpa using hgp) (by simpa using h11)
@@ -191,11 +191,11 @@ theorem parse_digits (n : Nat) (f : Nat → BitVec 64) (os : OS) (x₀ : Nat →
 theorem parse_ws (n : Nat) (f : Nat → BitVec 64) (os : OS) (μ : Mem) (a : Addr)
     (str : List Byte) (hs : μ.cstring a str) (hr : DataRange a (str.length + 1))
     (P : (Nat → BitVec 64) → Prop)
-    (k : ∀ i y, i ≤ str.length → y 6 = a + BitVec.ofNat 64 i → P y → Wp n ⟨0x4000d85c#64, y, f, μ, os⟩)
+    (k : ∀ i y, i ≤ str.length → y 6 = a + BitVec.ofNat 64 i → P y → Wp n ⟨0x4000d588#64, y, f, μ, os⟩)
     (hP : ∀ y v w, P y → P (updX (updX y 16 v) 17 w))
     (hP' : ∀ y v, P y → P (updX y 6 v)) (m : Nat) :
     ∀ i x, str.length - i = m → i ≤ str.length → x 0 = 0 → x 6 = a + BitVec.ofNat 64 i →
-      x 10 = 32#64 → x 28 = 4#64 → P x → Wp n ⟨0x4000d84c#64, x, f, μ, os⟩ := by
+      x 10 = 32#64 → x 28 = 4#64 → P x → Wp n ⟨0x4000d578#64, x, f, μ, os⟩ := by
   induction m using Nat.strongRecOn with
   | ind m ih =>
   intro i x hm hi hx0 h6 h10 h28 hPx
@@ -206,7 +206,7 @@ theorem parse_ws (n : Nat) (f : Nat → BitVec 64) (os : OS) (μ : Mem) (a : Add
   rw [h6, load_one hci]
   wp_step; wp_step
   have back : ∀ y, i < str.length → y 0 = 0 → y 6 = a + BitVec.ofNat 64 i → y 10 = 32#64 →
-      y 28 = 4#64 → P y → Wp n ⟨0x4000d940#64, y, f, μ, os⟩ := by
+      y 28 = 4#64 → P y → Wp n ⟨0x4000d66c#64, y, f, μ, os⟩ := by
     intro y hil hy0 hy6 hy10 hy28 hPy
     wp_step; wp_step
     exact ih (m - 1) (by omega) (i + 1) _ (by omega) (by omega) (by simpa using hy0)
@@ -224,7 +224,7 @@ theorem parse_ws (n : Nat) (f : Nat → BitVec 64) (os : OS) (μ : Mem) (a : Add
   · exact back _ hil (by simpa using hx0) (by simpa using h6) (by simpa using h10) (by simpa using h28) (hP x _ _ hPx)
   exact k i _ hi (by simpa using h6) (hP x _ _ hPx)
 
-def parseIntAddr : Addr := 0x4000d83c#64
+def parseIntAddr : Addr := 0x4000d568#64
 
 set_option maxHeartbeats 1000000 in
 theorem parse_int_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
@@ -238,7 +238,7 @@ theorem parse_int_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
   -- base 0: `0x` prefix (hex), leading `0` (octal) or decimal
   have h878 : ∀ j (y : Nat → BitVec 64) (ν : Mem), j ≤ str.length → y 0 = 0 → y 3 = gpAddr →
       y 11 = x 11 → y 15 = x 15 → y 6 = x 10 + BitVec.ofNat 64 j → Clobbers x y callerSaved →
-      Frame μ ν (parseFoot x) → KeepPerm μ ν → Wp n ⟨0x4000d878#64, y, f, ν, os⟩ := by
+      Frame μ ν (parseFoot x) → KeepPerm μ ν → Wp n ⟨0x4000d5a4#64, y, f, ν, os⟩ := by
     intro j y ν hj hy0 hy3 hy11 hy15 hy6 hyc hyF hyK
     have hs' := hyF.cstring hs hdis
     obtain ⟨c, hcj, hc0⟩ := cstring_byte hs' j hj
@@ -274,7 +274,7 @@ theorem parse_int_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     wp_step; wp_step; wp_step; wp_step
     have da18 : ∀ z : Nat → BitVec 64, z 0 = 0 → z 3 = gpAddr → z 11 = x 11 → z 15 = x 15 →
         z 6 = x 10 + BitVec.ofNat 64 j → Clobbers x z callerSaved →
-        Wp n ⟨0x4000da18#64, z, f, ν, os⟩ := by
+        Wp n ⟨0x4000d744#64, z, f, ν, os⟩ := by
       intro z hz0 hz3 hz11 hz15 hz6 hzc
       wp_step; wp_step; wp_step
       pc_cases
@@ -297,7 +297,7 @@ theorem parse_int_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
   -- base 16: skip an optional `0x` prefix
   have h978 : ∀ j (y : Nat → BitVec 64) (ν : Mem), j ≤ str.length → y 0 = 0 → y 3 = gpAddr →
       y 11 = x 11 → y 15 = x 15 → y 6 = x 10 + BitVec.ofNat 64 j → Clobbers x y callerSaved →
-      Frame μ ν (parseFoot x) → KeepPerm μ ν → Wp n ⟨0x4000d978#64, y, f, ν, os⟩ := by
+      Frame μ ν (parseFoot x) → KeepPerm μ ν → Wp n ⟨0x4000d6a4#64, y, f, ν, os⟩ := by
     intro j y ν hj hy0 hy3 hy11 hy15 hy6 hyc hyF hyK
     have hs' := hyF.cstring hs hdis
     obtain ⟨c, hcj, hc0⟩ := cstring_byte hs' j hj
@@ -342,7 +342,7 @@ theorem parse_int_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
   -- explicit base: validate it, then digits (or `EINVAL`)
   have h8e4 : ∀ j (y : Nat → BitVec 64) (ν : Mem), j ≤ str.length → y 0 = 0 → y 3 = gpAddr →
       y 11 = x 11 → y 15 = x 15 → y 6 = x 10 + BitVec.ofNat 64 j → Clobbers x y callerSaved →
-      Frame μ ν (parseFoot x) → KeepPerm μ ν → Wp n ⟨0x4000d8e4#64, y, f, ν, os⟩ := by
+      Frame μ ν (parseFoot x) → KeepPerm μ ν → Wp n ⟨0x4000d610#64, y, f, ν, os⟩ := by
     intro j y ν hj hy0 hy3 hy11 hy15 hy6 hyc hyF hyK
     have hy1 : y 1 = x 1 := hyc 1 (by decide)
     simp only [BitVec.reduceNot] at k
@@ -440,7 +440,7 @@ theorem parse_int_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
       (by reg_eq hy6) (hyc.trans (by unfold callerSaved; clobbers)) hF2 hK2
 
 /-- `atoi(s)` is `(int) strtol(s, NULL, 10)`, inlined into a call of `parse_int`. -/
-def atoiAddr : Addr := 0x4000e084#64
+def atoiAddr : Addr := 0x4000ddb0#64
 
 /-- The bytes `atoi` may write: its stack frame and `errno`. -/
 def atoiFoot (sp a : Addr) : Prop := InR (sp - 32) 32 a ∨ InR errnoAddr 4 a

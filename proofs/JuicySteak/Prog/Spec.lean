@@ -89,14 +89,14 @@ theorem add_ofNat_inj (d : Addr) {i j : Nat} (hi : i < 2 ^ 64) (hj : j < 2 ^ 64)
 ```
 -/
 
-def memsetAddr : Addr := 0x4000d6f8#64
+def memsetAddr : Addr := 0x4000d424#64
 
 theorem memset_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (d : Addr) (len : Nat)
     (hd : RW μ d len) : ∀ m i (x : Nat → BitVec 64), len - i = m → i < len → x 0 = 0 →
     x 15 = d + BitVec.ofNat 64 i → x 14 = d + BitVec.ofNat 64 len →
     Wp n ⟨x 1 &&& ~~~1#64, updX x 15 (d + BitVec.ofNat 64 len), f,
       μ.storeList d (List.replicate len ((x 11).extractLsb' 0 8)), os⟩ →
-    Wp n ⟨0x4000d708#64, x, f, μ.storeList d (List.replicate i ((x 11).extractLsb' 0 8)), os⟩
+    Wp n ⟨0x4000d434#64, x, f, μ.storeList d (List.replicate i ((x 11).extractLsb' 0 8)), os⟩
   | 0, i, x, hm, hi, _, _, _, _ => absurd hm (by omega)
   | m + 1, i, x, hm, hi, hx0, h15, h14, k => by
     have hlen : len < 2 ^ 64 := by have := hd.1.lt; omega
@@ -168,7 +168,7 @@ theorem memset_spec' (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (h
 ```
 -/
 
-def strlenAddr : Addr := 0x4000d754#64
+def strlenAddr : Addr := 0x4000d480#64
 
 theorem strlen_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : Addr)
     (s : List Byte) (hs : μ.cstring a s) (hr : DataRange a (s.length + 1)) :
@@ -176,7 +176,7 @@ theorem strlen_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : 
     x 10 = BitVec.ofNat 64 i →
     (∀ x', Clobbers x x' [10, 15] → x' 10 = BitVec.ofNat 64 s.length →
       Wp n ⟨x 1 &&& ~~~1#64, x', f, μ, os⟩) →
-    Wp n ⟨0x4000d764#64, x, f, μ, os⟩
+    Wp n ⟨0x4000d490#64, x, f, μ, os⟩
   | 0, i, x, hm, hi, _, _, _, _ => absurd hm (by omega)
   | m + 1, i, x, hm, hi, hx0, h14, h10, k => by
     obtain ⟨c, hc, hc0⟩ := cstring_byte hs (i + 1) (by omega)
@@ -242,7 +242,7 @@ def Disjoint (a : Addr) (m : Nat) (b : Addr) (n : Nat) : Prop :=
 ```
 -/
 
-def memcpyAddr : Addr := 0x4000d688#64
+def memcpyAddr : Addr := 0x4000d3b4#64
 
 theorem memcpy_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (d s : Addr)
     (bs : List Byte) (hs : μ.loadList s bs.length = some bs) (hsr : DataRange s bs.length)
@@ -251,7 +251,7 @@ theorem memcpy_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (d s 
     x 11 = s + BitVec.ofNat 64 i → x 15 = d + BitVec.ofNat 64 i →
     x 12 = s + BitVec.ofNat 64 bs.length →
     (∀ x', Clobbers x x' [11, 14, 15] → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ.storeList d bs, os⟩) →
-    Wp n ⟨0x4000d694#64, x, f, μ.storeList d (bs.take i), os⟩
+    Wp n ⟨0x4000d3c0#64, x, f, μ.storeList d (bs.take i), os⟩
   | 0, i, x, hm, hi, _, _, _, _, _ => absurd hm (by omega)
   | m + 1, i, x, hm, hi, hx0, h11, h15, h12, k => by
     have hlen : bs.length < 2 ^ 64 := by have := hd.1.lt; omega
@@ -315,7 +315,7 @@ theorem memcpy_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx
 `exit_group(a0)` in a loop; the kernel never returns.
 -/
 
-def exitAddr : Addr := 0x4000e2ac#64
+def exitAddr : Addr := 0x4000dfd8#64
 
 theorem exit_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0) :
     Wp n ⟨exitAddr, x, f, μ, os⟩ := by

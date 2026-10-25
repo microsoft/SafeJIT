@@ -79,7 +79,7 @@ theorem load_word (μ : Mem) (a : Addr) (w : BitVec 32) (p : Perm) (hx : p.x = t
 theorem textBase_toNat : textBase.toNat = 0x4000017c := rfl
 theorem vaddr0_toNat : (0x40000000 : Addr).toNat = 0x40000000 := rfl
 
-theorem textLen_eq : textLen = 14451 := rfl
+theorem textLen_eq : textLen = 14270 := rfl
 theorem preTextLen_eq : preTextLen = 380 := rfl
 
 /-- The address of text word `k`. -/
@@ -95,7 +95,7 @@ theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (k : Nat) (hk' : k < 
   apply load_word _ _ _ ⟨true, false, true⟩ rfl
   · simp only [textAddr, textBase_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   · intro i hi
-    have hb := hs (380 + 4 * k + i) (by show _ < 0x12bcc; omega)
+    have hb := hs (380 + 4 * k + i) (by show _ < 0x128f4; omega)
     have ha : (0x40000000 : Addr) + BitVec.ofNat 64 (380 + 4 * k + i) =
         textAddr k + BitVec.ofNat 64 i := by
       apply BitVec.eq_of_toNat_eq
@@ -114,7 +114,7 @@ theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (k : Nat) (hk' : k < 
     exact hb
 
 theorem textAddr_textPC (k : Nat) (hk : k < textLen) : TextPC (textAddr k) := by
-  have hk' : k < 14451 := by rw [textLen_eq] at hk; exact hk
+  have hk' : k < 14270 := by rw [textLen_eq] at hk; exact hk
   refine ⟨?_, ?_, ?_⟩ <;>
   simp only [textAddr, BitVec.toNat_eq, BitVec.le_def, BitVec.lt_def, BitVec.toNat_umod,
     BitVec.toNat_add, BitVec.toNat_ofNat, textBase_toNat,

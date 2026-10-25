@@ -40,7 +40,8 @@ static void flush_buf(FILE *f) {
   f->pos = 0;
 }
 
-void __stdio_write(FILE *f, const char *p, size_t n) {
+/* Kept out of line so that its machine-code proof is reused by its callers. */
+__attribute__((noinline)) void __stdio_write(FILE *f, const char *p, size_t n) {
   for (size_t i = 0; i < n; i++) {
     if (f->pos == BUFSIZ) flush_buf(f);
     f->buf[f->pos++] = p[i];

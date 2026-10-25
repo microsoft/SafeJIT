@@ -78,7 +78,7 @@ macro "in_range" : tactic =>
   `(tactic| (simp only [inRange, decide_eq_false_iff_not, decide_eq_true_eq, Nat.not_lt]; bvo))
 
 theorem textSegment_vaddr : textSegment.vaddr = 0x40000000#64 := rfl
-theorem textSegment_memsz : textSegment.memsz = 0x12bcc := rfl
+theorem textSegment_memsz : textSegment.memsz = 0x128f4 := rfl
 
 theorem heapPerm_eq : Perm.ofProt 3#64 = heapPerm := rfl
 
@@ -112,7 +112,7 @@ theorem free_out_image {μ : Mem} {b : Addr} {L : Nat} (htext : textSegment.load
     (hD : RW μ dataLo dataLen) (hf : μ.free b L) (hL : 0 < L) (hal : b.toNat % 4096 = 0) :
     b.toNat + L ≤ 0x40000000 ∨ stackTop.toNat ≤ b.toNat := by
   have hb := hf.1
-  have ht : ∀ i < 0x12bcc, μ (0x40000000#64 + BitVec.ofNat 64 i) ≠ none := fun i hi => by
+  have ht : ∀ i < 0x128f4, μ (0x40000000#64 + BitVec.ofNat 64 i) ≠ none := fun i hi => by
     rw [← textSegment_vaddr, htext i (by rw [textSegment_memsz]; exact hi)]; simp
   have hd : ∀ i < dataLen, μ (dataLo + BitVec.ofNat 64 i) ≠ none := fun i hi => by
     obtain ⟨c, hc, -⟩ := hD.2.1.2 i hi; simp [hc]

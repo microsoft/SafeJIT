@@ -32,7 +32,7 @@ theorem setWidth_byte_inj {b c : BitVec 8} (h : b.setWidth 64 = c.setWidth 64) :
 ```
 -/
 
-def strcmpAddr : Addr := 0x4000d77c#64
+def strcmpAddr : Addr := 0x4000d4a8#64
 
 theorem strcmp_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (a b : Addr)
     (sa sb : List Byte) (ha : μ.cstring a sa) (hra : DataRange a (sa.length + 1))
@@ -41,7 +41,7 @@ theorem strcmp_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (a b 
     x 0 = 0 → x 10 = a → x 11 = b → x 15 = BitVec.ofNat 64 i →
     μ (a + BitVec.ofNat 64 i) = some c → x 14 = c.val.setWidth 64 →
     (∀ x', Clobbers x x' [10, 11, 12, 13, 14, 15] → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ, os⟩) →
-    Wp n ⟨0x4000d794#64, x, f, μ, os⟩
+    Wp n ⟨0x4000d4c0#64, x, f, μ, os⟩
   | 0, i, x, _, hm, hi, _, _, _, _, _, _, _, _ => absurd hm (by omega)
   | m + 1, i, x, c, hm, hi, hib, hx0, h10, h11, h15, hc, h14, k => by
     obtain ⟨d, hd, hd0⟩ := cstring_byte hb i hib
@@ -127,7 +127,7 @@ theorem strcmp_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx
 ```
 -/
 
-def strncmpAddr : Addr := 0x4000d7c8#64
+def strncmpAddr : Addr := 0x4000d4f4#64
 
 theorem strncmp_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (a b : Addr)
     (sa sb : List Byte) (ha : μ.cstring a sa) (hra : DataRange a (sa.length + 1))
@@ -136,7 +136,7 @@ theorem strncmp_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (a b
     x 0 = 0 → x 10 = a + BitVec.ofNat 64 i → x 11 = b + BitVec.ofNat 64 i →
     x 12 = a + BitVec.ofNat 64 N →
     (∀ x', Clobbers x x' [10, 11, 12, 13, 14, 15] → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ, os⟩) →
-    Wp n ⟨0x4000d7dc#64, x, f, μ, os⟩
+    Wp n ⟨0x4000d508#64, x, f, μ, os⟩
   | 0, i, x, hm, hi, _, _, _, _, _, _, _ => absurd hm (by omega)
   | m + 1, i, x, hm, hi, hia, hib, hx0, h10, h11, h12, k => by
     obtain ⟨c, hc, hc0⟩ := cstring_byte ha i hia
