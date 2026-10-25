@@ -32,3 +32,5 @@ import JuicySteak.Prog.LibcSys
 import JuicySteak.Prog.Frame
 import JuicySteak.Prog.Malloc
 import JuicySteak.Prog.Alloc
+import JuicySteak.Prog.String
+import JuicySteak.Prog.Strtol

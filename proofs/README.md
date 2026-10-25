@@ -191,7 +191,7 @@ before it is used.
    - `Prog/Spec.lean`: function specs, either as `Wp n post → Wp n pre` or in
      calling-convention form (the continuation receives the result registers and
      `Clobbers x x' rs`). Verified so far: `memset`, `memcpy`, `strlen`, `_Exit`, `malloc`,
-     `calloc`, `free`, `realloc`.
+     `calloc`, `free`, `realloc`, `strcmp`, `strncmp`, `parse_int`.
    - `Prog/Start.lean`: `juicySafe_of_main` runs `_start` and the prologue of
      `__libc_start_main` symbolically, reducing `JuicySafe` to `Wp` at `main` from every
      `MainEntry` state.
@@ -204,7 +204,8 @@ before it is used.
      `KeepPerm` (no protection is lost), and tactics for symbolic execution over memory:
      `wps` (step and close load/store preconditions from `RW` facts), `mem_simp`
      (evaluate loads through stores and fresh mappings), `stack_frame`, `keep_perm`,
-     `pc_simp` and `clobbers`.
+     `pc_simp`, `clobbers`, `pc_cases` (split on a conditional branch) and `reg_simp`
+     (evaluate register reads without touching the written values).
    - `Prog/Malloc.lean`: `malloc_spec`. The bump allocator keeps `AllocInv` (its arena
      `[cur, end)` is writable and outside the image and stack) and returns `0` or a
      block (`Block`): 16-aligned, writable and zeroed, taken from previously unmapped memory
@@ -214,9 +215,13 @@ before it is used.
      returns `0`, the old block in place (when it is large enough), or a fresh `NewBlock`
      whose first `m` bytes are a copy of the old block's contents and whose rest is zero
      (`ReallocPost`).
+   - `Prog/String.lean`: `strcmp_spec`, `strncmp_spec` (reads stay inside both C strings).
+   - `Prog/Strtol.lean`: `parse_int_spec`, the parser behind `atoi`/`strtol`/`strtoull`.
+     It reads only its C string and writes only `*neg`, `*ovf`, `*end` and `errno`
+     (`parseFoot`), for every base.
    - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.
 5. **Specs of the C code**, function by function on the binary:
-   * libc: allocation (done), formatting, `strtod`, I/O;
+   * libc: allocation, string comparison, integer parsing (done), formatting, `strtod`, I/O;
    * heap invariant: objects, arrays (`len ≤ cap`, `cap` elements), strings;
    * value invariant: NaN-boxing tags and pointer validity;
    * frame invariant: `slots[0, nlocals + depth(pc))` within `vm_stack`, as established

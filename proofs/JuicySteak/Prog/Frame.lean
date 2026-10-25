@@ -235,4 +235,30 @@ elab "mem_let " x:ident : tactic => withMainContext do
   let m ← Term.exprToSyntax (s.getArg! 3)
   evalTactic (← `(tactic| let $x := $m))
 
+open Lean Meta Elab Tactic in
+/-- Case split (as `hpc`, or the given name) on the condition of the `Wp` goal's branching pc. -/
+elab "pc_cases" h:(ppSpace colGt ident)? : tactic => withMainContext do
+  let h := h.getD (mkIdent `hpc)
+  let t ← whnfR (← instantiateMVars (← getMainTarget))
+  let s ← whnfR t.appArg!
+  unless s.isAppOfArity ``AState.mk 5 do throwError "pc_cases: goal state is not a literal"
+  let pc := s.getArg! 0
+  unless pc.isAppOfArity ``ite 5 do throwError "pc_cases: pc is not an `if`"
+  let c ← Term.exprToSyntax (pc.getArg! 1)
+  evalTactic (← `(tactic| by_cases $h:ident : $c))
+  let g1 :: g2 :: rest ← getGoals | throwError "pc_cases: by_cases failed"
+  setGoals [g1]; evalTactic (← `(tactic| rw [if_pos $h:ident]))
+  let g1s ← getGoals
+  setGoals [g2]; evalTactic (← `(tactic| rw [if_neg $h:ident]))
+  let g2s ← getGoals
+  setGoals (g1s ++ g2s ++ rest)
+
+/-- Evaluate `updX` register reads at concrete indices without simplifying the written values
+(simp's BitVec simprocs on large constants can produce proofs the kernel cannot check). -/
+macro "reg_simp" : tactic => `(tactic|
+  simp only [updX, Nat.reduceEqDiff, ↓reduceIte, ne_eq, and_false, and_true, not_false_eq_true,
+    Nat.succ_ne_zero, if_false])
+/-- `reg_simp` then `exact h`. -/
+macro "reg_eq " h:term : tactic => `(tactic| (reg_simp; exact $h))
+
 end JuicySteak.Image
