@@ -103,4 +103,29 @@ elab "wp_step" : tactic => do
     setGoals ((← getGoals) ++ pre ++ others)
   | _ => throwError "wp_step: unexpected goals"
 
+theorem Wp.zero (s : AState) : Wp 0 s := fun σ _ _ _ => safeN_zero σ
+
+/-- `wp_step` on a goal `Wp (m + 1) s` for a non-syscall instruction, leaving `Wp m` goals:
+use it on a loop's back edge, with the loop proved by induction on `m`. -/
+elab "wp_step_later" : tactic => do
+  let g ← getMainGoal
+  let pc ← wpGoalPc g
+  let some k := pcIndex? pc | throwError "wp_step_later: {pc} is not in .text"
+  let kStx := Syntax.mkNumLit (toString k)
+  let pcStx := Syntax.mkNumLit (toString pc)
+  evalTactic (← `(tactic|
+    refine wp_insn_later $kStx (by decide) (by exact (by decide : ($pcStx : BitVec 64) = textAddr $kStx))
+      _ rfl ?_ ?_))
+  match ← getGoals with
+  | gpre :: gnext :: others =>
+    setGoals [gpre]
+    evalTactic (← `(tactic| first | exact True.intro | wp_simp))
+    if !(← getGoals).isEmpty then wpX0
+    let pre ← getGoals
+    setGoals [gnext]
+    evalTactic (← `(tactic| intro fl; wp_simp))
+    wpX0
+    setGoals ((← getGoals) ++ pre ++ others)
+  | _ => throwError "wp_step_later: unexpected goals"
+
 end JuicySteak.Image
