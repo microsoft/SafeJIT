@@ -205,6 +205,95 @@ theorem strlen_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx
     refine k x' (Clobbers.trans ?_ (hx'.mono (by simp))) h10'
     clobbers
 
+theorem add_one_sub_one (a : Addr) : a + 1#64 + 18446744073709551615#64 = a := by bv_decide
+
+theorem extractLsb'_setWidth_byte (b : BitVec 8) : (b.setWidth 64).extractLsb' 0 8 = b := by
+  bv_decide
+
+/-- `[a, a+n)` and `[b, b+n)` do not overlap. -/
+def Disjoint (a : Addr) (m : Nat) (b : Addr) (n : Nat) : Prop :=
+  a.toNat + m ≤ b.toNat ∨ b.toNat + n ≤ a.toNat
+
+/-! ## `memcpy` (`src/libc/string.c`)
+
+```
+4000d688: beq  a2,zero,4000d6a8   4000d694: lbu  a4,0(a1)
+          addi a5,a0,0                      addi a1,a1,1
+          add  a2,a1,a2                     addi a5,a5,1
+                                            sb   a4,-1(a5)
+                                            bne  a1,a2,4000d694
+                                  4000d6a8: jalr zero,0(ra)
+```
+-/
+
+def memcpyAddr : Addr := 0x4000d688#64
+
+theorem memcpy_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (d s : Addr)
+    (bs : List Byte) (hs : μ.loadList s bs.length = some bs) (hsr : DataRange s bs.length)
+    (hsr' : μ.readable s bs.length) (hd : RW μ d bs.length) (hdis : Disjoint d bs.length s bs.length) :
+    ∀ m i (x : Nat → BitVec 64), bs.length - i = m → i < bs.length → x 0 = 0 →
+    x 11 = s + BitVec.ofNat 64 i → x 15 = d + BitVec.ofNat 64 i →
+    x 12 = s + BitVec.ofNat 64 bs.length →
+    (∀ x', Clobbers x x' [11, 14, 15] → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ.storeList d bs, os⟩) →
+    Wp n ⟨0x4000d694#64, x, f, μ.storeList d (bs.take i), os⟩
+  | 0, i, x, hm, hi, _, _, _, _, _ => absurd hm (by omega)
+  | m + 1, i, x, hm, hi, hx0, h11, h15, h12, k => by
+    have hlen : bs.length < 2 ^ 64 := by have := hd.1.2; omega
+    have hout : ¬ ((s + BitVec.ofNat 64 i) - d).toNat < (bs.take i).length := by
+      rw [List.length_take, Nat.min_eq_left (by omega)]
+      unfold Disjoint at hdis; unfold DataRange at hsr; have := hd.1.2
+      rcases hdis with h | h <;> bv_omega
+    obtain ⟨c, hc, hci⟩ := loadList_get hs i hi
+    have hc' : (μ.storeList d (bs.take i)) (s + BitVec.ofNat 64 i) = some c := by
+      rw [storeList_outside _ _ _ _ hout, hc]
+    have hsp := samePerm_storeList μ d (bs.take i)
+    have hst := storeList_snoc μ d (bs.take i) c.val c.val rfl (by simp; omega)
+    have ht : bs.take i ++ [c.val] = bs.take (i + 1) := by rw [List.take_add_one, hci]; rfl
+    rw [List.length_take, Nat.min_eq_left (by omega), ht] at hst
+    wp_step; wp_step; wp_step; wp_step; wp_step
+    rotate_left
+    · rw [h15, add_one_sub_one]; exact (hd.samePerm hsp).byte hi
+    · rw [h11]; exact ⟨hsr.byte hi, load_one_some hc', can_sub (hsp.can hsr') i 1 (by omega)⟩
+    rw [h11, h15, add_one_sub_one, load_one hc', extractLsb'_setWidth_byte, hst,
+      h12, add_ofNat_add_one]
+    by_cases hl : i + 1 = bs.length
+    · rw [if_neg (by simp [hl])]
+      wp_step
+      rw [hl, List.take_length]
+      exact k _ (by clobbers)
+    · rw [if_pos (by rw [add_ofNat_inj s (by omega) hlen]; exact hl)]
+      refine memcpy_loop n f μ os d s bs hs hsr hsr' hd hdis m (i + 1) _ (by omega) (by omega)
+        (by simpa using hx0) (by simp [add_ofNat_add_one]) (by simp [add_ofNat_add_one])
+        (by simpa using h12) fun x' hx' => ?_
+      simpa using k x' (Clobbers.trans (by clobbers) hx')
+
+theorem memcpy_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (bs : List Byte) (hlen : bs.length = (x 12).toNat)
+    (hs : μ.loadList (x 11) bs.length = some bs) (hsr : DataRange (x 11) bs.length)
+    (hsr' : μ.readable (x 11) bs.length) (hd : RW μ (x 10) bs.length)
+    (hdis : Disjoint (x 10) bs.length (x 11) bs.length)
+    (k : ∀ x', Clobbers x x' [11, 12, 14, 15] →
+      Wp n ⟨x 1 &&& ~~~1#64, x', f, μ.storeList (x 10) bs, os⟩) :
+    Wp n ⟨memcpyAddr, x, f, μ, os⟩ := by
+  unfold memcpyAddr
+  wp_step
+  by_cases h0 : x 12 = 0
+  · rw [if_pos h0]
+    wp_step
+    have : bs = [] := List.eq_nil_of_length_eq_zero (by rw [hlen, h0]; rfl)
+    subst this
+    simpa [storeList_nil] using k _ (by clobbers)
+  · rw [if_neg h0]
+    wp_step; wp_step
+    have hpos : 0 < bs.length := by
+      rw [hlen]; rcases Nat.eq_zero_or_pos (x 12).toNat with h | h
+      · exact absurd (BitVec.eq_of_toNat_eq (by simpa using h)) h0
+      · exact h
+    rw [show μ = μ.storeList (x 10) (bs.take 0) by simp [storeList_nil]]
+    refine memcpy_loop n f μ os (x 10) (x 11) bs hs hsr hsr' hd hdis _ 0 _ rfl hpos
+      (by simpa using hx0) (by simp) (by simp) (by simp [hlen]) fun x' hx' => k x' ?_
+    exact Clobbers.trans (by clobbers) (hx'.mono (by simp))
+
 /-! ## `_Exit` (`src/libc/syscall.c`)
 
 `exit_group(a0)` in a loop; the kernel never returns.

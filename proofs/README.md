@@ -190,7 +190,7 @@ before it is used.
      state, and leaves data-access preconditions as goals.
    - `Prog/Spec.lean`: function specs, either as `Wp n post → Wp n pre` or in
      calling-convention form (the continuation receives the result registers and
-     `Clobbers x x' rs`). Verified so far: `memset`, `strlen`, `_Exit`.
+     `Clobbers x x' rs`). Verified so far: `memset`, `memcpy`, `strlen`, `_Exit`.
    - `Prog/Start.lean`: `juicySafe_of_main` runs `_start` and the prologue of
      `__libc_start_main` symbolically, reducing `JuicySafe` to `Wp` at `main` from every
      `MainEntry` state.

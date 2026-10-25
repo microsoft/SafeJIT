@@ -80,6 +80,32 @@ theorem storeList_replicate_succ (μ : Mem) (d : Addr) (i : Nat) (c : Byte) (w :
       generalize (x - d).toNat = t at *
       simp [hl, hl']
 
+theorem storeList_outside (μ : Mem) (d : Addr) (bs : List Byte) (x : Addr)
+    (h : ¬ (x - d).toNat < bs.length) : μ.storeList d bs x = μ x := by
+  simp only [storeList, inRange, decide_eq_true_eq, h, if_false]
+
+/-- Storing one more byte extends a `storeList`. -/
+theorem storeList_snoc (μ : Mem) (d : Addr) (l : List Byte) (c : Byte) (w : BitVec (8 * 1))
+    (hw : w = c) (h : l.length < 2 ^ 64) :
+    (μ.storeList d l).store (d + BitVec.ofNat 64 l.length) 1 w = μ.storeList d (l ++ [c]) := by
+  funext x
+  simp only [store, storeList, inRange, List.length_append, List.length_singleton,
+    decide_eq_true_eq, toNat_sub_lt_one, toNat_sub_add x d l.length h]
+  by_cases ht : (x - d).toNat = l.length
+  · simp only [ht, Nat.lt_irrefl, if_false, if_true, Nat.lt_succ_self]
+    have : x - (d + BitVec.ofNat 64 l.length) = 0 := by
+      rw [(toNat_sub_add x d l.length h).mpr ht]; simp
+    cases μ x <;> simp [this, hw, List.getD_eq_getElem?_getD]
+  · simp only [ht, if_false]
+    by_cases hl : (x - d).toNat < l.length
+    · have hl' : (x - d).toNat < l.length + 1 := by omega
+      generalize (x - d).toNat = t at *
+      simp only [hl, hl', if_true]
+      cases μ x <;> simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hl]
+    · have hl' : ¬ (x - d).toNat < l.length + 1 := by omega
+      generalize (x - d).toNat = t at *
+      simp [hl, hl']
+
 theorem load_one {μ : Mem} {a : Addr} {c : Cell} (h : μ a = some c) :
     ((μ.load a 1).getD 0).setWidth 64 = c.val.setWidth 64 := by
   simp [load, h]
