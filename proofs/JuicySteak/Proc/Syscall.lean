@@ -104,10 +104,11 @@ def sysStep (nr : BitVec 64) (a : Nat → BitVec 64) (μ : Mem) (os : OS) (o : S
         ∃ k, k ≤ (a 2).toNat ∧ k ≤ cs.length - off ∧ (0 < k ∨ (a 2).toNat = 0 ∨ cs.length ≤ off) ∧
           o = .ret (BitVec.ofNat 64 k) (μ.storeList (a 1) ((cs.drop off).take k))
             { os with fds := updFd os.fds (a 0).toNat (some (.file cs (off + k))) }))
-  -- openat(AT_FDCWD, path, O_RDONLY, _): the path must be a C string.
+  -- openat(AT_FDCWD, path, O_RDONLY, _): the path must be a C string.  The new
+  -- descriptor is a free `int` (Linux bounds it by `RLIMIT_NOFILE ≤ nr_open < 2^31`).
   else if nr.toNat = nr_openat then
     a 0 = AT_FDCWD ∧ (a 2).toNat = O_RDONLY ∧ (∃ p, μ.cstring (a 1) p) ∧
-    (fail ∨ ∃ p cs fd, μ.cstring (a 1) p ∧ os.fs p = some cs ∧ os.fds fd = none ∧
+    (fail ∨ ∃ p cs fd, μ.cstring (a 1) p ∧ os.fs p = some cs ∧ os.fds fd = none ∧ fd < 2 ^ 31 ∧
         o = .ret (BitVec.ofNat 64 fd) μ { os with fds := updFd os.fds fd (some (.file cs 0)) })
   else if nr.toNat = nr_close then
     (fail ∨ o = .ret 0 μ { os with fds := updFd os.fds (a 0).toNat none })
