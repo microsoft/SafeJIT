@@ -190,7 +190,8 @@ before it is used.
      state, and leaves data-access preconditions as goals.
    - `Prog/Spec.lean`: function specs, either as `Wp n post → Wp n pre` or in
      calling-convention form (the continuation receives the result registers and
-     `Clobbers x x' rs`). Verified so far: `memset`, `memcpy`, `strlen`, `_Exit`, `malloc`.
+     `Clobbers x x' rs`). Verified so far: `memset`, `memcpy`, `strlen`, `_Exit`, `malloc`,
+     `calloc`, `free`, `realloc`.
    - `Prog/Start.lean`: `juicySafe_of_main` runs `_start` and the prologue of
      `__libc_start_main` symbolically, reducing `JuicySafe` to `Wp` at `main` from every
      `MainEntry` state.
@@ -209,9 +210,13 @@ before it is used.
      block (`Block`): 16-aligned, writable and zeroed, taken from previously unmapped memory
      or unused arena space, behind a header holding `n`. Everything outside the stack frame,
      `errno`, the allocator state and fresh memory is unchanged (`MallocPost`).
+   - `Prog/Alloc.lean`: `calloc_spec`, `free_spec` (a no-op) and `realloc_spec`. `realloc`
+     returns `0`, the old block in place (when it is large enough), or a fresh `NewBlock`
+     whose first `m` bytes are a copy of the old block's contents and whose rest is zero
+     (`ReallocPost`).
    - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.
 5. **Specs of the C code**, function by function on the binary:
-   * libc: allocation (fresh, disjoint, zeroed), formatting, `strtod`, I/O;
+   * libc: allocation (done), formatting, `strtod`, I/O;
    * heap invariant: objects, arrays (`len ≤ cap`, `cap` elements), strings;
    * value invariant: NaN-boxing tags and pointer validity;
    * frame invariant: `slots[0, nlocals + depth(pc))` within `vm_stack`, as established

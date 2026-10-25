@@ -48,6 +48,8 @@ structure Block (μ μ' : Mem) (c e c' e' : Addr) (p : Addr) (n : Nat) : Prop wh
     (c.toNat ≤ (p - 16 + BitVec.ofNat 64 i).toNat ∧ (p - 16 + BitVec.ofNat 64 i).toNat < e.toNat)
   /-- and is disjoint from the remaining allocator space -/
   apart : c' = e' ∨ e'.toNat ≤ (p - 16).toNat ∨ p.toNat + n ≤ c'.toNat
+  /-- and lies outside the image and the stack -/
+  out : p.toNat + n ≤ 0x40000000 ∨ stackTop.toNat ≤ (p - 16).toNat
 
 /-- The state after `malloc(n)` returned `p`. -/
 structure MallocPost (μ μ' : Mem) (sp c e c' e' : Addr) (n : Nat) (p : Addr) : Prop where
@@ -220,7 +222,7 @@ theorem fast_post {μ μ1 : Mem} {sp c e need w : Addr} (hA : AllocInv μ c e)
     intro i hi1 hi2
     rw [store_apply_out (by in_range), store_apply_out (by in_range)]
     exact hF _ _ (hA.zero i hi2) (by unfold InR; bv_omega)
-  refine post_of hA hD htext hsp hF' hK' ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
+  refine post_of hA hD htext hsp hF' hK' ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
   · rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega)]
     exact load_store_eq _ rfl (by can_any hD1)
   · rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega),
@@ -247,6 +249,7 @@ theorem fast_post {μ μ1 : Mem} {sp c e need w : Addr} (hA : AllocInv μ c e)
     exact hzero _ (by omega) (by omega)
   · intro i hi; right; bv_omega
   · right; right; bv_omega
+  · bv_omega
 
 theorem RW_mapZero {μ : Mem} {b : Addr} {L : Nat} (h : DataRange b L) :
     RW (μ.mapZero b L heapPerm) b L := by
@@ -314,6 +317,7 @@ theorem big_post {μ μ1 : Mem} {sp c e base w : Addr} {L : Nat} (hA : AllocInv 
   have htop := hfr.2.1
   simp only [Sys.userTop, pageSize] at htop hbal
   have hM : RW (μ1.mapZero base L heapPerm) base L := RW_mapZero hR
+  have himg := free_out_image htext hD hfree (by omega) hbal
   sp_lits
   have hFT : Frame μ ((μ1.mapZero base L heapPerm).store base 8 w) (failFoot μ sp) := by
     refine ((hF.mono fun _ h => .inl h).trans (frame_mapZero _ hfr.2.2.1)).trans
@@ -323,7 +327,7 @@ theorem big_post {μ μ1 : Mem} {sp c e base w : Addr} {L : Nat} (hA : AllocInv 
     (hK.trans (keepPerm_mapZero _ hfr.2.2.1)).trans (keepPerm_store _ _ _ _)
   have hZ := zero_post (n := 0) hA hD htext hsp hFT hK'
   refine post_of hA hD htext hsp (hZ.frame.mono fun _ h => .inl h) hK' hZ.inv hZ.shrink
-    (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
+    (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
   · bv_omega
   · rw [show base + 16 - 16 = base by bv_omega]; unfold DataRange at hR ⊢; omega
   · bv_omega
@@ -339,6 +343,7 @@ theorem big_post {μ μ1 : Mem} {sp c e base w : Addr} {L : Nat} (hA : AllocInv 
     · exact .inl h
     · exact .inr (.inl (by rw [show base + 16 - 16 = base by bv_omega]; exact h))
     · exact .inr (.inr (by bv_omega))
+  · bv_omega
 
 /-- An exhausted arena: a fresh 64 MiB arena replaces it. -/
 theorem refill_post {μ μ1 : Mem} {sp c e base need w : Addr} (hA : AllocInv μ c e)
@@ -380,7 +385,7 @@ theorem refill_post {μ μ1 : Mem} {sp c e base need w : Addr} (hA : AllocInv μ
     intro i hi1 hi2
     rw [store_apply_out (by in_range), store_apply_out (by in_range), store_apply_out (by in_range),
       mapZero_apply_in (by in_range)]
-  refine post_of hA hD htext hsp hF' hK' ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
+  refine post_of hA hD htext hsp hF' hK' ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
   · rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega)]
     exact load_store_eq _ rfl (by can_any hD2)
   · rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega),
@@ -410,6 +415,7 @@ theorem refill_post {μ μ1 : Mem} {sp c e base need w : Addr} (hA : AllocInv μ
   · intro i hi; left
     rw [show base + 16 - 16 = base by bv_omega]; exact hfree.2 i (by omega)
   · right; right; bv_omega
+  · bv_omega
 
 theorem text_frame {μ μ1 : Mem} {sp : Addr} (htext : textSegment.loaded μ) (hsp : MallocSp sp)
     (hF : Frame μ μ1 (InR (sp - 48) 48)) : textSegment.loaded μ1 := by
