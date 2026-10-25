@@ -778,4 +778,851 @@ theorem stepOK_instr {Inv : PState → Prop} (i : Instr) (σ : PState) (hc : Cfg
   refine .inr ⟨fun ⟨_, he⟩ => i.encode_ne_ecall (Option.some.inj (hf.symm.trans he)), ?_⟩
   exact wpS_mono _ _ _ _ (fun _ σ' ⟨h1, h2, h3⟩ => hinv σ' h1 h2 h3) (step_instr i σ hc htx hf hx hpre)
 
+/-! ## Functional semantics
+
+`Instr.next i s fl` is the state after `i` from the abstract state `s`: loads
+read the memory's value, and `frflags`/`fsflags` read the accrued flags `fl`,
+which the abstract state does not track.  `Instr.sem_next` shows that every
+`Sem` step is a `next` step, so proofs can run `next` symbolically. -/
+
+/-- The architectural state a program sees. -/
+structure AState where
+  pc : Addr
+  x : Nat → BitVec 64
+  f : Nat → BitVec 64
+  mem : Mem
+  os : OS
+
+def AState.of (σ : PState) : AState := ⟨σ.regs .PC, gpr σ.regs, fpr σ.regs, σ.mem, σ.os⟩
+
+/-- Write integer register `i` (`x0` stays zero). -/
+def updX (x : Nat → BitVec 64) (i : Nat) (v : BitVec 64) : Nat → BitVec 64 :=
+  fun j => if j = i ∧ i ≠ 0 then v else x j
+
+/-- Write FP register `i`. -/
+def updF (x : Nat → BitVec 64) (i : Nat) (v : BitVec 64) : Nat → BitVec 64 :=
+  fun j => if j = i then v else x j
+
+set_option linter.unusedVariables false in
+/-- `Instr.Pre` on an abstract state. -/
+def Instr.PreA : Instr → AState → Prop
+  | .addi rd rs1 imm, s => True
+  | .add rd rs1 rs2, s => True
+  | .sub rd rs1 rs2, s => True
+  | .sll rd rs1 rs2, s => True
+  | .slt rd rs1 rs2, s => True
+  | .sltu rd rs1 rs2, s => True
+  | .xor rd rs1 rs2, s => True
+  | .or rd rs1 rs2, s => True
+  | .and rd rs1 rs2, s => True
+  | .srl rd rs1 rs2, s => True
+  | .sra rd rs1 rs2, s => True
+  | .addw rd rs1 rs2, s => True
+  | .subw rd rs1 rs2, s => True
+  | .sllw rd rs1 rs2, s => True
+  | .srlw rd rs1 rs2, s => True
+  | .sraw rd rs1 rs2, s => True
+  | .slti rd rs1 imm, s => True
+  | .sltiu rd rs1 imm, s => True
+  | .xori rd rs1 imm, s => True
+  | .ori rd rs1 imm hrd, s => True
+  | .andi rd rs1 imm, s => True
+  | .slli rd rs1 shamt, s => True
+  | .srli rd rs1 shamt, s => True
+  | .srai rd rs1 shamt, s => True
+  | .addiw rd rs1 imm, s => True
+  | .slliw rd rs1 shamt, s => True
+  | .srliw rd rs1 shamt, s => True
+  | .sraiw rd rs1 shamt, s => True
+  | .lui rd imm, s => True
+  | .auipc rd imm, s => True
+  | .beq rs1 rs2 a b c d, s => True
+  | .bne rs1 rs2 a b c d, s => True
+  | .blt rs1 rs2 a b c d, s => True
+  | .bge rs1 rs2 a b c d, s => True
+  | .bltu rs1 rs2 a b c d, s => True
+  | .bgeu rs1 rs2 a b c d, s => True
+  | .jal rd a b c d, s => True
+  | .jalr rd rs1 imm, s => True
+  | .lb rd rs1 imm, s => DataAddr (s.x rs1.toNat + imm.signExtend 64) 1 ∧ (∃ v, s.mem.load (s.x rs1.toNat + imm.signExtend 64) 1 = some v) ∧ s.mem.readable (s.x rs1.toNat + imm.signExtend 64) 1
+  | .lh rd rs1 imm, s => DataAddr (s.x rs1.toNat + imm.signExtend 64) 2 ∧ (∃ v, s.mem.load (s.x rs1.toNat + imm.signExtend 64) 2 = some v) ∧ s.mem.readable (s.x rs1.toNat + imm.signExtend 64) 2
+  | .lw rd rs1 imm, s => DataAddr (s.x rs1.toNat + imm.signExtend 64) 4 ∧ (∃ v, s.mem.load (s.x rs1.toNat + imm.signExtend 64) 4 = some v) ∧ s.mem.readable (s.x rs1.toNat + imm.signExtend 64) 4
+  | .ld rd rs1 imm, s => DataAddr (s.x rs1.toNat + imm.signExtend 64) 8 ∧ (∃ v, s.mem.load (s.x rs1.toNat + imm.signExtend 64) 8 = some v) ∧ s.mem.readable (s.x rs1.toNat + imm.signExtend 64) 8
+  | .lbu rd rs1 imm, s => DataAddr (s.x rs1.toNat + imm.signExtend 64) 1 ∧ (∃ v, s.mem.load (s.x rs1.toNat + imm.signExtend 64) 1 = some v) ∧ s.mem.readable (s.x rs1.toNat + imm.signExtend 64) 1
+  | .lhu rd rs1 imm, s => DataAddr (s.x rs1.toNat + imm.signExtend 64) 2 ∧ (∃ v, s.mem.load (s.x rs1.toNat + imm.signExtend 64) 2 = some v) ∧ s.mem.readable (s.x rs1.toNat + imm.signExtend 64) 2
+  | .lwu rd rs1 imm, s => DataAddr (s.x rs1.toNat + imm.signExtend 64) 4 ∧ (∃ v, s.mem.load (s.x rs1.toNat + imm.signExtend 64) 4 = some v) ∧ s.mem.readable (s.x rs1.toNat + imm.signExtend 64) 4
+  | .sb rs1 rs2 a b, s => DataAddr (s.x rs1.toNat + (a ++ b).signExtend 64) 1 ∧ s.mem.readable (s.x rs1.toNat + (a ++ b).signExtend 64) 1 ∧ s.mem.writable (s.x rs1.toNat + (a ++ b).signExtend 64) 1
+  | .sh rs1 rs2 a b, s => DataAddr (s.x rs1.toNat + (a ++ b).signExtend 64) 2 ∧ s.mem.readable (s.x rs1.toNat + (a ++ b).signExtend 64) 2 ∧ s.mem.writable (s.x rs1.toNat + (a ++ b).signExtend 64) 2
+  | .sw rs1 rs2 a b, s => DataAddr (s.x rs1.toNat + (a ++ b).signExtend 64) 4 ∧ s.mem.readable (s.x rs1.toNat + (a ++ b).signExtend 64) 4 ∧ s.mem.writable (s.x rs1.toNat + (a ++ b).signExtend 64) 4
+  | .sd rs1 rs2 a b, s => DataAddr (s.x rs1.toNat + (a ++ b).signExtend 64) 8 ∧ s.mem.readable (s.x rs1.toNat + (a ++ b).signExtend 64) 8 ∧ s.mem.writable (s.x rs1.toNat + (a ++ b).signExtend 64) 8
+  | .mul rd rs1 rs2, s => True
+  | .mulh rd rs1 rs2, s => True
+  | .mulhsu rd rs1 rs2, s => True
+  | .mulhu rd rs1 rs2, s => True
+  | .div rd rs1 rs2, s => True
+  | .divu rd rs1 rs2, s => True
+  | .rem rd rs1 rs2, s => True
+  | .remu rd rs1 rs2, s => True
+  | .mulw rd rs1 rs2, s => True
+  | .divw rd rs1 rs2, s => True
+  | .divuw rd rs1 rs2, s => True
+  | .remw rd rs1 rs2, s => True
+  | .remuw rd rs1 rs2, s => True
+  | .fence_i rd rs1 imm, s => True
+  | .fadd_d rd rs1 rs2, s => True
+  | .fcvt_d_l rd rs1, s => True
+  | .fcvt_d_lu rd rs1, s => True
+  | .fcvt_d_w rd rs1, s => True
+  | .fcvt_d_wu rd rs1, s => True
+  | .fcvt_w_d rd rs1, s => True
+  | .fcvt_wu_d rd rs1, s => True
+  | .fdiv_d rd rs1 rs2, s => True
+  | .feq_d rd rs1 rs2, s => True
+  | .fld rd rs1 imm, s => DataAddr ((s.x rs1.toNat) + imm.signExtend 64) 8 ∧ (∃ v, s.mem.load ((s.x rs1.toNat) + imm.signExtend 64) 8 = some v) ∧ s.mem.readable ((s.x rs1.toNat) + imm.signExtend 64) 8
+  | .fle_d rd rs1 rs2, s => True
+  | .flt_d rd rs1 rs2, s => True
+  | .fmadd_d rd rs1 rs2 rs3, s => True
+  | .fmul_d rd rs1 rs2, s => True
+  | .fmv_d_x rd rs1, s => True
+  | .fmv_x_d rd rs1, s => True
+  | .frflags rd, s => True
+  | .fsd rs1 rs2 a b, s => DataAddr ((s.x rs1.toNat) + (a ++ b).signExtend 64) 8 ∧ s.mem.readable ((s.x rs1.toNat) + (a ++ b).signExtend 64) 8 ∧ s.mem.writable ((s.x rs1.toNat) + (a ++ b).signExtend 64) 8
+  | .fsflags rd rs1, s => True
+  | .fsgnj_d rd rs1 rs2, s => True
+  | .fsgnjn_d rd rs1 rs2, s => True
+  | .fsgnjx_d rd rs1 rs2, s => True
+  | .fsqrt_d rd rs1, s => True
+  | .fsub_d rd rs1 rs2, s => True
+
+set_option linter.unusedVariables false in
+/-- The state after an instruction. -/
+noncomputable def Instr.next : Instr → AState → BitVec 5 → AState
+  | .addi rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat + imm.signExtend 64), s.f, s.mem, s.os⟩
+  | .add rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat + s.x rs2.toNat), s.f, s.mem, s.os⟩
+  | .sub rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat - s.x rs2.toNat), s.f, s.mem, s.os⟩
+  | .sll rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat <<< (s.x rs2.toNat).extractLsb' 0 6), s.f, s.mem, s.os⟩
+  | .slt rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (if (s.x rs1.toNat).slt (s.x rs2.toNat) then 1 else 0), s.f, s.mem, s.os⟩
+  | .sltu rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (if s.x rs1.toNat < s.x rs2.toNat then 1 else 0), s.f, s.mem, s.os⟩
+  | .xor rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat ^^^ s.x rs2.toNat), s.f, s.mem, s.os⟩
+  | .or rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat ||| s.x rs2.toNat), s.f, s.mem, s.os⟩
+  | .and rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat &&& s.x rs2.toNat), s.f, s.mem, s.os⟩
+  | .srl rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat >>> (s.x rs2.toNat).extractLsb' 0 6), s.f, s.mem, s.os⟩
+  | .sra rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((s.x rs1.toNat).sshiftRight ((s.x rs2.toNat).extractLsb' 0 6).toNat), s.f, s.mem, s.os⟩
+  | .addw rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.x rs1.toNat).extractLsb' 0 32 + (s.x rs2.toNat).extractLsb' 0 32).signExtend 64), s.f, s.mem, s.os⟩
+  | .subw rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.x rs1.toNat).extractLsb' 0 32 - (s.x rs2.toNat).extractLsb' 0 32).signExtend 64), s.f, s.mem, s.os⟩
+  | .sllw rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.x rs1.toNat).extractLsb' 0 32 <<< (s.x rs2.toNat).extractLsb' 0 5).signExtend 64), s.f, s.mem, s.os⟩
+  | .srlw rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.x rs1.toNat).extractLsb' 0 32 >>> (s.x rs2.toNat).extractLsb' 0 5).signExtend 64), s.f, s.mem, s.os⟩
+  | .sraw rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((((s.x rs1.toNat).extractLsb' 0 32).sshiftRight ((s.x rs2.toNat).extractLsb' 0 5).toNat).signExtend 64), s.f, s.mem, s.os⟩
+  | .slti rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (if (s.x rs1.toNat).slt (imm.signExtend 64) then 1 else 0), s.f, s.mem, s.os⟩
+  | .sltiu rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (if s.x rs1.toNat < imm.signExtend 64 then 1 else 0), s.f, s.mem, s.os⟩
+  | .xori rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat ^^^ imm.signExtend 64), s.f, s.mem, s.os⟩
+  | .ori rd rs1 imm hrd, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat ||| imm.signExtend 64), s.f, s.mem, s.os⟩
+  | .andi rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat &&& imm.signExtend 64), s.f, s.mem, s.os⟩
+  | .slli rd rs1 shamt, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat <<< shamt), s.f, s.mem, s.os⟩
+  | .srli rd rs1 shamt, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat >>> shamt), s.f, s.mem, s.os⟩
+  | .srai rd rs1 shamt, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((s.x rs1.toNat).sshiftRight shamt.toNat), s.f, s.mem, s.os⟩
+  | .addiw rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.x rs1.toNat + imm.signExtend 64).extractLsb' 0 32).signExtend 64), s.f, s.mem, s.os⟩
+  | .slliw rd rs1 shamt, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.x rs1.toNat).extractLsb' 0 32 <<< shamt).signExtend 64), s.f, s.mem, s.os⟩
+  | .srliw rd rs1 shamt, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.x rs1.toNat).extractLsb' 0 32 >>> shamt).signExtend 64), s.f, s.mem, s.os⟩
+  | .sraiw rd rs1 shamt, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((((s.x rs1.toNat).extractLsb' 0 32).sshiftRight shamt.toNat).signExtend 64), s.f, s.mem, s.os⟩
+  | .lui rd imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((imm ++ 0#12).signExtend 64), s.f, s.mem, s.os⟩
+  | .auipc rd imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.pc + (imm ++ 0#12).signExtend 64), s.f, s.mem, s.os⟩
+  | .beq rs1 rs2 a b c d, s, fl =>
+    ⟨(if s.x rs1.toNat = s.x rs2.toNat then s.pc + (a ++ d ++ b ++ c ++ 0#1).signExtend 64 else s.pc + 4), s.x, s.f, s.mem, s.os⟩
+  | .bne rs1 rs2 a b c d, s, fl =>
+    ⟨(if s.x rs1.toNat ≠ s.x rs2.toNat then s.pc + (a ++ d ++ b ++ c ++ 0#1).signExtend 64 else s.pc + 4), s.x, s.f, s.mem, s.os⟩
+  | .blt rs1 rs2 a b c d, s, fl =>
+    ⟨(if (s.x rs1.toNat).slt (s.x rs2.toNat) then s.pc + (a ++ d ++ b ++ c ++ 0#1).signExtend 64 else s.pc + 4), s.x, s.f, s.mem, s.os⟩
+  | .bge rs1 rs2 a b c d, s, fl =>
+    ⟨(if !(s.x rs1.toNat).slt (s.x rs2.toNat) then s.pc + (a ++ d ++ b ++ c ++ 0#1).signExtend 64 else s.pc + 4), s.x, s.f, s.mem, s.os⟩
+  | .bltu rs1 rs2 a b c d, s, fl =>
+    ⟨(if s.x rs1.toNat < s.x rs2.toNat then s.pc + (a ++ d ++ b ++ c ++ 0#1).signExtend 64 else s.pc + 4), s.x, s.f, s.mem, s.os⟩
+  | .bgeu rs1 rs2 a b c d, s, fl =>
+    ⟨(if ¬ s.x rs1.toNat < s.x rs2.toNat then s.pc + (a ++ d ++ b ++ c ++ 0#1).signExtend 64 else s.pc + 4), s.x, s.f, s.mem, s.os⟩
+  | .jal rd a b c d, s, fl =>
+    ⟨s.pc + (a ++ d ++ c ++ b ++ 0#1).signExtend 64, updX s.x rd.toNat (s.pc + 4), s.f, s.mem, s.os⟩
+  | .jalr rd rs1 imm, s, fl =>
+    ⟨(s.x rs1.toNat + imm.signExtend 64) &&& ~~~1#64, updX s.x rd.toNat (s.pc + 4), s.f, s.mem, s.os⟩
+  | .lb rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.mem.load (s.x rs1.toNat + imm.signExtend 64) 1).getD 0).signExtend 64), s.f, s.mem, s.os⟩
+  | .lh rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.mem.load (s.x rs1.toNat + imm.signExtend 64) 2).getD 0).signExtend 64), s.f, s.mem, s.os⟩
+  | .lw rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.mem.load (s.x rs1.toNat + imm.signExtend 64) 4).getD 0).signExtend 64), s.f, s.mem, s.os⟩
+  | .ld rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.mem.load (s.x rs1.toNat + imm.signExtend 64) 8).getD 0)), s.f, s.mem, s.os⟩
+  | .lbu rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.mem.load (s.x rs1.toNat + imm.signExtend 64) 1).getD 0).setWidth 64), s.f, s.mem, s.os⟩
+  | .lhu rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.mem.load (s.x rs1.toNat + imm.signExtend 64) 2).getD 0).setWidth 64), s.f, s.mem, s.os⟩
+  | .lwu rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.mem.load (s.x rs1.toNat + imm.signExtend 64) 4).getD 0).setWidth 64), s.f, s.mem, s.os⟩
+  | .sb rs1 rs2 a b, s, fl =>
+    ⟨s.pc + 4, s.x, s.f, (s.mem.store (s.x rs1.toNat + (a ++ b).signExtend 64) 1 ((s.x rs2.toNat).extractLsb' 0 8)), s.os⟩
+  | .sh rs1 rs2 a b, s, fl =>
+    ⟨s.pc + 4, s.x, s.f, (s.mem.store (s.x rs1.toNat + (a ++ b).signExtend 64) 2 ((s.x rs2.toNat).extractLsb' 0 16)), s.os⟩
+  | .sw rs1 rs2 a b, s, fl =>
+    ⟨s.pc + 4, s.x, s.f, (s.mem.store (s.x rs1.toNat + (a ++ b).signExtend 64) 4 ((s.x rs2.toNat).extractLsb' 0 32)), s.os⟩
+  | .sd rs1 rs2 a b, s, fl =>
+    ⟨s.pc + 4, s.x, s.f, (s.mem.store (s.x rs1.toNat + (a ++ b).signExtend 64) 8 (s.x rs2.toNat)), s.os⟩
+  | .mul rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat * s.x rs2.toNat), s.f, s.mem, s.os⟩
+  | .mulh rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((((s.x rs1.toNat).signExtend 128) * ((s.x rs2.toNat).signExtend 128)).extractLsb' 64 64), s.f, s.mem, s.os⟩
+  | .mulhsu rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((((s.x rs1.toNat).signExtend 128) * ((s.x rs2.toNat).setWidth 128)).extractLsb' 64 64), s.f, s.mem, s.os⟩
+  | .mulhu rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((((s.x rs1.toNat).setWidth 128) * ((s.x rs2.toNat).setWidth 128)).extractLsb' 64 64), s.f, s.mem, s.os⟩
+  | .div rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (if s.x rs2.toNat = 0 then -1 else (s.x rs1.toNat).sdiv (s.x rs2.toNat)), s.f, s.mem, s.os⟩
+  | .divu rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (if s.x rs2.toNat = 0 then -1 else s.x rs1.toNat / s.x rs2.toNat), s.f, s.mem, s.os⟩
+  | .rem rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((s.x rs1.toNat).srem (s.x rs2.toNat)), s.f, s.mem, s.os⟩
+  | .remu rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (s.x rs1.toNat % s.x rs2.toNat), s.f, s.mem, s.os⟩
+  | .mulw rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.x rs1.toNat).extractLsb' 0 32 * (s.x rs2.toNat).extractLsb' 0 32).signExtend 64), s.f, s.mem, s.os⟩
+  | .divw rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((if (s.x rs2.toNat).extractLsb' 0 32 = 0 then -1 else ((s.x rs1.toNat).extractLsb' 0 32).sdiv ((s.x rs2.toNat).extractLsb' 0 32)).signExtend 64), s.f, s.mem, s.os⟩
+  | .divuw rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((if (s.x rs2.toNat).extractLsb' 0 32 = 0 then -1 else (s.x rs1.toNat).extractLsb' 0 32 / (s.x rs2.toNat).extractLsb' 0 32).signExtend 64), s.f, s.mem, s.os⟩
+  | .remw rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((((s.x rs1.toNat).extractLsb' 0 32).srem ((s.x rs2.toNat).extractLsb' 0 32)).signExtend 64), s.f, s.mem, s.os⟩
+  | .remuw rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (((s.x rs1.toNat).extractLsb' 0 32 % (s.x rs2.toNat).extractLsb' 0 32).signExtend 64), s.f, s.mem, s.os⟩
+  | .fence_i rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, s.x, s.f, s.mem, s.os⟩
+  | .fadd_d rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((riscv_f64Add 0#3 (s.f rs1.toNat) (s.f rs2.toNat)).2), s.mem, s.os⟩
+  | .fcvt_d_l rd rs1, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((riscv_i64ToF64 0#3 ((s.x rs1.toNat))).2), s.mem, s.os⟩
+  | .fcvt_d_lu rd rs1, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((riscv_ui64ToF64 0#3 ((s.x rs1.toNat))).2), s.mem, s.os⟩
+  | .fcvt_d_w rd rs1, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((riscv_i32ToF64 0#3 ((s.x rs1.toNat).extractLsb' 0 32)).2), s.mem, s.os⟩
+  | .fcvt_d_wu rd rs1, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((riscv_ui32ToF64 0#3 ((s.x rs1.toNat).extractLsb' 0 32)).2), s.mem, s.os⟩
+  | .fcvt_w_d rd rs1, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((riscv_f64ToI32 1#3 (s.f rs1.toNat)).2.signExtend 64), s.f, s.mem, s.os⟩
+  | .fcvt_wu_d rd rs1, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((riscv_f64ToUi32 1#3 (s.f rs1.toNat)).2.signExtend 64), s.f, s.mem, s.os⟩
+  | .fdiv_d rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((riscv_f64Div 0#3 (s.f rs1.toNat) (s.f rs2.toNat)).2), s.mem, s.os⟩
+  | .feq_d rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (if (riscv_f64Eq (s.f rs1.toNat) (s.f rs2.toNat)).2 then 1#64 else 0#64), s.f, s.mem, s.os⟩
+  | .fld rd rs1 imm, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat (((s.mem.load ((s.x rs1.toNat) + imm.signExtend 64) 8).getD 0)), s.mem, s.os⟩
+  | .fle_d rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (if (riscv_f64Le (s.f rs1.toNat) (s.f rs2.toNat)).2 then 1#64 else 0#64), s.f, s.mem, s.os⟩
+  | .flt_d rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (if (riscv_f64Lt (s.f rs1.toNat) (s.f rs2.toNat)).2 then 1#64 else 0#64), s.f, s.mem, s.os⟩
+  | .fmadd_d rd rs1 rs2 rs3, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((riscv_f64MulAdd 0#3 (s.f rs1.toNat) (s.f rs2.toNat) (s.f rs3.toNat)).2), s.mem, s.os⟩
+  | .fmul_d rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((riscv_f64Mul 0#3 (s.f rs1.toNat) (s.f rs2.toNat)).2), s.mem, s.os⟩
+  | .fmv_d_x rd rs1, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((s.x rs1.toNat)), s.mem, s.os⟩
+  | .fmv_x_d rd rs1, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat ((s.f rs1.toNat)), s.f, s.mem, s.os⟩
+  | .frflags rd, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (fl.setWidth 64), s.f, s.mem, s.os⟩
+  | .fsd rs1 rs2 a b, s, fl =>
+    ⟨s.pc + 4, s.x, s.f, (s.mem.store ((s.x rs1.toNat) + (a ++ b).signExtend 64) 8 (s.f rs2.toNat)), s.os⟩
+  | .fsflags rd rs1, s, fl =>
+    ⟨s.pc + 4, updX s.x rd.toNat (fl.setWidth 64), s.f, s.mem, s.os⟩
+  | .fsgnj_d rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((s.f rs2.toNat) &&& 0x8000000000000000#64 ||| (s.f rs1.toNat) &&& 0x7FFFFFFFFFFFFFFF#64), s.mem, s.os⟩
+  | .fsgnjn_d rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat (~~~(s.f rs2.toNat) &&& 0x8000000000000000#64 ||| (s.f rs1.toNat) &&& 0x7FFFFFFFFFFFFFFF#64), s.mem, s.os⟩
+  | .fsgnjx_d rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat (((s.f rs1.toNat) ^^^ (s.f rs2.toNat)) &&& 0x8000000000000000#64 ||| (s.f rs1.toNat) &&& 0x7FFFFFFFFFFFFFFF#64), s.mem, s.os⟩
+  | .fsqrt_d rd rs1, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((riscv_f64Sqrt 0#3 (s.f rs1.toNat)).2), s.mem, s.os⟩
+  | .fsub_d rd rs1 rs2, s, fl =>
+    ⟨s.pc + 4, s.x, updF s.f rd.toNat ((riscv_f64Sub 0#3 (s.f rs1.toNat) (s.f rs2.toNat)).2), s.mem, s.os⟩
+
+theorem Instr.preA_of (i : Instr) (σ : PState) (h : i.PreA (AState.of σ)) : i.Pre σ.regs σ.mem := by
+  cases i <;> exact h
+
+/-- **Every `Sem` step is a `next` step.** -/
+theorem Instr.sem_next (i : Instr) (σ : PState) (r' : Regs) (μ' : Mem)
+    (h : i.Sem σ.regs σ.mem r' μ') :
+    ∃ fl, i.next (AState.of σ) fl = ⟨r' .PC, gpr r', fpr r', μ', σ.os⟩ := by
+  cases i with
+  | addi rd rs1 imm =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | add rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sub rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sll rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | slt rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sltu rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | xor rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | or rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | and rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | srl rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sra rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | addw rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | subw rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sllw rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | srlw rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sraw rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | slti rd rs1 imm =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sltiu rd rs1 imm =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | xori rd rs1 imm =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | ori rd rs1 imm hrd =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | andi rd rs1 imm =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | slli rd rs1 shamt =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | srli rd rs1 shamt =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | srai rd rs1 shamt =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | addiw rd rs1 imm =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | slliw rd rs1 shamt =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | srliw rd rs1 shamt =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sraiw rd rs1 shamt =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | lui rd imm =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | auipc rd imm =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | beq rs1 rs2 a b c d =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | bne rs1 rs2 a b c d =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | blt rs1 rs2 a b c d =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | bge rs1 rs2 a b c d =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | bltu rs1 rs2 a b c d =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | bgeu rs1 rs2 a b c d =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | jal rd a b c d =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | jalr rd rs1 imm =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | lb rd rs1 imm =>
+    obtain ⟨v, hv, hpc, hg, hfp, rfl⟩ := h
+    refine ⟨0, ?_⟩
+    simp only [Instr.next, AState.of, hv, Option.getD_some]
+    exact (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩
+  | lh rd rs1 imm =>
+    obtain ⟨v, hv, hpc, hg, hfp, rfl⟩ := h
+    refine ⟨0, ?_⟩
+    simp only [Instr.next, AState.of, hv, Option.getD_some]
+    exact (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩
+  | lw rd rs1 imm =>
+    obtain ⟨v, hv, hpc, hg, hfp, rfl⟩ := h
+    refine ⟨0, ?_⟩
+    simp only [Instr.next, AState.of, hv, Option.getD_some]
+    exact (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩
+  | ld rd rs1 imm =>
+    obtain ⟨v, hv, hpc, hg, hfp, rfl⟩ := h
+    refine ⟨0, ?_⟩
+    simp only [Instr.next, AState.of, hv, Option.getD_some]
+    exact (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩
+  | lbu rd rs1 imm =>
+    obtain ⟨v, hv, hpc, hg, hfp, rfl⟩ := h
+    refine ⟨0, ?_⟩
+    simp only [Instr.next, AState.of, hv, Option.getD_some]
+    exact (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩
+  | lhu rd rs1 imm =>
+    obtain ⟨v, hv, hpc, hg, hfp, rfl⟩ := h
+    refine ⟨0, ?_⟩
+    simp only [Instr.next, AState.of, hv, Option.getD_some]
+    exact (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩
+  | lwu rd rs1 imm =>
+    obtain ⟨v, hv, hpc, hg, hfp, rfl⟩ := h
+    refine ⟨0, ?_⟩
+    simp only [Instr.next, AState.of, hv, Option.getD_some]
+    exact (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩
+  | sb rs1 rs2 a b =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sh rs1 rs2 a b =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sw rs1 rs2 a b =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | sd rs1 rs2 a b =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | mul rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | mulh rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | mulhsu rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | mulhu rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | div rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | divu rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | rem rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | remu rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | mulw rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | divw rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | divuw rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | remw rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | remuw rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | fence_i rd rs1 imm =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | fadd_d rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fcvt_d_l rd rs1 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fcvt_d_lu rd rs1 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fcvt_d_w rd rs1 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fcvt_d_wu rd rs1 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fcvt_w_d rd rs1 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | fcvt_wu_d rd rs1 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | fdiv_d rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | feq_d rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | fld rd rs1 imm =>
+    obtain ⟨v, hv, hpc, hg, hfp, rfl⟩ := h
+    refine ⟨0, ?_⟩
+    simp only [Instr.next, AState.of, hv, Option.getD_some]
+    exact (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩
+  | fle_d rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | flt_d rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | fmadd_d rd rs1 rs2 rs3 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fmul_d rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fmv_d_x rd rs1 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fmv_x_d rd rs1 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | frflags rd =>
+    obtain ⟨fl, -, hpc, hg, hfp, rfl⟩ := h
+    exact ⟨fl, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | fsd rs1 rs2 a b =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | fsflags rd rs1 =>
+    obtain ⟨fl, -, hpc, hg, hfp, rfl⟩ := h
+    exact ⟨fl, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => by rw [hg, gpr_setGpr _ _ _ _ (rd).isLt]; rfl, funext fun j => (hfp j).symm, rfl, rfl⟩⟩
+  | fsgnj_d rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fsgnjn_d rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fsgnjx_d rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fsqrt_d rd rs1 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+  | fsub_d rd rs1 rs2 =>
+    obtain ⟨hpc, hg, hfp, rfl⟩ := h
+    exact ⟨0, (AState.mk.injEq ..).mpr ⟨hpc.symm, funext fun j => (hg j).symm, funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ (rd).isLt]; rfl, rfl, rfl⟩⟩
+
+/-- Memory changes only by a store to writable bytes. -/
+theorem Instr.sem_mem (i : Instr) (r : Regs) (μ : Mem) (r' : Regs) (μ' : Mem)
+    (hp : i.Pre r μ) (h : i.Sem r μ r' μ') :
+    μ' = μ ∨ ∃ a n w, μ.writable a n ∧ μ' = μ.store a n w := by
+  cases i with
+  | addi rd rs1 imm =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | add rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | sub rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | sll rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | slt rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | sltu rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | xor rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | or rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | and rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | srl rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | sra rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | addw rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | subw rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | sllw rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | srlw rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | sraw rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | slti rd rs1 imm =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | sltiu rd rs1 imm =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | xori rd rs1 imm =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | ori rd rs1 imm hrd =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | andi rd rs1 imm =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | slli rd rs1 shamt =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | srli rd rs1 shamt =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | srai rd rs1 shamt =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | addiw rd rs1 imm =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | slliw rd rs1 shamt =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | srliw rd rs1 shamt =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | sraiw rd rs1 shamt =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | lui rd imm =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | auipc rd imm =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | beq rs1 rs2 a b c d =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | bne rs1 rs2 a b c d =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | blt rs1 rs2 a b c d =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | bge rs1 rs2 a b c d =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | bltu rs1 rs2 a b c d =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | bgeu rs1 rs2 a b c d =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | jal rd a b c d =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | jalr rd rs1 imm =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | lb rd rs1 imm =>
+    obtain ⟨-, -, -, -, -, rfl⟩ := h
+    exact .inl rfl
+  | lh rd rs1 imm =>
+    obtain ⟨-, -, -, -, -, rfl⟩ := h
+    exact .inl rfl
+  | lw rd rs1 imm =>
+    obtain ⟨-, -, -, -, -, rfl⟩ := h
+    exact .inl rfl
+  | ld rd rs1 imm =>
+    obtain ⟨-, -, -, -, -, rfl⟩ := h
+    exact .inl rfl
+  | lbu rd rs1 imm =>
+    obtain ⟨-, -, -, -, -, rfl⟩ := h
+    exact .inl rfl
+  | lhu rd rs1 imm =>
+    obtain ⟨-, -, -, -, -, rfl⟩ := h
+    exact .inl rfl
+  | lwu rd rs1 imm =>
+    obtain ⟨-, -, -, -, -, rfl⟩ := h
+    exact .inl rfl
+  | sb rs1 rs2 a b =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inr ⟨_, _, _, hp.2.2, rfl⟩
+  | sh rs1 rs2 a b =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inr ⟨_, _, _, hp.2.2, rfl⟩
+  | sw rs1 rs2 a b =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inr ⟨_, _, _, hp.2.2, rfl⟩
+  | sd rs1 rs2 a b =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inr ⟨_, _, _, hp.2.2, rfl⟩
+  | mul rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | mulh rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | mulhsu rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | mulhu rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | div rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | divu rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | rem rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | remu rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | mulw rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | divw rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | divuw rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | remw rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | remuw rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fence_i rd rs1 imm =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fadd_d rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fcvt_d_l rd rs1 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fcvt_d_lu rd rs1 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fcvt_d_w rd rs1 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fcvt_d_wu rd rs1 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fcvt_w_d rd rs1 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fcvt_wu_d rd rs1 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fdiv_d rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | feq_d rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fld rd rs1 imm =>
+    obtain ⟨-, -, -, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fle_d rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | flt_d rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fmadd_d rd rs1 rs2 rs3 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fmul_d rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fmv_d_x rd rs1 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fmv_x_d rd rs1 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | frflags rd =>
+    obtain ⟨-, -, -, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fsd rs1 rs2 a b =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inr ⟨_, _, _, hp.2.2, rfl⟩
+  | fsflags rd rs1 =>
+    obtain ⟨-, -, -, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fsgnj_d rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fsgnjn_d rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fsgnjx_d rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fsqrt_d rd rs1 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+  | fsub_d rd rs1 rs2 =>
+    obtain ⟨-, -, -, rfl⟩ := h
+    exact .inl rfl
+
 end JuicySteak.Proc

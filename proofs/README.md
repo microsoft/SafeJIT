@@ -173,8 +173,22 @@ before it is used.
    - `stepOK_text`: one cycle at a non-`ecall` text word is safe, and its effect is
      `Instr.Sem`;
    - `atEcall_text`.
-4. **Instruction-level program logic** over `Proc`: weakest preconditions per instruction,
-   points-to for registers and memory with protections, and the syscall rules.
+4. **Instruction-level program logic** (in progress): a step-indexed CPS logic, used in
+   place of Iris.
+   - `Proc/Logic.lean`: `SafeN n σ` (safe for `n` steps), with `safeN_step`, `safeN_later`
+     and the adequacy theorem `safe_of_safeN` (`∀ n, SafeN n` from `Init` gives `Safe`).
+   - `Proc/ISA.lean` (generated): a functional semantics `Instr.next` over an abstract
+     state `AState` (pc, `x`, `f`, memory, OS), with `Instr.sem_next` connecting it to
+     `Instr.Sem`.
+   - `Prog/WP.lean`: `Wp n s` (every process state with architectural state `s` is
+     `SafeN n`), the instruction rules `wp_insn`/`wp_insn_later` (the latter for back
+     edges by Löb induction on `n`), and the syscall rule `wp_ecall`.
+   - `Prog/Tactic.lean`: `wp_step` executes the text instruction at a literal pc. It
+     looks the word up by `rfl` in the generated `textAt` search tree, simplifies the next
+     state, and leaves data-access preconditions as goals.
+   - `Prog/Spec.lean`: function specs in the form `Wp n post → Wp n pre`. `memset` is
+     verified.
+   - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.
 5. **Specs of the C code**, function by function on the binary:
    * libc: allocation (fresh, disjoint, zeroed), formatting, `strtod`, I/O;
    * heap invariant: objects, arrays (`len ≤ cap`, `cap` elements), strings;
@@ -190,4 +204,5 @@ before it is used.
    template lemmas, soundness of the abstract slot/local types used for guard elimination,
    and correctness of the deopt/OSR exits, which store pc and depth consistently with the
    interpreter. `mprotect` to R+X and `riscv_flush_icache` make the code fetchable.
-7. **Adequacy**: from the Iris invariant to `Safe`.
+7. **Adequacy**: `safe_of_safeN` (done); what remains is instantiating it for `JuicySafe`
+   from the specs.

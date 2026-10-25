@@ -22,3 +22,8 @@ import JuicySteak.Proc.Step
 import JuicySteak.Proc.ISA
 import JuicySteak.Image
 import JuicySteak.ImageFacts
+import JuicySteak.Proc.Logic
+import JuicySteak.Proc.MemFacts
+import JuicySteak.Prog.WP
+import JuicySteak.Prog.Tactic
+import JuicySteak.Prog.Spec

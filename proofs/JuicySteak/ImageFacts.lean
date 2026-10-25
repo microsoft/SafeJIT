@@ -18,7 +18,17 @@ theorem u64Bytes_length (ws : List Nat) (n : Nat) (h : n ≤ 8 * ws.length) :
     (u64Bytes ws n).length = n := by
   simp only [u64Bytes, List.length_take, length_flatMap_bytes]; omega
 
-theorem text_length : text.length = textLen := by decide +kernel
+theorem text_length : text.length = textLen := by
+  unfold text; rw [List.length_map, List.length_range]
+
+private theorem map_range_getElem (k : Nat)
+    (hk : k < ((List.range textLen).map textAt).length) :
+    ((List.range textLen).map textAt)[k] = textAt k := by
+  simp only [List.getElem_map, List.getElem_range]
+
+theorem text_getElem (k : Nat) (hk : k < text.length) : text[k] = textAt k := by
+  have := map_range_getElem k (by unfold text at hk; exact hk)
+  unfold text; exact this
 
 theorem preText_length : preText.length = preTextLen :=
   u64Bytes_length _ _ (by decide +kernel)
@@ -76,10 +86,12 @@ theorem preTextLen_eq : preTextLen = 380 := rfl
 def textAddr (k : Nat) : Addr := textBase + BitVec.ofNat 64 (4 * k)
 
 /-- **Fetching from `.text`.** In a memory where the image is loaded, text word `k`
-is executable and holds `text[k].encode`. -/
-theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (k : Nat) (hk : k < text.length) :
-    μ.load (textAddr k) 4 = some text[k].encode ∧ μ.executable (textAddr k) 4 := by
-  have hk' : k < 14451 := by rw [text_length, textLen_eq] at hk; exact hk
+is executable and holds `(textAt k).encode`. -/
+theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (k : Nat) (hk' : k < textLen) :
+    μ.load (textAddr k) 4 = some (textAt k).encode ∧ μ.executable (textAddr k) 4 := by
+  have hk : k < text.length := by rw [text_length]; exact hk'
+  rw [← text_getElem k hk]
+  rw [textLen_eq] at hk'
   apply load_word _ _ _ ⟨true, false, true⟩ rfl
   · simp only [textAddr, textBase_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   · intro i hi
@@ -101,18 +113,18 @@ theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (k : Nat) (hk : k < t
     rw [← ha, ← hd]
     exact hb
 
-theorem textAddr_textPC (k : Nat) (hk : k < text.length) : TextPC (textAddr k) := by
-  have hk' : k < 14451 := by rw [text_length, textLen_eq] at hk; exact hk
+theorem textAddr_textPC (k : Nat) (hk : k < textLen) : TextPC (textAddr k) := by
+  have hk' : k < 14451 := by rw [textLen_eq] at hk; exact hk
   refine ⟨?_, ?_, ?_⟩ <;>
   simp only [textAddr, BitVec.toNat_eq, BitVec.le_def, BitVec.lt_def, BitVec.toNat_umod,
     BitVec.toNat_add, BitVec.toNat_ofNat, textBase_toNat,
     show (0 : Addr).toNat = 0 from rfl, show (4 : Addr).toNat = 4 from rfl] <;> omega
 
 /-- **The rule for a text instruction.** In a `Cfg` state at text word `k`, with the
-text segment loaded and `text[k] = .insn i`, one cycle takes the step `i.Sem`. -/
+text segment loaded and `textAt k = .insn i`, one cycle takes the step `i.Sem`. -/
 theorem stepOK_text {Inv : PState → Prop} (σ : PState) (hc : Cfg σ.regs)
-    (ht : textSegment.loaded σ.mem) (k : Nat) (hk : k < text.length)
-    (hpc : σ.regs .PC = textAddr k) (i : Instr) (hi : text[k] = .insn i)
+    (ht : textSegment.loaded σ.mem) (k : Nat) (hk : k < textLen)
+    (hpc : σ.regs .PC = textAddr k) (i : Instr) (hi : textAt k = .insn i)
     (hpre : i.Pre σ.regs σ.mem)
     (hinv : ∀ σ', Cfg σ'.regs → σ'.os = σ.os → i.Sem σ.regs σ.mem σ'.regs σ'.mem → Inv σ') :
     StepOK Inv σ := by
@@ -122,8 +134,8 @@ theorem stepOK_text {Inv : PState → Prop} (σ : PState) (hc : Cfg σ.regs)
   exact stepOK_instr i σ hc (hpc ▸ textAddr_textPC k hk) hf hx hpre hinv
 
 /-- Text word `k` is an `ecall`: the process is at a syscall. -/
-theorem atEcall_text (σ : PState) (ht : textSegment.loaded σ.mem) (k : Nat) (hk : k < text.length)
-    (hpc : σ.regs .PC = textAddr k) (hi : text[k] = .ecall) : atEcall σ := by
+theorem atEcall_text (σ : PState) (ht : textSegment.loaded σ.mem) (k : Nat) (hk : k < textLen)
+    (hpc : σ.regs .PC = textAddr k) (hi : textAt k = .ecall) : atEcall σ := by
   obtain ⟨hf, hx⟩ := text_fetch σ.mem ht k hk
   rw [hi] at hf
   exact ⟨hpc ▸ hx, hpc ▸ hf⟩

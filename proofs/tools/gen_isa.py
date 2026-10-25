@@ -55,6 +55,46 @@ def strip_parens(s):
 def subst_pc(s):
     return re.sub(r'\bpc\b', '(f .PC)', s)
 
+FUNSEM_HEADER = '''
+/-! ## Functional semantics
+
+`Instr.next i s fl` is the state after `i` from the abstract state `s`: loads
+read the memory's value, and `frflags`/`fsflags` read the accrued flags `fl`,
+which the abstract state does not track.  `Instr.sem_next` shows that every
+`Sem` step is a `next` step, so proofs can run `next` symbolically. -/
+
+/-- The architectural state a program sees. -/
+structure AState where
+  pc : Addr
+  x : Nat → BitVec 64
+  f : Nat → BitVec 64
+  mem : Mem
+  os : OS
+
+def AState.of (σ : PState) : AState := ⟨σ.regs .PC, gpr σ.regs, fpr σ.regs, σ.mem, σ.os⟩
+
+/-- Write integer register `i` (`x0` stays zero). -/
+def updX (x : Nat → BitVec 64) (i : Nat) (v : BitVec 64) : Nat → BitVec 64 :=
+  fun j => if j = i ∧ i ≠ 0 then v else x j
+
+/-- Write FP register `i`. -/
+def updF (x : Nat → BitVec 64) (i : Nat) (v : BitVec 64) : Nat → BitVec 64 :=
+  fun j => if j = i then v else x j
+
+set_option linter.unusedVariables false in
+/-- `Instr.Pre` on an abstract state. -/
+def Instr.PreA : Instr → AState → Prop'''
+
+FUNSEM_THMS = '''
+theorem Instr.preA_of (i : Instr) (σ : PState) (h : i.PreA (AState.of σ)) : i.Pre σ.regs σ.mem := by
+  cases i <;> exact h
+
+/-- **Every `Sem` step is a `next` step.** -/
+theorem Instr.sem_next (i : Instr) (σ : PState) (r' : Regs) (μ' : Mem)
+    (h : i.Sem σ.regs σ.mem r' μ') :
+    ∃ fl, i.next (AState.of σ) fl = ⟨r' .PC, gpr r', fpr r', μ', σ.os⟩ := by
+  cases i with'''
+
 def parse():
   lemmas = []
   for p in FILES:
@@ -217,9 +257,101 @@ theorem stepOK_instr {Inv : PState → Prop} (i : Instr) (σ : PState) (hc : Cfg
     (hinv : ∀ σ', Cfg σ'.regs → σ'.os = σ.os → i.Sem σ.regs σ.mem σ'.regs σ'.mem → Inv σ') :
     StepOK Inv σ := by
   refine .inr ⟨fun ⟨_, he⟩ => i.encode_ne_ecall (Option.some.inj (hf.symm.trans he)), ?_⟩
-  exact wpS_mono _ _ _ _ (fun _ σ' ⟨h1, h2, h3⟩ => hinv σ' h1 h2 h3) (step_instr i σ hc htx hf hx hpre)
-
-end JuicySteak.Proc''')
+  exact wpS_mono _ _ _ _ (fun _ σ' ⟨h1, h2, h3⟩ => hinv σ' h1 h2 h3) (step_instr i σ hc htx hf hx hpre)''')
+  # ---- functional semantics on an abstract state ----
+  def subst_a(e, loadv=None):
+      e = subst_pc(e)
+      e = e.replace('(f .PC)', 's.pc')
+      e = re.sub(r'\bgpr f ', 's.x ', e)
+      e = re.sub(r'\bfpr f ', 's.f ', e)
+      e = re.sub(r'μ\.', 's.mem.', e)
+      if loadv:
+          e = re.sub(r'\bv\b', loadv, e)
+      return e
+  def upd(post, kind):
+      reg = 'gpr' if kind == 'x' else 'fpr'
+      setter = 'setGpr' if kind == 'x' else 'setFpr'
+      if post == f"∀ j, {reg} f' j = {reg} f j":
+          return f's.{kind}', None
+      pre = f"∀ j, {reg} f' j = {reg} ({setter} f "
+      assert post.startswith(pre) and post.endswith(') j'), post
+      toks = split_top(post[len(pre):-len(') j')], ' ')
+      rd, e = toks[0], ' '.join(toks[1:])
+      fn = 'updX' if kind == 'x' else 'updF'
+      return f'{fn} s.{kind} {rd} {e}', rd
+  w(FUNSEM_HEADER)
+  for l in lemmas:
+      m = l['mem']
+      if m is None:
+          rhs = 'True'
+      else:
+          a = strip_parens(subst_a(m[1])); n = m[2]
+          if m[0] == 'load':
+              rhs = f'DataAddr ({a}) {n} ∧ (∃ v, s.mem.load ({a}) {n} = some v) ∧ s.mem.readable ({a}) {n}'
+          else:
+              rhs = f'DataAddr ({a}) {n} ∧ s.mem.readable ({a}) {n} ∧ s.mem.writable ({a}) {n}'
+      w(f'  | .{l["name"]} {fnames(l)}, s => {rhs}')
+  w('')
+  w('set_option linter.unusedVariables false in')
+  w('/-- The state after an instruction. -/')
+  w('noncomputable def Instr.next : Instr → AState → BitVec 5 → AState')
+  for l in lemmas:
+      m = l['mem']
+      loadv = None
+      if m and m[0] == 'load':
+          loadv = f'((s.mem.load ({strip_parens(subst_a(m[1]))}) {m[2]}).getD 0)'
+      xs, _ = upd(l['gpost'], 'x')
+      fs, _ = upd(l['fpost'], 'f')
+      mem = 's.mem'
+      if m and m[0] == 'store':
+          mem = f'(s.mem.store ({strip_parens(subst_a(m[1]))}) {m[2]} ({strip_parens(subst_a(m[3]))}))'
+      w(f"  | .{l['name']} {fnames(l)}, s, fl =>")
+      w(f"    ⟨{subst_a(l['pcpost'], loadv)}, {subst_a(xs, loadv)}, {subst_a(fs, loadv)}, {mem}, s.os⟩")
+  w(FUNSEM_THMS)
+  for l in lemmas:
+      m = l['mem']; hy = l['hyps']
+      _, rdx = upd(l['gpost'], 'x')
+      _, rdf = upd(l['fpost'], 'f')
+      pat = "⟨hpc, hg, hfp, rfl⟩"
+      if m and m[0] == 'load':
+          pat = "⟨v, hv, hpc, hg, hfp, rfl⟩"
+      fl = '0'
+      if 'fl' in hy:
+          pat = "⟨fl, -, " + pat[1:]
+          fl = 'fl'
+      w(f'  | {l["name"]} {fnames(l)} =>')
+      w(f'    obtain {pat} := h')
+      gx = (f'funext fun j => by rw [hg, gpr_setGpr _ _ _ _ ({rdx.split(".")[0]}).isLt]; rfl'
+            if rdx else 'funext fun j => (hg j).symm')
+      gf = (f'funext fun j => by rw [hfp, fpr_setFpr _ _ _ _ ({rdf.split(".")[0]}).isLt]; rfl'
+            if rdf else 'funext fun j => (hfp j).symm')
+      if m and m[0] == 'load':
+          w(f'    refine ⟨{fl}, ?_⟩')
+          w(f'    simp only [Instr.next, AState.of, hv, Option.getD_some]')
+          w(f'    exact (AState.mk.injEq ..).mpr ⟨hpc.symm, {gx}, {gf}, rfl, rfl⟩')
+      else:
+          w(f'    exact ⟨{fl}, (AState.mk.injEq ..).mpr ⟨hpc.symm, {gx}, {gf}, rfl, rfl⟩⟩')
+  w('''
+/-- Memory changes only by a store to writable bytes. -/
+theorem Instr.sem_mem (i : Instr) (r : Regs) (μ : Mem) (r' : Regs) (μ' : Mem)
+    (hp : i.Pre r μ) (h : i.Sem r μ r' μ') :
+    μ' = μ ∨ ∃ a n w, μ.writable a n ∧ μ' = μ.store a n w := by
+  cases i with''')
+  for l in lemmas:
+      m = l['mem']; hy = l['hyps']
+      pat = "⟨-, -, -, rfl⟩"
+      if m and m[0] == 'load':
+          pat = "⟨-, -, -, -, -, rfl⟩"
+      if 'fl' in hy:
+          pat = "⟨-, -, " + pat[1:]
+      w(f'  | {l["name"]} {fnames(l)} =>')
+      w(f'    obtain {pat} := h')
+      if m and m[0] == 'store':
+          w('    exact .inr ⟨_, _, _, hp.2.2, rfl⟩')
+      else:
+          w('    exact .inl rfl')
+  w('')
+  w('end JuicySteak.Proc')
   open('JuicySteak/Proc/ISA.lean', 'w').write('\n'.join(out) + '\n')
   print(len(lemmas), 'instructions')
 
