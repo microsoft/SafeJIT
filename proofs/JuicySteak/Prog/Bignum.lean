@@ -319,4 +319,217 @@ theorem bn_muladd_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
       Nat.reduceMod, Nat.reducePow, BitVec.toNat_add]
     all_goals omega
 
+/-! ## `__bn_mulpow` -/
+
+/-- What `__bn_mulpow` may write: the number and its 48-byte frame. -/
+def mpFoot (sp a b : Addr) : Prop := InR a 516 b ∨ InR (sp - 48#64) 48 b
+
+/-- The continuation of `__bn_mulpow`. -/
+def MpK (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) : Prop :=
+  ∀ x' μ', Clobbers x x' callerSaved → Frame μ μ' (mpFoot (x 2) (x 10)) → KeepPerm μ μ' →
+    BnOk μ' (x 10) → textSegment.loaded μ' → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os⟩
+
+/-- `__bn_mulpow`'s state after its prologue. -/
+structure MpInv (x : Nat → BitVec 64) (μ : Mem) (y : Nat → BitVec 64) (ν : Mem) : Prop where
+  hy : Clobbers x y (callerSaved ++ [1, 2, 8, 9, 18, 19, 20])
+  y2 : y 2 = x 2 + 18446744073709551568#64
+  y19 : y 19 = x 10
+  y20 : y 20 = x 11
+  ra : ν.load (x 2 + 18446744073709551568#64 + 40#64) 8 = some (x 1)
+  s0 : ν.load (x 2 + 18446744073709551568#64 + 32#64) 8 = some (x 8)
+  s1 : ν.load (x 2 + 18446744073709551568#64 + 24#64) 8 = some (x 9)
+  s2 : ν.load (x 2 + 18446744073709551568#64 + 16#64) 8 = some (x 18)
+  s3 : ν.load (x 2 + 18446744073709551568#64 + 8#64) 8 = some (x 19)
+  s4 : ν.load (x 2 + 18446744073709551568#64) 8 = some (x 20)
+  F : Frame μ ν (mpFoot (x 2) (x 10))
+  K : KeepPerm μ ν
+  bn : BnOk ν (x 10)
+  text : textSegment.loaded ν
+
+theorem MpInv.upd {x : Nat → BitVec 64} {μ : Mem} {y z : Nat → BitVec 64} {ν : Mem}
+    (I : MpInv x μ y ν) (hz : Clobbers y z (callerSaved ++ [1, 8, 9, 18])) : MpInv x μ z ν := by
+  have e : ∀ j, j ∉ callerSaved ++ [1, 8, 9, 18] → z j = y j := hz
+  refine { I with hy := fun j hj => (e j fun h => hj ?_).trans (I.hy j hj),
+                  y2 := (e 2 (by decide)).trans I.y2, y19 := (e 19 (by decide)).trans I.y19,
+                  y20 := (e 20 (by decide)).trans I.y20 }
+  simp only [callerSaved, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h ⊢
+  omega
+
+set_option maxHeartbeats 4000000 in
+/-- The epilogue returning `-1`. -/
+theorem mulpow_fail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
+    (hD : RW μ dataLo dataLen) (hsp : SpOk 48 (x 2)) (k : MpK n x f μ os) (m : Nat) (hm : m ≤ n)
+    (y : Nat → BitVec 64) (ν : Mem) (I : MpInv x μ y ν) :
+    Wp m ⟨0x4000ad18#64, y, f, ν, os⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := hD.keep I.K
+  unfold dataLo dataLen at hD'
+  have hy2 := I.y2
+  wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
+  rw [hy2]; simp only [I.ra, I.s0, I.s1, I.s2, I.s3, I.s4, Option.getD_some]
+  wp_step; wp_step; wp_step
+  refine (k _ _ ?_ I.F I.K I.bn I.text).mono hm
+  refine clobbers_restore' (B := [1, 2, 8, 9, 18, 19, 20]) (by clob I.hy) ?_
+  intro j hj
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+  rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> reg_simp <;>
+    first | with_reducible rfl | (rw [I.y2]; bv_omega)
+
+set_option maxHeartbeats 4000000 in
+/-- The epilogue tail-calling `__bn_muladd(a, a1, 0)`. -/
+theorem mulpow_tail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (hD : RW μ dataLo dataLen) (hsp : SpOk 48 (x 2)) (k : MpK n x f μ os) (m : Nat) (hm : m ≤ n)
+    (y : Nat → BitVec 64) (ν : Mem) (I : MpInv x μ y ν) :
+    Wp m ⟨0x4000ad54#64, y, f, ν, os⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := hD.keep I.K
+  unfold dataLo dataLen at hD'
+  have hy2 := I.y2
+  have hy0 : y 0 = 0 := (I.hy 0 (by decide)).trans hx0
+  wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wp_step; wps hD'
+  rw [hy2]; simp only [I.ra, I.s0, I.s1, I.s2, I.s3, I.s4, Option.getD_some]
+  wp_step; wp_step; wp_step
+  refine bn_muladd_spec m _ f ν os (by reg_eq hy0) I.text (by reg_simp; rw [I.y19]; exact I.bn) ?_
+  intro x' μ' hc hF hK hB ht
+  reg_simp at hF hB ⊢; rw [I.y19] at hF hB
+  refine (k x' μ' (Clobbers.trans ?_ hc) (I.F.trans (hF.mono fun b h => .inl h)) (I.K.trans hK) hB ht).mono hm
+  refine clobbers_restore' (B := [1, 2, 8, 9, 18, 19, 20]) (by clob I.hy) ?_
+  intro j hj
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+  rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> reg_simp <;>
+    first | with_reducible rfl | (rw [I.y2]; bv_omega)
+
+set_option maxHeartbeats 4000000 in
+/-- The loop computing `base^k` for the last `k < step` factors. -/
+theorem mulpow_pow (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (hD : RW μ dataLo dataLen) (hsp : SpOk 48 (x 2)) (k : MpK n x f μ os) (m : Nat) (hm : m ≤ n)
+    (ν : Mem) (s : BitVec 64) (hs : s.toNat ≤ 12) :
+    ∀ r i, i + r + 1 = s.toNat → ∀ y, MpInv x μ y ν → y 8 = s → y 15 = BitVec.ofNat 64 i →
+      Wp m ⟨0x4000ad48#64, y, f, ν, os⟩ := by
+  intro r
+  induction r with
+  | zero =>
+    intro i hi y I hy8 hy15
+    wp_step; wp_step; wp_step
+    rw [hy15, inc_small (by omega)]
+    pc_cases
+    · exact absurd hpc (by rw [hy8]; intro h; apply h; bv_omega)
+    · exact mulpow_tail n x f μ os hx0 hD hsp k m hm _ ν (I.upd (by clob (fun _ _ => rfl)))
+  | succ r ih =>
+    intro i hi y I hy8 hy15
+    wp_step; wp_step; wp_step
+    rw [hy15, inc_small (by omega)]
+    pc_cases
+    · exact ih (i + 1) (by omega) _ (I.upd (by clob (fun _ _ => rfl))) (by reg_eq hy8) (by reg_simp)
+    · exact absurd hpc (by rw [hy8]; intro h; apply h; intro e; have := congrArg BitVec.toNat e; simp at this; omega)
+
+/-- The invariant survives a call that changes only the number. -/
+theorem MpInv.call {x : Nat → BitVec 64} {μ : Mem} {y z : Nat → BitVec 64} {ν ν' : Mem}
+    (I : MpInv x μ y ν) (hsp : SpOk 48 (x 2))
+    (hdisj : (x 10).toNat + 516 ≤ (x 2).toNat - 48 ∨ (x 2).toNat ≤ (x 10).toNat)
+    (hz : Clobbers y z (callerSaved ++ [1])) (hF : Frame ν ν' (InR (x 10) 516)) (hK : KeepPerm ν ν')
+    (hB : BnOk ν' (x 10)) (ht : textSegment.loaded ν') : MpInv x μ z ν' := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have I' := I.upd (z := z) (fun j hj => hz j fun h => hj (by
+    simp only [callerSaved, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h ⊢; omega))
+  have fr : ∀ {b : Addr} {v : BitVec 64}, b.toNat + 8 ≤ (x 2).toNat → (x 2).toNat - 48 ≤ b.toNat →
+      ν.load b 8 = some v → ν'.load b 8 = some v := fun h1 h2 h => hF.load h fun i hi h' => by
+    unfold InR at h'; bv_omega
+  exact { I' with
+    ra := fr (by bv_omega) (by bv_omega) I.ra, s0 := fr (by bv_omega) (by bv_omega) I.s0
+    s1 := fr (by bv_omega) (by bv_omega) I.s1, s2 := fr (by bv_omega) (by bv_omega) I.s2
+    s3 := fr (by bv_omega) (by bv_omega) I.s3, s4 := fr (by bv_omega) (by bv_omega) I.s4
+    F := I.F.trans (hF.mono fun b h => .inl h), K := I.K.trans hK, bn := hB, text := ht }
+
+set_option maxHeartbeats 8000000 in
+theorem mulpow_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (hD : RW μ dataLo dataLen) (hsp : SpOk 48 (x 2))
+    (hdisj : (x 10).toNat + 516 ≤ (x 2).toNat - 48 ∨ (x 2).toNat ≤ (x 10).toNat)
+    (k : MpK n x f μ os) :
+    ∀ m, m ≤ n → ∀ y ν, MpInv x μ y ν → (y 9).toNat ≤ 13 → Wp m ⟨0x4000acfc#64, y, f, ν, os⟩ := by
+  intro m
+  induction m with
+  | zero => intro _ y ν _ _; exact Wp.zero _
+  | succ m ih =>
+  intro hm y ν I hy9
+  have hy0 : y 0 = 0 := (I.hy 0 (by decide)).trans hx0
+  wp_step
+  pc_cases hlt
+  · wp_step
+    pc_cases
+    · wp_step; wp_step
+      exact mulpow_tail n x f μ os hx0 hD hsp k _ hm _ ν (I.upd (by clob (fun _ _ => rfl)))
+    · wp_step; wp_step
+      have h8 : (y 8).toNat ≤ 12 := by
+        have : (y 8).toNat < (y 9).toNat := by simpa [BitVec.lt_def] using hlt
+        omega
+      have h80 : (y 8).toNat ≠ 0 := fun h => hpc (BitVec.eq_of_toNat_eq (by simpa using h))
+      exact mulpow_pow n x f μ os hx0 hD hsp k _ hm ν (y 8) h8 ((y 8).toNat - 1) 0 (by omega) _
+        (I.upd (by clob (fun _ _ => rfl))) (by reg_simp) (by reg_simp; rfl)
+  · wp_step; wp_step; wp_step; wp_step
+    refine bn_muladd_spec (m + 1) _ f ν os (by reg_eq hy0) I.text (by reg_simp; rw [I.y19]; exact I.bn) ?_
+    intro x' μ' hc hF hK hB ht
+    reg_simp at hF hB ⊢; rw [I.y19] at hF hB
+    simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    have J := I.call hsp hdisj (z := x') (Clobbers.trans (by clob (fun _ _ => rfl)) (hc.mono (by
+      intro j hj; simp only [List.mem_append]; exact .inl hj))) hF hK hB ht
+    have hx9 : x' 9 = y 9 := hc 9 (by decide)
+    wp_step_later
+    wp_step
+    pc_cases
+    · exact ih (by omega) _ μ' (J.upd (by clob (fun _ _ => rfl))) (by reg_simp; rw [hx9]; exact hy9)
+    · exact mulpow_fail n x f μ os hD hsp k m (by omega) _ μ' (J.upd (by clob (fun _ _ => rfl)))
+
+set_option maxHeartbeats 8000000 in
+/-- `__bn_mulpow(a, base, k)`: `a *= base^k`. -/
+theorem bn_mulpow_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (hD : RW μ dataLo dataLen) (htext : textSegment.loaded μ) (hsp : SpOk 48 (x 2))
+    (hB : BnOk μ (x 10)) (hdisj : (x 10).toNat + 516 ≤ (x 2).toNat - 48 ∨ (x 2).toNat ≤ (x 10).toNat)
+    (k : MpK n x f μ os) :
+    Wp n ⟨0x4000acc0#64, x, f, μ, os⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := hD; unfold dataLo dataLen at hD'
+  wp_step; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
+  mem_let ν
+  have hK : KeepPerm μ ν := by simp only [ν]; keep_perm
+  have hFs : Frame μ ν (InR (x 2 - 48#64) 48) := by simp only [ν]; stack_frame
+  have hF : Frame μ ν (mpFoot (x 2) (x 10)) := hFs.mono fun b h => .inr h
+  have hBn : BnOk ν (x 10) := by
+    obtain ⟨kk, hkk, hkn⟩ := hB.2.2
+    have hl := hB.1.1.lt
+    exact ⟨hB.1.keep hK, hB.2.1, kk, hFs.load hkk fun i hi h => by unfold InR at h; bv_omega, hkn⟩
+  have ht : textSegment.loaded ν := Frame.text htext hFs fun b h => by unfold InR at h; bv_omega
+  have I : MpInv x μ (updX (updX (updX (updX (updX x 2 (x 2 + 18446744073709551568#64)) 15 5#64) 20 (x 11))
+      19 (x 10)) 8 (x 12)) ν :=
+    { hy := by clob (fun _ _ => rfl)
+      y2 := by reg_simp
+      y19 := by reg_simp
+      y20 := by reg_simp
+      ra := by simp only [ν]; mem_simp hD'
+      s0 := by simp only [ν]; mem_simp hD'
+      s1 := by simp only [ν]; mem_simp hD'
+      s2 := by simp only [ν]; mem_simp hD'
+      s3 := by simp only [ν]; mem_simp hD'
+      s4 := by simp only [ν]; mem_simp hD'
+      F := hF, K := hK, bn := hBn, text := ht }
+  wp_step; wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  · wp_step; wp_step; wp_step; wp_step
+    rw [show (5#64 : BitVec 64) = x 11 from hpc.symm]
+    refine mulpow_loop n x f μ os hx0 hD hsp hdisj k n (Nat.le_refl _) _ ν (I.upd ?_) ?_
+    · clob (fun j hj => by
+        have h15 : j ≠ 15 := by rintro rfl; exact hj (by decide)
+        have h18 : j ≠ 18 := by rintro rfl; exact hj (by decide)
+        have h9 : j ≠ 9 := by rintro rfl; exact hj (by decide)
+        simp [updX, h15, h18, h9])
+    · reg_simp; decide
+  · wp_step; wp_step; wp_step
+    refine mulpow_loop n x f μ os hx0 hD hsp hdisj k n (Nat.le_refl _) _ ν (I.upd ?_) ?_
+    · clob (fun _ _ => rfl)
+    · reg_simp; decide
+
 end JuicySteak.Image
