@@ -247,6 +247,26 @@ partial def resolveFpr (f i : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr) := do
 
 /-! ## The discharger -/
 
+/-- A simp discharger running `disch`; unlike `tacticToDischarge` it fails (rather
+than admitting the goal) when `disch` does not close it, and drops any messages. -/
+def strictDischarge (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) : TacticM Simp.Discharge := do
+  let ctx ← readThe Term.Context
+  let st ← getThe Term.State
+  return fun e => do
+    let mvar ← mkFreshExprSyntheticOpaqueMVar e `simp.discharger
+    let msgs ← Core.getMessageLog
+    let runTac? : TermElabM (Option Lean.Expr) :=
+      try
+        Term.withoutModifyingElabMetaStateWithInfo <| Term.withoutErrToSorry do
+          let gs ← Tactic.run mvar.mvarId! (Tactic.withoutRecover (evalTactic disch))
+          let pf ← instantiateMVars mvar
+          if gs.isEmpty && !pf.hasSorry && !pf.hasExprMVar then return some pf
+          return none
+      catch _ => return none
+    let (r, _) ← liftM (m := MetaM) <| Term.TermElabM.run runTac? ctx st
+    Core.setMessageLog msgs
+    return r
+
 /-- Rewrite `e` with the conditional `twalk_rw` lemmas, side conditions by the
 discharger. -/
 def simpRw (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (e : Lean.Expr) :
@@ -254,9 +274,10 @@ def simpRw (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (e : Le
   let saved ← getGoals
   setGoals [g]
   try
-    let stx ← `(tactic| simp (disch := $disch) only [twalk_rw])
-    let { ctx, simprocs, dischargeWrapper, .. } ← mkSimpContext stx (eraseLocal := false)
-    dischargeWrapper.with fun d? => return (← simp e ctx simprocs d?).1
+    let stx ← `(tactic| simp only [twalk_rw])
+    let { ctx, simprocs, .. } ← mkSimpContext stx (eraseLocal := false)
+    let d ← strictDischarge disch
+    return (← simp e ctx simprocs (some d)).1
   finally
     setGoals saved
 

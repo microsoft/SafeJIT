@@ -29,9 +29,12 @@ theorem Clobbers.mono {x y : Nat → BitVec 64} {rs rs' : List Nat} (h : Clobber
 theorem setWidth_byte_eq_zero (b : BitVec 8) : b.setWidth 64 = 0 ↔ b = 0 := by
   constructor <;> intro h <;> bv_decide
 
-/-- `[a, a+n)` lies in the data address range of the bridge (`DataAddr`). -/
+/-- `[a, a+n)` lies in one main-memory region of the bridge (`DataAddr`). -/
 def DataRange (a : Addr) (n : Nat) : Prop :=
-  0x40000000 ≤ a.toNat ∧ a.toNat + n ≤ 0x00F0000000000000
+  a.toNat + n ≤ 0x2000000 ∨ (0x20C0000 ≤ a.toNat ∧ a.toNat + n ≤ 0x00F0000000000000)
+
+theorem DataRange.lt {a : Addr} {n : Nat} (h : DataRange a n) : a.toNat + n < 2 ^ 64 := by
+  rcases h with h | h <;> omega
 
 /-- `[a, a+n)` is ordinary readable and writable data memory. -/
 def RW (μ : Mem) (a : Addr) (n : Nat) : Prop :=
@@ -39,8 +42,11 @@ def RW (μ : Mem) (a : Addr) (n : Nat) : Prop :=
 
 theorem DataRange.byte {a : Addr} {n : Nat} (h : DataRange a n) {i : Nat} (hi : i < n) :
     DataAddr (a + BitVec.ofNat 64 i) 1 := by
-  unfold DataRange at h; unfold DataAddr
-  refine ⟨by simp, ?_, ?_⟩ <;> bv_omega
+  unfold DataAddr
+  refine ⟨by simp, ?_⟩
+  rcases h with h | h
+  · exact .inl ⟨by bv_omega, by bv_omega⟩
+  · exact .inr ⟨by bv_omega, by bv_omega⟩
 
 theorem RW.samePerm {μ μ' : Mem} {a : Addr} {n : Nat} (h : SamePerm μ μ') (hr : RW μ a n) :
     RW μ' a n := ⟨hr.1, h.can hr.2.1, h.can hr.2.2⟩
@@ -83,7 +89,7 @@ theorem memset_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (d : 
     Wp n ⟨0x4000d708#64, x, f, μ.storeList d (List.replicate i ((x 11).extractLsb' 0 8)), os⟩
   | 0, i, x, hm, hi, _, _, _, _ => absurd hm (by omega)
   | m + 1, i, x, hm, hi, hx0, h15, h14, k => by
-    have hlen : len < 2 ^ 64 := by have := hd.1.2; omega
+    have hlen : len < 2 ^ 64 := by have := hd.1.lt; omega
     wp_step; wp_step; wp_step
     rotate_left
     · rw [h15]; exact (hd.samePerm (samePerm_storeList _ _ _)).byte hi
@@ -238,10 +244,10 @@ theorem memcpy_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (d s 
     Wp n ⟨0x4000d694#64, x, f, μ.storeList d (bs.take i), os⟩
   | 0, i, x, hm, hi, _, _, _, _, _ => absurd hm (by omega)
   | m + 1, i, x, hm, hi, hx0, h11, h15, h12, k => by
-    have hlen : bs.length < 2 ^ 64 := by have := hd.1.2; omega
+    have hlen : bs.length < 2 ^ 64 := by have := hd.1.lt; omega
     have hout : ¬ ((s + BitVec.ofNat 64 i) - d).toNat < (bs.take i).length := by
       rw [List.length_take, Nat.min_eq_left (by omega)]
-      unfold Disjoint at hdis; unfold DataRange at hsr; have := hd.1.2
+      unfold Disjoint at hdis; have := hsr.lt; have := hd.1.lt
       rcases hdis with h | h <;> bv_omega
     obtain ⟨c, hc, hci⟩ := loadList_get hs i hi
     have hc' : (μ.storeList d (bs.take i)) (s + BitVec.ofNat 64 i) = some c := by

@@ -25,6 +25,21 @@ def pmaHi : PMA_Region :=
       if_neg (by simp only [Bool.and_eq_true, decide_eq_true_eq]; bv_omega),
       if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq]; bv_omega)]
 
+/-- The main-memory PMA region below the CLINT. -/
+def pmaLo : PMA_Region :=
+  { base := 0#64, size := BitVec.ofNat 64 Mem.clintBase, attributes := mainAttrs,
+    include_in_device_tree := false }
+
+@[twalk_rw] theorem matching_pma_region_userPMA_lo (a : BitVec 64) (w : Nat)
+    (hw : w = 1 ∨ w = 2 ∨ w = 4 ∨ w = 8) (h : a.toNat + w ≤ 0x2000000) :
+    matching_pma_region userPMA (.Physaddr a) w = some pmaLo := by
+  rcases hw with rfl | rfl | rfl | rfl
+  all_goals
+  · simp only [matching_pma_region, matching_pma_region_bits_range, userPMA, pmaLo,
+      bits_of_physaddr, zero_extend_self, range_subset, Mem.clintBase, Mem.clintSize,
+      zopz0zIzJ_u_eq, to_bits_eq]
+    rw [if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq]; bv_omega)]
+
 @[twalk_rw] theorem pmpRangeMatch_match (b e a w : Nat) (hw : 0 < w)
     (h1 : b ≤ a) (h2 : a + w ≤ e) : pmpRangeMatch b e a w = .PMP_Match := by
   simp only [pmpRangeMatch]

@@ -186,10 +186,13 @@ macro "ctl_leaf" : tactic => `(tactic| (
         | rfl
         | (split <;> simp_all <;> done))))
 
-/-- A data access of `n` bytes at `a`: naturally aligned, in main memory (above the
-text base and below the top of the user address space, so outside the CLINT). -/
+/-- A data access of `n` bytes at `a`: naturally aligned, in one of the two
+main-memory PMA regions of `userPMA` (below the CLINT, or above it and below
+2^56). -/
 def DataAddr (a : BitVec 64) (n : Nat) : Prop :=
-  a % BitVec.ofNat 64 n = 0 ∧ 0x40000000#64 ≤ a ∧ a < 0x00F0000000000000#64
+  a % BitVec.ofNat 64 n = 0 ∧
+  ((a < 0x2000000#64 ∧ a + BitVec.ofNat 64 n ≤ 0x2000000#64) ∨
+   (0x20C0000#64 ≤ a ∧ a < 0x00F0000000000000#64))
 
 /-- The access kind of an ordinary data load. -/
 abbrev akData : AK := .AK_explicit { variety := .AV_plain, strength := .AS_normal }

@@ -43,7 +43,7 @@ theorem StackFrame.can {μ : Mem} {sp lo hi : Addr} {argv : List (List Byte)}
 theorem StackFrame.dataAddr {μ : Mem} {sp lo hi : Addr} {argv : List (List Byte)}
     (h : StackFrame μ sp lo hi argv) : DataAddr sp 8 := by
   obtain ⟨hl, hhi, ha, hlo, hsz, -⟩ := h
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, .inr ⟨?_, ?_⟩⟩
   · apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_umod, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
     show _ = 0; omega
   · rw [BitVec.le_def]; simp only [BitVec.toNat_ofNat]; omega
