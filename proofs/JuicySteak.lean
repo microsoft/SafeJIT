@@ -35,3 +35,4 @@ import JuicySteak.Prog.Alloc
 import JuicySteak.Prog.String
 import JuicySteak.Prog.Strtol
 import JuicySteak.Prog.Stdio
+import JuicySteak.Prog.Fmt
