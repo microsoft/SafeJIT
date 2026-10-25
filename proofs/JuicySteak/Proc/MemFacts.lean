@@ -153,4 +153,116 @@ theorem cstring_readable {μ : Mem} {a : Addr} {s : List Byte} (hs : μ.cstring 
     (hi : i ≤ s.length) : μ.readable (a + BitVec.ofNat 64 i) 1 :=
   can_sub hs.1 i 1 (by omega)
 
+/-! ## Multi-byte loads, stores and fresh mappings -/
+
+theorem load_congr {μ μ' : Mem} : ∀ {n : Nat} {a : Addr},
+    (∀ i < n, μ (a + BitVec.ofNat 64 i) = μ' (a + BitVec.ofNat 64 i)) → μ.load a n = μ'.load a n
+  | 0, _, _ => rfl
+  | n + 1, a, h => by
+    have h0 := h 0 (by omega); simp only [BitVec.add_zero] at h0
+    have ih : μ.load (a + 1) n = μ'.load (a + 1) n := load_congr fun i hi => by
+      rw [show (1 : Addr) = BitVec.ofNat 64 1 from rfl, ofNat_add_ofNat, Nat.add_comm]; exact h (i + 1) (by omega)
+    simp only [load, h0, ih]
+
+theorem load_of_bytes {μ : Mem} : ∀ {n : Nat} {a : Addr} (w : BitVec (8 * n)),
+    (∀ i < n, ∃ c, μ (a + BitVec.ofNat 64 i) = some c ∧ c.val = w.extractLsb' (8 * i) 8) →
+    μ.load a n = some w
+  | 0, _, w, _ => by simp [load]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_of_zero_length]
+  | n + 1, a, w, h => by
+    obtain ⟨c, hc, hv⟩ := h 0 (by omega); simp only [BitVec.add_zero, BitVec.ofNat_eq_ofNat] at hc
+    have ih := load_of_bytes (n := n) (a := a + 1) (w.extractLsb' 8 (8 * n)) fun i hi => by
+      obtain ⟨c', hc', hv'⟩ := h (i + 1) (by omega)
+      refine ⟨c', ?_, ?_⟩
+      · rw [show (1 : Addr) = BitVec.ofNat 64 1 from rfl, ofNat_add_ofNat, Nat.add_comm]; exact hc'
+      · rw [hv']; apply BitVec.eq_of_getLsbD_eq; intro j hj
+        simp [BitVec.getLsbD_extractLsb', hj, show 8 * i + j < 8 * n by omega,
+          show 8 * (i + 1) + j = 8 + (8 * i + j) by omega]
+    simp only [load, hc, ih]
+    simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def, Option.some.injEq]
+    apply BitVec.eq_of_getLsbD_eq; intro j hj
+    simp only [BitVec.getLsbD_cast, BitVec.getLsbD_append, hv, BitVec.getLsbD_extractLsb']
+    by_cases hj8 : j < 8
+    · simp [hj8]
+    · simp [hj8, show j - 8 < 8 * n by omega, show 8 + (j - 8) = j by omega]
+
+theorem inRange_false {a b : Addr} {m n : Nat} (ha : a.toNat + m ≤ 2 ^ 64) (hb : b.toNat + n ≤ 2 ^ 64)
+    (h : a.toNat + m ≤ b.toNat ∨ b.toNat + n ≤ a.toNat) {i : Nat} (hi : i < m) :
+    inRange b n (a + BitVec.ofNat 64 i) = false := by
+  simp only [inRange, decide_eq_false_iff_not, Nat.not_lt]
+  rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
+  have : i % 2 ^ 64 = i := Nat.mod_eq_of_lt (by omega)
+  rw [this, Nat.mod_eq_of_lt (a := a.toNat + i) (by omega)]
+  rcases h with h | h
+  · rw [show 2 ^ 64 - b.toNat + (a.toNat + i) = 2 ^ 64 - (b.toNat - (a.toNat + i)) by omega,
+      Nat.mod_eq_of_lt (by omega)]; omega
+  · rw [show 2 ^ 64 - b.toNat + (a.toNat + i) = 2 ^ 64 + (a.toNat + i - b.toNat) by omega,
+      Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]; omega
+
+theorem load_store_disjoint {μ : Mem} {a b : Addr} {m n : Nat} (w : BitVec (8 * n))
+    (ha : a.toNat + m ≤ 2 ^ 64) (hb : b.toNat + n ≤ 2 ^ 64)
+    (h : a.toNat + m ≤ b.toNat ∨ b.toNat + n ≤ a.toNat) :
+    (μ.store b n w).load a m = μ.load a m :=
+  load_congr fun i hi => by simp [store, inRange_false ha hb h hi]
+
+theorem load_mapZero_disjoint {μ : Mem} {a b : Addr} {m n : Nat} (p : Perm)
+    (ha : a.toNat + m ≤ 2 ^ 64) (hb : b.toNat + n ≤ 2 ^ 64)
+    (h : a.toNat + m ≤ b.toNat ∨ b.toNat + n ≤ a.toNat) :
+    (μ.mapZero b n p).load a m = μ.load a m :=
+  load_congr fun i hi => by simp [mapZero, inRange_false ha hb h hi]
+
+theorem sub_add_ofNat (a : Addr) {i : Nat} (hi : i < 2 ^ 64) : (a + BitVec.ofNat 64 i - a).toNat = i := by
+  simp [BitVec.toNat_sub, BitVec.toNat_add]; omega
+
+theorem load_store_same {μ : Mem} {a : Addr} {n : Nat} (w : BitVec (8 * n)) (hm : μ.mapped a n) :
+    (μ.store a n w).load a n = some w := by
+  apply load_of_bytes; intro i hi
+  obtain ⟨c, hc, -⟩ := hm.2 i hi
+  have hr : (a + BitVec.ofNat 64 i - a).toNat = i := sub_add_ofNat a (by have := hm.1; omega)
+  exact ⟨⟨c.perm, w.extractLsb' (8 * i) 8⟩, by simp [store, inRange, hr, hi, hc], rfl⟩
+
+theorem can_store_iff {μ : Mem} {p : Perm → Bool} {a b : Addr} {m n : Nat} (w : BitVec (8 * n)) :
+    (μ.store b n w).can p a m ↔ μ.can p a m := by
+  have h := samePerm_store μ b n w
+  have h' : SamePerm (μ.store b n w) μ := fun x => (h x).symm
+  exact ⟨h'.can, h.can⟩
+
+theorem mem_free_none {μ : Mem} {b x : Addr} {n : Nat} (hf : μ.free b n) (hx : inRange b n x = true) :
+    μ x = none := by
+  simp only [inRange, decide_eq_true_eq] at hx
+  have := hf.2 _ hx
+  rwa [show b + BitVec.ofNat 64 (x - b).toNat = x by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; bv_omega] at this
+
+theorem can_mapZero {μ : Mem} {q : Perm → Bool} {a b : Addr} {m n : Nat} {p : Perm} (hf : μ.free b n)
+    (h : μ.can q a m) : (μ.mapZero b n p).can q a m := by
+  refine ⟨h.1, fun i hi => ?_⟩
+  obtain ⟨c, hc, hq⟩ := h.2 i hi
+  refine ⟨c, ?_, hq⟩
+  unfold mapZero
+  split
+  · next hr => rw [mem_free_none hf hr] at hc; cases hc
+  · exact hc
+
+theorem mapZero_apply_of_some {μ : Mem} {b x : Addr} {n : Nat} {p : Perm} (hf : μ.free b n) {c : Cell}
+    (hc : μ x = some c) : μ.mapZero b n p x = some c := by
+  unfold mapZero
+  split
+  · next hr => rw [mem_free_none hf hr] at hc; cases hc
+  · exact hc
+
+theorem load_isSome {μ : Mem} {q : Perm → Bool} : ∀ {n : Nat} {a : Addr}, μ.can q a n → ∃ v, μ.load a n = some v
+  | 0, _, _ => ⟨0, rfl⟩
+  | n + 1, a, h => by
+    obtain ⟨c, hc, -⟩ := h.2 0 (by omega); simp only [BitVec.add_zero] at hc
+    obtain ⟨v, hv⟩ := load_isSome (n := n) (a := a + 1)
+      (by have := can_sub h 1 n (by omega); simpa using this)
+    rw [show (1 : Addr) = 1#64 from rfl] at hv
+    simp [load, hc, hv]
+
+/-- A sub-range `[b, b+m)` of an accessible range `[a, a+L)`. -/
+theorem can_in {μ : Mem} {p : Perm → Bool} {a b : Addr} {L m : Nat} (h : μ.can p a L)
+    (h1 : a.toNat ≤ b.toNat) (h2 : b.toNat + m ≤ a.toNat + L) : μ.can p b m := by
+  have := can_sub h (b.toNat - a.toNat) m (by omega)
+  rwa [show a + BitVec.ofNat 64 (b.toNat - a.toNat) = b by
+    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega] at this
+
 end JuicySteak.Proc.Mem

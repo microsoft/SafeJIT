@@ -29,3 +29,5 @@ import JuicySteak.Prog.Tactic
 import JuicySteak.Prog.Spec
 import JuicySteak.Prog.Start
 import JuicySteak.Prog.LibcSys
+import JuicySteak.Prog.Frame
+import JuicySteak.Prog.Malloc

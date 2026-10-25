@@ -186,4 +186,64 @@ theorem flush_icache_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : O
     wp_step
     sys_errno
 
+/-! ## Anonymous mappings -/
+
+/-- `[base, base+L)` is a fresh mapping the kernel may hand out: page-aligned,
+unmapped, below `userTop` and outside the CLINT. -/
+def MmapFresh (μ : Mem) (base : Addr) (L : Nat) : Prop :=
+  base.toNat % pageSize = 0 ∧ base.toNat + L ≤ Sys.userTop ∧ μ.free base L ∧
+    (base.toNat + L ≤ clintBase ∨ clintBase + clintSize ≤ base.toNat)
+
+/-- The length of the mapping `mmap(0, len, …)` creates: `len` rounded up to pages. -/
+def pageUp (len : Nat) : Nat := (len + pageSize - 1) / pageSize * pageSize
+
+theorem loaded_mapZero {s : Segment} {μ : Mem} {b : Addr} {L : Nat} {p : Perm} (h : s.loaded μ)
+    (hf : μ.free b L) : s.loaded (μ.mapZero b L p) := fun i hi => mapZero_apply_of_some hf (h i hi)
+
+theorem RW.mapZero {μ : Mem} {a b : Addr} {m L : Nat} {p : Perm} (h : RW μ a m) (hf : μ.free b L) :
+    RW (μ.mapZero b L p) a m := ⟨h.1, can_mapZero hf h.2.1, can_mapZero hf h.2.2⟩
+
+theorem sysStep_mmap (a : Nat → BitVec 64) (μ : Mem) (os : OS) (o : SysOutcome) :
+    sysStep 222#64 a μ os o ↔
+      (a 0 = 0 ∧ 0 < (a 1).toNat ∧ (a 3).toNat = 0x22 ∧ a 4 = -1 ∧ a 5 = 0 ∧
+      ((∃ r, Sys.isErr r ∧ o = .ret r μ os) ∨ ∃ base : Addr, Sys.pageAligned base ∧
+        base.toNat + pageUp (a 1).toNat ≤ Sys.userTop ∧ μ.free base (pageUp (a 1).toNat) ∧
+        (base.toNat + pageUp (a 1).toNat ≤ clintBase ∨ clintBase + clintSize ≤ base.toNat) ∧
+        o = .ret base (μ.mapZero base (pageUp (a 1).toNat) (Perm.ofProt (a 2))) os)) :=
+  Iff.rfl
+
+/-- An anonymous `mmap(0, len, prot, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0)`: it returns `-1`
+having set `errno`, or fresh zero-filled pages. -/
+theorem mmap_anon_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (hgp : x 3 = gpAddr) (he : RW μ errnoAddr 4) (htext : textSegment.loaded μ)
+    (ha0 : x 10 = 0) (hlen : 0 < (x 11).toNat) (ha3 : x 13 = 0x22#64) (ha4 : x 14 = -1) (ha5 : x 15 = 0)
+    (k : ∀ x' μ', Clobbers x x' [10, 14, 15, 17] →
+      (x' 10 = -1 ∧ ∃ w, μ' = μ.store errnoAddr 4 w) ∨
+      (MmapFresh μ (x' 10) (pageUp (x 11).toNat) ∧
+        μ' = μ.mapZero (x' 10) (pageUp (x 11).toNat) (Perm.ofProt (x 12))) →
+      Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os⟩) :
+    Wp n ⟨mmapAddr, x, f, μ, os⟩ := by
+  have hok : ∀ o, sysStep 222#64 (args6 (x 10) (x 11) (x 12) (x 13) (x 14) (x 15)) μ os o ↔
+      ((∃ r, Sys.isErr r ∧ o = .ret r μ os) ∨ ∃ base : Addr, Sys.pageAligned base ∧
+        base.toNat + pageUp (x 11).toNat ≤ Sys.userTop ∧ μ.free base (pageUp (x 11).toNat) ∧
+        (base.toNat + pageUp (x 11).toNat ≤ clintBase ∨ clintBase + clintSize ≤ base.toNat) ∧
+        o = .ret base (μ.mapZero base (pageUp (x 11).toNat) (Perm.ofProt (x 12))) os) := by
+    intro o; rw [sysStep_mmap]; simp only [args6, ha0, ha3, ha4, ha5]
+    simp only [true_and, hlen, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
+  apply mmap_spec n x f μ os hx0 hgp
+  · exact ⟨_, (hok _).2 (.inl ⟨-1, ⟨1, by decide, by decide, rfl⟩, rfl⟩)⟩
+  intro r μ' os' h
+  rcases (hok _).1 h with ⟨r', hr, he'⟩ | ⟨base, hal, htop, hfree, hcl, he'⟩
+  · cases he'
+    have hf : sysFailed r := (sysFailed_iff r).2 hr
+    refine ⟨htext, he, fun x' hc hx => k x' _ hc (.inl ⟨?_, (0 - r).extractLsb' 0 32, ?_⟩)⟩
+    · rw [hx, sysRetVal, if_pos hf]
+    · rw [sysRetMem, if_pos hf]
+  · cases he'
+    have hf : ¬ sysFailed r := by
+      unfold sysFailed; simp only [Sys.userTop] at htop; bv_omega
+    refine ⟨loaded_mapZero htext hfree, he.mapZero hfree, fun x' hc hx => k x' _ hc (.inr ?_)⟩
+    rw [hx, sysRetVal, if_neg hf, sysRetMem, if_neg hf]
+    exact ⟨⟨by simpa [Sys.pageAligned] using hal, htop, hfree, hcl⟩, rfl⟩
+
 end JuicySteak.Image

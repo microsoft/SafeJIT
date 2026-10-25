@@ -190,7 +190,7 @@ before it is used.
      state, and leaves data-access preconditions as goals.
    - `Prog/Spec.lean`: function specs, either as `Wp n post → Wp n pre` or in
      calling-convention form (the continuation receives the result registers and
-     `Clobbers x x' rs`). Verified so far: `memset`, `memcpy`, `strlen`, `_Exit`.
+     `Clobbers x x' rs`). Verified so far: `memset`, `memcpy`, `strlen`, `_Exit`, `malloc`.
    - `Prog/Start.lean`: `juicySafe_of_main` runs `_start` and the prologue of
      `__libc_start_main` symbolically, reducing `JuicySafe` to `Wp` at `main` from every
      `MainEntry` state.
@@ -198,6 +198,17 @@ before it is used.
      `munmap`, `mprotect`, `clock_gettime` and `__riscv_flush_icache`. Each spec asks for
      the contract's precondition and, for every allowed outcome, an intact text segment
      and a writable `errno`; on a kernel error the wrapper stores `errno = -r`.
+     `mmap_anon_spec` specialises `mmap` to fresh anonymous mappings (`MmapFresh`).
+   - `Prog/Frame.lean`: framing for calls. `Frame μ μ' S` (only bytes in `S` changed),
+     `KeepPerm` (no protection is lost), and tactics for symbolic execution over memory:
+     `wps` (step and close load/store preconditions from `RW` facts), `mem_simp`
+     (evaluate loads through stores and fresh mappings), `stack_frame`, `keep_perm`,
+     `pc_simp` and `clobbers`.
+   - `Prog/Malloc.lean`: `malloc_spec`. The bump allocator keeps `AllocInv` (its arena
+     `[cur, end)` is writable and outside the image and stack) and returns `0` or a
+     block (`Block`): 16-aligned, writable and zeroed, taken from previously unmapped memory
+     or unused arena space, behind a header holding `n`. Everything outside the stack frame,
+     `errno`, the allocator state and fresh memory is unchanged (`MallocPost`).
    - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.
 5. **Specs of the C code**, function by function on the binary:
    * libc: allocation (fresh, disjoint, zeroed), formatting, `strtod`, I/O;

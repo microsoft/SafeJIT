@@ -14,11 +14,21 @@ open JuicySteak.Proc Mem
 view of a call that may clobber `rs`. -/
 def Clobbers (x x' : Nat → BitVec 64) (rs : List Nat) : Prop := ∀ j, j ∉ rs → x' j = x j
 
+theorem ite_eq_of {α : Sort _} {c : Prop} [Decidable c] {a b r : α} (h1 : c → a = r)
+    (h2 : ¬c → b = r) : (if c then a else b) = r := by
+  by_cases hc : c
+  · rw [if_pos hc]; exact h1 hc
+  · rw [if_neg hc]; exact h2 hc
+
 /-- Prove `Clobbers x (updX … x …) rs` by evaluating the updates. -/
 macro "clobbers" : tactic => `(tactic| (
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hj
-  simp [updX, hj]))
+  simp [updX, hj, BitVec.add_assoc]
+  all_goals repeat' (first
+    | contradiction
+    | with_reducible rfl
+    | (refine ite_eq_of (fun h => ?_) (fun h => ?_); try subst h))))
 
 theorem Clobbers.trans {x y z : Nat → BitVec 64} {rs : List Nat} (h₁ : Clobbers x y rs)
     (h₂ : Clobbers y z rs) : Clobbers x z rs := fun j hj => (h₂ j hj).trans (h₁ j hj)

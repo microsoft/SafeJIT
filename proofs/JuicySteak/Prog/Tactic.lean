@@ -62,13 +62,14 @@ def wpGoalPc (g : MVarId) : MetaM Nat := do
   | some ⟨_, v⟩ => return v.toNat
   | none => throwError "wp_step: pc is not a literal: {pc}"
 
-/-- Rewrite with every hypothesis `x 0 = 0`, so reads of `x0` simplify. -/
+/-- Rewrite with every hypothesis `x k = v` (`k`, `v` literals, e.g. `x 0 = 0` or a
+known `gp`), so reads of those registers simplify. -/
 def wpX0 : TacticM Unit := withMainContext do
   for d in (← getLCtx) do
     if d.isImplementationDetail then continue
     let ty ← instantiateMVars d.type
     if let some (_, l, r) := ty.eq? then
-      if l.isApp && l.appArg!.nat? == some 0 && (← getBitVecValue? r).any (·.2.toNat == 0) then
+      if l.isApp && l.appFn!.isFVar && l.appArg!.nat?.isSome && (← getBitVecValue? r).isSome then
         evalTactic (← `(tactic| try simp only [$(mkIdent d.userName):ident, updX_apply_zero]))
 
 /-- Execute one instruction (or syscall).  The data-access precondition, if not closed,
