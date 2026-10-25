@@ -10,6 +10,25 @@ import JuicySteak.Prog.Tactic
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem
 
+/-- `x'` agrees with `x` outside the registers `rs`: the calling convention's
+view of a call that may clobber `rs`. -/
+def Clobbers (x x' : Nat → BitVec 64) (rs : List Nat) : Prop := ∀ j, j ∉ rs → x' j = x j
+
+/-- Prove `Clobbers x (updX … x …) rs` by evaluating the updates. -/
+macro "clobbers" : tactic => `(tactic| (
+  intro j hj
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hj
+  simp [updX, hj]))
+
+theorem Clobbers.trans {x y z : Nat → BitVec 64} {rs : List Nat} (h₁ : Clobbers x y rs)
+    (h₂ : Clobbers y z rs) : Clobbers x z rs := fun j hj => (h₂ j hj).trans (h₁ j hj)
+
+theorem Clobbers.mono {x y : Nat → BitVec 64} {rs rs' : List Nat} (h : Clobbers x y rs)
+    (hs : ∀ j, j ∈ rs → j ∈ rs') : Clobbers x y rs' := fun j hj => h j fun h' => hj (hs j h')
+
+theorem setWidth_byte_eq_zero (b : BitVec 8) : b.setWidth 64 = 0 ↔ b = 0 := by
+  constructor <;> intro h <;> bv_decide
+
 /-- `[a, a+n)` lies in the data address range of the bridge (`DataAddr`). -/
 def DataRange (a : Addr) (n : Nat) : Prop :=
   0x40000000 ≤ a.toNat ∧ a.toNat + n ≤ 0x00F0000000000000
@@ -30,6 +49,9 @@ theorem RW.byte {μ : Mem} {a : Addr} {n : Nat} (h : RW μ a n) {i : Nat} (hi : 
     DataAddr (a + BitVec.ofNat 64 i) 1 ∧ μ.readable (a + BitVec.ofNat 64 i) 1 ∧
       μ.writable (a + BitVec.ofNat 64 i) 1 :=
   ⟨h.1.byte hi, can_sub h.2.1 i 1 (by omega), can_sub h.2.2 i 1 (by omega)⟩
+
+theorem ofNat_add_one (i : Nat) : BitVec.ofNat 64 i + 1#64 = BitVec.ofNat 64 (i + 1) := by
+  apply BitVec.eq_of_toNat_eq; simp
 
 theorem add_ofNat_add_one (d : Addr) (i : Nat) :
     d + BitVec.ofNat 64 i + 1#64 = d + BitVec.ofNat 64 (i + 1) := ofNat_add_ofNat d i 1
@@ -108,5 +130,94 @@ theorem memset_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx
       (by simpa [hx, hc] using k)
     rw [List.replicate_zero, storeList_nil] at this
     exact this
+
+/-- `memset` in calling-convention form. -/
+theorem memset_spec' (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (hd : RW μ (x 10) (x 12).toNat)
+    (k : ∀ x', Clobbers x x' [11, 14, 15] →
+      Wp n ⟨x 1 &&& ~~~1#64, x', f,
+        μ.storeList (x 10) (List.replicate (x 12).toNat ((x 11).extractLsb' 0 8)), os⟩) :
+    Wp n ⟨memsetAddr, x, f, μ, os⟩ :=
+  memset_spec n x f μ os hx0 hd (k _ (by clobbers))
+
+/-! ## `strlen` (`src/libc/string.c`)
+
+```
+4000d754: lbu  a5,0(a0)       4000d764: addi a0,a0,1
+          addi a4,a0,0                  add  a5,a4,a0
+          addi a0,zero,0                lbu  a5,0(a5)
+          beq  a5,zero,4000d778         bne  a5,zero,4000d764
+                                        jalr zero,0(ra)
+                              4000d778: jalr zero,0(ra)
+```
+-/
+
+def strlenAddr : Addr := 0x4000d754#64
+
+theorem strlen_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : Addr)
+    (s : List Byte) (hs : μ.cstring a s) (hr : DataRange a (s.length + 1)) :
+    ∀ m i (x : Nat → BitVec 64), s.length - i = m → i < s.length → x 0 = 0 → x 14 = a →
+    x 10 = BitVec.ofNat 64 i →
+    (∀ x', Clobbers x x' [10, 15] → x' 10 = BitVec.ofNat 64 s.length →
+      Wp n ⟨x 1 &&& ~~~1#64, x', f, μ, os⟩) →
+    Wp n ⟨0x4000d764#64, x, f, μ, os⟩
+  | 0, i, x, hm, hi, _, _, _, _ => absurd hm (by omega)
+  | m + 1, i, x, hm, hi, hx0, h14, h10, k => by
+    obtain ⟨c, hc, hc0⟩ := cstring_byte hs (i + 1) (by omega)
+    have haddr : x 14 + (x 10 + 1#64) = a + BitVec.ofNat 64 (i + 1) := by
+      rw [h14, h10, ← ofNat_add_ofNat, BitVec.add_assoc]
+    wp_step; wp_step; wp_step; wp_step
+    rotate_left
+    · rw [haddr]
+      exact ⟨hr.byte (by omega), load_one_some hc, cstring_readable hs _ (by omega)⟩
+    rw [haddr, load_one hc]
+    by_cases hl : i + 1 = s.length
+    · rw [if_neg (by rw [Decidable.not_not, setWidth_byte_eq_zero]; exact hc0.mpr hl)]
+      wp_step
+      refine k _ (by clobbers) ?_
+      simp [h10, ← hl, ofNat_add_one]
+    · rw [if_pos (by rw [setWidth_byte_eq_zero]; exact fun h => hl (hc0.mp h))]
+      refine strlen_loop n f μ os a s hs hr m (i + 1) _ (by omega) (by omega) (by simpa using hx0)
+        (by simpa using h14) (by simp [h10, ofNat_add_one]) fun x' hx' h10' => ?_
+      simpa using k x' (Clobbers.trans (by clobbers) hx') h10'
+
+theorem strlen_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (s : List Byte) (hs : μ.cstring (x 10) s) (hr : DataRange (x 10) (s.length + 1))
+    (k : ∀ x', Clobbers x x' [10, 14, 15] → x' 10 = BitVec.ofNat 64 s.length →
+      Wp n ⟨x 1 &&& ~~~1#64, x', f, μ, os⟩) :
+    Wp n ⟨strlenAddr, x, f, μ, os⟩ := by
+  unfold strlenAddr
+  obtain ⟨c, hc, hc0⟩ := cstring_byte hs 0 (by omega)
+  simp only [BitVec.add_zero] at hc
+  wp_step; wp_step; wp_step; wp_step
+  rotate_left
+  · have := hr.byte (i := 0) (by omega); have := cstring_readable hs 0 (by omega)
+    simp only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] at *
+    exact ⟨‹_›, load_one_some hc, ‹_›⟩
+  rw [load_one hc]
+  by_cases hl : s.length = 0
+  · rw [if_pos (by rw [setWidth_byte_eq_zero]; exact hc0.mpr hl.symm)]
+    wp_step
+    exact k _ (by clobbers) (by simp [hl])
+  · rw [if_neg (by rw [setWidth_byte_eq_zero]; exact fun h => hl (hc0.mp h).symm)]
+    refine strlen_loop n f μ os (x 10) s hs hr _ 0 _ rfl (by omega) (by simpa using hx0)
+      (by simp) (by simp) fun x' hx' h10' => ?_
+    refine k x' (Clobbers.trans ?_ (hx'.mono (by simp))) h10'
+    clobbers
+
+/-! ## `_Exit` (`src/libc/syscall.c`)
+
+`exit_group(a0)` in a loop; the kernel never returns.
+-/
+
+def exitAddr : Addr := 0x4000e2ac#64
+
+theorem exit_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0) :
+    Wp n ⟨exitAddr, x, f, μ, os⟩ := by
+  unfold exitAddr
+  wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+  wp_step
+  · exact ⟨_, by simp [sysStep, Sys.nr_exit_group]; rfl⟩
+  · intro r μ' os' h; simp [sysStep, Sys.nr_exit_group] at h
 
 end JuicySteak.Image

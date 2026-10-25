@@ -80,4 +80,51 @@ theorem storeList_replicate_succ (μ : Mem) (d : Addr) (i : Nat) (c : Byte) (w :
       generalize (x - d).toNat = t at *
       simp [hl, hl']
 
+theorem load_one {μ : Mem} {a : Addr} {c : Cell} (h : μ a = some c) :
+    ((μ.load a 1).getD 0).setWidth 64 = c.val.setWidth 64 := by
+  simp [load, h]
+  bv_decide
+
+theorem load_one_some {μ : Mem} {a : Addr} {c : Cell} (h : μ a = some c) :
+    ∃ v, μ.load a 1 = some v := by
+  simp [load, h]
+
+theorem loadList_get {μ : Mem} : ∀ {n : Nat} {a : Addr} {l : List Byte}, μ.loadList a n = some l →
+    ∀ i, i < n → ∃ c, μ (a + BitVec.ofNat 64 i) = some c ∧ l[i]? = some c.val
+  | 0, _, _, _, _, hi => absurd hi (by omega)
+  | n + 1, a, l, h, i, hi => by
+    simp only [loadList, Option.bind_eq_bind] at h
+    cases hc : μ a with
+    | none => simp [hc] at h
+    | some c =>
+      cases hr : μ.loadList (a + 1#64) n with
+      | none => simp [hc, hr] at h
+      | some r =>
+        simp [hc, hr] at h
+        subst h
+        cases i with
+        | zero => exact ⟨c, by simpa using hc, rfl⟩
+        | succ i =>
+          obtain ⟨c', h1, h2⟩ := loadList_get hr i (by omega)
+          refine ⟨c', ?_, by simpa using h2⟩
+          rw [← h1, ofNat_add_ofNat]; congr 1; apply BitVec.eq_of_toNat_eq; simp; omega
+
+/-- The bytes of a C string: nonzero before the terminator, zero at it. -/
+theorem cstring_byte {μ : Mem} {a : Addr} {s : List Byte} (hs : μ.cstring a s) (i : Nat)
+    (hi : i ≤ s.length) :
+    ∃ c, μ (a + BitVec.ofNat 64 i) = some c ∧ (c.val = 0 ↔ i = s.length) := by
+  obtain ⟨c, h1, h2⟩ := loadList_get hs.2.1 i (by omega)
+  refine ⟨c, h1, ?_⟩
+  rcases Nat.lt_or_eq_of_le hi with hlt | rfl
+  · rw [List.getElem?_append_left hlt, List.getElem?_eq_getElem hlt, Option.some.injEq] at h2
+    rw [← h2]
+    constructor
+    · intro h0; exact absurd (h0 ▸ List.getElem_mem hlt) hs.2.2
+    · intro h; omega
+  · simp at h2; simp [← h2]
+
+theorem cstring_readable {μ : Mem} {a : Addr} {s : List Byte} (hs : μ.cstring a s) (i : Nat)
+    (hi : i ≤ s.length) : μ.readable (a + BitVec.ofNat 64 i) 1 :=
+  can_sub hs.1 i 1 (by omega)
+
 end JuicySteak.Proc.Mem

@@ -48,6 +48,8 @@ from an initial state of the program is *not stuck*. The process language
   `lseek`, `mmap` (anonymous only), `mprotect`, `munmap`, `clock_gettime`,
   `riscv_flush_icache`, `exit_group`. Every call except `exit_group` may fail with any errno.
 * **The exec writes** (`execWrites` in `Proc/Init.lean`): the register state Linux sets up.
+  The initial stack (`StackFrame`) lies in `[2^37, 2^38)`, as Linux places it below
+  `STACK_TOP = 2^38` with at most 1 GiB of randomization.
 * **The ELF dump** of the binary into Lean (to come).
 
 Floating point is *not* trusted. The model's softfloat operations are opaque functions,
@@ -186,8 +188,12 @@ before it is used.
    - `Prog/Tactic.lean`: `wp_step` executes the text instruction at a literal pc. It
      looks the word up by `rfl` in the generated `textAt` search tree, simplifies the next
      state, and leaves data-access preconditions as goals.
-   - `Prog/Spec.lean`: function specs in the form `Wp n post → Wp n pre`. `memset` is
-     verified.
+   - `Prog/Spec.lean`: function specs, either as `Wp n post → Wp n pre` or in
+     calling-convention form (the continuation receives the result registers and
+     `Clobbers x x' rs`). Verified so far: `memset`, `strlen`, `_Exit`.
+   - `Prog/Start.lean`: `juicySafe_of_main` runs `_start` and the prologue of
+     `__libc_start_main` symbolically, reducing `JuicySafe` to `Wp` at `main` from every
+     `MainEntry` state.
    - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.
 5. **Specs of the C code**, function by function on the binary:
    * libc: allocation (fresh, disjoint, zeroed), formatting, `strtod`, I/O;
@@ -204,5 +210,5 @@ before it is used.
    template lemmas, soundness of the abstract slot/local types used for guard elimination,
    and correctness of the deopt/OSR exits, which store pc and depth consistently with the
    interpreter. `mprotect` to R+X and `riscv_flush_icache` make the code fetchable.
-7. **Adequacy**: `safe_of_safeN` (done); what remains is instantiating it for `JuicySafe`
-   from the specs.
+7. **Adequacy**: `safe_of_safeN` and its instantiation `juicySafe_of_wp` (done);
+   `juicySafe_of_main` reduces `JuicySafe` to the safety of `main`.

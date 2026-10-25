@@ -71,7 +71,7 @@ def wpX0 : TacticM Unit := withMainContext do
       if l.isApp && l.appArg!.nat? == some 0 && (← getBitVecValue? r).any (·.2.toNat == 0) then
         evalTactic (← `(tactic| try simp only [$(mkIdent d.userName):ident, updX_apply_zero]))
 
-/-- Execute one instruction.  The data-access precondition, if not closed,
+/-- Execute one instruction (or syscall).  The data-access precondition, if not closed,
 is left as a goal after the continuation. -/
 elab "wp_step" : tactic => do
   let g ← getMainGoal
@@ -79,6 +79,14 @@ elab "wp_step" : tactic => do
   let some k := pcIndex? pc | throwError "wp_step: {pc} is not in .text"
   let kStx := Syntax.mkNumLit (toString k)
   let pcStx := Syntax.mkNumLit (toString pc)
+  if (textAt k matches .ecall) then
+    -- a syscall: leave `hok` and the return continuation as goals
+    evalTactic (← `(tactic|
+      refine wp_ecall $kStx (by decide) (by exact (by decide : ($pcStx : BitVec 64) = textAddr $kStx))
+        rfl ?_ ?_))
+    evalTactic (← `(tactic| all_goals ((try simp only [sysArgA]); wp_simp)))
+    wpX0
+    return
   evalTactic (← `(tactic|
     refine wp_insn $kStx (by decide) (by exact (by decide : ($pcStx : BitVec 64) = textAddr $kStx))
       _ rfl ?_ ?_))

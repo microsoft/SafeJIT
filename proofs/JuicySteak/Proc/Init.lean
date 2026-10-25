@@ -149,8 +149,12 @@ def Segment.loaded (s : Segment) (μ : Mem) : Prop :=
 /-- The System V initial stack frame at `sp`: `argc`, the `argv` pointers to
 C strings, and the terminating `NULL`, all inside the read-write stack
 `[lo, hi)`.  The strings may live anywhere readable (Linux puts them above
-the frame). -/
+the frame).  On riscv64 Linux places the stack just below
+`STACK_TOP = DEFAULT_MAP_WINDOW = 2^38`, randomised by at most 1 GiB
+(`STACK_RND_MASK`), so `[lo, hi)` lies in `[2^37, 2^38)`, far above the
+image. -/
 def StackFrame (μ : Mem) (sp lo hi : Addr) (argv : List (List Byte)) : Prop :=
+  2 ^ 37 ≤ lo.toNat ∧ hi.toNat ≤ 2 ^ 38 ∧
   sp.toNat % 16 = 0 ∧ lo.toNat ≤ sp.toNat ∧ sp.toNat + 8 * (argv.length + 2) ≤ hi.toNat ∧
   (∀ x : Addr, lo.toNat ≤ x.toNat → x.toNat < hi.toNat →
       ∃ v, μ x = some ⟨⟨true, true, false⟩, v⟩) ∧
