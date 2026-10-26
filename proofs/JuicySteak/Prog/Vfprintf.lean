@@ -31,11 +31,11 @@ theorem StackBelow.load (hF : Frame μ ν S) (hS : StackBelow S sp) {a : Addr} {
   apply load_congr; intro i hi
   rw [ofNat_add_ofNat]; exact hS.byte hF hA hl hr (j + i) (by omega)
 
-theorem Sink.Rd.transfer (h : s.Rd μ a n sp) (hK : KeepPerm μ ν) (hsp : sp'.toNat ≤ sp.toNat) :
+theorem Sink.Rd.transfer {a : Addr} {n : Nat} (h : s.Rd μ a n sp) (hK : KeepPerm μ ν) (hsp : sp'.toNat ≤ sp.toNat) :
     s.Rd ν a n sp' :=
   ⟨h.1, hK.can h.2.1, h.2.2.1.mono hsp, h.2.2.2⟩
 
-theorem Sink.Rd.ld (h : s.Rd μ a n sp) (hF : Frame μ ν S) (hS : StackBelow S sp) (j k : Nat)
+theorem Sink.Rd.ld {a : Addr} {n : Nat} (h : s.Rd μ a n sp) (hF : Frame μ ν S) (hS : StackBelow S sp) (j k : Nat)
     (hjk : j + k ≤ n) : ν.load (a + BitVec.ofNat 64 j) k = μ.load (a + BitVec.ofNat 64 j) k :=
   hS.load hF h.2.2.1.1 h.1.lt h.2.1 j k hjk
 
