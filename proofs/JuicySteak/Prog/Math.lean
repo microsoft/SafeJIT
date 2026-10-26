@@ -11,7 +11,7 @@ open JuicySteak.Proc Mem
 
 /-- The continuation of a pure `double` function. -/
 def MathK (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) : Prop :=
-  ∀ x' r, Clobbers x x' [10, 11, 12, 13, 14, 15, 16, 17] →
+  ∀ x' r, Clobbers x x' [6, 10, 11, 12, 13, 14, 15, 16, 17] →
     Wp n ⟨x 1 &&& ~~~1#64, x', updF f 10 r, μ, os⟩
 
 /-- Explore every path of branchy pure code, closing each return with `k`. -/
@@ -52,7 +52,7 @@ reachable from the entry by Löb induction, stepping its first instruction with
 
 def fmodAddr : Addr := 0x4000c890#64
 
-abbrev fmodRegs : List Nat := [10, 11, 12, 13, 14, 15, 16, 17]
+abbrev fmodRegs : List Nat := [6, 10, 11, 12, 13, 14, 15, 16, 17]
 
 open Lean Elab Tactic in
 /-- One step of `math_run` that also closes goals at the loop heads `pc ↦ h` reached with
@@ -122,5 +122,28 @@ theorem fmod_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 
     [0x4000c8f8 ↦ fmod_l1 x f μ os hx0 n k, 0x4000c924 ↦ fmod_l2 x f μ os hx0 n k,
      0x4000c938 ↦ fmod_l3 x f μ os hx0 n k, 0x4000c96c ↦ fmod_l4 x f μ os hx0 n k]
   all_goals rw [hgp]; unfold gpAddr; rw_pre hD'
+
+/-! ## `__make_double`
+
+`strtod`'s rounding helper: normalise a 64-bit mantissa (a loop of at most 64
+shifts) and assemble the bits. -/
+
+def makeDoubleAddr : Addr := 0x4000b0fc#64
+
+set_option maxHeartbeats 8000000 in
+theorem make_double_l1 (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0) :
+    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨0x4000b110#64, y, f, μ, os⟩
+  | 0, _, _, _ => Wp.zero _
+  | m + 1, k, y, hy => by
+    have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+    have k' := k.mono (Nat.le_succ m)
+    wp_step_later
+    repeat' fmod_step hy k' [0x4000b110 ↦ make_double_l1 x f μ os hx0 m k']
+
+theorem make_double_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (k : MathK n x f μ os) : Wp n ⟨makeDoubleAddr, x, f, μ, os⟩ := by
+  unfold makeDoubleAddr
+  have hy : Clobbers x x fmodRegs := fun _ _ => rfl
+  repeat' fmod_step hy k [0x4000b110 ↦ make_double_l1 x f μ os hx0 n k]
 
 end JuicySteak.Image
