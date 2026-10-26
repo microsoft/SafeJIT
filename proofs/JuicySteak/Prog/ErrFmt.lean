@@ -6,11 +6,6 @@ import JuicySteak.Prog.Heap
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem
 
-/-- The NUL-free string `s` is at `a` in `.rodata`. -/
-def RoStr (a : Addr) (s : List Byte) : Prop :=
-  ∃ j, a = 0x4000e074#64 + BitVec.ofNat 64 j ∧ j + s.length + 1 ≤ 18560 ∧
-    (∀ i < s.length + 1, (s ++ [0])[i]? = some (postText.getD (j + i) 0)) ∧ 0 ∉ s
-
 /-- The C string `cs` at `v`, readable by `js_error`'s formatter. -/
 def ErrStr (μ : Mem) (sp v : Addr) (cs : List Byte) : Prop :=
   Bytes μ v (cs ++ [0]) ∧ (errSink sp).Rd μ v (cs.length + 1) sp ∧ 0 ∉ cs

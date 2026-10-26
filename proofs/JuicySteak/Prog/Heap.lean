@@ -100,12 +100,23 @@ structure ArrAt (μ : Mem) (G : Ghost) (p : Addr) (len cap : Nat) (d : Addr) : P
   dhdr : μ.load (d - 16#64) 8 = some (BitVec.ofNat 64 (8 * cap))
   elems : ∀ i < len, ∃ v, μ.load (d + BitVec.ofNat 64 (8 * i)) 8 = some v ∧ ValOk G v
 
+/-- The NUL-free string `s` is at `a` in `.rodata`. -/
+def RoStr (a : Addr) (s : List Byte) : Prop :=
+  ∃ j, a = 0x4000e074#64 + BitVec.ofNat 64 j ∧ j + s.length + 1 ≤ 18560 ∧
+    (∀ i < s.length + 1, (s ++ [0])[i]? = some (postText.getD (j + i) 0)) ∧ 0 ∉ s
+
+/-- The name of the object `p`: a C string owned by `p`, or a constant. -/
+def NameOk (μ : Mem) (G : Ghost) (p nm : Addr) : Prop :=
+  ∃ s : List Byte, (Owns G p nm (s.length + 1) ∧ μ.cstring nm s) ∨
+    RoStr nm s
+
 /-- The header of a function object (its body is specified with the interpreter). -/
 structure FnAt (μ : Mem) (G : Ghost) (p : Addr) : Prop where
   al : p.toNat % 16 = 0
   range : DataRange p 120
   own : Owns G p p 120
   ty : μ.load p 4 = some (2 : BitVec 32)
+  name : ∃ nm, μ.load (p + 8#64) 8 = some nm ∧ NameOk μ G p nm
 
 /-- The header of a native function object (its body is specified with the natives). -/
 structure NatAt (μ : Mem) (G : Ghost) (p : Addr) : Prop where
@@ -113,6 +124,7 @@ structure NatAt (μ : Mem) (G : Ghost) (p : Addr) : Prop where
   range : DataRange p 24
   own : Owns G p p 24
   ty : μ.load p 4 = some (3 : BitVec 32)
+  name : ∃ nm, μ.load (p + 8#64) 8 = some nm ∧ NameOk μ G p nm
 
 def ObjOk (μ : Mem) (G : Ghost) (p : Addr) : Kind → Prop
   | .str cs => StrAt μ G p cs
@@ -133,12 +145,17 @@ theorem ArrAt.mono {μ : Mem} {G G' : Ghost} (h : G.le G') {p : Addr} {len cap :
     down := o.down.mono h
     elems := fun i hi => (o.elems i hi).imp (fun _ hv => ⟨hv.1, hv.2.mono h⟩) }
 
+theorem NameOk.mono {μ : Mem} {G G' : Ghost} (h : G.le G') {p nm : Addr} :
+    NameOk μ G p nm → NameOk μ G' p nm
+  | ⟨s, .inl ⟨ho, hs⟩⟩ => ⟨s, .inl ⟨ho.mono h, hs⟩⟩
+  | ⟨s, .inr hr⟩ => ⟨s, .inr hr⟩
+
 theorem ObjOk.mono {μ : Mem} {G G' : Ghost} (h : G.le G') {p : Addr} :
     ∀ {k : Kind}, ObjOk μ G p k → ObjOk μ G' p k
   | .str _, o => { o with own := o.own.mono h }
   | .arr, ⟨len, cap, d, o⟩ => ⟨len, cap, d, o.mono h⟩
-  | .fn, o => { o with own := o.own.mono h }
-  | .nat, o => { o with own := o.own.mono h }
+  | .fn, o => { o with own := o.own.mono h, name := o.name.imp fun _ ⟨h1, h2⟩ => ⟨h1, h2.mono h⟩ }
+  | .nat, o => { o with own := o.own.mono h, name := o.name.imp fun _ ⟨h1, h2⟩ => ⟨h1, h2.mono h⟩ }
 
 /-- Bytes owned by `p` are the same in `μ` and `μ'`. -/
 def Same (G : Ghost) (p : Addr) (μ μ' : Mem) : Prop := ∀ a, G.own a = some p → μ' a = μ a
@@ -154,6 +171,18 @@ theorem Same.loadList {G : Ghost} {p a : Addr} {μ μ' : Mem} {n m : Nat} (h : S
     μ'.loadList (a + BitVec.ofNat 64 j) m = μ.loadList (a + BitVec.ofNat 64 j) m :=
   loadList_congr fun i hi => by
     rw [ofNat_add_ofNat]; exact h _ (ho (j + i) (by omega))
+
+theorem Same.cstring {G : Ghost} {p a : Addr} {μ μ' : Mem} {s : List Byte} (h : Same G p μ μ')
+    (ho : Owns G p a (s.length + 1)) (hs : μ.cstring a s) : μ'.cstring a s := by
+  refine ⟨⟨hs.1.1, fun i hi => ?_⟩, ?_, hs.2.2⟩
+  · rw [h _ (ho i hi)]; exact hs.1.2 i hi
+  · have := h.loadList ho (a := a) (j := 0) (m := s.length + 1) (by omega)
+    simp only [BitVec.add_zero] at this; rw [this]; exact hs.2.1
+
+theorem NameOk.frame {μ μ' : Mem} {G : Ghost} {p nm : Addr} (h : Same G p μ μ') :
+    NameOk μ G p nm → NameOk μ' G p nm
+  | ⟨s, .inl ⟨ho, hs⟩⟩ => ⟨s, .inl ⟨ho, h.cstring ho hs⟩⟩
+  | ⟨s, .inr hr⟩ => ⟨s, .inr hr⟩
 
 theorem ObjOk.frame {μ μ' : Mem} {G : Ghost} {p : Addr} (h : Same G p μ μ') :
     ∀ {k : Kind}, ObjOk μ G p k → ObjOk μ' G p k
@@ -181,13 +210,17 @@ theorem ObjOk.frame {μ μ' : Mem} {G : Ghost} {p : Addr} (h : Same G p μ μ') 
         rw [← ofNat_add_ofNat]; bv_omega
       rw [e] at this; rw [this]; exact hv
   | .fn, o => by
-    refine { o with ty := ?_ }
-    have := h.load o.own (a := p) (j := 0) (m := 4) (by omega)
-    simp only [BitVec.add_zero] at this; rw [this]; exact o.ty
+    refine { o with ty := ?_, name := ?_ }
+    · have := h.load o.own (a := p) (j := 0) (m := 4) (by omega)
+      simp only [BitVec.add_zero] at this; rw [this]; exact o.ty
+    · obtain ⟨nm, h1, h2⟩ := o.name
+      exact ⟨nm, by rw [← h1]; exact h.load o.own (j := 8) (by omega), h2.frame h⟩
   | .nat, o => by
-    refine { o with ty := ?_ }
-    have := h.load o.own (a := p) (j := 0) (m := 4) (by omega)
-    simp only [BitVec.add_zero] at this; rw [this]; exact o.ty
+    refine { o with ty := ?_, name := ?_ }
+    · have := h.load o.own (a := p) (j := 0) (m := 4) (by omega)
+      simp only [BitVec.add_zero] at this; rw [this]; exact o.ty
+    · obtain ⟨nm, h1, h2⟩ := o.name
+      exact ⟨nm, by rw [← h1]; exact h.load o.own (j := 8) (by omega), h2.frame h⟩
 
 /-- A memory change touching only bytes outside the heap (and possibly shrinking the
 free space to fresh-or-free bytes) keeps `HeapOk`. -/
