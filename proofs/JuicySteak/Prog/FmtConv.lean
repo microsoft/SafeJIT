@@ -672,6 +672,59 @@ theorem pB_c3e8 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
       all_goals first | exact hz.val C H hint (.inl rfl) | exact hz.val C H hint (.inr rfl)
   all_goals first | exact hz.val C H hint (.inl rfl) | exact hz.val C H hint (.inr rfl)
 
+macro "ldu_fin" C:term:max H:term:max hint:term:max hz:term:max hN:term:max : tactic => `(tactic| (
+  refine pB_c158 _ _ $C $H $hint _ (fun r h1 h2 h3 => ?_) (by reg_simp; rw [$(hz).2.1]) (by reg_simp; rw [$(hz).2.2.symm]) $hN
+  all_goals try (have := notin_hClob h1; simp only [updX, this, h2, h3, false_and, if_false]; exact $(hz).1 r h1)))
+
+set_option maxHeartbeats 8000000 in
+/-- `%u`/`%x`/`%X` without `h`: `ld` for `l`/`ll`/`z`, else `lwu`. -/
+theorem pB_c144 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
+    (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
+    (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
+    Wp n ⟨0x4000c144#64, z, f, ν, os⟩ := by
+  have hz0 := hz.z0 H
+  wp_step; wp_step; wp_step
+  pc_cases
+  · wp_step; wp_step
+    pc_cases
+    · wp_step; wp_step
+      ldu_fin C H hint hz hN
+      all_goals first | exact hz.val C H hint (.inl rfl) | exact hz.val C H hint (.inr rfl)
+    · wp_step; wp_step; wp_step
+      ldu_fin C H hint hz hN
+      all_goals first | exact hz.val C H hint (.inl rfl) | exact hz.val C H hint (.inr rfl)
+  · wp_step; wp_step
+    ldu_fin C H hint hz hN
+    all_goals first | exact hz.val C H hint (.inl rfl) | exact hz.val C H hint (.inr rfl)
+
+set_option maxHeartbeats 8000000 in
+/-- `%hu`/`%hhu` etc.: `lw`, zero-extend a half or a byte. -/
+theorem pB_c26c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
+    (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
+    (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
+    Wp n ⟨0x4000c26c#64, z, f, ν, os⟩ := by
+  have hz0 := hz.z0 H
+  wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  · wp_step; wp_step; wp_step
+    ldu_fin C H hint hz hN
+    all_goals first | exact hz.val C H hint (.inl rfl) | exact hz.val C H hint (.inr rfl)
+  · wp_step; wp_step; wp_step; wp_step
+    ldu_fin C H hint hz hN
+    all_goals first | exact hz.val C H hint (.inl rfl) | exact hz.val C H hint (.inr rfl)
+  all_goals first | exact hz.val C H hint (.inl rfl) | exact hz.val C H hint (.inr rfl)
+
+set_option maxHeartbeats 8000000 in
+/-- `%lu` etc.: `ld`. -/
+theorem pB_c2b0 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
+    (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
+    (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
+    Wp n ⟨0x4000c2b0#64, z, f, ν, os⟩ := by
+  have hz0 := hz.z0 H
+  wp_step; wp_step; wp_step; wp_step
+  ldu_fin C H hint hz hN
+  all_goals first | exact hz.val C H hint (.inl rfl) | exact hz.val C H hint (.inr rfl)
+
 end
 
 end JuicySteak.Image
