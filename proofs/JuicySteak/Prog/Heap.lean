@@ -54,10 +54,11 @@ theorem ValOk.mono {G G' : Ghost} (h : G.le G') {v : BitVec 64} (hv : ValOk G v)
 
 /-! ## Objects -/
 
-/-- A heap byte: mapped read-write, outside the free space `[c, e)` and the image. -/
+/-- A heap byte: mapped read-write, outside the free space `[c, e)` and the image, and
+in the user address space (so pointers fit the 48-bit payload of a tagged value). -/
 def HeapByte (μ : Mem) (c e a : Addr) : Prop :=
   (∃ cl, μ a = some cl ∧ cl.perm.r = true ∧ cl.perm.w = true) ∧ DataRange a 1 ∧ ¬ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat) ∧
-  (a.toNat < 0x40000000 ∨ stackTop.toNat ≤ a.toNat)
+  (a.toNat < 0x40000000 ∨ stackTop.toNat ≤ a.toNat) ∧ a.toNat < 2 ^ 38
 
 /-- `[a, a+n)` is owned by `p`. -/
 def Owns (G : Ghost) (p a : Addr) (n : Nat) : Prop := ∀ i < n, G.own (a + BitVec.ofNat 64 i) = some p
@@ -75,7 +76,8 @@ structure StrAt (μ : Mem) (G : Ghost) (p : Addr) (cs : List Byte) : Prop where
   own : Owns G p p (cs.length + 9)
   ty : μ.load p 4 = some (0 : BitVec 32)
   hlen : μ.load (p + 4#64) 4 = some (BitVec.ofNat 32 cs.length)
-  chars : μ.loadList (p + 8#64) (cs.length + 1) = some (cs ++ [0])
+  chars : μ.loadList (p + 8#64) cs.length = some cs
+  nul : μ.load (p + BitVec.ofNat 64 (8 + cs.length)) 1 = some (0 : BitVec 8)
 
 /-- `Array { u32 type = 1; u32 len; u32 cap; Value *data; }`; `data` is a `malloc`
 block of `8 * cap` bytes (with its header at `d - 16`) holding `len` valid values. -/
@@ -153,11 +155,12 @@ theorem Same.loadList {G : Ghost} {p a : Addr} {μ μ' : Mem} {n m : Nat} (h : S
 theorem ObjOk.frame {μ μ' : Mem} {G : Ghost} {p : Addr} (h : Same G p μ μ') :
     ∀ {k : Kind}, ObjOk μ G p k → ObjOk μ' G p k
   | .str cs, o => by
-    refine { o with ty := ?_, hlen := ?_, chars := ?_ }
+    refine { o with ty := ?_, hlen := ?_, chars := ?_, nul := ?_ }
     · have := h.load o.own (a := p) (j := 0) (m := 4) (by omega)
       simp only [BitVec.add_zero] at this; rw [this]; exact o.ty
     · rw [← o.hlen]; exact h.load o.own (j := 4) (by omega)
     · rw [← o.chars]; exact h.loadList o.own (j := 8) (by omega)
+    · rw [← o.nul]; exact h.load o.own (j := 8 + cs.length) (by omega)
   | .arr, ⟨len, cap, d, o⟩ => by
     refine ⟨len, cap, d, { o with ty := ?_, hlen := ?_, hcap := ?_, hd := ?_, dhdr := ?_, elems := ?_ }⟩
     · have := h.load o.own (a := p) (j := 0) (m := 4) (by omega)
@@ -206,17 +209,47 @@ theorem HeapOk.frame {μ μ' : Mem} {c e c' e' : Addr} {G : Ghost} {S : Addr →
   · rw [hb] at h1; cases h1
   · exact hce h1
 
+open Classical in
+/-- Record a new object of kind `k` at `p`. -/
+noncomputable def Ghost.setTy (G : Ghost) (p : Addr) (k : Kind) : Ghost :=
+  { G with ty := fun q => if q = p then some k else G.ty q }
+
+open Classical in
+theorem Ghost.setTy_self (G : Ghost) (p : Addr) (k : Kind) : (G.setTy p k).ty p = some k := by
+  simp [Ghost.setTy]
+
+open Classical in
+theorem Ghost.le_setTy {G : Ghost} {p : Addr} (k : Kind) (hp : G.ty p = none) : G.le (G.setTy p k) :=
+  ⟨fun q k' hq => by
+    show (if q = p then some k else G.ty q) = some k'
+    rw [if_neg (by rintro rfl; rw [hp] at hq; cases hq)]; exact hq, fun _ _ h => h⟩
+
+open Classical in
 theorem HeapOk.mono_ty {μ : Mem} {c e : Addr} {G : Ghost} (h : HeapOk μ c e G) {p : Addr} {k : Kind}
-    (hp : G.ty p = none) (ho : ObjOk μ G p k) :
-    HeapOk μ c e { G with ty := fun q => if q = p then some k else G.ty q } := by
-  have hle : G.le { G with ty := fun q => if q = p then some k else G.ty q } :=
-    ⟨fun q k' hq => by
-      show (if q = p then some k else G.ty q) = some k'
-      rw [if_neg (by rintro rfl; rw [hp] at hq; cases hq)]; exact hq, fun _ _ h => h⟩
+    (hp : G.ty p = none) (ho : ObjOk μ G p k) : HeapOk μ c e (G.setTy p k) := by
+  have hle := Ghost.le_setTy k hp
   refine ⟨h.own, fun q k' hq => ?_⟩
   by_cases e : q = p
-  · subst e; simp only [if_true, Option.some.injEq] at hq; subst hq; exact ho.mono hle
-  · simp only [if_neg e] at hq; exact (h.obj q k' hq).mono hle
+  · subst e; simp only [Ghost.setTy, if_true, Option.some.injEq] at hq; subst hq; exact ho.mono hle
+  · simp only [Ghost.setTy, if_neg e] at hq; exact (h.obj q k' hq).mono hle
+
+/-- An object owns its first byte. -/
+theorem ObjOk.self {μ : Mem} {G : Ghost} {p : Addr} : ∀ {k : Kind}, ObjOk μ G p k → G.own p = some p
+  | .str _, o => by simpa using o.own 0 (by omega)
+  | .arr, ⟨_, _, _, o⟩ => by simpa using o.own 0 (by omega)
+  | .fn, o => by simpa using o.own 0 (by omega)
+  | .nat, o => by simpa using o.own 0 (by omega)
+
+/-- Fresh or free memory holds no object. -/
+theorem HeapOk.ty_fresh {μ : Mem} {c e : Addr} {G : Ghost} (h : HeapOk μ c e G) {p : Addr}
+    (hp : μ p = none ∨ (c.toNat ≤ p.toNat ∧ p.toNat < e.toNat)) : G.ty p = none := by
+  cases hk : G.ty p with
+  | none => rfl
+  | some k =>
+    obtain ⟨⟨cl, hcl, -⟩, -, hce, -⟩ := h.own p p (h.obj p k hk).self
+    rcases hp with h1 | h1
+    · rw [h1] at hcl; cases hcl
+    · exact absurd h1 hce
 
 /-- Owned bytes lie outside the image and the stack. -/
 theorem HeapOk.unowned {μ : Mem} {c e : Addr} {G : Ghost} (h : HeapOk μ c e G) {a : Addr}
@@ -322,8 +355,73 @@ theorem HeapOk.alloc {μ μ' : Mem} {sp : Addr} {d : Nat} {c e c' e' p : Addr} {
       · subst h1; omega
       · bv_omega
       · bv_omega
-    · have ho := hB.out; have hlo := hB.lo
+    · have ho := hB.out; have hlo := hB.lo; have ht := hB.top
       rw [show stackTop.toNat = 0x44030ec0 from rfl] at ho ⊢
-      bv_omega
+      constructor <;> bv_omega
+
+/-! ## Writing fresh blocks -/
+
+theorem Block.fresh' {μ μ' : Mem} {c e c' e' p : Addr} {n : Nat} (hB : Block μ μ' c e c' e' p n)
+    {a : Addr} (ha : InR (p - 16) (n + 16) a) :
+    μ a = none ∨ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat) := by
+  have := hB.fresh (a.toNat - (p - 16).toNat) (by unfold InR at ha; omega)
+  rwa [show p - 16 + BitVec.ofNat 64 (a.toNat - (p - 16).toNat) = a by unfold InR at ha; bv_omega] at this
+
+/-- The engine may write a fresh block without disturbing `World`. -/
+theorem Block.engineSafe {μ μ' : Mem} {c e c' e' p : Addr} {n : Nat} (hB : Block μ μ' c e c' e' p n)
+    {a : Addr} (ha : InR (p - 16) (n + 16) a) : EngineSafe c' e' a := by
+  have ho := hB.out; have hap := hB.apart; have hlo := hB.lo; have hr := hB.range.lt
+  unfold InR at ha
+  rw [show stackTop.toNat = 0x44030ec0 from rfl] at ho
+  right; right; right; right
+  refine ⟨?_, fun hc => ?_⟩
+  · rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · rcases hap with h1 | h1 | h1
+    · subst h1; omega
+    · bv_omega
+    · bv_omega
+
+/-- Writes to a freshly allocated block stay within the allocation footprint. -/
+theorem APost.frame_block {μ μ' μ'' : Mem} {sp : Addr} {d : Nat} {c e c' e' p : Addr} {n : Nat}
+    (hA : APost μ μ' sp d c e c' e' n p) (hF : Frame μ' μ'' (InR (p - 16) (n + 16))) :
+    Frame μ μ'' (AFoot sp d c e) := by
+  intro a cl ha hS
+  refine hF a cl (hA.frame a cl ha hS) fun hb => ?_
+  rcases hA.block.fresh' hb with h1 | h1
+  · rw [ha] at h1; cases h1
+  · exact hS (.inr (.inr h1))
+
+theorem disjoint_of_ne {a b : Addr} {n : Nat} (ha : DataRange a n) (hb : DataRange b n)
+    (h : ∀ i < n, ∀ j < n, a + BitVec.ofNat 64 i ≠ b + BitVec.ofNat 64 j) : Disjoint a n b n := by
+  have h1 := ha.lt; have h2 := hb.lt
+  unfold Disjoint
+  by_cases hn : n = 0
+  · omega
+  by_cases hab : a.toNat ≤ b.toNat
+  · by_cases hlt : b.toNat < a.toNat + n
+    · exact absurd (by bv_omega) (h (b.toNat - a.toNat) (by omega) 0 (by omega))
+    · omega
+  · by_cases hlt : a.toNat < b.toNat + n
+    · exact absurd (by bv_omega) (h 0 (by omega) (a.toNat - b.toNat) (by omega))
+    · omega
+
+def objTag : BitVec 64 := 0xFFFC000000000000#64
+
+/-- Objects live below `2^38`. -/
+theorem HeapOk.ptr_lt {μ : Mem} {c e : Addr} {G : Ghost} (h : HeapOk μ c e G) {p : Addr} {k : Kind}
+    (hk : G.ty p = some k) : p.toNat < 2 ^ 38 :=
+  (h.own p p (h.obj p k hk).self).2.2.2.2
+
+theorem objTag_shr {p : BitVec 64} (hp : p < 0x4000000000#64) : (p ||| objTag) >>> 48 = 0xFFFC#64 := by
+  unfold objTag; bv_decide
+
+theorem objTag_mask {p : BitVec 64} (hp : p < 0x4000000000#64) : (p ||| objTag) &&& ptrMask = p := by
+  unfold objTag ptrMask; bv_decide
+
+/-- Tagging an object pointer gives a valid object value. -/
+theorem IsObjK.tag {μ : Mem} {c e : Addr} {G : Ghost} (h : HeapOk μ c e G) {p : Addr} {k : Kind}
+    (hk : G.ty p = some k) : IsObjK G (p ||| objTag) k := by
+  have hp : p < 0x4000000000#64 := by have := h.ptr_lt hk; bv_omega
+  exact ⟨objTag_shr hp, by rw [objTag_mask hp]; exact hk⟩
 
 end JuicySteak.Image

@@ -52,3 +52,4 @@ import JuicySteak.Prog.Math
 import JuicySteak.Prog.Perror
 import JuicySteak.Prog.Runtime
 import JuicySteak.Prog.Heap
+import JuicySteak.Prog.Str

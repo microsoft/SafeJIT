@@ -29,6 +29,8 @@ structure AllocInv (μ : Mem) (c e : Addr) : Prop where
   range : DataRange c (e.toNat - c.toNat)
   out : e.toNat ≤ 0x40000000 ∨ stackTop.toNat ≤ c.toNat
   zero : ∀ i < e.toNat - c.toNat, μ (c + BitVec.ofNat 64 i) = some ⟨heapPerm, 0⟩
+  /-- the arena lies in the user address space (from `mmap`) -/
+  top : e.toNat ≤ 2 ^ 38
 
 /-- The bytes `malloc` may change: its stack frame below `sp`, the globals `end`, `cur`
 and `errno`, and the allocator's free space `[c, e)`. -/
@@ -50,6 +52,8 @@ structure Block (μ μ' : Mem) (c e c' e' : Addr) (p : Addr) (n : Nat) : Prop wh
   apart : c' = e' ∨ e'.toNat ≤ (p - 16).toNat ∨ p.toNat + n ≤ c'.toNat
   /-- and lies outside the image and the stack -/
   out : p.toNat + n ≤ 0x40000000 ∨ stackTop.toNat ≤ (p - 16).toNat
+  /-- and in the user address space -/
+  top : p.toNat + n ≤ 2 ^ 38
 
 /-- The state after `malloc(n)` returned `p`. -/
 structure MallocPost (μ μ' : Mem) (sp c e c' e' : Addr) (n : Nat) (p : Addr) : Prop where
@@ -156,6 +160,7 @@ theorem AllocInv.frame {μ μ' : Mem} {c e : Addr} {T : Addr → Prop} (hA : All
   out := hA.out
   zero i hi := hf _ _ (hA.zero i hi) fun hTa => (hT _ hTa (by simp [hA.zero i hi])).2 (by
     have := hA.le; have := hA.range.lt; bv_omega)
+  top := hA.top
 
 /-- Assemble `MallocPost` from a frame including fresh bytes. -/
 theorem post_of {μ μ' : Mem} {sp c e c' e' p : Addr} {n : Nat} (hA : AllocInv μ c e)
@@ -222,7 +227,7 @@ theorem fast_post {μ μ1 : Mem} {sp c e need w : Addr} (hA : AllocInv μ c e)
     intro i hi1 hi2
     rw [store_apply_out (by in_range), store_apply_out (by in_range)]
     exact hF _ _ (hA.zero i hi2) (by unfold InR; bv_omega)
-  refine post_of hA hD htext hsp hF' hK' ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
+  refine post_of hA hD htext hsp hF' hK' ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
   · rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega)]
     exact load_store_eq _ rfl (by can_any hD1)
   · rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega),
@@ -235,6 +240,7 @@ theorem fast_post {μ μ1 : Mem} {sp c e need w : Addr} (hA : AllocInv μ c e)
   · intro i hi
     rw [show need + c + BitVec.ofNat 64 i = c + BitVec.ofNat 64 (need.toNat + i) by bv_omega]
     exact hzero _ (by omega) (by bv_omega)
+  · exact hA.top
   · intro i hi; right; bv_omega
   · bv_omega
   · rw [show c + 16 - 16 = c by bv_omega]
@@ -250,6 +256,7 @@ theorem fast_post {μ μ1 : Mem} {sp c e need w : Addr} (hA : AllocInv μ c e)
   · intro i hi; right; bv_omega
   · right; right; bv_omega
   · bv_omega
+  · have := hA.top; bv_omega
 
 theorem RW_mapZero {μ : Mem} {b : Addr} {L : Nat} (h : DataRange b L) :
     RW (μ.mapZero b L heapPerm) b L := by
@@ -327,7 +334,7 @@ theorem big_post {μ μ1 : Mem} {sp c e base w : Addr} {L : Nat} (hA : AllocInv 
     (hK.trans (keepPerm_mapZero _ hfr.2.2.1)).trans (keepPerm_store _ _ _ _)
   have hZ := zero_post (n := 0) hA hD htext hsp hFT hK'
   refine post_of hA hD htext hsp (hZ.frame.mono fun _ h => .inl h) hK' hZ.inv hZ.shrink
-    (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
+    (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
   · bv_omega
   · rw [show base + 16 - 16 = base by bv_omega]; unfold DataRange at hR ⊢; omega
   · bv_omega
@@ -343,6 +350,7 @@ theorem big_post {μ μ1 : Mem} {sp c e base w : Addr} {L : Nat} (hA : AllocInv 
     · exact .inl h
     · exact .inr (.inl (by rw [show base + 16 - 16 = base by bv_omega]; exact h))
     · exact .inr (.inr (by bv_omega))
+  · bv_omega
   · bv_omega
 
 /-- An exhausted arena: a fresh 64 MiB arena replaces it. -/
@@ -385,7 +393,7 @@ theorem refill_post {μ μ1 : Mem} {sp c e base need w : Addr} (hA : AllocInv μ
     intro i hi1 hi2
     rw [store_apply_out (by in_range), store_apply_out (by in_range), store_apply_out (by in_range),
       mapZero_apply_in (by in_range)]
-  refine post_of hA hD htext hsp hF' hK' ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
+  refine post_of hA hD htext hsp hF' hK' ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ (.inr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)
   · rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega)]
     exact load_store_eq _ rfl (by can_any hD2)
   · rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega),
@@ -398,6 +406,7 @@ theorem refill_post {μ μ1 : Mem} {sp c e base need w : Addr} (hA : AllocInv μ
   · intro i hi
     rw [show need + base + BitVec.ofNat 64 i = base + BitVec.ofNat 64 (need.toNat + i) by bv_omega]
     exact hzero _ (by omega) (by bv_omega)
+  · bv_omega
   · intro i hi; left
     rw [show need + base + BitVec.ofNat 64 i = base + BitVec.ofNat 64 (need.toNat + i) by bv_omega]
     exact hfree.2 _ (by bv_omega)
@@ -415,6 +424,7 @@ theorem refill_post {μ μ1 : Mem} {sp c e base need w : Addr} (hA : AllocInv μ
   · intro i hi; left
     rw [show base + 16 - 16 = base by bv_omega]; exact hfree.2 i (by omega)
   · right; right; bv_omega
+  · bv_omega
   · bv_omega
 
 theorem text_frame {μ μ1 : Mem} {sp : Addr} (htext : textSegment.loaded μ) (hsp : MallocSp sp)
