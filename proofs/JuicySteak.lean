@@ -43,3 +43,4 @@ import JuicySteak.Prog.FmtDir
 import JuicySteak.Prog.FmtConv
 import JuicySteak.Prog.FmtTbl
 import JuicySteak.Prog.FmtDisp
+import JuicySteak.Prog.FmtStep
