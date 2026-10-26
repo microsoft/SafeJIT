@@ -41,6 +41,29 @@ theorem sext_dec0 :
     BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 0) - 1#32) = 18446744073709551615#64 := by
   decide
 
+theorem tie_len (a b : Nat) (h1 : b + 3 ≤ a) (h2 : a < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.signExtend 64
+      (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 a) - BitVec.extractLsb' 0 32 (BitVec.ofNat 64 b)) +
+        18446744073709551613#64)) <<< 32#6 >>> 32#6 = BitVec.ofNat 64 (a - b - 3) := by
+  have e1 : (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 a) - BitVec.extractLsb' 0 32 (BitVec.ofNat 64 b)).toNat =
+      a - b := by
+    simp [BitVec.toNat_sub]; omega
+  rw [sext32_lt (k := BitVec.extractLsb' 0 32 (BitVec.ofNat 64 a) - BitVec.extractLsb' 0 32 (BitVec.ofNat 64 b))
+    (by rw [e1]; omega), e1]
+  have e2 : BitVec.ofNat 64 (a - b) + 18446744073709551613#64 = BitVec.ofNat 64 (a - b - 3) := by bv_omega
+  have e3 : (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (a - b - 3))).toNat = a - b - 3 := by simp; omega
+  rw [e2, sext32_lt (by rw [e3]; omega), e3]
+  apply BitVec.eq_of_toNat_eq
+  simp [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
+  rw [Nat.mod_eq_of_lt (by omega : a - b - 3 < 2 ^ 64)]; omega
+
+theorem sext_add (p c : Nat) (h : p + c < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 p + BitVec.ofNat 64 c)) =
+      BitVec.ofNat 64 (p + c) := by
+  have : BitVec.ofNat 64 p + BitVec.ofNat 64 c = BitVec.ofNat 64 (p + c) := by bv_omega
+  have h2 : (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (p + c))).toNat = p + c := by simp; omega
+  rw [this, sext32_lt (by rw [h2]; omega), h2]
+
 /-! ## `%e`: `fmt_e` -/
 
 /-- `fmt_e`'s stack pointer `x 2 - 944`. -/
@@ -2161,5 +2184,162 @@ theorem e_up (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : B
       intro ν1 T1
       exact e_b968 n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd neg hneg _ ν1 os
         (by tpre T1, T1.P, T1.h840) (by reg_eq hy20) (by reg_eq hy9) hb
+
+/-- Load `prec` from `0(sp)`. -/
+theorem ECtx.precAcc {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
+    {acc0 : List Byte} {E : Nat} {r10 : BitVec 64} (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) :
+    DataAddr (esp x) 8 ∧ (∃ v, ν.load (esp x) 8 = some v) ∧ ν.readable (esp x) 8 := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hal := C.spAl
+  have hA := RW.access (C.D.keep P.K) (b := esp x) (m := 8) (by unfold dataLo; bv_omega)
+    (by unfold dataLo dataLen; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+  exact ⟨hA.1, ⟨_, P.prec⟩, hA.2.1⟩
+
+set_option maxHeartbeats 4000000 in
+/-- Round up: `b92c` sets up the carry loop. -/
+theorem e_b92c (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p nd : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780)
+    (neg : Nat) (hneg : neg ≤ 1) (y : Nat → BitVec 64) (ν : Mem) (os : OS)
+    (T : TPre x s μ os0 zero pv acc0 p neg y ν os) (hy20 : y 20 = BitVec.ofNat 64 nd)
+    (hy9 : y 9 = eStatic)
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E) (hy16 : y 16 = edig) (hp1 : p < 780) :
+    Wp n ⟨0x4000b92c#64, y, f, ν, os⟩ := by
+  wp_step
+  rotate_left
+  · rw [T.y2]; exact C.precAcc T.P
+  rw [T.y2, T.P.prec]; simp only [Option.getD_some]
+  wp_step; wp_step; wp_step; wp_step
+  exact e_up n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd neg hneg hb p _ ν os hp1
+    (by tpre T, T.P, T.h840) (by reg_eq hy20) (by reg_eq hy9) (by reg_simp; exact hpv)
+    (by reg_simp; rw [hy16, hpv]) (by reg_simp; rw [T.y0]; rfl) (by reg_simp; rw [T.y0]; rfl)
+
+set_option maxHeartbeats 8000000 in
+/-- The sticky-digit scan at `ba30` (round half to even): `a4 |= edig[i] != 0` for `i` in `[q+2, K)`. -/
+theorem e_tie (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p nd : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780)
+    (neg : Nat) (hneg : neg ≤ 1) (hp1 : p < 780) (K : Nat) (hK : K ≤ 780)
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E) :
+    ∀ m q y ν os, q + 3 + m = K → TPre x s μ os0 zero pv acc0 p neg y ν os →
+      y 20 = BitVec.ofNat 64 nd → y 9 = eStatic → y 16 = edig → y 13 = edig + BitVec.ofNat 64 q →
+      y 12 = edig + BitVec.ofNat 64 (K - 2) → Wp n ⟨0x4000ba30#64, y, f, ν, os⟩ := by
+  intro m
+  induction m with
+  | zero =>
+    intro q y ν os hq T hy20 hy9 hy16 hy13 hy12
+    have hD' := C.D.keep T.P.K
+    have hR := hD'.sub (b := edig) (m := 780) (by unfold dataLo; decide) (by unfold dataLo dataLen; decide)
+    have hRi := readable_byte hR.1 hR.2.1 (i := q + 2) (by omega)
+    have ha : y 13 + 2#64 = edig + BitVec.ofNat 64 (q + 2) := by rw [hy13]; bv_omega
+    wp_step
+    rotate_left
+    · rw [ha]; exact hRi
+    obtain ⟨v, hv⟩ := hRi.2.1
+    rw [ha, hv]; simp only [Option.getD_some]
+    wp_step; wp_step; wp_step; wp_step; wp_step
+    pc_cases
+    ·
+      exfalso; (try reg_simp at hpc); rw [hy12, hy13] at hpc; apply hpc; bv_omega
+    · wp_step
+      pc_cases hz
+      · exact e_b92c n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd neg hneg _ ν os
+          (by tpre T, T.P, T.h840) (by reg_eq hy20) (by reg_eq hy9) hb (by reg_eq hy16) hp1
+      · wp_step
+        exact e_b968 n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd neg hneg _ ν os
+          (by tpre T, T.P, T.h840) (by reg_eq hy20) (by reg_eq hy9) hb
+  | succ m ih =>
+    intro q y ν os hq T hy20 hy9 hy16 hy13 hy12
+    have hD' := C.D.keep T.P.K
+    have hR := hD'.sub (b := edig) (m := 780) (by unfold dataLo; decide) (by unfold dataLo dataLen; decide)
+    have hRi := readable_byte hR.1 hR.2.1 (i := q + 2) (by omega)
+    have ha : y 13 + 2#64 = edig + BitVec.ofNat 64 (q + 2) := by rw [hy13]; bv_omega
+    wp_step
+    rotate_left
+    · rw [ha]; exact hRi
+    obtain ⟨v, hv⟩ := hRi.2.1
+    rw [ha, hv]; simp only [Option.getD_some]
+    wp_step; wp_step; wp_step; wp_step; wp_step
+    pc_cases
+    ·
+      exact ih (q + 1) _ ν os (by omega) (by tpre T, T.P, T.h840) (by reg_eq hy20) (by reg_eq hy9)
+        (by reg_eq hy16) (by reg_simp; rw [hy13]; bv_omega) (by reg_eq hy12)
+    · wp_step
+      exfalso; (try reg_simp at hpc); rw [hy12, hy13] at hpc; apply hpc; bv_omega
+
+set_option maxHeartbeats 8000000 in
+/-- Rounding at `b910` (when `prec + 1 < K` digits were produced): look at `edig[prec+1]`. -/
+theorem e_b910 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p : Nat) (hpv : pv = BitVec.ofNat 64 p)
+    (neg : Nat) (hneg : neg ≤ 1) (K : Nat) (hK : K ≤ 780) (hpK : p + 1 < K)
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS) (T : TPre x s μ os0 zero pv acc0 p neg y ν os)
+    (hy9 : y 9 = eStatic) (hy16 : y 16 = edig) (hy12 : y 12 = BitVec.ofNat 64 K)
+    (hy13 : y 13 = BitVec.ofNat 64 K) :
+    Wp n ⟨0x4000b910#64, y, f, ν, os⟩ := by
+  have hp : p < 2 ^ 32 := by omega
+  have hD' := C.D.keep T.P.K
+  have hR := hD'.sub (b := edig) (m := 780) (by unfold dataLo; decide) (by unfold dataLo dataLen; decide)
+  wp_step
+  rotate_left
+  · rw [T.y2]; exact C.precAcc T.P
+  rw [T.y2, T.P.prec, hpv]; simp only [Option.getD_some]
+  wp_step; wp_step
+  have hR1 := readable_byte hR.1 hR.2.1 (i := p + 1) (by omega)
+  have hs : BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 p + 1#64)) = BitVec.ofNat 64 (p + 1) := by
+    have : BitVec.ofNat 64 p + 1#64 = BitVec.ofNat 64 (p + 1) := by bv_omega
+    have h2 : (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (p + 1))).toNat = p + 1 := by simp; omega
+    rw [this, sext32_lt (by rw [h2]; omega), h2]
+  rw [hs]
+  have ha : y 9 + BitVec.ofNat 64 (p + 1) + 520#64 = edig + BitVec.ofNat 64 (p + 1) := by
+    rw [hy9]; unfold eStatic; bv_omega
+  wp_step
+  rotate_left
+  · rw [ha]; exact hR1
+  obtain ⟨v, hv⟩ := hR1.2.1
+  rw [ha, hv]; simp only [Option.getD_some]
+  wp_step; wp_step
+  pc_cases
+  · have hR0 := readable_byte hR.1 hR.2.1 (i := p) (by omega)
+    have ha0 : y 9 + BitVec.ofNat 64 p + 520#64 = edig + BitVec.ofNat 64 p := by
+      rw [hy9]; unfold eStatic; bv_omega
+    wp_step
+    rotate_left
+    · rw [T.y2]; exact C.precAcc T.P
+    rw [T.y2, T.P.prec, hpv]; simp only [Option.getD_some]
+    wp_step
+    wp_step
+    rotate_left
+    · rw [ha0]; exact hR0
+    obtain ⟨v0, hv0⟩ := hR0.2.1
+    rw [ha0, hv0]; simp only [Option.getD_some]
+    wp_step; wp_step; wp_step; wp_step
+    rw [sext_add p 2 (by omega), hy12, slt_small (by omega) (by omega)]
+    pc_cases
+    · wp_step
+      pc_cases
+      · exact e_b92c n x f s μ left width acc0 E C os0 zero pv k p (p + 1) hp hpv (by omega) neg hneg _ ν os
+          (by tpre T, T.P, T.h840) (by reg_simp) (by reg_eq hy9) hb (by reg_eq hy16) (by omega)
+      · wp_step
+        exact e_b968 n x f s μ left width acc0 E C os0 zero pv k p (p + 1) hp hpv (by omega) neg hneg _ ν os
+          (by tpre T, T.P, T.h840) (by reg_simp) (by reg_eq hy9) hb
+    · wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+      have hlt : p + 2 < K := by simpa using hpc
+      rw [hy13, tie_len K p (by omega) (by omega)]
+      exact e_tie n x f s μ left width acc0 E C os0 zero pv k p (p + 1) hp hpv (by omega) neg hneg (by omega)
+        K hK hb (K - p - 3) p _ ν os (by omega) (by tpre T, T.P, T.h840) (by reg_simp) (by reg_eq hy9)
+        (by reg_eq hy16) (by reg_simp; rw [hy16]) (by reg_simp; rw [hy16]; bv_omega)
+  · wp_step
+    pc_cases
+    · exact e_b968 n x f s μ left width acc0 E C os0 zero pv k p (p + 1) hp hpv (by omega) neg hneg _ ν os
+        (by tpre T, T.P, T.h840) (by reg_simp) (by reg_eq hy9) hb
+    · exact e_b92c n x f s μ left width acc0 E C os0 zero pv k p (p + 1) hp hpv (by omega) neg hneg _ ν os
+        (by tpre T, T.P, T.h840) (by reg_simp) (by reg_eq hy9) hb (by reg_eq hy16) (by omega)
 
 end JuicySteak.Image
