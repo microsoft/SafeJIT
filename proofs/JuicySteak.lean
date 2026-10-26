@@ -37,3 +37,4 @@ import JuicySteak.Prog.Strtol
 import JuicySteak.Prog.Stdio
 import JuicySteak.Prog.Bignum
 import JuicySteak.Prog.Fmt
+import JuicySteak.Prog.FmtE

@@ -1,0 +1,1767 @@
+import JuicySteak.Prog.Fmt
+import JuicySteak.Prog.Bignum
+namespace JuicySteak.Image
+open JuicySteak.Proc Mem
+
+theorem store_load_self {μ : Mem} {a : Addr} {n : Nat} {w : BitVec (8 * n)} (h : μ.load a n = some w) :
+    μ.store a n w = μ := by
+  funext x
+  unfold store
+  split
+  · rename_i hx
+    simp only [inRange, decide_eq_true_eq] at hx
+    obtain ⟨c, hc, hv⟩ := load_byte_val h _ hx
+    have hxa : a + BitVec.ofNat 64 (x - a).toNat = x := by
+      rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; bv_omega
+    rw [hxa] at hc; rw [hc]; simp only [Option.map_some, ← hv]
+  · rfl
+
+/-! ## `%e`: `fmt_e` -/
+
+/-- `fmt_e`'s stack pointer `x 2 - 944`. -/
+abbrev esp (x : Nat → BitVec 64) : Addr := x 2 + 18446744073709550672#64
+
+/-- `fmt_e`'s statics: the big integer `x` (516 bytes) and `edig` (780 bytes, at `+520`). -/
+def eStatic : Addr := 0x40030270#64
+
+/-- What `fmt_e` may write: its frame and those below, the sink, `spec->zero`, and its statics. -/
+def eFoot (sp spec : Addr) (s : Sink) (a : Addr) : Prop :=
+  InR (sp - 1072#64) 1072 a ∨ s.foot a ∨ InR (spec + 4#64) 4 a ∨ InR eStatic 1300 a
+
+/-- A bound on the length of `fmt_e`'s output. -/
+def eMax (width : BitVec 64) (prec : BitVec 32) : Nat := max width.toNat (14 + prec.toInt.toNat)
+
+/-- The continuation of `fmt_e`. -/
+def EK (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc : List Byte)
+    (width : BitVec 64) (prec : BitVec 32) : Prop :=
+  ∀ x' μ' os' out, Clobbers x x' callerSaved → Frame μ μ' (eFoot (x 2) (x 11) s) → KeepPerm μ μ' →
+    textSegment.loaded μ' → SinkOk μ' os' s (acc ++ out) → out.length ≤ eMax width prec →
+    os'.fs = os.fs → os'.fds = os.fds → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os'⟩
+
+/-- `fmt_e`'s saved-register slots (other than `s10`, `s11`). -/
+def eSaves : List (Nat × Nat) :=
+  [(936, 1), (928, 8), (920, 9), (912, 18), (904, 19), (896, 20), (888, 21), (880, 22), (872, 23),
+    (864, 24), (856, 25), (848, 26)]
+
+abbrev eClob : List Nat := callerSaved ++ [1, 2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25]
+
+/-- The fixed facts of a `fmt_e` call (entry memory `μ`). -/
+structure ECtx (x : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32) (width : BitVec 64)
+    (acc0 : List Byte) (E : Nat) : Prop where
+  x0 : x 0 = 0
+  D : RW μ dataLo dataLen
+  sp : SpOk 1072 (x 2)
+  ok : s.Ok (x 2)
+  o : x 10 = s.o
+  spRW : RW μ (x 11) 24
+  spAl : (x 11).toNat % 8 = 0
+  spA : s.Away (x 11) 24 (x 2)
+  spS : Disj (x 11) 24 eStatic 1300
+  stA : s.Away eStatic 1300 (x 2)
+  left : μ.load (x 11) 4 = some left
+  width : μ.load (x 11 + 8#64) 8 = some width
+  room : s.Room acc0 E
+
+/-- The state of `fmt_e`'s output phase: the sink holds `acc`. -/
+structure ESt (x : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (zero : BitVec 32) (pv : BitVec 64)
+    (acc : List Byte) (ν : Mem) (os : OS) : Prop where
+  F : Frame μ ν (eFoot (x 2) (x 11) s)
+  K : KeepPerm μ ν
+  text : textSegment.loaded ν
+  so : SinkOk ν os s acc
+  sv : ∀ p ∈ eSaves, ν.load (esp x + BitVec.ofNat 64 p.1) 8 = some (x p.2)
+  prec : ν.load (esp x) 8 = some pv
+  zero : ν.load (x 11 + 4#64) 4 = some zero
+  fs : os.fs = os0.fs
+  fds : os.fds = os0.fds
+
+/-- Reaching `fmt_e`'s epilogue with at most `E` bytes emitted. -/
+def EEnd (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (zero : BitVec 32) (pv : BitVec 64)
+    (acc0 : List Byte) (E : Nat) : Prop :=
+  ∀ y ν os acc, Clobbers x y eClob → y 2 = esp x → ESt x s μ os0 zero pv acc ν os →
+    acc0 <+: acc → acc.length ≤ acc0.length + E → Wp n ⟨0x4000b85c#64, y, f, ν, os⟩
+
+set_option maxHeartbeats 4000000 in
+theorem e_epi (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc0 : List Byte)
+    (left : BitVec 32) (width : BitVec 64) (prec : BitVec 32) (zero : BitVec 32) (pv : BitVec 64)
+    (C : ECtx x s μ left width acc0 (eMax width prec)) (k : EK n x f μ os s acc0 width prec) :
+    EEnd n x f s μ os zero pv acc0 (eMax width prec) := by
+  intro y ν os' acc hy hy2 P hpre hlen
+  obtain ⟨out, rfl⟩ := hpre
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K; unfold dataLo dataLen at hD'
+  have l1 : ν.load (x 2 + 18446744073709550672#64 + 936#64) 8 = some (x 1) := P.sv (936, 1) (by decide)
+  have l8 : ν.load (x 2 + 18446744073709550672#64 + 928#64) 8 = some (x 8) := P.sv (928, 8) (by decide)
+  have l9 : ν.load (x 2 + 18446744073709550672#64 + 920#64) 8 = some (x 9) := P.sv (920, 9) (by decide)
+  have l18 : ν.load (x 2 + 18446744073709550672#64 + 912#64) 8 = some (x 18) := P.sv (912, 18) (by decide)
+  have l19 : ν.load (x 2 + 18446744073709550672#64 + 904#64) 8 = some (x 19) := P.sv (904, 19) (by decide)
+  have l20 : ν.load (x 2 + 18446744073709550672#64 + 896#64) 8 = some (x 20) := P.sv (896, 20) (by decide)
+  have l21 : ν.load (x 2 + 18446744073709550672#64 + 888#64) 8 = some (x 21) := P.sv (888, 21) (by decide)
+  have l22 : ν.load (x 2 + 18446744073709550672#64 + 880#64) 8 = some (x 22) := P.sv (880, 22) (by decide)
+  have l23 : ν.load (x 2 + 18446744073709550672#64 + 872#64) 8 = some (x 23) := P.sv (872, 23) (by decide)
+  have l24 : ν.load (x 2 + 18446744073709550672#64 + 864#64) 8 = some (x 24) := P.sv (864, 24) (by decide)
+  have l25 : ν.load (x 2 + 18446744073709550672#64 + 856#64) 8 = some (x 25) := P.sv (856, 25) (by decide)
+  wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
+  rw [hy2]; simp only [l1, l8, l9, l18, l19, l20, l21, l22, l23, l24, l25, Option.getD_some]
+  wp_step; wp_step
+  refine k _ _ _ out (clobbers_restore hy ?_ (by clobbers)) P.F P.K P.text P.so (by rw [List.length_append] at hlen; omega) P.fs P.fds
+  intro j hj
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+  rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> reg_simp <;> first | (rw [hy2]; bv_omega) | rfl
+
+
+/-- Writes that keep the output-phase state: in `eFoot`, but not the saved slots, `prec`
+or `spec->zero`. -/
+def ESafe (x : Nat → BitVec 64) (s : Sink) (a : Addr) : Prop :=
+  eFoot (x 2) (x 11) s a ∧ ¬ InR (esp x + 848#64) 96 a ∧ ¬ InR (esp x) 8 a ∧ ¬ InR (x 11 + 4#64) 4 a
+
+
+namespace ECtx
+variable {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
+  {acc0 : List Byte} {E : Nat}
+
+theorem sp1 (C : ECtx x s μ left width acc0 E) : SpOk 128 (esp x) := by
+  have hsp' := C.sp; unfold SpOk at hsp' ⊢
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp' ⊢
+  bv_omega
+
+theorem ok1 (C : ECtx x s μ left width acc0 E) : s.Ok (esp x) := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  exact C.ok.mono (by bv_omega)
+
+
+theorem mod (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64} {acc acc' : List Byte} {ν ν' : Mem} {os os' : OS} {S : Addr → Prop}
+    (P : ESt x s μ os0 zero pv acc ν os) (hF : Frame ν ν' S) (hS : ∀ a, S a → ESafe x s a)
+    (hK : KeepPerm ν ν') (ht : textSegment.loaded ν') (hso : SinkOk ν' os' s acc')
+    (hfs : os'.fs = os.fs) (hfds : os'.fds = os.fds) : ESt x s μ os0 zero pv acc' ν' os' := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hsl := C.spRW.1.lt
+  refine ⟨P.F.trans (hF.mono fun a h => (hS a h).1), P.K.trans hK, ht, hso, fun p hp => ?_, ?_, ?_,
+    hfs.trans P.fs, hfds.trans P.fds⟩
+  · refine hF.load (P.sv p hp) fun i hi h => (hS _ h).2.1 ?_
+    simp only [eSaves, List.mem_cons, List.not_mem_nil, or_false] at hp
+    unfold InR
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> bv_omega
+  · exact hF.load P.prec fun i hi h => (hS _ h).2.2.1 (by unfold InR; bv_omega)
+  · exact hF.load P.zero fun i hi h => (hS _ h).2.2.2 (by unfold InR; bv_omega)
+
+
+/-- `out` called with `fmt_e`'s stack pointer. -/
+theorem safe_out (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : List Byte}
+    (hso : SinkOk ν os s acc) : ∀ a, outFoot (esp x) s a → ESafe x s a := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hOl := hso.1.1.1.lt
+  have hsl := C.spRW.1.lt
+  obtain ⟨-, ho, hfd, hb⟩ := C.ok
+  obtain ⟨sa1, sa2, sa3, sa4⟩ := C.spA
+  unfold AboveSp at ho sa1; unfold Disj at sa2
+  intro a h
+  unfold outFoot Sink.foot at h
+  rcases h with h | h | ⟨h0, h⟩ | ⟨h0, h⟩
+  · refine ⟨.inl ?_, ?_, ?_, ?_⟩ <;> unfold InR at * <;> bv_omega
+  · refine ⟨.inr (.inl (.inl h)), ?_, ?_, ?_⟩ <;> unfold InR at * <;> bv_omega
+  · have hf := (hso.1.2.2.1 h0).1; unfold FilePtr at hf
+    have := sa3 h0; unfold Disj at this
+    refine ⟨.inr (.inl (.inr (.inl ⟨h0, h⟩))), ?_, ?_, ?_⟩ <;> unfold InR at * <;> bv_omega
+  · have hB := ((hso.1.2.2.2 h0).2.2.1).1.lt
+    have := (hb h0).1; unfold AboveSp at this
+    have := sa4 h0; unfold Disj at this
+    refine ⟨.inr (.inl (.inr (.inr ⟨h0, h⟩))), ?_, ?_, ?_⟩ <;> unfold InR at * <;> bv_omega
+
+/-- `__stdio_write` called with `fmt_e`'s stack pointer. -/
+theorem safe_write (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : List Byte}
+    (hso : SinkOk ν os s acc) (h0 : s.fp ≠ 0) : ∀ a, writeFoot (esp x) s.fp a → ESafe x s a := by
+  intro a h
+  apply C.safe_out hso
+  unfold writeFoot at h; unfold outFoot Sink.foot
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rcases h with h | h
+  · left; unfold InR at *; bv_omega
+  · exact .inr (.inr (.inl ⟨h0, h⟩))
+
+/-- The store to `len`. -/
+theorem safe_len (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : List Byte}
+    (hso : SinkOk ν os s acc) : ∀ a, InR (s.o + 24#64) 8 a → ESafe x s a :=
+  fun a h => C.safe_out hso a (.inr (.inl h))
+
+/-- A store into the buffer. -/
+theorem safe_buf (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : List Byte}
+    (hso : SinkOk ν os s acc) (h0 : s.fp = 0) {j : Nat} (hj : j < s.lim) :
+    ∀ a, InR (s.buf + BitVec.ofNat 64 j) 1 a → ESafe x s a := by
+  intro a h
+  have hB := ((hso.1.2.2.2 h0).2.2.1).1.lt
+  exact C.safe_out hso a (.inr (.inr (.inr ⟨h0, by unfold InR at *; bv_omega⟩)))
+
+/-- A store into `fmt_e`'s locals `[sp + 16, sp + 848)`. -/
+theorem safe_stack (C : ECtx x s μ left width acc0 E) : ∀ a, InR (esp x + 16#64) 832 a → ESafe x s a := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hsl := C.spRW.1.lt
+  have sa1 := C.spA.1; unfold AboveSp at sa1
+  intro a h
+  refine ⟨.inl ?_, ?_, ?_, ?_⟩ <;> unfold InR at * <;> bv_omega
+
+end ECtx
+
+/-- `fmt_e`'s 32-byte chunk at `sp + 40` holds `c`. -/
+def EChunk (x : Nat → BitVec 64) (ν : Mem) (c : Byte) : Prop :=
+  ∀ j < 32, ν.load (esp x + 40#64 + BitVec.ofNat 64 j) 1 = some c
+
+set_option maxHeartbeats 4000000 in
+/-- The `fmt_e` pad loop at 0x4000bbf4. -/
+theorem e_pad_lpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (c : Byte) :
+    ∀ r y ν os acc, 0 < r → r < 2 ^ 64 → y 0 = 0 → y 9 = BitVec.ofNat 64 r → y 22 = esp x + 40#64 →
+      y 18 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x s μ os0 zero pv acc ν os →
+      EChunk x ν c →
+      (∀ y' ν' os', Clobbers y y' (callerSaved ++ [1, 9, 8]) → y' 9 = 0 →
+        ESt x s μ os0 zero pv (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
+        Wp n ⟨0x4000bc18#64, y', f, ν', os'⟩) →
+      Wp n ⟨0x4000bbf4#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hsp1 := C.sp1
+  have hs1 := C.ok1
+  intro r
+  induction r using Nat.strongRecOn with
+  | _ r ih =>
+  intro y ν os acc hr hrl hy0 hyR hy22 hyK hy24 hy2 hroom P hch k
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  have hsk := Sink.away_stack (X := x 2) (a := esp x + 40#64) (n := 32) C.ok (fun h0 => (P.so.1.2.2.1 h0).1)
+    (by bv_omega) (by bv_omega)
+  have hsk1 : s.Away (esp x + 40#64) 32 (esp x) := hsk.mono (by bv_omega)
+  have mid : ∀ (kk : Nat) (z : Nat → BitVec 64), kk = min r 32 → Clobbers y z (callerSaved ++ [1, 9, 8]) →
+      z 0 = 0 → z 2 = esp x → z 9 = y 9 → z 8 = BitVec.ofNat 64 kk → z 10 = s.o →
+      z 11 = esp x + 40#64 → Wp n ⟨0x4000bc08#64, z, f, ν, os⟩ := by
+    intro kk z hkk hz hz0 hz2 hzR hzC hz10 hz11
+    wp_step; wp_step; wp_step
+    refine out_spec' n _ f ν os (by reg_eq hz0) hD' P.text ?_ s ?_ acc P.so (by reg_eq hz10)
+      (List.replicate kk c) ?_ ?_ ?_ ?_ ?_
+    · reg_simp; rw [hz2]; exact hsp1
+    · reg_simp; rw [hz2]; exact hs1
+    · reg_simp; rw [List.length_replicate]; exact hzC
+    · reg_simp; rw [hz11]
+      have hR := hD'.sub (b := esp x + 40#64) (m := kk) (by unfold dataLo; bv_omega)
+        (by unfold dataLo dataLen; bv_omega)
+      refine ⟨by simpa using hR.1, by simpa using hR.2.1, fun i hi => ?_⟩
+      simp only [List.length_replicate] at hi
+      rw [hch i (by omega)]; simp [List.getD_eq_getElem?_getD, hi]
+    · reg_simp; rw [hz11, hz2, List.length_replicate]; exact hsk1.mono_n (by omega)
+    · exact hroom.mono (by simp only [List.length_replicate]; omega)
+    intro z2 ν2 os2 hc hF2 hK2 ht2 hso2 hfs2 hfds2
+    rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+    reg_simp
+    simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    reg_simp at hF2
+    rw [hz2] at hF2
+    have hOl := P.so.1.1.1.lt
+    have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+    have hch2 : EChunk x ν2 c := fun j hj => hF2.load (hch j hj) (fun i hi => by
+      have : i = 0 := by omega
+      subst this
+      simpa using hsk1.not_outFoot hsp1 (by bv_omega) hOl (fun h0 => (P.so.1.2.2.1 h0).1) j hj)
+    have hkr : kk ≤ r := by omega
+    have h8 : (BitVec.ofNat 64 r - BitVec.ofNat 64 kk : BitVec 64) = BitVec.ofNat 64 (r - kk) := by
+      apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]; omega
+    have hz22 : z 22 = esp x + 40#64 := (hz 22 (by decide)).trans hy22
+    have hzK : z 18 = 32#64 := (hz 18 (by decide)).trans hyK
+    have hz24 : z 24 = s.o := (hz 24 (by decide)).trans hy24
+    wp_step
+    pc_cases
+    · rw [hzR, hyR, hzC, h8] at hpc
+      have hrk : r - kk ≠ 0 := fun e => hpc (by rw [e]; rfl)
+      refine ih (r - kk) (by omega) _ ν2 os2 _ (by omega) (by omega) (by reg_simp; exact hz0)
+        (by reg_simp; rw [hzR, hyR, hzC, h8]) (by reg_simp; exact hz22) (by reg_simp; exact hzK)
+        (by reg_simp; exact hz24) (by reg_simp; exact hz2)
+        (hroom.mono (by simp only [List.length_append, List.length_replicate]; omega)) P2 hch2 ?_
+      intro y' ν' os' hc' h8' P' hch'
+      rw [List.append_assoc, replicate_split r kk c hkr] at P'
+      exact k y' ν' os' (Clobbers.trans (by clob hz) hc') h8' P' hch'
+    · rw [hzR, hyR, hzC, h8] at hpc
+      have hrk : r - kk = 0 := by
+        have := congrArg BitVec.toNat (Classical.not_not.mp hpc)
+        simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt (by omega)] at this; exact this
+      have hkr' : kk = r := by omega
+      subst hkr'
+      exact k _ ν2 os2 (by clob hz) (by reg_simp; rw [hzR, hyR, hzC, h8, hrk]; rfl) P2 hch2
+  wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  · exact mid r _ (by rw [hyR] at hpc; have := BitVec.not_lt.mp hpc; rw [BitVec.le_def] at this; simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt hrl] at this; omega) (by clob (fun _ _ => rfl)) (by reg_eq hy0) (by reg_eq hy2) (by reg_simp)
+      (by reg_simp; exact hyR) (by reg_eq hy24) (by reg_eq hy22)
+  · wp_step
+    exact mid 32 _ (by rw [hyR] at hpc; rw [BitVec.lt_def] at hpc; simp only [BitVec.toNat_ofNat] at hpc; rw [Nat.mod_eq_of_lt hrl] at hpc; omega) (by clob (fun _ _ => rfl)) (by reg_eq hy0) (by reg_eq hy2) (by reg_simp)
+      (by reg_simp; decide) (by reg_eq hy24) (by reg_eq hy22)
+
+
+set_option maxHeartbeats 4000000 in
+/-- The `fmt_e` pad loop at 0x4000bb80. -/
+theorem e_pad_zpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (c : Byte) :
+    ∀ r y ν os acc, 0 < r → r < 2 ^ 64 → y 0 = 0 → y 8 = BitVec.ofNat 64 r → y 22 = esp x + 40#64 →
+      y 20 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x s μ os0 zero pv acc ν os →
+      EChunk x ν c →
+      (∀ y' ν' os', Clobbers y y' (callerSaved ++ [1, 8, 19]) → y' 8 = 0 →
+        ESt x s μ os0 zero pv (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
+        Wp n ⟨0x4000bba4#64, y', f, ν', os'⟩) →
+      Wp n ⟨0x4000bb80#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hsp1 := C.sp1
+  have hs1 := C.ok1
+  intro r
+  induction r using Nat.strongRecOn with
+  | _ r ih =>
+  intro y ν os acc hr hrl hy0 hyR hy22 hyK hy24 hy2 hroom P hch k
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  have hsk := Sink.away_stack (X := x 2) (a := esp x + 40#64) (n := 32) C.ok (fun h0 => (P.so.1.2.2.1 h0).1)
+    (by bv_omega) (by bv_omega)
+  have hsk1 : s.Away (esp x + 40#64) 32 (esp x) := hsk.mono (by bv_omega)
+  have mid : ∀ (kk : Nat) (z : Nat → BitVec 64), kk = min r 32 → Clobbers y z (callerSaved ++ [1, 8, 19]) →
+      z 0 = 0 → z 2 = esp x → z 8 = y 8 → z 19 = BitVec.ofNat 64 kk → z 10 = s.o →
+      z 11 = esp x + 40#64 → Wp n ⟨0x4000bb94#64, z, f, ν, os⟩ := by
+    intro kk z hkk hz hz0 hz2 hzR hzC hz10 hz11
+    wp_step; wp_step; wp_step
+    refine out_spec' n _ f ν os (by reg_eq hz0) hD' P.text ?_ s ?_ acc P.so (by reg_eq hz10)
+      (List.replicate kk c) ?_ ?_ ?_ ?_ ?_
+    · reg_simp; rw [hz2]; exact hsp1
+    · reg_simp; rw [hz2]; exact hs1
+    · reg_simp; rw [List.length_replicate]; exact hzC
+    · reg_simp; rw [hz11]
+      have hR := hD'.sub (b := esp x + 40#64) (m := kk) (by unfold dataLo; bv_omega)
+        (by unfold dataLo dataLen; bv_omega)
+      refine ⟨by simpa using hR.1, by simpa using hR.2.1, fun i hi => ?_⟩
+      simp only [List.length_replicate] at hi
+      rw [hch i (by omega)]; simp [List.getD_eq_getElem?_getD, hi]
+    · reg_simp; rw [hz11, hz2, List.length_replicate]; exact hsk1.mono_n (by omega)
+    · exact hroom.mono (by simp only [List.length_replicate]; omega)
+    intro z2 ν2 os2 hc hF2 hK2 ht2 hso2 hfs2 hfds2
+    rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+    reg_simp
+    simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    reg_simp at hF2
+    rw [hz2] at hF2
+    have hOl := P.so.1.1.1.lt
+    have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+    have hch2 : EChunk x ν2 c := fun j hj => hF2.load (hch j hj) (fun i hi => by
+      have : i = 0 := by omega
+      subst this
+      simpa using hsk1.not_outFoot hsp1 (by bv_omega) hOl (fun h0 => (P.so.1.2.2.1 h0).1) j hj)
+    have hkr : kk ≤ r := by omega
+    have h8 : (BitVec.ofNat 64 r - BitVec.ofNat 64 kk : BitVec 64) = BitVec.ofNat 64 (r - kk) := by
+      apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]; omega
+    have hz22 : z 22 = esp x + 40#64 := (hz 22 (by decide)).trans hy22
+    have hzK : z 20 = 32#64 := (hz 20 (by decide)).trans hyK
+    have hz24 : z 24 = s.o := (hz 24 (by decide)).trans hy24
+    wp_step
+    pc_cases
+    · rw [hzR, hyR, hzC, h8] at hpc
+      have hrk : r - kk ≠ 0 := fun e => hpc (by rw [e]; rfl)
+      refine ih (r - kk) (by omega) _ ν2 os2 _ (by omega) (by omega) (by reg_simp; exact hz0)
+        (by reg_simp; rw [hzR, hyR, hzC, h8]) (by reg_simp; exact hz22) (by reg_simp; exact hzK)
+        (by reg_simp; exact hz24) (by reg_simp; exact hz2)
+        (hroom.mono (by simp only [List.length_append, List.length_replicate]; omega)) P2 hch2 ?_
+      intro y' ν' os' hc' h8' P' hch'
+      rw [List.append_assoc, replicate_split r kk c hkr] at P'
+      exact k y' ν' os' (Clobbers.trans (by clob hz) hc') h8' P' hch'
+    · rw [hzR, hyR, hzC, h8] at hpc
+      have hrk : r - kk = 0 := by
+        have := congrArg BitVec.toNat (Classical.not_not.mp hpc)
+        simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt (by omega)] at this; exact this
+      have hkr' : kk = r := by omega
+      subst hkr'
+      exact k _ ν2 os2 (by clob hz) (by reg_simp; rw [hzR, hyR, hzC, h8, hrk]; rfl) P2 hch2
+  wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  · exact mid r _ (by rw [hyR] at hpc; have := BitVec.not_lt.mp hpc; rw [BitVec.le_def] at this; simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt hrl] at this; omega) (by clob (fun _ _ => rfl)) (by reg_eq hy0) (by reg_eq hy2) (by reg_simp)
+      (by reg_simp; exact hyR) (by reg_eq hy24) (by reg_eq hy22)
+  · wp_step
+    exact mid 32 _ (by rw [hyR] at hpc; rw [BitVec.lt_def] at hpc; simp only [BitVec.toNat_ofNat] at hpc; rw [Nat.mod_eq_of_lt hrl] at hpc; omega) (by clob (fun _ _ => rfl)) (by reg_eq hy0) (by reg_eq hy2) (by reg_simp)
+      (by reg_simp; decide) (by reg_eq hy24) (by reg_eq hy22)
+
+set_option maxHeartbeats 4000000 in
+/-- The `fmt_e` pad loop at 0x4000bc64. -/
+theorem e_pad_sfill (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (c : Byte) :
+    ∀ r y ν os acc, 0 < r → r < 2 ^ 64 → y 0 = 0 → y 19 = BitVec.ofNat 64 r → y 22 = esp x + 40#64 →
+      y 26 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x s μ os0 zero pv acc ν os →
+      EChunk x ν c →
+      (∀ y' ν' os', Clobbers y y' (callerSaved ++ [1, 19, 25]) → y' 19 = 0 →
+        ESt x s μ os0 zero pv (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
+        Wp n ⟨0x4000bc88#64, y', f, ν', os'⟩) →
+      Wp n ⟨0x4000bc64#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hsp1 := C.sp1
+  have hs1 := C.ok1
+  intro r
+  induction r using Nat.strongRecOn with
+  | _ r ih =>
+  intro y ν os acc hr hrl hy0 hyR hy22 hyK hy24 hy2 hroom P hch k
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  have hsk := Sink.away_stack (X := x 2) (a := esp x + 40#64) (n := 32) C.ok (fun h0 => (P.so.1.2.2.1 h0).1)
+    (by bv_omega) (by bv_omega)
+  have hsk1 : s.Away (esp x + 40#64) 32 (esp x) := hsk.mono (by bv_omega)
+  have mid : ∀ (kk : Nat) (z : Nat → BitVec 64), kk = min r 32 → Clobbers y z (callerSaved ++ [1, 19, 25]) →
+      z 0 = 0 → z 2 = esp x → z 19 = y 19 → z 25 = BitVec.ofNat 64 kk → z 10 = s.o →
+      z 11 = esp x + 40#64 → Wp n ⟨0x4000bc78#64, z, f, ν, os⟩ := by
+    intro kk z hkk hz hz0 hz2 hzR hzC hz10 hz11
+    wp_step; wp_step; wp_step
+    refine out_spec' n _ f ν os (by reg_eq hz0) hD' P.text ?_ s ?_ acc P.so (by reg_eq hz10)
+      (List.replicate kk c) ?_ ?_ ?_ ?_ ?_
+    · reg_simp; rw [hz2]; exact hsp1
+    · reg_simp; rw [hz2]; exact hs1
+    · reg_simp; rw [List.length_replicate]; exact hzC
+    · reg_simp; rw [hz11]
+      have hR := hD'.sub (b := esp x + 40#64) (m := kk) (by unfold dataLo; bv_omega)
+        (by unfold dataLo dataLen; bv_omega)
+      refine ⟨by simpa using hR.1, by simpa using hR.2.1, fun i hi => ?_⟩
+      simp only [List.length_replicate] at hi
+      rw [hch i (by omega)]; simp [List.getD_eq_getElem?_getD, hi]
+    · reg_simp; rw [hz11, hz2, List.length_replicate]; exact hsk1.mono_n (by omega)
+    · exact hroom.mono (by simp only [List.length_replicate]; omega)
+    intro z2 ν2 os2 hc hF2 hK2 ht2 hso2 hfs2 hfds2
+    rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+    reg_simp
+    simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    reg_simp at hF2
+    rw [hz2] at hF2
+    have hOl := P.so.1.1.1.lt
+    have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+    have hch2 : EChunk x ν2 c := fun j hj => hF2.load (hch j hj) (fun i hi => by
+      have : i = 0 := by omega
+      subst this
+      simpa using hsk1.not_outFoot hsp1 (by bv_omega) hOl (fun h0 => (P.so.1.2.2.1 h0).1) j hj)
+    have hkr : kk ≤ r := by omega
+    have h8 : (BitVec.ofNat 64 r - BitVec.ofNat 64 kk : BitVec 64) = BitVec.ofNat 64 (r - kk) := by
+      apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]; omega
+    have hz22 : z 22 = esp x + 40#64 := (hz 22 (by decide)).trans hy22
+    have hzK : z 26 = 32#64 := (hz 26 (by decide)).trans hyK
+    have hz24 : z 24 = s.o := (hz 24 (by decide)).trans hy24
+    wp_step
+    pc_cases
+    · rw [hzR, hyR, hzC, h8] at hpc
+      have hrk : r - kk ≠ 0 := fun e => hpc (by rw [e]; rfl)
+      refine ih (r - kk) (by omega) _ ν2 os2 _ (by omega) (by omega) (by reg_simp; exact hz0)
+        (by reg_simp; rw [hzR, hyR, hzC, h8]) (by reg_simp; exact hz22) (by reg_simp; exact hzK)
+        (by reg_simp; exact hz24) (by reg_simp; exact hz2)
+        (hroom.mono (by simp only [List.length_append, List.length_replicate]; omega)) P2 hch2 ?_
+      intro y' ν' os' hc' h8' P' hch'
+      rw [List.append_assoc, replicate_split r kk c hkr] at P'
+      exact k y' ν' os' (Clobbers.trans (by clob hz) hc') h8' P' hch'
+    · rw [hzR, hyR, hzC, h8] at hpc
+      have hrk : r - kk = 0 := by
+        have := congrArg BitVec.toNat (Classical.not_not.mp hpc)
+        simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt (by omega)] at this; exact this
+      have hkr' : kk = r := by omega
+      subst hkr'
+      exact k _ ν2 os2 (by clob hz) (by reg_simp; rw [hzR, hyR, hzC, h8, hrk]; rfl) P2 hch2
+  wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  · exact mid r _ (by rw [hyR] at hpc; have := BitVec.not_lt.mp hpc; rw [BitVec.le_def] at this; simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt hrl] at this; omega) (by clob (fun _ _ => rfl)) (by reg_eq hy0) (by reg_eq hy2) (by reg_simp)
+      (by reg_simp; exact hyR) (by reg_eq hy24) (by reg_eq hy22)
+  · wp_step
+    exact mid 32 _ (by rw [hyR] at hpc; rw [BitVec.lt_def] at hpc; simp only [BitVec.toNat_ofNat] at hpc; rw [Nat.mod_eq_of_lt hrl] at hpc; omega) (by clob (fun _ _ => rfl)) (by reg_eq hy0) (by reg_eq hy2) (by reg_simp)
+      (by reg_simp; decide) (by reg_eq hy24) (by reg_eq hy22)
+
+set_option maxHeartbeats 4000000 in
+/-- The `fmt_e` pad loop at 0x4000bd08. -/
+theorem e_pad_zfill (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (c : Byte) :
+    ∀ r y ν os acc, 0 < r → r < 2 ^ 64 → y 0 = 0 → y 19 = BitVec.ofNat 64 r → y 22 = esp x + 40#64 →
+      y 25 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x s μ os0 zero pv acc ν os →
+      EChunk x ν c →
+      (∀ y' ν' os', Clobbers y y' (callerSaved ++ [1, 19, 23]) → y' 19 = 0 →
+        ESt x s μ os0 zero pv (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
+        Wp n ⟨0x4000bd2c#64, y', f, ν', os'⟩) →
+      Wp n ⟨0x4000bd08#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hsp1 := C.sp1
+  have hs1 := C.ok1
+  intro r
+  induction r using Nat.strongRecOn with
+  | _ r ih =>
+  intro y ν os acc hr hrl hy0 hyR hy22 hyK hy24 hy2 hroom P hch k
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  have hsk := Sink.away_stack (X := x 2) (a := esp x + 40#64) (n := 32) C.ok (fun h0 => (P.so.1.2.2.1 h0).1)
+    (by bv_omega) (by bv_omega)
+  have hsk1 : s.Away (esp x + 40#64) 32 (esp x) := hsk.mono (by bv_omega)
+  have mid : ∀ (kk : Nat) (z : Nat → BitVec 64), kk = min r 32 → Clobbers y z (callerSaved ++ [1, 19, 23]) →
+      z 0 = 0 → z 2 = esp x → z 19 = y 19 → z 23 = BitVec.ofNat 64 kk → z 10 = s.o →
+      z 11 = esp x + 40#64 → Wp n ⟨0x4000bd1c#64, z, f, ν, os⟩ := by
+    intro kk z hkk hz hz0 hz2 hzR hzC hz10 hz11
+    wp_step; wp_step; wp_step
+    refine out_spec' n _ f ν os (by reg_eq hz0) hD' P.text ?_ s ?_ acc P.so (by reg_eq hz10)
+      (List.replicate kk c) ?_ ?_ ?_ ?_ ?_
+    · reg_simp; rw [hz2]; exact hsp1
+    · reg_simp; rw [hz2]; exact hs1
+    · reg_simp; rw [List.length_replicate]; exact hzC
+    · reg_simp; rw [hz11]
+      have hR := hD'.sub (b := esp x + 40#64) (m := kk) (by unfold dataLo; bv_omega)
+        (by unfold dataLo dataLen; bv_omega)
+      refine ⟨by simpa using hR.1, by simpa using hR.2.1, fun i hi => ?_⟩
+      simp only [List.length_replicate] at hi
+      rw [hch i (by omega)]; simp [List.getD_eq_getElem?_getD, hi]
+    · reg_simp; rw [hz11, hz2, List.length_replicate]; exact hsk1.mono_n (by omega)
+    · exact hroom.mono (by simp only [List.length_replicate]; omega)
+    intro z2 ν2 os2 hc hF2 hK2 ht2 hso2 hfs2 hfds2
+    rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+    reg_simp
+    simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    reg_simp at hF2
+    rw [hz2] at hF2
+    have hOl := P.so.1.1.1.lt
+    have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+    have hch2 : EChunk x ν2 c := fun j hj => hF2.load (hch j hj) (fun i hi => by
+      have : i = 0 := by omega
+      subst this
+      simpa using hsk1.not_outFoot hsp1 (by bv_omega) hOl (fun h0 => (P.so.1.2.2.1 h0).1) j hj)
+    have hkr : kk ≤ r := by omega
+    have h8 : (BitVec.ofNat 64 r - BitVec.ofNat 64 kk : BitVec 64) = BitVec.ofNat 64 (r - kk) := by
+      apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]; omega
+    have hz22 : z 22 = esp x + 40#64 := (hz 22 (by decide)).trans hy22
+    have hzK : z 25 = 32#64 := (hz 25 (by decide)).trans hyK
+    have hz24 : z 24 = s.o := (hz 24 (by decide)).trans hy24
+    wp_step
+    pc_cases
+    · rw [hzR, hyR, hzC, h8] at hpc
+      have hrk : r - kk ≠ 0 := fun e => hpc (by rw [e]; rfl)
+      refine ih (r - kk) (by omega) _ ν2 os2 _ (by omega) (by omega) (by reg_simp; exact hz0)
+        (by reg_simp; rw [hzR, hyR, hzC, h8]) (by reg_simp; exact hz22) (by reg_simp; exact hzK)
+        (by reg_simp; exact hz24) (by reg_simp; exact hz2)
+        (hroom.mono (by simp only [List.length_append, List.length_replicate]; omega)) P2 hch2 ?_
+      intro y' ν' os' hc' h8' P' hch'
+      rw [List.append_assoc, replicate_split r kk c hkr] at P'
+      exact k y' ν' os' (Clobbers.trans (by clob hz) hc') h8' P' hch'
+    · rw [hzR, hyR, hzC, h8] at hpc
+      have hrk : r - kk = 0 := by
+        have := congrArg BitVec.toNat (Classical.not_not.mp hpc)
+        simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt (by omega)] at this; exact this
+      have hkr' : kk = r := by omega
+      subst hkr'
+      exact k _ ν2 os2 (by clob hz) (by reg_simp; rw [hzR, hyR, hzC, h8, hrk]; rfl) P2 hch2
+  wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  · exact mid r _ (by rw [hyR] at hpc; have := BitVec.not_lt.mp hpc; rw [BitVec.le_def] at this; simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt hrl] at this; omega) (by clob (fun _ _ => rfl)) (by reg_eq hy0) (by reg_eq hy2) (by reg_simp)
+      (by reg_simp; exact hyR) (by reg_eq hy24) (by reg_eq hy22)
+  · wp_step
+    exact mid 32 _ (by rw [hyR] at hpc; rw [BitVec.lt_def] at hpc; simp only [BitVec.toNat_ofNat] at hpc; rw [Nat.mod_eq_of_lt hrl] at hpc; omega) (by clob (fun _ _ => rfl)) (by reg_eq hy0) (by reg_eq hy2) (by reg_simp)
+      (by reg_simp; decide) (by reg_eq hy24) (by reg_eq hy22)
+
+theorem clob_sub_e {l : List Nat} (hl : ∀ j ∈ l, j ∈ [1, 2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25]) :
+    ∀ j, j ∈ callerSaved ++ l → j ∈ eClob := by
+  intro j hj
+  rcases List.mem_append.mp hj with h | h
+  · exact List.mem_append.mpr (.inl h)
+  · exact List.mem_append.mpr (.inr (hl j h))
+
+theorem exists_bytes {ν : Mem} {p : Addr} {m : Nat} (hd : DataRange p m) (hr : ν.readable p m) :
+    ∃ bs : List Byte, bs.length = m ∧ Bytes ν p bs := by
+  have h : ∀ i < m, ∃ v : Byte, ν.load (p + BitVec.ofNat 64 i) 1 = some v := fun i hi =>
+    (readable_byte hd hr hi).2.1
+  refine ⟨List.ofFn (n := m) fun i => Classical.choose (h i i.2), by simp, ?_, ?_, fun i hi => ?_⟩
+  · simpa using hd
+  · simpa using hr
+  · simp only [List.length_ofFn] at hi
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_ofFn, hi]
+    simpa using Classical.choose_spec (h i hi)
+
+theorem chunk_fill40 {ν : Mem} {b : Addr} {w : BitVec 64} {c : Byte}
+    (hw : ∀ i : Fin 8, w.extractLsb' (8 * i.val) 8 = c) (hm : ν.mapped (b + 40#64) 32) :
+    ∀ j < 32, ((((ν.store (b + 40#64) 8 w).store (b + 48#64) 8 w).store (b + 56#64) 8 w).store
+      (b + 64#64) 8 w).load (b + 40#64 + BitVec.ofNat 64 j) 1 = some c := by
+  rw [show b + 48#64 = b + 40#64 + 8#64 by bv_omega, show b + 56#64 = b + 40#64 + 16#64 by bv_omega,
+    show b + 64#64 = b + 40#64 + 24#64 by bv_omega]
+  exact chunk_fill hw hm
+
+namespace ECtx
+variable {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
+  {acc0 : List Byte} {E : Nat}
+
+theorem spec_nf (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : List Byte}
+    (hso : SinkOk ν os s acc) {i : Nat} (hi : i < 4 ∨ (8 ≤ i ∧ i < 24)) :
+    ¬ eFoot (x 2) (x 11) s (x 11 + BitVec.ofNat 64 i) := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hOl := hso.1.1.1.lt
+  have hsl := C.spRW.1.lt
+  obtain ⟨sa1, sa2, sa3, sa4⟩ := C.spA
+  have hS := C.spS
+  unfold AboveSp at sa1; unfold Disj at sa2 hS; unfold eStatic at hS
+  intro h
+  unfold eFoot Sink.foot eStatic at h
+  rcases h with h | (h | ⟨h0, h⟩ | ⟨h0, h⟩) | h | h
+  · unfold InR at h; bv_omega
+  · unfold InR at h; bv_omega
+  · have := sa3 h0; unfold Disj at this; unfold InR at h
+    have hf := (hso.1.2.2.1 h0).1; unfold FilePtr at hf; bv_omega
+  · have := sa4 h0; unfold Disj at this
+    have hB := ((hso.1.2.2.2 h0).2.2.1).1.lt
+    unfold InR at h; bv_omega
+  · unfold InR at h; bv_omega
+  · unfold InR at h; bv_omega
+
+theorem leftAt (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x s μ os0 zero pv acc ν os) :
+    ν.load (x 11) 4 = some left :=
+  P.F.load C.left fun i hi => C.spec_nf P.so (.inl hi)
+
+theorem widthAt (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x s μ os0 zero pv acc ν os) :
+    ν.load (x 11 + 8#64) 8 = some width :=
+  P.F.load C.width fun i hi => by
+    have := C.spec_nf P.so (i := 8 + i) (.inr ⟨by omega, by omega⟩)
+    rwa [← ofNat_add_ofNat] at this
+
+/-- Storing the 32-byte chunk at `sp + 40`. -/
+theorem chunk (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x s μ os0 zero pv acc ν os) {w : BitVec 64} {c : Byte}
+    (hw : ∀ i : Fin 8, w.extractLsb' (8 * i.val) 8 = c) :
+    ESt x s μ os0 zero pv acc ((((ν.store (esp x + 40#64) 8 w).store (esp x + 48#64) 8 w).store
+      (esp x + 56#64) 8 w).store (esp x + 64#64) 8 w) os ∧
+    EChunk x ((((ν.store (esp x + 40#64) 8 w).store (esp x + 48#64) 8 w).store
+      (esp x + 56#64) 8 w).store (esp x + 64#64) 8 w) c := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  have hm : ν.mapped (esp x + 40#64) 32 := by
+    have h := (hD'.sub (b := esp x + 40#64) (m := 32) (by unfold dataLo; bv_omega)
+      (by unfold dataLo dataLen; bv_omega)).2.1
+    exact ⟨h.1, fun i hi => let ⟨c, hc, _⟩ := h.2 i hi; ⟨c, hc, rfl⟩⟩
+  refine ⟨C.mod P (S := InR (esp x + 16#64) 832) (by stack_frame) C.safe_stack (by keep_perm) ?_ ?_ rfl rfl,
+    chunk_fill40 hw hm⟩
+  · exact Frame.text P.text (S := InR (esp x + 16#64) 832) (by stack_frame) fun a h => by unfold InR at h; bv_omega
+  · have hOl := P.so.1.1.1.lt
+    have hkeep : ∀ a, InR (esp x + 16#64) 832 a → s.Keep a := fun a h => by
+      obtain ⟨-, ho, hfd, hb⟩ := C.ok
+      unfold AboveSp at ho
+      unfold InR at h
+      refine ⟨fun h' => by unfold InR at h'; bv_omega, fun h0 => ?_, fun h0 => ?_⟩
+      · have hf := (P.so.1.2.2.1 h0).1; unfold FilePtr at hf
+        exact ⟨fun h' => by unfold InR at h'; bv_omega, fun h' => by unfold InR at h'; bv_omega⟩
+      · have := (hb h0).1; unfold AboveSp at this
+        exact fun h' => by unfold InR at h'; bv_omega
+    have hF : Frame ν ((((ν.store (esp x + 40#64) 8 w).store (esp x + 48#64) 8 w).store
+      (esp x + 56#64) 8 w).store (esp x + 64#64) 8 w) (InR (esp x + 16#64) 832) := by stack_frame
+    exact ⟨P.so.1.frame hF (by keep_perm) hkeep rfl, hF.load P.so.2 fun i hi h => by
+      have := hkeep _ h; obtain ⟨-, ho, -, -⟩ := C.ok; unfold AboveSp at ho; unfold InR at h; bv_omega⟩
+
+/-- A store into `fmt_e`'s locals. -/
+theorem stk (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x s μ os0 zero pv acc ν os) {a : Addr} {m : Nat}
+    (v : BitVec (8 * m)) (h1 : (esp x).toNat + 16 ≤ a.toNat) (h2 : a.toNat + m ≤ (esp x).toNat + 848) :
+    ESt x s μ os0 zero pv acc (ν.store a m v) os := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hF : Frame ν (ν.store a m v) (InR (esp x + 16#64) 832) :=
+    frame_store _ _ _ fun b h => by simp only [inRange, decide_eq_true_eq] at h; unfold InR; bv_omega
+  have hw : ν.writable a m := (hD'.sub (b := a) (m := m) (by unfold dataLo; bv_omega)
+      (by unfold dataLo dataLen; bv_omega)).2.2
+  have hOl := P.so.1.1.1.lt
+  have hkeep : ∀ a, InR (esp x + 16#64) 832 a → s.Keep a := fun a h => by
+    obtain ⟨-, ho, hfd, hb⟩ := C.ok
+    unfold AboveSp at ho
+    unfold InR at h
+    refine ⟨fun h' => by unfold InR at h'; bv_omega, fun h0 => ?_, fun h0 => ?_⟩
+    · have hf := (P.so.1.2.2.1 h0).1; unfold FilePtr at hf
+      exact ⟨fun h' => by unfold InR at h'; bv_omega, fun h' => by unfold InR at h'; bv_omega⟩
+    · have := (hb h0).1; unfold AboveSp at this
+      exact fun h' => by unfold InR at h'; bv_omega
+  refine C.mod P hF C.safe_stack (keepPerm_store _ _ _ _)
+    (Segment.loaded_store textSegment_perm_w P.text _ hw)
+    ⟨P.so.1.frame hF (keepPerm_store _ _ _ _) hkeep rfl, hF.load P.so.2 fun i hi h => by
+      have := hkeep _ h; obtain ⟨-, ho, -, -⟩ := C.ok; unfold AboveSp at ho; unfold InR at h; bv_omega⟩ rfl rfl
+
+/-- `len += 1` after appending `b`. -/
+theorem bump (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x s μ os0 zero pv acc ν os) {b : Byte}
+    (hd : SinkData ν os s (acc ++ [b])) :
+    ESt x s μ os0 zero pv (acc ++ [b]) (ν.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os := by
+  have hO := hd.1
+  have hOl := hO.1.lt
+  have hal := C.ok.1
+  have hw : ν.writable (s.o + 24#64) 8 := can_in hO.2.2 (by bv_omega) (by bv_omega)
+  refine C.mod P (S := InR (s.o + 24#64) 8)
+    (frame_store _ _ _ fun a h => inRange_InR (by bv_omega) h) (fun a h => C.safe_len P.so a h)
+    (keepPerm_store _ _ _ _) (Segment.loaded_store textSegment_perm_w P.text _ hw) ⟨?_, ?_⟩ rfl rfl
+  · exact hd.frame (frame_store (S := InR (s.o + 24#64) 8) _ _ _ fun a h => inRange_InR (by bv_omega) h)
+      (keepPerm_store _ _ _ _) (fun a ha => Sink.keep_len C.ok hd ha) rfl
+  · rw [List.length_append, List.length_singleton, BitVec.ofNat_add]
+    exact load_store_eq _ rfl (can_in hO.2.1 (by bv_omega) (by bv_omega))
+
+/-- Buffer mode, room: `buf[len] = b; len += 1`. -/
+theorem put_buf (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x s μ os0 zero pv acc ν os) (b : Byte)
+    (h0 : s.fp = 0) (hc : acc.length + 1 < s.cap.toNat) (hr : s.Room acc 1) :
+    (ν.store (s.buf + BitVec.ofNat 64 acc.length) 1 b).load (s.o + 24#64) 8 =
+      some (BitVec.ofNat 64 acc.length) ∧
+    ESt x s μ os0 zero pv (acc ++ [b]) ((ν.store (s.buf + BitVec.ofNat 64 acc.length) 1 b).store
+      (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os := by
+  have hl : acc.length < s.lim := by have := (hr h0).1; omega
+  have hd2 := P.so.1.push b C.ok h0 hc hl
+  have hO := P.so.1.1
+  have hOl := hO.1.lt
+  have hal := C.ok.1
+  obtain ⟨-, -, hB, -, -⟩ := P.so.1.2.2.2 h0
+  have hBl := hB.1.lt
+  have hd := (C.ok.2.2.2 h0).2; unfold Disj at hd
+  have hlen : (ν.store (s.buf + BitVec.ofNat 64 acc.length) 1 b).load (s.o + 24#64) 8 =
+      some (BitVec.ofNat 64 acc.length) := by
+    rw [Mem.load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega)]; exact P.so.2
+  refine ⟨hlen, ?_⟩
+  have hw1 : ν.writable (s.buf + BitVec.ofNat 64 acc.length) 1 := can_in hB.2.2 (by bv_omega) (by bv_omega)
+  have hK1 := keepPerm_store ν (s.buf + BitVec.ofNat 64 acc.length) 1 b
+  have hw2 : (ν.store (s.buf + BitVec.ofNat 64 acc.length) 1 b).writable (s.o + 24#64) 8 :=
+    can_in (hO.keep hK1).2.2 (by bv_omega) (by bv_omega)
+  have hF2 : Frame (ν.store (s.buf + BitVec.ofNat 64 acc.length) 1 b) ((ν.store (s.buf + BitVec.ofNat 64 acc.length) 1 b).store
+      (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) (InR (s.o + 24#64) 8) :=
+    frame_store _ _ _ fun a h => inRange_InR (by bv_omega) h
+  refine C.mod P (S := fun a => InR (s.buf + BitVec.ofNat 64 acc.length) 1 a ∨ InR (s.o + 24#64) 8 a)
+    ((frame_store _ _ _ fun a h => .inl (inRange_InR (by bv_omega) h)).trans (hF2.mono fun a h => .inr h))
+    (fun a h => h.elim (C.safe_buf P.so h0 hl a) (C.safe_len P.so a))
+    (hK1.trans (keepPerm_store _ _ _ _))
+    (Segment.loaded_store textSegment_perm_w (Segment.loaded_store textSegment_perm_w P.text _ hw1) _ hw2)
+    ⟨hd2.frame hF2 (keepPerm_store _ _ _ _) (fun a ha => Sink.keep_len C.ok hd2 ha) rfl, ?_⟩ rfl rfl
+  rw [List.length_append, List.length_singleton, BitVec.ofNat_add]
+  exact load_store_eq _ rfl (can_in (hO.keep hK1).2.1 (by bv_omega) (by bv_omega))
+
+/-- Buffer mode, full: `len += 1`. -/
+theorem put_skip (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x s μ os0 zero pv acc ν os) (b : Byte)
+    (h0 : s.fp = 0) (hc : s.cap.toNat ≤ acc.length + 1) :
+    ESt x s μ os0 zero pv (acc ++ [b]) (ν.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os :=
+  C.bump P (P.so.1.skip b h0 hc)
+
+/-- File mode: after `__stdio_write(fp, p, 1)`, `len += 1`. -/
+theorem put_file (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x s μ os0 zero pv acc ν os) (b : Byte)
+    (h0 : s.fp ≠ 0) {ν2 : Mem} {os2 : OS} (hF2 : Frame ν ν2 (writeFoot (esp x) s.fp)) (hK2 : KeepPerm ν ν2)
+    (ht2 : textSegment.loaded ν2) (hpos2 : PosOk ν2 s.fp) (hfs2 : os2.fs = os.fs) (hfds2 : os2.fds = os.fds) :
+    ν2.load (s.o + 24#64) 8 = some (BitVec.ofNat 64 acc.length) ∧
+    ESt x s μ os0 zero pv (acc ++ [b]) (ν2.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os2 := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  obtain ⟨hfp, -, hout⟩ := P.so.1.2.2.1 h0
+  have hfp' := hfp; unfold FilePtr at hfp'
+  have hO := P.so.1.1
+  have hOl := hO.1.lt
+  have hdf := C.ok.2.2.1 h0; unfold Disj at hdf
+  have hoa := C.ok.2.1; unfold AboveSp at hoa
+  have nf : ∀ {a : Addr} {m : Nat}, (a.toNat + m ≤ (esp x).toNat - 96 ∨ (esp x).toNat ≤ a.toNat) →
+      (a.toNat + m ≤ s.fp.toNat + 12 ∨ s.fp.toNat + 4120 ≤ a.toNat) → a.toNat + m < 2 ^ 64 →
+      ∀ i < m, ¬ writeFoot (esp x) s.fp (a + BitVec.ofNat 64 i) := by
+    intro a m h1 h2 h3 i hi h
+    unfold writeFoot InR at h; rcases h with h | h <;> bv_omega
+  have hlen2 : ν2.load (s.o + 24#64) 8 = some (BitVec.ofNat 64 acc.length) :=
+    hF2.load P.so.2 (nf (by bv_omega) (by bv_omega) (by bv_omega))
+  refine ⟨hlen2, ?_⟩
+  have P2 : ESt x s μ os0 zero pv acc ν2 os2 :=
+    C.mod P hF2 (C.safe_write P.so h0) hK2 ht2
+      ⟨⟨hO.keep hK2, hF2.load P.so.1.2.1 (nf (by bv_omega) (by bv_omega) (by bv_omega)),
+        fun _ => ⟨hfp, hpos2, hout.frame hF2 (nf (by bv_omega) (by bv_omega) (by bv_omega)) hfds2⟩,
+        fun h => absurd h h0⟩, hlen2⟩ hfs2 hfds2
+  exact C.bump P2 ⟨P2.so.1.1, P2.so.1.2.1, P2.so.1.2.2.1, fun h => absurd h h0⟩
+
+/-- `prec` is still readable before the `len` store. -/
+theorem prec_pre (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} {w : BitVec 64}
+    (P : ESt x s μ os0 zero pv acc (ν.store (s.o + 24#64) 8 w) os) : ν.load (esp x) 8 = some pv := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hoa := C.ok.2.1; unfold AboveSp at hoa
+  have hOl := P.so.1.1.1.lt
+  have := P.prec
+  rwa [Mem.load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega)] at this
+
+end ECtx
+
+set_option maxHeartbeats 4000000 in
+/-- `pad(o, ' ', fill)` for `sp->left`, then the epilogue. -/
+theorem e_lpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy24 : y 24 = s.o)
+    (hy9 : y 9 = BitVec.ofNat 64 fl) (P : ESt x s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (hb : acc.length + fl ≤ acc0.length + E) :
+    Wp n ⟨0x4000bbbc#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+  wps hD''; wps hD''; wps hD''; wps hD''
+  rw [hy2]
+  obtain ⟨P3, hc3⟩ := C.chunk P (c := 32)
+    (w := ((269488128#64 <<< 4#6 + 257#64) <<< 16#6 + 257#64) <<< 13#6 + 32#64) (by decide)
+  wp_step; wp_step; wp_step
+  pc_cases
+  · have hf0 : fl = 0 := by
+      rw [hy9] at hpc
+      have := congrArg BitVec.toNat hpc
+      simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt hfl] at this; exact this
+    exact k _ _ _ _ (by clob hy) (by reg_simp; exact hy2) P3 hpre (by omega)
+  · have hf0 : 0 < fl := by
+      rw [hy9] at hpc
+      exact Nat.pos_of_ne_zero fun h => hpc (by rw [h]; rfl)
+    refine e_pad_lpad n x f s μ left width acc0 E C os0 zero pv 32 fl _ _ os acc hf0 hfl (by reg_eq hy0)
+      (by reg_eq hy9) (by reg_simp; rw [hy2]) (by reg_simp) (by reg_eq hy24) (by reg_eq hy2)
+      (C.room.mono (by omega)) P3 hc3 ?_
+    intro y' ν' os' hc' h9 P' hch'
+    wp_step
+    refine k _ _ _ _ (Clobbers.trans (by clob hy) (hc'.mono (clob_sub_e (by decide))))
+      (by rw [hc' 2 (by decide)]; reg_simp; exact hy2) P' (hpre.trans (List.prefix_append _ _)) ?_
+    simp only [List.length_append, List.length_replicate]; omega
+
+set_option maxHeartbeats 4000000 in
+/-- After `out(o, tail, nt)`: `if (sp->left) pad(o, ' ', fill)`. -/
+theorem e_after (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (pc : Addr) (hpc : pc = 0x4000b854#64 ∨ pc = 0x4000bbb4#64)
+    (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
+    (hy9 : y 9 = BitVec.ofNat 64 fl) (P : ESt x s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (hb : acc.length + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
+    Wp n ⟨pc, y, f, ν, os⟩ := by
+  have hal := C.spAl
+  have hA := RW.access (C.spRW.keep P.K) (b := x 11) (m := 4) (Nat.le_refl _) (by omega) ⟨by omega, by omega⟩
+    (by bvo)
+  rcases hpc with rfl | rfl
+  · wp_step
+    rotate_left
+    · rw [hy21]; exact ⟨hA.1, ⟨_, C.leftAt P⟩, hA.2.1⟩
+    rw [hy21, C.leftAt P]; simp only [Option.getD_some]
+    wp_step
+    pc_cases
+    · have hl0 : left ≠ 0 := fun h => hpc (by first | exact (signExtend_ne_zero left).2 h | rw [hy0, (signExtend_ne_zero left).2 h])
+      exact e_lpad n x f s μ left width acc0 E C os0 zero pv k fl hfl _ ν os acc (by clob hy) (by reg_eq hy0)
+        (by reg_eq hy2) (by reg_eq hy24) (by reg_eq hy9) P hpre (by rw [if_pos hl0] at hb; exact hb)
+    · have hl0 : left = 0 := (signExtend_ne_zero left).1 (by
+        have := Classical.not_not.mp hpc; first | exact this | (rw [this]; try rw [hy0]))
+      exact k _ ν os acc (by clob hy) (by reg_eq hy2) P hpre (by rw [if_neg (fun h => h hl0)] at hb; omega)
+  · wp_step
+    rotate_left
+    · rw [hy21]; exact ⟨hA.1, ⟨_, C.leftAt P⟩, hA.2.1⟩
+    rw [hy21, C.leftAt P]; simp only [Option.getD_some]
+    wp_step
+    pc_cases
+    · have hl0 : left = 0 := (signExtend_ne_zero left).1 (by first | exact hpc | (rw [hpc]; try rw [hy0]))
+      exact k _ ν os acc (by clob hy) (by reg_eq hy2) P hpre (by rw [if_neg (fun h => h hl0)] at hb; omega)
+    · have hl0 : left ≠ 0 := fun h => hpc (by first | exact (signExtend_ne_zero left).2 h | rw [hy0, (signExtend_ne_zero left).2 h])
+      exact e_lpad n x f s μ left width acc0 E C os0 zero pv k fl hfl _ ν os acc (by clob hy) (by reg_eq hy0)
+        (by reg_eq hy2) (by reg_eq hy24) (by reg_eq hy9) P hpre (by rw [if_pos hl0] at hb; exact hb)
+
+set_option maxHeartbeats 4000000 in
+/-- `out(o, tail, nt)` and the rest. -/
+theorem e_tail (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (pc : Addr) (hpc : pc = 0x4000b844#64 ∨ pc = 0x4000bba4#64) (nt : Nat) (hnt : nt ≤ 8)
+    (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
+    (hy9 : y 9 = BitVec.ofNat 64 fl) (hy18 : y 18 = BitVec.ofNat 64 nt) (P : ESt x s μ os0 zero pv acc ν os)
+    (hpre : acc0 <+: acc) (hb : acc.length + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
+    Wp n ⟨pc, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  have hR := hD'.sub (b := esp x + 32#64) (m := nt) (by unfold dataLo; bv_omega)
+    (by unfold dataLo dataLen; bv_omega)
+  obtain ⟨bs, hbl, hbs⟩ := exists_bytes hR.1 hR.2.1
+  have hA : s.Away (esp x + 32#64) bs.length (esp x) :=
+    (Sink.away_stack (X := x 2) C.ok (fun h0 => (P.so.1.2.2.1 h0).1) (by bv_omega) (by bv_omega)).mono
+      (by bv_omega)
+  have hroom : s.Room acc bs.length := C.room.mono (by split at hb <;> omega)
+  rcases hpc with rfl | rfl
+  all_goals
+    wp_step; wp_step; wp_step; wp_step
+    refine out_spec' n _ f ν os (by reg_eq hy0) hD' P.text ?_ s ?_ acc P.so (by reg_simp; rw [hy24]) bs
+      ?_ ?_ ?_ hroom ?_
+    · reg_simp; rw [hy2]; exact C.sp1
+    · reg_simp; rw [hy2]; exact C.ok1
+    · reg_simp; rw [hy18, hbl]
+    · reg_simp; rw [hy2]; exact hbs
+    · reg_simp; rw [hy2]; exact hA
+    intro z2 ν2 os2 hc hF2 hK2 ht2 hso2 hfs2 hfds2
+    rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+    reg_simp
+    simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    reg_simp at hF2
+    rw [hy2] at hF2
+    have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+    refine e_after n x f s μ left width acc0 E C os0 zero pv k _ (by decide) fl hfl _ ν2 os2 _ (by clob hy)
+      (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy9) P2
+      (hpre.trans (List.prefix_append _ _)) ?_
+    simp only [List.length_append, hbl]; omega
+
+set_option maxHeartbeats 4000000 in
+/-- `pad(o, '0', z)` (zero digits after the mantissa), then the tail. -/
+theorem e_zpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (z : Nat) (hz : z < 2 ^ 64) (nt : Nat) (hnt : nt ≤ 8)
+    (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
+    (hy8 : y 8 = BitVec.ofNat 64 z) (hy9 : y 9 = BitVec.ofNat 64 fl) (hy18 : y 18 = BitVec.ofNat 64 nt)
+    (P : ESt x s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (hb : acc.length + z + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
+    Wp n ⟨0x4000bb48#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+  wps hD''; wps hD''; wps hD''; wps hD''
+  rw [hy2]
+  obtain ⟨P3, hc3⟩ := C.chunk P (c := 48)
+    (w := ((808464384#64 <<< 4#6 + 771#64) <<< 16#6 + 771#64) <<< 12#6 + 48#64) (by decide)
+  wp_step; wp_step; wp_step
+  pc_cases
+  · have hz0 : z = 0 := by
+      rw [hy8] at hpc
+      have := congrArg BitVec.toNat hpc
+      simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt hz] at this; exact this
+    exact e_tail n x f s μ left width acc0 E C os0 zero pv k _ (.inl rfl) nt hnt fl hfl _ _ _ acc
+      (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy9)
+      (by reg_eq hy18) P3 hpre (by omega)
+  · have hz0 : 0 < z := by
+      rw [hy8] at hpc
+      exact Nat.pos_of_ne_zero fun h => hpc (by rw [h]; rfl)
+    refine e_pad_zpad n x f s μ left width acc0 E C os0 zero pv 48 z _ _ os acc hz0 hz (by reg_eq hy0)
+      (by reg_eq hy8) (by reg_simp; rw [hy2]) (by reg_simp) (by reg_eq hy24) (by reg_eq hy2)
+      (C.room.mono (by split at hb <;> omega)) P3 hc3 ?_
+    intro y' ν' os' hc' h8 P' hch'
+    have hc'' : Clobbers x y' eClob := Clobbers.trans (by clob hy) (hc'.mono (clob_sub_e (by decide)))
+    refine e_tail n x f s μ left width acc0 E C os0 zero pv k _ (.inr rfl) nt hnt fl hfl _ _ _ _
+      hc'' (by rw [hc' 0 (by decide)]; reg_eq hy0) (by rw [hc' 2 (by decide)]; reg_eq hy2)
+      (by rw [hc' 21 (by decide)]; reg_eq hy21) (by rw [hc' 24 (by decide)]; reg_eq hy24)
+      (by rw [hc' 9 (by decide)]; reg_eq hy9) (by rw [hc' 18 (by decide)]; reg_eq hy18) P'
+      (hpre.trans (List.prefix_append _ _)) ?_
+    simp only [List.length_append, List.length_replicate]; omega
+
+set_option maxHeartbeats 4000000 in
+/-- After the mantissa digits: `p -= m`, then the zero pad. -/
+theorem e_dig_end (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p m : Nat) (hp : p < 2 ^ 64) (hmp : m ≤ p) (nt : Nat) (hnt : nt ≤ 8)
+    (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
+    (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 m) (hy9 : y 9 = BitVec.ofNat 64 fl)
+    (hy18 : y 18 = BitVec.ofNat 64 nt)
+    (P : ESt x s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (hb : acc.length + (p - m) + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
+    Wp n ⟨0x4000bb44#64, y, f, ν, os⟩ := by
+  wp_step
+  refine e_zpad n x f s μ left width acc0 E C os0 zero pv k (p - m) (by omega) nt hnt fl hfl _ ν os acc
+    (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) ?_ (by reg_eq hy9)
+    (by reg_eq hy18) P hpre hb
+  reg_simp; rw [hy8, hy20]
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]; omega
+
+abbrev edig : Addr := 0x40030478#64
+
+set_option maxHeartbeats 8000000 in
+/-- The mantissa digit loop at 0x4000baf4: one byte per digit `edig[1..m]`. -/
+theorem e_dig_loop (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p m : Nat) (hp : p < 2 ^ 64) (hmp : m ≤ p) (hm : m ≤ 779) (nt : Nat) (hnt : nt ≤ 8)
+    (fl : Nat) (hfl : fl < 2 ^ 64) :
+    ∀ r i y ν os acc, i + r = m → 0 < r →
+      Clobbers x y eClob → y 0 = 0 → y 2 = esp x → y 21 = x 11 → y 24 = s.o →
+      y 8 = BitVec.ofNat 64 p → y 20 = BitVec.ofNat 64 m → y 9 = BitVec.ofNat 64 fl →
+      y 18 = BitVec.ofNat 64 nt → y 19 = edig + BitVec.ofNat 64 i → y 22 = edig + BitVec.ofNat 64 m →
+      ESt x s μ os0 zero pv acc ν os → acc0 <+: acc →
+      acc.length + r + (p - m) + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E →
+      Wp n ⟨0x4000baf4#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  intro r
+  induction r with
+  | zero => intro i y ν os acc _ h; omega
+  | succ r ih =>
+  intro i y ν os acc hir _ hy hy0 hy2 hy21 hy24 hy8 hy20 hy9 hy18 hy19 hy22 P hpre hb
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  have hO := P.so.1.1
+  have hOl := hO.1.lt
+  have hal := C.ok.1
+  wp_step
+  rotate_left
+  · rw [hy19, show edig + BitVec.ofNat 64 i + 1#64 = edig + BitVec.ofNat 64 (i + 1) by bv_omega]
+    have hR := hD'.sub (b := edig) (m := 780) (by unfold dataLo; decide) (by unfold dataLo dataLen; decide)
+    exact readable_byte hR.1 hR.2.1 (by omega)
+  obtain ⟨v, hv⟩ : ∃ v, ν.load (y 19 + 1#64) 1 = some v := by
+    rw [hy19, show edig + BitVec.ofNat 64 i + 1#64 = edig + BitVec.ofNat 64 (i + 1) by bv_omega]
+    have hR := hD'.sub (b := edig) (m := 780) (by unfold dataLo; decide) (by unfold dataLo dataLen; decide)
+    exact (readable_byte hR.1 hR.2.1 (by omega)).2.1
+  rw [hv]; simp only [Option.getD_some]
+  wp_step
+  rotate_left
+  · rw [hy24]; have := sink_field hO hal 0 (by decide); simp only [BitVec.add_zero] at this
+    exact ⟨this.1, ⟨_, P.so.1.2.1⟩, this.2.1⟩
+  rw [hy24, P.so.1.2.1]; simp only [Option.getD_some]
+  wp_step; wp_step
+  wps hD''
+  rw [hy2]
+  have P1 := C.stk P (a := esp x + 40#64) (m := 1)
+    (BitVec.extractLsb' 0 8 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.setWidth 64 v + 48#64))))
+    (by bv_omega) (by bv_omega)
+  have fin : ∀ z ν' os' acc', Clobbers x z eClob → z 0 = 0 → z 2 = esp x → z 21 = x 11 → z 24 = s.o →
+      z 8 = BitVec.ofNat 64 p → z 20 = BitVec.ofNat 64 m → z 9 = BitVec.ofNat 64 fl →
+      z 18 = BitVec.ofNat 64 nt → z 19 = edig + BitVec.ofNat 64 (i + 1) → z 22 = edig + BitVec.ofNat 64 m →
+      ESt x s μ os0 zero pv acc' ν' os' → acc0 <+: acc' → acc'.length = acc.length + 1 →
+      (i + 1 < m → Wp n ⟨0x4000baf4#64, z, f, ν', os'⟩) ∧ (i + 1 = m → Wp n ⟨0x4000bb44#64, z, f, ν', os'⟩) := by
+    intro z ν' os' acc' hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18 hz19 hz22 P' hpre' hl'
+    refine ⟨fun hlt => ih (i + 1) z ν' os' acc' (by omega) (by omega) hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18
+      hz19 hz22 P' hpre' (by omega), fun he => ?_⟩
+    exact e_dig_end n x f s μ left width acc0 E C os0 zero pv k p m hp hmp nt hnt fl hfl z ν' os' acc' hz hz0
+      hz2 hz21 hz24 hz8 hz20 hz9 hz18 P' hpre' (by omega)
+  wp_step; wp_step
+  pc_cases
+  · have h0 : s.fp ≠ 0 := by (try reg_simp at hpc); exact hpc
+    obtain ⟨hfp, hpos, hout⟩ := P1.so.1.2.2.1 h0
+    have hD1 := C.D.keep P1.K
+    have hR1 := hD1.sub (b := esp x + 40#64) (m := 1) (by unfold dataLo; bv_omega)
+      (by unfold dataLo dataLen; bv_omega)
+    wp_step
+    refine stdio_write_spec n _ f _ os (by reg_eq hy0) hD1 P1.text ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    · reg_simp; rw [hy2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
+        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    · reg_simp; exact hfp
+    · reg_simp; exact hpos
+    · reg_simp; exact hout
+    · reg_simp; rw [hy2]; exact hR1.1
+    · reg_simp; rw [hy2]; exact hR1.2.1
+    intro z2 ν2 os2 hc hF2 hK2 ht2 hpos2 hfs2 hfds2
+    rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+    reg_simp
+    simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    reg_simp at hF2 hpos2
+    rw [hy2] at hF2
+    obtain ⟨hlen2, P2⟩ := C.put_file P1 0 h0 hF2 hK2 ht2 hpos2 hfs2 hfds2
+    have hO2 := P1.so.1.1.keep hK2
+    wp_step
+    rotate_left
+    · rw [hy24]; exact ⟨(sink_field hO2 hal 24 (by decide)).1, ⟨_, hlen2⟩, (sink_field hO2 hal 24 (by decide)).2.1⟩
+    rw [hy24, hlen2]; simp only [Option.getD_some]
+    wp_step; wp_step
+    rotate_left
+    · rw [hy24]; exact sink_field hO2 hal 24 (by decide)
+    rw [hy24]
+    wp_step; wp_step
+    pc_cases
+    · refine (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18)
+        (by reg_simp; rw [hy19]; bv_omega) (by reg_eq hy22) P2 (hpre.trans (List.prefix_append _ _))
+        (by simp)).2 ?_
+      rw [hy19, hy22] at hpc; bv_omega
+    · refine (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18)
+        (by reg_simp; rw [hy19]; bv_omega) (by reg_eq hy22) P2 (hpre.trans (List.prefix_append _ _))
+        (by simp)).1 ?_
+      rw [hy19, hy22] at hpc; bv_omega
+  · have h0 : s.fp = 0 := by (try reg_simp at hpc); exact Classical.not_not.mp hpc
+    obtain ⟨hbuf, hcap, hB, -, -⟩ := P1.so.1.2.2.2 h0
+    have hO1 := P1.so.1.1
+    have hroom : s.Room acc 1 := C.room.mono (by split at hb <;> omega)
+    have hov := (hroom h0).2
+    wp_step
+    rotate_left
+    · rw [hy24]; exact ⟨(sink_field hO1 hal 24 (by decide)).1, ⟨_, P1.so.2⟩, (sink_field hO1 hal 24 (by decide)).2.1⟩
+    rw [hy24, P1.so.2]; simp only [Option.getD_some]
+    wp_step
+    rotate_left
+    · rw [hy24]; exact ⟨(sink_field hO1 hal 16 (by decide)).1, ⟨_, hcap⟩, (sink_field hO1 hal 16 (by decide)).2.1⟩
+    rw [hy24, hcap]; simp only [Option.getD_some]
+    wp_step; wp_step
+    have hl1 : (BitVec.ofNat 64 acc.length + 1#64).toNat = acc.length + 1 := by
+      simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+    pc_cases
+    · have hc : s.cap.toNat ≤ acc.length + 1 := by
+        rw [← hl1]; exact BitVec.le_def.mp (BitVec.not_lt.mp hpc)
+      have P2 := C.put_skip P1 0 h0 hc
+      wp_step
+      rotate_left
+      · rw [hy24]; exact sink_field hO1 hal 24 (by decide)
+      rw [hy24]
+      wp_step; wp_step
+      pc_cases
+      · refine (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+          (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18)
+          (by reg_simp; rw [hy19]; bv_omega) (by reg_eq hy22) P2 (hpre.trans (List.prefix_append _ _))
+          (by simp)).2 ?_
+        rw [hy19, hy22] at hpc; bv_omega
+      · refine (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+          (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18)
+          (by reg_simp; rw [hy19]; bv_omega) (by reg_eq hy22) P2 (hpre.trans (List.prefix_append _ _))
+          (by simp)).1 ?_
+        rw [hy19, hy22] at hpc; bv_omega
+    · have hc : acc.length + 1 < s.cap.toNat := by
+        rw [← hl1]; exact BitVec.lt_def.mp (Classical.not_not.mp hpc)
+      wp_step
+      rotate_left
+      · rw [hy24]; exact ⟨(sink_field hO1 hal 8 (by decide)).1, ⟨_, hbuf⟩, (sink_field hO1 hal 8 (by decide)).2.1⟩
+      rw [hy24, hbuf]; simp only [Option.getD_some]
+      have hD1 := C.D.keep P1.K
+      have hR1 := hD1.sub (b := esp x + 40#64) (m := 1) (by unfold dataLo; bv_omega)
+        (by unfold dataLo dataLen; bv_omega)
+      obtain ⟨v', hv'⟩ := (readable_byte (i := 0) hR1.1 hR1.2.1 (by omega)).2.1
+      simp only [BitVec.add_zero] at hv'
+      wp_step
+      rotate_left
+      · rw [hy2]; have := readable_byte (i := 0) hR1.1 hR1.2.1 (by omega)
+        simp only [BitVec.add_zero] at this; exact this
+      rw [hy2, hv']; simp only [Option.getD_some]
+      wp_step; wp_step
+      obtain ⟨hlen2, P2⟩ := C.put_buf P1 v' h0 hc hroom
+      have hl : acc.length < s.lim := by have := (hroom h0).1; omega
+      have hBl := hB.1.lt
+      wp_step
+      rotate_left
+      · have hb2 : (s.buf + BitVec.ofNat 64 acc.length).toNat = s.buf.toNat + acc.length := by bv_omega
+        exact RW.access hB (by omega) (by rw [hb2]; omega) (by decide) (by simp)
+      rw [byte_lsb]
+      have hO2 := hO1.keep (keepPerm_store _ (s.buf + BitVec.ofNat 64 acc.length) 1 v')
+      wp_step
+      rotate_left
+      · rw [hy24]; exact ⟨(sink_field hO2 hal 24 (by decide)).1, ⟨_, hlen2⟩, (sink_field hO2 hal 24 (by decide)).2.1⟩
+      rw [hy24, hlen2]; simp only [Option.getD_some]
+      wp_step; wp_step
+      rotate_left
+      · rw [hy24]; exact sink_field hO2 hal 24 (by decide)
+      rw [hy24]
+      wp_step
+      pc_cases
+      · refine (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+          (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18)
+          (by reg_simp; rw [hy19]; bv_omega) (by reg_eq hy22) P2 (hpre.trans (List.prefix_append _ _))
+          (by simp)).1 ?_
+        rw [hy19, hy22] at hpc; bv_omega
+      · refine (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+          (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18)
+          (by reg_simp; rw [hy19]; bv_omega) (by reg_eq hy22) P2 (hpre.trans (List.prefix_append _ _))
+          (by simp)).2 ?_
+        rw [hy19, hy22] at hpc; bv_omega
+
+set_option maxHeartbeats 4000000 in
+/-- After the `.`: `have = min(nd - 1, prec)` digits, then the zero pad. -/
+theorem e_mid (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p nd : Nat) (hp : p < 2 ^ 64) (hp0 : 0 < p) (hnd : nd ≤ 780) (nt : Nat) (hnt : nt ≤ 8)
+    (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
+    (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd) (hy9 : y 9 = BitVec.ofNat 64 fl)
+    (hy18 : y 18 = BitVec.ofNat 64 nt)
+    (P : ESt x s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (hb : acc.length + p + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
+    Wp n ⟨0x4000bab8#64, y, f, ν, os⟩ := by
+  wp_step; wp_step
+  pc_cases
+  · rw [hy20, show (1#64 : BitVec 64) = BitVec.ofNat 64 1 from rfl, slt_small (by omega) (by omega)] at hpc
+    have hnd1 : nd ≤ 1 := by simpa using hpc
+    exact e_zpad n x f s μ left width acc0 E C os0 zero pv k p hp nt hnt fl hfl _ ν os acc (by clob hy)
+      (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8) (by reg_eq hy9)
+      (by reg_eq hy18) P hpre hb
+  · rw [hy20, show (1#64 : BitVec 64) = BitVec.ofNat 64 1 from rfl, slt_small (by omega) (by omega)] at hpc
+    have hnd1 : 1 < nd := by simpa using hpc
+    wp_step; wp_step
+    have fin : ∀ z, Clobbers x z eClob → z 0 = 0 → z 2 = esp x → z 21 = x 11 → z 24 = s.o →
+        z 8 = BitVec.ofNat 64 p → z 20 = BitVec.ofNat 64 (min (nd - 1) p) → z 9 = BitVec.ofNat 64 fl →
+        z 18 = BitVec.ofNat 64 nt → Wp n ⟨0x4000bacc#64, z, f, ν, os⟩ := by
+      intro z hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18
+      wp_step; wp_step; wp_step; wp_step
+      exact e_dig_loop n x f s μ left width acc0 E C os0 zero pv k p (min (nd - 1) p) hp (by omega) (by omega)
+        nt hnt fl hfl (min (nd - 1) p) 0 _ ν os acc (by omega) (by omega) (by clob hz) (by reg_eq hz0)
+        (by reg_eq hz2) (by reg_eq hz21) (by reg_eq hz24) (by reg_eq hz8) (by reg_eq hz20) (by reg_eq hz9)
+        (by reg_eq hz18) (by reg_simp; rfl) (by reg_simp; rw [hz20]; bv_omega) P hpre (by omega)
+    pc_cases
+    · refine fin _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_eq hy8) ?_ (by reg_eq hy9) (by reg_eq hy18)
+      reg_simp; rw [hy20] at hpc ⊢; rw [hy8] at hpc
+      have : nd - 1 ≤ p := by bv_omega
+      rw [Nat.min_eq_left this]; bv_omega
+    · wp_step
+      refine fin _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_eq hy8) ?_ (by reg_eq hy9) (by reg_eq hy18)
+      reg_simp; rw [hy20, hy8] at hpc; rw [hy8]
+      have : p ≤ nd - 1 := by bv_omega
+      rw [Nat.min_eq_right this]
+
+set_option maxHeartbeats 8000000 in
+/-- `out(o, ".", 1)` (inlined), then the digits. -/
+theorem e_dot (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p nd : Nat) (hp : p < 2 ^ 64) (hp0 : 0 < p) (hnd : nd ≤ 780) (nt : Nat) (hnt : nt ≤ 8)
+    (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
+    (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd) (hy9 : y 9 = BitVec.ofNat 64 fl)
+    (hy18 : y 18 = BitVec.ofNat 64 nt) (hy14 : y 14 = BitVec.ofNat 64 acc.length)
+    (hy15 : y 15 + 2#64 = BitVec.ofNat 64 (acc.length + 1))
+    (P : ESt x s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (hb : acc.length + 1 + p + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
+    Wp n ⟨0x4000ba94#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hO := P.so.1.1
+  have hOl := hO.1.lt
+  have hal := C.ok.1
+  have fin : ∀ z ν' os' b, Clobbers x z eClob → z 0 = 0 → z 2 = esp x → z 21 = x 11 → z 24 = s.o →
+      z 8 = BitVec.ofNat 64 p → z 20 = BitVec.ofNat 64 nd → z 9 = BitVec.ofNat 64 fl →
+      z 18 = BitVec.ofNat 64 nt → ESt x s μ os0 zero pv (acc ++ [b]) ν' os' →
+      Wp n ⟨0x4000bab8#64, z, f, ν', os'⟩ := by
+    intro z ν' os' b hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18 P'
+    exact e_mid n x f s μ left width acc0 E C os0 zero pv k p nd hp hp0 hnd nt hnt fl hfl z ν' os' _ hz hz0 hz2
+      hz21 hz24 hz8 hz20 hz9 hz18 P' (hpre.trans (List.prefix_append _ _))
+      (by simp only [List.length_append, List.length_singleton]; omega)
+  wp_step
+  rotate_left
+  · rw [hy24]; have := sink_field hO hal 0 (by decide); simp only [BitVec.add_zero] at this
+    exact ⟨this.1, ⟨_, P.so.1.2.1⟩, this.2.1⟩
+  rw [hy24, P.so.1.2.1]; simp only [Option.getD_some]
+  wp_step
+  pc_cases
+  · have h0 : s.fp = 0 := by (try reg_simp at hpc); exact hpc
+    obtain ⟨hbuf, hcap, hB, -, -⟩ := P.so.1.2.2.2 h0
+    have hroom : s.Room acc 1 := C.room.mono (by split at hb <;> omega)
+    have hov := (hroom h0).2
+    wp_step
+    rotate_left
+    · rw [hy24]; exact ⟨(sink_field hO hal 16 (by decide)).1, ⟨_, hcap⟩, (sink_field hO hal 16 (by decide)).2.1⟩
+    rw [hy24, hcap]; simp only [Option.getD_some]
+    wp_step; wp_step
+    rw [hy15]
+    pc_cases
+    · have hc : s.cap.toNat ≤ acc.length + 1 := by
+        have := BitVec.le_def.mp (BitVec.not_lt.mp hpc)
+        simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt (by omega)] at this; exact this
+      have P2 := C.put_skip P 46#8 h0 hc
+      wp_step; wp_step
+      rotate_left
+      · rw [hy24]; exact sink_field hO hal 24 (by decide)
+      rw [hy24, hy14]
+      exact fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) P2
+    · have hc : acc.length + 1 < s.cap.toNat := by
+        have := BitVec.lt_def.mp (Classical.not_not.mp hpc)
+        simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt (by omega)] at this; exact this
+      have hl : acc.length < s.lim := by have := (hroom h0).1; omega
+      have hBl := hB.1.lt
+      obtain ⟨hlen2, P2⟩ := C.put_buf P 46#8 h0 hc hroom
+      wp_step
+      rotate_left
+      · rw [hy24]; exact ⟨(sink_field hO hal 8 (by decide)).1, ⟨_, hbuf⟩, (sink_field hO hal 8 (by decide)).2.1⟩
+      rw [hy24, hbuf]; simp only [Option.getD_some]
+      wp_step; wp_step; wp_step
+      rotate_left
+      · have hb2 : (s.buf + BitVec.ofNat 64 acc.length).toNat = s.buf.toNat + acc.length := by bv_omega
+        rw [hy14]; exact RW.access hB (by omega) (by rw [hb2]; omega) (by decide) (by simp)
+      rw [hy14]
+      have hO2 := hO.keep (keepPerm_store _ (s.buf + BitVec.ofNat 64 acc.length) 1 46#8)
+      wp_step
+      rotate_left
+      · rw [hy24]; exact ⟨(sink_field hO2 hal 24 (by decide)).1, ⟨_, hlen2⟩, (sink_field hO2 hal 24 (by decide)).2.1⟩
+      rw [hy24, hlen2]; simp only [Option.getD_some]
+      wp_step; wp_step; wp_step
+      rotate_left
+      · rw [hy24]; exact sink_field hO2 hal 24 (by decide)
+      rw [hy24]
+      exact fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) P2
+  · have h0 : s.fp ≠ 0 := by (try reg_simp at hpc); exact hpc
+    obtain ⟨hfp, hpos, hout⟩ := P.so.1.2.2.1 h0
+    have hD := C.D.keep P.K
+    have hdot := rodata_access P.text (a := 0x4000e548#64) (by decide) (by decide)
+    wp_step; wp_step; wp_step; wp_step
+    refine stdio_write_spec n _ f _ os (by reg_eq hy0) hD P.text ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    · reg_simp; rw [hy2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
+        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    · reg_simp; exact hfp
+    · reg_simp; exact hpos
+    · reg_simp; exact hout
+    · reg_simp; unfold DataRange; decide
+    · reg_simp; exact hdot.2.2
+    intro z2 ν2 os2 hc hF2 hK2 ht2 hpos2 hfs2 hfds2
+    rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+    reg_simp
+    simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    reg_simp at hF2 hpos2
+    rw [hy2] at hF2
+    obtain ⟨hlen2, P2⟩ := C.put_file P 46#8 h0 hF2 hK2 ht2 hpos2 hfs2 hfds2
+    have hO2 := hO.keep hK2
+    wp_step
+    rotate_left
+    · rw [hy24]; exact ⟨(sink_field hO2 hal 24 (by decide)).1, ⟨_, hlen2⟩, (sink_field hO2 hal 24 (by decide)).2.1⟩
+    rw [hy24, hlen2]; simp only [Option.getD_some]
+    wp_step; wp_step
+    rotate_left
+    · rw [hy24]; exact sink_field hO2 hal 24 (by decide)
+    rw [hy24]
+    exact fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+      (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) P2
+
+set_option maxHeartbeats 4000000 in
+/-- The first digit (at `sp+31`), then `.` and the rest if `prec ≠ 0`. -/
+theorem e_first (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p nd : Nat) (hp : p < 2 ^ 64) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780) (nt : Nat) (hnt : nt ≤ 8)
+    (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
+    (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd) (hy9 : y 9 = BitVec.ofNat 64 fl)
+    (hy18 : y 18 = BitVec.ofNat 64 nt)
+    (P : ESt x s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (hb : acc.length + 1 + (if p = 0 then 0 else p + 1) + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
+    Wp n ⟨0x4000b81c#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hO := P.so.1.1
+  have hOl := hO.1.lt
+  have hal := C.ok.1
+  have fin : ∀ z ν' os' b, Clobbers x z eClob → z 0 = 0 → z 2 = esp x → z 21 = x 11 → z 24 = s.o →
+      z 8 = BitVec.ofNat 64 p → z 20 = BitVec.ofNat 64 nd → z 9 = BitVec.ofNat 64 fl →
+      z 18 = BitVec.ofNat 64 nt → z 14 = BitVec.ofNat 64 acc.length + 1#64 →
+      z 15 = BitVec.ofNat 64 acc.length → ESt x s μ os0 zero pv (acc ++ [b]) ν' os' →
+      (p ≠ 0 → Wp n ⟨0x4000ba94#64, z, f, ν', os'⟩) ∧ (p = 0 → Wp n ⟨0x4000b844#64, z, f, ν', os'⟩) := by
+    intro z ν' os' b hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18 hz14 hz15 P'
+    have hpre' := hpre.trans (List.prefix_append acc [b])
+    refine ⟨fun hp0 => ?_, fun hp0 => ?_⟩
+    · rw [if_neg hp0] at hb
+      exact e_dot n x f s μ left width acc0 E C os0 zero pv k p nd hp (by omega) hnd nt hnt fl hfl z ν' os' _
+        hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18
+        (by rw [hz14]; simp only [List.length_append, List.length_singleton, BitVec.ofNat_add])
+        (by rw [hz15]; simp only [List.length_append, List.length_singleton]; bv_omega) P' hpre'
+        (by simp only [List.length_append, List.length_singleton]; omega)
+    · rw [if_pos hp0] at hb
+      exact e_tail n x f s μ left width acc0 E C os0 zero pv k _ (.inl rfl) nt hnt fl hfl z ν' os' _
+        hz hz0 hz2 hz21 hz24 hz9 hz18 P' hpre'
+        (by simp only [List.length_append, List.length_singleton]; omega)
+  have hpz : pv = 0 ↔ p = 0 := by
+    rw [hpv]; constructor
+    · intro h; have := congrArg BitVec.toNat h; simp only [BitVec.toNat_ofNat] at this
+      rw [Nat.mod_eq_of_lt hp] at this; exact this
+    · intro h; rw [h]; rfl
+  have hpl : ∀ {ν' : Mem}, KeepPerm μ ν' → ν'.load (esp x) 8 = some pv →
+      DataAddr (esp x) 8 ∧ (∃ v, ν'.load (esp x) 8 = some v) ∧ ν'.readable (esp x) 8 := by
+    intro ν' hK hl
+    have hA := RW.access (C.D.keep hK) (b := esp x) (m := 8) (by unfold dataLo; bv_omega)
+      (by unfold dataLo dataLen; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+    exact ⟨hA.1, ⟨_, hl⟩, hA.2.1⟩
+  wp_step
+  rotate_left
+  · rw [hy24]; have := sink_field hO hal 0 (by decide); simp only [BitVec.add_zero] at this
+    exact ⟨this.1, ⟨_, P.so.1.2.1⟩, this.2.1⟩
+  rw [hy24, P.so.1.2.1]; simp only [Option.getD_some]
+  wp_step
+  pc_cases
+  · have h0 : s.fp = 0 := by (try reg_simp at hpc); exact hpc
+    obtain ⟨hbuf, hcap, hB, -, -⟩ := P.so.1.2.2.2 h0
+    have hroom : s.Room acc 1 := C.room.mono (by split at hb <;> split at hb <;> omega)
+    have hov := (hroom h0).2
+    wp_step
+    rotate_left
+    · rw [hy24]; exact ⟨(sink_field hO hal 24 (by decide)).1, ⟨_, P.so.2⟩, (sink_field hO hal 24 (by decide)).2.1⟩
+    rw [hy24, P.so.2]; simp only [Option.getD_some]
+    wp_step
+    rotate_left
+    · rw [hy24]; exact ⟨(sink_field hO hal 16 (by decide)).1, ⟨_, hcap⟩, (sink_field hO hal 16 (by decide)).2.1⟩
+    rw [hy24, hcap]; simp only [Option.getD_some]
+    wp_step; wp_step
+    pc_cases
+    · have hc : s.cap.toNat ≤ acc.length + 1 := by
+        have := BitVec.le_def.mp (BitVec.not_lt.mp hpc)
+        simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at this
+        rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at this; omega
+      have P2 := C.put_skip P 0 h0 hc
+      wp_step
+      rotate_left
+      · rw [hy2]; exact hpl P.K P.prec
+      rw [hy2, P.prec]; simp only [Option.getD_some]
+      wp_step
+      rotate_left
+      · rw [hy24]; exact sink_field hO hal 24 (by decide)
+      rw [hy24]
+      wp_step
+      pc_cases
+      · exact (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+          (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) (by reg_simp) (by reg_simp) P2).1 (fun h => by rw [← hpz] at h; exact hpc h)
+      · exact (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+          (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) (by reg_simp) (by reg_simp) P2).2 (hpz.mp (Classical.not_not.mp hpc))
+    · have hc : acc.length + 1 < s.cap.toNat := by
+        have := BitVec.lt_def.mp (Classical.not_not.mp hpc)
+        simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at this
+        rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at this; omega
+      have hl : acc.length < s.lim := by have := (hroom h0).1; omega
+      have hBl := hB.1.lt
+      wp_step
+      rotate_left
+      · rw [hy24]; exact ⟨(sink_field hO hal 8 (by decide)).1, ⟨_, hbuf⟩, (sink_field hO hal 8 (by decide)).2.1⟩
+      rw [hy24, hbuf]; simp only [Option.getD_some]
+      have hD1 := C.D.keep P.K
+      have hR1 := hD1.sub (b := esp x + 31#64) (m := 1) (by unfold dataLo; bv_omega)
+        (by unfold dataLo dataLen; bv_omega)
+      obtain ⟨v', hv'⟩ := (readable_byte (i := 0) hR1.1 hR1.2.1 (by omega)).2.1
+      simp only [BitVec.add_zero] at hv'
+      wp_step
+      rotate_left
+      · rw [hy2]; have := readable_byte (i := 0) hR1.1 hR1.2.1 (by omega)
+        simp only [BitVec.add_zero] at this; exact this
+      rw [hy2, hv']; simp only [Option.getD_some]
+      wp_step
+      obtain ⟨hlen2, P2⟩ := C.put_buf P v' h0 hc hroom
+      wp_step
+      rotate_left
+      · have hb2 : (s.buf + BitVec.ofNat 64 acc.length).toNat = s.buf.toNat + acc.length := by bv_omega
+        exact RW.access hB (by omega) (by rw [hb2]; omega) (by decide) (by simp)
+      rw [byte_lsb]
+      have hK1 := keepPerm_store ν (s.buf + BitVec.ofNat 64 acc.length) 1 v'
+      have hO2 := hO.keep hK1
+      wp_step
+      rotate_left
+      · rw [hy24]; exact ⟨(sink_field hO2 hal 24 (by decide)).1, ⟨_, hlen2⟩, (sink_field hO2 hal 24 (by decide)).2.1⟩
+      rw [hy24, hlen2]; simp only [Option.getD_some]
+      wp_step
+      rotate_left
+      · rw [hy2]; exact hpl (P.K.trans hK1) (C.prec_pre P2)
+      rw [hy2, C.prec_pre P2]; simp only [Option.getD_some]
+      wp_step; wp_step
+      rotate_left
+      · rw [hy24]; exact sink_field hO2 hal 24 (by decide)
+      rw [hy24]
+      wp_step
+      pc_cases
+      · exact (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+          (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) (by reg_simp) (by reg_simp) P2).2 (hpz.mp hpc)
+      · exact (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+          (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) (by reg_simp) (by reg_simp) P2).1 (fun h => by rw [← hpz] at h; exact hpc h)
+  · have h0 : s.fp ≠ 0 := by (try reg_simp at hpc); exact hpc
+    obtain ⟨hfp, hpos, hout⟩ := P.so.1.2.2.1 h0
+    have hD1 := C.D.keep P.K
+    have hR1 := hD1.sub (b := esp x + 31#64) (m := 1) (by unfold dataLo; bv_omega)
+      (by unfold dataLo dataLen; bv_omega)
+    wp_step; wp_step; wp_step
+    refine stdio_write_spec n _ f _ os (by reg_eq hy0) hD1 P.text ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    · reg_simp; rw [hy2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
+        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    · reg_simp; exact hfp
+    · reg_simp; exact hpos
+    · reg_simp; exact hout
+    · reg_simp; rw [hy2]; exact hR1.1
+    · reg_simp; rw [hy2]; exact hR1.2.1
+    intro z2 ν2 os2 hc hF2 hK2 ht2 hpos2 hfs2 hfds2
+    rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+    reg_simp
+    simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    reg_simp at hF2 hpos2
+    rw [hy2] at hF2
+    obtain ⟨hlen2, P2⟩ := C.put_file P 0 h0 hF2 hK2 ht2 hpos2 hfs2 hfds2
+    have hO2 := hO.keep hK2
+    wp_step
+    rotate_left
+    · rw [hy24]; exact ⟨(sink_field hO2 hal 24 (by decide)).1, ⟨_, hlen2⟩, (sink_field hO2 hal 24 (by decide)).2.1⟩
+    rw [hy24, hlen2]; simp only [Option.getD_some]
+    wp_step; wp_step
+    rotate_left
+    · rw [hy2]; exact hpl (P.K.trans hK2) (C.prec_pre P2)
+    rw [hy2, C.prec_pre P2]; simp only [Option.getD_some]
+    wp_step
+    rotate_left
+    · rw [hy24]; exact sink_field hO2 hal 24 (by decide)
+    rw [hy24]
+    wp_step
+    pc_cases
+    · exact (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) (by reg_simp) (by reg_simp) P2).1 (fun h => by rw [← hpz] at h; exact hpc h)
+    · exact (fin _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) (by reg_simp) (by reg_simp) P2).2 (hpz.mp (Classical.not_not.mp hpc))
+
+set_option maxHeartbeats 4000000 in
+/-- `out(o, "-", neg)`, then `if (!sp->left && sp->zero) pad(o, '0', fill)`, then the rest. -/
+theorem e_sign (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p nd : Nat) (hp : p < 2 ^ 64) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780) (nt : Nat) (hnt : nt ≤ 8)
+    (fl : Nat) (hfl : fl < 2 ^ 64) (neg : Nat) (hneg : neg ≤ 1)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
+    (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd) (hy9 : y 9 = BitVec.ofNat 64 fl)
+    (hy18 : y 18 = BitVec.ofNat 64 nt) (hy23 : y 23 = BitVec.ofNat 64 neg)
+    (P : ESt x s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (hb : acc.length + neg + (if left = 0 ∧ zero ≠ 0 then fl else 0) + 1 + (if p = 0 then 0 else p + 1) + nt +
+      (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
+    Wp n ⟨0x4000b7f8#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hroom : s.Room acc (List.replicate neg (45 : Byte)).length :=
+    C.room.mono (by simp only [List.length_replicate]; split at hb <;> split at hb <;> split at hb <;> omega)
+  have hw := P.so.1.1.2.2
+  wp_step; wp_step; wp_step; wp_step; wp_step
+  refine out_spec' n _ f ν os (by reg_eq hy0) hD' P.text ?_ s ?_ acc P.so (by reg_simp; rw [hy24])
+    (List.replicate neg 45) ?_ ?_ ?_ hroom ?_
+  · reg_simp; rw [hy2]; exact C.sp1
+  · reg_simp; rw [hy2]; exact C.ok1
+  · simp only [List.length_replicate]; reg_simp; rw [hy23]
+  · reg_simp; exact minus_bytes P.text _ hneg
+  · simp only [List.length_replicate]; reg_simp; rw [hy2]
+    refine ⟨Or.inl (by rw [show (1073799920#64 : Addr).toNat = 1073799920 from rfl]; omega),
+      disj_one hneg (rodata_not_w P.text (by decide) (by decide) hw), fun h0 => ?_,
+      fun h0 => disj_one hneg (rodata_not_w P.text (by decide) (by decide) ((P.so.1.2.2.2 h0).2.2.1.2.2))⟩
+    have := (P.so.1.2.2.1 h0).1; unfold FilePtr at this; unfold Disj
+    rw [show (1073799920#64 : Addr).toNat = 1073799920 from rfl]; omega
+  intro z2 ν2 os2 hc hF2 hK2 ht2 hso2 hfs2 hfds2
+  rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+  reg_simp
+  simp only [BitVec.reduceAnd, BitVec.reduceNot]
+  reg_simp at hF2
+  rw [hy2] at hF2
+  have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+  have hpre2 := hpre.trans (List.prefix_append acc (List.replicate neg 45))
+  have hl2 : (acc ++ List.replicate neg (45 : Byte)).length = acc.length + neg := by simp
+  have hal := C.spAl
+  have hsl := C.spRW.1.lt
+  have hA := RW.access (C.spRW.keep P2.K) (b := x 11) (m := 4) (Nat.le_refl _) (by omega) ⟨by omega, by omega⟩
+    (by bvo)
+  have hA4 := RW.access (C.spRW.keep P2.K) (b := x 11 + 4#64) (m := 4) (by bv_omega) (by bv_omega)
+    ⟨by omega, by omega⟩ (by bvo)
+  have first := fun (z : Nat → BitVec 64) ν' os' acc' (hz : Clobbers x z eClob) (hz0 : z 0 = 0)
+      (hz2 : z 2 = esp x) (hz21 : z 21 = x 11) (hz24 : z 24 = s.o) (hz8 : z 8 = BitVec.ofNat 64 p)
+      (hz20 : z 20 = BitVec.ofNat 64 nd) (hz9 : z 9 = BitVec.ofNat 64 fl) (hz18 : z 18 = BitVec.ofNat 64 nt)
+      (P' : ESt x s μ os0 zero pv acc' ν' os') (hpre' : acc0 <+: acc')
+      (hb' : acc'.length + 1 + (if p = 0 then 0 else p + 1) + nt + (if left ≠ 0 then fl else 0) ≤
+        acc0.length + E) =>
+    e_first n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd nt hnt fl hfl z ν' os' acc' hz hz0 hz2
+      hz21 hz24 hz8 hz20 hz9 hz18 P' hpre' hb'
+  wp_step
+  rotate_left
+  · rw [hy21]; exact ⟨hA.1, ⟨_, C.leftAt P2⟩, hA.2.1⟩
+  rw [hy21, C.leftAt P2]; simp only [Option.getD_some]
+  wp_step
+  pc_cases
+  · have hl0 : left ≠ 0 := fun h => hpc (by first | exact (signExtend_ne_zero left).2 h | rw [hy0, (signExtend_ne_zero left).2 h])
+    refine first _ ν2 os2 _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+      (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) P2 hpre2 ?_
+    rw [if_neg (show ¬ (left = 0 ∧ zero ≠ 0) from fun h => hl0 h.1)] at hb; rw [hl2]; omega
+  · have hl0 : left = 0 := (signExtend_ne_zero left).1 (by
+      have := Classical.not_not.mp hpc; first | exact this | (rw [this]; try rw [hy0]))
+    rw [if_neg (show ¬ (left ≠ 0) from fun h => h hl0)] at hb
+    wp_step
+    rotate_left
+    · rw [hy21]; exact ⟨hA4.1, ⟨_, P2.zero⟩, hA4.2.1⟩
+    rw [hy21, P2.zero]; simp only [Option.getD_some]
+    wp_step
+    pc_cases
+    · have hz0 : zero ≠ 0 := fun h => hpc (by first | exact (signExtend_ne_zero zero).2 h | rw [hy0, (signExtend_ne_zero zero).2 h])
+      rw [if_pos (show left = 0 ∧ zero ≠ 0 from ⟨hl0, hz0⟩)] at hb
+      have hD2 := C.D.keep P2.K
+      have hD'' := hD2; unfold dataLo dataLen at hD''
+      wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+      wps hD''; wps hD''; wps hD''; wps hD''
+      rw [hy2]
+      obtain ⟨P3, hc3⟩ := C.chunk P2 (c := 48)
+        (w := ((808464384#64 <<< 4#6 + 771#64) <<< 16#6 + 771#64) <<< 12#6 + 48#64) (by decide)
+      wp_step; wp_step; wp_step; wp_step
+      pc_cases
+      · have hf0 : fl = 0 := by
+          rw [hy9] at hpc
+          have := congrArg BitVec.toNat hpc
+          simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt hfl] at this; exact this
+        refine first _ _ _ _ (by clob hy) (by reg_eq hy0) (by reg_simp; exact hy2) (by reg_eq hy21)
+          (by reg_eq hy24) (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) P3 hpre2 ?_
+        rw [if_neg (show ¬ (left ≠ 0) from fun h => h hl0)]; rw [hl2]; omega
+      · have hf0 : 0 < fl := by
+          rw [hy9] at hpc
+          exact Nat.pos_of_ne_zero fun h => hpc (by rw [h]; rfl)
+        refine e_pad_zfill n x f s μ left width acc0 E C os0 zero pv 48 fl _ _ os2 (acc ++ List.replicate neg 45) hf0 hfl (by reg_eq hy0)
+          (by reg_eq hy9) (by reg_simp; rw [hy2]) (by reg_simp) (by reg_eq hy24) (by reg_eq hy2)
+          (C.room.mono (by rw [hl2]; omega)) P3 hc3 ?_
+        intro y' ν' os' hc' h19 P' hch'
+        wp_step
+        refine first _ _ _ _ (Clobbers.trans (by clob hy) (hc'.mono (clob_sub_e (by decide))))
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ P' (hpre2.trans (List.prefix_append _ _)) ?_
+        · rw [hc' 0 (by decide)]; reg_eq hy0
+        · rw [hc' 2 (by decide)]; reg_eq hy2
+        · rw [hc' 21 (by decide)]; reg_eq hy21
+        · rw [hc' 24 (by decide)]; reg_eq hy24
+        · rw [hc' 8 (by decide)]; reg_eq hy8
+        · rw [hc' 20 (by decide)]; reg_eq hy20
+        · rw [hc' 9 (by decide)]; reg_eq hy9
+        · rw [hc' 18 (by decide)]; reg_eq hy18
+        rw [if_neg (show ¬ (left ≠ 0) from fun h => h hl0)]; simp only [List.length_append, List.length_replicate]; omega
+    · have hz0 : zero = 0 := (signExtend_ne_zero zero).1 (by
+        have := Classical.not_not.mp hpc; first | exact this | (rw [this]; try rw [hy0]))
+      rw [if_neg (show ¬ (left = 0 ∧ zero ≠ 0) from fun h => h.2 hz0)] at hb
+      refine first _ ν2 os2 _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_eq hy8) (by reg_eq hy20) (by reg_eq hy9) (by reg_eq hy18) P2 hpre2 ?_
+      rw [if_neg (show ¬ (left ≠ 0) from fun h => h hl0)]; rw [hl2]; omega
+
+set_option maxHeartbeats 4000000 in
+/-- `len = neg + 1 + (prec ? 1 + prec : 0) + nt`, `fill`, `if (!sp->left && !sp->zero) pad(o, ' ', fill)`. -/
+theorem e_len (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p nd : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780) (nt : Nat) (hnt : nt ≤ 8)
+    (neg : Nat) (hneg : neg ≤ 1)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
+    (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd)
+    (hy18 : y 18 = BitVec.ofNat 64 nt) (hy23 : y 23 = BitVec.ofNat 64 neg)
+    (P : ESt x s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (hb : acc.length + max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + nt) ≤ acc0.length + E) :
+    Wp n ⟨0x4000b7d0#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hal := C.spAl
+  have hsl := C.spRW.1.lt
+  have hpz : pv = 0 ↔ p = 0 := by
+    rw [hpv]; constructor
+    · intro h; have := congrArg BitVec.toNat h; simp only [BitVec.toNat_ofNat] at this
+      rw [Nat.mod_eq_of_lt (by omega)] at this; exact this
+    · intro h; rw [h]; rfl
+  have sign := fun (z : Nat → BitVec 64) ν' os' acc' fl (hfl : fl < 2 ^ 64) (hz : Clobbers x z eClob)
+      (hz0 : z 0 = 0) (hz2 : z 2 = esp x) (hz21 : z 21 = x 11) (hz24 : z 24 = s.o) (hz8 : z 8 = BitVec.ofNat 64 p)
+      (hz20 : z 20 = BitVec.ofNat 64 nd) (hz9 : z 9 = BitVec.ofNat 64 fl) (hz18 : z 18 = BitVec.ofNat 64 nt)
+      (hz23 : z 23 = BitVec.ofNat 64 neg)
+      (P' : ESt x s μ os0 zero pv acc' ν' os') (hpre' : acc0 <+: acc')
+      (hb' : acc'.length + neg + (if left = 0 ∧ zero ≠ 0 then fl else 0) + 1 + (if p = 0 then 0 else p + 1) + nt +
+        (if left ≠ 0 then fl else 0) ≤ acc0.length + E) =>
+    e_sign n x f s μ left width acc0 E C os0 zero pv k p nd (by omega) hpv hnd nt hnt fl hfl neg hneg z ν' os' acc'
+      hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18 hz23 P' hpre' hb'
+  have rest : ∀ z, Clobbers x z eClob → z 0 = 0 → z 2 = esp x → z 21 = x 11 → z 24 = s.o →
+      z 8 = BitVec.ofNat 64 p → z 20 = BitVec.ofNat 64 nd → z 18 = BitVec.ofNat 64 nt →
+      z 23 = BitVec.ofNat 64 neg → z 14 = BitVec.ofNat 64 (if p = 0 then 0 else p + 1) →
+      Wp n ⟨0x4000b7e0#64, z, f, ν, os⟩ := by
+    intro z hz hz0 hz2 hz21 hz24 hz8 hz20 hz18 hz23 hz14
+    have hA := RW.access (C.spRW.keep P.K) (b := x 11 + 8#64) (m := 8) (by bv_omega) (by bv_omega)
+      ⟨by omega, by omega⟩ (by bvo)
+    have hL : z 23 + 1#64 + z 18 + z 14 =
+        BitVec.ofNat 64 (neg + 1 + (if p = 0 then 0 else p + 1) + nt) := by
+      rw [hz23, hz18, hz14]; split <;> bv_omega
+    wp_step; wp_step
+    rotate_left
+    · rw [hz21]; exact ⟨hA.1, ⟨_, C.widthAt P⟩, hA.2.1⟩
+    rw [hz21, C.widthAt P]; simp only [Option.getD_some]
+    wp_step; wp_step; wp_step
+    have hlt : neg + 1 + (if p = 0 then 0 else p + 1) + nt < 2 ^ 64 := by split <;> omega
+    pc_cases
+    · have hlw : neg + 1 + (if p = 0 then 0 else p + 1) + nt < width.toNat := by
+        (try reg_simp at hpc); rw [hL] at hpc
+        have := BitVec.lt_def.mp hpc; simp only [BitVec.toNat_ofNat] at this
+        rwa [Nat.mod_eq_of_lt hlt] at this
+      have hA8 := RW.access (C.spRW.keep P.K) (b := x 11) (m := 8) (Nat.le_refl _) (by omega)
+        ⟨by omega, by omega⟩ (by bvo)
+      obtain ⟨v, hv⟩ := load_isSome hA8.2.1
+      have hvz := load8_eq_zero hv (C.leftAt P) P.zero
+      have hfl : width - BitVec.ofNat 64 (neg + 1 + (if p = 0 then 0 else p + 1) + nt) =
+          BitVec.ofNat 64 (width.toNat - (neg + 1 + (if p = 0 then 0 else p + 1) + nt)) := by
+        generalize (if p = 0 then 0 else p + 1) = q at *; bv_omega
+      wp_step
+      rotate_left
+      · rw [hz21]; exact ⟨hA8.1, ⟨_, hv⟩, hA8.2.1⟩
+      rw [hz21, hv]; simp only [Option.getD_some]
+      wp_step; wp_step
+      pc_cases
+      · have hlz : ¬ (left = 0 ∧ zero = 0) := fun h => hpc (by first | exact hvz.2 h | rw [hz0, hvz.2 h])
+        refine sign _ ν os acc (width.toNat - (neg + 1 + (if p = 0 then 0 else p + 1) + nt)) (by omega) (by clob hz) (by reg_eq hz0) (by reg_eq hz2) (by reg_eq hz21)
+          (by reg_eq hz24) (by reg_eq hz8) (by reg_eq hz20) (by reg_simp; rw [hL]; exact hfl) (by reg_eq hz18)
+          (by reg_eq hz23) P hpre ?_
+        by_cases hl0 : left = 0
+        · rw [if_pos (show left = 0 ∧ zero ≠ 0 from ⟨hl0, fun h => hlz ⟨hl0, h⟩⟩),
+            if_neg (show ¬ (left ≠ 0) from fun h => h hl0)]
+          omega
+        · rw [if_neg (show ¬ (left = 0 ∧ zero ≠ 0) from fun h => hl0 h.1), if_pos hl0]
+          omega
+      · have hlz : left = 0 ∧ zero = 0 := hvz.1 (by
+          have := Classical.not_not.mp hpc; first | exact this | (rw [this]; try rw [hz0]))
+        have hD2 := C.D.keep P.K
+        have hD'' := hD2; unfold dataLo dataLen at hD''
+        have l26 : ν.load (esp x + 848#64) 8 = some (x 26) := P.sv (848, 26) (by decide)
+        wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+        wps hD''; wps hD''; wps hD''; wps hD''; wps hD''
+        rw [hz2]
+        rw [hz 26 (by decide), store_load_self l26]
+        obtain ⟨P3, hc3⟩ := C.chunk P (c := 32)
+          (w := ((269488128#64 <<< 4#6 + 257#64) <<< 16#6 + 257#64) <<< 13#6 + 32#64) (by decide)
+        wp_step; wp_step; wp_step
+        refine e_pad_sfill n x f s μ left width acc0 E C os0 zero pv 32
+          (width.toNat - (neg + 1 + (if p = 0 then 0 else p + 1) + nt)) _ _ os acc (by omega) (by omega)
+          (by reg_eq hz0) (by reg_simp; rw [hL]; exact hfl) (by reg_simp; rw [hz2]) (by reg_simp; first | rfl | (rw [hz0]; rfl))
+          (by reg_eq hz24) (by reg_eq hz2) (C.room.mono (by omega)) P3 hc3 ?_
+        intro y' ν' os' hc' h19 P' hch'
+        have H : Clobbers x y' (eClob ++ [26]) :=
+          Clobbers.trans (by clob (hz.mono fun j h => List.mem_append_left _ h))
+            (hc'.mono fun j h => List.mem_append_left _ (clob_sub_e (by decide) j h))
+        have hy2' : y' 2 = esp x := by rw [hc' 2 (by decide)]; reg_eq hz2
+        have hA := RW.access (C.D.keep P'.K) (b := esp x + 848#64) (m := 8) (by unfold dataLo; bv_omega)
+          (by unfold dataLo dataLen; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+        have l26' : ν'.load (esp x + 848#64) 8 = some (x 26) := P'.sv (848, 26) (by decide)
+        wp_step
+        rotate_left
+        · rw [hy2']; exact ⟨hA.1, ⟨_, l26'⟩, hA.2.1⟩
+        rw [hy2', l26']; simp only [Option.getD_some]
+        wp_step
+        refine sign _ ν' os' _ (width.toNat - (neg + 1 + (if p = 0 then 0 else p + 1) + nt)) (by omega)
+          (clobbers_restore' (B := [26]) (by clob H) (by intro j hj; simp only [List.mem_singleton] at hj; subst hj; reg_simp))
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ P' (hpre.trans (List.prefix_append _ _)) ?_
+        · reg_simp; rw [hc' 0 (by decide)]; reg_eq hz0
+        · reg_simp; exact hy2'
+        · reg_simp; rw [hc' 21 (by decide)]; reg_eq hz21
+        · reg_simp; rw [hc' 24 (by decide)]; reg_eq hz24
+        · reg_simp; rw [hc' 8 (by decide)]; reg_eq hz8
+        · reg_simp; rw [hc' 20 (by decide)]; reg_eq hz20
+        · reg_simp; rw [hc' 9 (by decide)]; reg_simp; rw [hL]; exact hfl
+        · reg_simp; rw [hc' 18 (by decide)]; reg_eq hz18
+        · reg_simp; rw [hc' 23 (by decide)]; reg_eq hz23
+        rw [if_neg (show ¬ (left = 0 ∧ zero ≠ 0) from fun h => h.2 hlz.2),
+          if_neg (show ¬ (left ≠ 0) from fun h => h hlz.1)]
+        simp only [List.length_append, List.length_replicate]; omega
+    · have hlw : width.toNat ≤ neg + 1 + (if p = 0 then 0 else p + 1) + nt := by
+        have hpc' := hpc; (try reg_simp at hpc'); rw [hL] at hpc'
+        have := BitVec.le_def.mp (BitVec.not_lt.mp hpc'); simp only [BitVec.toNat_ofNat] at this
+        rwa [Nat.mod_eq_of_lt hlt] at this
+      wp_step
+      refine sign _ ν os acc 0 (by omega) (by clob hz) (by reg_eq hz0) (by reg_eq hz2) (by reg_eq hz21)
+        (by reg_eq hz24) (by reg_eq hz8) (by reg_eq hz20) (by reg_simp; rfl) (by reg_eq hz18)
+        (by reg_eq hz23) P hpre ?_
+      have h1 : (if left = 0 ∧ zero ≠ 0 then 0 else 0) = 0 := by split <;> rfl
+      have h2 : (if left ≠ 0 then 0 else 0) = 0 := by split <;> rfl
+      rw [h1, h2]; omega
+  have hpl : DataAddr (esp x) 8 ∧ (∃ v, ν.load (esp x) 8 = some v) ∧ ν.readable (esp x) 8 := by
+    have hA := RW.access (C.D.keep P.K) (b := esp x) (m := 8) (by unfold dataLo; bv_omega)
+      (by unfold dataLo dataLen; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+    exact ⟨hA.1, ⟨_, P.prec⟩, hA.2.1⟩
+  wp_step
+  rotate_left
+  · rw [hy2]; exact hpl
+  rw [hy2, P.prec]; simp only [Option.getD_some]
+  wp_step; wp_step
+  pc_cases
+  · have h0 : p = 0 := hpz.mp (by first | exact hpc | exact Classical.not_not.mp hpc)
+    exact rest _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8)
+      (by reg_eq hy20) (by reg_eq hy18) (by reg_eq hy23) (by reg_simp; rw [if_pos h0]; rfl)
+  · have h0 : p ≠ 0 := fun h => hpc (by first | exact hpz.mpr h | rw [hy0]; exact hpz.mpr h)
+    wp_step
+    exact rest _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8)
+      (by reg_eq hy20) (by reg_eq hy18) (by reg_eq hy23) (by reg_simp; rw [if_neg h0, hy8]; bv_omega)
+
+end JuicySteak.Image
