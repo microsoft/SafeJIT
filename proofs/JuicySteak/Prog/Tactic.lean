@@ -103,6 +103,11 @@ elab "wp_step" : tactic => do
     setGoals ((← getGoals) ++ pre ++ others)
   | _ => throwError "wp_step: unexpected goals"
 
+/-- `pc_is N` succeeds iff the goal is `Wp _ s` with `s.pc` the literal `N`. -/
+elab "pc_is " n:num : tactic => do
+  let pc ← wpGoalPc (← getMainGoal)
+  unless pc == n.getNat do throwError "pc_is: pc is {pc}"
+
 theorem Wp.zero (s : AState) : Wp 0 s := fun σ _ _ _ => safeN_zero σ
 
 /-- `wp_step` on a goal `Wp (m + 1) s` for a non-syscall instruction, leaving `Wp m` goals:

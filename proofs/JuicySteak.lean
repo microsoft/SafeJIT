@@ -47,3 +47,4 @@ import JuicySteak.Prog.FmtStep
 import JuicySteak.Prog.Vfprintf
 import JuicySteak.Prog.FmtArgs
 import JuicySteak.Prog.Snprintf
+import JuicySteak.Prog.Math
