@@ -2700,4 +2700,106 @@ theorem e_d9 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : B
       have h2 := congrArg BitVec.toNat ((BitVec.add_right_inj _).mp h)
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at h2; omega
 
+theorem TPre.bnOk {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
+    {acc0 : List Byte} {E : Nat} (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32}
+    {pv : BitVec 64} {p neg : Nat} {y : Nat → BitVec 64} {ν : Mem} {os : OS}
+    (T : TPre x s μ os0 zero pv acc0 p neg y ν os)
+    (hn : ∃ kk : BitVec 32, ν.load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128) : BnOk ν eStatic :=
+  ⟨RW.sub (C.D.keep T.P.K) (by decide) (by decide), by decide, hn⟩
+
+set_option maxHeartbeats 8000000 in
+/-- One round of the outer digit loop at `b6b8`: a `divsmall` by `10^9` and nine digits. -/
+theorem e_round (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (p neg : Nat) (os : OS)
+    (Q : ∀ c y ν, c ≤ 774 → TPre x s μ os0 zero pv acc0 p neg y ν os → y 9 = eStatic →
+      y 19 = BitVec.ofNat 64 c → Wp n ⟨0x4000b6f4#64, y, f, ν, os⟩) (r : Nat) (hr : r ≤ 85)
+    (IH : r < 85 → ∀ y ν, TPre x s μ os0 zero pv acc0 p neg y ν os → y 9 = eStatic →
+      y 18 = 0x40030000#64 → y 19 = BitVec.ofNat 64 (9 * (r + 1)) → y 20 = 0x3b9aca00#64 → y 22 = 774#64 →
+      y 26 = 10#64 → y 27 = esp x + BitVec.ofNat 64 (49 + 9 * (r + 1)) →
+      (∃ kk : BitVec 32, ν.load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128) →
+      Wp n ⟨0x4000b6b8#64, y, f, ν, os⟩) :
+    ∀ y ν, TPre x s μ os0 zero pv acc0 p neg y ν os → y 9 = eStatic →
+      y 18 = 0x40030000#64 → y 19 = BitVec.ofNat 64 (9 * r) → y 20 = 0x3b9aca00#64 → y 22 = 774#64 →
+      y 26 = 10#64 → y 27 = esp x + BitVec.ofNat 64 (49 + 9 * r) →
+      (∃ kk : BitVec 32, ν.load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128) →
+      Wp n ⟨0x4000b6b8#64, y, f, ν, os⟩ := by
+  intro y ν T hy9 hy18 hy19 hy20 hy22 hy26 hy27 hn
+  wp_step; wp_step; wp_step
+  refine bn_divsmall_spec n _ f ν os (by reg_eq T.y0) T.P.text
+    (by reg_simp; exact T.bnOk C hn) ?_
+  intro y1 ν1 hc hF hK hB ht
+  reg_simp at hF hB ⊢
+  rw [show (1073939056#64 : BitVec 64) = eStatic from rfl] at hF hB
+  have T1 := TPre.bn C (y := updX (updX (updX y 11 1000000000#64) 10 1073939056#64) 1 1073788612#64)
+    (by tpre T, T.P, T.h840) hc hF hK ht
+  simp only [BitVec.reduceAnd, BitVec.reduceNot]
+  have hk1 : ∀ j, j ∈ [9, 18, 19, 20, 22, 26, 27] → y1 j = y j := by
+    intro j hj
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+    rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rw [hc _ (by decide)] <;> rfl
+  wp_step; wp_step
+  refine e_d9 n x f s μ left width acc0 E C os0 zero pv p neg os r (by omega) 8 0 _ ν1 rfl
+    (by tpre T1, T1.P, T1.h840) (by reg_simp; rw [hk1 26 (by simp)]; exact hy26)
+    (by reg_simp; rw [hk1 27 (by simp)]; exact hy27)
+    (by reg_simp; rw [hk1 27 (by simp), hy27, show 49 + 9 * r = (40 + 9 * r + 0) + 9 by omega,
+      BitVec.ofNat_add]; generalize BitVec.ofNat 64 (40 + 9 * r + 0) = t; bv_omega) hB.2.2 ?_
+  intro y2 ν2 hc2 T2 hn2
+  have hk2 : ∀ j, j ∈ [9, 18, 19, 20, 22, 26, 27] → y2 j = y j := by
+    intro j hj; rw [← hk1 j hj]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+    rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rw [hc2 _ (by decide)] <;> reg_simp
+  obtain ⟨kk, hkk, hkn⟩ := hn2
+  have hD' := C.D.keep T2.P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  wp_step
+  rotate_left
+  · rw [hk2 9 (by simp), hy9]
+    have hacc := RW.access (b := eStatic + 512#64) (m := 4) hD'' (by decide) (by decide) (by decide) (by decide)
+    exact ⟨hacc.1, ⟨_, hkk⟩, hacc.2.1⟩
+  rw [hk2 9 (by simp), hy9, hkk]; simp only [Option.getD_some]
+  have h19 : BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (y2 19 + 9#64)) = BitVec.ofNat 64 (9 * (r + 1)) := by
+    rw [hk2 19 (by simp), hy19, show 9 * (r + 1) = 9 * r + 9 by omega]
+    exact sext_add (9 * r) 9 (by omega)
+  wp_step; wp_step
+  pc_cases
+  · exact Q (9 * (r + 1)) _ ν2 (by omega) (by tpre T2, T2.P, T2.h840)
+      (by reg_simp; rw [hk2 9 (by simp), hy9]) (by reg_simp; exact h19)
+  wp_step; wp_step
+  pc_cases
+  · have hr85 : r < 85 := by
+      refine Nat.lt_of_le_of_ne hr fun h => hpc ?_
+      rw [h19, hk2 22 (by simp), hy22, h]
+    exact IH hr85 _ ν2 (by tpre T2, T2.P, T2.h840)
+      (by reg_simp; rw [hk2 9 (by simp), hy9]) (by reg_simp; rw [hk2 18 (by simp), hy18])
+      (by reg_simp; exact h19) (by reg_simp; rw [hk2 20 (by simp), hy20])
+      (by reg_simp; rw [hk2 22 (by simp), hy22]) (by reg_simp; rw [hk2 26 (by simp), hy26])
+      (by reg_simp; rw [hk2 27 (by simp), hy27, show 49 + 9 * (r + 1) = 49 + 9 * r + 9 by omega,
+        BitVec.add_assoc, ← BitVec.ofNat_add]) ⟨kk, hkk, hkn⟩
+  · exact Q (9 * (r + 1)) _ ν2 (by omega) (by tpre T2, T2.P, T2.h840)
+      (by reg_simp; rw [hk2 9 (by simp), hy9]) (by reg_simp; exact h19)
+
+
+set_option maxHeartbeats 8000000 in
+/-- The outer digit loop at `b6b8`. -/
+theorem e_dl (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (p neg : Nat) (os : OS)
+    (Q : ∀ c y ν, c ≤ 774 → TPre x s μ os0 zero pv acc0 p neg y ν os → y 9 = eStatic →
+      y 19 = BitVec.ofNat 64 c → Wp n ⟨0x4000b6f4#64, y, f, ν, os⟩) :
+    ∀ m r y ν, r + m = 85 → TPre x s μ os0 zero pv acc0 p neg y ν os → y 9 = eStatic →
+      y 18 = 0x40030000#64 → y 19 = BitVec.ofNat 64 (9 * r) → y 20 = 0x3b9aca00#64 → y 22 = 774#64 →
+      y 26 = 10#64 → y 27 = esp x + BitVec.ofNat 64 (49 + 9 * r) →
+      (∃ kk : BitVec 32, ν.load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128) →
+      Wp n ⟨0x4000b6b8#64, y, f, ν, os⟩ := by
+  intro m
+  induction m with
+  | zero =>
+    intro r; intro y ν hr
+    exact e_round n x f s μ left width acc0 E C os0 zero pv p neg os Q r (by omega) (fun h => absurd h (by omega)) y ν
+  | succ m ih =>
+    intro r; intro y ν hr
+    exact e_round n x f s μ left width acc0 E C os0 zero pv p neg os Q r (by omega)
+      (fun _ y ν => ih (r + 1) y ν (by omega)) y ν
+
 end JuicySteak.Image
