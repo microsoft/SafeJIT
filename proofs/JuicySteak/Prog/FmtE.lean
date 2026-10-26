@@ -2474,4 +2474,81 @@ theorem e_copy (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
       generalize esp x + 40#64 = a at *
       clear ih; bv_omega
 
+set_option maxHeartbeats 4000000 in
+/-- Copy the `K` nonzero-trimmed digits into `edig` (`b8d8`). -/
+theorem e_b8d8 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p)
+    (neg : Nat) (hneg : neg ≤ 1)
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E)
+    (K : Nat) (hK : K ≤ 780) (hK0 : 0 < K)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS) (T : TPre x s μ os0 zero pv acc0 p neg y ν os)
+    (hy9 : y 9 = eStatic) (hy11 : y 11 = esp x + 40#64) (hy12 : y 12 = BitVec.ofNat 64 K)
+    (hy13 : y 13 = BitVec.ofNat 64 K) :
+    Wp n ⟨0x4000b8d8#64, y, f, ν, os⟩ := by
+  wp_step; wp_step; wp_step; wp_step
+  exact e_copy n x f s μ left width acc0 E C os0 zero pv k p hp hpv neg hneg K hK hb (K - 1) 0 _ ν os
+    (by omega) (by tpre T, T.P, T.h840) (by reg_eq hy9) (by reg_simp; rw [hy9]; rfl) (by reg_eq hy12)
+    (by reg_eq hy13) (by reg_eq hy11) (by reg_simp; rw [hy11, hy12, Nat.sub_zero]) (by reg_simp; rw [hy9]; rfl)
+
+set_option maxHeartbeats 4000000 in
+/-- All digits were zero (`b71c`). -/
+theorem e_b71c (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p)
+    (neg : Nat) (hneg : neg ≤ 1)
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS) (T : TPre x s μ os0 zero pv acc0 p neg y ν os) :
+    Wp n ⟨0x4000b71c#64, y, f, ν, os⟩ := by
+  wp_step
+  rotate_left
+  · rw [T.y2]; exact C.slot8Acc T.P
+  wp_step; wp_step; wp_step
+  exact e_go n x f s μ left width acc0 E C os0 zero pv k p 0 hp hpv (by omega) neg hneg _ ν os
+    (by tpre T, T.P, T.h840) (by reg_simp; rw [T.y0]; rfl) hb
+
+set_option maxHeartbeats 8000000 in
+/-- Trim trailing zero digits (`b70c`): `while (j && !tmp[j-1]) j--`. -/
+theorem e_trim (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p)
+    (neg : Nat) (hneg : neg ≤ 1)
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E) :
+    ∀ c y ν os, c ≤ 780 → TPre x s μ os0 zero pv acc0 p neg y ν os → y 9 = eStatic →
+      y 11 = esp x + 40#64 → y 13 = BitVec.ofNat 64 c → Wp n ⟨0x4000b70c#64, y, f, ν, os⟩ := by
+  intro c
+  induction c with
+  | zero =>
+    intro y ν os hc T hy9 hy11 hy13
+    wp_step; wp_step; wp_step; wp_step
+    rw [T.y0, if_neg (by simp)]
+    exact e_b71c n x f s μ left width acc0 E C os0 zero pv k p hp hpv neg hneg hb _ ν os
+      (by tpre T, T.P, T.h840)
+  | succ c ih =>
+    intro y ν os hc T hy9 hy11 hy13
+    wp_step; wp_step; wp_step; wp_step
+    have hs : BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (c + 1))) = BitVec.ofNat 64 (c + 1) := by
+      have h2 : (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (c + 1))).toNat = c + 1 := by simp; omega
+      rw [sext32_lt (by rw [h2]; omega), h2]
+    rw [hy13, hs, T.y0, if_pos (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]
+    have hA := C.tmpAcc T.P c (by omega)
+    have ha : y 11 + (BitVec.ofNat 64 (c + 1) + 18446744073709551615#64) = esp x + 40#64 + BitVec.ofNat 64 c := by
+      rw [hy11, BitVec.add_assoc, show BitVec.ofNat 64 (c + 1) + 18446744073709551615#64 = BitVec.ofNat 64 c by
+        clear ih; bv_omega, ← BitVec.add_assoc]
+    wp_step
+    rotate_left
+    · rw [ha]; exact hA
+    obtain ⟨v, hv⟩ := hA.2.1
+    rw [ha, hv]; simp only [Option.getD_some]
+    wp_step
+    pc_cases
+    · exact e_b8d8 n x f s μ left width acc0 E C os0 zero pv k p hp hpv neg hneg hb (c + 1) hc (by omega) _ ν os
+        (by tpre T, T.P, T.h840) (by reg_eq hy9) (by reg_eq hy11) (by reg_simp) (by reg_eq hy13)
+    · wp_step
+      exact ih _ ν os (by omega) (by tpre T, T.P, T.h840) (by reg_eq hy9) (by reg_eq hy11)
+        (by reg_simp; clear ih; bv_omega)
+
 end JuicySteak.Image
