@@ -9,7 +9,8 @@ open JuicySteak.Proc Mem
 /-! ## Sinks and `out` -/
 
 /-- `[a, a+n)` and `[b, b+m)` are disjoint. -/
-def Disj (a : Addr) (n : Nat) (b : Addr) (m : Nat) : Prop := a.toNat + n ≤ b.toNat ∨ b.toNat + m ≤ a.toNat
+def Disj (a : Addr) (n : Nat) (b : Addr) (m : Nat) : Prop :=
+  n = 0 ∨ m = 0 ∨ a.toNat + n ≤ b.toNat ∨ b.toNat + m ≤ a.toNat
 
 /-- `[a, a+n)` lies outside the stack below `sp`. -/
 def AboveSp (a : Addr) (n : Nat) (sp : Addr) : Prop := a.toNat + n ≤ 0x40030ec0 ∨ sp.toNat ≤ a.toNat

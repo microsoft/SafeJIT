@@ -3264,6 +3264,121 @@ theorem Frame.text_w {μ μ' : Mem} {S : Addr → Prop} {b : Addr} {m : Nat} (ht
         textSegment.vaddr + BitVec.ofNat 64 i by rw [hv]; unfold InR at hI; bv_omega, ht i (by rw [hm]; exact hi)] at hc
       cases hc; rw [hp] at hcw; exact absurd hcw (by decide)
 
+theorem rodata_bytes {μ : Mem} (hs : textSegment.loaded μ) (a : Addr) (m : Nat)
+    (h1 : 0x4000e074 ≤ a.toNat) (h2 : a.toNat + m ≤ 0x4000e074 + 18560) :
+    ∃ bs : List Byte, bs.length = m ∧ Bytes μ a bs := by
+  refine ⟨List.ofFn (n := m) fun i => (μ.load (a + BitVec.ofNat 64 i.1) 1).getD 0, by simp, ?_, ?_, ?_⟩
+  · simp only [List.length_ofFn]; unfold DataRange; omega
+  · simp only [List.length_ofFn]
+    refine ⟨by omega, fun i hi => ?_⟩
+    obtain ⟨b, hb⟩ := rodata_cell hs (a := a + BitVec.ofNat 64 i) (by bv_omega) (by bv_omega)
+    exact ⟨_, hb, rfl⟩
+  · intro i hi
+    simp only [List.length_ofFn] at hi
+    obtain ⟨b, hb⟩ := rodata_cell hs (a := a + BitVec.ofNat 64 i) (by bv_omega) (by bv_omega)
+    obtain ⟨v, hv⟩ := load_one_some hb
+    rw [hv]; simp [List.getD_eq_getElem?_getD, hi, hv]
+
+theorem rodata_disj {μ : Mem} (hs : textSegment.loaded μ) {a b : Addr} {n m : Nat}
+    (h1 : 0x4000e074 ≤ a.toNat) (h2 : a.toNat + n ≤ 0x4000e074 + 18560) (hw : μ.writable b m) :
+    Disj a n b m := by
+  unfold Disj
+  by_cases hm : m = 0
+  · exact .inr (.inl hm)
+  by_cases hn : n = 0
+  · exact .inl hn
+  refine .inr (.inr ?_)
+  by_cases hb : a.toNat ≤ b.toNat
+  · by_cases hb2 : b.toNat < a.toNat + n
+    · exfalso
+      obtain ⟨c, hc⟩ := rodata_cell hs (a := b) (by omega) (by omega)
+      obtain ⟨c', hc', hp⟩ := hw.2 0 (by omega)
+      rw [show b + BitVec.ofNat 64 0 = b by bv_omega, hc] at hc'
+      cases hc'; simp at hp
+    · omega
+  · have := rodata_not_w hs (a := a) (by omega) (by omega) hw
+    unfold InR at this; have := hw.1; bv_omega
+
+set_option maxHeartbeats 4000000 in
+/-- The NaN/inf tail of `fmt_e`: restore and tail-call `field` with a 3-byte body. -/
+theorem e_b988 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc : List Byte)
+    (left : BitVec 32) (width : BitVec 64) (prec : BitVec 32) (zero : BitVec 32)
+    (C : ECtx x s μ left width acc (eMax width prec)) (k : EK n x f μ os s acc width prec)
+    (y : Nat → BitVec 64) (ν : Mem) (neg : Nat) (hneg : neg ≤ 1) (a5 : Addr)
+    (hy : Clobbers x y (callerSaved ++ [1, 2, 20, 21, 23, 24, 25])) (hy0 : y 0 = 0) (hy2 : y 2 = esp x)
+    (hy21 : y 21 = x 11) (hy24 : y 24 = s.o) (hy23 : y 23 = BitVec.ofNat 64 neg) (hy15 : y 15 = a5)
+    (ha : 0x4000f3f8 ≤ a5.toNat ∧ a5.toNat ≤ 0x4000f410)
+    (hF : Frame μ ν (eFoot (x 2) (x 11) s)) (hK : KeepPerm μ ν) (ht : textSegment.loaded ν)
+    (hso : SinkOk ν os s acc) (hz : ν.load (x 11 + 4#64) 4 = some zero)
+    (l1 : ν.load (esp x + 936#64) 8 = some (x 1)) (l20 : ν.load (esp x + 896#64) 8 = some (x 20))
+    (l21 : ν.load (esp x + 888#64) 8 = some (x 21)) (l23 : ν.load (esp x + 872#64) 8 = some (x 23))
+    (l24 : ν.load (esp x + 864#64) 8 = some (x 24)) (l25 : ν.load (esp x + 856#64) 8 = some (x 25)) :
+    Wp n ⟨0x4000b988#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep hK; unfold dataLo dataLen at hD'
+  wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
+  wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
+  rw [hy2]; simp only [l1, l20, l21, l23, l24, l25, Option.getD_some]
+  have hsl := C.spRW.1.lt
+  have sa1 := C.spA.1; unfold AboveSp at sa1
+  have hOl := hso.1.1.1.lt
+  have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (hso.1.2.2.1 h0).1
+  obtain ⟨bs, hbl, hbB⟩ := rodata_bytes ht a5 3 (by omega) (by omega)
+  have he : esp x + 944#64 = x 2 := by unfold esp; bv_omega
+  rw [he]
+  refine field_spec n _ f ν os s acc left zero width (List.replicate neg 45) 0 bs
+    (by reg_eq hy0) (C.D.keep hK) ht ?_ ?_ hso ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · reg_simp; unfold SpOk
+    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; exact C.ok
+  · reg_simp; exact hy24
+  · reg_simp; rw [hy21]; exact C.spRW.keep hK
+  · reg_simp; rw [hy21]; exact C.spAl
+  · reg_simp; rw [hy21]; exact C.spA
+  · reg_simp; rw [hy21]; exact hF.load C.left fun i hi => C.spec_nf hso (.inl hi)
+  · reg_simp; rw [hy21]; exact hz
+  · reg_simp; rw [hy21]; exact hF.load C.width fun i hi => by
+      have := C.spec_nf hso (i := 8 + i) (.inr ⟨by omega, by omega⟩)
+      rwa [← ofNat_add_ofNat] at this
+  · reg_simp; exact minus_bytes ht _ hneg
+  · simp only [List.length_replicate]; reg_simp
+    have hw := hso.1.1.2.2
+    refine ⟨Or.inl (by rw [show (1073799920#64 : Addr).toNat = 1073799920 from rfl]; omega),
+      disj_one hneg (rodata_not_w ht (by decide) (by decide) hw), fun h0 => ?_,
+      fun h0 => disj_one hneg (rodata_not_w ht (by decide) (by decide) ((hso.1.2.2.2 h0).2.2.1.2.2))⟩
+    have := hf h0; unfold FilePtr at this; unfold Disj
+    rw [show (1073799920#64 : Addr).toNat = 1073799920 from rfl]; omega
+  · simp only [List.length_replicate]; reg_simp; rw [hy23]
+  · reg_simp; rfl
+  · reg_simp; rw [hy15]; exact hbB
+  · reg_simp; rw [hy15, hbl]
+    refine ⟨Or.inl (by omega), rodata_disj ht (by omega) (by omega) hso.1.1.2.2, fun h0 => ?_,
+      fun h0 => rodata_disj ht (by omega) (by omega) ((hso.1.2.2.2 h0).2.2.1.2.2)⟩
+    have := hf h0; unfold FilePtr at this; unfold Disj; omega
+  · reg_simp; rw [hbl]
+  · simp only [List.length_replicate]; omega
+  · refine C.room.mono ?_
+    rw [fieldOut_length]; simp only [List.length_replicate]; unfold eMax; omega
+  · intro x' μ' os'' hc hF' hK' ht' hso'' hfs hfds
+    reg_simp
+    refine k x' μ' os'' _ ?_ (hF.trans (hF'.mono fun a h => ?_)) (hK.trans hK') ht' hso'' ?_ hfs hfds
+    · intro j hj
+      rw [hc j hj]
+      by_cases hB : j ∈ [1, 2, 20, 21, 23, 24, 25]
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hB
+        rcases hB with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> reg_simp
+      · have h1 : j ∉ callerSaved ++ [1, 2, 20, 21, 23, 24, 25] := by simp_all
+        rw [← hy j h1]
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hB
+        simp only [callerSaved, List.mem_cons, List.not_mem_nil, or_false, not_or] at hj
+        simp [updX, hB, hj]
+    · unfold fieldBig at h; reg_simp at h
+      rcases h with h | h
+      · left; unfold InR at *; bv_omega
+      · exact .inr (.inl h)
+    · rw [fieldOut_length]; simp only [List.length_replicate]; unfold eMax; omega
+
 set_option maxHeartbeats 16000000 in
 /-- `fmt_e(o, spec, v, upper)`: `%e`. -/
 theorem fmt_e_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc : List Byte)
@@ -3290,7 +3405,59 @@ theorem fmt_e_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s :
   mem_simp hD', spRW
   simp only [hzero, Option.getD_some]
   pc_cases
-  · sorry
+  · mem_let ν0
+    have hF0 : Frame μ ν0 (fun a => InR (x 2 - 1072#64) 1072 a ∨ InR (x 11 + 4#64) 4 a) := by
+      simp only [ν0]
+      repeat (first | exact Frame.refl _ _ | refine Frame.trans ?_ (frame_store _ _ _ ?_))
+      all_goals (intro a h; simp only [inRange, decide_eq_true_eq] at h; unfold InR
+                 first | (left; bv_omega) | (right; bv_omega))
+    have hK0 : KeepPerm μ ν0 := by simp only [ν0]; keep_perm
+    have hw4 := (RW.access spRW (b := x 11 + 4#64) (m := 4) (by bv_omega) (by bv_omega) ⟨by omega, by omega⟩
+      (by bvo)).2.2
+    have ht0 : textSegment.loaded ν0 := Frame.text_w htext hF0 (fun a h => by unfold InR at h; bv_omega) hw4
+    have hOl := hso.1.1.1.lt
+    have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (hso.1.2.2.1 h0).1
+    have hstk : s.Away (x 2 - 1072#64) 1072 (x 2 - 1072#64) := Sink.away_stack hs hf (by bv_omega) (by bv_omega)
+    have hso0 : SinkOk ν0 os s acc := hso.frame' hF0 hK0 fun a ha => by
+      rcases ha with ha | ha
+      · exact (hstk.keep (by bv_omega) hOl hf ha).imp_right And.left
+      · exact (spA.keep (by bv_omega) hOl hf (a := a) (by unfold InR at *; bv_omega)).imp_right And.left
+    have hF0' : Frame μ ν0 (eFoot (x 2) (x 11) s) := hF0.mono fun a h => h.elim .inl fun h => .inr (.inr (.inl h))
+    have l1 : ν0.load (esp x + 936#64) 8 = some (x 1) := by simp only [ν0]; mem_simp hD', spRW
+    have l20 : ν0.load (esp x + 896#64) 8 = some (x 20) := by simp only [ν0]; mem_simp hD', spRW
+    have l21 : ν0.load (esp x + 888#64) 8 = some (x 21) := by simp only [ν0]; mem_simp hD', spRW
+    have l23 : ν0.load (esp x + 872#64) 8 = some (x 23) := by simp only [ν0]; mem_simp hD', spRW
+    have l24 : ν0.load (esp x + 864#64) 8 = some (x 24) := by simp only [ν0]; mem_simp hD', spRW
+    have l25 : ν0.load (esp x + 856#64) 8 = some (x 25) := by simp only [ν0]; mem_simp hD', spRW
+    have hz0 : ν0.load (x 11 + 4#64) 4 = some (BitVec.extractLsb' 0 32 (BitVec.signExtend 64 zero &&&
+        if 0 < (f 10 >>> 52#6 &&& 2047#64) + 18446744073709549569#64 then 1 else 0)) := by
+      simp only [ν0]; mem_simp hD', spRW
+    have hneg : (f 10 >>> 63#6).toNat ≤ 1 := by simp [Nat.shiftRight_eq_div_pow]; have := (f 10).isLt; omega
+    have hn23 : f 10 >>> 63#6 = BitVec.ofNat 64 (f 10 >>> 63#6).toNat := by
+      apply BitVec.eq_of_toNat_eq; simp
+      rw [Nat.mod_eq_of_lt] <;> simp [Nat.shiftRight_eq_div_pow] <;> have := (f 10).isLt <;> omega
+    wp_step
+    pc_cases
+    · wp_step
+      pc_cases
+      · wp_step; wp_step; wp_step
+        exact e_b988 n x f μ os s acc left width prec _ C k _ ν0 _ hneg 0x4000f3f8#64 (by clob (fun _ _ => rfl))
+          (by reg_eq hx0) (by reg_simp) (by reg_simp) (by reg_simp; exact ho) (by reg_simp; exact hn23)
+          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25
+      · wp_step; wp_step; wp_step
+        exact e_b988 n x f μ os s acc left width prec _ C k _ ν0 _ hneg 0x4000f410#64 (by clob (fun _ _ => rfl))
+          (by reg_eq hx0) (by reg_simp) (by reg_simp) (by reg_simp; exact ho) (by reg_simp; exact hn23)
+          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25
+    · wp_step
+      pc_cases
+      · wp_step; wp_step; wp_step
+        exact e_b988 n x f μ os s acc left width prec _ C k _ ν0 _ hneg 0x4000f400#64 (by clob (fun _ _ => rfl))
+          (by reg_eq hx0) (by reg_simp) (by reg_simp) (by reg_simp; exact ho) (by reg_simp; exact hn23)
+          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25
+      · wp_step; wp_step
+        exact e_b988 n x f μ os s acc left width prec _ C k _ ν0 _ hneg 0x4000f408#64 (by clob (fun _ _ => rfl))
+          (by reg_eq hx0) (by reg_simp) (by reg_simp) (by reg_simp; exact ho) (by reg_simp; exact hn23)
+          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25
   wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW
   mem_simp hD', spRW
   simp only [hprec, Option.getD_some]
