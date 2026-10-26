@@ -727,4 +727,112 @@ theorem js_error_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
     (by simp [updX]; rw [hc5 3 (by decide)]; simp [updX, g3]) hW5.data hW5.text
     (by simp [updX]; rw [hc5 2 (by decide)]; simp [updX, g2]; exact hs1.mono (by omega)) hW5.std.streams
 
+/-! ## Values and `mk_number` -/
+
+/-- A number value: a double (tag below `0xFFF9`) or a boxed int32. -/
+def IsNum (v : BitVec 64) : Prop := v < 0xFFF9000000000000#64 ∨ v >>> 48 = 0xFFF9#64
+
+/-- The callee-saved FP registers `fs0..fs11` are preserved. -/
+def FKeep (f f' : Nat → BitVec 64) : Prop := ∀ r, (r = 8 ∨ r = 9 ∨ (18 ≤ r ∧ r ≤ 27)) → f' r = f r
+
+def mkNumberAddr : Addr := 0x40008354#64
+
+/-- Tail of `mk_number` at `0x40008394`: return `a5` unless it collides with the tag space. -/
+theorem mkn_394 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (ra : BitVec 64) (hx0 : x 0 = 0)
+    (hra : x 1 = ra) (k : ∀ x', Clobbers x x' callerSaved → IsNum (x' 10) →
+      Wp n ⟨ra &&& 18446744073709551614#64, x', f, μ, os⟩) :
+    Wp n ⟨0x40008394#64, x, f, μ, os⟩ := by
+  subst hra
+  wp_step; wp_step; wp_step; wp_step
+  by_cases hc : x 15 < 18446744073709551609#64 <<< 48#6
+  · simp only [hc, not_true_eq_false, if_false]
+    wp_step
+    refine k _ ?_ (Or.inl ?_)
+    · unfold callerSaved; clobbers
+    · simpa [updX] using hc
+  · simp only [hc, not_false_eq_true, if_true]
+    wp_step; wp_step; wp_step
+    refine k _ ?_ (Or.inl ?_)
+    · unfold callerSaved; clobbers
+    · simp [updX]
+
+/-- Tail of `mk_number` at `0x400083c8`: box the int32 in `a0`. -/
+theorem mkn_3c8 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (ra : BitVec 64) (hx0 : x 0 = 0)
+    (hra : x 1 = ra) (k : ∀ x', Clobbers x x' callerSaved → IsNum (x' 10) →
+      Wp n ⟨ra &&& 18446744073709551614#64, x', f, μ, os⟩) :
+    Wp n ⟨0x400083c8#64, x, f, μ, os⟩ := by
+  subst hra
+  wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+  refine k _ ?_ (Or.inr ?_)
+  · unfold callerSaved; clobbers
+  · simp only [updX]
+    simp
+    bv_decide
+
+theorem mk_number_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (hD : RW μ dataLo dataLen)
+    (k : ∀ x' f', Clobbers x x' callerSaved → FKeep f f' → IsNum (x' 10) →
+      Wp n ⟨x 1 &&& ~~~1#64, x', f', μ, os⟩) :
+    Wp n ⟨mkNumberAddr, x, f, μ, os⟩ := by
+  simp only [BitVec.reduceNot] at k
+  have hD' := hD
+  unfold dataLo dataLen at hD'
+  have fkU : ∀ g v, FKeep f g → FKeep f (updF g 15 v) := by
+    intro g v h r hr; simp only [updF]; rw [if_neg (by omega)]; exact h r hr
+  have fkR : FKeep f f := fun _ _ => rfl
+  unfold mkNumberAddr
+  wp_step; wp_step
+  rotate_left
+  · rw_pre hD'
+  wp_step; wp_step
+  generalize (riscv_f64Le _ _).snd = b1
+  cases b1 <;> simp only [Bool.false_eq_true, if_true, if_false] <;> wp_step
+  · rw [if_pos (by decide)]
+    -- not (lo ≤ v): NaN or below range
+    wp_step; wp_step; wp_step; wp_step
+    generalize (riscv_f64Eq _ _).snd = b2
+    cases b2 <;> simp only [Bool.false_eq_true, if_true, if_false]
+    · rw [if_neg (by decide)]
+      wp_step
+      refine k _ _ ?_ (by (repeat apply fkU) <;> exact fkR) (Or.inl ?_)
+      · unfold callerSaved; clobbers
+      · simp [updX]
+    · rw [if_pos (by decide)]
+      refine mkn_394 n _ _ μ os (x 1) (by simp [updX, hx0]) (by simp [updX])
+        (fun x' hc hv => k x' _ (Clobbers.trans ?_ hc) (by (repeat apply fkU) <;> exact fkR) hv)
+      unfold callerSaved; clobbers
+  · rw [if_neg (by decide)]
+    wp_step; wp_step
+    rotate_left
+    · rw_pre hD'
+    wp_step; wp_step
+    generalize (riscv_f64Le _ _).snd = b3
+    cases b3 <;> simp only [Bool.false_eq_true, if_true, if_false]
+    · rw [if_pos (by decide)]
+      refine mkn_394 n _ _ μ os (x 1) (by simp [updX, hx0]) (by simp [updX])
+        (fun x' hc hv => k x' _ (Clobbers.trans ?_ hc) (by (repeat apply fkU) <;> exact fkR) hv)
+      unfold callerSaved; clobbers
+    · rw [if_neg (by decide)]
+      wp_step; wp_step; wp_step; wp_step; wp_step
+      generalize (riscv_f64Eq _ _).snd = b4
+      cases b4 <;> simp only [Bool.false_eq_true, if_true, if_false]
+      · rw [if_pos (by decide)]
+        refine mkn_394 n _ _ μ os (x 1) (by simp [updX, hx0]) (by simp [updX])
+          (fun x' hc hv => k x' _ (Clobbers.trans ?_ hc) (by (repeat apply fkU) <;> exact fkR) hv)
+        unfold callerSaved; clobbers
+      · rw [if_neg (by decide)]
+        wp_step
+        split
+        · refine mkn_3c8 n _ _ μ os (x 1) (by simp [updX, hx0]) (by simp [updX])
+            (fun x' hc hv => k x' _ (Clobbers.trans ?_ hc) (by (repeat apply fkU) <;> exact fkR) hv)
+          unfold callerSaved; clobbers
+        · wp_step
+          split
+          · refine mkn_3c8 n _ _ μ os (x 1) (by simp [updX, hx0]) (by simp [updX])
+              (fun x' hc hv => k x' _ (Clobbers.trans ?_ hc) (by (repeat apply fkU) <;> exact fkR) hv)
+            unfold callerSaved; clobbers
+          · refine mkn_394 n _ _ μ os (x 1) (by simp [updX, hx0]) (by simp [updX])
+              (fun x' hc hv => k x' _ (Clobbers.trans ?_ hc) (by (repeat apply fkU) <;> exact fkR) hv)
+            unfold callerSaved; clobbers
+
 end JuicySteak.Image
