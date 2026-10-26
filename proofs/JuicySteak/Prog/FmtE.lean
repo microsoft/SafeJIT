@@ -3247,4 +3247,89 @@ theorem e_b654 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     · exact e_b65c n x f s μ left width acc0 E C os0 zero _ (k _) prec.toNat (by omega) rfl neg hneg hb
         y ν os r hy hy0 hy2 hy21 hy24 hy8 hy23 P
 
+/-- Writes above the text segment or to (initially) writable memory keep the text segment. -/
+theorem Frame.text_w {μ μ' : Mem} {S : Addr → Prop} {b : Addr} {m : Nat} (ht : textSegment.loaded μ)
+    (hF : Frame μ μ' fun a => S a ∨ InR b m a) (hS : ∀ a, S a → 0x400128f4 ≤ a.toNat)
+    (hw : μ.writable b m) : textSegment.loaded μ' :=
+  Segment.loaded_frame ht hF fun i hi hI => by
+    have hv : textSegment.vaddr = 0x40000000#64 := rfl
+    have hm : textSegment.memsz = 0x128f4 := rfl
+    have hp : textSegment.perm.w = false := rfl
+    rw [hm] at hi
+    rcases hI with hI | hI
+    · have := hS _ hI; rw [hv] at this; bv_omega
+    · rw [hv] at hI
+      obtain ⟨c, hc, hcw⟩ := hw.2 (0x40000000#64 + BitVec.ofNat 64 i - b).toNat (by unfold InR at hI; bv_omega)
+      rw [show b + BitVec.ofNat 64 (0x40000000#64 + BitVec.ofNat 64 i - b).toNat =
+        textSegment.vaddr + BitVec.ofNat 64 i by rw [hv]; unfold InR at hI; bv_omega, ht i (by rw [hm]; exact hi)] at hc
+      cases hc; rw [hp] at hcw; exact absurd hcw (by decide)
+
+set_option maxHeartbeats 16000000 in
+/-- `fmt_e(o, spec, v, upper)`: `%e`. -/
+theorem fmt_e_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc : List Byte)
+    (left zero : BitVec 32) (width : BitVec 64) (prec : BitVec 32)
+    (hx0 : x 0 = 0) (hD : RW μ dataLo dataLen) (htext : textSegment.loaded μ) (hsp : SpOk 1072 (x 2))
+    (hs : s.Ok (x 2)) (hso : SinkOk μ os s acc) (ho : x 10 = s.o)
+    (spRW : RW μ (x 11) 24) (spAl : (x 11).toNat % 8 = 0) (spA : s.Away (x 11) 24 (x 2))
+    (spS : Disj (x 11) 24 eStatic 1300) (stA : s.Away eStatic 1300 (x 2))
+    (hleft : μ.load (x 11) 4 = some left) (hzero : μ.load (x 11 + 4#64) 4 = some zero)
+    (hwidth : μ.load (x 11 + 8#64) 8 = some width) (hprec : μ.load (x 11 + 16#64) 4 = some prec)
+    (hroom : s.Room acc (eMax width prec)) (k : EK n x f μ os s acc width prec) :
+    Wp n ⟨0x4000b5dc#64, x, f, μ, os⟩ := by
+  have C : ECtx x s μ left width acc (eMax width prec) :=
+    ⟨hx0, hD, hsp, hs, ho, spRW, spAl, spA, spS, stA, hleft, hwidth, hroom⟩
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := hD; unfold dataLo dataLen at hD'
+  have hsl := spRW.1.lt
+  have sa1 := spA.1; unfold AboveSp at sa1
+  wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW
+  wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW
+  wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW
+  wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW
+  mem_simp hD', spRW
+  simp only [hzero, Option.getD_some]
+  pc_cases
+  · sorry
+  wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW
+  mem_simp hD', spRW
+  simp only [hprec, Option.getD_some]
+  mem_let ν1
+  have hF1 : Frame μ ν1 (fun a => InR (x 2 - 1072#64) 1072 a ∨ InR (x 11 + 4#64) 4 a) := by
+    simp only [ν1]
+    repeat (first | exact Frame.refl _ _ | refine Frame.trans ?_ (frame_store _ _ _ ?_))
+    all_goals (intro a h; simp only [inRange, decide_eq_true_eq] at h; unfold InR
+               first | (left; bv_omega) | (right; bv_omega))
+  have hK1 : KeepPerm μ ν1 := by simp only [ν1]; keep_perm
+  have hw4 := (RW.access spRW (b := x 11 + 4#64) (m := 4) (by bv_omega) (by bv_omega) ⟨by omega, by omega⟩
+    (by bvo)).2.2
+  have ht1 : textSegment.loaded ν1 := Frame.text_w htext hF1 (fun a h => by unfold InR at h; bv_omega) hw4
+  have hOl := hso.1.1.1.lt
+  have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (hso.1.2.2.1 h0).1
+  have hstk : s.Away (x 2 - 1072#64) 1072 (x 2 - 1072#64) := Sink.away_stack hs hf (by bv_omega) (by bv_omega)
+  have hso1 : SinkOk ν1 os s acc := hso.frame' hF1 hK1 fun a ha => by
+    rcases ha with ha | ha
+    · exact (hstk.keep (by bv_omega) hOl hf ha).imp_right And.left
+    · exact (spA.keep (by bv_omega) hOl hf (a := a) (by unfold InR at *; bv_omega)).imp_right And.left
+  obtain ⟨r, hr⟩ : ∃ r, ν1.load (esp x + 848#64) 8 = some r := by
+    have hA := RW.access hD' (b := esp x + 848#64) (m := 8) (by unfold esp; bv_omega) (by unfold esp; bv_omega)
+      ⟨by omega, by omega⟩ (by unfold esp; bvo)
+    obtain ⟨v, hv⟩ := load_isSome hA.2.1
+    exact ⟨v, by simp only [ν1]; mem_simp hD', spRW; exact hv⟩
+  have P : ESt x r s μ os (BitVec.extractLsb' 0 32 (BitVec.signExtend 64 zero &&&
+      if 0 < (f 10 >>> 52#6 &&& 2047#64) + 18446744073709549569#64 then 1 else 0))
+      (BitVec.signExtend 64 prec) acc ν1 os := by
+    refine ⟨hF1.mono fun a h => h.elim .inl fun h => .inr (.inr (.inl h)), hK1, ht1, hso1, fun p hp => ?_, hr,
+      ?_, ?_, rfl, rfl⟩
+    · simp only [eSaves, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp only [ν1] <;> mem_simp hD', spRW
+    · simp only [ν1]; mem_simp hD', spRW
+    · simp only [ν1]; mem_simp hD', spRW
+  exact e_b654 n x f s μ left width acc (eMax width prec) C os _ (fun pv => e_epi n x f μ os s acc left width prec _ pv C k)
+    prec (f 10 >>> 63#6).toNat (by simp [Nat.shiftRight_eq_div_pow]; have := (f 10).isLt; omega) (by unfold eMax; omega) _ ν1 os r (by clob (fun _ _ => rfl))
+    (by reg_eq hx0) (by reg_simp) (by reg_simp) (by reg_simp; exact ho) (by reg_simp)
+    (by reg_simp; apply BitVec.eq_of_toNat_eq; simp
+        rw [Nat.mod_eq_of_lt] <;> simp [Nat.shiftRight_eq_div_pow] <;> have := (f 10).isLt <;> omega) P
+
 end JuicySteak.Image
