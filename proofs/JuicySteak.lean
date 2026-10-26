@@ -34,6 +34,7 @@ import JuicySteak.Prog.Malloc
 import JuicySteak.Prog.Alloc
 import JuicySteak.Prog.String
 import JuicySteak.Prog.Strtol
+import JuicySteak.Prog.Strtod
 import JuicySteak.Prog.Stdio
 import JuicySteak.Prog.Bignum
 import JuicySteak.Prog.Fmt

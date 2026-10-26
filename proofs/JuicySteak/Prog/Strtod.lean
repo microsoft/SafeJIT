@@ -239,7 +239,7 @@ theorem sd_md (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Me
   wp_step; all_goals (try rw [hy2]); all_goals try rw_pre hD'
   wp_step; wp_step
   simp only [hy2, l1, l19, Option.getD_some]
-  refine make_double_spec n _ f ν os (by reg_simp; exact hy0) fun x' r hc => ?_
+  refine make_double_spec n _ f ν os (by reg_simp; try exact hy0) fun x' r hc => ?_
   reg_simp
   have hc0 : Clobbers x₀ y (callerSaved ++ [2, 1, 19]) := P.c
   have hr : Clobbers x₀ (updX (updX (updX y 1 (x₀ 1)) 19 (x₀ 19)) 2 (x₀ 2 + 18446744073709551552#64 + 64#64))
@@ -297,7 +297,7 @@ theorem sd_md2 (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : M
   have P' := P.storeErrno C (by decide) 34#32
   wp_step; wp_step
   simp only [hy2, l1, l19, l21, l9, l18, Option.getD_some]
-  refine make_double_spec n _ f _ os (by reg_simp; exact hy0) fun x' r hc => ?_
+  refine make_double_spec n _ f _ os (by reg_simp; try exact hy0) fun x' r hc => ?_
   reg_simp
   have hc0 : Clobbers x₀ y (callerSaved ++ [2, 1, 19, 21, 9, 18]) := P.c
   have hr : Clobbers x₀ (updX (updX (updX (updX (updX (updX (updX y 9 (x₀ 9)) 18 (x₀ 18)) 21 (x₀ 21)) 1 (x₀ 1))
@@ -423,7 +423,7 @@ theorem sd_final (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν :
   rotate_left
   · rw [h21]; rw_pre hD'
   wp_step; wp_step; wp_step; wp_step; wp_step
-  refine make_double_spec n _ f ν os (by reg_simp; exact hy0) fun x' r hc => ?_
+  refine make_double_spec n _ f ν os (by reg_simp; try exact hy0) fun x' r hc => ?_
   have P2 : SdSt x₀ μ₀ sdL3 x' ν := P.regs (Clobbers.trans (by sd_clob) (hc.mono (by decide)))
     (by rw [hc 2 (by decide)]; reg_simp)
   reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
@@ -452,7 +452,7 @@ theorem sd_div (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List 
     have C' := C.mono (Nat.le_succ m)
     have hy0 := P.x0 C
     wp_step_later; wp_step; wp_step
-    refine bn_cmp_spec m _ f ν os (by reg_simp; exact hy0) (by reg_simp; rw [h20]; exact hN)
+    refine bn_cmp_spec m _ f ν os (by reg_simp; try exact hy0) (by reg_simp; rw [h20]; exact hN)
       (by reg_simp; rw [h9]; exact hD) fun x' hc => ?_
     have P1 : SdSt x₀ μ₀ sdL3 x' ν := P.regs (Clobbers.trans (by sd_clob) (hc.mono (by decide)))
       (by rw [hc 2 (by decide)]; reg_simp)
@@ -527,7 +527,7 @@ theorem sd_da58 (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : 
     Wp n ⟨0x4000da58#64, y, f, ν, os⟩ := by
   have hy0 := B.P.x0 C
   wp_step; wp_step; wp_step
-  refine bn_shl_spec n _ f ν os (by reg_simp; exact hy0) B.P.text (by reg_simp; rw [B.y9]; exact B.D)
+  refine bn_shl_spec n _ f ν os (by reg_simp; try exact hy0) B.P.text (by reg_simp; rw [B.y9]; exact B.D)
     fun x2 ν2 hc2 hF2 hK2 hB2 ht2 => ?_
   reg_simp at hF2 hB2 ⊢; rw [B.y9] at hF2 hB2
   simp only [BitVec.reduceAnd, BitVec.reduceNot]
@@ -545,7 +545,7 @@ theorem sd_scale (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν :
     Wp n ⟨0x4000da10#64, y, f, ν, os⟩ := by
   have hy0 := B.P.x0 C
   wp_step; wp_step
-  refine bn_bitlen_spec n _ f ν os (by reg_simp; exact hy0) (by reg_simp; rw [B.y20]; exact B.N) fun x1 hc1 => ?_
+  refine bn_bitlen_spec n _ f ν os (by reg_simp; try exact hy0) (by reg_simp; rw [B.y20]; exact B.N) fun x1 hc1 => ?_
   have B1 := B.ro (Clobbers.trans (by sd_clob) (hc1.mono (by decide)))
   have hx0 := B1.P.x0 C
   reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
@@ -615,7 +615,7 @@ theorem sd_d9ec (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : 
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have hy0 := P.x0 C
   wp_step; wp_step; wp_step; wp_step
-  refine bn_set_spec n _ f ν os (by reg_simp; exact hy0) P.text (C.D.keep P.K)
+  refine bn_set_spec n _ f ν os (by reg_simp; try exact hy0) P.text (C.D.keep P.K)
     (by reg_simp; rw [h21]; exact denOk (C.D.keep P.K)) fun x1 ν1 hc1 hF1 hK1 hB1 ht1 => ?_
   reg_simp at hF1 hB1 ⊢; rw [h21] at hF1 hB1
   rw [show digAddr + 1328#64 = denAddr from rfl] at hF1 hB1
@@ -663,7 +663,7 @@ theorem sd_muladd (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : Li
     rotate_left
     · rw [h8]; rw_pre hD'
     wp_step; wp_step; wp_step; wp_step
-    refine bn_muladd_spec m _ f ν os (by reg_simp; exact hy0) P.text (by reg_simp; rw [h20]; exact hN)
+    refine bn_muladd_spec m _ f ν os (by reg_simp; try exact hy0) P.text (by reg_simp; rw [h20]; exact hN)
       fun x1 ν1 hc1 hF1 hK1 hB1 ht1 => ?_
     reg_simp at hF1 hB1 ⊢; rw [h20] at hF1 hB1
     simp only [BitVec.reduceAnd, BitVec.reduceNot]
@@ -712,7 +712,7 @@ theorem sd_main (C : SdCtx n x₀ f μ₀ os str) (k : Nat) (y : Nat → BitVec 
   rw [show x₀ 2 + 18446744073709551552#64 + BitVec.ofNat 64 0 = x₀ 2 + 18446744073709551552#64 by bv_omega] at P3
   have P3' : SdSt x₀ μ₀ sdL3 y _ := P3
   wp_step; wp_step
-  refine bn_set_spec n _ f _ os (by reg_simp; exact hy0) P3'.text (C.D.keep P3'.K)
+  refine bn_set_spec n _ f _ os (by reg_simp; try exact hy0) P3'.text (C.D.keep P3'.K)
     (by reg_simp; rw [h21]; exact numOk (C.D.keep P3'.K)) fun x1 ν1 hc1 hF1 hK1 hB1 ht1 => ?_
   reg_simp at hF1 hB1 ⊢; rw [h21] at hF1 hB1
   rw [show digAddr + 808#64 = numAddr from rfl] at hF1 hB1
@@ -887,5 +887,513 @@ theorem sd_d960 (C : SdCtx n x₀ f μ₀ os str) (nd : Nat) (y : Nat → BitVec
   have := hE.1.lt
   exact tail _ (P.storeEnd C (by decide) h11' _) fun h => (hdig h).store _ (by omega)
     (by unfold Disjoint at hdd; unfold InR; omega)
+
+/-- Reading byte `j ≤ len` of the string from any memory that still holds it. -/
+theorem rdc (C : SdCtx n x₀ f μ₀ os str) {ν : Mem} (hs : ν.cstring (x₀ 10) str) {j : Nat} (hj : j ≤ str.length)
+    {a : Addr} (ha : a = x₀ 10 + BitVec.ofNat 64 j) :
+    ∃ c : Cell, ν a = some c ∧ (c.val = 0 ↔ j = str.length) ∧
+      (DataAddr a 1 ∧ (∃ v, ν.load a 1 = some v) ∧ ν.readable a 1) := by
+  subst ha
+  obtain ⟨c, hc, hc0⟩ := cstring_byte hs j hj
+  exact ⟨c, hc, hc0, cstring_pre hs C.r hj hc⟩
+
+/-- What the exponent parser needs from its continuation at `d960`. -/
+def K960 (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (y : Nat → BitVec 64) : Prop :=
+  ∀ y', Clobbers y y' callerSaved → y' 11 = y 11 → y' 13 = y 13 → Wp n ⟨0x4000d960#64, y', f, ν, os⟩
+
+theorem K960.step {m : Nat} {f : Nat → BitVec 64} {ν : Mem} {os : OS} {y z : Nat → BitVec 64}
+    (K : K960 (m + 1) f ν os y) (hz : Clobbers y z callerSaved) (h11 : z 11 = y 11) (h13 : z 13 = y 13) :
+    K960 m f ν os z := fun y' hy' e11 e13 =>
+  (K y' (hz.trans hy') (e11.trans h11) (e13.trans h13)).mono (Nat.le_succ m)
+
+theorem K960.go {n : Nat} {f : Nat → BitVec 64} {ν : Mem} {os : OS} {y : Nat → BitVec 64}
+    (K : K960 n f ν os y) {pc : Addr} (hpc : pc = 0x4000d960#64) (y' : Nat → BitVec 64)
+    (hy' : Clobbers y y' callerSaved) (e11 : y' 11 = y 11) (e13 : y' 13 = y 13) :
+    Wp n ⟨pc, y', f, ν, os⟩ := hpc ▸ K y' hy' e11 e13
+
+set_option maxHeartbeats 2000000 in
+/-- The exponent digit loop at `d928`, with `a0` at index `j` (a digit). -/
+theorem sd_exp_loop (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List Byte) :
+    ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (j : Nat) (y : Nat → BitVec 64) (ν : Mem), ν.cstring (x₀ 10) str →
+      j < str.length → y 10 = x₀ 10 + BitVec.ofNat 64 j → y 17 = 9#64 → K960 n f ν os y →
+      Wp n ⟨0x4000d928#64, y, f, ν, os⟩
+  | 0, _, _, _, _, _, _, _, _, _ => Wp.zero _
+  | m + 1, C, j, y, ν, hs, hj, h10, h17, K => by
+    have C' := C.mono (Nat.le_succ m)
+    obtain ⟨c, hc, hc0, hpre⟩ := rdc C hs (j := j + 1) hj rfl
+    have ha : y 10 + 1#64 = x₀ 10 + BitVec.ofNat 64 (j + 1) := by rw [h10, add_ofNat_add_one]
+    wp_step_later; wp_step; wp_step; wp_step; wp_step
+    pc_cases
+    all_goals (try (pc_is 1073797436; wp_step))
+    all_goals (wp_step; all_goals (try rw [ha]))
+    all_goals try exact hpre
+    all_goals (rw [load_one hc]; wp_step; wp_step; wp_step; pc_cases)
+    all_goals first
+      | (pc_is 1073797416
+         have hc1 : c.val ≠ 0 := fun h0 => hpc (by rw [h0]; decide)
+         have hlt : j + 1 < str.length := Nat.lt_of_le_of_ne hj fun h => hc1 (hc0.2 h)
+         exact sd_exp_loop x₀ f μ₀ os str m C' (j + 1) _ ν hs hlt (by reg_simp) (by reg_simp; exact h17)
+           (K.step (by sd_clob) (by reg_simp) (by reg_simp)))
+      | (wp_step
+         pc_cases
+         all_goals (try (pc_is 1073797460; wp_step))
+         all_goals (wp_step; wp_step
+                    exact (K.step (by sd_clob) (by reg_simp) (by reg_simp)) _ (fun _ _ => rfl) rfl rfl))
+
+/-- `d908`: the first exponent digit `a4 = s[j]`, `a0 = s + j`. -/
+theorem sd_exp_first (C : SdCtx n x₀ f μ₀ os str) (j : Nat) (y : Nat → BitVec 64) (ν : Mem)
+    (hs : ν.cstring (x₀ 10) str) (hj : j ≤ str.length) (h10 : y 10 = x₀ 10 + BitVec.ofNat 64 j)
+    (d : Cell) (hd : ν (x₀ 10 + BitVec.ofNat 64 j) = some d) (hd0 : d.val = 0 ↔ j = str.length)
+    (h14 : y 14 = BitVec.setWidth 64 d.val) (hy0 : y 0 = 0) (K : K960 n f ν os y) :
+    Wp n ⟨0x4000d908#64, y, f, ν, os⟩ := by
+  wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  · exact K _ (by sd_clob) (by reg_simp) (by reg_simp)
+  have hd1 : d.val ≠ 0 := fun h0 => hpc (by rw [h14, h0]; decide)
+  have hlt : j < str.length := Nat.lt_of_le_of_ne hj fun h => hd1 (hd0.2 h)
+  wp_step; wp_step; wp_step; wp_step
+  exact sd_exp_loop x₀ f μ₀ os str n C j _ ν hs hlt (by reg_simp; exact h10) (by reg_simp; try rfl)
+    (fun y' hy' e11 e13 => K y' (Clobbers.trans (by sd_clob) hy') (by rw [e11]; reg_simp) (by rw [e13]; reg_simp))
+
+/-- `d8e0`: a non-digit `a2 = s[i]` ends the mantissa; parse an exponent if any. -/
+theorem sd_exp (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
+    (h11 : y 11 = x₀ 11) (hi : i ≤ str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i)
+    (c : Cell) (hc : ν (x₀ 10 + BitVec.ofNat 64 i) = some c) (hc0 : c.val = 0 ↔ i = str.length)
+    (h12 : y 12 = BitVec.setWidth 64 c.val) (K : K960 n f ν os y) :
+    Wp n ⟨0x4000d8e0#64, y, f, ν, os⟩ := by
+  have hs := P.cstr C
+  wp_step
+  pc_cases
+  · exact sd_none C _ _ P h11
+  wp_step; wp_step; wp_step
+  pc_cases
+  · exact K _ (by sd_clob) (by reg_simp) (by reg_simp)
+  have hy0 := P.x0 C
+  have hc1 : c.val ≠ 0 := fun h0 => hpc (by rw [h12, h0, hy0]; decide)
+  have hlt : i < str.length := Nat.lt_of_le_of_ne hi fun h => hc1 (hc0.2 h)
+  obtain ⟨d, hd, hd0, hpre⟩ := rdc C hs (j := i + 1) hlt rfl
+  have ha : y 15 + 1#64 = x₀ 10 + BitVec.ofNat 64 (i + 1) := by rw [h15, add_ofNat_add_one]
+  wp_step
+  rotate_left
+  · rw [ha]; exact hpre
+  rw [ha, load_one hd]
+  wp_step; wp_step; wp_step
+  pc_cases
+  · -- a sign
+    have hd1 : d.val ≠ 0 := fun h0 => by rw [h0] at hpc; exact absurd hpc (by decide)
+    have hlt' : i + 1 < str.length := Nat.lt_of_le_of_ne hlt fun h => hd1 (hd0.2 h)
+    obtain ⟨e, he, he0, hpre'⟩ := rdc C hs (j := i + 2) hlt' rfl
+    have ha' : y 15 + 2#64 = x₀ 10 + BitVec.ofNat 64 (i + 2) := by
+      rw [h15, show (2#64 : BitVec 64) = BitVec.ofNat 64 2 from rfl, ofNat_add_ofNat]
+    wp_step; wp_step; wp_step
+    rotate_left
+    · rw [ha']; exact hpre'
+    rw [ha', load_one he]
+    wp_step; wp_step
+    exact sd_exp_first C (i + 2) _ ν hs hlt' (by reg_simp; try exact ha') e he he0 (by reg_simp) (by reg_simp; try exact hy0)
+      (fun y' hy' e11 e13 => K y' (Clobbers.trans (by sd_clob) hy') (by rw [e11]; reg_simp) (by rw [e13]; reg_simp))
+  wp_step; wp_step
+  exact sd_exp_first C (i + 1) _ ν hs hlt (by reg_simp; try exact ha) d hd hd0 (by reg_simp) (by reg_simp; try exact hy0)
+    (fun y' hy' e11 e13 => K y' (Clobbers.trans (by sd_clob) hy') (by rw [e11]; reg_simp) (by rw [e13]; reg_simp))
+
+/-- The decimal mantissa loop invariant: `a5` at index `i`, `nd` digits stored. -/
+structure SdD (x₀ : Nat → BitVec 64) (μ₀ : Mem) (str : List Byte) (i nd : Nat) (y : Nat → BitVec 64) (ν : Mem) :
+    Prop where
+  P : SdSt x₀ μ₀ sdL1 y ν
+  hi : i ≤ str.length
+  h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i
+  h11 : y 11 = x₀ 11
+  h28 : y 28 = 46#64
+  h30 : y 30 = 9#64
+  h7 : y 7 = 799#64
+  h5 : y 5 = digAddr
+  h13 : y 13 = BitVec.ofNat 64 nd
+  hnd : nd ≤ 800
+  hdig : nd ≠ 0 → DigOk ν
+
+theorem SdD.adv {i nd nd' : Nat} {y z : Nat → BitVec 64} {ν ν' : Mem} (D : SdD x₀ μ₀ str i nd y ν)
+    (hlt : i < str.length) (P' : SdSt x₀ μ₀ sdL1 z ν') (e15 : z 15 = y 15 + 1#64) (e11 : z 11 = y 11)
+    (e28 : z 28 = y 28) (e30 : z 30 = y 30) (e7 : z 7 = y 7) (e5 : z 5 = y 5) (e13 : z 13 = BitVec.ofNat 64 nd')
+    (hnd : nd' ≤ 800) (hdig : nd' ≠ 0 → DigOk ν') : SdD x₀ μ₀ str (i + 1) nd' z ν' :=
+  ⟨P', hlt, by rw [e15, D.h15, add_ofNat_add_one], e11.trans D.h11, e28.trans D.h28, e30.trans D.h30,
+    e7.trans D.h7, e5.trans D.h5, e13, hnd, hdig⟩
+
+/-- Going round the loop: `a5` advanced by one, the other invariant registers kept. -/
+theorem SdD.next {i nd : Nat} {y z : Nat → BitVec 64} {ν : Mem} (D : SdD x₀ μ₀ str i nd y ν)
+    (hlt : i < str.length) (hz : Clobbers y z callerSaved) (e15 : z 15 = y 15 + 1#64) (e11 : z 11 = y 11)
+    (e28 : z 28 = y 28) (e30 : z 30 = y 30) (e7 : z 7 = y 7) (e5 : z 5 = y 5) (e13 : z 13 = y 13) :
+    SdD x₀ μ₀ str (i + 1) nd z ν :=
+  ⟨D.P.regs (hz.mono (by simp [callerSaved])) (hz 2 (by decide)), hlt,
+    by rw [e15, D.h15, add_ofNat_add_one], e11.trans D.h11, e28.trans D.h28, e30.trans D.h30, e7.trans D.h7,
+    e5.trans D.h5, e13.trans D.h13, D.hnd, D.hdig⟩
+
+/-- `d864`: a `.` at index `i`. -/
+theorem sd_dot (C : SdCtx n x₀ f μ₀ os str) (i nd : Nat) (y : Nat → BitVec 64) (ν : Mem)
+    (D : SdD x₀ μ₀ str i nd y ν)
+    (IH : ∀ y', Clobbers y y' callerSaved → y' 15 = y 15 + 1#64 → y' 11 = y 11 → y' 28 = y 28 → y' 30 = y 30 →
+      y' 7 = y 7 → y' 5 = y 5 → y' 13 = y 13 → Wp n ⟨0x4000d85c#64, y', f, ν, os⟩) :
+    Wp n ⟨0x4000d864#64, y, f, ν, os⟩ := by
+  have hy0 := D.P.x0 C
+  wp_step
+  pc_cases
+  · wp_step; wp_step; wp_step
+    exact IH _ (by sd_clob) (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp)
+      (by reg_simp)
+  wp_step
+  pc_cases
+  · exact sd_d960 C nd y ν D.P D.h11 D.h13 D.hnd D.hdig
+  exact sd_none C y ν D.P D.h11
+
+theorem DigOk.store0 {ν : Mem} {c : Cell} (hc : ν digAddr = some c) (v : BitVec (8 * 1)) (hv : v ≠ 0) :
+    DigOk (ν.store digAddr 1 v) :=
+  ⟨{ c with val := v.extractLsb' 0 8 }, by simp [Mem.store, inRange, hc], by
+    simp only; intro h; apply hv; bv_decide⟩
+
+theorem DigOk.storeAt {ν : Mem} (h : DigOk ν) {nd : Nat} (h0 : 0 < nd) (h1 : nd ≤ 799) (v : BitVec (8 * 1)) :
+    DigOk (ν.store (digAddr + BitVec.ofNat 64 nd) 1 v) := by
+  have ht : (digAddr + BitVec.ofNat 64 nd).toNat = 1073940360 + nd := by
+    simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+  have hdA : digAddr.toNat = 1073940360 := rfl
+  exact h.store v (by rw [ht]; omega) fun h => by unfold InR at h; rw [ht, hdA] at h; omega
+
+/-- `d838`: the byte `a2 = s[i]` (not `.`) in the mantissa. -/
+theorem sd_body (C : SdCtx n x₀ f μ₀ os str) (i nd : Nat) (y : Nat → BitVec 64) (ν : Mem)
+    (D : SdD x₀ μ₀ str i nd y ν) (c : Cell) (hc : ν (x₀ 10 + BitVec.ofNat 64 i) = some c)
+    (hc0 : c.val = 0 ↔ i = str.length) (h12 : y 12 = BitVec.setWidth 64 c.val)
+    (IH : ∀ y' ν' nd', SdD x₀ μ₀ str (i + 1) nd' y' ν' → Wp n ⟨0x4000d85c#64, y', f, ν', os⟩) :
+    Wp n ⟨0x4000d838#64, y, f, ν, os⟩ := by
+  have hy0 := D.P.x0 C
+  wp_step; wp_step; wp_step
+  pc_cases
+  · exact sd_exp C i _ ν (D.P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact D.h11) D.hi
+      (by reg_simp; exact D.h15) c hc hc0 (by reg_simp; exact h12)
+      fun y' hy' e11 e13 => sd_d960 C nd y' ν (D.P.regs (Clobbers.trans (by sd_clob) (hy'.mono (by simp [callerSaved])))
+        (by rw [hy' 2 (by decide)]; reg_simp)) (by rw [e11]; reg_simp; exact D.h11) (by rw [e13]; reg_simp; exact D.h13)
+        D.hnd D.hdig
+  have hc1 : c.val ≠ 0 := fun h0 => hpc (by rw [h12, h0, D.h30]; decide)
+  have hlt : i < str.length := Nat.lt_of_le_of_ne D.hi fun h => hc1 (hc0.2 h)
+  wp_step; wp_step
+  pc_cases
+  · wp_step
+    pc_cases
+    · all_goals repeat' (first
+        | (pc_is 1073797212; exact IH _ _ nd (D.next hlt (by sd_clob) (by reg_simp) (by reg_simp) (by reg_simp)
+            (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp)))
+        | pc_cases
+        | wp_step)
+    have hnd : nd ≤ 799 := by
+      rcases Nat.lt_or_ge nd 800 with h | h
+      · omega
+      · exfalso; apply hpc; rw [D.h13, D.h7, show nd = 800 by have := D.hnd; omega]; simp
+    have hsp' := C.sp; unfold SpOk at hsp'
+    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+    have hD' := C.D.keep D.P.K; unfold dataLo dataLen at hD'
+    have hw := (RW.access hD' (b := digAddr + BitVec.ofNat 64 nd) (m := 1) (by bv_omega) (by bv_omega) (by decide)
+        (by bvo))
+    wp_step; wp_step
+    rotate_left
+    · rw [D.h5, D.h13]; exact hw
+    rw [D.h5, D.h13]
+    generalize hv : BitVec.extractLsb' 0 8 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (y 12 + 18446744073709551568#64)))
+      = v
+    have P' := D.P.store (by decide) C.sp (a := digAddr + BitVec.ofNat 64 nd) (m := 1) v (by bv_omega)
+      (fun b h => .inr (.inl (by unfold InR at *; bv_omega))) (by bv_omega) hw.2.2
+    have hdig : DigOk (ν.store (digAddr + BitVec.ofNat 64 nd) 1 v) := by
+      rcases Nat.eq_zero_or_pos nd with h0 | h0
+      · subst h0
+        obtain ⟨c0, hc0', -⟩ := hw.2.1.2 0 (by decide)
+        rw [show digAddr + BitVec.ofNat 64 0 = digAddr from rfl] at hc0' ⊢
+        refine DigOk.store0 hc0' v ?_
+        rw [← hv]
+        rw [D.h13, h12, D.h30] at *
+        generalize c.val = w at *
+        bv_decide
+      · exact (D.hdig (Nat.pos_iff_ne_zero.mp h0)).storeAt h0 (by omega) v
+    have hsx : BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 nd + 1#64)) =
+        BitVec.ofNat 64 (nd + 1) := by
+      have hndv : (BitVec.ofNat 64 nd).toNat = nd := by simp; omega
+      have e : BitVec.ofNat 64 (nd + 1) = BitVec.ofNat 64 nd + 1#64 := by bv_omega
+      rw [e]
+      generalize BitVec.ofNat 64 nd = w at hndv
+      have : w ≤ 800#64 := by bv_omega
+      bv_decide
+    wp_step; wp_step; wp_step
+    pc_cases
+    · wp_step
+      exact IH _ _ (nd + 1) (D.adv hlt (P'.regs (by sd_clob) (by reg_simp)) (by reg_simp) (by reg_simp)
+        (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp; rw [D.h13]; exact hsx) (by omega)
+        fun _ => hdig)
+    wp_step; wp_step; wp_step; wp_step
+    exact IH _ _ (nd + 1) (D.adv hlt (P'.regs (by sd_clob) (by reg_simp)) (by reg_simp) (by reg_simp)
+      (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp; rw [D.h13]; exact hsx) (by omega)
+      fun _ => hdig)
+  wp_step; wp_step; wp_step
+  pc_cases
+  · wp_step; wp_step; wp_step; wp_step
+    exact IH _ _ 0 (D.adv hlt (D.P.regs (by sd_clob) (by reg_simp)) (by reg_simp) (by reg_simp)
+      (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp; rfl) (by omega) fun h => absurd rfl h)
+  wp_step
+  exact IH _ _ 0 (D.adv hlt (D.P.regs (by sd_clob) (by reg_simp)) (by reg_simp) (by reg_simp)
+    (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp; rfl) (by omega) fun h => absurd rfl h)
+
+theorem SdD.regs {i nd : Nat} {y z : Nat → BitVec 64} {ν : Mem} (D : SdD x₀ μ₀ str i nd y ν)
+    (hz : Clobbers y z callerSaved) (e15 : z 15 = y 15) (e11 : z 11 = y 11)
+    (e28 : z 28 = y 28) (e30 : z 30 = y 30) (e7 : z 7 = y 7) (e5 : z 5 = y 5) (e13 : z 13 = y 13) :
+    SdD x₀ μ₀ str i nd z ν :=
+  ⟨D.P.regs (hz.mono (by simp [callerSaved])) (hz 2 (by decide)), D.hi, e15.trans D.h15, e11.trans D.h11,
+    e28.trans D.h28, e30.trans D.h30, e7.trans D.h7, e5.trans D.h5, e13.trans D.h13, D.hnd, D.hdig⟩
+
+/-- The decimal mantissa loop head `d85c`. -/
+theorem sd_dec_loop (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List Byte) :
+    ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (i nd : Nat) (y : Nat → BitVec 64) (ν : Mem), SdD x₀ μ₀ str i nd y ν →
+      Wp n ⟨0x4000d85c#64, y, f, ν, os⟩
+  | 0, _, _, _, _, _, _ => Wp.zero _
+  | m + 1, C, i, nd, y, ν, D => by
+    have C' := C.mono (Nat.le_succ m)
+    obtain ⟨c, hc, hc0, hpre⟩ := D.P.rd C D.hi D.h15
+    wp_step_later
+    rotate_left
+    · exact hpre
+    rw [load_one hc]
+    wp_step
+    pc_cases
+    · exact sd_body C' i nd _ ν (D.regs (by sd_clob) (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp)
+        (by reg_simp) (by reg_simp) (by reg_simp)) c (D.h15 ▸ hc) hc0 (by reg_simp)
+        fun y' ν' nd' D' => sd_dec_loop x₀ f μ₀ os str m C' (i + 1) nd' y' ν' D'
+    have hc1 : c.val ≠ 0 := fun h0 => by rw [h0, D.h28] at hpc; exact absurd hpc (by decide)
+    have hlt : i < str.length := Nat.lt_of_le_of_ne D.hi fun h => hc1 (hc0.2 h)
+    have D' := D.regs (z := updX y 12 (BitVec.setWidth 64 c.val)) (by sd_clob) (by reg_simp) (by reg_simp)
+      (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp) (by reg_simp)
+    exact sd_dot C' i nd _ ν D' fun y' hz e15 e11 e28 e30 e7 e5 e13 =>
+      sd_dec_loop x₀ f μ₀ os str m C' (i + 1) nd y' ν (D'.next hlt hz e15 e11 e28 e30 e7 e5 e13)
+
+/-- `d808`: start of the decimal mantissa, `a5` at index `i`. -/
+theorem sd_d808 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
+    (h11 : y 11 = x₀ 11) (hi : i ≤ str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i) :
+    Wp n ⟨0x4000d808#64, y, f, ν, os⟩ := by
+  have hy0 := P.x0 C
+  obtain ⟨c, hc, hc0, hpre⟩ := P.rd C hi h15
+  wp_step
+  rotate_left
+  · exact hpre
+  rw [load_one hc]
+  iterate 11 wp_step
+  pc_cases
+  · have hc1 : c.val ≠ 0 := fun h0 => by rw [h0] at hpc; exact absurd hpc (by decide)
+    have hlt : i < str.length := Nat.lt_of_le_of_ne hi fun h => hc1 (hc0.2 h)
+    refine sd_dot C i 0 _ ν ?D fun y' hz e15 e11 e28 e30 e7 e5 e13 =>
+      sd_dec_loop x₀ f μ₀ os str n C (i + 1) 0 y' ν (SdD.next ?D hlt hz e15 e11 e28 e30 e7 e5 e13)
+    exact ⟨P.regs (by sd_clob) (by reg_simp), hi, by reg_simp; exact h15,
+      by reg_simp; exact h11, by reg_simp, by reg_simp, by reg_simp, by reg_simp <;> rfl, by reg_simp <;> rfl, by omega,
+      fun h => absurd rfl h⟩
+  refine sd_body C i 0 _ ν ?_ c (h15 ▸ hc) hc0 (by reg_simp)
+    fun y' ν' nd' D' => sd_dec_loop x₀ f μ₀ os str n C (i + 1) nd' y' ν' D'
+  exact ⟨P.regs (by sd_clob) (by reg_simp), hi, by reg_simp; exact h15,
+    by reg_simp; exact h11, by reg_simp, by reg_simp, by reg_simp, by reg_simp <;> rfl, by reg_simp <;> rfl, by omega,
+    fun h => absurd rfl h⟩
+
+theorem inf_nz : ∀ k < 8, postText.getD (2884 + k) 0 ≠ 0 := by decide +kernel
+
+/-- Byte `k` of the `"Infinity"` literal at `0x4000ebb8`. -/
+theorem inf_cell {μ : Mem} (hs : textSegment.loaded μ) (k : Nat) (hk : k < 8) :
+    ∃ b : Byte, μ (0x4000ebb8#64 + BitVec.ofNat 64 k) = some ⟨⟨true, false, true⟩, b⟩ ∧ b ≠ 0 ∧
+      (DataAddr (0x4000ebb8#64 + BitVec.ofNat 64 k) 1 ∧ (∃ v, μ.load (0x4000ebb8#64 + BitVec.ofNat 64 k) 1 = some v) ∧
+        μ.readable (0x4000ebb8#64 + BitVec.ofNat 64 k) 1) := by
+  have hb := rodata_byte hs (2884 + k) (by omega)
+  have ha : 0x4000e074#64 + BitVec.ofNat 64 (2884 + k) = 0x4000ebb8#64 + BitVec.ofNat 64 k := by
+    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+  rw [ha] at hb
+  have hat : (0x4000ebb8#64 + BitVec.ofNat 64 k).toNat = 0x4000ebb8 + k := by
+    simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+  refine ⟨_, hb, inf_nz k hk, by unfold DataAddr; bvo, load_one_some hb, by rw [hat]; omega,
+    fun i hi => ?_⟩
+  have : i = 0 := by omega
+  subst this; exact ⟨_, by simpa using hb, rfl⟩
+
+/-- `d7c8`: `"Infinity"` matched. -/
+theorem sd_d7c8 (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
+    (h11 : y 11 = x₀ 11) : Wp n ⟨0x4000d7c8#64, y, f, ν, os⟩ := by
+  have tail : ∀ y' ν', SdSt x₀ μ₀ sdL1 y' ν' → Wp n ⟨0x4000d7d4#64, y', f, ν', os⟩ := fun y' ν' P' => by
+    wp_step; wp_step; wp_step; wp_step; wp_step
+    exact sd_md C _ _ (P'.regs (by sd_clob) (by reg_simp))
+  wp_step
+  pc_cases
+  · exact tail _ _ P
+  have h11' : x₀ 11 ≠ 0 := by rw [← h11]; rw [P.x0 C] at hpc; exact hpc
+  obtain ⟨hE, hEal, -⟩ := C.fin.resolve_left h11'
+  have hE' := hE.keep P.K
+  rw [← h11] at hE' hEal
+  wp_step
+  wps hE'
+  rw [h11]
+  exact tail _ _ ((P.storeEnd C (by decide) h11' _).regs (by sd_clob) (by reg_simp))
+
+/-- `db0c`: `s[i] = '0'`; check for a hex prefix. -/
+theorem sd_db0c (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
+    (h11 : y 11 = x₀ 11) (hlt : i < str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i) :
+    Wp n ⟨0x4000db0c#64, y, f, ν, os⟩ := by
+  have hy0 := P.x0 C
+  have hs := P.cstr C
+  obtain ⟨d, hd, hd0, hpre⟩ := rdc C hs (j := i + 1) hlt rfl
+  have ha : y 15 + 1#64 = x₀ 10 + BitVec.ofNat 64 (i + 1) := by rw [h15, add_ofNat_add_one]
+  wp_step
+  rotate_left
+  · rw [ha]; exact hpre
+  rw [ha, load_one hd]
+  wp_step; wp_step; wp_step
+  pc_cases
+  · exact sd_d808 C i _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) (Nat.le_of_lt hlt)
+      (by reg_simp; exact h15)
+  have hd1 : d.val ≠ 0 := fun h0 => by rw [h0] at hpc; exact absurd hpc (by decide)
+  have hlt' : i + 1 < str.length := Nat.lt_of_le_of_ne hlt fun h => hd1 (hd0.2 h)
+  obtain ⟨e, he, he0, hpre'⟩ := rdc C hs (j := i + 2) hlt' rfl
+  have ha' : y 15 + 2#64 = x₀ 10 + BitVec.ofNat 64 (i + 2) := by
+    rw [h15, show (2#64 : BitVec 64) = BitVec.ofNat 64 2 from rfl, ofNat_add_ofNat]
+  wp_step
+  rotate_left
+  · rw [ha']; exact hpre'
+  rw [ha', load_one he]
+  wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  · exact sd_d808 C i _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) (Nat.le_of_lt hlt)
+      (by reg_simp; exact h15)
+  iterate 8 wp_step
+  pc_cases
+  · exact sd_d808 C i _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) (Nat.le_of_lt hlt)
+      (by reg_simp; exact h15)
+  iterate 6 wp_step
+  exact sd_hex_loop x₀ f μ₀ os str n C (i + 2) _ ν (P.regs (by sd_clob) (by reg_simp)) (by omega)
+    (by reg_simp; exact ha') (by reg_simp; exact h11) (by reg_simp)
+
+/-- `d800`: not `"Infinity"`; `a3 = s[i]`. -/
+theorem sd_d800 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
+    (h11 : y 11 = x₀ 11) (hi : i ≤ str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i)
+    (c : Cell) (hc : ν (x₀ 10 + BitVec.ofNat 64 i) = some c) (hc0 : c.val = 0 ↔ i = str.length)
+    (h13 : y 13 = BitVec.setWidth 64 c.val) : Wp n ⟨0x4000d800#64, y, f, ν, os⟩ := by
+  wp_step; wp_step
+  pc_cases
+  · have hc1 : c.val ≠ 0 := fun h0 => by rw [h13, h0, P.x0 C] at hpc; exact absurd hpc (by decide)
+    have hlt : i < str.length := Nat.lt_of_le_of_ne hi fun h => hc1 (hc0.2 h)
+    exact sd_db0c C i _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) hlt (by reg_simp; exact h15)
+  exact sd_d808 C i _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) hi (by reg_simp; exact h15)
+
+/-- The `"Infinity"` comparison loop at `d7b0`, at byte `k`. -/
+theorem sd_inf (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List Byte) :
+    ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (i k : Nat) (y : Nat → BitVec 64) (ν : Mem), SdSt x₀ μ₀ sdL1 y ν →
+      y 11 = x₀ 11 → k < 8 → i + k ≤ str.length → y 15 = x₀ 10 + BitVec.ofNat 64 i →
+      y 12 = x₀ 10 + BitVec.ofNat 64 (i + k) → y 14 = 0x4000ebb8#64 + BitVec.ofNat 64 k → y 6 = 0x4000ebc0#64 →
+      ∀ c : Cell, ν (x₀ 10 + BitVec.ofNat 64 i) = some c → (c.val = 0 ↔ i = str.length) →
+      y 13 = BitVec.setWidth 64 c.val → Wp n ⟨0x4000d7b0#64, y, f, ν, os⟩
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => Wp.zero _
+  | m + 1, C, i, k, y, ν, P, h11, hk, hik, h15, h12, h14, h6, c, hc, hc0, h13 => by
+    have C' := C.mono (Nat.le_succ m)
+    obtain ⟨d, hd, hd0, hpre⟩ := P.rd C hik h12
+    obtain ⟨b, hb, hb0, hpreb⟩ := inf_cell P.text k hk
+    wp_step_later
+    rotate_left
+    · exact hpre
+    rw [load_one hd]
+    wp_step
+    rotate_left
+    · rw [h14]; exact hpreb
+    rw [h14, load_one hb]
+    wp_step; wp_step; wp_step
+    pc_cases
+    · exact sd_d800 C' i _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) (by omega)
+        (by reg_simp; exact h15) c hc hc0 (by reg_simp; exact h13)
+    have hdb : d.val = b := by
+      revert hpc; generalize d.val = u; intro h; bv_decide
+    have hlt : i + k < str.length := Nat.lt_of_le_of_ne hik fun h => hb0 (hdb ▸ hd0.2 h)
+    wp_step
+    pc_cases
+    · have hk' : k + 1 < 8 := by
+        rcases Nat.lt_or_ge (k + 1) 8 with h | h
+        · exact h
+        · exfalso; apply hpc; rw [h14, show k = 7 by omega]; decide
+      exact sd_inf x₀ f μ₀ os str m C' i (k + 1) _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11)
+        hk' (by omega) (by reg_simp; exact h15) (by reg_simp; rw [h12, add_ofNat_add_one]; rfl)
+        (by reg_simp; rw [h14, add_ofNat_add_one]) (by reg_simp; exact h6) c hc hc0 (by reg_simp; exact h13)
+    exact sd_d7c8 C' _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11)
+
+/-- `d7a0`: compare against `"Infinity"`, `a5 = s + i`, `a3 = s[i]`. -/
+theorem sd_d7a0 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
+    (h11 : y 11 = x₀ 11) (hi : i ≤ str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i)
+    (c : Cell) (hc : ν (x₀ 10 + BitVec.ofNat 64 i) = some c) (hc0 : c.val = 0 ↔ i = str.length)
+    (h13 : y 13 = BitVec.setWidth 64 c.val) : Wp n ⟨0x4000d7a0#64, y, f, ν, os⟩ := by
+  wp_step; wp_step; wp_step; wp_step
+  exact sd_inf x₀ f μ₀ os str n C i 0 _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) (by decide)
+    (by omega) (by reg_simp; exact h15) (by reg_simp; exact h15) (by reg_simp; exact (BitVec.add_zero _).symm) (by reg_simp) c hc hc0
+    (by reg_simp; exact h13)
+
+/-- `d780`: an optional sign, `a3 = s[i]`. -/
+theorem sd_d780 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
+    (h11 : y 11 = x₀ 11) (hi : i ≤ str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i)
+    (c : Cell) (hc : ν (x₀ 10 + BitVec.ofNat 64 i) = some c) (hc0 : c.val = 0 ↔ i = str.length)
+    (h13 : y 13 = BitVec.setWidth 64 c.val) : Wp n ⟨0x4000d780#64, y, f, ν, os⟩ := by
+  have hy0 := P.x0 C
+  wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  · exact sd_d7a0 C i _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) hi
+      (by reg_simp; exact h15) c hc hc0 (by reg_simp; exact h13)
+  have hc1 : c.val ≠ 0 := fun h0 => by rw [h13, h0] at hpc; exact absurd hpc (by decide)
+  have hlt : i < str.length := Nat.lt_of_le_of_ne hi fun h => hc1 (hc0.2 h)
+  obtain ⟨d, hd, hd0, hpre⟩ := P.rd C (j := i + 1) hlt rfl
+  have ha : y 15 + 1#64 = x₀ 10 + BitVec.ofNat 64 (i + 1) := by rw [h15, add_ofNat_add_one]
+  wp_step; wp_step; wp_step; wp_step
+  rotate_left
+  · rw [ha]; exact hpre
+  rw [ha, load_one hd]
+  exact sd_d7a0 C (i + 1) _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) hlt
+    (by reg_simp <;> exact ha) d hd hd0 (by reg_simp)
+
+/-- The whitespace loop at `d770`. -/
+theorem sd_ws (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List Byte) :
+    ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (i : Nat) (y : Nat → BitVec 64) (ν : Mem), SdSt x₀ μ₀ sdL1 y ν →
+      y 11 = x₀ 11 → i ≤ str.length → y 15 = x₀ 10 + BitVec.ofNat 64 i → y 12 = 32#64 → y 16 = 4#64 →
+      Wp n ⟨0x4000d770#64, y, f, ν, os⟩
+  | 0, _, _, _, _, _, _, _, _, _, _ => Wp.zero _
+  | m + 1, C, i, y, ν, P, h11, hi, h15, h12, h16 => by
+    have C' := C.mono (Nat.le_succ m)
+    obtain ⟨c, hc, hc0, hpre⟩ := P.rd C hi h15
+    have back : c.val ≠ 0 → ∀ y', Clobbers y y' callerSaved → y' 11 = y 11 → y' 15 = y 15 + 1#64 →
+        y' 12 = y 12 → y' 16 = y 16 → Wp m ⟨0x4000d770#64, y', f, ν, os⟩ := fun hc1 y' hy' e11 e15 e12 e16 =>
+      sd_ws x₀ f μ₀ os str m C' (i + 1) y' ν (P.regs (hy'.mono (by simp [callerSaved])) (hy' 2 (by decide)))
+        (e11.trans h11) (Nat.lt_of_le_of_ne hi fun h => hc1 (hc0.2 h)) (by rw [e15, h15, add_ofNat_add_one])
+        (e12.trans h12) (e16.trans h16)
+    wp_step_later
+    rotate_left
+    · exact hpre
+    rw [load_one hc]
+    wp_step; wp_step
+    pc_cases
+    · wp_step; wp_step
+      exact back (fun h0 => by rw [h0] at hpc; exact absurd hpc (by decide)) _ (by sd_clob) (by reg_simp)
+        (by reg_simp) (by reg_simp) (by reg_simp)
+    wp_step
+    pc_cases
+    · wp_step; wp_step
+      exact back (fun h0 => by rw [h0] at hpc; exact absurd hpc (by decide)) _ (by sd_clob) (by reg_simp)
+        (by reg_simp) (by reg_simp) (by reg_simp)
+    exact sd_d780 C' i _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) hi
+      (by reg_simp; exact h15) c (h15 ▸ hc) hc0 (by reg_simp)
+
+/-- `strtod` is safe: it only touches its footprint and returns to its caller. -/
+theorem strtod_spec (C : SdCtx n x₀ f μ₀ os str) : Wp n ⟨strtodAddr, x₀, f, μ₀, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD := C.D; unfold dataLo dataLen at hD
+  unfold strtodAddr
+  wp_step
+  have P0 : SdSt x₀ μ₀ [] (updX x₀ 2 (x₀ 2 + 18446744073709551552#64)) μ₀ :=
+    ⟨by sd_clob, by reg_simp, Frame.refl _ _, KeepPerm.refl _, C.text, by simp⟩
+  wp_step; all_goals (try reg_simp); all_goals try rw_pre hD
+  have P1 := P0.push C.sp C.D 56 1 (by decide) (by decide) (by reg_simp) (by decide) (by decide) (x₀ 1) rfl
+  have hD1 := C.D.keep P1.K; unfold dataLo dataLen at hD1
+  wp_step; all_goals (try reg_simp); all_goals try rw_pre hD1
+  have P2 := P1.push C.sp C.D 24 19 (by decide) (by decide) (by reg_simp) (by decide) (by decide) (x₀ 19) rfl
+  have P2' : SdSt x₀ μ₀ sdL1 _ _ := P2
+  wp_step; wp_step; wp_step
+  exact sd_ws x₀ f μ₀ os str n C 0 _ _ (P2'.regs (by sd_clob) (by reg_simp)) (by reg_simp) (Nat.zero_le _)
+    (by reg_simp; exact (BitVec.add_zero _).symm) (by reg_simp; rw [C.x0]; rfl) (by reg_simp; rw [C.x0]; rfl)
 
 end JuicySteak.Image
