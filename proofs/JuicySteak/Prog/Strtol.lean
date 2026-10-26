@@ -544,4 +544,99 @@ theorem atoi_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 
       simp only [hm16, hm24, Option.getD_some]
       exact k _ _ (by saved_regs) hF hK
 
+/-- `strtoull(s, end, base)`: a call of `parse_int` and a conditional negation. -/
+def strtoullAddr : Addr := 0x4000dd04#64
+
+/-- The bytes `strtoull` may write: its stack frame, `*end` and `errno`. -/
+def strtoullFoot (x₀ : Nat → BitVec 64) (a : Addr) : Prop :=
+  InR (x₀ 2 - 32) 32 a ∨ (x₀ 11 ≠ 0 ∧ InR (x₀ 11) 8 a) ∨ InR errnoAddr 4 a
+
+set_option maxHeartbeats 1000000 in
+theorem strtoull_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
+    (hgp : x 3 = gpAddr) (hD : RW μ dataLo dataLen)
+    (hsp : stackLo.toNat + 32 ≤ (x 2).toNat ∧ (x 2).toNat ≤ stackTop.toNat ∧ (x 2).toNat % 16 = 0)
+    (str : List Byte) (hs : μ.cstring (x 10) str) (hr : DataRange (x 10) (str.length + 1))
+    (hdis : ∀ i < str.length + 1, ¬ strtoullFoot x (x 10 + BitVec.ofNat 64 i))
+    (hend : x 11 = 0 ∨ RW μ (x 11) 8 ∧ (x 11).toNat % 8 = 0 ∧ ¬ InR (x 2 - 40) 40 (x 11))
+    (k : ∀ x' μ', Clobbers x x' callerSaved → Frame μ μ' (strtoullFoot x) → KeepPerm μ μ' →
+      Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os⟩) :
+    Wp n ⟨strtoullAddr, x, f, μ, os⟩ := by
+  have hsp' := hsp
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := hD
+  unfold dataLo dataLen at hD'
+  unfold strtoullAddr
+  simp only [BitVec.reduceNot] at k
+  iterate 4 wp_step
+  wps hD'
+  wp_step
+  mem_let μ1
+  have hK1 : KeepPerm μ μ1 := by keep_perm
+  have hF1 : Frame μ μ1 (InR (x 2 - 32) 32) := by stack_frame
+  have hl24 : μ1.load (x 2 + 18446744073709551584#64 + 24#64) 8 = some (x 1) := by simp only [μ1]; mem_simp hD'
+  have hD1 := hD'.keep hK1
+  refine parse_int_spec n _ f μ1 os (by reg_eq hx0) (by reg_eq hgp) str
+    (by reg_simp; exact hF1.cstring hs fun i hi h => hdis i hi (.inl h)) (by reg_eq hr) ?_ ?_ ?_
+  · intro i hi h
+    unfold parseFoot InR at h
+    reg_simp at h
+    have := hdis i hi
+    unfold strtoullFoot InR errnoAddr at *
+    rcases h with h | h | ⟨h0, h⟩ | h
+    · bv_omega
+    · bv_omega
+    · exact this (.inr (.inl ⟨h0, h⟩))
+    · bv_omega
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (try reg_simp)
+    · exact hD1.sub (by bv_omega) (by bv_omega)
+    · bv_omega
+    · exact hD1.sub (by bv_omega) (by bv_omega)
+    · bv_omega
+    · exact hend.imp id fun h => ⟨h.1.keep hK1, h.2.1⟩
+    · exact hD1.sub (by decide) (by decide)
+  intro x' μ2 hc hF2 hK2
+  have hend' : x 11 ≠ 0 → ¬ InR (x 2 - 40) 40 (x 11) := fun h => (hend.resolve_left h).2.2
+  have hout : ∀ a, parseFoot (updX (updX (updX (updX (updX x 2
+      (x 2 + 18446744073709551584#64)) 15 (x 2 + 18446744073709551584#64 + 12#64))
+      14 18446744073709551615#64) 13 (x 2 + 18446744073709551584#64 + 8#64)) 1 1073798428#64) a →
+      InR (x 2 - 24) 8 a ∨ (x 11 ≠ 0 ∧ InR (x 11) 8 a) ∨ InR errnoAddr 4 a := fun a h => by
+    unfold parseFoot at h; reg_simp at h
+    rcases h with h | h | h | h
+    · left; unfold InR at *; bv_omega
+    · left; unfold InR at *; bv_omega
+    · right; left; exact h
+    · right; right; exact h
+  have hF : Frame μ μ2 (strtoullFoot x) :=
+    (hF1.mono fun a h => .inl h).trans (hF2.mono fun a h => by
+      rcases hout a h with h | h | h
+      · left; unfold InR at *; bv_omega
+      · right; left; exact h
+      · right; right; exact h)
+  have hK := hK1.trans hK2
+  have hm24 : μ2.load (x 2 + 18446744073709551584#64 + 24#64) 8 = some (x 1) :=
+    hF2.load hl24 fun i hi h => by
+      rcases hout _ h with h | ⟨h0, h⟩ | h
+      · unfold InR at h; bv_omega
+      · have := hend' h0; unfold InR at *; bv_omega
+      · unfold InR errnoAddr at h; bv_omega
+  have hD2 := hD1.keep hK2
+  rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
+  reg_simp
+  simp only [BitVec.reduceAnd, BitVec.reduceNot]
+  wps hD2
+  wp_step
+  pc_cases
+  · wps hD2; wp_step; wp_step
+    simp only [hm24, Option.getD_some]
+    exact k _ _ (by saved_regs) hF hK
+  · wps hD2
+    wp_step
+    pc_cases
+    · wps hD2; wp_step; wp_step
+      simp only [hm24, Option.getD_some]
+      exact k _ _ (by saved_regs) hF hK
+    · wp_step; wps hD2; wp_step; wp_step
+      simp only [hm24, Option.getD_some]
+      exact k _ _ (by saved_regs) hF hK
+
 end JuicySteak.Image
