@@ -2802,4 +2802,39 @@ theorem e_dl (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : B
     exact e_round n x f s μ left width acc0 E C os0 zero pv p neg os Q r (by omega)
       (fun _ y ν => ih (r + 1) y ν (by omega)) y ν
 
+set_option maxHeartbeats 8000000 in
+/-- The digit generation at `b694`: the outer loop, then `e_trim`. -/
+theorem e_b694 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p)
+    (neg : Nat) (hneg : neg ≤ 1)
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS) (T : TPre x s μ os0 zero pv acc0 p neg y ν os)
+    (hy18 : y 18 = 0x40030000#64)
+    (hn : ∃ kk : BitVec 32, ν.load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128) :
+    Wp n ⟨0x4000b694#64, y, f, ν, os⟩ := by
+  have Q : ∀ c y ν, c ≤ 774 → TPre x s μ os0 zero pv acc0 p neg y ν os → y 9 = eStatic →
+      y 19 = BitVec.ofNat 64 c → Wp n ⟨0x4000b6f4#64, y, f, ν, os⟩ := by
+    intro c y ν hc T hy9 hy19
+    wp_step; wp_step; wp_step
+    exact e_trim n x f s μ left width acc0 E C os0 zero pv k p hp hpv neg hneg hb c _ ν os (by omega)
+      (by tpre T, T.P, T.h840) (by reg_simp; exact hy9) (by reg_simp; rw [T.y2]) (by reg_simp; exact hy19)
+  obtain ⟨kk, hkk, hkn⟩ := hn
+  have hD' := C.D.keep T.P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  wp_step; wp_step
+  all_goals rw [show (1073939568#64 : BitVec 64) = eStatic + 512#64 from rfl]
+  rotate_left
+  · have hacc := RW.access (b := eStatic + 512#64) (m := 4) hD'' (by decide) (by decide) (by decide) (by decide)
+    exact ⟨hacc.1, ⟨_, hkk⟩, hacc.2.1⟩
+  rw [hkk]
+  simp only [Option.getD_some]
+  wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  · exact Q 0 _ ν (by omega) (by tpre T, T.P, T.h840) (by reg_simp <;> rfl) (by reg_simp; rw [T.y0]; rfl)
+  · exact e_dl n x f s μ left width acc0 E C os0 zero pv p neg os Q 85 0 _ ν rfl (by tpre T, T.P, T.h840)
+      (by reg_simp <;> rfl) (by reg_simp; exact hy18) (by reg_simp; rw [T.y0]; rfl) (by reg_simp)
+      (by reg_simp; rw [T.y0]; rfl) (by reg_simp; rw [T.y0]; rfl) (by reg_simp; rw [T.y2]) ⟨kk, hkk, hkn⟩
+
 end JuicySteak.Image
