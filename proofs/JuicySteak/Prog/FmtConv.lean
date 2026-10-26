@@ -725,6 +725,71 @@ theorem pB_c2b0 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   ldu_fin C H hint hz hN
   all_goals first | exact hz.val C H hint (.inl rfl) | exact hz.val C H hint (.inr rfl)
 
+theorem dirArg_nargs {t : List Byte} (h : (parseDir t).hasArg = true) :
+    (parseDir t).nargs = (parseDir t).valSlot + 1 := by
+  simp [Dir.nargs, Dir.valSlot, h]
+
+set_option maxHeartbeats 16000000 in
+/-- `%e`/`%E`: `fld fa0` of the value, then `fmt_e(o, spec, v, conv == 'E')`. -/
+theorem pB_c28c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
+    (H : PH x s μ os0 fs acc m y ν os i out j)
+    (hE : (parseDir (fs.drop (i + 1))).conv = 101 ∨ (parseDir (fs.drop (i + 1))).conv = 69)
+    (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j)
+    (hN : ∀ v, HK n (updF f 10 v) x s μ os0 fs acc m i) :
+    Wp n ⟨0x4000c28c#64, z, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have L := H.A.L
+  have hj := H.hj; have hij := H.hij
+  have ha : (parseDir (fs.drop (i + 1))).hasArg = true := by
+    rcases hE with h | h <;> simp [Dir.hasArg, h]
+  obtain ⟨b, m', hm, hDO, hV'⟩ := H.dir
+  have hb := hDO.2.2.2.2.2.1 hE
+  rw [dirArg_nargs ha] at hV'
+  have e18 : y 18 + BitVec.ofNat 64 (8 * ((parseDir (fs.drop (i + 1))).valSlot + 1)) = y 8 + 8#64 := by
+    rw [H.y8, Nat.mul_add, ← ofNat_add_ofNat, BitVec.add_assoc]
+  rw [e18] at hV'
+  have hz2 : z 2 = psp x := by rw [hz.1 2 (by decide)]; exact L.y2
+  have hz9 : z 9 = s.o := by rw [hz.1 9 (by decide)]; exact L.y9
+  have hz0 := hz.z0 H
+  have hv := H.val C ha (k := 8) (.inr rfl)
+  rw [← hz.2.1] at hv
+  obtain ⟨spRW, spAl, spA, ⟨left, hl⟩, ⟨zero, hzr⟩⟩ := H.A.spec C
+  have hD' := C.D.keep L.K
+  wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+  rotate_left
+  · exact ⟨hv.2.1, ⟨_, hv.1⟩, hv.2.2⟩
+  refine fmt_e_spec n _ _ ν os s (acc ++ out) left zero ((parseDir (fs.drop (i + 1))).width μ (y 18))
+    ((parseDir (fs.drop (i + 1))).precV μ (y 18)) (by reg_simp; exact hz0) hD' L.text ?_ ?_ L.so ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ (L.room.mono (m' := eMax ((parseDir (fs.drop (i + 1))).width μ (y 18))
+      ((parseDir (fs.drop (i + 1))).precV μ (y 18))) ?_) ?_
+  · reg_simp; rw [hz2]; unfold SpOk psp
+    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; rw [hz2]; exact C.ok.mono (by unfold psp; bv_omega)
+  · reg_simp; exact hz9
+  · reg_simp; rw [hz2]; exact spRW
+  · reg_simp; rw [hz2]; exact spAl
+  · reg_simp; rw [hz2]; exact spA
+  · reg_simp; rw [hz2]; unfold Disj eStatic psp; bv_omega
+  · reg_simp; rw [hz2]; exact C.stA.mono (by unfold psp; bv_omega)
+  · reg_simp; rw [hz2]; exact hl
+  · reg_simp; rw [hz2]; exact hzr
+  · reg_simp; rw [hz2]; exact H.A.w
+  · reg_simp; rw [hz2]; exact H.A.p
+  · simp only [List.length_append]; omega
+  intro x' ν' os' e hc hF hK ht hso hlen hfs hfds
+  have hpost := PLoop.post C L hj hV' (e := e) (by omega) (x' := x') (fun r h1 h2 h3 => by
+      rw [hc r (fun h => h1 (List.mem_append_left _ h))]
+      have := notin_hClob h1; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1)
+    (by rw [hc 18 (by decide)]; reg_simp; rw [hz.2.1]) (by rw [hc 23 (by decide)]; reg_simp; rw [hz.2.2])
+    (hF.mono fun a h => ?_) hK ht hso hfs hfds
+  · reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    wp_step
+    exact hN _ j _ ν' os' _ hij hpost
+  · unfold eFoot at h; unfold CFoot
+    reg_simp at h; rw [hz2] at h
+    exact h
+
 end
 
 end JuicySteak.Image
