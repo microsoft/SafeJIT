@@ -132,7 +132,8 @@ theorem arr_finish {μ μ2 μ3 μ4 μ5 : Mem} {sp : Addr} {c e c1 e1 c2 e2 p q :
     ∃ G', HeapOk μ5 c2 e2 G' ∧ G.le G' ∧ G'.ty p = some .arr ∧ ArrAt μ5 G' p len cap q ∧
       Frame μ μ5 (AFoot sp 80 c e) ∧
       (∀ i < e2.toNat - c2.toNat, μ (c2 + BitVec.ofNat 64 i) = none ∨
-        (c.toNat ≤ (c2 + BitVec.ofNat 64 i).toNat ∧ (c2 + BitVec.ofNat 64 i).toNat < e.toNat)) := by
+        (c.toNat ≤ (c2 + BitVec.ofNat 64 i).toNat ∧ (c2 + BitVec.ofNat 64 i).toNat < e.toNat)) ∧
+      (∀ a, InR q (8 * cap) a → μ a = none ∨ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat)) := by
   have hsp' := hsp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have hB1 := hA1.block; have hB2 := hA2.block
@@ -175,7 +176,7 @@ theorem arr_finish {μ μ2 μ3 μ4 μ5 : Mem} {sp : Addr} {c e c1 e1 c2 e2 p q :
       have := hown2 (a.toNat - (q - 16#64).toNat) (by unfold InR at ha; bv_omega)
       rwa [show q - 16#64 + BitVec.ofNat 64 (a.toNat - (q - 16#64).toNat) = a by unfold InR at ha; bv_omega] at this) hty1
   have hArr : ArrAt μ5 ((G.claim (p - 16#64) (24 + 16) p).claim (q - 16#64) (8 * cap + 16) p) p len cap q := by
-    refine ⟨hB1.al, ?_, fun i hi => ?_, l0, l4, l8, l16, hle, hc0, hc, hB2.al, h2l, ?_, hown2, ?_, ?_⟩
+    refine ⟨hB1.al, ?_, fun i hi => ?_, l0, l4, l8, l16, hle, hc0, hc, hB2.al, h2l, ?_, hown2, hpq, ?_, ?_⟩
     · have := hB1.range; unfold DataRange at this ⊢; rcases this with h | h
       · left; bv_omega
       · right; bv_omega
@@ -198,7 +199,7 @@ theorem arr_finish {μ μ2 μ3 μ4 μ5 : Mem} {sp : Addr} {c e c1 e1 c2 e2 p q :
       · left; left; unfold InR at *; bv_omega
       · right; unfold InR at *; bv_omega)
   refine ⟨_, hH5.mono_ty hty2 (k := .arr) ⟨len, cap, q, hArr⟩, (hle1.trans hle2).trans (Ghost.le_setTy _ hty2),
-    Ghost.setTy_self _ _ _, hArr.mono (Ghost.le_setTy _ hty2), ?_, ?_⟩
+    Ghost.setTy_self _ _ _, hArr.mono (Ghost.le_setTy _ hty2), ?_, ?_, fun a h => ?_⟩
   · have hF15 : Frame μ μ5 fun a => AFoot sp 80 c e a ∨ (InR (p - 16) (24 + 16) a ∨ AFoot sp 80 c1 e1 a ∨
         InR (q - 16) (8 * cap + 16) a) :=
       (hF13.mono fun a h => h.imp_right .inl).trans ((hA2.frame.mono fun a h => .inr (.inr (.inl h))).trans
@@ -220,6 +221,9 @@ theorem arr_finish {μ μ2 μ3 μ4 μ5 : Mem} {sp : Addr} {c e c1 e1 c2 e2 p q :
     have hl := hI.range.lt
     exact APost.back hsp hA1 hF13 (by rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega)
       (hA2.shrink i hi)
+  · have hlo := hB2.lo
+    exact APost.back hsp hA1 hF13 (by unfold InR at h; rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega)
+      (hB2.fresh' (by unfold InR at h ⊢; bv_omega))
 
 /-- A block from an earlier allocation stays engine-safe across a later `malloc`. -/
 theorem Block.safe_after {μ μ2 μ3 μ4 : Mem} {c e c1 e1 c2 e2 p sp q : Addr} {n m : Nat}
@@ -263,7 +267,8 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hW : World μ os c e) (hH : HeapOk μ c e G)
     (hsp : SpOk 160 (x 2)) (hlen : (x 10).toNat ≤ 100000000)
     (k : ∀ x' μ' c' e' G', Clobbers x x' callerSaved → World μ' os c' e' → HeapOk μ' c' e' G' →
-      G.le G' → G'.ty (x' 10) = some .arr → (∃ cap d, ArrAt μ' G' (x' 10) (x 10).toNat cap d) →
+      G.le G' → G'.ty (x' 10) = some .arr → (∃ cap d, ArrAt μ' G' (x' 10) (x 10).toNat cap d ∧
+        ∀ a, InR d (8 * cap) a → μ a = none ∨ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat)) →
       Frame μ μ' (AFoot (x 2) 80 c e) →
       (∀ i < e'.toNat - c'.toNat, μ (c' + BitVec.ofNat 64 i) = none ∨
         (c.toNat ≤ (c' + BitVec.ofNat 64 i).toNat ∧ (c' + BitVec.ofNat 64 i).toNat < e.toNat)) →
@@ -406,7 +411,7 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
       APost.of_malloc (hsp.mono (by omega)) (by omega) (by bv_omega) (Frame.refl _ _) (fun a h => h)
         hW3.alloc hM2' hq2'
     have hz' : (x 10).toNat = 0 := by rw [hz]; rfl
-    obtain ⟨G', hH5, hle, hty, hArr, hFr, hsh⟩ := arr_finish (len := (x 10).toNat) (cap := 4) hH
+    obtain ⟨G', hH5, hle, hty, hArr, hFr, hsh, hfr⟩ := arr_finish (len := (x 10).toNat) (cap := 4) hH
       (hsp.mono (by omega)) hA1
       (hF23.mono fun a h => by
         rcases h with h | h
@@ -415,7 +420,7 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
       (hF45.mono fun a h => .inr (.inl h)) hK45 hW4.alloc l0p l4p l8p l16p
       (fun i hi => absurd hi (by omega)) (by omega) (by omega) (by omega)
     have hW5 : World μ5 os c2 e2 := hW4.frame hF45 hK45 (fun a ha => hB.safe_after hK23 hM2' ha) rfl
-    refine k _ μ5 c2 e2 G' ?_ hW5 hH5 hle (by reg_simp; exact hty) ⟨4, x'' 10, by reg_simp; exact hArr⟩
+    refine k _ μ5 c2 e2 G' ?_ hW5 hH5 hle (by reg_simp; exact hty) ⟨4, x'' 10, by reg_simp; exact hArr, hfr⟩
       hFr hsh
     intro j hj
     simp only [callerSaved, List.mem_cons, List.not_mem_nil, or_false, not_or] at hj
@@ -556,7 +561,7 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     have hA2 : APost μ3 μ4 (x 2) 80 c1 e1 c2 e2 (8 * (x 10).toNat) (x'' 10) :=
       APost.of_malloc (hsp.mono (by omega)) (by omega) (by bv_omega) (Frame.refl _ _) (fun a h => h)
         hW3.alloc hM2' hq2'
-    obtain ⟨G', hH6, hle, hty, hArr, hFr, hsh⟩ := arr_finish (len := (x 10).toNat) (cap := (x 10).toNat) hH
+    obtain ⟨G', hH6, hle, hty, hArr, hFr, hsh, hfr⟩ := arr_finish (len := (x 10).toNat) (cap := (x 10).toNat) hH
       (hsp.mono (by omega)) hA1
       (hF23.mono fun a h => by
         rcases h with h | h
@@ -566,7 +571,7 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
         rcases h with h | h
         · right; left; unfold InR at *; bv_omega
         · right; right; exact h) hK46 hW4.alloc l0p l4p l8p l16p hel (Nat.le_refl _) hlen0 (by omega)
-    refine k _ μ6 c2 e2 G' ?_ hW6 hH6 hle (by reg_simp; exact hty) ⟨_, x'' 10, by reg_simp; exact hArr⟩
+    refine k _ μ6 c2 e2 G' ?_ hW6 hH6 hle (by reg_simp; exact hty) ⟨_, x'' 10, by reg_simp; exact hArr, hfr⟩
       hFr hsh
     intro j hj
     simp only [callerSaved, List.mem_cons, List.not_mem_nil, or_false, not_or] at hj

@@ -56,3 +56,4 @@ import JuicySteak.Prog.Str
 import JuicySteak.Prog.Array
 import JuicySteak.Prog.ErrFmt
 import JuicySteak.Prog.Value
+import JuicySteak.Prog.ArrayOps

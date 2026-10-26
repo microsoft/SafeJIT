@@ -96,6 +96,7 @@ structure ArrAt (μ : Mem) (G : Ghost) (p : Addr) (len cap : Nat) (d : Addr) : P
   dlo : 16 ≤ d.toNat
   drange : DataRange (d - 16#64) (8 * cap + 16)
   down : Owns G p (d - 16#64) (8 * cap + 16)
+  sep : ∀ a, InR p 24 a → ¬ InR (d - 16#64) (8 * cap + 16) a
   dhdr : μ.load (d - 16#64) 8 = some (BitVec.ofNat 64 (8 * cap))
   elems : ∀ i < len, ∃ v, μ.load (d + BitVec.ofNat 64 (8 * i)) 8 = some v ∧ ValOk G v
 
@@ -288,6 +289,22 @@ theorem HeapOk.write {μ μ' : Mem} {c e : Addr} {G : Ghost} {S : Addr → Prop}
     rcases hS a hs with h1 | h1 <;> rw [ha] at h1
     · exact hpr (Option.some.inj h1)
     · cases h1
+
+/-- Writes to bytes owned by the object `p` keep `HeapOk` once `p` is well-formed again. -/
+theorem HeapOk.update {μ μ' : Mem} {c e : Addr} {G : Ghost} {S : Addr → Prop} {r : Addr} {kr : Kind}
+    (h : HeapOk μ c e G) (hF : Frame μ μ' S) (hK : KeepPerm μ μ')
+    (hS : ∀ a, S a → G.own a = some r) (hr : G.ty r = some kr) (ho : ObjOk μ' G r kr) :
+    HeapOk μ' c e G := by
+  refine ⟨fun a p ha => ?_, fun p k hk => ?_⟩
+  · obtain ⟨⟨b, hb, hp⟩, hrg, hce, hout⟩ := h.own a p ha
+    obtain ⟨b', hb', hp'⟩ := hK a b hb
+    exact ⟨⟨b', hb', hp' ▸ hp⟩, hrg, hce, hout⟩
+  · by_cases hpr : p = r
+    · subst hpr; rw [hr] at hk; cases hk; exact ho
+    refine (h.obj p k hk).frame fun a ha => ?_
+    obtain ⟨⟨b, hb, -⟩, -⟩ := h.own a p ha
+    rw [hb]; refine hF a b hb fun hs => ?_
+    have := hS a hs; rw [ha] at this; exact hpr (Option.some.inj this)
 
 open Classical in
 noncomputable def Ghost.claim (G : Ghost) (a : Addr) (m : Nat) (r : Addr) : Ghost :=
