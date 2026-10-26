@@ -32,7 +32,7 @@ structure World (μ : Mem) (os : OS) (c e : Addr) : Prop where
 /-- Addresses the engine may write without disturbing `World`: its own globals,
 the stack, and memory outside the image and the allocator's free space. -/
 def EngineSafe (c e : Addr) (a : Addr) : Prop :=
-  InR 0x40013000#64 0x160 a ∨ InR 0x4001e2e0#64 0x30 a ∨ InR 0x4001e330#64 0x11f40 a ∨
+  InR 0x40013000#64 0x160 a ∨ InR 0x4001e2e0#64 0x30 a ∨ InR 0x4001e320#64 0x12ba0 a ∨
     InR stackLo 0x4000000 a ∨
     ((a.toNat < 0x40000000 ∨ stackTop.toNat ≤ a.toNat) ∧ ¬ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat))
 

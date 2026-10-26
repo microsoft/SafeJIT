@@ -268,6 +268,27 @@ theorem eObA_prec_e (args : List (BitVec 64)) (h : args.getD 1 0 >>> 52#6 &&& 20
   refine .here _ _ (by decide) ?_
   rw [show (parseDir [46, 42, 101]).valSlot = 1 by decide]; exact h
 
+/-- `"%.*e"` with precision at most 16 emits at most 30 bytes. -/
+theorem fmtA_prec_e (s : Sink) (μ : Mem) (sp : Addr) (args : List (BitVec 64)) (h : 2 ≤ args.length)
+    (hp : (argW args 0).toNat ≤ 16) : FmtA s μ sp [37, 46, 42, 101] args 30 := by
+  have hd : parseDir [46, 42, 101] = ⟨false, false, false, 0, some none, 0, 101, []⟩ := rfl
+  have e : (30 : Nat) = 30 + 0 := rfl
+  rw [e]
+  refine FmtA.dir [46, 42, 101] args 30 0 ?_ ?_
+  · simp only [DirA, hd]
+    refine ⟨?_, fun h => ?_, fun h => ?_, fun h => ?_, fun _ => ?_, fun h => ?_, fun h => ?_⟩
+    all_goals first | (simp [Dir.isInt, Dir.hasArg] at h) | skip
+    · simp [Dir.nargs, Dir.hasArg]; omega
+    · have hs : (argW args 0).slt 0#32 = false := by
+        have : ¬ (argW args 0).slt 0#32 := by
+          rw [BitVec.slt_iff_toInt_lt, BitVec.toInt_eq_toNat_of_msb]; · simp
+          rw [BitVec.msb_eq_decide]; simp; omega
+        simpa using this
+      have ht : (argW args 0).toInt = (argW args 0).toNat := by
+        rw [BitVec.toInt_eq_toNat_of_msb]; rw [BitVec.msb_eq_decide]; simp; omega
+      simp [Dir.widthA, Dir.precVA, eMax, hs, ht]; omega
+  · rw [hd]; exact FmtA.nil _
+
 /-! ## `sprintf` -/
 
 def sprintfAddr : Addr := 0x4000c54c#64
