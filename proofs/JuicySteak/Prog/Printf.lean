@@ -113,7 +113,7 @@ def DirOk (s : Sink) (μ : Mem) (sp : Addr) (t : List Byte) (ap : Addr) (b : Nat
   let d := parseDir t
   let w := d.width μ ap
   let p := d.precV μ ap
-  s.Rd μ ap (8 * d.nargs) sp ∧
+  ap.toNat % 8 = 0 ∧ s.Rd μ ap (8 * d.nargs) sp ∧
   (d.isInt → intMax w p ≤ b) ∧
   (d.conv = 99 → max w.toNat 1 ≤ b) ∧
   (d.conv = 115 → let v := (μ.load (ap + BitVec.ofNat 64 (8 * d.valSlot)) 8).getD 0
@@ -749,6 +749,67 @@ theorem p_wnum (n : Nat) (x f : Nat → BitVec 64) (fs : List Byte) (ν : Mem) (
       wp_step; wp_step; wp_step; wp_step
       refine tail _ _ (hy.trans (by clobbers)) (by simpa using hy0) (by simpa using hy10)
         (by simpa using hy24) (by simpa using hy15) ?_ (by omega) hT
+      simp only [updX]; simp only [show (12:Nat) ≠ 13 from by decide, if_false]
+      rw [hy12, hy14]; exact num_acc v _ (by omega) hdig
+  termination_by d _ => d
+  decreasing_by all_goals omega
+
+
+set_option maxHeartbeats 4000000 in
+/-- The precision digit loop `bfb4`–`bfd8`. -/
+theorem p_pnum (n : Nat) (x f : Nat → BitVec 64) (fs : List Byte) (ν : Mem) (os : OS)
+    (hB : ∀ j ≤ fs.length, ByteAt ν (x 11) fs j) (T : Nat × List Byte) (y0 : Nat → BitVec 64)
+    (hQ : ∀ q v (y : Nat → BitVec 64), q ≤ fs.length → Clobbers y0 y [11, 12, 13, 14, 25] →
+      y 13 = (fs.getD q 0).setWidth 64 → y 25 = x 11 + BitVec.ofNat 64 q → y 12 = BitVec.ofNat 64 v →
+      v ≤ 2147483539 → T = (v, fs.drop q) → Wp n ⟨0x4000bfdc#64, y, f, ν, os⟩) :
+    ∀ d q v (y : Nat → BitVec 64), fs.length - q = d → q < fs.length → IsDig (fs.getD q 0) →
+      Clobbers y0 y [11, 12, 13, 14, 25] → y 0 = 0 → y 17 = 9#64 → y 16 = 0xcccccc1#64 →
+      y 25 = x 11 + BitVec.ofNat 64 q → y 14 = (fs.getD q 0).setWidth 64 - 48#64 → y 12 = BitVec.ofNat 64 v →
+      v ≤ 2147483539 → pnum (fs.drop q) v = T → Wp n ⟨0x4000bfb4#64, y, f, ν, os⟩
+  | d, q, v, y, hd, hq, hdig, hy, hy0, hy17, hy16, hy25, hy14, hy12, hv, hT => by
+    rw [pnum_step (Nat.le_of_lt hq), if_pos hdig] at hT
+    have tail : ∀ v' (y' : Nat → BitVec 64), Clobbers y0 y' [11, 12, 13, 14, 25] → y' 0 = 0 →
+        y' 17 = 9#64 → y' 16 = 0xcccccc1#64 → y' 25 = x 11 + BitVec.ofNat 64 q →
+        y' 12 = BitVec.ofNat 64 v' → v' ≤ 2147483539 → pnum (fs.drop (q + 1)) v' = T →
+        Wp n ⟨0x4000bfc8#64, y', f, ν, os⟩ := by
+      intro v' y' hy' hy0' hy17' hy16' hy25' hy12' hv' hT'
+      obtain ⟨hb, hA, hR⟩ := hB (q + 1) (by omega)
+      wp_step
+      rotate_left
+      · rw [hy25', add_ofNat_add_one]; exact ⟨hA, ⟨_, hb⟩, hR⟩
+      rw [hy25', add_ofNat_add_one, hb]; simp only [Option.getD_some]
+      wp_step; wp_step; wp_step; wp_step
+      rw [pnum_step (by omega)] at hT'
+      split
+      · rename_i hc
+        have hd' : IsDig (fs.getD (q + 1) 0) := (dig_cond _).1 hc
+        rw [if_pos hd'] at hT'
+        exact p_pnum n x f fs ν os hB T y0 hQ (fs.length - (q + 1)) (q + 1) v' _ rfl
+          (by rcases Nat.lt_or_ge (q + 1) fs.length with h | h
+              · exact h
+              · rw [getD_end h] at hd'; exact absurd hd' (by decide))
+          hd' (hy'.trans (by clobbers)) (by simpa using hy0') (by simpa using hy17') (by simpa using hy16')
+          (by simp [hy25', add_ofNat_add_one])
+          (by simp only [updX]; simp; exact dig_sub _ hd')
+          (by simpa using hy12') hv' (by rw [pnum_step (by omega), if_pos hd']; exact hT')
+      · rename_i hc
+        have hd' : ¬ IsDig (fs.getD (q + 1) 0) := by
+          intro h; exact hc ((dig_cond _).2 h)
+        rw [if_neg hd'] at hT'
+        exact hQ (q + 1) v' _ (by omega) (hy'.trans (by clobbers)) (by simp)
+          (by simp [hy25', add_ofNat_add_one]) (by simpa using hy12') hv' hT'.symm
+    wp_step
+    split
+    · rename_i h
+      rw [hy12, num_slt v hv] at h
+      rw [if_neg (by omega)] at hT
+      exact tail v y hy hy0 hy17 hy16 hy25 hy12 hv hT
+    · rename_i h
+      rw [hy12, num_slt v hv] at h
+      rw [if_pos (by omega)] at hT
+      wp_step; wp_step; wp_step; wp_step
+      refine tail _ _ (hy.trans (by clobbers)) (by simpa using hy0) (by simpa using hy17)
+        (by simpa using hy16) (by simpa using hy25) ?_ (by omega) hT
       simp only [updX]; simp only [show (12:Nat) ≠ 13 from by decide, if_false]
       rw [hy12, hy14]; exact num_acc v _ (by omega) hdig
   termination_by d _ => d
