@@ -1764,4 +1764,129 @@ theorem e_len (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : 
     exact rest _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8)
       (by reg_eq hy20) (by reg_eq hy18) (by reg_eq hy23) (by reg_simp; rw [if_neg h0, hy8]; bv_omega)
 
+set_option maxHeartbeats 4000000 in
+theorem wp_mem {n : Nat} {pc : BitVec 64} {X f : Nat → BitVec 64} {os : OS} {M : Mem} {Q : Mem → Prop}
+    (h : Q M) (k : ∀ ν, Q ν → Wp n ⟨pc, X, f, ν, os⟩) : Wp n ⟨pc, X, f, M, os⟩ := k M h
+
+/-- `fmt_e`'s exponent-digit stores at `b7b4`, then `e_len`. -/
+theorem e_b7b4 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p nd : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780)
+    (neg : Nat) (hneg : neg ≤ 1) (nt : Nat) (hnt : nt = 4 ∨ nt = 5)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11)
+    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd)
+    (hy23 : y 23 = BitVec.ofNat 64 neg) (hy11 : y 11 = BitVec.ofNat 64 (nt - 1))
+    (hy13 : y 13 = BitVec.ofNat 64 (nt - 2)) (hy18 : y 18 = BitVec.ofNat 64 nt)
+    (P : ESt x s μ os0 zero pv acc0 ν os)
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + nt) ≤ E) :
+    Wp n ⟨0x4000b7b4#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  rcases hnt with rfl | rfl <;> simp only [show 4 - 1 = 3 from rfl, show 4 - 2 = 2 from rfl,
+    show 5 - 1 = 4 from rfl] at hy11 hy13
+  · wp_step; wp_step; wp_step
+    wps hD''
+    wp_step; wp_step
+    wps hD''
+    refine e_len n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd 4 (by omega) neg hneg _ _ os acc0
+      (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8)
+      (by reg_eq hy20) (by reg_eq hy18) (by reg_eq hy23)
+      (C.stk (C.stk P _ (by bv_omega) (by bv_omega)) _ (by bv_omega) (by bv_omega))
+      (List.prefix_refl _) (by omega)
+  · wp_step; wp_step; wp_step
+    wps hD''
+    wp_step; wp_step
+    wps hD''
+    refine e_len n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd 5 (by omega) neg hneg _ _ os acc0
+      (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8)
+      (by reg_eq hy20) (by reg_eq hy18) (by reg_eq hy23)
+      (C.stk (C.stk P _ (by bv_omega) (by bv_omega)) _ (by bv_omega) (by bv_omega))
+      (List.prefix_refl _) (by omega)
+
+/-- The exponent tail `e±dd[d]` at `sp+32`, the first digit at `sp+31`, restoring `s10`, `s11`. -/
+theorem e_tailb (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p nd : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780)
+    (neg : Nat) (hneg : neg ≤ 1)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS)
+    (hy : Clobbers x y (eClob ++ [26, 27])) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11)
+    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd)
+    (hy23 : y 23 = BitVec.ofNat 64 neg)
+    (P : ESt x s μ os0 zero pv acc0 ν os) (h840 : ν.load (esp x + 840#64) 8 = some (x 27))
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E) :
+    Wp n ⟨0x4000b72c#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  wp_step; wp_step; wp_step; wp_step; wp_step
+  wps hD''
+  wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+  pc_cases
+  rotate_left
+  wp_step
+  all_goals
+    wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+    wps hD''
+    wp_step; wp_step
+    rw [hy2]
+    refine wp_mem (Q := fun ν' => ESt x s μ os0 zero pv acc0 ν' os ∧
+        ν'.load (esp x + 840#64) 8 = some (x 27))
+      ⟨C.stk (C.stk P _ (by bv_omega) (by bv_omega)) _ (by bv_omega) (by bv_omega), by
+        rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega),
+          load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega)]; exact h840⟩ ?_
+    rintro ν2 ⟨P2, h840'⟩
+    pc_cases
+    · have hA := RW.access (C.D.keep P2.K) (b := esp x + 848#64) (m := 8) (by unfold dataLo; bv_omega)
+        (by unfold dataLo dataLen; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+      have hB := RW.access (C.D.keep P2.K) (b := esp x + 840#64) (m := 8) (by unfold dataLo; bv_omega)
+        (by unfold dataLo dataLen; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+      have l26 : ν2.load (esp x + 848#64) 8 = some (x 26) := P2.sv (848, 26) (by decide)
+      wp_step
+      rotate_left
+      · rw [hy2]; exact ⟨hA.1, ⟨_, l26⟩, hA.2.1⟩
+      rw [hy2, l26]; simp only [Option.getD_some]
+      wp_step
+      rotate_left
+      · rw [hy2]; exact ⟨hB.1, ⟨_, h840'⟩, hB.2.1⟩
+      rw [hy2, h840']; simp only [Option.getD_some]
+      wp_step; wp_step; wp_step; wp_step
+      refine e_b7b4 n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd neg hneg 4 (by omega) _ _ os
+        (clobbers_restore' (B := [26, 27]) (by clob hy) (by
+          intro j hj; simp only [List.mem_cons, List.mem_nil_iff, or_false] at hj
+          rcases hj with rfl | rfl <;> reg_simp))
+        (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8)
+        (by reg_eq hy20) (by reg_eq hy23) (by reg_simp <;> rfl) (by reg_simp <;> rfl) (by reg_simp <;> rfl)
+        P2 (by omega)
+    · wp_step; wp_step
+      have hA := RW.access (C.D.keep P2.K) (b := esp x + 848#64) (m := 8) (by unfold dataLo; bv_omega)
+        (by unfold dataLo dataLen; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+      have hB := RW.access (C.D.keep P2.K) (b := esp x + 840#64) (m := 8) (by unfold dataLo; bv_omega)
+        (by unfold dataLo dataLen; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+      have l26 : ν2.load (esp x + 848#64) 8 = some (x 26) := P2.sv (848, 26) (by decide)
+      wp_step
+      rotate_left
+      · rw [hy2]; exact ⟨hA.1, ⟨_, l26⟩, hA.2.1⟩
+      rw [hy2, l26]; simp only [Option.getD_some]
+      wp_step
+      rotate_left
+      · rw [hy2]; exact ⟨hB.1, ⟨_, h840'⟩, hB.2.1⟩
+      rw [hy2, h840']; simp only [Option.getD_some]
+      wp_step; wp_step; wp_step; wp_step
+      have hD2 := C.D.keep P2.K
+      have hD'' := hD2; unfold dataLo dataLen at hD''
+      wps hD''
+      refine e_b7b4 n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd neg hneg 5 (by omega) _ _ os
+        (clobbers_restore' (B := [26, 27]) (by clob hy) (by
+          intro j hj; simp only [List.mem_cons, List.mem_nil_iff, or_false] at hj
+          rcases hj with rfl | rfl <;> reg_simp))
+        (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8)
+        (by reg_eq hy20) (by reg_eq hy23) (by reg_simp <;> rfl) (by reg_simp <;> rfl) (by reg_simp <;> rfl)
+        (C.stk P2 _ (by bv_omega) (by bv_omega)) (by omega)
+
 end JuicySteak.Image
