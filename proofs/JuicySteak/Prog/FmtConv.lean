@@ -780,7 +780,7 @@ theorem pB_c28c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   · reg_simp; rw [hz2]; exact H.A.w
   · reg_simp; rw [hz2]; exact H.A.p
   · simp only [List.length_append]; omega
-  intro x' ν' os' e hc hF hK ht hso hlen hfs hfds
+  intro x' ν' os' e hc hF hK ht hso hlen hfs hfds _he
   have hpost := PLoop.post C L hj hV' (e := e) (by omega) (x' := x') (fun r h1 h2 h3 => by
       rw [hc r (fun h => h1 (List.mem_append_left _ h))]
       have := notin_hClob h1; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1)

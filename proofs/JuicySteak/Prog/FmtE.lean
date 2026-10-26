@@ -79,12 +79,16 @@ def eFoot (sp spec : Addr) (s : Sink) (a : Addr) : Prop :=
 /-- A bound on the length of `fmt_e`'s output. -/
 def eMax (width : BitVec 64) (prec : BitVec 32) : Nat := max width.toNat (14 + prec.toInt.toNat)
 
+/-- `fmt_e`'s output contains an `e`: lowercase and a finite argument. -/
+def EWant (x f : Nat → BitVec 64) : Prop := x 12 = 0 ∧ f 10 >>> 52#6 &&& 2047#64 ≠ 2047#64
+
 /-- The continuation of `fmt_e`. -/
 def EK (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc : List Byte)
     (width : BitVec 64) (prec : BitVec 32) : Prop :=
   ∀ x' μ' os' out, Clobbers x x' callerSaved → Frame μ μ' (eFoot (x 2) (x 11) s) → KeepPerm μ μ' →
     textSegment.loaded μ' → SinkOk μ' os' s (acc ++ out) → out.length ≤ eMax width prec →
-    os'.fs = os.fs → os'.fds = os.fds → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os'⟩
+    os'.fs = os.fs → os'.fds = os.fds → (EWant x f → (101#8 : Byte) ∈ acc ++ out) →
+    Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os'⟩
 
 /-- `fmt_e`'s saved-register slots (other than `s10`, `s11`). -/
 def eSaves : List (Nat × Nat) :=
@@ -112,7 +116,7 @@ structure ECtx (x : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32) 
 
 /-- The state of `fmt_e`'s output phase: the sink holds `acc`. -/
 structure ESt (x : Nat → BitVec 64) (r : BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (zero : BitVec 32) (pv : BitVec 64)
-    (acc : List Byte) (ν : Mem) (os : OS) : Prop where
+    (TL : Prop) (acc : List Byte) (ν : Mem) (os : OS) : Prop where
   F : Frame μ ν (eFoot (x 2) (x 11) s)
   K : KeepPerm μ ν
   text : textSegment.loaded ν
@@ -124,21 +128,50 @@ structure ESt (x : Nat → BitVec 64) (r : BitVec 64) (s : Sink) (μ : Mem) (os0
   zero : ν.load (x 11 + 4#64) 4 = some zero
   fs : os.fs = os0.fs
   fds : os.fds = os0.fds
+  /-- Once the exponent tail is stored (`TL`), it starts with `e`. -/
+  tl : TL → ν.load (esp x + 32#64) 1 = some 101#8
 
 /-- Reaching `fmt_e`'s epilogue with at most `E` bytes emitted. -/
 def EEnd (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (zero : BitVec 32) (pv : BitVec 64)
     (acc0 : List Byte) (E : Nat) : Prop :=
-  ∀ y ν os acc r10, Clobbers x y eClob → y 2 = esp x → ESt x r10 s μ os0 zero pv acc ν os →
-    acc0 <+: acc → acc.length ≤ acc0.length + E → Wp n ⟨0x4000b85c#64, y, f, ν, os⟩
+  ∀ y ν os acc r10, Clobbers x y eClob → y 2 = esp x → ESt x r10 s μ os0 zero pv False acc ν os →
+    acc0 <+: acc → acc.length ≤ acc0.length + E → (EWant x f → (101#8 : Byte) ∈ acc) → Wp n ⟨0x4000b85c#64, y, f, ν, os⟩
 
-variable {r10 : BitVec 64}
+variable {r10 : BitVec 64} {TL : Prop}
+
+/-- Forget the tail fact. -/
+theorem ESt.drop {x : Nat → BitVec 64} {r : BitVec 64} {s : Sink} {μ : Mem} {os0 : OS} {zero : BitVec 32}
+    {pv : BitVec 64} {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r s μ os0 zero pv TL acc ν os) :
+    ESt x r s μ os0 zero pv False acc ν os := { P with tl := False.elim }
+
+/-- Replace the tail fact. -/
+theorem ESt.retl {TL' : Prop} {x : Nat → BitVec 64} {r : BitVec 64} {s : Sink} {μ : Mem} {os0 : OS}
+    {zero : BitVec 32} {pv : BitVec 64} {acc : List Byte} {ν : Mem} {os : OS}
+    (P : ESt x r s μ os0 zero pv TL acc ν os) (h : TL' → ν.load (esp x + 32#64) 1 = some 101#8) :
+    ESt x r s μ os0 zero pv TL' acc ν os := { P with tl := h }
+
+theorem load_store_byte0 {μ : Mem} {a : Addr} {n : Nat} (w : BitVec (8 * n)) (hm : μ.mapped a n) (hn : 0 < n) :
+    (μ.store a n w).load a 1 = some (w.extractLsb' 0 8) := by
+  apply load_of_bytes; intro i hi
+  obtain rfl : i = 0 := by omega
+  obtain ⟨c, hc, -⟩ := hm.2 0 hn
+  simp only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] at hc
+  refine ⟨⟨c.perm, w.extractLsb' 0 8⟩, ?_, ?_⟩
+  · simp [Mem.store, inRange, hn, hc]
+  · apply BitVec.eq_of_getLsbD_eq; intro j hj
+    simp [BitVec.getLsbD_extractLsb', hj]
+
+theorem mem_of_getD {bs : List Byte} (h : 0 < bs.length) (h2 : bs.getD 0 0 = 101#8) : (101#8 : Byte) ∈ bs := by
+  cases bs with
+  | nil => simp at h
+  | cons b t => simp at h2; simp [h2]
 
 set_option maxHeartbeats 4000000 in
 theorem e_epi (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc0 : List Byte)
     (left : BitVec 32) (width : BitVec 64) (prec : BitVec 32) (zero : BitVec 32) (pv : BitVec 64)
     (C : ECtx x s μ left width acc0 (eMax width prec)) (k : EK n x f μ os s acc0 width prec) :
     EEnd n x f s μ os zero pv acc0 (eMax width prec) := by
-  intro y ν os' acc r10 hy hy2 P hpre hlen
+  intro y ν os' acc r10 hy hy2 P hpre hlen he
   obtain ⟨out, rfl⟩ := hpre
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -157,7 +190,7 @@ theorem e_epi (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink
   wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
   rw [hy2]; simp only [l1, l8, l9, l18, l19, l20, l21, l22, l23, l24, l25, Option.getD_some]
   wp_step; wp_step
-  refine k _ _ _ out (clobbers_restore hy ?_ (by clobbers)) P.F P.K P.text P.so (by rw [List.length_append] at hlen; omega) P.fs P.fds
+  refine k _ _ _ out (clobbers_restore hy ?_ (by clobbers)) P.F P.K P.text P.so (by rw [List.length_append] at hlen; omega) P.fs P.fds he
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> reg_simp <;> first | (rw [hy2]; bv_omega) | rfl
@@ -185,14 +218,15 @@ theorem ok1 (C : ECtx x s μ left width acc0 E) : s.Ok (esp x) := by
 
 
 theorem mod (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64} {acc acc' : List Byte} {ν ν' : Mem} {os os' : OS} {S : Addr → Prop}
-    (P : ESt x r10 s μ os0 zero pv acc ν os) (hF : Frame ν ν' S) (hS : ∀ a, S a → ESafe x s a)
+    (P : ESt x r10 s μ os0 zero pv TL acc ν os) (hF : Frame ν ν' S) (hS : ∀ a, S a → ESafe x s a)
+    (hT : TL → ∀ a, S a → ¬ InR (esp x + 32#64) 1 a)
     (hK : KeepPerm ν ν') (ht : textSegment.loaded ν') (hso : SinkOk ν' os' s acc')
-    (hfs : os'.fs = os.fs) (hfds : os'.fds = os.fds) : ESt x r10 s μ os0 zero pv acc' ν' os' := by
+    (hfs : os'.fs = os.fs) (hfds : os'.fds = os.fds) : ESt x r10 s μ os0 zero pv TL acc' ν' os' := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have hsl := C.spRW.1.lt
   refine ⟨P.F.trans (hF.mono fun a h => (hS a h).1), P.K.trans hK, ht, hso, fun p hp => ?_, ?_, ?_, ?_,
-    hfs.trans P.fs, hfds.trans P.fds⟩
+    hfs.trans P.fs, hfds.trans P.fds, fun h => hF.load (P.tl h) fun i hi h' => hT h _ h' (by unfold InR; bv_omega)⟩
   · refine hF.load (P.sv p hp) fun i hi h => (hS _ h).2.1 ?_
     simp only [eSaves, List.mem_cons, List.not_mem_nil, or_false] at hp
     unfold InR
@@ -225,17 +259,43 @@ theorem safe_out (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc :
     have := sa4 h0; unfold Disj at this
     refine ⟨.inr (.inl (.inr (.inr ⟨h0, h⟩))), ?_, ?_, ?_⟩ <;> unfold InR at * <;> bv_omega
 
-/-- `__stdio_write` called with `fmt_e`'s stack pointer. -/
-theorem safe_write (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : List Byte}
-    (hso : SinkOk ν os s acc) (h0 : s.fp ≠ 0) : ∀ a, writeFoot (esp x) s.fp a → ESafe x s a := by
+/-- `out` called with `fmt_e`'s stack pointer keeps the exponent tail. -/
+theorem out_tl (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : List Byte}
+    (hso : SinkOk ν os s acc) : ∀ a, outFoot (esp x) s a → ¬ InR (esp x + 32#64) 1 a := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hOl := hso.1.1.1.lt
+  have hsl := C.spRW.1.lt
+  obtain ⟨-, ho, hfd, hb⟩ := C.ok
+  obtain ⟨sa1, sa2, sa3, sa4⟩ := C.spA
+  unfold AboveSp at ho sa1; unfold Disj at sa2
   intro a h
-  apply C.safe_out hso
+  unfold outFoot Sink.foot at h
+  rcases h with h | h | ⟨h0, h⟩ | ⟨h0, h⟩
+  · unfold InR at *; bv_omega
+  · unfold InR at *; bv_omega
+  · have hf := (hso.1.2.2.1 h0).1; unfold FilePtr at hf
+    have := sa3 h0; unfold Disj at this
+    unfold InR at *; bv_omega
+  · have hB := ((hso.1.2.2.2 h0).2.2.1).1.lt
+    have := (hb h0).1; unfold AboveSp at this
+    have := sa4 h0; unfold Disj at this
+    unfold InR at *; bv_omega
+
+/-- `__stdio_write` called with `fmt_e`'s stack pointer. -/
+theorem write_out (C : ECtx x s μ left width acc0 E) (h0 : s.fp ≠ 0) :
+    ∀ a, writeFoot (esp x) s.fp a → outFoot (esp x) s a := by
+  intro a h
   unfold writeFoot at h; unfold outFoot Sink.foot
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   rcases h with h | h
   · left; unfold InR at *; bv_omega
   · exact .inr (.inr (.inl ⟨h0, h⟩))
+
+theorem safe_write (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : List Byte}
+    (hso : SinkOk ν os s acc) (h0 : s.fp ≠ 0) : ∀ a, writeFoot (esp x) s.fp a → ESafe x s a :=
+  fun a h => C.safe_out hso a (C.write_out h0 a h)
 
 /-- The store to `len`. -/
 theorem safe_len (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : List Byte}
@@ -249,6 +309,13 @@ theorem safe_buf (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc :
   intro a h
   have hB := ((hso.1.2.2.2 h0).2.2.1).1.lt
   exact C.safe_out hso a (.inr (.inr (.inr ⟨h0, by unfold InR at *; bv_omega⟩)))
+
+theorem buf_tl (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : List Byte}
+    (hso : SinkOk ν os s acc) (h0 : s.fp = 0) {j : Nat} (hj : j < s.lim) :
+    ∀ a, InR (s.buf + BitVec.ofNat 64 j) 1 a → ¬ InR (esp x + 32#64) 1 a := by
+  intro a h
+  have hB := ((hso.1.2.2.2 h0).2.2.1).1.lt
+  exact C.out_tl hso a (.inr (.inr (.inr ⟨h0, by unfold InR at *; bv_omega⟩)))
 
 /-- A store into `fmt_e`'s locals `[sp + 16, sp + 848)`. -/
 theorem safe_stack8 (C : ECtx x s μ left width acc0 E) : ∀ a, InR (esp x + 8#64) 840 a → ESafe x s a := by
@@ -279,10 +346,10 @@ theorem e_pad_lpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (le
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (c : Byte) :
     ∀ r y ν os acc, 0 < r → r < 2 ^ 64 → y 0 = 0 → y 9 = BitVec.ofNat 64 r → y 22 = esp x + 40#64 →
-      y 18 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x r10 s μ os0 zero pv acc ν os →
+      y 18 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x r10 s μ os0 zero pv TL acc ν os →
       EChunk x ν c →
       (∀ y' ν' os', Clobbers y y' (callerSaved ++ [1, 9, 8]) → y' 9 = 0 →
-        ESt x r10 s μ os0 zero pv (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
+        ESt x r10 s μ os0 zero pv TL (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
         Wp n ⟨0x4000bc18#64, y', f, ν', os'⟩) →
       Wp n ⟨0x4000bbf4#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -323,7 +390,7 @@ theorem e_pad_lpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (le
     reg_simp at hF2
     rw [hz2] at hF2
     have hOl := P.so.1.1.1.lt
-    have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+    have P2 := C.mod P hF2 (C.safe_out P.so) (fun _ => C.out_tl P.so) hK2 ht2 hso2 hfs2 hfds2
     have hch2 : EChunk x ν2 c := fun j hj => hF2.load (hch j hj) (fun i hi => by
       have : i = 0 := by omega
       subst this
@@ -367,10 +434,10 @@ theorem e_pad_zpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (le
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (c : Byte) :
     ∀ r y ν os acc, 0 < r → r < 2 ^ 64 → y 0 = 0 → y 8 = BitVec.ofNat 64 r → y 22 = esp x + 40#64 →
-      y 20 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x r10 s μ os0 zero pv acc ν os →
+      y 20 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x r10 s μ os0 zero pv TL acc ν os →
       EChunk x ν c →
       (∀ y' ν' os', Clobbers y y' (callerSaved ++ [1, 8, 19]) → y' 8 = 0 →
-        ESt x r10 s μ os0 zero pv (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
+        ESt x r10 s μ os0 zero pv TL (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
         Wp n ⟨0x4000bba4#64, y', f, ν', os'⟩) →
       Wp n ⟨0x4000bb80#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -411,7 +478,7 @@ theorem e_pad_zpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (le
     reg_simp at hF2
     rw [hz2] at hF2
     have hOl := P.so.1.1.1.lt
-    have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+    have P2 := C.mod P hF2 (C.safe_out P.so) (fun _ => C.out_tl P.so) hK2 ht2 hso2 hfs2 hfds2
     have hch2 : EChunk x ν2 c := fun j hj => hF2.load (hch j hj) (fun i hi => by
       have : i = 0 := by omega
       subst this
@@ -454,10 +521,10 @@ theorem e_pad_sfill (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (l
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (c : Byte) :
     ∀ r y ν os acc, 0 < r → r < 2 ^ 64 → y 0 = 0 → y 19 = BitVec.ofNat 64 r → y 22 = esp x + 40#64 →
-      y 26 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x r10 s μ os0 zero pv acc ν os →
+      y 26 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x r10 s μ os0 zero pv TL acc ν os →
       EChunk x ν c →
       (∀ y' ν' os', Clobbers y y' (callerSaved ++ [1, 19, 25]) → y' 19 = 0 →
-        ESt x r10 s μ os0 zero pv (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
+        ESt x r10 s μ os0 zero pv TL (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
         Wp n ⟨0x4000bc88#64, y', f, ν', os'⟩) →
       Wp n ⟨0x4000bc64#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -498,7 +565,7 @@ theorem e_pad_sfill (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (l
     reg_simp at hF2
     rw [hz2] at hF2
     have hOl := P.so.1.1.1.lt
-    have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+    have P2 := C.mod P hF2 (C.safe_out P.so) (fun _ => C.out_tl P.so) hK2 ht2 hso2 hfs2 hfds2
     have hch2 : EChunk x ν2 c := fun j hj => hF2.load (hch j hj) (fun i hi => by
       have : i = 0 := by omega
       subst this
@@ -541,10 +608,10 @@ theorem e_pad_zfill (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (l
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (c : Byte) :
     ∀ r y ν os acc, 0 < r → r < 2 ^ 64 → y 0 = 0 → y 19 = BitVec.ofNat 64 r → y 22 = esp x + 40#64 →
-      y 25 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x r10 s μ os0 zero pv acc ν os →
+      y 25 = 32#64 → y 24 = s.o → y 2 = esp x → s.Room acc r → ESt x r10 s μ os0 zero pv TL acc ν os →
       EChunk x ν c →
       (∀ y' ν' os', Clobbers y y' (callerSaved ++ [1, 19, 23]) → y' 19 = 0 →
-        ESt x r10 s μ os0 zero pv (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
+        ESt x r10 s μ os0 zero pv TL (acc ++ List.replicate r c) ν' os' → EChunk x ν' c →
         Wp n ⟨0x4000bd2c#64, y', f, ν', os'⟩) →
       Wp n ⟨0x4000bd08#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -585,7 +652,7 @@ theorem e_pad_zfill (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (l
     reg_simp at hF2
     rw [hz2] at hF2
     have hOl := P.so.1.1.1.lt
-    have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+    have P2 := C.mod P hF2 (C.safe_out P.so) (fun _ => C.out_tl P.so) hK2 ht2 hso2 hfs2 hfds2
     have hch2 : EChunk x ν2 c := fun j hj => hF2.load (hch j hj) (fun i hi => by
       have : i = 0 := by omega
       subst this
@@ -676,12 +743,12 @@ theorem spec_nf (C : ECtx x s μ left width acc0 E) {ν : Mem} {os : OS} {acc : 
   · unfold InR at h; bv_omega
 
 theorem leftAt (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) :
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) :
     ν.load (x 11) 4 = some left :=
   P.F.load C.left fun i hi => C.spec_nf P.so (.inl hi)
 
 theorem widthAt (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) :
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) :
     ν.load (x 11 + 8#64) 8 = some width :=
   P.F.load C.width fun i hi => by
     have := C.spec_nf P.so (i := 8 + i) (.inr ⟨by omega, by omega⟩)
@@ -689,9 +756,9 @@ theorem widthAt (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32
 
 /-- Storing the 32-byte chunk at `sp + 40`. -/
 theorem chunk (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) {w : BitVec 64} {c : Byte}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) {w : BitVec 64} {c : Byte}
     (hw : ∀ i : Fin 8, w.extractLsb' (8 * i.val) 8 = c) :
-    ESt x r10 s μ os0 zero pv acc ((((ν.store (esp x + 40#64) 8 w).store (esp x + 48#64) 8 w).store
+    ESt x r10 s μ os0 zero pv TL acc ((((ν.store (esp x + 40#64) 8 w).store (esp x + 48#64) 8 w).store
       (esp x + 56#64) 8 w).store (esp x + 64#64) 8 w) os ∧
     EChunk x ((((ν.store (esp x + 40#64) 8 w).store (esp x + 48#64) 8 w).store
       (esp x + 56#64) 8 w).store (esp x + 64#64) 8 w) c := by
@@ -703,11 +770,12 @@ theorem chunk (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} 
     have h := (hD'.sub (b := esp x + 40#64) (m := 32) (by unfold dataLo; bv_omega)
       (by unfold dataLo dataLen; bv_omega)).2.1
     exact ⟨h.1, fun i hi => let ⟨c, hc, _⟩ := h.2 i hi; ⟨c, hc, rfl⟩⟩
-  refine ⟨C.mod P (S := InR (esp x + 16#64) 832) (by stack_frame) C.safe_stack (by keep_perm) ?_ ?_ rfl rfl,
+  refine ⟨C.mod P (S := InR (esp x + 40#64) 32) (by stack_frame) (fun a h => C.safe_stack a (by unfold InR at *; bv_omega))
+    (fun _ a h => by unfold InR at *; bv_omega) (by keep_perm) ?_ ?_ rfl rfl,
     chunk_fill40 hw hm⟩
-  · exact Frame.text P.text (S := InR (esp x + 16#64) 832) (by stack_frame) fun a h => by unfold InR at h; bv_omega
+  · exact Frame.text P.text (S := InR (esp x + 40#64) 32) (by stack_frame) fun a h => by unfold InR at h; bv_omega
   · have hOl := P.so.1.1.1.lt
-    have hkeep : ∀ a, InR (esp x + 16#64) 832 a → s.Keep a := fun a h => by
+    have hkeep : ∀ a, InR (esp x + 40#64) 32 a → s.Keep a := fun a h => by
       obtain ⟨-, ho, hfd, hb⟩ := C.ok
       unfold AboveSp at ho
       unfold InR at h
@@ -717,19 +785,20 @@ theorem chunk (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} 
       · have := (hb h0).1; unfold AboveSp at this
         exact fun h' => by unfold InR at h'; bv_omega
     have hF : Frame ν ((((ν.store (esp x + 40#64) 8 w).store (esp x + 48#64) 8 w).store
-      (esp x + 56#64) 8 w).store (esp x + 64#64) 8 w) (InR (esp x + 16#64) 832) := by stack_frame
+      (esp x + 56#64) 8 w).store (esp x + 64#64) 8 w) (InR (esp x + 40#64) 32) := by stack_frame
     exact ⟨P.so.1.frame hF (by keep_perm) hkeep rfl, hF.load P.so.2 fun i hi h => by
       have := hkeep _ h; obtain ⟨-, ho, -, -⟩ := C.ok; unfold AboveSp at ho; unfold InR at h; bv_omega⟩
 
 /-- A store into `fmt_e`'s locals. -/
 theorem stk (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) {a : Addr} {m : Nat}
-    (v : BitVec (8 * m)) (h1 : (esp x).toNat + 8 ≤ a.toNat) (h2 : a.toNat + m ≤ (esp x).toNat + 848) :
-    ESt x r10 s μ os0 zero pv acc (ν.store a m v) os := by
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) {a : Addr} {m : Nat}
+    (v : BitVec (8 * m)) (h1 : (esp x).toNat + 8 ≤ a.toNat) (h2 : a.toNat + m ≤ (esp x).toNat + 848)
+    (h32 : TL → (esp x).toNat + 33 ≤ a.toNat ∨ a.toNat + m ≤ (esp x).toNat + 32 := by exact fun h => h.elim) :
+    ESt x r10 s μ os0 zero pv TL acc (ν.store a m v) os := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have hD' := C.D.keep P.K
-  have hF : Frame ν (ν.store a m v) (InR (esp x + 8#64) 840) :=
+  have hF : Frame ν (ν.store a m v) (InR a m) :=
     frame_store _ _ _ fun b h => by simp only [inRange, decide_eq_true_eq] at h; unfold InR; bv_omega
   have hw : ν.writable a m := (hD'.sub (b := a) (m := m) (by unfold dataLo; bv_omega)
       (by unfold dataLo dataLen; bv_omega)).2.2
@@ -743,16 +812,33 @@ theorem stk (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {p
       exact ⟨fun h' => by unfold InR at h'; bv_omega, fun h' => by unfold InR at h'; bv_omega⟩
     · have := (hb h0).1; unfold AboveSp at this
       exact fun h' => by unfold InR at h'; bv_omega
-  refine C.mod P hF C.safe_stack8 (keepPerm_store _ _ _ _)
+  have hkeep' : ∀ b, InR a m b → s.Keep b := fun b h => hkeep b (by unfold InR at *; bv_omega)
+  refine C.mod P hF (fun b h => C.safe_stack8 b (by unfold InR at *; bv_omega)) (fun hT b h => by
+      have := h32 hT; unfold InR at *; bv_omega) (keepPerm_store _ _ _ _)
     (Segment.loaded_store textSegment_perm_w P.text _ hw)
-    ⟨P.so.1.frame hF (keepPerm_store _ _ _ _) hkeep rfl, hF.load P.so.2 fun i hi h => by
-      have := hkeep _ h; obtain ⟨-, ho, -, -⟩ := C.ok; unfold AboveSp at ho; unfold InR at h; bv_omega⟩ rfl rfl
+    ⟨P.so.1.frame hF (keepPerm_store _ _ _ _) hkeep' rfl, hF.load P.so.2 fun i hi h => by
+      have := hkeep' _ h; obtain ⟨-, ho, -, -⟩ := C.ok; unfold AboveSp at ho; unfold InR at h; bv_omega⟩ rfl rfl
+
+/-- Storing the exponent tail `v` at `32(sp)`. -/
+theorem tail32 (C : ECtx x s μ left width acc0 E) {f : Nat → BitVec 64} {os0 : OS} {zero : BitVec 32}
+    {pv : BitVec 64} {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os)
+    (v : BitVec (8 * 2)) (hv : EWant x f → v.extractLsb' 0 8 = 101#8) :
+    ESt x r10 s μ os0 zero pv (EWant x f) acc (ν.store (esp x + 32#64) 2 v) os := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hA := hD'.sub (b := esp x + 32#64) (m := 2) (by unfold dataLo; bv_omega)
+    (by unfold dataLo dataLen; bv_omega)
+  have hm : ν.mapped (esp x + 32#64) 2 :=
+    ⟨hA.2.1.1, fun i hi => let ⟨c, hc, _⟩ := hA.2.1.2 i hi; ⟨c, hc, rfl⟩⟩
+  exact (C.stk P.drop v (by bv_omega) (by bv_omega)).retl fun h => by
+    rw [load_store_byte0 _ hm (by decide), hv h]
 
 /-- A store into `fmt_e`'s statics. -/
 theorem sta (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) {a : Addr} {m : Nat}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) {a : Addr} {m : Nat}
     (v : BitVec (8 * m)) (h1 : eStatic.toNat ≤ a.toNat) (h2 : a.toNat + m ≤ eStatic.toNat + 1300) :
-    ESt x r10 s μ os0 zero pv acc (ν.store a m v) os := by
+    ESt x r10 s μ os0 zero pv TL acc (ν.store a m v) os := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have hD' := C.D.keep P.K
@@ -773,7 +859,8 @@ theorem sta (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {p
     · have := sa4 h0; unfold Disj at this
       have hB := ((P.so.1.2.2.2 h0).2.2.1).1.lt
       exact fun h' => by unfold InR at h'; bv_omega
-  refine C.mod P hF (fun b h => ?_) (keepPerm_store _ _ _ _)
+  refine C.mod P hF (fun b h => ?_) (fun _ b h => by
+      have hsl := C.spRW.1.lt; unfold InR at *; bv_omega) (keepPerm_store _ _ _ _)
     (Segment.loaded_store textSegment_perm_w P.text _ hw)
     ⟨P.so.1.frame hF (keepPerm_store _ _ _ _) hkeep rfl, hF.load P.so.2 fun i hi h => by
       unfold InR at h; bv_omega⟩ rfl rfl
@@ -783,10 +870,10 @@ theorem sta (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {p
 
 /-- Arbitrary changes confined to the statics (e.g. a `bn` call on `x`). -/
 theorem staF (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν ν' : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) {a : Addr} {m : Nat}
+    {acc : List Byte} {ν ν' : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) {a : Addr} {m : Nat}
     (hF : Frame ν ν' (InR a m)) (hK : KeepPerm ν ν') (ht : textSegment.loaded ν')
     (h1 : eStatic.toNat ≤ a.toNat) (h2 : a.toNat + m ≤ eStatic.toNat + 1300) :
-    ESt x r10 s μ os0 zero pv acc ν' os := by
+    ESt x r10 s μ os0 zero pv TL acc ν' os := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have he : eStatic.toNat = 0x40030270 := rfl
@@ -802,7 +889,8 @@ theorem staF (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {
     · have := sa4 h0; unfold Disj at this
       have hB := ((P.so.1.2.2.2 h0).2.2.1).1.lt
       exact fun h' => by unfold InR at h'; bv_omega
-  refine C.mod P hF (fun b h => ?_) hK ht
+  refine C.mod P hF (fun b h => ?_) (fun _ b h => by
+      have hsl := C.spRW.1.lt; unfold InR at *; bv_omega) hK ht
     ⟨P.so.1.frame hF hK hkeep rfl, hF.load P.so.2 fun i hi h => by
       unfold InR at h; bv_omega⟩ rfl rfl
   have hsl := C.spRW.1.lt
@@ -811,9 +899,9 @@ theorem staF (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {
 
 /-- `__bn_mulpow` on the statics, called with `fmt_e`'s stack pointer. -/
 theorem staMp (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν ν' : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os)
+    {acc : List Byte} {ν ν' : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os)
     (hF : Frame ν ν' (mpFoot (esp x) eStatic)) (hK : KeepPerm ν ν') (ht : textSegment.loaded ν') :
-    ESt x r10 s μ os0 zero pv acc ν' os := by
+    ESt x r10 s μ os0 zero pv TL acc ν' os := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have he : eStatic.toNat = 0x40030270 := rfl
@@ -848,12 +936,15 @@ theorem staMp (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} 
         have := (hb h0).1; unfold AboveSp at this
         exact fun h' => by unfold InR at h'; bv_omega
       refine ⟨⟨.inl ?_, ?_, ?_, ?_⟩, ?_, ⟨?_, k1, k2⟩⟩ <;> unfold InR <;> (try unfold esp) <;> bv_omega
-  exact C.mod P hF (fun a h => (hA a h).1) hK ht (SinkOk.frame' P.so hF hK fun a h => (hA a h).2) rfl rfl
+  have hT : ∀ a, mpFoot (esp x) eStatic a → ¬ InR (esp x + 32#64) 1 a := by
+    intro a h; unfold mpFoot at h
+    rcases h with h | h <;> unfold InR at * <;> (try unfold esp at *) <;> generalize eStatic = e at * <;> bv_omega
+  exact C.mod P hF (fun a h => (hA a h).1) (fun _ => hT) hK ht (SinkOk.frame' P.so hF hK fun a h => (hA a h).2) rfl rfl
 
 /-- Storing the precision into its slot `0(sp)`. -/
 theorem st0 (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) (w : BitVec 64) :
-    ESt x r10 s μ os0 zero w acc (ν.store (esp x) 8 w) os := by
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) (w : BitVec 64) :
+    ESt x r10 s μ os0 zero w TL acc (ν.store (esp x) 8 w) os := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have hD' := C.D.keep P.K
@@ -879,7 +970,8 @@ theorem st0 (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {p
     P.K.trans (keepPerm_store _ _ _ _), Segment.loaded_store textSegment_perm_w P.text _ hA.2.2,
     ⟨P.so.1.frame hF (keepPerm_store _ _ _ _) hkeep rfl, hF.load P.so.2 fun i hi h => by
       have := hkeep _ h; obtain ⟨-, ho, -, -⟩ := C.ok; unfold AboveSp at ho; unfold InR at h; bv_omega⟩,
-    fun p hp => ?_, ?_, load_store_same _ hm, ?_, P.fs, P.fds⟩
+    fun p hp => ?_, ?_, load_store_same _ hm, ?_, P.fs, P.fds,
+    fun h => hF.load (P.tl h) fun i hi h => by unfold InR at h; bv_omega⟩
   · refine hF.load (P.sv p hp) fun i hi h => ?_
     simp only [eSaves, List.mem_cons, List.not_mem_nil, or_false] at hp
     unfold InR at h
@@ -889,8 +981,8 @@ theorem st0 (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {p
 
 /-- Saving `s10` into its slot. -/
 theorem st848 (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) (w : BitVec 64) :
-    ESt x w s μ os0 zero pv acc (ν.store (esp x + 848#64) 8 w) os := by
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) (w : BitVec 64) :
+    ESt x w s μ os0 zero pv TL acc (ν.store (esp x + 848#64) 8 w) os := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have hD' := C.D.keep P.K
@@ -916,7 +1008,8 @@ theorem st848 (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} 
     P.K.trans (keepPerm_store _ _ _ _), Segment.loaded_store textSegment_perm_w P.text _ hA.2.2,
     ⟨P.so.1.frame hF (keepPerm_store _ _ _ _) hkeep rfl, hF.load P.so.2 fun i hi h => by
       have := hkeep _ h; obtain ⟨-, ho, -, -⟩ := C.ok; unfold AboveSp at ho; unfold InR at h; bv_omega⟩,
-    fun p hp => ?_, load_store_same _ hm, ?_, ?_, P.fs, P.fds⟩
+    fun p hp => ?_, load_store_same _ hm, ?_, ?_, P.fs, P.fds,
+    fun h => hF.load (P.tl h) fun i hi h => by unfold InR at h; bv_omega⟩
   · refine hF.load (P.sv p hp) fun i hi h => ?_
     simp only [eSaves, List.mem_cons, List.not_mem_nil, or_false] at hp
     unfold InR at h
@@ -926,15 +1019,16 @@ theorem st848 (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} 
 
 /-- `len += 1` after appending `b`. -/
 theorem bump (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) {b : Byte}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) {b : Byte}
     (hd : SinkData ν os s (acc ++ [b])) :
-    ESt x r10 s μ os0 zero pv (acc ++ [b]) (ν.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os := by
+    ESt x r10 s μ os0 zero pv TL (acc ++ [b]) (ν.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os := by
   have hO := hd.1
   have hOl := hO.1.lt
   have hal := C.ok.1
   have hw : ν.writable (s.o + 24#64) 8 := can_in hO.2.2 (by bv_omega) (by bv_omega)
   refine C.mod P (S := InR (s.o + 24#64) 8)
     (frame_store _ _ _ fun a h => inRange_InR (by bv_omega) h) (fun a h => C.safe_len P.so a h)
+    (fun _ a h => C.out_tl P.so a (.inr (.inl h)))
     (keepPerm_store _ _ _ _) (Segment.loaded_store textSegment_perm_w P.text _ hw) ⟨?_, ?_⟩ rfl rfl
   · exact hd.frame (frame_store (S := InR (s.o + 24#64) 8) _ _ _ fun a h => inRange_InR (by bv_omega) h)
       (keepPerm_store _ _ _ _) (fun a ha => Sink.keep_len C.ok hd ha) rfl
@@ -943,11 +1037,11 @@ theorem bump (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {
 
 /-- Buffer mode, room: `buf[len] = b; len += 1`. -/
 theorem put_buf (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) (b : Byte)
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) (b : Byte)
     (h0 : s.fp = 0) (hc : acc.length + 1 < s.cap.toNat) (hr : s.Room acc 1) :
     (ν.store (s.buf + BitVec.ofNat 64 acc.length) 1 b).load (s.o + 24#64) 8 =
       some (BitVec.ofNat 64 acc.length) ∧
-    ESt x r10 s μ os0 zero pv (acc ++ [b]) ((ν.store (s.buf + BitVec.ofNat 64 acc.length) 1 b).store
+    ESt x r10 s μ os0 zero pv TL (acc ++ [b]) ((ν.store (s.buf + BitVec.ofNat 64 acc.length) 1 b).store
       (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os := by
   have hl : acc.length < s.lim := by have := (hr h0).1; omega
   have hd2 := P.so.1.push b C.ok h0 hc hl
@@ -971,6 +1065,7 @@ theorem put_buf (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32
   refine C.mod P (S := fun a => InR (s.buf + BitVec.ofNat 64 acc.length) 1 a ∨ InR (s.o + 24#64) 8 a)
     ((frame_store _ _ _ fun a h => .inl (inRange_InR (by bv_omega) h)).trans (hF2.mono fun a h => .inr h))
     (fun a h => h.elim (C.safe_buf P.so h0 hl a) (C.safe_len P.so a))
+    (fun _ a h => h.elim (C.buf_tl P.so h0 hl a) (fun h => C.out_tl P.so a (.inr (.inl h))))
     (hK1.trans (keepPerm_store _ _ _ _))
     (Segment.loaded_store textSegment_perm_w (Segment.loaded_store textSegment_perm_w P.text _ hw1) _ hw2)
     ⟨hd2.frame hF2 (keepPerm_store _ _ _ _) (fun a ha => Sink.keep_len C.ok hd2 ha) rfl, ?_⟩ rfl rfl
@@ -979,18 +1074,18 @@ theorem put_buf (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32
 
 /-- Buffer mode, full: `len += 1`. -/
 theorem put_skip (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) (b : Byte)
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) (b : Byte)
     (h0 : s.fp = 0) (hc : s.cap.toNat ≤ acc.length + 1) :
-    ESt x r10 s μ os0 zero pv (acc ++ [b]) (ν.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os :=
+    ESt x r10 s μ os0 zero pv TL (acc ++ [b]) (ν.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os :=
   C.bump P (P.so.1.skip b h0 hc)
 
 /-- File mode: after `__stdio_write(fp, p, 1)`, `len += 1`. -/
 theorem put_file (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) (b : Byte)
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) (b : Byte)
     (h0 : s.fp ≠ 0) {ν2 : Mem} {os2 : OS} (hF2 : Frame ν ν2 (writeFoot (esp x) s.fp)) (hK2 : KeepPerm ν ν2)
     (ht2 : textSegment.loaded ν2) (hpos2 : PosOk ν2 s.fp) (hfs2 : os2.fs = os.fs) (hfds2 : os2.fds = os.fds) :
     ν2.load (s.o + 24#64) 8 = some (BitVec.ofNat 64 acc.length) ∧
-    ESt x r10 s μ os0 zero pv (acc ++ [b]) (ν2.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os2 := by
+    ESt x r10 s μ os0 zero pv TL (acc ++ [b]) (ν2.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) os2 := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   obtain ⟨hfp, -, hout⟩ := P.so.1.2.2.1 h0
@@ -1007,8 +1102,8 @@ theorem put_file (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 3
   have hlen2 : ν2.load (s.o + 24#64) 8 = some (BitVec.ofNat 64 acc.length) :=
     hF2.load P.so.2 (nf (by bv_omega) (by bv_omega) (by bv_omega))
   refine ⟨hlen2, ?_⟩
-  have P2 : ESt x r10 s μ os0 zero pv acc ν2 os2 :=
-    C.mod P hF2 (C.safe_write P.so h0) hK2 ht2
+  have P2 : ESt x r10 s μ os0 zero pv TL acc ν2 os2 :=
+    C.mod P hF2 (C.safe_write P.so h0) (fun _ a h => C.out_tl P.so a (C.write_out h0 a h)) hK2 ht2
       ⟨⟨hO.keep hK2, hF2.load P.so.1.2.1 (nf (by bv_omega) (by bv_omega) (by bv_omega)),
         fun _ => ⟨hfp, hpos2, hout.frame hF2 (nf (by bv_omega) (by bv_omega) (by bv_omega)) hfds2⟩,
         fun h => absurd h h0⟩, hlen2⟩ hfs2 hfds2
@@ -1017,7 +1112,7 @@ theorem put_file (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 3
 /-- `prec` is still readable before the `len` store. -/
 theorem prec_pre (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
     {acc : List Byte} {ν : Mem} {os : OS} {w : BitVec 64}
-    (P : ESt x r10 s μ os0 zero pv acc (ν.store (s.o + 24#64) 8 w) os) : ν.load (esp x) 8 = some pv := by
+    (P : ESt x r10 s μ os0 zero pv TL acc (ν.store (s.o + 24#64) 8 w) os) : ν.load (esp x) 8 = some pv := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have hoa := C.ok.2.1; unfold AboveSp at hoa
@@ -1034,8 +1129,8 @@ theorem e_lpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
     (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy24 : y 24 = s.o)
-    (hy9 : y 9 = BitVec.ofNat 64 fl) (P : ESt x r10 s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
-    (hb : acc.length + fl ≤ acc0.length + E) :
+    (hy9 : y 9 = BitVec.ofNat 64 fl) (P : ESt x r10 s μ os0 zero pv (EWant x f) acc ν os) (hpre : acc0 <+: acc)
+    (he : EWant x f → (101#8 : Byte) ∈ acc) (hb : acc.length + fl ≤ acc0.length + E) :
     Wp n ⟨0x4000bbbc#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -1052,7 +1147,7 @@ theorem e_lpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
       rw [hy9] at hpc
       have := congrArg BitVec.toNat hpc
       simp only [BitVec.toNat_ofNat] at this; rw [Nat.mod_eq_of_lt hfl] at this; exact this
-    exact k _ _ _ _ _ (by clob hy) (by reg_simp; exact hy2) P3 hpre (by omega)
+    exact k _ _ _ _ _ (by clob hy) (by reg_simp; exact hy2) P3.drop hpre (by omega) he
   · have hf0 : 0 < fl := by
       rw [hy9] at hpc
       exact Nat.pos_of_ne_zero fun h => hpc (by rw [h]; rfl)
@@ -1062,7 +1157,8 @@ theorem e_lpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     intro y' ν' os' hc' h9 P' hch'
     wp_step
     refine k _ _ _ _ _ (Clobbers.trans (by clob hy) (hc'.mono (clob_sub_e (by decide))))
-      (by rw [hc' 2 (by decide)]; reg_simp; exact hy2) P' (hpre.trans (List.prefix_append _ _)) ?_
+      (by rw [hc' 2 (by decide)]; reg_simp; exact hy2) P'.drop (hpre.trans (List.prefix_append _ _)) ?_
+      (fun h => List.mem_append_left _ (he h))
     simp only [List.length_append, List.length_replicate]; omega
 
 set_option maxHeartbeats 4000000 in
@@ -1073,8 +1169,8 @@ theorem e_after (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left 
     (pc : Addr) (hpc : pc = 0x4000b854#64 ∨ pc = 0x4000bbb4#64)
     (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
-    (hy9 : y 9 = BitVec.ofNat 64 fl) (P : ESt x r10 s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
-    (hb : acc.length + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
+    (hy9 : y 9 = BitVec.ofNat 64 fl) (P : ESt x r10 s μ os0 zero pv (EWant x f) acc ν os) (hpre : acc0 <+: acc)
+    (he : EWant x f → (101#8 : Byte) ∈ acc) (hb : acc.length + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
     Wp n ⟨pc, y, f, ν, os⟩ := by
   have hal := C.spAl
   have hA := RW.access (C.spRW.keep P.K) (b := x 11) (m := 4) (Nat.le_refl _) (by omega) ⟨by omega, by omega⟩
@@ -1088,10 +1184,10 @@ theorem e_after (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left 
     pc_cases
     · have hl0 : left ≠ 0 := fun h => hpc (by first | exact (signExtend_ne_zero left).2 h | rw [hy0, (signExtend_ne_zero left).2 h])
       exact e_lpad n x f s μ left width acc0 E C os0 zero pv k fl hfl _ ν os acc (by clob hy) (by reg_eq hy0)
-        (by reg_eq hy2) (by reg_eq hy24) (by reg_eq hy9) P hpre (by rw [if_pos hl0] at hb; exact hb)
+        (by reg_eq hy2) (by reg_eq hy24) (by reg_eq hy9) P hpre he (by rw [if_pos hl0] at hb; exact hb)
     · have hl0 : left = 0 := (signExtend_ne_zero left).1 (by
         have := Classical.not_not.mp hpc; first | exact this | (rw [this]; try rw [hy0]))
-      exact k _ ν os acc _ (by clob hy) (by reg_eq hy2) P hpre (by rw [if_neg (fun h => h hl0)] at hb; omega)
+      exact k _ ν os acc _ (by clob hy) (by reg_eq hy2) P.drop hpre (by rw [if_neg (fun h => h hl0)] at hb; omega) he
   · wp_step
     rotate_left
     · rw [hy21]; exact ⟨hA.1, ⟨_, C.leftAt P⟩, hA.2.1⟩
@@ -1099,20 +1195,20 @@ theorem e_after (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left 
     wp_step
     pc_cases
     · have hl0 : left = 0 := (signExtend_ne_zero left).1 (by first | exact hpc | (rw [hpc]; try rw [hy0]))
-      exact k _ ν os acc _ (by clob hy) (by reg_eq hy2) P hpre (by rw [if_neg (fun h => h hl0)] at hb; omega)
+      exact k _ ν os acc _ (by clob hy) (by reg_eq hy2) P.drop hpre (by rw [if_neg (fun h => h hl0)] at hb; omega) he
     · have hl0 : left ≠ 0 := fun h => hpc (by first | exact (signExtend_ne_zero left).2 h | rw [hy0, (signExtend_ne_zero left).2 h])
       exact e_lpad n x f s μ left width acc0 E C os0 zero pv k fl hfl _ ν os acc (by clob hy) (by reg_eq hy0)
-        (by reg_eq hy2) (by reg_eq hy24) (by reg_eq hy9) P hpre (by rw [if_pos hl0] at hb; exact hb)
+        (by reg_eq hy2) (by reg_eq hy24) (by reg_eq hy9) P hpre he (by rw [if_pos hl0] at hb; exact hb)
 
 set_option maxHeartbeats 4000000 in
 /-- `out(o, tail, nt)` and the rest. -/
 theorem e_tail (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
-    (pc : Addr) (hpc : pc = 0x4000b844#64 ∨ pc = 0x4000bba4#64) (nt : Nat) (hnt : nt ≤ 8)
+    (pc : Addr) (hpc : pc = 0x4000b844#64 ∨ pc = 0x4000bba4#64) (nt : Nat) (hnt : 1 ≤ nt ∧ nt ≤ 8)
     (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
-    (hy9 : y 9 = BitVec.ofNat 64 fl) (hy18 : y 18 = BitVec.ofNat 64 nt) (P : ESt x r10 s μ os0 zero pv acc ν os)
+    (hy9 : y 9 = BitVec.ofNat 64 fl) (hy18 : y 18 = BitVec.ofNat 64 nt) (P : ESt x r10 s μ os0 zero pv (EWant x f) acc ν os)
     (hpre : acc0 <+: acc) (hb : acc.length + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
     Wp n ⟨pc, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -1126,6 +1222,10 @@ theorem e_tail (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     (Sink.away_stack (X := x 2) C.ok (fun h0 => (P.so.1.2.2.1 h0).1) (by bv_omega) (by bv_omega)).mono
       (by bv_omega)
   have hroom : s.Room acc bs.length := C.room.mono (by split at hb <;> omega)
+  have he : EWant x f → (101#8 : Byte) ∈ acc ++ bs := fun h => by
+    have h0 := hbs.2.2 0 (by omega)
+    rw [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, P.tl h] at h0
+    exact List.mem_append_right _ (mem_of_getD (by omega) (Option.some.inj h0).symm)
   rcases hpc with rfl | rfl
   all_goals
     wp_step; wp_step; wp_step; wp_step
@@ -1142,10 +1242,10 @@ theorem e_tail (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     simp only [BitVec.reduceAnd, BitVec.reduceNot]
     reg_simp at hF2
     rw [hy2] at hF2
-    have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+    have P2 := C.mod P hF2 (C.safe_out P.so) (fun _ => C.out_tl P.so) hK2 ht2 hso2 hfs2 hfds2
     refine e_after n x f s μ left width acc0 E C os0 zero pv k _ (by decide) fl hfl _ ν2 os2 _ (by clob hy)
       (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy9) P2
-      (hpre.trans (List.prefix_append _ _)) ?_
+      (hpre.trans (List.prefix_append _ _)) he ?_
     simp only [List.length_append, hbl]; omega
 
 set_option maxHeartbeats 4000000 in
@@ -1153,11 +1253,11 @@ set_option maxHeartbeats 4000000 in
 theorem e_zpad (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
-    (z : Nat) (hz : z < 2 ^ 64) (nt : Nat) (hnt : nt ≤ 8)
+    (z : Nat) (hz : z < 2 ^ 64) (nt : Nat) (hnt : 1 ≤ nt ∧ nt ≤ 8)
     (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
     (hy8 : y 8 = BitVec.ofNat 64 z) (hy9 : y 9 = BitVec.ofNat 64 fl) (hy18 : y 18 = BitVec.ofNat 64 nt)
-    (P : ESt x r10 s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (P : ESt x r10 s μ os0 zero pv (EWant x f) acc ν os) (hpre : acc0 <+: acc)
     (hb : acc.length + z + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
     Wp n ⟨0x4000bb48#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -1198,12 +1298,12 @@ set_option maxHeartbeats 4000000 in
 theorem e_dig_end (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
-    (p m : Nat) (hp : p < 2 ^ 64) (hmp : m ≤ p) (nt : Nat) (hnt : nt ≤ 8)
+    (p m : Nat) (hp : p < 2 ^ 64) (hmp : m ≤ p) (nt : Nat) (hnt : 1 ≤ nt ∧ nt ≤ 8)
     (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
     (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 m) (hy9 : y 9 = BitVec.ofNat 64 fl)
     (hy18 : y 18 = BitVec.ofNat 64 nt)
-    (P : ESt x r10 s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (P : ESt x r10 s μ os0 zero pv (EWant x f) acc ν os) (hpre : acc0 <+: acc)
     (hb : acc.length + (p - m) + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
     Wp n ⟨0x4000bb44#64, y, f, ν, os⟩ := by
   wp_step
@@ -1220,13 +1320,13 @@ set_option maxHeartbeats 8000000 in
 theorem e_dig_loop (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
-    (p m : Nat) (hp : p < 2 ^ 64) (hmp : m ≤ p) (hm : m ≤ 779) (nt : Nat) (hnt : nt ≤ 8)
+    (p m : Nat) (hp : p < 2 ^ 64) (hmp : m ≤ p) (hm : m ≤ 779) (nt : Nat) (hnt : 1 ≤ nt ∧ nt ≤ 8)
     (fl : Nat) (hfl : fl < 2 ^ 64) :
     ∀ r i y ν os acc, i + r = m → 0 < r →
       Clobbers x y eClob → y 0 = 0 → y 2 = esp x → y 21 = x 11 → y 24 = s.o →
       y 8 = BitVec.ofNat 64 p → y 20 = BitVec.ofNat 64 m → y 9 = BitVec.ofNat 64 fl →
       y 18 = BitVec.ofNat 64 nt → y 19 = edig + BitVec.ofNat 64 i → y 22 = edig + BitVec.ofNat 64 m →
-      ESt x r10 s μ os0 zero pv acc ν os → acc0 <+: acc →
+      ESt x r10 s μ os0 zero pv (EWant x f) acc ν os → acc0 <+: acc →
       acc.length + r + (p - m) + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E →
       Wp n ⟨0x4000baf4#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -1261,11 +1361,11 @@ theorem e_dig_loop (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (le
   rw [hy2]
   have P1 := C.stk P (a := esp x + 40#64) (m := 1)
     (BitVec.extractLsb' 0 8 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.setWidth 64 v + 48#64))))
-    (by bv_omega) (by bv_omega)
+    (by bv_omega) (by bv_omega) (fun _ => .inl (by bv_omega))
   have fin : ∀ z ν' os' acc', Clobbers x z eClob → z 0 = 0 → z 2 = esp x → z 21 = x 11 → z 24 = s.o →
       z 8 = BitVec.ofNat 64 p → z 20 = BitVec.ofNat 64 m → z 9 = BitVec.ofNat 64 fl →
       z 18 = BitVec.ofNat 64 nt → z 19 = edig + BitVec.ofNat 64 (i + 1) → z 22 = edig + BitVec.ofNat 64 m →
-      ESt x r10 s μ os0 zero pv acc' ν' os' → acc0 <+: acc' → acc'.length = acc.length + 1 →
+      ESt x r10 s μ os0 zero pv (EWant x f) acc' ν' os' → acc0 <+: acc' → acc'.length = acc.length + 1 →
       (i + 1 < m → Wp n ⟨0x4000baf4#64, z, f, ν', os'⟩) ∧ (i + 1 = m → Wp n ⟨0x4000bb44#64, z, f, ν', os'⟩) := by
     intro z ν' os' acc' hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18 hz19 hz22 P' hpre' hl'
     refine ⟨fun hlt => ih (i + 1) z ν' os' acc' (by omega) (by omega) hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18
@@ -1404,12 +1504,12 @@ set_option maxHeartbeats 4000000 in
 theorem e_mid (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
-    (p nd : Nat) (hp : p < 2 ^ 64) (hp0 : 0 < p) (hnd : nd ≤ 780) (nt : Nat) (hnt : nt ≤ 8)
+    (p nd : Nat) (hp : p < 2 ^ 64) (hp0 : 0 < p) (hnd : nd ≤ 780) (nt : Nat) (hnt : 1 ≤ nt ∧ nt ≤ 8)
     (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
     (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd) (hy9 : y 9 = BitVec.ofNat 64 fl)
     (hy18 : y 18 = BitVec.ofNat 64 nt)
-    (P : ESt x r10 s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (P : ESt x r10 s μ os0 zero pv (EWant x f) acc ν os) (hpre : acc0 <+: acc)
     (hb : acc.length + p + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
     Wp n ⟨0x4000bab8#64, y, f, ν, os⟩ := by
   wp_step; wp_step
@@ -1449,13 +1549,13 @@ set_option maxHeartbeats 8000000 in
 theorem e_dot (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
-    (p nd : Nat) (hp : p < 2 ^ 64) (hp0 : 0 < p) (hnd : nd ≤ 780) (nt : Nat) (hnt : nt ≤ 8)
+    (p nd : Nat) (hp : p < 2 ^ 64) (hp0 : 0 < p) (hnd : nd ≤ 780) (nt : Nat) (hnt : 1 ≤ nt ∧ nt ≤ 8)
     (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
     (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd) (hy9 : y 9 = BitVec.ofNat 64 fl)
     (hy18 : y 18 = BitVec.ofNat 64 nt) (hy14 : y 14 = BitVec.ofNat 64 acc.length)
     (hy15 : y 15 + 2#64 = BitVec.ofNat 64 (acc.length + 1))
-    (P : ESt x r10 s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (P : ESt x r10 s μ os0 zero pv (EWant x f) acc ν os) (hpre : acc0 <+: acc)
     (hb : acc.length + 1 + p + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
     Wp n ⟨0x4000ba94#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -1465,7 +1565,7 @@ theorem e_dot (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : 
   have hal := C.ok.1
   have fin : ∀ z ν' os' b, Clobbers x z eClob → z 0 = 0 → z 2 = esp x → z 21 = x 11 → z 24 = s.o →
       z 8 = BitVec.ofNat 64 p → z 20 = BitVec.ofNat 64 nd → z 9 = BitVec.ofNat 64 fl →
-      z 18 = BitVec.ofNat 64 nt → ESt x r10 s μ os0 zero pv (acc ++ [b]) ν' os' →
+      z 18 = BitVec.ofNat 64 nt → ESt x r10 s μ os0 zero pv (EWant x f) (acc ++ [b]) ν' os' →
       Wp n ⟨0x4000bab8#64, z, f, ν', os'⟩ := by
     intro z ν' os' b hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18 P'
     exact e_mid n x f s μ left width acc0 E C os0 zero pv k p nd hp hp0 hnd nt hnt fl hfl z ν' os' _ hz hz0 hz2
@@ -1562,12 +1662,12 @@ set_option maxHeartbeats 4000000 in
 theorem e_first (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
-    (p nd : Nat) (hp : p < 2 ^ 64) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780) (nt : Nat) (hnt : nt ≤ 8)
+    (p nd : Nat) (hp : p < 2 ^ 64) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780) (nt : Nat) (hnt : 1 ≤ nt ∧ nt ≤ 8)
     (fl : Nat) (hfl : fl < 2 ^ 64) (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
     (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd) (hy9 : y 9 = BitVec.ofNat 64 fl)
     (hy18 : y 18 = BitVec.ofNat 64 nt)
-    (P : ESt x r10 s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (P : ESt x r10 s μ os0 zero pv (EWant x f) acc ν os) (hpre : acc0 <+: acc)
     (hb : acc.length + 1 + (if p = 0 then 0 else p + 1) + nt + (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
     Wp n ⟨0x4000b81c#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -1578,7 +1678,7 @@ theorem e_first (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left 
   have fin : ∀ z ν' os' b, Clobbers x z eClob → z 0 = 0 → z 2 = esp x → z 21 = x 11 → z 24 = s.o →
       z 8 = BitVec.ofNat 64 p → z 20 = BitVec.ofNat 64 nd → z 9 = BitVec.ofNat 64 fl →
       z 18 = BitVec.ofNat 64 nt → z 14 = BitVec.ofNat 64 acc.length + 1#64 →
-      z 15 = BitVec.ofNat 64 acc.length → ESt x r10 s μ os0 zero pv (acc ++ [b]) ν' os' →
+      z 15 = BitVec.ofNat 64 acc.length → ESt x r10 s μ os0 zero pv (EWant x f) (acc ++ [b]) ν' os' →
       (p ≠ 0 → Wp n ⟨0x4000ba94#64, z, f, ν', os'⟩) ∧ (p = 0 → Wp n ⟨0x4000b844#64, z, f, ν', os'⟩) := by
     intro z ν' os' b hz hz0 hz2 hz21 hz24 hz8 hz20 hz9 hz18 hz14 hz15 P'
     have hpre' := hpre.trans (List.prefix_append acc [b])
@@ -1737,13 +1837,13 @@ set_option maxHeartbeats 4000000 in
 theorem e_sign (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
-    (p nd : Nat) (hp : p < 2 ^ 64) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780) (nt : Nat) (hnt : nt ≤ 8)
+    (p nd : Nat) (hp : p < 2 ^ 64) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780) (nt : Nat) (hnt : 1 ≤ nt ∧ nt ≤ 8)
     (fl : Nat) (hfl : fl < 2 ^ 64) (neg : Nat) (hneg : neg ≤ 1)
     (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
     (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd) (hy9 : y 9 = BitVec.ofNat 64 fl)
     (hy18 : y 18 = BitVec.ofNat 64 nt) (hy23 : y 23 = BitVec.ofNat 64 neg)
-    (P : ESt x r10 s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (P : ESt x r10 s μ os0 zero pv (EWant x f) acc ν os) (hpre : acc0 <+: acc)
     (hb : acc.length + neg + (if left = 0 ∧ zero ≠ 0 then fl else 0) + 1 + (if p = 0 then 0 else p + 1) + nt +
       (if left ≠ 0 then fl else 0) ≤ acc0.length + E) :
     Wp n ⟨0x4000b7f8#64, y, f, ν, os⟩ := by
@@ -1772,7 +1872,7 @@ theorem e_sign (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
   simp only [BitVec.reduceAnd, BitVec.reduceNot]
   reg_simp at hF2
   rw [hy2] at hF2
-  have P2 := C.mod P hF2 (C.safe_out P.so) hK2 ht2 hso2 hfs2 hfds2
+  have P2 := C.mod P hF2 (C.safe_out P.so) (fun _ => C.out_tl P.so) hK2 ht2 hso2 hfs2 hfds2
   have hpre2 := hpre.trans (List.prefix_append acc (List.replicate neg 45))
   have hl2 : (acc ++ List.replicate neg (45 : Byte)).length = acc.length + neg := by simp
   have hal := C.spAl
@@ -1784,7 +1884,7 @@ theorem e_sign (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
   have first := fun (z : Nat → BitVec 64) ν' os' acc' (hz : Clobbers x z eClob) (hz0 : z 0 = 0)
       (hz2 : z 2 = esp x) (hz21 : z 21 = x 11) (hz24 : z 24 = s.o) (hz8 : z 8 = BitVec.ofNat 64 p)
       (hz20 : z 20 = BitVec.ofNat 64 nd) (hz9 : z 9 = BitVec.ofNat 64 fl) (hz18 : z 18 = BitVec.ofNat 64 nt)
-      (P' : ESt x r10 s μ os0 zero pv acc' ν' os') (hpre' : acc0 <+: acc')
+      (P' : ESt x r10 s μ os0 zero pv (EWant x f) acc' ν' os') (hpre' : acc0 <+: acc')
       (hb' : acc'.length + 1 + (if p = 0 then 0 else p + 1) + nt + (if left ≠ 0 then fl else 0) ≤
         acc0.length + E) =>
     e_first n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd nt hnt fl hfl z ν' os' acc' hz hz0 hz2
@@ -1857,13 +1957,13 @@ set_option maxHeartbeats 4000000 in
 theorem e_len (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
     (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
-    (p nd : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780) (nt : Nat) (hnt : nt ≤ 8)
+    (p nd : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p) (hnd : nd ≤ 780) (nt : Nat) (hnt : 1 ≤ nt ∧ nt ≤ 8)
     (neg : Nat) (hneg : neg ≤ 1)
     (y : Nat → BitVec 64) (ν : Mem) (os : OS) (acc : List Byte)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11) (hy24 : y 24 = s.o)
     (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd)
     (hy18 : y 18 = BitVec.ofNat 64 nt) (hy23 : y 23 = BitVec.ofNat 64 neg)
-    (P : ESt x r10 s μ os0 zero pv acc ν os) (hpre : acc0 <+: acc)
+    (P : ESt x r10 s μ os0 zero pv (EWant x f) acc ν os) (hpre : acc0 <+: acc)
     (hb : acc.length + max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + nt) ≤ acc0.length + E) :
     Wp n ⟨0x4000b7d0#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -1879,7 +1979,7 @@ theorem e_len (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : 
       (hz0 : z 0 = 0) (hz2 : z 2 = esp x) (hz21 : z 21 = x 11) (hz24 : z 24 = s.o) (hz8 : z 8 = BitVec.ofNat 64 p)
       (hz20 : z 20 = BitVec.ofNat 64 nd) (hz9 : z 9 = BitVec.ofNat 64 fl) (hz18 : z 18 = BitVec.ofNat 64 nt)
       (hz23 : z 23 = BitVec.ofNat 64 neg) (r' : BitVec 64)
-      (P' : ESt x r' s μ os0 zero pv acc' ν' os') (hpre' : acc0 <+: acc')
+      (P' : ESt x r' s μ os0 zero pv (EWant x f) acc' ν' os') (hpre' : acc0 <+: acc')
       (hb' : acc'.length + neg + (if left = 0 ∧ zero ≠ 0 then fl else 0) + 1 + (if p = 0 then 0 else p + 1) + nt +
         (if left ≠ 0 then fl else 0) ≤ acc0.length + E) =>
     e_sign n x f s μ left width acc0 E C os0 zero pv k p nd (by omega) hpv hnd nt hnt fl hfl neg hneg z ν' os' acc'
@@ -2015,7 +2115,7 @@ theorem e_b7b4 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd)
     (hy23 : y 23 = BitVec.ofNat 64 neg) (hy11 : y 11 = BitVec.ofNat 64 (nt - 1))
     (hy13 : y 13 = BitVec.ofNat 64 (nt - 2)) (hy18 : y 18 = BitVec.ofNat 64 nt)
-    (P : ESt x r10 s μ os0 zero pv acc0 ν os)
+    (P : ESt x r10 s μ os0 zero pv (EWant x f) acc0 ν os)
     (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + nt) ≤ E) :
     Wp n ⟨0x4000b7b4#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -2031,7 +2131,8 @@ theorem e_b7b4 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     refine e_len n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd 4 (by omega) neg hneg _ _ os acc0
       (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8)
       (by reg_eq hy20) (by reg_eq hy18) (by reg_eq hy23)
-      (C.stk (C.stk P _ (by bv_omega) (by bv_omega)) _ (by bv_omega) (by bv_omega))
+      (C.stk (C.stk P _ (by bv_omega) (by bv_omega) (fun _ => .inl (by bv_omega))) _ (by bv_omega) (by bv_omega)
+        (fun _ => .inl (by bv_omega)))
       (List.prefix_refl _) (by omega)
   · wp_step; wp_step; wp_step
     wps hD''
@@ -2040,7 +2141,8 @@ theorem e_b7b4 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     refine e_len n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd 5 (by omega) neg hneg _ _ os acc0
       (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8)
       (by reg_eq hy20) (by reg_eq hy18) (by reg_eq hy23)
-      (C.stk (C.stk P _ (by bv_omega) (by bv_omega)) _ (by bv_omega) (by bv_omega))
+      (C.stk (C.stk P _ (by bv_omega) (by bv_omega) (fun _ => .inl (by bv_omega))) _ (by bv_omega) (by bv_omega)
+        (fun _ => .inl (by bv_omega)))
       (List.prefix_refl _) (by omega)
 
 /-- The exponent tail `e±dd[d]` at `sp+32`, the first digit at `sp+31`, restoring `s10`, `s11`. -/
@@ -2052,8 +2154,8 @@ theorem e_tailb (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left 
     (y : Nat → BitVec 64) (ν : Mem) (os : OS)
     (hy : Clobbers x y (eClob ++ [26, 27])) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11)
     (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy20 : y 20 = BitVec.ofNat 64 nd)
-    (hy23 : y 23 = BitVec.ofNat 64 neg)
-    (P : ESt x (x 26) s μ os0 zero pv acc0 ν os) (h840 : ν.load (esp x + 840#64) 8 = some (x 27))
+    (hy23 : y 23 = BitVec.ofNat 64 neg) (hy25 : y 25 = x 12)
+    (P : ESt x (x 26) s μ os0 zero pv False acc0 ν os) (h840 : ν.load (esp x + 840#64) 8 = some (x 27))
     (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E) :
     Wp n ⟨0x4000b72c#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -2071,9 +2173,11 @@ theorem e_tailb (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left 
     wps hD''
     wp_step; wp_step
     rw [hy2]
-    refine wp_mem (Q := fun ν' => ESt x (x 26) s μ os0 zero pv acc0 ν' os ∧
+    refine wp_mem (Q := fun ν' => ESt x (x 26) s μ os0 zero pv (EWant x f) acc0 ν' os ∧
         ν'.load (esp x + 840#64) 8 = some (x 27))
-      ⟨C.stk (C.stk P _ (by bv_omega) (by bv_omega)) _ (by bv_omega) (by bv_omega), by
+      ⟨C.tail32 (C.stk P _ (by bv_omega) (by bv_omega)) _ (fun hE => by
+        first | (have h12 := hE.1; rw [← hy25] at h12; simp_all; bv_decide)
+              | (exfalso; have h12 := hE.1; rw [← hy25] at h12; simp_all)), by
         rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega),
           load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega)]; exact h840⟩ ?_
     rintro ν2 ⟨P2, h840'⟩
@@ -2123,7 +2227,7 @@ theorem e_tailb (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left 
           rcases hj with rfl | rfl <;> reg_simp))
         (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24) (by reg_eq hy8)
         (by reg_eq hy20) (by reg_eq hy23) (by reg_simp <;> rfl) (by reg_simp <;> rfl) (by reg_simp <;> rfl)
-        (C.stk P2 _ (by bv_omega) (by bv_omega)) (by omega)
+        (C.stk P2 _ (by bv_omega) (by bv_omega) (fun _ => .inl (by bv_omega))) (by omega)
 
 /-- The register/memory state shared by the code before the exponent tail (`b72c`). -/
 structure TPre (x : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (zero : BitVec 32) (pv : BitVec 64)
@@ -2135,12 +2239,13 @@ structure TPre (x : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (zero : 
   y24 : y 24 = s.o
   y8 : y 8 = BitVec.ofNat 64 p
   y23 : y 23 = BitVec.ofNat 64 neg
-  P : ESt x (x 26) s μ os0 zero pv acc0 ν os
+  P : ESt x (x 26) s μ os0 zero pv False acc0 ν os
   h840 : ν.load (esp x + 840#64) 8 = some (x 27)
+  y25 : y 25 = x 12
 
 macro "tpre " T:term "," P:term "," h:term : tactic =>
   `(tactic| exact ⟨by clob ($T).hy, by reg_eq ($T).y0, by reg_eq ($T).y2, by reg_eq ($T).y21,
-    by reg_eq ($T).y24, by reg_eq ($T).y8, by reg_eq ($T).y23, $P, $h⟩)
+    by reg_eq ($T).y24, by reg_eq ($T).y8, by reg_eq ($T).y23, $P, $h, by reg_eq ($T).y25⟩)
 
 theorem e_go (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
     (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
@@ -2151,7 +2256,7 @@ theorem e_go (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : B
     (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E) :
     Wp n ⟨0x4000b72c#64, y, f, ν, os⟩ :=
   e_tailb n x f s μ left width acc0 E C os0 zero pv k p nd hp hpv hnd neg hneg y ν os T.hy T.y0 T.y2 T.y21
-    T.y24 T.y8 hy20 T.y23 T.P T.h840 hb
+    T.y24 T.y8 hy20 T.y23 T.y25 T.P T.h840 hb
 
 set_option maxHeartbeats 4000000 in
 /-- `first = '0' + edig[0]`, then the tail. -/
@@ -2302,7 +2407,7 @@ theorem e_up (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : B
 /-- Load `prec` from `0(sp)`. -/
 theorem ECtx.precAcc {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
     {acc0 : List Byte} {E : Nat} {r10 : BitVec 64} (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) :
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) :
     DataAddr (esp x) 8 ∧ (∃ v, ν.load (esp x) 8 = some v) ∧ ν.readable (esp x) 8 := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -2460,7 +2565,7 @@ theorem e_b910 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
 theorem ECtx.slot8Acc {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
     {acc0 : List Byte} {E : Nat} {r10 : BitVec 64} (C : ECtx x s μ left width acc0 E) {os0 : OS}
     {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) :
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) :
     DataAddr (esp x + 8#64) 8 ∧ (∃ v, ν.load (esp x + 8#64) 8 = some v) ∧ ν.readable (esp x + 8#64) 8 := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -2508,7 +2613,7 @@ theorem e_b8fc (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
 theorem ECtx.tmpAcc {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
     {acc0 : List Byte} {E : Nat} {r10 : BitVec 64} (C : ECtx x s μ left width acc0 E) {os0 : OS}
     {zero : BitVec 32} {pv : BitVec 64}
-    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) (i : Nat) (hi : i < 800) :
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv TL acc ν os) (i : Nat) (hi : i < 800) :
     DataAddr (esp x + 40#64 + BitVec.ofNat 64 i) 1 ∧ (∃ v, ν.load (esp x + 40#64 + BitVec.ofNat 64 i) 1 = some v) ∧
       ν.readable (esp x + 40#64 + BitVec.ofNat 64 i) 1 := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -2678,7 +2783,7 @@ theorem TPre.bn {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32}
     (hc 0 (by decide)).trans T.y0, (hc 2 (by decide)).trans T.y2, (hc 21 (by decide)).trans T.y21,
     (hc 24 (by decide)).trans T.y24, (hc 8 (by decide)).trans T.y8, (hc 23 (by decide)).trans T.y23,
     C.staF T.P hF hK ht (Nat.le_refl _) (by omega),
-    hF.load T.h840 fun i hi h => by unfold InR at h; bv_omega⟩
+    hF.load T.h840 fun i hi h => by unfold InR at h; bv_omega, (hc 25 (by decide)).trans T.y25⟩
 
 theorem TPre.mp {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
     {acc0 : List Byte} {E : Nat} (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32}
@@ -2694,7 +2799,8 @@ theorem TPre.mp {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32}
     (hc 24 (by decide)).trans T.y24, (hc 8 (by decide)).trans T.y8, (hc 23 (by decide)).trans T.y23,
     C.staMp T.P hF hK ht,
     hF.load T.h840 fun i hi h => by
-      unfold mpFoot InR at h; unfold esp at *; generalize eStatic = e at *; bv_omega⟩
+      unfold mpFoot InR at h; unfold esp at *; generalize eStatic = e at *; bv_omega,
+    (hc 25 (by decide)).trans T.y25⟩
 
 theorem TPre.stk {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
     {acc0 : List Byte} {E : Nat} (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32}
@@ -2762,7 +2868,7 @@ theorem e_d9 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : B
          by reg_eq T1.y21,
          by reg_eq T1.y24,
          by reg_eq T1.y8,
-         by reg_eq T1.y23, T1.P, T1.h840⟩ hn1
+         by reg_eq T1.y23, T1.P, T1.h840, by reg_eq T1.y25⟩ hn1
   | succ m ih =>
     intro j y ν hj T hy26 hy27 hy15 hn Q
     have hsp' := C.sp; unfold SpOk at hsp'
@@ -3034,8 +3140,8 @@ theorem e_b65c (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E)
     (y : Nat → BitVec 64) (ν : Mem) (os : OS) (r : BitVec 64)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11)
-    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy23 : y 23 = BitVec.ofNat 64 neg)
-    (P : ESt x r s μ os0 zero pv acc0 ν os) :
+    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy23 : y 23 = BitVec.ofNat 64 neg) (hy25 : y 25 = x 12)
+    (P : ESt x r s μ os0 zero pv False acc0 ν os) :
     Wp n ⟨0x4000b65c#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -3066,7 +3172,7 @@ theorem e_b65c (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
         11 (y 11 ||| 1#64 <<< 52#6)) 10 1073939056#64)
       ((ν.store (esp x + 848#64) 8 (x 26)).store (esp x + 840#64) 8 (y 27)) os :=
     ⟨by clob (hy.mono fun j hj => List.mem_append_left _ hj), by reg_eq hy0, by reg_eq hy2, by reg_eq hy21, by reg_eq hy24, by reg_eq hy8, by reg_eq hy23,
-      P2, by rw [load_store_same _ hm, h27]⟩
+      P2, by rw [load_store_same _ hm, h27], by reg_eq hy25⟩
   wp_step
   refine bn_set_spec n _ f _ os (by reg_eq hy0) T.P.text (C.D.keep T.P.K) ?_ ?_
   · reg_simp
@@ -3089,8 +3195,8 @@ theorem e_b9c4 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E)
     (y : Nat → BitVec 64) (ν : Mem) (os : OS) (r : BitVec 64)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11)
-    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy23 : y 23 = BitVec.ofNat 64 neg)
-    (P : ESt x r s μ os0 zero pv acc0 ν os) :
+    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy23 : y 23 = BitVec.ofNat 64 neg) (hy25 : y 25 = x 12)
+    (P : ESt x r s μ os0 zero pv False acc0 ν os) :
     Wp n ⟨0x4000b9c4#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -3118,7 +3224,8 @@ theorem e_b9c4 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
   have T : TPre x s μ os0 zero pv acc0 p neg (updX (updX y 18 1073938432#64) 10 1073939056#64)
       ((ν.store (esp x + 848#64) 8 (x 26)).store (esp x + 840#64) 8 (y 27)) os :=
     ⟨by clob (hy.mono fun j hj => List.mem_append_left _ hj), by reg_eq hy0, by reg_eq hy2, by reg_eq hy21,
-      by reg_eq hy24, by reg_eq hy8, by reg_eq hy23, P2, by rw [load_store_same _ hm, h27]⟩
+      by reg_eq hy24, by reg_eq hy8, by reg_eq hy23, P2, by rw [load_store_same _ hm, h27],
+      by reg_eq hy25⟩
   wp_step
   refine bn_set_spec n _ f _ os (by reg_eq hy0) T.P.text (C.D.keep T.P.K) ?_ ?_
   · reg_simp
@@ -3151,8 +3258,8 @@ theorem e_b890 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E)
     (y : Nat → BitVec 64) (ν : Mem) (os : OS) (r : BitVec 64)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11)
-    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy23 : y 23 = BitVec.ofNat 64 neg)
-    (hy20 : y 20 = 0#64) (P : ESt x r s μ os0 zero pv acc0 ν os) :
+    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy23 : y 23 = BitVec.ofNat 64 neg) (hy25 : y 25 = x 12)
+    (hy20 : y 20 = 0#64) (P : ESt x r s μ os0 zero pv False acc0 ν os) :
     Wp n ⟨0x4000b890#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -3161,10 +3268,10 @@ theorem e_b890 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
   wp_step
   pc_cases
   · exact e_b9c4 n x f s μ left width acc0 E C os0 zero pv k p hp hpv neg hneg hb y ν os r hy hy0 hy2 hy21
-      hy24 hy8 hy23 P
+      hy24 hy8 hy23 hy25 P
   have tail : ∀ y' ν', Clobbers x y' eClob → y' 0 = 0 → y' 2 = esp x → y' 21 = x 11 → y' 24 = s.o →
       y' 8 = BitVec.ofNat 64 p → y' 23 = BitVec.ofNat 64 neg → y' 20 = 0#64 →
-      ESt x r s μ os0 zero pv acc0 ν' os → Wp n ⟨0x4000b8ac#64, y', f, ν', os⟩ := by
+      ESt x r s μ os0 zero pv (EWant x f) acc0 ν' os → Wp n ⟨0x4000b8ac#64, y', f, ν', os⟩ := by
     intro y' ν' hy' hy0' hy2' hy21' hy24' hy8' hy23' hy20' P'
     wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
     exact e_b7b4 n x f s μ left width acc0 E C os0 zero pv k p 0 hp hpv (by omega) neg hneg 4 (.inl rfl) _ ν' os
@@ -3183,12 +3290,14 @@ theorem e_b890 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
   · rw [hy2]; wp_step
     exact tail _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
       (by reg_eq hy8) (by reg_eq hy23) (by reg_eq hy20)
-      (C.stk P1 (a := esp x + 32#64) (m := 2) _ (by unfold esp; bv_omega) (by unfold esp; bv_omega))
+      (C.tail32 P1 _ fun hE => by
+        first | rfl | (exfalso; have h12 := hE.1; rw [← hy25] at h12; simp_all))
   · rw [hy2]; exact RW.access hD1' (by unfold esp; bv_omega) (by unfold esp; bv_omega) ⟨by omega, by omega⟩ (by bvo)
   · rw [hy2]
     exact tail _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
       (by reg_eq hy8) (by reg_eq hy23) (by reg_eq hy20)
-      (C.stk P1 (a := esp x + 32#64) (m := 2) _ (by unfold esp; bv_omega) (by unfold esp; bv_omega))
+      (C.tail32 P1 _ fun hE => by
+        first | rfl | (exfalso; have h12 := hE.1; rw [← hy25] at h12; simp_all))
   · rw [hy2]; exact RW.access hD1' (by unfold esp; bv_omega) (by unfold esp; bv_omega) ⟨by omega, by omega⟩ (by bvo)
 
 theorem prec_nonneg (prec : BitVec 32) (h : ¬ (BitVec.signExtend 64 prec).slt 0#64 = true) :
@@ -3210,8 +3319,8 @@ theorem e_b654 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     (neg : Nat) (hneg : neg ≤ 1) (hE : max width.toNat (14 + prec.toInt.toNat) ≤ E)
     (y : Nat → BitVec 64) (ν : Mem) (os : OS) (r : BitVec 64)
     (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11)
-    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.signExtend 64 prec) (hy23 : y 23 = BitVec.ofNat 64 neg)
-    (P : ESt x r s μ os0 zero (BitVec.signExtend 64 prec) acc0 ν os) :
+    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.signExtend 64 prec) (hy23 : y 23 = BitVec.ofNat 64 neg) (hy25 : y 25 = x 12)
+    (P : ESt x r s μ os0 zero (BitVec.signExtend 64 prec) False acc0 ν os) :
     Wp n ⟨0x4000b654#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -3219,7 +3328,7 @@ theorem e_b654 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
   have hD'' := hD'; unfold dataLo dataLen at hD''
   wp_step
   pc_cases
-  · have P1 : ∀ w, ESt x r s μ os0 zero w acc0 (ν.store (y 2) 8 w) os := fun w => by
+  · have P1 : ∀ w, ESt x r s μ os0 zero w False acc0 (ν.store (y 2) 8 w) os := fun w => by
       rw [hy2]; exact C.st0 P w
     wp_step; wp_step
     rotate_left
@@ -3230,11 +3339,11 @@ theorem e_b654 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     pc_cases
     · exact e_b890 n x f s μ left width acc0 E C os0 zero _ (k _) 6 (by omega) rfl neg hneg hb
         _ _ os r (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
-        (by reg_simp) (by reg_eq hy23) (by reg_eq hpc) (P1 _)
+        (by reg_simp) (by reg_eq hy23) (by reg_eq hy25) (by reg_eq hpc) (P1 _)
     · wp_step
       exact e_b65c n x f s μ left width acc0 E C os0 zero _ (k _) 6 (by omega) rfl neg hneg hb
         _ _ os r (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
-        (by reg_simp) (by reg_eq hy23) (P1 _)
+        (by reg_simp) (by reg_eq hy23) (by reg_eq hy25) (P1 _)
   · rw [hy8] at hpc
     obtain ⟨hpe, hpl, hpi⟩ := prec_nonneg prec hpc
     rw [hpe] at hy8 P
@@ -3243,9 +3352,9 @@ theorem e_b654 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     wp_step
     pc_cases
     · exact e_b890 n x f s μ left width acc0 E C os0 zero _ (k _) prec.toNat (by omega) rfl neg hneg hb
-        y ν os r hy hy0 hy2 hy21 hy24 hy8 hy23 hpc P
+        y ν os r hy hy0 hy2 hy21 hy24 hy8 hy23 hy25 hpc P
     · exact e_b65c n x f s μ left width acc0 E C os0 zero _ (k _) prec.toNat (by omega) rfl neg hneg hb
-        y ν os r hy hy0 hy2 hy21 hy24 hy8 hy23 P
+        y ν os r hy hy0 hy2 hy21 hy24 hy8 hy23 hy25 P
 
 /-- Writes above the text segment or to (initially) writable memory keep the text segment. -/
 theorem Frame.text_w {μ μ' : Mem} {S : Addr → Prop} {b : Addr} {m : Nat} (ht : textSegment.loaded μ)
@@ -3312,7 +3421,8 @@ theorem e_b988 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sin
     (hso : SinkOk ν os s acc) (hz : ν.load (x 11 + 4#64) 4 = some zero)
     (l1 : ν.load (esp x + 936#64) 8 = some (x 1)) (l20 : ν.load (esp x + 896#64) 8 = some (x 20))
     (l21 : ν.load (esp x + 888#64) 8 = some (x 21)) (l23 : ν.load (esp x + 872#64) 8 = some (x 23))
-    (l24 : ν.load (esp x + 864#64) 8 = some (x 24)) (l25 : ν.load (esp x + 856#64) 8 = some (x 25)) :
+    (l24 : ν.load (esp x + 864#64) 8 = some (x 24)) (l25 : ν.load (esp x + 856#64) 8 = some (x 25))
+    (hnw : ¬ EWant x f) :
     Wp n ⟨0x4000b988#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -3363,6 +3473,7 @@ theorem e_b988 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sin
   · intro x' μ' os'' hc hF' hK' ht' hso'' hfs hfds
     reg_simp
     refine k x' μ' os'' _ ?_ (hF.trans (hF'.mono fun a h => ?_)) (hK.trans hK') ht' hso'' ?_ hfs hfds
+      (fun h => absurd h hnw)
     · intro j hj
       rw [hc j hj]
       by_cases hB : j ∈ [1, 2, 20, 21, 23, 24, 25]
@@ -3405,7 +3516,9 @@ theorem fmt_e_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s :
   mem_simp hD', spRW
   simp only [hzero, Option.getD_some]
   pc_cases
-  · mem_let ν0
+  · have hnw : ¬ EWant x f := fun h => by
+      exact h.2 hpc
+    mem_let ν0
     have hF0 : Frame μ ν0 (fun a => InR (x 2 - 1072#64) 1072 a ∨ InR (x 11 + 4#64) 4 a) := by
       simp only [ν0]
       repeat (first | exact Frame.refl _ _ | refine Frame.trans ?_ (frame_store _ _ _ ?_))
@@ -3443,21 +3556,21 @@ theorem fmt_e_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s :
       · wp_step; wp_step; wp_step
         exact e_b988 n x f μ os s acc left width prec _ C k _ ν0 _ hneg 0x4000f3f8#64 (by clob (fun _ _ => rfl))
           (by reg_eq hx0) (by reg_simp) (by reg_simp) (by reg_simp; exact ho) (by reg_simp; exact hn23)
-          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25
+          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25 hnw
       · wp_step; wp_step; wp_step
         exact e_b988 n x f μ os s acc left width prec _ C k _ ν0 _ hneg 0x4000f410#64 (by clob (fun _ _ => rfl))
           (by reg_eq hx0) (by reg_simp) (by reg_simp) (by reg_simp; exact ho) (by reg_simp; exact hn23)
-          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25
+          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25 hnw
     · wp_step
       pc_cases
       · wp_step; wp_step; wp_step
         exact e_b988 n x f μ os s acc left width prec _ C k _ ν0 _ hneg 0x4000f400#64 (by clob (fun _ _ => rfl))
           (by reg_eq hx0) (by reg_simp) (by reg_simp) (by reg_simp; exact ho) (by reg_simp; exact hn23)
-          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25
+          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25 hnw
       · wp_step; wp_step
         exact e_b988 n x f μ os s acc left width prec _ C k _ ν0 _ hneg 0x4000f408#64 (by clob (fun _ _ => rfl))
           (by reg_eq hx0) (by reg_simp) (by reg_simp) (by reg_simp; exact ho) (by reg_simp; exact hn23)
-          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25
+          (by reg_simp) (by decide) hF0' hK0 ht0 hso0 hz0 l1 l20 l21 l23 l24 l25 hnw
   wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW; wps hD', spRW
   mem_simp hD', spRW
   simp only [hprec, Option.getD_some]
@@ -3485,9 +3598,9 @@ theorem fmt_e_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s :
     exact ⟨v, by simp only [ν1]; mem_simp hD', spRW; exact hv⟩
   have P : ESt x r s μ os (BitVec.extractLsb' 0 32 (BitVec.signExtend 64 zero &&&
       if 0 < (f 10 >>> 52#6 &&& 2047#64) + 18446744073709549569#64 then 1 else 0))
-      (BitVec.signExtend 64 prec) acc ν1 os := by
+      (BitVec.signExtend 64 prec) False acc ν1 os := by
     refine ⟨hF1.mono fun a h => h.elim .inl fun h => .inr (.inr (.inl h)), hK1, ht1, hso1, fun p hp => ?_, hr,
-      ?_, ?_, rfl, rfl⟩
+      ?_, ?_, rfl, rfl, False.elim⟩
     · simp only [eSaves, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         simp only [ν1] <;> mem_simp hD', spRW
@@ -3497,6 +3610,7 @@ theorem fmt_e_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s :
     prec (f 10 >>> 63#6).toNat (by simp [Nat.shiftRight_eq_div_pow]; have := (f 10).isLt; omega) (by unfold eMax; omega) _ ν1 os r (by clob (fun _ _ => rfl))
     (by reg_eq hx0) (by reg_simp) (by reg_simp) (by reg_simp; exact ho) (by reg_simp)
     (by reg_simp; apply BitVec.eq_of_toNat_eq; simp
-        rw [Nat.mod_eq_of_lt] <;> simp [Nat.shiftRight_eq_div_pow] <;> have := (f 10).isLt <;> omega) P
+        rw [Nat.mod_eq_of_lt] <;> simp [Nat.shiftRight_eq_div_pow] <;> have := (f 10).isLt <;> omega)
+    (by reg_simp) P
 
 end JuicySteak.Image
