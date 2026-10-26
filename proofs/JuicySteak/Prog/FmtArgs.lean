@@ -151,12 +151,18 @@ theorem FmtA.toV {s s' : Sink} {μ μ' : Mem} {sp sp' : Addr} {fs : List Byte} {
     intro ap hA
     exact .dir t ap b m (hd.toOk hA hT) (ih (hA.drop _ hd.1))
 
-theorem rdTo_file {μ ν : Mem} {S : Addr → Prop} {fp sp sp' o o' : Addr} (hF : Frame μ ν S) (hK : KeepPerm μ ν)
-    (hS : StackBelow S sp) (hsp : sp'.toNat ≤ sp.toNat) (ho : 0x40030ec0 ≤ o'.toNat) (ho' : o'.toNat + 32 ≤ sp'.toNat) :
-    RdTo (fileSink fp o) μ sp (fileSink fp o') ν sp' := by
+/-- Moving a sink's `o` lower down the stack, with stack writes below the caller's `sp`. -/
+theorem rdTo_reo {μ ν : Mem} {S : Addr → Prop} {s : Sink} {sp sp' o' : Addr} (hF : Frame μ ν S) (hK : KeepPerm μ ν)
+    (hS : StackBelow S sp) (hsp : sp'.toNat ≤ sp.toNat) (ho : 0x40030ec0 ≤ o'.toNat) (ho' : o'.toNat + 32 ≤ sp.toNat) :
+    RdTo s μ sp { s with o := o' } ν sp' := by
   intro a n h
   refine ⟨⟨h.1, hK.can h.2.1, ⟨h.2.2.1.1.mono hsp, ?_, h.2.2.1.2.2.1, h.2.2.1.2.2.2⟩, h.2.2.2⟩, fun j k hjk => h.ld hF hS j k hjk⟩
-  have := h.2.2.1.1; unfold AboveSp at this; unfold Disj; simp only [fileSink]; omega
+  have := h.2.2.1.1; unfold AboveSp at this; show Disj a n o' 32; unfold Disj; omega
+
+theorem rdTo_file {μ ν : Mem} {S : Addr → Prop} {fp sp sp' o o' : Addr} (hF : Frame μ ν S) (hK : KeepPerm μ ν)
+    (hS : StackBelow S sp) (hsp : sp'.toNat ≤ sp.toNat) (ho : 0x40030ec0 ≤ o'.toNat) (ho' : o'.toNat + 32 ≤ sp.toNat) :
+    RdTo (fileSink fp o) μ sp (fileSink fp o') ν sp' :=
+  rdTo_reo (s := fileSink fp o) hF hK hS hsp ho ho'
 
 /-! ## `fprintf` -/
 
