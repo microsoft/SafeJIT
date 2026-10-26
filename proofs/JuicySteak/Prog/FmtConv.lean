@@ -898,6 +898,60 @@ theorem pB_c390 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     · left; unfold InR psp at *; bv_omega
     · exact .inr (.inl h)
 
+/-! ## `%s` -/
+
+/-- The string scanned by `%s`'s length loop: `N` nonzero bytes at `a`, then (unless the
+precision `p` stops the scan first) a NUL. -/
+def SAcc (ν : Mem) (a : Addr) (N : Nat) (p : BitVec 32) : Prop :=
+  (¬ p.slt 0 → N ≤ p.toNat) ∧
+  (∀ i < N, DataAddr (a + BitVec.ofNat 64 i) 1 ∧ ν.readable (a + BitVec.ofNat 64 i) 1 ∧
+    ∃ c, ν.load (a + BitVec.ofNat 64 i) 1 = some c ∧ c ≠ 0) ∧
+  ((p.slt 0 ∨ N < p.toNat) → DataAddr (a + BitVec.ofNat 64 N) 1 ∧ ν.readable (a + BitVec.ofNat 64 N) 1 ∧
+    ν.load (a + BitVec.ofNat 64 N) 1 = some 0)
+
+/-- The continuation of the length loop: at `c370` with `a6 = N`. -/
+def SK (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (N : Nat) (z : Nat → BitVec 64) : Prop :=
+  ∀ z', Clobbers z z' [13, 16] → z' 16 = BitVec.ofNat 64 N → Wp n ⟨0x4000c370#64, z', f, ν, os⟩
+
+theorem SK.step {n : Nat} {f : Nat → BitVec 64} {ν : Mem} {os : OS} {N : Nat} {z z₁ : Nat → BitVec 64}
+    (k : SK n f ν os N z) (h : Clobbers z z₁ [13, 16]) : SK n f ν os N z₁ :=
+  fun z' h' h16 => k z' (h.trans h') h16
+
+set_option maxHeartbeats 4000000 in
+/-- The unbounded loop (`p < 0`) at `c344`. -/
+theorem s_loopU (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (a : Addr) (N : Nat) (p : BitVec 32)
+    (hp : p.slt 0) (S : SAcc ν a N p) :
+    ∀ d k (z : Nat → BitVec 64), N - k = d → k ≤ N → z 0 = 0 → z 15 = a → z 16 = BitVec.ofNat 64 k →
+      z 14 = BitVec.signExtend 64 p → SK n f ν os N z → Wp n ⟨0x4000c344#64, z, f, ν, os⟩ := by
+  intro d
+  induction d with
+  | zero =>
+    intro k z hd hk hz0 h15 h16 h14 K
+    have hkN : k = N := by omega
+    subst hkN
+    obtain ⟨hA, hR, hL⟩ := S.2.2 (.inl hp)
+    wp_step; wp_step
+    rotate_left
+    · rw [h15, h16]; exact ⟨hA, ⟨_, hL⟩, hR⟩
+    rw [h15, h16, hL]; simp only [Option.getD_some]
+    wp_step
+    rw [if_pos (by decide)]
+    exact K _ (by clobbers) (by reg_simp; exact h16)
+  | succ d ih =>
+    intro k z hd hk hz0 h15 h16 h14 K
+    have hkN : k < N := by omega
+    obtain ⟨hA, hR, c, hL, hc⟩ := S.2.1 k hkN
+    wp_step; wp_step
+    rotate_left
+    · rw [h15, h16]; exact ⟨hA, ⟨_, hL⟩, hR⟩
+    rw [h15, h16, hL]; simp only [Option.getD_some]
+    wp_step
+    rw [if_neg (by rw [setWidth_byte_eq_zero]; exact hc)]
+    wp_step; wp_step
+    rw [if_pos (by rw [h14]; bv_decide)]
+    refine ih (k + 1) _ (by omega) (by omega) (by reg_simp; exact hz0) (by reg_simp; exact h15)
+      (by reg_simp; rw [h16, ofNat_add_one]) (by reg_simp; exact h14) (K.step (by clobbers))
+
 end
 
 end JuicySteak.Image

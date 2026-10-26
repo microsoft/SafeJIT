@@ -117,7 +117,7 @@ def DirOk (s : Sink) (μ : Mem) (sp : Addr) (t : List Byte) (ap : Addr) (b : Nat
   (d.isInt → intMax w p ≤ b) ∧
   (d.conv = 99 → max w.toNat 1 ≤ b) ∧
   (d.conv = 115 → let v := (μ.load (ap + BitVec.ofNat 64 (8 * d.valSlot)) 8).getD 0
-    ∃ n, (v ≠ 0 → StrOk s μ sp v p n) ∧ (v = 0 → n ≤ 6) ∧ max w.toNat n ≤ b) ∧
+    ∃ n, (v ≠ 0 → StrOk s μ sp v p n) ∧ (v = 0 → 6 ≤ n) ∧ max w.toNat n ≤ b) ∧
   ((d.conv = 101 ∨ d.conv = 69) → eMax w p ≤ b) ∧
   (d.conv = 37 → 1 ≤ b) ∧
   (¬ d.hasArg → d.conv ≠ 37 → 1 + t.length - d.rest.length ≤ b)
