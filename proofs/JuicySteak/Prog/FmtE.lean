@@ -850,6 +850,43 @@ theorem staMp (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} 
       refine ⟨⟨.inl ?_, ?_, ?_, ?_⟩, ?_, ⟨?_, k1, k2⟩⟩ <;> unfold InR <;> (try unfold esp) <;> bv_omega
   exact C.mod P hF (fun a h => (hA a h).1) hK ht (SinkOk.frame' P.so hF hK fun a h => (hA a h).2) rfl rfl
 
+/-- Storing the precision into its slot `0(sp)`. -/
+theorem st0 (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) (w : BitVec 64) :
+    ESt x r10 s μ os0 zero w acc (ν.store (esp x) 8 w) os := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hsl := C.spRW.1.lt
+  have sa1 := C.spA.1; unfold AboveSp at sa1
+  have hF : Frame ν (ν.store (esp x) 8 w) (InR (esp x) 8) :=
+    frame_store _ _ _ fun b h => by simp only [inRange, decide_eq_true_eq] at h; unfold InR; bv_omega
+  have hA := hD'.sub (b := esp x) (m := 8) (by unfold dataLo; bv_omega)
+    (by unfold dataLo dataLen; bv_omega)
+  have hm : ν.mapped (esp x) 8 :=
+    ⟨hA.2.1.1, fun i hi => let ⟨c, hc, _⟩ := hA.2.1.2 i hi; ⟨c, hc, rfl⟩⟩
+  have hOl := P.so.1.1.1.lt
+  have hkeep : ∀ a, InR (esp x) 8 a → s.Keep a := fun a h => by
+    obtain ⟨-, ho, hfd, hb⟩ := C.ok
+    unfold AboveSp at ho
+    unfold InR at h
+    refine ⟨fun h' => by unfold InR at h'; bv_omega, fun h0 => ?_, fun h0 => ?_⟩
+    · have hf := (P.so.1.2.2.1 h0).1; unfold FilePtr at hf
+      exact ⟨fun h' => by unfold InR at h'; bv_omega, fun h' => by unfold InR at h'; bv_omega⟩
+    · have := (hb h0).1; unfold AboveSp at this
+      exact fun h' => by unfold InR at h'; bv_omega
+  refine ⟨P.F.trans (hF.mono fun a h => .inl (by unfold InR at *; bv_omega)),
+    P.K.trans (keepPerm_store _ _ _ _), Segment.loaded_store textSegment_perm_w P.text _ hA.2.2,
+    ⟨P.so.1.frame hF (keepPerm_store _ _ _ _) hkeep rfl, hF.load P.so.2 fun i hi h => by
+      have := hkeep _ h; obtain ⟨-, ho, -, -⟩ := C.ok; unfold AboveSp at ho; unfold InR at h; bv_omega⟩,
+    fun p hp => ?_, ?_, load_store_same _ hm, ?_, P.fs, P.fds⟩
+  · refine hF.load (P.sv p hp) fun i hi h => ?_
+    simp only [eSaves, List.mem_cons, List.not_mem_nil, or_false] at hp
+    unfold InR at h
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> bv_omega
+  · exact hF.load P.s10 fun i hi h => by unfold InR at h; bv_omega
+  · exact hF.load P.zero fun i hi h => by unfold InR at h; bv_omega
+
 /-- Saving `s10` into its slot. -/
 theorem st848 (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
     {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) (w : BitVec 64) :
@@ -3153,5 +3190,61 @@ theorem e_b890 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
       (by reg_eq hy8) (by reg_eq hy23) (by reg_eq hy20)
       (C.stk P1 (a := esp x + 32#64) (m := 2) _ (by unfold esp; bv_omega) (by unfold esp; bv_omega))
   · rw [hy2]; exact RW.access hD1' (by unfold esp; bv_omega) (by unfold esp; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+
+theorem prec_nonneg (prec : BitVec 32) (h : ¬ (BitVec.signExtend 64 prec).slt 0#64 = true) :
+    BitVec.signExtend 64 prec = BitVec.ofNat 64 prec.toNat ∧ prec.toNat < 2 ^ 31 ∧
+      prec.toInt.toNat = prec.toNat := by
+  have hm : prec.msb = false := by revert h; bv_decide
+  have hl : prec.toNat < 2 ^ 31 := by
+    rw [BitVec.msb_eq_decide] at hm; simp at hm; omega
+  refine ⟨?_, hl, ?_⟩
+  · rw [BitVec.signExtend_eq_setWidth_of_msb_false hm]
+    apply BitVec.eq_of_toNat_eq; simp
+  · rw [BitVec.toInt_eq_toNat_cond]; rw [if_pos (by omega)]; simp
+
+set_option maxHeartbeats 8000000 in
+/-- `b654`: dispatch on the precision (`< 0`: use `6`) and the exponent field (`0`: `b890`). -/
+theorem e_b654 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (k : ∀ pv, EEnd n x f s μ os0 zero pv acc0 E) (prec : BitVec 32)
+    (neg : Nat) (hneg : neg ≤ 1) (hE : max width.toNat (14 + prec.toInt.toNat) ≤ E)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS) (r : BitVec 64)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11)
+    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.signExtend 64 prec) (hy23 : y 23 = BitVec.ofNat 64 neg)
+    (P : ESt x r s μ os0 zero (BitVec.signExtend 64 prec) acc0 ν os) :
+    Wp n ⟨0x4000b654#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  wp_step
+  pc_cases
+  · have P1 : ∀ w, ESt x r s μ os0 zero w acc0 (ν.store (y 2) 8 w) os := fun w => by
+      rw [hy2]; exact C.st0 P w
+    wp_step; wp_step
+    rotate_left
+    · rw [hy2]; exact RW.access hD'' (by unfold esp; bv_omega) (by unfold esp; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+    have hb : max width.toNat (neg + 1 + (if 6 = 0 then 0 else 6 + 1) + 5) ≤ E := by
+      rw [if_neg (by omega)]; omega
+    wp_step; wp_step
+    pc_cases
+    · exact e_b890 n x f s μ left width acc0 E C os0 zero _ (k _) 6 (by omega) rfl neg hneg hb
+        _ _ os r (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_simp) (by reg_eq hy23) (by reg_eq hpc) (P1 _)
+    · wp_step
+      exact e_b65c n x f s μ left width acc0 E C os0 zero _ (k _) 6 (by omega) rfl neg hneg hb
+        _ _ os r (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+        (by reg_simp) (by reg_eq hy23) (P1 _)
+  · rw [hy8] at hpc
+    obtain ⟨hpe, hpl, hpi⟩ := prec_nonneg prec hpc
+    rw [hpe] at hy8 P
+    have hb : max width.toNat (neg + 1 + (if prec.toNat = 0 then 0 else prec.toNat + 1) + 5) ≤ E := by
+      split <;> omega
+    wp_step
+    pc_cases
+    · exact e_b890 n x f s μ left width acc0 E C os0 zero _ (k _) prec.toNat (by omega) rfl neg hneg hb
+        y ν os r hy hy0 hy2 hy21 hy24 hy8 hy23 hpc P
+    · exact e_b65c n x f s μ left width acc0 E C os0 zero _ (k _) prec.toNat (by omega) rfl neg hneg hb
+        y ν os r hy hy0 hy2 hy21 hy24 hy8 hy23 P
 
 end JuicySteak.Image
