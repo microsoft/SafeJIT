@@ -125,15 +125,17 @@ structure HeapOk (μ : Mem) (c e : Addr) (G : Ghost) : Prop where
 
 /-! ## Monotonicity and framing -/
 
+theorem ArrAt.mono {μ : Mem} {G G' : Ghost} (h : G.le G') {p : Addr} {len cap : Nat} {d : Addr}
+    (o : ArrAt μ G p len cap d) : ArrAt μ G' p len cap d :=
+  { o with
+    own := o.own.mono h
+    down := o.down.mono h
+    elems := fun i hi => (o.elems i hi).imp (fun _ hv => ⟨hv.1, hv.2.mono h⟩) }
+
 theorem ObjOk.mono {μ : Mem} {G G' : Ghost} (h : G.le G') {p : Addr} :
     ∀ {k : Kind}, ObjOk μ G p k → ObjOk μ G' p k
   | .str _, o => { o with own := o.own.mono h }
-  | .arr, ⟨len, cap, d, o⟩ => by
-    refine ⟨len, cap, d, ?_⟩
-    exact { o with
-      own := o.own.mono h
-      down := o.down.mono h
-      elems := fun i hi => (o.elems i hi).imp (fun _ hv => ⟨hv.1, hv.2.mono h⟩) }
+  | .arr, ⟨len, cap, d, o⟩ => ⟨len, cap, d, o.mono h⟩
   | .fn, o => { o with own := o.own.mono h }
   | .nat, o => { o with own := o.own.mono h }
 
