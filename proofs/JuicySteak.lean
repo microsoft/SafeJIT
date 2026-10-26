@@ -54,3 +54,5 @@ import JuicySteak.Prog.Runtime
 import JuicySteak.Prog.Heap
 import JuicySteak.Prog.Str
 import JuicySteak.Prog.Array
+import JuicySteak.Prog.ErrFmt
+import JuicySteak.Prog.Value
