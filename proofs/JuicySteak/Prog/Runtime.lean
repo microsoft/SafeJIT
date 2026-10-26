@@ -73,11 +73,15 @@ theorem World.frame {μ μ' : Mem} {os os' : OS} {c e : Addr} {S : Addr → Prop
     constructor <;> bv_omega
   std := h.std.frame hF (fun a ha => by have := hS a ha; unfold EngineSafe InR stackLo stackTop at this; bv_omega) hfds
 
+/-- What a stdio call on `fp` may write: stack below `sp`, the `FILE`'s state, `fmt_e`'s statics. -/
+def StdioFoot (d : Nat) (sp fp : Addr) (a : Addr) : Prop :=
+  InR (sp - BitVec.ofNat 64 d) d a ∨ InR (fp + 12#64) 4108 a ∨ InR eStatic 1300 a
+
 /-- Output to `stdout` or `stderr` keeps `StdOk`. -/
-theorem StdOk.io {μ μ' : Mem} {os os' : OS} {d : Nat} {sp fp : Addr} (h : StdOk μ os)
+theorem StdOk.io {μ μ' : Mem} {os os' : OS} {d : Nat} {sp fp : Addr} {S : Addr → Prop} (h : StdOk μ os)
     (hfp : μ.load stdoutAddr 8 = some fp ∨ μ.load stderrAddr 8 = some fp) (hsp : SpOk d sp)
-    (hF : Frame μ μ' (ioFoot d sp fp)) (hpos : PosOk μ' fp) (hfds : os'.fds = os.fds) :
-    StdOk μ' os' := by
+    (hF : Frame μ μ' S) (hS : ∀ a, S a → StdioFoot d sp fp a) (hpos : PosOk μ' fp)
+    (hfds : os'.fds = os.fds) : StdOk μ' os' := by
   obtain ⟨po, pe, h1, h2, h3, h4, h5, ⟨p, hp, hp'⟩, ⟨q, hq, hq'⟩, ho, he⟩ := h
   have h3' := h3; have h4' := h4; unfold FilePtr at h3' h4'
   unfold SpOk at hsp
@@ -89,20 +93,52 @@ theorem StdOk.io {μ μ' : Mem} {os os' : OS} {d : Nat} {sp fp : Addr} (h : StdO
   have hff : 0x40013160 ≤ fp.toNat ∧ fp.toNat + 4120 ≤ 0x4001e268 := by
     rcases hfp' with rfl | rfl <;> omega
   have fr : ∀ {a : Addr} {m : Nat} {v : BitVec (8 * m)}, μ.load a m = some v →
-      (∀ i < m, ¬ ioFoot d sp fp (a + BitVec.ofNat 64 i)) → μ'.load a m = some v := fun h hs =>
-    hF.load h hs
+      (∀ i < m, ¬ StdioFoot d sp fp (a + BitVec.ofNat 64 i)) → μ'.load a m = some v := fun h hs =>
+    hF.load h fun i hi h' => hs i hi (hS _ h')
   have h5' := h5; unfold FileSep at h5'
-  refine ⟨po, pe, fr h1 ?_, fr h2 ?_, h3, h4, h5, ?_, ?_,
-    ho.frame hF (fun i hi h' => by unfold ioFoot InR at h'; rcases hfp' with rfl | rfl <;> bv_omega) hfds,
-    he.frame hF (fun i hi h' => by unfold ioFoot InR at h'; rcases hfp' with rfl | rfl <;> bv_omega) hfds⟩
-  · intro i hi h'; unfold ioFoot InR stdoutAddr at h'; bv_omega
-  · intro i hi h'; unfold ioFoot InR stderrAddr at h'; bv_omega
+  have ho' : FileOut μ' os' po := ho.frame hF (fun i hi h'' => by
+    have := hS _ h''; unfold StdioFoot InR eStatic at this; rcases hfp' with rfl | rfl <;> bv_omega) hfds
+  have he' : FileOut μ' os' pe := he.frame hF (fun i hi h'' => by
+    have := hS _ h''; unfold StdioFoot InR eStatic at this; rcases hfp' with rfl | rfl <;> bv_omega) hfds
+  refine ⟨po, pe, fr h1 ?_, fr h2 ?_, h3, h4, h5, ?_, ?_, ho', he'⟩
+  · intro i hi h'; unfold StdioFoot InR stdoutAddr eStatic at h'; bv_omega
+  · intro i hi h'; unfold StdioFoot InR stderrAddr eStatic at h'; bv_omega
   · rcases hfp' with rfl | rfl
     · exact hpos
-    · exact ⟨p, fr hp fun i hi h' => by unfold ioFoot InR at h'; bv_omega, hp'⟩
+    · exact ⟨p, fr hp fun i hi h' => by unfold StdioFoot InR eStatic at h'; bv_omega, hp'⟩
   · rcases hfp' with rfl | rfl
-    · exact ⟨q, fr hq fun i hi h' => by unfold ioFoot InR at h'; bv_omega, hq'⟩
+    · exact ⟨q, fr hq fun i hi h' => by unfold StdioFoot InR eStatic at h'; bv_omega, hq'⟩
     · exact hpos
+
+theorem ioFoot_std {d : Nat} {sp fp a : Addr} (h : ioFoot d sp fp a) : StdioFoot d sp fp a := by
+  unfold ioFoot at h; unfold StdioFoot; rcases h with h | h; exact .inl h; exact .inr (.inl h)
+
+/-- A stdio call on `stdout` or `stderr` keeps `World`. -/
+theorem World.io {μ μ' : Mem} {os os' : OS} {c e : Addr} {d : Nat} {sp fp : Addr} {S : Addr → Prop}
+    (h : World μ os c e) (hfp : μ.load stdoutAddr 8 = some fp ∨ μ.load stderrAddr 8 = some fp)
+    (hsp : SpOk d sp) (hF : Frame μ μ' S) (hS : ∀ a, S a → StdioFoot d sp fp a) (hK : KeepPerm μ μ')
+    (ht : textSegment.loaded μ') (hpos : PosOk μ' fp) (hfds : os'.fds = os.fds) : World μ' os' c e := by
+  refine ⟨h.data.keep hK, ht, ?_, h.std.io hfp hsp hF hS hpos hfds⟩
+  have hfp' : FilePtr fp := by
+    obtain ⟨po, pe, h1, h2, h3, h4, -⟩ := h.std
+    rcases hfp with hfp | hfp
+    · rw [Option.some.inj (hfp.symm.trans h1)]; exact h3
+    · rw [Option.some.inj (hfp.symm.trans h2)]; exact h4
+  refine h.alloc.frame hF fun a ha _ => ?_
+  have ha' := hS a ha
+  have hout := h.alloc.out; have hle := h.alloc.le
+  unfold FilePtr at hfp'; unfold SpOk at hsp
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
+  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
+  unfold StdioFoot InR eStatic at ha'; unfold InR endAddr; constructor <;> bv_omega
+
+theorem StdOk.fp {μ : Mem} {os : OS} {fp : Addr} (h : StdOk μ os)
+    (hfp : μ.load stdoutAddr 8 = some fp ∨ μ.load stderrAddr 8 = some fp) :
+    FilePtr fp ∧ PosOk μ fp ∧ FileOut μ os fp := by
+  obtain ⟨po, pe, h1, h2, h3, h4, h5, hpo, hpe, ho, he⟩ := h
+  rcases hfp with h | h
+  · rw [← Option.some.inj (h.symm.trans h1)] at h3 hpo ho; exact ⟨h3, hpo, ho⟩
+  · rw [← Option.some.inj (h.symm.trans h2)] at h4 hpe he; exact ⟨h4, hpe, he⟩
 
 /-! ## `xmalloc` -/
 
@@ -176,24 +212,39 @@ theorem fwrite_std (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hW : World μ os c e) (hsp : SpOk 128 (x 2))
     (h13 : μ.load stdoutAddr 8 = some (x 13) ∨ μ.load stderrAddr 8 = some (x 13)) (m : Nat) (hm : (x 11).toNat * (x 12).toNat = m)
     (hp : DataRange (x 10) m) (hrd : μ.readable (x 10) m)
-    (hk : ∀ x' μ' os', Clobbers x x' callerSaved → World μ' os' c e →
-      Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os'⟩) :
+    (hk : ∀ x' μ' os', Clobbers x x' callerSaved → World μ' os' c e → Frame μ μ' (ioFoot 128 (x 2) (x 13)) →
+      KeepPerm μ μ' → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os'⟩) :
     Wp n ⟨fwriteAddr, x, f, μ, os⟩ := by
-  obtain ⟨po, pe, h1, h2, h3, h4, h5, hpo, hpe, ho, he⟩ := hW.std
-  have hfp : FilePtr (x 13) ∧ PosOk μ (x 13) ∧ FileOut μ os (x 13) := by
-    rcases h13 with h | h
-    · rw [← Option.some.inj (h.symm.trans h1)] at h3 hpo ho; exact ⟨h3, hpo, ho⟩
-    · rw [← Option.some.inj (h.symm.trans h2)] at h4 hpe he; exact ⟨h4, hpe, he⟩
+  have hfp := hW.std.fp h13
   subst hm
   refine fwrite_spec n x f μ os hx0 hW.data hW.text hsp hfp.1 hfp.2.1 hfp.2.2 hp hrd ?_
   intro x' μ' os' hc hF hK ht hpos hfs hfds
-  refine hk x' μ' os' hc ⟨hW.data.keep hK, ht, ?_, hW.std.io h13 hsp hF hpos hfds⟩
-  refine hW.alloc.frame hF fun a ha _ => ?_
-  have hout := hW.alloc.out; have hle := hW.alloc.le
-  have h4' := hfp.1; unfold FilePtr at h4'; unfold SpOk at hsp
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
-  unfold ioFoot InR at ha; unfold InR endAddr; constructor <;> bv_omega
+  exact hk x' μ' os' hc (hW.io h13 hsp hF (fun _ => ioFoot_std) hK ht hpos hfds) hF hK
+
+/-- `fflush` of `stdout` or `stderr` keeps `World`. -/
+theorem fflush_std (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr)
+    (hx0 : x 0 = 0) (hW : World μ os c e) (hsp : SpOk 64 (x 2))
+    (h10 : μ.load stdoutAddr 8 = some (x 10) ∨ μ.load stderrAddr 8 = some (x 10))
+    (hk : ∀ x' μ' os', Clobbers x x' callerSaved → World μ' os' c e → Frame μ μ' (ioFoot 64 (x 2) (x 10)) →
+      KeepPerm μ μ' → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os'⟩) :
+    Wp n ⟨fflushAddr, x, f, μ, os⟩ := by
+  have hfp := hW.std.fp h10
+  obtain ⟨pos, hp, hp4⟩ := hfp.2.1
+  refine fflush_spec n x f μ os hx0 hW.data hW.text hsp hfp.1 ⟨pos, hp, hp4, fun _ => hfp.2.2⟩ ?_
+  intro x' μ' os' hc hF hK ht hpos hfs hfds
+  exact hk x' μ' os' hc (hW.io h10 hsp hF (fun _ => ioFoot_std) hK ht hpos hfds) hF hK
+
+/-- `fputc` to `stdout` or `stderr` keeps `World`. -/
+theorem fputc_std (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr)
+    (hx0 : x 0 = 0) (hW : World μ os c e) (hsp : SpOk 144 (x 2))
+    (h11 : μ.load stdoutAddr 8 = some (x 11) ∨ μ.load stderrAddr 8 = some (x 11))
+    (hk : ∀ x' μ' os', Clobbers x x' callerSaved → World μ' os' c e → Frame μ μ' (ioFoot 144 (x 2) (x 11)) →
+      KeepPerm μ μ' → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os'⟩) :
+    Wp n ⟨fputcAddr, x, f, μ, os⟩ := by
+  have hfp := hW.std.fp h11
+  refine fputc_spec n x f μ os hx0 hW.data hW.text hsp hfp.1 hfp.2.1 hfp.2.2 ?_
+  intro x' μ' os' hc hF hK ht hpos hfs hfds
+  exact hk x' μ' os' hc (hW.io h11 hsp hF (fun _ => ioFoot_std) hK ht hpos hfds) hF hK
 
 /-- The common out-of-memory exit: `fwrite("out of memory\n", 1, 14, stderr); exit(1)`,
 entered at the `ld a3, stderr` with the 14-byte message address in `a0` after `pc + 4`. -/
@@ -215,7 +266,7 @@ theorem oom_exit (n : Nat) (pc : Addr) (x f : Nat → BitVec 64) (μ : Mem) (os 
   refine fwrite_std n _ f μ os c e (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW
     (by reg_simp; exact hsp) (by reg_simp; exact .inr h2) 14 (by reg_simp; rfl)
     (by reg_simp; exact hB1) (by reg_simp; exact hB2) ?_
-  intro x' μ' os' hc hW'
+  intro x' μ' os' hc hW' _ _
   reg_simp; simp only [BitVec.reduceNot, BitVec.reduceAnd]
   wp_step; wp_step
   exact libc_exit_spec n _ f μ' os' (by simp [updX]; rw [hc 0 (by decide)]; simp [updX, hx0])
@@ -363,7 +414,7 @@ theorem oom_part (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e :
     (by reg_simp; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
       show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) (by reg_simp; exact .inr h2') 14 (by reg_simp; rfl)
     (by reg_simp; exact hB1) (by reg_simp; exact hB2) ?_
-  intro x' μ' os' hc hW'
+  intro x' μ' os' hc hW' _ _
   reg_simp; simp only [BitVec.reduceNot, BitVec.reduceAnd]
   wp_step; wp_step
   exact libc_exit_spec n _ f μ' os' (by simp [updX]; rw [hc 0 (by decide)]; simp [updX, hx0])
@@ -488,5 +539,192 @@ theorem xrealloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
     exact main _ (by reg_simp; exact hx0) (by reg_simp; exact hgp) (by reg_simp; bv_omega)
       (fun j hj h1 h2 => by simp [updX, *])
       (by reg_simp) (by reg_simp; rw [if_neg h0])
+
+/-! ## `js_error` -/
+
+def jsErrorAddr : Addr := 0x400081cc#64
+
+/-- The sink callers of `js_error` state format facts against: reads must avoid the stack
+below `sp` and libc's `FILE` table (which the preceding `fflush` and `fwrite` modify). -/
+def errSink (sp : Addr) : Sink := ⟨sp - 32#64, 0, 0x40013160#64, 0, 0xb108⟩
+
+/-- The stack below `sp` and libc's `FILE` table. -/
+def ErrFoot (sp a : Addr) : Prop :=
+  (0x40030ec0 ≤ a.toNat ∧ a.toNat < sp.toNat) ∨ (0x40013160 ≤ a.toNat ∧ a.toNat < 0x4001e268)
+
+theorem errSink.byte {μ : Mem} {sp a : Addr} {n : Nat} (h : (errSink sp).Rd μ a n sp) :
+    ∀ i < n, ¬ ErrFoot sp (a + BitVec.ofNat 64 i) := by
+  intro i hi
+  obtain ⟨hd, -, ⟨hA, -, -, hT⟩, -⟩ := h
+  have hT' := hT rfl; have hl := hd.lt
+  simp only [errSink, Disj] at hT'; unfold AboveSp at hA; unfold ErrFoot
+  bv_omega
+
+theorem rdTo_err {μ ν : Mem} {S : Addr → Prop} {sp sp' fp o' : Addr} (hF : Frame μ ν S) (hK : KeepPerm μ ν)
+    (hS : ∀ a, S a → ErrFoot sp a) (hsp : sp'.toNat ≤ sp.toNat) (hfp : FilePtr fp)
+    (ho : 0x40030ec0 ≤ o'.toNat) (ho' : o'.toNat + 32 ≤ sp.toNat) :
+    RdTo (errSink sp) μ sp (fileSink fp o') ν sp' := by
+  intro a n h
+  have hb := errSink.byte h
+  obtain ⟨hd, hr, ⟨hA, -, -, hT⟩, hE⟩ := h
+  have hT' := hT rfl
+  unfold FilePtr at hfp
+  refine ⟨⟨hd, hK.can hr, ⟨hA.mono hsp, ?_, fun _ => ?_, fun h0 => ?_⟩, hE⟩, fun j k hjk => ?_⟩
+  · show Disj a n o' 32; unfold Disj; unfold AboveSp at hA; omega
+  · show Disj a n fp 4120; simp only [errSink, Disj] at hT' ⊢; bv_omega
+  · exfalso; simp only [fileSink] at h0; subst h0; simp at hfp
+  · apply load_congr; intro i hi
+    rw [ofNat_add_ofNat]
+    obtain ⟨c, hc, -⟩ := hr.2 (j + i) (by omega)
+    rw [hc]; exact hF _ _ hc fun h' => hb (j + i) (by omega) (hS _ h')
+
+theorem ioFoot_err {d : Nat} {sp fp a : Addr} (hsp : SpOk d sp) (hf : FilePtr fp) (h : ioFoot d sp fp a) :
+    ErrFoot sp a := by
+  unfold SpOk at hsp; unfold FilePtr at hf; unfold ioFoot InR at h; unfold ErrFoot
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
+  bv_omega
+
+set_option maxHeartbeats 8000000 in
+/-- `js_error(fmt, …)`: prints `Uncaught <message>` to `stderr` and exits; never returns. -/
+theorem js_error_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hW : World μ os c e) (hsp : SpOk 1360 (x 2))
+    (fs : List Byte) (m : Nat) (hB : Bytes μ (x 10) (fs ++ [0]))
+    (hR : (errSink (x 2)).Rd μ (x 10) (fs.length + 1) (x 2)) (hnz : ∀ c ∈ fs, c ≠ 0)
+    (hV : FmtA (errSink (x 2)) μ (x 2) fs [x 11, x 12, x 13, x 14, x 15, x 16, x 17] m) :
+    Wp n ⟨jsErrorAddr, x, f, μ, os⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := hW.data
+  unfold dataLo dataLen at hD'
+  obtain ⟨po, pe, h1, h2, -⟩ := hW.std
+  unfold jsErrorAddr
+  wp_step; wps hD'; wp_step
+  wp_step
+  rotate_left
+  · rw [hgp]; rw_pre hD'
+  have l1 : (μ.store (x 2 + 18446744073709551504#64 + 24#64) 8 (x 9)).load stdoutAddr 8 = some po := by
+    rw [← h1]; unfold stdoutAddr; mem_simp hD'
+  rw [hgp, show gpAddr + 18446744073709549672#64 = stdoutAddr from rfl, l1, Option.getD_some]
+  wps hD'; wp_step
+  wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
+  mem_let μ1
+  have hK1 : KeepPerm μ μ1 := by keep_perm
+  have hF1 : Frame μ μ1 (InR (x 2 - 112) 112) := by stack_frame
+  have hW1 : World μ1 os c e := hW.stack (d := 112) (hsp.mono (by omega)) hF1 hK1
+  have h1' : μ1.load stdoutAddr 8 = some po := hF1.load h1 fun i hi h => by unfold InR stdoutAddr at *; bv_omega
+  have hs1 : SpOk 1248 (x 2 + 18446744073709551504#64) := by
+    unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  wp_step
+  refine fflush_std n _ f μ1 os c e (by simp [updX, hx0]) hW1 (by simp only [updX]; exact hs1.mono (by omega))
+    (by simp only [updX]; exact .inl h1') ?_
+  intro x2 μ2 os2 hc2 hW2 hF2 hK2
+  reg_simp; simp only [BitVec.reduceNot, BitVec.reduceAnd]
+  reg_simp at hF2
+  have e0 : x2 0 = 0 := by rw [hc2 0 (by decide)]; simp [updX, hx0]
+  have e2 : x2 2 = x 2 + 18446744073709551504#64 := by rw [hc2 2 (by decide)]; simp [updX]
+  have e3 : x2 3 = gpAddr := by rw [hc2 3 (by decide)]; simp [updX, hgp]
+  have e9 : x2 9 = x 10 := by rw [hc2 9 (by decide)]; simp [updX]
+  obtain ⟨po2, pe2, -, h22, -⟩ := hW2.std
+  have hD2' := hW2.data; unfold dataLo dataLen at hD2'
+  wp_step
+  rotate_left
+  · rw [e3]; rw_pre hD2'
+  rw [e3, show gpAddr + 18446744073709549664#64 = stderrAddr from rfl, h22, Option.getD_some]
+  iterate 5 wp_step
+  obtain ⟨bs, hbl, hBu⟩ := rodata_bytes hW2.text 0x4000eb68#64 9 (by decide) (by decide)
+  have hB1 := hBu.1; have hB2 := hBu.2.1; rw [hbl] at hB1 hB2
+  refine fwrite_std n _ f μ2 os2 c e (by reg_simp; exact e0) (by reg_simp; exact e3) hW2
+    (by reg_simp; rw [e2]; exact hs1.mono (by omega)) (by reg_simp; exact .inr h22) 9 (by reg_simp; rfl)
+    (by reg_simp; exact hB1) (by reg_simp; exact hB2) ?_
+  intro x3 μ3 os3 hc3 hW3 hF3 hK3
+  reg_simp; simp only [BitVec.reduceNot, BitVec.reduceAnd]
+  reg_simp at hF3
+  rw [e2] at hF3
+  have f0 : x3 0 = 0 := by rw [hc3 0 (by decide)]; simp [updX, e0]
+  have f2 : x3 2 = x 2 + 18446744073709551504#64 := by rw [hc3 2 (by decide)]; simp [updX, e2]
+  have f3 : x3 3 = gpAddr := by rw [hc3 3 (by decide)]; simp [updX, e3]
+  have f9 : x3 9 = x 10 := by rw [hc3 9 (by decide)]; simp [updX, e9]
+  have hfo := (hW.std.fp (.inl h1)).1
+  have hfe2 := (hW2.std.fp (.inr h22)).1
+  have hF13 : Frame μ1 μ3 (ErrFoot (x 2 + 18446744073709551504#64)) :=
+    (hF2.mono fun a h => ioFoot_err (hs1.mono (by omega)) hfo h).trans
+      (hF3.mono fun a h => ioFoot_err (hs1.mono (by omega)) hfe2 h)
+  have hF03 : Frame μ μ3 (ErrFoot (x 2)) :=
+    (hF1.mono fun a h => by unfold InR at h; unfold ErrFoot; bv_omega).trans
+      (hF13.mono fun a h => by unfold ErrFoot at *; bv_omega)
+  have hK03 : KeepPerm μ μ3 := hK1.trans (hK2.trans hK3)
+  have hD3' := hW3.data; unfold dataLo dataLen at hD3'
+  have st : ∀ {j : Nat} {v : BitVec 64}, j + 8 ≤ 112 → μ1.load (x 2 + 18446744073709551504#64 + BitVec.ofNat 64 j) 8 = some v →
+      μ3.load (x 2 + 18446744073709551504#64 + BitVec.ofNat 64 j) 8 = some v := fun {j} {_} hj h =>
+    hF13.load h fun i hi h' => by unfold ErrFoot at h'; bv_omega
+  have l8 : μ3.load (x 2 + 18446744073709551504#64 + 8#64) 8 = some (x 2 + 18446744073709551504#64 + 56#64) :=
+    st (j := 8) (by omega) (by simp only [μ1]; mem_simp hD')
+  wp_step
+  rotate_left
+  · rw [f2]; rw_pre hD3'
+  rw [f2, l8, Option.getD_some]
+  obtain ⟨po3, pe3, -, h33, -⟩ := hW3.std
+  wp_step
+  rotate_left
+  · rw [f3]; rw_pre hD3'
+  rw [f3, show gpAddr + 18446744073709549664#64 = stderrAddr from rfl, h33, Option.getD_some]
+  wp_step; wp_step
+  obtain ⟨hfe3, hpos3, hout3⟩ := hW3.std.fp (.inr h33)
+  have hfe3' := hfe3; unfold FilePtr at hfe3'
+  have hT := rdTo_err (fp := pe3) (o' := x 2 + 18446744073709551504#64 + 18446744073709551568#64)
+    (sp' := x 2 + 18446744073709551504#64) hF03 hK03 (fun _ h => h) (by bv_omega) hfe3 (by bv_omega) (by bv_omega)
+  have hB3 : Bytes μ3 (x 10) (fs ++ [0]) :=
+    hB.frame hF03 hK03 fun i hi h => errSink.byte hR i (by simpa using hi) h
+  have hV3 : FmtV (fileSink pe3 (x 2 + 18446744073709551504#64 + 18446744073709551568#64)) μ3
+      (x 2 + 18446744073709551504#64) fs (x 2 + 18446744073709551504#64 + 56#64) m := by
+    refine hV.toV hT ⟨by bv_omega, fun j l hjl => ?_, fun i hi => ?_⟩
+    · simp at hjl
+      have ha : (x 2 + 18446744073709551504#64 + 56#64 + BitVec.ofNat 64 j).toNat = (x 2).toNat - 56 + j := by bv_omega
+      have hW := hD3'.sub (b := x 2 + 18446744073709551504#64 + 56#64 + BitVec.ofNat 64 j) (m := l)
+        (by rw [ha]; bv_omega) (by rw [ha]; bv_omega)
+      refine ⟨hW.1, hW.2.1, ⟨?_, ?_, fun _ => ?_, fun h0 => absurd h0 (by simp only [fileSink]; bv_omega)⟩, ?_⟩ <;>
+        simp only [AboveSp, Disj, eStatic, fileSink] <;> rw [ha] <;> bv_omega
+    · simp at hi
+      obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega
+      · rw [show x 2 + 18446744073709551504#64 + 56#64 + BitVec.ofNat 64 (8 * 0) = x 2 + 18446744073709551504#64 + BitVec.ofNat 64 56 by bv_omega]
+        exact st (by omega) (by simp only [μ1]; mem_simp hD'; rfl)
+      · rw [show x 2 + 18446744073709551504#64 + 56#64 + BitVec.ofNat 64 (8 * 1) = x 2 + 18446744073709551504#64 + BitVec.ofNat 64 64 by bv_omega]
+        exact st (by omega) (by simp only [μ1]; mem_simp hD'; rfl)
+      · rw [show x 2 + 18446744073709551504#64 + 56#64 + BitVec.ofNat 64 (8 * 2) = x 2 + 18446744073709551504#64 + BitVec.ofNat 64 72 by bv_omega]
+        exact st (by omega) (by simp only [μ1]; mem_simp hD'; rfl)
+      · rw [show x 2 + 18446744073709551504#64 + 56#64 + BitVec.ofNat 64 (8 * 3) = x 2 + 18446744073709551504#64 + BitVec.ofNat 64 80 by bv_omega]
+        exact st (by omega) (by simp only [μ1]; mem_simp hD'; rfl)
+      · rw [show x 2 + 18446744073709551504#64 + 56#64 + BitVec.ofNat 64 (8 * 4) = x 2 + 18446744073709551504#64 + BitVec.ofNat 64 88 by bv_omega]
+        exact st (by omega) (by simp only [μ1]; mem_simp hD'; rfl)
+      · rw [show x 2 + 18446744073709551504#64 + 56#64 + BitVec.ofNat 64 (8 * 5) = x 2 + 18446744073709551504#64 + BitVec.ofNat 64 96 by bv_omega]
+        exact st (by omega) (by simp only [μ1]; mem_simp hD'; rfl)
+      · rw [show x 2 + 18446744073709551504#64 + 56#64 + BitVec.ofNat 64 (8 * 6) = x 2 + 18446744073709551504#64 + BitVec.ofNat 64 104 by bv_omega]
+        exact st (by omega) (by simp only [μ1]; mem_simp hD'; rfl)
+  refine vfprintf_spec n _ f μ3 os3 fs m (by reg_simp; exact f0) hW3.data hW3.text (by reg_simp; rw [f2]; exact hs1)
+    (by reg_simp; exact hfe3) (by reg_simp; exact hpos3) (by reg_simp; exact hout3) (by reg_simp; rw [f9]; exact hB3)
+    (by simp only [vsp]; reg_simp; rw [f2, f9]; exact (hT _ _ hR).1) hnz (by simp only [vsp]; reg_simp; rw [f2]; exact hV3) ?_
+  intro x4 f4 μ4 os4 hf4 hc4 hF4 hK4 ht4 hpos4 hfs4 hfds4
+  reg_simp; simp only [BitVec.reduceNot, BitVec.reduceAnd]
+  reg_simp at hF4 hpos4
+  rw [f2] at hF4
+  have g0 : x4 0 = 0 := by rw [hc4 0 (by decide)]; simp [updX, f0]
+  have g2 : x4 2 = x 2 + 18446744073709551504#64 := by rw [hc4 2 (by decide)]; simp [updX, f2]
+  have g3 : x4 3 = gpAddr := by rw [hc4 3 (by decide)]; simp [updX, f3]
+  have hW4 : World μ4 os4 c e := hW3.io (.inr h33) hs1 hF4 (fun a h => h) hK4 ht4 hpos4 hfds4
+  obtain ⟨po4, pe4, -, h44, -⟩ := hW4.std
+  have hD4' := hW4.data; unfold dataLo dataLen at hD4'
+  wp_step
+  rotate_left
+  · rw [g3]; rw_pre hD4'
+  rw [g3, show gpAddr + 18446744073709549664#64 = stderrAddr from rfl, h44, Option.getD_some]
+  wp_step; wp_step
+  refine fputc_std n _ f4 μ4 os4 c e (by reg_simp; exact g0) hW4 (by reg_simp; rw [g2]; exact hs1.mono (by omega))
+    (by reg_simp; exact .inr h44) ?_
+  intro x5 μ5 os5 hc5 hW5 _ _
+  reg_simp; simp only [BitVec.reduceNot, BitVec.reduceAnd]
+  wp_step; wp_step
+  exact libc_exit_spec n _ f4 μ5 os5 (by simp [updX]; rw [hc5 0 (by decide)]; simp [updX, g0])
+    (by simp [updX]; rw [hc5 3 (by decide)]; simp [updX, g3]) hW5.data hW5.text
+    (by simp [updX]; rw [hc5 2 (by decide)]; simp [updX, g2]; exact hs1.mono (by omega)) hW5.std.streams
 
 end JuicySteak.Image
