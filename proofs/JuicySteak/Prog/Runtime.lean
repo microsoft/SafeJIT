@@ -250,28 +250,29 @@ theorem fputc_std (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e 
 entered at the `ld a3, stderr` with the 14-byte message address in `a0` after `pc + 4`. -/
 theorem oom_exit (n : Nat) (pc : Addr) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hW : World μ os c e) (hsp : SpOk 128 (x 2))
-    (hpc : pc = 0x4000830c#64) :
+    (hpc : pc = 0x4000830c#64 ∨ pc = 0x400082c8#64 ∨ pc = 0x400084a8#64 ∨ pc = 0x40008184#64 ∨
+      pc = 0x4000a048#64) :
     Wp n ⟨pc, x, f, μ, os⟩ := by
-  subst hpc
-  have hD' := hW.data
-  unfold dataLo dataLen at hD'
-  obtain ⟨po, pe, h1, h2, -⟩ := hW.std
-  wp_step
-  rotate_left
-  · rw [hgp]; rw_pre hD'
-  rw [hgp, show gpAddr + 18446744073709549664#64 = stderrAddr from rfl, h2, Option.getD_some]
-  iterate 5 wp_step
-  obtain ⟨bs, hbl, hB⟩ := rodata_bytes hW.text 0x4000eb58#64 14 (by decide) (by decide)
-  have hB1 := hB.1; have hB2 := hB.2.1; rw [hbl] at hB1 hB2
-  refine fwrite_std n _ f μ os c e (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW
-    (by reg_simp; exact hsp) (by reg_simp; exact .inr h2) 14 (by reg_simp; rfl)
-    (by reg_simp; exact hB1) (by reg_simp; exact hB2) ?_
-  intro x' μ' os' hc hW' _ _
-  reg_simp; simp only [BitVec.reduceNot, BitVec.reduceAnd]
-  wp_step; wp_step
-  exact libc_exit_spec n _ f μ' os' (by simp [updX]; rw [hc 0 (by decide)]; simp [updX, hx0])
-    (by simp [updX]; rw [hc 3 (by decide)]; simp [updX, hgp]) hW'.data hW'.text
-    (by simp [updX]; rw [hc 2 (by decide)]; simp [updX]; exact hsp.mono (by omega)) hW'.std.streams
+  rcases hpc with rfl | rfl | rfl | rfl | rfl <;>
+  (have hD' := hW.data
+   unfold dataLo dataLen at hD'
+   obtain ⟨po, pe, h1, h2, -⟩ := hW.std
+   wp_step
+   rotate_left
+   · rw [hgp]; rw_pre hD'
+   rw [hgp, show gpAddr + 18446744073709549664#64 = stderrAddr from rfl, h2, Option.getD_some]
+   iterate 5 wp_step
+   obtain ⟨bs, hbl, hB⟩ := rodata_bytes hW.text 0x4000eb58#64 14 (by decide) (by decide)
+   have hB1 := hB.1; have hB2 := hB.2.1; rw [hbl] at hB1 hB2
+   refine fwrite_std n _ f μ os c e (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW
+     (by reg_simp; exact hsp) (by reg_simp; exact .inr h2) 14 (by reg_simp; rfl)
+     (by reg_simp; exact hB1) (by reg_simp; exact hB2) ?_
+   intro x' μ' os' hc hW' _ _
+   reg_simp; simp only [BitVec.reduceNot, BitVec.reduceAnd]
+   wp_step; wp_step
+   exact libc_exit_spec n _ f μ' os' (by simp [updX]; rw [hc 0 (by decide)]; simp [updX, hx0])
+     (by simp [updX]; rw [hc 3 (by decide)]; simp [updX, hgp]) hW'.data hW'.text
+     (by simp [updX]; rw [hc 2 (by decide)]; simp [updX]; exact hsp.mono (by omega)) hW'.std.streams)
 
 theorem xmalloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hW : World μ os c e) (hsp : SpOk 144 (x 2))
@@ -314,7 +315,7 @@ theorem xmalloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c
     · rw [if_pos hq]
       exact oom_exit n _ _ f μ' os c' e' (by reg_simp; exact hy0) (by reg_simp; exact hy3) hW'
         (by unfold SpOk; reg_simp; rw [hy2]; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-          show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) rfl
+          show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) (.inl rfl)
     rw [if_neg hq]
     have hl2 : μ'.load (x 2 - 16 + 8#64) 8 = some (x 1) := by
       refine hM.frame.load (by rw [show x 2 - 16 + 8#64 = x 2 + 18446744073709551600#64 + 8#64 by bv_omega]; exact hl1) ?_
@@ -834,5 +835,34 @@ theorem mk_number_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
           · refine mkn_394 n _ _ μ os (x 1) (by simp [updX, hx0]) (by simp [updX])
               (fun x' hc hv => k x' _ (Clobbers.trans ?_ hc) (by (repeat apply fkU) <;> exact fkR) hv)
             unfold callerSaved; clobbers
+
+/-! ## `js_error` with a literal format -/
+
+theorem FmtA.lits {s : Sink} {μ : Mem} {sp : Addr} (args : List (BitVec 64)) :
+    ∀ l : List Byte, (∀ c ∈ l, c ≠ 37) → FmtA s μ sp l args l.length
+  | [], _ => .nil args
+  | c :: t, h => .lit c t args _ (h c (by simp)) (FmtA.lits args t fun d hd => h d (by simp [hd]))
+
+/-- `js_error(fmt)` with a `%`-free format at `.rodata` offset `j`. -/
+theorem js_error_lit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hW : World μ os c e) (hsp : SpOk 1360 (x 2))
+    (j : Nat) (fs : List Byte) (hj : j + fs.length + 1 ≤ 18560)
+    (hd : ∀ i < fs.length + 1, (fs ++ [0])[i]? = some (postText.getD (j + i) 0))
+    (h0 : 0 ∉ fs) (hp : 37 ∉ fs) (ha : x 10 = 0x4000e074#64 + BitVec.ofNat 64 j) :
+    Wp n ⟨jsErrorAddr, x, f, μ, os⟩ := by
+  have hst := rodata_cstring hW.text j fs hj hd h0
+  have hr : DataRange (0x4000e074#64 + BitVec.ofNat 64 j) (fs.length + 1) := by
+    unfold DataRange; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [← ha] at hst hr
+  have hb := hr; unfold DataRange at hb
+  have hlo : 0x4000e074 ≤ (x 10).toNat ∧ (x 10).toNat + fs.length + 1 ≤ 0x4000e074 + 18560 := by
+    rw [ha]; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+  refine js_error_spec n x f μ os c e hx0 hgp hW hsp fs fs.length (cstring_Bytes hst hr)
+    ⟨hr, hst.1, ⟨?_, ?_, fun h => absurd rfl h, fun _ => ?_⟩, ?_⟩
+    (fun c hc h => h0 (h ▸ hc)) (FmtA.lits _ fs fun c hc h => hp (h ▸ hc))
+  all_goals simp only [AboveSp, Disj, errSink, eStatic]
+  all_goals bv_omega
 
 end JuicySteak.Image
