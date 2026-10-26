@@ -3104,4 +3104,54 @@ theorem e_b9c4 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
   · rw [T1.y2]; exact RW.access hD2' (by unfold esp; bv_omega) (by unfold esp; bv_omega)
       ⟨by omega, by omega⟩ (by bvo)
 
+set_option maxHeartbeats 8000000 in
+/-- `b890`: a zero exponent field: subnormal (`b9c4`) or the literal zero `0e+00`. -/
+theorem e_b890 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p)
+    (neg : Nat) (hneg : neg ≤ 1)
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS) (r : BitVec 64)
+    (hy : Clobbers x y eClob) (hy0 : y 0 = 0) (hy2 : y 2 = esp x) (hy21 : y 21 = x 11)
+    (hy24 : y 24 = s.o) (hy8 : y 8 = BitVec.ofNat 64 p) (hy23 : y 23 = BitVec.ofNat 64 neg)
+    (hy20 : y 20 = 0#64) (P : ESt x r s μ os0 zero pv acc0 ν os) :
+    Wp n ⟨0x4000b890#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := C.D.keep P.K
+  have hD'' := hD'; unfold dataLo dataLen at hD''
+  wp_step
+  pc_cases
+  · exact e_b9c4 n x f s μ left width acc0 E C os0 zero pv k p hp hpv neg hneg hb y ν os r hy hy0 hy2 hy21
+      hy24 hy8 hy23 P
+  have tail : ∀ y' ν', Clobbers x y' eClob → y' 0 = 0 → y' 2 = esp x → y' 21 = x 11 → y' 24 = s.o →
+      y' 8 = BitVec.ofNat 64 p → y' 23 = BitVec.ofNat 64 neg → y' 20 = 0#64 →
+      ESt x r s μ os0 zero pv acc0 ν' os → Wp n ⟨0x4000b8ac#64, y', f, ν', os⟩ := by
+    intro y' ν' hy' hy0' hy2' hy21' hy24' hy8' hy23' hy20' P'
+    wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+    exact e_b7b4 n x f s μ left width acc0 E C os0 zero pv k p 0 hp hpv (by omega) neg hneg 4 (.inl rfl) _ ν' os
+      (by clob hy') (by reg_eq hy0') (by reg_eq hy2') (by reg_eq hy21') (by reg_eq hy24') (by reg_eq hy8')
+      (by reg_eq hy20') (by reg_eq hy23') (by reg_simp) (by reg_simp) (by reg_simp) P' (by omega)
+  wp_step; wp_step
+  rotate_left
+  · rw [hy2]; exact RW.access hD'' (by unfold esp; bv_omega) (by unfold esp; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+  rw [hy2]
+  have P1 := C.stk P (a := esp x + 31#64) (m := 1) 48#8 (by unfold esp; bv_omega) (by unfold esp; bv_omega)
+  have hD1 := C.D.keep P1.K
+  have hD1' := hD1; unfold dataLo dataLen at hD1'
+  wp_step; wp_step
+  pc_cases
+  all_goals wp_step; wp_step
+  · rw [hy2]; wp_step
+    exact tail _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+      (by reg_eq hy8) (by reg_eq hy23) (by reg_eq hy20)
+      (C.stk P1 (a := esp x + 32#64) (m := 2) _ (by unfold esp; bv_omega) (by unfold esp; bv_omega))
+  · rw [hy2]; exact RW.access hD1' (by unfold esp; bv_omega) (by unfold esp; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+  · rw [hy2]
+    exact tail _ _ (by clob hy) (by reg_eq hy0) (by reg_eq hy2) (by reg_eq hy21) (by reg_eq hy24)
+      (by reg_eq hy8) (by reg_eq hy23) (by reg_eq hy20)
+      (C.stk P1 (a := esp x + 32#64) (m := 2) _ (by unfold esp; bv_omega) (by unfold esp; bv_omega))
+  · rw [hy2]; exact RW.access hD1' (by unfold esp; bv_omega) (by unfold esp; bv_omega) ⟨by omega, by omega⟩ (by bvo)
+
 end JuicySteak.Image
