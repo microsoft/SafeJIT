@@ -773,6 +773,34 @@ theorem sta (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {p
   unfold InR at h
   refine ⟨.inr (.inr (.inr ?_)), ?_, ?_, ?_⟩ <;> unfold InR <;> bv_omega
 
+/-- Arbitrary changes confined to the statics (e.g. a `bn` call on `x`). -/
+theorem staF (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν ν' : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) {a : Addr} {m : Nat}
+    (hF : Frame ν ν' (InR a m)) (hK : KeepPerm ν ν') (ht : textSegment.loaded ν')
+    (h1 : eStatic.toNat ≤ a.toNat) (h2 : a.toNat + m ≤ eStatic.toNat + 1300) :
+    ESt x r10 s μ os0 zero pv acc ν' os := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have he : eStatic.toNat = 0x40030270 := rfl
+  have hOl := P.so.1.1.1.lt
+  have hS := C.spS; unfold Disj at hS
+  obtain ⟨-, sa2, sa3, sa4⟩ := C.stA
+  unfold Disj at sa2
+  have hkeep : ∀ b, InR a m b → s.Keep b := fun b h => by
+    unfold InR at h
+    refine ⟨fun h' => by unfold InR at h'; bv_omega, fun h0 => ?_, fun h0 => ?_⟩
+    · have := sa3 h0; unfold Disj at this
+      exact ⟨fun h' => by unfold InR at h'; bv_omega, fun h' => by unfold InR at h'; bv_omega⟩
+    · have := sa4 h0; unfold Disj at this
+      have hB := ((P.so.1.2.2.2 h0).2.2.1).1.lt
+      exact fun h' => by unfold InR at h'; bv_omega
+  refine C.mod P hF (fun b h => ?_) hK ht
+    ⟨P.so.1.frame hF hK hkeep rfl, hF.load P.so.2 fun i hi h => by
+      unfold InR at h; bv_omega⟩ rfl rfl
+  have hsl := C.spRW.1.lt
+  unfold InR at h
+  refine ⟨.inr (.inr (.inr ?_)), ?_, ?_, ?_⟩ <;> unfold InR <;> bv_omega
+
 /-- Saving `s10` into its slot. -/
 theorem st848 (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
     {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) (w : BitVec 64) :
@@ -2550,5 +2578,126 @@ theorem e_trim (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
     · wp_step
       exact ih _ ν os (by omega) (by tpre T, T.P, T.h840) (by reg_eq hy9) (by reg_eq hy11)
         (by reg_simp; clear ih; bv_omega)
+
+theorem TPre.bn {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
+    {acc0 : List Byte} {E : Nat} (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32}
+    {pv : BitVec 64} {p neg : Nat} {y y' : Nat → BitVec 64} {ν ν' : Mem} {os : OS}
+    (T : TPre x s μ os0 zero pv acc0 p neg y ν os) (hc : Clobbers y y' callerSaved)
+    (hF : Frame ν ν' (InR eStatic 516)) (hK : KeepPerm ν ν') (ht : textSegment.loaded ν') :
+    TPre x s μ os0 zero pv acc0 p neg y' ν' os := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have he : eStatic.toNat = 0x40030270 := rfl
+  exact ⟨T.hy.trans (hc.mono fun j hj => List.mem_append_left _ (List.mem_append_left _ hj)),
+    (hc 0 (by decide)).trans T.y0, (hc 2 (by decide)).trans T.y2, (hc 21 (by decide)).trans T.y21,
+    (hc 24 (by decide)).trans T.y24, (hc 8 (by decide)).trans T.y8, (hc 23 (by decide)).trans T.y23,
+    C.staF T.P hF hK ht (Nat.le_refl _) (by omega),
+    hF.load T.h840 fun i hi h => by unfold InR at h; bv_omega⟩
+
+theorem TPre.stk {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
+    {acc0 : List Byte} {E : Nat} (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32}
+    {pv : BitVec 64} {p neg : Nat} {y : Nat → BitVec 64} {ν : Mem} {os : OS}
+    (T : TPre x s μ os0 zero pv acc0 p neg y ν os) {a : Addr} {m : Nat}
+    (v : BitVec (8 * m)) (h1 : (esp x).toNat + 16 ≤ a.toNat) (h2 : a.toNat + m ≤ (esp x).toNat + 840) :
+    TPre x s μ os0 zero pv acc0 p neg y (ν.store a m v) os := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  refine { T with P := C.stk T.P v h1 (by omega), h840 := ?_ }
+  rw [load_store_disjoint _ (by bv_omega) (by bv_omega) (by bv_omega)]; exact T.h840
+
+set_option maxHeartbeats 8000000 in
+/-- The inner digit loop at `b6cc`: nine decimal digits of a `divsmall` remainder into `tmp[9r..9r+9)`. -/
+theorem e_d9 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (p neg : Nat) (os : OS) (r : Nat) (hr : r ≤ 85) :
+    ∀ m j y ν, j + m = 8 → TPre x s μ os0 zero pv acc0 p neg y ν os → y 26 = 10#64 →
+      y 27 = esp x + BitVec.ofNat 64 (49 + 9 * r) → y 15 = esp x + BitVec.ofNat 64 (40 + 9 * r + j) →
+      (∃ kk : BitVec 32, ν.load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128) →
+      (∀ y' ν', Clobbers y y' [10, 14, 15] → TPre x s μ os0 zero pv acc0 p neg y' ν' os →
+        (∃ kk : BitVec 32, ν'.load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128) →
+        Wp n ⟨0x4000b6e0#64, y', f, ν', os⟩) →
+      Wp n ⟨0x4000b6cc#64, y, f, ν, os⟩ := by
+  intro m
+  induction m with
+  | zero =>
+    intro j y ν hj T hy26 hy27 hy15 hn Q
+    have hsp' := C.sp; unfold SpOk at hsp'
+    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+    have hD' := C.D.keep T.P.K
+    have hD'' := hD'; unfold dataLo dataLen at hD''
+    have htb : (BitVec.ofNat 64 (9 * r + j)).toNat = 9 * r + j := by
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    have hjb : 9 * r + j ≤ 773 := by omega
+    have hE : 0x40030ec0 ≤ (esp x).toNat ∧ (esp x).toNat + 944 ≤ 0x44030ec0 := by
+      clear hy15 hy27; unfold esp; bv_omega
+    have ha : y 15 + 1#64 + 18446744073709551615#64 = esp x + 40#64 + BitVec.ofNat 64 (9 * r + j) := by
+      rw [hy15, show 40 + 9 * r + j = 40 + (9 * r + j) by omega, BitVec.ofNat_add]; clear Q
+      generalize BitVec.ofNat 64 (9 * r + j) = t; bv_omega
+    have he : (eStatic + 512#64).toNat = 0x40030470 := by decide
+    have hA : (esp x + 40#64 + BitVec.ofNat 64 (9 * r + j)).toNat = (esp x).toNat + 40 + (9 * r + j) := by
+      rw [BitVec.toNat_add, BitVec.toNat_add, htb]; simp only [BitVec.toNat_ofNat]; omega
+    have hn1 : ∀ v : BitVec 8, ∃ kk : BitVec 32, (ν.store (esp x + 40#64 + BitVec.ofNat 64 (9 * r + j)) 1
+        v).load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128 := by
+      intro v; rw [load_store_disjoint _ (by rw [he]; omega) (by rw [hA]; omega) (by rw [he, hA]; omega)]; exact hn
+    wp_step; wp_step; wp_step
+    all_goals try rw [ha]
+    rotate_left
+    · have h1 : (1073819648#64).toNat = 1073819648 := rfl
+      exact RW.access hD'' (by rw [hA, h1]; omega) (by rw [hA, h1]; omega) (by decide) (by simp)
+    refine wp_mem (Q := fun ν' => TPre x s μ os0 zero pv acc0 p neg y ν' os ∧
+        ∃ kk : BitVec 32, ν'.load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128)
+      ⟨T.stk C _ (by rw [hA]; omega) (by rw [hA]; omega), hn1 _⟩ ?_
+    intro ν1 ⟨T1, hn1⟩
+    wp_step; wp_step
+    pc_cases
+    · exfalso; (try reg_simp at hpc); rw [hy27, hy15] at hpc; apply hpc; clear Q hn1 ha
+      obtain rfl : j = 8 := by omega
+      rw [show 49 + 9 * r = (40 + 9 * r + 8) + 1 by omega, BitVec.add_assoc, ← BitVec.ofNat_add]
+    · exact Q _ ν1 (by clob (fun _ _ => rfl))
+        ⟨by clob T1.hy,
+         by reg_eq T1.y0,
+         by reg_eq T1.y2,
+         by reg_eq T1.y21,
+         by reg_eq T1.y24,
+         by reg_eq T1.y8,
+         by reg_eq T1.y23, T1.P, T1.h840⟩ hn1
+  | succ m ih =>
+    intro j y ν hj T hy26 hy27 hy15 hn Q
+    have hsp' := C.sp; unfold SpOk at hsp'
+    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+    have hD' := C.D.keep T.P.K
+    have hD'' := hD'; unfold dataLo dataLen at hD''
+    have htb : (BitVec.ofNat 64 (9 * r + j)).toNat = 9 * r + j := by
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    have hjb : 9 * r + j ≤ 773 := by omega
+    have hE : 0x40030ec0 ≤ (esp x).toNat ∧ (esp x).toNat + 944 ≤ 0x44030ec0 := by
+      clear hy15 hy27; unfold esp; bv_omega
+    have ha : y 15 + 1#64 + 18446744073709551615#64 = esp x + 40#64 + BitVec.ofNat 64 (9 * r + j) := by
+      rw [hy15, show 40 + 9 * r + j = 40 + (9 * r + j) by omega, BitVec.ofNat_add]; clear ih Q
+      generalize BitVec.ofNat 64 (9 * r + j) = t; bv_omega
+    have he : (eStatic + 512#64).toNat = 0x40030470 := by decide
+    have hA : (esp x + 40#64 + BitVec.ofNat 64 (9 * r + j)).toNat = (esp x).toNat + 40 + (9 * r + j) := by
+      rw [BitVec.toNat_add, BitVec.toNat_add, htb]; simp only [BitVec.toNat_ofNat]; omega
+    have hn1 : ∀ v : BitVec 8, ∃ kk : BitVec 32, (ν.store (esp x + 40#64 + BitVec.ofNat 64 (9 * r + j)) 1
+        v).load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128 := by
+      intro v; rw [load_store_disjoint _ (by rw [he]; omega) (by rw [hA]; omega) (by rw [he, hA]; omega)]; exact hn
+    wp_step; wp_step; wp_step
+    all_goals try rw [ha]
+    rotate_left
+    · have h1 : (1073819648#64).toNat = 1073819648 := rfl
+      exact RW.access hD'' (by rw [hA, h1]; omega) (by rw [hA, h1]; omega) (by decide) (by simp)
+    refine wp_mem (Q := fun ν' => TPre x s μ os0 zero pv acc0 p neg y ν' os ∧
+        ∃ kk : BitVec 32, ν'.load (eStatic + 512#64) 4 = some kk ∧ kk.toNat ≤ 128)
+      ⟨T.stk C _ (by rw [hA]; omega) (by rw [hA]; omega), hn1 _⟩ ?_
+    intro ν1 ⟨T1, hn1⟩
+    wp_step; wp_step
+    pc_cases
+    · exact ih (j + 1) _ ν1 (by omega) (by tpre T1, T1.P, T1.h840) (by reg_eq hy26) (by reg_eq hy27)
+        (by reg_simp; rw [hy15, show 40 + 9 * r + (j + 1) = (40 + 9 * r + j) + 1 by omega, BitVec.add_assoc, ← BitVec.ofNat_add]) hn1
+        (fun y' ν' hc T' hn' => Q y' ν' ((by clob (fun _ _ => rfl) : Clobbers y _ [10, 14, 15]).trans hc) T' hn')
+    · exfalso; (try reg_simp at hpc); rw [hy27, hy15] at hpc; apply hpc; clear ih Q hn1 ha
+      intro h; rw [BitVec.add_assoc] at h
+      have h2 := congrArg BitVec.toNat ((BitVec.add_right_inj _).mp h)
+      simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at h2; omega
 
 end JuicySteak.Image
