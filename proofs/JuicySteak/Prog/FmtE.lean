@@ -801,6 +801,47 @@ theorem staF (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {
   unfold InR at h
   refine ⟨.inr (.inr (.inr ?_)), ?_, ?_, ?_⟩ <;> unfold InR <;> bv_omega
 
+/-- `__bn_mulpow` on the statics, called with `fmt_e`'s stack pointer. -/
+theorem staMp (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
+    {acc : List Byte} {ν ν' : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os)
+    (hF : Frame ν ν' (mpFoot (esp x) eStatic)) (hK : KeepPerm ν ν') (ht : textSegment.loaded ν') :
+    ESt x r10 s μ os0 zero pv acc ν' os := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have he : eStatic.toNat = 0x40030270 := rfl
+  have hOl := P.so.1.1.1.lt
+  have hsl := C.spRW.1.lt
+  have hS := C.spS; unfold Disj at hS
+  obtain ⟨-, ho, hfd, hb⟩ := C.ok
+  obtain ⟨sa1, -, -, -⟩ := C.spA
+  unfold AboveSp at ho sa1
+  obtain ⟨-, sa2, sa3, sa4⟩ := C.stA
+  unfold Disj at sa2
+  have hA : ∀ a, mpFoot (esp x) eStatic a → ESafe x s a ∧ ¬ InR s.o 32 a ∧ s.Keep a := by
+    intro a h
+    unfold mpFoot at h
+    rcases h with h | h
+    · unfold InR at h
+      have k1 : ∀ h0 : s.fp ≠ 0, ¬ InR s.fp 4 a ∧ ¬ InR (s.fp + 16#64) 8 a := fun h0 => by
+        have := sa3 h0; unfold Disj at this
+        exact ⟨fun h' => by unfold InR at h'; bv_omega, fun h' => by unfold InR at h'; bv_omega⟩
+      have k2 : ∀ h0 : s.fp = 0, ¬ InR s.buf s.lim a := fun h0 => by
+        have := sa4 h0; unfold Disj at this
+        have hB := ((P.so.1.2.2.2 h0).2.2.1).1.lt
+        exact fun h' => by unfold InR at h'; bv_omega
+      refine ⟨⟨.inr (.inr (.inr ?_)), ?_, ?_, ?_⟩, ?_, ⟨?_, k1, k2⟩⟩ <;> unfold InR <;>
+        generalize eStatic = e at * <;> bv_omega
+    · unfold InR esp at h
+      have k1 : ∀ h0 : s.fp ≠ 0, ¬ InR s.fp 4 a ∧ ¬ InR (s.fp + 16#64) 8 a := fun h0 => by
+        have hf := (P.so.1.2.2.1 h0).1; unfold FilePtr at hf
+        exact ⟨fun h' => by unfold InR at h'; bv_omega, fun h' => by unfold InR at h'; bv_omega⟩
+      have k2 : ∀ h0 : s.fp = 0, ¬ InR s.buf s.lim a := fun h0 => by
+        have hB := ((P.so.1.2.2.2 h0).2.2.1).1.lt
+        have := (hb h0).1; unfold AboveSp at this
+        exact fun h' => by unfold InR at h'; bv_omega
+      refine ⟨⟨.inl ?_, ?_, ?_, ?_⟩, ?_, ⟨?_, k1, k2⟩⟩ <;> unfold InR <;> (try unfold esp) <;> bv_omega
+  exact C.mod P hF (fun a h => (hA a h).1) hK ht (SinkOk.frame' P.so hF hK fun a h => (hA a h).2) rfl rfl
+
 /-- Saving `s10` into its slot. -/
 theorem st848 (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32} {pv : BitVec 64}
     {acc : List Byte} {ν : Mem} {os : OS} (P : ESt x r10 s μ os0 zero pv acc ν os) (w : BitVec 64) :
@@ -2594,6 +2635,22 @@ theorem TPre.bn {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32}
     C.staF T.P hF hK ht (Nat.le_refl _) (by omega),
     hF.load T.h840 fun i hi h => by unfold InR at h; bv_omega⟩
 
+theorem TPre.mp {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
+    {acc0 : List Byte} {E : Nat} (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32}
+    {pv : BitVec 64} {p neg : Nat} {y y' : Nat → BitVec 64} {ν ν' : Mem} {os : OS}
+    (T : TPre x s μ os0 zero pv acc0 p neg y ν os) (hc : Clobbers y y' callerSaved)
+    (hF : Frame ν ν' (mpFoot (esp x) eStatic)) (hK : KeepPerm ν ν') (ht : textSegment.loaded ν') :
+    TPre x s μ os0 zero pv acc0 p neg y' ν' os := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have he : eStatic.toNat = 0x40030270 := rfl
+  exact ⟨T.hy.trans (hc.mono fun j hj => List.mem_append_left _ (List.mem_append_left _ hj)),
+    (hc 0 (by decide)).trans T.y0, (hc 2 (by decide)).trans T.y2, (hc 21 (by decide)).trans T.y21,
+    (hc 24 (by decide)).trans T.y24, (hc 8 (by decide)).trans T.y8, (hc 23 (by decide)).trans T.y23,
+    C.staMp T.P hF hK ht,
+    hF.load T.h840 fun i hi h => by
+      unfold mpFoot InR at h; unfold esp at *; generalize eStatic = e at *; bv_omega⟩
+
 theorem TPre.stk {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {left : BitVec 32} {width : BitVec 64}
     {acc0 : List Byte} {E : Nat} (C : ECtx x s μ left width acc0 E) {os0 : OS} {zero : BitVec 32}
     {pv : BitVec 64} {p neg : Nat} {y : Nat → BitVec 64} {ν : Mem} {os : OS}
@@ -2836,5 +2893,35 @@ theorem e_b694 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left :
   · exact e_dl n x f s μ left width acc0 E C os0 zero pv p neg os Q 85 0 _ ν rfl (by tpre T, T.P, T.h840)
       (by reg_simp <;> rfl) (by reg_simp; exact hy18) (by reg_simp; rw [T.y0]; rfl) (by reg_simp)
       (by reg_simp; rw [T.y0]; rfl) (by reg_simp; rw [T.y0]; rfl) (by reg_simp; rw [T.y2]) ⟨kk, hkk, hkn⟩
+
+/-- `b9e4`: `__bn_mulpow(x, 5, a2)`, then the digit generation. -/
+theorem e_b9e4 (n : Nat) (x f : Nat → BitVec 64) (s : Sink) (μ : Mem) (left : BitVec 32)
+    (width : BitVec 64) (acc0 : List Byte) (E : Nat) (C : ECtx x s μ left width acc0 E) (os0 : OS)
+    (zero : BitVec 32) (pv : BitVec 64) (k : EEnd n x f s μ os0 zero pv acc0 E)
+    (p : Nat) (hp : p < 2 ^ 32) (hpv : pv = BitVec.ofNat 64 p)
+    (neg : Nat) (hneg : neg ≤ 1)
+    (hb : max width.toNat (neg + 1 + (if p = 0 then 0 else p + 1) + 5) ≤ E)
+    (y : Nat → BitVec 64) (ν : Mem) (os : OS) (T : TPre x s μ os0 zero pv acc0 p neg y ν os)
+    (hy18 : y 18 = 0x40030000#64) (hB : BnOk ν eStatic) :
+    Wp n ⟨0x4000b9e4#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  wp_step; wp_step; wp_step
+  refine bn_mulpow_spec n _ f ν os (by reg_eq T.y0) (C.D.keep T.P.K) T.P.text ?_ ?_ ?_ ?_
+  · reg_simp; rw [T.y2]; unfold SpOk esp at *
+    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; exact hB
+  · reg_simp; rw [T.y2]; left
+    rw [show (1073939056#64 : BitVec 64).toNat = 0x40030270 from rfl]; unfold esp; bv_omega
+  · intro y1 ν1 hc hF hK hB1 ht
+    reg_simp at hF hB1 ⊢
+    rw [T.y2, show (1073939056#64 : BitVec 64) = eStatic from rfl] at hF
+    rw [show (1073939056#64 : BitVec 64) = eStatic from rfl] at hB1
+    have T1 := TPre.mp C (y := updX (updX (updX y 11 (y 0 + 5#64)) 10 1073939056#64) 1 1073789424#64)
+      (by tpre T, T.P, T.h840) hc hF hK ht
+    simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    wp_step
+    exact e_b694 n x f s μ left width acc0 E C os0 zero pv k p hp hpv neg hneg hb y1 ν1 os T1
+      (by rw [hc 18 (by decide)]; reg_simp; exact hy18) hB1.2.2
 
 end JuicySteak.Image
