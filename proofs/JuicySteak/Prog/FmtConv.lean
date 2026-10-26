@@ -952,6 +952,332 @@ theorem s_loopU (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (a : Addr
     refine ih (k + 1) _ (by omega) (by omega) (by reg_simp; exact hz0) (by reg_simp; exact h15)
       (by reg_simp; rw [h16, ofNat_add_one]) (by reg_simp; exact h14) (K.step (by clobbers))
 
+theorem sext32_nonneg (p : BitVec 32) (hp : ¬ p.slt 0) : (BitVec.signExtend 64 p).toNat = p.toNat := by
+  have : BitVec.signExtend 64 p = BitVec.setWidth 64 p := by bv_decide
+  rw [this, BitVec.toNat_setWidth]; exact Nat.mod_eq_of_lt (by have := p.isLt; omega)
+
+theorem p_lt_2_31 (p : BitVec 32) (hp : ¬ p.slt 0) : p.toNat < 2 ^ 31 := by
+  have : p < 0x80000000#32 := by bv_decide
+  exact this
+
+set_option maxHeartbeats 4000000 in
+/-- The bounded loop (`p ≥ 0`) at `c35c`. -/
+theorem s_loopB (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (a : Addr) (N : Nat) (p : BitVec 32)
+    (hp : ¬ p.slt 0) (S : SAcc ν a N p) :
+    ∀ d k (z : Nat → BitVec 64), N - k = d → k ≤ N → k < p.toNat → z 0 = 0 → z 15 = a →
+      z 16 = BitVec.ofNat 64 k →
+      z 14 = BitVec.signExtend 64 p → SK n f ν os N z → Wp n ⟨0x4000c35c#64, z, f, ν, os⟩ := by
+  have hpN := S.1 hp
+  have hp31 := p_lt_2_31 p hp
+  have hsx := sext32_nonneg p hp
+  intro d
+  induction d with
+  | zero =>
+    intro k z hd hk hkp hz0 h15 h16 h14 K
+    have hkN : k = N := by omega
+    subst hkN
+    obtain ⟨hA, hR, hL⟩ := S.2.2 (.inr hkp)
+    wp_step; wp_step
+    rotate_left
+    · rw [h15, h16]; exact ⟨hA, ⟨_, hL⟩, hR⟩
+    rw [h15, h16, hL]; simp only [Option.getD_some]
+    wp_step
+    rw [if_pos (by decide)]
+    exact K _ (by clobbers) (by reg_simp; exact h16)
+  | succ d ih =>
+    intro k z hd hk hkp hz0 h15 h16 h14 K
+    have hkN : k < N := by omega
+    obtain ⟨hA, hR, c, hL, hc⟩ := S.2.1 k hkN
+    wp_step; wp_step
+    rotate_left
+    · rw [h15, h16]; exact ⟨hA, ⟨_, hL⟩, hR⟩
+    rw [h15, h16, hL]; simp only [Option.getD_some]
+    wp_step
+    rw [if_neg (by rw [setWidth_byte_eq_zero]; exact hc)]
+    wp_step; wp_step
+    by_cases hk1 : k + 1 < p.toNat
+    · rw [if_pos (by
+        rw [BitVec.lt_def, h14, h16, hsx, BitVec.toNat_add, BitVec.toNat_ofNat]
+        simp only [BitVec.toNat_ofNat]; rw [Nat.mod_eq_of_lt (a := k) (by omega)]
+        rw [Nat.mod_eq_of_lt (by omega)]; exact hk1)]
+      exact ih (k + 1) _ (by omega) (by omega) hk1 (by reg_simp; exact hz0) (by reg_simp; exact h15)
+        (by reg_simp; rw [h16, ofNat_add_one]) (by reg_simp; exact h14) (K.step (by clobbers))
+    · rw [if_neg (by
+        rw [BitVec.lt_def, h14, h16, hsx, BitVec.toNat_add, BitVec.toNat_ofNat]
+        simp only [BitVec.toNat_ofNat]; rw [Nat.mod_eq_of_lt (a := k) (by omega)]
+        rw [Nat.mod_eq_of_lt (by omega)]; exact hk1)]
+      have : N = k + 1 := by omega
+      subst this
+      exact K _ (by clobbers) (by reg_simp; rw [h16, ofNat_add_one])
+
+set_option maxHeartbeats 4000000 in
+/-- The length computation from `c340` with `a6 = 0`. -/
+theorem s_len (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (a : Addr) (N : Nat) (p : BitVec 32)
+    (S : SAcc ν a N p) (z : Nat → BitVec 64) (hz0 : z 0 = 0) (h15 : z 15 = a) (h16 : z 16 = 0)
+    (h14 : z 14 = BitVec.signExtend 64 p) (K : SK n f ν os N z) :
+    Wp n ⟨0x4000c340#64, z, f, ν, os⟩ := by
+  wp_step
+  by_cases hp : p.slt 0
+  · rw [if_neg (by rw [h14]; bv_decide)]
+    exact s_loopU n f ν os a N p hp S N 0 z (by omega) (by omega) hz0 h15 (by rw [h16]; rfl) h14 K
+  · rw [if_pos (by rw [h14]; bv_decide)]
+    have hpN := S.1 hp
+    have hsx := sext32_nonneg p hp
+    wp_step
+    by_cases h0 : p.toNat = 0
+    · rw [if_pos (by rw [BitVec.lt_def, h14, hsx]; simp [h0])]
+      have : N = 0 := by omega
+      subst this
+      exact K z (fun _ _ => rfl) h16
+    · rw [if_neg (by rw [BitVec.lt_def, h14, hsx]; simp; omega)]
+      exact s_loopB n f ν os a N p hp S N 0 z (by omega) (by omega) (by omega) hz0 h15 (by rw [h16]; rfl)
+        h14 K
+
+theorem load_byte_eq {μ : Mem} {a : Addr} {c : Cell} (h : μ a = some c) : μ.load a 1 = some c.val := by
+  obtain ⟨v, hv⟩ := load_one_some h
+  have := load_one h; rw [hv] at this; simp only [Option.getD_some] at this
+  rw [hv]; congr 1
+  apply BitVec.eq_of_toNat_eq
+  have h' := congrArg BitVec.toNat this
+  simp only [BitVec.toNat_setWidth] at h'
+  have h1 := v.isLt; have h2 := c.val.isLt
+  rwa [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h'
+
+theorem rodata_ld {μ : Mem} (hs : textSegment.loaded μ) (j : Nat) (hj : j < 18560) {a : Addr}
+    (ha : a = 0x4000e074#64 + BitVec.ofNat 64 j) : μ.load a 1 = some (postText.getD j 0) := by
+  rw [ha]; exact load_byte_eq (rodata_byte hs j hj)
+
+theorem bytes_of {ν : Mem} {a : Addr} {N : Nat} (h1 : DataRange a N) (h2 : ν.readable a N) :
+    ∃ bs : List Byte, bs.length = N ∧ Bytes ν a bs := by
+  refine ⟨List.ofFn (n := N) fun i => (ν.load (a + BitVec.ofNat 64 i.1) 1).getD 0, by simp,
+    by simpa using h1, by simpa using h2, ?_⟩
+  intro i hi
+  simp only [List.length_ofFn] at hi
+  obtain ⟨c, hc, -⟩ := h2.2 i hi
+  obtain ⟨v, hv⟩ := load_one_some hc
+  rw [hv]; simp [List.getD_eq_getElem?_getD, hi, hv]
+
+theorem rodata_away {ν : Mem} {os : OS} {s : Sink} {acc : List Byte} (hso : SinkOk ν os s acc)
+    (ht : textSegment.loaded ν) {a : Addr} {n : Nat} (sp : Addr)
+    (h1 : 0x4000e074 ≤ a.toNat) (h2 : a.toNat + n ≤ 0x4000e074 + 18560) : s.Away a n sp := by
+  have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (hso.1.2.2.1 h0).1
+  refine ⟨Or.inl (by omega), rodata_disj ht h1 h2 hso.1.1.2.2, fun h0 => ?_,
+    fun h0 => rodata_disj ht h1 h2 ((hso.1.2.2.2 h0).2.2.1.2.2)⟩
+  have := hf h0; unfold FilePtr at this; unfold Disj; omega
+
+theorem StrOk.sacc (C : PCtx x s μ fs) (L : PLoop x s μ os0 fs acc m y ν os i out) {v : Addr}
+    {p : BitVec 32} {N : Nat} (h : StrOk s μ (x 2) v p N) : SAcc ν v N p := by
+  have hOl := L.so.1.1.1.lt
+  have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
+  have hB0 : s.fp = 0 → s.buf.toNat + s.lim < 2 ^ 64 := fun h0 => (L.so.1.2.2.2 h0).2.2.1.1.lt
+  refine ⟨h.1, fun i hi => ?_, fun hp => ?_⟩
+  · have hl := h.2.1.1.lt
+    have hA := h.2.1.access L.K (b := v + BitVec.ofNat 64 i) (m := 1) (by bv_omega) (by bv_omega)
+      ⟨by omega, by omega⟩ (by bv_decide)
+    obtain ⟨c, hc, -⟩ := h.2.1.2.1.2 i hi
+    obtain ⟨w, hw⟩ := load_one_some hc
+    exact ⟨hA.1, hA.2, w, h.2.1.load C.sp hOl hf hB0 L.F (j := i) (m := 1) (by omega) hw,
+      fun h0 => h.2.2.1 i hi (h0 ▸ hw)⟩
+  · obtain ⟨hR, h0⟩ := h.2.2.2 hp
+    have hl := hR.1.lt
+    have hA := hR.access L.K (b := v + BitVec.ofNat 64 N) (m := 1) (by bv_omega) (by bv_omega)
+      ⟨by omega, by omega⟩ (by bv_decide)
+    exact ⟨hA.1, hA.2, hR.load C.sp hOl hf hB0 L.F (j := N) (m := 1) (by omega) h0⟩
+
+set_option maxHeartbeats 8000000 in
+/-- `c370`: `field(o, spec, "", 0, 0, a5, a6)` and back to the loop. -/
+theorem s_tail (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
+    (H : PH x s μ os0 fs acc m y ν os i out j) {b m' : Nat} (hm : out.length + b + m' ≤ m)
+    (hV' : FmtV s μ (x 2) (fs.drop j) (y 8 + 8#64) m')
+    (z : Nat → BitVec 64) (hzc : ∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 → z r = y r)
+    (h18 : z 18 = y 8 + 8#64) (h23 : z 23 = x 11 + BitVec.ofNat 64 j) (h12 : z 12 = 0x4000f000#64)
+    (a : Addr) (body : List Byte) (h15 : z 15 = a) (h16 : z 16 = BitVec.ofNat 64 body.length)
+    (hB : Bytes ν a body) (hA : s.Away a body.length (x 2))
+    (hb : max ((parseDir (fs.drop (i + 1))).width μ (y 18)).toNat body.length ≤ b)
+    (hN : HK n f x s μ os0 fs acc m i) :
+    Wp n ⟨0x4000c370#64, z, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have L := H.A.L
+  have hj := H.hj; have hij := H.hij
+  have hz2 : z 2 = psp x := by rw [hzc 2 (by decide) (by decide) (by decide)]; exact L.y2
+  have hz9 : z 9 = s.o := by rw [hzc 9 (by decide) (by decide) (by decide)]; exact L.y9
+  have hz0 : z 0 = 0 := by rw [hzc 0 (by decide) (by decide) (by decide)]; exact L.y0
+  obtain ⟨spRW, spAl, spA, ⟨left, hl⟩, ⟨zero, hzr⟩⟩ := H.A.spec C
+  have hD' := C.D.keep L.K; unfold dataLo dataLen at hD'
+  have hOl := L.so.1.1.1.lt
+  have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
+  have hfa := p_frame_away C.sp C.ok hf
+  have hzb : 0x40030ec0 + 1072 ≤ (z 2).toNat ∧ (z 2).toNat + 128 ≤ (x 2).toNat ∧ (z 2).toNat % 16 = 0 := by
+    rw [hz2]; unfold psp; bv_omega
+  have hfr : RW ν (z 2) 128 := by rw [hz2]; exact hD'.sub (by unfold psp; bv_omega) (by unfold psp; bv_omega)
+  have hBl := hB.1.lt
+  have hAs := hA.1; unfold AboveSp at hAs
+  wp_step; wp_step; wp_step; wp_step; wp_step
+  wps hfr; wp_step
+  mem_let ν2
+  have hF2 : Frame ν ν2 (fun a => InR (pspec x + 4#64) 4 a) := by
+    refine frame_store _ _ _ ?_
+    intro a h; simp only [inRange, decide_eq_true_eq] at h; unfold InR; bv_omega
+  have hK2 : KeepPerm ν ν2 := keepPerm_store _ _ _ _
+  have hso2 : SinkOk ν2 os s (acc ++ out) := L.so.frame' hF2 hK2 fun a ha =>
+    let h := hfa.keep (by unfold psp; bv_omega) hOl hf (by unfold InR at *; bv_omega); ⟨h.1, h.2.1⟩
+  have ht2 : textSegment.loaded ν2 := Frame.text L.text hF2 fun a h => by
+    unfold InR at h; bv_omega
+  refine field_spec n _ f ν2 os s (acc ++ out) left 0#32 ((parseDir (fs.drop (i + 1))).width μ (y 18))
+    [] 0 body
+    (by reg_simp; exact hz0) (RW.keep hK2 (C.D.keep L.K)) ht2 ?_ ?_ hso2 ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ (by simp only [List.length_nil]; omega) (L.room.mono ?_) ?_
+  · reg_simp; rw [hz2]; unfold SpOk psp
+    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; rw [hz2]; exact C.ok.mono (by unfold psp; bv_omega)
+  · reg_simp; exact hz9
+  · reg_simp; rw [hz2]; exact RW.keep hK2 spRW
+  · reg_simp; rw [hz2]; exact spAl
+  · reg_simp; rw [hz2]; exact spA
+  · reg_simp; rw [hz2]; exact hF2.load hl (fun i hi h => by unfold InR at h; bv_omega)
+  · reg_simp; simp only [ν2]
+    exact load_store_eq _ (by bv_omega)
+      (hfr.sub (b := z 2 + 12#64) (m := 4) (by bv_omega) (by bv_omega)).2.1
+  · reg_simp; rw [hz2]; exact hF2.load H.A.w (fun i hi h => by unfold InR at h; bv_omega)
+  · reg_simp; exact ⟨by unfold DataRange; decide, ⟨by decide, fun i hi => absurd hi (by simp)⟩,
+      fun i hi => absurd hi (by simp)⟩
+  · reg_simp; exact ⟨by unfold AboveSp; left; decide, .inl rfl, fun _ => .inl rfl, fun _ => .inl rfl⟩
+  · reg_simp; rfl
+  · reg_simp; rfl
+  · reg_simp; rw [h15]
+    exact hB.frame hF2 hK2 fun i hi h => by unfold InR at h; bv_omega
+  · reg_simp; rw [h15, hz2]; exact hA.mono (by unfold psp; bv_omega)
+  · reg_simp; exact h16
+  · rw [fieldOut_length]; simp only [List.length_append, List.length_nil]; omega
+  intro x' ν' os' hc hF hK ht hso hfs hfds
+  have hpost := PLoop.post C L hj hV' (e := fieldOut left 0#32 ((parseDir (fs.drop (i + 1))).width μ (y 18))
+      [] 0 body)
+    (by rw [fieldOut_length]; simp only [List.length_nil]; omega) (x' := x')
+    (fun r h1 h2 h3 => by
+      rw [hc r (fun h => h1 (List.mem_append_left _ h))]
+      have := notin_hClob h1; simp only [updX, this, h2, h3, false_and, if_false]; exact hzc r h1 h2 h3)
+    (by rw [hc 18 (by decide)]; reg_simp; exact h18) (by rw [hc 23 (by decide)]; reg_simp; exact h23)
+    ((hF2.mono fun a h => ?_).trans (hF.mono fun a h => ?_)) (hK2.trans hK) ht hso hfs hfds
+  · reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    wp_step
+    exact hN j _ ν' os' _ hij hpost
+  · unfold CFoot; simp only [h, true_or, or_true]
+  · unfold fieldBig at h; unfold CFoot
+    reg_simp at h; rw [hz2] at h
+    rcases h with h | h
+    · left; unfold InR psp at *; bv_omega
+    · exact .inr (.inl h)
+
+theorem null_bytes : ∀ i < 6, postText.getD (5028 + i) 0 ≠ 0 := by decide +kernel
+theorem null_nul : postText.getD 5034 0 = 0 := by decide +kernel
+theorem empty_nul : postText.getD 2060 0 = 0 := by decide +kernel
+
+set_option maxHeartbeats 16000000 in
+/-- `c324`, `%s`: the length scan (`"(null)"` or `""` for `NULL`) and `field`. -/
+theorem pB_c324 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
+    (H : PH x s μ os0 fs acc m y ν os i out j)
+    (hc : (parseDir (fs.drop (i + 1))).conv = 115)
+    (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
+    Wp n ⟨0x4000c324#64, z, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have L := H.A.L
+  have ht := L.text
+  have ha : (parseDir (fs.drop (i + 1))).hasArg = true := by simp [Dir.hasArg, hc]
+  obtain ⟨b, m', hm, hDO, hV'⟩ := H.dir
+  obtain ⟨nS, hS1, hS0, hSb⟩ := hDO.2.2.2.2.1 hc
+  rw [← H.y8] at hS1 hS0
+  rw [dirArg_nargs ha] at hV'
+  have e18 : y 18 + BitVec.ofNat 64 (8 * ((parseDir (fs.drop (i + 1))).valSlot + 1)) = y 8 + 8#64 := by
+    rw [H.y8, Nat.mul_add, ← ofNat_add_ofNat, BitVec.add_assoc]
+  rw [e18] at hV'
+  have hz2 : z 2 = psp x := by rw [hz.1 2 (by decide)]; exact L.y2
+  have hz0 := hz.z0 H
+  have hv := H.val C ha (k := 8) (.inr rfl)
+  rw [← hz.2.1] at hv
+  have hD' := C.D.keep L.K; unfold dataLo dataLen at hD'
+  have hzb : 0x40030ec0 + 1072 ≤ (z 2).toNat ∧ (z 2).toNat + 128 ≤ (x 2).toNat ∧ (z 2).toNat % 16 = 0 := by
+    rw [hz2]; unfold psp; bv_omega
+  have hfr : RW ν (z 2) 128 := by rw [hz2]; exact hD'.sub (by unfold psp; bv_omega) (by unfold psp; bv_omega)
+  have hp4 : ν.load (z 2 + 24#64) 4 = some ((parseDir (fs.drop (i + 1))).precV μ (y 18)) := by
+    rw [hz2, show psp x + 24#64 = pspec x + 16#64 by unfold pspec; bv_omega]; exact H.A.p
+  have hpA := hfr.access (b := z 2 + 24#64) (m := 4) (by bv_omega) (by bv_omega) ⟨by omega, by omega⟩
+    (by bvo)
+  generalize hP : (parseDir (fs.drop (i + 1))).precV μ (y 18) = p at hp4 hS1
+  wp_step; wp_step; wp_step
+  all_goals first | exact ⟨hv.2.1, ⟨_, hv.1⟩, hv.2.2⟩ | exact ⟨hpA.1, ⟨_, hp4⟩, hpA.2.1⟩ | skip
+  rw [hv.1, hp4]; simp only [Option.getD_some]
+  rw [hz.2.1]
+  wp_step; wp_step; wp_step
+  by_cases hv0 : (μ.load (y 8) 8).getD 0 = 0
+  · rw [if_pos hv0]
+    have hn6 := hS0 hv0
+    wp_step; wp_step; wp_step
+    have hzc : ∀ z' : Nat → BitVec 64, Clobbers z z' [13, 16] → ∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 →
+        z' r = updX (updX (updX (updX (updX (updX (updX z 15 0) 14 0) 23 0) 18 0) 12 0) 13 0) 15 0 r → z' r = y r := by
+      intro z' _ r h1 h2 h3 e; have := notin_hClob h1
+      rw [e]; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1
+    by_cases hq : 5#64 < BitVec.signExtend 64 p
+    · rw [if_neg (by simp [hq])]
+      wp_step; wp_step; wp_step; wp_step
+      have SA : SAcc ν 0x4000f418#64 6 p := by
+        refine ⟨fun hp => ?_, fun i hi => ?_, fun _ => ?_⟩
+        · have : 6#32 ≤ p := by bv_decide
+          have := BitVec.le_def.mp this; simpa using this
+        · obtain ⟨h1, -, h3⟩ := rodata_access ht (a := 0x4000f418#64 + BitVec.ofNat 64 i) (by bv_omega)
+            (by bv_omega)
+          exact ⟨h1, h3, _, rodata_ld ht (5028 + i) (by omega) (by bv_omega), null_bytes i hi⟩
+        · obtain ⟨h1, -, h3⟩ := rodata_access ht (a := 0x4000f418#64 + BitVec.ofNat 64 6) (by decide)
+            (by decide)
+          exact ⟨h1, h3, null_nul ▸ rodata_ld ht 5034 (by omega) (by decide)⟩
+      obtain ⟨bs, hbl, hbB⟩ := rodata_bytes ht 0x4000f418#64 6 (by decide) (by decide)
+      refine s_len n f ν os _ 6 p SA _ (by reg_simp; exact hz0) (by reg_simp) (by reg_simp) (by reg_simp) ?_
+      intro z' hcl h16
+      refine s_tail n f C H hm hV' z' ?_ ?_ ?_ ?_ _ bs ?_ (by rw [hbl]; exact h16) hbB
+        (by rw [hbl]; exact rodata_away L.so ht _ (by decide) (by decide)) (by rw [hbl]; omega) hN
+      · intro r h1 h2 h3; have := notin_hClob h1
+        rw [hcl r (by simp [this])]; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1
+      · rw [hcl 18 (by decide)]; reg_simp; rw [hz.2.1]
+      · rw [hcl 23 (by decide)]; reg_simp; exact hz.2.2
+      · rw [hcl 12 (by decide)]; reg_simp
+      · rw [hcl 15 (by decide)]; reg_simp
+    · rw [if_pos (by simp [hq])]
+      wp_step
+      have SA : SAcc ν 0x4000e880#64 0 p := by
+        refine ⟨fun _ => Nat.zero_le _, fun i hi => absurd hi (Nat.not_lt_zero _), fun _ => ?_⟩
+        obtain ⟨h1, -, h3⟩ := rodata_access ht (a := 0x4000e880#64 + BitVec.ofNat 64 0) (by decide)
+          (by decide)
+        exact ⟨h1, h3, empty_nul ▸ rodata_ld ht 2060 (by omega) (by decide)⟩
+      refine s_len n f ν os _ 0 p SA _ (by reg_simp; exact hz0) (by reg_simp) (by reg_simp) (by reg_simp) ?_
+      intro z' hcl h16
+      refine s_tail n f C H hm hV' z' ?_ ?_ ?_ ?_ 0x4000e880#64 [] ?_ (by rw [h16]; rfl)
+        ⟨by unfold DataRange; decide, ⟨by decide, fun i hi => absurd hi (by simp)⟩,
+          fun i hi => absurd hi (by simp)⟩
+        ⟨by unfold AboveSp; left; decide, .inl rfl, fun _ => .inl rfl, fun _ => .inl rfl⟩
+        (by simp only [List.length_nil]; omega) hN
+      · intro r h1 h2 h3; have := notin_hClob h1
+        rw [hcl r (by simp [this])]; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1
+      · rw [hcl 18 (by decide)]; reg_simp; rw [hz.2.1]
+      · rw [hcl 23 (by decide)]; reg_simp; exact hz.2.2
+      · rw [hcl 12 (by decide)]; reg_simp
+      · rw [hcl 15 (by decide)]; reg_simp
+  · rw [if_neg hv0]
+    have Sk := hS1 hv0
+    have SA := StrOk.sacc C L Sk
+    obtain ⟨bs, hbl, hbB⟩ := bytes_of Sk.2.1.1 (L.K.can Sk.2.1.2.1)
+    wp_step
+    refine s_len n f ν os _ nS p SA _ (by reg_simp; exact hz0) (by reg_simp) (by reg_simp) (by reg_simp) ?_
+    intro z' hcl h16
+    refine s_tail n f C H hm hV' z' ?_ ?_ ?_ ?_ _ bs ?_ (by rw [hbl]; exact h16) hbB
+      (by rw [hbl]; exact Sk.2.1.2.2.1) (by rw [hbl]; exact hSb) hN
+    · intro r h1 h2 h3; have := notin_hClob h1
+      rw [hcl r (by simp [this])]; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1
+    · rw [hcl 18 (by decide)]; reg_simp; rw [hz.2.1]
+    · rw [hcl 23 (by decide)]; reg_simp; exact hz.2.2
+    · rw [hcl 12 (by decide)]; reg_simp
+    · rw [hcl 15 (by decide)]; reg_simp
+
 end
 
 end JuicySteak.Image
