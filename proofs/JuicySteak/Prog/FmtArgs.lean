@@ -151,6 +151,36 @@ theorem FmtA.toV {s s' : Sink} {μ μ' : Mem} {sp sp' : Addr} {fs : List Byte} {
     intro ap hA
     exact .dir t ap b m (hd.toOk hA hT) (ih (hA.drop _ hd.1))
 
+/-- `EOb` with the slots given by `args`. -/
+inductive EObA : List Byte → List (BitVec 64) → Prop
+  | lit (c : Byte) (t : List Byte) (args : List (BitVec 64)) : c ≠ 37 → EObA t args → EObA (c :: t) args
+  | dir (t : List Byte) (args : List (BitVec 64)) :
+      EObA (parseDir t).rest (args.drop (parseDir t).nargs) → EObA (37 :: t) args
+  | here (t : List Byte) (args : List (BitVec 64)) : (parseDir t).conv = 101 →
+      args.getD (parseDir t).valSlot 0 >>> 52#6 &&& 2047#64 ≠ 2047#64 → EObA (37 :: t) args
+
+theorem EObA.toE {s s' : Sink} {μ μ' : Mem} {sp sp' : Addr} {fs : List Byte} {args : List (BitVec 64)} {m : Nat}
+    (h : FmtA s μ sp fs args m) : ∀ {ap : Addr}, ArgsAt s' μ' sp' ap args → EObA fs args → EOb μ' fs ap := by
+  induction h with
+  | nil args => intro ap _ he; cases he
+  | lit c t args m hc _ ih =>
+    intro ap hA he
+    cases he with
+    | lit _ _ _ _ he => exact .lit c t ap hc (ih hA he)
+    | dir => exact absurd rfl hc
+    | here => exact absurd rfl hc
+  | dir t args b m hd _ ih =>
+    intro ap hA he
+    cases he with
+    | lit _ _ _ h => exact absurd rfl h
+    | dir _ _ he => exact .dir t ap (ih (hA.drop _ hd.1) he)
+    | here _ _ h1 h2 =>
+      refine .here t ap h1 ?_
+      have hn := hd.1
+      have : (parseDir t).hasArg = true := by simp [Dir.hasArg, h1]
+      rw [hA.2.2 _ (by unfold Dir.nargs at hn; unfold Dir.valSlot; rw [this] at hn; split <;> split <;> simp_all <;> omega)]
+      exact h2
+
 /-- Moving a sink's `o` lower down the stack, with stack writes below the caller's `sp`. -/
 theorem rdTo_reo {μ ν : Mem} {S : Addr → Prop} {s : Sink} {sp sp' o' : Addr} (hF : Frame μ ν S) (hK : KeepPerm μ ν)
     (hS : StackBelow S sp) (hsp : sp'.toNat ≤ sp.toNat) (ho : 0x40030ec0 ≤ o'.toNat) (ho' : o'.toNat + 32 ≤ sp.toNat) :

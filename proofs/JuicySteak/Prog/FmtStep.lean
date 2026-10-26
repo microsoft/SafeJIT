@@ -21,7 +21,7 @@ theorem pDirStep (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : S
 
 /-- `bdf4` with nothing consumed: the first chunk, then the loop. -/
 theorem p_bdf4 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte)
-    (m : Nat) (C : PCtx x s μ fs) (k : FmtK n x f μ os s acc m) (y : Nat → BitVec 64) (ν : Mem)
+    (m : Nat) (C : PCtx x s μ fs) (k : FmtKE n x f μ os s acc m (EOb μ fs (x 12))) (y : Nat → BitVec 64) (ν : Mem)
     (L : PLoop x s μ os fs acc m y ν os 0 []) (h15 : y 15 = (fs.getD 0 0).setWidth 64)
     (hnz : fs.getD 0 0 ≠ 0) : Wp n ⟨0x4000bdf4#64, y, f, ν, os⟩ := by
   have hi : 0 < fs.length := by
@@ -38,10 +38,10 @@ theorem p_bdf4 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sin
       fun j y' ν' os'' out' => hN j y' ν' os'' out' f (fun _ _ => rfl)
 
 set_option maxHeartbeats 16000000 in
-/-- `__fmt(o, fmt, ap)`: the formatter. -/
-theorem fmt_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte)
+/-- `__fmt(o, fmt, ap)`: the formatter; a lowercase `%e` of a finite double emits an `e`. -/
+theorem fmt_spec' (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte)
     (m : Nat) (C : PCtx x s μ fs) (htext : textSegment.loaded μ) (hso : SinkOk μ os s acc)
-    (hV : FmtV s μ (x 2) fs (x 12) m) (hroom : s.Room acc m) (k : FmtK n x f μ os s acc m) :
+    (hV : FmtV s μ (x 2) fs (x 12) m) (hroom : s.Room acc m) (k : FmtKE n x f μ os s acc m (EOb μ fs (x 12))) :
     Wp n ⟨0x4000bd98#64, x, f, μ, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -60,7 +60,7 @@ theorem fmt_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : S
     have hfs : fs = [] := List.eq_nil_of_length_eq_zero (by omega)
     wp_step
     refine k _ f μ os [] (fun _ _ => rfl) (by clob (fun _ _ => rfl)) (Frame.refl _ _) (KeepPerm.refl _) htext
-      (by simpa using hso) (by simp) rfl rfl
+      (by simpa using hso) (by simp) rfl rfl (fun h => by rw [hfs] at h; exact absurd h EOb.not_nil)
   · wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
     wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
     mem_let ν0
@@ -94,7 +94,15 @@ theorem fmt_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : S
         so := by simpa using hso0
         V := ⟨m, by reg_simp; simpa using hV, by simp⟩
         room := hroom
+        eo := .inr (by reg_simp; simpa using Classical.em (EOb μ fs (x 12)))
         fs := rfl
         fds := rfl } (by reg_simp; rfl) (by intro h; exact hpc (by rw [show (0#8 : BitVec 8) = 0 from rfl, h]; rfl))
+
+/-- `__fmt(o, fmt, ap)`: the formatter. -/
+theorem fmt_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte)
+    (m : Nat) (C : PCtx x s μ fs) (htext : textSegment.loaded μ) (hso : SinkOk μ os s acc)
+    (hV : FmtV s μ (x 2) fs (x 12) m) (hroom : s.Room acc m) (k : FmtK n x f μ os s acc m) :
+    Wp n ⟨0x4000bd98#64, x, f, μ, os⟩ :=
+  fmt_spec' n x f μ os s acc fs m C htext hso hV hroom (k.e _)
 
 end JuicySteak.Image

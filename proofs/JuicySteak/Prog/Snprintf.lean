@@ -27,18 +27,29 @@ def SnK (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (m : Nat) : Pro
     x' 10 = (if 0x7fffffff < out.length then 0xffffffffffffffff#64 else BitVec.ofNat 64 out.length) →
     os'.fs = os.fs → os'.fds = os.fds → Wp n ⟨x 1 &&& ~~~1#64, x', f', μ', os'⟩
 
+/-- `SnK`, also learning `E → 'e' ∈ out`. -/
+def SnKE (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (m : Nat) (E : Prop) : Prop :=
+  ∀ x' f' μ' os' (out : List Byte), FAg f f' → Clobbers x x' callerSaved →
+    Frame μ μ' (snFoot (x 2) (x 10) (x 11).toNat) → KeepPerm μ μ' → textSegment.loaded μ' →
+    out.length ≤ m →
+    (∀ j < min out.length ((x 11).toNat - 1), μ'.load (x 10 + BitVec.ofNat 64 j) 1 = some (out.getD j 0)) →
+    μ'.load (x 10 + BitVec.ofNat 64 (min out.length ((x 11).toNat - 1))) 1 = some 0 →
+    x' 10 = (if 0x7fffffff < out.length then 0xffffffffffffffff#64 else BitVec.ofNat 64 out.length) →
+    os'.fs = os.fs → os'.fds = os.fds → (E → (101#8 : Byte) ∈ out) → Wp n ⟨x 1 &&& ~~~1#64, x', f', μ', os'⟩
+
 /-- The caller-level sink of `snprintf(buf, cap, …)`. -/
 abbrev callBuf (x : Nat → BitVec 64) : Sink := bufSink (x 2 - 32#64) (x 10) (x 11)
 
 set_option maxHeartbeats 8000000 in
-/-- `snprintf(buf, cap, fmt, …)` with register arguments, `cap ≠ 0` and `buf` of `cap` bytes. -/
-theorem snprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (fs : List Byte) (m : Nat)
+/-- `snprintf(buf, cap, fmt, …)` with register arguments, `cap ≠ 0` and `buf` of `cap` bytes; a
+lowercase `%e` of a finite double emits an `e`. -/
+theorem snprintf_spec' (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (fs : List Byte) (m : Nat)
     (hx0 : x 0 = 0) (hD : RW μ dataLo dataLen) (htext : textSegment.loaded μ) (hsp : SpOk 1328 (x 2))
     (hcap : x 11 ≠ 0) (hW : RW μ (x 10) (x 11).toNat) (hbA : AboveSp (x 10) (x 11).toNat (x 2))
     (hbE : Disj (x 10) (x 11).toNat eStatic 1300) (hm : m + 1 < 2 ^ 64)
     (hB : Bytes μ (x 12) (fs ++ [0])) (hR : (callBuf x).Rd μ (x 12) (fs.length + 1) (x 2))
     (hnz : ∀ c ∈ fs, c ≠ 0) (hV : FmtA (callBuf x) μ (x 2) fs [x 13, x 14, x 15, x 16, x 17] m)
-    (k : SnK n x f μ os m) :
+    (k : SnKE n x f μ os m (EObA fs [x 13, x 14, x 15, x 16, x 17])) :
     Wp n ⟨snprintfAddr, x, f, μ, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -73,8 +84,28 @@ theorem snprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
     · rw [← e2, ← e1]; simp only [μ1]; mem_simp hD'
     · exact (hW.keep hK1).sub (by omega) (by omega)
     · rw [← e2, ← e1]; simp only [μ1]; mem_simp hD'; rfl
+  have hAA : ArgsAt (bufSink (x 2 - 112#64) (x 10) (x 11)) μ1 (x 2 - 128#64) (x 2 - 40#64)
+      [x 13, x 14, x 15, x 16, x 17] := by
+    refine ⟨by bv_omega, fun j l hjl => ?_, fun i hi => ?_⟩
+    · simp at hjl
+      have ha : (x 2 - 40#64 + BitVec.ofNat 64 j).toNat = (x 2).toNat - 40 + j := by bv_omega
+      have hW' := hD1'.sub (b := x 2 - 40#64 + BitVec.ofNat 64 j) (m := l) (by rw [ha]; bv_omega) (by rw [ha]; bv_omega)
+      refine ⟨hW'.1, hW'.2.1, ⟨?_, ?_, fun h0 => absurd rfl h0, fun _ => ?_⟩, ?_⟩ <;>
+        simp only [AboveSp, Disj, eStatic, bufSink] <;> rw [ha] <;> bv_omega
+    · simp at hi
+      obtain rfl | rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega
+      · rw [show x 2 - 40#64 + BitVec.ofNat 64 (8 * 0) = x 2 + 18446744073709551488#64 + 88#64 by bv_omega]
+        simp only [μ1]; mem_simp hD'; rfl
+      · rw [show x 2 - 40#64 + BitVec.ofNat 64 (8 * 1) = x 2 + 18446744073709551488#64 + 96#64 by bv_omega]
+        simp only [μ1]; mem_simp hD'; rfl
+      · rw [show x 2 - 40#64 + BitVec.ofNat 64 (8 * 2) = x 2 + 18446744073709551488#64 + 104#64 by bv_omega]
+        simp only [μ1]; mem_simp hD'; rfl
+      · rw [show x 2 - 40#64 + BitVec.ofNat 64 (8 * 3) = x 2 + 18446744073709551488#64 + 112#64 by bv_omega]
+        simp only [μ1]; mem_simp hD'; rfl
+      · rw [show x 2 - 40#64 + BitVec.ofNat 64 (8 * 4) = x 2 + 18446744073709551488#64 + 120#64 by bv_omega]
+        simp only [μ1]; mem_simp hD'; rfl
   wp_step
-  refine fmt_spec n _ f μ1 os (bufSink (x 2 - 112#64) (x 10) (x 11)) [] fs m
+  refine fmt_spec' n _ f μ1 os (bufSink (x 2 - 112#64) (x 10) (x 11)) [] fs m
     { x0 := by reg_eq hx0
       D := hD1
       sp := by reg_simp; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
@@ -96,26 +127,10 @@ theorem snprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
           have := hR.1.lt; have := hR.2.2.1.1; unfold AboveSp at this; unfold InR at h; simp at hi; bv_omega
       fmtR := by reg_simp; rw [e1]; exact (hT _ _ hR).1
       nz := hnz } ht1 hso1 ?_ (fun _ => ⟨by simp only [bufSink]; omega, by simp; omega⟩) ?_
-  · reg_simp; rw [e1, e3]
-    refine hV.toV hT ⟨by bv_omega, fun j l hjl => ?_, fun i hi => ?_⟩
-    · simp at hjl
-      have ha : (x 2 - 40#64 + BitVec.ofNat 64 j).toNat = (x 2).toNat - 40 + j := by bv_omega
-      have hW' := hD1'.sub (b := x 2 - 40#64 + BitVec.ofNat 64 j) (m := l) (by rw [ha]; bv_omega) (by rw [ha]; bv_omega)
-      refine ⟨hW'.1, hW'.2.1, ⟨?_, ?_, fun h0 => absurd rfl h0, fun _ => ?_⟩, ?_⟩ <;>
-        simp only [AboveSp, Disj, eStatic, bufSink] <;> rw [ha] <;> bv_omega
-    · simp at hi
-      obtain rfl | rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega
-      · rw [show x 2 - 40#64 + BitVec.ofNat 64 (8 * 0) = x 2 + 18446744073709551488#64 + 88#64 by bv_omega]
-        simp only [μ1]; mem_simp hD'; rfl
-      · rw [show x 2 - 40#64 + BitVec.ofNat 64 (8 * 1) = x 2 + 18446744073709551488#64 + 96#64 by bv_omega]
-        simp only [μ1]; mem_simp hD'; rfl
-      · rw [show x 2 - 40#64 + BitVec.ofNat 64 (8 * 2) = x 2 + 18446744073709551488#64 + 104#64 by bv_omega]
-        simp only [μ1]; mem_simp hD'; rfl
-      · rw [show x 2 - 40#64 + BitVec.ofNat 64 (8 * 3) = x 2 + 18446744073709551488#64 + 112#64 by bv_omega]
-        simp only [μ1]; mem_simp hD'; rfl
-      · rw [show x 2 - 40#64 + BitVec.ofNat 64 (8 * 4) = x 2 + 18446744073709551488#64 + 120#64 by bv_omega]
-        simp only [μ1]; mem_simp hD'; rfl
-  · intro x3 f3 μ3 os3 out hf3 hc hF3 hK3 ht3 hso3 hlen hfs3 hfds3
+  · reg_simp; rw [e1, e3]; exact hV.toV hT hAA
+  · intro x3 f3 μ3 os3 out hf3 hc hF3 hK3 ht3 hso3 hlen hfs3 hfds3 hE3
+    have hE : EObA fs [x 13, x 14, x 15, x 16, x 17] → (101#8 : Byte) ∈ out := fun h => by
+      have := hE3 (by reg_simp; rw [e1, e3]; exact h.toE hV hAA); simpa using this
     rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
     reg_simp
     simp only [BitVec.reduceAnd, BitVec.reduceNot]
@@ -171,7 +186,7 @@ theorem snprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
         wp_step; wp_step
         refine k _ _ _ _ out hf3 (clobbers_restore' (B := [1, 2, 8, 9]) (by clob (fun _ _ => rfl)) ?_)
           ((hF1s.mono fun a h => ?_).trans ((hF3.mono fun a h => ?_).trans (frame_store _ _ _ fun a h => ?_)))
-          (hK13.trans hK4) (loaded_store_w _ ht3 ?_) hlen (fun j hj => ?_) ?_ ?_ hfs3 hfds3
+          (hK13.trans hK4) (loaded_store_w _ ht3 ?_) hlen (fun j hj => ?_) ?_ ?_ hfs3 hfds3 hE
         · intro j hj
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
           rcases hj with rfl | rfl | rfl | rfl <;> reg_simp
@@ -206,7 +221,7 @@ theorem snprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
         wp_step; wp_step
         refine k _ _ _ _ out hf3 (clobbers_restore' (B := [1, 2, 8, 9]) (by clob (fun _ _ => rfl)) ?_)
           ((hF1s.mono fun a h => ?_).trans ((hF3.mono fun a h => ?_).trans (frame_store _ _ _ fun a h => ?_)))
-          (hK13.trans hK4) (loaded_store_w _ ht3 ?_) hlen (fun j hj => ?_) ?_ ?_ hfs3 hfds3
+          (hK13.trans hK4) (loaded_store_w _ ht3 ?_) hlen (fun j hj => ?_) ?_ ?_ hfs3 hfds3 hE
         · intro j hj
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
           rcases hj with rfl | rfl | rfl | rfl <;> reg_simp
@@ -234,6 +249,24 @@ theorem snprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
               | bv_omega
               | (have hv : BitVec.ofNat 64 out.length ≤ 2147483647#64 := by bv_omega
                  generalize BitVec.ofNat 64 out.length = v at hv ⊢; bv_decide)
+
+/-- `snprintf(buf, cap, fmt, …)` with register arguments, `cap ≠ 0` and `buf` of `cap` bytes. -/
+theorem snprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (fs : List Byte) (m : Nat)
+    (hx0 : x 0 = 0) (hD : RW μ dataLo dataLen) (htext : textSegment.loaded μ) (hsp : SpOk 1328 (x 2))
+    (hcap : x 11 ≠ 0) (hW : RW μ (x 10) (x 11).toNat) (hbA : AboveSp (x 10) (x 11).toNat (x 2))
+    (hbE : Disj (x 10) (x 11).toNat eStatic 1300) (hm : m + 1 < 2 ^ 64)
+    (hB : Bytes μ (x 12) (fs ++ [0])) (hR : (callBuf x).Rd μ (x 12) (fs.length + 1) (x 2))
+    (hnz : ∀ c ∈ fs, c ≠ 0) (hV : FmtA (callBuf x) μ (x 2) fs [x 13, x 14, x 15, x 16, x 17] m)
+    (k : SnK n x f μ os m) :
+    Wp n ⟨snprintfAddr, x, f, μ, os⟩ :=
+  snprintf_spec' n x f μ os fs m hx0 hD htext hsp hcap hW hbA hbE hm hB hR hnz hV
+    fun x' f' μ' os' out a b c d e g h i j l o _ => k x' f' μ' os' out a b c d e g h i j l o
+
+/-- `"%.*e"` of a finite double (the second argument) emits an `e`. -/
+theorem eObA_prec_e (args : List (BitVec 64)) (h : args.getD 1 0 >>> 52#6 &&& 2047#64 ≠ 2047#64) :
+    EObA [37, 46, 42, 101] args := by
+  refine .here _ _ (by decide) ?_
+  rw [show (parseDir [46, 42, 101]).valSlot = 1 by decide]; exact h
 
 /-! ## `sprintf` -/
 

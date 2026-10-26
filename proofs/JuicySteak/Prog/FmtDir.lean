@@ -128,7 +128,8 @@ theorem PLoop.clob (L : PLoop x s μ os0 fs acc m y ν os i out) {y' : Nat → B
     y20 := (h 20 (by decide)).trans L.y20, y21 := (h 21 (by decide)).trans L.y21
     y22 := (h 22 (by decide)).trans L.y22, y23 := (h 23 (by decide)).trans L.y23
     y24 := (h 24 (by decide)).trans L.y24
-    V := by rw [h 18 (by decide)]; exact L.V }
+    V := by rw [h 18 (by decide)]; exact L.V
+    eo := by rw [h 18 (by decide)]; exact L.eo }
 
 /-- The loop state with the spec's `width` and `prec`. -/
 structure PA (x : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (fs acc : List Byte) (m : Nat)

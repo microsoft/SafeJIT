@@ -179,7 +179,7 @@ macro "jr_fin" T:ident hX:ident aX:term:max hI:ident aI:term:max : tactic => `(t
   by_cases e1 : c = 69 ∨ c = 101
   · replace h14 : y 14 = 0x4000c28c#64 := by rw [h14]; rcases e1 with e | e <;> rw [e] <;> decide
     wp_step; try simp only [h14, BitVec.reduceAnd]
-    exact pB_c28c n f C H (by rw [hc]; rcases e1 with e | e <;> simp [e]) _ hz (fun v => hN _ (FAg.upd f v))
+    exact pB_c28c n f C H (by rw [hc]; rcases e1 with e | e <;> simp [e]) _ hz (by rw [h13, hc]) (fun v => hN _ (FAg.upd f v))
   by_cases e2 : c = 99
   · replace h14 : y 14 = 0x4000c390#64 := by rw [h14, e2]; decide
     wp_step; try simp only [h14, BitVec.reduceAnd]
@@ -206,21 +206,24 @@ macro "jr_fin" T:ident hX:ident aX:term:max hI:ident aI:term:max : tactic => `(t
 set_option maxHeartbeats 8000000 in
 theorem pD_bf80 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) {c : Byte} (hc : (parseDir (fs.drop (i + 1))).conv = c)
-    (hd : c ≠ 100) (h37 : c ≠ 37) (h14 : y 14 = BitVec.signExtend 64 (tgt0 c)) (hN : DK n f x s μ os0 fs acc m i) :
+    (hd : c ≠ 100) (h37 : c ≠ 37) (h14 : y 14 = BitVec.signExtend 64 (tgt0 c))
+    (h13 : y 13 = c.setWidth 64) (hN : DK n f x s μ os0 fs acc m i) :
     Wp n ⟨0x4000bf80#64, y, f, ν, os⟩ := by
   jr_fin tgt0 pB_c144 0x4000c144#64 pB_c3e8 0x4000c3e8#64
 
 set_option maxHeartbeats 8000000 in
 theorem pD_c04c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) {c : Byte} (hc : (parseDir (fs.drop (i + 1))).conv = c)
-    (hd : c ≠ 100) (h37 : c ≠ 37) (h14 : y 14 = BitVec.signExtend 64 (tgtH c)) (hN : DK n f x s μ os0 fs acc m i) :
+    (hd : c ≠ 100) (h37 : c ≠ 37) (h14 : y 14 = BitVec.signExtend 64 (tgtH c))
+    (h13 : y 13 = c.setWidth 64) (hN : DK n f x s μ os0 fs acc m i) :
     Wp n ⟨0x4000c04c#64, y, f, ν, os⟩ := by
   jr_fin tgtH pB_c26c 0x4000c26c#64 pB_c2c0 0x4000c2c0#64
 
 set_option maxHeartbeats 8000000 in
 theorem pD_c0f0 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) {c : Byte} (hc : (parseDir (fs.drop (i + 1))).conv = c)
-    (hd : c ≠ 100) (h37 : c ≠ 37) (h14 : y 14 = BitVec.signExtend 64 (tgtL c)) (hN : DK n f x s μ os0 fs acc m i) :
+    (hd : c ≠ 100) (h37 : c ≠ 37) (h14 : y 14 = BitVec.signExtend 64 (tgtL c))
+    (h13 : y 13 = c.setWidth 64) (hN : DK n f x s μ os0 fs acc m i) :
     Wp n ⟨0x4000c0f0#64, y, f, ν, os⟩ := by
   jr_fin tgtL pB_c2b0 0x4000c2b0#64 pB_c184 0x4000c184#64
 
@@ -282,7 +285,7 @@ theorem pD_bf54 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   wp_step; wp_step; wp_step; wp_step; wp_step
   all_goals try exact ⟨T.1, ⟨_, T.2.1⟩, T.2.2⟩
   rw [T.2.1]; simp only [Option.getD_some]
-  exact pD_bf80 n f C (H.clob (by clobbers) (by reg_eq H.y25) (by reg_simp)) hc hd h37 (by reg_simp) hN
+  exact pD_bf80 n f C (H.clob (by clobbers) (by reg_eq H.y25) (by reg_simp)) hc hd h37 (by reg_simp) (by reg_simp; exact h13) hN
 
 set_option maxHeartbeats 8000000 in
 /-- `c020`: `%` or the `h` table. -/
@@ -306,7 +309,7 @@ theorem pD_c020 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   wp_step; wp_step; wp_step; wp_step; wp_step
   all_goals try exact ⟨T.1, ⟨_, T.2.1⟩, T.2.2⟩
   rw [T.2.1]; simp only [Option.getD_some]
-  exact pD_c04c n f C (H.clob (by clobbers) (by reg_eq H.y25) (by reg_simp)) hc hd h37 (by reg_simp) hN
+  exact pD_c04c n f C (H.clob (by clobbers) (by reg_eq H.y25) (by reg_simp)) hc hd h37 (by reg_simp) (by reg_simp; exact h13) hN
 
 set_option maxHeartbeats 8000000 in
 /-- `c0c4`: `%` or the `l` table. -/
@@ -330,7 +333,7 @@ theorem pD_c0c4 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   wp_step; wp_step; wp_step; wp_step; wp_step
   all_goals try exact ⟨T.1, ⟨_, T.2.1⟩, T.2.2⟩
   rw [T.2.1]; simp only [Option.getD_some]
-  exact pD_c0f0 n f C (H.clob (by clobbers) (by reg_eq H.y25) (by reg_simp)) hc hd h37 (by reg_simp) hN
+  exact pD_c0f0 n f C (H.clob (by clobbers) (by reg_eq H.y25) (by reg_simp)) hc hd h37 (by reg_simp) (by reg_simp; exact h13) hN
 
 set_option maxHeartbeats 8000000 in
 /-- `c1bc`: the `z` modifier. -/

@@ -26,7 +26,8 @@ theorem PLoop.post (C : PCtx x s μ fs) (L : PLoop x s μ os0 fs acc m y ν os i
     (hcl : ∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 → x' r = y r) (h18 : x' 18 = ap')
     (h23 : x' 23 = x 11 + BitVec.ofNat 64 j)
     (hF : Frame ν ν' (CFoot x s)) (hK : KeepPerm ν ν') (ht : textSegment.loaded ν')
-    (hso : SinkOk ν' os' s (acc ++ out ++ e)) (hfs : os'.fs = os.fs) (hfds : os'.fds = os.fds) :
+    (hso : SinkOk ν' os' s (acc ++ out ++ e)) (hfs : os'.fs = os.fs) (hfds : os'.fds = os.fds)
+    (heo : EOb μ (fs.drop i) (y 18) → (101#8 : Byte) ∈ acc ++ out ++ e ∨ EOb μ (fs.drop j) ap') :
     PLoop x s μ os0 fs acc m x' ν' os' j (out ++ e) := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
@@ -34,7 +35,7 @@ theorem PLoop.post (C : PCtx x s μ fs) (L : PLoop x s μ os0 fs acc m y ν os i
   have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hj, L.F.trans (hF.mono fun a h => ?_), L.K.trans hK, ht,
     p_sv_keep C.sp L.sv hF fun a h h1 h2 => ?_, by rw [← List.append_assoc]; exact hso,
-    ⟨mr', by rw [h18]; exact hV, by simp only [List.length_append]; omega⟩, L.room, hfs.trans L.fs,
+    ⟨mr', by rw [h18]; exact hV, by simp only [List.length_append]; omega⟩, L.room, ?_, hfs.trans L.fs,
     hfds.trans L.fds⟩
   · intro r hr
     by_cases h18' : r = 18
@@ -67,6 +68,16 @@ theorem PLoop.post (C : PCtx x s μ fs) (L : PLoop x s μ os0 fs acc m y ν os i
     · unfold InR pspec psp at *; bv_omega
     · exact (p_hi_nf C.sp C.ok hf hOl h1 h2).2 h
     · unfold InR psp at *; bv_omega
+  · rcases L.eo with h | h | h
+    · exact .inl (by rw [← List.append_assoc]; exact List.mem_append_left _ h)
+    · rcases heo h with h | h
+      · exact .inl (by rw [← List.append_assoc]; exact h)
+      · exact .inr (.inl (by rw [h18]; exact h))
+    · exact .inr (.inr h)
+
+/-- A directive other than `%e` passes the `'e'` obligation on. -/
+theorem eo_pass {E P Q R : Prop} {c : Byte} (hc : c ≠ 101) (heo : E → (c = 101 ∧ P) ∨ Q) : E → R ∨ Q :=
+  fun h => (heo h).elim (fun h' => absurd h'.1 hc) .inr
 
 /-- The loop continuation after a directive at `i`. -/
 def HK (n : Nat) (f x : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (fs acc : List Byte) (m i : Nat) : Prop :=
@@ -97,11 +108,19 @@ theorem PH.clob {j : Nat} (H : PH x s μ os0 fs acc m y ν os i out j) {y' : Nat
 /-- The directive's bound `b` and the rest's `m'`. -/
 theorem PH.dir {j : Nat} (H : PH x s μ os0 fs acc m y ν os i out j) : ∃ b m',
     out.length + b + m' ≤ m ∧ DirOk s μ (x 2) (fs.drop (i + 1)) (y 18) b ∧
-    FmtV s μ (x 2) (fs.drop j) (y 18 + BitVec.ofNat 64 (8 * (parseDir (fs.drop (i + 1))).nargs)) m' := by
+    FmtV s μ (x 2) (fs.drop j) (y 18 + BitVec.ofNat 64 (8 * (parseDir (fs.drop (i + 1))).nargs)) m' ∧
+    (EOb μ (fs.drop i) (y 18) → ((parseDir (fs.drop (i + 1))).conv = 101 ∧
+        (μ.load (y 18 + BitVec.ofNat 64 (8 * (parseDir (fs.drop (i + 1))).valSlot)) 8).getD 0 >>> 52#6 &&&
+          2047#64 ≠ 2047#64) ∨
+      EOb μ (fs.drop j) (y 18 + BitVec.ofNat 64 (8 * (parseDir (fs.drop (i + 1))).nargs))) := by
   obtain ⟨mr, hV, hm⟩ := H.A.L.V
   rw [drop_getD H.hi, H.h37] at hV
   obtain ⟨b, m', rfl, hDO, hV'⟩ := hV.dir_inv
-  exact ⟨b, m', by omega, hDO, by rw [H.rest]; exact hV'⟩
+  refine ⟨b, m', by omega, hDO, by rw [H.rest]; exact hV', fun h => ?_⟩
+  rw [drop_getD H.hi, H.h37] at h
+  rcases h.dir_inv with h | h
+  · exact .inr (by rw [H.rest]; exact h)
+  · exact .inl h
 
 theorem PH.len {j : Nat} (H : PH x s μ os0 fs acc m y ν os i out j) :
     1 + (fs.drop (i + 1)).length - (parseDir (fs.drop (i + 1))).rest.length = j - i := by
@@ -125,13 +144,13 @@ theorem pB_c060 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   have hBy : Bytes ν (x 11) (fs ++ [0]) := C.fmtB.frame L.F L.K fun j hj =>
     C.fmtR.nf C.sp hOl hf hB0 j (by simpa using hj)
   have hi := H.hi; have hj := H.hj; have hij := H.hij
-  obtain ⟨b, m', hm, hDO, hV'⟩ := H.dir
+  obtain ⟨b, m', hm, hDO, hV', heo⟩ := H.dir
   have hb : 1 + (fs.drop (i + 1)).length - (parseDir (fs.drop (i + 1))).rest.length ≤ b :=
     hDO.2.2.2.2.2.2.2 (by simp [ha]) hc
   rw [H.len] at hb
   have hna : (parseDir (fs.drop (i + 1))).nargs = (parseDir (fs.drop (i + 1))).valSlot := by
     simp [Dir.nargs, Dir.valSlot, ha]
-  rw [hna, ← hy8] at hV'
+  rw [hna, ← hy8] at hV' heo
   have hD' := C.D.keep L.K
   have hlen : ((fs.drop i).take (j - i)).length = j - i := by simp; omega
   wp_step; wp_step; wp_step; wp_step
@@ -151,7 +170,7 @@ theorem pB_c060 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   pc_simp
   wp_step; wp_step; wp_step
   refine hN j _ ν' os'' _ hij (PLoop.post C L hj hV' (by simp only [hlen]; omega) ?_ ?_ ?_
-    (hF'.mono fun a h => ?_) hK' ht' hso' hfs hfds)
+    (hF'.mono fun a h => ?_) hK' ht' hso' hfs hfds (eo_pass (fun h => by simp [Dir.hasArg, h] at ha) heo))
   · intro r h1 h2 h3
     simp only [updX, h2, h3, false_and, if_false]
     rw [hx' r (fun h => h1 (by simp only [List.mem_append]; exact .inl h))]
@@ -274,9 +293,9 @@ theorem pB_c23c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   have hOl := hO.1.lt
   have hal := C.ok.1
   have hj := H.hj; have hij := H.hij
-  obtain ⟨b, m', hm, hDO, hV'⟩ := H.dir
+  obtain ⟨b, m', hm, hDO, hV', heo⟩ := H.dir
   have hb : 1 ≤ b := hDO.2.2.2.2.2.2.1 hc
-  rw [dir37_nargs hc, ← hy8] at hV'
+  rw [dir37_nargs hc, ← hy8] at hV' heo
   have hok : s.Ok (psp x) := C.ok.mono (by unfold psp; bv_omega)
   have hroom : s.Room (acc ++ out) 1 := L.room.mono (by simp only [List.length_append]; omega)
   -- the common tail: from `c260` (`len` stored) back to the loop head
@@ -288,7 +307,7 @@ theorem pB_c23c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     intro z ν' os' hz hz8 hz23 hF hK ht hso hfs hfds
     wp_step; wp_step
     refine hN j _ ν' os' _ hij (PLoop.post C L hj hV' (by simp only [List.length_singleton]; omega) ?_ ?_ ?_
-      hF hK ht hso hfs hfds)
+      hF hK ht hso hfs hfds (eo_pass (by rw [hc]; decide) heo))
     · intro r h1 h2 h3
       simp only [updX, h2, false_and, if_false]
       exact hz r fun h => (List.mem_append.mp h).elim h1 fun h => h3 (List.mem_singleton.mp h)
@@ -423,12 +442,12 @@ theorem pB_int (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have L := H.A.L
   have hj := H.hj; have hij := H.hij
-  obtain ⟨b, m', hm, hDO, hV'⟩ := H.dir
+  obtain ⟨b, m', hm, hDO, hV', heo⟩ := H.dir
   have hb := hDO.2.2.1 hint
-  rw [dirInt_nargs hint] at hV'
+  rw [dirInt_nargs hint] at hV' heo
   have e18 : y 18 + BitVec.ofNat 64 (8 * ((parseDir (fs.drop (i + 1))).valSlot + 1)) = z 18 := by
     rw [h18, H.y8, Nat.mul_add, ← ofNat_add_ofNat, BitVec.add_assoc]
-  rw [e18] at hV'
+  rw [e18] at hV' heo
   have hz2 : z 2 = psp x := by rw [hz 2 (by decide) (by decide) (by decide)]; exact L.y2
   have hz0 : z 0 = 0 := by rw [hz 0 (by decide) (by decide) (by decide)]; exact L.y0
   obtain ⟨spRW, spAl, spA, ⟨left, hl⟩, ⟨zero, hzr⟩⟩ := H.A.spec C
@@ -452,7 +471,7 @@ theorem pB_int (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   have hpost := PLoop.post C L hj hV' (e := e) (by omega) (x' := x') (fun r h1 h2 h3 => by
       rw [hc r (fun h => h1 (List.mem_append_left _ h))]; exact hz r h1 h2 h3)
     (by rw [hc 18 (by decide)]) (by rw [hc 23 (by decide)]; exact h23)
-    (hF.mono fun a h => ?_) hK ht hso hfs hfds
+    (hF.mono fun a h => ?_) hK ht hso hfs hfds (eo_pass (fun h => by simp [Dir.isInt, h] at hint) heo)
   · rcases h1 with h | h <;> rw [h] <;> simp only [BitVec.reduceAnd, BitVec.reduceNot] <;> wp_step <;>
       exact hN j _ ν' os' _ hij hpost
   · unfold intFoot at h; unfold CFoot
@@ -738,6 +757,7 @@ theorem pB_c28c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j)
     (hE : (parseDir (fs.drop (i + 1))).conv = 101 ∨ (parseDir (fs.drop (i + 1))).conv = 69)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j)
+    (h13 : z 13 = (parseDir (fs.drop (i + 1))).conv.setWidth 64)
     (hN : ∀ v, HK n (updF f 10 v) x s μ os0 fs acc m i) :
     Wp n ⟨0x4000c28c#64, z, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
@@ -746,12 +766,12 @@ theorem pB_c28c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   have hj := H.hj; have hij := H.hij
   have ha : (parseDir (fs.drop (i + 1))).hasArg = true := by
     rcases hE with h | h <;> simp [Dir.hasArg, h]
-  obtain ⟨b, m', hm, hDO, hV'⟩ := H.dir
+  obtain ⟨b, m', hm, hDO, hV', heo⟩ := H.dir
   have hb := hDO.2.2.2.2.2.1 hE
-  rw [dirArg_nargs ha] at hV'
+  rw [dirArg_nargs ha] at hV' heo
   have e18 : y 18 + BitVec.ofNat 64 (8 * ((parseDir (fs.drop (i + 1))).valSlot + 1)) = y 8 + 8#64 := by
     rw [H.y8, Nat.mul_add, ← ofNat_add_ofNat, BitVec.add_assoc]
-  rw [e18] at hV'
+  rw [e18] at hV' heo
   have hz2 : z 2 = psp x := by rw [hz.1 2 (by decide)]; exact L.y2
   have hz9 : z 9 = s.o := by rw [hz.1 9 (by decide)]; exact L.y9
   have hz0 := hz.z0 H
@@ -785,7 +805,12 @@ theorem pB_c28c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
       rw [hc r (fun h => h1 (List.mem_append_left _ h))]
       have := notin_hClob h1; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1)
     (by rw [hc 18 (by decide)]; reg_simp; rw [hz.2.1]) (by rw [hc 23 (by decide)]; reg_simp; rw [hz.2.2])
-    (hF.mono fun a h => ?_) hK ht hso hfs hfds
+    (hF.mono fun a h => ?_) hK ht hso hfs hfds (fun h => by
+      rcases heo h with ⟨h1, h2⟩ | h
+      · refine .inl (_he ⟨?_, ?_⟩)
+        · reg_simp; rw [h13, h1]; decide
+        · rw [← H.y8, ← hz.2.1] at h2; simpa [updF, hv.1] using h2
+      · exact .inr h)
   · reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
     wp_step
     exact hN _ j _ ν' os' _ hij hpost
@@ -812,12 +837,13 @@ theorem pB_c390 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   have L := H.A.L
   have hj := H.hj; have hij := H.hij
   have ha : (parseDir (fs.drop (i + 1))).hasArg = true := by simp [Dir.hasArg, hc]
-  obtain ⟨b, m', hm, hDO, hV'⟩ := H.dir
+  obtain ⟨b, m', hm, hDO, hV', heo⟩ := H.dir
   have hb := hDO.2.2.2.1 hc
-  rw [dirArg_nargs ha] at hV'
+  have hne : (parseDir (fs.drop (i + 1))).conv ≠ 101 := by rw [hc]; decide
+  rw [dirArg_nargs ha] at hV' heo
   have e18 : y 18 + BitVec.ofNat 64 (8 * ((parseDir (fs.drop (i + 1))).valSlot + 1)) = y 8 + 8#64 := by
     rw [H.y8, Nat.mul_add, ← ofNat_add_ofNat, BitVec.add_assoc]
-  rw [e18] at hV'
+  rw [e18] at hV' heo
   have hz2 : z 2 = psp x := by rw [hz.1 2 (by decide)]; exact L.y2
   have hz9 : z 9 = s.o := by rw [hz.1 9 (by decide)]; exact L.y9
   have hz0 := hz.z0 H
@@ -888,6 +914,7 @@ theorem pB_c390 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
       have := notin_hClob h1; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1)
     (by rw [hc 18 (by decide)]; reg_simp; rw [hz.2.1]) (by rw [hc 23 (by decide)]; reg_simp; rw [hz.2.2])
     ((hF2.mono fun a h => ?_).trans (hF.mono fun a h => ?_)) (hK2.trans hK) ht hso hfs hfds
+    (eo_pass hne heo)
   · reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
     wp_step
     exact hN j _ ν' os' _ hij hpost
@@ -1089,6 +1116,7 @@ set_option maxHeartbeats 8000000 in
 theorem s_tail (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) {b m' : Nat} (hm : out.length + b + m' ≤ m)
     (hV' : FmtV s μ (x 2) (fs.drop j) (y 8 + 8#64) m')
+    (heo : EOb μ (fs.drop i) (y 18) → EOb μ (fs.drop j) (y 8 + 8#64))
     (z : Nat → BitVec 64) (hzc : ∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 → z r = y r)
     (h18 : z 18 = y 8 + 8#64) (h23 : z 23 = x 11 + BitVec.ofNat 64 j) (h12 : z 12 = 0x4000f000#64)
     (a : Addr) (body : List Byte) (h15 : z 15 = a) (h16 : z 16 = BitVec.ofNat 64 body.length)
@@ -1159,6 +1187,7 @@ theorem s_tail (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
       have := notin_hClob h1; simp only [updX, this, h2, h3, false_and, if_false]; exact hzc r h1 h2 h3)
     (by rw [hc 18 (by decide)]; reg_simp; exact h18) (by rw [hc 23 (by decide)]; reg_simp; exact h23)
     ((hF2.mono fun a h => ?_).trans (hF.mono fun a h => ?_)) (hK2.trans hK) ht hso hfs hfds
+    (fun h => .inr (heo h))
   · reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
     wp_step
     exact hN j _ ν' os' _ hij hpost
@@ -1185,13 +1214,14 @@ theorem pB_c324 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   have L := H.A.L
   have ht := L.text
   have ha : (parseDir (fs.drop (i + 1))).hasArg = true := by simp [Dir.hasArg, hc]
-  obtain ⟨b, m', hm, hDO, hV'⟩ := H.dir
+  obtain ⟨b, m', hm, hDO, hV', heo⟩ := H.dir
   obtain ⟨nS, hS1, hS0, hSb⟩ := hDO.2.2.2.2.1 hc
+  have hne : (parseDir (fs.drop (i + 1))).conv ≠ 101 := by rw [hc]; decide
   rw [← H.y8] at hS1 hS0
-  rw [dirArg_nargs ha] at hV'
+  rw [dirArg_nargs ha] at hV' heo
   have e18 : y 18 + BitVec.ofNat 64 (8 * ((parseDir (fs.drop (i + 1))).valSlot + 1)) = y 8 + 8#64 := by
     rw [H.y8, Nat.mul_add, ← ofNat_add_ofNat, BitVec.add_assoc]
-  rw [e18] at hV'
+  rw [e18] at hV' heo
   have hz2 : z 2 = psp x := by rw [hz.1 2 (by decide)]; exact L.y2
   have hz0 := hz.z0 H
   have hv := H.val C ha (k := 8) (.inr rfl)
@@ -1234,7 +1264,7 @@ theorem pB_c324 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
       obtain ⟨bs, hbl, hbB⟩ := rodata_bytes ht 0x4000f418#64 6 (by decide) (by decide)
       refine s_len n f ν os _ 6 p SA _ (by reg_simp; exact hz0) (by reg_simp) (by reg_simp) (by reg_simp) ?_
       intro z' hcl h16
-      refine s_tail n f C H hm hV' z' ?_ ?_ ?_ ?_ _ bs ?_ (by rw [hbl]; exact h16) hbB
+      refine s_tail n f C H hm hV' (fun h => (heo h).elim (fun h' => absurd h'.1 hne) id) z' ?_ ?_ ?_ ?_ _ bs ?_ (by rw [hbl]; exact h16) hbB
         (by rw [hbl]; exact rodata_away L.so ht _ (by decide) (by decide)) (by rw [hbl]; omega) hN
       · intro r h1 h2 h3; have := notin_hClob h1
         rw [hcl r (by simp [this])]; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1
@@ -1251,7 +1281,7 @@ theorem pB_c324 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
         exact ⟨h1, h3, empty_nul ▸ rodata_ld ht 2060 (by omega) (by decide)⟩
       refine s_len n f ν os _ 0 p SA _ (by reg_simp; exact hz0) (by reg_simp) (by reg_simp) (by reg_simp) ?_
       intro z' hcl h16
-      refine s_tail n f C H hm hV' z' ?_ ?_ ?_ ?_ 0x4000e880#64 [] ?_ (by rw [h16]; rfl)
+      refine s_tail n f C H hm hV' (fun h => (heo h).elim (fun h' => absurd h'.1 hne) id) z' ?_ ?_ ?_ ?_ 0x4000e880#64 [] ?_ (by rw [h16]; rfl)
         ⟨by unfold DataRange; decide, ⟨by decide, fun i hi => absurd hi (by simp)⟩,
           fun i hi => absurd hi (by simp)⟩
         ⟨by unfold AboveSp; left; decide, .inl rfl, fun _ => .inl rfl, fun _ => .inl rfl⟩
@@ -1269,7 +1299,7 @@ theorem pB_c324 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     wp_step
     refine s_len n f ν os _ nS p SA _ (by reg_simp; exact hz0) (by reg_simp) (by reg_simp) (by reg_simp) ?_
     intro z' hcl h16
-    refine s_tail n f C H hm hV' z' ?_ ?_ ?_ ?_ _ bs ?_ (by rw [hbl]; exact h16) hbB
+    refine s_tail n f C H hm hV' (fun h => (heo h).elim (fun h' => absurd h'.1 hne) id) z' ?_ ?_ ?_ ?_ _ bs ?_ (by rw [hbl]; exact h16) hbB
       (by rw [hbl]; exact Sk.2.1.2.2.1) (by rw [hbl]; exact hSb) hN
     · intro r h1 h2 h3; have := notin_hClob h1
       rw [hcl r (by simp [this])]; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1

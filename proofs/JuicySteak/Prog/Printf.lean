@@ -131,6 +131,33 @@ inductive FmtV (s : Sink) (μ : Mem) (sp : Addr) : List Byte → Addr → Nat �
       FmtV s μ sp (parseDir t).rest (ap + BitVec.ofNat 64 (8 * (parseDir t).nargs)) m →
       FmtV s μ sp (37 :: t) ap (b + m)
 
+/-- The format suffix `fs` with arguments at `ap` reaches a lowercase `%e` of a finite double. -/
+inductive EOb (μ : Mem) : List Byte → Addr → Prop
+  | lit (c : Byte) (t : List Byte) (ap : Addr) : c ≠ 37 → EOb μ t ap → EOb μ (c :: t) ap
+  | dir (t : List Byte) (ap : Addr) :
+      EOb μ (parseDir t).rest (ap + BitVec.ofNat 64 (8 * (parseDir t).nargs)) → EOb μ (37 :: t) ap
+  | here (t : List Byte) (ap : Addr) : (parseDir t).conv = 101 →
+      (μ.load (ap + BitVec.ofNat 64 (8 * (parseDir t).valSlot)) 8).getD 0 >>> 52#6 &&& 2047#64 ≠ 2047#64 →
+      EOb μ (37 :: t) ap
+
+theorem EOb.not_nil {μ : Mem} {ap : Addr} : ¬ EOb μ [] ap := fun h => by cases h
+
+theorem EOb.lit_inv {μ : Mem} {c : Byte} {t : List Byte} {ap : Addr} (h : EOb μ (c :: t) ap) (hc : c ≠ 37) :
+    EOb μ t ap := by
+  cases h with
+  | lit _ _ _ _ h => exact h
+  | dir => exact absurd rfl hc
+  | here => exact absurd rfl hc
+
+theorem EOb.dir_inv {μ : Mem} {t : List Byte} {ap : Addr} (h : EOb μ (37 :: t) ap) :
+    EOb μ (parseDir t).rest (ap + BitVec.ofNat 64 (8 * (parseDir t).nargs)) ∨
+      ((parseDir t).conv = 101 ∧
+        (μ.load (ap + BitVec.ofNat 64 (8 * (parseDir t).valSlot)) 8).getD 0 >>> 52#6 &&& 2047#64 ≠ 2047#64) := by
+  cases h with
+  | lit _ _ _ h => exact absurd rfl h
+  | dir _ _ h => exact .inl h
+  | here _ _ h1 h2 => exact .inr ⟨h1, h2⟩
+
 /-- What `__fmt` may write: its frame and those of its callees, the sink, `fmt_e`'s statics. -/
 def fmtFoot (sp : Addr) (s : Sink) (a : Addr) : Prop :=
   InR (sp - 1200#64) 1200 a ∨ s.foot a ∨ InR eStatic 1300 a
@@ -154,6 +181,22 @@ def FmtK (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (ac
 theorem FmtK.mono {n : Nat} {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {s : Sink} {acc : List Byte} {m : Nat}
     (k : FmtK n x f μ os s acc m) {f₁ : Nat → BitVec 64} (h : FAg f f₁) : FmtK n x f₁ μ os s acc m :=
   fun x' f' μ' os' out h' => k x' f' μ' os' out (h.trans h')
+
+/-- The continuation of `__fmt` that also learns `E → 'e' ∈ acc ++ out`. -/
+def FmtKE (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc : List Byte) (m : Nat)
+    (E : Prop) : Prop :=
+  ∀ x' f' μ' os' out, FAg f f' → Clobbers x x' callerSaved → Frame μ μ' (fmtFoot (x 2) s) → KeepPerm μ μ' →
+    textSegment.loaded μ' → SinkOk μ' os' s (acc ++ out) → out.length ≤ m →
+    os'.fs = os.fs → os'.fds = os.fds → (E → (101#8 : Byte) ∈ acc ++ out) →
+    Wp n ⟨x 1 &&& ~~~1#64, x', f', μ', os'⟩
+
+theorem FmtKE.mono {n : Nat} {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {s : Sink} {acc : List Byte} {m : Nat}
+    {E : Prop} (k : FmtKE n x f μ os s acc m E) {f₁ : Nat → BitVec 64} (h : FAg f f₁) : FmtKE n x f₁ μ os s acc m E :=
+  fun x' f' μ' os' out h' => k x' f' μ' os' out (h.trans h')
+
+theorem FmtK.e {n : Nat} {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {s : Sink} {acc : List Byte} {m : Nat}
+    (k : FmtK n x f μ os s acc m) (E : Prop) : FmtKE n x f μ os s acc m E :=
+  fun x' f' μ' os' out a b c d e g h i j _ => k x' f' μ' os' out a b c d e g h i j
 
 /-- `__fmt`'s stack pointer. -/
 abbrev psp (x : Nat → BitVec 64) : Addr := x 2 + 18446744073709551488#64
@@ -198,6 +241,7 @@ structure PLoop (x : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (fs acc
   so : SinkOk ν os s (acc ++ out)
   V : ∃ mr, FmtV s μ (x 2) (fs.drop i) (y 18) mr ∧ out.length + mr ≤ m
   room : s.Room acc m
+  eo : (101#8 : Byte) ∈ acc ++ out ∨ EOb μ (fs.drop i) (y 18) ∨ ¬ EOb μ fs (x 12)
   fs : os.fs = os0.fs
   fds : os.fds = os0.fds
 
@@ -252,7 +296,7 @@ theorem PCtx.byte {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {fs : List Byte}
 set_option maxHeartbeats 4000000 in
 /-- The end of the format: `__fmt`'s epilogue. -/
 theorem p_exit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc : List Byte)
-    (fs : List Byte) (m : Nat) (k : FmtK n x f μ os s acc m) (C : PCtx x s μ fs)
+    (fs : List Byte) (m : Nat) (k : FmtKE n x f μ os s acc m (EOb μ fs (x 12))) (C : PCtx x s μ fs)
     (y : Nat → BitVec 64) (ν : Mem) (os' : OS) (out : List Byte)
     (L : PLoop x s μ os fs acc m y ν os' fs.length out) :
     Wp n ⟨0x4000be2c#64, y, f, ν, os'⟩ := by
@@ -285,7 +329,11 @@ theorem p_exit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sin
   wp_step; wp_step
   obtain ⟨mr, -, hm⟩ := L.V
   refine k _ f _ _ out (fun _ _ => rfl) (clobbers_restore (A := callerSaved) (B := [1, 2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25]) (L.cl.trans (by simp only [fClob, callerSaved, List.cons_append, List.nil_append]; clobbers)) ?_ (fun _ _ => rfl)) L.F L.K L.text L.so
-    (by omega) L.fs L.fds
+    (by omega) L.fs L.fds fun hE => by
+      rcases L.eo with h | h | h
+      · exact h
+      · rw [List.drop_length] at h; exact absurd h EOb.not_nil
+      · exact absurd hE h
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> reg_simp <;> try rfl
@@ -302,6 +350,16 @@ theorem drop_getD {fs : List Byte} {j : Nat} (h : j < fs.length) :
     fs.drop j = fs.getD j 0 :: fs.drop (j + 1) := by
   rw [List.drop_eq_getElem_cons h]; simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]
 
+theorem EOb.skip {μ : Mem} {fs : List Byte} {ap : Addr} {i j : Nat} (hij : i ≤ j) (hj : j ≤ fs.length)
+    (hl : ∀ q, i ≤ q → q < j → fs.getD q 0 ≠ 37) (h : EOb μ (fs.drop i) ap) : EOb μ (fs.drop j) ap := by
+  induction hd : j - i generalizing i with
+  | zero => obtain rfl : i = j := by omega
+            exact h
+  | succ d ih =>
+    rw [drop_getD (by omega)] at h
+    exact ih (by omega) (fun q h1 h2 => hl q (by omega) h2) (h.lit_inv (hl i (Nat.le_refl _) (by omega)))
+      (by omega)
+
 theorem FmtV.lit_inv {s : Sink} {μ : Mem} {sp : Addr} {c : Byte} {t : List Byte} {ap : Addr} {m : Nat}
     (h : FmtV s μ sp (c :: t) ap m) (hc : c ≠ 37) : ∃ m', m = m' + 1 ∧ FmtV s μ sp t ap m' := by
   cases h with
@@ -315,20 +373,22 @@ theorem p_scan (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (s : Sink) (fs : L
     (hK : KeepPerm μ ν) (i : Nat) (ap : Addr) (mr : Nat) (y0 : Nat → BitVec 64)
     (hQ : ∀ j (y : Nat → BitVec 64), i ≤ j → j ≤ fs.length → (j < fs.length → fs.getD j 0 = 37) →
       Clobbers y0 y [8, 12, 15] → y 8 = x 11 + BitVec.ofNat 64 j → y 12 = BitVec.ofNat 64 (j - i) →
-      (∃ mr', FmtV s μ (x 2) (fs.drop j) ap mr' ∧ (j - i) + mr' ≤ mr) → Wp n ⟨0x4000be1c#64, y, f, ν, os⟩) :
+      (∃ mr', FmtV s μ (x 2) (fs.drop j) ap mr' ∧ (j - i) + mr' ≤ mr) →
+      (∀ q, i ≤ q → q < j → fs.getD q 0 ≠ 37) → Wp n ⟨0x4000be1c#64, y, f, ν, os⟩) :
     ∀ d j (y : Nat → BitVec 64), fs.length - j = d → i ≤ j → j < fs.length → Clobbers y0 y [8, 12, 15] →
       y 0 = 0 → y 21 = 37#64 → y 8 = x 11 + BitVec.ofNat 64 j → y 12 = BitVec.ofNat 64 (j - i) →
       y 15 = (fs.getD j 0).setWidth 64 →
       (∃ mr', FmtV s μ (x 2) (fs.drop j) ap mr' ∧ (j - i) + mr' ≤ mr) →
+      (∀ q, i ≤ q → q < j → fs.getD q 0 ≠ 37) →
       Wp n ⟨0x4000be08#64, y, f, ν, os⟩
-  | 0, j, y, hd, _, hj, _, _, _, _, _, _, _ => absurd hd (by omega)
-  | d + 1, j, y, hd, hij, hj, hy, hy0, hy21, hy8, hy12, hy15, hV => by
+  | 0, j, y, hd, _, hj, _, _, _, _, _, _, _, _ => absurd hd (by omega)
+  | d + 1, j, y, hd, hij, hj, hy, hy0, hy21, hy8, hy12, hy15, hV, hlit => by
     by_cases h37 : fs.getD j 0 = 37
     · wp_step
       split
       rotate_left
       · rename_i h; exact absurd (by bv_decide) h
-      exact hQ j y hij (by omega) (fun _ => h37) hy hy8 hy12 hV
+      exact hQ j y hij (by omega) (fun _ => h37) hy hy8 hy12 hV hlit
     · wp_step
       split
       · rename_i h; exact absurd (by bv_decide) h37
@@ -350,12 +410,16 @@ theorem p_scan (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (s : Sink) (fs : L
         refine p_scan n x f μ s fs C ν os accX hso hF hK i ap mr y0 hQ d (j + 1) _ (by omega) (by omega) hz
           (Clobbers.trans hy (by clobbers)) (by simpa using hy0) (by simpa using hy21) (by simp [hy8, add_ofNat_add_one])
           (by simp [hy12, ofNat_add_one]; congr 1; omega) (by simp) ⟨mr'', hV2, by omega⟩
+          fun q h1 h2 => if h : q < j then hlit q h1 h else by obtain rfl : q = j := by omega
+                                                               exact h37
       · have hl : fs.getD (j + 1) 0 = 0 := by
           simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega : fs.length ≤ j + 1),
             Option.getD_none]
         rw [hl, if_neg (by decide)]
         refine hQ (j + 1) _ (by omega) (by omega) (fun h => absurd h hz) (Clobbers.trans hy (by clobbers))
           (by simp [hy8, add_ofNat_add_one]) (by simp [hy12, ofNat_add_one]; congr 1; omega) ⟨mr'', hV2, by omega⟩
+          fun q h1 h2 => if h : q < j then hlit q h1 h else by obtain rfl : q = j := by omega
+                                                               exact h37
 
 /-- `__fmt`'s own saved-register area `[psp + 40, sp)` is outside the sink and `fmt_e`'s statics. -/
 theorem p_hi_nf {x : Nat → BitVec 64} {s : Sink} (hsp : SpOk 1200 (x 2)) (hs : s.Ok (x 2))
@@ -445,8 +509,8 @@ theorem p_lit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink
   obtain ⟨mr, hV, hm⟩ := L.V
   refine p_scan n x f μ s fs C ν os' (acc ++ out) L.so.1 L.F L.K i (y 18) mr _ ?_ _ i _ rfl (Nat.le_refl _) hi
     (fun _ _ => rfl) (by simpa using hy0) (by simpa using hy21) (by simp [hy23]) (by simp) (by simp)
-    ⟨mr, hV, by omega⟩
-  intro j z hij hj hj37 hz hz8 hz12 hVj
+    ⟨mr, hV, by omega⟩ (fun q h1 h2 => absurd h2 (by omega))
+  intro j z hij hj hj37 hz hz8 hz12 hVj hlit
   have hij' : i < j := by
     rcases Nat.eq_or_lt_of_le hij with rfl | h
     · exact absurd (hj37 hi) hc
@@ -489,7 +553,7 @@ theorem p_lit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink
   refine hN j _ ν' os'' (out ++ (fs.drop i).take (j - i)) hij' ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hj,
     L.F.trans (hF'.mono fun a h => ?_), L.K.trans hK', ht',
     p_sv_keep C.sp L.sv hF' fun a h h1 h2 => ?_, by rw [← List.append_assoc]; exact hso',
-    ⟨mr', ?_, by simp only [List.length_append, hlen]; omega⟩, L.room, hfs.trans L.fs, hfds.trans L.fds⟩
+    ⟨mr', ?_, by simp only [List.length_append, hlen]; omega⟩, L.room, ?_, hfs.trans L.fs, hfds.trans L.fds⟩
   · intro r hr
     have h1 : r ∉ callerSaved := fun h => hr (List.mem_append_left _ h)
     have h23 : r ≠ 23 := fun e => hr (by subst e; decide)
@@ -515,6 +579,11 @@ theorem p_lit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink
     · unfold InR psp at *; bv_omega
     · exact (p_hi_nf C.sp C.ok hf hOl h1 h2).1 h
   · reg_simp; rw [hpres 18 (by decide) (by decide) (by decide)]; exact hVj
+  · reg_simp; rw [hpres 18 (by decide) (by decide) (by decide)]
+    rcases L.eo with h | h | h
+    · exact .inl (by rw [← List.append_assoc]; exact List.mem_append_left _ h)
+    · exact .inr (.inl (EOb.skip hij hj hlit h))
+    · exact .inr (.inr h)
 
 theorem PLoop.upd {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {os0 : OS} {fs acc : List Byte} {m : Nat}
     {y : Nat → BitVec 64} {ν : Mem} {os : OS} {i : Nat} {out : List Byte}
@@ -531,7 +600,8 @@ theorem PLoop.upd {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {os0 : OS} {fs a
     y20 := (e 20 (Ne.symm h20)).trans L.y20, y21 := (e 21 (Ne.symm h21)).trans L.y21
     y22 := (e 22 (Ne.symm h22)).trans L.y22, y23 := (e 23 (Ne.symm h23)).trans L.y23
     y24 := (e 24 (Ne.symm h24)).trans L.y24
-    V := by rw [e 18 (Ne.symm h18)]; exact L.V }
+    V := by rw [e 18 (Ne.symm h18)]; exact L.V
+    eo := by rw [e 18 (Ne.symm h18)]; exact L.eo }
 
 /-- The step for a directive: from `bdf4` with `%` at `i`, back to the loop head further on. -/
 def PDirStep (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte) (m : Nat) :
@@ -544,7 +614,7 @@ def PDirStep (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink)
 
 /-- The main loop of `__fmt`, given the directive step. -/
 theorem p_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte) (m : Nat)
-    (k : FmtK n x f μ os s acc m) (C : PCtx x s μ fs) (hD : PDirStep n x f μ os s acc fs m) :
+    (k : FmtKE n x f μ os s acc m (EOb μ fs (x 12))) (C : PCtx x s μ fs) (hD : PDirStep n x f μ os s acc fs m) :
     ∀ d i (y : Nat → BitVec 64) ν os' out f₁, FAg f f₁ → fs.length - i = d →
       PLoop x s μ os fs acc m y ν os' i out → Wp n ⟨0x4000be2c#64, y, f₁, ν, os'⟩ := by
   intro d
