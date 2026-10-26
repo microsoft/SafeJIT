@@ -385,7 +385,7 @@ theorem Bytes.sub {μ : Mem} {p : Addr} {bs : List Byte} (h : Bytes μ p bs) (i 
   · have := hl (i + j) (by omega)
     rw [← ofNat_add_ofNat] at this
     rw [this]; congr 1
-    simp [List.getD_eq_getElem?_getD, List.getElem?_take, hj]
+    simp [List.getD_eq_getElem?_getD, hj]
 
 theorem Sink.Away.sub {s : Sink} {a : Addr} {n : Nat} {sp sp' : Addr} (h : s.Away a n sp) (hl : a.toNat + n < 2 ^ 64)
     (hs : sp'.toNat ≤ sp.toNat) (i k : Nat) (hik : i + k ≤ n) : s.Away (a + BitVec.ofNat 64 i) k sp' := by
@@ -395,5 +395,170 @@ theorem Sink.Away.sub {s : Sink} {a : Addr} {n : Nat} {sp sp' : Addr} (h : s.Awa
   refine ⟨by unfold AboveSp; omega, by unfold Disj; omega, fun h0 => ?_, fun h0 => ?_⟩
   · have := h3 h0; unfold Disj at *; omega
   · have := h4 h0; unfold Disj at *; omega
+
+set_option maxHeartbeats 8000000 in
+/-- A literal chunk: `bdf4` (not `%`) through the call of `out`, back to the loop head. -/
+theorem p_lit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte) (m : Nat)
+    (C : PCtx x s μ fs) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (os' : OS) (out : List Byte)
+    (L : PLoop x s μ os fs acc m y ν os' i out) (hi : i < fs.length)
+    (h15 : y 15 = (fs.getD i 0).setWidth 64) (hc : fs.getD i 0 ≠ 37)
+    (hN : ∀ j (y' : Nat → BitVec 64) ν' os'' out', i < j → PLoop x s μ os fs acc m y' ν' os'' j out' →
+      Wp n ⟨0x4000be2c#64, y', f, ν', os''⟩) :
+    Wp n ⟨0x4000bdf4#64, y, f, ν, os'⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hy0 := L.y0; have hy2 := L.y2; have hy9 := L.y9; have hy21 := L.y21; have hy23 := L.y23
+  have hOl := L.so.1.1.1.lt
+  have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
+  have hB0 : s.fp = 0 → s.buf.toNat + s.lim < 2 ^ 64 := fun h0 => (L.so.1.2.2.2 h0).2.2.1.1.lt
+  have hfl := C.fmtR.1.lt
+  have hBy : Bytes ν (x 11) (fs ++ [0]) := C.fmtB.frame L.F L.K fun j hj =>
+    C.fmtR.nf C.sp hOl hf hB0 j (by simpa using hj)
+  wp_step
+  split
+  · rename_i h; exact absurd (by bv_decide) hc
+  obtain ⟨hb, hA, hR⟩ := C.byte L.so.1 L.F L.K (j := i) (by omega)
+  rw [getD_append_zero] at hb
+  wp_step
+  rotate_left
+  · rw [hy23]; exact ⟨hA, ⟨_, hb⟩, hR⟩
+  rw [hy23, hb]; simp only [Option.getD_some]
+  wp_step; wp_step; wp_step
+  have hnz : fs.getD i 0 ≠ 0 := C.nz _ (by
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+    exact List.getElem_mem hi)
+  split
+  · rename_i h; exact absurd (by bv_decide) hnz
+  obtain ⟨mr, hV, hm⟩ := L.V
+  refine p_scan n x f μ s fs C ν os' (acc ++ out) L.so.1 L.F L.K i (y 18) mr _ ?_ _ i _ rfl (Nat.le_refl _) hi
+    (fun _ _ => rfl) (by simpa using hy0) (by simpa using hy21) (by simp [hy23]) (by simp) (by simp)
+    ⟨mr, hV, by omega⟩
+  intro j z hij hj hj37 hz hz8 hz12 hVj
+  have hij' : i < j := by
+    rcases Nat.eq_or_lt_of_le hij with rfl | h
+    · exact absurd (hj37 hi) hc
+    · exact h
+  have hz23 : z 23 = x 11 + BitVec.ofNat 64 i := by rw [hz 23 (by decide)]; simp [hy23]
+  have hz9 : z 9 = s.o := by rw [hz 9 (by decide)]; simp [hy9]
+  have hz0 : z 0 = 0 := by rw [hz 0 (by decide)]; simp [hy0]
+  have hz2 : z 2 = psp x := by rw [hz 2 (by decide)]; simp [hy2]
+  have hD' := C.D.keep L.K
+  have hlen : ((fs.drop i).take (j - i)).length = j - i := by simp; omega
+  wp_step; wp_step; wp_step
+  refine out_spec' n _ f ν os' (by simpa using hz0) hD' L.text ?_ s (C.ok.mono ?_) (acc ++ out) L.so
+    (by simpa using hz9) ((fs.drop i).take (j - i)) (by simp [hz12, hlen]) ?_ ?_ ?_ ?_
+  · reg_simp; rw [hz2]; unfold SpOk psp
+    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; rw [hz2]; unfold psp; bv_omega
+  · reg_simp; rw [hz23]
+    have := hBy.sub i (j - i) (by simp; omega)
+    rwa [List.drop_append_of_le_length (by omega), List.take_append_of_le_length (by simp; omega)] at this
+  · reg_simp; rw [hz23, hlen]
+    exact C.fmtR.2.2.1.sub hfl (by rw [hz2]; unfold psp; bv_omega) i (j - i) (by omega)
+  · obtain ⟨mr', -, hm'⟩ := hVj
+    exact L.room.mono (by simp only [List.length_append, hlen]; omega)
+  intro x' ν' os'' hx' hF' hK' ht' hso' hfs hfds
+  have hpres : ∀ r, r ∉ callerSaved → r ≠ 1 → r ≠ 8 → x' r = y r := by
+    intro r h h1 h8
+    have hr : r ∉ [8, 12, 15] := by
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, or_false, not_or] at h ⊢; omega
+    simp only [callerSaved, List.mem_cons, List.not_mem_nil, or_false, not_or] at h
+    rw [hx' r (by simp only [callerSaved, List.mem_cons, List.not_mem_nil, or_false, not_or]; omega)]
+    simp only [updX, h1, h.2.2.2.1, h.2.2.2.2.1, false_and, if_false]
+    rw [hz r hr]
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [updX, hr.1, hr.2.1, hr.2.2, false_and, if_false]
+  have hx8 : x' 8 = x 11 + BitVec.ofNat 64 j := by
+    rw [hx' 8 (by decide)]; reg_simp; exact hz8
+  pc_simp
+  wp_step
+  obtain ⟨mr', hVj, hm'⟩ := hVj
+  refine hN j _ ν' os'' (out ++ (fs.drop i).take (j - i)) hij' ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hj,
+    L.F.trans (hF'.mono fun a h => ?_), L.K.trans hK', ht',
+    p_sv_keep C.sp L.sv hF' fun a h h1 h2 => ?_, by rw [← List.append_assoc]; exact hso',
+    ⟨mr', ?_, by simp only [List.length_append, hlen]; omega⟩, L.room, hfs.trans L.fs, hfds.trans L.fds⟩
+  · intro r hr
+    have h1 : r ∉ callerSaved := fun h => hr (List.mem_append_left _ h)
+    have h23 : r ≠ 23 := fun e => hr (by subst e; decide)
+    simp only [updX, h23, false_and, if_false]
+    rw [hpres r h1 (fun e => hr (by subst e; decide)) (fun e => hr (by subst e; decide))]; exact L.cl r hr
+  · reg_simp; rw [hpres 0 (by decide) (by decide) (by decide)]; exact hy0
+  · reg_simp; rw [hpres 2 (by decide) (by decide) (by decide)]; exact hy2
+  · reg_simp; rw [hpres 9 (by decide) (by decide) (by decide)]; exact hy9
+  · reg_simp; rw [hpres 19 (by decide) (by decide) (by decide)]; exact L.y19
+  · reg_simp; rw [hpres 20 (by decide) (by decide) (by decide)]; exact L.y20
+  · reg_simp; rw [hpres 21 (by decide) (by decide) (by decide)]; exact hy21
+  · reg_simp; rw [hpres 22 (by decide) (by decide) (by decide)]; exact L.y22
+  · reg_simp; exact hx8
+  · reg_simp; rw [hpres 24 (by decide) (by decide) (by decide)]; exact L.y24
+  · unfold outFoot at h; unfold fmtFoot
+    reg_simp at h; rw [hz2] at h
+    rcases h with h | h
+    · left; unfold InR psp at *; bv_omega
+    · exact .inr (.inl h)
+  · unfold outFoot at h
+    reg_simp at h; rw [hz2] at h
+    rcases h with h | h
+    · unfold InR psp at *; bv_omega
+    · exact (p_hi_nf C.sp C.ok hf hOl h1 h2).1 h
+  · reg_simp; rw [hpres 18 (by decide) (by decide) (by decide)]; exact hVj
+
+theorem PLoop.upd {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {os0 : OS} {fs acc : List Byte} {m : Nat}
+    {y : Nat → BitVec 64} {ν : Mem} {os : OS} {i : Nat} {out : List Byte}
+    (L : PLoop x s μ os0 fs acc m y ν os i out) {r : Nat} {v : BitVec 64}
+    (hr : r ∈ fClob) (hr' : r ∉ [0, 2, 9, 18, 19, 20, 21, 22, 23, 24]) :
+    PLoop x s μ os0 fs acc m (updX y r v) ν os i out := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
+  obtain ⟨h0, h2, h9, h18, h19, h20, h21, h22, h23, h24⟩ := hr'
+  have e : ∀ j, j ≠ r → updX y r v j = y j := fun j hj => by simp [updX, hj]
+  exact { L with
+    cl := L.cl.trans (Clobbers.upd (fun _ _ => rfl) hr)
+    y0 := (e 0 (Ne.symm h0)).trans L.y0, y2 := (e 2 (Ne.symm h2)).trans L.y2
+    y9 := (e 9 (Ne.symm h9)).trans L.y9, y19 := (e 19 (Ne.symm h19)).trans L.y19
+    y20 := (e 20 (Ne.symm h20)).trans L.y20, y21 := (e 21 (Ne.symm h21)).trans L.y21
+    y22 := (e 22 (Ne.symm h22)).trans L.y22, y23 := (e 23 (Ne.symm h23)).trans L.y23
+    y24 := (e 24 (Ne.symm h24)).trans L.y24
+    V := by rw [e 18 (Ne.symm h18)]; exact L.V }
+
+/-- The step for a directive: from `bdf4` with `%` at `i`, back to the loop head further on. -/
+def PDirStep (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte) (m : Nat) :
+    Prop :=
+  ∀ i (y : Nat → BitVec 64) ν os' out, PLoop x s μ os fs acc m y ν os' i out → i < fs.length →
+    fs.getD i 0 = 37 → y 15 = 37#64 →
+    (∀ j (y' : Nat → BitVec 64) ν' os'' out', i < j → PLoop x s μ os fs acc m y' ν' os'' j out' →
+      Wp n ⟨0x4000be2c#64, y', f, ν', os''⟩) →
+    Wp n ⟨0x4000bdf4#64, y, f, ν, os'⟩
+
+/-- The main loop of `__fmt`, given the directive step. -/
+theorem p_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte) (m : Nat)
+    (k : FmtK n x f μ os s acc m) (C : PCtx x s μ fs) (hD : PDirStep n x f μ os s acc fs m) :
+    ∀ d i (y : Nat → BitVec 64) ν os' out, fs.length - i = d → PLoop x s μ os fs acc m y ν os' i out →
+      Wp n ⟨0x4000be2c#64, y, f, ν, os'⟩ := by
+  intro d
+  induction d using Nat.strongRecOn with
+  | _ d ih =>
+  intro i y ν os' out hd L
+  rcases Nat.eq_or_lt_of_le L.hi with h | hi
+  · subst h; exact p_exit n x f μ os s acc fs m k C y ν os' out L
+  have hy23 := L.y23; have hy21 := L.y21; have hy0 := L.y0
+  obtain ⟨hb, hA, hR⟩ := C.byte L.so.1 L.F L.K (j := i) (by omega)
+  rw [getD_append_zero] at hb
+  have hnz : fs.getD i 0 ≠ 0 := C.nz _ (by
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+    exact List.getElem_mem hi)
+  have hN : ∀ j (y' : Nat → BitVec 64) ν' os'' out', i < j → PLoop x s μ os fs acc m y' ν' os'' j out' →
+      Wp n ⟨0x4000be2c#64, y', f, ν', os''⟩ := fun j y' ν' os'' out' hj L' =>
+    ih (fs.length - j) (by omega) j y' ν' os'' out' rfl L'
+  wp_step; wp_step
+  rotate_left
+  · rw [hy23]; exact ⟨hA, ⟨_, hb⟩, hR⟩
+  rw [hy23, hb]; simp only [Option.getD_some]
+  split
+  rotate_left
+  · rename_i h; exact absurd (by bv_decide) hnz
+  have L' := L.upd (r := 15) (v := (fs.getD i 0).setWidth 64) (by decide) (by decide)
+  by_cases h37 : fs.getD i 0 = 37
+  · exact hD i _ ν os' out L' hi h37 (by reg_simp; rw [h37]; rfl) hN
+  · exact p_lit n x f μ os s acc fs m C i _ ν os' out L' hi (by reg_simp) h37 hN
 
 end JuicySteak.Image
