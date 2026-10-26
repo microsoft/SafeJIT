@@ -252,7 +252,7 @@ theorem pA_bfdc (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
   · rw [hy8]; unfold Dir.valSlot; rw [pd_wstar, hpr]; simp
 
 set_option maxHeartbeats 8000000 in
-/-- `bf14`–`bf20`: the precision. -/
+/-- `bf18`–`bf20`: the precision. -/
 theorem pA_bf14 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i < fs.length) (h37 : fs.getD i 0 = 37)
     {b : Nat} (hDO : DirOk s μ (x 2) (fs.drop (i + 1)) (y 18) b)
     (A : PA x s μ os0 fs acc m y ν os i out ((parseDir (fs.drop (i + 1))).width μ (y 18)) 0xffffffff#32)
@@ -260,8 +260,9 @@ theorem pA_bf14 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
     (hy13 : y 13 = (fs.getD q 0).setWidth 64)
     (hy8 : y 8 = y 18 + BitVec.ofNat 64 (8 * if (pw (fs.drop (i + 1))).1 then 1 else 0))
     (hr : (pw (fs.drop (i + 1))).2.2 = fs.drop q)
+    (hy14 : y 14 = 46#64)
     (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
-    Wp n ⟨0x4000bf14#64, y, f, ν, os⟩ := by
+    Wp n ⟨0x4000bf18#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have L := A.L
@@ -270,7 +271,7 @@ theorem pA_bf14 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
   have hp := pprec_step hq (fs := fs)
   rw [← hr] at hp
   have hy0 := L.y0
-  wp_step; wp_step
+  wp_step
   split
   · rename_i h46
     have h46' : fs.getD q 0 = 46 := by rw [hy13] at h46; bv_decide
@@ -363,8 +364,188 @@ theorem pA_bf14 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
     refine pA_bf1c n f C q ⟨A.clob (by clobbers) |>.cast_p ?_, hi, h37, hq, by simpa using hy25, by simpa using hy13,
       ?_, by rw [hp]; exact hr.symm⟩ K
     · unfold Dir.precV; rw [hpr]
-    · simp only [updX]; simp only [show (8:Nat) ≠ 14 from by decide, show (18:Nat) ≠ 14 from by decide, if_false]
-      rw [hy8]; unfold Dir.valSlot; rw [pd_wstar, hpr]; simp
+    · rw [hy8]; unfold Dir.valSlot; rw [pd_wstar, hpr]; simp
+
+theorem PA.cast_w {w w' : BitVec 64} {p : BitVec 32} (A : PA x s μ os0 fs acc m y ν os i out w p) (h : w = w') :
+    PA x s μ os0 fs acc m y ν os i out w' p := h ▸ A
+
+set_option maxHeartbeats 4000000 in
+/-- `bf04`: store a literal width. -/
+theorem pA_bf04 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i < fs.length) (h37 : fs.getD i 0 = 37)
+    {b : Nat} (hDO : DirOk s μ (x 2) (fs.drop (i + 1)) (y 18) b) {w0 : BitVec 64}
+    (A : PA x s μ os0 fs acc m y ν os i out w0 0xffffffff#32)
+    {q v : Nat} (hq : q ≤ fs.length) (hy15 : y 15 = x 11 + BitVec.ofNat 64 q)
+    (hy13 : y 13 = (fs.getD q 0).setWidth 64) (hy12 : y 12 = BitVec.ofNat 64 v)
+    (hpw : pw (fs.drop (i + 1)) = (false, v, fs.drop q))
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
+    Wp n ⟨0x4000bf04#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hy2 := A.L.y2
+  have hy0 := A.L.y0
+  have hD' := C.D.keep A.L.K; unfold dataLo dataLen at hD'
+  wps hD'
+  wp_step; wp_step; wps hD'; wp_step
+  refine pA_bf14 (b := b) n f C hi h37 ?_
+    (((A.clob ?_).st_w C _ _ ?_).cast_w ?_) q hq ?_ ?_ ?_ (by rw [hpw]) (by reg_simp; exact BitVec.zero_add _) K
+  · reg_simp; exact hDO
+  · clobbers
+  · unfold pspec psp; bv_omega
+  · reg_simp; rw [hy12]; unfold Dir.width; rw [pd_wstar, pd_wlit, hpw]; rfl
+  · reg_simp; exact hy15
+  · reg_simp; exact hy13
+  · reg_simp; rw [hpw]; simp
+
+theorem wstar_min (w : BitVec 32) (h1 : (BitVec.signExtend 64 w).slt 0 = true)
+    (h2 : BitVec.signExtend 64 w = 18446744071562067968#64) :
+    BitVec.signExtend 64 w ^^^ 18446744073709551615#64 = BitVec.signExtend 64
+      (if w.slt 0 then (if w = 0x80000000#32 then 0x7fffffff#32 else -w) else w) := by
+  have : w = 0x80000000#32 := by bv_decide
+  subst this; decide
+
+theorem wstar_neg (w : BitVec 32) (h1 : (BitVec.signExtend 64 w).slt 0 = true)
+    (h2 : ¬ BitVec.signExtend 64 w = 18446744071562067968#64) :
+    BitVec.signExtend 64 (0#32 - BitVec.extractLsb' 0 32 (BitVec.signExtend 64 w)) = BitVec.signExtend 64
+      (if w.slt 0 then (if w = 0x80000000#32 then 0x7fffffff#32 else -w) else w) := by
+  have a : w.slt 0 = true := by bv_decide
+  have b : ¬ w = 0x80000000#32 := fun e => h2 (by subst e; decide)
+  rw [if_pos a, if_neg b]; bv_decide
+
+theorem wstar_pos (w : BitVec 32) (h1 : ¬ (BitVec.signExtend 64 w).slt 0 = true) :
+    BitVec.signExtend 64 w = BitVec.signExtend 64
+      (if w.slt 0 then (if w = 0x80000000#32 then 0x7fffffff#32 else -w) else w) := by
+  have a : ¬ w.slt 0 = true := by bv_decide
+  rw [if_neg a]
+
+set_option maxHeartbeats 4000000 in
+/-- `bff4`: store a `*` width. -/
+theorem pA_bff4 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i < fs.length) (h37 : fs.getD i 0 = 37)
+    {b : Nat} (hDO : DirOk s μ (x 2) (fs.drop (i + 1)) (y 18) b) {w0 : BitVec 64}
+    (A : PA x s μ os0 fs acc m y ν os i out w0 0xffffffff#32)
+    {q : Nat} (hq1 : q < fs.length) (hy15 : y 15 = x 11 + BitVec.ofNat 64 q)
+    (hpw : pw (fs.drop (i + 1)) = (true, 0, fs.drop (q + 1)))
+    (hy14 : y 14 = (parseDir (fs.drop (i + 1))).width μ (y 18)) (hy8 : y 8 = y 18 + 8#64)
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
+    Wp n ⟨0x4000bff4#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hy2 := A.L.y2
+  have hy0 := A.L.y0
+  have hB := PLoop.bytes C A.L
+  have hD' := C.D.keep A.L.K; unfold dataLo dataLen at hD'
+  obtain ⟨hb, hA1, hR1⟩ := hB (q + 1) (by omega)
+  wp_step
+  all_goals try (rw [hy15, add_ofNat_add_one]; exact ⟨hA1, ⟨_, hb⟩, hR1⟩)
+  rw [hy15, add_ofNat_add_one, hb]; simp only [Option.getD_some]
+  wps hD'; wp_step; wp_step; wp_step
+  refine pA_bf14 (b := b) n f C hi h37 ?_ (((A.clob ?_).st_w C _ _ ?_).cast_w ?_) (q + 1) hq1 ?_ ?_ ?_
+    (by rw [hpw]) ?_ K
+  · reg_simp; exact hDO
+  · clobbers
+  · unfold pspec psp; bv_omega
+  · reg_simp; exact hy14
+  · reg_simp; rw [hy15, add_ofNat_add_one]
+  · reg_simp
+  · reg_simp; rw [hy8, hpw]; simp
+  · reg_simp; exact BitVec.zero_add _
+
+set_option maxHeartbeats 8000000 in
+/-- `bebc`: the width. -/
+theorem pA_bebc (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i < fs.length) (h37 : fs.getD i 0 = 37)
+    {b : Nat} (hDO : DirOk s μ (x 2) (fs.drop (i + 1)) (y 18) b) {w0 : BitVec 64}
+    (A : PA x s μ os0 fs acc m y ν os i out w0 0xffffffff#32)
+    {q : Nat} (hq : q ≤ fs.length) (hy15 : y 15 = x 11 + BitVec.ofNat 64 q)
+    (hy13 : y 13 = (fs.getD q 0).setWidth 64)
+    (hfl : (pflags (fs.drop (i + 1)) false false).2.2 = fs.drop q)
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
+    Wp n ⟨0x4000bebc#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have L := A.L
+  have hy2 := L.y2
+  have hy0 := L.y0
+  have hy24 := L.y24
+  have hB := PLoop.bytes C L
+  have hpw := pw_of hfl hq
+  wp_step; wp_step
+  pc_cases h42
+  · have h42' : fs.getD q 0 = 42 := by rw [hy13] at h42; bv_decide
+    rw [if_pos h42'] at hpw
+    have hq1 : q < fs.length := by
+      rcases Nat.lt_or_ge q fs.length with h | h
+      · exact h
+      · rw [getD_end h] at h42'; exact absurd h42' (by decide)
+    have hws : (pw (fs.drop (i + 1))).1 = true := by rw [hpw]
+    have hns : 0 < (parseDir (fs.drop (i + 1))).nargs := by
+      unfold Dir.nargs; rw [pd_wstar, hws]; simp only [if_true]; omega
+    have hOl := L.so.1.1.1.lt
+    have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
+    have hB0 : s.fp = 0 → s.buf.toNat + s.lim < 2 ^ 64 := fun h0 => (L.so.1.2.2.2 h0).2.2.1.1.lt
+    obtain ⟨hl, hA2, hR2⟩ := hDO.2.1.slot hDO.1 C.sp hOl hf hB0 L.F L.K (k := 4) hns (.inl rfl)
+    simp only [Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero] at hl hA2 hR2
+    have hD' := C.D.keep L.K; unfold dataLo dataLen at hD'
+    wp_step
+    rotate_left
+    · exact ⟨hA2, ⟨_, hl⟩, hR2⟩
+    rw [hl]; simp only [Option.getD_some]
+    wp_step; wp_step
+    have hW : ∀ y' : Nat → BitVec 64, y' 18 = y 18 → (BitVec.signExtend 64 (if ((μ.load (y 18) 4).getD 0#(8 * 4)).slt 0
+        then (if (μ.load (y 18) 4).getD 0#(8 * 4) = 0x80000000#32 then 0x7fffffff#32
+          else -(μ.load (y 18) 4).getD 0#(8 * 4)) else (μ.load (y 18) 4).getD 0#(8 * 4)) : BitVec 64)
+        = (parseDir (fs.drop (i + 1))).width μ (y' 18) := by
+      intro y' e; rw [e]; unfold Dir.width Dir.arg32; rw [pd_wstar, hws]
+      simp only [if_true, Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero]
+    pc_cases hneg
+    · wp_step; wps hD'; wp_step; wp_step
+      pc_cases hmin <;> (wp_step; wp_step; wp_step)
+      all_goals
+        refine pA_bff4 (b := b) n f C hi h37 ?_ ((A.clob ?_).st_lz C _ 4 _ ?_ ?_) hq1 ?_ hpw ?_ ?_ K
+        · reg_simp; exact hDO
+        · clobbers
+        · unfold pspec psp; bv_omega
+        · unfold pspec psp; bv_omega
+        · reg_simp; exact hy15
+        · rw [← hW _ (by reg_simp)]; reg_simp
+          generalize (μ.load (y 18) 4).getD 0#(8 * 4) = w at hneg hmin ⊢
+          first | exact wstar_min w hneg hmin | exact wstar_neg w hneg hmin
+        · reg_simp
+    · wps hD'
+      refine pA_bff4 (b := b) n f C hi h37 ?_ (A.clob ?_) hq1 ?_ hpw ?_ ?_ K
+      · reg_simp; exact hDO
+      · clobbers
+      · reg_simp; exact hy15
+      · rw [← hW _ (by reg_simp)]; reg_simp
+        generalize (μ.load (y 18) 4).getD 0#(8 * 4) = w at hneg ⊢
+        exact wstar_pos w hneg
+      · reg_simp
+  · have h42' : fs.getD q 0 ≠ 42 := fun e => h42 (by rw [hy13, e]; rfl)
+    rw [if_neg h42'] at hpw
+    wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+    pc_cases hnd
+    · rw [hy13] at hnd
+      have hnd' : ¬ IsDig (fs.getD q 0) := fun h => (dig_cond _).2 h hnd
+      refine pA_bf04 (b := b) n f C hi h37 ?_ (A.clob ?_) (q := q) (v := 0) hq ?_ ?_ ?_ ?_ K
+      · reg_simp; exact hDO
+      · clobbers
+      · reg_simp; exact hy15
+      · reg_simp; exact hy13
+      · reg_simp; rfl
+      · rw [hpw, pnum_step hq, if_neg hnd']
+    · rw [hy13] at hnd
+      have hd' : IsDig (fs.getD q 0) := (dig_cond _).1 hnd
+      have hq1 : q < fs.length := by
+        rcases Nat.lt_or_ge q fs.length with h | h
+        · exact h
+        · rw [getD_end h] at hd'; exact absurd hd' (by decide)
+      refine p_wnum n x f fs ν os hB _ _ ?_ _ q 0 _ rfl hq1 hd' (fun _ _ => rfl) (by reg_simp; exact hy0) (by reg_simp)
+        (by reg_simp; exact hy24) (by reg_simp; exact hy15) (by reg_simp; rw [hy13, dig_sub _ hd']) (by reg_simp; rfl)
+        (by omega) rfl
+      intro q' v y' hq' hc hy13' hy15' hy12' hv hT
+      have hc' : Clobbers y y' pTmp := Clobbers.trans (by clobbers)
+        (hc.mono (by intro j hj; simp only [List.mem_cons, List.not_mem_nil, or_false] at hj ⊢; omega))
+      refine pA_bf04 (b := b) n f C hi h37 ?_ (A.clob hc') hq' hy15' hy13' hy12' ?_ K
+      · rw [hc 18 (by decide)]; reg_simp; exact hDO
+      · rw [hpw, hT]
 
 end
 
