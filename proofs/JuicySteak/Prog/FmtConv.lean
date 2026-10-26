@@ -9,7 +9,8 @@ handler (`fmt_int`, `fmt_e`, `field`, `out`), which returns to the loop head `be
 
 /-- What a handler's callee may write (with `sp = psp`, `spec = pspec`). -/
 def CFoot (x : Nat → BitVec 64) (s : Sink) (a : Addr) : Prop :=
-  InR (psp x - 1072#64) 1072 a ∨ s.foot a ∨ InR (pspec x + 4#64) 4 a ∨ InR eStatic 1300 a
+  InR (psp x - 1072#64) 1072 a ∨ s.foot a ∨ InR (pspec x + 4#64) 4 a ∨ InR eStatic 1300 a ∨
+    InR (psp x) 8 a
 
 /-- Registers a handler may change, other than `s2` and `s7`. -/
 abbrev hClob : List Nat := callerSaved ++ [1, 8, 25]
@@ -53,17 +54,19 @@ theorem PLoop.post (C : PCtx x s μ fs) (L : PLoop x s μ os0 fs acc m y ν os i
   · exact h23
   · rw [hcl 24 (by decide) (by decide) (by decide)]; exact L.y24
   · unfold CFoot at h; unfold fmtFoot
-    rcases h with h | h | h | h
+    rcases h with h | h | h | h | h
     · left; unfold InR psp at *; bv_omega
     · exact .inr (.inl h)
     · left; unfold InR pspec psp at *; bv_omega
     · exact .inr (.inr h)
+    · left; unfold InR psp at *; bv_omega
   · unfold CFoot at h
-    rcases h with h | h | h | h
+    rcases h with h | h | h | h | h
     · unfold InR psp at *; bv_omega
     · exact (p_hi_nf C.sp C.ok hf hOl h1 h2).1 h
     · unfold InR pspec psp at *; bv_omega
     · exact (p_hi_nf C.sp C.ok hf hOl h1 h2).2 h
+    · unfold InR psp at *; bv_omega
 
 /-- The loop continuation after a directive at `i`. -/
 def HK (n : Nat) (f x : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (fs acc : List Byte) (m i : Nat) : Prop :=
@@ -788,7 +791,112 @@ theorem pB_c28c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     exact hN _ j _ ν' os' _ hij hpost
   · unfold eFoot at h; unfold CFoot
     reg_simp at h; rw [hz2] at h
-    exact h
+    rcases h with h | h | h | h <;> simp only [h, true_or, or_true]
+
+/-- Bytes of `__fmt`'s frame (above `psp`) are away from the sink. -/
+theorem p_frame_away (hsp : SpOk 1200 (x 2)) (hs : s.Ok (x 2)) (hf : s.fp ≠ 0 → FilePtr s.fp) :
+    s.Away (psp x) 128 (psp x) := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  exact Sink.away_stack hs hf (by unfold psp; bv_omega) (by unfold psp; bv_omega)
+
+set_option maxHeartbeats 16000000 in
+/-- `%c`: store the low byte of the value at `sp + 7`, `field` it. -/
+theorem pB_c390 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
+    (H : PH x s μ os0 fs acc m y ν os i out j)
+    (hc : (parseDir (fs.drop (i + 1))).conv = 99)
+    (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
+    Wp n ⟨0x4000c390#64, z, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have L := H.A.L
+  have hj := H.hj; have hij := H.hij
+  have ha : (parseDir (fs.drop (i + 1))).hasArg = true := by simp [Dir.hasArg, hc]
+  obtain ⟨b, m', hm, hDO, hV'⟩ := H.dir
+  have hb := hDO.2.2.2.1 hc
+  rw [dirArg_nargs ha] at hV'
+  have e18 : y 18 + BitVec.ofNat 64 (8 * ((parseDir (fs.drop (i + 1))).valSlot + 1)) = y 8 + 8#64 := by
+    rw [H.y8, Nat.mul_add, ← ofNat_add_ofNat, BitVec.add_assoc]
+  rw [e18] at hV'
+  have hz2 : z 2 = psp x := by rw [hz.1 2 (by decide)]; exact L.y2
+  have hz9 : z 9 = s.o := by rw [hz.1 9 (by decide)]; exact L.y9
+  have hz0 := hz.z0 H
+  have hv := H.val C ha (k := 4) (.inl rfl)
+  rw [← hz.2.1] at hv
+  obtain ⟨spRW, spAl, spA, ⟨left, hl⟩, ⟨zero, hzr⟩⟩ := H.A.spec C
+  have hD' := C.D.keep L.K; unfold dataLo dataLen at hD'
+  have hOl := L.so.1.1.1.lt
+  have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
+  have hfa := p_frame_away C.sp C.ok hf
+  have hzb : 0x40030ec0 + 1072 ≤ (z 2).toNat ∧ (z 2).toNat + 128 ≤ (x 2).toNat ∧ (z 2).toNat % 16 = 0 := by
+    rw [hz2]; unfold psp; bv_omega
+  have hfr : RW ν (z 2) 128 := by rw [hz2]; exact hD'.sub (by unfold psp; bv_omega) (by unfold psp; bv_omega)
+  wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
+  wps hfr; wps hfr; wp_step
+  rotate_left
+  · exact ⟨hv.2.1, ⟨_, hv.1⟩, hv.2.2⟩
+  mem_let ν2
+  have hF2 : Frame ν ν2 (fun a => InR (psp x) 8 a ∨ InR (pspec x + 4#64) 4 a) := by
+    refine Frame.trans (frame_store _ _ _ ?_) (frame_store _ _ _ ?_) <;>
+      (intro a h; simp only [inRange, decide_eq_true_eq] at h; unfold InR; bv_omega)
+  have hK2 : KeepPerm ν ν2 := (keepPerm_store _ _ _ _).trans (keepPerm_store _ _ _ _)
+  have hin : ∀ a, (InR (psp x) 8 a ∨ InR (pspec x + 4#64) 4 a) → InR (psp x) 128 a := by
+    intro a h; rcases h with h | h <;> unfold InR at * <;> bv_omega
+  have hso2 : SinkOk ν2 os s (acc ++ out) := L.so.frame' hF2 hK2 fun a ha =>
+    let h := hfa.keep (by unfold psp; bv_omega) hOl hf (hin a ha); ⟨h.1, h.2.1⟩
+  have ht2 : textSegment.loaded ν2 := Frame.text L.text hF2 fun a h => by
+    rcases h with h | h <;> unfold InR at h <;> bv_omega
+  refine field_spec n _ f ν2 os s (acc ++ out) left 0#32 ((parseDir (fs.drop (i + 1))).width μ (y 18))
+    [] 0 [BitVec.extractLsb' 0 8 (BitVec.signExtend 64 ((ν.load (z 8) 4).getD 0))]
+    (by reg_simp; exact hz0) (RW.keep hK2 (C.D.keep L.K)) ht2 ?_ ?_ hso2 ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ (by simp) (L.room.mono ?_) ?_
+  · reg_simp; rw [hz2]; unfold SpOk psp
+    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; rw [hz2]; exact C.ok.mono (by unfold psp; bv_omega)
+  · reg_simp; exact hz9
+  · reg_simp; rw [hz2]; exact RW.keep hK2 spRW
+  · reg_simp; rw [hz2]; exact spAl
+  · reg_simp; rw [hz2]; exact spA
+  · reg_simp; rw [hz2]; exact hF2.load hl (fun i hi h => by rcases h with h | h <;> unfold InR at h <;> bv_omega)
+  · reg_simp; simp only [ν2]
+    exact load_store_eq _ (by bv_omega)
+      ((keepPerm_store _ _ _ _).can (hfr.sub (b := z 2 + 12#64) (m := 4) (by bv_omega) (by bv_omega)).2.1)
+  · reg_simp; rw [hz2]; exact hF2.load H.A.w (fun i hi h => by rcases h with h | h <;> unfold InR at h <;> bv_omega)
+  · reg_simp; exact ⟨by unfold DataRange; decide, ⟨by decide, fun i hi => absurd hi (by simp)⟩,
+      fun i hi => absurd hi (by simp)⟩
+  · reg_simp; refine ⟨by unfold AboveSp; left; decide, .inl rfl, fun _ => .inl rfl, fun _ => .inl rfl⟩
+  · reg_simp; rfl
+  · reg_simp; rfl
+  · reg_simp
+    refine ⟨(hfr.sub (b := z 2 + 7#64) (m := 1) (by bv_omega) (by bv_omega)).1,
+      hK2.can (hfr.sub (b := z 2 + 7#64) (m := 1) (by bv_omega) (by bv_omega)).2.1, fun i hi => ?_⟩
+    have : i = 0 := by simpa using hi
+    subst this; simp only [ν2]
+    mem_simp hfr
+    rfl
+  · reg_simp; rw [hz2]
+    exact (Sink.away_stack C.ok hf (a := psp x + 7#64) (n := 1) (by unfold psp; bv_omega)
+      (by unfold psp; bv_omega)).mono (by unfold psp; bv_omega)
+  · reg_simp; rfl
+  · rw [fieldOut_length]; simp only [List.length_append, List.length_nil, List.length_cons]; omega
+  intro x' ν' os' hc hF hK ht hso hfs hfds
+  have hpost := PLoop.post C L hj hV' (e := fieldOut left 0#32 ((parseDir (fs.drop (i + 1))).width μ (y 18))
+      [] 0 [BitVec.extractLsb' 0 8 (BitVec.signExtend 64 ((ν.load (z 8) 4).getD 0))])
+    (by rw [fieldOut_length]; simp only [List.length_nil, List.length_cons]; omega) (x' := x')
+    (fun r h1 h2 h3 => by
+      rw [hc r (fun h => h1 (List.mem_append_left _ h))]
+      have := notin_hClob h1; simp only [updX, this, h2, h3, false_and, if_false]; exact hz.1 r h1)
+    (by rw [hc 18 (by decide)]; reg_simp; rw [hz.2.1]) (by rw [hc 23 (by decide)]; reg_simp; rw [hz.2.2])
+    ((hF2.mono fun a h => ?_).trans (hF.mono fun a h => ?_)) (hK2.trans hK) ht hso hfs hfds
+  · reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
+    wp_step
+    exact hN j _ ν' os' _ hij hpost
+  · unfold CFoot; rcases h with h | h <;> simp only [h, true_or, or_true]
+  · unfold fieldBig at h; unfold CFoot
+    reg_simp at h; rw [hz2] at h
+    rcases h with h | h
+    · left; unfold InR psp at *; bv_omega
+    · exact .inr (.inl h)
 
 end
 
