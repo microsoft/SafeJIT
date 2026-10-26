@@ -547,6 +547,121 @@ theorem pA_bebc (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
       · rw [hc 18 (by decide)]; reg_simp; exact hDO
       · rw [hpw, hT]
 
+set_option maxHeartbeats 4000000 in
+/-- `beac`: store the flags. -/
+theorem pA_beac (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i < fs.length) (h37 : fs.getD i 0 = 37)
+    {b : Nat} (hDO : DirOk s μ (x 2) (fs.drop (i + 1)) (y 18) b) {w0 : BitVec 64}
+    (A : PA x s μ os0 fs acc m y ν os i out w0 0xffffffff#32)
+    {q : Nat} (hq : q ≤ fs.length) (hy15 : y 15 = x 11 + BitVec.ofNat 64 q)
+    (hy13 : y 13 = (fs.getD q 0).setWidth 64)
+    (hfl : (pflags (fs.drop (i + 1)) false false).2.2 = fs.drop q)
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
+    Wp n ⟨0x4000beac#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hy2 := A.L.y2
+  have hy0 := A.L.y0
+  have fin : ∀ ν', PA x s μ os0 fs acc m y ν' os i out w0 0xffffffff#32 → Wp n ⟨0x4000bebc#64, y, f, ν', os⟩ :=
+    fun ν' A' => pA_bebc (b := b) n f C hi h37 hDO A' hq hy15 hy13 hfl K
+  have hD' := C.D.keep A.L.K; unfold dataLo dataLen at hD'
+  wp_step
+  pc_cases h1
+  · wp_step
+    pc_cases h2
+    · exact fin ν A
+    · wps hD'
+      exact fin _ (A.st_lz C _ 4 _ (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega))
+  · wps hD'
+    have A1 := A.st_lz C (y 2 + 12#64) 4 (BitVec.setWidth (8 * 4) (y 19))
+      (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega)
+    have hD1 := C.D.keep A1.L.K; unfold dataLo dataLen at hD1
+    wp_step
+    pc_cases h2
+    · exact fin _ A1
+    · wps hD1
+      exact fin _ (A1.st_lz C _ 4 _ (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega))
+
+set_option maxHeartbeats 8000000 in
+/-- `be68`: parse a directive's flags, width and precision. -/
+theorem pA_be68 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (L : PLoop x s μ os0 fs acc m y ν os i out)
+    (hi : i < fs.length) (h37 : fs.getD i 0 = 37)
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
+    Wp n ⟨0x4000be68#64, y, f, ν, os⟩ := by
+  have hsp' := C.sp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hy2 := L.y2
+  have hy0 := L.y0
+  have hy23 := L.y23
+  have hB := PLoop.bytes C L
+  obtain ⟨mr, hV, -⟩ := L.V
+  rw [drop_getD hi, h37] at hV
+  obtain ⟨b, -, -, hDO, -⟩ := hV.dir_inv
+  obtain ⟨hb, hA1, hR1⟩ := hB (i + 1) (by omega)
+  have hD' := C.D.keep L.K; unfold dataLo dataLen at hD'
+  wp_step
+  all_goals try (rw [hy23, add_ofNat_add_one]; exact ⟨hA1, ⟨_, hb⟩, hR1⟩)
+  rw [hy23, add_ofNat_add_one, hb]; simp only [Option.getD_some]
+  wps hD'
+  have L1 := L.st C (y 2 + 8#64) 8 0 (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega)
+  have hD1 := C.D.keep L1.K; unfold dataLo dataLen at hD1
+  wps hD1
+  have L2 := L1.st C (y 2 + 16#64) 8 0 (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega)
+  have hD2 := C.D.keep L2.K; unfold dataLo dataLen at hD2
+  wps hD2
+  have A : PA x s μ os0 fs acc m y (((ν.store (y 2 + 8#64) 8 0).store (y 2 + 16#64) 8 0).store (y 2 + 24#64) 4
+      (BitVec.extractLsb' 0 32 (y 20))) os i out 0 0xffffffff#32 := by
+    refine ⟨L2.st C _ 4 _ (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega), ?_, ?_⟩
+    · rw [load_store_disjoint _ (by unfold pspec psp; bv_omega) (by bv_omega) (by unfold pspec psp; bv_omega)]
+      exact load_store_eq _ (by unfold pspec psp; bv_omega)
+        (L1.rd C (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega))
+    · rw [L.y20]
+      exact load_store_eq _ (by unfold pspec psp; bv_omega)
+        (L2.rd C (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega))
+  generalize ((ν.store (y 2 + 8#64) 8 0).store (y 2 + 16#64) 8 0).store (y 2 + 24#64) 4
+    (BitVec.extractLsb' 0 32 (y 20)) = ν3 at A ⊢
+  have hy22 := L.y22
+  have hB3 := PLoop.bytes C A.L
+  have hfl := pflags_step (fs := fs) (q := i + 1) (by omega) false false
+  have hQ : ∀ y1 : Nat → BitVec 64, Clobbers y y1 pTmp → ∀ q l z (y' : Nat → BitVec 64), q ≤ fs.length →
+      Clobbers y1 y' [11, 12, 13, 15] → y' 13 = (fs.getD q 0).setWidth 64 → y' 15 = x 11 + BitVec.ofNat 64 q →
+      y' 11 = bflag l → y' 12 = bflag z → pflags (fs.drop (i + 1)) false false = (l, z, fs.drop q) →
+      Wp n ⟨0x4000beac#64, y', f, ν3, os⟩ := by
+    intro y1 h1 q l z y' hq hc hy13' hy15' _ _ hT
+    have hc' : Clobbers y y' pTmp := h1.trans
+      (hc.mono (by intro j hj; simp only [List.mem_cons, List.not_mem_nil, or_false] at hj ⊢; omega))
+    exact pA_beac (b := b) n f C hi h37 (by rw [hc' 18 (by decide)]; exact hDO) (A.clob hc') hq hy15' hy13'
+      (by rw [hT]) K
+  have hne : ∀ c : Byte, fs.getD (i + 1) 0 = c → c ≠ 0 → i + 1 < fs.length := fun c e h0 => by
+    rcases Nat.lt_or_ge (i + 1) fs.length with h | h
+    · exact h
+    · rw [getD_end h] at e; exact absurd e.symm h0
+  wp_step; wp_step; wp_step; wp_step; wp_step
+  pc_cases h45
+  · have h45' : fs.getD (i + 1) 0 = 45 := by bv_decide
+    have hi1 := hne _ h45' (by decide)
+    rw [if_pos h45'] at hfl
+    wp_step; wp_step; wp_step
+    refine p_flags n x f fs _ os hB3 _ _ (hQ _ (by clobbers)) _ (i + 2) true false _ rfl (by omega) (fun _ _ => rfl)
+      (by reg_simp; exact hy0) (by reg_simp) (by reg_simp; exact hy22) ?_ (by reg_simp; rfl) (by reg_simp; rfl) hfl.symm
+    reg_simp; rw [hy23]; bv_omega
+  · have h45' : fs.getD (i + 1) 0 ≠ 45 := fun e => h45 (by rw [e]; rfl)
+    rw [if_neg h45'] at hfl
+    wp_step
+    pc_cases h48
+    · have h48' : fs.getD (i + 1) 0 ≠ 48 := fun e => h48 (by rw [e]; rfl)
+      rw [if_neg h48'] at hfl
+      refine hQ _ (by clobbers) (i + 1) false false _ (by omega) (fun _ _ => rfl) (by reg_simp) ?_ (by reg_simp; rfl)
+        (by reg_simp; rfl) hfl
+      reg_simp; rw [hy23, add_ofNat_add_one]
+    · have h48' : fs.getD (i + 1) 0 = 48 := by bv_decide
+      have hi1 := hne _ h48' (by decide)
+      rw [if_pos h48'] at hfl
+      wp_step; wp_step
+      refine p_flags n x f fs _ os hB3 _ _ (hQ _ (by clobbers)) _ (i + 2) false true _ rfl (by omega)
+        (fun _ _ => rfl) (by reg_simp; exact hy0) (by reg_simp) (by reg_simp; exact hy22) ?_ (by reg_simp; rfl)
+        (by reg_simp; rfl) hfl.symm
+      reg_simp; rw [hy23]; bv_omega
+
 end
 
 end JuicySteak.Image
