@@ -919,4 +919,439 @@ theorem tn_714 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (by reg_simp; rw [h9, hy9]) (by reg_simp; rw [h19, hy19]) (by reg_simp; rw [h8, hy8])
     (by reg_simp; rw [I2.y0 hx0]; rfl) (by reg_simp; rw [I2.y0 hx0]; rfl) (by reg_simp) (by reg_simp)
 
+theorem addiw_ofNat (i d : Nat) (h : i + d < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 i + BitVec.ofNat 64 d)) = BitVec.ofNat 64 (i + d) := by
+  rw [show BitVec.ofNat 64 i + BitVec.ofNat 64 d = BitVec.ofNat 64 (i + d) by bv_omega]
+  exact sext32_of_lt _ (by simp; omega)
+
+theorem byte_ne_e {v : Byte} (h : ¬ BitVec.setWidth 64 v = 101#64) : v ≠ 101#8 := by
+  rintro rfl; exact h (by decide)
+
+set_option maxHeartbeats 8000000 in
+/-- The scan step at `0x4000866c`: read `tmp[i+1]`; on `'e'` go to `atoi`, else continue. -/
+theorem tn_66c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
+    (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
+    (hy9 : y 9 = x 2 - 256#64 + 64#64) (σ i K T E : Nat) (b : Nat → Byte) (hσ : σ ≤ 1)
+    (hσK : σ + K ≤ i + 1) (hT : T ≤ 30) (hiE : i < E) (hET : E < T) (hbE : b E = 101#8) (hbT : b T = 0)
+    (hb : ∀ j, i < j → j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j))
+    (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ) (hy8 : y 8 = BitVec.ofNat 64 K)
+    (hy13 : y 13 = BitVec.ofNat 64 i) (hy14 : y 14 = x 2 - 256#64 + 24#64 + BitVec.ofNat 64 i)
+    (hy16 : y 16 = 46#64) (hy11 : y 11 = 101#64)
+    (k : TsK n x f μ os c e G D)
+    (ih : ∀ K', σ + K' ≤ i + 1 → ∀ (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS), NSt x f μ os c e G D y g ν os1 →
+      y 9 = x 2 - 256#64 + 64#64 → y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ →
+      (∀ j, i + 1 < j → j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j)) →
+      i + 1 < E → y 8 = BitVec.ofNat 64 K' → y 13 = BitVec.ofNat 64 (i + 1) →
+      y 14 = x 2 - 256#64 + 24#64 + BitVec.ofNat 64 (i + 1) → y 16 = 46#64 → y 11 = 101#64 →
+      Wp n ⟨0x40008658#64, y, g, ν, os1⟩) :
+    Wp n ⟨0x4000866c#64, y, g, ν, os1⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := I.T.W.data
+  unfold dataLo dataLen at hD'
+  have hl := hb (i + 1) (by omega) (by omega)
+  rw [← add_ofNat_succ] at hl
+  wps hD'
+  rw [hy14, hl]; simp only [Option.getD_some]
+  wp_step; wp_step; wp_step
+  have y2 := I.y2
+  pc_cases h1
+  · wp_step
+    rw [hy13, addiw_ofNat i 2 (by omega)]
+    refine tn_714 n x f μ os c e G D hx0 hgp hsp hD _ g ν os1 ?_ ?_ σ K (i + 2) T
+      hσ (by omega) (by omega) (by omega) (by rw [← hbT]; exact hb T (by omega) (Nat.le_refl T))
+      ?_ ?_ ?_ k
+    · nst I
+    · reg_simp; exact hy9
+    · reg_simp; exact hy19
+    · reg_simp; exact hy8
+    · reg_simp
+  · have hne : i + 1 ≠ E := fun h => byte_ne_e h1 (h ▸ hbE)
+    wp_step; wp_step
+    rw [hy13, addiw_ofNat i 1 (by omega), hy14, add_ofNat_succ]
+    exact ih K (by omega) _ g ν os1 (by nst I) (by (try reg_simp); exact hy9) (by (try reg_simp); exact hy19)
+      (fun j h1 h2 => hb j (by omega) h2) (by omega) (by (try reg_simp); exact hy8) (by reg_simp)
+      (by reg_simp) (by (try reg_simp); exact hy16) (by (try reg_simp); exact hy11)
+
+theorem load_scan {ν : Mem} (s : BitVec 64) (hs : s.toNat < 2 ^ 63) (K j : Nat) (w : BitVec 8)
+    (h : K < 24 + j) (hj : j ≤ 30) :
+    (ν.store (s + BitVec.ofNat 64 K) 1 w).load (s + 24#64 + BitVec.ofNat 64 j) 1
+      = ν.load (s + 24#64 + BitVec.ofNat 64 j) 1 :=
+  load_store_disjoint (n := 1) w (by bv_omega) (by bv_omega) (by bv_omega)
+
+theorem st_addr (a : BitVec 64) (K : Nat) :
+    BitVec.ofNat 64 K + 128#64 + a + 18446744073709551488#64 = a + BitVec.ofNat 64 K := by bv_omega
+
+set_option maxHeartbeats 8000000 in
+/-- The scan loop head at `0x40008658`: store a non-`'.'` byte as the next digit. -/
+theorem tn_658s (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
+    (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
+    (hy9 : y 9 = x 2 - 256#64 + 64#64) (σ i K T E : Nat) (b : Nat → Byte) (hσ : σ ≤ 1)
+    (hσK : σ + K ≤ i) (hT : T ≤ 30) (hiE : i < E) (hET : E < T) (hbE : b E = 101#8) (hbT : b T = 0)
+    (hb : ∀ j, i < j → j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j))
+    (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ) (hy8 : y 8 = BitVec.ofNat 64 K)
+    (hy13 : y 13 = BitVec.ofNat 64 i) (hy14 : y 14 = x 2 - 256#64 + 24#64 + BitVec.ofNat 64 i)
+    (hy16 : y 16 = 46#64) (hy11 : y 11 = 101#64)
+    (k : TsK n x f μ os c e G D)
+    (ih : ∀ K', σ + K' ≤ i + 1 → ∀ (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS), NSt x f μ os c e G D y g ν os1 →
+      y 9 = x 2 - 256#64 + 64#64 → y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ →
+      (∀ j, i + 1 < j → j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j)) →
+      i + 1 < E → y 8 = BitVec.ofNat 64 K' → y 13 = BitVec.ofNat 64 (i + 1) →
+      y 14 = x 2 - 256#64 + 24#64 + BitVec.ofNat 64 (i + 1) → y 16 = 46#64 → y 11 = 101#64 →
+      Wp n ⟨0x40008658#64, y, g, ν, os1⟩) :
+    Wp n ⟨0x40008658#64, y, g, ν, os1⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := I.T.W.data
+  unfold dataLo dataLen at hD'
+  have y2 := I.y2
+  wp_step
+  pc_cases h1
+  · exact tn_66c n x f μ os c e G D hx0 hgp hsp hD y g ν os1 I hy9 σ i K T E b hσ (by omega) hT hiE hET hbE hbT hb
+      hy19 hy8 hy13 hy14 hy16 hy11 k ih
+  · wp_step; wp_step
+    wps hD'
+    wp_step
+    rw [hy8, y2, st_addr]
+    mem_let ν1
+    have hK1 : KeepPerm ν ν1 := by keep_perm
+    have hF1 : Frame ν ν1 (InR (x 2 - 256#64) 136) := by stack_frame
+    have I1 := I.stk hsp (by omega) hF1 hK1
+    refine tn_66c n x f μ os c e G D hx0 hgp hsp hD _ g ν1 os1 (by nst I1) (by (try reg_simp); exact hy9)
+      σ i (K + 1) T E b hσ (by omega) hT hiE hET hbE hbT ?_ (by (try reg_simp); exact hy19) ?_
+      (by (try reg_simp); exact hy13) (by (try reg_simp); exact hy14) (by (try reg_simp); exact hy16)
+      (by (try reg_simp); exact hy11) k ?_
+    · intro j h1 h2
+      simp only [ν1]
+      rw [load_scan _ (by bv_omega) K j _ (by omega) (by omega)]
+      exact hb j (by omega) h2
+    · reg_simp; exact addiw_ofNat K 1 (by omega)
+    · exact ih
+
+/-- The digit-scan loop from `0x40008658`, by induction on the distance to the `'e'`. -/
+theorem tn_658 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
+    (σ T E : Nat) (b : Nat → Byte) (hσ : σ ≤ 1) (hT : T ≤ 30) (hET : E < T) (hbE : b E = 101#8)
+    (hbT : b T = 0) (k : TsK n x f μ os c e G D) :
+    ∀ d i K (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS), E = i + 1 + d → NSt x f μ os c e G D y g ν os1 →
+    y 9 = x 2 - 256#64 + 64#64 → y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ → σ + K ≤ i →
+    (∀ j, i < j → j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j)) →
+    y 8 = BitVec.ofNat 64 K → y 13 = BitVec.ofNat 64 i →
+    y 14 = x 2 - 256#64 + 24#64 + BitVec.ofNat 64 i → y 16 = 46#64 → y 11 = 101#64 →
+    Wp n ⟨0x40008658#64, y, g, ν, os1⟩ := by
+  intro d
+  induction d with
+  | zero =>
+    intro i K y g ν os1 hE I hy9 hy19 hσK hb hy8 hy13 hy14 hy16 hy11
+    exact tn_658s n x f μ os c e G D hx0 hgp hsp hD y g ν os1 I hy9 σ i K T E b hσ hσK hT (by omega) hET hbE
+      hbT hb hy19 hy8 hy13 hy14 hy16 hy11 k fun _ _ _ _ _ _ _ _ _ _ h => absurd h (by omega)
+  | succ d ih =>
+    intro i K y g ν os1 hE I hy9 hy19 hσK hb hy8 hy13 hy14 hy16 hy11
+    exact tn_658s n x f μ os c e G D hx0 hgp hsp hD y g ν os1 I hy9 σ i K T E b hσ hσK hT (by omega) hET hbE
+      hbT hb hy19 hy8 hy13 hy14 hy16 hy11 k
+      fun K' hK' y g ν os1 I hy9 hy19 hb _ hy8 hy13 hy14 hy16 hy11 =>
+        ih (i + 1) K' y g ν os1 (by omega) I hy9 hy19 hK' hb hy8 hy13 hy14 hy16 hy11
+
+set_option maxHeartbeats 8000000 in
+/-- The digit scan's entry at `0x4000863c`, at `tmp[σ]` (after the sign). -/
+theorem tn_63c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
+    (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
+    (hy9 : y 9 = x 2 - 256#64 + 64#64) (σ T E : Nat) (b : Nat → Byte) (hσ : σ ≤ 1) (hT : T ≤ 30)
+    (hσE : σ ≤ E) (hET : E < T) (hbE : b E = 101#8) (hbT : b T = 0)
+    (hb : ∀ j, σ < j → j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j))
+    (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ) (hy15 : y 15 = BitVec.setWidth 64 (b σ))
+    (hy13 : y 13 = BitVec.ofNat 64 σ) (hy10 : y 10 = BitVec.ofNat 64 (σ + 1))
+    (k : TsK n x f μ os c e G D) :
+    Wp n ⟨0x4000863c#64, y, g, ν, os1⟩ := by
+  have y2 := I.y2
+  have y0 := I.y0 hx0
+  iterate 7 wp_step
+  rw [y0] at *
+  pc_cases h1
+  · refine tn_714 n x f μ os c e G D hx0 hgp hsp hD _ g ν os1 ?_ ?_ σ 0 (σ + 1) T
+      hσ (by omega) (by omega) (by omega) (by rw [← hbT]; exact hb T (by omega) (Nat.le_refl T))
+      ?_ ?_ ?_ k
+    · nst I
+    · reg_simp; exact hy9
+    · reg_simp; exact hy19
+    · reg_simp; rw [y0]; rfl
+    · reg_simp; exact hy10
+  · have hne : σ ≠ E := fun h => byte_ne_e (by rw [← hy15]; exact h1) (h ▸ hbE)
+    refine tn_658 n x f μ os c e G D hx0 hgp hsp hD σ T E b hσ hT hET hbE hbT k (E - σ - 1) σ 0 _ g ν os1
+      (by omega) (by nst I) ?_ ?_ (by omega) hb ?_ ?_ ?_ ?_ ?_
+    · reg_simp; exact hy9
+    · reg_simp; exact hy19
+    · reg_simp; rw [y0]; rfl
+    · reg_simp; exact hy13
+    · reg_simp; rw [y2, hy13]
+    · reg_simp
+    · reg_simp
+
+theorem add24_ofNat (a : BitVec 64) : a + 24#64 + BitVec.ofNat 64 0 = a + 24#64 := by bv_omega
+theorem add25_ofNat (a : BitVec 64) : a + 24#64 + BitVec.ofNat 64 1 = a + 25#64 := by bv_omega
+theorem add64_ofNat (a : BitVec 64) : a + 64#64 + BitVec.ofNat 64 0 = a + 64#64 := by bv_omega
+theorem add65_ofNat (a : BitVec 64) : a + 64#64 + BitVec.ofNat 64 1 = a + 65#64 := by bv_omega
+
+theorem load_sign {ν : Mem} (s : BitVec 64) (hs : s.toNat < 2 ^ 63) (j : Nat) (w : BitVec 8) (hj : j ≤ 30) :
+    (ν.store (s + 64#64) 1 w).load (s + 24#64 + BitVec.ofNat 64 j) 1 = ν.load (s + 24#64 + BitVec.ofNat 64 j) 1 :=
+  load_store_disjoint (n := 1) w (by bv_omega) (by bv_omega) (by bv_omega)
+
+set_option maxHeartbeats 8000000 in
+/-- The sign check at `0x40008620`: copy a leading `'-'` of the `%e` output to the buffer, then scan. -/
+theorem tn_620 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
+    (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
+    (T E : Nat) (b : Nat → Byte) (hT : T ≤ 30) (hET : E < T) (hbE : b E = 101#8) (hbT : b T = 0)
+    (hb : ∀ j, j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j))
+    (k : TsK n x f μ os c e G D) :
+    Wp n ⟨0x40008620#64, y, g, ν, os1⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := I.T.W.data
+  unfold dataLo dataLen at hD'
+  have y2 := I.y2
+  have y0 := I.y0 hx0
+  have h0 := hb 0 (by omega)
+  rw [add24_ofNat] at h0
+  wps hD'
+  rw [y2, h0]; simp only [Option.getD_some]
+  wp_step; wp_step
+  rw [y0] at *
+  pc_cases h1
+  · have hE0 : E ≠ 0 := by
+      rintro rfl; rw [hbE] at h1; exact absurd h1 (by decide)
+    wps hD'
+    wp_step
+    wps hD'
+    rw [y2] at *
+    mem_let ν1
+    have hK1 : KeepPerm ν ν1 := by keep_perm
+    have hF1 : Frame ν ν1 (InR (x 2 - 256#64) 136) := by stack_frame
+    have I1 := I.stk hsp (by omega) hF1 hK1
+    have hb1 : ∀ j, j ≤ T → ν1.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j) := fun j hj => by
+      simp only [ν1]; rw [load_sign _ (by bv_omega) j _ (by omega)]; exact hb j hj
+    rw [← add25_ofNat, hb1 1 (by omega)]; simp only [Option.getD_some]
+    iterate 4 wp_step
+    refine tn_63c n x f μ os c e G D hx0 hgp hsp hD _ g ν1 os1 (by nst I1) ?_ 1 T E b (by omega) hT
+      (by omega) hET hbE hbT (fun j _ hj => hb1 j hj) ?_ ?_ ?_ ?_ k
+    · reg_simp; rw [I.y2]
+    · reg_simp; rw [I.y2, add65_ofNat]
+    · reg_simp
+    · reg_simp; rw [I.y0 hx0]; rfl
+    · reg_simp; rw [I.y0 hx0]; rfl
+  · iterate 4 wp_step
+    refine tn_63c n x f μ os c e G D hx0 hgp hsp hD _ g ν os1 (by nst I) ?_ 0 T E b (by omega) hT
+      (by omega) hET hbE hbT (fun j _ hj => hb j hj) ?_ ?_ ?_ ?_ k
+    · reg_simp; rw [y2]
+    · reg_simp; rw [y2, add64_ofNat]
+    · reg_simp
+    · reg_simp; rw [I.y0 hx0]; rfl
+    · reg_simp; rw [I.y0 hx0]; rfl
+
+set_option maxHeartbeats 8000000 in
+/-- After `snprintf(tmp, 40, "%.*e", p, d)` at `0x4000860c`: `strtod(tmp)`, compare, and either
+retry with precision `p + 1` or go to the sign check. -/
+theorem tn_60c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
+    (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1) (p : Nat) (hp : p ≤ 16)
+    (dv : BitVec 64) (hy8 : y 8 = BitVec.ofNat 64 p) (hy9 : y 9 = 0x4000f000#64) (hy18 : y 18 = 17#64)
+    (hg8 : g 8 = dv)
+    (T E : Nat) (b : Nat → Byte) (hT : T ≤ 30) (hET : E < T) (hbE : b E = 101#8) (hbT : b T = 0)
+    (hb : ∀ j, j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j))
+    (k : TsK n x f μ os c e G D)
+    (ih : p + 1 ≤ 16 → ∀ (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS), NSt x f μ os c e G D y g ν os1 →
+      y 8 = BitVec.ofNat 64 (p + 1) → y 9 = 0x4000f000#64 → y 18 = 17#64 → g 8 = dv →
+      Wp n ⟨0x400085f4#64, y, g, ν, os1⟩) :
+    Wp n ⟨0x4000860c#64, y, g, ν, os1⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := I.T.W.data
+  unfold dataLo dataLen at hD'
+  have y2 := I.y2
+  have y0 := I.y0 hx0
+  have hR : RW ν (x 2 - 256#64 + 24#64) (T + 1) := hD'.sub (by bv_omega) (by simp; bv_omega)
+  obtain ⟨cs, hcs, hcl⟩ := cstring_of_term (L := T) hR.2.1 (hb T (Nat.le_refl T) ▸ hbT ▸ rfl)
+  iterate 3 wp_step
+  refine strtod_spec (str := cs) ⟨?_, ?_, I.T.W.data, ?_, I.T.W.text, ?_, ?_, ?_, ?_, ?_⟩
+  · reg_simp; exact y0
+  · reg_simp; exact I.y3 hgp
+  · reg_simp; rw [y2]; unfold SpOk
+    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; rw [y2]; exact hcs
+  · reg_simp; rw [y2]; unfold DataRange; right; bv_omega
+  · reg_simp; rw [y2]; intro i hi h; unfold sdFoot InR errnoAddr at h; reg_simp at h; rw [y2] at h
+    bv_omega
+  · left; reg_simp
+  intro y' g' ν' hc hfa hF hK ht
+  have I2 := NSt.call (x := x) (f := f) (μ := μ) (os := os) (c := c) (e := e) (G := G) (g := g) (ν := ν)
+    (os1 := os1) (os2 := os1) (by nst I) hsp
+    (by omega) hc (fun r hr => hfa r (by omega) (by omega) (by omega)) hF (fun a h => by
+      unfold sdFoot at h; reg_simp at h; rw [y2] at h
+      rcases h with h | h | h | h
+      · left; unfold InR at *; bv_omega
+      · right; right; unfold InR at *; bv_omega
+      · right; right; unfold InR errnoAddr at *; bv_omega
+      · exact absurd h.1 (by simp)) hK rfl rfl
+  have hb2 : ∀ j, j ≤ T → ν'.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j) := fun j hj =>
+    hF.load (hb j hj) fun i hi h => by
+      unfold sdFoot at h; reg_simp at h; rw [y2] at h
+      rcases h with h | h | h | h
+      · unfold InR at *; bv_omega
+      · unfold InR at *; bv_omega
+      · unfold InR errnoAddr at *; bv_omega
+      · exact absurd h.1 (by simp)
+  have h8 : y' 8 = y 8 := by rw [hc 8 (by decide)]; reg_simp
+  have h9 : y' 9 = y 9 := by rw [hc 9 (by decide)]; reg_simp
+  have h18 : y' 18 = y 18 := by rw [hc 18 (by decide)]; reg_simp
+  have g8 : g' 8 = g 8 := hfa 8 (by decide) (by decide) (by decide)
+  reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
+  wp_step; wp_step
+  pc_cases h1
+  · wp_step
+    rw [h8, hy8, addiw_ofNat p 1 (by omega)]
+    wp_step
+    pc_cases h2
+    · exact tn_620 n x f μ os c e G D hx0 hgp hsp hD _ g' ν' os1 (by nst I2) T E b hT hET hbE hbT hb2 k
+    · have hp1 : p + 1 ≤ 16 := by
+        rw [h18, hy18] at h2
+        rcases Nat.lt_or_ge p 16 with h | h
+        · omega
+        · exact absurd (by rw [show p + 1 = 17 by omega]) h2
+      exact ih hp1 _ g' ν' os1 (by nst I2) (by reg_simp) (by (try reg_simp); rw [h9, hy9])
+        (by (try reg_simp); rw [h18, hy18]) (by rw [g8, hg8])
+  · exact tn_620 n x f μ os c e G D hx0 hgp hsp hD _ g' ν' os1 (by nst I2) T E b hT hET hbE hbT hb2 k
+
+theorem tn_out_e {out : List Byte} (h : (101#8 : Byte) ∈ out) :
+    ∃ E, E < out.length ∧ out.getD E 0 = 101#8 := by
+  obtain ⟨E, hE, he⟩ := List.mem_iff_getElem.1 h
+  exact ⟨E, hE, by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hE]; simpa using he⟩
+
+set_option maxHeartbeats 8000000 in
+/-- One try at `0x400085f4`: `snprintf(tmp, 40, "%.*e", p, d)`, then `strtod`. -/
+theorem tn_5f4 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
+    (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1) (p : Nat) (hp : p ≤ 16)
+    (dv : BitVec 64) (hfin : dv >>> 52#6 &&& 2047#64 ≠ 2047#64)
+    (hy8 : y 8 = BitVec.ofNat 64 p) (hy9 : y 9 = 0x4000f000#64) (hy18 : y 18 = 17#64) (hg8 : g 8 = dv)
+    (k : TsK n x f μ os c e G D)
+    (ih : p + 1 ≤ 16 → ∀ (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS), NSt x f μ os c e G D y g ν os1 →
+      y 8 = BitVec.ofNat 64 (p + 1) → y 9 = 0x4000f000#64 → y 18 = 17#64 → g 8 = dv →
+      Wp n ⟨0x400085f4#64, y, g, ν, os1⟩) :
+    Wp n ⟨0x400085f4#64, y, g, ν, os1⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := I.T.W.data
+  unfold dataLo dataLen at hD'
+  have y2 := I.y2
+  have y0 := I.y0 hx0
+  have hst := rodata_cstring (μ := ν) I.T.W.text 0xb54 [37, 46, 42, 101] (by decide) (by decide +kernel) (by decide)
+  rw [show 0x4000e074#64 + BitVec.ofNat 64 0xb54 = 0x4000ebc8#64 from rfl] at hst
+  iterate 6 wp_step
+  refine snprintf_spec' n _ g ν os1 [37, 46, 42, 101] 30 (by reg_simp; exact y0) I.T.W.data I.T.W.text ?_ ?_ ?_ ?_ ?_
+    (by decide) ?_ ?_ (by decide) (fmtA_prec_e _ _ _ _ (by simp) ?_) ?_
+  · reg_simp; rw [y2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
+      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; decide
+  · reg_simp; rw [y2]; exact hD'.sub (by bv_omega) (by simp; bv_omega)
+  · reg_simp; rw [y2]; unfold AboveSp; bv_omega
+  · reg_simp; rw [y2]; unfold Disj eStatic; bv_omega
+  · reg_simp; exact cstring_Bytes hst (by unfold DataRange; right; simp)
+  · simp only [callBuf, bufSink]; reg_simp; rw [y2]
+    refine ⟨by unfold DataRange; right; simp, by simpa using hst.1, ⟨?_, ?_, fun h => absurd rfl h, fun _ => ?_⟩, ?_⟩ <;>
+      simp only [AboveSp, Disj, eStatic, List.length_cons, List.length_nil] <;> bv_omega
+  · simp only [argW, List.getD_cons_zero]; reg_simp; rw [hy8]; simp; omega
+  intro x' f' μ' os' out hfa hc hF hK ht hlen hb hnul hx10 hfs hfds hE
+  have I2 := NSt.call (x := x) (f := f) (μ := μ) (os := os) (c := c) (e := e) (G := G) (g := g) (ν := ν)
+    (os1 := os1) (by nst I) hsp (by omega) hc (fun r hr => hfa r (by omega)) hF (fun a h => by
+      unfold snFoot at h; reg_simp at h; rw [y2] at h
+      rcases h with h | h | h
+      · left; unfold InR at *; bv_omega
+      · left; unfold InR at *; bv_omega
+      · right; right; unfold InR eStatic at *; bv_omega) hK hfs hfds
+  have h8 : x' 8 = y 8 := by rw [hc 8 (by decide)]; reg_simp
+  have h9 : x' 9 = y 9 := by rw [hc 9 (by decide)]; reg_simp
+  have h18 : x' 18 = y 18 := by rw [hc 18 (by decide)]; reg_simp
+  have g8 : f' 8 = g 8 := hfa 8 (by decide)
+  reg_simp at hb hnul; rw [y2] at hb hnul
+  rw [show (40#64).toNat - 1 = 39 from rfl, show min out.length 39 = out.length by omega] at hb hnul
+  obtain ⟨E, hEl, hEe⟩ := tn_out_e (hE (eObA_prec_e _ (by simp; rw [hg8]; exact hfin)))
+  reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
+  refine tn_60c n x f μ os c e G D hx0 hgp hsp hD x' f' μ' os' I2 p hp dv (by rw [h8, hy8]) (by rw [h9, hy9])
+    (by rw [h18, hy18]) (by rw [g8, hg8]) out.length E (fun j => out.getD j 0) (by omega) hEl hEe
+    (by simp) (fun j hj => ?_) k ih
+  rcases Nat.lt_or_ge j out.length with h | h
+  · exact hb j h
+  · obtain rfl : j = out.length := by omega
+    rw [hnul]; simp
+
+/-- The precision loop from `0x400085f4`. -/
+theorem tn_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
+    (dv : BitVec 64) (hfin : dv >>> 52#6 &&& 2047#64 ≠ 2047#64) (k : TsK n x f μ os c e G D) :
+    ∀ d p (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS), p + d = 16 → NSt x f μ os c e G D y g ν os1 →
+    y 8 = BitVec.ofNat 64 p → y 9 = 0x4000f000#64 → y 18 = 17#64 → g 8 = dv →
+    Wp n ⟨0x400085f4#64, y, g, ν, os1⟩ := by
+  intro d
+  induction d with
+  | zero =>
+    intro p y g ν os1 hp I hy8 hy9 hy18 hg8
+    exact tn_5f4 n x f μ os c e G D hx0 hgp hsp hD y g ν os1 I p (by omega) dv hfin hy8 hy9 hy18 hg8 k
+      fun h => absurd h (by omega)
+  | succ d ih =>
+    intro p y g ν os1 hp I hy8 hy9 hy18 hg8
+    exact tn_5f4 n x f μ os c e G D hx0 hgp hsp hD y g ν os1 I p (by omega) dv hfin hy8 hy9 hy18 hg8 k
+      fun _ y g ν os1 I hy8 hy9 hy18 hg8 => ih (p + 1) y g ν os1 (by omega) I hy8 hy9 hy18 hg8
+
+theorem fin_of_and (v : BitVec 64) (h : ¬ (v &&& 9218868437227405312#64 = 9218868437227405312#64)) :
+    v >>> 52#6 &&& 2047#64 ≠ 2047#64 := by
+  intro h'; apply h; bv_decide
+
+set_option maxHeartbeats 8000000 in
+/-- The number path's entry at `0x400085c4` (a finite, non-zero double `a0`): save `s3`–`s6` and
+`fs0`, then format. -/
+theorem tn_5c4 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
+    (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
+    (hfin : ¬ (y 10 &&& 9218868437227405312#64 = 9218868437227405312#64))
+    (k : TsK n x f μ os c e G D) :
+    Wp n ⟨0x400085c4#64, y, g, ν, os1⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := I.W.data
+  unfold dataLo dataLen at hD'
+  have y2 := I.y2
+  have y0 : y 0 = 0 := by rw [I.hy 0 (by decide)]; exact hx0
+  wps hD'; wps hD'; wp_step; wps hD'; wps hD'; wps hD'
+  iterate 4 wp_step
+  rw [y2]
+  mem_let ν1
+  have hK1 : KeepPerm ν ν1 := by keep_perm
+  have hF1 : Frame ν ν1 (InR (x 2 - 256#64) 224) := by stack_frame
+  have I1 := I.stk hsp (by omega) hF1 hK1
+  have hyx : ∀ j, 19 ≤ j → j ≤ 22 → y j = x j := fun j h1 h2 => by
+    rw [I.hy j (by simp [callerSaved]; omega)]
+  have hg8 : g 8 = f 8 := I.hg 8 (by decide)
+  have T1 : TsSt x f μ os c e G D (updX (updX (updX y 8 0) 9 1073803264#64) 18 17#64) g ν1 os1 := by tsst I1
+  have eN : nv x (updX (updX (updX y 8 0) 9 1073803264#64) 18 17#64) = updX (updX (updX y 8 0) 9 1073803264#64) 18 17#64 := by
+    funext j; simp only [nv, updX]; split
+    · rename_i h; rw [hyx j h.1 h.2]; repeat' split
+      all_goals first | rfl | omega
+    · rfl
+  have eG : updF (updF g 8 (y 10)) 8 (f 8) = g := by
+    funext j; simp only [updF]; split
+    · subst_vars; exact hg8.symm
+    · rfl
+  have N : NSt x f μ os c e G D (updX (updX (updX y 8 0) 9 1073803264#64) 18 17#64) (updF g 8 (y 10)) ν1 os1 :=
+    { T := by rw [eN, eG]; exact T1
+      s3 := by rw [← hyx 19 (by omega) (by omega)]; simp only [ν1]; mem_simp hD'
+      s4 := by rw [← hyx 20 (by omega) (by omega)]; simp only [ν1]; mem_simp hD'
+      s5 := by rw [← hyx 21 (by omega) (by omega)]; simp only [ν1]; mem_simp hD'
+      s6 := by rw [← hyx 22 (by omega) (by omega)]; simp only [ν1]; mem_simp hD'
+      fs0 := by rw [← hg8]; simp only [ν1]; mem_simp hD' }
+  exact tn_loop n x f μ os c e G D hx0 hgp hsp hD (y 10) (fin_of_and _ hfin) k 16 0 _ _ ν1 os1 rfl N
+    (by reg_simp; rfl) (by reg_simp) (by reg_simp) (by simp [updF])
+
 end JuicySteak.Image
