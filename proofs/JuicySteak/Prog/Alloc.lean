@@ -176,7 +176,7 @@ structure OldBlock (μ : Mem) (c e p : Addr) (m : Nat) : Prop where
   rw : RW μ (p - 16) (m + 16)
   lo : 16 ≤ p.toNat
   out : p.toNat + m ≤ 0x40000000 ∨ stackTop.toNat ≤ (p - 16).toNat
-  apart : p.toNat + m ≤ c.toNat ∨ e.toNat ≤ (p - 16).toNat
+  apart : ∀ a, InR (p - 16) (m + 16) a → ¬ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat)
 
 /-- A fresh block `[r, r+n)` holding a copy of `[p, p+m)` followed by zeros. -/
 structure NewBlock (μ μ' : Mem) (c e c' e' p : Addr) (m n : Nat) (r : Addr) : Prop where
@@ -190,6 +190,7 @@ structure NewBlock (μ μ' : Mem) (c e c' e' p : Addr) (m n : Nat) (r : Addr) : 
     (c.toNat ≤ (r - 16 + BitVec.ofNat 64 i).toNat ∧ (r - 16 + BitVec.ofNat 64 i).toNat < e.toNat)
   apart : c' = e' ∨ e'.toNat ≤ (r - 16).toNat ∨ r.toNat + n ≤ c'.toNat
   out : r.toNat + n ≤ 0x40000000 ∨ stackTop.toNat ≤ (r - 16).toNat
+  top : r.toNat + n ≤ 2 ^ 38
 
 /-- The state after `realloc(p, n)` (with `[p, p+m)` the old block) returned `r`. -/
 structure ReallocPost (μ μ' : Mem) (sp c e c' e' p : Addr) (m n : Nat) (r : Addr) : Prop where
@@ -225,7 +226,7 @@ theorem post_of_malloc {μ μ1 μ2 : Mem} {sp sp1 c e c' e' p q : Addr} {n : Nat
     rcases hM.block with h | hB
     · exact .inr (.inl h)
     · refine .inr (.inr ⟨hB.al, hB.lo, hB.hdr, hB.rw, by simp [Mem.loadList], fun i _ hi => hB.zero i hi,
-        fun i hi => (hB.fresh i hi).imp_left (none_of_keep hK), hB.apart, hB.out⟩)
+        fun i hi => (hB.fresh i hi).imp_left (none_of_keep hK), hB.apart, hB.out, hB.top⟩)
 
 /-- `realloc` returned the old block. -/
 theorem post_same {μ μ1 : Mem} {sp c e p : Addr} {m n : Nat} (hA : AllocInv μ c e)
@@ -245,7 +246,8 @@ theorem Frame.can {μ μ' : Mem} {S : Addr → Prop} (hf : Frame μ μ' S) {P : 
 theorem OldBlock.apart_foot {μ : Mem} {c e p sp : Addr} {m : Nat} (hO : OldBlock μ c e p m)
     (hsp : ReallocSp sp) : ∀ i < m, ¬ reallocFoot sp c e (p + BitVec.ofNat 64 i) := by
   intro i hi h
-  have hr := hO.rw.1.lt; have hlo := hO.lo; have hout := hO.out; have hap := hO.apart
+  have hr := hO.rw.1.lt; have hlo := hO.lo; have hout := hO.out
+  have hap := hO.apart (p + BitVec.ofNat 64 i) (by unfold InR; bv_omega)
   unfold ReallocSp at hsp
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
   rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
@@ -266,7 +268,7 @@ theorem NewBlock.disjoint {μ μ2 : Mem} {c e c' e' p q : Addr} {m n : Nat}
   rw [show p - 16 + BitVec.ofNat 64 (j + 16) = p + BitVec.ofNat 64 j by bv_omega] at hcl
   rcases hN.fresh i hi with h | h
   · rw [heq, hcl] at h; cases h
-  · rw [heq] at h; have := hO.apart; bv_omega
+  · rw [heq] at h; exact hO.apart _ (by unfold InR; bv_omega) h
 
 /-- What `memcpy` needs to copy the old block into the new one. -/
 theorem copy_pre {μ μ2 : Mem} {sp c e c' e' p q : Addr} {m n : Nat} (hsp : ReallocSp sp)
@@ -294,7 +296,7 @@ theorem post_copy {μ μ2 : Mem} {sp c e c' e' p q : Addr} {m n : Nat} {bs : Lis
     frame_storeList q bs fun x h => by unfold InR; bv_omega
   have hK3 := keepPerm_storeList μ2 q bs
   refine ⟨hR.inv.frame hF3 fun a h _ => ?_, hR.data.keep hK3, ?_, ?_, hR.shrink, .inr (.inr ⟨hN.al, hN.lo, ?_,
-    hN.rw.keep hK3, ?_, fun i hi1 hi2 => ?_, hN.fresh, hN.apart, hN.out⟩)⟩
+    hN.rw.keep hK3, ?_, fun i hi1 hi2 => ?_, hN.fresh, hN.apart, hN.out, hN.top⟩)⟩
   · unfold InR at *; rcases hap with h' | h' | h' <;> (subst_vars; constructor <;> bv_omega)
   · refine Segment.loaded_frame hR.text hF3 fun i hi h => ?_
     rw [textSegment_memsz] at hi

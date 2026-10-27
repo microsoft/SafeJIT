@@ -34,36 +34,11 @@ theorem cstring_loadList {μ : Mem} {a : Addr} {s : List Byte} (hs : μ.cstring 
   by have := loadList_take s.length 1 hs.2.1; simpa using this
 
 set_option maxHeartbeats 4000000 in
-/-- `to_string`'s out-of-memory exits: spill callee-saved registers, then
-`fwrite("out of memory\n", 1, 14, stderr); exit(1)`. -/
-theorem ts_oom (n : Nat) (pc : Addr) (y g : Nat → BitVec 64) (ν : Mem) (os : OS) (c e : Addr)
+/-- `0x40008c04`: report "out of memory" on `stderr` and exit. -/
+theorem ts_c04 (n : Nat) (y g : Nat → BitVec 64) (ν : Mem) (os : OS) (c e : Addr)
     (hx0 : y 0 = 0) (hgp : y 3 = gpAddr) (hW : World ν os c e) (hsp : SpOk 128 (y 2))
-    (hup : (y 2).toNat + 256 ≤ stackTop.toNat) (hpc : pc = 0x40008be0#64 ∨ pc = 0x40008c28#64) :
-    Wp n ⟨pc, y, g, ν, os⟩ := by
-  have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
-  have hD' := hW.data
-  unfold dataLo dataLen at hD'
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hup
-  suffices H : ∀ (y : Nat → BitVec 64) (ν : Mem), y 0 = 0 → y 3 = gpAddr → World ν os c e → SpOk 128 (y 2) →
-      (y 2).toNat + 256 ≤ 0x44030ec0 → Wp n ⟨0x40008c04#64, y, g, ν, os⟩ by
-    rcases hpc with rfl | rfl
-    · wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
-      mem_let ν1
-      have hK1 : KeepPerm ν ν1 := by keep_perm
-      have hF1 : Frame ν ν1 (InR (y 2) 256) := by stack_frame
-      refine H _ ν1 hx0 hgp (hW.frame hF1 hK1 (fun a ha => ?_) rfl) hsp hup
-      unfold EngineSafe; right; right; right; left; unfold InR at *
-      rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega
-    · wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
-      mem_let ν1
-      have hK1 : KeepPerm ν ν1 := by keep_perm
-      have hF1 : Frame ν ν1 (InR (y 2) 256) := by stack_frame
-      wp_step
-      refine H _ ν1 hx0 hgp (hW.frame hF1 hK1 (fun a ha => ?_) rfl) hsp hup
-      unfold EngineSafe; right; right; right; left; unfold InR at *
-      rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega
-  intro y ν hx0 hgp hW hsp hup
+    (hup : (y 2).toNat + 256 ≤ 0x44030ec0) :
+    Wp n ⟨0x40008c04#64, y, g, ν, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
   rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
   have hD' := hW.data
@@ -95,6 +70,37 @@ theorem ts_oom (n : Nat) (pc : Addr) (y g : Nat → BitVec 64) (ν : Mem) (os : 
   exact libc_exit_spec n _ g μ' os' (by simp [updX]; rw [hc 0 (by decide)]; simp [updX, hx0])
     (by simp [updX]; rw [hc 3 (by decide)]; simp [updX, hgp]) hW'.data hW'.text
     (by simp [updX]; rw [hc 2 (by decide)]; simp [updX]; exact hsp.mono (by omega)) hW'.std.streams
+
+/-- `to_string`'s out-of-memory exits: spill callee-saved registers, then
+`fwrite("out of memory\n", 1, 14, stderr); exit(1)`. -/
+theorem ts_oom (n : Nat) (pc : Addr) (y g : Nat → BitVec 64) (ν : Mem) (os : OS) (c e : Addr)
+    (hx0 : y 0 = 0) (hgp : y 3 = gpAddr) (hW : World ν os c e) (hsp : SpOk 128 (y 2))
+    (hup : (y 2).toNat + 256 ≤ stackTop.toNat) (hpc : pc = 0x40008be0#64 ∨ pc = 0x40008c28#64) :
+    Wp n ⟨pc, y, g, ν, os⟩ := by
+  have hsp' := hsp; unfold SpOk at hsp'
+  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  have hD' := hW.data
+  unfold dataLo dataLen at hD'
+  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hup
+  have H : ∀ (y : Nat → BitVec 64) (ν : Mem), y 0 = 0 → y 3 = gpAddr → World ν os c e → SpOk 128 (y 2) →
+      (y 2).toNat + 256 ≤ 0x44030ec0 → Wp n ⟨0x40008c04#64, y, g, ν, os⟩ :=
+    fun y ν hx0 hgp hW hsp hup => ts_c04 n y g ν os c e hx0 hgp hW hsp hup
+  rcases hpc with rfl | rfl
+  · wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
+    mem_let ν1
+    have hK1 : KeepPerm ν ν1 := by keep_perm
+    have hF1 : Frame ν ν1 (InR (y 2) 256) := by stack_frame
+    refine H _ ν1 hx0 hgp (hW.frame hF1 hK1 (fun a ha => ?_) rfl) hsp hup
+    unfold EngineSafe; right; right; right; left; unfold InR at *
+    rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega
+  · wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
+    mem_let ν1
+    have hK1 : KeepPerm ν ν1 := by keep_perm
+    have hF1 : Frame ν ν1 (InR (y 2) 256) := by stack_frame
+    wp_step
+    refine H _ ν1 hx0 hgp (hW.frame hF1 hK1 (fun a ha => ?_) rfl) hsp hup
+    unfold EngineSafe; right; right; right; left; unfold InR at *
+    rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega
 
 /-- What `to_string` may write: its stack, the allocator's state and free space, and the
 engine's and libc's globals in `.bss` (`njoining`, `joining`, `errno`, the printf and
