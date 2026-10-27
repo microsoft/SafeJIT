@@ -887,7 +887,7 @@ set_option maxHeartbeats 1000000 in
 /-- `0x40008a7c`: copy the element's characters to the buffer at `s4`, then loop or finish. -/
 theorem aj_a7c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2))
-    (nj len capA : Nat) (d : Addr) (hD : 1584 + 256 * (1000 - nj) ≤ D) (i : Nat)
+    (nj len capA : Nat) (d : Addr) (hD : 1616 + 256 * (1000 - nj) ≤ D) (i : Nat)
     (k : TsK n x f μ os c e G D)
     (NEXT : ∀ y g ν os1 c1 e1 G1 capB pos,
       LpSt x f μ os c e G D nj len capA d (i + 1) capB pos y g ν os1 c1 e1 G1 → Wp n ⟨0x400089ec#64, y, g, ν, os1⟩)
@@ -1003,7 +1003,7 @@ set_option maxHeartbeats 1000000 in
 /-- `0x40008a60`: store the separating comma (unless this is the first element). -/
 theorem aj_a60 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2))
-    (nj len capA : Nat) (d : Addr) (hD : 1584 + 256 * (1000 - nj) ≤ D) (i : Nat)
+    (nj len capA : Nat) (d : Addr) (hD : 1616 + 256 * (1000 - nj) ≤ D) (i : Nat)
     (k : TsK n x f μ os c e G D)
     (NEXT : ∀ y g ν os1 c1 e1 G1 capB pos,
       LpSt x f μ os c e G D nj len capA d (i + 1) capB pos y g ν os1 c1 e1 G1 → Wp n ⟨0x400089ec#64, y, g, ν, os1⟩)
@@ -1100,7 +1100,7 @@ set_option maxHeartbeats 2000000 in
 fit, then store them. -/
 theorem aj_a50 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2))
-    (nj len capA : Nat) (d : Addr) (hD : 1584 + 256 * (1000 - nj) ≤ D) (i : Nat)
+    (nj len capA : Nat) (d : Addr) (hD : 1616 + 256 * (1000 - nj) ≤ D) (i : Nat)
     (k : TsK n x f μ os c e G D)
     (NEXT : ∀ y g ν os1 c1 e1 G1 capB pos,
       LpSt x f μ os c e G D nj len capA d (i + 1) capB pos y g ν os1 c1 e1 G1 → Wp n ⟨0x400089ec#64, y, g, ν, os1⟩)
@@ -1282,7 +1282,7 @@ set_option maxHeartbeats 1000000 in
 /-- `0x40008a18`: check the joined length, then grow the buffer. -/
 theorem aj_a18 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2))
-    (nj len capA : Nat) (d : Addr) (hD : 1584 + 256 * (1000 - nj) ≤ D) (i : Nat)
+    (nj len capA : Nat) (d : Addr) (hD : 1616 + 256 * (1000 - nj) ≤ D) (i : Nat)
     (k : TsK n x f μ os c e G D)
     (NEXT : ∀ y g ν os1 c1 e1 G1 capB pos,
       LpSt x f μ os c e G D nj len capA d (i + 1) capB pos y g ν os1 c1 e1 G1 → Wp n ⟨0x400089ec#64, y, g, ν, os1⟩)
@@ -1329,7 +1329,7 @@ set_option maxHeartbeats 2000000 in
 /-- `0x40008aec`: a `null` or `undefined` element joins as the empty string `malloc(9)`. -/
 theorem aj_aec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2))
-    (nj len capA : Nat) (d : Addr) (hD : 1584 + 256 * (1000 - nj) ≤ D) (i : Nat)
+    (nj len capA : Nat) (d : Addr) (hD : 1616 + 256 * (1000 - nj) ≤ D) (i : Nat)
     (k : TsK n x f μ os c e G D)
     (NEXT : ∀ y g ν os1 c1 e1 G1 capB pos,
       LpSt x f μ os c e G D nj len capA d (i + 1) capB pos y g ν os1 c1 e1 G1 → Wp n ⟨0x400089ec#64, y, g, ν, os1⟩)
@@ -1453,7 +1453,7 @@ theorem aj_aec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
 /-- `to_string`'s specification for `njoining = nj`, used for the recursive call. -/
 def TsSpec (n nj : Nat) : Prop :=
   ∀ (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat),
-    x 0 = 0 → x 3 = gpAddr → SpOk D (x 2) → 1584 + 256 * (1000 - nj) ≤ D →
+    x 0 = 0 → x 3 = gpAddr → SpOk D (x 2) → 1616 + 256 * (1000 - nj) ≤ D →
     World μ os c e → HeapOk μ c e G → ValOk G (x 10) →
     μ.load njA 4 = some (BitVec.ofNat 32 nj) → nj ≤ 1000 →
     TsK n x f μ os c e G D → Wp n ⟨toStringAddr, x, f, μ, os⟩
@@ -1463,7 +1463,7 @@ set_option maxHeartbeats 4000000 in
 convert it with a recursive `to_string`. -/
 theorem aj_9ec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2))
-    (nj len capA : Nat) (d : Addr) (hD : 1584 + 256 * (1000 - nj) ≤ D) (i : Nat)
+    (nj len capA : Nat) (d : Addr) (hD : 1616 + 256 * (1000 - nj) ≤ D) (i : Nat)
     (k : TsK n x f μ os c e G D) (REC : TsSpec n (nj + 1))
     (NEXT : ∀ y g ν os1 c1 e1 G1 capB pos,
       LpSt x f μ os c e G D nj len capA d (i + 1) capB pos y g ν os1 c1 e1 G1 → Wp n ⟨0x400089ec#64, y, g, ν, os1⟩)
@@ -1585,7 +1585,7 @@ theorem aj_9ec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
 /-- The join loop. -/
 theorem aj_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2))
-    (nj len capA : Nat) (d : Addr) (hD : 1584 + 256 * (1000 - nj) ≤ D)
+    (nj len capA : Nat) (d : Addr) (hD : 1616 + 256 * (1000 - nj) ≤ D)
     (k : TsK n x f μ os c e G D) (REC : TsSpec n (nj + 1)) :
     ∀ t i, len ≤ i + t → ∀ capB pos y g ν os1 c1 e1 G1,
       LpSt x f μ os c e G D nj len capA d i capB pos y g ν os1 c1 e1 G1 → Wp n ⟨0x400089ec#64, y, g, ν, os1⟩ := by
@@ -1643,7 +1643,7 @@ set_option maxHeartbeats 4000000 in
 /-- `0x40008980`: push the array on `joining`, allocate the buffer, and run the loop. -/
 theorem aj_980 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2))
-    (nj : Nat) (hnj : nj < 1000) (hD : 1584 + 256 * (1000 - nj) ≤ D)
+    (nj : Nat) (hnj : nj < 1000) (hD : 1616 + 256 * (1000 - nj) ≤ D)
     (k : TsK n x f μ os c e G D) (REC : TsSpec n (nj + 1))
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (c1 e1 : Addr) (G1 : Ghost)
     (I : AjSt x f μ os c e G D sv980 y g ν os1 c1 e1 G1)

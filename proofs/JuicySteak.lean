@@ -60,3 +60,5 @@ import JuicySteak.Prog.ArrayOps
 import JuicySteak.Prog.ToString
 import JuicySteak.Prog.ToStrNum
 import JuicySteak.Prog.ToStrTop
+import JuicySteak.Prog.ToStrArr
+import JuicySteak.Prog.ToStrJoin
