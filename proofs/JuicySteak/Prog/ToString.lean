@@ -100,7 +100,7 @@ theorem ts_oom (n : Nat) (pc : Addr) (y g : Nat → BitVec 64) (ν : Mem) (os : 
 engine's and libc's globals in `.bss` (`njoining`, `joining`, `errno`, the printf and
 `strtod` scratch). -/
 def TFoot (sp : Addr) (d : Nat) (c e : Addr) (a : Addr) : Prop :=
-  AFoot sp d c e a ∨ InR 0x4001e2e0#64 0x30 a ∨ InR 0x4001e320#64 0x12ba0 a
+  AFoot sp d c e a ∨ InR 0x4001e2e0#64 0x2c a ∨ InR 0x4001e320#64 0x12ba0 a
 
 theorem World.some_of_data {ν : Mem} {os : OS} {c e a : Addr} (hW : World ν os c e)
     (h1 : 0x40013000 ≤ a.toNat) (h2 : a.toNat < 0x44030ec0) : ∃ b, ν a = some b := by
@@ -189,7 +189,7 @@ theorem TsSt.call {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {c e : Addr} {G
     {y g : Nat → BitVec 64} {ν : Mem} {os1 : OS} (I : TsSt x f μ os c e G D y g ν os1)
     (hsp : SpOk D (x 2)) (hD : 256 ≤ D) {y' g' : Nat → BitVec 64} {ν' : Mem} {os2 : OS}
     {S : Addr → Prop} (hc : Clobbers y y' callerSaved) (hfa : FKeep g g') (hF : Frame ν ν' S)
-    (hS : ∀ a, S a → InR (x 2 - BitVec.ofNat 64 D) (D - 32) a ∨ InR 0x4001e2e0#64 0x30 a ∨
+    (hS : ∀ a, S a → InR (x 2 - BitVec.ofNat 64 D) (D - 32) a ∨ InR 0x4001e2e0#64 0x2c a ∨
       InR 0x4001e320#64 0x12ba0 a)
     (hK : KeepPerm ν ν') (hfs : os2.fs = os1.fs) (hfds : os2.fds = os1.fds) :
     TsSt x f μ os c e G D y' g' ν' os2 := by
@@ -213,7 +213,7 @@ theorem TsSt.call {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {c e : Addr} {G
       rcases hS a ha with h | h | h
       · right; right; right; left; unfold InR at *
         rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega
-      · right; left; exact h
+      · right; left; unfold InR at *; bv_omega
       · right; right; left; exact h) hfds
     H := I.H.frame hF (fun a ha => by
       right; rw [show stackTop.toNat = 0x44030ec0 from rfl]

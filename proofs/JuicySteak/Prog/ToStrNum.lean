@@ -66,7 +66,7 @@ theorem NSt.call (I : NSt x f μ os c e G D y g ν os1)
     (hsp : SpOk D (x 2)) (hD : 256 ≤ D) {y' g' : Nat → BitVec 64} {ν' : Mem} {os2 : OS}
     {S : Addr → Prop} (hc : Clobbers y y' callerSaved)
     (hfa : ∀ r, (r = 9 ∨ (18 ≤ r ∧ r ≤ 27)) → g' r = g r) (hF : Frame ν ν' S)
-    (hS : ∀ a, S a → InR (x 2 - BitVec.ofNat 64 D) (D - 120) a ∨ InR 0x4001e2e0#64 0x30 a ∨
+    (hS : ∀ a, S a → InR (x 2 - BitVec.ofNat 64 D) (D - 120) a ∨ InR 0x4001e2e0#64 0x2c a ∨
       InR 0x4001e320#64 0x12ba0 a)
     (hK : KeepPerm ν ν') (hfs : os2.fs = os1.fs) (hfds : os2.fds = os1.fds) :
     NSt x f μ os c e G D y' g' ν' os2 := by
