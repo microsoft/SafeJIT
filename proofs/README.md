@@ -10,8 +10,12 @@ MachCSL (a pinned lake dependency) for the Sail model, the free-monad Sail inter
 its RISC-V lemmas.
 
 ```sh
+proofs/tools/setup.sh       # one-time: apt deps, elan, opam switch + patched sail, model regen, lake build
 cd proofs && lake build     # first build compiles MachCSL + the model (~45 CPU-minutes)
 ```
+
+`tools/setup.sh` (Ubuntu/Debian) is idempotent; `SKIP_BUILD=1` stops before `lake build`.
+The patched sail is built under `~/.cache/juicy-sail` (override with `SAIL_HOME`).
 
 ## The theorem (`JuicySteak/Proc/Theorem.lean`)
 
