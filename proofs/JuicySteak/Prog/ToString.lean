@@ -188,7 +188,7 @@ theorem TsSt.stk {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {c e : Addr} {G 
 theorem TsSt.call {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {c e : Addr} {G : Ghost} {D : Nat}
     {y g : Nat → BitVec 64} {ν : Mem} {os1 : OS} (I : TsSt x f μ os c e G D y g ν os1)
     (hsp : SpOk D (x 2)) (hD : 256 ≤ D) {y' g' : Nat → BitVec 64} {ν' : Mem} {os2 : OS}
-    {S : Addr → Prop} (hc : Clobbers y y' callerSaved) (hfa : FAg g g') (hF : Frame ν ν' S)
+    {S : Addr → Prop} (hc : Clobbers y y' callerSaved) (hfa : FKeep g g') (hF : Frame ν ν' S)
     (hS : ∀ a, S a → InR (x 2 - BitVec.ofNat 64 D) (D - 32) a ∨ InR 0x4001e2e0#64 0x30 a ∨
       InR 0x4001e320#64 0x12ba0 a)
     (hK : KeepPerm ν ν') (hfs : os2.fs = os1.fs) (hfds : os2.fds = os1.fds) :
@@ -203,7 +203,7 @@ theorem TsSt.call {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {c e : Addr} {G
   exact {
     hy := I.hy.trans (hc.mono fun j hj => by simp [callerSaved] at hj ⊢; omega)
     y2 := (hc 2 (by decide)).trans I.y2
-    hg := fun r hr => (hfa r (by omega)).trans (I.hg r hr)
+    hg := fun r hr => (hfa r hr).trans (I.hg r hr)
     ra := ld 248 _ (by omega) (by omega) I.ra
     s0 := ld 240 _ (by omega) (by omega) I.s0
     s1 := ld 232 _ (by omega) (by omega) I.s1
@@ -548,7 +548,7 @@ theorem ts_snprintf (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c 
       ⟨?_, ?_, fun h => absurd rfl h, fun _ => ?_⟩, ?_⟩ <;>
       simp only [AboveSp, Disj, eStatic] <;> simp at hr' ⊢ <;> omega
   intro x' f' μ' os' out hfa hc hF hK ht hlen hb hnul hx10 hfs hfds
-  have I2 := I.call hsp (by omega) hc hfa hF (fun a h => by
+  have I2 := I.call hsp (by omega) hc (fun r _ => hfa r (by omega)) hF (fun a h => by
     unfold snFoot at h; rw [hX10, hX11, y2] at h
     rcases h with h | h | h
     · left; unfold InR at *; bv_omega
@@ -597,7 +597,7 @@ theorem ts_int (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     refine ⟨by unfold DataRange; right; simp, by simpa using hst.1, ⟨?_, ?_, fun h => absurd rfl h, fun _ => ?_⟩, ?_⟩ <;>
       simp only [AboveSp, Disj, eStatic, List.length_cons, List.length_nil] <;> bv_omega
   intro x' f' μ' os' out hfa hc hF hK ht hlen hb hnul hx10 hfs hfds
-  have I2 := TsSt.call (f := f) (μ := μ) (os := os) (c := c) (e := e) (G := G) (by tsst I) hsp (by omega) hc hfa hF (fun a h => by
+  have I2 := TsSt.call (f := f) (μ := μ) (os := os) (c := c) (e := e) (G := G) (by tsst I) hsp (by omega) hc (fun r _ => hfa r (by omega)) hF (fun a h => by
     unfold snFoot at h; reg_simp at h; rw [y2] at h
     rcases h with h | h | h
     · left; unfold InR at *; bv_omega
