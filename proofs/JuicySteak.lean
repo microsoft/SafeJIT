@@ -70,4 +70,6 @@ import JuicySteak.Sep.Points
 import JuicySteak.Sep.Rules
 import JuicySteak.Sep.Text
 import JuicySteak.Sep.Tactic
+import JuicySteak.Sep.Bytes
+import JuicySteak.Sep.Sys
 import JuicySteak.Sep.Memset

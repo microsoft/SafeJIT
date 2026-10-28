@@ -13,6 +13,7 @@ The loop owns only the bytes it has yet to write; the written prefix is
 framed out and returned through the continuation.
 -/
 import JuicySteak.Sep.Tactic
+import JuicySteak.Sep.Bytes
 import JuicySteak.Prog.Spec
 
 namespace JuicySteak.Sep
@@ -20,11 +21,6 @@ open JuicySteak.Proc JuicySteak.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : JuicyGS]
-
-/-- Ownership of the bytes `bs` at `a`, with protection `p`. -/
-def bytesAt (a : Addr) (p : Perm) : List Byte → IP
-  | [] => iprop(emp)
-  | b :: bs => iprop(ptsN a (.own 1) p 1 b ∗ bytesAt (a + 1) p bs)
 
 theorem memset_loop (f : Nat → BitVec 64) (p : Perm) (hpr : p.r = true) (hpw : p.w = true)
     (Φ : Byte → IP) : ∀ (rest : List Byte) (x : Nat → BitVec 64), rest ≠ [] →
@@ -35,7 +31,7 @@ theorem memset_loop (f : Nat → BitVec 64) (p : Perm) (hpr : p.r = true) (hpw :
       WP (AExpr.run ⟨0x4000d434#64, x, f⟩) {{ Φ }}
   | [], _, hne, _, _, _ => absurd rfl hne
   | b :: rest, x, _, hlen, hx0, h14 => by
-    simp only [bytesAt]
+    simp only [bytesAt, bytesQ]
     iintro #Hc ⟨Hb, Hr⟩ K
     sl_step Hc with Hb
     sl_step Hc
@@ -46,7 +42,7 @@ theorem memset_loop (f : Nat → BitVec 64) (p : Perm) (hpr : p.r = true) (hpw :
       sl_step Hc
       rw [this]
       iapply K
-      simp only [List.length_singleton, List.replicate_one, bytesAt]
+      simp only [List.length_singleton, List.replicate_one, bytesQ]
       iframe Hb
     · have hne : x 15 + 1#64 ≠ x 14 := by
         rw [h14]; simp at hlen ⊢; bv_omega
@@ -58,7 +54,7 @@ theorem memset_loop (f : Nat → BitVec 64) (p : Perm) (hpr : p.r = true) (hpw :
       iapply IH $$ Hc Hr
       iintro Hr
       iapply K
-      simp only [List.length_cons, List.replicate_succ, bytesAt]
+      simp only [List.length_cons, List.replicate_succ, bytesAt, bytesQ]
       iframe Hb Hr
 
 theorem memset_spec (x f : Nat → BitVec 64) (p : Perm) (hpr : p.r = true) (hpw : p.w = true)

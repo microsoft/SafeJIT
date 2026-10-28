@@ -9,6 +9,7 @@ the points-to is returned under the same name.  Side conditions the tactic
 cannot discharge (the accessed address, alignment) are left as goals.
 -/
 import JuicySteak.Sep.Text
+import JuicySteak.Sep.Bytes
 import JuicySteak.Prog.Tactic
 
 namespace JuicySteak.Sep
@@ -63,6 +64,16 @@ def slRule (tac : TSyntax `tactic) : TacticM Unit := do
     rest := rest ++ (← getGoals)
   setGoals (main ++ rest).toList
 
+/-- Turn a cell hypothesis into a one-byte `ptsN`; whether it was a cell. -/
+def slToPts (hp : TSyntax `ident) : TacticM Bool := do
+  let s ← saveState
+  try
+    evalTactic (← `(tactic| ihave $hp:ident := cell_ptsN1 $$ $hp:ident))
+    return true
+  catch _ =>
+    s.restore
+    return false
+
 syntax "sl_step " ident (" with " ident)? : tactic
 
 elab_rules : tactic
@@ -80,17 +91,21 @@ elab_rules : tactic
       evalTactic (← `(tactic| iintro !> %fl %m))
       evalTactic (← `(tactic| sl_simp))
     | 1, some hp =>
+      let cell ← slToPts hp
       slRule (← `(tactic|
         iapply (wp_text_load $kS (by decide) rfl $hpc rfl ?ha ?hn ?hal (by assumption)) $$ $hc:ident $hp:ident))
       evalTactic (← `(tactic| iintro !> $hp:ident %fl %m %hld))
       evalTactic (← `(tactic| sl_simp))
       evalTactic (← `(tactic| try simp only [hld, Option.getD_some]))
+      if cell then evalTactic (← `(tactic| ihave $hp:ident := ptsN1_cell $$ $hp:ident))
     | 2, some hp =>
+      let cell ← slToPts hp
       slRule (← `(tactic|
         iapply (wp_text_store $kS (by decide) rfl $hpc rfl ?ha ?hn ?hal (by assumption)
           (by assumption)) $$ $hc:ident $hp:ident))
       evalTactic (← `(tactic| iintro !> $hp:ident))
       evalTactic (← `(tactic| sl_simp))
+      if cell then evalTactic (← `(tactic| ihave $hp:ident := ptsN1_cell $$ $hp:ident))
     | _, _ => throwError "sl_step: memory access at {pc} needs `with Hp`"
 
 end JuicySteak.Sep
