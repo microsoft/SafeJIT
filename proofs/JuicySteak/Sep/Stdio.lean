@@ -685,7 +685,7 @@ theorem libc_exit_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 =
   have P := fflush_null_spec (x := z) (f := f) (os := os) (Φ := Φ) (by subst hz; sl_simp <;> exact hx0)
     (by subst hz; sl_simp; bv_omega) (by subst hz; sl_simp; exact hgp) (by subst hz; sl_simp)
   subst hz
-  simp (disch := decide) only [updX_same, updX_ne, BitVec.reduceAnd] at P
+  simp (disch := decide) only [updX_same, updX_ne, BitVec.reduceNot, BitVec.reduceAnd] at P
   ihave HL := slots_mv (b := x 2 + 18446744073709551600#64 - 64) (by bv_omega) $$ HL
   iapply P $$ Hc HL Hos HS
   iintro %os' %x' %⟨hcl, -⟩ - - -
@@ -713,7 +713,7 @@ theorem abort_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpA
   have P := fflush_null_spec (x := z) (f := f) (os := os) (Φ := Φ) (by subst hz; sl_simp <;> exact hx0)
     (by subst hz; sl_simp; bv_omega) (by subst hz; sl_simp; exact hgp) (by subst hz; sl_simp)
   subst hz
-  simp (disch := decide) only [updX_same, updX_ne, BitVec.reduceAnd] at P
+  simp (disch := decide) only [updX_same, updX_ne, BitVec.reduceNot, BitVec.reduceAnd] at P
   ihave HL := slots_mv (b := x 2 + 18446744073709551600#64 - 64) (by bv_omega) $$ HL
   iapply P $$ Hc HL Hos HS
   iintro %os' %x' %⟨hcl, -⟩ - - -
@@ -1118,5 +1118,337 @@ theorem fwrite_spec (hout : OutFd os fd) (hlen : bs.length = (x 11).toNat * (x 1
     (by sl_simp; exact e2) (by sl_simp; exact e9) hs') $$ Hc H0 H1 H2 H3 HL Hos HF HS K
 
 end fwrite
+
+/-! ## Reading regular files -/
+
+/-- `fd` (as loaded by `lw`) is a regular file of `os`. -/
+def FileFd (os : OS) (fd : BitVec 32) : Prop :=
+  ∃ cs off, os.fds (fd.signExtend 64).toNat = some (.file cs off)
+
+/-- `os'` only differs from `os` in the state of descriptor `fd`. -/
+def OnlyFd (os os' : OS) (fd : BitVec 32) : Prop :=
+  os'.fs = os.fs ∧ ∀ j, j ≠ (fd.signExtend 64).toNat → os'.fds j = os.fds j
+
+/-- `os'` only differs from `os` in the offset of the regular file `fd`. -/
+def SeekedFd (os os' : OS) (fd : BitVec 32) : Prop := OnlyFd os os' fd ∧ FileFd os' fd
+
+omit G in
+theorem OnlyFd.refl (os : OS) (fd : BitVec 32) : OnlyFd os os fd := ⟨rfl, fun _ _ => rfl⟩
+
+omit G in
+theorem OnlyFd.trans {os os' os'' : OS} {fd : BitVec 32} (h : OnlyFd os os' fd) (h' : OnlyFd os' os'' fd) :
+    OnlyFd os os'' fd :=
+  ⟨h'.1.trans h.1, fun j hj => (h'.2 j hj).trans (h.2 j hj)⟩
+
+omit G in
+theorem SameFds.seeked {os os' : OS} {fd : BitVec 32} (h : SameFds os os') (hf : FileFd os fd) :
+    SeekedFd os os' fd := by
+  obtain ⟨cs, off, hf⟩ := hf
+  exact ⟨⟨h.2, fun j _ => by rw [h.1]⟩, cs, off, by rw [h.1]; exact hf⟩
+
+omit G in
+theorem SameFds.seeked' {os os' : OS} {fd : BitVec 32} (h : SameFds os os') : OnlyFd os os' fd :=
+  ⟨h.2, fun j _ => by rw [h.1]⟩
+
+omit G in
+theorem SeekedFd.trans {os os' os'' : OS} {fd : BitVec 32} (h : SeekedFd os os' fd)
+    (h' : SeekedFd os' os'' fd) : SeekedFd os os'' fd := ⟨h.1.trans h'.1, h'.2⟩
+
+omit G in
+theorem SeekedFd.refl {os : OS} {fd : BitVec 32} (h : FileFd os fd) : SeekedFd os os fd :=
+  ⟨OnlyFd.refl _ _, h⟩
+
+omit G in
+theorem LseekRes.seeked {os os' : OS} {fd : BitVec 32} {wh : Nat} {o v : BitVec 64}
+    (hf : FileFd os fd) (h : LseekRes os (fd.signExtend 64).toNat wh o v os') : SeekedFd os os' fd := by
+  rcases h with ⟨_, rfl⟩ | ⟨cs, off, _, base, _, _, _, rfl⟩
+  · exact SeekedFd.refl hf
+  · exact ⟨⟨rfl, fun j hj => by simp [Sys.updFd, hj]⟩, cs, (base + o.toInt).toNat, by simp [Sys.updFd]⟩
+
+omit G in
+theorem FileFd.not_out {os : OS} {fd : BitVec 32} (h : FileFd os fd) {s : Nat} :
+    os.fds (fd.signExtend 64).toNat ≠ some (.out s) := by
+  obtain ⟨cs, off, h⟩ := h; rw [h]; simp
+
+section ftell
+variable {x f : Nat → BitVec 64} {os : OS} {fd u af : BitVec 32} {Φ : Byte → IP}
+
+set_option maxHeartbeats 4000000 in
+/-- `ftell(f)` (`4000d238`) on a regular-file stream with nothing pending. -/
+theorem ftell_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpAddr)
+    (hfd : FileFd os fd) :
+    ⊢ textCode -∗ slots (x 2 - 16) 2 -∗ osIs os -∗ errno -∗ fileAt (x 10) fd u af 0 -∗
+      (∀ os' x', ⌜Clobbers x x' callerSaved ∧ SeekedFd os os' fd⌝ -∗ slots (x 2 - 16) 2 -∗
+        osIs os' -∗ errno -∗ fileAt (x 10) fd u af 0 -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x4000d238#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc Hs Hos He ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩ K
+  ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
+  ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
+  sl_step Hc with Hfd
+  sl_step Hc
+  sl_step Hc with H0
+  iterate 7 sl_step Hc
+  sl_step Hc with H1
+  sl_step Hc
+  iapply (syscall_spec _ f Φ) $$ Hc
+  unfold syscallRegs
+  sl_simp
+  obtain ⟨cs, off, hcs⟩ := hfd
+  sl_ecall Hc as Hi htx
+  iapply (wp_sys_lseek htx (by sl_simp) (by sl_simp; exact hcs)) $$ Hi Hos
+  iintro %v %os' %hv Hos
+  sl_simp at hv
+  have hs : SeekedFd os os' fd := hv.seeked ⟨cs, off, hcs⟩
+  sl_simp
+  sl_step Hc
+  sl_simp
+  sl_step Hc
+  sl_regs z hz
+  have P := syscall_ret_spec z f (by subst hz; sl_simp <;> exact hx0) (by subst hz; sl_simp; exact hgp) Φ
+  subst hz
+  simp (disch := decide) only [updX_same, updX_ne, BitVec.reduceNot, BitVec.reduceAnd] at P
+  iapply P $$ Hc He
+  iintro He %x' %⟨hcl, -⟩
+  clear P
+  have hy : Clobbers x x' (1 :: 2 :: 8 :: callerSaved) :=
+    Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
+  have e0 : x' 0 = 0 := (hy 0 (by decide)).trans hx0
+  have e2 : x' 2 = x 2 - 16 := (hcl 2 (by decide)).trans (by sl_simp; bv_omega)
+  have e8 : x' 8 = x 10 := (hcl 8 (by decide)).trans (by sl_simp)
+  sl_step Hc
+  sl_cases hn
+  · sl_step Hc
+    sl_step Hc
+    sl_step Hc with H1
+    sl_step Hc with H0
+    sl_step Hc
+    sl_step Hc
+    iapply K $$ %os' %_ [] [H0 H1] Hos He [Hfd Hu Haf Herr Hpos Hbuf]
+    · ipureintro; exact ⟨by restore_clob hy, hs⟩
+    · iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0
+      iapply slots_succ.2; isplitl [H1]; · iexists _; iexact H1
+      iempintro
+    · file_close
+  sl_step Hc with Hpos
+  sl_step Hc
+  sl_step Hc with H1
+  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  iapply K $$ %os' %_ [] [H0 H1] Hos He [Hfd Hu Haf Herr Hpos Hbuf]
+  · ipureintro; exact ⟨by restore_clob hy, hs⟩
+  · iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0
+    iapply slots_succ.2; isplitl [H1]; · iexists _; iexact H1
+    iempintro
+  · file_close
+
+end ftell
+
+omit G in
+theorem CloseRes.onlyFd {os os' : OS} {fd : BitVec 32} {v : BitVec 64}
+    (h : CloseRes os (fd.signExtend 64).toNat v os') : OnlyFd os os' fd := by
+  rcases h with ⟨_, rfl⟩ | ⟨_, rfl⟩
+  · exact OnlyFd.refl _ _
+  · exact ⟨rfl, fun j hj => by simp [Sys.updFd, hj]⟩
+
+section fseek
+variable {x f : Nat → BitVec 64} {os : OS} {fd u af : BitVec 32} {Φ : Byte → IP}
+
+set_option maxHeartbeats 8000000 in
+/-- `fseek(f, off, whence)` (`4000d1d0`) on a regular-file stream with nothing pending. -/
+theorem fseek_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpAddr)
+    (hfd : FileFd os fd) :
+    ⊢ textCode -∗ slots (x 2 - 80) 10 -∗ osIs os -∗ errno -∗ fileAt (x 10) fd u af 0 -∗
+      (∀ os' x', ⌜Clobbers x x' callerSaved ∧ SeekedFd os os' fd⌝ -∗ slots (x 2 - 80) 10 -∗
+        osIs os' -∗ errno -∗ fileAt (x 10) fd u af 0 -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x4000d1d0#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc Hs Hos He HF K
+  ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 80) (b := x 2 - 32) 6 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
+  ihave ⟨⟨%w1, H1⟩, Hs⟩ := slots_succ.1 $$ Hs
+  ihave ⟨⟨%w2, H2⟩, Hs⟩ := slots_succ.1 $$ Hs
+  ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hs
+  sl_step Hc
+  sl_step Hc with H3
+  sl_step Hc with H2
+  sl_step Hc with H1
+  sl_step Hc with H0
+  iterate 4 sl_step Hc
+  sl_regs z hz
+  have P := flush_buf_spec (x := z) (f := f) (os := os) (fd := fd) (u := u) (af := af) (pos := 0)
+    (Φ := Φ) (by subst hz; sl_simp <;> exact hx0) (by subst hz; sl_simp; bv_omega) (fun h => absurd rfl h)
+  subst hz
+  simp (disch := decide) only [flK, updX_same, updX_ne, BitVec.reduceAnd] at P
+  ihave HL := slots_mv (b := x 2 + 18446744073709551584#64 - 48) (by bv_omega) $$ HL
+  iapply P $$ Hc HL Hos HF
+  iintro %os1 %x1 %⟨hc1, hs1⟩ HL Hos HF
+  have g0 : x1 0 = 0 := (hc1 0 (by decide)).trans (by sl_simp <;> exact hx0)
+  have g2 : x1 2 = x 2 - 32 := (hc1 2 (by decide)).trans (by sl_simp; bv_omega)
+  have g18 : x1 18 = x 10 := (hc1 18 (by decide)).trans (by sl_simp)
+  have hs1' : SeekedFd os os1 fd := hs1.seeked hfd
+  clear P
+  ihave HL := slots_mv (b := x 2 - 80) (by bv_omega) $$ HL
+  ihave HF := fileAt_mv g18.symm $$ HF
+  icases HF with ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
+  sl_step Hc with Hfd
+  iterate 7 sl_step Hc
+  iapply (syscall_spec _ f Φ) $$ Hc
+  unfold syscallRegs
+  sl_simp
+  obtain ⟨cs, off, hcs⟩ := hs1'.2
+  sl_ecall Hc as Hi htx
+  iapply (wp_sys_lseek htx (by sl_simp) (by sl_simp; exact hcs)) $$ Hi Hos
+  iintro %v %os' %hv Hos
+  sl_simp at hv
+  have hs : SeekedFd os os' fd := hs1'.trans (hv.seeked hs1'.2)
+  sl_simp
+  sl_step Hc
+  sl_simp
+  sl_step Hc
+  sl_regs z hz
+  have P := syscall_ret_spec z f (by subst hz; sl_simp <;> exact g0)
+    (by subst hz; sl_simp; exact (hc1 3 (by decide)).trans (by sl_simp; exact hgp)) Φ
+  subst hz
+  simp (disch := decide) only [updX_same, updX_ne, BitVec.reduceNot, BitVec.reduceAnd] at P
+  iapply P $$ Hc He
+  iintro He %x' %⟨hcl, -⟩
+  clear P
+  have hy : Clobbers x x' (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) :=
+    Clobbers.trans (Clobbers.trans (by unfold callerSaved; clobbers) (hc1.mono fun j h => by
+        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
+      (Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
+  have e2 : x' 2 = x 2 - 32 := (hcl 2 (by decide)).trans (by sl_simp; exact g2)
+  have e18 : x' 18 = x 10 := (hcl 18 (by decide)).trans (by sl_simp; exact g18)
+  ihave HF : fileAt (x 10) fd u af 0 $$ [Hfd Hu Haf Herr Hpos Hbuf]
+  · ihave HF : fileAt (x1 18) fd u af 0 $$ [Hfd Hu Haf Herr Hpos Hbuf]
+    · file_close
+    iapply fileAt_mv g18 $$ HF
+  sl_step Hc with H3
+  sl_step Hc with H2
+  sl_step Hc
+  sl_step Hc with H1
+  sl_step Hc with H0
+  iterate 3 sl_step Hc
+  iapply K $$ %os' %_ [] [HL H0 H1 H2 H3] Hos He HF
+  · ipureintro; exact ⟨by restore_clob hy, hs⟩
+  · iapply (slots_split (a := x 2 - 80) (b := x 2 - 32) 6 4 (by bv_omega)).2
+    isplitl [HL]; · iexact HL
+    iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0
+    iapply slots_succ.2; isplitl [H1]; · iexists _; iexact H1
+    iapply slots_succ.2; isplitl [H2]; · iexists _; iexact H2
+    iapply slots_succ.2; isplitl [H3]; · iexists _; iexact H3
+    iempintro
+
+end fseek
+
+section fclose
+variable {x f : Nat → BitVec 64} {os : OS} {fd u af : BitVec 32} {Φ : Byte → IP}
+
+set_option hygiene false in
+/-- `fclose`'s epilogue at `4000d1b8`, handing the stream back to `K`. -/
+macro "fc_ret" : tactic => `(tactic| (
+  sl_step Hc with H1
+  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  iapply K $$ %os' %_ [] [HL H0 H1] Hos He [Hfd Hu Haf Herr Hpos Hbuf]
+  · ipureintro; exact ⟨by restore_clob hy, hs⟩
+  · iapply slots_split (a := x 2 - 64) (b := x 2 - 16) 6 2 (by bv_omega) |>.2
+    isplitl [HL]; · iexact HL
+    iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0
+    iapply slots_succ.2; isplitl [H1]; · iexists _; iexact H1
+    iempintro
+  · iexists _
+    ihave HF : fileAt (x1 8) fd _ af 0 $$ [Hfd Hu Haf Herr Hpos Hbuf]
+    · file_close
+    iapply fileAt_mv g8 $$ HF))
+
+set_option maxHeartbeats 8000000 in
+/-- `fclose(f)` (`4000d15c`) on a stream with nothing pending: close its descriptor. -/
+theorem fclose_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpAddr) :
+    ⊢ textCode -∗ slots (x 2 - 64) 8 -∗ osIs os -∗ errno -∗ fileAt (x 10) fd u af 0 -∗
+      (∀ os' x', ⌜Clobbers x x' callerSaved ∧ OnlyFd os os' fd⌝ -∗ slots (x 2 - 64) 8 -∗
+        osIs os' -∗ errno -∗ (∃ u', fileAt (x 10) fd u' af 0) -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x4000d15c#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc Hs Hos He HF K
+  ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 64) (b := x 2 - 16) 6 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
+  ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
+  sl_step Hc
+  sl_step Hc with H1
+  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have P := flush_buf_spec (x := z) (f := f) (os := os) (fd := fd) (u := u) (af := af) (pos := 0)
+    (Φ := Φ) (by subst hz; sl_simp <;> exact hx0) (by subst hz; sl_simp; bv_omega) (fun h => absurd rfl h)
+  subst hz
+  simp (disch := decide) only [flK, updX_same, updX_ne, BitVec.reduceAnd] at P
+  ihave HL := slots_mv (b := x 2 + 18446744073709551600#64 - 48) (by bv_omega) $$ HL
+  iapply P $$ Hc HL Hos HF
+  iintro %os1 %x1 %⟨hc1, hs1⟩ HL Hos HF
+  have g0 : x1 0 = 0 := (hc1 0 (by decide)).trans (by sl_simp <;> exact hx0)
+  have g8 : x1 8 = x 10 := (hc1 8 (by decide)).trans (by sl_simp)
+  clear P
+  ihave HL := slots_mv (b := x 2 - 64) (by bv_omega) $$ HL
+  ihave HF := fileAt_mv g8.symm $$ HF
+  icases HF with ⟨%hfp, Hfd, Hu, Haf, ⟨%we, Herr⟩, Hpos, Hbuf⟩
+  sl_step Hc with Hfd
+  iterate 7 sl_step Hc
+  iapply (syscall_spec _ f Φ) $$ Hc
+  unfold syscallRegs
+  sl_simp
+  sl_ecall Hc as Hi htx
+  iapply (wp_sys_close htx (by sl_simp)) $$ Hi Hos
+  iintro %v %os' %hv Hos
+  sl_simp at hv
+  have hs : OnlyFd os os' fd := (hs1.seeked' : OnlyFd os os1 fd).trans hv.onlyFd
+  sl_simp
+  sl_step Hc
+  sl_simp
+  sl_step Hc
+  sl_regs z hz
+  have P := syscall_ret_spec z f (by subst hz; sl_simp <;> exact g0)
+    (by subst hz; sl_simp; exact (hc1 3 (by decide)).trans (by sl_simp; exact hgp)) Φ
+  subst hz
+  simp (disch := decide) only [updX_same, updX_ne, BitVec.reduceNot, BitVec.reduceAnd] at P
+  iapply P $$ Hc He
+  iintro He %x' %⟨hcl, -⟩
+  clear P
+  have hy : Clobbers x x' (1 :: 2 :: 8 :: callerSaved) :=
+    Clobbers.trans (Clobbers.trans (by unfold callerSaved; clobbers) (hc1.mono fun j h => by
+        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
+      (Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
+  have e2 : x' 2 = x 2 - 16 := (hcl 2 (by decide)).trans (by sl_simp; exact (hc1 2 (by decide)).trans (by sl_simp; bv_omega))
+  have e8 : x' 8 = x1 8 := (hcl 8 (by decide)).trans (by sl_simp)
+  iterate 4 sl_step Hc
+  sl_cases hb
+  · sl_step Hc
+    sl_cases hn
+    · sl_step Hc
+      sl_step Hc
+      fc_ret
+    sl_step Hc with Herr
+    sl_step Hc
+    sl_step Hc
+    fc_ret
+  sl_step Hc with Hu
+  sl_step Hc
+  sl_cases hn
+  · sl_step Hc
+    sl_step Hc
+    fc_ret
+  sl_step Hc with Herr
+  sl_step Hc
+  sl_step Hc
+  fc_ret
+
+end fclose
 
 end JuicySteak.Sep
