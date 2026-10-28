@@ -3522,4 +3522,522 @@ theorem p_bf14 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64} {W : BitVe
 end parse3
 
 
+omit G in
+theorem pw_star {fs t : List Byte} {q : Nat} (hf : (pflags t false false).2.2 = fs.drop q) (hq : q < fs.length)
+    (h : (fs ++ [0]).getD q 0 = 42) : pw t = (true, 0, fs.drop (q + 1)) := by
+  simp only [pw]; rw [hf, drop_cons0 hq, h]; rfl
+
+omit G in
+theorem pw_num {fs t : List Byte} {q : Nat} (hf : (pflags t false false).2.2 = fs.drop q) (hq : q ≤ fs.length)
+    (h : (fs ++ [0]).getD q 0 ≠ 42) : pw t = (false, pnum (fs.drop q) 0) := by
+  simp only [pw]; rw [hf]
+  rcases Nat.lt_or_eq_of_le hq with hl | hl
+  · rw [drop_cons0 hl]; simp only; rw [if_neg h]
+  · subst hl; simp [pnum]
+
+section parse4
+variable {x : Nat → BitVec 64} {dqf : DFrac} {pf : Perm} {dqa : DFrac} {pa : Perm}
+  {args : List (BitVec 64)} {Φ : Byte → IP}
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `bf04`: store a numeric width. -/
+theorem p_bf04 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
+    (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0) (hpf : pf.r = true) (hpa : pa.r = true) :
+    ⊢ textCode -∗ ∀ q y (v : Nat) l z W0, ⌜FRegs x y i k ∧ y 0 = 0 ∧ y 13 = ((fs ++ [0]).getD q 0).setWidth 64 ∧
+      y 15 = x 11 + BitVec.ofNat 64 q ∧ y 12 = BitVec.ofNat 64 v ∧ fs.drop q = (pw t).2.2 ∧ (pw t).1 = false ∧
+      q ≤ fs.length ∧ 0 ∉ fs ∧ k + (parseDir t).valSlot ≤ args.length⌝ -∗
+      fSpec (x 2 - 128) l z W0 0xffffffff#32 -∗
+      parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
+        (BitVec.ofNat 64 v) ((parseDir t).precVA (args.drop k)) -∗
+      bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
+      WP (AExpr.run ⟨0x4000bf04#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc %q %y %v %l %z %W0 %⟨hR, hy0, h13, h15, h12, hw, hws, hq, h0, hna⟩ HS K HB HA
+  have h2 : y 2 = x 2 - 128 := hR.2.1
+  have h18 : y 18 = x 12 + BitVec.ofNat 64 (8 * k) := hR.2.2.2.1
+  have hal1 : (x 2 - 128 + 8).toNat % 4 = 0 := by bv_omega
+  have hal2 : (x 2 - 128 + 8 + 8).toNat % 8 = 0 := by bv_omega
+  icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
+  sl_step Hc with Hl
+  sl_step Hc
+  sl_step Hc with Hw
+  sl_step Hc
+  iapply (p_bf14 (x := x) (fs := fs) (t := t) (i := i) (k := k) (dqf := dqf) (pf := pf) (dqa := dqa)
+    (pa := pa) (args := args) (Φ := Φ) hsp hap hpf hpa) $$ Hc %q %_ %l %z [] [H0 Hl Hz Hw Hp H20 H32] K HB HA
+  · ipureintro
+    refine ⟨hR.upd' (by fregs), ?_, ?_, ?_, ?_, hw, hq, h0, hna⟩ <;>
+      simp (disch := decide) only [updX_ne, updX_same]
+    · exact hy0
+    · exact h13
+    · exact h15
+    · rw [h18, hws]; simp
+  · rw [h12]
+    isplitl [H0]; · iexact H0
+    isplitl [Hl Hz Hw]
+    · isplitl [Hl]; · iexact Hl
+      isplitl [Hz]; · iexact Hz
+      iexact Hw
+    isplitl [Hp]; · iexact Hp
+    isplitl [H20]; · iexact H20
+    iexact H32
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `bff4`: store a `*` width. -/
+theorem p_bff4 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
+    (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0) (hpf : pf.r = true) (hpa : pa.r = true) :
+    ⊢ textCode -∗ ∀ q y l z W0, ⌜FRegs x y i k ∧ y 0 = 0 ∧ (fs ++ [0]).getD q 0 = 42 ∧
+      y 15 = x 11 + BitVec.ofNat 64 q ∧ y 8 = x 12 + BitVec.ofNat 64 (8 * (k + 1)) ∧
+      fs.drop (q + 1) = (pw t).2.2 ∧ (pw t).1 = true ∧
+      q < fs.length ∧ 0 ∉ fs ∧ k + (parseDir t).valSlot ≤ args.length⌝ -∗
+      fSpec (x 2 - 128) l z W0 0xffffffff#32 -∗
+      parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
+        (y 14) ((parseDir t).precVA (args.drop k)) -∗
+      bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
+      WP (AExpr.run ⟨0x4000bff4#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc %q %y %l %z %W0 %⟨hR, hy0, hb, h15, h8, hw, hws, hq, h0, hna⟩ HS K HB HA
+  have h2 : y 2 = x 2 - 128 := hR.2.1
+  have hal2 : (x 2 - 128 + 8 + 8).toNat % 8 = 0 := by bv_omega
+  have hadr : y 15 + 1#64 = x 11 + BitVec.ofNat 64 (q + 1) := by rw [h15]; bv_omega
+  ihave ⟨Hb, Hw⟩ := bytesQ_read (fs ++ [0]) (q + 1) (x 11) (by simp; omega) $$ HB
+  sl_step Hc with Hb
+  ihave HB := Hw $$ Hb
+  icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
+  sl_step Hc with Hw
+  sl_step Hc
+  sl_step Hc
+  iapply (p_bf14 (x := x) (fs := fs) (t := t) (i := i) (k := k) (dqf := dqf) (pf := pf) (dqa := dqa)
+    (pa := pa) (args := args) (Φ := Φ) hsp hap hpf hpa) $$ Hc %(q + 1) %_ %l %z [] [H0 Hl Hz Hw Hp H20 H32] K HB HA
+  · ipureintro
+    refine ⟨hR.upd' (by fregs), ?_, ?_, ?_, ?_, hw, by omega, h0, hna⟩ <;>
+      simp (disch := decide) only [updX_ne, updX_same]
+    all_goals first | exact hy0 | rfl | (rw [h15]; bv_omega) | (rw [h8, hws]; rfl)
+  · isplitl [H0]; · iexact H0
+    isplitl [Hl Hz Hw]
+    · isplitl [Hl]; · iexact Hl
+      isplitl [Hz]; · iexact Hz
+      iexact Hw
+    isplitl [Hp]; · iexact Hp
+    isplitl [H20]; · iexact H20
+    iexact H32
+
+end parse4
+
+
+omit G in
+theorem pd_wlit (t : List Byte) : (parseDir t).wlit = (pw t).2.1 := by
+  simp only [parseDir]; split <;> rfl
+
+section parse5
+variable {x : Nat → BitVec 64} {dqf : DFrac} {pf : Perm} {dqa : DFrac} {pa : Perm}
+  {args : List (BitVec 64)} {Φ : Byte → IP}
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `bebc`: the width. -/
+theorem p_bebc {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
+    (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0) (hpf : pf.r = true) (hpa : pa.r = true) :
+    ⊢ textCode -∗ ∀ q y l z W0, ⌜FRegs x y i k ∧ y 0 = 0 ∧ y 13 = ((fs ++ [0]).getD q 0).setWidth 64 ∧
+      y 15 = x 11 + BitVec.ofNat 64 q ∧ (pflags t false false).2.2 = fs.drop q ∧
+      q ≤ fs.length ∧ 0 ∉ fs ∧ k + (parseDir t).valSlot ≤ args.length⌝ -∗
+      fSpec (x 2 - 128) l z W0 0xffffffff#32 -∗
+      parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
+        ((parseDir t).widthA (args.drop k)) ((parseDir t).precVA (args.drop k)) -∗
+      bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
+      WP (AExpr.run ⟨0x4000bebc#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc %q %y %l %z %W0 %⟨hR, hy0, h13, h15, hf, hq, h0, hna⟩ HS K HB HA
+  have h2 : y 2 = x 2 - 128 := hR.2.1
+  have h18 : y 18 = x 12 + BitVec.ofNat 64 (8 * k) := hR.2.2.2.1
+  have h24 : y 24 = 0xcccccc1#64 := hR.2.2.2.2.2.2.2.2.2
+  sl_step Hc; sl_step Hc
+  sl_cases hst
+  · have hb : (fs ++ [0]).getD q 0 = 42 := setWidth_byte_inj' (by rw [← h13, hst]; rfl)
+    have hq0 := fz_lt hq (by rw [hb]; decide)
+    have hpw := pw_star hf hq0 hb
+    have hws : (pw t).1 = true := by rw [hpw]
+    have hw : fs.drop (q + 1) = (pw t).2.2 := by rw [hpw]
+    have hka : k < args.length := by
+      have : (parseDir t).valSlot ≥ 1 := by simp only [Dir.valSlot, pd_wstar, hws, if_true]; split <;> omega
+      omega
+    have hW : (parseDir t).widthA (args.drop k) =
+        let w := (args.getD k 0).extractLsb' 0 32
+        BitVec.signExtend 64 (if w.slt 0 then (if w = 0x80000000#32 then 0x7fffffff#32 else -w) else w) := by
+      simp only [Dir.widthA, pd_wstar, hws, Dir.argW, if_true]; rw [getD_drop', Nat.add_zero]
+    rw [hW]
+    ihave ⟨Hv, HAw⟩ := argsAt_get args k (x 12) hka $$ HA
+    rw [← h18]
+    have hal : (y 18).toNat % 4 = 0 := by rw [h18]; bv_omega
+    ihave ⟨Hlo, Hhi⟩ := (ptsN_8_split _).1 $$ Hv
+    sl_step Hc with Hlo
+    ihave HA := HAw $$ [Hlo Hhi]
+    · iapply (ptsN_8_split _).2; isplitl [Hlo]; · iexact Hlo
+      iexact Hhi
+    iterate 2 sl_step Hc
+    have hal1 : (x 2 - 128 + 8).toNat % 4 = 0 := by bv_omega
+    have hpre : ∀ (y' : Nat → BitVec 64), (∀ j, j ∉ callerSaved → j ≠ 8 → j ≠ 25 → y' j = y j) →
+        y' 15 = y 15 → y' 8 = y 18 + 8#64 →
+        FRegs x y' i k ∧ y' 0 = 0 ∧ (fs ++ [0]).getD q 0 = 42 ∧ y' 15 = x 11 + BitVec.ofNat 64 q ∧
+        y' 8 = x 12 + BitVec.ofNat 64 (8 * (k + 1)) ∧ fs.drop (q + 1) = (pw t).2.2 ∧ (pw t).1 = true ∧
+        q < fs.length ∧ 0 ∉ fs ∧ k + (parseDir t).valSlot ≤ args.length := fun y' hy' h15' h8' =>
+      ⟨hR.upd' hy', (hy' 0 (by decide) (by decide) (by decide)).trans hy0, hb, h15'.trans h15,
+        by rw [h8', h18, BitVec.add_assoc]; congr 1; apply BitVec.eq_of_toNat_eq; simp; omega,
+        hw, hws, hq0, h0, hna⟩
+    icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
+    sl_cases hneg
+    · sl_step Hc
+      sl_step Hc with Hl
+      iterate 2 sl_step Hc
+      sl_cases hmin
+      · iterate 3 sl_step Hc
+        sl_regs y1 hy1
+        rw [show (let w := (args.getD k 0).extractLsb' 0 32
+            BitVec.signExtend 64 (if w.slt 0 then (if w = 0x80000000#32 then 0x7fffffff#32 else -w) else w)) =
+            y1 14 by
+          rw [← hy1]; sl_simp; revert hmin; generalize args.getD k 0 = A; intro h; bv_decide]
+        iapply (p_bff4 (x := x) (fs := fs) (t := t) (i := i) (k := k) (dqf := dqf) (pf := pf) (dqa := dqa)
+          (pa := pa) (args := args) (Φ := Φ) hsp hap hpf hpa) $$ Hc %q %y1 %_ %z %_ [] [H0 Hl Hz Hw Hp H20 H32] K HB HA
+        · ipureintro; exact hpre y1 (by rw [← hy1]; fregs) (by rw [← hy1]; sl_simp) (by rw [← hy1]; sl_simp)
+        · isplitl [H0]; · iexact H0
+          isplitl [Hl Hz Hw]
+          · isplitl [Hl]; · iexact Hl
+            isplitl [Hz]; · iexact Hz
+            iexact Hw
+          isplitl [Hp]; · iexact Hp
+          isplitl [H20]; · iexact H20
+          iexact H32
+      · iterate 3 sl_step Hc
+        sl_regs y1 hy1
+        rw [show (let w := (args.getD k 0).extractLsb' 0 32
+            BitVec.signExtend 64 (if w.slt 0 then (if w = 0x80000000#32 then 0x7fffffff#32 else -w) else w)) =
+            y1 14 by
+          rw [← hy1]; sl_simp; revert hmin hneg; generalize args.getD k 0 = A; intro h1 h2; bv_decide]
+        iapply (p_bff4 (x := x) (fs := fs) (t := t) (i := i) (k := k) (dqf := dqf) (pf := pf) (dqa := dqa)
+          (pa := pa) (args := args) (Φ := Φ) hsp hap hpf hpa) $$ Hc %q %y1 %_ %z %_ [] [H0 Hl Hz Hw Hp H20 H32] K HB HA
+        · ipureintro; exact hpre y1 (by rw [← hy1]; fregs) (by rw [← hy1]; sl_simp) (by rw [← hy1]; sl_simp)
+        · isplitl [H0]; · iexact H0
+          isplitl [Hl Hz Hw]
+          · isplitl [Hl]; · iexact Hl
+            isplitl [Hz]; · iexact Hz
+            iexact Hw
+          isplitl [Hp]; · iexact Hp
+          isplitl [H20]; · iexact H20
+          iexact H32
+    · sl_step Hc with Hl
+      sl_regs y1 hy1
+      rw [show (let w := (args.getD k 0).extractLsb' 0 32
+          BitVec.signExtend 64 (if w.slt 0 then (if w = 0x80000000#32 then 0x7fffffff#32 else -w) else w)) =
+          y1 14 by
+        rw [← hy1]; sl_simp; revert hneg; generalize args.getD k 0 = A; intro h; bv_decide]
+      iapply (p_bff4 (x := x) (fs := fs) (t := t) (i := i) (k := k) (dqf := dqf) (pf := pf) (dqa := dqa)
+        (pa := pa) (args := args) (Φ := Φ) hsp hap hpf hpa) $$ Hc %q %y1 %l %z %_ [] [H0 Hl Hz Hw Hp H20 H32] K HB HA
+      · ipureintro; exact hpre y1 (by rw [← hy1]; fregs) (by rw [← hy1]; sl_simp) (by rw [← hy1]; sl_simp)
+      · isplitl [H0]; · iexact H0
+        isplitl [Hl Hz Hw]
+        · isplitl [Hl]; · iexact Hl
+          isplitl [Hz]; · iexact Hz
+          iexact Hw
+        isplitl [Hp]; · iexact Hp
+        isplitl [H20]; · iexact H20
+        iexact H32
+  · have hb : (fs ++ [0]).getD q 0 ≠ 42 := fun e => hst (by rw [h13, e]; rfl)
+    have hpw := pw_num hf hq hb
+    have hW : (parseDir t).widthA (args.drop k) = BitVec.ofNat 64 (pnum (fs.drop q) 0).1 := by
+      simp only [Dir.widthA, pd_wstar, pd_wlit, hpw]; rfl
+    have hws : (pw t).1 = false := by rw [hpw]
+    have hw : ∀ q', (pnum (fs.drop q) 0).2 = fs.drop q' → fs.drop q' = (pw t).2.2 := fun q' h => by
+      rw [hpw, ← h]
+    rw [hW]
+    iterate 6 sl_step Hc
+    sl_cases hnd
+    · have hd' : ¬ IsDig ((fs ++ [0]).getD q 0) := fun h => (dig_cond _).2 h (by rw [h13] at hnd; exact hnd)
+      have hT := pnum_step (fs := fs) (q := q) hq 0
+      rw [if_neg hd'] at hT
+      rw [hT]
+      iapply (p_bf04 (x := x) (fs := fs) (t := t) (i := i) (k := k) (dqf := dqf) (pf := pf) (dqa := dqa)
+        (pa := pa) (args := args) (Φ := Φ) hsp hap hpf hpa) $$ Hc %q %_ %0 %l %z %W0 [] HS K HB HA
+      ipureintro
+      refine ⟨hR.upd' (by fregs), ?_, ?_, ?_, ?_, hw q (by rw [hT]), hws, hq, h0, hna⟩ <;>
+        simp (disch := decide) only [updX_ne, updX_same]
+      all_goals first | exact hy0 | exact h13 | exact h15 | rfl
+    · have hd : IsDig ((fs ++ [0]).getD q 0) := (dig_cond _).1 (by rw [h13] at hnd; exact hnd)
+      have hq0 : q < fs.length := fz_lt hq (fun e => by rw [e] at hd; exact absurd hd (by decide))
+      sl_regs y1 hy1
+      iapply (p_wnum (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) (fs := fs) (g := g) (y0 := y1)
+        (pnum (fs.drop q) 0) hpf (fs.length - q) q 0 y1 rfl hq0 hd (fun _ _ => rfl)
+        (by rw [← hy1]; sl_simp; try exact hy0) (by rw [← hy1]; sl_simp) (by rw [← hy1]; sl_simp; exact h24)
+        (by rw [← hy1]; sl_simp; exact h15) (by rw [← hy1]; sl_simp; rw [h13]; exact dig_sub _ hd)
+        (by rw [← hy1]; sl_simp; rfl) (by omega) rfl) $$ Hc HB [HS K HA]
+      iintro %q' %v %y' %⟨hq', hcl, h13', h15', h12', hv', hT⟩ HB
+      rw [hT]
+      iapply (p_bf04 (x := x) (fs := fs) (t := t) (i := i) (k := k) (dqf := dqf) (pf := pf) (dqa := dqa)
+        (pa := pa) (args := args) (Φ := Φ) hsp hap hpf hpa) $$ Hc %q' %y' %v %l %z %W0 [] HS K HB HA
+      ipureintro
+      refine ⟨hR.upd' (fun j hj _ _ => ?_), ?_, h13', h15', h12', hw q' (by rw [hT]), hws, hq', h0, hna⟩
+      · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+        rw [hcl j (by simp only [List.mem_cons, List.not_mem_nil, _root_.or_false]; omega), ← hy1]
+        simp (disch := omega) only [updX_ne]
+      · rw [hcl 0 (by decide), ← hy1]; sl_simp; try exact hy0
+
+end parse5
+
+
+omit G in
+theorem pflags_rest : ∀ (s : List Byte) (l z : Bool), (pflags s l z).2.2 = (pflags s false false).2.2
+  | [], _, _ => rfl
+  | c :: t, l, z => by
+    simp only [pflags]
+    split
+    · rw [pflags_rest t true z, pflags_rest t true false]
+    · split
+      · rw [pflags_rest t l true, pflags_rest t false true]
+      · rfl
+
+omit G in
+theorem pflags_step {fs : List Byte} {q : Nat} (hq : q ≤ fs.length) :
+    (pflags (fs.drop q) false false).2.2 = if (fs ++ [0]).getD q 0 = 45 ∨ (fs ++ [0]).getD q 0 = 48 then
+      (pflags (fs.drop (q + 1)) false false).2.2 else fs.drop q := by
+  rcases Nat.lt_or_eq_of_le hq with h | h
+  · rw [drop_cons0 h]
+    by_cases h45 : (fs ++ [0]).getD q 0 = 45
+    · simp only [pflags, h45, if_true, true_or]; rw [pflags_rest]
+    · by_cases h48 : (fs ++ [0]).getD q 0 = 48
+      · simp only [pflags, h48, if_true, or_true]; rw [if_neg (by decide), pflags_rest]
+      · simp only [pflags]; rw [if_neg h45, if_neg h48, if_neg (fun h => h.elim h45 h48)]
+  · subst h; rw [cstr_getD_len]; simp [pflags]
+
+section parse6
+variable {x : Nat → BitVec 64} {dqf : DFrac} {pf : Perm} {Φ : Byte → IP}
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- The flag loop `be98`–`bea8`. -/
+theorem p_flags {fs : List Byte} {i k : Nat} {g : Nat → BitVec 64} (R : List Byte) (hpf : pf.r = true)
+    (h0 : 0 ∉ fs) :
+    ∀ d q (y : Nat → BitVec 64), fs.length - q = d → q ≤ fs.length → FRegs x y i k → y 0 = 0 →
+      y 14 = 45#64 → y 15 = x 11 + BitVec.ofNat 64 q → (pflags (fs.drop q) false false).2.2 = R →
+      ⊢ textCode -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
+        (∀ q y, ⌜FRegs x y i k ∧ y 0 = 0 ∧ y 13 = ((fs ++ [0]).getD q 0).setWidth 64 ∧
+          y 15 = x 11 + BitVec.ofNat 64 q ∧ R = fs.drop q ∧ q ≤ fs.length⌝ -∗
+          bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨0x4000beac#64, y, g⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨0x4000be98#64, y, g⟩) {{ Φ }}
+  | d, q, y, hd, hq, hR, hy0, h14, h15, hT => by
+    iintro #Hc HB K
+    have h22 : y 22 = 48#64 := hR.2.2.2.2.2.2.2.1
+    have hadr : y 15 + 0#64 = x 11 + BitVec.ofNat 64 q := by rw [h15]; bv_omega
+    ihave ⟨Hb, Hw⟩ := bytesQ_read (fs ++ [0]) q (x 11) (by simp; omega) $$ HB
+    sl_step Hc with Hb
+    ihave HB := Hw $$ Hb
+    rw [pflags_step hq] at hT
+    sl_step Hc
+    sl_cases h45
+    · have h45' : (fs ++ [0]).getD q 0 ≠ 45 := fun e => h45 (by rw [e, h14]; rfl)
+      sl_step Hc
+      sl_cases h48
+      · have h48' : (fs ++ [0]).getD q 0 ≠ 48 := fun e => h48 (by rw [e, h22]; rfl)
+        rw [if_neg (fun h => h.elim h45' h48')] at hT
+        iapply K $$ %q %_ [] HB
+        ipureintro
+        refine ⟨hR.upd' (by fregs), ?_, ?_, ?_, hT.symm, hq⟩ <;> simp (disch := decide) only [updX_ne, updX_same]
+        all_goals first | exact hy0 | rfl | exact h15
+      · have h48' : (fs ++ [0]).getD q 0 = 48 := setWidth_byte_inj' (by rw [Classical.not_not.1 h48, h22]; rfl)
+        rw [if_pos (Or.inr h48')] at hT
+        have hq0 := fz_lt hq (by rw [h48']; decide)
+        iterate 2 sl_step Hc
+        iapply (p_flags R hpf h0 (fs.length - (q + 1)) (q + 1) _ rfl (by omega) (hR.upd' (by fregs))
+          (by sl_simp; try exact hy0) (by sl_simp; exact h14) (by sl_simp; rw [h15]; bv_omega) hT) $$ Hc HB K
+    · have h45' : (fs ++ [0]).getD q 0 = 45 := setWidth_byte_inj' (by rw [Classical.not_not.1 h45, h14]; rfl)
+      rw [if_pos (Or.inl h45')] at hT
+      have hq0 := fz_lt hq (by rw [h45']; decide)
+      iterate 3 sl_step Hc
+      iapply (p_flags R hpf h0 (fs.length - (q + 1)) (q + 1) _ rfl (by omega) (hR.upd' (by fregs))
+        (by sl_simp; try exact hy0) (by sl_simp; exact h14) (by sl_simp; rw [h15]; bv_omega) hT) $$ Hc HB K
+  termination_by d _ => d
+
+end parse6
+
+
+theorem slots5_open (sp : Addr) :
+    slots sp 5 ⊢ word8 sp ∗ word8 (sp + 8) ∗ word8 (sp + 8 + 8) ∗ word8 (sp + 8 + 16) ∗ word8 (sp + 32) := by
+  simp only [slots]
+  iintro ⟨H0, H1, H2, H3, H4, -⟩
+  isplitl [H0]; · iexact H0
+  isplitl [H1]; · iexact H1
+  isplitl [H2]; · iexact H2
+  isplitl [H3]; · rw [show sp + 8 + 16 = sp + 8 + 8 + 8 by bv_omega]; iexact H3
+  rw [show sp + 32 = sp + 8 + 8 + 8 + 8 by bv_omega]; iexact H4
+
+theorem fSpec_init (sp : Addr) (a b : BitVec 64) (p : BitVec 32) :
+    word8 sp ∗ ptsN (sp + 8) (.own 1) rwPerm 8 a ∗ ptsN (sp + 8 + 8) (.own 1) rwPerm 8 b ∗
+      ptsN (sp + 8 + 16) (.own 1) rwPerm 4 p ∗ word4 (sp + 8 + 16 + 4) ∗ word8 (sp + 32) ⊢
+    fSpec sp (a.extractLsb' 0 32) (a.extractLsb' 32 32) b p := by
+  iintro ⟨H0, H8, H16, Hp, Hq, H32⟩
+  ihave ⟨Hl, Hz⟩ := (ptsN_8_split a).1 $$ H8
+  isplitl [H0]; · iexact H0
+  isplitl [Hl Hz H16]
+  · isplitl [Hl]; · iexact Hl
+    isplitl [Hz]; · iexact Hz
+    iexact H16
+  isplitl [Hp]; · iexact Hp
+  isplitl [Hq]; · rw [show sp + 8 + 20 = sp + 8 + 16 + 4 by bv_omega]; iexact Hq
+  iexact H32
+
+section parse7
+variable {x : Nat → BitVec 64} {dqf : DFrac} {pf : Perm} {dqa : DFrac} {pa : Perm}
+  {args : List (BitVec 64)} {Φ : Byte → IP}
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `beb4`: store the `left` flag. -/
+theorem p_beb4 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
+    (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0) (hpf : pf.r = true) (hpa : pa.r = true) :
+    ⊢ textCode -∗ ∀ q y l z W0, ⌜FRegs x y i k ∧ y 0 = 0 ∧ y 13 = ((fs ++ [0]).getD q 0).setWidth 64 ∧
+      y 15 = x 11 + BitVec.ofNat 64 q ∧ (pflags t false false).2.2 = fs.drop q ∧
+      q ≤ fs.length ∧ 0 ∉ fs ∧ k + (parseDir t).valSlot ≤ args.length⌝ -∗
+      fSpec (x 2 - 128) l z W0 0xffffffff#32 -∗
+      parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
+        ((parseDir t).widthA (args.drop k)) ((parseDir t).precVA (args.drop k)) -∗
+      bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
+      WP (AExpr.run ⟨0x4000beb4#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc %q %y %l %z %W0 %hP HS K HB HA
+  have h2 : y 2 = x 2 - 128 := hP.1.2.1
+  sl_step Hc
+  sl_cases ha
+  · iapply (p_bebc (x:=x) (fs:=fs) (t:=t) (i:=i) (k:=k) (dqf:=dqf) (pf:=pf) (dqa:=dqa) (pa:=pa) (args:=args) (Φ:=Φ)
+      hsp hap hpf hpa) $$ Hc %q %y %l %z %W0 %hP HS K HB HA
+  · icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
+    have : (x 2 - 128 + 8).toNat % 4 = 0 := by bv_omega
+    sl_step Hc with Hl
+    iapply (p_bebc (x:=x) (fs:=fs) (t:=t) (i:=i) (k:=k) (dqf:=dqf) (pf:=pf) (dqa:=dqa) (pa:=pa) (args:=args) (Φ:=Φ)
+      hsp hap hpf hpa) $$ Hc %q %y %_ %z %W0 %hP [H0 Hl Hz Hw Hp H20 H32] K HB HA
+    isplitl [H0]; · iexact H0
+    isplitl [Hl Hz Hw]
+    · isplitl [Hl]; · iexact Hl
+      isplitl [Hz]; · iexact Hz
+      iexact Hw
+    isplitl [Hp]; · iexact Hp
+    isplitl [H20]; · iexact H20
+    iexact H32
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `beac`: store the `zero` flag. -/
+theorem p_beac {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
+    (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0) (hpf : pf.r = true) (hpa : pa.r = true) :
+    ⊢ textCode -∗ ∀ q y l z W0, ⌜FRegs x y i k ∧ y 0 = 0 ∧ y 13 = ((fs ++ [0]).getD q 0).setWidth 64 ∧
+      y 15 = x 11 + BitVec.ofNat 64 q ∧ (pflags t false false).2.2 = fs.drop q ∧
+      q ≤ fs.length ∧ 0 ∉ fs ∧ k + (parseDir t).valSlot ≤ args.length⌝ -∗
+      fSpec (x 2 - 128) l z W0 0xffffffff#32 -∗
+      parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
+        ((parseDir t).widthA (args.drop k)) ((parseDir t).precVA (args.drop k)) -∗
+      bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
+      WP (AExpr.run ⟨0x4000beac#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc %q %y %l %z %W0 %hP HS K HB HA
+  have h2 : y 2 = x 2 - 128 := hP.1.2.1
+  sl_step Hc
+  sl_cases ha
+  · iapply (p_beb4 (x:=x) (fs:=fs) (t:=t) (i:=i) (k:=k) (dqf:=dqf) (pf:=pf) (dqa:=dqa) (pa:=pa) (args:=args) (Φ:=Φ)
+      hsp hap hpf hpa) $$ Hc %q %y %l %z %W0 %hP HS K HB HA
+  · icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
+    have : (x 2 - 128 + 8 + 4).toNat % 4 = 0 := by bv_omega
+    sl_step Hc with Hz
+    iapply (p_beb4 (x:=x) (fs:=fs) (t:=t) (i:=i) (k:=k) (dqf:=dqf) (pf:=pf) (dqa:=dqa) (pa:=pa) (args:=args) (Φ:=Φ)
+      hsp hap hpf hpa) $$ Hc %q %y %l %_ %W0 %hP [H0 Hl Hz Hw Hp H20 H32] K HB HA
+    isplitl [H0]; · iexact H0
+    isplitl [Hl Hz Hw]
+    · isplitl [Hl]; · iexact Hl
+      isplitl [Hz]; · iexact Hz
+      iexact Hw
+    isplitl [Hp]; · iexact Hp
+    isplitl [H20]; · iexact H20
+    iexact H32
+
+end parse7
+
+
+section parse8
+variable {x : Nat → BitVec 64} {dqf : DFrac} {pf : Perm} {dqa : DFrac} {pa : Perm}
+  {args : List (BitVec 64)} {Φ : Byte → IP}
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `be68`: parse a directive. -/
+theorem p_be68 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
+    (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0) (hpf : pf.r = true) (hpa : pa.r = true) :
+    ⊢ textCode -∗ ∀ y, ⌜FRegs x y i k ∧ y 0 = 0 ∧ i < fs.length ∧ t = fs.drop (i + 1) ∧ 0 ∉ fs ∧
+      k + (parseDir t).valSlot ≤ args.length⌝ -∗
+      slots (x 2 - 128) 5 -∗
+      parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
+        ((parseDir t).widthA (args.drop k)) ((parseDir t).precVA (args.drop k)) -∗
+      bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
+      WP (AExpr.run ⟨0x4000be68#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc %y %⟨hR, hy0, hi, ht, h0, hna⟩ HS K HB HA
+  have h2 : y 2 = x 2 - 128 := hR.2.1
+  have h20 : y 20 = 0xffffffffffffffff#64 := hR.2.2.2.2.2.1
+  have h23 : y 23 = x 11 + BitVec.ofNat 64 i := hR.2.2.2.2.2.2.2.2.1
+  have hadr : y 23 + 1#64 = x 11 + BitVec.ofNat 64 (i + 1) := by rw [h23]; bv_omega
+  ihave ⟨Hb, Hw⟩ := bytesQ_read (fs ++ [0]) (i + 1) (x 11) (by simp; omega) $$ HB
+  sl_step Hc with Hb
+  ihave HB := Hw $$ Hb
+  ihave ⟨H0, ⟨%a, H8⟩, ⟨%b, H16⟩, ⟨%c, H24⟩, H32⟩ := slots5_open _ $$ HS
+  have : (x 2 - 128 + 8).toNat % 8 = 0 := by bv_omega
+  have : (x 2 - 128 + 8 + 8).toNat % 8 = 0 := by bv_omega
+  have : (x 2 - 128 + 8 + 16).toNat % 4 = 0 := by bv_omega
+  sl_step Hc with H8
+  sl_step Hc with H16
+  ihave ⟨Hlo, Hhi⟩ := (ptsN_8_split _).1 $$ H24
+  sl_step Hc with Hlo
+  ihave HS := fSpec_init _ _ _ _ $$ [H0 H8 H16 Hlo Hhi H32]
+  · isplitl [H0]; · iexact H0
+    isplitl [H8]; · iexact H8
+    isplitl [H16]; · iexact H16
+    isplitl [Hlo]; · iexact Hlo
+    isplitl [Hhi]; · iexists _; iexact Hhi
+    iexact H32
+  rw [h20, show BitVec.extractLsb' 0 32 0xffffffffffffffff#64 = 0xffffffff#32 by decide]
+  iterate 4 sl_step Hc
+  sl_regs y1 hy1
+  have hR1 : FRegs x y1 i k := hR.upd' (by rw [← hy1]; fregs)
+  have h1_0 : y1 0 = 0 := by rw [← hy1]; sl_simp; try exact hy0
+  have h1_13 : y1 13 = ((fs ++ [0]).getD (i + 1) 0).setWidth 64 := by rw [← hy1]; sl_simp
+  have h1_14 : y1 14 = 45#64 := by rw [← hy1]; sl_simp
+  have h1_15 : y1 15 = x 11 + BitVec.ofNat 64 (i + 1) := by rw [← hy1]; sl_simp; exact hadr
+  have h1_22 : y1 22 = 48#64 := hR1.2.2.2.2.2.2.2.1
+  have hq1 : i + 1 ≤ fs.length := by omega
+  have hst := pflags_step hq1
+  rw [← ht] at hst
+  sl_step Hc
+  sl_cases h45
+  · have h45' : (fs ++ [0]).getD (i + 1) 0 = 45 :=
+      setWidth_byte_inj' (by rw [← h1_13, h45, h1_14]; rfl)
+    rw [if_pos (Or.inl h45')] at hst
+    have hq0 := fz_lt hq1 (by rw [h45']; decide)
+    iterate 3 sl_step Hc
+    iapply (p_flags (x:=x) (dqf:=dqf) (pf:=pf) (Φ:=Φ) (fs:=fs) (i:=i) (k:=k) (g:=g) _ hpf h0
+      (fs.length - (i + 1 + 1)) (i + 1 + 1) _ rfl (by omega) (hR1.upd' (by fregs))
+      (by sl_simp; try exact h1_0) (by sl_simp; exact h1_14) (by sl_simp; rw [h1_15]; bv_omega) hst.symm) $$ Hc HB
+    iintro %q %y2 %⟨hR2, h2_0, h2_13, h2_15, hf2, hq2⟩ HB
+    iapply (p_beac (x:=x) (fs:=fs) (t:=t) (i:=i) (k:=k) (dqf:=dqf) (pf:=pf) (dqa:=dqa) (pa:=pa) (args:=args) (Φ:=Φ)
+      hsp hap hpf hpa) $$ Hc %q %y2 %_ %_ %_ %⟨hR2, h2_0, h2_13, h2_15, hf2, hq2, h0, hna⟩ HS K HB HA
+  · have h45' : (fs ++ [0]).getD (i + 1) 0 ≠ 45 := fun e => h45 (by rw [h1_13, e, h1_14]; rfl)
+    sl_step Hc
+    sl_cases h48
+    · have h48' : (fs ++ [0]).getD (i + 1) 0 ≠ 48 := fun e => h48 (by rw [h1_13, e, h1_22]; rfl)
+      rw [if_neg (fun h => h.elim h45' h48')] at hst
+      iapply (p_beac (x:=x) (fs:=fs) (t:=t) (i:=i) (k:=k) (dqf:=dqf) (pf:=pf) (dqa:=dqa) (pa:=pa) (args:=args) (Φ:=Φ)
+        hsp hap hpf hpa) $$ Hc %(i + 1) %y1 %_ %_ %_ %⟨hR1, h1_0, h1_13, h1_15, hst.trans ht, hq1, h0, hna⟩ HS K HB HA
+    · have h48' : (fs ++ [0]).getD (i + 1) 0 = 48 :=
+        setWidth_byte_inj' (by rw [← h1_13, Classical.not_not.1 h48, h1_22]; rfl)
+      rw [if_pos (Or.inr h48')] at hst
+      have hq0 := fz_lt hq1 (by rw [h48']; decide)
+      iterate 2 sl_step Hc
+      iapply (p_flags (x:=x) (dqf:=dqf) (pf:=pf) (Φ:=Φ) (fs:=fs) (i:=i) (k:=k) (g:=g) _ hpf h0
+        (fs.length - (i + 1 + 1)) (i + 1 + 1) _ rfl (by omega) (hR1.upd' (by fregs))
+        (by sl_simp; try exact h1_0) (by sl_simp; exact h1_14) (by sl_simp; rw [h1_15]; bv_omega) hst.symm) $$ Hc HB
+      iintro %q %y2 %⟨hR2, h2_0, h2_13, h2_15, hf2, hq2⟩ HB
+      iapply (p_beac (x:=x) (fs:=fs) (t:=t) (i:=i) (k:=k) (dqf:=dqf) (pf:=pf) (dqa:=dqa) (pa:=pa) (args:=args) (Φ:=Φ)
+        hsp hap hpf hpa) $$ Hc %q %y2 %_ %_ %_ %⟨hR2, h2_0, h2_13, h2_15, hf2, hq2, h0, hna⟩ HS K HB HA
+
+end parse8
+
+
 end JuicySteak.Sep
