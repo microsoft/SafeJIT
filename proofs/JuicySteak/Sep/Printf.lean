@@ -2311,4 +2311,270 @@ theorem f_c324 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
 end stail
 
 
+/-! ## The conversion dispatch -/
+
+omit G in
+theorem tblB_len (g : Nat → BitVec 32) : ∀ n, (tblB g n).length = 4 * n
+  | 0 => rfl
+  | n + 1 => by simp [tblB, tblB_len g n]; omega
+
+omit G in
+theorem tblB_drop (g : Nat → BitVec 32) : ∀ n j, j < n → ∃ R, (tblB g n).drop (4 * j) = bytesOf 4 (g j) ++ R
+  | 0, _, h => absurd h (by omega)
+  | n + 1, j, h => by
+    rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ h) with h | rfl
+    · obtain ⟨R, hR⟩ := tblB_drop g n j h
+      refine ⟨R ++ bytesOf 4 (g n), ?_⟩
+      simp only [tblB]
+      rw [List.drop_append_of_le_length (by rw [tblB_len]; omega), hR, List.append_assoc]
+    · exact ⟨[], by simp only [tblB, List.append_nil]; exact List.drop_left' (tblB_len g j)⟩
+
+/-- A jump-table word. -/
+theorem tbl_rd {dq : DFrac} {p : Perm} (g : Nat → BitVec 32) (n j : Nat) (h : j < n) (B a : Addr)
+    (ha : a = B + BitVec.ofNat 64 (4 * j)) : bytesQ B dq p (tblB g n) ⊢ ptsN a dq p 4 (g j) ∗ True := by
+  obtain ⟨R, hR⟩ := tblB_drop g n j h
+  iintro H
+  ihave ⟨-, H2⟩ := (bytesQ_split (tblB g n) (4 * j) B).1 $$ H
+  rw [hR, Nat.min_eq_left (by rw [tblB_len]; omega)]
+  ihave ⟨H3, -⟩ := (bytesQ_append (bytesOf 4 (g j)) R _).1 $$ H2
+  rw [ptsN_eq_bytes, ha]
+  isplitl [H3]; · iexact H3
+  itrivial
+
+
+/-- The integer handlers' entries. -/
+abbrev intPcs : List (BitVec 64) := [0x4000c108#64, 0x4000c30c#64, 0x4000c184#64, 0x4000c1d4#64,
+  0x4000c228#64, 0x4000c1b0#64, 0x4000c144#64, 0x4000c3e8#64, 0x4000c26c#64, 0x4000c2c0#64, 0x4000c2b0#64]
+
+/-- The handler `pc` fits the conversion `c`. -/
+def HPc (pc : BitVec 64) (c : Byte) : Prop :=
+  (pc = 0x4000c060#64 ∧ c ≠ 100 ∧ c ≠ 105 ∧ c ≠ 117 ∧ c ≠ 120 ∧ c ≠ 88 ∧ c ≠ 99 ∧ c ≠ 115 ∧ c ≠ 101 ∧
+      c ≠ 69 ∧ c ≠ 37) ∨
+  (pc = 0x4000c23c#64 ∧ c = 37) ∨ (pc = 0x4000c390#64 ∧ c = 99) ∨ (pc = 0x4000c324#64 ∧ c = 115) ∨
+  (pc = 0x4000c28c#64 ∧ (c = 101 ∨ c = 69)) ∨
+  (pc ∈ intPcs ∧ (c = 100 ∨ c = 105 ∨ c = 117 ∨ c = 120 ∨ c = 88))
+
+instance (pc : BitVec 64) (c : Byte) : Decidable (HPc pc c) := by unfold HPc; infer_instance
+
+/-- The state at a handler entry. -/
+def HEnt (x : Nat → BitVec 64) (fs t : List Byte) (i k : Nat) (pc : BitVec 64) (y : Nat → BitVec 64) : Prop :=
+  FDRegs x y fs t i k ∧ HPc pc (parseDir t).conv ∧ y 13 = (parseDir t).conv.setWidth 64 ∧ y 0 = 0
+
+omit G in
+theorem FDRegs.upd {x y y' : Nat → BitVec 64} {fs t : List Byte} {i k : Nat} (h : FDRegs x y fs t i k)
+    (h' : ∀ j, j ∉ callerSaved → y' j = y j) : FDRegs x y' fs t i k := by
+  obtain ⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24, h25, h8⟩ := h
+  refine ⟨fun j hj => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [h' j (by simp only [fClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)]
+    exact hy j hj
+  all_goals first
+    | (rw [h' 2 (by decide)]; assumption) | (rw [h' 9 (by decide)]; assumption)
+    | (rw [h' 18 (by decide)]; assumption) | (rw [h' 19 (by decide)]; assumption)
+    | (rw [h' 20 (by decide)]; assumption) | (rw [h' 21 (by decide)]; assumption)
+    | (rw [h' 22 (by decide)]; assumption) | (rw [h' 23 (by decide)]; assumption)
+    | (rw [h' 24 (by decide)]; assumption) | (rw [h' 25 (by decide)]; assumption)
+    | (rw [h' 8 (by decide)]; assumption)
+
+theorem kE_gt {v : BitVec 64} {c : Byte} (hv : v = c.setWidth 64)
+    (h : 51#64 < BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (v + 18446744073709551547#64)) &&& 255#64) :
+    c ≠ 100 ∧ c ≠ 105 ∧ c ≠ 117 ∧ c ≠ 120 ∧ c ≠ 88 ∧ c ≠ 99 ∧ c ≠ 115 ∧ c ≠ 101 ∧ c ≠ 69 := by
+  subst hv; refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> bv_decide
+
+theorem kE_le {v : BitVec 64} {c : Byte} (hv : v = c.setWidth 64)
+    (h : ¬ 51#64 < BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (v + 18446744073709551547#64)) &&& 255#64) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (v + 18446744073709551547#64)) &&& 255#64 =
+      BitVec.ofNat 64 ((c.toNat + 187) % 256) ∧ (c.toNat + 187) % 256 < 52 ∧
+      c = BitVec.ofNat 8 ((c.toNat + 187) % 256 + 69) := by
+  subst hv
+  have e : BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (c.setWidth 64 + 18446744073709551547#64)) &&& 255#64 =
+      (c + 187#8).setWidth 64 := by bv_decide
+  have e2 : (c + 187#8).setWidth 64 = BitVec.ofNat 64 ((c.toNat + 187) % 256) := by
+    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
+  rw [e, e2] at h ⊢
+  have hc := c.isLt
+  rw [BitVec.lt_def] at h; simp at h
+  refine ⟨rfl, by omega, ?_⟩
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ofNat]; omega
+
+omit G in
+theorem tbl_addr (n : Nat) (hn : n < 52) (B : BitVec 64) (hB : B.toNat < 2 ^ 32) :
+    BitVec.ofNat 64 n <<< 2#6 + B = B + BitVec.ofNat 64 (4 * n) := by
+  apply BitVec.eq_of_toNat_eq
+  have : (2#6).toNat = 2 := rfl
+  simp only [BitVec.shiftLeft_eq', BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq, this]
+  omega
+
+/-- The jump tables lead to the matching handlers. -/
+theorem tgt0_ok : ∀ n < 52, BitVec.ofNat 8 (n + 69) ≠ 100 → BitVec.ofNat 8 (n + 69) ≠ 37 →
+    HPc (BitVec.signExtend 64 (tgt0 (BitVec.ofNat 8 (n + 69))) &&& 18446744073709551614#64) (BitVec.ofNat 8 (n + 69)) := by
+  decide +kernel
+
+theorem tgtH_ok : ∀ n < 52, BitVec.ofNat 8 (n + 69) ≠ 100 → BitVec.ofNat 8 (n + 69) ≠ 37 →
+    HPc (BitVec.signExtend 64 (tgtH (BitVec.ofNat 8 (n + 69))) &&& 18446744073709551614#64) (BitVec.ofNat 8 (n + 69)) := by
+  decide +kernel
+
+theorem tgtL_ok : ∀ n < 52, BitVec.ofNat 8 (n + 69) ≠ 100 → BitVec.ofNat 8 (n + 69) ≠ 37 →
+    HPc (BitVec.signExtend 64 (tgtL (BitVec.ofNat 8 (n + 69))) &&& 18446744073709551614#64) (BitVec.ofNat 8 (n + 69)) := by
+  decide +kernel
+
+section disp
+variable {x f : Nat → BitVec 64} {os : OS} {acc : List Byte} {r m : Nat} {dqf : DFrac} {pf : Perm}
+  {fs : List Byte} {dqa : DFrac} {pa : Perm} {args : List (BitVec 64)} {ss : List StrR} {Φ : Byte → IP}
+
+/-- The dispatch's continuation: the handlers. -/
+abbrev dK (fs t : List Byte) (i k : Nat) (g : Nat → BitVec 64) : IP :=
+  iprop(∀ pc y', ⌜HEnt x fs t i k pc y'⌝ -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
+    WP (AExpr.run ⟨pc, y', g⟩) {{ Φ }})
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+theorem d_bf54 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜FDRegs x y fs t i k ∧ y 13 = (parseDir t).conv.setWidth 64 ∧
+      (parseDir t).conv ≠ 100 ∧ y 0 = 0⌝ -∗
+      dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
+      WP (AExpr.run ⟨0x4000bf54#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR %y %⟨hR, h13, hd, hy0⟩ K HB
+  icases HR with ⟨HT0, -⟩
+  sl_step Hc; sl_step Hc
+  sl_cases h37
+  · iapply K $$ %_ %_ [] HB
+    ipureintro
+    have hc : (parseDir t).conv = 37 := setWidth_byte_inj' (by rw [← h13, h37]; rfl)
+    refine ⟨hR.upd (fun j hj => by
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+      simp (disch := omega) only [updX_ne]), Or.inr (Or.inl ⟨rfl, hc⟩), ?_, ?_⟩ <;>
+      simp (disch := decide) only [updX_ne] <;> assumption
+  have hn37 : (parseDir t).conv ≠ 37 := fun e => h37 (by rw [h13, e]; rfl)
+  iterate 4 sl_step Hc
+  sl_cases hgt
+  · iapply K $$ %_ %_ [] HB
+    ipureintro
+    obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := kE_gt h13 hgt
+    refine ⟨hR.upd (fun j hj => by
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+      simp (disch := omega) only [updX_ne]), Or.inl ⟨rfl, a1, a2, a3, a4, a5, a6, a7, a8, a9, hn37⟩, ?_, ?_⟩ <;>
+      simp (disch := decide) only [updX_ne] <;> assumption
+  iterate 4 sl_step Hc
+  obtain ⟨hj1, hj, hcj⟩ := kE_le h13 hgt
+  sl_regs v hv
+  have hva : v 14 = 0x40010380#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
+    subst hv; sl_simp; rw [hj1]; exact tbl_addr _ hj _ (by decide)
+  have hal : (v 14).toNat % 4 = 0 := by rw [hva]; bv_omega
+  ihave ⟨Ht, -⟩ := tbl_rd _ 52 _ hj _ (v 14) hva $$ HT0
+  sl_step Hc with Ht
+  sl_step Hc
+  generalize (BitVec.toNat (parseDir t).conv + 187) % 256 = n at hj hcj ⊢
+  iapply K $$ %_ %_ [] HB
+  ipureintro
+  subst hv
+  refine ⟨hR.upd (fun j hj => by
+    simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+    simp (disch := omega) only [updX_ne]), ?_, ?_, ?_⟩
+  · have hP := tgt0_ok n hj (by rw [← hcj]; exact hd) (by rw [← hcj]; exact hn37)
+    rw [hcj]; exact hP
+  · rw [updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide)]; exact h13
+  · rw [updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide)]; exact hy0
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+theorem d_c020 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜FDRegs x y fs t i k ∧ y 13 = (parseDir t).conv.setWidth 64 ∧
+      (parseDir t).conv ≠ 100 ∧ y 0 = 0⌝ -∗
+      dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
+      WP (AExpr.run ⟨0x4000c020#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR %y %⟨hR, h13, hd, hy0⟩ K HB
+  icases HR with ⟨-, HT0, -⟩
+  sl_step Hc; sl_step Hc
+  sl_cases h37
+  · iapply K $$ %_ %_ [] HB
+    ipureintro
+    have hc : (parseDir t).conv = 37 := setWidth_byte_inj' (by rw [← h13, h37]; rfl)
+    refine ⟨hR.upd (fun j hj => by
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+      simp (disch := omega) only [updX_ne]), Or.inr (Or.inl ⟨rfl, hc⟩), ?_, ?_⟩ <;>
+      simp (disch := decide) only [updX_ne] <;> assumption
+  have hn37 : (parseDir t).conv ≠ 37 := fun e => h37 (by rw [h13, e]; rfl)
+  iterate 4 sl_step Hc
+  sl_cases hgt
+  · iapply K $$ %_ %_ [] HB
+    ipureintro
+    obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := kE_gt h13 hgt
+    refine ⟨hR.upd (fun j hj => by
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+      simp (disch := omega) only [updX_ne]), Or.inl ⟨rfl, a1, a2, a3, a4, a5, a6, a7, a8, a9, hn37⟩, ?_, ?_⟩ <;>
+      simp (disch := decide) only [updX_ne] <;> assumption
+  iterate 4 sl_step Hc
+  obtain ⟨hj1, hj, hcj⟩ := kE_le h13 hgt
+  sl_regs v hv
+  have hva : v 14 = 0x40010450#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
+    subst hv; sl_simp; rw [hj1]; exact tbl_addr _ hj _ (by decide)
+  have hal : (v 14).toNat % 4 = 0 := by rw [hva]; bv_omega
+  ihave ⟨Ht, -⟩ := tbl_rd _ 52 _ hj _ (v 14) hva $$ HT0
+  sl_step Hc with Ht
+  sl_step Hc
+  generalize (BitVec.toNat (parseDir t).conv + 187) % 256 = n at hj hcj ⊢
+  iapply K $$ %_ %_ [] HB
+  ipureintro
+  subst hv
+  refine ⟨hR.upd (fun j hj => by
+    simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+    simp (disch := omega) only [updX_ne]), ?_, ?_, ?_⟩
+  · have hP := tgtH_ok n hj (by rw [← hcj]; exact hd) (by rw [← hcj]; exact hn37)
+    rw [hcj]; exact hP
+  · rw [updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide)]; exact h13
+  · rw [updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide)]; exact hy0
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+theorem d_c0c4 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜FDRegs x y fs t i k ∧ y 13 = (parseDir t).conv.setWidth 64 ∧
+      (parseDir t).conv ≠ 100 ∧ y 0 = 0⌝ -∗
+      dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
+      WP (AExpr.run ⟨0x4000c0c4#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR %y %⟨hR, h13, hd, hy0⟩ K HB
+  icases HR with ⟨-, -, HT0, -⟩
+  sl_step Hc; sl_step Hc
+  sl_cases h37
+  · iapply K $$ %_ %_ [] HB
+    ipureintro
+    have hc : (parseDir t).conv = 37 := setWidth_byte_inj' (by rw [← h13, h37]; rfl)
+    refine ⟨hR.upd (fun j hj => by
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+      simp (disch := omega) only [updX_ne]), Or.inr (Or.inl ⟨rfl, hc⟩), ?_, ?_⟩ <;>
+      simp (disch := decide) only [updX_ne] <;> assumption
+  have hn37 : (parseDir t).conv ≠ 37 := fun e => h37 (by rw [h13, e]; rfl)
+  iterate 4 sl_step Hc
+  sl_cases hgt
+  · iapply K $$ %_ %_ [] HB
+    ipureintro
+    obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := kE_gt h13 hgt
+    refine ⟨hR.upd (fun j hj => by
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+      simp (disch := omega) only [updX_ne]), Or.inl ⟨rfl, a1, a2, a3, a4, a5, a6, a7, a8, a9, hn37⟩, ?_, ?_⟩ <;>
+      simp (disch := decide) only [updX_ne] <;> assumption
+  iterate 4 sl_step Hc
+  obtain ⟨hj1, hj, hcj⟩ := kE_le h13 hgt
+  sl_regs v hv
+  have hva : v 14 = 0x40010520#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
+    subst hv; sl_simp; rw [hj1]; exact tbl_addr _ hj _ (by decide)
+  have hal : (v 14).toNat % 4 = 0 := by rw [hva]; bv_omega
+  ihave ⟨Ht, -⟩ := tbl_rd _ 52 _ hj _ (v 14) hva $$ HT0
+  sl_step Hc with Ht
+  sl_step Hc
+  generalize (BitVec.toNat (parseDir t).conv + 187) % 256 = n at hj hcj ⊢
+  iapply K $$ %_ %_ [] HB
+  ipureintro
+  subst hv
+  refine ⟨hR.upd (fun j hj => by
+    simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+    simp (disch := omega) only [updX_ne]), ?_, ?_, ?_⟩
+  · have hP := tgtL_ok n hj (by rw [← hcj]; exact hd) (by rw [← hcj]; exact hn37)
+    rw [hcj]; exact hP
+  · rw [updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide)]; exact h13
+  · rw [updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide)]; exact hy0
+
+end disp
+
+
 end JuicySteak.Sep
