@@ -68,7 +68,7 @@ theorem memset_spec (x f : Nat → BitVec 64) (p : Perm) (hpr : p.r = true) (hpw
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  simp only [hx0]
+  try simp only [hx0]
   by_cases h0 : x 12 = 0
   · rw [if_pos h0]
     sl_step Hc

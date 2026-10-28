@@ -65,6 +65,11 @@ abbrev bytesAt (a : Addr) (p : Perm) (bs : List Byte) : IP := bytesQ a (.own 1) 
 
 @[simp] theorem bytesQ_nil {a : Addr} {dq : DFrac} {p : Perm} : bytesQ a dq p [] = iprop(emp) := rfl
 
+/-- Owning no bytes is the same at every address. -/
+theorem bytesQ_nil_move {a b : Addr} {dq : DFrac} {p : Perm} {bs : List Byte} (h : bs = []) :
+    bytesQ a dq p bs ⊢ bytesQ b dq p bs := by
+  subst h; exact .rfl
+
 theorem bytesQ_cons {a : Addr} {dq : DFrac} {p : Perm} {b : Byte} {bs : List Byte} :
     bytesQ a dq p (b :: bs) = iprop(a ↦ₘ{dq} ⟨p, b⟩ ∗ bytesQ (a + 1) dq p bs) := rfl
 

@@ -38,7 +38,7 @@ theorem strlen_loop (f : Nat → BitVec 64) (dq : DFrac) (p : Perm) (hpr : p.r =
     sl_step Hc
     sl_step Hc with Hb
     sl_step Hc
-    rw [if_neg (by simp [hx0])]
+    rw [if_neg (by simp)]
     sl_step Hc
     iapply K $$ [Hb Hr]
     · iframe Hb Hr
@@ -52,7 +52,7 @@ theorem strlen_loop (f : Nat → BitVec 64) (dq : DFrac) (p : Perm) (hpr : p.r =
     sl_step Hc with Hb
     sl_step Hc
     have hb : b ≠ 0 := fun h => h0 (h ▸ List.mem_cons_self)
-    rw [if_pos (by rw [hx0, setWidth_byte_eq_zero]; exact hb)]
+    rw [if_pos (by rw [setWidth_byte_eq_zero]; exact hb)]
     have IH := strlen_loop f dq p hpr Φ t (q + 1)
       (updX (updX x 10 (x 10 + 1#64)) 15 (BitVec.setWidth 64 b))
       (fun h => h0 (.tail _ h)) (by simpa using hx0) (by simp; rw [← hq]; bv_omega)
@@ -82,14 +82,14 @@ theorem strlen_spec (x f : Nat → BitVec 64) (dq : DFrac) (p : Perm) (hpr : p.r
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    rw [if_pos (by simp [hx0])]
+    rw [if_pos (by simp)]
     sl_step Hc
     iapply K $$ [Hb Hr]
     · isplitr
       · ipureintro; exact h0
       iframe Hb Hr
     ipureintro
-    exact ⟨by clobbers, by simp [hx0]⟩
+    exact ⟨by clobbers, by simp⟩
   · simp only [List.cons_append, bytesQ]
     icases Hs with ⟨Hb, Hr⟩
     sl_step Hc with Hb
@@ -97,10 +97,10 @@ theorem strlen_spec (x f : Nat → BitVec 64) (dq : DFrac) (p : Perm) (hpr : p.r
     sl_step Hc
     sl_step Hc
     have hb : b ≠ 0 := fun h => h0 (h ▸ List.mem_cons_self)
-    rw [if_neg (by rw [hx0, setWidth_byte_eq_zero]; exact hb)]
+    rw [if_neg (by rw [setWidth_byte_eq_zero]; exact hb)]
     have L := strlen_loop f dq p hpr Φ t (x 10 + 1)
-      (updX (updX (updX x 15 (BitVec.setWidth 64 b)) 14 (x 10)) 10 (x 0))
-      (fun h => h0 (.tail _ h)) (by simpa using hx0) (by simp [hx0])
+      (updX (updX (updX x 15 (BitVec.setWidth 64 b)) 14 (x 10)) 10 0)
+      (fun h => h0 (.tail _ h)) (by simpa using hx0) (by simp)
     simp (disch := decide) only [updX_same, updX_ne, BitVec.reduceNot] at L
     iapply L $$ Hc Hr
     iintro Hr %x' %⟨hx', h10⟩
@@ -110,7 +110,7 @@ theorem strlen_spec (x f : Nat → BitVec 64) (dq : DFrac) (p : Perm) (hpr : p.r
       iframe Hb Hr
     ipureintro
     refine ⟨Clobbers.trans (by clobbers) (hx'.mono (by simp)), ?_⟩
-    rw [h10, hx0]; simp; bv_omega
+    rw [h10]; simp; bv_omega
 
 /-! ## `memcpy`
 
@@ -186,7 +186,7 @@ theorem memcpy_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr :
   rcases bs with _ | ⟨b, bs⟩
   · rcases ds with _ | ⟨c, ds⟩
     rotate_left; · simp at hl
-    rw [if_pos (by rw [h12, hx0]; rfl)]
+    rw [if_pos (by rw [h12]; rfl)]
     sl_step Hc
     iapply K $$ Hs Hd
     ipureintro
@@ -224,7 +224,7 @@ theorem exit_spec (x f : Nat → BitVec 64) (hx0 : x 0 = 0) (Φ : Byte → IP) :
   iapply (wp_ecall_exit (r := ⟨0x4000dff8#64, _, f⟩)
     (by rw [show (0x4000dff8#64 : Addr) = textAddr 14239 by decide]
         exact textAddr_textPC 14239 (by decide)) ?hx) $$ Hi
-  · left; rw [hx0]; rfl
+  · left; rfl
   · simp (disch := decide) only [updX_same, updX_ne]
     iexact HΦ
 

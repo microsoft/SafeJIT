@@ -236,13 +236,14 @@ omit G in
 theorem isErr_neg_one : Sys.isErr (-1) := ⟨1, by decide, by decide, rfl⟩
 
 theorem wp_sys_write {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {s : Nat} {dq : DFrac}
-    {p : Perm} {bs : List Byte} (htx : TextPC r.pc) (hnr : r.x 17 = 64#64)
+    {p : Perm} {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 11 = a) (hnr : r.x 17 = 64#64)
     (hfd : os.fds (r.x 10).toNat = some (.out s)) (hlen : bs.length = (r.x 12).toNat)
     (hpr : p.r = true) :
-    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesQ (r.x 11) dq p bs -∗
-      (∀ v os', ⌜WriteRes os s bs v os'⌝ -∗ osIs os' -∗ bytesQ (r.x 11) dq p bs -∗
+    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesQ a dq p bs -∗
+      (∀ v os', ⌜WriteRes os s bs v os'⌝ -∗ osIs os' -∗ bytesQ a dq p bs -∗
         WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  subst ha
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
       ((∃ s, os.fds (r.x 10).toNat = some (.out s)) ∧ μ.readable (r.x 11) (r.x 12).toNat ∧
         ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨ ∃ (k : Nat) (bs : List Byte),
@@ -418,12 +419,13 @@ def OpenRes (os : OS) (s : List Byte) (v : BitVec 64) (os' : OS) : Prop :=
     os' = { os with fds := Sys.updFd os.fds fd (some (.file cs 0)) }
 
 theorem wp_sys_openat {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {dq : DFrac} {p : Perm}
-    {s : List Byte} (htx : TextPC r.pc) (hnr : r.x 17 = 56#64) (hat : r.x 10 = Sys.AT_FDCWD)
+    {s : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 11 = a) (hnr : r.x 17 = 56#64) (hat : r.x 10 = Sys.AT_FDCWD)
     (hfl : (r.x 12).toNat = Sys.O_RDONLY) (hp : p.r = true) :
-    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ cstrQ (r.x 11) dq p s -∗
-      (∀ v os', ⌜OpenRes os s v os'⌝ -∗ osIs os' -∗ cstrQ (r.x 11) dq p s -∗
+    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ cstrQ a dq p s -∗
+      (∀ v os', ⌜OpenRes os s v os'⌝ -∗ osIs os' -∗ cstrQ a dq p s -∗
         WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  subst ha
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
       (r.x 10 = Sys.AT_FDCWD ∧ (r.x 12).toNat = Sys.O_RDONLY ∧ (∃ p, μ.cstring (r.x 11) p) ∧
       ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨ ∃ p cs fd, μ.cstring (r.x 11) p ∧ os.fs p = some cs ∧
@@ -620,14 +622,15 @@ theorem ReadRes.len {os os' : OS} {fd len : Nat} {v : BitVec 64} {data : List By
   · simp; omega
 
 theorem wp_sys_read {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {f : Fd} {p : Perm}
-    {bs : List Byte} (htx : TextPC r.pc) (hnr : r.x 17 = 63#64)
+    {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 11 = a) (hnr : r.x 17 = 63#64)
     (hfd : os.fds (r.x 10).toNat = some f) (hf1 : f ≠ .out 1) (hf2 : f ≠ .out 2)
     (hlen : bs.length = (r.x 12).toNat) (hpw : p.w = true) :
-    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesAt (r.x 11) p bs -∗
+    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesAt a p bs -∗
       (∀ v data os', ⌜ReadRes os (r.x 10).toNat (r.x 12).toNat v data os'⌝ -∗ osIs os' -∗
-        bytesAt (r.x 11) p (data ++ bs.drop data.length) -∗
+        bytesAt a p (data ++ bs.drop data.length) -∗
         WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  subst ha
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
       ((∃ f, os.fds (r.x 10).toNat = some f ∧ f ≠ .out 1 ∧ f ≠ .out 2) ∧
         μ.writable (r.x 11) (r.x 12).toNat ∧
@@ -677,11 +680,12 @@ theorem wp_sys_read {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {f : F
 /-! ## `clock_gettime` -/
 
 theorem wp_sys_clock_gettime {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
-    {w : BitVec (8 * 16)} (htx : TextPC r.pc) (hnr : r.x 17 = 113#64) (hpw : p.w = true) :
-    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ ptsN (r.x 11) (.own 1) p 16 w -∗
-      (∀ v w', ⌜Sys.isErr v ∨ v = 0⌝ -∗ osIs os -∗ ptsN (r.x 11) (.own 1) p 16 w' -∗
+    {w : BitVec (8 * 16)} {a : Addr} (htx : TextPC r.pc) (ha : r.x 11 = a) (hnr : r.x 17 = 113#64) (hpw : p.w = true) :
+    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ ptsN a (.own 1) p 16 w -∗
+      (∀ v w', ⌜Sys.isErr v ∨ v = 0⌝ -∗ osIs os -∗ ptsN a (.own 1) p 16 w' -∗
         WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  subst ha
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
       (μ.writable (r.x 11) 16 ∧
       ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨ ∃ w : BitVec 128, o = .ret 0 (μ.store (r.x 11) 16 w) os)) := by
@@ -809,13 +813,14 @@ theorem wp_sys_mmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx :
       iapply K $$ %v %_ %hv Hb Hos
 
 theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
-    {bs : List Byte} (htx : TextPC r.pc) (hnr : r.x 17 = 215#64) (hal : Sys.pageAligned (r.x 10))
+    {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 10 = a) (hnr : r.x 17 = 215#64) (hal : Sys.pageAligned (r.x 10))
     (hlen : bs.length = (r.x 11).toNat) (hpg : bs.length % pageSize = 0) :
-    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesAt (r.x 10) p bs -∗
+    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesAt a p bs -∗
       (∀ v bs', ⌜(Sys.isErr v ∧ bs' = bs) ∨ (v = 0 ∧ bs' = [])⌝ -∗
-        bytesAt (r.x 10) p bs' -∗ osIs os -∗
+        bytesAt a p bs' -∗ osIs os -∗
         WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  subst ha
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
       (Sys.pageAligned (r.x 10) ∧ μ.mapped (r.x 10) (r.x 11).toNat ∧
       ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨
@@ -873,13 +878,14 @@ theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p :
       · iexact Hos
 
 theorem wp_sys_mprotect {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
-    {bs : List Byte} (htx : TextPC r.pc) (hnr : r.x 17 = 226#64) (hal : Sys.pageAligned (r.x 10))
+    {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 10 = a) (hnr : r.x 17 = 226#64) (hal : Sys.pageAligned (r.x 10))
     (hlen : bs.length = (r.x 11).toNat) (hpg : bs.length % pageSize = 0) :
-    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesAt (r.x 10) p bs -∗
+    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesAt a p bs -∗
       (∀ v p', ⌜(Sys.isErr v ∧ p' = p) ∨ (v = 0 ∧ p' = Perm.ofProt (r.x 12))⌝ -∗
-        bytesAt (r.x 10) p' bs -∗ osIs os -∗
+        bytesAt a p' bs -∗ osIs os -∗
         WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  subst ha
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
       (Sys.pageAligned (r.x 10) ∧ μ.mapped (r.x 10) (r.x 11).toNat ∧
       ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨

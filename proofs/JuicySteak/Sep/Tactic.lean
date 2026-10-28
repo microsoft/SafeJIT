@@ -19,18 +19,39 @@ open Lean Meta Elab Tactic
 theorem extractLsb'_setWidth_byte (b : BitVec 8) :
     BitVec.extractLsb' 0 8 (BitVec.setWidth 64 b) = b := by bv_decide
 
+/-- Rewrite with every hypothesis `x 0 = 0` (the zero register). -/
+elab "sl_x0" : tactic => withMainContext do
+  let mut hs := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if let some (_, l, r) := t.eq? then
+      if l.isApp && l.appArg!.nat? == some 0 && (← getBitVecValue? r).any (·.2 == 0) then
+        hs := hs.push (mkIdent d.userName)
+  unless hs.isEmpty do
+    let hs' : Array (TSyntax `Lean.Parser.Tactic.simpLemma) ← hs.mapM fun h => `(Lean.Parser.Tactic.simpLemma| $h:ident)
+    evalTactic (← `(tactic| simp only [$hs',*]))
+
 /-- Normalise registers after a step. -/
 syntax "sl_simp" (Lean.Parser.Tactic.location)? : tactic
 
-macro_rules
-  | `(tactic| sl_simp $[$loc?]?) => `(tactic| (
-  try simp only [Instr.next, ARegs.st, AState.regs] $[$loc?]?
+/-- The register simp set of `sl_simp`. -/
+macro "sl_simp_regs" loc:(Lean.Parser.Tactic.location)? : tactic => `(tactic|
   try simp (disch := decide) only [BitVec.add_zero, BitVec.zero_add, updX_apply_zero,
     BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow,
     BitVec.reduceAdd, BitVec.reduceAppend, BitVec.reduceSignExtend, BitVec.reduceAnd,
     BitVec.reduceNot, BitVec.reduceOfNat, BitVec.reduceSub, BitVec.reduceMul,
     BitVec.reduceExtractLsb', BitVec.reduceSetWidth, BitVec.setWidth_zero,
-    updX_same, updX_ne, updX_updX_same, extractLsb'_setWidth_byte, updX_zero, updF_same, updF_ne, ne_eq, not_false_eq_true] $[$loc?]?))
+    updX_same, updX_ne, updX_updX_same, extractLsb'_setWidth_byte, updX_zero, updF_same, updF_ne, ne_eq, not_false_eq_true] $[$loc]?)
+
+macro_rules
+  | `(tactic| sl_simp) => `(tactic| (
+  try simp only [Instr.next, ARegs.st, AState.regs]
+  sl_simp_regs
+  try (sl_x0; sl_simp_regs)))
+  | `(tactic| sl_simp $loc:location) => `(tactic| (
+  try simp only [Instr.next, ARegs.st, AState.regs] $loc:location
+  sl_simp_regs $loc:location))
 
 /-- The literal pc of the WP in the conclusion of an Iris goal. -/
 def slGoalPc (g : MVarId) : MetaM Nat := do
@@ -103,7 +124,7 @@ elab_rules : tactic
     | 1, some hp =>
       let cell ← slToPts hp
       slRule (← `(tactic|
-        iapply (wp_text_load $kS (by decide) rfl $hpc rfl ?ha ?haa ?hn ?hal (by assumption)) $$ $hc:ident $hp:ident))
+        iapply (wp_text_load $kS (by decide) rfl $hpc rfl ?ha ?haa ?hn ?hal (by first | assumption | rfl)) $$ $hc:ident $hp:ident))
       evalTactic (← `(tactic| iintro !> $hp:ident %fl %m %hld))
       evalTactic (← `(tactic| sl_simp))
       evalTactic (← `(tactic| sl_simp at hld))
@@ -113,11 +134,34 @@ elab_rules : tactic
     | 2, some hp =>
       let cell ← slToPts hp
       slRule (← `(tactic|
-        iapply (wp_text_store $kS (by decide) rfl $hpc rfl ?ha ?haa ?hn ?hal (by assumption)
-          (by assumption)) $$ $hc:ident $hp:ident))
+        iapply (wp_text_store $kS (by decide) rfl $hpc rfl ?ha ?haa ?hn ?hal (by first | assumption | rfl)
+          (by first | assumption | rfl)) $$ $hc:ident $hp:ident))
       evalTactic (← `(tactic| iintro !> $hp:ident))
       evalTactic (← `(tactic| sl_simp))
       if cell then evalTactic (← `(tactic| ihave $hp:ident := ptsN1_cell $$ $hp:ident))
     | _, _ => throwError "sl_step: memory access at {pc} needs `with Hp`"
+
+syntax "sl_ecall " ident " as " ident ident : tactic
+
+/-- `sl_ecall Hc as Hi htx` at an `ecall`: adds `Hi : instrAt pc ecallInsn` and
+`htx : TextPC pc`, for the syscall rules of `Sep.Sys`. -/
+elab_rules : tactic
+  | `(tactic| sl_ecall $hc:ident as $hi:ident $htx:ident) => do
+    let g ← getMainGoal
+    let pc ← slGoalPc g
+    let some k := pcIndex? pc | throwError "sl_ecall: {pc} is not in .text"
+    let t := (← instantiateMVars (← g.getType)).consumeMData
+    let some run := t.appArg!.find? (·.isAppOfArity ``AExpr.run 1)
+      | throwError "sl_ecall: no WP in the goal"
+    let rS ← Term.exprToSyntax run.appArg!
+    let kS := Syntax.mkNumLit (toString k)
+    let pcS := Syntax.mkNumLit (toString pc)
+    evalTactic (← `(tactic| have $htx:ident : TextPC (ARegs.pc $rS) := by
+      show TextPC (BitVec.ofNat 64 $pcS)
+      rw [show (BitVec.ofNat 64 $pcS) = textAddr $kS by decide]
+      exact textAddr_textPC $kS (by decide)))
+    evalTactic (← `(tactic| ihave $hi:ident :=
+      (textCode_ecall (k := $kS) (pc := ARegs.pc $rS) (by decide) rfl
+        (by exact (by decide : (BitVec.ofNat 64 $pcS) = textAddr $kS))) $$ $hc:ident))
 
 end JuicySteak.Sep
