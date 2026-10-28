@@ -2060,4 +2060,159 @@ theorem e_b7b4 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
 end eb7b
 
 
+/-- `fmt_e`'s saved registers `s9` … `ra` (`sp + 856` … `sp + 936`). -/
+abbrev eSaved (x : Nat → BitVec 64) : IP :=
+  iprop(ptsN (x 2 - 88) (.own 1) rwPerm 8 (x 25) ∗
+    ptsN (x 2 - 80) (.own 1) rwPerm 8 (x 24) ∗ ptsN (x 2 - 72) (.own 1) rwPerm 8 (x 23) ∗
+    ptsN (x 2 - 64) (.own 1) rwPerm 8 (x 22) ∗ ptsN (x 2 - 56) (.own 1) rwPerm 8 (x 21) ∗
+    ptsN (x 2 - 48) (.own 1) rwPerm 8 (x 20) ∗ ptsN (x 2 - 40) (.own 1) rwPerm 8 (x 19) ∗
+    ptsN (x 2 - 32) (.own 1) rwPerm 8 (x 18) ∗ ptsN (x 2 - 24) (.own 1) rwPerm 8 (x 9) ∗
+    ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) ∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1))
+
+/-- `eB` before `s10`, `s11` are restored (at `4000b72c`): their slots hold `x 26`, `x 27`. -/
+abbrev eA (x : Nat → BitVec 64) (prec : BitVec 32) (pv : BitVec 64) (w16 : List Byte) : IP :=
+  iprop(slots (x 2 - 1072) 16 ∗ ptsN (x 2 - 944) (.own 1) rwPerm 8 pv ∗ word8 (x 2 - 936) ∗
+    bytesAt (x 2 - 928) rwPerm w16 ∗ slots (x 2 - 904) 100 ∗ ptsN (x 2 - 104) (.own 1) rwPerm 8 (x 27) ∗
+    ptsN (x 2 - 96) (.own 1) rwPerm 8 (x 26) ∗ eSaved x ∗ ptsN (x 11 + 16) (.own 1) rwPerm 4 prec ∗
+    bnAt eBn ∗ anyBytes eDig 780)
+
+omit G in
+theorem getD_word16 (L : List Byte) (v : BitVec (8 * 2)) (hL : 18 ≤ L.length) :
+    (L.take 16 ++ bytesOf 2 v ++ L.drop (16 + 2)).getD 16 0 = v.extractLsb' 0 8 := by
+  rw [List.append_assoc, List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp; omega)]
+  simp only [List.length_take, Nat.min_eq_left (by omega : 16 ≤ L.length), Nat.sub_self]
+  simp [bytesOf]
+
+omit G in
+theorem e_sign_lo (v : BitVec 64) : BitVec.extractLsb' 0 8 (BitVec.extractLsb' 0 16 (101#64 |||
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (((v ^^^ 18446744073709551615#64).sshiftRight 63 &&& 18446744073709551614#64) + 45#64) <<< 8#5))) =
+    101#8 := by
+  bv_decide
+
+set_option hygiene false in
+/-- Restore `s10`, `s11` and call `4000b7b4` with `nt` digits. -/
+macro "e72_fin" nt:num w2:term:max : tactic => `(tactic| (
+  iapply e_b7b4 hx0 hsp hsa pm hpm P nd $nt neg _ pv $w2 zv hpv hP hnd (by omega) hneg rfl hw2 htl2
+    $$ Hc HM HN %_ %os %acc %r %E [] [HL Hp H8 HW HT H27 H26 HF HKr] Hos Hk HS K
+  · ipureintro
+    refine ⟨clob_fix (j := 27) (clob_fix (j := 26)
+      (Clobbers.trans hwc (by eclobu (fun _ _ => rfl : Clobbers w w (26 :: 27 :: eClob))))
+      (by sl_simp)) (by sl_simp), ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, hEr, hr64⟩
+    · sl_simp <;> exact hw2'
+    · sl_simp <;> exact hw24
+    · sl_simp <;> exact hw21
+    · sl_simp <;> rfl
+    · sl_simp <;> exact hw8
+    · sl_simp <;> exact hw20
+    · sl_simp <;> exact hw23
+    · sl_simp <;> rfl
+    · sl_simp <;> rfl
+    · generalize (if P = 0 then 0 else P + 1) = Pp at *; omega
+  · isplitl [HL]; · iexact HL
+    isplitl [Hp]; · iexact Hp
+    isplitl [H8]; · iexact H8
+    isplitl [HW]; · iexact HW
+    isplitl [HT]; · iexact HT
+    isplitl [H27 H26 HF]
+    · isplitl [H27 H26]
+      · iapply slots_succ.2; isplitl [H27]; · iexists _; iexact H27
+        iapply slots_succ.2; isplitl [H26]
+        · iexists _; rw [show x 2 - 104 + 8 = x 2 - 96 by bv_omega]; iexact H26
+        simp only [slots]; iempintro
+      iexact HF
+    iexact HKr))
+
+set_option hygiene false in
+/-- From `4000b76c` (`a1` = `E`/`e`): the sign, `sh` at `sp + 32`, then 2 or 3 exponent digits. -/
+macro "e72_rest" t:tacticSeq : tactic => `(tactic| (
+  sl_regs w hw'
+  have ha1 : x 12 = 0 → w 11 = 101#64 := by subst hw'; intro h; sl_simp; first | done | ($t)
+  have hwc : Clobbers x w (26 :: 27 :: eClob) := Clobbers.trans hy (by
+    subst hw'; eclobu (fun _ _ => rfl : Clobbers y y (26 :: 27 :: eClob)))
+  have hw2' : w 2 = x 2 - 944 := by subst hw'; sl_simp; exact h2
+  have hw24 : w 24 = x 10 := by subst hw'; sl_simp; exact h24
+  have hw21 : w 21 = x 11 := by subst hw'; sl_simp; exact h21
+  have hw8 : w 8 = BitVec.ofNat 64 P := by subst hw'; sl_simp; exact h8
+  have hw20 : w 20 = BitVec.ofNat 64 nd := by subst hw'; sl_simp; exact h20
+  have hw23 : w 23 = BitVec.ofNat 64 neg := by subst hw'; sl_simp; exact h23
+  have hw0 : w 0 = 0 := (hwc 0 (by decide)).trans hx0
+  clear hw'
+  iterate 6 sl_step Hc
+  ihave ⟨H0, Hh, H1⟩ := (bytes_word (w16.set 15 (BitVec.extractLsb' 0 8 (y 14))) 16 2 (x 2 - 928)
+    (by simp; omega)).1 $$ HW
+  sl_step Hc with Hh
+  ihave HW : ∃ w1 : List Byte, bytesAt (x 2 - 928) rwPerm w1 ∗
+      ⌜w1.length = 24 ∧ (x 12 = 0 → w1.getD 16 0 = 101#8)⌝ $$ [H0 Hh H1]
+  · iexists _; isplitl [H0 Hh H1]
+    · iapply (bytesQ_set_word (w16.set 15 (BitVec.extractLsb' 0 8 (y 14))) 16 2 (x 2 - 928) _ (by simp; omega)).1
+      isplitl [H0]; · iexact H0
+      isplitl [Hh]; · iexact Hh
+      iexact H1
+    ipureintro
+    refine ⟨by simp; omega, fun h => ?_⟩
+    rw [getD_word16 _ _ (by simp; omega), ha1 h]
+    exact e_sign_lo _
+  icases HW with ⟨%w1, HW, %⟨hw1, htl1⟩⟩
+  sl_step Hc; sl_step Hc
+  sl_cases hd
+  · sl_step Hc with H26
+    sl_step Hc with H27
+    iterate 4 sl_step Hc
+    have hw2 := hw1
+    have htl2 := htl1
+    e72_fin 4 w1
+  · iterate 2 sl_step Hc
+    sl_step Hc with H26
+    sl_step Hc with H27
+    iterate 4 sl_step Hc
+    ihave ⟨Hb, Hwr⟩ := bytesQ_write w1 18 (x 2 - 928) (by omega) $$ HW
+    sl_step Hc with Hb
+    ihave HW := Hwr $$ %_ Hb
+    ihave HW : ∃ w2 : List Byte, bytesAt (x 2 - 928) rwPerm w2 ∗
+        ⌜w2.length = 24 ∧ (x 12 = 0 → w2.getD 16 0 = 101#8)⌝ $$ [HW]
+    · iexists _; isplitl [HW]; · iexact HW
+      ipureintro
+      refine ⟨by simp; omega, fun h => ?_⟩
+      have := htl1 h; simp only [List.getD_eq_getElem?_getD] at this ⊢
+      rw [List.getElem?_set_ne (by decide)]; exact this
+    icases HW with ⟨%w2, HW, %⟨hw2, htl2⟩⟩
+    e72_fin 5 w2))
+
+
+section eb72
+variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {left : BitVec 32} {width : BitVec 64} {prec : BitVec 32}
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `4000b72c`: the first digit `a4` at `sp + 31`, `e±` at `sp + 32`, the exponent digits of `s3`;
+restore `s10`, `s11`. -/
+theorem e_b72c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (P nd neg : Nat) (pv : BitVec 64) (w16 : List Byte) (zv : BitVec 32)
+    (hpv : pv = BitVec.ofNat 64 P) (hP : P < 2 ^ 64) (hnd : nd ≤ 780) (hneg : neg ≤ 1) (hw : w16.length = 24) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e548#64 .discard pm [46] -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗
+      ∀ y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
+        y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧ y 20 = BitVec.ofNat 64 nd ∧
+        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧
+        (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
+          ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
+      eA x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
+      eEndK x f os acc r left width prec Φ E (EWant x f) -∗ WP (AExpr.run ⟨0x4000b72c#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HM #HN %y %os %acc %r %E %⟨hy, h2, h24, h21, h8, h20, h23, h25, hE, hEr, hr64⟩
+    ⟨HL, Hp, H8, HW, HT, H27, H26, HF, HKr⟩ Hos Hk HS K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  iterate 5 sl_step Hc
+  ihave ⟨Hb, Hwr⟩ := bytesQ_write w16 15 (x 2 - 928) (by omega) $$ HW
+  sl_step Hc with Hb
+  ihave HW := Hwr $$ %_ Hb
+  iterate 9 sl_step Hc
+  sl_cases hb
+  · e72_rest (exact absurd (h25.trans h) hb)
+  · sl_step Hc
+    e72_rest (rfl)
+
+end eb72
+
+
 end JuicySteak.Sep
