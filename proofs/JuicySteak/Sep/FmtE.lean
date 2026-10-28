@@ -3524,4 +3524,342 @@ end edl
 
 
 
+/-- `fmt_e`'s frame after the first six saves of its prologue (`s9`, `s8`, `s7`, `s5`, `s4`, `ra`). -/
+abbrev eFrame0 (x : Nat → BitVec 64) : IP :=
+  iprop(slots (x 2 - 104) 2 ∗ ptsN (x 2 - 88) (.own 1) rwPerm 8 (x 25) ∗
+    ptsN (x 2 - 80) (.own 1) rwPerm 8 (x 24) ∗ ptsN (x 2 - 72) (.own 1) rwPerm 8 (x 23) ∗
+    word8 (x 2 - 64) ∗ ptsN (x 2 - 56) (.own 1) rwPerm 8 (x 21) ∗
+    ptsN (x 2 - 48) (.own 1) rwPerm 8 (x 20) ∗ word8 (x 2 - 40) ∗ word8 (x 2 - 32) ∗ word8 (x 2 - 24) ∗
+    word8 (x 2 - 16) ∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1))
+
+theorem eFrame0_close (x : Nat → BitVec 64) : eFrame0 x ⊢ slots (x 2 - 104) 13 := by
+  iintro ⟨HS2, H25, H24, H23, H22, H21, H20, H19, H18, H9, H8, Hra⟩
+  iapply (slots_split (a := x 2 - 104) (b := x 2 - 88) 2 11 (by bv_omega)).2
+  isplitl [HS2]; · iexact HS2
+  simp only [slots, BitVec.add_assoc, BitVec.reduceAdd]
+  rw [show x 2 - 88 + 8 = x 2 - 80 by bv_omega, show x 2 - 88 + 16#64 = x 2 - 72 by bv_omega,
+    show x 2 - 88 + 24#64 = x 2 - 64 by bv_omega, show x 2 - 88 + 32#64 = x 2 - 56 by bv_omega,
+    show x 2 - 88 + 40#64 = x 2 - 48 by bv_omega, show x 2 - 88 + 48#64 = x 2 - 40 by bv_omega,
+    show x 2 - 88 + 56#64 = x 2 - 32 by bv_omega, show x 2 - 88 + 64#64 = x 2 - 24 by bv_omega,
+    show x 2 - 88 + 72#64 = x 2 - 16 by bv_omega, show x 2 - 88 + 80#64 = x 2 - 8 by bv_omega]
+  isplitl [H25]; · iexists _; iexact H25
+  isplitl [H24]; · iexists _; iexact H24
+  isplitl [H23]; · iexists _; iexact H23
+  isplitl [H22]; · iexact H22
+  isplitl [H21]; · iexists _; iexact H21
+  isplitl [H20]; · iexists _; iexact H20
+  isplitl [H19]; · iexact H19
+  isplitl [H18]; · iexact H18
+  isplitl [H9]; · iexact H9
+  isplitl [H8]; · iexact H8
+  isplitl [Hra]; · iexists _; iexact Hra
+  iempintro
+
+/-- `fmt_e`'s NaN/infinity strings `"nan"`, `"inf"`, `"INF"`, `"NAN"`. -/
+abbrev eStrs (pm : Perm) : IP :=
+  iprop(bytesQ 0x4000f3f8#64 .discard pm [110, 97, 110] ∗ bytesQ 0x4000f400#64 .discard pm [105, 110, 102] ∗
+    bytesQ 0x4000f408#64 .discard pm [73, 78, 70] ∗ bytesQ 0x4000f410#64 .discard pm [78, 65, 78])
+
+section eentry
+variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {left : BitVec 32} {width : BitVec 64} {prec : BitVec 32}
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 8000000 in
+/-- `4000b988`: the NaN/infinity tail of `fmt_e`, restoring and tail-calling `field` with a 3-byte body. -/
+theorem e_b988 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (neg : Nat) (hneg : neg ≤ 1) (a5 : Addr) (bs : List Byte) (hbs : bs.length = 3) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗ □ bytesQ a5 .discard pm bs -∗
+      ∀ y os acc r zv, ⌜Clobbers x y (1 :: 2 :: 15 :: 20 :: 21 :: 23 :: 24 :: 25 :: callerSaved) ∧
+        y 2 = x 2 - 944 ∧ y 24 = x 10 ∧ y 21 = x 11 ∧ y 23 = BitVec.ofNat 64 neg ∧ y 15 = a5 ∧
+        eMax width prec ≤ r ∧ ¬ EWant x f⌝ -∗
+      slots (x 2 - 1072) 121 -∗ eFrame0 x -∗ ptsN (x 11 + 16) (.own 1) rwPerm 4 prec -∗ bnAt eBn -∗
+      anyBytes eDig 780 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
+      eK x f os acc r left width prec Φ -∗ WP (AExpr.run ⟨0x4000b988#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HM #HB %y %os %acc %r %zv %⟨hy, h2, h24, h21, h23, h15, hr, hnw⟩ HL
+    ⟨HS2, H25, H24, H23, H22, H21, H20, H19, H18, H9, H8, Hra⟩ Hp Hbn Hd Hos Hk HS K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  sl_step Hc with Hra
+  sl_step Hc with H20
+  sl_step Hc with H25
+  sl_step Hc; sl_step Hc
+  sl_step Hc with H23
+  sl_step Hc with H21
+  sl_step Hc
+  sl_step Hc with H24
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have e1 : z 1 = x 1 := by subst hz; sl_simp
+  have e2 : z 2 = x 2 := by subst hz; sl_simp; rw [h2]; bv_omega
+  have e10 : z 10 = x 10 := by subst hz; sl_simp; exact h24
+  have e11 : z 11 = x 11 := by subst hz; sl_simp; exact h21
+  have e12 : z 12 = 0x4000e2f0#64 := by subst hz; sl_simp
+  have e15 : z 15 = a5 := by subst hz; sl_simp; exact h15
+  have hFL := fieldOut_len' left zv width (List.replicate neg 45) 0 bs
+  have P := field_spec (x := z) (f := f) (os := os) (acc := acc) (r := r) (left := left) (zero := zv)
+    (width := width) (dqp := .discard) (pp := pm) (pre := List.replicate neg 45) (zeros := 0)
+    (dqb := .discard) (pb := pm) (body := bs) (Φ := Φ)
+    (by subst hz; sl_simp <;> exact hy0) (by rw [e2]; exact hsp) (by rw [e11]; exact hsa) hpm hpm
+    (by subst hz; sl_simp; rw [h23]; simp) (by subst hz; sl_simp; rfl) (by subst hz; sl_simp; rw [hbs])
+    (by simp [hbs]; omega)
+    (by rw [hFL]; simp only [List.length_replicate, hbs, fieldFill]; unfold eMax at hr; omega)
+  ihave ⟨HL, HL2⟩ := (slots_split (a := x 2 - 1072) (b := x 2 - 272) 100 21 (by bv_omega)).1 $$ HL
+  ihave HF := eFrame0_close x $$ [HS2 H25 H24 H23 H22 H21 H20 H19 H18 H9 H8 Hra]
+  · isplitl [HS2]; · iexact HS2
+    isplitl [H25]; · iexact H25
+    isplitl [H24]; · iexact H24
+    isplitl [H23]; · iexact H23
+    isplitl [H22]; · iexact H22
+    isplitl [H21]; · iexact H21
+    isplitl [H20]; · iexact H20
+    isplitl [H19]; · iexact H19
+    isplitl [H18]; · iexact H18
+    isplitl [H9]; · iexact H9
+    isplitl [H8]; · iexact H8
+    iexact Hra
+  ihave HF : slots (z 2 - 272) 34 $$ [HL2 HF]
+  · rw [e2]; iapply (slots_split (a := x 2 - 272) (b := x 2 - 104) 21 13 (by bv_omega)).2
+    isplitl [HL2]; · iexact HL2
+    iexact HF
+  ihave Hk : sinkAt os (z 10) acc r $$ [Hk]
+  · rw [e10]; iexact Hk
+  ihave HP : bytesQ (z 12) .discard pm (List.replicate neg 45) $$ []
+  · rw [e12]; rcases (by omega : neg = 0 ∨ neg = 1) with h | h <;> subst h
+    · simp only [List.replicate, bytesQ_nil]; iempintro
+    · simp only [List.replicate]; iexact HM
+  ihave HB2 : bytesQ (z 15) .discard pm bs $$ []
+  · rw [e15]; iexact HB
+  ihave HS : specAt (z 11) left zv width $$ [HS]
+  · rw [e11]; iexact HS
+  iapply P $$ Hc HF Hos Hk HS HP HB2
+  iintro %os' %x' %⟨hc, hs⟩ HF Hos Hk HS - -
+  clear P
+  rw [e1, e10, e11]
+  ihave HF : slots (x 2 - 272) 34 $$ [HF]
+  · rw [e2]; iexact HF
+  ihave HL := (slots_split (a := x 2 - 1072) (b := x 2 - 272) 100 34 (by bv_omega)).2 $$ [HL HF]
+  · isplitl [HL]; · iexact HL
+    iexact HF
+  have hfin : Clobbers x x' callerSaved := by
+    intro j hj
+    rw [hc j hj]
+    by_cases hB : j ∈ [1, 2, 20, 21, 23, 24, 25]
+    · simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hB
+      rcases hB with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> subst hz <;> sl_simp
+      rw [h2]; bv_omega
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj hB
+      subst hz; simp (disch := omega) only [updX_ne]
+      exact hy j (by simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or]; omega)
+  iapply K $$ %os' %x' %(fieldOut left zv width (List.replicate neg 45) 0 bs) %zv [] HL Hos Hk HS Hp Hbn Hd
+  ipureintro
+  refine ⟨hfin, hs, ?_, fun h => absurd h hnw⟩
+  rw [hFL]; simp only [List.length_replicate, hbs, fieldFill]; unfold eMax; omega
+
+end eentry
+
+theorem eFrame0_open (x : Nat → BitVec 64) : slots (x 2 - 104) 13 ⊢ slots (x 2 - 104) 2 ∗ word8 (x 2 - 88) ∗
+    word8 (x 2 - 80) ∗ word8 (x 2 - 72) ∗ word8 (x 2 - 64) ∗ word8 (x 2 - 56) ∗ word8 (x 2 - 48) ∗
+    word8 (x 2 - 40) ∗ word8 (x 2 - 32) ∗ word8 (x 2 - 24) ∗ word8 (x 2 - 16) ∗ word8 (x 2 - 8) := by
+  iintro H
+  ihave ⟨HS2, H⟩ := (slots_split (a := x 2 - 104) (b := x 2 - 88) 2 11 (by bv_omega)).1 $$ H
+  isplitl [HS2]; · iexact HS2
+  simp only [slots, BitVec.add_assoc, BitVec.reduceAdd]
+  rw [show x 2 - 88 + 8 = x 2 - 80 by bv_omega, show x 2 - 88 + 16#64 = x 2 - 72 by bv_omega,
+    show x 2 - 88 + 24#64 = x 2 - 64 by bv_omega, show x 2 - 88 + 32#64 = x 2 - 56 by bv_omega,
+    show x 2 - 88 + 40#64 = x 2 - 48 by bv_omega, show x 2 - 88 + 48#64 = x 2 - 40 by bv_omega,
+    show x 2 - 88 + 56#64 = x 2 - 32 by bv_omega, show x 2 - 88 + 64#64 = x 2 - 24 by bv_omega,
+    show x 2 - 88 + 72#64 = x 2 - 16 by bv_omega, show x 2 - 88 + 80#64 = x 2 - 8 by bv_omega]
+  icases H with ⟨H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, -⟩
+  iframe H0 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10
+
+section efmt
+variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {left zero : BitVec 32} {width : BitVec 64} {prec : BitVec 32}
+  {os : OS} {acc : List Byte} {r : Nat}
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 16000000 in
+/-- `fmt_e(o, spec, v, upper)` (`0x4000b5dc`): `%e`, emitting at most `eMax width prec` bytes, including an
+`e` when lowercase and finite. -/
+theorem fmt_e_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (hr : eMax width prec ≤ r) (hr64 : r < 2 ^ 64) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e548#64 .discard pm [46] -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗
+      □ eStrs pm -∗ slots (x 2 - 1072) 134 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗
+      specAt (x 11) left zero width -∗ ptsN (x 11 + 16) (.own 1) rwPerm 4 prec -∗ bnAt eBn -∗
+      anyBytes eDig 780 -∗ eK x f os acc r left width prec Φ -∗
+      WP (AExpr.run ⟨0x4000b5dc#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc #HM #HN #HE HS Hos Hk ⟨HSl, HSz, HSw⟩ Hp Hbn Hd K
+  ihave ⟨HL, HF⟩ := (slots_split (a := x 2 - 1072) (b := x 2 - 104) 121 13 (by bv_omega)).1 $$ HS
+  ihave ⟨HS2, ⟨%w25, H25⟩, ⟨%w24, H24⟩, ⟨%w23, H23⟩, H22, ⟨%w21, H21⟩, ⟨%w20, H20⟩, H19, H18, H9, H8,
+    ⟨%wra, Hra⟩⟩ := eFrame0_open x $$ HF
+  sl_step Hc
+  sl_step Hc with H23
+  sl_step Hc
+  sl_step Hc with H20
+  sl_step Hc with HSz
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc with H21
+  sl_step Hc with H24
+  sl_step Hc with H25
+  sl_step Hc; sl_step Hc
+  sl_step Hc with Hra
+  sl_step Hc; sl_step Hc
+  sl_step Hc with HSz
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  have hneg : (f 10 >>> 63#6).toNat ≤ 1 := by simp [Nat.shiftRight_eq_div_pow]; have := (f 10).isLt; omega
+  have hn23 : f 10 >>> 63#6 = BitVec.ofNat 64 (f 10 >>> 63#6).toNat := by
+    apply BitVec.eq_of_toNat_eq; simp
+    rw [Nat.mod_eq_of_lt] <;> simp [Nat.shiftRight_eq_div_pow] <;> have := (f 10).isLt <;> omega
+  icases HE with ⟨#S1, #S2, #S3, #S4⟩
+  sl_step Hc
+  sl_cases hpc
+  · sl_step Hc
+    sl_cases hm
+    · sl_step Hc
+      sl_cases hu
+      · sl_step Hc; sl_step Hc; sl_step Hc
+        sl_regs y hy
+        iapply e_b988 hx0 hsp hsa pm hpm (f 10 >>> 63#6).toNat hneg 0x4000f3f8#64 [110, 97, 110] rfl $$ Hc HN S1 %y %os %acc %r %_ []
+          HL [HS2 H25 H24 H23 H22 H21 H20 H19 H18 H9 H8 Hra] Hp Hbn Hd Hos Hk [HSl HSz HSw] K
+        · ipureintro
+          refine ⟨by subst hy; clobbers, by subst hy; sl_simp; bv_omega, by subst hy; sl_simp, by subst hy; sl_simp,
+            by subst hy; sl_simp; exact hn23, by subst hy; sl_simp, hr, fun h => h.2 hpc⟩
+        · isplitl [HS2]; · iexact HS2
+          isplitl [H25]; · iexact H25
+          isplitl [H24]; · iexact H24
+          isplitl [H23]; · iexact H23
+          isplitl [H22]; · iexact H22
+          isplitl [H21]; · iexact H21
+          isplitl [H20]; · iexact H20
+          isplitl [H19]; · iexact H19
+          isplitl [H18]; · iexact H18
+          isplitl [H9]; · iexact H9
+          isplitl [H8]; · iexact H8
+          iexact Hra
+        · isplitl [HSl]; · iexact HSl
+          isplitl [HSz]; · iexact HSz
+          iexact HSw
+      · sl_step Hc; sl_step Hc; sl_step Hc
+        sl_regs y hy
+        iapply e_b988 hx0 hsp hsa pm hpm (f 10 >>> 63#6).toNat hneg 0x4000f410#64 [78, 65, 78] rfl $$ Hc HN S4 %y %os %acc %r %_ []
+          HL [HS2 H25 H24 H23 H22 H21 H20 H19 H18 H9 H8 Hra] Hp Hbn Hd Hos Hk [HSl HSz HSw] K
+        · ipureintro
+          refine ⟨by subst hy; clobbers, by subst hy; sl_simp; bv_omega, by subst hy; sl_simp, by subst hy; sl_simp,
+            by subst hy; sl_simp; exact hn23, by subst hy; sl_simp, hr, fun h => h.2 hpc⟩
+        · isplitl [HS2]; · iexact HS2
+          isplitl [H25]; · iexact H25
+          isplitl [H24]; · iexact H24
+          isplitl [H23]; · iexact H23
+          isplitl [H22]; · iexact H22
+          isplitl [H21]; · iexact H21
+          isplitl [H20]; · iexact H20
+          isplitl [H19]; · iexact H19
+          isplitl [H18]; · iexact H18
+          isplitl [H9]; · iexact H9
+          isplitl [H8]; · iexact H8
+          iexact Hra
+        · isplitl [HSl]; · iexact HSl
+          isplitl [HSz]; · iexact HSz
+          iexact HSw
+    · sl_step Hc
+      sl_cases hu
+      · sl_step Hc; sl_step Hc; sl_step Hc
+        sl_regs y hy
+        iapply e_b988 hx0 hsp hsa pm hpm (f 10 >>> 63#6).toNat hneg 0x4000f400#64 [105, 110, 102] rfl $$ Hc HN S2 %y %os %acc %r %_ []
+          HL [HS2 H25 H24 H23 H22 H21 H20 H19 H18 H9 H8 Hra] Hp Hbn Hd Hos Hk [HSl HSz HSw] K
+        · ipureintro
+          refine ⟨by subst hy; clobbers, by subst hy; sl_simp; bv_omega, by subst hy; sl_simp, by subst hy; sl_simp,
+            by subst hy; sl_simp; exact hn23, by subst hy; sl_simp, hr, fun h => h.2 hpc⟩
+        · isplitl [HS2]; · iexact HS2
+          isplitl [H25]; · iexact H25
+          isplitl [H24]; · iexact H24
+          isplitl [H23]; · iexact H23
+          isplitl [H22]; · iexact H22
+          isplitl [H21]; · iexact H21
+          isplitl [H20]; · iexact H20
+          isplitl [H19]; · iexact H19
+          isplitl [H18]; · iexact H18
+          isplitl [H9]; · iexact H9
+          isplitl [H8]; · iexact H8
+          iexact Hra
+        · isplitl [HSl]; · iexact HSl
+          isplitl [HSz]; · iexact HSz
+          iexact HSw
+      · sl_step Hc; sl_step Hc
+        sl_regs y hy
+        iapply e_b988 hx0 hsp hsa pm hpm (f 10 >>> 63#6).toNat hneg 0x4000f408#64 [73, 78, 70] rfl $$ Hc HN S3 %y %os %acc %r %_ []
+          HL [HS2 H25 H24 H23 H22 H21 H20 H19 H18 H9 H8 Hra] Hp Hbn Hd Hos Hk [HSl HSz HSw] K
+        · ipureintro
+          refine ⟨by subst hy; clobbers, by subst hy; sl_simp; bv_omega, by subst hy; sl_simp, by subst hy; sl_simp,
+            by subst hy; sl_simp; exact hn23, by subst hy; sl_simp, hr, fun h => h.2 hpc⟩
+        · isplitl [HS2]; · iexact HS2
+          isplitl [H25]; · iexact H25
+          isplitl [H24]; · iexact H24
+          isplitl [H23]; · iexact H23
+          isplitl [H22]; · iexact H22
+          isplitl [H21]; · iexact H21
+          isplitl [H20]; · iexact H20
+          isplitl [H19]; · iexact H19
+          isplitl [H18]; · iexact H18
+          isplitl [H9]; · iexact H9
+          isplitl [H8]; · iexact H8
+          iexact Hra
+        · isplitl [HSl]; · iexact HSl
+          isplitl [HSz]; · iexact HSz
+          iexact HSw
+  · ihave ⟨HL, HT⟩ := (slots_split (a := x 2 - 1072) (b := x 2 - 944) 16 105 (by bv_omega)).1 $$ HL
+    ihave ⟨⟨%wp, Hpv⟩, HT⟩ := slots_succ.1 $$ HT
+    ihave ⟨H8w, HT⟩ := slots_succ.1 $$ HT
+    ihave ⟨HW, HT⟩ := (slots_split (a := x 2 - 944 + 8 + 8) (b := x 2 - 904) 3 100 (by bv_omega)).1 $$ HT
+    ihave HW := slots_any 3 _ $$ HW
+    unfold anyBytes
+    icases HW with ⟨%w16, %hw, HW⟩
+    rw [show x 2 - 944 + 8 = x 2 - 936 by bv_omega, show x 2 - 936 + 8 = x 2 - 928 by bv_omega]
+    icases H8 with ⟨%v8, H8⟩
+    icases H9 with ⟨%v9, H9⟩
+    icases H18 with ⟨%v18, H18⟩
+    icases H19 with ⟨%v19, H19⟩
+    icases H22 with ⟨%v22, H22⟩
+    sl_step Hc with H8
+    sl_step Hc with Hp
+    sl_step Hc with H9
+    sl_step Hc with H18
+    sl_step Hc with H19
+    sl_step Hc with H22
+    sl_step Hc with Hpv
+    sl_regs y hy
+    ihave K := e_exit hx0 hsp $$ Hc K
+    iapply e_b654 hx0 hsp hsa pm hpm (f 10 >>> 63#6).toNat w16 _ hneg hw $$ Hc HM HN %y %os %acc %r
+      %(eMax width prec) [] [HL Hpv H8w HW HT HS2 H25 H24 H23 H22 H21 H20 H19 H18 H9 H8 Hra Hp Hbn Hd] Hos Hk
+      [HSl HSz HSw] K
+    · ipureintro
+      refine ⟨by subst hy; clobbers, by subst hy; sl_simp; bv_omega, by subst hy; sl_simp, by subst hy; sl_simp,
+        by subst hy; sl_simp, by subst hy; sl_simp; exact hn23, by subst hy; sl_simp, le_refl _, hr, hr64⟩
+    · isplitl [HL]; · iexact HL
+      isplitl [Hpv]; · iexact Hpv
+      isplitl [H8w]; · iexact H8w
+      isplitl [HW]; · iexact HW
+      isplitl [HT]; · iexact HT
+      isplitl [HS2 H25 H24 H23 H22 H21 H20 H19 H18 H9 H8 Hra]
+      · isplitl [HS2]; · iexact HS2
+        isplitl [H25]; · iexact H25
+        isplitl [H24]; · iexact H24
+        isplitl [H23]; · iexact H23
+        isplitl [H22]; · iexact H22
+        isplitl [H21]; · iexact H21
+        isplitl [H20]; · iexact H20
+        isplitl [H19]; · iexact H19
+        isplitl [H18]; · iexact H18
+        isplitl [H9]; · iexact H9
+        isplitl [H8]; · iexact H8
+        iexact Hra
+      isplitl [Hp]; · iexact Hp
+      isplitl [Hbn]; · iexact Hbn
+      unfold anyBytes; iexact Hd
+    · isplitl [HSl]; · iexact HSl
+      isplitl [HSz]; · iexact HSz
+      iexact HSw
+
+end efmt
+
+
 end JuicySteak.Sep
