@@ -1495,4 +1495,240 @@ theorem e_b81c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
 end e81
 
 
+set_option autoImplicit false
+
+section e7
+variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {left : BitVec 32} {width : BitVec 64} {prec : BitVec 32}
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `4000bccc`: `fill` zeros (`zero`-padding), then the first digit at `4000b81c`. -/
+theorem e_bccc (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (P nd nt fill : Nat) (pv : BitVec 64) (w16 : List Byte) (zv : BitVec 32)
+    (hpv : pv = BitVec.ofNat 64 P) (hP : P < 2 ^ 64) (hnd : nd ≤ 780) (hn1 : 1 ≤ nt) (hn8 : nt ≤ 8)
+    (hw : w16.length = 24) (htl : x 12 = 0 → w16.getD 16 0 = 101#8) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e548#64 .discard pm [46] -∗ ∀ y os acc r E, ⌜Clobbers x y eClob ∧
+        y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
+        y 21 = x 11 ∧ y 18 = BitVec.ofNat 64 nt ∧ y 9 = BitVec.ofNat 64 fill ∧ y 8 = BitVec.ofNat 64 P ∧
+        y 20 = BitVec.ofNat 64 nd ∧ fill < 2 ^ 64 ∧
+        fill + 1 + (if P = 0 then 0 else P + 1) + nt + (if left = 0#32 then 0 else fill) ≤ E ∧ E ≤ r ∧
+        r < 2 ^ 64⌝ -∗
+      eB x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
+      eEndK x f os acc r left width prec Φ E (EWant x f) -∗ WP (AExpr.run ⟨0x4000bccc#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HM %y %os %acc %r %E %⟨hy, h2, h24, h21, h18, h9, h8, h20, hfl, hE, hEr, hr64⟩
+    ⟨HL, Hp, H8, HW, HT, HK⟩ Hos Hk HS K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  iterate 7 sl_step Hc
+  e_chunk 48#8 0x3030303030303030#64
+  iterate 4 sl_step Hc
+  sl_cases hz
+  · have hf0 : fill = 0 := by
+      sl_simp at hz; rw [h9] at hz; have := congrArg BitVec.toNat hz; simp at this; omega
+    subst hf0
+    e_unchunk
+    iapply e_b81c hx0 hsp hsa pm hpm P nd nt 0 pv w16 zv hpv hP hnd hn1 hn8 hw htl $$ Hc HM %_ %os %acc %r %E []
+      [HL Hp H8 HW HT HK] Hos Hk HS K
+    · ipureintro
+      refine ⟨Clobbers.trans hy (by eclobu (fun _ _ => rfl : Clobbers y y eClob)), ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+        by omega, hEr, hr64⟩
+      · sl_simp; exact h2
+      · sl_simp; exact h24
+      · sl_simp; exact h21
+      · sl_simp; exact h18
+      · sl_simp; exact h9
+      · sl_simp; exact h8
+      · sl_simp; exact h20
+    · isplitl [HL]; · iexact HL
+      isplitl [Hp]; · iexact Hp
+      isplitl [H8]; · iexact H8
+      isplitl [HW]; · iexact HW
+      isplitl [HT]; · iexact HT
+      iexact HK
+  · sl_regs z hz'
+    have hf0 : 0 < fill := by
+      rcases Nat.eq_zero_or_pos fill with h | h
+      · exfalso; apply hz; sl_simp; rw [h9, h]; rfl
+      · exact h
+    have hzc : Clobbers y z eClob := by subst hz'; eclobu (fun _ _ => rfl : Clobbers y y eClob)
+    ihave HL := slots_mv (b := x 2 - 944 - 128) (by bv_omega) $$ HL
+    iapply (e_pad (sp := x 2 - 944) (o := x 10) (c := 48#8) (by bv_omega) (Or.inr (Or.inl rfl)))
+      $$ Hc %fill %z %acc %r %os [] [Hch] HL Hos Hk
+    · ipureintro; subst hz'; sl_simp
+      exact ⟨by sl_simp <;> exact hy0, h2, h24, by bv_omega, rfl, h9, hf0, hfl, by omega⟩
+    · rw [show x 2 - 944 + 40 = x 2 - 904 by bv_omega]; iexact Hch
+    iintro %y' %os' %⟨hc', hs', -⟩ Hch HL Hos Hk
+    have hy' : Clobbers x y' eClob := Clobbers.trans (Clobbers.trans hy hzc) (hc'.mono cmono)
+    simp only [BitVec.reduceAdd]
+    sl_step Hc
+    rw [show x 2 - 944 + 40 = x 2 - 904 by bv_omega]
+    e_unchunk
+    ihave HL := slots_mv (b := x 2 - 1072) (by bv_omega) $$ HL
+    ihave K := eEndK_step (d := List.replicate fill 48#8) (E' := E - fill) (W' := EWant x f) hs'
+      (by simp; omega) (fun h => Or.inl h) $$ K
+    simp only [List.length_replicate]
+    iapply e_b81c hx0 hsp hsa pm hpm P nd nt fill pv w16 zv hpv hP hnd hn1 hn8 hw htl $$ Hc HM %_ %os'
+      %(acc ++ List.replicate fill 48#8) %(r - fill) %(E - fill) [] [HL Hp H8 HW HT HK] Hos Hk HS K
+    · ipureintro
+      have g : ∀ j, j ∈ [2, 24, 21, 18, 9, 8, 20] → y' j = z j := fun j hj => hc' j (by
+        simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false]; omega)
+      have g2 := g 2 (by simp); have g24 := g 24 (by simp); have g21 := g 21 (by simp)
+      have g18 := g 18 (by simp); have g9 := g 9 (by simp); have g8 := g 8 (by simp)
+      have g20 := g 20 (by simp)
+      subst hz'; sl_simp at g2 g24 g21 g18 g9 g8 g20
+      refine ⟨Clobbers.trans hy' (by eclobu (fun _ _ => rfl : Clobbers y' y' eClob)), ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+        by omega, by omega, by omega⟩
+      · sl_simp; exact g2.trans h2
+      · sl_simp; exact g24.trans h24
+      · sl_simp; exact g21.trans h21
+      · sl_simp; exact g18.trans h18
+      · sl_simp; exact g9.trans h9
+      · sl_simp; exact g8.trans h8
+      · sl_simp; exact g20.trans h20
+    · isplitl [HL]; · iexact HL
+      isplitl [Hp]; · iexact Hp
+      isplitl [H8]; · iexact H8
+      isplitl [HW]; · iexact HW
+      isplitl [HT]; · iexact HT
+      iexact HK
+
+end e7
+
+set_option hygiene false in
+/-- From `x'` (after `out("-", neg)`), continue at `4000b81c`. -/
+macro "e7_81" hb:term : tactic => `(tactic| (
+  iapply e_b81c hx0 hsp hsa pm hpm P nd nt fill pv w16 zv hpv hP hnd hn1 hn8 hw htl $$ Hc HM %_ %os'
+    %(acc ++ List.replicate neg 45) %(r - neg) %(E - neg) [] [HL Hp H8 HW HT HK] Hos Hk [HSl HSz HSw] K
+  · ipureintro
+    refine ⟨Clobbers.trans gc (by eclobu (fun _ _ => rfl : Clobbers x' x' eClob)), ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      $hb, by omega, by omega⟩
+    · sl_simp; exact g2
+    · sl_simp; exact g24
+    · sl_simp; exact g21
+    · sl_simp; exact g18
+    · sl_simp; exact g9
+    · sl_simp; exact g8
+    · sl_simp; exact g20
+  · isplitl [HL]; · iexact HL
+    isplitl [Hp]; · iexact Hp
+    isplitl [H8]; · iexact H8
+    isplitl [HW]; · iexact HW
+    isplitl [HT]; · iexact HT
+    iexact HK
+  · isplitl [HSl]; · iexact HSl
+    isplitl [HSz]; · iexact HSz
+    iexact HSw))
+
+section e7b
+variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {left : BitVec 32} {width : BitVec 64} {prec : BitVec 32}
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `4000b7f8`: `out(o, "-", neg)`, then zero-pad if `!left && zero`, then the digits. -/
+theorem e_b7f8 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (P nd nt fill neg : Nat) (pv : BitVec 64) (w16 : List Byte) (zv : BitVec 32)
+    (hpv : pv = BitVec.ofNat 64 P) (hP : P < 2 ^ 64) (hnd : nd ≤ 780) (hn1 : 1 ≤ nt) (hn8 : nt ≤ 8)
+    (hneg : neg ≤ 1) (hfl : fill < 2 ^ 64)
+    (hw : w16.length = 24) (htl : x 12 = 0 → w16.getD 16 0 = 101#8) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e548#64 .discard pm [46] -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗
+      ∀ y os acc r E, ⌜Clobbers x y eClob ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
+        y 21 = x 11 ∧ y 18 = BitVec.ofNat 64 nt ∧ y 9 = BitVec.ofNat 64 fill ∧ y 8 = BitVec.ofNat 64 P ∧
+        y 20 = BitVec.ofNat 64 nd ∧ y 23 = BitVec.ofNat 64 neg ∧
+        neg + (if left = 0#32 ∧ zv ≠ 0#32 then fill else 0) + 1 + (if P = 0 then 0 else P + 1) + nt +
+          (if left = 0#32 then 0 else fill) ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
+      eB x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
+      eEndK x f os acc r left width prec Φ E (EWant x f) -∗ WP (AExpr.run ⟨0x4000b7f8#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HM #HN %y %os %acc %r %E %⟨hy, h2, h24, h21, h18, h9, h8, h20, h23, hE, hEr, hr64⟩
+    ⟨HL, Hp, H8, HW, HT, HK⟩ Hos Hk ⟨HSl, HSz, HSw⟩ K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  have hEa : left ≠ 0#32 → 1 + (if P = 0 then 0 else P + 1) + nt + (if left = 0#32 then 0 else fill) ≤ E - neg := by
+    intro h1; rw [if_neg (fun h => h1 h.1)] at hE; omega
+  have hEb : left = 0#32 → zv = 0#32 →
+      1 + (if P = 0 then 0 else P + 1) + nt + (if left = 0#32 then 0 else fill) ≤ E - neg := by
+    intro h1 h2; rw [if_neg (fun h => h.2 h2)] at hE; omega
+  have hEc : left = 0#32 → zv ≠ 0#32 →
+      fill + 1 + (if P = 0 then 0 else P + 1) + nt + (if left = 0#32 then 0 else fill) ≤ E - neg := by
+    intro h1 h2; rw [if_pos ⟨h1, h2⟩] at hE; omega
+  iterate 5 sl_step Hc
+  sl_regs w hw'
+  have Pq := out_spec (x := w) (f := f) (os := os) (acc := acc) (dq := .discard) (p := pm)
+    (bs := List.replicate neg 45) (r := r) (Φ := Φ) (by subst hw'; sl_simp <;> exact hy0)
+    (by subst hw'; sl_simp; rw [h2]; bv_omega) (by subst hw'; sl_simp; rw [h23]; simp; omega) hpm
+    (by simp; omega)
+  subst hw'
+  simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd] at Pq
+  ihave HL : slots (y 2 - 128) 16 $$ [HL]
+  · rw [h2]; iapply slots_mv (by bv_omega) $$ HL
+  ihave Hk : sinkAt os (y 24) acc r $$ [Hk]
+  · rw [h24]; iexact Hk
+  ihave HP : bytesQ (1073799920#64) .discard pm (List.replicate neg 45) $$ []
+  · rcases (by omega : neg = 0 ∨ neg = 1) with h | h <;> rw [h]
+    · rw [show List.replicate 0 (45 : Byte) = [] from rfl, bytesQ_nil]; iempintro
+    · rw [show List.replicate 1 (45 : Byte) = [45] from rfl]; iexact HN
+  iapply Pq $$ Hc HL Hos Hk HP
+  iintro %os' %x' %⟨hcl, hs'⟩ HL Hos Hk -
+  clear Pq
+  have gc : Clobbers x x' eClob := Clobbers.trans hy (Clobbers.trans (by eclob) (hcl.mono cmono))
+  have g0 : x' 0 = 0 := (hcl 0 (by decide)).trans (by sl_simp <;> exact hy0)
+  have g2 : x' 2 = x 2 - 944 := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+  have g24 : x' 24 = x 10 := (hcl 24 (by decide)).trans (by sl_simp; exact h24)
+  have g21 : x' 21 = x 11 := (hcl 21 (by decide)).trans (by sl_simp; exact h21)
+  have g18 : x' 18 = BitVec.ofNat 64 nt := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+  have g9 : x' 9 = BitVec.ofNat 64 fill := (hcl 9 (by decide)).trans (by sl_simp; exact h9)
+  have g8 : x' 8 = BitVec.ofNat 64 P := (hcl 8 (by decide)).trans (by sl_simp; exact h8)
+  have g20 : x' 20 = BitVec.ofNat 64 nd := (hcl 20 (by decide)).trans (by sl_simp; exact h20)
+  ihave HL := slots_mv (b := x 2 - 1072) (by rw [h2]; bv_omega) $$ HL
+  ihave Hk : sinkAt os' (x 10) (acc ++ List.replicate neg 45) (r - neg) $$ [Hk]
+  · rw [← h24]; simp only [List.length_replicate]; iexact Hk
+  ihave K := eEndK_step (d := List.replicate neg 45) (E' := E - neg) (W' := EWant x f) hs'
+    (by simp; omega) (fun h => Or.inl h) $$ K
+  simp only [List.length_replicate]
+  ihave HSl : ptsN (x' 21) (.own 1) rwPerm 4 left $$ [HSl]
+  · rw [g21]; iexact HSl
+  ihave HSz : ptsN (x' 21 + 4) (.own 1) rwPerm 4 zv $$ [HSz]
+  · rw [g21]; iexact HSz
+  have ha21 : (x' 21).toNat % 4 = 0 := by rw [g21]; omega
+  sl_step Hc with HSl
+  sl_step Hc
+  ihave HSl : ptsN (x 11) (.own 1) rwPerm 4 left $$ [HSl]
+  · rw [← g21]; iexact HSl
+  sl_cases hb
+  · have hl0 : left ≠ 0#32 := by intro h; apply hb; sl_simp; rw [h]; rfl
+    ihave HSz : ptsN (x 11 + 4) (.own 1) rwPerm 4 zv $$ [HSz]
+    · rw [← g21]; iexact HSz
+    e7_81 (hEa hl0)
+  · have hl0 : left = 0#32 := by sl_simp at hb; bv_decide
+    sl_step Hc with HSz
+    sl_step Hc
+    ihave HSz : ptsN (x 11 + 4) (.own 1) rwPerm 4 zv $$ [HSz]
+    · rw [← g21]; iexact HSz
+    sl_cases hz
+    · have hz0 : zv ≠ 0#32 := by intro h; apply hz; sl_simp; rw [h]; rfl
+      iapply e_bccc hx0 hsp hsa pm hpm P nd nt fill pv w16 zv hpv hP hnd hn1 hn8 hw htl $$ Hc HM %_ %os'
+        %(acc ++ List.replicate neg 45) %(r - neg) %(E - neg) [] [HL Hp H8 HW HT HK] Hos Hk [HSl HSz HSw] K
+      · ipureintro
+        refine ⟨Clobbers.trans gc (by eclobu (fun _ _ => rfl : Clobbers x' x' eClob)), ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          hfl, hEc hl0 hz0, by omega, by omega⟩
+        · sl_simp; exact g2
+        · sl_simp; exact g24
+        · sl_simp; exact g21
+        · sl_simp; exact g18
+        · sl_simp; exact g9
+        · sl_simp; exact g8
+        · sl_simp; exact g20
+      · isplitl [HL]; · iexact HL
+        isplitl [Hp]; · iexact Hp
+        isplitl [H8]; · iexact H8
+        isplitl [HW]; · iexact HW
+        isplitl [HT]; · iexact HT
+        iexact HK
+      · isplitl [HSl]; · iexact HSl
+        isplitl [HSz]; · iexact HSz
+        iexact HSw
+    · have hz0 : zv = 0#32 := by sl_simp at hz; bv_decide
+      e7_81 (hEb hl0 hz0)
+
+end e7b
+
+
 end JuicySteak.Sep
