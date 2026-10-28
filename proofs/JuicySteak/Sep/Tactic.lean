@@ -16,15 +16,21 @@ namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
 open Lean Meta Elab Tactic
 
+theorem extractLsb'_setWidth_byte (b : BitVec 8) :
+    BitVec.extractLsb' 0 8 (BitVec.setWidth 64 b) = b := by bv_decide
+
 /-- Normalise registers after a step. -/
-macro "sl_simp" : tactic => `(tactic| (
-  try simp only [Instr.next, ARegs.st, AState.regs]
+syntax "sl_simp" (Lean.Parser.Tactic.location)? : tactic
+
+macro_rules
+  | `(tactic| sl_simp $[$loc?]?) => `(tactic| (
+  try simp only [Instr.next, ARegs.st, AState.regs] $[$loc?]?
   try simp (disch := decide) only [BitVec.add_zero, BitVec.zero_add, updX_apply_zero,
     BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow,
     BitVec.reduceAdd, BitVec.reduceAppend, BitVec.reduceSignExtend, BitVec.reduceAnd,
     BitVec.reduceNot, BitVec.reduceOfNat, BitVec.reduceSub, BitVec.reduceMul,
-    BitVec.reduceExtractLsb', BitVec.reduceSetWidth,
-    updX_same, updX_ne, updX_zero, updF_same, updF_ne, ne_eq, not_false_eq_true]))
+    BitVec.reduceExtractLsb', BitVec.reduceSetWidth, BitVec.setWidth_zero,
+    updX_same, updX_ne, updX_updX_same, extractLsb'_setWidth_byte, updX_zero, updF_same, updF_ne, ne_eq, not_false_eq_true] $[$loc?]?))
 
 /-- The literal pc of the WP in the conclusion of an Iris goal. -/
 def slGoalPc (g : MVarId) : MetaM Nat := do
@@ -41,10 +47,14 @@ def slGoalPc (g : MVarId) : MetaM Nat := do
 
 /-- Close the side conditions of a memory rule where possible. -/
 macro "sl_side" : tactic => `(tactic| first
-  | decide
   | exact Nat.mod_one _
   | (simp only [Instr.access]; done)
+  | (simp only [Instr.access]; sl_simp; with_reducible rfl)
   | (simp only [Instr.access, BitVec.reduceAppend, BitVec.reduceSignExtend, BitVec.add_zero]; rfl)
+  | with_reducible assumption
+  | (sl_simp; done)
+  | (with_reducible decide)
+  | bv_omega
   | skip)
 
 /-- Run `tac`, then `sl_side` on every new non-Iris goal. -/
@@ -93,15 +103,17 @@ elab_rules : tactic
     | 1, some hp =>
       let cell ← slToPts hp
       slRule (← `(tactic|
-        iapply (wp_text_load $kS (by decide) rfl $hpc rfl ?ha ?hn ?hal (by assumption)) $$ $hc:ident $hp:ident))
+        iapply (wp_text_load $kS (by decide) rfl $hpc rfl ?ha ?haa ?hn ?hal (by assumption)) $$ $hc:ident $hp:ident))
       evalTactic (← `(tactic| iintro !> $hp:ident %fl %m %hld))
       evalTactic (← `(tactic| sl_simp))
+      evalTactic (← `(tactic| sl_simp at hld))
       evalTactic (← `(tactic| try simp only [hld, Option.getD_some]))
+      evalTactic (← `(tactic| sl_simp))
       if cell then evalTactic (← `(tactic| ihave $hp:ident := ptsN1_cell $$ $hp:ident))
     | 2, some hp =>
       let cell ← slToPts hp
       slRule (← `(tactic|
-        iapply (wp_text_store $kS (by decide) rfl $hpc rfl ?ha ?hn ?hal (by assumption)
+        iapply (wp_text_store $kS (by decide) rfl $hpc rfl ?ha ?haa ?hn ?hal (by assumption)
           (by assumption)) $$ $hc:ident $hp:ident))
       evalTactic (← `(tactic| iintro !> $hp:ident))
       evalTactic (← `(tactic| sl_simp))
