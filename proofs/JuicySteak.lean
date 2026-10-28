@@ -85,4 +85,5 @@ import JuicySteak.Sep.Fmt
 import JuicySteak.Sep.FmtE
 import JuicySteak.Sep.Printf
 import JuicySteak.Sep.Vfprintf
+import JuicySteak.Sep.Snprintf
 import JuicySteak.Sep.Memset
