@@ -13,12 +13,72 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : JuicyGS]
 set_option linter.unusedSectionVars false
 
+/-- Half ownership of a sink header field. -/
+abbrev sinkQ : DFrac := .own (Qp.half 1)
+
+theorem ptsC_halves {a : Addr} {c : Cell} : a ↦ₘ c ⊣⊢ (a ↦ₘ{sinkQ} c) ∗ (a ↦ₘ{sinkQ} c) := by
+  unfold ptsC
+  have := (ghost_map_elem_fractional (GF := JuicyS) (H := MemF) G.γm a c).fractional (Qp.half 1) (Qp.half 1)
+  rw [Qp.half_add_half] at this
+  exact this
+
+theorem ptsN_halves {p : Perm} : ∀ (n : Nat) (a : Addr) (w : BitVec (8 * n)),
+    ptsN a (.own 1) p n w ⊣⊢ ptsN a sinkQ p n w ∗ ptsN a sinkQ p n w
+  | 0, _, _ => by
+    simp only [ptsN]; constructor
+    · iintro -; isplitl []; · iempintro
+      iempintro
+    · iintro -; iempintro
+  | n + 1, a, w => by
+    simp only [ptsN]; constructor
+    · iintro ⟨H, R⟩
+      ihave ⟨H1, H2⟩ := ptsC_halves.1 $$ H
+      ihave ⟨R1, R2⟩ := (ptsN_halves n _ _).1 $$ R
+      isplitl [H1 R1]
+      · isplitl [H1]; · iexact H1
+        iexact R1
+      · isplitl [H2]; · iexact H2
+        iexact R2
+    · iintro ⟨H, H'⟩
+      icases H with ⟨H1, R1⟩
+      icases H' with ⟨H2, R2⟩
+      isplitl [H1 H2]
+      · iapply ptsC_halves.2; isplitl [H1]; · iexact H1
+        iexact H2
+      · iapply (ptsN_halves n _ _).2; isplitl [R1]; · iexact R1
+        iexact R2
+
+omit G in
+theorem bv_eq_of_pieces {n : Nat} {w1 w2 : BitVec (8 * (n + 1))}
+    (h0 : w1.extractLsb' 0 8 = w2.extractLsb' 0 8) (h1 : w1.extractLsb' 8 (8 * n) = w2.extractLsb' 8 (8 * n)) :
+    w1 = w2 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  by_cases h : i < 8
+  · have := congrArg (·.getLsbD i) h0; simpa [h] using this
+  · have := congrArg (·.getLsbD (i - 8)) h1
+    simp [show i - 8 < 8 * n by omega, show 8 + (i - 8) = i by omega] at this; exact this
+
+theorem ptsN_agree {p : Perm} {dq1 dq2 : DFrac} : ∀ (n : Nat) (a : Addr) (w1 w2 : BitVec (8 * n)),
+    ptsN a dq1 p n w1 ∗ ptsN a dq2 p n w2 ⊢ ⌜w1 = w2⌝
+  | 0, _, w1, w2 => by
+    iintro -; ipureintro; apply BitVec.eq_of_getLsbD_eq; intro i hi; omega
+  | n + 1, a, w1, w2 => by
+    simp only [ptsN]
+    iintro ⟨H, H'⟩
+    icases H with ⟨H1, R1⟩
+    icases H' with ⟨H2, R2⟩
+    unfold ptsC
+    ihave %h1 := ghost_map_elem_agree (GF := JuicyS) (H := MemF) $$ [$H1 $H2]
+    ihave %h2 := ptsN_agree n _ _ _ $$ [$R1 $R2]
+    ipureintro
+    exact bv_eq_of_pieces (Cell.mk.inj h1).2 h2
+
 /-- The buffer of a buffer-mode sink that has emitted `acc` and has room for `r` more bytes:
 `buf[0, min (|acc| + r) (cap - 1))` may still be written and starts with the part of `acc`
 that fits; nothing wraps around. -/
 abbrev sinkBuf (o : Addr) (acc : List Byte) (r : Nat) : IP :=
-  iprop(∃ (buf cap : BitVec 64) (ws : List Byte), ptsN (o + 8) (.own 1) rwPerm 8 buf ∗
-    ptsN (o + 8 + 8) (.own 1) rwPerm 8 cap ∗
+  iprop(∃ (buf cap : BitVec 64) (ws : List Byte), ptsN (o + 8) sinkQ rwPerm 8 buf ∗
+    ptsN (o + 8 + 8) sinkQ rwPerm 8 cap ∗
     ⌜acc.length + r + 1 < 2 ^ 64 ∧ ws.length = min (acc.length + r) (cap.toNat - 1) ∧
       ∀ j, j < acc.length → j < cap.toNat - 1 → ws.getD j 0 = acc.getD j 0⌝ ∗ bytesAt buf rwPerm ws)
 
@@ -30,7 +90,7 @@ abbrev sinkFile (os : OS) (o fp : Addr) : IP :=
 take `r` more bytes. -/
 def sinkAt (os : OS) (o : Addr) (acc : List Byte) (r : Nat) : IP :=
   iprop(⌜o.toNat % 8 = 0 ∧ o.toNat + 32 < 2 ^ 64⌝ ∗ ∃ fp : BitVec 64,
-    ptsN o (.own 1) rwPerm 8 fp ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
+    ptsN o sinkQ rwPerm 8 fp ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
     ((⌜fp = 0⌝ ∗ sinkBuf o acc r) ∨ (⌜fp ≠ 0⌝ ∗ sinkFile os o fp)))
 
 omit G in
@@ -107,7 +167,7 @@ theorem out_exit (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) {pc : Addr} (hpc :
     (hy : Clobbers x y (1 :: 2 :: 8 :: 9 :: callerSaved)) (h2 : y 2 = x 2 - 32) (h8 : y 8 = x 10)
     (h9 : y 9 = x 12) (h13 : y 13 = len) (hs : SameFds os os') (hlen : bs.length = (x 12).toNat)
     (hl : len = BitVec.ofNat 64 acc.length) (ho : (x 10).toNat % 8 = 0 ∧ (x 10).toNat + 32 < 2 ^ 64) :
-    ⊢ textCode -∗ outFrame x -∗ osIs os' -∗ ptsN (x 10) (.own 1) rwPerm 8 fp -∗
+    ⊢ textCode -∗ outFrame x -∗ osIs os' -∗ ptsN (x 10) sinkQ rwPerm 8 fp -∗
       ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 len -∗
       ((⌜fp = 0⌝ ∗ sinkBuf (x 10) (acc ++ bs) (r - bs.length)) ∨ (⌜fp ≠ 0⌝ ∗ sinkFile os' (x 10) fp)) -∗
       bytesQ (x 11) dq p bs -∗ outK x f os acc dq p bs r Φ -∗ WP (AExpr.run ⟨pc, y, f⟩) {{ Φ }} := by
@@ -146,9 +206,9 @@ theorem out_bloop (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hlen : bs.length
         y 2 = x 2 - 32 ∧ y 8 = x 10 ∧ y 9 = x 12 ∧ y 13 = len ∧ y 16 = x 11 ∧
         y 15 = BitVec.ofNat 64 i ∧ i < bs.length ∧ ws.length = min (acc.length + r) (cap.toNat - 1) ∧
         ∀ j, j < acc.length + i → j < cap.toNat - 1 → ws.getD j 0 = (acc ++ bs).getD j 0⌝ -∗
-      outFrame x -∗ osIs os -∗ ptsN (x 10) (.own 1) rwPerm 8 0 -∗
-      ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 len -∗ ptsN (x 10 + 8) (.own 1) rwPerm 8 buf -∗
-      ptsN (x 10 + 8 + 8) (.own 1) rwPerm 8 cap -∗ bytesAt buf rwPerm ws -∗
+      outFrame x -∗ osIs os -∗ ptsN (x 10) sinkQ rwPerm 8 0 -∗
+      ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 len -∗ ptsN (x 10 + 8) sinkQ rwPerm 8 buf -∗
+      ptsN (x 10 + 8 + 8) sinkQ rwPerm 8 cap -∗ bytesAt buf rwPerm ws -∗
       bytesQ (x 11) dq p bs -∗ outK x f os acc dq p bs r Φ -∗ WP (AExpr.run ⟨0x4000b270#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH

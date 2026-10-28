@@ -190,8 +190,8 @@ theorem sinkAt_buf {os : OS} {o : Addr} {acc : List Byte} {r : Nat} {buf cap : B
     (ho : o.toNat % 8 = 0 ∧ o.toNat + 32 < 2 ^ 64) (hlr : acc.length + r + 1 < 2 ^ 64)
     (hws : ws.length = min (acc.length + r) (cap.toNat - 1))
     (hpre : ∀ j, j < acc.length → j < cap.toNat - 1 → ws.getD j 0 = acc.getD j 0) :
-    ptsN o (.own 1) rwPerm 8 0 ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
-      ptsN (o + 8) (.own 1) rwPerm 8 buf ∗ ptsN (o + 8 + 8) (.own 1) rwPerm 8 cap ∗ bytesAt buf rwPerm ws ⊢
+    ptsN o sinkQ rwPerm 8 0 ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
+      ptsN (o + 8) sinkQ rwPerm 8 buf ∗ ptsN (o + 8 + 8) sinkQ rwPerm 8 cap ∗ bytesAt buf rwPerm ws ⊢
       sinkAt os o acc r := by
   iintro ⟨Hfp, Hlen, Hbuf, Hcap, Hws⟩
   unfold sinkAt
@@ -209,7 +209,7 @@ theorem sinkAt_buf {os : OS} {o : Addr} {acc : List Byte} {r : Nat} {buf cap : B
 /-- Close a `FILE`-mode sink. -/
 theorem sinkAt_file {os : OS} {o : Addr} {acc : List Byte} {r : Nat} {fp : BitVec 64} {fd u af : BitVec 32}
     {pos : Nat} (ho : o.toNat % 8 = 0 ∧ o.toNat + 32 < 2 ^ 64) (hfp : fp ≠ 0) (hout : OutFd os fd) :
-    ptsN o (.own 1) rwPerm 8 fp ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
+    ptsN o sinkQ rwPerm 8 fp ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
       word8 (o + 8) ∗ word8 (o + 8 + 8) ∗ fileAt fp fd u af pos ⊢ sinkAt os o acc r := by
   iintro ⟨Hfp, Hlen, Hw1, Hw2, HF⟩
   unfold sinkAt
@@ -652,7 +652,7 @@ theorem anyBytes_open (a : Addr) (n : Nat) :
 
 theorem sinkAt_open (os : OS) (o : Addr) (acc : List Byte) (r : Nat) :
     sinkAt os o acc r ⊢ ⌜o.toNat % 8 = 0 ∧ o.toNat + 32 < 2 ^ 64⌝ ∗ ∃ fp : BitVec 64,
-      ptsN o (.own 1) rwPerm 8 fp ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
+      ptsN o sinkQ rwPerm 8 fp ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
       ((⌜fp = 0⌝ ∗ sinkBuf o acc r) ∨ (⌜fp ≠ 0⌝ ∗ sinkFile os o fp)) := by
   unfold sinkAt; exact .rfl
 
@@ -769,7 +769,7 @@ theorem e_dig (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat %
   sl_step Hc with Hd
   ihave HD := HDw $$ Hd
   ihave ⟨%ho, %fp, Hfp, Hlen, HT'⟩ := sinkAt_open _ _ _ _ $$ Hk
-  ihave Hfp : ptsN (y 24) (.own 1) rwPerm 8 fp $$ [Hfp]
+  ihave Hfp : ptsN (y 24) sinkQ rwPerm 8 fp $$ [Hfp]
   · rw [h24]; iexact Hfp
   sl_step Hc with Hfp
   sl_step Hc; sl_step Hc
@@ -832,7 +832,7 @@ theorem e_dig (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat %
     ihave HL := (slots_split (a := x 2 - 1072) (b := x 2 - 1040) 4 12 (by bv_omega)).2 $$ [HL1 HL]
     · isplitl [HL1]; · iexact HL1
       iexact HL
-    ihave Hfp : ptsN (x 10) (.own 1) rwPerm 8 fp $$ [Hfp]
+    ihave Hfp : ptsN (x 10) sinkQ rwPerm 8 fp $$ [Hfp]
     · rw [← h24]; iexact Hfp
     have hl1 : BitVec.ofNat 64 acc.length + 1#64 = BitVec.ofNat 64 (acc ++ [b]).length := by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
@@ -870,9 +870,9 @@ theorem e_dig (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat %
     have hs' : SameFds os os := SameFds.refl _
     ihave Hlen : ptsN (y 24 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) $$ [Hlen]
     · rw [h24]; iexact Hlen
-    ihave Hcap : ptsN (y 24 + 8 + 8) (.own 1) rwPerm 8 cap $$ [Hcap]
+    ihave Hcap : ptsN (y 24 + 8 + 8) sinkQ rwPerm 8 cap $$ [Hcap]
     · rw [h24]; iexact Hcap
-    ihave Hbuf : ptsN (y 24 + 8) (.own 1) rwPerm 8 buf $$ [Hbuf]
+    ihave Hbuf : ptsN (y 24 + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
     · rw [h24]; iexact Hbuf
     sl_step Hc with Hlen
     sl_step Hc with Hcap
@@ -891,13 +891,13 @@ theorem e_dig (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat %
       sl_step Hc with Hlen
       sl_step Hc
       sl_step Hc
-      ihave Hfp : ptsN (x 10) (.own 1) rwPerm 8 0 $$ [Hfp]
+      ihave Hfp : ptsN (x 10) sinkQ rwPerm 8 0 $$ [Hfp]
       · rw [← h24]; iexact Hfp
       ihave Hlen : ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (acc ++ [b]).length) $$ [Hlen]
       · rw [← h24, ← hl1]; iexact Hlen
-      ihave Hcap : ptsN (x 10 + 8 + 8) (.own 1) rwPerm 8 cap $$ [Hcap]
+      ihave Hcap : ptsN (x 10 + 8 + 8) sinkQ rwPerm 8 cap $$ [Hcap]
       · rw [← h24]; iexact Hcap
-      ihave Hbuf : ptsN (x 10 + 8) (.own 1) rwPerm 8 buf $$ [Hbuf]
+      ihave Hbuf : ptsN (x 10 + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
       · rw [← h24]; iexact Hbuf
       ihave Hk := sinkAt_buf (os := os) (acc := acc ++ [b]) (r := r - 1) ho hlr' hws' hpre'
         $$ [Hfp Hlen Hbuf Hcap Hws]
@@ -930,13 +930,13 @@ theorem e_dig (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat %
       have hbb : (cb.set 0 b).getD 0 0 = b := by
         simp only [List.getD_eq_getElem?_getD, List.getElem?_set_self (by omega : 0 < cb.length)]; rfl
       rw [hbb]
-      ihave Hfp : ptsN (x 10) (.own 1) rwPerm 8 0 $$ [Hfp]
+      ihave Hfp : ptsN (x 10) sinkQ rwPerm 8 0 $$ [Hfp]
       · rw [← h24]; iexact Hfp
       ihave Hlen : ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (acc ++ [b]).length) $$ [Hlen]
       · rw [← h24, ← hl1]; iexact Hlen
-      ihave Hcap : ptsN (x 10 + 8 + 8) (.own 1) rwPerm 8 cap $$ [Hcap]
+      ihave Hcap : ptsN (x 10 + 8 + 8) sinkQ rwPerm 8 cap $$ [Hcap]
       · rw [← h24]; iexact Hcap
-      ihave Hbuf : ptsN (x 10 + 8) (.own 1) rwPerm 8 buf $$ [Hbuf]
+      ihave Hbuf : ptsN (x 10 + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
       · rw [← h24]; iexact Hbuf
       ihave Hk := sinkAt_buf (os := os) (acc := acc ++ [b]) (r := r - 1) ho hlr' hws' hpre'
         $$ [Hfp Hlen Hbuf Hcap Hws]
@@ -1056,7 +1056,7 @@ theorem e_ba94 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
     ⟨HL, Hp, H8, HW, HT, HF, Hpr, Hbn, HD⟩ Hos Hk HS K
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   ihave ⟨%ho, %fp, Hfp, Hlen, HT'⟩ := sinkAt_open _ _ _ _ $$ Hk
-  ihave Hfp : ptsN (y 24) (.own 1) rwPerm 8 fp $$ [Hfp]
+  ihave Hfp : ptsN (y 24) sinkQ rwPerm 8 fp $$ [Hfp]
   · rw [h24]; iexact Hfp
   sl_step Hc with Hfp
   sl_step Hc
@@ -1066,24 +1066,24 @@ theorem e_ba94 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
     icases HT' with (⟨%-, HBf⟩ | ⟨%hne, -⟩)
     all_goals first | (exfalso; exact hne rfl) | skip
     icases HBf with ⟨%buf, %cap, %ws, Hbuf, Hcap, %⟨hlr, hws, hpre⟩, Hws⟩
-    ihave Hcap : ptsN (y 24 + 8 + 8) (.own 1) rwPerm 8 cap $$ [Hcap]
+    ihave Hcap : ptsN (y 24 + 8 + 8) sinkQ rwPerm 8 cap $$ [Hcap]
     · rw [h24]; iexact Hcap
-    ihave Hbuf : ptsN (y 24 + 8) (.own 1) rwPerm 8 buf $$ [Hbuf]
+    ihave Hbuf : ptsN (y 24 + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
     · rw [h24]; iexact Hbuf
     sl_step Hc with Hcap
     sl_step Hc
     sl_step Hc
     have hr1 : 1 ≤ r := by omega
-    ihave Hfp : ptsN (x 10) (.own 1) rwPerm 8 0 $$ [Hfp]
+    ihave Hfp : ptsN (x 10) sinkQ rwPerm 8 0 $$ [Hfp]
     · rw [← h24]; iexact Hfp
     sl_cases hc
     · have hc' : ¬ acc.length + 1 < cap.toNat := by
         sl_simp at hc; rw [h15] at hc; intro h; apply hc
         simp only [BitVec.lt_def, BitVec.toNat_ofNat]; omega
       obtain ⟨hlr', hws', hpre'⟩ := sinkBuf_put_skip (46#8) hr1 hlr hws hpre hc'
-      ihave Hcap : ptsN (x 10 + 8 + 8) (.own 1) rwPerm 8 cap $$ [Hcap]
+      ihave Hcap : ptsN (x 10 + 8 + 8) sinkQ rwPerm 8 cap $$ [Hcap]
       · rw [← h24]; iexact Hcap
-      ihave Hbuf : ptsN (x 10 + 8) (.own 1) rwPerm 8 buf $$ [Hbuf]
+      ihave Hbuf : ptsN (x 10 + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
       · rw [← h24]; iexact Hbuf
       ihave Hcl : (ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (acc ++ [46#8]).length) -∗
           sinkAt os (x 10) (acc ++ [46#8]) (r - 1)) $$ [Hfp Hbuf Hcap Hws]
@@ -1132,9 +1132,9 @@ theorem e_ba94 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
       sl_step Hc
       ihave Hlen : ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) $$ [Hlen]
       · rw [← h24]; iexact Hlen
-      ihave Hcap : ptsN (x 10 + 8 + 8) (.own 1) rwPerm 8 cap $$ [Hcap]
+      ihave Hcap : ptsN (x 10 + 8 + 8) sinkQ rwPerm 8 cap $$ [Hcap]
       · rw [← h24]; iexact Hcap
-      ihave Hbuf : ptsN (x 10 + 8) (.own 1) rwPerm 8 buf $$ [Hbuf]
+      ihave Hbuf : ptsN (x 10 + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
       · rw [← h24]; iexact Hbuf
       ihave Hcl : (ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (acc ++ [46#8]).length) -∗
           sinkAt os (x 10) (acc ++ [46#8]) (r - 1)) $$ [Hfp Hbuf Hcap Hws]
@@ -1194,7 +1194,7 @@ theorem e_ba94 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
     ihave HL := (slots_split (a := x 2 - 1072) (b := x 2 - 1040) 4 12 (by bv_omega)).2 $$ [HL1 HL]
     · isplitl [HL1]; · iexact HL1
       iexact HL
-    ihave Hfp : ptsN (x 10) (.own 1) rwPerm 8 fp $$ [Hfp]
+    ihave Hfp : ptsN (x 10) sinkQ rwPerm 8 fp $$ [Hfp]
     · rw [← h24]; iexact Hfp
     ihave Hlen : ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) $$ [Hlen]
     · rw [← e24]; iexact Hlen
@@ -1320,7 +1320,7 @@ theorem e_b81c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
   have hl1 : BitVec.ofNat 64 acc.length + 1#64 = BitVec.ofNat 64 (acc ++ [w16.getD 15 0]).length := by
     apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
   ihave ⟨%ho, %fp, Hfp, Hlen, HT'⟩ := sinkAt_open _ _ _ _ $$ Hk
-  ihave Hfp : ptsN (y 24) (.own 1) rwPerm 8 fp $$ [Hfp]
+  ihave Hfp : ptsN (y 24) sinkQ rwPerm 8 fp $$ [Hfp]
   · rw [h24]; iexact Hfp
   sl_step Hc with Hfp
   sl_step Hc
@@ -1341,9 +1341,9 @@ theorem e_b81c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
     have g20 := h20
     ihave Hlen : ptsN (y 24 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) $$ [Hlen]
     · rw [h24]; iexact Hlen
-    ihave Hcap : ptsN (y 24 + 8 + 8) (.own 1) rwPerm 8 cap $$ [Hcap]
+    ihave Hcap : ptsN (y 24 + 8 + 8) sinkQ rwPerm 8 cap $$ [Hcap]
     · rw [h24]; iexact Hcap
-    ihave Hbuf : ptsN (y 24 + 8) (.own 1) rwPerm 8 buf $$ [Hbuf]
+    ihave Hbuf : ptsN (y 24 + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
     · rw [h24]; iexact Hbuf
     ihave Hp : ptsN (y 2) (.own 1) rwPerm 8 pv $$ [Hp]
     · rw [h2]; iexact Hp
@@ -1351,7 +1351,7 @@ theorem e_b81c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
     sl_step Hc with Hcap
     sl_step Hc
     sl_step Hc
-    ihave Hfp : ptsN (x 10) (.own 1) rwPerm 8 0 $$ [Hfp]
+    ihave Hfp : ptsN (x 10) sinkQ rwPerm 8 0 $$ [Hfp]
     · rw [← h24]; iexact Hfp
     ihave K := eEndK_step (d := [w16.getD 15 0]) (E' := E - 1) (W' := EWant x f) (SameFds.refl os)
       (by simp; omega) (fun h => Or.inl h) $$ K
@@ -1367,9 +1367,9 @@ theorem e_b81c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
       · rw [← h2]; iexact Hp
       ihave Hlen : ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (acc ++ [w16.getD 15 0]).length) $$ [Hlen]
       · rw [← h24, ← hl1]; iexact Hlen
-      ihave Hcap : ptsN (x 10 + 8 + 8) (.own 1) rwPerm 8 cap $$ [Hcap]
+      ihave Hcap : ptsN (x 10 + 8 + 8) sinkQ rwPerm 8 cap $$ [Hcap]
       · rw [← h24]; iexact Hcap
-      ihave Hbuf : ptsN (x 10 + 8) (.own 1) rwPerm 8 buf $$ [Hbuf]
+      ihave Hbuf : ptsN (x 10 + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
       · rw [← h24]; iexact Hbuf
       ihave Hk := sinkAt_buf (os := os) (acc := acc ++ [w16.getD 15 0]) (r := r - 1) ho hlr' hws' hpre'
         $$ [Hfp Hlen Hbuf Hcap Hws]
@@ -1403,9 +1403,9 @@ theorem e_b81c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
       · rw [← h2]; iexact Hp
       ihave Hlen : ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (acc ++ [w16.getD 15 0]).length) $$ [Hlen]
       · rw [← h24, ← hl1]; iexact Hlen
-      ihave Hcap : ptsN (x 10 + 8 + 8) (.own 1) rwPerm 8 cap $$ [Hcap]
+      ihave Hcap : ptsN (x 10 + 8 + 8) sinkQ rwPerm 8 cap $$ [Hcap]
       · rw [← h24]; iexact Hcap
-      ihave Hbuf : ptsN (x 10 + 8) (.own 1) rwPerm 8 buf $$ [Hbuf]
+      ihave Hbuf : ptsN (x 10 + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
       · rw [← h24]; iexact Hbuf
       ihave Hk := sinkAt_buf (os := os) (acc := acc ++ [w16.getD 15 0]) (r := r - 1) ho hlr' hws' hpre'
         $$ [Hfp Hlen Hbuf Hcap Hws]
@@ -1475,7 +1475,7 @@ theorem e_b81c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
     · rw [← g2]; iexact Hp
     ihave Hlen : ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (acc ++ [w16.getD 15 0]).length) $$ [Hlen]
     · rw [← g24, ← hl1]; iexact Hlen
-    ihave Hfp : ptsN (x 10) (.own 1) rwPerm 8 fp $$ [Hfp]
+    ihave Hfp : ptsN (x 10) sinkQ rwPerm 8 fp $$ [Hfp]
     · rw [← h24]; iexact Hfp
     ihave Hk := sinkAt_file (os := os') (acc := acc ++ [w16.getD 15 0]) (r := r - 1) ho hf (hout.of_same hs')
       $$ [Hfp Hlen Hw1 Hw2 HFl]
