@@ -347,4 +347,1329 @@ theorem out_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hlen : bs.length 
       iexact HF
 
 end out
+theorem bytesAt_rep_add (a : Addr) (c : Byte) (m k : Nat) :
+    bytesAt a rwPerm (List.replicate (m + k) c) ⊣⊢
+      bytesAt a rwPerm (List.replicate m c) ∗
+      bytesAt (a + BitVec.ofNat 64 m) rwPerm (List.replicate k c) := by
+  rw [← List.replicate_append_replicate]
+  have := bytesQ_append (dq := .own 1) (p := rwPerm) (List.replicate m c) (List.replicate k c) a
+  simp only [List.length_replicate] at this
+  exact this
+
+section pad
+variable (f : Nat → BitVec 64) (Φ : Byte → IP) (s o : Addr) (c : Byte)
+
+/-- The continuation of a `pad` loop that emits `m` more copies of `c`. -/
+abbrev padK (exit : Addr) (cnt : Nat) (y : Nat → BitVec 64) (os : OS) (acc : List Byte) (r m : Nat)
+    (k : Nat) : IP :=
+  iprop(∀ y' os', ⌜Clobbers y y' (1 :: cnt :: k :: callerSaved) ∧ SameFds os os' ∧ y' cnt = 0⌝ -∗
+    bytesAt s rwPerm (List.replicate 32 c) -∗ slots (s - 128) 16 -∗ osIs os' -∗
+    sinkAt os' o (acc ++ List.replicate m c) (r - m) -∗ WP (AExpr.run ⟨exit, y', f⟩) {{ Φ }})
+
+variable {f Φ s o c}
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `field`'s zero pad loop (`4000b378`): `out(o, chunk, k)` for `k = min n 32` until `n = 0`. -/
+theorem pad_b378 (hs : s.toNat % 16 = 0) :
+    ⊢ textCode -∗ ∀ m y acc r os, ⌜y 0 = 0 ∧ y 2 = s ∧ y 18 = o ∧ y 20 = s ∧ y 21 = 32 ∧
+        y 8 = BitVec.ofNat 64 m ∧ 0 < m ∧ m < 2 ^ 64 ∧ m ≤ r⌝ -∗
+      bytesAt s rwPerm (List.replicate 32 c) -∗ slots (s - 128) 16 -∗ osIs os -∗ sinkAt os o acc r -∗
+      padK f Φ s o c 0x4000b39c#64 8 y os acc r m 9 -∗ WP (AExpr.run ⟨0x4000b378#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc
+  iloeb as IH
+  iintro %m %y %acc %r %os %⟨hy0, h2, h18, h20, h21, h8, hm0, hm64, hmr⟩ Hch Hsl Hos Hk K
+  sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc
+  sl_cases hb
+  · have hm32 : m ≤ 32 := by
+      rw [h21, h8] at hb; simp [BitVec.lt_def] at hb; omega
+    obtain ⟨kk, hkk⟩ : ∃ kk, kk = m := ⟨m, rfl⟩
+    have hk9 : y 8 = BitVec.ofNat 64 kk := by rw [hkk]; exact h8
+    have hkm : kk ≤ m ∧ kk ≤ 32 ∧ 0 < kk := by omega
+    · skip
+      sl_step Hc; sl_step Hc; sl_step Hc
+      sl_regs z hz
+      have P := out_spec (x := z) (f := f) (os := os) (acc := acc) (dq := .own 1) (p := rwPerm)
+        (bs := List.replicate kk c) (r := r) (Φ := Φ)
+        (by subst hz; sl_simp <;> exact hy0) (by subst hz; sl_simp; rw [h2]; exact hs)
+        (by subst hz; sl_simp; simp [hk9] <;> omega) rfl (by simp; omega)
+      subst hz
+      simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd, List.length_replicate] at P
+      have e : List.replicate 32 c = List.replicate (kk + (32 - kk)) c := by congr 1; omega
+      ihave Hch : bytesAt s rwPerm (List.replicate (kk + (32 - kk)) c) $$ [Hch]
+      · rw [← e]; iexact Hch
+      ihave ⟨Hc1, Hc2⟩ := (bytesAt_rep_add s c kk (32 - kk)).1 $$ Hch
+      ihave Hsl : slots (y 2 - 128) 16 $$ [Hsl]
+      · rw [h2]; iexact Hsl
+      ihave Hk : sinkAt os (y 18) acc r $$ [Hk]
+      · rw [h18]; iexact Hk
+      ihave Hc1 : bytesQ (y 20) (DFrac.own 1) rwPerm (List.replicate kk c) $$ [Hc1]
+      · rw [h20]; iexact Hc1
+      iapply P $$ Hc Hsl Hos Hk Hc1
+      iintro %os' %x' %⟨hcl, hs'⟩ Hsl Hos Hk Hc1
+      rw [h2, h18, h20]
+      clear P
+      ihave Hch : bytesAt s rwPerm (List.replicate 32 c) $$ [Hc1 Hc2]
+      · rw [e]; iapply (bytesAt_rep_add s c kk (32 - kk)).2; isplitl [Hc1]; · iexact Hc1
+        iexact Hc2
+      have hz : Clobbers y x' (1 :: 8 :: 9 :: callerSaved) :=
+        Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
+      have e0 : x' 0 = 0 := (hz 0 (by decide)).trans hy0
+      have e2 : x' 2 = s := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+      have e18 : x' 18 = o := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+      have e20 : x' 20 = s := (hcl 20 (by decide)).trans (by sl_simp; exact h20)
+      have e21 : x' 21 = 32 := (hcl 21 (by decide)).trans (by sl_simp; exact h21)
+      have e8 : x' 8 = BitVec.ofNat 64 (m - kk) := (hcl 8 (by decide)).trans (by
+        sl_simp; simp only [hk9]; (try simp only [h8]); apply BitVec.eq_of_toNat_eq; simp <;> omega)
+      sl_step Hc
+      sl_cases hne
+      · iapply IH $$ %(m - kk) %x' %(acc ++ List.replicate kk c) %(r - kk) %os' [] Hch Hsl Hos Hk [K]
+        · ipureintro
+          refine ⟨e0, e2, e18, e20, e21, e8, ?_, by omega, by omega⟩
+          rcases Nat.eq_zero_or_pos (m - kk) with h | h
+          · exfalso; apply hne; rw [e8, h]; rfl
+          · exact h
+        iintro %y' %os'' %⟨hc2, hs2, h8'⟩ Hch Hsl Hos Hk
+        iapply K $$ %y' %os'' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨Clobbers.trans hz hc2, hs'.trans hs2, h8'⟩
+        rw [List.append_assoc, List.replicate_append_replicate, Nat.sub_sub, Nat.add_sub_cancel' (by omega)]
+        iexact Hk
+      · have hm : m - kk = 0 := by
+          have := congrArg BitVec.toNat (Decidable.not_not.1 hne); rw [e8] at this; simp at this; omega
+        iapply K $$ %x' %os' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨hz, hs', by rw [e8, hm]; rfl⟩
+        rw [show kk = m by omega]
+        iexact Hk
+  · have hm32 : 32 < m := by
+      rw [h21, h8] at hb; simp [BitVec.lt_def] at hb; omega
+    obtain ⟨kk, hkk⟩ : ∃ kk, kk = 32 := ⟨32, rfl⟩
+    have hk9 : (32#64 : BitVec 64) = BitVec.ofNat 64 kk := by rw [hkk]
+    have hkm : kk ≤ m ∧ kk ≤ 32 ∧ 0 < kk := by omega
+    sl_step Hc
+    · skip
+      sl_step Hc; sl_step Hc; sl_step Hc
+      sl_regs z hz
+      have P := out_spec (x := z) (f := f) (os := os) (acc := acc) (dq := .own 1) (p := rwPerm)
+        (bs := List.replicate kk c) (r := r) (Φ := Φ)
+        (by subst hz; sl_simp <;> exact hy0) (by subst hz; sl_simp; rw [h2]; exact hs)
+        (by subst hz; sl_simp; simp [hk9] <;> omega) rfl (by simp; omega)
+      subst hz
+      simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd, List.length_replicate] at P
+      have e : List.replicate 32 c = List.replicate (kk + (32 - kk)) c := by congr 1; omega
+      ihave Hch : bytesAt s rwPerm (List.replicate (kk + (32 - kk)) c) $$ [Hch]
+      · rw [← e]; iexact Hch
+      ihave ⟨Hc1, Hc2⟩ := (bytesAt_rep_add s c kk (32 - kk)).1 $$ Hch
+      ihave Hsl : slots (y 2 - 128) 16 $$ [Hsl]
+      · rw [h2]; iexact Hsl
+      ihave Hk : sinkAt os (y 18) acc r $$ [Hk]
+      · rw [h18]; iexact Hk
+      ihave Hc1 : bytesQ (y 20) (DFrac.own 1) rwPerm (List.replicate kk c) $$ [Hc1]
+      · rw [h20]; iexact Hc1
+      iapply P $$ Hc Hsl Hos Hk Hc1
+      iintro %os' %x' %⟨hcl, hs'⟩ Hsl Hos Hk Hc1
+      rw [h2, h18, h20]
+      clear P
+      ihave Hch : bytesAt s rwPerm (List.replicate 32 c) $$ [Hc1 Hc2]
+      · rw [e]; iapply (bytesAt_rep_add s c kk (32 - kk)).2; isplitl [Hc1]; · iexact Hc1
+        iexact Hc2
+      have hz : Clobbers y x' (1 :: 8 :: 9 :: callerSaved) :=
+        Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
+      have e0 : x' 0 = 0 := (hz 0 (by decide)).trans hy0
+      have e2 : x' 2 = s := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+      have e18 : x' 18 = o := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+      have e20 : x' 20 = s := (hcl 20 (by decide)).trans (by sl_simp; exact h20)
+      have e21 : x' 21 = 32 := (hcl 21 (by decide)).trans (by sl_simp; exact h21)
+      have e8 : x' 8 = BitVec.ofNat 64 (m - kk) := (hcl 8 (by decide)).trans (by
+        sl_simp; simp only [hk9]; (try simp only [h8]); apply BitVec.eq_of_toNat_eq; simp <;> omega)
+      sl_step Hc
+      sl_cases hne
+      · iapply IH $$ %(m - kk) %x' %(acc ++ List.replicate kk c) %(r - kk) %os' [] Hch Hsl Hos Hk [K]
+        · ipureintro
+          refine ⟨e0, e2, e18, e20, e21, e8, ?_, by omega, by omega⟩
+          rcases Nat.eq_zero_or_pos (m - kk) with h | h
+          · exfalso; apply hne; rw [e8, h]; rfl
+          · exact h
+        iintro %y' %os'' %⟨hc2, hs2, h8'⟩ Hch Hsl Hos Hk
+        iapply K $$ %y' %os'' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨Clobbers.trans hz hc2, hs'.trans hs2, h8'⟩
+        rw [List.append_assoc, List.replicate_append_replicate, Nat.sub_sub, Nat.add_sub_cancel' (by omega)]
+        iexact Hk
+      · have hm : m - kk = 0 := by
+          have := congrArg BitVec.toNat (Decidable.not_not.1 hne); rw [e8] at this; simp at this; omega
+        iapply K $$ %x' %os' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨hz, hs', by rw [e8, hm]; rfl⟩
+        rw [show kk = m by omega]
+        iexact Hk
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `field`'s pad loop (`4000b434`): `out(o, chunk, k)` for `k = min n 32` until `n = 0`. -/
+theorem pad_b434 (hs : s.toNat % 16 = 0) :
+    ⊢ textCode -∗ ∀ m y acc r os, ⌜y 0 = 0 ∧ y 2 = s ∧ y 18 = o ∧ y 20 = s ∧ y 27 = 32 ∧
+        y 9 = BitVec.ofNat 64 m ∧ 0 < m ∧ m < 2 ^ 64 ∧ m ≤ r⌝ -∗
+      bytesAt s rwPerm (List.replicate 32 c) -∗ slots (s - 128) 16 -∗ osIs os -∗ sinkAt os o acc r -∗
+      padK f Φ s o c 0x4000b458#64 9 y os acc r m 21 -∗ WP (AExpr.run ⟨0x4000b434#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc
+  iloeb as IH
+  iintro %m %y %acc %r %os %⟨hy0, h2, h18, h20, hT, hC, hm0, hm64, hmr⟩ Hch Hsl Hos Hk K
+  sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc
+  sl_cases hb
+  · have hm32 : m ≤ 32 := by
+      rw [hT, hC] at hb; simp [BitVec.lt_def] at hb; omega
+    obtain ⟨kk, hkk⟩ : ∃ kk, kk = m := ⟨m, rfl⟩
+    have hk9 : y 9 = BitVec.ofNat 64 kk := by rw [hkk]; exact hC
+    have hkm : kk ≤ m ∧ kk ≤ 32 ∧ 0 < kk := by omega
+    · skip
+      sl_step Hc; sl_step Hc; sl_step Hc
+      sl_regs z hz
+      have P := out_spec (x := z) (f := f) (os := os) (acc := acc) (dq := .own 1) (p := rwPerm)
+        (bs := List.replicate kk c) (r := r) (Φ := Φ)
+        (by subst hz; sl_simp <;> exact hy0) (by subst hz; sl_simp; rw [h2]; exact hs)
+        (by subst hz; sl_simp; simp [hk9] <;> omega) rfl (by simp; omega)
+      subst hz
+      simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd, List.length_replicate] at P
+      have e : List.replicate 32 c = List.replicate (kk + (32 - kk)) c := by congr 1; omega
+      ihave Hch : bytesAt s rwPerm (List.replicate (kk + (32 - kk)) c) $$ [Hch]
+      · rw [← e]; iexact Hch
+      ihave ⟨Hc1, Hc2⟩ := (bytesAt_rep_add s c kk (32 - kk)).1 $$ Hch
+      ihave Hsl : slots (y 2 - 128) 16 $$ [Hsl]
+      · rw [h2]; iexact Hsl
+      ihave Hk : sinkAt os (y 18) acc r $$ [Hk]
+      · rw [h18]; iexact Hk
+      ihave Hc1 : bytesQ (y 20) (DFrac.own 1) rwPerm (List.replicate kk c) $$ [Hc1]
+      · rw [h20]; iexact Hc1
+      iapply P $$ Hc Hsl Hos Hk Hc1
+      iintro %os' %x' %⟨hcl, hs'⟩ Hsl Hos Hk Hc1
+      rw [h2, h18, h20]
+      clear P
+      ihave Hch : bytesAt s rwPerm (List.replicate 32 c) $$ [Hc1 Hc2]
+      · rw [e]; iapply (bytesAt_rep_add s c kk (32 - kk)).2; isplitl [Hc1]; · iexact Hc1
+        iexact Hc2
+      have hz : Clobbers y x' (1 :: 9 :: 21 :: callerSaved) :=
+        Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
+      have e0 : x' 0 = 0 := (hz 0 (by decide)).trans hy0
+      have e2 : x' 2 = s := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+      have e18 : x' 18 = o := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+      have e20 : x' 20 = s := (hcl 20 (by decide)).trans (by sl_simp; exact h20)
+      have eT : x' 27 = 32 := (hcl 27 (by decide)).trans (by sl_simp; exact hT)
+      have eC : x' 9 = BitVec.ofNat 64 (m - kk) := (hcl 9 (by decide)).trans (by
+        sl_simp; simp only [hk9]; (try simp only [hC]); apply BitVec.eq_of_toNat_eq; simp <;> omega)
+      sl_step Hc
+      sl_cases hne
+      · iapply IH $$ %(m - kk) %x' %(acc ++ List.replicate kk c) %(r - kk) %os' [] Hch Hsl Hos Hk [K]
+        · ipureintro
+          refine ⟨e0, e2, e18, e20, eT, eC, ?_, by omega, by omega⟩
+          rcases Nat.eq_zero_or_pos (m - kk) with h | h
+          · exfalso; apply hne; rw [eC, h]; rfl
+          · exact h
+        iintro %y' %os'' %⟨hc2, hs2, hC'⟩ Hch Hsl Hos Hk
+        iapply K $$ %y' %os'' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨Clobbers.trans hz hc2, hs'.trans hs2, hC'⟩
+        rw [List.append_assoc, List.replicate_append_replicate, Nat.sub_sub, Nat.add_sub_cancel' (by omega)]
+        iexact Hk
+      · have hm : m - kk = 0 := by
+          have := congrArg BitVec.toNat (Decidable.not_not.1 hne); rw [eC] at this; simp at this; omega
+        iapply K $$ %x' %os' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨hz, hs', by rw [eC, hm]; rfl⟩
+        rw [show kk = m by omega]
+        iexact Hk
+  · have hm32 : 32 < m := by
+      rw [hT, hC] at hb; simp [BitVec.lt_def] at hb; omega
+    obtain ⟨kk, hkk⟩ : ∃ kk, kk = 32 := ⟨32, rfl⟩
+    have hk9 : (32#64 : BitVec 64) = BitVec.ofNat 64 kk := by rw [hkk]
+    have hkm : kk ≤ m ∧ kk ≤ 32 ∧ 0 < kk := by omega
+    sl_step Hc
+    · skip
+      sl_step Hc; sl_step Hc; sl_step Hc
+      sl_regs z hz
+      have P := out_spec (x := z) (f := f) (os := os) (acc := acc) (dq := .own 1) (p := rwPerm)
+        (bs := List.replicate kk c) (r := r) (Φ := Φ)
+        (by subst hz; sl_simp <;> exact hy0) (by subst hz; sl_simp; rw [h2]; exact hs)
+        (by subst hz; sl_simp; simp [hk9] <;> omega) rfl (by simp; omega)
+      subst hz
+      simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd, List.length_replicate] at P
+      have e : List.replicate 32 c = List.replicate (kk + (32 - kk)) c := by congr 1; omega
+      ihave Hch : bytesAt s rwPerm (List.replicate (kk + (32 - kk)) c) $$ [Hch]
+      · rw [← e]; iexact Hch
+      ihave ⟨Hc1, Hc2⟩ := (bytesAt_rep_add s c kk (32 - kk)).1 $$ Hch
+      ihave Hsl : slots (y 2 - 128) 16 $$ [Hsl]
+      · rw [h2]; iexact Hsl
+      ihave Hk : sinkAt os (y 18) acc r $$ [Hk]
+      · rw [h18]; iexact Hk
+      ihave Hc1 : bytesQ (y 20) (DFrac.own 1) rwPerm (List.replicate kk c) $$ [Hc1]
+      · rw [h20]; iexact Hc1
+      iapply P $$ Hc Hsl Hos Hk Hc1
+      iintro %os' %x' %⟨hcl, hs'⟩ Hsl Hos Hk Hc1
+      rw [h2, h18, h20]
+      clear P
+      ihave Hch : bytesAt s rwPerm (List.replicate 32 c) $$ [Hc1 Hc2]
+      · rw [e]; iapply (bytesAt_rep_add s c kk (32 - kk)).2; isplitl [Hc1]; · iexact Hc1
+        iexact Hc2
+      have hz : Clobbers y x' (1 :: 9 :: 21 :: callerSaved) :=
+        Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
+      have e0 : x' 0 = 0 := (hz 0 (by decide)).trans hy0
+      have e2 : x' 2 = s := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+      have e18 : x' 18 = o := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+      have e20 : x' 20 = s := (hcl 20 (by decide)).trans (by sl_simp; exact h20)
+      have eT : x' 27 = 32 := (hcl 27 (by decide)).trans (by sl_simp; exact hT)
+      have eC : x' 9 = BitVec.ofNat 64 (m - kk) := (hcl 9 (by decide)).trans (by
+        sl_simp; simp only [hk9]; (try simp only [hC]); apply BitVec.eq_of_toNat_eq; simp <;> omega)
+      sl_step Hc
+      sl_cases hne
+      · iapply IH $$ %(m - kk) %x' %(acc ++ List.replicate kk c) %(r - kk) %os' [] Hch Hsl Hos Hk [K]
+        · ipureintro
+          refine ⟨e0, e2, e18, e20, eT, eC, ?_, by omega, by omega⟩
+          rcases Nat.eq_zero_or_pos (m - kk) with h | h
+          · exfalso; apply hne; rw [eC, h]; rfl
+          · exact h
+        iintro %y' %os'' %⟨hc2, hs2, hC'⟩ Hch Hsl Hos Hk
+        iapply K $$ %y' %os'' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨Clobbers.trans hz hc2, hs'.trans hs2, hC'⟩
+        rw [List.append_assoc, List.replicate_append_replicate, Nat.sub_sub, Nat.add_sub_cancel' (by omega)]
+        iexact Hk
+      · have hm : m - kk = 0 := by
+          have := congrArg BitVec.toNat (Decidable.not_not.1 hne); rw [eC] at this; simp at this; omega
+        iapply K $$ %x' %os' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨hz, hs', by rw [eC, hm]; rfl⟩
+        rw [show kk = m by omega]
+        iexact Hk
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `field`'s pad loop (`4000b498`): `out(o, chunk, k)` for `k = min n 32` until `n = 0`. -/
+theorem pad_b498 (hs : s.toNat % 16 = 0) :
+    ⊢ textCode -∗ ∀ m y acc r os, ⌜y 0 = 0 ∧ y 2 = s ∧ y 18 = o ∧ y 20 = s ∧ y 9 = 32 ∧
+        y 19 = BitVec.ofNat 64 m ∧ 0 < m ∧ m < 2 ^ 64 ∧ m ≤ r⌝ -∗
+      bytesAt s rwPerm (List.replicate 32 c) -∗ slots (s - 128) 16 -∗ osIs os -∗ sinkAt os o acc r -∗
+      padK f Φ s o c 0x4000b4bc#64 19 y os acc r m 8 -∗ WP (AExpr.run ⟨0x4000b498#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc
+  iloeb as IH
+  iintro %m %y %acc %r %os %⟨hy0, h2, h18, h20, hT, hC, hm0, hm64, hmr⟩ Hch Hsl Hos Hk K
+  sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc
+  sl_cases hb
+  · have hm32 : m ≤ 32 := by
+      rw [hT, hC] at hb; simp [BitVec.lt_def] at hb; omega
+    obtain ⟨kk, hkk⟩ : ∃ kk, kk = m := ⟨m, rfl⟩
+    have hk9 : y 19 = BitVec.ofNat 64 kk := by rw [hkk]; exact hC
+    have hkm : kk ≤ m ∧ kk ≤ 32 ∧ 0 < kk := by omega
+    · skip
+      sl_step Hc; sl_step Hc; sl_step Hc
+      sl_regs z hz
+      have P := out_spec (x := z) (f := f) (os := os) (acc := acc) (dq := .own 1) (p := rwPerm)
+        (bs := List.replicate kk c) (r := r) (Φ := Φ)
+        (by subst hz; sl_simp <;> exact hy0) (by subst hz; sl_simp; rw [h2]; exact hs)
+        (by subst hz; sl_simp; simp [hk9] <;> omega) rfl (by simp; omega)
+      subst hz
+      simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd, List.length_replicate] at P
+      have e : List.replicate 32 c = List.replicate (kk + (32 - kk)) c := by congr 1; omega
+      ihave Hch : bytesAt s rwPerm (List.replicate (kk + (32 - kk)) c) $$ [Hch]
+      · rw [← e]; iexact Hch
+      ihave ⟨Hc1, Hc2⟩ := (bytesAt_rep_add s c kk (32 - kk)).1 $$ Hch
+      ihave Hsl : slots (y 2 - 128) 16 $$ [Hsl]
+      · rw [h2]; iexact Hsl
+      ihave Hk : sinkAt os (y 18) acc r $$ [Hk]
+      · rw [h18]; iexact Hk
+      ihave Hc1 : bytesQ (y 20) (DFrac.own 1) rwPerm (List.replicate kk c) $$ [Hc1]
+      · rw [h20]; iexact Hc1
+      iapply P $$ Hc Hsl Hos Hk Hc1
+      iintro %os' %x' %⟨hcl, hs'⟩ Hsl Hos Hk Hc1
+      rw [h2, h18, h20]
+      clear P
+      ihave Hch : bytesAt s rwPerm (List.replicate 32 c) $$ [Hc1 Hc2]
+      · rw [e]; iapply (bytesAt_rep_add s c kk (32 - kk)).2; isplitl [Hc1]; · iexact Hc1
+        iexact Hc2
+      have hz : Clobbers y x' (1 :: 19 :: 8 :: callerSaved) :=
+        Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
+      have e0 : x' 0 = 0 := (hz 0 (by decide)).trans hy0
+      have e2 : x' 2 = s := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+      have e18 : x' 18 = o := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+      have e20 : x' 20 = s := (hcl 20 (by decide)).trans (by sl_simp; exact h20)
+      have eT : x' 9 = 32 := (hcl 9 (by decide)).trans (by sl_simp; exact hT)
+      have eC : x' 19 = BitVec.ofNat 64 (m - kk) := (hcl 19 (by decide)).trans (by
+        sl_simp; simp only [hk9]; (try simp only [hC]); apply BitVec.eq_of_toNat_eq; simp <;> omega)
+      sl_step Hc
+      sl_cases hne
+      · iapply IH $$ %(m - kk) %x' %(acc ++ List.replicate kk c) %(r - kk) %os' [] Hch Hsl Hos Hk [K]
+        · ipureintro
+          refine ⟨e0, e2, e18, e20, eT, eC, ?_, by omega, by omega⟩
+          rcases Nat.eq_zero_or_pos (m - kk) with h | h
+          · exfalso; apply hne; rw [eC, h]; rfl
+          · exact h
+        iintro %y' %os'' %⟨hc2, hs2, hC'⟩ Hch Hsl Hos Hk
+        iapply K $$ %y' %os'' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨Clobbers.trans hz hc2, hs'.trans hs2, hC'⟩
+        rw [List.append_assoc, List.replicate_append_replicate, Nat.sub_sub, Nat.add_sub_cancel' (by omega)]
+        iexact Hk
+      · have hm : m - kk = 0 := by
+          have := congrArg BitVec.toNat (Decidable.not_not.1 hne); rw [eC] at this; simp at this; omega
+        iapply K $$ %x' %os' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨hz, hs', by rw [eC, hm]; rfl⟩
+        rw [show kk = m by omega]
+        iexact Hk
+  · have hm32 : 32 < m := by
+      rw [hT, hC] at hb; simp [BitVec.lt_def] at hb; omega
+    obtain ⟨kk, hkk⟩ : ∃ kk, kk = 32 := ⟨32, rfl⟩
+    have hk9 : (32#64 : BitVec 64) = BitVec.ofNat 64 kk := by rw [hkk]
+    have hkm : kk ≤ m ∧ kk ≤ 32 ∧ 0 < kk := by omega
+    sl_step Hc
+    · skip
+      sl_step Hc; sl_step Hc; sl_step Hc
+      sl_regs z hz
+      have P := out_spec (x := z) (f := f) (os := os) (acc := acc) (dq := .own 1) (p := rwPerm)
+        (bs := List.replicate kk c) (r := r) (Φ := Φ)
+        (by subst hz; sl_simp <;> exact hy0) (by subst hz; sl_simp; rw [h2]; exact hs)
+        (by subst hz; sl_simp; simp [hk9] <;> omega) rfl (by simp; omega)
+      subst hz
+      simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd, List.length_replicate] at P
+      have e : List.replicate 32 c = List.replicate (kk + (32 - kk)) c := by congr 1; omega
+      ihave Hch : bytesAt s rwPerm (List.replicate (kk + (32 - kk)) c) $$ [Hch]
+      · rw [← e]; iexact Hch
+      ihave ⟨Hc1, Hc2⟩ := (bytesAt_rep_add s c kk (32 - kk)).1 $$ Hch
+      ihave Hsl : slots (y 2 - 128) 16 $$ [Hsl]
+      · rw [h2]; iexact Hsl
+      ihave Hk : sinkAt os (y 18) acc r $$ [Hk]
+      · rw [h18]; iexact Hk
+      ihave Hc1 : bytesQ (y 20) (DFrac.own 1) rwPerm (List.replicate kk c) $$ [Hc1]
+      · rw [h20]; iexact Hc1
+      iapply P $$ Hc Hsl Hos Hk Hc1
+      iintro %os' %x' %⟨hcl, hs'⟩ Hsl Hos Hk Hc1
+      rw [h2, h18, h20]
+      clear P
+      ihave Hch : bytesAt s rwPerm (List.replicate 32 c) $$ [Hc1 Hc2]
+      · rw [e]; iapply (bytesAt_rep_add s c kk (32 - kk)).2; isplitl [Hc1]; · iexact Hc1
+        iexact Hc2
+      have hz : Clobbers y x' (1 :: 19 :: 8 :: callerSaved) :=
+        Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
+      have e0 : x' 0 = 0 := (hz 0 (by decide)).trans hy0
+      have e2 : x' 2 = s := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+      have e18 : x' 18 = o := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+      have e20 : x' 20 = s := (hcl 20 (by decide)).trans (by sl_simp; exact h20)
+      have eT : x' 9 = 32 := (hcl 9 (by decide)).trans (by sl_simp; exact hT)
+      have eC : x' 19 = BitVec.ofNat 64 (m - kk) := (hcl 19 (by decide)).trans (by
+        sl_simp; simp only [hk9]; (try simp only [hC]); apply BitVec.eq_of_toNat_eq; simp <;> omega)
+      sl_step Hc
+      sl_cases hne
+      · iapply IH $$ %(m - kk) %x' %(acc ++ List.replicate kk c) %(r - kk) %os' [] Hch Hsl Hos Hk [K]
+        · ipureintro
+          refine ⟨e0, e2, e18, e20, eT, eC, ?_, by omega, by omega⟩
+          rcases Nat.eq_zero_or_pos (m - kk) with h | h
+          · exfalso; apply hne; rw [eC, h]; rfl
+          · exact h
+        iintro %y' %os'' %⟨hc2, hs2, hC'⟩ Hch Hsl Hos Hk
+        iapply K $$ %y' %os'' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨Clobbers.trans hz hc2, hs'.trans hs2, hC'⟩
+        rw [List.append_assoc, List.replicate_append_replicate, Nat.sub_sub, Nat.add_sub_cancel' (by omega)]
+        iexact Hk
+      · have hm : m - kk = 0 := by
+          have := congrArg BitVec.toNat (Decidable.not_not.1 hne); rw [eC] at this; simp at this; omega
+        iapply K $$ %x' %os' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨hz, hs', by rw [eC, hm]; rfl⟩
+        rw [show kk = m by omega]
+        iexact Hk
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `field`'s pad loop (`4000b4fc`): `out(o, chunk, k)` for `k = min n 32` until `n = 0`. -/
+theorem pad_b4fc (hs : s.toNat % 16 = 0) :
+    ⊢ textCode -∗ ∀ m y acc r os, ⌜y 0 = 0 ∧ y 2 = s ∧ y 18 = o ∧ y 20 = s ∧ y 25 = 32 ∧
+        y 9 = BitVec.ofNat 64 m ∧ 0 < m ∧ m < 2 ^ 64 ∧ m ≤ r⌝ -∗
+      bytesAt s rwPerm (List.replicate 32 c) -∗ slots (s - 128) 16 -∗ osIs os -∗ sinkAt os o acc r -∗
+      padK f Φ s o c 0x4000b520#64 9 y os acc r m 21 -∗ WP (AExpr.run ⟨0x4000b4fc#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc
+  iloeb as IH
+  iintro %m %y %acc %r %os %⟨hy0, h2, h18, h20, hT, hC, hm0, hm64, hmr⟩ Hch Hsl Hos Hk K
+  sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc
+  sl_cases hb
+  · have hm32 : m ≤ 32 := by
+      rw [hT, hC] at hb; simp [BitVec.lt_def] at hb; omega
+    obtain ⟨kk, hkk⟩ : ∃ kk, kk = m := ⟨m, rfl⟩
+    have hk9 : y 9 = BitVec.ofNat 64 kk := by rw [hkk]; exact hC
+    have hkm : kk ≤ m ∧ kk ≤ 32 ∧ 0 < kk := by omega
+    · skip
+      sl_step Hc; sl_step Hc; sl_step Hc
+      sl_regs z hz
+      have P := out_spec (x := z) (f := f) (os := os) (acc := acc) (dq := .own 1) (p := rwPerm)
+        (bs := List.replicate kk c) (r := r) (Φ := Φ)
+        (by subst hz; sl_simp <;> exact hy0) (by subst hz; sl_simp; rw [h2]; exact hs)
+        (by subst hz; sl_simp; simp [hk9] <;> omega) rfl (by simp; omega)
+      subst hz
+      simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd, List.length_replicate] at P
+      have e : List.replicate 32 c = List.replicate (kk + (32 - kk)) c := by congr 1; omega
+      ihave Hch : bytesAt s rwPerm (List.replicate (kk + (32 - kk)) c) $$ [Hch]
+      · rw [← e]; iexact Hch
+      ihave ⟨Hc1, Hc2⟩ := (bytesAt_rep_add s c kk (32 - kk)).1 $$ Hch
+      ihave Hsl : slots (y 2 - 128) 16 $$ [Hsl]
+      · rw [h2]; iexact Hsl
+      ihave Hk : sinkAt os (y 18) acc r $$ [Hk]
+      · rw [h18]; iexact Hk
+      ihave Hc1 : bytesQ (y 20) (DFrac.own 1) rwPerm (List.replicate kk c) $$ [Hc1]
+      · rw [h20]; iexact Hc1
+      iapply P $$ Hc Hsl Hos Hk Hc1
+      iintro %os' %x' %⟨hcl, hs'⟩ Hsl Hos Hk Hc1
+      rw [h2, h18, h20]
+      clear P
+      ihave Hch : bytesAt s rwPerm (List.replicate 32 c) $$ [Hc1 Hc2]
+      · rw [e]; iapply (bytesAt_rep_add s c kk (32 - kk)).2; isplitl [Hc1]; · iexact Hc1
+        iexact Hc2
+      have hz : Clobbers y x' (1 :: 9 :: 21 :: callerSaved) :=
+        Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
+      have e0 : x' 0 = 0 := (hz 0 (by decide)).trans hy0
+      have e2 : x' 2 = s := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+      have e18 : x' 18 = o := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+      have e20 : x' 20 = s := (hcl 20 (by decide)).trans (by sl_simp; exact h20)
+      have eT : x' 25 = 32 := (hcl 25 (by decide)).trans (by sl_simp; exact hT)
+      have eC : x' 9 = BitVec.ofNat 64 (m - kk) := (hcl 9 (by decide)).trans (by
+        sl_simp; simp only [hk9]; (try simp only [hC]); apply BitVec.eq_of_toNat_eq; simp <;> omega)
+      sl_step Hc
+      sl_cases hne
+      · iapply IH $$ %(m - kk) %x' %(acc ++ List.replicate kk c) %(r - kk) %os' [] Hch Hsl Hos Hk [K]
+        · ipureintro
+          refine ⟨e0, e2, e18, e20, eT, eC, ?_, by omega, by omega⟩
+          rcases Nat.eq_zero_or_pos (m - kk) with h | h
+          · exfalso; apply hne; rw [eC, h]; rfl
+          · exact h
+        iintro %y' %os'' %⟨hc2, hs2, hC'⟩ Hch Hsl Hos Hk
+        iapply K $$ %y' %os'' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨Clobbers.trans hz hc2, hs'.trans hs2, hC'⟩
+        rw [List.append_assoc, List.replicate_append_replicate, Nat.sub_sub, Nat.add_sub_cancel' (by omega)]
+        iexact Hk
+      · have hm : m - kk = 0 := by
+          have := congrArg BitVec.toNat (Decidable.not_not.1 hne); rw [eC] at this; simp at this; omega
+        iapply K $$ %x' %os' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨hz, hs', by rw [eC, hm]; rfl⟩
+        rw [show kk = m by omega]
+        iexact Hk
+  · have hm32 : 32 < m := by
+      rw [hT, hC] at hb; simp [BitVec.lt_def] at hb; omega
+    obtain ⟨kk, hkk⟩ : ∃ kk, kk = 32 := ⟨32, rfl⟩
+    have hk9 : (32#64 : BitVec 64) = BitVec.ofNat 64 kk := by rw [hkk]
+    have hkm : kk ≤ m ∧ kk ≤ 32 ∧ 0 < kk := by omega
+    sl_step Hc
+    · skip
+      sl_step Hc; sl_step Hc; sl_step Hc
+      sl_regs z hz
+      have P := out_spec (x := z) (f := f) (os := os) (acc := acc) (dq := .own 1) (p := rwPerm)
+        (bs := List.replicate kk c) (r := r) (Φ := Φ)
+        (by subst hz; sl_simp <;> exact hy0) (by subst hz; sl_simp; rw [h2]; exact hs)
+        (by subst hz; sl_simp; simp [hk9] <;> omega) rfl (by simp; omega)
+      subst hz
+      simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd, List.length_replicate] at P
+      have e : List.replicate 32 c = List.replicate (kk + (32 - kk)) c := by congr 1; omega
+      ihave Hch : bytesAt s rwPerm (List.replicate (kk + (32 - kk)) c) $$ [Hch]
+      · rw [← e]; iexact Hch
+      ihave ⟨Hc1, Hc2⟩ := (bytesAt_rep_add s c kk (32 - kk)).1 $$ Hch
+      ihave Hsl : slots (y 2 - 128) 16 $$ [Hsl]
+      · rw [h2]; iexact Hsl
+      ihave Hk : sinkAt os (y 18) acc r $$ [Hk]
+      · rw [h18]; iexact Hk
+      ihave Hc1 : bytesQ (y 20) (DFrac.own 1) rwPerm (List.replicate kk c) $$ [Hc1]
+      · rw [h20]; iexact Hc1
+      iapply P $$ Hc Hsl Hos Hk Hc1
+      iintro %os' %x' %⟨hcl, hs'⟩ Hsl Hos Hk Hc1
+      rw [h2, h18, h20]
+      clear P
+      ihave Hch : bytesAt s rwPerm (List.replicate 32 c) $$ [Hc1 Hc2]
+      · rw [e]; iapply (bytesAt_rep_add s c kk (32 - kk)).2; isplitl [Hc1]; · iexact Hc1
+        iexact Hc2
+      have hz : Clobbers y x' (1 :: 9 :: 21 :: callerSaved) :=
+        Clobbers.trans (by unfold callerSaved; clobbers) (hcl.mono fun j h => by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
+      have e0 : x' 0 = 0 := (hz 0 (by decide)).trans hy0
+      have e2 : x' 2 = s := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+      have e18 : x' 18 = o := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+      have e20 : x' 20 = s := (hcl 20 (by decide)).trans (by sl_simp; exact h20)
+      have eT : x' 25 = 32 := (hcl 25 (by decide)).trans (by sl_simp; exact hT)
+      have eC : x' 9 = BitVec.ofNat 64 (m - kk) := (hcl 9 (by decide)).trans (by
+        sl_simp; simp only [hk9]; (try simp only [hC]); apply BitVec.eq_of_toNat_eq; simp <;> omega)
+      sl_step Hc
+      sl_cases hne
+      · iapply IH $$ %(m - kk) %x' %(acc ++ List.replicate kk c) %(r - kk) %os' [] Hch Hsl Hos Hk [K]
+        · ipureintro
+          refine ⟨e0, e2, e18, e20, eT, eC, ?_, by omega, by omega⟩
+          rcases Nat.eq_zero_or_pos (m - kk) with h | h
+          · exfalso; apply hne; rw [eC, h]; rfl
+          · exact h
+        iintro %y' %os'' %⟨hc2, hs2, hC'⟩ Hch Hsl Hos Hk
+        iapply K $$ %y' %os'' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨Clobbers.trans hz hc2, hs'.trans hs2, hC'⟩
+        rw [List.append_assoc, List.replicate_append_replicate, Nat.sub_sub, Nat.add_sub_cancel' (by omega)]
+        iexact Hk
+      · have hm : m - kk = 0 := by
+          have := congrArg BitVec.toNat (Decidable.not_not.1 hne); rw [eC] at this; simp at this; omega
+        iapply K $$ %x' %os' [] Hch Hsl Hos [Hk]
+        · ipureintro; exact ⟨hz, hs', by rw [eC, hm]; rfl⟩
+        rw [show kk = m by omega]
+        iexact Hk
+
+end pad
+
+omit G in
+theorem bytesOf_join (l z : BitVec 32) :
+    bytesOf 8 ((z ++ l).cast (by decide)) = bytesOf 4 l ++ bytesOf 4 z := by
+  simp only [bytesOf, List.cons_append, List.nil_append, List.cons.injEq, and_true]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> bv_decide
+
+omit G in
+theorem join_zero (l z : BitVec 32) :
+    ((z ++ l).cast (by decide) : BitVec (8 * 8)) = 0 ↔ l = 0 ∧ z = 0 := by
+  constructor
+  · intro h; constructor <;> bv_decide
+  · rintro ⟨rfl, rfl⟩; bv_decide
+
+/-- `left` and `zero` of a format spec read as one word. -/
+theorem spec_join {dq : DFrac} {p : Perm} (a : Addr) (l z : BitVec 32) :
+    ptsN a dq p 4 l ∗ ptsN (a + 4) dq p 4 z ⊣⊢ ptsN a dq p 8 ((z ++ l).cast (by decide)) := by
+  rw [ptsN_eq_bytes 8, bytesOf_join, ptsN_eq_bytes 4 a, ptsN_eq_bytes 4 (a + 4)]
+  have := bytesQ_append (dq := dq) (p := p) (bytesOf 4 l) (bytesOf 4 z) a
+  simp only [bytesOf_length] at this
+  exact this.symm
+
+/-- Bytes in multiples of 8 are stack slots. -/
+theorem bytes_slots : ∀ (k : Nat) (a : Addr) (bs : List Byte), bs.length = 8 * k →
+    bytesAt a rwPerm bs ⊢ slots a k
+  | 0, _, bs, h => by
+    rw [List.length_eq_zero_iff.1 (by omega : bs.length = 0)]; exact .rfl
+  | k + 1, a, bs, h => by
+    refine (bytesQ_split bs 8 a).1.trans ?_
+    simp only [slots]
+    obtain ⟨w, hw⟩ := bytesOf_surj (n := 8) (bs := bs.take 8) (by simp; omega)
+    refine sep_mono ?_ ?_
+    · rw [← hw, ← ptsN_eq_bytes]; iintro H; iexists w; iexact H
+    · rw [Nat.min_eq_left (by omega)]
+      exact bytes_slots k _ _ (by simp; omega)
+
+/-- Four stores of the word `w = c c c c c c c c` fill a 32-byte chunk with `c`. -/
+theorem chunk_fill (a w : BitVec 64) (c : Byte) (hw : bytesOf 8 w = List.replicate 8 c) :
+    ptsN a (.own 1) rwPerm 8 w ∗ ptsN (a + 8) (.own 1) rwPerm 8 w ∗ ptsN (a + 8 + 8) (.own 1) rwPerm 8 w ∗
+      ptsN (a + 8 + 8 + 8) (.own 1) rwPerm 8 w ⊢ bytesAt a rwPerm (List.replicate 32 c) := by
+  simp only [ptsN_eq_bytes 8, hw]
+  refine .trans ?_ (bytesAt_rep_add a c 8 24).2
+  refine sep_mono .rfl ?_
+  refine .trans ?_ (bytesAt_rep_add _ c 8 16).2
+  refine sep_mono .rfl ?_
+  refine .trans ?_ (bytesAt_rep_add _ c 8 8).2
+  refine sep_mono (bytesAt_mv (by bv_omega)) (bytesAt_mv (by bv_omega))
+
+
+/-! ## `field` -/
+
+set_option hygiene false in
+/-- `Clobbers x z callerSaved` after `field`'s epilogue, from `hy : Clobbers x y fdClob` and `h2`. -/
+macro "fd_clob" hy:ident : tactic => `(tactic| (
+  intro j hj
+  by_cases hj' : j ∈ fdClob
+  · simp only [fdClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj hj'
+    rcases hj' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | h
+    all_goals first
+      | (exfalso; omega)
+      | (simp (disch := decide) only [updX_same, updX_ne]; done)
+      | (simp (disch := decide) only [updX_same, updX_ne]; rw [h2]; bv_omega)
+  · simp only [fdClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj'
+    simp (disch := omega) only [updX_ne]
+    exact $hy j (by simp only [fdClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or]; omega)))
+
+
+def padIf (p : Prop) [Decidable p] (k : Nat) (c : Byte) : List Byte := if p then List.replicate k c else []
+
+omit G in
+theorem padIf_pos {p : Prop} [Decidable p] {k : Nat} {c : Byte} (h : p) : padIf p k c = List.replicate k c := by
+  simp [padIf, h]
+
+omit G in
+theorem padIf_neg {p : Prop} [Decidable p] {k : Nat} {c : Byte} (h : ¬p) : padIf p k c = [] := by
+  simp [padIf, h]
+
+/-- `width - len` if positive. -/
+def fieldFill (width : BitVec 64) (pre : List Byte) (zeros : Nat) (body : List Byte) : Nat :=
+  width.toNat - (pre.length + zeros + body.length)
+
+/-- What `field` emits. -/
+def fieldOut (left zero : BitVec 32) (width : BitVec 64) (pre : List Byte) (zeros : Nat) (body : List Byte) :
+    List Byte :=
+  padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 ++ pre ++
+    padIf (left = 0 ∧ zero ≠ 0) (fieldFill width pre zeros body) 48 ++ List.replicate zeros 48 ++ body ++
+    padIf (left ≠ 0) (fieldFill width pre zeros body) 32
+
+/-- A format spec's `left`, `zero` and `width`. -/
+abbrev specAt (a : Addr) (left zero : BitVec 32) (width : BitVec 64) : IP :=
+  iprop(ptsN a (.own 1) rwPerm 4 left ∗ ptsN (a + 4) (.own 1) rwPerm 4 zero ∗
+    ptsN (a + 8) (.own 1) rwPerm 8 width)
+
+/-- The registers `field` may change before restoring. -/
+abbrev fdClob : List Nat := 1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: 21 :: 22 :: 23 :: 24 :: 25 :: 26 :: callerSaved
+
+section field
+variable (x f : Nat → BitVec 64) (os : OS) (acc : List Byte) (r : Nat) (left zero : BitVec 32) (width : BitVec 64)
+  (dqp : DFrac) (pp : Perm) (pre : List Byte) (zeros : Nat) (dqb : DFrac) (pb : Perm) (body : List Byte)
+  (Φ : Byte → IP)
+
+/-- The continuation of `field`. -/
+abbrev fieldK : IP :=
+  iprop(∀ os' x', ⌜Clobbers x x' callerSaved ∧ SameFds os os'⌝ -∗ slots (x 2 - 272) 34 -∗
+    osIs os' -∗
+    sinkAt os' (x 10) (acc ++ fieldOut left zero width pre zeros body)
+      (r - (fieldOut left zero width pre zeros body).length) -∗
+    specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
+    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
+
+/-- `field`'s saved registers `s10` … `ra` at `sp + 48` … `sp + 136`. -/
+abbrev fdFrame : IP :=
+  iprop(ptsN (x 2 - 144 + 48) (.own 1) rwPerm 8 (x 26) ∗ ptsN (x 2 - 144 + 56) (.own 1) rwPerm 8 (x 25) ∗
+    ptsN (x 2 - 144 + 64) (.own 1) rwPerm 8 (x 24) ∗ ptsN (x 2 - 144 + 72) (.own 1) rwPerm 8 (x 23) ∗
+    ptsN (x 2 - 144 + 80) (.own 1) rwPerm 8 (x 22) ∗ ptsN (x 2 - 144 + 88) (.own 1) rwPerm 8 (x 21) ∗
+    ptsN (x 2 - 144 + 96) (.own 1) rwPerm 8 (x 20) ∗ ptsN (x 2 - 144 + 104) (.own 1) rwPerm 8 (x 19) ∗
+    ptsN (x 2 - 144 + 112) (.own 1) rwPerm 8 (x 18) ∗ ptsN (x 2 - 144 + 120) (.own 1) rwPerm 8 (x 9) ∗
+    ptsN (x 2 - 144 + 128) (.own 1) rwPerm 8 (x 8) ∗ ptsN (x 2 - 144 + 136) (.own 1) rwPerm 8 (x 1))
+
+/-- The registers of `field`'s body. -/
+def fdRegs (y : Nat → BitVec 64) : Prop :=
+  Clobbers x y fdClob ∧ y 2 = x 2 - 144 ∧ y 18 = x 10 ∧ y 22 = x 11 ∧ y 23 = x 16 ∧ y 24 = x 15
+
+variable {x f os acc r left zero width dqp pp pre zeros dqb pb body Φ}
+
+theorem fdFrame_slots : fdFrame x ⊢ slots (x 2 - 144 + 48) 12 := by
+  simp only [slots, BitVec.add_assoc, BitVec.reduceAdd]
+  iintro ⟨H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11⟩
+  isplitl [H0]; · iexists _; iexact H0
+  isplitl [H1]; · iexists _; iexact H1
+  isplitl [H2]; · iexists _; iexact H2
+  isplitl [H3]; · iexists _; iexact H3
+  isplitl [H4]; · iexists _; iexact H4
+  isplitl [H5]; · iexists _; iexact H5
+  isplitl [H6]; · iexists _; iexact H6
+  isplitl [H7]; · iexists _; iexact H7
+  isplitl [H8]; · iexists _; iexact H8
+  isplitl [H9]; · iexists _; iexact H9
+  isplitl [H10]; · iexists _; iexact H10
+  isplitl [H11]; · iexists _; iexact H11
+  iempintro
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `4000b3b4`: restore and return. -/
+theorem fd_exit (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) :
+    ⊢ textCode -∗ ∀ y os', ⌜fdRegs x y ∧ SameFds os os'⌝ -∗ fdFrame x -∗ slots (x 2 - 144) 4 -∗
+      slots (x 2 - 144 + 32) 2 -∗ slots (x 2 - 272) 16 -∗ osIs os' -∗
+      sinkAt os' (x 10) (acc ++ fieldOut left zero width pre zeros body)
+        (r - (fieldOut left zero width pre zeros body).length) -∗
+      specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
+      fieldK x f os acc r left zero width dqp pp pre zeros dqb pb body Φ -∗
+      WP (AExpr.run ⟨0x4000b3b4#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc %y %os' %⟨⟨hy, h2, -⟩, hs⟩ ⟨H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11⟩ HC HW HL Hos Hk HS HP HB K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  sl_step Hc with H11
+  sl_step Hc with H10
+  sl_step Hc with H9
+  sl_step Hc with H8
+  sl_step Hc with H7
+  sl_step Hc with H6
+  sl_step Hc with H5
+  sl_step Hc with H4
+  sl_step Hc with H3
+  sl_step Hc with H2
+  sl_step Hc with H1
+  sl_step Hc with H0
+  sl_step Hc; sl_step Hc
+  iapply K $$ %os' %_ [] [HL HC HW H0 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10 H11] Hos Hk HS HP HB
+  · ipureintro; refine ⟨?_, hs⟩
+    fd_clob hy
+  · iapply (slots_split (a := x 2 - 272) (b := x 2 - 144) 16 18 (by bv_omega)).2
+    isplitl [HL]; · iexact HL
+    iapply (slots_split (a := x 2 - 144) (b := x 2 - 144 + 48) 6 12 (by bv_omega)).2
+    isplitl [HC HW]
+    · iapply (slots_split (a := x 2 - 144) (b := x 2 - 144 + 32) 4 2 (by bv_omega)).2
+      isplitl [HC]; · iexact HC
+      iexact HW
+    iapply fdFrame_slots
+    isplitl [H0]; · iexact H0
+    isplitl [H1]; · iexact H1
+    isplitl [H2]; · iexact H2
+    isplitl [H3]; · iexact H3
+    isplitl [H4]; · iexact H4
+    isplitl [H5]; · iexact H5
+    isplitl [H6]; · iexact H6
+    isplitl [H7]; · iexact H7
+    isplitl [H8]; · iexact H8
+    isplitl [H9]; · iexact H9
+    isplitl [H10]; · iexact H10
+    iexact H11
+
+/-- What `field` emits before `body`. -/
+abbrev fdHead (left zero : BitVec 32) (width : BitVec 64) (pre : List Byte) (zeros : Nat) (body : List Byte) :
+    List Byte :=
+  padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 ++ pre ++
+    padIf (left = 0 ∧ zero ≠ 0) (fieldFill width pre zeros body) 48 ++ List.replicate zeros 48
+
+theorem slots_four (a : Addr) : slots a 4 ⊢ word8 a ∗ word8 (a + 8) ∗ word8 (a + 8 + 8) ∗ word8 (a + 8 + 8 + 8) := by
+  simp only [slots]; iintro ⟨H0, H1, H2, H3, -⟩; iframe H0 H1 H2 H3
+
+theorem slots_four_close (a : Addr) : word8 a ∗ word8 (a + 8) ∗ word8 (a + 8 + 8) ∗ word8 (a + 8 + 8 + 8) ⊢ slots a 4 := by
+  simp only [slots]; iintro ⟨H0, H1, H2, H3⟩; iframe H0 H1 H2 H3
+
+omit G in
+theorem fieldOut_len (left zero : BitVec 32) (width : BitVec 64) (pre : List Byte) (zeros : Nat)
+    (body : List Byte) : (fieldOut left zero width pre zeros body).length =
+      (fdHead left zero width pre zeros body).length + body.length +
+        (if left ≠ 0 then fieldFill width pre zeros body else 0) := by
+  simp only [fieldOut, fdHead, padIf, List.length_append]
+  by_cases h : left = 0#32 <;> simp [h]
+
+omit G in
+theorem fieldOut_eq (left zero : BitVec 32) (width : BitVec 64) (pre : List Byte) (zeros : Nat)
+    (body : List Byte) : fieldOut left zero width pre zeros body =
+      fdHead left zero width pre zeros body ++ body ++ padIf (left ≠ 0) (fieldFill width pre zeros body) 32 := by
+  simp only [fieldOut, fdHead]
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `4000b39c`: `out(o, body, nbody)`, then right-pad with spaces if `left`. -/
+theorem fd_b39c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0)
+    (hpb : pb.r = true) (hb : x 16 = BitVec.ofNat 64 body.length)
+    (hn : pre.length + zeros + body.length < 2 ^ 64) (hr : (fieldOut left zero width pre zeros body).length ≤ r) :
+    ⊢ textCode -∗ ∀ y os', ⌜fdRegs x y ∧ y 19 = BitVec.ofNat 64 (fieldFill width pre zeros body) ∧
+        SameFds os os'⌝ -∗ fdFrame x -∗ slots (x 2 - 144) 4 -∗
+      slots (x 2 - 144 + 32) 2 -∗ slots (x 2 - 272) 16 -∗ osIs os' -∗
+      sinkAt os' (x 10) (acc ++ fdHead left zero width pre zeros body)
+        (r - (fdHead left zero width pre zeros body).length) -∗
+      specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
+      fieldK x f os acc r left zero width dqp pp pre zeros dqb pb body Φ -∗
+      WP (AExpr.run ⟨0x4000b39c#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc %y %os1 %⟨⟨hy, h2, h18, h22, h23, h24⟩, h19, hs⟩ HF HC HW HL Hos Hk ⟨HSl, HSz, HSw⟩ HP HB K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_regs z hz
+  have P := out_spec (x := z) (f := f) (os := os1) (acc := acc ++ fdHead left zero width pre zeros body)
+    (dq := dqb) (p := pb) (bs := body) (r := r - (fdHead left zero width pre zeros body).length) (Φ := Φ)
+    (by subst hz; sl_simp <;> exact hy0) (by subst hz; sl_simp; rw [h2]; bv_omega)
+    (by subst hz; sl_simp; rw [h23, hb]; simp; omega) hpb (by rw [fieldOut_len] at hr; omega)
+  subst hz
+  simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd] at P
+  ihave HL : slots (y 2 - 128) 16 $$ [HL]
+  · iapply slots_mv (a := x 2 - 272) (by rw [h2]; bv_omega); iexact HL
+  ihave Hk : sinkAt os1 (y 18) (acc ++ fdHead left zero width pre zeros body)
+      (r - (fdHead left zero width pre zeros body).length) $$ [Hk]
+  · rw [h18]; iexact Hk
+  ihave HB : bytesQ (y 24) dqb pb body $$ [HB]
+  · rw [h24]; iexact HB
+  iapply P $$ Hc HL Hos Hk HB
+  iintro %os2 %x' %⟨hcl, hs2⟩ HL Hos Hk HB
+  clear P
+  rw [h18, h24]
+  ihave HL : slots (x 2 - 272) 16 $$ [HL]
+  · iapply slots_mv (a := y 2 - 128) (by rw [h2]; bv_omega); iexact HL
+  have hy' : Clobbers x x' fdClob := Clobbers.trans hy (Clobbers.trans (by unfold fdClob callerSaved; clobbers)
+    (hcl.mono fun j h => by
+      simp only [fdClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
+  have e0 : x' 0 = 0 := (hy' 0 (by decide)).trans hx0
+  have e2 : x' 2 = x 2 - 144 := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+  have e18 : x' 18 = x 10 := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+  have e19 : x' 19 = _ := (hcl 19 (by decide)).trans (by sl_simp; exact h19)
+  have e22 : x' 22 = x 11 := (hcl 22 (by decide)).trans (by sl_simp; exact h22)
+  have e23 : x' 23 = x 16 := (hcl 23 (by decide)).trans (by sl_simp; exact h23)
+  have e24 : x' 24 = x 15 := (hcl 24 (by decide)).trans (by sl_simp; exact h24)
+  sl_step Hc with HSl
+  sl_step Hc
+  have hsx : (BitVec.signExtend 64 left = 0) ↔ left = 0 := by constructor <;> intro h <;> bv_decide
+  have hro := fieldOut_eq left zero width pre zeros body
+  sl_cases hl
+  · have hl' : left ≠ 0 := fun h => hl (hsx.2 h)
+    sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+    icases slots_four $$ HC with ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩⟩
+    sl_step Hc with H0; sl_step Hc with H1; sl_step Hc with H2; sl_step Hc with H3
+    ihave HC := chunk_fill (x 2 - 144) (((269488128#64 <<< 4#6 + 257#64) <<< 16#6 + 257#64) <<< 13#6 + 32#64) 32 (by decide) $$ [H0 H1 H2 H3]
+    · iframe H0 H1 H2 H3
+    have hF : fieldFill width pre zeros body < 2 ^ 64 := by
+      unfold fieldFill; have := width.isLt; omega
+    have hFr : (fdHead left zero width pre zeros body).length + body.length + fieldFill width pre zeros body ≤ r := by
+      rw [fieldOut_len, if_pos hl'] at hr; omega
+    sl_step Hc
+    sl_cases hF0
+    · have hF0' : fieldFill width pre zeros body = 0 := by
+        have := congrArg BitVec.toNat hF0; rw [e19] at this; simp at this; omega
+      ihave HC := bytes_slots 4 _ _ (by simp) $$ HC
+      iapply (fd_exit hx0 hsp) $$ Hc %_ %os2 [] HF HC HW HL Hos [Hk] [HSl HSz HSw] HP HB K
+      · ipureintro; exact ⟨⟨Clobbers.trans hy' (by unfold fdClob callerSaved; clobbers), by sl_simp; exact e2,
+          by sl_simp; exact e18, by sl_simp; exact e22, by sl_simp; exact e23, by sl_simp; exact e24⟩,
+          hs.trans hs2⟩
+      · have e : acc ++ fieldOut left zero width pre zeros body = acc ++ fdHead left zero width pre zeros body ++ body := by
+          rw [hro, padIf, if_pos hl', hF0']; simp
+        have e' : r - (fieldOut left zero width pre zeros body).length =
+            r - (fdHead left zero width pre zeros body).length - body.length := by
+          rw [fieldOut_len, if_pos hl', hF0']; omega
+        rw [e, e']; iexact Hk
+      · isplitl [HSl]; · iexact HSl
+        isplitl [HSz]; · iexact HSz
+        iexact HSw
+    · sl_step Hc; sl_step Hc
+      ihave HL : slots (x 2 - 144 - 128) 16 $$ [HL]
+      · iapply slots_mv (a := x 2 - 272) (by bv_omega); iexact HL
+      iapply (pad_b498 (o := x 10) (c := 32) (Φ := Φ) (f := f) (by bv_omega)) $$ Hc
+        %(fieldFill width pre zeros body) %_ %(acc ++ fdHead left zero width pre zeros body ++ body)
+        %(r - (fdHead left zero width pre zeros body).length - body.length) %os2 [] HC HL Hos Hk
+      · ipureintro
+        refine ⟨by sl_simp <;> exact e0, by sl_simp <;> exact e2, by sl_simp <;> exact e18,
+          by sl_simp <;> exact e2, by sl_simp <;> rfl, by sl_simp <;> exact e19, ?_, hF, by omega⟩
+        rcases Nat.eq_zero_or_pos (fieldFill width pre zeros body) with h | h
+        · exfalso; apply hF0; rw [e19, h]; rfl
+        · exact h
+      iintro %y' %os3 %⟨hc3, hs3, -⟩ HC HL Hos Hk
+      sl_step Hc
+      ihave HL : slots (x 2 - 272) 16 $$ [HL]
+      · iapply slots_mv (a := x 2 - 144 - 128) (by bv_omega); iexact HL
+      ihave HC := bytes_slots 4 _ _ (by simp) $$ HC
+      have hy3 : Clobbers x y' fdClob := Clobbers.trans hy' (Clobbers.trans (by unfold fdClob callerSaved; clobbers)
+        (hc3.mono fun j h => by
+          simp only [fdClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
+      iapply (fd_exit hx0 hsp) $$ Hc %_ %os3 [] HF HC HW HL Hos [Hk] [HSl HSz HSw] HP HB K
+      · ipureintro; exact ⟨⟨hy3, (hc3 2 (by decide)).trans (by sl_simp; exact e2),
+          (hc3 18 (by decide)).trans (by sl_simp; exact e18), (hc3 22 (by decide)).trans (by sl_simp; exact e22),
+          (hc3 23 (by decide)).trans (by sl_simp; exact e23), (hc3 24 (by decide)).trans (by sl_simp; exact e24)⟩,
+          (hs.trans hs2).trans hs3⟩
+      · have e : acc ++ fieldOut left zero width pre zeros body = acc ++ fdHead left zero width pre zeros body ++ body ++
+            List.replicate (fieldFill width pre zeros body) 32 := by
+          rw [hro, padIf, if_pos hl']; simp
+        have e' : r - (fieldOut left zero width pre zeros body).length =
+            r - (fdHead left zero width pre zeros body).length - body.length - fieldFill width pre zeros body := by
+          rw [fieldOut_len, if_pos hl']; omega
+        rw [e, e']; iexact Hk
+      · isplitl [HSl]; · iexact HSl
+        isplitl [HSz]; · iexact HSz
+        iexact HSw
+  · have hl' : left = 0 := hsx.1 (Decidable.not_not.1 hl)
+    iapply (fd_exit hx0 hsp) $$ Hc %_ %os2 [] HF HC HW HL Hos [Hk] [HSl HSz HSw] HP HB K
+    · ipureintro; exact ⟨⟨Clobbers.trans hy' (by unfold fdClob callerSaved; clobbers), by sl_simp; exact e2,
+        by sl_simp; exact e18, by sl_simp; exact e22, by sl_simp; exact e23, by sl_simp; exact e24⟩,
+        hs.trans hs2⟩
+    · have e : acc ++ fieldOut left zero width pre zeros body = acc ++ fdHead left zero width pre zeros body ++ body := by
+        rw [hro]; simp [padIf, hl']
+      have e' : r - (fieldOut left zero width pre zeros body).length =
+          r - (fdHead left zero width pre zeros body).length - body.length := by
+        rw [hro]; simp [padIf, hl']; omega
+      rw [e, e']; iexact Hk
+    · isplitl [HSl]; · iexact HSl
+      isplitl [HSz]; · iexact HSz
+      iexact HSw
+
+/-- What `field` emits before the zeros. -/
+abbrev fdMid (left zero : BitVec 32) (width : BitVec 64) (pre : List Byte) (zeros : Nat) (body : List Byte) :
+    List Byte :=
+  padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 ++ pre ++
+    padIf (left = 0 ∧ zero ≠ 0) (fieldFill width pre zeros body) 48
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `4000b340`: `zeros` zeros, then `fd_b39c`. -/
+theorem fd_b340 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0)
+    (hpb : pb.r = true) (hb : x 16 = BitVec.ofNat 64 body.length)
+    (hn : pre.length + zeros + body.length < 2 ^ 64) (hr : (fieldOut left zero width pre zeros body).length ≤ r) :
+    ⊢ textCode -∗ ∀ y os', ⌜fdRegs x y ∧ y 19 = BitVec.ofNat 64 (fieldFill width pre zeros body) ∧
+        y 8 = BitVec.ofNat 64 zeros ∧ SameFds os os'⌝ -∗ fdFrame x -∗ slots (x 2 - 144) 4 -∗
+      slots (x 2 - 144 + 32) 2 -∗ slots (x 2 - 272) 16 -∗ osIs os' -∗
+      sinkAt os' (x 10) (acc ++ fdMid left zero width pre zeros body)
+        (r - (fdMid left zero width pre zeros body).length) -∗
+      specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
+      fieldK x f os acc r left zero width dqp pp pre zeros dqb pb body Φ -∗
+      WP (AExpr.run ⟨0x4000b340#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc %y %os1 %⟨⟨hy, h2, h18, h22, h23, h24⟩, h19, h8, hs⟩ HF HC HW HL Hos Hk HS HP HB K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  have hro := fieldOut_len left zero width pre zeros body
+  have hhd : (fdHead left zero width pre zeros body).length = (fdMid left zero width pre zeros body).length + zeros := by
+    simp [fdHead, fdMid]; omega
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  icases slots_four $$ HC with ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩⟩
+  sl_step Hc with H0; sl_step Hc with H1; sl_step Hc with H2; sl_step Hc with H3
+  ihave HC := chunk_fill (x 2 - 144) (((808464384#64 <<< 4#6 + 771#64) <<< 16#6 + 771#64) <<< 12#6 + 48#64) 48 (by decide) $$ [H0 H1 H2 H3]
+  · iframe H0 H1 H2 H3
+  have hZr : (fdMid left zero width pre zeros body).length + zeros ≤ r := by omega
+  sl_step Hc
+  sl_cases hZ0
+  · have hZ0' : zeros = 0 := by
+      have := congrArg BitVec.toNat hZ0; rw [h8] at this; simp at this; omega
+    ihave HC := bytes_slots 4 _ _ (by simp) $$ HC
+    iapply (fd_b39c hx0 hsp hsa hpb hb hn hr) $$ Hc %_ %os1 [] HF HC HW HL Hos [Hk] HS HP HB K
+    · ipureintro; exact ⟨⟨Clobbers.trans hy (by unfold fdClob callerSaved; clobbers), by sl_simp; exact h2,
+        by sl_simp; exact h18, by sl_simp; exact h22, by sl_simp; exact h23, by sl_simp; exact h24⟩,
+        by sl_simp; exact h19, hs⟩
+    · have e : acc ++ fdHead left zero width pre zeros body = acc ++ fdMid left zero width pre zeros body := by
+        simp [fdHead, fdMid, hZ0']
+      rw [e, hhd, hZ0', Nat.add_zero]; iexact Hk
+  · sl_step Hc; sl_step Hc
+    ihave HL : slots (x 2 - 144 - 128) 16 $$ [HL]
+    · iapply slots_mv (a := x 2 - 272) (by bv_omega); iexact HL
+    iapply (pad_b378 (o := x 10) (c := 48) (Φ := Φ) (f := f) (by bv_omega)) $$ Hc
+      %zeros %_ %(acc ++ fdMid left zero width pre zeros body)
+      %(r - (fdMid left zero width pre zeros body).length) %os1 [] HC HL Hos Hk
+    · ipureintro
+      refine ⟨by sl_simp <;> exact hy0, by sl_simp <;> exact h2, by sl_simp <;> exact h18,
+        by sl_simp <;> exact h2, by sl_simp <;> rfl, by sl_simp <;> exact h8, ?_, by omega, by omega⟩
+      rcases Nat.eq_zero_or_pos zeros with h | h
+      · exfalso; apply hZ0; rw [h8, h]; rfl
+      · exact h
+    iintro %y' %os3 %⟨hc3, hs3, -⟩ HC HL Hos Hk
+    ihave HL : slots (x 2 - 272) 16 $$ [HL]
+    · iapply slots_mv (a := x 2 - 144 - 128) (by bv_omega); iexact HL
+    ihave HC := bytes_slots 4 _ _ (by simp) $$ HC
+    have hy3 : Clobbers x y' fdClob := Clobbers.trans hy (Clobbers.trans (by unfold fdClob callerSaved; clobbers)
+      (hc3.mono fun j h => by
+        simp only [fdClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
+    iapply (fd_b39c hx0 hsp hsa hpb hb hn hr) $$ Hc %_ %os3 [] HF HC HW HL Hos [Hk] HS HP HB K
+    · ipureintro; exact ⟨⟨hy3, (hc3 2 (by decide)).trans (by sl_simp; exact h2),
+        (hc3 18 (by decide)).trans (by sl_simp; exact h18), (hc3 22 (by decide)).trans (by sl_simp; exact h22),
+        (hc3 23 (by decide)).trans (by sl_simp; exact h23), (hc3 24 (by decide)).trans (by sl_simp; exact h24)⟩,
+        (hc3 19 (by decide)).trans (by sl_simp; exact h19), hs.trans hs3⟩
+    · rw [hhd, ← Nat.sub_sub, show acc ++ fdHead left zero width pre zeros body =
+          acc ++ fdMid left zero width pre zeros body ++ List.replicate zeros 48 by simp [fdHead, fdMid]]
+      iexact Hk
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `4000b320`: `out(o, pre, npre)`, zero-pad if `!left && zero`, then `fd_b340`. -/
+theorem fd_b320 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0)
+    (hpp : pp.r = true) (hpb : pb.r = true) (hp : x 13 = BitVec.ofNat 64 pre.length)
+    (hb : x 16 = BitVec.ofNat 64 body.length)
+    (hn : pre.length + zeros + body.length < 2 ^ 64) (hr : (fieldOut left zero width pre zeros body).length ≤ r) :
+    ⊢ textCode -∗ ∀ y os', ⌜fdRegs x y ∧ y 19 = BitVec.ofNat 64 (fieldFill width pre zeros body) ∧
+        y 8 = BitVec.ofNat 64 zeros ∧ y 25 = x 13 ∧ y 26 = x 12 ∧ SameFds os os'⌝ -∗ fdFrame x -∗
+      slots (x 2 - 144) 4 -∗ slots (x 2 - 144 + 32) 2 -∗ slots (x 2 - 272) 16 -∗ osIs os' -∗
+      sinkAt os' (x 10) (acc ++ padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32)
+        (r - (padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32).length) -∗
+      specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
+      fieldK x f os acc r left zero width dqp pp pre zeros dqb pb body Φ -∗
+      WP (AExpr.run ⟨0x4000b320#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc %y %os1 %⟨⟨hy, h2, h18, h22, h23, h24⟩, h19, h8, h25, h26, hs⟩ HF HC HW HL Hos Hk
+    ⟨HSl, HSz, HSw⟩ HP HB K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  have hro := fieldOut_len left zero width pre zeros body
+  have hmd : (fdMid left zero width pre zeros body).length =
+      (padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32).length + pre.length +
+      (padIf (left = 0 ∧ zero ≠ 0) (fieldFill width pre zeros body) 48).length := by
+    simp [fdMid]; omega
+  have hhd : (fdHead left zero width pre zeros body).length = (fdMid left zero width pre zeros body).length + zeros := by
+    simp [fdHead, fdMid]; omega
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_regs z hz
+  have P := out_spec (x := z) (f := f) (os := os1)
+    (acc := acc ++ padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32)
+    (dq := dqp) (p := pp) (bs := pre)
+    (r := r - (padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32).length) (Φ := Φ)
+    (by subst hz; sl_simp <;> exact hy0) (by subst hz; sl_simp; rw [h2]; bv_omega)
+    (by subst hz; sl_simp; rw [h25, hp]; simp; omega) hpp (by omega)
+  subst hz
+  simp (disch := decide) only [outK, updX_same, updX_ne, BitVec.reduceAnd] at P
+  ihave HL : slots (y 2 - 128) 16 $$ [HL]
+  · iapply slots_mv (a := x 2 - 272) (by rw [h2]; bv_omega); iexact HL
+  ihave Hk : sinkAt os1 (y 18) (acc ++ padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32)
+      (r - (padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32).length) $$ [Hk]
+  · rw [h18]; iexact Hk
+  ihave HP : bytesQ (y 26) dqp pp pre $$ [HP]
+  · rw [h26]; iexact HP
+  iapply P $$ Hc HL Hos Hk HP
+  iintro %os2 %x' %⟨hcl, hs2⟩ HL Hos Hk HP
+  clear P
+  rw [h18, h26]
+  ihave HL : slots (x 2 - 272) 16 $$ [HL]
+  · iapply slots_mv (a := y 2 - 128) (by rw [h2]; bv_omega); iexact HL
+  have hy' : Clobbers x x' fdClob := Clobbers.trans hy (Clobbers.trans (by unfold fdClob callerSaved; clobbers)
+    (hcl.mono fun j h => by
+      simp only [fdClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
+  have e0 : x' 0 = 0 := (hy' 0 (by decide)).trans hx0
+  have e2 : x' 2 = x 2 - 144 := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
+  have e8 : x' 8 = _ := (hcl 8 (by decide)).trans (by sl_simp; exact h8)
+  have e18 : x' 18 = x 10 := (hcl 18 (by decide)).trans (by sl_simp; exact h18)
+  have e19 : x' 19 = _ := (hcl 19 (by decide)).trans (by sl_simp; exact h19)
+  have e22 : x' 22 = x 11 := (hcl 22 (by decide)).trans (by sl_simp; exact h22)
+  have e23 : x' 23 = x 16 := (hcl 23 (by decide)).trans (by sl_simp; exact h23)
+  have e24 : x' 24 = x 15 := (hcl 24 (by decide)).trans (by sl_simp; exact h24)
+  have hsx : ∀ v : BitVec 32, (BitVec.signExtend 64 v = 0) ↔ v = 0 := by
+    intro v; constructor <;> intro h <;> bv_decide
+  sl_step Hc with HSl
+  sl_step Hc
+  sl_cases hl
+  · -- left ≠ 0
+    have hl' : left ≠ 0 := fun h => hl ((hsx _).2 h)
+    iapply (fd_b340 hx0 hsp hsa hpb hb hn hr) $$ Hc %_ %os2 [] HF HC HW HL Hos [Hk] [HSl HSz HSw] HP HB K
+    · ipureintro; exact ⟨⟨Clobbers.trans hy' (by unfold fdClob callerSaved; clobbers), by sl_simp; exact e2,
+        by sl_simp; exact e18, by sl_simp; exact e22, by sl_simp; exact e23, by sl_simp; exact e24⟩,
+        by sl_simp; exact e19, by sl_simp; exact e8, hs.trans hs2⟩
+    · have e : acc ++ fdMid left zero width pre zeros body =
+          acc ++ padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 ++ pre := by
+        simp only [fdMid, padIf_neg (p := left = 0 ∧ zero ≠ 0) (fun h => hl' h.1), List.append_nil, List.append_assoc]
+      rw [e, hmd, padIf_neg (p := left = 0 ∧ zero ≠ 0) (fun h => hl' h.1), List.length_nil, Nat.add_zero,
+        ← Nat.sub_sub]
+      iexact Hk
+    · isplitl [HSl]; · iexact HSl
+      isplitl [HSz]; · iexact HSz
+      iexact HSw
+  have hl' : left = 0 := (hsx _).1 (Decidable.not_not.1 hl)
+  sl_step Hc with HSz
+  sl_step Hc
+  sl_cases hzr
+  · -- zero ≠ 0: b4c0
+    have hz' : zero ≠ 0 := fun h => hzr ((hsx _).2 h)
+    sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+    icases slots_four $$ HC with ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩⟩
+    sl_step Hc with H0; sl_step Hc with H1; sl_step Hc with H2; sl_step Hc with H3
+    ihave HC := chunk_fill (x 2 - 144) (((808464384#64 <<< 4#6 + 771#64) <<< 16#6 + 771#64) <<< 12#6 + 48#64) 48 (by decide) $$ [H0 H1 H2 H3]
+    · iframe H0 H1 H2 H3
+    have hF : fieldFill width pre zeros body < 2 ^ 64 := by
+      unfold fieldFill; have := width.isLt; omega
+    have hP2 : padIf (left = 0 ∧ zero ≠ 0) (fieldFill width pre zeros body) 48 =
+        List.replicate (fieldFill width pre zeros body) 48 := padIf_pos ⟨hl', hz'⟩
+    have hP1 : padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 = [] := padIf_neg (fun h => hz' h.2)
+    have hFr : pre.length + fieldFill width pre zeros body ≤ r - (padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32).length := by
+      have := hmd; rw [hP1, hP2] at this; simp only [List.length_nil, List.length_replicate] at this
+      rw [hP1, List.length_nil]; omega
+    sl_step Hc
+    sl_cases hF0
+    · have hF0' : fieldFill width pre zeros body = 0 := by
+        have := congrArg BitVec.toNat hF0; rw [e19] at this; simp at this; omega
+      ihave HC := bytes_slots 4 _ _ (by simp) $$ HC
+      iapply (fd_b340 hx0 hsp hsa hpb hb hn hr) $$ Hc %_ %os2 [] HF HC HW HL Hos [Hk] [HSl HSz HSw] HP HB K
+      · ipureintro; exact ⟨⟨Clobbers.trans hy' (by unfold fdClob callerSaved; clobbers), by sl_simp; exact e2,
+          by sl_simp; exact e18, by sl_simp; exact e22, by sl_simp; exact e23, by sl_simp; exact e24⟩,
+          by sl_simp; exact e19, by sl_simp; exact e8, hs.trans hs2⟩
+      · have e : acc ++ fdMid left zero width pre zeros body =
+            acc ++ padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 ++ pre := by
+          simp only [fdMid]; rw [hP2, hF0']; simp
+        rw [e, hmd, hP2, hF0', List.length_replicate, Nat.add_zero, ← Nat.sub_sub]
+        iexact Hk
+      · isplitl [HSl]; · iexact HSl
+        isplitl [HSz]; · iexact HSz
+        iexact HSw
+    · sl_step Hc; sl_step Hc; sl_step Hc
+      ihave HL : slots (x 2 - 144 - 128) 16 $$ [HL]
+      · iapply slots_mv (a := x 2 - 272) (by bv_omega); iexact HL
+      iapply (pad_b4fc (o := x 10) (c := 48) (Φ := Φ) (f := f) (by bv_omega)) $$ Hc
+        %(fieldFill width pre zeros body) %_
+        %(acc ++ padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 ++ pre)
+        %(r - (padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32).length - pre.length)
+        %os2 [] HC HL Hos Hk
+      · ipureintro
+        refine ⟨by sl_simp <;> exact e0, by sl_simp <;> exact e2, by sl_simp <;> exact e18,
+          by sl_simp <;> exact e2, by sl_simp <;> rfl, by sl_simp <;> exact e19, ?_, hF, by omega⟩
+        rcases Nat.eq_zero_or_pos (fieldFill width pre zeros body) with h | h
+        · exfalso; apply hF0; rw [e19, h]; rfl
+        · exact h
+      iintro %y' %os3 %⟨hc3, hs3, -⟩ HC HL Hos Hk
+      sl_step Hc
+      ihave HL : slots (x 2 - 272) 16 $$ [HL]
+      · iapply slots_mv (a := x 2 - 144 - 128) (by bv_omega); iexact HL
+      ihave HC := bytes_slots 4 _ _ (by simp) $$ HC
+      have hy3 : Clobbers x y' fdClob := Clobbers.trans hy' (Clobbers.trans (by unfold fdClob callerSaved; clobbers)
+        (hc3.mono fun j h => by
+          simp only [fdClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
+      iapply (fd_b340 hx0 hsp hsa hpb hb hn hr) $$ Hc %_ %os3 [] HF HC HW HL Hos [Hk] [HSl HSz HSw] HP HB K
+      · ipureintro; exact ⟨⟨hy3, (hc3 2 (by decide)).trans (by sl_simp; exact e2),
+          (hc3 18 (by decide)).trans (by sl_simp; exact e18), (hc3 22 (by decide)).trans (by sl_simp; exact e22),
+          (hc3 23 (by decide)).trans (by sl_simp; exact e23), (hc3 24 (by decide)).trans (by sl_simp; exact e24)⟩,
+          (hc3 19 (by decide)).trans (by sl_simp; exact e19), (hc3 8 (by decide)).trans (by sl_simp; exact e8),
+          (hs.trans hs2).trans hs3⟩
+      · have e : acc ++ fdMid left zero width pre zeros body =
+            acc ++ padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 ++ pre ++
+              List.replicate (fieldFill width pre zeros body) 48 := by
+          simp only [fdMid]; rw [hP2]; simp only [List.append_assoc]
+        rw [e, hmd, hP2, List.length_replicate, ← Nat.sub_sub, ← Nat.sub_sub]
+        iexact Hk
+      · isplitl [HSl]; · iexact HSl
+        isplitl [HSz]; · iexact HSz
+        iexact HSw
+  · -- zero = 0
+    have hz' : zero = 0 := (hsx _).1 (Decidable.not_not.1 hzr)
+    iapply (fd_b340 hx0 hsp hsa hpb hb hn hr) $$ Hc %_ %os2 [] HF HC HW HL Hos [Hk] [HSl HSz HSw] HP HB K
+    · ipureintro; exact ⟨⟨Clobbers.trans hy' (by unfold fdClob callerSaved; clobbers), by sl_simp; exact e2,
+        by sl_simp; exact e18, by sl_simp; exact e22, by sl_simp; exact e23, by sl_simp; exact e24⟩,
+        by sl_simp; exact e19, by sl_simp; exact e8, hs.trans hs2⟩
+    · have e : acc ++ fdMid left zero width pre zeros body =
+          acc ++ padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 ++ pre := by
+        simp only [fdMid, padIf_neg (p := left = 0 ∧ zero ≠ 0) (fun h => h.2 hz'), List.append_nil, List.append_assoc]
+      rw [e, hmd, padIf_neg (p := left = 0 ∧ zero ≠ 0) (fun h => h.2 hz'), List.length_nil, Nat.add_zero,
+        ← Nat.sub_sub]
+      iexact Hk
+    · isplitl [HSl]; · iexact HSl
+      isplitl [HSz]; · iexact HSz
+      iexact HSw
+
+theorem fd_open (a : Addr) : slots (a + 48) 12 ⊢ word8 (a + 48) ∗ word8 (a + 56) ∗ word8 (a + 64) ∗
+    word8 (a + 72) ∗ word8 (a + 80) ∗ word8 (a + 88) ∗ word8 (a + 96) ∗ word8 (a + 104) ∗ word8 (a + 112) ∗
+    word8 (a + 120) ∗ word8 (a + 128) ∗ word8 (a + 136) := by
+  simp only [slots, BitVec.add_assoc, BitVec.reduceAdd]
+  iintro ⟨H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11, -⟩
+  iframe H0 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10 H11
+
+theorem slots_two (a : Addr) : slots a 2 ⊣⊢ word8 a ∗ word8 (a + 8) := by
+  simp only [slots]
+  constructor
+  · iintro ⟨H0, H1, -⟩; iframe H0 H1
+  · iintro ⟨H0, H1⟩; iframe H0 H1
+
+set_option maxHeartbeats 4000000 in
+theorem field_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0)
+    (hpp : pp.r = true) (hpb : pb.r = true) (hp : x 13 = BitVec.ofNat 64 pre.length)
+    (hz : x 14 = BitVec.ofNat 64 zeros) (hb : x 16 = BitVec.ofNat 64 body.length)
+    (hn : pre.length + zeros + body.length < 2 ^ 64) (hr : (fieldOut left zero width pre zeros body).length ≤ r) :
+    ⊢ textCode -∗ slots (x 2 - 272) 34 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗
+      specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
+      fieldK x f os acc r left zero width dqp pp pre zeros dqb pb body Φ -∗
+      WP (AExpr.run ⟨0x4000b2bc#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc HS Hos Hk ⟨HSl, HSz, HSw⟩ HP HB K
+  icases (slots_split (b := x 2 - 144) 16 18 (by bv_omega)).1 $$ HS with ⟨HL, HS⟩
+  icases (slots_split (b := x 2 - 144 + 32) 4 14 (by bv_omega)).1 $$ HS with ⟨HC, HS⟩
+  icases (slots_split (b := x 2 - 144 + 48) 2 12 (by bv_omega)).1 $$ HS with ⟨HW, HS⟩
+  icases fd_open (x 2 - 144) $$ HS with ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩,
+    ⟨%w6, H6⟩, ⟨%w7, H7⟩, ⟨%w8, H8⟩, ⟨%w9, H9⟩, ⟨%w10, H10⟩, ⟨%w11, H11⟩⟩
+  have hlen : x 14 + x 16 + x 13 = BitVec.ofNat 64 (pre.length + zeros + body.length) := by
+    rw [hz, hb, hp]; apply BitVec.eq_of_toNat_eq; simp; omega
+  sl_step Hc
+  sl_step Hc with H7
+  sl_step Hc with HSw
+  sl_step Hc with H10
+  sl_step Hc; sl_step Hc
+  sl_step Hc with H8
+  sl_step Hc with H4
+  sl_step Hc with H3
+  sl_step Hc with H2
+  sl_step Hc with H1
+  sl_step Hc with H0
+  sl_step Hc with H11
+  sl_step Hc with H9
+  sl_step Hc with H6
+  sl_step Hc with H5
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc
+  ihave HF : fdFrame x $$ [H0 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10 H11]
+  · isplitl [H0]; · iexact H0
+    isplitl [H1]; · iexact H1
+    isplitl [H2]; · iexact H2
+    isplitl [H3]; · iexact H3
+    isplitl [H4]; · iexact H4
+    isplitl [H5]; · iexact H5
+    isplitl [H6]; · iexact H6
+    isplitl [H7]; · iexact H7
+    isplitl [H8]; · iexact H8
+    isplitl [H9]; · iexact H9
+    isplitl [H10]; · iexact H10
+    iexact H11
+  have hFv : ∀ w : BitVec 64, x 14 + x 16 + x 13 < w →
+      w - (x 14 + x 16 + x 13) = BitVec.ofNat 64 (fieldFill w pre zeros body) := by
+    intro w hw; rw [hlen] at hw ⊢; unfold fieldFill
+    apply BitVec.eq_of_toNat_eq; simp [BitVec.lt_def] at hw ⊢
+    rw [Nat.mod_eq_of_lt hn] at hw ⊢; omega
+  sl_cases hw
+  · ihave HSj := (spec_join (x 11) left zero).1 $$ [HSl HSz]
+    · isplitl [HSl]; · iexact HSl
+      iexact HSz
+    sl_step Hc with HSj
+    sl_step Hc
+    sl_step Hc
+    sl_cases hj
+    · icases (spec_join (x 11) left zero).2 $$ HSj with ⟨HSl, HSz⟩
+      have hP1 : padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 = [] :=
+        padIf_neg (fun h => hj ((join_zero left zero).2 h))
+      sl_regs y hy
+      iapply (fd_b320 hx0 hsp hsa hpp hpb hp hb hn hr) $$ Hc %y %os [] HF HC HW HL Hos [Hk] [HSl HSz HSw] HP HB K
+      · ipureintro; subst hy
+        refine ⟨⟨by unfold fdClob callerSaved; clobbers, by sl_simp; bv_omega, by sl_simp, by sl_simp, by sl_simp, by sl_simp⟩,
+          by sl_simp; exact hFv width hw, by sl_simp; exact hz, by sl_simp, by sl_simp, SameFds.refl os⟩
+      · rw [hP1, List.append_nil, List.length_nil, Nat.sub_zero]; iexact Hk
+      · isplitl [HSl]; · iexact HSl
+        isplitl [HSz]; · iexact HSz
+        iexact HSw
+    · icases (spec_join (x 11) left zero).2 $$ HSj with ⟨HSl, HSz⟩
+      have hlz := (join_zero left zero).1 (Decidable.not_not.1 hj)
+      have hP1 : padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 =
+          List.replicate (fieldFill width pre zeros body) 32 := padIf_pos hlz
+      have hF : fieldFill width pre zeros body < 2 ^ 64 := by
+        unfold fieldFill; have := width.isLt; omega
+      have hFp : 0 < fieldFill width pre zeros body := by
+        rw [hlen] at hw; unfold fieldFill
+        simp [BitVec.lt_def] at hw; rw [Nat.mod_eq_of_lt hn] at hw; omega
+      have hFr : fieldFill width pre zeros body ≤ r := by
+        have := fieldOut_len left zero width pre zeros body
+        simp only [fdHead, List.length_append, hP1, List.length_replicate] at this; omega
+      sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+      icases (slots_two _).1 $$ HW with ⟨HW0, ⟨%v, HW1⟩⟩
+      sl_step Hc with HW1
+      icases slots_four $$ HC with ⟨⟨%c0, H0⟩, ⟨%c1, H1⟩, ⟨%c2, H2⟩, ⟨%c3, H3⟩⟩
+      sl_step Hc with H0; sl_step Hc with H1; sl_step Hc with H2; sl_step Hc with H3
+      ihave HC := chunk_fill (x 2 - 144) (((269488128#64 <<< 4#6 + 257#64) <<< 16#6 + 257#64) <<< 13#6 + 32#64) 32
+        (by decide) $$ [H0 H1 H2 H3]
+      · iframe H0 H1 H2 H3
+      sl_step Hc; sl_step Hc; sl_step Hc
+      sl_regs yB hyB
+      have eB : Clobbers x yB (27 :: fdClob) := by subst hyB; unfold fdClob callerSaved; clobbers
+      have eB2 : yB 2 = x 2 - 144 := by subst hyB; sl_simp; bv_omega
+      ihave HL : slots (x 2 - 144 - 128) 16 $$ [HL]
+      · iapply slots_mv (a := x 2 - 272) (by bv_omega); iexact HL
+      iapply (pad_b434 (o := x 10) (c := 32) (Φ := Φ) (f := f) (by bv_omega)) $$ Hc
+        %(fieldFill width pre zeros body) %yB %acc %r %os [] HC HL Hos Hk
+      · ipureintro; subst hyB
+        refine ⟨by sl_simp <;> exact hx0, by sl_simp; bv_omega, by sl_simp, by sl_simp; bv_omega, by sl_simp; rfl,
+          by sl_simp; exact hFv width hw, hFp, hF, hFr⟩
+      iintro %y' %os3 %⟨hc3, hs3, -⟩ HC HL Hos Hk
+      have e2 : y' 2 = x 2 - 144 := (hc3 2 (by decide)).trans eB2
+      sl_step Hc with HW1
+      sl_step Hc
+      ihave HL : slots (x 2 - 272) 16 $$ [HL]
+      · iapply slots_mv (a := x 2 - 144 - 128) (by bv_omega); iexact HL
+      ihave HC := bytes_slots 4 _ _ (by simp) $$ HC
+      ihave HW := (slots_two _).2 $$ [HW0 HW1]
+      · isplitl [HW0]; · iexact HW0
+        iexists _; iexact HW1
+      sl_regs z hzz
+      have hcz : Clobbers x z fdClob := by
+        intro j hj; subst hzz
+        by_cases h27 : j = 27
+        · subst h27; sl_simp
+        · rw [updX_ne _ _ _ _ h27]
+          exact (hc3 j (by
+            simp only [fdClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)).trans
+            (eB j (by simp only [List.mem_cons, not_or] at hj ⊢; exact ⟨h27, hj⟩))
+      iapply (fd_b320 hx0 hsp hsa hpp hpb hp hb hn hr) $$ Hc %z %os3 [] HF HC HW HL Hos [Hk] [HSl HSz HSw] HP HB K
+      · ipureintro
+        have hzy : ∀ j, j ∉ 1 :: 9 :: 21 :: callerSaved → j ≠ 27 → z j = yB j := by
+          intro j h1 h2; subst hzz; rw [updX_ne _ _ _ _ h2]; exact hc3 j h1
+        refine ⟨⟨hcz, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, hs3⟩
+        · exact (hzy 2 (by decide) (by decide)).trans eB2
+        all_goals first
+          | exact (hzy 18 (by decide) (by decide)).trans (by subst hyB; sl_simp)
+          | exact (hzy 22 (by decide) (by decide)).trans (by subst hyB; sl_simp)
+          | exact (hzy 23 (by decide) (by decide)).trans (by subst hyB; sl_simp)
+          | exact (hzy 24 (by decide) (by decide)).trans (by subst hyB; sl_simp)
+          | exact (hzy 19 (by decide) (by decide)).trans (by subst hyB; sl_simp; exact hFv width hw)
+          | exact (hzy 8 (by decide) (by decide)).trans (by subst hyB; sl_simp; exact hz)
+          | exact (hzy 25 (by decide) (by decide)).trans (by subst hyB; sl_simp)
+          | exact (hzy 26 (by decide) (by decide)).trans (by subst hyB; sl_simp)
+      · rw [hP1, List.length_replicate]; iexact Hk
+      · isplitl [HSl]; · iexact HSl
+        isplitl [HSz]; · iexact HSz
+        iexact HSw
+  · sl_step Hc
+    have hF0 : fieldFill width pre zeros body = 0 := by
+      rw [hlen] at hw; unfold fieldFill
+      simp [BitVec.lt_def] at hw; rw [Nat.mod_eq_of_lt hn] at hw; omega
+    have hP1 : padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 = [] := by
+      rw [hF0]; unfold padIf; split <;> rfl
+    sl_regs y hy
+    iapply (fd_b320 hx0 hsp hsa hpp hpb hp hb hn hr) $$ Hc %y %os [] HF HC HW HL Hos [Hk] [HSl HSz HSw] HP HB K
+    · ipureintro; subst hy
+      refine ⟨⟨by unfold fdClob callerSaved; clobbers, by sl_simp; bv_omega, by sl_simp, by sl_simp, by sl_simp, by sl_simp⟩,
+        by sl_simp; rw [hF0]; rfl, by sl_simp; exact hz, by sl_simp, by sl_simp, SameFds.refl os⟩
+    · rw [hP1, List.append_nil, List.length_nil, Nat.sub_zero]; iexact Hk
+    · isplitl [HSl]; · iexact HSl
+      isplitl [HSz]; · iexact HSz
+      iexact HSw
+
+end field
+
 end JuicySteak.Sep
