@@ -160,6 +160,17 @@ elab "sl_cases" h:(ppSpace colGt ident)? : tactic => withMainContext do
   let g2s ← getGoals
   setGoals (g1s ++ g2s ++ rest)
 
+/-- `sl_regs y hy`: name the register file of the goal's WP, `hy : … = y`
+(to instantiate a callee's spec at it). -/
+elab "sl_regs " y:ident hy:ident : tactic => withMainContext do
+  let t := (← instantiateMVars (← (← getMainGoal).getType)).consumeMData
+  let some run := t.appArg!.find? (·.isAppOfArity ``AExpr.run 1)
+    | throwError "sl_regs: no WP in the goal"
+  let r ← whnfR run.appArg!
+  unless r.isAppOfArity ``ARegs.mk 3 do throwError "sl_regs: registers not explicit"
+  let xs ← Term.exprToSyntax (r.getArg! 1)
+  evalTactic (← `(tactic| generalize $hy:ident : $xs = $y:ident))
+
 syntax "sl_ecall " ident " as " ident ident : tactic
 
 /-- `sl_ecall Hc as Hi htx` at an `ecall`: adds `Hi : instrAt pc ecallInsn` and
