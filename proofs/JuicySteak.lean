@@ -77,4 +77,5 @@ import JuicySteak.Sep.LibcSys
 import JuicySteak.Sep.Malloc
 import JuicySteak.Sep.Math
 import JuicySteak.Sep.Alloc
+import JuicySteak.Sep.String
 import JuicySteak.Sep.Memset

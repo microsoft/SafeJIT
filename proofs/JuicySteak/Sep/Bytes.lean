@@ -163,4 +163,39 @@ def roWord (a : Addr) : IP := iprop(∃ w : BitVec (8 * 8), ptsN a .discard rwPe
 
 instance {a} : Persistent (roWord a) := by unfold roWord; simp only [ptsN_eq_bytes]; infer_instance
 
+/-- The byte at index `i`, cut out of a range. -/
+theorem bytesQ_get {dq : DFrac} {p : Perm} (bs : List Byte) (i : Nat) (a : Addr) (h : i < bs.length) :
+    bytesQ a dq p bs ⊣⊢
+      bytesQ a dq p (bs.take i) ∗ (a + BitVec.ofNat 64 i) ↦ₘ{dq} ⟨p, bs.getD i 0⟩ ∗
+      bytesQ (a + BitVec.ofNat 64 (i + 1)) dq p (bs.drop (i + 1)) := by
+  refine (bytesQ_split bs i a).trans (sep_congr .rfl ?_)
+  rw [Nat.min_eq_left (by omega), List.drop_eq_getElem_cons h, bytesQ_cons,
+    show bs.getD i 0 = bs[i] by simp [List.getD_eq_getElem?_getD, h], ← add_ofNat_add]
+  exact .rfl
+
+/-- Read access to the byte at index `i`. -/
+theorem bytesQ_read {dq : DFrac} {p : Perm} (bs : List Byte) (i : Nat) (a : Addr) (h : i < bs.length) :
+    bytesQ a dq p bs ⊢ (a + BitVec.ofNat 64 i) ↦ₘ{dq} ⟨p, bs.getD i 0⟩ ∗
+      ((a + BitVec.ofNat 64 i) ↦ₘ{dq} ⟨p, bs.getD i 0⟩ -∗ bytesQ a dq p bs) := by
+  iintro H
+  ihave ⟨H1, Hb, H2⟩ := (bytesQ_get bs i a h).1 $$ H
+  iframe Hb
+  iintro Hb
+  iapply (bytesQ_get bs i a h).2
+  iframe H1 Hb H2
+
+/-- Write access to the byte at index `i`. -/
+theorem bytesQ_write {dq : DFrac} {p : Perm} (bs : List Byte) (i : Nat) (a : Addr) (h : i < bs.length) :
+    bytesQ a dq p bs ⊢ (a + BitVec.ofNat 64 i) ↦ₘ{dq} ⟨p, bs.getD i 0⟩ ∗
+      (∀ b, (a + BitVec.ofNat 64 i) ↦ₘ{dq} ⟨p, b⟩ -∗ bytesQ a dq p (bs.set i b)) := by
+  iintro H
+  ihave ⟨H1, Hb, H2⟩ := (bytesQ_get bs i a h).1 $$ H
+  iframe Hb
+  iintro %b Hb
+  have h' : i < (bs.set i b).length := by simpa using h
+  iapply (bytesQ_get (bs.set i b) i a h').2
+  rw [List.take_set_of_le (Nat.le_refl _), List.drop_set_of_lt (Nat.lt_succ_self _),
+    show (bs.set i b).getD i 0 = b by simp [List.getD_eq_getElem?_getD, h]]
+  iframe H1 Hb H2
+
 end JuicySteak.Sep
