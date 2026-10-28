@@ -1542,4 +1542,423 @@ theorem f_c158 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hmr : m ≤ r) (pm 
 end handlers3
 
 
+open Lean Meta Elab Tactic in
+/-- Run straight-line code and branches up to one of `tgts`, reading an 8-byte value slot `hv`
+(split into `hv` and `hhi` for a 4-byte load). -/
+partial def slRunCore (hc hv hhi : Ident) (tgts : List Nat) : TacticM Unit := do
+  let gs ← getGoals
+  let mut out : Array MVarId := #[]
+  for g in gs do
+    if ← g.isAssigned then continue
+    unless (← instantiateMVars (← g.getType)).consumeMData.isAppOfArity ``Iris.ProofMode.Entails' 4 do
+      out := out.push g; continue
+    setGoals [g]
+    let pcE ← slGoalPcExpr g
+    if pcE.isAppOfArity ``ite 5 then
+      evalTactic (← `(tactic| sl_cases))
+    else
+      let pc ← slGoalPc g
+      if tgts.contains pc then
+        out := out.push g; continue
+      let some k := pcIndex? pc | throwError "sl_run: {pc} is not in .text"
+      match textAt k with
+      | .insn i =>
+        if i.accessKind == 1 then
+          match i with
+          | .lw .. | .lwu .. =>
+            evalTactic (← `(tactic| ihave ⟨$hv:ident, $hhi:ident⟩ := (ptsN_8_split _).1 $$ $hv:ident))
+          | _ => pure ()
+          evalTactic (← `(tactic| sl_step $hc:ident with $hv:ident))
+        else evalTactic (← `(tactic| sl_step $hc:ident))
+      | _ => throwError "sl_run: ecall at {pc}"
+    slRunCore hc hv hhi tgts
+    out := out ++ (← getGoals)
+  setGoals out.toList
+
+open Lean Elab Tactic in
+elab "sl_run " hc:ident hv:ident hhi:ident " to " tgts:num,+ : tactic =>
+  slRunCore hc hv hhi (tgts.getElems.toList.map (·.getNat))
+
+section loaders
+variable {x f : Nat → BitVec 64} {os : OS} {acc : List Byte} {r m : Nat} {dqf : DFrac} {pf : Perm}
+  {fs : List Byte} {dqa : DFrac} {pa : Perm} {args : List (BitVec 64)} {ss : List StrR} {Φ : Byte → IP}
+
+/-- Registers after an argument loader: scratch, `s2 = s0 + 8`, `s7 = s9`. -/
+def LdRegs (y z : Nat → BitVec 64) : Prop :=
+  (∀ j, j ∉ callerSaved → j ≠ 18 → j ≠ 23 → z j = y j) ∧ z 18 = y 8 + 8#64 ∧ z 23 = y 25
+
+/-- A loader's view of the handler state: the value slot, and the way to `fPost`. -/
+theorem fDisp_ld (hx0 : x 0 = 0) (hap : (x 12).toNat % 8 = 0) {i k js : Nat} {out t : List Byte}
+    {y g : Nat → BitVec 64} {os' : OS} (hha : (parseDir t).hasArg = true) :
+    fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' ⊢
+      ⌜(y 8).toNat % 8 = 0 ∧ y 0 = 0⌝ ∗
+      ptsN (y 8) dqa pa 8 (args.getD (k + (parseDir t).valSlot) 0) ∗
+      (ptsN (y 8) dqa pa 8 (args.getD (k + (parseDir t).valSlot) 0) -∗ ∀ z, ⌜LdRegs y z⌝ -∗
+        fPost x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t z g os') := by
+  iintro ⟨%⟨hR, hg, hs, hP⟩, HSp, Hos, Hk, HKp⟩
+  obtain ⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24, h25, h8⟩ := hR
+  have hna : (parseDir t).nargs = (parseDir t).valSlot + 1 := by rw [Dir.nargs_eq, hha]; rfl
+  have hka : k + (parseDir t).valSlot < args.length := by
+    obtain ⟨-, -, -, ⟨s1, ss', b, m', -, hD, -⟩, -⟩ := hP
+    have := hD.1; simp at this; omega
+  icases HKp with ⟨HF, HL, HB, HA, HSs, Hbn, Hd, K⟩
+  ihave ⟨Hv, HAw⟩ := argsAt_get args (k + (parseDir t).valSlot) (x 12) hka $$ HA
+  rw [← h8]
+  isplitr
+  · ipureintro; exact ⟨by rw [h8]; bv_omega, (hy 0 (by decide)).trans hx0⟩
+  isplitl [Hv]; · iexact Hv
+  iintro Hv %z %⟨hz, hz18, hz23⟩
+  ihave HA := HAw $$ Hv
+  isplitr
+  · ipureintro
+    refine ⟨⟨fun j hj => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, hg, hs, hP⟩
+    · have : j ∉ callerSaved ∧ j ≠ 18 ∧ j ≠ 23 := by
+        simp only [fClob, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega
+      rw [hz j this.1 this.2.1 this.2.2]; exact hy j hj
+    · rw [hz 2 (by decide) (by decide) (by decide), h2]
+    · rw [hz 9 (by decide) (by decide) (by decide), h9]
+    · rw [hz18, h8, hna, BitVec.add_assoc]; congr 1; apply BitVec.eq_of_toNat_eq; simp; omega
+    · rw [hz 19 (by decide) (by decide) (by decide), h19]
+    · rw [hz 20 (by decide) (by decide) (by decide), h20]
+    · rw [hz 21 (by decide) (by decide) (by decide), h21]
+    · rw [hz 22 (by decide) (by decide) (by decide), h22]
+    · rw [hz23, h25]
+    · rw [hz 24 (by decide) (by decide) (by decide), h24]
+  isplitl [HSp]; · iexact HSp
+  isplitl [Hos]; · iexact Hos
+  isplitl [Hk]; · iexact Hk
+  isplitl [HF]; · iexact HF
+  isplitl [HL]; · iexact HL
+  isplitl [HB]; · iexact HB
+  isplitl [HA]; · iexact HA
+  isplitl [HSs]; · iexact HSs
+  isplitl [Hbn]; · iexact Hbn
+  isplitl [Hd]; · iexact Hd
+  iexact K
+
+theorem Dir.isInt_hasArg {d : Dir} (h : d.isInt = true) : d.hasArg = true := by simp [Dir.hasArg, h]
+
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c108`: %hd: `lw`, sign-extend a half. -/
+theorem f_c108 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c108#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c30c`: %d: `lw`. -/
+theorem f_c30c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c30c#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c184`: %ld: `ld`. -/
+theorem f_c184 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c184#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c1d4`: %zd: `ld`. -/
+theorem f_c1d4 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c1d4#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c228`: %lld: `ld`. -/
+theorem f_c228 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c228#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c1b0`: %hhd: `lw`, sign-extend a byte. -/
+theorem f_c1b0 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c1b0#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c144`: %u/%x/%X: `ld` or `lwu`. -/
+theorem f_c144 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c144#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c3e8`: %i: by length. -/
+theorem f_c3e8 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c3e8#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c26c`: %hu/%hhu: `lw`, zero-extend. -/
+theorem f_c26c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c26c#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c2c0`: %hi/%hhi: `lw`, sign-extend. -/
+theorem f_c2c0 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c2c0#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `c2b0`: %lu: `ld`. -/
+theorem f_c2b0 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat % 8 = 0)
+    (hpa : pa.r = true) (hmr : m ≤ r) (pm : Perm) (hpm : pm.r = true) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+      ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
+        fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
+        WP (AExpr.run ⟨0x4000c2b0#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
+  ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
+  have hal4 : (y 8).toNat % 4 = 0 := by omega
+  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  all_goals
+    first
+      | ihave HP := HW $$ Hv
+      | (ihave HP := HW $$ [Hv Hhi]
+         · iapply (ptsN_8_split _).2; isplitl [Hv]; · iexact Hv
+           iexact Hhi)
+    first
+      | iapply (f_c120 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+      | iapply (f_c158 hx0 hsp hmr pm hpm) $$ Hc HR IH %i %k %js %out %t %_ %g %os' %hint
+    iapply HP
+    ipureintro
+    refine ⟨fun j h1 h2 h3 => ?_, ?_, ?_⟩
+    · simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
+      simp (disch := omega) only [updX_ne]
+    all_goals simp (disch := decide) only [updX_ne, updX_same]
+
+end loaders
+
+
 end JuicySteak.Sep
