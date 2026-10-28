@@ -53,8 +53,8 @@ macro_rules
   try simp only [Instr.next, ARegs.st, AState.regs] $loc:location
   sl_simp_regs $loc:location))
 
-/-- The literal pc of the WP in the conclusion of an Iris goal. -/
-def slGoalPc (g : MVarId) : MetaM Nat := do
+/-- The pc of the WP in the conclusion of an Iris goal. -/
+def slGoalPcExpr (g : MVarId) : MetaM Lean.Expr := do
   let t := (← instantiateMVars (← g.getType)).consumeMData
   unless t.isAppOfArity ``Iris.ProofMode.Entails' 4 do throwError "sl_step: not an Iris goal"
   let some run := t.appArg!.find? (·.isAppOfArity ``AExpr.run 1)
@@ -62,7 +62,12 @@ def slGoalPc (g : MVarId) : MetaM Nat := do
   let r ← whnfR run.appArg!
   let pc ← if r.isAppOfArity ``ARegs.mk 3 then pure (r.getArg! 0)
     else whnfR (← mkAppM ``ARegs.pc #[r])
-  match ← getBitVecValue? (← instantiateMVars pc) with
+  instantiateMVars pc
+
+/-- The literal pc of the WP in the conclusion of an Iris goal. -/
+def slGoalPc (g : MVarId) : MetaM Nat := do
+  let pc ← slGoalPcExpr g
+  match ← getBitVecValue? pc with
   | some ⟨_, v⟩ => return v.toNat
   | none => throwError "sl_step: pc is not a literal: {pc}"
 
@@ -140,6 +145,20 @@ elab_rules : tactic
       evalTactic (← `(tactic| sl_simp))
       if cell then evalTactic (← `(tactic| ihave $hp:ident := ptsN1_cell $$ $hp:ident))
     | _, _ => throwError "sl_step: memory access at {pc} needs `with Hp`"
+
+/-- Case split (as `hpc`, or the given name) on the condition of a branching pc. -/
+elab "sl_cases" h:(ppSpace colGt ident)? : tactic => withMainContext do
+  let h := h.getD (mkIdent `hpc)
+  let pc ← slGoalPcExpr (← getMainGoal)
+  unless pc.isAppOfArity ``ite 5 do throwError "sl_cases: pc is not an `if`"
+  let c ← Term.exprToSyntax (pc.getArg! 1)
+  evalTactic (← `(tactic| by_cases $h:ident : $c))
+  let g1 :: g2 :: rest ← getGoals | throwError "sl_cases: by_cases failed"
+  setGoals [g1]; evalTactic (← `(tactic| rw [if_pos $h:ident]))
+  let g1s ← getGoals
+  setGoals [g2]; evalTactic (← `(tactic| rw [if_neg $h:ident]))
+  let g2s ← getGoals
+  setGoals (g1s ++ g2s ++ rest)
 
 syntax "sl_ecall " ident " as " ident ident : tactic
 

@@ -158,4 +158,9 @@ def cstrQ (a : Addr) (dq : DFrac) (p : Perm) (s : List Byte) : IP :=
 
 instance {a p s} : Persistent (cstrQ a .discard p s) := by unfold cstrQ; infer_instance
 
+/-- A read-only 8-byte constant at `a` (shared, never written). -/
+def roWord (a : Addr) : IP := iprop(∃ w : BitVec (8 * 8), ptsN a .discard rwPerm 8 w)
+
+instance {a} : Persistent (roWord a) := by unfold roWord; simp only [ptsN_eq_bytes]; infer_instance
+
 end JuicySteak.Sep
