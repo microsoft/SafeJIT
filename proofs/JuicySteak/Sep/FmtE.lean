@@ -2215,4 +2215,434 @@ theorem e_b72c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
 end eb72
 
 
+set_option hygiene false in
+/-- Rebuild `eA` from its 11 named parts. -/
+macro "eA_close" : tactic => `(tactic| (
+  isplitl [HL]; · iexact HL
+  isplitl [Hp]; · iexact Hp
+  isplitl [H8]; · iexact H8
+  isplitl [HW]; · iexact HW
+  isplitl [HT]; · iexact HT
+  isplitl [H27]; · iexact H27
+  isplitl [H26]; · iexact H26
+  isplitl [HF]; · iexact HF
+  isplitl [HKr]; · iexact HKr
+  isplitl [Hbn]; · iexact Hbn
+  iexact HD))
+
+omit G in
+theorem sext32_lt {k : BitVec 32} (h : k.toNat < 2 ^ 31) :
+    BitVec.signExtend 64 k = BitVec.ofNat 64 k.toNat := by
+  have : k < 2147483648#32 := by rw [BitVec.lt_def]; simpa using h
+  have e : BitVec.ofNat 64 k.toNat = k.setWidth 64 := by
+    apply BitVec.eq_of_toNat_eq; simp
+  rw [e]; bv_decide
+
+omit G in
+theorem sext_dec' (i : Nat) (hi : i + 1 < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (i + 1) + 18446744073709551615#64)) =
+      BitVec.ofNat 64 i := by
+  have : (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (i + 1) + 18446744073709551615#64)).toNat = i := by
+    have : BitVec.ofNat 64 (i + 1) + 18446744073709551615#64 = BitVec.ofNat 64 i := by bv_omega
+    rw [this]; simp; omega
+  rw [sext32_lt (by omega), this]
+
+omit G in
+theorem sext_add (p c : Nat) (h : p + c < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 p + BitVec.ofNat 64 c)) =
+      BitVec.ofNat 64 (p + c) := by
+  have : BitVec.ofNat 64 p + BitVec.ofNat 64 c = BitVec.ofNat 64 (p + c) := by bv_omega
+  have h2 : (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (p + c))).toNat = p + c := by simp; omega
+  rw [this, sext32_lt (by rw [h2]; omega), h2]
+
+omit G in
+theorem tie_len (a b : Nat) (h1 : b + 3 ≤ a) (h2 : a < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.signExtend 64
+      (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 a) - BitVec.extractLsb' 0 32 (BitVec.ofNat 64 b)) +
+        18446744073709551613#64)) <<< 32#6 >>> 32#6 = BitVec.ofNat 64 (a - b - 3) := by
+  have e1 : (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 a) - BitVec.extractLsb' 0 32 (BitVec.ofNat 64 b)).toNat =
+      a - b := by
+    simp [BitVec.toNat_sub]; omega
+  rw [sext32_lt (k := BitVec.extractLsb' 0 32 (BitVec.ofNat 64 a) - BitVec.extractLsb' 0 32 (BitVec.ofNat 64 b))
+    (by rw [e1]; omega), e1]
+  have e2 : BitVec.ofNat 64 (a - b) + 18446744073709551613#64 = BitVec.ofNat 64 (a - b - 3) := by bv_omega
+  have e3 : (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (a - b - 3))).toNat = a - b - 3 := by simp; omega
+  rw [e2, sext32_lt (by rw [e3]; omega), e3]
+  apply BitVec.eq_of_toNat_eq
+  simp [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
+  rw [Nat.mod_eq_of_lt (by omega : a - b - 3 < 2 ^ 64)]; omega
+
+section eb96
+variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {left : BitVec 32} {width : BitVec 64} {prec : BitVec 32}
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `4000b968`: `first = '0' + edig[0]`, then the exponent tail. -/
+theorem e_b968 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (P nd neg : Nat) (pv : BitVec 64) (w16 : List Byte) (zv : BitVec 32)
+    (hpv : pv = BitVec.ofNat 64 P) (hP : P < 2 ^ 64) (hnd : nd ≤ 780) (hneg : neg ≤ 1) (hw : w16.length = 24) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e548#64 .discard pm [46] -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗
+      ∀ y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
+        y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧ y 20 = BitVec.ofNat 64 nd ∧
+        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ y 9 = eBn ∧
+        (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
+          ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
+      eA x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
+      eEndK x f os acc r left width prec Φ E (EWant x f) -∗ WP (AExpr.run ⟨0x4000b968#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HM #HN %y %os %acc %r %E %⟨hy, h2, h24, h21, h8, h20, h23, h25, h9, hE, hEr, hr64⟩
+    ⟨HL, Hp, H8, HW, HT, H27, H26, HF, HKr, Hbn, HD⟩ Hos Hk HS K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  ihave ⟨%ds, %hds, HD⟩ := anyBytes_open _ _ $$ HD
+  have ea : y 9 + 520 = eDig + BitVec.ofNat 64 0 := by rw [h9]; rfl
+  ihave ⟨Hd, HDw⟩ := bytesQ_read ds 0 eDig (by omega) $$ HD
+  sl_step Hc with Hd
+  ihave HD := HDw $$ Hd
+  ihave HD := anyBytes_of hds $$ HD
+  iterate 3 sl_step Hc
+  iapply e_b72c hx0 hsp hsa pm hpm P nd neg pv w16 zv hpv hP hnd hneg hw $$ Hc HM HN %_ %os %acc %r %E []
+    [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+  · ipureintro
+    refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hE, hEr, hr64⟩ <;> sl_simp
+    · exact h2
+    · exact h24
+    · exact h21
+    · exact h8
+    · exact h20
+    · exact h23
+    · exact h25
+  · isplitl [HL]; · iexact HL
+    isplitl [Hp]; · iexact Hp
+    isplitl [H8]; · iexact H8
+    isplitl [HW]; · iexact HW
+    isplitl [HT]; · iexact HT
+    isplitl [H27]; · iexact H27
+    isplitl [H26]; · iexact H26
+    isplitl [HF]; · iexact HF
+    isplitl [HKr]; · iexact HKr
+    isplitl [Hbn]; · iexact Hbn
+    iexact HD
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `4000bd50`: the carry ran out of the top digit: `edig[0] = 1`, `e10 + 1`, first digit `'1'`. -/
+theorem e_bd50 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (P nd neg : Nat) (pv : BitVec 64) (w16 : List Byte) (zv : BitVec 32)
+    (hpv : pv = BitVec.ofNat 64 P) (hP : P < 2 ^ 64) (hnd : nd ≤ 780) (hneg : neg ≤ 1) (hw : w16.length = 24) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e548#64 .discard pm [46] -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗
+      ∀ y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
+        y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧ y 20 = BitVec.ofNat 64 nd ∧
+        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ y 9 = eBn ∧
+        (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
+          ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
+      eA x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
+      eEndK x f os acc r left width prec Φ E (EWant x f) -∗ WP (AExpr.run ⟨0x4000bd50#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HM #HN %y %os %acc %r %E %⟨hy, h2, h24, h21, h8, h20, h23, h25, h9, hE, hEr, hr64⟩
+    ⟨HL, Hp, H8, HW, HT, H27, H26, HF, HKr, Hbn, HD⟩ Hos Hk HS K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  ihave ⟨%ds, %hds, HD⟩ := anyBytes_open _ _ $$ HD
+  have ea : y 9 + 520 = eDig + BitVec.ofNat 64 0 := by rw [h9]; rfl
+  sl_step Hc
+  ihave ⟨Hb, Hwr⟩ := bytesQ_write ds 0 eDig (by omega) $$ HD
+  sl_step Hc with Hb
+  ihave HD := Hwr $$ %_ Hb
+  ihave HD := anyBytes_of (n := 780) (by simp [hds]) $$ HD
+  iterate 3 sl_step Hc
+  iapply e_b72c hx0 hsp hsa pm hpm P nd neg pv w16 zv hpv hP hnd hneg hw $$ Hc HM HN %_ %os %acc %r %E []
+    [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+  · ipureintro
+    refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hE, hEr, hr64⟩ <;> sl_simp
+    · exact h2
+    · exact h24
+    · exact h21
+    · exact h8
+    · exact h20
+    · exact h23
+    · exact h25
+  · eA_close
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- The round-up carry loop at `4000b950`: `while (edig[i] == 9) edig[i--] = 0`, then `edig[i]++`. -/
+theorem e_up (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (P nd neg : Nat) (pv : BitVec 64) (w16 : List Byte) (zv : BitVec 32)
+    (hpv : pv = BitVec.ofNat 64 P) (hP : P < 2 ^ 64) (hnd : nd ≤ 780) (hneg : neg ≤ 1) (hw : w16.length = 24) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e548#64 .discard pm [46] -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗
+      ∀ i y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
+        y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧ y 20 = BitVec.ofNat 64 nd ∧
+        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ y 9 = eBn ∧ i < 780 ∧ y 14 = BitVec.ofNat 64 i ∧
+        y 15 = eDig + BitVec.ofNat 64 i ∧ y 12 = 9#64 ∧ y 10 = 18446744073709551615#64 ∧
+        (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
+          ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
+      eA x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
+      eEndK x f os acc r left width prec Φ E (EWant x f) -∗ WP (AExpr.run ⟨0x4000b950#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HM #HN
+  iloeb as IH
+  iintro %i %y %os %acc %r %E %⟨hy, h2, h24, h21, h8, h20, h23, h25, h9, hi, h14, h15, h12, h10, hE, hEr, hr64⟩
+    ⟨HL, Hp, H8, HW, HT, H27, H26, HF, HKr, Hbn, HD⟩ Hos Hk HS K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  ihave ⟨%ds, %hds, HD⟩ := anyBytes_open _ _ $$ HD
+  ihave ⟨Hd, HDw⟩ := bytesQ_read ds i eDig (by omega) $$ HD
+  sl_step Hc with Hd
+  ihave HD := HDw $$ Hd
+  sl_step Hc
+  sl_cases h9b
+  · ihave ⟨Hb, Hwr⟩ := bytesQ_write ds i eDig (by omega) $$ HD
+    sl_step Hc with Hb
+    ihave HD := Hwr $$ %_ Hb
+    ihave HD := anyBytes_of (n := 780) (by simp [hds]) $$ HD
+    iterate 3 sl_step Hc
+    sl_cases hz
+    · iapply e_bd50 hx0 hsp hsa pm hpm P nd neg pv w16 zv hpv hP hnd hneg hw $$ Hc HM HN %_ %os %acc %r %E []
+        [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+      · ipureintro
+        refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hE, hEr, hr64⟩ <;> sl_simp
+        · exact h2
+        · exact h24
+        · exact h21
+        · exact h8
+        · exact h20
+        · exact h23
+        · exact h25
+        · exact h9
+      · eA_close
+    · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := by
+        rcases i with _ | j
+        · exfalso; apply hz; sl_simp; rw [h14, h10]; decide
+        · exact ⟨j, rfl⟩
+      iapply IH $$ %j %_ %os %acc %r %E [] [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+      · ipureintro
+        refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega, ?_, ?_, ?_, ?_, hE, hEr, hr64⟩ <;> sl_simp
+        · exact h2
+        · exact h24
+        · exact h21
+        · exact h8
+        · exact h20
+        · exact h23
+        · exact h25
+        · exact h9
+        · rw [h14]; exact sext_dec' j (by omega)
+        · rw [h15]; bv_omega
+        · exact h12
+        · exact h10
+      · eA_close
+  · have ea : y 9 + y 14 + 520 = eDig + BitVec.ofNat 64 i := by rw [h9, h14]; bv_omega
+    sl_step Hc
+    ihave ⟨Hd, HDw⟩ := bytesQ_read ds i eDig (by omega) $$ HD
+    sl_step Hc with Hd
+    ihave HD := HDw $$ Hd
+    sl_step Hc
+    ihave ⟨Hb, Hwr⟩ := bytesQ_write ds i eDig (by omega) $$ HD
+    sl_step Hc with Hb
+    ihave HD := Hwr $$ %_ Hb
+    ihave HD := anyBytes_of (n := 780) (by simp [hds]) $$ HD
+    iapply e_b968 hx0 hsp hsa pm hpm P nd neg pv w16 zv hpv hP hnd hneg hw $$ Hc HM HN %_ %os %acc %r %E []
+      [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+    · ipureintro
+      refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hE, hEr, hr64⟩ <;> sl_simp
+      · exact h2
+      · exact h24
+      · exact h21
+      · exact h8
+      · exact h20
+      · exact h23
+      · exact h25
+      · exact h9
+    · eA_close
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `4000b92c`: round up from digit `prec`. -/
+theorem e_b92c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (P nd neg : Nat) (pv : BitVec 64) (w16 : List Byte) (zv : BitVec 32)
+    (hpv : pv = BitVec.ofNat 64 P) (hP : P < 2 ^ 64) (hnd : nd ≤ 780) (hneg : neg ≤ 1) (hw : w16.length = 24) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e548#64 .discard pm [46] -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗
+      ∀ y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
+        y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧ y 20 = BitVec.ofNat 64 nd ∧
+        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ y 9 = eBn ∧ y 16 = eDig ∧ P < 780 ∧
+        (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
+          ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
+      eA x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
+      eEndK x f os acc r left width prec Φ E (EWant x f) -∗ WP (AExpr.run ⟨0x4000b92c#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HM #HN %y %os %acc %r %E %⟨hy, h2, h24, h21, h8, h20, h23, h25, h9, h16, hP7, hE, hEr, hr64⟩
+    ⟨HL, Hp, H8, HW, HT, H27, H26, HF, HKr, Hbn, HD⟩ Hos Hk HS K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  sl_step Hc with Hp
+  iterate 4 sl_step Hc
+  iapply e_up hx0 hsp hsa pm hpm P nd neg pv w16 zv hpv hP hnd hneg hw $$ Hc HM HN %P %_ %os %acc %r %E []
+        [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+  · ipureintro
+    refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hP7, ?_, ?_, ?_, ?_, hE, hEr, hr64⟩ <;> sl_simp
+    · exact h2
+    · exact h24
+    · exact h21
+    · exact h8
+    · exact h20
+    · exact h23
+    · exact h25
+    · exact h9
+    · exact hpv
+    · rw [h16, hpv]
+    all_goals (rw [hy0]; rfl)
+  · eA_close
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- The sticky-digit scan at `4000ba30` (round half to even): `a4 |= edig[i] != 0` for `i ∈ [q+2, K)`. -/
+theorem e_tie (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (P nd neg : Nat) (pv : BitVec 64) (w16 : List Byte) (zv : BitVec 32)
+    (hpv : pv = BitVec.ofNat 64 P) (hP : P < 2 ^ 64) (hnd : nd ≤ 780) (hneg : neg ≤ 1) (hw : w16.length = 24) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e548#64 .discard pm [46] -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗
+      ∀ q K y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
+        y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧ y 20 = BitVec.ofNat 64 nd ∧
+        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ y 9 = eBn ∧ y 16 = eDig ∧ P < 780 ∧
+        q + 3 ≤ K ∧ K ≤ 780 ∧ y 13 = eDig + BitVec.ofNat 64 q ∧ y 12 = eDig + BitVec.ofNat 64 (K - 2) ∧
+        (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
+          ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
+      eA x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
+      eEndK x f os acc r left width prec Φ E (EWant x f) -∗ WP (AExpr.run ⟨0x4000ba30#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HM #HN
+  iloeb as IH
+  iintro %q %K %y %os %acc %r %E %⟨hy, h2, h24, h21, h8, h20, h23, h25, h9, h16, hP7, hqK, hK, h13, h12,
+    hE, hEr, hr64⟩ ⟨HL, Hp, H8, HW, HT, H27, H26, HF, HKr, Hbn, HD⟩ Hos Hk HS K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  ihave ⟨%ds, %hds, HD⟩ := anyBytes_open _ _ $$ HD
+  have ea : y 13 + 2 = eDig + BitVec.ofNat 64 (q + 2) := by rw [h13]; bv_omega
+  ihave ⟨Hd, HDw⟩ := bytesQ_read ds (q + 2) eDig (by omega) $$ HD
+  sl_step Hc with Hd
+  ihave HD := HDw $$ Hd
+  ihave HD := anyBytes_of (n := 780) hds $$ HD
+  iterate 5 sl_step Hc
+  sl_cases hl
+  · iapply IH $$ %(q + 1) %K %_ %os %acc %r %E [] [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+    · ipureintro
+      have hq : q + 3 ≠ K := by
+        intro e; apply hl; sl_simp; rw [h12, h13, ← e]; bv_omega
+      refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hP7, by omega, hK, ?_, ?_, hE, hEr, hr64⟩ <;>
+        sl_simp
+      · exact h2
+      · exact h24
+      · exact h21
+      · exact h8
+      · exact h20
+      · exact h23
+      · exact h25
+      · exact h9
+      · exact h16
+      · rw [h13]; bv_omega
+      · exact h12
+    · eA_close
+  · sl_step Hc
+    sl_cases hz
+    · iapply e_b92c hx0 hsp hsa pm hpm P nd neg pv w16 zv hpv hP hnd hneg hw $$ Hc HM HN %_ %os %acc %r %E []
+        [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+      · ipureintro
+        refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hP7, hE, hEr, hr64⟩ <;> sl_simp
+        · exact h2
+        · exact h24
+        · exact h21
+        · exact h8
+        · exact h20
+        · exact h23
+        · exact h25
+        · exact h9
+        · exact h16
+      · eA_close
+    · sl_step Hc
+      iapply e_b968 hx0 hsp hsa pm hpm P nd neg pv w16 zv hpv hP hnd hneg hw $$ Hc HM HN %_ %os %acc %r %E []
+        [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+      · ipureintro
+        refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hE, hEr, hr64⟩ <;> sl_simp
+        · exact h2
+        · exact h24
+        · exact h21
+        · exact h8
+        · exact h20
+        · exact h23
+        · exact h25
+        · exact h9
+      · eA_close
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
+/-- `4000b910` (when `K > prec + 1` digits were produced): round on `edig[prec+1]`. -/
+theorem e_b910 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
+    (hpm : pm.r = true) (P neg : Nat) (pv : BitVec 64) (w16 : List Byte) (zv : BitVec 32)
+    (hpv : pv = BitVec.ofNat 64 P) (hneg : neg ≤ 1) (hw : w16.length = 24) :
+    ⊢ textCode -∗ □ bytesQ 0x4000e548#64 .discard pm [46] -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗
+      ∀ K y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
+        y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧
+        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ y 9 = eBn ∧ y 16 = eDig ∧ K ≤ 780 ∧ P + 1 < K ∧
+        y 12 = BitVec.ofNat 64 K ∧ y 13 = BitVec.ofNat 64 K ∧
+        (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
+          ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
+      eA x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
+      eEndK x f os acc r left width prec Φ E (EWant x f) -∗ WP (AExpr.run ⟨0x4000b910#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HM #HN %K %y %os %acc %r %E %⟨hy, h2, h24, h21, h8, h23, h25, h9, h16, hK, hPK, h12, h13,
+    hE, hEr, hr64⟩ ⟨HL, Hp, H8, HW, HT, H27, H26, HF, HKr, Hbn, HD⟩ Hos Hk HS K
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  have hP : P < 2 ^ 64 := by omega
+  sl_step Hc with Hp
+  iterate 2 sl_step Hc
+  rw [show BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (pv + 1#64)) = BitVec.ofNat 64 (P + 1) by
+    rw [hpv]; exact sext_add P 1 (by omega)]
+  have ea : y 9 + BitVec.ofNat 64 (P + 1) + 520 = eDig + BitVec.ofNat 64 (P + 1) := by rw [h9]; bv_omega
+  ihave ⟨%ds, %hds, HD⟩ := anyBytes_open _ _ $$ HD
+  ihave ⟨Hd, HDw⟩ := bytesQ_read ds (P + 1) eDig (by omega) $$ HD
+  sl_step Hc with Hd
+  ihave HD := HDw $$ Hd
+  iterate 2 sl_step Hc
+  sl_cases h5
+  · sl_step Hc with Hp
+    sl_step Hc
+    have ea0 : y 9 + pv + 520 = eDig + BitVec.ofNat 64 P := by rw [h9, hpv]; bv_omega
+    ihave ⟨Hd, HDw⟩ := bytesQ_read ds P eDig (by omega) $$ HD
+    sl_step Hc with Hd
+    ihave HD := HDw $$ Hd
+    ihave HD := anyBytes_of (n := 780) hds $$ HD
+    iterate 4 sl_step Hc
+    rw [show BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (pv + 2#64)) = BitVec.ofNat 64 (P + 2) by
+      rw [hpv]; exact sext_add P 2 (by omega)]
+    rw [h12, slt_ofNat (by omega) (by omega)]
+    sl_cases hk
+    · sl_step Hc
+      sl_cases hz
+      · iapply e_b92c hx0 hsp hsa pm hpm P (P + 1) neg pv w16 zv hpv hP (by omega) hneg hw $$ Hc HM HN %_ %os %acc %r %E []
+          [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+        · ipureintro
+          refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega, hE, hEr, hr64⟩ <;> sl_simp <;> first | assumption | rfl
+        · eA_close
+      · sl_step Hc
+        iapply e_b968 hx0 hsp hsa pm hpm P (P + 1) neg pv w16 zv hpv hP (by omega) hneg hw $$ Hc HM HN %_ %os %acc %r %E []
+          [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+        · ipureintro
+          refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,  hE, hEr, hr64⟩ <;> sl_simp <;> first | assumption | rfl
+        · eA_close
+    · have hk' : P + 2 < K := by simpa using hk
+      iterate 8 sl_step Hc
+      iapply e_tie hx0 hsp hsa pm hpm P (P + 1) neg pv w16 zv hpv hP (by omega) hneg hw $$ Hc HM HN %P %K %_
+        %os %acc %r %E [] [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+      · ipureintro
+        refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega, by omega, hK, ?_, ?_, hE, hEr, hr64⟩ <;>
+          sl_simp <;> try first | assumption | rfl
+        · rw [h16, hpv]
+        · rw [h13, hpv, tie_len K P (by omega) (by omega), h16]; bv_omega
+      · eA_close
+  · ihave HD := anyBytes_of (n := 780) hds $$ HD
+    sl_step Hc
+    sl_cases hg
+    · iapply e_b968 hx0 hsp hsa pm hpm P (P + 1) neg pv w16 zv hpv hP (by omega) hneg hw $$ Hc HM HN %_ %os %acc %r %E []
+        [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+      · ipureintro
+        refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hE, hEr, hr64⟩ <;> sl_simp <;> first | assumption | rfl
+      · eA_close
+    · iapply e_b92c hx0 hsp hsa pm hpm P (P + 1) neg pv w16 zv hpv hP (by omega) hneg hw $$ Hc HM HN %_ %os %acc %r %E []
+        [HL Hp H8 HW HT H27 H26 HF HKr Hbn HD] Hos Hk HS K
+      · ipureintro
+        refine ⟨by eclobu hy, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega, hE, hEr, hr64⟩ <;> sl_simp <;>
+          first | assumption | rfl
+      · eA_close
+
+end eb96
+
+
 end JuicySteak.Sep
