@@ -320,7 +320,7 @@ theorem bn_muladd_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 =
   sl_step Hc; sl_step Hc; sl_step Hc
   sl_cases hz
   · have hk0 : k.toNat = 0 := by
-      sorry
+      rw [slt0_ofNat hk] at hz; simp at hz; omega
     simp only [hk0]
     sl_step Hc
     sl_cases hc
@@ -926,5 +926,671 @@ theorem bn_shl_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
   refine ⟨by unfold callerSaved; clobbers, ?_⟩
   sl_simp; simp only [true_and]; exact ⟨hn1, hk⟩
 
+
+section divsmall
+variable (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
+  (ha : (x 10).toNat % 4 = 0 ∧ (x 10).toNat + 516 < 2 ^ 64)
+include hx0 ha
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_divsmall`'s trim loop (`4000afa0`): drop zero top limbs from limb `j`. -/
+theorem ds_trim :
+    ⊢ textCode -∗ bnK x f (x 10) Φ -∗
+      ∀ j y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧
+          y 14 = x 10 + BitVec.ofNat 64 (4 * j) ∧ y 16 = BitVec.ofNat 64 j ∧ j < 128⌝ -∗
+        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000afa0#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc
+  iloeb as IH
+  iintro K %j %y %⟨hy, h10, h14, h16, hj⟩ HD HN
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc j hj $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  sl_step Hc
+  rw [h16, sextw_ofNat (by omega)]
+  sl_step Hc; sl_step Hc
+  sl_cases hz
+  · ihave ⟨%k, %hk, HN⟩ := HN
+    sl_step Hc with HN
+    rw [h16]
+    sl_step Hc
+    sl_cases hj0
+    · sl_step Hc; sl_step Hc
+      rw [hy 1 (by decide)]
+      sl_regs z hz
+      iapply K $$ %z [] [HD HN]
+      · ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+      bn_close
+    have hj1 : 1 ≤ j := by
+      rcases Nat.eq_zero_or_pos j with h | h
+      · exact absurd (by rw [h]; rfl) hj0
+      · exact h
+    sl_step Hc
+    rw [subw1 hj1 (by omega)]
+    iapply IH $$ K %(j - 1) %_ [] HD [HN]
+    · ipureintro
+      refine ⟨Clobbers.trans hy (by unfold callerSaved; clobbers), ?_⟩
+      sl_simp
+      refine ⟨h10, ?_, trivial, by omega⟩
+      rw [h14]; bv_omega
+    iapply cnt_pack (by simp; omega) $$ HN
+  · sl_step Hc; sl_step Hc
+    rw [hy 1 (by decide)]
+    sl_regs z hz
+    iapply K $$ %z [] [HD HN]
+    · ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+    unfold bnAt; isplitr; · ipureintro; exact ha
+    isplitl [HD]; · iexact HD
+    iexact HN
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_divsmall`'s division loop (`4000af68`), dividing limb `i` of `n`. -/
+theorem ds_loop :
+    ⊢ textCode -∗ bnK x f (x 10) Φ -∗
+      ∀ n i y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧
+          y 14 = x 10 + BitVec.ofNat 64 (4 * (i + 1)) ∧ y 17 = x 10 ∧
+          y 13 = BitVec.ofNat 64 (4 * n) ∧ y 16 = BitVec.ofNat 64 (n - 1) ∧ i < n ∧ n ≤ 128⌝ -∗
+        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000af68#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc
+  iloeb as IH
+  iintro K %n %i %y %⟨hy, h10, h14, h17, h13, h16, hi, hn⟩ HD HN
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc i (by omega) $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc i (by omega) $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  sl_step Hc; sl_step Hc
+  sl_cases hne
+  · have hi0 : i ≠ 0 := by rintro rfl; exact hne (by rw [h14, h17]; bv_omega)
+    iapply IH $$ K %n %(i - 1) %_ [] HD HN
+    ipureintro
+    refine ⟨Clobbers.trans hy (by unfold callerSaved; clobbers), ?_⟩
+    sl_simp
+    refine ⟨h10, ?_, h17, h13, h16, by omega, hn⟩
+    rw [h14]; bv_omega
+  sl_step Hc; sl_step Hc; sl_step Hc
+  iapply (ds_trim x f Φ hx0 ha) $$ Hc K %(n - 1) %_ [] HD HN
+  ipureintro
+  refine ⟨Clobbers.trans hy (by unfold callerSaved; clobbers), ?_⟩
+  sl_simp
+  refine ⟨h10, ?_, h16, by omega⟩
+  rw [h13, h10]; bv_omega
+
+end divsmall
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_divsmall(a, d)` (`4000af34`): `a /= d`, returning the remainder. -/
+theorem bn_divsmall_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨0x4000af34#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
+  sl_step Hc with HN
+  rw [sext32_le128 hk]
+  sl_step Hc
+  sl_cases hz
+  · sl_step Hc; sl_step Hc
+    sl_regs z hz
+    iapply K $$ %z [] [HD HN]
+    · ipureintro; subst hz; unfold callerSaved; clobbers
+    bn_close
+  have hk1 : 1 ≤ k.toNat := by
+    rw [slt0_ofNat hk] at hz; simp at hz; omega
+  ihave HN := cnt_pack hk $$ HN
+  sl_step Hc
+  rw [subw1 hk1 (by omega)]
+  iterate 10 sl_step Hc
+  rw [ofNat_shl2, shl4_ofNat (by omega)]
+  iapply (ds_loop x f Φ hx0 ha) $$ Hc K %k.toNat %(k.toNat - 1) %_ [] HD HN
+  ipureintro
+  refine ⟨by unfold callerSaved; clobbers, ?_⟩
+  sl_simp
+  refine ⟨trivial, by rw [Nat.sub_add_cancel hk1], ?_, trivial, trivial, by omega, hk⟩
+  bv_omega
+
+/-- Continuation for a routine that preserves two (separate) bignums `a` and `b`. -/
+abbrev bn2K (x f : Nat → BitVec 64) (a b : Addr) (Φ : Byte → IP) : IP :=
+  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ bnAt a -∗ bnAt b -∗
+    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
+
+omit G in
+theorem cmp_a2 {k : BitVec 32} (h : k.toNat ≤ 128) (h1 : 1 ≤ k.toNat) :
+    (BitVec.signExtend 64 k - BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (BitVec.signExtend 64 k + 18446744073709551615#64)) <<< 32#6 >>> 32#6) <<< 2#6 +
+      18446744073709551608#64 = 18446744073709551612#64 := by
+  have : k ≤ 128#32 := by rw [BitVec.le_def]; simpa using h
+  have : 1#32 ≤ k := by rw [BitVec.le_def]; simpa using h1
+  bv_decide
+
+section cmp
+variable (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
+  (ha : (x 10).toNat % 4 = 0 ∧ (x 10).toNat + 516 < 2 ^ 64)
+  (hb : (x 11).toNat % 4 = 0 ∧ (x 11).toNat + 516 < 2 ^ 64)
+include hx0 ha hb
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_cmp`'s limb loop (`4000b004`), comparing limb `i`. -/
+theorem cmp_loop :
+    ⊢ textCode -∗ bn2K x f (x 10) (x 11) Φ -∗
+      ∀ i y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧ y 11 = x 11 ∧
+          y 15 = BitVec.ofNat 64 (4 * i) ∧ y 12 = 18446744073709551612#64 ∧ i < 128⌝ -∗
+        limbs (x 10) -∗ cnt (x 10) -∗ limbs (x 11) -∗ cnt (x 11) -∗
+        WP (AExpr.run ⟨0x4000b004#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc
+  iloeb as IH
+  iintro K %i %y %⟨hy, h10, h11, h15, h12, hi⟩ HDa HNa HDb HNb
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  sl_step Hc; sl_step Hc
+  rw [h10, h11, h15]
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (a := x 10) i hi $$ HDa
+  sl_step Hc with H0
+  ihave HDa := HW $$ %_ H0
+  ihave ⟨⟨%w', H0⟩, HW⟩ := limbs_acc (a := x 11) i hi $$ HDb
+  sl_step Hc with H0
+  ihave HDb := HW $$ %_ H0
+  sl_step Hc; sl_step Hc
+  sl_cases heq
+  · sl_step Hc
+    sl_cases hend
+    · sl_step Hc; sl_step Hc
+      rw [hy 1 (by decide)]
+      sl_regs z hz
+      iapply K $$ %z [] [HDa HNa] [HDb HNb]
+      · ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+      · unfold bnAt; isplitr; · ipureintro; exact ha
+        isplitl [HDa]; · iexact HDa
+        iexact HNa
+      · unfold bnAt; isplitr; · ipureintro; exact hb
+        isplitl [HDb]; · iexact HDb
+        iexact HNb
+    have hi0 : 1 ≤ i := by
+      rcases Nat.eq_zero_or_pos i with h | h
+      · subst h; exfalso; apply hend; rw [h15, h12]; simp
+      · exact h
+    iapply IH $$ K %(i - 1) %_ [] HDa HNa HDb HNb
+    ipureintro
+    refine ⟨Clobbers.trans hy (by unfold callerSaved; clobbers), ?_⟩
+    sl_simp
+    refine ⟨h10, h11, ?_, h12, by omega⟩
+    rw [h15]; bv_omega
+  · sl_step Hc; sl_step Hc
+    sl_cases hlt
+    · sl_step Hc
+      rw [hy 1 (by decide)]
+      sl_regs z hz
+      iapply K $$ %z [] [HDa HNa] [HDb HNb]
+      · ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+      · unfold bnAt; isplitr; · ipureintro; exact ha
+        isplitl [HDa]; · iexact HDa
+        iexact HNa
+      · unfold bnAt; isplitr; · ipureintro; exact hb
+        isplitl [HDb]; · iexact HDb
+        iexact HNb
+    · sl_step Hc; sl_step Hc
+      rw [hy 1 (by decide)]
+      sl_regs z hz
+      iapply K $$ %z [] [HDa HNa] [HDb HNb]
+      · ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+      · unfold bnAt; isplitr; · ipureintro; exact ha
+        isplitl [HDa]; · iexact HDa
+        iexact HNa
+      · unfold bnAt; isplitr; · ipureintro; exact hb
+        isplitl [HDb]; · iexact HDb
+        iexact HNb
+
+end cmp
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_cmp(a, b)` (`4000afc0`): three-way comparison of two separate bignums. -/
+theorem bn_cmp_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnAt (x 11) -∗ bn2K x f (x 10) (x 11) Φ -∗
+      WP (AExpr.run ⟨0x4000afc0#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc ⟨%ha, HDa, ⟨%ka, %hka, HNa⟩⟩ ⟨%hb, HDb, ⟨%kb, %hkb, HNb⟩⟩ K
+  sl_step Hc with HNa
+  sl_step Hc with HNb
+  sl_step Hc
+  sl_cases heq
+  · sl_step Hc
+    sl_cases hpos
+    · sl_step Hc; sl_step Hc
+      sl_regs z hz
+      iapply K $$ %z [] [HDa HNa] [HDb HNb]
+      · ipureintro; subst hz; unfold callerSaved; clobbers
+      · unfold bnAt; isplitr; · ipureintro; exact ha
+        isplitl [HDa]; · iexact HDa
+        iapply cnt_pack hka $$ HNa
+      · unfold bnAt; isplitr; · ipureintro; exact hb
+        isplitl [HDb]; · iexact HDb
+        iapply cnt_pack hkb $$ HNb
+
+    have hk1 : 1 ≤ ka.toNat := by
+      rw [sext32_le128 hka, slt0_ofNat hka] at hpos; simp at hpos; omega
+    iterate 9 sl_step Hc
+    iapply (cmp_loop x f Φ hx0 ha hb) $$ Hc K %(ka.toNat - 1) %_ [] HDa [HNa] HDb [HNb]
+    · ipureintro
+      refine ⟨by unfold callerSaved; clobbers, ?_⟩
+      sl_simp
+      refine ⟨trivial, trivial, ?_, cmp_a2 hka hk1, by omega⟩
+      rw [sext32_le128 hka, ofNat_shl2]; bv_omega
+    · iapply cnt_pack hka $$ HNa
+    · iapply cnt_pack hkb $$ HNb
+  · sl_step Hc; sl_step Hc
+    sl_cases hge
+    · sl_step Hc; sl_step Hc
+      sl_regs z hz
+      iapply K $$ %z [] [HDa HNa] [HDb HNb]
+      · ipureintro; subst hz; unfold callerSaved; clobbers
+      · unfold bnAt; isplitr; · ipureintro; exact ha
+        isplitl [HDa]; · iexact HDa
+        iapply cnt_pack hka $$ HNa
+      · unfold bnAt; isplitr; · ipureintro; exact hb
+        isplitl [HDb]; · iexact HDb
+        iapply cnt_pack hkb $$ HNb
+
+    · sl_step Hc
+      sl_regs z hz
+      iapply K $$ %z [] [HDa HNa] [HDb HNb]
+      · ipureintro; subst hz; unfold callerSaved; clobbers
+      · unfold bnAt; isplitr; · ipureintro; exact ha
+        isplitl [HDa]; · iexact HDa
+        iapply cnt_pack hka $$ HNa
+      · unfold bnAt; isplitr; · ipureintro; exact hb
+        isplitl [HDb]; · iexact HDb
+        iapply cnt_pack hkb $$ HNb
+
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_bitlen`'s register-only bit-count loop (`4000b0d8`). -/
+theorem bl_loop (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
+    ⊢ textCode -∗ bnK x f (x 10) Φ -∗
+      ∀ y, ⌜Clobbers x y callerSaved ∧ y 11 = 32⌝ -∗ bnAt (x 10) -∗
+        WP (AExpr.run ⟨0x4000b0d8#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc
+  iloeb as IH
+  iintro K %y %⟨hy, h11⟩ HB
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  sl_step Hc; sl_step Hc; sl_step Hc
+  sl_cases h32
+  · iterate 3 sl_step Hc
+    rw [hy 1 (by decide)]
+    sl_regs z hz
+    iapply K $$ %z [] HB
+    ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+  sl_step Hc
+  sl_cases hnz
+  · iapply IH $$ K %_ [] HB
+    ipureintro
+    refine ⟨Clobbers.trans hy (by unfold callerSaved; clobbers), ?_⟩
+    sl_simp; exact h11
+  iterate 3 sl_step Hc
+  rw [hy 1 (by decide)]
+  sl_regs z hz
+  iapply K $$ %z [] HB
+  ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_bitlen(a)` (`4000b0b0`): the bit length of `a`. -/
+theorem bn_bitlen_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨0x4000b0b0#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
+  sl_step Hc with HN
+  rw [sext32_le128 hk]
+  sl_step Hc
+  sl_cases hz
+  · sl_step Hc; sl_step Hc
+    sl_regs z hz
+    iapply K $$ %z [] [HD HN]
+    · ipureintro; subst hz; unfold callerSaved; clobbers
+    bn_close
+  have hk1 : 1 ≤ k.toNat := by
+    rcases Nat.eq_zero_or_pos k.toNat with h | h
+    · exact absurd (by rw [h]; rfl) hz
+    · exact h
+  ihave HN := cnt_pack hk $$ HN
+  sl_step Hc
+  rw [subw1 hk1 (by omega)]
+  sl_step Hc; sl_step Hc; sl_step Hc
+  rw [ofNat_shl2]
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (k.toNat - 1) (by omega) $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  sl_step Hc; sl_step Hc
+  sl_cases hw
+  · iterate 3 sl_step Hc
+    sl_regs z hz
+    iapply K $$ %z [] [HD HN]
+    · ipureintro; subst hz; unfold callerSaved; clobbers
+    unfold bnAt; isplitr; · ipureintro; exact ha
+    isplitl [HD]; · iexact HD
+    iexact HN
+  sl_step Hc
+  iapply (bl_loop x f Φ hx0) $$ Hc K %_ [] [HD HN]
+  · ipureintro; refine ⟨by unfold callerSaved; clobbers, ?_⟩; sl_simp; rfl
+  unfold bnAt; isplitr; · ipureintro; exact ha
+  isplitl [HD]; · iexact HD
+  iexact HN
+
+section shr1
+variable (x f : Nat → BitVec 64) (Φ : Byte → IP)
+
+/-- `__bn_shr1`'s loop registers: `a0 = a`, `a1 = n`. -/
+def shrRegs (n : Nat) (y : Nat → BitVec 64) : Prop :=
+  Clobbers x y callerSaved ∧ y 10 = x 10 ∧ y 11 = BitVec.ofNat 64 n ∧ n ≤ 128
+
+/-- The outer loop head of `__bn_shr1` (`4000aed4`) as a hypothesis. -/
+abbrev shrLp : IP :=
+  iprop(bnK x f (x 10) Φ -∗ ∀ n j y, ⌜shrRegs x n y ∧ y 15 = x 10 + BitVec.ofNat 64 (4 * j) ∧
+    y 14 = BitVec.ofNat 64 j ∧ j < n⌝ -∗ limbs (x 10) -∗ cnt (x 10) -∗
+    WP (AExpr.run ⟨0x4000aed4#64, y, f⟩) {{ Φ }})
+
+variable {x f Φ}
+
+theorem shrRegs.trans {n : Nat} {y z : Nat → BitVec 64} (h : shrRegs x n y)
+    (hc : Clobbers y z [5, 6, 7, 12, 13, 14, 15, 16, 17, 28, 29, 30, 31]) : shrRegs x n z := by
+  obtain ⟨hy, h10, h11, hn⟩ := h
+  exact ⟨Clobbers.trans hy (hc.mono (by unfold callerSaved; decide)),
+    (hc 10 (by decide)).trans h10, (hc 11 (by decide)).trans h11, hn⟩
+
+variable (hx0 : x 0 = 0) (ha : (x 10).toNat % 4 = 0 ∧ (x 10).toNat + 516 < 2 ^ 64)
+include hx0 ha
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `4000af04`: store the last shifted limb `m`, then loop or trim the top limb. -/
+theorem shr_af04 :
+    ⊢ textCode -∗ shrLp x f Φ -∗ bnK x f (x 10) Φ -∗ ∀ n m y,
+      ⌜shrRegs x n y ∧ y 15 = x 10 + BitVec.ofNat 64 (4 * m) ∧ y 14 = BitVec.ofNat 64 (m + 1) ∧ m < n⌝ -∗
+      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000af04#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc W K %n %m %y %⟨hr, h15, h14, hm⟩ HD HN
+  have hy0 : y 0 = 0 := (hr.1 0 (by decide)).trans hx0
+  have ⟨hy, h10, h11, hn⟩ := hr
+  sl_step Hc; sl_step Hc
+  rw [h15]
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc m (by omega) $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  sl_step Hc
+  sl_cases hne
+  · have hm1 : m + 1 < n := by
+      rcases Nat.lt_or_ge (m + 1) n with h | h
+      · exact h
+      · exfalso; apply hne; rw [h14, h11, show m + 1 = n by omega]
+    iapply W $$ K %n %(m + 1) %_ [] HD HN
+    ipureintro
+    refine ⟨hr.trans (by clobbers), ?_, ?_, hm1⟩ <;> sl_simp
+    · bv_omega
+    · exact h14
+  sl_step Hc
+  rw [h14, decw_le128 (by omega)]
+  sl_step Hc; sl_step Hc; sl_step Hc
+  rw [ofNat_shl2]
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc m (by omega) $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  sl_step Hc
+  sl_cases hz
+  · sl_step Hc
+    rw [hy 1 (by decide)]
+    sl_regs z hz
+    iapply K $$ %z [] [HD HN]
+    · ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+    unfold bnAt; isplitr; · ipureintro; exact ha
+    isplitl [HD]; · iexact HD
+    iexact HN
+  ihave ⟨%k, %hk, HN⟩ := HN
+  sl_step Hc with HN
+  sl_step Hc
+  rw [hy 1 (by decide)]
+  sl_regs z hz
+  iapply K $$ %z [] [HD HN]
+  · ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+  bn_close
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_shr1`'s inner loop (`4000aee0`): limb `m` gets bits from limb `m + 1`. -/
+theorem shr_inner :
+    ⊢ textCode -∗ shrLp x f Φ -∗ bnK x f (x 10) Φ -∗ ∀ n m y,
+      ⌜shrRegs x n y ∧ y 15 = x 10 + BitVec.ofNat 64 (4 * m) ∧ y 14 = BitVec.ofNat 64 (m + 1) ∧ m + 1 < n⌝ -∗
+      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000aee0#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc W
+  iloeb as IH
+  iintro K %n %m %y %⟨hr, h15, h14, hm⟩ HD HN
+  have hy0 : y 0 = 0 := (hr.1 0 (by decide)).trans hx0
+  have ⟨hy, h10, h11, hn⟩ := hr
+  have e4 : x 10 + BitVec.ofNat 64 (4 * m) + 4#64 = x 10 + BitVec.ofNat 64 (4 * (m + 1)) := by bv_omega
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (m + 1) (by omega) $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  iterate 4 sl_step Hc
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc m (by omega) $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  sl_step Hc
+  rw [h14, incw_le128 (by omega)]
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (m + 1) (by omega) $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  sl_step Hc
+  rw [h11, slt_ofNat (by omega) (by omega : n ≤ 1000)]
+  sl_cases hlt
+  · iapply IH $$ W K %n %(m + 1) %_ [] HD HN
+    ipureintro
+    simp at hlt
+    refine ⟨hr.trans (by clobbers), ?_, ?_, hlt⟩ <;> sl_simp
+    rw [h15, e4]
+  simp at hlt
+  iapply (shr_af04 hx0 ha) $$ Hc W K %n %(m + 1) %_ [] HD HN
+  ipureintro
+  refine ⟨hr.trans (by clobbers), ?_, ?_, by omega⟩ <;> sl_simp
+  rw [h15, e4]
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_shr1`'s outer loop (`4000aed4`). -/
+theorem shr_loop : ⊢ textCode -∗ shrLp x f Φ := by
+  iintro #Hc
+  iloeb as IH
+  iintro K %n %j %y %⟨hr, h15, h14, hj⟩ HD HN
+  have hy0 : y 0 = 0 := (hr.1 0 (by decide)).trans hx0
+  have ⟨hy, h10, h11, hn⟩ := hr
+  sl_step Hc
+  rw [h14, incw_le128 (by omega)]
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc j (by omega) $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  sl_step Hc
+  rw [h11, slt_ofNat (by omega) (by omega : n ≤ 1000)]
+  sl_cases hge
+  · simp at hge
+    iapply (shr_af04 hx0 ha) $$ Hc IH K %n %j %_ [] HD HN
+    ipureintro
+    refine ⟨hr.trans (by clobbers), ?_, ?_, hj⟩ <;> sl_simp
+    exact h15
+  simp at hge
+  iapply (shr_inner hx0 ha) $$ Hc IH K %n %j %_ [] HD HN
+  ipureintro
+  refine ⟨hr.trans (by clobbers), ?_, ?_, hge⟩ <;> sl_simp
+  exact h15
+
+end shr1
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_shr1(a)` (`4000aec4`): `a >>= 1`. -/
+theorem bn_shr1_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨0x4000aec4#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
+  sl_step Hc with HN
+  rw [sext32_le128 hk]
+  sl_step Hc; sl_step Hc; sl_step Hc
+  rw [slt0_ofNat hk]
+  sl_cases hz
+  · sl_step Hc
+    sl_regs z hz
+    iapply K $$ %z [] [HD HN]
+    · ipureintro; subst hz; unfold callerSaved; clobbers
+    bn_close
+  simp at hz
+  ihave HN := cnt_pack hk $$ HN
+  iapply (shr_loop hx0 ha) $$ Hc K %k.toNat %0 %_ [] HD HN
+  ipureintro
+  refine ⟨⟨by unfold callerSaved; clobbers, ?_, ?_, hk⟩, ?_, ?_, by omega⟩ <;> sl_simp
+  · simp
+  · rfl
+
+section sub
+variable (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
+  (ha : (x 10).toNat % 4 = 0 ∧ (x 10).toNat + 516 < 2 ^ 64)
+  (hb : (x 11).toNat % 4 = 0 ∧ (x 11).toNat + 516 < 2 ^ 64)
+include hx0 ha hb
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_sub`'s trim loop (`4000b09c`): drop zero top limbs from limb `j`. -/
+theorem sub_trim :
+    ⊢ textCode -∗ bn2K x f (x 10) (x 11) Φ -∗
+      ∀ j y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧
+          y 15 = x 10 + BitVec.ofNat 64 (4 * j) ∧ y 14 = BitVec.ofNat 64 (j + 1) ∧ j < 128⌝ -∗
+        limbs (x 10) -∗ cnt (x 10) -∗ bnAt (x 11) -∗ WP (AExpr.run ⟨0x4000b09c#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc
+  iloeb as IH
+  iintro K %j %y %⟨hy, h10, h15, h14, hj⟩ HD HN HB
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc j hj $$ HD
+  sl_step Hc with H0
+  ihave HD := HW $$ %_ H0
+  sl_step Hc
+  rw [h14, decw_le128 (by omega)]
+  sl_step Hc; sl_step Hc
+  sl_cases hz
+  · ihave ⟨%k, %hk, HN⟩ := HN
+    sl_step Hc with HN
+    sl_step Hc; sl_step Hc
+    sl_cases hj0
+    · sl_step Hc
+      rw [hy 1 (by decide)]
+      sl_regs z hz
+      iapply K $$ %z [] [HD HN] HB
+      · ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+      bn_close
+    have hj1 : 1 ≤ j := by
+      rcases Nat.eq_zero_or_pos j with h | h
+      · subst h; exact absurd rfl hj0
+      · exact h
+    iapply IH $$ K %(j - 1) %_ [] HD [HN] HB
+    · ipureintro
+      refine ⟨Clobbers.trans hy (by unfold callerSaved; clobbers), ?_⟩
+      sl_simp
+      refine ⟨h10, ?_, by rw [Nat.sub_add_cancel hj1], by omega⟩
+      rw [h15]; bv_omega
+    iapply cnt_pack (by simp; omega) $$ HN
+  sl_step Hc
+  rw [hy 1 (by decide)]
+  sl_regs z hz
+  iapply K $$ %z [] [HD HN] HB
+  · ipureintro; subst hz; exact Clobbers.trans hy (by unfold callerSaved; clobbers)
+  unfold bnAt; isplitr; · ipureintro; exact ha
+  isplitl [HD]; · iexact HD
+  iexact HN
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_sub`'s limb loop (`4000b04c`): `a[i] -= b[i] + borrow`. -/
+theorem sub_loop :
+    ⊢ textCode -∗ bn2K x f (x 10) (x 11) Φ -∗
+      ∀ n i y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧
+          y 16 = x 10 + BitVec.ofNat 64 (4 * i) ∧ y 11 = x 11 + BitVec.ofNat 64 (4 * i) ∧
+          y 12 = BitVec.ofNat 64 i ∧ y 14 = BitVec.ofNat 64 n ∧ i < n ∧ n ≤ 128⌝ -∗
+        limbs (x 10) -∗ cnt (x 10) -∗ limbs (x 11) -∗ cnt (x 11) -∗
+        WP (AExpr.run ⟨0x4000b04c#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc
+  iloeb as IH
+  iintro K %n %i %y %⟨hy, h10, h16, h11, h12, h14, hi, hn⟩ HDa HNa HDb HNb
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  sl_step Hc; sl_step Hc
+  sl_cases hge
+  case' neg =>
+    ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (a := x 11) i (by omega) $$ HDb
+    sl_step Hc with H0
+    ihave HDb := HW $$ %_ H0
+  all_goals
+    ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (a := x 10) i (by omega) $$ HDa
+    sl_step Hc with H0
+    ihave HDa := HW $$ %_ H0
+    sl_step Hc; sl_step Hc
+    rw [h12, incw_le128 (by omega)]
+    iterate 3 sl_step Hc
+    ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (a := x 10) i (by omega) $$ HDa
+    sl_step Hc with H0
+    ihave HDa := HW $$ %_ H0
+    sl_step Hc; sl_step Hc; sl_step Hc
+    rw [h14]
+    sl_cases hne
+    · iapply IH $$ K %n %(i + 1) %_ [] HDa HNa HDb HNb
+      ipureintro
+      refine ⟨Clobbers.trans hy (by unfold callerSaved; clobbers), ?_⟩
+      sl_simp
+      have hi1 : i + 1 < n := by
+        rcases Nat.lt_or_ge (i + 1) n with h | h
+        · exact h
+        · exfalso; apply hne; rw [show i + 1 = n by omega]
+      refine ⟨h10, ?_, ?_, trivial, h14, hi1, hn⟩
+      · rw [h16]; bv_omega
+      · rw [h11]; bv_omega
+    sl_step Hc
+    rw [h14, ofNat_shl2]
+    iterate 3 sl_step Hc
+    iapply (sub_trim x f Φ hx0 ha hb) $$ Hc K %(n - 1) %_ [] HDa HNa [HDb HNb]
+    · ipureintro
+      refine ⟨Clobbers.trans hy (by unfold callerSaved; clobbers), ?_⟩
+      sl_simp
+      refine ⟨h10, ?_, by rw [Nat.sub_add_cancel (by omega)]; exact h14, by omega⟩
+      rw [h10]; bv_omega
+    unfold bnAt; isplitr; · ipureintro; exact hb
+    isplitl [HDb]; · iexact HDb
+    iexact HNb
+end sub
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+/-- `__bn_sub(a, b)` (`4000b034`): `a -= b` for separate bignums. -/
+theorem bn_sub_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnAt (x 11) -∗ bn2K x f (x 10) (x 11) Φ -∗
+      WP (AExpr.run ⟨0x4000b034#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc ⟨%ha, HDa, ⟨%ka, %hka, HNa⟩⟩ ⟨%hb, HDb, ⟨%kb, %hkb, HNb⟩⟩ K
+  sl_step Hc with HNa
+  rw [sext32_le128 hka]
+  sl_step Hc
+  rw [slt0_ofNat hka]
+  sl_cases hz
+  · sl_step Hc
+    sl_regs z hz
+    iapply K $$ %z [] [HDa HNa] [HDb HNb]
+    · ipureintro; subst hz; unfold callerSaved; clobbers
+    · unfold bnAt; isplitr; · ipureintro; exact ha
+      isplitl [HDa]; · iexact HDa
+      iapply cnt_pack hka $$ HNa
+    · unfold bnAt; isplitr; · ipureintro; exact hb
+      isplitl [HDb]; · iexact HDb
+      iapply cnt_pack hkb $$ HNb
+  simp at hz
+  sl_step Hc with HNb
+  iterate 3 sl_step Hc
+  iapply (sub_loop x f Φ hx0 ha hb) $$ Hc K %ka.toNat %0 %_ [] HDa [HNa] HDb [HNb]
+  · ipureintro
+    refine ⟨by unfold callerSaved; clobbers, ?_⟩
+    sl_simp
+    exact ⟨trivial, by simp, by simp, rfl, trivial, by omega, hka⟩
+  · iapply cnt_pack hka $$ HNa
+  · iapply cnt_pack hkb $$ HNb
 
 end JuicySteak.Sep
