@@ -82,4 +82,5 @@ import JuicySteak.Sep.Strtol
 import JuicySteak.Sep.Stdio
 import JuicySteak.Sep.Bignum
 import JuicySteak.Sep.Fmt
+import JuicySteak.Sep.FmtE
 import JuicySteak.Sep.Memset
