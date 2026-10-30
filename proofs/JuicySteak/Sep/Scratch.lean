@@ -1,4 +1,4 @@
-import JuicySteak.Sep.Vfprintf
+import JuicySteak.Sep.Perror
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
