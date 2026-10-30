@@ -595,7 +595,7 @@ theorem fflush_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hf : x 10 ≠ 
 abbrev stdStreams (os : OS) : IP :=
   iprop(∃ (po pe : Addr) (fo uo ao fe ue ae : BitVec 32) (qo qe : Nat),
     ptsN 0x4001e2d0#64 (.own 1) rwPerm 8 po ∗ ptsN 0x4001e2c8#64 (.own 1) rwPerm 8 pe ∗
-    fileAt po fo uo ao qo ∗ fileAt pe fe ue ae qe ∗ ⌜OutFd os fo ∧ OutFd os fe⌝)
+    fileAt po fo uo ao qo ∗ fileAt pe fe ue ae qe ∗ ⌜OutFd os fo ∧ OutFd os fe ∧ po ≠ 0 ∧ pe ≠ 0⌝)
 
 set_option maxHeartbeats 8000000 in
 /-- `fflush(NULL)` (`4000cb34`): flush `stdout` and `stderr`. -/
@@ -605,7 +605,7 @@ theorem fflush_null_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3
       (∀ os' x', ⌜Clobbers x x' callerSaved ∧ SameFds os os'⌝ -∗ slots (x 2 - 64) 8 -∗ osIs os' -∗
         stdStreams os' -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨0x4000cb34#64, x, f⟩) {{ Φ }} := by
-  iintro #Hc Hs Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %⟨ho, he⟩⟩ K
+  iintro #Hc Hs Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %⟨ho, he, hnz⟩⟩ K
   ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 64) (b := x 2 - 16) 6 2 (by bv_omega)).1 $$ Hs
   ihave ⟨H0, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
@@ -663,7 +663,7 @@ theorem fflush_null_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3
       isplitl [Hpe]; · iexact Hpe
       isplitl [HFo]; · iexact HFo
       isplitl [HFe]; · iexact HFe
-      ipureintro; exact ⟨ho.of_same (hs1.trans hs2), he.of_same (hs1.trans hs2)⟩
+      ipureintro; exact ⟨ho.of_same (hs1.trans hs2), he.of_same (hs1.trans hs2), hnz⟩
   exfalso; apply hn; sl_simp; exact h10
 
 set_option maxHeartbeats 4000000 in
