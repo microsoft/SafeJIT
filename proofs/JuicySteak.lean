@@ -110,3 +110,4 @@ import JuicySteak.Sep.BinopS
 import JuicySteak.Sep.BinopD
 import JuicySteak.Sep.BinopT
 import JuicySteak.Sep.UnOp
+import JuicySteak.Sep.GetElem
