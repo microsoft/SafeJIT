@@ -43,13 +43,22 @@ abbrev sdRo (pm : Perm) : IP := bytesQ 0x4000ebb8#64 .discard pm [73, 110, 102, 
 /-- A saved 8-byte slot. -/
 abbrev sv (a : Addr) (v : BitVec 64) : IP := ptsN a (.own 1) rwPerm 8 v
 
+/-- `*end = s + k` for some `k ≤ n` (or no `end`). -/
+abbrev endIn (e s : Addr) (n : Nat) : IP :=
+  iprop(⌜e = 0⌝ ∨ (⌜e.toNat % 8 = 0⌝ ∗ ∃ k, ⌜k ≤ n⌝ ∗ ptsN e (.own 1) rwPerm 8 (s + BitVec.ofNat 64 k)))
+
 section sdk
 variable (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte) (Φ : Byte → IP)
 
-/-- What `strtod` reads and writes besides its frame. -/
-abbrev sdOut (ds : List Byte) : IP :=
+/-- What `strtod` reads and writes besides its frame, before `*end` is stored. -/
+abbrev sdOutW (ds : List Byte) : IP :=
   iprop(bytesQ (x 10) dq ps (str ++ [0]) ∗ endOut (x 11) ∗ errno ∗ bytesAt sdDig rwPerm ds ∗
     bnAt sdNum ∗ bnAt sdDen)
+
+/-- What `strtod` reads and writes besides its frame, once `*end` (if any) points into `str`. -/
+abbrev sdOut (ds : List Byte) : IP :=
+  iprop(bytesQ (x 10) dq ps (str ++ [0]) ∗ endIn (x 11) (x 10) str.length ∗ errno ∗
+    bytesAt sdDig rwPerm ds ∗ bnAt sdNum ∗ bnAt sdDen)
 
 /-- The continuation of `strtod`. -/
 abbrev sdK : IP :=
@@ -78,7 +87,8 @@ abbrev sdF3 : IP :=
     sv (x 2 - 64 + 8 + 8 + 8 + 8 + 8) (x 9) ∗ sv (x 2 - 64 + 8 + 8 + 8 + 8 + 8 + 8) (x 8) ∗
     sv (x 2 - 64 + 8 + 8 + 8 + 8 + 8 + 8 + 8) (x 1))
 
-/-- Phase-1 state (after the prologue). -/
+/-- Phase-1 state (after the prologue), before and after storing `*end`. -/
+abbrev sdM1W (ds : List Byte) : IP := iprop(sdF1 x ∗ sdOutW x dq ps str ds ∗ sdK x f dq ps str Φ)
 abbrev sdM1 (ds : List Byte) : IP := iprop(sdF1 x ∗ sdOut x dq ps str ds ∗ sdK x f dq ps str Φ)
 abbrev sdM2 (ds : List Byte) : IP := iprop(sdF2 x ∗ sdOut x dq ps str ds ∗ sdK x f dq ps str Φ)
 abbrev sdM3 (ds : List Byte) : IP := iprop(sdF3 x ∗ sdOut x dq ps str ds ∗ sdK x f dq ps str Φ)
@@ -150,7 +160,7 @@ def S1 (x y : Nat → BitVec 64) : Prop := Clobbers x y (1 :: 2 :: 19 :: callerS
 /-- The hex digit loop's invariant at `db68`. -/
 abbrev sdHexL (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte) (Φ : Byte → IP) (g : Nat → BitVec 64) (ds : List Byte) : IP :=
   iprop(∀ i y, ⌜S1 x y ∧ i ≤ str.length ∧ y 15 = x 10 + BitVec.ofNat 64 i ∧ y 11 = x 11 ∧ y 17 = 54#64⌝ -∗
-    sdM1 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000db68#64, y, g⟩) {{ Φ }})
+    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000db68#64, y, g⟩) {{ Φ }})
 
 variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
 include hx0 hgp hsp
@@ -216,21 +226,34 @@ theorem sd_md {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg : FAg
   · iexists ds; isplitr; · ipureintro; exact hl
     iexact HO
 
+omit hx0 hgp hsp in
+theorem ptsN_val_eq {e a b : BitVec 64} (h : a = b) :
+    ptsN e (.own 1) rwPerm 8 a ⊢ ptsN e (.own 1) rwPerm 8 b := h ▸ .rfl
+
+set_option hygiene false in
+/-- Close `ptsN e … v` from `HW` when `v` is the stored value up to arithmetic. -/
+macro "end_val" : tactic => `(tactic| (
+  first
+    | iexact HW
+    | (iapply ptsN_val_eq
+       all_goals try iexact HW
+       all_goals (sl_simp; first | (rw [h10]; bv_omega) | (rw [h15]; bv_omega) | bv_omega))))
+
 set_option maxHeartbeats 4000000 in
 /-- `d86c`: no digits; store `*end = s` and return `0`. -/
 theorem sd_none {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg : FAgS f g) (hl : ds.length = 801)
-    (h11 : y 11 = x 11) :
-    ⊢ textCode -∗ sdM1 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d86c#64, y, g⟩) {{ Φ }} := by
+    (h11 : y 11 = x 11) (h10 : y 10 = x 10) :
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d86c#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc ⟨HF, ⟨HS, HE, HO⟩, K⟩
   sl_step Hc
   sl_cases hz
   · sl_step Hc
-    iapply sd_ret hx0 hgp hsp (hy := hy) (hg := hg.updF _) hl $$ Hc [HF HS HE HO K]
+    iapply sd_ret hx0 hgp hsp (hy := hy) (hg := hg.updF _) hl $$ Hc [HF HS HO K]
     isplitl [HF]; · iexact HF
-    isplitl [HS HE HO]; · isplitl [HS]; · iexact HS
-                          isplitl [HE]; · iexact HE
-                          iexact HO
+    isplitl [HS HO]; · isplitl [HS]; · iexact HS
+                       isplitr; · ileft; ipureintro; rw [← h11]; simpa using hz
+                       iexact HO
     iexact K
   icases HE with (%h0 | ⟨%hal8, %w8, HW⟩)
   · exact (hz (h11.trans h0)).elim
@@ -242,7 +265,8 @@ theorem sd_none {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg : F
   · isplitl [HS]; · iexact HS
     isplitl [HW]
     · iright; isplitr; · ipureintro; exact hal8
-      iexists _; iexact HW
+      iexists 0; isplitr; · ipureintro; omega
+      end_val
     iexact HO
   iexact K
 
@@ -359,9 +383,9 @@ theorem sd_final {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : 
 
 set_option maxHeartbeats 4000000 in
 /-- `dca0`: the end of the hex path; store `*end`, build the double, flag `inf`. -/
-theorem sd_hexend {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg : FAgS f g) (hl : ds.length = 801)
-    (h11 : y 11 = x 11) :
-    ⊢ textCode -∗ sdM1 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000dca0#64, y, g⟩) {{ Φ }} := by
+theorem sd_hexend {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} (hy : S1 x y) (hg : FAgS f g)
+    (hl : ds.length = 801) (h11 : y 11 = x 11) (hi : i ≤ str.length) (h15 : y 15 = x 10 + BitVec.ofNat 64 i) :
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000dca0#64, y, g⟩) {{ Φ }} := by
   have tail : ∀ y', S1 x y' → ⊢ textCode -∗ sdM1 x f dq ps str Φ ds -∗
       WP (AExpr.run ⟨0x4000dca8#64, y', g⟩) {{ Φ }} := by
     intro y' hy'
@@ -400,11 +424,11 @@ theorem sd_hexend {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg :
   iintro #Hc ⟨HF, ⟨HS, HE, HO⟩, K⟩
   sl_step Hc
   sl_cases hz
-  · iapply tail y hy $$ Hc [HF HS HE HO K]
+  · iapply tail y hy $$ Hc [HF HS HO K]
     isplitl [HF]; · iexact HF
-    isplitl [HS HE HO]; · isplitl [HS]; · iexact HS
-                          isplitl [HE]; · iexact HE
-                          iexact HO
+    isplitl [HS HO]; · isplitl [HS]; · iexact HS
+                       isplitr; · ileft; ipureintro; rw [← h11]; simpa using hz
+                       iexact HO
     iexact K
   icases HE with (%h0 | ⟨%hal8, %w8, HW⟩)
   · exact (hz (h11.trans h0)).elim
@@ -415,7 +439,8 @@ theorem sd_hexend {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg :
   · isplitl [HS]; · iexact HS
     isplitl [HW]
     · iright; isplitr; · ipureintro; exact hal8
-      iexists _; iexact HW
+      iexists i; isplitr; · ipureintro; exact hi
+      end_val
     iexact HO
   iexact K
 
@@ -434,7 +459,7 @@ theorem sd_hex_loop {g : Nat → BitVec 64} {ds : List Byte} (hr : ps.r = true) 
   sl_step Hc; sl_step Hc; sl_step Hc
   sl_cases hb
   · iapply sd_hexend hx0 hgp hsp (hy := ⟨hy.1.trans (by unfold callerSaved; clobbers), by sl_simp; exact hy.2⟩)
-      (hg := hg) hl (by sl_simp; exact h11) $$ Hc [HF HS HE HO K]
+      (hg := hg) hl (by sl_simp; exact h11) (i := i) hi (by sl_simp; try exact h15) $$ Hc [HF HS HE HO K]
     isplitl [HF]; · iexact HF
     isplitl [HS HE HO]; · isplitl [HS]; · iexact HS
                           isplitl [HE]; · iexact HE
@@ -447,7 +472,7 @@ theorem sd_hex_loop {g : Nat → BitVec 64} {ds : List Byte} (hr : ps.r = true) 
   sl_run Hc Hv Hhi to 0x4000db68, 0x4000dca0
   all_goals first
     | (iapply sd_hexend hx0 hgp hsp (hy := ⟨hy.1.trans (by unfold callerSaved; clobbers), by sl_simp; exact hy.2⟩)
-          (hg := hg) hl (by sl_simp; exact h11) $$ Hc [HF HS HE HO K]
+          (hg := hg) hl (by sl_simp; exact h11) (i := i) hi (by sl_simp; try exact h15) $$ Hc [HF HS HE HO K]
        isplitl [HF]; · iexact HF
        isplitl [HS HE HO]; · isplitl [HS]; · iexact HS
                              isplitl [HE]; · iexact HE
