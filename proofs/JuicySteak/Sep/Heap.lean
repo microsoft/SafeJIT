@@ -124,14 +124,17 @@ def valOk (v : BitVec 64) : IP :=
 /-- The bytes of a list of 64-bit words. -/
 def wordsBytes (vs : List (BitVec 64)) : List Byte := vs.flatMap (bytesOf 8)
 
-/-- The mutable part of an array: `len`, `cap`, and the `malloc`ed data block of
-`8 * cap` bytes holding `len` valid values. -/
-def arrBody (p : Addr) : IP := iprop(∃ (cap : Nat) (d : Addr) (vs : List (BitVec 64)) (rest : List Byte),
+/-- The fields of an array holding `vs`: `len`, `cap`, and the `malloc`ed data block
+of `8 * cap` bytes starting with `vs`. -/
+def arrRaw (p : Addr) (vs : List (BitVec 64)) : IP := iprop(∃ (cap : Nat) (d : Addr) (rest : List Byte),
   ⌜vs.length ≤ cap ∧ 0 < cap ∧ cap < 2 ^ 28⌝ ∗
   ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 vs.length) ∗
   ptsN (p + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ anyBytes (p + 12#64) 4 ∗
   ptsN (p + 16#64) (.own 1) rwPerm 8 d ∗
-  mblock d (8 * cap) (wordsBytes vs ++ rest) ∗ [∗list] v ∈ vs, valOk v)
+  mblock d (8 * cap) (wordsBytes vs ++ rest))
+
+/-- The mutable part of an array: its fields, its elements and their validity. -/
+def arrBody (p : Addr) : IP := iprop(∃ vs, arrRaw p vs ∗ [∗list] v ∈ vs, valOk v)
 
 /-- The mutable part of an object. -/
 def objBody (p : Addr) : Kind → IP

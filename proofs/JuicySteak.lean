@@ -92,3 +92,4 @@ import JuicySteak.Sep.Strtod
 import JuicySteak.Sep.Runtime
 import JuicySteak.Sep.Memset
 import JuicySteak.Sep.Heap
+import JuicySteak.Sep.Array
