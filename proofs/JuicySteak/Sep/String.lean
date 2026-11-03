@@ -165,18 +165,31 @@ theorem strcmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (
 ```
 -/
 
+/-- `strncmp`'s result: `0` only if the strings agree on their first `n` bytes. -/
+abbrev NcmpRes (n : Nat) (sa sb : List Byte) (r : BitVec 64) : Prop :=
+  r = 0 → min n sa.length = min n sb.length
+
+omit G in
+theorem cstr_end_of_zero {s : List Byte} {i : Nat} (h0 : 0 ∉ s) (hi : i ≤ s.length)
+    (hz : (s ++ [0]).getD i 0 = 0) : i = s.length := by
+  rcases Nat.lt_or_eq_of_le hi with h | h
+  · exact absurd hz (cstr_getD_lt h0 h)
+  · exact h
+
 theorem strncmp_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (hra : pa.r = true)
-    (hrb : pb.r = true) (sa sb : List Byte) (h0a : 0 ∉ sa) (hx0 : x 0 = 0) (Φ : Byte → IP) :
+    (hrb : pb.r = true) (sa sb : List Byte) (h0a : 0 ∉ sa) (h0b : 0 ∉ sb) (hx0 : x 0 = 0) (Φ : Byte → IP) :
     ⊢ textCode -∗
       (bytesQ (x 10) dqa pa (sa ++ [0]) -∗ bytesQ (x 11) dqb pb (sb ++ [0]) -∗
-        ∀ x', ⌜Clobbers x x' cmpRegs⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
+        ∀ x', ⌜Clobbers x x' cmpRegs ∧ NcmpRes (x 12).toNat sa sb (x' 10)⌝ -∗
+          WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
       ∀ i y, ⌜Clobbers x y cmpRegs ∧ y 10 = x 10 + BitVec.ofNat 64 i ∧
-          y 11 = x 11 + BitVec.ofNat 64 i ∧ i ≤ sa.length ∧ i ≤ sb.length⌝ -∗
+          y 11 = x 11 + BitVec.ofNat 64 i ∧ i ≤ sa.length ∧ i ≤ sb.length ∧ y 12 = x 10 + x 12 ∧
+          i < (x 12).toNat⌝ -∗
         bytesQ (x 10) dqa pa (sa ++ [0]) -∗ bytesQ (x 11) dqb pb (sb ++ [0]) -∗
         WP (AExpr.run ⟨0x4000d508#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
-  iintro K %i %y %⟨hy, h10, h11, hi1, hi2⟩ HA HB
+  iintro K %i %y %⟨hy, h10, h11, hi1, hi2, h12, hin⟩ HA HB
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   ihave ⟨Ha, Hw⟩ := bytesQ_read (sa ++ [0]) i (x 10) (by simp; omega) $$ HA
   sl_step Hc with Ha
@@ -192,7 +205,12 @@ theorem strncmp_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) 
     · sl_step Hc; sl_step Hc
       rw [hy 1 (by decide)]
       iapply K $$ HA HB
-      ipureintro; exact Clobbers.trans hy (by clobbers)
+      ipureintro
+      refine ⟨Clobbers.trans hy (by clobbers), fun _ => ?_⟩
+      have za : (sa ++ [0]).getD i 0 = 0 := (setWidth_byte_eq_zero _).1 hz
+      have ea := cstr_end_of_zero h0a hi1 za
+      have eb := cstr_end_of_zero h0b hi2 (hab ▸ za)
+      omega
     have hia : i < sa.length := by
       rcases Nat.lt_or_eq_of_le hi1 with h | h
       · exact h
@@ -206,23 +224,44 @@ theorem strncmp_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) 
     · sl_step Hc; sl_step Hc
       rw [hy 1 (by decide)]
       iapply K $$ HA HB
-      ipureintro; exact Clobbers.trans hy (by clobbers)
+      ipureintro
+      refine ⟨Clobbers.trans hy (by clobbers), fun _ => ?_⟩
+      have : i + 1 = (x 12).toNat := by
+        simp only [h10, h12] at he
+        have := (x 12).isLt
+        have h' : BitVec.ofNat 64 (i + 1) = x 12 := by
+          rw [show x 10 + BitVec.ofNat 64 i + 1#64 = x 10 + BitVec.ofNat 64 (i + 1) by bv_omega] at he
+          exact (BitVec.add_right_inj _).1 he
+        rw [← h']; simp; omega
+      omega
     iapply IH $$ K %(i + 1) %_ [] HA HB
     ipureintro
     refine ⟨Clobbers.trans hy (by clobbers), ?_⟩
     sl_simp
-    exact ⟨by rw [h10]; bv_omega, by rw [h11]; bv_omega, by omega, by omega⟩
+    refine ⟨by rw [h10]; bv_omega, by rw [h11]; bv_omega, by omega, by omega, h12, ?_⟩
+    rcases Nat.lt_or_ge (i + 1) (x 12).toNat with h | h
+    · exact h
+    exfalso; apply he; rw [h10, h12]
+    have : i + 1 = (x 12).toNat := by omega
+    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
   · sl_step Hc; sl_step Hc
     rw [hy 1 (by decide)]
     iapply K $$ HA HB
-    ipureintro; exact Clobbers.trans hy (by clobbers)
+    ipureintro
+    refine ⟨Clobbers.trans hy (by clobbers), fun h => absurd h ?_⟩
+    sl_simp
+    generalize (sa ++ [0]).getD i 0 = a at heq ⊢
+    generalize (sb ++ [0]).getD i 0 = b at heq ⊢
+    bv_decide
 
-/-- `strncmp(a, b, n)` reads (prefixes of) the two C strings. -/
+/-- `strncmp(a, b, n)` reads (prefixes of) the two C strings; it returns `0` only if they
+agree on their first `n` bytes. -/
 theorem strncmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (hra : pa.r = true)
     (hrb : pb.r = true) (sa sb : List Byte) (hx0 : x 0 = 0) (Φ : Byte → IP) :
     ⊢ textCode -∗ cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
       (cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
-        ∀ x', ⌜Clobbers x x' cmpRegs⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
+        ∀ x', ⌜Clobbers x x' cmpRegs ∧ NcmpRes (x 12).toNat sa sb (x' 10)⌝ -∗
+          WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨0x4000d4f4#64, x, f⟩) {{ Φ }} := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0a, HA⟩ ⟨%h0b, HB⟩ K
@@ -236,9 +275,12 @@ theorem strncmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) 
     · isplitr
       · ipureintro; exact h0b
       · iexact HB
-    ipureintro; clobbers
+    ipureintro
+    refine ⟨by clobbers, fun _ => ?_⟩
+    have : (x 12).toNat = 0 := by rw [show x 12 = 0 by simpa [hx0] using hn]; rfl
+    omega
   sl_step Hc; sl_step Hc
-  have L := strncmp_loop x f dqa dqb pa pb hra hrb sa sb h0a hx0 Φ
+  have L := strncmp_loop x f dqa dqb pa pb hra hrb sa sb h0a h0b hx0 Φ
   simp only [BitVec.reduceNot] at L
   iapply L $$ Hc [K] %0 %_ [] HA HB
   · iintro HA HB
@@ -252,7 +294,11 @@ theorem strncmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) 
   ipureintro
   refine ⟨by clobbers, ?_⟩
   sl_simp
-  exact ⟨trivial, trivial, Nat.zero_le _, Nat.zero_le _⟩
+  refine ⟨trivial, trivial, Nat.zero_le _, Nat.zero_le _, ?_, ?_⟩
+  · bv_omega
+  · have : x 12 ≠ 0 := by simpa [hx0] using hn
+    have := (BitVec.toNat_ne_iff_ne).2 this
+    simp at this; omega
 
 /-! ## `memcmp`
 
