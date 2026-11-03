@@ -1195,4 +1195,72 @@ theorem nat_print_spec (hnj : nj ≤ 1000) (hN : vs.length < 2 ^ 31) (hn : x 11 
 
 end pr
 
+/-! ## A uniform specification of the natives -/
+
+/-- A stack frame large enough for every native. -/
+def natW (nj : Nat) : Nat := pushW nj + flW nj + prW nj + clkW
+
+/-- The function pointer `fp` behaves as a native: called with the values `vs` at `x 10`,
+it returns a valid value to `x 1`, keeping the callee-saved registers. -/
+def NatSpec (fp : Addr) : Prop :=
+  ∀ {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm ps : Perm} {dq : DFrac} {vs : List (BitVec 64)},
+    x 0 = 0 → x 3 = gpAddr → (x 2).toNat % 16 = 0 → 8 * natW nj ≤ (x 2).toNat →
+    nj ≤ 1000 → vs.length < 2 ^ 31 → x 11 = BitVec.ofNat 64 vs.length →
+    (x 10).toNat % 8 = 0 → ps.r = true →
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ([∗list] v ∈ vs, valOk v) -∗ bytesQ (x 10) dq ps (wordsBytes vs) -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * natW nj)) (natW nj) -∗ rtWorld -∗ joinSt nj -∗
+      natK x f nj dq ps vs (natW nj) Φ -∗
+      WP (AExpr.run ⟨fp, x, f⟩) {{ Φ }}
+
+/-- A native using `W ≤ V` stack words runs in a frame of `V` words. -/
+theorem nat_frame {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {ps : Perm} {dq : DFrac}
+    {vs : List (BitVec 64)} {W V : Nat} (hWV : W ≤ V) (hsl : 8 * V ≤ (x 2).toNat) :
+    ⊢ slots (x 2 - BitVec.ofNat 64 (8 * V)) V -∗ natK x f nj dq ps vs V Φ -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * W)) W ∗ natK x f nj dq ps vs W Φ := by
+  have e := slots_split_top W hWV (k := V) (a := x 2 - BitVec.ofNat 64 (8 * V))
+    (b := x 2 - BitVec.ofNat 64 (8 * W)) (by bv_omega)
+  iintro Hl K
+  ihave ⟨Hlo, Hl⟩ := e.1 $$ Hl
+  iframe Hl
+  iintro %x' %f' %h #Hv Hb Hl HW HJ
+  iapply K $$ %x' %f' %h Hv Hb [Hlo Hl] HW HJ
+  iapply e.2; iframe
+
+set_option hygiene false in
+local macro "ns_pre" W:term:max : tactic => `(tactic| (
+  intro x f nj Φ pm ps dq vs hx0 hgp hsp hsl hnj hN hn ha hps
+  iintro #HC #HΦ #Hvs Hb Hl HW HJ K
+  ihave ⟨Hl, K⟩ := nat_frame (W := $W) (by unfold natW; omega) hsl $$ Hl K
+  have hsl' : 8 * $W ≤ (x 2).toNat := by unfold natW at hsl; omega))
+
+theorem print_ns : NatSpec 0x40008c5c#64 := by
+  ns_pre (prW nj)
+  iapply nat_print_spec hx0 hgp hsp hsl' hnj hN hn ha hps $$ HC HΦ Hvs Hb Hl HW HJ K
+theorem sqrt_ns : NatSpec 0x400092dc#64 := by
+  ns_pre (flW nj)
+  iapply nat_sqrt_spec hx0 hgp hsp hsl' hnj hN hn ha hps $$ HC HΦ Hvs Hb Hl HW HJ K
+theorem floor_ns : NatSpec 0x40009298#64 := by
+  ns_pre (flW nj)
+  iapply nat_floor_spec hx0 hgp hsp hsl' hnj hN hn ha hps $$ HC HΦ Hvs Hb Hl HW HJ K
+theorem array_ns : NatSpec 0x400091d8#64 := by
+  ns_pre (flW nj)
+  iapply nat_array_spec hx0 hgp hsp hsl' hnj hN hn ha hps $$ HC HΦ Hvs Hb Hl HW HJ K
+theorem push_ns : NatSpec 0x40009e34#64 := by
+  ns_pre (pushW nj)
+  iapply nat_push_spec hx0 hgp hsp hsl' hnj hN hn ha hps $$ HC HΦ Hvs Hb Hl HW HJ K
+theorem clock_ns : NatSpec 0x400083e0#64 := by
+  ns_pre clkW
+  iapply nat_clock_spec hx0 hgp hsp hsl' $$ HC Hb Hl HW HJ K
+
+/-- Every native function pointer meets `NatSpec`. -/
+theorem nativeFns_spec {fp : Addr} (h : fp ∈ nativeFns) : NatSpec fp := by
+  simp only [nativeFns, List.mem_cons, List.mem_nil_iff, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact print_ns
+  · exact sqrt_ns
+  · exact floor_ns
+  · exact array_ns
+  · exact push_ns
+  · exact clock_ns
+
 end JuicySteak.Sep

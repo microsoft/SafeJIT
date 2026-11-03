@@ -89,6 +89,10 @@ def maxStrLen : Nat := 2 ^ 30 - 25
 /-- `false`, `true`, `null` or `undefined`. -/
 def IsSpecial (v : BitVec 64) : Prop := v >>> 48 = 0xFFFA#64 ∧ (v &&& ptrMask).toNat ≤ 3
 
+/-- The entry points of the natives `print`, `sqrt`, `floor`, `Array`, `push` and `clock`. -/
+def nativeFns : List Addr :=
+  [0x40008c5c#64, 0x400092dc#64, 0x40009298#64, 0x400091d8#64, 0x40009e34#64, 0x400083e0#64]
+
 def Kind.code : Kind → BitVec 32
   | .str _ => 0 | .arr => 1 | .fn => 2 | .nat => 3
 
@@ -109,7 +113,7 @@ def objRest (p : Addr) : Kind → IP
       bytesQ (p + 8#64) .discard rwPerm (cs ++ [0]))
   | .arr => iprop(emp)
   | .fn => nameAt p
-  | .nat => iprop(nameAt p ∗ roWord (p + 16#64))
+  | .nat => iprop(nameAt p ∗ ∃ fp : Addr, ⌜fp ∈ nativeFns⌝ ∗ ptsN (p + 16#64) .discard rwPerm 8 fp)
 
 /-- The immutable part of an object: its type word and `objRest`. -/
 def objRo (p : Addr) (k : Kind) : IP := iprop(ptsN p .discard rwPerm 4 k.code ∗ objRest p k)
