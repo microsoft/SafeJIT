@@ -232,11 +232,29 @@ theorem roImg_str {pm : Perm} (j : Nat) (s : List Byte)
   refine (bytesQ_split _ (s.length + 1) _).1.trans (sep_elim_left.trans ?_)
   rw [h]
 
+/-- `to_number`'s `.sdata` constants: `+∞`, `-∞`, NaN and `1.0`. -/
+def numRo : IP :=
+  iprop(roWord 0x4001e288#64 ∗ roWord 0x4001e290#64 ∗ roWord 0x4001e298#64 ∗ roWord 0x4001e2a0#64)
+
+instance : Persistent numRo := by unfold numRo; infer_instance
+
+theorem numRo_at (a : Addr) (h : a = 0x4001e288#64 ∨ a = 0x4001e290#64 ∨ a = 0x4001e298#64 ∨ a = 0x4001e2a0#64) :
+    numRo ⊢ ∃ w : BitVec (8 * 8), ptsN a .discard rwPerm 8 w := by
+  unfold numRo roWord
+  rcases h with rfl | rfl | rfl | rfl
+  · iintro ⟨H, -⟩; iexact H
+  · iintro ⟨-, H, -⟩; iexact H
+  · iintro ⟨-, -, H, -⟩; iexact H
+  · iintro ⟨-, -, -, H⟩; iexact H
+
 /-- The persistent context of the runtime: its code and read-only data. -/
 def rtCtx (pm : Perm) : IP :=
-  iprop(⌜pm.r = true⌝ ∗ textCode ∗ fmtRo pm ∗ rtRo pm ∗ mkRo pm ∗ roImg pm)
+  iprop(⌜pm.r = true⌝ ∗ textCode ∗ fmtRo pm ∗ rtRo pm ∗ (mkRo pm ∗ numRo) ∗ roImg pm)
 
 instance {pm} : Persistent (rtCtx pm) := by unfold rtCtx roImg; infer_instance
+
+theorem rtCtx_num {pm : Perm} : rtCtx pm ⊢ numRo := by
+  unfold rtCtx; iintro ⟨-, -, -, -, ⟨-, H⟩, -⟩; iexact H
 
 /-- `strtod`'s static scratch: `dig`, `num` and `den`. -/
 abbrev sdWorld : IP := iprop(anyBytes sdDig 801 ∗ bnAt sdNum ∗ bnAt sdDen)
