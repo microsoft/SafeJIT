@@ -147,7 +147,7 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 160) 20 -∗ rtWorld -∗ arrNK x f Φ -∗
       WP (AExpr.run ⟨0x400080dc#64, x, f⟩) {{ Φ }} := by
   unfold rtCtx rtWorld
-  iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd⟩ K
+  iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ K
   ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 160) (b := x 2 - 32) 16 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w1, H1⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -235,7 +235,7 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
       have hx10 : x 10 = 0 := by rw [← h18]; exact hn
       iapply wp_ptsN_user (n := 3) $$ Ht
       iintro %hu Ht
-      iapply K $$ %z %hcz [] [Ht] [Hl Hcap Hpad Hdp Hm2] [Hs H6 H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd]
+      iapply K $$ %z %hcz [] [Ht] [Hl Hcap Hpad Hdp Hm2] [Hs H6 H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd Hsd]
       · ipureintro; rw [hz10]; exact ⟨hmb.1, hmb.2.1, by simpa [UserAddr, Sys.userTop] using hu.1⟩
       · rw [hz10]; iexact Ht
       · rw [hz10, hx10]
@@ -328,7 +328,7 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   have hz10 : z 10 = x' 10 := by subst hz'; sl_simp; exact g9
   iapply wp_ptsN_user (n := 3) $$ Ht
   iintro %hu Ht
-  iapply K $$ %z %hcz [] [Ht] [Hl Hcap Hpad Hdp Hm2 Hh Ha] [Hs H6 H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd]
+  iapply K $$ %z %hcz [] [Ht] [Hl Hcap Hpad Hdp Hm2 Hh Ha] [Hs H6 H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd Hsd]
   · ipureintro; rw [hz10]; exact ⟨hmb.1, hmb.2.1, by simpa [UserAddr, Sys.userTop] using hu.1⟩
   · rw [hz10]; iexact Ht
   · rw [hz10]
@@ -475,14 +475,14 @@ theorem rt_new_array_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : 
       · ipureintro; simp only [List.length_replicate] at hcap; exact hcap
       iframe
     · iexact Hv
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
-    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780) from .rfl) $$ HW
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
+    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
   ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm 4 1#32 ⊢
     ptsN (x' 10) (.own 1) rwPerm 4 Kind.arr.code from .rfl) $$ Ht
   imod heap_alloc (k := .arr) hp $$ HH Ht [] [HB] with ⟨HH, #Ho⟩
   · simp only [objRest]; iempintro
   · simp only [objBody]; iexact HB
-  iapply K $$ %z %(x' 10) %hcz %hz10 Ho Hb [Hs H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd]
+  iapply K $$ %z %(x' 10) %hcz %hz10 Ho Hb [Hs H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd Hsd]
   · iapply (slots_split (a := x 2 - 192) (b := x 2 - 32) 20 4 (by bv_omega)).2
     isplitl [Hs]; · iapply slots_mv (by bv_omega) $$ Hs
     iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0

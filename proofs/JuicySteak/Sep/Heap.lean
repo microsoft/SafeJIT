@@ -1,4 +1,5 @@
 import JuicySteak.Sep.Runtime
+import JuicySteak.Sep.Strtod
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
@@ -237,10 +238,13 @@ def rtCtx (pm : Perm) : IP :=
 
 instance {pm} : Persistent (rtCtx pm) := by unfold rtCtx roImg; infer_instance
 
+/-- `strtod`'s static scratch: `dig`, `num` and `den`. -/
+abbrev sdWorld : IP := iprop(anyBytes sdDig 801 ∗ bnAt sdNum ∗ bnAt sdDen)
+
 /-- The runtime's mutable world: the kernel, the standard streams, `errno`,
-the allocator, the heap and `printf`'s scratch buffers. -/
+the allocator, the heap and `printf`'s and `strtod`'s scratch buffers. -/
 def rtWorld : IP := iprop(∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ heapInv ∗
-  bnAt eBn ∗ anyBytes eDig 780)
+  bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld)
 
 theorem objAt_valOk {p : Addr} {k : Kind} : objAt p k ⊢ valOk (objTag ||| p) := by
   iintro #H
@@ -299,7 +303,7 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 1392) 174 -∗ rtWorld -∗ bytesQ (x 10) dq ps bs -∗
       strK x f dq ps bs Φ -∗ WP (AExpr.run ⟨0x40008248#64, x, f⟩) {{ Φ }} := by
   unfold rtCtx rtWorld
-  iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd⟩ Hb K
+  iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ Hb K
   ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 1392) (b := x 2 - 32) 170 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w1, H1⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -427,7 +431,7 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
       (by bv_omega)).2 $$ [Hs H6]
     · iframe
     ihave Ho2 := (show objAt (x' 10) (.str bs) ⊢ objAt (z 10) (.str bs) from hz10 ▸ .rfl) $$ Ho
-    iapply K $$ %z %hcz Ho2 Hb [Hs H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd]
+    iapply K $$ %z %hcz Ho2 Hb [Hs H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd Hsd]
     · iapply (slots_split (a := x 2 - 1392) (b := x 2 - 32) 170 4 (by bv_omega)).2
       isplitl [Hs]; · iexact Hs
       iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0
@@ -452,7 +456,7 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 1392) 174 -∗ rtWorld -∗ bytesQ (x 10) dq ps bs -∗
       strVK x f dq ps bs Φ -∗ WP (AExpr.run ⟨0x40008420#64, x, f⟩) {{ Φ }} := by
   unfold rtCtx rtWorld
-  iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd⟩ Hb K
+  iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ Hb K
   ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 1392) (b := x 2 - 32) 170 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w1, H1⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -579,7 +583,7 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     ihave Hs := (slots_split (a := x 2 - 1392) (b := x 2 + 18446744073709551584#64 - 48) 164 6
       (by bv_omega)).2 $$ [Hs H6]
     · iframe
-    iapply K $$ %z %(x' 10) %hcz %hz10 Ho Hb [Hs H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd]
+    iapply K $$ %z %(x' 10) %hcz %hz10 Ho Hb [Hs H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd Hsd]
     · iapply (slots_split (a := x 2 - 1392) (b := x 2 - 32) 170 4 (by bv_omega)).2
       isplitl [Hs]; · iexact Hs
       iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0

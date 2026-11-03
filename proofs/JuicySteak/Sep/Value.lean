@@ -210,8 +210,8 @@ theorem len_err {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ slots (x 2 - 1376) 172 -∗ rtWorld -∗ Φ 1 -∗
       WP (AExpr.run ⟨0x40009f2c#64, x, f⟩) {{ Φ }} := by
   iintro #HC #Hv Hs HW HΦ
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
-    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780) from .rfl) $$ HW
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
+    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HF := rtCtx_fmt $$ HC
@@ -289,8 +289,8 @@ theorem rt_get_length_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
         | (exfalso; bv_decide)
         | len_fin K
     · simp only [Kind.code]
-      ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
-        errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780) from .rfl) $$ HW
+      ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
+        errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
       ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
       ihave ⟨%vs, ⟨%cap, %d, %rest, %hcap, Hl, Hcap, Hpad, Hdp, Hm⟩, Hvs⟩ :=
         (show objBody (x 10 &&& ptrMask) Kind.arr ⊢ iprop(∃ vs, (∃ (cap : Nat) (d : Addr) (rest : List Byte),
@@ -308,7 +308,7 @@ theorem rt_get_length_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
         iexists vs; isplitr [Hvs]
         · iexists cap, d, rest; iframe; ipureintro; exact hcap
         · iexact Hvs
-      ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd]
+      ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
       · unfold rtWorld; iexists os; iframe
       len_fin K
     all_goals

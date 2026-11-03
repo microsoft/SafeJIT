@@ -273,8 +273,8 @@ theorem ts_tail {y g : Nat → BitVec 64} {s r : List Byte} (hy : TS x y) (hg : 
     (tsW nj - 48) 16 (by bv_omega)).1 $$ [Hl]
   · rw [show tsW nj - 48 + 16 = tsW nj - 32 by omega]; iexact Hl
   ihave ⟨H10, H6⟩ := (slots_split (a := x 2 - 384) (b := x 2 - 304) 10 6 (by bv_omega)).1 $$ H16
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
-    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780) from .rfl) $$ HW
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
+    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -591,8 +591,8 @@ theorem ts_int {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   rw [show tsW nj - 32 = tsW nj - 32 - 166 + 166 by omega]
   ihave ⟨Hl, Hs⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * tsW nj)) (b := x 2 - 1584)
     (tsW nj - 32 - 166) 166 (by bv_omega)).1 $$ Hl
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hdg⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
-    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780) from .rfl) $$ HW
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hdg, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
+    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
   iterate 7 sl_step Hc
   sl_regs w hw
   have hw2 : w 2 = x 2 - 256 := by subst hw; sl_simp; exact hy2
@@ -628,7 +628,7 @@ theorem ts_int {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
       (tsW nj - 32 - 166) 166 (by bv_omega)).2 $$ [Hl Hs]
     · iframe
     rw [show tsW nj - 32 - 166 + 166 = tsW nj - 32 by omega]; iexact Hl
-  isplitl [Hos HS He HA HH Hbn Hdg]
+  isplitl [Hos HS He HA HH Hbn Hdg Hsd]
   · unfold rtWorld; iexists os'; iframe; iapply stdStreams_same hsf $$ HS
   iframe
 
@@ -743,8 +743,8 @@ theorem ts_named {y g : Nat → BitVec 64} {pc fa nm : Addr} {q s : List Byte} {
   rw [show tsW nj - 32 = tsW nj - 32 - 166 + 166 by omega]
   ihave ⟨Hl, HS6⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * tsW nj)) (b := x 2 - 1584)
     (tsW nj - 32 - 166) 166 (by bv_omega)).1 $$ Hl
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hdg⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
-    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780) from .rfl) $$ HW
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hdg, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
+    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
   rcases hk with ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩
   all_goals
     sl_step Hc with Hnp
@@ -786,7 +786,7 @@ theorem ts_named {y g : Nat → BitVec 64} {pc fa nm : Addr} {q s : List Byte} {
         (tsW nj - 32 - 166) 166 (by bv_omega)).2 $$ [Hl HS6]
       · iframe
       rw [show tsW nj - 32 - 166 + 166 = tsW nj - 32 by omega]; iexact Hl
-    isplitl [Hos HS He HA HH Hbn Hdg]
+    isplitl [Hos HS He HA HH Hbn Hdg Hsd]
     · unfold rtWorld; iexists os'; iframe; iapply stdStreams_same hsf $$ HS
     iframe
 
