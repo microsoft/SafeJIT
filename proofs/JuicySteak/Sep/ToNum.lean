@@ -174,8 +174,7 @@ theorem tn_nan {y g : Nat → BitVec 64} (hy : TN x y) (hg : FAgS f g) :
     ⊢ textCode -∗ □ numRo -∗ tnM x f nj Φ -∗ WP (AExpr.run ⟨0x40008fd0#64, y, g⟩) {{ Φ }} := by
   have hy3 : y 3 = gpAddr := (hy.1 3 (by decide)).trans hgp
   iintro #Hc #HN HM
-  unfold numRo roWord
-  icases HN with ⟨-, -, ⟨%w, #Hn⟩, -⟩
+  ihave ⟨%w, #Hn⟩ := numRo_at 0x4001e298#64 (by simp) $$ HN
   sl_step Hc with Hn
   iapply tn_ret hx0 hgp hsp hsl hy (FAgS.updF hg _) $$ Hc HM
 
