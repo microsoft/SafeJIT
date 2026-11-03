@@ -113,3 +113,4 @@ import JuicySteak.Sep.UnOp
 import JuicySteak.Sep.GetElem
 import JuicySteak.Sep.SetElem
 import JuicySteak.Sep.Natives
+import JuicySteak.Sep.Globals
