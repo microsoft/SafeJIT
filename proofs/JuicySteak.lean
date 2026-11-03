@@ -101,3 +101,7 @@ import JuicySteak.Sep.ToStrArr
 import JuicySteak.Sep.ToNum
 import JuicySteak.Sep.Eq
 import JuicySteak.Sep.Binop
+import JuicySteak.Sep.BinopF
+import JuicySteak.Sep.BinopA
+import JuicySteak.Sep.BinopI
+import JuicySteak.Sep.BinopE
