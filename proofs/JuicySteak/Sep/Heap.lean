@@ -99,7 +99,7 @@ def tyIs (p : Addr) (k : Kind) : IP := HG.γh ↪◯MAP[p]{.discard} k
 
 /-- The name of the function object `p`: a constant C string. -/
 def nameAt (p : Addr) : IP := iprop(∃ (nm : Addr) (pn : Perm) (s : List Byte),
-  ⌜pn.r = true⌝ ∗ ptsN (p + 8#64) .discard rwPerm 8 nm ∗ cstrQ nm .discard pn s)
+  ⌜pn.r = true ∧ nm ≠ 0 ∧ s.length < 2 ^ 32⌝ ∗ ptsN (p + 8#64) .discard rwPerm 8 nm ∗ cstrQ nm .discard pn s)
 
 /-- The immutable part of an object, beyond its type word. -/
 def objRest (p : Addr) : Kind → IP
