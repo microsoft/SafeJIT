@@ -108,3 +108,4 @@ import JuicySteak.Sep.BinopE
 import JuicySteak.Sep.BinopC
 import JuicySteak.Sep.BinopS
 import JuicySteak.Sep.BinopD
+import JuicySteak.Sep.BinopT
