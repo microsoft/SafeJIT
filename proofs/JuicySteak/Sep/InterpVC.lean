@@ -246,6 +246,125 @@ theorem vc_interp {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
   isplitl [HG]; · iexact HG
   iframe
 
+/-- `vm_call`'s frame put back together before the loop has saved `s0`, `s4`, `s8`-`s11`. -/
+theorem vcFr_close' (x : Nat → BitVec 64) {p a : Addr} (hx : 160 ≤ (x 2).toNat) :
+    slots (x 2 - 160) 2 ∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p ∗ ptsN (x 2 - 136) (.own 1) rwPerm 8 a ∗
+      word8 (x 2 - 128) ∗ slots (x 2 - 120) 2 ∗ vcSv (x 2 - 160) x ∗ vcSu (x 2 - 160) ⊢
+      slots (x 2 - 160) 20 := by
+  unfold vcSv vcSu
+  iintro ⟨H1, H2, H3, ⟨%w4, H4⟩, H5, ⟨S88, S96, S104, S120, S128, S136, S152⟩,
+    ⟨%u56, S56⟩, ⟨%u64, S64⟩, ⟨%u72, S72⟩, ⟨%u80, S80⟩, ⟨%u112, S112⟩, ⟨%u144, S144⟩⟩
+  iapply (slots_split (b := x 2 - 144) 2 18 (by bv_omega)).2
+  isplitl [H1]; · iexact H1
+  iapply slots_c (b := x 2 - 136) (by bv_omega); isplitl [H2]; · iexact H2
+  iapply slots_c (b := x 2 - 128) (by bv_omega); isplitl [H3]; · iexact H3
+  iapply slots_c (b := x 2 - 120) (by bv_omega); isplitl [H4]; · iexact H4
+  iapply (slots_split (b := x 2 - 104) 2 13 (by bv_omega)).2
+  isplitl [H5]; · iexact H5
+  iapply slots_c (b := x 2 - 160 + 64) (by bv_omega); isplitl [S56]; · iapply ptsN_mv (by bv_omega) $$ S56
+  iapply slots_c (b := x 2 - 160 + 72) (by bv_omega); isplitl [S64]; · iexact S64
+  iapply slots_c (b := x 2 - 160 + 80) (by bv_omega); isplitl [S72]; · iexact S72
+  iapply slots_c (b := x 2 - 160 + 88) (by bv_omega); isplitl [S80]; · iexact S80
+  iapply slots_c (b := x 2 - 160 + 96) (by bv_omega); isplitl [S88]; · iexact S88
+  iapply slots_c (b := x 2 - 160 + 104) (by bv_omega); isplitl [S96]; · iexact S96
+  iapply slots_c (b := x 2 - 160 + 112) (by bv_omega); isplitl [S104]; · iexact S104
+  iapply slots_c (b := x 2 - 160 + 120) (by bv_omega); isplitl [S112]; · iexact S112
+  iapply slots_c (b := x 2 - 160 + 128) (by bv_omega); isplitl [S120]; · iexact S120
+  iapply slots_c (b := x 2 - 160 + 136) (by bv_omega); isplitl [S128]; · iexact S128
+  iapply slots_c (b := x 2 - 160 + 144) (by bv_omega); isplitl [S136]; · iexact S136
+  iapply slots_c (b := x 2 - 160 + 152) (by bv_omega); isplitl [S144]; · iexact S144
+  iapply slots_c0 $$ S152
+
+set_option maxHeartbeats 16000000 in
+/-- `4000479c`: the JIT code returned `ret` in the frame; return it from `vm_call`. -/
+theorem vc_ret0 {y g : Nat → BitVec 64} {L : Nat} (hxf : XF x nj d) (hx0 : x 0 = 0)
+    (hx3 : x 3 = gpAddr) (hxa : x 11 = a) (hy : VP x y p a L) (hg : FKeep f g) :
+    ⊢ textCode -∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p -∗ ptsN (x 2 - 136) (.own 1) rwPerm 8 a -∗
+      anyBytes (x 2 - 128) 8 -∗ (∃ r : BitVec 64, ptsN (x 2 - 120) (.own 1) rwPerm 8 r ∗ □ valOk r) -∗
+      slots a m -∗ slots (x 2 - 160) 2 -∗ slots (x 2 - 112) 1 -∗ vcSv (x 2 - 160) x -∗
+      vcSu (x 2 - 160) -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
+      vmWorld nj (d + 1) -∗ vcK x f nj d m Φ -∗
+      WP (AExpr.run ⟨0x4000479c#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc F0 F8 F16 ⟨%r, F24, #Hr⟩ Hsl H1 H6 Hs Hu H7 ⟨HW, HG, HJ, HD⟩ HK
+  have hsl := hxf.sl
+  have hsp := hxf.sp
+  have h24 : 24 ≤ vcW nj d := by unfold vcW vcR jcW; omega
+  obtain ⟨h0, h3, h4, h2, h9, h19, h21, h23, k8, k20, k24, k25, k26, k27⟩ := hy
+  unfold vcSv
+  icases Hs with ⟨S88, S96, S104, S120, S128, S136, S152⟩
+  ihave HD := (show cdIs (d + 1) ⊢ ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 (d + 1)) from .rfl) $$ HD
+  sl_step Hc with HD
+  sl_step Hc with F24
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc
+  sl_step Hc with HD
+  sl_step Hc with S152
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with S136
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with S128
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with S120
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with S104
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with S96
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with S88
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs w hw
+  have hc : Clobbers x w callerSaved := by
+    intro j hj
+    by_cases hl : j ∈ loopRegs
+    · have : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 8 ∨ j = 9 ∨ (18 ≤ j ∧ j ≤ 27) := by
+        simp only [loopRegs, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hl hj
+        omega
+      rcases this with rfl | rfl | rfl | rfl | rfl | rfl | ⟨hj1, hj2⟩
+      · rw [← hw, hx0]; simp [h0]
+      · rw [← hw]; simp
+      · rw [← hw]; simp [h2, BitVec.sub_add_cancel]
+      · rw [← hw, hx3]; simp [h3]
+      · rw [← hw]; simp [k8]
+      · rw [← hw]; simp
+      · have : j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 ∨ j = 22 ∨ j = 23 ∨ j = 24 ∨ j = 25 ∨ j = 26 ∨
+          j = 27 := by omega
+        rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          (rw [← hw]; simp [k20, k24, k25, k26, k27])
+    · have : j = 4 ∨ 32 ≤ j :=
+        if h : j < 32 ∧ j ≠ 4 then absurd (mem_lr h.1 h.2) hl else by omega
+      rw [← h4 j hl, ← hw]
+      simp (disch := omega) only [updX_ne]
+  have hv : w 10 = r := by rw [← hw]; simp
+  have hdd : BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (BitVec.signExtend 64 (BitVec.ofNat 32 (d + 1)) + 18446744073709551615#64))) =
+      BitVec.ofNat 32 d := by
+    have e : BitVec.ofNat 32 (d + 1) = BitVec.ofNat 32 d + 1 := by
+      rw [BitVec.ofNat_add]; rfl
+    rw [e]; generalize BitVec.ofNat 32 d = b; bv_decide
+  rw [hdd]
+  ihave ⟨F16, -⟩ := anyBytes_succ8 0 $$ F16
+  ihave Hs := vcFr_close' x (p := p) (a := a) (by omega) $$ [H1 F0 F8 F16 F24 H6 S88 S96 S104 S120 S128
+    S136 S152 Hu]
+  · iframe H1 F0 F8
+    isplitl [F16]; · iexact F16
+    isplitl [F24 H6]
+    · iapply slots_succ.2; isplitl [F24]; · iexists _; iexact F24
+      iapply slots_mv (by bv_omega) $$ H6
+    unfold vcSv; iframe
+  ihave Hs := vcStack_close x hsl $$ [Hs H7]
+  · iframe
+  iapply HK $$ %w %g %⟨hc, hg⟩ [] [Hsl] [Hs] [HW HG HJ HD]
+  · rw [hv]; iexact Hr
+  · rw [hxa]; iexact Hsl
+  · iexact Hs
+  · ihave HD := (show ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d) ⊢ cdIs d from .rfl) $$ HD
+    isplitl [HW]; · iexact HW
+    isplitl [HG]; · iexact HG
+    isplitl [HJ]; · iexact HJ
+    iexact HD
+
 end vc
 
 end JuicySteak.Sep
