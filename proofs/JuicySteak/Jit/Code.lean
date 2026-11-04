@@ -226,4 +226,47 @@ theorem wp_jit_j {E : CoPset} {B : Addr} {C : List W} {n t : Nat} {x f : Nat →
     JuicySteak.Image.updX_zero]
   iexact H
 
+/-- `addi rd, a, imm`. -/
+theorem wp_jit_addi {E : CoPset} {B : Addr} {C : List W} {n : Nat} {rd a : Nat} {imm : BitVec 12}
+    {x f : Nat → BitVec 64} {Φ : Byte → IP}
+    (hC : C[n]? = some (Instr.addi (rg rd) (rg a) imm).encode) (hrd : rd < 32) (ha : a < 32) :
+    ⊢ codeAt B C -∗
+      ▷ WP (AExpr.run ⟨ipc B (n + 1), updX x rd (x a + imm.signExtend 64), f⟩) @ Stuckness.NotStuck; E {{ Φ }} -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc H
+  iapply (wp_jit_reg (r := ⟨ipc B n, x, f⟩) hC rfl (by simp) rfl
+    (fun _ _ => by simp only [Instr.next, ARegs.st, AState.regs, toNat_rg hrd, toNat_rg ha, ipc_add4])) $$ Hc H
+
+/-- `jalr rd, imm(a)`. -/
+theorem wp_jit_jalr {E : CoPset} {B : Addr} {C : List W} {n : Nat} {rd a : Nat} {imm : BitVec 12}
+    {x f : Nat → BitVec 64} {Φ : Byte → IP}
+    (hC : C[n]? = some (Instr.jalr (rg rd) (rg a) imm).encode) (hrd : rd < 32) (ha : a < 32) :
+    ⊢ codeAt B C -∗
+      ▷ WP (AExpr.run ⟨(x a + imm.signExtend 64) &&& ~~~1#64, updX x rd (ipc B (n + 1)), f⟩)
+        @ Stuckness.NotStuck; E {{ Φ }} -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc H
+  iapply (wp_jit_none (r := ⟨ipc B n, x, f⟩) hC rfl (by simp) rfl) $$ Hc
+  iintro !> %fl %m
+  simp only [Instr.next, ARegs.st, AState.regs, toNat_rg hrd, toNat_rg ha, ipc_add4]
+  iexact H
+
+/-- `sw rs, off(base)`. -/
+theorem wp_jit_sw {E : CoPset} {B : Addr} {C : List W} {n : Nat} {rs base : Nat} {off : BitVec 12}
+    {x f : Nat → BitVec 64} {a : Addr} {p : Perm} {w : BitVec 32} {Φ : Byte → IP}
+    (hC : C[n]? = some (Instr.sw (rg base) (rg rs) (off.extractLsb' 5 7) (off.extractLsb' 0 5)).encode)
+    (hrs : rs < 32) (hb : base < 32)
+    (ha : x base + off.signExtend 64 = a) (hal : a.toNat % 4 = 0) (hpr : p.r = true) (hpw : p.w = true) :
+    ⊢ codeAt B C -∗ ptsN a (.own 1) p 4 w -∗
+      ▷ (ptsN a (.own 1) p 4 ((x rs).extractLsb' 0 32) -∗
+        WP (AExpr.run ⟨ipc B (n + 1), x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc Hp H
+  iapply (wp_jit_store (r := ⟨ipc B n, x, f⟩) (k := 4) (w := w) (w' := (x rs).extractLsb' 0 32) hC rfl
+    (by simp) (by simp only [Instr.access, toNat_rg hb, toNat_rg hrs, sd_imm]) ha (by decide) hal hpr hpw)
+    $$ Hc Hp
+  iintro !> Hp
+  simp only [ipc_add4]
+  iapply H $$ Hp
+
 end JuicySteak.Jit
