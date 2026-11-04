@@ -225,7 +225,7 @@ theorem wp_epi {E : CoPset} {B : Addr} {i : JIn} (hok : (compile i).failed = fal
     {x x0 f : Nat → BitVec 64} {Φ : Byte → IP} (hsp : x SP + 64 = x0 SP) (hal : (x SP).toNat % 8 = 0)
     (hx : ∀ j, j ∉ callerSaved → j ∉ savedRegs → j ≠ SP → x j = x0 j) :
     ⊢ codeAt B (compile i).buf -∗ wds (x SP) (savedRegs.map x0) -∗
-      (∀ x', ⌜Clobbers x0 x' callerSaved⌝ -∗ wds (x SP) (savedRegs.map x0) -∗
+      (∀ x', ⌜Clobbers x0 x' callerSaved ∧ x' A0 = x A0⌝ -∗ wds (x SP) (savedRegs.map x0) -∗
         WP (AExpr.run ⟨x0 RA &&& ~~~1#64, x', f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc B ((proCode i).length + 3), x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨-, hs⟩ := Seg.append.1 (seg_start hok)
@@ -251,7 +251,9 @@ theorem wp_epi {E : CoPset} {B : Addr} {i : JIn} (hok : (compile i).failed = fal
   rw [e0, BitVec.add_zero, hpc]
   iapply H
   · ipureintro
-    intro j hj
+    refine ⟨fun j hj => ?_, ?_⟩
+    rotate_left
+    · simp only [updX, hlx]; simp [savedRegs, A0, SP, ZERO, RA, S1, S2, S3, S4, S5, S6, S7]
     simp only [updX, hlx, e64]
     simp only [show ZERO = 0 from rfl, ne_eq, not_true_eq_false, _root_.and_false, if_false]
     by_cases h0 : j = SP

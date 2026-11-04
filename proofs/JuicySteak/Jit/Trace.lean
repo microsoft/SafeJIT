@@ -24,11 +24,11 @@ theorem exec_bind {α β} (m : JM α) (f : α → JM β) (i : JIn) (s : JS) :
 
 /-- The snapshot of `s` with its first `n` pc map entries. -/
 def snap (s : JS) (n : Nat) : Snap :=
-  ⟨s.buf, s.pcMap.take n, s.pcMap.length, s.deoptExit, s.epilogue, s.fix⟩
+  ⟨s.buf, s.pcMap.take n, s.pcMap.length, s.deoptExit, s.epilogue, s.fix, s.failed⟩
 
 theorem pfx_snap (s : JS) (n : Nat) (h : FixW s) : Pfx (snap s n) s :=
-  ⟨List.prefix_refl _, List.take_prefix _ _, rfl, rfl, rfl, List.prefix_refl _, h.1, h.2.1,
-    by simp [snap]⟩
+  ⟨List.prefix_refl _, List.take_prefix _ _, rfl, rfl, rfl, List.prefix_refl _, ⟨h.1, h.2.1,
+    by simp [snap]⟩, id⟩
 
 @[simp] theorem exec_setPcMap (j : Nat) (v : Int) (i : JIn) (s : JS) :
     exec (setPcMap j v) i s = ((), { s with pcMap := s.pcMap.set j v }) := (Eq.trans rfl rfl)
@@ -128,7 +128,7 @@ theorem postStub_spec (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
   have h2 := triple_exec (genStub_spec pc _) i _ h1
   obtain ⟨⟨hB, hP, hL, -, -, hF, hC⟩, -⟩ := h2
   simp only [snap, hf, hb] at hB hF hC
-  exact ⟨hB, hL.trans hl, take_of_prefix hP (hL.trans rfl), hF, hC⟩
+  exact ⟨hB, hL.trans hl, take_of_prefix hP (hL.trans rfl), hF, hC.1⟩
 
 theorem genStep_fix (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
     let r := (exec (genStep pc) i s).2
@@ -195,7 +195,7 @@ namespace JuicySteak.Jit
   | cons r rs ih => mvcgen [restoreRegs, ih]
 
 /-- A snapshot that only records the `pcMap` (and the exits). -/
-def snap0 (s : JS) : Snap := ⟨[], s.pcMap, s.pcMap.length, s.deoptExit, s.epilogue, []⟩
+def snap0 (s : JS) : Snap := ⟨[], s.pcMap, s.pcMap.length, s.deoptExit, s.epilogue, [], false⟩
 
 theorem pre_snap0 (s : JS) (h : FixW s) : Pre (snap0 s) s := by
   simpa [Pre, Pfx, snap0, List.nil_prefix] using h
@@ -204,7 +204,7 @@ theorem pre_snap0 (s : JS) (h : FixW s) : Pre (snap0 s) s := by
     Pre (snap0 s0) s ↔ s.pcMap = s0.pcMap ∧ s.deoptExit = s0.deoptExit ∧ s.epilogue = s0.epilogue ∧
       FixW s := by
   simp only [Pre, Pfx, snap0, List.nil_prefix, List.length_nil, Nat.zero_le, implies_true,
-    and_true, true_and]
+    and_true, true_and, Bool.false_eq_true, false_implies]
   constructor
   · rintro ⟨h1, h2, h3, h4⟩; exact ⟨(h1.eq_of_length h2.symm).symm, h3, h4⟩
   · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1 ▸ List.prefix_refl _, by rw [h1], h2, h3, h4⟩

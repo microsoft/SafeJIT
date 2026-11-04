@@ -31,6 +31,8 @@ structure Snap where
   epilogue : Nat
   /-- the jumps to bytecode pcs so far -/
   F : List (Nat × Nat)
+  /-- whether compilation had failed (failure is sticky) -/
+  fl : Bool
 
 /-- The jumps `F` to bytecode pcs are at increasing positions in the code (of length `L`), and
 those after the first `j` are at or after `n`. -/
@@ -47,7 +49,8 @@ theorem FixC.mono {n j L L' : Nat} {F : List (Nat × Nat)} (h : FixC n j F L) (h
 /-- The state extends the snapshot `σ`. -/
 def Pfx (σ : Snap) (s : JS) : Prop :=
   σ.B0 <+: s.buf ∧ σ.P <+: s.pcMap ∧ s.pcMap.length = σ.L ∧ s.deoptExit = σ.deoptExit ∧
-    s.epilogue = σ.epilogue ∧ σ.F <+: s.fix ∧ FixC σ.B0.length σ.F.length s.fix s.buf.length
+    s.epilogue = σ.epilogue ∧ σ.F <+: s.fix ∧ FixC σ.B0.length σ.F.length s.fix s.buf.length ∧
+    (σ.fl = true → s.failed = true)
 
 /-- … and every pending guard is past the frozen code. -/
 def Pre (σ : Snap) (s : JS) : Prop := Pfx σ s ∧ ∀ g ∈ s.guards, σ.B0.length ≤ g
@@ -68,21 +71,22 @@ abbrev FixW (s : JS) : Prop := FixC 0 0 s.fix s.buf.length
 
 theorem Pfx.mono {σ : Snap} {s s' : JS} (h : Pfx σ s) (hb : σ.B0 <+: s'.buf)
     (hl : s.buf.length ≤ s'.buf.length) (hp : s'.pcMap = s.pcMap) (hd : s'.deoptExit = s.deoptExit)
-    (he : s'.epilogue = s.epilogue) (hf : s'.fix = s.fix) : Pfx σ s' := by
-  obtain ⟨_, h2, h3, h4, h5, h6, h7⟩ := h
-  exact ⟨hb, hp ▸ h2, hp ▸ h3, hd ▸ h4, he ▸ h5, hf ▸ h6, hf ▸ h7.mono hl⟩
+    (he : s'.epilogue = s.epilogue) (hf : s'.fix = s.fix) (hfl : s.failed = true → s'.failed = true) :
+    Pfx σ s' := by
+  obtain ⟨_, h2, h3, h4, h5, h6, h7, h8⟩ := h
+  exact ⟨hb, hp ▸ h2, hp ▸ h3, hd ▸ h4, he ▸ h5, hf ▸ h6, hf ▸ h7.mono hl, fun h => hfl (h8 h)⟩
 
 theorem Pfx.put {σ : Snap} {s : JS} {w : W} (h : Pfx σ s) : Pfx σ { s with buf := s.buf ++ [w] } :=
-  h.mono (prefix_snoc h.1) (by simp) rfl rfl rfl rfl
+  h.mono (prefix_snoc h.1) (by simp) rfl rfl rfl rfl id
 
 theorem Pfx.set {σ : Snap} {s : JS} {a : Nat} {w : W} {b : Bool} (h : Pfx σ s) (ha : σ.B0.length ≤ a) :
-    Pfx σ { s with buf := s.buf.set a w, failed := b } :=
-  h.mono (prefix_set h.1 ha) (by simp) rfl rfl rfl rfl
+    Pfx σ { s with buf := s.buf.set a w, failed := s.failed || b } :=
+  h.mono (prefix_set h.1 ha) (by simp) rfl rfl rfl rfl (by simp_all)
 
 theorem Pfx.jump {σ : Snap} {s : JS} {t : Nat} {w : W} (h : Pfx σ s) :
     Pfx σ { s with fix := s.fix ++ [(s.buf.length, t)], buf := s.buf ++ [w] } := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
-  refine ⟨prefix_snoc h1, h2, h3, h4, h5, prefix_snoc h6, ?_, ?_, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, ⟨h7, h8, h9⟩, h10⟩ := h
+  refine ⟨prefix_snoc h1, h2, h3, h4, h5, prefix_snoc h6, ⟨?_, ?_, ?_⟩, h10⟩
   · intro f hf
     simp only [List.mem_append, List.mem_singleton] at hf
     rcases hf with hf | rfl
@@ -107,6 +111,8 @@ theorem Pfx.jump {σ : Snap} {s : JS} {t : Nat} {w : W} (h : Pfx σ s) :
 @[spec] theorem fail_spec (σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (fail : JM Unit) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
   mvcgen [fail]
+  rename_i h _
+  exact ⟨h.1.mono h.1.1 (Nat.le_refl _) rfl rfl rfl rfl (fun _ => rfl), h.2⟩
 
 @[spec] theorem patchTo_spec (at_ t σ) (h : σ.B0.length ≤ at_) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (patchTo at_ t : JM Unit) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
