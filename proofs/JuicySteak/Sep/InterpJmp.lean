@@ -562,3 +562,78 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
     · rw [← hw11]; iexact Hfa
     unfold rsFrX; iframe H1 H5 H6 HG HJ HD HK
     iapply slots_mvk (by rw [hw2]; exact (osr_addr _ (by omega) hsl).symm) hS.symm $$ H7
+
+set_option maxHeartbeats 16000000 in
+/-- `40004c04`: ask the JIT code `j` for an entry at the loop header `t`, and enter it if
+there is one. -/
+theorem osr_try {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)} {n : Nat} {j : Addr}
+    (hfx : Fix fi a E m) (hxf : XF x nj d) (hrs : RS x y fi p a pc (ls.length + st.length))
+    (hg : FKeep f g) (h13 : y 13 = BitVec.ofNat 64 t) (h8 : y 8 = BitVec.ofNat 64 t) (h10 : y 10 = j)
+    (hd : fi.fc.depthAt t = st.length) (hls : ls.length = fi.fc.nlocals)
+    (hsm : st.length ≤ fi.fc.maxStack) (hm : ls.length + st.length + n = m) (hx0 : x 0 = 0)
+    (hx3 : x 3 = gpAddr) (hxa : x 11 = a) :
+    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ vstk a (ls ++ st) -∗
+      slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) n -∗ rsFrX x f nj d m Φ -∗
+      ptsN (x 2 - 144) (.own 1) rwPerm 8 p -∗ ptsN (x 2 - 136) (.own 1) rwPerm 8 a -∗
+      word8 (x 2 - 128) -∗ word8 (x 2 - 120) -∗ ptsN (p + 104#64) (.own 1) rwPerm 8 j -∗
+      □ jitCode p fi j -∗
+      (∀ j', ptsN (p + 104#64) (.own 1) rwPerm 8 j' -∗ jitOk p fi j' -∗ rtWorld) -∗
+      WP (AExpr.run ⟨0x40004c04#64, y, g⟩) {{ Φ }} := by
+  iintro #HR IH Hv Hsl Hx F0 F8 F16 F24 Hj #Hjc Hcl
+  ihave ⟨#HC, -, -, -, -, #HJH, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  have hsl := hxf.sl
+  have hsp := hxf.sp
+  have h24 : 24 ≤ vcW nj d := by unfold vcW vcR jcW; omega
+  have ht := depth_pc hd
+  obtain ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24', h25, h26, h27⟩ := id hrs
+  unfold rsFrX
+  icases Hx with ⟨H1, H5, H6, H7, HG, HJ, HD, HK⟩
+  ihave ⟨⟨%s0, S0⟩, S1⟩ := slots_succ.1 $$ H1
+  sl_step Hc
+  sl_step Hc with S0
+  try any_goals (rw [h2]; bv_omega)
+  sl_step Hc
+  sl_regs w hw
+  have hw0 : w 0 = 0 := by rw [← hw]; sl_simp; try exact h0
+  have hwL : Clobbers y w (1 :: callerSaved) := by rw [← hw]; eclobu (fun _ _ => rfl)
+  unfold JH
+  icases HJH with ⟨-, #HH, -⟩
+  iapply HH $$ %w %g %Φ %p %fi %t [] []
+  · ipureintro; refine ⟨hw0, ?_, ht⟩; rw [← hw]; sl_simp; exact h13
+  · rw [← hw]; sl_simp; rw [h10]; iexact Hjc
+  iintro %x' %hc R
+  sl_ret hw
+  have hyx : Clobbers y x' (1 :: callerSaved) := hwL.trans (hc.mono fun _ h => List.mem_cons_of_mem _ h)
+  have hx'2 : x' 2 = x 2 - 160 := (hyx 2 (by decide)).trans h2
+  sl_step Hc with S0
+  try any_goals (rw [hx'2]; bv_omega)
+  sl_step Hc
+  sl_regs z hz
+  have hz0 : z 0 = 0 := by rw [← hz]; sl_simp; exact (hyx 0 (by decide)).trans h0
+  have hyz : Clobbers y z (1 :: callerSaved) := by
+    rw [← hz]; refine clob_upd ?_ (by decide); exact hyx
+  have hz13 : z 13 = BitVec.ofNat 64 t := by rw [← hz]; sl_simp; rw [← h13]
+  have hz8 : z 8 = BitVec.ofNat 64 t := by rw [← hz]; sl_simp; exact (hyx 8 (by decide)).trans h8
+  ihave H1 := slots_succ.2 $$ [S0 S1]
+  · iframe S1; iexists _; iexact S0
+  have hz10 : z 10 = x' 10 := by rw [← hz]; sl_simp
+  have hrz : RS x z fi p a pc (ls.length + st.length) := hrs.clob hyz
+  icases R with (%he | #Hje)
+  · have hx'0 : x' 0 = 0 := (hyx 0 (by decide)).trans h0
+    simp (config := {decide := true}) only [he, hx'0, ↓reduceIte]
+    iapply jmp_go hrz hg hz13 hd hls hsm hm $$ Hc IH Hv Hsl
+    iapply rsFr_x.2
+    isplitl [Hj Hcl]; · iapply Hcl $$ Hj; iapply jitOk_of_code; iexact Hjc
+    isplitl [H1 H5 H6 H7 HG HJ HD HK]; · unfold rsFrX; iframe
+    iframe
+  · sl_cases hb
+    · iapply jmp_go hrz hg hz13 hd hls hsm hm $$ Hc IH Hv Hsl
+      iapply rsFr_x.2
+      isplitl [Hj Hcl]; · iapply Hcl $$ Hj; iapply jitOk_of_code; iexact Hjc
+      isplitl [H1 H5 H6 H7 HG HJ HD HK]; · unfold rsFrX; iframe
+      iframe
+    · iapply osr_enter hfx hxf hrz hg hz13 hz8 hd hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl
+        [H1 H5 H6 H7 HG HJ HD HK] F0 F8 F16 F24 Hj Hjc [] Hcl
+      · unfold rsFrX; iframe
+      · rw [← hw] at *; sl_simp; rw [h10]; iexact Hje
