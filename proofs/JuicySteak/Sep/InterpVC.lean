@@ -365,6 +365,75 @@ theorem vc_ret0 {y g : Nat → BitVec 64} {L : Nat} (hxf : XF x nj d) (hx0 : x 0
     isplitl [HJ]; · iexact HJ
     iexact HD
 
+set_option maxHeartbeats 16000000 in
+/-- `400047d8`: the JIT code deoptimized to the state in the frame; save the remaining
+registers, record the deoptimization and resume the loop. -/
+theorem vc_deopt {y g : Nat → BitVec 64} {L pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
+    (hy : VP x y p a L) (hg : FKeep f g) (hpc : pc < fi.fc.len)
+    (hm : ls.length + st.length + n = m) :
+    ⊢ rcx pm Φ E ob p fi -∗ frameAt (x 2 - 144) p fi a pc ls st n -∗ rtWorld -∗
+      slots (x 2 - 160) 2 -∗ slots (x 2 - 112) 1 -∗ vcSv (x 2 - 160) x -∗ vcSu (x 2 - 160) -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗ globalsInv -∗ joinSt nj -∗
+      cdIs (d + 1) -∗ vcK x f nj d m Φ -∗ WP (AExpr.run ⟨0x400047d8#64, y, g⟩) {{ Φ }} := by
+  iintro #HR Hfa HW H1 H5 Hs Hu H7 HG HJ HD HK
+  ihave ⟨#HC, -, #HRo, #Ho, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  have hsl := hxf.sl
+  have hsp := hxf.sp
+  have hF : vcF = 20 := rfl
+  have h24 : 24 ≤ vcW nj d := by unfold vcW vcR jcW; omega
+  obtain ⟨h0, h3, h4, h2, h9, h19, h21, h23, k8, k20, k24, k25, k26, k27⟩ := hy
+  unfold frameAt
+  icases Hfa with ⟨%hfa, F0, F8, F16, F20, F24, Hv, Hsl⟩
+  unfold vcSu
+  icases Hu with ⟨⟨%u56, U56⟩, ⟨%u64, U64⟩, ⟨%u72, U72⟩, ⟨%u80, U80⟩, ⟨%u112, U112⟩, ⟨%u144, U144⟩⟩
+  have hb : x 2 - 160 - BitVec.ofNat 64 (8 * 4) = x 2 - BitVec.ofNat 64 (8 * vcW nj d) +
+      BitVec.ofNat 64 (8 * (vcW nj d - vcF - 4)) := by rw [hF]; bv_omega
+  ihave ⟨H7, H8⟩ := (slots_split_top 4 (by omega) hb).1 $$ H7
+  sl_step Hc
+  sl_step Hc with U144
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with U112
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with U80
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with U72
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with U64
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with U56
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc
+  sl_regs w hw
+  have hwL : Clobbers x w loopRegs := by rw [← hw]; lclob h4
+  iapply handle_deopt_spec (x := w) (by subst hw; sl_simp; try exact h0) rfl (by subst hw; sl_simp; rw [h2]; bv_omega)
+    (by subst hw; sl_simp; rw [h2]; bv_omega) (by subst hw; sl_simp; rw [h2]; bv_omega) $$ Hc HRo Ho [F0] [H8] HW
+  · subst hw; sl_simp; rw [h2]; iapply ptsN_mv (by bv_omega) $$ F0
+  · subst hw; sl_simp; rw [h2]; iapply slots_mv (by bv_omega) $$ H8
+  iintro %x1 %hc1 F0 H8 HW
+  sl_ret hw
+  have hx1 : Clobbers x x1 loopRegs :=
+    hwL.trans (hc1.mono fun _ h => lr_of_cs (List.mem_cons_of_mem _ h))
+  iapply vc_resume (y := x1) (pc := pc) (ls := ls) (st := st) (n := n) hfx hxf hx0 hx3 hxa
+    ((hc1 0 (by decide)).trans (by rw [← hw]; sl_simp; try exact h0))
+    ((hc1 3 (by decide)).trans (by rw [← hw]; sl_simp; try exact h3)) hx1
+    ((hc1 2 (by decide)).trans (by rw [← hw]; sl_simp; try exact h2))
+    ((hc1 19 (by decide)).trans (by rw [← hw]; sl_simp; try exact h19)) hg hpc hm $$ HR
+    [F0 F8 F16 F20 F24 Hv Hsl] HW [H1 H5 H7 H8 Hs U56 U64 U72 U80 U112 U144 HG HJ HD HK]
+  · unfold frameAt
+    isplitr; · ipureintro; exact hfa
+    isplitl [F0]; · subst hw; sl_simp; rw [h2]; iapply ptsN_mv (by bv_omega) $$ F0
+    iframe
+  unfold rsFrX
+  iframe H1 H5 HG HJ HD HK
+  isplitl [Hs U56 U64 U72 U80 U112 U144]
+  · iapply vcSaved_mk; iframe Hs
+    rw [← k27, ← k26, ← k25, ← k24, ← k20, ← k8]
+    iframe
+  iapply (slots_split_top 4 (by omega) hb).2; iframe H7
+  subst hw; sl_simp; rw [h2]; iapply slots_mv (by bv_omega) $$ H8
+
 end vc
 
 end JuicySteak.Sep
