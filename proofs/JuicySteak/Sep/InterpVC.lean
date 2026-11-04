@@ -693,4 +693,58 @@ theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j :
 
 end vc
 
+theorem valOk_undef : ⊢ valOk undefV := by
+  unfold valOk; iright; ileft; ipureintro; unfold IsSpecial ptrMask undefV; constructor <;> decide
+
+set_option maxHeartbeats 16000000 in
+/-- The loop at `40004734` filling `k + 1` words from `c` with `undefined`. -/
+theorem vc_fill {f : Nat → BitVec 64} {Φ : Byte → IP} :
+    ∀ (k : Nat) (y : Nat → BitVec 64) (c : Addr), y 0 = 0 → y 15 = c →
+      y 14 = c + BitVec.ofNat 64 (8 * (k + 1)) → y 13 = undefV → c.toNat % 8 = 0 → c.toNat + 8 * (k + 1) < 2 ^ 64 →
+      ⊢ textCode -∗ slots c (k + 1) -∗
+        (∀ y', ⌜(∀ j, j ≠ 15 → y' j = y j) ∧ y' 15 = y 14⌝ -∗ vstk c (List.replicate (k + 1) undefV) -∗
+          WP (AExpr.run ⟨0x40004740#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨0x40004734#64, y, f⟩) {{ Φ }} := by
+  intro k
+  induction k with
+  | zero =>
+    intro y c h0 h15 h14 h13 hal hc
+    iintro #Hc Hs K
+    ihave ⟨⟨%w, H⟩, -⟩ := slots_succ.1 $$ Hs
+    sl_step Hc with H
+    try any_goals (rw [h15]; bv_omega)
+    sl_step Hc
+    sl_step Hc
+    sl_cases hb
+    · exfalso; apply hb; sl_simp; rw [h15, h14]; try bv_omega
+    · sl_regs w hw
+      iapply K $$ %w %⟨fun j hj => by rw [← hw]; simp (disch := omega) only [updX_ne],
+        by rw [← hw]; sl_simp; rw [h15, h14]; try bv_omega⟩
+      simp only [List.replicate, vstk]
+      isplitl [H]; · rw [← h13]; iexact H
+      isplitl; · iapply valOk_undef
+      iempintro
+  | succ k IH =>
+    intro y c h0 h15 h14 h13 hal hc
+    iintro #Hc Hs K
+    ihave ⟨⟨%w, H⟩, Hs⟩ := slots_succ.1 $$ Hs
+    sl_step Hc with H
+    try any_goals (rw [h15]; bv_omega)
+    sl_step Hc
+    sl_step Hc
+    sl_cases hb
+    · sl_regs w hw
+      iapply IH w (c + 8) (by rw [← hw]; sl_simp; try exact h0) (by rw [← hw]; sl_simp; try rw [h15]; try rfl)
+        (by rw [← hw]; sl_simp; rw [h14]; try bv_omega) (by rw [← hw]; sl_simp; exact h13) (by bv_omega)
+        (by bv_omega)
+        $$ Hc Hs
+      iintro %y' %⟨hy, hy15⟩ Hv
+      iapply K $$ %y' %⟨fun j hj => by rw [hy j hj, ← hw]; simp (disch := omega) only [updX_ne],
+        by rw [hy15, ← hw]; sl_simp⟩
+      simp only [List.replicate, vstk]
+      isplitl [H]; · rw [← h13]; iexact H
+      isplitr [Hv]; · iapply valOk_undef
+      iexact Hv
+    · exfalso; apply hb; sl_simp; rw [h15, h14]; try bv_omega
+
 end JuicySteak.Sep
