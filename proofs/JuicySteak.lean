@@ -147,3 +147,4 @@ import JuicySteak.Jit.IntOps
 import JuicySteak.Jit.DblOps
 import JuicySteak.Jit.UnOps
 import JuicySteak.Jit.ArrOps
+import JuicySteak.Jit.ArrElem
