@@ -260,8 +260,12 @@ before it is used.
      by bytecode well-formedness;
    * the compiler: every emitted function is well-formed bytecode;
    * interpreter dispatch for every opcode.
-6. **The JIT**. A Lean functional model `jitModel` of `jit_compile`, from well-formed bytecode
-   and feedback to instructions; a proof that the binary's `jit_compile` refines it; and a
+6. **The JIT**. A Lean functional model `Jit.compile` of `jit_compile`
+   (`JuicySteak/Jit/Model.lean`, a function-by-function transcription in a state monad over
+   `struct J`), from bytecode and feedback to instructions. It is differentially tested
+   against the C JIT by `tests/jitmodel/run.sh`, which dumps every compilation of the tests
+   and benchmarks from an instrumented build and checks that the model produces identical
+   code words, pc maps and failure flags (done). Still to do: a proof that the binary's `jit_compile` refines it; and a
    generic theorem that **for every well-formed function and every feedback**, the emitted
    code preserves the frame and value invariants. That theorem is built from per-opcode
    template lemmas, soundness of the abstract slot/local types used for guard elimination,
