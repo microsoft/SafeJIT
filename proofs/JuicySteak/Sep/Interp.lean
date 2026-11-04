@@ -1,0 +1,135 @@
+/-
+The bytecode interpreter (`vm_call` with `run` inlined, `40004654`): its state, its stack
+budget, and its specification `VC`, which is proven under abstract specifications `JH` of the
+JIT's entry points (`jit_compile`, `jit_has_entry`, `jit_enter`). JIT code calls back into
+`vm_call` (through `rt_call`), so `jit_enter`'s specification may assume `▷ VC`.
+-/
+import JuicySteak.Sep.Globals
+
+namespace JuicySteak.Sep
+open JuicySteak.Proc JuicySteak.Image
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+variable [G : JuicyGS]
+variable [HG : HeapGS]
+
+/-- `call_depth`. -/
+abbrev cdA : Addr := 0x4001e2f0#64
+/-- `vm_stack_end`. -/
+abbrev vmEndA : Addr := 0x4001e2f8#64
+/-- `opt`. -/
+abbrev optA : Addr := 0x40013150#64
+
+/-- Valid values on the VM stack. -/
+def vstk : Addr → List (BitVec 64) → IP
+  | _, [] => emp
+  | a, v :: vs => iprop(ptsN a (.own 1) rwPerm 8 v ∗ □ valOk v ∗ vstk (a + 8) vs)
+
+/-- `call_depth = d`. -/
+def cdIs (d : Nat) : IP := ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d)
+
+/-- The interpreter's read-only globals: `vm_stack_end = E` and the options `opt`, whose
+bytes are `ob`. For now `opt.trace_jit` is off. -/
+def vmRo (E : Addr) (ob : List Byte) : IP := iprop(
+  ⌜ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ E.toNat % 8 = 0 ∧ E.toNat < 2 ^ 38⌝ ∗
+  ptsN vmEndA .discard rwPerm 8 E ∗ bytesQ optA .discard rwPerm ob)
+
+instance {E ob} : Persistent (vmRo E ob) := by unfold vmRo; infer_instance
+
+/-- The deepest native stack `jit_compile` may use. -/
+def jcW : Nat := 4096
+/-- The native stack an activation of JIT code may use between `jit_enter` and its calls back
+into `vm_call`. -/
+def jeW : Nat := 64
+/-- `vm_call`'s frame. -/
+def vcF : Nat := 20
+/-- The native stack used per level of `call_depth`. -/
+def vcL : Nat := vcF + jeW
+/-- Enough native stack for any runtime function the interpreter calls. -/
+def vcR (nj : Nat) : Nat := natW nj + boW nj + uoW nj + geW nj + seW nj + 172 + 24 + jcW
+/-- The native stack `vm_call` needs at `call_depth = d`. -/
+def vcW (nj d : Nat) : Nat := vcF + vcR nj + (20000 - d) * vcL
+
+/-- The interpreter's view of the world, besides the heap: the globals, the join state of
+`to_string`, and `call_depth`. -/
+abbrev vmWorld (nj d : Nat) : IP := iprop(rtWorld ∗ globalsInv ∗ joinSt nj ∗ cdIs d)
+
+/-- The continuation of `vm_call(callee, args, argc)`: a valid value in `a0`, and the VM stack
+from `args` on (`m` words) handed back. -/
+abbrev vcK (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) : IP :=
+  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗
+    slots (x 11) m -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
+    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
+
+/-- The specification of `vm_call(callee, args, argc)` at `40004654`: the `argc` valid
+arguments `vs` at `args` are followed by `n` free words up to `vm_stack_end`. -/
+def VC : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (nj d n : Nat) (Φ : Byte → IP) (pm : Perm)
+    (E : Addr) (ob : List Byte) (vs : List (BitVec 64)),
+  ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * vcW nj d ≤ (x 2).toNat ∧ nj ≤ 1000 ∧
+    d ≤ 20000 ∧ x 12 = BitVec.ofNat 64 vs.length ∧ vs.length < 2 ^ 31 ∧ (x 11).toNat % 8 = 0 ∧
+    (x 11).toNat + 8 * (vs.length + n) = E.toNat⌝ -∗
+  □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ □ valOk (x 10) -∗ vstk (x 11) vs -∗ slots (x 11 + BitVec.ofNat 64 (8 * vs.length)) n -∗
+  slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
+  vcK x f nj d (vs.length + n) Φ -∗
+  WP (AExpr.run ⟨0x40004654#64, x, f⟩) {{ Φ }})
+
+instance : Persistent (VC (G := G) (HG := HG)) := by unfold VC; infer_instance
+
+/-- The frame of an interpreted call (`struct Frame` at `fr`) and its VM stack: the function
+`p`, its locals `ls` and operand stack `st` at `a`, followed by `n` free words, and the saved
+`pc`. The `sp` field is the operand stack depth. -/
+def frameAt (fr : Addr) (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : List (BitVec 64))
+    (n : Nat) : IP := iprop(
+  ⌜ls.length = fi.fc.nlocals ∧ fi.fc.depthAt pc = st.length ∧ st.length ≤ fi.fc.maxStack⌝ ∗
+  ptsN fr (.own 1) rwPerm 8 p ∗ ptsN (fr + 8) (.own 1) rwPerm 8 a ∗
+  ptsN (fr + 16) (.own 1) rwPerm 4 (BitVec.ofNat 32 pc) ∗
+  ptsN (fr + 20) (.own 1) rwPerm 4 (BitVec.ofNat 32 st.length) ∗
+  anyBytes (fr + 24) 8 ∗ vstk a (ls ++ st) ∗ slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) n)
+
+/-- The JIT's entry points, as used by the interpreter.
+
+* `jit_compile(fn)` (`400066c4`) returns `NULL` or JIT code for `fn`.
+* `jit_has_entry(jc, pc)` (`40007f84`) returns nonzero only if `jc` can be entered at `pc`.
+* `jit_enter(jc, f, pc)` (`40007fa0`) runs the JIT code `jc` of the frame `f` from `pc`
+  (`0` or an entry). It returns `0` with a valid value in `f->ret`, or deoptimizes: returns `1`
+  with `f->pc` and `f->sp` describing a consistent interpreter state. It may call `vm_call`
+  one level deeper. -/
+def JH : IP := iprop(
+  (□ ∀ (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (pm : Perm) (E : Addr) (ob : List Byte)
+      (p : Addr) (fi : FnInfo),
+    ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * jcW ≤ (x 2).toNat ∧ x 10 = p ∧ nj ≤ 1000⌝ -∗
+    □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ objAt p (.fn fi) -∗
+    slots (x 2 - BitVec.ofNat 64 (8 * jcW)) jcW -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
+    (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ jitOk p fi (x' 10) -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * jcW)) jcW -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
+      WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
+    WP (AExpr.run ⟨0x400066c4#64, x, f⟩) {{ Φ }}) ∗
+  (□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (p : Addr) (fi : FnInfo) (pc : Nat),
+    ⌜x 0 = 0 ∧ x 11 = BitVec.ofNat 64 pc ∧ pc < fi.fc.len⌝ -∗ jitCode p fi (x 10) -∗
+    (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ (⌜x' 10 = 0⌝ ∨ jitEntry p fi (x 10) pc) -∗
+      WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+    WP (AExpr.run ⟨0x40007f84#64, x, f⟩) {{ Φ }}) ∗
+  (□ ∀ (x f : Nat → BitVec 64) (nj d : Nat) (Φ : Byte → IP) (pm : Perm) (E : Addr) (ob : List Byte)
+      (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : List (BitVec 64)) (n : Nat),
+    ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * (jeW + vcW nj (d + 1)) ≤ (x 2).toNat ∧
+      nj ≤ 1000 ∧ d < 20000 ∧ x 12 = BitVec.ofNat 64 pc ∧ a.toNat % 8 = 0 ∧
+      a.toNat + 8 * (ls.length + st.length + n) = E.toNat⌝ -∗
+    □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ ▷ VC -∗ objAt p (.fn fi) -∗ jitCode p fi (x 10) -∗
+    (⌜pc = 0⌝ ∨ jitEntry p fi (x 10) pc) -∗ frameAt (x 11) p fi a pc ls st n -∗
+    slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗
+    vmWorld nj (d + 1) -∗
+    (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗
+      vmWorld nj (d + 1) -∗
+      ((⌜x' 10 = 0⌝ ∗ ptsN (x 11) (.own 1) rwPerm 8 p ∗
+          ptsN (x 11 + 8) (.own 1) rwPerm 8 a ∗ anyBytes (x 11 + 16) 8 ∗
+          (∃ r : BitVec 64, ptsN (x 11 + 24) (.own 1) rwPerm 8 r ∗ □ valOk r) ∗
+          slots a (ls.length + st.length + n)) ∨
+        (⌜x' 10 = 1⌝ ∗ ∃ pc' ls' st' n', ⌜pc' < fi.fc.len ∧ ls'.length + st'.length + n' =
+          ls.length + st.length + n⌝ ∗ frameAt (x 11) p fi a pc' ls' st' n')) -∗
+      WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
+    WP (AExpr.run ⟨0x40007fa0#64, x, f⟩) {{ Φ }}))
+
+instance : Persistent (JH (G := G) (HG := HG)) := by unfold JH; infer_instance
+
+end JuicySteak.Sep

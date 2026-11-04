@@ -85,7 +85,7 @@ def InstWF (pc : Nat) (d : Nat) : Prop :=
   let op := m.byte pc
   let pops := (m.effect pc).1
   let d' := d - pops + (m.effect pc).2
-  op < Op.COUNT ∧ pc + opSize op ≤ m.len ∧ pops ≤ d ∧ d' ≤ m.maxStack ∧
+  op < Op.COUNT ∧ pc + opSize op ≤ m.len ∧ pops ≤ d ∧ d ≤ m.maxStack ∧ d' ≤ m.maxStack ∧
   (∀ j < opArgBytes op, m.depthAt (pc + 1 + j) = -1) ∧
   (op = Op.CONST → m.u16 (pc + 1) < m.nconsts) ∧
   (op = Op.GET_LOCAL ∨ op = Op.SET_LOCAL → m.u16 (pc + 1) < m.nlocals) ∧

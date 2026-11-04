@@ -179,9 +179,15 @@ def arrRaw (p : Addr) (vs : List (BitVec 64)) : IP := iprop(∃ (cap : Nat) (d :
 /-- The mutable part of an array: its fields, its elements and their validity. -/
 def arrBody (p : Addr) : IP := iprop(∃ vs, arrRaw p vs ∗ [∗list] v ∈ vs, valOk v)
 
-/-- The JIT code `j` of the function `p`: none yet. The shape of JIT code is to come; until
-then only `fn->jit = NULL` is allowed. -/
-def jitOk (_p : Addr) (_fi : FnInfo) (j : Addr) : IP := iprop(⌜j = 0⌝)
+/-- `j` is JIT code for the function `p` (a `JitCode *`). The JIT's model is to come; the
+interpreter's proofs treat this as opaque. -/
+def jitCode (_p : Addr) (_fi : FnInfo) (_j : Addr) : IP := iprop(False)
+
+/-- The JIT code `j` of `p` can be entered at bytecode offset `pc`. Opaque to the interpreter. -/
+def jitEntry (_p : Addr) (_fi : FnInfo) (_j : Addr) (_pc : Nat) : IP := iprop(True)
+
+/-- The `fn->jit` field `j` of the function `p`: none, or JIT code. -/
+def jitOk (p : Addr) (fi : FnInfo) (j : Addr) : IP := iprop(⌜j = 0⌝ ∨ jitCode p fi j)
 
 /-- The mutable part of the function `p`: its type feedback, tiering counters and JIT code,
 and the validity of its constants (which cannot be in `objRest`, as `valOk` refers to it). -/
@@ -205,6 +211,9 @@ def heapInv : IP := iprop(∃ M : MemF Kind, (HG.γh ↪●MAP M) ∗
 instance {p k} : Persistent (tyIs p k) := by unfold tyIs; infer_instance
 instance {p} : Persistent (nameAt p) := by unfold nameAt; infer_instance
 instance {p fi} : Persistent (fnRo p fi) := by unfold fnRo; infer_instance
+instance {p fi j} : Persistent (jitCode p fi j) := by unfold jitCode; infer_instance
+instance {p fi j pc} : Persistent (jitEntry p fi j pc) := by unfold jitEntry; infer_instance
+instance {p fi j} : Persistent (jitOk p fi j) := by unfold jitOk; infer_instance
 instance {p k} : Persistent (objRest p k) := by cases k <;> simp only [objRest] <;> infer_instance
 instance {p k} : Persistent (objRo p k) := by unfold objRo; infer_instance
 instance {p k} : Persistent (objAt p k) := by unfold objAt; infer_instance
