@@ -211,7 +211,7 @@ structure Fix (fi : FnInfo) (a E : Addr) (m : Nat) : Prop where
 
 theorem objAt_fn {p : Addr} {fi : FnInfo} :
     objAt p (.fn fi) ⊢ ⌜fi.fc.CodeWF ∧ fi.nparams ≤ fi.fc.nlocals ∧ fi.consts.length = fi.fc.nconsts ∧
-      fi.tgts.length = fi.fc.len⌝ := by
+      fi.tgts.length = fi.fc.len ∧ fi.constsP.toNat % 8 = 0 ∧ fi.depthP.toNat % 2 = 0⌝ := by
   unfold objAt objRo objRest fnRo
   iintro ⟨-, -, -, -, %h, -⟩
   ipureintro; exact h
@@ -223,6 +223,9 @@ theorem code_cell {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.fc.len) :
   iintro ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, Hc, -⟩
   ihave ⟨Hb, -⟩ := bytesQ_read _ i _ h $$ Hc
   iexact Hb
+
+theorem objAt_al {p : Addr} {fi : FnInfo} : objAt p (.fn fi) ⊢ ⌜p.toNat % 16 = 0 ∧ p.toNat < 2 ^ 38⌝ := by
+  unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact ⟨h.1, h.2.2⟩
 
 /-- A constant of a live function. -/
 theorem const_cell {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.consts.length) :
@@ -317,6 +320,75 @@ theorem run_adv {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   have hk : k = 0 ∨ k = 1 ∨ k = 2 := by omega
   rcases hk with rfl | rfl | rfl <;> simp only [Nat.reduceAdd] <;> bv_decide
 
+omit G HG in
+theorem pop1 {st : List (BitVec 64)} (h : 1 ≤ st.length) : ∃ s v, st = s ++ [v] := by
+  rcases List.eq_nil_or_concat st with rfl | ⟨s, v, rfl⟩
+  · simp at h
+  · exact ⟨s, v, by simp⟩
+
+theorem slots_take1 {b c : Addr} {n : Nat} (hc : c = b + 8) :
+    slots b (n + 1) ⊢ (∃ w : BitVec 64, ptsN b (.own 1) rwPerm 8 w) ∗ slots c n := hc ▸ slots_succ.1
+
+theorem slots_give1 {b c : Addr} {n : Nat} {w : BitVec 64} (hc : c = b + 8) :
+    ptsN b (.own 1) rwPerm 8 w ∗ slots c n ⊢ slots b (n + 1) := by
+  subst hc; iintro ⟨H, Hs⟩; iapply slots_succ.2; iframe Hs; iexists w; iexact H
+
+theorem rsFr_globals {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a : Addr} :
+    rsFr x f nj d m Φ p a ⊢ globalsInv ∗ (globalsInv -∗ rsFr x f nj d m Φ p a) := by
+  unfold rsFr
+  iintro ⟨H1, H2, H3, H4, H5, H6, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
+  iframe HG; iintro HG; iframe H1 H2 H3 H4 H5 H6 H7 HK
+  isplitl [HW]; · iexact HW
+  isplitl [HG]; · iexact HG
+  iframe
+
+theorem rsFr_world {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a : Addr} :
+    rsFr x f nj d m Φ p a ⊢ rtWorld ∗ (rtWorld -∗ rsFr x f nj d m Φ p a) := by
+  unfold rsFr
+  iintro ⟨H1, H2, H3, H4, H5, H6, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
+  iframe HW; iintro HW; iframe H1 H2 H3 H4 H5 H6 H7 HK
+  isplitl [HW]; · iexact HW
+  isplitl [HG]; · iexact HG
+  iframe
+
+/-- Read global `i`. -/
+theorem globals_get {i : Nat} (h : i < 4096) :
+    globalsInv ⊢ ∃ v, ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v ∗ □ valOk v ∗
+      (ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v -∗ globalsInv) := by
+  unfold globalsInv globalsAt
+  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs⟩
+  have hi : i < vals.length := by omega
+  ihave ⟨Hp, Hcl⟩ := args_elem vals i gVals hi $$ Hv
+  ihave #Hvi := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hi)) $$ Hvs
+  iexists vals[i]
+  iframe Hp; isplitr; · iexact Hvi
+  iintro Hp
+  ihave Hv := Hcl $$ Hp
+  iexists ns, rest, vals
+  iframe; isplitr; · ipureintro; exact hl
+  isplit <;> iassumption
+
+/-- Write global `i`. -/
+theorem globals_put {i : Nat} (h : i < 4096) :
+    globalsInv ⊢ ∃ v, ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v ∗
+      ∀ w, ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 w -∗ □ valOk w -∗ globalsInv := by
+  unfold globalsInv globalsAt
+  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs⟩
+  have hi : i < vals.length := by omega
+  ihave Hv := (show bytesQ gVals (.own 1) rwPerm (wordsBytes vals) ⊢
+    bytesQ gVals (.own 1) rwPerm (wordsBytes vals ++ []) by rw [List.append_nil]) $$ Hv
+  ihave ⟨Hp, Hcl⟩ := arr_set vals [] i gVals hi $$ Hv
+  iexists vals[i]
+  iframe Hp
+  iintro %w Hp #Hw
+  ihave Hv := Hcl $$ %w Hp
+  rw [List.append_nil]
+  ihave #Hvs' := valOks_set vals i w hi $$ [Hvs]
+  · iframe Hvs; iexact Hw
+  iexists ns, rest, vals.set i w
+  iframe; isplitr; · ipureintro; simp [hl]
+  isplit <;> iassumption
+
 /-- At an opcode's handler: `a3 = code + pc`, `s0 = op`. -/
 structure DS (x y : Nat → BitVec 64) (fi : FnInfo) (p a : Addr) (pc sl : Nat) : Prop
     extends RS x y fi p a pc sl where
@@ -326,7 +398,8 @@ structure DS (x y : Nat → BitVec 64) (fi : FnInfo) (p a : Addr) (pc sl : Nat) 
 /-- Close an `RS` goal after a handler's steps. -/
 macro "rs_close " hw:ident : tactic => `(tactic| (
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← $hw:ident] <;> sl_simp <;>
-  first | assumption | (simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega)))
+  first | with_reducible assumption |
+    ((try simp only [List.length_append, List.length_cons, List.length_nil, List.length_set]); bv_omega)))
 
 omit G HG in
 theorem depth_pc {fc : FnCode} {pc k : Nat} (h : fc.depthAt pc = k) : pc < fc.len := by
@@ -395,6 +468,434 @@ theorem op_get_local {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 
   iframe Hv Hfr
   iapply slots_mv ?_ $$ Hsl
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+
+set_option maxHeartbeats 8000000 in
+/-- `POP` (`0x40004a90`). -/
+theorem op_pop {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
+    (hop : fi.fc.byte pc = Op.POP) :
+    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
+      WP (AExpr.run ⟨0x40004a90#64, y, g⟩) {{ Φ }} := by
+  iintro #HR IH Hs
+  unfold rsRes
+  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
+  obtain ⟨hls, hd, hsm, hm⟩ := hs
+  have hpc := depth_pc hd
+  have hw := wf_at hfx.wf hd
+  have hlen := hw.2.1
+  have hpop := hw.2.2.1
+  have hd1 := hw.2.2.2.2.1
+  have hnext := hw.2.2.2.2.2.2.2.2.2.2.1
+  simp only [FnCode.effect, hop, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL,
+    Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL,
+    Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM] at hlen hpop hd1 hnext
+  simp at hlen hpop hd1 hnext
+  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, #Hcs, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  obtain ⟨st, v, rfl⟩ := pop1 hpop
+  simp only [List.length_append, List.length_cons, List.length_nil] at h21 hm hnext hsm hpop
+  rw [← List.append_assoc]
+  ihave ⟨Hv, Ht, -⟩ := vstk_pop (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (by simp) $$ Hv
+  sl_step Hc
+  sl_step Hc
+  have hb : a + BitVec.ofNat 64 (8 * (ls.length + (st ++ [v]).length)) =
+      a + BitVec.ofNat 64 (8 * (ls.length + st.length)) + 8 := by
+    simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  ihave Hsl := slots_mv hb $$ Hsl
+  ihave Hsl := slots_give1 rfl $$ [Ht Hsl]
+  · iframe
+  sl_regs w hw
+  iapply run_adv (pc := pc) (ls := ls) (st := st) (n := n + 1) ?rs hg
+    (by rw [← hw]; sl_simp; exact h8) (by rw [hop]; decide)
+    (by rw [hop]; have := hfx.wf.2.1; show pc + 1 < 65536; omega) $$ HR IH
+  case rs => rs_close hw
+  unfold rsRes
+  rw [hop, show opSize Op.POP = 1 from rfl]
+  isplitr
+  · ipureintro; simp at hm hnext hsm ⊢
+    exact ⟨hls, by simpa using hnext, by omega, by omega⟩
+  iframe Hv Hfr Hsl
+
+set_option maxHeartbeats 8000000 in
+/-- `DUP` (`0x40004a98`). -/
+theorem op_dup {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
+    (hop : fi.fc.byte pc = Op.DUP) :
+    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
+      WP (AExpr.run ⟨0x40004a98#64, y, g⟩) {{ Φ }} := by
+  iintro #HR IH Hs
+  unfold rsRes
+  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
+  obtain ⟨hls, hd, hsm, hm⟩ := hs
+  have hpc := depth_pc hd
+  have hw := wf_at hfx.wf hd
+  have hlen := hw.2.1
+  have hpop := hw.2.2.1
+  have hd1 := hw.2.2.2.2.1
+  have hnext := hw.2.2.2.2.2.2.2.2.2.2.1
+  simp only [FnCode.effect, hop, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL,
+    Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL,
+    Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM] at hlen hpop hd1 hnext
+  simp at hlen hpop hd1 hnext
+  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, #Hcs, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by have := hfx.fits; omega⟩
+  have hu : ls.length + st.length - 1 < (ls ++ st).length := by simp; omega
+  ihave ⟨Ht, #Htv, Hvc⟩ := vstk_read (a := a) (ls ++ st) _ hu $$ Hv
+  ihave ⟨⟨%w, Hw⟩, Hsl⟩ := slots_succ.1 $$ Hsl
+  sl_step Hc with Ht
+  any_goals (have := hfx.al; bv_omega)
+  sl_step Hc
+  sl_step Hc with Hw
+  any_goals (have := hfx.al; bv_omega)
+  sl_step Hc
+  ihave Hv := Hvc $$ Ht
+  ihave Hv := vstk_push (a := a) (vs := ls ++ st) (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length)))
+    (by simp) $$ [Hv Hw]
+  · iframe Hv Hw; iexact Htv
+  sl_regs w hw
+  iapply run_adv (pc := pc) (ls := ls) (st := st ++ [(ls ++ st)[ls.length + st.length - 1]]) (n := n) ?rs hg
+    (by rw [← hw]; sl_simp; exact h8) (by rw [hop]; decide)
+    (by rw [hop]; have := hfx.wf.2.1; show pc + 1 < 65536; omega) $$ HR IH
+  case rs => rs_close hw
+  unfold rsRes
+  rw [hop, show opSize Op.DUP = 1 from rfl, ← List.append_assoc]
+  isplitr
+  · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
+    exact ⟨hls, by omega, by omega, by omega⟩
+  iframe Hv Hfr
+  iapply slots_mv ?_ $$ Hsl
+  simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+
+set_option maxHeartbeats 8000000 in
+/-- `DUP2` (`0x40004b60`). -/
+theorem op_dup2 {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
+    (hop : fi.fc.byte pc = Op.DUP2) :
+    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
+      WP (AExpr.run ⟨0x40004b60#64, y, g⟩) {{ Φ }} := by
+  iintro #HR IH Hs
+  unfold rsRes
+  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
+  obtain ⟨hls, hd, hsm, hm⟩ := hs
+  have hpc := depth_pc hd
+  have hw := wf_at hfx.wf hd
+  have hlen := hw.2.1
+  have hpop := hw.2.2.1
+  have hd1 := hw.2.2.2.2.1
+  have hnext := hw.2.2.2.2.2.2.2.2.2.2.1
+  simp only [FnCode.effect, hop, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL,
+    Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL,
+    Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM] at hlen hpop hd1 hnext
+  simp at hlen hpop hd1 hnext
+  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, #Hcs, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  obtain ⟨n, rfl⟩ : ∃ n', n = n' + 2 := ⟨n - 2, by have := hfx.fits; omega⟩
+  have hu1 : ls.length + st.length - 1 < (ls ++ st).length := by simp; omega
+  have hu2 : ls.length + st.length - 2 < (ls ++ st).length := by simp; omega
+  ihave ⟨Ht, #Htv, Hvc⟩ := vstk_read (a := a) (ls ++ st) _ hu1 $$ Hv
+  sl_step Hc with Ht
+  any_goals (have := hfx.al; bv_omega)
+  ihave Hv := Hvc $$ Ht
+  ihave ⟨Ht, #Huv, Hvc⟩ := vstk_read (a := a) (ls ++ st) _ hu2 $$ Hv
+  sl_step Hc with Ht
+  any_goals (have := hfx.al; bv_omega)
+  ihave Hv := Hvc $$ Ht
+  ihave ⟨⟨%w1, Hw1⟩, Hsl⟩ := slots_succ.1 $$ Hsl
+  ihave ⟨⟨%w2, Hw2⟩, Hsl⟩ := slots_succ.1 $$ Hsl
+  sl_step Hc
+  sl_step Hc with Hw2
+  any_goals (have := hfx.al; bv_omega)
+  sl_step Hc with Hw1
+  any_goals (have := hfx.al; bv_omega)
+  sl_step Hc
+  ihave Hv := vstk_push (a := a) (vs := ls ++ st) (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length)))
+    (by simp) $$ [Hv Hw1]
+  · iframe Hv Hw1; iexact Huv
+  ihave Hv := vstk_push (a := a) (vs := ls ++ st ++ [(ls ++ st)[ls.length + st.length - 2]])
+    (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length)) + 8) (by simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega) $$ [Hv Hw2]
+  · iframe Hv Hw2; iexact Htv
+  sl_regs w hw
+  iapply run_adv (pc := pc) (ls := ls) (st := st ++ [(ls ++ st)[ls.length + st.length - 2], (ls ++ st)[ls.length + st.length - 1]]) (n := n) ?rs hg
+    (by rw [← hw]; sl_simp; exact h8) (by rw [hop]; decide)
+    (by rw [hop]; have := hfx.wf.2.1; show pc + 1 < 65536; omega) $$ HR IH
+  case rs => rs_close hw
+  unfold rsRes
+  rw [hop, show opSize Op.DUP2 = 1 from rfl]
+  rw [show ∀ u v : BitVec 64, ls ++ (st ++ [u, v]) = ls ++ st ++ [u] ++ [v] by simp]
+  isplitr
+  · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
+    exact ⟨hls, by omega, by omega, by omega⟩
+  iframe Hv Hfr
+  iapply slots_mv ?_ $$ Hsl
+  simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+
+set_option maxHeartbeats 8000000 in
+/-- `SET_LOCAL` (`0x40004a70`). -/
+theorem op_set_local {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
+    (hop : fi.fc.byte pc = Op.SET_LOCAL) :
+    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
+      WP (AExpr.run ⟨0x40004a70#64, y, g⟩) {{ Φ }} := by
+  iintro #HR IH Hs
+  unfold rsRes
+  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
+  obtain ⟨hls, hd, hsm, hm⟩ := hs
+  have hpc := depth_pc hd
+  have hw := wf_at hfx.wf hd
+  have hlen := hw.2.1
+  have hpop := hw.2.2.1
+  have hd1 := hw.2.2.2.2.1
+  have hnext := hw.2.2.2.2.2.2.2.2.2.2.1
+  simp only [FnCode.effect, hop, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL,
+    Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL,
+    Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM] at hlen hpop hd1 hnext
+  simp at hlen hpop hd1 hnext
+  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, #Hcs, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  obtain ⟨st, v, rfl⟩ := pop1 hpop
+  simp only [List.length_append, List.length_cons, List.length_nil] at h21 hm hnext hsm hpop
+  have hidx : fi.fc.u16 (pc + 1) < fi.fc.nlocals := hw.2.2.2.2.2.2.2.1 (by rw [hop]; simp [Op.SET_LOCAL])
+  ihave #Hb1 := code_cell (i := pc + 1) (by omega) $$ Ho
+  ihave #Hb2 := code_cell (i := pc + 2) (by omega) $$ Ho
+  rw [← List.append_assoc]
+  ihave ⟨Hv, Ht, #Htv⟩ := vstk_pop (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (by simp) $$ Hv
+  have hu : fi.fc.u16 (pc + 1) < (ls ++ st).length := by simp; omega
+  ihave ⟨Hl, -, Hvc⟩ := vstk_get (ls ++ st) _ a hu $$ Hv
+  sl_step Hc with Hb2
+  sl_step Hc with Hb1
+  sl_step Hc with Ht
+  any_goals (have := hfx.al; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with Hl
+  case haa => rw [h9, u16_bv]; rfl
+  case hal => have := hfx.al; bv_omega
+  sl_step Hc
+  sl_step Hc
+  ihave Hv := Hvc $$ %v Hl Htv
+  rw [List.set_append_left _ _ (by omega)]
+  have hb : a + BitVec.ofNat 64 (8 * (ls.length + (st ++ [v]).length)) =
+      a + BitVec.ofNat 64 (8 * (ls.length + st.length)) + 8 := by
+    simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  ihave Hsl := slots_mv hb $$ Hsl
+  ihave Hsl := slots_give1 rfl $$ [Ht Hsl]
+  · iframe
+  sl_regs w hw
+  iapply run_adv (pc := pc) (ls := ls.set (fi.fc.u16 (pc + 1)) v) (st := st) (n := n + 1) ?rs hg
+    (by rw [← hw]; sl_simp; exact h8) (by rw [hop]; decide)
+    (by rw [hop]; have := hfx.wf.2.1; show pc + 3 < 65536; omega) $$ HR IH
+  case rs => rs_close hw
+  unfold rsRes
+  rw [hop, show opSize Op.SET_LOCAL = 3 from rfl]
+  isplitr
+  · ipureintro; simp only [List.length_set]
+    exact ⟨hls, by omega, by omega, by omega⟩
+  rw [List.length_set]
+  iframe Hv Hfr Hsl
+
+set_option maxHeartbeats 8000000 in
+/-- `CONST` (`0x40004aa8`). -/
+theorem op_const {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
+    (hop : fi.fc.byte pc = Op.CONST) :
+    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
+      WP (AExpr.run ⟨0x40004aa8#64, y, g⟩) {{ Φ }} := by
+  iintro #HR IH Hs
+  unfold rsRes
+  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
+  obtain ⟨hls, hd, hsm, hm⟩ := hs
+  have hpc := depth_pc hd
+  have hw := wf_at hfx.wf hd
+  have hlen := hw.2.1
+  have hpop := hw.2.2.1
+  have hd1 := hw.2.2.2.2.1
+  have hnext := hw.2.2.2.2.2.2.2.2.2.2.1
+  simp only [FnCode.effect, hop, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL,
+    Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL,
+    Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM] at hlen hpop hd1 hnext
+  simp at hlen hpop hd1 hnext
+  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, #Hcs, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by have := hfx.fits; omega⟩
+  have hidx : fi.fc.u16 (pc + 1) < fi.consts.length := by
+    rw [hfx.ncs]; exact hw.2.2.2.2.2.2.1 (by rw [hop])
+  ihave #Hb1 := code_cell (i := pc + 1) (by omega) $$ Ho
+  ihave #Hb2 := code_cell (i := pc + 2) (by omega) $$ Ho
+  ihave ⟨#Hcp, #Hk⟩ := const_cell hidx $$ Ho
+  ihave #Hkv := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hidx)) $$ Hcs
+  ihave ⟨⟨%w, Hw⟩, Hsl⟩ := slots_succ.1 $$ Hsl
+  sl_step Hc with Hb2
+  sl_step Hc with Hb1
+  ihave %hfn := objAt_fn $$ Ho
+  ihave %hpa := objAt_al $$ Ho
+  sl_step Hc with Hcp
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with Hk
+  case haa => rw [u16_bv]; rfl
+  sl_step Hc
+  sl_step Hc with Hw
+  any_goals (have := hfx.al; bv_omega)
+  sl_step Hc
+  ihave Hv := vstk_push (a := a) (vs := ls ++ st) (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length)))
+    (by simp) $$ [Hv Hw]
+  · iframe Hv Hw; iexact Hkv
+  sl_regs w hw
+  iapply run_adv (pc := pc) (ls := ls) (st := st ++ [fi.consts[fi.fc.u16 (pc + 1)]]) (n := n) ?rs hg
+    (by rw [← hw]; sl_simp; exact h8) (by rw [hop]; decide)
+    (by rw [hop]; have := hfx.wf.2.1; show pc + 3 < 65536; omega) $$ HR IH
+  case rs => rs_close hw
+  unfold rsRes
+  rw [hop, show opSize Op.CONST = 3 from rfl]
+  rw [← List.append_assoc]
+  isplitr
+  · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
+    exact ⟨hls, by omega, by omega, by omega⟩
+  iframe Hv Hfr
+  iapply slots_mv ?_ $$ Hsl
+  simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+
+set_option maxHeartbeats 8000000 in
+/-- `GET_GLOBAL` (`0x40004b08`). -/
+theorem op_get_global {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
+    (hop : fi.fc.byte pc = Op.GET_GLOBAL) :
+    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
+      WP (AExpr.run ⟨0x40004b08#64, y, g⟩) {{ Φ }} := by
+  iintro #HR IH Hs
+  unfold rsRes
+  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
+  obtain ⟨hls, hd, hsm, hm⟩ := hs
+  have hpc := depth_pc hd
+  have hw := wf_at hfx.wf hd
+  have hlen := hw.2.1
+  have hpop := hw.2.2.1
+  have hd1 := hw.2.2.2.2.1
+  have hnext := hw.2.2.2.2.2.2.2.2.2.2.1
+  simp only [FnCode.effect, hop, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL,
+    Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL,
+    Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM] at hlen hpop hd1 hnext
+  simp at hlen hpop hd1 hnext
+  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, #Hcs, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by have := hfx.fits; omega⟩
+  have hidx : fi.fc.u16 (pc + 1) < 4096 := hw.2.2.2.2.2.2.2.2.1 (by rw [hop]; simp [Op.GET_GLOBAL])
+  ihave #Hb1 := code_cell (i := pc + 1) (by omega) $$ Ho
+  ihave #Hb2 := code_cell (i := pc + 2) (by omega) $$ Ho
+  ihave ⟨HG, Hfr⟩ := rsFr_globals $$ Hfr
+  ihave ⟨%v, Hg, #Hgv, Hgc⟩ := globals_get hidx $$ HG
+  ihave ⟨⟨%w, Hw⟩, Hsl⟩ := slots_succ.1 $$ Hsl
+  sl_step Hc with Hb2
+  sl_step Hc with Hb1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with Hg
+  case haa => rw [u16_bv]; rfl
+  sl_step Hc with Hw
+  any_goals (have := hfx.al; bv_omega)
+  sl_step Hc
+  ihave HG := Hgc $$ Hg
+  ihave Hfr := Hfr $$ HG
+  ihave Hv := vstk_push (a := a) (vs := ls ++ st) (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length)))
+    (by simp) $$ [Hv Hw]
+  · iframe Hv Hw; iexact Hgv
+  sl_regs w hw
+  iapply run_adv (pc := pc) (ls := ls) (st := st ++ [v]) (n := n) ?rs hg
+    (by rw [← hw]; sl_simp; exact h8) (by rw [hop]; decide)
+    (by rw [hop]; have := hfx.wf.2.1; show pc + 3 < 65536; omega) $$ HR IH
+  case rs => rs_close hw
+  unfold rsRes
+  rw [hop, show opSize Op.GET_GLOBAL = 3 from rfl]
+  rw [← List.append_assoc]
+  isplitr
+  · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
+    exact ⟨hls, by omega, by omega, by omega⟩
+  iframe Hv Hfr
+  iapply slots_mv ?_ $$ Hsl
+  simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+
+set_option maxHeartbeats 8000000 in
+/-- `SET_GLOBAL` (`0x40004b78`). -/
+theorem op_set_global {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
+    (hop : fi.fc.byte pc = Op.SET_GLOBAL) :
+    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
+      WP (AExpr.run ⟨0x40004b78#64, y, g⟩) {{ Φ }} := by
+  iintro #HR IH Hs
+  unfold rsRes
+  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
+  obtain ⟨hls, hd, hsm, hm⟩ := hs
+  have hpc := depth_pc hd
+  have hw := wf_at hfx.wf hd
+  have hlen := hw.2.1
+  have hpop := hw.2.2.1
+  have hd1 := hw.2.2.2.2.1
+  have hnext := hw.2.2.2.2.2.2.2.2.2.2.1
+  simp only [FnCode.effect, hop, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL,
+    Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL,
+    Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM] at hlen hpop hd1 hnext
+  simp at hlen hpop hd1 hnext
+  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, #Hcs, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  obtain ⟨st, v, rfl⟩ := pop1 hpop
+  simp only [List.length_append, List.length_cons, List.length_nil] at h21 hm hnext hsm hpop
+  have hidx : fi.fc.u16 (pc + 1) < 4096 := hw.2.2.2.2.2.2.2.2.1 (by rw [hop]; simp [Op.SET_GLOBAL])
+  ihave #Hb1 := code_cell (i := pc + 1) (by omega) $$ Ho
+  ihave #Hb2 := code_cell (i := pc + 2) (by omega) $$ Ho
+  rw [← List.append_assoc]
+  ihave ⟨Hv, Ht, #Htv⟩ := vstk_pop (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (by simp) $$ Hv
+  ihave ⟨HG, Hfr⟩ := rsFr_globals $$ Hfr
+  ihave ⟨%u, Hg, Hgc⟩ := globals_put hidx $$ HG
+  sl_step Hc with Hb2
+  sl_step Hc with Hb1
+  sl_step Hc with Ht
+  any_goals (have := hfx.al; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with Hg
+  case haa => rw [u16_bv]; rfl
+  sl_step Hc
+  sl_step Hc
+  ihave HG := Hgc $$ %v Hg Htv
+  ihave Hfr := Hfr $$ HG
+  have hb : a + BitVec.ofNat 64 (8 * (ls.length + (st ++ [v]).length)) =
+      a + BitVec.ofNat 64 (8 * (ls.length + st.length)) + 8 := by
+    simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  ihave Hsl := slots_mv hb $$ Hsl
+  ihave Hsl := slots_give1 rfl $$ [Ht Hsl]
+  · iframe
+  sl_regs w hw
+  iapply run_adv (pc := pc) (ls := ls) (st := st) (n := n + 1) ?rs hg
+    (by rw [← hw]; sl_simp; exact h8) (by rw [hop]; decide)
+    (by rw [hop]; have := hfx.wf.2.1; show pc + 3 < 65536; omega) $$ HR IH
+  case rs => rs_close hw
+  unfold rsRes
+  rw [hop, show opSize Op.SET_GLOBAL = 3 from rfl]
+  isplitr
+  · ipureintro
+    exact ⟨hls, by omega, by omega, by omega⟩
+  iframe Hv Hfr Hsl
 
 end run
 end JuicySteak.Sep

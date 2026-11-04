@@ -131,7 +131,7 @@ def halfsBytes (hs : List (BitVec 16)) : List Byte := hs.flatMap (bytesOf 2)
 depths and jump-target flags. -/
 def fnRo (p : Addr) (fi : FnInfo) : IP := iprop(
   ⌜fi.fc.CodeWF ∧ fi.nparams ≤ fi.fc.nlocals ∧ fi.consts.length = fi.fc.nconsts ∧
-    fi.tgts.length = fi.fc.len⌝ ∗
+    fi.tgts.length = fi.fc.len ∧ fi.constsP.toNat % 8 = 0 ∧ fi.depthP.toNat % 2 = 0⌝ ∗
   ptsN (p + 16#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.nparams) ∗
   ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.nlocals) ∗
   ptsN (p + 24#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.maxStack) ∗
