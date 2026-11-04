@@ -327,7 +327,8 @@ macro "jif_jmp" : tactic => `(tactic| (
   iapply IH $$ %w %f1 %(fi.fc.u16 (pc + 1)) %ls %st %(n + 1) [] [Hv Hsl Hfr]
   · ipureintro
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, hg.trans hf1.fkeep⟩ <;>
-      rw [← hw] <;> sl_simp <;> try with_reducible assumption
+      rw [← hw] <;> first | (guard_target =~ Clobbers _ _ _; lclob (by assumption); done) | sl_simp <;>
+      try with_reducible assumption
     rw [u16_v]; try rfl
   unfold rsRes; iframe Hv Hsl Hfr; ipureintro
   exact ⟨hls, by rw [hjmp]; try simp, by omega, by omega⟩))

@@ -132,7 +132,8 @@ theorem op_newarr {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
   iapply run_adv (pc := pc) (ls := ls) (st := s ++ [x1 10]) (n := n') ?rs hg
     (by rw [← hw]; sl_simp; exact k8) (by omega) (by rw [hsz]; have := hfx.wf.2.1; omega) $$ HR IH
   case rs =>
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← hw] <;> sl_simp <;>
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← hw] <;>
+      first | (guard_target =~ Clobbers _ _ _; lclob (by assumption); done) | sl_simp <;>
       first | with_reducible assumption | skip
     rw [hy10, List.length_append, List.length_singleton,
       show 8 * (ls.length + (s.length + 1)) = 8 * (ls.length + s.length) + 8 by omega,

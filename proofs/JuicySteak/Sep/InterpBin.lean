@@ -25,7 +25,7 @@ omit G HG in
 theorem RS.clob {y y' : Nat → BitVec 64} {pc sl : Nat} (h : RS x y fi p a pc sl)
     (hc : Clobbers y y' (1 :: callerSaved)) : RS x y' fi p a pc sl := by
   obtain ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, h4.trans (hc.mono fun _ => lr_of_cs), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (rw [hc _ (by decide)]; assumption)
 
 omit G HG in

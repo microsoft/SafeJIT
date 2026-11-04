@@ -134,11 +134,29 @@ def vcSaved (s : Addr) (x : Nat → BitVec 64) : IP := iprop(
   ptsN (s + 136) (.own 1) rwPerm 8 (x 9) ∗ ptsN (s + 144) (.own 1) rwPerm 8 (x 8) ∗
   ptsN (s + 152) (.own 1) rwPerm 8 (x 1))
 
+/-- The registers the interpreter loop may change: all but `tp` (and the indices past `x31`). -/
+def loopRegs : List Nat :=
+  [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+    27, 28, 29, 30, 31]
+
+omit G HG in
+theorem mem_lr {j : Nat} (h1 : j < 32) (h2 : j ≠ 4) : j ∈ loopRegs := by
+  simp only [loopRegs, List.mem_cons, List.not_mem_nil, _root_.or_false]; omega
+
+omit G HG in
+theorem lr_of_cs {j : Nat} (h : j ∈ 1 :: callerSaved) : j ∈ loopRegs := by
+  simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h
+  exact mem_lr (by omega) (by omega)
+
+/-- `Clobbers x (updX … y …) loopRegs` from `Clobbers x y loopRegs`. -/
+macro "lclob " h:term : tactic =>
+  `(tactic| repeat' (first | refine clob_upd ?_ (mem_lr (by decide) (by decide)) | exact $h))
+
 /-- The registers of the interpreter loop at `pc`, with `sl` values on the VM stack. -/
 structure RS (x y : Nat → BitVec 64) (fi : FnInfo) (p a : Addr) (pc sl : Nat) : Prop where
   h0 : y 0 = 0
   h3 : y 3 = gpAddr
-  h4 : y 4 = x 4
+  h4 : Clobbers x y loopRegs
   h2 : y 2 = x 2 - 160
   h9 : y 9 = a
   h19 : y 19 = optA
@@ -154,7 +172,7 @@ structure RS (x y : Nat → BitVec 64) (fi : FnInfo) (p a : Addr) (pc sl : Nat) 
 /-- The interpreter loop's resources besides the VM stack. -/
 def rsFr (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p a : Addr) : IP := iprop(
   slots (x 2 - 160) 2 ∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p ∗ ptsN (x 2 - 136) (.own 1) rwPerm 8 a ∗
-  word8 (x 2 - 128) ∗ word8 (x 2 - 120) ∗ vcSaved (x 2 - 160) x ∗
+  word8 (x 2 - 128) ∗ slots (x 2 - 120) 2 ∗ vcSaved (x 2 - 160) x ∗
   slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) ∗ vmWorld nj (d + 1) ∗
   vcK x f nj d m Φ)
 
@@ -305,7 +323,8 @@ theorem run_adv {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   iapply IH $$ %w %g %(pc + opSize (fi.fc.byte pc)) %ls %st %n [] Hs
   ipureintro
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, hg⟩
-  all_goals subst hw; sl_simp
+  all_goals subst hw
+  all_goals first | (guard_target =~ Clobbers _ _ _; lclob h4; done) | sl_simp
   all_goals try assumption
   rw [h22]
   have hk : opArgTbl (fi.fc.byte pc) = BitVec.ofNat 32 (opArgBytes (fi.fc.byte pc)) := rfl
@@ -397,7 +416,8 @@ structure DS (x y : Nat → BitVec 64) (fi : FnInfo) (p a : Addr) (pc sl : Nat) 
 
 /-- Close an `RS` goal after a handler's steps. -/
 macro "rs_close " hw:ident : tactic => `(tactic| (
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← $hw:ident] <;> sl_simp <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← $hw:ident] <;>
+  first | (guard_target =~ Clobbers _ _ _; lclob (by assumption); done) | sl_simp <;>
   first | with_reducible assumption |
     ((try simp only [List.length_append, List.length_cons, List.length_nil, List.length_set]); bv_omega)))
 
