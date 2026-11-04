@@ -1,0 +1,145 @@
+import JuicySteak.Jit.Encode
+import JuicySteak.Proc.DecodeEnc
+import JuicySteak.Sep.Tactic
+
+/-!
+# Executing JIT code
+
+`codeAt B C` owns the words `C` of JIT code at `B` (persistently, executable). The rules
+`wp_jit_none`, `wp_jit_load` and `wp_jit_store` execute the instruction at `B + 4n`, and the
+tactic `jit_step` applies them (cf. `sl_step` for `.text`).
+-/
+
+namespace JuicySteak.Jit
+open JuicySteak.Proc JuicySteak.Sep
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+/-- The address of the instruction `n` of code at `B`. -/
+abbrev ipc (B : Addr) (n : Nat) : Addr := B + BitVec.ofNat 64 (4 * n)
+
+theorem ipc_succ (B : Addr) (n : Nat) : ipc B n + 4#64 = ipc B (n + 1) := by
+  simp only [ipc, BitVec.add_assoc]; congr 1
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+
+@[simp] theorem ipc_add4 (B : Addr) (n : Nat) : ipc B n + 4 = ipc B (n + 1) := ipc_succ B n
+
+@[simp] theorem zero_add64 (a : BitVec 64) : 0 + a = a := BitVec.zero_add a
+
+theorem ipc_add (B : Addr) (n k : Nat) : ipc B n + BitVec.ofNat 64 (4 * k) = ipc B (n + k) := by
+  simp only [ipc, BitVec.add_assoc]; congr 1
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+
+/-- A branch/jump by `(t - n) * 4` bytes from instruction `n` lands at instruction `t`. -/
+theorem ipc_off (B : Addr) (n t : Nat) :
+    ipc B n + BitVec.ofInt 64 (((t : Int) - n) * 4) = ipc B t := by
+  simp only [ipc, BitVec.add_assoc]; congr 1
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofInt]
+  omega
+
+/-- The branch offset field of `brInstr … off`, for even `off` in range. -/
+theorem brOff (off : Int) (h1 : -4096 ≤ off) (h2 : off < 4096) (h3 : off % 2 = 0) :
+    let b := BitVec.ofInt 13 off
+    ((b.extractLsb' 12 1 ++ b.extractLsb' 11 1 ++ b.extractLsb' 5 6 ++ b.extractLsb' 1 4 ++ 0#1).signExtend 64) =
+      BitVec.ofInt 64 off := by
+  intro b
+  have : b.signExtend 64 = BitVec.ofInt 64 off := by
+    apply BitVec.eq_of_toInt_eq
+    rw [BitVec.toInt_signExtend_of_le (by omega), BitVec.toInt_ofInt, BitVec.toInt_ofInt]
+    simp only [Int.bmod, Nat.reducePow]; split <;> split <;> omega
+  rw [← this]
+  have h0 : b.extractLsb' 0 1 = 0 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [show (0 : BitVec 1).toNat = 0 from rfl]
+    simp only [b, BitVec.extractLsb'_toNat, BitVec.toNat_ofInt, Nat.shiftRight_zero]
+    omega
+  revert h0; generalize b = c; intro h0; bv_decide
+
+/-- The jump offset field of `jalInstr … off`, for even `off` in range. -/
+theorem jOff (off : Int) (h1 : -(2 ^ 20) ≤ off) (h2 : off < 2 ^ 20) (h3 : off % 2 = 0) :
+    let b := BitVec.ofInt 21 off
+    ((b.extractLsb' 20 1 ++ b.extractLsb' 12 8 ++ b.extractLsb' 11 1 ++ b.extractLsb' 1 10 ++ 0#1).signExtend 64) =
+      BitVec.ofInt 64 off := by
+  intro b
+  have : b.signExtend 64 = BitVec.ofInt 64 off := by
+    apply BitVec.eq_of_toInt_eq
+    rw [BitVec.toInt_signExtend_of_le (by omega), BitVec.toInt_ofInt, BitVec.toInt_ofInt]
+    simp only [Int.bmod, Nat.reducePow]; split <;> split <;> omega
+  rw [← this]
+  have h0 : b.extractLsb' 0 1 = 0 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [show (0 : BitVec 1).toNat = 0 from rfl]
+    simp only [b, BitVec.extractLsb'_toNat, BitVec.toNat_ofInt, Nat.shiftRight_zero]
+    omega
+  revert h0; generalize b = c; intro h0; bv_decide
+
+variable [G : JuicyGS]
+
+/-- The JIT code `C` at `B`: every word is an executable `instrAt`. -/
+def codeAt (B : Addr) (C : List W) : IP :=
+  iprop(⌜∀ n < C.length, TextPC (ipc B n)⌝ ∗ □ ∀ n w, ⌜C[n]? = some w⌝ → instrAt (ipc B n) w)
+
+instance {B C} : Persistent (codeAt (G := G) B C) := by unfold codeAt; infer_instance
+
+theorem codeAt_at {B : Addr} {C : List W} {n : Nat} {w : W} (h : C[n]? = some w) :
+    codeAt (G := G) B C ⊢ ⌜TextPC (ipc B n)⌝ ∗ instrAt (ipc B n) w := by
+  unfold codeAt
+  iintro ⟨%ht, #H⟩
+  isplitl
+  · ipureintro; exact ht n (List.getElem?_eq_some_iff.1 h).1
+  · iapply H; ipureintro; exact h
+
+theorem wp_jit_none {E : CoPset} {B : Addr} {C : List W} {n : Nat} {i : Instr} {r : ARegs}
+    {Φ : Byte → IP} (hC : C[n]? = some i.encode) (hpc : r.pc = ipc B n)
+    (hd : Instr.decode i.encode = some i) (ha : i.access r = .none) :
+    ⊢ codeAt B C -∗
+      ▷ (∀ fl m, WP (AExpr.run (i.next (r.st m) fl).regs) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc H
+  ihave ⟨%ht, Hi⟩ := codeAt_at hC $$ Hc
+  rw [← hpc] at ht ⊢
+  iapply (wp_none ha ht hd) $$ Hi H
+
+/-- A step of an instruction that only writes registers. -/
+theorem wp_jit_reg {E : CoPset} {B : Addr} {C : List W} {n : Nat} {i : Instr} {r : ARegs}
+    {x' : Nat → BitVec 64} {Φ : Byte → IP} (hC : C[n]? = some i.encode) (hpc : r.pc = ipc B n)
+    (hd : Instr.decode i.encode = some i) (ha : i.access r = .none)
+    (hn : ∀ m fl, (i.next (r.st m) fl).regs = ⟨ipc B (n + 1), x', r.f⟩) :
+    ⊢ codeAt B C -∗
+      ▷ WP (AExpr.run ⟨ipc B (n + 1), x', r.f⟩) @ Stuckness.NotStuck; E {{ Φ }} -∗
+      WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc H
+  iapply (wp_jit_none hC hpc hd ha) $$ Hc
+  iintro !> %fl %m
+  rw [hn]; iexact H
+
+theorem wp_jit_load {E : CoPset} {B : Addr} {C : List W} {n : Nat} {i : Instr} {r : ARegs}
+    {a' a : Addr} {k : Nat} {dq : DFrac} {p : Perm} {w : BitVec (8 * k)} {Φ : Byte → IP}
+    (hC : C[n]? = some i.encode) (hpc : r.pc = ipc B n) (hd : Instr.decode i.encode = some i)
+    (ha : i.access r = .load a' k) (haa : a' = a) (hn : k = 1 ∨ k = 2 ∨ k = 4 ∨ k = 8)
+    (hal : a.toNat % k = 0) (hpr : p.r = true) :
+    ⊢ codeAt B C -∗ ptsN a dq p k w -∗
+      ▷ (ptsN a dq p k w -∗ ∀ fl m, ⌜m.mem.load a' k = some w⌝ -∗
+        WP (AExpr.run (i.next (r.st m) fl).regs) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  subst haa
+  iintro #Hc Hp H
+  ihave ⟨%ht, Hi⟩ := codeAt_at hC $$ Hc
+  rw [← hpc] at ht ⊢
+  iapply (wp_load ha hn hal hpr ht hd) $$ Hi Hp H
+
+theorem wp_jit_store {E : CoPset} {B : Addr} {C : List W} {n : Nat} {i : Instr} {r : ARegs}
+    {a' a : Addr} {k : Nat} {p : Perm} {w w' : BitVec (8 * k)} {Φ : Byte → IP}
+    (hC : C[n]? = some i.encode) (hpc : r.pc = ipc B n) (hd : Instr.decode i.encode = some i)
+    (ha : i.access r = .store a' k w') (haa : a' = a) (hn : k = 1 ∨ k = 2 ∨ k = 4 ∨ k = 8)
+    (hal : a.toNat % k = 0) (hpr : p.r = true) (hpw : p.w = true) :
+    ⊢ codeAt B C -∗ ptsN a (.own 1) p k w -∗
+      ▷ (ptsN a (.own 1) p k w' -∗ WP (AExpr.run ⟨r.pc + 4, r.x, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  subst haa
+  iintro #Hc Hp H
+  ihave ⟨%ht, Hi⟩ := codeAt_at hC $$ Hc
+  rw [← hpc] at ht ⊢
+  iapply (wp_store ha hn hal hpr hpw ht hd) $$ Hi Hp H
+
+end JuicySteak.Jit
