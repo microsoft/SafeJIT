@@ -24,7 +24,7 @@ theorem exec_bind {α β} (m : JM α) (f : α → JM β) (i : JIn) (s : JS) :
 
 /-- The snapshot of `s` with its first `n` pc map entries. -/
 def snap (s : JS) (n : Nat) : Snap :=
-  ⟨s.buf, s.pcMap.take n, s.pcMap.length, s.deoptExit, s.epilogue, s.fix, s.failed⟩
+  ⟨s.buf, s.pcMap.take n, s.pcMap.length, s.deoptExit, s.epilogue, s.fix, s.failed, []⟩
 
 theorem pfx_snap (s : JS) (n : Nat) (h : FixW s) : Pfx (snap s n) s :=
   ⟨List.prefix_refl _, List.take_prefix _ _, rfl, rfl, rfl, List.prefix_refl _, ⟨h.1, h.2.1,
@@ -122,10 +122,10 @@ theorem postStub_spec (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
   have hl : (preInsn pc i s).pcMap.length = s.pcMap.length := by
     simp only [preInsn]; split <;> simp [faState]
   have h0 : Pre (snap (preInsn pc i s) (pc + 1)) (preInsn pc i s) :=
-    ⟨pfx_snap _ _ (by show FixC 0 0 _ _; rw [hf, hb]; exact hw), by simp [preInsn]⟩
+    ⟨pfx_snap _ _ (by show FixC 0 0 _ _; rw [hf, hb]; exact hw), by simp [snap], by simp [preInsn]⟩
   have h1 := triple_exec (genInsn_spec pc (i.fc.byte pc) (i.fc.depthAt pc) _
     (by simp [snap]; omega)) i _ h0
-  have h2 := triple_exec (genStub_spec pc _) i _ h1
+  have h2 := triple_exec (genStub_spec pc _ rfl) i _ h1
   obtain ⟨⟨hB, hP, hL, -, -, hF, hC⟩, -⟩ := h2
   simp only [snap, hf, hb] at hB hF hC
   exact ⟨hB, hL.trans hl, take_of_prefix hP (hL.trans rfl), hF, hC.1⟩
@@ -195,22 +195,23 @@ namespace JuicySteak.Jit
   | cons r rs ih => mvcgen [restoreRegs, ih]
 
 /-- A snapshot that only records the `pcMap` (and the exits). -/
-def snap0 (s : JS) : Snap := ⟨[], s.pcMap, s.pcMap.length, s.deoptExit, s.epilogue, [], false⟩
+def snap0 (s : JS) : Snap := ⟨[], s.pcMap, s.pcMap.length, s.deoptExit, s.epilogue, [], false, []⟩
 
-theorem pre_snap0 (s : JS) (h : FixW s) : Pre (snap0 s) s := by
+theorem pre_snap0 (s : JS) (h : FixW s ∧ ∀ g ∈ s.guards, g < s.buf.length) : Pre (snap0 s) s := by
   simpa [Pre, Pfx, snap0, List.nil_prefix] using h
 
 @[simp] theorem pre_snap0_iff (s0 s : JS) :
     Pre (snap0 s0) s ↔ s.pcMap = s0.pcMap ∧ s.deoptExit = s0.deoptExit ∧ s.epilogue = s0.epilogue ∧
-      FixW s := by
+      (FixW s ∧ ∀ g ∈ s.guards, g < s.buf.length) := by
   simp only [Pre, Pfx, snap0, List.nil_prefix, List.length_nil, Nat.zero_le, implies_true,
-    and_true, true_and, Bool.false_eq_true, false_implies]
+    and_true, true_and, Bool.false_eq_true, false_implies, List.drop_zero]
   constructor
-  · rintro ⟨h1, h2, h3, h4⟩; exact ⟨(h1.eq_of_length h2.symm).symm, h3, h4⟩
-  · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1 ▸ List.prefix_refl _, by rw [h1], h2, h3, h4⟩
+  · rintro ⟨⟨h1, h2, h3, h4, h5⟩, h6⟩; exact ⟨(h1.eq_of_length h2.symm).symm, h3, h4, h5, h6⟩
+  · rintro ⟨h1, h2, h3, h4, h5⟩; exact ⟨⟨h1 ▸ List.prefix_refl _, by rw [h1], h2, h3, h4⟩, h5⟩
 
 theorem genPrologue_pcMap (P : List Int) :
-    ⦃fun _ s => ⌜s.pcMap = P ∧ FixW s⌝⦄ genPrologue ⦃⇓ _ _ s => ⌜s.pcMap = P ∧ FixW s⌝⦄ := by
+    ⦃fun _ s => ⌜s.pcMap = P ∧ (FixW s ∧ ∀ g ∈ s.guards, g < s.buf.length)⌝⦄ genPrologue
+    ⦃⇓ _ _ s => ⌜s.pcMap = P ∧ (FixW s ∧ ∀ g ∈ s.guards, g < s.buf.length)⌝⦄ := by
   mvcgen [genPrologue]
   all_goals first
     | exact pre_snap0 _ ‹_ ∧ _›.2
@@ -235,7 +236,8 @@ theorem compile_eq (i : JIn) : compile i = (exec (genFixups (loopEnd i).fix) i (
 
 theorem startState_pcMap (i : JIn) :
     (startState i).pcMap = List.replicate i.fc.len 0 ∧ FixW (startState i) :=
-  triple_exec (genPrologue_pcMap _) i _ ⟨rfl, by simp [faState, initState, FixC]⟩
+  have h := triple_exec (genPrologue_pcMap _) i _ ⟨rfl, by simp [faState, initState, FixC]⟩
+  ⟨h.1, h.2.1⟩
 
 /-- The (pc, state) pairs the main loop goes through: `traj i n` is the state after `n` steps
 (it stays put once `pc` is past the end). -/

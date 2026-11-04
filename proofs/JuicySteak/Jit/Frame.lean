@@ -33,6 +33,8 @@ structure Snap where
   F : List (Nat × Nat)
   /-- whether compilation had failed (failure is sticky) -/
   fl : Bool
+  /-- the pending guards that may lie inside the frozen code -/
+  G : List Nat
 
 /-- The jumps `F` to bytecode pcs are at increasing positions in the code (of length `L`), and
 those after the first `j` are at or after `n`. -/
@@ -52,8 +54,10 @@ def Pfx (σ : Snap) (s : JS) : Prop :=
     s.epilogue = σ.epilogue ∧ σ.F <+: s.fix ∧ FixC σ.B0.length σ.F.length s.fix s.buf.length ∧
     (σ.fl = true → s.failed = true)
 
-/-- … and every pending guard is past the frozen code. -/
-def Pre (σ : Snap) (s : JS) : Prop := Pfx σ s ∧ ∀ g ∈ s.guards, σ.B0.length ≤ g
+/-- … and the pending guards are `σ.G` followed by guards past the frozen code. -/
+def Pre (σ : Snap) (s : JS) : Prop :=
+  Pfx σ s ∧ σ.G <+: s.guards ∧ (∀ g ∈ s.guards.drop σ.G.length, σ.B0.length ≤ g) ∧
+    ∀ g ∈ s.guards, g < s.buf.length
 
 theorem prefix_set {α} {B l : List α} {i : Nat} {x : α} (h : B <+: l) (hi : B.length ≤ i) :
     B <+: l.set i x := by
@@ -103,10 +107,14 @@ theorem Pfx.jump {σ : Snap} {s : JS} {t : Nat} {w : W} (h : Pfx σ s) :
     · exact h9 f hf
     · exact h1.length_le
 
+theorem Pre.put {σ : Snap} {s : JS} {w : W} (h : Pre σ s) : Pre σ { s with buf := s.buf ++ [w] } :=
+  ⟨h.1.put, h.2.1, h.2.2.1, fun g hg => by
+    simp only [List.length_append, List.length_singleton]; exact Nat.lt_succ_of_lt (h.2.2.2 g hg)⟩
+
 @[spec] theorem put_spec (w : W) (σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (put w : JM Unit) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
   mvcgen [put]
-  all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_snoc])
+  exact Pre.put ‹_›
 
 @[spec] theorem fail_spec (σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (fail : JM Unit) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
@@ -120,10 +128,11 @@ theorem Pfx.jump {σ : Snap} {s : JS} {t : Nat} {w : W} (h : Pfx σ s) :
   all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_set])
 
 @[spec] theorem branchFwd_spec (f a b σ) :
-    ⦃fun _ s => ⌜Pre σ s⌝⦄ (branchFwd f a b) ⦃⇓ g _ s => ⌜Pre σ s ∧ σ.B0.length ≤ g⌝⦄ := by
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (branchFwd f a b) ⦃⇓ g _ s => ⌜Pre σ s ∧ σ.B0.length ≤ g ∧ g < s.buf.length⌝⦄ := by
   simp only [branchFwd, put]
   mvcgen [len]
-  all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_snoc]; exact List.IsPrefix.length_le ‹Pre σ _›.1.1)
+  have h := ‹Pre σ _›
+  refine ⟨h.put, ?_, ?_⟩ <;> simp +zetaDelta [h.1.1.length_le]
 
 
 attribute [spec] ADD SUB SLT SLTU XOR OR AND MUL DIV REM ADDW SUBW SLLW SRLW SRAW ADDI SLTIU XORI ANDI SLLI SRLI ADDIW LD LWU SD SW LUI JALR SEXT_W FADD_D FSUB_D FMUL_D FDIV_D FNEG_D FLE_D FLT_D FEQ_D FCVT_D_W FMV_X_D FMV_D_X len stackOff stypeAt
@@ -158,17 +167,22 @@ theorem Pfx.setPcMap {σ : Snap} {s : JS} {j : Nat} {v : Int} (hp : Pfx σ s) (h
     ⦃fun _ s => ⌜Pre σ s⌝⦄ jumpFwd ⦃⇓ g _ s => ⌜Pre σ s ∧ σ.B0.length ≤ g⌝⦄ := by
   simp only [jumpFwd, put]
   mvcgen [len]
-  all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_snoc]; exact List.IsPrefix.length_le ‹Pre σ _›.1.1)
+  have h := ‹Pre σ _›
+  refine ⟨h.put, ?_⟩; simp +zetaDelta [h.1.1.length_le]
 @[spec] theorem jumpBack_spec (t σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (jumpBack t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
   simp only [jumpBack, put]
   mvcgen [len]
-  all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_snoc]; try exact List.IsPrefix.length_le ‹Pre σ _›.1.1)
+  all_goals first
+    | exact Pre.put ‹_›
+    | (have h := ‹Pre σ _›; simp +zetaDelta [h.1.1.length_le])
 @[spec] theorem jumpToPc_spec (t σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (jumpToPc t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
   simp only [jumpToPc, put]
   mvcgen [len]
-  rename_i h _ _; exact ⟨h.1.jump, h.2⟩
+  have h := ‹Pre σ _›
+  exact ⟨h.1.jump, h.2.1, h.2.2.1, fun g hg => by
+    exact Nat.lt_of_lt_of_le (h.2.2.2 g hg) (by simp +zetaDelta)⟩
 @[spec] theorem jumpToPcUnless_spec (f a b t σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (jumpToPcUnless f a b t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
   mvcgen [jumpToPcUnless] <;> simp_all
@@ -176,6 +190,18 @@ theorem Pfx.setPcMap {σ : Snap} {s : JS} {j : Nat} {v : Int} (hp : Pfx σ s) (h
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (deoptIf f a b) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
   mvcgen [deoptIf]
   all_goals (simp_all +zetaDelta [Pre, Pfx]; try (rintro g (h | rfl) <;> simp_all))
+  rename_i h1
+  refine ⟨h1.1.2.1.trans (List.prefix_append _ _), ?_, ?_⟩
+  · intro g hg
+    rw [List.drop_append_of_le_length h1.1.2.1.length_le] at hg
+    simp only [List.mem_append, List.mem_singleton] at hg
+    rcases hg with hg | rfl
+    · exact h1.1.2.2.1 g hg
+    · exact h1.2.1
+  · intro g hg
+    rcases hg with hg | rfl
+    · exact h1.1.2.2.2 g hg
+    · exact h1.2.2
 @[spec] theorem callHelper_spec (h σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (callHelper h) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [callHelper] <;> simp_all
 @[spec] theorem loadStack_spec (r k σ) :
@@ -229,7 +255,7 @@ set_option maxRecDepth 10000 in
     simp only [List.mem_cons, forall_eq_or_imp] at h
     mvcgen [patchAll, ih] <;> simp_all
 
-@[spec] theorem genStub_spec (pc σ) :
+@[spec] theorem genStub_spec (pc σ) (hG : σ.G = []) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (genStub pc) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
   mvcgen [genStub] <;> simp_all [Pre, Pfx]
 
@@ -247,9 +273,13 @@ set_option maxRecDepth 10000 in
   mvcgen [forgetAll] <;> simp_all [Pfx]
 
 /-- One step of the main loop leaves the state so far alone (whatever the pending guards). -/
-theorem genStep_spec (pc σ) (h : σ.P.length ≤ pc) :
+theorem genStep_spec' (pc σ) (h : σ.P.length ≤ pc) (hG : σ.G = []) :
     ⦃fun _ s => ⌜Pfx σ s⌝⦄ (genStep pc) ⦃⇓ _ _ s => ⌜Pfx σ s⌝⦄ := by
   mvcgen [genStep, setPcMap] <;> simp_all +zetaDelta [Pre, Pfx, prefix_set] <;> omega
+
+theorem genStep_spec (pc σ) (h : σ.P.length ≤ pc) :
+    ⦃fun _ s => ⌜Pfx σ s⌝⦄ (genStep pc) ⦃⇓ _ _ s => ⌜Pfx σ s⌝⦄ :=
+  genStep_spec' pc { σ with G := [] } h rfl
 
 theorem genFrom_spec (L pc σ) (h : σ.P.length ≤ pc) :
     ⦃fun _ s => ⌜Pfx σ s⌝⦄ (genFrom L pc) ⦃⇓ _ _ s => ⌜Pfx σ s⌝⦄ := by

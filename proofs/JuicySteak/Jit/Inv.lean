@@ -23,7 +23,7 @@ theorem traj_failed {i : JIn} (hok : (compile i).failed = false) (n : Nat) :
     (traj i n).2.failed = false := by
   cases hf : (traj i n).2.failed
   · rfl
-  have hp : Pfx ⟨[], [], (traj i n).2.pcMap.length, (traj i n).2.deoptExit, (traj i n).2.epilogue, [], true⟩
+  have hp : Pfx ⟨[], [], (traj i n).2.pcMap.length, (traj i n).2.deoptExit, (traj i n).2.epilogue, [], true, []⟩
       (traj i n).2 :=
     ⟨List.nil_prefix, List.nil_prefix, rfl, rfl, rfl, List.nil_prefix, traj_fixW i n, fun _ => hf⟩
   have h1 := triple_exec (genFrom_spec i.fc.len (traj i n).1 _ (Nat.zero_le _)) i _ hp
@@ -42,7 +42,7 @@ theorem traj_exits (i : JIn) (n : Nat) :
   | succ n ih =>
     simp only [traj]; split
     · have hp : Pfx ⟨[], [], (traj i n).2.pcMap.length, (traj i n).2.deoptExit, (traj i n).2.epilogue, [],
-          false⟩ (traj i n).2 :=
+          false, []⟩ (traj i n).2 :=
         ⟨List.nil_prefix, List.nil_prefix, rfl, rfl, rfl, List.nil_prefix, traj_fixW i n,
           fun h => absurd h Bool.false_ne_true⟩
       have h1 := triple_exec (genStep_spec (traj i n).1 _ (Nat.zero_le _)) i _ hp
