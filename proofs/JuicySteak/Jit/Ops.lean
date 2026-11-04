@@ -1055,4 +1055,176 @@ theorem exec_CONST_other {v : BitVec 64} (hv : i.consts.getD (i.fc.u16 (pc + 1))
 
 end
 
+/-! ### CONST -/
+
+section
+variable [G : JuicyGS] [HG : HeapGS]
+
+omit G HG in
+theorem Seg.lt {C : List W} {n : Nat} {w : W} {ws : List W} (h : Seg C n (w :: ws)) : n < C.length := by
+  have := (Seg.cons.1 h).1
+  exact (List.getElem?_eq_some_iff.1 this).1
+
+omit HG in
+theorem wp_boxW {i : JIn} {E : CoPset} {B : Addr} {n : Nat} {x f : Nat → BitVec 64} {Φ : Byte → IP}
+    (hC : Seg (compile i).buf n boxW) :
+    ⊢ codeAt B (compile i).buf -∗
+      ▷ WP (AExpr.run ⟨ipc B (n + 3), updX x T0 (((x T0 <<< 32) >>> 32) ||| x S2), f⟩)
+        @ Stuckness.NotStuck; E {{ Φ }} -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have h1 := Seg.cons.1 hC
+  have h2 := Seg.cons.1 h1.2
+  have c1 : Seg (compile i).buf n [(Instr.slli (rg T0) (rg T0) (BitVec.ofInt 6 32)).encode] :=
+    Seg.cons.2 ⟨h1.1, fun _ h => by simp at h⟩
+  have c2 : Seg (compile i).buf (n + 1) [(Instr.srli (rg T0) (rg T0) (BitVec.ofInt 6 32)).encode] :=
+    Seg.cons.2 ⟨h2.1, fun _ h => by simp at h⟩
+  have c3 : Seg (compile i).buf (n + 1 + 1) [(Instr.or (rg T0) (rg T0) (rg S2)).encode] := h2.2
+  have t3 : T0 < 32 := by decide
+  have tS : S2 < 32 := by decide
+  have hsh : (0 : Int) ≤ 32 ∧ (32 : Int) < 64 := by decide
+  iintro #Hc H
+  iapply (wp_seg (x' := updX x T0 (x T0 <<< (BitVec.ofInt 6 32))) (f' := f)
+    (fun s => by rw [SLLI_eq t3 t3 hsh, exec_put])
+    (fun s hs hc => wp_SLLI t3 t3 hsh hs hc) c1 (Nat.le_of_lt (Seg.lt hC))) $$ Hc
+  inext
+  iapply (wp_seg (x' := updX (updX x T0 (x T0 <<< (BitVec.ofInt 6 32))) T0
+      ((updX x T0 (x T0 <<< (BitVec.ofInt 6 32))) T0 >>> (BitVec.ofInt 6 32))) (f' := f)
+    (fun s => by rw [SRLI_eq t3 t3 hsh, exec_put])
+    (fun s hs hc => wp_SRLI t3 t3 hsh hs hc) c2 (Nat.le_of_lt (Seg.lt h1.2))) $$ Hc
+  inext
+  iapply (wp_seg (fun s => by rw [OR_eq t3 t3 tS, exec_put])
+    (fun s hs hc => wp_OR t3 t3 tS hs hc) c3 (Nat.le_of_lt (Seg.lt h2.2))) $$ Hc
+  have e : updX (updX (updX x T0 (x T0 <<< BitVec.ofInt 6 32)) T0
+                (updX x T0 (x T0 <<< BitVec.ofInt 6 32) T0 >>> BitVec.ofInt 6 32)) T0
+              ((updX (updX x T0 (x T0 <<< BitVec.ofInt 6 32)) T0
+                  (updX x T0 (x T0 <<< BitVec.ofInt 6 32) T0 >>> BitVec.ofInt 6 32) T0) |||
+                (updX (updX x T0 (x T0 <<< BitVec.ofInt 6 32)) T0
+                  (updX x T0 (x T0 <<< BitVec.ofInt 6 32) T0 >>> BitVec.ofInt 6 32) S2)) =
+      updX x T0 (((x T0 <<< 32) >>> 32) ||| x S2) := by
+    funext r; simp [updX, T0, S2]; split <;> rfl
+  simp only [e, List.length_singleton, show n + 1 + 1 + 1 = n + 3 by omega]
+  iexact H
+
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
+
+/-- The constant `u` of the compiled function is a valid value. -/
+theorem jRes_const {u : Nat} {v : BitVec 64} (hu : u < ε.i.fc.nconsts) (hv : ε.i.consts.getD u 0 = v) :
+    ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗ jRes ε Φ ls st ∗ □ valOk v := by
+  iintro #Hj R
+  ihave %hp := jCtx_pure $$ Hj
+  unfold jCtx; icases Hj with ⟨%hc, -, #Ho, -⟩
+  ihave %hfn := objAt_fn $$ Ho
+  unfold jRes vmWorld
+  icases R with ⟨%h, Hw, Hs, F0, F8, F16, F24, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, HK⟩
+  ihave ⟨HW, #Hcs⟩ := rtWorld_consts $$ Ho HW
+  isplitl [Hw Hs F0 F8 F16 F24 Hv Hsl HW HG HJ HD HK]
+  · isplitl []; · ipureintro; exact h
+    iframe
+  have hl : u < ε.fi.consts.length := by rw [hfn.2.2.1, ← hc.2.1]; exact hu
+  have he : ε.fi.consts[u] = v := by
+    rw [← hv, hc.2.2.1]; simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hl]
+  rw [← he]
+  iapply (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hl)) $$ Hcs
+
+theorem tyV_triv {t : Nat} {w : BitVec 64} (ht : t ≠ AT_ARRAY) (hb : t = AT_BOOL → w = V_TRUE ∨ w = V_FALSE) :
+    ⊢ tyV (G := G) (HG := HG) t w := by
+  unfold tyV; simp [if_neg ht]; iintro; ipureintro; exact ⟨trivial, hb⟩
+
+/-- Push a fresh value of type `t`. -/
+theorem tyOk_pushT {s s' : JS} {ls st : List (BitVec 64)} {w : BitVec 64} {t : Nat}
+    (hT : s'.stype = s.stype.set st.length t)
+    (hS : s'.ssrc = s.ssrc.set st.length (-1)) (hL : s'.ltype = s.ltype) :
+    tyOk (G := G) (HG := HG) s ls st ∗ tyV t w ⊢ tyOk s' ls (st ++ [w]) := by
+  iintro ⟨#Ht, #Hw⟩
+  ihave %hsrc := tyOk_src $$ Ht
+  iapply (tyOk_mono (s := s) t w
+    (src_push hS (fun h0 => by omega) hsrc)
+    (wit_push hT) (fun j' v h => .inl (wit_keepL hL j' v h)))
+  isplit
+  · iexact Ht
+  · iexact Hw
+
+omit G HG in
+theorem isNum_box (a : BitVec 64) : IsNum (((a <<< 32) >>> 32) ||| INT_BOX) := by
+  right; unfold INT_BOX; bv_decide
+
+omit G HG in
+theorem constTy_arr (v : BitVec 64) : (if v >>> 48 < 0xFFF9#64 then AT_DOUBLE
+    else if v = V_TRUE ∨ v = V_FALSE then AT_BOOL else AT_UNKNOWN) ≠ AT_ARRAY := by
+  repeat' split
+  all_goals decide
+
+omit G HG in
+theorem constTy_bool (v : BitVec 64) : (if v >>> 48 < 0xFFF9#64 then AT_DOUBLE
+    else if v = V_TRUE ∨ v = V_FALSE then AT_BOOL else AT_UNKNOWN) = AT_BOOL → v = V_TRUE ∨ v = V_FALSE := by
+  repeat' split
+  all_goals simp_all [AT_BOOL, AT_DOUBLE, AT_UNKNOWN]
+
+theorem wp_CONST (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hu : ε.i.fc.u16 (pc + 1) < ε.i.fc.nconsts) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
+    (hc : CF ε.i q s (exec (genInsn pc Op.CONST st.length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.CONST st.length) ε.i s).2 (st.length + 1) -∗
+      tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  ihave #Hc := jCtx_code $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  obtain ⟨v, hv⟩ : ∃ v, ε.i.consts.getD (ε.i.fc.u16 (pc + 1)) 0 = v := ⟨_, rfl⟩
+  ihave ⟨R, #Hk⟩ := jRes_const hu hv $$ Hj R
+  by_cases h : v >>> 48 = 0xFFF9#64
+  · rw [exec_CONST_int pc st.length ε.i s hv (by omega) h] at hc ⊢
+    have r := BitVec.toInt_lt (x := v.setWidth 32)
+    have r' := BitVec.le_toInt (x := v.setWidth 32)
+    have hC := CF.app' hs (ws := liCode T0 (v.setWidth 32).toInt ++ boxW ++
+      sdxCode T0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) hc
+    obtain ⟨c12, c3⟩ := Seg.append.1 hC
+    obtain ⟨c1, c2⟩ := Seg.append.1 c12
+    iapply (wp_li (show T0 < 32 by decide) (by decide) _ (by omega) (by omega) c1 hr.1) $$ Hc
+    inext
+    iapply (wp_boxW c2) $$ Hc
+    inext
+    have hr1 := (hr.upd (j := T0) (by decide) (BitVec.ofInt 64 (v.setWidth 32).toInt)).upd (j := T0) (by decide)
+      (((updX x T0 (BitVec.ofInt 64 (v.setWidth 32).toInt)) T0 <<< 32 >>> 32) |||
+        (updX x T0 (BitVec.ofInt 64 (v.setWidth 32).toInt)) S2)
+    rw [show s.buf.length + (liCode T0 (v.setWidth 32).toInt ++ boxW).length =
+      s.buf.length + (liCode T0 (v.setWidth 32).toInt).length + 3 by simp [boxW]; omega] at c3
+    iapply (wp_pushF (ls := ls) (st := st) (show T0 < 32 by decide) (by decide) c3 hr1
+      (by rw [hls]; push_cast; rfl) (by omega) (by omega)) $$ Hj R
+    · unfold valOk; ileft; ipureintro
+      rw [updX_same _ _ _ (show T0 ≠ 0 by decide)]
+      simp only [updX, show S2 = T0 ↔ False by decide, false_and, if_false, hr.2.2.2.1]
+      exact isNum_box _
+    iintro !> R
+    unfold KF
+    simp only [List.length_append, Nat.add_assoc, boxW, List.length_cons, List.length_nil, Nat.zero_add,
+      show ∀ k, 1 + (1 + (1 + k)) = 3 + k from fun k => by omega]
+    iapply K $$ %_ %f %ls %_ %⟨hr1.scr _ _, hf, hls, by simp⟩ [] R HV
+    iapply (tyOk_pushT (by rfl) (by rfl) (by rfl))
+    isplit
+    · iexact Ht
+    · iapply tyV_triv (by decide) (fun h => absurd h (by decide))
+  · rw [exec_CONST_other pc st.length ε.i s hv (by omega) h] at hc ⊢
+    have r := BitVec.toInt_lt (x := v)
+    have r' := BitVec.le_toInt (x := v)
+    have hC := CF.app' hs (ws := liCode T0 v.toInt ++
+      sdxCode T0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) hc
+    obtain ⟨c1, c2⟩ := Seg.append.1 hC
+    iapply (wp_li (show T0 < 32 by decide) (by decide) _ (by omega) (by omega) c1 hr.1) $$ Hc
+    inext
+    rw [BitVec.ofInt_toInt]
+    have hr1 := hr.upd (j := T0) (by decide) v
+    ihave #Hv := valOk_updX (x := x) (show T0 ≠ 0 by decide) $$ Hk
+    iapply (wp_pushF (ls := ls) (st := st) (show T0 < 32 by decide) (by decide) c2 hr1
+      (by rw [hls]; push_cast; rfl) (by omega) (by omega)) $$ Hj R Hv
+    iintro !> R
+    rw [updX_same _ _ _ (show T0 ≠ 0 by decide)]
+    unfold KF
+    simp only [List.length_append, Nat.add_assoc]
+    iapply K $$ %_ %f %ls %_ %⟨hr1.scr _ _, hf, hls, by simp⟩ [] R HV
+    iapply (tyOk_pushT (by rfl) (by rfl) (by rfl))
+    isplit
+    · iexact Ht
+    · iapply tyV_triv (constTy_arr v) (constTy_bool v)
+end
+
 end JuicySteak.Jit
