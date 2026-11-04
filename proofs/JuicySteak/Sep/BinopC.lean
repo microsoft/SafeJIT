@@ -24,7 +24,9 @@ set_option hygiene false in
 /-- At `400094c0`: close via `bo_ret` with a boolean in `a0`. -/
 macro "bo_cret" : tactic => `(tactic| (
   sl_regs v hv
-  iapply bo_ret hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hyA, by subst hv; sl_simp; exact hy2⟩ hg $$ Hc [] Hm
+  iapply bo_ret hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hyA, by subst hv; sl_simp; exact hy2⟩ hg
+    (P := isBoolV) (by subst hv; sl_simp; try simp only [hy0]
+                       unfold isBoolV; decide) $$ Hc [] Hm
   iapply special_valOk; subst hv; sl_simp
   try simp only [hy0]
   unfold IsSpecial ptrMask; decide))
@@ -131,7 +133,7 @@ set_option maxHeartbeats 4000000 in
 /-- The comparison's dispatch on the operator: a boolean from the sign of `a5`. -/
 theorem bo_ctail {y g : Nat → BitVec 64} {pc : Addr} (hy : BO x y) (hg : FKeep f g)
     (hpc : pc = 0x40009478#64 ∨ pc = 0x400094a0#64) :
-    ⊢ □ textCode -∗ boM x f nj Φ -∗ WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
+    ⊢ □ textCode -∗ boM x f nj Φ isBoolV -∗ WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #Hc Hm
   have hy2 := hy.2
   have hyA := hy.1
@@ -143,7 +145,7 @@ set_option maxHeartbeats 16000000 in
 /-- The numeric comparison: `to_number` both sides, then compare (`NaN` gives `false`). -/
 theorem bo_cnum {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ isBoolV -∗
       WP (AExpr.run ⟨0x40009444#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨HU, ⟨%w1, H1⟩, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
@@ -176,7 +178,7 @@ set_option maxHeartbeats 16000000 in
 /-- `<`, `<=`, `>`, `>=`: strings compare by `memcmp`, everything else numerically. -/
 theorem bo_cmp {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11) (h11 : y 11 = x 11) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ isBoolV -∗
       WP (AExpr.run ⟨0x40009434#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb Hm
   ihave #Hc := rtCtx_text $$ HC

@@ -32,7 +32,9 @@ set_option hygiene false in
 /-- At `400094c0` (possibly after one `j`): close via `bo_ret` with a boolean in `a0`. -/
 macro "bo_bfin" : tactic => `(tactic| (
   sl_regs v hv
-  iapply bo_ret hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩ hgK $$ Hc []
+  iapply bo_ret hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩ hgK
+    (P := isBoolV) (by subst hv; sl_simp
+                       rcases hb1 with hb1 | hb1 <;> simp only [hb1, hx10] <;> unfold isBoolV <;> decide) $$ Hc []
   · iapply special_valOk; subst hv; sl_simp
     rcases hb1 with hb1 | hb1 <;> simp only [hb1, hx10] <;> unfold IsSpecial ptrMask <;> decide
   isplitl [HU H1 HS H7 H8 H9]
@@ -116,7 +118,7 @@ set_option maxHeartbeats 16000000 in
 theorem bo_eq {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h10 : y 10 = x 11) (h12 : y 12 = x 12)
     (hpc : pc = 0x400094ac#64 ∨ pc = 0x40009768#64 ∨ pc = 0x40009784#64 ∨ pc = 0x400096d4#64) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ isBoolV -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC

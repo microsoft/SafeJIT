@@ -56,11 +56,19 @@ def boW (nj : Nat) : Nat := t32W nj + 10
 theorem boW_ge (nj : Nat) : 222 ≤ boW nj := by
   have := tsW_ge nj; unfold boW t32W tnW; omega
 
-/-- The continuation of `rt_binop`: a valid value in `a0`. -/
-abbrev boK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗
+/-- The booleans `true` and `false`. -/
+def isBoolV (r : BitVec 64) : Prop := r = 0xFFFA000000000001#64 ∨ r = 0xFFFA000000000000#64
+
+/-- The continuation of `rt_binop`: a valid value in `a0`, of which `P` holds. -/
+abbrev boK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 64 → Prop := fun _ => True) : IP :=
+  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗ ⌜P (x' 10)⌝ -∗
     slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (boW nj) -∗ rtWorld -∗ joinSt nj -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
+
+theorem boK_mono {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {P Q : BitVec 64 → Prop}
+    (h : ∀ r, Q r → P r) : boK x f nj Φ P ⊢ boK x f nj Φ Q := by
+  iintro K %x' %f' %hc #Hv %hq
+  iapply K $$ %x' %f' %hc Hv %(h _ hq)
 
 /-- The unused words `0(sp)` and `16(sp)`. -/
 abbrev boU (x : Nat → BitVec 64) : IP := iprop(word8 (x 2 - 80) ∗ word8 (x 2 - 64))
@@ -74,9 +82,9 @@ abbrev boF (x : Nat → BitVec 64) : IP :=
   iprop(boU x ∗ word8 (x 2 - 72) ∗ boS x ∗ sv (x 2 - 24) (x 9) ∗ sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
 
 /-- The state inside `rt_binop`'s frame. -/
-abbrev boM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
+abbrev boM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 64 → Prop := fun _ => True) : IP :=
   iprop(boF x ∗ slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (t32W nj) ∗ rtWorld ∗ joinSt nj ∗
-    boK x f nj Φ)
+    boK x f nj Φ P)
 
 /-- Registers inside `rt_binop`'s frame. -/
 def BO (x y : Nat → BitVec 64) : Prop :=
@@ -144,8 +152,8 @@ include hx0 hgp hsp hsl
 
 set_option maxHeartbeats 8000000 in
 /-- `400094c0`: the epilogue, returning `a0`. -/
-theorem bo_ret {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
-    ⊢ □ textCode -∗ □ valOk (y 10) -∗ boM x f nj Φ -∗ WP (AExpr.run ⟨0x400094c0#64, y, g⟩) {{ Φ }} := by
+theorem bo_ret {y g : Nat → BitVec 64} {P : BitVec 64 → Prop} (hy : BO x y) (hg : FKeep f g) (hP : P (y 10)) :
+    ⊢ □ textCode -∗ □ valOk (y 10) -∗ boM x f nj Φ P -∗ WP (AExpr.run ⟨0x400094c0#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #Hv ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   have hy2 := hy.2
   have hyA := hy.1
@@ -155,9 +163,10 @@ theorem bo_ret {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
   sl_step Hc
   sl_step Hc
   sl_regs z hz
-  iapply K $$ %z %g [] [] [HU H1 HS H7 H8 H9 Hl] HW HJ
+  iapply K $$ %z %g [] [] [] [HU H1 HS H7 H8 H9 Hl] HW HJ
   · ipureintro; exact ⟨by subst hz; restore_clob hyA, hg⟩
   · rw [show z 10 = y 10 by subst hz; sl_simp]; iexact Hv
+  · ipureintro; rw [show z 10 = y 10 by subst hz; sl_simp]; exact hP
   iapply bo_close x nj hsl
   iframe Hl
   isplitl [HU]; · iexact HU
@@ -187,9 +196,10 @@ theorem bo_num {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
   iapply mk_number_spec (x := z) (f := g) (pm := pm) (by rw [hzA 0 (by decide)]; exact hx0) hpm $$ Hc HM
   iintro %x' %f' %⟨hc, hf, hn⟩
   rw [show z 1 = x 1 by subst hz; sl_simp]
-  iapply K $$ %x' %f' [] [] [HU H1 HS H7 H8 H9 Hl] HW HJ
+  iapply K $$ %x' %f' [] [] [] [HU H1 HS H7 H8 H9 Hl] HW HJ
   · ipureintro; exact ⟨hzA.trans hc, hg.trans hf⟩
   · iapply isNum_valOk hn
+  · ipureintro; trivial
   iapply bo_close x nj hsl
   iframe Hl
   isplitl [HU]; · iexact HU
@@ -217,9 +227,10 @@ theorem bo_int {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
   sl_step Hc
   sl_step Hc
   sl_regs z hz
-  iapply K $$ %z %g [] [] [HU H1 HS H7 H8 H9 Hl] HW HJ
+  iapply K $$ %z %g [] [] [] [HU H1 HS H7 H8 H9 Hl] HW HJ
   · ipureintro; exact ⟨by subst hz; restore_clob hyA, hg⟩
   · iapply isNum_valOk; subst hz; sl_simp; rw [(hyA 0 (by decide)).trans hx0]; unfold IsNum; right; bv_decide
+  · ipureintro; trivial
   iapply bo_close x nj hsl
   iframe Hl
   isplitl [HU]; · iexact HU

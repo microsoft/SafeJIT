@@ -46,6 +46,18 @@ theorem boTgt_cases : ∀ j < 19, let p := BitVec.signExtend 64 (boTgt j) &&& 18
     (p = 0x400094ac#64 ∨ p = 0x40009768#64 ∨ p = 0x40009784#64 ∨ p = 0x400096d4#64) := by
   decide +kernel
 
+/-- The jump table's targets for the comparisons. -/
+def CmpT (p : BitVec 64) : Prop :=
+  p = 0x40009434#64 ∨ p = 0x400094ac#64 ∨ p = 0x40009768#64 ∨ p = 0x40009784#64 ∨ p = 0x400096d4#64
+
+omit G HG in
+theorem boTgt_cmp : ∀ j, 11 ≤ j → j < 19 → CmpT (BitVec.signExtend 64 (boTgt j) &&& 18446744073709551614#64) := by
+  intro j h1 h2
+  rcases j with _|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|j <;> first | omega | (unfold CmpT; decide)
+
+/-- What `rt_binop(op, …)` returns besides a valid value: a boolean for the comparisons. -/
+def boP (o r : BitVec 64) : Prop := 19 ≤ o.toNat ∧ o.toNat ≤ 26 → isBoolV r
+
 omit G HG in
 theorem boT_addr (t : BitVec 32) (h : t ≤ 18#32) :
     BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + 1073806880#64 = 1073806880#64 + BitVec.ofNat 64 (4 * t.toNat) := by
@@ -86,13 +98,20 @@ local macro "bo_mk" : tactic => `(tactic| (
   isplitl [HJ]; · iexact HJ
   iexact K))
 
+set_option hygiene false in
+/-- For a non-comparison target: `boP` holds of anything. -/
+local macro "bo_weak" : tactic => `(tactic| (
+  ihave K := boK_mono (P := boP (x 10)) (Q := fun _ => True) (fun r _ h => absurd (hcm h) (by
+    unfold CmpT
+    first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))) $$ K))
+
 set_option maxHeartbeats 16000000 in
 /-- `rt_binop(op, a, b)`: for valid values `a` and `b`, return a valid value (or exit). -/
 theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * boW nj ≤ (x 2).toNat)
     (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (boW nj) -∗ rtWorld -∗ joinSt nj -∗ boK x f nj Φ -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (boW nj) -∗ rtWorld -∗ joinSt nj -∗ boK x f nj Φ (boP (x 10)) -∗
       WP (AExpr.run ⟨0x400093ec#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
@@ -140,6 +159,16 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   generalize ht : BitVec.extractLsb' 0 32 (x 10 + 18446744073709551608#64) = t at hbad ⊢
   have htl : t ≤ 18#32 := by bv_decide
   have hj : t.toNat < 19 := by rw [BitVec.le_def] at htl; simp at htl; omega
+  have hcm : 19 ≤ (x 10).toNat ∧ (x 10).toNat ≤ 26 →
+      CmpT (BitVec.signExtend 64 (boTgt t.toNat) &&& 18446744073709551614#64) := by
+    intro ⟨h1, h2⟩
+    have e : 11 ≤ t.toNat ∧ t.toNat < 19 := by
+      clear hbad htl
+      generalize x 10 = v at h1 h2 ht
+      obtain ⟨n, h1, h2, rfl⟩ : ∃ n, 19 ≤ n ∧ n ≤ 26 ∧ v = BitVec.ofNat 64 n := ⟨v.toNat, h1, h2, by simp⟩
+      subst ht
+      rcases n with _|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|n <;> first | omega | decide
+    exact boTgt_cmp _ e.1 e.2
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -153,7 +182,7 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact boT_al _ hj
   ihave ⟨Ht, -⟩ := tbl_rd _ 19 _ hj (0x4000e074#64 + BitVec.ofNat 64 7596) (v 15) (by rw [hva, boT_B]) $$ HT
   have hP := boTgt_cases _ hj
-  generalize boTgt t.toNat = w at hP ⊢
+  generalize boTgt t.toNat = w at hP hcm ⊢
   clear hva hj htl hbad ht
   iapply (wp_text_load 9386 (by decide) rfl (by exact (by decide : (1073779748 : BitVec 64) = textAddr 9386)) rfl
     ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
@@ -175,14 +204,21 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   have h11 : y 11 = x 11 := by subst hy hv; sl_simp
   have h12 : y 12 = x 12 := by subst hy hv; sl_simp
   have hg : FKeep f f := fun _ _ => rfl
-  generalize BitVec.signExtend 64 w &&& 18446744073709551614#64 = p at hP ⊢
+  generalize BitVec.signExtend 64 w &&& 18446744073709551614#64 = p at hP hcm ⊢
   rcases hP with rfl | hpc | rfl | hpc | rfl | rfl | hpc
-  · iapply bo_add hx0 hgp hsp hsl hnj hyB hg h9 h10 h11 h12 $$ HC HΦ Ha Hb; bo_mk
-  · iapply bo_arith hx0 hgp hsp hsl hnj hyB hg h9 h10 hpc $$ HC HΦ Ha Hb; bo_mk
-  · iapply bo_mod hx0 hgp hsp hsl hnj hyB hg h9 h10 $$ HC HΦ Ha Hb; bo_mk
-  · iapply bo_iop hx0 hgp hsp hsl hnj hyB hg h9 h10 hpc $$ HC HΦ Ha Hb; bo_mk
-  · iapply bo_ushr hx0 hgp hsp hsl hnj hyB hg h9 h10 $$ HC HΦ Ha Hb; bo_mk
-  · iapply bo_cmp hx0 hgp hsp hsl hnj hyB hg h9 h10 h11 $$ HC HΦ Ha Hb; bo_mk
-  · iapply bo_eq hx0 hgp hsp hsl hnj hyB hg h10 h12 hpc $$ HC HΦ Ha Hb; bo_mk
+  · bo_weak
+    iapply bo_add hx0 hgp hsp hsl hnj hyB hg h9 h10 h11 h12 $$ HC HΦ Ha Hb; bo_mk
+  · bo_weak
+    iapply bo_arith hx0 hgp hsp hsl hnj hyB hg h9 h10 hpc $$ HC HΦ Ha Hb; bo_mk
+  · bo_weak
+    iapply bo_mod hx0 hgp hsp hsl hnj hyB hg h9 h10 $$ HC HΦ Ha Hb; bo_mk
+  · bo_weak
+    iapply bo_iop hx0 hgp hsp hsl hnj hyB hg h9 h10 hpc $$ HC HΦ Ha Hb; bo_mk
+  · bo_weak
+    iapply bo_ushr hx0 hgp hsp hsl hnj hyB hg h9 h10 $$ HC HΦ Ha Hb; bo_mk
+  · ihave K := boK_mono (P := boP (x 10)) (Q := isBoolV) (fun r hb _ => hb) $$ K
+    iapply bo_cmp hx0 hgp hsp hsl hnj hyB hg h9 h10 h11 $$ HC HΦ Ha Hb; bo_mk
+  · ihave K := boK_mono (P := boP (x 10)) (Q := isBoolV) (fun r hb _ => hb) $$ K
+    iapply bo_eq hx0 hgp hsp hsl hnj hyB hg h10 h12 hpc $$ HC HΦ Ha Hb; bo_mk
 
 end JuicySteak.Sep

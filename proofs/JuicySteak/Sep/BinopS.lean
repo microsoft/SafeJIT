@@ -342,7 +342,7 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     refine clob_fix (clob_fix (clob_fix (clob_fix h ?_) ?_) ?_) ?_ <;> subst hr <;> sl_simp <;>
       exact hyA _ (by decide)
   iapply bo_ret hx0 hgp hsp hsl (y := r) ⟨hrA, by subst hr; sl_simp; exact hx32⟩
-    ((hg.trans (FAgS.fkeep hf1)).trans (FAgS.fkeep hf2)) $$ Hc []
+    ((hg.trans (FAgS.fkeep hf1)).trans (FAgS.fkeep hf2)) (P := fun _ => True) trivial $$ Hc []
   · rw [show r 10 = objTag ||| x3 10 by
       subst hr; sl_simp; rw [BitVec.or_comm]; first | rfl | (unfold objTag; decide)]
     iapply objAt_valOk $$ Ho
