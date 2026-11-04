@@ -143,3 +143,4 @@ import JuicySteak.Jit.Em
 import JuicySteak.Jit.Ops
 import JuicySteak.Jit.Cond
 import JuicySteak.Jit.Arith
+import JuicySteak.Jit.IntOps
