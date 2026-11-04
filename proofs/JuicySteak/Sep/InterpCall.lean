@@ -122,39 +122,19 @@ variable {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {pm : Perm}
   {ob : List Byte} {p : Addr} {fi : FnInfo} {a : Addr}
 
 set_option maxHeartbeats 16000000 in
-/-- `RETURN` (`40004d28`): return the top of the operand stack from `vm_call`. -/
-theorem op_return {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
-    (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
-    (hg : FKeep f g) (hop : fi.fc.byte pc = Op.RETURN) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
-    (hxa : x 11 = a) :
-    ⊢ rcx pm Φ E ob p fi -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨0x40004d28#64, y, g⟩) {{ Φ }} := by
-  iintro #HR Hs
-  unfold rsRes
-  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
-  obtain ⟨hls, hd, hsm, hm⟩ := hs
-  have hw := wf_at hfx.wf hd
-  have hpop := hw.2.2.1
-  simp only [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL,
-    Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL,
-    Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM] at hpop
-  simp at hpop
-  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+/-- `vm_call`'s epilogue at `40004d2c`: return `a0` to the caller, handing back the VM stack. -/
+theorem vc_ret {y g : Nat → BitVec 64} (hxf : XF x nj d) (h0 : y 0 = 0) (h3 : y 3 = gpAddr)
+    (h4 : Clobbers x y loopRegs) (h2 : y 2 = x 2 - 160) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
+    (hg : FKeep f g) :
+    ⊢ textCode -∗ □ valOk (y 10) -∗ slots (x 11) m -∗ rsFr x f nj d m Φ p a -∗
+      WP (AExpr.run ⟨0x40004d2c#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc #Hvv Hsl Hfr
   have hsl := hxf.sl
-  have hal := hfx.al
   have hsp := hxf.sp
-  ihave ⟨#HC, -⟩ := rcx_open $$ HR
-  ihave #Hc := rtCtx_text $$ HC
-  obtain ⟨st, v, rfl⟩ := pop1 hpop
-  simp only [List.length_append, List.length_cons, List.length_nil] at h21 hm
-  rw [← List.append_assoc]
-  ihave ⟨Hv, Ht, #Hvv⟩ := vstk_pop (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (by simp) $$ Hv
   unfold rsFr vcSaved
   icases Hfr with ⟨H1, H2, H3, H4, H5, ⟨S56, S64, S72, S80, S88, S96, S104, S112, S120, S128, S136,
     S144, S152⟩, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
   ihave HD := (show cdIs (d + 1) ⊢ ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 (d + 1)) from .rfl) $$ HD
-  sl_step Hc with Ht
-  try any_goals bv_omega
   sl_step Hc with HD
   sl_step Hc with S144
   try any_goals bv_omega
@@ -208,7 +188,7 @@ theorem op_return {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
         if h : j < 32 ∧ j ≠ 4 then absurd (mem_lr h.1 h.2) hl else by omega
       rw [← h4 j hl, ← hw]
       simp (disch := omega) only [updX_ne]
-  have hv : w 10 = v := by rw [← hw]; simp
+  have hv : w 10 = y 10 := by rw [← hw]; simp
   have hdd : BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
       (BitVec.signExtend 64 (BitVec.ofNat 32 (d + 1)) + 18446744073709551615#64))) =
       BitVec.ofNat 32 d := by
@@ -222,6 +202,46 @@ theorem op_return {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
   · unfold vcSaved; iframe
   ihave Hs := vcStack_close x hsl $$ [Hs H7]
   · iframe
+  iapply HK $$ %w %g %⟨hc, hg⟩ [] [Hsl] [Hs] [HW HG HJ HD]
+  · rw [hv]; iexact Hvv
+  · iexact Hsl
+  · iexact Hs
+  · ihave HD := (show ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d) ⊢ cdIs d from .rfl) $$ HD
+    isplitl [HW]; · iexact HW
+    isplitl [HG]; · iexact HG
+    isplitl [HJ]; · iexact HJ
+    iexact HD
+
+
+set_option maxHeartbeats 16000000 in
+/-- `RETURN` (`40004d28`): return the top of the operand stack from `vm_call`. -/
+theorem op_return {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
+    (hg : FKeep f g) (hop : fi.fc.byte pc = Op.RETURN) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
+    (hxa : x 11 = a) :
+    ⊢ rcx pm Φ E ob p fi -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
+      WP (AExpr.run ⟨0x40004d28#64, y, g⟩) {{ Φ }} := by
+  iintro #HR Hs
+  unfold rsRes
+  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
+  obtain ⟨hls, hd, hsm, hm⟩ := hs
+  have hw := wf_at hfx.wf hd
+  have hpop := hw.2.2.1
+  simp only [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL,
+    Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL,
+    Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM] at hpop
+  simp at hpop
+  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+  have hal := hfx.al
+  ihave ⟨#HC, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  obtain ⟨st, v, rfl⟩ := pop1 hpop
+  simp only [List.length_append, List.length_cons, List.length_nil] at h21 hm
+  rw [← List.append_assoc]
+  ihave ⟨Hv, Ht, #Hvv⟩ := vstk_pop (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (by simp) $$ Hv
+  sl_step Hc with Ht
+  try any_goals bv_omega
+  sl_regs w hw
   ihave Hv := vstk_slots _ _ $$ Hv
   ihave Hsl := slots_mvk (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))) (by
     simp only [List.length_append, List.length_singleton, Nat.add_assoc]) rfl $$ Hsl
@@ -232,15 +252,10 @@ theorem op_return {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
   · iframe
   ihave Hsl := (slots_split (a := a) (ls.length + st.length) (n + 1) rfl).2 $$ [Hv Hsl]
   · iframe
-  iapply HK $$ %w %g %⟨hc, hg⟩ [] [Hsl] [Hs] [HW HG HJ HD]
-  · rw [hv]; iexact Hvv
-  · rw [hxa, ← hm]; iapply slots_mvk rfl (by omega) $$ Hsl
-  · iexact Hs
-  · ihave HD := (show ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d) ⊢ cdIs d from .rfl) $$ HD
-    isplitl [HW]; · iexact HW
-    isplitl [HG]; · iexact HG
-    isplitl [HJ]; · iexact HJ
-    iexact HD
+  ihave Hsl := slots_mvk (b := x 11) (k' := m) hxa.symm (by omega) $$ Hsl
+  iapply vc_ret hxf (by rw [← hw]; sl_simp; try exact h0) (by rw [← hw]; sl_simp; try exact h3)
+    (by rw [← hw]; lclob h4) (by rw [← hw]; sl_simp; try exact h2) hx0 hx3 hg $$ Hc [] Hsl Hfr
+  rw [← hw]; sl_simp; iexact Hvv
 
 set_option maxHeartbeats 16000000 in
 /-- `CALL argc` (`40004ba8`): a nested `vm_call` on the callee and its `argc` arguments. -/
