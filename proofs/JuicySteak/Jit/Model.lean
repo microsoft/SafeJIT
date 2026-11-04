@@ -850,26 +850,32 @@ def genStub (guardPc : Nat) : JM Unit := do
     jumpBack (← get).deoptExit
     patchHere over
 
+/-- One iteration of the main loop: the code of the instruction at `pc` (if reachable).
+Returns the number of bytecode bytes consumed. -/
+def genStep (pc : Nat) : JM {k : Nat // 0 < k} := do
+  let fc := (← read).fc
+  let op := fc.byte pc
+  setPcMap pc (-1)
+  let d := fc.depthAt pc
+  if d < 0 then
+    clearPcMap (pc + 1) (opSize op - 1)
+    return ⟨opSize op, by simp only [opSize]; omega⟩
+  else
+    if (← read).tgts.getD pc 0 ≠ 0 then forgetAll
+    setPcMap pc (← len)
+    modify fun s => { s with guards := [] }
+    let extra ← genInsn pc op d
+    genStub pc
+    clearPcMap (pc + 1) (opSize op + extra - 1)
+    return ⟨opSize op + extra, by simp only [opSize]; omega⟩
+
 /-- The main loop, from `pc` (`L` is the code length). -/
 def genFrom (L pc : Nat) : JM Unit := do
   if pc < L then
-    let fc := (← read).fc
-    let op := fc.byte pc
-    setPcMap pc (-1)
-    let d := fc.depthAt pc
-    if d < 0 then
-      clearPcMap (pc + 1) (opSize op - 1)
-      genFrom L (pc + opSize op)
-    else
-      if (← read).tgts.getD pc 0 ≠ 0 then forgetAll
-      setPcMap pc (← len)
-      modify fun s => { s with guards := [] }
-      let extra ← genInsn pc op d
-      genStub pc
-      clearPcMap (pc + 1) (opSize op + extra - 1)
-      genFrom L (pc + opSize op + extra)
+    let k ← genStep pc
+    genFrom L (pc + k.1)
 termination_by L - pc
-decreasing_by all_goals (simp only [opSize]; omega)
+decreasing_by have := k.2; omega
 
 /-- Patch the jumps to bytecode pcs. -/
 def genFixups : List (Nat × Nat) → JM Unit

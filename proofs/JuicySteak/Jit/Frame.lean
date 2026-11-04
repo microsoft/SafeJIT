@@ -1,0 +1,201 @@
+import JuicySteak.Jit.Model
+import Std.Tactic.Do
+open Std.Do JuicySteak.Jit
+set_option mvcgen.warning false
+
+/-!
+# Frame properties of the JIT model
+
+The code generator only ever appends to the code buffer or patches branches it emitted
+itself (forward branches of the current instruction, its guards, or the jump just emitted).
+So once a bytecode instruction is compiled, its code is final (`genFrom_spec`), except for the
+jumps to bytecode pcs, which `genFixups` patches at the end.
+
+These are Hoare triples in `Std.Do`, proved by `mvcgen`. The invariant `Pre σ s` says that the
+code starts with `B0` and every pending guard lies past it (`patchAll` patches the guards).
+It names the frozen prefix `B0` rather than its length so that `mvcgen` can't instantiate the
+length with a patch position.
+-/
+
+namespace JuicySteak.Jit
+
+/-- A snapshot of the compiler state: the parts that later code generation leaves alone. -/
+structure Snap where
+  /-- the code so far -/
+  B0 : List W
+  /-- the pc map so far -/
+  P : List Int
+  /-- the length of the pc map -/
+  L : Nat
+  deoptExit : Nat
+  epilogue : Nat
+  /-- the jumps to bytecode pcs so far -/
+  F : List (Nat × Nat)
+
+/-- The state extends the snapshot `σ`. -/
+def Pfx (σ : Snap) (s : JS) : Prop :=
+  σ.B0 <+: s.buf ∧ σ.P <+: s.pcMap ∧ s.pcMap.length = σ.L ∧ s.deoptExit = σ.deoptExit ∧
+    s.epilogue = σ.epilogue ∧ σ.F <+: s.fix
+
+/-- … and every pending guard is past the frozen code. -/
+def Pre (σ : Snap) (s : JS) : Prop := Pfx σ s ∧ ∀ g ∈ s.guards, σ.B0.length ≤ g
+
+theorem prefix_set {α} {B l : List α} {i : Nat} {x : α} (h : B <+: l) (hi : B.length ≤ i) :
+    B <+: l.set i x := by
+  obtain ⟨t, rfl⟩ := h
+  rw [List.set_append_right _ _ hi]; exact List.prefix_append _ _
+
+theorem prefix_snoc {α} {B l : List α} {x : α} (h : B <+: l) : B <+: l ++ [x] :=
+  h.trans (List.prefix_append _ _)
+
+@[spec] theorem put_spec (w : W) (σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (put w : JM Unit) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [put]
+  all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_snoc])
+
+@[spec] theorem fail_spec (σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (fail : JM Unit) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [fail]
+
+@[spec] theorem patchTo_spec (at_ t σ) (h : σ.B0.length ≤ at_) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (patchTo at_ t : JM Unit) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [patchTo]
+  all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_set])
+
+@[spec] theorem branchFwd_spec (f a b σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (branchFwd f a b) ⦃⇓ g _ s => ⌜Pre σ s ∧ σ.B0.length ≤ g⌝⦄ := by
+  simp only [branchFwd, put]
+  mvcgen [len]
+  all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_snoc]; exact List.IsPrefix.length_le ‹Pre σ _›.1.1)
+
+
+attribute [spec] ADD SUB SLT SLTU XOR OR AND MUL DIV REM ADDW SUBW SLLW SRLW SRAW ADDI SLTIU XORI ANDI SLLI SRLI ADDIW LD LWU SD SW LUI JALR SEXT_W FADD_D FSUB_D FMUL_D FDIV_D FNEG_D FLE_D FLT_D FEQ_D FCVT_D_W FMV_X_D FMV_D_X len stackOff stypeAt
+
+
+theorem Pfx.setPcMap {σ : Snap} {s : JS} {j : Nat} {v : Int} (hp : Pfx σ s) (h : σ.P.length ≤ j) :
+    Pfx σ { s with pcMap := s.pcMap.set j v } :=
+  ⟨hp.1, prefix_set hp.2.1 h, by simp [hp.2.2.1], hp.2.2.2⟩
+
+@[spec] theorem setPcMap_spec (j v σ) (h : σ.P.length ≤ j) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (setPcMap j v) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [setPcMap]
+  rename_i hp _
+  exact ⟨hp.1.setPcMap h, hp.2⟩
+
+@[spec] theorem patchHere_spec (at_ σ) (h : σ.B0.length ≤ at_) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (patchHere at_ : JM Unit) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [patchHere, len]
+
+@[spec] theorem LI_spec (rd : Nat) (v : Int) (σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (LI rd v) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  induction v using LI.induct with
+  | case1 v h => rw [LI, if_pos h]; mvcgen <;> simp_all
+  | case2 v h1 h2 => rw [LI, if_neg h1, if_pos h2]; mvcgen <;> simp_all
+  | case3 v h1 h2 ih => rw [LI, if_neg h1, if_neg h2]; mvcgen [ih] <;> simp_all
+
+@[spec] theorem LDX_spec (rd b off σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (LDX rd b off) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [LDX] <;> simp_all
+@[spec] theorem SDX_spec (rd b off σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (SDX rd b off) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [SDX] <;> simp_all
+@[spec] theorem jumpFwd_spec (σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ jumpFwd ⦃⇓ g _ s => ⌜Pre σ s ∧ σ.B0.length ≤ g⌝⦄ := by
+  simp only [jumpFwd, put]
+  mvcgen [len]
+  all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_snoc]; exact List.IsPrefix.length_le ‹Pre σ _›.1.1)
+@[spec] theorem jumpBack_spec (t σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (jumpBack t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  simp only [jumpBack, put]
+  mvcgen [len]
+  all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_snoc]; try exact List.IsPrefix.length_le ‹Pre σ _›.1.1)
+@[spec] theorem jumpToPc_spec (t σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (jumpToPc t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [jumpToPc, len]; all_goals simp_all +zetaDelta [Pre, Pfx, prefix_snoc]
+@[spec] theorem jumpToPcUnless_spec (f a b t σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (jumpToPcUnless f a b t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [jumpToPcUnless] <;> simp_all
+@[spec] theorem deoptIf_spec (f a b σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (deoptIf f a b) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [deoptIf]
+  all_goals (simp_all +zetaDelta [Pre, Pfx]; try (rintro g (h | rfl) <;> simp_all))
+@[spec] theorem callHelper_spec (h σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (callHelper h) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [callHelper] <;> simp_all
+@[spec] theorem loadStack_spec (r k σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (loadStack r k) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [loadStack] <;> simp_all
+@[spec] theorem storeStack_spec (r k t σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (storeStack r k t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [storeStack] <;> simp_all; all_goals simp_all [Pre, Pfx]
+@[spec] theorem refine_spec (k t σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (refine k t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [refine] <;> simp_all; all_goals simp_all [Pre, Pfx]
+@[spec] theorem guardInt_spec (r k σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (guardInt r k) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [guardInt] <;> simp_all
+@[spec] theorem guardBool_spec (r k σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (guardBool r k) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [guardBool] <;> simp_all
+@[spec] theorem guardArray_spec (r k σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (guardArray r k) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [guardArray] <;> simp_all
+@[spec] theorem loadDouble_spec (r k σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (loadDouble r k) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [loadDouble] <;> simp_all
+@[spec] theorem canonNan_spec (r σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (canonNan r) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [canonNan] <;> simp_all
+@[spec] theorem boxInt_spec (r σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (boxInt r) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [boxInt] <;> simp_all
+@[spec] theorem boxBool_spec (r σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (boxBool r) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [boxBool] <;> simp_all
+@[spec] theorem genIntArith_spec (op σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genIntArith op) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [genIntArith] <;> simp_all
+@[spec] theorem genBinop_spec (pc op d br σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genBinop pc op d br) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  rcases br with _ | ⟨_, _⟩ <;> mvcgen [genBinop] <;> simp_all
+@[spec] theorem genUnop_spec (pc op d σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genUnop pc op d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [genUnop] <;> simp_all
+@[spec] theorem genCondJump_spec (pc op d t σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genCondJump pc op d t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [genCondJump] <;> simp_all
+@[spec] theorem genGetElem_spec (pc d σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genGetElem pc d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [genGetElem] <;> simp_all
+@[spec] theorem genSetElem_spec (pc d σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genSetElem pc d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [genSetElem] <;> simp_all
+@[spec] theorem genGetLength_spec (pc d σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genGetLength pc d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [genGetLength] <;> simp_all
+set_option maxRecDepth 10000 in
+@[spec] theorem genInsn_spec (pc op d σ) (h : σ.P.length ≤ pc + 1) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genInsn pc op d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [genInsn] <;> simp_all
+  all_goals (simp +zetaDelta only [Sep.opSize]; omega)
+
+@[spec] theorem patchAll_spec (gs σ) (h : ∀ g ∈ gs, σ.B0.length ≤ g) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (patchAll gs) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  induction gs with
+  | nil => mvcgen [patchAll]
+  | cons g gs ih =>
+    simp only [List.mem_cons, forall_eq_or_imp] at h
+    mvcgen [patchAll, ih] <;> simp_all
+
+@[spec] theorem genStub_spec (pc σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genStub pc) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [genStub] <;> simp_all [Pre, Pfx]
+
+@[spec] theorem clearPcMap_spec (a k σ) (h : σ.P.length ≤ a) :
+    ⦃fun _ s => ⌜Pfx σ s⌝⦄ (clearPcMap a k) ⦃⇓ _ _ s => ⌜Pfx σ s⌝⦄ := by
+  induction k generalizing a with
+  | zero => mvcgen [clearPcMap]
+  | succ k ih =>
+    mvcgen [clearPcMap, setPcMap, ih]
+    · omega
+    · exact Pfx.setPcMap ‹_› h
+
+@[spec] theorem forgetAll_spec (σ) :
+    ⦃fun _ s => ⌜Pfx σ s⌝⦄ forgetAll ⦃⇓ _ _ s => ⌜Pfx σ s⌝⦄ := by
+  mvcgen [forgetAll] <;> simp_all [Pfx]
+
+/-- One step of the main loop leaves the state so far alone (whatever the pending guards). -/
+theorem genStep_spec (pc σ) (h : σ.P.length ≤ pc) :
+    ⦃fun _ s => ⌜Pfx σ s⌝⦄ (genStep pc) ⦃⇓ _ _ s => ⌜Pfx σ s⌝⦄ := by
+  mvcgen [genStep, setPcMap] <;> simp_all +zetaDelta [Pre, Pfx, prefix_set] <;> omega
+
+theorem genFrom_spec (L pc σ) (h : σ.P.length ≤ pc) :
+    ⦃fun _ s => ⌜Pfx σ s⌝⦄ (genFrom L pc) ⦃⇓ _ _ s => ⌜Pfx σ s⌝⦄ := by
+  induction pc using genFrom.induct L with
+  | case1 pc hl ih => rw [genFrom, if_pos hl]; mvcgen [ih, genStep_spec] <;> simp_all <;> omega
+  | case2 pc hl => rw [genFrom, if_neg hl]; mvcgen
+
+end JuicySteak.Jit

@@ -126,3 +126,7 @@ import JuicySteak.Sep.InterpJmp
 import JuicySteak.Sep.InterpLoop
 import JuicySteak.Sep.InterpVC
 import JuicySteak.Sep.InterpVM
+import JuicySteak.Jit.Model
+import JuicySteak.Jit.Frame
+import JuicySteak.Jit.Trace
+import JuicySteak.Jit.Encode
