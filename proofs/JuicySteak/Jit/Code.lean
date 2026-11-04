@@ -142,4 +142,40 @@ theorem wp_jit_store {E : CoPset} {B : Addr} {C : List W} {n : Nat} {i : Instr} 
   rw [← hpc] at ht ⊢
   iapply (wp_store ha hn hal hpr hpw ht hd) $$ Hi Hp H
 
+/-- `ld rd, off(base)`. -/
+theorem wp_jit_ld {E : CoPset} {B : Addr} {C : List W} {n : Nat} {rd base : Nat} {off : BitVec 12}
+    {x f : Nat → BitVec 64} {a : Addr} {dq : DFrac} {p : Perm} {w : BitVec 64} {Φ : Byte → IP}
+    (hC : C[n]? = some (Instr.ld (rg rd) (rg base) off).encode) (hrd : rd < 32) (hb : base < 32)
+    (ha : x base + off.signExtend 64 = a) (hal : a.toNat % 8 = 0) (hpr : p.r = true) :
+    ⊢ codeAt B C -∗ ptsN a dq p 8 w -∗
+      ▷ (ptsN a dq p 8 w -∗ WP (AExpr.run ⟨ipc B (n + 1), updX x rd w, f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc Hp H
+  iapply (wp_jit_load (r := ⟨ipc B n, x, f⟩) (k := 8) (w := w) hC rfl (by simp) rfl
+    (by simp only [toNat_rg hb]; exact ha) (by decide) hal hpr) $$ Hc Hp
+  iintro !> Hp %fl %m %hld
+  simp only [Instr.next, ARegs.st, AState.regs, toNat_rg hb, toNat_rg hrd, ha] at hld ⊢
+  simp only [hld, Option.getD_some, ipc_add4]
+  iapply H $$ Hp
+
+omit G in
+theorem sd_imm (o : BitVec 12) :
+    (o.extractLsb' 5 7 ++ o.extractLsb' 0 5).signExtend 64 = o.signExtend 64 := by bv_decide
+
+/-- `sd rs, off(base)`. -/
+theorem wp_jit_sd {E : CoPset} {B : Addr} {C : List W} {n : Nat} {rs base : Nat} {off : BitVec 12}
+    {x f : Nat → BitVec 64} {a : Addr} {p : Perm} {w : BitVec 64} {Φ : Byte → IP}
+    (hC : C[n]? = some (Instr.sd (rg base) (rg rs) (off.extractLsb' 5 7) (off.extractLsb' 0 5)).encode)
+    (hrs : rs < 32) (hb : base < 32)
+    (ha : x base + off.signExtend 64 = a) (hal : a.toNat % 8 = 0) (hpr : p.r = true) (hpw : p.w = true) :
+    ⊢ codeAt B C -∗ ptsN a (.own 1) p 8 w -∗
+      ▷ (ptsN a (.own 1) p 8 (x rs) -∗ WP (AExpr.run ⟨ipc B (n + 1), x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc Hp H
+  iapply (wp_jit_store (r := ⟨ipc B n, x, f⟩) (k := 8) (w := w) (w' := x rs) hC rfl (by simp)
+    (by simp only [Instr.access, toNat_rg hb, toNat_rg hrs, sd_imm]) ha (by decide) hal hpr hpw) $$ Hc Hp
+  iintro !> Hp
+  simp only [ipc_add4]
+  iapply H $$ Hp
+
 end JuicySteak.Jit
