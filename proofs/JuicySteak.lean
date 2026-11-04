@@ -125,3 +125,4 @@ import JuicySteak.Sep.InterpCall
 import JuicySteak.Sep.InterpJmp
 import JuicySteak.Sep.InterpLoop
 import JuicySteak.Sep.InterpVC
+import JuicySteak.Sep.InterpVM
