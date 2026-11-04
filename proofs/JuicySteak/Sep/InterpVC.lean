@@ -805,6 +805,93 @@ theorem vc_tyerr {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
   · simp only [strsAt]; isplitl; · iexact HT
     iempintro
 
+omit G HG in
+theorem sext_lo32 (v : BitVec 64) :
+    BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 v)) =
+      BitVec.extractLsb' 0 32 v := by
+  bv_decide
+
+set_option maxHeartbeats 16000000 in
+/-- `40004740`: fill in the frame, bump `call_depth` and the call count, and tier up or
+enter the function. -/
+theorem vc_cnt {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
+    (h0 : y 0 = 0) (h3 : y 3 = gpAddr) (h4 : Clobbers x y loopRegs) (h2 : y 2 = x 2 - 160)
+    (h9 : y 9 = a) (h11 : y 11 = BitVec.ofNat 64 d) (h21 : y 21 = BitVec.ofNat 64 fi.fc.nlocals)
+    (h23 : y 23 = p) (k8 : y 8 = x 8) (k20 : y 20 = x 20) (k24 : y 24 = x 24) (k25 : y 25 = x 25)
+    (k26 : y 26 = x 26) (k27 : y 27 = x 27) (hg : FKeep f g)
+    (hls : ls.length = fi.fc.nlocals) (hm : ls.length + n = m) :
+    ⊢ rcx pm Φ E ob p fi -∗ slots (x 2 - 160) 2 -∗ word8 (x 2 - 144) -∗ word8 (x 2 - 136) -∗
+      word8 (x 2 - 128) -∗ word8 (x 2 - 120) -∗ slots (x 2 - 112) 1 -∗ vcSv (x 2 - 160) x -∗
+      vcSu (x 2 - 160) -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
+      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcK x f nj d m Φ -∗ vstk a ls -∗
+      slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗
+      WP (AExpr.run ⟨0x40004740#64, y, g⟩) {{ Φ }} := by
+  iintro #HR H1 ⟨%u0, F0⟩ ⟨%u8, F8⟩ ⟨%u16, F16⟩ ⟨%u24, F24⟩ H6 Hs Hu H7 HG HJ HD HK Hv Hsl HW
+  ihave ⟨#HC, -, #HRo, #Ho, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  ihave %hpa := objAt_al $$ Ho
+  have hsl := hxf.sl
+  have hsp := hxf.sp
+  have hdl := hxf.d
+  have h24 : 24 ≤ vcW nj d := by unfold vcW vcR jcW; omega
+  ihave ⟨Hb, Hcl⟩ := rtWorld_fn $$ Ho HW
+  unfold fnBody
+  icases Hb with ⟨%fb, %calls, %loops, %deopts, %j0, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, #Hjo, Hn, #Hcs⟩
+  ihave ⟨%th, #Th⟩ := vmRo_w4 4 (by decide) $$ HRo
+  ihave HD := (show cdIs d ⊢ ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d) from .rfl) $$ HD
+  sl_step Hc with Hca
+  try any_goals (rw [h23]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with Th
+  try any_goals bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with F24
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with F0
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with F8
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with F16
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with HD
+  sl_step Hc
+  sl_step Hc with Hca
+  try any_goals (rw [h23]; bv_omega)
+  sl_step Hc with Hj
+  try any_goals (rw [h23]; bv_omega)
+  ihave HW := Hcl $$ [Hfb Hca Hlo Hde Hj Hn]
+  · iexists fb, _, loops, deopts, j0, nb; iframe; isplitr; · ipureintro; exact hfb
+    isplitr; · iexact Hjo
+    iexact Hcs
+  have hd1 : BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (y 11 + 1#64))) =
+      BitVec.ofNat 32 (d + 1) := by
+    rw [sext_lo32, h11]; apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.extractLsb'_toNat, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.shiftRight_zero]
+    omega
+  rw [hd1]
+  ihave HD := (show ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 (d + 1)) ⊢ cdIs (d + 1) from .rfl) $$ HD
+  rw [h23, h9, show (18446744073709551613#64 <<< 49#6 + 3#64) = undefV by decide]
+  sl_step Hc
+  sl_cases hb
+  all_goals
+    sl_regs w hw
+    have hy : VP x w p a fi.fc.nlocals := by
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← hw] <;> sl_simp
+      all_goals first | assumption | (lclob h4) | rfl
+    have hw10 : w 10 = j0 := by rw [← hw]; sl_simp
+    first
+      | iapply vc_tier hfx hxf hx0 hx3 hxa hy hg hw10 hls hm $$ HR
+          [H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK] Hv Hsl HW Hjo
+      | iapply vc_jit hfx hxf hx0 hx3 hxa hy hg hw10 hls hm $$ HR
+          [H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK] Hv Hsl HW Hjo
+    unfold vcPre; iframe
+
 end vc
 
 theorem valOk_undef : ⊢ valOk undefV := by
