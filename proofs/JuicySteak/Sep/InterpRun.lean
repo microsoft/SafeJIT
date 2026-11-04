@@ -226,10 +226,12 @@ structure Fix (fi : FnInfo) (a E : Addr) (m : Nat) : Prop where
   top : a.toNat + 8 * m = E.toNat
   E38 : E.toNat < 2 ^ 38
   fits : fi.fc.nlocals + fi.fc.maxStack ≤ m
+  tg : fi.fc.TgtWF fi.tgts
 
 theorem objAt_fn {p : Addr} {fi : FnInfo} :
     objAt p (.fn fi) ⊢ ⌜fi.fc.CodeWF ∧ fi.nparams ≤ fi.fc.nlocals ∧ fi.consts.length = fi.fc.nconsts ∧
-      fi.tgts.length = fi.fc.len ∧ fi.constsP.toNat % 8 = 0 ∧ fi.depthP.toNat % 2 = 0⌝ := by
+      fi.tgts.length = fi.fc.len ∧ fi.constsP.toNat % 8 = 0 ∧ fi.depthP.toNat % 2 = 0 ∧
+      fi.fc.WalkWF ∧ fi.fc.TgtWF fi.tgts⌝ := by
   unfold objAt objRo objRest fnRo
   iintro ⟨-, -, -, -, %h, -⟩
   ipureintro; exact h

@@ -434,7 +434,7 @@ replacement), and either return its result or resume interpreting after a deopti
 theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)} {n : Nat} {j : Addr}
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hrs : RS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (h13 : y 13 = BitVec.ofNat 64 t) (h8 : y 8 = BitVec.ofNat 64 t)
-    (hd : fi.fc.depthAt t = st.length) (hls : ls.length = fi.fc.nlocals)
+    (htg : fi.tgts.getD t 0 ≠ 0) (hd : fi.fc.depthAt t = st.length) (hls : ls.length = fi.fc.nlocals)
     (hsm : st.length ≤ fi.fc.maxStack) (hm : ls.length + st.length + n = m) (hx0 : x 0 = 0)
     (hx3 : x 3 = gpAddr) (hxa : x 11 = a) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ vstk a (ls ++ st) -∗
@@ -501,11 +501,12 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
   iapply HE $$ %w %g %nj %d %Φ %pm %E %ob %p %fi %a %t %ls %st %n [] HC HΦ HRo HV Ho [] [] [F0 F8 F16 F20 F24 Hv Hsl]
     [H7] [Hj Hcl HG HJ HD]
   · ipureintro
-    refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by omega⟩
+    refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by omega, by have := hfx.fits; omega⟩
     · rw [hw2]; exact hs1
     · rw [hw2]; exact hs2
   · rw [hw10]; iexact Hjc
-  · iright; rw [hw10]; iexact Hje
+  · iright; isplitl; · rw [hw10]; iexact Hje
+    ipureintro; exact htg
   · unfold frameAt; rw [hw11]
     isplitr; · ipureintro; exact ⟨hls, hd, hsm⟩
     iframe F0
@@ -570,7 +571,7 @@ there is one. -/
 theorem osr_try {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)} {n : Nat} {j : Addr}
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hrs : RS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (h13 : y 13 = BitVec.ofNat 64 t) (h8 : y 8 = BitVec.ofNat 64 t) (h10 : y 10 = j)
-    (hd : fi.fc.depthAt t = st.length) (hls : ls.length = fi.fc.nlocals)
+    (htg : fi.tgts.getD t 0 ≠ 0) (hd : fi.fc.depthAt t = st.length) (hls : ls.length = fi.fc.nlocals)
     (hsm : st.length ≤ fi.fc.maxStack) (hm : ls.length + st.length + n = m) (hx0 : x 0 = 0)
     (hx3 : x 3 = gpAddr) (hxa : x 11 = a) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ vstk a (ls ++ st) -∗
@@ -634,7 +635,7 @@ theorem osr_try {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)
       isplitl [Hj Hcl]; · iapply Hcl $$ Hj; iapply jitOk_of_code; iexact Hjc
       isplitl [H1 H5 H6 H7 HG HJ HD HK]; · unfold rsFrX; iframe
       iframe
-    · iapply osr_enter hfx hxf hrz hg hz13 hz8 hd hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl
+    · iapply osr_enter hfx hxf hrz hg hz13 hz8 htg hd hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl
         [H1 H5 H6 H7 HG HJ HD HK] F0 F8 F16 F24 Hj Hjc [] Hcl
       · unfold rsFrX; iframe
       · rw [← hw] at *; sl_simp; rw [h10]; iexact Hje
@@ -653,7 +654,7 @@ compilable. -/
 theorem jmp_compile {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)} {n : Nat}
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hrs : RS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (h13 : y 13 = BitVec.ofNat 64 t) (h8 : y 8 = BitVec.ofNat 64 t)
-    (hd : fi.fc.depthAt t = st.length) (hls : ls.length = fi.fc.nlocals)
+    (htg : fi.tgts.getD t 0 ≠ 0) (hd : fi.fc.depthAt t = st.length) (hls : ls.length = fi.fc.nlocals)
     (hsm : st.length ≤ fi.fc.maxStack) (hm : ls.length + st.length + n = m) (hx0 : x 0 = 0)
     (hx3 : x 3 = gpAddr) (hxa : x 11 = a) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ vstk a (ls ++ st) -∗
@@ -738,7 +739,7 @@ theorem jmp_compile {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec
   sl_cases hb
   · rw [hx'0] at hb
     ihave #Hjc := jitOk_code hb $$ Hjo
-    iapply osr_try (j := x' 10) hfx hxf hrz hfg hz13 hz8 hz10 hd hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl
+    iapply osr_try (j := x' 10) hfx hxf hrz hfg hz13 hz8 hz10 htg hd hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl
       [H1 H5 H6 H7 HG HJ HD HK] F0 F8 F16 F24 Hj Hjc Hcl
     unfold rsFrX; iframe
   · rw [hx'0] at hb
@@ -775,6 +776,7 @@ theorem op_jmp {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   obtain ⟨hls, hd, hsm, hm⟩ := hs
   have hpc := depth_pc hd
   obtain ⟨-, hdt, hlen⟩ := jmp_wf hop (wf_at hfx.wf hd)
+  have htg := hfx.tg pc (by omega) (.inl hop)
   obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
   have hrs : RS x y fi p a pc (ls.length + st.length) :=
     ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩
@@ -841,11 +843,11 @@ theorem op_jmp {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   · ihave HW := Hcl $$ [Hfb Hca Hlo Hde Hj Hjo Hn]
     · iexists fb, calls, loops, deopts, j, nb; iframe; isplitr; · ipureintro; exact hfb
       iexact Hcs
-    iapply jmp_compile hfx hxf hr3 hg h3_13 h3_8 hdt hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl
+    iapply jmp_compile hfx hxf hr3 hg h3_13 h3_8 htg hdt hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl
     iapply rsFr_x.2; iframe
   rw [h2_0] at hb
   ihave #Hjc := jitOk_code hb $$ Hjo
-  iapply osr_try hfx hxf hr3 hg h3_13 h3_8 h3_10 hdt hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl Hx F0 F8 F16 F24 Hj Hjc
+  iapply osr_try hfx hxf hr3 hg h3_13 h3_8 h3_10 htg hdt hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl Hx F0 F8 F16 F24 Hj Hjc
   iintro %j' Hj Hjo
   iapply Hcl
   iexists fb, calls, loops, deopts, j', nb; iframe; isplitr; · ipureintro; exact hfb

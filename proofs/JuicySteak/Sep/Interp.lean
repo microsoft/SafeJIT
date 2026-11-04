@@ -91,9 +91,9 @@ def frameAt (fr : Addr) (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : 
 * `jit_compile(fn)` (`400066c4`) returns `NULL` or JIT code for `fn`.
 * `jit_has_entry(jc, pc)` (`40007f84`) returns nonzero only if `jc` can be entered at `pc`.
 * `jit_enter(jc, f, pc)` (`40007fa0`) runs the JIT code `jc` of the frame `f` from `pc`
-  (`0` or an entry). It returns `0` with a valid value in `f->ret`, or deoptimizes: returns `1`
-  with `f->pc` and `f->sp` describing a consistent interpreter state. It may call `vm_call`
-  one level deeper. -/
+  (`0`, or an entry at a jump target, where the code assumes no type facts). It returns `0`
+  with a valid value in `f->ret`, or deoptimizes: returns `1` with `f->pc` and `f->sp`
+  describing a consistent interpreter state. It may call `vm_call` one level deeper. -/
 def JH : IP := iprop(
   (□ ∀ (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (pm : Perm) (E : Addr) (ob : List Byte)
       (p : Addr) (fi : FnInfo),
@@ -113,9 +113,10 @@ def JH : IP := iprop(
       (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : List (BitVec 64)) (n : Nat),
     ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * (jeW + vcW nj (d + 1)) ≤ (x 2).toNat ∧
       nj ≤ 1000 ∧ d < 20000 ∧ x 12 = BitVec.ofNat 64 pc ∧ a.toNat % 8 = 0 ∧
-      a.toNat + 8 * (ls.length + st.length + n) = E.toNat⌝ -∗
+      a.toNat + 8 * (ls.length + st.length + n) = E.toNat ∧
+      fi.fc.nlocals + fi.fc.maxStack ≤ ls.length + st.length + n⌝ -∗
     □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ ▷ VC -∗ objAt p (.fn fi) -∗ jitCode p fi (x 10) -∗
-    (⌜pc = 0⌝ ∨ jitEntry p fi (x 10) pc) -∗ frameAt (x 11) p fi a pc ls st n -∗
+    (⌜pc = 0⌝ ∨ (jitEntry p fi (x 10) pc ∗ ⌜fi.tgts.getD pc 0 ≠ 0⌝)) -∗ frameAt (x 11) p fi a pc ls st n -∗
     slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗
     vmWorld nj (d + 1) -∗
     (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗

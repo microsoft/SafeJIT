@@ -480,7 +480,7 @@ theorem vc_enter {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j 
   iapply HE $$ %w %g %nj %d %Φ %pm %E %ob %p %fi %a %0 %ls %(List.nil) %n [] HC HΦ HRo HV Ho [] [] [F0 F8 F16 F20 F24 Hv Hsl]
     [H7] [HW HG HJ HD]
   · ipureintro
-    refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by simp; omega⟩
+    refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by simp; omega, by have := hfx.fits; simp; omega⟩
     · rw [hw2]; exact hs1
     · rw [hw2]; exact hs2
   · rw [hw10]; iexact Hjc
@@ -1171,7 +1171,7 @@ theorem vc_fn {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
       simpa using hb
     rw [← BitVec.ofNat_add, ofNat_shl3 (by omega)] at this
     bv_omega
-  have hfx : Fix fi a E m := ⟨hwf, hfn.2.2.1, hal, htop, hE, by omega⟩
+  have hfx : Fix fi a E m := ⟨hwf, hfn.2.2.1, hal, htop, hE, by omega, hfn.2.2.2.2.2.2.2⟩
   have h4 : Clobbers x y loopRegs := hk.mono (fun j hj => by
     simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
     exact mem_lr (by omega) (by omega))

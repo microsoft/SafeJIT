@@ -104,6 +104,23 @@ def CodeWF : Prop :=
   m.depth.length = m.len ∧
   ∀ pc, 0 ≤ m.depthAt pc → m.InstWF pc (m.depthAt pc).toNat
 
+/-- The points of the linear decoding of the code from `0`, which is how the JIT walks it
+(including unreachable code, whose bytes need not be instructions the interpreter runs). -/
+inductive Walk : Nat → Prop
+  | zero : Walk 0
+  | step {pc : Nat} : Walk pc → pc < m.len → Walk (pc + opSize (m.byte pc))
+
+/-- The linear decoding from `0` only meets valid opcodes and stays within the code. -/
+def WalkWF : Prop :=
+  ∀ pc, m.Walk pc → pc < m.len → m.byte pc < Op.COUNT ∧ pc + opSize (m.byte pc) ≤ m.len
+
+/-- `tgts` (the compiler's `is_target`) marks the target of every reachable jump. The JIT
+resets its abstract types only at marked pcs, so its type facts hold at every jump target. -/
+def TgtWF (tgts : List (BitVec 8)) : Prop :=
+  ∀ pc, 0 ≤ m.depthAt pc →
+    (m.byte pc = Op.JMP ∨ m.byte pc = Op.JMP_IF_FALSE ∨ m.byte pc = Op.JMP_IF_TRUE) →
+    tgts.getD (m.u16 (pc + 1)) 0 ≠ 0
+
 end FnCode
 
 /-! Sanity checks on a small function: `CONST 0; RETURN`. -/
