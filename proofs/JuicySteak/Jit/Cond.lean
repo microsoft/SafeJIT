@@ -473,7 +473,7 @@ theorem wp_cjTail {F a b t : Nat} {v : BitVec 64} (ha : a < 32) (hb : b < 32) (h
     iapply (tyOk_congr e1 e2 e3) $$ Ht
   · iintro !>
     unfold KJ
-    iapply KJ $$ %x %f %ls %st %⟨hr, hf, hls, hd⟩ R HV
+    iapply KJ $$ %x %f %ls %st %⟨hr, hf, hls, hd, (wp_jumpToPcUnless (B := ε.B) (x := x) (f := f) (Φ := Φ) (E := ⊤) ha hb hF hs hc).1⟩ R HV
 
 end
 

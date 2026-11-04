@@ -1251,7 +1251,8 @@ def KD (ε : JEnv) (Φ : Byte → IP) (q : Nat) (s : JS) (ls st : List (BitVec 6
 /-- The code of the bytecode `t` (a jump target, so no type information is needed). -/
 def KJ (ε : JEnv) (Φ : Byte → IP) (t : Nat) : IP := iprop(
   ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
-    ⌜RegsOk ε x ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ ε.i.fc.depthAt t = st.length⌝ -∗
+    ⌜RegsOk ε x ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ ε.i.fc.depthAt t = st.length ∧
+      0 ≤ (loopEnd ε.i).pcMap.getD t (-1)⌝ -∗
     jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B (lab ε.i t), x, f⟩) {{ Φ }})
 
 /-- An instruction without feedback deoptimizes. -/
@@ -1279,11 +1280,14 @@ theorem wp_JMP (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.f
     ⊢ jCtx ε Φ -∗ ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ jRes ε Φ ls st -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   rw [exec_JMP] at hc
+  have hpm : 0 ≤ (loopEnd ε.i).pcMap.getD (ε.i.fc.u16 (pc + 1)) (-1) := by
+    have hc' := hc; rw [exec_jumpToPc] at hc'
+    exact ((hc'.2 s.buf.length (Nat.le_refl _) (by simp)).2.1 _ (by simp)).1
   iintro #Hj K R #HV
   ihave #Hc := jCtx_code $$ Hj
   iapply (wp_jumpToPc hc) $$ Hc
   iintro !>
-  unfold KJ; iapply K $$ %x %f %ls %st %⟨hr, hf, hls, hd⟩ R
+  unfold KJ; iapply K $$ %x %f %ls %st %⟨hr, hf, hls, hd, hpm⟩ R
   iintro !>; iexact HV
 
 end
