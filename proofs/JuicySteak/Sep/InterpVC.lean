@@ -1088,6 +1088,163 @@ theorem vc_args {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n c : Nat}
       $$ HR H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK Hv [Hsl] HW
   iapply slots_mv (by simp [Nat.min_eq_left hcv]; congr 2; omega) $$ Hsl
 
+omit HG in
+theorem vmRo_E {E : Addr} {ob : List Byte} :
+    vmRo E ob ⊢ ⌜E.toNat < 2 ^ 38⌝ ∗ ptsN vmEndA .discard rwPerm 8 E := by
+  unfold vmRo; iintro ⟨%h, H, -⟩; iframe H; ipureintro; exact h.2.2.2
+
+set_option maxHeartbeats 4000000 in
+theorem vc_ovf' {y g : Nat → BitVec 64} (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * vcW nj d ≤ (x 2).toNat)
+    (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hy2 : y 2 = x 2 - 160) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ vcSu (x 2 - 160) -∗ word8 (x 2 - 160 + 120) -∗ word8 (x 2 - 160 + 96) -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗ rtWorld -∗
+      WP (AExpr.run ⟨0x40005068#64, y, g⟩) {{ Φ }} := by
+  iintro #HC #HΦ Hu S120 S96 H7 HW
+  have hw : 190 ≤ vcW nj d := by unfold vcW vcR; omega
+  ihave ⟨-, Hs⟩ := (slots_split_top 170 (by unfold vcF; omega) (b := x 2 - 160 - 1360)
+    (by unfold vcF; bv_omega)).1 $$ H7
+  iapply vc_ovf (y := y) hy0 hy3 (by rw [hy2]; bv_omega) (by rw [hy2]; bv_omega) $$ HC HΦ [Hu] [S120]
+    [S96] [Hs] HW
+  · rw [hy2]; iexact Hu
+  · rw [hy2]; iexact S120
+  · rw [hy2]; iexact S96
+  · rw [hy2]; iexact Hs
+
+set_option maxHeartbeats 16000000 in
+/-- `400046b4`: calling a bytecode function: check the VM and native stacks, save registers,
+and set up the arguments. -/
+theorem vc_fn {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
+    (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a) (hsp : (x 2).toNat % 16 = 0)
+    (hsl : 8 * vcW nj d ≤ (x 2).toNat) (hnj : nj ≤ 1000) (hd : d ≤ 20000) (hvl : vs.length < 2 ^ 31)
+    (hal : a.toNat % 8 = 0) (htop : a.toNat + 8 * m = E.toNat) (hm : vs.length + n = m)
+    (h0 : y 0 = 0) (h3 : y 3 = gpAddr) (h2 : y 2 = x 2 - 160) (h9 : y 9 = a) (h11 : y 11 = a)
+    (h12 : y 12 = BitVec.ofNat 64 vs.length) (h23 : y 23 = p)
+    (hk : Clobbers x y (2 :: 9 :: 23 :: callerSaved)) (hg : FKeep f g) :
+    ⊢ rcx pm Φ E ob p fi -∗ slots (x 2 - 160) 2 -∗ word8 (x 2 - 144) -∗ word8 (x 2 - 136) -∗
+      word8 (x 2 - 128) -∗ word8 (x 2 - 120) -∗ slots (x 2 - 112) 1 -∗ vcSu (x 2 - 160) -∗
+      word8 (x 2 - 160 + 96) -∗ word8 (x 2 - 160 + 104) -∗ word8 (x 2 - 160 + 120) -∗
+      word8 (x 2 - 160 + 128) -∗ ptsN (x 2 - 160 + 88) (.own 1) rwPerm 8 (x 23) -∗
+      ptsN (x 2 - 160 + 136) (.own 1) rwPerm 8 (x 9) -∗ ptsN (x 2 - 160 + 152) (.own 1) rwPerm 8 (x 1) -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
+      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcK x f nj d m Φ -∗ vstk a vs -∗
+      slots (a + BitVec.ofNat 64 (8 * vs.length)) n -∗ rtWorld -∗
+      WP (AExpr.run ⟨0x400046b4#64, y, g⟩) {{ Φ }} := by
+  iintro #HR H1 F0 F8 F16 F24 H6 Hu ⟨%u96, S96⟩ ⟨%u104, S104⟩ ⟨%u120, S120⟩ ⟨%u128, S128⟩ S88 S136
+    S152 H7 HG HJ HD HK Hv Hsl HW
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  ihave %hpa := objAt_al $$ Ho
+  ihave %hfn := objAt_fn $$ Ho
+  ihave ⟨-, #P16, #P20, #P24, -, -⟩ := fn_cells $$ Ho
+  ihave ⟨%hE, #HE⟩ := vmRo_E $$ HRo
+  have hwf := hfn.1
+  have hnl : fi.fc.nlocals < 2 ^ 16 := by have := hwf.2.2.1; omega
+  have hms : fi.fc.maxStack < 2 ^ 16 := by have := hwf.2.2.2.1; omega
+  have hnp := hfn.2.1
+  have k21 : y 21 = x 21 := hk 21 (by decide)
+  have k18 : y 18 = x 18 := hk 18 (by decide)
+  have k19 : y 19 = x 19 := hk 19 (by decide)
+  have k22 : y 22 = x 22 := hk 22 (by decide)
+  sl_step Hc with P20
+  try any_goals (rw [h23]; bv_omega)
+  sl_step Hc with P24
+  try any_goals (rw [h23]; bv_omega)
+  sl_step Hc with HE
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with S104
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with S128
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_cases hb
+  · sl_regs w hw
+    iapply vc_ovf' (y := w) hsp hsl (by rw [← hw]; sl_simp; try exact h0)
+      (by rw [← hw]; sl_simp; exact h3) (by rw [← hw]; sl_simp; exact h2) $$ HC HΦ Hu [S120] [S96] H7 HW
+    · iexists _; iexact S120
+    · iexists _; iexact S96
+  rw [sext32_small (by omega), sext32_small (by omega), h11] at hb
+  have hfit : fi.fc.nlocals + fi.fc.maxStack < m := by
+    have : a + (BitVec.ofNat 64 fi.fc.maxStack + BitVec.ofNat 64 fi.fc.nlocals) <<< 3#6 < E := by
+      simpa using hb
+    rw [← BitVec.ofNat_add, ofNat_shl3 (by omega)] at this
+    bv_omega
+  have hfx : Fix fi a E m := ⟨hwf, hfn.2.2.1, hal, htop, hE, by omega⟩
+  have h4 : Clobbers x y loopRegs := hk.mono (fun j hj => by
+    simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+    exact mem_lr (by omega) (by omega))
+  ihave HD := (show cdIs d ⊢ ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d) from .rfl) $$ HD
+  sl_step Hc with HD
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  rw [sext32_small (by omega)]
+  sl_cases hb
+  · sl_regs w hw
+    iapply vc_ovf' (y := w) hsp hsl (by rw [← hw]; sl_simp; try exact h0)
+      (by rw [← hw]; sl_simp; exact h3) (by rw [← hw]; sl_simp; exact h2) $$ HC HΦ Hu [S120] [S96] H7 HW
+    · iexists _; iexact S120
+    · iexists _; iexact S96
+  have hd' : d < 20000 := by
+    simp [BitVec.slt, BitVec.toInt, Nat.mod_eq_of_lt (show d < 2 ^ 64 by omega)] at hb
+    omega
+  have hxf : XF x nj d := ⟨hsp, hsl, hnj, hd'⟩
+  ihave HD := (show ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d) ⊢ cdIs d from .rfl) $$ HD
+  sl_step Hc with P16
+  try any_goals (rw [h23]; bv_omega)
+  sl_step Hc with S120
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc with S96
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc
+  rw [sext32_small (by omega)]
+  sl_step Hc
+  sl_cases hb
+  · have hc : vs.length < fi.nparams := by
+      rw [h12] at hb
+      try rw [sext32_small (by omega)] at hb
+      simp [BitVec.slt, BitVec.toInt, Nat.mod_eq_of_lt (show vs.length < 2 ^ 64 by omega),
+        Nat.mod_eq_of_lt (show fi.nparams < 2 ^ 64 by omega)] at hb
+      omega
+    sl_step Hc
+    sl_step Hc
+    sl_regs w hw
+    iapply vc_args (c := vs.length) hfx hxf hx0 hx3 hxa
+      (by rw [← hw]; sl_simp; try exact h0) (by rw [← hw]; sl_simp; exact h3) (by rw [← hw]; lclob h4)
+      (by rw [← hw]; sl_simp; exact h2) (by rw [← hw]; sl_simp; exact h9)
+      (by rw [← hw]; sl_simp; try rfl) (by rw [← hw]; sl_simp; exact h12)
+      (by rw [← hw]; sl_simp; try rfl) (by rw [← hw]; sl_simp; try rfl)
+      (by rw [← hw]; sl_simp; exact h23)
+      (by rw [← hw]; sl_simp; exact hk 8 (by decide)) (by rw [← hw]; sl_simp; exact hk 20 (by decide))
+      (by rw [← hw]; sl_simp; exact hk 24 (by decide)) (by rw [← hw]; sl_simp; exact hk 25 (by decide))
+      (by rw [← hw]; sl_simp; exact hk 26 (by decide)) (by rw [← hw]; sl_simp; exact hk 27 (by decide))
+      hg (by omega) (Nat.le_refl _) hm
+      $$ HR H1 F0 F8 F16 F24 H6 [S88 S96 S104 S120 S128 S136 S152] Hu H7 HG HJ HD HK Hv Hsl HW
+    unfold vcSv; rw [k21, k18, k19, k22]
+    iframe
+  have hc : fi.nparams ≤ vs.length := by
+    rw [h12] at hb
+    try rw [sext32_small (by omega)] at hb
+    simp [BitVec.slt, BitVec.toInt, Nat.mod_eq_of_lt (show vs.length < 2 ^ 64 by omega),
+      Nat.mod_eq_of_lt (show fi.nparams < 2 ^ 64 by omega)] at hb
+    omega
+  sl_regs w hw
+  iapply vc_args (c := fi.nparams) hfx hxf hx0 hx3 hxa
+    (by rw [← hw]; sl_simp; try exact h0) (by rw [← hw]; sl_simp; exact h3) (by rw [← hw]; lclob h4)
+    (by rw [← hw]; sl_simp; exact h2) (by rw [← hw]; sl_simp; exact h9)
+    (by rw [← hw]; sl_simp; try rfl) (by rw [← hw]; sl_simp; rw [sext32_small (by omega)])
+    (by rw [← hw]; sl_simp; try rfl) (by rw [← hw]; sl_simp; try rfl)
+    (by rw [← hw]; sl_simp; exact h23)
+    (by rw [← hw]; sl_simp; exact hk 8 (by decide)) (by rw [← hw]; sl_simp; exact hk 20 (by decide))
+    (by rw [← hw]; sl_simp; exact hk 24 (by decide)) (by rw [← hw]; sl_simp; exact hk 25 (by decide))
+    (by rw [← hw]; sl_simp; exact hk 26 (by decide)) (by rw [← hw]; sl_simp; exact hk 27 (by decide))
+    hg hnp hc hm
+    $$ HR H1 F0 F8 F16 F24 H6 [S88 S96 S104 S120 S128 S136 S152] Hu H7 HG HJ HD HK Hv Hsl HW
+  unfold vcSv; rw [k21, k18, k19, k22]
+  iframe
+
 end vc
 
 
