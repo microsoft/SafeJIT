@@ -13,16 +13,24 @@ variable [HG : HeapGS]
 /-- `rt_unop`'s stack: its 2-word frame above `to_int32`'s. -/
 def uoW (nj : Nat) : Nat := t32W nj + 2
 
-/-- The continuation of `rt_unop`: a valid value in `a0`. -/
-abbrev uoK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗
+/-- The continuation of `rt_unop`: a valid value in `a0`, of which `P` holds. -/
+abbrev uoK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 64 → Prop := fun _ => True) : IP :=
+  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗ ⌜P (x' 10)⌝ -∗
     slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) -∗ rtWorld -∗ joinSt nj -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
+theorem uoK_mono {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {P Q : BitVec 64 → Prop}
+    (h : ∀ r, Q r → P r) : uoK x f nj Φ P ⊢ uoK x f nj Φ Q := by
+  iintro K %x' %f' %hc #Hv %hq
+  iapply K $$ %x' %f' %hc Hv %(h _ hq)
+
+/-- `rt_unop`'s result predicate: `!` returns a boolean. -/
+def uoP (o r : BitVec 64) : Prop := o.toNat = 28 → isBoolV r
+
 /-- The state inside `rt_unop`'s frame. -/
-abbrev uoM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
+abbrev uoM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 64 → Prop := fun _ => True) : IP :=
   iprop(word8 (x 2 - 16) ∗ sv (x 2 - 8) (x 1) ∗ slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (t32W nj) ∗
-    rtWorld ∗ joinSt nj ∗ uoK x f nj Φ)
+    rtWorld ∗ joinSt nj ∗ uoK x f nj Φ P)
 
 /-- Registers inside `rt_unop`'s frame. -/
 def UO (x y : Nat → BitVec 64) : Prop := Clobbers x y (1 :: 2 :: callerSaved) ∧ y 2 = x 2 - 16
@@ -87,9 +95,10 @@ theorem uo_mk {z g : Nat → BitVec 64} {c : BitVec 64} (hz : Clobbers x z calle
   iapply mk_number_spec (x := z) (f := g) (pm := pm) (by rw [hz 0 (by decide)]; exact hx0) hpm $$ Hc HM
   iintro %x' %f' %⟨hc, hf, hn⟩
   rw [show z 1 = x 1 from hz 1 (by decide)]
-  iapply K $$ %x' %f' [] [] [H0 H1 Hl] HW HJ
+  iapply K $$ %x' %f' [] [] [] [H0 H1 Hl] HW HJ
   · ipureintro; exact ⟨hz.trans hc, hg.trans hf⟩
   · iapply isNum_valOk hn
+  · ipureintro; trivial
   iapply uo_close x nj hsl
   iframe Hl H0 H1
 
@@ -165,7 +174,8 @@ theorem uo_num {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : U
 set_option maxHeartbeats 8000000 in
 /-- `!`: `rt_truthy`, then box the negated boolean. -/
 theorem uo_not {y g : Nat → BitVec 64} (hy : UO x y) (hg : FKeep f g) (h10 : y 10 = x 11) :
-    ⊢ □ rtCtx pm -∗ □ valOk (x 11) -∗ uoM x f nj Φ -∗ WP (AExpr.run ⟨0x40009a3c#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ valOk (x 11) -∗ uoM x f nj Φ isBoolV -∗
+      WP (AExpr.run ⟨0x40009a3c#64, y, g⟩) {{ Φ }} := by
   iintro #HC #Ha ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2
@@ -187,11 +197,14 @@ theorem uo_not {y g : Nat → BitVec 64} (hy : UO x y) (hg : FKeep f g) (h10 : y
   sl_step Hc with H1
   iterate 6 sl_step Hc
   sl_regs v hv
-  iapply K $$ %v %_ [] [] [H0 H1 Hl] HW HJ
+  iapply K $$ %v %_ [] [] [] [H0 H1 Hl] HW HJ
   · ipureintro; exact ⟨by subst hv; restore_clob hx1A, hg.trans (FAgS.fkeep hf1)⟩
   · iapply special_valOk
     subst hv; sl_simp
     rcases hb with h | h <;> (simp only [h, hx10]; unfold IsSpecial ptrMask; decide)
+  · ipureintro
+    subst hv; sl_simp
+    rcases hb with h | h <;> (simp only [h, hx10]; unfold isBoolV; decide)
   iapply uo_close x nj hsl
   iframe Hl H0
   iapply ptsN_mv (by bv_omega) $$ H1
@@ -202,10 +215,11 @@ macro "uo_bn_fin" hxA:ident hf:term : tactic => `(tactic| (
   sl_step Hc with H1
   iterate 8 sl_step Hc
   sl_regs v hv
-  iapply K $$ %v %_ [] [] [H0 H1 Hl] HW HJ
+  iapply K $$ %v %_ [] [] [] [H0 H1 Hl] HW HJ
   · ipureintro; exact ⟨by subst hv; restore_clob $hxA, $hf⟩
   · iapply isNum_valOk
     subst hv; sl_simp; unfold IsNum; right; bv_decide
+  · ipureintro; trivial
   iapply uo_close x nj hsl
   iframe Hl H0
   iapply ptsN_mv (by bv_omega) $$ H1))
@@ -309,7 +323,8 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * uoW nj ≤ (x 2).toNat)
     (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) -∗ rtWorld -∗ joinSt nj -∗ uoK x f nj Φ -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) -∗ rtWorld -∗ joinSt nj -∗
+      uoK x f nj Φ (uoP (x 10)) -∗
       WP (AExpr.run ⟨0x400099c0#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
@@ -344,6 +359,11 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
   generalize ht : BitVec.extractLsb' 0 32 (x 10 + 18446744073709551589#64) = t at hbad ⊢
   have htl : t ≤ 5#32 := by bv_decide
   have hj : t.toNat < 6 := by rw [BitVec.le_def] at htl; simp at htl; omega
+  have hcm : (x 10).toNat = 28 →
+      BitVec.signExtend 64 (uoTgt t.toNat) &&& 18446744073709551614#64 = 0x40009a3c#64 := by
+    intro h
+    have e : x 10 = 28#64 := BitVec.eq_of_toNat_eq (by simp [h])
+    rw [e] at ht; subst ht; decide
   iterate 5 sl_step Hc
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
   ihave HT := roImg_bytes (pm := pm) 7672 _ uoTgt_img (by decide) $$ HI
@@ -353,7 +373,7 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact uoT_al _ hj
   ihave ⟨Ht, -⟩ := tbl_rd _ 6 _ hj (0x4000e074#64 + BitVec.ofNat 64 7672) (v 15) (by rw [hva, uoT_B]) $$ HT
   have hP := uoTgt_cases _ hj
-  generalize uoTgt t.toNat = w at hP ⊢
+  generalize uoTgt t.toNat = w at hP hcm ⊢
   clear hva hj htl hbad ht
   iapply (wp_text_load 9756 (by decide) rfl (by exact (by decide : (1073781228 : BitVec 64) = textAddr 9756)) rfl
     ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
@@ -372,13 +392,17 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
   have h10 : y 10 = x 11 := by subst hy hv; sl_simp
   have h11 : y 11 = x 11 := by subst hy hv; sl_simp
   have hg : FKeep f f := fun _ _ => rfl
-  generalize BitVec.signExtend 64 w &&& 18446744073709551614#64 = p at hP ⊢
+  generalize BitVec.signExtend 64 w &&& 18446744073709551614#64 = p at hP hcm ⊢
   rcases hP with hpc | rfl | rfl
-  · iapply uo_num hx0 hgp hsp hsl hnj hyU hg h10 hpc $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
+  · ihave K := uoK_mono (P := uoP (x 10)) (Q := fun _ => True) (fun r _ h => absurd (hcm h) (by
+      rcases hpc with rfl | rfl | rfl | rfl <;> decide)) $$ K
+    iapply uo_num hx0 hgp hsp hsl hnj hyU hg h10 hpc $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
     uo_asm
-  · iapply uo_not hx0 hgp hsp hsl hyU hg h10 $$ HC Ha [H0 H1 Hl HW HJ K]
+  · ihave K := uoK_mono (P := uoP (x 10)) (Q := isBoolV) (fun r hb _ => hb) $$ K
+    iapply uo_not hx0 hgp hsp hsl hyU hg h10 $$ HC Ha [H0 H1 Hl HW HJ K]
     uo_asm
-  · iapply uo_bnot hx0 hgp hsp hsl hnj hyU hg h10 h11 $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
+  · ihave K := uoK_mono (P := uoP (x 10)) (Q := fun _ => True) (fun r _ h => absurd (hcm h) (by decide)) $$ K
+    iapply uo_bnot hx0 hgp hsp hsl hnj hyU hg h10 h11 $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
     uo_asm
 
 end JuicySteak.Sep

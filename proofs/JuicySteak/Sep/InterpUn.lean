@@ -154,7 +154,7 @@ theorem op_unop {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (by subst hz; sl_simp; exact h3) (by rw [hz2]; bv_omega) (by rw [hz2]; bv_omega) hxf.nj
     $$ HC HΦ [] Hl HW HJ
   · rw [show z 11 = v by subst hz; sl_simp]; iexact Htv
-  iintro %x1 %f1 %⟨hc1, hf1⟩ #Hr Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1⟩ #Hr %_ Hl HW HJ
   sl_ret hz
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
