@@ -1227,4 +1227,167 @@ theorem wp_CONST (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i
     · iapply tyV_triv (constTy_arr v) (constTy_bool v)
 end
 
+/-! ### Deoptimization without feedback, `JMP` -/
+
+theorem exec_NOFB {pc op : Nat} {d : Int} {i : JIn} {s : JS} (h : collectsFeedback op ∧ fbAt i pc = 0) :
+    exec (genInsn pc op d) i s = (0, (exec (deoptIf BEQ ZERO ZERO) i s).2) := by
+  simp only [genInsn, exec_bind, exec_read]
+  rw [if_pos h]
+  simp [exec_map]
+
+theorem exec_JMP {pc : Nat} {d : Int} {i : JIn} {s : JS} :
+    exec (genInsn pc Op.JMP d) i s = (0, (exec (jumpToPc (i.fc.u16 (pc + 1))) i s).2) := by
+  simp +decide [genInsn, exec_bind, exec_read, exec_map]
+
+section
+variable [G : JuicyGS] [HG : HeapGS]
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
+
+/-- The deopt stub `q` of the current instruction (it exists if the instruction has guards). -/
+def KD (ε : JEnv) (Φ : Byte → IP) (q : Nat) (s : JS) (ls st : List (BitVec 64)) : IP := iprop(
+  ⌜s.guards ≠ []⌝ -∗ ∀ (x f : Nat → BitVec 64), ⌜RegsOk ε x ∧ FKeep ε.f0 f⌝ -∗ jRes ε Φ ls st -∗
+    WP (AExpr.run ⟨ipc ε.B q, x, f⟩) {{ Φ }})
+
+/-- The code of the bytecode `t` (a jump target, so no type information is needed). -/
+def KJ (ε : JEnv) (Φ : Byte → IP) (t : Nat) : IP := iprop(
+  ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
+    ⌜RegsOk ε x ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ ε.i.fc.depthAt t = st.length⌝ -∗
+    jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B (lab ε.i t), x, f⟩) {{ Φ }})
+
+/-- An instruction without feedback deoptimizes. -/
+theorem wp_NOFB {op : Nat} {d : Int} (h : collectsFeedback op ∧ fbAt ε.i pc = 0) (hr : RegsOk ε x)
+    (hf : FKeep ε.f0 f) (hs : StW s) (hc : CF ε.i q s (exec (genInsn pc op d) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op d) ε.i s).2 ls st -∗ jRes ε Φ ls st -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  rw [exec_NOFB h] at hc ⊢
+  iintro #Hj D R
+  ihave #Hc := jCtx_code $$ Hj
+  have hg : (exec (deoptIf BEQ ZERO ZERO) ε.i s).2.guards ≠ [] := by
+    by_cases h64 : s.guards.length = 64
+    · exfalso; have := hc.1; simp [deoptIf, exec_bind, h64, fail] at this
+    · rw [exec_deoptIf _ _ _ _ _ h64]; simp
+  iapply (wp_deoptIf (x := x) (f := f) (show ZERO < 32 by decide) (show ZERO < 32 by decide)
+    (by unfold BrF3; decide) hs hc) $$ Hc
+  iintro !>
+  simp only [brCond, BEQ, beq_self_eq_true, if_true]
+  unfold KD; iapply D $$ %hg %x %f %⟨hr, hf⟩ R
+
+/-- `JMP t`. -/
+theorem wp_JMP (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 1)) = st.length)
+    (hc : CF ε.i q s (exec (genInsn pc Op.JMP st.length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ jRes ε Φ ls st -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  rw [exec_JMP] at hc
+  iintro #Hj K R #HV
+  ihave #Hc := jCtx_code $$ Hj
+  iapply (wp_jumpToPc hc) $$ Hc
+  iintro !>
+  unfold KJ; iapply K $$ %x %f %ls %st %⟨hr, hf, hls, hd⟩ R
+  iintro !>; iexact HV
+
+end
+
+/-! ### `RETURN` -/
+
+/-- `sd a0, 24(s5); addi a0, zero, 0`. -/
+def retW : List W :=
+  [(Instr.sd (rg S5) (rg A0) ((BitVec.ofInt 12 24).extractLsb' 5 7) ((BitVec.ofInt 12 24).extractLsb' 0 5)).encode,
+   (Instr.addi (rg A0) (rg ZERO) (BitVec.ofInt 12 0)).encode]
+
+theorem exec_RETURN {pc n : Nat} (i : JIn) (s : JS) (hn : i.fc.nlocals + n < 2 ^ 40) :
+    exec (genInsn pc Op.RETURN (n + 1 : Nat)) i s = (0, (exec (jumpBack s.epilogue) i
+      { s with buf := s.buf ++ (ldxCode A0 S1 (((i.fc.nlocals : Int) + n) * 8) ++ retW) }).2) := by
+  simp +decide [genInsn, exec_bind, exec_map, loadStack_exec,
+    exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
+      (by omega) (by omega),
+    SD_eq (24 : Int) (show A0 < 32 by decide) (show S5 < 32 by decide),
+    ADDI_eq (0 : Int) (show A0 < 32 by decide) (show ZERO < 32 by decide), exec_put, F_RET, retW]
+
+section
+variable [G : JuicyGS] [HG : HeapGS]
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
+
+theorem slots_close {a : Addr} {vs : List (BitVec 64)} {k N : Nat} (hk : vs.length = k) (h : k ≤ N) :
+    vstk a vs ∗ slots (a + BitVec.ofNat 64 (8 * k)) (N - k) ⊢ slots a N := by
+  have e := slots_split (a := a) (b := a + BitVec.ofNat 64 (8 * k)) k (N - k) rfl
+  rw [Nat.add_sub_cancel' h] at e
+  subst hk
+  iintro ⟨Hv, Hs⟩
+  iapply e.2
+  isplitl [Hv]
+  · iapply vstk_slots $$ Hv
+  · iexact Hs
+
+/-- `RETURN`: store the result into the frame and leave through the epilogue. -/
+theorem wp_RETURN {v : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hms : st.length < ε.i.fc.maxStack) (hs : StW s) (hep : s.epilogue = (proCode ε.i).length + 3)
+    (hc : CF ε.i q s (exec (genInsn pc Op.RETURN (st ++ [v]).length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ jRes ε Φ ls (st ++ [v]) -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  iintro #Hj R
+  ihave %hp := jCtx_frm $$ Hj
+  ihave #Hc := jCtx_code $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  ihave ⟨%hN, R⟩ := jRes_len $$ R
+  simp only [List.length_append, List.length_singleton] at hN
+  rw [List.length_append, List.length_singleton, exec_RETURN ε.i s (by omega)] at hc
+  let s1 : JS := { s with buf := s.buf ++ (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++ retW) }
+  have hS1 : StW s1 := (Ext.app (s' := s1) hs (by simp [s1]) rfl rfl rfl rfl rfl rfl).sw
+  obtain ⟨c0, c1⟩ := CF.split (s1 := s1) (by simp [s1]) (ext_exec (fun σ => jumpBack_spec _ σ) ε.i hS1) hc
+  have hC := CF.app' hs (ws := ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++ retW) (by rfl) (by rfl) (by rfl) c0
+  obtain ⟨cl, cr⟩ := Seg.append.1 hC
+  have hsd := (Seg.cons.1 cr).1
+  have hadd := (Seg.cons.1 (Seg.cons.1 cr).2).1
+  iapply (wp_ldF (ls := ls) (st := st ++ [v]) (j := ε.i.fc.nlocals + st.length) (show A0 < 32 by decide) cl hr
+    (by push_cast; rfl) (by simp; omega) (by omega)) $$ Hj R
+  iintro !> R #Hv
+  have hj1 : ε.i.fc.nlocals + st.length < (ls ++ (st ++ [v])).length := by simp; omega
+  have hval : (ls ++ (st ++ [v]))[ε.i.fc.nlocals + st.length] = v := by
+    rw [List.getElem_append_right (by omega)]; simp [hls]
+  generalize (ls ++ (st ++ [v]))[ε.i.fc.nlocals + st.length] = w at hval ⊢
+  subst hval
+  have hr1 : RegsOk ε (updX (scr x S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) A0 w) :=
+    (hr.scr _ _).upd (by decide) _
+  unfold jCtx; icases Hj with ⟨%hj, -, -, -, -, -⟩
+  obtain ⟨hok, -, -, -, -, -, -, -, -, hfr, hsp0, hk, -⟩ := hj
+  unfold jRes; icases R with ⟨%hN', Hw, Hs, F0, F8, F16, F24, Hvs, Hsl, HW, HK⟩
+  ihave ⟨⟨%w0, F24⟩, -⟩ := anyBytes_succ8 0 $$ F24
+  iapply (wp_jit_sd (off := BitVec.ofInt 12 24) hsd (by decide) (by decide)
+    (by rw [hr1.2.2.2.2.2.2.1]; rfl) (by bv_omega) rfl rfl) $$ Hc F24
+  iintro !> F24
+  iapply (wp_jit_addi hadd (by decide) (by decide)) $$ Hc
+  iintro !>
+  have hr2 := hr1.upd (j := A0) (by decide)
+    ((updX (scr x S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) A0 w) ZERO + (BitVec.ofInt 12 0).signExtend 64)
+  rw [show s.buf.length + (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).length + 1 + 1 =
+    s1.buf.length by simp [s1, retW]; omega]
+  iapply (wp_jumpBack hS1 c1) $$ Hc
+  iintro !>
+  rw [show s1.epilogue = (proCode ε.i).length + 3 from hep]
+  have he := wp_epi (E := ⊤) (B := ε.B) hok (x0 := ε.x0) (f := f) (Φ := Φ) (by rw [hr2.2.1]; bv_omega)
+    (by rw [hr2.2.1]; bv_omega) hr2.2.2.2.2.2.2.2.2.2
+  rw [hr2.2.1] at he
+  iapply he $$ Hc Hw
+  iintro %x' %⟨hcl, ha0⟩ Hw
+  ihave Hs := jStk_close hk $$ [Hs Hw]
+  · isplitl [Hs]; · iexact Hs
+    iexact Hw
+  unfold jKont
+  iapply HK $$ %x' %f %⟨hcl, hf⟩ Hs HW
+  ileft
+  isplitr
+  · ipureintro
+    rw [show (10 : Nat) = A0 from rfl, ha0, updX_same _ _ _ (by decide)]
+    simp [updX, ZERO, A0, hr.1]
+  iframe F0 F8 F16
+  isplitl [F24]
+  · iexists w
+    rw [updX_same _ _ _ (by decide)]
+    iframe F24; iexact Hv
+  iapply (slots_close (vs := ls ++ (st ++ [w])) (k := ls.length + (st ++ [w]).length) (by simp) (by simp; omega)) $$ [Hvs Hsl]
+  isplitl [Hvs]; · iexact Hvs
+  simp only [List.length_append, List.length_singleton]
+  iexact Hsl
+
+end
 end JuicySteak.Jit
