@@ -958,4 +958,101 @@ theorem wp_SET_LOCAL {v : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hl
 
 end
 
+/-! ## Lifting the emitter rules to code segments -/
+
+/-- A compiler state whose code is the first `n` words of `C`. -/
+def jsAt (C : List W) (n : Nat) : JS :=
+  ⟨C.take n, [], [], 0, 0, [], 0, [], [], [], false⟩
+
+theorem jsAt_stw (C : List W) (n : Nat) : StW (jsAt C n) :=
+  ⟨⟨fun _ h => by simp [jsAt] at h, by simp [jsAt], by simp [jsAt]⟩, fun _ h => by simp [jsAt] at h⟩
+
+theorem jsAt_cf {i : JIn} {q n : Nat} {ws : List W} (hC : Seg (compile i).buf n ws)
+    (hn : n ≤ (compile i).buf.length) :
+    CF i q (jsAt (compile i).buf n) { jsAt (compile i).buf n with buf := (jsAt (compile i).buf n).buf ++ ws } := by
+  refine ⟨rfl, fun k h1 h2 => ?_⟩
+  simp only [jsAt, List.length_append, List.length_take, Nat.min_eq_left hn] at h1 h2
+  have hk := hC (k - n) (by omega)
+  rw [Nat.add_sub_cancel' h1] at hk
+  have hkl : k < (compile i).buf.length := by
+    rcases Nat.lt_or_ge k (compile i).buf.length with h | h
+    · exact h
+    · rw [List.getElem?_eq_none h, List.getElem?_eq_getElem (by omega)] at hk; cases hk
+  have e : ((compile i).buf.take n ++ ws).getD k 0 = (compile i).buf.getD k 0 := by
+    simp only [List.getD_eq_getElem?_getD]
+    rw [List.getElem?_append_right (by simp; omega), hk]
+    simp [Nat.min_eq_left hn]
+  refine ⟨hkl, fun t h => by simp [jsAt] at h, fun _ h => by simp [jsAt] at h, fun _ _ => ?_⟩
+  simp only [jsAt]; rw [e]
+
+section
+variable [G : JuicyGS]
+
+/-- Apply an emitter rule to the code segment `ws` of the compiled code. -/
+theorem wp_seg {i : JIn} {e : JM Unit} {ws : List W} {E : CoPset} {B : Addr} {n : Nat}
+    {x x' f f' : Nat → BitVec 64} {Φ : Byte → IP}
+    (hE : ∀ s, exec e i s = ((), { s with buf := s.buf ++ ws }))
+    (R : ∀ (s : JS), StW s → CF i 0 s (exec e i s).2 →
+      ⊢ codeAt B (compile i).buf -∗
+        ▷ WP (AExpr.run ⟨ipc B (exec e i s).2.buf.length, x', f'⟩) @ Stuckness.NotStuck; E {{ Φ }} -∗
+        WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }})
+    (hC : Seg (compile i).buf n ws) (hn : n ≤ (compile i).buf.length) :
+    ⊢ codeAt B (compile i).buf -∗
+      ▷ WP (AExpr.run ⟨ipc B (n + ws.length), x', f'⟩) @ Stuckness.NotStuck; E {{ Φ }} -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have h := R (jsAt (compile i).buf n) (jsAt_stw _ _) (by rw [hE]; exact jsAt_cf hC hn)
+  rw [hE] at h
+  simpa [jsAt, Nat.min_eq_left hn] using h
+
+end
+
+/-! ## CONST -/
+
+/-- The words of `boxInt T0`. -/
+def boxW : List W :=
+  [(Instr.slli (rg T0) (rg T0) (BitVec.ofInt 6 32)).encode, (Instr.srli (rg T0) (rg T0) (BitVec.ofInt 6 32)).encode,
+    (Instr.or (rg T0) (rg T0) (rg S2)).encode]
+
+section
+variable (pc n : Nat) (i : JIn) (s : JS)
+
+theorem exec_CONST_int {v : BitVec 64} (hv : i.consts.getD (i.fc.u16 (pc + 1)) 0 = v)
+    (hn : i.fc.nlocals + n < 2 ^ 40) (h : v >>> 48 = 0xFFF9#64) :
+    exec (genInsn pc Op.CONST n) i s = (0, { s with
+      buf := s.buf ++ liCode T0 (v.setWidth 32).toInt ++ boxW ++ sdxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8),
+      stype := s.stype.set n AT_INT, ssrc := s.ssrc.set n (-1) }) := by
+  have r := BitVec.toInt_lt (x := v.setWidth 32)
+  have r' := BitVec.le_toInt (x := v.setWidth 32)
+  simp only [genInsn, exec_bind, exec_read, hv]
+  simp +decide only [h, if_true, if_false]
+  rw [if_neg (by simp)]
+  simp only [exec_bind, exec_LI (show T0 < 32 by decide) (v.setWidth 32).toInt (by omega) (by omega), boxInt,
+    SLLI_eq (show T0 < 32 by decide) (show T0 < 32 by decide) (show (0 : Int) ≤ 32 ∧ (32 : Int) < 64 by decide),
+    SRLI_eq (show T0 < 32 by decide) (show T0 < 32 by decide) (show (0 : Int) ≤ 32 ∧ (32 : Int) < 64 by decide),
+    OR_eq (show T0 < 32 by decide) (show T0 < 32 by decide) (show S2 < 32 by decide), exec_put,
+    storeStack, stackOff_exec, exec_modify, exec_pure,
+    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
+      (by omega) (by omega)]
+  simp [boxW]
+
+theorem exec_CONST_other {v : BitVec 64} (hv : i.consts.getD (i.fc.u16 (pc + 1)) 0 = v)
+    (hn : i.fc.nlocals + n < 2 ^ 40) (h : ¬ v >>> 48 = 0xFFF9#64) :
+    exec (genInsn pc Op.CONST n) i s = (0, { s with
+      buf := s.buf ++ liCode T0 v.toInt ++ sdxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8),
+      stype := s.stype.set n (if v >>> 48 < 0xFFF9#64 then AT_DOUBLE
+        else if v = V_TRUE ∨ v = V_FALSE then AT_BOOL else AT_UNKNOWN),
+      ssrc := s.ssrc.set n (-1) }) := by
+  have r := BitVec.toInt_lt (x := v)
+  have r' := BitVec.le_toInt (x := v)
+  simp only [genInsn, exec_bind, exec_read, hv]
+  simp +decide only [h, if_true, if_false]
+  rw [if_neg (by simp)]
+  simp only [exec_bind, exec_LI (show T0 < 32 by decide) v.toInt (by omega) (by omega),
+    storeStack, stackOff_exec, exec_modify, exec_pure,
+    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
+      (by omega) (by omega)]
+  simp
+
+end
+
 end JuicySteak.Jit
