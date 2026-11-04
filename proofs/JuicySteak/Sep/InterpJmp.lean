@@ -2,6 +2,7 @@
 The interpreter's `JMP`, with on-stack replacement into JIT code at loop back-edges.
 -/
 import JuicySteak.Sep.InterpCall
+import JuicySteak.Sep.InterpUn
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
@@ -758,3 +759,94 @@ theorem jmp_compile {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec
       (by rw [← hv]; sl_simp; exact hz13) hd hls hsm hm $$ Hc IH Hv Hsl
     iapply rsFr_x.2; iframe HW F0 F8 F16 F24
     unfold rsFrX; iframe
+
+set_option maxHeartbeats 16000000 in
+/-- `JMP` (`40004bd4`): jump to the target; at a loop back-edge, tier up into JIT code when
+`opt.jit` is set. -/
+theorem op_jmp {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
+    (hg : FKeep f g) (hop : fi.fc.byte pc = Op.JMP) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
+    (hxa : x 11 = a) :
+    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
+      WP (AExpr.run ⟨0x40004bd4#64, y, g⟩) {{ Φ }} := by
+  iintro #HR IH Hs
+  unfold rsRes
+  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
+  obtain ⟨hls, hd, hsm, hm⟩ := hs
+  have hpc := depth_pc hd
+  obtain ⟨-, hdt, hlen⟩ := jmp_wf hop (wf_at hfx.wf hd)
+  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+  have hrs : RS x y fi p a pc (ls.length + st.length) :=
+    ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  ihave #Hb1 := code_cell (i := pc + 1) (by omega) $$ Ho
+  ihave #Hb2 := code_cell (i := pc + 2) (by omega) $$ Ho
+  sl_step Hc with Hb2
+  try any_goals (have := hfx.al; bv_omega)
+  sl_step Hc with Hb1
+  try any_goals (have := hfx.al; bv_omega)
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_regs w hw
+  have ht : BitVec.setWidth 64 (fi.fc.code.getD (pc + 2) 0) <<< 8#6 |||
+      BitVec.setWidth 64 (fi.fc.code.getD (pc + 1) 0) = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by
+    rw [u16_v]; rfl
+  have hw13 : w 13 = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by rw [← hw]; sl_simp; exact ht
+  have hw8 : w 8 = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by rw [← hw]; sl_simp; exact ht
+  have hrw : RS x w fi p a pc (ls.length + st.length) := by rs_close hw
+  sl_cases hb
+  · iapply jmp_go hrw hg hw13 hdt hls hsm hm $$ Hc IH Hv Hsl Hfr
+  ihave #O0 := vmRo_b 0 (by decide) $$ HRo
+  sl_step Hc with O0
+  try any_goals (rw [hrw.h19]; bv_omega)
+  sl_step Hc
+  sl_regs w1 hw1
+  have hr1 : RS x w1 fi p a pc (ls.length + st.length) :=
+    hrw.clob (by rw [← hw1]; eclobu (fun _ _ => rfl))
+  have h1_13 : w1 13 = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by rw [← hw1]; sl_simp; exact hw13
+  have h1_8 : w1 8 = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by rw [← hw1]; sl_simp; exact hw8
+  have h1_0 : w 0 = 0 := hrw.h0
+  sl_cases hb
+  · iapply jmp_go hr1 hg h1_13 hdt hls hsm hm $$ Hc IH Hv Hsl Hfr
+  ihave ⟨HW, Hx, F0, F8, F16, F24⟩ := rsFr_x.1 $$ Hfr
+  ihave ⟨Hb, Hcl⟩ := rtWorld_fn $$ Ho HW
+  ihave %hpa := objAt_al $$ Ho
+  unfold fnBody
+  icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, Hjo, Hn, #Hcs⟩
+  sl_step Hc with Hn
+  try any_goals (rw [hr1.h23]; try bv_omega)
+  sl_step Hc
+  sl_regs w2 hw2
+  have hr2 : RS x w2 fi p a pc (ls.length + st.length) :=
+    hr1.clob (by rw [← hw2]; eclobu (fun _ _ => rfl))
+  have h2_13 : w2 13 = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by rw [← hw2]; sl_simp; exact h1_13
+  have h2_8 : w2 8 = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by rw [← hw2]; sl_simp; exact h1_8
+  sl_cases hb
+  · ihave HW := Hcl $$ [Hfb Hca Hlo Hde Hj Hjo Hn]
+    · iexists fb, calls, loops, deopts, j, nb; iframe; isplitr; · ipureintro; exact hfb
+      iexact Hcs
+    iapply jmp_go hr2 hg h2_13 hdt hls hsm hm $$ Hc IH Hv Hsl
+    iapply rsFr_x.2; iframe
+  sl_step Hc with Hj
+  try any_goals (rw [hr2.h23]; try bv_omega)
+  sl_step Hc
+  sl_regs w3 hw3
+  have hr3 : RS x w3 fi p a pc (ls.length + st.length) :=
+    hr2.clob (by rw [← hw3]; eclobu (fun _ _ => rfl))
+  have h3_13 : w3 13 = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by rw [← hw3]; sl_simp; exact h2_13
+  have h3_8 : w3 8 = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by rw [← hw3]; sl_simp; exact h2_8
+  have h3_10 : w3 10 = j := by rw [← hw3]; sl_simp
+  have h2_0 : w2 0 = 0 := hr2.h0
+  sl_cases hb
+  · ihave HW := Hcl $$ [Hfb Hca Hlo Hde Hj Hjo Hn]
+    · iexists fb, calls, loops, deopts, j, nb; iframe; isplitr; · ipureintro; exact hfb
+      iexact Hcs
+    iapply jmp_compile hfx hxf hr3 hg h3_13 h3_8 hdt hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl
+    iapply rsFr_x.2; iframe
+  rw [h2_0] at hb
+  ihave #Hjc := jitOk_code hb $$ Hjo
+  iapply osr_try hfx hxf hr3 hg h3_13 h3_8 h3_10 hdt hls hsm hm hx0 hx3 hxa $$ HR IH Hv Hsl Hx F0 F8 F16 F24 Hj Hjc
+  iintro %j' Hj Hjo
+  iapply Hcl
+  iexists fb, calls, loops, deopts, j', nb; iframe; isplitr; · ipureintro; exact hfb
+  iexact Hcs
