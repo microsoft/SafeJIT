@@ -913,4 +913,101 @@ theorem install_natives_spec :
 
 end inst
 
+/-- `vm_stack` and `vm_stack_end` before `vm_init`. -/
+def vmVars : IP := iprop(∃ a b : BitVec 64, ptsN 0x4001e300#64 (.own 1) rwPerm 8 a ∗
+  ptsN 0x4001e2f8#64 (.own 1) rwPerm 8 b)
+
+/-- The interpreter's value stack: `vm_stack = p`, `vm_stack_end = p + 8 MiB`, and the block. -/
+def vmStackIs (p : Addr) : IP := iprop(ptsN 0x4001e300#64 (.own 1) rwPerm 8 p ∗
+  ptsN 0x4001e2f8#64 (.own 1) rwPerm 8 (p + 0x800000#64) ∗ mblock p 0x800000 (List.replicate 0x800000 0))
+
+section vminit
+variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
+variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
+  (hsl : 8 * inW ≤ (x 2).toNat)
+
+include hx0 hgp hsp hsl in
+set_option maxHeartbeats 8000000 in
+/-- `vm_init()` (`40004628`): allocate the value stack and install the natives. -/
+theorem vm_init_spec :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * inW)) inW -∗ vmVars -∗ globalsInv -∗
+      rtWorld -∗ (∀ x' p, ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - BitVec.ofNat 64 (8 * inW)) inW -∗
+        vmStackIs p -∗ globalsInv -∗ rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40004628#64, x, f⟩) {{ Φ }} := by
+  iintro #HC #HΦ Hl HV HG HW K
+  unfold vmVars; icases HV with ⟨%a, %b, Va, Vb⟩
+  ihave #Hc := rtCtx_text $$ HC
+  ihave ⟨%hpm, -, #HR, -⟩ := rtCtx_open $$ HC
+  ihave ⟨%os, Hos, HSt, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
+  ihave ⟨Hl, H2⟩ := (slots_split_top 2 (by unfold inW; omega) (k := inW) (a := x 2 - BitVec.ofNat 64 (8 * inW))
+    (b := x 2 - 16) (by unfold inW at hsl ⊢; bv_omega)).1 $$ Hl
+  ihave ⟨Hl, H18⟩ := (slots_split_top 18 (by unfold inW; omega) (k := inW - 2)
+    (a := x 2 - BitVec.ofNat 64 (8 * inW)) (b := x 2 - 160) (by unfold inW at hsl ⊢; bv_omega)).1 $$ Hl
+  ihave ⟨⟨%w0, H0⟩, H2⟩ := slots_succ.1 $$ H2
+  ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ H2
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with H1
+  all_goals try bv_omega
+  sl_step Hc
+  sl_regs v hv
+  iapply xmalloc_spec (x := v) (f := f) (os := os) (Φ := Φ) (pm := pm)
+    (by subst hv; sl_simp; try exact hx0) (by subst hv; sl_simp; exact hgp) (by subst hv; sl_simp; bv_omega)
+    hpm $$ Hc HR HΦ [H18] Hos HSt He HA
+  · subst hv; sl_simp; rw [show x 2 + 18446744073709551600#64 - 144 = x 2 - 160 by bv_omega]; iexact H18
+  iintro %y %hcy Hm HA H18 Hos HSt He
+  have ey : ∀ k, k ∉ callerSaved → y k = v k := hcy
+  have hy0 : y 0 = 0 := by rw [ey 0 (by decide)]; subst hv; sl_simp; try exact hx0
+  have hy2 : y 2 = x 2 - 16 := by rw [ey 2 (by decide)]; subst hv; sl_simp; bv_omega
+  have hy3 : y 3 = gpAddr := by rw [ey 3 (by decide)]; subst hv; sl_simp; exact hgp
+  have hra : v 1 &&& 18446744073709551614#64 = 0x40004638#64 := by subst hv; sl_simp
+  have hsz : xmSize (v 10) = 0x800000 := by subst hv; sl_simp; rfl
+  rw [hra, hsz]
+  sl_step Hc
+  sl_step Hc with H1
+  all_goals try (rw [hy2]; bv_omega)
+  sl_step Hc with Va
+  all_goals try (rw [hy3]; rfl)
+  sl_step Hc
+  sl_step Hc with Vb
+  all_goals try (rw [hy3]; rfl)
+  sl_step Hc
+  sl_step Hc
+  sl_regs u hu
+  have hcu : Clobbers x u callerSaved := by
+    intro k hk
+    subst hu
+    by_cases k1 : k = 1
+    · subst k1; sl_simp
+    by_cases k2 : k = 2
+    · subst k2; sl_simp; rw [hy2]; bv_omega
+    have : k ≠ 15 := by rintro rfl; exact hk (by decide)
+    have k10 : k ≠ 10 := by rintro rfl; exact hk (by decide)
+    simp only [updX, k1, k2, this, _root_.false_and, if_false]
+    rw [ey k hk]; subst hv; simp [updX, k1, k2, k10]
+  have hu0 : u 0 = 0 := by subst hu; sl_simp; try exact hy0
+  have hu2 : u 2 = x 2 := by subst hu; sl_simp; rw [hy2]; bv_omega
+  have hu3 : u 3 = gpAddr := by subst hu; sl_simp; exact hy3
+  have hu1 : u 1 = x 1 := by subst hu; sl_simp
+  iapply install_natives_spec (x := u) (f := f) (Φ := Φ) (pm := pm) hu0 hu3 (by rw [hu2]; exact hsp)
+    (by rw [hu2]; exact hsl) $$ HC HΦ [Hl H18 H0 H1] HG [Hos HSt He HA HH Hbn Hd Hsd] [K Va Vb Hm]
+  · rw [hu2]
+    iapply (slots_split_top 2 (by unfold inW; omega) (k := inW) (a := x 2 - BitVec.ofNat 64 (8 * inW))
+      (b := x 2 - 16) (by unfold inW at hsl ⊢; bv_omega)).2
+    isplitl [Hl H18]
+    · iapply (slots_split_top 18 (by unfold inW; omega) (k := inW - 2)
+        (a := x 2 - BitVec.ofNat 64 (8 * inW)) (b := x 2 - 160) (by unfold inW at hsl ⊢; bv_omega)).2
+      iframe Hl
+      subst hv; sl_simp; rw [show x 2 + 18446744073709551600#64 - 144 = x 2 - 160 by bv_omega]; iexact H18
+    iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0
+    iapply slots_succ.2; isplitl [H1]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H1
+    simp only [slots]; iempintro
+  · unfold rtWorld; iexists os; iframe
+  iintro %x' %hc' Hl HG HW
+  rw [hu1, hu2]
+  iapply K $$ %x' %(y 10) %(Clobbers.trans hcu hc') Hl [Va Vb Hm] HG HW
+  unfold vmStackIs; iframe
+
+end vminit
+
 end JuicySteak.Sep
