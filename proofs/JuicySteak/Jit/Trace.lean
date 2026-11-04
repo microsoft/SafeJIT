@@ -26,8 +26,9 @@ theorem exec_bind {α β} (m : JM α) (f : α → JM β) (i : JIn) (s : JS) :
 def snap (s : JS) (n : Nat) : Snap :=
   ⟨s.buf, s.pcMap.take n, s.pcMap.length, s.deoptExit, s.epilogue, s.fix⟩
 
-theorem pfx_snap (s : JS) (n : Nat) : Pfx (snap s n) s :=
-  ⟨List.prefix_refl _, List.take_prefix _ _, rfl, rfl, rfl, List.prefix_refl _⟩
+theorem pfx_snap (s : JS) (n : Nat) (h : FixW s) : Pfx (snap s n) s :=
+  ⟨List.prefix_refl _, List.take_prefix _ _, rfl, rfl, rfl, List.prefix_refl _, h.1, h.2.1,
+    by simp [snap]⟩
 
 @[simp] theorem exec_setPcMap (j : Nat) (v : Int) (i : JIn) (s : JS) :
     exec (setPcMap j v) i s = ((), { s with pcMap := s.pcMap.set j v }) := (Eq.trans rfl rfl)
@@ -47,6 +48,14 @@ theorem clearPcMap_exec (i : JIn) (a n : Nat) (s : JS) :
     · by_cases hja : j = a
       · subst hja; rw [h3 j (by omega)]; simp [hj3]
       · exact h4 j (by omega) (by omega) (by simpa using hj3)
+
+theorem clearPcMap_fix (i : JIn) (a n : Nat) (s : JS) :
+    (exec (clearPcMap a n) i s).2.fix = s.fix ∧ (exec (clearPcMap a n) i s).2.buf = s.buf := by
+  induction n generalizing a s with
+  | zero => exact ⟨rfl, rfl⟩
+  | succ n ih =>
+    simp only [clearPcMap, exec_bind, exec_setPcMap]
+    exact ih (a + 1) _
 
 @[simp] theorem exec_pure {α} (a : α) (i : JIn) (s : JS) : exec (pure a : JM α) i s = (a, s) := (Eq.trans rfl rfl)
 @[simp] theorem exec_read (i : JIn) (s : JS) : exec (read : JM JIn) i s = (i, s) := (Eq.trans rfl rfl)
@@ -99,23 +108,44 @@ theorem take_of_prefix {α} {l₁ l₂ : List α} {n : Nat} (h : l₁.take n <+:
   · rw [Nat.min_eq_left h']
   · rw [Nat.min_eq_right h', List.take_length, List.take_of_length_le h']
 
-theorem postStub_spec (pc : Nat) (i : JIn) (s : JS) :
+theorem preInsn_fix (pc : Nat) (i : JIn) (s : JS) :
+    (preInsn pc i s).fix = s.fix ∧ (preInsn pc i s).buf = s.buf := by
+  simp only [preInsn]; split <;> exact ⟨rfl, rfl⟩
+
+theorem postStub_spec (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
     let s' := (postStub pc i s).2
     s.buf <+: s'.buf ∧ s'.pcMap.length = s.pcMap.length ∧
-    s'.pcMap.take (pc + 1) = (preInsn pc i s).pcMap.take (pc + 1) := by
+    s'.pcMap.take (pc + 1) = (preInsn pc i s).pcMap.take (pc + 1) ∧
+    s.fix <+: s'.fix ∧ FixC s.buf.length s.fix.length s'.fix s'.buf.length := by
   intro s'
-  have hb : (preInsn pc i s).buf = s.buf := by simp only [preInsn]; split <;> rfl
+  obtain ⟨hf, hb⟩ := preInsn_fix pc i s
   have hl : (preInsn pc i s).pcMap.length = s.pcMap.length := by
     simp only [preInsn]; split <;> simp [faState]
   have h0 : Pre (snap (preInsn pc i s) (pc + 1)) (preInsn pc i s) :=
-    ⟨pfx_snap _ _, by simp [preInsn]⟩
+    ⟨pfx_snap _ _ (by show FixC 0 0 _ _; rw [hf, hb]; exact hw), by simp [preInsn]⟩
   have h1 := triple_exec (genInsn_spec pc (i.fc.byte pc) (i.fc.depthAt pc) _
     (by simp [snap]; omega)) i _ h0
   have h2 := triple_exec (genStub_spec pc _) i _ h1
-  obtain ⟨⟨hB, hP, hL, -⟩, -⟩ := h2
-  refine ⟨hb ▸ hB, hL.trans hl, take_of_prefix hP (hL.trans rfl)⟩
+  obtain ⟨⟨hB, hP, hL, -, -, hF, hC⟩, -⟩ := h2
+  simp only [snap, hf, hb] at hB hF hC
+  exact ⟨hB, hL.trans hl, take_of_prefix hP (hL.trans rfl), hF, hC⟩
 
-theorem genStep_pcMap (pc : Nat) (i : JIn) (s : JS) :
+theorem genStep_fix (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
+    let r := (exec (genStep pc) i s).2
+    s.fix <+: r.fix ∧ FixC s.buf.length s.fix.length r.fix r.buf.length := by
+  intro r
+  simp only [r, genStep_exec]
+  split
+  · obtain ⟨h1, h2⟩ := clearPcMap_fix i (pc + 1) (JuicySteak.Sep.opSize (i.fc.byte pc) - 1)
+      { s with pcMap := s.pcMap.set pc (-1) }
+    rw [h1, h2]
+    exact ⟨List.prefix_refl _, hw.1, hw.2.1, by simp⟩
+  · obtain ⟨h1, h2⟩ := clearPcMap_fix i (pc + 1)
+      (JuicySteak.Sep.opSize (i.fc.byte pc) + (postStub pc i s).1 - 1) (postStub pc i s).2
+    rw [h1, h2]
+    exact (postStub_spec pc i s hw).2.2.2
+
+theorem genStep_pcMap (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
     let r := exec (genStep pc) i s
     r.2.pcMap.length = s.pcMap.length ∧ s.buf <+: r.2.buf ∧
     (∀ j < pc, r.2.pcMap[j]? = s.pcMap[j]?) ∧
@@ -134,7 +164,7 @@ theorem genStep_pcMap (pc : Nat) (i : JIn) (s : JS) :
     · intro j h1 h2 h3; exact hin j h1 (by omega) (by simpa using h3)
   · obtain ⟨hb, hl, hout, hin⟩ := clearPcMap_exec i (pc + 1)
       (JuicySteak.Sep.opSize (i.fc.byte pc) + (postStub pc i s).1 - 1) (postStub pc i s).2
-    obtain ⟨pb, pl, pt⟩ := postStub_spec pc i s
+    obtain ⟨pb, pl, pt, -⟩ := postStub_spec pc i s hw
     have hbuf : (preInsn pc i s).pcMap.take (pc + 1) =
         (s.pcMap.set pc (s.buf.length : Int)).take (pc + 1) := by
       simp only [preInsn]; split <;> simp [faState]
@@ -167,21 +197,28 @@ namespace JuicySteak.Jit
 /-- A snapshot that only records the `pcMap` (and the exits). -/
 def snap0 (s : JS) : Snap := ⟨[], s.pcMap, s.pcMap.length, s.deoptExit, s.epilogue, []⟩
 
-theorem pre_snap0 (s : JS) : Pre (snap0 s) s := by
-  simp [Pre, Pfx, snap0, List.nil_prefix]
+theorem pre_snap0 (s : JS) (h : FixW s) : Pre (snap0 s) s := by
+  simpa [Pre, Pfx, snap0, List.nil_prefix] using h
 
 @[simp] theorem pre_snap0_iff (s0 s : JS) :
-    Pre (snap0 s0) s ↔ s.pcMap = s0.pcMap ∧ s.deoptExit = s0.deoptExit ∧ s.epilogue = s0.epilogue := by
+    Pre (snap0 s0) s ↔ s.pcMap = s0.pcMap ∧ s.deoptExit = s0.deoptExit ∧ s.epilogue = s0.epilogue ∧
+      FixW s := by
   simp only [Pre, Pfx, snap0, List.nil_prefix, List.length_nil, Nat.zero_le, implies_true,
     and_true, true_and]
   constructor
   · rintro ⟨h1, h2, h3, h4⟩; exact ⟨(h1.eq_of_length h2.symm).symm, h3, h4⟩
-  · rintro ⟨h1, h2, h3⟩; exact ⟨h1 ▸ List.prefix_refl _, by rw [h1], h2, h3⟩
+  · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1 ▸ List.prefix_refl _, by rw [h1], h2, h3, h4⟩
 
 theorem genPrologue_pcMap (P : List Int) :
-    ⦃fun _ s => ⌜s.pcMap = P⌝⦄ genPrologue ⦃⇓ _ _ s => ⌜s.pcMap = P⌝⦄ := by
+    ⦃fun _ s => ⌜s.pcMap = P ∧ FixW s⌝⦄ genPrologue ⦃⇓ _ _ s => ⌜s.pcMap = P ∧ FixW s⌝⦄ := by
   mvcgen [genPrologue]
-  all_goals first | exact pre_snap0 _ | skip
+  all_goals first
+    | exact pre_snap0 _ ‹_ ∧ _›.2
+    | (refine pre_snap0 _ ?_
+       first
+        | (rename_i h _; exact ((pre_snap0_iff _ _).1 h).2.2.2)
+        | (rename_i h _ _; exact ((pre_snap0_iff _ _).1 h).2.2.2))
+    | skip
   all_goals simp_all +zetaDelta
 
 /-! ## The trajectory of the main loop -/
@@ -196,8 +233,9 @@ theorem compile_eq (i : JIn) : compile i = (exec (genFixups (loopEnd i).fix) i (
   show (exec compileM i (initState i)).2 = _
   simp only [compileM, exec_bind, exec_forgetAll, exec_read, exec_get, loopEnd, startState]
 
-theorem startState_pcMap (i : JIn) : (startState i).pcMap = List.replicate i.fc.len 0 :=
-  triple_exec (genPrologue_pcMap _) i _ rfl
+theorem startState_pcMap (i : JIn) :
+    (startState i).pcMap = List.replicate i.fc.len 0 ∧ FixW (startState i) :=
+  triple_exec (genPrologue_pcMap _) i _ ⟨rfl, by simp [faState, initState, FixC]⟩
 
 /-- The (pc, state) pairs the main loop goes through: `traj i n` is the state after `n` steps
 (it stays put once `pc` is past the end). -/
@@ -254,9 +292,24 @@ theorem loopEnd_eq (i : JIn) : loopEnd i = (traj i i.fc.len).2 := by
   rw [← traj_loopEnd i i.fc.len, genFrom_exec, if_neg]
   have := traj_pc_ge i i.fc.len; omega
 
+/-- Every state on the trajectory has well-formed fixups, and each step extends them by fixups
+in the newly generated code. -/
+theorem traj_fix_succ (i : JIn) (n : Nat) (h : FixW (traj i n).2) :
+    (traj i n).2.fix <+: (traj i (n + 1)).2.fix ∧
+    FixC (traj i n).2.buf.length (traj i n).2.fix.length (traj i (n + 1)).2.fix
+      (traj i (n + 1)).2.buf.length := by
+  simp only [traj]; split
+  · exact genStep_fix _ i _ h
+  · exact ⟨List.prefix_refl _, h.1, h.2.1, by simp⟩
+
+theorem traj_fixW (i : JIn) (n : Nat) : FixW (traj i n).2 := by
+  induction n with
+  | zero => exact (startState_pcMap i).2
+  | succ n ih => exact (traj_fix_succ i n ih).2.weak
+
 theorem traj_buf_succ (i : JIn) (n : Nat) : (traj i n).2.buf <+: (traj i (n + 1)).2.buf := by
   simp only [traj]; split
-  · exact (genStep_pcMap _ i _).2.1
+  · exact (genStep_pcMap _ i _ (traj_fixW i n)).2.1
   · exact List.prefix_refl _
 
 theorem traj_buf_mono (i : JIn) {n m : Nat} (h : n ≤ m) :
@@ -284,13 +337,13 @@ def PcMapOK (i : JIn) (s : JS) (pc : Nat) : Prop :=
 
 theorem traj_pcMapOK (i : JIn) (n : Nat) : PcMapOK i (traj i n).2 (traj i n).1 := by
   induction n with
-  | zero => simp [PcMapOK, traj, startState_pcMap]
+  | zero => simp [PcMapOK, traj, (startState_pcMap i).1]
   | succ n ih =>
     obtain ⟨hl, hm⟩ := ih
     simp only [traj]
     split
     · rename_i hpc
-      obtain ⟨g1, -, g3, g4, g5⟩ := genStep_pcMap (traj i n).1 i (traj i n).2
+      obtain ⟨g1, -, g3, g4, g5⟩ := genStep_pcMap (traj i n).1 i (traj i n).2 (traj_fixW i n)
       refine ⟨g1.trans hl, fun t ht => ?_⟩
       rcases Nat.lt_trichotomy t (traj i n).1 with h | h | h
       · obtain ⟨v, hv, hv'⟩ := hm t (by omega)

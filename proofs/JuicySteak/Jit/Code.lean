@@ -178,4 +178,52 @@ theorem wp_jit_sd {E : CoPset} {B : Addr} {C : List W} {n : Nat} {rs base : Nat}
   simp only [ipc_add4]
   iapply H $$ Hp
 
+omit G in
+/-- Whether the branch with `funct3 = f3` is taken. -/
+def brCond (f3 : Nat) (u v : BitVec 64) : Bool :=
+  match f3 with
+  | 0 => u == v
+  | 1 => u != v
+  | 4 => u.slt v
+  | 5 => !u.slt v
+  | 6 => decide (u < v)
+  | _ => !decide (u < v)
+
+/-- A conditional branch from instruction `n` to instruction `t`. -/
+theorem wp_jit_br {E : CoPset} {B : Addr} {C : List W} {n t : Nat} {f3 r1 r2 : Nat}
+    {x f : Nat → BitVec 64} {Φ : Byte → IP}
+    (hC : C[n]? = some (brInstr f3 (rg r1) (rg r2) (((t : Int) - n) * 4)).encode) (hf : BrF3 f3)
+    (h1 : r1 < 32) (h2 : r2 < 32) (ho1 : -4096 ≤ ((t : Int) - n) * 4) (ho2 : ((t : Int) - n) * 4 < 4096) :
+    ⊢ codeAt B C -∗
+      ▷ (if brCond f3 (x r1) (x r2) then WP (AExpr.run ⟨ipc B t, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}
+         else WP (AExpr.run ⟨ipc B (n + 1), x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have hoff := brOff (((t : Int) - n) * 4) ho1 ho2 (by omega)
+  iintro #Hc H
+  iapply (wp_jit_none (r := ⟨ipc B n, x, f⟩) hC rfl
+    (by rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [brInstr])
+    (by rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl)) $$ Hc
+  iintro !> %fl %m
+  by_cases hc : brCond f3 (x r1) (x r2) = true <;>
+  rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;>
+  · simp only [brInstr, Instr.next, ARegs.st, AState.regs, toNat_rg h1, toNat_rg h2, hoff, ipc_off,
+      ipc_add4]
+    first
+    | rw [if_pos hc, if_pos (by simpa [brCond] using hc)]; iexact H
+    | rw [if_neg hc, if_neg (by simpa [brCond] using hc)]; iexact H
+
+/-- `j` from instruction `n` to instruction `t`. -/
+theorem wp_jit_j {E : CoPset} {B : Addr} {C : List W} {n t : Nat} {x f : Nat → BitVec 64}
+    {Φ : Byte → IP} (hC : C[n]? = some (jalInstr (rg 0) (((t : Int) - n) * 4)).encode)
+    (ho1 : -(2 ^ 20) ≤ ((t : Int) - n) * 4) (ho2 : ((t : Int) - n) * 4 < 2 ^ 20) :
+    ⊢ codeAt B C -∗ ▷ WP (AExpr.run ⟨ipc B t, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have hoff := jOff (((t : Int) - n) * 4) ho1 ho2 (by omega)
+  iintro #Hc H
+  iapply (wp_jit_none (r := ⟨ipc B n, x, f⟩) hC rfl (by simp [jalInstr]) rfl) $$ Hc
+  iintro !> %fl %m
+  simp only [jalInstr, Instr.next, ARegs.st, AState.regs, hoff, ipc_off, toNat_rg (show 0 < 32 by decide),
+    JuicySteak.Image.updX_zero]
+  iexact H
+
 end JuicySteak.Jit

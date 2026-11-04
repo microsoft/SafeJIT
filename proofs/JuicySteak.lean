@@ -134,3 +134,4 @@ import JuicySteak.Proc.DecodeEnc
 import JuicySteak.Jit.Code
 import JuicySteak.Jit.Li
 import JuicySteak.Jit.Emit
+import JuicySteak.Jit.Final

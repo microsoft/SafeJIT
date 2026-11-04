@@ -32,10 +32,22 @@ structure Snap where
   /-- the jumps to bytecode pcs so far -/
   F : List (Nat × Nat)
 
+/-- The jumps `F` to bytecode pcs are at increasing positions in the code (of length `L`), and
+those after the first `j` are at or after `n`. -/
+def FixC (n j : Nat) (F : List (Nat × Nat)) (L : Nat) : Prop :=
+  (∀ f ∈ F, f.1 < L) ∧ (F.map Prod.fst).Pairwise (· < ·) ∧ ∀ f ∈ F.drop j, n ≤ f.1
+
+theorem FixC.mono {n j L L' : Nat} {F : List (Nat × Nat)} (h : FixC n j F L) (hl : L ≤ L') :
+    FixC n j F L' :=
+  ⟨fun f hf => Nat.lt_of_lt_of_le (h.1 f hf) hl, h.2⟩
+
+@[simp] theorem FixC.succ {n j L : Nat} {F : List (Nat × Nat)} (h : FixC n j F L) : FixC n j F (L + 1) :=
+  h.mono (Nat.le_succ L)
+
 /-- The state extends the snapshot `σ`. -/
 def Pfx (σ : Snap) (s : JS) : Prop :=
   σ.B0 <+: s.buf ∧ σ.P <+: s.pcMap ∧ s.pcMap.length = σ.L ∧ s.deoptExit = σ.deoptExit ∧
-    s.epilogue = σ.epilogue ∧ σ.F <+: s.fix
+    s.epilogue = σ.epilogue ∧ σ.F <+: s.fix ∧ FixC σ.B0.length σ.F.length s.fix s.buf.length
 
 /-- … and every pending guard is past the frozen code. -/
 def Pre (σ : Snap) (s : JS) : Prop := Pfx σ s ∧ ∀ g ∈ s.guards, σ.B0.length ≤ g
@@ -47,6 +59,45 @@ theorem prefix_set {α} {B l : List α} {i : Nat} {x : α} (h : B <+: l) (hi : B
 
 theorem prefix_snoc {α} {B l : List α} {x : α} (h : B <+: l) : B <+: l ++ [x] :=
   h.trans (List.prefix_append _ _)
+
+theorem FixC.weak {n j L : Nat} {F : List (Nat × Nat)} (h : FixC n j F L) : FixC 0 0 F L :=
+  ⟨h.1, h.2.1, fun _ _ => Nat.zero_le _⟩
+
+/-- The jumps to bytecode pcs are at increasing positions inside the code. -/
+abbrev FixW (s : JS) : Prop := FixC 0 0 s.fix s.buf.length
+
+theorem Pfx.mono {σ : Snap} {s s' : JS} (h : Pfx σ s) (hb : σ.B0 <+: s'.buf)
+    (hl : s.buf.length ≤ s'.buf.length) (hp : s'.pcMap = s.pcMap) (hd : s'.deoptExit = s.deoptExit)
+    (he : s'.epilogue = s.epilogue) (hf : s'.fix = s.fix) : Pfx σ s' := by
+  obtain ⟨_, h2, h3, h4, h5, h6, h7⟩ := h
+  exact ⟨hb, hp ▸ h2, hp ▸ h3, hd ▸ h4, he ▸ h5, hf ▸ h6, hf ▸ h7.mono hl⟩
+
+theorem Pfx.put {σ : Snap} {s : JS} {w : W} (h : Pfx σ s) : Pfx σ { s with buf := s.buf ++ [w] } :=
+  h.mono (prefix_snoc h.1) (by simp) rfl rfl rfl rfl
+
+theorem Pfx.set {σ : Snap} {s : JS} {a : Nat} {w : W} {b : Bool} (h : Pfx σ s) (ha : σ.B0.length ≤ a) :
+    Pfx σ { s with buf := s.buf.set a w, failed := b } :=
+  h.mono (prefix_set h.1 ha) (by simp) rfl rfl rfl rfl
+
+theorem Pfx.jump {σ : Snap} {s : JS} {t : Nat} {w : W} (h : Pfx σ s) :
+    Pfx σ { s with fix := s.fix ++ [(s.buf.length, t)], buf := s.buf ++ [w] } := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  refine ⟨prefix_snoc h1, h2, h3, h4, h5, prefix_snoc h6, ?_, ?_, ?_⟩
+  · intro f hf
+    simp only [List.mem_append, List.mem_singleton] at hf
+    rcases hf with hf | rfl
+    · have := h7 f hf; simp; omega
+    · simp
+  · simp only [List.map_append, List.map_cons, List.map_nil, List.pairwise_append, List.pairwise_singleton,
+      List.mem_singleton, forall_eq, true_and, List.mem_map]
+    refine ⟨h8, ?_⟩
+    rintro _ ⟨f, hf, rfl⟩; exact h7 f hf
+  · intro f hf
+    rw [List.drop_append_of_le_length h6.length_le] at hf
+    simp only [List.mem_append, List.mem_singleton] at hf
+    rcases hf with hf | rfl
+    · exact h9 f hf
+    · exact h1.length_le
 
 @[spec] theorem put_spec (w : W) (σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (put w : JM Unit) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
@@ -109,7 +160,9 @@ theorem Pfx.setPcMap {σ : Snap} {s : JS} {j : Nat} {v : Int} (hp : Pfx σ s) (h
   all_goals (simp_all +zetaDelta [Pre, Pfx, prefix_snoc]; try exact List.IsPrefix.length_le ‹Pre σ _›.1.1)
 @[spec] theorem jumpToPc_spec (t σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (jumpToPc t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
-  mvcgen [jumpToPc, len]; all_goals simp_all +zetaDelta [Pre, Pfx, prefix_snoc]
+  simp only [jumpToPc, put]
+  mvcgen [len]
+  rename_i h _ _; exact ⟨h.1.jump, h.2⟩
 @[spec] theorem jumpToPcUnless_spec (f a b t σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (jumpToPcUnless f a b t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
   mvcgen [jumpToPcUnless] <;> simp_all
