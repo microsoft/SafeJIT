@@ -71,9 +71,14 @@ def Cd (i : JIn) (q : Nat) (s : JS) (k : Nat) : Prop :=
       (compile i).buf.getD k 0 = patchW (s.buf.getD k 0) (poff k q)) ∧
   ((∀ t, (k, t) ∉ s.fix) → k ∉ s.guards → (compile i).buf.getD k 0 = s.buf.getD k 0)
 
-/-- The code facts for the code emitted from `s` to `s'`. -/
+/-- The code facts for the code emitted from `s` to `s'` (which has not failed). -/
 def CF (i : JIn) (q : Nat) (s s' : JS) : Prop :=
-  ∀ k, s.buf.length ≤ k → k < s'.buf.length → Cd i q s' k
+  s'.failed = false ∧ ∀ k, s.buf.length ≤ k → k < s'.buf.length → Cd i q s' k
+
+theorem Ext.failed {s s' : JS} (h : Ext s s') (hf : s'.failed = false) : s.failed = false := by
+  cases e : s.failed
+  · rfl
+  · have := h.1.2.2.2.2.2.2.2 e; rw [hf] at this; exact absurd this (by decide)
 
 theorem Cd.of_ext {i : JIn} {q : Nat} {s s' : JS} {k : Nat} (h : Ext s s') (hk : k < s.buf.length)
     (hc : Cd i q s' k) : Cd i q s k := by
@@ -85,8 +90,8 @@ theorem Cd.of_ext {i : JIn} {q : Nat} {s s' : JS} {k : Nat} (h : Ext s s') (hk :
 
 theorem CF.split {i : JIn} {q : Nat} {s s1 s2 : JS} (h0 : s.buf.length ≤ s1.buf.length)
     (h : Ext s1 s2) (hc : CF i q s s2) : CF i q s s1 ∧ CF i q s1 s2 :=
-  ⟨fun k hk1 hk2 => (hc k hk1 (Nat.lt_of_lt_of_le hk2 h.len)).of_ext h hk2,
-   fun k hk1 hk2 => hc k (Nat.le_trans h0 hk1) hk2⟩
+  ⟨⟨h.failed hc.1, fun k hk1 hk2 => (hc.2 k hk1 (Nat.lt_of_lt_of_le hk2 h.len)).of_ext h hk2⟩,
+   ⟨hc.1, fun k hk1 hk2 => hc.2 k (Nat.le_trans h0 hk1) hk2⟩⟩
 
 /-- The split for `a >>= f`. -/
 theorem CF.bind {α β} {i : JIn} {q : Nat} {s : JS} {a : JM α} {f : α → JM β}
@@ -109,7 +114,7 @@ theorem CF.put {i : JIn} {q : Nat} {s s' : JS} {w : W} (hs : StW s)
     (e : s' = { s with buf := s.buf ++ [w] }) (hc : CF i q s s') :
     (compile i).buf[s.buf.length]? = some w := by
   subst e
-  have := (hc s.buf.length (Nat.le_refl _) (by simp)).plain
+  have := (hc.2 s.buf.length (Nat.le_refl _) (by simp)).plain
     (fun t h => Nat.lt_irrefl _ (hs.1.1 _ h)) (fun h => Nat.lt_irrefl _ (hs.2 _ h))
   simpa [List.getD_eq_getElem?_getD] using this
 
@@ -209,7 +214,8 @@ theorem step_code {i : JIn} (hok : (compile i).failed = false) (m : Nat)
   by_cases hg : S1.guards = []
   · have e2 : (postStub pc i (traj i m).2).2 = S1 := genStub_nil pc i S1 hg
     rw [e2] at tb tf tfl
-    refine ⟨hs0, he, fun k hk1 hk2 => ?_, by rw [hb0], fun _ => by simp only [N, tb], fun h => absurd hg h⟩
+    refine ⟨hs0, he, ⟨by rw [← tfl]; exact hfl, fun k hk1 hk2 => ?_⟩, by rw [hb0], fun _ => by simp only [N, tb],
+      fun h => absurd hg h⟩
     have hk3 : k < (traj i (m + 1)).2.buf.length := by rw [tb]; exact hk2
     obtain ⟨c1, c2⟩ := final_code i hok (m + 1) k hk3
     rw [tb, tf] at c1 c2
@@ -218,11 +224,11 @@ theorem step_code {i : JIn} (hok : (compile i).failed = false) (m : Nat)
     have e2 : (postStub pc i (traj i m).2).2 = (exec (genStub pc) i S1).2 := rfl
     rw [e2] at tb tf tfl
     rw [tfl] at hfl
-    obtain ⟨-, g5, g6, g7, g8⟩ := g4 hfl
+    obtain ⟨g0, g5, g6, g7, g8⟩ := g4 hfl
     have hfix : (exec (genStub pc) i S1).2.fix = S1.fix := by rw [g1]
     rw [hfix] at tf
     have hN : N = S1.buf.length + 1 + l0.length + l1.length + 1 := by simp only [N, tb, g2]; rfl
-    refine ⟨hs0, he, fun k hk1 hk2 => ?_, by rw [hb0], fun h => absurd h hg, fun _ => ⟨hN, hl0, hl1, ?_⟩⟩
+    refine ⟨hs0, he, ⟨g0, fun k hk1 hk2 => ?_⟩, by rw [hb0], fun h => absurd h hg, fun _ => ⟨hN, hl0, hl1, ?_⟩⟩
     · have hk3 : k < (traj i (m + 1)).2.buf.length := by rw [tb, g2]; omega
       obtain ⟨c1, c2⟩ := final_code i hok (m + 1) k hk3
       rw [tb, tf] at c1 c2
