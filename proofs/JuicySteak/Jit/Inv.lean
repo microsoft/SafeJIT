@@ -93,7 +93,8 @@ instance {t v} : Persistent (tyV (G := G) (HG := HG) t v) := by
 /-- The type facts of the compiler state `s` about the locals `ls` and the stack `st`. -/
 def tyOk (s : JS) (ls st : List (BitVec 64)) : IP := iprop(
   ⌜∀ k < st.length, 0 ≤ s.ssrc.getD k (-1) → st[k]? = ls[(s.ssrc.getD k (-1)).toNat]?⌝ ∗
-  ([∗list] k ↦ v ∈ st, tyV (s.stype.getD k 0) v) ∗ ([∗list] j ↦ v ∈ ls, tyV (s.ltype.getD j 0) v))
+  □ (∀ k v, ⌜st[k]? = some v⌝ → tyV (s.stype.getD k 0) v) ∗
+  □ (∀ j v, ⌜ls[j]? = some v⌝ → tyV (s.ltype.getD j 0) v))
 
 instance {s ls st} : Persistent (tyOk (G := G) (HG := HG) s ls st) := by
   unfold tyOk; infer_instance

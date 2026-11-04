@@ -140,3 +140,4 @@ import JuicySteak.Jit.Inv
 import JuicySteak.Jit.Step
 import JuicySteak.Jit.Cd
 import JuicySteak.Jit.Em
+import JuicySteak.Jit.Ops

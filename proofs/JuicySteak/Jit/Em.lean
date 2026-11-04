@@ -466,44 +466,54 @@ end
 
 /-! ## Branches -/
 
+omit G in
 theorem exec_map {α β} (g : α → β) (m : JM α) (i : JIn) (s : JS) :
     exec (g <$> m) i s = (g (exec m i s).1, (exec m i s).2) := (Eq.trans rfl rfl)
 
+omit G in
 theorem exec_branchFwd (f3 a b : Nat) (i : JIn) (s : JS) :
     exec (branchFwd f3 a b) i s = (s.buf.length, { s with buf := s.buf ++ [encB 0 b a f3] }) := by
   simp [branchFwd, exec_bind, put, exec_map]
 
+omit G in
 theorem exec_jumpFwd (i : JIn) (s : JS) :
     exec jumpFwd i s = (s.buf.length, { s with buf := s.buf ++ [encJ 0 ZERO] }) := by
   simp [jumpFwd, exec_bind, put, exec_map]
 
+omit G in
 theorem exec_patchHere (g : Nat) (i : JIn) (s : JS) :
     exec (patchHere g) i s = exec (patchTo g s.buf.length) i s := by
   simp [patchHere, exec_bind]
 
+omit G in
 @[simp] theorem patchTo_len (p t : Nat) (i : JIn) (s : JS) :
     (exec (patchTo p t) i s).2.buf.length = s.buf.length := by
   simp [exec_patchTo]
 
+omit G in
 @[simp] theorem patchTo_fix (p t : Nat) (i : JIn) (s : JS) :
     (exec (patchTo p t) i s).2.fix = s.fix := by
   simp [exec_patchTo]
 
+omit G in
 @[simp] theorem patchTo_guards (p t : Nat) (i : JIn) (s : JS) :
     (exec (patchTo p t) i s).2.guards = s.guards := by
   simp [exec_patchTo]
 
+omit G in
 theorem exec_deoptIf (f3 a b : Nat) (i : JIn) (s : JS) (h : s.guards.length ≠ 64) :
     exec (deoptIf f3 a b) i s = ((),
       { s with buf := s.buf ++ [encB 0 b a f3], guards := s.guards ++ [s.buf.length],
                nguardsTotal := s.nguardsTotal + 1 }) := by
   simp [deoptIf, exec_bind, h, branchFwd, put]
 
+omit G in
 theorem exec_jumpToPc (t : Nat) (i : JIn) (s : JS) :
     exec (jumpToPc t) i s = ((),
       { s with buf := s.buf ++ [encJ 0 ZERO], fix := s.fix ++ [(s.buf.length, t)] }) := by
   simp [jumpToPc, exec_bind, put]
 
+omit G in
 theorem Cd.some {i : JIn} {q : Nat} {s : JS} {k : Nat} {w : W} (hc : Cd i q s k)
     (h : (compile i).buf.getD k 0 = w) : (compile i).buf[k]? = some w := by
   rw [← h, List.getElem?_eq_getElem hc.1]
@@ -533,6 +543,7 @@ theorem wp_encJ {E : CoPset} {B : Addr} {C : List W} {n t : Nat} {x f : Nat → 
   simp only [decide_eq_true_eq] at ho
   exact wp_jit_j hC ho.1 ho.2
 
+omit G in
 theorem BrF3.lt {f3 : Nat} (h : BrF3 f3) : f3 < 8 := by
   rcases h with h | h | h | h | h | h <;> omega
 
@@ -610,6 +621,7 @@ theorem wp_jumpToPcUnless {f3 a b t : Nat} (h1 : a < 32) (h2 : b < 32) (hf : BrF
     simp only [s1, List.length_append, List.length_cons, List.length_nil] at this
     iapply this $$ Hc H
 
+omit G in
 theorem exec_jumpBack (t : Nat) (i : JIn) (s : JS) :
     exec (jumpBack t) i s = exec (patchTo s.buf.length t) i { s with buf := s.buf ++ [encJ 0 ZERO] } := by
   simp [jumpBack, exec_bind, put]
