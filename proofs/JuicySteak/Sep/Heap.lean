@@ -1,5 +1,6 @@
 import JuicySteak.Sep.Runtime
 import JuicySteak.Sep.Strtod
+import JuicySteak.Sep.Bytecode
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
@@ -67,11 +68,25 @@ theorem bytesQ_persist {p : Perm} :
 
 /-! ## The heap -/
 
+/-- The immutable part of a compiled function: its bytecode and metadata, and where they live. -/
+structure FnInfo where
+  fc : FnCode
+  nparams : Nat
+  consts : List (BitVec 64)
+  tgts : List Byte
+  codeP : Addr
+  constsP : Addr
+  depthP : Addr
+  tgtP : Addr
+  fbP : Addr
+  deriving DecidableEq
+
 inductive Kind where
   /-- an immutable string with contents `cs` -/
   | str (cs : List Byte)
   | arr
-  | fn
+  /-- a bytecode function -/
+  | fn (fi : FnInfo)
   | nat
   deriving DecidableEq
 
@@ -94,7 +109,7 @@ def nativeFns : List Addr :=
   [0x40008c5c#64, 0x400092dc#64, 0x40009298#64, 0x400091d8#64, 0x40009e34#64, 0x400083e0#64]
 
 def Kind.code : Kind → BitVec 32
-  | .str _ => 0 | .arr => 1 | .fn => 2 | .nat => 3
+  | .str _ => 0 | .arr => 1 | .fn _ => 2 | .nat => 3
 
 section heap
 variable [HG : HeapGS]
@@ -106,13 +121,39 @@ def tyIs (p : Addr) (k : Kind) : IP := HG.γh ↪◯MAP[p]{.discard} k
 def nameAt (p : Addr) : IP := iprop(∃ (nm : Addr) (pn : Perm) (s : List Byte),
   ⌜pn.r = true ∧ nm ≠ 0 ∧ s.length < 2 ^ 32⌝ ∗ ptsN (p + 8#64) .discard rwPerm 8 nm ∗ cstrQ nm .discard pn s)
 
+/-- The bytes of a list of 64-bit words. -/
+def wordsBytes (vs : List (BitVec 64)) : List Byte := vs.flatMap (bytesOf 8)
+
+/-- The bytes of a list of `int16_t`s. -/
+def halfsBytes (hs : List (BitVec 16)) : List Byte := hs.flatMap (bytesOf 2)
+
+/-- The immutable fields of the function `p` (`struct Function`), and its bytecode, constants,
+depths and jump-target flags. -/
+def fnRo (p : Addr) (fi : FnInfo) : IP := iprop(
+  ⌜fi.fc.CodeWF ∧ fi.nparams ≤ fi.fc.nlocals ∧ fi.consts.length = fi.fc.nconsts ∧
+    fi.tgts.length = fi.fc.len⌝ ∗
+  ptsN (p + 16#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.nparams) ∗
+  ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.nlocals) ∗
+  ptsN (p + 24#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.maxStack) ∗
+  ptsN (p + 32#64) .discard rwPerm 8 fi.codeP ∗
+  ptsN (p + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.len) ∗
+  ptsN (p + 48#64) .discard rwPerm 8 fi.constsP ∗
+  ptsN (p + 56#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.nconsts) ∗
+  ptsN (p + 64#64) .discard rwPerm 8 fi.depthP ∗
+  ptsN (p + 72#64) .discard rwPerm 8 fi.tgtP ∗
+  ptsN (p + 80#64) .discard rwPerm 8 fi.fbP ∗
+  bytesQ fi.codeP .discard rwPerm fi.fc.code ∗
+  bytesQ fi.constsP .discard rwPerm (wordsBytes fi.consts) ∗
+  bytesQ fi.depthP .discard rwPerm (halfsBytes fi.fc.depth) ∗
+  bytesQ fi.tgtP .discard rwPerm fi.tgts)
+
 /-- The immutable part of an object, beyond its type word. -/
 def objRest (p : Addr) : Kind → IP
   | .str cs => iprop(⌜cs.length ≤ maxStrLen⌝ ∗
       ptsN (p + 4#64) .discard rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
       bytesQ (p + 8#64) .discard rwPerm (cs ++ [0]))
   | .arr => iprop(emp)
-  | .fn => nameAt p
+  | .fn fi => iprop(nameAt p ∗ fnRo p fi)
   | .nat => iprop(nameAt p ∗ ∃ fp : Addr, ⌜fp ∈ nativeFns⌝ ∗ ptsN (p + 16#64) .discard rwPerm 8 fp)
 
 /-- The immutable part of an object: its type word and `objRest`. -/
@@ -126,9 +167,6 @@ def objAt (p : Addr) (k : Kind) : IP :=
 def valOk (v : BitVec 64) : IP :=
   iprop(⌜IsNum v⌝ ∨ ⌜IsSpecial v⌝ ∨ ∃ k, ⌜v >>> 48 = 0xFFFC#64⌝ ∗ objAt (v &&& ptrMask) k)
 
-/-- The bytes of a list of 64-bit words. -/
-def wordsBytes (vs : List (BitVec 64)) : List Byte := vs.flatMap (bytesOf 8)
-
 /-- The fields of an array holding `vs`: `len`, `cap`, and the `malloc`ed data block
 of `8 * cap` bytes starting with `vs`. -/
 def arrRaw (p : Addr) (vs : List (BitVec 64)) : IP := iprop(∃ (cap : Nat) (d : Addr) (rest : List Byte),
@@ -141,10 +179,23 @@ def arrRaw (p : Addr) (vs : List (BitVec 64)) : IP := iprop(∃ (cap : Nat) (d :
 /-- The mutable part of an array: its fields, its elements and their validity. -/
 def arrBody (p : Addr) : IP := iprop(∃ vs, arrRaw p vs ∗ [∗list] v ∈ vs, valOk v)
 
+/-- The JIT code `j` of the function `p`: none yet. The shape of JIT code is to come; until
+then only `fn->jit = NULL` is allowed. -/
+def jitOk (_p : Addr) (_fi : FnInfo) (j : Addr) : IP := iprop(⌜j = 0⌝)
+
+/-- The mutable part of the function `p`: its type feedback, tiering counters and JIT code,
+and the validity of its constants (which cannot be in `objRest`, as `valOk` refers to it). -/
+def fnBody (p : Addr) (fi : FnInfo) : IP := iprop(∃ (fb : List Byte) (calls loops deopts : BitVec 32)
+    (j : Addr) (nj : BitVec 8),
+  ⌜fb.length = fi.fc.len⌝ ∗ bytesQ fi.fbP (.own 1) rwPerm fb ∗
+  ptsN (p + 88#64) (.own 1) rwPerm 4 calls ∗ ptsN (p + 92#64) (.own 1) rwPerm 4 loops ∗
+  ptsN (p + 96#64) (.own 1) rwPerm 4 deopts ∗ ptsN (p + 104#64) (.own 1) rwPerm 8 j ∗ jitOk p fi j ∗
+  ptsN (p + 112#64) (.own 1) rwPerm 1 nj ∗ □ [∗list] v ∈ fi.consts, valOk v)
+
 /-- The mutable part of an object. -/
 def objBody (p : Addr) : Kind → IP
   | .arr => arrBody p
-  | .fn => anyBytes (p + 16#64) 104
+  | .fn fi => fnBody p fi
   | _ => iprop(emp)
 
 /-- The heap: every object in the ghost map is well-formed. -/
@@ -153,6 +204,7 @@ def heapInv : IP := iprop(∃ M : MemF Kind, (HG.γh ↪●MAP M) ∗
 
 instance {p k} : Persistent (tyIs p k) := by unfold tyIs; infer_instance
 instance {p} : Persistent (nameAt p) := by unfold nameAt; infer_instance
+instance {p fi} : Persistent (fnRo p fi) := by unfold fnRo; infer_instance
 instance {p k} : Persistent (objRest p k) := by cases k <;> simp only [objRest] <;> infer_instance
 instance {p k} : Persistent (objRo p k) := by unfold objRo; infer_instance
 instance {p k} : Persistent (objAt p k) := by unfold objAt; infer_instance

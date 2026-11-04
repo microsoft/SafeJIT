@@ -149,7 +149,7 @@ theorem ts_entry
     sl_regs w hw
     have hw8 : w 8 = x 10 &&& ptrMask := by subst hw; sl_simp
     simp only [objRest, nameAt, cstrQ]
-    icases Hr with ⟨%nm, %pn, %sn, %⟨hpn, hnm, hsn⟩, #Hnp, %h0s, #Hs⟩
+    icases Hr with ⟨⟨%nm, %pn, %sn, %⟨hpn, hnm, hsn⟩, #Hnp, %h0s, #Hs⟩, -⟩
     iapply ts_named hx0 hgp hsp hsl ⟨by subst hw; eclobu hzT.1, by subst hw; sl_simp; exact hz2⟩ hg (Or.inl ⟨rfl, rfl, rfl⟩) hpn hnm hsn h0s
       (by rw [hw8]; exact hp.1) $$ HC HΦ [] Hs HM
     rw [hw8]; iexact Hnp
