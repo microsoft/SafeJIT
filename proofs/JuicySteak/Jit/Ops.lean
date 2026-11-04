@@ -636,4 +636,246 @@ theorem exec_SET_GLOBAL (hn : i.fc.nlocals + n < 2 ^ 40) :
 
 end
 
+/-! ## Straight-line instructions -/
+
+theorem src_pop {s : JS} {ls st : List (BitVec 64)} {v : BitVec 64} (h : SrcOk s ls (st ++ [v])) :
+    SrcOk s ls st := by
+  intro k hk h0
+  have := h k (by simp; omega) h0
+  rwa [List.getElem?_append_left hk] at this
+
+theorem wit_pop {s : JS} {ls st : List (BitVec 64)} {v : BitVec 64} :
+    ∀ k v', st[k]? = some v' → Wit s ls (st ++ [v]) (s.stype.getD k 0) v' := by
+  intro k v' h
+  right; left
+  have hk : k < st.length := by
+    rcases Nat.lt_or_ge k st.length with hk | hk
+    · exact hk
+    · rw [List.getElem?_eq_none hk] at h; cases h
+  exact ⟨k, by rw [List.getElem?_append_left hk]; exact h, rfl⟩
+
+section
+variable [G : JuicyGS] [HG : HeapGS]
+
+theorem tyOk_pop {s : JS} {ls st : List (BitVec 64)} {v : BitVec 64} :
+    tyOk (G := G) (HG := HG) s ls (st ++ [v]) ⊢ tyOk s ls st := by
+  iintro #Ht
+  ihave %hsrc := tyOk_src $$ Ht
+  iapply (tyOk_mono0 (src_pop hsrc) wit_pop (wit_keepL rfl)) $$ Ht
+
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
+
+theorem wp_POP {v : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) :
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.POP (st ++ [v]).length) ε.i s).2 st.length -∗
+      tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  iintro #Hj K #Ht R HV
+  rw [exec_POP]
+  ihave R := jRes_pop $$ R
+  ihave #Ht := tyOk_pop $$ Ht
+  unfold KF
+  iapply K $$ %x %f %ls %st %⟨hr, hf, hls, rfl⟩ Ht R HV
+
+theorem wp_DUP {n : Nat} (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hn : st.length = n + 1) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
+    (hc : CF ε.i q s (exec (genInsn pc Op.DUP st.length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.DUP st.length) ε.i s).2 (st.length + 1) -∗
+      tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  have hN : ls.length + st.length < ε.N := by omega
+  rw [hn, exec_DUP pc n ε.i s (by omega)] at hc ⊢
+  have hC := CF.app' hs (ws := ldxCode T0 S1 (((ε.i.fc.nlocals : Int) + n) * 8) ++
+    sdxCode T0 S1 (((ε.i.fc.nlocals : Int) + (n + 1)) * 8)) (by simp) (by rfl) (by rfl) hc
+  obtain ⟨c1, c2⟩ := Seg.append.1 hC
+  have hj : ε.i.fc.nlocals + n < (ls ++ st).length := by simp; omega
+  iapply (wp_ldF (ls := ls) (st := st) (j := ε.i.fc.nlocals + n) (show T0 < 32 by decide) c1 hr
+    (by push_cast; rfl) hj (by omega)) $$ Hj R
+  iintro !> R #Hv
+  have hval : (ls ++ st)[ε.i.fc.nlocals + n] = st[n] := by
+    rw [List.getElem_append_right (by omega)]; simp [hls]
+  have hsn : st[n]? = some (ls ++ st)[ε.i.fc.nlocals + n] := by rw [hval]; simp
+  generalize (ls ++ st)[ε.i.fc.nlocals + n] = v at hsn ⊢
+  have hr1 : RegsOk ε (updX (scr x S1 (((ε.i.fc.nlocals : Int) + n) * 8)) T0 v) :=
+    (hr.scr _ _).upd (by decide) _
+  have hx : updX (scr x S1 (((ε.i.fc.nlocals : Int) + n) * 8)) T0 v T0 = v := updX_same _ _ _ (by decide)
+  have tv : (□ valOk v : IP) ⊢ □ valOk (updX (scr x S1 (((ε.i.fc.nlocals : Int) + n) * 8)) T0 v T0) := by
+    rw [hx]
+  ihave #Hv := tv $$ Hv
+  iapply (wp_pushF (ls := ls) (st := st) (show T0 < 32 by decide) (by decide) c2 hr1
+    (by rw [hls, hn]; push_cast; omega) hN (by omega)) $$ Hj R Hv
+  iintro !> R
+  rw [hx]
+  ihave %hsrc := tyOk_src $$ Ht
+  ihave #Hty := tyOk_getS (ls := ls) hsn $$ Ht
+  unfold KF
+  simp only [List.length_append, Nat.add_assoc]
+  iapply K $$ %(scr (updX (scr x S1 (((ε.i.fc.nlocals : Int) + n) * 8)) T0 v) S1
+      (((ε.i.fc.nlocals : Int) + (n + 1)) * 8)) %f %ls %(st ++ [v]) %⟨hr1.scr _ _, hf, hls, by simp [hn]⟩ [] R HV
+  iapply (tyOk_mono (s := s) (s.stype.getD n 0) v
+    (src_push (s := s) (r := s.ssrc.getD n (-1)) (by simp [hn])
+      (fun h0 => by rw [← hsrc n (by omega) h0]; exact hsn) hsrc)
+    (wit_push (s := s) (by simp [hn])) (fun j' v h => .inl (wit_keepL (by rfl) j' v h)))
+  iframe Ht Hty
+
+theorem tyOk_congr {s s' : JS} {ls st : List (BitVec 64)} (hT : s'.stype = s.stype)
+    (hS : s'.ssrc = s.ssrc) (hL : s'.ltype = s.ltype) :
+    tyOk (G := G) (HG := HG) s ls st ⊢ tyOk s' ls st := by
+  unfold tyOk; rw [hT, hS, hL]
+
+theorem valOk_updX {x : Nat → BitVec 64} {r : Nat} {v : BitVec 64} (h : r ≠ 0) :
+    (□ valOk v : IP) ⊢ □ valOk (updX x r v r) := by
+  rw [updX_same _ _ _ h]
+
+theorem tyOk_dup {s s' : JS} {ls st : List (BitVec 64)} {k : Nat} {w : BitVec 64} (hk : st[k]? = some w)
+    (hT : s'.stype = s.stype.set st.length (s.stype.getD k 0))
+    (hS : s'.ssrc = s.ssrc.set st.length (s.ssrc.getD k (-1))) (hL : s'.ltype = s.ltype) :
+    tyOk (G := G) (HG := HG) s ls st ⊢ tyOk s' ls (st ++ [w]) := by
+  iintro #Ht
+  ihave %hsrc := tyOk_src $$ Ht
+  have hkl : k < st.length := by
+    rcases Nat.lt_or_ge k st.length with h | h
+    · exact h
+    · rw [List.getElem?_eq_none h] at hk; cases hk
+  ihave #Hty := tyOk_getS (ls := ls) hk $$ Ht
+  iapply (tyOk_mono (s := s) (s.stype.getD k 0) w
+    (src_push hS (fun h0 => by rw [← hsrc k hkl h0]; exact hk) hsrc)
+    (wit_push hT) (fun j' v h => .inl (wit_keepL hL j' v h)))
+  iframe Ht Hty
+
+theorem tyOk_pushU {s s' : JS} {ls st : List (BitVec 64)} {w : BitVec 64}
+    (hT : s'.stype = s.stype.set st.length AT_UNKNOWN)
+    (hS : s'.ssrc = s.ssrc.set st.length (-1)) (hL : s'.ltype = s.ltype) :
+    tyOk (G := G) (HG := HG) s ls st ⊢ tyOk s' ls (st ++ [w]) := by
+  iintro #Ht
+  ihave %hsrc := tyOk_src $$ Ht
+  iapply (tyOk_mono (s := s) AT_UNKNOWN w
+    (src_push hS (fun h0 => by omega) hsrc)
+    (wit_push hT) (fun j' v h => .inl (wit_keepL hL j' v h)))
+  isplit
+  · iexact Ht
+  · iapply tyV_unknown
+
+theorem wp_DUP2 {n : Nat} (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hn : st.length = n + 2) (hms : st.length + 1 < ε.i.fc.maxStack) (hs : StW s)
+    (hc : CF ε.i q s (exec (genInsn pc Op.DUP2 st.length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.DUP2 st.length) ε.i s).2 (st.length + 2) -∗
+      tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  rw [hn, exec_DUP2 pc n ε.i s (by omega)] at hc ⊢
+  have hC := CF.app' hs (ws := ldxCode T0 S1 (((ε.i.fc.nlocals : Int) + n) * 8) ++
+    (sdxCode T0 S1 (((ε.i.fc.nlocals : Int) + (n + 2)) * 8) ++
+    (ldxCode T0 S1 (((ε.i.fc.nlocals : Int) + (n + 1)) * 8) ++
+    sdxCode T0 S1 (((ε.i.fc.nlocals : Int) + (n + 2 + 1)) * 8)))) (by simp) (by rfl) (by rfl) hc
+  obtain ⟨c1, hC⟩ := Seg.append.1 hC
+  obtain ⟨c2, hC⟩ := Seg.append.1 hC
+  obtain ⟨c3, c4⟩ := Seg.append.1 hC
+  -- first copy
+  iapply (wp_ldF (ls := ls) (st := st) (j := ε.i.fc.nlocals + n) (show T0 < 32 by decide) c1 hr
+    (by push_cast; rfl) (by simp; omega) (by omega)) $$ Hj R
+  iintro !> R #Hv
+  have hj1 : ε.i.fc.nlocals + n < (ls ++ st).length := by simp; omega
+  have hsa : st[n]? = some (ls ++ st)[ε.i.fc.nlocals + n] := by
+    rw [List.getElem_append_right (by omega)]; simp [hls]
+  generalize (ls ++ st)[ε.i.fc.nlocals + n] = a at hsa ⊢
+  have hr1 : RegsOk ε (updX (scr x S1 (((ε.i.fc.nlocals : Int) + n) * 8)) T0 a) :=
+    (hr.scr _ _).upd (by decide) _
+  ihave #Hv := valOk_updX (x := scr x S1 (((ε.i.fc.nlocals : Int) + n) * 8)) (show T0 ≠ 0 by decide) $$ Hv
+  iapply (wp_pushF (ls := ls) (st := st) (show T0 < 32 by decide) (by decide) c2 hr1
+    (by rw [hls, hn]; push_cast; omega) (by omega) (by omega)) $$ Hj R Hv
+  iintro !> R
+  rw [updX_same _ _ _ (show T0 ≠ 0 by decide)]
+  -- second copy
+  have hr2 := hr1.scr S1 (((ε.i.fc.nlocals : Int) + (n + 2)) * 8)
+  iapply (wp_ldF (ls := ls) (st := st ++ [a]) (j := ε.i.fc.nlocals + (n + 1)) (show T0 < 32 by decide) c3 hr2
+    (by push_cast; rfl) (by simp; omega) (by omega)) $$ Hj R
+  iintro !> R #Hv
+  have hj2 : ε.i.fc.nlocals + (n + 1) < (ls ++ (st ++ [a])).length := by simp; omega
+  have hsb : (st ++ [a])[n + 1]? = some (ls ++ (st ++ [a]))[ε.i.fc.nlocals + (n + 1)] := by
+    rw [List.getElem_append_right (by omega)]; simp [hls]
+  have hsb' : st[n + 1]? = (st ++ [a])[n + 1]? := by rw [List.getElem?_append_left (by omega)]
+  generalize (ls ++ (st ++ [a]))[ε.i.fc.nlocals + (n + 1)] = b at hsb ⊢
+  have hr3 : RegsOk ε (updX (scr (scr (updX (scr x S1 (((ε.i.fc.nlocals : Int) + n) * 8)) T0 a) S1
+      (((ε.i.fc.nlocals : Int) + (n + 2)) * 8)) S1 (((ε.i.fc.nlocals : Int) + (n + 1)) * 8)) T0 b) :=
+    (hr2.scr _ _).upd (by decide) _
+  ihave #Hv := valOk_updX (x := scr (scr (updX (scr x S1 (((ε.i.fc.nlocals : Int) + n) * 8)) T0 a) S1
+      (((ε.i.fc.nlocals : Int) + (n + 2)) * 8)) S1 (((ε.i.fc.nlocals : Int) + (n + 1)) * 8))
+    (show T0 ≠ 0 by decide) $$ Hv
+  iapply (wp_pushF (ls := ls) (st := st ++ [a]) (show T0 < 32 by decide) (by decide) c4 hr3
+    (by simp only [List.length_append, List.length_singleton]; rw [hls, hn]; push_cast; omega)
+    (by simp; omega) (by simp; omega)) $$ Hj R Hv
+  iintro !> R
+  rw [updX_same _ _ _ (show T0 ≠ 0 by decide)]
+  ihave #Ht1 := tyOk_dup (s := s) (s' := { s with stype := s.stype.set (n + 2) (s.stype.getD n 0), ssrc := s.ssrc.set (n + 2) (s.ssrc.getD n (-1)) }) (ls := ls) hsa (by simp [hn]) (by simp [hn]) rfl $$ Ht
+  unfold KF
+  simp only [List.length_append, Nat.add_assoc]
+  iapply K $$ %_ %f %ls %(st ++ [a] ++ [b]) %⟨hr3.scr _ _, hf, hls, by simp [hn]⟩ [] R HV
+  iapply (tyOk_dup (k := n + 1) (by rw [← hsb', hsb'.trans hsb])
+    (by simp [hn, List.getD_eq_getElem?_getD, List.getElem?_set])
+    (by simp [hn, List.getD_eq_getElem?_getD, List.getElem?_set]) (by rfl)) $$ Ht1
+
+theorem wp_GET_GLOBAL (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hg : ε.i.fc.u16 (pc + 1) < 4096) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
+    (hc : CF ε.i q s (exec (genInsn pc Op.GET_GLOBAL st.length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.GET_GLOBAL st.length) ε.i s).2 (st.length + 1) -∗
+      tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  rw [exec_GET_GLOBAL pc st.length ε.i s (by omega)] at hc ⊢
+  have hC := CF.app' hs (ws := ldxCode T0 S7 ((ε.i.fc.u16 (pc + 1) : Int) * 8) ++
+    sdxCode T0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) hc
+  obtain ⟨c1, c2⟩ := Seg.append.1 hC
+  iapply (wp_ldG (ls := ls) (st := st) (show T0 < 32 by decide) c1 hr rfl hg) $$ Hj R
+  iintro !> %v R #Hv
+  have hr1 : RegsOk ε (updX (scr x S7 ((ε.i.fc.u16 (pc + 1) : Int) * 8)) T0 v) :=
+    (hr.scr _ _).upd (by decide) _
+  ihave #Hv := valOk_updX (x := scr x S7 ((ε.i.fc.u16 (pc + 1) : Int) * 8)) (show T0 ≠ 0 by decide) $$ Hv
+  iapply (wp_pushF (ls := ls) (st := st) (show T0 < 32 by decide) (by decide) c2 hr1
+    (by rw [hls]; push_cast; rfl) (by omega) (by omega)) $$ Hj R Hv
+  iintro !> R
+  rw [updX_same _ _ _ (show T0 ≠ 0 by decide)]
+  unfold KF
+  simp only [List.length_append]
+  iapply K $$ %_ %f %ls %(st ++ [v]) %⟨hr1.scr _ _, hf, hls, by simp⟩ [] R HV
+  iapply (tyOk_pushU (by rfl) (by rfl) (by rfl)) $$ Ht
+
+theorem wp_SET_GLOBAL {v : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hg : ε.i.fc.u16 (pc + 1) < 4096) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
+    (hc : CF ε.i q s (exec (genInsn pc Op.SET_GLOBAL (st ++ [v]).length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.SET_GLOBAL (st ++ [v]).length) ε.i s).2 st.length -∗
+      tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  rw [List.length_append, List.length_singleton, exec_SET_GLOBAL pc st.length ε.i s (by omega)] at hc ⊢
+  have hC := CF.app' hs (ws := ldxCode T0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++
+    sdxCode T0 S7 ((ε.i.fc.u16 (pc + 1) : Int) * 8)) (by simp) (by rfl) (by rfl) hc
+  obtain ⟨c1, c2⟩ := Seg.append.1 hC
+  iapply (wp_ldF (ls := ls) (st := st ++ [v]) (j := ε.i.fc.nlocals + st.length) (show T0 < 32 by decide) c1 hr
+    (by push_cast; rfl) (by simp; omega) (by omega)) $$ Hj R
+  iintro !> R #Hv
+  have hj1 : ε.i.fc.nlocals + st.length < (ls ++ (st ++ [v])).length := by simp; omega
+  have hval : (ls ++ (st ++ [v]))[ε.i.fc.nlocals + st.length] = v := by
+    rw [List.getElem_append_right (by omega)]; simp [hls]
+  generalize (ls ++ (st ++ [v]))[ε.i.fc.nlocals + st.length] = w at hval ⊢
+  subst hval
+  have hr1 : RegsOk ε (updX (scr x S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) T0 w) :=
+    (hr.scr _ _).upd (by decide) _
+  ihave #Hv := valOk_updX (x := scr x S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (show T0 ≠ 0 by decide) $$ Hv
+  iapply (wp_stG (ls := ls) (st := st ++ [w]) (show T0 < 32 by decide) (by decide) c2 hr1 rfl hg) $$ Hj R Hv
+  iintro !> R
+  ihave R := jRes_pop $$ R
+  unfold KF
+  simp only [List.length_append]
+  iapply K $$ %_ %f %ls %st %⟨hr1.scr _ _, hf, hls, rfl⟩ [] R HV
+  iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
+  iapply tyOk_pop $$ Ht
+
+end
+
 end JuicySteak.Jit
