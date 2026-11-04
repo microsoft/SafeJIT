@@ -150,3 +150,4 @@ import JuicySteak.Jit.ArrOps
 import JuicySteak.Jit.ArrElem
 import JuicySteak.Jit.ArrSet
 import JuicySteak.Jit.NewArr
+import JuicySteak.Jit.Call
