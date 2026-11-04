@@ -691,6 +691,120 @@ theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j :
   rw [← k27', ← k26', ← k25', ← k24', ← k20', ← k8']
   iframe
 
+/-- `"RangeError: Maximum call stack size exceeded"` -/
+def ovfMsg : List Byte := sb "RangeError: Maximum call stack size exceeded"
+
+omit G HG in
+theorem ovf_img : (postText.drop 1780).take (ovfMsg.length + 1) = ovfMsg ++ [0] := by
+  decide +kernel
+
+set_option maxHeartbeats 4000000 in
+/-- `40005068`: the call stack overflowed: a `RangeError`. Never returns. -/
+theorem vc_ovf {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
+    (hsp : (y 2).toNat % 16 = 0) (hsl : 1360 ≤ (y 2).toNat) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ vcSu (y 2) -∗ word8 (y 2 + 120) -∗ word8 (y 2 + 96) -∗
+      slots (y 2 - 1360) 170 -∗ rtWorld -∗ WP (AExpr.run ⟨0x40005068#64, y, g⟩) {{ Φ }} := by
+  unfold vcSu
+  iintro #HC #HΦ ⟨⟨%u0, H0⟩, ⟨%u1, H1⟩, ⟨%u2, H2⟩, ⟨%u3, H3⟩, ⟨%u4, H4⟩, ⟨%u5, H5⟩⟩ ⟨%u6, H6⟩
+    ⟨%u7, H7⟩ Hl HW
+  ihave #Hc := rtCtx_text $$ HC
+  ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
+  ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
+  ihave HM := roImg_str (pm := pm) 1780 _ ovf_img (by decide) $$ HI
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with H5
+  sl_step Hc with H6
+  sl_step Hc with H4
+  sl_step Hc with H7
+  sl_step Hc with H3
+  sl_step Hc with H2
+  sl_step Hc with H1
+  sl_step Hc with H0
+  try any_goals bv_omega
+  sl_step Hc
+  sl_regs v hv
+  iapply js_error_lit (x := v) (fs := ovfMsg) (by subst hv; sl_simp; try exact hy0)
+    (by subst hv; sl_simp; exact hy3) (by subst hv; sl_simp; exact hsp)
+    (by subst hv; sl_simp; exact hsl) hpm hpm
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    $$ Hc HF HR [Hl] Hos HS [HM] Hbn Hd HΦ
+  · subst hv; sl_simp; iexact Hl
+  · subst hv; sl_simp; iexact HM
+
+def nfnPre : List Byte := sb "TypeError: "
+def nfnPost : List Byte := sb " is not a function"
+
+omit G HG in
+theorem nfn_img : (postText.drop 1748).take ((nfnPre ++ 37 :: 115 :: nfnPost).length + 1) =
+    (nfnPre ++ 37 :: 115 :: nfnPost) ++ [0] := by
+  decide +kernel
+
+omit G HG in
+theorem nfn_fmt (a : Addr) (args : List (BitVec 64)) (s : List Byte) {dq : DFrac} {pm : Perm}
+    (ha : a ≠ 0) (hpm : pm.r = true) (h0 : 0 ∉ s) :
+    FmtS (nfnPre ++ 37 :: 115 :: nfnPost) (a :: args) [⟨a, dq, pm, s⟩]
+      (nfnPre.length + (s.length + (nfnPost.length + 0))) := by
+  have hp : parseDir (115#8 :: nfnPost) =
+      { wstar := false, wlit := 0, prec := none, len := 0, conv := 115, rest := nfnPost } := by rfl
+  refine FmtS.lits _ (by decide +kernel) ?_
+  refine (show [(⟨a, dq, pm, s⟩ : StrR)] = [⟨a, dq, pm, s⟩] ++ [] from rfl) ▸ FmtS.dir _ _ _ _ _ _ ?_ ?_
+  · simp [DirS, hp, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA, Dir.nargs, Dir.valSlot, hpm]
+    exact ⟨ha, fun _ => h0⟩
+  · simp only [Dir.hasArg, Dir.isInt, Dir.nargs]
+    exact FmtS.lits nfnPost (by decide +kernel) (FmtS.nil _)
+
+set_option maxHeartbeats 4000000 in
+/-- `40005094`: calling a non-function: a `TypeError`. Never returns. -/
+theorem vc_tyerr {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
+    (hsp : (y 2).toNat % 16 = 0) (hsl : 1360 ≤ (y 2).toNat) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (y 10) -∗ vcSu (y 2) -∗ word8 (y 2 + 128) -∗
+      word8 (y 2 + 120) -∗ word8 (y 2 + 104) -∗ word8 (y 2 + 96) -∗
+      slots (y 2 - 1360) 170 -∗ rtWorld -∗ WP (AExpr.run ⟨0x40005094#64, y, g⟩) {{ Φ }} := by
+  unfold vcSu
+  iintro #HC #HΦ #Hv ⟨⟨%u0, H0⟩, ⟨%u1, H1⟩, ⟨%u2, H2⟩, ⟨%u3, H3⟩, ⟨%u4, H4⟩, ⟨%u5, H5⟩⟩
+    ⟨%u6, H6⟩ ⟨%u7, H7⟩ ⟨%u8, H8⟩ ⟨%u9, H9⟩ Hl HW
+  ihave #Hc := rtCtx_text $$ HC
+  ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
+  ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
+  ihave #HM := roImg_str (pm := pm) 1748 _ nfn_img (by decide) $$ HI
+  sl_step Hc with H5
+  sl_step Hc with H6
+  sl_step Hc with H7
+  sl_step Hc with H4
+  sl_step Hc with H8
+  sl_step Hc with H9
+  sl_step Hc with H3
+  sl_step Hc with H2
+  sl_step Hc with H1
+  sl_step Hc with H0
+  try any_goals bv_omega
+  sl_step Hc
+  iapply type_name_spec (by sl_simp; try exact hy0) $$ HC [Hv]
+  · sl_simp; iexact Hv
+  iintro %x' %hc #HT
+  have h2 : x' 2 = y 2 := by rw [hc 2 (by decide)]; sl_simp
+  have h0 : x' 0 = 0 := by rw [hc 0 (by decide)]; sl_simp; try exact hy0
+  have h3 : x' 3 = gpAddr := by rw [hc 3 (by decide)]; sl_simp; exact hy3
+  sl_simp
+  try simp only [BitVec.reduceAnd]
+  ihave ⟨%s, %⟨ha, h37, hsl'⟩, %h0s, HT⟩ := (show tyName pm (x' 10) ⊢ iprop(∃ s, ⌜x' 10 ≠ 0 ∧ 37 ∉ s ∧
+    s.length < 2 ^ 32⌝ ∗ ⌜0 ∉ s⌝ ∗ bytesQ (x' 10) .discard pm (s ++ [0])) from .rfl) $$ HT
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  iapply js_error_spec (ss := [⟨x' 10, .discard, pm, s⟩]) (fs := nfnPre ++ 37 :: 115 :: nfnPost)
+    (by sl_simp; try exact h0) (by sl_simp; exact h3)
+    (by sl_simp; rw [h2]; exact hsp) (by sl_simp; rw [h2]; exact hsl) hpm hpm (by decide +kernel)
+    (by decide +kernel) ⟨_, by sl_simp; exact nfn_fmt _ _ s ha hpm h0s, by
+      simp only [nfnPre, nfnPost, sb]; simp; omega⟩
+    $$ Hc HF HR [Hl] Hos HS [HM] [HT] Hbn Hd HΦ
+  · sl_simp; rw [h2]; iexact Hl
+  · sl_simp; iexact HM
+  · simp only [strsAt]; isplitl; · iexact HT
+    iempintro
+
 end vc
 
 theorem valOk_undef : ⊢ valOk undefV := by
