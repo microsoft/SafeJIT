@@ -20,6 +20,7 @@ structure XF (x : Nat → BitVec 64) (nj d : Nat) : Prop where
   sp : (x 2).toNat % 16 = 0
   sl : 8 * vcW nj d ≤ (x 2).toNat
   nj : nj ≤ 1000
+  d : d < 20000
 
 omit G HG in
 theorem RS.clob {y y' : Nat → BitVec 64} {pc sl : Nat} (h : RS x y fi p a pc sl)

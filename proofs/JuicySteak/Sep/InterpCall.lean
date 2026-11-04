@@ -59,6 +59,64 @@ theorem vcStack_close (x : Nat → BitVec 64) {nj d : Nat} (hx : 8 * vcW nj d �
   iapply (slots_split (b := x 2 - 160) (vcW nj d - vcF) 20 (by rw [hF]; bv_omega)).2
   iframe
 
+omit G HG in
+theorem call_wf {fc : FnCode} {pc k : Nat} (hop : fc.byte pc = 36) (hw : fc.InstWF pc k) :
+    opSize (fc.byte pc) = 2 ∧ fc.byte (pc + 1) + 1 ≤ k ∧
+      fc.depthAt (pc + 2) = ((k - (fc.byte (pc + 1) + 1) + 1 : Nat) : Int) ∧
+      k - (fc.byte (pc + 1) + 1) + 1 ≤ fc.maxStack ∧ pc + 2 ≤ fc.len := by
+  simp only [FnCode.InstWF, FnCode.effect, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2,
+    Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE,
+    Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.COUNT] at hw ⊢
+  obtain ⟨-, h2, h3, -, h5, -, -, -, -, -, h11, -⟩ := hw
+  simp only [hop] at h2 h3 h5 h11 ⊢; simp at h2 h3 h5 h11 ⊢; omega
+
+/-- The native stack and world a nested `vm_call` gets from the loop's frame. -/
+theorem rsFr_vc {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a : Addr} (hd : d < 20000)
+    (hx : 8 * vcW nj d ≤ (x 2).toNat) :
+    rsFr x f nj d m Φ p a ⊢
+      slots (x 2 - 160 - BitVec.ofNat 64 (8 * vcW nj (d + 1))) (vcW nj (d + 1)) ∗ vmWorld nj (d + 1) ∗
+      (slots (x 2 - 160 - BitVec.ofNat 64 (8 * vcW nj (d + 1))) (vcW nj (d + 1)) -∗
+        vmWorld nj (d + 1) -∗ rsFr x f nj d m Φ p a) := by
+  have hF : vcF = 20 := rfl
+  have hk : vcW nj (d + 1) ≤ vcW nj d - vcF := by unfold vcW vcL vcF jeW; omega
+  have : 20 ≤ vcW nj d := by unfold vcW vcF; omega
+  have := hx
+  have hb : x 2 - 160 - BitVec.ofNat 64 (8 * vcW nj (d + 1)) = x 2 - BitVec.ofNat 64 (8 * vcW nj d) +
+      BitVec.ofNat 64 (8 * (vcW nj d - vcF - vcW nj (d + 1))) := by rw [hF] at hk ⊢; bv_omega
+  unfold rsFr
+  iintro ⟨H1, H2, H3, H4, H5, H6, H7, HW, HK⟩
+  ihave ⟨H7, H8⟩ := (slots_split_top _ hk hb).1 $$ H7
+  iframe H8 HW
+  iintro H8 HW
+  iframe H1 H2 H3 H4 H5 H6 HK HW
+  iapply (slots_split_top _ hk hb).2; iframe
+
+omit G HG in
+theorem add3_cancel (a A B : BitVec 64) : a + (A + 8 + B) + (0 - B) = a + A + 8 := by bv_omega
+
+omit G HG in
+theorem add_m8 (A : BitVec 64) : A + 8 + 18446744073709551608#64 = A := by bv_omega
+
+omit G HG in
+theorem sub_cancel3 (a A B : BitVec 64) : a + (A + 8 + B) - B = a + A + 8 := by bv_omega
+
+omit G HG in
+theorem call_args_al {a : Addr} {k r m : Nat} {E : Addr} (hal : a.toNat % 8 = 0)
+    (htop : a.toNat + 8 * m = E.toNat) (hE : E.toNat < 2 ^ 38) (hm : k + 1 + r = m) :
+    (a + BitVec.ofNat 64 (8 * k) + 8).toNat % 8 = 0 ∧
+      (a + BitVec.ofNat 64 (8 * k) + 8).toNat + 8 * r = E.toNat := by
+  subst hm; bv_omega
+
+omit G HG in
+theorem call_sp {s : BitVec 64} {k : Nat} (h1 : s.toNat % 16 = 0) (h2 : 8 * k + 160 ≤ s.toNat) :
+    (s - 160).toNat % 16 = 0 ∧ 8 * k ≤ (s - 160).toNat := by bv_omega
+
+omit G HG in
+theorem ofs3 (a : Addr) (k r : Nat) :
+    a + BitVec.ofNat 64 (8 * (k + 1 + r)) = a + BitVec.ofNat 64 (8 * k) + 8 + BitVec.ofNat 64 (8 * r) := by
+  rw [show 8 * (k + 1 + r) = 8 * k + 8 + 8 * r by omega, BitVec.ofNat_add, BitVec.ofNat_add]
+  simp only [BitVec.add_assoc]; rfl
+
 section run
 variable {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {pm : Perm} {E : Addr}
   {ob : List Byte} {p : Addr} {fi : FnInfo} {a : Addr}
@@ -183,6 +241,147 @@ theorem op_return {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
     isplitl [HG]; · iexact HG
     isplitl [HJ]; · iexact HJ
     iexact HD
+
+set_option maxHeartbeats 16000000 in
+/-- `CALL argc` (`40004ba8`): a nested `vm_call` on the callee and its `argc` arguments. -/
+theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
+    (hg : FKeep f g) (hop : fi.fc.byte pc = 36) :
+    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
+      WP (AExpr.run ⟨0x40004ba8#64, y, g⟩) {{ Φ }} := by
+  iintro #HR IH Hs
+  unfold rsRes
+  icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
+  obtain ⟨hls, hd, hsm, hm⟩ := hs
+  have hpc := depth_pc hd
+  obtain ⟨hsz, hk, hnext, hd1, hlen⟩ := call_wf hop (wf_at hfx.wf hd)
+  obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h13, h8⟩ := hds
+  obtain ⟨s, c, args, rfl, has⟩ : ∃ s c args, st = s ++ c :: args ∧ args.length = fi.fc.byte (pc + 1) :=
+    ⟨st.take (st.length - (fi.fc.byte (pc + 1) + 1)), st[st.length - (fi.fc.byte (pc + 1) + 1)]'(by omega),
+      st.drop (st.length - fi.fc.byte (pc + 1)),
+      by
+        conv => lhs; rw [← List.take_append_drop (st.length - (fi.fc.byte (pc + 1) + 1)) st]
+        congr 1
+        rw [show st.length - fi.fc.byte (pc + 1) = (st.length - (fi.fc.byte (pc + 1) + 1)) + 1 by omega,
+          List.drop_eq_getElem_cons],
+      by simp; omega⟩
+  simp only [List.length_append, List.length_cons] at h21 hd hm hsm hnext hd1 hk
+  have hsl := hxf.sl
+  have hsp := hxf.sp
+  have hdd := hxf.d
+  have hal := hfx.al
+  have htop := hfx.top
+  have hE := hfx.E38
+  have hb8 : fi.fc.byte (pc + 1) < 256 := by
+    unfold FnCode.byte; exact (fi.fc.code.getD (pc + 1) 0).isLt
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, -, -, #HV⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  ihave #Hb1 := code_cell (i := pc + 1) (by omega) $$ Ho
+  rw [← List.append_assoc]
+  ihave ⟨Hv, Hca⟩ := (vstk_split (ls ++ s) (c :: args) (b := a + BitVec.ofNat 64 (8 * (ls.length + s.length)))
+    (by simp)).1 $$ Hv
+  simp only [vstk]
+  icases Hca with ⟨Hcl, #Hcv, Has⟩
+  ihave ⟨Hst, Hw, Hfc⟩ := rsFr_vc hdd hsl $$ Hfr
+  have e1 : ∀ b : BitVec 8, BitVec.signExtend 64 (0#32 - BitVec.extractLsb' 0 32 (BitVec.setWidth 64 b)) <<< 3#6 =
+      0 - BitVec.setWidth 64 b <<< 3#6 := by intro b; bv_decide
+  have e2 : BitVec.setWidth 64 (fi.fc.code.getD (pc + 1) 0) <<< 3#6 = BitVec.ofNat 64 (8 * args.length) := by
+    apply BitVec.eq_of_toNat_eq
+    have : (fi.fc.code.getD (pc + 1) 0).toNat = args.length := has.symm
+    rw [← this]; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
+  have eA : y 21 + (0 - BitVec.ofNat 64 (8 * args.length)) =
+      a + BitVec.ofNat 64 (8 * (ls.length + s.length)) + 8 := by
+    rw [h21, show 8 * (ls.length + (s.length + (args.length + 1))) =
+      8 * (ls.length + s.length) + 8 + 8 * args.length by omega, BitVec.ofNat_add, BitVec.ofNat_add]
+    exact add3_cancel _ _ _
+  sl_step Hc with Hb1
+  try any_goals bv_omega
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc with Hcl
+  try any_goals (rw [e1, e2, eA, add_m8])
+  sl_step Hc; sl_step Hc; sl_step Hc
+  sl_regs z hz
+  have hP : y 21 - BitVec.setWidth 64 (fi.fc.code.getD (pc + 1) 0) <<< 3#6 =
+      a + BitVec.ofNat 64 (8 * (ls.length + s.length)) + 8 := by
+    rw [e2, h21, show 8 * (ls.length + (s.length + (args.length + 1))) =
+      8 * (ls.length + s.length) + 8 + 8 * args.length by omega, BitVec.ofNat_add, BitVec.ofNat_add]
+    exact sub_cancel3 _ _ _
+  have hz11 : z 11 = a + BitVec.ofNat 64 (8 * (ls.length + s.length)) + 8 := by
+    rw [← hz]; sl_simp; exact hP
+  have hz21 : z 21 = a + BitVec.ofNat 64 (8 * (ls.length + s.length)) + 8 := by
+    rw [← hz]; sl_simp; exact hP
+  have hz10 : z 10 = c := by rw [← hz]; sl_simp
+  have hz12 : z 12 = BitVec.ofNat 64 args.length := by
+    have : (fi.fc.code.getD (pc + 1) 0).toNat = args.length := has.symm
+    rw [← hz]; sl_simp; apply BitVec.eq_of_toNat_eq; rw [← this]; simp
+  have hz2 : z 2 = x 2 - 160 := by rw [← hz]; sl_simp; exact h2
+  have hz1 : z 1 = 0x40004bcc#64 := by rw [← hz]; sl_simp
+  have hzL : Clobbers x z loopRegs := by rw [← hz]; lclob h4
+  have hW : vcW nj (d + 1) + 20 ≤ vcW nj d := by unfold vcW vcL vcF jeW; omega
+  obtain ⟨hs1, hs2⟩ := call_sp (k := vcW nj (d + 1)) hsp (by omega)
+  obtain ⟨ha1, ha2⟩ := call_args_al (k := ls.length + s.length) (r := args.length + n) hal htop hE
+    (by omega)
+  unfold VC
+  iapply HV $$ %z %g %nj %(d + 1) %n %Φ %pm %E %ob %args [] HC HΦ HRo [] [Has] [Hsl] [Hst] [Hw]
+  · ipureintro
+    refine ⟨?_, ?_, ?_, ?_, hxf.nj, by omega, hz12, by omega, ?_, ?_⟩
+    · rw [← hz]; sl_simp; try exact h0
+    · rw [← hz]; sl_simp; try exact h3
+    · rw [hz2]; exact hs1
+    · rw [hz2]; exact hs2
+    · rw [hz11]; exact ha1
+    · rw [hz11]; exact ha2
+  · rw [hz10]; iexact Hcv
+  · rw [hz11]; iexact Has
+  · rw [hz11, show ls.length + (s +++ c :: args).length = ls.length + s.length + 1 + args.length by simp; omega]
+    iapply slots_mv (by first | exact ofs3 _ _ _ | exact (ofs3 _ _ _).symm) $$ Hsl
+  · rw [hz2]; iexact Hst
+  · iexact Hw
+  iintro %x' %f' %⟨hc', hf'⟩ #Hr Hsl Hst Hw
+  sl_ret hz
+  have hx'L : Clobbers x x' loopRegs := hzL.trans (hc'.mono fun _ h => lr_of_cs (List.mem_cons_of_mem _ h))
+  have hx21 : x' 21 = a + BitVec.ofNat 64 (8 * (ls.length + s.length)) + 8 := (hc' 21 (by decide)).trans hz21
+  sl_step Hc with Hcl
+  try any_goals (rw [hx21, add_m8])
+  sl_step Hc
+  sl_regs w hw
+  subst hw
+  have hxy : ∀ j, j ∉ callerSaved → j ≠ 0 → j ≠ 1 → j ≠ 21 → x' j = y j := by
+    intro j hj h0j h1j h21j
+    have : j ≠ 10 ∧ j ≠ 11 ∧ j ≠ 12 ∧ j ≠ 14 ∧ j ≠ 15 := by
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj; omega
+    rw [hc' j hj, ← hz]
+    simp (disch := omega) only [updX_ne]
+  ihave Hst := slots_mv (b := x 2 - 160 - BitVec.ofNat 64 (8 * vcW nj (d + 1))) (by rw [hz2]) $$ Hst
+  ihave Hfr := Hfc $$ Hst Hw
+  ihave Hv := vstk_push (a := a) (vs := ls ++ s) (b := a + BitVec.ofNat 64 (8 * (ls.length + s.length)))
+    (by simp) $$ [Hv Hcl]
+  · iframe Hv Hcl; iexact Hr
+  ihave Hsl := slots_mv (b := a + BitVec.ofNat 64 (8 * (ls.length + (s ++ [x' 10]).length)))
+    (by rw [hz11, List.length_append, List.length_singleton, ← Nat.add_assoc, show 8 * (ls.length + s.length + 1) =
+      8 * (ls.length + s.length) + 8 by omega, BitVec.ofNat_add, BitVec.add_assoc]; rfl) $$ Hsl
+  iapply run_adv (a := a) (nj := nj) (d := d) (m := m) (pc := pc) (ls := ls) (st := s ++ [x' 10]) (n := args.length + n) ?rs (hg.trans hf')
+    ?h8 (by omega) (by rw [hsz]; have := hfx.wf.2.1; omega) $$ HR [IH]
+  case h8 => exact (hxy 8 (by decide) (by decide) (by decide) (by decide)).trans h8
+  case rs =>
+    refine ⟨?_, ?_, hx'L, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [hc' 0 (by decide), ← hz]; simp [h0]
+    · rw [hxy 3 (by decide) (by decide) (by decide) (by decide), h3]
+    · rw [hc' 2 (by decide), hz2]
+    · rw [hxy 9 (by decide) (by decide) (by decide) (by decide), h9]
+    · rw [hxy 19 (by decide) (by decide) (by decide) (by decide), h19]
+    · rw [hxy 20 (by decide) (by decide) (by decide) (by decide), h20]
+    · rw [hx21, List.length_append, List.length_singleton, ← Nat.add_assoc, show 8 * (ls.length + s.length + 1) =
+        8 * (ls.length + s.length) + 8 by omega, BitVec.ofNat_add, BitVec.add_assoc]; rfl
+    · rw [hxy 22 (by decide) (by decide) (by decide) (by decide), h22]
+    · rw [hxy 23 (by decide) (by decide) (by decide) (by decide), h23]
+    · rw [hxy 24 (by decide) (by decide) (by decide) (by decide), h24]
+    · rw [hxy 25 (by decide) (by decide) (by decide) (by decide), h25]
+    · rw [hxy 26 (by decide) (by decide) (by decide) (by decide), h26]
+    · rw [hxy 27 (by decide) (by decide) (by decide) (by decide), h27]
+  · iexact IH
+  unfold rsRes; rw [hsz, ← List.append_assoc]; iframe Hv Hsl Hfr; ipureintro
+  refine ⟨hls, by rw [hnext]; simp; omega, by simp; omega, by simp; omega⟩
 
 end run
 end JuicySteak.Sep
