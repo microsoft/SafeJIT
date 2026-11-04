@@ -11,8 +11,9 @@ theorem cycle_fsflags (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (
       [⟨4, (0x001#12 ++ rs1 ++ 1#3 ++ rd ++ 0x73#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, -, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  twalk
-  fp_leaf rd
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    twalk
+    fp_leaf rd)
 
 end JuicySteak.Proc

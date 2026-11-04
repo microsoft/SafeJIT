@@ -20,9 +20,10 @@ theorem cycle_lb (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc :
       [⟨4, (imm ++ rs1 ++ 0#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨1, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 set_option maxHeartbeats 0 in
 theorem cycle_lh (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -35,9 +36,10 @@ theorem cycle_lh (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc :
       [⟨4, (imm ++ rs1 ++ 1#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨2, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 set_option maxHeartbeats 0 in
 theorem cycle_lw (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -50,9 +52,10 @@ theorem cycle_lw (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc :
       [⟨4, (imm ++ rs1 ++ 2#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨4, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 set_option maxHeartbeats 0 in
 theorem cycle_ld (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -65,9 +68,10 @@ theorem cycle_ld (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc :
       [⟨4, (imm ++ rs1 ++ 3#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨8, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 set_option maxHeartbeats 0 in
 theorem cycle_lbu (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -80,9 +84,10 @@ theorem cycle_lbu (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc 
       [⟨4, (imm ++ rs1 ++ 4#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨1, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 set_option maxHeartbeats 0 in
 theorem cycle_lhu (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -95,9 +100,10 @@ theorem cycle_lhu (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc 
       [⟨4, (imm ++ rs1 ++ 5#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨2, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 set_option maxHeartbeats 0 in
 theorem cycle_lwu (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -110,9 +116,10 @@ theorem cycle_lwu (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc 
       [⟨4, (imm ++ rs1 ++ 6#3 ++ rd ++ 0x03#7 : BitVec 32)⟩, ⟨4, v⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 set_option maxHeartbeats 0 in
 theorem cycle_sb (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -125,9 +132,10 @@ theorem cycle_sb (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc :
       [⟨4, (a ++ rs2 ++ rs1 ++ 0#3 ++ b ++ 0x23#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 set_option maxHeartbeats 0 in
 theorem cycle_sh (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -140,9 +148,10 @@ theorem cycle_sh (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc :
       [⟨4, (a ++ rs2 ++ rs1 ++ 1#3 ++ b ++ 0x23#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 set_option maxHeartbeats 0 in
 theorem cycle_sw (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -155,9 +164,10 @@ theorem cycle_sw (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc :
       [⟨4, (a ++ rs2 ++ rs1 ++ 2#3 ++ b ++ 0x23#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 set_option maxHeartbeats 0 in
 theorem cycle_sd (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -170,8 +180,9 @@ theorem cycle_sd (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc :
       [⟨4, (a ++ rs2 ++ rs1 ++ 3#3 ++ b ++ 0x23#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; mem_leaf)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; mem_leaf))
 
 end JuicySteak.Proc

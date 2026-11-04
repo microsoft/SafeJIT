@@ -115,10 +115,10 @@ theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (k : Nat) (hk' : k < 
 
 theorem textAddr_textPC (k : Nat) (hk : k < textLen) : TextPC (textAddr k) := by
   have hk' : k < 14270 := by rw [textLen_eq] at hk; exact hk
-  refine ⟨?_, ?_, ?_⟩ <;>
+  refine ⟨?_, .inr ⟨?_, ?_⟩⟩ <;>
   simp only [textAddr, BitVec.toNat_eq, BitVec.le_def, BitVec.lt_def, BitVec.toNat_umod,
     BitVec.toNat_add, BitVec.toNat_ofNat, textBase_toNat,
-    show (0 : Addr).toNat = 0 from rfl, show (4 : Addr).toNat = 4 from rfl] <;> omega
+    show (0 : Addr).toNat = 0 from rfl, Nat.reduceMod, Nat.reducePow] <;> omega
 
 /-- **The rule for a text instruction.** In a `Cfg` state at text word `k`, with the
 text segment loaded and `textAt k = .insn i`, one cycle takes the step `i.Sem`. -/

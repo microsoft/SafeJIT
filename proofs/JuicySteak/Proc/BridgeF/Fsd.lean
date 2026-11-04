@@ -12,8 +12,9 @@ theorem cycle_fsd (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc 
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
   obtain ⟨fl, hfl⟩ := hfcsr
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
-  all_goals (twalk; fp_leaf 0#5)
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda
+    all_goals (twalk; fp_leaf 0#5))
 
 end JuicySteak.Proc

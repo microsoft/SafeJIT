@@ -259,9 +259,9 @@ macro "fp_leaf" rd:term : tactic => `(tactic| (
         | rfl
         | (split <;> simp_all <;> done))))
 
-/-- An instruction word `w` at `pc` in the text region. -/
-def TextPC (pc : BitVec 64) : Prop :=
-  pc % 4 = 0 ∧ 0x40000000#64 ≤ pc ∧ pc < 0x50000000#64
+/-- An instruction fetch at `pc`: aligned, in one of the two main-memory PMA regions (which are
+executable). This covers `.text` and JIT code in pages from `mmap`. -/
+def TextPC (pc : BitVec 64) : Prop := DataAddr pc 4
 
 set_option maxHeartbeats 0 in
 /-- `addi rd, rs1, imm`, for all `rd`, `rs1`, `imm`. -/
@@ -274,9 +274,10 @@ theorem cycle_addi (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc
       [⟨4, (imm ++ rs1 ++ 0#3 ++ rd ++ 0x13#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  twalk
-  alu_leaf rd
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    twalk
+    alu_leaf rd)
 
 set_option maxHeartbeats 0 in
 theorem cycle_add (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
@@ -288,8 +289,9 @@ theorem cycle_add (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc 
       [⟨4, (0#7 ++ rs2 ++ rs1 ++ 0#3 ++ rd ++ 0x33#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
-  obtain ⟨hal, hlo, hhi⟩ := htx
-  twalk
-  alu_leaf rd
+  obtain ⟨hal, hpcr⟩ := htx
+  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+    twalk
+    alu_leaf rd)
 
 end JuicySteak.Proc
