@@ -530,6 +530,167 @@ theorem vc_enter {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j 
       (hy.clob hyx) hfg hh.1 (by simp at hh; omega) $$ HR [Hfa] HW H1 H6 Hs Hu H7 HG HJ HD HK
     rw [← hw11]; iexact Hfa
 
+set_option maxHeartbeats 16000000 in
+/-- `40004788`: enter the function's JIT code `j` if there is any, else interpret it. -/
+theorem vc_jit {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j : Addr}
+    (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
+    (hy : VP x y p a fi.fc.nlocals) (hg : FKeep f g) (h10 : y 10 = j)
+    (hls : ls.length = fi.fc.nlocals) (hm : ls.length + n = m) :
+    ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a -∗ vstk a ls -∗
+      slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗ □ jitOk p fi j -∗
+      WP (AExpr.run ⟨0x40004788#64, y, g⟩) {{ Φ }} := by
+  iintro #HR Hp Hv Hsl HW #Hjo
+  ihave ⟨#HC, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  have h0 := hy.h0
+  sl_step Hc
+  sl_cases hb
+  · iapply vc_interp hfx hxf hx0 hx3 hxa hy hg hls hm $$ HR Hp Hv Hsl HW
+  · iapply vc_enter hfx hxf hx0 hx3 hxa hy hg h10 hls hm $$ HR Hp Hv Hsl HW
+    have hj : j ≠ 0 := by rw [← h10]; intro e; apply hb; simp [e, h0]
+    iapply jitOk_code hj $$ Hjo
+
+set_option maxHeartbeats 16000000 in
+/-- `40004a08`: the call count reached `opt.jit_threshold`; compile the function if the JIT is
+on and it has no code yet, then enter its code or interpret it. -/
+theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j : Addr}
+    (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
+    (hy : VP x y p a fi.fc.nlocals) (hg : FKeep f g) (h10 : y 10 = j)
+    (hls : ls.length = fi.fc.nlocals) (hm : ls.length + n = m) :
+    ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a -∗ vstk a ls -∗
+      slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗ □ jitOk p fi j -∗
+      WP (AExpr.run ⟨0x40004a08#64, y, g⟩) {{ Φ }} := by
+  iintro #HR Hp Hv Hsl HW #Hjo
+  ihave ⟨#HC, #HΦ, #HRo, #Ho, -, #HJH, -⟩ := rcx_open $$ HR
+  ihave #Hc := rtCtx_text $$ HC
+  ihave %hpa := objAt_al $$ Ho
+  have hsl := hxf.sl
+  have hsp := hxf.sp
+  have h24 : 20 + jcW ≤ vcW nj d := by unfold vcW vcR jcW; omega
+  have hy' := hy
+  obtain ⟨h0, h3, h4, h2, h9, h19, h21, h23, k8, k20, k24, k25, k26, k27⟩ := hy'
+  ihave #O0 := vmRo_b 0 (by decide) $$ HRo
+  sl_step Hc with O0
+  try any_goals (rw [h19]; bv_omega)
+  sl_step Hc
+  sl_regs w1 hw1
+  have hy1 : VP x w1 p a fi.fc.nlocals := hy.clob (by rw [← hw1]; eclobu (fun _ _ => rfl))
+  have h1_10 : w1 10 = j := by rw [← hw1]; sl_simp; exact h10
+  sl_cases hb
+  · iapply vc_jit hfx hxf hx0 hx3 hxa hy1 hg h1_10 hls hm $$ HR Hp Hv Hsl HW Hjo
+  ihave ⟨Hb, Hcl⟩ := rtWorld_fn $$ Ho HW
+  unfold fnBody
+  icases Hb with ⟨%fb, %calls, %loops, %deopts, %j0, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, Hjo0, Hn, #Hcs⟩
+  sl_step Hc with Hn
+  try any_goals (rw [hy1.h23]; try bv_omega)
+  sl_step Hc
+  sl_regs w2 hw2
+  have hy2 : VP x w2 p a fi.fc.nlocals := hy1.clob (by rw [← hw2]; eclobu (fun _ _ => rfl))
+  have h2_10 : w2 10 = j := by rw [← hw2]; sl_simp; exact h1_10
+  ihave HW := Hcl $$ [Hfb Hca Hlo Hde Hj Hjo0 Hn]
+  · iexists fb, calls, loops, deopts, j0, nb; iframe; isplitr; · ipureintro; exact hfb
+    iexact Hcs
+  sl_cases hb
+  · iapply vc_jit hfx hxf hx0 hx3 hxa hy2 hg h2_10 hls hm $$ HR Hp Hv Hsl HW Hjo
+  sl_step Hc
+  sl_cases hb
+  · iapply vc_enter hfx hxf hx0 hx3 hxa hy2 hg h2_10 hls hm $$ HR Hp Hv Hsl HW
+    have hj : j ≠ 0 := by rw [← h2_10]; intro e; apply hb; simp [e, hy2.h0]
+    iapply jitOk_code hj $$ Hjo
+  have hd0 : fi.fc.depthAt 0 = ((0 : Nat) : Int) := hfx.wf.1
+  have hpc0 := depth_pc hd0
+  unfold vcPre
+  icases Hp with ⟨H1, F0, F8, F16, F24, H6, Hs, Hu, H7, HG, HJ, HD, HK⟩
+  ihave ⟨H7, Hst⟩ := (slots_split_top jcW (by unfold vcF at *; omega) (jc_addr _ h24 hsl)).1 $$ H7
+  sl_step Hc
+  sl_step Hc
+  sl_regs w hw
+  have hw0 : w 0 = 0 := by rw [← hw]; sl_simp; exact hy2.h0
+  have hw2 : w 2 = x 2 - 160 := by rw [← hw]; sl_simp; exact hy2.h2
+  have hwL : Clobbers w2 w (1 :: callerSaved) := by rw [← hw]; eclobu (fun _ _ => rfl)
+  obtain ⟨hs1, hs2⟩ := call_sp (k := jcW) hsp (by unfold jcW at *; omega)
+  unfold JH
+  icases HJH with ⟨#HJC, -, -⟩
+  iapply HJC $$ %w %g %nj %Φ %pm %E %ob %p %fi [] HC HΦ HRo Ho [Hst] HW HG HJ
+  · ipureintro
+    refine ⟨hw0, ?_, by rw [hw2]; exact hs1, by rw [hw2]; exact hs2, ?_, hxf.nj⟩
+    · rw [← hw]; sl_simp; exact hy2.h3
+    · rw [← hw]; sl_simp; exact hy2.h23
+  · iapply slots_mv (by rw [hw2]) $$ Hst
+  iintro %x' %f' %hc #Hjo' Hst HW HG HJ
+  sl_ret hw
+  obtain ⟨hc, hg'⟩ := hc
+  have hyx : Clobbers w2 x' (1 :: callerSaved) := hwL.trans (hc.mono fun _ h => List.mem_cons_of_mem _ h)
+  have hfg : FKeep f f' := hg.trans hg'
+  have hy3 : VP x x' p a fi.fc.nlocals := hy2.clob hyx
+  ihave H7 := (slots_split_top jcW (by unfold vcF at *; omega) (jc_addr _ h24 hsl)).2 $$ [H7 Hst]
+  · iframe H7; iapply slots_mv (by rw [hw2]) $$ Hst
+  ihave ⟨%j1, Hj, -, Hcl⟩ := rtWorld_jit $$ Ho HW
+  sl_step Hc with Hj
+  try any_goals (rw [hy3.h23])
+  try any_goals bv_omega
+  ihave HW := Hcl $$ Hj Hjo'
+  sl_step Hc
+  sl_regs z hz
+  have hy4 : VP x z p a fi.fc.nlocals := by
+    rw [← hz]; first | exact hy3 | exact hy3.clob (by eclobu (fun _ _ => rfl))
+  have hz10 : z 10 = x' 10 := by rw [← hz]; try sl_simp
+  sl_cases hb
+  · have hj : z 10 ≠ 0 := by intro e; apply hb; simp [e, hy4.h0]
+    ihave #Hjc := jitOk_code hj $$ Hjo'
+    iapply vc_enter hfx hxf hx0 hx3 hxa hy4 hfg rfl hls hm $$ HR [H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK]
+      Hv Hsl HW Hjc
+    unfold vcPre; iframe
+  unfold vcSu
+  icases Hu with ⟨⟨%u56, U56⟩, ⟨%u64, U64⟩, ⟨%u72, U72⟩, ⟨%u80, U80⟩, ⟨%u112, U112⟩, ⟨%u144, U144⟩⟩
+  have hz2 := hy4.h2
+  sl_step Hc with U144
+  try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
+  sl_step Hc with U112
+  try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
+  sl_step Hc with U80
+  try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
+  sl_step Hc with U72
+  try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
+  sl_step Hc with U64
+  try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
+  sl_step Hc with U56
+  try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
+  ihave ⟨Hb, Hcl⟩ := rtWorld_fn $$ Ho HW
+  unfold fnBody
+  icases Hb with ⟨%fb, %calls, %loops, %deopts, %j0, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, Hjo0, Hn, #Hcs⟩
+  sl_step Hc
+  sl_step Hc with Hn
+  try any_goals (rw [hy4.h23]; try bv_omega)
+  sl_step Hc
+  sl_regs v hv
+  ihave HW := Hcl $$ [Hfb Hca Hlo Hde Hj Hjo0 Hn]
+  · iexists fb, calls, loops, deopts, j0, _; iframe; isplitr; · ipureintro; exact hfb
+    iexact Hcs
+  have hy5 : VP x v p a fi.fc.nlocals := hy4.clob (by rw [← hv]; eclobu (fun _ _ => rfl))
+  obtain ⟨-, -, -, -, -, -, -, -, k8', k20', k24', k25', k26', k27'⟩ := hy4
+  ihave ⟨F16, F20⟩ := ptsN_84' (u := BitVec.ofNat 32 0) (v := BitVec.ofNat 32 0) (by decide)
+    (by decide) $$ F16
+  iapply vc_resume (y := v) (pc := 0) (ls := ls) (st := []) (n := n) hfx hxf hx0 hx3 hxa hy5.h0 hy5.h3
+    hy5.h4 hy5.h2 hy5.h19 hfg hpc0 (by simp; omega) $$ HR [F0 F8 F16 F20 F24 Hv Hsl] HW
+    [H1 H6 H7 Hs U56 U64 U72 U80 U112 U144 HG HJ HD HK]
+  · unfold frameAt
+    isplitr; · ipureintro; exact ⟨hls, by simpa using hd0, by simp⟩
+    iframe F0
+    isplitl [F8]; · iapply ptsN_mv (by bv_omega) $$ F8
+    isplitl [F16]; · iapply ptsN_mv (by bv_omega) $$ F16
+    isplitl [F20]; · simp only [List.length_nil]; iapply ptsN_mv (by bv_omega) $$ F20
+    isplitl [F24]
+    · iapply slots_any 1; simp only [slots]; isplitl [F24]; · iexists _; iapply ptsN_mv (by bv_omega) $$ F24
+      iempintro
+    simp only [List.append_nil, List.length_nil, Nat.add_zero]
+    iframe
+  unfold rsFrX
+  iframe H1 H6 H7 HG HJ HD HK
+  iapply vcSaved_mk; iframe Hs
+  rw [← k27', ← k26', ← k25', ← k24', ← k20', ← k8']
+  iframe
+
 end vc
 
 end JuicySteak.Sep
