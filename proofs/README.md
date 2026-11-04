@@ -224,6 +224,34 @@ before it is used.
      It reads only its C string and writes only `*neg`, `*ovf`, `*end` and `errno`
      (`parseFoot`), for every base. `atoi_spec` adds `atoi`'s stack frame (`atoiFoot`).
    - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.
+4b. **Separation logic** (`JuicySteak/Sep/*`, in progress; the program proofs now live here).
+   The process is an iris-lean language whose steps are whole instructions (`Sep/Lang.lean`),
+   and specs are Iris weakest preconditions in calling-convention form: the continuation
+   gets the new register file, `Clobbers x x' callerSaved` and the returned resources.
+   - `Sep/Rules.lean`, `Sep/Tactic.lean`: one rule per instruction class. `instrAt pc w` is a
+     persistent, read-only, executable word, so the same rules fetch from `.text` and from
+     JIT code. `sl_step`, `sl_cases`, `sl_regs` and `sl_simp` execute straight-line code.
+   - `Sep/Points.lean`, `Sep/Bytes.lean`: multi-byte points-to `ptsN`, byte strings and
+     stack `slots`.
+   - libc and the runtime: `malloc` and friends, string functions, `strtod`, the
+     `printf` family, stdio, `to_string`, the bignum formatter, `js_error` and the binary and
+     unary operators (`Sep/Malloc.lean` through `Sep/UnOp.lean`).
+   - `Sep/Heap.lean`: the heap invariant `rtWorld`. Every live object has a persistent
+     `objAt p k` (kind, immutable fields) and a body owned by the heap map. A value is valid
+     (`valOk`) if it is a number, a special, or a tagged pointer to a live object.
+   - `Sep/Natives.lean`: every native meets `NatSpec`. `Sep/Globals.lean` covers globals,
+     `install_natives` and `vm_init`. `Sep/Bytecode.lean` defines bytecode
+     well-formedness (`CodeWF`).
+   - The interpreter (`Sep/Interp*.lean`). `VC` (`Sep/Interp.lean`) specifies
+     `vm_call(callee, args, argc)` for any valid callee and arguments: it returns a valid
+     value or exits through a JS error, within a native stack budget that depends on
+     `call_depth`. `vm_call_spec : ⊢ □ JH -∗ VC` (`Sep/InterpVM.lean`) proves it by Löb
+     induction from `JH`, the specifications of the JIT entry points `jit_compile`,
+     `jit_has_entry` and `jit_enter`. This covers every opcode handler, the dispatch loop,
+     argument setup, tier-up, OSR entry, deopt resume and the native tail call. JIT code
+     may call back into `vm_call` one level deeper, so `jit_enter` assumes `▷ VC`.
+     Still open: proving `JH`, which needs a real model of JIT code (`jitCode` is `False`
+     for now), the compiler (every emitted function satisfies `CodeWF`) and `main`.
 5. **Specs of the C code**, function by function on the binary:
    * libc: allocation, string comparison, integer parsing (done), formatting, `strtod`, I/O;
    * heap invariant: objects, arrays (`len ≤ cap`, `cap` elements), strings;
