@@ -33,6 +33,12 @@ theorem jRes_frame {ls st : List (BitVec 64)} :
   isplitl []; · ipureintro; exact h'
   iframe
 
+theorem jRes_len {ls st : List (BitVec 64)} :
+    jRes ε Φ ls st ⊢ ⌜ls.length + st.length ≤ ε.N⌝ ∗ jRes ε Φ ls st := by
+  unfold jRes; iintro ⟨%h, H⟩; isplitl []; · ipureintro; exact h
+  isplitl []; · ipureintro; exact h
+  iexact H
+
 /-- Open the globals of `jRes`. -/
 theorem jRes_globals {ls st : List (BitVec 64)} :
     jRes ε Φ ls st ⊢ globalsInv ∗ (globalsInv -∗ jRes ε Φ ls st) := by
@@ -399,6 +405,234 @@ theorem wp_GET_LOCAL {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {l
     (src_push (s := s) (r := (j : Int)) (by rfl) (fun _ => by simpa using hlj) hsrc)
     (wit_push (s := s) (by rfl)) (fun j' v h => .inl (wit_keepL (by rfl) j' v h)))
   iframe Ht Hty
+
+end
+
+/-! ## Generic frame and global accesses -/
+
+/-- The code appended between `s` and `s'` (which only appended code). -/
+theorem CF.app' {i : JIn} {q : Nat} {s s' : JS} {ws : List W} (hs : StW s)
+    (hb : s'.buf = s.buf ++ ws) (hf : s'.fix = s.fix) (hg : s'.guards = s.guards) (hc : CF i q s s') :
+    Seg (compile i).buf s.buf.length ws := by
+  intro k hk
+  have := (hc.2 (s.buf.length + k) (Nat.le_add_right _ _) (by rw [hb]; simp; omega)).plain
+    (fun t h => by rw [hf] at h; have := hs.1.1 _ h; simp at this; omega)
+    (fun h => by rw [hg] at h; have := hs.2 _ h; omega)
+  rw [this, hb]
+  simp [List.getD_eq_getElem?_getD, hk]
+
+section
+variable [G : JuicyGS] [HG : HeapGS]
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {n : Nat}
+
+/-- Load entry `j` of the frame. -/
+theorem wp_ldF {rd j : Nat} {off : Int} (h1 : rd < 32)
+    (hC : Seg (compile ε.i).buf n (ldxCode rd S1 off)) (hr : RegsOk ε x) (hoff : off = (j : Int) * 8)
+    (hj : j < (ls ++ st).length) (hj' : j < 2 ^ 59) :
+    ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗
+      ▷ (jRes ε Φ ls st -∗ □ valOk (ls ++ st)[j] -∗
+        WP (AExpr.run ⟨ipc ε.B (n + (ldxCode rd S1 off).length), updX (scr x S1 off) rd (ls ++ st)[j], f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }} := by
+  iintro #Hj R K
+  ihave %hp := jCtx_frm $$ Hj
+  ihave #Hc := jCtx_code $$ Hj
+  obtain ⟨-, ha8, haE, -⟩ := hp
+  ihave ⟨%hN, R⟩ := jRes_len $$ R
+  simp only [List.length_append] at hj
+  ihave ⟨Hp, #Hok, Hcl⟩ := jRes_get j (by simpa using hj) $$ R
+  subst hoff
+  have ha : x S1 + BitVec.ofInt 64 ((j : Int) * 8) = ε.a + BitVec.ofNat 64 (8 * j) := by
+    rw [hr.2.2.1, ofInt_off]
+  iapply (wp_ldx h1 (show S1 < 32 by decide) (by decide) _ (by omega) (by omega) hC hr.1 ha
+    (by bv_omega) (show rwPerm.r = true by decide)) $$ Hc Hp
+  iintro !> Hp
+  ihave R := Hcl $$ Hp
+  iapply K $$ R Hok
+
+/-- Push onto the operand stack. -/
+theorem wp_pushF {rs : Nat} {off : Int} (h1 : rs < 32) (h31 : rs ≠ 31)
+    (hC : Seg (compile ε.i).buf n (sdxCode rs S1 off)) (hr : RegsOk ε x)
+    (hoff : off = ((ls.length + st.length : Nat) : Int) * 8) (hN : ls.length + st.length < ε.N)
+    (hj' : ls.length + st.length < 2 ^ 59) :
+    ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗ □ valOk (x rs) -∗
+      ▷ (jRes ε Φ ls (st ++ [x rs]) -∗
+        WP (AExpr.run ⟨ipc ε.B (n + (sdxCode rs S1 off).length), scr x S1 off, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }} := by
+  iintro #Hj R #Hv K
+  ihave %hp := jCtx_frm $$ Hj
+  ihave #Hc := jCtx_code $$ Hj
+  obtain ⟨-, ha8, haE, -⟩ := hp
+  ihave ⟨⟨%w0, Hp⟩, Hcl⟩ := jRes_push hN $$ R
+  subst hoff
+  have ha : x S1 + BitVec.ofInt 64 (((ls.length + st.length : Nat) : Int) * 8) =
+      ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length)) := by
+    rw [hr.2.2.1, ofInt_off]
+  iapply (wp_sdx h1 h31 (show S1 < 32 by decide) (by decide) _ (by omega) (by omega) hC hr.1 ha
+    (by bv_omega) (show rwPerm.r = true by decide) (show rwPerm.w = true by decide)) $$ Hc Hp
+  iintro !> Hp
+  ihave R := Hcl $$ %(x rs) Hp Hv
+  iapply K $$ R
+
+/-- Overwrite entry `j` of the frame. -/
+theorem wp_stF {rs j : Nat} {off : Int} (h1 : rs < 32) (h31 : rs ≠ 31)
+    (hC : Seg (compile ε.i).buf n (sdxCode rs S1 off)) (hr : RegsOk ε x) (hoff : off = (j : Int) * 8)
+    (hj : j < (ls ++ st).length) (hj' : j < 2 ^ 59) {ls' st' : List (BitVec 64)}
+    (he : ls' ++ st' = (ls ++ st).set j (x rs) ∧ ls'.length = ls.length) :
+    ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗ □ valOk (x rs) -∗
+      ▷ (jRes ε Φ ls' st' -∗
+        WP (AExpr.run ⟨ipc ε.B (n + (sdxCode rs S1 off).length), scr x S1 off, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }} := by
+  iintro #Hj R #Hv K
+  ihave %hp := jCtx_frm $$ Hj
+  ihave #Hc := jCtx_code $$ Hj
+  obtain ⟨-, ha8, haE, -⟩ := hp
+  ihave ⟨%hN, R⟩ := jRes_len $$ R
+  ihave ⟨Hp, Hcl⟩ := jRes_set j hj $$ R
+  subst hoff
+  simp only [List.length_append] at hj
+  have ha : x S1 + BitVec.ofInt 64 ((j : Int) * 8) = ε.a + BitVec.ofNat 64 (8 * j) := by
+    rw [hr.2.2.1, ofInt_off]
+  iapply (wp_sdx h1 h31 (show S1 < 32 by decide) (by decide) _ (by omega) (by omega) hC hr.1 ha
+    (by bv_omega) (show rwPerm.r = true by decide) (show rwPerm.w = true by decide)) $$ Hc Hp
+  iintro !> Hp
+  ihave R := Hcl $$ %(x rs) %ls' %st' %he Hp Hv
+  iapply K $$ R
+
+/-- Load global `g`. -/
+theorem wp_ldG {rd g : Nat} {off : Int} (h1 : rd < 32)
+    (hC : Seg (compile ε.i).buf n (ldxCode rd S7 off)) (hr : RegsOk ε x) (hoff : off = (g : Int) * 8)
+    (hg : g < 4096) :
+    ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗
+      ▷ (∀ v, jRes ε Φ ls st -∗ □ valOk v -∗
+        WP (AExpr.run ⟨ipc ε.B (n + (ldxCode rd S7 off).length), updX (scr x S7 off) rd v, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }} := by
+  iintro #Hj R K
+  ihave %hp := jCtx_frm $$ Hj
+  ihave #Hc := jCtx_code $$ Hj
+  obtain ⟨-, -, -, hgl, -⟩ := hp
+  ihave ⟨HG, Hcl⟩ := jRes_globals $$ R
+  ihave ⟨%v, Hp, #Hok, HGc⟩ := globals_get hg $$ HG
+  subst hoff
+  have ha : x S7 + BitVec.ofInt 64 ((g : Int) * 8) = gVals + BitVec.ofNat 64 (8 * g) := by
+    rw [hr.2.2.2.2.2.2.2.2.1, hgl, ofInt_off]; rfl
+  iapply (wp_ldx h1 (show S7 < 32 by decide) (by decide) _ (by omega) (by omega) hC hr.1 ha
+    (by bv_omega) (show rwPerm.r = true by decide)) $$ Hc Hp
+  iintro !> Hp
+  ihave HG := HGc $$ Hp
+  ihave R := Hcl $$ HG
+  iapply K $$ %v R Hok
+
+/-- Store to global `g`. -/
+theorem wp_stG {rs g : Nat} {off : Int} (h1 : rs < 32) (h31 : rs ≠ 31)
+    (hC : Seg (compile ε.i).buf n (sdxCode rs S7 off)) (hr : RegsOk ε x) (hoff : off = (g : Int) * 8)
+    (hg : g < 4096) :
+    ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗ □ valOk (x rs) -∗
+      ▷ (jRes ε Φ ls st -∗
+        WP (AExpr.run ⟨ipc ε.B (n + (sdxCode rs S7 off).length), scr x S7 off, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }} := by
+  iintro #Hj R #Hv K
+  ihave %hp := jCtx_frm $$ Hj
+  ihave #Hc := jCtx_code $$ Hj
+  obtain ⟨-, -, -, hgl, -⟩ := hp
+  ihave ⟨HG, Hcl⟩ := jRes_globals $$ R
+  ihave ⟨%v, Hp, HGc⟩ := globals_put hg $$ HG
+  subst hoff
+  have ha : x S7 + BitVec.ofInt 64 ((g : Int) * 8) = gVals + BitVec.ofNat 64 (8 * g) := by
+    rw [hr.2.2.2.2.2.2.2.2.1, hgl, ofInt_off]; rfl
+  iapply (wp_sdx h1 h31 (show S7 < 32 by decide) (by decide) _ (by omega) (by omega) hC hr.1 ha
+    (by bv_omega) (show rwPerm.r = true by decide) (show rwPerm.w = true by decide)) $$ Hc Hp
+  iintro !> Hp
+  ihave HG := HGc $$ %(x rs) Hp Hv
+  ihave R := Hcl $$ HG
+  iapply K $$ R
+
+end
+
+/-! ## The code of the simple instructions -/
+
+theorem loadStack_exec (rd : Nat) (k : Int) (i : JIn) (s : JS) :
+    exec (loadStack rd k) i s = exec (LDX rd S1 (((i.fc.nlocals : Int) + k) * 8)) i s := by
+  simp [loadStack, exec_bind, stackOff_exec]
+
+theorem u16_lt (m : FnCode) (j : Nat) : m.u16 j < 65536 := by
+  have h1 : m.byte j < 256 := by unfold FnCode.byte; exact (m.code.getD j 0).isLt
+  have h2 : m.byte (j + 1) < 256 := by unfold FnCode.byte; exact (m.code.getD (j + 1) 0).isLt
+  unfold FnCode.u16; omega
+
+section
+variable (pc n : Nat) (i : JIn) (s : JS)
+
+theorem exec_POP : exec (genInsn pc Op.POP n) i s = (0, s) := by
+  simp +decide [genInsn, exec_bind, exec_map]
+
+theorem exec_DUP (hn : i.fc.nlocals + n < 2 ^ 40) :
+    exec (genInsn pc Op.DUP (n + 1 : Nat)) i s = (0, { s with
+      buf := s.buf ++ ldxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8) ++
+        sdxCode T0 S1 (((i.fc.nlocals : Int) + (n + 1)) * 8),
+      stype := s.stype.set (n + 1) (s.stype.getD n 0), ssrc := s.ssrc.set (n + 1) (s.ssrc.getD n (-1)) }) := by
+  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, loadStack_exec,
+    exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
+      (by omega) (by omega),
+    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + (n + 1)) * 8)
+      (by omega) (by omega)]
+
+theorem exec_DUP2 (hn : i.fc.nlocals + n < 2 ^ 40) :
+    exec (genInsn pc Op.DUP2 (n + 2 : Nat)) i s = (0, { s with
+      buf := s.buf ++ ldxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8) ++
+        sdxCode T0 S1 (((i.fc.nlocals : Int) + (n + 2)) * 8) ++
+        ldxCode T0 S1 (((i.fc.nlocals : Int) + (n + 1)) * 8) ++
+        sdxCode T0 S1 (((i.fc.nlocals : Int) + (n + 2 + 1)) * 8),
+      stype := (s.stype.set (n + 2) (s.stype.getD n 0)).set (n + 3) (s.stype.getD (n + 1) 0),
+      ssrc := (s.ssrc.set (n + 2) (s.ssrc.getD n (-1))).set (n + 3) (s.ssrc.getD (n + 1) (-1)) }) := by
+  have e1 : ((n : Int) + 2).toNat = n + 2 := by omega
+  have e2 : ((n : Int) + 2 + 1).toNat = n + 3 := by omega
+  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, loadStack_exec,
+    show (n : Int) + 2 - 1 = n + 1 by omega, e1, e2, List.getElem?_set_ne (show n + 2 ≠ n + 1 by omega),
+    exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
+      (by omega) (by omega),
+    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + (n + 2)) * 8)
+      (by omega) (by omega),
+    exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + (n + 1)) * 8)
+      (by omega) (by omega),
+    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + (n + 2 + 1)) * 8)
+      (by omega) (by omega)]
+
+theorem exec_SET_LOCAL (hn : i.fc.nlocals + n < 2 ^ 40) :
+    exec (genInsn pc Op.SET_LOCAL (n + 1 : Nat)) i s = (0, { s with
+      buf := s.buf ++ ldxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8) ++
+        sdxCode T0 S1 (localOff (i.fc.u16 (pc + 1))),
+      ssrc := (List.range s.ssrc.length).map fun k =>
+        if k < n ∧ s.ssrc.getD k (-1) = (i.fc.u16 (pc + 1) : Int) then -1 else s.ssrc.getD k (-1),
+      ltype := s.ltype.set (i.fc.u16 (pc + 1)) (s.stype.getD n 0) }) := by
+  have := u16_lt i.fc (pc + 1)
+  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, loadStack_exec,
+    exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
+      (by omega) (by omega),
+    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (localOff (i.fc.u16 (pc + 1)))
+      (by unfold localOff; omega) (by unfold localOff; omega)]
+
+theorem exec_GET_GLOBAL (hn : i.fc.nlocals + n < 2 ^ 40) :
+    exec (genInsn pc Op.GET_GLOBAL n) i s = (0, { s with
+      buf := s.buf ++ ldxCode T0 S7 ((i.fc.u16 (pc + 1) : Int) * 8) ++
+        sdxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8),
+      stype := s.stype.set n AT_UNKNOWN, ssrc := s.ssrc.set n (-1) }) := by
+  have := u16_lt i.fc (pc + 1)
+  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, storeStack,
+    exec_LDX (show T0 < 32 by decide) (show S7 < 32 by decide) ((i.fc.u16 (pc + 1) : Int) * 8)
+      (by omega) (by omega),
+    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
+      (by omega) (by omega)]
+
+theorem exec_SET_GLOBAL (hn : i.fc.nlocals + n < 2 ^ 40) :
+    exec (genInsn pc Op.SET_GLOBAL (n + 1 : Nat)) i s = (0, { s with
+      buf := s.buf ++ ldxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8) ++
+        sdxCode T0 S7 ((i.fc.u16 (pc + 1) : Int) * 8) }) := by
+  have := u16_lt i.fc (pc + 1)
+  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, loadStack_exec,
+    exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
+      (by omega) (by omega),
+    exec_SDX (show T0 < 32 by decide) (show S7 < 32 by decide) ((i.fc.u16 (pc + 1) : Int) * 8)
+      (by omega) (by omega)]
 
 end
 
