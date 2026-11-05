@@ -190,3 +190,4 @@ import JuicySteak.Jit.JcSet
 import JuicySteak.Jit.JcCond
 import JuicySteak.Jit.JcLoop
 import JuicySteak.Jit.JcHead
+import JuicySteak.Jit.JcDisp
