@@ -162,3 +162,4 @@ import JuicySteak.Jit.DeoptBin
 import JuicySteak.Jit.JtpBin
 import JuicySteak.Jit.LoadStackBin
 import JuicySteak.Jit.GuardBin
+import JuicySteak.Jit.GuardIntBin
