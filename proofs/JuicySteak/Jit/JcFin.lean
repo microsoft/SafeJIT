@@ -60,6 +60,51 @@ theorem jJ_slots {j fp : Addr} {ws : List W} {P : List Int} {F : List (Nat × Na
   iapply bytes_slots 44 j bs (by simp at hbs; omega) $$ H
 
 
+
+theorem zpts (a : Addr) (n : Nat) :
+    bytesAt a rwPerm (List.replicate n 0) ⊢ ∃ w : BitVec (8 * n), ptsN a (.own 1) rwPerm n w := by
+  obtain ⟨w, hw⟩ := bytesOf_surj (n := n) (bs := List.replicate n 0) (by simp)
+  iintro H; iexists w; rw [ptsN_eq_bytes, hw]; iexact H
+
+theorem code_ptsQ {p : Perm} : ∀ (ws : List W) (b : Addr),
+    bytesQ b .discard p (codeBytes ws) ⊢
+      □ ∀ k, ⌜k < ws.length⌝ → ptsN (b + BitVec.ofNat 64 (4 * k)) .discard p 4 (ws.getD k 0)
+  | [], _ => by
+    iintro _; imodintro; iintro %k %h; simp at h
+  | w :: ws, b => by
+    rw [show codeBytes (w :: ws) = bytesOf 4 w ++ codeBytes ws by simp [codeBytes]]
+    iintro H
+    ihave ⟨#H1, #H2⟩ := (bytesQ_append _ _ b).1 $$ H
+    rw [bytesOf_length]
+    ihave #IH := code_ptsQ ws _ $$ H2
+    imodintro; iintro %k %h
+    cases k with
+    | zero => rw [ptsN_eq_bytes, show b + BitVec.ofNat 64 (4 * 0) = b by simp, List.getD_cons_zero]; iexact H1
+    | succ k =>
+      rw [show b + BitVec.ofNat 64 (4 * (k + 1)) = b + BitVec.ofNat 64 4 + BitVec.ofNat 64 (4 * k) by
+        apply BitVec.eq_of_toNat_eq; simp; omega]
+      simp only [List.getD_cons_succ]
+      iapply IH; ipureintro; simp at h; omega
+
+end
+
+/-- The `pc_map` entry `jit_compile` stores for the model offset `v`. -/
+def offW (v : Int) : BitVec 32 := BitVec.ofInt 32 (if 0 ≤ v then 4 * v else -1)
+
+/-- The first `k` entries of the `pc_map` of the `JitCode`. -/
+def offs (P : List Int) (k : Nat) : List W := (List.range k).map fun t => offW (P.getD t (-1))
+
+theorem offs_succ (P : List Int) (k : Nat) : offs P (k + 1) = offs P k ++ [offW (P.getD k (-1))] := by
+  simp [offs, List.range_succ]
+
+theorem offs_length (P : List Int) (k : Nat) : (offs P k).length = k := by simp [offs]
+
+theorem offs_getD (P : List Int) {k t : Nat} (h : t < k) : (offs P k).getD t 0 = offW (P.getD t (-1)) := by
+  simp [offs, List.getD_eq_getElem?_getD, h]
+
+section
+variable [G : JuicyGS]
+
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
 /-- `40006f3c`–`40006fa8`: the frees, the restores, the return of `s6`. -/
@@ -375,6 +420,130 @@ theorem jc_map {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp b 
   rw [e3.2.1]; iframe Hb1 Hb2
   all_goals first | (simp only [g6.r2]; bv_omega) | (simp only [g2.r2]; bv_omega) |
     (simp only [hE.r2]; bv_omega) | bv_omega
+
+
+
+omit G in
+theorem sext_ofInt {v : Int} (h1 : -2 ^ 31 ≤ v) (h2 : v < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.ofInt 32 v) = BitVec.ofInt 64 v := by
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_signExtend_of_le (by omega), BitVec.toInt_ofInt, BitVec.toInt_ofInt,
+    Int.bmod_eq_of_le_mul_two (by omega) (by omega), Int.bmod_eq_of_le_mul_two (by omega) (by omega)]
+
+omit G in
+theorem offW_pos {v : Int} (h : 0 ≤ v) (h2 : v < 2 ^ 28) :
+    BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofInt 64 v) <<< 2#5)) =
+      offW v := by
+  unfold offW; rw [if_pos h]
+  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le h
+  rw [show (4 : Int) * (m : Int) = ((4 * m : Nat) : Int) by push_cast; rfl, BitVec.ofInt_natCast,
+    BitVec.ofInt_natCast]
+  have e2 : ∀ w : BitVec 64, BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 w <<< 2#5)) =
+      BitVec.extractLsb' 0 32 w <<< 2 := by
+    intro w; bv_decide
+  rw [e2]; apply BitVec.eq_of_toNat_eq
+  simp [Nat.shiftLeft_eq]; omega
+
+omit G in
+theorem offW_neg {v : Int} (h : v < 0) : BitVec.extractLsb' 0 32 (0#64 + 18446744073709551615#64) = offW v := by
+  unfold offW; rw [if_neg (by omega)]; decide
+
+
+omit G in
+theorem inc_bv {k : Nat} (h : k + 1 < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 k + 1#64)) = BitVec.ofNat 64 (k + 1) := by
+  rw [show BitVec.extractLsb' 0 32 (BitVec.ofNat 64 k + 1#64) = BitVec.ofNat 32 (k + 1) by
+    apply BitVec.eq_of_toNat_eq; simp; try omega]
+  exact sext_ofNat h
+
+set_option maxHeartbeats 16000000 in
+/-- `40006b9c`–`40006bc0`: the loop filling the `pc_map` of the `JitCode`. -/
+theorem jc_offs {x f : Nat → BitVec 64} {Φ : Byte → IP} {S fp pm tab : Addr} {P : List Int} {n : Nat}
+    (hP : P.length = n) (hn : n < 2 ^ 28) (hv : ∀ v ∈ P, -2 ^ 31 ≤ v ∧ v < 2 ^ 28)
+    (hpm : pm.toNat % 4 = 0) (htab : tab.toNat % 4 = 0) (hfp : fp.toNat % 4 = 0) :
+    ∀ (k : Nat) (y : Nat → BitVec 64), k < n → JcE x y S fp →
+      y 11 = pm + BitVec.ofNat 64 (4 * k) → y 12 = BitVec.ofNat 64 k → y 14 = tab + BitVec.ofNat 64 (4 * k) →
+      ⊢ textCode -∗ □ ptsN (fp + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 n) -∗
+        bytesAt pm rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
+        bytesAt tab rwPerm (codeBytes (offs P k) ++ List.replicate (4 * (n - k)) 0) -∗
+        (∀ y', ⌜JcE x y' S fp ∧ y' 22 = y 22⌝ -∗ bytesAt pm rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
+          bytesAt tab rwPerm (codeBytes (offs P n)) -∗ WP (AExpr.run ⟨0x40006bc4#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨0x40006b9c#64, y, f⟩) {{ Φ }}
+  | k, y, hk, hE, h11, h12, h14 => by
+    iintro #Hc #Hn Hpm Htab K
+    have hkP : k < P.length := by omega
+    have hg : P.getD k (-1) = P[k] := by simp [List.getD_eq_getElem?_getD, hkP]
+    have hvk : -2 ^ 31 ≤ P.getD k (-1) ∧ P.getD k (-1) < 2 ^ 28 := by rw [hg]; exact hv _ (List.getElem_mem hkP)
+    ihave ⟨Hw, Hpb⟩ := code_rd0 (P.map (BitVec.ofInt 32)) pm k (BitVec.ofInt 32 (P.getD k (-1)))
+      (by simp [List.getD_eq_getElem?_getD, hkP]) $$ Hpm
+    ihave ⟨⟨%v0, Ho⟩, Htb⟩ := code_ext (offs P k) (List.replicate (4 * (n - k)) 0) tab (by simp; omega) $$ Htab
+    sl_step Hc with Hw
+    all_goals try (rw [h11]; done)
+    rw [sext_ofInt (by omega) (by omega)]
+    sl_step Hc
+    sl_step Hc
+    rw [hE.r0]
+    by_cases hneg : P.getD k (-1) < 0
+    · rw [if_pos (show (BitVec.ofInt 64 (P.getD k (-1))).slt 0 = true from (slt_ofInt0 hvk.1 (by omega)).2 hneg)]
+      sl_step Hc with Ho
+      all_goals try (simp [updX, h14, offs_length]; done)
+      ihave Hn1 := Hn
+      sl_step Hc with Hn1
+      all_goals try (simp [updX, hE.r8]; done)
+      all_goals try (simp [updX, hE.r8]; bv_omega)
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      rw [h12, inc_bv (by omega), sext_ofNat (show n < 2 ^ 31 by omega),
+        slt_ofNat64 (a := k + 1) (b := n) (by omega) (by omega)]
+      ihave Htab := Htb $$ Ho
+      ihave Hpm := Hpb $$ Hw
+      rw [show (4294967295#32 : BitVec 32) = offW (P.getD k (-1)) by unfold offW; rw [if_neg (by omega)]; decide,
+        ← offs_succ, show List.drop 4 (List.replicate (4 * (n - k)) 0) = List.replicate (4 * (n - (k + 1))) (0 : Byte)
+          by simp; omega]
+      sl_regs z hz
+      by_cases hk1 : k + 1 < n
+      · rw [if_pos (by simp [hk1])]
+        iapply jc_offs (x := x) (S := S) (f := f) (Φ := Φ) hP hn hv hpm htab hfp (k + 1) z hk1 (by subst hz; jce hE)
+          (by subst hz; simp [updX, h11]; bv_omega) (by subst hz; simp [updX]) (by subst hz; simp [updX, h14]; bv_omega)
+          $$ Hc Hn Hpm Htab
+        iintro %y' %⟨g', h22⟩
+        iapply K $$ %y' %⟨g', by rw [h22, ← hz]; simp [updX]⟩
+      · rw [if_neg (by simp [hk1])]
+        iapply K $$ %z %⟨by subst hz; jce hE, by rw [← hz]; simp [updX]⟩ Hpm
+        rw [show k + 1 = n by omega]; simp; iexact Htab
+    · rw [if_neg (show ¬(BitVec.ofInt 64 (P.getD k (-1))).slt 0 = true from fun h => hneg ((slt_ofInt0 hvk.1 (by omega)).1 h))]
+      sl_step Hc
+      sl_step Hc with Ho
+      all_goals try (simp [updX, h14, offs_length]; done)
+      ihave Hn1 := Hn
+      sl_step Hc with Hn1
+      all_goals try (simp [updX, hE.r8]; done)
+      all_goals try (simp [updX, hE.r8]; bv_omega)
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      rw [h12, inc_bv (by omega), sext_ofNat (show n < 2 ^ 31 by omega),
+        slt_ofNat64 (a := k + 1) (b := n) (by omega) (by omega)]
+      ihave Htab := Htb $$ Ho
+      ihave Hpm := Hpb $$ Hw
+      rw [offW_pos (by omega) hvk.2,
+        ← offs_succ, show List.drop 4 (List.replicate (4 * (n - k)) 0) = List.replicate (4 * (n - (k + 1))) (0 : Byte)
+          by simp; omega]
+      sl_regs z hz
+      by_cases hk1 : k + 1 < n
+      · rw [if_pos (by simp [hk1])]
+        iapply jc_offs (x := x) (S := S) (f := f) (Φ := Φ) hP hn hv hpm htab hfp (k + 1) z hk1 (by subst hz; jce hE)
+          (by subst hz; simp [updX, h11]; bv_omega) (by subst hz; simp [updX]) (by subst hz; simp [updX, h14]; bv_omega)
+          $$ Hc Hn Hpm Htab
+        iintro %y' %⟨g', h22⟩
+        iapply K $$ %y' %⟨g', by rw [h22, ← hz]; simp [updX]⟩
+      · rw [if_neg (by simp [hk1])]
+        iapply K $$ %z %⟨by subst hz; jce hE, by rw [← hz]; simp [updX]⟩ Hpm
+        rw [show k + 1 = n by omega]; simp; iexact Htab
+  termination_by k _ _ _ _ _ _ => n - k
 
 end
 end JuicySteak.Jit
