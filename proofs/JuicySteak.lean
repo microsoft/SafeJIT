@@ -168,3 +168,4 @@ import JuicySteak.Jit.LoadDblBin
 import JuicySteak.Jit.ForgetAllBin
 import JuicySteak.Jit.StrategyBin
 import JuicySteak.Jit.BinopFr
+import JuicySteak.Jit.BinopTl
