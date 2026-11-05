@@ -1,0 +1,380 @@
+import JuicySteak.Jit.JcExit
+
+/-! `jit_compile`: from the fixups to the return (`mmap`, the `struct JitCode`, the frees). -/
+
+namespace JuicySteak.Jit
+open JuicySteak.Proc JuicySteak.Sep JuicySteak.Image
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+section
+variable [G : JuicyGS]
+
+theorem pts_any {a : Addr} {n : Nat} {w : BitVec (8 * n)} : ptsN a (.own 1) rwPerm n w ⊢ anyBytes a n := by
+  rw [ptsN_eq_bytes]; exact anyBytes_of (bytesOf_length _ _)
+
+theorem any_app {a b : Addr} (n m : Nat) (hb : b = a + BitVec.ofNat 64 n) :
+    anyBytes a n ∗ anyBytes b m ⊢ anyBytes a (n + m) := by
+  unfold anyBytes
+  iintro ⟨⟨%bs, %h1, H1⟩, ⟨%cs, %h2, H2⟩⟩
+  iexists bs ++ cs
+  isplitr; · ipureintro; simp [h1, h2]
+  iapply (bytesQ_append bs cs a).2
+  iframe H1; rw [h1, ← hb]; iexact H2
+
+theorem pts_app {a b : Addr} (n m : Nat) {w : BitVec (8 * m)} (hb : b = a + BitVec.ofNat 64 n) :
+    anyBytes a n ∗ ptsN b (.own 1) rwPerm m w ⊢ anyBytes a (n + m) := by
+  iintro ⟨H1, H2⟩
+  ihave H2 := pts_any $$ H2
+  iapply any_app n m hb $$ [H1 H2]; iframe H1 H2
+
+set_option maxHeartbeats 4000000 in
+/-- A `struct J` is 44 stack slots again. -/
+theorem jJ_slots {j fp : Addr} {ws : List W} {P : List Int} {F : List (Nat × Nat)} {de ep : Nat}
+    {gs : List Nat} {t : Nat} {st : List Nat} {ss : List Int} {lt : List Nat} {fl : Bool} :
+    ptsN j (.own 1) rwPerm 8 fp ∗ jBuf j ws ∗ jPcMap j P ∗ jFix j F ∗ jDE j de ep ∗ jGuards j gs t ∗
+      jTypes j st ss lt ∗ jFailed j fl ∗ anyBytes (j + 345#64) 7 ⊢ slots j 44 := by
+  unfold jBuf jPcMap jFix jDE jGuards jTypes jFailed
+  iintro ⟨H0, ⟨%b, %cap, %rest, -, H8, H16, H20, -⟩, ⟨%pm, H24, -⟩, ⟨%fx, %cf, %rf, -, H32, H40, H44, -⟩,
+    ⟨H48, H52⟩, ⟨%vs, %hv, H56, H312, H316⟩, ⟨%ps, %pq, %pl, -, H320, H328, H336, -, -, -⟩, H344, H345⟩
+  ihave H := pts_any $$ H0
+  ihave H := pts_app (a := j) (b := j + 8#64) 8 8 (by bv_omega) $$ [H H8]; · iframe H H8
+  ihave H := pts_app (a := j) (b := j + 16#64) 16 4 (by bv_omega) $$ [H H16]; · iframe H H16
+  ihave H := pts_app (a := j) (b := j + 20#64) 20 4 (by bv_omega) $$ [H H20]; · iframe H H20
+  ihave H := pts_app (a := j) (b := j + 24#64) 24 8 (by bv_omega) $$ [H H24]; · iframe H H24
+  ihave H := pts_app (a := j) (b := j + 32#64) 32 8 (by bv_omega) $$ [H H32]; · iframe H H32
+  ihave H := pts_app (a := j) (b := j + 40#64) 40 4 (by bv_omega) $$ [H H40]; · iframe H H40
+  ihave H := pts_app (a := j) (b := j + 44#64) 44 4 (by bv_omega) $$ [H H44]; · iframe H H44
+  ihave H := pts_app (a := j) (b := j + 48#64) 48 4 (by bv_omega) $$ [H H48]; · iframe H H48
+  ihave H := pts_app (a := j) (b := j + 52#64) 52 4 (by bv_omega) $$ [H H52]; · iframe H H52
+  ihave H56 := anyBytes_of (n := 256) (by rw [codeBytes_length, hv.2.1]) $$ H56
+  ihave H := any_app (a := j) (b := j + 56#64) 56 256 (by bv_omega) $$ [H H56]; · iframe H H56
+  ihave H := pts_app (a := j) (b := j + 312#64) 312 4 (by bv_omega) $$ [H H312]; · iframe H H312
+  ihave H := pts_app (a := j) (b := j + 316#64) 316 4 (by bv_omega) $$ [H H316]; · iframe H H316
+  ihave H := pts_app (a := j) (b := j + 320#64) 320 8 (by bv_omega) $$ [H H320]; · iframe H H320
+  ihave H := pts_app (a := j) (b := j + 328#64) 328 8 (by bv_omega) $$ [H H328]; · iframe H H328
+  ihave H := pts_app (a := j) (b := j + 336#64) 336 8 (by bv_omega) $$ [H H336]; · iframe H H336
+  ihave H := pts_app (a := j) (b := j + 344#64) 344 1 (by bv_omega) $$ [H H344]; · iframe H H344
+  ihave H := any_app (a := j) (b := j + 345#64) 345 7 (by bv_omega) $$ [H H345]; · iframe H H345
+  unfold anyBytes
+  icases H with ⟨%bs, %hbs, H⟩
+  iapply bytes_slots 44 j bs (by simp at hbs; omega) $$ H
+
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 16000000 in
+/-- `40006f3c`–`40006fa8`: the frees, the restores, the return of `s6`. -/
+theorem jc_frees {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {w1 w2 w3 w4 w5 w6 : BitVec 64}
+    (hE : JcE x y (x 2 - 496) fp) (hsp : (x 2).toNat % 16 = 0) :
+    ⊢ textCode -∗ jcSv (x 2 - 496) x -∗
+      ptsN (x 2 - 496 + 56) (.own 1) rwPerm 8 w1 -∗ ptsN (x 2 - 496 + 40) (.own 1) rwPerm 8 w2 -∗
+      ptsN (x 2 - 496 + 64) (.own 1) rwPerm 8 w3 -∗ ptsN (x 2 - 496 + 352) (.own 1) rwPerm 8 w4 -∗
+      ptsN (x 2 - 496 + 360) (.own 1) rwPerm 8 w5 -∗ ptsN (x 2 - 496 + 368) (.own 1) rwPerm 8 w6 -∗
+      (∀ x', ⌜Clobbers x x' callerSaved ∧ x' 10 = y 22⌝ -∗ jcSv (x 2 - 496) x -∗
+        ptsN (x 2 - 496 + 56) (.own 1) rwPerm 8 w1 -∗ ptsN (x 2 - 496 + 40) (.own 1) rwPerm 8 w2 -∗
+        ptsN (x 2 - 496 + 64) (.own 1) rwPerm 8 w3 -∗ ptsN (x 2 - 496 + 352) (.own 1) rwPerm 8 w4 -∗
+        ptsN (x 2 - 496 + 360) (.own 1) rwPerm 8 w5 -∗ ptsN (x 2 - 496 + 368) (.own 1) rwPerm 8 w6 -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40006f3c#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc Hsv H1 H2 H3 H4 H5 H6 K
+  unfold jcSv
+  icases Hsv with ⟨S0, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12⟩
+  sl_step Hc with H1
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  iapply free_spec $$ Hc
+  sl_simp
+  sl_step Hc with H2
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  iapply free_spec $$ Hc
+  sl_simp
+  sl_step Hc with H3
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  iapply free_spec $$ Hc
+  sl_simp
+  sl_step Hc with H4
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  iapply free_spec $$ Hc
+  sl_simp
+  sl_step Hc with H5
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  iapply free_spec $$ Hc
+  sl_simp
+  sl_step Hc with H6
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  iapply free_spec $$ Hc
+  sl_simp
+  sl_step Hc with S12
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S11
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S10
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S9
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S8
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S7
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S6
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S4
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S3
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S2
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S1
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc with S0
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  sl_step Hc with S5
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have hcl : Clobbers x z callerSaved := by
+    intro k hk
+    rw [← hz]
+    by_cases h : k ∈ jcSaved
+    · simp only [jcSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h
+      rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        first | (simp [updX, hE.r2]; done) | (simp [updX, hE.r2]; bv_omega)
+    · have e := hE.ro k hk h
+      have : k ≠ 1 ∧ k ≠ 2 ∧ k ≠ 8 ∧ k ≠ 9 ∧ k ≠ 10 ∧ k ≠ 18 ∧ k ≠ 19 ∧ k ≠ 20 ∧ k ≠ 21 ∧ k ≠ 22 ∧
+          k ≠ 23 ∧ k ≠ 24 ∧ k ≠ 25 ∧ k ≠ 26 ∧ k ≠ 27 := by
+        simp only [jcSaved, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h hk; omega
+      simp [updX, this, e]
+  have h10 : z 10 = y 22 := by rw [← hz]; simp [updX]
+  iapply K $$ %z %⟨hcl, h10⟩ [S0 S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12] H1 H2 H3 H4 H5 H6
+  · iframe S0 S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12
+  all_goals (rw [hE.r2]; try bv_omega)
+
+
+/-- `40006f2c`–`40006f38`: the failure path sets `s6` to `NULL` (with `opt.trace_jit` off). -/
+theorem jc_nil {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} (hE : JcE x y S fp) :
+    ⊢ textCode -∗ □ ((0x40013150#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
+      (∀ y', ⌜JcE x y' S fp ∧ y' 22 = 0⌝ -∗ WP (AExpr.run ⟨0x40006f3c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40006f2c#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #O12 K
+  sl_step Hc
+  sl_step Hc with O12
+  sl_step Hc
+  rw [if_neg (by rw [hE.r0]; simp)]
+  sl_step Hc
+  iapply K $$ %_ %⟨by jce hE, by simp [updX, hE.r0]⟩
+
+
+/-- `40006bc4`–`40006bf4`: `opt.trace_jit` and `opt.dump_jit` are off. -/
+theorem jc_opt {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} (hE : JcE x y S fp) :
+    ⊢ textCode -∗ □ ((0x40013150#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
+      □ ((0x40013150#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
+      (∀ y', ⌜JcE x y' S fp ∧ y' 22 = y 22⌝ -∗ WP (AExpr.run ⟨0x40006f3c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40006bc4#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #O12 #O13 K
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with O12
+  sl_step Hc
+  rw [if_pos (by rw [hE.r0]; simp)]
+  sl_step Hc with O13
+  sl_step Hc
+  rw [if_pos (by rw [hE.r0]; simp)]
+  iapply K $$ %_ %⟨by jce hE, by simp [updX]⟩
+
+
+
+omit G in
+theorem pg_bv {n : Nat} (h : n < 2 ^ 28) :
+    (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (BitVec.signExtend 64 (BitVec.ofNat 32 n)) <<< 2#5)) + 4095#32) &&& 18446744073709547520#64) =
+      BitVec.ofNat 64 (pageUp (4 * n)) := by
+  have hw : BitVec.ofNat 32 n < 0x10000000#32 := by
+    rw [BitVec.lt_def]; simp; omega
+  have e : (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (BitVec.signExtend 64 (BitVec.ofNat 32 n)) <<< 2#5)) + 4095#32) &&& 18446744073709547520#64) =
+      ((BitVec.setWidth 64 (BitVec.ofNat 32 n) <<< 2) + 4095#64) >>> 12 <<< 12 := by
+    generalize BitVec.ofNat 32 n = w at *; bv_decide
+  rw [e]; apply BitVec.eq_of_toNat_eq
+  simp [pageUp, pageSize, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
+  omega
+
+
+omit G in
+theorem sl4_bv {n : Nat} (h : n < 2 ^ 28) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.ofNat 32 n)) <<< 2#5) =
+      BitVec.ofNat 64 (4 * n) := by
+  have hw : BitVec.ofNat 32 n < 0x10000000#32 := by
+    rw [BitVec.lt_def]; simp; omega
+  have e : BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.ofNat 32 n)) <<< 2#5) =
+      BitVec.setWidth 64 (BitVec.ofNat 32 n) <<< 2 := by
+    generalize BitVec.ofNat 32 n = w at *; bv_decide
+  rw [e]; apply BitVec.eq_of_toNat_eq
+  simp [Nat.shiftLeft_eq]
+  omega
+
+set_option maxHeartbeats 16000000 in
+/-- `40006adc`–`40006b58`: `mmap` the code, copy it in, make it executable, flush the icache. -/
+theorem jc_map {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp b : Addr} {C : List W}
+    {rest : List Byte} (hE : JcE x y S fp) (hS : S.toNat % 16 = 0) (hC : 0 < C.length)
+    (hC2 : C.length < 2 ^ 28) :
+    ⊢ textCode -∗ osIs os -∗ errno -∗ ptsN (S + 48) (.own 1) rwPerm 4 (BitVec.ofNat 32 C.length) -∗
+      ptsN (S + 40) (.own 1) rwPerm 8 b -∗ bytesAt b rwPerm (codeBytes C ++ rest) -∗
+      (∀ y', ⌜JcE x y' S fp⌝ -∗ osIs os -∗ errno -∗ ptsN (S + 48) (.own 1) rwPerm 4 (BitVec.ofNat 32 C.length) -∗
+        ptsN (S + 40) (.own 1) rwPerm 8 b -∗ bytesAt b rwPerm (codeBytes C ++ rest) -∗
+        WP (AExpr.run ⟨0x40006f2c#64, y', f⟩) {{ Φ }}) ∧
+      (∀ y' mem, ⌜JcE x y' S fp ∧ y' 18 = mem ∧ y' 9 = BitVec.ofNat 64 (pageUp (4 * C.length))⌝ -∗
+        codeAt mem C -∗ osIs os -∗ errno -∗ ptsN (S + 48) (.own 1) rwPerm 4 (BitVec.ofNat 32 C.length) -∗
+        ptsN (S + 40) (.own 1) rwPerm 8 b -∗ bytesAt b rwPerm (codeBytes C ++ rest) -∗
+        WP (AExpr.run ⟨0x40006b5c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40006adc#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc Hos He H48 H40 Hb K
+  sl_step Hc with H48
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y1 hy1
+  have g1 : JcE x y1 S fp := by subst hy1; jce hE
+  have e11 : y1 11 = BitVec.ofNat 64 (pageUp (4 * C.length)) := by
+    rw [← hy1]; exact pg_bv hC2
+  have hpg : 4096 ≤ pageUp (4 * C.length) ∧ 4 * C.length ≤ pageUp (4 * C.length) ∧
+      pageUp (4 * C.length) < 2 ^ 31 ∧ pageUp (4 * C.length) % 4096 = 0 := by
+    simp only [pageUp, pageSize]; omega
+  iapply mmap_spec y1 f os g1.r0 g1.r3 (by subst hy1; simp [updX, hE.r0])
+    (by rw [e11]; simp; omega) (by subst hy1; simp [updX, Sys.MAP_PRIVATE_ANON, hE.r0])
+    (by subst hy1; simp [updX, hE.r0]) (by subst hy1; simp [updX, hE.r0]) Φ $$ Hc Hos He
+  iintro %v %L %y2 %⟨hcl2, h2v, hv⟩ Hm Hos He
+  have g2 : JcE x y2 S fp := g1.clob (hcl2.mono (by simp [callerSaved]))
+  have e1 : y1 1 &&& ~~~1#64 = 0x40006b14#64 := by subst hy1; simp [updX]
+  rw [e1]
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  rcases hv with ⟨rfl, rfl⟩ | ⟨hok, hL⟩
+  · rw [if_pos (by rw [h2v, g2.r0]; rfl)]
+    icases K with ⟨K, -⟩
+    iapply K $$ %_ %(by jce g2) Hos He H48 H40 Hb
+  have hvL : v.toNat % 4096 = 0 ∧ v.toNat + L ≤ 2 ^ 38 ∧
+      (v.toNat + L ≤ 0x2000000 ∨ 0x20C0000 ≤ v.toNat) := by
+    obtain ⟨h1, h2, h3⟩ := hok
+    simp [Sys.pageAligned, pageSize, Sys.userTop, Mem.clintBase, Mem.clintSize] at h1 h2 h3
+    exact ⟨h1, h2, by omega⟩
+  rw [e11] at hL; simp at hL
+  rw [Nat.mod_eq_of_lt (by omega), pageUp_of_aligned (by simp only [pageSize]; exact hpg.2.2.2)] at hL
+  subst hL
+  have e12 : y1 12 = 3#64 := by rw [← hy1]; simp [updX, hE.r0]
+  rw [e12, ofProt_rw]
+  rw [if_neg (by rw [h2v, g2.r0]; intro h; have := congrArg BitVec.toNat h; simp at this; omega)]
+  ihave ⟨Hm1, Hm2⟩ := bytesAt_zeros_split v (m := 4 * C.length) (n := pageUp (4 * C.length)) (by omega) $$ Hm
+  ihave ⟨Hb1, Hb2⟩ := (bytesQ_append (codeBytes C) rest b).1 $$ Hb
+  sl_step Hc with H48
+  all_goals try (simp [updX, g2.r2]; bv_omega)
+  sl_step Hc with H40
+  all_goals try (simp [updX, g2.r2]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs y3 hy3
+  have g3 : JcE x y3 S fp := by subst hy3; jce g2
+  have e3 : y3 10 = v ∧ y3 11 = b ∧ y3 12 = BitVec.ofNat 64 (codeBytes C).length ∧ y3 18 = v ∧
+      y3 1 = 0x40006b30#64 := by
+    subst hy3; simp [updX, h2v, codeBytes_length]; exact sl4_bv hC2
+  ihave Hb1 := bytesAt_mv (b := y3 11) e3.2.1.symm $$ Hb1
+  ihave Hm1 := bytesAt_mv (b := y3 10) e3.1.symm $$ Hm1
+  iapply memcpy_spec y3 f (.own 1) rwPerm rwPerm rfl rfl rfl (codeBytes C) _ (by simp [codeBytes_length])
+    (by rw [codeBytes_length]; omega) e3.2.2.1 g3.r0 Φ $$ Hc Hb1 Hm1
+  iintro Hb1 Hm1 %y4 %hcl4
+  have g4 : JcE x y4 S fp := g3.clob (hcl4.mono (by simp [callerSaved]))
+  rw [e3.2.2.2.2]
+  have e9 : y4 9 = BitVec.ofNat 64 (pageUp (4 * C.length)) ∧ y4 18 = v := by
+    rw [hcl4 9 (by decide), hcl4 18 (by decide), e3.2.2.2.1, ← hy3]
+    simp [updX]; rw [hcl2 9 (by decide), ← hy1]; exact pg_bv hC2
+  ihave Hm := (bytesQ_append (codeBytes C) (List.replicate (pageUp (4 * C.length) - 4 * C.length) 0) v).2
+    $$ [Hm1 Hm2]
+  · rw [e3.1, codeBytes_length]; iframe Hm1 Hm2
+  rw [show (0x40006b30#64 : BitVec 64) &&& ~~~1#64 = 0x40006b30#64 from rfl]
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y5 hy5
+  have e5 : y5 10 = v ∧ y5 11 = BitVec.ofNat 64 (pageUp (4 * C.length)) ∧ y5 12 = 5#64 ∧ y5 0 = 0 ∧
+      y5 3 = gpAddr ∧ y5 1 = 0x40006b40#64 := by
+    subst hy5; simp [updX, e9, g4.r0, g4.r3]
+  have g5 : JcE x y5 S fp := by subst hy5; jce g4
+  ihave Hm := bytesAt_mv (b := y5 10) e5.1.symm $$ Hm
+  iapply mprotect_spec y5 f os rwPerm _ e5.2.2.2.1 e5.2.2.2.2.1
+    (by rw [e5.1]; simp [Sys.pageAligned, pageSize]; exact hvL.1)
+    (by rw [e5.2.1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; simp [codeBytes_length]; omega)
+    (by simp [codeBytes_length, pageSize]; rw [show 4 * C.length + (pageUp (4 * C.length) - 4 * C.length) =
+      pageUp (4 * C.length) by omega]; exact hpg.2.2.2) Φ $$ Hc Hos He Hm
+  iintro %p' %y6 %⟨hcl6, h6⟩ Hm Hos He
+  have g6 : JcE x y6 S fp := g5.clob (hcl6.mono (by simp [callerSaved]))
+  rw [e5.2.2.2.2.2, show (0x40006b40#64 : BitVec 64) &&& ~~~1#64 = 0x40006b40#64 from rfl]
+  sl_step Hc
+  rcases h6 with ⟨h6, rfl⟩ | ⟨h6, rfl⟩
+  · rw [if_pos (by rw [h6, g6.r0]; decide)]
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_regs y7 hy7
+    have e7 : y7 10 = y5 10 ∧ y7 11 = y5 11 ∧ y7 1 = 0x40006f2c#64 := by
+      subst hy7; simp [updX]; rw [hcl6 18 (by decide), hcl6 9 (by decide)]
+      exact ⟨by rw [← hy5]; simp [updX, e9], by rw [← hy5]; simp [updX, e9]⟩
+    have g7 : JcE x y7 S fp := by subst hy7; jce g6
+    ihave Hm := bytesAt_mv (b := y7 10) e7.1.symm $$ Hm
+    iapply munmap_spec y7 f os rwPerm _ g7.r0 g7.r3
+      (by rw [e7.1, e5.1]; simp [Sys.pageAligned, pageSize]; exact hvL.1)
+      (by rw [e7.2.1, e5.2.1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; simp [codeBytes_length]; omega)
+      (by simp [codeBytes_length, pageSize]; rw [show 4 * C.length + (pageUp (4 * C.length) - 4 * C.length) =
+        pageUp (4 * C.length) by omega]; exact hpg.2.2.2) Φ $$ Hc Hos He Hm
+    iintro %bs' %y8 %⟨hcl8, -⟩ - Hos He
+    have g8 : JcE x y8 S fp := g7.clob (hcl8.mono (by simp [callerSaved]))
+    rw [e7.2.2, show (0x40006f2c#64 : BitVec 64) &&& ~~~1#64 = 0x40006f2c#64 from rfl]
+    icases K with ⟨K, -⟩
+    iapply K $$ %_ %g8 Hos He H48 H40 [Hb1 Hb2]
+    iapply (bytesQ_append (codeBytes C) rest b).2
+    rw [e3.2.1]; iframe Hb1 Hb2
+  rw [if_neg (by rw [h6, g6.r0]; decide)]
+  rw [e5.2.2.1, e5.1]
+  imod codeAt_intro (p := Perm.ofProt 5#64) (by decide) C _ (by omega) (by omega) (by omega) $$ Hm with #Hcode
+  sl_step Hc with H48
+  all_goals try (simp [updX, g6.r2]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y7 hy7
+  have g7 : JcE x y7 S fp := by subst hy7; jce g6
+  iapply flush_icache_spec y7 f os g7.r0 g7.r3 Φ $$ Hc Hos He
+  iintro %y8 %⟨hcl8, -⟩ Hos He
+  have g8 : JcE x y8 S fp := g7.clob (hcl8.mono (by simp [callerSaved]))
+  have e8 : y8 18 = v ∧ y8 9 = BitVec.ofNat 64 (pageUp (4 * C.length)) ∧ y7 1 = 0x40006b5c#64 := by
+    rw [hcl8 18 (by decide), hcl8 9 (by decide), ← hy7]; simp [updX]
+    rw [hcl6 18 (by decide), hcl6 9 (by decide), ← hy5]; simp [updX, e9]
+  rw [e8.2.2, show (0x40006b5c#64 : BitVec 64) &&& ~~~1#64 = 0x40006b5c#64 from rfl]
+  icases K with ⟨-, K⟩
+  iapply K $$ %_ %v %⟨g8, e8.1, e8.2.1⟩ Hcode Hos He H48 H40 [Hb1 Hb2]
+  iapply (bytesQ_append (codeBytes C) rest b).2
+  rw [e3.2.1]; iframe Hb1 Hb2
+  all_goals first | (simp only [g6.r2]; bv_omega) | (simp only [g2.r2]; bv_omega) |
+    (simp only [hE.r2]; bv_omega) | bv_omega
+
+end
+end JuicySteak.Jit
