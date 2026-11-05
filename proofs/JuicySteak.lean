@@ -175,3 +175,4 @@ import JuicySteak.Jit.BinopInt
 import JuicySteak.Jit.BinopDbl
 import JuicySteak.Jit.BinopGen
 import JuicySteak.Jit.BinopTop
+import JuicySteak.Jit.JcFrame
