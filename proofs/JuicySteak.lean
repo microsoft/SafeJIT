@@ -155,3 +155,4 @@ import JuicySteak.Jit.Dispatch
 import JuicySteak.Jit.Enter
 import JuicySteak.Jit.Size
 import JuicySteak.Jit.Put
+import JuicySteak.Jit.LiBin
