@@ -234,7 +234,7 @@ theorem objAt_fn {p : Addr} {fi : FnInfo} :
       fi.fc.WalkWF ∧ fi.fc.TgtWF fi.tgts⌝ := by
   unfold objAt objRo objRest fnRo
   iintro ⟨-, -, -, -, %h, -⟩
-  ipureintro; exact h
+  ipureintro; exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
 
 /-- A byte of a live function's code. -/
 theorem code_cell {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.fc.len) :
