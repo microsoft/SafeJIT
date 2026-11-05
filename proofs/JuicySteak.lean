@@ -172,3 +172,4 @@ import JuicySteak.Jit.BinopTl
 import JuicySteak.Jit.BinopMd
 import JuicySteak.Jit.BinopCmp
 import JuicySteak.Jit.BinopInt
+import JuicySteak.Jit.BinopDbl
