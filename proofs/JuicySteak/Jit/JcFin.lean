@@ -545,5 +545,109 @@ theorem jc_offs {x f : Nat → BitVec 64} {Φ : Byte → IP} {S fp pm tab : Addr
         rw [show k + 1 = n by omega]; simp; iexact Htab
   termination_by k _ _ _ _ _ _ => n - k
 
+
+set_option maxHeartbeats 16000000 in
+/-- `40006b5c`–`40006bc0`: allocate the `JitCode` and its `pc_map`, and fill the latter. -/
+theorem jc_tab {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Perm} {S fp pmA mem sz : Addr}
+    {P : List Int} {n : Nat} {lw : BitVec 32} (g : JcE x y S fp) (hS : S.toNat % 16 = 0) (hpr : pr.r = true)
+    (hfp : fp.toNat % 4 = 0) (hpm : pmA.toNat % 4 = 0) (h18 : y 18 = mem) (h9 : y 9 = sz)
+    (hP : P.length = n) (h1 : 1 ≤ n) (hn : n < 2 ^ 28) (hv : ∀ v ∈ P, -2 ^ 31 ≤ v ∧ v < 2 ^ 28) :
+    ⊢ textCode -∗ □ rtRo pr -∗ □ Φ 1 -∗ □ ptsN (fp + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 n) -∗
+      slots (S - 144) 18 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
+      ptsN (S + 48) (.own 1) rwPerm 4 lw -∗ ptsN (S + 56) (.own 1) rwPerm 8 pmA -∗
+      bytesAt pmA rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
+      (∀ y' jc tab, ⌜JcE x y' S fp ∧ y' 22 = jc ∧ jc.toNat % 8 = 0 ∧ tab.toNat % 4 = 0⌝ -∗
+        slots (S - 144) 18 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
+        ptsN (S + 48) (.own 1) rwPerm 4 lw -∗ ptsN (S + 56) (.own 1) rwPerm 8 pmA -∗
+        bytesAt pmA rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
+        ptsN jc (.own 1) rwPerm 8 mem -∗ ptsN (jc + 16#64) (.own 1) rwPerm 8 tab -∗
+        bytesAt tab rwPerm (codeBytes (offs P n)) -∗
+        WP (AExpr.run ⟨0x40006bc4#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40006b5c#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HR #HΦ #Hn Hs Hos HS He HA H48 H56 Hpm K
+  sl_step Hc
+  sl_step Hc
+  sl_regs v1 hv1
+  iapply xmalloc_spec (x := v1) (f := f) (os := os) (Φ := Φ) (pm := pr)
+    (by subst hv1; simp [updX, g.r0]) (by subst hv1; simp [updX, g.r3])
+    (by subst hv1; simp [updX, g.r2]; exact hS) hpr $$ Hc HR HΦ [Hs] Hos HS He HA
+  · subst hv1; simp [updX, g.r2]; iexact Hs
+  have e1 : v1 1 &&& 18446744073709551614#64 = 0x40006b64#64 := by subst hv1; simp [updX]
+  have e2 : v1 2 = S := by subst hv1; simp [updX, g.r2]
+  have e10 : xmSize (v1 10) = 32 := by subst hv1; simp [updX, xmSize, g.r0]
+  unfold xmK; rw [e1, e2, e10]
+  iintro %y1 %hc1 Hm1 HA Hs Hos HS He
+  have g1 : JcE x y1 S fp := by
+    apply JcE.clob _ hc1; subst hv1; jce; exact g
+  have m18 : y1 18 = mem := by rw [hc1 18 (by decide), ← h18, ← hv1]; simp [updX]
+  have m9 : y1 9 = sz := by rw [hc1 9 (by decide), ← h9, ← hv1]; simp [updX]
+  ihave ⟨%hm, -, -, Hj⟩ := mblock_eq.1 $$ Hm1
+  ihave ⟨Hj0, Hj⟩ := bytesAt_zeros_split (y1 10) (m := 8) (n := 32) (by omega) $$ Hj
+  ihave ⟨Hj8, Hj⟩ := bytesAt_zeros_split _ (m := 8) (n := 32 - 8) (by omega) $$ Hj
+  ihave ⟨Hj16, Hj⟩ := bytesAt_zeros_split _ (m := 8) (n := 32 - 8 - 8) (by omega) $$ Hj
+  ihave ⟨Hj24, -⟩ := bytesAt_zeros_split _ (m := 4) (n := 32 - 8 - 8 - 8) (by omega) $$ Hj
+  ihave ⟨%w0, Hj0⟩ := zpts _ _ $$ Hj0
+  ihave ⟨%w8, Hj8⟩ := zpts _ _ $$ Hj8
+  ihave ⟨%w16, Hj16⟩ := zpts _ _ $$ Hj16
+  ihave ⟨%w24, Hj24⟩ := zpts _ _ $$ Hj24
+  sl_step Hc with H48
+  all_goals try (simp [g1.r2]; done)
+  all_goals try (simp [g1.r2]; bv_omega)
+  ihave Hn1 := Hn
+  sl_step Hc with Hn1
+  all_goals try (simp [updX, g1.r8]; done)
+  all_goals try (simp [updX, g1.r8]; bv_omega)
+  sl_step Hc
+  sl_step Hc with Hj24
+  all_goals try (simp [updX]; bv_omega)
+  sl_step Hc with Hj0
+  all_goals try (simp [updX]; bv_omega)
+  sl_step Hc with Hj8
+  all_goals try (simp [updX]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs v2 hv2
+  have z1 := xm_sz (n := n) h1 (by omega)
+  iapply xmalloc_spec (x := v2) (f := f) (os := os) (Φ := Φ) (pm := pr)
+    (by subst hv2; simp [updX, g1.r0]) (by subst hv2; simp [updX, g1.r3])
+    (by subst hv2; simp [updX, g1.r2]; exact hS) hpr $$ Hc HR HΦ [Hs] Hos HS He HA
+  · subst hv2; simp [updX, g1.r2]; iexact Hs
+  have f1 : v2 1 &&& 18446744073709551614#64 = 0x40006b84#64 := by subst hv2; simp [updX]
+  have f2 : v2 2 = S := by subst hv2; simp [updX, g1.r2]
+  have f10 : xmSize (v2 10) = 4 * n := by subst hv2; simp only [updX]; simp; exact z1.1
+  unfold xmK; rw [f1, f2, f10]
+  iintro %y2 %hc2 Hm2 HA Hs Hos HS He
+  have g2 : JcE x y2 S fp := by
+    apply JcE.clob _ hc2; subst hv2; jce; exact g1
+  have n22 : y2 22 = y1 10 := by rw [hc2 22 (by decide), ← hv2]; simp [updX]
+  have n18 : y2 18 = mem := by rw [hc2 18 (by decide), ← hv2]; simp [updX, m18]
+  have n9 : y2 9 = sz := by rw [hc2 9 (by decide), ← hv2]; simp [updX, m9]
+  ihave ⟨%hm2, -, -, Ht⟩ := mblock_eq.1 $$ Hm2
+  ihave Hn2 := Hn
+  sl_step Hc with Hn2
+  all_goals try (simp [updX, g2.r8]; done)
+  all_goals try (simp [updX, g2.r8]; bv_omega)
+  sl_step Hc with Hj16
+  all_goals try (simp [updX, n22]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  rw [g2.r0, sext_ofNat (show n < 2 ^ 31 by omega), show (0 : BitVec 64) = BitVec.ofNat 64 0 from rfl,
+    slt_ofNat64 (a := 0) (b := n) (by omega) (by omega), if_neg (by simp; omega)]
+  sl_step Hc with H56
+  all_goals try (simp [updX, g2.r2]; done)
+  all_goals try (simp [updX, g2.r2]; bv_omega)
+  sl_step Hc
+  sl_regs z hz
+  have ht0 : (y2 10).toNat % 4 = 0 := by omega
+  iapply jc_offs (x := x) (S := S) (f := f) (Φ := Φ) (pm := pmA) (tab := y2 10) hP hn hv hpm ht0 hfp 0 z
+    (by omega) (by subst hz; jce g2) (by subst hz; simp [updX]) (by subst hz; simp [updX, g2.r0])
+    (by subst hz; simp [updX]) $$ Hc Hn Hpm [Ht]
+  · simp [offs, codeBytes]; iexact Ht
+  iintro %y' %⟨g', h22⟩ Hpm Ht
+  iapply K $$ %y' %(y1 10) %(y2 10) %⟨g', by rw [h22, ← hz]; simp [updX, n22], by omega, ht0⟩ Hs Hos HS He HA
+    H48 H56 Hpm [Hj0] [Hj16] Ht
+  · simp [updX]; rw [← m18]; iexact Hj0
+  · rw [show y1 10 + 16#64 = y1 10 + 8#64 + 8#64 by bv_omega]; iexact Hj16
+
 end
 end JuicySteak.Jit
