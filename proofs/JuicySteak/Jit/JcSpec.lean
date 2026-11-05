@@ -1,5 +1,6 @@
 import JuicySteak.Jit.JcFin
 import JuicySteak.Sep.InterpJmp
+import JuicySteak.Sep.InterpVM
 
 /-! # `jit_compile`: the `JH` clause -/
 
@@ -92,6 +93,12 @@ theorem jh_holds : textCode ⊢ JH := by
     iapply jit_has_entry_spec h0 h11 hl $$ Hc HJ K
   · imodintro; iintro %x %f %nj %d %Φ %pm %E %ob %p %fi %a %pc %ls %st %n
     iapply jit_enter_spec
+
+/-- **`vm_call` is safe**, with the verified JIT. -/
+theorem vc_holds : textCode ⊢ VC := by
+  iintro #Hc
+  ihave #HJ := jh_holds $$ Hc
+  iapply vm_call_spec $$ HJ
 
 end
 end JuicySteak.Jit
