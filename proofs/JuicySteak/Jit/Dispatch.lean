@@ -170,7 +170,7 @@ theorem KJ_of {t : Nat} (ht : ε.i.tgts.getD t 0 ≠ 0) :
   unfold KJ
   iintro %x %f %ls %st %⟨hr, hf, hls, hd, hpm⟩ R HV
   have htl : t < ε.i.fc.len := depthAt_nonneg (by omega)
-  obtain ⟨v, hv, hm⟩ := loopEnd_pcMap ε.i htl
+  obtain ⟨v, hv, -, hm⟩ := loopEnd_pcMap ε.i htl
   have hgv : (loopEnd ε.i).pcMap.getD t (-1) = v := by rw [List.getD_eq_getElem?_getD, hv]; rfl
   obtain ⟨m, hmt, -, hvl⟩ := hm (hgv ▸ hpm)
   have hl : lab ε.i t = (traj ε.i m).2.buf.length := by

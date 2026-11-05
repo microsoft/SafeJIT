@@ -67,7 +67,7 @@ theorem entry_step {i : JIn} {pc : Nat} (hpc : pc < i.fc.len) (hv : 0 ≤ (compi
     ∃ m, (traj i m).1 = pc ∧ (compile i).pcMap.getD pc (-1) = ((traj i m).2.buf.length : Int) ∧
       (pc = 0 → m = 0) := by
   rw [compile_pcMap] at hv ⊢
-  obtain ⟨v, hv', hm⟩ := loopEnd_pcMap i hpc
+  obtain ⟨v, hv', -, hm⟩ := loopEnd_pcMap i hpc
   have hg : (loopEnd i).pcMap.getD pc (-1) = v := by rw [List.getD_eq_getElem?_getD, hv']; rfl
   rw [hg] at hv ⊢
   obtain ⟨m, h1, -, h2⟩ := hm hv

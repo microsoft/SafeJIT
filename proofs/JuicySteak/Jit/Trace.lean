@@ -334,7 +334,7 @@ theorem traj_buf_loopEnd (i : JIn) (n : Nat) : (traj i n).2.buf <+: (loopEnd i).
 buffer had length `v`. -/
 def PcMapOK (i : JIn) (s : JS) (pc : Nat) : Prop :=
   s.pcMap.length = i.fc.len ∧
-  ∀ t < min pc i.fc.len, ∃ v, s.pcMap[t]? = some v ∧
+  ∀ t < min pc i.fc.len, ∃ v, s.pcMap[t]? = some v ∧ -1 ≤ v ∧
     (0 ≤ v → ∃ m, (traj i m).1 = t ∧ 0 ≤ i.fc.depthAt t ∧ v = (traj i m).2.buf.length)
 
 theorem traj_pcMapOK (i : JIn) (n : Nat) : PcMapOK i (traj i n).2 (traj i n).1 := by
@@ -351,17 +351,17 @@ theorem traj_pcMapOK (i : JIn) (n : Nat) : PcMapOK i (traj i n).2 (traj i n).1 :
       · obtain ⟨v, hv, hv'⟩ := hm t (by omega)
         exact ⟨v, (g3 t h).trans hv, hv'⟩
       · subst h
-        refine ⟨_, g4 (by omega), fun hv => ?_⟩
+        refine ⟨_, g4 (by omega), by split <;> omega, fun hv => ?_⟩
         by_cases hd : i.fc.depthAt (traj i n).1 < 0
         · rw [if_pos hd] at hv; omega
         · exact ⟨n, rfl, by omega, by rw [if_neg hd]⟩
-      · exact ⟨-1, g5 t h (by omega) (by omega), fun hv => by omega⟩
+      · exact ⟨-1, g5 t h (by omega) (by omega), by omega, fun hv => by omega⟩
     · exact ⟨hl, hm⟩
 
 /-- **The `pcMap` after the main loop**: every entry is set, and a non-negative entry is the
 start of the code of a step of the main loop (at a reachable instruction). -/
 theorem loopEnd_pcMap (i : JIn) {t : Nat} (ht : t < i.fc.len) :
-    ∃ v, (loopEnd i).pcMap[t]? = some v ∧
+    ∃ v, (loopEnd i).pcMap[t]? = some v ∧ -1 ≤ v ∧
       (0 ≤ v → ∃ m, (traj i m).1 = t ∧ 0 ≤ i.fc.depthAt t ∧ v = (traj i m).2.buf.length) := by
   rw [loopEnd_eq]
   have := traj_pc_ge i i.fc.len
