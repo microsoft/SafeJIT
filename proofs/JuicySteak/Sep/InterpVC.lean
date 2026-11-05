@@ -1090,7 +1090,7 @@ theorem vc_args {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n c : Nat}
 
 omit HG in
 theorem vmRo_E {E : Addr} {ob : List Byte} :
-    vmRo E ob ⊢ ⌜E.toNat < 2 ^ 38⌝ ∗ ptsN vmEndA .discard rwPerm 8 E := by
+    vmRo E ob ⊢ ⌜E.toNat ≤ 2 ^ 38⌝ ∗ ptsN vmEndA .discard rwPerm 8 E := by
   unfold vmRo; iintro ⟨%h, H, -⟩; iframe H; ipureintro; exact h.2.2.2.1
 
 set_option maxHeartbeats 4000000 in

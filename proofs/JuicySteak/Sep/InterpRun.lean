@@ -224,7 +224,7 @@ structure Fix (fi : FnInfo) (a E : Addr) (m : Nat) : Prop where
   ncs : fi.consts.length = fi.fc.nconsts
   al : a.toNat % 8 = 0
   top : a.toNat + 8 * m = E.toNat
-  E38 : E.toNat < 2 ^ 38
+  E38 : E.toNat ≤ 2 ^ 38
   fits : fi.fc.nlocals + fi.fc.maxStack ≤ m
   tg : fi.fc.TgtWF fi.tgts
 

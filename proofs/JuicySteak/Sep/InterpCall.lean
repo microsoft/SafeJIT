@@ -102,7 +102,7 @@ theorem sub_cancel3 (a A B : BitVec 64) : a + (A + 8 + B) - B = a + A + 8 := by 
 
 omit G HG in
 theorem call_args_al {a : Addr} {k r m : Nat} {E : Addr} (hal : a.toNat % 8 = 0)
-    (htop : a.toNat + 8 * m = E.toNat) (hE : E.toNat < 2 ^ 38) (hm : k + 1 + r = m) :
+    (htop : a.toNat + 8 * m = E.toNat) (hE : E.toNat ≤ 2 ^ 38) (hm : k + 1 + r = m) :
     (a + BitVec.ofNat 64 (8 * k) + 8).toNat % 8 = 0 ∧
       (a + BitVec.ofNat 64 (8 * k) + 8).toNat + 8 * r = E.toNat := by
   subst hm; bv_omega
