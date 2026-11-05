@@ -196,3 +196,4 @@ import JuicySteak.Jit.JcStep
 import JuicySteak.Jit.JcIter
 import JuicySteak.Jit.JcPro
 import JuicySteak.Jit.JcEntry
+import JuicySteak.Jit.FixLoop

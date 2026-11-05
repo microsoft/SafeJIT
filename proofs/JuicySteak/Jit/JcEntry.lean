@@ -477,6 +477,31 @@ theorem jc_entry {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   isplitl [HX12]
   · iapply slots_mv (a := x 2 - 960) (by bv_omega); iexact HX12
   · iexact H0
+
+/-- `jit_compile` from entry up to the start of the exit sequence (0x6a78). -/
+theorem jc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {fp : Addr}
+    {fi : FnInfo} {fb : List Byte}
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 960 ≤ (x 2).toNat)
+    (h10 : x 10 = fp) (hfp : fp.toNat % 16 = 0) (hpm : pm.r = true)
+    (hh : i.helpers = helpersAddr) (hg : i.globals = globalsAddr)
+    (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb) (hcs : i.consts = fi.consts)
+    (hfbl : fi.fc.len ≤ fb.length) :
+    ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ slots (x 2 - 960) 120 -∗ osIs os -∗
+      stdStreams os -∗ errno -∗ allocInv -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
+      (∀ y, ⌜JcE x y (x 2 - 496) fp⌝ -∗ jcSv (x 2 - 496) x -∗
+        (∃ w : BitVec 64, ptsN (x 2 - 496 + 8) (.own 1) rwPerm 8 w) -∗
+        (∃ w : BitVec 64, ptsN (x 2 - 496 + 16) (.own 1) rwPerm 8 w) -∗ jS24 (x 2 - 496) -∗
+        slots (x 2 - 496 + 384) 1 -∗ anyBytes (x 2 - 496 + 32 + 345#64) 7 -∗
+        jcW os (x 2 - 496) fp fi.fbP fb (loopEnd i) -∗
+        WP (AExpr.run ⟨0x40006a78#64, y, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x400066c4#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc #HR #HI #HΦ #Hfn Hs Hos HS He HA Hfb K
+  iapply jc_entry hx0 hgp hsp hsl h10 hfp hpm hfc $$ Hc HR HΦ Hfn Hs Hos HS He HA Hfb
+  iintro %y %g Hsv H8 H16 H24 H384 HJr HW
+  iapply jc_body g hh hg hfc hti hfb hcs hfbl (by bv_omega) hpm hfp $$ Hc HR HI HΦ Hfn H8 H16 H24 HW
+  iintro %y' %g' H8 H16 H24 HW
+  iapply K $$ %y' %g' Hsv H8 H16 H24 H384 HJr HW
+
 end
 
 end JuicySteak.Jit
