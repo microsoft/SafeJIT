@@ -480,7 +480,7 @@ theorem vc_enter {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j 
   iapply HE $$ %w %g %nj %d %Φ %pm %E %ob %p %fi %a %0 %ls %(List.nil) %n [] HC HΦ HRo HV Ho [] [] [F0 F8 F16 F20 F24 Hv Hsl]
     [H7] [HW HG HJ HD]
   · ipureintro
-    refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by simp; omega, by have := hfx.fits; simp; omega⟩
+    refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by rw [hw11]; bv_omega, by simp; omega, by have := hfx.fits; simp; omega⟩
     · rw [hw2]; exact hs1
     · rw [hw2]; exact hs2
   · rw [hw10]; iexact Hjc

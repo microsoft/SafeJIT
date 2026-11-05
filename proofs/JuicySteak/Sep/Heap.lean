@@ -1,6 +1,7 @@
 import JuicySteak.Sep.Runtime
 import JuicySteak.Sep.Strtod
 import JuicySteak.Sep.Bytecode
+import JuicySteak.Jit.Code
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
@@ -180,12 +181,27 @@ def arrRaw (p : Addr) (vs : List (BitVec 64)) : IP := iprop(∃ (cap : Nat) (d :
 /-- The mutable part of an array: its fields, its elements and their validity. -/
 def arrBody (p : Addr) : IP := iprop(∃ vs, arrRaw p vs ∗ [∗list] v ∈ vs, valOk v)
 
-/-- `j` is JIT code for the function `p` (a `JitCode *`). The JIT's model is to come; the
-interpreter's proofs treat this as opaque. -/
-def jitCode (_p : Addr) (_fi : FnInfo) (_j : Addr) : IP := iprop(False)
+/-- The input of `jit_compile` for the function `fi`, with some type feedback, from which the JIT
+compiled without failing. -/
+def jitIn (fi : FnInfo) (i : Jit.JIn) : Prop :=
+  i.fc = fi.fc ∧ i.consts = fi.consts ∧ i.tgts = fi.tgts ∧ i.helpers = Jit.helpersAddr ∧
+    i.globals = Jit.globalsAddr ∧ (Jit.compile i).failed = false ∧ 4 * (Jit.compile i).buf.length < 2 ^ 31
 
-/-- The JIT code `j` of `p` can be entered at bytecode offset `pc`. Opaque to the interpreter. -/
-def jitEntry (_p : Addr) (_fi : FnInfo) (_j : Addr) (_pc : Nat) : IP := iprop(True)
+/-- The `pc_map` entry of the JIT code of `i` at `pc`: the byte offset of its code, or `-1`. -/
+def jcMap (i : Jit.JIn) (pc : Nat) : BitVec 32 :=
+  BitVec.ofInt 32 (if 0 ≤ (Jit.compile i).pcMap.getD pc (-1) then 4 * (Jit.compile i).pcMap.getD pc (-1) else -1)
+
+/-- `j` (a `JitCode *`) is JIT code for the function `p`: `mem` holds the instructions the JIT's
+model produces for some feedback, and `pc_map` the byte offsets of the bytecode instructions. -/
+def jitCode (_p : Addr) (fi : FnInfo) (j : Addr) : IP := iprop(∃ (i : Jit.JIn) (mem pmA : Addr),
+  ⌜jitIn fi i ∧ j.toNat % 8 = 0 ∧ pmA.toNat % 4 = 0⌝ ∗ ptsN j .discard rwPerm 8 mem ∗ ptsN (j + 16#64) .discard rwPerm 8 pmA ∗
+  Jit.codeAt mem (Jit.compile i).buf ∗
+  □ (∀ pc, ⌜pc < fi.fc.len⌝ → ptsN (pmA + BitVec.ofNat 64 (4 * pc)) .discard rwPerm 4 (jcMap i pc)))
+
+/-- The JIT code `j` of `p` can be entered at bytecode offset `pc`: its `pc_map` entry is set. -/
+def jitEntry (_p : Addr) (_fi : FnInfo) (j : Addr) (pc : Nat) : IP := iprop(∃ (pmA : Addr) (v : BitVec 32),
+  ptsN (j + 16#64) .discard rwPerm 8 pmA ∗ ptsN (pmA + BitVec.ofNat 64 (4 * pc)) .discard rwPerm 4 v ∗
+  ⌜j.toNat % 8 = 0 ∧ pmA.toNat % 4 = 0 ∧ 0 ≤ v.toInt⌝)
 
 /-- The `fn->jit` field `j` of the function `p`: none, or JIT code. -/
 def jitOk (p : Addr) (fi : FnInfo) (j : Addr) : IP := iprop(⌜j = 0⌝ ∨ jitCode p fi j)

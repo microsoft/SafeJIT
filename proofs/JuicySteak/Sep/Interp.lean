@@ -112,7 +112,7 @@ def JH : IP := iprop(
   (□ ∀ (x f : Nat → BitVec 64) (nj d : Nat) (Φ : Byte → IP) (pm : Perm) (E : Addr) (ob : List Byte)
       (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : List (BitVec 64)) (n : Nat),
     ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * (jeW + vcW nj (d + 1)) ≤ (x 2).toNat ∧
-      nj ≤ 1000 ∧ d < 20000 ∧ x 12 = BitVec.ofNat 64 pc ∧ a.toNat % 8 = 0 ∧
+      nj ≤ 1000 ∧ d < 20000 ∧ x 12 = BitVec.ofNat 64 pc ∧ a.toNat % 8 = 0 ∧ (x 11).toNat % 8 = 0 ∧
       a.toNat + 8 * (ls.length + st.length + n) = E.toNat ∧
       fi.fc.nlocals + fi.fc.maxStack ≤ ls.length + st.length + n⌝ -∗
     □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ ▷ VC -∗ objAt p (.fn fi) -∗ jitCode p fi (x 10) -∗

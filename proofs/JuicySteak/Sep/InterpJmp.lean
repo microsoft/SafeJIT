@@ -115,17 +115,14 @@ theorem rtWorld_jit {p : Addr} {fi : FnInfo} :
   iframe; isplitr; · ipureintro; exact hfb
   iexact Hcs
 
-omit G HG in
 theorem jitOk_code {p : Addr} {fi : FnInfo} {j : Addr} (hj : j ≠ 0) : jitOk p fi j ⊢ jitCode p fi j := by
   unfold jitOk; iintro (%h | H)
   · exact absurd h hj
   · iexact H
 
-omit G HG in
 theorem jitOk_of_code {p : Addr} {fi : FnInfo} {j : Addr} : jitCode p fi j ⊢ jitOk p fi j := by
   unfold jitOk; iintro H; iright; iexact H
 
-omit G HG in
 theorem jitOk_zero {p : Addr} {fi : FnInfo} : ⊢ jitOk p fi 0 := by
   unfold jitOk; ileft; ipureintro; rfl
 
@@ -501,7 +498,7 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
   iapply HE $$ %w %g %nj %d %Φ %pm %E %ob %p %fi %a %t %ls %st %n [] HC HΦ HRo HV Ho [] [] [F0 F8 F16 F20 F24 Hv Hsl]
     [H7] [Hj Hcl HG HJ HD]
   · ipureintro
-    refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by omega, by have := hfx.fits; omega⟩
+    refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by rw [hw11]; bv_omega, by omega, by have := hfx.fits; omega⟩
     · rw [hw2]; exact hs1
     · rw [hw2]; exact hs2
   · rw [hw10]; iexact Hjc
