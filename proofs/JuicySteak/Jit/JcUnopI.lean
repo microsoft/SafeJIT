@@ -878,4 +878,195 @@ theorem jc_utn {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iintro %y' %hy' HW
   iapply K $$ %y' %(JcP.mk15 g6 (by rw [q6]; simp) hy') HW
 
+omit G in
+theorem genUnop_keep (pc op : Nat) (d : Int) (i : JIn) (s : JS) (hw : FixW s) (hg : s.guards = []) :
+    (exec (genUnop pc op d) i s).2.pcMap = s.pcMap ∧ (exec (genUnop pc op d) i s).2.deoptExit = s.deoptExit ∧
+      (exec (genUnop pc op d) i s).2.epilogue = s.epilogue := by
+  have h0 : Pre (snap s s.pcMap.length) s := ⟨pfx_snap s _ hw, by simp [snap], by simp [snap, hg], by simp [hg]⟩
+  obtain ⟨⟨-, hP, hL, hD, hE, -⟩, -⟩ := triple_exec (genUnop_spec pc op d _) i s h0
+  simp only [snap, List.take_length] at hP hL hD hE
+  exact ⟨(hP.eq_of_length hL.symm).symm, hD, hE⟩
+
+omit G in
+theorem ls_eq (k : Nat) (i : JIn) (s : JS) (hn : i.fc.nlocals + k < 2 ^ 20) :
+    (exec (loadStack 10 (k : Int)) i s).2 = { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + k) * 8) } := by
+  rw [loadStack_exec, exec_LDX (by decide : 10 < 32) (by decide : S1 < 32) _ (by omega) (by omega)]; rfl
+
+theorem fnRo_ptrs {fp : Addr} {fi : FnInfo} :
+    fnRo fp fi ⊢ ptsN (fp + 32#64) .discard rwPerm 8 fi.codeP ∗ ptsN (fp + 80#64) .discard rwPerm 8 fi.fbP := by
+  unfold fnRo
+  iintro ⟨-, -, -, -, H1, -, -, -, -, -, H2, -⟩
+  iframe H1 H2
+
+omit G in
+theorem bv8 {a b : Nat} (ha : a < 8) (hb : b < 8) : BitVec.ofNat 64 a = BitVec.ofNat 64 b ↔ a = b := by
+  constructor
+  · intro e; have := congrArg BitVec.toNat e; simp only [BitVec.toNat_ofNat] at this; omega
+  · rintro rfl; rfl
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 32000000 in
+/-- The unop case (`40006e68`): the strategy dispatch. -/
+theorem jc_unop {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
+    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
+    (h : JcR x y S fp fi.codeP pc op (k + 1)) (hfc : i.fc = fi.fc) (hfb : i.fb = fb)
+    (hpcl : pc < fi.fc.len) (hpfb : pc < fb.length) (hop : fi.fc.byte pc = op)
+    (h27o : 27 ≤ op) (h32 : op ≤ 32) (hfz : fbAt i pc ≠ 0)
+    (hk : k < s.stype.length) (hn : fi.fc.nlocals + k + 1 < 2 ^ 20)
+    (hl : s.buf.length + 58 < 2 ^ 28) (hw : FixW s) (hg : s.guards = [])
+    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
+    ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
+      jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op ((k + 1 : Nat) : Int)) i s) -∗
+      WP (AExpr.run ⟨0x40006e68#64, y, f⟩) {{ Φ }} := by
+  rw [exec_UNOP h27o h32 hfz]
+  have hs : opSize op = 1 := by
+    unfold opSize opArgBytes; rw [if_neg (by omega), if_neg (by omega)]
+  have hd : (((k + 1 : Nat) : Int)) = (k : Int) + 1 := by push_cast; rfl
+  have hn' : i.fc.nlocals + k < 2 ^ 20 := by rw [hfc]; omega
+  have hn59 : i.fc.nlocals + k + 1 < 2 ^ 59 := by rw [hfc]; omega
+  obtain ⟨kp1, kp2, kp3⟩ := genUnop_keep pc op ((k + 1 : Nat) : Int) i s hw hg
+  iintro #Hc #HR #HI #HΦ #Hfn HW K
+  ihave ⟨#Hcp, #Hfbp⟩ := fnRo_ptrs $$ Hfn
+  ihave #Hcode := fnRo_code $$ Hfn
+  ihave ⟨#Hb0, -⟩ := bytesQ_read _ pc fi.codeP (by unfold Sep.FnCode.len at hpcl; omega) $$ Hcode
+  unfold jcW gbW jCore jcX
+  icases HW with ⟨⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HG, HT⟩, HX, HFP⟩, ⟨H12, ⟨%w, Hsp⟩, HPM, HDE, HFB⟩⟩
+  ihave ⟨Hf0, Hfc⟩ := bytesQ_read fb pc fi.fbP hpfb $$ HFB
+  sl_step Hc with HFP
+  all_goals try (rw [h.r2]; rfl)
+  sl_step Hc
+  sl_regs y0 hy0
+  have e28 : y0 28 = BitVec.ofNat 64 op := by subst hy0; simp [updX, h.r28]
+  sl_step Hc with Hsp
+  all_goals try (subst hy0; simp [updX, h.r2]; done)
+  sl_step Hc with Hfbp
+  all_goals try (subst hy0; simp [updX]; done)
+  sl_step Hc with Hcp
+  all_goals try (subst hy0; simp [updX]; done)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y1 hy1
+  have e10 : y1 10 = fi.codeP := by subst hy1; simp [updX]
+  have e11 : y1 11 = fi.fbP := by subst hy1; simp [updX]
+  have e12 : y1 12 = BitVec.ofNat 64 pc := by subst hy1 hy0; simp [updX, h.r25]
+  have SS := strategy_spec (x := y1) (f := f) (Φ := Φ) (dq1 := .discard) (dq2 := .own 1)
+    (o := fi.fc.code.getD pc 0) (b := fb.getD pc 0) (i := i)
+    (by subst hy1 hy0; simp [updX, h.r0]) e12 (by rw [hfc]; rfl) (by unfold fbAt; rw [hfb])
+  rw [e10, e11] at SS
+  iapply SS $$ Hc Hb0 Hf0
+  iintro - Hf0 %y2 %⟨hc2, hst⟩
+  ihave HFB := Hfc $$ Hf0
+  have ra : y1 1 &&& 18446744073709551614#64 = 0x40006e88#64 := by subst hy1; simp [updX]
+  rw [ra]
+  have g2 : JcB x y2 S fp pc := by
+    have g1 : JcB x y1 S fp pc := by subst hy1 hy0; jcb; exact h.toJcB
+    exact g1.clob hc2
+  have q2 : ∀ r ∈ [18, 23, 27, 24], y2 r = (if r = 18 then BitVec.ofNat 64 (pc + opSize op)
+      else if r = 24 then BitVec.ofNat 64 op else BitVec.ofNat 64 k) := by
+    intro r hr; simp at hr
+    rcases hr with rfl | rfl | rfl | rfl <;> rw [hc2 _ (by decide)] <;> subst hy1 hy0 <;> simp [updX, h.r18, h.r24]
+    all_goals (simp [h.r23]; exact addiw_m1 (by omega))
+  have hsl := strategy_lt i pc
+  sl_step Hc
+  sl_step Hc with Hsp
+  all_goals try (rw [g2.r2]; done)
+  sl_step Hc
+  sl_cases c
+  · -- S_INT
+    have h1 : strategy i pc = S_INT := by
+      apply (bv8 hsl (by decide)).1; rw [← hst]; simp [g2.r0] at c; exact c
+    rw [exec_genUnopI h1 hd hn59, ← ls_eq k i s hn', show Op.NOT = 28 from rfl]
+    sl_regs y3 hy3
+    have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2
+    have r3 : ∀ r ∈ [18, 23, 27, 24], y3 r = y2 r := by
+      intro r hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> (subst hy3; simp [updX])
+    iapply jc_ui_top (s0 := s) (k := k) (op := op) g3 (by rw [r3 18 (by simp), q2 18 (by simp)]; simp)
+      (by rw [r3 23 (by simp), q2 23 (by simp)]; simp) (by rw [r3 27 (by simp), q2 27 (by simp)]; simp)
+      (by rw [r3 24 (by simp), q2 24 (by simp)]; simp) hfc h27o h32 hk (by omega) (by omega) hS hpm hfp
+      rfl rfl rfl
+      $$ Hc HR HI HΦ Hfn [Hs Hos HS He HA HJ HF HG HT HX HFP] [H12 Hsp HPM HDE HFB] K
+    · unfold gbW jCore; iframe Hs Hos HS He HA HJ HF HG HT HX HFP
+    · unfold jcXw; rw [← e28]; iframe H12 Hsp HPM HDE HFB
+  have n1 : strategy i pc ≠ S_INT := by
+    intro h1; apply c; rw [hst, h1, g2.r0]; rfl
+  sl_step Hc
+  sl_step Hc
+  sl_cases c
+  · have n3 : strategy i pc ≠ S_BOOL := by
+      intro h1; apply c; rw [hst, h1, g2.r0]; rfl
+    sl_step Hc
+    sl_step Hc
+    sl_cases c2
+    · have n2 : strategy i pc ≠ S_DOUBLE := by
+        intro h1; apply c2; rw [hst, h1, g2.r0]; rfl
+      rw [exec_unG n1 n3 n2 hd]
+      sl_regs y3 hy3
+      have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2
+      have r3 : ∀ r ∈ [18, 23, 27, 24], y3 r = y2 r := by
+        intro r hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> (subst hy3; simp [updX])
+      have r28 : y3 28 = BitVec.ofNat 64 op := by subst hy3; simp [updX, e28]
+      iapply jc_un_gen (k := k) (op := op) g3 (by rw [r3 18 (by simp), q2 18 (by simp), hs]; simp)
+        (by rw [r3 23 (by simp), q2 23 (by simp)]; simp) (by rw [r3 27 (by simp), q2 27 (by simp)]; simp)
+        (by rw [r3 24 (by simp), q2 24 (by simp)]; simp) r28 hfc h27o h32 hk hn (by omega) hS hpm hfp
+        (by simp only [exec_put]; rw [(ls_keep 11 k (by decide) i _ hn').1, exec_LI (by decide) _ (by omega) (by omega)])
+        (by simp only [exec_put]; rw [(ls_keep 11 k (by decide) i _ hn').2.1, exec_LI (by decide) _ (by omega) (by omega)])
+        (by simp only [exec_put]; rw [(ls_keep 11 k (by decide) i _ hn').2.2, exec_LI (by decide) _ (by omega) (by omega)])
+        $$ Hc HR HΦ Hfn [Hs Hos HS He HA HJ HF HG HT HX HFP H12 Hsp HPM HDE HFB] K
+      unfold jcW gbW jCore jcX
+      iframe Hs Hos HS He HA HJ HF HG HT HX HFP H12 HPM HDE HFB
+      iexists (y0 28); iexact Hsp
+    have h1 : strategy i pc = S_DOUBLE := by
+      apply (bv8 hsl (by decide)).1; rw [← hst, show S_DOUBLE = 2 from rfl]; rw [g2.r0] at c2; simpa using c2
+    sl_step Hc
+    sl_step Hc
+    have h28v : y0 28 = BitVec.ofNat 64 op := e28
+    sl_cases c3
+    · have hT : op = Op.TONUM := by
+        rw [h28v, g2.r0] at c3; have := congrArg BitVec.toNat c3
+        simp only [BitVec.toNat_ofNat] at this; show op = 30; simp at this; omega
+      have eK : (if s.stype.getD k 0 = AT_INT ∨ s.stype.getD k 0 = AT_DOUBLE then ((), s)
+          else exec dNC i { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + k) * 8) }).2 =
+          if s.stype.getD k 0 = AT_INT ∨ s.stype.getD k 0 = AT_DOUBLE then s
+          else (exec dNC i (exec (loadStack 10 (k : Int)) i s).2).2 := by
+        rw [ls_eq k i s hn']; split <;> rfl
+      rw [exec_genUnopDN h1 hT hd hn59, eK]
+      sl_regs y3 hy3
+      have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2
+      iapply jc_utn (s0 := s) (k := k) (op := op) g3
+        (by rw [show y3 18 = y2 18 by subst hy3; simp [updX], q2 18 (by simp)]; simp)
+        (by rw [show y3 27 = y2 27 by subst hy3; simp [updX], q2 27 (by simp)]; simp)
+        (by subst hy3; simp [updX, g2.r0]) hfc hk (by omega) (by omega) hS hpm hfp hg rfl rfl rfl
+        $$ Hc HR HΦ Hfn [Hs Hos HS He HA HJ HF HG HT HX HFP] [H12 Hsp HPM HDE HFB] K
+      · unfold gbW jCore; iframe Hs Hos HS He HA HJ HF HG HT HX HFP
+      · unfold jcX; iframe H12 HPM HDE HFB; iexists (y0 28); iexact Hsp
+    have hT : op ≠ Op.TONUM := by
+      intro e; apply c3; rw [h28v, g2.r0, e]; rfl
+    sl_step Hc
+    rw [exec_genUnopDA h1 hT hd]
+    sl_regs y3 hy3
+    have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2
+    have r3 : ∀ r ∈ [18, 23, 27], y3 r = y2 r := by
+      intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> (subst hy3; simp [updX])
+    iapply jc_ud (s0 := s) (k := k) (op := op) g3 (by rw [r3 18 (by simp), q2 18 (by simp)]; simp)
+      (by rw [r3 23 (by simp), q2 23 (by simp)]; simp) (by rw [r3 27 (by simp), q2 27 (by simp)]; simp)
+      (by subst hy3; simp [updX, e28]) (by omega) hfc hk (by omega) (by omega) hS hpm hfp rfl rfl rfl
+      $$ Hc HR HΦ Hfn [Hs Hos HS He HA HJ HF HG HT HX HFP] [H12 Hsp HPM HDE HFB] K
+    · unfold gbW jCore; iframe Hs Hos HS He HA HJ HF HG HT HX HFP
+    · unfold jcXw; rw [← e28]; iframe H12 Hsp HPM HDE HFB
+  have h1 : strategy i pc = S_BOOL := by
+    apply (bv8 hsl (by decide)).1; rw [← hst, show S_BOOL = 3 from rfl]; rw [g2.r0] at c; simpa using c
+  sl_step Hc
+  rw [exec_genUnopB h1 hd hn59, ← ls_eq k i s hn']
+  sl_regs y3 hy3
+  have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2
+  have r3 : ∀ r ∈ [18, 27, 10], y3 r = y2 r := by
+    intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> (subst hy3; simp [updX])
+  iapply jc_ub (s0 := s) (k := k) (op := op) g3 (by rw [r3 18 (by simp), q2 18 (by simp)]; simp)
+    (by rw [r3 27 (by simp), q2 27 (by simp)]; simp) (by rw [r3 10 (by simp), hst, h1]; rfl)
+    hfc hk (by omega) (by omega) hS hpm hfp rfl rfl rfl
+    $$ Hc HR HΦ Hfn [Hs Hos HS He HA HJ HF HG HT HX HFP] [H12 Hsp HPM HDE HFB] K
+  · unfold gbW jCore; iframe Hs Hos HS He HA HJ HF HG HT HX HFP
+  · unfold jcX; iframe H12 HPM HDE HFB; iexists (y0 28); iexact Hsp
+
 end
