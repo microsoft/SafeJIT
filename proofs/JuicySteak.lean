@@ -78,6 +78,7 @@ import JuicySteak.Sep.Malloc
 import JuicySteak.Sep.Math
 import JuicySteak.Sep.Alloc
 import JuicySteak.Sep.String
+import JuicySteak.Sep.StrEq
 import JuicySteak.Sep.Strtol
 import JuicySteak.Sep.Stdio
 import JuicySteak.Sep.Bignum

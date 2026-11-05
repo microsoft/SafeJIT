@@ -10,6 +10,7 @@ Separation-logic resources for the instruction-level language.
 `sep_adequacy` turns an Iris WP for a configuration into `SafeFrom`.
 -/
 import JuicySteak.Sep.Lang
+import JuicySteak.Sep.Kind
 import Iris.ProgramLogic.Adequacy
 import Iris.ProgramLogic.Lifting
 import Iris.Instances.Lib.GhostMap
@@ -40,6 +41,7 @@ abbrev JuicyS : BundledGFunctors
   | 3 => ⟨Auth.AuthURF (constOF Credit), by infer_instance⟩
   | 4 => ⟨constOF (HeapView Addr (Agree (DiscreteO Cell)) MemF), by infer_instance⟩
   | 5 => ⟨GhostVarF OS, by infer_instance⟩
+  | 6 => ⟨constOF (HeapView Addr (Agree (DiscreteO Kind)) MemF), by infer_instance⟩
   | _ => ⟨constOF Unit, by infer_instance⟩
 
 instance : InvGpreS JuicyS where
@@ -58,6 +60,10 @@ instance : GhostMapG JuicyS Addr Cell MemF := by
 
 instance : GhostVarG JuicyS OS where
   elemG := by exists 5
+
+instance : GhostMapG JuicyS Addr Kind MemF := by
+  constructor
+  exists 6
 
 /-- The ghost names of a proof. -/
 class JuicyGS where

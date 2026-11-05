@@ -69,28 +69,6 @@ theorem bytesQ_persist {p : Perm} :
 
 /-! ## The heap -/
 
-/-- The immutable part of a compiled function: its bytecode and metadata, and where they live. -/
-structure FnInfo where
-  fc : FnCode
-  nparams : Nat
-  consts : List (BitVec 64)
-  tgts : List Byte
-  codeP : Addr
-  constsP : Addr
-  depthP : Addr
-  tgtP : Addr
-  fbP : Addr
-  deriving DecidableEq
-
-inductive Kind where
-  /-- an immutable string with contents `cs` -/
-  | str (cs : List Byte)
-  | arr
-  /-- a bytecode function -/
-  | fn (fi : FnInfo)
-  | nat
-  deriving DecidableEq
-
 /-- The heap's ghost state: an authoritative map from object addresses to kinds. -/
 class HeapGS where
   [gm : GhostMapG JuicyS Addr Kind MemF]
