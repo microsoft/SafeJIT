@@ -334,6 +334,7 @@ theorem jCtx_frm {ε : JEnv} {Φ : Byte → IP} :
 theorem ofInt_off (n : Nat) : BitVec.ofInt 64 ((n : Int) * 8) = BitVec.ofNat 64 (8 * n) := by
   rw [show (n : Int) * 8 = ((8 * n : Nat) : Int) by push_cast; omega, BitVec.ofInt_natCast]
 
+omit G HG in
 theorem exec_GET_LOCAL (pc d : Nat) (i : JIn) (s : JS) (o1 : -2^63 ≤ localOff (i.fc.u16 (pc+1)))
     (o2 : localOff (i.fc.u16 (pc+1)) < 2^63)
     (o3 : -2^63 ≤ ((i.fc.nlocals : Int) + d) * 8) (o4 : ((i.fc.nlocals : Int) + d) * 8 < 2^63) :
