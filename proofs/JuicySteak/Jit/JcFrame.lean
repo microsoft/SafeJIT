@@ -68,8 +68,8 @@ theorem JcB.clob {x y y' : Nat → BitVec 64} {S fp : Addr} {pc : Nat} (h : JcB 
 /-- Peel register updates off a `JcB` goal. -/
 macro "jcb" : tactic => `(tactic| (repeat (apply JcB.upd <;> try decide)))
 
-/-- The registers at the jump to the case of the instruction `op` at `pc` (depth `d`). -/
-structure JcR (x y : Nat → BitVec 64) (S fp : Addr) (codeP : Addr) (pc op d : Nat) : Prop extends
+/-- The registers at `400069bc`, the dispatch on the opcode `op` at `pc` (depth `d`). -/
+structure JcA (x y : Nat → BitVec 64) (S fp : Addr) (codeP : Addr) (pc op d : Nat) : Prop extends
     JcB x y S fp pc where
   r18 : y 18 = BitVec.ofNat 64 (pc + opSize op)
   r27 : y 27 = BitVec.ofNat 64 (pc + opSize op)
@@ -77,6 +77,10 @@ structure JcR (x y : Nat → BitVec 64) (S fp : Addr) (codeP : Addr) (pc op d : 
   r24 : y 24 = BitVec.ofNat 64 op
   r28 : y 28 = BitVec.ofNat 64 op
   r11 : y 11 = codeP
+
+/-- The registers at the jump to the case of the instruction `op` at `pc` (depth `d`). -/
+structure JcR (x y : Nat → BitVec 64) (S fp : Addr) (codeP : Addr) (pc op d : Nat) : Prop extends
+    JcA x y S fp codeP pc op d where
   r15 : y 15 = codeP + BitVec.ofNat 64 (pc + 1)
 
 /-- The registers at the end of a case, which continues with the instruction at `nx`. -/

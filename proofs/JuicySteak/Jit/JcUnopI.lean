@@ -909,7 +909,7 @@ set_option maxHeartbeats 32000000 in
 /-- The unop case (`40006e68`): the strategy dispatch. -/
 theorem jc_unop {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
     {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
-    (h : JcR x y S fp fi.codeP pc op (k + 1)) (hfc : i.fc = fi.fc) (hfb : i.fb = fb)
+    (h : JcA x y S fp fi.codeP pc op (k + 1)) (hfc : i.fc = fi.fc) (hfb : i.fb = fb)
     (hpcl : pc < fi.fc.len) (hpfb : pc < fb.length) (hop : fi.fc.byte pc = op)
     (h27o : 27 ≤ op) (h32 : op ≤ 32) (hfz : fbAt i pc ≠ 0)
     (hk : k < s.stype.length) (hn : fi.fc.nlocals + k + 1 < 2 ^ 20)

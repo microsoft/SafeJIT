@@ -116,7 +116,8 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jTbl S -∗ jcW os S fp fi.fbP fb s -∗
       (jTbl S -∗ jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s)) -∗
       (⌜¬(collectsFeedback op ∧ fbAt i pc = 0)⌝ -∗ ∀ y', ⌜JcR x y' S fp fi.codeP pc op d⌝ -∗ jTbl S -∗
-        jcW os S fp fi.fbP fb s -∗ WP (AExpr.run ⟨(jcJT op).setWidth 64, y', f⟩) {{ Φ }}) -∗
+        jcW os S fp fi.fbP fb s -∗ (jTbl S -∗ jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s)) -∗
+        WP (AExpr.run ⟨(jcJT op).setWidth 64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨0x400069bc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ #Hfn HT HW K Kc
   sl_step Hc
@@ -153,7 +154,7 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
               r28 := by simp [updX, h.r28]
               r11 := by simp [updX, h.r11]
               r15 := by simp [updX, h.r11, g.r25, BitVec.ofNat_add] }
-    iapply Kc $$ %(by simp [hcf]) %y1 %gR [H8 H16] HW
+    iapply Kc $$ %(by simp [hcf]) %y1 %gR [H8 H16] HW K
     iframe H8 H16
   · have hcf : collectsFeedback op = true := by
       have := fbm_bit op hop42; rw [← h.r24, ← g.r21] at this
@@ -273,7 +274,7 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
                 r28 := by simp [updX, h.r28]
                 r11 := by simp [updX, h.r11]
                 r15 := by simp [updX, h.r11, g.r25, BitVec.ofNat_add] }
-      iapply Kc $$ %(by simp [hfz]) %y1 %gR [H8 H16]
+      iapply Kc $$ %(by simp [hfz]) %y1 %gR [H8 H16] [HG Hsl Hsp HPM HDE Hfb] K
       · iframe H8 H16
       iframe HG Hsl Hsp HPM HDE Hfb
 

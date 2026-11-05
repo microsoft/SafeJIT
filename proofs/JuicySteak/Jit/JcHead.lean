@@ -7,16 +7,6 @@ namespace JuicySteak.Jit
 open JuicySteak.Proc JuicySteak.Sep JuicySteak.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The registers at `400069bc`, the dispatch on the opcode `op` at `pc` (depth `d`). -/
-structure JcA (x y : Nat → BitVec 64) (S fp : Addr) (codeP : Addr) (pc op d : Nat) : Prop extends
-    JcB x y S fp pc where
-  r18 : y 18 = BitVec.ofNat 64 (pc + opSize op)
-  r27 : y 27 = BitVec.ofNat 64 (pc + opSize op)
-  r23 : y 23 = BitVec.ofNat 64 d
-  r24 : y 24 = BitVec.ofNat 64 op
-  r28 : y 28 = BitVec.ofNat 64 op
-  r11 : y 11 = codeP
-
 section
 variable [G : JuicyGS]
 
