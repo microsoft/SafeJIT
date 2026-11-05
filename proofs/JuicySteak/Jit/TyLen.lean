@@ -1,0 +1,123 @@
+import JuicySteak.Jit.Model
+import Std.Tactic.Do
+open Std.Do JuicySteak.Jit
+set_option mvcgen.warning false
+
+/-!
+# The type arrays keep their lengths
+
+`TL i s`: the abstract type arrays of the compiler state have the lengths `forget_all` gives
+them. Every step of the main loop preserves this (they are only ever `set`).
+-/
+
+namespace JuicySteak.Jit
+
+def TL (i : JIn) (s : JS) : Prop :=
+  s.stype.length = i.fc.maxStack ∧ s.ssrc.length = i.fc.maxStack ∧ s.ltype.length = max i.fc.nlocals 1
+
+attribute [local spec] ADD SUB SLT SLTU XOR OR AND MUL DIV REM ADDW SUBW SLLW SRLW SRAW ADDI SLTIU XORI ANDI
+  SLLI SRLI ADDIW LD LWU SD SW LUI JALR SEXT_W FADD_D FSUB_D FMUL_D FDIV_D FNEG_D FLE_D FLT_D FEQ_D FCVT_D_W
+  FMV_X_D FMV_D_X len stackOff stypeAt
+
+namespace TL
+
+macro "tl" : tactic => `(tactic| all_goals (try simp_all +zetaDelta [TL]))
+
+theorem put_spec (w : W) :
+    ⦃fun i s => ⌜TL i s⌝⦄ (put w : JM Unit) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [put] <;> tl
+
+attribute [local spec] put_spec
+
+theorem fail_spec : ⦃fun i s => ⌜TL i s⌝⦄ (fail : JM Unit) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [fail] <;> tl
+theorem patchTo_spec (a t) : ⦃fun i s => ⌜TL i s⌝⦄ (patchTo a t : JM Unit) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [patchTo] <;> tl
+attribute [local spec] fail_spec patchTo_spec
+theorem branchFwd_spec (f a b) : ⦃fun i s => ⌜TL i s⌝⦄ (branchFwd f a b) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [branchFwd] <;> tl
+theorem setPcMap_spec (j v) : ⦃fun i s => ⌜TL i s⌝⦄ (setPcMap j v) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [setPcMap] <;> tl
+theorem patchHere_spec (a) : ⦃fun i s => ⌜TL i s⌝⦄ (patchHere a : JM Unit) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [patchHere] <;> tl
+attribute [local spec] branchFwd_spec setPcMap_spec patchHere_spec
+theorem LI_spec (rd : Nat) (v : Int) : ⦃fun i s => ⌜TL i s⌝⦄ (LI rd v) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction v using LI.induct with
+  | case1 v h => rw [LI, if_pos h]; mvcgen
+  | case2 v h1 h2 => rw [LI, if_neg h1, if_pos h2]; mvcgen
+  | case3 v h1 h2 ih => rw [LI, if_neg h1, if_neg h2]; mvcgen [ih] <;> tl
+attribute [local spec] LI_spec
+theorem LDX_spec (rd b off) : ⦃fun i s => ⌜TL i s⌝⦄ (LDX rd b off) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [LDX] <;> tl
+theorem SDX_spec (rd b off) : ⦃fun i s => ⌜TL i s⌝⦄ (SDX rd b off) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [SDX] <;> tl
+theorem jumpFwd_spec : ⦃fun i s => ⌜TL i s⌝⦄ jumpFwd ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [jumpFwd] <;> tl
+theorem jumpBack_spec (t) : ⦃fun i s => ⌜TL i s⌝⦄ (jumpBack t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [jumpBack] <;> tl
+theorem jumpToPc_spec (t) : ⦃fun i s => ⌜TL i s⌝⦄ (jumpToPc t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [jumpToPc] <;> tl
+attribute [local spec] LDX_spec SDX_spec jumpFwd_spec jumpBack_spec jumpToPc_spec
+theorem jumpToPcUnless_spec (f a b t) :
+    ⦃fun i s => ⌜TL i s⌝⦄ (jumpToPcUnless f a b t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [jumpToPcUnless] <;> tl
+theorem deoptIf_spec (f a b) : ⦃fun i s => ⌜TL i s⌝⦄ (deoptIf f a b) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [deoptIf] <;> tl
+theorem callHelper_spec (h) : ⦃fun i s => ⌜TL i s⌝⦄ (callHelper h) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [callHelper] <;> tl
+theorem loadStack_spec (r k) : ⦃fun i s => ⌜TL i s⌝⦄ (loadStack r k) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [loadStack] <;> tl
+theorem storeStack_spec (r k t) : ⦃fun i s => ⌜TL i s⌝⦄ (storeStack r k t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [storeStack] <;> tl
+theorem refine_spec (k t) : ⦃fun i s => ⌜TL i s⌝⦄ (refine k t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [refine] <;> tl
+theorem forgetAll_spec : ⦃fun i s => ⌜TL i s⌝⦄ forgetAll ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [forgetAll] <;> tl
+attribute [local spec] jumpToPcUnless_spec deoptIf_spec callHelper_spec loadStack_spec storeStack_spec
+  refine_spec forgetAll_spec
+theorem guardInt_spec (r k) : ⦃fun i s => ⌜TL i s⌝⦄ (guardInt r k) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [guardInt] <;> tl
+theorem guardBool_spec (r k) : ⦃fun i s => ⌜TL i s⌝⦄ (guardBool r k) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [guardBool] <;> tl
+theorem guardArray_spec (r k) : ⦃fun i s => ⌜TL i s⌝⦄ (guardArray r k) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [guardArray] <;> tl
+theorem loadDouble_spec (r k) : ⦃fun i s => ⌜TL i s⌝⦄ (loadDouble r k) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [loadDouble] <;> tl
+theorem canonNan_spec (r) : ⦃fun i s => ⌜TL i s⌝⦄ (canonNan r) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [canonNan] <;> tl
+theorem boxInt_spec (r) : ⦃fun i s => ⌜TL i s⌝⦄ (boxInt r) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [boxInt] <;> tl
+theorem boxBool_spec (r) : ⦃fun i s => ⌜TL i s⌝⦄ (boxBool r) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [boxBool] <;> tl
+attribute [local spec] guardInt_spec guardBool_spec guardArray_spec loadDouble_spec canonNan_spec boxInt_spec
+  boxBool_spec
+theorem genIntArith_spec (op) : ⦃fun i s => ⌜TL i s⌝⦄ (genIntArith op) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genIntArith] <;> tl
+attribute [local spec] genIntArith_spec
+theorem genBinop_spec (pc op d br) : ⦃fun i s => ⌜TL i s⌝⦄ (genBinop pc op d br) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  rcases br with _ | ⟨_, _⟩ <;> mvcgen [genBinop] <;> tl
+theorem genUnop_spec (pc op d) : ⦃fun i s => ⌜TL i s⌝⦄ (genUnop pc op d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genUnop] <;> tl
+theorem genCondJump_spec (pc op d t) :
+    ⦃fun i s => ⌜TL i s⌝⦄ (genCondJump pc op d t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [genCondJump] <;> tl
+theorem genGetElem_spec (pc d) : ⦃fun i s => ⌜TL i s⌝⦄ (genGetElem pc d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genGetElem] <;> tl
+theorem genSetElem_spec (pc d) : ⦃fun i s => ⌜TL i s⌝⦄ (genSetElem pc d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genSetElem] <;> tl
+theorem genGetLength_spec (pc d) : ⦃fun i s => ⌜TL i s⌝⦄ (genGetLength pc d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genGetLength] <;> tl
+attribute [local spec] genBinop_spec genUnop_spec genCondJump_spec genGetElem_spec genSetElem_spec
+  genGetLength_spec
+set_option maxRecDepth 10000 in
+theorem genInsn_spec (pc op d) : ⦃fun i s => ⌜TL i s⌝⦄ (genInsn pc op d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genInsn] <;> tl
+theorem patchAll_spec (gs) : ⦃fun i s => ⌜TL i s⌝⦄ (patchAll gs) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction gs with
+  | nil => mvcgen [patchAll] <;> tl
+  | cons g gs ih => mvcgen [patchAll, ih] <;> tl
+attribute [local spec] genInsn_spec patchAll_spec
+theorem genStub_spec (pc) : ⦃fun i s => ⌜TL i s⌝⦄ (genStub pc) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genStub] <;> tl
+theorem clearPcMap_spec (a k) : ⦃fun i s => ⌜TL i s⌝⦄ (clearPcMap a k) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction k generalizing a with
+  | zero => mvcgen [clearPcMap] <;> tl
+  | succ k ih => mvcgen [clearPcMap, ih] <;> tl
+attribute [local spec] genStub_spec clearPcMap_spec
+theorem genStep_spec (pc) : ⦃fun i s => ⌜TL i s⌝⦄ (genStep pc) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genStep] <;> tl
+
+end TL
+
+end JuicySteak.Jit

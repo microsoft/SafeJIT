@@ -1,6 +1,7 @@
 import JuicySteak.Jit.JcCond
 import JuicySteak.Jit.Em
 import JuicySteak.Jit.Final
+import JuicySteak.Jit.TyLen
 
 /-! `jit_compile`: the deopt stub and the main loop. -/
 
@@ -793,5 +794,46 @@ theorem jc_end {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {i : JIn
     · ipureintro; refine ⟨hm.1, hm.2.1, hm.2.2.1, ?_⟩
       rw [codeBytes_length]; simp [clrL_length]
     iexact HB
+
+omit G in
+theorem TL.genStep_exec (pc : Nat) (i : JIn) (s : JS) (h : TL i s) : TL i (exec (genStep pc) i s).2 := by
+  have := TL.genStep_spec pc i s h
+  simpa [exec, Std.Do.wp, Std.Do.Triple] using this
+
+omit G in
+theorem genStub_keep (pc : Nat) (i : JIn) (t : JS) (hw : StW t) :
+    (exec (genStub pc) i t).2.pcMap = t.pcMap ∧ (exec (genStub pc) i t).2.deoptExit = t.deoptExit ∧
+      (exec (genStub pc) i t).2.epilogue = t.epilogue ∧ StW (exec (genStub pc) i t).2 := by
+  have := triple_exec (genStub_spec pc (snap0 t) rfl) i t (pre_snap0 t hw)
+  simpa using this
+
+set_option maxHeartbeats 8000000 in
+/-- After the code of an instruction (`jcK`'s target): the stub (if any guards), `pc_map` clearing and the
+loop test. -/
+theorem jc_post {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn}
+    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc nx : Nat} {t : JS}
+    (h : JcP x y S fp pc nx) (hfc : i.fc = fi.fc) (hpn : pc < nx) (hnl : nx ≤ fi.fc.len)
+    (hpl : t.pcMap.length = fi.fc.len) (hw : StW t) (hd : 0 ≤ fi.fc.depthAt pc)
+    (hl : t.buf.length + 7 < 2 ^ 28) (hde : t.deoptExit < 2 ^ 28)
+    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
+    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb t -∗
+      (∀ y', ⌜JcH x y' S fp nx⌝ -∗
+        jcW os S fp fi.fbP fb (exec (clearPcMap (pc + 1) (nx - pc - 1)) i (exec (genStub pc) i t).2).2 -∗
+        WP (AExpr.run ⟨if nx < fi.fc.len then 0x4000694c#64 else 0x40006a78#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨if t.guards.length = 0 then 0x40006a28#64 else 0x40006fac#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HR #HΦ #Hfn HW K
+  ihave %hpure := fnRo_pure $$ Hfn
+  have hlen := hpure.1.2.1
+  obtain ⟨k1, -, -, k4⟩ := genStub_keep pc i t hw
+  by_cases hg : t.guards = []
+  · rw [show (if t.guards.length = 0 then (0x40006a28#64 : BitVec 64) else 0x40006fac#64) = 0x40006a28#64
+      from if_pos (by simp [hg]), genStub_nil pc i t hg]
+    iapply jc_end (fi := fi) h.toQ hpn (by omega) (by omega) hS hfp $$ Hc Hfn HW K
+  · rw [show (if t.guards.length = 0 then (0x40006a28#64 : BitVec 64) else 0x40006fac#64) = 0x40006fac#64
+      from if_neg (by simpa using hg)]
+    have hpc : pc < fi.fc.len := by omega
+    iapply jc_stub (i := i) h hfc hg hw.2 hpc hd hl hde hS hpm hfp $$ Hc HR HΦ Hfn HW
+    iintro %y' %hq HW
+    iapply jc_end (fi := fi) hq hpn (by rw [k1]; omega) (by omega) hS hfp $$ Hc Hfn HW K
 
 end JuicySteak.Jit
