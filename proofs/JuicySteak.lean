@@ -153,3 +153,4 @@ import JuicySteak.Jit.NewArr
 import JuicySteak.Jit.Call
 import JuicySteak.Jit.Dispatch
 import JuicySteak.Jit.Enter
+import JuicySteak.Jit.Size
