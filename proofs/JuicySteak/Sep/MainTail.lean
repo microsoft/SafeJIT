@@ -315,6 +315,38 @@ theorem mt_call {x f : Nat → BitVec 64} {pm : Perm} {p E : Addr} {ob : List By
   iframe Hs; rw [hz2]; iexact Hv8
 
 include hsp hsl in
+/-- `mt_big` from the tail's state. -/
+theorem mt_bigT {y f : Nat → BitVec 64} {pm : Perm} {fn : List Byte} {os : OS}
+    (hy0 : y 0 = 0) (hy2 : y 2 = sp) (hy3 : y 3 = gpAddr) (ha : y 24 ≠ 0) (hfn : fn.length < 2 ^ 38) :
+    ⊢ □ rtCtx pm -∗ □ cstrQ (y 24) .discard rwPerm fn -∗ □ Φ 1 -∗
+      slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtW os -∗
+      WP (AExpr.run ⟨0x4000040c#64, y, f⟩) {{ Φ }} := by
+  iintro #HC #HS #HΦ Hs HW
+  ihave #Hc := rtCtx_text $$ HC
+  ihave ⟨%hpm, #HFm, -, #HI⟩ := rtCtx_open $$ HC
+  ihave ⟨-, H172⟩ := (mt_top hsl 172 (by unfold mtW; omega)).1 $$ Hs
+  iapply mt_big (a := y 24) hy0 hy3 (by rw [hy2]; exact hsp) (by rw [hy2]; unfold mtW at hsl; omega)
+    hpm rfl ha hfn $$ Hc HFm HI HS [H172] [HW] HΦ
+  · iapply slots_mv (by rw [hy2]; rfl) $$ H172
+  · iapply rtW_close $$ HW
+
+include hsp hsl in
+/-- `mt_perr` from the tail's state. -/
+theorem mt_perrT {y f : Nat → BitVec 64} {pm : Perm} {fn : List Byte} {os : OS}
+    (hy0 : y 0 = 0) (hy2 : y 2 = sp) (hy3 : y 3 = gpAddr) (hfn : fn.length < 2 ^ 38) :
+    ⊢ □ rtCtx pm -∗ □ perrRo pm -∗ □ cstrQ (y 24) .discard rwPerm fn -∗ □ Φ 1 -∗
+      slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtW os -∗
+      WP (AExpr.run ⟨0x40000428#64, y, f⟩) {{ Φ }} := by
+  iintro #HC #HE #HS #HΦ Hs HW
+  ihave #Hc := rtCtx_text $$ HC
+  ihave ⟨%hpm, #HFm, -, -⟩ := rtCtx_open $$ HC
+  ihave ⟨-, H172⟩ := (mt_top hsl 172 (by unfold mtW; omega)).1 $$ Hs
+  iapply mt_perr (a := y 24) hy0 hy3 (by rw [hy2]; exact hsp) (by rw [hy2]; unfold mtW at hsl; omega)
+    hpm rfl hfn $$ Hc HFm HE HS [H172] [HW] HΦ
+  · iapply slots_mv (by rw [hy2]; rfl) $$ H172
+  · iapply rtW_close $$ HW
+
+include hsp hsl in
 set_option maxHeartbeats 16000000 in
 /-- Read the script, compile it, and run it (`400002cc`). -/
 theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List Byte} {os : OS}
@@ -444,6 +476,184 @@ theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List B
     (by rw [hc4 2 (by decide), hq2]) (by rw [hc4 3 (by decide), hq3]) hp8 hE
     $$ HV HC HΦ HVR Hv Hp Hk Hs [HW HG HJ Hcd] K
   unfold vmWorld; iframe
+
+include hsp hsl in
+set_option maxHeartbeats 16000000 in
+/-- `vm_init()`, then open the script and find its size (`40000278`). -/
+theorem mt_open {x f : Nat → BitVec 64} {pm : Perm} {ob fn : List Byte} {fd0 af0 : BitVec 32}
+    {pos0 : Nat} (hx0 : x 0 = 0) (hx2 : x 2 = sp) (hgp : x 3 = gpAddr) (ha : x 24 ≠ 0)
+    (hfn : fn.length < 2 ^ 38)
+    (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0 ∧ ob.getD 14 0 = 0) :
+    ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗
+      □ cstrQ (x 24) .discard rwPerm fn -∗ □ bytesQ optA .discard rwPerm ob -∗ vmVars -∗
+      fileAt fopenSlot fd0 0 af0 pos0 -∗ rtWorld -∗ globalsInv -∗ cpVars -∗ joinSt 0 -∗ cdIs 0 -∗
+      slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ mtK sp Φ -∗
+      WP (AExpr.run ⟨0x40000278#64, x, f⟩) {{ Φ }} := by
+  iintro #HV #HP #HC #HΦ #HE #HS #HO Hvv HF HW HG Hcp HJ Hcd Hs K
+  ihave #Hc := rtCtx_text $$ HC
+  ihave ⟨%hpm, #HFm, #HR, #HI⟩ := rtCtx_open $$ HC
+  ihave HΦ1 : □ Φ 1 $$ []
+  · imodintro; iapply HΦ
+  icases HΦ1 with #HΦ1
+  -- vm_init()
+  ihave ⟨Hs, Hin⟩ := (mt_top hsl inW (by unfold mtW; omega)).1 $$ Hs
+  sl_step Hc
+  sl_regs z hz
+  have hz2 : z 2 = sp := by rw [← hz]; sl_simp; exact hx2
+  iapply vm_init_spec (x := z) (by rw [← hz]; sl_simp; try exact hx0) (by rw [← hz]; sl_simp; exact hgp)
+    (by rw [hz2]; exact hsp) (by rw [hz2]; unfold mtW at hsl; omega) $$ HC HΦ1 [Hin] Hvv HG HW
+  · iapply slots_mv (by rw [hz2]) $$ Hin
+  iintro %x1 %p %hc1 Hin Hvs HG HW
+  ihave Hs := (mt_top hsl inW (by unfold mtW; omega)).2 $$ [Hs Hin]
+  · iframe Hs; iapply slots_mv (by rw [hz2]) $$ Hin
+  rw [show z 1 &&& 18446744073709551614#64 = 0x4000027c#64 by rw [← hz]; sl_simp]
+  have hx1 : ∀ j, j ∉ callerSaved → j ≠ 1 → x1 j = x j := fun j hj h1 => by
+    rw [hc1 j hj, ← hz]; simp [updX, h1]
+  -- fopen(path, "rb")
+  ihave ⟨%os, Hos, HSt, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
+  ihave #Hr := ro_cstr (pm := pm) 5036 [114] 0x4000f420#64 rfl (by decide +kernel) (by decide)
+    (by decide) $$ HI
+  ihave #Hrb := ro_cstr (pm := pm) 2740 [114, 98] 0x4000eb28#64 rfl (by decide +kernel) (by decide)
+    (by decide) $$ HI
+  ihave ⟨Hs, H6⟩ := (mt_top hsl 6 (by unfold mtW; omega)).1 $$ Hs
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_regs y hy
+  have hy2 : y 2 = sp := by rw [← hy]; sl_simp; rw [hx1 2 (by decide) (by decide), hx2]
+  have hy0 : y 0 = 0 := by rw [← hy]; sl_simp; rw [hx1 0 (by decide) (by decide), hx0]
+  have hy3 : y 3 = gpAddr := by rw [← hy]; sl_simp; rw [hx1 3 (by decide) (by decide), hgp]
+  have hy24 : y 24 = x 24 := by rw [← hy]; sl_simp; rw [hx1 24 (by decide) (by decide)]
+  iapply fopen_spec (x := y) (os := os) (fd0 := fd0) (af0 := af0) (pos0 := pos0) (dqp := .discard)
+    (dqm := .discard) (pp := rwPerm) (pm := pm) (sp := fn) (sm := [114, 98]) (Φ := Φ) hy0
+    (by rw [hy2]; exact hsp) hy3 rfl hpm hpm hpm $$ Hc Hr Hrb [H6] Hos He [] [] HF
+  · iapply slots_mv (by rw [hy2]; rfl) $$ H6
+  · rw [show y 10 = x 24 by rw [← hy]; sl_simp; rw [hx1 24 (by decide) (by decide)]]; iexact HS
+  · rw [show y 11 = 0x4000eb28#64 by rw [← hy]; sl_simp]; iexact Hrb
+  iintro %os1 %x2 %hc2 H6 Hos He - - Hres
+  ihave Hs := (mt_top hsl 6 (by unfold mtW; omega)).2 $$ [Hs H6]
+  · iframe Hs; iapply slots_mv (by rw [hy2]; rfl) $$ H6
+  rw [show y 1 &&& 18446744073709551614#64 = 0x4000028c#64 by rw [← hy]; sl_simp]
+  have hx2' : ∀ j, j ∉ callerSaved → x2 j = y j := hc2
+  sl_step Hc
+  sl_regs w hw
+  have hw0 : w 0 = 0 := by rw [← hw]; sl_simp; rw [hx2' 0 (by decide), hy0]
+  have hw2 : w 2 = sp := by rw [← hw]; sl_simp; rw [hx2' 2 (by decide), hy2]
+  have hw3 : w 3 = gpAddr := by rw [← hw]; sl_simp; rw [hx2' 3 (by decide), hy3]
+  have hw24 : w 24 = x 24 := by rw [← hw]; sl_simp; rw [hx2' 24 (by decide), hy24]
+  have hw10 : w 10 = x2 10 := by rw [← hw]; sl_simp
+  have hw9 : w 9 = x2 10 := by rw [← hw]; sl_simp
+  sl_step Hc
+  sl_cases h0
+  · icases Hres with (⟨%⟨hv, hos⟩, -⟩ | ⟨%fd, %⟨hv, -⟩, -⟩)
+    · subst hos
+      iapply mt_perrT hsp hsl (y := w) (fn := fn) (os := os1) hw0 hw2 hw3 hfn $$ HC HE [] HΦ1 Hs
+        [Hos HSt He HA HH Hbn Hd Hsd]
+      · rw [hw24]; iexact HS
+      · unfold rtW; iframe
+    · exfalso; rw [hw10, hv] at h0; exact absurd h0 (by decide)
+  icases Hres with (⟨%⟨hv, -⟩, -⟩ | ⟨%fd, %⟨hv, hop⟩, HF⟩)
+  · exfalso; rw [hw10, hv] at h0; exact h0 rfl
+  have hn0 : ¬ OutFd os fd := fun ⟨_, hs⟩ => by rw [hop.2] at hs; cases hs
+  ihave HSt := stdStreams_only hop.1.1 hn0 $$ HSt
+  -- fseek(fp, 0, SEEK_END)
+  ihave ⟨Hs, H10⟩ := (mt_top hsl 10 (by unfold mtW; omega)).1 $$ Hs
+  sl_step Hc; sl_step Hc; sl_step Hc
+  sl_regs v hv'
+  have hv2 : v 2 = sp := by rw [← hv']; sl_simp; exact hw2
+  have hv0 : v 0 = 0 := by rw [← hv']; sl_simp; try exact hw0
+  have hv3 : v 3 = gpAddr := by rw [← hv']; sl_simp; exact hw3
+  have hv24 : v 24 = x 24 := by rw [← hv']; sl_simp; exact hw24
+  have hv9 : v 9 = fopenSlot := by rw [← hv']; sl_simp; rw [hw9, hv]
+  have hv10 : v 10 = fopenSlot := by rw [← hv']; sl_simp; rw [hw10, hv]
+  iapply fseek_spec (x := v) hv0 (by rw [hv2]; exact hsp) hv3 hop.1.2 $$ Hc [H10] Hos He [HF]
+  · iapply slots_mv (by rw [hv2]; rfl) $$ H10
+  · rw [hv10]; iexact HF
+  iintro %os2 %x3 %⟨hc3, hsk2⟩ H10 Hos He HF
+  ihave HSt := stdStreams_only hsk2.1 hop.1.2.notOut $$ HSt
+  ihave Hs := (mt_top hsl 10 (by unfold mtW; omega)).2 $$ [Hs H10]
+  · iframe Hs; iapply slots_mv (by rw [hv2]; rfl) $$ H10
+  rw [show v 1 &&& 18446744073709551614#64 = 0x400002a0#64 by rw [← hv']; sl_simp]
+  have h30 : x3 0 = 0 := by rw [hc3 0 (by decide), hv0]
+  have h32 : x3 2 = sp := by rw [hc3 2 (by decide), hv2]
+  have h33 : x3 3 = gpAddr := by rw [hc3 3 (by decide), hv3]
+  have h324 : x3 24 = x 24 := by rw [hc3 24 (by decide), hv24]
+  have h39 : x3 9 = fopenSlot := by rw [hc3 9 (by decide), hv9]
+  sl_step Hc
+  sl_cases h1
+  · iapply mt_bigT hsp hsl (y := x3) (fn := fn) (os := os2) h30 h32 h33 (by rw [h324]; exact ha) hfn
+      $$ HC [] HΦ1 Hs [Hos HSt He HA HH Hbn Hd Hsd]
+    · rw [h324]; iexact HS
+    · unfold rtW; iframe
+  -- ftell(fp)
+  ihave ⟨Hs, H2⟩ := (mt_top hsl 2 (by unfold mtW; omega)).1 $$ Hs
+  sl_step Hc; sl_step Hc
+  sl_regs u hu
+  have hu2 : u 2 = sp := by rw [← hu]; sl_simp; exact h32
+  have hu0 : u 0 = 0 := by rw [← hu]; sl_simp; try exact h30
+  have hu3 : u 3 = gpAddr := by rw [← hu]; sl_simp; exact h33
+  have hu24 : u 24 = x 24 := by rw [← hu]; sl_simp; exact h324
+  have hu9 : u 9 = fopenSlot := by rw [← hu]; sl_simp; exact h39
+  have hu10 : u 10 = fopenSlot := by rw [← hu]; sl_simp; exact h39
+  iapply ftell_spec (x := u) hu0 (by rw [hu2]; exact hsp) hu3 hsk2.2 $$ Hc [H2] Hos He [HF]
+  · iapply slots_mv (by rw [hu2]; rfl) $$ H2
+  · rw [hu10, ← hv10]; iexact HF
+  iintro %os3 %x4 %⟨hc4, hsk3⟩ H2 Hos He HF
+  ihave HSt := stdStreams_only hsk3.1 hsk2.2.notOut $$ HSt
+  ihave Hs := (mt_top hsl 2 (by unfold mtW; omega)).2 $$ [Hs H2]
+  · iframe Hs; iapply slots_mv (by rw [hu2]; rfl) $$ H2
+  rw [show u 1 &&& 18446744073709551614#64 = 0x400002ac#64 by rw [← hu]; sl_simp]
+  sl_step Hc; sl_step Hc
+  sl_regs t ht
+  have ht0 : t 0 = 0 := by rw [← ht]; sl_simp; rw [hc4 0 (by decide), hu0]
+  have ht2 : t 2 = sp := by rw [← ht]; sl_simp; rw [hc4 2 (by decide), hu2]
+  have ht3 : t 3 = gpAddr := by rw [← ht]; sl_simp; rw [hc4 3 (by decide), hu3]
+  have ht24 : t 24 = x 24 := by rw [← ht]; sl_simp; rw [hc4 24 (by decide), hu24]
+  have ht9 : t 9 = fopenSlot := by rw [← ht]; sl_simp; rw [hc4 9 (by decide), hu9]
+  have ht8 : t 8 = t 10 := by rw [← ht]; sl_simp
+  have ht15 : t 15 = 0x40000000#64 := by rw [← ht]; sl_simp
+  sl_step Hc
+  sl_cases h2
+  · iapply mt_bigT hsp hsl (y := t) (fn := fn) (os := os3) ht0 ht2 ht3 (by rw [ht24]; exact ha) hfn
+      $$ HC [] HΦ1 Hs [Hos HSt He HA HH Hbn Hd Hsd]
+    · rw [ht24]; iexact HS
+    · unfold rtW; iframe
+  have hn : (t 8).toNat ≤ 0x40000000 := by
+    rw [ht8]; rw [ht15] at h2; simp [BitVec.lt_def] at h2; omega
+  -- fseek(fp, 0, SEEK_SET)
+  ihave ⟨Hs, H10⟩ := (mt_top hsl 10 (by unfold mtW; omega)).1 $$ Hs
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_regs q hq
+  have hq2 : q 2 = sp := by rw [← hq]; sl_simp; exact ht2
+  have hq0 : q 0 = 0 := by rw [← hq]; sl_simp; try exact ht0
+  have hq3 : q 3 = gpAddr := by rw [← hq]; sl_simp; exact ht3
+  have hq24 : q 24 = x 24 := by rw [← hq]; sl_simp; exact ht24
+  have hq9 : q 9 = fopenSlot := by rw [← hq]; sl_simp; exact ht9
+  have hq10 : q 10 = fopenSlot := by rw [← hq]; sl_simp; exact ht9
+  have hq8 : q 8 = t 8 := by rw [← hq]; sl_simp
+  iapply fseek_spec (x := q) hq0 (by rw [hq2]; exact hsp) hq3 hsk3.2 $$ Hc [H10] Hos He [HF]
+  · iapply slots_mv (by rw [hq2]; rfl) $$ H10
+  · rw [hq10, ← hu10]; iexact HF
+  iintro %os4 %x5 %⟨hc5, hsk4⟩ H10 Hos He HF
+  ihave HSt := stdStreams_only hsk4.1 hsk3.2.notOut $$ HSt
+  ihave Hs := (mt_top hsl 10 (by unfold mtW; omega)).2 $$ [Hs H10]
+  · iframe Hs; iapply slots_mv (by rw [hq2]; rfl) $$ H10
+  rw [show q 1 &&& 18446744073709551614#64 = 0x400002c8#64 by rw [← hq]; sl_simp]
+  have h50 : x5 0 = 0 := by rw [hc5 0 (by decide), hq0]
+  have h52 : x5 2 = sp := by rw [hc5 2 (by decide), hq2]
+  have h53 : x5 3 = gpAddr := by rw [hc5 3 (by decide), hq3]
+  have h524 : x5 24 = x 24 := by rw [hc5 24 (by decide), hq24]
+  have h59 : x5 9 = fopenSlot := by rw [hc5 9 (by decide), hq9]
+  have h58 : x5 8 = t 8 := by rw [hc5 8 (by decide), hq8]
+  sl_step Hc
+  sl_cases h3
+  · iapply mt_bigT hsp hsl (y := x5) (fn := fn) (os := os4) h50 h52 h53 (by rw [h524]; exact ha) hfn
+      $$ HC [] HΦ1 Hs [Hos HSt He HA HH Hbn Hd Hsd]
+    · rw [h524]; iexact HS
+    · unfold rtW; iframe
+  iapply mt_comp hsp hsl (x := x5) (os := os4) h50 h52 h53 (by rw [h58]; exact hn) hfn hob hsk4.2
+    $$ HV HP HC HΦ HE [] HO Hvs [HF] [Hos HSt He HA HH Hbn Hd Hsd] HG Hcp HJ Hcd Hs K
+  · rw [h524]; iexact HS
+  · rw [h59, ← hq10]; iexact HF
+  · unfold rtW; iframe
 
 end tail
 
