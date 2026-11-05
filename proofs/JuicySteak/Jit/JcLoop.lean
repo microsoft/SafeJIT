@@ -123,6 +123,96 @@ theorem genStub_exec' (pc : Nat) (i : JIn) (t : JS) (hg : t.guards ≠ []) :
   simp only [genStub, stubTail, exec_bind, exec_get, exec_read, exec_jumpFwd, ne_eq, this, not_false_eq_true,
     if_true]
 
+/-- `pc_map` after `clearPcMap a n`. -/
+def clrL : Nat → Nat → List Int → List Int
+  | _, 0, P => P
+  | a, n + 1, P => clrL (a + 1) n (P.set a (-1))
+
+theorem exec_clearPcMap (a n : Nat) (i : JIn) (s : JS) :
+    exec (clearPcMap a n) i s = ((), { s with pcMap := clrL a n s.pcMap }) := by
+  induction n generalizing a s with
+  | zero => rfl
+  | succ n ih => simp only [clearPcMap, exec_bind, exec_setPcMap, ih]; rfl
+
+theorem clrL_length (a n : Nat) (P : List Int) : (clrL a n P).length = P.length := by
+  induction n generalizing a P with
+  | zero => rfl
+  | succ n ih => simp [clrL, ih]
+
+/-- The registers at the loop head `4000694c` (about to compile the instruction at `pc`). -/
+structure JcH (x y : Nat → BitVec 64) (S fp : Addr) (pc : Nat) : Prop where
+  r0 : y 0 = 0
+  r2 : y 2 = S
+  r3 : y 3 = gpAddr
+  r8 : y 8 = fp
+  r20 : y 20 = 0x4000fa20#64
+  r21 : y 21 = fbMask
+  r22 : y 22 = 41#64
+  r25 : y 25 = BitVec.ofNat 64 pc
+  r26 : y 26 = 18446744073709551615#64
+  ro : ∀ j, j ∉ callerSaved → j ∉ jcSaved → y j = x j
+
+def jhFree : List Nat := [1, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 23, 24, 27, 28, 29, 30, 31]
+
+theorem JcH.upd {x y : Nat → BitVec 64} {S fp : Addr} {pc : Nat} (h : JcH x y S fp pc) {r : Nat}
+    (v : BitVec 64) (hr : r ∈ jhFree) : JcH x (updX y r v) S fp pc := by
+  have hn : ∀ j ∈ [0, 2, 3, 8, 20, 21, 22, 25, 26], j ≠ r :=
+    (show ∀ r ∈ jhFree, ∀ j ∈ [0, 2, 3, 8, 20, 21, 22, 25, 26], j ≠ r by decide) r hr
+  have e : ∀ j ∈ [0, 2, 3, 8, 20, 21, 22, 25, 26], updX y r v j = y j := fun j hj => by
+    simp [updX, hn j hj]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [e 0 (by decide)]; exact h.r0
+  · rw [e 2 (by decide)]; exact h.r2
+  · rw [e 3 (by decide)]; exact h.r3
+  · rw [e 8 (by decide)]; exact h.r8
+  · rw [e 20 (by decide)]; exact h.r20
+  · rw [e 21 (by decide)]; exact h.r21
+  · rw [e 22 (by decide)]; exact h.r22
+  · rw [e 25 (by decide)]; exact h.r25
+  · rw [e 26 (by decide)]; exact h.r26
+  · intro j h1 h2
+    have : j ≠ r := by
+      rintro rfl
+      rcases (show ∀ r ∈ jhFree, r ∈ callerSaved ∨ r ∈ jcSaved by decide) j hr with h | h <;> contradiction
+    simp [updX, this]; exact h.ro j h1 h2
+
+theorem JcH.setpc {x y : Nat → BitVec 64} {S fp : Addr} {pc : Nat} (h : JcH x y S fp pc) (n : Nat) :
+    JcH x (updX y 25 (BitVec.ofNat 64 n)) S fp n := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [updX]
+  all_goals first
+    | exact h.r0 | exact h.r2 | exact h.r3 | exact h.r8 | exact h.r20 | exact h.r21 | exact h.r22
+    | exact h.r26 | skip
+  intro j h1 h2
+  have : j ≠ 25 := by rintro rfl; exact h2 (by decide)
+  simp [this]; exact h.ro j h1 h2
+
+theorem JcH.agree {x y y' : Nat → BitVec 64} {S fp : Addr} {pc : Nat} (h : JcH x y S fp pc) {r : Nat}
+    (hr : r ∈ jhFree) (e : ∀ j, j ≠ r → y' j = y j) : JcH x y' S fp pc := by
+  have : y' = updX y r (y' r) := funext fun j => by
+    by_cases hj : j = r
+    · subst hj; have : j ≠ 0 := by rintro rfl; exact absurd hr (by decide)
+      simp [updX, this]
+    · simp [updX, hj, e j hj]
+  rw [this]; exact h.upd _ hr
+
+theorem JcH.clob {x y y' : Nat → BitVec 64} {S fp : Addr} {pc : Nat} (h : JcH x y S fp pc)
+    (hc : Clobbers y y' callerSaved) : JcH x y' S fp pc :=
+  ⟨by rw [hc 0 (by decide)]; exact h.r0, by rw [hc 2 (by decide)]; exact h.r2,
+   by rw [hc 3 (by decide)]; exact h.r3, by rw [hc 8 (by decide)]; exact h.r8,
+   by rw [hc 20 (by decide)]; exact h.r20, by rw [hc 21 (by decide)]; exact h.r21,
+   by rw [hc 22 (by decide)]; exact h.r22, by rw [hc 25 (by decide)]; exact h.r25,
+   by rw [hc 26 (by decide)]; exact h.r26, fun j h1 h2 => by rw [hc j h1]; exact h.ro j h1 h2⟩
+
+theorem JcQ.toH {x y : Nat → BitVec 64} {S fp : Addr} {pc nx : Nat} (h : JcQ x y S fp pc nx) :
+    JcH x (updX y 25 (BitVec.ofNat 64 nx)) S fp nx :=
+  ⟨by simp [updX, h.r0], by simp [updX, h.r2], by simp [updX, h.r3], by simp [updX, h.r8],
+   by simp [updX, h.r20], by simp [updX, h.r21], by simp [updX, h.r22], by simp [updX],
+   by simp [updX, h.r26], fun j h1 h2 => by
+     have : j ≠ 25 := by rintro rfl; simp [jcSaved] at h2
+     simp [updX, this]; exact h.ro j h1 h2⟩
+
+macro "jch" : tactic => `(tactic| (repeat (apply JcH.upd <;> try decide)))
+
 variable [G : JuicyGS]
 
 theorem gbW_ng {os : OS} {j fp sp : Addr} {dq : DFrac} {s : JS} :
@@ -534,5 +624,174 @@ theorem jc_stub {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (by rw [a1, l1]; omega) (by rw [a1, l1]; omega) (by rw [a4, ← ht1]; exact hde) hS hpm hfp
     $$ Hc HR HΦ Hfn HW
   unfold jcW; iexact K
+
+theorem code_upd0 (ws : List W) (b : Addr) (i : Nat) (hi : i < ws.length) :
+    bytesAt b rwPerm (codeBytes ws) ⊢
+      ptsN (b + BitVec.ofNat 64 (4 * i)) (.own 1) rwPerm 4 ws[i] ∗
+      (∀ w : W, ptsN (b + BitVec.ofNat 64 (4 * i)) (.own 1) rwPerm 4 w -∗
+        bytesAt b rwPerm (codeBytes (ws.set i w))) := by
+  have := code_upd ws [] b i hi
+  simp only [List.append_nil] at this
+  exact this
+
+set_option maxHeartbeats 8000000 in
+/-- The loop at `40006a60` storing `-1` into `pc_map[j..e-1]`. -/
+theorem pcm_loop {f : Nat → BitVec 64} {Φ : Byte → IP} (p : Addr) (e : Nat)
+    (hp : p.toNat + 4 * e < 2 ^ 64) (hpa : p.toNat % 16 = 0) :
+    ∀ (m j : Nat) (y : Nat → BitVec 64) (P : List Int), j + m + 1 = e → e ≤ P.length →
+      y 15 = p + BitVec.ofNat 64 (4 * j) → y 14 = p + BitVec.ofNat 64 (4 * e) →
+      y 26 = 18446744073709551615#64 →
+      ⊢ textCode -∗ bytesAt p rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
+        (∀ y', ⌜∀ r, r ≠ 15 → y' r = y r⌝ -∗
+          bytesAt p rwPerm (codeBytes ((clrL j (m + 1) P).map (BitVec.ofInt 32))) -∗
+          WP (AExpr.run ⟨0x40006a6c#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨0x40006a60#64, y, f⟩) {{ Φ }} := by
+  intro m
+  induction m with
+  | zero =>
+    intro j y P hj hP h15 h14 h26
+    iintro #Hc HB K
+    ihave ⟨Hw, HB⟩ := code_upd0 _ p j (by simp; omega) $$ HB
+    sl_step Hc with Hw
+    all_goals try (rw [h15]; bv_omega)
+    sl_step Hc
+    sl_step Hc
+    sl_cases c
+    · exfalso; apply c; rw [h14]; simp [updX, h15]; rw [← hj]; bv_omega
+    iapply K $$ %_ %(fun r hr => by simp [updX, hr])
+    ispecialize HB $$ Hw
+    rw [h26, show BitVec.extractLsb' 0 32 (18446744073709551615#64) = BitVec.ofInt 32 (-1) from rfl,
+      ← List.map_set, show clrL j (0 + 1) P = P.set j (-1) from rfl]
+    iexact HB
+  | succ m ih =>
+    intro j y P hj hP h15 h14 h26
+    iintro #Hc HB K
+    ihave ⟨Hw, HB⟩ := code_upd0 _ p j (by simp; omega) $$ HB
+    sl_step Hc with Hw
+    all_goals try (rw [h15]; bv_omega)
+    sl_step Hc
+    sl_step Hc
+    sl_cases c
+    · ispecialize HB $$ Hw
+      rw [h26, show BitVec.extractLsb' 0 32 (18446744073709551615#64) = BitVec.ofInt 32 (-1) from rfl,
+        ← List.map_set, show clrL j (m + 1 + 1) P = clrL (j + 1) (m + 1) (P.set j (-1)) from rfl]
+      iapply ih (j + 1) _ (P.set j (-1)) (by omega) (by simp; omega)
+        (by simp [updX, h15]; bv_omega) (by simp [updX, h14]) (by simp [updX, h26]) $$ Hc HB
+      iintro %y' %hy' HB
+      iapply K $$ %y' %(fun r hr => by rw [hy' r hr]; simp [updX, hr])
+      iexact HB
+    · exfalso; apply c; rw [h14]; simp [updX, h15]; bv_omega
+
+set_option maxHeartbeats 8000000 in
+/-- `40006a70`: the loop test, `pc < fn->len`. -/
+theorem jc_test {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} {fi : FnInfo} {pc : Nat}
+    (h : JcH x y S fp pc) (hpc : pc < 2 ^ 31) (hfp : fp.toNat % 16 = 0) :
+    ⊢ textCode -∗ □ fnRo fp fi -∗
+      (∀ y', ⌜JcH x y' S fp pc⌝ -∗
+        WP (AExpr.run ⟨if pc < fi.fc.len then 0x4000694c#64 else 0x40006a78#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40006a70#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #Hfn K
+  ihave %hpure := fnRo_pure $$ Hfn
+  have hlen := hpure.1.2.1
+  ihave #Hl := fnRo_len $$ Hfn
+  sl_step Hc with Hl
+  all_goals try (rw [h.r8]; done)
+  all_goals try (rw [h.r8]; bv_omega)
+  sl_step Hc
+  have g1 : JcH x (updX y 15 (BitVec.ofNat 64 fi.fc.len)) S fp pc := by jch; exact h
+  rw [h.r25, sext_ofNat (show fi.fc.len < 2 ^ 31 by omega), slt_ofNat64 (by omega) (by omega)]
+  sl_cases c
+  · have c' : pc < fi.fc.len := by simpa using c
+    rw [if_pos c'] at *
+    iapply K $$ %_ %g1
+  · have c' : ¬ pc < fi.fc.len := by simpa using c
+    rw [if_neg c'] at *
+    iapply K $$ %_ %g1
+
+theorem gbW_pm {os : OS} {j fp sp : Addr} {dq : DFrac} {s : JS} {P : List Int} :
+    gbW os j fp dq sp s ⊢ gbW os j fp dq sp { s with pcMap := P } := .rfl
+
+set_option maxHeartbeats 16000000 in
+/-- `40006a28`: the end of an iteration, `pc_map[pc+1..nx-1] = -1`, then the loop test at `nx`. -/
+theorem jc_end {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {i : JIn} {S fp fbp : Addr}
+    {fb : List Byte} {fi : FnInfo} {pc nx : Nat} {t : JS}
+    (h : JcQ x y S fp pc nx) (hpn : pc < nx) (hnl : nx ≤ t.pcMap.length) (hnx : nx < 2 ^ 16)
+    (hS : S.toNat % 16 = 0) (hfp : fp.toNat % 16 = 0) :
+    ⊢ textCode -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb t -∗
+      (∀ y', ⌜JcH x y' S fp nx⌝ -∗ jcW os S fp fbp fb (exec (clearPcMap (pc + 1) (nx - pc - 1)) i t).2 -∗
+        WP (AExpr.run ⟨if nx < fi.fc.len then 0x4000694c#64 else 0x40006a78#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40006a28#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #Hfn HW K
+  rw [exec_clearPcMap]
+  unfold jcW jcX jPcMap mblock
+  icases HW with ⟨HG, Hsl, Hsp, ⟨%p, Hpp, %hm, Hm1, Hm2, HB⟩, HDE, Hfb⟩
+  sl_step Hc
+  sl_step Hc
+  rw [h.r25, addiw_p1 (by omega), h.r18, slt_ofNat64 (by omega) (by omega)]
+  sl_cases c
+  · have c' : nx = pc + 1 := by simp at c; omega
+    sl_step Hc
+    have g0 : JcH x (updX (updX y 15 (BitVec.ofNat 64 (pc + 1))) 25 (y 18)) S fp nx := by
+      rw [h.r18]; exact (h.upd _ (by decide)).toH
+    iapply jc_test (fi := fi) (pc := nx) g0 (by omega) hfp $$ Hc Hfn
+    iintro %y' %h' 
+    iapply K $$ %y' %h'
+    rw [show nx - pc - 1 = 0 by omega, show clrL (pc + 1) 0 t.pcMap = t.pcMap from rfl]
+    isplitl [HG]
+    · iapply gbW_pm; iexact HG
+    iframe Hsl Hsp HDE Hfb
+    iexists p; iframe Hpp Hm1 Hm2 HB
+    ipureintro; exact hm
+  · have c' : pc + 1 < nx := by simp at c; omega
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc with Hpp
+    all_goals try (rw [h.r2]; bv_omega)
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_regs y1 hy1
+    have g1 : JcH x y1 S fp pc := by
+      subst hy1; jch; exact ⟨h.r0, h.r2, h.r3, h.r8, h.r20, h.r21, h.r22, h.r25, h.r26, h.ro⟩
+    have hl4 := codeBytes_length (t.pcMap.map (BitVec.ofInt 32))
+    simp only [List.length_map] at hl4
+    iapply pcm_loop (f := f) (Φ := Φ) p nx (by omega) hm.1 (nx - pc - 2) (pc + 1) y1 t.pcMap (by omega) hnl
+      (by subst hy1; simp [updX, h.r9]; bv_omega)
+      (by
+        subst hy1; simp [updX, h.r25, h.r18, h.r0]
+        have e4 : BitVec.ofNat 64 (4 * nx) = BitVec.ofNat 64 nx <<< 2 := by
+          apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
+        have ha : (BitVec.ofNat 64 pc).toNat = pc := by simp; omega
+        have hb : (BitVec.ofNat 64 nx).toNat = nx := by simp; omega
+        rw [e4]
+        generalize BitVec.ofNat 64 pc = a at ha ⊢
+        generalize BitVec.ofNat 64 nx = b at hb ⊢
+        have : a + 1#64 < b := by bv_omega
+        have : b < 65536#64 := by bv_omega
+        bv_decide)
+      (by subst hy1; simp [updX, h.r26]) $$ Hc HB
+    iintro %y2 %hy2 HB
+    sl_step Hc
+    have g2 : JcH x (updX y2 25 (y2 18)) S fp nx := by
+      have e18 : y2 18 = BitVec.ofNat 64 nx := by
+        rw [hy2 18 (by decide), ← h.r18]; subst hy1; simp [updX]
+      rw [e18]; exact (g1.agree (by decide) hy2).setpc nx
+    iapply jc_test (fi := fi) (pc := nx) g2 (by omega) hfp $$ Hc Hfn
+    iintro %y' %h'
+    iapply K $$ %y' %h'
+    rw [show nx - pc - 2 + 1 = nx - pc - 1 by omega] at *
+    ihave HG := gbW_pm (P := clrL (pc + 1) (nx - pc - 1) t.pcMap) $$ HG
+    iframe HG Hsl Hsp HDE Hfb
+    iexists p; simp only [clrL_length]; iframe Hpp Hm1 Hm2
+    isplitr
+    · ipureintro; refine ⟨hm.1, hm.2.1, hm.2.2.1, ?_⟩
+      rw [codeBytes_length]; simp [clrL_length]
+    iexact HB
 
 end JuicySteak.Jit
