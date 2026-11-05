@@ -89,6 +89,7 @@ import JuicySteak.Sep.Vfprintf
 import JuicySteak.Sep.Snprintf
 import JuicySteak.Sep.Perror
 import JuicySteak.Sep.Main
+import JuicySteak.Sep.MainTail
 import JuicySteak.Sep.StrtodTail
 import JuicySteak.Sep.Strtod
 import JuicySteak.Sep.Runtime
