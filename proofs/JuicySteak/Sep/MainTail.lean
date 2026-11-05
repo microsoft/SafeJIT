@@ -229,6 +229,36 @@ abbrev mtK (sp : Addr) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜x' 0 = 0 ∧ x' 2 = sp ∧ x' 3 = gpAddr⌝ -∗
     slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtWorld -∗ WP (AExpr.run ⟨0x40000328#64, x', f'⟩) {{ Φ }})
 
+/-- `opt`'s padding and debugging flags, all zero. -/
+def optRest : IP := iprop(bytesAt 0x40013151#64 rwPerm [0, 0, 0] ∗ bytesAt 0x4001315c#64 rwPerm [0, 0, 0, 0])
+
+/-- The bytes of `opt`. -/
+def optOb (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) : List Byte :=
+  bytesOf 1 b ++ ([0, 0, 0] ++ (bytesOf 4 thr ++ (bytesOf 4 md ++ [0, 0, 0, 0])))
+
+omit G in
+theorem optOb_ok (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) :
+    (optOb b thr md).length = 16 ∧ (optOb b thr md).getD 12 0 = 0 ∧ (optOb b thr md).getD 13 0 = 0 ∧
+      (optOb b thr md).getD 14 0 = 0 := by
+  simp [optOb, bytesOf]
+
+omit HG in
+theorem opt_bytes {b : BitVec (8 * 1)} {thr md : BitVec (8 * 4)} :
+    ⊢ ptsN optA (.own 1) rwPerm 1 b -∗ ptsN 0x40013154#64 (.own 1) rwPerm 4 thr -∗
+      ptsN 0x40013158#64 (.own 1) rwPerm 4 md -∗ optRest -∗ bytesAt optA rwPerm (optOb b thr md) := by
+  unfold optRest optOb
+  simp only [ptsN_eq_bytes]
+  iintro Hb Ht Hm ⟨H1, H2⟩
+  iapply (bytesQ_append _ _ _).2; isplitl [Hb]; · iexact Hb
+  rw [show optA + BitVec.ofNat 64 (bytesOf 1 b).length = 0x40013151#64 by simp; rfl]
+  iapply (bytesQ_append _ _ _).2; isplitl [H1]; · iexact H1
+  rw [show (0x40013151#64 : Addr) + BitVec.ofNat 64 [(0 : Byte), 0, 0].length = 0x40013154#64 by rfl]
+  iapply (bytesQ_append _ _ _).2; isplitl [Ht]; · iexact Ht
+  rw [show (0x40013154#64 : Addr) + BitVec.ofNat 64 (bytesOf 4 thr).length = 0x40013158#64 by simp]
+  iapply (bytesQ_append _ _ _).2; isplitl [Hm]; · iexact Hm
+  rw [show (0x40013158#64 : Addr) + BitVec.ofNat 64 (bytesOf 4 md).length = 0x4001315c#64 by simp]
+  iexact H2
+
 section tail
 variable {sp : Addr} {Φ : Byte → IP} (hsp : sp.toNat % 16 = 0) (hsl : 8 * mtW ≤ sp.toNat)
 
@@ -654,6 +684,68 @@ theorem mt_open {x f : Nat → BitVec 64} {pm : Perm} {ob fn : List Byte} {fd0 a
   · rw [h524]; iexact HS
   · rw [h59, ← hq10]; iexact HF
   · unfold rtW; iframe
+
+include hsp hsl in
+set_option maxHeartbeats 16000000 in
+/-- After the option loop (`40000264`): `usage` without a script, else open it. -/
+theorem mt_entry {y f : Nat → BitVec 64} {pm : Perm} {av : Addr} {fd0 af0 : BitVec 32} {pos0 : Nat}
+    (hav : av.toNat % 8 = 0) (hst : MLSt sp av y) :
+    ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗ □ argvHd av -∗ □ fileArg (y 24) -∗
+      optSt -∗ optRest -∗ vmVars -∗ fileAt fopenSlot fd0 0 af0 pos0 -∗ rtWorld -∗ globalsInv -∗ cpVars -∗
+      joinSt 0 -∗ cdIs 0 -∗ slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ mtK sp Φ -∗
+      WP (AExpr.run ⟨0x40000264#64, y, f⟩) {{ Φ }} := by
+  unfold fileArg
+  iintro #HV #HP #HC #HΦ #HE #HH #HF Ho Hr Hvv Hfo HW HG Hcp HJ Hcd Hs K
+  ihave #Hc := rtCtx_text $$ HC
+  ihave ⟨%hpm, #HFm, #HR, #HI⟩ := rtCtx_open $$ HC
+  ihave ⟨%b, %thr, %md, Hb, Ht, Hm⟩ := optSt_open $$ Ho
+  icases HF with (%h0 | ⟨%fn, %⟨ha, hfn⟩, #HS⟩)
+  · ihave HΦ2 : □ Φ 2 $$ []
+    · imodintro; iapply HΦ
+    icases HΦ2 with #HΦ2
+    ihave ⟨%p, %s, #Hp, #H0⟩ := argvHd_open $$ HH
+    have h26 := hst.s10
+    sl_step Hc
+    sl_cases hbr
+    · sl_step Hc with Hp
+      sl_step Hc
+      sl_regs z hz
+      have hz2 : z 2 = sp := by rw [← hz]; sl_simp; exact hst.sp
+      ihave ⟨-, H168⟩ := (mt_top hsl 168 (by unfold mtW; omega)).1 $$ Hs
+      iapply usage_spec (x := z) (s := s) (pa := rwPerm) (by subst hz; sl_simp; exact hst.x0)
+        (by subst hz; sl_simp; exact hst.gp) (by rw [hz2]; exact hsp) (by rw [hz2]; unfold mtW at hsl; omega)
+        hpm rfl $$ Hc HFm HI [] [H168] Ht Hm HW HΦ2
+      · rw [show z 10 = p by subst hz; sl_simp]; iexact H0
+      · iapply slots_mv (by rw [hz2]; rfl) $$ H168
+    · exfalso; exact hbr (by rw [h0, hst.x0])
+  · sl_step Hc
+    sl_cases hbr
+    · exfalso; exact ha (by rw [hbr, hst.x0])
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc with Hb
+    ihave Hob := opt_bytes $$ Hb Ht Hm Hr
+    imod bytesQ_persist _ _ _ $$ Hob with #Hob
+    sl_step Hc
+    sl_cases hb
+    · sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      sl_cases h1
+      · sl_regs w hw
+        iapply mt_open hsp hsl (x := w) (fn := fn) (ob := optOb b thr md) (by subst hw; sl_simp; exact hst.x0)
+          (by subst hw; sl_simp; exact hst.sp) (by subst hw; sl_simp; exact hst.gp)
+          (by subst hw; sl_simp; exact ha) hfn (optOb_ok _ _ _) $$ HV HP HC HΦ HE [] [] Hvv Hfo HW HG Hcp HJ Hcd Hs K
+        · rw [show w 24 = y 24 by subst hw; sl_simp]; iexact HS
+        · iexact Hob
+      · exfalso; apply h1; rw [hst.x0]; decide
+    · sl_regs w hw
+      iapply mt_open hsp hsl (x := w) (fn := fn) (ob := optOb b thr md) (by subst hw; sl_simp; exact hst.x0)
+        (by subst hw; sl_simp; exact hst.sp) (by subst hw; sl_simp; exact hst.gp)
+        (by subst hw; sl_simp; exact ha) hfn (optOb_ok _ _ _) $$ HV HP HC HΦ HE [] [] Hvv Hfo HW HG Hcp HJ Hcd Hs K
+      · rw [show w 24 = y 24 by subst hw; sl_simp]; iexact HS
+      · iexact Hob
 
 end tail
 
