@@ -193,3 +193,4 @@ import JuicySteak.Jit.JcHead
 import JuicySteak.Jit.JcDisp
 import JuicySteak.Jit.JcCase
 import JuicySteak.Jit.JcStep
+import JuicySteak.Jit.JcIter
