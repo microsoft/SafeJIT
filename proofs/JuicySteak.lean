@@ -180,3 +180,4 @@ import JuicySteak.Jit.JcOps
 import JuicySteak.Jit.JcBinop
 import JuicySteak.Jit.JcUnop
 import JuicySteak.Jit.JcUnopI
+import JuicySteak.Jit.JcRet
