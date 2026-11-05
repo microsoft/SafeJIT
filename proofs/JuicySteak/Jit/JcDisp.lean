@@ -109,17 +109,18 @@ set_option maxHeartbeats 16000000 in
 /-- `400069bc`: the dispatch on `op` via the jump tables; ops collecting feedback without any feedback
 deopt unconditionally (`400069f4`). -/
 theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc op d : Nat}
+    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc op d : Nat} {Rf : IP}
     (h : JcA x y S fp fi.codeP pc op d) (hfc : i.fc = fi.fc) (hfb : i.fb = fb) (hop : fi.fc.byte pc = op)
     (hop42 : op < 42) (hpfb : pc < fb.length) (hg : s.guards = []) (hl : s.buf.length + 1 < 2 ^ 28)
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jTbl S -∗ jcW os S fp fi.fbP fb s -∗
-      (jTbl S -∗ jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s)) -∗
-      (⌜¬(collectsFeedback op ∧ fbAt i pc = 0)⌝ -∗ ∀ y', ⌜JcR x y' S fp fi.codeP pc op d⌝ -∗ jTbl S -∗
-        jcW os S fp fi.fbP fb s -∗ (jTbl S -∗ jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s)) -∗
+    ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jTbl S -∗ Rf -∗ jcW os S fp fi.fbP fb s -∗
+      (jTbl S -∗ Rf -∗ jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s)) -∗
+      (⌜¬(collectsFeedback op ∧ fbAt i pc = 0)⌝ -∗ ∀ y', ⌜JcR x y' S fp fi.codeP pc op d⌝ -∗ jTbl S -∗ Rf -∗
+        jcW os S fp fi.fbP fb s -∗
+        (jTbl S -∗ Rf -∗ jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s)) -∗
         WP (AExpr.run ⟨(jcJT op).setWidth 64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨0x400069bc#64, y, f⟩) {{ Φ }} := by
-  iintro #Hc #HR #HI #HΦ #Hfn HT HW K Kc
+  iintro #Hc #HR #HI #HΦ #Hfn HT HRf HW K Kc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -154,7 +155,7 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
               r28 := by simp [updX, h.r28]
               r11 := by simp [updX, h.r11]
               r15 := by simp [updX, h.r11, g.r25, BitVec.ofNat_add] }
-    iapply Kc $$ %(by simp [hcf]) %y1 %gR [H8 H16] HW K
+    iapply Kc $$ %(by simp [hcf]) %y1 %gR [H8 H16] HRf HW K
     iframe H8 H16
   · have hcf : collectsFeedback op = true := by
       have := fbm_bit op hop42; rw [← h.r24, ← g.r21] at this
@@ -241,7 +242,7 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         ihave Hn := ptsN_mv (b := S + 32 + 312#64) (by bv_omega) $$ Hn
         ihave Hg0 := ptsN_mv (b := S + 32 + 56#64) (by bv_omega) $$ Hg0
         ihave HG := HGk $$ %s.buf.length %(s.nguardsTotal + 1) Hlen Hg0 Ht Hn
-        ispecialize K $$ HT
+        ispecialize K $$ HT HRf
         simp only [jcK, List.length_singleton, Nat.one_ne_zero, if_false]
         iapply K $$ %y4 %gP
         unfold jcW jcX
@@ -274,7 +275,7 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
                 r28 := by simp [updX, h.r28]
                 r11 := by simp [updX, h.r11]
                 r15 := by simp [updX, h.r11, g.r25, BitVec.ofNat_add] }
-      iapply Kc $$ %(by simp [hfz]) %y1 %gR [H8 H16] [HG Hsl Hsp HPM HDE Hfb] K
+      iapply Kc $$ %(by simp [hfz]) %y1 %gR [H8 H16] HRf [HG Hsl Hsp HPM HDE Hfb] K
       · iframe H8 H16
       iframe HG Hsl Hsp HPM HDE Hfb
 

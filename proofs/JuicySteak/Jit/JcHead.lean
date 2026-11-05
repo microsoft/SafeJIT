@@ -159,20 +159,20 @@ set_option maxHeartbeats 16000000 in
 only clear their `pc_map` entries; the others (after resetting the types at jump targets) go to the
 dispatch on the opcode. -/
 theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn}
-    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc : Nat} {t : JS}
+    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc : Nat} {t : JS} {Rf : IP}
     (h : JcH x y S fp pc) (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hbl : t.buf.length < 2 ^ 28) (hpc : pc < fi.fc.len) (hwk : fi.fc.Walk pc)
     (hpl : t.pcMap.length = fi.fc.len) (hT : TL i t)
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ roImg pm -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb t -∗
-      (⌜fi.fc.depthAt pc < 0⌝ -∗ ∀ y', ⌜JcH x y' S fp (pc + opSize (fi.fc.byte pc))⌝ -∗
+    ⊢ textCode -∗ □ roImg pm -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb t -∗ Rf -∗
+      (⌜fi.fc.depthAt pc < 0⌝ -∗ ∀ y', ⌜JcH x y' S fp (pc + opSize (fi.fc.byte pc))⌝ -∗ Rf -∗
         jcW os S fp fi.fbP fb (exec (clearPcMap (pc + 1) (opSize (fi.fc.byte pc) - 1)) i
           { t with pcMap := t.pcMap.set pc (-1) }).2 -∗
         WP (AExpr.run ⟨if pc + opSize (fi.fc.byte pc) < fi.fc.len then 0x4000694c#64 else 0x40006a78#64, y', f⟩)
           {{ Φ }}) -∗
-      (⌜0 ≤ fi.fc.depthAt pc⌝ -∗ ∀ y', ⌜JcA x y' S fp fi.codeP pc (fi.fc.byte pc) (fi.fc.depthAt pc).toNat⌝ -∗
+      (⌜0 ≤ fi.fc.depthAt pc⌝ -∗ ∀ y', ⌜JcA x y' S fp fi.codeP pc (fi.fc.byte pc) (fi.fc.depthAt pc).toNat⌝ -∗ Rf -∗
         jcW os S fp fi.fbP fb (preInsn pc i t) -∗ WP (AExpr.run ⟨0x400069bc#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨0x4000694c#64, y, f⟩) {{ Φ }} := by
-  iintro #Hc #HI #Hfn HW K1 K2
+  iintro #Hc #HI #Hfn HW HRf K1 K2
   ihave %hpure := fnRo_pure $$ Hfn
   obtain ⟨hwf, htl, hW⟩ := hpure
   obtain ⟨hop, hsz⟩ := hW pc hwk hpc
@@ -273,7 +273,7 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
           (fun j h1 h2 => by subst hy2; simp [updX, h1, h2])
       iapply jc_test (fi := fi) (pc := pc + opSize op) g2 (by omega) hfp $$ Hc Hfn
       iintro %y' %h'
-      iapply K1 $$ %hneg %y' %h'
+      iapply K1 $$ %hneg %y' %h' HRf
       rw [exec_clearPcMap, hs1, show clrL (pc + 1) (1 - 1) (t.pcMap.set pc (-1)) = t.pcMap.set pc (-1) from rfl]
       isplitl [HG]
       · iapply gbW_pm (s := t); iexact HG
@@ -310,7 +310,7 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
           (fun j h1 h2 => by subst hy5; simp [updX, h2])
       iapply jc_test (fi := fi) (pc := pc + opSize op) g2 (by omega) hfp $$ Hc Hfn
       iintro %y' %h'
-      iapply K1 $$ %hneg %y' %h'
+      iapply K1 $$ %hneg %y' %h' HRf
       rw [exec_clearPcMap, show opArgBytes op - 1 + 1 = opSize op - 1 by omega]
       isplitl [HG]
       · iapply gbW_pm (s := t); iexact HG
@@ -431,7 +431,7 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
                   r28 := by simp [updX, e28]
                   r11 := by simp [updX] }
         rw [preInsn_t (by rw [hti]; exact htn)]
-        iapply K2 $$ %hd %_ %gA
+        iapply K2 $$ %hd %_ %gA HRf
         simp only [faState, List.length_set] at *
         isplitl [HG]; · iapply (gbW_eqpm ?_); rotate_left; iexact HG; rfl
         isplitl [Hsl]; · iexact Hsl
@@ -483,7 +483,7 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
             r28 := by simp [updX, e28]
             r11 := by simp [updX, e11] }
         rw [preInsn_nt (by rw [hti]; exact htz)]
-        iapply K2 $$ %hd %_ %gA
+        iapply K2 $$ %hd %_ %gA HRf
         simp only [List.length_set] at *
         isplitl [HG]; · iexact HG
         isplitl [Hsl]; · iexact Hsl
