@@ -158,3 +158,4 @@ import JuicySteak.Jit.Put
 import JuicySteak.Jit.LiBin
 import JuicySteak.Jit.LdxBin
 import JuicySteak.Jit.PatchBin
+import JuicySteak.Jit.DeoptBin
