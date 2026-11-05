@@ -183,3 +183,4 @@ import JuicySteak.Jit.JcUnopI
 import JuicySteak.Jit.JcRet
 import JuicySteak.Jit.JcCall
 import JuicySteak.Jit.JcNew
+import JuicySteak.Jit.JcLen
