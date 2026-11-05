@@ -26,6 +26,26 @@ theorem exec_unIN' (k : Nat) (i : JIn) (s : JS) : (exec (unIN k) i s).2 =
       (exec (guardInt A0 (k : Int)) i s).2).2 := by
   simp only [unIN, exec_bind]
 
+theorem gb_facts (k : Nat) (i : JIn) (s : JS) (hnl : i.fc.nlocals ≤ 65535) :
+    (exec (guardBool A0 (k : Int)) i s).2.stype.length = s.stype.length ∧
+    (exec (guardBool A0 (k : Int)) i s).2.fix = s.fix ∧
+    (exec (guardBool A0 (k : Int)) i s).2.buf.length ≤ s.buf.length + 3 ∧
+    (exec (guardBool A0 (k : Int)) i s).2.pcMap = s.pcMap ∧
+    (exec (guardBool A0 (k : Int)) i s).2.deoptExit = s.deoptExit ∧
+    (exec (guardBool A0 (k : Int)) i s).2.epilogue = s.epilogue := by
+  refine ⟨?_, ?_, (guardBool_grows A0 k).le i s hnl, ?_⟩
+  · by_cases h : s.stype.getD k 0 = AT_BOOL
+    · rw [exec_guardBool_triv (by simpa using h)]
+    · rw [(guardBool_types h).1, List.length_set]
+  all_goals by_cases h : s.stype.getD k 0 = AT_BOOL
+  all_goals try (rw [exec_guardBool_triv (by simpa using h)]; try simp; done)
+  all_goals rw [exec_guardBool' k i s h]; unfold refineRes deoptRes; split <;> simp
+
+theorem exec_unB' (k : Nat) (i : JIn) (s : JS) : (exec (unB k) i s).2 =
+    (exec (storeStack A3 (k : Int) AT_BOOL) i (exec (put 0x154693#32) i (exec (guardBool A0 (k : Int)) i s).2).2).2 := by
+  simp only [unB, unBT, exec_bind, XORI]
+  rfl
+
 theorem shl2n (k : Nat) : BitVec.ofNat 64 k <<< 2 = BitVec.ofNat 64 (4 * k) := by
   apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
   rw [Nat.mul_comm, Nat.mul_mod]
@@ -164,5 +184,199 @@ theorem jc_ui_top {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   · rw [show BitVec.signExtend 64 (unTgt 5) &&& 18446744073709551614#64 = 0x40007d28#64 by decide,
       if_neg (by decide), exec_unIA', show A0 = 10 from rfl, hS1, hS2]
     iapply jc_ui_incdec g5 (r18.trans h18) r23 r27 r24 hfc (Or.inr rfl) (by subst hy5; simp [updX]) hk' hn (by omega) hS hpm hfp kk1 kk2 kk3 $$ Hc HR HΦ Hfn HG HXX K
+
+set_option maxHeartbeats 8000000 in
+/-- The S_BOOL unary store at `0x40007f24`: `store_stack(A3, k)` with type `AT_BOOL` from the spill slot. -/
+theorem jc_ub_st {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
+    {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
+    (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
+    (h27 : y 27 = BitVec.ofNat 64 k) (hfc : i.fc = fi.fc)
+    (hk : k < s.stype.length) (hn : fi.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 7 < 2 ^ 28)
+    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0)
+    (k1 : s.pcMap = s0.pcMap) (k2 : s.deoptExit = s0.deoptExit) (k3 : s.epilogue = s0.epilogue) :
+    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗
+      jcXw S fbp fb s0 (BitVec.ofNat 64 3) -∗
+      jcK x f os S fp fbp fb Φ pc op (0, (exec (storeStack A3 (k : Int) AT_BOOL) i s).2) -∗
+      WP (AExpr.run ⟨0x40007f24#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HR #HΦ #Hfn HG HXX K
+  ihave ⟨Hsp, HXk⟩ := jcXw_open $$ HXX
+  unfold fnRo
+  icases Hfn with ⟨%hwf, -, #Hnl, -, #Hcp, -, -, -, -, -, -, #Hcode, -⟩
+  unfold gbW jCore
+  icases HG with ⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HG, HT⟩, HX, Hfn⟩
+  sl_step Hc with Hfn
+  all_goals try (rw [g.r2]; rfl)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with Hnl
+  all_goals try (simp [updX]; done)
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y3 hy3
+  have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g
+  have y13 : y3 13 = BitVec.ofInt 64 (((fi.fc.nlocals : Int) + (k : Int)) * 8) := by
+    have e := off_bv hn; simp at e
+    subst hy3; simp only [updX]; simp; rw [h27]; exact e
+  iapply w_sdx (i := i) (s := s)
+    (j := S + 32#64) (fp := fp) (dq := .own 1) (rd := 13) (base := 9)
+    g3.r0 g3.r3 (by rw [g3.r2]; exact hS) hpm (by bv_omega) (by subst hy3; simp [updX, g.r2])
+    (by subst hy3; simp [updX, g.r0]) (by subst hy3; simp [updX, g.r0]) y13 (by decide) (by decide)
+    (by omega) (by omega) (by subst hy3; simp [updX]; rfl) rfl hl
+    $$ Hc HR HΦ [Hs Hos HS He HA HJ HF HG HT HX Hfn]
+  · rw [g3.r2]; unfold gbW jCore; iframe Hs Hos HS He HA HJ HF HG HT HX Hfn
+  iintro %y4 %hc4 HG
+  have g4 := g3.clob hc4
+  have z27 : y4 27 = BitVec.ofNat 64 k := by
+    rw [hc4 27 (by decide)]; subst hy3; simp [updX]; exact h27
+  rw [exec_storeStack (show A3 < 32 by decide) _ _ (by rw [hfc]; omega) (by rw [hfc]; omega)]
+  rw [exec_SDX (show 13 < 32 by decide) (show 9 < 32 by decide) _ (by omega) (by omega)]
+  rw [g3.r2]
+  unfold gbW jCore
+  icases HG with ⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HG, HT⟩, HX, Hfn⟩
+  ihave ⟨%ps, %pq, %b0, %w0, %hpq, Hps, Hk, Hpq, Hw4, Hcl⟩ := ty_store (S + 32#64) k 3
+    (by simpa using hk) (by decide) $$ HT
+  sl_step Hc with Hps
+  all_goals try (rw [g4.r2]; bv_omega)
+  sl_step Hc with Hsp
+  all_goals try exact g4.r2
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with Hk
+  all_goals try (rw [z27]; done)
+  sl_step Hc
+  sl_step Hc with Hpq
+  all_goals try (rw [g4.r2]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  have hsh : y4 27 <<< 2#6 = BitVec.ofNat 64 (4 * k) := by
+    rw [z27]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft]; omega
+  sl_step Hc with Hw4
+  all_goals try (rw [hsh])
+  sl_regs z hz
+  have gz : JcB x z S fp pc := by subst hz; jcb; exact g4
+  have hb : BitVec.extractLsb' 0 8 (BitVec.ofNat 64 3) = BitVec.ofNat 8 3 := by decide
+  have hw : BitVec.extractLsb' 0 32 (y4 0 + 18446744073709551615#64) = BitVec.ofInt 32 (-1) := by
+    rw [g4.r0]; decide
+  rw [hw]
+  ihave HT := Hcl $$ Hps [Hk] Hpq Hw4
+  · rw [← hb]; iexact Hk
+  ihave HXX := HXk $$ Hsp
+  have z18 : z 18 = BitVec.ofNat 64 (pc + opSize op) := by
+    subst hz; simp [updX]; rw [hc4 18 (by decide)]; subst hy3; simp [updX]; exact h18
+  rw [hfc, show AT_BOOL = 3 from rfl]; simp only [Int.toNat_natCast]
+  iapply jc_tail (y := z) (S := S) (fp := fp) (fbp := fbp) (fb := fb)
+    (s := { s with
+      buf := s.buf ++ sdxCode A3 S1 (((fi.fc.nlocals : Int) + k) * 8),
+      stype := s.stype.set k 3, ssrc := s.ssrc.set k (-1) })
+    (by simp) gz.r0 gz.r2 hS $$ Hc [Hs Hos HS He HA HJ HF HG HT HX Hfn HXX]
+  · unfold jcW gbW jCore; isplitl [Hs Hos HS He HA HF HG HT HX Hfn HJ]
+    · iframe Hs Hos HS He HA HF HG HT HX Hfn; rw [show S1 = 9 from rfl, show A3 = 13 from rfl]; iexact HJ
+    · iapply jcX_of (s := s0) (s' := { s with
+        buf := s.buf ++ sdxCode A3 S1 (((fi.fc.nlocals : Int) + k) * 8),
+        stype := s.stype.set k 3, ssrc := s.ssrc.set k (-1) }) k1 k2 k3; iexact HXX
+  iintro %y' %hy' HW
+  iapply K $$ %y' %(JcP.mk15 gz (by rw [z18]; simp) hy') HW
+
+set_option maxHeartbeats 8000000 in
+/-- A call of `guard_bool(j, A0, k)` (`guard_bool.constprop.0`) from the body. -/
+theorem w_gbool {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
+    {j fp : Addr} {dq : DFrac} {k : Nat} {P : Addr}
+    (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hsp : (y 2).toNat % 16 = 0) (hpm : pm.r = true)
+    (hj : j.toNat % 8 = 0) (h10 : y 10 = j) (h11 : y 11 = BitVec.ofNat 64 k) (hk : k < s.stype.length)
+    (hnl : i.fc.nlocals ≤ 65535)
+    (h1 : y 1 = P) (hP : P &&& 18446744073709551614#64 = P) (hl : s.buf.length + 3 < 2 ^ 28) :
+    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os j fp dq (y 2) s -∗
+      (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (guardBool A0 (k : Int)) i s).2 -∗
+        WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40005750#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HR #HΦ HW K
+  ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 40 (by omega) $$ HW
+  iapply guard_bool_bin y f os Φ pm i s k hy0 hy3 hsp hpm (by rw [h10]; exact hj) h11 hk hl
+    $$ Hc HR HΦ [Hs] Hos HS He HA [HJ HF HG HT]
+  · iexact Hs
+  · rw [h10]; unfold jCore; iframe HJ HF HG HT
+  iintro %y' %hc Hs Hos HS He HA HC
+  rw [h1, hP]
+  iapply K $$ %y' %hc
+  iapply gbW_close 40 (by omega)
+  unfold jCore; icases HC with ⟨HJ, HF, HG, HT⟩
+  rw [(gb_facts k i s hnl).2.1, h10]
+  iframe Hs Hos HS He HA HJ HF HG HT HX Hfn Hs1
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 16000000 in
+/-- The S_BOOL unop path (`40007ef4`): `NOT` of a known boolean. -/
+theorem jc_ub {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
+    {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
+    (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
+    (h27 : y 27 = BitVec.ofNat 64 k) (h10 : y 10 = BitVec.ofNat 64 3) (hfc : i.fc = fi.fc)
+    (hk : k < s.stype.length) (hn : fi.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 40 < 2 ^ 28)
+    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0)
+    (k1 : s.pcMap = s0.pcMap) (k2 : s.deoptExit = s0.deoptExit) (k3 : s.epilogue = s0.epilogue) :
+    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗
+      jcX S fbp fb s0 -∗
+      jcK x f os S fp fbp fb Φ pc op (0, (exec (unB k) i (exec (loadStack 10 (k : Int)) i s).2).2) -∗
+      WP (AExpr.run ⟨0x40007ef4#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HR #HΦ #Hfn HG HXX K
+  ihave #Hnl := fnRo_nl $$ Hfn
+  ihave %hpure := fnRo_pure $$ Hfn
+  have hnl6 : fi.fc.nlocals ≤ 65535 := hpure.1.2.2.1
+  have hnl' : i.fc.nlocals + k < 2 ^ 20 := by rw [hfc]; omega
+  unfold jcX; icases HXX with ⟨H12, ⟨%w, Hsp⟩, HPM, HDE, HFB⟩
+  sl_step Hc
+  sl_step Hc with Hsp
+  all_goals try exact g.r2
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y1 hy1
+  have g1 : JcB x y1 S fp pc := by subst hy1; jcb; exact g
+  rw [← hfc]
+  iapply w_ldstack (i := i) (s := s) (j := S + 32#64) (fp := fp) (dq := .own 1) (rd := 10) (k := k)
+    g1.r0 g1.r3 (by rw [g1.r2]; exact hS) hpm (by bv_omega) (by omega) (by subst hy1; simp [updX, g.r2])
+    (by subst hy1; simp [updX, g.r0]) (by subst hy1; simp [updX, h27]) (by decide) hnl'
+    (by subst hy1; simp [updX]; rfl) rfl (by omega)
+    $$ Hc HR HΦ Hnl [HG]
+  · rw [g1.r2]; iexact HG
+  iintro %y2 %hc2 HG
+  have g2 := g1.clob hc2
+  have q2 : ∀ r ∈ [18, 27], y2 r = y r := by
+    intro r hr; simp at hr
+    rcases hr with rfl | rfl <;> (rw [hc2 _ (by decide)]; subst hy1; simp [updX])
+  obtain ⟨a1, -, a3⟩ := ls_facts 10 k (by decide) i s hnl' (by rw [hfc]; exact hnl6)
+  obtain ⟨a4, a5, a6⟩ := ls_keep 10 k (by decide) i s hnl'
+  generalize hS1 : (exec (loadStack 10 (k : Int)) i s).2 = S1 at a1 a3 a4 a5 a6 ⊢
+  rw [g1.r2]
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y3 hy3
+  have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2
+  iapply w_gbool (i := i) (s := S1) (j := S + 32#64) (fp := fp) (dq := .own 1) (k := k)
+    g3.r0 g3.r3 (by rw [g3.r2]; exact hS) hpm (by bv_omega) (by subst hy3; simp [updX, g2.r2])
+    (by subst hy3; simp [updX, q2 27 (by simp), h27]) (by rw [a1]; exact hk) (by rw [hfc]; exact hnl6)
+    (by subst hy3; simp [updX]; rfl) rfl (by omega)
+    $$ Hc HR HΦ [HG]
+  · rw [g3.r2]; iexact HG
+  iintro %y4 %hc4 HG
+  have g4 := g3.clob hc4
+  have q4 : ∀ r ∈ [18, 27], y4 r = y r := by
+    intro r hr; rw [← q2 r hr]; simp at hr
+    rcases hr with rfl | rfl <;> (rw [hc4 _ (by decide)]; subst hy3; simp [updX])
+  obtain ⟨b1, -, b3, b4, b5, b6⟩ := gb_facts k i S1 (by rw [hfc]; exact hnl6)
+  generalize hS2 : (exec (guardBool A0 (k : Int)) i S1).2 = S2 at b1 b3 b4 b5 b6
+  rw [← hS1, exec_unB', hS1, hS2, g3.r2]
+  iapply jc_put4 (i := i) (s := S2) (w := 0x154693#32) g4 hS hpm (by omega) (by simp) $$ Hc HR HΦ HG
+  iintro %y5 %⟨g5, q⟩ HG
+  rw [show (0x40007f14#64 : Addr) + 16#64 = 0x40007f24#64 from rfl]
+  iapply jc_ub_st (s0 := s0) g5 (by rw [q 18 (by decide) (by decide), q4 18 (by simp), h18])
+    (by rw [q 27 (by decide) (by decide), q4 27 (by simp), h27]) hfc
+    (by simp [exec_put]; rw [b1, a1]; exact hk) hn (by simp [exec_put]; omega) hS hpm hfp
+    (by simp [exec_put, b4, a4, k1]) (by simp [exec_put, b5, a5, k2]) (by simp [exec_put, b6, a6, k3])
+    $$ Hc HR HΦ Hfn HG [H12 Hsp HPM HDE HFB] K
+  unfold jcXw; rw [h10]; iframe H12 Hsp HPM HDE HFB
 
 end
