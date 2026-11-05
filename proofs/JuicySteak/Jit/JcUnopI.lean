@@ -750,4 +750,132 @@ theorem jc_ud {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
         (by simp [exec_put]; omega) hS hpm hfp (by simp [exec_put, a4, k1]) (by simp [exec_put, a5, k2])
         (by simp [exec_put, a6, k3]) $$ Hc HR HΦ Hfn HG HXX K
 
+omit G in
+theorem exec_dNC (i : JIn) (s : JS) :
+    (exec dNC i s).2 = (exec (deoptIf 6 20 5) i (exec (put 0x3055293#32) i s).2).2 := rfl
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 16000000 in
+/-- The S_DOUBLE `TONUM` path (`40006eb4`): nothing if `k` is known to be a number, else a range check. -/
+theorem jc_utn {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
+    {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
+    (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
+    (h27 : y 27 = BitVec.ofNat 64 k) (h13 : y 13 = 1#64) (hfc : i.fc = fi.fc)
+    (hk : k < s.stype.length) (hn : fi.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 40 < 2 ^ 28)
+    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) (hg : s.guards = [])
+    (k1 : s.pcMap = s0.pcMap) (k2 : s.deoptExit = s0.deoptExit) (k3 : s.epilogue = s0.epilogue) :
+    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
+      jcK x f os S fp fbp fb Φ pc op (0, if s.stype.getD k 0 = AT_INT ∨ s.stype.getD k 0 = AT_DOUBLE then s
+        else (exec dNC i (exec (loadStack 10 (k : Int)) i s).2).2) -∗
+      WP (AExpr.run ⟨0x40006eb4#64, y, f⟩) {{ Φ }} := by
+  iintro #Hc #HR #HΦ #Hfn HG HXX K
+  ihave #Hnl := fnRo_nl $$ Hfn
+  ihave %hpure := fnRo_pure $$ Hfn
+  have hnl6 : fi.fc.nlocals ≤ 65535 := hpure.1.2.2.1
+  have hnl' : i.fc.nlocals + k < 2 ^ 20 := by rw [hfc]; omega
+  unfold gbW jCore
+  icases HG with ⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HG, HT⟩, HX, Hfn2⟩
+  ihave ⟨%ps, %ht, Hps, Hk, Hcl⟩ := ty_read (S + 32#64) k hk $$ HT
+  sl_step Hc with Hps
+  all_goals try (rw [g.r2]; bv_omega)
+  sl_step Hc
+  sl_step Hc with Hk
+  all_goals try (rw [h27]; done)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  ihave HT := Hcl $$ Hps Hk
+  have key : ∀ b : BitVec 8, (b = 1#8 ∨ b = 2#8) ↔
+      ¬ (1#64 < BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+        (BitVec.setWidth 64 b + 18446744073709551615#64)) &&& 255#64) := by
+    intro b; bv_decide
+  have tv : (s.stype.getD k 0 = 1 ∨ s.stype.getD k 0 = 2) ↔
+      (BitVec.ofNat 8 (s.stype.getD k 0) = 1#8 ∨ BitVec.ofNat 8 (s.stype.getD k 0) = 2#8) := by
+    constructor
+    · intro h; rcases h with h | h
+      · left; rw [h]
+      · right; rw [h]
+    · intro h; rcases h with h | h
+      · left; have := congrArg BitVec.toNat h; simp only [BitVec.toNat_ofNat] at this; omega
+      · right; have := congrArg BitVec.toNat h; simp only [BitVec.toNat_ofNat] at this; omega
+  sl_cases c
+  · have hb : s.stype.getD k 0 = AT_INT ∨ s.stype.getD k 0 = AT_DOUBLE := by
+      apply tv.2; apply (key _).2; rw [h13] at c; exact c
+    sl_regs z hz
+    have gz : JcB x z S fp pc := by subst hz; jcb; exact g
+    have z18 : z 18 = BitVec.ofNat 64 (pc + opSize op) := by subst hz; simp [updX, h18]
+    unfold jcK
+    rw [if_pos hb, if_pos (by simp [hg])]
+    iapply K $$ %z %(JcP.mk15 gz (by rw [z18]; simp) (fun _ _ => rfl))
+    unfold jcW gbW jCore
+    iframe Hs Hos HS He HA HJ HF HG HT HX Hfn2
+    iapply jcX_of (s := s0) (s' := s) k1 k2 k3; iexact HXX
+  have hb : ¬(s.stype.getD k 0 = AT_INT ∨ s.stype.getD k 0 = AT_DOUBLE) := by
+    intro h; rw [h13] at c; exact c ((key _).1 (tv.1 h))
+  rw [if_neg hb]
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y1 hy1
+  have g1 : JcB x y1 S fp pc := by subst hy1; jcb; exact g
+  rw [← hfc]
+  iapply w_ldstack (i := i) (s := s) (j := S + 32#64) (fp := fp) (dq := .own 1) (rd := 10) (k := k)
+    g1.r0 g1.r3 (by rw [g1.r2]; exact hS) hpm (by bv_omega) (by omega) (by subst hy1; simp [updX, g.r2])
+    (by subst hy1; simp [updX, g.r0]) (by subst hy1; simp [updX, h27]) (by decide) hnl'
+    (by subst hy1; simp [updX]; rfl) rfl (by omega)
+    $$ Hc HR HΦ Hnl [Hs Hos HS He HA HJ HF HG HT HX Hfn2]
+  · rw [g1.r2]; unfold gbW jCore; iframe Hs Hos HS He HA HJ HF HG HT HX Hfn2
+  iintro %y2 %hc2 HG
+  have g2 := g1.clob hc2
+  have q2 : y2 18 = y 18 := by rw [hc2 _ (by decide)]; subst hy1; simp [updX]
+  obtain ⟨a1, -, a3⟩ := ls_facts 10 k (by decide) i s hnl' (by rw [hfc]; exact hnl6)
+  obtain ⟨a4, a5, a6⟩ := ls_keep 10 k (by decide) i s hnl'
+  generalize hS1 : (exec (loadStack 10 (k : Int)) i s).2 = S1 at a1 a3 a4 a5 a6 ⊢
+  rw [g1.r2]
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y3 hy3
+  have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2
+  iapply w_put (i := i) (s := S1) (j := S + 32#64) (fp := fp) (dq := .own 1) (w := 0x3055293#32)
+    g3.r0 g3.r3 (by rw [g3.r2]; exact hS) hpm (by bv_omega) (by subst hy3; simp [updX, g2.r2])
+    (by subst hy3; simp [updX]; try rfl) (by subst hy3; simp [updX]; try rfl) rfl (by omega)
+    $$ Hc HR HΦ [HG]
+  · rw [g3.r2]; iexact HG
+  iintro %y4 %hc4 HG
+  have g4 := g3.clob hc4
+  have q4 : y4 18 = y 18 := by rw [hc4 _ (by decide), ← q2]; subst hy3; simp [updX]
+  rw [g3.r2]
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y5 hy5
+  have g5 : JcB x y5 S fp pc := by subst hy5; jcb; exact g4
+  iapply w_deopt (i := i) (s := (exec (put 0x3055293#32) i S1).2) (j := S + 32#64) (fp := fp) (dq := .own 1)
+    (f3 := 6) (rs1 := 20) (rs2 := 5)
+    g5.r0 g5.r3 (by rw [g5.r2]; exact hS) hpm (by bv_omega) (by subst hy5; simp [updX, g4.r2])
+    (by subst hy5; simp [updX, g4.r0]) (by subst hy5; simp [updX, g4.r0]) (by subst hy5; simp [updX, g4.r0])
+    (by decide) (by decide) (by decide) (by subst hy5; simp [updX]; rfl) rfl (by simp [exec_put]; omega)
+    $$ Hc HR HΦ [HG]
+  · rw [g5.r2]; iexact HG
+  iintro %y6 %hc6 HG
+  have g6 := g5.clob hc6
+  have q6 : y6 18 = BitVec.ofNat 64 (pc + opSize op) := by
+    rw [hc6 _ (by decide), ← h18, ← q4]; subst hy5; simp [updX]
+  rw [g5.r2, exec_dNC]
+  iapply jc_tail (y := y6) (S := S) (fp := fp) (fbp := fbp) (fb := fb)
+    (s := (exec (deoptIf 6 20 5) i (exec (put 0x3055293#32) i S1).2).2)
+    (by simp) g6.r0 g6.r2 hS $$ Hc [HG HXX]
+  · unfold jcW; iframe HG
+    obtain ⟨b1, b2, b3⟩ := deoptIf_keep 6 20 5 i (exec (put 0x3055293#32) i S1).2
+    iapply jcX_of (s := s0) (by rw [b1]; simp [exec_put, a4, k1]) (by rw [b2]; simp [exec_put, a5, k2])
+      (by rw [b3]; simp [exec_put, a6, k3])
+    iexact HXX
+  iintro %y' %hy' HW
+  iapply K $$ %y' %(JcP.mk15 g6 (by rw [q6]; simp) hy') HW
+
 end
