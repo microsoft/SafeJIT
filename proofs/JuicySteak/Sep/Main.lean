@@ -173,6 +173,17 @@ theorem ro_cstr {pm : Perm} (j : Nat) (s : List Byte) (a : Addr) (ha : 0x4000e07
   unfold cstrQ; iintro H; isplitr; · ipureintro; exact h0
   rw [← ha]; iapply roImg_str j s h hj; iexact H
 
+theorem cstr_drop {a : Addr} {p : Perm} {s : List Byte} (k : Nat) (hk : k ≤ s.length) :
+    cstrQ a .discard p s ⊢ bytesQ (a + BitVec.ofNat 64 k) .discard p (s.drop k ++ [0]) := by
+  unfold cstrQ; iintro ⟨-, H⟩
+  ihave ⟨-, H⟩ := (bytesQ_split (s ++ [0]) k a).1 $$ H
+  rw [List.drop_append_of_le_length hk, Nat.min_eq_left (by simp; omega)]; iexact H
+
+theorem rtWorld_errno : rtWorld ⊢ errno ∗ (errno -∗ rtWorld) := by
+  iintro HW
+  ihave ⟨%os, Hos, HS, He, Ha, Hh, Hb, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
+  iframe He; iintro He; iapply rtWorld_open.2; iexists os; iframe
+
 /-- The debugging options, which `main_spec` excludes. -/
 def Dbg (s : List Byte) : Prop := s = sTr ∨ s = sDj ∨ s = sDb
 
@@ -434,7 +445,201 @@ theorem mi_tr {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
     rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
   · exfalso; exact hnd (Or.inl (hr1 (by simpa [hs1.ml.x0] using hr)))
 
+include hsp hsl hav hb hn in
+/-- `opt.jit_threshold = atoi(s1 + 16)` (`40000368`). -/
+theorem mi_thrA {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) (hk : 16 ≤ e.2.length) :
+    ⊢ mlAt (miP t s0 e) sp av f Φ pm 0x40000368#64 y := by
+  iintro #HP #HC #HH #HF Hs Ho HW K
+  ihave ⟨#HT, #HS⟩ := HP
+  ihave ⟨%hpm, #Hc, -⟩ := mCtx_open $$ HC
+  ihave ⟨%b, %thr, %md, Hb, Ht, Hm⟩ := optSt_open $$ Ho
+  ihave ⟨He, Hw⟩ := rtWorld_errno $$ HW
+  ihave ⟨Hs, Hs4⟩ := (slots_split_top (a := sp - 1344) (b := sp - 32) (k := 168) 4 (by omega)
+    (by bv_omega)).1 $$ Hs
+  ihave #HB := cstr_drop 16 hk $$ HS
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  iapply atoi_spec z f .discard rwPerm (e.2.drop 16) Φ (by subst hz; sl_simp; exact hst.ml.x0)
+    (by subst hz; sl_simp; exact hst.ml.gp) (by subst hz; sl_simp; rw [hst.ml.sp]; exact hsp) rfl
+    $$ Hc [Hs4] He [] [Hs Hb Ht Hm Hw K]
+  · rw [show z 2 = sp by subst hz; sl_simp; exact hst.ml.sp]; iexact Hs4
+  · rw [show z 10 = e.1 + BitVec.ofNat 64 16 by subst hz; sl_simp; rw [hst.r9]]; iexact HB
+  iintro %x1 %hc1 Hs4 He -
+  have hs1 : ItSt sp av s0 m e x1 :=
+    (hst.clob (rs := [1, 10]) (by subst hz; eclobu (fun _ _ => rfl))).clob hc1 (by simp [callerSaved])
+  rw [show z 1 &&& ~~~1#64 = 0x40000370#64 by subst hz; sl_simp]
+  have h19 := hs1.ml.s3
+  sl_step Hc with Ht
+  sl_step Hc
+  sl_regs w hw
+  iapply mi_next hb hn (hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl)))
+    $$ HS HT HC HH [] [Hs Hs4] [Hb Ht Hm] [He Hw] K
+  · rw [show w 24 = y 24 by subst hw; sl_simp; rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+  · iapply (slots_split_top (a := sp - 1344) (b := sp - 32) (k := 168) 4 (by omega) (by bv_omega)).2
+    rw [show z 2 = sp by subst hz; sl_simp; exact hst.ml.sp]; iframe
+  · unfold optSt; iexists _, _, _; iframe
+  · iapply Hw; iexact He
+
+include hsp hsl hav hb hn in
+/-- `opt.max_deopts = atoi(s1 + 13)` (`40000390`). -/
+theorem mi_mdA {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) (hk : 13 ≤ e.2.length) :
+    ⊢ mlAt (miP t s0 e) sp av f Φ pm 0x40000390#64 y := by
+  iintro #HP #HC #HH #HF Hs Ho HW K
+  ihave ⟨#HT, #HS⟩ := HP
+  ihave ⟨%hpm, #Hc, -⟩ := mCtx_open $$ HC
+  ihave ⟨%b, %thr, %md, Hb, Ht, Hm⟩ := optSt_open $$ Ho
+  ihave ⟨He, Hw⟩ := rtWorld_errno $$ HW
+  ihave ⟨Hs, Hs4⟩ := (slots_split_top (a := sp - 1344) (b := sp - 32) (k := 168) 4 (by omega)
+    (by bv_omega)).1 $$ Hs
+  ihave #HB := cstr_drop 13 hk $$ HS
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  iapply atoi_spec z f .discard rwPerm (e.2.drop 13) Φ (by subst hz; sl_simp; exact hst.ml.x0)
+    (by subst hz; sl_simp; exact hst.ml.gp) (by subst hz; sl_simp; rw [hst.ml.sp]; exact hsp) rfl
+    $$ Hc [Hs4] He [] [Hs Hb Ht Hm Hw K]
+  · rw [show z 2 = sp by subst hz; sl_simp; exact hst.ml.sp]; iexact Hs4
+  · rw [show z 10 = e.1 + BitVec.ofNat 64 13 by subst hz; sl_simp; rw [hst.r9]]; iexact HB
+  iintro %x1 %hc1 Hs4 He -
+  have hs1 : ItSt sp av s0 m e x1 :=
+    (hst.clob (rs := [1, 10]) (by subst hz; eclobu (fun _ _ => rfl))).clob hc1 (by simp [callerSaved])
+  rw [show z 1 &&& ~~~1#64 = 0x40000398#64 by subst hz; sl_simp]
+  have h19 := hs1.ml.s3
+  sl_step Hc with Hm
+  sl_step Hc
+  sl_regs w hw
+  iapply mi_next hb hn (hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl)))
+    $$ HS HT HC HH [] [Hs Hs4] [Hb Ht Hm] [He Hw] K
+  · rw [show w 24 = y 24 by subst hw; sl_simp; rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+  · iapply (slots_split_top (a := sp - 1344) (b := sp - 32) (k := 168) 4 (by omega) (by bv_omega)).2
+    rw [show z 2 = sp by subst hz; sl_simp; exact hst.ml.sp]; iframe
+  · unfold optSt; iexists _, _, _; iframe
+  · iapply Hw; iexact He
+
+include hsp hsl hav hb he hn hnd in
+/-- `strncmp(s1, "sMd", 13)` (`40000234`). -/
+theorem mi_md {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
+    ⊢ mlAt (miP t s0 e) sp av f Φ pm 0x40000234#64 y := by
+  iintro #HP #HC #HH #HF Hs Ho HW K
+  ihave ⟨#HT, #HS⟩ := HP
+  ihave ⟨%hpm, #Hc, -, #HI, -⟩ := mCtx_open $$ HC
+  ihave #HD := ro_cstr (pm := pm) 2628 sMd 0x4000eab8#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_regs z hz
+  have hz12 : (z 12).toNat = 13 := by subst hz; sl_simp; rw [hst.ml.x0]; rfl
+  iapply strncmp_spec z f .discard .discard rwPerm pm rfl hpm e.2 sMd
+    (by subst hz; sl_simp; exact hst.ml.x0) Φ $$ Hc [] [] [Hs Ho HW K]
+  · rw [show z 10 = e.1 by subst hz; sl_simp; exact hst.r9]; iexact HS
+  · rw [show z 11 = 0x4000eab8#64 by subst hz; sl_simp <;> (try simp only [hst.ml.s6]) <;> (try rfl)]
+    iexact HD
+  iintro - - %x1 %⟨hc1, hr1⟩
+  have hs1 : ItSt sp av s0 m e x1 :=
+    (hst.clob (rs := [1, 10, 11, 12]) (by subst hz; eclobu (fun _ _ => rfl))).clob hc1
+  rw [show z 1 &&& ~~~1#64 = 0x40000244#64 by subst hz; sl_simp]
+  sl_step Hc
+  sl_cases hr
+  · have hk : 13 ≤ e.2.length := by
+      have h := hr1 (by simpa [hs1.ml.x0] using hr)
+      rw [hz12, show sMd.length = 13 by decide +kernel] at h; omega
+    iapply mi_mdA hsp hsl hav hb hn hs1 hk $$ HP HC HH [] Hs Ho HW K
+    rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+  · iapply mi_tr hsp hsl hav hb he hn hnd hs1 $$ HP HC HH [] Hs Ho HW K
+    rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+
+include hsp hsl hav hb he hn hnd in
+/-- `strncmp(s1, "sThr", 16)` (`40000220`). -/
+theorem mi_thr {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
+    ⊢ mlAt (miP t s0 e) sp av f Φ pm 0x40000220#64 y := by
+  iintro #HP #HC #HH #HF Hs Ho HW K
+  ihave ⟨#HT, #HS⟩ := HP
+  ihave ⟨%hpm, #Hc, -, #HI, -⟩ := mCtx_open $$ HC
+  ihave #HD := ro_cstr (pm := pm) 2604 sThr 0x4000eaa0#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_regs z hz
+  have hz12 : (z 12).toNat = 16 := by subst hz; sl_simp; rw [hst.ml.x0]; rfl
+  iapply strncmp_spec z f .discard .discard rwPerm pm rfl hpm e.2 sThr
+    (by subst hz; sl_simp; exact hst.ml.x0) Φ $$ Hc [] [] [Hs Ho HW K]
+  · rw [show z 10 = e.1 by subst hz; sl_simp; exact hst.r9]; iexact HS
+  · rw [show z 11 = 0x4000eaa0#64 by subst hz; sl_simp <;> (try simp only [hst.ml.s5]) <;> (try rfl)]
+    iexact HD
+  iintro - - %x1 %⟨hc1, hr1⟩
+  have hs1 : ItSt sp av s0 m e x1 :=
+    (hst.clob (rs := [1, 10, 11, 12]) (by subst hz; eclobu (fun _ _ => rfl))).clob hc1
+  rw [show z 1 &&& ~~~1#64 = 0x40000230#64 by subst hz; sl_simp]
+  sl_step Hc
+  sl_cases hr
+  · have hk : 16 ≤ e.2.length := by
+      have h := hr1 (by simpa [hs1.ml.x0] using hr)
+      rw [hz12, show sThr.length = 16 by decide +kernel] at h; omega
+    iapply mi_thrA hsp hsl hav hb hn hs1 hk $$ HP HC HH [] Hs Ho HW K
+    rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+  · iapply mi_md hsp hsl hav hb he hn hnd hs1 $$ HP HC HH [] Hs Ho HW K
+    rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+
 end iter
+
+theorem argvAt_cons {a : Addr} {e : Addr × List Byte} {t : List (Addr × List Byte)} :
+    argvAt a (e :: t) ⊢ ptsN a .discard rwPerm 8 e.1 ∗ ⌜e.1 ≠ 0 ∧ e.2.length < 2 ^ 38⌝ ∗
+      cstrQ e.1 .discard rwPerm e.2 ∗ argvAt (a + 8) t := .rfl
+
+include hsp hsl hav in
+/-- One iteration: `s1 = *s0; if (!strcmp(s1, "--no-jit")) opt.jit = 0; else …` (`4000020c`). -/
+theorem ml_iter {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byte} {m : Nat}
+    {y : Nat → BitVec 64} (hal : s0.toNat % 8 = 0) (hb : s0.toNat + 8 * (m + 1) < 2 ^ 64)
+    (hn : 0 < m → ∀ y', MLSt sp av y' → y' 8 = s0 + 8 → y' 18 = s0 + BitVec.ofNat 64 (8 * (m + 1)) →
+      ⊢ mlAt (argvAt (s0 + 8) t) sp av f Φ pm 0x4000020c#64 y') (hnd : ¬ Dbg e.2)
+    (hst : MLSt sp av y) (h8 : y 8 = s0) (h18 : y 18 = s0 + BitVec.ofNat 64 (8 * (m + 1))) :
+    ⊢ mlAt (argvAt s0 (e :: t)) sp av f Φ pm 0x4000020c#64 y := by
+  iintro #HP #HC #HH #HF Hs Ho HW K
+  ihave ⟨#Hp, %he, #HS, #HT⟩ := argvAt_cons $$ HP
+  ihave ⟨%hpm, #Hc, -, #HI, -⟩ := mCtx_open $$ HC
+  ihave #HD := ro_cstr (pm := pm) 2588 sNoJit 0x4000ea90#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
+  have h20 := hst.s4
+  sl_step Hc with Hp
+  sl_step Hc; sl_step Hc; sl_step Hc
+  sl_regs z hz
+  have hz' : ItSt sp av s0 m e z := ⟨hst.clob (rs := [1, 9, 10, 11]) (by subst hz; eclobu (fun _ _ => rfl)),
+    by subst hz; sl_simp; exact h8, by subst hz; sl_simp, by subst hz; sl_simp; exact h18⟩
+  iapply strcmp_eq_spec z f .discard .discard rwPerm pm rfl hpm e.2 sNoJit
+    (by subst hz; sl_simp; exact hst.x0) Φ $$ Hc [] [] [Hs Ho HW K]
+  · rw [show z 10 = e.1 by subst hz; sl_simp]; iexact HS
+  · rw [show z 11 = 0x4000ea90#64 by subst hz; sl_simp <;> (try simp only [hst.s4]) <;> (try rfl)]; iexact HD
+  iintro - - %x1 %⟨hc1, -⟩
+  have hs1 : ItSt sp av s0 m e x1 := hz'.clob hc1
+  rw [show z 1 &&& ~~~1#64 = 0x4000021c#64 by subst hz; sl_simp]
+  sl_step Hc
+  sl_cases hr
+  · ihave ⟨%b, %thr, %md, Hb, Ht, Hm⟩ := optSt_open $$ Ho
+    have h19 := hs1.ml.s3
+    sl_step Hc with Hb
+    sl_regs w hw
+    iapply mi_next hb hn (hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl)))
+      $$ HS HT HC HH [] Hs [Hb Ht Hm] HW K
+    · rw [show w 24 = y 24 by subst hw; rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+    · unfold optSt; iexists _, _, _; iframe
+  · iapply mi_thr hsp hsl hav hb he hn hnd hs1 $$ [] HC HH [] Hs Ho HW K
+    · isplitl []; · iexact HT
+      iexact HS
+    · rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+
+include hsp hsl hav in
+/-- The option loop over `argv[1..]`. -/
+theorem ml_loop (t : List (Addr × List Byte)) {s0 : Addr} {e : Addr × List Byte}
+    {y : Nat → BitVec 64} (hnd : ∀ x ∈ e :: t, ¬ Dbg x.2) (hal : s0.toNat % 8 = 0)
+    (hb : s0.toNat + 8 * (t.length + 1) < 2 ^ 64)
+    (hst : MLSt sp av y) (h8 : y 8 = s0) (h18 : y 18 = s0 + BitVec.ofNat 64 (8 * (t.length + 1))) :
+    ⊢ mlAt (argvAt s0 (e :: t)) sp av f Φ pm 0x4000020c#64 y := by
+  induction t generalizing s0 e y with
+  | nil => exact ml_iter hsp hsl hav hal hb (fun h => absurd h (by decide)) (hnd e (by simp)) hst h8 h18
+  | cons e' t ih =>
+    refine ml_iter hsp hsl hav hal hb (fun _ y' h1 h2 h3 => ?_) (hnd e (by simp)) hst h8 h18
+    refine ih (fun x hx => hnd x (List.mem_cons_of_mem _ hx)) (by bv_omega)
+      (by simp at hb ⊢; bv_omega) h1 h2 ?_
+    rw [h3]; apply BitVec.eq_of_toNat_eq
+    have h8n : (8 : BitVec 64).toNat = 8 := rfl
+    simp only [List.length_cons, BitVec.toNat_add, BitVec.toNat_ofNat, h8n] at hb ⊢
+    omega
 
 end mloop
 
