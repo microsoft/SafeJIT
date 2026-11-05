@@ -165,3 +165,4 @@ import JuicySteak.Jit.GuardBin
 import JuicySteak.Jit.GuardIntBin
 import JuicySteak.Jit.GuardArrBin
 import JuicySteak.Jit.LoadDblBin
+import JuicySteak.Jit.ForgetAllBin
