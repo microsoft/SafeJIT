@@ -271,6 +271,30 @@ theorem lo12_bound (v : Int) : -2048 ≤ lo12 v ∧ lo12 v < 2048 := by
   simp only [Nat.add_one_sub_one] at h1 h2
   constructor <;> omega
 
+/-- `hi = (v - lo) >> 12` of `LI`: the subtraction is in `int64_t` and wraps (for `v` just below `2^63`). -/
+def liHi (v : Int) : Int := Int.bmod (v - lo12 v) (2 ^ 64) / 4096
+
+theorem bmod64_natAbs_le (x : Int) : (Int.bmod x (2 ^ 64)).natAbs ≤ x.natAbs := by
+  unfold Int.bmod; simp only [show ((2 : Int) ^ 64) = 18446744073709551616 from rfl]; split <;> omega
+
+theorem liHi_le (v : Int) : (liHi v).natAbs * 4096 ≤ (v - lo12 v).natAbs := by
+  have hm : (v - lo12 v) % 4096 = 0 := by
+    unfold lo12; rw [BitVec.toInt_ofInt]; simp only [Int.bmod]; split <;> omega
+  have := bmod64_natAbs_le (v - lo12 v)
+  have h4 : Int.bmod (v - lo12 v) (2 ^ 64) % 4096 = 0 := by
+    unfold Int.bmod; simp only [show ((2 : Int) ^ 64) = 18446744073709551616 from rfl]; split <;> omega
+  unfold liHi; generalize Int.bmod (v - lo12 v) (2 ^ 64) = b at this h4; omega
+
+theorem liHi_lt (v : Int) : (liHi v).natAbs < 2 ^ 51 + 1 := by
+  have h1 := Int.le_bmod (x := v - lo12 v) (m := 2 ^ 64) (by decide)
+  have h2 := Int.bmod_lt (x := v - lo12 v) (m := 2 ^ 64) (by decide)
+  unfold liHi; generalize Int.bmod (v - lo12 v) (2 ^ 64) = b at h1 h2; simp at h1 h2; omega
+
+theorem liHi_range (v : Int) : -2 ^ 51 ≤ liHi v ∧ liHi v < 2 ^ 51 := by
+  have h1 := Int.le_bmod (x := v - lo12 v) (m := 2 ^ 64) (by decide)
+  have h2 := Int.bmod_lt (x := v - lo12 v) (m := 2 ^ 64) (by decide)
+  unfold liHi; generalize Int.bmod (v - lo12 v) (2 ^ 64) = b at h1 h2; simp at h1 h2; omega
+
 /-- Load an arbitrary 64-bit constant. -/
 def LI (rd : Nat) (v : Int) : JM Unit :=
   if -2048 ≤ v ∧ v < 2048 then ADDI rd ZERO v
@@ -278,12 +302,13 @@ def LI (rd : Nat) (v : Int) : JM Unit :=
     LUI rd ((v - lo12 v) / 4096)
     if lo12 v ≠ 0 then ADDIW rd rd (lo12 v)
   else do
-    LI rd (stripEven ((v - lo12 v) / 4096) 12).1
-    SLLI rd rd (stripEven ((v - lo12 v) / 4096) 12).2
+    LI rd (stripEven (liHi v) 12).1
+    SLLI rd rd (stripEven (liHi v) 12).2
     if lo12 v ≠ 0 then ADDI rd rd (lo12 v)
 termination_by v.natAbs
 decreasing_by
-  have := stripEven_le ((v - lo12 v) / 4096) 12
+  have := stripEven_le (liHi v) 12
+  have := liHi_le v
   have := lo12_bound v
   omega
 

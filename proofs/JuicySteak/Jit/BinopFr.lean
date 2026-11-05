@@ -257,7 +257,7 @@ theorem w_li {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} 
       rw [BitVec.msb_eq_decide]; simp; rw [Nat.mod_eq_of_lt (by omega)]; omega)]
     simp; omega
   iapply li_bin 0 (by omega) y f os Φ pm s.buf rd hy0 hy3 hsp hpm (by rw [h10]; exact hj) hrd h11
-    (by rw [hti]; simp; omega) (by rw [hti]; simp; omega) (by omega) $$ Hc HR HΦ [Hs] Hos HS He HA [HJ]
+    (by rw [hti]; simp; omega) (by omega) $$ Hc HR HΦ [Hs] Hos HS He HA [HJ]
   · iexact Hs
   · rw [h10]; iexact HJ
   iintro %y' %L %hc Hs Hos HS He HA HJ

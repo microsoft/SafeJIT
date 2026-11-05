@@ -110,12 +110,13 @@ theorem LI_grows' (rd : Nat) : ∀ (k : Nat) (v : Int), v.natAbs ≤ 2 ^ (30 + 1
     intro v hv
     rw [LI]; unfold_emit
     have := lo12_bound v
-    have h2 := stripEven_le ((v - lo12 v) / 4096) 12
-    have h3 := ih (stripEven ((v - lo12 v) / 4096) 12).1 (by
-      have : ((v - lo12 v) / 4096).natAbs ≤ 2 ^ (30 + 12 * k) := by
+    have h2 := stripEven_le (liHi v) 12
+    have h3 := ih (stripEven (liHi v) 12).1 (by
+      have : (liHi v).natAbs ≤ 2 ^ (30 + 12 * k) := by
         rw [show 30 + 12 * (k + 1) = (30 + 12 * k) + 12 by omega, Nat.pow_add] at hv
         have := Nat.two_pow_pos (30 + 12 * k)
         have := lo12_mod' v
+        have := liHi_le v
         omega
       omega)
     grows_le [h3]

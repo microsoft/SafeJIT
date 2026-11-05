@@ -107,7 +107,7 @@ theorem load_stack_bin : LoadStackSpec := by
     have yt : (y 12).toInt = (((nl + k : Nat) : Int) * 8) := by
       rw [y12, hoff, ← BitVec.ofInt_natCast, BitVec.toInt_ofInt, Int.bmod_eq_of_le (by omega) (by omega)]
     iapply li_bin 1 (by omega) y f os Φ pm ws 31 y0 y3 (by rw [y2]; bv_omega) hpm (by rw [y10]; exact hj)
-      (by omega) (by subst hy; simp [updX]) (by rw [yt]; omega) (by rw [yt]; omega) (by omega)
+      (by omega) (by subst hy; simp [updX]) (by rw [yt]; omega) (by omega)
       $$ Hc HR HΦ [Hs] Hos HS He HA [HJ]
     · iapply slots_mvk (by simp only [liN]; rw [y2]; bv_omega) (by simp [liN]) $$ Hs
     · rw [y10]; iexact HJ

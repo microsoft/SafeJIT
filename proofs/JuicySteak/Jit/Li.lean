@@ -117,24 +117,51 @@ def liCode (rd : Nat) (v : Int) : List W :=
     (Instr.lui (rg rd) (BitVec.ofInt 20 ((v - lo12 v) / 4096))).encode ::
       (if lo12 v ≠ 0 then [(Instr.addiw (rg rd) (rg rd) (BitVec.ofInt 12 (lo12 v))).encode] else [])
   else
-    liCode rd (stripEven ((v - lo12 v) / 4096) 12).1 ++
-      [(Instr.slli (rg rd) (rg rd) (BitVec.ofInt 6 ((stripEven ((v - lo12 v) / 4096) 12).2 : Int))).encode] ++
+    liCode rd (stripEven (liHi v) 12).1 ++
+      [(Instr.slli (rg rd) (rg rd) (BitVec.ofInt 6 ((stripEven (liHi v) 12).2 : Int))).encode] ++
       (if lo12 v ≠ 0 then [(Instr.addi (rg rd) (rg rd) (BitVec.ofInt 12 (lo12 v))).encode] else [])
 termination_by v.natAbs
 decreasing_by
-  have := stripEven_le ((v - lo12 v) / 4096) 12
+  have := stripEven_le (liHi v) 12
+  have := liHi_le v
   have := lo12_bound v
+  omega
+
+theorem liHi_mul (v : Int) : BitVec.ofInt 64 (liHi v * 4096 + lo12 v) = BitVec.ofInt 64 v := by
+  have hm := lo12_mod v
+  apply BitVec.eq_of_toInt_eq
+  simp only [BitVec.toInt_ofInt]
+  unfold liHi Int.bmod
+  simp only [show ((2 : Int) ^ 64) = 18446744073709551616 from rfl]
+  split <;> split <;> split <;> omega
+
+theorem liHi_eq (v : Int) (h1 : -2 ^ 63 ≤ v - lo12 v) (h2 : v - lo12 v < 2 ^ 63) :
+    liHi v = (v - lo12 v) / 4096 := by
+  unfold liHi; rw [Int.bmod_eq_of_le (by omega) (by omega)]
+
+theorem liHi_ne (v : Int) (h1 : -2 ^ 63 ≤ v) (h2 : v < 2 ^ 63) (hn : ¬(-2 ^ 31 ≤ v ∧ v < 2 ^ 31)) :
+    liHi v ≠ 0 := by
+  have hb := lo12_bound v
+  intro h0
+  have e := liHi_mul v
+  rw [h0] at e
+  have e2 := congrArg BitVec.toInt e
+  simp only [BitVec.toInt_ofInt, Int.zero_mul, Int.zero_add] at e2
+  rw [Int.bmod_eq_of_le (by simp; omega) (by simp; omega),
+    Int.bmod_eq_of_le (by simp; omega) (by simp; omega)] at e2
   omega
 
 /-- The facts about the recursive case of `LI`, for a 64-bit `v`. -/
 theorem li_rec (v : Int) (h1 : -2 ^ 63 ≤ v) (h2 : v < 2 ^ 63) (hn : ¬(-2 ^ 31 ≤ v ∧ v < 2 ^ 31))
-    (r : Int × Nat) (hr : r = stripEven ((v - lo12 v) / 4096) 12) :
-    -2 ^ 63 ≤ r.1 ∧ r.1 < 2 ^ 63 ∧ r.2 < 64 ∧ r.1 * 2 ^ r.2 + lo12 v = v := by
-  have hm := lo12_mod v
+    (r : Int × Nat) (hr : r = stripEven (liHi v) 12) :
+    -2 ^ 63 ≤ r.1 ∧ r.1 < 2 ^ 63 ∧ r.2 < 64 ∧ BitVec.ofInt 64 (r.1 * 2 ^ r.2 + lo12 v) = BitVec.ofInt 64 v := by
   have hb := lo12_bound v
-  obtain ⟨s1, s2, s3⟩ := stripEven_spec ((v - lo12 v) / 4096) 12
-  have s3 := s3 (by omega)
-  generalize hk : (stripEven ((v - lo12 v) / 4096) 12).2 - 12 = k at s2 s3
+  have hm := lo12_mod v
+  have hL := liHi_lt v
+  obtain ⟨s1, s2, s3⟩ := stripEven_spec (liHi v) 12
+  have h0 := liHi_ne v h1 h2 hn
+  have s3 := s3 h0
+  generalize hk : (stripEven (liHi v) 12).2 - 12 = k at s2 s3
   have hr2 : r.2 = k + 12 := by rw [hr]; omega
   have hk51 : k ≤ 51 := by
     rcases Nat.lt_or_ge 51 k with hc | hc
@@ -142,11 +169,11 @@ theorem li_rec (v : Int) (h1 : -2 ^ 63 ≤ v) (h2 : v < 2 ^ 63) (hn : ¬(-2 ^ 31
       omega
     · exact hc
   have hp : (1 : Int) ≤ 2 ^ k := by have := Nat.one_le_two_pow (n := k); exact_mod_cast this
-  have hr1 : r.1.natAbs ≤ ((v - lo12 v) / 4096).natAbs := by
+  have hr1 : r.1.natAbs ≤ (liHi v).natAbs := by
     rw [hr]; conv => rhs; rw [← s2, Int.natAbs_mul, Int.natAbs_pow]
     exact Nat.le_mul_of_pos_right _ (Nat.two_pow_pos k)
   refine ⟨by omega, by omega, by omega, ?_⟩
-  rw [hr2, Int.pow_add, ← Int.mul_assoc, hr, s2]; omega
+  rw [hr2, Int.pow_add, ← Int.mul_assoc, hr, s2]; exact liHi_mul v
 
 end JuicySteak.Jit
 
@@ -166,13 +193,14 @@ theorem exec_LI {rd : Nat} (hrd : rd < 32) (v : Int) (h1 : -2 ^ 63 ≤ v) (h2 : 
       exec_pure]
     by_cases hl : lo12 v ≠ 0 <;> simp [hl]
   · obtain ⟨r1, r2, r3, -⟩ := li_rec v h1 h2 hm _ rfl
-    have ih := exec_LI hrd (stripEven ((v - lo12 v) / 4096) 12).1 r1 r2 i s
-    simp only [hs, hm, if_false, exec_bind, ih, SLLI_eq (sh := ((stripEven ((v - lo12 v) / 4096) 12).2 : Int)) hrd hrd ⟨by omega, by omega⟩, ADDI_eq _ hrd hrd, exec_put,
+    have ih := exec_LI hrd (stripEven (liHi v) 12).1 r1 r2 i s
+    simp only [hs, hm, if_false, exec_bind, ih, SLLI_eq (sh := ((stripEven (liHi v) 12).2 : Int)) hrd hrd ⟨by omega, by omega⟩, ADDI_eq _ hrd hrd, exec_put,
       exec_ite, exec_pure]
     by_cases hl : lo12 v ≠ 0 <;> simp [hl]
 termination_by v.natAbs
 decreasing_by
-  have := stripEven_le ((v - lo12 v) / 4096) 12
+  have := stripEven_le (liHi v) 12
+  have := liHi_le v
   have := lo12_bound v
   omega
 
@@ -239,7 +267,7 @@ theorem wp_li {E : CoPset} {B : Addr} {C : List W} {rd : Nat} (hrd : rd < 32) (h
       simp only [Instr.next, ARegs.st, AState.regs, hrd', ipc_add4, li_lui v hm (Decidable.not_not.1 hl)]
   simp only [if_neg hs1, if_neg hm] at hs ⊢
   obtain ⟨r1, r2, r3, r4⟩ := li_rec v h1 h2 hm _ rfl
-  generalize hr : stripEven ((v - lo12 v) / 4096) 12 = r at hs r1 r2 r3 r4 ⊢
+  generalize hr : stripEven (liHi v) 12 = r at hs r1 r2 r3 r4 ⊢
   obtain ⟨hAB, hC⟩ := Seg.append.1 hs
   obtain ⟨hA, hB⟩ := Seg.append.1 hAB
   have hsl := (Seg.cons.1 hB).1
@@ -267,12 +295,14 @@ theorem wp_li {E : CoPset} {B : Addr} {C : List W} {rd : Nat} (hrd : rd < 32) (h
     iapply (wp_jit_reg (r := ⟨ipc B (n + (liCode rd r.1).length), _, f⟩)
       (x' := updX x rd (BitVec.ofInt 64 v)) hsl rfl (by simp) rfl ?_) $$ Hc H
     intro m fl
-    have : r.1 * 2 ^ r.2 = v := by have := Decidable.not_not.1 hl; omega
+    have : BitVec.ofInt 64 (r.1 * 2 ^ r.2) = BitVec.ofInt 64 v := by
+      rw [← r4, Decidable.not_not.1 hl, Int.add_zero]
     simp only [Instr.next, ARegs.st, AState.regs, hrd', updX_same _ _ _ h0, updX_updX_same, ipc_add4, hsh,
       this]
 termination_by v.natAbs
 decreasing_by
-  have := stripEven_le ((v - lo12 v) / 4096) 12
+  have := stripEven_le (liHi v) 12
+  have := liHi_le v
   have := lo12_bound v
   omega
 

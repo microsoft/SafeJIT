@@ -157,7 +157,7 @@ theorem ldx_bin : LDXSpec := by
       rw [ey 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hgp
     have yt : (y 12).toInt = off := by rw [y12, h13']
     iapply li_bin 1 (by omega) y f os Φ pm ws 31 y0 y3 (by rw [y2]; bv_omega) hpm (by rw [y10]; exact hj)
-      (by omega) (by subst hy; simp [updX]) (by rw [yt]; omega) (by rw [yt]; omega) (by omega)
+      (by omega) (by subst hy; simp [updX]) (by rw [yt]; omega) (by omega)
       $$ Hc HR HΦ [Hs] Hos HS He HA [HJ]
     · iapply slots_mvk (by simp only [liN]; rw [y2]; bv_omega) (by simp [liN]) $$ Hs
     · rw [y10]; iexact HJ
@@ -366,7 +366,7 @@ theorem sdx_bin : SDXSpec := by
       rw [ey 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hgp
     have yt : (y 12).toInt = off := by rw [y12, h13']
     iapply li_bin 1 (by omega) y f os Φ pm ws 31 y0 y3 (by rw [y2]; bv_omega) hpm (by rw [y10]; exact hj)
-      (by omega) (by subst hy; simp [updX]) (by rw [yt]; omega) (by rw [yt]; omega) (by omega)
+      (by omega) (by subst hy; simp [updX]) (by rw [yt]; omega) (by omega)
       $$ Hc HR HΦ [Hs] Hos HS He HA [HJ]
     · iapply slots_mvk (by simp only [liN]; rw [y2]; bv_omega) (by simp [liN]) $$ Hs
     · rw [y10]; iexact HJ

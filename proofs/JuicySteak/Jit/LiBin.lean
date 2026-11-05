@@ -160,7 +160,7 @@ abbrev liN (k : Nat) : Nat := 30 + 6 * k
 def LISpec (k : Nat) : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP) (pm : Perm) (ws : List W)
   (rd : Nat), x 0 = 0 → x 3 = gpAddr → (x 2).toNat % 16 = 0 → pm.r = true → (x 10).toNat % 8 = 0 →
   rd < 32 → x 11 = BitVec.ofNat 64 rd → (x 12).toInt.natAbs ≤ 2 ^ (30 + 12 * k) →
-  (x 12).toInt.natAbs < 2 ^ 62 → ws.length + 2 + 3 * k < 2 ^ 28 →
+  ws.length + 2 + 3 * k < 2 ^ 28 →
   ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * liN k)) (liN k) -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) ws -∗
     emK x f os (liN k) (2 + 3 * k) ws (LI rd (x 12).toInt) Φ -∗ WP (AExpr.run ⟨0x4000517c#64, x, f⟩) {{ Φ }}
@@ -449,11 +449,11 @@ theorem li_recT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hj : (x 10).toNat % 8 = 0) (hrd : rd < 32)
     (hsm : ¬(-2048 ≤ (x 12).toInt ∧ (x 12).toInt < 2048))
     (h32 : ¬(-2 ^ 31 ≤ (x 12).toInt ∧ (x 12).toInt < 2 ^ 31))
-    (hv1 : (x 12).toInt.natAbs ≤ 2 ^ (30 + 12 * (k' + 1))) (hv2 : (x 12).toInt.natAbs < 2 ^ 62)
+    (hv1 : (x 12).toInt.natAbs ≤ 2 ^ (30 + 12 * (k' + 1)))
     (hy2 : y 2 = x 2 - 48) (hy9 : y 9 = x 10) (hy11 : y 11 = BitVec.ofNat 64 rd)
-    (hy12 : y 12 = BitVec.ofInt 64 (stripEven (((x 12).toInt - lo12 (x 12).toInt) / 4096) 12).1)
+    (hy12 : y 12 = BitVec.ofInt 64 (stripEven (liHi (x 12).toInt) 12).1)
     (hy8 : y 8 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-      (BitVec.ofNat 64 (stripEven (((x 12).toInt - lo12 (x 12).toInt) / 4096) 12).2) <<< 20#5))
+      (BitVec.ofNat 64 (stripEven (liHi (x 12).toInt) 12).2) <<< 20#5))
     (hy18 : y 18 = BitVec.ofInt 64 (lo12 (x 12).toInt)) (hy19 : y 19 = BitVec.ofNat 64 rd)
     (hy20 : y 20 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 rd) <<< 7#5))
     (hyk : ∀ k, k ∉ callerSaved → k ≠ 2 → k ≠ 8 → k ≠ 9 → k ≠ 18 → k ≠ 19 → k ≠ 20 → y k = x k)
@@ -465,13 +465,17 @@ theorem li_recT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   iintro #Hc #HR #HΦ Hs HF Hos HS He HA HJ K
   have hb := lo12_bound (x 12).toInt
   have hm := lo12_mod (x 12).toInt
+  have hx1 := BitVec.le_toInt (x 12)
+  have hx2 := BitVec.toInt_lt (x := x 12)
+  simp only [Nat.add_one_sub_one] at hx1 hx2
   obtain ⟨r1, r2, r3, r4⟩ := li_rec (x 12).toInt (by omega) (by omega) h32 _ rfl
-  have hq : (((x 12).toInt - lo12 (x 12).toInt) / 4096).natAbs ≤ 2 ^ (30 + 12 * k') := by
+  have hq : (liHi (x 12).toInt).natAbs ≤ 2 ^ (30 + 12 * k') := by
     rw [show 30 + 12 * (k' + 1) = (30 + 12 * k') + 12 by omega, Nat.pow_add] at hv1
     have := Nat.two_pow_pos (30 + 12 * k')
+    have := liHi_le (x 12).toInt
     omega
-  have hh := stripEven_le (((x 12).toInt - lo12 (x 12).toInt) / 4096) 12
-  generalize hr : stripEven (((x 12).toInt - lo12 (x 12).toInt) / 4096) 12 = r at hy12 hy8 hh r1 r2 r3 r4
+  have hh := stripEven_le (liHi (x 12).toInt) 12
+  generalize hr : stripEven (liHi (x 12).toInt) 12 = r at hy12 hy8 hh r1 r2 r3 r4
   have hp : 2 ^ (30 + 12 * k') ≤ 2 ^ 54 := Nat.pow_le_pow_right (by omega) (by omega)
   sl_step Hc
   sl_step Hc
@@ -491,7 +495,7 @@ theorem li_recT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (by rw [ez 3 (by decide) (by decide) (by decide), hyk 3 (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide)]; exact hgp)
     (by rw [ez2]; bv_omega) hpm (by rw [ez10]; exact hj) hrd
-    (by rw [ez 11 (by decide) (by decide) (by decide)]; exact hy11) (by rw [hzt]; omega) (by rw [hzt]; omega)
+    (by rw [ez 11 (by decide) (by decide) (by decide)]; exact hy11) (by rw [hzt]; omega)
     (by omega) $$ Hc HR HΦ [Hs] Hos HS He HA [HJ]
   · rw [ez2]; iapply slots_mv (by simp only [liN]; bv_omega) $$ Hs
   · rw [ez10]; iexact HJ
@@ -632,21 +636,30 @@ theorem ofInt_sub64 (a b : Int) : BitVec.ofInt 64 (a - b) = BitVec.ofInt 64 a - 
   omega
 
 omit G in
-theorem hi_bv (V : BitVec 64) (hv : V.toInt.natAbs < 2 ^ 62) :
+theorem hi_bv (V : BitVec 64) :
     (V - ((V &&& 4095#64 ^^^ 2048#64) + 18446744073709549568#64)).sshiftRight 12 =
-      BitVec.ofInt 64 ((V.toInt - lo12 V.toInt) / 4096) := by
+      BitVec.ofInt 64 (liHi V.toInt) := by
   have hm := lo12_mod V.toInt
   have hb := lo12_bound V.toInt
-  rw [← lo_bv, show V = BitVec.ofInt 64 V.toInt from BitVec.ofInt_toInt.symm, ← ofInt_sub64,
-    BitVec.toInt_ofInt, Int.bmod_eq_of_le (by omega) (by omega),
-    show V.toInt - lo12 V.toInt = (V.toInt - lo12 V.toInt) / 4096 * 4096 by omega]
-  rw [sshr12 _ (by omega) (by omega)]
-  congr 1; omega
+  have h1 := Int.le_bmod (x := V.toInt - lo12 V.toInt) (m := 2 ^ 64) (by decide)
+  have h2 := Int.bmod_lt (x := V.toInt - lo12 V.toInt) (m := 2 ^ 64) (by decide)
+  have h4 : Int.bmod (V.toInt - lo12 V.toInt) (2 ^ 64) % 4096 = 0 := by
+    unfold Int.bmod; simp only [show ((2 : Int) ^ 64) = 18446744073709551616 from rfl]; split <;> omega
+  have e1 : V - ((V &&& 4095#64 ^^^ 2048#64) + 18446744073709549568#64) =
+      BitVec.ofInt 64 (liHi V.toInt * 4096) := by
+    rw [← lo_bv]; apply BitVec.eq_of_toInt_eq
+    rw [BitVec.toInt_sub, BitVec.toInt_ofInt, BitVec.toInt_ofInt,
+      Int.bmod_eq_of_le (n := lo12 V.toInt) (by simp; omega) (by simp; omega)]
+    unfold liHi
+    rw [show Int.bmod (V.toInt - lo12 V.toInt) (2 ^ 64) / 4096 * 4096 = Int.bmod (V.toInt - lo12 V.toInt) (2 ^ 64) by
+      omega, Int.bmod_bmod]
+    try simp
+  rw [e1, sshr12 _ (liHi_range _).1 (liHi_range _).2]
 
 
 set_option maxHeartbeats 8000000 in
 theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k') : LISpec k := by
-  intro x f os Φ pm ws rd hx0 hgp hsp hpm hj hrd h11 hv1 hv2 hl
+  intro x f os Φ pm ws rd hx0 hgp hsp hpm hj hrd h11 hv1 hl
   iintro #Hc #HR #HΦ Hs Hos HS He HA HJ K
   have hN : liN k = 24 + 6 * k + 6 := by simp only [liN]; omega
   rw [hN]
@@ -758,7 +771,8 @@ theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k')
       have h32' := (li_32_iff _).1 h32
       iapply li_w32 (N := 24 + 6 * k) (y := y) (by omega) (by omega) (by omega) hx0 hgp hsp hpm hj hrd hsm' h32'
         (by subst hy; sl_simp <;> bv_omega) (by subst hy; sl_simp) (by subst hy; sl_simp)
-        (by subst hy; sl_simp; exact hi_bv _ hv2) (by subst hy; sl_simp; exact (lo_bv _).symm)
+        (by have := lo12_bound (x 12).toInt; subst hy; sl_simp; rw [hi_bv, liHi_eq _ (by omega) (by omega)])
+        (by subst hy; sl_simp; exact (lo_bv _).symm)
         (by subst hy; sl_simp; rw [h11, show BitVec.extractLsb' 0 32 (BitVec.ofNat 64 rd) = BitVec.ofNat 32 rd by
           apply BitVec.eq_of_toNat_eq; simp <;> omega]; exact sext_ofNat (by omega))
         (by subst hy; sl_simp; rw [h11])
@@ -778,6 +792,9 @@ theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k')
       have h32' : ¬(-2 ^ 31 ≤ (x 12).toInt ∧ (x 12).toInt < 2 ^ 31) := fun h => h32 ((li_32_iff _).2 h)
       have hb := lo12_bound (x 12).toInt
       have hm := lo12_mod (x 12).toInt
+      have hx1 := BitVec.le_toInt (x 12)
+      have hx2 := BitVec.toInt_lt (x := x 12)
+      simp only [Nat.add_one_sub_one] at hx1 hx2
       obtain ⟨r1, r2, r3, r4⟩ := li_rec (x 12).toInt (by omega) (by omega) h32' _ rfl
       have hk0 : k ≠ 0 := by intro h; subst h; simp at hv1; omega
       obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
@@ -791,22 +808,22 @@ theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k')
       have y8 : y 8 = x 8 := hyx 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       have y9 : y 9 = x 10 := by subst hy; sl_simp
       have y11 : y 11 = BitVec.ofNat 64 rd := by subst hy; sl_simp; exact h11
-      have y12 : y 12 = BitVec.ofInt 64 (((x 12).toInt - lo12 (x 12).toInt) / 4096) := by subst hy; sl_simp; exact hi_bv _ hv2
+      have y12 : y 12 = BitVec.ofInt 64 (liHi (x 12).toInt) := by subst hy; sl_simp; exact hi_bv _
       have y18 : y 18 = BitVec.ofInt 64 (lo12 (x 12).toInt) := by subst hy; sl_simp; exact (lo_bv _).symm
       have y19 : y 19 = BitVec.ofNat 64 rd := by
         subst hy; sl_simp; rw [h11, show BitVec.extractLsb' 0 32 (BitVec.ofNat 64 rd) = BitVec.ofNat 32 rd by
           apply BitVec.eq_of_toNat_eq; simp <;> omega]; exact sext_ofNat (by omega)
       have y20 : y 20 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 rd) <<< 7#5) := by
         subst hy; sl_simp; rw [h11]
-      have hq0 : (((x 12).toInt - lo12 (x 12).toInt) / 4096) ≠ 0 := by intro h; apply h32'; omega
-      have hqb : (((x 12).toInt - lo12 (x 12).toInt) / 4096).natAbs < 2 ^ 60 := by omega
+      have hq0 : (liHi (x 12).toInt) ≠ 0 := liHi_ne _ (by omega) (by omega) h32'
+      have hqb : (liHi (x 12).toInt).natAbs < 2 ^ 60 := by have := liHi_lt (x 12).toInt; omega
       rw [show 24 + 6 * (k' + 1) = 30 + 6 * k' by omega]
       sl_step Hc with S4
       all_goals try bv_omega
       sl_step Hc
       sl_step Hc
       sl_cases hodd
-      · have hodd' : ¬(((x 12).toInt - lo12 (x 12).toInt) / 4096) % 2 = 0 := fun h => hodd (by
+      · have hodd' : ¬(liHi (x 12).toInt) % 2 = 0 := fun h => hodd (by
           first
           | (rw [y12]; exact (and1_eq0 _ (by omega) (by omega)).2 h)
           | exact (and1_eq0 _ (by omega) (by omega)).2 h)
@@ -814,8 +831,8 @@ theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k')
         sl_step Hc
         sl_regs z hz
         have zk : ∀ j, j ≠ 8 → j ≠ 15 → z j = y j := by intro j a b; subst hz; simp [updX, a, b]
-        have hse : stripEven (((x 12).toInt - lo12 (x 12).toInt) / 4096) 12 = ((((x 12).toInt - lo12 (x 12).toInt) / 4096), 12) := by rw [stripEven, dif_neg (fun h => hodd' h.2)]
-        iapply li_recT (y := z) k' (by omega) (ih k' rfl) hx0 hgp hsp hpm hj hrd hsm' h32' hv1 hv2
+        have hse : stripEven (liHi (x 12).toInt) 12 = ((liHi (x 12).toInt), 12) := by rw [stripEven, dif_neg (fun h => hodd' h.2)]
+        iapply li_recT (y := z) k' (by omega) (ih k' rfl) hx0 hgp hsp hpm hj hrd hsm' h32' hv1
           (by rw [zk 2 (by decide) (by decide), y2]) (by rw [zk 9 (by decide) (by decide), y9])
           (by rw [zk 11 (by decide) (by decide), y11])
           (by rw [hse, zk 12 (by decide) (by decide), y12])
@@ -831,14 +848,14 @@ theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k')
         isplitl [S3]; · iexact S3
         isplitl [S4]; · rw [← y8]; iexact S4
         iexact S5
-      · have hev : (((x 12).toInt - lo12 (x 12).toInt) / 4096) % 2 = 0 := (and1_eq0 _ (by omega) (by omega)).1 (by
+      · have hev : (liHi (x 12).toInt) % 2 = 0 := (and1_eq0 _ (by omega) (by omega)).1 (by
           first
           | (rw [← y12]; exact Classical.not_not.1 hodd)
           | exact Classical.not_not.1 hodd)
         sl_step Hc
         sl_regs z hz
         have zk : ∀ j, j ≠ 14 → j ≠ 15 → z j = y j := by intro j a b; subst hz; simp [updX, a, b]
-        iapply li_loop (((x 12).toInt - lo12 (x 12).toInt) / 4096) 12 z (by rw [zk 0 (by decide) (by decide), y0])
+        iapply li_loop (liHi (x 12).toInt) 12 z (by rw [zk 0 (by decide) (by decide), y0])
           (by rw [zk 12 (by decide) (by decide), y12]) (by subst hz; simp [updX]) hq0 hev (by omega) (by omega)
           (by omega) r3 $$ Hc
         iintro %z' %⟨hz1, hz2, hz3⟩
@@ -846,7 +863,7 @@ theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k')
         sl_regs u hu
         have uk : ∀ j, j ≠ 8 → j ≠ 12 → j ≠ 13 → j ≠ 14 → j ≠ 15 → u j = y j := by
           intro j a b c d e; subst hu; simp [updX, a]; rw [hz1 j b c d, zk j d e]
-        iapply li_recT (y := u) k' (by omega) (ih k' rfl) hx0 hgp hsp hpm hj hrd hsm' h32' hv1 hv2
+        iapply li_recT (y := u) k' (by omega) (ih k' rfl) hx0 hgp hsp hpm hj hrd hsm' h32' hv1
           (by rw [uk 2 (by decide) (by decide) (by decide) (by decide) (by decide), y2])
           (by rw [uk 9 (by decide) (by decide) (by decide) (by decide) (by decide), y9])
           (by rw [uk 11 (by decide) (by decide) (by decide) (by decide) (by decide), y11])
