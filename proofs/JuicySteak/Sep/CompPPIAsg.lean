@@ -7,8 +7,30 @@ namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : JuicyGS] [HG : HeapGS]
 open Em
+
+/-- The values of `s8` after the assignment operator scan: `-2` (none), `-1` (`=`) or an opcode. -/
+abbrev S8ok (w : BitVec 64) : Prop := w = -2#64 ∨ w = -1#64 ∨ (8#64 ≤ w ∧ w ≤ 26#64)
+
+theorem s8_aop : ∀ i < 12, S8ok (BitVec.signExtend 64 (BitVec.ofInt 32 (aop i))) := by
+  decide +kernel
+
+theorem s8_op {w : BitVec 64} (h : S8ok w) (hn : ¬ w = -2#64) :
+    w = -1#64 ∨ ∃ op, w = BitVec.ofNat 64 op ∧ 8 ≤ op ∧ op ≤ 26 := by
+  rcases h with h | h | ⟨a, b⟩
+  · exact absurd h hn
+  · exact .inl h
+  · exact .inr ⟨w.toNat, by simp, by bv_omega, by bv_omega⟩
+
+/-- The registers the assignment operator scan may change. -/
+abbrev asgL : List Nat := 1 :: 9 :: 18 :: 24 :: callerSaved
+
+/-- The registers of the assignment operator scan at `400021f0`, at operator `i`. -/
+def ASI (v0 v : Nat → BitVec 64) (i : Nat) : Prop :=
+  Clobbers v0 v asgL ∧ i < 12 ∧ v 18 = asgP i ∧ v 9 = 0x4000f7e8#64 + BitVec.ofNat 64 (16 * i) ∧
+    S8ok (v 24)
+
+variable [G : JuicyGS] [HG : HeapGS]
 
 section pi
 set_option linter.unusedSectionVars false
@@ -353,5 +375,172 @@ theorem pi_2744 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     HN K [HT HX]
   · simp only [piF3]; iframe
   iapply pSt_eq.2; iframe
+
+section scan
+variable {P : IP} {e3 : Em} {v0 g : Nat → BitVec 64} (h0 : v0 0 = 0) (h8 : v0 8 = x 10)
+include h0 h8
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 16000000 in
+/-- `400021f4`: advance to the next assignment operator; at the null sentinel, leave. -/
+theorem asg_f4 {v : Nat → BitVec 64} {i : Nat} (A : ASI v0 v i)
+    (IH : i + 1 < 12 → ∀ v', ASI v0 v' (i + 1) →
+      ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ P -∗ pSt (x 10) src bs s e3 ls -∗
+        WP (AExpr.run ⟨0x400021f0#64, v', g⟩) {{ Φ }})
+    (H : ∀ v', Clobbers v0 v' asgL → S8ok (v' 24) →
+      ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ P -∗ pSt (x 10) src bs s e3 ls -∗
+        WP (AExpr.run ⟨0x40002200#64, v', g⟩) {{ Φ }}) :
+    ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ P -∗ pSt (x 10) src bs s e3 ls -∗
+      WP (AExpr.run ⟨0x400021f4#64, v, g⟩) {{ Φ }} := by
+  obtain ⟨hA, hi, h18, h9, hs8⟩ := A
+  have hv0 : v 0 = 0 := by rw [hA 0 (by decide)]; exact h0
+  iintro #HC #Hb HP HS
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave %hpm := rtCtx_pm $$ HR
+  ihave #HI := rtCtx_ro $$ HR
+  have ha : 0x4000f7e0#64 + BitVec.ofNat 64 (16 * (i + 1)) = v 9 + 8#64 := by
+    rw [h9]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
+  ihave #HE := (show roImg pm ⊢ ptsN (v 9 + 8#64) .discard pm 8 (asgP (i + 1)) from
+    ha ▸ asg_tbl (i + 1) (by omega)) $$ HI
+  sl_step Hc with HE
+  all_goals try exact hpm
+  sl_step Hc
+  sl_step Hc
+  sl_cases e0
+  all_goals try rw [hv0] at e0
+  · have hi1 : i + 1 < 12 := by
+      rcases Nat.lt_or_ge (i + 1) 12 with h | h
+      · exact h
+      · exact absurd (by rw [show i + 1 = 12 by omega]; rfl) e0
+    sl_regs w hw
+    have wA : Clobbers v w [9, 18] := by
+      rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v [9, 18])
+    iapply IH hi1 w ⟨cl_ext hA wA (by decide), hi1, by rw [← hw]; sl_simp,
+      by rw [← hw]; sl_simp; rw [h9]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega,
+      by rw [wA 24 (by decide)]; exact hs8⟩ $$ HC Hb HP HS
+  have hi1 : i + 1 = 12 := by
+    rcases Nat.lt_or_ge (i + 1) 12 with h | h
+    · exact absurd (Classical.not_not.1 e0) (asg_facts (i + 1) h).2.2.2.2.1
+    · omega
+  sl_regs w hw
+  have wA : Clobbers v w [9, 18] := by
+    rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v [9, 18])
+  iapply H w (cl_ext hA wA (by decide)) (by rw [wA 24 (by decide)]; exact hs8) $$ HC Hb HP HS
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `400021f0`: if the token is a punctuator, compare it with assignment operator `i`. -/
+theorem asg_f0 {v : Nat → BitVec 64} {i : Nat} (A : ASI v0 v i)
+    (H4 : ∀ v', ASI v0 v' i →
+      ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ P -∗ pSt (x 10) src bs s e3 ls -∗
+        WP (AExpr.run ⟨0x400021f4#64, v', g⟩) {{ Φ }}) :
+    ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ P -∗ pSt (x 10) src bs s e3 ls -∗
+      WP (AExpr.run ⟨0x400021f0#64, v, g⟩) {{ Φ }} := by
+  obtain ⟨hA, hi, h18, h9, hs8⟩ := A
+  have hv0 : v 0 = 0 := by rw [hA 0 (by decide)]; exact h0
+  have hv8 : v 8 = x 10 := by rw [hA 8 (by decide)]; exact h8
+  have ac (w : Nat → BitVec 64) (hw : Clobbers v w (1 :: callerSaved)) : ASI v0 w i :=
+    ⟨cl_ext hA hw (by decide), hi, by rw [hw 18 (by decide)]; exact h18,
+      by rw [hw 9 (by decide)]; exact h9, by rw [hw 24 (by decide)]; exact hs8⟩
+  iintro #HC #Hb HQ HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave %hpm := rtCtx_pm $$ HR
+  ihave #HI := rtCtx_ro $$ HR
+  sl_step Hc
+  sl_cases e0
+  rotate_left
+  · sl_regs w hw
+    have wA : Clobbers v w (1 :: callerSaved) := by
+      rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
+    iapply H4 w (ac w wA) $$ HC Hb HQ HP
+  ihave #HS := asg_str (pm := pm) i hi $$ HI
+  sl_step Hc
+  sl_step Hc
+  sl_regs u hu
+  have uA : Clobbers v u [1, 10] := by rw [← hu]; eclobu (fun _ _ => rfl : Clobbers v v [1, 10])
+  iapply strlen_spec u g .discard pm hpm (asg i) (by rw [uA 0 (by decide)]; exact hv0) Φ $$ Hc [] [-]
+  · rw [show u 10 = asgP i by rw [← hu]; sl_simp; exact h18]; iexact HS
+  iintro - %x3 %⟨hc3, -⟩
+  rw [show u 1 &&& ~~~1#64 = 0x400026c4#64 by rw [← hu]; sl_simp; try rfl]
+  have xA : Clobbers v x3 (1 :: callerSaved) := (uA.mono (by decide)).trans (hc3.mono (by decide))
+  have x8 : x3 8 = x 10 := by rw [xA 8 (by decide)]; exact hv8
+  ihave ⟨HT, HX⟩ := pSt_eq.1 $$ HP
+  ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
+  ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
+  ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
+  sl_step Hc with K2a
+  all_goals try (rw [x8]; try bv_omega)
+  ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
+  · iframe
+  sl_step Hc
+  sl_step Hc
+  sl_cases e1
+  · sl_regs w hw
+    have wA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu xA
+    iapply H4 w (ac w wA) $$ HC Hb HQ [HL K0 K1 K2 K3 K4 K5 KD H2 HX]
+    iapply pSt_eq.2; iframe HX
+    iapply cTk_eq.2; iexists o, ln, t1, t2; iframe HL H2
+    iapply tokAt_eq.2; iframe
+    ipureintro; exact ht1
+  sl_step Hc with K1
+  all_goals try (rw [x8]; try bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have zA : Clobbers v z (1 :: callerSaved) := by rw [← hz]; eclobu xA
+  iapply strncmp_spec z g .discard .discard rwPerm pm rfl hpm (bs.drop t1.off) (asg i)
+    (by rw [zA 0 (by decide)]; exact hv0) Φ $$ Hc [] [] [-]
+  · rw [show z 10 = src + BitVec.ofNat 64 t1.off by rw [← hz]; sl_simp]
+    iapply cstr_dropQ t1.off (by omega); iexact Hb
+  · rw [show z 11 = asgP i by rw [← hz]; sl_simp; rw [xA 18 (by decide)]; exact h18]; iexact HS
+  iintro - - %x4 %⟨hc4, -⟩
+  rw [show z 1 &&& ~~~1#64 = 0x400026dc#64 by rw [← hz]; sl_simp; try rfl]
+  have yA : Clobbers v x4 (1 :: callerSaved) := zA.trans (hc4.mono (by decide))
+  sl_step Hc
+  sl_cases e2
+  · sl_regs w hw
+    have wA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu yA
+    iapply H4 w (ac w wA) $$ HC Hb HQ [HL K0 K1 K2 K3 K4 K5 KD H2 HX]
+    iapply pSt_eq.2; iframe HX
+    iapply cTk_eq.2; iexists o, ln, t1, t2; iframe HL H2
+    iapply tokAt_eq.2; iframe
+    ipureintro; exact ht1
+  have y9 : x4 9 = 0x4000f7e8#64 + BitVec.ofNat 64 (16 * i) := by rw [yA 9 (by decide)]; exact h9
+  ihave #HQ' := asg_op (pm := pm) i hi $$ HI
+  sl_step Hc with HQ'
+  all_goals try (rw [y9]; try bv_omega)
+  sl_step Hc
+  sl_regs w hw
+  have wA : Clobbers v w (1 :: 24 :: callerSaved) := by rw [← hw]; eclobu (yA.mono (by decide))
+  iapply H4 w ⟨cl_ext hA wA (by decide), hi, by rw [wA 18 (by decide)]; exact h18,
+      by rw [wA 9 (by decide)]; exact h9, by rw [← hw]; sl_simp; exact s8_aop i hi⟩
+    $$ HC Hb HQ [HL K0 K1 K2 K3 K4 K5 KD H2 HX]
+  iapply pSt_eq.2; iframe HX
+  iapply cTk_eq.2; iexists o, ln, t1, t2; iframe HL H2
+  iapply tokAt_eq.2; iframe
+  ipureintro; exact ht1
+
+/-- The assignment operator scan, from operator `i`. -/
+theorem asg_scan :
+    ∀ k i v, i + k = 11 → ASI v0 v i →
+      (∀ v', Clobbers v0 v' asgL → S8ok (v' 24) →
+        ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ P -∗ pSt (x 10) src bs s e3 ls -∗
+          WP (AExpr.run ⟨0x40002200#64, v', g⟩) {{ Φ }}) →
+      ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ P -∗ pSt (x 10) src bs s e3 ls -∗
+        WP (AExpr.run ⟨0x400021f0#64, v, g⟩) {{ Φ }} := by
+  intro k
+  induction k with
+  | zero =>
+    intro i v hk hc H
+    exact asg_f0 hx0 hgp hsp hsl hal hals hbs hsrc hn h0 h8 hc fun v' hc' =>
+      asg_f4 hx0 hgp hsp hsl hal hals hbs hsrc hn h0 h8 hc' (fun h => absurd h (by omega)) H
+  | succ k ih =>
+    intro i v hk hc H
+    exact asg_f0 hx0 hgp hsp hsl hal hals hbs hsrc hn h0 h8 hc fun v' hc' =>
+      asg_f4 hx0 hgp hsp hsl hal hals hbs hsrc hn h0 h8 hc' (fun _ v2 hv2 => ih (i + 1) v2 (by omega) hv2 H) H
+
+end scan
 
 end pi
