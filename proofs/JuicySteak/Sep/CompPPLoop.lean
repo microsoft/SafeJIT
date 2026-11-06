@@ -153,6 +153,34 @@ theorem rpar_img : (postText.drop 396).take ((cMsg ")").length + 1) = cMsg ")" +
   decide +kernel
 
 omit G HG in
+theorem true_img : (postText.drop 324).take ((cMsg "true").length + 1) = cMsg "true" ++ [0] := by
+  decide +kernel
+
+omit G HG in
+theorem false_img : (postText.drop 332).take ((cMsg "false").length + 1) = cMsg "false" ++ [0] := by
+  decide +kernel
+
+omit G HG in
+theorem null_img : (postText.drop 340).take ((cMsg "null").length + 1) = cMsg "null" ++ [0] := by
+  decide +kernel
+
+omit G HG in
+theorem undef_img : (postText.drop 348).take ((cMsg "undefined").length + 1) = cMsg "undefined" ++ [0] := by
+  decide +kernel
+
+omit G HG in
+theorem lpar_img : (postText.drop 364).take ((cMsg "(").length + 1) = cMsg "(" ++ [0] := by
+  decide +kernel
+
+omit G HG in
+theorem lbrk_img : (postText.drop 404).take ((cMsg "[").length + 1) = cMsg "[" ++ [0] := by
+  decide +kernel
+
+omit G HG in
+theorem comma_img : (postText.drop 412).take ((cMsg ",").length + 1) = cMsg "," ++ [0] := by
+  decide +kernel
+
+omit G HG in
 theorem nest_inc {n : Nat} (h : n < 1000) :
     BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
       (BitVec.signExtend 64 (BitVec.ofNat 32 n) + 1#64))) = BitVec.ofNat 32 (n + 1) := by
@@ -1513,6 +1541,156 @@ theorem pp_undef {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e
   iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001e7c#64) (val := 18446744073709551613#64 <<< 49#6 + 3#64) (e' := e)
     (ppr_cl R hzA (by decide)) hF (by subst hz; sl_simp) (by subst hz; sl_simp; exact R.2.2)
     (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 8000000 in
+/-- `accept(c, s)` with `s` in the read-only image, from `primary_postfix`'s body. -/
+theorem pp_acc {v g : Nat → BitVec 64} (j : Nat) (str : List Byte)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
+    (R : PPR x v) (h10 : v 10 = x 10) (h11 : v 11 = 0x4000e074#64 + BitVec.ofNat 64 j) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ ppLo x n -∗ rtWorld -∗ cpVarsF fa -∗
+      cTk (x 10) src bs -∗
+      (∀ w g', ⌜Clobbers v w callerSaved ∧ FKeep g g'⌝ -∗ ppLo x n -∗ rtWorld -∗ cpVarsF fa -∗
+        cTk (x 10) src bs -∗ WP (AExpr.run ⟨v 1 &&& 18446744073709551614#64, w, g'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x400013bc#64, v, g⟩) {{ Φ }} := by
+  have h1 := ppW_ge n
+  have hv0 := R.r0 hx0
+  have hv3 := R.r3 hgp
+  iintro #HC #HΦ #Hb Hlo HW HV HT K
+  ihave #HR := cCtx_rt $$ HC
+  ihave %hpm := rtCtx_pm $$ HR
+  ihave #HI := rtCtx_ro $$ HR
+  ihave #HM := roImg_str (pm := pm) j _ himg hj $$ HI
+  ihave #HQ : cstrQ (v 11) .discard pm str $$ []
+  · rw [h11]; unfold cstrQ; isplitl; · ipureintro; exact h0
+    iexact HM
+  ihave ⟨Hlo, Hs⟩ := (pp_carve 202 (by omega) hsl).1 $$ Hlo
+  iapply accept_spec (x := v) (f := g) (p := pm) (s := str) hv0 hv3 (by rw [R.2.1]; bv_omega)
+    (by rw [R.2.1]; bv_omega) (by rw [h10]; exact hal) hbs hpm $$ HC HΦ Hb HQ [K Hlo] [Hs] HW HV [HT]
+  · iintro %w %g' %hc Hs HW HV HT
+    iapply K $$ %w %g' %hc [Hlo Hs] HW HV [HT]
+    · iapply (pp_carve 202 (by omega) hsl).2; iframe Hlo
+      rw [show x 2 - 160 - BitVec.ofNat 64 (8 * 202) = x 2 - 160 - 1616 by rfl, ← R.2.1]; iexact Hs
+    · rw [← h10]; iexact HT
+  · rw [R.2.1, show x 2 - 160 - BitVec.ofNat 64 (8 * 202) = x 2 - 160 - 1616 by rfl]; iexact Hs
+  · rw [h10]; iexact HT
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 8000000 in
+/-- `expect(c, s)` with `s` in the read-only image, from `primary_postfix`'s body. -/
+theorem pp_exp {v g : Nat → BitVec 64} (j : Nat) (str : List Byte)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
+    (R : PPR x v) (h10 : v 10 = x 10) (h11 : v 11 = 0x4000e074#64 + BitVec.ofNat 64 j) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ ppLo x n -∗ rtWorld -∗ cpVarsF fa -∗
+      cTk (x 10) src bs -∗
+      (∀ w g', ⌜Clobbers v w callerSaved ∧ FKeep g g'⌝ -∗ ppLo x n -∗ rtWorld -∗ cpVarsF fa -∗
+        cTk (x 10) src bs -∗ WP (AExpr.run ⟨v 1 &&& 18446744073709551614#64, w, g'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x400014d8#64, v, g⟩) {{ Φ }} := by
+  have h1 := ppW_ge n
+  have hv0 := R.r0 hx0
+  have hv3 := R.r3 hgp
+  iintro #HC #HΦ #Hb Hlo HW HV HT K
+  ihave #HR := cCtx_rt $$ HC
+  ihave %hpm := rtCtx_pm $$ HR
+  ihave #HI := rtCtx_ro $$ HR
+  ihave #HM := roImg_str (pm := pm) j _ himg hj $$ HI
+  ihave #HQ : cstrQ (v 11) .discard pm str $$ []
+  · rw [h11]; unfold cstrQ; isplitl; · ipureintro; exact h0
+    iexact HM
+  ihave ⟨Hlo, Hs⟩ := (pp_carve 202 (by omega) hsl).1 $$ Hlo
+  iapply expect_spec (x := v) (f := g) (p := pm) (s := str) hv0 hv3 (by rw [R.2.1]; bv_omega)
+    (by rw [R.2.1]; bv_omega) (by rw [h10]; exact hal) hbs hpm (by rw [h11]; bv_omega)
+    (by have := congrArg List.length himg; simp [postText_length] at this; omega) hsrc $$ HC HΦ Hb HQ [K Hlo] [Hs] HW HV [HT]
+  · iintro %w %g' %hc Hs HW HV HT
+    iapply K $$ %w %g' %hc [Hlo Hs] HW HV [HT]
+    · iapply (pp_carve 202 (by omega) hsl).2; iframe Hlo
+      rw [show x 2 - 160 - BitVec.ofNat 64 (8 * 202) = x 2 - 160 - 1616 by rfl, ← R.2.1]; iexact Hs
+    · rw [← h10]; iexact HT
+  · rw [R.2.1, show x 2 - 160 - BitVec.ofNat 64 (8 * 202) = x 2 - 160 - 1616 by rfl]; iexact Hs
+  · rw [h10]; iexact HT
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `40001e1c`: a parenthesized expression `( e )`. -/
+theorem pp_paren {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e.Inv opn) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
+      ppBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e ls -∗
+      WP (AExpr.run ⟨0x40001e1c#64, v, g⟩) {{ Φ }} := by
+  have h1 := ppW_ge n
+  have hv0 := R.r0 hx0
+  have hv3 := R.r3 hgp
+  unfold PPI
+  iintro #HC #HΦ #Hb #HPI ⟨Hlo, HFr, HW, HG, HV, HN, K⟩ HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  sl_step Hc with HN
+  all_goals try (rw [R.2.2]; try bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with HN
+  all_goals try (rw [R.2.2]; try bv_omega)
+  sl_step Hc
+  sl_cases hlt
+  · sl_regs w2 hw2
+    iapply pp_err1e5c hx0 hgp hsp hsl hal hals hbs hsrc hn (u := w2)
+      (by rw [← hw2]; sl_simp; try exact R.2.1) (by rw [← hw2]; sl_simp; try exact hv0)
+      (by rw [← hw2]; sl_simp; try exact hv3) $$ HC HΦ HV Hlo HW
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y hy
+  have hn1 : n < 1000 := by
+    apply Classical.byContradiction; intro hc
+    have : n = 1000 := by omega
+    subst this; exact hlt (by decide)
+  have yA : Clobbers v y [1, 10, 11, 12, 13, 14, 15] := by
+    rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v [1, 10, 11, 12, 13, 14, 15])
+  have yA' : Clobbers v y (1 :: callerSaved) := yA.mono (by decide)
+  have y2 : y 2 = x 2 - 160 := by rw [yA 2 (by decide)]; exact R.2.1
+  have y10 : y 10 = x 10 := by rw [← hy]; sl_simp; exact R.2.2
+  have hW := ppW_succ (n := n) (by omega)
+  have hWl := ppW_le n
+  have hE : pEnv y src bs s (ppW (n + 1)) :=
+    ⟨by rw [yA 0 (by decide)]; exact hv0, by rw [yA 3 (by decide)]; exact hv3,
+      by rw [y2]; bv_omega, by rw [y2]; bv_omega, by rw [y10]; exact hal, hals, hbs, hsrc.1, hsrc.2⟩
+  iapply HPI $$ %y %g %Φ %pm %fa %fn %src %bs %s %e %opn %ls %(n + 1) %1
+    %⟨hE, by rw [← hy]; sl_simp; try (rw [hv0]; rfl), by omega, by omega, hinv⟩
+    HC HΦ Hb [Hlo] HW HG HV [HP] [HN] [-]
+  · rw [y2]; iapply (ppLo_ppi (by omega)).1; iexact Hlo
+  · rw [y10]; iexact HP
+  · rw [y10]; simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
+  simp only [ppiK]
+  rw [show y 1 &&& 18446744073709551614#64 = 0x40001e3c#64 by rw [← hy]; sl_simp, y2, y10]
+  iintro %x' %f' %e3 %⟨hx', hf', ok3⟩ Hs HW HG HV HP HN
+  ihave Hlo : ppLo x n $$ [Hs]
+  · iapply (ppLo_ppi (by omega)).2; iexact Hs
+  have xA : Clobbers v x' (1 :: callerSaved) := cl_ext yA' hx' (by decide)
+  have x8' : x' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
+  ihave ⟨HT, HX⟩ := pSt_eq.1 $$ HP
+  sl_step Hc with HN
+  all_goals try (rw [x8']; try bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with HN
+  all_goals try (rw [x8']; try bv_omega)
+  sl_step Hc
+  ihave HN : nestAt (x 10) n $$ [HN]
+  · simp only [nestAt]; rw [← nest_dec hn1]; iexact HN
+  sl_step Hc
+  sl_regs z hz
+  have zA : Clobbers v z (1 :: callerSaved) := by rw [← hz]; eclobu xA
+  iapply pp_exp hx0 hgp hsp hsl hal hals hbs hsrc hn 396 _ rpar_img (by omega) (by decide)
+    (ppr_cl R zA (by decide)) (by rw [← hz]; sl_simp; try exact x8') (by rw [← hz]; sl_simp; try rfl)
+    $$ HC HΦ Hb Hlo HW HV HT
+  iintro %w %g2 %⟨hw, hg2⟩ Hlo HW HV HT
+  rw [show z 1 &&& 18446744073709551614#64 = 0x40001e58#64 by rw [← hz]; sl_simp]
+  sl_step Hc
+  iapply pp_none hx0 hgp hsp hsl hal hals hbs hsrc hn (ppr_cl R (cl_ext zA hw (by decide)) (by decide))
+    (hF.keep (hf'.trans hg2)) ok3 $$ HC HΦ Hb [] [Hlo HFr HW HG HV HN K] [HT HX]
+  · unfold PPI; iexact HPI
+  · simp only [ppBd]; iframe
+  · iapply pSt_eq.2; iframe
 
 end pp
 
