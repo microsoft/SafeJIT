@@ -69,6 +69,11 @@ abbrev tokZ (a : Addr) : IP :=
     ptsN (a + 16#64) (.own 1) rwPerm 8 0#64 ∗ ptsN (a + 24#64) (.own 1) rwPerm 8 0#64 ∗
     ptsN (a + 32#64) (.own 1) rwPerm 8 0#64 ∗ ptsN (a + 40#64) (.own 1) rwPerm 8 0#64)
 
+/-- What `lex`'s inner blocks pass through: the continuation, the frame, the zeroed token,
+`cur_filename`/`cur_line` and the runtime world. -/
+abbrev lxP (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) : IP :=
+  iprop(lexK x f Φ fa src bs ∗ lxFr x ∗ tokZ (x 10) ∗ cpVarsF fa ∗ rtWorld)
+
 /-- The registers `lex` may change before its epilogue. -/
 def lxClob : List Nat := 1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: callerSaved
 
@@ -94,6 +99,17 @@ theorem LxR.call {x y z x' : Nat → BitVec 64} (hy : LxR x y) (hz : Clobbers y 
   · rw [hc 2 (by decide), h2, y2]
   · rw [hc 8 (by decide), h8, y8]
   · rw [hc 9 (by decide), h9, y9]
+
+/-- Prove `LxR x (updX (updX y ..) ..)` from `LxR x y` for writes to clobberable registers. -/
+macro "lxr" h:term : tactic => `(tactic| repeat' (first | exact $h |
+  refine LxR.upd ?_ (by decide) (by decide) (by decide) (by decide) _))
+
+omit G HG in
+theorem lb_lt {bs : List Byte} {j : Nat} (hj : j ≤ bs.length) (h : (bs ++ [0]).getD j 0 ≠ 0) :
+    j < bs.length := by
+  rcases Nat.lt_or_eq_of_le hj with h' | h'
+  · exact h'
+  · subst h'; exact absurd (cstr_getD_len bs) h
 
 omit G HG in
 theorem lx_j0 (k : BitVec 32) : ((0#32 ++ k).cast (by decide) : BitVec (8 * 8)) = k.setWidth 64 := by
@@ -436,6 +452,143 @@ theorem lex_hex {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     iexact HLn
   · unfold rtWorld; iexists os; iframe
   · ileft; ipureintro; rw [← hv]; sl_simp; decide
+
+set_option maxHeartbeats 4000000 in
+/-- `400007d8`: the end of an identifier `[o, j)`. -/
+theorem lex_idx {y g : Nat → BitVec 64} {o j : Nat} {ln : BitVec 32}
+    (hy : LxR x y) (hg : FAgS f g) (h14 : y 14 = src + BitVec.ofNat 64 j)
+    (h18 : y 18 = src + BitVec.ofNat 64 o) (h19 : y 19 = ln.signExtend 64) (hoj : o ≤ j) :
+    ⊢ textCode -∗ lexK x f Φ fa src bs -∗ lxFr x -∗ tokZ (x 10) -∗ lxAt (x 11) src bs j ln -∗
+      cpVarsF fa -∗ rtWorld -∗ WP (AExpr.run ⟨0x400007d8#64, y, g⟩) {{ Φ }} := by
+  have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
+  iintro #Hc K HF HT HL HV HW
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs v hv
+  have hv' : LxR x v := by
+    rw [← hv]
+    exact (((hy.upd (r := 13) (by decide) (by decide) (by decide) (by decide) _).upd (r := 12) (by decide)
+      (by decide) (by decide) (by decide) _).upd (r := 11) (by decide) (by decide) (by decide) (by decide) _)
+  iapply lex_fin (y := v) (o := o) (o' := j) (sb := []) hv' (hg.upd 10 (Or.inl rfl) _) hsp hal
+    (by rw [← hv]; sl_simp; exact h14) (by rw [← hv]; sl_simp; exact h18)
+    (by rw [← hv]; sl_simp; exact h19) hoj (by omega) (by simp) (by rw [← hv]; sl_simp; rfl)
+    $$ Hc K HF HT HL HV HW []
+  ileft; ipureintro; rw [← hv]; sl_simp; decide
+
+set_option maxHeartbeats 8000000 in
+/-- `400007b4`: classify the byte at `src + j`; identifier bytes continue at `400007c8`. -/
+theorem lex_idc {y g : Nat → BitVec 64} {o j : Nat} {ln : BitVec 32}
+    (hy : LxR x y) (hg : FAgS f g) (h14 : y 14 = src + BitVec.ofNat 64 j)
+    (h15 : y 15 = ((bs ++ [0]).getD j 0).setWidth 64) (h10 : y 10 = 36#64) (h16 : y 16 = 9#64)
+    (h18 : y 18 = src + BitVec.ofNat 64 o) (h19 : y 19 = ln.signExtend 64) (hoj : o ≤ j)
+    (hj : j ≤ bs.length) :
+    ⊢ textCode -∗ lxP x f Φ fa src bs -∗ lxAt (x 11) src bs j ln -∗
+      (∀ y', ⌜LxR x y' ∧ y' 14 = y 14 ∧ y' 10 = 36#64 ∧ y' 16 = 9#64 ∧ y' 18 = y 18 ∧ y' 19 = y 19 ∧
+        j < bs.length⌝ -∗ lxP x f Φ fa src bs -∗ lxAt (x 11) src bs j ln -∗
+        WP (AExpr.run ⟨0x400007c8#64, y', g⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x400007b4#64, y, g⟩) {{ Φ }} := by
+  iintro #Hc HP HL C
+  have hnz : ∀ b : Byte, (bs ++ [0]).getD j 0 = b → b ≠ 0 → j < bs.length := fun b hb h =>
+    lb_lt hj (hb ▸ h)
+  sl_step Hc
+  sl_cases hle
+  · sl_step Hc
+    sl_cases h36
+    · iapply C $$ %y %⟨hy, rfl, h10, h16, rfl, rfl, hnz _ rfl (by
+        intro h; rw [h15, h10, h] at h36; exact absurd h36 (by decide))⟩ HP HL
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_cases hd
+    · iapply C $$ %_ %⟨hy.upd (by decide) (by decide) (by decide) (by decide) _, by sl_simp, by sl_simp; exact h10,
+        by sl_simp; exact h16, by sl_simp, by sl_simp, hnz _ rfl (by
+        intro h; rw [h15, h16, h] at hd; exact absurd hd (by decide))⟩ HP HL
+    sl_step Hc
+    icases HP with ⟨K, HF, HT, HV, HW⟩
+    iapply lex_idx hx0 hgp hsp hsl hal hal11 hbs (hy.upd (by decide) (by decide) (by decide) (by decide) _)
+      hg (by sl_simp; exact h14) (by sl_simp; exact h18) (by sl_simp; exact h19) hoj $$ Hc K HF HT HL HV HW
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_cases hb
+  · icases HP with ⟨K, HF, HT, HV, HW⟩
+    iapply lex_idx hx0 hgp hsp hsl hal hal11 hbs (hy.upd (by decide) (by decide) (by decide) (by decide) _)
+      hg (by sl_simp; exact h14) (by sl_simp; exact h18) (by sl_simp; exact h19) hoj $$ Hc K HF HT HL HV HW
+  iapply C $$ %_ %⟨hy.upd (by decide) (by decide) (by decide) (by decide) _, by sl_simp, by sl_simp; exact h10,
+    by sl_simp; exact h16, by sl_simp, by sl_simp, hnz _ rfl (by
+    intro h; rw [h15, h] at hle; exact absurd hle (by bv_omega))⟩ HP HL
+
+set_option maxHeartbeats 8000000 in
+/-- `400007c8`: the identifier loop, past an identifier byte at `src + j`. -/
+theorem lex_idl {o : Nat} {ln : BitVec 32} :
+    ⊢ □ cstrQ src .discard rwPerm bs -∗ textCode -∗
+      ∀ j y g, ⌜LxR x y ∧ FAgS f g ∧ y 14 = src + BitVec.ofNat 64 j ∧ y 10 = 36#64 ∧ y 16 = 9#64 ∧
+        y 18 = src + BitVec.ofNat 64 o ∧ y 19 = ln.signExtend 64 ∧ o ≤ j ∧ j < bs.length⌝ -∗
+      lxP x f Φ fa src bs -∗ lxAt (x 11) src bs j ln -∗ WP (AExpr.run ⟨0x400007c8#64, y, g⟩) {{ Φ }} := by
+  iintro #Hb #Hc
+  ihave ⟨%h0, #HB⟩ := (show cstrQ src .discard rwPerm bs ⊢
+    iprop(⌜0 ∉ bs⌝ ∗ bytesQ src .discard rwPerm (bs ++ [0])) from .rfl) $$ Hb
+  iloeb as IH
+  iintro %j %y %g %⟨hy, hg, h14, h10, h16, h18, h19, hoj, hj⟩ HP HL
+  have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
+  have h8 : y 8 = x 11 := hy.2.2.1
+  ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
+  ihave ⟨#Hj, -⟩ := bytesQ_read (bs ++ [0]) (j + 1) src (by simp; omega) $$ HB
+  sl_step Hc
+  sl_step Hc with HLp
+  all_goals try (rw [h8]; bv_omega)
+  sl_step Hc with Hj
+  all_goals try (rw [h14]; bv_omega)
+  have hpj : src + BitVec.ofNat 64 j + 1#64 = src + BitVec.ofNat 64 (j + 1) := by
+    simp only [BitVec.add_assoc, BitVec.ofNat_add]
+  ihave HL := (lxAt_eq (l := x 11) (src := src) (bs := bs) (o := j + 1) (ln := ln)).2 $$ [HLp HLn]
+  · isplitr; · ipureintro; omega
+    rw [h14, hpj]; iframe
+  sl_step Hc
+  sl_regs w hw
+  have hw' : LxR x w := by
+    rw [← hw]
+    exact (hy.upd (by decide) (by decide) (by decide) (by decide) _).upd (by decide) (by decide) (by decide)
+        (by decide) _
+  have w14 : w 14 = src + BitVec.ofNat 64 (j + 1) := by rw [← hw]; sl_simp; rw [h14, hpj]
+  have w18 : w 18 = src + BitVec.ofNat 64 o := by rw [← hw]; sl_simp; exact h18
+  have w19 : w 19 = ln.signExtend 64 := by rw [← hw]; sl_simp; exact h19
+  sl_cases hc
+  · iapply lex_idc hx0 hgp hsp hsl hal hal11 hbs (o := o) (j := j + 1) hw' hg w14
+      (by rw [← hw]; sl_simp) (by rw [← hw]; sl_simp; exact h10)
+      (by rw [← hw]; sl_simp; exact h16) w18 w19 (by omega) (by omega)
+      $$ Hc HP HL
+    iintro %y' %⟨hy', e14, e10, e16, e18, e19, hj'⟩ HP HL
+    iapply IH $$ %(j + 1) %y' %g %⟨hy', hg, by rw [e14, w14], e10, e16,
+      by rw [e18, w18], by rw [e19, w19], by omega, hj'⟩ HP HL
+  icases HP with ⟨K, HF, HT, HV, HW⟩
+  iapply lex_idx hx0 hgp hsp hsl hal hal11 hbs (o := o) (j := j + 1) hw' hg w14 w18 w19
+    (by omega) $$ Hc K HF HT HL HV HW
+
+set_option maxHeartbeats 8000000 in
+/-- `40000790`: an identifier starting at `src + o`. -/
+theorem lex_ident {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
+    (hy : LxR x y) (hg : FAgS f g) (h15 : y 15 = ((bs ++ [0]).getD o 0).setWidth 64)
+    (h18 : y 18 = src + BitVec.ofNat 64 o) (h19 : y 19 = ln.signExtend 64) (ho : o ≤ bs.length) :
+    ⊢ □ cstrQ src .discard rwPerm bs -∗ textCode -∗ lxP x f Φ fa src bs -∗ lxAt (x 11) src bs o ln -∗
+      WP (AExpr.run ⟨0x40000790#64, y, g⟩) {{ Φ }} := by
+  have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
+  iintro #Hb #Hc HP HL
+  iterate 9 sl_step Hc
+  sl_regs w hw
+  have hw' : LxR x w := by rw [← hw]; lxr hy
+  have w18 : w 18 = src + BitVec.ofNat 64 o := by rw [← hw]; sl_simp; exact h18
+  have w19 : w 19 = ln.signExtend 64 := by rw [← hw]; sl_simp; exact h19
+  iapply lex_idc hx0 hgp hsp hsl hal hal11 hbs (o := o) (j := o) hw' hg
+    (by rw [← hw]; sl_simp; exact h18) (by rw [← hw]; sl_simp; exact h15) (by rw [← hw]; sl_simp)
+    (by rw [← hw]; sl_simp) w18 w19 (by omega) ho $$ Hc HP HL
+  iintro %y' %⟨hy', e14, e10, e16, e18, e19, hj'⟩ HP HL
+  iapply lex_idl hx0 hgp hsp hsl hal hal11 hbs (o := o) $$ Hb Hc %o %y' %g
+    %⟨hy', hg, by rw [e14, ← hw]; sl_simp; exact h18, e10, e16, by rw [e18, w18], by rw [e19, w19],
+      Nat.le_refl _, hj'⟩ HP HL
 
 end lexb
 
