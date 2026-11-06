@@ -730,4 +730,22 @@ theorem pi_21c4 {v g : Nat → BitVec 64} {e2 : Em} {kd : BitVec 32} {i : Nat} {
   isplitl; · iexact HΦ
   iexact HPI
 
+theorem pi_21a8' {v g : Nat → BitVec 64}
+    (R : PIR x v) (hF : FKeep f g) (hK : KeepS1 x v) (h9 : v 9 = 0) (hI : e.Inv opn) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF1 x -∗
+      rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
+      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨0x400021a8#64, v, g⟩) {{ Φ }} :=
+  pi_21a8 hx0 hgp hsp hsl hal hals hbs hsrc hn
+    (fun _ _ _ _ _ _ R hF hK ok lv => pi_21c4 hx0 hgp hsp hsl hal hals hbs hsrc hn R hF hK ok lv)
+    R hF hK h9 hI
+
+theorem pi_2184' {v g : Nat → BitVec 64}
+    (R : PIR x v) (hF : FKeep f g) (hK : KeepS x v) (h9 : v 9 = 0) (hI : e.Inv opn) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF0 x -∗
+      rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
+      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨0x40002184#64, v, g⟩) {{ Φ }} :=
+  pi_2184 hx0 hgp hsp hsl hal hals hbs hsrc hn
+    (fun _ _ R hF hK h9 => pi_21a8' hx0 hgp hsp hsl hal hals hbs hsrc hn R hF hK h9 hI)
+    R hF hK h9 hI
+
 end pi
