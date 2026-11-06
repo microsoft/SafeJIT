@@ -305,7 +305,7 @@ local macro "fl_tail" : tactic => `(tactic| (
   sl_step Hc
   sl_step Hc
   sl_regs w hw
-  iapply mk_number_spec (x := w) (pm := pm) (by subst hw; sl_simp; exact (hvA 0 (by decide)).trans hx0) hpm
+  iapply mk_number_spec (x := w) (pm := rwPerm) (by subst hw; sl_simp; exact (hvA 0 (by decide)).trans hx0) rfl
     $$ Hc HM
   iintro %x3 %f3 %⟨hc3, hf3, hn3⟩
   rw [show w 1 = x 1 by subst hw; sl_simp]
@@ -804,7 +804,7 @@ theorem nat_clock_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
   sl_regs w hw
   sl_fregs g hg
   have hgk : FKeep f g := by subst hg; nat_fk
-  iapply mk_number_spec (x := w) (pm := pm) (by subst hw; sl_simp; exact (hx'A 0 (by decide)).trans hx0) hpm
+  iapply mk_number_spec (x := w) (pm := rwPerm) (by subst hw; sl_simp; exact (hx'A 0 (by decide)).trans hx0) rfl
     $$ Hc HM
   iintro %x3 %f3 %⟨hc3, hf3, hn3⟩
   rw [show w 1 = x 1 by subst hw; sl_simp]

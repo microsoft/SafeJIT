@@ -31,4 +31,9 @@ def Safe (entry : Addr) (segs : List Segment) : Prop :=
   ∀ argv fs σ₀, Init entry segs argv fs σ₀ →
     ∀ c, Reach (Loop, σ₀) c → PrimStep.NotStuck c
 
+/-- `Safe`, for the argument lists satisfying `P`. -/
+def SafeOn (P : List (List Byte) → Prop) (entry : Addr) (segs : List Segment) : Prop :=
+  ∀ argv fs σ₀, P argv → Init entry segs argv fs σ₀ →
+    ∀ c, Reach (Loop, σ₀) c → PrimStep.NotStuck c
+
 end JuicySteak.Proc

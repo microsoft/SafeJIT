@@ -44,7 +44,7 @@ omit G in
 theorem FKeep.trans {f g h : Nat → BitVec 64} (a : FKeep f g) (b : FKeep g h) : FKeep f h := fun r hr =>
   (b r hr).trans (a r hr)
 
-theorem rtCtx_mk {pm : Perm} : rtCtx pm ⊢ mkRo pm := by
+theorem rtCtx_mk {pm : Perm} : rtCtx pm ⊢ mkRo rwPerm := by
   unfold rtCtx; iintro ⟨-, -, -, -, ⟨H, -⟩, -⟩; iexact H
 
 theorem isNum_valOk {v : BitVec 64} (h : IsNum v) : ⊢ valOk v := by
@@ -193,7 +193,7 @@ theorem bo_num {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
   sl_step Hc
   sl_regs z hz
   have hzA : Clobbers x z callerSaved := by subst hz; restore_clob hyA
-  iapply mk_number_spec (x := z) (f := g) (pm := pm) (by rw [hzA 0 (by decide)]; exact hx0) hpm $$ Hc HM
+  iapply mk_number_spec (x := z) (f := g) (pm := rwPerm) (by rw [hzA 0 (by decide)]; exact hx0) rfl $$ Hc HM
   iintro %x' %f' %⟨hc, hf, hn⟩
   rw [show z 1 = x 1 by subst hz; sl_simp]
   iapply K $$ %x' %f' [] [] [] [HU H1 HS H7 H8 H9 Hl] HW HJ

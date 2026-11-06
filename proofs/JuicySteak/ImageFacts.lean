@@ -143,4 +143,7 @@ theorem atEcall_text (σ : PState) (ht : textSegment.loaded σ.mem) (k : Nat) (h
 /-- **The goal of the project**: the `juicy` binary never gets stuck. -/
 def JuicySafe : Prop := Safe entry segments
 
+/-- `JuicySafe`, for the argument lists satisfying `P`. -/
+def JuicySafeOn (P : List (List Byte) → Prop) : Prop := SafeOn P entry segments
+
 end JuicySteak.Image

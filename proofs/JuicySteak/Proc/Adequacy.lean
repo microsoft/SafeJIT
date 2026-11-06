@@ -82,6 +82,18 @@ theorem safe_of_inv {entry : Addr} {segs : List Segment}
   | refl => exact id
   | step hs _ ih => exact fun hg => ih (good_step hstep _ _ hg hs)
 
+/-- `safe_of_inv`, for the argument lists satisfying `P`. -/
+theorem safeOn_of_inv {P : List (List Byte) → Prop} {entry : Addr} {segs : List Segment}
+    (hinit : ∀ argv fs σ₀, P argv → Init entry segs argv fs σ₀ → Inv σ₀)
+    (hstep : ∀ σ, Inv σ → StepOK Inv σ) : SafeOn P entry segs := by
+  intro argv fs σ₀ hp h₀ c hr
+  suffices ∀ c c', Reach c c' → Good Inv c → Good Inv c' from
+    good_notStuck hstep c (this _ _ hr (hinit argv fs σ₀ hp h₀))
+  intro c c' hr
+  induction hr with
+  | refl => exact id
+  | step hs _ ih => exact fun hg => ih (good_step hstep _ _ hg hs)
+
 end
 
 end JuicySteak.Proc

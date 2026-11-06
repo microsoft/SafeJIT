@@ -319,7 +319,7 @@ theorem numRo_at (a : Addr) (h : a = 0x4001e288#64 ∨ a = 0x4001e290#64 ∨ a =
 
 /-- The persistent context of the runtime: its code and read-only data. -/
 def rtCtx (pm : Perm) : IP :=
-  iprop(⌜pm.r = true⌝ ∗ textCode ∗ fmtRo pm ∗ rtRo pm ∗ (mkRo pm ∗ numRo) ∗ roImg pm)
+  iprop(⌜pm.r = true⌝ ∗ textCode ∗ fmtRo pm ∗ rtRo pm ∗ (mkRo rwPerm ∗ numRo) ∗ roImg pm)
 
 instance {pm} : Persistent (rtCtx pm) := by unfold rtCtx roImg; infer_instance
 

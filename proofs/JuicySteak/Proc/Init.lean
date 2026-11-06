@@ -148,11 +148,11 @@ def Segment.loaded (s : Segment) (μ : Mem) : Prop :=
 
 /-- The System V initial stack frame at `sp`: `argc`, the `argv` pointers to
 C strings, and the terminating `NULL`, all inside the read-write stack
-`[lo, hi)`.  The strings may live anywhere readable (Linux puts them above
-the frame).  On riscv64 Linux places the stack just below
+`[lo, hi)`.  Linux copies the strings onto the stack too, above the frame.
+On riscv64 Linux places the stack just below
 `STACK_TOP = DEFAULT_MAP_WINDOW = 2^38`, randomised by at most 1 GiB
 (`STACK_RND_MASK`), so `[lo, hi)` lies in `[2^37, 2^38)`, far above the
-image. -/
+image.  Linux limits `argc` to `MAX_ARG_STRINGS < 2^31`. -/
 def StackFrame (μ : Mem) (sp lo hi : Addr) (argv : List (List Byte)) : Prop :=
   2 ^ 37 ≤ lo.toNat ∧ hi.toNat ≤ 2 ^ 38 ∧
   sp.toNat % 16 = 0 ∧ lo.toNat ≤ sp.toNat ∧ sp.toNat + 8 * (argv.length + 2) ≤ hi.toNat ∧
@@ -160,8 +160,10 @@ def StackFrame (μ : Mem) (sp lo hi : Addr) (argv : List (List Byte)) : Prop :=
       ∃ v, μ x = some ⟨⟨true, true, false⟩, v⟩) ∧
   μ.load sp 8 = some (BitVec.ofNat 64 argv.length) ∧
   (∀ i (h : i < argv.length), ∃ p : Addr,
-      μ.load (sp + BitVec.ofNat 64 (8 * (i + 1))) 8 = some p ∧ μ.cstring p argv[i]) ∧
-  μ.load (sp + BitVec.ofNat 64 (8 * (argv.length + 1))) 8 = some 0
+      μ.load (sp + BitVec.ofNat 64 (8 * (i + 1))) 8 = some p ∧ μ.cstring p argv[i] ∧
+      lo.toNat ≤ p.toNat ∧ p.toNat + argv[i].length + 1 ≤ hi.toNat) ∧
+  μ.load (sp + BitVec.ofNat 64 (8 * (argv.length + 1))) 8 = some 0 ∧
+  argv.length < 2 ^ 31
 
 /-- Minimum stack Linux guarantees below the initial frame (the default
 `RLIMIT_STACK` is 8 MiB; juicy's own `_start` switches to a static stack, so

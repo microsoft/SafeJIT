@@ -90,6 +90,10 @@ theorem safe_of_safeN {entry : Addr} {segs : List Segment}
     (h : ∀ argv fs σ₀, Init entry segs argv fs σ₀ → ∀ n, SafeN n σ₀) : Safe entry segs :=
   safe_of_inv h fun _ hσ => stepOK_safeAll hσ
 
+theorem safeOn_of_safeN {P : List (List Byte) → Prop} {entry : Addr} {segs : List Segment}
+    (h : ∀ argv fs σ₀, P argv → Init entry segs argv fs σ₀ → ∀ n, SafeN n σ₀) : SafeOn P entry segs :=
+  safeOn_of_inv h fun _ hσ => stepOK_safeAll hσ
+
 /-! ## Memory facts for frame reasoning -/
 
 namespace Mem

@@ -92,7 +92,7 @@ theorem uo_mk {z g : Nat → BitVec 64} {c : BitVec 64} (hz : Clobbers x z calle
   ihave #Hc := rtCtx_text $$ HC
   ihave #HM := rtCtx_mk $$ HC
   ihave %hpm := rtCtx_pm $$ HC
-  iapply mk_number_spec (x := z) (f := g) (pm := pm) (by rw [hz 0 (by decide)]; exact hx0) hpm $$ Hc HM
+  iapply mk_number_spec (x := z) (f := g) (pm := rwPerm) (by rw [hz 0 (by decide)]; exact hx0) rfl $$ Hc HM
   iintro %x' %f' %⟨hc, hf, hn⟩
   rw [show z 1 = x 1 from hz 1 (by decide)]
   iapply K $$ %x' %f' [] [] [] [H0 H1 Hl] HW HJ

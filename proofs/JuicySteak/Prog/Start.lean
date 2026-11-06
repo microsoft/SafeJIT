@@ -13,11 +13,12 @@ open JuicySteak.Proc Mem
 
 /-- **Adequacy for `Wp`**: it suffices that every initial architectural state
 satisfies `Wp n` for every `n`. -/
-theorem juicySafe_of_wp
-    (h : ∀ argv fs σ, Init entry segments argv fs σ → ∀ n, Wp n (AState.of σ)) : JuicySafe :=
-  safe_of_safeN fun argv fs σ hi n => by
+theorem juicySafe_of_wp {P : List (List Byte) → Prop}
+    (h : ∀ argv fs σ, P argv → Init entry segments argv fs σ → ∀ n, Wp n (AState.of σ)) :
+    JuicySafeOn P :=
+  safeOn_of_safeN fun argv fs σ hp hi n => by
     obtain ⟨sp, lo, hi', hr, hs, -⟩ := id hi
-    exact h argv fs σ hi n σ rfl (execPost_of_initRegs hr).cfg
+    exact h argv fs σ hp hi n σ rfl (execPost_of_initRegs hr).cfg
       (hs textSegment (by simp [segments]))
 
 /-- A sub-range of a loaded segment is accessible with the segment's protection. -/
@@ -62,14 +63,14 @@ abbrev stackTop : Addr := 0x44030ec0
 the kernel set up; since then `_start` has switched to the static stack and
 `__libc_start_main` has saved its return address (`_start`'s `j .`) at
 `stackTop - 8`.  `a0 = (int) argc`, `a1 = argv`. -/
-structure MainEntry (s : AState) : Prop where
+structure MainEntry (P : List (List Byte) → Prop) (s : AState) : Prop where
   pc : s.pc = mainAddr
   x0 : s.x 0 = 0
   ra : s.x 1 = mainRet
   sp : s.x 2 = stackTop - 16
   gp : s.x 3 = gpAddr
   fp : s.x 8 = 0
-  init : ∃ argv fs μ₀ sp₀ lo hi,
+  init : ∃ argv fs μ₀ sp₀ lo hi, P argv ∧
     (∀ seg ∈ segments, seg.loaded μ₀) ∧
     StackFrame μ₀ sp₀ lo hi argv ∧ lo.toNat + minStack ≤ sp₀.toNat ∧
     μ₀.Sane ∧ (∀ a ∈ argv, 0 ∉ a) ∧ s.os = initOS fs ∧
@@ -77,10 +78,11 @@ structure MainEntry (s : AState) : Prop where
     s.x 11 = sp₀ + 8 ∧
     s.mem = μ₀.store (stackTop - 8) 8 0x4000e070
 
-/-- **Start-up**: `JuicySafe` follows from the safety of `main` on every
-`MainEntry` state. -/
-theorem juicySafe_of_main (h : ∀ n s, MainEntry s → Wp n s) : JuicySafe := by
-  refine juicySafe_of_wp fun argv fs σ hi n => ?_
+/-- **Start-up**: `JuicySafeOn P` follows from the safety of `main` on every
+`MainEntry P` state. -/
+theorem juicySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEntry P s → Wp n s) :
+    JuicySafeOn P := by
+  refine juicySafe_of_wp fun argv fs σ hp hi n => ?_
   obtain ⟨sp₀, lo, hi', hr, hs, hf, hmin, hsane, hz, hos⟩ := hi
   have hep := execPost_of_initRegs hr
   generalize hAS : AState.of σ = s
@@ -104,7 +106,7 @@ theorem juicySafe_of_main (h : ∀ n s, MainEntry s → Wp n s) : JuicySafe := b
   all_goals rw [hx2] at *
   · rw [hl]
     refine h n _ ⟨rfl, by simp [hx0], rfl, rfl, rfl, rfl, ?_⟩
-    exact ⟨argv, fs, σ.mem, sp₀, lo, hi', hs, hf, hmin, hsane, hz, hos, rfl, rfl, rfl⟩
+    exact ⟨argv, fs, σ.mem, sp₀, lo, hi', hp, hs, hf, hmin, hsane, hz, hos, rfl, rfl, rfl⟩
   · have e : (0x44030eb8#64 : Addr) = dataSegment.vaddr + BitVec.ofNat 64 0x401deb8 := by decide
     rw [e]
     exact ⟨by unfold DataAddr; decide, Segment.loaded_can hd (p := Perm.r) rfl _ 8 (by decide) (by decide),
