@@ -1367,6 +1367,85 @@ theorem vd_2cf8 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {nm : List 
   iapply L $$ HC HΦ Hb IH Hn Hlo [H6 HFr] HW HG HV HN HTl K HP
   simp only [vdFr]; iframe
 
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 64000000 in
+/-- `40002c44`: the declarator loop head (Löb induction over the declarators). -/
+theorem vd_loop :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ vdLH x f Φ fa src bs s e opn ls n := by
+  iintro #HC #HΦ #Hb
+  iloeb as IH
+  iintro %v %g %e' %ls' %⟨R, hF, hok, hls⟩ HB HP
+  have hv0 : v 0 = 0 := by rw [R.1 0 (by decide)]; exact hx0
+  have hv3 : v 3 = gpAddr := by rw [R.1 3 (by decide)]; exact hgp
+  have h2 := R.2.1
+  have h8 := R.2.2.1
+  have h1 := ppW_ge n
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
+  icases HB with ⟨Hlo, HFr, HW, HG, HV, HN, HTl, K⟩
+  sl_step Hc
+  sl_step Hc
+  sl_regs y hy
+  have yA : Clobbers v y (1 :: callerSaved) := by
+    rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
+  have y2 : y 2 = x 2 - 144 := by rw [yA 2 (by decide)]; exact h2
+  have y10 : y 10 = x 10 := by rw [← hy]; sl_simp; exact h8
+  ihave ⟨Hlo, Hs⟩ := (vd_carve hx0 hgp hsp hsl hal hals hbs hsrc hn 204 (by omega)).1 $$ Hlo
+  iapply expect_ident_spec (x := y) (f := g) (by rw [yA 0 (by decide)]; exact hv0)
+    (by rw [yA 3 (by decide)]; exact hv3) (by rw [y2]; bv_omega) (by rw [y2]; bv_omega)
+    (by rw [y10]; exact hal) hbs hsrc $$ HC HΦ Hb [-Hs HW HV HT] [Hs] HW HV [HT]
+  rotate_left
+  · rw [y2, show x 2 - 144 - BitVec.ofNat 64 (8 * 204) = x 2 - 144 - 1632 by rfl]; iexact Hs
+  · rw [y10]; iexact HT
+  simp only [eiK]
+  rw [show y 1 &&& 18446744073709551614#64 = 0x40002c4c#64 by rw [← hy]; sl_simp, y2, y10]
+  iintro %y' %g2 %nm %⟨hy', hg2, hnm⟩ #Hnm Hs HW HV HT
+  ihave Hlo : vdLo x n $$ [Hlo Hs]
+  · iapply (vd_carve hx0 hgp hsp hsl hal hals hbs hsrc hn 204 (by omega)).2; iframe Hlo
+    rw [show x 2 - 144 - BitVec.ofNat 64 (8 * 204) = x 2 - 144 - 1632 by rfl]; iexact Hs
+  have y'A : Clobbers v y' (1 :: callerSaved) := cl_ext yA hy' (by decide)
+  have y'8 : y' 8 = x 10 := by rw [y'A 8 (by decide)]; exact h8
+  ihave ⟨%o', %ln', %t1, %t2', HL, H1, HX⟩ := cTk_eq.1 $$ HT
+  ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
+  ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
+  sl_step Hc with K0a
+  all_goals try (rw [y'8]; try bv_omega)
+  ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]
+  · iframe
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_cases hk
+  · sl_regs w hw
+    have wA : Clobbers v w (1 :: 9 :: callerSaved) := by
+      rw [← hw]; eclobu (y'A.mono (by decide))
+    have L := vd_2cf8 hx0 hgp hsp hsl hal hals hbs hsrc hn (Φ := Φ) (fa := fa) (pm := pm) (fn := fn) (v := w) (g := g2)
+      (R.mono wA (fun j hj => by simp only [List.mem_cons] at hj; rcases hj with h | h | h <;> simp [h]))
+      (hF.trans hg2) hok hls (nm := nm) (by omega)
+    rw [show w 9 = y' 10 by rw [← hw]; sl_simp] at L
+    iapply L $$ HC HΦ Hb IH Hnm [Hlo HFr HW HG HV HN HTl K] [HL K0 K1 K2 K3 K4 K5 KD HX Hfs HE Hcs Hlc]
+    · simp only [vdB]; iframe
+    · iapply pSt_eq.2; isplitr [Hfs HE Hcs Hlc]
+      · iapply cTk_eq.2; iexists _, _, _, _; iframe HL HX
+        iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
+        iframe
+      · simp only [psRest]; iframe
+  sl_regs w hw
+  have wA : Clobbers v w (1 :: 9 :: callerSaved) := by
+    rw [← hw]; eclobu (y'A.mono (by decide))
+  have L := vd_2c5c hx0 hgp hsp hsl hal hals hbs hsrc hn (Φ := Φ) (fa := fa) (pm := pm) (fn := fn) (v := w) (g := g2)
+    (R.mono wA (fun j hj => by simp only [List.mem_cons] at hj; rcases hj with h | h | h <;> simp [h]))
+    (hF.trans hg2) hok hls (nm := nm) (by omega)
+  rw [show w 9 = y' 10 by rw [← hw]; sl_simp] at L
+  iapply L $$ HC HΦ Hb IH Hnm [Hlo HFr HW HG HV HN HTl K] [HL K0 K1 K2 K3 K4 K5 KD HX Hfs HE Hcs Hlc]
+  · simp only [vdB]; iframe
+  · iapply pSt_eq.2; isplitr [Hfs HE Hcs Hlc]
+    · iapply cTk_eq.2; iexists _, _, _, _; iframe HL HX
+      iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
+      iframe
+    · simp only [psRest]; iframe
+
 end vd
 
 end JuicySteak.Sep
