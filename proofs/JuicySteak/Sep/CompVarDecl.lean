@@ -66,35 +66,46 @@ def vdL : List Nat := 1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: 21 :: 22 :: 23 :: 24
 /-- The registers at `var_declaration`'s loop head. -/
 def VR (x v : Nat → BitVec 64) : Prop :=
   Clobbers x v vdL ∧ v 2 = x 2 - 144 ∧ v 8 = x 10 ∧ v 18 = 1#64 ∧ v 19 = 0x6000#64 ∧ v 21 = undefV ∧
-    v 22 = 1000#64 ∧ v 24 = 44#64 ∧ v 25 = 61#64
+    v 22 = 1000#64 ∧ v 23 = x 11 ∧ v 24 = 44#64 ∧ v 25 = 61#64
 
 omit G HG in
 theorem VR.cl {x v w : Nat → BitVec 64} (h : VR x v) (hc : Clobbers v w callerSaved) : VR x w := by
-  obtain ⟨hA, h2, h8, h18, h19, h21, h22, h24, h25⟩ := h
+  obtain ⟨hA, h2, h8, h18, h19, h21, h22, h23, h24, h25⟩ := h
   exact ⟨hA.trans (hc.mono fun j hj => by unfold vdL; simp [hj]),
     (hc 2 (by decide)).trans h2, (hc 8 (by decide)).trans h8, (hc 18 (by decide)).trans h18,
     (hc 19 (by decide)).trans h19, (hc 21 (by decide)).trans h21, (hc 22 (by decide)).trans h22,
-    (hc 24 (by decide)).trans h24, (hc 25 (by decide)).trans h25⟩
+    (hc 23 (by decide)).trans h23, (hc 24 (by decide)).trans h24, (hc 25 (by decide)).trans h25⟩
 
 omit G HG in
 theorem VR.cl9 {x v w : Nat → BitVec 64} (h : VR x v) (hc : Clobbers v w (9 :: callerSaved)) : VR x w := by
-  obtain ⟨hA, h2, h8, h18, h19, h21, h22, h24, h25⟩ := h
+  obtain ⟨hA, h2, h8, h18, h19, h21, h22, h23, h24, h25⟩ := h
   exact ⟨hA.trans (hc.mono fun j hj => by unfold vdL; simp only [List.mem_cons] at *; rcases hj with h | h <;> simp [h]),
     (hc 2 (by decide)).trans h2, (hc 8 (by decide)).trans h8, (hc 18 (by decide)).trans h18,
     (hc 19 (by decide)).trans h19, (hc 21 (by decide)).trans h21, (hc 22 (by decide)).trans h22,
-    (hc 24 (by decide)).trans h24, (hc 25 (by decide)).trans h25⟩
+    (hc 23 (by decide)).trans h23, (hc 24 (by decide)).trans h24, (hc 25 (by decide)).trans h25⟩
 
 omit G HG in
 theorem VR.mono {x v w : Nat → BitVec 64} {L : List Nat} (h : VR x v) (hc : Clobbers v w L)
     (hL : ∀ j ∈ L, j = 1 ∨ j = 9 ∨ j ∈ callerSaved) : VR x w := by
-  obtain ⟨hA, h2, h8, h18, h19, h21, h22, h24, h25⟩ := h
+  obtain ⟨hA, h2, h8, h18, h19, h21, h22, h23, h24, h25⟩ := h
   have k : ∀ j, ¬ (j = 1 ∨ j = 9 ∨ j ∈ callerSaved) → j ∉ L := fun j hj hm => hj (hL j hm)
   exact ⟨hA.trans (hc.mono fun j hj => by
       rcases hL j hj with h | h | h <;> simp [vdL, h]),
     (hc 2 (k 2 (by decide))).trans h2, (hc 8 (k 8 (by decide))).trans h8,
     (hc 18 (k 18 (by decide))).trans h18, (hc 19 (k 19 (by decide))).trans h19,
     (hc 21 (k 21 (by decide))).trans h21, (hc 22 (k 22 (by decide))).trans h22,
-    (hc 24 (k 24 (by decide))).trans h24, (hc 25 (k 25 (by decide))).trans h25⟩
+    (hc 23 (k 23 (by decide))).trans h23, (hc 24 (k 24 (by decide))).trans h24, (hc 25 (k 25 (by decide))).trans h25⟩
+
+omit G HG in
+theorem VR.cs {x v w : Nat → BitVec 64} (h : VR x v) (hc : Clobbers v w callerSaved) : VR x w :=
+  h.mono hc fun j hj => Or.inr (Or.inr hj)
+
+omit G HG in
+theorem VR.cs1 {x v w : Nat → BitVec 64} (h : VR x v) (hc : Clobbers v w (1 :: callerSaved)) : VR x w :=
+  h.mono hc fun j hj => by
+    simp only [List.mem_cons] at hj; rcases hj with h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inr h)
 
 /-- `var_declaration`'s callees' stack. -/
 abbrev vdLo (x : Nat → BitVec 64) (n : Nat) : IP :=
@@ -146,22 +157,29 @@ theorem vd_frame (s : Addr) : tokW (s - 144) ∗ (∃ a, sv (s - 96) a) ∗ (∃
 
 /-- The continuation of `var_declaration`. -/
 abbrev vdK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
-    (e : Em) (opn : List (Nat × Nat)) (n : Nat) : IP :=
-  iprop(∀ x' f' e' ls', ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ StOk e e' opn⌝ -∗
+    (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n : Nat) : IP :=
+  iprop(∀ x' f' e' ls', ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ StOk e e' opn ∧ ls <+: ls'⌝ -∗
     slots (x 2 - BitVec.ofNat 64 (8 * ppW n)) (ppW n) -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
     pSt (x 10) src bs s e' ls' -∗ nestAt (x 10) n -∗ tlAt s -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 /-- `var_declaration`'s resources besides the parser state. -/
 abbrev vdB (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
-    (e : Em) (opn : List (Nat × Nat)) (n : Nat) : IP :=
+    (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n : Nat) : IP :=
   iprop(vdLo x n ∗ vdFr x ∗ rtWorld ∗ globalsInv ∗ cpVarsF fa ∗ nestAt (x 10) n ∗ tlAt s ∗
-    vdK x f Φ fa src bs s e opn n)
+    vdK x f Φ fa src bs s e opn ls n)
+
+/-- The loop head `40002c44` (the Löb hypothesis). -/
+abbrev vdLH (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
+    (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n : Nat) : IP :=
+  iprop(∀ v g e' ls', ⌜VR x v ∧ FKeep f g ∧ StOk e e' opn ∧ ls <+: ls'⌝ -∗
+    vdB x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls' -∗
+    WP (AExpr.run ⟨0x40002c44#64, v, g⟩) {{ Φ }})
 
 section vd
 set_option linter.unusedSectionVars false
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
-  {src : Addr} {bs : List Byte} {s : Addr} {e : Em} {opn : List (Nat × Nat)} {n : Nat}
+  {src : Addr} {bs : List Byte} {s : Addr} {e : Em} {opn : List (Nat × Nat)} {ls : List Loc} {n : Nat}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
   (hsl : 8 * ppW n ≤ (x 2).toNat) (hal : (x 10).toNat % 8 = 0) (hals : s.toNat % 8 = 0)
   (hbs : bs.length < 2 ^ 30) (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) (hn : n ≤ 1000)
@@ -178,8 +196,8 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `40002cc4`: the epilogue. -/
 theorem vd_exit {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} (R : VR x v) (hF : FKeep f g)
-    (hok : StOk e e' opn) :
-    ⊢ □ textCode -∗ vdB x f Φ fa src bs s e opn n -∗ pSt (x 10) src bs s e' ls' -∗
+    (hok : StOk e e' opn) (hls : ls <+: ls') :
+    ⊢ □ textCode -∗ vdB x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls' -∗
       WP (AExpr.run ⟨0x40002cc4#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2, h8, -⟩ := R
   have h1 := ppW_ge n
@@ -214,7 +232,7 @@ theorem vd_exit {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} (R : VR x v
     refine clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix
       (clob_fix (clob_fix (clob_fix hA ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_ <;> rw [← hw] <;> sl_simp
     all_goals (rw [h2]; bv_omega)
-  iapply K $$ %w %g %e' %ls' %⟨hC, hF, hok⟩ [Hlo H6 P S25 S24 S23 S22 S21 S20 S19 S18 S9 S8 S1] HW HG HV
+  iapply K $$ %w %g %e' %ls' %⟨hC, hF, hok, hls⟩ [Hlo H6 P S25 S24 S23 S22 S21 S20 S19 S18 S9 S8 S1] HW HG HV
     [HP] HN HT
   · iapply (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * ppW n)) (b := x 2 - 144) (k := ppW n) 18
       (by omega) (by bv_omega)).2
@@ -620,6 +638,141 @@ theorem vd_gi {y g : Nat → BitVec 64} (hy2 : y 2 = x 2 - 144) (hy0 : y 0 = 0) 
   iapply K $$ %y' %i %hc [Hlo Hs] HG HW
   iapply (vd_carve hx0 hgp hsp hsl hal hals hbs hsrc hn 178 (by omega)).2; iframe Hlo
   rw [← hy2]; unfold giW; iexact Hs
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `40002e0c`: after a declarator, continue past a `,` or return. -/
+theorem vd_2e0c {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} (R : VR x v) (hF : FKeep f g)
+    (hok : StOk e e' opn) (hls : ls <+: ls') :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ vdLH x f Φ fa src bs s e opn ls n -∗
+      vdB x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls' -∗
+      WP (AExpr.run ⟨0x40002e0c#64, v, g⟩) {{ Φ }} := by
+  have h8 := R.2.2.1
+  iintro #HC #HΦ #Hb #IH HB HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
+  ihave ⟨%o', %ln', %t1, %t2', HL, H1, HX⟩ := cTk_eq.1 $$ HT
+  ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
+  ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
+  sl_step Hc with K2a
+  all_goals try (rw [h8]; try bv_omega)
+  ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
+  · iframe
+  sl_step Hc
+  sl_cases hl
+  · sl_regs w hw
+    iapply vd_exit hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w)
+      (R.cs (by rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v callerSaved))) hF hok hls
+      $$ Hc HB [HL K0 K1 K2 K3 K4 K5 KD HX Hfs HE Hcs Hlc]
+    iapply pSt_eq.2; isplitr [Hfs HE Hcs Hlc]
+    · iapply cTk_eq.2; iexists _, _, _, _; iframe HL HX
+      iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
+      iframe
+    · simp only [psRest]; iframe
+  sl_step Hc with K1
+  all_goals try (rw [h8]; try bv_omega)
+  ihave ⟨%h0b, HS⟩ := (show cstrQ src .discard rwPerm bs ⊢
+    iprop(⌜0 ∉ bs⌝ ∗ bytesQ src .discard rwPerm (bs ++ [0])) from .rfl) $$ Hb
+  ihave ⟨#Hj, -⟩ := bytesQ_read (bs ++ [0]) t1.off src (by simp; omega) $$ HS
+  sl_step Hc with Hj
+  all_goals try bv_omega
+  sl_step Hc
+  sl_cases hp
+  · sl_regs w hw
+    iapply vd_exit hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w)
+      (R.cs (by rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v callerSaved))) hF hok hls
+      $$ Hc HB [HL K0 K1 K2 K3 K4 K5 KD HX Hfs HE Hcs Hlc]
+    iapply pSt_eq.2; isplitr [Hfs HE Hcs Hlc]
+    · iapply cTk_eq.2; iexists _, _, _, _; iframe HL HX
+      iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
+      iframe
+    · simp only [psRest]; iframe
+  sl_regs w hw
+  have R1 : VR x w := R.cs (by rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v callerSaved))
+  icases HB with ⟨Hlo, ⟨H6, HFr⟩, HW, HG, HV, HN, HTl, K⟩
+  iapply vd_adv2e20 hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (g := g) R1 $$ HC HΦ Hb Hlo H6 HW HV HL
+    [K0 K1 K2 K3 K4 K5] HX [HFr HG HN HTl K Hfs HE Hcs Hlc]
+  · iexists _, _, _, _, _, _; iframe
+  iintro %w' %g' %⟨hA, hg'⟩ Hlo H6 HW HV HT
+  iapply IH $$ %w' %g' %e' %ls' %⟨R1.cs1 hA, hF.trans hg', hok, hls⟩ [Hlo H6 HFr HW HG HV HN HTl K]
+    [HT Hfs HE Hcs Hlc]
+  · simp only [vdB]; iframe; simp only [vdFr]; iframe
+  · iapply pSt_eq.2; iframe HT; simp only [psRest]; iframe
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `40002cb8`: if the current token is punctuation, check for `,`; otherwise return. -/
+theorem vd_2cb8 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} (R : VR x v) (hF : FKeep f g)
+    (hok : StOk e e' opn) (hls : ls <+: ls') :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ vdLH x f Φ fa src bs s e opn ls n -∗
+      vdB x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls' -∗
+      WP (AExpr.run ⟨0x40002cb8#64, v, g⟩) {{ Φ }} := by
+  have h8 := R.2.2.1
+  iintro #HC #HΦ #Hb #IH HB HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
+  ihave ⟨%o', %ln', %t1, %t2', HL, H1, HX⟩ := cTk_eq.1 $$ HT
+  ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
+  ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
+  sl_step Hc with K0a
+  all_goals try (rw [h8]; try bv_omega)
+  ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]
+  · iframe
+  sl_step Hc
+  sl_step Hc
+  sl_cases hk
+  all_goals sl_regs w hw
+  all_goals have R1 : VR x w := R.cs (by rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v callerSaved))
+  all_goals first
+    | iapply vd_2e0c hx0 hgp hsp hsl hal hals hbs hsrc hn R1 hF hok hls
+        $$ HC HΦ Hb IH HB [HL K0 K1 K2 K3 K4 K5 KD HX Hfs HE Hcs Hlc]
+    | iapply vd_exit hx0 hgp hsp hsl hal hals hbs hsrc hn R1 hF hok hls
+        $$ Hc HB [HL K0 K1 K2 K3 K4 K5 KD HX Hfs HE Hcs Hlc]
+  all_goals
+    iapply pSt_eq.2; isplitr [Hfs HE Hcs Hlc]
+    · iapply cTk_eq.2; iexists _, _, _, _; iframe HL HX
+      iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
+      iframe
+    · simp only [psRest]; iframe
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `40002e00`: if the current token is punctuation, check for `,`; otherwise return. -/
+theorem vd_2e00 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} (R : VR x v) (hF : FKeep f g)
+    (hok : StOk e e' opn) (hls : ls <+: ls') :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ vdLH x f Φ fa src bs s e opn ls n -∗
+      vdB x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls' -∗
+      WP (AExpr.run ⟨0x40002e00#64, v, g⟩) {{ Φ }} := by
+  have h8 := R.2.2.1
+  iintro #HC #HΦ #Hb #IH HB HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
+  ihave ⟨%o', %ln', %t1, %t2', HL, H1, HX⟩ := cTk_eq.1 $$ HT
+  ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
+  ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
+  sl_step Hc with K0a
+  all_goals try (rw [h8]; try bv_omega)
+  ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]
+  · iframe
+  sl_step Hc
+  sl_step Hc
+  sl_cases hk
+  all_goals sl_regs w hw
+  all_goals have R1 : VR x w := R.cs (by rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v callerSaved))
+  all_goals first
+    | iapply vd_2e0c hx0 hgp hsp hsl hal hals hbs hsrc hn R1 hF hok hls
+        $$ HC HΦ Hb IH HB [HL K0 K1 K2 K3 K4 K5 KD HX Hfs HE Hcs Hlc]
+    | iapply vd_exit hx0 hgp hsp hsl hal hals hbs hsrc hn R1 hF hok hls
+        $$ Hc HB [HL K0 K1 K2 K3 K4 K5 KD HX Hfs HE Hcs Hlc]
+  all_goals
+    iapply pSt_eq.2; isplitr [Hfs HE Hcs Hlc]
+    · iapply cTk_eq.2; iexists _, _, _, _; iframe HL HX
+      iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
+      iframe
+    · simp only [psRest]; iframe
 
 end vd
 
