@@ -113,6 +113,8 @@ import JuicySteak.Sep.CompLexS
 import JuicySteak.Sep.CompLexD
 import JuicySteak.Sep.CompTok
 import JuicySteak.Sep.CompIdent
+import JuicySteak.Sep.CompTokIs
+import JuicySteak.Sep.CompPatch
 import JuicySteak.Sep.Heap
 import JuicySteak.Sep.Array
 import JuicySteak.Sep.Value
