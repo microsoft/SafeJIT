@@ -35,9 +35,9 @@ def pEnv (x : Nat → BitVec 64) (src : Addr) (bs : List Byte) (s : Addr) (w : N
     s.toNat % 8 = 0 ∧ bs.length < 2 ^ 30 ∧ 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64
 
 /-- What an expression leaves: `e'` extends `e`, keeps the invariant with the open jumps `opn`,
-and has one more value on the stack. -/
+and has `k` more values on the stack; `emit_pop`'s first peephole is safe unless `k = 0`. -/
 def ExprOk (e e' : Em) (opn : List (Nat × Nat)) (k : Nat) : Prop :=
-  e.Ext e' ∧ e'.Inv opn ∧ e'.sp = e.sp + k ∧ e'.nlocals = e.nlocals
+  e.Ext e' ∧ e'.Inv opn ∧ e'.sp = e.sp + k ∧ e'.nlocals = e.nlocals ∧ e.PS e'
 
 /-- The continuation of `parse_prec_inner`. -/
 abbrev ppiK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)

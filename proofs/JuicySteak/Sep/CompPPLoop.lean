@@ -15,7 +15,11 @@ open Em
 omit G HG in
 theorem ExprOk.trans {e0 e1 e2 : Em} {opn : List (Nat × Nat)} {k k' : Nat} (h1 : ExprOk e0 e1 opn k)
     (h2 : ExprOk e1 e2 opn k') : ExprOk e0 e2 opn (k + k') :=
-  ⟨h1.1.trans h2.1, h2.2.1, by rw [h2.2.2.1, h1.2.2.1]; omega, h2.2.2.2.trans h1.2.2.2⟩
+  ⟨h1.1.trans h2.1, h2.2.1, by rw [h2.2.2.1, h1.2.2.1]; omega, h2.2.2.2.1.trans h1.2.2.2.1,
+    h1.2.2.2.2.trans h2.2.2.2.2⟩
+
+macro "nset" : tactic => `(tactic| first | decide |
+  (simp only [Em.IsSet, Op.SET_LOCAL, Op.SET_GLOBAL]; omega))
 
 omit G HG in
 theorem ins_ok {e0 e : Em} {opn : List (Nat × Nat)} {k op po pu : Nat} {args : List (BitVec 8)}
@@ -24,11 +28,17 @@ theorem ins_ok {e0 e : Em} {opn : List (Nat × Nat)} {k op po pu : Nat} {args : 
     (hm : (e.emitIns op po pu args).maxSp ≤ 30000) (hL : (e.emitIns op po pu args).len ≤ 65535)
     (hc : op = Op.CONST → u16l args < e.nconsts)
     (hl : op = Op.GET_LOCAL ∨ op = Op.SET_LOCAL → u16l args < e.nlocals)
-    (hg : op = Op.GET_GLOBAL ∨ op = Op.SET_GLOBAL → u16l args < 4096) :
+    (hg : op = Op.GET_GLOBAL ∨ op = Op.SET_GLOBAL → u16l args < 4096)
+    (hns : ¬ IsSet op ∨ ¬ (e.byte (e.len - 1) = Op.INC ∨ e.byte (e.len - 1) = Op.DEC) := by
+      exact Or.inl (by nset)) :
     ExprOk e0 (e.emitIns op po pu args) opn (k - po + pu) := by
-  obtain ⟨X, I, hs, hn⟩ := h
+  obtain ⟨X, I, hs, hn, -⟩ := h
   obtain ⟨I', X'⟩ := e.emitIns_inv' I hop hnj hargs heff (by omega) hm hL hc hl hg
-  exact ⟨X.trans X', I', by rw [emitIns_sp]; omega, by rw [emitIns_nl]; exact hn⟩
+  have h256 : op < 256 := Nat.lt_trans hop (by decide)
+  refine ⟨X.trans X', I', by rw [emitIns_sp]; omega, by rw [emitIns_nl]; exact hn, Or.inl ?_⟩
+  rcases hns with h | h
+  · exact eI_popSafe _ h256 h
+  · exact eI_popSafe' _ h256 h
 
 /-- The arithmetic side of `LvOk`. -/
 def LvC (e : Em) (kd : BitVec 32) (i : Nat) : Prop :=
@@ -276,7 +286,7 @@ omit G HG in
 theorem ok_nc {e0 e : Em} {opn : List (Nat × Nat)} {j k : Nat} (h : ExprOk e0 e opn j) (hk : e.nconsts ≤ k) :
     ExprOk e0 { e with nconsts := k } opn j :=
   ⟨h.1.trans ⟨Nat.le_refl _, fun _ _ h => h, fun _ _ h => h, hk, Nat.le_refl _, Nat.le_refl _⟩,
-    inv_nc h.2.1 hk, h.2.2.1, h.2.2.2⟩
+    inv_nc h.2.1 hk, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
 
 omit G HG in
 theorem eff_const (i : Nat) : effOf Op.CONST (Em.u16b i) = (0, 1) := by
@@ -1415,7 +1425,7 @@ theorem pp_num {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   have hy8 : y 8 = x 10 := (hyA 8 (by decide)).trans R.2.2
   iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001ddc#64) (val := y 10) (e' := e)
     (ppr_cl R hzA (by decide)) (hF.keep (hg1.trans hg2)) (by subst hz; sl_simp) (by subst hz; sl_simp; exact hy8)
-    (by subst hz; sl_simp) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI Hv
+    (by subst hz; sl_simp) ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩ (by simp) $$ HC HΦ Hb HPI Hv
     [Hlo H6 HSp HFr HW HG HV HN K] [HT HP]
   · simp only [ppBd, ppFr]; iframe
   · iapply pSt_eq.2; iframe HT; simp only [psRest] at *; iexact HP
@@ -1467,7 +1477,7 @@ theorem pp_str {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok} {
     rw [show x 2 - 160 - BitVec.ofNat 64 (8 * 174) = x 2 - 160 - 1392 by rfl, ← hu2]; iexact Hs
   iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001d50#64) (val := y 10) (e' := e)
     (ppr_cl R hzA (by decide)) (hF.keep hg1) (by subst hz; sl_simp) (by subst hz; sl_simp; exact hy8)
-    (by subst hz; sl_simp) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI [] 
+    (by subst hz; sl_simp) ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩ (by simp) $$ HC HΦ Hb HPI [] 
     [Hlo H6 HSp HFr HW HG HV HN K] [HT HP]
   · rw [hyp]; iexact Hv
   · simp only [ppBd, ppFr]; iframe
@@ -1493,7 +1503,7 @@ theorem pp_true {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e.
   have hzA : Clobbers v z [11, 10, 1] := by subst hz; eclobu (fun _ _ => rfl : Clobbers v v [11, 10, 1])
   iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001794#64) (val := 18446744073709551613#64 <<< 49#6 + 1#64) (e' := e)
     (ppr_cl R hzA (by decide)) hF (by subst hz; sl_simp) (by subst hz; sl_simp; exact R.2.2)
-    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
+    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -1514,7 +1524,7 @@ theorem pp_false {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e
   have hzA : Clobbers v z [11, 10, 1] := by subst hz; eclobu (fun _ _ => rfl : Clobbers v v [11, 10, 1])
   iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001df0#64) (val := 18446744073709551613#64 <<< 49#6) (e' := e)
     (ppr_cl R hzA (by decide)) hF (by subst hz; sl_simp) (by subst hz; sl_simp; exact R.2.2)
-    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
+    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -1536,7 +1546,7 @@ theorem pp_null {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e.
   have hzA : Clobbers v z [11, 10, 1] := by subst hz; eclobu (fun _ _ => rfl : Clobbers v v [11, 10, 1])
   iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001838#64) (val := 18446744073709551613#64 <<< 49#6 + 2#64) (e' := e)
     (ppr_cl R hzA (by decide)) hF (by subst hz; sl_simp) (by subst hz; sl_simp; exact R.2.2)
-    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
+    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -1558,7 +1568,7 @@ theorem pp_undef {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e
   have hzA : Clobbers v z [11, 10, 1] := by subst hz; eclobu (fun _ _ => rfl : Clobbers v v [11, 10, 1])
   iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001e7c#64) (val := 18446744073709551613#64 <<< 49#6 + 3#64) (e' := e)
     (ppr_cl R hzA (by decide)) hF (by subst hz; sl_simp) (by subst hz; sl_simp; exact R.2.2)
-    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
+    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
@@ -2040,7 +2050,7 @@ theorem pp_arr {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e.I
     %⟨ppr_cl R wA (by decide), hF, by rw [← hw]; sl_simp; (try rw [hv0]); try rfl,
       by rw [← hw]; sl_simp; (try rw [hv0]); try rfl, by rw [← hw]; sl_simp; (try rw [hv0]); try rfl,
       by rw [← hw]; sl_simp; (try rw [hv0]); try rfl, by rw [← hw]; sl_simp; (try rw [hv0]); try rfl,
-      ⟨Em.Ext.refl e, hinv, rfl, rfl⟩⟩ HB HP
+      ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩⟩ HB HP
 
 end pp
 

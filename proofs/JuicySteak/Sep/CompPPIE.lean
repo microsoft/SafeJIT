@@ -33,7 +33,7 @@ theorem bin_ok {e e1 e2 : Em} {opn : List (Nat × Nat)} {op : Nat} (h1 : ExprOk 
 /-- Closing the jump at `a` once the depth is back to the one it records. -/
 theorem patch_ok {e0 e : Em} {opn : List (Nat × Nat)} {a d k : Nat} (h : ExprOk e0 e ((a, d) :: opn) k)
     (hd : e.sp = d) : ExprOk e0 (e.patch a) opn k := by
-  obtain ⟨X, I, hs, hn⟩ := h
+  obtain ⟨X, I, hs, hn, -⟩ := h
   have hnd := I.2.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨I', X'⟩ := e.patch_inv I (a := a) (by rw [hd]; exact List.mem_cons_self ..)
   have hf : ((a, d) :: opn).filter (fun p => decide (p.1 ≠ a)) = opn := by
@@ -42,7 +42,7 @@ theorem patch_ok {e0 e : Em} {opn : List (Nat × Nat)} {a d k : Nat} (h : ExprOk
     apply List.filter_eq_self.2
     intro p hp; simp only [decide_eq_true_eq]; rintro rfl; exact hnd.1 ⟨p, hp, rfl⟩
   rw [hf] at I'
-  exact ⟨X.trans X', I', hs, hn⟩
+  exact ⟨X.trans X', I', hs, hn, Or.inl (e.patch_popSafe I a)⟩
 
 /-- `||`/`&&` up to the right operand: `DUP`, the conditional jump `J`, `POP`. -/
 theorem andor_ok {e e1 : Em} {opn : List (Nat × Nat)} {J : Nat} (hJ : J = 34 ∨ J = 35)
@@ -61,7 +61,7 @@ theorem andor_ok {e e1 : Em} {opn : List (Nat × Nat)} {J : Nat} (hJ : J = 34 �
     simp only [emitOpEffect, emitByte] at hm ⊢; omega
   have ok2 := ins_ok (op := 2) (po := 1) (pu := 2) (args := []) h1 (by decide) (by decide) rfl
     (by decide) (Nat.le_refl _) hm2 (by rw [eq2, emitOpEffect_len]; omega) (by nop) (by nop) (by nop)
-  obtain ⟨X2, I2, s2, n2⟩ := ok2
+  obtain ⟨X2, I2, s2, n2, -⟩ := ok2
   have hj : IsJmp J := by rcases hJ with rfl | rfl <;> decide
   have he : effOf J (u16b 65535) = (1, 0) := by
     rcases hJ with rfl | rfl
@@ -81,7 +81,8 @@ theorem andor_ok {e e1 : Em} {opn : List (Nat × Nat)} {J : Nat} (hJ : J = 34 �
     show (e1.emitIns 2 1 2 []).sp - 1 = e.sp + 1 by rw [s2]; omega] at I3
   obtain ⟨I4, X4⟩ := emitIns_inv' _ I3 (op := 1) (pops := 1) (pushes := 0) (args := []) (by decide)
     (by decide) rfl (by decide) (by rw [hs3]; omega) hm hL (by nop) (by nop) (by nop)
-  refine ⟨X2.trans (X3.trans X4), I4, ?_, ?_⟩
+  refine ⟨X2.trans (X3.trans X4), I4, ?_, ?_,
+    Or.inl (Em.eI_popSafe (args := []) _ (by decide) (by decide))⟩
   · show (((((e1.emitOpEffect 2 1 2).emitOpEffect J 1 0).emitByte 255#8).emitByte 255#8).emitOpEffect
       1 1 0).sp = e.sp + 0
     simp only [emitOpEffect] at hs3 ⊢; simp only [emitByte, emitOpEffect] at hs3 ⊢; omega
@@ -91,7 +92,7 @@ theorem andor_ok {e e1 : Em} {opn : List (Nat × Nat)} {J : Nat} (hJ : J = 34 �
 theorem tern_ok1 {e e1 : Em} {opn : List (Nat × Nat)} (h1 : ExprOk e e1 opn 1)
     (hL : (((e1.emitOpEffect 34 1 0).emitByte 255#8).emitByte 255#8).len ≤ 65535) :
     ExprOk e (((e1.emitOpEffect 34 1 0).emitByte 255#8).emitByte 255#8) ((e1.len + 1, e.sp) :: opn) 0 := by
-  obtain ⟨X1, I1, s1, n1⟩ := h1
+  obtain ⟨X1, I1, s1, n1, -⟩ := h1
   simp only [emitOpEffect_len, emitByte_len] at hL
   obtain ⟨I2, X2⟩ := e1.emitJump_inv I1 (op := 34) (pops := 1) (by decide) (effOf_jif _).1
     (by omega) (by omega)
@@ -99,7 +100,7 @@ theorem tern_ok1 {e e1 : Em} {opn : List (Nat × Nat)} (h1 : ExprOk e e1 opn 1)
     rfl
   rw [e2, show e1.sp - 1 = e.sp by omega] at I2
   rw [e2] at X2
-  refine ⟨X1.trans X2, I2, ?_, ?_⟩
+  refine ⟨X1.trans X2, I2, ?_, ?_, Or.inl (by rw [← e2]; exact Em.eI_popSafe _ (by decide) (by decide))⟩
   · simp only [emitByte, emitOpEffect]; omega
   · rw [← n1]; simp [emitOpEffect, emitByte]
 
@@ -109,7 +110,7 @@ theorem tern_ok2 {e e2 e3 : Em} {opn : List (Nat × Nat)} {a : Nat}
     (hL : (((e3.emitOpEffect 33 0 0).emitByte 255#8).emitByte 255#8).len ≤ 65535) :
     ExprOk e (((((e3.emitOpEffect 33 0 0).emitByte 255#8).emitByte 255#8).setSp e.sp).patch a)
       ((e3.len + 1, e.sp + 1) :: opn) 0 := by
-  obtain ⟨X3, I3, s3, n3⟩ := h2.trans h3
+  obtain ⟨X3, I3, s3, n3, -⟩ := h2.trans h3
   simp only [emitOpEffect_len, emitByte_len] at hL
   obtain ⟨I4, X4⟩ := e3.emitJump_inv I3 (op := 33) (pops := 0) (by decide) (effOf_jmp _)
     (by omega) (by omega)
@@ -126,8 +127,9 @@ theorem tern_ok2 {e e2 e3 : Em} {opn : List (Nat × Nat)} {a : Nat}
       simp [emitByte, emitOpEffect, byte, len, Op.JMP]⟩
   have ok5 : ExprOk e ((((e3.emitOpEffect 33 0 0).emitByte 255#8).emitByte 255#8).setSp e.sp)
       ((e3.len + 1, e.sp + 1) :: (a, e.sp) :: opn) 0 :=
-    ⟨X3.trans (X4.trans X5), I5, by simp [setSp], by rw [← n3]; simp [setSp, emitByte, emitOpEffect]⟩
-  obtain ⟨X6, I6, s6, n6⟩ := ok5
+    ⟨X3.trans (X4.trans X5), I5, by simp [setSp], by rw [← n3]; simp [setSp, emitByte, emitOpEffect],
+      Or.inl (show (e3.emitIns 33 0 0 (u16b 65535)).PopSafe from Em.eI_popSafe _ (by decide) (by decide))⟩
+  obtain ⟨X6, I6, s6, n6, -⟩ := ok5
   have hnd := I6.2.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨I7, X7⟩ := Em.patch_inv _ I6 (a := a) (by simp [setSp])
   have hf : ((e3.len + 1, e.sp + 1) :: (a, e.sp) :: opn).filter (fun p => decide (p.1 ≠ a)) =
@@ -139,6 +141,6 @@ theorem tern_ok2 {e e2 e3 : Em} {opn : List (Nat × Nat)} {a : Nat}
     apply List.filter_eq_self.2
     intro p hp; simp only [decide_eq_true_eq]; rintro rfl; exact hnd.2.1 ⟨p, hp, rfl⟩
   rw [hf] at I7
-  exact ⟨X6.trans X7, I7, by rw [← s6]; rfl, by rw [← n6]; rfl⟩
+  exact ⟨X6.trans X7, I7, by rw [← s6]; rfl, by rw [← n6]; rfl, Or.inl (Em.patch_popSafe _ I6 a)⟩
 
 end JuicySteak.Sep

@@ -721,7 +721,7 @@ theorem pi_minus {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : 
   · rw [← hz]; sl_simp; rw [y8]; iexact Hfs
   iintro %z' %hz' %- Hs HW HV Hfs Hcs HE
   ihave ⟨%hb1, HE⟩ := emAt_ok $$ HE
-  have ok1 := const_ok (val := y 10) (⟨Em.Ext.refl e, hI, rfl, rfl⟩ : ExprOk e e opn 0) hcs hcl hb1.2 hb1.1
+  have ok1 := const_ok (val := y 10) (⟨Em.Ext.refl e, hI, rfl, rfl, Em.PS.refl _⟩ : ExprOk e e opn 0) hcs hcl hb1.2 hb1.1
   rw [show z 1 &&& 18446744073709551614#64 = 0x40002ad0#64 by rw [← hz]; sl_simp]
   ihave Hlo : piLo x n $$ [Hlo Hs]
   · iapply (pi_carve 196 (by omega) hsl).2; iframe Hlo

@@ -206,6 +206,49 @@ theorem Ext.trans {e e' e'' : Em} (h1 : e.Ext e') (h2 : e'.Ext e'') : e.Ext e'' 
     fun t d h => h2.2.2.1 t d (h1.2.2.1 t d h), Nat.le_trans h1.2.2.2.1 h2.2.2.2.1,
     Nat.le_trans h1.2.2.2.2.1 h2.2.2.2.2.1, Nat.le_trans h1.2.2.2.2.2 h2.2.2.2.2.2⟩
 
+/-- What a sub-expression keeps of `PopSafe`: either it holds, or the stack depth did not change
+and `PopSafe` carries over. Any state with more values on the stack is `PopSafe`. -/
+def PS (e' : Em) : Prop := e'.PopSafe ∨ (e'.sp = e.sp ∧ (e.PopSafe → e'.PopSafe))
+
+theorem PS.refl : e.PS e := Or.inr ⟨rfl, id⟩
+
+theorem PS.trans {e e' e'' : Em} (h1 : e.PS e') (h2 : e'.PS e'') : e.PS e'' := by
+  rcases h2 with h2 | ⟨s2, p2⟩
+  · exact Or.inl h2
+  rcases h1 with h1 | ⟨s1, p1⟩
+  · exact Or.inl (p2 h1)
+  · exact Or.inr ⟨s2.trans s1, p2 ∘ p1⟩
+
+theorem PS.of_sp {e e' : Em} (h : e.PS e') (hs : e'.sp ≠ e.sp) : e'.PopSafe := by
+  rcases h with h | ⟨h, -⟩
+  · exact h
+  · exact absurd h hs
+
+theorem popSafe_nset (h : ∀ l : Nat, e.lastOp = l → ¬ IsSet (e.byte l)) : e.PopSafe :=
+  fun l hl _ _ hs => absurd hs (h l hl)
+
+theorem popSafe_bar (h : ∀ l : Nat, e.lastOp = l → l < e.barrier + 3) : e.PopSafe :=
+  fun l hl _ hb => absurd hb (by have := h l hl; omega)
+
+theorem lastOp_lt {opn : List (Nat × Nat)} (hI : e.Inv opn) (l : Nat) (hl : e.lastOp = l) : l < e.len := by
+  rcases hI.2.2.2.2.2.2.2.2.2.1 with ⟨h, -⟩ | ⟨l', h, hl', -⟩
+  · omega
+  · omega
+
+theorem patch_popSafe {opn : List (Nat × Nat)} (hI : e.Inv opn) (a : Nat) : (e.patch a).PopSafe :=
+  popSafe_bar _ fun l hl => by
+    have := e.lastOp_lt hI l hl
+    show l < e.len + 3; omega
+
+theorem label_popSafe {opn : List (Nat × Nat)} (hI : e.Inv opn) : e.label.PopSafe :=
+  popSafe_bar _ fun l hl => by
+    have := e.lastOp_lt hI l hl
+    show l < e.len + 3; omega
+
+theorem popSafe_nincdec (h : ∀ l : Nat, e.lastOp = l →
+    ¬ (e.byte (l - 1) = Op.INC ∨ e.byte (l - 1) = Op.DEC)) : e.PopSafe :=
+  fun l hl _ _ _ _ _ hi => absurd hi (h l hl)
+
 end Em
 
 
@@ -405,6 +448,20 @@ theorem eI_tgt (hd : e.tgt.length = e.len) (q : Nat) :
   · subst h2; simp
   obtain ⟨k, hk⟩ : ∃ k, q - e.len = k + 1 := ⟨q - e.len - 1, by omega⟩
   simp only [h1, h2, if_false, hk, List.getD_cons_succ, getD_replicate]; split <;> rfl
+
+theorem eI_popSafe (hop : op < 256) (hs : ¬ IsSet op) : (e.emitIns op pops pushes args).PopSafe := by
+  apply popSafe_nset
+  intro l hl
+  have : l = e.len := by simp [emitIns_eq] at hl; omega
+  subst this
+  rw [eI_byte _ hop, if_neg (Nat.lt_irrefl _), if_pos rfl]; exact hs
+
+theorem eI_popSafe' (hop : op < 256) (hd : ¬ (e.byte (e.len - 1) = Op.INC ∨ e.byte (e.len - 1) = Op.DEC)) :
+    (e.emitIns op pops pushes args).PopSafe := by
+  intro l hl h3 _ _ _ _ hi
+  have : l = e.len := by simp [emitIns_eq] at hl; omega
+  subst this
+  rw [eI_byte _ hop, if_pos (by omega)] at hi; exact absurd hi hd
 
 end emitIns
 

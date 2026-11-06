@@ -287,7 +287,7 @@ theorem pp_glob {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB 
     rw [← hu]; eclobu (gA.mono (by decide))
   iapply pp_join hx0 hgp hsp hsl hal hals hbs hsrc hn (v := u) (kd := 2#32) (i := i)
     (ppr_cl R uA (by decide)) hF (by rw [← hu]; sl_simp; rw [gA 0 (by decide), hv0]; rfl) (by rw [← hu]; sl_simp; exact h10')
-    (by rw [show lvW 2#32 = 0 by decide]; exact ⟨Em.Ext.refl e, hinv, rfl, rfl⟩)
+    (by rw [show lvW 2#32 = 0 by decide]; exact ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩)
     ⟨by omega, Or.inr (Or.inr (Or.inl rfl)), fun h => absurd h (by decide), fun _ => hi⟩
     $$ HC HΦ Hb HPI [Hlo Hs HFr HW HG HV HN K] HP
   simp only [ppBd]; iframe
@@ -326,7 +326,7 @@ theorem pp_lf {v g : Nat → BitVec 64} {off ln j : Nat} (hc : LRI x f v g src s
     iapply pp_join hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (kd := 1#32) (i := ls[j].slot)
       (ppr_cl R wA (by decide)) hF (by rw [← hw]; sl_simp; try (rw [R.r0 hx0]; rfl))
       (by rw [← hw]; sl_simp; rw [ei_sx (by omega)])
-      (by rw [show lvW 1#32 = 0 by decide]; exact ⟨Em.Ext.refl e, hinv, rfl, rfl⟩)
+      (by rw [show lvW 1#32 = 0 by decide]; exact ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩)
       ⟨by omega, Or.inr (Or.inl rfl), fun _ => hsl', fun h => absurd h (by decide)⟩
       $$ HC HΦ Hb HPI HB HP
   sl_regs w hw

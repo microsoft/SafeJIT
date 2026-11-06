@@ -124,7 +124,7 @@ theorem pi_2920 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   have zA : Clobbers v z (1 :: callerSaved) := by rw [← hz]; eclobu xA
   iapply pi_280c hx0 hgp hsp hsl hal hals hbs hsrc hn (v := z) (g := g') (pir_cl R zA (by decide))
     (hF.trans hg') ⟨by rw [zA 25 (by decide)]; exact hK.1, by rw [zA 26 (by decide)]; exact hK.2.1,
-     by rw [zA 27 (by decide)]; exact hK.2.2⟩ (hok.trans ok2) (hlv.nl ok2.2.2.2) k0
+     by rw [zA 27 (by decide)]; exact hK.2.2⟩ (hok.trans ok2) (hlv.nl ok2.2.2.2.1) k0
     $$ HC HΦ Hlo [H6 A0 A1 A2 A3 A4 S27 S26 S25 S24 S23 S22 S21 S20 S19 S18 S9 S8 S1] HW HG HV HN K HP
   simp only [piF3]; iframe
 
@@ -202,7 +202,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   · iapply pSt_eq.2; iframe HT
     simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
     · iexists cs; iframe Hcs; ipureintro; rw [lvLoad_nc]; exact hcs
-    rw [okL.2.2.2, ← hok.2.2.2]; iexact Hlc
+    rw [okL.2.2.2.1, ← hok.2.2.2.1]; iexact Hlc
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y2 1 &&& 18446744073709551614#64 = 0x400027f4#64 by rw [← hy2]; sl_simp]
   iintro %y' %g' %e4 %⟨hy', hg', ok2⟩ Hlo HW HG HV HP HN
@@ -241,14 +241,14 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   iapply pi_280c hx0 hgp hsp hsl hal hals hbs hsrc hn (v := z') (g := g') (pir_cl R uA (by decide))
     (hF.trans hg') ⟨by rw [uA 25 (by decide)]; exact hK.1, by rw [uA 26 (by decide)]; exact hK.2.1,
      by rw [uA 27 (by decide)]; exact hK.2.2⟩ okB
-    (LvOk.nl ⟨lk, li, li16, lk4, ll, lg⟩ (okB.2.2.2.trans hok.2.2.2.symm)) k0
+    (LvOk.nl ⟨lk, li, li16, lk4, ll, lg⟩ (okB.2.2.2.1.trans hok.2.2.2.1.symm)) k0
     $$ HC HΦ Hlo [H6 A0 A1 A2 A3 A4 S27 S26 S25 S24 S23 S22 S21 S20 S19 S18 S9 S8 S1] HW HG HV HN K
     [HT Hfs HE Hcs Hlc]
   · simp only [piF3]; iframe
   iapply pSt_eq.2; iframe HT
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
   · iexists cs; iframe Hcs; ipureintro; rw [ee_ins, emitIns_nc]; exact hcs
-  rw [okB.2.2.2, ← ok3.2.2.2]; iexact Hlc
+  rw [okB.2.2.2.1, ← ok3.2.2.2.1]; iexact Hlc
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
@@ -293,12 +293,12 @@ theorem pi_2ae4 {v g : Nat → BitVec 64} {e3 : Em} {i : Nat} {r : BitVec 64} {o
     (pir_cl R zA (by decide)) hF
     ⟨by rw [zA 25 (by decide)]; exact hK.1, by rw [zA 26 (by decide)]; exact hK.2.1,
      by rw [zA 27 (by decide)]; exact hK.2.2⟩ (by simpa [lvW] using okD)
-    (hlv.nl (okD.2.2.2.trans hok.2.2.2.symm)) (by decide) (by rw [zA 24 (by decide)]; exact h24) ho ho'
+    (hlv.nl (okD.2.2.2.1.trans hok.2.2.2.1.symm)) (by decide) (by rw [zA 24 (by decide)]; exact h24) ho ho'
     $$ HC HΦ Hb HPI Hlo HF3 HW HG HV HN K [HT Hfs HE Hcs Hlc]
   iapply pSt_eq.2; iframe HT
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
   · iexists cs; iframe Hcs; ipureintro; rw [ee_ins, emitIns_nc]; exact hcs
-  rw [okD.2.2.2, ← hok.2.2.2]; iexact Hlc
+  rw [okD.2.2.2.1, ← hok.2.2.2.1]; iexact Hlc
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
@@ -441,7 +441,7 @@ theorem pi_2210 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     ipureintro; exact ht1
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
   · iexists cs; iframe Hcs; ipureintro; rw [lvLoad_nc]; exact hcs
-  rw [okL.2.2.2, ← hok.2.2.2]; iexact Hlc
+  rw [okL.2.2.2.1, ← hok.2.2.2.1]; iexact Hlc
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
