@@ -106,6 +106,10 @@ import JuicySteak.Sep.CompOps
 import JuicySteak.Sep.CompPop
 import JuicySteak.Sep.CompConst
 import JuicySteak.Sep.CompLocals
+import JuicySteak.Sep.CompLex
+import JuicySteak.Sep.LexTbl
+import JuicySteak.Sep.CompLexP
+import JuicySteak.Sep.CompLexS
 import JuicySteak.Sep.Heap
 import JuicySteak.Sep.Array
 import JuicySteak.Sep.Value
