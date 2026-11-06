@@ -198,4 +198,54 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
     ipureintro; exact ⟨ho.of_same hs, (hfd.of_same (hs3.trans hs4)), hpo, hpe⟩
   · sl_simp; (try rw [h40]); iexact HΦ
 
+
+/-- The compiler's persistent context: the runtime's, and the NUL-terminated file name `fn` at
+`fa` (`cur_filename`). -/
+def cCtx (pm : Perm) (fa : Addr) (fn : List Byte) : IP :=
+  iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 38⌝ ∗ bytesQ fa .discard rwPerm (fn ++ [0]))
+
+instance {pm fa fn} : Persistent (cCtx pm fa fn) := by unfold cCtx rtCtx roImg; infer_instance
+
+omit HG in
+theorem cCtx_rt {pm : Perm} {fa : Addr} {fn : List Byte} : cCtx pm fa fn ⊢ rtCtx pm := by
+  unfold cCtx; iintro ⟨H, -⟩; iexact H
+
+set_option maxHeartbeats 4000000 in
+/-- `syntax_error(fmt, ...)` over the runtime's world. -/
+theorem syntax_error_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pf : Perm} {dqf : DFrac}
+    {fs : List Byte} {ss : List StrR} {fa : Addr} {fn : List Byte}
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1440 ≤ (x 2).toNat)
+    (hpf : pf.r = true) (h0 : 0 ∉ fs) (hfs : fs.length < 2 ^ 64)
+    (hV : ∃ mr, FmtS fs [x 11, x 12, x 13, x 14, x 15, x 16, x 17] ss mr ∧ mr < 2 ^ 64) :
+    ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots (x 2 - 1440) 180 -∗ rtWorld -∗
+      bytesQ (x 10) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ Φ 1 -∗
+      WP (AExpr.run ⟨0x400004e8#64, x, f⟩) {{ Φ }} := by
+  iintro #HC HV Hs HW HB HSs HΦ
+  unfold cCtx rtCtx
+  icases HC with ⟨⟨%hpm, Hc, HF, -, -, HI⟩, %⟨hfa, hfn0, hfn⟩, HN⟩
+  ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
+  iapply syntax_error_core hx0 hgp hsp hsl hpm hpf h0 hfs hV hfa hfn0 hfn
+    $$ Hc HF HI HN HV Hs Hos HS HB HSs Hbn Hd HΦ
+
+set_option maxHeartbeats 4000000 in
+/-- `syntax_error(msg)` with a literal message `s` at offset `j` of the read-only data. -/
+theorem syntax_error_lit {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
+    {fn : List Byte} (j : Nat) (s : List Byte)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1440 ≤ (x 2).toNat)
+    (h10 : x 10 = 0x4000e074#64 + BitVec.ofNat 64 j)
+    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ s)
+    (h37 : 37 ∉ s) (hs : s.length < 2 ^ 64) :
+    ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots (x 2 - 1440) 180 -∗ rtWorld -∗ Φ 1 -∗
+      WP (AExpr.run ⟨0x400004e8#64, x, f⟩) {{ Φ }} := by
+  iintro #HC HV Hs HW HΦ
+  ihave #HR := cCtx_rt $$ HC
+  unfold rtCtx
+  icases HR with ⟨%hpm, -, -, -, -, HI⟩
+  ihave HM := roImg_str (pm := pm) j s h hj $$ HI
+  iapply syntax_error_spec (dqf := .discard) (pf := pm) (fs := s) (ss := []) hx0 hgp hsp hsl hpm h0 hs
+    ⟨_, by simpa using FmtS.lits (args := [x 11, x 12, x 13, x 14, x 15, x 16, x 17]) s h37 (FmtS.nil _),
+      by omega⟩ $$ HC HV Hs HW [HM] [] HΦ
+  · rw [h10]; iexact HM
+  · simp only [strsAt]; iempintro
+
 end JuicySteak.Sep
