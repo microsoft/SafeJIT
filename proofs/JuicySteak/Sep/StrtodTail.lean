@@ -43,10 +43,6 @@ abbrev sdRo (pm : Perm) : IP := bytesQ 0x4000ebb8#64 .discard pm [73, 110, 102, 
 /-- A saved 8-byte slot. -/
 abbrev sv (a : Addr) (v : BitVec 64) : IP := ptsN a (.own 1) rwPerm 8 v
 
-/-- `*end = s + k` for some `k ≤ n` (or no `end`). -/
-abbrev endIn (e s : Addr) (n : Nat) : IP :=
-  iprop(⌜e = 0⌝ ∨ (⌜e.toNat % 8 = 0⌝ ∗ ∃ k, ⌜k ≤ n⌝ ∗ ptsN e (.own 1) rwPerm 8 (s + BitVec.ofNat 64 k)))
-
 section sdk
 variable (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte) (Φ : Byte → IP)
 
