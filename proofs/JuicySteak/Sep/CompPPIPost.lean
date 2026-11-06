@@ -8,8 +8,57 @@ namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : JuicyGS] [HG : HeapGS]
 open Em
+
+theorem LvOk.nl {r : BitVec 64} {e e' : Em} {kd : BitVec 32} {i : Nat} (h : LvOk r e kd i)
+    (hn : e'.nlocals = e.nlocals) : LvOk r e' kd i := by
+  obtain ⟨a, b, c, d, l, g⟩ := h
+  exact ⟨a, b, c, d, fun k => hn ▸ l k, g⟩
+
+/-- `load_lv` on top of `k` further slots. -/
+theorem lvLoad_okK {e0 e : Em} {opn : List (Nat × Nat)} {kd : BitVec 32} {i k : Nat}
+    (h : ExprOk e0 e opn (k + lvW kd)) (hlv : LvC e kd i)
+    (hm : (lvLoad e kd i).maxSp ≤ 30000) (hL : (lvLoad e kd i).len ≤ 65535) :
+    ExprOk e0 (lvLoad e kd i) opn (k + 1) := by
+  obtain ⟨hi, hk, hl, hg⟩ := hlv
+  obtain ⟨u1, u2, -, -⟩ := eff_u16 i
+  have hu := u16l_u16b i (by omega)
+  rcases hk with q | q | q | q <;> subst q
+  · simpa [lvLoad, lvW] using h
+  · simp only [lvLoad, if_true] at hm hL ⊢
+    have := ins_ok h (by decide) (by decide) rfl u1 (Nat.zero_le _) hm hL (by nop)
+      (fun _ => by rw [hu]; exact hl rfl) (by nop)
+    simpa [lvW] using this
+  · simp only [lvLoad, show ((2#32 : BitVec 32) = 1#32) = False by decide, if_false, if_true] at hm hL ⊢
+    have := ins_ok h (by decide) (by decide) rfl u2 (Nat.zero_le _) hm hL (by nop) (by nop)
+      (fun _ => by rw [hu]; exact hg rfl)
+    simpa [lvW] using this
+  · simp only [lvLoad, show ((3#32 : BitVec 32) = 1#32) = False by decide,
+      show ((3#32 : BitVec 32) = 2#32) = False by decide, if_false, if_true] at hm hL ⊢
+    have := ins_ok h (by decide) (by decide) rfl (by decide) (by simp [lvW]) hm hL (by nop) (by nop)
+      (by nop)
+    simpa [lvW] using this
+
+/-- `DUP2` (`emit_op_effect(c, 3, 2, 4)`). -/
+theorem dup2_ok {e0 e : Em} {opn : List (Nat × Nat)} {k : Nat} (h : ExprOk e0 e opn k) (hk : 2 ≤ k)
+    (hm : (e.emitOpEffect 3 2 4).maxSp ≤ 30000) (hL : (e.emitOpEffect 3 2 4).len ≤ 65535) :
+    ExprOk e0 (e.emitOpEffect 3 2 4) opn (k + 2) := by
+  have := ins_ok (args := []) h (op := 3) (by decide) (by decide) (by decide) (by decide) hk hm hL
+    (by nop) (by nop) (by nop)
+  rw [show k - 2 + 4 = k + 2 by omega] at this; exact this
+
+/-- A binary operator on top of `k ≥ 2` slots. -/
+theorem binK_ok {e0 e : Em} {opn : List (Nat × Nat)} {k op : Nat} (h : ExprOk e0 e opn k) (hk : 2 ≤ k)
+    (ho : 8 ≤ op) (ho' : op ≤ 26)
+    (hm : (e.emitOpEffect op 2 1).maxSp ≤ 30000) (hL : (e.emitOpEffect op 2 1).len ≤ 65535) :
+    ExprOk e0 (e.emitOpEffect op 2 1) opn (k - 1) := by
+  obtain ⟨f1, f2, f3, f4, -, -, f7, f8, f9, f10, f11⟩ := bin_eff ⟨op, by omega⟩ ho
+  have := ins_ok (args := []) h f2 f3 f4.symm f1 hk hm hL
+    (fun h => absurd h f7) (fun h => h.elim (absurd · f8) (absurd · f9))
+    (fun h => h.elim (absurd · f10) (absurd · f11))
+  rw [show k - 2 + 1 = k - 1 by omega] at this; exact this
+
+variable [G : JuicyGS] [HG : HeapGS]
 
 /-- `parse_prec_inner`'s frame at `400021a8`: `s2`-`s4`, `s7`, `s8` saved, `s9`-`s11` not yet. -/
 abbrev piF1 (x : Nat → BitVec 64) : IP :=
@@ -33,6 +82,14 @@ abbrev piFrL (x : Nat → BitVec 64) (r : BitVec 64) : IP :=
 /-- `piF1` with the lvalue `r` spilled at `56(sp)`. -/
 abbrev piF2 (x : Nat → BitVec 64) (r : BitVec 64) : IP :=
   iprop(tokW (x 2 - 192) ∗ (∃ a, sv (x 2 - 144) a) ∗ sv (x 2 - 136) r ∗ (∃ a, sv (x 2 - 128) a) ∗
+    (∃ a, sv (x 2 - 120) a) ∗ (∃ a, sv (x 2 - 112) a) ∗ (∃ a, sv (x 2 - 104) a) ∗
+    (∃ a, sv (x 2 - 96) a) ∗ (∃ a, sv (x 2 - 88) a) ∗ sv (x 2 - 80) (x 24) ∗ sv (x 2 - 72) (x 23) ∗
+    sv (x 2 - 64) (x 22) ∗ sv (x 2 - 56) (x 21) ∗ sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗
+    sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗ sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
+
+/-- `piF1` with the lvalue `r` spilled at `48(sp)`. -/
+abbrev piF3 (x : Nat → BitVec 64) (r : BitVec 64) : IP :=
+  iprop(tokW (x 2 - 192) ∗ sv (x 2 - 144) r ∗ (∃ a, sv (x 2 - 136) a) ∗ (∃ a, sv (x 2 - 128) a) ∗
     (∃ a, sv (x 2 - 120) a) ∗ (∃ a, sv (x 2 - 112) a) ∗ (∃ a, sv (x 2 - 104) a) ∗
     (∃ a, sv (x 2 - 96) a) ∗ (∃ a, sv (x 2 - 88) a) ∗ sv (x 2 - 80) (x 24) ∗ sv (x 2 - 72) (x 23) ∗
     sv (x 2 - 64) (x 22) ∗ sv (x 2 - 56) (x 21) ∗ sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗
@@ -551,6 +608,93 @@ theorem pi_21a8 {v g : Nat → BitVec 64}
   rw [hw]
   iapply H21 w g' e2 kd i (w 10) (pir_cl R wA (by decide)) (hF.trans hg') hK1 ok2 hlv'
     $$ HC HΦ Hb HPI Hlo HF2 HW HG HV HN K HP
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 64000000 in
+/-- `4000280c`: restore the registers and tail-call `store_lv` on the lvalue spilled at `48(sp)`. -/
+theorem pi_280c {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {r : BitVec 64}
+    (R : PIR x v) (hF : FKeep f g) (hK : KeepS1 x v) (hok : ExprOk e e3 opn (lvW kd + 1))
+    (hlv : LvOk r e3 kd i) (k0 : kd ≠ 0#32) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ piLo x n -∗ piF3 x r -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
+      nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e3 ls -∗
+      WP (AExpr.run ⟨0x4000280c#64, v, g⟩) {{ Φ }} := by
+  obtain ⟨hR, h2, h8⟩ := R
+  have hv0 : v 0 = 0 := (hR 0 (by decide)).trans hx0
+  have hv3 : v 3 = gpAddr := (hR 3 (by decide)).trans hgp
+  have h1 := ppW_ge n
+  have h1' := ppW_le n
+  iintro #HC #HΦ Hlo ⟨H6, A0, A1, A2, A3, A4, ⟨%a27, S27⟩, ⟨%a26, S26⟩, ⟨%a25, S25⟩, S24, S23, S22, S21,
+    S20, S19, S18, S9, S8, S1⟩ HW HG HV HN K HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  sl_step Hc
+  sl_step Hc with S8
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with A0
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with S18
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with S19
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with S20
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with S23
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with S24
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with S1
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with S9
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with S21
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with S22
+  all_goals try (rw [h2]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs w hw
+  have hC : Clobbers x w callerSaved := by
+    have hA : Clobbers x w piL := by rw [← hw]; eclobu hR
+    refine clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix
+      (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix hA ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_)
+      ?_) ?_) ?_ <;> rw [← hw] <;> sl_simp
+    · rw [h2]; bv_omega
+    · exact hK.1
+    · exact hK.2.1
+    · exact hK.2.2
+  have w2 : w 2 = x 2 := hC 2 (by decide)
+  have w10 : w 10 = x 10 := by rw [← hw]; sl_simp; exact h8
+  have w11 : w 11 = r := by rw [← hw]; sl_simp
+  have w1 : w 1 = x 1 := hC 1 (by decide)
+  obtain ⟨lk, li, li16, lk4, ll, lg⟩ := hlv
+  have hs1 := hok.2.2.1
+  ihave HS := pi_lo_frame hsl $$ Hlo [H6 A0 A1 A2 A3 A4 S27 S26 S25 S24 S23 S22 S21 S20 S19 S18 S9 S8 S1]
+  · iapply pi_frame; iframe
+  ihave ⟨HS, HT⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * ppW n)) (b := w 2 - 1568) 196
+    (by omega) (by rw [w2]; bv_omega)).1 $$ HS
+  ihave ⟨HT', Hfs, HE, ⟨%cs, %hcs, Hcs⟩, Hlc⟩ := pSt_eq.1 $$ HP
+  iapply store_lv_spec (x := w) (f := g) (e := e3) (kd := kd) (i := i) (by rw [hC 0 (by decide)]; exact hx0)
+    (by rw [hC 3 (by decide)]; exact hgp) (by rw [w2]; exact hsp) (by rw [w2]; omega)
+    (by rw [w10]; exact hal) hals (by rw [w11]; exact lk) (by rw [w11]; exact li) li16
+    (by omega) (fun h => by subst h; simp [lvW] at hs1; omega)
+    $$ HC HΦ HV HT HW [Hfs] [HE] [HS HG HN K HT' Hcs Hlc]
+  · rw [w10]; iexact Hfs
+  · iexact HE
+  iintro %x' %hx' HT HW HV Hfs HE
+  rw [w10] at *
+  ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
+  have okF := lvStore_ok hok ⟨li16, lk4, ll, lg⟩ k0 (by omega)
+    (fun h => by subst h; simp [lvW]) hbd.2 hbd.1
+  rw [show lvW kd + 1 - lvW kd = 1 by omega] at okF
+  rw [w1]
+  iapply K $$ %x' %g %(lvStore e3 kd i) %⟨hC.trans hx', hF, okF⟩ [HS HT] HW HG HV
+    [HT' Hfs HE Hcs Hlc] HN
+  · iapply (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * ppW n)) (b := w 2 - 1568) 196
+      (by omega) (by rw [w2]; bv_omega)).2; iframe
+  iapply pSt_eq.2; iframe HT'
+  simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
+  · iexists cs; iframe Hcs; ipureintro; rw [lvStore_nc]; exact hcs
+  rw [okF.2.2.2, ← hok.2.2.2]; iexact Hlc
 
 end pi
 
