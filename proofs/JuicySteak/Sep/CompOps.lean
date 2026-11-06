@@ -281,4 +281,178 @@ theorem emit_op_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
   sl_regs v hv
   eo_go 3 1
 
+/-! ## Bytes, jumps -/
+
+theorem emAt_len {s : Addr} {e : Em} :
+    emAt s e ⊢ ⌜e.len < 0x10000⌝ ∗ ptsN (s + 24#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 e.len) ∗
+      (ptsN (s + 24#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 e.len) -∗ emAt s e) := by
+  unfold emAt bufAt Em.len
+  iintro ⟨%hb, ⟨%pc, %pd, %pt, %cap, %hinv, Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt⟩, H1, H2, H3, H4, H5, H6⟩
+  isplitr
+  · ipureintro; omega
+  isplitl [Hlen]; · iexact Hlen
+  iintro Hlen
+  isplitr; · ipureintro; exact hb
+  isplitl [Hpc Hlen Hcap Hpd Hptr Bc Bd Bt]
+  · iexists pc, pd, pt, cap; isplitr; · ipureintro; exact hinv
+    iframe
+  iframe
+
+set_option maxHeartbeats 4000000 in
+/-- `emit_byte(fs, b)` on the whole emitter state. -/
+theorem emit_byte_em {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
+    {e : Em} (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1472 ≤ (x 2).toNat)
+    (hal : (x 10).toNat % 8 = 0) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1472) 184 -∗ rtWorld -∗ emAt (x 10) e -∗
+      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 1472) 184 -∗ rtWorld -∗ cpVarsF fa -∗
+        emAt (x 10) (e.emitByte ((x 11).setWidth 8)) -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40000b08#64, x, f⟩) {{ Φ }} := by
+  iintro #HC #HΦ HV Hs HW HE K
+  unfold emAt
+  icases HE with ⟨%hb, HB, H1, H2, H3, H4, H5, H6⟩
+  iapply emit_byte_spec hx0 hgp hsp hsl hal $$ HC HΦ HV Hs HW HB
+  iintro %x' %hc Hs HW HV HB
+  iapply K $$ %x' %hc Hs HW HV
+  dsimp only [Em.emitByte]
+  isplitr; · ipureintro; exact hb
+  iframe
+  iapply ptsN_cong rfl (by simp [Em.emitByte]) $$ H3
+
+omit G HG in
+theorem cs_addw2 {L : Nat} (h1 : 2 ≤ L) (h2 : L < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (BitVec.signExtend 64 (BitVec.ofNat 32 L) + 18446744073709551614#64)) = BitVec.ofNat 64 (L - 2) := by
+  have e1 : ∀ v : BitVec 32, 2#32 ≤ v → v < 0x80000000#32 → BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (BitVec.signExtend 64 v + 18446744073709551614#64)) = BitVec.setWidth 64 (v - 2#32) := by
+    intro v; bv_decide
+  rw [e1 _ (by apply BitVec.le_def.2; simp; omega) (by apply BitVec.lt_def.2; simp; omega)]
+  apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_sub]; omega
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 16000000 in
+/-- `emit_jump(c, op)` (`40000d74`): a jump with a placeholder operand; returns the operand's
+position. -/
+theorem emit_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
+    {fn : List Byte} {s : Addr} {e : Em} {op : Nat}
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1536 ≤ (x 2).toNat)
+    (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0)
+    (h11 : x 11 = BitVec.ofNat 64 op) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1536) 192 -∗ rtWorld -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
+      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ ⌜x' 10 = BitVec.ofNat 64 (e.len + 1)⌝ -∗
+        ⌜e.sp - cPops op + cPushes op ≤ 30000⌝ -∗
+        slots (x 2 - 1536) 192 -∗ rtWorld -∗ cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗
+        emAt s (e.emitIns op (cPops op) (cPushes op) (Em.u16b 65535)) -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40000d74#64, x, f⟩) {{ Φ }} := by
+  iintro #HC #HΦ HV Hs HW Hfs HE K
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨Hs, H2⟩ := (slots_split (a := x 2 - 1536) (b := x 2 - 16) 190 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨⟨%w0, S0⟩, H2⟩ := slots_succ.1 $$ H2
+  ihave ⟨⟨%w1, S1⟩, -⟩ := slots_succ.1 $$ H2
+  sl_step Hc
+  sl_step Hc with S1
+  all_goals try bv_omega
+  sl_step Hc with S0
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_regs v hv
+  iapply emit_op_spec (x := v) (op := op) (by subst hv; sl_simp; try exact hx0) (by subst hv; sl_simp; exact hgp)
+    (by subst hv; sl_simp; bv_omega) (by subst hv; sl_simp; bv_omega) (by subst hv; sl_simp; exact hc) hal
+    (by subst hv; sl_simp; exact h11) hop hpo $$ HC HΦ HV [Hs] HW [Hfs] HE
+  · subst hv; sl_simp; rw [show x 2 + 18446744073709551600#64 - 1520 = x 2 - 1536 by bv_omega]; iexact Hs
+  · subst hv; sl_simp; iexact Hfs
+  iintro %hp %y %hcy Hs HW HV Hfs HE
+  have hra : v 1 &&& 18446744073709551614#64 = 0x40000d88#64 := by subst hv; sl_simp
+  rw [hra]
+  have ey : ∀ k, k ∉ callerSaved → k ≠ 1 → y k = v k := fun k hk _ => hcy k hk
+  have f8 : y 8 = x 10 := by rw [ey 8 (by decide) (by decide)]; subst hv; sl_simp
+  have f2 : y 2 = x 2 - 16 := by rw [ey 2 (by decide) (by decide)]; subst hv; sl_simp; bv_omega
+  rw [show v 2 - 1520 = x 2 - 1536 by subst hv; sl_simp; bv_omega, show v 10 = x 10 by subst hv; sl_simp]
+  have hfa : (x 10 + 128#64) = y 8 + 128#64 := by rw [f8]
+  have hy0 : y 0 = 0 := by rw [ey 0 (by decide) (by decide)]; subst hv; sl_simp; try exact hx0
+  sl_step Hc with Hfs
+  sl_step Hc
+  sl_step Hc
+  sl_regs u hu
+  have hu10 : u 10 = s := by rw [← hu]; sl_simp
+  ihave ⟨H6, Hs⟩ := (slots_split (a := x 2 - 1536) (b := x 2 - 1488) 6 184 (by bv_omega)).1 $$ Hs
+  iapply emit_byte_em (x := u) (by rw [← hu]; sl_simp)
+    (by rw [← hu]; sl_simp; rw [ey 3 (by decide) (by decide)]; subst hv; sl_simp; exact hgp)
+    (by rw [← hu]; sl_simp; rw [f2]; bv_omega) (by rw [← hu]; sl_simp; rw [f2]; bv_omega)
+    (by rw [hu10]; exact hal) $$ HC HΦ HV [Hs] HW [HE]
+  · rw [← hu]; sl_simp; rw [f2, show x 2 - 16 - 1472 = x 2 - 1488 by bv_omega]; iexact Hs
+  · rw [hu10]; iexact HE
+  iintro %z %hcz Hs HW HV HE
+  have hra2 : u 1 &&& 18446744073709551614#64 = 0x40000d94#64 := by rw [← hu]; sl_simp
+  have hz8 : z 8 = x 10 := by rw [hcz 8 (by decide), ← hu]; sl_simp; exact f8
+  have hz2 : z 2 = x 2 - 16 := by rw [hcz 2 (by decide), ← hu]; sl_simp; exact f2
+  have hz0 : z 0 = 0 := by rw [hcz 0 (by decide), ← hu]; sl_simp; try exact hy0
+  rw [hra2, show u 2 - 1472 = x 2 - 1488 by rw [← hu]; sl_simp; rw [f2]; bv_omega, hu10,
+    show (u 11).setWidth 8 = 255#8 by rw [← hu]; sl_simp]
+  sl_step Hc with Hfs
+  all_goals try (rw [hz8])
+  sl_step Hc
+  sl_step Hc
+  sl_regs u2 hu2
+  have hu210 : u2 10 = s := by rw [← hu2]; sl_simp
+  iapply emit_byte_em (x := u2) (by rw [← hu2]; sl_simp)
+    (by rw [← hu2]; sl_simp; rw [hcz 3 (by decide), ← hu]; sl_simp; rw [ey 3 (by decide) (by decide)]; subst hv; sl_simp; exact hgp)
+    (by rw [← hu2]; sl_simp; rw [hz2]; bv_omega) (by rw [← hu2]; sl_simp; rw [hz2]; bv_omega)
+    (by rw [hu210]; exact hal) $$ HC HΦ HV [Hs] HW [HE]
+  · rw [← hu2]; sl_simp; rw [hz2, show x 2 - 16 - 1472 = x 2 - 1488 by bv_omega]; iexact Hs
+  · rw [hu210]; iexact HE
+  iintro %z2 %hcz2 Hs HW HV HE
+  have hra3 : u2 1 &&& 18446744073709551614#64 = 0x40000da0#64 := by rw [← hu2]; sl_simp
+  have hz28 : z2 8 = x 10 := by rw [hcz2 8 (by decide), ← hu2]; sl_simp; exact hz8
+  have hz22 : z2 2 = x 2 - 16 := by rw [hcz2 2 (by decide), ← hu2]; sl_simp; exact hz2
+  rw [hra3, show u2 2 - 1472 = x 2 - 1488 by rw [← hu2]; sl_simp; rw [hz2]; bv_omega, hu210,
+    show (u2 11).setWidth 8 = 255#8 by rw [← hu2]; sl_simp]
+  ihave ⟨%hlen, Hlen, KE⟩ := emAt_len $$ HE
+  sl_step Hc with Hfs
+  all_goals try (rw [hz28])
+  sl_step Hc with S1
+  all_goals try (rw [hz22]; bv_omega)
+  sl_step Hc with S0
+  all_goals try (rw [hz22]; bv_omega)
+  sl_step Hc with Hlen
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs w hw
+  have hL : (((e.emitOpEffect op (cPops op) (cPushes op)).emitByte 255#8).emitByte 255#8).len = e.len + 3 := by
+    simp [Em.len, Em.emitByte, Em.emitOpEffect]
+  have hcw : Clobbers x w callerSaved := by
+    intro k hk
+    rw [← hw]
+    by_cases a1 : k = 1
+    · subst a1; sl_simp
+    by_cases a2 : k = 2
+    · subst a2; sl_simp; rw [hz22]; bv_omega
+    by_cases a8 : k = 8
+    · subst a8; sl_simp
+    have : k ≠ 5 ∧ k ≠ 6 ∧ k ≠ 7 ∧ k ≠ 10 ∧ k ≠ 11 ∧ k ≠ 12 ∧ k ≠ 13 ∧ k ≠ 14 ∧ k ≠ 15 ∧ k ≠ 16 ∧ k ≠ 17 ∧ k ≠ 28 ∧ k ≠ 29 ∧ k ≠ 30 ∧ k ≠ 31 := by
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (rintro rfl; exact hk (by decide))
+    simp only [updX, a1, a2, a8, this, _root_.false_and, if_false]
+    rw [hcz2 k hk, ← hu2]; simp only [updX, a1, a2, a8, this, _root_.false_and, if_false]
+    rw [hcz k hk, ← hu]; simp only [updX, a1, a2, a8, this, _root_.false_and, if_false]
+    rw [ey k hk a1]; subst hv; simp only [updX, a1, a2, a8, this, _root_.false_and, if_false]
+  have hw10 : w 10 = BitVec.ofNat 64 (e.len + 1) := by
+    rw [← hw]; sl_simp; rw [hL] at hlen; rw [cs_addw2 (by omega) (by omega)]; congr 1; rw [hL]; omega
+  iapply K $$ %w %hcw %hw10 %hp [Hs H6 S0 S1] HW HV [Hfs] [Hlen KE]
+  · iapply (slots_split (a := x 2 - 1536) (b := x 2 - 16) 190 2 (by bv_omega)).2
+    isplitl [Hs H6]
+    · iapply (slots_split (a := x 2 - 1536) (b := x 2 - 1488) 6 184 (by bv_omega)).2
+      iframe
+    iapply slots_succ.2; isplitl [S0]; · iexists _; iapply ptsN_mv (by bv_omega) $$ S0
+    iapply slots_succ.2; isplitl [S1]; · iexists _; iapply ptsN_mv (by bv_omega) $$ S1
+    iempintro
+  · iexact Hfs
+  · rw [show e.emitIns op (cPops op) (cPushes op) (Em.u16b 65535) =
+      ((e.emitOpEffect op (cPops op) (cPushes op)).emitByte 255#8).emitByte 255#8 by rfl]
+    iapply KE $$ Hlen
+
 end JuicySteak.Sep
