@@ -1446,6 +1446,70 @@ theorem vd_loop :
       iframe
     · simp only [psRest]; iframe
 
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 64000000 in
+/-- The specification of `var_declaration(c, is_var)` (`40002bec`) at nesting `n ≤ 1000`: it
+parses a comma-separated list of declarators, declaring each name (a local in a function, a
+global at top level) and emitting code for the initializers. -/
+theorem vd_spec (hI : e.Inv opn) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * ppW n)) (ppW n) -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
+      pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ tlAt s -∗ vdK x f Φ fa src bs s e opn ls n -∗
+      WP (AExpr.run ⟨0x40002bec#64, x, f⟩) {{ Φ }} := by
+  have h1 := ppW_ge n
+  have h3 := ppW_le n
+  iintro #HC #HΦ #Hb Hs HW HG HV HP HN HTl K
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨Hlo, Hfr⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * ppW n)) (b := x 2 - 144)
+    (k := ppW n) 18 (by omega) (by bv_omega)).1 $$ Hs
+  ihave ⟨H6, P, ⟨%a0, A88⟩, ⟨%a1, A80⟩, ⟨%a2, A72⟩, ⟨%a3, A64⟩, ⟨%a4, A56⟩, ⟨%a5, A48⟩, ⟨%a6, A40⟩,
+    ⟨%a7, A32⟩, ⟨%a8, A24⟩, ⟨%a9, A16⟩, ⟨%a10, A8⟩⟩ := vd_unframe (x 2) $$ Hfr
+  sl_step Hc
+  sl_step Hc with A56
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with A16
+  all_goals try bv_omega
+  sl_step Hc with A32
+  all_goals try bv_omega
+  sl_step Hc with A40
+  all_goals try bv_omega
+  sl_step Hc with A48
+  all_goals try bv_omega
+  sl_step Hc with A64
+  all_goals try bv_omega
+  sl_step Hc with A72
+  all_goals try bv_omega
+  sl_step Hc with A80
+  all_goals try bv_omega
+  sl_step Hc with A88
+  all_goals try bv_omega
+  sl_step Hc with A8
+  all_goals try bv_omega
+  sl_step Hc with A24
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs v hv
+  have R : VR x v := by
+    refine ⟨by rw [← hv]; eclobu (fun _ _ => rfl : Clobbers x x vdL), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      rw [← hv] <;> sl_simp <;> try bv_omega
+    all_goals try rfl
+  have L := vd_loop hx0 hgp hsp hsl hal hals hbs hsrc hn (f := f) (fa := fa) (Φ := Φ) (pm := pm) (fn := fn) (e := e) (opn := opn) (ls := ls)
+  ihave #IH := L $$ HC HΦ Hb
+  iapply IH $$ %v %f %e %ls %⟨R, FKeep.rfl', StOk.refl hI, List.prefix_refl _⟩
+    [Hlo H6 P A88 A80 A72 A64 A56 A48 A40 A32 A24 A16 A8 HW HG HV HN HTl K] HP
+  simp only [vdB, vdFr]
+  iframe
+
 end vd
 
 end JuicySteak.Sep
