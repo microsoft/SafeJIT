@@ -162,7 +162,7 @@ theorem pi_inc {y g : Nat → BitVec 64} {e1 : Em} {opn1 : List (Nat × Nat)} {k
     (h3 : kd = 3#32 → 2 ≤ e1.sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ piLo x n -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e1 -∗
-      (∀ y', ⌜Clobbers y y' callerSaved ∧ kd ≠ 0#32⌝ -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
+      (∀ y', ⌜Clobbers y y' callerSaved ∧ kd ≠ 0#32 ∧ IncB e1 kd i b pre⌝ -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
         ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (incr e1 kd i b pre) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨0x400015bc#64, y, g⟩) {{ Φ }} := by
@@ -173,8 +173,8 @@ theorem pi_inc {y g : Nat → BitVec 64} {e1 : Em} {opn1 : List (Nat × Nat)} {k
     (by rw [hy10]; exact hal) hals hk hi hi16 hk4 hb h12 h13 hI hl hg h3 $$ HC HΦ HV [Hs] HW [Hfs] HE [K Hlo]
   · rw [hy2]; iexact Hs
   · rw [hy10]; iexact Hfs
-  iintro %hk0 %y' %hc Hs HW HV Hfs HE
-  iapply K $$ %y' %⟨hc, hk0⟩ [Hlo Hs] HW HV [Hfs] HE
+  iintro %hk0 %hB %y' %hc Hs HW HV Hfs HE
+  iapply K $$ %y' %⟨hc, hk0, hB⟩ [Hlo Hs] HW HV [Hfs] HE
   · iapply (pi_carve 204 (by omega) hsl).2; iframe Hlo; rw [← hy2]; iexact Hs
   · rw [← hy10]; iexact Hfs
 

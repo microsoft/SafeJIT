@@ -260,6 +260,11 @@ abbrev incFr (x : Nat → BitVec 64) (w0 w2 : BitVec (8 * 8)) : IP :=
     ptsN (x 2 - 64 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (x 8) ∗
     ptsN (x 2 - 64 + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (x 1))
 
+/-- The bounds `increment` checks on the way that its final state may not imply: the code of a
+postfix `x++`/`x--` before the peephole of its `emit_pop`. -/
+def IncB (e : Em) (kd : BitVec 32) (i b : Nat) (pre : Bool) : Prop :=
+  pre = false → kd ≠ 3#32 → (incPre e kd i b).len ≤ 65535 ∧ (incPre e kd i b).maxSp ≤ 30000
+
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
 /-- `increment` from `40001604`: prefix `++`/`--` on a local or global after `load_lv`. -/
@@ -343,7 +348,9 @@ theorem inc_D {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
       1 ≤ (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1632) 196 -∗ incFr x w0 w2 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
-      incK x f fa s (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).emitPop Φ -∗
+      (⌜(lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).len ≤ 65535 ∧
+        (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).maxSp ≤ 30000⌝ -∗
+        incK x f fa s (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).emitPop Φ) -∗
       WP (AExpr.run ⟨0x40001634#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5, S6, S7⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
@@ -452,7 +459,7 @@ theorem inc_D {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   · rw [hw10]; iexact Hfs
   iintro %x' %hcx Hs HW HV Hfs HE
   rw [show w 1 = x 1 by rw [← hw]; sl_simp, cw 2 (by decide), hw10]
-  iapply K $$ %x' %(cw.trans hcx) [H14 Hs] HW HV Hfs HE
+  iapply K $$ %hok %x' %(cw.trans hcx) [H14 Hs] HW HV Hfs HE
   iapply slots_join (a := x 2 - 1632) (b := x 2 - 1520) 14 190 204 (by bv_omega) rfl $$ H14 Hs
 
 omit G HG in
@@ -630,7 +637,7 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     (h3 : kd = 3#32 → 2 ≤ e.sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1632) 204 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
-      (⌜kd ≠ 0#32⌝ -∗ incK x f fa s (incr e kd i b pre) Φ) -∗
+      (⌜kd ≠ 0#32⌝ -∗ ⌜IncB e kd i b pre⌝ -∗ incK x f fa s (incr e kd i b pre) Φ) -∗
       WP (AExpr.run ⟨0x400015bc#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
@@ -693,6 +700,7 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     have u10 : u 10 = x 10 := by rw [← hu]; sl_simp
     have h2 := h3 k3
     subst k3
+    ihave K := K $$ %(fun _ h => absurd rfl h)
     rw [show incr e 3#32 i b pre = _ from if_pos rfl]
     iapply inc_B (v := u) (w0 := w0) (w2 := w2) hx0 hgp hsp hsl hc hal hk hi hi16 hb h13 R u10 h2
       $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5 S6 S7] HW Hfs HE K
@@ -739,11 +747,14 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       (32 - b) 1 1) kd i).emitPop by simp [incr, k3, incPre]]
     iapply inc_D (v := x1) (w0 := w0) (w2 := w2) (opn := opn) hx0 hgp hsp hsl hc hal hk hi hi16 hb R1 h1 k3
       (fun hL hm => incPre_inv hI hb hi16 k12 hl hg hL hm)
-      $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5 S6 S7] HW Hfs HE K
-    simp only [incFr]; iframe
+      $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5 S6 S7] HW Hfs HE [K]
+    · simp only [incFr]; iframe
+    iintro %hB
+    iapply K $$ %(fun _ _ => hB)
   have hp : pre = true := by
     rw [R1.2.2.2.1, R1.r0 hx0, h13] at hpre; cases pre <;> simp_all
   subst hp
+  ihave K := K $$ %(fun h => absurd h (by decide))
   rw [show incr e kd i b true = lvStore ((lvLoad e kd i).emitOpEffect (32 - b) 1 1) kd i by simp [incr, k3]]
   iapply inc_C (v := x1) (w0 := w0) (w2 := w2) hx0 hgp hsp hsl hc hal hk hi hi16 hb R1 h1 k3
     $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5 S6 S7] HW Hfs HE K
