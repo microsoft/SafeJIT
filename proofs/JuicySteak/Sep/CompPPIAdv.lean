@@ -399,7 +399,8 @@ theorem pi_adv2988 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ piLo x n -∗ tokW (x 2 - 192) -∗
       sv (x 2 - 136) b56 -∗ rtWorld -∗ cpVarsF fa -∗ lxAt (x 10) src bs o ln -∗
       tokW (x 10 + 32#64) -∗ tokAt (x 10 + 80#64) src bs t2 -∗ 
-      (∀ w g', ⌜Clobbers v w (1 :: 21 :: callerSaved) ∧ FKeep g g' ∧ w 10 = x 10 ∧ w 11 = b56 ∧ w 12 = v 9 ∧ w 13 = 0⌝ -∗ piLo x n -∗
+      (∀ w g', ⌜Clobbers v w (1 :: 21 :: callerSaved) ∧ FKeep g g' ∧ w 10 = x 10 ∧ w 11 = b56 ∧ w 12 = v 9 ∧ w 13 = 0 ∧
+        w 21 = 0x4000f000#64⌝ -∗ piLo x n -∗
         tokW (x 2 - 192) -∗ sv (x 2 - 136) b56 -∗ rtWorld -∗ cpVarsF fa -∗ cTk (x 10) src bs -∗
         WP (AExpr.run ⟨0x40002a10#64, w, g'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨0x40002988#64, v, g⟩) {{ Φ }} := by
@@ -512,7 +513,8 @@ theorem pi_adv2988 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have x1 : w 11 = b56 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
   have x2 : w 12 = v 9 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
   have x3 : w 13 = 0 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
-  iapply K $$ %w %f' %⟨hA, hf', x0, x1, x2, x3⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] S56 HW [Hfa Hl]
+  have x4 : w 21 = 0x4000f000#64 := by rw [← hw]; sl_simp
+  iapply K $$ %w %f' %⟨hA, hf', x0, x1, x2, x3, x4⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] S56 HW [Hfa Hl]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply (pi_carve 192 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 192 - BitVec.ofNat 64 (8 * 192) = x 2 - 192 - 1536 by rfl]; iexact Hs
