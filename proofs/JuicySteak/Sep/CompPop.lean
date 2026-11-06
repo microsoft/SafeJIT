@@ -511,8 +511,46 @@ omit G HG in
 theorem pp_shl1 {p : Nat} (h : p < 2 ^ 16) : BitVec.ofNat 64 p <<< 1#6 = BitVec.ofNat 64 (2 * p) := by
   apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
 
+omit G HG in
+theorem pp_incdec (b : BitVec 8) :
+    (1#64 < BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.setWidth 64 b + 18446744073709551585#64)) &&&
+      255#64) ↔ ¬(b.toNat = Op.INC ∨ b.toNat = Op.DEC) := by
+  have : (1#64 < BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.setWidth 64 b + 18446744073709551585#64)) &&&
+      255#64) ↔ ¬(b = 31#8 ∨ b = 32#8) := by bv_decide
+  rw [this, Op.INC, Op.DEC]
+  constructor
+  · intro h h'; apply h; rcases h' with h' | h'
+    · left; apply BitVec.eq_of_toNat_eq; simpa using h'
+    · right; apply BitVec.eq_of_toNat_eq; simpa using h'
+  · intro h h'; apply h; rcases h' with rfl | rfl <;> simp
+
+omit G HG in
+theorem pr_upd19 {x v : Nat → BitVec 64} {j : Nat} {w : BitVec 64}
+    (h : ∀ k, k ∉ callerSaved → k ≠ 1 → k ≠ 2 → k ≠ 8 → k ≠ 9 → k ≠ 18 → k ≠ 19 → v k = x k)
+    (hj : j ∈ [1, 2, 8, 9, 18, 19] ∨ j ∈ callerSaved) :
+    ∀ k, k ∉ callerSaved → k ≠ 1 → k ≠ 2 → k ≠ 8 → k ≠ 9 → k ≠ 18 → k ≠ 19 → updX v j w k = x k := by
+  intro k hk a1 a2 a8 a9 a18 a19
+  have : k ≠ j := by
+    rintro rfl; rcases hj with hj | hj
+    · simp at hj; omega
+    · exact hk hj
+  simp only [updX, this, _root_.false_and, if_false]
+  exact h k hk a1 a2 a8 a9 a18 a19
+
+omit G HG in
+theorem pr_19 {x v : Nat → BitVec 64} (h19 : v 19 = x 19)
+    (h : ∀ k, k ∉ callerSaved → k ≠ 1 → k ≠ 2 → k ≠ 8 → k ≠ 9 → k ≠ 18 → k ≠ 19 → v k = x k) :
+    ∀ k, k ∉ callerSaved → k ≠ 1 → k ≠ 2 → k ≠ 8 → k ≠ 9 → k ≠ 18 → v k = x k := by
+  intro k hk a1 a2 a8 a9 a18
+  by_cases a19 : k = 19
+  · subst a19; exact h19
+  · exact h k hk a1 a2 a8 a9 a18 a19
+
+/-- Discharges the register side condition of `pop_body1` after register writes. -/
+macro "pr_tac19" : tactic => `(tactic| ((repeat (refine pr_upd19 ?_ (by decide))); first | assumption | exact fun _ _ _ _ _ _ _ _ => rfl))
+
 /-- Discharges the register side condition of `pop_tail` after register writes. -/
-macro "pr_tac" : tactic => `(tactic| ((repeat (refine pr_upd ?_ (by decide))); assumption))
+macro "pr_tac" : tactic => `(tactic| ((repeat (refine pr_upd ?_ (by decide))); first | assumption | exact fun _ _ _ _ _ _ _ => rfl))
 
 /-- The frame of `emit_pop`. -/
 abbrev popFr (x : Nat → BitVec 64) (w0 w1 : BitVec (8 * 8)) : IP :=
@@ -952,4 +990,192 @@ theorem pop_p2 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : 
       $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5] HW Hfs HU K
     unfold popFr; iframe
 
-end JuicySteak.Sep
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 16000000 in
+/-- `emit_pop(c)` (`4000106c`): emit a `POP`, applying the two peepholes. -/
+theorem emit_pop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
+    {fn : List Byte} {s : Addr} {e : Em} {opn : List (Nat × Nat)}
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1520 ≤ (x 2).toNat)
+    (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0) (hI : e.Inv opn) (hs1 : 1 ≤ e.sp) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1520) 190 -∗ rtWorld -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ eoK x f fa s e.emitPop Φ -∗
+      WP (AExpr.run ⟨0x4000106c#64, x, f⟩) {{ Φ }} := by
+  iintro #HC #HΦ HV Hs HW Hfs HE K
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨Hs, H6⟩ := (slots_split (a := x 2 - 1520) (b := x 2 - 48) 184 6 (by bv_omega)).1 $$ Hs
+  ihave ⟨⟨%w0, S0⟩, H6⟩ := slots_succ.1 $$ H6
+  ihave ⟨⟨%w1, S1⟩, H6⟩ := slots_succ.1 $$ H6
+  ihave ⟨⟨%w2, S2⟩, H6⟩ := slots_succ.1 $$ H6
+  ihave ⟨⟨%w3, S3⟩, H6⟩ := slots_succ.1 $$ H6
+  ihave ⟨⟨%w4, S4⟩, H6⟩ := slots_succ.1 $$ H6
+  ihave ⟨⟨%w5, S5⟩, -⟩ := slots_succ.1 $$ H6
+  sl_step Hc
+  sl_step Hc with S2
+  all_goals try bv_omega
+  sl_step Hc with Hfs
+  sl_step Hc with S4
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with S3
+  all_goals try bv_omega
+  ihave ⟨%pc, %pd, %pt, %cap, %hok, HU⟩ := emAt_open $$ HE
+  ihave ⟨Hlo, KU⟩ := emAtU_lastOp $$ HU
+  sl_step Hc with Hlo
+  all_goals try bv_omega
+  sl_step Hc with S5
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  rcases hI.2.2.2.2.2.2.2.2.2.1 with ⟨hl, -⟩ | ⟨l, hl, hll, hld, hls⟩
+  · rw [hl, cs_sext_m1, if_pos (by decide)]
+    sl_step Hc
+    rw [if_pos (by decide)]
+    ihave HE := emAt_close hok $$ (KU $$ Hlo)
+    rw [emitPop_pop (by rintro ⟨l, hl', -⟩; rw [hl] at hl'; omega)
+      (by rintro ⟨p, -, hl', -⟩; rw [hl] at hl'; omega)]
+    iapply pop_tail hx0 hgp hsp hsl hc hal (by pr_tac) (by simp [updX]; exact hx0) (by simp [updX]; bv_omega)
+      (by simp [updX]) hs1 $$ HC HΦ HV Hs S0 S1 S2 S3 S4 S5 HW Hfs HE K
+  have hl16 : l < 2 ^ 16 := by have := hI.2.2.1; unfold Em.len at *; omega
+  rw [hl, cs_sext_ofNat32 hl16, cs_slt (by omega) (by omega)]
+  by_cases hl3 : l < 3
+  · rw [if_pos (by simp; omega)]
+    sl_step Hc
+    rw [if_neg (by have := cs_slt (a := l) (b := 0) (by omega) (by omega); simp at this; simp [this])]
+    sl_step Hc
+    ihave HE := emAt_close hok $$ (KU $$ Hlo)
+    iapply pop_p2 (opn := opn) (w0 := w0) (w1 := w1) hx0 hgp hsp hsl hc hal (by pr_tac) (by simp [updX]; exact hx0)
+      (by simp [updX]; bv_omega) (by simp [updX]) (by simp [updX]) (by simp [updX, hl]) hs1 hI
+      (by rintro ⟨l', hl', h3, -⟩; rw [hl] at hl'; omega)
+      $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5] HW Hfs HE K
+    unfold popFr; iframe
+  rw [if_neg (by simp; omega)]
+  ihave ⟨Hbar, KB⟩ := emAtU_barrier $$ (KU $$ Hlo)
+  sl_step Hc with Hbar
+  all_goals try bv_omega
+  sl_step Hc with S1
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  have hb16 : e.barrier < 2 ^ 16 := by have := hI.2.2.1; have := hI.2.2.2.2.2.2.1; unfold Em.len at *; omega
+  rw [show BitVec.ofNat 64 l + 18446744073709551614#64 = BitVec.ofNat 64 (l - 2) by bv_omega,
+    pp_ext32 (by omega), cs_sext_ofNat (by omega)]
+  sl_step Hc
+  rw [cs_slt (by omega) (by omega)]
+  by_cases hbl : e.barrier < l - 2
+  rotate_left
+  · rw [if_neg (by simp [hbl])]
+    sl_step Hc with S1
+    all_goals try bv_omega
+    ihave HE := emAt_close hok $$ (KB $$ Hbar)
+    iapply pop_p2 (opn := opn) (w0 := w0) (w1 := x 19) hx0 hgp hsp hsl hc hal (pr_19 (by simp [updX]) (by pr_tac19))
+      (by simp [updX]; exact hx0)
+      (by simp [updX]; bv_omega) (by simp [updX]) (by simp [updX]) (by simp [updX, hl]) hs1 hI
+      (by rintro ⟨l', hl', h3, hb, -⟩; rw [hl] at hl'; omega)
+      $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5] HW Hfs HE K
+    unfold popFr; iframe
+  rw [if_pos (by simp [hbl])]
+  obtain ⟨n, rfl⟩ : ∃ n, l = n + 3 := ⟨l - 3, by omega⟩
+  have h9e : BitVec.ofInt 64 e.lastOp = BitVec.ofNat 64 (n + 3) := by
+    rw [hl]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_ofInt]; omega
+  have hn1 : ∀ k, k ∉ callerSaved → k ≠ 1 → k ≠ 2 → k ≠ 8 → k ≠ 9 → k ≠ 18 → k ≠ 19 → x k = x k :=
+    fun _ _ _ _ _ _ _ _ => rfl
+  ihave HU := KB $$ Hbar
+  ihave ⟨Hpc, KU⟩ := emAtU_pc $$ HU
+  sl_step Hc with Hpc
+  all_goals try bv_omega
+  ihave HU := KU $$ Hpc
+  sl_step Hc
+  sl_step Hc
+  ihave ⟨%hpa, Hb, KU⟩ := emAtU_byte (n + 3) (by unfold Em.len at hll; omega) $$ HU
+  sl_step Hc with Hb
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  by_cases c1 : Em.IsSet (e.byte (n + 3))
+  rotate_left
+  · rw [if_pos (by rw [pp_set]; exact c1)]
+    ihave HE := emAt_close hok $$ (KU $$ Hb)
+    sl_step Hc with S1
+    all_goals try bv_omega
+    iapply pop_p2 (opn := opn) (w0 := w0) (w1 := x 19) hx0 hgp hsp hsl hc hal (pr_19 (by simp [updX]) (by pr_tac19))
+      (by simp [updX]; exact hx0)
+      (by simp [updX]; bv_omega) (by simp [updX]) (by simp [updX]) (by rw [h9e]; simp [updX]) hs1 hI
+      (by rintro ⟨l', hl', -, -, hs, h0, h1, h2⟩; rw [hl] at hl'; obtain rfl : l' = n + 3 := (by omega); exact c1 hs)
+      $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5] HW Hfs HE K
+    unfold popFr; iframe
+  rw [if_neg (by rw [pp_set]; exact Decidable.not_not.mpr c1)]
+  ihave HU := KU $$ Hb
+  sl_step Hc
+  sl_step Hc
+  ihave ⟨%hpa0, Hb, KU⟩ := emAtU_byte n (by unfold Em.len at hll; omega) $$ HU
+  sl_step Hc with Hb
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  by_cases c2 : e.byte n = Op.TONUM
+  rotate_left
+  · rw [if_pos (by rw [pp_b (by decide)]; exact c2)]
+    ihave HE := emAt_close hok $$ (KU $$ Hb)
+    sl_step Hc with S1
+    all_goals try bv_omega
+    iapply pop_p2 (opn := opn) (w0 := w0) (w1 := x 19) hx0 hgp hsp hsl hc hal (pr_19 (by simp [updX]) (by pr_tac19))
+      (by simp [updX]; exact hx0)
+      (by simp [updX]; bv_omega) (by simp [updX]) (by simp [updX]) (by rw [h9e]; simp [updX]) hs1 hI
+      (by rintro ⟨l', hl', -, -, hs, h0, h1, h2⟩; rw [hl] at hl'; obtain rfl : l' = n + 3 := (by omega); exact c2 (by simpa using h0))
+      $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5] HW Hfs HE K
+    unfold popFr; iframe
+  rw [if_neg (by rw [pp_b (by decide)]; exact Decidable.not_not.mpr c2)]
+  ihave HU := KU $$ Hb
+  sl_step Hc
+  sl_step Hc
+  ihave ⟨%hpa1, Hb, KU⟩ := emAtU_byte (n + 1) (by unfold Em.len at hll; omega) $$ HU
+  sl_step Hc with Hb
+  all_goals try bv_omega
+  sl_step Hc
+  by_cases c3 : e.byte (n + 1) = Op.DUP
+  rotate_left
+  · rw [if_pos (by rw [pp_b (by decide)]; exact c3)]
+    ihave HE := emAt_close hok $$ (KU $$ Hb)
+    sl_step Hc with S1
+    all_goals try bv_omega
+    iapply pop_p2 (opn := opn) (w0 := w0) (w1 := x 19) hx0 hgp hsp hsl hc hal (pr_19 (by simp [updX]) (by pr_tac19))
+      (by simp [updX]; exact hx0)
+      (by simp [updX]; bv_omega) (by simp [updX]) (by simp [updX]) (by rw [h9e]; simp [updX]) hs1 hI
+      (by rintro ⟨l', hl', -, -, hs, h0, h1, h2⟩; rw [hl] at hl'; obtain rfl : l' = n + 3 := (by omega); exact c3 (by simpa using h1))
+      $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5] HW Hfs HE K
+    unfold popFr; iframe
+  rw [if_neg (by rw [pp_b (by decide)]; exact Decidable.not_not.mpr c3)]
+  ihave HU := KU $$ Hb
+  ihave ⟨%hpa2, Hb, KU⟩ := emAtU_byte (n + 2) (by unfold Em.len at hll; omega) $$ HU
+  sl_step Hc with Hb
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  by_cases c4 : e.byte (n + 2) = Op.INC ∨ e.byte (n + 2) = Op.DEC
+  rotate_left
+  · rw [if_pos (by rw [pp_incdec]; exact c4)]
+    ihave HE := emAt_close hok $$ (KU $$ Hb)
+    sl_step Hc with S1
+    all_goals try bv_omega
+    iapply pop_p2 (opn := opn) (w0 := w0) (w1 := x 19) hx0 hgp hsp hsl hc hal (pr_19 (by simp [updX]) (by pr_tac19))
+      (by simp [updX]; exact hx0)
+      (by simp [updX]; bv_omega) (by simp [updX]) (by simp [updX]) (by rw [h9e]; simp [updX]) hs1 hI
+      (by rintro ⟨l', hl', -, -, hs, h0, h1, h2⟩; rw [hl] at hl'; obtain rfl : l' = n + 3 := (by omega); exact c4 (by simpa using h2))
+      $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5] HW Hfs HE K
+    unfold popFr; iframe
+  rw [if_neg (by rw [pp_incdec]; exact Decidable.not_not.mpr c4)]
+  ihave HU := KU $$ Hb
+  have hP1 : e.P1 := ⟨n + 3, hl, by omega, by omega, c1, by simpa using c2, by simpa using c3, by simpa using c4⟩
+  have hlen : e.len = n + 6 := by rw [← hls, pp_size c1]
+  rw [show e.emitPop = e.peep1 (n + 3) by
+    unfold Em.emitPop; rw [if_pos hP1, hl]; rfl]
+  iapply pop_body1 (w0 := w0) (n := n) hx0 hsp hsl hal (by pr_tac19) (by simp [updX]; exact hx0)
+    (by simp [updX]; bv_omega) (by simp [updX]) (by simp [updX]) (by simp [updX]) (by simp [updX])
+    (by simp [updX]; try bv_omega) (by simp [updX]; try bv_omega) (by simp [updX]; try bv_omega) hok hl hlen hs1
+    $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5] HW Hfs HU K
+  unfold popFr; iframe
