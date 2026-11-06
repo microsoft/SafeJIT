@@ -57,6 +57,31 @@ theorem set_ok {e e1 : Em} {opn : List (Nat × Nat)} {op i : Nat} (hx : e.Ext e1
     (fun h => by rw [hu]; exact hg (by rcases hop with rfl | rfl <;> simp_all [Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL]))
   exact ⟨hx.trans X', I', by rw [emitIns_sp]; omega⟩
 
+omit G HG in
+theorem vd_zb0 (i : Nat) : ((BitVec.ofNat 64 i) &&& 255#64).setWidth 8 = BitVec.ofNat 8 i := by
+  have k : ∀ b : BitVec 64, BitVec.setWidth 8 (b &&& 255#64) = b.setWidth 8 := by intro b; bv_decide
+  rw [k]; apply BitVec.eq_of_toNat_eq; simp
+
+omit G HG in
+theorem vd_zb1 {i : Nat} (hi : i < 65536) :
+    (BitVec.signExtend 64 ((BitVec.extractLsb' 0 32 (BitVec.ofNat 64 i)).sshiftRight 8) &&& 255#64).setWidth 8 =
+      BitVec.ofNat 8 (i / 256) := by
+  have k : ∀ b : BitVec 64, b < 65536#64 → BitVec.setWidth 8 (BitVec.signExtend 64
+      ((BitVec.extractLsb' 0 32 b).sshiftRight 8) &&& 255#64) = (b >>> 8).setWidth 8 := by
+    intro b; bv_decide
+  rw [k _ (by rw [BitVec.lt_def]; simp; omega)]; apply BitVec.eq_of_toNat_eq
+  simp [Nat.shiftRight_eq_div_pow]; omega
+
+theorem lcAt_ok {s : Addr} {ls : List Loc} {nl : Nat} : lcAt s ls nl ⊢ ⌜LocOk ls nl⌝ ∗ lcAt s ls nl := by
+  iintro H
+  unfold lcAt
+  icases H with ⟨%h, H⟩
+  isplitr
+  · ipureintro; exact h
+  isplitr
+  · ipureintro; exact h
+  iexact H
+
 /-- `fs->toplevel` of the `FnState` at `s`. -/
 abbrev tlAt (s : Addr) : IP := iprop(∃ b : BitVec 8, ptsN (s + 24668#64) (.own 1) rwPerm 1 b)
 
@@ -773,6 +798,191 @@ theorem vd_2e00 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} (R : VR x v
       iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
       iframe
     · simp only [psRest]; iframe
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 64000000 in
+/-- `40002dd0`: `SET_GLOBAL i` (`i` in `s1`), then the kind check. -/
+theorem vd_setg {v g : Nat → BitVec 64} {e2 : Em} {ls' : List Loc} {i : Nat} (R : VR x v) (hF : FKeep f g)
+    (hx : e.Ext e2) (hI : e2.Inv opn) (hs2 : e2.sp = e.sp + 1) (hls : ls <+: ls')
+    (h9 : v 9 = BitVec.ofNat 64 i) (hi : i < 4096) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ vdLH x f Φ fa src bs s e opn ls n -∗
+      vdB x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e2 ls' -∗
+      WP (AExpr.run ⟨0x40002dd0#64, v, g⟩) {{ Φ }} := by
+  have hv0 : v 0 = 0 := by rw [R.1 0 (by decide)]; exact hx0
+  have hv3 : v 3 = gpAddr := by rw [R.1 3 (by decide)]; exact hgp
+  have h2 := R.2.1
+  have h8 := R.2.2.1
+  iintro #HC #HΦ #Hb #IH ⟨Hlo, HFr, HW, HG, HV, HN, HTl, K⟩ HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨HT, Hfs, HE, ⟨%cs, %hcs, Hcs⟩, Hlc⟩ := pSt_eq.1 $$ HP
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y hy
+  have yA : Clobbers v y (1 :: callerSaved) := by
+    rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
+  iapply vd_eoe hx0 hgp hsp hsl hal hals hbs hsrc hn (y := y) (g := g) (e1 := e2) (op := 7) (pops := 1)
+    (pushes := 0) (by rw [yA 2 (by decide)]; exact h2) (by rw [yA 0 (by decide)]; exact hv0)
+    (by rw [yA 3 (by decide)]; exact hv3) (by rw [← hy]; sl_simp; exact h8)
+    (by rw [← hy]; sl_simp; try rfl) (by rw [← hy]; sl_simp; try rfl) (by rw [← hy]; sl_simp; try rfl)
+    (by decide) (by omega) (by omega) $$ HC HΦ HV Hlo HW Hfs HE [-]
+  rw [show y 1 &&& 18446744073709551614#64 = 0x40002de4#64 by rw [← hy]; sl_simp]
+  iintro %y1 %⟨hy1, -⟩ Hlo HW HV Hfs HE
+  have xA : Clobbers v y1 (1 :: callerSaved) := cl_ext yA hy1 (by decide)
+  have x8 : y1 8 = x 10 := by rw [xA 8 (by decide)]; exact h8
+  sl_step Hc with Hfs
+  all_goals try (rw [x8]; try bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs u hu
+  have uA : Clobbers v u (1 :: callerSaved) := by rw [← hu]; eclobu xA
+  iapply vd_eb hx0 hgp hsp hsl hal hals hbs hsrc hn (y := u) (g := g) (e1 := e2.emitOpEffect 7 1 0)
+    (b := BitVec.ofNat 8 i) (by rw [uA 2 (by decide)]; exact h2) (by rw [uA 0 (by decide)]; exact hv0)
+    (by rw [uA 3 (by decide)]; exact hv3) (by rw [← hu]; sl_simp)
+    (by rw [← hu]; sl_simp; rw [xA 9 (by decide), h9]; exact vd_zb0 i) $$ HC HΦ HV Hlo HW HE [-]
+  rw [show u 1 &&& 18446744073709551614#64 = 0x40002df0#64 by rw [← hu]; sl_simp]
+  iintro %u1 %hu1 Hlo HW HV HE
+  have uB : Clobbers v u1 (1 :: callerSaved) := cl_ext uA hu1 (by decide)
+  have u8 : u1 8 = x 10 := by rw [uB 8 (by decide)]; exact h8
+  sl_step Hc with Hfs
+  all_goals try (rw [u8]; try bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have zA : Clobbers v z (1 :: callerSaved) := by rw [← hz]; eclobu uB
+  iapply vd_eb hx0 hgp hsp hsl hal hals hbs hsrc hn (y := z) (g := g)
+    (e1 := (e2.emitOpEffect 7 1 0).emitByte (BitVec.ofNat 8 i))
+    (b := BitVec.ofNat 8 (i / 256)) (by rw [zA 2 (by decide)]; exact h2) (by rw [zA 0 (by decide)]; exact hv0)
+    (by rw [zA 3 (by decide)]; exact hv3) (by rw [← hz]; sl_simp)
+    (by rw [← hz]; sl_simp; rw [uB 9 (by decide), h9]; exact vd_zb1 (by omega)) $$ HC HΦ HV Hlo HW HE [-]
+  rw [show z 1 &&& 18446744073709551614#64 = 0x40002e00#64 by rw [← hz]; sl_simp]
+  iintro %z1 %hz1 Hlo HW HV HE
+  rw [show ((e2.emitOpEffect 7 1 0).emitByte (BitVec.ofNat 8 i)).emitByte (BitVec.ofNat 8 (i / 256)) =
+    e2.emitIns 7 1 0 (Em.u16b i) from rfl]
+  ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
+  have ok := set_ok (op := 7) hx hI hs2 (by decide) (fun h => absurd h (by decide)) (fun _ => hi)
+    (by omega) hbd.2 hbd.1
+  have zB : Clobbers v z1 (1 :: callerSaved) := cl_ext zA hz1 (by decide)
+  iapply vd_2e00 hx0 hgp hsp hsl hal hals hbs hsrc hn (v := z1) (R.cs1 zB) hF ok hls
+    $$ HC HΦ Hb IH [Hlo HFr HW HG HV HN HTl K] [HT Hfs HE Hcs Hlc]
+  · simp only [vdB]; iframe
+  iapply pSt_eq.2; iframe HT
+  simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
+  · iexists cs; iframe Hcs; ipureintro; rw [emitIns_nc]; exact hcs
+  rw [emitIns_nl]; iexact Hlc
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 64000000 in
+/-- `40002c7c`: `declare_local(fs, name)` (`fs` in `a0`, the name in `s1`), `SET_LOCAL slot`, then
+the kind check. -/
+theorem vd_setl {v g : Nat → BitVec 64} {e2 : Em} {ls' : List Loc} {nm : List Byte} (R : VR x v)
+    (hF : FKeep f g) (hx : e.Ext e2) (hI : e2.Inv opn) (hs2 : e2.sp = e.sp + 1) (hls : ls <+: ls')
+    (h10 : v 10 = s) (hnm : nm.length < 2 ^ 31) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ vdLH x f Φ fa src bs s e opn ls n -∗
+      □ cstrQ (v 9) .discard rwPerm nm -∗
+      vdB x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e2 ls' -∗
+      WP (AExpr.run ⟨0x40002c7c#64, v, g⟩) {{ Φ }} := by
+  have hv0 : v 0 = 0 := by rw [R.1 0 (by decide)]; exact hx0
+  have hv3 : v 3 = gpAddr := by rw [R.1 3 (by decide)]; exact hgp
+  have h2 := R.2.1
+  have h8 := R.2.2.1
+  iintro #HC #HΦ #Hb #IH #Hn ⟨Hlo, HFr, HW, HG, HV, HN, HTl, K⟩ HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨HT, Hfs, HE, ⟨%cs, %hcs, Hcs⟩, Hlc⟩ := pSt_eq.1 $$ HP
+  sl_step Hc
+  sl_step Hc
+  sl_regs y hy
+  have yA : Clobbers v y (1 :: callerSaved) := by
+    rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
+  have y11 : y 11 = v 9 := by rw [← hy]; sl_simp
+  have L := vd_dl hx0 hgp hsp hsl hal hals hbs hsrc hn (Φ := Φ) (pm := pm) (fa := fa) (fn := fn)
+    (y := y) (g := g) (ls := ls') (nl := e2.nlocals)
+    (name := nm) (by rw [yA 2 (by decide)]; exact h2) (by rw [yA 0 (by decide)]; exact hv0)
+    (by rw [yA 3 (by decide)]; exact hv3) (by rw [← hy]; sl_simp; exact h10) hnm
+  rw [y11] at L
+  iapply L $$ HC HΦ Hn HV Hlo HW Hlc [-]
+  rw [show y 1 &&& 18446744073709551614#64 = 0x40002c84#64 by rw [← hy]; sl_simp]
+  iintro %y1 %d %⟨hy1, hy10⟩ Hlo HW HV Hlc
+  ihave ⟨%hlo, Hlc⟩ := lcAt_ok $$ Hlc
+  have hnl : e2.nlocals < 65536 := by have := hlo.2.1; omega
+  have xA : Clobbers v y1 (1 :: callerSaved) := cl_ext yA hy1 (by decide)
+  have x8 : y1 8 = x 10 := by rw [xA 8 (by decide)]; exact h8
+  have x0 : y1 0 = 0 := by rw [xA 0 (by decide)]; exact hv0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs w hw
+  have wA : Clobbers y1 w (1 :: 9 :: callerSaved) := by
+    rw [← hw]; eclobu (fun _ _ => rfl : Clobbers y1 y1 (1 :: 9 :: callerSaved))
+  have wB : Clobbers v w (1 :: 9 :: callerSaved) := cl_ext (xA.mono (by decide)) wA (by decide)
+  have w9 : w 9 = BitVec.ofNat 64 e2.nlocals := by rw [← hw]; sl_simp; exact hy10
+  let e3 : Em := { e2 with nlocals := e2.nlocals + 1 }
+  iapply vd_eoe hx0 hgp hsp hsl hal hals hbs hsrc hn (y := w) (g := g) (e1 := e3) (op := 5) (pops := 1)
+    (pushes := 0) (by rw [wB 2 (by decide)]; exact h2) (by rw [wB 0 (by decide)]; exact hv0)
+    (by rw [wB 3 (by decide)]; exact hv3) (by rw [← hw]; sl_simp; exact x8)
+    (by rw [← hw]; sl_simp; try simp [x0]) (by rw [← hw]; sl_simp; try simp [x0])
+    (by rw [← hw]; sl_simp; try simp [x0])
+    (by decide) (by show 1 ≤ e2.sp; omega) (by omega) $$ HC HΦ HV Hlo HW Hfs [HE] [-]
+  · rw [show emAt s e3 = emAt s e2 from rfl]; iexact HE
+  rw [show w 1 &&& 18446744073709551614#64 = 0x40002c9c#64 by rw [← hw]; sl_simp]
+  iintro %w1 %⟨hw1, -⟩ Hlo HW HV Hfs HE
+  have wC : Clobbers v w1 (1 :: 9 :: callerSaved) := cl_ext wB hw1 (by decide)
+  have w8 : w1 8 = x 10 := by rw [wC 8 (by decide)]; exact h8
+  have w19 : w1 9 = BitVec.ofNat 64 e2.nlocals := by rw [hw1 9 (by decide)]; exact w9
+  sl_step Hc with Hfs
+  all_goals try (rw [w8]; try bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs u hu
+  have uA : Clobbers v u (1 :: 9 :: callerSaved) := by rw [← hu]; eclobu wC
+  iapply vd_eb hx0 hgp hsp hsl hal hals hbs hsrc hn (y := u) (g := g) (e1 := e3.emitOpEffect 5 1 0)
+    (b := BitVec.ofNat 8 e2.nlocals) (by rw [uA 2 (by decide)]; exact h2)
+    (by rw [uA 0 (by decide)]; exact hv0)
+    (by rw [uA 3 (by decide)]; exact hv3) (by rw [← hu]; sl_simp)
+    (by rw [← hu]; sl_simp; rw [w19]; exact vd_zb0 _) $$ HC HΦ HV Hlo HW HE [-]
+  rw [show u 1 &&& 18446744073709551614#64 = 0x40002cac#64 by rw [← hu]; sl_simp]
+  iintro %u1 %hu1 Hlo HW HV HE
+  have uB : Clobbers v u1 (1 :: 9 :: callerSaved) := cl_ext uA hu1 (by decide)
+  have u8 : u1 8 = x 10 := by rw [uB 8 (by decide)]; exact h8
+  have u9 : u1 9 = u 9 := hu1 9 (by decide)
+  sl_step Hc with Hfs
+  all_goals try (rw [u8]; try bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have zA : Clobbers v z (1 :: 9 :: callerSaved) := by rw [← hz]; eclobu uB
+  iapply vd_eb hx0 hgp hsp hsl hal hals hbs hsrc hn (y := z) (g := g)
+    (e1 := (e3.emitOpEffect 5 1 0).emitByte (BitVec.ofNat 8 e2.nlocals))
+    (b := BitVec.ofNat 8 (e2.nlocals / 256)) (by rw [zA 2 (by decide)]; exact h2)
+    (by rw [zA 0 (by decide)]; exact hv0)
+    (by rw [zA 3 (by decide)]; exact hv3) (by rw [← hz]; sl_simp)
+    (by rw [← hz]; sl_simp; rw [u9, ← hu]; sl_simp; rw [w19]; exact vd_zb1 hnl) $$ HC HΦ HV Hlo HW HE [-]
+  rw [show z 1 &&& 18446744073709551614#64 = 0x40002cb8#64 by rw [← hz]; sl_simp]
+  iintro %z1 %hz1 Hlo HW HV HE
+  rw [show ((e3.emitOpEffect 5 1 0).emitByte (BitVec.ofNat 8 e2.nlocals)).emitByte
+    (BitVec.ofNat 8 (e2.nlocals / 256)) = e3.emitIns 5 1 0 (Em.u16b e2.nlocals) from rfl]
+  ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
+  have ok := set_ok (op := 5) (e1 := e3) (hx.trans (ext_nl (Nat.le_succ _))) (inv_nl hI (Nat.le_succ _))
+    hs2 (by decide) (fun _ => Nat.lt_succ_self _) (fun h => absurd h (by decide))
+    (by omega) hbd.2 hbd.1
+  have zB : Clobbers v z1 (1 :: 9 :: callerSaved) := cl_ext zA hz1 (by decide)
+  iapply vd_2cb8 hx0 hgp hsp hsl hal hals hbs hsrc hn (v := z1) (R.mono zB (fun j hj => by
+      simp only [List.mem_cons] at hj; rcases hj with h | h | h <;> simp [h])) hF ok
+    (hls.trans (List.prefix_append _ _)) $$ HC HΦ Hb IH [Hlo HFr HW HG HV HN HTl K] [HT Hfs HE Hcs Hlc]
+  · simp only [vdB]; iframe
+  iapply pSt_eq.2; iframe HT
+  simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
+  · iexists cs; iframe Hcs; ipureintro; rw [emitIns_nc]; exact hcs
+  rw [emitIns_nl]; iexact Hlc
 
 end vd
 
