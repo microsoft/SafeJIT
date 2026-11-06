@@ -239,6 +239,16 @@ theorem pl32_snoc (l : List Nat) (k : Nat) (hk : k < 2 ^ 32) :
   simp only [pl32, List.map_append, List.map_cons, List.map_nil]
   congr 2; apply BitVec.eq_of_toNat_eq; simp; try omega
 
+omit G HG in
+theorem ofNat_nslt {t : Nat} (h : t < 2 ^ 31) : ¬ (BitVec.ofNat 64 t).slt 0#64 = true := by
+  rw [BitVec.slt_eq_decide]; simp only [decide_eq_true_eq, BitVec.toInt_zero]
+  rw [BitVec.toInt_eq_toNat_of_lt (by simp; omega)]; simp; omega
+
+omit G HG in
+theorem jb_eq (e : Em) (t : Nat) : (e.jumpBack t).len = e.len + 3 ∧ (e.jumpBack t).sp = e.sp ∧
+    (e.jumpBack t).nconsts = e.nconsts ∧ (e.jumpBack t).nlocals = e.nlocals := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [Em.jumpBack, Em.emitIns_eq, Em.len, Em.u16b]
+
 section ap
 set_option linter.unusedSectionVars false
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
@@ -696,6 +706,155 @@ theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       iapply (lpChain_cons _ _ _).2; isplitr
       · ipureintro; exact ⟨rfl, hne, hal8, hco⟩
       iexists nx; iframe
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `4000406c`: `continue`: a jump back to the innermost loop's `continue` target if it is
+known, otherwise a forward jump joins its `continue` list. -/
+theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
+    (h9 : v 9 = 0x4000e000#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
+      stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
+      WP (AExpr.run ⟨0x4000406c#64, v, g⟩) {{ Φ }} := by
+  have hE' := hE
+  obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
+  obtain ⟨hR, h2, h8⟩ := R
+  have h1 := stW_ge n tb
+  have h3 := ppW_ge n
+  have hv0 : v 0 = 0 := by rw [hR 0 (by decide)]; exact hx0
+  iintro #HC #HΦ #Hb ⟨Hlo, H46, S20, S19, S18, S9, S8, S1, HW, HG, HV, HN, HTl, HX, K⟩ HP HLp
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
+  ihave ⟨%h, HH, HCh⟩ := (lpAt_eq s L).1 $$ HLp
+  sl_step Hc with Hfs
+  all_goals try (rw [h8]; try bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with HH
+  all_goals try bv_omega
+  cases L with
+  | nil =>
+    ihave %hh := (lpChain_nil h).1 $$ HCh
+    subst hh
+    sl_step Hc
+    simp only [hv0, ↓reduceIte]
+    sl_regs w hw
+    ihave ⟨-, H7⟩ := st46_err (x := x) (by omega) $$ H46
+    iapply st_err hE hn (y := w) 0x40004138#64 956 (cMsg "continue outside loop")
+      (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) (by rw [← hw]; sl_simp; exact h2)
+      (by rw [← hw]; sl_simp)
+      (by rw [← hw]; sl_simp; rw [hR 3 (by decide)]; exact hgp) $$ HC HΦ HV Hlo HW H7
+  | cons l L0 =>
+    ihave ⟨%⟨ha, hne, hal8, hco⟩, %nx, P0, P8, P12, PB, PC, Hr⟩ := (lpChain_cons h l L0).1 $$ HCh
+    sl_step Hc
+    sl_cases hb
+    · exact (hne (by first | exact hb | (rw [hv0] at hb; exact hb))).elim
+    sl_step Hc with P8
+    all_goals try bv_omega
+    rcases hct : l.ct with _ | t
+    · try simp only [ctBv]
+      sl_step Hc
+      sl_cases hb2
+      rotate_left
+      · exact absurd hb2 (by decide)
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      sl_regs y hy
+      have Ry : SR3 x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2,
+        by rw [← hy]; sl_simp; exact h8⟩
+      have y18 : y 18 = h := by rw [← hy]; sl_simp
+      iapply st_ej hE hn (y := y) (e1 := e) (op := 33) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0)
+        (Ry.1 3 (by decide) ▸ hgp) (by rw [← hy]; sl_simp; exact h8)
+        (by rw [← hy]; sl_simp <;> first | rfl | decide) (by decide)
+        (by rw [show cPops 33 = 0 by decide]; exact Nat.zero_le _) $$ HC HΦ Hlo HW HV Hfs HE
+      iintro %w %⟨hc, h10, hsp'⟩ Hlo HW HV Hfs HE
+      rw [show y 1 &&& 18446744073709551614#64 = 0x4000410c#64 by rw [← hy]; sl_simp]
+      have Rw := Ry.cs hc
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      sl_regs u hu
+      have Ru : SR3 x u := ⟨by rw [← hu]; eclobu Rw.1, by rw [← hu]; sl_simp; exact Rw.2.1,
+        by rw [← hu]; sl_simp; exact Rw.2.2⟩
+      have w18 : w 18 = h := by rw [hc 18 (by decide)]; exact y18
+      have u13 : u 13 = BitVec.ofNat 64 (e.len + 1) := by rw [← hu]; sl_simp; exact h10
+      have hps : (pl32 l.co).length < 2 ^ 28 := by
+        have := hI.opn_len; have := chOpn_len_co (l := l) (L := L0) (d := e.sp)
+        simp only [pl32, List.length_map, List.length_append] at *; omega
+      ihave ⟨%hok', HE⟩ := emAt_ok $$ HE
+      have hlen : e.len + 3 ≤ 65535 := by rw [eI_len] at hok'; simp [Em.u16b] at hok'; omega
+      subst ha
+      iapply st_ap hE hn (y := u) Ru.2.1 (Ru.1 0 (by decide) ▸ hx0) (Ru.1 3 (by decide) ▸ hgp)
+        (a := l.a + 32#64) (by rw [← hu]; sl_simp; rw [w18])
+        (by bv_omega) (by rw [← hu]; sl_simp; rw [w18]; bv_omega) (by rw [← hu]; sl_simp; rw [w18]; bv_omega)
+        hps $$ HC HΦ Hlo HW PC
+      rw [u13, pl32_snoc _ _ (by omega)]
+      iintro %w2 %hc2 Hlo HW PC
+      rw [show u 1 &&& 18446744073709551614#64 = 0x40004120#64 by rw [← hu]; sl_simp]
+      sl_step Hc
+      sl_regs z hz
+      have Rz : SR3 x z := by rw [← hz]; exact Ru.cs hc2
+      have h9' : z 9 = 0x4000e000#64 := by
+        rw [← hz, hc2 9 (by decide), ← hu]; sl_simp; rw [hc 9 (by decide), ← hy]; sl_simp; exact h9
+      have hcp : cPops 33 = 0 ∧ cPushes 33 = 0 := by decide
+      obtain ⟨I', X'⟩ := e.emitJump_inv hI (op := 33) (pops := 0) (by decide) (effOf_jmp _)
+        (Nat.zero_le _) hlen
+      have hok : StE e (e.emitIns 33 (cPops 33) (cPushes 33) (Em.u16b 65535)) B (l :: L0)
+          ({ l with co := l.co ++ [e.len + 1] } :: L0) := by
+        rw [hcp.1, hcp.2]
+        refine ⟨X', by rw [emitIns_sp]; rfl, ?_, rfl⟩
+        exact I'.perm (chOpn_co_perm B l L0 e.sp (e.len + 1))
+      iapply st_378c hE hn (v := z) Rz h9' (hF.trans FKeep.rfl') hok $$ HC HΦ Hb
+        [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc]
+        [HH P0 P8 P12 PB PC Hr]
+      · unfold stB3; iframe
+      · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl]; iframe
+      · iapply (lpAt_eq _ _).2; iexists l.a; iframe HH
+        iapply (lpChain_cons _ _ _).2; isplitr
+        · ipureintro; exact ⟨rfl, hne, hal8, fun h => by rw [hct] at h; cases h⟩
+        iexists nx; iframe; simp only [hct, ctBv]; iframe
+    · have hJ := hC l (List.mem_cons_self ..) t hct
+      have ht : t ≤ 65535 := by have := hJ.2; have := hI.2.2.2.2.2.2.1; have := hI.2.2.1; omega
+      try simp only [ctBv]
+      sl_step Hc
+      sl_cases hb2
+      · rw [ei_sx (by omega)] at hb2; exact absurd hb2 (ofNat_nslt (by omega))
+      sl_step Hc
+      sl_step Hc
+      sl_regs y hy
+      have Ry : SR3 x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2,
+        by rw [← hy]; sl_simp; exact h8⟩
+      iapply st_ejb hE hn (y := y) (e1 := e) (tg := t) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0)
+        (Ry.1 3 (by decide) ▸ hgp) (by rw [← hy]; sl_simp; exact h8)
+        (by rw [← hy]; sl_simp; exact ei_sx (by omega)) (by have := hJ.2; have := hI.2.2.2.2.2.2.1; omega)
+        $$ HC HΦ Hlo HW HV Hfs HE
+      iintro %w %⟨hc, hsp'⟩ Hlo HW HV Hfs HE
+      rw [show y 1 &&& 18446744073709551614#64 = 0x40004090#64 by rw [← hy]; sl_simp]
+      have Rw := Ry.cs hc
+      ihave ⟨%hok', HE⟩ := emAt_ok $$ HE
+      have hj := jb_eq e t
+      have hlen : e.len + 3 ≤ 65535 := by rw [hj.1] at hok'; omega
+      sl_step Hc
+      sl_regs z hz
+      have Rz : SR3 x z := by rw [← hz]; exact Rw
+      have h9' : z 9 = 0x4000e000#64 := by
+        rw [← hz, hc 9 (by decide), ← hy]; sl_simp; exact h9
+      obtain ⟨I', X'⟩ := e.jumpBack_inv hI hJ hlen
+      have hok : StE e (e.jumpBack t) B (l :: L0) (l :: L0) :=
+        ⟨X', hj.2.1, I', rfl⟩
+      iapply st_378c hE hn (v := z) Rz h9' (hF.trans FKeep.rfl') hok $$ HC HΦ Hb
+        [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc]
+        [HH P0 P8 P12 PB PC Hr]
+      · unfold stB3; iframe
+      · iapply pSt_eq.2; simp only [psRest, hj.2.2.1, hj.2.2.2]; iframe
+      · iapply (lpAt_eq _ _).2; iexists h; iframe HH
+        iapply (lpChain_cons _ _ _).2; isplitr
+        · ipureintro; exact ⟨ha, hne, hal8, hco⟩
+        iexists nx; iframe; simp only [hct, ctBv]; iframe
 
 end br
 
