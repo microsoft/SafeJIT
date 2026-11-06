@@ -200,9 +200,10 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
 
 
 /-- The compiler's persistent context: the runtime's, and the NUL-terminated file name `fn` at
-`fa` (`cur_filename`). -/
+`fa` (`cur_filename`), and `opt.dump_bytecode = 0`. -/
 def cCtx (pm : Perm) (fa : Addr) (fn : List Byte) : IP :=
-  iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 38⌝ ∗ bytesQ fa .discard rwPerm (fn ++ [0]))
+  iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 38⌝ ∗ bytesQ fa .discard rwPerm (fn ++ [0]) ∗
+    ptsN 0x4001315e#64 .discard rwPerm 1 0#8)
 
 instance {pm fa fn} : Persistent (cCtx pm fa fn) := by unfold cCtx rtCtx roImg; infer_instance
 
@@ -222,7 +223,7 @@ theorem syntax_error_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pf : 
       WP (AExpr.run ⟨0x400004e8#64, x, f⟩) {{ Φ }} := by
   iintro #HC HV Hs HW HB HSs HΦ
   unfold cCtx rtCtx
-  icases HC with ⟨⟨%hpm, Hc, HF, -, -, HI⟩, %⟨hfa, hfn0, hfn⟩, HN⟩
+  icases HC with ⟨⟨%hpm, Hc, HF, -, -, HI⟩, %⟨hfa, hfn0, hfn⟩, HN, -⟩
   ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
   iapply syntax_error_core hx0 hgp hsp hsl hpm hpf h0 hfs hV hfa hfn0 hfn
     $$ Hc HF HI HN HV Hs Hos HS HB HSs Hbn Hd HΦ
