@@ -77,7 +77,7 @@ theorem eiF_fmt (n b : BitVec 64) (args : List (BitVec 64)) (t : List Byte) (hb 
 
 /-- The continuation of `expect_ident(c)`: the name is a fresh (leaked, read-only) string. -/
 abbrev eiK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) : IP :=
-  iprop(∀ x' f' nm, ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ nm.length ≤ bs.length⌝ -∗
+  iprop(∀ x' f' nm, ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ nm.length ≤ bs.length ∧ x' 10 ≠ 0⌝ -∗
     cstrQ (x' 10) .discard rwPerm nm -∗ slots (x 2 - 1632) 204 -∗ rtWorld -∗ cpVarsF fa -∗
     cTk (x 10) src bs -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
@@ -424,7 +424,9 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
       (by rw [← hw]; sl_simp; rw [e2]; bv_omega)) (by rw [← hw]; sl_simp)) (by rw [← hw]; sl_simp))
       (by rw [← hw]; sl_simp)) (by rw [← hw]; sl_simp)
   iapply K $$ %w %f' %((bs.drop t1.off).take t1.len)
-    %⟨hC, FKeep.trans hg hf', by simp; omega⟩ []
+    %⟨hC, FKeep.trans hg hf', by simp; omega, by
+      rw [show w 10 = x1 10 by rw [← hw]; sl_simp; exact e9]; intro h0
+      have := hmb.2.1; rw [h0] at this; simp at this⟩ []
     [Hs A48 T0 T1 T2 T3 T4 T5 S19 S18 S9 S8 S1] HW [Hfa Hl]
     [HL K0 K1 K2 K3 K4 K5 N0 N1 N2 N3 N4 N5 ND TD]
   · rw [show w 10 = x1 10 by rw [← hw]; sl_simp; exact e9]

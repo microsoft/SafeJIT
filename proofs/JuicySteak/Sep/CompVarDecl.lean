@@ -1400,7 +1400,7 @@ theorem vd_loop :
   · rw [y10]; iexact HT
   simp only [eiK]
   rw [show y 1 &&& 18446744073709551614#64 = 0x40002c4c#64 by rw [← hy]; sl_simp, y2, y10]
-  iintro %y' %g2 %nm %⟨hy', hg2, hnm⟩ #Hnm Hs HW HV HT
+  iintro %y' %g2 %nm %⟨hy', hg2, hnm, -⟩ #Hnm Hs HW HV HT
   ihave Hlo : vdLo x n $$ [Hlo Hs]
   · iapply (vd_carve hx0 hgp hsp hsl hal hals hbs hsrc hn 204 (by omega)).2; iframe Hlo
     rw [show x 2 - 144 - BitVec.ofNat 64 (8 * 204) = x 2 - 144 - 1632 by rfl]; iexact Hs

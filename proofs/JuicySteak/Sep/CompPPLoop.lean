@@ -398,7 +398,7 @@ theorem pp_dot {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} 
   · rw [y10]; iexact HT
   simp only [eiK]
   rw [show y 1 &&& 18446744073709551614#64 = 0x400018f0#64 by rw [← hy]; sl_simp, y2, y10]
-  iintro %y' %g2 %nm %⟨hy', hg2, hnm⟩ #Hnm Hs HW HV HT
+  iintro %y' %g2 %nm %⟨hy', hg2, hnm, -⟩ #Hnm Hs HW HV HT
   ihave Hlo : ppLo x n $$ [Hlo Hs]
   · iapply (pp_carve 204 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 160 - BitVec.ofNat 64 (8 * 204) = x 2 - 160 - 1632 by rfl]; iexact Hs

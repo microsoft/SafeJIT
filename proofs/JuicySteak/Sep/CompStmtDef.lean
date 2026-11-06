@@ -119,10 +119,11 @@ def cxX (c : Addr) : IP :=
   iprop((∃ a : Addr, ptsN c (.own 1) rwPerm 8 a) ∗ ∃ b : Addr, ptsN (c + 16#64) (.own 1) rwPerm 8 b)
 
 /-- The native stack (in words) `statement_inner` needs at nesting `n`: two frames per level
-(`statement_inner` and `loop_body`), the expression parser's stack, and, at the top level
-(`tb ≠ 0`), a `function_declaration` frame. -/
+(`statement_inner` and `loop_body`), the expression parser's stack, room for a rejected
+`function_declaration` (which allocates its frame before checking the scope), and, at the top
+level (`tb ≠ 0`), an accepted one. -/
 def stW (n : Nat) (tb : BitVec 8) : Nat :=
-  100 * (1001 - n) + ppW n + 400 + (if tb = 0#8 then 0 else 3400)
+  100 * (1001 - n) + ppW n + 3800 + (if tb = 0#8 then 0 else 3400)
 
 /-- What a statement leaves: `e'` extends `e` at the same depth, and the loops on the chain
 collected more `break`s and `continue`s. -/
@@ -151,7 +152,7 @@ def STI : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm :
 instance : Persistent (STI (G := G) (HG := HG)) := by unfold STI; infer_instance
 
 omit G HG in
-theorem stW_ge (n : Nat) (tb : BitVec 8) : ppW n + 400 ≤ stW n tb := by unfold stW; omega
+theorem stW_ge (n : Nat) (tb : BitVec 8) : ppW n + 3800 ≤ stW n tb := by unfold stW; omega
 
 omit G HG in
 theorem stW_le (n : Nat) (tb : BitVec 8) : stW n tb ≤ 200000 := by
