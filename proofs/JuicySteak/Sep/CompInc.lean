@@ -629,7 +629,8 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     (hI : e.Inv opn) (hl : kd = 1#32 → i < e.nlocals) (hg : kd = 2#32 → i < 4096)
     (h3 : kd = 3#32 → 2 ≤ e.sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1632) 204 -∗ rtWorld -∗
-      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ incK x f fa s (incr e kd i b pre) Φ -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
+      (⌜kd ≠ 0#32⌝ -∗ incK x f fa s (incr e kd i b pre) Φ) -∗
       WP (AExpr.run ⟨0x400015bc#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
@@ -671,6 +672,7 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
     rw [← hy]; sl_simp; rw [show x 2 + 18446744073709551552#64 - 1440 = x 2 - 1504 by bv_omega]; iexact Hs
   have k0 : kd ≠ 0#32 := by rw [← hk]; bv_decide
+  ihave K := K $$ %k0
   sl_step Hc
   sl_step Hc
   sl_step Hc

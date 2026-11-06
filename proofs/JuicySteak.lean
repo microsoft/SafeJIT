@@ -121,6 +121,7 @@ import JuicySteak.Sep.CompParse
 import JuicySteak.Sep.CompPPAdv
 import JuicySteak.Sep.CompPPLoop
 import JuicySteak.Sep.CompPPId
+import JuicySteak.Sep.CompPPI
 import JuicySteak.Sep.Heap
 import JuicySteak.Sep.Array
 import JuicySteak.Sep.Value
