@@ -1264,6 +1264,109 @@ theorem vd_2c5c {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {nm : List 
   · simp only [vdB]; iframe; iexists tb; iexact HTl
   · iapply pSt_eq.2; iframe HT; simp only [psRest]; iframe
 
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 64000000 in
+/-- `40002cf8`: a punctuation token after the name: on `=`, parse the initializer at nesting
+`n + 1`; otherwise there is no initializer. -/
+theorem vd_2cf8 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {nm : List Byte} (R : VR x v)
+    (hF : FKeep f g) (hok : StOk e e' opn) (hls : ls <+: ls') (hnm : nm.length < 2 ^ 31) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ vdLH x f Φ fa src bs s e opn ls n -∗
+      □ cstrQ (v 9) .discard rwPerm nm -∗
+      vdB x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls' -∗
+      WP (AExpr.run ⟨0x40002cf8#64, v, g⟩) {{ Φ }} := by
+  have PI := ppi_spec (G := G) (HG := HG)
+  unfold PPI at PI
+  have h8 := R.2.2.1
+  have h2 := R.2.1
+  have h1 := ppW_ge n
+  iintro #HC #HΦ #Hb #IH #Hn HB HP
+  ihave #HPI := PI
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
+  ihave ⟨%o', %ln', %t1, %t2', HL, H1, HX⟩ := cTk_eq.1 $$ HT
+  ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
+  ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
+  sl_step Hc with K2a
+  all_goals try (rw [h8]; try bv_omega)
+  ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
+  · iframe
+  sl_step Hc
+  sl_cases hl
+  · sl_regs w hw
+    have L := vd_2c5c hx0 hgp hsp hsl hal hals hbs hsrc hn (Φ := Φ) (fa := fa) (pm := pm) (fn := fn)
+      (v := w) (g := g) (R.cs (by rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v callerSaved)))
+      hF hok hls hnm
+    rw [show w 9 = v 9 by rw [← hw]; sl_simp] at L
+    iapply L $$ HC HΦ Hb IH Hn HB [HL K0 K1 K2 K3 K4 K5 KD HX Hfs HE Hcs Hlc]
+    iapply pSt_eq.2; isplitr [Hfs HE Hcs Hlc]
+    · iapply cTk_eq.2; iexists _, _, _, _; iframe HL HX
+      iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
+      iframe
+    · simp only [psRest]; iframe
+  sl_step Hc with K1
+  all_goals try (rw [h8]; try bv_omega)
+  ihave ⟨%h0b, HS⟩ := (show cstrQ src .discard rwPerm bs ⊢
+    iprop(⌜0 ∉ bs⌝ ∗ bytesQ src .discard rwPerm (bs ++ [0])) from .rfl) $$ Hb
+  ihave ⟨#Hj, -⟩ := bytesQ_read (bs ++ [0]) t1.off src (by simp; omega) $$ HS
+  sl_step Hc with Hj
+  all_goals try bv_omega
+  sl_step Hc
+  sl_cases hp
+  · sl_regs w hw
+    have L := vd_2c5c hx0 hgp hsp hsl hal hals hbs hsrc hn (Φ := Φ) (fa := fa) (pm := pm) (fn := fn)
+      (v := w) (g := g) (R.cs (by rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v callerSaved)))
+      hF hok hls hnm
+    rw [show w 9 = v 9 by rw [← hw]; sl_simp] at L
+    iapply L $$ HC HΦ Hb IH Hn HB [HL K0 K1 K2 K3 K4 K5 KD HX Hfs HE Hcs Hlc]
+    iapply pSt_eq.2; isplitr [Hfs HE Hcs Hlc]
+    · iapply cTk_eq.2; iexists _, _, _, _; iframe HL HX
+      iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
+      iframe
+    · simp only [psRest]; iframe
+  sl_regs w hw
+  have wA : Clobbers v w callerSaved := by rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v callerSaved)
+  have R1 : VR x w := R.cs wA
+  icases HB with ⟨Hlo, ⟨H6, HFr⟩, HW, HG, HV, HN, HTl, K⟩
+  iapply vd_adv2d0c hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (g := g) R1 $$ HC HΦ Hb Hlo H6 HW HV HL
+    [K0 K1 K2 K3 K4 K5] HX HN [HFr HG HTl K Hfs HE Hcs Hlc]
+  · iexists _, _, _, _, _, _; iframe
+  iintro %w' %g' %⟨hA, hg', hn1⟩ Hlo H6 HW HV HT HN
+  have wB : Clobbers v w' (1 :: callerSaved) := (wA.mono (by decide)).trans hA
+  have hv0 : w' 0 = 0 := by rw [wB 0 (by decide), R.1 0 (by decide)]; exact hx0
+  have hv3 : w' 3 = gpAddr := by rw [wB 3 (by decide), R.1 3 (by decide)]; exact hgp
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y hy
+  have yA : Clobbers v y (1 :: callerSaved) := by rw [← hy]; eclobu wB
+  have y2 : y 2 = x 2 - 144 := by rw [yA 2 (by decide)]; exact h2
+  have y10 : y 10 = x 10 := by rw [← hy]; sl_simp; rw [wB 8 (by decide)]; exact h8
+  have hW := ppW_succ (n := n) (by omega)
+  have hE : pEnv y src bs s (ppW (n + 1)) :=
+    ⟨by rw [yA 0 (by decide), R.1 0 (by decide)]; exact hx0,
+      by rw [yA 3 (by decide), R.1 3 (by decide)]; exact hgp,
+      by rw [y2]; bv_omega, by rw [y2]; bv_omega, by rw [y10]; exact hal, hals, hbs, hsrc.1, hsrc.2⟩
+  ihave ⟨Hlo, Hs⟩ := (vd_carve hx0 hgp hsp hsl hal hals hbs hsrc hn (ppW (n + 1)) (by omega)).1 $$ Hlo
+  iapply HPI $$ %y %g' %Φ %pm %fa %fn %src %bs %s %e' %opn %ls' %(n + 1) %1
+    %⟨hE, by rw [← hy]; sl_simp; try simp [hv0], by omega, by omega, hok.2.1⟩ HC HΦ Hb [Hs] HW HG HV
+    [HT Hfs HE Hcs Hlc] [HN] [-]
+  · rw [y2]; iexact Hs
+  · rw [y10]; iapply pSt_eq.2; iframe HT; simp only [psRest]; iframe
+  · rw [y10]; iexact HN
+  simp only [ppiK]
+  rw [show y 1 &&& 18446744073709551614#64 = 0x40002da0#64 by rw [← hy]; sl_simp, y2, y10]
+  iintro %y' %f' %e2 %⟨hy', hf', ok2⟩ Hs HW HG HV HP HN
+  ihave Hlo := (vd_carve hx0 hgp hsp hsl hal hals hbs hsrc hn (ppW (n + 1)) (by omega)).2 $$ [Hlo Hs]
+  · iframe
+  have yB : Clobbers v y' (1 :: callerSaved) := cl_ext yA hy' (by decide)
+  have L := vd_2da0 hx0 hgp hsp hsl hal hals hbs hsrc hn (Φ := Φ) (fa := fa) (pm := pm) (fn := fn)
+    (v := y') (g := f') (R.cs1 yB) ((hF.trans hg').trans hf') (hok.1.trans ok2.1) ok2.2.1
+    (by rw [ok2.2.2.1, hok.2.2]) hls hnm hn1
+  rw [show y' 9 = v 9 from yB 9 (by decide)] at L
+  iapply L $$ HC HΦ Hb IH Hn Hlo [H6 HFr] HW HG HV HN HTl K HP
+  simp only [vdFr]; iframe
+
 end vd
 
 end JuicySteak.Sep
