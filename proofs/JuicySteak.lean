@@ -131,6 +131,7 @@ import JuicySteak.Sep.CompPPIUn
 import JuicySteak.Sep.CompIncOk
 import JuicySteak.Sep.CompPPIPost
 import JuicySteak.Sep.CompPPIAsg
+import JuicySteak.Sep.CompPPIEntry
 import JuicySteak.Sep.Heap
 import JuicySteak.Sep.Array
 import JuicySteak.Sep.Value
