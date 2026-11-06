@@ -153,7 +153,8 @@ NUL-terminated source `bs` (which it may keep), it returns a value it is safe to
 on a syntax error). -/
 def CP : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm : Perm) (ob bs fname : List Byte),
   ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * cpW ≤ (x 2).toNat ∧ ob.length = 16 ∧
-    ob.getD 14 0 = 0 ∧ bs.length ≤ 2 ^ 30 ∧ fname.length < 2 ^ 38⌝ -∗
+    ob.getD 14 0 = 0 ∧ bs.length ≤ 2 ^ 30 ∧ fname.length < 2 ^ 38 ∧ 0 < (x 10).toNat ∧
+    (x 10).toNat + bs.length < 2 ^ 64⌝ -∗
   □ rtCtx pm -∗ □ Φ 1 -∗ □ bytesQ optA .discard rwPerm ob -∗ □ cstrQ (x 11) .discard rwPerm fname -∗
   bytesAt (x 10) rwPerm (bs ++ [0]) -∗ cpVars -∗ slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW -∗
   rtWorld -∗ globalsInv -∗
@@ -489,7 +490,8 @@ theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List B
   iapply HP $$ %q %f %Φ %pm %ob %bs' %fn %_ HC HΦ1 HO [] [HB H1] Hcp [Hcs]
     [Hos HSt He HA HH Hbn Hd Hsd] HG
   · refine ⟨hq0, hq3, by rw [hq2]; exact hsp, by rw [hq2]; unfold mtW at hsl; omega, hob.1, hob.2.2.2,
-      by rw [hbl]; simp; omega, hfn⟩
+      by rw [hbl]; simp; omega, hfn, by rw [hq10]; simp only [List.length_replicate] at hmb; omega,
+      by rw [hq10, hbl]; simp only [List.length_replicate] at hmb ⊢; omega⟩
   · rw [hq11]; iexact HS
   · rw [hq10, ← hy10]; iapply (bytesQ_append bs' [0] (y 10)).2; iframe HB
     iapply bytesAt_one.2
