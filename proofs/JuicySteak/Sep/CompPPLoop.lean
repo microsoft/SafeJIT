@@ -1374,6 +1374,146 @@ theorem pp_num {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   · simp only [ppBd, ppFr]; iframe
   · iapply pSt_eq.2; iframe HT; simp only [psRest] at *; iexact HP
 
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `40001cc4`: a string literal. -/
+theorem pp_str {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok} {str : Addr} {sb : List Byte}
+    (R : PPR x v) (h10 : v 10 = x 10) (hF : FB f g) (hinv : e.Inv opn) (h18 : v 18 = str)
+    (h21 : v 21 = (BitVec.ofNat 32 sb.length).signExtend 64) (hsb : sb.length ≤ bs.length) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
+      □ bytesQ str .discard rwPerm (sb ++ [0]) -∗
+      ppBd x f Φ fa src bs s e opn ls n -∗ lxAt (x 10) src bs o ln -∗ tokW (x 10 + 32#64) -∗
+      tokAt (x 10 + 80#64) src bs t2 -∗ psRest (x 10) s e ls -∗
+      WP (AExpr.run ⟨0x40001cc4#64, v, g⟩) {{ Φ }} := by
+  have h1 := ppW_ge n
+  have hv0 := R.r0 hx0
+  have hv3 := R.r3 hgp
+  iintro #HC #HΦ #Hb #HPI #HS ⟨Hlo, ⟨H6, HSp, HFr⟩, HW, HG, HV, HN, K⟩ HL HT HX HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨#HS1, -⟩ := (bytesQ_append sb [0] str).1 $$ HS
+  iapply pp_adv1cc4 hx0 hgp hsp hsl hal hbs R h10 $$ HC HΦ Hb Hlo H6 HSp HW HV HL HT HX
+  iintro %w %g1 %⟨hw, hg1, hw10, hw11⟩ Hlo H6 HSp HW HV HT
+  ihave ⟨Hlo, Hs⟩ := (pp_carve 174 (by omega) hsl).1 $$ Hlo
+  sl_step Hc
+  sl_regs u hu
+  have huA : Clobbers v u (1 :: callerSaved) := by subst hu; eclobu hw
+  have hu2 : u 2 = x 2 - 160 := (huA 2 (by decide)).trans R.2.1
+  iapply str_value_spec (x := u) (f := g1) (pm := pm) (bs := sb) (by rw [huA 0 (by decide)]; exact hv0)
+    (by rw [huA 3 (by decide)]; exact hv3) (by rw [hu2]; bv_omega) (by rw [hu2]; bv_omega) (ps := rwPerm) rfl
+    (by rw [show u 11 = w 11 by subst hu; sl_simp, hw11, h21, BitVec.toNat_signExtend]
+        simp [BitVec.msb_eq_decide]; rw [if_neg (by omega)]; omega)
+    $$ HR HΦ [Hs] HW [HS1]
+  · rw [hu2]; iexact Hs
+  · rw [show u 10 = str by subst hu; sl_simp; rw [hw10, h18]]; iexact HS1
+  iintro %y %p %hy %hyp #Ho - Hs HW
+  ihave #Hv := objAt_valOk $$ Ho
+  rw [show u 1 &&& 18446744073709551614#64 = 0x40001d44#64 by subst hu; sl_simp]
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have hyA : Clobbers v y (1 :: callerSaved) := huA.trans (hy.mono (by decide))
+  have hzA : Clobbers v z (1 :: callerSaved) := by subst hz; eclobu hyA
+  have hy8 : y 8 = x 10 := (hyA 8 (by decide)).trans R.2.2
+  ihave Hlo : ppLo x n $$ [Hlo Hs]
+  · iapply (pp_carve 174 (by omega) hsl).2; iframe Hlo
+    rw [show x 2 - 160 - BitVec.ofNat 64 (8 * 174) = x 2 - 160 - 1392 by rfl, ← hu2]; iexact Hs
+  iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001d50#64) (val := y 10) (e' := e)
+    (ppr_cl R hzA (by decide)) (hF.keep hg1) (by subst hz; sl_simp) (by subst hz; sl_simp; exact hy8)
+    (by subst hz; sl_simp) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI [] 
+    [Hlo H6 HSp HFr HW HG HV HN K] [HT HP]
+  · rw [hyp]; iexact Hv
+  · simp only [ppBd, ppFr]; iframe
+  · iapply pSt_eq.2; iframe HT; simp only [psRest] at *; iexact HP
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `0x40001780`: the constant `1` (`true`/`false`/`null`/`undefined`). -/
+theorem pp_true {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e.Inv opn) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
+      ppBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e ls -∗
+      WP (AExpr.run ⟨0x40001780#64, v, g⟩) {{ Φ }} := by
+  iintro #HC #HΦ #Hb #HPI HB HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave #Hv := special_valOk (v := 18446744073709551613#64 <<< 49#6 + 1#64) (by unfold IsSpecial ptrMask; decide)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have hzA : Clobbers v z [11, 10, 1] := by subst hz; eclobu (fun _ _ => rfl : Clobbers v v [11, 10, 1])
+  iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001794#64) (val := 18446744073709551613#64 <<< 49#6 + 1#64) (e' := e)
+    (ppr_cl R hzA (by decide)) hF (by subst hz; sl_simp) (by subst hz; sl_simp; exact R.2.2)
+    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `0x40001de0`: the constant `0` (`true`/`false`/`null`/`undefined`). -/
+theorem pp_false {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e.Inv opn) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
+      ppBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e ls -∗
+      WP (AExpr.run ⟨0x40001de0#64, v, g⟩) {{ Φ }} := by
+  iintro #HC #HΦ #Hb #HPI HB HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave #Hv := special_valOk (v := 18446744073709551613#64 <<< 49#6) (by unfold IsSpecial ptrMask; decide)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have hzA : Clobbers v z [11, 10, 1] := by subst hz; eclobu (fun _ _ => rfl : Clobbers v v [11, 10, 1])
+  iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001df0#64) (val := 18446744073709551613#64 <<< 49#6) (e' := e)
+    (ppr_cl R hzA (by decide)) hF (by subst hz; sl_simp) (by subst hz; sl_simp; exact R.2.2)
+    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `0x40001824`: the constant `2` (`true`/`false`/`null`/`undefined`). -/
+theorem pp_null {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e.Inv opn) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
+      ppBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e ls -∗
+      WP (AExpr.run ⟨0x40001824#64, v, g⟩) {{ Φ }} := by
+  iintro #HC #HΦ #Hb #HPI HB HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave #Hv := special_valOk (v := 18446744073709551613#64 <<< 49#6 + 2#64) (by unfold IsSpecial ptrMask; decide)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have hzA : Clobbers v z [11, 10, 1] := by subst hz; eclobu (fun _ _ => rfl : Clobbers v v [11, 10, 1])
+  iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001838#64) (val := 18446744073709551613#64 <<< 49#6 + 2#64) (e' := e)
+    (ppr_cl R hzA (by decide)) hF (by subst hz; sl_simp) (by subst hz; sl_simp; exact R.2.2)
+    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 32000000 in
+/-- `0x40001e68`: the constant `3` (`true`/`false`/`null`/`undefined`). -/
+theorem pp_undef {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e.Inv opn) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
+      ppBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e ls -∗
+      WP (AExpr.run ⟨0x40001e68#64, v, g⟩) {{ Φ }} := by
+  iintro #HC #HΦ #Hb #HPI HB HP
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave #Hv := special_valOk (v := 18446744073709551613#64 <<< 49#6 + 3#64) (by unfold IsSpecial ptrMask; decide)
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have hzA : Clobbers v z [11, 10, 1] := by subst hz; eclobu (fun _ _ => rfl : Clobbers v v [11, 10, 1])
+  iapply pp_ec hx0 hgp hsp hsl hal hals hbs hsrc hn (r := 0x40001e7c#64) (val := 18446744073709551613#64 <<< 49#6 + 3#64) (e' := e)
+    (ppr_cl R hzA (by decide)) hF (by subst hz; sl_simp) (by subst hz; sl_simp; exact R.2.2)
+    (by subst hz; sl_simp; rw [R.r0 hx0]; rfl) ⟨Em.Ext.refl e, hinv, rfl, rfl⟩ (by simp) $$ HC HΦ Hb HPI Hv HB HP
+
 end pp
 
 end JuicySteak.Sep
