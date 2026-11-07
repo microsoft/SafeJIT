@@ -145,10 +145,10 @@ end err
 /-- `cur_filename` and `cur_line`, used only by the compiler. -/
 def cpVars : IP := iprop(word8 0x4001e2e8#64 ∗ ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w)
 
-/-- The native stack `compile_program` may use (a bound to be established by its proof). -/
+/-- The native stack `compile_program` may use (a bound its proof establishes). -/
 def cpW : Nat := 2000000
 
-/-- The specification of `compile_program(src, fname)` (`40004208`), to be proven: given the
+/-- The specification of `compile_program(src, fname)` (`40004208`) (proven as `cp_spec`): given the
 NUL-terminated source `bs` (which it may keep), it returns a value it is safe to call (or exits
 on a syntax error). -/
 def CP : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm : Perm) (ob bs fname : List Byte),

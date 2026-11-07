@@ -253,3 +253,5 @@ import JuicySteak.Jit.FixLoop
 import JuicySteak.Jit.JcExit
 import JuicySteak.Jit.JcFin
 import JuicySteak.Jit.JcSpec
+import JuicySteak.Sep.CompProg
+import JuicySteak.Sep.Safe

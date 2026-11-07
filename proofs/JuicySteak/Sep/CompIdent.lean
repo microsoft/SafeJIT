@@ -172,7 +172,7 @@ set_option linter.unusedSectionVars false
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
   {src : Addr} {bs : List Byte}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1632 ≤ (x 2).toNat)
-  (hal : (x 10).toNat % 8 = 0) (hbs : bs.length < 2 ^ 30)
+  (hal : (x 10).toNat % 8 = 0) (hbs : bs.length ≤ 2 ^ 30)
   (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64)
 include hx0 hgp hsp hsl hal hbs hsrc
 
@@ -236,7 +236,7 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HRo := rtCtx_rt $$ HR
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
-  have hl30 : t1.len < 2 ^ 30 := by omega
+  have hl30 : t1.len ≤ 2 ^ 30 := by omega
   ihave ⟨Hs, H18⟩ := (slots_split (a := x 2 - 1632) (b := x 2 - 240) 174 18 (by bv_omega)).1 $$ Hs
   ihave ⟨%os, Hos, HSt, He, HA, HW⟩ := rtWorld_open.1 $$ HW
   sl_step Hc

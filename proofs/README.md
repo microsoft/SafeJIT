@@ -273,3 +273,6 @@ before it is used.
    interpreter. `mprotect` to R+X and `riscv_flush_icache` make the code fetchable.
 7. **Adequacy**: `safe_of_safeN` and its instantiation `juicySafe_of_wp` (done);
    `juicySafe_of_main` reduces `JuicySafe` to the safety of `main`.
+8. **The main theorem**: `juicy_memory_safe : JuicySafeOn NoDbg` (`Sep/Safe.lean`) is proven,
+   with no `sorry`. It combines `juicy_safe` (`Sep/Boot.lean`) with the specification of the
+   bytecode compiler, `cp_spec : ⊢ CP` (`Sep/CompProg.lean`).

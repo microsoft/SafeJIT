@@ -92,7 +92,7 @@ variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {f
   {src : Addr} {bs : List Byte} {s : Addr} {e : Em} {opn : List (Nat × Nat)} {ls : List Loc} {n : Nat}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
   (hsl : 8 * (ppW n - 24) ≤ (x 2).toNat) (hal : (x 10).toNat % 8 = 0) (hals : s.toNat % 8 = 0)
-  (hbs : bs.length < 2 ^ 30) (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) (hn : n ≤ 1000)
+  (hbs : bs.length ≤ 2 ^ 30) (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) (hn : n ≤ 1000)
 include hx0 hgp hsp hsl hal hals hbs hsrc hn
 
 set_option maxRecDepth 200000 in
@@ -187,7 +187,7 @@ theorem pp_glob {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB 
   have h1 := ppW_ge n
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
-  have hl30 : ln < 2 ^ 30 := by omega
+  have hl30 : ln ≤ 2 ^ 30 := by omega
   iintro #HC #HΦ #Hb #HPI ⟨Hlo, HFr, HW, HG, HV, HN, K⟩ HP
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR

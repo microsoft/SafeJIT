@@ -268,7 +268,7 @@ theorem lex_fin {y g : Nat → BitVec 64} {o o' : Nat} {ln : BitVec 32} {sb : Li
 section lexb
 variable {pm : Perm} {fn : List Byte}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1536 ≤ (x 2).toNat)
-  (hal : (x 10).toNat % 8 = 0) (hal11 : (x 11).toNat % 8 = 0) (hbs : bs.length < 2 ^ 30)
+  (hal : (x 10).toNat % 8 = 0) (hal11 : (x 11).toNat % 8 = 0) (hbs : bs.length ≤ 2 ^ 30)
 include hx0 hgp hsp hsl hal hal11 hbs
 
 set_option maxHeartbeats 8000000 in

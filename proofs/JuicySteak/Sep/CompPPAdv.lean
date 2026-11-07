@@ -15,7 +15,7 @@ variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {f
   {src : Addr} {bs : List Byte} {s : Addr} {n : Nat}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
   (hsl : 8 * (ppW n - 24) ≤ (x 2).toNat) (hal : (x 10).toNat % 8 = 0)
-  (hbs : bs.length < 2 ^ 30)
+  (hbs : bs.length ≤ 2 ^ 30)
 include hx0 hgp hsp hsl hal hbs
 
 set_option maxHeartbeats 32000000 in

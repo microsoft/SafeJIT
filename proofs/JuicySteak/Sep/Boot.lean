@@ -156,6 +156,7 @@ end heap
 
 /-! ## The initial stack -/
 
+omit G in
 theorem toNat_add_ofNat {a : Addr} {i : Nat} (h : a.toNat + i < 2 ^ 64) :
     (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
@@ -216,6 +217,7 @@ theorem argv_from {μ : Mem} {sp lo hi : Addr} {argv : List (List Byte)} (hf : S
 
 /-! ## The initial owned cells -/
 
+omit G in
 /-- The initial data segment up to `stackTop - 8`. -/
 theorem dataInit_eq : dataInit = dataBytes ++ List.replicate zLen 0 := rfl
 
@@ -225,6 +227,7 @@ def bootCells (μ₀ : Mem) (lo hi : Addr) : List (Addr × Cell) :=
   cellsOf 0x40000000#64 rxPerm textSegment.data ++ cellsOf dBase rwPerm dataInit ++
     cellsOf lo rwPerm (memBytes μ₀ lo (hi.toNat - lo.toNat))
 
+omit G in
 theorem getD_app_zeros (l : List Byte) (n i : Nat) : (l ++ List.replicate n 0).getD i 0 = l.getD i 0 := by
   simp only [List.getD_eq_getElem?_getD]
   by_cases h : i < l.length
@@ -233,6 +236,7 @@ theorem getD_app_zeros (l : List Byte) (n i : Nat) : (l ++ List.replicate n 0).g
       List.getElem?_replicate]
     split <;> rfl
 
+omit G in
 theorem store_skip {μ : Mem} {x : Addr} {n : Nat} {w : BitVec (8 * n)}
     (h : x.toNat < 0x44030eb8 ∨ 0x44030ec0 ≤ x.toNat) (hn : n = 8) :
     μ.store (stackTop - 8) n w x = μ x := by
@@ -241,6 +245,7 @@ theorem store_skip {μ : Mem} {x : Addr} {n : Nat} {w : BitVec (8 * n)}
   show (if _ then _ else _) = _
   rw [if_neg (by simpa [Mem.inRange] using this)]
 
+omit G in
 theorem boot_ok {μ₀ : Mem} {sp lo hi : Addr} {argv : List (List Byte)} {w : BitVec (8 * 8)}
     (ht : textSegment.loaded μ₀) (hd : dataSegment.loaded μ₀) (hf : StackFrame μ₀ sp lo hi argv)
     (hs : μ₀.Sane) : MemOK (PartialMap.ofList (bootCells μ₀ lo hi)) (μ₀.store (stackTop - 8) 8 w) := by
@@ -360,6 +365,7 @@ end main
 
 /-! ## The top-level theorem -/
 
+omit G in
 /-- **Memory safety of `juicy`.**  Started on any arguments without the debugging options
 and on any file system, the `juicy` executable never gets stuck: it never executes an
 invalid instruction, never accesses memory outside the mappings it is allowed to access, and

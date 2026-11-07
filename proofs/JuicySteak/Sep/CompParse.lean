@@ -32,7 +32,7 @@ def ppW (n : Nat) : Nat := 44 * (1001 - n) + 260
 /-- The facts every parser function assumes about its environment. -/
 def pEnv (x : Nat → BitVec 64) (src : Addr) (bs : List Byte) (s : Addr) (w : Nat) : Prop :=
   x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * w ≤ (x 2).toNat ∧ (x 10).toNat % 8 = 0 ∧
-    s.toNat % 8 = 0 ∧ bs.length < 2 ^ 30 ∧ 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64
+    s.toNat % 8 = 0 ∧ bs.length ≤ 2 ^ 30 ∧ 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64
 
 /-- What an expression leaves: `e'` extends `e`, keeps the invariant with the open jumps `opn`,
 and has `k` more values on the stack; `emit_pop`'s first peephole is safe unless `k = 0`. -/
@@ -259,7 +259,7 @@ variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {f
   {src : Addr} {bs : List Byte} {s : Addr} {e : Em} {opn : List (Nat × Nat)} {ls : List Loc} {n : Nat}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
   (hsl : 8 * (ppW n - 24) ≤ (x 2).toNat) (hal : (x 10).toNat % 8 = 0) (hals : s.toNat % 8 = 0)
-  (hbs : bs.length < 2 ^ 30) (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) (hn : n ≤ 1000)
+  (hbs : bs.length ≤ 2 ^ 30) (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) (hn : n ≤ 1000)
 include hx0 hgp hsp hsl hal hals hbs hsrc hn
 
 set_option maxHeartbeats 16000000 in

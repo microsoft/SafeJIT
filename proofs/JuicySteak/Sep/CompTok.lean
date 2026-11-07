@@ -165,7 +165,7 @@ set_option linter.unusedSectionVars false
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
   {src : Addr} {bs : List Byte}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1616 ≤ (x 2).toNat)
-  (hal : (x 10).toNat % 8 = 0) (hbs : bs.length < 2 ^ 30)
+  (hal : (x 10).toNat % 8 = 0) (hbs : bs.length ≤ 2 ^ 30)
 include hx0 hgp hsp hsl hal hbs
 
 set_option maxHeartbeats 8000000 in

@@ -69,11 +69,11 @@ macro "skr" h:term : tactic => `(tactic| repeat' (first | exact $h |
   refine SK.upd ?_ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) _))
 
 omit G HG in
-theorem sw_n1 (a : BitVec 64) (n : Nat) (h : n < 2 ^ 30) :
+theorem sw_n1 (a : BitVec 64) (n : Nat) (h : n ≤ 2 ^ 30) :
     BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.signExtend 64
       (BitVec.extractLsb' 0 32 (a + BitVec.ofNat 64 n) - BitVec.extractLsb' 0 32 a) + 1#64)) =
       BitVec.ofNat 64 (n + 1) := by
-  have : BitVec.ofNat 64 n < 0x40000000#64 := by bv_omega
+  have : BitVec.ofNat 64 n ≤ 0x40000000#64 := by bv_omega
   rw [show BitVec.ofNat 64 (n + 1) = BitVec.ofNat 64 n + 1#64 by
     apply BitVec.eq_of_toNat_eq; simp]
   generalize BitVec.ofNat 64 n = v at this ⊢
@@ -97,7 +97,7 @@ section lexs
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
   {src : Addr} {bs : List Byte}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1536 ≤ (x 2).toNat)
-  (hal : (x 10).toNat % 8 = 0) (hal11 : (x 11).toNat % 8 = 0) (hbs : bs.length < 2 ^ 30)
+  (hal : (x 10).toNat % 8 = 0) (hal11 : (x 11).toNat % 8 = 0) (hbs : bs.length ≤ 2 ^ 30)
 
 include hx0 hgp hsp hsl in
 set_option maxHeartbeats 8000000 in
