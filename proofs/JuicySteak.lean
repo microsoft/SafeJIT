@@ -143,6 +143,7 @@ import JuicySteak.Sep.CompStmtE
 import JuicySteak.Sep.CompStmtF
 import JuicySteak.Sep.CompFin
 import JuicySteak.Sep.CompFs
+import JuicySteak.Sep.CompFD
 import JuicySteak.Sep.Heap
 import JuicySteak.Sep.Array
 import JuicySteak.Sep.Value
