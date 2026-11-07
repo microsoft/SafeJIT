@@ -153,7 +153,7 @@ NUL-terminated source `bs` (which it may keep), it returns a value it is safe to
 on a syntax error). -/
 def CP : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm : Perm) (ob bs fname : List Byte),
   ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * cpW ≤ (x 2).toNat ∧ ob.length = 16 ∧
-    ob.getD 14 0 = 0 ∧ bs.length ≤ 2 ^ 30 ∧ fname.length < 2 ^ 38 ∧ 0 < (x 10).toNat ∧
+    ob.getD 14 0 = 0 ∧ bs.length ≤ 2 ^ 30 ∧ fname.length < 2 ^ 38 ∧ x 11 ≠ 0 ∧ 0 < (x 10).toNat ∧
     (x 10).toNat + bs.length < 2 ^ 64⌝ -∗
   □ rtCtx pm -∗ □ Φ 1 -∗ □ bytesQ optA .discard rwPerm ob -∗ □ cstrQ (x 11) .discard rwPerm fname -∗
   bytesAt (x 10) rwPerm (bs ++ [0]) -∗ cpVars -∗ slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW -∗
@@ -383,7 +383,7 @@ set_option maxHeartbeats 16000000 in
 theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List Byte} {os : OS}
     {fd u af : BitVec 32}
     (hx0 : x 0 = 0) (hx2 : x 2 = sp) (hgp : x 3 = gpAddr) (hn : (x 8).toNat ≤ 0x40000000)
-    (hfn : fn.length < 2 ^ 38)
+    (hfn : fn.length < 2 ^ 38) (ha : x 24 ≠ 0)
     (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0 ∧ ob.getD 14 0 = 0)
     (hfd : FileFd os fd) :
     ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗
@@ -490,7 +490,7 @@ theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List B
   iapply HP $$ %q %f %Φ %pm %ob %bs' %fn %_ HC HΦ1 HO [] [HB H1] Hcp [Hcs]
     [Hos HSt He HA HH Hbn Hd Hsd] HG
   · refine ⟨hq0, hq3, by rw [hq2]; exact hsp, by rw [hq2]; unfold mtW at hsl; omega, hob.1, hob.2.2.2,
-      by rw [hbl]; simp; omega, hfn, by rw [hq10]; simp only [List.length_replicate] at hmb; omega,
+      by rw [hbl]; simp; omega, hfn, by rw [hq11]; exact ha, by rw [hq10]; simp only [List.length_replicate] at hmb; omega,
       by rw [hq10, hbl]; simp only [List.length_replicate] at hmb ⊢; omega⟩
   · rw [hq11]; iexact HS
   · rw [hq10, ← hy10]; iapply (bytesQ_append bs' [0] (y 10)).2; iframe HB
@@ -681,7 +681,7 @@ theorem mt_open {x f : Nat → BitVec 64} {pm : Perm} {ob fn : List Byte} {fd0 a
       $$ HC [] HΦ1 Hs [Hos HSt He HA HH Hbn Hd Hsd]
     · rw [h524]; iexact HS
     · unfold rtW; iframe
-  iapply mt_comp hsp hsl (x := x5) (os := os4) h50 h52 h53 (by rw [h58]; exact hn) hfn hob hsk4.2
+  iapply mt_comp hsp hsl (x := x5) (os := os4) h50 h52 h53 (by rw [h58]; exact hn) hfn (by rw [h524]; exact ha) hob hsk4.2
     $$ HV HP HC HΦ HE [] HO Hvs [HF] [Hos HSt He HA HH Hbn Hd Hsd] HG Hcp HJ Hcd Hs K
   · rw [h524]; iexact HS
   · rw [h59, ← hq10]; iexact HF
