@@ -341,31 +341,46 @@ def foldClosed (e : Lean.Expr) : MetaM Lean.Expr := do
       return .done (mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit w) (mkNatLit n))
     return .continue)
 
-/-- Normalise `e` with the `twalk_norm` simp set and fold closed subterms,
-alternately, to a fixpoint (folding exposes new rewrites). -/
-def simpNorm (g : MVarId) (e : Lean.Expr) (rounds : Nat := 4) : TacticM Simp.Result := do
+/-- Per-walk state: the `twalk_norm` simp context, elaborated once, and a memo
+of `simpNorm` results.  Field subterms recur at every step of a walk, so
+without the memo each step re-simplified the same already-normal terms. -/
+structure WCache where
+  ctx : Simp.Context
+  simprocs : Simp.SimprocsArray
+  memo : IO.Ref (Std.HashMap Lean.Expr Simp.Result)
+
+def WCache.mk' (g : MVarId) : TacticM WCache := do
   let saved ← getGoals
   setGoals [g]
   try
     let stx ← liftMacroM <| expandMacros (← `(tactic| twalk_norm))
     let { ctx, simprocs, .. } ← mkSimpContext stx (eraseLocal := false)
-    let mut cur := e
-    let mut pf : Option Lean.Expr := none
-    for _ in [0:rounds] do
-      let r := (← simp cur ctx simprocs).1
-      let e' ← foldClosed r.expr
-      if e' == cur then break
-      -- `foldClosed` is definitional, so `r`'s proof also proves `cur = e'`
-      let step ← match r.proof? with
-        | some p => mkExpectedTypeHint p (← mkEq cur e')
-        | none => mkExpectedTypeHint (← mkEqRefl cur) (← mkEq cur e')
-      pf ← match pf with
-        | none => pure (some step)
-        | some p => pure (some (← mkEqTrans p step))
-      cur := e'
-    return { expr := cur, proof? := pf }
+    return { ctx, simprocs, memo := ← IO.mkRef {} }
   finally
     setGoals saved
+
+/-- Normalise `e` with the `twalk_norm` simp set and fold closed subterms,
+alternately, to a fixpoint (folding exposes new rewrites).  Memoised: the
+result depends on `e` alone (no hypotheses are used). -/
+def simpNorm (wc : WCache) (e : Lean.Expr) (rounds : Nat := 4) : TacticM Simp.Result := do
+  if let some r := (← wc.memo.get)[e]? then return r
+  let mut cur := e
+  let mut pf : Option Lean.Expr := none
+  for _ in [0:rounds] do
+    let r := (← simp cur wc.ctx wc.simprocs).1
+    let e' ← foldClosed r.expr
+    if e' == cur then break
+    -- `foldClosed` is definitional, so `r`'s proof also proves `cur = e'`
+    let step ← match r.proof? with
+      | some p => mkExpectedTypeHint p (← mkEq cur e')
+      | none => mkExpectedTypeHint (← mkEqRefl cur) (← mkEq cur e')
+    pf ← match pf with
+      | none => pure (some step)
+      | some p => pure (some (← mkEqTrans p step))
+    cur := e'
+  let r : Simp.Result := { expr := cur, proof? := pf }
+  wc.memo.modify (·.insert e r)
+  return r
 
 /-- Decide condition `c` with the discharger: `(true, h : c)` or `(false, h : ¬c)`.
 With `diagnose`, failure is an error explaining both attempts. -/
@@ -408,9 +423,24 @@ def tfinArgs (t : Lean.Expr) : MetaM (Array Lean.Expr) := do
 def mkTFin (a : Array Lean.Expr) (m : Lean.Expr) : Lean.Expr :=
   mkAppN (mkConst ``TFin) #[a[0]!, a[1]!, a[2]!, a[3]!, a[4]!, m]
 
-/-- Rewrite the goal with `h : lhs = rhs`. -/
+/-- Rewrite the goal with `h : lhs = rhs`.  The goal is a whole Sail program,
+so `MVarId.rewrite` (`kabstract` by `isDefEq` at every subterm, then a motive
+type check) cost ~0.2 s a call; `lhs` always occurs syntactically here, so it
+is abstracted by a cached `Expr.replace` and the motive is left to the kernel.
+Falls back to `rewrite` when `lhs` does not occur verbatim. -/
 def rewriteGoal (g : MVarId) (h : Lean.Expr) : MetaM MVarId := do
-  let r ← g.rewrite (← g.getType) h
+  let tgt ← instantiateMVars (← g.getType)
+  if let some (α, l, r) := (← instantiateMVars (← inferType h)).eq? then
+    let u ← getLevel α
+    let m? ← withLocalDeclD `x α fun x => do
+      let body := tgt.replace fun t => if t == l then some x else none
+      if body == tgt then return none
+      return some (← mkLambdaFVars #[x] body)
+    if let some m := m? then
+      let eNew := m.bindingBody!.instantiate1 r
+      let pf := mkApp6 (mkConst ``congrArg [u, levelOne]) α (mkSort levelZero) l r m h
+      return ← g.replaceTargetEq eNew pf
+  let r ← g.rewrite tgt h
   g.replaceTargetEq r.eNew r.eqProof
 
 /-- Heads of instruction-field expressions produced by the decoder (by last name
@@ -422,7 +452,7 @@ def fieldHeads : List String :=
 /-- Normalise the instruction-field subterms of the goal (maximal closed terms with
 free variables headed by a field operation), so that the decoded fields do not
 stay as large expressions over the instruction word. -/
-def normFields (g : MVarId) : TacticM MVarId := g.withContext do
+def normFields (wc : WCache) (g : MVarId) : TacticM MVarId := g.withContext do
   let tgt ← instantiateMVars (← g.getType)
   let cands : IO.Ref (Array Lean.Expr) ← IO.mkRef #[]
   let seen : IO.Ref (Std.HashSet Lean.Expr) ← IO.mkRef {}
@@ -445,7 +475,7 @@ def normFields (g : MVarId) : TacticM MVarId := g.withContext do
   let mut g := g
   let tr := twalk.trace.get (← getOptions)
   for c in (← cands.get) do
-    let r ← simpNorm g c
+    let r ← simpNorm wc c
     if r.expr == c then continue
     let some h := r.proof? | continue
     try g ← rewriteGoal g h
@@ -455,9 +485,9 @@ def normFields (g : MVarId) : TacticM MVarId := g.withContext do
   return g
 
 /-- Normalise a split hypothesis; `none` if it turned out to be `False`. -/
-def normHyp (g : MVarId) (h : FVarId) : TacticM (Option MVarId) := g.withContext do
+def normHyp (wc : WCache) (g : MVarId) (h : FVarId) : TacticM (Option MVarId) := g.withContext do
   let t ← instantiateMVars (← h.getType)
-  let r ← simpNorm g t
+  let r ← simpNorm wc t
   if r.expr == t then return some g
   match ← applySimpResultToLocalDecl g h r (mayCloseGoal := true) with
   | none => return none
@@ -466,7 +496,7 @@ def normHyp (g : MVarId) (h : FVarId) : TacticM (Option MVarId) := g.withContext
 /-- After rewriting with a new hypothesis `h`: if it is `x = lit` for a
 variable `x`, substitute and re-normalise earlier splits (pruning contradictions);
 otherwise normalise `h`.  `none` if the branch is infeasible. -/
-def substNorm (g : MVarId) (h : FVarId) : TacticM (Option MVarId) := do
+def substNorm (wc : WCache) (g : MVarId) (h : FVarId) : TacticM (Option MVarId) := do
   let substed ← try
       let g' ← Lean.Meta.subst g h
       pure (some g')
@@ -477,22 +507,22 @@ def substNorm (g : MVarId) (h : FVarId) : TacticM (Option MVarId) := do
     for ld in (← g'.getDecl).lctx do
       if ld.isImplementationDetail || !(`hsplit).isPrefixOf ld.userName then continue
       let some c' := cur | break
-      cur ← normHyp c' ld.fvarId
+      cur ← normHyp wc c' ld.fvarId
     return cur
-  | none => normHyp g h
+  | none => normHyp wc g h
 
 /-- Split `g` on `c`; `pos`/`neg` rewrite the goal with the new hypothesis. -/
-def splitOn (g : MVarId) (c : Lean.Expr) (pos neg : MVarId → Lean.Expr → MetaM MVarId) :
+def splitOn (wc : WCache) (g : MVarId) (c : Lean.Expr) (pos neg : MVarId → Lean.Expr → MetaM MVarId) :
     TacticM (List MVarId) := do
   let s ← g.byCases c `hsplit
   let mut out := []
   for (sg, f) in [(s.1, pos), (s.2, neg)] do
     let g' ← sg.mvarId.withContext do f sg.mvarId (mkFVar sg.fvarId)
-    if let some g'' ← substNorm g' sg.fvarId then out := out ++ [g'']
+    if let some g'' ← substNorm wc g' sg.fvarId then out := out ++ [g'']
   return out
 
 /-- Use a decided condition `h : c`; a variable equation is substituted. -/
-def useDecided (g : MVarId) (c h : Lean.Expr) (mk : MVarId → Lean.Expr → MetaM MVarId) :
+def useDecided (wc : WCache) (g : MVarId) (c h : Lean.Expr) (mk : MVarId → Lean.Expr → MetaM MVarId) :
     TacticM (List MVarId) := do
   let isVarEq := match c.eq? with
     | some (_, l, r) => l.isFVar || r.isFVar
@@ -500,13 +530,13 @@ def useDecided (g : MVarId) (c h : Lean.Expr) (mk : MVarId → Lean.Expr → Met
   unless isVarEq do return [← mk g h]
   let (fv, g1) ← g.note `hsplit h
   let g2 ← g1.withContext do mk g1 (mkFVar fv)
-  match ← substNorm g2 fv with
+  match ← substNorm wc g2 fv with
   | some g3 => return [g3]
   | none => return []
 
 /-- Resolve a stop: decide it with the discharger and rewrite the goal; if
 neither polarity is provable and `twalk.split` is on, case split. -/
-def resolveStop (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (s : Stop) :
+def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (s : Stop) :
     TacticM (List MVarId) := g.withContext do
   let split := twalk.split.get (← getOptions)
   match s with
@@ -518,9 +548,9 @@ def resolveStop (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (s
         else (if b then ``dif_pos else ``dif_neg)
       rewriteGoal g (← mkAppOptM lem #[c, a[2]!, h, a[0]!, a[3]!, a[4]!])
     match ← decideCond disch c (diagnose := !split) with
-    | some (true, h) => useDecided g c h (mk true)
+    | some (true, h) => useDecided wc g c h (mk true)
     | some (false, h) => return [← mk false g h]
-    | none => splitOn g c (mk true) (mk false)
+    | none => splitOn wc g c (mk true) (mk false)
   | .disc d =>
     if isApp d ``Decidable.decide && d.getAppNumArgs == 2 then
       let c := d.getArg! 0
@@ -529,9 +559,9 @@ def resolveStop (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (s
           else mkAppOptM ``decide_eq_false #[c, d.getArg! 1, h])
       match ← decideCond disch c (diagnose := !split) with
       | some (b, h) => return [← mk b g h]
-      | none => splitOn g c (mk true) (mk false)
+      | none => splitOn wc g c (mk true) (mk false)
     else if !(← whnfR (← inferType d)).isConstOf ``Bool then
-      let rn ← simpNorm g d
+      let rn ← simpNorm wc d
       if rn.expr != d then
         if let some h := rn.proof? then return [← rewriteGoal g h]
       let r ← simpRw disch g d
@@ -545,12 +575,12 @@ def resolveStop (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (s
       let ff ← mkEq d (mkConst ``Bool.false)
       if let some h ← discharge disch ff then return [← rewriteGoal g h]
       unless split do throwError "twalk: cannot decide Bool{indentExpr d}"
-      splitOn g tt (fun g h => rewriteGoal g h)
+      splitOn wc g tt (fun g h => rewriteGoal g h)
         (fun g h => do rewriteGoal g (← mkAppM ``eq_false_of_ne_true #[h]))
 
 /-- One step on the main goal: `.inl g'` to continue, `.inr g'` at the `pure`
 leaf (`g'` is then `Q x f orc []`). -/
-def step (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM (List (MVarId ⊕ MVarId)) := g.withContext do
+def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM (List (MVarId ⊕ MVarId)) := g.withContext do
   let tgt ← instantiateMVars (← g.getType)
   let a ← tfinArgs tgt
   let X := a[0]!; let Q := a[1]!; let orc := a[2]!; let ans := a[3]!; let f := a[4]!
@@ -558,9 +588,9 @@ def step (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM
   let (m, stop) ← hnfHead a[5]!
   if let some s := stop then
     let g' ← replace m
-    let g2 ← normFields g'
+    let g2 ← normFields wc g'
     if g2 != g' then return [.inl g2]
-    return (← resolveStop disch g' s).map .inl
+    return (← resolveStop wc disch g' s).map .inl
   let fn := m.getAppFn
   if fn.isConstOf ``FreeM.pure then
     let x := m.appArg!
@@ -685,9 +715,9 @@ def step (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM
     let m1 ← mkAppM ``FreeM.bind #[x, k]
     if let some s := stop then
       let g' ← replace m1
-      let g2 ← normFields g'
+      let g2 ← normFields wc g'
       if g2 != g' then return [.inl g2]
-      return (← resolveStop disch g' s).map .inl
+      return (← resolveStop wc disch g' s).map .inl
     let xf := x.getAppFn
     if xf.isConstOf ``FreeM.pure then return [.inl (← replace (k.beta #[x.appArg!]))]
     if xf.isConstOf ``FreeM.impure then
@@ -756,6 +786,7 @@ open Lean Elab Tactic in
     else pure ⟨stx[1][3]⟩
   let limit := if stx[2].getNumArgs == 0 then 1000000 else stx[2][0].isNatLit?.getD 1000000
   let mut work := [← getMainGoal]
+  let wc ← JuicySteak.Proc.TWalk.WCache.mk' (← getMainGoal)
   let mut leaves : Array MVarId := #[]
   let mut n := 0
   let tr := twalk.trace.get (← getOptions)
@@ -768,7 +799,7 @@ open Lean Elab Tactic in
         let p := t.getAppArgs.back!
         pure s!"{p.getAppFn.constName?.getD `_}"
       JuicySteak.Proc.TWalk.traceLine s!"[twalk {n}] {m}"
-    let r ← JuicySteak.Proc.TWalk.step disch g
+    let r ← JuicySteak.Proc.TWalk.step wc disch g
     if tr then JuicySteak.Proc.TWalk.traceLine s!"[twalk {n}] {(← IO.monoMsNow) - t0}ms"
     let mut next := []
     for x in r do
