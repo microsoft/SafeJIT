@@ -84,10 +84,10 @@ def bstr (s : String) : List Byte := s.toList.map fun ch => BitVec.ofNat 8 ch.to
 
 theorem tyName_at (j : Nat) (s : String) (h : (∀ i < (bstr s).length + 1,
       (bstr s ++ [0])[i]? = some (postText.getD (j + i) 0)) ∧ 0 ∉ bstr s ∧ 37 ∉ bstr s ∧
-      j + (bstr s).length + 1 ≤ 18560) : TyName (0x4000e074#64 + BitVec.ofNat 64 j) :=
+      j + (bstr s).length + 1 ≤ 18560) : TyName (&_etext#64 + BitVec.ofNat 64 j) :=
   ⟨bstr s, ⟨j, rfl, h.2.2.2, h.1, h.2.1⟩, h.2.2.1⟩
 
-def typeNameAddr : Addr := 0x40008df4#64
+def typeNameAddr : Addr := &type_name#64
 
 theorem type_name_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost)
     (hx0 : x 0 = 0) (hH : HeapOk μ c e G) (hv : ValOk G (x 10))
@@ -131,7 +131,7 @@ theorem type_name_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
 
 /-! ## `rt_truthy` -/
 
-def rtTruthyAddr : Addr := 0x40009330#64
+def rtTruthyAddr : Addr := &rt_truthy#64
 
 theorem rt_truthy_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost)
     (hx0 : x 0 = 0) (hH : HeapOk μ c e G) (hv : ValOk G (x 10))
@@ -187,12 +187,12 @@ theorem rt_truthy_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
 
 /-! ## `rt_get_length` -/
 
-def rtGetLengthAddr : Addr := 0x40009ec8#64
+def rtGetLengthAddr : Addr := &rt_get_length#64
 
 def lenErrPre : List Byte := bstr "TypeError: Cannot read properties of "
 def lenErrPost : List Byte := bstr " (reading 'length')"
 
-theorem lenErr_ro : RoStr (0x4000e074#64 + BitVec.ofNat 64 0xcf4) (lenErrPre ++ 37 :: 115 :: lenErrPost) :=
+theorem lenErr_ro : RoStr (&_etext#64 + BitVec.ofNat 64 0xcf4) (lenErrPre ++ 37 :: 115 :: lenErrPost) :=
   ⟨0xcf4, rfl, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem lenErr_pre : 37 ∉ lenErrPre := by decide +kernel
@@ -212,9 +212,9 @@ theorem undef_ok (G : Ghost) : ValOk G 18445055223849287683#64 :=
 theorem len_err (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hW : World μ os c e) (hH : HeapOk μ c e G)
     (hsp : SpOk 1376 (x 2)) (hv : ValOk G (x 10)) :
-    Wp n ⟨0x40009f2c#64, x, f, μ, os⟩ := by
+    Wp n ⟨&rt_get_length+0x64#64, x, f, μ, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hW.data
   unfold dataLo dataLen at hD'
   wp_step; wps hD'; wp_step
@@ -223,7 +223,7 @@ theorem len_err (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
   have hF1 : Frame μ μ1 (InR (x 2 - 16) 16) := by stack_frame
   have hW1 : World μ1 os c e := hW.stack (d := 16) (hsp.mono (by omega)) hF1 hK1
   have hH1 : HeapOk μ1 c e G := hH.frame hF1 (fun a ha => by
-    right; unfold InR at ha; rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega)
+    right; unfold InR at ha; rw [show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega)
     (fun a h1 h2 => .inr ⟨h1, h2⟩)
   apply type_name_spec n _ f μ1 os c e G (by reg_simp; exact hx0) hH1 (by reg_simp; exact hv)
   intro x' hc hT
@@ -236,7 +236,7 @@ theorem len_err (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
   rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
   pc_simp
   wp_step; wp_step; wp_step; wp_step
-  have ea : (0x4000e074#64 + BitVec.ofNat 64 0xcf4) = 1073802600#64 := by decide
+  have ea : (&_etext#64 + BitVec.ofNat 64 0xcf4) = 1073802600#64 := by decide
   rw [ea] at hB hR
   refine js_error_spec n _ f μ1 os c e (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW1
     (by reg_simp; rwa [show x 2 + 18446744073709551600#64 = x 2 - 16#64 by bv_omega]) _ (lenErrPre.length + (max cs.length 6 + lenErrPost.length))

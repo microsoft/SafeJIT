@@ -14,13 +14,13 @@ theorem RoStr.err {a : Addr} {s : List Byte} (h : RoStr a s) {μ : Mem} (ht : te
     {sp : Addr} (hsp : SpOk 1360 sp) : ErrStr μ sp a s := by
   obtain ⟨j, rfl, hj, hd, h0⟩ := h
   have hst := rodata_cstring ht j s hj hd h0
-  have hr : DataRange (0x4000e074#64 + BitVec.ofNat 64 j) (s.length + 1) := by
+  have hr : DataRange (&_etext#64 + BitVec.ofNat 64 j) (s.length + 1) := by
     unfold DataRange; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hb := hr; unfold DataRange at hb
-  have hlo : 0x4000e074 ≤ (0x4000e074#64 + BitVec.ofNat 64 j).toNat ∧
-      (0x4000e074#64 + BitVec.ofNat 64 j).toNat + s.length + 1 ≤ 0x4000e074 + 18560 := by
+  have hlo : &_etext ≤ (&_etext#64 + BitVec.ofNat 64 j).toNat ∧
+      (&_etext#64 + BitVec.ofNat 64 j).toNat + s.length + 1 ≤ &_etext + 18560 := by
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   refine ⟨cstring_Bytes hst hr, ⟨hr, hst.1, ⟨?_, ?_, fun h => absurd rfl h, fun _ => ?_⟩, ?_⟩, h0⟩
   all_goals simp only [AboveSp, Disj, errSink, eStatic]

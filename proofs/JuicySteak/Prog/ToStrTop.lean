@@ -15,11 +15,11 @@ theorem ts_entry (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e :
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (hW : World μ os c e) (hH : HeapOk μ c e G) (hv : ValOk G (x 10))
     (harr : ∀ y g ν os1, TsSt x f μ os c e G D y g ν os1 → y 8 = x 10 &&& ptrMask →
-      G.ty (y 8) = some .arr → y 0 = 0 → y 3 = gpAddr → Wp n ⟨0x40008550#64, y, g, ν, os1⟩)
+      G.ty (y 8) = some .arr → y 0 = 0 → y 3 = gpAddr → Wp n ⟨&to_string+0x88#64, y, g, ν, os1⟩)
     (k : TsK n x f μ os c e G D) :
     Wp n ⟨toStringAddr, x, f, μ, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hW.data
   unfold dataLo dataLen at hD'
   unfold toStringAddr
@@ -41,7 +41,7 @@ theorem ts_entry (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e :
     s2 := by rw [e256]; simp only [ν1]; mem_simp hD'
     W := hW.stack (d := 256) (hsp.mono (by omega)) hF1 hK1
     H := hH.frame hF1 (fun a ha => by
-      right; unfold InR at ha; rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega)
+      right; unfold InR at ha; rw [show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega)
       (fun a h1 h2 => .inr ⟨h1, h2⟩)
     F := hF1.mono fun a h => .inl (.inl (by unfold InR at *; bv_omega))
     fs := rfl

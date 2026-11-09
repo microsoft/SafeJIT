@@ -14,7 +14,7 @@ namespace JuicySteak.Image
 open JuicySteak.Proc Mem
 
 
-def syscallAddr : Addr := 0x4000de38#64
+def syscallAddr : Addr := &__syscall#64
 
 theorem syscall_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hok : ∃ o, sysStep (x 10) (args6 (x 11) (x 12) (x 13) (x 14) (x 15) (x 16)) μ os o)
@@ -30,8 +30,8 @@ theorem syscall_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     wp_step
     exact (k r μ' os' h).2 _ (by clobbers) (by simp [updX])
 
-def syscallRetAddr : Addr := 0x4000de5c#64
-def errnoAddr : Addr := 0x4001e320#64
+def syscallRetAddr : Addr := &__syscall_ret#64
+def errnoAddr : Addr := &errno#64
 
 /-- `__syscall_ret` reports a kernel error `r ∈ [-4095, -1]`. -/
 def sysFailed (r : BitVec 64) : Prop := r + 4095#64 ≤ 4094#64
@@ -117,11 +117,11 @@ macro "sys_tail" : tactic => `(tactic| (
   refine ⟨hl, ?_⟩
   sys_errno))
 
-def mmapAddr : Addr := 0x4000de88#64
-def munmapAddr : Addr := 0x4000debc#64
-def mprotectAddr : Addr := 0x4000df04#64
-def clockGettimeAddr : Addr := 0x4000df48#64
-def flushIcacheAddr : Addr := 0x4000df90#64
+def mmapAddr : Addr := &mmap#64
+def munmapAddr : Addr := &munmap#64
+def mprotectAddr : Addr := &mprotect#64
+def clockGettimeAddr : Addr := &clock_gettime#64
+def flushIcacheAddr : Addr := &__riscv_flush_icache#64
 
 /-- `mmap(a0, …, a5)`. -/
 theorem mmap_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)

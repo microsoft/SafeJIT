@@ -107,7 +107,7 @@ theorem lex_pcm {y g : Nat → BitVec 64} {o n : Nat} {ln : BitVec 32}
     (h19 : y 19 = ln.signExtend 64) (h22 : y 22 = BitVec.ofNat 64 n) (h13 : y 13 = 0)
     (hn : o + n ≤ bs.length) :
     ⊢ textCode -∗ lexK x f Φ fa src bs -∗ lxFrP x -∗ tokZ (x 10) -∗ cpVarsF fa -∗ rtWorld -∗
-      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨0x400008d8#64, y, g⟩) {{ Φ }} := by
+      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨&lex+0x37c#64, y, g⟩) {{ Φ }} := by
   have h2 := hy.2.1
   have h8 := hy.2.2.1
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
@@ -150,7 +150,7 @@ set_option maxHeartbeats 8000000 in
 /-- `4000096c`: no punctuator matches, `syntax_error("unexpected character '%c'", s4)`. -/
 theorem lex_pce {y g : Nat → BitVec 64} (hy : LxQ x y) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ lxFrP x -∗ cpVarsF fa -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x4000096c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0x410#64, y, g⟩) {{ Φ }} := by
   have h2 := hy.2.1
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy.1 3 (by decide)).trans hgp
@@ -170,8 +170,8 @@ theorem lex_pce {y g : Nat → BitVec 64} (hy : LxQ x y) :
     (by rw [← hv]; sl_simp; rw [h2]; bv_omega) (by rw [← hv]; sl_simp; rw [h2]; bv_omega) hpm
     (by decide +kernel) (by decide) (uc_fmt _ (by simp)) $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [← hv]; sl_simp; rw [h2, show x 2 - 96 - 1440 = x 2 - 1536 by bv_omega]; iexact Hs
-  · rw [show v 10 = 0x4000e074#64 + BitVec.ofNat 64 60 by rw [← hv]; sl_simp; try rfl]
-    rw [show (0x4000e074#64 + BitVec.ofNat 64 60 : BitVec 64) = 1073799344#64 by decide] at *
+  · rw [show v 10 = &_etext#64 + BitVec.ofNat 64 60 by rw [← hv]; sl_simp; try rfl]
+    rw [show (&_etext#64 + BitVec.ofNat 64 60 : BitVec 64) = 1073799344#64 by decide] at *
     iexact HM
   · simp only [strsAt]; iempintro
 
@@ -181,10 +181,10 @@ set_option maxHeartbeats 16000000 in
 theorem lex_pcl {o : Nat} {ln : BitVec 32} (ho : o ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       ∀ i y g, ⌜LxQ x y ∧ FAgS f g ∧ y 18 = src + BitVec.ofNat 64 o ∧ y 19 = ln.signExtend 64 ∧
-        y 21 = 0x4000f5d8#64 + BitVec.ofNat 64 (8 * (i + 1)) ∧
+        y 21 = &puncts#64 + BitVec.ofNat 64 (8 * (i + 1)) ∧
         y 22 = BitVec.ofNat 64 (pcS i).length ∧ y 23 = pcW i ∧ i < 48⌝ -∗
       lexK x f Φ fa src bs -∗ lxFrP x -∗ tokZ (x 10) -∗ cpVarsF fa -∗ rtWorld -∗
-      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨0x400008c0#64, y, g⟩) {{ Φ }} := by
+      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨&lex+0x364#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hb
   ihave #HR := cCtx_rt $$ HC
   ihave #HI := rtCtx_ro $$ HR
@@ -213,11 +213,11 @@ theorem lex_pcl {o : Nat} {ln : BitVec 32} (ho : o ≤ bs.length) :
   have zk : ∀ r, r ∉ cmpRegs → x' r = y r → True := fun _ _ _ => trivial
   have x18 : x' 18 = src + BitVec.ofNat 64 o := by rw [hcz 18 (by decide), ← hz]; sl_simp; exact h18
   have x19 : x' 19 = ln.signExtend 64 := by rw [hcz 19 (by decide), ← hz]; sl_simp; exact h19
-  have x21 : x' 21 = 0x4000f5d8#64 + BitVec.ofNat 64 (8 * (i + 1)) := by
+  have x21 : x' 21 = &puncts#64 + BitVec.ofNat 64 (8 * (i + 1)) := by
     rw [hcz 21 (by decide), ← hz]; sl_simp; exact h21
   have x22 : x' 22 = BitVec.ofNat 64 (pcS i).length := by rw [hcz 22 (by decide), ← hz]; sl_simp; exact h22
   have x0' : x' 0 = 0 := (hx'.1 0 (by decide)).trans hx0
-  rw [show z 1 &&& ~~~1#64 = 0x400008d0#64 by rw [← hz]; sl_simp; try rfl]
+  rw [show z 1 &&& ~~~1#64 = &lex+0x374#64 by rw [← hz]; sl_simp; try rfl]
   sl_step Hc
   sl_step Hc
   sl_cases hnz
@@ -243,7 +243,7 @@ theorem lex_pcl {o : Nat} {ln : BitVec 32} (ho : o ≤ bs.length) :
     iapply strlen_spec u g .discard pm hpm (pcS (i + 1)) hu0 Φ $$ Hc [] [-]
     · rw [show u 10 = pcW (i + 1) by rw [← hu]; try sl_simp]; iexact HP'
     iintro - %x3 %⟨hc3, h310⟩
-    rw [show u 1 &&& ~~~1#64 = 0x400008bc#64 by rw [← hu]; sl_simp; try rfl]
+    rw [show u 1 &&& ~~~1#64 = &lex+0x360#64 by rw [← hu]; sl_simp; try rfl]
     sl_step Hc
     sl_regs w hw
     have hli' := (pc_strs (i + 1) hi').2.2.2.2.2
@@ -272,7 +272,7 @@ theorem lex_punct {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     (hy : LxR x y) (hg : FAgS f g) (h18 : y 18 = src + BitVec.ofNat 64 o)
     (h19 : y 19 = ln.signExtend 64) (ho : o ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ lxP x f Φ fa src bs -∗
-      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨0x40000884#64, y, g⟩) {{ Φ }} := by
+      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨&lex+0x328#64, y, g⟩) {{ Φ }} := by
   have h2 := hy.2.1
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #HC #HΦ #Hb ⟨K, ⟨Hs, H6, S20, S19, S18, S9, S8, S1⟩, HT, HV, HW⟩ HL

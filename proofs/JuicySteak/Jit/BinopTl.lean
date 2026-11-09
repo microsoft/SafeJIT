@@ -39,7 +39,7 @@ theorem gb_jtp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os (x 10) fp dq (y 2) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (jumpToPc tgt) i s).2 Φ -∗
-      WP (AExpr.run ⟨0x40006174#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x2ec#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW Fr K
   unfold gbW gbFr jCore
   icases HW with ⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HG, HT⟩, HX, Hfn⟩
@@ -144,7 +144,7 @@ theorem gb_boxInt {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i s).2 Φ -∗
-      WP (AExpr.run ⟨0x4000622c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x3a4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   rw [exec_boxInt_st]
   sl_step Hc
@@ -199,7 +199,7 @@ theorem gb_boxBool {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (storeStack 13 (k : Int) 3) i (exec (put 0x136e6b3#32) i s).2).2 Φ -∗
-      WP (AExpr.run ⟨0x400062e0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x458#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -228,7 +228,7 @@ theorem gb_putBool {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (storeStack 13 (k : Int) 3) i
         (exec (put 0x136e6b3#32) i (exec (put w) i s).2).2).2 Φ -∗
-      WP (AExpr.run ⟨0x400062d8#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x450#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -252,7 +252,7 @@ theorem gb_br {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
     (hl : s.buf.length + 2 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (jumpToPc tgt) i (exec (put w) i s).2).2 Φ -∗
-      WP (AExpr.run ⟨0x40006168#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x2e0#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW Fr K
   sl_step Hc
   sl_step Hc
@@ -287,7 +287,7 @@ theorem gb_ovf {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i
         (exec (deoptIf 1 12 13) i s).2).2 Φ -∗
-      WP (AExpr.run ⟨0x40006218#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x390#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -311,9 +311,9 @@ set_option maxHeartbeats 8000000 in
 /-- The one-instruction integer operations (`AND`/`OR`/`XOR`/`SLLW`/`SRAW`): put, then box. -/
 theorem gb_op1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
     {fp : Addr} {dq : DFrac} {k : Nat} {bop : Int} {tgt : Nat} {pc : Addr} {w : W} (h : GbR x y k bop tgt)
-    (hpc : (pc = 0x400063b8#64 ∧ w = 0xb576b3#32) ∨ (pc = 0x4000656c#64 ∧ w = 0xb566b3#32) ∨
-      (pc = 0x40006558#64 ∧ w = 0xb546b3#32) ∨ (pc = 0x40006580#64 ∧ w = 0xb516bb#32) ∨
-      (pc = 0x400063a4#64 ∧ w = 0x40b556bb#32))
+    (hpc : (pc = &gen_binop+0x530#64 ∧ w = 0xb576b3#32) ∨ (pc = &gen_binop+0x6e4#64 ∧ w = 0xb566b3#32) ∨
+      (pc = &gen_binop+0x6d0#64 ∧ w = 0xb546b3#32) ∨ (pc = &gen_binop+0x6f8#64 ∧ w = 0xb516bb#32) ∨
+      (pc = &gen_binop+0x51c#64 ∧ w = 0x40b556bb#32))
     (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true) (hj : (x 10).toNat % 8 = 0) (hfp : fp.toNat % 8 = 0)
     (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 11 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
@@ -344,8 +344,8 @@ set_option maxHeartbeats 8000000 in
 /-- `ADD`/`SUB`: two puts, then the overflow guard. -/
 theorem gb_op2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
     {fp : Addr} {dq : DFrac} {k : Nat} {bop : Int} {tgt : Nat} {pc : Addr} {w1 w2 : W} (h : GbR x y k bop tgt)
-    (hpc : (pc = 0x40006698#64 ∧ w1 = 0xb50633#32 ∧ w2 = 0xb506bb#32) ∨
-      (pc = 0x400061f8#64 ∧ w1 = 0x40b50633#32 ∧ w2 = 0x40b506bb#32))
+    (hpc : (pc = &gen_binop+0x810#64 ∧ w1 = 0xb50633#32 ∧ w2 = 0xb506bb#32) ∨
+      (pc = &gen_binop+0x370#64 ∧ w1 = 0x40b50633#32 ∧ w2 = 0x40b506bb#32))
     (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true) (hj : (x 10).toNat % 8 = 0) (hfp : fp.toNat % 8 = 0)
     (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 13 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
@@ -396,7 +396,7 @@ theorem gb_ushr {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i
         (exec (deoptIf 4 13 0) i (exec (put 0xb556bb#32) i s).2).2).2 Φ -∗
-      WP (AExpr.run ⟨0x40006530#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x6a8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc

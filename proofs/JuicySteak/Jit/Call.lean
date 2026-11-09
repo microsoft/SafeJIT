@@ -21,8 +21,8 @@ theorem rt_call_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
       (∀ y, ⌜y 0 = 0 ∧ y 10 = c ∧ y 11 = a + BitVec.ofNat 64 (8 * (k + 1)) ∧
           ∀ j, j ≠ 10 → j ≠ 11 → j ≠ 14 → j ≠ 15 → y j = x j⌝ -∗
         ptsN (fr + 8) (.own 1) rwPerm 8 a -∗ ptsN (a + BitVec.ofNat 64 (8 * k)) (.own 1) rwPerm 8 c -∗
-        WP (AExpr.run ⟨0x40004654#64, y, f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400050e4#64, x, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&vm_call#64, y, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&rt_call#64, x, f⟩) {{ Φ }} := by
   have e3 : x 11 <<< 3#6 = BitVec.ofNat 64 (8 * k) := by
     rw [hk, show (3#6 : BitVec 6) = BitVec.ofInt 6 3 from rfl, JuicySteak.Jit.shl3_ofNat, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (by omega)]
@@ -291,7 +291,7 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
     (fun y h0 h3 h16 hsl h10 h11 h12 => by
       unfold VC
       iintro #HC #HΦ ⟨#HV, F8, Hc0, #Hok, #Hro, Ha, Hsl, HW⟩ Hl K
-      rw [show helperFn H_CALL = 0x400050e4#64 by decide]
+      rw [show helperFn H_CALL = &rt_call#64 by decide]
       iapply (rt_call_spec (x := y) (fr := ε.fr) (a := ε.a) (c := c) (k := ls.length + st.length) h0
         (h10.trans hx10) (h11.trans hx11) hfr8 ha8 (by omega)) $$ HC F8 Hc0
       iintro %y2 %hy2 F8 Hc0

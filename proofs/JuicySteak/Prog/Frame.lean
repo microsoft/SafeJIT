@@ -10,9 +10,9 @@ open JuicySteak.Proc Mem
 
 /-- The read-write image segment `[dataLo, dataLo + dataLen)`: data, bss and the
 static stack `[stackLo, stackTop)`. -/
-def dataLo : Addr := 0x40013000#64
+def dataLo : Addr := &op_names#64
 def dataLen : Nat := 0x401dec0
-def stackLo : Addr := 0x40030ec0#64
+def stackLo : Addr := &__libc_stack#64
 
 /-- The caller-saved registers `t0-t2`, `a0-a7`, `t3-t6`. -/
 def callerSaved : List Nat := [5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 28, 29, 30, 31]

@@ -1,3 +1,4 @@
+import JuicySteak.Symbols
 import JuicySteak.Sep.Bytecode
 
 /-!
@@ -92,8 +93,8 @@ def V_TRUE : BitVec 64 := 0xFFFA000000000001
 def OBJ_ARRAY : Int := 1
 
 /-- The addresses of `helpers` (`.rodata`) and `vm_globals` (`.bss`) in `juicy`. -/
-def helpersAddr : BitVec 64 := 0x4000fd88
-def globalsAddr : BitVec 64 := 0x40026330
+def helpersAddr : BitVec 64 := &helpers
+def globalsAddr : BitVec 64 := &vm_globals
 
 /-- Indices into `helpers`. -/
 def H_BINOP := 0

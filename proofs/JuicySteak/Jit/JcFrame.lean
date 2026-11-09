@@ -21,7 +21,7 @@ structure JcB (x y : Nat → BitVec 64) (S fp : Addr) (pc : Nat) : Prop where
   r8 : y 8 = fp
   r9 : y 9 = BitVec.ofNat 64 (4 * pc)
   r19 : y 19 = BitVec.ofNat 64 (2 * pc)
-  r20 : y 20 = 0x4000fa20#64
+  r20 : y 20 = &op_operand_bytes#64
   r21 : y 21 = fbMask
   r22 : y 22 = 41#64
   r25 : y 25 = BitVec.ofNat 64 pc
@@ -144,7 +144,7 @@ def jcW (os : OS) (S fp fbp : Addr) (fb : List Byte) (s : JS) : IP :=
 abbrev jcK (x f : Nat → BitVec 64) (os : OS) (S fp fbp : Addr) (fb : List Byte) (Φ : Byte → IP)
     (pc op : Nat) (r : Nat × JS) : IP :=
   iprop(∀ y', ⌜JcP x y' S fp pc (pc + opSize op + r.1)⌝ -∗ jcW os S fp fbp fb r.2 -∗
-    WP (AExpr.run ⟨if r.2.guards.length = 0 then 0x40006a28#64 else 0x40006fac#64, y', f⟩) {{ Φ }})
+    WP (AExpr.run ⟨if r.2.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x8e8#64, y', f⟩) {{ Φ }})
 
 set_option maxHeartbeats 8000000 in
 /-- A call of `LDX(j, rd, base, off)`. -/
@@ -157,7 +157,7 @@ theorem w_ldx {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os j fp dq (y 2) s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (LDX rd base off) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000535c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&LDX#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW K
   ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 40 (by omega) $$ HW
   iapply ldx_bin y f os Φ pm s.buf rd base off hy0 hy3 hsp hpm (by rw [h10]; exact hj) hrd hb h11 h12 h13
@@ -175,10 +175,10 @@ theorem w_ldx {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
 set_option maxHeartbeats 8000000 in
 /-- The tail of most cases: go to the stub if the instruction has guards. -/
 theorem jc_tail {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fbp : Addr} {fb : List Byte} {s : JS}
-    {pc : Addr} (hpc : pc = 0x40006f00#64 ∨ pc = 0x4000713c#64 ∨ pc = 0x400071e8#64 ∨ pc = 0x400072d4#64 ∨ pc = 0x400074b4#64 ∨ pc = 0x400075ec#64 ∨ pc = 0x40007610#64 ∨ pc = 0x40007658#64 ∨ pc = 0x400076c8#64 ∨ pc = 0x4000776c#64 ∨ pc = 0x400077e4#64) (hy0 : y 0 = 0) (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
+    {pc : Addr} (hpc : pc = &jit_compile+0x83c#64 ∨ pc = &jit_compile+0xa78#64 ∨ pc = &jit_compile+0xb24#64 ∨ pc = &jit_compile+0xc10#64 ∨ pc = &jit_compile+0xdf0#64 ∨ pc = &jit_compile+0xf28#64 ∨ pc = &jit_compile+0xf4c#64 ∨ pc = &jit_compile+0xf94#64 ∨ pc = &jit_compile+0x1004#64 ∨ pc = &jit_compile+0x10a8#64 ∨ pc = &jit_compile+0x1120#64) (hy0 : y 0 = 0) (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
     ⊢ textCode -∗ jcW os S fp fbp fb s -∗
       (∀ y', ⌜∀ j, j ≠ 15 → y' j = y j⌝ -∗ jcW os S fp fbp fb s -∗
-        WP (AExpr.run ⟨if s.guards.length = 0 then 0x40006a28#64 else 0x40006fac#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x8e8#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨pc, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K
   unfold jcW gbW jCore jGuards
@@ -218,7 +218,7 @@ theorem jc_getg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.GET_GLOBAL (exec (genInsn pc Op.GET_GLOBAL d) i s) -∗
-      WP (AExpr.run ⟨0x40007664#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xfa0#64, y, f⟩) {{ Φ }} := by
   rw [exec_GET_GLOBAL pc d i s (by rw [hfc]; omega), hfc]
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo

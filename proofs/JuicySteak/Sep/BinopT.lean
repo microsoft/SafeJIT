@@ -15,7 +15,7 @@ omit HG in
 /-- Bytes at offset `j` of the read-only data. -/
 theorem roImg_bytes {pm : Perm} (j : Nat) (s : List Byte)
     (h : (postText.drop j).take s.length = s) (hj : j ≤ 18560) :
-    roImg pm ⊢ bytesQ (0x4000e074#64 + BitVec.ofNat 64 j) .discard pm s := by
+    roImg pm ⊢ bytesQ (&_etext#64 + BitVec.ofNat 64 j) .discard pm s := by
   unfold roImg
   refine (bytesQ_split postText j _).1.trans (sep_elim_right.trans ?_)
   rw [postText_length, Nat.min_eq_left hj]
@@ -24,9 +24,9 @@ theorem roImg_bytes {pm : Perm} (j : Nat) (s : List Byte)
 
 /-- `rt_binop`'s jump table at `4000fe20`, indexed by `op - 8`. -/
 def boTgtL : List (BitVec 32) :=
-  [0x400096f0, 0x40009728, 0x40009748, 0x400094d4, 0x40009504, 0x4000952c, 0x40009590,
-   0x400095d0, 0x40009650, 0x40009610, 0x40009694, 0x40009434, 0x40009434, 0x40009434,
-   0x40009434, 0x400094ac, 0x40009768, 0x40009784, 0x400096d4]
+  [&rt_binop+0x304, &rt_binop+0x33c, &rt_binop+0x35c, &rt_binop+0xe8, &rt_binop+0x118, &rt_binop+0x140, &rt_binop+0x1a4,
+   &rt_binop+0x1e4, &rt_binop+0x264, &rt_binop+0x224, &rt_binop+0x2a8, &rt_binop+0x48, &rt_binop+0x48, &rt_binop+0x48,
+   &rt_binop+0x48, &rt_binop+0xc0, &rt_binop+0x37c, &rt_binop+0x398, &rt_binop+0x2e8]
 
 def boTgt (k : Nat) : BitVec 32 := boTgtL.getD k 0
 
@@ -40,16 +40,16 @@ def badBinPre : List Byte :=
 
 omit G HG in
 theorem boTgt_cases : ∀ j < 19, let p := BitVec.signExtend 64 (boTgt j) &&& 18446744073709551614#64;
-    p = 0x400096f0#64 ∨ (p = 0x40009708#64 ∨ p = 0x40009728#64 ∨ p = 0x40009748#64 ∨ p = 0x400094d4#64) ∨
-    p = 0x40009504#64 ∨
-    (p = 0x4000952c#64 ∨ p = 0x40009590#64 ∨ p = 0x400095d0#64 ∨ p = 0x40009610#64 ∨ p = 0x40009650#64) ∨
-    p = 0x40009694#64 ∨ p = 0x40009434#64 ∨
-    (p = 0x400094ac#64 ∨ p = 0x40009768#64 ∨ p = 0x40009784#64 ∨ p = 0x400096d4#64) := by
+    p = &rt_binop+0x304#64 ∨ (p = &rt_binop+0x31c#64 ∨ p = &rt_binop+0x33c#64 ∨ p = &rt_binop+0x35c#64 ∨ p = &rt_binop+0xe8#64) ∨
+    p = &rt_binop+0x118#64 ∨
+    (p = &rt_binop+0x140#64 ∨ p = &rt_binop+0x1a4#64 ∨ p = &rt_binop+0x1e4#64 ∨ p = &rt_binop+0x224#64 ∨ p = &rt_binop+0x264#64) ∨
+    p = &rt_binop+0x2a8#64 ∨ p = &rt_binop+0x48#64 ∨
+    (p = &rt_binop+0xc0#64 ∨ p = &rt_binop+0x37c#64 ∨ p = &rt_binop+0x398#64 ∨ p = &rt_binop+0x2e8#64) := by
   decide +kernel
 
 /-- The jump table's targets for the comparisons. -/
 def CmpT (p : BitVec 64) : Prop :=
-  p = 0x40009434#64 ∨ p = 0x400094ac#64 ∨ p = 0x40009768#64 ∨ p = 0x40009784#64 ∨ p = 0x400096d4#64
+  p = &rt_binop+0x48#64 ∨ p = &rt_binop+0xc0#64 ∨ p = &rt_binop+0x37c#64 ∨ p = &rt_binop+0x398#64 ∨ p = &rt_binop+0x2e8#64
 
 omit G HG in
 theorem boTgt_cmp : ∀ j, 11 ≤ j → j < 19 → CmpT (BitVec.signExtend 64 (boTgt j) &&& 18446744073709551614#64) := by
@@ -68,7 +68,7 @@ theorem boT_addr (t : BitVec 32) (h : t ≤ 18#32) :
   rcases n with _|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|n <;> first | omega | decide
 
 omit G HG in
-theorem boT_B : (0x4000e074#64 + BitVec.ofNat 64 7596) = 1073806880#64 := by decide
+theorem boT_B : (&_etext#64 + BitVec.ofNat 64 7596) = 1073806880#64 := by decide
 
 omit G HG in
 theorem boT_al : ∀ n < 19, (1073806880#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
@@ -113,7 +113,7 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
     (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (boW nj) -∗ rtWorld -∗ joinSt nj -∗ boK x f nj Φ (boP (x 10)) -∗
-      WP (AExpr.run ⟨0x400093ec#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_binop#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨⟨HU, H1, HS, ⟨%w7, H7⟩, ⟨%w8, H8⟩, ⟨%w9, H9⟩⟩, Hl⟩ := bo_open x nj hsl $$ Hl
@@ -144,7 +144,7 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
     have hv0 : v 0 = 0 := by subst hv; sl_simp; try exact hx0
     have hv3 : v 3 = gpAddr := by subst hv; sl_simp; exact hgp
     have hv2 : v 2 = x 2 - 80 := by subst hv; sl_simp; bv_omega
-    have hv10 : v 10 = 0x4000e074#64 + BitVec.ofNat 64 3044 := by subst hv; sl_simp
+    have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 3044 := by subst hv; sl_simp
     ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
     ihave HM := roImg_str (pm := pm) 3044 _ badBin_img (by decide) $$ HI
     ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
@@ -181,7 +181,7 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   have hva : v 15 = 1073806880#64 + BitVec.ofNat 64 (4 * t.toNat) := by
     subst hv; sl_simp; exact boT_addr t htl
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact boT_al _ hj
-  ihave ⟨Ht, -⟩ := tbl_rd _ 19 _ hj (0x4000e074#64 + BitVec.ofNat 64 7596) (v 15) (by rw [hva, boT_B]) $$ HT
+  ihave ⟨Ht, -⟩ := tbl_rd _ 19 _ hj (&_etext#64 + BitVec.ofNat 64 7596) (v 15) (by rw [hva, boT_B]) $$ HT
   have hP := boTgt_cases _ hj
   generalize boTgt t.toNat = w at hP hcm ⊢
   clear hva hj htl hbad ht

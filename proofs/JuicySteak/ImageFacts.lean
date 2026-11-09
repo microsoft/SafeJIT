@@ -75,8 +75,8 @@ theorem load_word (μ : Mem) (a : Addr) (w : BitVec 32) (p : Perm) (hx : p.x = t
   congr 1
   bv_decide
 
-theorem textBase_toNat : textBase.toNat = 0x4000017c := rfl
-theorem vaddr0_toNat : (0x40000000 : Addr).toNat = 0x40000000 := rfl
+theorem textBase_toNat : textBase.toNat = &main := rfl
+theorem vaddr0_toNat : (&__ehdr_start : Addr).toNat = &__ehdr_start := rfl
 
 theorem textLen_eq : textLen = 14270 := rfl
 theorem preTextLen_eq : preTextLen = 380 := rfl
@@ -95,7 +95,7 @@ theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (k : Nat) (hk' : k < 
   · simp only [textAddr, textBase_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   · intro i hi
     have hb := hs (380 + 4 * k + i) (by show _ < 0x128f4; omega)
-    have ha : (0x40000000 : Addr) + BitVec.ofNat 64 (380 + 4 * k + i) =
+    have ha : (&__ehdr_start : Addr) + BitVec.ofNat 64 (380 + 4 * k + i) =
         textAddr k + BitVec.ofNat 64 i := by
       apply BitVec.eq_of_toNat_eq
       simp only [textAddr, textBase_toNat, vaddr0_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]; omega

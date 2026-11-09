@@ -60,7 +60,7 @@ theorem strcmp_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (
           y 14 = BitVec.setWidth 64 ((sa ++ [0]).getD i 0) ∧ y 15 = BitVec.ofNat 64 i ∧
           i < sa.length ∧ i ≤ sb.length⌝ -∗
         bytesQ (x 10) dqa pa (sa ++ [0]) -∗ bytesQ (x 11) dqb pb (sb ++ [0]) -∗
-        WP (AExpr.run ⟨0x4000d4c0#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&strcmp+0x18#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %i %y %⟨hy, h10, h11, h14, h15, hi1, hi2⟩ HA HB
@@ -113,7 +113,7 @@ theorem strcmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (
     ⊢ textCode -∗ cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
       (cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
         ∀ x', ⌜Clobbers x x' cmpRegs⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d4a8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strcmp#64, x, f⟩) {{ Φ }} := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0a, HA⟩ ⟨%h0b, HB⟩ K
   ihave ⟨Ha, Hw⟩ := bytesQ_read (sa ++ [0]) 0 (x 10) (by simp) $$ HA
@@ -187,7 +187,7 @@ theorem strncmp_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) 
           y 11 = x 11 + BitVec.ofNat 64 i ∧ i ≤ sa.length ∧ i ≤ sb.length ∧ y 12 = x 10 + x 12 ∧
           i < (x 12).toNat⌝ -∗
         bytesQ (x 10) dqa pa (sa ++ [0]) -∗ bytesQ (x 11) dqb pb (sb ++ [0]) -∗
-        WP (AExpr.run ⟨0x4000d508#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&strncmp+0x14#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %i %y %⟨hy, h10, h11, hi1, hi2, h12, hin⟩ HA HB
@@ -263,7 +263,7 @@ theorem strncmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) 
       (cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
         ∀ x', ⌜Clobbers x x' cmpRegs ∧ NcmpRes (x 12).toNat sa sb (x' 10)⌝ -∗
           WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d4f4#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strncmp#64, x, f⟩) {{ Φ }} := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0a, HA⟩ ⟨%h0b, HB⟩ K
   sl_step Hc
@@ -324,7 +324,7 @@ theorem memcmp_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (
       ∀ i y, ⌜Clobbers x y cmpRegs ∧ y 10 = x 10 + BitVec.ofNat 64 i ∧
           y 11 = x 11 + BitVec.ofNat 64 i ∧ y 12 = x 10 + x 12 ∧ i < (x 12).toNat⌝ -∗
         bytesQ (x 10) dqa pa sa -∗ bytesQ (x 11) dqb pb sb -∗
-        WP (AExpr.run ⟨0x4000d454#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&memcmp+0x10#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %i %y %⟨hy, h10, h11, h12, hi⟩ HA HB
@@ -367,7 +367,7 @@ theorem memcmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (
     ⊢ textCode -∗ bytesQ (x 10) dqa pa sa -∗ bytesQ (x 11) dqb pb sb -∗
       (bytesQ (x 10) dqa pa sa -∗ bytesQ (x 11) dqb pb sb -∗
         ∀ x', ⌜Clobbers x x' cmpRegs⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d444#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&memcmp#64, x, f⟩) {{ Φ }} := by
   iintro #Hc HA HB K
   sl_step Hc
   sl_cases hn
@@ -449,7 +449,7 @@ theorem memmove_fwd (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr :
           y 14 = x 10 + BitVec.ofNat 64 i ∧ y 12 = x 11 + x 12 ∧ i < sb.length ∧
           ds = sb.take i ++ db.drop i⌝ -∗
         bytesQ (x 11) dq ps sb -∗ bytesAt (x 10) pd ds -∗
-        WP (AExpr.run ⟨0x4000d3f0#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&memmove+0x18#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %i %y %ds %⟨hy, h15, h14, h12', hi, hds⟩ HS HD
@@ -489,7 +489,7 @@ theorem memmove_bwd (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr :
       ∀ j y ds, ⌜Clobbers x y mvRegs ∧ y 12 = BitVec.ofNat 64 j ∧ 0 < j ∧ j ≤ sb.length ∧
           ds = db.take j ++ sb.drop j⌝ -∗
         bytesQ (x 11) dq ps sb -∗ bytesAt (x 10) pd ds -∗
-        WP (AExpr.run ⟨0x4000d408#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&memmove+0x30#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %j %y %ds %⟨hy, h12, hj0, hj, hds⟩ HS HD
@@ -533,7 +533,7 @@ theorem memmove_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr 
     ⊢ textCode -∗ bytesQ (x 11) dq ps sb -∗ bytesAt (x 10) pd db -∗
       (bytesQ (x 11) dq ps sb -∗ bytesAt (x 10) pd sb -∗
         ∀ x', ⌜Clobbers x x' mvRegs⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d3d8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&memmove#64, x, f⟩) {{ Φ }} := by
   iintro #Hc HS HD K
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_cases hb
@@ -590,7 +590,7 @@ theorem strcpy_loop (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr :
       ∀ i y d, ⌜Clobbers x y mvRegs ∧ y 14 = BitVec.setWidth 64 ((s ++ [0]).getD i 0) ∧
           y 15 = BitVec.ofNat 64 i ∧ i < s.length ∧ d = (s ++ [0]).take i ++ ds.drop i⌝ -∗
         bytesQ (x 11) dq ps (s ++ [0]) -∗ bytesAt (x 10) pd d -∗
-        WP (AExpr.run ⟨0x4000d538#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&strcpy+0xc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %i %y %d %⟨hy, h14, h15, hi, hd⟩ HS HD
@@ -644,7 +644,7 @@ theorem strcpy_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr :
     ⊢ textCode -∗ cstrQ (x 11) dq ps s -∗ bytesAt (x 10) pd ds -∗
       (cstrQ (x 11) dq ps s -∗ bytesAt (x 10) pd (s ++ [0]) -∗
         ∀ x', ⌜Clobbers x x' mvRegs⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d52c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strcpy#64, x, f⟩) {{ Φ }} := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0, HS⟩ HD K
   ihave ⟨Hs, Hw⟩ := bytesQ_read (s ++ [0]) 0 (x 11) (by simp) $$ HS

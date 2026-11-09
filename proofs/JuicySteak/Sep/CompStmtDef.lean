@@ -147,7 +147,7 @@ def STI : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm :
   slots (x 2 - BitVec.ofNat 64 (8 * stW n tb)) (stW n tb) -∗ rtWorld -∗ globalsInv -∗
   cpVarsF fa -∗ pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ tlAt s tb -∗ lpAt s L -∗
   cxX (x 10) -∗ stK x f Φ fa src bs s e B L n tb -∗
-  WP (AExpr.run ⟨0x40003520#64, x, f⟩) {{ Φ }})
+  WP (AExpr.run ⟨&statement_inner#64, x, f⟩) {{ Φ }})
 
 instance : Persistent (STI (G := G) (HG := HG)) := by unfold STI; infer_instance
 

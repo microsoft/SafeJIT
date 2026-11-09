@@ -6,7 +6,7 @@ import JuicySteak.Prog.Heap
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem
 
-def strNewAddr : Addr := 0x40008248#64
+def strNewAddr : Addr := &str_new#64
 
 /-- "RangeError: Invalid string length" -/
 def strLenMsg : List Byte := "RangeError: Invalid string length".toList.map fun ch => BitVec.ofNat 8 ch.toNat
@@ -32,7 +32,7 @@ theorem str_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c
     Wp n ⟨strNewAddr, x, f, μ, os⟩ := by
   simp only [BitVec.reduceNot] at k
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hW.data
   unfold dataLo dataLen at hD'
   unfold strNewAddr
@@ -47,21 +47,21 @@ theorem str_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c
     wp_step; wp_step; wp_step
     obtain ⟨hd, h0, hp, hj⟩ := strLenMsg_ok
     refine js_error_lit n _ f μ1 os c e (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW1
-      (by unfold SpOk; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) 2820 strLenMsg hj hd h0 hp (by reg_simp; rfl)
+      (by unfold SpOk; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) 2820 strLenMsg hj hd h0 hp (by reg_simp; rfl)
   rw [if_neg hbig]
   have hn : (x 11).toNat ≤ maxStrLen := by unfold maxStrLen; bv_omega
   wp_step; wp_step; wp_step; wp_step
   apply malloc_spec n _ f μ1 os (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW1.data hW1.text
-    (by unfold MallocSp; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) c e hW1.alloc
+    (by unfold MallocSp; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) c e hW1.alloc
   intro x' μ2 c' e' hc hM
   have hsz : (updX (updX (updX (updX (updX (updX (updX x 2 (x 2 + 18446744073709551584#64)) 15 1073741824#64)
     15 1073741799#64) 18 (x 10)) 10 (x 11 + 9#64)) 9 (x 11)) 1 1073775224#64 10).toNat = bs.length + 9 := by
     reg_simp; unfold maxStrLen at hn; bv_omega
   rw [hsz] at hM
   have hsp2 : MallocSp (x 2 - 32) := by
-    unfold MallocSp; rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    unfold MallocSp; rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   have hM' : MallocPost μ1 μ2 (x 2 - 32) c e c' e' (bs.length + 9) (x' 10) := by
     reg_simp at hM; rwa [show x 2 + 18446744073709551584#64 = x 2 - 32 by bv_omega] at hM
   have hW2 := hW1.malloc hsp2 hM'
@@ -71,8 +71,8 @@ theorem str_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c
   by_cases hq : x' 10 = 0
   · rw [if_pos hq]
     exact oom_exit n _ _ f μ2 os c' e' (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW2
-      (by unfold SpOk; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) (.inr (.inl rfl))
+      (by unfold SpOk; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) (.inr (.inl rfl))
   rw [if_neg hq]
   have hB := hM'.block.resolve_left hq
   have hBR := hB.rw
@@ -114,7 +114,7 @@ theorem str_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c
   have hF14 : Frame μ1 μ4 (fun a => mallocFoot (x 2 - 32) c e a ∨ InR (x' 10 - 16) (bs.length + 9 + 16) a) :=
     (hM'.frame.mono fun _ h => .inl h).trans (hF24.mono fun _ h => .inr h)
   have hout := hW1.alloc.out; have hle := hW1.alloc.le; have hBo := hB.out
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout hBo
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout hBo
   have stk : ∀ (o : Nat) (v : BitVec 64), o + 8 ≤ 32 → μ1.load (x 2 + 18446744073709551584#64 + BitVec.ofNat 64 o) 8 = some v →
       μ4.load (x 2 + 18446744073709551584#64 + BitVec.ofNat 64 o) 8 = some v := fun o v ho h =>
     hF14.load h fun i hi h' => by unfold mallocFoot InR endAddr at h'; bv_omega
@@ -170,7 +170,7 @@ theorem str_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c
   · reg_simp; exact Ghost.setTy_self _ _ _
 
 
-def strValueAddr : Addr := 0x40008420#64
+def strValueAddr : Addr := &str_value#64
 
 set_option maxHeartbeats 4000000 in
 /-- `str_value(s, len)`: a new string, as a tagged value. -/
@@ -189,7 +189,7 @@ theorem str_value_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     Wp n ⟨strValueAddr, x, f, μ, os⟩ := by
   simp only [BitVec.reduceNot] at k
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hW.data
   unfold dataLo dataLen at hD'
   unfold strValueAddr
@@ -204,21 +204,21 @@ theorem str_value_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     wp_step; wp_step; wp_step
     obtain ⟨hd, h0, hp, hj⟩ := strLenMsg_ok
     refine js_error_lit n _ f μ1 os c e (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW1
-      (by unfold SpOk; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) 2820 strLenMsg hj hd h0 hp (by reg_simp; rfl)
+      (by unfold SpOk; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) 2820 strLenMsg hj hd h0 hp (by reg_simp; rfl)
   rw [if_neg hbig]
   have hn : (x 11).toNat ≤ maxStrLen := by unfold maxStrLen; bv_omega
   wp_step; wp_step; wp_step; wp_step
   apply malloc_spec n _ f μ1 os (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW1.data hW1.text
-    (by unfold MallocSp; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) c e hW1.alloc
+    (by unfold MallocSp; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) c e hW1.alloc
   intro x' μ2 c' e' hc hM
   have hsz : (updX (updX (updX (updX (updX (updX (updX x 2 (x 2 + 18446744073709551584#64)) 15 1073741824#64)
     15 1073741799#64) 18 (x 10)) 10 (x 11 + 9#64)) 9 (x 11)) 1 1073775696#64 10).toNat = bs.length + 9 := by
     reg_simp; unfold maxStrLen at hn; bv_omega
   rw [hsz] at hM
   have hsp2 : MallocSp (x 2 - 32) := by
-    unfold MallocSp; rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    unfold MallocSp; rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   have hM' : MallocPost μ1 μ2 (x 2 - 32) c e c' e' (bs.length + 9) (x' 10) := by
     reg_simp at hM; rwa [show x 2 + 18446744073709551584#64 = x 2 - 32 by bv_omega] at hM
   have hW2 := hW1.malloc hsp2 hM'
@@ -228,8 +228,8 @@ theorem str_value_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
   by_cases hq : x' 10 = 0
   · rw [if_pos hq]
     exact oom_exit n _ _ f μ2 os c' e' (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW2
-      (by unfold SpOk; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) (.inr (.inr (.inl rfl)))
+      (by unfold SpOk; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) (.inr (.inr (.inl rfl)))
   rw [if_neg hq]
   have hB := hM'.block.resolve_left hq
   have hBR := hB.rw
@@ -271,7 +271,7 @@ theorem str_value_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
   have hF14 : Frame μ1 μ4 (fun a => mallocFoot (x 2 - 32) c e a ∨ InR (x' 10 - 16) (bs.length + 9 + 16) a) :=
     (hM'.frame.mono fun _ h => .inl h).trans (hF24.mono fun _ h => .inr h)
   have hout := hW1.alloc.out; have hle := hW1.alloc.le; have hBo := hB.out
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout hBo
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout hBo
   have stk : ∀ (o : Nat) (v : BitVec 64), o + 8 ≤ 32 → μ1.load (x 2 + 18446744073709551584#64 + BitVec.ofNat 64 o) 8 = some v →
       μ4.load (x 2 + 18446744073709551584#64 + BitVec.ofNat 64 o) 8 = some v := fun o v ho h =>
     hF14.load h fun i hi h' => by unfold mallocFoot InR endAddr at h'; bv_omega

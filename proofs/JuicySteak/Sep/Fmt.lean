@@ -162,7 +162,7 @@ macro "out_slots" : tactic => `(tactic| (
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 /-- `out`'s exit (`4000b244` or `4000b2a0`): `len += n`, restore and return. -/
-theorem out_exit (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) {pc : Addr} (hpc : pc = 0x4000b244#64 ∨ pc = 0x4000b2a0#64)
+theorem out_exit (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) {pc : Addr} (hpc : pc = &out+0x28#64 ∨ pc = &out+0x84#64)
     {y : Nat → BitVec 64} {os' : OS} {fp len : BitVec 64}
     (hy : Clobbers x y (1 :: 2 :: 8 :: 9 :: callerSaved)) (h2 : y 2 = x 2 - 32) (h8 : y 8 = x 10)
     (h9 : y 9 = x 12) (h13 : y 13 = len) (hs : SameFds os os') (hlen : bs.length = (x 12).toNat)
@@ -209,7 +209,7 @@ theorem out_bloop (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hlen : bs.length
       outFrame x -∗ osIs os -∗ ptsN (x 10) sinkQ rwPerm 8 0 -∗
       ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 len -∗ ptsN (x 10 + 8) sinkQ rwPerm 8 buf -∗
       ptsN (x 10 + 8 + 8) sinkQ rwPerm 8 cap -∗ bytesAt buf rwPerm ws -∗
-      bytesQ (x 11) dq p bs -∗ outK x f os acc dq p bs r Φ -∗ WP (AExpr.run ⟨0x4000b270#64, y, f⟩) {{ Φ }} := by
+      bytesQ (x 11) dq p bs -∗ outK x f os acc dq p bs r Φ -∗ WP (AExpr.run ⟨&out+0x54#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro %i %y %ws %⟨hy, h2, h8, h9, h13, h16, h15, hi, hws, hpre⟩ HF Hos Hfp Hlen Hbuf Hcap Hws HS K
@@ -309,7 +309,7 @@ set_option maxHeartbeats 4000000 in
 theorem out_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hlen : bs.length = (x 12).toNat)
     (hpr : p.r = true) (hr : bs.length ≤ r) :
     ⊢ textCode -∗ slots (x 2 - 128) 16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ bytesQ (x 11) dq p bs -∗
-      outK x f os acc dq p bs r Φ -∗ WP (AExpr.run ⟨0x4000b21c#64, x, f⟩) {{ Φ }} := by
+      outK x f os acc dq p bs r Φ -∗ WP (AExpr.run ⟨&out#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos HK HS K
   unfold sinkAt
   icases HK with ⟨%ho, %fp, Hfp, Hlen, HT⟩
@@ -435,7 +435,7 @@ theorem pad_b378 (hs : s.toNat % 16 = 0) :
     ⊢ textCode -∗ ∀ m y acc r os, ⌜y 0 = 0 ∧ y 2 = s ∧ y 18 = o ∧ y 20 = s ∧ y 21 = 32 ∧
         y 8 = BitVec.ofNat 64 m ∧ 0 < m ∧ m < 2 ^ 64 ∧ m ≤ r⌝ -∗
       bytesAt s rwPerm (List.replicate 32 c) -∗ slots (s - 128) 16 -∗ osIs os -∗ sinkAt os o acc r -∗
-      padK f Φ s o c 0x4000b39c#64 8 y os acc r m 9 -∗ WP (AExpr.run ⟨0x4000b378#64, y, f⟩) {{ Φ }} := by
+      padK f Φ s o c &field+0xe0#64 8 y os acc r m 9 -∗ WP (AExpr.run ⟨&field+0xbc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro %m %y %acc %r %os %⟨hy0, h2, h18, h20, h21, h8, hm0, hm64, hmr⟩ Hch Hsl Hos Hk K
@@ -571,7 +571,7 @@ theorem pad_b434 (hs : s.toNat % 16 = 0) :
     ⊢ textCode -∗ ∀ m y acc r os, ⌜y 0 = 0 ∧ y 2 = s ∧ y 18 = o ∧ y 20 = s ∧ y 27 = 32 ∧
         y 9 = BitVec.ofNat 64 m ∧ 0 < m ∧ m < 2 ^ 64 ∧ m ≤ r⌝ -∗
       bytesAt s rwPerm (List.replicate 32 c) -∗ slots (s - 128) 16 -∗ osIs os -∗ sinkAt os o acc r -∗
-      padK f Φ s o c 0x4000b458#64 9 y os acc r m 21 -∗ WP (AExpr.run ⟨0x4000b434#64, y, f⟩) {{ Φ }} := by
+      padK f Φ s o c &field+0x19c#64 9 y os acc r m 21 -∗ WP (AExpr.run ⟨&field+0x178#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro %m %y %acc %r %os %⟨hy0, h2, h18, h20, hT, hC, hm0, hm64, hmr⟩ Hch Hsl Hos Hk K
@@ -707,7 +707,7 @@ theorem pad_b498 (hs : s.toNat % 16 = 0) :
     ⊢ textCode -∗ ∀ m y acc r os, ⌜y 0 = 0 ∧ y 2 = s ∧ y 18 = o ∧ y 20 = s ∧ y 9 = 32 ∧
         y 19 = BitVec.ofNat 64 m ∧ 0 < m ∧ m < 2 ^ 64 ∧ m ≤ r⌝ -∗
       bytesAt s rwPerm (List.replicate 32 c) -∗ slots (s - 128) 16 -∗ osIs os -∗ sinkAt os o acc r -∗
-      padK f Φ s o c 0x4000b4bc#64 19 y os acc r m 8 -∗ WP (AExpr.run ⟨0x4000b498#64, y, f⟩) {{ Φ }} := by
+      padK f Φ s o c &field+0x200#64 19 y os acc r m 8 -∗ WP (AExpr.run ⟨&field+0x1dc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro %m %y %acc %r %os %⟨hy0, h2, h18, h20, hT, hC, hm0, hm64, hmr⟩ Hch Hsl Hos Hk K
@@ -843,7 +843,7 @@ theorem pad_b4fc (hs : s.toNat % 16 = 0) :
     ⊢ textCode -∗ ∀ m y acc r os, ⌜y 0 = 0 ∧ y 2 = s ∧ y 18 = o ∧ y 20 = s ∧ y 25 = 32 ∧
         y 9 = BitVec.ofNat 64 m ∧ 0 < m ∧ m < 2 ^ 64 ∧ m ≤ r⌝ -∗
       bytesAt s rwPerm (List.replicate 32 c) -∗ slots (s - 128) 16 -∗ osIs os -∗ sinkAt os o acc r -∗
-      padK f Φ s o c 0x4000b520#64 9 y os acc r m 21 -∗ WP (AExpr.run ⟨0x4000b4fc#64, y, f⟩) {{ Φ }} := by
+      padK f Φ s o c &field+0x264#64 9 y os acc r m 21 -∗ WP (AExpr.run ⟨&field+0x240#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro %m %y %acc %r %os %⟨hy0, h2, h18, h20, hT, hC, hm0, hm64, hmr⟩ Hch Hsl Hos Hk K
@@ -1125,7 +1125,7 @@ theorem fd_exit (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) :
         (r - (fieldOut left zero width pre zeros body).length) -∗
       specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
       fieldK x f os acc r left zero width dqp pp pre zeros dqb pb body Φ -∗
-      WP (AExpr.run ⟨0x4000b3b4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&field+0xf8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc %y %os' %⟨⟨hy, h2, -⟩, hs⟩ ⟨H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11⟩ HC HW HL Hos Hk HS HP HB K
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc with H11
@@ -1204,7 +1204,7 @@ theorem fd_b39c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat
         (r - (fdHead left zero width pre zeros body).length) -∗
       specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
       fieldK x f os acc r left zero width dqp pp pre zeros dqb pb body Φ -∗
-      WP (AExpr.run ⟨0x4000b39c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&field+0xe0#64, y, f⟩) {{ Φ }} := by
   iintro #Hc %y %os1 %⟨⟨hy, h2, h18, h22, h23, h24⟩, h19, hs⟩ HF HC HW HL Hos Hk ⟨HSl, HSz, HSw⟩ HP HB K
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
@@ -1340,7 +1340,7 @@ theorem fd_b340 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat
         (r - (fdMid left zero width pre zeros body).length) -∗
       specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
       fieldK x f os acc r left zero width dqp pp pre zeros dqb pb body Φ -∗
-      WP (AExpr.run ⟨0x4000b340#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&field+0x84#64, y, f⟩) {{ Φ }} := by
   iintro #Hc %y %os1 %⟨⟨hy, h2, h18, h22, h23, h24⟩, h19, h8, hs⟩ HF HC HW HL Hos Hk HS HP HB K
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hro := fieldOut_len left zero width pre zeros body
@@ -1406,7 +1406,7 @@ theorem fd_b320 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat
         (r - (padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32).length) -∗
       specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
       fieldK x f os acc r left zero width dqp pp pre zeros dqb pb body Φ -∗
-      WP (AExpr.run ⟨0x4000b320#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&field+0x64#64, y, f⟩) {{ Φ }} := by
   iintro #Hc %y %os1 %⟨⟨hy, h2, h18, h22, h23, h24⟩, h19, h8, h25, h26, hs⟩ HF HC HW HL Hos Hk
     ⟨HSl, HSz, HSw⟩ HP HB K
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
@@ -1581,7 +1581,7 @@ theorem field_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).to
     ⊢ textCode -∗ slots (x 2 - 272) 34 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗
       specAt (x 11) left zero width -∗ bytesQ (x 12) dqp pp pre -∗ bytesQ (x 15) dqb pb body -∗
       fieldK x f os acc r left zero width dqp pp pre zeros dqb pb body Φ -∗
-      WP (AExpr.run ⟨0x4000b2bc#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&field#64, x, f⟩) {{ Φ }} := by
   iintro #Hc HS Hos Hk ⟨HSl, HSz, HSw⟩ HP HB K
   icases (slots_split (b := x 2 - 144) 16 18 (by bv_omega)).1 $$ HS with ⟨HL, HS⟩
   icases (slots_split (b := x 2 - 144 + 32) 4 14 (by bv_omega)).1 $$ HS with ⟨HC, HS⟩
@@ -1738,20 +1738,20 @@ variable (f : Nat → BitVec 64) (Φ : Byte → IP) (sp : Addr)
 /-- The registers `fmt_int`'s digit loop changes. -/
 abbrev intL : List Nat := [6, 12, 14, 15, 16, 17, 28]
 
-/-- `fmt_int`'s exit to `0x4000b588` with `n` digits at `sp + 32 - n`. -/
+/-- `fmt_int`'s exit to `&fmt_int+0x64` with `n` digits at `sp + 32 - n`. -/
 abbrev intLK (y0 : Nat → BitVec 64) : IP :=
   iprop(∀ y' ws n, ⌜Clobbers y0 y' intL ∧ y' 16 = BitVec.ofNat 64 n ∧ y' 15 = sp + 32 - BitVec.ofNat 64 n ∧
-    n ≤ 24 ∧ ws.length = 24⌝ -∗ bytesAt (sp + 8) rwPerm ws -∗ WP (AExpr.run ⟨0x4000b588#64, y', f⟩) {{ Φ }})
+    n ≤ 24 ∧ ws.length = 24⌝ -∗ bytesAt (sp + 8) rwPerm ws -∗ WP (AExpr.run ⟨&fmt_int+0x64#64, y', f⟩) {{ Φ }})
 
 variable {f Φ sp}
 
 set_option maxHeartbeats 4000000 in
-/-- The digit loop at `0x4000b554`. -/
+/-- The digit loop at `&fmt_int+0x30`. -/
 theorem int_loop (T : Addr) (dq : DFrac) (pd : Perm) (ds : List Byte) (hpd : pd.r = true) (hds : ds.length = 16)
     (hsp : sp.toNat % 16 = 0) (y0 : Nat → BitVec 64) (hb1 : 0 < (y0 14).toNat) (hb2 : (y0 14).toNat ≤ 16) :
     ⊢ textCode -∗ □ bytesQ T dq pd ds -∗ ∀ i y ws, ⌜Clobbers y0 y intL ∧ y 0 = 0 ∧ y 2 = sp ∧ y 14 = y0 14 ∧ y 15 = sp + 8 ∧
         y 12 = sp + 8 + BitVec.ofNat 64 i ∧ i < 24 ∧ y 29 = T ∧ ws.length = 24⌝ -∗
-      bytesAt (sp + 8) rwPerm ws -∗ intLK f Φ sp y0 -∗ WP (AExpr.run ⟨0x4000b554#64, y, f⟩) {{ Φ }} := by
+      bytesAt (sp + 8) rwPerm ws -∗ intLK f Φ sp y0 -∗ WP (AExpr.run ⟨&fmt_int+0x30#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HT
   iloeb as IH
   iintro %i %y %ws %⟨hy, hy0, h2, h14, h15, h12, hi, h29, hws⟩ HB K
@@ -1875,26 +1875,26 @@ abbrev intK : IP :=
 variable {x f os acc r left width prec Φ} {zero : BitVec 32}
 
 set_option maxHeartbeats 4000000 in
-/-- `fmt_int` at `0x4000b5a0`: `field(o, sp, "-", neg, zeros, body, n)` and return. -/
+/-- `fmt_int` at `&fmt_int+0x7c`: `field(o, sp, "-", neg, zeros, body, n)` and return. -/
 theorem int_b5a0 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
     (hpm : pm.r = true) (hneg : x 13 = 0 ∨ x 13 = 1) (hr : intMax width prec ≤ r) :
-    ⊢ textCode -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗ ∀ y ws n zeros zv,
+    ⊢ textCode -∗ □ bytesQ &"-"#64 .discard pm [45] -∗ ∀ y ws n zeros zv,
       ⌜Clobbers x y (2 :: 29 :: intL) ∧ y 2 = x 2 - 48 ∧ y 14 = BitVec.ofNat 64 zeros ∧ y 16 = BitVec.ofNat 64 n ∧
         y 15 = x 2 - 48 + 32 - BitVec.ofNat 64 n ∧ n ≤ 24 ∧ ws.length = 24 ∧
         (x 13).toNat + zeros + n ≤ 26 + prec.toInt.toNat⌝ -∗
       intFr (x 2 - 48) ws (x 1) -∗ slots (x 2 - 320) 34 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗
       specAt (x 11) left zv width -∗ ptsN (x 11 + 16) (.own 1) rwPerm 4 prec -∗
-      intK x f os acc r left width prec Φ -∗ WP (AExpr.run ⟨0x4000b5a0#64, y, f⟩) {{ Φ }} := by
+      intK x f os acc r left width prec Φ -∗ WP (AExpr.run ⟨&fmt_int+0x7c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HM %y %ws %n %zeros %zv %⟨hy, h2, h14, h16, h15, hn, hws, hb⟩ ⟨H0, HB, H4, H5⟩ HF Hos Hk HS Hp K
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hnl : (x 13).toNat ≤ 1 := by rcases hneg with h | h <;> rw [h] <;> decide
   sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs z hz
-  have e1 : z 1 = 0x4000b5ac#64 := by subst hz; sl_simp
+  have e1 : z 1 = &fmt_int+0x88#64 := by subst hz; sl_simp
   have e2 : z 2 = x 2 - 48 := by subst hz; sl_simp; exact h2
   have e10 : z 10 = x 10 := by subst hz; sl_simp <;> exact hy 10 (by decide)
   have e11 : z 11 = x 11 := by subst hz; sl_simp <;> exact hy 11 (by decide)
-  have e12 : z 12 = 0x4000e2f0#64 := by subst hz; sl_simp
+  have e12 : z 12 = &"-"#64 := by subst hz; sl_simp
   have e13 : z 13 = x 13 := by subst hz; sl_simp <;> exact hy 13 (by decide)
   have hzc : Clobbers x z (1 :: 2 :: 12 :: 29 :: intL) := Clobbers.trans
     (hy.mono fun j h => by simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
@@ -1964,15 +1964,15 @@ theorem int_b5a0 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNa
   rw [hFL]; simp only [List.length_replicate, List.length_drop, hws, fieldFill]; unfold intMax; omega
 
 set_option maxHeartbeats 4000000 in
-/-- `fmt_int` at `0x4000b588`: `zeros` from the precision. -/
+/-- `fmt_int` at `&fmt_int+0x64`: `zeros` from the precision. -/
 theorem int_b588 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
     (hpm : pm.r = true) (hneg : x 13 = 0 ∨ x 13 = 1) (hr : intMax width prec ≤ r) :
-    ⊢ textCode -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗ ∀ y ws n,
+    ⊢ textCode -∗ □ bytesQ &"-"#64 .discard pm [45] -∗ ∀ y ws n,
       ⌜Clobbers x y (2 :: 29 :: intL) ∧ y 2 = x 2 - 48 ∧ y 16 = BitVec.ofNat 64 n ∧
         y 15 = x 2 - 48 + 32 - BitVec.ofNat 64 n ∧ n ≤ 24 ∧ ws.length = 24⌝ -∗
       intFr (x 2 - 48) ws (x 1) -∗ slots (x 2 - 320) 34 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗
       specAt (x 11) left zero width -∗ ptsN (x 11 + 16) (.own 1) rwPerm 4 prec -∗
-      intK x f os acc r left width prec Φ -∗ WP (AExpr.run ⟨0x4000b588#64, y, f⟩) {{ Φ }} := by
+      intK x f os acc r left width prec Φ -∗ WP (AExpr.run ⟨&fmt_int+0x64#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HM %y %ws %n %⟨hy, h2, h16, h15, hn, hws⟩ HFr HF Hos Hk ⟨HSl, HSz, HSw⟩ Hp K
   have e11 : y 11 = x 11 := hy 11 (by decide)
   have hnl : (x 13).toNat ≤ 1 := by rcases hneg with h | h <;> rw [h] <;> decide
@@ -2029,16 +2029,16 @@ theorem int_b588 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNa
         iexact HSw
 
 set_option maxHeartbeats 4000000 in
-/-- `fmt_int` at `0x4000b53c`, with the digit table `T`. -/
+/-- `fmt_int` at `&fmt_int+0x18`, with the digit table `T`. -/
 theorem int_b53c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm : Perm)
     (hpm : pm.r = true) (hneg : x 13 = 0 ∨ x 13 = 1) (hr : intMax width prec ≤ r)
     (hb1 : 0 < (x 14).toNat) (hb2 : (x 14).toNat ≤ 16)
     (T : Addr) (pd : Perm) (ds : List Byte) (hpd : pd.r = true) (hds : ds.length = 16) :
-    ⊢ textCode -∗ □ bytesQ T .discard pd ds -∗ □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗ ∀ y ws,
+    ⊢ textCode -∗ □ bytesQ T .discard pd ds -∗ □ bytesQ &"-"#64 .discard pm [45] -∗ ∀ y ws,
       ⌜Clobbers x y [2, 16, 29] ∧ y 2 = x 2 - 48 ∧ y 16 = x 12 ∧ y 29 = T ∧ ws.length = 24⌝ -∗
       intFr (x 2 - 48) ws (x 1) -∗ slots (x 2 - 320) 34 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗
       specAt (x 11) left zero width -∗ ptsN (x 11 + 16) (.own 1) rwPerm 4 prec -∗
-      intK x f os acc r left width prec Φ -∗ WP (AExpr.run ⟨0x4000b53c#64, y, f⟩) {{ Φ }} := by
+      intK x f os acc r left width prec Φ -∗ WP (AExpr.run ⟨&fmt_int+0x18#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HT #HM %y %ws %⟨hy, h2, h16, h29, hws⟩ ⟨H0, HB, H4, H5⟩ HF Hos Hk HS Hp K
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hcl : ∀ z, Clobbers y z (2 :: 29 :: intL) → Clobbers x z (2 :: 29 :: intL) := fun z h =>
@@ -2079,15 +2079,15 @@ theorem int_b53c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNa
       iexact H5
 
 set_option maxHeartbeats 4000000 in
-/-- `fmt_int(o, spec, v, neg, base, upper)` (`0x4000b524`) emits at most `intMax width prec` bytes. -/
+/-- `fmt_int(o, spec, v, neg, base, upper)` (`&fmt_int`) emits at most `intMax width prec` bytes. -/
 theorem fmt_int_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 8 = 0) (pm pd : Perm)
     (hpm : pm.r = true) (hpd : pd.r = true) (du dl : List Byte) (hdu : du.length = 16) (hdl : dl.length = 16)
     (hneg : x 13 = 0 ∨ x 13 = 1) (hb1 : 0 < (x 14).toNat) (hb2 : (x 14).toNat ≤ 16)
     (hr : intMax width prec ≤ r) :
-    ⊢ textCode -∗ □ bytesQ 0x4000f3c8#64 .discard pd du -∗ □ bytesQ 0x4000f3e0#64 .discard pd dl -∗
-      □ bytesQ 0x4000e2f0#64 .discard pm [45] -∗ slots (x 2 - 320) 40 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗
+    ⊢ textCode -∗ □ bytesQ &"0123456789ABCDEF"#64 .discard pd du -∗ □ bytesQ &"0123456789abcdef"#64 .discard pd dl -∗
+      □ bytesQ &"-"#64 .discard pm [45] -∗ slots (x 2 - 320) 40 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗
       specAt (x 11) left zero width -∗ ptsN (x 11 + 16) (.own 1) rwPerm 4 prec -∗
-      intK x f os acc r left width prec Φ -∗ WP (AExpr.run ⟨0x4000b524#64, x, f⟩) {{ Φ }} := by
+      intK x f os acc r left width prec Φ -∗ WP (AExpr.run ⟨&fmt_int#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HU #HL #HM HS Hos Hk HSp Hp K
   icases (slots_split (b := x 2 - 48) 34 6 (by bv_omega)).1 $$ HS with ⟨HF, HS⟩
   icases intFr_open _ $$ HS with ⟨%ws, %ra, %hws, H0, HB, H4, H5⟩

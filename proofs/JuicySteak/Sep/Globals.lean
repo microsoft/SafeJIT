@@ -12,11 +12,11 @@ variable [G : JuicyGS]
 variable [HG : HeapGS]
 
 /-- `vm_nglobals`. -/
-abbrev gCount : Addr := 0x4001e308#64
+abbrev gCount : Addr := &vm_nglobals#64
 /-- `vm_global_names`. -/
-abbrev gNames : Addr := 0x4001e330#64
+abbrev gNames : Addr := &vm_global_names#64
 /-- `vm_globals`. -/
-abbrev gVals : Addr := 0x40026330#64
+abbrev gVals : Addr := &vm_globals#64
 
 /-- A global's name: a constant C string. -/
 def gName (a : Addr) : IP := iprop(∃ (pn : Perm) (s : List Byte), ⌜pn.r = true⌝ ∗ cstrQ a .discard pn s)
@@ -142,7 +142,7 @@ theorem gi_ret {z : Nat → BitVec 64} {i : Nat} (hzA : Clobbers x z (1 :: 2 :: 
     (hz2 : z 2 = x 2 - 64) (hz9 : z 9 = BitVec.ofNat 64 i) (hi : i < 4096) :
     ⊢ □ rtCtx pm -∗ slots (x 2 - BitVec.ofNat 64 (8 * giW)) 170 -∗ word8 (x 2 - 64) -∗ word8 (x 2 - 16) -∗
       giSaved x -∗ globalsInv -∗ rtWorld -∗ giK x f Φ -∗
-      WP (AExpr.run ⟨0x400045f8#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&global_index+0xac#64, z, f⟩) {{ Φ }} := by
   iintro #HC Hl H0 H6 ⟨H1, H2, H3, H4, H5, H7⟩ HG HW K
   ihave #Hc := rtCtx_text $$ HC
   sl_step Hc with H7
@@ -179,7 +179,7 @@ theorem gi_new {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)}
     (hz20 : z 20 = gNames) (hn : ns.length < 4096) :
     ⊢ □ rtCtx pm -∗ □ gName (x 10) -∗ slots (x 2 - BitVec.ofNat 64 (8 * giW)) 170 -∗ word8 (x 2 - 64) -∗
       word8 (x 2 - 16) -∗ giSaved x -∗ globalsAt ns rest vals -∗ rtWorld -∗ giK x f Φ -∗
-      WP (AExpr.run ⟨0x400045c4#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&global_index+0x78#64, z, f⟩) {{ Φ }} := by
   iintro #HC #Hn Hl H0 H6 HS HG HW K
   unfold globalsAt
   icases HG with ⟨%hlen, Hcnt, Hnm, Hvl, #Hns, #Hvs⟩
@@ -266,7 +266,7 @@ theorem gi_miss {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)}
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName (x 10) -∗ slots (x 2 - BitVec.ofNat 64 (8 * giW)) 170 -∗
       word8 (x 2 - 64) -∗ ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗ giSaved x -∗ globalsAt ns rest vals -∗
       rtWorld -∗ giK x f Φ -∗
-      WP (AExpr.run ⟨0x400045b8#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&global_index+0x6c#64, z, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hn Hl H0 H6 HS HG HW K
   ihave #Hc := rtCtx_text $$ HC
   unfold globalsAt
@@ -326,8 +326,8 @@ set_option maxHeartbeats 8000000 in
 /-- One iteration of the search loop. -/
 theorem gi_iter {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)} {i : Nat}
     (hst : GiSt x ns.length i z) (hi : i < ns.length)
-    (IH : i + 1 < ns.length → ∀ z', GiSt x ns.length (i + 1) z' → ⊢ giAt x f Φ pm ns rest vals 0x400045a0#64 z') :
-    ⊢ giAt x f Φ pm ns rest vals 0x400045a0#64 z := by
+    (IH : i + 1 < ns.length → ∀ z', GiSt x ns.length (i + 1) z' → ⊢ giAt x f Φ pm ns rest vals &global_index+0x54#64 z') :
+    ⊢ giAt x f Φ pm ns rest vals &global_index+0x54#64 z := by
   obtain ⟨hz, hz2, hz8, hz9, hz18, hz19, hz20⟩ := hst
   iintro #HC #HΦ #Hn Hl H0 H6 HS HG HW K
   ihave #Hc := rtCtx_text $$ HC
@@ -401,7 +401,7 @@ theorem gi_iter {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)} {i : N
 include hx0 hgp hsp hsl in
 theorem gi_loop {ns rest vals : List (BitVec 64)} :
     ∀ (k i : Nat) (z : Nat → BitVec 64), ns.length = i + k + 1 → GiSt x ns.length i z →
-      ⊢ giAt x f Φ pm ns rest vals 0x400045a0#64 z := by
+      ⊢ giAt x f Φ pm ns rest vals &global_index+0x54#64 z := by
   intro k
   induction k with
   | zero =>
@@ -416,7 +416,7 @@ set_option maxHeartbeats 8000000 in
 /-- `global_index(name)` (`4000454c`): the index of the global `name`, added if new. -/
 theorem global_index_spec :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName (x 10) -∗ slots (x 2 - BitVec.ofNat 64 (8 * giW)) giW -∗ globalsInv -∗
-      rtWorld -∗ giK x f Φ -∗ WP (AExpr.run ⟨0x4000454c#64, x, f⟩) {{ Φ }} := by
+      rtWorld -∗ giK x f Φ -∗ WP (AExpr.run ⟨&global_index#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hn Hl HG HW K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨Hl, H0, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, H6, ⟨%w7, H7⟩⟩ := gi_open hsl $$ Hl
@@ -478,8 +478,8 @@ end gi
 
 /-- `install_natives`'s table `natives` at `4000fe88`: name and entry point of each native. -/
 def natTbl : List (BitVec 64) :=
-  [0x4000eda8#64, 0x40008c5c#64, 0x4000edb0#64, 0x400092dc#64, 0x4000edb8#64, 0x40009298#64,
-   0x4000edc0#64, 0x400091d8#64, 0x4000edc8#64, 0x40009e34#64, 0x4000edd0#64, 0x400083e0#64]
+  [&"print"#64, &nat_print#64, &"sqrt"#64, &nat_sqrt#64, &"floor"#64, &nat_floor#64,
+   &"Array"#64, &nat_array#64, &"push"#64, &nat_push#64, &"clock"#64, &nat_clock#64]
 
 def natNames : List (List Byte) := [sb "print", sb "sqrt", sb "floor", sb "Array", sb "push", sb "clock"]
 
@@ -487,7 +487,7 @@ omit G HG in
 theorem natTbl_img : (postText.drop 7700).take (wordsBytes natTbl).length = wordsBytes natTbl := by decide +kernel
 
 omit G HG in
-theorem natTbl_name : ∀ j, j < 6 → natTbl[2 * j]? = some (0x4000eda8#64 + BitVec.ofNat 64 (8 * j)) := by
+theorem natTbl_name : ∀ j, j < 6 → natTbl[2 * j]? = some (&"print"#64 + BitVec.ofNat 64 (8 * j)) := by
   decide
 
 omit G HG in
@@ -511,7 +511,7 @@ theorem natNames_ok : ∀ j, j < 6 → 0 ∉ natNames.getD j [] ∧ (natNames.ge
 
 /-- The global's name of native `j`. -/
 theorem nat_gName {pm : Perm} (j : Nat) (hj : j < 6) :
-    rtCtx pm ⊢ cstrQ (0x4000eda8#64 + BitVec.ofNat 64 (8 * j)) .discard pm (natNames.getD j []) ∗
+    rtCtx pm ⊢ cstrQ (&"print"#64 + BitVec.ofNat 64 (8 * j)) .discard pm (natNames.getD j []) ∗
       ⌜pm.r = true⌝ := by
   unfold rtCtx
   iintro ⟨%hpm, -, -, -, -, HI⟩
@@ -519,17 +519,17 @@ theorem nat_gName {pm : Perm} (j : Nat) (hj : j < 6) :
   isplitl [H]
   · unfold cstrQ
     isplitl []; · ipureintro; exact (natNames_ok j hj).1
-    rw [show 0x4000eda8#64 + BitVec.ofNat 64 (8 * j) = 0x4000e074#64 + BitVec.ofNat 64 (3380 + 8 * j) by
+    rw [show &"print"#64 + BitVec.ofNat 64 (8 * j) = &_etext#64 + BitVec.ofNat 64 (3380 + 8 * j) by
       apply BitVec.eq_of_toNat_eq; simp; omega]
     iexact H
   · ipureintro; exact hpm
 
 /-- The table, read-only. -/
-theorem natTbl_ro {pm : Perm} : rtCtx pm ⊢ bytesQ 0x4000fe88#64 .discard pm (wordsBytes natTbl) := by
+theorem natTbl_ro {pm : Perm} : rtCtx pm ⊢ bytesQ &natives#64 .discard pm (wordsBytes natTbl) := by
   unfold rtCtx
   iintro ⟨-, -, -, -, -, HI⟩
   have L := roImg_bytes (pm := pm) 7700 (wordsBytes natTbl) natTbl_img (by omega)
-  rw [show (0x4000e074#64 + BitVec.ofNat 64 7700) = 0x4000fe88#64 by decide] at L
+  rw [show (&_etext#64 + BitVec.ofNat 64 7700) = &natives#64 by decide] at L
   iapply L $$ HI
 
 omit HG in
@@ -590,8 +590,8 @@ abbrev inSaved (x : Nat → BitVec 64) : IP :=
 /-- The registers at the loop head `40009fe4` for native `j`. -/
 def InSt (x : Nat → BitVec 64) (j : Nat) (z : Nat → BitVec 64) : Prop :=
   Clobbers x z (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: 21 :: callerSaved) ∧ z 2 = x 2 - 64 ∧
-    z 9 = 0x4000fe88#64 + BitVec.ofNat 64 (16 * j) ∧ z 18 = objTag ∧ z 19 = gVals ∧ z 20 = 3#64 ∧
-    z 21 = 0x4000fee8#64
+    z 9 = &natives#64 + BitVec.ofNat 64 (16 * j) ∧ z 18 = objTag ∧ z 19 = gVals ∧ z 20 = 3#64 ∧
+    z 21 = &natives+0x60#64
 
 abbrev inAt (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm : Perm) (pc : BitVec 64) (z : Nat → BitVec 64) : IP :=
   iprop(□ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * inW)) 178 -∗ word8 (x 2 - 64) -∗
@@ -655,7 +655,7 @@ theorem in_open : slots (x 2 - BitVec.ofNat 64 (8 * inW)) inW ⊢
 include hx0 hgp hsp hsl in
 set_option maxHeartbeats 8000000 in
 /-- `4000a024`: restore the spilled registers and return. -/
-theorem in_ret {z : Nat → BitVec 64} (hst : InSt x 6 z) : ⊢ inAt x f Φ pm 0x4000a024#64 z := by
+theorem in_ret {z : Nat → BitVec 64} (hst : InSt x 6 z) : ⊢ inAt x f Φ pm &install_natives+0x80#64 z := by
   obtain ⟨hz, hz2, -⟩ := hst
   iintro #HC #HΦ Hl H0 ⟨H1, H2, H3, H4, H5, H6, H7⟩ HG HW K
   ihave #Hc := rtCtx_text $$ HC
@@ -690,8 +690,8 @@ include hx0 hgp hsp hsl in
 set_option maxHeartbeats 16000000 in
 /-- One iteration of `install_natives`: allocate native `j` and bind it. -/
 theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6)
-    (IH : j + 1 < 6 → ∀ z', InSt x (j + 1) z' → ⊢ inAt x f Φ pm 0x40009fe4#64 z') :
-    ⊢ inAt x f Φ pm 0x40009fe4#64 z := by
+    (IH : j + 1 < 6 → ∀ z', InSt x (j + 1) z' → ⊢ inAt x f Φ pm &install_natives+0x40#64 z') :
+    ⊢ inAt x f Φ pm &install_natives+0x40#64 z := by
   obtain ⟨hz, hz2, hz9, hz18, hz19, hz20, hz21⟩ := hst
   have hz0 : z 0 = 0 := by rw [hz 0 (by decide)]; exact hx0
   have hz3 : z 3 = gpAddr := by rw [hz 3 (by decide)]; exact hgp
@@ -729,25 +729,25 @@ theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6
   icases Hm with (%hm | Hm)
   · sl_simp at hm hnz; exact absurd hm hnz
   have key3 : ∀ v : BitVec 64, v <<< 3#6 = v * 8#64 := by intro v; bv_decide
-  have h9 : x1 9 = 0x4000fe88#64 + BitVec.ofNat 64 (16 * j) := by rw [e1 9 (by decide) (by decide)]; exact hz9
+  have h9 : x1 9 = &natives#64 + BitVec.ofNat 64 (16 * j) := by rw [e1 9 (by decide) (by decide)]; exact hz9
   have h18 : x1 18 = objTag := by rw [e1 18 (by decide) (by decide)]; exact hz18
   have h19 : x1 19 = gVals := by rw [e1 19 (by decide) (by decide)]; exact hz19
   have h20 : x1 20 = 3#64 := by rw [e1 20 (by decide) (by decide)]; exact hz20
-  have h21 : x1 21 = 0x4000fee8#64 := by rw [e1 21 (by decide) (by decide)]; exact hz21
+  have h21 : x1 21 = &natives+0x60#64 := by rw [e1 21 (by decide) (by decide)]; exact hz21
   ihave ⟨%hb, -, -, Hm⟩ := mblock_eq.1 $$ Hm
   ihave ⟨Ht, -, Hn, Hf⟩ := nat_blk $$ Hm
   have hj2 : 2 * j < natTbl.length := by simp [natTbl]; omega
   have hj3 : 2 * j + 1 < natTbl.length := by simp [natTbl]; omega
-  have eN : natTbl[2 * j] = 0x4000eda8#64 + BitVec.ofNat 64 (8 * j) := by
+  have eN : natTbl[2 * j] = &"print"#64 + BitVec.ofNat 64 (8 * j) := by
     have := natTbl_name j hj; rw [List.getElem?_eq_getElem hj2] at this; exact Option.some.inj this
   obtain ⟨fp, hfp, hfpm⟩ := natTbl_fn j hj
   have eF : natTbl[2 * j + 1] = fp := by
     rw [List.getElem?_eq_getElem hj3] at hfp; exact Option.some.inj hfp
-  have L0 := args_elem (dq := .discard) (p := pm) natTbl (2 * j) 0x4000fe88#64 hj2
-  have L1 := args_elem (dq := .discard) (p := pm) natTbl (2 * j + 1) 0x4000fe88#64 hj3
+  have L0 := args_elem (dq := .discard) (p := pm) natTbl (2 * j) &natives#64 hj2
+  have L1 := args_elem (dq := .discard) (p := pm) natTbl (2 * j + 1) &natives#64 hj3
   rw [eN, show BitVec.ofNat 64 (8 * (2 * j)) = BitVec.ofNat 64 (16 * j) by congr 1; omega] at L0
-  rw [eF, show 0x4000fe88#64 + BitVec.ofNat 64 (8 * (2 * j + 1)) =
-    0x4000fe88#64 + BitVec.ofNat 64 (16 * j) + 8#64 by
+  rw [eF, show &natives#64 + BitVec.ofNat 64 (8 * (2 * j + 1)) =
+    &natives#64 + BitVec.ofNat 64 (16 * j) + 8#64 by
       apply BitVec.eq_of_toNat_eq; simp; omega] at L1
   ihave HT := natTbl_ro $$ HC
   ihave ⟨HT0, -⟩ := L0 $$ HT
@@ -765,7 +765,7 @@ theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6
   have hw0 : w 0 = 0 := by subst hw; sl_simp; try exact h0
   have hw2 : w 2 = x 2 - 64 := by subst hw; sl_simp; exact h2
   have hw3 : w 3 = gpAddr := by subst hw; sl_simp; exact h3
-  have hw10 : w 10 = 0x4000eda8#64 + BitVec.ofNat 64 (8 * j) := by subst hw; sl_simp
+  have hw10 : w 10 = &"print"#64 + BitVec.ofNat 64 (8 * j) := by subst hw; sl_simp
   have hwsp : (w 2).toNat % 16 = 0 := by rw [hw2]; bv_omega
   have hwsl : 8 * giW ≤ (w 2).toNat := by rw [hw2]; unfold inW at hsl; unfold giW; bv_omega
   ihave Ht := (show ptsN (x1 10) (.own 1) rwPerm 4 (BitVec.extractLsb' 0 32 (x1 20)) ⊢
@@ -777,7 +777,7 @@ theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6
   imod ptsN_persist 8 _ _ _ $$ Hn with #Hn
   imod ptsN_persist 8 _ _ _ $$ Hf with #Hf
   ihave ⟨#Hnm, %-⟩ := nat_gName j hj $$ HC
-  have hnm0 : (0x4000eda8#64 + BitVec.ofNat 64 (8 * j)) ≠ 0 := by
+  have hnm0 : (&"print"#64 + BitVec.ofNat 64 (8 * j)) ≠ 0 := by
     intro h; have := congrArg BitVec.toNat h; simp at this; omega
   imod heap_alloc (k := .nat) hp $$ HH Ht [] [] with ⟨HH, #Ho⟩
   · simp only [objRest]
@@ -804,11 +804,11 @@ theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6
   iintro %y %i %⟨hcy, hy10, hi⟩ Hl HG HW
   have ey : ∀ k, k ∉ callerSaved → y k = w k := hcy
   have hy8 : y 8 = x1 10 := by rw [ey 8 (by decide)]; subst hw; sl_simp
-  have hy9 : y 9 = 0x4000fe88#64 + BitVec.ofNat 64 (16 * j) := by rw [ey 9 (by decide)]; subst hw; sl_simp; exact h9
+  have hy9 : y 9 = &natives#64 + BitVec.ofNat 64 (16 * j) := by rw [ey 9 (by decide)]; subst hw; sl_simp; exact h9
   have hy18 : y 18 = objTag := by rw [ey 18 (by decide)]; subst hw; sl_simp; exact h18
   have hy19 : y 19 = gVals := by rw [ey 19 (by decide)]; subst hw; sl_simp; exact h19
-  have hy21 : y 21 = 0x4000fee8#64 := by rw [ey 21 (by decide)]; subst hw; sl_simp; exact h21
-  have hra : w 1 &&& 18446744073709551614#64 = 0x4000a00c#64 := by subst hw; sl_simp
+  have hy21 : y 21 = &natives+0x60#64 := by rw [ey 21 (by decide)]; subst hw; sl_simp; exact h21
+  have hra : w 1 &&& 18446744073709551614#64 = &install_natives+0x68#64 := by subst hw; sl_simp
   rw [hra]
   ihave ⟨%w0, Hg, HGc⟩ := globalsInv_set i hi $$ HG
   sl_step Hc
@@ -821,7 +821,7 @@ theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6
   sl_step Hc
   sl_step Hc
   sl_regs u hu
-  have hu9 : u 9 = 0x4000fe88#64 + BitVec.ofNat 64 (16 * (j + 1)) := by
+  have hu9 : u 9 = &natives#64 + BitVec.ofNat 64 (16 * (j + 1)) := by
     subst hu; sl_simp; rw [hy9]; apply BitVec.eq_of_toNat_eq; simp; omega
   have hst' : InSt x (j + 1) u := by
     refine ⟨?_, ?_, hu9, ?_, ?_, ?_, ?_⟩
@@ -860,7 +860,7 @@ theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6
 
 include hx0 hgp hsp hsl in
 theorem in_loop : ∀ (k j : Nat) (z : Nat → BitVec 64), j + k + 1 = 6 → InSt x j z →
-    ⊢ inAt x f Φ pm 0x40009fe4#64 z := by
+    ⊢ inAt x f Φ pm &install_natives+0x40#64 z := by
   intro k
   induction k with
   | zero =>
@@ -875,7 +875,7 @@ set_option maxHeartbeats 8000000 in
 /-- `install_natives()` (`40009fa4`): bind each native's global to a fresh native-function object. -/
 theorem install_natives_spec :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * inW)) inW -∗ globalsInv -∗ rtWorld -∗
-      inK x f Φ -∗ WP (AExpr.run ⟨0x40009fa4#64, x, f⟩) {{ Φ }} := by
+      inK x f Φ -∗ WP (AExpr.run ⟨&install_natives#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ Hl HG HW K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨Hl, H0, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, ⟨%w6, H6⟩, ⟨%w7, H7⟩⟩ :=
@@ -914,12 +914,12 @@ theorem install_natives_spec :
 end inst
 
 /-- `vm_stack` and `vm_stack_end` before `vm_init`. -/
-def vmVars : IP := iprop(∃ a b : BitVec 64, ptsN 0x4001e300#64 (.own 1) rwPerm 8 a ∗
-  ptsN 0x4001e2f8#64 (.own 1) rwPerm 8 b)
+def vmVars : IP := iprop(∃ a b : BitVec 64, ptsN &vm_stack#64 (.own 1) rwPerm 8 a ∗
+  ptsN &vm_stack_end#64 (.own 1) rwPerm 8 b)
 
 /-- The interpreter's value stack: `vm_stack = p`, `vm_stack_end = p + 8 MiB`, and the block. -/
-def vmStackIs (p : Addr) : IP := iprop(ptsN 0x4001e300#64 (.own 1) rwPerm 8 p ∗
-  ptsN 0x4001e2f8#64 (.own 1) rwPerm 8 (p + 0x800000#64) ∗ mblock p 0x800000 (List.replicate 0x800000 0))
+def vmStackIs (p : Addr) : IP := iprop(ptsN &vm_stack#64 (.own 1) rwPerm 8 p ∗
+  ptsN &vm_stack_end#64 (.own 1) rwPerm 8 (p + 0x800000#64) ∗ mblock p 0x800000 (List.replicate 0x800000 0))
 
 section vminit
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
@@ -933,7 +933,7 @@ theorem vm_init_spec :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * inW)) inW -∗ vmVars -∗ globalsInv -∗
       rtWorld -∗ (∀ x' p, ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - BitVec.ofNat 64 (8 * inW)) inW -∗
         vmStackIs p -∗ globalsInv -∗ rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40004628#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_init#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ Hl HV HG HW K
   unfold vmVars; icases HV with ⟨%a, %b, Va, Vb⟩
   ihave #Hc := rtCtx_text $$ HC
@@ -960,7 +960,7 @@ theorem vm_init_spec :
   have hy0 : y 0 = 0 := by rw [ey 0 (by decide)]; subst hv; sl_simp; try exact hx0
   have hy2 : y 2 = x 2 - 16 := by rw [ey 2 (by decide)]; subst hv; sl_simp; bv_omega
   have hy3 : y 3 = gpAddr := by rw [ey 3 (by decide)]; subst hv; sl_simp; exact hgp
-  have hra : v 1 &&& 18446744073709551614#64 = 0x40004638#64 := by subst hv; sl_simp
+  have hra : v 1 &&& 18446744073709551614#64 = &vm_init+0x10#64 := by subst hv; sl_simp
   have hsz : xmSize (v 10) = 0x800000 := by subst hv; sl_simp; rfl
   rw [hra, hsz]
   sl_step Hc

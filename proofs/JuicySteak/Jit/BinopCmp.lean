@@ -34,7 +34,7 @@ theorem gb_fz {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
     (hl : s.buf.length + 2 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (jumpToPcUnless (if bop = 35 then f3 ^^^ 1 else f3) a b tgt) i s).2 Φ -∗
-      WP (AExpr.run ⟨0x4000637c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x4f4#64, y, f⟩) {{ Φ }} := by
   rw [exec_jtpU]
   iintro #Hc #HR #HΦ HW Fr K
   sl_step Hc
@@ -81,7 +81,7 @@ theorem gb_sltn {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 10 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗ gbK x f os fp dq (sltS w true k i s) Φ -∗
-      WP (AExpr.run ⟨0x40006334#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x4ac#64, y, f⟩) {{ Φ }} := by
   rw [show sltS w true k i s = (exec (storeStack 13 (k : Int) 3) i (exec (put 0x136e6b3#32) i
     (exec (put 0x16c693#32) i (exec (put w) i s).2).2).2).2 from rfl]
   iintro #Hc #HR #HΦ #Hnl HW Fr K
@@ -123,7 +123,7 @@ theorem gb_cGE {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (if bop = -1 then sltS 0xb526b3#32 true k i s else
         (exec (jumpToPcUnless (if bop = 35 then 5 ^^^ 1 else 5) 10 11 tgt) i s).2) Φ -∗
-      WP (AExpr.run ⟨0x40006324#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x49c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -159,7 +159,7 @@ theorem gb_cLE {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (if bop = -1 then sltS 0xa5a6b3#32 true k i s else
         (exec (jumpToPcUnless (if bop = 35 then 5 ^^^ 1 else 5) 11 10 tgt) i s).2) Φ -∗
-      WP (AExpr.run ⟨0x40006390#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x508#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -196,7 +196,7 @@ theorem gb_cGT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (if bop = -1 then sltS 0xa5a6b3#32 false k i s else
         (exec (jumpToPcUnless (if bop = 35 then 4 ^^^ 1 else 4) 11 10 tgt) i s).2) Φ -∗
-      WP (AExpr.run ⟨0x40006350#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x4c8#64, y, f⟩) {{ Φ }} := by
   rw [sltS_false]
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
@@ -234,7 +234,7 @@ theorem gb_cLT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (if bop = -1 then sltS 0xb526b3#32 false k i s else
         (exec (jumpToPcUnless (if bop = 35 then 4 ^^^ 1 else 4) 10 11 tgt) i s).2) Φ -∗
-      WP (AExpr.run ⟨0x40006364#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x4dc#64, y, f⟩) {{ Φ }} := by
   rw [sltS_false]
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
@@ -270,7 +270,7 @@ theorem gb_cEQ {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (if bop = -1 then sltS 0x16b693#32 false k i (exec (put 0xb546b3#32) i s).2 else
         (exec (jumpToPcUnless (if bop = 35 then 0 ^^^ 1 else 0) 10 11 tgt) i s).2) Φ -∗
-      WP (AExpr.run ⟨0x400062b8#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x430#64, y, f⟩) {{ Φ }} := by
   rw [sltS_false]
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
@@ -319,7 +319,7 @@ theorem gb_cNE {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (if bop = -1 then sltS 0xd036b3#32 false k i (exec (put 0xb546b3#32) i s).2 else
         (exec (jumpToPcUnless (if bop = 35 then 1 ^^^ 1 else 1) 10 11 tgt) i s).2) Φ -∗
-      WP (AExpr.run ⟨0x40006594#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x70c#64, y, f⟩) {{ Φ }} := by
   rw [sltS_false]
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc

@@ -183,20 +183,20 @@ theorem EObA.toE {s s' : Sink} {μ μ' : Mem} {sp sp' : Addr} {fs : List Byte} {
 
 /-- Moving a sink's `o` lower down the stack, with stack writes below the caller's `sp`. -/
 theorem rdTo_reo {μ ν : Mem} {S : Addr → Prop} {s : Sink} {sp sp' o' : Addr} (hF : Frame μ ν S) (hK : KeepPerm μ ν)
-    (hS : StackBelow S sp) (hsp : sp'.toNat ≤ sp.toNat) (ho : 0x40030ec0 ≤ o'.toNat) (ho' : o'.toNat + 32 ≤ sp.toNat) :
+    (hS : StackBelow S sp) (hsp : sp'.toNat ≤ sp.toNat) (ho : &__libc_stack ≤ o'.toNat) (ho' : o'.toNat + 32 ≤ sp.toNat) :
     RdTo s μ sp { s with o := o' } ν sp' := by
   intro a n h
   refine ⟨⟨h.1, hK.can h.2.1, ⟨h.2.2.1.1.mono hsp, ?_, h.2.2.1.2.2.1, h.2.2.1.2.2.2⟩, h.2.2.2⟩, fun j k hjk => h.ld hF hS j k hjk⟩
   have := h.2.2.1.1; unfold AboveSp at this; show Disj a n o' 32; unfold Disj; omega
 
 theorem rdTo_file {μ ν : Mem} {S : Addr → Prop} {fp sp sp' o o' : Addr} (hF : Frame μ ν S) (hK : KeepPerm μ ν)
-    (hS : StackBelow S sp) (hsp : sp'.toNat ≤ sp.toNat) (ho : 0x40030ec0 ≤ o'.toNat) (ho' : o'.toNat + 32 ≤ sp.toNat) :
+    (hS : StackBelow S sp) (hsp : sp'.toNat ≤ sp.toNat) (ho : &__libc_stack ≤ o'.toNat) (ho' : o'.toNat + 32 ≤ sp.toNat) :
     RdTo (fileSink fp o) μ sp (fileSink fp o') ν sp' :=
   rdTo_reo (s := fileSink fp o) hF hK hS hsp ho ho'
 
 /-! ## `fprintf` -/
 
-def fprintfAddr : Addr := 0x4000cbf8#64
+def fprintfAddr : Addr := &fprintf#64
 
 /-- What `fprintf` may write: its frame and those below, the `FILE`'s state, `fmt_e`'s statics. -/
 def fpFoot (sp fp a : Addr) : Prop := InR (sp - 1328#64) 1328 a ∨ InR (fp + 12#64) 4108 a ∨ InR eStatic 1300 a
@@ -223,7 +223,7 @@ theorem fprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (f
     (k : FpK n x f μ os) :
     Wp n ⟨fprintfAddr, x, f, μ, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hf2 := hf; unfold FilePtr at hf2
   have hD' := hD; unfold dataLo dataLen at hD'
   unfold fprintfAddr
@@ -247,8 +247,8 @@ theorem fprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (f
   wp_step
   refine vfprintf_spec n _ f μ1 os fs m (by reg_eq hx0) hD1 ht1 ?_ (by reg_simp; exact hf) (by reg_simp; exact hpos1)
     (by reg_simp; exact hout1) ?_ ?_ (by reg_simp; exact hnz) ?_ ?_
-  · reg_simp; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp
     exact hB.frame hF1s hK1 fun i hi h => by
       have := hR.1.lt; have := hR.2.2.1.1; unfold AboveSp at this; unfold InR at h; simp at hi; bv_omega

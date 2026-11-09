@@ -69,7 +69,7 @@ theorem lo32_sext_inc (a : BitVec 32) :
 
 omit HG in
 theorem cCtx_dump {pm : Perm} {fa : Addr} {fn : List Byte} :
-    cCtx pm fa fn ⊢ ptsN 0x4001315e#64 .discard rwPerm 1 0#8 := by
+    cCtx pm fa fn ⊢ ptsN &opt+0xe#64 .discard rwPerm 1 0#8 := by
   unfold cCtx; iintro ⟨-, -, -, H⟩; iexact H
 
 /-- The native stack (in words) `finish_function` needs: its frame and `emit_const`'s. -/
@@ -95,7 +95,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
       rtWorld -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ ptsN (s + 8#64) (.own 1) rwPerm 8 p -∗
       emAt s e -∗ csAt s cs -∗ lcAt s ls e.nlocals -∗ fnFresh p nm np -∗
       ffK x f Φ fa s p ls e.nlocals -∗
-      WP (AExpr.run ⟨0x40003108#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&finish_function#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW Hfs Hfn HE Hcs Hlc Hp K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -133,7 +133,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   · iapply slots_mv (by rw [y2]; unfold ffW; bv_omega) $$ Hs
   · rw [y10]; iexact Hfs
   iintro %z %hz %- Hs HW HV Hfs Hcs HE
-  rw [show y 1 &&& 18446744073709551614#64 = 0x40003130#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &finish_function+0x28#64 by rw [← hy]; sl_simp]
   obtain ⟨e1, he1⟩ : ∃ e1 : Em, e1 = ({ e with nconsts := (addC cs undefV).length } : Em).emitIns
       Op.CONST 0 1 (Em.u16b (cs.idxOf undefV)) := ⟨_, rfl⟩
   rw [← he1]
@@ -164,7 +164,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     (by rw [ok1.2.2.1]; omega) (by decide) $$ HC HΦ HV Hs HW [Hfs] HE
   · rw [u10, ← y10]; iexact Hfs
   iintro %- %v %hv Hs HW HV Hfs HE
-  rw [show u 1 &&& 18446744073709551614#64 = 0x40003144#64 by rw [← hu]; sl_simp]
+  rw [show u 1 &&& 18446744073709551614#64 = &finish_function+0x3c#64 by rw [← hu]; sl_simp]
   obtain ⟨e2, he2⟩ : ∃ e2 : Em, e2 = e1.emitOpEffect 37 1 0 := ⟨_, rfl⟩
   rw [← he2]
   ihave ⟨%hb2, HE⟩ := emAt_ok $$ HE
@@ -251,7 +251,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     (by rw [← hw]; sl_simp <;> first | rfl | exact v0) (by rw [← hw]; sl_simp <;> exact v3)
     (by rw [w2]; bv_omega) hpm $$ Hc HRo HΦ H18 Hos HSt He HA
   iintro %x1 %hc1 Hm HA H18 Hos HSt He
-  rw [show w 1 &&& 18446744073709551614#64 = 0x400031a0#64 by rw [← hw]; sl_simp, hxs]
+  rw [show w 1 &&& 18446744073709551614#64 = &finish_function+0x98#64 by rw [← hw]; sl_simp, hxs]
   have a8 : x1 8 = p := by rw [hc1 8 (by decide)]; rw [← hw]; sl_simp
   have a9 : x1 9 = s := by rw [hc1 9 (by decide)]; rw [← hw]; sl_simp; exact v9
   have a2 : x1 2 = x 2 - 32 := by rw [hc1 2 (by decide), w2]
@@ -271,7 +271,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     (by rw [← hr]; sl_simp <;> first | rfl | exact a0) Φ $$ Hc [HB]
   · rw [show r 10 = x1 10 by rw [← hr]; sl_simp]; iexact HB
   iintro HB %r1 %hr1
-  rw [show r 1 &&& ~~~1#64 = 0x400031b0#64 by rw [← hr]; sl_simp]
+  rw [show r 1 &&& ~~~1#64 = &finish_function+0xa8#64 by rw [← hr]; sl_simp]
   ihave #HD := cCtx_dump $$ HC
   sl_step Hc
   sl_step Hc with HD

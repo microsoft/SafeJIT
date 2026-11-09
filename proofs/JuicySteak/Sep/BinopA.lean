@@ -94,7 +94,7 @@ set_option maxHeartbeats 16000000 in
 /-- `+` (numbers), `-`, `*`, `/`: `mk_number(to_number(a) op to_number(b))`. -/
 theorem bo_arith {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11)
-    (hpc : pc = 0x40009708#64 ∨ pc = 0x40009728#64 ∨ pc = 0x40009748#64 ∨ pc = 0x400094d4#64) :
+    (hpc : pc = &rt_binop+0x31c#64 ∨ pc = &rt_binop+0x33c#64 ∨ pc = &rt_binop+0x35c#64 ∨ pc = &rt_binop+0xe8#64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨HU, ⟨%w1, H1⟩, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
@@ -131,7 +131,7 @@ set_option maxHeartbeats 16000000 in
 theorem bo_mod {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009504#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_binop+0x118#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨HU, ⟨%w1, H1⟩, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   ihave #HN := rtCtx_num $$ HC
@@ -151,7 +151,7 @@ theorem bo_mod {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   have hw2 : w 2 = x 2 - 80 := by subst hw; sl_simp; exact hx22
   have hwA : Clobbers x w (1 :: 2 :: 8 :: 9 :: callerSaved) := by subst hw; eclobu hx2A
   iapply fmod_spec w _ Φ hw0 hw3 $$ Hc [] [HU H1 HS H7 H8 H9 Hlo Hl HW HJ K]
-  · unfold roWord; iapply numRo_at 0x4001e298#64 (by simp) $$ HN
+  · unfold roWord; iapply numRo_at &sdata+0x30#64 (by simp) $$ HN
   unfold mathK
   iintro %x3 %r3 %hc3
   sl_ret hw

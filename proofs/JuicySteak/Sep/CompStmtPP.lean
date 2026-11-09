@@ -30,7 +30,7 @@ theorem pp_wrap_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       slots (x 2 - BitVec.ofNat 64 (8 * ppW n)) (ppW n) -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
       pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      WP (AExpr.run ⟨0x40002b9c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&parse_prec#64, x, f⟩) {{ Φ }} := by
   have PI := ppi_spec (G := G) (HG := HG)
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := ppW_ge n
@@ -96,7 +96,7 @@ theorem pp_wrap_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
     · rw [y10]; iexact HP
     · rw [y10]; simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
     simp only [ppiK]
-    rw [show y 1 &&& 18446744073709551614#64 = 0x40002bc4#64 by rw [← hy]; sl_simp, y2, y10]
+    rw [show y 1 &&& 18446744073709551614#64 = &parse_prec+0x28#64 by rw [← hy]; sl_simp, y2, y10]
     iintro %x' %f' %e' %⟨hx', hf', hok⟩ Hs HW HG HV HP HN
     have xA : Clobbers x x' (1 :: 2 :: 8 :: callerSaved) := cl_ext yA hx' (by decide)
     have x8 : x' 8 = x 10 := by rw [hx' 8 (by decide)]; rw [← hy]; sl_simp

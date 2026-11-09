@@ -46,7 +46,7 @@ theorem ga_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {st : List Nat} {
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 32) 4 -∗
         jTypes (x 10) (refineTy st ss lt k AT_ARRAY).1 ss (refineTy st ss lt k AT_ARRAY).2 -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005c48#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&guard_array+0x150#64, y, f⟩) {{ Φ }} := by
   iintro #Hc S0 S1 S2 S3 HT K
   have hy0 : y 0 = 0 := by rw [hy 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hx0
   ihave ⟨%hinv, HT⟩ := ty_inv (x 10) $$ HT
@@ -162,7 +162,7 @@ theorem ga_deopt2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗
       jKs x f os 40 (refineRes k AT_ARRAY (deoptRes BNE T0 T1 s)) Φ -∗
-      WP (AExpr.run ⟨0x40005c00#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&guard_array+0x108#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs F0 F1 F2 F3 Hos HS He HA HC K
   have hx0 : x 0 = 0 := by rw [← hy 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hy0
   unfold jCore; icases HC with ⟨HJ, HF, HG, HT⟩
@@ -217,7 +217,7 @@ theorem ga_deopt2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     have zy : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 18 → z j = y j := by
       intro j hj a1 a18; subst hz; simp [updX, a1, a18, show j ≠ 10 from fun h => hj (by subst h; decide),
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have z1 : z 1 = 0x40005c24#64 := by subst hz; simp [updX]
+    have z1 : z 1 = &guard_array+0x12c#64 := by subst hz; simp [updX]
     have z2 : z 2 = x 2 - 32 := by rw [zy 2 (by decide) (by decide) (by decide), hy2]
     have z8 : z 8 = x 10 := by rw [zy 8 (by decide) (by decide) (by decide), hy8]
     have z9 : z 9 = BitVec.ofNat 64 k := by rw [zy 9 (by decide) (by decide) (by decide), hy9]
@@ -234,7 +234,7 @@ theorem ga_deopt2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [z10]; iexact HJ
     iintro %x3 %hc3 Hp Hos HS He HA HJ
-    rw [z1, show (0x40005c24#64 &&& 18446744073709551614#64) = 0x40005c24#64 from rfl]
+    rw [z1, show (&guard_array+0x12c#64 &&& 18446744073709551614#64) = &guard_array+0x12c#64 from rfl]
     have u8 : x3 8 = x 10 := by rw [hc3 8 (by decide), z8]
     have u18 : x3 18 = BitVec.ofNat 64 s.guards.length := by rw [hc3 18 (by decide), z18]
     rw [z10] at *
@@ -305,7 +305,7 @@ theorem ga_slow2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       ptsN (x 2 - 32) (.own 1) rwPerm 8 w0 -∗ ptsN (x 2 - 24) (.own 1) rwPerm 8 (x 9) -∗
       ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗
-      jKs x f os 40 (gaT k s) Φ -∗ WP (AExpr.run ⟨0x40005bdc#64, y, f⟩) {{ Φ }} := by
+      jKs x f os 40 (gaT k s) Φ -∗ WP (AExpr.run ⟨&guard_array+0xe4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs F0 F1 F2 F3 Hos HS He HA HC K
   have hx0 : x 0 = 0 := by rw [← hy 0 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hy0
   have hgp : x 3 = gpAddr := by rw [← hy 3 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hy3
@@ -321,7 +321,7 @@ theorem ga_slow2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   have ez : ∀ j, j ∉ callerSaved → j ≠ 1 → z j = y j := by
     intro j hj a1; subst hz; simp [updX, a1, show j ≠ 10 from fun h => hj (by subst h; decide),
       show j ≠ 11 from fun h => hj (by subst h; decide)]
-  have z1 : z 1 = 0x40005bf0#64 := by subst hz; simp [updX]
+  have z1 : z 1 = &guard_array+0xf8#64 := by subst hz; simp [updX]
   have z2 : z 2 = x 2 - 32 := by rw [ez 2 (by decide) (by decide), hy2]
   have z10 : z 10 = x 10 := by subst hz; simp [updX, hy8]
   have hw1 : (z 11).setWidth 32 = encI AR_TYPE A0 6 T0 3 := by subst hz; sl_simp; decide
@@ -332,7 +332,7 @@ theorem ga_slow2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
   · rw [z10]; iexact HJ
   iintro %x1 %hc1 Hp Hos HS He HA HJ
-  rw [z1, show (0x40005bf0#64 &&& 18446744073709551614#64) = 0x40005bf0#64 from rfl]
+  rw [z1, show (&guard_array+0xf8#64 &&& 18446744073709551614#64) = &guard_array+0xf8#64 from rfl]
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -343,7 +343,7 @@ theorem ga_slow2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       show j ≠ 11 from fun h => hj (by subst h; decide)]
   have ux : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → u j = x j := by
     intro j hj a1 a2 a8 a9; rw [eu j hj a1, hc1 j hj, ez j hj a1, hy j hj a1 a2 a8 a9]
-  have u1 : u 1 = 0x40005c00#64 := by subst hu; simp [updX]
+  have u1 : u 1 = &guard_array+0x108#64 := by subst hu; simp [updX]
   have u2 : u 2 = x 2 - 32 := by rw [eu 2 (by decide) (by decide), hc1 2 (by decide), z2]
   have u8 : u 8 = x 10 := by rw [eu 8 (by decide) (by decide), hc1 8 (by decide), ez 8 (by decide) (by decide), hy8]
   have u9 : u 9 = BitVec.ofNat 64 k := by
@@ -357,7 +357,7 @@ theorem ga_slow2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   · rw [u2, z2]; iexact Hp
   · rw [u10, z10]; iexact HJ
   iintro %x2 %hc2 Hp Hos HS He HA HJ
-  rw [u1, show (0x40005c00#64 &&& 18446744073709551614#64) = 0x40005c00#64 from rfl]
+  rw [u1, show (&guard_array+0x108#64 &&& 18446744073709551614#64) = &guard_array+0x108#64 from rfl]
   have xz : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → j ≠ 18 → x2 j = x j := by
     intro j hj a1 a2 a8 a9 _; rw [hc2 j hj, ux j hj a1 a2 a8 a9]
   unfold gaT
@@ -384,7 +384,7 @@ theorem ga_mask {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       ptsN (x 2 - 32) (.own 1) rwPerm 8 w0 -∗ ptsN (x 2 - 24) (.own 1) rwPerm 8 (x 9) -∗
       ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗
-      jKs x f os 40 (gaFin k s) Φ -∗ WP (AExpr.run ⟨0x40005b24#64, y, f⟩) {{ Φ }} := by
+      jKs x f os 40 (gaFin k s) Φ -∗ WP (AExpr.run ⟨&guard_array+0x2c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs F0 F1 F2 F3 Hos HS He HA HC K
   have hx0 : x 0 = 0 := by rw [← hy 0 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hy0
   have hgp : x 3 = gpAddr := by rw [← hy 3 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hy3
@@ -397,7 +397,7 @@ theorem ga_mask {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   have ez : ∀ j, j ∉ callerSaved → j ≠ 1 → z j = y j := by
     intro j hj a1; subst hz; simp [updX, a1, show j ≠ 10 from fun h => hj (by subst h; decide),
       show j ≠ 11 from fun h => hj (by subst h; decide)]
-  have z1 : z 1 = 0x40005b34#64 := by subst hz; simp [updX]
+  have z1 : z 1 = &guard_array+0x3c#64 := by subst hz; simp [updX]
   have z2 : z 2 = x 2 - 32 := by rw [ez 2 (by decide) (by decide), hy2]
   have z10 : z 10 = x 10 := by subst hz; simp [updX, hy8]
   have hw1 : (z 11).setWidth 32 = encI 16 A0 1 A0 0x13 := by subst hz; sl_simp; decide
@@ -408,7 +408,7 @@ theorem ga_mask {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
   · rw [z10]; iexact HJ
   iintro %x1 %hc1 Hp Hos HS He HA HJ
-  rw [z1, show (0x40005b34#64 &&& 18446744073709551614#64) = 0x40005b34#64 from rfl]
+  rw [z1, show (&guard_array+0x3c#64 &&& 18446744073709551614#64) = &guard_array+0x3c#64 from rfl]
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -419,7 +419,7 @@ theorem ga_mask {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       show j ≠ 11 from fun h => hj (by subst h; decide)]
   have ux : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → u j = x j := by
     intro j hj a1 a2 a8 a9; rw [eu j hj a1, hc1 j hj, ez j hj a1, hy j hj a1 a2 a8 a9]
-  have u1 : u 1 = 0x40005b44#64 := by subst hu; simp [updX]
+  have u1 : u 1 = &guard_array+0x4c#64 := by subst hu; simp [updX]
   have u2 : u 2 = x 2 - 32 := by rw [eu 2 (by decide) (by decide), hc1 2 (by decide), z2]
   have u8 : u 8 = x 10 := by rw [eu 8 (by decide) (by decide), hc1 8 (by decide), ez 8 (by decide) (by decide), hy8]
   have u9 : u 9 = BitVec.ofNat 64 k := by
@@ -433,7 +433,7 @@ theorem ga_mask {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · rw [u2, z2]; iexact Hp
   · rw [u10, z10]; iexact HJ
   iintro %x2 %hc2 Hp Hos HS He HA HJ
-  rw [u1, show (0x40005b44#64 &&& 18446744073709551614#64) = 0x40005b44#64 from rfl]
+  rw [u1, show (&guard_array+0x4c#64 &&& 18446744073709551614#64) = &guard_array+0x4c#64 from rfl]
   have xz : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → x2 j = x j := by
     intro j hj a1 a2 a8 a9; rw [hc2 j hj, ux j hj a1 a2 a8 a9]
   have v8 : x2 8 = x 10 := by rw [hc2 8 (by decide), u8]
@@ -508,7 +508,7 @@ theorem ga_deopt1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       ptsN (x 2 - 32) (.own 1) rwPerm 8 (x 18) -∗ ptsN (x 2 - 24) (.own 1) rwPerm 8 (x 9) -∗
       ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗
-      jKs x f os 40 (gaFin k (deoptRes BNE T0 T1 s)) Φ -∗ WP (AExpr.run ⟨0x40005b8c#64, y, f⟩) {{ Φ }} := by
+      jKs x f os 40 (gaFin k (deoptRes BNE T0 T1 s)) Φ -∗ WP (AExpr.run ⟨&guard_array+0x94#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs F0 F1 F2 F3 Hos HS He HA HC K
   have hx0 : x 0 = 0 := by rw [← hy 0 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hy0
   have hgp : x 3 = gpAddr := by rw [← hy 3 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hy3
@@ -565,7 +565,7 @@ theorem ga_deopt1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     have zy : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 18 → z j = y j := by
       intro j hj a1 a18; subst hz; simp [updX, a1, a18, show j ≠ 10 from fun h => hj (by subst h; decide),
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have z1 : z 1 = 0x40005bb0#64 := by subst hz; simp [updX]
+    have z1 : z 1 = &guard_array+0xb8#64 := by subst hz; simp [updX]
     have z2 : z 2 = x 2 - 32 := by rw [zy 2 (by decide) (by decide) (by decide), hy2]
     have z8 : z 8 = x 10 := by rw [zy 8 (by decide) (by decide) (by decide), hy8]
     have z9 : z 9 = BitVec.ofNat 64 k := by rw [zy 9 (by decide) (by decide) (by decide), hy9]
@@ -582,7 +582,7 @@ theorem ga_deopt1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [z10]; iexact HJ
     iintro %x3 %hc3 Hp Hos HS He HA HJ
-    rw [z1, show (0x40005bb0#64 &&& 18446744073709551614#64) = 0x40005bb0#64 from rfl]
+    rw [z1, show (&guard_array+0xb8#64 &&& 18446744073709551614#64) = &guard_array+0xb8#64 from rfl]
     have u8 : x3 8 = x 10 := by rw [hc3 8 (by decide), z8]
     have u2 : x3 2 = x 2 - 32 := by rw [hc3 2 (by decide), z2]
     have u18 : x3 18 = BitVec.ofNat 64 s.guards.length := by rw [hc3 18 (by decide), z18]
@@ -652,7 +652,7 @@ def GuardArraySpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte 
   x 11 = BitVec.ofNat 64 k → k < s.stype.length → s.buf.length + 8 < 2 ^ 28 →
   ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * 40)) 40 -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗
-    jK x f os 40 (guardArray A0 k) i s Φ -∗ WP (AExpr.run ⟨0x40005af8#64, x, f⟩) {{ Φ }}
+    jK x f os 40 (guardArray A0 k) i s Φ -∗ WP (AExpr.run ⟨&guard_array#64, x, f⟩) {{ Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem guard_array_bin : GuardArraySpec := by
@@ -700,7 +700,7 @@ theorem guard_array_bin : GuardArraySpec := by
       intro j hj a1 a2 a8 a9; subst hy; simp [updX, a1, a2, a8, a9,
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 14 from fun h => hj (by subst h; decide),
         show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have y1 : y 1 = 0x40005b7c#64 := by subst hy; simp [updX]
+    have y1 : y 1 = &guard_array+0x84#64 := by subst hy; simp [updX]
     have y2 : y 2 = x 2 - 32 := by subst hy; sl_simp <;> bv_omega
     have y8 : y 8 = x 10 := by subst hy; simp [updX]
     have y9 : y 9 = BitVec.ofNat 64 k := by subst hy; simp [updX, h11]
@@ -714,7 +714,7 @@ theorem guard_array_bin : GuardArraySpec := by
     · rw [y2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [y10]; iexact HJ
     iintro %x1 %hc1 Hp Hos HS He HA HJ
-    rw [y1, show (0x40005b7c#64 &&& 18446744073709551614#64) = 0x40005b7c#64 from rfl]
+    rw [y1, show (&guard_array+0x84#64 &&& 18446744073709551614#64) = &guard_array+0x84#64 from rfl]
     sl_step Hc
     sl_step Hc
     sl_step Hc
@@ -725,7 +725,7 @@ theorem guard_array_bin : GuardArraySpec := by
         show j ≠ 11 from fun h => hj (by subst h; decide)]
     have zx : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → z j = x j := by
       intro j hj a1 a2 a8 a9; rw [ez j hj a1, hc1 j hj, ey j hj a1 a2 a8 a9]
-    have z1 : z 1 = 0x40005b8c#64 := by subst hz; simp [updX]
+    have z1 : z 1 = &guard_array+0x94#64 := by subst hz; simp [updX]
     have z2 : z 2 = x 2 - 32 := by rw [ez 2 (by decide) (by decide), hc1 2 (by decide), y2]
     have z8 : z 8 = x 10 := by rw [ez 8 (by decide) (by decide), hc1 8 (by decide), y8]
     have z9 : z 9 = BitVec.ofNat 64 k := by rw [ez 9 (by decide) (by decide), hc1 9 (by decide), y9]
@@ -738,7 +738,7 @@ theorem guard_array_bin : GuardArraySpec := by
     · rw [z2, y2]; iexact Hp
     · rw [z10, y10]; iexact HJ
     iintro %x2 %hc2 Hp Hos HS He HA HJ
-    rw [z1, show (0x40005b8c#64 &&& 18446744073709551614#64) = 0x40005b8c#64 from rfl]
+    rw [z1, show (&guard_array+0x94#64 &&& 18446744073709551614#64) = &guard_array+0x94#64 from rfl]
     have xz : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → x2 j = x j := by
       intro j hj a1 a2 a8 a9; rw [hc2 j hj, zx j hj a1 a2 a8 a9]
     have cv : jK x f os 40 (guardArray A0 k) i s Φ ⊢ jKs x f os 40 (gaFin k (deoptRes BNE T0 T1

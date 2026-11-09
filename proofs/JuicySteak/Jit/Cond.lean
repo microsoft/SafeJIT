@@ -55,8 +55,8 @@ theorem exec_genCJ {pc op : Nat} {d : Int} {t : Nat} {i : JIn} {s : JS}
 
 /-- The entries of the `helpers` table of `juicy`. -/
 def helperFn (h : Nat) : BitVec 64 :=
-  [0x400093ec#64, 0x400099c0#64, 0x40009330#64, 0x40009abc#64, 0x40009c44#64, 0x40009ec8#64,
-   0x40009f48#64, 0x400050e4#64].getD h 0
+  [&rt_binop#64, &rt_unop#64, &rt_truthy#64, &rt_get_elem#64, &rt_set_elem#64, &rt_get_length#64,
+   &rt_new_array#64, &rt_call#64].getD h 0
 
 theorem helpers_img (h : Nat) (hh : h < 8) :
     (postText.drop (7444 + 8 * h)).take (bytesOf 8 (helperFn h)).length = bytesOf 8 (helperFn h) := by
@@ -69,7 +69,7 @@ variable [G : JuicyGS] [HG : HeapGS]
 omit HG in
 theorem rtCtx_helper {pm : Perm} (h : Nat) (hh : h < 8) :
     rtCtx pm ⊢ ptsN (helpersAddr + BitVec.ofNat 64 (8 * h)) .discard pm 8 (helperFn h) := by
-  have e : (0x4000e074#64 + BitVec.ofNat 64 (7444 + 8 * h)) = helpersAddr + BitVec.ofNat 64 (8 * h) := by
+  have e : (&_etext#64 + BitVec.ofNat 64 (7444 + 8 * h)) = helpersAddr + BitVec.ofNat 64 (8 * h) := by
     apply BitVec.eq_of_toNat_eq; simp [helpersAddr, BitVec.toNat_add]; omega
   rw [ptsN_eq_bytes, ← e]
   iintro #HC
@@ -428,7 +428,7 @@ theorem wp_truthy (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callH
   iintro !>
   have hr1 : RegsOk ε (updX (updX x T0 (helperFn H_TRUTHY)) RA
       (ipc ε.B (exec (callHelper H_TRUTHY) ε.i s).2.buf.length)) := (hr.upd (by decide) _).ra _
-  rw [show helperFn H_TRUTHY = 0x40009330#64 by decide] at hr1 ⊢
+  rw [show helperFn H_TRUTHY = &rt_truthy#64 by decide] at hr1 ⊢
   iapply (rt_truthy_spec hr1.1) $$ HC
   · rw [updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), show x 10 = x A0 from rfl]; imodintro; iexact Hv
   iintro %x' %f' %⟨hcl, hfa, h01⟩

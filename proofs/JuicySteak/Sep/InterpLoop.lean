@@ -14,12 +14,12 @@ variable [HG : HeapGS]
 
 /-- `vm_call`'s dispatch table at `4000fac8`, indexed by opcode. -/
 def dispTbl : Nat → BitVec 32
-  | 0 => 0x40004aa8#32 | 1 => 0x40004a90#32 | 2 => 0x40004a98#32 | 3 => 0x40004b60#32
-  | 4 => 0x40004b38#32 | 5 => 0x40004a70#32 | 6 => 0x40004b08#32 | 7 => 0x40004b78#32
-  | 27 | 28 | 29 | 30 | 31 | 32 => 0x4000490c#32
-  | 33 => 0x40004bd4#32 | 34 | 35 => 0x40004984#32 | 36 => 0x40004ba8#32 | 37 => 0x40004d28#32
-  | 38 => 0x40004cf4#32 | 39 => 0x40004cb0#32 | 40 => 0x40004c60#32 | 41 => 0x40004ad4#32
-  | _ => 0x40004854#32
+  | 0 => &vm_call+0x454#32 | 1 => &vm_call+0x43c#32 | 2 => &vm_call+0x444#32 | 3 => &vm_call+0x50c#32
+  | 4 => &vm_call+0x4e4#32 | 5 => &vm_call+0x41c#32 | 6 => &vm_call+0x4b4#32 | 7 => &vm_call+0x524#32
+  | 27 | 28 | 29 | 30 | 31 | 32 => &vm_call+0x2b8#32
+  | 33 => &vm_call+0x580#32 | 34 | 35 => &vm_call+0x330#32 | 36 => &vm_call+0x554#32 | 37 => &vm_call+0x6d4#32
+  | 38 => &vm_call+0x6a0#32 | 39 => &vm_call+0x65c#32 | 40 => &vm_call+0x60c#32 | 41 => &vm_call+0x480#32
+  | _ => &vm_call+0x200#32
 
 omit G HG in
 theorem dispTbl_img : (postText.drop 6740).take (tblB dispTbl 42).length = tblB dispTbl 42 := by
@@ -80,89 +80,89 @@ theorem run_disp {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   generalize hk : fi.fc.byte pc = k at hop h15 ⊢
   have hk' : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 ∨ k = 17 ∨ k = 18 ∨ k = 19 ∨ k = 20 ∨ k = 21 ∨ k = 22 ∨ k = 23 ∨ k = 24 ∨ k = 25 ∨ k = 26 ∨ k = 27 ∨ k = 28 ∨ k = 29 ∨ k = 30 ∨ k = 31 ∨ k = 32 ∨ k = 33 ∨ k = 34 ∨ k = 35 ∨ k = 36 ∨ k = 37 ∨ k = 38 ∨ k = 39 ∨ k = 40 ∨ k = 41 := by omega
   rcases hk' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [show BitVec.signExtend 64 (dispTbl 0) &&& 18446744073709551614#64 = 0x40004aa8#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 0) &&& 18446744073709551614#64 = &vm_call+0x454#64 by decide]
     iapply op_const hfx hds hg (by rw [hk]; rfl) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 1) &&& 18446744073709551614#64 = 0x40004a90#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 1) &&& 18446744073709551614#64 = &vm_call+0x43c#64 by decide]
     iapply op_pop hfx hds hg (by rw [hk]; rfl) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 2) &&& 18446744073709551614#64 = 0x40004a98#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 2) &&& 18446744073709551614#64 = &vm_call+0x444#64 by decide]
     iapply op_dup hfx hds hg (by rw [hk]; rfl) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 3) &&& 18446744073709551614#64 = 0x40004b60#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 3) &&& 18446744073709551614#64 = &vm_call+0x50c#64 by decide]
     iapply op_dup2 hfx hds hg (by rw [hk]; rfl) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 4) &&& 18446744073709551614#64 = 0x40004b38#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 4) &&& 18446744073709551614#64 = &vm_call+0x4e4#64 by decide]
     iapply op_get_local hfx hds hg (by rw [hk]; rfl) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 5) &&& 18446744073709551614#64 = 0x40004a70#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 5) &&& 18446744073709551614#64 = &vm_call+0x41c#64 by decide]
     iapply op_set_local hfx hds hg (by rw [hk]; rfl) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 6) &&& 18446744073709551614#64 = 0x40004b08#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 6) &&& 18446744073709551614#64 = &vm_call+0x4b4#64 by decide]
     iapply op_get_global hfx hds hg (by rw [hk]; rfl) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 7) &&& 18446744073709551614#64 = 0x40004b78#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 7) &&& 18446744073709551614#64 = &vm_call+0x524#64 by decide]
     iapply op_set_global hfx hds hg (by rw [hk]; rfl) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 8) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 8) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 9) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 9) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 10) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 10) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 11) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 11) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 12) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 12) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 13) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 13) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 14) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 14) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 15) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 15) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 16) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 16) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 17) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 17) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 18) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 18) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 19) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 19) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 20) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 20) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 21) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 21) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 22) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 22) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 23) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 23) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 24) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 24) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 25) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 25) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 26) &&& 18446744073709551614#64 = 0x40004854#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 26) &&& 18446744073709551614#64 = &vm_call+0x200#64 by decide]
     iapply op_bin hfx hxf hds hg (by omega) (by rw [h15, hk]) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 27) &&& 18446744073709551614#64 = 0x4000490c#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 27) &&& 18446744073709551614#64 = &vm_call+0x2b8#64 by decide]
     iapply op_unop hfx hxf hds hg (by omega) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 28) &&& 18446744073709551614#64 = 0x4000490c#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 28) &&& 18446744073709551614#64 = &vm_call+0x2b8#64 by decide]
     iapply op_unop hfx hxf hds hg (by omega) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 29) &&& 18446744073709551614#64 = 0x4000490c#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 29) &&& 18446744073709551614#64 = &vm_call+0x2b8#64 by decide]
     iapply op_unop hfx hxf hds hg (by omega) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 30) &&& 18446744073709551614#64 = 0x4000490c#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 30) &&& 18446744073709551614#64 = &vm_call+0x2b8#64 by decide]
     iapply op_unop hfx hxf hds hg (by omega) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 31) &&& 18446744073709551614#64 = 0x4000490c#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 31) &&& 18446744073709551614#64 = &vm_call+0x2b8#64 by decide]
     iapply op_unop hfx hxf hds hg (by omega) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 32) &&& 18446744073709551614#64 = 0x4000490c#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 32) &&& 18446744073709551614#64 = &vm_call+0x2b8#64 by decide]
     iapply op_unop hfx hxf hds hg (by omega) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 33) &&& 18446744073709551614#64 = 0x40004bd4#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 33) &&& 18446744073709551614#64 = &vm_call+0x580#64 by decide]
     iapply op_jmp hfx hxf hds hg (by rw [hk]; rfl) hx0 hx3 hxa $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 34) &&& 18446744073709551614#64 = 0x40004984#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 34) &&& 18446744073709551614#64 = &vm_call+0x330#64 by decide]
     iapply op_jif hfx hxf hds hg (by omega) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 35) &&& 18446744073709551614#64 = 0x40004984#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 35) &&& 18446744073709551614#64 = &vm_call+0x330#64 by decide]
     iapply op_jif hfx hxf hds hg (by omega) $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 36) &&& 18446744073709551614#64 = 0x40004ba8#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 36) &&& 18446744073709551614#64 = &vm_call+0x554#64 by decide]
     iapply op_call hfx hxf hds hg hk $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 37) &&& 18446744073709551614#64 = 0x40004d28#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 37) &&& 18446744073709551614#64 = &vm_call+0x6d4#64 by decide]
     iclear IH; iapply op_return hfx hxf hds hg (by rw [hk]; rfl) hx0 hx3 hxa $$ HR Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 38) &&& 18446744073709551614#64 = 0x40004cf4#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 38) &&& 18446744073709551614#64 = &vm_call+0x6a0#64 by decide]
     iapply op_newarr hfx hxf hds hg hk $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 39) &&& 18446744073709551614#64 = 0x40004cb0#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 39) &&& 18446744073709551614#64 = &vm_call+0x65c#64 by decide]
     iapply op_getelem hfx hxf hds hg hk $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 40) &&& 18446744073709551614#64 = 0x40004c60#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 40) &&& 18446744073709551614#64 = &vm_call+0x60c#64 by decide]
     iapply op_setelem hfx hxf hds hg hk $$ HR IH Hs
-  · rw [show BitVec.signExtend 64 (dispTbl 41) &&& 18446744073709551614#64 = 0x40004ad4#64 by decide]
+  · rw [show BitVec.signExtend 64 (dispTbl 41) &&& 18446744073709551614#64 = &vm_call+0x480#64 by decide]
     iapply op_getlen hfx hxf hds hg hk $$ HR IH Hs
 
 set_option maxRecDepth 100000 in
@@ -172,7 +172,7 @@ theorem run_step {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hrs : RS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨0x40004834#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x1e0#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hs⟩
@@ -186,8 +186,8 @@ theorem run_step {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   ihave HT := roImg_bytes (pm := pm) 6740 _ dispTbl_img (by decide) $$ HI
   ihave #Hb := code_cell (i := pc) hpc $$ Ho
   obtain ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := id hrs
-  ihave ⟨Ht, -⟩ := tbl_rd dispTbl 42 _ hop (0x4000e074#64 + BitVec.ofNat 64 6740)
-    (0x4000fac8#64 + BitVec.ofNat 64 (4 * fi.fc.byte pc)) (by bv_omega) $$ HT
+  ihave ⟨Ht, -⟩ := tbl_rd dispTbl 42 _ hop (&_etext#64 + BitVec.ofNat 64 6740)
+    (&op_operand_bytes+0xa8#64 + BitVec.ofNat 64 (4 * fi.fc.byte pc)) (by bv_omega) $$ HT
   sl_step Hc
   sl_step Hc with Hb
   try any_goals (rw [h26, h22]; try bv_omega)

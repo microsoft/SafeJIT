@@ -35,7 +35,7 @@ theorem eo_jump {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1520) 190 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       (⌜e.sp - pops + pushes ≤ 30000⌝ -∗ eoK x f fa s (e.emitOpEffect op pops pushes) Φ) -∗
-      WP (AExpr.run ⟨0x40000bec#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_op_effect#64, v, f⟩) {{ Φ }} := by
   have e0 : v 0 = x 0 := hcl 0 (by decide)
   have e1 : v 1 = x 1 := hcl 1 (by decide)
   have e2 : v 2 = x 2 := hcl 2 (by decide)
@@ -133,7 +133,7 @@ theorem eo_d00 {x v0 f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1520) 190 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       (⌜e.sp - cPops op + cPushes op ≤ 30000⌝ -∗ eoK x f fa s (e.emitOpEffect op (cPops op) (cPushes op)) Φ) -∗
-      WP (AExpr.run ⟨0x40000d00#64, v0, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_op+0x50#64, v0, f⟩) {{ Φ }} := by
   have hv0 : v0 0 = 0 := by rw [hcl 0 (by decide), hx0]
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
@@ -212,7 +212,7 @@ theorem emit_op_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1520) 190 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       (⌜e.sp - cPops op + cPushes op ≤ 30000⌝ -∗ eoK x f fa s (e.emitOpEffect op (cPops op) (cPushes op)) Φ) -∗
-      WP (AExpr.run ⟨0x40000cb0#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_op#64, x, f⟩) {{ Φ }} := by
   have hcl : Clobbers x x callerSaved := fun _ _ => rfl
   have h10 : x 10 = x 10 := rfl
   iintro #HC #HΦ HV Hs HW Hfs HE K
@@ -307,7 +307,7 @@ theorem emit_byte_em {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 1472) 184 -∗ rtWorld -∗ cpVarsF fa -∗
         emAt (x 10) (e.emitByte ((x 11).setWidth 8)) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000b08#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_byte#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW HE K
   unfold emAt
   icases HE with ⟨%hb, HB, H1, H2, H3, H4, H5, H6⟩
@@ -345,7 +345,7 @@ theorem emit_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
         slots (x 2 - 1536) 192 -∗ rtWorld -∗ cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗
         emAt s (e.emitIns op (cPops op) (cPushes op) (Em.u16b 65535)) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000d74#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_jump#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -366,7 +366,7 @@ theorem emit_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   · subst hv; sl_simp; rw [show x 2 + 18446744073709551600#64 - 1520 = x 2 - 1536 by bv_omega]; iexact Hs
   · subst hv; sl_simp; iexact Hfs
   iintro %hp %y %hcy Hs HW HV Hfs HE
-  have hra : v 1 &&& 18446744073709551614#64 = 0x40000d88#64 := by subst hv; sl_simp
+  have hra : v 1 &&& 18446744073709551614#64 = &emit_jump+0x14#64 := by subst hv; sl_simp
   rw [hra]
   have ey : ∀ k, k ∉ callerSaved → k ≠ 1 → y k = v k := fun k hk _ => hcy k hk
   have f8 : y 8 = x 10 := by rw [ey 8 (by decide) (by decide)]; subst hv; sl_simp
@@ -387,7 +387,7 @@ theorem emit_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   · rw [← hu]; sl_simp; rw [f2, show x 2 - 16 - 1472 = x 2 - 1488 by bv_omega]; iexact Hs
   · rw [hu10]; iexact HE
   iintro %z %hcz Hs HW HV HE
-  have hra2 : u 1 &&& 18446744073709551614#64 = 0x40000d94#64 := by rw [← hu]; sl_simp
+  have hra2 : u 1 &&& 18446744073709551614#64 = &emit_jump+0x20#64 := by rw [← hu]; sl_simp
   have hz8 : z 8 = x 10 := by rw [hcz 8 (by decide), ← hu]; sl_simp; exact f8
   have hz2 : z 2 = x 2 - 16 := by rw [hcz 2 (by decide), ← hu]; sl_simp; exact f2
   have hz0 : z 0 = 0 := by rw [hcz 0 (by decide), ← hu]; sl_simp; try exact hy0
@@ -406,7 +406,7 @@ theorem emit_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   · rw [← hu2]; sl_simp; rw [hz2, show x 2 - 16 - 1472 = x 2 - 1488 by bv_omega]; iexact Hs
   · rw [hu210]; iexact HE
   iintro %z2 %hcz2 Hs HW HV HE
-  have hra3 : u2 1 &&& 18446744073709551614#64 = 0x40000da0#64 := by rw [← hu2]; sl_simp
+  have hra3 : u2 1 &&& 18446744073709551614#64 = &emit_jump+0x2c#64 := by rw [← hu2]; sl_simp
   have hz28 : z2 8 = x 10 := by rw [hcz2 8 (by decide), ← hu2]; sl_simp; exact hz8
   have hz22 : z2 2 = x 2 - 16 := by rw [hcz2 2 (by decide), ← hu2]; sl_simp; exact hz2
   rw [hra3, show u2 2 - 1472 = x 2 - 1488 by rw [← hu2]; sl_simp; rw [hz2]; bv_omega, hu210,
@@ -502,7 +502,7 @@ theorem patch_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     ⊢ □ cCtx pm fa fn -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗
         emAt s (e.patch a) -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000438#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&patch_jump#64, x, f⟩) {{ Φ }} := by
   iintro #HC Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -576,7 +576,7 @@ theorem emit_jump_back_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
         slots (x 2 - 1552) 194 -∗ rtWorld -∗ cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗
         emAt s (e.jumpBack tg) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000dbc#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_jump_back#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -607,7 +607,7 @@ theorem emit_jump_back_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
   · subst hv; sl_simp; rw [show x 2 + 18446744073709551584#64 - 1520 = x 2 - 1552 by bv_omega]; iexact Hs
   · subst hv; sl_simp; iexact Hfs
   iintro %hp %y %hcy Hs HW HV Hfs HE
-  have hra : v 1 &&& 18446744073709551614#64 = 0x40000de4#64 := by subst hv; sl_simp
+  have hra : v 1 &&& 18446744073709551614#64 = &emit_jump_back+0x28#64 := by subst hv; sl_simp
   rw [hra]
   have ey : ∀ k, k ∉ callerSaved → k ≠ 1 → y k = v k := fun k hk _ => hcy k hk
   have f9 : y 9 = x 10 := by rw [ey 9 (by decide) (by decide)]; subst hv; sl_simp
@@ -629,7 +629,7 @@ theorem emit_jump_back_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
   · rw [← hu]; sl_simp; rw [f2, show x 2 - 32 - 1472 = x 2 - 1504 by bv_omega]; iexact Hs
   · rw [hu10]; iexact HE
   iintro %z %hcz Hs HW HV HE
-  have hra2 : u 1 &&& 18446744073709551614#64 = 0x40000df0#64 := by rw [← hu]; sl_simp
+  have hra2 : u 1 &&& 18446744073709551614#64 = &emit_jump_back+0x34#64 := by rw [← hu]; sl_simp
   have hz9 : z 9 = x 10 := by rw [hcz 9 (by decide), ← hu]; sl_simp; exact f9
   have hz8 : z 8 = x 11 := by rw [hcz 8 (by decide), ← hu]; sl_simp; exact f8
   have hz2 : z 2 = x 2 - 32 := by rw [hcz 2 (by decide), ← hu]; sl_simp; exact f2
@@ -651,7 +651,7 @@ theorem emit_jump_back_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
   · rw [← hu2]; sl_simp; rw [hz2, show x 2 - 32 - 1472 = x 2 - 1504 by bv_omega]; iexact Hs
   · rw [hu210]; iexact HE
   iintro %z2 %hcz2 Hs HW HV HE
-  have hra3 : u2 1 &&& 18446744073709551614#64 = 0x40000e00#64 := by rw [← hu2]; sl_simp
+  have hra3 : u2 1 &&& 18446744073709551614#64 = &emit_jump_back+0x44#64 := by rw [← hu2]; sl_simp
   have hz29 : z2 9 = x 10 := by rw [hcz2 9 (by decide), ← hu2]; sl_simp; exact hz9
   have hz28 : z2 8 = x 11 := by rw [hcz2 8 (by decide), ← hu2]; sl_simp; exact hz8
   have hz22 : z2 2 = x 2 - 32 := by rw [hcz2 2 (by decide), ← hu2]; sl_simp; exact hz2

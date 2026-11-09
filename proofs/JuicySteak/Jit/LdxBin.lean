@@ -103,7 +103,7 @@ def LDXSpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP)
   -2 ^ 31 ≤ off → off < 2 ^ 31 → ws.length + 7 < 2 ^ 28 →
   ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * 40)) 40 -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) ws -∗
-    emK x f os 40 7 ws (LDX rd base off) Φ -∗ WP (AExpr.run ⟨0x4000535c#64, x, f⟩) {{ Φ }}
+    emK x f os 40 7 ws (LDX rd base off) Φ -∗ WP (AExpr.run ⟨&LDX#64, x, f⟩) {{ Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem ldx_bin : LDXSpec := by
@@ -145,7 +145,7 @@ theorem ldx_bin : LDXSpec := by
       intro j hj a1 a2 a8 a9 a18; subst hy; simp [updX, a1, a2, a8, a9, a18,
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 12 from fun h => hj (by subst h; decide),
         show j ≠ 15 from fun h => hj (by subst h; decide), show j ≠ 16 from fun h => hj (by subst h; decide)]
-    have y1 : y 1 = 0x400053d4#64 := by subst hy; simp [updX]
+    have y1 : y 1 = &LDX+0x78#64 := by subst hy; simp [updX]
     have y2 : y 2 = x 2 - 32 := by subst hy; sl_simp <;> bv_omega
     have y8 : y 8 = x 12 := by subst hy; simp [updX]
     have y9 : y 9 = x 10 := by subst hy; simp [updX]
@@ -162,7 +162,7 @@ theorem ldx_bin : LDXSpec := by
     · iapply slots_mvk (by simp only [liN]; rw [y2]; bv_omega) (by simp [liN]) $$ Hs
     · rw [y10]; iexact HJ
     iintro %x1 %L1 %⟨hc1, hE1, hL1⟩ Hsl Hos HS He HA HJ
-    rw [y1, show (0x400053d4#64 &&& 18446744073709551614#64) = 0x400053d4#64 from rfl]
+    rw [y1, show (&LDX+0x78#64 &&& 18446744073709551614#64) = &LDX+0x78#64 from rfl]
     sl_step Hc
     sl_step Hc
     sl_step Hc
@@ -177,7 +177,7 @@ theorem ldx_bin : LDXSpec := by
     have ez : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 8 → z j = x1 j := by
       intro j hj a1 a8; subst hz; simp [updX, a1, a8, show j ≠ 10 from fun h => hj (by subst h; decide),
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have z1 : z 1 = 0x400053f0#64 := by subst hz; simp [updX]
+    have z1 : z 1 = &LDX+0x94#64 := by subst hz; simp [updX]
     have zx : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → j ≠ 18 → z j = x j := by
       intro j hj a1 a2 a8 a9 a18; rw [ez j hj a1 a8, hc1 j hj, ey j hj a1 a2 a8 a9 a18]
     have z2 : z 2 = x 2 - 32 := by rw [ez 2 (by decide) (by decide) (by decide), hc1 2 (by decide), y2]
@@ -195,7 +195,7 @@ theorem ldx_bin : LDXSpec := by
     · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [z10, y10]; iexact HJ
     iintro %x2 %hc2 Hp Hos HS He HA HJ
-    rw [z1, show (0x400053f0#64 &&& 18446744073709551614#64) = 0x400053f0#64 from rfl]
+    rw [z1, show (&LDX+0x94#64 &&& 18446744073709551614#64) = &LDX+0x94#64 from rfl]
     have x29 : x2 9 = x 10 := by rw [hc2 9 (by decide), z9]
     have x218 : x2 18 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (x 11) <<< 7#5) := by
       rw [hc2 18 (by decide), z18]
@@ -312,7 +312,7 @@ def SDXSpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP)
   -2 ^ 31 ≤ off → off < 2 ^ 31 → ws.length + 7 < 2 ^ 28 →
   ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * 40)) 40 -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) ws -∗
-    emK x f os 40 7 ws (SDX rd base off) Φ -∗ WP (AExpr.run ⟨0x400055d4#64, x, f⟩) {{ Φ }}
+    emK x f os 40 7 ws (SDX rd base off) Φ -∗ WP (AExpr.run ⟨&SDX#64, x, f⟩) {{ Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem sdx_bin : SDXSpec := by
@@ -354,7 +354,7 @@ theorem sdx_bin : SDXSpec := by
       intro j hj a1 a2 a8 a9 a18; subst hy; simp [updX, a1, a2, a8, a9, a18,
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 12 from fun h => hj (by subst h; decide), show j ≠ 14 from fun h => hj (by subst h; decide),
         show j ≠ 15 from fun h => hj (by subst h; decide), show j ≠ 16 from fun h => hj (by subst h; decide)]
-    have y1 : y 1 = 0x40005664#64 := by subst hy; simp [updX]
+    have y1 : y 1 = &SDX+0x90#64 := by subst hy; simp [updX]
     have y2 : y 2 = x 2 - 32 := by subst hy; sl_simp <;> bv_omega
     have y8 : y 8 = x 12 := by subst hy; simp [updX]
     have y9 : y 9 = x 10 := by subst hy; simp [updX]
@@ -371,7 +371,7 @@ theorem sdx_bin : SDXSpec := by
     · iapply slots_mvk (by simp only [liN]; rw [y2]; bv_omega) (by simp [liN]) $$ Hs
     · rw [y10]; iexact HJ
     iintro %x1 %L1 %⟨hc1, hE1, hL1⟩ Hsl Hos HS He HA HJ
-    rw [y1, show (0x40005664#64 &&& 18446744073709551614#64) = 0x40005664#64 from rfl]
+    rw [y1, show (&SDX+0x90#64 &&& 18446744073709551614#64) = &SDX+0x90#64 from rfl]
     sl_step Hc
     sl_step Hc
     sl_step Hc
@@ -386,7 +386,7 @@ theorem sdx_bin : SDXSpec := by
     have ez : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 8 → z j = x1 j := by
       intro j hj a1 a8; subst hz; simp [updX, a1, a8, show j ≠ 10 from fun h => hj (by subst h; decide),
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have z1 : z 1 = 0x40005680#64 := by subst hz; simp [updX]
+    have z1 : z 1 = &SDX+0xac#64 := by subst hz; simp [updX]
     have zx : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → j ≠ 18 → z j = x j := by
       intro j hj a1 a2 a8 a9 a18; rw [ez j hj a1 a8, hc1 j hj, ey j hj a1 a2 a8 a9 a18]
     have z2 : z 2 = x 2 - 32 := by rw [ez 2 (by decide) (by decide) (by decide), hc1 2 (by decide), y2]
@@ -404,7 +404,7 @@ theorem sdx_bin : SDXSpec := by
     · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [z10, y10]; iexact HJ
     iintro %x2 %hc2 Hp Hos HS He HA HJ
-    rw [z1, show (0x40005680#64 &&& 18446744073709551614#64) = 0x40005680#64 from rfl]
+    rw [z1, show (&SDX+0xac#64 &&& 18446744073709551614#64) = &SDX+0xac#64 from rfl]
     have x29 : x2 9 = x 10 := by rw [hc2 9 (by decide), z9]
     have x218 : x2 18 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (x 11) <<< 20#5) := by
       rw [hc2 18 (by decide), z18]

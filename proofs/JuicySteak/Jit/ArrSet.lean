@@ -143,7 +143,7 @@ theorem wp_setElemH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (cal
     (show H_SET_ELEM < 8 by decide) seW_le
     (fun y g h0 h3 h16 hsl h10 h11 h12 hnj => by
       iintro #HC #HΦ ⟨#Ha, #Hb, #Hc⟩ Hl HW HJ K
-      rw [show helperFn H_SET_ELEM = 0x40009c44#64 by decide]
+      rw [show helperFn H_SET_ELEM = &rt_set_elem#64 by decide]
       iapply (rt_set_elem_spec (pm := ε.pm) (f := g) h0 h3 h16 hsl hnj) $$ HC HΦ [] [] [] Hl HW HJ
       · rw [h10, show x 10 = x A0 from rfl]; imodintro; iexact Ha
       · rw [h11, show x 11 = x A1 from rfl]; imodintro; iexact Hb

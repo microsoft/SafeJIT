@@ -49,7 +49,7 @@ structure JcQ (x y : Nat → BitVec 64) (S fp : Addr) (pc nx : Nat) : Prop where
   r3 : y 3 = gpAddr
   r8 : y 8 = fp
   r9 : y 9 = BitVec.ofNat 64 (4 * pc)
-  r20 : y 20 = 0x4000fa20#64
+  r20 : y 20 = &op_operand_bytes#64
   r21 : y 21 = fbMask
   r22 : y 22 = 41#64
   r25 : y 25 = BitVec.ofNat 64 pc
@@ -145,7 +145,7 @@ structure JcH (x y : Nat → BitVec 64) (S fp : Addr) (pc : Nat) : Prop where
   r2 : y 2 = S
   r3 : y 3 = gpAddr
   r8 : y 8 = fp
-  r20 : y 20 = 0x4000fa20#64
+  r20 : y 20 = &op_operand_bytes#64
   r21 : y 21 = fbMask
   r22 : y 22 = 41#64
   r25 : y 25 = BitVec.ofNat 64 pc
@@ -287,11 +287,11 @@ theorem stub_iter {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {i : 
       (⌜k + 1 < t.guards.length⌝ -∗ ∀ y', ⌜JcP x y' S fp pc nx ∧ y' 23 = BitVec.ofNat 64 (k + 1) ∧
           y' 24 = S + 88#64 + BitVec.ofNat 64 (4 * (k + 1)) ∧ y' 12 = BitVec.ofNat 64 L ∧ y' 27 = BitVec.ofNat 64 ov⌝ -∗
         jcW os S fp fbp fb (exec (patchTo t.guards[k] L) i t).2 -∗
-        WP (AExpr.run ⟨0x40006fd8#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&jit_compile+0x914#64, y', f⟩) {{ Φ }}) -∗
       (⌜k + 1 = t.guards.length⌝ -∗ ∀ y', ⌜JcP x y' S fp pc nx ∧ y' 27 = BitVec.ofNat 64 ov⌝ -∗
         jcW os S fp fbp fb (exec (patchTo t.guards[k] L) i t).2 -∗
-        WP (AExpr.run ⟨0x40006ff4#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40006fd8#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&jit_compile+0x930#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x914#64, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K1 K2
   ihave ⟨%hg64, HW⟩ := jcW_guards $$ HW
   unfold jcW
@@ -364,8 +364,8 @@ theorem stub_loop {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {i : JI
       ⊢ textCode -∗ jcW os S fp fbp fb t -∗
         (∀ y', ⌜JcP x y' S fp pc nx ∧ y' 27 = BitVec.ofNat 64 ov⌝ -∗
           jcW os S fp fbp fb (exec (patchAll (gs.drop k)) i t).2 -∗
-          WP (AExpr.run ⟨0x40006ff4#64, y', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨0x40006fd8#64, y, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨&jit_compile+0x930#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&jit_compile+0x914#64, y, f⟩) {{ Φ }} := by
   intro m
   induction m with
   | zero =>
@@ -403,8 +403,8 @@ theorem stub_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb t -∗
       (∀ y', ⌜JcQ x y' S fp pc nx⌝ -∗ jcW os S fp fi.fbP fb (exec (stubTail pc ov) i t).2 -∗
-        WP (AExpr.run ⟨0x40006a28#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40006ff4#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&jit_compile+0x364#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x930#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo
   icases Hfn with ⟨%hwf, -, -, -, -, -, -, -, #Hdp, -, -, -, -, #Hdep, -⟩
@@ -562,8 +562,8 @@ theorem jc_stub {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb t -∗
       (∀ y', ⌜JcQ x y' S fp pc nx⌝ -∗ jcW os S fp fi.fbP fb (exec (genStub pc) i t).2 -∗
-        WP (AExpr.run ⟨0x40006a28#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40006fac#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&jit_compile+0x364#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x8e8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HW K
   rw [genStub_exec' pc i t hg]
   ihave ⟨%hg64, HW⟩ := jcW_guards $$ HW
@@ -644,8 +644,8 @@ theorem pcm_loop {f : Nat → BitVec 64} {Φ : Byte → IP} (p : Addr) (e : Nat)
       ⊢ textCode -∗ bytesAt p rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
         (∀ y', ⌜∀ r, r ≠ 15 → y' r = y r⌝ -∗
           bytesAt p rwPerm (codeBytes ((clrL j (m + 1) P).map (BitVec.ofInt 32))) -∗
-          WP (AExpr.run ⟨0x40006a6c#64, y', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨0x40006a60#64, y, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨&jit_compile+0x3a8#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&jit_compile+0x39c#64, y, f⟩) {{ Φ }} := by
   intro m
   induction m with
   | zero =>
@@ -688,8 +688,8 @@ theorem jc_test {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} {fi
     (h : JcH x y S fp pc) (hpc : pc < 2 ^ 31) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ fnRo fp fi -∗
       (∀ y', ⌜JcH x y' S fp pc⌝ -∗
-        WP (AExpr.run ⟨if pc < fi.fc.len then 0x4000694c#64 else 0x40006a78#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40006a70#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if pc < fi.fc.len then &jit_compile+0x288#64 else &jit_compile+0x3b4#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x3ac#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #Hfn K
   ihave %hpure := fnRo_pure $$ Hfn
   have hlen := hpure.1.2.1
@@ -719,8 +719,8 @@ theorem jc_end {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {i : JIn
     (hS : S.toNat % 16 = 0) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb t -∗
       (∀ y', ⌜JcH x y' S fp nx⌝ -∗ jcW os S fp fbp fb (exec (clearPcMap (pc + 1) (nx - pc - 1)) i t).2 -∗
-        WP (AExpr.run ⟨if nx < fi.fc.len then 0x4000694c#64 else 0x40006a78#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40006a28#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if nx < fi.fc.len then &jit_compile+0x288#64 else &jit_compile+0x3b4#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x364#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #Hfn HW K
   rw [exec_clearPcMap]
   unfold jcW jcX jPcMap mblock
@@ -818,17 +818,17 @@ theorem jc_post {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb t -∗
       (∀ y', ⌜JcH x y' S fp nx⌝ -∗
         jcW os S fp fi.fbP fb (exec (clearPcMap (pc + 1) (nx - pc - 1)) i (exec (genStub pc) i t).2).2 -∗
-        WP (AExpr.run ⟨if nx < fi.fc.len then 0x4000694c#64 else 0x40006a78#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨if t.guards.length = 0 then 0x40006a28#64 else 0x40006fac#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if nx < fi.fc.len then &jit_compile+0x288#64 else &jit_compile+0x3b4#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨if t.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x8e8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HW K
   ihave %hpure := fnRo_pure $$ Hfn
   have hlen := hpure.1.2.1
   obtain ⟨k1, -, -, k4⟩ := genStub_keep pc i t hw
   by_cases hg : t.guards = []
-  · rw [show (if t.guards.length = 0 then (0x40006a28#64 : BitVec 64) else 0x40006fac#64) = 0x40006a28#64
+  · rw [show (if t.guards.length = 0 then (&jit_compile+0x364#64 : BitVec 64) else &jit_compile+0x8e8#64) = &jit_compile+0x364#64
       from if_pos (by simp [hg]), genStub_nil pc i t hg]
     iapply jc_end (fi := fi) h.toQ hpn (by omega) (by omega) hS hfp $$ Hc Hfn HW K
-  · rw [show (if t.guards.length = 0 then (0x40006a28#64 : BitVec 64) else 0x40006fac#64) = 0x40006fac#64
+  · rw [show (if t.guards.length = 0 then (&jit_compile+0x364#64 : BitVec 64) else &jit_compile+0x8e8#64) = &jit_compile+0x8e8#64
       from if_neg (by simpa using hg)]
     have hpc : pc < fi.fc.len := by omega
     iapply jc_stub (i := i) h hfc hg hw.2 hpc hd hl hde hS hpm hfp $$ Hc HR HΦ Hfn HW

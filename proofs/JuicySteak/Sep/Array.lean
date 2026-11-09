@@ -37,8 +37,8 @@ theorem fill_loop (f : Nat → BitVec 64) (Φ : Byte → IP) :
     x 13 = x 15 + BitVec.ofNat 64 (8 * k) → x 14 = undefV →
     ⊢ textCode -∗ bytesAt (x 15) rwPerm (List.replicate (8 * k) 0) -∗
       (bytesAt (x 15) rwPerm (wordsBytes (List.replicate k undefV)) -∗
-        WP (AExpr.run ⟨0x40008150#64, updX x 15 (x 13), f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40008144#64, x, f⟩) {{ Φ }}
+        WP (AExpr.run ⟨&array_new+0x74#64, updX x 15 (x 13), f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&array_new+0x68#64, x, f⟩) {{ Φ }}
   | 0, _, hk, _, _, _, _, _ => absurd hk (by decide)
   | 1, x, _, hlen, hx0, hal, h13, h14 => by
     iintro #Hc Hb K
@@ -145,7 +145,7 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 160 ≤ (x 2).toNat)
     (hlen : (x 10).toNat ≤ 100000000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 160) 20 -∗ rtWorld -∗ arrNK x f Φ -∗
-      WP (AExpr.run ⟨0x400080dc#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&array_new#64, x, f⟩) {{ Φ }} := by
   unfold rtCtx rtWorld
   iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ K
   ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 160) (b := x 2 - 32) 16 4 (by bv_omega)).1 $$ Hs
@@ -370,7 +370,7 @@ theorem rt_new_array_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : 
     (hps : ps.r = true) (hN : vs.length ≤ 100000000) (hn : x 11 = BitVec.ofNat 64 vs.length) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ([∗list] v ∈ vs, valOk v) -∗ slots (x 2 - 192) 24 -∗ rtWorld -∗
       bytesQ (x 10) dq ps (wordsBytes vs) -∗ newArrK x f dq ps vs Φ -∗
-      WP (AExpr.run ⟨0x40009f48#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_new_array#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hv Hs HW Hb K
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC

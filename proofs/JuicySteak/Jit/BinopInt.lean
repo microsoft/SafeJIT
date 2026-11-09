@@ -215,12 +215,12 @@ theorem ia_div (i : JIn) (s : JS) : (exec (genIntArith 11) i s).2 =
 
 /-- `gen_binop`'s jump table for the integer arithmetic ops `8..18`. -/
 def giTgt (k : Nat) : BitVec 32 :=
-  [0x400061f0, 0x400061f0, 0x400064c0, 0x40006430, 0x400063cc, 0x400063b8, 0x4000656c, 0x40006558,
-   0x40006580, 0x400063a4, 0x40006530].getD k 0
+  [&gen_binop+0x368, &gen_binop+0x368, &gen_binop+0x638, &gen_binop+0x5a8, &gen_binop+0x544, &gen_binop+0x530, &gen_binop+0x6e4, &gen_binop+0x6d0,
+   &gen_binop+0x6f8, &gen_binop+0x51c, &gen_binop+0x6a8].getD k 0
 
 /-- `gen_binop`'s jump table for the integer comparisons `19..25`. -/
 def gcTgt (k : Nat) : BitVec 32 :=
-  [0x40006364, 0x40006390, 0x40006350, 0x40006324, 0x400062b8, 0x40006594, 0x400062b8].getD k 0
+  [&gen_binop+0x4dc, &gen_binop+0x508, &gen_binop+0x4c8, &gen_binop+0x49c, &gen_binop+0x430, &gen_binop+0x70c, &gen_binop+0x430].getD k 0
 
 theorem giTgt_img : (postText.drop 6980).take (tblB giTgt 11).length = tblB giTgt 11 := by
   decide +kernel
@@ -298,10 +298,10 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     (ht : tgt < 2 ^ 31) (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20)
     (hl : s.buf.length + 22 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
-      □ bytesQ 0x4000fbb8#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ 0x4000fbe4#64 .discard pm (tblB gcTgt 7) -∗
+      □ bytesQ &rodata+0x1b40#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ &rodata+0x1b6c#64 .discard pm (tblB gcTgt 7) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (intTail op br k) i s).2 Φ -∗
-      WP (AExpr.run ⟨0x40006110#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x288#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl #HT1 #HT2 HW Fr K
   sl_step Hc
   sl_step Hc
@@ -340,43 +340,43 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       sl_step Hc
       have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6 := by omega
       rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · rw [show BitVec.signExtend 64 (gcTgt 0) &&& 18446744073709551614#64 = 0x40006364#64 by decide]
+      · rw [show BitVec.signExtend 64 (gcTgt 0) &&& 18446744073709551614#64 = &gen_binop+0x4dc#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_cLT (f := f) g1 hb.hb (by subst hy1 hv; simpa [updX] using h25) hsp hpm hj hfp ht hk hn
           (by omega) hF $$ Hc HR HΦ Hnl HW Fr
         rw [← int_LT br bop tgt k i s hb]; iexact K
-      · rw [show BitVec.signExtend 64 (gcTgt 1) &&& 18446744073709551614#64 = 0x40006390#64 by decide]
+      · rw [show BitVec.signExtend 64 (gcTgt 1) &&& 18446744073709551614#64 = &gen_binop+0x508#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_cLE (f := f) g1 hb.hb (by subst hy1 hv; simpa [updX] using h25) hsp hpm hj hfp ht hk hn
           (by omega) hF $$ Hc HR HΦ Hnl HW Fr
         rw [← int_LE br bop tgt k i s hb]; iexact K
-      · rw [show BitVec.signExtend 64 (gcTgt 2) &&& 18446744073709551614#64 = 0x40006350#64 by decide]
+      · rw [show BitVec.signExtend 64 (gcTgt 2) &&& 18446744073709551614#64 = &gen_binop+0x4c8#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_cGT (f := f) g1 hb.hb (by subst hy1 hv; simpa [updX] using h25) hsp hpm hj hfp ht hk hn
           (by omega) hF $$ Hc HR HΦ Hnl HW Fr
         rw [← int_GT br bop tgt k i s hb]; iexact K
-      · rw [show BitVec.signExtend 64 (gcTgt 3) &&& 18446744073709551614#64 = 0x40006324#64 by decide]
+      · rw [show BitVec.signExtend 64 (gcTgt 3) &&& 18446744073709551614#64 = &gen_binop+0x49c#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_cGE (f := f) g1 hb.hb (by subst hy1 hv; simpa [updX] using h25) hsp hpm hj hfp ht hk hn
           (by omega) hF $$ Hc HR HΦ Hnl HW Fr
         rw [← int_GE br bop tgt k i s hb]; iexact K
-      · rw [show BitVec.signExtend 64 (gcTgt 4) &&& 18446744073709551614#64 = 0x400062b8#64 by decide]
+      · rw [show BitVec.signExtend 64 (gcTgt 4) &&& 18446744073709551614#64 = &gen_binop+0x430#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_cEQ (f := f) g1 hb.hb (by subst hy1 hv; simpa [updX] using h25) hsp hpm hj hfp ht hk hn
           (by omega) hF $$ Hc HR HΦ Hnl HW Fr
         rw [← int_EQ br bop tgt k i s hb]; iexact K
-      · rw [show BitVec.signExtend 64 (gcTgt 5) &&& 18446744073709551614#64 = 0x40006594#64 by decide]
+      · rw [show BitVec.signExtend 64 (gcTgt 5) &&& 18446744073709551614#64 = &gen_binop+0x70c#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_cNE (f := f) g1 (by subst hy1 hv; simpa [updX] using h9) hb.hb (by subst hy1 hv; simpa [updX] using h25) hsp hpm hj hfp ht hk hn
           (by omega) hF $$ Hc HR HΦ Hnl HW Fr
         rw [← int_NE br bop tgt k i s hb]; iexact K
-      · rw [show BitVec.signExtend 64 (gcTgt 6) &&& 18446744073709551614#64 = 0x400062b8#64 by decide]
+      · rw [show BitVec.signExtend 64 (gcTgt 6) &&& 18446744073709551614#64 = &gen_binop+0x430#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_cEQ (f := f) g1 hb.hb (by subst hy1 hv; simpa [updX] using h25) hsp hpm hj hfp ht hk hn
@@ -419,7 +419,7 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6 ∨ t = 7 ∨ t = 8 ∨ t = 9 ∨ t = 10 := by
         omega
       rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · rw [show BitVec.signExtend 64 (giTgt 0) &&& 18446744073709551614#64 = 0x400061f0#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 0) &&& 18446744073709551614#64 = &gen_binop+0x368#64 by decide]
         sl_step Hc
         sl_step Hc
         sl_cases hq
@@ -430,7 +430,7 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_op2 (f := f) g1 (Or.inl ⟨rfl, rfl, rfl⟩) hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
         rw [← ia_add, ← int_arith 8 br k i s (by omega)]; iexact K
-      · rw [show BitVec.signExtend 64 (giTgt 1) &&& 18446744073709551614#64 = 0x400061f0#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 1) &&& 18446744073709551614#64 = &gen_binop+0x368#64 by decide]
         sl_step Hc
         sl_step Hc
         sl_cases hq
@@ -441,47 +441,47 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_op2 (f := f) g1 (Or.inr ⟨rfl, rfl, rfl⟩) hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
         rw [← ia_sub, ← int_arith 9 br k i s (by omega)]; iexact K
-      · rw [show BitVec.signExtend 64 (giTgt 2) &&& 18446744073709551614#64 = 0x400064c0#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 2) &&& 18446744073709551614#64 = &gen_binop+0x638#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_mul (f := f) g1 hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
         rw [← ia_mul, ← int_arith 10 br k i s (by omega)]; iexact K
-      · rw [show BitVec.signExtend 64 (giTgt 3) &&& 18446744073709551614#64 = 0x40006430#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 3) &&& 18446744073709551614#64 = &gen_binop+0x5a8#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_div (f := f) g1 hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
         rw [← ia_div, ← int_arith 11 br k i s (by omega)]; iexact K
-      · rw [show BitVec.signExtend 64 (giTgt 4) &&& 18446744073709551614#64 = 0x400063cc#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 4) &&& 18446744073709551614#64 = &gen_binop+0x544#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_mod (f := f) g1 hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
         rw [← ia_mod, ← int_arith 12 br k i s (by omega)]; iexact K
-      · rw [show BitVec.signExtend 64 (giTgt 5) &&& 18446744073709551614#64 = 0x400063b8#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 5) &&& 18446744073709551614#64 = &gen_binop+0x530#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_op1 (f := f) g1 (Or.inl ⟨rfl, rfl⟩) hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
         rw [← ia_and, ← int_arith 13 br k i s (by omega)]; iexact K
-      · rw [show BitVec.signExtend 64 (giTgt 6) &&& 18446744073709551614#64 = 0x4000656c#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 6) &&& 18446744073709551614#64 = &gen_binop+0x6e4#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_op1 (f := f) g1 (Or.inr (Or.inl ⟨rfl, rfl⟩)) hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
         rw [← ia_or, ← int_arith 14 br k i s (by omega)]; iexact K
-      · rw [show BitVec.signExtend 64 (giTgt 7) &&& 18446744073709551614#64 = 0x40006558#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 7) &&& 18446744073709551614#64 = &gen_binop+0x6d0#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_op1 (f := f) g1 (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))) hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
         rw [← ia_xor, ← int_arith 15 br k i s (by omega)]; iexact K
-      · rw [show BitVec.signExtend 64 (giTgt 8) &&& 18446744073709551614#64 = 0x40006580#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 8) &&& 18446744073709551614#64 = &gen_binop+0x6f8#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_op1 (f := f) g1 (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))) hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
         rw [← ia_shl, ← int_arith 16 br k i s (by omega)]; iexact K
-      · rw [show BitVec.signExtend 64 (giTgt 9) &&& 18446744073709551614#64 = 0x400063a4#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 9) &&& 18446744073709551614#64 = &gen_binop+0x51c#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_op1 (f := f) g1 (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))) hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
         rw [← ia_shr, ← int_arith 17 br k i s (by omega)]; iexact K
-      · rw [show BitVec.signExtend 64 (giTgt 10) &&& 18446744073709551614#64 = 0x40006530#64 by decide]
+      · rw [show BitVec.signExtend 64 (giTgt 10) &&& 18446744073709551614#64 = &gen_binop+0x6a8#64 by decide]
         sl_regs y1 hy1
         have g1 : GbR x y1 k bop tgt := by subst hy1 hv; gbr; exact h
         iapply gb_ushr (f := f) g1 hsp hpm hj hfp hk hn (by omega) $$ Hc HR HΦ Hnl HW Fr
@@ -497,10 +497,10 @@ theorem gb_int {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (ht : tgt < 2 ^ 31) (hk : k + 1 < s.stype.length) (hn : i.fc.nlocals + k + 1 < 2 ^ 20)
     (hnl : i.fc.nlocals ≤ 65535) (hl : s.buf.length + 56 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
-      □ bytesQ 0x4000fbb8#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ 0x4000fbe4#64 .discard pm (tblB gcTgt 7) -∗
+      □ bytesQ &rodata+0x1b40#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ &rodata+0x1b6c#64 .discard pm (tblB gcTgt 7) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (intTail op br k) i (giS k i s)).2 Φ -∗
-      WP (AExpr.run ⟨0x400060d0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x248#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl #HT1 #HT2 HW Fr K
   obtain ⟨a1, a2, a3⟩ := ls_facts 10 k (by decide) i s (by omega) hnl
   generalize hS1 : (exec (loadStack 10 (k : Int)) i s).2 = S1 at a1 a2 a3
@@ -515,7 +515,7 @@ theorem gb_int {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y1 hy1
   have g1 : GbR x y1 k bop tgt := by subst hy1; gbr; exact h
-  iapply g_lift (Q := S1) (P := 0x400060e0#64) g1 $$ [] HW
+  iapply g_lift (Q := S1) (P := &gen_binop+0x258#64) g1 $$ [] HW
   · iintro HW K
     rw [← hS1]
     iapply w_ldstack (i := i) (s := s) (j := x 10) (rd := 10) (k := k) g1.r0 g1.r3 (by rw [g1.r2]; bv_omega) hpm
@@ -526,7 +526,7 @@ theorem gb_int {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y3 hy3
   have g3 : GbR x y3 k bop tgt := by subst hy3; gbr; exact g2
-  iapply g_lift (Q := S2) (P := 0x400060f0#64) g3 $$ [] HW
+  iapply g_lift (Q := S2) (P := &gen_binop+0x268#64) g3 $$ [] HW
   · iintro HW K
     rw [← hS2]
     iapply w_ldstack (i := i) (s := S1) (j := x 10) (rd := 11) (k := k + 1) g3.r0 g3.r3 (by rw [g3.r2]; bv_omega)
@@ -537,7 +537,7 @@ theorem gb_int {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y5 hy5
   have g5 : GbR x y5 k bop tgt := by subst hy5; gbr; exact g4
-  iapply g_lift (Q := S3) (P := 0x40006100#64) g5 $$ [] HW
+  iapply g_lift (Q := S3) (P := &gen_binop+0x278#64) g5 $$ [] HW
   · iintro HW K
     rw [← hS3]
     iapply w_gint (i := i) (s := S2) (j := x 10) (r := 10) (k := k) g5.r0 g5.r3 (by rw [g5.r2]; bv_omega)
@@ -548,7 +548,7 @@ theorem gb_int {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y7 hy7
   have g7 : GbR x y7 k bop tgt := by subst hy7; gbr; exact g6
-  iapply g_lift (Q := (exec (guardInt 11 ((k + 1 : Nat) : Int)) i S3).2) (P := 0x40006110#64) g7 $$ [] HW
+  iapply g_lift (Q := (exec (guardInt 11 ((k + 1 : Nat) : Int)) i S3).2) (P := &gen_binop+0x288#64) g7 $$ [] HW
   · iintro HW K
     iapply w_gint (i := i) (s := S3) (j := x 10) (r := 11) (k := k + 1) g7.r0 g7.r3 (by rw [g7.r2]; bv_omega)
       hpm hj (by subst hy7; simp [updX, g6.r8]) (by subst hy7; simp [updX, g6.r0]; try rfl)

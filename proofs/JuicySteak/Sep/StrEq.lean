@@ -36,7 +36,7 @@ theorem strcmp_eq_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm
           y 14 = BitVec.setWidth 64 ((sa ++ [0]).getD i 0) ∧ y 15 = BitVec.ofNat 64 i ∧
           i < sa.length ∧ i ≤ sb.length ∧ sa.take i = sb.take i⌝ -∗
         bytesQ (x 10) dqa pa (sa ++ [0]) -∗ bytesQ (x 11) dqb pb (sb ++ [0]) -∗
-        WP (AExpr.run ⟨0x4000d4c0#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&strcmp+0x18#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %i %y %⟨hy, h10, h11, h14, h15, hi1, hi2, ht⟩ HA HB
@@ -105,7 +105,7 @@ theorem strcmp_eq_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm
       (cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
         ∀ x', ⌜Clobbers x x' cmpRegs ∧ (x' 10 = 0 → sa = sb)⌝ -∗
           WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d4a8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strcmp#64, x, f⟩) {{ Φ }} := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0a, HA⟩ ⟨%h0b, HB⟩ K
   ihave ⟨Ha, Hw⟩ := bytesQ_read (sa ++ [0]) 0 (x 10) (by simp) $$ HA

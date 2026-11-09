@@ -220,7 +220,7 @@ structure PCtx (x : Nat → BitVec 64) (s : Sink) (μ : Mem) (fs : List Byte) : 
   fmtR : s.Rd μ (x 11) (fs.length + 1) (x 2)
   nz : ∀ c ∈ fs, c ≠ 0
 
-/-- The loop state of `__fmt` at `0x4000be2c`: `i` bytes of the format consumed, `out` emitted. -/
+/-- The loop state of `__fmt` at `&__fmt+0x94`: `i` bytes of the format consumed, `out` emitted. -/
 structure PLoop (x : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (fs acc : List Byte) (m : Nat)
     (y : Nat → BitVec 64) (ν : Mem) (os : OS) (i : Nat) (out : List Byte) : Prop where
   cl : Clobbers x y fClob
@@ -251,7 +251,7 @@ theorem Sink.Rd.nf {s : Sink} {μ : Mem} {a sp : Addr} {n : Nat} (h : s.Rd μ a 
     ∀ i < n, ¬ fmtFoot sp s (a + BitVec.ofNat 64 i) := by
   intro i hi hF
   unfold SpOk at hsp
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp
   obtain ⟨hr, -, ⟨h1, h2, h3, h4⟩, h5⟩ := h
   have hl := hr.lt
   unfold AboveSp at h1; unfold Disj at h2 h5; unfold eStatic at h5
@@ -299,9 +299,9 @@ theorem p_exit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sin
     (fs : List Byte) (m : Nat) (k : FmtKE n x f μ os s acc m (EOb μ fs (x 12))) (C : PCtx x s μ fs)
     (y : Nat → BitVec 64) (ν : Mem) (os' : OS) (out : List Byte)
     (L : PLoop x s μ os fs acc m y ν os' fs.length out) :
-    Wp n ⟨0x4000be2c#64, y, f, ν, os'⟩ := by
+    Wp n ⟨&__fmt+0x94#64, y, f, ν, os'⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := C.D.keep L.K; unfold dataLo dataLen at hD'
   obtain ⟨hb, hA, hR⟩ := C.byte L.so.1 L.F L.K (j := fs.length) (Nat.le_refl _)
   have h0 : (fs ++ [(0 : Byte)]).getD fs.length 0 = 0 := by simp
@@ -374,13 +374,13 @@ theorem p_scan (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (s : Sink) (fs : L
     (hQ : ∀ j (y : Nat → BitVec 64), i ≤ j → j ≤ fs.length → (j < fs.length → fs.getD j 0 = 37) →
       Clobbers y0 y [8, 12, 15] → y 8 = x 11 + BitVec.ofNat 64 j → y 12 = BitVec.ofNat 64 (j - i) →
       (∃ mr', FmtV s μ (x 2) (fs.drop j) ap mr' ∧ (j - i) + mr' ≤ mr) →
-      (∀ q, i ≤ q → q < j → fs.getD q 0 ≠ 37) → Wp n ⟨0x4000be1c#64, y, f, ν, os⟩) :
+      (∀ q, i ≤ q → q < j → fs.getD q 0 ≠ 37) → Wp n ⟨&__fmt+0x84#64, y, f, ν, os⟩) :
     ∀ d j (y : Nat → BitVec 64), fs.length - j = d → i ≤ j → j < fs.length → Clobbers y0 y [8, 12, 15] →
       y 0 = 0 → y 21 = 37#64 → y 8 = x 11 + BitVec.ofNat 64 j → y 12 = BitVec.ofNat 64 (j - i) →
       y 15 = (fs.getD j 0).setWidth 64 →
       (∃ mr', FmtV s μ (x 2) (fs.drop j) ap mr' ∧ (j - i) + mr' ≤ mr) →
       (∀ q, i ≤ q → q < j → fs.getD q 0 ≠ 37) →
-      Wp n ⟨0x4000be08#64, y, f, ν, os⟩
+      Wp n ⟨&__fmt+0x70#64, y, f, ν, os⟩
   | 0, j, y, hd, _, hj, _, _, _, _, _, _, _, _ => absurd hd (by omega)
   | d + 1, j, y, hd, hij, hj, hy, hy0, hy21, hy8, hy12, hy15, hV, hlit => by
     by_cases h37 : fs.getD j 0 = 37
@@ -427,7 +427,7 @@ theorem p_hi_nf {x : Nat → BitVec 64} {s : Sink} (hsp : SpOk 1200 (x 2)) (hs :
     (h1 : (psp x).toNat + 40 ≤ a.toNat) (h2 : a.toNat < (x 2).toNat) :
     ¬ s.foot a ∧ ¬ InR eStatic 1300 a := by
   unfold SpOk at hsp
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp
   have hp : (psp x).toNat = (x 2).toNat - 128 := by unfold psp; bv_omega
   obtain ⟨-, ho, -, hb⟩ := hs
   unfold AboveSp at ho
@@ -448,7 +448,7 @@ theorem p_sv_keep {x : Nat → BitVec 64} {ν ν' : Mem} {S : Addr → Prop} (hs
     simp only [fSaves, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   unfold SpOk at hsp
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp
   refine hF.load (hsv p hp) fun i hi h => hS _ h ?_ ?_ <;> unfold psp <;> bv_omega
 
 theorem Bytes.sub {μ : Mem} {p : Addr} {bs : List Byte} (h : Bytes μ p bs) (i k : Nat) (hik : i + k ≤ bs.length) :
@@ -480,10 +480,10 @@ theorem p_lit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink
     (L : PLoop x s μ os fs acc m y ν os' i out) (hi : i < fs.length)
     (h15 : y 15 = (fs.getD i 0).setWidth 64) (hc : fs.getD i 0 ≠ 37)
     (hN : ∀ j (y' : Nat → BitVec 64) ν' os'' out', i < j → PLoop x s μ os fs acc m y' ν' os'' j out' →
-      Wp n ⟨0x4000be2c#64, y', f, ν', os''⟩) :
-    Wp n ⟨0x4000bdf4#64, y, f, ν, os'⟩ := by
+      Wp n ⟨&__fmt+0x94#64, y', f, ν', os''⟩) :
+    Wp n ⟨&__fmt+0x5c#64, y, f, ν, os'⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hy0 := L.y0; have hy2 := L.y2; have hy9 := L.y9; have hy21 := L.y21; have hy23 := L.y23
   have hOl := L.so.1.1.1.lt
   have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
@@ -525,7 +525,7 @@ theorem p_lit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink
   refine out_spec' n _ f ν os' (by simpa using hz0) hD' L.text ?_ s (C.ok.mono ?_) (acc ++ out) L.so
     (by simpa using hz9) ((fs.drop i).take (j - i)) (by simp [hz12, hlen]) ?_ ?_ ?_ ?_
   · reg_simp; rw [hz2]; unfold SpOk psp
-    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; rw [hz2]; unfold psp; bv_omega
   · reg_simp; rw [hz23]
     have := hBy.sub i (j - i) (by simp; omega)
@@ -609,14 +609,14 @@ def PDirStep (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink)
   ∀ f₁, FAg f f₁ → ∀ i (y : Nat → BitVec 64) ν os' out, PLoop x s μ os fs acc m y ν os' i out → i < fs.length →
     fs.getD i 0 = 37 → y 15 = 37#64 →
     (∀ j (y' : Nat → BitVec 64) ν' os'' out' f₂, FAg f f₂ → i < j → PLoop x s μ os fs acc m y' ν' os'' j out' →
-      Wp n ⟨0x4000be2c#64, y', f₂, ν', os''⟩) →
-    Wp n ⟨0x4000bdf4#64, y, f₁, ν, os'⟩
+      Wp n ⟨&__fmt+0x94#64, y', f₂, ν', os''⟩) →
+    Wp n ⟨&__fmt+0x5c#64, y, f₁, ν, os'⟩
 
 /-- The main loop of `__fmt`, given the directive step. -/
 theorem p_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte) (m : Nat)
     (k : FmtKE n x f μ os s acc m (EOb μ fs (x 12))) (C : PCtx x s μ fs) (hD : PDirStep n x f μ os s acc fs m) :
     ∀ d i (y : Nat → BitVec 64) ν os' out f₁, FAg f f₁ → fs.length - i = d →
-      PLoop x s μ os fs acc m y ν os' i out → Wp n ⟨0x4000be2c#64, y, f₁, ν, os'⟩ := by
+      PLoop x s μ os fs acc m y ν os' i out → Wp n ⟨&__fmt+0x94#64, y, f₁, ν, os'⟩ := by
   intro d
   induction d using Nat.strongRecOn with
   | _ d ih =>
@@ -630,7 +630,7 @@ theorem p_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sin
     simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
     exact List.getElem_mem hi)
   have hN' : ∀ j (y' : Nat → BitVec 64) ν' os'' out' f₂, FAg f f₂ → i < j →
-      PLoop x s μ os fs acc m y' ν' os'' j out' → Wp n ⟨0x4000be2c#64, y', f₂, ν', os''⟩ :=
+      PLoop x s μ os fs acc m y' ν' os'' j out' → Wp n ⟨&__fmt+0x94#64, y', f₂, ν', os''⟩ :=
     fun j y' ν' os'' out' f₂ hf2 hj L' => ih (fs.length - j) (by omega) j y' ν' os'' out' f₂ hf2 rfl L'
   have hN := fun j y' ν' os'' out' => hN' j y' ν' os'' out' f₁ hf
   wp_step; wp_step
@@ -685,10 +685,10 @@ theorem p_flags (n : Nat) (x f : Nat → BitVec 64) (fs : List Byte) (ν : Mem) 
     (hB : ∀ j ≤ fs.length, ByteAt ν (x 11) fs j) (T : Bool × Bool × List Byte) (y0 : Nat → BitVec 64)
     (hQ : ∀ q l z (y : Nat → BitVec 64), q ≤ fs.length → Clobbers y0 y [11, 12, 13, 15] →
       y 13 = (fs.getD q 0).setWidth 64 → y 15 = x 11 + BitVec.ofNat 64 q → y 11 = bflag l → y 12 = bflag z →
-      T = (l, z, fs.drop q) → Wp n ⟨0x4000beac#64, y, f, ν, os⟩) :
+      T = (l, z, fs.drop q) → Wp n ⟨&__fmt+0x114#64, y, f, ν, os⟩) :
     ∀ d q l z (y : Nat → BitVec 64), fs.length - q = d → q ≤ fs.length → Clobbers y0 y [11, 12, 13, 15] →
       y 0 = 0 → y 14 = 45#64 → y 22 = 48#64 → y 15 = x 11 + BitVec.ofNat 64 q → y 11 = bflag l →
-      y 12 = bflag z → pflags (fs.drop q) l z = T → Wp n ⟨0x4000be98#64, y, f, ν, os⟩
+      y 12 = bflag z → pflags (fs.drop q) l z = T → Wp n ⟨&__fmt+0x100#64, y, f, ν, os⟩
   | d, q, l, z, y, hd, hq, hy, hy0, hy14, hy22, hy15, hy11, hy12, hT => by
     obtain ⟨hb, hA, hR⟩ := hB q hq
     wp_step
@@ -784,17 +784,17 @@ theorem p_wnum (n : Nat) (x f : Nat → BitVec 64) (fs : List Byte) (ν : Mem) (
     (hB : ∀ j ≤ fs.length, ByteAt ν (x 11) fs j) (T : Nat × List Byte) (y0 : Nat → BitVec 64)
     (hQ : ∀ q v (y : Nat → BitVec 64), q ≤ fs.length → Clobbers y0 y [11, 12, 13, 14, 15] →
       y 13 = (fs.getD q 0).setWidth 64 → y 15 = x 11 + BitVec.ofNat 64 q → y 12 = BitVec.ofNat 64 v →
-      v ≤ 2147483539 → T = (v, fs.drop q) → Wp n ⟨0x4000bf04#64, y, f, ν, os⟩) :
+      v ≤ 2147483539 → T = (v, fs.drop q) → Wp n ⟨&__fmt+0x16c#64, y, f, ν, os⟩) :
     ∀ d q v (y : Nat → BitVec 64), fs.length - q = d → q < fs.length → IsDig (fs.getD q 0) →
       Clobbers y0 y [11, 12, 13, 14, 15] → y 0 = 0 → y 10 = 9#64 → y 24 = 0xcccccc1#64 →
       y 15 = x 11 + BitVec.ofNat 64 q → y 14 = (fs.getD q 0).setWidth 64 - 48#64 → y 12 = BitVec.ofNat 64 v →
-      v ≤ 2147483539 → pnum (fs.drop q) v = T → Wp n ⟨0x4000bedc#64, y, f, ν, os⟩
+      v ≤ 2147483539 → pnum (fs.drop q) v = T → Wp n ⟨&__fmt+0x144#64, y, f, ν, os⟩
   | d, q, v, y, hd, hq, hdig, hy, hy0, hy10, hy24, hy15, hy14, hy12, hv, hT => by
     rw [pnum_step (Nat.le_of_lt hq), if_pos hdig] at hT
     have tail : ∀ v' (y' : Nat → BitVec 64), Clobbers y0 y' [11, 12, 13, 14, 15] → y' 0 = 0 →
         y' 10 = 9#64 → y' 24 = 0xcccccc1#64 → y' 15 = x 11 + BitVec.ofNat 64 q →
         y' 12 = BitVec.ofNat 64 v' → v' ≤ 2147483539 → pnum (fs.drop (q + 1)) v' = T →
-        Wp n ⟨0x4000bef0#64, y', f, ν, os⟩ := by
+        Wp n ⟨&__fmt+0x158#64, y', f, ν, os⟩ := by
       intro v' y' hy' hy0' hy10' hy24' hy15' hy12' hv' hT'
       obtain ⟨hb, hA, hR⟩ := hB (q + 1) (by omega)
       wp_step
@@ -845,17 +845,17 @@ theorem p_pnum (n : Nat) (x f : Nat → BitVec 64) (fs : List Byte) (ν : Mem) (
     (hB : ∀ j ≤ fs.length, ByteAt ν (x 11) fs j) (T : Nat × List Byte) (y0 : Nat → BitVec 64)
     (hQ : ∀ q v (y : Nat → BitVec 64), q ≤ fs.length → Clobbers y0 y [11, 12, 13, 14, 25] →
       y 13 = (fs.getD q 0).setWidth 64 → y 25 = x 11 + BitVec.ofNat 64 q → y 12 = BitVec.ofNat 64 v →
-      v ≤ 2147483539 → T = (v, fs.drop q) → Wp n ⟨0x4000bfdc#64, y, f, ν, os⟩) :
+      v ≤ 2147483539 → T = (v, fs.drop q) → Wp n ⟨&__fmt+0x244#64, y, f, ν, os⟩) :
     ∀ d q v (y : Nat → BitVec 64), fs.length - q = d → q < fs.length → IsDig (fs.getD q 0) →
       Clobbers y0 y [11, 12, 13, 14, 25] → y 0 = 0 → y 17 = 9#64 → y 16 = 0xcccccc1#64 →
       y 25 = x 11 + BitVec.ofNat 64 q → y 14 = (fs.getD q 0).setWidth 64 - 48#64 → y 12 = BitVec.ofNat 64 v →
-      v ≤ 2147483539 → pnum (fs.drop q) v = T → Wp n ⟨0x4000bfb4#64, y, f, ν, os⟩
+      v ≤ 2147483539 → pnum (fs.drop q) v = T → Wp n ⟨&__fmt+0x21c#64, y, f, ν, os⟩
   | d, q, v, y, hd, hq, hdig, hy, hy0, hy17, hy16, hy25, hy14, hy12, hv, hT => by
     rw [pnum_step (Nat.le_of_lt hq), if_pos hdig] at hT
     have tail : ∀ v' (y' : Nat → BitVec 64), Clobbers y0 y' [11, 12, 13, 14, 25] → y' 0 = 0 →
         y' 17 = 9#64 → y' 16 = 0xcccccc1#64 → y' 25 = x 11 + BitVec.ofNat 64 q →
         y' 12 = BitVec.ofNat 64 v' → v' ≤ 2147483539 → pnum (fs.drop (q + 1)) v' = T →
-        Wp n ⟨0x4000bfc8#64, y', f, ν, os⟩ := by
+        Wp n ⟨&__fmt+0x230#64, y', f, ν, os⟩ := by
       intro v' y' hy' hy0' hy17' hy16' hy25' hy12' hv' hT'
       obtain ⟨hb, hA, hR⟩ := hB (q + 1) (by omega)
       wp_step

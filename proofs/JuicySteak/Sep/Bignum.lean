@@ -126,7 +126,7 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 /-- `__bn_set(a, v)` (`4000abd4`). -/
 theorem bn_set_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨0x4000abd4#64, x, f⟩) {{ Φ }} := by
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_set#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, ⟨%ds, %hl, HD⟩, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc
   sl_step Hc
@@ -176,7 +176,7 @@ theorem muladd_trim :
     ⊢ textCode -∗ bnK x f (x 10) Φ -∗
       ∀ j y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧
           y 15 = x 10 + BitVec.ofNat 64 (4 * j) ∧ y 16 = BitVec.ofNat 64 (j + 1) ∧ j < 128⌝ -∗
-        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000ac54#64, y, f⟩) {{ Φ }} := by
+        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_muladd+0x5c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %j %y %⟨hy, h10, h15, h16, hj⟩ HD HN
@@ -225,7 +225,7 @@ theorem muladd_ac3c :
     ⊢ textCode -∗ bnK x f (x 10) Φ -∗
       ∀ j y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧
           y 13 = BitVec.ofNat 64 (4 * (j + 1)) ∧ y 16 = BitVec.ofNat 64 (j + 1) ∧ j < 128⌝ -∗
-        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000ac3c#64, y, f⟩) {{ Φ }} := by
+        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_muladd+0x44#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %j %y %⟨hy, h10, h13, h16, hj⟩ HD HN
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc; sl_step Hc; sl_step Hc
@@ -245,7 +245,7 @@ theorem muladd_mul :
           y 14 = x 10 + BitVec.ofNat 64 (4 * i) ∧ y 17 = x 10 + BitVec.ofNat 64 (4 * (nn + 1)) ∧
           y 13 = BitVec.ofNat 64 (4 * (nn + 1)) ∧ y 16 = BitVec.ofNat 64 (nn + 1) ∧
           i ≤ nn ∧ nn < 128⌝ -∗
-        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000ac1c#64, y, f⟩) {{ Φ }} := by
+        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_muladd+0x24#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %i %nn %y %⟨hy, h10, h14, h17, h13, h16, hi, hnn⟩ HD HN
@@ -313,7 +313,7 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 /-- `__bn_muladd(a, m, add)` (`4000abf8`): `a = a*m + add`, or `-1` on overflow. -/
 theorem bn_muladd_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨0x4000abf8#64, x, f⟩) {{ Φ }} := by
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_muladd#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc with HN
   rw [sext32_le128 hk]
@@ -389,7 +389,7 @@ set_option maxHeartbeats 4000000 in
 /-- `4000ad54`: restore the saved registers and tail-call `__bn_muladd(a, a1, 0)`. -/
 theorem mp_tail :
     ⊢ textCode -∗ mpK x f Φ -∗ ∀ y, ⌜mpRegs x y⌝ -∗ flFrame x -∗ bnAt (x 10) -∗
-      WP (AExpr.run ⟨0x4000ad54#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__bn_mulpow+0x94#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %⟨hy, h2, h19⟩ ⟨H0, H1, H2, H3, H4, H5⟩ HB
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc with H4
@@ -418,7 +418,7 @@ set_option maxHeartbeats 4000000 in
 /-- `4000ad48`: compute `a1 = base^k` for a small `k`. -/
 theorem mp_pow :
     ⊢ textCode -∗ mpK x f Φ -∗ ∀ y, ⌜mpRegs x y⌝ -∗ flFrame x -∗ bnAt (x 10) -∗
-      WP (AExpr.run ⟨0x4000ad48#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__bn_mulpow+0x88#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %y %hy HF HB
@@ -435,7 +435,7 @@ set_option maxHeartbeats 4000000 in
 /-- The main loop of `__bn_mulpow` at `4000acfc`: multiply by `s2` while `s0 ≥ s1`. -/
 theorem mp_loop :
     ⊢ textCode -∗ mpK x f Φ -∗ ∀ y, ⌜mpRegs x y⌝ -∗ flFrame x -∗ bnAt (x 10) -∗
-      WP (AExpr.run ⟨0x4000acfc#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__bn_mulpow+0x3c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %y %hy HF HB
@@ -485,7 +485,7 @@ set_option maxHeartbeats 4000000 in
 /-- `__bn_mulpow(a, base, k)` (`4000acc0`): `a *= base^k`, or `-1` on overflow. -/
 theorem bn_mulpow_spec :
     ⊢ textCode -∗ slots (x 2 - 48) 6 -∗ bnAt (x 10) -∗ mpK x f Φ -∗
-      WP (AExpr.run ⟨0x4000acc0#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__bn_mulpow#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs HB K
   simp only [slots]
   icases Hs with ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, -⟩
@@ -535,7 +535,7 @@ def shlInv (L T i : Nat) (y : Nat → BitVec 64) : Prop :=
 /-- The loop head of `__bn_shl` (`4000adec`) as a hypothesis. -/
 abbrev shlLp : IP :=
   iprop(bnK x f (x 10) Φ -∗ ∀ L T i y, ⌜shlInv x L T i y⌝ -∗ limbs (x 10) -∗ cnt (x 10) -∗
-    WP (AExpr.run ⟨0x4000adec#64, y, f⟩) {{ Φ }})
+    WP (AExpr.run ⟨&__bn_shl+0x58#64, y, f⟩) {{ Φ }})
 
 variable {x f Φ}
 
@@ -594,7 +594,7 @@ set_option maxHeartbeats 4000000 in
 /-- `4000ae3c`: store the new length and return `0`. -/
 theorem shl_fin :
     ⊢ textCode -∗ bnK x f (x 10) Φ -∗ ∀ L T y, ⌜shlRegs x L T y⌝ -∗ limbs (x 10) -∗ cnt (x 10) -∗
-      WP (AExpr.run ⟨0x4000ae3c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__bn_shl+0xa8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %L %T %y %⟨hy, h10, -, -, h31, -, hT⟩ HD ⟨%k, %hk, HN⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc with HN
@@ -613,7 +613,7 @@ set_option maxHeartbeats 4000000 in
 theorem shl_zero :
     ⊢ textCode -∗ bnK x f (x 10) Φ -∗ ∀ L T j y, ⌜shlRegs x L T y ∧
         y 15 = x 10 + BitVec.ofNat 64 (4 * j) ∧ y 14 = x 10 + BitVec.ofNat 64 (4 * L) ∧ j < L⌝ -∗
-      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000ae30#64, y, f⟩) {{ Φ }} := by
+      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_shl+0x9c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %L %T %j %y %⟨hr, h15, h14, hj⟩ HD HN
@@ -638,7 +638,7 @@ set_option maxHeartbeats 4000000 in
 /-- `4000ae1c`: after the limb moves, zero the low `L` limbs and finish. -/
 theorem shl_ae1c :
     ⊢ textCode -∗ bnK x f (x 10) Φ -∗ ∀ L T y, ⌜shlRegs x L T y⌝ -∗ limbs (x 10) -∗ cnt (x 10) -∗
-      WP (AExpr.run ⟨0x4000ae1c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__bn_shl+0x88#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %L %T %y %hr HD HN
   have hy0 : y 0 = 0 := (hr.1 0 (by decide)).trans hx0
   have ⟨_, h10, h7, h17, _, hL, _⟩ := hr
@@ -660,7 +660,7 @@ set_option maxHeartbeats 4000000 in
 theorem shl_adf8 :
     ⊢ textCode -∗ shlLp x f Φ -∗ bnK x f (x 10) Φ -∗ ∀ L T i y,
       ⌜shlInv x L T i y ∧ y 6 = BitVec.ofNat 64 i + 18446744073709551615#64⌝ -∗
-      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000adf8#64, y, f⟩) {{ Φ }} := by
+      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_shl+0x64#64, y, f⟩) {{ Φ }} := by
   iintro #Hc W K %L %T %i %y %⟨⟨hr, h13, h14, h28, h29, hi⟩, h6⟩ HD HN
   have hy0 : y 0 = 0 := (hr.1 0 (by decide)).trans hx0
   have h10 := hr.2.1
@@ -739,7 +739,7 @@ set_option maxHeartbeats 4000000 in
 theorem shl_adc8 :
     ⊢ textCode -∗ bnK x f (x 10) Φ -∗ ∀ L T m y,
       ⌜shlRegs x L T y ∧ y 14 = BitVec.ofNat 64 m ∧ m + L ≤ 127⌝ -∗
-      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000adc8#64, y, f⟩) {{ Φ }} := by
+      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_shl+0x34#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %L %T %m %y %⟨hr, h14, hm⟩ HD HN
   have hy0 : y 0 = 0 := (hr.1 0 (by decide)).trans hx0
   have ⟨_, h10, h7, h17, _, hL, _⟩ := hr
@@ -803,7 +803,7 @@ theorem shl_adb4 (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
         y 31 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 n) + BitVec.extractLsb' 0 32 (shlS x)) ∧
         y 6 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (y 31 + 18446744073709551615#64)) ∧
         1 ≤ n ∧ n ≤ 128⌝ -∗
-      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000adb4#64, y, f⟩) {{ Φ }} := by
+      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_shl+0x20#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %n %y %⟨hy, h10, h11, h15, h7, h17, h31, h6, hn1, hn⟩ HD HN
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc; sl_step Hc
@@ -849,7 +849,7 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 /-- `__bn_shl(a, s)` (`4000ad94`): `a <<= s`, or `-1` on overflow. -/
 theorem bn_shl_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨0x4000ad94#64, x, f⟩) {{ Φ }} := by
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_shl#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc with HN
   rw [sext32_le128 hk]
@@ -939,7 +939,7 @@ theorem ds_trim :
     ⊢ textCode -∗ bnK x f (x 10) Φ -∗
       ∀ j y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧
           y 14 = x 10 + BitVec.ofNat 64 (4 * j) ∧ y 16 = BitVec.ofNat 64 j ∧ j < 128⌝ -∗
-        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000afa0#64, y, f⟩) {{ Φ }} := by
+        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_divsmall+0x6c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %j %y %⟨hy, h10, h14, h16, hj⟩ HD HN
@@ -992,7 +992,7 @@ theorem ds_loop :
       ∀ n i y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧
           y 14 = x 10 + BitVec.ofNat 64 (4 * (i + 1)) ∧ y 17 = x 10 ∧
           y 13 = BitVec.ofNat 64 (4 * n) ∧ y 16 = BitVec.ofNat 64 (n - 1) ∧ i < n ∧ n ≤ 128⌝ -∗
-        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000af68#64, y, f⟩) {{ Φ }} := by
+        limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_divsmall+0x34#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %n %i %y %⟨hy, h10, h14, h17, h13, h16, hi, hn⟩ HD HN
@@ -1027,7 +1027,7 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 /-- `__bn_divsmall(a, d)` (`4000af34`): `a /= d`, returning the remainder. -/
 theorem bn_divsmall_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨0x4000af34#64, x, f⟩) {{ Φ }} := by
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_divsmall#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc with HN
   rw [sext32_le128 hk]
@@ -1080,7 +1080,7 @@ theorem cmp_loop :
       ∀ i y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧ y 11 = x 11 ∧
           y 15 = BitVec.ofNat 64 (4 * i) ∧ y 12 = 18446744073709551612#64 ∧ i < 128⌝ -∗
         limbs (x 10) -∗ cnt (x 10) -∗ limbs (x 11) -∗ cnt (x 11) -∗
-        WP (AExpr.run ⟨0x4000b004#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__bn_cmp+0x44#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %i %y %⟨hy, h10, h11, h15, h12, hi⟩ HDa HNa HDb HNb
@@ -1150,7 +1150,7 @@ set_option maxHeartbeats 4000000 in
 /-- `__bn_cmp(a, b)` (`4000afc0`): three-way comparison of two separate bignums. -/
 theorem bn_cmp_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
     ⊢ textCode -∗ bnAt (x 10) -∗ bnAt (x 11) -∗ bn2K x f (x 10) (x 11) Φ -∗
-      WP (AExpr.run ⟨0x4000afc0#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__bn_cmp#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HDa, ⟨%ka, %hka, HNa⟩⟩ ⟨%hb, HDb, ⟨%kb, %hkb, HNb⟩⟩ K
   sl_step Hc with HNa
   sl_step Hc with HNb
@@ -1211,7 +1211,7 @@ set_option maxHeartbeats 4000000 in
 theorem bl_loop (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
     ⊢ textCode -∗ bnK x f (x 10) Φ -∗
       ∀ y, ⌜Clobbers x y callerSaved ∧ y 11 = 32⌝ -∗ bnAt (x 10) -∗
-        WP (AExpr.run ⟨0x4000b0d8#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__bn_bitlen+0x28#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %y %⟨hy, h11⟩ HB
@@ -1239,7 +1239,7 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 /-- `__bn_bitlen(a)` (`4000b0b0`): the bit length of `a`. -/
 theorem bn_bitlen_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨0x4000b0b0#64, x, f⟩) {{ Φ }} := by
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_bitlen#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc with HN
   rw [sext32_le128 hk]
@@ -1289,7 +1289,7 @@ def shrRegs (n : Nat) (y : Nat → BitVec 64) : Prop :=
 abbrev shrLp : IP :=
   iprop(bnK x f (x 10) Φ -∗ ∀ n j y, ⌜shrRegs x n y ∧ y 15 = x 10 + BitVec.ofNat 64 (4 * j) ∧
     y 14 = BitVec.ofNat 64 j ∧ j < n⌝ -∗ limbs (x 10) -∗ cnt (x 10) -∗
-    WP (AExpr.run ⟨0x4000aed4#64, y, f⟩) {{ Φ }})
+    WP (AExpr.run ⟨&__bn_shr1+0x10#64, y, f⟩) {{ Φ }})
 
 variable {x f Φ}
 
@@ -1308,7 +1308,7 @@ set_option maxHeartbeats 4000000 in
 theorem shr_af04 :
     ⊢ textCode -∗ shrLp x f Φ -∗ bnK x f (x 10) Φ -∗ ∀ n m y,
       ⌜shrRegs x n y ∧ y 15 = x 10 + BitVec.ofNat 64 (4 * m) ∧ y 14 = BitVec.ofNat 64 (m + 1) ∧ m < n⌝ -∗
-      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000af04#64, y, f⟩) {{ Φ }} := by
+      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_shr1+0x40#64, y, f⟩) {{ Φ }} := by
   iintro #Hc W K %n %m %y %⟨hr, h15, h14, hm⟩ HD HN
   have hy0 : y 0 = 0 := (hr.1 0 (by decide)).trans hx0
   have ⟨hy, h10, h11, hn⟩ := hr
@@ -1360,7 +1360,7 @@ set_option maxHeartbeats 4000000 in
 theorem shr_inner :
     ⊢ textCode -∗ shrLp x f Φ -∗ bnK x f (x 10) Φ -∗ ∀ n m y,
       ⌜shrRegs x n y ∧ y 15 = x 10 + BitVec.ofNat 64 (4 * m) ∧ y 14 = BitVec.ofNat 64 (m + 1) ∧ m + 1 < n⌝ -∗
-      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨0x4000aee0#64, y, f⟩) {{ Φ }} := by
+      limbs (x 10) -∗ cnt (x 10) -∗ WP (AExpr.run ⟨&__bn_shr1+0x1c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc W
   iloeb as IH
   iintro K %n %m %y %⟨hr, h15, h14, hm⟩ HD HN
@@ -1427,7 +1427,7 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 /-- `__bn_shr1(a)` (`4000aec4`): `a >>= 1`. -/
 theorem bn_shr1_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨0x4000aec4#64, x, f⟩) {{ Φ }} := by
+    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_shr1#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc with HN
   rw [sext32_le128 hk]
@@ -1460,7 +1460,7 @@ theorem sub_trim :
     ⊢ textCode -∗ bn2K x f (x 10) (x 11) Φ -∗
       ∀ j y, ⌜Clobbers x y callerSaved ∧ y 10 = x 10 ∧
           y 15 = x 10 + BitVec.ofNat 64 (4 * j) ∧ y 14 = BitVec.ofNat 64 (j + 1) ∧ j < 128⌝ -∗
-        limbs (x 10) -∗ cnt (x 10) -∗ bnAt (x 11) -∗ WP (AExpr.run ⟨0x4000b09c#64, y, f⟩) {{ Φ }} := by
+        limbs (x 10) -∗ cnt (x 10) -∗ bnAt (x 11) -∗ WP (AExpr.run ⟨&__bn_sub+0x68#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %j %y %⟨hy, h10, h15, h14, hj⟩ HD HN HB
@@ -1511,7 +1511,7 @@ theorem sub_loop :
           y 16 = x 10 + BitVec.ofNat 64 (4 * i) ∧ y 11 = x 11 + BitVec.ofNat 64 (4 * i) ∧
           y 12 = BitVec.ofNat 64 i ∧ y 14 = BitVec.ofNat 64 n ∧ i < n ∧ n ≤ 128⌝ -∗
         limbs (x 10) -∗ cnt (x 10) -∗ limbs (x 11) -∗ cnt (x 11) -∗
-        WP (AExpr.run ⟨0x4000b04c#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__bn_sub+0x18#64, y, f⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %n %i %y %⟨hy, h10, h16, h11, h12, h14, hi, hn⟩ HDa HNa HDb HNb
@@ -1565,7 +1565,7 @@ set_option maxHeartbeats 4000000 in
 /-- `__bn_sub(a, b)` (`4000b034`): `a -= b` for separate bignums. -/
 theorem bn_sub_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
     ⊢ textCode -∗ bnAt (x 10) -∗ bnAt (x 11) -∗ bn2K x f (x 10) (x 11) Φ -∗
-      WP (AExpr.run ⟨0x4000b034#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__bn_sub#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HDa, ⟨%ka, %hka, HNa⟩⟩ ⟨%hb, HDb, ⟨%kb, %hkb, HNb⟩⟩ K
   sl_step Hc with HNa
   rw [sext32_le128 hka]

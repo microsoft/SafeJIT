@@ -305,7 +305,7 @@ abbrev cpB (x f : Nat → BitVec 64) (Φ : Byte → IP) (p : Addr) : IP :=
     (∃ w : BitVec 32, ptsN (x 2 - 24888 + 28#64) (.own 1) rwPerm 4 w) ∗
     (∃ w : BitVec 32, ptsN (x 2 - 24888 + 140#64) (.own 1) rwPerm 4 w) ∗
     (∃ w, sv (x 2 - 24744) w) ∗ ptsN (x 2 - 24744 + 8#64) (.own 1) rwPerm 8 p ∗
-    fnFresh p 0x4000e448#64 0 ∗ fsPad (x 2 - 24744) ∗ cpLo x ∗ cpK x f Φ)
+    fnFresh p &"<main>"#64 0 ∗ fsPad (x 2 - 24744) ∗ cpLo x ∗ cpK x f Φ)
 
 /-- What the body of `compile_program` carries besides the parser state. -/
 abbrev cpR (x f : Nat → BitVec 64) (Φ : Byte → IP) (p : Addr) : IP :=
@@ -324,7 +324,7 @@ set_option maxHeartbeats 64000000 in
 theorem cp_exit {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R : CR x v)
     (hF : FKeep f g) (hI : e.Inv []) :
     ⊢ □ cCtx pm (x 11) fn -∗ □ Φ 1 -∗ cpR x f Φ p -∗ pSt (x 2 - 24888) (x 10) bs (x 2 - 24744) e ls -∗
-      WP (AExpr.run ⟨0x40004430#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&compile_program+0x228#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2⟩ := R
   have hX : 24976 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   iintro #HC #HΦ ⟨⟨R48, R40, R32, R24, R16, R8, P0, P8, P16, P24, U, H28, H140, ⟨%a0, F0⟩, Fp, Hfn,
@@ -353,7 +353,7 @@ theorem cp_exit {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   · rw [u2]; unfold ffW; iexact Hs
   · rw [u10]; iexact Hfs
   iintro %x' %⟨hc', hx10⟩ #Hv Hs HW HV Hfs Hp Hl Hsh
-  rw [show u 1 &&& 18446744073709551614#64 = 0x40004450#64 by rw [← hu]; sl_simp]
+  rw [show u 1 &&& 18446744073709551614#64 = &compile_program+0x248#64 by rw [← hu]; sl_simp]
   have x'2 : x' 2 = x 2 - 24976 := by rw [hc' 2 (by decide)]; exact u2
   have x'A : Clobbers x x' cpL := uA.trans (hc'.mono fun j hj => by unfold cpL; simp [hj])
   sl_step Hc
@@ -427,7 +427,7 @@ theorem cp_loop {p : Addr} (hbs : bs.length ≤ 2 ^ 30) (hs1 : 0 < (x 10).toNat)
       ∀ (v g : Nat → BitVec 64) (e : Em) (ls : List Loc),
       ⌜CR x v ∧ v 8 = 1000#64 ∧ v 15 = 0#64 ∧ FKeep f g ∧ e.Inv []⌝ -∗
       cpR x f Φ p -∗ pSt (x 2 - 24888) (x 10) bs (x 2 - 24744) e ls -∗
-      WP (AExpr.run ⟨0x400043f8#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&compile_program+0x1f0#64, v, g⟩) {{ Φ }} := by
   have hX : 24976 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   have hle := stW_le 1 1#8
   unfold STI
@@ -470,7 +470,7 @@ theorem cp_loop {p : Addr} (hbs : bs.length ≤ 2 ^ 30) (hs1 : 0 < (x 10).toNat)
   · rw [y10]; iexact HX
   iintro %w %g' %e2 %ls2 %L2 %⟨hc, hg, hok2⟩ Hs HW HG HV HP HN HTl HLp HX
   rw [y10, y2]
-  rw [show y 1 &&& 18446744073709551614#64 = 0x40004410#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &compile_program+0x208#64 by rw [← hy]; sl_simp]
   have Rw := Ry.cs hc
   have hL2 : L2 = [] := List.map_eq_nil_iff.1 hok2.2.2.2
   subst hL2
@@ -523,7 +523,7 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
       lxAt (x 2 - 24888) (x 10) bs 0 1#32 -∗ tokW (x 2 - 24888 + 32#64) -∗
       tokW (x 2 - 24888 + 80#64) -∗ (∃ w, sv (x 2 - 24888 + 128#64) w) -∗ emAt (x 2 - 24744) e -∗
       (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt (x 2 - 24744) cs) -∗ lcAt (x 2 - 24744) ls e.nlocals -∗
-      WP (AExpr.run ⟨0x40004334#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&compile_program+0x12c#64, v, g⟩) {{ Φ }} := by
   have R0 := R
   obtain ⟨hR, h2⟩ := R0
   have hX : 24976 ≤ (x 2).toNat := by unfold cpW at hsl; omega
@@ -549,7 +549,7 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   have Ru : CR x u := ⟨by rw [← hu]; eclobu hR, by rw [← hu]; sl_simp; exact h2⟩
   have u10 : u 10 = x 2 - 24944 := by rw [← hu]; sl_simp
   have u11 : u 11 = x 2 - 24888 := by rw [← hu]; sl_simp
-  have u1 : u 1 = 0x4000434c#64 := by rw [← hu]; sl_simp
+  have u1 : u 1 = &compile_program+0x144#64 := by rw [← hu]; sl_simp
   have u2 := Ru.2
   ihave ⟨Hlo, Hs⟩ := (cp_carve (x := x) 192 (by unfold cpW; omega) hsl).1 $$ Hlo
   iapply lex_spec (x := u) (f := g) (Ru.r0 hx0) (Ru.r3 hgp) (by rw [u2]; bv_omega)
@@ -564,7 +564,7 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   simp only [lexK]
   rw [u1, u10, u11, u2]
   iintro %x' %f' %o %ln %tk %⟨hc', hf', h10'⟩ Hs HW HV HL HT
-  rw [show (0x4000434c#64 &&& 18446744073709551614#64 : BitVec 64) = 0x4000434c#64 by decide]
+  rw [show (&compile_program+0x144#64 &&& 18446744073709551614#64 : BitVec 64) = &compile_program+0x144#64 by decide]
   have Rx := Ru.cs hc'
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
   sl_step Hc with P0
@@ -616,7 +616,7 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   have Rw : CR x w := ⟨by rw [← hw]; eclobu Rx.1, by rw [← hw]; sl_simp; exact Rx.2⟩
   have w10 : w 10 = x 2 - 24944 := by rw [← hw]; sl_simp
   have w11 : w 11 = x 2 - 24888 := by rw [← hw]; sl_simp
-  have w1 : w 1 = 0x400043a8#64 := by rw [← hw]; sl_simp
+  have w1 : w 1 = &compile_program+0x1a0#64 := by rw [← hw]; sl_simp
   have w2 := Rw.2
   iapply lex_spec (x := w) (f := f') (Rw.r0 hx0) (Rw.r3 hgp) (by rw [w2]; bv_omega)
     (by rw [w2]; bv_omega) (by rw [w10]; bv_omega) (by rw [w11]; bv_omega) hbs (o := o)
@@ -630,11 +630,11 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   simp only [lexK]
   rw [w1, w10, w11, w2]
   iintro %x'' %f'' %o2 %ln2 %tk2 %⟨hc'', hf'', h10''⟩ Hs HW HV HL HT
-  rw [show (0x400043a8#64 &&& 18446744073709551614#64 : BitVec 64) = 0x400043a8#64 by decide]
+  rw [show (&compile_program+0x1a0#64 &&& 18446744073709551614#64 : BitVec 64) = &compile_program+0x1a0#64 by decide]
   have Ry := Rw.cs hc''
   ihave ⟨%htk2, N0, N1, N2, N3, N4, N5, ND⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF (x 11) ⊢ iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 (x 11) ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF (x 11) ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 (x 11) ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   ihave ⟨C2a, C2b⟩ := cs_split8 _ _ $$ C2
   ihave ⟨C0a, C0b⟩ := cs_split8 _ _ $$ C0
   sl_step Hc with P0
@@ -734,7 +734,7 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
       (∃ w, sv (x 2 - 24888 + 128#64) w) -∗ nestAt (x 2 - 24888) 0 -∗
       bytesAt (x 2 - 24744) rwPerm (List.replicate 24696 0) -∗ cpLo x -∗ cpK x f Φ -∗ rtWorld -∗
       globalsInv -∗ cpVarsF (x 11) -∗
-      WP (AExpr.run ⟨0x40004298#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&compile_program+0x90#64, v, g⟩) {{ Φ }} := by
   have R0 := R
   obtain ⟨hR, h2⟩ := R0
   have hX : 24976 ≤ (x 2).toNat := by unfold cpW at hsl; omega
@@ -747,7 +747,7 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
   ihave #Hc := rtCtx_code $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HRo := rtCtx_rt $$ HR
-  ihave #Hn := ro_cstr (pm := pm) 980 (cMsg "<main>") 0x4000e448#64 rfl (by decide +kernel)
+  ihave #Hn := ro_cstr (pm := pm) 980 (cMsg "<main>") &"<main>"#64 rfl (by decide +kernel)
     (by decide) (by decide) $$ [] 
   · iapply rtCtx_ro; iexact HR
   ihave ⟨F0, Z⟩ := zcut (a := x 2 - 24744) (b := x 2 - 24744 + 8#64) 8 24688 (by bv_omega) $$ Z
@@ -778,7 +778,7 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
   ihave Hlo : cpLo x $$ [Hlo Hs]
   · iapply (cp_carve (x := x) 18 (by unfold cpW; omega) hsl).2; iframe Hlo
     rw [w2, show x 2 - 24976 - 144 = x 2 - 24976 - BitVec.ofNat 64 (8 * 18) by rfl]; iexact Hs
-  rw [show w 1 &&& 18446744073709551614#64 = 0x400042a0#64 by rw [← hw]; sl_simp, hxs]
+  rw [show w 1 &&& 18446744073709551614#64 = &compile_program+0x98#64 by rw [← hw]; sl_simp, hxs]
   have xA : Clobbers v x1 cpL := by
     refine cl_ext ?_ hc1 (by decide); rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v cpL)
   have x2' : x1 2 = x 2 - 24976 := by rw [hc1 2 (by decide)]; exact w2
@@ -797,7 +797,7 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
     (by rw [← hr]; sl_simp; try (rw [xA 0 (by decide)]; exact hv0)) Φ $$ Hc [HB]
   · rw [show r 10 = x1 10 by rw [← hr]; sl_simp]; iexact HB
   iintro HB %r1 %hr1
-  rw [show r 1 &&& ~~~1#64 = 0x400042b4#64 by rw [← hr]; sl_simp,
+  rw [show r 1 &&& ~~~1#64 = &compile_program+0xac#64 by rw [← hr]; sl_simp,
     show (r 11).extractLsb' 0 8 = 0 by rw [← hr]; sl_simp; rw [xA 0 (by decide), hv0]; rfl,
     List.length_replicate, show r 10 = x1 10 by rw [← hr]; sl_simp]
   ihave ⟨Q8, Q16, QZ⟩ := fn_zero (x1 10) $$ HB
@@ -861,7 +861,7 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
       rw [r20, r2]; bv_omega,
     show r1 20 + 320#64 + (r1 2 + 32#64) - r1 8 = x 2 - 24744 by rw [r20, r2, r8]; bv_omega,
     show BitVec.extractLsb' 0 8 (r1 19) = 1#8 by rw [r19]; rfl]
-  ihave Hfn := fn_fresh (p := x1 10) (pn := pm) (sn := cMsg "<main>") (np := 0) (nm := 0x4000e448#64)
+  ihave Hfn := fn_fresh (p := x1 10) (pn := pm) (sn := cMsg "<main>") (np := 0) (nm := &"<main>"#64)
     ⟨hmb.1, hmb.2.1⟩ ⟨hpm, by decide, by decide⟩ $$ [Q8 Q16 QZ]
   · iframe Q8 Q16 QZ; iexact Hn
   ihave ⟨HE, HCs, HLc, HTl, HLp, Hpad⟩ := fs_init_b (x 2 - 24744) 0 1#8 $$ [Z F668 Z3 FM Z2]
@@ -908,7 +908,7 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   ihave #HC : cCtx pm (x 11) fname $$ []
   · unfold cCtx; iframe HR Hf
     isplitr; · ipureintro; exact ⟨h11, hf0, hfn⟩
-    rw [hob14, show optA + BitVec.ofNat 64 14 = 0x4001315e#64 by rfl]; iexact Ho14
+    rw [hob14, show optA + BitVec.ofNat 64 14 = &opt+0xe#64 by rfl]; iexact Ho14
   -- the frame
   ihave ⟨Hlo, Hfr⟩ := (cp_split hsl).1 $$ Hs
   ihave ⟨H0, H1, U, H3, H4, T32, T80, S128, S136, FS, H10⟩ := (cp_frame hX).1 $$ Hfr
@@ -940,8 +940,8 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
     $$ [M S136]
   · iframe
   ihave ⟨%bm, %hbm, M⟩ := anyBytes_open _ _ $$ M
-  ihave ⟨HVa, HVb⟩ := (show cpVars ⊢ word8 0x4001e2e8#64 ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w from .rfl) $$ HV
+  ihave ⟨HVa, HVb⟩ := (show cpVars ⊢ word8 &cur_filename#64 ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w from .rfl) $$ HV
   icases HVa with ⟨%wv, HVa⟩
   sl_step Hc
   sl_step Hc
@@ -980,7 +980,7 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   iapply memset_spec r f rwPerm rfl rfl bm (by rw [hbm, ← hr]; sl_simp; try rfl) r0 Φ $$ Hc [M]
   · rw [r10]; iexact M
   iintro M %r1 %hr1
-  rw [show r 1 &&& ~~~1#64 = 0x40004260#64 by rw [← hr]; sl_simp,
+  rw [show r 1 &&& ~~~1#64 = &compile_program+0x58#64 by rw [← hr]; sl_simp,
     show (r 11).extractLsb' 0 8 = 0 by rw [← hr]; sl_simp; try rfl, hbm, r10]
   ihave ⟨H28, M⟩ := zcut (a := x 2 - 24888 + 28#64) (b := x 2 - 24888 + 32#64) 4 112 (by bv_omega) $$ M
   ihave ⟨T32, M⟩ := (zeros_split (a := x 2 - 24888 + 32#64) (b := x 2 - 24888 + 80#64) 112 48
@@ -1034,7 +1034,7 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   iapply memset_spec y f rwPerm rfl rfl bz (by rw [hbz, ← hy]; sl_simp; try rfl) y0 Φ $$ Hc [FS]
   · rw [y10]; iexact FS
   iintro FS %y1 %hy1
-  rw [show y 1 &&& ~~~1#64 = 0x40004298#64 by rw [← hy]; sl_simp,
+  rw [show y 1 &&& ~~~1#64 = &compile_program+0x90#64 by rw [← hy]; sl_simp,
     show (y 11).extractLsb' 0 8 = 0 by rw [← hy]; sl_simp; (try rw [s0]); try rfl, hbz, y10]
   have Ry : CR x y1 := ⟨yA.trans (hy1.mono (by decide)),
     by rw [hy1 2 (by decide), ← hy]; sl_simp; exact s2⟩

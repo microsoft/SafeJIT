@@ -45,7 +45,7 @@ set_option maxHeartbeats 8000000 in
 theorem bo_add {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11) (h11 : y 11 = x 11) (h12 : y 12 = x 12) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
-      WP (AExpr.run ⟨0x400096f0#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_binop+0x304#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb Hm
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2

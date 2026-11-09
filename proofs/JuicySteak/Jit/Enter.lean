@@ -95,7 +95,7 @@ theorem jit_has_entry_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {p : Add
     ⊢ textCode -∗ jitCode p fi (x 10) -∗
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ (⌜x' 10 = 0⌝ ∨ jitEntry p fi (x 10) pc) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40007f84#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_has_entry#64, x, f⟩) {{ Φ }} := by
   iintro #Hc HJ K
   unfold jitCode
   icases HJ with ⟨%i, %mem, %pmA, %⟨hi, hj, hpm⟩, #Hm, #Hp, -, #Hmap⟩
@@ -146,7 +146,7 @@ theorem jit_enter_spec {x f : Nat → BitVec 64} {nj d : Nat} {Φ : Byte → IP}
         (⌜x' 10 = 1⌝ ∗ ∃ pc' ls' st' n', ⌜pc' < fi.fc.len ∧ ls'.length + st'.length + n' =
           ls.length + st.length + n⌝ ∗ frameAt (x 11) p fi a pc' ls' st' n')) -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
-    WP (AExpr.run ⟨0x40007fa0#64, x, f⟩) {{ Φ }} := by
+    WP (AExpr.run ⟨&jit_enter#64, x, f⟩) {{ Φ }} := by
   iintro %hc #HC #HΦ #HRo HV #Ho HJ Hen Hfa Hs HW K
   obtain ⟨hx0, hx3, hsp, hk, hnj, hdd, hx12, hal, hfr, hE, hN⟩ := hc
   ihave #Hc := rtCtx_text $$ HC

@@ -52,13 +52,13 @@ theorem StackFrame.dataAddr {μ : Mem} {sp lo hi : Addr} {argv : List (List Byte
   · rw [BitVec.lt_def]; simp only [BitVec.toNat_ofNat]; omega
 
 /-- `main`. -/
-abbrev mainAddr : Addr := 0x4000017c
+abbrev mainAddr : Addr := &main
 /-- Where `main` returns to in `__libc_start_main` (`jal exit`). -/
-abbrev mainRet : Addr := 0x4000e048
+abbrev mainRet : Addr := &__libc_start_main+0x10
 /-- `__global_pointer$`. -/
-abbrev gpAddr : Addr := 0x4001ea68
+abbrev gpAddr : Addr := &vm_global_names+0x738
 /-- `__libc_stack_top`: the end of `.bss`, top of the 64 MiB static stack. -/
-abbrev stackTop : Addr := 0x44030ec0
+abbrev stackTop : Addr := &__libc_stack_top
 
 /-- The states in which `__libc_start_main` calls `main`.  `μ₀` is the memory
 the kernel set up; since then `_start` has switched to the static stack and
@@ -77,7 +77,7 @@ structure MainEntry (P : List (List Byte) → Prop) (s : AState) : Prop where
     μ₀.Sane ∧ (∀ a ∈ argv, 0 ∉ a) ∧ s.os = initOS fs ∧
     s.x 10 = BitVec.signExtend 64 ((BitVec.ofNat 64 argv.length).extractLsb' 0 32) ∧
     s.x 11 = sp₀ + 8 ∧
-    s.mem = μ₀.store (stackTop - 8) 8 0x4000e070
+    s.mem = μ₀.store (stackTop - 8) 8 &_start+0x24
 
 /-- **Start-up**: `JuicySafeOn P` follows from the safety of `main` on every
 `MainEntry P` state. -/
@@ -108,7 +108,7 @@ theorem juicySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEntr
   · rw [hl]
     refine h n _ ⟨rfl, by simp [hx0], rfl, rfl, rfl, rfl, ?_⟩
     exact ⟨argv, fs, σ.mem, sp₀, lo, hi', hp, hs, hf, hmin, hsane, hz, hos, rfl, rfl, rfl⟩
-  · have e : (0x44030eb8#64 : Addr) = dataSegment.vaddr + BitVec.ofNat 64 0x401deb8 := by decide
+  · have e : (&bss+0x4012b88#64 : Addr) = dataSegment.vaddr + BitVec.ofNat 64 0x401deb8 := by decide
     rw [e]
     exact ⟨by unfold DataAddr; decide, Segment.loaded_can hd (p := Perm.r) rfl _ 8 (by decide) (by decide),
       Segment.loaded_can hd (p := Perm.w) rfl _ 8 (by decide) (by decide)⟩

@@ -89,7 +89,7 @@ theorem w_put {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os j fp dq (y 2) s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (put w) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005100#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&put#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW K
   unfold gbW jCore
   icases HW with ⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HG, HT⟩, HX, Hfn⟩
@@ -137,7 +137,7 @@ theorem w_deopt {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os j fp dq (y 2) s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (deoptIf f3 rs1 rs2) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005d98#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&deopt_if#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW K
   ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 24 (by omega) $$ HW
   iapply deopt_bin (x := y) (ws := s.buf) (fb := s.failed) (gs := s.guards) (tot := s.nguardsTotal)
@@ -170,7 +170,7 @@ theorem w_patch {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {i : JIn}
     ⊢ textCode -∗ gbW os j fp dq (y 2) s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (patchTo at_ t) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000541c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&patch_to#64, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K
   ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 0 (by omega) $$ HW
   iapply patch_bin (x := y) (ws := s.buf) (fb := s.failed) hy0 hat ht (by rw [h10]; exact hj) h11 h12
@@ -195,7 +195,7 @@ theorem w_sdx {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os j fp dq (y 2) s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (SDX rd base off) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400055d4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&SDX#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW K
   ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 40 (by omega) $$ HW
   iapply sdx_bin y f os Φ pm s.buf rd base off hy0 hy3 hsp hpm (by rw [h10]; exact hj) hrd hb h11 h12 h13
@@ -222,7 +222,7 @@ theorem w_ldstack {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       gbW os j fp dq (y 2) s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (loadStack rd (k : Int)) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400056ac#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&load_stack#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW K
   ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 40 (by omega) $$ HW
   iapply load_stack_bin y f os Φ pm s.buf rd k i.fc.nlocals fp dq hy0 hy3 hsp hpm (by rw [h10]; exact hj) hfp
@@ -251,7 +251,7 @@ theorem w_li {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} 
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os j fp dq (y 2) s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (LI rd (v : Int)) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000517c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&LI#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW K
   ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 30 (by omega) $$ HW
   have hti : (y 12).toInt = (v : Int) := by
@@ -299,7 +299,7 @@ theorem w_gint {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os j fp dq (y 2) s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (guardInt r k) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000583c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&guard_int#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW K
   ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 40 (by omega) $$ HW
   iapply guard_int_bin y f os Φ pm i s r k hy0 hy3 hsp hpm (by rw [h10]; exact hj) hr h11 h12 hk hl
@@ -326,7 +326,7 @@ theorem w_ldbl {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm
       gbW os j fp dq (y 2) s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (loadDouble fr (k : Int)) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005958#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&load_double#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW K
   ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 46 (by omega) $$ HW
   iapply load_double_bin y f os Φ pm i s fr k fp dq hy0 hy3 hsp hpm (by rw [h10]; exact hj) hfp hr h11 h12 hk
@@ -384,7 +384,7 @@ set_option maxHeartbeats 8000000 in
 theorem gb_epi {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {s : JS} {fp : Addr} {dq : DFrac}
     {k : Nat} {bop : Int} {tgt : Nat} (h : GbR x y k bop tgt) (hsp : (x 2).toNat % 16 = 0) :
     ⊢ textCode -∗ gbW os (x 10) fp dq (y 2) s -∗ gbFr x -∗ gbK x f os fp dq s Φ -∗
-      WP (AExpr.run ⟨0x40005fb0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x128#64, y, f⟩) {{ Φ }} := by
   iintro #Hc HW Fr K
   unfold gbW gbFr
   icases HW with ⟨Hs, Hos, HS, He, HA, HC, HX, Hfn⟩
@@ -517,7 +517,7 @@ set_option maxHeartbeats 8000000 in
 /-- The stores of a boxed result in `a3` with static type `t` into slot `ka`, then the epilogue. -/
 theorem gb_st {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
     {fp : Addr} {dq : DFrac} {k : Nat} {bop : Int} {tgt : Nat} {pc : Addr} {t : Nat} (h : GbR x y k bop tgt)
-    (hpc : (pc = 0x40006088#64 ∧ t = 2) ∨ (pc = 0x4000625c#64 ∧ t = 1) ∨ (pc = 0x400062f0#64 ∧ t = 3))
+    (hpc : (pc = &gen_binop+0x200#64 ∧ t = 2) ∨ (pc = &gen_binop+0x3d4#64 ∧ t = 1) ∨ (pc = &gen_binop+0x468#64 ∧ t = 3))
     (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true) (hj : (x 10).toNat % 8 = 0) (hfp : fp.toNat % 8 = 0)
     (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 7 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
@@ -599,7 +599,7 @@ theorem gb_st0 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 7 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (y 2) s -∗ gbFr x -∗ gbK x f os fp dq (exec (storeStack 10 (k : Int) t) i s).2 Φ -∗
-      WP (AExpr.run ⟨0x40005f70#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0xe8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   unfold gbW
   icases HW with ⟨Hs, Hos, HS, He, HA, HC, HX, Hfn⟩

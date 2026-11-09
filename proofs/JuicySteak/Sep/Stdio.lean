@@ -133,7 +133,7 @@ def flRegs (y : Nat → BitVec 64) : Prop :=
 abbrev flLoop : IP :=
   iprop(flK x f os fd u af Φ -∗ ∀ y os' done, ⌜flRegs x y ∧ SameFds os os' ∧
       y 8 = BitVec.ofNat 64 done ∧ y 13 = BitVec.ofNat 64 pos ∧ done < pos⌝ -∗
-    flFrame x -∗ osIs os' -∗ fileAt (x 10) fd u af pos -∗ WP (AExpr.run ⟨0x4000ca34#64, y, f⟩) {{ Φ }})
+    flFrame x -∗ osIs os' -∗ fileAt (x 10) fd u af pos -∗ WP (AExpr.run ⟨&flush_buf+0x48#64, y, f⟩) {{ Φ }})
 
 variable {x f os fd u af pos Φ}
 
@@ -144,7 +144,7 @@ theorem flRegs.zero {y : Nat → BitVec 64} (hx0 : x 0 = 0) (h : flRegs x y) : y
 theorem fl_exit (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) :
     ⊢ textCode -∗ flK x f os fd u af Φ -∗ ∀ y os' p, ⌜flRegs x y ∧ SameFds os os'⌝ -∗
       flFrame x -∗ osIs os' -∗ fileAt (x 10) fd u af p -∗
-      WP (AExpr.run ⟨0x4000ca70#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&flush_buf+0x84#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %os' %p %⟨⟨hy, h2, h9, -, -, -⟩, hs⟩ ⟨H0, H1, H2, H3, H4, H5⟩ Hos
     ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
@@ -181,7 +181,7 @@ theorem fl_next :
     ⊢ textCode -∗ □ flLoop x f os fd u af pos Φ -∗ flK x f os fd u af Φ -∗ ∀ y os' done,
       ⌜flRegs x y ∧ SameFds os os' ∧ y 8 = BitVec.ofNat 64 done ∧ done ≤ pos⌝ -∗
       flFrame x -∗ osIs os' -∗ fileAt (x 10) fd u af pos -∗
-      WP (AExpr.run ⟨0x4000ca2c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&flush_buf+0x40#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #L K %y %os' %done %⟨hr, hs, h8, hd⟩ HF Hos ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
   have hy0 := hr.zero hx0
   have h9 := hr.2.2.1
@@ -268,7 +268,7 @@ theorem fl_loop (hout : OutFd os fd) : ⊢ textCode -∗ flLoop x f os fd u af p
 /-- `flush_buf(f)` (`4000c9ec`): write out the pending bytes (giving up on an error), `pos = 0`. -/
 theorem flush_buf_spec (hout : pos ≠ 0 → OutFd os fd) :
     ⊢ textCode -∗ slots (x 2 - 48) 6 -∗ osIs os -∗ fileAt (x 10) fd u af pos -∗
-      flK x f os fd u af Φ -∗ WP (AExpr.run ⟨0x4000c9ec#64, x, f⟩) {{ Φ }} := by
+      flK x f os fd u af Φ -∗ WP (AExpr.run ⟨&flush_buf#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩ K
   simp only [slots]
   icases Hs with ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, -⟩
@@ -346,7 +346,7 @@ abbrev swLoop : IP :=
   iprop(swK x f os fd u af dq p bs Φ -∗ ∀ y os' i q, ⌜swRegs x y ∧ SameFds os os' ∧
       y 8 = x 11 + BitVec.ofNat 64 i ∧ y 14 = BitVec.ofNat 64 q ∧ i < bs.length⌝ -∗
     swFrame x -∗ osIs os' -∗ fileAt (x 10) fd u af q -∗ bytesQ (x 11) dq p bs -∗
-    WP (AExpr.run ⟨0x4000cae4#64, y, f⟩) {{ Φ }})
+    WP (AExpr.run ⟨&__stdio_write+0x50#64, y, f⟩) {{ Φ }})
 
 variable {x f os fd u af dq p bs Φ}
 
@@ -384,7 +384,7 @@ macro "sw_frame" : tactic => `(tactic| (
 theorem sw_exit :
     ⊢ textCode -∗ swK x f os fd u af dq p bs Φ -∗ ∀ y os' q, ⌜swRegs x y ∧ SameFds os os'⌝ -∗
       swFrame x -∗ osIs os' -∗ fileAt (x 10) fd u af q -∗ bytesQ (x 11) dq p bs -∗
-      WP (AExpr.run ⟨0x4000cb14#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__stdio_write+0x80#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %os' %q %⟨⟨hy, h2, -, -, -⟩, hs⟩ ⟨H0, H1, H2, H3, H4, H5, HL⟩ Hos HF HS
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc with H5
@@ -504,7 +504,7 @@ theorem sw_loop (hout : OutFd os fd) : ⊢ textCode -∗ swLoop x f os fd u af d
 theorem stdio_write_spec (hout : OutFd os fd) {pos : Nat} :
     ⊢ textCode -∗ slots (x 2 - 96) 12 -∗ osIs os -∗ fileAt (x 10) fd u af pos -∗
       bytesQ (x 11) dq p bs -∗ swK x f os fd u af dq p bs Φ -∗
-      WP (AExpr.run ⟨0x4000ca94#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__stdio_write#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos HF HS K
   sl_step Hc
   sl_cases hn
@@ -547,7 +547,7 @@ theorem fflush_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hf : x 10 ≠ 
     ⊢ textCode -∗ slots (x 2 - 64) 8 -∗ osIs os -∗ fileAt (x 10) fd u af pos -∗
       (∀ os' x', ⌜Clobbers x x' callerSaved ∧ SameFds os os'⌝ -∗ slots (x 2 - 64) 8 -∗ osIs os' -∗
         fileAt (x 10) fd u af 0 -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000cb34#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&fflush#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos HF K
   ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 64) (b := x 2 - 16) 6 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
@@ -594,7 +594,7 @@ theorem fflush_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hf : x 10 ≠ 
 /-- libc's `stdout` and `stderr` pointers and the two output streams they point to. -/
 abbrev stdStreams (os : OS) : IP :=
   iprop(∃ (po pe : Addr) (fo uo ao fe ue ae : BitVec 32) (qo qe : Nat),
-    ptsN 0x4001e2d0#64 (.own 1) rwPerm 8 po ∗ ptsN 0x4001e2c8#64 (.own 1) rwPerm 8 pe ∗
+    ptsN &stdout#64 (.own 1) rwPerm 8 po ∗ ptsN &stderr#64 (.own 1) rwPerm 8 pe ∗
     fileAt po fo uo ao qo ∗ fileAt pe fe ue ae qe ∗ ⌜OutFd os fo ∧ OutFd os fe ∧ po ≠ 0 ∧ pe ≠ 0⌝)
 
 set_option maxHeartbeats 8000000 in
@@ -604,7 +604,7 @@ theorem fflush_null_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3
     ⊢ textCode -∗ slots (x 2 - 64) 8 -∗ osIs os -∗ stdStreams os -∗
       (∀ os' x', ⌜Clobbers x x' callerSaved ∧ SameFds os os'⌝ -∗ slots (x 2 - 64) 8 -∗ osIs os' -∗
         stdStreams os' -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000cb34#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&fflush#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %⟨ho, he, hnz⟩⟩ K
   ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 64) (b := x 2 - 16) 6 2 (by bv_omega)).1 $$ Hs
   ihave ⟨H0, Hs⟩ := slots_succ.1 $$ Hs
@@ -670,7 +670,7 @@ set_option maxHeartbeats 4000000 in
 /-- `exit(status)` (`4000e000`): flush `stdout` and `stderr` and terminate with `status`. -/
 theorem libc_exit_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpAddr) :
     ⊢ textCode -∗ slots (x 2 - 80) 10 -∗ osIs os -∗ stdStreams os -∗ Φ ((x 10).setWidth 8) -∗
-      WP (AExpr.run ⟨0x4000e000#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&exit#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos HS HΦ
   ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 80) (b := x 2 - 16) 8 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
@@ -700,7 +700,7 @@ set_option maxHeartbeats 4000000 in
 /-- `abort()` (`4000e020`): flush `stdout` and `stderr` and terminate with status 134. -/
 theorem abort_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpAddr) :
     ⊢ textCode -∗ slots (x 2 - 80) 10 -∗ osIs os -∗ stdStreams os -∗ Φ 134#8 -∗
-      WP (AExpr.run ⟨0x4000e020#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&abort#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos HS HΦ
   ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 80) (b := x 2 - 16) 8 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
@@ -793,7 +793,7 @@ theorem fp_tail (hsp : (x 2).toNat % 16 = 0) {y : Nat → BitVec 64} {os' : OS} 
     (hy : Clobbers x y (1 :: 2 :: 8 :: 9 :: callerSaved)) (h2 : y 2 = x 2 - 48) (h9 : y 9 = x 11)
     (hs : SameFds os os') :
     ⊢ textCode -∗ fpFrame x -∗ slots (x 2 - 144) 12 -∗ osIs os' -∗ fileAt (x 11) fd u af pos' -∗
-      ioK x f os fd u af Φ 18 (x 11) -∗ WP (AExpr.run ⟨0x4000ccb4#64, y, f⟩) {{ Φ }} := by
+      ioK x f os fd u af Φ 18 (x 11) -∗ WP (AExpr.run ⟨&fputc+0x34#64, y, f⟩) {{ Φ }} := by
   iintro #Hc ⟨H0, H1, H2, H3, H4, H5⟩ HL Hos HF K
   ihave HF := fileAt_mv h9.symm $$ HF
   icases HF with ⟨%hfp, Hfd, Hu, Haf, ⟨%we, Herr⟩, Hpos, Hbuf⟩
@@ -830,7 +830,7 @@ set_option maxHeartbeats 8000000 in
 /-- `fputc(c, f)` (`4000cc80`): append the byte `c` to `f`, flushing if needed. -/
 theorem fputc_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hout : OutFd os fd) {pos : Nat} :
     ⊢ textCode -∗ slots (x 2 - 144) 18 -∗ osIs os -∗ fileAt (x 11) fd u af pos -∗
-      ioK x f os fd u af Φ 18 (x 11) -∗ WP (AExpr.run ⟨0x4000cc80#64, x, f⟩) {{ Φ }} := by
+      ioK x f os fd u af Φ 18 (x 11) -∗ WP (AExpr.run ⟨&fputc#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos HF K
   ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 144) (b := x 2 - 48) 12 6 (by bv_omega)).1 $$ Hs
   ihave ⟨H0, Hs⟩ := slots_succ.1 $$ Hs
@@ -974,7 +974,7 @@ theorem fw_exit {y : Nat → BitVec 64} {os' : OS} {pos' : Nat}
     ⊢ textCode -∗ word8 (x 2 - 32) -∗ word8 (x 2 - 32 + 8) -∗
       ptsN (x 2 - 32 + 8 + 8) (.own 1) rwPerm 8 (x 8) -∗ ptsN (x 2 - 32 + 8 + 8 + 8) (.own 1) rwPerm 8 (x 1) -∗
       slots (x 2 - 128) 12 -∗ osIs os' -∗ fileAt (x 13) fd u af pos' -∗ bytesQ (x 10) dq p bs -∗
-      fwK x f os fd u af dq p bs Φ -∗ WP (AExpr.run ⟨0x4000cf18#64, y, f⟩) {{ Φ }} := by
+      fwK x f os fd u af dq p bs Φ -∗ WP (AExpr.run ⟨&fwrite+0x64#64, y, f⟩) {{ Φ }} := by
   iintro #Hc H0 H1 H2 H3 HL Hos HF HS K
   sl_step Hc with H3
   sl_step Hc with H2
@@ -991,7 +991,7 @@ theorem fw_tail {y : Nat → BitVec 64} {os' : OS} {pos' : Nat}
     ⊢ textCode -∗ word8 (x 2 - 32) -∗ ptsN (x 2 - 32 + 8) (.own 1) rwPerm 8 (x 9) -∗
       ptsN (x 2 - 32 + 8 + 8) (.own 1) rwPerm 8 (x 8) -∗ ptsN (x 2 - 32 + 8 + 8 + 8) (.own 1) rwPerm 8 (x 1) -∗
       slots (x 2 - 128) 12 -∗ osIs os' -∗ fileAt (x 13) fd u af pos' -∗ bytesQ (x 10) dq p bs -∗
-      fwK x f os fd u af dq p bs Φ -∗ WP (AExpr.run ⟨0x4000cef4#64, y, f⟩) {{ Φ }} := by
+      fwK x f os fd u af dq p bs Φ -∗ WP (AExpr.run ⟨&fwrite+0x40#64, y, f⟩) {{ Φ }} := by
   iintro #Hc H0 H1 H2 H3 HL Hos HF HS K
   ihave HF := fileAt_mv h9.symm $$ HF
   icases HF with ⟨%hfp, Hfd, Hu, Haf, ⟨%we, Herr⟩, Hpos, Hbuf⟩
@@ -1025,7 +1025,7 @@ theorem fwrite_spec (hout : OutFd os fd) (hlen : bs.length = (x 11).toNat * (x 1
     (hr : p.r = true) {pos : Nat} :
     ⊢ textCode -∗ slots (x 2 - 128) 16 -∗ osIs os -∗ fileAt (x 13) fd u af pos -∗
       bytesQ (x 10) dq p bs -∗ fwK x f os fd u af dq p bs Φ -∗
-      WP (AExpr.run ⟨0x4000ceb4#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&fwrite#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos HF HS K
   sl_step Hc
   sl_cases h11
@@ -1181,7 +1181,7 @@ theorem ftell_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpA
       (∀ os' x', ⌜Clobbers x x' callerSaved ∧ SeekedFd os os' fd⌝ -∗ slots (x 2 - 16) 2 -∗
         osIs os' -∗ errno -∗ fileAt (x 10) fd u af 0 -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d238#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&ftell#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos He ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩ K
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
@@ -1264,7 +1264,7 @@ theorem fseek_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpA
       (∀ os' x', ⌜Clobbers x x' callerSaved ∧ SeekedFd os os' fd⌝ -∗ slots (x 2 - 80) 10 -∗
         osIs os' -∗ errno -∗ fileAt (x 10) fd u af 0 -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d1d0#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&fseek#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos He HF K
   ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 80) (b := x 2 - 32) 6 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
@@ -1374,7 +1374,7 @@ theorem fclose_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gp
       (∀ os' x', ⌜Clobbers x x' callerSaved ∧ OnlyFd os os' fd⌝ -∗ slots (x 2 - 64) 8 -∗
         osIs os' -∗ errno -∗ (∃ u', fileAt (x 10) fd u' af 0) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d15c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&fclose#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos He HF K
   ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 64) (b := x 2 - 16) 6 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
@@ -1528,7 +1528,7 @@ abbrev frLoop : IP :=
   iprop(frK x f os fd u af p bs Φ -∗ ∀ y os' bs' g, ⌜frRegs x bs y ∧ SeekedFd os os' fd ∧
       y 8 = BitVec.ofNat 64 g ∧ g < bs.length ∧ bs'.length = bs.length⌝ -∗
     frFrame x -∗ osIs os' -∗ errno -∗ fileAt (x 13) fd u af 0 -∗ bytesAt (x 10) p bs' -∗
-    WP (AExpr.run ⟨0x4000cfa0#64, y, f⟩) {{ Φ }})
+    WP (AExpr.run ⟨&fread+0x60#64, y, f⟩) {{ Φ }})
 
 variable {x f os fd u af p bs Φ}
 
@@ -1565,7 +1565,7 @@ theorem fr_exit :
         (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: 21 :: 22 :: callerSaved) ∧ y 2 = x 2 - 64 ∧
         SeekedFd os os' fd ∧ bs'.length = bs.length⌝ -∗
       frFrame x -∗ osIs os' -∗ errno -∗ fileAt (x 13) fd u af 0 -∗ bytesAt (x 10) p bs' -∗
-      WP (AExpr.run ⟨0x4000cfe0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&fread+0xa0#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %os' %bs' %⟨hy, h2, hs, hbl⟩ ⟨H0, H1, H2, H3, H4, H5, H6, H7⟩ Hos He HF HB
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc with H6
@@ -1599,7 +1599,7 @@ theorem fr_read :
         bs'.length = bs.length ∧ y 10 = 63#64 ∧ y 12 = x 10 + BitVec.ofNat 64 g ∧
         y 13 = BitVec.ofNat 64 c ∧ 0 < c ∧ c ≤ 1073741824 ∧ g + c ≤ bs.length⌝ -∗
       frFrame x -∗ osIs os' -∗ errno -∗ fileAt (x 13) fd u af 0 -∗ bytesAt (x 10) p bs' -∗
-      WP (AExpr.run ⟨0x4000cfc0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&fread+0x80#64, y, f⟩) {{ Φ }} := by
   iintro #Hc IH K %y %os' %bs' %g %c %⟨hr, hs, h8, hg, hbl, h10, h12, h13, hc0, hc1, hgc⟩
     HFr Hos He HF HB
   have ⟨hy, h2, h9, h18, h19, h20, h21, h22⟩ := hr
@@ -1725,7 +1725,7 @@ regular-file stream with nothing pending. -/
 theorem fread_spec (hfd : FileFd os fd) :
     ⊢ textCode -∗ slots (x 2 - 64) 8 -∗ osIs os -∗ errno -∗ fileAt (x 13) fd u af 0 -∗
       bytesAt (x 10) p bs -∗ frK x f os fd u af p bs Φ -∗
-      WP (AExpr.run ⟨0x4000cf40#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&fread#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hos He HF HB K
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, Hs⟩ := slots_succ.1 $$ Hs
@@ -1830,7 +1830,7 @@ theorem cstrQ_mv {a b : Addr} {dq : DFrac} {p : Perm} {s : List Byte} (h : a = b
     cstrQ a dq p s ⊢ cstrQ b dq p s := by subst h; exact .rfl
 
 /-- `files[3]`, the stream `fopen` hands out first. -/
-abbrev fopenSlot : Addr := 0x400161a8#64
+abbrev fopenSlot : Addr := &files+0x3048#64
 
 /-- `fd` was free in `os` and is now a regular file of `os'`; nothing else changed. -/
 def OpenedFd (os os' : OS) (fd : BitVec 32) : Prop :=
@@ -1875,7 +1875,7 @@ abbrev foLoop : IP :=
     ⌜Clobbers x y (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: callerSaved) ∧ y 2 = x 2 - 48 ∧ y 9 = 3#64 ∧
       y 18 = x 10 ∧ y 19 = 18446744073709551612#64⌝ -∗
     foLp x -∗ osIs os -∗ errno -∗ cstrQ (x 10) dqp pp sp -∗ cstrQ (x 11) dqm pm sm -∗
-    fileAt fopenSlot fd0 0 af0 pos0 -∗ WP (AExpr.run ⟨0x4000d0b0#64, y, f⟩) {{ Φ }})
+    fileAt fopenSlot fd0 0 af0 pos0 -∗ WP (AExpr.run ⟨&fopen+0x7c#64, y, f⟩) {{ Φ }})
 
 variable {x f os fd0 af0 pos0 dqp dqm pp pm sp sm Φ}
 
@@ -1898,7 +1898,7 @@ theorem fo_ret :
     ⊢ textCode -∗ foK x f os fd0 af0 pos0 dqp dqm pp pm sp sm Φ -∗ ∀ y os',
       ⌜Clobbers x y (1 :: 2 :: 8 :: 18 :: callerSaved) ∧ y 2 = x 2 - 48⌝ -∗
       foFr x -∗ osIs os' -∗ errno -∗ cstrQ (x 10) dqp pp sp -∗ cstrQ (x 11) dqm pm sm -∗
-      foRes os fd0 af0 pos0 (y 10) os' -∗ WP (AExpr.run ⟨0x4000d114#64, y, f⟩) {{ Φ }} := by
+      foRes os fd0 af0 pos0 (y 10) os' -∗ WP (AExpr.run ⟨&fopen+0xe0#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %os' %⟨hy, h2⟩ ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, H2, ⟨%w3, H3⟩, H4, H5⟩ Hos He HP HM HR
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc with H5
@@ -2067,7 +2067,7 @@ theorem fo_scan :
     ⊢ textCode -∗ foK x f os fd0 af0 pos0 dqp dqm pp pm sp sm Φ -∗ ∀ y,
       ⌜Clobbers x y (1 :: 2 :: 8 :: 18 :: callerSaved) ∧ y 2 = x 2 - 48 ∧ y 18 = x 10⌝ -∗
       foFr x -∗ osIs os -∗ errno -∗ cstrQ (x 10) dqp pp sp -∗ cstrQ (x 11) dqm pm sm -∗
-      fileAt fopenSlot fd0 0 af0 pos0 -∗ WP (AExpr.run ⟨0x4000d060#64, y, f⟩) {{ Φ }} := by
+      fileAt fopenSlot fd0 0 af0 pos0 -∗ WP (AExpr.run ⟨&fopen+0x2c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %⟨hy, h2, h18⟩ ⟨H0, ⟨%w1, H1⟩, H2, ⟨%w3, H3⟩, H4, H5⟩ Hos He HP HM HF
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have e9 : y 9 = x 9 := hy 9 (by decide)
@@ -2104,10 +2104,10 @@ set_option maxHeartbeats 8000000 in
 /-- `fopen(path, mode)` (`4000d034`), handing out `files[3]`.  The literals `"r"` and `"rb"` it
 compares `mode` against are read-only data. -/
 theorem fopen_spec {p1 p2 : Perm} {r1 r2 : List Byte} (hp1 : p1.r = true) (hp2 : p2.r = true) :
-    ⊢ textCode -∗ cstrQ 0x4000f420#64 .discard p1 r1 -∗ cstrQ 0x4000eb28#64 .discard p2 r2 -∗
+    ⊢ textCode -∗ cstrQ &"r"#64 .discard p1 r1 -∗ cstrQ &"rb"#64 .discard p2 r2 -∗
       slots (x 2 - 48) 6 -∗ osIs os -∗ errno -∗ cstrQ (x 10) dqp pp sp -∗ cstrQ (x 11) dqm pm sm -∗
       fileAt fopenSlot fd0 0 af0 pos0 -∗ foK x f os fd0 af0 pos0 dqp dqm pp pm sp sm Φ -∗
-      WP (AExpr.run ⟨0x4000d034#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&fopen#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #Hr #Hrb Hs Hos He HP HM HF K
   ihave ⟨H0, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨H1, Hs⟩ := slots_succ.1 $$ Hs

@@ -173,7 +173,7 @@ set_option maxHeartbeats 8000000 in
 theorem acc_r0 {y g : Nat → BitVec 64} (hy : Clobbers x y (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved))
     (h2 : y 2 = x 2 - 80) (hg : FKeep f g) :
     ⊢ textCode -∗ tkK x f Φ fa src bs -∗ acFr x -∗ rtWorld -∗ cpVarsF fa -∗ cTk (x 10) src bs -∗
-      WP (AExpr.run ⟨0x40001418#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&accept+0x5c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc K ⟨Hs, H6, S18, S9, S8, S1⟩ HW HV HT
   sl_step Hc with S8
   all_goals try (rw [h2]; bv_omega)
@@ -203,7 +203,7 @@ theorem acc_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
     (hg : FKeep f g) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ tkK x f Φ fa src bs -∗ acFr x -∗
       rtWorld -∗ cpVarsF fa -∗ lxAt (x 10) src bs o ln -∗ tokW (x 10 + 32#64) -∗
-      tokAt (x 10 + 80#64) src bs t2 -∗ WP (AExpr.run ⟨0x40001444#64, y, g⟩) {{ Φ }} := by
+      tokAt (x 10 + 80#64) src bs t2 -∗ WP (AExpr.run ⟨&accept+0x88#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   iintro #HC #HΦ #Hb K ⟨Hs, H6, S18, S9, S8, S1⟩ HW HV HL
@@ -245,7 +245,7 @@ theorem acc_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   have v10 : v 10 = x 2 - 80 := by rw [← hv]; sl_simp; exact h2
   have v11 : v 11 = x 10 := by rw [← hv]; sl_simp; exact h8
   have v8 : v 8 = x 10 := by rw [← hv]; sl_simp; exact h8
-  have v1 : v 1 = 0x40001480#64 := by rw [← hv]; sl_simp
+  have v1 : v 1 = &accept+0xc4#64 := by rw [← hv]; sl_simp
   have vA : Clobbers x v (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) := by rw [← hv]; eclobu hy
   iapply lex_spec (x := v) (f := g) v0 v3 (by rw [v2]; bv_omega) (by rw [v2]; bv_omega)
     (by rw [v10]; bv_omega) (by rw [v11]; exact hal) hbs (o := o) (ln := ln) $$ HC HΦ Hb
@@ -262,7 +262,7 @@ theorem acc_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   have e3 : x' 3 = gpAddr := by rw [hc' 3 (by decide), v3]
   have eA : Clobbers x x' (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) :=
     vA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
-  rw [show (1073747072#64 &&& 18446744073709551614#64 : BitVec 64) = 0x40001480#64 by decide]
+  rw [show (1073747072#64 &&& 18446744073709551614#64 : BitVec 64) = &accept+0xc4#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
   sl_step Hc with T1
   all_goals try (rw [e2]; bv_omega)
@@ -281,8 +281,8 @@ theorem acc_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   all_goals try (rw [e8]; bv_omega)
   ihave C2 := ptsN_join8 _ _ $$ [C2a C2b]
   · iframe
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   sl_step Hc with N1
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with N5
@@ -335,7 +335,7 @@ set_option maxHeartbeats 16000000 in
 theorem accept_spec {p : Perm} {s : List Byte} (hp : p.r = true) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ cstrQ (x 11) .discard p s -∗
       tkK x f Φ fa src bs -∗ slots (x 2 - 1616) 202 -∗ rtWorld -∗ cpVarsF fa -∗ cTk (x 10) src bs -∗
-      WP (AExpr.run ⟨0x400013bc#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&accept#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hb #HS K Hsl HW HV HT
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -374,7 +374,7 @@ theorem accept_spec {p : Perm} {s : List Byte} (hp : p.r = true) :
     iapply strlen_spec u f .discard p hp s u0 Φ $$ Hc [] [-]
     · rw [show u 10 = x 11 by rw [← hu]; sl_simp]; iexact HS
     iintro - %x3 %⟨hc3, h310⟩
-    rw [show u 1 &&& ~~~1#64 = 0x40001408#64 by rw [← hu]; sl_simp; try rfl]
+    rw [show u 1 &&& ~~~1#64 = &accept+0x4c#64 by rw [← hu]; sl_simp; try rfl]
     have e2 : x3 2 = x 2 - 80 := by rw [hc3 2 (by decide), u2]
     have e8 : x3 8 = x 10 := by rw [hc3 8 (by decide), u8]
     have e9 : x3 9 = x 11 := by rw [hc3 9 (by decide), u9]
@@ -405,7 +405,7 @@ theorem accept_spec {p : Perm} {s : List Byte} (hp : p.r = true) :
         iapply cstr_dropQ t1.off (by omega); iexact Hb
       · rw [show z 11 = x 11 by rw [← hz]; sl_simp; exact e9]; iexact HS
       iintro - - %x4 %⟨hc4, -⟩
-      rw [show z 1 &&& ~~~1#64 = 0x40001440#64 by rw [← hz]; sl_simp; try rfl]
+      rw [show z 1 &&& ~~~1#64 = &accept+0x84#64 by rw [← hz]; sl_simp; try rfl]
       have fA : Clobbers x x4 (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) := zA.trans (hc4.mono fun j hj => by
         simp only [cmpRegs, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
       have f2 : x4 2 = x 2 - 80 := by rw [hc4 2 (by decide), z2]
@@ -463,7 +463,7 @@ theorem exp_err {y g : Nat → BitVec 64} {p : Perm} {s : List Byte} {t1 : Tok} 
     (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ cstrQ (x 11) .discard p s -∗
       slots (x 2 - 1616) 192 -∗ cpVarsF fa -∗ rtWorld -∗ tokAt (x 10 + 32#64) src bs t1 -∗
-      WP (AExpr.run ⟨0x400014f8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&expect+0x20#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   iintro #HC #HΦ #Hb #HS Hs HV HW HT
@@ -513,7 +513,7 @@ theorem exp_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
     (hg : FKeep f g) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ tkK x f Φ fa src bs -∗ exFr x -∗
       rtWorld -∗ cpVarsF fa -∗ lxAt (x 10) src bs o ln -∗ tokW (x 10 + 32#64) -∗
-      tokAt (x 10 + 80#64) src bs t2 -∗ WP (AExpr.run ⟨0x40001538#64, y, g⟩) {{ Φ }} := by
+      tokAt (x 10 + 80#64) src bs t2 -∗ WP (AExpr.run ⟨&expect+0x60#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   iintro #HC #HΦ #Hb K ⟨Hs, A80, A72, H6, S8, S1⟩ HW HV HL
@@ -555,7 +555,7 @@ theorem exp_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   have v10 : v 10 = x 2 - 64 := by rw [← hv]; sl_simp; rw [h2]; bv_omega
   have v11 : v 11 = x 10 := by rw [← hv]; sl_simp; exact h8
   have v8 : v 8 = x 10 := by rw [← hv]; sl_simp; exact h8
-  have v1 : v 1 = 0x40001574#64 := by rw [← hv]; sl_simp
+  have v1 : v 1 = &expect+0x9c#64 := by rw [← hv]; sl_simp
   have vA : Clobbers x v (1 :: 2 :: 8 :: callerSaved) := by rw [← hv]; eclobu hy
   iapply lex_spec (x := v) (f := g) v0 v3 (by rw [v2]; bv_omega) (by rw [v2]; bv_omega)
     (by rw [v10]; bv_omega) (by rw [v11]; exact hal) hbs (o := o) (ln := ln) $$ HC HΦ Hb
@@ -572,7 +572,7 @@ theorem exp_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   have e3 : x' 3 = gpAddr := by rw [hc' 3 (by decide), v3]
   have eA : Clobbers x x' (1 :: 2 :: 8 :: callerSaved) :=
     vA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
-  rw [show (0x40001574#64 &&& 18446744073709551614#64 : BitVec 64) = 0x40001574#64 by decide]
+  rw [show (&expect+0x9c#64 &&& 18446744073709551614#64 : BitVec 64) = &expect+0x9c#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
   sl_step Hc with T5
   all_goals try (rw [e2]; bv_omega)
@@ -591,8 +591,8 @@ theorem exp_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   all_goals try (rw [e8]; bv_omega)
   ihave C2 := ptsN_join8 _ _ $$ [C2a C2b]
   · iframe
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   sl_step Hc with N5
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with S1
@@ -639,7 +639,7 @@ theorem expect_spec {p : Perm} {s : List Byte} (hp : p.r = true) (hs0 : x 11 ≠
     (hsl32 : s.length < 2 ^ 32) (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ cstrQ (x 11) .discard p s -∗
       tkK x f Φ fa src bs -∗ slots (x 2 - 1616) 202 -∗ rtWorld -∗ cpVarsF fa -∗ cTk (x 10) src bs -∗
-      WP (AExpr.run ⟨0x400014d8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&expect#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hb #HS K Hsl HW HV HT
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -674,7 +674,7 @@ theorem expect_spec {p : Perm} {s : List Byte} (hp : p.r = true) (hs0 : x 11 ≠
     iapply strlen_spec u f .discard p hp s u0 Φ $$ Hc [] [-]
     · rw [show u 10 = x 11 by rw [← hu]; sl_simp]; iexact HS
     iintro - %x3 %⟨hc3, h310⟩
-    rw [show u 1 &&& ~~~1#64 = 0x40001518#64 by rw [← hu]; sl_simp; try rfl]
+    rw [show u 1 &&& ~~~1#64 = &expect+0x40#64 by rw [← hu]; sl_simp; try rfl]
     have e2 : x3 2 = x 2 - 80 := by rw [hc3 2 (by decide), u2]
     have e8 : x3 8 = x 10 := by rw [hc3 8 (by decide), u8]
     have eA : Clobbers x x3 (1 :: 2 :: 8 :: callerSaved) := uA.trans (hc3.mono fun j hj => by
@@ -708,7 +708,7 @@ theorem expect_spec {p : Perm} {s : List Byte} (hp : p.r = true) (hs0 : x 11 ≠
       iapply cstr_dropQ t1.off (by omega); iexact Hb
     · rw [show z 11 = x 11 by rw [← hz]; sl_simp]; iexact HS
     iintro - - %x4 %⟨hc4, -⟩
-    rw [show z 1 &&& ~~~1#64 = 0x40001530#64 by rw [← hz]; sl_simp; try rfl]
+    rw [show z 1 &&& ~~~1#64 = &expect+0x58#64 by rw [← hz]; sl_simp; try rfl]
     have fA : Clobbers x x4 (1 :: 2 :: 8 :: callerSaved) := zA.trans (hc4.mono fun j hj => by
       simp only [cmpRegs, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
     have f2 : x4 2 = x 2 - 80 := by rw [hc4 2 (by decide), z2]

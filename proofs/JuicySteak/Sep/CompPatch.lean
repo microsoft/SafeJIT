@@ -61,7 +61,7 @@ theorem ap_tail {x y f : Nat → BitVec 64} {ps : List (BitVec 32)} {p : Addr} {
       sv (x 2 - 16) (x 8) -∗ sv (x 2 - 8) (x 1) -∗ ptsN (x 10) (.own 1) rwPerm 8 p -∗
       ptsN (x 10 + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ps.length) -∗
       ptsN (x 10 + 12#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf p (4 * cap) (intsBytes ps) -∗
-      WP (AExpr.run ⟨0x400009f4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&add_patch+0x30#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K Hs HW S18 S9 S8 S1 HV HN HC HB
   ihave ⟨%w, %⟨ha, hp16⟩, Hw, KB⟩ := gbuf_push 4 (by rw [intsBytes_length]; omega) (by omega) $$ HB
   sl_step Hc
@@ -128,7 +128,7 @@ theorem ap_grow {x y f : Nat → BitVec 64} {pm : Perm} {ps : List (BitVec 32)} 
       sv (x 2 - 16) (x 8) -∗ sv (x 2 - 8) (x 1) -∗ ptsN (x 10) (.own 1) rwPerm 8 p -∗
       ptsN (x 10 + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ps.length) -∗
       ptsN (x 10 + 12#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf p (4 * cap) (intsBytes ps) -∗
-      WP (AExpr.run ⟨0x40000a2c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&add_patch+0x68#64, y, f⟩) {{ Φ }} := by
   iintro #HR #HΦ K Hs HW S18 S9 S8 S1 HV HN HC HB
   ihave #Hc := rtCtx_code $$ HR
   sl_step Hc with HC
@@ -143,7 +143,7 @@ theorem ap_grow {x y f : Nat → BitVec 64} {pm : Perm} {ps : List (BitVec 32)} 
     $$ HR HΦ [Hs] HW HB
   · rw [show u 2 - 160 = x 2 - 192 by rw [← hu]; sl_simp; rw [h2]; bv_omega]; iexact Hs
   iintro %x1 %hc1 Hs HW HB
-  rw [show u 1 &&& 18446744073709551614#64 = 0x40000a34#64 by rw [← hu]; sl_simp; try rfl]
+  rw [show u 1 &&& 18446744073709551614#64 = &add_patch+0x70#64 by rw [← hu]; sl_simp; try rfl]
   rw [show u 2 - 160 = x 2 - 192 by rw [← hu]; sl_simp; rw [h2]; bv_omega]
   have eA : Clobbers x x1 (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) := by
     have : Clobbers x u (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) := by rw [← hu]; eclobu hy
@@ -175,7 +175,7 @@ theorem add_patch_spec (x f : Nat → BitVec 64) {pm : Perm} {ps : List (BitVec 
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 192) 24 -∗ rtWorld -∗
         plAt (x 10) (ps ++ [(x 13).setWidth 32]) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400009c4#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&add_patch#64, x, f⟩) {{ Φ }} := by
   iintro #HR #HΦ Hsl HW HP K
   ihave #Hc := rtCtx_code $$ HR
   ihave ⟨%p, %cap, %hc, HV, HN, HC, HB⟩ := plAt_eq.1 $$ HP

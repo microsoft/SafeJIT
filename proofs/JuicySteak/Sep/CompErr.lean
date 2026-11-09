@@ -66,7 +66,7 @@ theorem seF_fmt (a l : BitVec 64) (args : List (BitVec 64)) (s : List Byte) (ha 
 
 /-- `cur_filename = fa` and `cur_line`. -/
 def cpVarsF (fa : Addr) : IP :=
-  iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 fa ∗ ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w)
+  iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗ ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w)
 
 omit HG in
 set_option maxHeartbeats 8000000 in
@@ -81,7 +81,7 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
     ⊢ textCode -∗ □ fmtRo pm -∗ □ roImg pm -∗ □ bytesQ fa .discard rwPerm (fn ++ [0]) -∗
       cpVarsF fa -∗ slots (x 2 - 1440) 180 -∗ osIs os -∗ stdStreams os -∗
       bytesQ (x 10) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ Φ 1 -∗
-      WP (AExpr.run ⟨0x400004e8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&syntax_error#64, x, f⟩) {{ Φ }} := by
   unfold cpVarsF
   iintro #Hc #HF #HI #HN ⟨Hfa, %wl, Hl⟩ Hs Hos
     ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩ HB HSs Hbn Hd HΦ
@@ -127,7 +127,7 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
   have hy2 : y 2 = x 2 - 112 := by rw [← hy]; sl_simp; bv_omega
   have hy0 : y 0 = 0 := by rw [← hy]; sl_simp; try exact hx0
   have hy10 : y 10 = pe := by rw [← hy]; sl_simp
-  have hy11 : y 11 = 0x4000e078#64 := by rw [← hy]; sl_simp
+  have hy11 : y 11 = &"%s:%d: SyntaxError: "#64 := by rw [← hy]; sl_simp
   ihave HL := slots_mv (b := y 2 - 1328) (by rw [hy2]; bv_omega) $$ HL
   iapply fprintf_spec (x := y) (fs := seF) (ss := [⟨fa, .discard, rwPerm, fn⟩])
     (m := fn.length + (1 + (26 + (seT2.length + 0))))
@@ -146,7 +146,7 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
   have h10 : x1 0 = 0 := by rw [hc1 0 (by decide), hy0]
   have h13 : x1 3 = gpAddr := by rw [hc1 3 (by decide), ← hy]; sl_simp; exact hgp
   have h19 : x1 9 = x 10 := by rw [hc1 9 (by decide), ← hy]; sl_simp
-  rw [show y 1 &&& 18446744073709551614#64 = 0x40000538#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &syntax_error+0x50#64 by rw [← hy]; sl_simp]
   ihave ⟨-, HL⟩ := (slots_split (a := y 2 - 1328) (b := y 2 - 1248) 10 156 (by rw [hy2]; bv_omega)).1 $$ HL
   sl_step Hc with H1
   sl_step Hc with Hpe
@@ -203,7 +203,7 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
 `fa` (`cur_filename`), and `opt.dump_bytecode = 0`. -/
 def cCtx (pm : Perm) (fa : Addr) (fn : List Byte) : IP :=
   iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 38⌝ ∗ bytesQ fa .discard rwPerm (fn ++ [0]) ∗
-    ptsN 0x4001315e#64 .discard rwPerm 1 0#8)
+    ptsN &opt+0xe#64 .discard rwPerm 1 0#8)
 
 instance {pm fa fn} : Persistent (cCtx pm fa fn) := by unfold cCtx rtCtx roImg; infer_instance
 
@@ -220,7 +220,7 @@ theorem syntax_error_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pf : 
     (hV : ∃ mr, FmtS fs [x 11, x 12, x 13, x 14, x 15, x 16, x 17] ss mr ∧ mr < 2 ^ 64) :
     ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots (x 2 - 1440) 180 -∗ rtWorld -∗
       bytesQ (x 10) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ Φ 1 -∗
-      WP (AExpr.run ⟨0x400004e8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&syntax_error#64, x, f⟩) {{ Φ }} := by
   iintro #HC HV Hs HW HB HSs HΦ
   unfold cCtx rtCtx
   icases HC with ⟨⟨%hpm, Hc, HF, -, -, HI⟩, %⟨hfa, hfn0, hfn⟩, HN, -⟩
@@ -233,11 +233,11 @@ set_option maxHeartbeats 4000000 in
 theorem syntax_error_lit {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
     {fn : List Byte} (j : Nat) (s : List Byte)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1440 ≤ (x 2).toNat)
-    (h10 : x 10 = 0x4000e074#64 + BitVec.ofNat 64 j)
+    (h10 : x 10 = &_etext#64 + BitVec.ofNat 64 j)
     (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ s)
     (h37 : 37 ∉ s) (hs : s.length < 2 ^ 64) :
     ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots (x 2 - 1440) 180 -∗ rtWorld -∗ Φ 1 -∗
-      WP (AExpr.run ⟨0x400004e8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&syntax_error#64, x, f⟩) {{ Φ }} := by
   iintro #HC HV Hs HW HΦ
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx

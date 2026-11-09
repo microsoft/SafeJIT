@@ -18,11 +18,11 @@ variable [G : JuicyGS]
 set_option linter.unusedSectionVars false
 
 /-- `static char dig[801]`. -/
-abbrev sdDig : Addr := 0x40030788#64
+abbrev sdDig : Addr := &dig#64
 /-- `static bn num`. -/
-abbrev sdNum : Addr := 0x40030ab0#64
+abbrev sdNum : Addr := &num#64
 /-- `static bn den`. -/
-abbrev sdDen : Addr := 0x40030cb8#64
+abbrev sdDen : Addr := &den#64
 
 /-- FP registers that agree except `fa0`, `fa4`, `fa5`. -/
 def FAgS (f f' : Nat → BitVec 64) : Prop := ∀ r, r ≠ 10 → r ≠ 14 → r ≠ 15 → f' r = f r
@@ -38,7 +38,7 @@ theorem FAgS.updF {f g : Nat → BitVec 64} (h : FAgS f g) (r : BitVec 64) : FAg
   fun j h1 h2 h3 => by simp [h1]; exact h j h1 h2 h3
 
 /-- `strtod`'s read-only data: `"Infinity"`. -/
-abbrev sdRo (pm : Perm) : IP := bytesQ 0x4000ebb8#64 .discard pm [73, 110, 102, 105, 110, 105, 116, 121]
+abbrev sdRo (pm : Perm) : IP := bytesQ &"Infinity"#64 .discard pm [73, 110, 102, 105, 110, 105, 116, 121]
 
 /-- A saved 8-byte slot. -/
 abbrev sv (a : Addr) (v : BitVec 64) : IP := ptsN a (.own 1) rwPerm 8 v
@@ -156,7 +156,7 @@ def S1 (x y : Nat → BitVec 64) : Prop := Clobbers x y (1 :: 2 :: 19 :: callerS
 /-- The hex digit loop's invariant at `db68`. -/
 abbrev sdHexL (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte) (Φ : Byte → IP) (g : Nat → BitVec 64) (ds : List Byte) : IP :=
   iprop(∀ i y, ⌜S1 x y ∧ i ≤ str.length ∧ y 15 = x 10 + BitVec.ofNat 64 i ∧ y 11 = x 11 ∧ y 17 = 54#64⌝ -∗
-    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000db68#64, y, g⟩) {{ Φ }})
+    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x410#64, y, g⟩) {{ Φ }})
 
 variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
 include hx0 hgp hsp
@@ -164,7 +164,7 @@ include hx0 hgp hsp
 set_option maxHeartbeats 4000000 in
 /-- `d878`: restore `ra`, `s3` and return. -/
 theorem sd_ret {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg : FAgS f g) (hl : ds.length = 801) :
-    ⊢ textCode -∗ sdM1 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d878#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x120#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   iintro #Hc ⟨⟨Hl, H0, H1, H2, H3, H4, H5, H6, H7⟩, HO, K⟩
   sl_step Hc with H7
@@ -190,7 +190,7 @@ abbrev sdMaL (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte
     (g : Nat → BitVec 64) (ds : List Byte) (k : Nat) : IP :=
   iprop(∀ i y, ⌜S3 x y ∧ y 20 = sdNum ∧ y 21 = sdDig ∧ i < k ∧ y 8 = sdDig + BitVec.ofNat 64 i ∧
       y 22 = sdDig + BitVec.ofNat 64 k⌝ -∗
-    sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d9d4#64, y, g⟩) {{ Φ }})
+    sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x27c#64, y, g⟩) {{ Φ }})
 
 /-- The division loop's invariant (at `da78` or `daa0`). -/
 abbrev sdDivL (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte) (Φ : Byte → IP)
@@ -202,7 +202,7 @@ abbrev sdDivL (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byt
 set_option maxHeartbeats 4000000 in
 /-- `d7e8`: restore `ra`, `s3` and tail-call `__make_double`. -/
 theorem sd_md {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg : FAgS f g) (hl : ds.length = 801) :
-    ⊢ textCode -∗ sdM1 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d7e8#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x90#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   iintro #Hc ⟨⟨Hl, H0, H1, H2, H3, H4, H5, H6, H7⟩, HO, K⟩
   sl_step Hc with H7
@@ -239,7 +239,7 @@ set_option maxHeartbeats 4000000 in
 /-- `d86c`: no digits; store `*end = s` and return `0`. -/
 theorem sd_none {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg : FAgS f g) (hl : ds.length = 801)
     (h11 : y 11 = x 11) (h10 : y 10 = x 10) :
-    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d86c#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x114#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc ⟨HF, ⟨HS, HE, HO⟩, K⟩
   sl_step Hc
@@ -269,7 +269,7 @@ theorem sd_none {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg : F
 set_option maxHeartbeats 4000000 in
 /-- `dae4`: restore everything and return. -/
 theorem sd_epi {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : FAgS f g) (hl : ds.length = 801) :
-    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000dae4#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x38c#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   iintro #Hc ⟨⟨Hl, H0, H1, H2, H3, H4, H5, H6, H7⟩, HO, K⟩
   sl_step Hc with H6
@@ -292,7 +292,7 @@ theorem sd_epi {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : FA
 set_option maxHeartbeats 4000000 in
 /-- `dadc`: set `errno` and return. -/
 theorem sd_err {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : FAgS f g) (hl : ds.length = 801) :
-    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000dadc#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x384#64, y, g⟩) {{ Φ }} := by
   have hy3 : y 3 = gpAddr := (hy.1 3 (by decide)).trans hgp
   iintro #Hc ⟨HF, ⟨HS, HE, Herr, HO⟩, K⟩
   sl_step Hc
@@ -308,7 +308,7 @@ theorem sd_err {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : FA
 set_option maxHeartbeats 4000000 in
 /-- `dc28`: restore, set `errno` and tail-call `__make_double`. -/
 theorem sd_md2 {y g : Nat → BitVec 64} {ds : List Byte} (hy : S2 x y) (hg : FAgS f g) (hl : ds.length = 801) :
-    ⊢ textCode -∗ sdM2 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000dc28#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM2 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x4d0#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   iintro #Hc ⟨⟨Hl, H0, H1, H2, H3, H4, H5, H6, H7⟩, ⟨HS, HE, Herr, HO⟩, K⟩
@@ -340,7 +340,7 @@ set_option maxHeartbeats 4000000 in
 /-- `daac`: build the double from the quotient; flag `0`/`inf` through `errno`. -/
 theorem sd_final {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : FAgS f g) (hl : ds.length = 801)
     (h21 : y 21 = sdDig) :
-    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000daac#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x354#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc ⟨HF, ⟨HS, HE, Herr, HD, HN, HM⟩, K⟩
   ihave ⟨%k, HNk, HNw⟩ := bnAt_cnt $$ HN
@@ -349,7 +349,7 @@ theorem sd_final {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : 
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs z hz
   have hyz : S3 x z := ⟨hy.1.trans (by rw [← hz]; unfold callerSaved; clobbers), by rw [← hz]; sl_simp; exact hy.2⟩
-  have ez1 : z 1 = 0x4000dac4#64 := by rw [← hz]; sl_simp
+  have ez1 : z 1 = &strtod+0x36c#64 := by rw [← hz]; sl_simp
   iapply make_double_spec z g Φ ((hyz.1 0 (by decide)).trans hx0) $$ Hc
   unfold mathK
   iintro %x' %r %hc
@@ -381,15 +381,15 @@ set_option maxHeartbeats 4000000 in
 /-- `dca0`: the end of the hex path; store `*end`, build the double, flag `inf`. -/
 theorem sd_hexend {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} (hy : S1 x y) (hg : FAgS f g)
     (hl : ds.length = 801) (h11 : y 11 = x 11) (hi : i ≤ str.length) (h15 : y 15 = x 10 + BitVec.ofNat 64 i) :
-    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000dca0#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x548#64, y, g⟩) {{ Φ }} := by
   have tail : ∀ y', S1 x y' → ⊢ textCode -∗ sdM1 x f dq ps str Φ ds -∗
-      WP (AExpr.run ⟨0x4000dca8#64, y', g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strtod+0x550#64, y', g⟩) {{ Φ }} := by
     intro y' hy'
     iintro #Hc ⟨HF, ⟨HS, HE, Herr, HO⟩, K⟩
     sl_step Hc; sl_step Hc; sl_step Hc
     sl_regs z hz
     have hyz : S1 x z := ⟨hy'.1.trans (by rw [← hz]; unfold callerSaved; clobbers), by rw [← hz]; sl_simp; exact hy'.2⟩
-    have ez1 : z 1 = 0x4000dcb4#64 := by rw [← hz]; sl_simp
+    have ez1 : z 1 = &strtod+0x55c#64 := by rw [← hz]; sl_simp
     iapply make_double_spec z g Φ ((hyz.1 0 (by decide)).trans hx0) $$ Hc
     unfold mathK
     iintro %x' %r %hc
@@ -465,7 +465,7 @@ theorem sd_hex_loop {g : Nat → BitVec 64} {ds : List Byte} (hr : ps.r = true) 
     rcases Nat.lt_or_ge i str.length with hn | hn
     · exact hn
     rw [show i = str.length by omega, cstr_getD_len, h17] at hb; exact absurd hb (by decide)
-  sl_run Hc Hv Hhi to 0x4000db68, 0x4000dca0
+  sl_run Hc Hv Hhi to &strtod+0x410, &strtod+0x548
   all_goals first
     | (iapply sd_hexend hx0 hgp hsp (hy := ⟨hy.1.trans (by unfold callerSaved; clobbers), by sl_simp; exact hy.2⟩)
           (hg := hg) hl (by sl_simp; exact h11) (i := i) hi (by sl_simp; try exact h15) $$ Hc [HF HS HE HO K]
@@ -533,7 +533,7 @@ macro "s3_same" hy:ident : tactic => `(tactic|
 set_option maxHeartbeats 4000000 in
 /-- `daa0`: count down; shift `den` right and loop, or build the result. -/
 theorem sd_div_tail {g : Nat → BitVec 64} {ds : List Byte} (hg : FAgS f g) (hl : ds.length = 801) :
-    ⊢ textCode -∗ □ sdDivL x f dq ps str Φ g ds 0x4000da78#64 -∗ sdDivL x f dq ps str Φ g ds 0x4000daa0#64 := by
+    ⊢ textCode -∗ □ sdDivL x f dq ps str Φ g ds &strtod+0x320#64 -∗ sdDivL x f dq ps str Φ g ds &strtod+0x348#64 := by
   iintro #Hc #IH %y %⟨hy, h20, h9, h21⟩ ⟨HF, ⟨HS, HE, Herr, HD, HN, HM⟩, K⟩
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   sl_step Hc; sl_step Hc; sl_step Hc
@@ -542,7 +542,7 @@ theorem sd_div_tail {g : Nat → BitVec 64} {ds : List Byte} (hg : FAgS f g) (hl
     sl_regs z hz
     have Ps := bn_shr1_spec z g Φ (by subst hz; sl_simp; try exact hy0)
     have hz10 : z 10 = sdDen := by subst hz; sl_simp; exact h9
-    have hz1 : z 1 = 0x4000dc14#64 := by subst hz; sl_simp
+    have hz1 : z 1 = &strtod+0x4bc#64 := by subst hz; sl_simp
     rw [hz10] at Ps; simp only [bnK, hz1, BitVec.reduceAnd] at Ps
     iapply Ps $$ Hc HM
     iintro %x1 %hc HM
@@ -559,7 +559,7 @@ theorem sd_div_tail {g : Nat → BitVec 64} {ds : List Byte} (hg : FAgS f g) (hl
 set_option maxHeartbeats 4000000 in
 /-- The long division loop at `da78`. -/
 theorem sd_div_loop {g : Nat → BitVec 64} {ds : List Byte} (hg : FAgS f g) (hl : ds.length = 801) :
-    ⊢ textCode -∗ sdDivL x f dq ps str Φ g ds 0x4000da78#64 := by
+    ⊢ textCode -∗ sdDivL x f dq ps str Φ g ds &strtod+0x320#64 := by
   iintro #Hc
   iloeb as IH
   iintro %y %⟨hy, h20, h9, h21⟩ ⟨HF, ⟨HS, HE, Herr, HD, HN, HM⟩, K⟩
@@ -570,7 +570,7 @@ theorem sd_div_loop {g : Nat → BitVec 64} {ds : List Byte} (hg : FAgS f g) (hl
   have Pc := bn_cmp_spec z g Φ (by subst hz; sl_simp; try exact hy0)
   have hz10 : z 10 = sdNum := by subst hz; sl_simp; exact h20
   have hz11 : z 11 = sdDen := by subst hz; sl_simp; exact h9
-  have hz1 : z 1 = 0x4000da84#64 := by subst hz; sl_simp
+  have hz1 : z 1 = &strtod+0x32c#64 := by subst hz; sl_simp
   rw [hz10, hz11] at Pc; simp only [bn2K, hz1, BitVec.reduceAnd] at Pc
   iapply Pc $$ Hc HN HM
   iintro %x1 %hc HN HM
@@ -593,7 +593,7 @@ theorem sd_div_loop {g : Nat → BitVec 64} {ds : List Byte} (hg : FAgS f g) (hl
   have Pc := bn_sub_spec z g Φ (by subst hz; sl_simp; try exact hx10)
   have hz10 : z 10 = sdNum := by subst hz; sl_simp; exact e20
   have hz11 : z 11 = sdDen := by subst hz; sl_simp; exact e9
-  have hz1 : z 1 = 0x4000da9c#64 := by subst hz; sl_simp
+  have hz1 : z 1 = &strtod+0x344#64 := by subst hz; sl_simp
   rw [hz10, hz11] at Pc; simp only [bn2K, hz1, BitVec.reduceAnd] at Pc
   iapply Pc $$ Hc HN HM
   iintro %x2 %hc HN HM
@@ -612,11 +612,11 @@ set_option maxHeartbeats 4000000 in
 /-- `da58`: shift `den`, check for overflow, then divide. -/
 theorem sd_da58 {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : FAgS f g) (hl : ds.length = 801)
     (h20 : y 20 = sdNum) (h9 : y 9 = sdDen) (h21 : y 21 = sdDig) :
-    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000da58#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x300#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc ⟨HF, ⟨HS, HE, Herr, HD, HN, HM⟩, K⟩
   sl_step Hc; sl_step Hc; sl_step Hc
-  sd_bn bn_shl_spec (0x4000da64#64) at sdDen by exact h9
+  sd_bn bn_shl_spec (&strtod+0x30c#64) at sdDen by exact h9
   iapply Ps $$ Hc HM
   clear Ps
   iintro %x1 %hc HM
@@ -641,11 +641,11 @@ set_option maxHeartbeats 4000000 in
 /-- `da10`: normalise `num/den` to a 56-bit quotient. -/
 theorem sd_scale {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : FAgS f g) (hl : ds.length = 801)
     (h20 : y 20 = sdNum) (h9 : y 9 = sdDen) (h21 : y 21 = sdDig) :
-    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000da10#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x2b8#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc ⟨HF, ⟨HS, HE, Herr, HD, HN, HM⟩, K⟩
   sl_step Hc; sl_step Hc
-  sd_bn bn_bitlen_spec (0x4000da18#64) at sdNum by exact h20
+  sd_bn bn_bitlen_spec (&strtod+0x2c0#64) at sdNum by exact h20
   iapply Ps $$ Hc HN
   clear Ps
   iintro %x1 %hc HN
@@ -656,7 +656,7 @@ theorem sd_scale {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : 
   have hx10 : x1 0 = 0 := (hx1.1 0 (by decide)).trans hx0
   clear hc hz z
   sl_step Hc; sl_step Hc; sl_step Hc
-  sd_bn bn_bitlen_spec (0x4000da24#64) at sdDen by exact e9
+  sd_bn bn_bitlen_spec (&strtod+0x2cc#64) at sdDen by exact e9
   iapply Ps $$ Hc HM
   clear Ps
   iintro %x2 %hc HM
@@ -669,7 +669,7 @@ theorem sd_scale {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : 
   iterate 9 sl_step Hc
   sl_cases hn
   · sl_step Hc; sl_step Hc; sl_step Hc
-    sd_bn bn_shl_spec (0x4000dc6c#64) at sdDen by exact f9
+    sd_bn bn_shl_spec (&strtod+0x514#64) at sdDen by exact f9
     iapply Ps $$ Hc HM
     clear Ps
     iintro %x3 %hc HM
@@ -683,7 +683,7 @@ theorem sd_scale {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : 
       (by sl_simp; exact g21) $$ Hc [HF HS HE Herr HD HN HM K]
     sdm_close
   sl_step Hc; sl_step Hc; sl_step Hc
-  sd_bn bn_shl_spec (0x4000da54#64) at sdNum by exact f20
+  sd_bn bn_shl_spec (&strtod+0x2fc#64) at sdNum by exact f20
   iapply Ps $$ Hc HN
   clear Ps
   iintro %x3 %hc HN
@@ -713,11 +713,11 @@ set_option maxHeartbeats 4000000 in
 /-- `d9ec`: `den = 1`, then scale by `10^|e|`. -/
 theorem sd_d9ec {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : FAgS f g) (hl : ds.length = 801)
     (h20 : y 20 = sdNum) (h21 : y 21 = sdDig) :
-    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d9ec#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM3 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x294#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc ⟨⟨Hl, HR⟩, ⟨HS, HE, Herr, HD, HN, HM⟩, K⟩
   iterate 4 sl_step Hc
-  sd_bn bn_set_spec (0x4000d9fc#64) at sdDen by (rw [h21]; rfl)
+  sd_bn bn_set_spec (&strtod+0x2a4#64) at sdDen by (rw [h21]; rfl)
   iapply Ps $$ Hc HM
   clear Ps
   iintro %x1 %hc HM
@@ -730,7 +730,7 @@ theorem sd_d9ec {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : F
   sl_step Hc; sl_step Hc
   sl_cases hn
   · iterate 4 sl_step Hc
-    sd_mp hx1 (0x4000dc84#64) at sdDen by exact e9
+    sd_mp hx1 (&strtod+0x52c#64) at sdDen by exact e9
     iapply Ps $$ Hc Hl HM
     clear Ps
     iintro %x2 %hc Hl HM
@@ -747,7 +747,7 @@ theorem sd_d9ec {y g : Nat → BitVec 64} {ds : List Byte} (hy : S3 x y) (hg : F
     isplitl [HS HE Herr HD HN HM]; · sdo_close
     iexact K
   iterate 3 sl_step Hc
-  sd_mp hx1 (0x4000da10#64) at sdNum by exact e20
+  sd_mp hx1 (&strtod+0x2b8#64) at sdNum by exact e20
   iapply Ps $$ Hc Hl HN
   clear Ps
   iintro %x2 %hc Hl HN
@@ -774,7 +774,7 @@ theorem sd_muladd {g : Nat → BitVec 64} {ds : List Byte} {k : Nat} (hg : FAgS 
   sl_step Hc with Hb
   ihave HD := Hw $$ Hb
   iterate 4 sl_step Hc
-  sd_bn bn_muladd_spec (0x4000d9e8#64) at sdNum by exact h20
+  sd_bn bn_muladd_spec (&strtod+0x290#64) at sdNum by exact h20
   iapply Ps $$ Hc HN
   clear Ps
   iintro %x1 %hc HN
@@ -801,7 +801,7 @@ set_option maxHeartbeats 4000000 in
 /-- `d998`: range checks, then `num = digits`, `den = 1`, and the division. -/
 theorem sd_main {y g : Nat → BitVec 64} {ds : List Byte} {k : Nat} (hy : S2 x y) (hg : FAgS f g)
     (hl : ds.length = 801) (hk1 : 1 ≤ k) (hk : k ≤ 801) (h9 : y 9 = BitVec.ofNat 64 k) (h21 : y 21 = sdDig) :
-    ⊢ textCode -∗ sdM2 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d998#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM2 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x240#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy3 : S3 x y := ⟨hy.1.mono (by decide), hy.2⟩
   have hy2 := hy.2
@@ -833,7 +833,7 @@ theorem sd_main {y g : Nat → BitVec 64} {ds : List Byte} {k : Nat} (hy : S2 x 
   sl_step Hc with H6
   sl_step Hc with H0
   sl_step Hc; sl_step Hc
-  sd_bn bn_set_spec (0x4000d9cc#64) at sdNum by (rw [h21]; rfl)
+  sd_bn bn_set_spec (&strtod+0x274#64) at sdNum by (rw [h21]; rfl)
   iapply Ps $$ Hc HN
   clear Ps
   iintro %x1 %hc HN

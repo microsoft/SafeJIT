@@ -67,7 +67,7 @@ theorem st_eb {e1 : Em} {b : BitVec 8} (hy10 : y 10 = s) (h11 : (y 11).setWidth 
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ stLo x n tb -∗ rtWorld -∗ cpVarsF fa -∗ emAt s e1 -∗
       (∀ w, ⌜Clobbers y w callerSaved⌝ -∗ stLo x n tb -∗ rtWorld -∗ cpVarsF fa -∗
         emAt s (e1.emitByte b) -∗ WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000b08#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_byte#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -95,7 +95,7 @@ theorem st_sti {e1 : Em} {B1 : List (Nat × Nat)} {L1 : List Lp} {ls : List Loc}
         stLo x n tb -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ pSt (x 10) src bs s e2 ls' -∗
         nestAt (x 10) (n + 1) -∗ tlAt s tb -∗ lpAt s L2 -∗ cxX (x 10) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40003520#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have hS := stW_succ n tb hn1
@@ -136,7 +136,7 @@ theorem st_38c4 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
     (hX : e.Ext e') (hs : e'.sp = e.sp) (hI : e'.Inv ((a, e.sp) :: (B ++ chOpn L' e.sp)))
     (hL : L'.map Lp.hd = L.map Lp.hd) :
     ⊢ □ cCtx pm fa fn -∗ stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e' ls' -∗
-      lpAt s L' -∗ WP (AExpr.run ⟨0x400038c4#64, v, g⟩) {{ Φ }} := by
+      lpAt s L' -∗ WP (AExpr.run ⟨&statement_inner+0x3a4#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   obtain ⟨hR, h2, h8⟩ := R
   have h1 := stW_ge n tb
@@ -198,7 +198,7 @@ theorem st_3874 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {L' : List L
     (hL : L'.map Lp.hd = L.map Lp.hd) (hC : ChCt e L) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e3 ls -∗ lpAt s L' -∗
-      WP (AExpr.run ⟨0x40003874#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x354#64, v, g⟩) {{ Φ }} := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -221,7 +221,7 @@ theorem st_3874 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {L' : List L
     (by rw [← hy]; sl_simp <;> first | rfl | decide) (by decide)
     (by rw [show cPops 33 = 0 by decide]; exact Nat.zero_le _) $$ HC HΦ Hlo HW HV Hfs HE
   iintro %w %⟨hc, h10, -⟩ Hlo HW HV Hfs HE
-  rw [show y 1 &&& 18446744073709551614#64 = 0x40003880#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x360#64 by rw [← hy]; sl_simp]
   have Rw := Ry.cs hc
   have hcp : cPops 33 = 0 ∧ cPushes 33 = 0 := by decide
   rw [hcp.1, hcp.2]
@@ -250,7 +250,7 @@ theorem st_3874 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {L' : List L
     $$ HC [Hfs] HE
   · rw [u10]; iexact Hfs
   iintro %z0 %hcz Hfs HE
-  rw [show u 1 &&& 18446744073709551614#64 = 0x40003894#64 by rw [← hu]; sl_simp, u10]
+  rw [show u 1 &&& 18446744073709551614#64 = &statement_inner+0x374#64 by rw [← hu]; sl_simp, u10]
   have Rz0 := Ru.cs hcz
   sl_step Hc with HN
   all_goals try (rw [Rz0.2.2]; done)
@@ -277,7 +277,7 @@ theorem st_3874 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {L' : List L
   · iapply pSt_eq.2; simp only [psRest, Em.patch_nc, Em.patch_nl, emitIns_nc, emitIns_nl]; iframe
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   iintro %w2 %g2 %e6 %ls6 %L2 %⟨hc2, hg2, X6, hs6, I6, hL2⟩ Hlo HW HG HV HP HN HTl HLp HX
-  rw [show t 1 &&& 18446744073709551614#64 = 0x400038b0#64 by rw [← ht]; sl_simp]
+  rw [show t 1 &&& 18446744073709551614#64 = &statement_inner+0x390#64 by rw [← ht]; sl_simp]
   have Rw2 := Rt.cs hc2
   sl_step Hc with HN
   all_goals try (rw [Rw2.2.2]; done)
@@ -310,7 +310,7 @@ theorem st_3854 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {L' : List L
       sv (x 2 - 32) (x 18) -∗ sv (x 2 - 24) (x 9) -∗ sv (x 2 - 16) (x 8) -∗ sv (x 2 - 8) (x 1) -∗
       rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) (n + 1) -∗ tlAt s tb -∗ cxX (x 10) -∗
       stK x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e3 ls -∗ lpAt s L' -∗
-      WP (AExpr.run ⟨0x40003854#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x334#64, v, g⟩) {{ Φ }} := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -340,7 +340,7 @@ theorem st_3854 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {L' : List L
     (by rw [← hy]; sl_simp; exact h8) 860 (cMsg "else") else_img (by omega) (by decide)
     (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g' %⟨hc, hg⟩ Hlo HW HV HT
-  rw [show y 1 &&& 18446744073709551614#64 = 0x40003870#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x350#64 by rw [← hy]; sl_simp]
   have Rw := Ry.cs hc
   have w9 : w 9 = BitVec.ofNat 64 p := by rw [hc 9 (by decide)]; exact y9
   sl_step Hc
@@ -372,7 +372,7 @@ theorem st_37e8 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc}
       sv (x 2 - 32) (x 18) -∗ sv (x 2 - 24) (x 9) -∗ sv (x 2 - 16) (x 8) -∗ sv (x 2 - 8) (x 1) -∗
       rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) (n + 1) -∗ tlAt s tb -∗ cxX (x 10) -∗
       stK x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e1 ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨0x400037e8#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x2c8#64, v, g⟩) {{ Φ }} := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -403,7 +403,7 @@ theorem st_37e8 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc}
     (by rw [← hy]; sl_simp; exact h8) 396 (cMsg ")") rparen_img (by omega) (by decide) (by decide)
     (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g' %⟨hc, hg⟩ Hlo HW HV HT
-  rw [show y 1 &&& 18446744073709551614#64 = 0x40003804#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x2e4#64 by rw [← hy]; sl_simp]
   have Rw := Ry.cs hc
   have w18 : w 18 = 1000#64 := by rw [hc 18 (by decide)]; exact y18
   have hw0 : w 0 = 0 := Rw.1 0 (by decide) ▸ hx0
@@ -424,7 +424,7 @@ theorem st_37e8 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc}
     (by rw [← hu]; sl_simp <;> first | rfl | (rw [hu0]; rfl) | decide) (by decide) (by omega)
     (by decide) $$ HC HΦ Hlo HW HV Hfs HE
   iintro %w1 %hc1 Hlo HW HV Hfs HE
-  rw [show u 1 &&& 18446744073709551614#64 = 0x40003818#64 by rw [← hu]; sl_simp]
+  rw [show u 1 &&& 18446744073709551614#64 = &statement_inner+0x2f8#64 by rw [← hu]; sl_simp]
   have Rw1 := Ru.cs hc1
   have hw10 : w1 0 = 0 := Rw1.1 0 (by decide) ▸ hx0
   sl_step Hc with Hfs
@@ -439,7 +439,7 @@ theorem st_37e8 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc}
     (by rw [← hu1]; sl_simp) (by rw [← hu1]; sl_simp <;> first | rfl | (rw [hu10]; rfl) | decide)
     $$ HC HΦ Hlo HW HV HE
   iintro %w2 %hc2 Hlo HW HV HE
-  rw [show u1 1 &&& 18446744073709551614#64 = 0x40003824#64 by rw [← hu1]; sl_simp]
+  rw [show u1 1 &&& 18446744073709551614#64 = &statement_inner+0x304#64 by rw [← hu1]; sl_simp]
   have Rw2 := Ru1.cs hc2
   have hw20 : w2 0 = 0 := Rw2.1 0 (by decide) ▸ hx0
   sl_step Hc with Hfs
@@ -454,7 +454,7 @@ theorem st_37e8 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc}
     (by rw [← hu2]; sl_simp) (by rw [← hu2]; sl_simp <;> first | rfl | (rw [hu20]; rfl) | decide)
     $$ HC HΦ Hlo HW HV HE
   iintro %w3 %hc3 Hlo HW HV HE
-  rw [show u2 1 &&& 18446744073709551614#64 = 0x40003830#64 by rw [← hu2]; sl_simp, jif_eq]
+  rw [show u2 1 &&& 18446744073709551614#64 = &statement_inner+0x310#64 by rw [← hu2]; sl_simp, jif_eq]
   have Rw3 := Ru2.cs hc3
   have w3_18 : w3 18 = 1000#64 := by
     rw [hc3 18 (by decide), ← hu2]; sl_simp; rw [hc2 18 (by decide), ← hu1]; sl_simp
@@ -499,7 +499,7 @@ theorem st_37e8 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc}
   · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl]; iframe
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   iintro %w4 %g4 %e3 %ls3 %L' %⟨hc4, hg4, X3, hs3, I3, hL⟩ Hlo HW HG HV HP HN HTl HLp HX
-  rw [show t 1 &&& 18446744073709551614#64 = 0x40003854#64 by rw [← ht]; sl_simp]
+  rw [show t 1 &&& 18446744073709551614#64 = &statement_inner+0x334#64 by rw [← ht]; sl_simp]
   rw [hs2] at I3
   iapply st_3854 hE hn (v := w4) (p := e1.len + 1) (Rt.cs hc4) (by rw [hc4 9 (by decide)]; exact t9)
     (hF.trans (hg.trans hg4)) hn1 (X1.trans (X2.trans X3)) (by rw [hs3, hs2]) I3 hL hC
@@ -512,7 +512,7 @@ theorem st_37b8 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨0x400037b8#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x298#64, v, g⟩) {{ Φ }} := by
   have PI := ppi_spec (G := G) (HG := HG)
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
@@ -537,7 +537,7 @@ theorem st_37b8 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     (by rw [← hy]; sl_simp; exact h8) 364 (cMsg "(") lparen_img (by omega) (by decide) (by decide)
     (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g' %⟨hc, hg⟩ Hlo HW HV HT
-  rw [show y 1 &&& 18446744073709551614#64 = 0x400037c8#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x2a8#64 by rw [← hy]; sl_simp]
   have Rw := Ry.cs hc
   have hw0 : w 0 = 0 := Rw.1 0 (by decide) ▸ hx0
   ihave HP : pSt (x 10) src bs s e ls $$ [HT HP]
@@ -558,7 +558,7 @@ theorem st_37b8 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
            exact absurd hb (by decide))
     sl_regs u hu
     ihave ⟨-, H7⟩ := st46_err (x := x) (by omega) $$ H46
-    iapply st_err hE hn (y := u) 0x400038e8#64 372 (cMsg "nesting too deep") (Or.inl ⟨rfl, rfl, rfl⟩)
+    iapply st_err hE hn (y := u) &statement_inner+0x3c8#64 372 (cMsg "nesting too deep") (Or.inl ⟨rfl, rfl, rfl⟩)
       (by rw [← hu]; sl_simp; exact Rw.2.1) (by rw [← hu]; sl_simp)
       (by rw [← hu]; sl_simp; rw [Rw.1 3 (by decide)]; exact hgp) $$ HC HΦ HV Hlo HW H7
   have hn1 : n < 1000 := by
@@ -587,7 +587,7 @@ theorem st_37b8 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   · rw [u10]; iexact HP
   · rw [u10]; simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   simp only [ppiK]
-  rw [show u 1 &&& 18446744073709551614#64 = 0x400037e8#64 by rw [← hu]; sl_simp, u10, Ru.2.1]
+  rw [show u 1 &&& 18446744073709551614#64 = &statement_inner+0x2c8#64 by rw [← hu]; sl_simp, u10, Ru.2.1]
   iintro %x' %f' %e1 %⟨hx', hf', hok⟩ Hs HW HG HV HP HN
   ihave Hlo := (st_carve (x := x) (n := n) (tb := tb) (ppW (n + 1)) (by omega) hsl).2 $$ [Hlo Hs]
   · iframe Hlo; iexact Hs

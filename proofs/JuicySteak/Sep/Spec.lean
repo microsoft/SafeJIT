@@ -30,7 +30,7 @@ theorem strlen_loop (f : Nat → BitVec 64) (dq : DFrac) (p : Perm) (hpr : p.r =
       (bytesQ q dq p (t ++ [0]) -∗ ∀ x', ⌜Clobbers x x' [10, 15] ∧
           x' 10 = x 10 + 1#64 + BitVec.ofNat 64 t.length⌝ -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d490#64, x, f⟩) {{ Φ }}
+      WP (AExpr.run ⟨&strlen+0x10#64, x, f⟩) {{ Φ }}
   | [], q, x, _, hx0, hq => by
     simp only [List.nil_append, bytesQ]
     iintro #Hc ⟨Hb, Hr⟩ K
@@ -72,7 +72,7 @@ theorem strlen_spec (x f : Nat → BitVec 64) (dq : DFrac) (p : Perm) (hpr : p.r
       (cstrQ (x 10) dq p s -∗ ∀ x', ⌜Clobbers x x' [10, 14, 15] ∧
           x' 10 = BitVec.ofNat 64 s.length⌝ -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d480#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strlen#64, x, f⟩) {{ Φ }} := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0, Hs⟩ K
   rcases s with _ | ⟨b, t⟩
@@ -133,7 +133,7 @@ theorem memcpy_loop (f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr : p
     ⊢ textCode -∗ bytesQ (x 11) dq ps s -∗ bytesAt (x 15) pd d -∗
       (bytesQ (x 11) dq ps s -∗ bytesAt (x 15) pd s -∗ ∀ x', ⌜Clobbers x x' [11, 14, 15]⌝ -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d3c0#64, x, f⟩) {{ Φ }}
+      WP (AExpr.run ⟨&memcpy+0xc#64, x, f⟩) {{ Φ }}
   | [], _, _, _, hne, _, _, _ => absurd rfl hne
   | _ :: _, [], _, hl, _, _, _, _ => by simp at hl
   | b :: s, c :: d, x, hl, _, hlen, hx0, h12 => by
@@ -180,7 +180,7 @@ theorem memcpy_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr :
     ⊢ textCode -∗ bytesQ (x 11) dq ps bs -∗ bytesAt (x 10) pd ds -∗
       (bytesQ (x 11) dq ps bs -∗ bytesAt (x 10) pd bs -∗ ∀ x', ⌜Clobbers x x' [11, 12, 14, 15]⌝ -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d3b4#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&memcpy#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Hd K
   sl_step Hc
   rcases bs with _ | ⟨b, bs⟩
@@ -216,13 +216,13 @@ theorem memcpy_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr :
 
 /-- `_Exit(code)` terminates the process with `code`. -/
 theorem exit_spec (x f : Nat → BitVec 64) (hx0 : x 0 = 0) (Φ : Byte → IP) :
-    ⊢ textCode -∗ Φ ((x 10).setWidth 8) -∗ WP (AExpr.run ⟨0x4000dfd8#64, x, f⟩) {{ Φ }} := by
+    ⊢ textCode -∗ Φ ((x 10).setWidth 8) -∗ WP (AExpr.run ⟨&_Exit#64, x, f⟩) {{ Φ }} := by
   iintro #Hc HΦ
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
-  ihave Hi := (textCode_ecall (k := 14239) (pc := 0x4000dff8#64) (by decide) rfl (by decide)) $$ Hc
-  iapply (wp_ecall_exit (r := ⟨0x4000dff8#64, _, f⟩)
-    (by rw [show (0x4000dff8#64 : Addr) = textAddr 14239 by decide]
+  ihave Hi := (textCode_ecall (k := 14239) (pc := &_Exit+0x20#64) (by decide) rfl (by decide)) $$ Hc
+  iapply (wp_ecall_exit (r := ⟨&_Exit+0x20#64, _, f⟩)
+    (by rw [show (&_Exit+0x20#64 : Addr) = textAddr 14239 by decide]
         exact textAddr_textPC 14239 (by decide)) ?hx) $$ Hi
   · left; rfl
   · simp (disch := decide) only [updX_same, updX_ne]

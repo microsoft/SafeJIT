@@ -47,7 +47,7 @@ theorem vf_ret (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) {y g : Nat → BitVe
     (hy : Clobbers x y (1 :: 2 :: 8 :: callerSaved)) (h2 : y 2 = x 2 - 48) (hg : FAg f g)
     (hs : SameFds os os') (hout : OutFd os fd) :
     ⊢ textCode -∗ vfRest x f os dqf pf fs dqa pa args ss Φ -∗ osIs os' -∗ fileAt (x 10) fd u af pos -∗
-      WP (AExpr.run ⟨0x4000cbd4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vfprintf+0x4c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc ⟨HS, H0, W1, W2, W3, H4, H5, HB, HA, HSs, Hbn, Hd, K⟩ Hos HF
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc with H5
@@ -98,7 +98,7 @@ theorem vf_tail (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) {y g : Nat → BitV
     (hy : Clobbers x y (1 :: 2 :: 8 :: callerSaved)) (h2 : y 2 = x 2 - 48) (h8 : y 8 = x 10) (hg : FAg f g)
     (hs : SameFds os os') (hout : OutFd os fd) :
     ⊢ textCode -∗ vfRest x f os dqf pf fs dqa pa args ss Φ -∗ osIs os' -∗ fileAt (x 10) fd u af pos -∗
-      WP (AExpr.run ⟨0x4000cbb8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vfprintf+0x30#64, y, g⟩) {{ Φ }} := by
   iintro #Hc ⟨HS, H0, W1, W2, ⟨%w3, W3⟩, HR⟩ Hos ⟨%hfa, Hfd, Hu, Haf, ⟨%we, Herr⟩, Hpos, Hbuf⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc with Herr
@@ -137,7 +137,7 @@ theorem vfprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12)
     ⊢ textCode -∗ □ fmtRo pm -∗ slots (x 2 - 1248) 156 -∗ osIs os -∗ fileAt (x 10) fd u af pos -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗ strsAt ss -∗ bnAt eBn -∗
       anyBytes eDig 780 -∗ vfK x f os dqf pf fs dqa pa args ss Φ -∗
-      WP (AExpr.run ⟨0x4000cb88#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vfprintf#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR Hs Hos HF HB HA HSs Hbn Hd K
   ihave ⟨HS, Hs⟩ := (slots_split (a := x 2 - 1248) (b := x 2 - 48) 150 6 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
@@ -161,7 +161,7 @@ theorem vfprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12)
   have e10 : y 10 = x 2 - 48 := by rw [← hy]; sl_simp; bv_omega
   have e11 : y 11 = x 11 := by rw [← hy]; sl_simp
   have e12 : y 12 = x 12 := by rw [← hy]; sl_simp
-  have e1 : y 1 = 0x4000cbb0#64 := by rw [← hy]; sl_simp
+  have e1 : y 1 = &vfprintf+0x28#64 := by rw [← hy]; sl_simp
   have P := fmt_spec (x := y) (f := f) (os := os) (acc := []) (r := m) (m := m) (dqf := dqf) (pf := pf)
     (fs := fs) (dqa := dqa) (pa := pa) (args := args) (ss := ss) (Φ := Φ) (by rw [← hy]; sl_simp)
     (by rw [e2]; bv_omega) (by rw [e12]; exact hap) hpf hpa h0 (Nat.le_refl _) hm hfs pm hpm hV
@@ -210,7 +210,7 @@ theorem vfprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12)
       (fun _ => hout')
     have ez2 : z 2 = x 2 - 48 := by rw [← hz]; sl_simp; exact e2'
     have ez10 : z 10 = x 10 := by rw [← hz]; sl_simp; exact e8'
-    have ez1 : z 1 = 0x4000cbec#64 := by rw [← hz]; sl_simp
+    have ez1 : z 1 = &vfprintf+0x64#64 := by rw [← hz]; sl_simp
     simp only [flK] at P
     rw [ez2, ez10, ez1] at P; simp only [BitVec.reduceAnd] at P
     ihave HL := slots_mv (b := x 2 - 48 - 48) (by bv_omega) $$ HL
@@ -303,7 +303,7 @@ theorem fprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = 
     (hsl : 1328 ≤ (x 2).toNat) :
     ⊢ textCode -∗ □ fmtRo pm -∗ slots (x 2 - 1328) 166 -∗ osIs os -∗ fileAt (x 10) fd u af pos -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
-      fpK x f os dqf pf fs ss Φ -∗ WP (AExpr.run ⟨0x4000cbf8#64, x, f⟩) {{ Φ }} := by
+      fpK x f os dqf pf fs ss Φ -∗ WP (AExpr.run ⟨&fprintf#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR Hs Hos HF HB HSs Hbn Hd K
   ihave ⟨HS, Hs⟩ := (slots_split (a := x 2 - 1328) (b := x 2 - 80) 156 10 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
@@ -333,7 +333,7 @@ theorem fprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = 
   have e10 : y 10 = x 10 := by rw [← hy]; sl_simp
   have e11 : y 11 = x 11 := by rw [← hy]; sl_simp
   have e12 : y 12 = x 2 - 48 := by rw [← hy]; sl_simp; bv_omega
-  have e1 : y 1 = 0x4000cc28#64 := by rw [← hy]; sl_simp
+  have e1 : y 1 = &fprintf+0x30#64 := by rw [← hy]; sl_simp
   have P := vfprintf_spec (x := y) (f := f) (os := os) (fd := fd) (u := u) (af := af) (pos := pos) (m := m)
     (dqf := dqf) (pf := pf) (fs := fs) (dqa := .own 1) (pa := rwPerm) (args := regArgs x) (ss := ss) (Φ := Φ)
     (by rw [← hy]; sl_simp) (by rw [e2]; bv_omega) (by rw [e12]; bv_omega) hpf rfl h0 hm hfs pm hpm hV

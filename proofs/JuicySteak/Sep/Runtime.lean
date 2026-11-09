@@ -20,14 +20,14 @@ def uncMsg : List Byte := [85, 110, 99, 97, 117, 103, 104, 116, 32]
 
 /-- The runtime's read-only data: the out-of-memory and uncaught-error messages. -/
 abbrev rtRo (pm : Perm) : IP :=
-  iprop(bytesQ 0x4000eb58#64 .discard pm oomMsg ∗ bytesQ 0x4000eb68#64 .discard pm uncMsg)
+  iprop(bytesQ &"out of memory\n"#64 .discard pm oomMsg ∗ bytesQ &"Uncaught "#64 .discard pm uncMsg)
 
 set_option maxHeartbeats 4000000 in
 /-- The common out-of-memory exit: `fwrite("out of memory\n", 1, 14, stderr); exit(1)`. -/
 theorem oom_exit {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} (pc : Addr)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true)
-    (hpc : pc = 0x4000830c#64 ∨ pc = 0x400082c8#64 ∨ pc = 0x400084a8#64 ∨ pc = 0x40008184#64 ∨
-      pc = 0x4000a048#64) :
+    (hpc : pc = &xmalloc+0x24#64 ∨ pc = &str_new+0x80#64 ∨ pc = &str_value+0x88#64 ∨ pc = &array_new+0xa8#64 ∨
+      pc = &install_natives+0xa4#64) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (x 2 - 128) 16 -∗ osIs os -∗ stdStreams os -∗ Φ 1 -∗
       WP (AExpr.run ⟨pc, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR Hs Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩ HΦ
@@ -73,7 +73,7 @@ theorem xm_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hy : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → y j = x j) (hn : (y 10).toNat = xmSize (x 10)) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 144) 16 -∗ ptsN (x 2 - 16) (.own 1) rwPerm 8 w -∗
       ptsN (x 2 - 16 + 8) (.own 1) rwPerm 8 (x 1) -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
-      xmK x f os Φ -∗ WP (AExpr.run ⟨0x400082f8#64, y, f⟩) {{ Φ }} := by
+      xmK x f os Φ -∗ WP (AExpr.run ⟨&xmalloc+0x10#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs H0 H1 Hos HS He HA K
   ihave ⟨Hs, H6⟩ := (slots_split (a := x 2 - 144) (b := x 2 - 64) 10 6 (by bv_omega)).1 $$ Hs
   sl_step Hc
@@ -124,7 +124,7 @@ set_option maxHeartbeats 4000000 in
 theorem xmalloc_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 144) 18 -∗ osIs os -∗ stdStreams os -∗ errno -∗
-      allocInv -∗ xmK x f os Φ -∗ WP (AExpr.run ⟨0x400082e8#64, x, f⟩) {{ Φ }} := by
+      allocInv -∗ xmK x f os Φ -∗ WP (AExpr.run ⟨&xmalloc#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs Hos HS He HA K
   ihave ⟨Hs, H2⟩ := (slots_split (a := x 2 - 144) (b := x 2 - 16) 16 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, H2⟩ := slots_succ.1 $$ H2
@@ -157,7 +157,7 @@ set_option maxHeartbeats 4000000 in
 theorem oom_part {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (x 2 - 144) 18 -∗ osIs os -∗ stdStreams os -∗ Φ 1 -∗
-      WP (AExpr.run ⟨0x400080b4#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&xrealloc_part_0#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR Hs Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩ HΦ
   ihave ⟨Hs, H2⟩ := (slots_split (a := x 2 - 144) (b := x 2 - 16) 16 2 (by bv_omega)).1 $$ Hs
   ihave ⟨-, H2⟩ := slots_succ.1 $$ H2
@@ -210,7 +210,7 @@ theorem xr_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hy : ∀ j, j ≠ 1 → j ≠ 2 → j ≠ 11 → y j = x j) (hn : (y 11).toNat = xmSize (x 11)) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 160) 18 -∗ ptsN (x 2 - 16) (.own 1) rwPerm 8 w -∗
       ptsN (x 2 - 16 + 8) (.own 1) rwPerm 8 (x 1) -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
-      oldBlk (x 10) bs -∗ xrK x f os bs Φ -∗ WP (AExpr.run ⟨0x4000833c#64, y, f⟩) {{ Φ }} := by
+      oldBlk (x 10) bs -∗ xrK x f os bs Φ -∗ WP (AExpr.run ⟨&xrealloc+0x10#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs H0 H1 Hos HS He HA Hold K
   have hy10 : y 10 = x 10 := hy 10 (by decide) (by decide) (by decide)
   ihave ⟨Hs, H6⟩ := (slots_split (a := x 2 - 160) (b := x 2 - 96) 8 10 (by bv_omega)).1 $$ Hs
@@ -267,7 +267,7 @@ already fits), or exit on out-of-memory. -/
 theorem xrealloc_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {bs : List Byte}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 160) 20 -∗ osIs os -∗ stdStreams os -∗ errno -∗
-      allocInv -∗ oldBlk (x 10) bs -∗ xrK x f os bs Φ -∗ WP (AExpr.run ⟨0x4000832c#64, x, f⟩) {{ Φ }} := by
+      allocInv -∗ oldBlk (x 10) bs -∗ xrK x f os bs Φ -∗ WP (AExpr.run ⟨&xrealloc#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs Hos HS He HA Hold K
   ihave ⟨Hs, H2⟩ := (slots_split (a := x 2 - 160) (b := x 2 - 16) 18 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, H2⟩ := slots_succ.1 $$ H2
@@ -302,8 +302,8 @@ def FKeep (f f' : Nat → BitVec 64) : Prop := ∀ r, (r = 8 ∨ r = 9 ∨ (18 �
 
 /-- `mk_number`'s int32 range bounds `-2^31` and `2^31 - 1`. -/
 abbrev mkRo (pm : Perm) : IP :=
-  iprop(ptsN 0x4001e268#64 .discard pm 8 0xc1e0000000000000#64 ∗
-    ptsN 0x4001e270#64 .discard pm 8 0x41dfffffffc00000#64)
+  iprop(ptsN &__SDATA_BEGIN__#64 .discard pm 8 0xc1e0000000000000#64 ∗
+    ptsN &sdata+0x8#64 .discard pm 8 0x41dfffffffc00000#64)
 
 /-- The continuation of `mk_number`. -/
 abbrev mkK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
@@ -320,7 +320,7 @@ theorem FKeep.rfl' {f : Nat → BitVec 64} : FKeep f f := fun _ _ => rfl
 /-- Tail of `mk_number` at `40008394`: return `a5` unless it collides with the tag space. -/
 theorem mkn_394 {x y f g : Nat → BitVec 64} {Φ : Byte → IP} (hy0 : y 0 = 0) (hy1 : y 1 = x 1)
     (hc : Clobbers x y callerSaved) (hg : FKeep f g) :
-    ⊢ textCode -∗ mkK x f Φ -∗ WP (AExpr.run ⟨0x40008394#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ mkK x f Φ -∗ WP (AExpr.run ⟨&mk_number+0x40#64, y, g⟩) {{ Φ }} := by
   iintro #Hc K
   sl_step Hc
   sl_step Hc
@@ -346,7 +346,7 @@ theorem mkn_394 {x y f g : Nat → BitVec 64} {Φ : Byte → IP} (hy0 : y 0 = 0)
 /-- Tail of `mk_number` at `400083c8`: box the int32 in `a0`. -/
 theorem mkn_3c8 {x y f g : Nat → BitVec 64} {Φ : Byte → IP} (hy0 : y 0 = 0) (hy1 : y 1 = x 1)
     (hc : Clobbers x y callerSaved) (hg : FKeep f g) :
-    ⊢ textCode -∗ mkK x f Φ -∗ WP (AExpr.run ⟨0x400083c8#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ mkK x f Φ -∗ WP (AExpr.run ⟨&mk_number+0x74#64, y, g⟩) {{ Φ }} := by
   iintro #Hc K
   sl_step Hc
   sl_step Hc
@@ -363,7 +363,7 @@ theorem mkn_3c8 {x y f g : Nat → BitVec 64} {Φ : Byte → IP} (hy0 : y 0 = 0)
 
 theorem mk_number_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} (hx0 : x 0 = 0)
     (hpm : pm.r = true) :
-    ⊢ textCode -∗ □ mkRo pm -∗ mkK x f Φ -∗ WP (AExpr.run ⟨0x40008354#64, x, f⟩) {{ Φ }} := by
+    ⊢ textCode -∗ □ mkRo pm -∗ mkK x f Φ -∗ WP (AExpr.run ⟨&mk_number#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #⟨#H1, #H2⟩ K
   sl_step Hc
   sl_step Hc with H1
@@ -419,7 +419,7 @@ theorem js_error_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
     (hV : ∃ mr, FmtS fs [x 11, x 12, x 13, x 14, x 15, x 16, x 17] ss mr ∧ mr < 2 ^ 64) :
     ⊢ textCode -∗ □ fmtRo pm -∗ □ rtRo pm -∗ slots (x 2 - 1360) 170 -∗ osIs os -∗ stdStreams os -∗
       bytesQ (x 10) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ Φ 1 -∗
-      WP (AExpr.run ⟨0x400081cc#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&js_error#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HF #HR Hs Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩
     HB HSs Hbn Hd HΦ
   obtain ⟨ho, he, hpo, hpe⟩ := hout
@@ -463,7 +463,7 @@ theorem js_error_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
   · rw [hy2, show x 2 - 112 - 64 = x 2 - 176 by bv_omega]; iexact HT
   · rw [← hy]; sl_simp; iexact HFo
   iintro %os1 %x1 %⟨hc1, hs1⟩ HT Hos HFo
-  have hy1 : y 1 = 0x4000820c#64 := by rw [← hy]; sl_simp
+  have hy1 : y 1 = &js_error+0x40#64 := by rw [← hy]; sl_simp
   have hy10 : y 10 = po := by rw [← hy]; sl_simp
   have h12 : x1 2 = x 2 - 112 := by rw [hc1 2 (by decide), hy2]
   have h10 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hy]; sl_simp; try exact hx0
@@ -551,7 +551,7 @@ theorem js_error_lit {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
     (hfs : fs.length < 2 ^ 64) :
     ⊢ textCode -∗ □ fmtRo pm -∗ □ rtRo pm -∗ slots (x 2 - 1360) 170 -∗ osIs os -∗ stdStreams os -∗
       bytesQ (x 10) dqf pf (fs ++ [0]) -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ Φ 1 -∗
-      WP (AExpr.run ⟨0x400081cc#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&js_error#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HF #HR Hs Hos HS HB Hbn Hd HΦ
   iapply js_error_spec (ss := []) hx0 hgp hsp hsl hpm hpf h0 hfs ⟨_, by simpa using FmtS.lits (t := []) (ss := []) fs hp (.nil _), hfs⟩
     $$ Hc HF HR Hs Hos HS HB [] Hbn Hd HΦ

@@ -40,7 +40,7 @@ theorem vc_go {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n
     (h9 : y 9 = a) (h19 : y 19 = optA) (h21 : y 21 = BitVec.ofNat 64 (ls.length + st.length))
     (h22 : y 22 = BitVec.ofNat 64 pc) (h23 : y 23 = p) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨0x40004810#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x1bc#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hs⟩
@@ -80,7 +80,7 @@ theorem vc_resume {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
     (h19 : y 19 = optA) (hg : FKeep f g) (hpc : pc < fi.fc.len)
     (hm : ls.length + st.length + n = m) :
     ⊢ rcx pm Φ E ob p fi -∗ frameAt (x 2 - 144) p fi a pc ls st n -∗ rtWorld -∗
-      rsFrX x f nj d m Φ -∗ WP (AExpr.run ⟨0x400047f8#64, y, g⟩) {{ Φ }} := by
+      rsFrX x f nj d m Φ -∗ WP (AExpr.run ⟨&vm_call+0x1a4#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hfa HW Hx
   ihave ⟨#HC, -, -, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -195,7 +195,7 @@ theorem vc_interp {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
     (hm : ls.length + n = m) :
     ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x40004a50#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x3fc#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hp Hv Hsl HW
   ihave ⟨#HC, -, -, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -284,7 +284,7 @@ theorem vc_ret0 {y g : Nat → BitVec 64} {L : Nat} (hxf : XF x nj d) (hx0 : x 0
       slots a m -∗ slots (x 2 - 160) 2 -∗ slots (x 2 - 112) 1 -∗ vcSv (x 2 - 160) x -∗
       vcSu (x 2 - 160) -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
       vmWorld nj (d + 1) -∗ vcK x f nj d m Φ -∗
-      WP (AExpr.run ⟨0x4000479c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x148#64, y, g⟩) {{ Φ }} := by
   iintro #Hc F0 F8 F16 ⟨%r, F24, #Hr⟩ Hsl H1 H6 Hs Hu H7 ⟨HW, HG, HJ, HD⟩ HK
   have hsl := hxf.sl
   have hsp := hxf.sp
@@ -375,7 +375,7 @@ theorem vc_deopt {y g : Nat → BitVec 64} {L pc : Nat} {ls st : List (BitVec 64
     ⊢ rcx pm Φ E ob p fi -∗ frameAt (x 2 - 144) p fi a pc ls st n -∗ rtWorld -∗
       slots (x 2 - 160) 2 -∗ slots (x 2 - 112) 1 -∗ vcSv (x 2 - 160) x -∗ vcSu (x 2 - 160) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗ globalsInv -∗ joinSt nj -∗
-      cdIs (d + 1) -∗ vcK x f nj d m Φ -∗ WP (AExpr.run ⟨0x400047d8#64, y, g⟩) {{ Φ }} := by
+      cdIs (d + 1) -∗ vcK x f nj d m Φ -∗ WP (AExpr.run ⟨&vm_call+0x184#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hfa HW H1 H5 Hs Hu H7 HG HJ HD HK
   ihave ⟨#HC, -, #HRo, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -443,7 +443,7 @@ theorem vc_enter {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j 
     (hls : ls.length = fi.fc.nlocals) (hm : ls.length + n = m) :
     ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗ □ jitCode p fi j -∗
-      WP (AExpr.run ⟨0x4000478c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x138#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hp Hv Hsl HW #Hjc
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -, #HJH, #HV⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -538,7 +538,7 @@ theorem vc_jit {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j : 
     (hls : ls.length = fi.fc.nlocals) (hm : ls.length + n = m) :
     ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗ □ jitOk p fi j -∗
-      WP (AExpr.run ⟨0x40004788#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x134#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hp Hv Hsl HW #Hjo
   ihave ⟨#HC, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -559,7 +559,7 @@ theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j :
     (hls : ls.length = fi.fc.nlocals) (hm : ls.length + n = m) :
     ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗ □ jitOk p fi j -∗
-      WP (AExpr.run ⟨0x40004a08#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x3b4#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hp Hv Hsl HW #Hjo
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -, #HJH, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -701,8 +701,8 @@ theorem vc_fill {f : Nat → BitVec 64} {Φ : Byte → IP} :
       y 14 = c + BitVec.ofNat 64 (8 * (k + 1)) → y 13 = undefV → c.toNat % 8 = 0 → c.toNat + 8 * (k + 1) < 2 ^ 64 →
       ⊢ textCode -∗ slots c (k + 1) -∗
         (∀ y', ⌜(∀ j, j ≠ 15 → y' j = y j) ∧ y' 15 = y 14⌝ -∗ vstk c (List.replicate (k + 1) undefV) -∗
-          WP (AExpr.run ⟨0x40004740#64, y', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨0x40004734#64, y, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨&vm_call+0xec#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&vm_call+0xe0#64, y, f⟩) {{ Φ }} := by
   intro k
   induction k with
   | zero =>
@@ -757,7 +757,7 @@ set_option maxHeartbeats 4000000 in
 theorem vc_ovf {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
     (hsp : (y 2).toNat % 16 = 0) (hsl : 1360 ≤ (y 2).toNat) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ vcSu (y 2) -∗ word8 (y 2 + 120) -∗ word8 (y 2 + 96) -∗
-      slots (y 2 - 1360) 170 -∗ rtWorld -∗ WP (AExpr.run ⟨0x40005068#64, y, g⟩) {{ Φ }} := by
+      slots (y 2 - 1360) 170 -∗ rtWorld -∗ WP (AExpr.run ⟨&vm_call+0xa14#64, y, g⟩) {{ Φ }} := by
   unfold vcSu
   iintro #HC #HΦ ⟨⟨%u0, H0⟩, ⟨%u1, H1⟩, ⟨%u2, H2⟩, ⟨%u3, H3⟩, ⟨%u4, H4⟩, ⟨%u5, H5⟩⟩ ⟨%u6, H6⟩
     ⟨%u7, H7⟩ Hl HW
@@ -814,7 +814,7 @@ theorem vc_tyerr {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
     (hsp : (y 2).toNat % 16 = 0) (hsl : 1360 ≤ (y 2).toNat) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (y 10) -∗ vcSu (y 2) -∗ word8 (y 2 + 128) -∗
       word8 (y 2 + 120) -∗ word8 (y 2 + 104) -∗ word8 (y 2 + 96) -∗
-      slots (y 2 - 1360) 170 -∗ rtWorld -∗ WP (AExpr.run ⟨0x40005094#64, y, g⟩) {{ Φ }} := by
+      slots (y 2 - 1360) 170 -∗ rtWorld -∗ WP (AExpr.run ⟨&vm_call+0xa40#64, y, g⟩) {{ Φ }} := by
   unfold vcSu
   iintro #HC #HΦ #Hv ⟨⟨%u0, H0⟩, ⟨%u1, H1⟩, ⟨%u2, H2⟩, ⟨%u3, H3⟩, ⟨%u4, H4⟩, ⟨%u5, H5⟩⟩
     ⟨%u6, H6⟩ ⟨%u7, H7⟩ ⟨%u8, H8⟩ ⟨%u9, H9⟩ Hl HW
@@ -913,7 +913,7 @@ theorem vc_cnt {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
       vcSu (x 2 - 160) -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
       globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcK x f nj d m Φ -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x40004740#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0xec#64, y, g⟩) {{ Φ }} := by
   iintro #HR H1 ⟨%u0, F0⟩ ⟨%u8, F8⟩ ⟨%u16, F16⟩ ⟨%u24, F24⟩ H6 Hs Hu H7 HG HJ HD HK Hv Hsl HW
   ihave ⟨#HC, -, #HRo, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -1009,7 +1009,7 @@ theorem vc_args {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n c : Nat}
       vcSu (x 2 - 160) -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
       globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcK x f nj d m Φ -∗ vstk a vs -∗
       slots (a + BitVec.ofNat 64 (8 * vs.length)) n -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x40004700#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0xac#64, y, g⟩) {{ Φ }} := by
   iintro #HR H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK Hv Hsl HW
   ihave ⟨#HC, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -1098,7 +1098,7 @@ theorem vc_ovf' {y g : Nat → BitVec 64} (hsp : (x 2).toNat % 16 = 0) (hsl : 8 
     (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hy2 : y 2 = x 2 - 160) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ vcSu (x 2 - 160) -∗ word8 (x 2 - 160 + 120) -∗ word8 (x 2 - 160 + 96) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x40005068#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0xa14#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ Hu S120 S96 H7 HW
   have hw : 190 ≤ vcW nj d := by unfold vcW vcR; omega
   ihave ⟨-, Hs⟩ := (slots_split_top 170 (by unfold vcF; omega) (b := x 2 - 160 - 1360)
@@ -1128,7 +1128,7 @@ theorem vc_fn {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
       slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
       globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcK x f nj d m Φ -∗ vstk a vs -∗
       slots (a + BitVec.ofNat 64 (8 * vs.length)) n -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x400046b4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x60#64, y, g⟩) {{ Φ }} := by
   iintro #HR H1 F0 F8 F16 F24 H6 Hu ⟨%u96, S96⟩ ⟨%u104, S104⟩ ⟨%u120, S120⟩ ⟨%u128, S128⟩ S88 S136
     S152 H7 HG HJ HD HK Hv Hsl HW
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -⟩ := rcx_open $$ HR

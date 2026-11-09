@@ -37,13 +37,13 @@ def GenBinopSpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte �
   s.buf.length + 58 < 2 ^ 28 → s.fix.length + 1 < 2 ^ 28 →
   ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
     □ ptsN (fp + 32#64) .discard rwPerm 8 cp -∗ □ ptsN (fp + 80#64) .discard rwPerm 8 fbp -∗
-    □ bytesQ 0x4000fbb8#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ 0x4000fbe4#64 .discard pm (tblB gcTgt 7) -∗
+    □ bytesQ &rodata+0x1b40#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ &rodata+0x1b6c#64 .discard pm (tblB gcTgt 7) -∗
     (cp + BitVec.ofNat 64 pc) ↦ₘ{dq1} ⟨rwPerm, BitVec.ofNat 8 op⟩ -∗ (fbp + BitVec.ofNat 64 pc) ↦ₘ{dq2} ⟨rwPerm, b⟩ -∗
     ptsN (x 10) dq rwPerm 8 fp -∗ slots (x 2 - BitVec.ofNat 64 (8 * 58)) 58 -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗ jFix (x 10) s.fix -∗
     ((cp + BitVec.ofNat 64 pc) ↦ₘ{dq1} ⟨rwPerm, BitVec.ofNat 8 op⟩ -∗ (fbp + BitVec.ofNat 64 pc) ↦ₘ{dq2} ⟨rwPerm, b⟩ -∗
       ptsN (x 10) dq rwPerm 8 fp -∗ jKf x f os 58 (exec (genBinop pc op ((k + 2 : Nat) : Int) br) i s).2 Φ) -∗
-    WP (AExpr.run ⟨0x40005e88#64, x, f⟩) {{ Φ }}
+    WP (AExpr.run ⟨&gen_binop#64, x, f⟩) {{ Φ }}
 
 set_option maxHeartbeats 16000000 in
 theorem gen_binop_bin : GenBinopSpec := by
@@ -111,7 +111,7 @@ theorem gen_binop_bin : GenBinopSpec := by
   rw [e10, e11] at SS
   iapply SS $$ Hc Ho Hb
   iintro Ho Hb %y' %⟨hc, hst⟩
-  have ra : y 1 &&& 18446744073709551614#64 = 0x40005ee8#64 := by rw [← hy]; simp [updX]
+  have ra : y 1 &&& 18446744073709551614#64 = &gen_binop+0x60#64 := by rw [← hy]; simp [updX]
   rw [ra]
   ispecialize K $$ Ho Hb
   have v0 : y' 0 = 0 := by rw [hc 0 (by decide), ← hy]; simp [updX, hx0]

@@ -51,7 +51,7 @@ theorem gb_gtail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (genTail op br k) i s).2 Φ -∗
-      WP (AExpr.run ⟨0x40005f58#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0xd0#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -123,7 +123,7 @@ theorem gb_gen {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (genTail op br k) i (genS op k i s)).2 Φ -∗
-      WP (AExpr.run ⟨0x40005f08#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x80#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   obtain ⟨a1, a2, a3⟩ := li_facts 10 op (by omega) i s
   generalize hS1 : (exec (LI 10 (op : Int)) i s).2 = S1 at a1 a2 a3
@@ -137,7 +137,7 @@ theorem gb_gen {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y1 hy1
   have g1 : GbR x y1 k bop tgt := by subst hy1; gbr; exact h
-  iapply g_lift (Q := S1) (P := 0x40005f18#64) g1 $$ [] HW
+  iapply g_lift (Q := S1) (P := &gen_binop+0x90#64) g1 $$ [] HW
   · iintro HW K
     rw [← hS1]
     iapply w_li (i := i) (s := s) (j := x 10) (rd := 10) (v := op) g1.r0 g1.r3 (by rw [g1.r2]; bv_omega) hpm
@@ -148,7 +148,7 @@ theorem gb_gen {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y3 hy3
   have g3 : GbR x y3 k bop tgt := by subst hy3; gbr; exact g2
-  iapply g_lift (Q := S2) (P := 0x40005f28#64) g3 $$ [] HW
+  iapply g_lift (Q := S2) (P := &gen_binop+0xa0#64) g3 $$ [] HW
   · iintro HW K
     rw [← hS2]
     iapply w_ldstack (i := i) (s := S1) (j := x 10) (rd := 11) (k := k) g3.r0 g3.r3 (by rw [g3.r2]; bv_omega)
@@ -159,7 +159,7 @@ theorem gb_gen {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y5 hy5
   have g5 : GbR x y5 k bop tgt := by subst hy5; gbr; exact g4
-  iapply g_lift (Q := S3) (P := 0x40005f38#64) g5 $$ [] HW
+  iapply g_lift (Q := S3) (P := &gen_binop+0xb0#64) g5 $$ [] HW
   · iintro HW K
     rw [← hS3]
     iapply w_ldstack (i := i) (s := S2) (j := x 10) (rd := 12) (k := k + 1) g5.r0 g5.r3 (by rw [g5.r2]; bv_omega)
@@ -170,7 +170,7 @@ theorem gb_gen {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y7 hy7
   have g7 : GbR x y7 k bop tgt := by subst hy7; gbr; exact g6
-  iapply g_lift (Q := (exec (put 0xb3283#32) i S3).2) (P := 0x40005f48#64) g7 $$ [] HW
+  iapply g_lift (Q := (exec (put 0xb3283#32) i S3).2) (P := &gen_binop+0xc0#64) g7 $$ [] HW
   · iintro HW K
     iapply w_put (i := i) (s := S3) (j := x 10) (w := 0xb3283#32) g7.r0 g7.r3 (by rw [g7.r2]; bv_omega) hpm hj
       (by subst hy7; simp [updX, g6.r8]) (by subst hy7; simp [updX, g6.r0]; try rfl)
@@ -179,7 +179,7 @@ theorem gb_gen {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y9 hy9
   have g9 : GbR x y9 k bop tgt := by subst hy9; gbr; exact g8
-  iapply g_lift (Q := (exec (put 0x280e7#32) i (exec (put 0xb3283#32) i S3).2).2) (P := 0x40005f58#64) g9 $$ [] HW
+  iapply g_lift (Q := (exec (put 0x280e7#32) i (exec (put 0xb3283#32) i S3).2).2) (P := &gen_binop+0xd0#64) g9 $$ [] HW
   · iintro HW K
     iapply w_put (i := i) (s := (exec (put 0xb3283#32) i S3).2) (j := x 10) (w := 0x280e7#32) g9.r0 g9.r3
       (by rw [g9.r2]; bv_omega) hpm hj
@@ -232,10 +232,10 @@ theorem strat_dbl {i : JIn} {pc : Nat} (h8 : 8 ≤ i.fc.byte pc) (h26 : i.fc.byt
     omega
   · omega
 
-theorem gb_tbl1 {pm : Perm} : roImg pm ⊢ bytesQ 0x4000fbb8#64 .discard pm (tblB giTgt 11) :=
+theorem gb_tbl1 {pm : Perm} : roImg pm ⊢ bytesQ &rodata+0x1b40#64 .discard pm (tblB giTgt 11) :=
   roImg_bytes (pm := pm) 6980 _ giTgt_img (by decide)
 
-theorem gb_tbl2 {pm : Perm} : roImg pm ⊢ bytesQ 0x4000fbe4#64 .discard pm (tblB gcTgt 7) :=
+theorem gb_tbl2 {pm : Perm} : roImg pm ⊢ bytesQ &rodata+0x1b6c#64 .discard pm (tblB gcTgt 7) :=
   roImg_bytes (pm := pm) 7024 _ gcTgt_img (by decide)
 
 end JuicySteak.Jit

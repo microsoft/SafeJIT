@@ -56,7 +56,7 @@ theorem calloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
           (List.replicate ((x 10).toNat * (x 11).toNat) 0)) -∗
         allocInv -∗ slots (x 2 - 48) 6 -∗ osIs os -∗ errno -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000c70c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&calloc#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hos He HA Hs K
   sl_step Hc
   by_cases h0 : x 11 = 0
@@ -95,7 +95,7 @@ theorem calloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
 /-- `free` is a no-op. -/
 theorem free_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) :
     ⊢ textCode -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x, f⟩) {{ Φ }} -∗
-      WP (AExpr.run ⟨0x4000c7b4#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&free#64, x, f⟩) {{ Φ }} := by
   iintro #Hc K
   sl_step Hc
   iexact K
@@ -139,7 +139,7 @@ theorem realloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : 
           mblock (x' 10) (x 11).toNat (bs ++ List.replicate ((x 11).toNat - bs.length) 0)) -∗
         allocInv -∗ slots (x 2 - 80) 10 -∗ osIs os -∗ errno -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000c728#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&realloc#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hos He HA Hs Hold K
   ihave Hs := (slots_split (a := x 2 - 80) (b := x 2 - 32) 6 4 (by bv_omega)).1 $$ Hs
   icases Hs with ⟨Hm, Hf⟩

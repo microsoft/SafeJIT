@@ -29,11 +29,11 @@ theorem BnOk.rw {μ : Mem} {a : Addr} (h : BnOk μ a) {b : Addr} {m : Nat} (h1 :
 theorem loaded_frame_w {μ ν : Mem} {b : Addr} {m : Nat} (ht : textSegment.loaded μ)
     (hF : Frame μ ν (InR b m)) (hw : μ.writable b m) : textSegment.loaded ν :=
   Segment.loaded_frame ht hF fun i hi hI => by
-    have hv : textSegment.vaddr = 0x40000000#64 := rfl
+    have hv : textSegment.vaddr = &__ehdr_start#64 := rfl
     have hp : textSegment.perm.w = false := rfl
     rw [hv] at hI
-    obtain ⟨c, hc, hcw⟩ := hw.2 (0x40000000#64 + BitVec.ofNat 64 i - b).toNat (by unfold InR at hI; bv_omega)
-    rw [show b + BitVec.ofNat 64 (0x40000000#64 + BitVec.ofNat 64 i - b).toNat =
+    obtain ⟨c, hc, hcw⟩ := hw.2 (&__ehdr_start#64 + BitVec.ofNat 64 i - b).toNat (by unfold InR at hI; bv_omega)
+    rw [show b + BitVec.ofNat 64 (&__ehdr_start#64 + BitVec.ofNat 64 i - b).toNat =
       textSegment.vaddr + BitVec.ofNat 64 i by rw [hv]; unfold InR at hI; bv_omega, ht i hi] at hc
     cases hc; rw [hp] at hcw; exact absurd hcw (by decide)
 
@@ -47,7 +47,7 @@ set_option maxHeartbeats 4000000 in
 theorem bn_set_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hx0 : x 0 = 0) (htext : textSegment.loaded μ) (hD : RW μ dataLo dataLen)
     (ha : RW μ (x 10) 516 ∧ (x 10).toNat % 4 = 0) (k : BnK n x f μ os (x 10) callerSaved) :
-    Wp n ⟨0x4000abd4#64, x, f, μ, os⟩ := by
+    Wp n ⟨&__bn_set#64, x, f, μ, os⟩ := by
   have hD' := hD; unfold dataLo dataLen at hD'
   have hal := ha.2
   have hr := ha.1.1.lt
@@ -111,7 +111,7 @@ theorem muladd_trim (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a 
       y 15 = a + BitVec.ofNat 64 (4 * (j - 1)) → y 16 = BitVec.ofNat 64 j →
       Frame μ ν (InR a 516) → KeepPerm μ ν →
       (∃ kk : BitVec 32, ν.load (a + 512#64) 4 = some kk ∧ kk.toNat ≤ 128) →
-      Wp n ⟨0x4000ac54#64, y, f, ν, os⟩ := by
+      Wp n ⟨&__bn_muladd+0x5c#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   intro j
@@ -160,7 +160,7 @@ theorem muladd_ac3c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a 
     (hy0 : y 0 = 0) (hy10 : y 10 = a) (hy13 : y 13 = BitVec.ofNat 64 (4 * j))
     (hy16 : y 16 = BitVec.ofNat 64 j) (hF : Frame μ ν (InR a 516)) (hK : KeepPerm μ ν)
     (hn : ∃ kk : BitVec 32, ν.load (a + 512#64) 4 = some kk ∧ kk.toNat ≤ 128) :
-    Wp n ⟨0x4000ac3c#64, y, f, ν, os⟩ := by
+    Wp n ⟨&__bn_muladd+0x44#64, y, f, ν, os⟩ := by
   wp_step; wp_step; wp_step
   refine muladd_trim n x f μ os a ha htext k j hj1 hj _ ν (by clob hy) (by reg_eq hy0) (by reg_eq hy10)
     ?_ (by reg_eq hy16) hF hK hn
@@ -185,8 +185,8 @@ theorem muladd_iter (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a 
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved)
     (nn : Nat) (hn1 : 1 ≤ nn) (hn2 : nn ≤ 128) (i : Nat) (hi : i < nn) (y : Nat → BitVec 64) (ν : Mem)
     (L : MulInv x μ a nn i y ν)
-    (ih : i + 1 < nn → ∀ y ν, MulInv x μ a nn (i + 1) y ν → Wp n ⟨0x4000ac1c#64, y, f, ν, os⟩) :
-    Wp n ⟨0x4000ac1c#64, y, f, ν, os⟩ := by
+    (ih : i + 1 < nn → ∀ y ν, MulInv x μ a nn (i + 1) y ν → Wp n ⟨&__bn_muladd+0x24#64, y, f, ν, os⟩) :
+    Wp n ⟨&__bn_muladd+0x24#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   obtain ⟨hy, hy0, hy10, hy14, hy17, hy13, hy16, hF, hK, hn⟩ := L
@@ -255,7 +255,7 @@ theorem muladd_iter (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a 
 theorem muladd_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : Addr)
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved)
     (nn : Nat) (hn1 : 1 ≤ nn) (hn2 : nn ≤ 128) :
-    ∀ r i, i + r + 1 = nn → ∀ y ν, MulInv x μ a nn i y ν → Wp n ⟨0x4000ac1c#64, y, f, ν, os⟩ := by
+    ∀ r i, i + r + 1 = nn → ∀ y ν, MulInv x μ a nn i y ν → Wp n ⟨&__bn_muladd+0x24#64, y, f, ν, os⟩ := by
   intro r
   induction r with
   | zero =>
@@ -270,7 +270,7 @@ set_option maxHeartbeats 4000000 in
 theorem bn_muladd_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hx0 : x 0 = 0) (htext : textSegment.loaded μ) (ha : BnOk μ (x 10))
     (k : BnK n x f μ os (x 10) callerSaved) :
-    Wp n ⟨0x4000abf8#64, x, f, μ, os⟩ := by
+    Wp n ⟨&__bn_muladd#64, x, f, μ, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hRW := ha.1
@@ -360,9 +360,9 @@ set_option maxHeartbeats 4000000 in
 theorem mulpow_fail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hD : RW μ dataLo dataLen) (hsp : SpOk 48 (x 2)) (k : MpK n x f μ os) (m : Nat) (hm : m ≤ n)
     (y : Nat → BitVec 64) (ν : Mem) (I : MpInv x μ y ν) :
-    Wp m ⟨0x4000ad18#64, y, f, ν, os⟩ := by
+    Wp m ⟨&__bn_mulpow+0x58#64, y, f, ν, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hD.keep I.K
   unfold dataLo dataLen at hD'
   have hy2 := I.y2
@@ -381,9 +381,9 @@ set_option maxHeartbeats 4000000 in
 theorem mulpow_tail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
     (hD : RW μ dataLo dataLen) (hsp : SpOk 48 (x 2)) (k : MpK n x f μ os) (m : Nat) (hm : m ≤ n)
     (y : Nat → BitVec 64) (ν : Mem) (I : MpInv x μ y ν) :
-    Wp m ⟨0x4000ad54#64, y, f, ν, os⟩ := by
+    Wp m ⟨&__bn_mulpow+0x94#64, y, f, ν, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hD.keep I.K
   unfold dataLo dataLen at hD'
   have hy2 := I.y2
@@ -407,7 +407,7 @@ theorem mulpow_pow (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0
     (hD : RW μ dataLo dataLen) (hsp : SpOk 48 (x 2)) (k : MpK n x f μ os) (m : Nat) (hm : m ≤ n)
     (ν : Mem) (s : BitVec 64) (hs : s.toNat ≤ 12) :
     ∀ r i, i + r + 1 = s.toNat → ∀ y, MpInv x μ y ν → y 8 = s → y 15 = BitVec.ofNat 64 i →
-      Wp m ⟨0x4000ad48#64, y, f, ν, os⟩ := by
+      Wp m ⟨&__bn_mulpow+0x88#64, y, f, ν, os⟩ := by
   intro r
   induction r with
   | zero =>
@@ -432,7 +432,7 @@ theorem MpInv.call {x : Nat → BitVec 64} {μ : Mem} {y z : Nat → BitVec 64} 
     (hz : Clobbers y z (callerSaved ++ [1])) (hF : Frame ν ν' (InR (x 10) 516)) (hK : KeepPerm ν ν')
     (hB : BnOk ν' (x 10)) (ht : textSegment.loaded ν') : MpInv x μ z ν' := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have I' := I.upd (z := z) (fun j hj => hz j fun h => hj (by
     simp only [callerSaved, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h ⊢; omega))
   have fr : ∀ {b : Addr} {v : BitVec 64}, b.toNat + 8 ≤ (x 2).toNat → (x 2).toNat - 48 ≤ b.toNat →
@@ -449,7 +449,7 @@ theorem mulpow_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx
     (hD : RW μ dataLo dataLen) (hsp : SpOk 48 (x 2))
     (hdisj : (x 10).toNat + 516 ≤ (x 2).toNat - 48 ∨ (x 2).toNat ≤ (x 10).toNat)
     (k : MpK n x f μ os) :
-    ∀ m, m ≤ n → ∀ y ν, MpInv x μ y ν → (y 9).toNat ≤ 13 → Wp m ⟨0x4000acfc#64, y, f, ν, os⟩ := by
+    ∀ m, m ≤ n → ∀ y ν, MpInv x μ y ν → (y 9).toNat ≤ 13 → Wp m ⟨&__bn_mulpow+0x3c#64, y, f, ν, os⟩ := by
   intro m
   induction m with
   | zero => intro _ y ν _ _; exact Wp.zero _
@@ -489,9 +489,9 @@ theorem bn_mulpow_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     (hD : RW μ dataLo dataLen) (htext : textSegment.loaded μ) (hsp : SpOk 48 (x 2))
     (hB : BnOk μ (x 10)) (hdisj : (x 10).toNat + 516 ≤ (x 2).toNat - 48 ∨ (x 2).toNat ≤ (x 10).toNat)
     (k : MpK n x f μ os) :
-    Wp n ⟨0x4000acc0#64, x, f, μ, os⟩ := by
+    Wp n ⟨&__bn_mulpow#64, x, f, μ, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hD; unfold dataLo dataLen at hD'
   wp_step; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
   mem_let ν
@@ -564,7 +564,7 @@ set_option maxHeartbeats 4000000 in
 theorem shl_fin (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : Addr)
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved)
     (L T : Nat) (y : Nat → BitVec 64) (ν : Mem) (I : ShlEnd x μ a L T y ν) :
-    Wp n ⟨0x4000ae3c#64, y, f, ν, os⟩ := by
+    Wp n ⟨&__bn_shl+0xa8#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hRW := ha.1.keep I.K
@@ -587,7 +587,7 @@ set_option maxHeartbeats 4000000 in
 theorem shl_zero (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : Addr)
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved) (L T : Nat) :
     ∀ r j, j + r + 1 = L → ∀ y ν, ShlEnd x μ a L T y ν → y 15 = a + BitVec.ofNat 64 (4 * j) →
-      y 14 = a + BitVec.ofNat 64 (4 * L) → Wp n ⟨0x4000ae30#64, y, f, ν, os⟩ := by
+      y 14 = a + BitVec.ofNat 64 (4 * L) → Wp n ⟨&__bn_shl+0x9c#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   intro r
@@ -630,7 +630,7 @@ set_option maxHeartbeats 4000000 in
 theorem shl_ae1c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : Addr)
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved)
     (L T : Nat) (y : Nat → BitVec 64) (ν : Mem) (I : ShlEnd x μ a L T y ν) :
-    Wp n ⟨0x4000ae1c#64, y, f, ν, os⟩ := by
+    Wp n ⟨&__bn_shl+0x88#64, y, f, ν, os⟩ := by
   have hL := I.hL
   have hr := ha.1.1.lt
   wp_step
@@ -679,8 +679,8 @@ theorem shl_adf8 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : A
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved)
     (L T i : Nat) (y : Nat → BitVec 64) (ν : Mem) (I : ShlInv x μ a L T i y ν)
     (hy6 : y 6 = BitVec.ofNat 64 i + 18446744073709551615#64)
-    (ih : ∀ j, i = j + 1 → ∀ y ν, ShlInv x μ a L T j y ν → Wp n ⟨0x4000adec#64, y, f, ν, os⟩) :
-    Wp n ⟨0x4000adf8#64, y, f, ν, os⟩ := by
+    (ih : ∀ j, i = j + 1 → ∀ y ν, ShlInv x μ a L T j y ν → Wp n ⟨&__bn_shl+0x58#64, y, f, ν, os⟩) :
+    Wp n ⟨&__bn_shl+0x64#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hi := I.hi
@@ -715,8 +715,8 @@ set_option maxHeartbeats 4000000 in
 theorem shl_iter (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : Addr)
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved)
     (L T i : Nat) (y : Nat → BitVec 64) (ν : Mem) (I : ShlInv x μ a L T i y ν)
-    (ih : ∀ j, i = j + 1 → ∀ y ν, ShlInv x μ a L T j y ν → Wp n ⟨0x4000adec#64, y, f, ν, os⟩) :
-    Wp n ⟨0x4000adec#64, y, f, ν, os⟩ := by
+    (ih : ∀ j, i = j + 1 → ∀ y ν, ShlInv x μ a L T j y ν → Wp n ⟨&__bn_shl+0x58#64, y, f, ν, os⟩) :
+    Wp n ⟨&__bn_shl+0x58#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hi := I.hi
@@ -771,7 +771,7 @@ theorem shl_iter (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : A
 
 theorem shl_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : Addr)
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved) (L T : Nat) :
-    ∀ i y ν, ShlInv x μ a L T i y ν → Wp n ⟨0x4000adec#64, y, f, ν, os⟩ := by
+    ∀ i y ν, ShlInv x μ a L T i y ν → Wp n ⟨&__bn_shl+0x58#64, y, f, ν, os⟩ := by
   intro i
   induction i with
   | zero => exact fun y ν I => shl_iter n x f μ os a ha htext k L T 0 y ν I fun _ h => absurd h (by omega)
@@ -784,7 +784,7 @@ theorem shl_adc8 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : A
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved)
     (L T i : Nat) (y : Nat → BitVec 64) (ν : Mem) (E : ShlEnd x μ a L T y ν)
     (hy14 : y 14 = BitVec.ofNat 64 i) (hi : i + L ≤ 127) :
-    Wp n ⟨0x4000adc8#64, y, f, ν, os⟩ := by
+    Wp n ⟨&__bn_shl+0x34#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   wp_step
@@ -861,7 +861,7 @@ theorem shl_adb4 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
       (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 kk.toNat) +
         BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (x 11) >>> 5#5))) +
         18446744073709551615#64))) :
-    Wp n ⟨0x4000adb4#64, y, f, μ, os⟩ := by
+    Wp n ⟨&__bn_shl+0x20#64, y, f, μ, os⟩ := by
   have hn' : ∃ kk : BitVec 32, μ.load (x 10 + 512#64) 4 = some kk ∧ kk.toNat ≤ 128 := ⟨kk, hkk, hkn⟩
   wp_step; wp_step
   pc_cases
@@ -890,7 +890,7 @@ set_option maxHeartbeats 8000000 in
 theorem bn_shl_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hx0 : x 0 = 0) (htext : textSegment.loaded μ) (ha : BnOk μ (x 10))
     (k : BnK n x f μ os (x 10) callerSaved) :
-    Wp n ⟨0x4000ad94#64, x, f, μ, os⟩ := by
+    Wp n ⟨&__bn_shl#64, x, f, μ, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hRW := ha.1
@@ -1021,7 +1021,7 @@ set_option maxHeartbeats 4000000 in
 theorem divsmall_trim (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : Addr)
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved) :
     ∀ j y ν, j ≤ 127 → BnSt x μ a y ν → y 14 = a + BitVec.ofNat 64 (4 * j) → y 16 = BitVec.ofNat 64 j →
-      Wp n ⟨0x4000afa0#64, y, f, ν, os⟩ := by
+      Wp n ⟨&__bn_divsmall+0x6c#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   intro j
@@ -1077,7 +1077,7 @@ theorem divsmall_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
     (nn : Nat) (hn1 : 1 ≤ nn) (hn : nn ≤ 128) :
     ∀ j y ν, 1 ≤ j → j ≤ nn → BnSt x μ a y ν → y 14 = a + BitVec.ofNat 64 (4 * j) → y 17 = a →
       y 13 = BitVec.ofNat 64 (4 * nn) → y 16 = BitVec.ofNat 64 (nn - 1) →
-      Wp n ⟨0x4000af68#64, y, f, ν, os⟩ := by
+      Wp n ⟨&__bn_divsmall+0x34#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   intro j
@@ -1116,7 +1116,7 @@ set_option maxHeartbeats 4000000 in
 theorem bn_divsmall_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hx0 : x 0 = 0) (htext : textSegment.loaded μ) (ha : BnOk μ (x 10))
     (k : BnK n x f μ os (x 10) callerSaved) :
-    Wp n ⟨0x4000af34#64, x, f, μ, os⟩ := by
+    Wp n ⟨&__bn_divsmall#64, x, f, μ, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hRW := ha.1
@@ -1168,7 +1168,7 @@ theorem cmp_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (ha : BnOk μ (x 10)) (hb : BnOk μ (x 11)) (k : RoK n x f μ os) (na : Nat) (hna : na ≤ 128) :
     ∀ i y, i < na → Clobbers x y callerSaved → y 0 = 0 → y 10 = x 10 → y 11 = x 11 →
       y 15 = BitVec.ofNat 64 (4 * i) → y 12 = 18446744073709551612#64 →
-      Wp n ⟨0x4000b004#64, y, f, μ, os⟩ := by
+      Wp n ⟨&__bn_cmp+0x44#64, y, f, μ, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hbl := hb.2.1
@@ -1226,7 +1226,7 @@ set_option maxHeartbeats 4000000 in
 /-- `__bn_cmp(a, b)`. -/
 theorem bn_cmp_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hx0 : x 0 = 0) (ha : BnOk μ (x 10)) (hb : BnOk μ (x 11)) (k : RoK n x f μ os) :
-    Wp n ⟨0x4000afc0#64, x, f, μ, os⟩ := by
+    Wp n ⟨&__bn_cmp#64, x, f, μ, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hbl := hb.2.1
@@ -1272,7 +1272,7 @@ set_option maxHeartbeats 4000000 in
 theorem bitlen_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (k : RoK n x f μ os) :
     ∀ m j y, j + m = 31 → Clobbers x y callerSaved → y 0 = 0 →
       y 15 = BitVec.ofNat 64 j → y 11 = 32#64 →
-      Wp n ⟨0x4000b0d8#64, y, f, μ, os⟩ := by
+      Wp n ⟨&__bn_bitlen+0x28#64, y, f, μ, os⟩ := by
   intro m
   induction m with
   | zero =>
@@ -1303,7 +1303,7 @@ set_option maxHeartbeats 4000000 in
 /-- `__bn_bitlen(a)`. -/
 theorem bn_bitlen_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hx0 : x 0 = 0) (ha : BnOk μ (x 10)) (k : RoK n x f μ os) :
-    Wp n ⟨0x4000b0b0#64, x, f, μ, os⟩ := by
+    Wp n ⟨&__bn_bitlen#64, x, f, μ, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   obtain ⟨ka, hka, hkan⟩ := ha.2.2
@@ -1359,7 +1359,7 @@ theorem shr1_fin (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : A
     (nn : Nat) (hn1 : 1 ≤ nn) (hn : nn ≤ 128) :
     ∀ y ν, BnSt x μ a y ν → y 14 = BitVec.ofNat 64 nn → y 11 = BitVec.ofNat 64 nn →
       y 15 = a + BitVec.ofNat 64 (4 * (nn - 1)) →
-      Wp n ⟨0x4000af04#64, y, f, ν, os⟩ := by
+      Wp n ⟨&__bn_shr1+0x40#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   intro y ν I hy14 hy11 hy15
@@ -1405,7 +1405,7 @@ theorem shr1_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : 
     (nn : Nat) (hn : nn ≤ 128) :
     ∀ m i y ν, i + m + 1 = nn → 1 ≤ i → BnSt x μ a y ν → y 14 = BitVec.ofNat 64 i →
       y 11 = BitVec.ofNat 64 nn → y 15 = a + BitVec.ofNat 64 (4 * (i - 1)) →
-      Wp n ⟨0x4000aee0#64, y, f, ν, os⟩ := by
+      Wp n ⟨&__bn_shr1+0x1c#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   intro m
@@ -1471,7 +1471,7 @@ set_option maxHeartbeats 4000000 in
 theorem bn_shr1_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hx0 : x 0 = 0) (htext : textSegment.loaded μ) (ha : BnOk μ (x 10))
     (k : BnK n x f μ os (x 10) callerSaved) :
-    Wp n ⟨0x4000aec4#64, x, f, μ, os⟩ := by
+    Wp n ⟨&__bn_shr1#64, x, f, μ, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hRW := ha.1
@@ -1508,7 +1508,7 @@ set_option maxHeartbeats 4000000 in
 theorem sub_trim (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a : Addr)
     (ha : BnOk μ a) (htext : textSegment.loaded μ) (k : BnK n x f μ os a callerSaved) :
     ∀ j y ν, j ≤ 127 → BnSt x μ a y ν → y 15 = a + BitVec.ofNat 64 (4 * j) → y 14 = BitVec.ofNat 64 (j + 1) →
-      Wp n ⟨0x4000b09c#64, y, f, ν, os⟩ := by
+      Wp n ⟨&__bn_sub+0x68#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   intro j
@@ -1568,7 +1568,7 @@ theorem sub_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (a b :
     ∀ m i y ν, i + m + 1 = na → BnSt x μ a y ν → y 12 = BitVec.ofNat 64 i →
       y 16 = a + BitVec.ofNat 64 (4 * i) → y 11 = b + BitVec.ofNat 64 (4 * i) →
       y 14 = BitVec.ofNat 64 na → y 6 = BitVec.ofNat 64 nb →
-      Wp n ⟨0x4000b04c#64, y, f, ν, os⟩ := by
+      Wp n ⟨&__bn_sub+0x18#64, y, f, ν, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hbl := hb.2.1
@@ -1681,7 +1681,7 @@ set_option maxHeartbeats 4000000 in
 theorem bn_sub_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hx0 : x 0 = 0) (htext : textSegment.loaded μ) (ha : BnOk μ (x 10)) (hb : BnOk μ (x 11))
     (k : BnK n x f μ os (x 10) callerSaved) :
-    Wp n ⟨0x4000b034#64, x, f, μ, os⟩ := by
+    Wp n ⟨&__bn_sub#64, x, f, μ, os⟩ := by
   have hal := ha.2.1
   have hr := ha.1.1.lt
   have hbl := hb.2.1

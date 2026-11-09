@@ -122,7 +122,7 @@ theorem wp_binopH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callH
   iapply (wp_rtCall (Q := iprop(□ valOk (x A1) ∗ □ valOk (x A2))) (P := boP (x A0)) (show H_BINOP < 8 by decide) boW_le
     (fun y g h0 h3 h16 hsl h10 h11 h12 hnj => by
       iintro #HC #HΦ ⟨#Ha, #Hb⟩ Hl HW HJ K
-      rw [show helperFn H_BINOP = 0x400093ec#64 by decide, show x A0 = y 10 from h10.symm]
+      rw [show helperFn H_BINOP = &rt_binop#64 by decide, show x A0 = y 10 from h10.symm]
       iapply (rt_binop_spec (pm := ε.pm) h0 h3 h16 hsl hnj) $$ HC HΦ [] [] Hl HW HJ K
       · rw [h11, show x A1 = x 11 from rfl]; imodintro; iexact Ha
       · rw [h12, show x A2 = x 12 from rfl]; imodintro; iexact Hb)
@@ -141,7 +141,7 @@ theorem wp_unopH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHe
   iapply (wp_rtCall (Q := iprop(□ valOk (x A1))) (P := uoP (x A0)) (show H_UNOP < 8 by decide) uoW_le
     (fun y g h0 h3 h16 hsl h10 h11 _ hnj => by
       iintro #HC #HΦ #Ha Hl HW HJ K
-      rw [show helperFn H_UNOP = 0x400099c0#64 by decide, show x A0 = y 10 from h10.symm]
+      rw [show helperFn H_UNOP = &rt_unop#64 by decide, show x A0 = y 10 from h10.symm]
       iapply (rt_unop_spec (pm := ε.pm) h0 h3 h16 hsl hnj) $$ HC HΦ [] Hl HW HJ K
       rw [h11, show x A1 = x 11 from rfl]; imodintro; iexact Ha)
     hr hs hc) $$ Hj Ha R K

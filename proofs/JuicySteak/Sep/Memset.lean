@@ -27,7 +27,7 @@ theorem memset_loop (f : Nat → BitVec 64) (p : Perm) (hpr : p.r = true) (hpw :
     ⊢ textCode -∗ bytesAt (x 15) p rest -∗
       (bytesAt (x 15) p (List.replicate rest.length ((x 11).extractLsb' 0 8)) -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, updX x 15 (x 14), f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d434#64, x, f⟩) {{ Φ }}
+      WP (AExpr.run ⟨&memset+0x10#64, x, f⟩) {{ Φ }}
   | [], _, hne, _, _, _ => absurd rfl hne
   | b :: rest, x, _, hlen, hx0, h14 => by
     simp only [bytesAt, bytesQ]
@@ -61,7 +61,7 @@ theorem memset_spec (x f : Nat → BitVec 64) (p : Perm) (hpr : p.r = true) (hpw
     ⊢ textCode -∗ bytesAt (x 10) p bs -∗
       (bytesAt (x 10) p (List.replicate bs.length ((x 11).extractLsb' 0 8)) -∗
         ∀ x', ⌜Clobbers x x' [11, 14, 15]⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d424#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&memset#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hb K
   sl_step Hc
   sl_step Hc

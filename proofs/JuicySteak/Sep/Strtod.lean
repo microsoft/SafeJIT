@@ -19,7 +19,7 @@ abbrev sdStL (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte
     (g : Nat → BitVec 64) (ds : List Byte) : IP :=
   iprop(∀ j y, ⌜S2 x y ∧ 2 ≤ j ∧ j ≤ 801 ∧ y 21 = sdDig ∧ y 15 = sdDig + BitVec.ofNat 64 j ∧
       y 9 + y 29 - y 18 = BitVec.ofNat 64 (j - 1)⌝ -∗
-    sdM2 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000dbf0#64, y, g⟩) {{ Φ }})
+    sdM2 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x498#64, y, g⟩) {{ Φ }})
 
 /-- What `d960` needs: phase-1 registers, `a1 = end`, `a3 = nd` digits collected. -/
 abbrev sdE (x y : Nat → BitVec 64) (nd : Nat) (ds : List Byte) : Prop :=
@@ -29,7 +29,7 @@ abbrev sdE (x y : Nat → BitVec 64) (nd : Nat) (ds : List Byte) : Prop :=
 abbrev sdExL (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte) (Φ : Byte → IP)
     (g : Nat → BitVec 64) (ds : List Byte) (nd : Nat) : IP :=
   iprop(∀ j y, ⌜sdE x y nd ds ∧ j < str.length ∧ y 10 = x 10 + BitVec.ofNat 64 j ∧ y 17 = 9#64⌝ -∗
-    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d928#64, y, g⟩) {{ Φ }})
+    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x1d0#64, y, g⟩) {{ Φ }})
 
 /-- The decimal mantissa loop's registers: `a5` at index `i`, `nd` digits stored. -/
 abbrev sdD (x y : Nat → BitVec 64) (str : List Byte) (i nd : Nat) (ds : List Byte) : Prop :=
@@ -40,22 +40,22 @@ abbrev sdD (x y : Nat → BitVec 64) (str : List Byte) (i nd : Nat) (ds : List B
 abbrev sdDecL (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte) (Φ : Byte → IP)
     (g : Nat → BitVec 64) : IP :=
   iprop(∀ i nd ds y, ⌜sdD x y str i nd ds⌝ -∗
-    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d85c#64, y, g⟩) {{ Φ }})
+    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x104#64, y, g⟩) {{ Φ }})
 
 /-- The `"Infinity"` comparison loop's invariant at `d7b0`, at byte `k`; `a5 = s + i`. -/
 abbrev sdInfL (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte) (Φ : Byte → IP)
     (g : Nat → BitVec 64) (ds : List Byte) (i : Nat) : IP :=
   iprop(∀ k y, ⌜S1 x y ∧ y 11 = x 11 ∧ k < 8 ∧ i + k ≤ str.length ∧ y 15 = x 10 + BitVec.ofNat 64 i ∧
-      y 12 = x 10 + BitVec.ofNat 64 (i + k) ∧ y 14 = 0x4000ebb8#64 + BitVec.ofNat 64 k ∧ y 6 = 0x4000ebc0#64 ∧
+      y 12 = x 10 + BitVec.ofNat 64 (i + k) ∧ y 14 = &"Infinity"#64 + BitVec.ofNat 64 k ∧ y 6 = &"Infinity"+0x8#64 ∧
       y 13 = BitVec.setWidth 64 ((str ++ [0]).getD i 0) ∧ y 10 = x 10⌝ -∗
-    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d7b0#64, y, g⟩) {{ Φ }})
+    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x58#64, y, g⟩) {{ Φ }})
 
 /-- The whitespace loop's invariant at `d770`. -/
 abbrev sdWsL (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte) (Φ : Byte → IP)
     (g : Nat → BitVec 64) (ds : List Byte) : IP :=
   iprop(∀ i y, ⌜S1 x y ∧ y 11 = x 11 ∧ i ≤ str.length ∧ y 15 = x 10 + BitVec.ofNat 64 i ∧ y 12 = 32#64 ∧
       y 16 = 4#64 ∧ y 10 = x 10⌝ -∗
-    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d770#64, y, g⟩) {{ Φ }})
+    sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x18#64, y, g⟩) {{ Φ }})
 
 variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
 include hx0 hgp hsp
@@ -140,7 +140,7 @@ set_option maxHeartbeats 4000000 in
 /-- `d968`: no digits, or save `s5`, `s1`, `s2` and convert the `nd` collected digits. -/
 theorem sd_d968 {y g : Nat → BitVec 64} {ds : List Byte} {nd : Nat} (hy : S1 x y) (hg : FAgS f g)
     (hl : ds.length = 801) (h13 : y 13 = BitVec.ofNat 64 nd) (hnd : nd ≤ 800) (hdig : nd ≠ 0 → ds.getD 0 0 ≠ 0) :
-    ⊢ textCode -∗ sdM1 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d968#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1 x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x210#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy2 := hy.2
   have e21 : y 21 = x 21 := hy.1 21 (by decide)
@@ -208,7 +208,7 @@ set_option maxHeartbeats 4000000 in
 /-- `d960`: store `*end`, then convert the `nd` collected digits. -/
 theorem sd_d960 {y g : Nat → BitVec 64} {ds : List Byte} {nd i : Nat} (hg : FAgS f g)
     (hl : ds.length = 801) (he : sdE x y nd ds) (hi : i ≤ str.length) (h15 : y 15 = x 10 + BitVec.ofNat 64 i) :
-    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d960#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x208#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, h11, h13, hnd, hdig⟩ := he
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc ⟨HF, ⟨HS, HE, HO⟩, K⟩
@@ -253,7 +253,7 @@ set_option maxHeartbeats 4000000 in
 theorem sd_e940 {g : Nat → BitVec 64} {ds : List Byte} {nd : Nat} (hr : ps.r = true) (hg : FAgS f g) (hl : ds.length = 801) :
     ⊢ textCode -∗ □ sdExL x f dq ps str Φ g ds nd -∗
       ∀ j y, ⌜sdE x y nd ds ∧ j < str.length ∧ y 10 = x 10 + BitVec.ofNat 64 (j + 1) ∧ y 17 = 9#64⌝ -∗
-        sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d940#64, y, g⟩) {{ Φ }} := by
+        sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x1e8#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #IH %j %y %⟨he, hj, h10, h17⟩ ⟨HF, ⟨HS, HE, HO⟩, K⟩
   have hy0 : y 0 = 0 := (he.1.1 0 (by decide)).trans hx0
   ihave ⟨Hb, Hw⟩ := bytesQ_read (str ++ [0]) (j + 1) (x 10) (by simp; omega) $$ HS
@@ -303,7 +303,7 @@ theorem sd_exp_first {y g : Nat → BitVec 64} {ds : List Byte} {nd j i : Nat} (
     (hl : ds.length = 801) (he : sdE x y nd ds) (hj : j ≤ str.length) (h10 : y 10 = x 10 + BitVec.ofNat 64 j)
     (h14 : y 14 = BitVec.setWidth 64 ((str ++ [0]).getD j 0)) (hi : i ≤ str.length)
     (h15 : y 15 = x 10 + BitVec.ofNat 64 i) :
-    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d908#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x1b0#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (he.1.1 0 (by decide)).trans hx0
   iintro #Hc HM
   iterate 4 sl_step Hc
@@ -322,7 +322,7 @@ set_option maxHeartbeats 4000000 in
 theorem sd_exp {y g : Nat → BitVec 64} {ds : List Byte} {nd i : Nat} (hr : ps.r = true) (hg : FAgS f g)
     (hl : ds.length = 801) (he : sdE x y nd ds) (hi : i ≤ str.length) (h15 : y 15 = x 10 + BitVec.ofNat 64 i)
     (h12 : y 12 = BitVec.setWidth 64 ((str ++ [0]).getD i 0)) (h10 : y 10 = x 10) :
-    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d8e0#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x188#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (he.1.1 0 (by decide)).trans hx0
   iintro #Hc HM
   sl_step Hc
@@ -366,7 +366,7 @@ set_option maxHeartbeats 4000000 in
 /-- `d864`: a `.` at index `i`. -/
 theorem sd_dot {g : Nat → BitVec 64} (hg : FAgS f g) :
     ⊢ textCode -∗ □ sdDecL x f dq ps str Φ g -∗ ∀ i nd ds y, ⌜sdD x y str i nd ds ∧ i < str.length⌝ -∗
-      sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d864#64, y, g⟩) {{ Φ }} := by
+      sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x10c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #IH %i %nd %ds %y %⟨⟨⟨hy, h11, h13, hnd, hdig⟩, hl, hi, h15, h28, h30, h7, h5, h10⟩, hlt⟩ HM
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   sl_step Hc
@@ -385,7 +385,7 @@ set_option maxHeartbeats 8000000 in
 theorem sd_body {g : Nat → BitVec 64} (hr : ps.r = true) (hg : FAgS f g) :
     ⊢ textCode -∗ □ sdDecL x f dq ps str Φ g -∗ ∀ i nd ds y,
       ⌜sdD x y str i nd ds ∧ y 12 = BitVec.setWidth 64 ((str ++ [0]).getD i 0)⌝ -∗
-      sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d838#64, y, g⟩) {{ Φ }} := by
+      sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0xe0#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #IH %i %nd %ds %y %⟨⟨⟨hy, h11, h13, hnd, hdig⟩, hl, hi, h15, h28, h30, h7, h5, h10⟩, h12⟩ HM
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have he : sdE x y nd ds := ⟨hy, h11, h13, hnd, hdig⟩
@@ -400,7 +400,7 @@ theorem sd_body {g : Nat → BitVec 64} (hr : ps.r = true) (hg : FAgS f g) :
   sl_cases hz
   · sl_step Hc
     sl_cases hov
-    · sl_run Hc Hv Hhi to 0x4000d85c
+    · sl_run Hc Hv Hhi to &strtod+0x104
       all_goals
         iapply IH $$ %(i + 1) %nd %ds %_ [] HM
         ipureintro
@@ -430,7 +430,7 @@ theorem sd_body {g : Nat → BitVec 64} (hr : ps.r = true) (hg : FAgS f g) :
       · have := hdig (by omega)
         simp only [List.getD_eq_getElem?_getD, List.getElem?_set] at this ⊢
         rwa [if_neg (by omega)]
-    sl_run Hc Hv Hhi to 0x4000d85c
+    sl_run Hc Hv Hhi to &strtod+0x104
     all_goals
       iapply IH $$ %(i + 1) %(nd + 1) %(ds.set nd v) %_ [] [HF HS HE Herr HD HN HM K]
       · ipureintro
@@ -439,7 +439,7 @@ theorem sd_body {g : Nat → BitVec 64} (hr : ps.r = true) (hg : FAgS f g) :
       isplitl [HF]; · iexact HF
       isplitl [HS HE Herr HD HN HM]; · sdo_close
       iexact K
-  sl_run Hc Hv Hhi to 0x4000d85c
+  sl_run Hc Hv Hhi to &strtod+0x104
   all_goals
     iapply IH $$ %(i + 1) %0 %ds %_ [] HM
     ipureintro
@@ -482,7 +482,7 @@ set_option maxHeartbeats 4000000 in
 theorem sd_d808 {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} (hr : ps.r = true) (hg : FAgS f g)
     (hl : ds.length = 801) (hy : S1 x y) (h11 : y 11 = x 11) (hi : i ≤ str.length)
     (h15 : y 15 = x 10 + BitVec.ofNat 64 i) (h10 : y 10 = x 10) :
-    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d808#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0xb0#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hnd : (0 : Nat) ≤ 800 := by omega
   have hdig : (0 : Nat) ≠ 0 → ds.getD 0 0 ≠ 0 := fun h => absurd rfl h
@@ -515,7 +515,7 @@ set_option maxHeartbeats 4000000 in
 /-- `d7c8`: `"Infinity"` matched. -/
 theorem sd_d7c8 {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} (hg : FAgS f g) (hl : ds.length = 801)
     (hy : S1 x y) (h11 : y 11 = x 11) (hi : i + 8 ≤ str.length) (h15 : y 15 = x 10 + BitVec.ofNat 64 i) :
-    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d7c8#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x70#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc ⟨HF, ⟨HS, HE, HO⟩, K⟩
   sl_step Hc
@@ -548,7 +548,7 @@ set_option maxHeartbeats 4000000 in
 theorem sd_db0c {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} (hr : ps.r = true) (hg : FAgS f g)
     (hl : ds.length = 801) (hy : S1 x y) (h11 : y 11 = x 11) (hlt : i < str.length)
     (h15 : y 15 = x 10 + BitVec.ofNat 64 i) (h10 : y 10 = x 10) :
-    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000db0c#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x3b4#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc ⟨HF, ⟨HS, HE, HO⟩, K⟩
   ihave ⟨Hb, Hw⟩ := bytesQ_read (str ++ [0]) (i + 1) (x 10) (by simp; omega) $$ HS
@@ -587,7 +587,7 @@ theorem sd_d800 {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} (hr : ps.r 
     (hl : ds.length = 801) (hy : S1 x y) (h11 : y 11 = x 11) (hi : i ≤ str.length)
     (h15 : y 15 = x 10 + BitVec.ofNat 64 i) (h13 : y 13 = BitVec.setWidth 64 ((str ++ [0]).getD i 0))
     (h10 : y 10 = x 10) :
-    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d800#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0xa8#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc HM
   iterate 2 sl_step Hc
@@ -615,7 +615,7 @@ theorem sd_inf {g : Nat → BitVec 64} {ds : List Byte} {i : Nat} {pm : Perm} (h
   ihave ⟨Hb, Hw⟩ := bytesQ_read (str ++ [0]) (i + k) (x 10) (by simp; omega) $$ HS
   sl_step Hc with Hb
   ihave HS := Hw $$ Hb
-  ihave ⟨Hl, -⟩ := bytesQ_read [73, 110, 102, 105, 110, 105, 116, 121] k 0x4000ebb8#64 (by simp; omega) $$ HR
+  ihave ⟨Hl, -⟩ := bytesQ_read [73, 110, 102, 105, 110, 105, 116, 121] k &"Infinity"#64 (by simp; omega) $$ HR
   sl_step Hc with Hl
   iterate 3 sl_step Hc
   sl_cases hb
@@ -657,7 +657,7 @@ theorem sd_d7a0 {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} {pm : Perm}
     (hpm : pm.r = true) (hg : FAgS f g) (hl : ds.length = 801) (hy : S1 x y) (h11 : y 11 = x 11)
     (hi : i ≤ str.length) (h15 : y 15 = x 10 + BitVec.ofNat 64 i)
     (h13 : y 13 = BitVec.setWidth 64 ((str ++ [0]).getD i 0)) (h10 : y 10 = x 10) :
-    ⊢ textCode -∗ □ sdRo pm -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d7a0#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ □ sdRo pm -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x48#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR HM
   iterate 4 sl_step Hc
   iapply sd_inf hx0 hgp hsp (str := str) (dq := dq) (i := i) hr hpm hg hl $$ Hc HR %0 %_ [] HM
@@ -671,7 +671,7 @@ theorem sd_d780 {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} {pm : Perm}
     (hpm : pm.r = true) (hg : FAgS f g) (hl : ds.length = 801) (hy : S1 x y) (h11 : y 11 = x 11)
     (hi : i ≤ str.length) (h15 : y 15 = x 10 + BitVec.ofNat 64 i)
     (h13 : y 13 = BitVec.setWidth 64 ((str ++ [0]).getD i 0)) (h10 : y 10 = x 10) :
-    ⊢ textCode -∗ □ sdRo pm -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨0x4000d780#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ □ sdRo pm -∗ sdM1W x f dq ps str Φ ds -∗ WP (AExpr.run ⟨&strtod+0x28#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc #HR ⟨HF, ⟨HS, HE, HO⟩, K⟩
   iterate 4 sl_step Hc
@@ -734,7 +734,7 @@ set_option maxHeartbeats 4000000 in
 theorem strtod_spec {ds : List Byte} {pm : Perm} (hr : ps.r = true) (hpm : pm.r = true)
     (hl : ds.length = 801) :
     ⊢ textCode -∗ □ sdRo pm -∗ slots (x 2 - 112) 14 -∗ sdOutW x dq ps str ds -∗ sdK x f dq ps str Φ -∗
-      WP (AExpr.run ⟨0x4000d758#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strtod#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR Hs HO K
   ihave ⟨Hl, H0, H1, H2, H3, H4, H5, H6, H7⟩ := sd_open x $$ Hs
   icases H7 with ⟨%w7, H7⟩

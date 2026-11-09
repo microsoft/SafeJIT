@@ -12,7 +12,7 @@ open Em
 
 /-- The registers of the binary operator scan at `400022c0`, at operator `i`. -/
 def SCI (x f v g : Nat → BitVec 64) (e e' : Em) (opn : List (Nat × Nat)) (i : Nat) : Prop :=
-  PIL x f v g e e' opn ∧ i < 22 ∧ v 9 = 0x4000f8c0#64 + BitVec.ofNat 64 (16 * i) ∧
+  PIL x f v g e e' opn ∧ i < 22 ∧ v 9 = &binops+0x10#64 + BitVec.ofNat 64 (16 * i) ∧
     v 19 = BitVec.ofNat 64 i ∧ v 18 = binP i
 
 omit G HG in
@@ -37,10 +37,10 @@ theorem pi_c4 {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (hc : SCI x f v g e 
     (IH : i + 1 < 22 → ∀ v', SCI x f v' g e e' opn (i + 1) →
       ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
         □ piLH x f Φ fa src bs s e opn ls n -∗ piBd x f Φ fa src bs s e opn ls n -∗
-        pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨0x400022c0#64, v', g⟩) {{ Φ }}) :
+        pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x1ac#64, v', g⟩) {{ Φ }}) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
       □ piLH x f Φ fa src bs s e opn ls n -∗ piBd x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨0x400022c4#64, v, g⟩) {{ Φ }} := by
+      pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x1b0#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hL, hi, h9, h19, h18⟩ := hc
   obtain ⟨R, hF, h21, h23, h20, h25, h24, hok⟩ := id hL
   have hv0 := R.r0 hx0
@@ -49,7 +49,7 @@ theorem pi_c4 {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (hc : SCI x f v g e 
   ihave #Hc := rtCtx_code $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HI := rtCtx_ro $$ HR
-  have ha : 0x4000f8b0#64 + BitVec.ofNat 64 (16 * (i + 1)) = v 9 := by
+  have ha : &binops#64 + BitVec.ofNat 64 (16 * (i + 1)) = v 9 := by
     rw [h9]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
   ihave #HE := (show roImg pm ⊢ ptsN (v 9) .discard pm 8 (binP (i + 1)) from
     ha ▸ bin_tbl (i + 1) (by omega)) $$ HI
@@ -87,10 +87,10 @@ theorem pi_c0 {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (hc : SCI x f v g e 
     (H4 : ∀ v', SCI x f v' g e e' opn i →
       ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
         □ piLH x f Φ fa src bs s e opn ls n -∗ piBd x f Φ fa src bs s e opn ls n -∗
-        pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨0x400022c4#64, v', g⟩) {{ Φ }}) :
+        pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x1b0#64, v', g⟩) {{ Φ }}) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
       □ piLH x f Φ fa src bs s e opn ls n -∗ piBd x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨0x400022c0#64, v, g⟩) {{ Φ }} := by
+      pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x1ac#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hL, hi, h9, h19, h18⟩ := id hc
   obtain ⟨R, hF, h21, h23, h20, h25, h24, hok⟩ := id hL
   obtain ⟨-, -, -, -, -, hp2, hp12, -⟩ := bin_facts i hi
@@ -116,7 +116,7 @@ theorem pi_c0 {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (hc : SCI x f v g e 
   iapply strlen_spec u g .discard pm hpm (bin i) (by rw [uA 0 (by decide)]; exact hv0) Φ $$ Hc [] [-]
   · rw [show u 10 = binP i by rw [← hu]; sl_simp; exact h18]; iexact HS
   iintro - %x3 %⟨hc3, -⟩
-  rw [show u 1 &&& ~~~1#64 = 0x40002318#64 by rw [← hu]; sl_simp; try rfl]
+  rw [show u 1 &&& ~~~1#64 = &parse_prec_inner+0x204#64 by rw [← hu]; sl_simp; try rfl]
   have xA : Clobbers v x3 (1 :: callerSaved) := (uA.mono (by decide)).trans (hc3.mono (by decide))
   have x8 : x3 8 = x 10 := by rw [xA 8 (by decide)]; exact h8
   ihave ⟨HT, HX⟩ := pSt_eq.1 $$ HP
@@ -149,7 +149,7 @@ theorem pi_c0 {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (hc : SCI x f v g e 
     iapply cstr_dropQ t1.off (by omega); iexact Hb
   · rw [show z 11 = binP i by rw [← hz]; sl_simp; rw [xA 18 (by decide)]; exact h18]; iexact HS
   iintro - - %x4 %⟨hc4, -⟩
-  rw [show z 1 &&& ~~~1#64 = 0x40002330#64 by rw [← hz]; sl_simp; try rfl]
+  rw [show z 1 &&& ~~~1#64 = &parse_prec_inner+0x21c#64 by rw [← hz]; sl_simp; try rfl]
   have yA : Clobbers v x4 (1 :: callerSaved) := zA.trans (hc4.mono (by decide))
   sl_step Hc
   sl_cases e2
@@ -163,7 +163,7 @@ theorem pi_c0 {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (hc : SCI x f v g e 
   sl_step Hc
   sl_step Hc
   sl_regs y hy
-  have y19 : y 19 = 0x4000f5d8#64 + BitVec.ofNat 64 (16 * i) := by
+  have y19 : y 19 = &puncts#64 + BitVec.ofNat 64 (16 * i) := by
     rw [← hy]; sl_simp; rw [yA 19 (by decide), yA 21 (by decide), h19, h21]
     apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
   have yB : Clobbers v y (1 :: 19 :: callerSaved) := by rw [← hy]; eclobu (yA.mono (by decide))
@@ -195,7 +195,7 @@ theorem pi_scan {g : Nat → BitVec 64} {e' : Em} :
     ∀ k i v, i + k = 21 → SCI x f v g e e' opn i →
       ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
         □ piLH x f Φ fa src bs s e opn ls n -∗ piBd x f Φ fa src bs s e opn ls n -∗
-        pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨0x400022c0#64, v, g⟩) {{ Φ }} := by
+        pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x1ac#64, v, g⟩) {{ Φ }} := by
   intro k
   induction k with
   | zero =>

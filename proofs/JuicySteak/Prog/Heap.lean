@@ -58,7 +58,7 @@ theorem ValOk.mono {G G' : Ghost} (h : G.le G') {v : BitVec 64} (hv : ValOk G v)
 in the user address space (so pointers fit the 48-bit payload of a tagged value). -/
 def HeapByte (μ : Mem) (c e a : Addr) : Prop :=
   (∃ cl, μ a = some cl ∧ cl.perm.r = true ∧ cl.perm.w = true) ∧ DataRange a 1 ∧ ¬ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat) ∧
-  (a.toNat < 0x40000000 ∨ stackTop.toNat ≤ a.toNat) ∧ a.toNat < 2 ^ 38
+  (a.toNat < &__ehdr_start ∨ stackTop.toNat ≤ a.toNat) ∧ a.toNat < 2 ^ 38
 
 /-- `[a, a+n)` is owned by `p`. -/
 def Owns (G : Ghost) (p a : Addr) (n : Nat) : Prop := ∀ i < n, G.own (a + BitVec.ofNat 64 i) = some p
@@ -102,7 +102,7 @@ structure ArrAt (μ : Mem) (G : Ghost) (p : Addr) (len cap : Nat) (d : Addr) : P
 
 /-- The NUL-free string `s` is at `a` in `.rodata`. -/
 def RoStr (a : Addr) (s : List Byte) : Prop :=
-  ∃ j, a = 0x4000e074#64 + BitVec.ofNat 64 j ∧ j + s.length + 1 ≤ 18560 ∧
+  ∃ j, a = &_etext#64 + BitVec.ofNat 64 j ∧ j + s.length + 1 ≤ 18560 ∧
     (∀ i < s.length + 1, (s ++ [0])[i]? = some (postText.getD (j + i) 0)) ∧ 0 ∉ s
 
 /-- The name of the object `p`: a C string owned by `p`, or a constant. -/
@@ -227,7 +227,7 @@ free space to fresh-or-free bytes) keeps `HeapOk`. -/
 theorem HeapOk.frame {μ μ' : Mem} {c e c' e' : Addr} {G : Ghost} {S : Addr → Prop}
     (h : HeapOk μ c e G) (hF : Frame μ μ' S)
     (hS : ∀ a, S a → (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat) ∨
-      (0x40000000 ≤ a.toNat ∧ a.toNat < stackTop.toNat))
+      (&__ehdr_start ≤ a.toNat ∧ a.toNat < stackTop.toNat))
     (hsh : ∀ a, c'.toNat ≤ a.toNat → a.toNat < e'.toNat → μ a = none ∨
       (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat)) :
     HeapOk μ' c' e' G := by
@@ -289,7 +289,7 @@ theorem HeapOk.ty_fresh {μ : Mem} {c e : Addr} {G : Ghost} (h : HeapOk μ c e G
 
 /-- Owned bytes lie outside the image and the stack. -/
 theorem HeapOk.unowned {μ : Mem} {c e : Addr} {G : Ghost} (h : HeapOk μ c e G) {a : Addr}
-    (h1 : 0x40000000 ≤ a.toNat) (h2 : a.toNat < stackTop.toNat) : G.own a = none := by
+    (h1 : &__ehdr_start ≤ a.toNat) (h2 : a.toNat < stackTop.toNat) : G.own a = none := by
   cases ho : G.own a with
   | none => rfl
   | some p => have := (h.own a p ho).2.2.2; omega
@@ -370,12 +370,12 @@ theorem HeapOk.alloc {μ μ' : Mem} {sp : Addr} {d : Nat} {c e c' e' p : Addr} {
     HeapOk μ' c' e' (G.claim (p - 16#64) (n + 16) r) ∧ G.le (G.claim (p - 16#64) (n + 16) r) ∧
       Owns (G.claim (p - 16#64) (n + 16) r) r (p - 16#64) (n + 16) := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hB := hA.block
   have h' : HeapOk μ' c' e' G := by
     refine h.frame hA.frame (fun a ha => ?_) (fun a h1 h2 => ?_)
     · unfold AFoot InR endAddr at ha
-      rw [show stackTop.toNat = 0x44030ec0 from rfl]
+      rw [show stackTop.toNat = &__libc_stack_top from rfl]
       rcases ha with ha | ha | ha
       · right; bv_omega
       · right; bv_omega
@@ -408,7 +408,7 @@ theorem HeapOk.alloc {μ μ' : Mem} {sp : Addr} {d : Nat} {c e c' e' p : Addr} {
       · bv_omega
       · bv_omega
     · have ho := hB.out; have hlo := hB.lo; have ht := hB.top
-      rw [show stackTop.toNat = 0x44030ec0 from rfl] at ho ⊢
+      rw [show stackTop.toNat = &__libc_stack_top from rfl] at ho ⊢
       constructor <;> bv_omega
 
 /-! ## Writing fresh blocks -/
@@ -424,10 +424,10 @@ theorem Block.engineSafe {μ μ' : Mem} {c e c' e' p : Addr} {n : Nat} (hB : Blo
     {a : Addr} (ha : InR (p - 16) (n + 16) a) : EngineSafe c' e' a := by
   have ho := hB.out; have hap := hB.apart; have hlo := hB.lo; have hr := hB.range.lt
   unfold InR at ha
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at ho
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at ho
   right; right; right; right
   refine ⟨?_, fun hc => ?_⟩
-  · rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · rw [show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · rcases hap with h1 | h1 | h1
     · subst h1; omega
     · bv_omega

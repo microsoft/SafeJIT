@@ -30,8 +30,8 @@ theorem fa_loop {f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {M : Nat}
     ⊢ textCode -∗ □ ptsN (fp + 24#64) .discard rwPerm 4 (BitVec.ofNat 32 M) -∗ bytesAt (x 14) rwPerm bs -∗
       (∀ y, ⌜∀ j, j ≠ 13 → j ≠ 14 → j ≠ 15 → y j = x j⌝ -∗
         bytesAt (x 14) rwPerm (codeBytes (List.replicate n (BitVec.ofInt 32 (-1)))) -∗
-        WP (AExpr.run ⟨0x4000534c#64, y, f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005338#64, x, f⟩) {{ Φ }}
+        WP (AExpr.run ⟨&forget_all+0x6c#64, y, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&forget_all+0x58#64, x, f⟩) {{ Φ }}
   | 0, _, _, _, _, hn, _, _, _, _, _, _ => absurd hn (by omega)
   | n + 1, x, bs, k, hk, _, hb, hx0, h11, h12, h15, h14 => by
     iintro #Hc #HM Hb K
@@ -87,7 +87,7 @@ theorem fa_epi {x z f : Nat → BitVec 64} {Φ : Byte → IP}
     ⊢ textCode -∗ ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 16) 2 -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000534c#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&forget_all+0x6c#64, z, f⟩) {{ Φ }} := by
   iintro #Hc F0 F1 K
   sl_step Hc with F1
   all_goals try (rw [hz2]; bv_omega)
@@ -127,7 +127,7 @@ theorem fa_rest {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp pq pl : Addr}
         bytesAt pq rwPerm (codeBytes (List.replicate M (BitVec.ofInt 32 (-1)))) -∗
         bytesAt pl rwPerm (List.replicate n 0#8) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005318#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&forget_all+0x38#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HM F0 F1 Hfn Hpq Mq Ml K
   have hy0 : y 0 = 0 := by rw [hy 0 (by decide) (by decide) (by decide) (by decide)]; exact hx0
   sl_step Hc
@@ -137,7 +137,7 @@ theorem fa_rest {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp pq pl : Addr}
     (by subst hy1; simp [updX, hy0]) Φ $$ Hc [Ml]
   · subst hy1; simp [updX, hy10]; iexact Ml
   iintro Ml %x' %hc
-  have e1 : y1 1 = 0x40005320#64 := by subst hy1; simp [updX]
+  have e1 : y1 1 = &forget_all+0x40#64 := by subst hy1; simp [updX]
   have e8 : x' 8 = x 10 := by rw [hc 8 (by decide)]; subst hy1; simp [updX, hy8]
   have e2 : x' 2 = x 2 - 16 := by rw [hc 2 (by decide)]; subst hy1; simp [updX, hy2]
   have e0 : x' 0 = 0 := by rw [hc 0 (by decide)]; subst hy1; simp [updX, hy0]
@@ -147,7 +147,7 @@ theorem fa_rest {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp pq pl : Addr}
     simp [updX, a1, show j ≠ 11 from fun h => hj (by subst h; decide)]; exact hy j hj a1 a2 a8
   have el : (List.replicate bl.length (BitVec.extractLsb' 0 8 (y1 11))) = List.replicate n 0#8 := by
     subst hy1; simp [updX, hbl]
-  rw [e1, show (0x40005320#64 &&& ~~~1#64) = 0x40005320#64 from rfl, el]
+  rw [e1, show (&forget_all+0x40#64 &&& ~~~1#64) = &forget_all+0x40#64 from rfl, el]
   sl_step Hc with Hfn
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with HM
@@ -202,7 +202,7 @@ def ForgetAllSpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte �
     ptsN (x 10) dq rwPerm 8 fp -∗ slots (x 2 - BitVec.ofNat 64 (8 * 2)) 2 -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗
     (ptsN (x 10) dq rwPerm 8 fp -∗ jK x f os 2 forgetAll i s Φ) -∗
-    WP (AExpr.run ⟨0x400052e0#64, x, f⟩) {{ Φ }}
+    WP (AExpr.run ⟨&forget_all#64, x, f⟩) {{ Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem forget_all_bin : ForgetAllSpec := by
@@ -239,7 +239,7 @@ theorem forget_all_bin : ForgetAllSpec := by
     (by subst hy; simp [updX, hst]; omega) (by subst hy; simp [updX, hx0]) Φ $$ Hc [Msb]
   · subst hy; simp [updX]; iexact Msb
   iintro Msb %x1 %hc1
-  have e1 : y 1 = 0x40005304#64 := by subst hy; simp [updX]
+  have e1 : y 1 = &forget_all+0x24#64 := by subst hy; simp [updX]
   have e8 : x1 8 = x 10 := by rw [hc1 8 (by decide)]; subst hy; simp [updX]
   have e2 : x1 2 = x 2 - 16 := by rw [hc1 2 (by decide)]; subst hy; simp [updX]; bv_omega
   have e0 : x1 0 = 0 := by rw [hc1 0 (by decide)]; subst hy; simp [updX, hx0]
@@ -249,7 +249,7 @@ theorem forget_all_bin : ForgetAllSpec := by
     simp [updX, a1, a2, a8, show j ≠ 10 from fun h => hj (by subst h; decide),
       show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 12 from fun h => hj (by subst h; decide),
       show j ≠ 15 from fun h => hj (by subst h; decide)]
-  rw [e1, show (0x40005304#64 &&& ~~~1#64) = 0x40005304#64 from rfl]
+  rw [e1, show (&forget_all+0x24#64 &&& ~~~1#64) = &forget_all+0x24#64 from rfl]
   sl_step Hc with Hfn
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with Hpl
@@ -271,7 +271,7 @@ theorem forget_all_bin : ForgetAllSpec := by
           bytesAt pq rwPerm (codeBytes (List.replicate i.fc.maxStack (BitVec.ofInt 32 (-1)))) -∗
           bytesAt pl rwPerm (List.replicate (max i.fc.nlocals 1) 0#8) -∗
           WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨0x40005318#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&forget_all+0x38#64, y, f⟩) {{ Φ }} := by
     intro n hn hn32 y y2 y8 y10 y12 hyx
     subst hn
     iintro #Hc #HM F0 F1 Hfn Hpq Mq Ml K

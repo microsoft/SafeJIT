@@ -37,9 +37,9 @@ set_option maxHeartbeats 8000000 in
 theorem ts_entry
     (harr : ∀ {y g : Nat → BitVec 64}, TS x y → FAgS f g → y 8 = x 10 &&& ptrMask →
       ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ objAt (y 8) .arr -∗ tsM x f nj Φ -∗
-        WP (AExpr.run ⟨0x40008550#64, y, g⟩) {{ Φ }}) :
+        WP (AExpr.run ⟨&to_string+0x88#64, y, g⟩) {{ Φ }}) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ slots (x 2 - BitVec.ofNat 64 (8 * tsW nj)) (tsW nj) -∗
-      rtWorld -∗ joinSt nj -∗ tsK x f nj Φ -∗ WP (AExpr.run ⟨0x400084c8#64, x, f⟩) {{ Φ }} := by
+      rtWorld -∗ joinSt nj -∗ tsK x f nj Φ -∗ WP (AExpr.run ⟨&to_string#64, x, f⟩) {{ Φ }} := by
   have hW := tsW_ge nj
   iintro #HC #HΦ #Hv Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC

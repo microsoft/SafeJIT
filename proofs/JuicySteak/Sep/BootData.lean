@@ -67,7 +67,7 @@ theorem flat_words {p : Perm} : ∀ (l : List TWord) (a : Addr),
 
 /-- The text segment, read-only: its code and its read-only data. -/
 theorem text_ro :
-    bytesQ 0x40000000#64 .discard rxPerm textSegment.data ⊢ textCode ∗ roImg rxPerm := by
+    bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data ⊢ textCode ∗ roImg rxPerm := by
   simp only [textSegment, List.append_assoc]
   iintro H
   ihave ⟨-, H⟩ := (bytesQ_append _ _ _).1 $$ H
@@ -86,11 +86,11 @@ theorem text_ro :
     isplitr; · ipureintro; rfl
     rw [ptsN_eq_bytes, bytesOf_wordBytes]
     unfold textAddr
-    rw [show textBase = (0x40000000#64 : Addr) + BitVec.ofNat 64 380 from rfl]
+    rw [show textBase = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 380 from rfl]
     rw [add_ofNat_add]
     iexact H
   · unfold roImg
-    rw [show (0x40000000#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 14270) = 0x4000e074#64 from rfl]
+    rw [show (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 14270) = &_etext#64 from rfl]
     iexact Hr
 
 /-! ## Read-only data -/
@@ -108,17 +108,17 @@ theorem psep {P Q R : IP} [Persistent P] (h1 : P ⊢ Q) (h2 : P ⊢ R) : P ⊢ Q
   · iapply h1; iexact H
   · iapply h2; iexact H
 
-theorem ro_at {pm : Perm} (j : Nat) {a : Addr} {piece : List Byte} (ha : 0x4000e074#64 + BitVec.ofNat 64 j = a)
+theorem ro_at {pm : Perm} (j : Nat) {a : Addr} {piece : List Byte} (ha : &_etext#64 + BitVec.ofNat 64 j = a)
     (hp : (postText.drop j).take piece.length = piece) (hj : j + piece.length ≤ 18560) :
     roImg pm ⊢ bytesQ a .discard pm piece := by
   unfold roImg; exact bytesQ_slice j ha.symm hp (by rw [postText_length]; exact hj)
 
 set_option maxRecDepth 100000 in
 theorem ro_dudl {pm : Perm} : roImg pm ⊢ ∃ du dl : List Byte, ⌜du.length = 16 ∧ dl.length = 16⌝ ∗
-    bytesQ 0x4000f3c8#64 .discard pm du ∗ bytesQ 0x4000f3e0#64 .discard pm dl := by
-  have h1 : roImg pm ⊢ bytesQ 0x4000f3c8#64 .discard pm ((postText.drop 0x1354).take 16) :=
+    bytesQ &"0123456789ABCDEF"#64 .discard pm du ∗ bytesQ &"0123456789abcdef"#64 .discard pm dl := by
+  have h1 : roImg pm ⊢ bytesQ &"0123456789ABCDEF"#64 .discard pm ((postText.drop 0x1354).take 16) :=
     ro_at 0x1354 (by decide) (by rw [take16_length (by omega)]) (by rw [take16_length (by omega)]; omega)
-  have h2 : roImg pm ⊢ bytesQ 0x4000f3e0#64 .discard pm ((postText.drop 0x136c).take 16) :=
+  have h2 : roImg pm ⊢ bytesQ &"0123456789abcdef"#64 .discard pm ((postText.drop 0x136c).take 16) :=
     ro_at 0x136c (by decide) (by rw [take16_length (by omega)]) (by rw [take16_length (by omega)]; omega)
   have l1 := take16_length (j := 0x1354) (by omega)
   have l2 := take16_length (j := 0x136c) (by omega)
@@ -224,15 +224,15 @@ theorem words_cons {dq : DFrac} {p : Perm} (a b : Addr) (w : BitVec 64) (ws : Li
   rw [List.flatMap_cons, ptsN_eq_bytes, ← hb]
   exact (bytesQ_append _ _ _).1.trans (sep_mono .rfl (by rw [bytesOf_length]; exact .rfl))
 
-abbrev dBase : Addr := 0x40013000#64
+abbrev dBase : Addr := &op_names#64
 
-/-- The words at `0x4001e268`: `mk_number`'s and the runtime's `double` constants, then
+/-- The words at `&__SDATA_BEGIN__`: `mk_number`'s and the runtime's `double` constants, then
 `stderr`, `stdout` and `stdin`. -/
 def dWords : List (BitVec 64) :=
   [0xc1e0000000000000, 0x41dfffffffc00000, 0x412e848000000000, 0x408f400000000000,
    0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000000000, 0x3ff0000000000000,
    0x7fefffffffffffff, 0x41f0000000000000, 0x4197d78400000000, 0x41efffffffe00000,
-   0x40015190, 0x40014178]
+   &files+0x2030, &files+0x1018]
 
 theorem dcarve (s i n e : Nat) (b : Addr) (piece : List Byte) (hb : dBase + BitVec.ofNat 64 i = b)
     (hs : s ≤ i) (he : i + n = e) (hp : (dataBytes.drop i).take n = piece) (h : e ≤ 45792) :
@@ -252,35 +252,35 @@ theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
   ihave H := carve0 $$ H
   ihave ⟨Ho, H⟩ := dcarve 0 0x150 16 0x160 optA (optOb 1 200 8) (by decide) (by omega) rfl
     (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hh1, H⟩ := dcarve _ 0x1178 24 0x1190 0x40014178#64 (fileHdr 1 1 0) (by decide) (by omega) rfl
+  ihave ⟨Hh1, H⟩ := dcarve _ 0x1178 24 0x1190 &files+0x1018#64 (fileHdr 1 1 0) (by decide) (by omega) rfl
     (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hb1, H⟩ := dcarve _ 0x1190 4096 0x2190 (0x40014178#64 + 24) (List.replicate 4096 0) (by decide)
+  ihave ⟨Hb1, H⟩ := dcarve _ 0x1190 4096 0x2190 (&files+0x1018#64 + 24) (List.replicate 4096 0) (by decide)
     (by omega) rfl (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hh2, H⟩ := dcarve _ 0x2190 24 0x21a8 0x40015190#64 (fileHdr 2 1 1) (by decide) (by omega) rfl
+  ihave ⟨Hh2, H⟩ := dcarve _ 0x2190 24 0x21a8 &files+0x2030#64 (fileHdr 2 1 1) (by decide) (by omega) rfl
     (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hb2, H⟩ := dcarve _ 0x21a8 4096 0x31a8 (0x40015190#64 + 24) (List.replicate 4096 0) (by decide)
+  ihave ⟨Hb2, H⟩ := dcarve _ 0x21a8 4096 0x31a8 (&files+0x2030#64 + 24) (List.replicate 4096 0) (by decide)
     (by omega) rfl (by decide +kernel) (by omega) $$ H
   ihave ⟨Hh3, H⟩ := dcarve _ 0x31a8 24 0x31c0 fopenSlot (fileHdr 0 0 0) (by decide) (by omega) rfl
     (by decide +kernel) (by omega) $$ H
   ihave ⟨Hb3, H⟩ := dcarve _ 0x31c0 4096 0x41c0 (fopenSlot + 24) (List.replicate 4096 0) (by decide)
     (by omega) rfl (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hw, -⟩ := dcarve _ 0xb268 112 0xb2d8 0x4001e268#64 (wordsBytes dWords) (by decide) (by omega) rfl
+  ihave ⟨Hw, -⟩ := dcarve _ 0xb268 112 0xb2d8 &__SDATA_BEGIN__#64 (wordsBytes dWords) (by decide) (by omega) rfl
     (by decide +kernel) (by omega) $$ H
   unfold dWords
-  ihave ⟨W0, Hw⟩ := words_cons _ 0x4001e270#64 _ _ (by decide) $$ Hw
-  ihave ⟨W1, Hw⟩ := words_cons _ 0x4001e278#64 _ _ (by decide) $$ Hw
-  ihave ⟨W2, Hw⟩ := words_cons _ 0x4001e280#64 _ _ (by decide) $$ Hw
-  ihave ⟨W3, Hw⟩ := words_cons _ 0x4001e288#64 _ _ (by decide) $$ Hw
-  ihave ⟨W4, Hw⟩ := words_cons _ 0x4001e290#64 _ _ (by decide) $$ Hw
-  ihave ⟨W5, Hw⟩ := words_cons _ 0x4001e298#64 _ _ (by decide) $$ Hw
-  ihave ⟨W6, Hw⟩ := words_cons _ 0x4001e2a0#64 _ _ (by decide) $$ Hw
-  ihave ⟨W7, Hw⟩ := words_cons _ 0x4001e2a8#64 _ _ (by decide) $$ Hw
-  ihave ⟨W8, Hw⟩ := words_cons _ 0x4001e2b0#64 _ _ (by decide) $$ Hw
-  ihave ⟨W9, Hw⟩ := words_cons _ 0x4001e2b8#64 _ _ (by decide) $$ Hw
-  ihave ⟨W10, Hw⟩ := words_cons _ 0x4001e2c0#64 _ _ (by decide) $$ Hw
-  ihave ⟨W11, Hw⟩ := words_cons _ 0x4001e2c8#64 _ _ (by decide) $$ Hw
-  ihave ⟨Wpe, Hw⟩ := words_cons _ 0x4001e2d0#64 _ _ (by decide) $$ Hw
-  ihave ⟨Wpo, -⟩ := words_cons _ 0x4001e2d8#64 _ _ (by decide) $$ Hw
+  ihave ⟨W0, Hw⟩ := words_cons _ &sdata+0x8#64 _ _ (by decide) $$ Hw
+  ihave ⟨W1, Hw⟩ := words_cons _ &sdata+0x10#64 _ _ (by decide) $$ Hw
+  ihave ⟨W2, Hw⟩ := words_cons _ &sdata+0x18#64 _ _ (by decide) $$ Hw
+  ihave ⟨W3, Hw⟩ := words_cons _ &sdata+0x20#64 _ _ (by decide) $$ Hw
+  ihave ⟨W4, Hw⟩ := words_cons _ &sdata+0x28#64 _ _ (by decide) $$ Hw
+  ihave ⟨W5, Hw⟩ := words_cons _ &sdata+0x30#64 _ _ (by decide) $$ Hw
+  ihave ⟨W6, Hw⟩ := words_cons _ &sdata+0x38#64 _ _ (by decide) $$ Hw
+  ihave ⟨W7, Hw⟩ := words_cons _ &sdata+0x40#64 _ _ (by decide) $$ Hw
+  ihave ⟨W8, Hw⟩ := words_cons _ &sdata+0x48#64 _ _ (by decide) $$ Hw
+  ihave ⟨W9, Hw⟩ := words_cons _ &sdata+0x50#64 _ _ (by decide) $$ Hw
+  ihave ⟨W10, Hw⟩ := words_cons _ &sdata+0x58#64 _ _ (by decide) $$ Hw
+  ihave ⟨W11, Hw⟩ := words_cons _ &stderr#64 _ _ (by decide) $$ Hw
+  ihave ⟨Wpe, Hw⟩ := words_cons _ &stdout#64 _ _ (by decide) $$ Hw
+  ihave ⟨Wpo, -⟩ := words_cons _ &stdin#64 _ _ (by decide) $$ Hw
   imod ptsN_persist _ _ _ _ $$ W0 with #W0
   imod ptsN_persist _ _ _ _ $$ W1 with #W1
   imod ptsN_persist _ _ _ _ $$ W2 with #W2
@@ -298,7 +298,7 @@ theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
   isplitl [Hos]; · iexact Hos
   isplitl [Hor]; · iexact Hor
   isplitl [Wpe Wpo Hh1 Hb1 Hh2 Hb2]
-  · iexists 0x40014178#64, 0x40015190#64, 1, 1, 0, 2, 1, 1, 0, 0
+  · iexists &files+0x1018#64, &files+0x2030#64, 1, 1, 0, 2, 1, 1, 0, 0
     isplitl [Wpo]; · iexact Wpo
     isplitl [Wpe]; · iexact Wpe
     isplitl [Hh1 Hb1]; · iapply file_boot (by decide); isplitl [Hh1]; · iexact Hh1

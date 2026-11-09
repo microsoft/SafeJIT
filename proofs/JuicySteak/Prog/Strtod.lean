@@ -13,11 +13,11 @@ import JuicySteak.Prog.Math
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem
 
-def strtodAddr : Addr := 0x4000d758#64
+def strtodAddr : Addr := &strtod#64
 /-- `static char dig[801]`, followed by `static bn num, den` (with padding). -/
-abbrev digAddr : Addr := 0x40030788#64
-abbrev numAddr : Addr := 0x40030ab0#64
-abbrev denAddr : Addr := 0x40030cb8#64
+abbrev digAddr : Addr := &dig#64
+abbrev numAddr : Addr := &num#64
+abbrev denAddr : Addr := &den#64
 
 /-- What `strtod` may write: its frame and `__bn_mulpow`'s, the statics, `errno`, `*end`. -/
 def sdFoot (x₀ : Nat → BitVec 64) (a : Addr) : Prop :=
@@ -97,7 +97,7 @@ theorem store (P : SdSt x₀ μ₀ L y ν) (hL : ∀ p ∈ L, p.1 + 8 ≤ 64) (h
     (hd : a.toNat + m ≤ (x₀ 2).toNat - 64 ∨ (x₀ 2).toNat ≤ a.toNat) (hw : ν.writable a m) :
     SdSt x₀ μ₀ L y (ν.store a m v) := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hF : Frame ν (ν.store a m v) (InR a m) := frame_store _ _ _ fun b h => by
     simp only [inRange, decide_eq_true_eq] at h; unfold InR; bv_omega
   refine ⟨P.c, P.sp, P.F.trans (hF.mono hin), P.K.trans (keepPerm_store _ _ _ _),
@@ -113,7 +113,7 @@ theorem push (P : SdSt x₀ μ₀ L y ν) (hsp : SpOk 112 (x₀ 2)) (hD : RW μ�
     (hL : ∀ p ∈ L, p.1 + 8 ≤ 64) (hfresh : ∀ p ∈ L, p.1 + 8 ≤ o ∨ o + 8 ≤ p.1) (v : BitVec (8 * 8)) (hv : v = y r) :
     SdSt x₀ μ₀ (L ++ [(o, r)]) y (ν.store (x₀ 2 + 18446744073709551552#64 + BitVec.ofNat 64 o) 8 v) := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hD.keep P.K; unfold dataLo dataLen at hD'
   have hF : Frame ν (ν.store (x₀ 2 + 18446744073709551552#64 + BitVec.ofNat 64 o) 8 v)
       (InR (x₀ 2 + 18446744073709551552#64 + BitVec.ofNat 64 o) 8) := frame_store _ _ _ fun b h => by
@@ -143,7 +143,7 @@ theorem push (P : SdSt x₀ μ₀ L y ν) (hsp : SpOk 112 (x₀ 2)) (hD : RW μ�
 theorem storeEnd (P : SdSt x₀ μ₀ L y ν) (C : SdCtx n x₀ f μ₀ os str) (hL : ∀ p ∈ L, p.1 + 8 ≤ 64)
     (h11 : x₀ 11 ≠ 0) (v : BitVec (8 * 8)) : SdSt x₀ μ₀ L y (ν.store (x₀ 11) 8 v) := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   obtain ⟨hE, -, hd1, -⟩ := C.fin.resolve_left h11
   have := hE.1.lt
   unfold Disjoint at hd1
@@ -153,7 +153,7 @@ theorem storeEnd (P : SdSt x₀ μ₀ L y ν) (C : SdCtx n x₀ f μ₀ os str) 
 theorem storeErrno (P : SdSt x₀ μ₀ L y ν) (C : SdCtx n x₀ f μ₀ os str) (hL : ∀ p ∈ L, p.1 + 8 ≤ 64)
     (v : BitVec (8 * 4)) : SdSt x₀ μ₀ L y (ν.store errnoAddr 4 v) := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := C.D.keep P.K; unfold dataLo dataLen at hD'
   refine P.store hL C.sp v (by decide) (fun b h => .inr (.inr (.inl h))) (by unfold errnoAddr; bv_omega)
     (RW.access hD' (b := errnoAddr) (m := 4) (by decide) (by decide) (by decide) (by decide)).2.2
@@ -175,7 +175,7 @@ theorem frame (P : SdSt x₀ μ₀ L y ν) (hL : ∀ p ∈ L, p.1 + 8 ≤ 64) {�
     (hF : Frame ν ν' R) (hR : ∀ b, R b → sdFoot x₀ b) (hd : ∀ b, R b → ¬ InR (x₀ 2 - 64#64) 64 b)
     (hK : KeepPerm ν ν') (ht : textSegment.loaded ν') (hsp : SpOk 112 (x₀ 2)) : SdSt x₀ μ₀ L y ν' := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   refine ⟨P.c, P.sp, P.F.trans (hF.mono hR), P.K.trans hK, ht, fun p hp => hF.load (P.sv p hp) fun i hi h => ?_⟩
   have := hL p hp
   have : p.1 < 2 ^ 64 := by omega
@@ -186,8 +186,8 @@ theorem bn (P : SdSt x₀ μ₀ L y ν) (C : SdCtx n x₀ f μ₀ os str) (hL : 
     {a : Addr} (ha : digAddr.toNat ≤ a.toNat ∧ a.toNat + 516 ≤ digAddr.toNat + 1844) {ν' : Mem}
     (hF : Frame ν ν' (InR a 516)) (hK : KeepPerm ν ν') (ht : textSegment.loaded ν') : SdSt x₀ μ₀ L y ν' := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
-  have : digAddr.toNat = 0x40030788 := rfl
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
+  have : digAddr.toNat = &dig := rfl
   refine P.frame hL hF (fun b h => .inr (.inl ?_)) (fun b h h' => ?_) hK ht C.sp
   · unfold InR at *; omega
   · unfold InR at *; bv_omega
@@ -207,10 +207,10 @@ theorem denOk {μ : Mem} (hD : RW μ dataLo dataLen) : RW μ denAddr 516 ∧ den
 
 /-- `d878`: restore `ra`, `s3` and return. -/
 theorem sd_ret (C : SdCtx n x₀ f μ₀ os str) (y g : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
-    (hg : FAgS f g) : Wp n ⟨0x4000d878#64, y, g, ν, os⟩ := by
+    (hg : FAgS f g) : Wp n ⟨&strtod+0x120#64, y, g, ν, os⟩ := by
   have hD' := C.D.keep P.K; unfold dataLo dataLen at hD'
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have l1 : ν.load (x₀ 2 + 18446744073709551552#64 + 56#64) 8 = some (x₀ 1) := P.sv (56, 1) (by decide)
   have l19 : ν.load (x₀ 2 + 18446744073709551552#64 + 24#64) 8 = some (x₀ 19) := P.sv (24, 19) (by decide)
   have hy2 := P.sp
@@ -226,10 +226,10 @@ theorem sd_ret (C : SdCtx n x₀ f μ₀ os str) (y g : Nat → BitVec 64) (ν :
 
 /-- `d7e8`: restore `ra`, `s3` and tail-call `__make_double`. -/
 theorem sd_md (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν) :
-    Wp n ⟨0x4000d7e8#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0x90#64, y, f, ν, os⟩ := by
   have hD' := C.D.keep P.K; unfold dataLo dataLen at hD'
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have l1 : ν.load (x₀ 2 + 18446744073709551552#64 + 56#64) 8 = some (x₀ 1) := P.sv (56, 1) (by decide)
   have l19 : ν.load (x₀ 2 + 18446744073709551552#64 + 24#64) 8 = some (x₀ 19) := P.sv (24, 19) (by decide)
   have hy2 := P.sp
@@ -251,10 +251,10 @@ theorem sd_md (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Me
 
 /-- `dae4`: restore everything and return. -/
 theorem sd_epi (C : SdCtx n x₀ f μ₀ os str) (y g : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL3 y ν)
-    (hg : FAgS f g) : Wp n ⟨0x4000dae4#64, y, g, ν, os⟩ := by
+    (hg : FAgS f g) : Wp n ⟨&strtod+0x38c#64, y, g, ν, os⟩ := by
   have hD' := C.D.keep P.K; unfold dataLo dataLen at hD'
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have l1 : ν.load (x₀ 2 + 18446744073709551552#64 + 56#64) 8 = some (x₀ 1) := P.sv (56, 1) (by decide)
   have l19 : ν.load (x₀ 2 + 18446744073709551552#64 + 24#64) 8 = some (x₀ 19) := P.sv (24, 19) (by decide)
   have l21 : ν.load (x₀ 2 + 18446744073709551552#64 + 8#64) 8 = some (x₀ 21) := P.sv (8, 21) (by decide)
@@ -276,10 +276,10 @@ theorem sd_epi (C : SdCtx n x₀ f μ₀ os str) (y g : Nat → BitVec 64) (ν :
 
 /-- `dc28`: restore, set `errno` and tail-call `__make_double`. -/
 theorem sd_md2 (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL2 y ν) :
-    Wp n ⟨0x4000dc28#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0x4d0#64, y, f, ν, os⟩ := by
   have hD' := C.D.keep P.K; unfold dataLo dataLen at hD'
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have l1 : ν.load (x₀ 2 + 18446744073709551552#64 + 56#64) 8 = some (x₀ 1) := P.sv (56, 1) (by decide)
   have l19 : ν.load (x₀ 2 + 18446744073709551552#64 + 24#64) 8 = some (x₀ 19) := P.sv (24, 19) (by decide)
   have l21 : ν.load (x₀ 2 + 18446744073709551552#64 + 8#64) 8 = some (x₀ 21) := P.sv (8, 21) (by decide)
@@ -309,9 +309,9 @@ theorem sd_md2 (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : M
 
 /-- `d86c`: no digits; store `*end = s0` and return `0`. -/
 theorem sd_none (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
-    (h11 : y 11 = x₀ 11) : Wp n ⟨0x4000d86c#64, y, f, ν, os⟩ := by
+    (h11 : y 11 = x₀ 11) : Wp n ⟨&strtod+0x114#64, y, f, ν, os⟩ := by
   have hy0 := P.x0 C
-  have tail : ∀ ν', SdSt x₀ μ₀ sdL1 y ν' → Wp n ⟨0x4000d874#64, y, f, ν', os⟩ := fun ν' P' => by
+  have tail : ∀ ν', SdSt x₀ μ₀ sdL1 y ν' → Wp n ⟨&strtod+0x11c#64, y, f, ν', os⟩ := fun ν' P' => by
     wp_step
     exact sd_ret C _ _ _ P' fun r h _ _ => by simp [updF, h]
   wp_step
@@ -327,9 +327,9 @@ theorem sd_none (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : 
 
 /-- `dca0`: the end of the hex path. -/
 theorem sd_hexend (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
-    (h11 : y 11 = x₀ 11) : Wp n ⟨0x4000dca0#64, y, f, ν, os⟩ := by
+    (h11 : y 11 = x₀ 11) : Wp n ⟨&strtod+0x548#64, y, f, ν, os⟩ := by
   have hy0 := P.x0 C
-  have tail : ∀ y' ν', SdSt x₀ μ₀ sdL1 y' ν' → Wp n ⟨0x4000dca8#64, y', f, ν', os⟩ := fun y' ν' P' => by
+  have tail : ∀ y' ν', SdSt x₀ μ₀ sdL1 y' ν' → Wp n ⟨&strtod+0x550#64, y', f, ν', os⟩ := fun y' ν' P' => by
     have hy0' := P'.x0 C
     have hy3 := P'.gp C
     wp_step; wp_step; wp_step
@@ -364,7 +364,7 @@ theorem sd_hexend (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν 
 theorem sd_hex_loop (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List Byte) :
     ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (i : Nat) (y : Nat → BitVec 64) (ν : Mem), SdSt x₀ μ₀ sdL1 y ν →
       i ≤ str.length → y 15 = x₀ 10 + BitVec.ofNat 64 i → y 11 = x₀ 11 → y 17 = 54#64 →
-      Wp n ⟨0x4000db68#64, y, f, ν, os⟩
+      Wp n ⟨&strtod+0x410#64, y, f, ν, os⟩
   | 0, _, _, _, _, _, _, _, _, _ => Wp.zero _
   | m + 1, C, i, y, ν, P, hi, h15, h11, h17 => by
     have C' := C.mono (Nat.le_succ m)
@@ -374,7 +374,7 @@ theorem sd_hex_loop (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : 
     rotate_left
     · exact hpre
     rw [load_one hc]
-    have hexit : ∀ y', Clobbers y y' callerSaved → y' 11 = y 11 → Wp m ⟨0x4000dca0#64, y', f, ν, os⟩ :=
+    have hexit : ∀ y', Clobbers y y' callerSaved → y' 11 = y 11 → Wp m ⟨&strtod+0x548#64, y', f, ν, os⟩ :=
       fun y' hy' h' => sd_hexend C' _ _ (P.regs (hy'.mono (by simp [callerSaved])) (hy' 2 (by decide)))
         (h'.trans h11)
     wp_step; wp_step; wp_step
@@ -385,7 +385,7 @@ theorem sd_hex_loop (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : 
       have := hc0.2 h
       rw [this] at hpc; exact hpc (by decide)
     have back : ∀ y', Clobbers y y' callerSaved → y' 11 = y 11 → y' 17 = y 17 → y' 15 = y 15 + 1#64 →
-        Wp m ⟨0x4000db68#64, y', f, ν, os⟩ := fun y' hy' e11 e17 e15 =>
+        Wp m ⟨&strtod+0x410#64, y', f, ν, os⟩ := fun y' hy' e11 e17 e15 =>
       sd_hex_loop x₀ f μ₀ os str m C' (i + 1) y' ν (P.regs (hy'.mono (by simp [callerSaved])) (hy' 2 (by decide)))
         hil (by rw [e15, h15, add_ofNat_add_one]) (e11.trans h11) (e17.trans h17)
     wp_step
@@ -404,7 +404,7 @@ theorem sd_hex_loop (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : 
 
 /-- `dadc`: set `errno` and return. -/
 theorem sd_err (C : SdCtx n x₀ f μ₀ os str) (y g : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL3 y ν)
-    (hg : FAgS f g) : Wp n ⟨0x4000dadc#64, y, g, ν, os⟩ := by
+    (hg : FAgS f g) : Wp n ⟨&strtod+0x384#64, y, g, ν, os⟩ := by
   have hy3 := P.gp C
   wp_step; wp_step
   rotate_left
@@ -415,7 +415,7 @@ theorem sd_err (C : SdCtx n x₀ f μ₀ os str) (y g : Nat → BitVec 64) (ν :
 
 /-- `daac`: build the double from the quotient and return it. -/
 theorem sd_final (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL3 y ν)
-    (h21 : y 21 = digAddr) : Wp n ⟨0x4000daac#64, y, f, ν, os⟩ := by
+    (h21 : y 21 = digAddr) : Wp n ⟨&strtod+0x354#64, y, f, ν, os⟩ := by
   have hy0 := P.x0 C
   have hD' := C.D.keep P.K; unfold dataLo dataLen at hD'
   wp_step
@@ -445,7 +445,7 @@ theorem den_num (i : Nat) (hi : i < 4) : ¬ InR denAddr 516 (numAddr + 512#64 + 
 theorem sd_div (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List Byte) :
     ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (y : Nat → BitVec 64) (ν : Mem), SdSt x₀ μ₀ sdL3 y ν →
       y 20 = numAddr → y 9 = denAddr → y 21 = digAddr → BnOk ν numAddr → BnOk ν denAddr →
-      Wp n ⟨0x4000da78#64, y, f, ν, os⟩
+      Wp n ⟨&strtod+0x320#64, y, f, ν, os⟩
   | 0, _, _, _, _, _, _, _, _, _ => Wp.zero _
   | m + 1, C, y, ν, P, h20, h9, h21, hN, hD => by
     have C' := C.mono (Nat.le_succ m)
@@ -462,7 +462,7 @@ theorem sd_div (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List 
     reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
     -- after the (optional) subtraction, at `daa0`
     have tail : ∀ z ν', SdSt x₀ μ₀ sdL3 z ν' → z 20 = numAddr → z 9 = denAddr → z 21 = digAddr →
-        BnOk ν' numAddr → BnOk ν' denAddr → Wp m ⟨0x4000daa0#64, z, f, ν', os⟩ := by
+        BnOk ν' numAddr → BnOk ν' denAddr → Wp m ⟨&strtod+0x348#64, z, f, ν', os⟩ := by
       intro z ν' Q z20 z9 z21 hN' hD'
       have hz0 := Q.x0 C
       wp_step; wp_step; wp_step
@@ -523,7 +523,7 @@ theorem SdB.den {y z : Nat → BitVec 64} {ν ν' : Mem} (B : SdB x₀ μ₀ y �
 
 /-- `da58`: shift `den`, check for overflow, then divide. -/
 theorem sd_da58 (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Mem) (B : SdB x₀ μ₀ y ν) :
-    Wp n ⟨0x4000da58#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0x300#64, y, f, ν, os⟩ := by
   have hy0 := B.P.x0 C
   wp_step; wp_step; wp_step
   refine bn_shl_spec n _ f ν os (by reg_simp; try exact hy0) B.P.text (by reg_simp; rw [B.y9]; exact B.D)
@@ -541,7 +541,7 @@ theorem sd_da58 (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : 
 
 /-- `da10`: normalise `num/den` to a 56-bit quotient. -/
 theorem sd_scale (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Mem) (B : SdB x₀ μ₀ y ν) :
-    Wp n ⟨0x4000da10#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0x2b8#64, y, f, ν, os⟩ := by
   have hy0 := B.P.x0 C
   wp_step; wp_step
   refine bn_bitlen_spec n _ f ν os (by reg_simp; try exact hy0) (by reg_simp; rw [B.y20]; exact B.N) fun x1 hc1 => ?_
@@ -574,7 +574,7 @@ theorem sd_scale (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν :
 
 theorem sd_sp48 (C : SdCtx n x₀ f μ₀ os str) : SpOk 48 (x₀ 2 + 18446744073709551552#64) := by
   have hsp' := C.sp; unfold SpOk at *
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at *
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at *
   bv_omega
 
 /-- `__bn_mulpow` on a `bn` in the statics. -/
@@ -584,8 +584,8 @@ theorem SdSt.mp {L : List (Nat × Nat)} {y : Nat → BitVec 64} {ν ν' : Mem} (
     (hF : Frame ν ν' (mpFoot (x₀ 2 + 18446744073709551552#64) a)) (hK : KeepPerm ν ν')
     (ht : textSegment.loaded ν') : SdSt x₀ μ₀ L y ν' := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
-  have : digAddr.toNat = 0x40030788 := rfl
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
+  have : digAddr.toNat = &dig := rfl
   refine P.frame hL hF (fun b h => ?_) (fun b h h' => ?_) hK ht C.sp
   · rcases h with h | h
     · right; left; unfold InR at *; omega
@@ -595,23 +595,23 @@ theorem SdSt.mp {L : List (Nat × Nat)} {y : Nat → BitVec 64} {ν ν' : Mem} (
 theorem mp_num (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (hi : i < 4) :
     ¬ mpFoot (x₀ 2 + 18446744073709551552#64) numAddr (denAddr + 512#64 + BitVec.ofNat 64 i) := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have : (BitVec.ofNat 64 i).toNat = i := by simp; omega
   rintro (h | h) <;> unfold InR at h <;> bv_omega
 
 theorem mp_den (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (hi : i < 4) :
     ¬ mpFoot (x₀ 2 + 18446744073709551552#64) denAddr (numAddr + 512#64 + BitVec.ofNat 64 i) := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have : (BitVec.ofNat 64 i).toNat = i := by simp; omega
   rintro (h | h) <;> unfold InR at h <;> bv_omega
 
 /-- `d9ec`: `den = 1`, then scale by `10^|e|`. -/
 theorem sd_d9ec (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL3 y ν)
     (h20 : y 20 = numAddr) (h21 : y 21 = digAddr) (hN : BnOk ν numAddr) :
-    Wp n ⟨0x4000d9ec#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0x294#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hy0 := P.x0 C
   wp_step; wp_step; wp_step; wp_step
   refine bn_set_spec n _ f ν os (by reg_simp; try exact hy0) P.text (C.D.keep P.K)
@@ -652,7 +652,7 @@ theorem sd_muladd (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : Li
     ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (i k : Nat) (y : Nat → BitVec 64) (ν : Mem), SdSt x₀ μ₀ sdL3 y ν →
       y 20 = numAddr → y 21 = digAddr → BnOk ν numAddr → i < k → k ≤ 801 →
       y 8 = digAddr + BitVec.ofNat 64 i → y 22 = digAddr + BitVec.ofNat 64 k →
-      Wp n ⟨0x4000d9d4#64, y, f, ν, os⟩
+      Wp n ⟨&strtod+0x27c#64, y, f, ν, os⟩
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _ => Wp.zero _
   | m + 1, C, i, k, y, ν, P, h20, h21, hN, hik, hk, h8, h22 => by
     have C' := C.mono (Nat.le_succ m)
@@ -685,9 +685,9 @@ theorem sd_muladd (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : Li
 /-- `d998`: range checks, then `num = digits`, `den = 1`, and the division. -/
 theorem sd_main (C : SdCtx n x₀ f μ₀ os str) (k : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL2 y ν)
     (hk1 : 1 ≤ k) (hk : k ≤ 801) (h9 : y 9 = BitVec.ofNat 64 k) (h21 : y 21 = digAddr) :
-    Wp n ⟨0x4000d998#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0x240#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hy2 := P.sp
   have hy0 := P.x0 C
   have hD0 := C.D
@@ -741,7 +741,7 @@ theorem sd_strip (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : Lis
     ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (j : Nat) (y : Nat → BitVec 64) (ν : Mem), SdSt x₀ μ₀ sdL2 y ν →
       DigOk ν → 2 ≤ j → j ≤ 801 → y 21 = digAddr → y 15 = digAddr + BitVec.ofNat 64 j →
       y 9 + y 29 - y 18 = BitVec.ofNat 64 (j - 1) →
-      Wp n ⟨0x4000dbf0#64, y, f, ν, os⟩
+      Wp n ⟨&strtod+0x498#64, y, f, ν, os⟩
   | 0, _, _, _, _, _, _, _, _, _, _, _ => Wp.zero _
   | m + 1, C, j, y, ν, P, hd, hj2, hj, h21, h15, hs => by
     have C' := C.mono (Nat.le_succ m)
@@ -796,12 +796,12 @@ theorem DigOk.store {ν : Mem} (h : DigOk ν) {a : Addr} {m : Nat} (v : BitVec (
 /-- `d960`: store `*end`, then convert the `nd` collected digits. -/
 theorem sd_d960 (C : SdCtx n x₀ f μ₀ os str) (nd : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
     (h11 : y 11 = x₀ 11) (h13 : y 13 = BitVec.ofNat 64 nd) (hnd : nd ≤ 800) (hdig : nd ≠ 0 → DigOk ν) :
-    Wp n ⟨0x4000d960#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0x208#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
-  have hdA : digAddr.toNat = 0x40030788 := rfl
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
+  have hdA : digAddr.toNat = &dig := rfl
   have hndv : (BitVec.ofNat 64 nd).toNat = nd := by simp; omega
-  have tail : ∀ ν', SdSt x₀ μ₀ sdL1 y ν' → (nd ≠ 0 → DigOk ν') → Wp n ⟨0x4000d968#64, y, f, ν', os⟩ := by
+  have tail : ∀ ν', SdSt x₀ μ₀ sdL1 y ν' → (nd ≠ 0 → DigOk ν') → Wp n ⟨&strtod+0x210#64, y, f, ν', os⟩ := by
     intro ν P hdig
     have hy2 := P.sp
     have hy0 := P.x0 C
@@ -898,7 +898,7 @@ theorem rdc (C : SdCtx n x₀ f μ₀ os str) {ν : Mem} (hs : ν.cstring (x₀ 
 
 /-- What the exponent parser needs from its continuation at `d960`. -/
 def K960 (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (y : Nat → BitVec 64) : Prop :=
-  ∀ y', Clobbers y y' callerSaved → y' 11 = y 11 → y' 13 = y 13 → Wp n ⟨0x4000d960#64, y', f, ν, os⟩
+  ∀ y', Clobbers y y' callerSaved → y' 11 = y 11 → y' 13 = y 13 → Wp n ⟨&strtod+0x208#64, y', f, ν, os⟩
 
 theorem K960.step {m : Nat} {f : Nat → BitVec 64} {ν : Mem} {os : OS} {y z : Nat → BitVec 64}
     (K : K960 (m + 1) f ν os y) (hz : Clobbers y z callerSaved) (h11 : z 11 = y 11) (h13 : z 13 = y 13) :
@@ -906,7 +906,7 @@ theorem K960.step {m : Nat} {f : Nat → BitVec 64} {ν : Mem} {os : OS} {y z : 
   (K y' (hz.trans hy') (e11.trans h11) (e13.trans h13)).mono (Nat.le_succ m)
 
 theorem K960.go {n : Nat} {f : Nat → BitVec 64} {ν : Mem} {os : OS} {y : Nat → BitVec 64}
-    (K : K960 n f ν os y) {pc : Addr} (hpc : pc = 0x4000d960#64) (y' : Nat → BitVec 64)
+    (K : K960 n f ν os y) {pc : Addr} (hpc : pc = &strtod+0x208#64) (y' : Nat → BitVec 64)
     (hy' : Clobbers y y' callerSaved) (e11 : y' 11 = y 11) (e13 : y' 13 = y 13) :
     Wp n ⟨pc, y', f, ν, os⟩ := hpc ▸ K y' hy' e11 e13
 
@@ -915,7 +915,7 @@ set_option maxHeartbeats 2000000 in
 theorem sd_exp_loop (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List Byte) :
     ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (j : Nat) (y : Nat → BitVec 64) (ν : Mem), ν.cstring (x₀ 10) str →
       j < str.length → y 10 = x₀ 10 + BitVec.ofNat 64 j → y 17 = 9#64 → K960 n f ν os y →
-      Wp n ⟨0x4000d928#64, y, f, ν, os⟩
+      Wp n ⟨&strtod+0x1d0#64, y, f, ν, os⟩
   | 0, _, _, _, _, _, _, _, _, _ => Wp.zero _
   | m + 1, C, j, y, ν, hs, hj, h10, h17, K => by
     have C' := C.mono (Nat.le_succ m)
@@ -944,7 +944,7 @@ theorem sd_exp_first (C : SdCtx n x₀ f μ₀ os str) (j : Nat) (y : Nat → Bi
     (hs : ν.cstring (x₀ 10) str) (hj : j ≤ str.length) (h10 : y 10 = x₀ 10 + BitVec.ofNat 64 j)
     (d : Cell) (hd : ν (x₀ 10 + BitVec.ofNat 64 j) = some d) (hd0 : d.val = 0 ↔ j = str.length)
     (h14 : y 14 = BitVec.setWidth 64 d.val) (hy0 : y 0 = 0) (K : K960 n f ν os y) :
-    Wp n ⟨0x4000d908#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0x1b0#64, y, f, ν, os⟩ := by
   wp_step; wp_step; wp_step; wp_step
   pc_cases
   · exact K _ (by sd_clob) (by reg_simp) (by reg_simp)
@@ -959,7 +959,7 @@ theorem sd_exp (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 6
     (h11 : y 11 = x₀ 11) (hi : i ≤ str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i)
     (c : Cell) (hc : ν (x₀ 10 + BitVec.ofNat 64 i) = some c) (hc0 : c.val = 0 ↔ i = str.length)
     (h12 : y 12 = BitVec.setWidth 64 c.val) (K : K960 n f ν os y) :
-    Wp n ⟨0x4000d8e0#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0x188#64, y, f, ν, os⟩ := by
   have hs := P.cstr C
   wp_step
   pc_cases
@@ -1030,8 +1030,8 @@ theorem SdD.next {i nd : Nat} {y z : Nat → BitVec 64} {ν : Mem} (D : SdD x₀
 theorem sd_dot (C : SdCtx n x₀ f μ₀ os str) (i nd : Nat) (y : Nat → BitVec 64) (ν : Mem)
     (D : SdD x₀ μ₀ str i nd y ν)
     (IH : ∀ y', Clobbers y y' callerSaved → y' 15 = y 15 + 1#64 → y' 11 = y 11 → y' 28 = y 28 → y' 30 = y 30 →
-      y' 7 = y 7 → y' 5 = y 5 → y' 13 = y 13 → Wp n ⟨0x4000d85c#64, y', f, ν, os⟩) :
-    Wp n ⟨0x4000d864#64, y, f, ν, os⟩ := by
+      y' 7 = y 7 → y' 5 = y 5 → y' 13 = y 13 → Wp n ⟨&strtod+0x104#64, y', f, ν, os⟩) :
+    Wp n ⟨&strtod+0x10c#64, y, f, ν, os⟩ := by
   have hy0 := D.P.x0 C
   wp_step
   pc_cases
@@ -1059,8 +1059,8 @@ theorem DigOk.storeAt {ν : Mem} (h : DigOk ν) {nd : Nat} (h0 : 0 < nd) (h1 : n
 theorem sd_body (C : SdCtx n x₀ f μ₀ os str) (i nd : Nat) (y : Nat → BitVec 64) (ν : Mem)
     (D : SdD x₀ μ₀ str i nd y ν) (c : Cell) (hc : ν (x₀ 10 + BitVec.ofNat 64 i) = some c)
     (hc0 : c.val = 0 ↔ i = str.length) (h12 : y 12 = BitVec.setWidth 64 c.val)
-    (IH : ∀ y' ν' nd', SdD x₀ μ₀ str (i + 1) nd' y' ν' → Wp n ⟨0x4000d85c#64, y', f, ν', os⟩) :
-    Wp n ⟨0x4000d838#64, y, f, ν, os⟩ := by
+    (IH : ∀ y' ν' nd', SdD x₀ μ₀ str (i + 1) nd' y' ν' → Wp n ⟨&strtod+0x104#64, y', f, ν', os⟩) :
+    Wp n ⟨&strtod+0xe0#64, y, f, ν, os⟩ := by
   have hy0 := D.P.x0 C
   wp_step; wp_step; wp_step
   pc_cases
@@ -1085,7 +1085,7 @@ theorem sd_body (C : SdCtx n x₀ f μ₀ os str) (i nd : Nat) (y : Nat → BitV
       · omega
       · exfalso; apply hpc; rw [D.h13, D.h7, show nd = 800 by have := D.hnd; omega]; simp
     have hsp' := C.sp; unfold SpOk at hsp'
-    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+    rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
     have hD' := C.D.keep D.P.K; unfold dataLo dataLen at hD'
     have hw := (RW.access hD' (b := digAddr + BitVec.ofNat 64 nd) (m := 1) (by bv_omega) (by bv_omega) (by decide)
         (by bvo))
@@ -1145,7 +1145,7 @@ theorem SdD.regs {i nd : Nat} {y z : Nat → BitVec 64} {ν : Mem} (D : SdD x₀
 /-- The decimal mantissa loop head `d85c`. -/
 theorem sd_dec_loop (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List Byte) :
     ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (i nd : Nat) (y : Nat → BitVec 64) (ν : Mem), SdD x₀ μ₀ str i nd y ν →
-      Wp n ⟨0x4000d85c#64, y, f, ν, os⟩
+      Wp n ⟨&strtod+0x104#64, y, f, ν, os⟩
   | 0, _, _, _, _, _, _ => Wp.zero _
   | m + 1, C, i, nd, y, ν, D => by
     have C' := C.mono (Nat.le_succ m)
@@ -1169,7 +1169,7 @@ theorem sd_dec_loop (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : 
 /-- `d808`: start of the decimal mantissa, `a5` at index `i`. -/
 theorem sd_d808 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
     (h11 : y 11 = x₀ 11) (hi : i ≤ str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i) :
-    Wp n ⟨0x4000d808#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0xb0#64, y, f, ν, os⟩ := by
   have hy0 := P.x0 C
   obtain ⟨c, hc, hc0, hpre⟩ := P.rd C hi h15
   wp_step
@@ -1193,16 +1193,16 @@ theorem sd_d808 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 
 
 theorem inf_nz : ∀ k < 8, postText.getD (2884 + k) 0 ≠ 0 := by decide +kernel
 
-/-- Byte `k` of the `"Infinity"` literal at `0x4000ebb8`. -/
+/-- Byte `k` of the `"Infinity"` literal at `&"Infinity"`. -/
 theorem inf_cell {μ : Mem} (hs : textSegment.loaded μ) (k : Nat) (hk : k < 8) :
-    ∃ b : Byte, μ (0x4000ebb8#64 + BitVec.ofNat 64 k) = some ⟨⟨true, false, true⟩, b⟩ ∧ b ≠ 0 ∧
-      (DataAddr (0x4000ebb8#64 + BitVec.ofNat 64 k) 1 ∧ (∃ v, μ.load (0x4000ebb8#64 + BitVec.ofNat 64 k) 1 = some v) ∧
-        μ.readable (0x4000ebb8#64 + BitVec.ofNat 64 k) 1) := by
+    ∃ b : Byte, μ (&"Infinity"#64 + BitVec.ofNat 64 k) = some ⟨⟨true, false, true⟩, b⟩ ∧ b ≠ 0 ∧
+      (DataAddr (&"Infinity"#64 + BitVec.ofNat 64 k) 1 ∧ (∃ v, μ.load (&"Infinity"#64 + BitVec.ofNat 64 k) 1 = some v) ∧
+        μ.readable (&"Infinity"#64 + BitVec.ofNat 64 k) 1) := by
   have hb := rodata_byte hs (2884 + k) (by omega)
-  have ha : 0x4000e074#64 + BitVec.ofNat 64 (2884 + k) = 0x4000ebb8#64 + BitVec.ofNat 64 k := by
+  have ha : &_etext#64 + BitVec.ofNat 64 (2884 + k) = &"Infinity"#64 + BitVec.ofNat 64 k := by
     apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   rw [ha] at hb
-  have hat : (0x4000ebb8#64 + BitVec.ofNat 64 k).toNat = 0x4000ebb8 + k := by
+  have hat : (&"Infinity"#64 + BitVec.ofNat 64 k).toNat = &"Infinity" + k := by
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   refine ⟨_, hb, inf_nz k hk, by unfold DataAddr; bvo, load_one_some hb, by rw [hat]; omega,
     fun i hi => ?_⟩
@@ -1211,8 +1211,8 @@ theorem inf_cell {μ : Mem} (hs : textSegment.loaded μ) (k : Nat) (hk : k < 8) 
 
 /-- `d7c8`: `"Infinity"` matched. -/
 theorem sd_d7c8 (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
-    (h11 : y 11 = x₀ 11) : Wp n ⟨0x4000d7c8#64, y, f, ν, os⟩ := by
-  have tail : ∀ y' ν', SdSt x₀ μ₀ sdL1 y' ν' → Wp n ⟨0x4000d7d4#64, y', f, ν', os⟩ := fun y' ν' P' => by
+    (h11 : y 11 = x₀ 11) : Wp n ⟨&strtod+0x70#64, y, f, ν, os⟩ := by
+  have tail : ∀ y' ν', SdSt x₀ μ₀ sdL1 y' ν' → Wp n ⟨&strtod+0x7c#64, y', f, ν', os⟩ := fun y' ν' P' => by
     wp_step; wp_step; wp_step; wp_step; wp_step
     exact sd_md C _ _ (P'.regs (by sd_clob) (by reg_simp))
   wp_step
@@ -1230,7 +1230,7 @@ theorem sd_d7c8 (C : SdCtx n x₀ f μ₀ os str) (y : Nat → BitVec 64) (ν : 
 /-- `db0c`: `s[i] = '0'`; check for a hex prefix. -/
 theorem sd_db0c (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
     (h11 : y 11 = x₀ 11) (hlt : i < str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i) :
-    Wp n ⟨0x4000db0c#64, y, f, ν, os⟩ := by
+    Wp n ⟨&strtod+0x3b4#64, y, f, ν, os⟩ := by
   have hy0 := P.x0 C
   have hs := P.cstr C
   obtain ⟨d, hd, hd0, hpre⟩ := rdc C hs (j := i + 1) hlt rfl
@@ -1268,7 +1268,7 @@ theorem sd_db0c (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 
 theorem sd_d800 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
     (h11 : y 11 = x₀ 11) (hi : i ≤ str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i)
     (c : Cell) (hc : ν (x₀ 10 + BitVec.ofNat 64 i) = some c) (hc0 : c.val = 0 ↔ i = str.length)
-    (h13 : y 13 = BitVec.setWidth 64 c.val) : Wp n ⟨0x4000d800#64, y, f, ν, os⟩ := by
+    (h13 : y 13 = BitVec.setWidth 64 c.val) : Wp n ⟨&strtod+0xa8#64, y, f, ν, os⟩ := by
   wp_step; wp_step
   pc_cases
   · have hc1 : c.val ≠ 0 := fun h0 => by rw [h13, h0, P.x0 C] at hpc; exact absurd hpc (by decide)
@@ -1280,9 +1280,9 @@ theorem sd_d800 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 
 theorem sd_inf (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List Byte) :
     ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (i k : Nat) (y : Nat → BitVec 64) (ν : Mem), SdSt x₀ μ₀ sdL1 y ν →
       y 11 = x₀ 11 → k < 8 → i + k ≤ str.length → y 15 = x₀ 10 + BitVec.ofNat 64 i →
-      y 12 = x₀ 10 + BitVec.ofNat 64 (i + k) → y 14 = 0x4000ebb8#64 + BitVec.ofNat 64 k → y 6 = 0x4000ebc0#64 →
+      y 12 = x₀ 10 + BitVec.ofNat 64 (i + k) → y 14 = &"Infinity"#64 + BitVec.ofNat 64 k → y 6 = &"Infinity"+0x8#64 →
       ∀ c : Cell, ν (x₀ 10 + BitVec.ofNat 64 i) = some c → (c.val = 0 ↔ i = str.length) →
-      y 13 = BitVec.setWidth 64 c.val → Wp n ⟨0x4000d7b0#64, y, f, ν, os⟩
+      y 13 = BitVec.setWidth 64 c.val → Wp n ⟨&strtod+0x58#64, y, f, ν, os⟩
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => Wp.zero _
   | m + 1, C, i, k, y, ν, P, h11, hk, hik, h15, h12, h14, h6, c, hc, hc0, h13 => by
     have C' := C.mono (Nat.le_succ m)
@@ -1318,7 +1318,7 @@ theorem sd_inf (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List 
 theorem sd_d7a0 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
     (h11 : y 11 = x₀ 11) (hi : i ≤ str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i)
     (c : Cell) (hc : ν (x₀ 10 + BitVec.ofNat 64 i) = some c) (hc0 : c.val = 0 ↔ i = str.length)
-    (h13 : y 13 = BitVec.setWidth 64 c.val) : Wp n ⟨0x4000d7a0#64, y, f, ν, os⟩ := by
+    (h13 : y 13 = BitVec.setWidth 64 c.val) : Wp n ⟨&strtod+0x48#64, y, f, ν, os⟩ := by
   wp_step; wp_step; wp_step; wp_step
   exact sd_inf x₀ f μ₀ os str n C i 0 _ ν (P.regs (by sd_clob) (by reg_simp)) (by reg_simp; exact h11) (by decide)
     (by omega) (by reg_simp; exact h15) (by reg_simp; exact h15) (by reg_simp; exact (BitVec.add_zero _).symm) (by reg_simp) c hc hc0
@@ -1328,7 +1328,7 @@ theorem sd_d7a0 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 
 theorem sd_d780 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 64) (ν : Mem) (P : SdSt x₀ μ₀ sdL1 y ν)
     (h11 : y 11 = x₀ 11) (hi : i ≤ str.length) (h15 : y 15 = x₀ 10 + BitVec.ofNat 64 i)
     (c : Cell) (hc : ν (x₀ 10 + BitVec.ofNat 64 i) = some c) (hc0 : c.val = 0 ↔ i = str.length)
-    (h13 : y 13 = BitVec.setWidth 64 c.val) : Wp n ⟨0x4000d780#64, y, f, ν, os⟩ := by
+    (h13 : y 13 = BitVec.setWidth 64 c.val) : Wp n ⟨&strtod+0x28#64, y, f, ν, os⟩ := by
   have hy0 := P.x0 C
   wp_step; wp_step; wp_step; wp_step
   pc_cases
@@ -1349,13 +1349,13 @@ theorem sd_d780 (C : SdCtx n x₀ f μ₀ os str) (i : Nat) (y : Nat → BitVec 
 theorem sd_ws (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List Byte) :
     ∀ n, SdCtx n x₀ f μ₀ os str → ∀ (i : Nat) (y : Nat → BitVec 64) (ν : Mem), SdSt x₀ μ₀ sdL1 y ν →
       y 11 = x₀ 11 → i ≤ str.length → y 15 = x₀ 10 + BitVec.ofNat 64 i → y 12 = 32#64 → y 16 = 4#64 →
-      Wp n ⟨0x4000d770#64, y, f, ν, os⟩
+      Wp n ⟨&strtod+0x18#64, y, f, ν, os⟩
   | 0, _, _, _, _, _, _, _, _, _, _ => Wp.zero _
   | m + 1, C, i, y, ν, P, h11, hi, h15, h12, h16 => by
     have C' := C.mono (Nat.le_succ m)
     obtain ⟨c, hc, hc0, hpre⟩ := P.rd C hi h15
     have back : c.val ≠ 0 → ∀ y', Clobbers y y' callerSaved → y' 11 = y 11 → y' 15 = y 15 + 1#64 →
-        y' 12 = y 12 → y' 16 = y 16 → Wp m ⟨0x4000d770#64, y', f, ν, os⟩ := fun hc1 y' hy' e11 e15 e12 e16 =>
+        y' 12 = y 12 → y' 16 = y 16 → Wp m ⟨&strtod+0x18#64, y', f, ν, os⟩ := fun hc1 y' hy' e11 e15 e12 e16 =>
       sd_ws x₀ f μ₀ os str m C' (i + 1) y' ν (P.regs (hy'.mono (by simp [callerSaved])) (hy' 2 (by decide)))
         (e11.trans h11) (Nat.lt_of_le_of_ne hi fun h => hc1 (hc0.2 h)) (by rw [e15, h15, add_ofNat_add_one])
         (e12.trans h12) (e16.trans h16)
@@ -1379,7 +1379,7 @@ theorem sd_ws (x₀ f : Nat → BitVec 64) (μ₀ : Mem) (os : OS) (str : List B
 /-- `strtod` is safe: it only touches its footprint and returns to its caller. -/
 theorem strtod_spec (C : SdCtx n x₀ f μ₀ os str) : Wp n ⟨strtodAddr, x₀, f, μ₀, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD := C.D; unfold dataLo dataLen at hD
   unfold strtodAddr
   wp_step

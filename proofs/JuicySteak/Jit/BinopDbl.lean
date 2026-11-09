@@ -112,7 +112,7 @@ theorem gb_cnan {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 12 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗ gbK x f os fp dq (cnS k i s) Φ -∗
-      WP (AExpr.run ⟨0x40006030#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x1a8#64, y, f⟩) {{ Φ }} := by
   have c2 : (cn2 i s).buf.length = s.buf.length + 2 ∧ (cn2 i s).stype = s.stype := by
     simp [cn2, exec_put]
   have c4 : (cn4 i s).buf.length = s.buf.length + 4 ∧ (cn4 i s).stype = s.stype := by
@@ -210,7 +210,7 @@ theorem gb_fadd {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 13 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗ gbK x f os fp dq (cnS k i (exec (put 0x2107053#32) i s).2) Φ -∗
-      WP (AExpr.run ⟨0x400062a4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x41c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -218,7 +218,7 @@ theorem gb_fadd {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_step Hc
   sl_regs y1 hy1
   have g1 : GbR x y1 k bop tgt := by subst hy1; gbr; exact h
-  iapply g_lift (Q := (exec (put 0x2107053#32) i s).2) (P := 0x400062b4#64) g1 $$ [] HW
+  iapply g_lift (Q := (exec (put 0x2107053#32) i s).2) (P := &gen_binop+0x42c#64) g1 $$ [] HW
   · iintro HW K
     iapply w_put (i := i) (s := s) (j := x 10) (w := 0x2107053#32) g1.r0 g1.r3 (by rw [g1.r2]; bv_omega) hpm hj
       (by subst hy1; simp [updX, h.r8]) (by subst hy1; simp [updX]; try rfl) (by subst hy1; simp [updX]; try rfl) rfl
@@ -236,7 +236,7 @@ theorem gb_fsub {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 13 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗ gbK x f os fp dq (cnS k i (exec (put 0xa107053#32) i s).2) Φ -∗
-      WP (AExpr.run ⟨0x40006020#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x198#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -244,7 +244,7 @@ theorem gb_fsub {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_step Hc
   sl_regs y1 hy1
   have g1 : GbR x y1 k bop tgt := by subst hy1; gbr; exact h
-  iapply g_lift (Q := (exec (put 0xa107053#32) i s).2) (P := 0x40006030#64) g1 $$ [] HW
+  iapply g_lift (Q := (exec (put 0xa107053#32) i s).2) (P := &gen_binop+0x1a8#64) g1 $$ [] HW
   · iintro HW K
     iapply w_put (i := i) (s := s) (j := x 10) (w := 0xa107053#32) g1.r0 g1.r3 (by rw [g1.r2]; bv_omega) hpm hj
       (by subst hy1; simp [updX, h.r8]) (by subst hy1; simp [updX]; try rfl) (by subst hy1; simp [updX]; try rfl) rfl
@@ -261,7 +261,7 @@ theorem gb_fmul {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 13 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗ gbK x f os fp dq (cnS k i (exec (put 0x12107053#32) i s).2) Φ -∗
-      WP (AExpr.run ⟨0x40006290#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x408#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -269,7 +269,7 @@ theorem gb_fmul {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_step Hc
   sl_regs y1 hy1
   have g1 : GbR x y1 k bop tgt := by subst hy1; gbr; exact h
-  iapply g_lift (Q := (exec (put 0x12107053#32) i s).2) (P := 0x400062a0#64) g1 $$ [] HW
+  iapply g_lift (Q := (exec (put 0x12107053#32) i s).2) (P := &gen_binop+0x418#64) g1 $$ [] HW
   · iintro HW K
     iapply w_put (i := i) (s := s) (j := x 10) (w := 0x12107053#32) g1.r0 g1.r3 (by rw [g1.r2]; bv_omega) hpm hj
       (by subst hy1; simp [updX, h.r8]) (by subst hy1; simp [updX]; try rfl) (by subst hy1; simp [updX]; try rfl) rfl
@@ -287,7 +287,7 @@ theorem gb_fdiv {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 13 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗ gbK x f os fp dq (cnS k i (exec (put 0x1a107053#32) i s).2) Φ -∗
-      WP (AExpr.run ⟨0x400061dc#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x354#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -295,7 +295,7 @@ theorem gb_fdiv {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_step Hc
   sl_regs y1 hy1
   have g1 : GbR x y1 k bop tgt := by subst hy1; gbr; exact h
-  iapply g_lift (Q := (exec (put 0x1a107053#32) i s).2) (P := 0x400061ec#64) g1 $$ [] HW
+  iapply g_lift (Q := (exec (put 0x1a107053#32) i s).2) (P := &gen_binop+0x364#64) g1 $$ [] HW
   · iintro HW K
     iapply w_put (i := i) (s := s) (j := x 10) (w := 0x1a107053#32) g1.r0 g1.r3 (by rw [g1.r2]; bv_omega) hpm hj
       (by subst hy1; simp [updX, h.r8]) (by subst hy1; simp [updX]; try rfl) (by subst hy1; simp [updX]; try rfl) rfl
@@ -314,7 +314,7 @@ theorem gb_fbr {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hl : s.buf.length + 2 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (jumpToPcUnless f3 13 0 tgt) i s).2 Φ -∗
-      WP (AExpr.run ⟨0x400065f0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x768#64, y, f⟩) {{ Φ }} := by
   rw [exec_jtpU]
   iintro #Hc #HR #HΦ HW Fr K
   sl_step Hc
@@ -357,14 +357,14 @@ theorem gb_fcmp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       gbK x f os fp dq (if bop = -1 then
         (exec (storeStack 13 (k : Int) 3) i (exec (put 0x136e6b3#32) i (exec (put w) i s).2).2).2 else
         (exec (jumpToPcUnless (if bop = 35 then 0 else 1) 13 0 tgt) i (exec (put w) i s).2).2) Φ -∗
-      WP (AExpr.run ⟨0x40006630#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x7a8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs y1 hy1
   have g1 : GbR x y1 k bop tgt := by subst hy1; gbr; exact h
-  iapply g_lift (Q := (exec (put w) i s).2) (P := 0x4000663c#64) g1 $$ [] HW
+  iapply g_lift (Q := (exec (put w) i s).2) (P := &gen_binop+0x7b4#64) g1 $$ [] HW
   · iintro HW K
     iapply w_put (i := i) (s := s) (j := x 10) (w := w) g1.r0 g1.r3 (by rw [g1.r2]; bv_omega) hpm hj
       (by subst hy1; simp [updX, h.r8]) (by subst hy1; simpa [updX] using h11) (by subst hy1; simp [updX]; try rfl)
@@ -406,7 +406,7 @@ theorem gb_fne {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
         (exec (storeStack 13 (k : Int) 3) i (exec (put 0x136e6b3#32) i (exec (put 0x16c693#32) i
           (exec (put 0xa21026d3#32) i s).2).2).2).2 else
         (exec (jumpToPcUnless (if bop = 35 then 1 else 0) 13 0 tgt) i (exec (put 0xa21026d3#32) i s).2).2) Φ -∗
-      WP (AExpr.run ⟨0x400065d0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x748#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -414,7 +414,7 @@ theorem gb_fne {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   sl_step Hc
   sl_regs y1 hy1
   have g1 : GbR x y1 k bop tgt := by subst hy1; gbr; exact h
-  iapply g_lift (Q := (exec (put 0xa21026d3#32) i s).2) (P := 0x400065e0#64) g1 $$ [] HW
+  iapply g_lift (Q := (exec (put 0xa21026d3#32) i s).2) (P := &gen_binop+0x758#64) g1 $$ [] HW
   · iintro HW K
     iapply w_put (i := i) (s := s) (j := x 10) (w := 0xa21026d3#32) g1.r0 g1.r3 (by rw [g1.r2]; bv_omega) hpm hj
       (by subst hy1; simp [updX, h.r8]) (by subst hy1; simp [updX]; try rfl) (by subst hy1; simp [updX]; try rfl)
@@ -461,7 +461,7 @@ theorem gb_fdisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (dblTail op br k) i s).2 Φ -∗
-      WP (AExpr.run ⟨0x40006004#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x17c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   have hop' : op < 256 := by omega
   sl_step Hc
@@ -630,7 +630,7 @@ theorem gb_dbl {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (dblTail op br k) i (dblS k i s)).2 Φ -∗
-      WP (AExpr.run ⟨0x40005fe4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x15c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   obtain ⟨a1, a2, a3⟩ := ld_facts 0 k i s (by omega) hnl
   generalize hS1 : (exec (loadDouble 0 (k : Int)) i s).2 = S1 at a1 a2 a3
@@ -641,7 +641,7 @@ theorem gb_dbl {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y1 hy1
   have g1 : GbR x y1 k bop tgt := by subst hy1; gbr; exact h
-  iapply g_lift (Q := S1) (P := 0x40005ff4#64) g1 $$ [] HW
+  iapply g_lift (Q := S1) (P := &gen_binop+0x16c#64) g1 $$ [] HW
   · iintro HW K
     rw [← hS1]
     iapply w_ldbl (i := i) (s := s) (j := x 10) (fr := 0) (k := k) g1.r0 g1.r3 (by rw [g1.r2]; bv_omega) hpm
@@ -652,7 +652,7 @@ theorem gb_dbl {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iterate 4 sl_step Hc
   sl_regs y3 hy3
   have g3 : GbR x y3 k bop tgt := by subst hy3; gbr; exact g2
-  iapply g_lift (Q := (exec (loadDouble 1 ((k + 1 : Nat) : Int)) i S1).2) (P := 0x40006004#64) g3 $$ [] HW
+  iapply g_lift (Q := (exec (loadDouble 1 ((k + 1 : Nat) : Int)) i S1).2) (P := &gen_binop+0x17c#64) g3 $$ [] HW
   · iintro HW K
     iapply w_ldbl (i := i) (s := S1) (j := x 10) (fr := 1) (k := k + 1) g3.r0 g3.r3 (by rw [g3.r2]; bv_omega)
       hpm hj hfp (by subst hy3; simp [updX, g2.r8]) (by subst hy3; simp [updX, g2.r0]; try rfl)

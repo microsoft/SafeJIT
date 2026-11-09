@@ -17,9 +17,9 @@ def binS : List (List Byte) := ["?", "||", "&&", "|", "^", "&", "==", "!=", "===
   ">", ">=", "<<", ">>", ">>>", "+", "-", "*", "/", "%"].map cMsg
 
 /-- Their string pointers (the last one is the terminating `NULL`). -/
-def binPL : List Nat := [0x4000e2d0, 0x4000e4a0, 0x4000e4a8, 0x4000e4b0, 0x4000e4b8, 0x4000e4c0,
-  0x4000e4c8, 0x4000e4d0, 0x4000e4d8, 0x4000e4e0, 0x4000e4e8, 0x4000e4f0, 0x4000e4f8, 0x4000e500,
-  0x4000e508, 0x4000e510, 0x4000e518, 0x4000e2e8, 0x4000e2f0, 0x4000e520, 0x4000e528, 0x4000e530, 0]
+def binPL : List Nat := [&"?", &"||", &"&&", &"|", &"^", &"&",
+  &"==", &"!=", &"===", &"!==", &"<", &"<=", &">", &">=",
+  &"<<", &">>", &">>>", &"+", &"-", &"*", &"/", &"%", 0]
 
 /-- Their precedences. -/
 def binPr : List Nat := [2, 3, 4, 5, 6, 7, 8, 8, 8, 8, 9, 9, 9, 9, 10, 10, 10, 11, 11, 12, 12, 12]
@@ -48,12 +48,12 @@ theorem bin_op_img : ∀ i < 22, (postText.drop (6216 + 16 * i)).take 4 =
   decide +kernel
 
 omit G HG in
-theorem bin_str_img : ∀ i < 22, (postText.drop (binPL.getD i 0 - 0x4000e074)).take ((bin i).length + 1) =
+theorem bin_str_img : ∀ i < 22, (postText.drop (binPL.getD i 0 - &_etext)).take ((bin i).length + 1) =
     bin i ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem bin_facts : ∀ i < 22, 0x4000e074 ≤ binPL.getD i 0 ∧ binPL.getD i 0 - 0x4000e074 ≤ 18560 ∧
+theorem bin_facts : ∀ i < 22, &_etext ≤ binPL.getD i 0 ∧ binPL.getD i 0 - &_etext ≤ 18560 ∧
     0 ∉ bin i ∧ binPL.getD i 0 < 2 ^ 64 ∧ binP i ≠ 0 ∧ 2 ≤ bprec i ∧ bprec i ≤ 12 ∧
     (bprec i = 2 ↔ i = 0) ∧ (bprec i = 3 ↔ i = 1) ∧ (bprec i = 4 ↔ i = 2) ∧
     (5 ≤ bprec i → 8 ≤ bop i ∧ bop i ≤ 26) := by
@@ -63,14 +63,14 @@ omit G HG in
 theorem binP_22 : binP 22 = 0 := rfl
 
 omit G HG in
-theorem binP_0 : binP 0 = 0x4000e2d0#64 := rfl
+theorem binP_0 : binP 0 = &"?"#64 := rfl
 
 /-- The assignment operators, in the order of the table `assignops` at `4000f7e0`. -/
 def asgS : List (List Byte) := ["=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=",
   ">>>="].map cMsg
 
-def asgPL : List Nat := [0x4000e2c8, 0x4000e450, 0x4000e458, 0x4000e460, 0x4000e468, 0x4000e470,
-  0x4000e478, 0x4000e480, 0x4000e488, 0x4000e490, 0x4000e498, 0x4000e090, 0]
+def asgPL : List Nat := [&"=", &"+=", &"-=", &"*=", &"/=", &"%=",
+  &"&=", &"|=", &"^=", &"<<=", &">>=", &">>>=", 0]
 
 def asgOpL : List Int := [-1, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 
@@ -88,12 +88,12 @@ theorem asg_op_img : ∀ i < 12, (postText.drop (6004 + 16 * i)).take 4 =
   decide +kernel
 
 omit G HG in
-theorem asg_str_img : ∀ i < 12, (postText.drop (asgPL.getD i 0 - 0x4000e074)).take ((asg i).length + 1) =
+theorem asg_str_img : ∀ i < 12, (postText.drop (asgPL.getD i 0 - &_etext)).take ((asg i).length + 1) =
     asg i ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem asg_facts : ∀ i < 12, 0x4000e074 ≤ asgPL.getD i 0 ∧ asgPL.getD i 0 - 0x4000e074 ≤ 18560 ∧
+theorem asg_facts : ∀ i < 12, &_etext ≤ asgPL.getD i 0 ∧ asgPL.getD i 0 - &_etext ≤ 18560 ∧
     0 ∉ asg i ∧ asgPL.getD i 0 < 2 ^ 64 ∧ asgP i ≠ 0 ∧ (aop i = -1 ∨ (8 ≤ aop i ∧ aop i ≤ 18)) := by
   decide +kernel
 
@@ -101,39 +101,39 @@ omit G HG in
 theorem asgP_12 : asgP 12 = 0 := rfl
 
 omit G HG in
-theorem asgP_0 : asgP 0 = 0x4000e2c8#64 := rfl
+theorem asgP_0 : asgP 0 = &"="#64 := rfl
 
 omit HG in
 theorem bin_tbl {pm : Perm} (i : Nat) (hi : i < 23) :
-    roImg pm ⊢ ptsN (0x4000f8b0#64 + BitVec.ofNat 64 (16 * i)) .discard pm 8 (binP i) := by
+    roImg pm ⊢ ptsN (&binops#64 + BitVec.ofNat 64 (16 * i)) .discard pm 8 (binP i) := by
   refine (roImg_bytes (6204 + 16 * i) (bytesOf 8 (binP i)) (by rw [bytesOf_length]; exact bin_tbl_img i hi) (by omega)).trans ?_
-  rw [ptsN_eq_bytes, show (0x4000e074#64 + BitVec.ofNat 64 (6204 + 16 * i)) =
-    0x4000f8b0#64 + BitVec.ofNat 64 (16 * i) by
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6204 + 16 * i)) =
+    &binops#64 + BitVec.ofNat 64 (16 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
 omit HG in
 theorem bin_pr {pm : Perm} (i : Nat) (hi : i < 22) :
-    roImg pm ⊢ ptsN (0x4000f8b8#64 + BitVec.ofNat 64 (16 * i)) .discard pm 4 (BitVec.ofNat 32 (bprec i)) := by
+    roImg pm ⊢ ptsN (&binops+0x8#64 + BitVec.ofNat 64 (16 * i)) .discard pm 4 (BitVec.ofNat 32 (bprec i)) := by
   refine (roImg_bytes (6212 + 16 * i) (bytesOf 4 (BitVec.ofNat 32 (bprec i)))
     (by rw [bytesOf_length]; exact bin_pr_img i hi) (by omega)).trans ?_
-  rw [ptsN_eq_bytes, show (0x4000e074#64 + BitVec.ofNat 64 (6212 + 16 * i)) =
-    0x4000f8b8#64 + BitVec.ofNat 64 (16 * i) by
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6212 + 16 * i)) =
+    &binops+0x8#64 + BitVec.ofNat 64 (16 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
 omit HG in
 theorem bin_op {pm : Perm} (i : Nat) (hi : i < 22) :
-    roImg pm ⊢ ptsN (0x4000f8bc#64 + BitVec.ofNat 64 (16 * i)) .discard pm 4 (BitVec.ofInt 32 (bop i)) := by
+    roImg pm ⊢ ptsN (&binops+0xc#64 + BitVec.ofNat 64 (16 * i)) .discard pm 4 (BitVec.ofInt 32 (bop i)) := by
   refine (roImg_bytes (6216 + 16 * i) (bytesOf 4 (BitVec.ofInt 32 (bop i)))
     (by rw [bytesOf_length]; exact bin_op_img i hi) (by omega)).trans ?_
-  rw [ptsN_eq_bytes, show (0x4000e074#64 + BitVec.ofNat 64 (6216 + 16 * i)) =
-    0x4000f8bc#64 + BitVec.ofNat 64 (16 * i) by
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6216 + 16 * i)) =
+    &binops+0xc#64 + BitVec.ofNat 64 (16 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
 omit HG in
 theorem bin_str {pm : Perm} (i : Nat) (hi : i < 22) :
     roImg pm ⊢ cstrQ (binP i) .discard pm (bin i) := by
   obtain ⟨h1, h2, h3, h5, -⟩ := bin_facts i hi
-  have ha : (0x4000e074#64 + BitVec.ofNat 64 (binPL.getD i 0 - 0x4000e074)) = binP i := by
+  have ha : (&_etext#64 + BitVec.ofNat 64 (binPL.getD i 0 - &_etext)) = binP i := by
     unfold binP; rw [← BitVec.ofNat_add, Nat.add_sub_cancel' h1]
   refine (roImg_str _ _ (bin_str_img i hi) h2).trans ?_
   rw [ha]; unfold cstrQ; generalize bin i = s at h3
@@ -142,26 +142,26 @@ theorem bin_str {pm : Perm} (i : Nat) (hi : i < 22) :
 
 omit HG in
 theorem asg_tbl {pm : Perm} (i : Nat) (hi : i < 13) :
-    roImg pm ⊢ ptsN (0x4000f7e0#64 + BitVec.ofNat 64 (16 * i)) .discard pm 8 (asgP i) := by
+    roImg pm ⊢ ptsN (&assignops#64 + BitVec.ofNat 64 (16 * i)) .discard pm 8 (asgP i) := by
   refine (roImg_bytes (5996 + 16 * i) (bytesOf 8 (asgP i)) (by rw [bytesOf_length]; exact asg_tbl_img i hi) (by omega)).trans ?_
-  rw [ptsN_eq_bytes, show (0x4000e074#64 + BitVec.ofNat 64 (5996 + 16 * i)) =
-    0x4000f7e0#64 + BitVec.ofNat 64 (16 * i) by
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (5996 + 16 * i)) =
+    &assignops#64 + BitVec.ofNat 64 (16 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
 omit HG in
 theorem asg_op {pm : Perm} (i : Nat) (hi : i < 12) :
-    roImg pm ⊢ ptsN (0x4000f7e8#64 + BitVec.ofNat 64 (16 * i)) .discard pm 4 (BitVec.ofInt 32 (aop i)) := by
+    roImg pm ⊢ ptsN (&assignops+0x8#64 + BitVec.ofNat 64 (16 * i)) .discard pm 4 (BitVec.ofInt 32 (aop i)) := by
   refine (roImg_bytes (6004 + 16 * i) (bytesOf 4 (BitVec.ofInt 32 (aop i)))
     (by rw [bytesOf_length]; exact asg_op_img i hi) (by omega)).trans ?_
-  rw [ptsN_eq_bytes, show (0x4000e074#64 + BitVec.ofNat 64 (6004 + 16 * i)) =
-    0x4000f7e8#64 + BitVec.ofNat 64 (16 * i) by
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6004 + 16 * i)) =
+    &assignops+0x8#64 + BitVec.ofNat 64 (16 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
 omit HG in
 theorem asg_str {pm : Perm} (i : Nat) (hi : i < 12) :
     roImg pm ⊢ cstrQ (asgP i) .discard pm (asg i) := by
   obtain ⟨h1, h2, h3, h5, -⟩ := asg_facts i hi
-  have ha : (0x4000e074#64 + BitVec.ofNat 64 (asgPL.getD i 0 - 0x4000e074)) = asgP i := by
+  have ha : (&_etext#64 + BitVec.ofNat 64 (asgPL.getD i 0 - &_etext)) = asgP i := by
     unfold asgP; rw [← BitVec.ofNat_add, Nat.add_sub_cancel' h1]
   refine (roImg_str _ _ (asg_str_img i hi) h2).trans ?_
   rw [ha]; unfold cstrQ; generalize asg i = s at h3
@@ -354,14 +354,14 @@ abbrev piBd (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : L
 
 /-- The registers at the operator loop head `400022b0`. -/
 def PIL (x f v g : Nat → BitVec 64) (e e' : Em) (opn : List (Nat × Nat)) : Prop :=
-  PIR x v ∧ FKeep f g ∧ v 21 = 0x4000f5d8#64 ∧ v 23 = 0x4000e2d0#64 ∧ v 20 = 1#64 ∧ v 25 = 2#64 ∧
+  PIR x v ∧ FKeep f g ∧ v 21 = &puncts#64 ∧ v 23 = &"?"#64 ∧ v 20 = 1#64 ∧ v 25 = 2#64 ∧
     v 24 = 1000#64 ∧ ExprOk e e' opn 1
 
 /-- The operator loop head `400022b0` (the Löb hypothesis). -/
 abbrev piLH (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
     (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n : Nat) : IP :=
   iprop(∀ v g e', ⌜PIL x f v g e e' opn⌝ -∗ piBd x f Φ fa src bs s e opn ls n -∗
-    pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨0x400022b0#64, v, g⟩) {{ Φ }})
+    pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x19c#64, v, g⟩) {{ Φ }})
 
 section pi
 set_option linter.unusedSectionVars false
@@ -377,7 +377,7 @@ set_option maxHeartbeats 16000000 in
 theorem pi_ret {v g : Nat → BitVec 64} {e' : Em} (R : PIR x v) (hF : FKeep f g)
     (hok : ExprOk e e' opn 1) :
     ⊢ textCode -∗ piBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls -∗
-      WP (AExpr.run ⟨0x400022d4#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&parse_prec_inner+0x1c0#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2, h8⟩ := R
   iintro #Hc ⟨Hlo, ⟨H6, A0, A1, A2, A3, A4, S27, S26, S25, S24, S23, S22, S21, S20, S19, S18, S9, S8, S1⟩,
     HW, HG, HV, HN, K⟩ HP
@@ -426,7 +426,7 @@ set_option maxHeartbeats 4000000 in
 /-- `40002b64`: `syntax_error("nesting too deep")`, spilling `fs0` first. -/
 theorem pi_err64 {u g : Nat → BitVec 64} (h2 : u 2 = x 2 - 192) (hu0 : u 0 = 0) (hu3 : u 3 = gpAddr) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ piLo x n -∗ rtWorld -∗ (∃ a, sv (x 2 - 120) a) -∗
-      WP (AExpr.run ⟨0x40002b64#64, u, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&parse_prec_inner+0xa50#64, u, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   iintro #HC #HΦ HV Hlo HW ⟨%a, S⟩
   ihave #HR := cCtx_rt $$ HC

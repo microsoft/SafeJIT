@@ -16,8 +16,8 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : JuicyGS]
 
 /-- The global pointer `gp` of the image. -/
-abbrev gpAddr : Addr := 0x4001ea68#64
-abbrev errnoAddr : Addr := 0x4001e320#64
+abbrev gpAddr : Addr := &vm_global_names+0x738#64
+abbrev errnoAddr : Addr := &errno#64
 
 /-- Ownership of `errno`. -/
 def errno : IP := iprop(∃ w : BitVec (8 * 4), ptsN errnoAddr (.own 1) rwPerm 4 w)
@@ -78,7 +78,7 @@ theorem mmap_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x 3
           ((v = -1 ∧ L = 0) ∨ (MmapOk v L ∧ L = pageUp (x 11).toNat))⌝ -∗
         bytesAt v (Perm.ofProt (x 12)) (List.replicate L 0) -∗ osIs os -∗ errno -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000de88#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&mmap#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hos He K
   sl_step Hc
   sl_ecall Hc as Hi htx
@@ -114,7 +114,7 @@ theorem munmap_spec (x f : Nat → BitVec 64) (os : OS) (p : Perm) (bs : List By
           ((x' 10 = -1 ∧ bs' = bs) ∨ (x' 10 = 0 ∧ bs' = []))⌝ -∗
         bytesAt (x 10) p bs' -∗ osIs os -∗ errno -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000debc#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&munmap#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hos He Hb K
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_ecall Hc as Hi htx
@@ -148,7 +148,7 @@ theorem mprotect_spec (x f : Nat → BitVec 64) (os : OS) (p : Perm) (bs : List 
           ((x' 10 = -1 ∧ p' = p) ∨ (x' 10 = 0 ∧ p' = Perm.ofProt (x 12)))⌝ -∗
         bytesAt (x 10) p' bs -∗ osIs os -∗ errno -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000df04#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&mprotect#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hos He Hb K
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_ecall Hc as Hi htx
@@ -180,7 +180,7 @@ theorem clock_gettime_spec (x f : Nat → BitVec 64) (os : OS) (p : Perm) (w : B
       (∀ w' x', ⌜Clobbers x x' [10, 12, 13, 14, 15, 17] ∧ (x' 10 = -1 ∨ x' 10 = 0)⌝ -∗
         ptsN (x 11) (.own 1) p 16 w' -∗ osIs os -∗ errno -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000df48#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&clock_gettime#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hos He Hb K
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_ecall Hc as Hi htx
@@ -202,7 +202,7 @@ theorem flush_icache_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (h
     ⊢ textCode -∗ osIs os -∗ errno -∗
       (∀ x', ⌜Clobbers x x' [10, 13, 14, 15, 17] ∧ (x' 10 = -1 ∨ x' 10 = 0)⌝ -∗
         osIs os -∗ errno -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000df90#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__riscv_flush_icache#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hos He K
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_ecall Hc as Hi htx
@@ -222,7 +222,7 @@ theorem flush_icache_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (h
 /-! ## `syscall` and `__syscall_ret`
 
 `syscall(n, a, …)` shifts its arguments into place and executes its `ecall`
-(at `0x4000de54`, followed by `ret`); the caller applies the rule of `Sep.Sys`
+(at `&__syscall+0x1c`, followed by `ret`); the caller applies the rule of `Sep.Sys`
 for its syscall there.
 -/
 
@@ -232,8 +232,8 @@ def syscallRegs (x : Nat → BitVec 64) : Nat → BitVec 64 :=
     14 (x 15)) 15 (x 16)
 
 theorem syscall_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) :
-    ⊢ textCode -∗ WP (AExpr.run ⟨0x4000de54#64, syscallRegs x, f⟩) {{ Φ }} -∗
-      WP (AExpr.run ⟨0x4000de38#64, x, f⟩) {{ Φ }} := by
+    ⊢ textCode -∗ WP (AExpr.run ⟨&__syscall+0x1c#64, syscallRegs x, f⟩) {{ Φ }} -∗
+      WP (AExpr.run ⟨&__syscall#64, x, f⟩) {{ Φ }} := by
   iintro #Hc K
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   unfold syscallRegs
@@ -245,7 +245,7 @@ theorem syscall_ret_spec (x f : Nat → BitVec 64) (hx0 : x 0 = 0) (hgp : x 3 = 
     ⊢ textCode -∗ errno -∗
       (errno -∗ ∀ x', ⌜Clobbers x x' [10, 14, 15] ∧ x' 10 = sysRetVal (x 10)⌝ -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000de5c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__syscall_ret#64, x, f⟩) {{ Φ }} := by
   iintro #Hc He K
   sl_errno (x 10)
   · iapply K $$ He %_ []

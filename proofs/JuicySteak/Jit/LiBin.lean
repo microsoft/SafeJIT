@@ -163,7 +163,7 @@ def LISpec (k : Nat) : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byt
   ws.length + 2 + 3 * k < 2 ^ 28 →
   ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * liN k)) (liN k) -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) ws -∗
-    emK x f os (liN k) (2 + 3 * k) ws (LI rd (x 12).toInt) Φ -∗ WP (AExpr.run ⟨0x4000517c#64, x, f⟩) {{ Φ }}
+    emK x f os (liN k) (2 + 3 * k) ws (LI rd (x 12).toInt) Φ -∗ WP (AExpr.run ⟨&LI#64, x, f⟩) {{ Φ }}
 
 /-- `LI`'s loop at `400051e8`: strip the trailing zeros of the even `hi` into `shift`. -/
 theorem li_loop {f : Nat → BitVec 64} {Φ : Byte → IP} (h : Int) (s : Nat) : ∀ (y : Nat → BitVec 64),
@@ -171,8 +171,8 @@ theorem li_loop {f : Nat → BitVec 64} {Φ : Byte → IP} (h : Int) (s : Nat) :
     s < 64 → (stripEven h s).2 < 64 →
     ⊢ textCode -∗ (∀ y', ⌜(∀ k, k ≠ 12 → k ≠ 13 → k ≠ 14 → y' k = y k) ∧
         y' 12 = BitVec.ofInt 64 (stripEven h s).1 ∧ y' 14 = BitVec.ofNat 64 (stripEven h s).2⌝ -∗
-        WP (AExpr.run ⟨0x400051f8#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400051e8#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&LI+0x7c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&LI+0x6c#64, y, f⟩) {{ Φ }} := by
   induction h, s using stripEven.induct with
   | case1 h s hh ih =>
     intro y hy0 h12 h14 _ _ hh1 hh2 hs hs'
@@ -243,7 +243,7 @@ theorem li_ret {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {N c : N
     (hm : Emits m L) (hc : L.length ≤ c) :
     ⊢ textCode -∗ slots (x 2 - BitVec.ofNat 64 (8 * (N + 6))) N -∗ liFrame x w4 -∗ osIs os -∗
       stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) (ws ++ L) -∗ emK x f os (N + 6) c ws m Φ -∗
-      WP (AExpr.run ⟨0x40005230#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&LI+0xb4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc Hs ⟨S0, S1, S2, S3, S4, S5⟩ Hos HS He HA HJ K
   sl_step Hc with S5
   all_goals try bv_omega
@@ -289,7 +289,7 @@ theorem li_tput {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hl : ws.length + L.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * (N + 6))) N -∗ liFrame x w4 -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) (ws ++ L) -∗
-      emK x f os (N + 6) c ws m Φ -∗ WP (AExpr.run ⟨0x40005264#64, y, f⟩) {{ Φ }} := by
+      emK x f os (N + 6) c ws m Φ -∗ WP (AExpr.run ⟨&LI+0xe8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs ⟨S0, S1, S2, S3, S4, S5⟩ Hos HS He HA HJ K
   ihave Hs := (show slots (x 2 - BitVec.ofNat 64 (8 * (N + 6))) N ⊣⊢
     slots (x 2 - BitVec.ofNat 64 (8 * (N + 6))) ((N - 18) + 18) by
@@ -362,7 +362,7 @@ theorem li_w32 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hl : ws.length + 2 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * (N + 6))) N -∗ liFrame x w4 -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) ws -∗
-      emK x f os (N + 6) c ws (LI rd (x 12).toInt) Φ -∗ WP (AExpr.run ⟨0x400052a0#64, y, f⟩) {{ Φ }} := by
+      emK x f os (N + 6) c ws (LI rd (x 12).toInt) Φ -∗ WP (AExpr.run ⟨&LI+0x124#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs HF Hos HS He HA HJ K
   ihave Hs := (show slots (x 2 - BitVec.ofNat 64 (8 * (N + 6))) N ⊣⊢
     slots (x 2 - BitVec.ofNat 64 (8 * (N + 6))) ((N - 24) + 24) by
@@ -380,7 +380,7 @@ theorem li_w32 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have hxv := (x 12).toInt_lt; have hxv' := (x 12).le_toInt
   have ez : ∀ k, k ∉ callerSaved → k ≠ 1 → z k = y k := by
     intro k hk h1; subst hz; simp [updX, h1, show k ≠ 11 from fun h => hk (by subst h; decide)]
-  have ez1 : z 1 = 0x400052b4#64 := by subst hz; simp [updX]
+  have ez1 : z 1 = &LI+0x138#64 := by subst hz; simp [updX]
   have ez2 : z 2 = x 2 - 48 := by rw [ez 2 (by decide) (by decide), hy2]
   have ez10 : z 10 = x 10 := by subst hz; simp [updX, hy10]
   have hw : (z 11).setWidth 32 = encU (((x 12).toInt - lo12 (x 12).toInt) / 4096) rd := by
@@ -393,7 +393,7 @@ theorem li_w32 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   · rw [ez2]; iapply slots_mv (by bv_omega) $$ Hs24
   · rw [ez10]; iexact HJ
   iintro %x1 %hc1 Hsl Hos HS He HA HJ
-  rw [ez1, show (0x400052b4#64 &&& 18446744073709551614#64) = 0x400052b4#64 from rfl]
+  rw [ez1, show (&LI+0x138#64 &&& 18446744073709551614#64) = &LI+0x138#64 from rfl]
   ihave Hs := (show slots (x 2 - BitVec.ofNat 64 (8 * (N + 6))) ((N - 24) + 24) ⊢
     slots (x 2 - BitVec.ofNat 64 (8 * (N + 6))) N by rw [Nat.sub_add_cancel hN]) $$
     [Hs Hsl]
@@ -461,7 +461,7 @@ theorem li_recT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * (30 + 6 * k' + 6))) (30 + 6 * k') -∗
       liFrame x (x 8) -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) ws -∗
       emK x f os (30 + 6 * k' + 6) (2 + 3 * (k' + 1)) ws (LI rd (x 12).toInt) Φ -∗
-      WP (AExpr.run ⟨0x400051fc#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&LI+0x80#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs HF Hos HS He HA HJ K
   have hb := lo12_bound (x 12).toInt
   have hm := lo12_mod (x 12).toInt
@@ -482,7 +482,7 @@ theorem li_recT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_step Hc
   sl_regs z hz
   have ez : ∀ k, k ≠ 1 → k ≠ 10 → k ≠ 19 → z k = y k := by intro k a b c; subst hz; simp [updX, a, b, c]
-  have ez1 : z 1 = 0x40005208#64 := by subst hz; simp [updX]
+  have ez1 : z 1 = &LI+0x8c#64 := by subst hz; simp [updX]
   have ez2 : z 2 = x 2 - 48 := by rw [ez 2 (by decide) (by decide) (by decide), hy2]
   have ez10 : z 10 = x 10 := by subst hz; simp [updX, hy9]
   have ez19 : z 19 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 rd) <<< 15#5) := by
@@ -500,7 +500,7 @@ theorem li_recT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · rw [ez2]; iapply slots_mv (by simp only [liN]; bv_omega) $$ Hs
   · rw [ez10]; iexact HJ
   iintro %x2 %L1 %⟨hc2, hE1, hL1⟩ Hs Hos HS He HA HJ
-  rw [ez1, show (0x40005208#64 &&& 18446744073709551614#64) = 0x40005208#64 from rfl]
+  rw [ez1, show (&LI+0x8c#64 &&& 18446744073709551614#64) = &LI+0x8c#64 from rfl]
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -525,7 +525,7 @@ theorem li_recT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     rw [hc2 k hk, ez k a1 (fun h => hk (by subst h; decide)) a19, hyk k hk a2 a8 a9 a18 a19 a20]
   have ue : ∀ k, k ≠ 1 → k ≠ 8 → k ≠ 10 → k ≠ 11 → k ≠ 19 → u k = x2 k := by
     intro k a b c d e; subst hu; simp [updX, a, b, c, d, e]
-  have u1 : u 1 = 0x40005228#64 := by subst hu; simp [updX]
+  have u1 : u 1 = &LI+0xac#64 := by subst hu; simp [updX]
   have u2 : u 2 = x 2 - 48 := by rw [ue 2 (by decide) (by decide) (by decide) (by decide) (by decide), f2]
   have u10 : u 10 = x 10 := by subst hu; simp [updX, f9]
   have hw : (u 11).setWidth 32 = encI (r.2 : Int) rd 1 rd 0x13 := by
@@ -543,7 +543,7 @@ theorem li_recT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · rw [u2]; iapply slots_mv (by bv_omega) $$ Hs24
   · rw [u10, ez10]; iexact HJ
   iintro %x3 %hc3 Hsl Hos HS He HA HJ
-  rw [u1, show (0x40005228#64 &&& 18446744073709551614#64) = 0x40005228#64 from rfl]
+  rw [u1, show (&LI+0xac#64 &&& 18446744073709551614#64) = &LI+0xac#64 from rfl]
   have g18 : x3 18 = BitVec.ofInt 64 (lo12 (x 12).toInt) := by
     rw [hc3 18 (by decide), ue 18 (by decide) (by decide) (by decide) (by decide) (by decide), f18]
   have g0 : x3 0 = 0 := by

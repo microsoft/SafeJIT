@@ -119,8 +119,8 @@ theorem se_fill_loop (f : Nat → BitVec 64) (Φ : Byte → IP) :
     x 14 = x 15 + BitVec.ofNat 64 (8 * k) → x 13 = undefV →
     ⊢ textCode -∗ anyBytes (x 15) (8 * k) -∗
       (bytesAt (x 15) rwPerm (wordsBytes (List.replicate k undefV)) -∗
-        WP (AExpr.run ⟨0x40009de8#64, updX x 15 (x 14), f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40009ddc#64, x, f⟩) {{ Φ }}
+        WP (AExpr.run ⟨&rt_set_elem+0x1a4#64, updX x 15 (x 14), f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&rt_set_elem+0x198#64, x, f⟩) {{ Φ }}
   | 0, _, hk, _, _, _, _, _ => absurd hk (by decide)
   | 1, x, _, hlen, hx0, hal, h14, h13 => by
     iintro #Hc Hb K
@@ -162,8 +162,8 @@ theorem se_dbl (g : Nat → BitVec 64) (Φ : Byte → IP) (i : Nat) (hi : i < 2 
     ∀ (n c : Nat) (y : Nat → BitVec 64), i + 1 - c ≤ n → 0 < c → c ≤ i → y 0 = 0 →
     y 18 = BitVec.ofNat 64 c → y 9 = BitVec.ofNat 64 i →
     ⊢ textCode -∗ (∀ c', ⌜i < c' ∧ c' ≤ 2 * i⌝ -∗
-        WP (AExpr.run ⟨0x40009d80#64, updX y 18 (BitVec.ofNat 64 c'), g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40009d78#64, y, g⟩) {{ Φ }}
+        WP (AExpr.run ⟨&rt_set_elem+0x13c#64, updX y 18 (BitVec.ofNat 64 c'), g⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&rt_set_elem+0x134#64, y, g⟩) {{ Φ }}
   | 0, c, y, hn, hc, hci, _, _, _ => absurd hn (by omega)
   | n + 1, c, y, hn, hc, hci, hy0, h18, h9 => by
     iintro #Hc K
@@ -380,7 +380,7 @@ theorem se_store {y g : Nat → BitVec 64} {i : Nat} {w : BitVec 64} (hy : SE x 
     (hi : y 9 <<< 32#6 >>> 29#6 = BitVec.ofNat 64 (8 * i)) (ha : (y 10).toNat % 8 = 0) :
     ⊢ textCode -∗ ptsN (y 10 + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 w -∗
       (ptsN (y 10 + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 (x 12) -∗ rtWorld) -∗ seM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009d2c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_set_elem+0xe8#64, y, g⟩) {{ Φ }} := by
   iintro #Hc Hv Hcl ⟨H0, H1, H2, H3, H4, H5, Hl, HJ, K⟩
   obtain ⟨hyA, hy2, hy19⟩ := hy
   sl_step Hc
@@ -423,7 +423,7 @@ theorem se_jsl : slots (x 2 - BitVec.ofNat 64 (8 * seW nj)) (tnW nj) ⊢ slots (
 
 set_option maxHeartbeats 8000000 in
 /-- `40009d0c`/`40009e24`: a `RangeError` with a constant message. Never returns. -/
-theorem se_cst {y g : Nat → BitVec 64} {pc : Addr} (hy : SE x y) (hpc : pc = 0x40009d0c#64 ∨ pc = 0x40009e24#64) :
+theorem se_cst {y g : Nat → BitVec 64} {pc : Addr} (hy : SE x y) (hpc : pc = &rt_set_elem+0xc8#64 ∨ pc = &rt_set_elem+0x1e0#64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * seW nj)) (tnW nj) -∗ rtWorld -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ Hl HW
@@ -462,7 +462,7 @@ set_option maxHeartbeats 8000000 in
 theorem se_tyErr {y g : Nat → BitVec 64} (hy : SE x y) (h10 : y 10 = x 10) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ word8 (x 2 - 32) -∗ word8 (x 2 - 24) -∗ word8 (x 2 - 16) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * seW nj)) (tnW nj) -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x40009e04#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_set_elem+0x1c0#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hv ⟨%w2, H2⟩ ⟨%w3, H3⟩ ⟨%w4, H4⟩ Hl HW
   ihave #Hc := rtCtx_text $$ HC
   obtain ⟨hyA, hy2, -⟩ := hy
@@ -518,7 +518,7 @@ theorem se_tail {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
       word8 (d + BitVec.ofNat 64 (8 * i)) -∗
       bytesAt (d + BitVec.ofNat 64 (8 * i) + 8#64) rwPerm (rest.drop (8 * (i - vs.length) + 8)) -∗
       ([∗list] v ∈ vs, valOk v) -∗ (arrBody a -∗ rtWorld) -∗ seM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009de8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_set_elem+0x1a4#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #Hw Hal Hacap Hpad Hd Hdh Hdp Hb1 Hb2 ⟨%w0, Hs⟩ Hb4 Hvs Hcl HM
   have hal4 : (y 8 + 4#64).toNat % 4 = 0 := by rw [h8]; bv_omega
   sl_step Hc
@@ -561,7 +561,7 @@ theorem se_fill {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
       ptsN (a + 16#64) (.own 1) rwPerm 8 d -∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) -∗
       anyBytes (d - 8) 8 -∗ bytesAt d rwPerm (wordsBytes vs ++ rest) -∗
       ([∗list] v ∈ vs, valOk v) -∗ (arrBody a -∗ rtWorld) -∗ seM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009d9c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_set_elem+0x158#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #Hw Hal Hacap Hpad Hd Hdh Hdp Hdb Hvs Hcl HM
   have hr' := hr
   simp only [List.length_append, wordsBytes_length] at hr'
@@ -616,7 +616,7 @@ theorem se_grow {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
       anyBytes (d - 8) 8 -∗ bytesAt d rwPerm (wordsBytes vs ++ rest) -∗
       ([∗list] v ∈ vs, valOk v) -∗ (arrBody a -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ rtWorld) -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ seM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009d78#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_set_elem+0x134#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hw Hal Hacap Hpad Hd Hdh Hdp Hdb Hvs Hcl Hos HS He HA ⟨H0, H1, H2, H3, H4, H5, Hl, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, -, #HR, -⟩ := rtCtx_open $$ HC
@@ -724,7 +724,7 @@ set_option maxHeartbeats 16000000 in
 /-- `40009d20`: store `s3` into the array `s0` at the index `s1`, growing it if needed. -/
 theorem se_idx {y g : Nat → BitVec 64} {a : Addr} (hy : SE x y) (hg : FKeep f g) (h8 : y 8 = a) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 12) -∗ □ objAt a .arr -∗ rtWorld -∗ seM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009d20#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_set_elem+0xdc#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hw #Ha HW HM
   ihave #Hc := rtCtx_text $$ HC
   ihave %ha := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 38⌝) from by
@@ -753,7 +753,7 @@ theorem se_idx {y g : Nat → BitVec 64} {a : Addr} (hy : SE x y) (hg : FKeep f 
     · se_arr_close
       icases HM with ⟨-, -, -, -, -, -, Hl, -, -⟩
       sl_regs z hz
-      iapply se_cst hx0 hgp hsp hsl (y := z) (pc := 0x40009e24#64)
+      iapply se_cst hx0 hgp hsp hsl (y := z) (pc := &rt_set_elem+0x1e0#64)
         ⟨by subst hz; eclobu hy.1, by subst hz; sl_simp; exact hy.2.1, by subst hz; sl_simp; exact hy.2.2⟩
         (Or.inr rfl) $$ HC HΦ Hl HW
     have hi : (y 9).toNat ≤ 99999999 := by bv_omega
@@ -833,7 +833,7 @@ set_option hygiene false in
 /-- After `to_number`: a `RangeError` for a bad index. -/
 local macro "se_rng" : tactic => `(tactic| (
   sl_regs v hv
-  iapply se_cst hx0 hgp hsp hsl (y := v) (pc := 0x40009d0c#64)
+  iapply se_cst hx0 hgp hsp hsl (y := v) (pc := &rt_set_elem+0xc8#64)
     ⟨by subst hv; eclobu hx1A, by subst hv; sl_simp; exact hx12, by subst hv; sl_simp; exact hx119⟩
     (Or.inl rfl) $$ HC HΦ Hl HW))
 
@@ -842,11 +842,11 @@ set_option maxHeartbeats 16000000 in
 theorem se_num {y g : Nat → BitVec 64} {a : Addr} (hnj : nj ≤ 1000) (hy : SE x y) (hg : FKeep f g)
     (h11 : y 11 = x 11) (h8 : y 8 = a) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ □ objAt a .arr -∗ rtWorld -∗
-      seM x f nj Φ -∗ WP (AExpr.run ⟨0x40009cd8#64, y, g⟩) {{ Φ }} := by
+      seM x f nj Φ -∗ WP (AExpr.run ⟨&rt_set_elem+0x94#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hi #Hw #Ha HW ⟨H0, H1, H2, H3, H4, H5, Hl, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   ihave #HN := rtCtx_num $$ HC
-  ihave ⟨%wa, #Hna⟩ := numRo_at 0x4001e2c0#64 (by simp) $$ HN
+  ihave ⟨%wa, #Hna⟩ := numRo_at &sdata+0x58#64 (by simp) $$ HN
   have hyA := hy.1
   have hy2 := hy.2.1
   have hy0 : y 0 = 0 := (hyA 0 (by decide)).trans hx0
@@ -947,7 +947,7 @@ theorem rt_set_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
     (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * seW nj)) (seW nj) -∗ rtWorld -∗ joinSt nj -∗ seK x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009c44#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_set_elem#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hi #Hw Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨⟨H0, ⟨%w1, H1⟩, H2, H3, H4, ⟨%w5, H5⟩⟩, Hl⟩ := se_open x nj hsl $$ Hl

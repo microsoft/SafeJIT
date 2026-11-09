@@ -18,7 +18,7 @@ instance {pm a} : Persistent (tyName pm a) := by unfold tyName; infer_instance
 theorem rtCtx_ro {pm : Perm} : rtCtx pm ⊢ roImg pm := by
   unfold rtCtx; iintro ⟨-, -, -, -, -, H⟩; iexact H
 
-theorem tyName_ro {pm : Perm} {a : Addr} (j : Nat) (s : String) (ha : a = 0x4000e074#64 + BitVec.ofNat 64 j)
+theorem tyName_ro {pm : Perm} {a : Addr} (j : Nat) (s : String) (ha : a = &_etext#64 + BitVec.ofNat 64 j)
     (h : (postText.drop j).take ((sb s).length + 1) = sb s ++ [0] ∧ 0 ∉ sb s ∧ 37 ∉ sb s ∧ j ≤ 18560) :
     rtCtx pm ⊢ tyName pm a := by
   refine rtCtx_ro.trans ((roImg_str j _ h.1 h.2.2.2).trans ?_)
@@ -45,7 +45,7 @@ def lenErrPre : List Byte := sb "TypeError: Cannot read properties of "
 def lenErrPost : List Byte := sb " (reading 'length')"
 
 theorem lenErr_ro {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x4000ed68#64 .discard pm (lenErrPre ++ 37 :: 115 :: lenErrPost ++ [0]) :=
+    rtCtx pm ⊢ bytesQ &"TypeError: Cannot read properties of %s (reading 'length')"#64 .discard pm (lenErrPre ++ 37 :: 115 :: lenErrPost ++ [0]) :=
   rtCtx_ro.trans (roImg_str 0xcf4 _ (by decide +kernel) (by decide))
 
 omit G in
@@ -71,7 +71,7 @@ theorem type_name_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ tyName pm (x' 10) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40008df4#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&type_name#64, x, f⟩) {{ Φ }} := by
   iintro #HC #Hv K
   ihave #Hc := rtCtx_text $$ HC
   sl_step Hc
@@ -172,7 +172,7 @@ theorem rt_truthy_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗
       (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧ (x' 10 = 0 ∨ x' 10 = 1)⌝ -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40009330#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_truthy#64, x, f⟩) {{ Φ }} := by
   iintro #HC #Hv K
   ihave #Hc := rtCtx_text $$ HC
   unfold valOk
@@ -207,7 +207,7 @@ set_option maxHeartbeats 4000000 in
 theorem len_err {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1376 ≤ (x 2).toNat) :
     ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ slots (x 2 - 1376) 172 -∗ rtWorld -∗ Φ 1 -∗
-      WP (AExpr.run ⟨0x40009f2c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_get_length+0x64#64, x, f⟩) {{ Φ }} := by
   iintro #HC #Hv Hs HW HΦ
   ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
     errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
@@ -266,7 +266,7 @@ theorem rt_get_length_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
     ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ slots (x 2 - 1376) 172 -∗ rtWorld -∗ □ Φ 1 -∗
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ valOk (x' 10) -∗ slots (x 2 - 1376) 172 -∗ rtWorld -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40009ec8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_get_length#64, x, f⟩) {{ Φ }} := by
   iintro #HC #Hv Hs HW #HΦ K
   ihave #Hc := rtCtx_text $$ HC
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc

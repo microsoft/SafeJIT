@@ -18,7 +18,7 @@ def MathK (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) : Prop :=
 macro "math_run " k:term : tactic =>
   `(tactic| repeat' (first | pc_cases | wp_step | exact $k _ _ (by clobbers)))
 
-def sqrtAddr : Addr := 0x4000c7b8#64
+def sqrtAddr : Addr := &sqrt#64
 
 theorem sqrt_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (_hx0 : x 0 = 0)
     (k : MathK n x f μ os) : Wp n ⟨sqrtAddr, x, f, μ, os⟩ := by
@@ -26,14 +26,14 @@ theorem sqrt_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (_hx0
   wp_step; wp_step
   exact k _ _ (by clobbers)
 
-def truncAddr : Addr := 0x4000c7c0#64
+def truncAddr : Addr := &trunc#64
 
 theorem trunc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
     (k : MathK n x f μ os) : Wp n ⟨truncAddr, x, f, μ, os⟩ := by
   unfold truncAddr
   math_run k
 
-def floorAddr : Addr := 0x4000c824#64
+def floorAddr : Addr := &floor#64
 
 theorem floor_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
     (k : MathK n x f μ os) : Wp n ⟨floorAddr, x, f, μ, os⟩ := by
@@ -50,65 +50,66 @@ renormalising the remainder). Each loop head is proved for every register file
 reachable from the entry by Löb induction, stepping its first instruction with
 `wp_step_later`. -/
 
-def fmodAddr : Addr := 0x4000c890#64
+def fmodAddr : Addr := &fmod#64
 
 abbrev fmodRegs : List Nat := [6, 10, 11, 12, 13, 14, 15, 16, 17]
 
 open Lean Elab Tactic in
 /-- One step of `math_run` that also closes goals at the loop heads `pc ↦ h` reached with
 clobbered registers (`h : ∀ y, Clobbers x y fmodRegs → Wp _ ⟨pc, y, …⟩`). -/
-elab "fmod_step " hy:ident k:term:max " [" ps:(num " ↦ " term),* "]" : tactic => do
+elab "fmod_step " hy:ident k:term:max " [" ps:(term:max " ↦ " term),* "]" : tactic => do
   if ← ((do evalTactic (← `(tactic| pc_cases)); pure true) <|> pure false : TacticM Bool) then return
   let pc? ← ((do let v ← wpGoalPc (← getMainGoal); pure (some v)) <|> pure none : TacticM (Option Nat))
   for p in ps.getElems do
-    let n : TSyntax `num := ⟨p.raw[0]⟩
+    let some n := (← liftMacroM <| expandMacros p.raw[0]).isNatLit?
+      | throwErrorAt p.raw[0] "expected an address literal"
     let h : Term := ⟨p.raw[2]⟩
-    if pc? == some n.getNat then
+    if pc? == some n then
       evalTactic (← `(tactic| exact $h _ (Clobbers.trans $hy (by clobbers))))
       return
   if pc?.isSome then evalTactic (← `(tactic| wp_step))
   else evalTactic (← `(tactic| (rw [$hy:ident 1 (by decide)]; exact $k _ _ (Clobbers.trans $hy (by clobbers)))))
 
 theorem fmod_l4 (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0) :
-    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨0x4000c96c#64, y, f, μ, os⟩
+    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨&fmod+0xdc#64, y, f, μ, os⟩
   | 0, _, _, _ => Wp.zero _
   | m + 1, k, y, hy => by
     have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
     wp_step_later
     repeat' fmod_step hy (k.mono (Nat.le_succ m))
-      [0x4000c96c ↦ fmod_l4 x f μ os hx0 m (k.mono (Nat.le_succ m))]
+      [&fmod+0xdc ↦ fmod_l4 x f μ os hx0 m (k.mono (Nat.le_succ m))]
 
 theorem fmod_l3 (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0) :
-    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨0x4000c938#64, y, f, μ, os⟩
+    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨&fmod+0xa8#64, y, f, μ, os⟩
   | 0, _, _, _ => Wp.zero _
   | m + 1, k, y, hy => by
     have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
     have k' := k.mono (Nat.le_succ m)
     wp_step_later
     repeat' fmod_step hy k'
-      [0x4000c938 ↦ fmod_l3 x f μ os hx0 m k', 0x4000c96c ↦ fmod_l4 x f μ os hx0 m k']
+      [&fmod+0xa8 ↦ fmod_l3 x f μ os hx0 m k', &fmod+0xdc ↦ fmod_l4 x f μ os hx0 m k']
 
 theorem fmod_l2 (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0) :
-    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨0x4000c924#64, y, f, μ, os⟩
+    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨&fmod+0x94#64, y, f, μ, os⟩
   | 0, _, _, _ => Wp.zero _
   | m + 1, k, y, hy => by
     have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
     have k' := k.mono (Nat.le_succ m)
     wp_step_later
     repeat' fmod_step hy k'
-      [0x4000c924 ↦ fmod_l2 x f μ os hx0 m k', 0x4000c938 ↦ fmod_l3 x f μ os hx0 m k',
-       0x4000c96c ↦ fmod_l4 x f μ os hx0 m k']
+      [&fmod+0x94 ↦ fmod_l2 x f μ os hx0 m k', &fmod+0xa8 ↦ fmod_l3 x f μ os hx0 m k',
+       &fmod+0xdc ↦ fmod_l4 x f μ os hx0 m k']
 
 theorem fmod_l1 (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0) :
-    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨0x4000c8f8#64, y, f, μ, os⟩
+    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨&fmod+0x68#64, y, f, μ, os⟩
   | 0, _, _, _ => Wp.zero _
   | m + 1, k, y, hy => by
     have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
     have k' := k.mono (Nat.le_succ m)
     wp_step_later
     repeat' fmod_step hy k'
-      [0x4000c8f8 ↦ fmod_l1 x f μ os hx0 m k', 0x4000c924 ↦ fmod_l2 x f μ os hx0 m k',
-       0x4000c938 ↦ fmod_l3 x f μ os hx0 m k', 0x4000c96c ↦ fmod_l4 x f μ os hx0 m k']
+      [&fmod+0x68 ↦ fmod_l1 x f μ os hx0 m k', &fmod+0x94 ↦ fmod_l2 x f μ os hx0 m k',
+       &fmod+0xa8 ↦ fmod_l3 x f μ os hx0 m k', &fmod+0xdc ↦ fmod_l4 x f μ os hx0 m k']
 
 /-- `fmod(x, y)`; the invalid cases load the NaN constant through `gp`. -/
 theorem fmod_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
@@ -119,8 +120,8 @@ theorem fmod_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 
   unfold dataLo dataLen at hD'
   have hy : Clobbers x x fmodRegs := fun _ _ => rfl
   repeat' fmod_step hy k
-    [0x4000c8f8 ↦ fmod_l1 x f μ os hx0 n k, 0x4000c924 ↦ fmod_l2 x f μ os hx0 n k,
-     0x4000c938 ↦ fmod_l3 x f μ os hx0 n k, 0x4000c96c ↦ fmod_l4 x f μ os hx0 n k]
+    [&fmod+0x68 ↦ fmod_l1 x f μ os hx0 n k, &fmod+0x94 ↦ fmod_l2 x f μ os hx0 n k,
+     &fmod+0xa8 ↦ fmod_l3 x f μ os hx0 n k, &fmod+0xdc ↦ fmod_l4 x f μ os hx0 n k]
   all_goals rw [hgp]; unfold gpAddr; rw_pre hD'
 
 /-! ## `__make_double`
@@ -128,22 +129,22 @@ theorem fmod_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 
 `strtod`'s rounding helper: normalise a 64-bit mantissa (a loop of at most 64
 shifts) and assemble the bits. -/
 
-def makeDoubleAddr : Addr := 0x4000b0fc#64
+def makeDoubleAddr : Addr := &__make_double#64
 
 set_option maxHeartbeats 8000000 in
 theorem make_double_l1 (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0) :
-    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨0x4000b110#64, y, f, μ, os⟩
+    ∀ n, MathK n x f μ os → ∀ y, Clobbers x y fmodRegs → Wp n ⟨&__make_double+0x14#64, y, f, μ, os⟩
   | 0, _, _, _ => Wp.zero _
   | m + 1, k, y, hy => by
     have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
     have k' := k.mono (Nat.le_succ m)
     wp_step_later
-    repeat' fmod_step hy k' [0x4000b110 ↦ make_double_l1 x f μ os hx0 m k']
+    repeat' fmod_step hy k' [&__make_double+0x14 ↦ make_double_l1 x f μ os hx0 m k']
 
 theorem make_double_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
     (k : MathK n x f μ os) : Wp n ⟨makeDoubleAddr, x, f, μ, os⟩ := by
   unfold makeDoubleAddr
   have hy : Clobbers x x fmodRegs := fun _ _ => rfl
-  repeat' fmod_step hy k [0x4000b110 ↦ make_double_l1 x f μ os hx0 n k]
+  repeat' fmod_step hy k [&__make_double+0x14 ↦ make_double_l1 x f μ os hx0 n k]
 
 end JuicySteak.Image

@@ -202,7 +202,7 @@ theorem xrealloc_gbuf {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 160) 20 -∗ rtWorld -∗ gbuf p cap bs -∗
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 160) 20 -∗ rtWorld -∗ gbuf (x' 10) n bs -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000832c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&xrealloc#64, x, f⟩) {{ Φ }} := by
   iintro #HR #HΦ Hs HW Hg K
   ihave %hpm := rtCtx_r $$ HR
   unfold rtCtx; icases HR with ⟨-, #Hc, -, #HR, -, -⟩
@@ -295,7 +295,7 @@ theorem eb_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {s pc pd pt : Add
         gbuf pc cap (code ++ [(x 11).setWidth 8]) -∗ gbuf pd (2 * cap) (halfsBytes (depth ++ [-1])) -∗
         gbuf pt cap (tgt ++ [0]) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000b3c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_byte+0x34#64, y, f⟩) {{ Φ }} := by
   iintro #Hc S0 S1 S2 S3 Hpc Hlen Hpd Bc Bd Bt K
   ihave ⟨%vd, %⟨hd1, hd2⟩, Hd, Kd⟩ := gbuf_push (p := pd) 2 (by rw [hB_length]; omega) (by omega) $$ Bd
   ihave ⟨%vt, %⟨ht1, ht2⟩, Ht, Kt⟩ := gbuf_push (p := pt) 1 (by omega) (by omega) $$ Bt
@@ -385,7 +385,7 @@ theorem eb_grow {x y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {s pc
       ptsN (s + 28#64) (.own 1) rwPerm 4 wc -∗ ptsN (s + 32#64) (.own 1) rwPerm 8 pd -∗
       ptsN (s + 40#64) (.own 1) rwPerm 8 pt -∗
       gbuf pc cap code -∗ gbuf pd (2 * cap) (halfsBytes depth) -∗ gbuf pt cap tgt -∗
-      ebK x f s code depth tgt Φ -∗ WP (AExpr.run ⟨0x40000b90#64, y, f⟩) {{ Φ }} := by
+      ebK x f s code depth tgt Φ -∗ WP (AExpr.run ⟨&emit_byte+0x88#64, y, f⟩) {{ Φ }} := by
   iintro #HC #HΦ Hs S0 S1 S2 S3 HW Hpc Hlen Hcap Hpd Hpt Bc Bd Bt K
   ihave #Hc := rtCtx_code $$ HC
   sl_step Hc with Hpc
@@ -405,7 +405,7 @@ theorem eb_grow {x y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {s pc
   iintro %y1 %hc1 Hs HW Bc
   rw [show v 2 - 160 = x 2 - 192 by rw [ev 2 (by decide) (by decide), hy2]; bv_omega]
   have e1 := cs_regs ev hc1
-  have hra : v 1 &&& 18446744073709551614#64 = 0x40000b9c#64 := by subst hv; sl_simp
+  have hra : v 1 &&& 18446744073709551614#64 = &emit_byte+0x94#64 := by subst hv; sl_simp
   rw [hra]
   have f8 : y1 8 = s := by rw [e1 8 (by decide) (by decide), hy8]
   have f2 : y1 2 = x 2 - 32 := by rw [e1 2 (by decide) (by decide), hy2]
@@ -432,7 +432,7 @@ theorem eb_grow {x y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {s pc
   iintro %y2 %hc2 Hs HW Bd
   rw [show v2 2 - 160 = x 2 - 192 by rw [ev2 2 (by decide) (by decide), f2]; bv_omega]
   have e2 := cs_regs ev2 hc2
-  have hra2 : v2 1 &&& 18446744073709551614#64 = 0x40000bb4#64 := by subst hv2; sl_simp
+  have hra2 : v2 1 &&& 18446744073709551614#64 = &emit_byte+0xac#64 := by subst hv2; sl_simp
   rw [hra2]
   have g8 : y2 8 = s := by rw [e2 8 (by decide) (by decide), f8]
   have g2 : y2 2 = x 2 - 32 := by rw [e2 2 (by decide) (by decide), f2]
@@ -460,7 +460,7 @@ theorem eb_grow {x y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {s pc
   iintro %y3 %hc3 Hs HW Bt
   rw [show v3 2 - 160 = x 2 - 192 by rw [ev3 2 (by decide) (by decide), g2]; bv_omega]
   have e3 := cs_regs ev3 hc3
-  have hra3 : v3 1 &&& 18446744073709551614#64 = 0x40000bc8#64 := by subst hv3; sl_simp
+  have hra3 : v3 1 &&& 18446744073709551614#64 = &emit_byte+0xc0#64 := by subst hv3; sl_simp
   rw [hra3]
   have h8 : y3 8 = s := by rw [e3 8 (by decide) (by decide), g8]
   sl_step Hc with Hlen
@@ -514,7 +514,7 @@ theorem emit_byte_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     (hal : (x 10).toNat % 8 = 0) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1472) 184 -∗ rtWorld -∗
       bufAt (x 10) code depth tgt -∗ emitK x f fa (x 10) code depth tgt Φ -∗
-      WP (AExpr.run ⟨0x40000b08#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_byte#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW HB K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -749,7 +749,7 @@ theorem emit_op_effect_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1520) 190 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       (⌜e.sp - pops + pushes ≤ 30000⌝ -∗ eoK x f fa s (e.emitOpEffect op pops pushes) Φ) -∗
-      WP (AExpr.run ⟨0x40000bec#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_op_effect#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -809,7 +809,7 @@ theorem emit_op_effect_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
     · ipureintro; exact hinv
     iframe
   iintro %y %hcy Hs HW HV HB
-  have hra : v 1 &&& 18446744073709551614#64 = 0x40000c34#64 := by subst hv; sl_simp
+  have hra : v 1 &&& 18446744073709551614#64 = &emit_op_effect+0x48#64 := by subst hv; sl_simp
   rw [hra]
   have ey : ∀ k, k ∉ callerSaved → k ≠ 1 → y k = v k := fun k hk _ => hcy k hk
   have f8 : y 8 = s := by rw [ey 8 (by decide) (by decide)]; subst hv; sl_simp

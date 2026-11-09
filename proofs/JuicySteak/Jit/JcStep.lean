@@ -59,13 +59,13 @@ theorem jc_step {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       jcW os S fp fi.fbP fb t -∗
       (∀ y', ⌜JcH x y' S fp (pc + (exec (genStep pc) i t).1.1)⌝ -∗ jTbl S -∗ jS24 S -∗
         jcW os S fp fi.fbP fb (exec (genStep pc) i t).2 -∗
-        WP (AExpr.run ⟨if pc + (exec (genStep pc) i t).1.1 < fi.fc.len then 0x4000694c#64 else 0x40006a78#64,
+        WP (AExpr.run ⟨if pc + (exec (genStep pc) i t).1.1 < fi.fc.len then &jit_compile+0x288#64 else &jit_compile+0x3b4#64,
           y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000694c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x288#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ #Hfn HT H24 HW K
   iapply jc_head (Rf := iprop(jTbl S ∗ jS24 S ∗ (∀ y', ⌜JcH x y' S fp (pc + (exec (genStep pc) i t).1.1)⌝ -∗ jTbl S -∗ jS24 S -∗
         jcW os S fp fi.fbP fb (exec (genStep pc) i t).2 -∗
-        WP (AExpr.run ⟨if pc + (exec (genStep pc) i t).1.1 < fi.fc.len then 0x4000694c#64 else 0x40006a78#64,
+        WP (AExpr.run ⟨if pc + (exec (genStep pc) i t).1.1 < fi.fc.len then &jit_compile+0x288#64 else &jit_compile+0x3b4#64,
           y', f⟩) {{ Φ }}))) h hfc hti (by omega) hpc hwk hpl hT hS hpm hfp $$ Hc HI Hfn HW [HT H24 K]
   · iframe HT H24 K
   · iintro %hd %y' %hH ⟨HT, H24, K⟩ HW

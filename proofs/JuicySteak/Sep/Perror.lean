@@ -17,7 +17,7 @@ set_option linter.unusedSectionVars false
 def perrA : List Byte := [0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x3a#8, 0x20#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x55#8, 0x6e#8, 0x6b#8, 0x6e#8, 0x6f#8, 0x77#8, 0x6e#8, 0x20#8, 0x65#8, 0x72#8, 0x72#8, 0x6f#8, 0x72#8, 0x20#8, 0x25#8, 0x64#8, 0x0a#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x4e#8, 0x6f#8, 0x20#8, 0x73#8, 0x75#8, 0x63#8, 0x68#8, 0x20#8, 0x66#8, 0x69#8, 0x6c#8, 0x65#8, 0x20#8, 0x6f#8, 0x72#8, 0x20#8, 0x64#8, 0x69#8, 0x72#8, 0x65#8, 0x63#8, 0x74#8, 0x6f#8, 0x72#8, 0x79#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x49#8, 0x6e#8, 0x74#8, 0x65#8, 0x72#8, 0x72#8, 0x75#8, 0x70#8, 0x74#8, 0x65#8, 0x64#8, 0x20#8, 0x73#8, 0x79#8, 0x73#8, 0x74#8, 0x65#8, 0x6d#8, 0x20#8, 0x63#8, 0x61#8, 0x6c#8, 0x6c#8, 0x00#8, 0x49#8, 0x6e#8, 0x70#8, 0x75#8, 0x74#8, 0x2f#8, 0x6f#8, 0x75#8, 0x74#8, 0x70#8, 0x75#8, 0x74#8, 0x20#8, 0x65#8, 0x72#8, 0x72#8, 0x6f#8, 0x72#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x42#8, 0x61#8, 0x64#8, 0x20#8, 0x66#8, 0x69#8, 0x6c#8, 0x65#8, 0x20#8, 0x64#8, 0x65#8, 0x73#8, 0x63#8, 0x72#8, 0x69#8, 0x70#8, 0x74#8, 0x6f#8, 0x72#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x52#8, 0x65#8, 0x73#8, 0x6f#8, 0x75#8, 0x72#8, 0x63#8, 0x65#8, 0x20#8, 0x74#8, 0x65#8, 0x6d#8, 0x70#8, 0x6f#8, 0x72#8, 0x61#8, 0x72#8, 0x69#8, 0x6c#8, 0x79#8, 0x20#8, 0x75#8, 0x6e#8, 0x61#8, 0x76#8, 0x61#8, 0x69#8, 0x6c#8, 0x61#8, 0x62#8, 0x6c#8, 0x65#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x43#8, 0x61#8, 0x6e#8, 0x6e#8, 0x6f#8, 0x74#8, 0x20#8, 0x61#8, 0x6c#8, 0x6c#8, 0x6f#8, 0x63#8, 0x61#8, 0x74#8, 0x65#8, 0x20#8, 0x6d#8, 0x65#8, 0x6d#8, 0x6f#8, 0x72#8, 0x79#8, 0x00#8, 0x00#8, 0x50#8, 0x65#8, 0x72#8, 0x6d#8, 0x69#8, 0x73#8, 0x73#8, 0x69#8, 0x6f#8, 0x6e#8, 0x20#8, 0x64#8, 0x65#8, 0x6e#8, 0x69#8, 0x65#8, 0x64#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x4e#8, 0x6f#8, 0x74#8, 0x20#8, 0x61#8, 0x20#8, 0x64#8, 0x69#8, 0x72#8, 0x65#8, 0x63#8, 0x74#8, 0x6f#8, 0x72#8, 0x79#8, 0x00#8, 0x49#8, 0x73#8, 0x20#8, 0x61#8, 0x20#8, 0x64#8, 0x69#8, 0x72#8, 0x65#8, 0x63#8, 0x74#8, 0x6f#8, 0x72#8, 0x79#8, 0x00#8, 0x00#8, 0x49#8, 0x6e#8, 0x76#8, 0x61#8, 0x6c#8, 0x69#8, 0x64#8, 0x20#8, 0x61#8, 0x72#8, 0x67#8, 0x75#8, 0x6d#8, 0x65#8, 0x6e#8, 0x74#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x54#8, 0x6f#8, 0x6f#8, 0x20#8, 0x6d#8, 0x61#8, 0x6e#8, 0x79#8, 0x20#8, 0x6f#8, 0x70#8, 0x65#8, 0x6e#8, 0x20#8, 0x66#8, 0x69#8, 0x6c#8, 0x65#8, 0x73#8, 0x20#8, 0x69#8, 0x6e#8, 0x20#8, 0x73#8, 0x79#8, 0x73#8, 0x74#8, 0x65#8, 0x6d#8, 0x00#8, 0x00#8, 0x00#8, 0x54#8, 0x6f#8, 0x6f#8, 0x20#8, 0x6d#8, 0x61#8, 0x6e#8, 0x79#8, 0x20#8, 0x6f#8, 0x70#8, 0x65#8, 0x6e#8, 0x20#8, 0x66#8, 0x69#8, 0x6c#8, 0x65#8, 0x73#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x4e#8, 0x75#8, 0x6d#8, 0x65#8, 0x72#8, 0x69#8, 0x63#8, 0x61#8, 0x6c#8, 0x20#8, 0x72#8, 0x65#8, 0x73#8, 0x75#8, 0x6c#8, 0x74#8, 0x20#8, 0x6f#8, 0x75#8, 0x74#8, 0x20#8, 0x6f#8, 0x66#8, 0x20#8, 0x72#8, 0x61#8, 0x6e#8, 0x67#8, 0x65#8, 0x00#8, 0x00#8, 0x00#8, 0x46#8, 0x69#8, 0x6c#8, 0x65#8, 0x20#8, 0x6e#8, 0x61#8, 0x6d#8, 0x65#8, 0x20#8, 0x74#8, 0x6f#8, 0x6f#8, 0x20#8, 0x6c#8, 0x6f#8, 0x6e#8, 0x67#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x54#8, 0x6f#8, 0x6f#8, 0x20#8, 0x6d#8, 0x61#8, 0x6e#8, 0x79#8, 0x20#8, 0x6c#8, 0x65#8, 0x76#8, 0x65#8, 0x6c#8, 0x73#8, 0x20#8, 0x6f#8, 0x66#8, 0x20#8, 0x73#8, 0x79#8, 0x6d#8, 0x62#8, 0x6f#8, 0x6c#8, 0x69#8, 0x63#8, 0x20#8, 0x6c#8, 0x69#8, 0x6e#8, 0x6b#8, 0x73#8, 0x00#8, 0x00#8, 0x00#8]
 
 
-/-- `.rodata` at `0x400105ec` (320 bytes): `CSWTCH.28`. -/
+/-- `.rodata` at `&rodata+0x2574` (320 bytes): `CSWTCH.28`. -/
 def perrB : List Byte := [0xb0#8, 0xc2#8, 0x00#8, 0x40#8, 0x48#8, 0xf4#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x68#8, 0xf4#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x80#8, 0xf4#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x98#8, 0xf4#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0xb0#8, 0xf4#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0xd8#8, 0xf4#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0xf0#8, 0xf4#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x08#8, 0xf5#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x18#8, 0xf5#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x28#8, 0xf5#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x40#8, 0xf5#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x60#8, 0xf5#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x78#8, 0xf5#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x98#8, 0xf5#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0xb0#8, 0xf5#8, 0x00#8, 0x40#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x10#8, 0x00#8, 0x00#8, 0x00#8]
 
 /-- The NUL-terminated string at offset `i` of `perrA`. -/
@@ -33,9 +33,9 @@ instance (i : Nat) : Decidable (StrAOk i) := by unfold StrAOk; infer_instance
 def tblN (i : Nat) : Nat := (wordOf ((perrB.drop i).take 8)).toNat
 
 set_option maxRecDepth 100000 in
-/-- `CSWTCH.28` (at `0x400105f0`), indexed by `errno - 2`: `NULL` or a string of `perrA`. -/
+/-- `CSWTCH.28` (at `&CSWTCH_28`), indexed by `errno - 2`: `NULL` or a string of `perrA`. -/
 theorem perr_tbl : ∀ e < 39, tblN (4 + 8 * e) = 0 ∨
-    (0x4000f424 ≤ tblN (4 + 8 * e) ∧ StrAOk (tblN (4 + 8 * e) - 0x4000f424)) := by
+    (&rodata+0x13ac ≤ tblN (4 + 8 * e) ∧ StrAOk (tblN (4 + 8 * e) - &rodata+0x13ac)) := by
   decide +kernel
 
 theorem perr_strs : StrAOk 4 ∧ StrAOk 12 ∧ StrAOk 28 ∧
@@ -63,12 +63,12 @@ theorem unk_fmtS (a : List (BitVec 64)) (h : 1 ≤ a.length) :
 
 /-- `perror`'s read-only data: the message strings and `CSWTCH.28`. -/
 abbrev perrRo (pm : Perm) : IP :=
-  iprop(bytesQ 0x4000f424#64 .discard pm perrA ∗ bytesQ 0x400105ec#64 .discard pm perrB)
+  iprop(bytesQ &rodata+0x13ac#64 .discard pm perrA ∗ bytesQ &rodata+0x2574#64 .discard pm perrB)
 
 set_option maxRecDepth 100000 in
 theorem perr_cstr {pm : Perm} {i : Nat} (h : StrAOk i) :
-    bytesQ 0x4000f424#64 .discard pm perrA ⊢
-      cstrQ (0x4000f424#64 + BitVec.ofNat 64 i) .discard pm (strA i) := by
+    bytesQ &rodata+0x13ac#64 .discard pm perrA ⊢
+      cstrQ (&rodata+0x13ac#64 + BitVec.ofNat 64 i) .discard pm (strA i) := by
   obtain ⟨hl, he, h0⟩ := h
   have hA : perrA.length = 432 := rfl
   iintro H
@@ -80,8 +80,8 @@ theorem perr_cstr {pm : Perm} {i : Nat} (h : StrAOk i) :
 
 set_option maxRecDepth 100000 in
 theorem perr_tblw {pm : Perm} (e : Nat) (he : e < 39) :
-    bytesQ 0x400105ec#64 .discard pm perrB ⊢ ∃ w : BitVec (8 * 8), ⌜w.toNat = tblN (4 + 8 * e)⌝ ∗
-      ptsN (0x400105ec#64 + BitVec.ofNat 64 (4 + 8 * e)) .discard pm 8 w := by
+    bytesQ &rodata+0x2574#64 .discard pm perrB ⊢ ∃ w : BitVec (8 * 8), ⌜w.toNat = tblN (4 + 8 * e)⌝ ∗
+      ptsN (&rodata+0x2574#64 + BitVec.ofNat 64 (4 + 8 * e)) .discard pm 8 w := by
   have hB : perrB.length = 320 := rfl
   iintro H
   ihave ⟨-, Hw, -⟩ := (bytes_word perrB (4 + 8 * e) 8 _ (by omega)).1 $$ H
@@ -96,7 +96,7 @@ variable (x f : Nat → BitVec 64) (os : OS) (pe : Addr) (dqe dqs : DFrac) (ps :
 
 /-- What `perror` keeps unchanged: `stderr`, `errno`, the prefix string and `__fmt`'s statics. -/
 abbrev pRest : IP :=
-  iprop(ptsN 0x4001e2c8#64 dqe rwPerm 8 pe ∗ errno ∗ cstrQ (x 10) dqs ps s ∗ bnAt eBn ∗ anyBytes eDig 780)
+  iprop(ptsN &stderr#64 dqe rwPerm 8 pe ∗ errno ∗ cstrQ (x 10) dqs ps s ∗ bnAt eBn ∗ anyBytes eDig 780)
 
 /-- `perror`'s frame: two free slots, then the saved `s2`, `s1`, `s0` and `ra`. -/
 abbrev pFrame : IP :=
@@ -145,7 +145,7 @@ def PRegs (x y : Nat → BitVec 64) : Prop :=
 
 /-- `perror`'s plain return (`4000d364`). -/
 theorem perr_ret {y g : Nat → BitVec 64} {os' : OS} (hy : PRegs x y) (hg : FAg f g) (hs : SameFds os os') :
-    ⊢ textCode -∗ pMid x f os pe dqe dqs ps s Φ os' -∗ WP (AExpr.run ⟨0x4000d364#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ pMid x f os pe dqe dqs ps s Φ os' -∗ WP (AExpr.run ⟨&perror+0xd4#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2, hsl, hsp, hx0⟩ := hy
   iintro #Hc ⟨Hs, ⟨H0, H1, H2, H3, H4, H5⟩, Hos, HF, HR, K⟩
   sl_step Hc with H5
@@ -164,7 +164,7 @@ theorem perr_ret {y g : Nat → BitVec 64} {os' : OS} (hy : PRegs x y) (hg : FAg
 /-- `perror`'s tail call of `flush_buf(stderr)` (`4000d328`). -/
 theorem perr_flush {y g : Nat → BitVec 64} {os' : OS} (hy : PRegs x y) (hg : FAg f g) (hs : SameFds os os')
     (h10 : y 10 = pe) :
-    ⊢ textCode -∗ pMid x f os pe dqe dqs ps s Φ os' -∗ WP (AExpr.run ⟨0x4000d328#64, y, g⟩) {{ Φ }} := by
+    ⊢ textCode -∗ pMid x f os pe dqe dqs ps s Φ os' -∗ WP (AExpr.run ⟨&perror+0x98#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2, hsl, hsp, hx0⟩ := hy
   iintro #Hc ⟨Hs, ⟨H0, H1, H2, H3, H4, H5⟩, Hos, ⟨%fd, %u, %af, %pos, %hout, HF⟩, HR, K⟩
   sl_step Hc with H4
@@ -241,7 +241,7 @@ set_option maxHeartbeats 4000000 in
 theorem perr_unk {y g : Nat → BitVec 64} {os' : OS} (hP : PRegs x y) (hg : FAg f g) (hs : SameFds os os')
     (h8 : y 8 = pe) (h3 : y 3 = gpAddr) (hpe : pe ≠ 0) (pm : Perm) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ pMid x f os pe dqe dqs ps s Φ os' -∗
-      WP (AExpr.run ⟨0x4000d344#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&perror+0xb4#64, y, g⟩) {{ Φ }} := by
   have hP' := hP
   obtain ⟨hy, hy2, hsl, hsp, hx0⟩ := hP'
   iintro #Hc #HF #HR ⟨Hs, HP, Hos, ⟨%fd, %u, %af, %pos, %hout, HFl⟩, ⟨Hpe, Her, Hstr, Hbn, Hd⟩, K⟩
@@ -253,10 +253,10 @@ theorem perr_unk {y g : Nat → BitVec 64} {os' : OS} (hP : PRegs x y) (hg : FAg
   sl_step Hc
   sl_step Hc
   sl_regs z hz
-  have e1 : z 1 = 0x4000d358#64 := by rw [← hz]; sl_simp
+  have e1 : z 1 = &perror+0xc8#64 := by rw [← hz]; sl_simp
   have e2 : z 2 = x 2 - 48 := by rw [← hz]; sl_simp; exact hy2
   have e10 : z 10 = pe := by rw [← hz]; sl_simp; exact h8
-  have e11 : z 11 = 0x4000f430#64 := by rw [← hz]; sl_simp
+  have e11 : z 11 = &"Unknown error %d\n"#64 := by rw [← hz]; sl_simp
   have hyz : Clobbers y z (1 :: 8 :: 18 :: callerSaved) := by rw [← hz]; unfold callerSaved; clobbers
   have h0 : 0 ∉ strA 12 := perr_strs.2.1.2.2
   have hl12 : (strA 12).length = 17 := by rw [perr_strs.2.2.2.1]; rfl
@@ -312,22 +312,22 @@ theorem StrAOk.len {i : Nat} (h : StrAOk i) : (BitVec.ofNat 64 (strA i).length).
 theorem cstrQ_str {a : Addr} {dq : DFrac} {p : Perm} {s : List Byte} : cstrQ a dq p s ⊢ bytesQ a dq p s := by
   unfold cstrQ; iintro ⟨-, H⟩; ihave ⟨H, -⟩ := (bytesQ_append s [0] a).1 $$ H; iexact H
 
-/-- The `"\n"` at `0x4000f440`. -/
+/-- The `"\n"` at `&"Unknown error %d\n"+0x10`. -/
 theorem bytesQ_mv {a b : Addr} {dq : DFrac} {p : Perm} {bs : List Byte} (h : a = b) :
     bytesQ a dq p bs ⊢ bytesQ b dq p bs := h ▸ .rfl
 
-theorem perr_nl {pm : Perm} : bytesQ 0x4000f424#64 .discard pm perrA ⊢ bytesQ 0x4000f440#64 .discard pm [10] := by
+theorem perr_nl {pm : Perm} : bytesQ &rodata+0x13ac#64 .discard pm perrA ⊢ bytesQ &"Unknown error %d\n"+0x10#64 .discard pm [10] := by
   iintro H
   ihave H := perr_cstr perr_strs.2.2.1 $$ H
   ihave H := cstrQ_str $$ H
   rw [perr_strs.2.2.2.2.2]
-  ihave H := bytesQ_mv (b := 0x4000f440#64) (by decide) $$ H
+  ihave H := bytesQ_mv (b := &"Unknown error %d\n"+0x10#64) (by decide) $$ H
   iexact H
 
 omit G in
 theorem perr_w (w : BitVec 64) (T : Nat) (hw : w.toNat = T) (hw0 : ¬ w = 0)
-    (htb : T = 0 ∨ (0x4000f424 ≤ T ∧ StrAOk (T - 0x4000f424))) :
-    ∃ i, StrAOk i ∧ w = 0x4000f424#64 + BitVec.ofNat 64 i := by
+    (htb : T = 0 ∨ (&rodata+0x13ac ≤ T ∧ StrAOk (T - &rodata+0x13ac))) :
+    ∃ i, StrAOk i ∧ w = &rodata+0x13ac#64 + BitVec.ofNat 64 i := by
   have hwn : T ≠ 0 := by
     rw [← hw]; intro h; exact hw0 (BitVec.eq_of_toNat_eq (by simpa using h))
   obtain ⟨hlo, hok⟩ := htb.resolve_left hwn
@@ -345,7 +345,7 @@ theorem perr_write {z f : Nat → BitVec 64} {os : OS} {fd u af : BitVec 32} {dq
       (∀ os' x' pos', ⌜Clobbers z x' callerSaved ∧ SameFds os os'⌝ -∗ slots (sp - 1376) 166 -∗ osIs os' -∗
         fileAt (z 10) fd u af pos' -∗ bytesQ (z 11) dq p bs -∗
         WP (AExpr.run ⟨z 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000ca94#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__stdio_write#64, z, f⟩) {{ Φ }} := by
   iintro #Hc HS Hos HF Hb K
   ihave ⟨HA, HB⟩ := (slots_split (a := sp - 1376) (b := z 2 - 96) 154 12 (by rw [hz2]; bv_omega)).1 $$ HS
   iapply stdio_write_spec hz0 (by rw [hz2]; bv_omega) hlen hr hout $$ Hc HB Hos HF Hb
@@ -358,7 +358,7 @@ theorem perr_write {z f : Nat → BitVec 64} {os : OS} {fd u af : BitVec 32} {dq
 theorem perr_msg {y g : Nat → BitVec 64} {os' : OS} (hP : PRegs x y) (hg : FAg f g) (hs : SameFds os os')
     (h3 : y 3 = gpAddr) (hpe : pe ≠ 0) (pm : Perm) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ pMid x f os pe dqe dqs ps s Φ os' -∗
-      WP (AExpr.run ⟨0x4000d2b8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&perror+0x28#64, y, g⟩) {{ Φ }} := by
   have hP' := hP
   obtain ⟨hy, hy2, hsl, hsp, hx0⟩ := hP'
   iintro #Hc #HF #HR ⟨Hs, ⟨H0, H1, H2, H3, H4, H5⟩, Hos, ⟨%fd, %u, %af, %pos, %hout, HFl⟩, ⟨Hpe, Her, Hstr, Hbn, Hd⟩, K⟩
@@ -420,7 +420,7 @@ theorem perr_msg {y g : Nat → BitVec 64} {os' : OS} (hP : PRegs x y) (hg : FAg
   sl_regs z hz
   have hyz : Clobbers y z (19 :: 1 :: 8 :: 18 :: callerSaved) := by rw [← hz]; unfold callerSaved; clobbers
   have ez0 : z 0 = 0 := by rw [← hz]; sl_simp; exact (hy 0 (by decide)).trans hx0
-  have ez1 : z 1 = 0x4000d2f4#64 := by rw [← hz]; sl_simp
+  have ez1 : z 1 = &perror+0x64#64 := by rw [← hz]; sl_simp
   have ez8 : z 8 = pe := by rw [← hz]; sl_simp
   have ez19 : z 19 = w := by rw [← hz]; sl_simp
   ihave #Hm1 := cstrQ_mv (show w = z 10 by rw [← hz]; sl_simp) $$ Hm
@@ -438,7 +438,7 @@ theorem perr_msg {y g : Nat → BitVec 64} {os' : OS} (hP : PRegs x y) (hg : FAg
     hyz.trans (hzz2.mono (by unfold callerSaved; decide))
   have e0 : z2 0 = 0 := (hyz2 0 (by decide)).trans ((hy 0 (by decide)).trans hx0)
   have e2 : z2 2 = x 2 - 48 := (hyz2 2 (by decide)).trans hy2
-  have e1 : z2 1 = 0x4000d304#64 := by rw [← hz2]; sl_simp
+  have e1 : z2 1 = &perror+0x74#64 := by rw [← hz2]; sl_simp
   have e10 : z2 10 = pe := by rw [← hz2]; sl_simp; rw [hc1 8 (by decide), ez8]
   have e11 : z2 11 = w := by rw [← hz2]; sl_simp; rw [hc1 19 (by decide), ez19]
   have e12 : z2 12 = BitVec.ofNat 64 (strA i).length := by rw [← hz2]; sl_simp; exact hl1
@@ -462,9 +462,9 @@ theorem perr_msg {y g : Nat → BitVec 64} {os' : OS} (hP : PRegs x y) (hg : FAg
     hyx3.trans (by rw [← hz3]; unfold callerSaved; clobbers)
   have f0 : z3 0 = 0 := (hyz3 0 (by decide)).trans ((hy 0 (by decide)).trans hx0)
   have f2 : z3 2 = x 2 - 48 := (hyz3 2 (by decide)).trans hy2
-  have f1 : z3 1 = 0x4000d318#64 := by rw [← hz3]; sl_simp
+  have f1 : z3 1 = &perror+0x88#64 := by rw [← hz3]; sl_simp
   have f10 : z3 10 = pe := by rw [← hz3]; sl_simp
-  have f11 : z3 11 = 0x4000f440#64 := by rw [← hz3]; sl_simp
+  have f11 : z3 11 = &"Unknown error %d\n"+0x10#64 := by rw [← hz3]; sl_simp
   have f12 : z3 12 = 1#64 := by
     rw [← hz3]; sl_simp; rw [(hyx3 0 (by decide)).trans ((hy 0 (by decide)).trans hx0)]; rfl
   have hpz : z2 10 = z3 10 := e10.trans f10.symm
@@ -522,14 +522,14 @@ omit G in
 theorem len_ofNat {n : Nat} (h : n < 2 ^ 64) : n = (BitVec.ofNat 64 n).toNat := by
   rw [BitVec.toNat_ofNat]; omega
 
-/-- The `": "` at `0x4000f428`. -/
+/-- The `": "` at `&": "`. -/
 theorem perr_colon {pm : Perm} :
-    bytesQ 0x4000f424#64 .discard pm perrA ⊢ bytesQ 0x4000f428#64 .discard pm [58, 32] := by
+    bytesQ &rodata+0x13ac#64 .discard pm perrA ⊢ bytesQ &": "#64 .discard pm [58, 32] := by
   iintro H
   ihave H := perr_cstr perr_strs.1 $$ H
   ihave H := cstrQ_str $$ H
   rw [perr_strs.2.2.2.2.1]
-  ihave H := bytesQ_mv (b := 0x4000f428#64) (by decide) $$ H
+  ihave H := bytesQ_mv (b := &": "#64) (by decide) $$ H
   iexact H
 
 theorem slots_six (a : Addr) : slots a 6 ⊢ word8 a ∗ word8 (a + 8) ∗ word8 (a + 8 + 8) ∗ word8 (a + 8 + 8 + 8) ∗
@@ -543,7 +543,7 @@ theorem perror_spec (hx0 : x 0 = 0) (hsl : 1376 ≤ (x 2).toNat) (hsp : (x 2).to
     (hpm : pm.r = true) :
     ⊢ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ slots (x 2 - 1376) 172 -∗ osIs os -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest x pe dqe dqs ps s -∗
-      perK x f os pe dqe dqs ps s Φ -∗ WP (AExpr.run ⟨0x4000d290#64, x, f⟩) {{ Φ }} := by
+      perK x f os pe dqe dqs ps s Φ -∗ WP (AExpr.run ⟨&perror#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HF #HR HS Hos HFl ⟨Hpe, Her, Hstr, Hbn, Hd⟩ K
   ihave ⟨Hs, H6⟩ := (perr_slots hsl).2 $$ HS
   ihave ⟨H0, H1, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩⟩ := slots_six _ $$ H6
@@ -583,7 +583,7 @@ theorem perror_spec (hx0 : x 0 = 0) (hsl : 1376 ≤ (x 2).toNat) (hsp : (x 2).to
   have hxz : Clobbers x z (1 :: 2 :: 8 :: 15 :: 18 :: 19 :: []) := by rw [← hz]; clobbers
   have ez0 : z 0 = 0 := (hxz 0 (by decide)).trans hx0
   have ez10 : z 10 = x 10 := hxz 10 (by decide)
-  have ez1 : z 1 = 0x4000d388#64 := by rw [← hz]; sl_simp
+  have ez1 : z 1 = &perror+0xf8#64 := by rw [← hz]; sl_simp
   ihave Hstr := cstrQ_mv ez10.symm $$ Hstr
   iapply strlen_spec z f dqs ps hps s ez0 Φ $$ Hc Hstr
   iintro Hstr %z1 %⟨hc1, hl1⟩
@@ -599,7 +599,7 @@ theorem perror_spec (hx0 : x 0 = 0) (hsl : 1376 ≤ (x 2).toNat) (hsp : (x 2).to
   have e0 : z2 0 = 0 := (hxz2 0 (by decide)).trans hx0
   have e2 : z2 2 = x 2 - 48 := by
     rw [← hz2]; sl_simp; rw [hc1 2 (by decide), ← hz]; sl_simp; bv_omega
-  have e1 : z2 1 = 0x4000d398#64 := by rw [← hz2]; sl_simp
+  have e1 : z2 1 = &perror+0x108#64 := by rw [← hz2]; sl_simp
   have e10 : z2 10 = pe := by rw [← hz2]; sl_simp; rw [hc1 19 (by decide), ← hz]; sl_simp
   have e11 : z2 11 = x 10 := by rw [← hz2]; sl_simp; rw [hc1 8 (by decide), ← hz]; sl_simp
   have e12 : z2 12 = BitVec.ofNat 64 s.length := by rw [← hz2]; sl_simp; exact hl1
@@ -630,9 +630,9 @@ theorem perror_spec (hx0 : x 0 = 0) (hsl : 1376 ≤ (x 2).toNat) (hsp : (x 2).to
     hxx3.trans (by rw [← hz3]; unfold callerSaved; clobbers)
   have f0 : z3 0 = 0 := (hxz3 0 (by decide)).trans hx0
   have f2 : z3 2 = x 2 - 48 := by rw [← hz3]; sl_simp; rw [hc3 2 (by decide), e2]
-  have f1 : z3 1 = 0x4000d3ac#64 := by rw [← hz3]; sl_simp
+  have f1 : z3 1 = &perror+0x11c#64 := by rw [← hz3]; sl_simp
   have f10 : z3 10 = pe := by rw [← hz3]; sl_simp
-  have f11 : z3 11 = 0x4000f428#64 := by rw [← hz3]; sl_simp
+  have f11 : z3 11 = &": "#64 := by rw [← hz3]; sl_simp
   have f12 : z3 12 = 2#64 := by
     rw [← hz3]; sl_simp; rw [(hxx3 0 (by decide)).trans hx0]; rfl
   ihave HFl := fileAt_mv (e10.trans f10.symm) $$ HFl

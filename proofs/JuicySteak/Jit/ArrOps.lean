@@ -391,7 +391,7 @@ theorem wp_getLengthH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (c
   iapply (wp_rtCall (Q := iprop(□ valOk (x A0))) (P := fun _ => True) (show H_GET_LENGTH < 8 by decide) glW_le
     (fun y g h0 h3 h16 hsl h10 _ _ _ => by
       iintro #HC #HΦ #Ha Hl HW HJ K
-      rw [show helperFn H_GET_LENGTH = 0x40009ec8#64 by decide]
+      rw [show helperFn H_GET_LENGTH = &rt_get_length#64 by decide]
       iapply (rt_get_length_spec (pm := ε.pm) (f := g) h0 h3 h16 (by omega)) $$ HC [] Hl HW HΦ
       · rw [h10, show x 10 = x A0 from rfl]; imodintro; iexact Ha
       iintro %x' %hcl #Hv Hl HW

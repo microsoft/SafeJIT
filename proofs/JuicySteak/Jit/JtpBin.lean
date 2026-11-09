@@ -47,7 +47,7 @@ theorem jtp_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {j b : Addr} {ws
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (ws.length + 1)) -∗
         bytesAt b rwPerm (codeBytes (ws ++ [encJ 0 ZERO]) ++ rest.drop 4) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005d14#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jump_to_pc+0x50#64, y, f⟩) {{ Φ }} := by
   iintro #Hc S0 S1 S2 S3 Hlen Hb K
   ihave ⟨⟨%v, Hv⟩, Hb⟩ := code_ext ws rest b hr $$ Hb
   sl_step Hc
@@ -114,7 +114,7 @@ theorem jtp_bgrow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       ptsN (x 10 + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (x 10 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ws.length) -∗
       ptsN (x 10 + 20#64) (.own 1) rwPerm 4 lc -∗ oldBlk b (codeBytes ws ++ rest) -∗
-      pK x f os ws (encJ 0 ZERO) Φ -∗ WP (AExpr.run ⟨0x40005d6c#64, y, f⟩) {{ Φ }} := by
+      pK x f os ws (encJ 0 ZERO) Φ -∗ WP (AExpr.run ⟨&jump_to_pc+0xa8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs S0 S1 S2 S3 Hos HS He HA Hbp Hlen Hcap Hold K
   sl_step Hc with Hcap
   all_goals try (rw [hy8]; bv_omega)
@@ -127,7 +127,7 @@ theorem jtp_bgrow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   · subst hv; sl_simp; rw [hy10]; iexact Hold
   iintro %y' %hcy - Hm HA Hs Hos HS He
   have ey : ∀ k, k ∉ callerSaved → y' k = v k := hcy
-  have hra : v 1 &&& 18446744073709551614#64 = 0x40005d74#64 := by subst hv; sl_simp
+  have hra : v 1 &&& 18446744073709551614#64 = &jump_to_pc+0xb0#64 := by subst hv; sl_simp
   have hsz : xmSize (v 11) = 4 * nc := by
     subst hv; sl_simp; rw [hy11]; simp only [xmSize]
     rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; try omega
@@ -289,7 +289,7 @@ theorem jtp_mid {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         ptsN (p + BitVec.ofNat 64 (8 * F.length)) (.own 1) rwPerm 4 (BitVec.ofNat 32 ws.length) -∗
         ptsN (p + BitVec.ofNat 64 (8 * F.length) + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 t) -∗
         jFix (x 10) (F ++ [(ws.length, t)])) -∗
-      jtpK x f os ws F t Φ -∗ WP (AExpr.run ⟨0x40005cec#64, y, f⟩) {{ Φ }} := by
+      jtpK x f os ws F t Φ -∗ WP (AExpr.run ⟨&jump_to_pc+0x28#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs S0 S1 S2 S3 Hos HS He HA HJ Hnf ⟨%va, Hfa⟩ ⟨%vb, Hfb⟩ Fk K
   unfold jBuf; icases HJ with ⟨%b, %cap, %rest, %hinv, Hbp, Hlen, Hcap, Hold⟩
   sl_step Hc with Hlen
@@ -409,7 +409,7 @@ theorem jtp_fgrow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       jBuf (x 10) ws -∗ ptsN (x 10 + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 F.length) -∗
       ptsN (x 10 + 44#64) (.own 1) rwPerm 4 lc -∗ ptsN (x 10 + 32#64) (.own 1) rwPerm 8 p -∗
       oldBlk p (codeBytes (fixWords F) ++ rest) -∗
-      jtpK x f os ws F t Φ -∗ WP (AExpr.run ⟨0x40005d4c#64, y, f⟩) {{ Φ }} := by
+      jtpK x f os ws F t Φ -∗ WP (AExpr.run ⟨&jump_to_pc+0x88#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs S0 S1 S2 S3 Hos HS He HA HJ Hnf Hcap Hfp Hold K
   sl_step Hc with Hcap
   all_goals try (rw [hy8]; bv_omega)
@@ -422,7 +422,7 @@ theorem jtp_fgrow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   · subst hv; sl_simp; rw [hy10]; iexact Hold
   iintro %y' %hcy - Hm HA Hs Hos HS He
   have ey : ∀ k, k ∉ callerSaved → y' k = v k := hcy
-  have hra : v 1 &&& 18446744073709551614#64 = 0x40005d54#64 := by subst hv; sl_simp
+  have hra : v 1 &&& 18446744073709551614#64 = &jump_to_pc+0x90#64 := by subst hv; sl_simp
   have hsz : xmSize (v 11) = 8 * nc := by
     subst hv; sl_simp; rw [hy11]; simp only [xmSize]
     rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; try omega
@@ -489,7 +489,7 @@ theorem jtp_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
     (hl : ws.length + 1 < 2 ^ 28) (hF : F.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 192) 24 -∗ osIs os -∗ stdStreams os -∗ errno -∗
       allocInv -∗ jBuf (x 10) ws -∗ jFix (x 10) F -∗
-      jtpK x f os ws F t Φ -∗ WP (AExpr.run ⟨0x40005cc4#64, x, f⟩) {{ Φ }} := by
+      jtpK x f os ws F t Φ -∗ WP (AExpr.run ⟨&jump_to_pc#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs Hos HS He HA HJ HF K
   unfold jFix
   icases HF with ⟨%p, %cap, %rest, %hinv, Hfp, Hnf, Hcf, Hold⟩

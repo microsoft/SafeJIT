@@ -124,7 +124,7 @@ include hx0 hgp hsp hsl
 set_option maxHeartbeats 8000000 in
 /-- `40009b00`: the epilogue, returning `a0`. -/
 theorem ge_ret {y g : Nat → BitVec 64} (hy : GE x y) (hg : FKeep f g) :
-    ⊢ □ rtCtx pm -∗ □ valOk (y 10) -∗ geM x f nj Φ -∗ WP (AExpr.run ⟨0x40009b00#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ valOk (y 10) -∗ geM x f nj Φ -∗ WP (AExpr.run ⟨&rt_get_elem+0x44#64, y, g⟩) {{ Φ }} := by
   iintro #HC #Hv ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2
@@ -145,7 +145,7 @@ theorem ge_ret {y g : Nat → BitVec 64} (hy : GE x y) (hg : FKeep f g) :
 set_option maxHeartbeats 8000000 in
 /-- `40009af4`: return `undefined`. -/
 theorem ge_undef {y g : Nat → BitVec 64} (hy : GE x y) (hg : FKeep f g) :
-    ⊢ □ rtCtx pm -∗ geM x f nj Φ -∗ WP (AExpr.run ⟨0x40009af4#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ geM x f nj Φ -∗ WP (AExpr.run ⟨&rt_get_elem+0x38#64, y, g⟩) {{ Φ }} := by
   iintro #HC HM
   ihave #Hc := rtCtx_text $$ HC
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
@@ -178,7 +178,7 @@ local macro "arr_close" : tactic => `(tactic| (
 set_option maxHeartbeats 8000000 in
 /-- `40009be0`: bounds-check the index `a1` against the array `s0`, and load the element. -/
 theorem ge_arr {y g : Nat → BitVec 64} (hy : GE x y) (hg : FKeep f g) :
-    ⊢ □ rtCtx pm -∗ □ objAt (y 8) .arr -∗ geM x f nj Φ -∗ WP (AExpr.run ⟨0x40009be0#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ objAt (y 8) .arr -∗ geM x f nj Φ -∗ WP (AExpr.run ⟨&rt_get_elem+0x124#64, y, g⟩) {{ Φ }} := by
   iintro #HC #Ha ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hyA := hy.1
@@ -229,7 +229,7 @@ set_option maxHeartbeats 8000000 in
 /-- `40009b6c`: bounds-check the index `a1` against the string `s0`, and make a one-character string. -/
 theorem ge_str {y g : Nat → BitVec 64} {cs : List Byte} (hy : GE x y) (hg : FKeep f g) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt (y 8) (.str cs) -∗ geM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009b6c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_get_elem+0xb0#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hyA := hy.1
@@ -265,7 +265,7 @@ theorem ge_str {y g : Nat → BitVec 64} {cs : List Byte} (hy : GE x y) (hg : FK
   have hzA : Clobbers x z (1 :: 2 :: 8 :: callerSaved) := by subst hz; eclobu hyA
   have hz10 : z 10 = y 8 + 8#64 + BitVec.ofNat 64 (y 11).toNat := by
     subst hz; sl_simp
-    have : y 11 < 0x40000000#64 := by unfold maxStrLen at hcs; bv_omega
+    have : y 11 < &__ehdr_start#64 := by unfold maxStrLen at hcs; bv_omega
     have e : y 11 <<< 32#6 >>> 32#6 = y 11 := by bv_decide
     rw [e]; simp
   iapply str_new_spec (x := z) (dq := .discard) (ps := rwPerm)
@@ -309,7 +309,7 @@ set_option maxHeartbeats 16000000 in
 /-- `40009bac`/`40009b38`: a non-`int32` index: `to_number`, then the range and integrality checks. -/
 theorem ge_num {y g : Nat → BitVec 64} {pc q : Addr} {R : IP} (hnj : nj ≤ 1000) (hy : GE x y) (hg : FKeep f g)
     (h11 : y 11 = x 11)
-    (hpc : (pc = 0x40009bac#64 ∧ q = 0x40009be0#64) ∨ (pc = 0x40009b38#64 ∧ q = 0x40009b6c#64))
+    (hpc : (pc = &rt_get_elem+0xf0#64 ∧ q = &rt_get_elem+0x124#64) ∨ (pc = &rt_get_elem+0x7c#64 ∧ q = &rt_get_elem+0xb0#64))
     (NEXT : ∀ y' g', GE x y' → FKeep f g' → y' 8 = y 8 →
       ⊢ □ R -∗ geM x f nj Φ -∗ WP (AExpr.run ⟨q, y', g'⟩) {{ Φ }}) :
     ⊢ □ R -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ geM x f nj Φ -∗
@@ -317,7 +317,7 @@ theorem ge_num {y g : Nat → BitVec 64} {pc q : Addr} {R : IP} (hnj : nj ≤ 10
   iintro #HR #HC #HΦ #Hi ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   ihave #HN := rtCtx_num $$ HC
-  ihave ⟨%wa, #Hna⟩ := numRo_at 0x4001e2c0#64 (by simp) $$ HN
+  ihave ⟨%wa, #Hna⟩ := numRo_at &sdata+0x58#64 (by simp) $$ HN
   have hyA := hy.1
   have hy2 := hy.2
   have hy0 : y 0 = 0 := (hyA 0 (by decide)).trans hx0
@@ -370,7 +370,7 @@ set_option maxHeartbeats 16000000 in
 /-- `40009c18`: `null[i]` or `undefined[i]`: a `TypeError` naming the key. Never returns. -/
 theorem ge_err {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : GE x y) (h8 : y 8 = x 10) (h11 : y 11 = x 11) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗ geM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009c18#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_get_elem+0x15c#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hi ⟨-, -, Hl, HW, HJ, -⟩
   ihave #Hc := rtCtx_text $$ HC
   have hyA := hy.1
@@ -417,7 +417,7 @@ theorem ge_err {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : GE x y) (h8 :
   have hv0 : v 0 = 0 := by subst hv; sl_simp; try exact hy20
   have hv3 : v 3 = gpAddr := by subst hv; sl_simp; exact hy23
   have hv2 : v 2 = x 2 - 16 := by subst hv; sl_simp; exact hy22
-  have hv10 : v 10 = 0x4000e074#64 + BitVec.ofNat 64 3108 := by subst hv; sl_simp
+  have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 3108 := by subst hv; sl_simp
   have hv11 : v 11 = x2 10 := by subst hv; sl_simp
   have hv12 : v 12 = x1 10 + 8#64 := by subst hv; sl_simp; rw [hy28]
   ihave ⟨%s, %⟨ha, -, hsl'⟩, %h0s, HT⟩ := (show tyName pm (x2 10) ⊢ iprop(∃ s, ⌜x2 10 ≠ 0 ∧ 37 ∉ s ∧
@@ -469,7 +469,7 @@ theorem rt_get_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
     (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * geW nj)) (geW nj) -∗ rtWorld -∗ joinSt nj -∗ geK x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009abc#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_get_elem#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hi Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨⟨⟨%w0, H0⟩, ⟨%w1, H1⟩⟩, Hl⟩ := ge_open x nj hsl $$ Hl

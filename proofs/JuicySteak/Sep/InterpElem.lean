@@ -106,7 +106,7 @@ theorem ge_tail {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     {n : Nat} (hfx : Fix fi a E m) (hb : GT x y fi p a pc ls st) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x40004ce8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x694#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH #Hr Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -154,7 +154,7 @@ theorem ge_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x40004cd4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x680#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h17⟩,
@@ -221,7 +221,7 @@ theorem ge_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hg : FKeep f g) (hva : va >>> 48 = 0xFFFC#64) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x40004db0#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x75c#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h17⟩,
@@ -329,7 +329,7 @@ theorem op_getelem {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (hop : fi.fc.byte pc = 39) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨0x40004cb0#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x65c#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -480,7 +480,7 @@ theorem sx_tail {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     {n : Nat} (hfx : Fix fi a E m) (hb : SN x y fi p a pc ls st) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 12) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb, vc]) n -∗
-      WP (AExpr.run ⟨0x40004ca4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x650#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH #Hr Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -534,7 +534,7 @@ theorem sx_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb, vc]) n -∗
-      WP (AExpr.run ⟨0x40004c88#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x634#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h6⟩,
@@ -600,7 +600,7 @@ theorem sx_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hg : FKeep f g) (hva : va >>> 48 = 0xFFFC#64) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb, vc]) n -∗
-      WP (AExpr.run ⟨0x40004dfc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x7a8#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h6⟩,
@@ -720,7 +720,7 @@ theorem op_setelem {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (hop : fi.fc.byte pc = 40) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨0x40004c60#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x60c#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩

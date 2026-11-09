@@ -166,7 +166,7 @@ theorem lex_ret {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {tk : Tok}
     (hy : LxR x y) (hg : FAgS f g) (hsp : (x 2).toNat % 16 = 0) :
     ⊢ textCode -∗ lexK x f Φ fa src bs -∗ lxFr x -∗ tokAt (x 10) src bs tk -∗
       lxAt (x 11) src bs o ln -∗ cpVarsF fa -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x400005dc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0x80#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hc, h2, h8, h9⟩ := hy
   iintro #Hc K ⟨Hs, H6, S20, S19, S18, S9, S8, S1⟩ HT HL HV HW
   sl_step Hc with S1
@@ -220,7 +220,7 @@ theorem lex_fin {y g : Nat → BitVec 64} {o o' : Nat} {ln : BitVec 32} {sb : Li
     ⊢ textCode -∗ lexK x f Φ fa src bs -∗ lxFr x -∗ tokZ (x 10) -∗
       lxAt (x 11) src bs o' ln -∗ cpVarsF fa -∗ rtWorld -∗
       (⌜BitVec.extractLsb' 0 32 (y 11) ≠ 2#32⌝ ∨ □ bytesQ (y 12) .discard rwPerm (sb ++ [0])) -∗
-      WP (AExpr.run ⟨0x400007e8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0x28c#64, y, g⟩) {{ Φ }} := by
   have ⟨hc, h2, h8, h9⟩ := hy
   iintro #Hc K HF ⟨T0, T1, T2, T3, T4, T5⟩ HL HV HW HS
   ihave ⟨%hlo, HL⟩ := lxAt_eq.1 $$ HL
@@ -279,7 +279,7 @@ theorem lex_num {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     (h19 : y 19 = ln.signExtend 64) (ho : o ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ lexK x f Φ fa src bs -∗ lxFr x -∗
       tokZ (x 10) -∗ lxAt (x 11) src bs o ln -∗ cpVarsF fa -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x40000850#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0x2f4#64, y, g⟩) {{ Φ }} := by
   have ⟨hc, h2, h8, h9⟩ := hy
   have hy0 : y 0 = 0 := (hc 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hc 3 (by decide)).trans hgp
@@ -318,7 +318,7 @@ theorem lex_num {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     iframe
   iintro %x' %f' %⟨hcz, hf⟩ Hs14 ⟨%ds', %hds', -, HE, He, Hdig, Hnum, Hden⟩
   have hx' : LxR x x' := hy.call hzy hcz (by subst hz; sl_simp) (by subst hz; sl_simp) (by subst hz; sl_simp)
-  rw [show z 1 &&& 18446744073709551614#64 = 0x4000085c#64 by subst hz; sl_simp; try rfl]
+  rw [show z 1 &&& 18446744073709551614#64 = &lex+0x300#64 by subst hz; sl_simp; try rfl]
   rw [hz11, hz10]
   icases HE with (%hn | ⟨-, %k, %hk, HE⟩)
   · exfalso; bv_omega
@@ -371,7 +371,7 @@ theorem lex_hex {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     (h19 : y 19 = ln.signExtend 64) (ho : o + 2 ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ lexK x f Φ fa src bs -∗ lxFr x -∗
       tokZ (x 10) -∗ lxAt (x 11) src bs o ln -∗ cpVarsF fa -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x400008fc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0x3a0#64, y, g⟩) {{ Φ }} := by
   have ⟨hc, h2, h8, h9⟩ := hy
   have hy0 : y 0 = 0 := (hc 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hc 3 (by decide)).trans hgp
@@ -406,7 +406,7 @@ theorem lex_hex {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
   · rw [hz10]; iexact Hd
   iintro %x' %hcz Hs4 He HE -
   have hx' : LxR x x' := hy.call hzy hcz (by subst hz; sl_simp) (by subst hz; sl_simp) (by subst hz; sl_simp)
-  rw [show z 1 &&& ~~~1#64 = 0x4000090c#64 by subst hz; sl_simp; try rfl]
+  rw [show z 1 &&& ~~~1#64 = &lex+0x3b0#64 by subst hz; sl_simp; try rfl]
   have x0' : x' 0 = 0 := (hx'.1 0 (by decide)).trans hx0
   sl_step Hc
   sl_step Hc
@@ -460,7 +460,7 @@ theorem lex_idx {y g : Nat → BitVec 64} {o j : Nat} {ln : BitVec 32}
     (hy : LxR x y) (hg : FAgS f g) (h14 : y 14 = src + BitVec.ofNat 64 j)
     (h18 : y 18 = src + BitVec.ofNat 64 o) (h19 : y 19 = ln.signExtend 64) (hoj : o ≤ j) :
     ⊢ textCode -∗ lexK x f Φ fa src bs -∗ lxFr x -∗ tokZ (x 10) -∗ lxAt (x 11) src bs j ln -∗
-      cpVarsF fa -∗ rtWorld -∗ WP (AExpr.run ⟨0x400007d8#64, y, g⟩) {{ Φ }} := by
+      cpVarsF fa -∗ rtWorld -∗ WP (AExpr.run ⟨&lex+0x27c#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hc K HF HT HL HV HW
   sl_step Hc
@@ -488,8 +488,8 @@ theorem lex_idc {y g : Nat → BitVec 64} {o j : Nat} {ln : BitVec 32}
     ⊢ textCode -∗ lxP x f Φ fa src bs -∗ lxAt (x 11) src bs j ln -∗
       (∀ y', ⌜LxR x y' ∧ y' 14 = y 14 ∧ y' 10 = 36#64 ∧ y' 16 = 9#64 ∧ y' 18 = y 18 ∧ y' 19 = y 19 ∧
         j < bs.length⌝ -∗ lxP x f Φ fa src bs -∗ lxAt (x 11) src bs j ln -∗
-        WP (AExpr.run ⟨0x400007c8#64, y', g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400007b4#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&lex+0x26c#64, y', g⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&lex+0x258#64, y, g⟩) {{ Φ }} := by
   iintro #Hc HP HL C
   have hnz : ∀ b : Byte, (bs ++ [0]).getD j 0 = b → b ≠ 0 → j < bs.length := fun b hb h =>
     lb_lt hj (hb ▸ h)
@@ -528,7 +528,7 @@ theorem lex_idl {o : Nat} {ln : BitVec 32} :
     ⊢ □ cstrQ src .discard rwPerm bs -∗ textCode -∗
       ∀ j y g, ⌜LxR x y ∧ FAgS f g ∧ y 14 = src + BitVec.ofNat 64 j ∧ y 10 = 36#64 ∧ y 16 = 9#64 ∧
         y 18 = src + BitVec.ofNat 64 o ∧ y 19 = ln.signExtend 64 ∧ o ≤ j ∧ j < bs.length⌝ -∗
-      lxP x f Φ fa src bs -∗ lxAt (x 11) src bs j ln -∗ WP (AExpr.run ⟨0x400007c8#64, y, g⟩) {{ Φ }} := by
+      lxP x f Φ fa src bs -∗ lxAt (x 11) src bs j ln -∗ WP (AExpr.run ⟨&lex+0x26c#64, y, g⟩) {{ Φ }} := by
   iintro #Hb #Hc
   ihave ⟨%h0, #HB⟩ := (show cstrQ src .discard rwPerm bs ⊢
     iprop(⌜0 ∉ bs⌝ ∗ bytesQ src .discard rwPerm (bs ++ [0])) from .rfl) $$ Hb
@@ -575,7 +575,7 @@ theorem lex_ident {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     (hy : LxR x y) (hg : FAgS f g) (h15 : y 15 = ((bs ++ [0]).getD o 0).setWidth 64)
     (h18 : y 18 = src + BitVec.ofNat 64 o) (h19 : y 19 = ln.signExtend 64) (ho : o ≤ bs.length) :
     ⊢ □ cstrQ src .discard rwPerm bs -∗ textCode -∗ lxP x f Φ fa src bs -∗ lxAt (x 11) src bs o ln -∗
-      WP (AExpr.run ⟨0x40000790#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0x234#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #Hb #Hc HP HL
   iterate 9 sl_step Hc

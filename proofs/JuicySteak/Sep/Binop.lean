@@ -63,7 +63,7 @@ theorem to_int32_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * t32W nj ≤ (x 2).toNat) (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * t32W nj)) (t32W nj) -∗ rtWorld -∗ joinSt nj -∗ t32K x f nj Φ -∗
-      WP (AExpr.run ⟨0x4000907c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&to_int32#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hv Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave #HN := rtCtx_num $$ HC
@@ -89,7 +89,7 @@ theorem to_int32_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   · rw [hz10]; iexact Hv
   · iapply slots_mv (by rw [hz2]; unfold t32W; bv_omega) $$ Hl
   iintro %x1 %f1 %⟨hc1, hf1⟩ Hl HW HJ
-  rw [show z 1 &&& 18446744073709551614#64 = 0x40009088#64 by subst hz; sl_simp; try rfl]
+  rw [show z 1 &&& 18446744073709551614#64 = &to_int32+0xc#64 by subst hz; sl_simp; try rfl]
   ihave Hl := (show slots (z 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) ⊢
     slots (x 2 - BitVec.ofNat 64 (8 * t32W nj)) (tnW nj) from slots_mv (by rw [hz2]; unfold t32W; bv_omega))
     $$ Hl
@@ -105,7 +105,7 @@ theorem to_int32_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     sl_step Hc
     sl_step Hc
     t32_fin hx1A (FAgS.fag4 hf1)
-  ihave ⟨%wa, #Hna⟩ := numRo_at 0x4001e2a8#64 (by simp) $$ HN
+  ihave ⟨%wa, #Hna⟩ := numRo_at &sdata+0x40#64 (by simp) $$ HN
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hna
@@ -128,12 +128,12 @@ theorem to_int32_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   iapply trunc_spec u _ Φ hu0 $$ Hc [H0 H1 H2 H3 Hl HW HJ K]
   unfold mathK
   iintro %x2 %r2 %hc2
-  rw [show u 1 &&& 18446744073709551614#64 = 0x400090c0#64 by subst hu; sl_simp; try rfl]
+  rw [show u 1 &&& 18446744073709551614#64 = &to_int32+0x44#64 by subst hu; sl_simp; try rfl]
   have hx2A : Clobbers x x2 (1 :: 2 :: callerSaved) := huA.trans (hc2.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (math_sub j hj)))
   have hx22 : x2 2 = x 2 - 32 := by rw [hc2 2 (by decide)]; exact hu2
   have hx23 : x2 3 = gpAddr := (hx2A 3 (by decide)).trans hgp
-  ihave ⟨%wb, #Hnb⟩ := numRo_at 0x4001e2b0#64 (by simp) $$ HN
+  ihave ⟨%wb, #Hnb⟩ := numRo_at &sdata+0x48#64 (by simp) $$ HN
   sl_step Hc with Hnb
   sl_step Hc
   sl_step Hc
@@ -143,10 +143,10 @@ theorem to_int32_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   have hv2 : v 2 = x 2 - 32 := by subst hv; sl_simp; exact hx22
   have hvA : Clobbers x v (1 :: 2 :: callerSaved) := by subst hv; eclobu hx2A
   iapply fmod_spec v _ Φ hv0 hv3 $$ Hc [] [H0 H1 H2 H3 Hl HW HJ K]
-  · unfold roWord; iapply numRo_at 0x4001e298#64 (by simp) $$ HN
+  · unfold roWord; iapply numRo_at &sdata+0x30#64 (by simp) $$ HN
   unfold mathK
   iintro %x3 %r3 %hc3
-  rw [show v 1 &&& 18446744073709551614#64 = 0x400090cc#64 by subst hv; sl_simp; try rfl]
+  rw [show v 1 &&& 18446744073709551614#64 = &to_int32+0x50#64 by subst hv; sl_simp; try rfl]
   have hx3A : Clobbers x x3 (1 :: 2 :: callerSaved) := hvA.trans (hc3.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (math_sub j hj)))
   have hx32 : x3 2 = x 2 - 32 := by rw [hc3 2 (by decide)]; exact hv2

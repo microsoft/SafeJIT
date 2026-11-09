@@ -127,7 +127,7 @@ theorem vc_ret {y g : Nat → BitVec 64} (hxf : XF x nj d) (h0 : y 0 = 0) (h3 : 
     (h4 : Clobbers x y loopRegs) (h2 : y 2 = x 2 - 160) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
     (hg : FKeep f g) :
     ⊢ textCode -∗ □ valOk (y 10) -∗ slots (x 11) m -∗ rsFr x f nj d m Φ p a -∗
-      WP (AExpr.run ⟨0x40004d2c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x6d8#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #Hvv Hsl Hfr
   have hsl := hxf.sl
   have hsp := hxf.sp
@@ -220,7 +220,7 @@ theorem op_return {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
     (hg : FKeep f g) (hop : fi.fc.byte pc = Op.RETURN) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
     (hxa : x 11 = a) :
     ⊢ rcx pm Φ E ob p fi -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨0x40004d28#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x6d4#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -263,7 +263,7 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (hop : fi.fc.byte pc = 36) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨0x40004ba8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x554#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -330,7 +330,7 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     have : (fi.fc.code.getD (pc + 1) 0).toNat = args.length := has.symm
     rw [← hz]; sl_simp; apply BitVec.eq_of_toNat_eq; rw [← this]; simp
   have hz2 : z 2 = x 2 - 160 := by rw [← hz]; sl_simp; exact h2
-  have hz1 : z 1 = 0x40004bcc#64 := by rw [← hz]; sl_simp
+  have hz1 : z 1 = &vm_call+0x578#64 := by rw [← hz]; sl_simp
   have hzL : Clobbers x z loopRegs := by rw [← hz]; lclob h4
   have hW : vcW nj (d + 1) + 20 ≤ vcW nj d := by unfold vcW vcL vcF jeW; omega
   obtain ⟨hs1, hs2⟩ := call_sp (k := vcW nj (d + 1)) hsp (by omega)

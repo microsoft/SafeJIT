@@ -15,8 +15,8 @@ import JuicySteak.Prog.Frame
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem
 
-abbrev curAddr : Addr := 0x4001e318#64
-abbrev endAddr : Addr := 0x4001e310#64
+abbrev curAddr : Addr := &cur#64
+abbrev endAddr : Addr := &«end»#64
 def heapPerm : Perm := ⟨true, true, false⟩
 
 /-- The bump allocator's state `cur = c`, `end = e`: its free space `[c, e)` is
@@ -27,7 +27,7 @@ structure AllocInv (μ : Mem) (c e : Addr) : Prop where
   le : c.toNat ≤ e.toNat
   al : c.toNat % 16 = 0
   range : DataRange c (e.toNat - c.toNat)
-  out : e.toNat ≤ 0x40000000 ∨ stackTop.toNat ≤ c.toNat
+  out : e.toNat ≤ &__ehdr_start ∨ stackTop.toNat ≤ c.toNat
   zero : ∀ i < e.toNat - c.toNat, μ (c + BitVec.ofNat 64 i) = some ⟨heapPerm, 0⟩
   /-- the arena lies in the user address space (from `mmap`) -/
   top : e.toNat ≤ 2 ^ 38
@@ -51,7 +51,7 @@ structure Block (μ μ' : Mem) (c e c' e' : Addr) (p : Addr) (n : Nat) : Prop wh
   /-- and is disjoint from the remaining allocator space -/
   apart : c' = e' ∨ e'.toNat ≤ (p - 16).toNat ∨ p.toNat + n ≤ c'.toNat
   /-- and lies outside the image and the stack -/
-  out : p.toNat + n ≤ 0x40000000 ∨ stackTop.toNat ≤ (p - 16).toNat
+  out : p.toNat + n ≤ &__ehdr_start ∨ stackTop.toNat ≤ (p - 16).toNat
   /-- and in the user address space -/
   top : p.toNat + n ≤ 2 ^ 38
 
@@ -81,7 +81,7 @@ theorem mapZero_apply_out {μ : Mem} {b a : Addr} {m : Nat} {p : Perm}
 macro "in_range" : tactic =>
   `(tactic| (simp only [inRange, decide_eq_false_iff_not, decide_eq_true_eq, Nat.not_lt]; bvo))
 
-theorem textSegment_vaddr : textSegment.vaddr = 0x40000000#64 := rfl
+theorem textSegment_vaddr : textSegment.vaddr = &__ehdr_start#64 := rfl
 theorem textSegment_memsz : textSegment.memsz = 0x128f4 := rfl
 
 theorem heapPerm_eq : Perm.ofProt 3#64 = heapPerm := rfl
@@ -114,29 +114,29 @@ theorem AllocInv.apart_free {μ : Mem} {c e b : Addr} {L : Nat} (hA : AllocInv �
 /-- A free page-aligned range lies outside the image. -/
 theorem free_out_image {μ : Mem} {b : Addr} {L : Nat} (htext : textSegment.loaded μ)
     (hD : RW μ dataLo dataLen) (hf : μ.free b L) (hL : 0 < L) (hal : b.toNat % 4096 = 0) :
-    b.toNat + L ≤ 0x40000000 ∨ stackTop.toNat ≤ b.toNat := by
+    b.toNat + L ≤ &__ehdr_start ∨ stackTop.toNat ≤ b.toNat := by
   have hb := hf.1
-  have ht : ∀ i < 0x128f4, μ (0x40000000#64 + BitVec.ofNat 64 i) ≠ none := fun i hi => by
+  have ht : ∀ i < 0x128f4, μ (&__ehdr_start#64 + BitVec.ofNat 64 i) ≠ none := fun i hi => by
     rw [← textSegment_vaddr, htext i (by rw [textSegment_memsz]; exact hi)]; simp
   have hd : ∀ i < dataLen, μ (dataLo + BitVec.ofNat 64 i) ≠ none := fun i hi => by
     obtain ⟨c, hc, -⟩ := hD.2.1.2 i hi; simp [hc]
-  rw [show stackTop.toNat = 0x44030ec0 from rfl]
-  by_cases h1 : b.toNat < 0x40000000
+  rw [show stackTop.toNat = &__libc_stack_top from rfl]
+  by_cases h1 : b.toNat < &__ehdr_start
   · refine .inl (Nat.not_lt.1 fun h2 => ht 0 (by decide) ?_)
-    have := hf.2 (0x40000000 - b.toNat) (by omega)
-    rwa [show b + BitVec.ofNat 64 (0x40000000 - b.toNat) = 0x40000000#64 + BitVec.ofNat 64 0 by
+    have := hf.2 (&__ehdr_start - b.toNat) (by omega)
+    rwa [show b + BitVec.ofNat 64 (&__ehdr_start - b.toNat) = &__ehdr_start#64 + BitVec.ofNat 64 0 by
       bv_omega] at this
-  by_cases h2 : b.toNat < 0x40013000
+  by_cases h2 : b.toNat < &op_names
   · exfalso
-    apply ht (b.toNat - 0x40000000) (by omega)
+    apply ht (b.toNat - &__ehdr_start) (by omega)
     have := hf.2 0 hL
-    rwa [show b + BitVec.ofNat 64 0 = 0x40000000#64 + BitVec.ofNat 64 (b.toNat - 0x40000000) by
+    rwa [show b + BitVec.ofNat 64 0 = &__ehdr_start#64 + BitVec.ofNat 64 (b.toNat - &__ehdr_start) by
       bv_omega] at this
-  by_cases h3 : b.toNat < 0x44030ec0
+  by_cases h3 : b.toNat < &__libc_stack_top
   · exfalso
-    apply hd (b.toNat - 0x40013000) (by unfold dataLen; omega)
+    apply hd (b.toNat - &op_names) (by unfold dataLen; omega)
     have := hf.2 0 hL
-    rwa [show b + BitVec.ofNat 64 0 = dataLo + BitVec.ofNat 64 (b.toNat - 0x40013000) by
+    rwa [show b + BitVec.ofNat 64 0 = dataLo + BitVec.ofNat 64 (b.toNat - &op_names) by
       unfold dataLo; bv_omega] at this
   · exact .inr (by omega)
 
@@ -178,9 +178,9 @@ theorem post_of {μ μ' : Mem} {sp c e c' e' p : Addr} {n : Nat} (hA : AllocInv 
     rw [textSegment_memsz] at hi
     rw [textSegment_vaddr] at h
     have hout := hA.out; have := hA.le
-    unfold MallocSp at hsp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl] at hsp
-    rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
+    unfold MallocSp at hsp; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl] at hsp
+    rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout
     unfold mallocFoot InR at h
     bv_omega
   frame := hF.of_unmapped
@@ -195,8 +195,8 @@ theorem readable_of_RW {μ : Mem} {a : Addr} {n : Nat} (h : RW μ a n) : μ.read
 
 /-- Normalise the literal stack bounds. -/
 macro "sp_lits" : tactic => `(tactic| (
-  try simp only [MallocSp, show stackLo.toNat = 0x40030ec0 from rfl,
-    show stackTop.toNat = 0x44030ec0 from rfl] at *))
+  try simp only [MallocSp, show stackLo.toNat = &__libc_stack from rfl,
+    show stackTop.toNat = &__libc_stack_top from rfl] at *))
 
 /-- The fast path: the block is carved from the arena. -/
 theorem fast_post {μ μ1 : Mem} {sp c e need w : Addr} (hA : AllocInv μ c e)
@@ -432,7 +432,7 @@ theorem text_frame {μ μ1 : Mem} {sp : Addr} (htext : textSegment.loaded μ) (h
   refine Segment.loaded_frame htext hF fun i hi h => ?_
   rw [textSegment_memsz] at hi
   rw [textSegment_vaddr] at h
-  unfold MallocSp at hsp; rw [show stackLo.toNat = 0x40030ec0 from rfl] at hsp
+  unfold MallocSp at hsp; rw [show stackLo.toNat = &__libc_stack from rfl] at hsp
   unfold InR at h; bv_omega
 
 theorem errno_rw {μ μ1 : Mem} (hD : RW μ dataLo dataLen) (hK : KeepPerm μ μ1) : RW μ1 errnoAddr 4 :=
@@ -441,7 +441,7 @@ theorem errno_rw {μ μ1 : Mem} (hD : RW μ dataLo dataLen) (hK : KeepPerm μ μ
 theorem pageUp_of_aligned {n : Nat} (h : n % 4096 = 0) : pageUp n = n := by
   unfold pageUp pageSize; omega
 
-def mallocAddr : Addr := 0x4000c5e0#64
+def mallocAddr : Addr := &malloc#64
 
 set_option maxHeartbeats 8000000 in
 /-- `malloc(n)` keeps the allocator invariant and returns `0` or a fresh block (`MallocPost`). -/
@@ -451,11 +451,11 @@ theorem malloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx
     (k : ∀ x' μ' c' e', Clobbers x x' callerSaved →
       MallocPost μ μ' (x 2) c e c' e' (x 10).toNat (x' 10) → Wp n ⟨x 1 &&& ~~~1#64, x', f, μ', os⟩) :
     Wp n ⟨mallocAddr, x, f, μ, os⟩ := by
-  have hgp' : x 3 = 0x4001ea68#64 := hgp
+  have hgp' : x 3 = &vm_global_names+0x738#64 := hgp
   clear hgp
   have hsp' := hsp
   unfold MallocSp at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hD
   unfold dataLo dataLen at hD'
   have hcal := hA.al
@@ -463,7 +463,7 @@ theorem malloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx
   have hlt := hA.range.lt
   have hout := hA.out
   have hAr := hA.rw
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout
   unfold mallocAddr
   simp only [BitVec.reduceNot] at k
   wp_step; wp_step; wp_step
@@ -535,7 +535,7 @@ theorem malloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx
       have h16 : 16 ≤ a1.toNat := by bv_omega
       have hbal : base.toNat % 4096 = 0 := hfr.1
       have himg := free_out_image htext hD (free_of_keep hK1 hfree) (by omega) hbal
-      rw [show stackTop.toNat = 0x44030ec0 from rfl] at himg
+      rw [show stackTop.toNat = &__libc_stack_top from rfl] at himg
       wps hM
       repeat wps hD'
       mem_simp hD', hM
@@ -595,7 +595,7 @@ theorem malloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx
       rw [if_neg hb0]
       have hbal : base.toNat % 4096 = 0 := hfr.1
       have himg := free_out_image htext hD (free_of_keep hK1 hfree) (by omega) hbal
-      rw [show stackTop.toNat = 0x44030ec0 from rfl] at himg
+      rw [show stackTop.toNat = &__libc_stack_top from rfl] at himg
       repeat wps hD', hM
       mem_simp hD', hM
       refine k _ _ _ _ ?_ (refill_post hA hD htext hsp hF1 hK1 hfr hb0 ?_ ?_ ?_)

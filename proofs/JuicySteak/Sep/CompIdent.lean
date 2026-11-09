@@ -22,9 +22,9 @@ def kwS : List (List Byte) := ["var", "let", "const", "function", "return", "if"
   "for", "break", "continue", "true", "false", "null", "undefined"].map cMsg
 
 /-- The table's entries (the last one is the terminating `NULL`). -/
-def kwPL : List Nat := [0x4000e110, 0x4000e3b0, 0x4000e3b8, 0x4000e220, 0x4000e3c0, 0x4000e3c8,
-  0x4000e3d0, 0x4000e3d8, 0x4000e3e0, 0x4000e400, 0x4000e420, 0x4000e1b8, 0x4000e1c0, 0x4000e1c8,
-  0x4000e1d0, 0]
+def kwPL : List Nat := [&"var", &"let", &"const", &"function", &"return", &"if",
+  &"else", &"while", &"for", &"break", &"continue", &"true", &"false", &"null",
+  &"undefined", 0]
 
 def kwP (i : Nat) : Addr := BitVec.ofNat 64 (kwPL.getD i 0)
 def kw (i : Nat) : List Byte := kwS.getD i []
@@ -34,12 +34,12 @@ theorem kw_tbl_img : ∀ i < 16, (postText.drop (5868 + 8 * i)).take 8 = bytesOf
   decide +kernel
 
 omit G HG in
-theorem kw_str_img : ∀ i < 15, (postText.drop (kwPL.getD i 0 - 0x4000e074)).take ((kw i).length + 1) =
+theorem kw_str_img : ∀ i < 15, (postText.drop (kwPL.getD i 0 - &_etext)).take ((kw i).length + 1) =
     kw i ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem kw_facts : ∀ i < 15, 0x4000e074 ≤ kwPL.getD i 0 ∧ kwPL.getD i 0 - 0x4000e074 ≤ 18560 ∧
+theorem kw_facts : ∀ i < 15, &_etext ≤ kwPL.getD i 0 ∧ kwPL.getD i 0 - &_etext ≤ 18560 ∧
     0 ∉ kw i ∧ (kw i).length < 16 ∧ kwPL.getD i 0 < 2 ^ 64 ∧ kwP i ≠ 0 := by
   decide +kernel
 
@@ -48,17 +48,17 @@ theorem kwP_15 : kwP 15 = 0 := rfl
 
 omit HG in
 theorem kw_tbl {pm : Perm} (i : Nat) (hi : i < 16) :
-    roImg pm ⊢ ptsN (0x4000f760#64 + BitVec.ofNat 64 (8 * i)) .discard pm 8 (kwP i) := by
+    roImg pm ⊢ ptsN (&keywords#64 + BitVec.ofNat 64 (8 * i)) .discard pm 8 (kwP i) := by
   refine (roImg_bytes (5868 + 8 * i) (bytesOf 8 (kwP i)) (by rw [bytesOf_length]; exact kw_tbl_img i hi) (by omega)).trans ?_
-  rw [ptsN_eq_bytes, show (0x4000e074#64 + BitVec.ofNat 64 (5868 + 8 * i)) =
-    0x4000f760#64 + BitVec.ofNat 64 (8 * i) by
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (5868 + 8 * i)) =
+    &keywords#64 + BitVec.ofNat 64 (8 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
 omit HG in
 theorem kw_str {pm : Perm} (i : Nat) (hi : i < 15) :
     roImg pm ⊢ cstrQ (kwP i) .discard pm (kw i) := by
   obtain ⟨h1, h2, h3, -, h5, -⟩ := kw_facts i hi
-  have ha : (0x4000e074#64 + BitVec.ofNat 64 (kwPL.getD i 0 - 0x4000e074)) = kwP i := by
+  have ha : (&_etext#64 + BitVec.ofNat 64 (kwPL.getD i 0 - &_etext)) = kwP i := by
     unfold kwP; rw [← BitVec.ofNat_add, Nat.add_sub_cancel' h1]
   refine (roImg_str _ _ (kw_str_img i hi) h2).trans ?_
   rw [ha]; unfold cstrQ; generalize kw i = s at h3
@@ -165,7 +165,7 @@ abbrev eiR (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : Li
 def eiC (x y : Nat → BitVec 64) (t1 : Tok) (i : Nat) : Prop :=
   Clobbers x y eiL ∧ y 2 = x 2 - 96 ∧ y 8 = x 10 ∧
   y 19 = (BitVec.ofNat 32 t1.len).signExtend 64 ∧ y 9 = kwP i ∧
-  y 18 = 0x4000f768#64 + BitVec.ofNat 64 (8 * i)
+  y 18 = &keywords+0x8#64 + BitVec.ofNat 64 (8 * i)
 
 section eid
 set_option linter.unusedSectionVars false
@@ -182,7 +182,7 @@ theorem ei_err {y g : Nat → BitVec 64} {t1 : Tok}
     (hy : Clobbers x y eiL) (h2 : y 2 = x 2 - 96) (h8 : y 8 = x 10) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       slots (x 2 - 1632) 192 -∗ cpVarsF fa -∗ rtWorld -∗ tokAt (x 10 + 32#64) src bs t1 -∗
-      WP (AExpr.run ⟨0x40000e9c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&expect_ident+0x74#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   iintro #HC #HΦ #Hb Hs HV HW HT
@@ -227,7 +227,7 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
     (hy : Clobbers x y eiL) (h2 : y 2 = x 2 - 96) (h8 : y 8 = x 10)
     (h19 : y 19 = (BitVec.ofNat 32 t1.len).signExtend 64) (hg : FKeep f g) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ eiR x f Φ fa src bs o ln t1 t2 -∗
-      WP (AExpr.run ⟨0x40000eb0#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&expect_ident+0x88#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   iintro #HC #HΦ #Hb ⟨K, ⟨Hs, H6, A48, S19, S18, S9, S8, S1⟩, HW, HV, HL, H1, HN⟩
@@ -253,7 +253,7 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
     hpm $$ Hc HRo HΦ [H18] Hos HSt He HA
   · iapply slots_mv (by rw [z2]; bv_omega) $$ H18
   iintro %x1 %hc1 Hm HA H18 Hos HSt He
-  rw [show z 1 &&& 18446744073709551614#64 = 0x40000eb8#64 by rw [← hz]; sl_simp; try rfl, hxs]
+  rw [show z 1 &&& 18446744073709551614#64 = &expect_ident+0x90#64 by rw [← hz]; sl_simp; try rfl, hxs]
   have e2 : x1 2 = x 2 - 96 := by rw [hc1 2 (by decide), z2]
   have e8 : x1 8 = x 10 := by rw [hc1 8 (by decide)]; rw [← hz]; sl_simp; exact h8
   have e19 : x1 19 = y 19 := by rw [hc1 19 (by decide)]; rw [← hz]; sl_simp
@@ -285,7 +285,7 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
   · rw [show w 11 = src + BitVec.ofNat 64 t1.off by rw [← hw]; sl_simp]; iexact HT
   · rw [show w 10 = x1 10 by rw [← hw]; sl_simp]; iexact HB
   iintro - HB %x5 %hc5
-  rw [show w 1 &&& ~~~1#64 = 0x40000ec8#64 by rw [← hw]; sl_simp; try rfl]
+  rw [show w 1 &&& ~~~1#64 = &expect_ident+0xa0#64 by rw [← hw]; sl_simp; try rfl]
   rw [show w 10 = x1 10 by rw [← hw]; sl_simp]
   have wA : Clobbers x w eiL := by rw [← hw]; eclobu eA
   have fA : Clobbers x x5 eiL := wA.trans (hc5.mono fun j hj => by
@@ -351,7 +351,7 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
   have v11 : v 11 = x 10 := by rw [← hv]; sl_simp <;> exact f8
   have v8 : v 8 = x 10 := by rw [← hv]; sl_simp <;> exact f8
   have v9 : v 9 = x1 10 := by rw [← hv]; sl_simp; exact f9
-  have v1 : v 1 = 0x40000f10#64 := by rw [← hv]; sl_simp
+  have v1 : v 1 = &expect_ident+0xe8#64 := by rw [← hv]; sl_simp
   have vA : Clobbers x v eiL := by rw [← hv]; eclobu fA
   iapply lex_spec (x := v) (f := g) v0 v3 (by rw [v2]; bv_omega) (by rw [v2]; bv_omega)
     (by rw [v10]; bv_omega) (by rw [v11]; exact hal) hbs (o := o) (ln := ln) $$ HC HΦ Hb
@@ -369,7 +369,7 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
   have e9 : x' 9 = x1 10 := by rw [hc' 9 (by decide), v9]
   have eA : Clobbers x x' eiL :=
     vA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
-  rw [show (0x40000f10#64 &&& 18446744073709551614#64 : BitVec 64) = 0x40000f10#64 by decide]
+  rw [show (&expect_ident+0xe8#64 &&& 18446744073709551614#64 : BitVec 64) = &expect_ident+0xe8#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
   sl_step Hc with T1
   all_goals try (rw [e2]; bv_omega)
@@ -388,8 +388,8 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
   all_goals try (rw [e8]; bv_omega)
   ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
   · iframe
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   sl_step Hc with N1
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with N5
@@ -452,9 +452,9 @@ theorem ei_e6c {g y : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok
     (hi : i < 15) (hg : FKeep f g) (hc : eiC x y t1 i)
     (IH : i + 1 < 15 → ∀ y', eiC x y' t1 (i + 1) →
       ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ eiR x f Φ fa src bs o ln t1 t2 -∗
-        WP (AExpr.run ⟨0x40000e80#64, y', g⟩) {{ Φ }}) :
+        WP (AExpr.run ⟨&expect_ident+0x58#64, y', g⟩) {{ Φ }}) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ eiR x f Φ fa src bs o ln t1 t2 -∗
-      WP (AExpr.run ⟨0x40000e6c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&expect_ident+0x44#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, h2, h8, h19, h9, h18⟩ := hc
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   iintro #HC #HΦ #Hb HR'
@@ -462,7 +462,7 @@ theorem ei_e6c {g y : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok
   ihave #Hc := rtCtx_code $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HI := rtCtx_ro $$ HR
-  have ha : 0x4000f760#64 + BitVec.ofNat 64 (8 * (i + 1)) = y 18 := by
+  have ha : &keywords#64 + BitVec.ofNat 64 (8 * (i + 1)) = y 18 := by
     rw [h18]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
   ihave #HE := (show roImg pm ⊢ ptsN (y 18) .discard pm 8 (kwP (i + 1)) from
     ha ▸ kw_tbl (i + 1) (by omega)) $$ HI
@@ -490,7 +490,7 @@ theorem ei_e6c {g y : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok
   iapply strlen_spec u g .discard pm hpm (kw (i + 1)) (by rw [← hu]; sl_simp; try exact hy0) Φ $$ Hc [] [-]
   · rw [show u 10 = kwP (i + 1) by rw [← hu]; sl_simp]; iexact HS
   iintro - %x3 %⟨hc3, -⟩
-  rw [show u 1 &&& ~~~1#64 = 0x40000e80#64 by rw [← hu]; sl_simp; try rfl]
+  rw [show u 1 &&& ~~~1#64 = &expect_ident+0x58#64 by rw [← hu]; sl_simp; try rfl]
   iapply IH hi1 x3 ⟨uA.trans (hc3.mono fun j hj => by
       simp only [eiL, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega),
     by rw [hc3 2 (by decide), ← hu]; sl_simp; exact h2,
@@ -506,9 +506,9 @@ theorem ei_e80 {g y : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok
     (hi : i < 15) (hc : eiC x y t1 i)
     (H6 : ∀ y', eiC x y' t1 i →
       ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ eiR x f Φ fa src bs o ln t1 t2 -∗
-        WP (AExpr.run ⟨0x40000e6c#64, y', g⟩) {{ Φ }}) :
+        WP (AExpr.run ⟨&expect_ident+0x44#64, y', g⟩) {{ Φ }}) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ eiR x f Φ fa src bs o ln t1 t2 -∗
-      WP (AExpr.run ⟨0x40000e80#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&expect_ident+0x58#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, h2, h8, h19, h9, h18⟩ := hc
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   iintro #HC #HΦ #Hb HR'
@@ -542,7 +542,7 @@ theorem ei_e80 {g y : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok
     iapply cstr_dropQ t1.off (by omega); iexact Hb
   · rw [show z 11 = kwP i by rw [← hz]; sl_simp; exact h9]; iexact HS
   iintro - - %x4 %⟨hc4, -⟩
-  rw [show z 1 &&& ~~~1#64 = 0x40000e98#64 by rw [← hz]; sl_simp; try rfl]
+  rw [show z 1 &&& ~~~1#64 = &expect_ident+0x70#64 by rw [← hz]; sl_simp; try rfl]
   have fA : Clobbers x x4 eiL := zA.trans (hc4.mono fun j hj => by
     simp only [eiL, cmpRegs, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
   have f2 : x4 2 = x 2 - 96 := by rw [hc4 2 (by decide), ← hz]; sl_simp; exact h2
@@ -566,7 +566,7 @@ theorem ei_e80 {g y : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok
 theorem ei_loop {g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok} (hg : FKeep f g) :
     ∀ k i y, i + k = 14 → eiC x y t1 i →
       ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ eiR x f Φ fa src bs o ln t1 t2 -∗
-        WP (AExpr.run ⟨0x40000e80#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&expect_ident+0x58#64, y, g⟩) {{ Φ }} := by
   intro k
   induction k with
   | zero =>
@@ -584,7 +584,7 @@ syntax error. -/
 theorem expect_ident_spec :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ eiK x f Φ fa src bs -∗
       slots (x 2 - 1632) 204 -∗ rtWorld -∗ cpVarsF fa -∗ cTk (x 10) src bs -∗
-      WP (AExpr.run ⟨0x40000e28#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&expect_ident#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hb K Hsl HW HV HT
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR

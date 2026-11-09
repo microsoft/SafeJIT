@@ -40,7 +40,7 @@ theorem load_storeList_copy {μ : Mem} {d s : Addr} {bs : List Byte} {N : Nat}
   · rw [ofNat_add_ofNat, storeList_apply_in μ d bs hlt (by rw [loadList_length hs]; omega), hcd]; rfl
   · simp only [List.getD_eq_getElem?_getD, hbv, Option.getD_some]; exact hcv
 
-def rtNewArrayAddr : Addr := 0x40009f48#64
+def rtNewArrayAddr : Addr := &rt_new_array#64
 
 set_option maxHeartbeats 4000000 in
 /-- `rt_new_array(elems, n)`: a new array holding a copy of the `n` values at `elems`. -/
@@ -58,7 +58,7 @@ theorem rt_new_array_spec (n N : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os :
     Wp n ⟨rtNewArrayAddr, x, f, μ, os⟩ := by
   simp only [BitVec.reduceNot] at k
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hW.data
   unfold dataLo dataLen at hD'
   unfold rtNewArrayAddr
@@ -68,11 +68,11 @@ theorem rt_new_array_spec (n N : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os :
   have hF1 : Frame μ μ1 (InR (x 2 - 32) 32) := by stack_frame
   have hW1 : World μ1 os c e := hW.stack (d := 32) (hsp.mono (by omega)) hF1 hK1
   have hH1 : HeapOk μ1 c e G := hH.frame hF1 (fun a ha => by
-    right; unfold InR at ha; rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega)
+    right; unfold InR at ha; rw [show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega)
     (fun a h1 h2 => .inr ⟨h1, h2⟩)
   apply array_new_spec n _ f μ1 os c e G (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW1 hH1
-    (by unfold SpOk; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) (by reg_simp; rw [hn]; simp; omega)
+    (by unfold SpOk; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) (by reg_simp; rw [hn]; simp; omega)
   intro x' μ2 c' e' G' hc hW2 hH2 hle hty ⟨cap, d, hArr, hfr⟩ hF12 hsh
   rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
   pc_simp
@@ -134,14 +134,14 @@ theorem rt_new_array_spec (n N : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os :
     (hF12.mono fun a h => .inl (by rwa [show x 2 - 32 = x 2 + 18446744073709551584#64 by bv_omega])).trans
       (hF23.mono fun a h => .inr h)
   have hout := hW1.alloc.out; have hle1 := hW1.alloc.le
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout
   have stk : ∀ (o : Nat) (v : BitVec 64), o + 8 ≤ 32 → μ1.load (x 2 + 18446744073709551584#64 + BitVec.ofNat 64 o) 8 = some v →
       μ3.load (x 2 + 18446744073709551584#64 + BitVec.ofNat 64 o) 8 = some v := fun o v ho h =>
     hF13.load h fun i hi h' => by
       rcases h' with h' | h'
       · unfold AFoot InR endAddr at h'; bv_omega
       · have := (hH2.own _ _ (hownd _ h')).2.2.2.1
-        rw [show stackTop.toNat = 0x44030ec0 from rfl] at this; bv_omega
+        rw [show stackTop.toNat = &__libc_stack_top from rfl] at this; bv_omega
   have l24 := stk 24 (x 1) (by omega) (by simp only [μ1]; mem_simp hD')
   have l16 := stk 16 (x 8) (by omega) (by simp only [μ1]; mem_simp hD')
   have l8 := stk 8 (x 9) (by omega) (by simp only [μ1]; mem_simp hD')

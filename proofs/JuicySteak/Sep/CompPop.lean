@@ -34,7 +34,7 @@ theorem memmove_fwd_loop (f : Nat → BitVec 64) (Φ : Byte → IP) (d : Addr) (
     ⊢ textCode -∗ bytesAt d rwPerm ((R.drop k).take i ++ R.drop i) -∗
       (bytesAt d rwPerm (R.drop k ++ R.drop n) -∗ ∀ x', ⌜Clobbers x x' [13, 14, 15]⌝ -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d3f0#64, x, f⟩) {{ Φ }}
+      WP (AExpr.run ⟨&memmove+0x18#64, x, f⟩) {{ Φ }}
   | 0, i, x, hm, hi, _, _, _, _ => absurd hm (by omega)
   | m + 1, i, x, hm, hi, hx0, h15, h14, h12 => by
     iintro #Hc Hb K
@@ -85,7 +85,7 @@ theorem memmove_fwd_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (d : Addr)
     ⊢ textCode -∗ bytesAt d rwPerm R -∗
       (bytesAt d rwPerm (R.drop k ++ R.drop n) -∗ ∀ x', ⌜Clobbers x x' [12, 13, 14, 15]⌝ -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000d3d8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&memmove#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hb K
   sl_step Hc
   sl_step Hc
@@ -309,7 +309,7 @@ theorem pop_tail {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa 
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 1520) 190 -∗ rtWorld -∗ cpVarsF fa -∗
         ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (e.emitIns Op.POP 1 0 []) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400010c8#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_pop+0x5c#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs S0 S1 S2 S3 S4 S5 HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -573,7 +573,7 @@ theorem pop_body2 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1520) 184 -∗ popFr x w0 w1 -∗
       rtWorld -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAtU s e pc pd pt cap -∗
       eoK x f fa s (e.peep2 p) Φ -∗
-      WP (AExpr.run ⟨0x400011e8#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_pop+0x17c#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5⟩ HW Hfs HU K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -592,7 +592,7 @@ theorem pop_body2 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
     (by rw [← hy]; simp [updX]; rw [h11]; bv_omega) (by rw [← hy]; simp [updX]) $$ Hc Hr
   iintro Hr %y' %hy'
   ihave Bc := KR $$ %_ %(by simp; omega) Hr
-  have hra : y 1 &&& ~~~1#64 = 0x400011f4#64 := by rw [← hy]; simp [updX]
+  have hra : y 1 &&& ~~~1#64 = &emit_pop+0x188#64 := by rw [← hy]; simp [updX]
   rw [hra]
   have ey : ∀ k, k ≠ 12 → k ≠ 13 → k ≠ 14 → k ≠ 15 → y' k = y k := fun k a b c d =>
     hy' k (by simp; omega)
@@ -721,7 +721,7 @@ theorem pop_body1 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1520) 184 -∗ popFr x w0 (x 19) -∗
       rtWorld -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAtU s e pc pd pt cap -∗
       eoK x f fa s (e.peep1 (n + 3)) Φ -∗
-      WP (AExpr.run ⟨0x40001144#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_pop+0xd8#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5⟩ HW Hfs HU K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -749,7 +749,7 @@ theorem pop_body1 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
     (by rw [← hy]; simp [updX]; rw [h9]; bv_omega) (by rw [← hy]; simp [updX]) $$ Hc Hr
   iintro Hr %y' %hy'
   ihave Bc := KR $$ %_ %(by simp; omega) Hr
-  have hra : y 1 &&& ~~~1#64 = 0x4000115c#64 := by rw [← hy]; simp [updX]
+  have hra : y 1 &&& ~~~1#64 = &emit_pop+0xf0#64 := by rw [← hy]; simp [updX]
   rw [hra]
   have ey : ∀ k, k ≠ 12 → k ≠ 13 → k ≠ 14 → k ≠ 15 → y' k = y k := fun k a b c d =>
     hy' k (by simp; omega)
@@ -884,7 +884,7 @@ theorem pop_p2 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : 
     (h9 : v 9 = BitVec.ofInt 64 e.lastOp) (hs1 : 1 ≤ e.sp) (hI : e.Inv opn) (hn1 : ¬ e.P1) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1520) 184 -∗ popFr x w0 w1 -∗
       rtWorld -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ eoK x f fa s e.emitPop Φ -∗
-      WP (AExpr.run ⟨0x400010b0#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_pop+0x44#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -1000,7 +1000,7 @@ theorem emit_pop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0) (hI : e.Inv opn) (hs1 : 1 ≤ e.sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1520) 190 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ eoK x f fa s e.emitPop Φ -∗
-      WP (AExpr.run ⟨0x4000106c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_pop#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR

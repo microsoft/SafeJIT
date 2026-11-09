@@ -9,10 +9,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The jump table of `jit_compile`'s `switch (op)` (both copies, at `4000fc00` and `4000fca8`). -/
 def jcJT (k : Nat) : BitVec 32 :=
-  ([0x400078c4#32, 0x40006a28#32, 0x40007860#32, 0x400077f0#32, 0x40007778#32, 0x400076d4#32, 0x40007664#32,
-    0x4000761c#32] ++ List.replicate 25 0x4000792c#32 ++
-   [0x400075f8#32, 0x4000706c#32, 0x4000706c#32, 0x40007148#32, 0x40007284#32, 0x400071f4#32, 0x400074c0#32,
-    0x40007364#32, 0x400072e0#32]).getD k 0
+  ([&jit_compile+0x1200#32, &jit_compile+0x364#32, &jit_compile+0x119c#32, &jit_compile+0x112c#32, &jit_compile+0x10b4#32, &jit_compile+0x1010#32, &jit_compile+0xfa0#32,
+    &jit_compile+0xf58#32] ++ List.replicate 25 &jit_compile+0x1268#32 ++
+   [&jit_compile+0xf34#32, &jit_compile+0x9a8#32, &jit_compile+0x9a8#32, &jit_compile+0xa84#32, &jit_compile+0xbc0#32, &jit_compile+0xb30#32, &jit_compile+0xdfc#32,
+    &jit_compile+0xca0#32, &jit_compile+0xc1c#32]).getD k 0
 
 theorem jcJT_img1 : (postText.drop 7052).take (tblB jcJT 42).length = tblB jcJT 42 := by
   decide +kernel
@@ -48,7 +48,7 @@ variable [G : JuicyGS]
 
 /-- The jump-table slots `8(sp)`, `16(sp)` of `jit_compile`. -/
 def jTbl (S : Addr) : IP :=
-  iprop(ptsN (S + 8) (.own 1) rwPerm 8 0x4000fc00#64 ∗ ptsN (S + 16) (.own 1) rwPerm 8 0x4000fca8#64)
+  iprop(ptsN (S + 8) (.own 1) rwPerm 8 &rodata+0x1b88#64 ∗ ptsN (S + 16) (.own 1) rwPerm 8 &rodata+0x1c30#64)
 
 theorem gbW_set1 {os : OS} {j fp sp : Addr} {dq : DFrac} {s : JS} (hg : s.guards = []) :
     gbW os j fp dq sp s ⊢ ptsN (j + 312#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 0) ∗
@@ -120,7 +120,7 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         jcW os S fp fi.fbP fb s -∗
         (jTbl S -∗ Rf -∗ jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s)) -∗
         WP (AExpr.run ⟨(jcJT op).setWidth 64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400069bc#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x2f8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ #Hfn HT HRf HW K Kc
   sl_step Hc
   sl_step Hc
@@ -134,8 +134,8 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       rw [← fbm_bit op hop42, ← h.r24, ← g.r21]; rw [e0] at c1; exact c1
     unfold jTbl; icases HT with ⟨H8, H16⟩
     ihave #HTb := roImg_bytes (pm := pm) 7220 _ jcJT_img2 (by decide) $$ HI
-    ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (0x4000e074#64 + BitVec.ofNat 64 7220)
-      (0x4000fca8#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
+    ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7220)
+      (&rodata+0x1c30#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
     sl_step Hc with H16
     case haa => rw [g.r2]; rfl
     sl_step Hc
@@ -194,7 +194,7 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       sl_step Hc
       sl_regs y2 hy2
       have gB2 : JcB x y2 S fp pc := by subst hy2; jcb; exact g
-      iapply w_put (i := i) (s := { s with guards := [g0] }) (j := S + 32) (P := 0x40006a08#64) (w := 99#32)
+      iapply w_put (i := i) (s := { s with guards := [g0] }) (j := S + 32) (P := &jit_compile+0x344#64) (w := 99#32)
         (os := os) (dq := .own 1) gB2.r0 gB2.r3 (by rw [gB2.r2]; exact hS) hpm (by bv_omega)
         (by subst hy2; simp [updX, g.r2]) (by subst hy2; simp [updX]) (by subst hy2; simp [updX]) (by decide) hl
         $$ Hc HR HΦ [HG]
@@ -254,8 +254,8 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         apply BitVec.eq_of_toNat_eq; simp at hz ⊢; omega
       unfold jTbl; icases HT with ⟨H8, H16⟩
       ihave #HTb := roImg_bytes (pm := pm) 7052 _ jcJT_img1 (by decide) $$ HI
-      ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (0x4000e074#64 + BitVec.ofNat 64 7052)
-        (0x4000fc00#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
+      ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7052)
+        (&rodata+0x1b88#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
       sl_step Hc with H8
       case haa => simp [updX, g.r2]
       sl_step Hc

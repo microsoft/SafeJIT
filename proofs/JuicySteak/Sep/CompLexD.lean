@@ -38,13 +38,13 @@ abbrev lxW (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : Li
 abbrev lxHd (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) : IP :=
   iprop(∀ y g o ln, ⌜LxR x y ∧ FAgS f g ∧ y 15 = (lb bs o).setWidth 64 ∧
       y 18 = src + BitVec.ofNat 64 o ∧ y 19 = ln.signExtend 64 ∧ LxC y ∧ o ≤ bs.length⌝ -∗
-    lxW x f Φ fa src bs -∗ lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨0x400005a0#64, y, g⟩) {{ Φ }})
+    lxW x f Φ fa src bs -∗ lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨&lex+0x44#64, y, g⟩) {{ Φ }})
 
 /-- The block-comment loop's head `40000638`, at the nonzero byte `src + j`. -/
 abbrev lxBc (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) : IP :=
   iprop(∀ y g j ln, ⌜LxR x y ∧ FAgS f g ∧ y 14 = src + BitVec.ofNat 64 j ∧
       y 15 = (lb bs j).setWidth 64 ∧ lb bs j ≠ 0 ∧ y 19 = ln.signExtend 64 ∧ LxC y ∧ j ≤ bs.length⌝ -∗
-    lxW x f Φ fa src bs -∗ lxAt (x 11) src bs j ln -∗ WP (AExpr.run ⟨0x40000638#64, y, g⟩) {{ Φ }})
+    lxW x f Φ fa src bs -∗ lxAt (x 11) src bs j ln -∗ WP (AExpr.run ⟨&lex+0xdc#64, y, g⟩) {{ Φ }})
 
 omit HG in
 theorem lx_unframe (s : Addr) : slots (s - 1536) 192 ⊢
@@ -75,7 +75,7 @@ theorem lex_d2 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     (hy : LxR x y) (hg : FAgS f g) (h15 : y 15 = (lb bs o).setWidth 64)
     (h18 : y 18 = src + BitVec.ofNat 64 o) (h19 : y 19 = ln.signExtend 64) (ho : o < bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ lxP x f Φ fa src bs -∗
-      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨0x400006b8#64, y, g⟩) {{ Φ }} := by
+      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨&lex+0x15c#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #HC #HΦ #Hb HP HL
   ihave #HR := cCtx_rt $$ HC
@@ -141,7 +141,7 @@ theorem lex_d1 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     (hy : LxR x y) (hg : FAgS f g) (h15 : y 15 = (lb bs o).setWidth 64)
     (h18 : y 18 = src + BitVec.ofNat 64 o) (h19 : y 19 = ln.signExtend 64) (ho : o < bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ lxP x f Φ fa src bs -∗
-      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨0x4000082c#64, y, g⟩) {{ Φ }} := by
+      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨&lex+0x2d0#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #HC #HΦ #Hb HP HL
   ihave #HR := cCtx_rt $$ HC
@@ -186,13 +186,13 @@ theorem lex_z1 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     (h18 : y 18 = src + BitVec.ofNat 64 o) (h19 : y 19 = ln.signExtend 64) (ho : o ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ lexK x f Φ fa src bs -∗ lxFr x -∗
       tokW (x 10) -∗ cpVarsF fa -∗ rtWorld -∗ lxAt (x 11) src bs o ln -∗
-      WP (AExpr.run ⟨0x400005b4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0x58#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy.1 3 (by decide)).trans hgp
   have h9 := hy.2.2.2
   iintro #HC #HΦ #Hb K HF ⟨%v0, %v1, %v2, %v3, %v4, %v5, T0, T1, T2, T3, T4, T5⟩ HV HW HL
-  ihave ⟨Va, %w, Vl⟩ := (show cpVarsF fa ⊢ iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Va, %w, Vl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
   sl_step Hc with T0
@@ -259,13 +259,13 @@ theorem lex_z2 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     (h18 : y 18 = src + BitVec.ofNat 64 o) (h19 : y 19 = ln.signExtend 64) (ho : o < bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ lexK x f Φ fa src bs -∗ lxFr x -∗
       tokW (x 10) -∗ cpVarsF fa -∗ rtWorld -∗ lxAt (x 11) src bs o ln -∗
-      WP (AExpr.run ⟨0x4000069c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0x140#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy.1 3 (by decide)).trans hgp
   have h9 := hy.2.2.2
   iintro #HC #HΦ #Hb K HF ⟨%v0, %v1, %v2, %v3, %v4, %v5, T0, T1, T2, T3, T4, T5⟩ HV HW HL
-  ihave ⟨Va, %w, Vl⟩ := (show cpVarsF fa ⊢ iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Va, %w, Vl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
   sl_step Hc with T0
@@ -306,7 +306,7 @@ theorem lex_ws {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     (h19 : y 19 = ln.signExtend 64) (hc : LxC y) (ho : o < bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ □ lxHd x f Φ fa src bs -∗
       lxW x f Φ fa src bs -∗ lxAt (x 11) src bs o ln -∗
-      WP (AExpr.run ⟨0x4000060c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0xb0#64, y, g⟩) {{ Φ }} := by
   have h8 := hy.2.2.1
   iintro #HC #Hb #IH HW HL
   ihave #HR := cCtx_rt $$ HC
@@ -339,7 +339,7 @@ theorem lex_lc :
       ∀ y g j o ln, ⌜LxR x y ∧ FAgS f g ∧ y 14 = src + BitVec.ofNat 64 j ∧ y 11 = 10#64 ∧
         y 19 = ln.signExtend 64 ∧ LxC y ∧ j ≤ bs.length⌝ -∗
       lxW x f Φ fa src bs -∗ lxAt (x 11) src bs o ln -∗
-      WP (AExpr.run ⟨0x40000680#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0x124#64, y, g⟩) {{ Φ }} := by
   iintro #HC #Hb #Hd
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -389,7 +389,7 @@ theorem lex_b648 {y g : Nat → BitVec 64} {j : Nat} {ln : BitVec 32}
     (h19 : y 19 = ln.signExtend 64) (hc : LxC y) (hj : j < bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ □ lxHd x f Φ fa src bs -∗
       □ lxBc x f Φ fa src bs -∗ lxW x f Φ fa src bs -∗ lxAt (x 11) src bs j ln -∗
-      WP (AExpr.run ⟨0x40000648#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex+0xec#64, y, g⟩) {{ Φ }} := by
   have h8 := hy.2.2.1
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #HC #Hb #Hd #IH HW HL
@@ -601,7 +601,7 @@ set_option maxHeartbeats 16000000 in
 theorem lex_spec {o : Nat} {ln : BitVec 32} :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ lexK x f Φ fa src bs -∗
       slots (x 2 - 1536) 192 -∗ tokW (x 10) -∗ cpVarsF fa -∗ rtWorld -∗ lxAt (x 11) src bs o ln -∗
-      WP (AExpr.run ⟨0x4000055c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&lex#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hb K Hs HT HV HW HL
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR

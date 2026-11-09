@@ -254,7 +254,7 @@ theorem gb_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {st : List Nat} {
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 32) 4 -∗
         jTypes (x 10) (refineTy st ss lt k AT_BOOL).1 ss (refineTy st ss lt k AT_BOOL).2 -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400057e4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&guard_bool+0x94#64, y, f⟩) {{ Φ }} := by
   iintro #Hc S0 S1 S2 S3 HT K
   have hy0 : y 0 = 0 := by rw [hy 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hx0
   ihave ⟨%hinv, HT⟩ := ty_inv (x 10) $$ HT
@@ -411,7 +411,7 @@ theorem gb_deopt {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗
       jKs x f os 40 (refineRes k AT_BOOL (deoptRes BEQ T0 ZERO s)) Φ -∗
-      WP (AExpr.run ⟨0x4000579c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&guard_bool+0x4c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs F0 F1 F2 F3 Hos HS He HA HC K
   have hx0 : x 0 = 0 := by rw [← hy 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hy0
   unfold jCore; icases HC with ⟨HJ, HF, HG, HT⟩
@@ -466,7 +466,7 @@ theorem gb_deopt {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     have zy : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 18 → z j = y j := by
       intro j hj a1 a18; subst hz; simp [updX, a1, a18, show j ≠ 10 from fun h => hj (by subst h; decide),
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have z1 : z 1 = 0x400057c0#64 := by subst hz; simp [updX]
+    have z1 : z 1 = &guard_bool+0x70#64 := by subst hz; simp [updX]
     have z2 : z 2 = x 2 - 32 := by rw [zy 2 (by decide) (by decide) (by decide), hy2]
     have z8 : z 8 = x 10 := by rw [zy 8 (by decide) (by decide) (by decide), hy8]
     have z9 : z 9 = BitVec.ofNat 64 k := by rw [zy 9 (by decide) (by decide) (by decide), hy9]
@@ -483,7 +483,7 @@ theorem gb_deopt {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [z10]; iexact HJ
     iintro %x3 %hc3 Hp Hos HS He HA HJ
-    rw [z1, show (0x400057c0#64 &&& 18446744073709551614#64) = 0x400057c0#64 from rfl]
+    rw [z1, show (&guard_bool+0x70#64 &&& 18446744073709551614#64) = &guard_bool+0x70#64 from rfl]
     have u8 : x3 8 = x 10 := by rw [hc3 8 (by decide), z8]
     have u18 : x3 18 = BitVec.ofNat 64 s.guards.length := by rw [hc3 18 (by decide), z18]
     rw [z10] at *
@@ -547,7 +547,7 @@ def GuardBoolSpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte �
   x 11 = BitVec.ofNat 64 k → k < s.stype.length → s.buf.length + 3 < 2 ^ 28 →
   ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * 40)) 40 -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗
-    jK x f os 40 (guardBool A0 k) i s Φ -∗ WP (AExpr.run ⟨0x40005750#64, x, f⟩) {{ Φ }}
+    jK x f os 40 (guardBool A0 k) i s Φ -∗ WP (AExpr.run ⟨&guard_bool#64, x, f⟩) {{ Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem guard_bool_bin : GuardBoolSpec := by
@@ -604,7 +604,7 @@ theorem guard_bool_bin : GuardBoolSpec := by
       intro j hj a1 a2 a8 a9 a18; subst hy; simp [updX, a1, a2, a8, a9, a18,
         show j ≠ 10 from fun h => hj (by subst h; decide), show j ≠ 11 from fun h => hj (by subst h; decide),
         show j ≠ 14 from fun h => hj (by subst h; decide), show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have y1 : y 1 = 0x4000578c#64 := by subst hy; simp [updX]
+    have y1 : y 1 = &guard_bool+0x3c#64 := by subst hy; simp [updX]
     have y2 : y 2 = x 2 - 32 := by subst hy; sl_simp <;> bv_omega
     have y8 : y 8 = x 10 := by subst hy; simp [updX]
     have y9 : y 9 = BitVec.ofNat 64 k := by subst hy; simp [updX, h11]
@@ -618,7 +618,7 @@ theorem guard_bool_bin : GuardBoolSpec := by
     · rw [y2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [y10]; iexact HJ
     iintro %x1 %hc1 Hp Hos HS He HA HJ
-    rw [y1, show (0x4000578c#64 &&& 18446744073709551614#64) = 0x4000578c#64 from rfl]
+    rw [y1, show (&guard_bool+0x3c#64 &&& 18446744073709551614#64) = &guard_bool+0x3c#64 from rfl]
     sl_step Hc
     sl_step Hc
     sl_step Hc
@@ -629,7 +629,7 @@ theorem guard_bool_bin : GuardBoolSpec := by
         show j ≠ 11 from fun h => hj (by subst h; decide)]
     have zx : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → j ≠ 18 → z j = x j := by
       intro j hj a1 a2 a8 a9 a18; rw [ez j hj a1, hc1 j hj, ey j hj a1 a2 a8 a9 a18]
-    have z1 : z 1 = 0x4000579c#64 := by subst hz; simp [updX]
+    have z1 : z 1 = &guard_bool+0x4c#64 := by subst hz; simp [updX]
     have z2 : z 2 = x 2 - 32 := by rw [ez 2 (by decide) (by decide), hc1 2 (by decide), y2]
     have z8 : z 8 = x 10 := by rw [ez 8 (by decide) (by decide), hc1 8 (by decide), y8]
     have z9 : z 9 = BitVec.ofNat 64 k := by rw [ez 9 (by decide) (by decide), hc1 9 (by decide), y9]
@@ -642,7 +642,7 @@ theorem guard_bool_bin : GuardBoolSpec := by
     · rw [z2, y2]; iexact Hp
     · rw [z10, y10]; iexact HJ
     iintro %x2 %hc2 Hp Hos HS He HA HJ
-    rw [z1, show (0x4000579c#64 &&& 18446744073709551614#64) = 0x4000579c#64 from rfl]
+    rw [z1, show (&guard_bool+0x4c#64 &&& 18446744073709551614#64) = &guard_bool+0x4c#64 from rfl]
     have xz : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → j ≠ 18 → x2 j = x j := by
       intro j hj a1 a2 a8 a9 a18; rw [hc2 j hj, zx j hj a1 a2 a8 a9 a18]
     iapply gb_deopt (x := x) (y := x2) (s := { s with buf := s.buf ++ [encR 0 S3 A0 4 T0 0x33] ++ [encI 2 T0 3 T0 0x13] })

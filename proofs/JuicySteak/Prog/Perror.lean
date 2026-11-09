@@ -13,10 +13,10 @@ theorem app8 (w0 w1 : BitVec 32) : ∀ i < 8, (w1 ++ w0).extractLsb' (8 * i) 8 =
   rcases i with _ | _ | _ | _ | _ | _ | _ | _ | i <;> simp <;> first | omega | bv_decide
 
 theorem rodata_w8 {ν : Mem} (hs : textSegment.loaded ν) (j : Nat) (hj : j + 8 ≤ 18560) (hal : j % 8 = 4)
-    {a : Addr} (ha : a = 0x4000e074#64 + BitVec.ofNat 64 j) :
+    {a : Addr} (ha : a = &_etext#64 + BitVec.ofNat 64 j) :
     DataAddr a 8 ∧ ν.load a 8 = some (roD j) ∧ ν.readable a 8 := by
   subst ha
-  have hb : ∀ i < 8, ν (0x4000e074#64 + BitVec.ofNat 64 j + BitVec.ofNat 64 i) =
+  have hb : ∀ i < 8, ν (&_etext#64 + BitVec.ofNat 64 j + BitVec.ofNat 64 i) =
       some ⟨⟨true, false, true⟩, postText.getD (j + i) 0⟩ := fun i hi => by
     rw [ofNat_add_ofNat]; exact rodata_byte hs (j + i) (by omega)
   refine ⟨?_, ?_, ?_, fun i hi => ⟨_, hb i hi, rfl⟩⟩
@@ -83,8 +83,8 @@ def StrAOk (i : Nat) : Prop :=
 instance (i : Nat) : Decidable (StrAOk i) := by unfold StrAOk; infer_instance
 
 theorem StrAOk.cstring {μ : Mem} (hs : textSegment.loaded μ) {i : Nat} (h : StrAOk i) :
-    μ.cstring (0x4000e074#64 + BitVec.ofNat 64 (5040 + i)) (strA i) ∧
-      DataRange (0x4000e074#64 + BitVec.ofNat 64 (5040 + i)) ((strA i).length + 1) := by
+    μ.cstring (&_etext#64 + BitVec.ofNat 64 (5040 + i)) (strA i) ∧
+      DataRange (&_etext#64 + BitVec.ofNat 64 (5040 + i)) ((strA i).length + 1) := by
   obtain ⟨h1, h2, h3⟩ := h
   refine ⟨rodata_cstring hs (5040 + i) _ (by omega) (fun j hj => ?_) h3, ?_⟩
   · rw [Nat.add_assoc, perrA_getD (by omega)]; exact h2 j hj
@@ -93,8 +93,8 @@ theorem StrAOk.cstring {μ : Mem} (hs : textSegment.loaded μ) {i : Nat} (h : St
 set_option maxRecDepth 100000 in
 /-- `CSWTCH.28` (at `.rodata` offset 9596), indexed by `errno - 2`: `NULL` or a string. -/
 theorem perr_tbl : ∀ e < 39, segD (4 + 8 * e) = 0 ∨
-    (0x4000f424 ≤ (segD (4 + 8 * e)).toNat ∧ StrAOk ((segD (4 + 8 * e)).toNat - 0x4000f424) ∧
-      (segD (4 + 8 * e)).toNat < 0x4000f424 + 432) := by
+    (&rodata+0x13ac ≤ (segD (4 + 8 * e)).toNat ∧ StrAOk ((segD (4 + 8 * e)).toNat - &rodata+0x13ac) ∧
+      (segD (4 + 8 * e)).toNat < &rodata+0x13ac + 432) := by
   decide +kernel
 
 theorem perr_strs : StrAOk 4 ∧ StrAOk 12 ∧ StrAOk 28 := by decide +kernel
@@ -102,7 +102,7 @@ theorem perr_strs : StrAOk 4 ∧ StrAOk 12 ∧ StrAOk 28 := by decide +kernel
 theorem perr_fmt : strA 12 = [85, 110, 107, 110, 111, 119, 110, 32, 101, 114, 114, 111, 114, 32, 37, 100, 10] ∧
     strA 4 = [58, 32] ∧ strA 28 = [10] := by decide +kernel
 
-def perrorAddr : Addr := 0x4000d290#64
+def perrorAddr : Addr := &perror#64
 
 /-- What `perror` may write: its stack, `stderr`'s state and `fmt_e`'s statics. -/
 def perrFoot (sp pe a : Addr) : Prop := InR (sp - 1376#64) 1376 a ∨ InR (pe + 12#64) 4108 a ∨ InR eStatic 1300 a
@@ -136,9 +136,9 @@ set_option maxHeartbeats 1000000 in
 theorem perr_ret (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe : Addr)
     (hx0 : x 0 = 0) (hD : RW μ dataLo dataLen) (hsp : SpOk 1376 (x 2)) (k : PerrK n x f μ os pe)
     (y g : Nat → BitVec 64) (ν : Mem) (os' : OS) (I : PInv x f μ os pe y g ν os') (hy19 : y 19 = x 19) :
-    Wp n ⟨0x4000d364#64, y, g, ν, os'⟩ := by
+    Wp n ⟨&perror+0xd4#64, y, g, ν, os'⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hD.keep I.hK
   unfold dataLo dataLen at hD'
   have hy0 : y 0 = 0 := (I.hy 0 (by decide)).trans hx0
@@ -154,9 +154,9 @@ theorem perr_ret (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe : 
   · clobbers
 
 theorem perrFoot_text {sp pe a : Addr} (hsp : SpOk 1376 sp) (hf : FilePtr pe) (h : perrFoot sp pe a) :
-    0x400128f4 ≤ a.toNat := by
+    &__rx_end ≤ a.toNat := by
   unfold SpOk at hsp; unfold FilePtr at hf
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp
   unfold perrFoot InR eStatic at h; rcases h with h | h | h <;> bv_omega
 
 set_option maxHeartbeats 1000000 in
@@ -165,9 +165,9 @@ theorem perr_flush (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe 
     (k : PerrK n x f μ os pe)
     (y g : Nat → BitVec 64) (ν : Mem) (os' : OS) (I : PInv x f μ os pe y g ν os') (hy19 : y 19 = x 19)
     (hy10 : y 10 = pe) :
-    Wp n ⟨0x4000d328#64, y, g, ν, os'⟩ := by
+    Wp n ⟨&perror+0x98#64, y, g, ν, os'⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hD.keep I.hK
   unfold dataLo dataLen at hD'
   have hy0 : y 0 = 0 := (I.hy 0 (by decide)).trans hx0
@@ -177,8 +177,8 @@ theorem perr_flush (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe 
   obtain ⟨pos, hp, hp4⟩ := I.pos
   refine flush_buf_spec n _ g ν os' (by reg_simp; exact hy0) (hD.keep I.hK) I.ht ?_ ?_
     ⟨pos, ?_, hp4, fun _ => ?_⟩ ?_
-  · reg_simp; rw [I.y2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; rw [I.y2]; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; rw [hy10]; exact hf
   · reg_simp; rw [hy10]; exact hp
   · reg_simp; rw [hy10]; exact I.out
@@ -213,9 +213,9 @@ state, `fmt_e`'s statics. -/
 def perrInner (sp pe a : Addr) : Prop := InR (sp - 1376#64) 1344 a ∨ InR (pe + 12#64) 4108 a ∨ InR eStatic 1300 a
 
 theorem perrInner_text {sp pe a : Addr} (hsp : SpOk 1376 sp) (hf : FilePtr pe) (h : perrInner sp pe a) :
-    0x400128f4 ≤ a.toNat := by
+    &__rx_end ≤ a.toNat := by
   unfold SpOk at hsp; unfold FilePtr at hf
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp
   unfold perrInner InR eStatic at h; rcases h with h | h | h <;> bv_omega
 
 theorem PInv.call {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {pe : Addr} {y g : Nat → BitVec 64}
@@ -226,7 +226,7 @@ theorem PInv.call {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {pe : Addr} {y 
     (hfs : os''.fs = os'.fs) (hfds : os''.fds = os'.fds) (hg : FAg g g') :
     PInv x f μ os pe y' g' ν' os'' := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hf' := hf; unfold FilePtr at hf'
   have fr : ∀ {a : Addr} {m : Nat} {v : BitVec (8 * m)}, ν.load a m = some v →
       (∀ i < m, ¬ perrInner (x 2) pe (a + BitVec.ofNat 64 i)) → ν'.load a m = some v :=
@@ -282,23 +282,23 @@ theorem fmtA_unk (s : Sink) (μ : Mem) (sp : Addr) (args : List (BitVec 64)) (h 
     exact FmtA.lit _ _ _ _ (by decide) (FmtA.nil _)
 
 set_option maxHeartbeats 4000000 in
-/-- `perror`'s `Unknown error %d` path at `0x4000d344`. -/
+/-- `perror`'s `Unknown error %d` path at `&perror+0xb4`. -/
 theorem perr_unk (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe : Addr)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hD : RW μ dataLo dataLen) (hsp : SpOk 1376 (x 2)) (hf : FilePtr pe)
     (k : PerrK n x f μ os pe)
     (y g : Nat → BitVec 64) (ν : Mem) (os' : OS) (I : PInv x f μ os pe y g ν os') (hy19 : y 19 = x 19)
     (hy8 : y 8 = pe) :
-    Wp n ⟨0x4000d344#64, y, g, ν, os'⟩ := by
+    Wp n ⟨&perror+0xb4#64, y, g, ν, os'⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hf' := hf; unfold FilePtr at hf'
   have hy0 : y 0 = 0 := (I.hy 0 (by decide)).trans hx0
   have hst := perr_strs.2.1.cstring (μ := ν) I.ht
   iterate 5 wp_step
   refine fprintf_spec n _ g ν os' (strA 12) 41 (by reg_simp; exact hy0) (hD.keep I.hK) I.ht ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (fmtA_unk _ _ _ _ (by simp)) ?_
-  · reg_simp; rw [I.y2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; rw [I.y2]; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; rw [hy8]; exact hf
   · reg_simp; rw [hy8]; exact I.pos
   · reg_simp; rw [hy8]; exact I.out
@@ -352,14 +352,14 @@ theorem perr_wcall (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe 
     (k : ∀ y' ν' os'', PInv x f μ os pe y' g ν' os'' → Clobbers y y' callerSaved →
       Frame ν ν' (writeFoot (x 2 + 18446744073709551568#64) pe) →
       Wp n ⟨y 1 &&& ~~~1#64, y', g, ν', os''⟩) :
-    Wp n ⟨0x4000ca94#64, y, g, ν, os'⟩ := by
+    Wp n ⟨&__stdio_write#64, y, g, ν, os'⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hy0 : y 0 = 0 := (I.hy 0 (by decide)).trans hx0
   refine stdio_write_spec n y g ν os' hy0 (hD.keep I.hK) I.ht ?_ (hy10 ▸ hf) (hy10 ▸ I.pos)
     (hy10 ▸ I.out) hp hrd ?_
-  · rw [I.y2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · rw [I.y2]; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   intro y' ν' os'' hc hF hK ht hpos hfs hfds
   rw [hy10, I.y2] at hF; rw [hy10] at hpos
   refine k _ _ _ (I.call hsp hf (hc.mono fun j hj => by simp [callerSaved] at hj ⊢; omega) hF
@@ -378,15 +378,15 @@ theorem PInv.clob {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {pe : Addr} {y 
     rfl rfl (fun _ _ => rfl)
 
 set_option maxHeartbeats 4000000 in
-/-- `perror`'s tail at `0x4000d304`: write `"\n"`, restore `s3`, maybe flush, return. -/
+/-- `perror`'s tail at `&perror+0x74`: write `"\n"`, restore `s3`, maybe flush, return. -/
 theorem perr_tail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe : Addr)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hD : RW μ dataLo dataLen) (hsp : SpOk 1376 (x 2)) (hf : FilePtr pe)
     (k : PerrK n x f μ os pe)
     (y g : Nat → BitVec 64) (ν : Mem) (os' : OS) (I : PInv x f μ os pe y g ν os')
     (hs3 : ν.load (x 2 + 18446744073709551568#64 + 8#64) 8 = some (x 19)) :
-    Wp n ⟨0x4000d304#64, y, g, ν, os'⟩ := by
+    Wp n ⟨&perror+0x74#64, y, g, ν, os'⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hf' := hf; unfold FilePtr at hf'
   have hy0 : y 0 = 0 := (I.hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (I.hy 3 (by decide)).trans hgp
@@ -424,14 +424,14 @@ theorem perr_tail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe :
   · exact perr_flush n x f μ os pe hx0 hD hsp hf k _ _ _ _ (by pinv I') (by reg_simp) (by reg_simp)
 
 set_option maxHeartbeats 4000000 in
-/-- `perror`'s message for `errno` at `0x4000d2b8`. -/
+/-- `perror`'s message for `errno` at `&perror+0x28`. -/
 theorem perr_msg (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe : Addr)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hD : RW μ dataLo dataLen) (hsp : SpOk 1376 (x 2)) (hf : FilePtr pe)
     (k : PerrK n x f μ os pe)
     (y g : Nat → BitVec 64) (ν : Mem) (os' : OS) (I : PInv x f μ os pe y g ν os') (hy19 : y 19 = x 19) :
-    Wp n ⟨0x4000d2b8#64, y, g, ν, os'⟩ := by
+    Wp n ⟨&perror+0x28#64, y, g, ν, os'⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hf' := hf; unfold FilePtr at hf'
   have hy0 : y 0 = 0 := (I.hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (I.hy 3 (by decide)).trans hgp
@@ -450,7 +450,7 @@ theorem perr_msg (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe : 
     have : e ≤ 38#32 := by bv_decide
     bv_omega
   have ha : 1073808880#64 + BitVec.signExtend 64 e <<< 32#6 >>> 29#6 =
-      0x4000e074#64 + BitVec.ofNat 64 (9596 + 8 * e.toNat) := by
+      &_etext#64 + BitVec.ofNat 64 (9596 + 8 * e.toNat) := by
     rw [show BitVec.signExtend 64 e <<< 32#6 >>> 29#6 = e.setWidth 64 * 8#64 by bv_decide]
     bv_omega
   -- `sd s3, 8(sp)`
@@ -491,7 +491,7 @@ theorem perr_msg (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe : 
   generalize segD (4 + 8 * e.toNat) = v at hv hpc ⊢
   obtain ⟨hv1, hok, hv2⟩ := hv
   have hvs := hok.cstring (μ := ν1) ht1
-  rw [show 0x4000e074#64 + BitVec.ofNat 64 (5040 + (v.toNat - 0x4000f424)) = v by bv_omega] at hvs
+  rw [show &_etext#64 + BitVec.ofNat 64 (5040 + (v.toNat - &rodata+0x13ac)) = v by bv_omega] at hvs
   wp_step; wp_step
   refine strlen_spec n _ g ν1 os' (by reg_simp; exact hy0) _ (by reg_simp; exact hvs.1)
     (by reg_simp; exact hvs.2) fun y1 hc1 hl1 => ?_
@@ -512,16 +512,16 @@ theorem perr_msg (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe : 
 
 
 set_option maxHeartbeats 4000000 in
-/-- `perror(s)`'s `"s: "` prefix at `0x4000d37c`. -/
+/-- `perror(s)`'s `"s: "` prefix at `&perror+0xec`. -/
 theorem perr_pre (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe : Addr)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hD : RW μ dataLo dataLen) (hsp : SpOk 1376 (x 2)) (hf : FilePtr pe)
     (k : PerrK n x f μ os pe)
     (y g : Nat → BitVec 64) (ν : Mem) (os' : OS) (I : PInv x f μ os pe y g ν os') (hy19 : y 19 = x 19)
     (s : List Byte) (hy8 : y 8 = y 10) (hs : ν.cstring (y 10) s) (hr : DataRange (y 10) (s.length + 1))
     (ha : AboveSp (y 10) (s.length + 1) (x 2)) :
-    Wp n ⟨0x4000d37c#64, y, g, ν, os'⟩ := by
+    Wp n ⟨&perror+0xec#64, y, g, ν, os'⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hf' := hf; unfold FilePtr at hf'
   have hy0 : y 0 = 0 := (I.hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (I.hy 3 (by decide)).trans hgp
@@ -587,7 +587,7 @@ theorem perr_pre (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe : 
   have hD3 := hD.keep I4.hK
   unfold dataLo dataLen at hD3
   reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
-  -- `ld s3, 8(sp)`; `j 0x4000d2b8`
+  -- `ld s3, 8(sp)`; `j &perror+0x28`
   wp_step; all_goals (try rw [I4.y2]); all_goals try rw_pre hD3
   rw [hs3'', Option.getD_some]
   wp_step
@@ -604,7 +604,7 @@ theorem perror_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (pe
     (k : PerrK n x f μ os pe) :
     Wp n ⟨perrorAddr, x, f, μ, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hf' := hf; unfold FilePtr at hf'
   have hD' := hD
   unfold dataLo dataLen at hD'

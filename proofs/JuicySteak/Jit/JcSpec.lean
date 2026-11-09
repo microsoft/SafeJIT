@@ -44,7 +44,7 @@ theorem jit_compile_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
     (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ jitOk p fi (x' 10) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * Sep.jcW)) Sep.jcW -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
-    WP (AExpr.run ⟨0x400066c4#64, x, f⟩) {{ Φ }} := by
+    WP (AExpr.run ⟨&jit_compile#64, x, f⟩) {{ Φ }} := by
   iintro %⟨hx0, hgp, hsp, hsl, h10, -⟩ #HC #HΦ #Hvm #Ho Hs HW Hg Hj K
   unfold rtCtx
   icases HC with ⟨%hpm, #Hc, -, #HR, -, #HI⟩

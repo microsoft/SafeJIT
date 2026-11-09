@@ -88,7 +88,7 @@ variable {x : Nat → BitVec 64} {s : Sink} {μ : Mem} {os0 : OS} {fs acc : List
 theorem p_spec_away (hsp : SpOk 1200 (x 2)) (hs : s.Ok (x 2)) (hf : s.fp ≠ 0 → FilePtr s.fp) :
     s.Away (pspec x) 24 (psp x) := by
   unfold SpOk at hsp
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp
   obtain ⟨-, ho, -, hb⟩ := hs
   unfold AboveSp at ho
   refine ⟨by unfold AboveSp pspec psp; bv_omega, by unfold Disj pspec psp; bv_omega, fun h0 => ?_, fun h0 => ?_⟩
@@ -100,7 +100,7 @@ theorem PLoop.st (C : PCtx x s μ fs) (L : PLoop x s μ os0 fs acc m y ν os i o
     (w : BitVec (8 * k)) (h1 : (pspec x).toNat ≤ a.toNat) (h2 : a.toNat + k ≤ (pspec x).toNat + 24) :
     PLoop x s μ os0 fs acc m y (ν.store a k w) os i out := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hOl := L.so.1.1.1.lt
   have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
   have hA := p_spec_away C.sp C.ok hf
@@ -149,7 +149,7 @@ theorem PA.clob {w : BitVec 64} {p : BitVec 32} (A : PA x s μ os0 fs acc m y ν
 theorem PLoop.rd (C : PCtx x s μ fs) (L : PLoop x s μ os0 fs acc m y ν os i out) {a : Addr} {k : Nat}
     (h1 : (pspec x).toNat ≤ a.toNat) (h2 : a.toNat + k ≤ (pspec x).toNat + 24) : ν.readable a k := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := C.D.keep L.K; unfold dataLo dataLen at hD'
   exact can_in hD'.2.1 (by unfold pspec psp at *; bv_omega) (by unfold pspec psp at *; bv_omega)
 
@@ -158,7 +158,7 @@ theorem PA.st_lz (C : PCtx x s μ fs) {w : BitVec 64} {p : BitVec 32} (A : PA x 
     (a : Addr) (k : Nat) (v : BitVec (8 * k)) (h1 : (pspec x).toNat ≤ a.toNat) (h2 : a.toNat + k ≤ (pspec x).toNat + 8) :
     PA x s μ os0 fs acc m y (ν.store a k v) os i out w p := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   refine ⟨A.L.st C a k v h1 (by omega), ?_, ?_⟩
   · rw [load_store_disjoint _ (by unfold pspec psp; bv_omega) (by unfold pspec psp at *; bv_omega)
       (by unfold pspec psp at *; bv_omega)]; exact A.w
@@ -170,7 +170,7 @@ theorem PA.st_w (C : PCtx x s μ fs) {w : BitVec 64} {p : BitVec 32} (A : PA x s
     (a : Addr) (v : BitVec (8 * 8)) (ha : a = pspec x + 8#64) :
     PA x s μ os0 fs acc m y (ν.store a 8 v) os i out v p := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   subst ha
   refine ⟨A.L.st C _ 8 v (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega), ?_, ?_⟩
   · exact load_store_eq _ rfl (A.L.rd C (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega))
@@ -182,7 +182,7 @@ theorem PA.st_p (C : PCtx x s μ fs) {w : BitVec 64} {p : BitVec 32} (A : PA x s
     (a : Addr) (v : BitVec (8 * 4)) (ha : a = pspec x + 16#64) :
     PA x s μ os0 fs acc m y (ν.store a 4 v) os i out w v := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   subst ha
   refine ⟨A.L.st C _ 4 v (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega), ?_, ?_⟩
   · rw [load_store_disjoint _ (by unfold pspec psp; bv_omega) (by unfold pspec psp at *; bv_omega)
@@ -216,10 +216,10 @@ set_option maxHeartbeats 4000000 in
 /-- `bf1c`: `if (left) zero = 0`. -/
 theorem pA_bf1c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (q : Nat)
     (P : PPre x s μ os0 fs acc m y ν os i out q)
-    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
-    Wp n ⟨0x4000bf1c#64, y, f, ν, os⟩ := by
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨&__fmt+0x18c#64, y', f, ν', os⟩) :
+    Wp n ⟨&__fmt+0x184#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hy2 := P.A.L.y2
   have hy0 := P.A.L.y0
   have hD' := C.D.keep P.A.L.K; unfold dataLo dataLen at hD'
@@ -238,10 +238,10 @@ theorem pA_bfdc (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
     (hy12 : y 12 = BitVec.ofNat 64 v)
     (hy8 : y 8 = ap + BitVec.ofNat 64 (8 * if (pw (fs.drop (i + 1))).1 then 1 else 0))
     (hpp : pprec (pw (fs.drop (i + 1))).2.2 = (some (some v), fs.drop q))
-    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
-    Wp n ⟨0x4000bfdc#64, y, f, ν, os⟩ := by
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨&__fmt+0x18c#64, y', f, ν', os⟩) :
+    Wp n ⟨&__fmt+0x244#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hy2 := A.L.y2
   have hy0 := A.L.y0
   have hD' := C.D.keep A.L.K; unfold dataLo dataLen at hD'
@@ -262,10 +262,10 @@ theorem pA_bf14 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
     (hy8 : y 8 = y 18 + BitVec.ofNat 64 (8 * if (pw (fs.drop (i + 1))).1 then 1 else 0))
     (hr : (pw (fs.drop (i + 1))).2.2 = fs.drop q)
     (hy14 : y 14 = 46#64)
-    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
-    Wp n ⟨0x4000bf18#64, y, f, ν, os⟩ := by
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨&__fmt+0x18c#64, y', f, ν', os⟩) :
+    Wp n ⟨&__fmt+0x180#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have L := A.L
   have hy2 := L.y2
   have hB := PLoop.bytes C L
@@ -378,10 +378,10 @@ theorem pA_bf04 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
     {q v : Nat} (hq : q ≤ fs.length) (hy15 : y 15 = x 11 + BitVec.ofNat 64 q)
     (hy13 : y 13 = (fs.getD q 0).setWidth 64) (hy12 : y 12 = BitVec.ofNat 64 v)
     (hpw : pw (fs.drop (i + 1)) = (false, v, fs.drop q))
-    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
-    Wp n ⟨0x4000bf04#64, y, f, ν, os⟩ := by
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨&__fmt+0x18c#64, y', f, ν', os⟩) :
+    Wp n ⟨&__fmt+0x16c#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hy2 := A.L.y2
   have hy0 := A.L.y0
   have hD' := C.D.keep A.L.K; unfold dataLo dataLen at hD'
@@ -426,10 +426,10 @@ theorem pA_bff4 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
     {q : Nat} (hq1 : q < fs.length) (hy15 : y 15 = x 11 + BitVec.ofNat 64 q)
     (hpw : pw (fs.drop (i + 1)) = (true, 0, fs.drop (q + 1)))
     (hy14 : y 14 = (parseDir (fs.drop (i + 1))).width μ (y 18)) (hy8 : y 8 = y 18 + 8#64)
-    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
-    Wp n ⟨0x4000bff4#64, y, f, ν, os⟩ := by
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨&__fmt+0x18c#64, y', f, ν', os⟩) :
+    Wp n ⟨&__fmt+0x25c#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hy2 := A.L.y2
   have hy0 := A.L.y0
   have hB := PLoop.bytes C A.L
@@ -458,10 +458,10 @@ theorem pA_bebc (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
     {q : Nat} (hq : q ≤ fs.length) (hy15 : y 15 = x 11 + BitVec.ofNat 64 q)
     (hy13 : y 13 = (fs.getD q 0).setWidth 64)
     (hfl : (pflags (fs.drop (i + 1)) false false).2.2 = fs.drop q)
-    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
-    Wp n ⟨0x4000bebc#64, y, f, ν, os⟩ := by
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨&__fmt+0x18c#64, y', f, ν', os⟩) :
+    Wp n ⟨&__fmt+0x124#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have L := A.L
   have hy2 := L.y2
   have hy0 := L.y0
@@ -556,13 +556,13 @@ theorem pA_beac (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (hi : i <
     {q : Nat} (hq : q ≤ fs.length) (hy15 : y 15 = x 11 + BitVec.ofNat 64 q)
     (hy13 : y 13 = (fs.getD q 0).setWidth 64)
     (hfl : (pflags (fs.drop (i + 1)) false false).2.2 = fs.drop q)
-    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
-    Wp n ⟨0x4000beac#64, y, f, ν, os⟩ := by
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨&__fmt+0x18c#64, y', f, ν', os⟩) :
+    Wp n ⟨&__fmt+0x114#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hy2 := A.L.y2
   have hy0 := A.L.y0
-  have fin : ∀ ν', PA x s μ os0 fs acc m y ν' os i out w0 0xffffffff#32 → Wp n ⟨0x4000bebc#64, y, f, ν', os⟩ :=
+  have fin : ∀ ν', PA x s μ os0 fs acc m y ν' os i out w0 0xffffffff#32 → Wp n ⟨&__fmt+0x124#64, y, f, ν', os⟩ :=
     fun ν' A' => pA_bebc (b := b) n f C hi h37 hDO A' hq hy15 hy13 hfl K
   have hD' := C.D.keep A.L.K; unfold dataLo dataLen at hD'
   wp_step
@@ -586,10 +586,10 @@ set_option maxHeartbeats 8000000 in
 /-- `be68`: parse a directive's flags, width and precision. -/
 theorem pA_be68 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (L : PLoop x s μ os0 fs acc m y ν os i out)
     (hi : i < fs.length) (h37 : fs.getD i 0 = 37)
-    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨0x4000bf24#64, y', f, ν', os⟩) :
-    Wp n ⟨0x4000be68#64, y, f, ν, os⟩ := by
+    (K : ∀ y' ν' q', PPre x s μ os0 fs acc m y' ν' os i out q' → Wp n ⟨&__fmt+0x18c#64, y', f, ν', os⟩) :
+    Wp n ⟨&__fmt+0xd0#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hy2 := L.y2
   have hy0 := L.y0
   have hy23 := L.y23
@@ -626,7 +626,7 @@ theorem pA_be68 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) (L : PLoo
   have hQ : ∀ y1 : Nat → BitVec 64, Clobbers y y1 pTmp → ∀ q l z (y' : Nat → BitVec 64), q ≤ fs.length →
       Clobbers y1 y' [11, 12, 13, 15] → y' 13 = (fs.getD q 0).setWidth 64 → y' 15 = x 11 + BitVec.ofNat 64 q →
       y' 11 = bflag l → y' 12 = bflag z → pflags (fs.drop (i + 1)) false false = (l, z, fs.drop q) →
-      Wp n ⟨0x4000beac#64, y', f, ν3, os⟩ := by
+      Wp n ⟨&__fmt+0x114#64, y', f, ν3, os⟩ := by
     intro y1 h1 q l z y' hq hc hy13' hy15' _ _ hT
     have hc' : Clobbers y y' pTmp := h1.trans
       (hc.mono (by intro j hj; simp only [List.mem_cons, List.not_mem_nil, or_false] at hj ⊢; omega))

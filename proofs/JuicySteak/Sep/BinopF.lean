@@ -153,7 +153,7 @@ include hx0 hgp hsp hsl
 set_option maxHeartbeats 8000000 in
 /-- `400094c0`: the epilogue, returning `a0`. -/
 theorem bo_ret {y g : Nat → BitVec 64} {P : BitVec 64 → Prop} (hy : BO x y) (hg : FKeep f g) (hP : P (y 10)) :
-    ⊢ □ textCode -∗ □ valOk (y 10) -∗ boM x f nj Φ P -∗ WP (AExpr.run ⟨0x400094c0#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ textCode -∗ □ valOk (y 10) -∗ boM x f nj Φ P -∗ WP (AExpr.run ⟨&rt_binop+0xd4#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #Hv ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   have hy2 := hy.2
   have hyA := hy.1
@@ -179,7 +179,7 @@ theorem bo_ret {y g : Nat → BitVec 64} {P : BitVec 64 → Prop} (hy : BO x y) 
 set_option maxHeartbeats 8000000 in
 /-- `400094f0`: close the frame and tail-call `mk_number(fa0)`. -/
 theorem bo_num {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
-    ⊢ □ rtCtx pm -∗ boM x f nj Φ -∗ WP (AExpr.run ⟨0x400094f0#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ boM x f nj Φ -∗ WP (AExpr.run ⟨&rt_binop+0x104#64, y, g⟩) {{ Φ }} := by
   iintro #HC ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   ihave #HM := rtCtx_mk $$ HC
@@ -212,7 +212,7 @@ theorem bo_num {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
 set_option maxHeartbeats 8000000 in
 /-- `40009568`: box the `int32` in `a0` and return. -/
 theorem bo_int {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
-    ⊢ □ textCode -∗ boM x f nj Φ -∗ WP (AExpr.run ⟨0x40009568#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ textCode -∗ boM x f nj Φ -∗ WP (AExpr.run ⟨&rt_binop+0x17c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   have hy2 := hy.2
   have hyA := hy.1

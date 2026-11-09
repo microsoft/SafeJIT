@@ -77,7 +77,7 @@ theorem ec_tail {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ ⌜e.sp + 1 ≤ 30000⌝ -∗ slots (x 2 - 1568) 196 -∗ rtWorld -∗
         cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (e.emitIns Op.CONST 0 1 (Em.u16b idx)) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000fb8#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_const+0x50#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -104,7 +104,7 @@ theorem ec_tail {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
   have g8 : x1 8 = BitVec.ofNat 64 idx := by rw [e1 8 (by decide), ← hu]; sl_simp; exact h8
   have g2 : x1 2 = x 2 - 48 := by rw [e1 2 (by decide), hu2]
   have g0 : x1 0 = 0 := by rw [e1 0 (by decide), ← hu]; sl_simp; try exact hv0
-  rw [show u 1 &&& 18446744073709551614#64 = 0x40000fcc#64 by rw [← hu]; sl_simp,
+  rw [show u 1 &&& 18446744073709551614#64 = &emit_const+0x64#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, show u 10 = x 10 by rw [← hu]; sl_simp; exact h18]
   sl_step Hc with Hfs
   all_goals try (rw [g18])
@@ -126,7 +126,7 @@ theorem ec_tail {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
   have f8 : z 8 = BitVec.ofNat 64 idx := by rw [hcz 8 (by decide), ← hy]; sl_simp; exact g8
   have f18 : z 18 = x 10 := by rw [hcz 18 (by decide), ← hy]; sl_simp; exact g18
   have f2 : z 2 = x 2 - 48 := by rw [hcz 2 (by decide), hy2]
-  rw [show y 1 &&& 18446744073709551614#64 = 0x40000fd8#64 by rw [← hy]; sl_simp,
+  rw [show y 1 &&& 18446744073709551614#64 = &emit_const+0x70#64 by rw [← hy]; sl_simp,
     show y 2 - 1472 = x 2 - 1520 by rw [hy2]; bv_omega, hy10,
     show (y 11).setWidth 8 = BitVec.ofNat 8 idx by rw [← hy]; sl_simp; rw [g8]; exact cs_zb0 idx]
   sl_step Hc
@@ -219,7 +219,7 @@ theorem ec_store {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa 
       ptsN (s + 76#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf p (8 * cap) (wordsBytes cs) -∗
       □ ([∗list] c ∈ cs, valOk c) -∗ □ valOk val -∗
       ecK x f fa s e cs val Φ -∗
-      WP (AExpr.run ⟨0x40001014#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_const+0xac#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HF HW Hfs HE H64 H72 H76 Bg #Hvs #Hv K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -287,7 +287,7 @@ theorem ec_grow {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
       gbuf p (8 * cs.length) (wordsBytes cs) -∗
       □ ([∗list] c ∈ cs, valOk c) -∗ □ valOk val -∗
       ecK x f fa s e cs val Φ -∗
-      WP (AExpr.run ⟨0x4000104c#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_const+0xe4#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HF HW Hfs HE H64 H72 H76 Bg #Hvs #Hv K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -309,7 +309,7 @@ theorem ec_grow {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
     rw [← hu]; pr_tac19
   have py := pr_clob19 pu hcy
   have g19 : y 19 = s := by rw [e1 19 (by decide), ← hu]; sl_simp; exact h19
-  rw [show u 1 &&& 18446744073709551614#64 = 0x40001054#64 by rw [← hu]; sl_simp]
+  rw [show u 1 &&& 18446744073709551614#64 = &emit_const+0xec#64 by rw [← hu]; sl_simp]
   sl_step Hc with H72
   all_goals try (rw [g19])
   sl_step Hc with H64
@@ -350,7 +350,7 @@ theorem ec_nf {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
       ptsN (s + 76#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf p (8 * cap) (wordsBytes cs) -∗
       □ ([∗list] c ∈ cs, valOk c) -∗ □ valOk val -∗
       ecK x f fa s e cs val Φ -∗
-      WP (AExpr.run ⟨0x40001000#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_const+0x98#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HF HW Hfs HE H64 H72 H76 Bg #Hvs #Hv K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -431,7 +431,7 @@ theorem ec_loop {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
       ptsN (s + 76#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf p (8 * cap) (wordsBytes cs) -∗
       □ ([∗list] c ∈ cs, valOk c) -∗ □ valOk val -∗
       ecK x f fa s e cs val Φ -∗
-      WP (AExpr.run ⟨0x40000fb0#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_const+0x48#64, v, f⟩) {{ Φ }} := by
   intro k
   induction k with
   | zero => intro i v hk; intros; omega
@@ -498,7 +498,7 @@ theorem emit_const_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0) (h11 : x 11 = val) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ valOk val -∗ cpVarsF fa -∗ slots (x 2 - 1568) 196 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ csAt s cs -∗ ecK x f fa s e cs val Φ -∗
-      WP (AExpr.run ⟨0x40000f68#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_const#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hv HV Hs HW Hfs HE Hcs K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR

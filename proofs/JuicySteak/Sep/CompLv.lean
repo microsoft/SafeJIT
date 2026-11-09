@@ -106,7 +106,7 @@ theorem ld_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1568) 190 -∗ lvFr x w0 w1 w2 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       lvK x f fa s (e.emitIns op pops pushes (Em.u16b i)) Φ -∗
-      WP (AExpr.run ⟨0x40001348#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&load_lv+0x40#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -128,7 +128,7 @@ theorem ld_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   have g8 : x1 8 = (x 11).sshiftRight 32 := by rw [hc1 8 (by decide), ← hu]; sl_simp; exact h8
   have g2 : x1 2 = x 2 - 48 := by rw [hc1 2 (by decide), hu2]
   have g0 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hu]; sl_simp; try exact hv0
-  rw [show u 1 &&& 18446744073709551614#64 = 0x4000134c#64 by rw [← hu]; sl_simp,
+  rw [show u 1 &&& 18446744073709551614#64 = &load_lv+0x44#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, show u 10 = x 10 by rw [← hu]; sl_simp; exact h10]
   sl_step Hc with Hfs
   all_goals try (rw [g9])
@@ -149,7 +149,7 @@ theorem ld_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   have f8 : z 8 = (x 11).sshiftRight 32 := by rw [hcz 8 (by decide), ← hy]; sl_simp; exact g8
   have f9 : z 9 = x 10 := by rw [hcz 9 (by decide), ← hy]; sl_simp; exact g9
   have f2 : z 2 = x 2 - 48 := by rw [hcz 2 (by decide), hy2]
-  rw [show y 1 &&& 18446744073709551614#64 = 0x40001358#64 by rw [← hy]; sl_simp,
+  rw [show y 1 &&& 18446744073709551614#64 = &load_lv+0x50#64 by rw [← hy]; sl_simp,
     show y 2 - 1472 = x 2 - 1520 by rw [hy2]; bv_omega, hy10,
     show (y 11).setWidth 8 = BitVec.ofNat 8 i by rw [← hy]; sl_simp; rw [g8]; exact lv_b0 hi hi16]
   sl_step Hc
@@ -208,7 +208,7 @@ theorem st_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1568) 190 -∗ lvFr x w0 w1 w2 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       lvK x f fa s (e.emitIns op pops pushes (Em.u16b i)) Φ -∗
-      WP (AExpr.run ⟨0x40001288#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&store_lv+0x50#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -231,7 +231,7 @@ theorem st_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   have g8 : x1 8 = (x 11).sshiftRight 32 := by rw [hc1 8 (by decide), ← hu]; sl_simp; exact h8
   have g2 : x1 2 = x 2 - 48 := by rw [hc1 2 (by decide), hu2]
   have g0 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hu]; sl_simp; try exact hv0
-  rw [show u 1 &&& 18446744073709551614#64 = 0x40001290#64 by rw [← hu]; sl_simp,
+  rw [show u 1 &&& 18446744073709551614#64 = &store_lv+0x58#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, show u 10 = x 10 by rw [← hu]; sl_simp; exact h9]
   sl_step Hc with Hfs
   all_goals try (rw [g9])
@@ -252,7 +252,7 @@ theorem st_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   have f8 : z 8 = (x 11).sshiftRight 32 := by rw [hcz 8 (by decide), ← hy]; sl_simp; exact g8
   have f9 : z 9 = x 10 := by rw [hcz 9 (by decide), ← hy]; sl_simp; exact g9
   have f2 : z 2 = x 2 - 48 := by rw [hcz 2 (by decide), hy2]
-  rw [show y 1 &&& 18446744073709551614#64 = 0x4000129c#64 by rw [← hy]; sl_simp,
+  rw [show y 1 &&& 18446744073709551614#64 = &store_lv+0x64#64 by rw [← hy]; sl_simp,
     show y 2 - 1472 = x 2 - 1520 by rw [hy2]; bv_omega, hy10,
     show (y 11).setWidth 8 = BitVec.ofNat 8 i by rw [← hy]; sl_simp; rw [g8]; exact lv_b0 hi hi16]
   sl_step Hc
@@ -323,7 +323,7 @@ theorem load_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
     (hpo : kd = 3#32 → 2 ≤ e.sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1568) 196 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ lvK x f fa s (lvLoad e kd i) Φ -∗
-      WP (AExpr.run ⟨0x40001308#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&load_lv#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -440,7 +440,7 @@ theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     (h1 : 1 ≤ e.sp) (h3 : kd = 3#32 → 3 ≤ e.sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1568) 196 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ lvK x f fa s (lvStore e kd i) Φ -∗
-      WP (AExpr.run ⟨0x40001238#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&store_lv#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -483,7 +483,7 @@ theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     · rw [hu10]; iexact Hfs
     iintro %hp %x1 %hc1 Hs HW HV Hfs HE
     have g0 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hu]; sl_simp; try exact hx0
-    rw [show u 1 &&& 18446744073709551614#64 = 0x400012ec#64 by rw [← hu]; sl_simp,
+    rw [show u 1 &&& 18446744073709551614#64 = &store_lv+0xb4#64 by rw [← hu]; sl_simp,
       show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, hu10]
     sl_step Hc
     sl_step Hc
@@ -568,7 +568,7 @@ theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   · rw [hu10]; iexact Hfs
   iintro %hp %x1 %hc1 Hs HW HV Hfs HE
   have g0 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hu]; sl_simp; try exact hx0
-  rw [show u 1 &&& 18446744073709551614#64 = 0x4000127c#64 by rw [← hu]; sl_simp,
+  rw [show u 1 &&& 18446744073709551614#64 = &store_lv+0x44#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, hu10]
   sl_step Hc
   sl_step Hc

@@ -31,7 +31,7 @@ theorem w_jtp {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os j fp dq (y 2) s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (jumpToPc t) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005cc4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jump_to_pc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW K
   ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 24 (by omega) $$ HW
   iapply jtp_bin (x := y) (ws := s.buf) (F := s.fix) hy0 hy3 hsp hpm (by rw [h10]; exact hj) h11 ht hl hF
@@ -55,7 +55,7 @@ theorem jc_jmp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.JMP (exec (genInsn pc Op.JMP d) i s) -∗
-      WP (AExpr.run ⟨0x400075f8#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xf34#64, y, f⟩) {{ Φ }} := by
   rw [exec_JMP, hfc]
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo
@@ -101,7 +101,7 @@ theorem jc_setg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.SET_GLOBAL (exec (genInsn pc Op.SET_GLOBAL ((n + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨0x4000761c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xf58#64, y, f⟩) {{ Φ }} := by
   rw [exec_SET_GLOBAL (pc := pc) (n := n) (i := i) (s := s) (by rw [hfc]; omega)]
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo
@@ -262,7 +262,7 @@ theorem jc_getl {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hl : s.buf.length + 14 < 2 ^ 28) (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.GET_LOCAL (exec (genInsn pc Op.GET_LOCAL d) i s) -∗
-      WP (AExpr.run ⟨0x40007778#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x10b4#64, y, f⟩) {{ Φ }} := by
   have hu16 := u16_lt fi.fc (pc + 1)
   rw [exec_GET_LOCAL pc d i s (by rw [hfc]; unfold localOff; omega) (by rw [hfc]; unfold localOff; omega)
     (by omega) (by rw [hfc]; omega), hfc]
@@ -394,13 +394,13 @@ theorem jc_getl {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   iapply K $$ %y' %(JcP.mk15 gz (by rw [z18]; simp) hy') HW
 
 set_option maxHeartbeats 8000000 in
-/-- The case tail `lw; bnez → j stub; j 0x40006a28`. -/
+/-- The case tail `lw; bnez → j stub; j &jit_compile+0x364`. -/
 theorem jc_tail2 {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fbp : Addr} {fb : List Byte} {s : JS}
-    {pc : Addr} (hpc : pc = 0x400078b4#64 ∨ pc = 0x40007b7c#64 ∨ pc = 0x40007d04#64) (hy0 : y 0 = 0)
+    {pc : Addr} (hpc : pc = &jit_compile+0x11f0#64 ∨ pc = &jit_compile+0x14b8#64 ∨ pc = &jit_compile+0x1640#64) (hy0 : y 0 = 0)
     (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
     ⊢ textCode -∗ jcW os S fp fbp fb s -∗
       (∀ y', ⌜∀ j, j ≠ 15 → y' j = y j⌝ -∗ jcW os S fp fbp fb s -∗
-        WP (AExpr.run ⟨if s.guards.length = 0 then 0x40006a28#64 else 0x40006fac#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x8e8#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨pc, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K
   unfold jcW gbW jCore jGuards
@@ -441,7 +441,7 @@ theorem jc_dup {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.DUP (exec (genInsn pc Op.DUP ((n + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨0x40007860#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x119c#64, y, f⟩) {{ Φ }} := by
   rw [exec_DUP (pc := pc) (n := n) (i := i) (s := s) (by rw [hfc]; omega)]
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo
@@ -557,13 +557,13 @@ theorem jc_dup {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iapply K $$ %y' %(JcP.mk15 gz (by rw [z18]; simp) hy') HW
 
 set_option maxHeartbeats 8000000 in
-/-- The case tail `lw; j 0x400071ec; beqz → 0x40006a28; j stub` (after `DUP2`). -/
+/-- The case tail `lw; j &jit_compile+0xb28; beqz → &jit_compile+0x364; j stub` (after `DUP2`). -/
 theorem jc_tail3 {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fbp : Addr} {fb : List Byte} {s : JS}
     (hy0 : y 0 = 0) (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
     ⊢ textCode -∗ jcW os S fp fbp fb s -∗
       (∀ y', ⌜∀ j, j ≠ 15 → y' j = y j⌝ -∗ jcW os S fp fbp fb s -∗
-        WP (AExpr.run ⟨if s.guards.length = 0 then 0x40006a28#64 else 0x40006fac#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40007858#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x8e8#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x1194#64, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K
   unfold jcW gbW jCore jGuards
   icases HW with ⟨⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, ⟨%vs, %hg, Hg, Hn, Ht⟩, HT⟩, HX, Hfn⟩, HXX⟩
@@ -607,7 +607,7 @@ def dup2It (nl j : Nat) (s : JS) : JS := { s with
   stype := s.stype.set (j + 2) (s.stype.getD j 0), ssrc := s.ssrc.set (j + 2) (s.ssrc.getD j (-1)) }
 
 set_option maxHeartbeats 8000000 in
-/-- One iteration of the `DUP2` loop (from `0x400077f8` to the `bne`). -/
+/-- One iteration of the `DUP2` loop (from `&jit_compile+0x1134` to the `bne`). -/
 theorem jc_dup2_it {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc j : Nat}
     (g : JcB x y S fp pc) (h23 : y 23 = BitVec.ofNat 64 (j + 2)) (h24 : y 24 = BitVec.ofNat 64 (j + 2))
@@ -616,8 +616,8 @@ theorem jc_dup2_it {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       (∀ y', ⌜JcB x y' S fp pc ∧ y' 23 = BitVec.ofNat 64 (j + 3) ∧ y' 24 = BitVec.ofNat 64 (j + 3) ∧
           y' 18 = y 18 ∧ y' 27 = y 27⌝ -∗
-        jcW os S fp fbp fb (dup2It fi.fc.nlocals j s) -∗ WP (AExpr.run ⟨0x40007854#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400077f8#64, y, f⟩) {{ Φ }} := by
+        jcW os S fp fbp fb (dup2It fi.fc.nlocals j s) -∗ WP (AExpr.run ⟨&jit_compile+0x1190#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x1134#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo
   icases Hfn with ⟨%hwf, -, #Hnl, -, -, -, -, -, -, -, -, -, -⟩
@@ -758,7 +758,7 @@ theorem jc_dup2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.DUP2 (exec (genInsn pc Op.DUP2 ((n + 2 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨0x400077f0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x112c#64, y, f⟩) {{ Φ }} := by
   rw [exec_DUP2 (pc := pc) (n := n) (i := i) (s := s) (by rw [hfc]; omega), hfc, ← dup2It_eq]
   iintro #Hc #HR #HΦ #Hfn HW K
   sl_step Hc
@@ -873,7 +873,7 @@ theorem setl_bounds (l : List Int) (k : Nat) (u : Nat) (hu : u < 65536)
       · simp [List.getD_eq_getElem?_getD, hk]
 
 set_option maxHeartbeats 8000000 in
-/-- The `ssrc` clearing loop of `SET_LOCAL` (`0x40007740`), from index `k` to `n`. -/
+/-- The `ssrc` clearing loop of `SET_LOCAL` (`&jit_compile+0x107c`), from index `k` to `n`. -/
 theorem setl_loop {f : Nat → BitVec 64} {Φ : Byte → IP} {pq : Addr} {u n : Nat} (hu : u < 65536) :
     ∀ (m : Nat) (x : Nat → BitVec 64) (l : List Int) (k : Nat), k + m = n → 0 < m → n ≤ l.length →
     (∀ v ∈ l, -1 ≤ v ∧ v < 2 ^ 28) → x 0 = 0 → x 11 = 18446744073709551615#64 →
@@ -882,8 +882,8 @@ theorem setl_loop {f : Nat → BitVec 64} {Φ : Byte → IP} {pq : Addr} {u n : 
     ⊢ textCode -∗ mblock pq (4 * l.length) (codeBytes (l.map (BitVec.ofInt 32))) -∗
       (∀ y, ⌜∀ j, j ≠ 13 → j ≠ 14 → j ≠ 15 → y j = x j⌝ -∗
         mblock pq (4 * l.length) (codeBytes ((clr l u k n).map (BitVec.ofInt 32))) -∗
-        WP (AExpr.run ⟨0x40007754#64, y, f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40007740#64, x, f⟩) {{ Φ }}
+        WP (AExpr.run ⟨&jit_compile+0x1090#64, y, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x107c#64, x, f⟩) {{ Φ }}
   | 0, _, _, _, _, hm, _, _, _, _, _, _, _, _, _ => absurd hm (by omega)
   | m + 1, x, l, k, hk, _, hn, hl, hx0, h11, h27, h14, h15, h12, hN => by
     iintro #Hc Mq K
@@ -957,7 +957,7 @@ theorem setl_a2 (pq : BitVec 64) (n : Nat) (h1 : 0 < n) (hN : n < 2 ^ 28) :
   apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
 
 set_option maxHeartbeats 8000000 in
-/-- The `ssrc` clearing of `SET_LOCAL` (`0x40007718`): clear the entries `= u` below `n`. -/
+/-- The `ssrc` clearing of `SET_LOCAL` (`&jit_compile+0x1054`): clear the entries `= u` below `n`. -/
 theorem setl_clear {f : Nat → BitVec 64} {Φ : Byte → IP} {S pq : Addr} {u n : Nat} (hu : u < 65536)
     (l : List Int) (hn : n ≤ l.length) (hN : n < 2 ^ 28) (hl : ∀ v ∈ l, -1 ≤ v ∧ v < 2 ^ 28)
     (x : Nat → BitVec 64) (h0 : x 0 = 0) (h2 : x 2 = S) (h15 : x 15 = BitVec.ofNat 64 n)
@@ -967,8 +967,8 @@ theorem setl_clear {f : Nat → BitVec 64} {Φ : Byte → IP} {S pq : Addr} {u n
       (∀ y, ⌜∀ j, j ≠ 11 → j ≠ 12 → j ≠ 13 → j ≠ 14 → j ≠ 15 → y j = x j⌝ -∗
         ptsN (S + 32#64 + 328#64) (.own 1) rwPerm 8 pq -∗
         mblock pq (4 * l.length) (codeBytes ((clr l u 0 n).map (BitVec.ofInt 32))) -∗
-        WP (AExpr.run ⟨0x40007754#64, y, f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40007718#64, x, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&jit_compile+0x1090#64, y, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x1054#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hpq Mq K
   sl_step Hc
   rw [h15]
@@ -1033,7 +1033,7 @@ theorem jc_setl {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.SET_LOCAL (exec (genInsn pc Op.SET_LOCAL ((n + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨0x400076d4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1010#64, y, f⟩) {{ Φ }} := by
   have hu16 := u16_lt fi.fc (pc + 1)
   rw [exec_SET_LOCAL (pc := pc) (n := n) (i := i) (s := s) (by rw [hfc]; omega), hfc]
   iintro #Hc #HR #HΦ #Hfn HW K
@@ -1180,7 +1180,7 @@ theorem jc_setl {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   iapply K $$ %y' %(JcP.mk15 gz (by rw [z18]; simp) hy') HW
 
 set_option maxHeartbeats 8000000 in
-/-- The common end of `CONST` (`0x40007b0c`): store the value and the type `s11`. -/
+/-- The common end of `CONST` (`&jit_compile+0x1448`): store the value and the type `s11`. -/
 theorem jc_cst_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc d t : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize Op.CONST))
@@ -1191,7 +1191,7 @@ theorem jc_cst_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
       jcK x f os S fp fbp fb Φ pc Op.CONST (0, { s with
         buf := s.buf ++ sdxCode T0 S1 (((fi.fc.nlocals : Int) + d) * 8),
         stype := s.stype.set d t, ssrc := s.ssrc.set d (-1) }) -∗
-      WP (AExpr.run ⟨0x40007b0c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1448#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo
   icases Hfn with ⟨%hwf, -, #Hnl, -, #Hcp, -, -, -, -, -, -, #Hcode, -⟩
@@ -1320,7 +1320,7 @@ theorem w_lix {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ jcW os S fp fbp fb s -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ jcW os S fp fbp fb (exec (LI rd (y 12).toInt) i s).2 -∗
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000517c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&LI#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW K
   unfold jcW jcX
   icases HW with ⟨HG, Hx, Hsp, HPM, HDE, Hfb⟩
@@ -1367,14 +1367,14 @@ theorem jc_cst_li {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       jcK x f os S fp fbp fb Φ pc Op.CONST (0, { s with
         buf := s.buf ++ liCode T0 v.toInt ++ sdxCode T0 S1 (((fi.fc.nlocals : Int) + d) * 8),
         stype := s.stype.set d t, ssrc := s.ssrc.set d (-1) }) -∗
-      WP (AExpr.run ⟨0x4000791c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1258#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HW K
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs y1 hy1
   have g1 : JcB x y1 S fp pc := by subst hy1; jcb; exact g
-  iapply w_lix (i := i) (s := s) (S := S) (rd := T0) (P := 0x40007928#64) g1.r0 g1.r3 g1.r2 hS hpm
+  iapply w_lix (i := i) (s := s) (S := S) (rd := T0) (P := &jit_compile+0x1264#64) g1.r0 g1.r3 g1.r2 hS hpm
     (by subst hy1; simp [updX, g.r2]) (by subst hy1; simp [updX, g.r0]; try rfl) (by decide)
     (by subst hy1; simp [updX]; try rfl) (by decide) hl1 $$ Hc HR HΦ HW
   iintro %y2 %hc2 HW
@@ -1420,7 +1420,7 @@ theorem jc_const {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.CONST (exec (genInsn pc Op.CONST d) i s) -∗
-      WP (AExpr.run ⟨0x400078c4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1200#64, y, f⟩) {{ Φ }} := by
   have hv : i.consts.getD (i.fc.u16 (pc + 1)) 0 = fi.consts[fi.fc.u16 (pc + 1)] := by
     rw [hcs, hfc]; simp [List.getD_eq_getElem?_getD, hk]
   iintro #Hc #HR #HΦ #Hfn HW K
@@ -1465,7 +1465,7 @@ theorem jc_const {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2
     have e12 : (y3 12).toInt = (v.setWidth 32).toInt := by
       rw [← sext32_toInt]; subst hy3 hy2; simp [updX]
-    iapply w_lix (i := i) (s := s) (S := S) (rd := T0) (P := 0x40007ad8#64) g3.r0 g3.r3 g3.r2 hS hpm
+    iapply w_lix (i := i) (s := s) (S := S) (rd := T0) (P := &jit_compile+0x1414#64) g3.r0 g3.r3 g3.r2 hS hpm
       (by subst hy3; simp [updX, g2.r2]) (by subst hy3; simp [updX, g2.r0]; try rfl) (by decide)
       (by subst hy3; simp [updX]; try rfl) (by decide) (by omega) $$ Hc HR HΦ HW
     iintro %y4 %hc4 HW
@@ -1601,7 +1601,7 @@ theorem jc_pop {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {i : JIn
     (h : JcR x y S fp codeP pc Op.POP d) (hg : s.guards.length = 0) :
     ⊢ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.POP (exec (genInsn pc Op.POP d) i s) -∗
-      WP (AExpr.run ⟨0x40006a28#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x364#64, y, f⟩) {{ Φ }} := by
   rw [exec_POP]
   unfold jcK
   rw [if_pos hg]

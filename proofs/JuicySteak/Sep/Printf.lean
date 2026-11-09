@@ -169,30 +169,30 @@ def tblB (g : Nat → BitVec 32) : Nat → List Byte
 
 /-- Jump-table targets, indexed by the conversion byte `c` (`c - 69 < 52`). -/
 def tgt0 (c : Byte) : BitVec 32 :=
-  if c = 69 ∨ c = 101 then 0x4000c28c#32 else if c = 99 then 0x4000c390#32
-  else if c = 115 then 0x4000c324#32 else if c = 88 ∨ c = 117 ∨ c = 120 then 0x4000c144#32
-  else if c = 105 then 0x4000c3e8#32 else 0x4000c060#32
+  if c = 69 ∨ c = 101 then &__fmt+0x4f4#32 else if c = 99 then &__fmt+0x5f8#32
+  else if c = 115 then &__fmt+0x58c#32 else if c = 88 ∨ c = 117 ∨ c = 120 then &__fmt+0x3ac#32
+  else if c = 105 then &__fmt+0x650#32 else &__fmt+0x2c8#32
 
 def tgtH (c : Byte) : BitVec 32 :=
-  if c = 69 ∨ c = 101 then 0x4000c28c#32 else if c = 99 then 0x4000c390#32
-  else if c = 115 then 0x4000c324#32 else if c = 88 ∨ c = 117 ∨ c = 120 then 0x4000c26c#32
-  else if c = 105 then 0x4000c2c0#32 else 0x4000c060#32
+  if c = 69 ∨ c = 101 then &__fmt+0x4f4#32 else if c = 99 then &__fmt+0x5f8#32
+  else if c = 115 then &__fmt+0x58c#32 else if c = 88 ∨ c = 117 ∨ c = 120 then &__fmt+0x4d4#32
+  else if c = 105 then &__fmt+0x528#32 else &__fmt+0x2c8#32
 
 def tgtL (c : Byte) : BitVec 32 :=
-  if c = 69 ∨ c = 101 then 0x4000c28c#32 else if c = 99 then 0x4000c390#32
-  else if c = 115 then 0x4000c324#32 else if c = 88 ∨ c = 117 ∨ c = 120 then 0x4000c2b0#32
-  else if c = 105 then 0x4000c184#32 else 0x4000c060#32
+  if c = 69 ∨ c = 101 then &__fmt+0x4f4#32 else if c = 99 then &__fmt+0x5f8#32
+  else if c = 115 then &__fmt+0x58c#32 else if c = 88 ∨ c = 117 ∨ c = 120 then &__fmt+0x518#32
+  else if c = 105 then &__fmt+0x3ec#32 else &__fmt+0x2c8#32
 
 /-- The `.rodata` that `__fmt` and its callees read. -/
 abbrev fmtRo (pm : Perm) : IP :=
-  iprop(bytesQ 0x40010380#64 .discard pm (tblB (fun k => tgt0 (BitVec.ofNat 8 (k + 69))) 52) ∗
-    bytesQ 0x40010450#64 .discard pm (tblB (fun k => tgtH (BitVec.ofNat 8 (k + 69))) 52) ∗
-    bytesQ 0x40010520#64 .discard pm (tblB (fun k => tgtL (BitVec.ofNat 8 (k + 69))) 52) ∗
-    bytesQ 0x4000e530#64 .discard pm [37] ∗ bytesQ 0x4000e880#64 .discard pm [0] ∗
-    bytesQ 0x4000f418#64 .discard pm [40, 110, 117, 108, 108, 41, 0] ∗
+  iprop(bytesQ &fr+0x100#64 .discard pm (tblB (fun k => tgt0 (BitVec.ofNat 8 (k + 69))) 52) ∗
+    bytesQ &rodata+0x23d8#64 .discard pm (tblB (fun k => tgtH (BitVec.ofNat 8 (k + 69))) 52) ∗
+    bytesQ &rodata+0x24a8#64 .discard pm (tblB (fun k => tgtL (BitVec.ofNat 8 (k + 69))) 52) ∗
+    bytesQ &"%"#64 .discard pm [37] ∗ bytesQ &"    %4x:  %08x  "+0x10#64 .discard pm [0] ∗
+    bytesQ &"(null)"#64 .discard pm [40, 110, 117, 108, 108, 41, 0] ∗
     (∃ du dl : List Byte, ⌜du.length = 16 ∧ dl.length = 16⌝ ∗
-      bytesQ 0x4000f3c8#64 .discard pm du ∗ bytesQ 0x4000f3e0#64 .discard pm dl) ∗
-    bytesQ 0x4000e2f0#64 .discard pm [45] ∗ bytesQ 0x4000e548#64 .discard pm [46] ∗ eStrs pm)
+      bytesQ &"0123456789ABCDEF"#64 .discard pm du ∗ bytesQ &"0123456789abcdef"#64 .discard pm dl) ∗
+    bytesQ &"-"#64 .discard pm [45] ∗ bytesQ &"."#64 .discard pm [46] ∗ eStrs pm)
 
 /-! ## `__fmt`'s frame -/
 
@@ -231,7 +231,7 @@ abbrev fKeep : IP :=
   iprop(fFrame x ∗ slots (x 2 - 1200) 134 ∗ bytesQ (x 11) dqf pf (fs ++ [0]) ∗ argsAt (x 12) dqa pa args ∗
     strsAt ss ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ fmtK x f os acc r m dqf pf fs dqa pa args ss Φ)
 
-/-- The loop state of `__fmt` at `0x4000be2c`: `i` format bytes, `k` arguments and `js` strings
+/-- The loop state of `__fmt` at `&__fmt+0x94`: `i` format bytes, `k` arguments and `js` strings
 consumed, `out` emitted, FP registers `g`. -/
 abbrev fLoop (i k js : Nat) (out : List Byte) (y g : Nat → BitVec 64) (os' : OS) : IP :=
   iprop(⌜FRegs x y i k ∧ FAg f g ∧ SameFds os os' ∧ i ≤ fs.length ∧ k ≤ args.length ∧ js ≤ ss.length ∧
@@ -309,7 +309,7 @@ set_option maxHeartbeats 4000000 in
 /-- `be2c` at the end of the format: restore and return. -/
 theorem f_exit (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = true) :
     ⊢ textCode -∗ ∀ k js out y g os', fLoop x f os acc r m dqf pf fs dqa pa args ss Φ fs.length k js out y g os' -∗
-      WP (AExpr.run ⟨0x4000be2c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x94#64, y, g⟩) {{ Φ }} := by
   iintro #Hc %k %js %out %y %g %os' ⟨%⟨⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24⟩, hg, hs, hi, hk, hj,
     ⟨mr, hV, hm⟩, heo⟩, HS5, Hos, Hk, ⟨H25, H24, H23, H22, H21, H20, H19, H18, H9, H8, Hra⟩, HL, HB, HA, HSs,
     Hbn, Hd, K⟩
@@ -378,11 +378,11 @@ theorem f_scan {g : Nat → BitVec 64} (z : Nat → BitVec 64) (i : Nat) (hz0 : 
       (∀ n y, ⌜(∀ j, j ≠ 8 → j ≠ 12 → j ≠ 15 → y j = z j) ∧ y 8 = z 23 + BitVec.ofNat 64 n ∧
           y 12 = BitVec.ofNat 64 n ∧ i + n ≤ fs.length ∧ (∀ j, j < n → (fs ++ [0]).getD (i + j) 0 ≠ 37) ∧
           (i + n = fs.length ∨ (fs ++ [0]).getD (i + n) 0 = 37)⌝ -∗
-        bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨0x4000be1c#64, y, g⟩) {{ Φ }}) -∗
+        bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x84#64, y, g⟩) {{ Φ }}) -∗
       ∀ n y, ⌜(∀ j, j ≠ 8 → j ≠ 12 → j ≠ 15 → y j = z j) ∧ y 8 = z 23 + BitVec.ofNat 64 n ∧
           y 12 = BitVec.ofNat 64 n ∧ y 15 = BitVec.setWidth 64 ((fs ++ [0]).getD (i + n) 0) ∧
           i + n < fs.length ∧ (∀ j, j < n → (fs ++ [0]).getD (i + j) 0 ≠ 37)⌝ -∗
-        bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨0x4000be08#64, y, g⟩) {{ Φ }} := by
+        bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x70#64, y, g⟩) {{ Φ }} := by
   iintro #Hc
   iloeb as IH
   iintro K %n %y %⟨hy, h8, h12, h15, hin, hc⟩ HB
@@ -435,11 +435,11 @@ set_option maxHeartbeats 4000000 in
 theorem f_lit (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = true) (h0 : 0 ∉ fs)
     (hmr : m ≤ r) (hr64 : r < 2 ^ 64) :
     ⊢ textCode -∗ (∀ i k js out y g os', fLoop x f os acc r m dqf pf fs dqa pa args ss Φ i k js out y g os' -∗
-        WP (AExpr.run ⟨0x4000be2c#64, y, g⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&__fmt+0x94#64, y, g⟩) {{ Φ }}) -∗
       ∀ i k js out y g os', ⌜y 15 = BitVec.setWidth 64 ((fs ++ [0]).getD i 0) ∧ i < fs.length ∧
           (fs ++ [0]).getD i 0 ≠ 37⌝ -∗
         fLoop x f os acc r m dqf pf fs dqa pa args ss Φ i k js out y g os' -∗
-        WP (AExpr.run ⟨0x4000bdf4#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x5c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc IH %i %k %js %out %y %g %os' %⟨h15, hi, h37⟩ ⟨%⟨⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24⟩,
     hg, hs, hi', hk, hj, ⟨mr, hV, hm⟩, heo⟩, HS5, Hos, Hk, HF, HL, HB, HA, HSs, Hbn, Hd, K⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
@@ -722,7 +722,7 @@ abbrev fDisp (i k js : Nat) (out t : List Byte) (y g : Nat → BitVec 64) (os' :
 /-- The loop, as the handlers' continuation. -/
 abbrev fIH : IP :=
   iprop(∀ i k js out y g os', fLoop x f os acc r m dqf pf fs dqa pa args ss Φ i k js out y g os' -∗
-    WP (AExpr.run ⟨0x4000be2c#64, y, g⟩) {{ Φ }})
+    WP (AExpr.run ⟨&__fmt+0x94#64, y, g⟩) {{ Φ }})
 
 end fdisp
 
@@ -742,7 +742,7 @@ theorem f_c060 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = true) 
     ⊢ textCode -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).hasArg = false ∧ (parseDir t).conv ≠ 37⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c060#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x2c8#64, y, g⟩) {{ Φ }} := by
   iintro #Hc IH %i %k %js %out %t %y %g %os' %⟨hna, hn37⟩ ⟨%⟨⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24,
     h25, h8⟩, hg, hs, ht, hk, hj, ⟨s1, ss', b, m', hss, hD, hF, hm⟩, heo⟩, ⟨%l, %z, HSp⟩, Hos, Hk, HF, HL, HB,
     HA, HSs, Hbn, Hd, K⟩
@@ -838,7 +838,7 @@ theorem f_c260 :
       (ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (acc ++ (out ++ [37#8])).length) -∗
         sinkAt os' (x 10) (acc ++ (out ++ [37#8])) (r - (out ++ [37#8]).length)) -∗
       fKeep x f os acc r m dqf pf fs dqa pa args ss Φ -∗
-      WP (AExpr.run ⟨0x4000c260#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x4c8#64, y, g⟩) {{ Φ }} := by
   iintro #Hc IH %i %k %js %out %t %y %y' %g %os' %v %⟨⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24,
     h25, h8⟩, hyy, hy23, h14, hc37, hg, hs, ⟨ht, hk, hj, ⟨s1, ss', b, m', hss, hD, hF, hm⟩, heo⟩, ho⟩ ⟨%l, %z, HSp⟩
     Hos Hlen Hcl ⟨HF, HL, HB, HA, HSs, Hbn, Hd, K⟩
@@ -885,10 +885,10 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 /-- `c23c`: `%%` emits `%` (inlined `out(f, "%", 1)`). -/
 theorem f_c23c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (pm : Perm) (hpm : pm.r = true) (hmr : m ≤ r) :
-    ⊢ textCode -∗ □ bytesQ 0x4000e530#64 .discard pm [37] -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
+    ⊢ textCode -∗ □ bytesQ &"%"#64 .discard pm [37] -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).conv = 37⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c23c#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x4a4#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HM IH %i %k %js %out %t %y %g %os' %hc37 ⟨%⟨hR, hg, hs, hP⟩, HSp, Hos, Hk, HKp⟩
   obtain ⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24, h25, h8⟩ := hR
   obtain ⟨ht, hk, hj, ⟨s1, ss', b, m', hss, hD, hF, hm⟩, heo⟩ := hP
@@ -1090,7 +1090,7 @@ theorem f_c390 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).conv = 99⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c390#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x5f8#64, y, g⟩) {{ Φ }} := by
   iintro #Hc IH %i %k %js %out %t %y %g %os' %hc99 ⟨%⟨hR, hg, hs, hP⟩, ⟨%l, %z, HSp⟩, Hos, Hk, HKp⟩
   obtain ⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24, h25, h8⟩ := hR
   obtain ⟨ht, hk, hj, ⟨s1, ss', b, m', hss, hD, hF, hm⟩, heo⟩ := hP
@@ -1203,7 +1203,7 @@ theorem f_c28c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
       ∀ i k js out t y g os', ⌜((parseDir t).conv = 101 ∨ (parseDir t).conv = 69) ∧
         y 13 = (parseDir t).conv.setWidth 64⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c28c#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x4f4#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %⟨hce, h13⟩ ⟨%⟨hR, hg, hs, hP⟩, ⟨%l, %z, HSp⟩, Hos, Hk, HKp⟩
   icases HR with ⟨-, -, -, -, -, -, -, HN, HM, HE⟩
   obtain ⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24, h25, h8⟩ := hR
@@ -1341,7 +1341,7 @@ theorem f_c128 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hmr : m ≤ r) (pm 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fPost x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c128#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x390#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint ⟨%⟨hR, hg, hs, hP⟩, ⟨%l, %z, HSp⟩, Hos, Hk, HKp⟩
   icases HR with ⟨-, -, -, -, -, -, ⟨%du, %dl, %⟨hdu, hdl⟩, HU, HLw⟩, HN, -, -⟩
   obtain ⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24⟩ := hR
@@ -1416,7 +1416,7 @@ theorem f_c168 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hmr : m ≤ r) (pm 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt ∧ (y 14 = 10#64 ∨ y 14 = 16#64)⌝ -∗
         fPost x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c168#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x3d0#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %⟨hint, hbase⟩ ⟨%⟨hR, hg, hs, hP⟩, ⟨%l, %z, HSp⟩, Hos, Hk, HKp⟩
   icases HR with ⟨-, -, -, -, -, -, ⟨%du, %dl, %⟨hdu, hdl⟩, HU, HLw⟩, HN, -, -⟩
   obtain ⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24⟩ := hR
@@ -1490,7 +1490,7 @@ theorem f_c120 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hmr : m ≤ r) (pm 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fPost x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c120#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x388#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint ⟨%⟨hR, hg, hs, hP⟩, HSp, Hos, Hk, HKp⟩
   sl_step Hc
   sl_cases hn
@@ -1516,7 +1516,7 @@ theorem f_c158 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hmr : m ≤ r) (pm 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fPost x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c158#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x3c0#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint ⟨%⟨hR, hg, hs, hP⟩, HSp, Hos, Hk, HKp⟩
   sl_step Hc; sl_step Hc; sl_step Hc
   have hy0 : y 0 = 0 := by rw [hR.1 0 (by decide), hx0]
@@ -1576,8 +1576,12 @@ partial def slRunCore (hc hv hhi : Ident) (tgts : List Nat) : TacticM Unit := do
   setGoals out.toList
 
 open Lean Elab Tactic in
-elab "sl_run " hc:ident hv:ident hhi:ident " to " tgts:num,+ : tactic =>
-  slRunCore hc hv hhi (tgts.getElems.toList.map (·.getNat))
+elab "sl_run " hc:ident hv:ident hhi:ident " to " tgts:term:max,+ : tactic => do
+  let ns ← tgts.getElems.toList.mapM fun t => do
+    let some n := (← liftMacroM <| expandMacros t).isNatLit?
+      | throwErrorAt t "expected an address literal"
+    pure n
+  slRunCore hc hv hhi ns
 
 section loaders
 variable {x f : Nat → BitVec 64} {os : OS} {acc : List Byte} {r m : Nat} {dqf : DFrac} {pf : Perm}
@@ -1647,11 +1651,11 @@ theorem f_c108 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c108#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x370#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1676,11 +1680,11 @@ theorem f_c30c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c30c#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x574#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1705,11 +1709,11 @@ theorem f_c184 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c184#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x3ec#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1734,11 +1738,11 @@ theorem f_c1d4 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c1d4#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x43c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1763,11 +1767,11 @@ theorem f_c228 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c228#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x490#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1792,11 +1796,11 @@ theorem f_c1b0 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c1b0#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x418#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1821,11 +1825,11 @@ theorem f_c144 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c144#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x3ac#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1850,11 +1854,11 @@ theorem f_c3e8 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c3e8#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x650#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1879,11 +1883,11 @@ theorem f_c26c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c26c#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x4d4#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1908,11 +1912,11 @@ theorem f_c2c0 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c2c0#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x528#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1937,11 +1941,11 @@ theorem f_c2b0 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).isInt⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c2b0#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x518#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hint HD
   ihave ⟨%⟨hal, hy0⟩, Hv, HW⟩ := fDisp_ld hx0 hap (Dir.isInt_hasArg hint) $$ HD
   have hal4 : (y 8).toNat % 4 = 0 := by omega
-  sl_run Hc Hv Hhi to 0x4000c120, 0x4000c158
+  sl_run Hc Hv Hhi to &__fmt+0x388, &__fmt+0x3c0
   all_goals
     first
       | ihave HP := HW $$ Hv
@@ -1968,10 +1972,10 @@ variable {g : Nat → BitVec 64} {a : Addr} {dq : DFrac} {p : Perm} {bs : List B
 theorem s_loopU (hr : p.r = true) (h0 : 0 ∉ bs) (y : Nat → BitVec 64) :
     ⊢ textCode -∗
       (∀ n y', ⌜(∀ j, j ≠ 13 → j ≠ 16 → y' j = y j) ∧ y' 16 = BitVec.ofNat 64 n ∧ n ≤ bs.length⌝ -∗
-        bytesQ a dq p (bs ++ [0]) -∗ WP (AExpr.run ⟨0x4000c370#64, y', g⟩) {{ Φ }}) -∗
+        bytesQ a dq p (bs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x5d8#64, y', g⟩) {{ Φ }}) -∗
       ∀ i y', ⌜(∀ j, j ≠ 13 → j ≠ 16 → y' j = y j) ∧ y' 16 = BitVec.ofNat 64 i ∧ i ≤ bs.length ∧
           y 0 = 0 ∧ y 15 = a ∧ (y 14).slt 0⌝ -∗
-        bytesQ a dq p (bs ++ [0]) -∗ WP (AExpr.run ⟨0x4000c344#64, y', g⟩) {{ Φ }} := by
+        bytesQ a dq p (bs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x5ac#64, y', g⟩) {{ Φ }} := by
   iintro #Hc K
   iloeb as IH
   iintro %i %y' %⟨hy, h16, hi, hy0, h15, hneg⟩ HB
@@ -2005,10 +2009,10 @@ theorem s_loopU (hr : p.r = true) (h0 : 0 ∉ bs) (y : Nat → BitVec 64) :
 theorem s_loopB (hr : p.r = true) (h0 : 0 ∉ bs) (y : Nat → BitVec 64) :
     ⊢ textCode -∗
       (∀ n y', ⌜(∀ j, j ≠ 13 → j ≠ 16 → y' j = y j) ∧ y' 16 = BitVec.ofNat 64 n ∧ n ≤ bs.length⌝ -∗
-        bytesQ a dq p (bs ++ [0]) -∗ WP (AExpr.run ⟨0x4000c370#64, y', g⟩) {{ Φ }}) -∗
+        bytesQ a dq p (bs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x5d8#64, y', g⟩) {{ Φ }}) -∗
       ∀ i y', ⌜(∀ j, j ≠ 13 → j ≠ 16 → y' j = y j) ∧ y' 16 = BitVec.ofNat 64 i ∧ i ≤ bs.length ∧
           y 0 = 0 ∧ y 15 = a⌝ -∗
-        bytesQ a dq p (bs ++ [0]) -∗ WP (AExpr.run ⟨0x4000c35c#64, y', g⟩) {{ Φ }} := by
+        bytesQ a dq p (bs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x5c4#64, y', g⟩) {{ Φ }} := by
   iintro #Hc K
   iloeb as IH
   iintro %i %y' %⟨hy, h16, hi, hy0, h15⟩ HB
@@ -2046,8 +2050,8 @@ theorem s_len (hr : p.r = true) (h0 : 0 ∉ bs) (y : Nat → BitVec 64) (hy0 : y
     (h16 : y 16 = 0#64) :
     ⊢ textCode -∗ bytesQ a dq p (bs ++ [0]) -∗
       (∀ n y', ⌜(∀ j, j ≠ 13 → j ≠ 16 → y' j = y j) ∧ y' 16 = BitVec.ofNat 64 n ∧ n ≤ bs.length⌝ -∗
-        bytesQ a dq p (bs ++ [0]) -∗ WP (AExpr.run ⟨0x4000c370#64, y', g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000c340#64, y, g⟩) {{ Φ }} := by
+        bytesQ a dq p (bs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x5d8#64, y', g⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&__fmt+0x5a8#64, y, g⟩) {{ Φ }} := by
   iintro #Hc HB K
   sl_step Hc
   sl_cases hn
@@ -2089,7 +2093,7 @@ theorem s_tail (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hmr : m ≤ r) (hr6
       fFrame x -∗ slots (x 2 - 1200) 134 -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
       bnAt eBn -∗ anyBytes eDig 780 -∗ fmtK x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       bytesQ a dq p (bs ++ [0]) -∗ (bytesQ a dq p (bs ++ [0]) -∗ strsAt ss) -∗
-      WP (AExpr.run ⟨0x4000c340#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x5a8#64, y, g⟩) {{ Φ }} := by
   iintro #Hc IH ⟨%l, %z, HSp⟩ Hos Hk HF HL HB HA Hbn Hd K Hs HSw
   obtain ⟨hy, h2, h9, h18, h19, h20, h21, h22, h23, h24⟩ := hR
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
@@ -2232,7 +2236,7 @@ theorem f_c324 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out t y g os', ⌜(parseDir t).conv = 115⌝ -∗
         fDisp x f os acc r m dqf pf fs dqa pa args ss Φ i k js out t y g os' -∗
-        WP (AExpr.run ⟨0x4000c324#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0x58c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %t %y %g %os' %hc ⟨%⟨hR, hg, hs, hP⟩, ⟨%l, %z, H0, HS, Hp, H20, H32⟩, Hos, Hk, HKp⟩
   icases HR with ⟨-, -, -, -, HE, HN, -, -, -, -⟩
   have hR0 := hR
@@ -2258,13 +2262,13 @@ theorem f_c324 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     sl_step Hc; sl_step Hc; sl_step Hc
     sl_cases hp5
     · sl_step Hc
-      ihave HE := (bytesQ_nul 0x4000e880#64 .discard pm [] [0] rfl) $$ HE
+      ihave HE := (bytesQ_nul &"    %4x:  %08x  "+0x10#64 .discard pm [] [0] rfl) $$ HE
       sl_regs v hv
       have hR' : FRegs x v (fs.length - (parseDir t).rest.length) (k + (parseDir t).nargs) :=
         FDRegs.post hR0 hha ⟨fun j h1 h2 h3 => by
           subst hv; simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
           simp (disch := omega) only [updX_ne], by subst hv; sl_simp, by subst hv; sl_simp⟩
-      iapply (s_tail (a := 0x4000e880#64) (bs := []) hx0 hsp hmr hr64 hpm (by simp) hR' hg hs ht hk hj
+      iapply (s_tail (a := &"    %4x:  %08x  "+0x10#64) (bs := []) hx0 hsp hmr hr64 hpm (by simp) hR' hg hs ht hk hj
         hss hD hF hm heo hc (by simp; omega) (by subst hv; sl_simp <;> first | rfl | exact hsa.symm | simp [hsa]) (by subst hv; sl_simp; try rfl)) $$ Hc IH
         [H0 HS Hp H20 H32] Hos Hk HF HL HB HA Hbn Hd K HE [HSs]
       · iexists l, z; isplitl [H0]; · iexact H0
@@ -2274,13 +2278,13 @@ theorem f_c324 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
         iexact H32
       iintro -; iexact HSs
     · iterate 4 sl_step Hc
-      ihave HN := (bytesQ_nul 0x4000f418#64 .discard pm [40, 110, 117, 108, 108, 41] [40, 110, 117, 108, 108, 41, 0] rfl) $$ HN
+      ihave HN := (bytesQ_nul &"(null)"#64 .discard pm [40, 110, 117, 108, 108, 41] [40, 110, 117, 108, 108, 41, 0] rfl) $$ HN
       sl_regs v hv
       have hR' : FRegs x v (fs.length - (parseDir t).rest.length) (k + (parseDir t).nargs) :=
         FDRegs.post hR0 hha ⟨fun j h1 h2 h3 => by
           subst hv; simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
           simp (disch := omega) only [updX_ne], by subst hv; sl_simp, by subst hv; sl_simp⟩
-      iapply (s_tail (a := 0x4000f418#64) (bs := [40, 110, 117, 108, 108, 41]) hx0 hsp hmr hr64 hpm (by decide) hR' hg hs ht hk hj
+      iapply (s_tail (a := &"(null)"#64) (bs := [40, 110, 117, 108, 108, 41]) hx0 hsp hmr hr64 hpm (by decide) hR' hg hs ht hk hj
         hss hD hF hm heo hc (by simp; omega) (by subst hv; sl_simp <;> first | rfl | exact hsa.symm | simp [hsa]) (by subst hv; sl_simp; try rfl)) $$ Hc IH
         [H0 HS Hp H20 H32] Hos Hk HF HL HB HA Hbn Hd K HN [HSs]
       · iexists l, z; isplitl [H0]; · iexact H0
@@ -2343,15 +2347,15 @@ theorem tbl_rd {dq : DFrac} {p : Perm} (g : Nat → BitVec 32) (n j : Nat) (h : 
 
 
 /-- The integer handlers' entries. -/
-abbrev intPcs : List (BitVec 64) := [0x4000c108#64, 0x4000c30c#64, 0x4000c184#64, 0x4000c1d4#64,
-  0x4000c228#64, 0x4000c1b0#64, 0x4000c144#64, 0x4000c3e8#64, 0x4000c26c#64, 0x4000c2c0#64, 0x4000c2b0#64]
+abbrev intPcs : List (BitVec 64) := [&__fmt+0x370#64, &__fmt+0x574#64, &__fmt+0x3ec#64, &__fmt+0x43c#64,
+  &__fmt+0x490#64, &__fmt+0x418#64, &__fmt+0x3ac#64, &__fmt+0x650#64, &__fmt+0x4d4#64, &__fmt+0x528#64, &__fmt+0x518#64]
 
 /-- The handler `pc` fits the conversion `c`. -/
 def HPc (pc : BitVec 64) (c : Byte) : Prop :=
-  (pc = 0x4000c060#64 ∧ c ≠ 100 ∧ c ≠ 105 ∧ c ≠ 117 ∧ c ≠ 120 ∧ c ≠ 88 ∧ c ≠ 99 ∧ c ≠ 115 ∧ c ≠ 101 ∧
+  (pc = &__fmt+0x2c8#64 ∧ c ≠ 100 ∧ c ≠ 105 ∧ c ≠ 117 ∧ c ≠ 120 ∧ c ≠ 88 ∧ c ≠ 99 ∧ c ≠ 115 ∧ c ≠ 101 ∧
       c ≠ 69 ∧ c ≠ 37) ∨
-  (pc = 0x4000c23c#64 ∧ c = 37) ∨ (pc = 0x4000c390#64 ∧ c = 99) ∨ (pc = 0x4000c324#64 ∧ c = 115) ∨
-  (pc = 0x4000c28c#64 ∧ (c = 101 ∨ c = 69)) ∨
+  (pc = &__fmt+0x4a4#64 ∧ c = 37) ∨ (pc = &__fmt+0x5f8#64 ∧ c = 99) ∨ (pc = &__fmt+0x58c#64 ∧ c = 115) ∨
+  (pc = &__fmt+0x4f4#64 ∧ (c = 101 ∨ c = 69)) ∨
   (pc ∈ intPcs ∧ (c = 100 ∨ c = 105 ∨ c = 117 ∨ c = 120 ∨ c = 88))
 
 instance (pc : BitVec 64) (c : Byte) : Decidable (HPc pc c) := by unfold HPc; infer_instance
@@ -2433,7 +2437,7 @@ theorem d_bf54 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (
     ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜FDRegs x y fs t i k ∧ y 13 = (parseDir t).conv.setWidth 64 ∧
       (parseDir t).conv ≠ 100 ∧ y 0 = 0⌝ -∗
       dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
-      WP (AExpr.run ⟨0x4000bf54#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x1bc#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR %y %⟨hR, h13, hd, hy0⟩ K HB
   icases HR with ⟨HT0, -⟩
   sl_step Hc; sl_step Hc
@@ -2458,7 +2462,7 @@ theorem d_bf54 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (
   iterate 4 sl_step Hc
   obtain ⟨hj1, hj, hcj⟩ := kE_le h13 hgt
   sl_regs v hv
-  have hva : v 14 = 0x40010380#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
+  have hva : v 14 = &fr+0x100#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
     subst hv; sl_simp; rw [hj1]; exact tbl_addr _ hj _ (by decide)
   have hal : (v 14).toNat % 4 = 0 := by rw [hva]; bv_omega
   ihave ⟨Ht, -⟩ := tbl_rd _ 52 _ hj _ (v 14) hva $$ HT0
@@ -2482,7 +2486,7 @@ theorem d_c020 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (
     ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜FDRegs x y fs t i k ∧ y 13 = (parseDir t).conv.setWidth 64 ∧
       (parseDir t).conv ≠ 100 ∧ y 0 = 0⌝ -∗
       dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
-      WP (AExpr.run ⟨0x4000c020#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x288#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR %y %⟨hR, h13, hd, hy0⟩ K HB
   icases HR with ⟨-, HT0, -⟩
   sl_step Hc; sl_step Hc
@@ -2507,7 +2511,7 @@ theorem d_c020 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (
   iterate 4 sl_step Hc
   obtain ⟨hj1, hj, hcj⟩ := kE_le h13 hgt
   sl_regs v hv
-  have hva : v 14 = 0x40010450#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
+  have hva : v 14 = &rodata+0x23d8#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
     subst hv; sl_simp; rw [hj1]; exact tbl_addr _ hj _ (by decide)
   have hal : (v 14).toNat % 4 = 0 := by rw [hva]; bv_omega
   ihave ⟨Ht, -⟩ := tbl_rd _ 52 _ hj _ (v 14) hva $$ HT0
@@ -2531,7 +2535,7 @@ theorem d_c0c4 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (
     ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜FDRegs x y fs t i k ∧ y 13 = (parseDir t).conv.setWidth 64 ∧
       (parseDir t).conv ≠ 100 ∧ y 0 = 0⌝ -∗
       dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
-      WP (AExpr.run ⟨0x4000c0c4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x32c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR %y %⟨hR, h13, hd, hy0⟩ K HB
   icases HR with ⟨-, -, HT0, -⟩
   sl_step Hc; sl_step Hc
@@ -2556,7 +2560,7 @@ theorem d_c0c4 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (
   iterate 4 sl_step Hc
   obtain ⟨hj1, hj, hcj⟩ := kE_le h13 hgt
   sl_regs v hv
-  have hva : v 14 = 0x40010520#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
+  have hva : v 14 = &rodata+0x24a8#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
     subst hv; sl_simp; rw [hj1]; exact tbl_addr _ hj _ (by decide)
   have hal : (v 14).toNat % 4 = 0 := by rw [hva]; bv_omega
   ihave ⟨Ht, -⟩ := tbl_rd _ 52 _ hj _ (v 14) hva $$ HT0
@@ -2620,7 +2624,7 @@ theorem FDRegs.set25 {x y y' : Nat → BitVec 64} {fs t : List Byte} {i k : Nat}
     · rw [h' j hj e, updX_ne _ _ _ _ e]
 
 omit G in
-theorem c060_ok (c : Byte) (h : c = 0) : HPc 0x4000c060#64 c := by
+theorem c060_ok (c : Byte) (h : c = 0) : HPc &__fmt+0x2c8#64 c := by
   subst h; left; decide
 
 omit G in
@@ -2695,7 +2699,7 @@ theorem d_c198 {t : List Byte} {i k q : Nat} {g : Nat → BitVec 64} (pm : Perm)
     ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜DPre x fs t i k q y ∧ (fs ++ [0]).getD q 0 = 104 ∧
       (fs ++ [0]).getD (q + 1) 0 = 104⌝ -∗
       dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
-      WP (AExpr.run ⟨0x4000c198#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x400#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR %y %⟨⟨hR, h25, hy0, hr, hq, h0⟩, hb0, hb1⟩ K HB
   have hq0 := fz_lt hq (by rw [hb0]; decide)
   have hq1 := fz_lt (show q + 1 ≤ fs.length by omega) (by rw [hb1]; decide)
@@ -2752,7 +2756,7 @@ theorem d_c1e8 {t : List Byte} {i k q : Nat} {g : Nat → BitVec 64} (pm : Perm)
     ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜DPre x fs t i k q y ∧ (fs ++ [0]).getD q 0 = 108 ∧
       (fs ++ [0]).getD (q + 1) 0 = 108⌝ -∗
       dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
-      WP (AExpr.run ⟨0x4000c1e8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x450#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR %y %⟨⟨hR, h25, hy0, hr, hq, h0⟩, hb0, hb1⟩ K HB
   have hq0 := fz_lt hq (by rw [hb0]; decide)
   have hq1 := fz_lt (show q + 1 ≤ fs.length by omega) (by rw [hb1]; decide)
@@ -2802,7 +2806,7 @@ theorem d_c050 {t : List Byte} {i k q : Nat} {g : Nat → BitVec 64} (pm : Perm)
     ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜DPre x fs t i k q y ∧ (fs ++ [0]).getD q 0 = 108 ∧
       y 12 = 108#64⌝ -∗
       dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
-      WP (AExpr.run ⟨0x4000c050#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x2b8#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR %y %⟨hD, hb0, h12⟩ K HB
   obtain ⟨hR, h25, hy0, hr, hq, h0⟩ := id hD
   have hq0 := fz_lt hq (by rw [hb0]; decide)
@@ -2860,7 +2864,7 @@ theorem d_c004 {t : List Byte} {i k q : Nat} {g : Nat → BitVec 64} (pm : Perm)
     ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜DPre x fs t i k q y ∧ (fs ++ [0]).getD q 0 = 104 ∧
       y 12 = 104#64⌝ -∗
       dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
-      WP (AExpr.run ⟨0x4000c004#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x26c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR %y %⟨hD, hb0, h12⟩ K HB
   obtain ⟨hR, h25, hy0, hr, hq, h0⟩ := id hD
   have hq0 := fz_lt hq (by rw [hb0]; decide)
@@ -2917,7 +2921,7 @@ theorem d_c1bc {t : List Byte} {i k q : Nat} {g : Nat → BitVec 64} (pm : Perm)
     (hpf : pf.r = true) :
     ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜DPre x fs t i k q y ∧ (fs ++ [0]).getD q 0 = 122⌝ -∗
       dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
-      WP (AExpr.run ⟨0x4000c1bc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x424#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR %y %⟨⟨hR, h25, hy0, hr, hq, h0⟩, hb0⟩ K HB
   have hq0 := fz_lt hq (by rw [hb0]; decide)
   have hadr : y 25 + 1#64 = x 11 + BitVec.ofNat 64 (q + 1) := by rw [h25]; bv_omega
@@ -2966,7 +2970,7 @@ theorem d_bf24 {t : List Byte} {i k q : Nat} {g : Nat → BitVec 64} (pm : Perm)
     ⊢ textCode -∗ □ fmtRo pm -∗ ∀ y, ⌜DPre x fs t i k q y ∧
       y 13 = ((fs ++ [0]).getD q 0).setWidth 64⌝ -∗
       dK (x := x) (dqf := dqf) (pf := pf) (Φ := Φ) fs t i k g -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
-      WP (AExpr.run ⟨0x4000bf24#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x18c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR %y %⟨hD, h13⟩ K HB
   obtain ⟨hR, h25, hy0, hr, hq, h0⟩ := id hD
   iterate 3 sl_step Hc
@@ -3074,7 +3078,7 @@ variable {x : Nat → BitVec 64} {dqf : DFrac} {pf : Perm} {dqa : DFrac} {pa : P
 abbrev parK (fs t : List Byte) (i k : Nat) (g : Nat → BitVec 64) (W : BitVec 64) (P : BitVec 32) : IP :=
   iprop(∀ q y, ⌜DPre x fs t i k q y ∧ y 13 = ((fs ++ [0]).getD q 0).setWidth 64⌝ -∗
     (∃ l z, fSpec (x 2 - 128) l z W P) -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
-    WP (AExpr.run ⟨0x4000bf24#64, y, g⟩) {{ Φ }})
+    WP (AExpr.run ⟨&__fmt+0x18c#64, y, g⟩) {{ Φ }})
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
@@ -3085,7 +3089,7 @@ theorem p_bf1c {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64} {W : BitVe
       fSpec (x 2 - 128) l z W P -∗
       parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g W P -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
-      WP (AExpr.run ⟨0x4000bf1c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x184#64, y, g⟩) {{ Φ }} := by
   iintro #Hc %q %y %l %z %⟨hD, h13⟩ HS K HB HA
   have h2 : y 2 = x 2 - 128 := by
     have := hD.1.2.1; rwa [updX_ne _ _ _ _ (by decide)] at this
@@ -3183,8 +3187,8 @@ theorem p_pnum {fs : List Byte} {g y0 : Nat → BitVec 64} (T : Nat × List Byte
         (∀ q v y, ⌜q ≤ fs.length ∧ Clobbers y0 y [11, 12, 13, 14, 25] ∧
           y 13 = ((fs ++ [0]).getD q 0).setWidth 64 ∧ y 25 = x 11 + BitVec.ofNat 64 q ∧
           y 12 = BitVec.ofNat 64 v ∧ v ≤ 2147483539 ∧ T = (v, fs.drop q)⌝ -∗
-          bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨0x4000bfdc#64, y, g⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨0x4000bfb4#64, y, g⟩) {{ Φ }}
+          bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x244#64, y, g⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&__fmt+0x21c#64, y, g⟩) {{ Φ }}
   | d, q, v, y, hd, hq, hdig, hy, hy0, hy17, hy16, hy25, hy14, hy12, hv, hT => by
     rw [pnum_step (Nat.le_of_lt hq), if_pos hdig] at hT
     have tail : ∀ v' (y' : Nat → BitVec 64), Clobbers y0 y' [11, 12, 13, 14, 25] → y' 0 = 0 →
@@ -3194,8 +3198,8 @@ theorem p_pnum {fs : List Byte} {g y0 : Nat → BitVec 64} (T : Nat × List Byte
           (∀ q v y, ⌜q ≤ fs.length ∧ Clobbers y0 y [11, 12, 13, 14, 25] ∧
             y 13 = ((fs ++ [0]).getD q 0).setWidth 64 ∧ y 25 = x 11 + BitVec.ofNat 64 q ∧
             y 12 = BitVec.ofNat 64 v ∧ v ≤ 2147483539 ∧ T = (v, fs.drop q)⌝ -∗
-            bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨0x4000bfdc#64, y, g⟩) {{ Φ }}) -∗
-          WP (AExpr.run ⟨0x4000bfc8#64, y', g⟩) {{ Φ }} := by
+            bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x244#64, y, g⟩) {{ Φ }}) -∗
+          WP (AExpr.run ⟨&__fmt+0x230#64, y', g⟩) {{ Φ }} := by
       intro v' y' hy' hy0' hy17' hy16' hy25' hy12' hv' hT'
       iintro #Hc HB K
       have hadr : y' 25 + 1#64 = x 11 + BitVec.ofNat 64 (q + 1) := by rw [hy25']; bv_omega
@@ -3245,8 +3249,8 @@ theorem p_wnum {fs : List Byte} {g y0 : Nat → BitVec 64} (T : Nat × List Byte
         (∀ q v y, ⌜q ≤ fs.length ∧ Clobbers y0 y [11, 12, 13, 14, 15] ∧
           y 13 = ((fs ++ [0]).getD q 0).setWidth 64 ∧ y 15 = x 11 + BitVec.ofNat 64 q ∧
           y 12 = BitVec.ofNat 64 v ∧ v ≤ 2147483539 ∧ T = (v, fs.drop q)⌝ -∗
-          bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨0x4000bf04#64, y, g⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨0x4000bedc#64, y, g⟩) {{ Φ }}
+          bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x16c#64, y, g⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&__fmt+0x144#64, y, g⟩) {{ Φ }}
   | d, q, v, y, hd, hq, hdig, hy, hy0, hy17, hy16, hy25, hy14, hy12, hv, hT => by
     rw [pnum_step (Nat.le_of_lt hq), if_pos hdig] at hT
     have tail : ∀ v' (y' : Nat → BitVec 64), Clobbers y0 y' [11, 12, 13, 14, 15] → y' 0 = 0 →
@@ -3256,8 +3260,8 @@ theorem p_wnum {fs : List Byte} {g y0 : Nat → BitVec 64} (T : Nat × List Byte
           (∀ q v y, ⌜q ≤ fs.length ∧ Clobbers y0 y [11, 12, 13, 14, 15] ∧
             y 13 = ((fs ++ [0]).getD q 0).setWidth 64 ∧ y 15 = x 11 + BitVec.ofNat 64 q ∧
             y 12 = BitVec.ofNat 64 v ∧ v ≤ 2147483539 ∧ T = (v, fs.drop q)⌝ -∗
-            bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨0x4000bf04#64, y, g⟩) {{ Φ }}) -∗
-          WP (AExpr.run ⟨0x4000bef0#64, y', g⟩) {{ Φ }} := by
+            bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x16c#64, y, g⟩) {{ Φ }}) -∗
+          WP (AExpr.run ⟨&__fmt+0x158#64, y', g⟩) {{ Φ }} := by
       intro v' y' hy' hy0' hy17' hy16' hy25' hy12' hv' hT'
       iintro #Hc HB K
       have hadr : y' 15 + 1#64 = x 11 + BitVec.ofNat 64 (q + 1) := by rw [hy25']; bv_omega
@@ -3342,7 +3346,7 @@ theorem p_bfdc {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64} {W : BitVe
       parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g W
         (BitVec.ofNat 32 v) -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
-      WP (AExpr.run ⟨0x4000bfdc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x244#64, y, g⟩) {{ Φ }} := by
   iintro #Hc %q %y %v %l %z %⟨hD, h13, h12, hv⟩ HS K HB HA
   have h2 : y 2 = x 2 - 128 := by
     have := hD.1.2.1; rwa [updX_ne _ _ _ _ (by decide)] at this
@@ -3373,7 +3377,7 @@ theorem p_bf14 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64} {W : BitVe
       parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g W
         ((parseDir t).precVA (args.drop k)) -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
-      WP (AExpr.run ⟨0x4000bf14#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x17c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc %q %y %l %z %⟨hR, hy0, h13, h25, h8, hw, hq, h0, hna⟩ HS K HB HA
   have h2 : y 2 = x 2 - 128 := hR.2.1
   have hvs : (parseDir t).valSlot = (if (pw t).1 then 1 else 0) +
@@ -3551,7 +3555,7 @@ theorem p_bf04 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
       parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
         (BitVec.ofNat 64 v) ((parseDir t).precVA (args.drop k)) -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
-      WP (AExpr.run ⟨0x4000bf04#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x16c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc %q %y %v %l %z %W0 %⟨hR, hy0, h13, h15, h12, hw, hws, hq, h0, hna⟩ HS K HB HA
   have h2 : y 2 = x 2 - 128 := hR.2.1
   have h18 : y 18 = x 12 + BitVec.ofNat 64 (8 * k) := hR.2.2.2.1
@@ -3594,7 +3598,7 @@ theorem p_bff4 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
       parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
         (y 14) ((parseDir t).precVA (args.drop k)) -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
-      WP (AExpr.run ⟨0x4000bff4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x25c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc %q %y %l %z %W0 %⟨hR, hy0, hb, h15, h8, hw, hws, hq, h0, hna⟩ HS K HB HA
   have h2 : y 2 = x 2 - 128 := hR.2.1
   have hal2 : (x 2 - 128 + 8 + 8).toNat % 8 = 0 := by bv_omega
@@ -3644,7 +3648,7 @@ theorem p_bebc {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
       parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
         ((parseDir t).widthA (args.drop k)) ((parseDir t).precVA (args.drop k)) -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
-      WP (AExpr.run ⟨0x4000bebc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x124#64, y, g⟩) {{ Φ }} := by
   iintro #Hc %q %y %l %z %W0 %⟨hR, hy0, h13, h15, hf, hq, h0, hna⟩ HS K HB HA
   have h2 : y 2 = x 2 - 128 := hR.2.1
   have h18 : y 18 = x 12 + BitVec.ofNat 64 (8 * k) := hR.2.2.2.1
@@ -3818,8 +3822,8 @@ theorem p_flags {fs : List Byte} {i k : Nat} {g : Nat → BitVec 64} (R : List B
       ⊢ textCode -∗ bytesQ (x 11) dqf pf (fs ++ [0]) -∗
         (∀ q y, ⌜FRegs x y i k ∧ y 0 = 0 ∧ y 13 = ((fs ++ [0]).getD q 0).setWidth 64 ∧
           y 15 = x 11 + BitVec.ofNat 64 q ∧ R = fs.drop q ∧ q ≤ fs.length⌝ -∗
-          bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨0x4000beac#64, y, g⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨0x4000be98#64, y, g⟩) {{ Φ }}
+          bytesQ (x 11) dqf pf (fs ++ [0]) -∗ WP (AExpr.run ⟨&__fmt+0x114#64, y, g⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&__fmt+0x100#64, y, g⟩) {{ Φ }}
   | d, q, y, hd, hq, hR, hy0, h14, h15, hT => by
     iintro #Hc HB K
     have h22 : y 22 = 48#64 := hR.2.2.2.2.2.2.2.1
@@ -3897,7 +3901,7 @@ theorem p_beb4 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
       parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
         ((parseDir t).widthA (args.drop k)) ((parseDir t).precVA (args.drop k)) -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
-      WP (AExpr.run ⟨0x4000beb4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x11c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc %q %y %l %z %W0 %hP HS K HB HA
   have h2 : y 2 = x 2 - 128 := hP.1.2.1
   sl_step Hc
@@ -3930,7 +3934,7 @@ theorem p_beac {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
       parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
         ((parseDir t).widthA (args.drop k)) ((parseDir t).precVA (args.drop k)) -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
-      WP (AExpr.run ⟨0x4000beac#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x114#64, y, g⟩) {{ Φ }} := by
   iintro #Hc %q %y %l %z %W0 %hP HS K HB HA
   have h2 : y 2 = x 2 - 128 := hP.1.2.1
   sl_step Hc
@@ -3969,7 +3973,7 @@ theorem p_be68 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
       parK (x := x) (dqf := dqf) (pf := pf) (dqa := dqa) (pa := pa) (args := args) (Φ := Φ) fs t i k g
         ((parseDir t).widthA (args.drop k)) ((parseDir t).precVA (args.drop k)) -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗
-      WP (AExpr.run ⟨0x4000be68#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0xd0#64, y, g⟩) {{ Φ }} := by
   iintro #Hc %y %⟨hR, hy0, hi, ht, h0, hna⟩ HS K HB HA
   have h2 : y 2 = x 2 - 128 := hR.2.1
   have h20 : y 20 = 0xffffffffffffffff#64 := hR.2.2.2.2.2.1
@@ -4097,7 +4101,7 @@ theorem f_dir (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat %
     ⊢ textCode -∗ □ fmtRo pm -∗ fIH x f os acc r m dqf pf fs dqa pa args ss Φ -∗
       ∀ i k js out y g os', ⌜i < fs.length ∧ (fs ++ [0]).getD i 0 = 37⌝ -∗
         fLoop x f os acc r m dqf pf fs dqa pa args ss Φ i k js out y g os' -∗
-        WP (AExpr.run ⟨0x4000be68#64, y, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&__fmt+0xd0#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR IH %i %k %js %out %y %g %os' %⟨hi, hb⟩ ⟨%⟨hR, hg, hs, hi', hk, hj, ⟨mr, hV, hm⟩, heo⟩, HS5, Hos,
     Hk, HF, HL, HB, HA, HSs, Hbn, Hd, K⟩
   have hy0 : y 0 = 0 := (hR.1 0 (by decide)).trans hx0
@@ -4162,7 +4166,7 @@ theorem f_loop (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
     (pm : Perm) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ fmtRo pm -∗ ∀ i k js out y g os',
       fLoop x f os acc r m dqf pf fs dqa pa args ss Φ i k js out y g os' -∗
-      WP (AExpr.run ⟨0x4000be2c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt+0x94#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR
   iloeb as IH
   iintro %i %k %js %out %y %g %os' HL
@@ -4216,7 +4220,7 @@ theorem fmt_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNa
     ⊢ textCode -∗ □ fmtRo pm -∗ slots (x 2 - 1200) 150 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ argsAt (x 12) dqa pa args -∗ strsAt ss -∗ bnAt eBn -∗
       anyBytes eDig 780 -∗ fmtK x f os acc r m dqf pf fs dqa pa args ss Φ -∗
-      WP (AExpr.run ⟨0x4000bd98#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&__fmt#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR HS Hos Hk HB HA HSs Hbn Hd K
   have hadr : x 11 + 0#64 = x 11 + BitVec.ofNat 64 0 := by bv_omega
   ihave ⟨Hb, Hw⟩ := bytesQ_read (fs ++ [0]) 0 (x 11) (by simp) $$ HB

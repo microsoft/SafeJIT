@@ -76,7 +76,7 @@ def pRegs (y : Nat → BitVec 64) : Prop :=
 abbrev pLoop : IP :=
   iprop(pK x f dq ps str Φ -∗ ∀ j y, ⌜pRegs x y ∧ y 17 = x 10 + BitVec.ofNat 64 j ∧ y 28 = 25#64 ∧
       y 29 = 9#64 ∧ j ≤ str.length⌝ -∗
-    bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗ WP (AExpr.run ⟨0x4000d5c8#64, y, f⟩) {{ Φ }})
+    bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗ WP (AExpr.run ⟨&parse_int+0x60#64, y, f⟩) {{ Φ }})
 
 /-- A point of `parse_int` before the digit loop, with `t1` at index `j`. -/
 abbrev pAt (pc : BitVec 64) : IP :=
@@ -97,7 +97,7 @@ include hx0 hgp hal13 hal15 hr
 /-- `4000d5f0`: report overflow through `errno`, return. -/
 theorem parse_tail :
     ⊢ textCode -∗ pK x f dq ps str Φ -∗ ∀ y, ⌜pRegs x y⌝ -∗
-      bytesQ (x 10) dq ps (str ++ [0]) -∗ pOutE x str.length -∗ WP (AExpr.run ⟨0x4000d5f0#64, y, f⟩) {{ Φ }} := by
+      bytesQ (x 10) dq ps (str ++ [0]) -∗ pOutE x str.length -∗ WP (AExpr.run ⟨&parse_int+0x88#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %⟨hy, h11, h15, h30⟩ HS ⟨H13, ⟨%w, H15⟩, HE, Herr⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
@@ -125,7 +125,7 @@ theorem parse_tail :
 theorem parse_exit :
     ⊢ textCode -∗ pK x f dq ps str Φ -∗ ∀ j y,
       ⌜pRegs x y ∧ y 17 = x 10 + BitVec.ofNat 64 j ∧ j ≤ str.length⌝ -∗
-      bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗ WP (AExpr.run ⟨0x4000d5e4#64, y, f⟩) {{ Φ }} := by
+      bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗ WP (AExpr.run ⟨&parse_int+0x7c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %j %y %⟨⟨hy, h11, h15, h30⟩, h17, hj⟩ HS ⟨H13, H15, HE, Herr⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have T := parse_tail (f := f) (str := str) (dq := dq) (Φ := Φ) hx0 hgp hal13 hal15 hr
@@ -159,7 +159,7 @@ theorem parse_exit :
 theorem parse_digit :
     ⊢ textCode -∗ □ pLoop x f dq ps str Φ -∗ pK x f dq ps str Φ -∗ ∀ j y,
       ⌜pRegs x y ∧ y 17 = x 10 + BitVec.ofNat 64 j ∧ y 28 = 25#64 ∧ y 29 = 9#64 ∧ j < str.length⌝ -∗
-      bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗ WP (AExpr.run ⟨0x4000d640#64, y, f⟩) {{ Φ }} := by
+      bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗ WP (AExpr.run ⟨&parse_int+0xd8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #L K %j %y %⟨⟨hy, h11, h15, h30⟩, h17, h28, h29, hj⟩ HS ⟨H13, ⟨%w, H15⟩, HE, Herr⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc
@@ -240,7 +240,7 @@ theorem parse_loop : ⊢ textCode -∗ pLoop x f dq ps str Φ := by
   sl_simp; exact h17
 
 /-- `4000d5b4`: initialise the digit loop. -/
-theorem parse_digits : ⊢ textCode -∗ pAt x f dq ps str Φ 0x4000d5b4#64 := by
+theorem parse_digits : ⊢ textCode -∗ pAt x f dq ps str Φ &parse_int+0x4c#64 := by
   iintro #Hc K %j %y %⟨⟨hy, h11, h15, h30⟩, h6, hj⟩ HS HO
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
@@ -267,7 +267,7 @@ macro "pdigits" k:term : tactic => `(tactic| (
   sl_simp; rw [h6]; try bv_omega))
 
 /-- `4000d6a4`: base 16 skips a `0x` prefix followed by a hex digit. -/
-theorem parse_hex : ⊢ textCode -∗ pAt x f dq ps str Φ 0x4000d6a4#64 := by
+theorem parse_hex : ⊢ textCode -∗ pAt x f dq ps str Φ &parse_int+0x13c#64 := by
   iintro #Hc K %j %y %⟨⟨hy, h11, h15, h30⟩, h6, hj⟩ HS HO
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have D := parse_digits (f := f) (str := str) (dq := dq) (Φ := Φ) hx0 hgp hal13 hal15 hr
@@ -293,7 +293,7 @@ theorem parse_hex : ⊢ textCode -∗ pAt x f dq ps str Φ 0x4000d6a4#64 := by
   pdigits j
 
 /-- `4000d610`: an explicit base; `EINVAL` unless it is 16 or in `[2, 36]`. -/
-theorem parse_base : ⊢ textCode -∗ pAt x f dq ps str Φ 0x4000d610#64 := by
+theorem parse_base : ⊢ textCode -∗ pAt x f dq ps str Φ &parse_int+0xa8#64 := by
   iintro #Hc K %j %y %⟨⟨hy, h11, h15, h30⟩, h6, hj⟩ HS ⟨H13, H15, HE, Herr⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
@@ -336,7 +336,7 @@ theorem parse_base : ⊢ textCode -∗ pAt x f dq ps str Φ 0x4000d610#64 := by
   ipureintro; exact hy.trans (by unfold callerSaved; clobbers)
 
 /-- `4000d5a4`: base 0 picks hex (`0x` + hex digit), octal (leading `0`) or decimal. -/
-theorem parse_base0 : ⊢ textCode -∗ pAt x f dq ps str Φ 0x4000d5a4#64 := by
+theorem parse_base0 : ⊢ textCode -∗ pAt x f dq ps str Φ &parse_int+0x3c#64 := by
   iintro #Hc K %j %y %⟨⟨hy, h11, h15, h30⟩, h6, hj⟩ HS HO
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have D := parse_digits (f := f) (str := str) (dq := dq) (Φ := Φ) hx0 hgp hal13 hal15 hr
@@ -375,7 +375,7 @@ theorem parse_base0 : ⊢ textCode -∗ pAt x f dq ps str Φ 0x4000d5a4#64 := by
 theorem parse_sign :
     ⊢ textCode -∗ pK x f dq ps str Φ -∗ ∀ j y,
       ⌜pRegs x y ∧ y 6 = x 10 + BitVec.ofNat 64 j ∧ y 12 = x 12 ∧ y 13 = x 13 ∧ j ≤ str.length⌝ -∗
-      bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗ WP (AExpr.run ⟨0x4000d588#64, y, f⟩) {{ Φ }} := by
+      bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗ WP (AExpr.run ⟨&parse_int+0x20#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %j %y %⟨⟨hy, h11, h15, h30⟩, h6, h12, h13, hj⟩ HS ⟨⟨%w13, H13⟩, ⟨%w15, H15⟩, HE, Herr⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have B0 := parse_base0 (f := f) (str := str) (dq := dq) (Φ := Φ) hx0 hgp hal13 hal15 hr
@@ -410,7 +410,7 @@ theorem parse_ws :
     ⊢ textCode -∗ (pK x f dq ps str Φ -∗ ∀ j y,
       ⌜pRegs x y ∧ y 6 = x 10 + BitVec.ofNat 64 j ∧ y 10 = 32#64 ∧ y 28 = 4#64 ∧ y 12 = x 12 ∧
         y 13 = x 13 ∧ j ≤ str.length⌝ -∗
-      bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗ WP (AExpr.run ⟨0x4000d578#64, y, f⟩) {{ Φ }}) := by
+      bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗ WP (AExpr.run ⟨&parse_int+0x10#64, y, f⟩) {{ Φ }}) := by
   iintro #Hc
   iloeb as IH
   iintro K %j %y %⟨⟨hy, h11, h15, h30⟩, h6, h10, h28, h12, h13, hj⟩ HS HO
@@ -445,7 +445,7 @@ theorem parse_ws :
 /-- `parse_int` (`4000d568`): parse an integer from the C string at `a0`. -/
 theorem parse_int_spec :
     ⊢ textCode -∗ pK x f dq ps str Φ -∗ bytesQ (x 10) dq ps (str ++ [0]) -∗ pOut x -∗
-      WP (AExpr.run ⟨0x4000d568#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&parse_int#64, x, f⟩) {{ Φ }} := by
   iintro #Hc K HS HO
   have hy : Clobbers x x callerSaved := fun _ _ => rfl
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
@@ -533,7 +533,7 @@ theorem atoi_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List
     ⊢ textCode -∗ slots (x 2 - 32) 4 -∗ errno -∗ bytesQ (x 10) dq ps (str ++ [0]) -∗
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 32) 4 -∗ errno -∗
         bytesQ (x 10) dq ps (str ++ [0]) -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000ddb0#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&atoi#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Herr HS K
   ihave Hs := slots_succ.1 $$ Hs
   icases Hs with ⟨H0, Hs⟩
@@ -609,7 +609,7 @@ theorem strtoull_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : 
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 32) 4 -∗ errno -∗
         endIn (x 11) (x 10) str.length -∗
         bytesQ (x 10) dq ps (str ++ [0]) -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000dd04#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strtoull#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hs Herr HE HS K
   ihave Hs := slots_succ.1 $$ Hs
   icases Hs with ⟨H0, Hs⟩

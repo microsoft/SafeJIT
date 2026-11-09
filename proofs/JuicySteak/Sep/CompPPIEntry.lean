@@ -33,12 +33,12 @@ set_option maxHeartbeats 8000000 in
 /-- `accept(c, s)` with `s` in the read-only image, from `parse_prec_inner`'s body. -/
 theorem pi_acc {v g : Nat → BitVec 64} (j : Nat) (str : List Byte)
     (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
-    (R : PIR x v) (h10 : v 10 = x 10) (h11 : v 11 = 0x4000e074#64 + BitVec.ofNat 64 j) :
+    (R : PIR x v) (h10 : v 10 = x 10) (h11 : v 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
       cTk (x 10) src bs -∗
       (∀ w g', ⌜Clobbers v w callerSaved ∧ FKeep g g'⌝ -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
         cTk (x 10) src bs -∗ WP (AExpr.run ⟨v 1 &&& 18446744073709551614#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400013bc#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&accept#64, v, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
@@ -69,7 +69,7 @@ theorem ppi_body (hI : e.Inv opn) :
     ⊢ ▷ PPI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       slots (x 2 - BitVec.ofNat 64 (8 * ppW n)) (ppW n) -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
       pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      WP (AExpr.run ⟨0x40002114#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&parse_prec_inner#64, x, f⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   have h2 := ppW_le n
   iintro #IH #HC #HΦ #Hb HS HW HG HV HP HN K
@@ -104,7 +104,7 @@ theorem ppi_body (hI : e.Inv opn) :
   iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 612 _ bang_img (by omega) (by decide) R
     (by rw [← hy]; sl_simp) (by rw [← hy]; sl_simp; try rfl) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g0 %⟨hw0, hg0⟩ Hlo HW HV HT
-  rw [show y 1 &&& 18446744073709551614#64 = 0x40002140#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x2c#64 by rw [← hy]; sl_simp]
   have R0 : PIR x w0 := pir_cl R hw0 (by decide)
   have hK0 := keepS_cl hK hw0
   have hF0 : FKeep f g0 := hg0
@@ -128,7 +128,7 @@ theorem ppi_body (hI : e.Inv opn) :
   iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 620 _ tilde_img (by omega) (by decide) R1'
     (by rw [← hy1]; sl_simp; rw [R0.2.2]) (by rw [← hy1]; sl_simp; try rfl) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w1 %g1 %⟨hw1, hg1⟩ Hlo HW HV HT
-  rw [show y1 1 &&& 18446744073709551614#64 = 0x40002154#64 by rw [← hy1]; sl_simp]
+  rw [show y1 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x40#64 by rw [← hy1]; sl_simp]
   have R1 : PIR x w1 := pir_cl R1' hw1 (by decide)
   have hK1 := keepS_cl hK1' hw1
   have hF1 : FKeep f g1 := hF0.trans hg1
@@ -152,7 +152,7 @@ theorem ppi_body (hI : e.Inv opn) :
   iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 628 _ plus_img (by omega) (by decide) R2'
     (by rw [← hy2]; sl_simp; rw [R1.2.2]) (by rw [← hy2]; sl_simp; try rfl) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w2 %g2 %⟨hw2, hg2⟩ Hlo HW HV HT
-  rw [show y2 1 &&& 18446744073709551614#64 = 0x40002168#64 by rw [← hy2]; sl_simp]
+  rw [show y2 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x54#64 by rw [← hy2]; sl_simp]
   have R2 : PIR x w2 := pir_cl R2' hw2 (by decide)
   have hK2 := keepS_cl hK2' hw2
   have hF2 : FKeep f g2 := hF1.trans hg2
@@ -176,7 +176,7 @@ theorem ppi_body (hI : e.Inv opn) :
   iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 636 _ minus_img (by omega) (by decide) R3'
     (by rw [← hy3]; sl_simp; rw [R2.2.2]) (by rw [← hy3]; sl_simp; try rfl) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w3 %g3 %⟨hw3, hg3⟩ Hlo HW HV HT
-  rw [show y3 1 &&& 18446744073709551614#64 = 0x4000217c#64 by rw [← hy3]; sl_simp]
+  rw [show y3 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x68#64 by rw [← hy3]; sl_simp]
   have R3 : PIR x w3 := pir_cl R3' hw3 (by decide)
   have hK3 := keepS_cl hK3' hw3
   have hF3 : FKeep f g3 := hF2.trans hg3

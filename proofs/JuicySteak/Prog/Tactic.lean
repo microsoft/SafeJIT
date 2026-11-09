@@ -33,7 +33,7 @@ theorem updX_updX_same (x : Nat → BitVec 64) (i : Nat) (v w : BitVec 64) :
 
 /-- The text index of a literal `pc`, if it is a text address. -/
 def pcIndex? (pc : Nat) : Option Nat :=
-  let b := 0x4000017c
+  let b := &main
   if b ≤ pc ∧ (pc - b) % 4 = 0 ∧ (pc - b) / 4 < textLen then some ((pc - b) / 4) else none
 
 open Lean Meta Elab Tactic

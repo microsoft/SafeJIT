@@ -264,7 +264,7 @@ theorem wp_NA {pc : Nat} {es : List (BitVec 64)} (hu : ε.i.fc.u16 (pc + 1) = es
     (show H_NEW_ARRAY < 8 by decide) naW_le
     (fun y h0 h3 h16 hsl h10 h11 h12 => by
       iintro #HC #HΦ ⟨#Hes, Hb⟩ Hl HW K
-      rw [show helperFn H_NEW_ARRAY = 0x40009f48#64 by decide]
+      rw [show helperFn H_NEW_ARRAY = &rt_new_array#64 by decide]
       iapply (rt_new_array_spec (pm := ε.pm) (f := f) (dq := .own 1) (ps := rwPerm) (vs := es) h0 h3 h16
         (by omega) rfl (by omega) (by rw [h11]; exact hx3A1)) $$ HC HΦ Hes [Hl] HW [Hb]
       · iexact Hl

@@ -87,7 +87,7 @@ set_option maxHeartbeats 8000000 in
 theorem uo_mk {z g : Nat → BitVec 64} {c : BitVec 64} (hz : Clobbers x z callerSaved) (hg : FKeep f g) :
     ⊢ □ rtCtx pm -∗ word8 (x 2 - 16) -∗ sv (x 2 - 8) c -∗
       slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (t32W nj) -∗ rtWorld -∗ joinSt nj -∗ uoK x f nj Φ -∗
-      WP (AExpr.run ⟨0x40008354#64, z, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&mk_number#64, z, g⟩) {{ Φ }} := by
   iintro #HC H0 H1 Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave #HM := rtCtx_mk $$ HC
@@ -144,7 +144,7 @@ set_option maxHeartbeats 16000000 in
 /-- The numeric operators `-`, `+`, `++`, `--`. -/
 theorem uo_num {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : UO x y) (hg : FKeep f g)
     (h10 : y 10 = x 11)
-    (hpc : pc = 0x40009a28#64 ∨ pc = 0x40009a94#64 ∨ pc = 0x400099f8#64 ∨ pc = 0x40009a10#64) :
+    (hpc : pc = &rt_unop+0x68#64 ∨ pc = &rt_unop+0xd4#64 ∨ pc = &rt_unop+0x38#64 ∨ pc = &rt_unop+0x50#64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ uoM x f nj Φ -∗ WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
@@ -163,7 +163,7 @@ theorem uo_num {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : U
     uo_tn_fin
   all_goals
     uo_tn
-    ihave ⟨%wa, #Hna⟩ := numRo_at 0x4001e2a0#64 (by simp) $$ HN
+    ihave ⟨%wa, #Hna⟩ := numRo_at &sdata+0x38#64 (by simp) $$ HN
     have hx13 : x1 3 = gpAddr := (hx1A 3 (by decide)).trans hgp
     sl_step Hc with Hna
     sl_step Hc with H1
@@ -175,7 +175,7 @@ set_option maxHeartbeats 8000000 in
 /-- `!`: `rt_truthy`, then box the negated boolean. -/
 theorem uo_not {y g : Nat → BitVec 64} (hy : UO x y) (hg : FKeep f g) (h10 : y 10 = x 11) :
     ⊢ □ rtCtx pm -∗ □ valOk (x 11) -∗ uoM x f nj Φ isBoolV -∗
-      WP (AExpr.run ⟨0x40009a3c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_unop+0x7c#64, y, g⟩) {{ Φ }} := by
   iintro #HC #Ha ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2
@@ -229,7 +229,7 @@ set_option maxHeartbeats 8000000 in
 theorem uo_bnot {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : UO x y) (hg : FKeep f g)
     (h10 : y 10 = x 11) (h11 : y 11 = x 11) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ uoM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009a5c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_unop+0x9c#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2
@@ -264,7 +264,7 @@ end uo
 
 /-- `rt_unop`'s jump table at `4000fe6c`, indexed by `op - 27`. -/
 def uoTgtL : List (BitVec 32) :=
-  [0x40009a28, 0x40009a3c, 0x40009a5c, 0x40009a94, 0x400099f8, 0x40009a10]
+  [&rt_unop+0x68, &rt_unop+0x7c, &rt_unop+0x9c, &rt_unop+0xd4, &rt_unop+0x38, &rt_unop+0x50]
 
 def uoTgt (k : Nat) : BitVec 32 := uoTgtL.getD k 0
 
@@ -274,8 +274,8 @@ theorem uoTgt_img : (postText.drop 7672).take (tblB uoTgt 6).length = tblB uoTgt
 
 omit G HG in
 theorem uoTgt_cases : ∀ j < 6, let p := BitVec.signExtend 64 (uoTgt j) &&& 18446744073709551614#64;
-    (p = 0x40009a28#64 ∨ p = 0x40009a94#64 ∨ p = 0x400099f8#64 ∨ p = 0x40009a10#64) ∨
-    p = 0x40009a3c#64 ∨ p = 0x40009a5c#64 := by
+    (p = &rt_unop+0x68#64 ∨ p = &rt_unop+0xd4#64 ∨ p = &rt_unop+0x38#64 ∨ p = &rt_unop+0x50#64) ∨
+    p = &rt_unop+0x7c#64 ∨ p = &rt_unop+0x9c#64 := by
   decide +kernel
 
 omit G HG in
@@ -287,7 +287,7 @@ theorem uoT_addr (t : BitVec 32) (h : t ≤ 5#32) :
   rcases n with _|_|_|_|_|_|n <;> first | omega | decide
 
 omit G HG in
-theorem uoT_B : (0x4000e074#64 + BitVec.ofNat 64 7672) = 1073806956#64 := by decide
+theorem uoT_B : (&_etext#64 + BitVec.ofNat 64 7672) = 1073806956#64 := by decide
 
 omit G HG in
 theorem uoT_al : ∀ n < 6, (1073806956#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
@@ -325,7 +325,7 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) -∗ rtWorld -∗ joinSt nj -∗
       uoK x f nj Φ (uoP (x 10)) -∗
-      WP (AExpr.run ⟨0x400099c0#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_unop#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨⟨H0, ⟨%w1, H1⟩⟩, Hl⟩ := uo_open x nj hsl $$ Hl
@@ -343,7 +343,7 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
     have hv0 : v 0 = 0 := by subst hv; sl_simp; try exact hx0
     have hv3 : v 3 = gpAddr := by subst hv; sl_simp; exact hgp
     have hv2 : v 2 = x 2 - 16 := by subst hv; sl_simp; bv_omega
-    have hv10 : v 10 = 0x4000e074#64 + BitVec.ofNat 64 3076 := by subst hv; sl_simp
+    have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 3076 := by subst hv; sl_simp
     ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
     ihave HM := roImg_str (pm := pm) 3076 _ badUn_img (by decide) $$ HI
     ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
@@ -360,7 +360,7 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
   have htl : t ≤ 5#32 := by bv_decide
   have hj : t.toNat < 6 := by rw [BitVec.le_def] at htl; simp at htl; omega
   have hcm : (x 10).toNat = 28 →
-      BitVec.signExtend 64 (uoTgt t.toNat) &&& 18446744073709551614#64 = 0x40009a3c#64 := by
+      BitVec.signExtend 64 (uoTgt t.toNat) &&& 18446744073709551614#64 = &rt_unop+0x7c#64 := by
     intro h
     have e : x 10 = 28#64 := BitVec.eq_of_toNat_eq (by simp [h])
     rw [e] at ht; subst ht; decide
@@ -371,7 +371,7 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
   have hva : v 15 = 1073806956#64 + BitVec.ofNat 64 (4 * t.toNat) := by
     subst hv; sl_simp; exact uoT_addr t htl
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact uoT_al _ hj
-  ihave ⟨Ht, -⟩ := tbl_rd _ 6 _ hj (0x4000e074#64 + BitVec.ofNat 64 7672) (v 15) (by rw [hva, uoT_B]) $$ HT
+  ihave ⟨Ht, -⟩ := tbl_rd _ 6 _ hj (&_etext#64 + BitVec.ofNat 64 7672) (v 15) (by rw [hva, uoT_B]) $$ HT
   have hP := uoTgt_cases _ hj
   generalize uoTgt t.toNat = w at hP hcm ⊢
   clear hva hj htl hbad ht

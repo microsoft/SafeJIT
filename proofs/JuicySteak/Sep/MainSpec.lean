@@ -43,8 +43,8 @@ theorem main_save {x f : Nat → BitVec 64} {Φ : Byte → IP}
     ⊢ textCode -∗ slots (x 2 - 112) 14 -∗
       (∀ y, ⌜y 0 = 0 ∧ y 2 = x 2 - 112 ∧ y 15 = 1#64 ∧ y 26 = x 11 ∧
           ∀ j, j ≠ 2 → j ≠ 15 → j ≠ 26 → y j = x j⌝ -∗
-        mainSv (x 2 - 112) x -∗ slots (x 2 - 112) 1 -∗ WP (AExpr.run ⟨0x400001bc#64, y, f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000017c#64, x, f⟩) {{ Φ }} := by
+        mainSv (x 2 - 112) x -∗ slots (x 2 - 112) 1 -∗ WP (AExpr.run ⟨&main+0x40#64, y, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&main#64, x, f⟩) {{ Φ }} := by
   unfold mainSv
   iintro #Hc Hs K
   ihave ⟨H0, Hs⟩ := (slots_split (a := x 2 - 112) (b := x 2 - 104) 1 13 (by bv_omega)).1 $$ Hs
@@ -113,8 +113,8 @@ set_option maxHeartbeats 16000000 in
 /-- The epilogue (`40000328`), the return into `__libc_start_main` and `exit(0)`. -/
 theorem main_epi {x z f : Nat → BitVec 64} {Φ : Byte → IP} {S : Addr}
     (hz0 : z 0 = 0) (hz2 : z 2 = S) (hz3 : z 3 = gpAddr) (hS : S = x 2 - 112)
-    (hsp : (x 2).toNat % 16 = 0) (hsl : 112 ≤ (x 2).toNat) (hra : x 1 = 0x4000e048#64) :
-    ⊢ textCode -∗ □ (∀ b, Φ b) -∗ mainSv S x -∗ rtWorld -∗ WP (AExpr.run ⟨0x40000328#64, z, f⟩) {{ Φ }} := by
+    (hsp : (x 2).toNat % 16 = 0) (hsl : 112 ≤ (x 2).toNat) (hra : x 1 = &__libc_start_main+0x10#64) :
+    ⊢ textCode -∗ □ (∀ b, Φ b) -∗ mainSv S x -∗ rtWorld -∗ WP (AExpr.run ⟨&main+0x1ac#64, z, f⟩) {{ Φ }} := by
   unfold mainSv
   iintro #Hc #HΦ ⟨S8, S16, S24, S32, S40, S48, S56, S64, S72, S80, S88, S96, S104⟩ HW
   sl_step Hc with S104
@@ -146,7 +146,7 @@ theorem main_epi {x z f : Nat → BitVec 64} {Φ : Byte → IP} {S : Addr}
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  rw [show x 1 &&& 18446744073709551614#64 = 0x4000e048#64 by rw [hra]; rfl]
+  rw [show x 1 &&& 18446744073709551614#64 = &__libc_start_main+0x10#64 by rw [hra]; rfl]
   sl_step Hc
   sl_regs w hw
   have hw2 : w 2 = x 2 := by rw [← hw]; sl_simp; rw [hz2, hS]; bv_omega
@@ -188,7 +188,7 @@ theorem main_usage {z f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {S a
     (hz0 : z 0 = 0) (hz2 : z 2 = S) (hz3 : z 3 = gpAddr) (hz26 : z 26 = av) (hav : av.toNat % 8 = 0)
     (hsp : S.toNat % 16 = 0) (hsl : 1344 ≤ S.toNat) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ fmtRo pm -∗ □ roImg pm -∗ □ argvHd av -∗ slots (S - 1344) 168 -∗ optSt -∗ rtWorld -∗
-      Φ 2 -∗ WP (AExpr.run ⟨0x40000404#64, z, f⟩) {{ Φ }} := by
+      Φ 2 -∗ WP (AExpr.run ⟨&main+0x288#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #HFm #HI #HH Hs Ho HW HΦ
   ihave ⟨%p, %s, #Hp, #H0⟩ := argvHd_open $$ HH
   ihave ⟨%b, %thr, %md, -, Ht, Hm⟩ := optSt_open $$ Ho
@@ -223,7 +223,7 @@ variable {Φ : Byte → IP}
 
 /-- `main` (`4000017c`). -/
 theorem main_spec {x f : Nat → BitVec 64} {pm : Perm} {args : List (Addr × List Byte)} {fd0 af0 : BitVec 32}
-    {pos0 : Nat} (hx0 : x 0 = 0) (hra : x 1 = 0x4000e048#64) (hsp : (x 2).toNat % 16 = 0)
+    {pos0 : Nat} (hx0 : x 0 = 0) (hra : x 1 = &__libc_start_main+0x10#64) (hsp : (x 2).toNat % 16 = 0)
     (hsl : 8 * mtW + 112 ≤ (x 2).toNat) (hgp : x 3 = gpAddr)
     (h10 : x 10 = BitVec.signExtend 64 ((BitVec.ofNat 64 args.length).extractLsb' 0 32))
     (hav : (x 11).toNat % 8 = 0) (hab : (x 11).toNat + 8 * (args.length + 1) < 2 ^ 64)
@@ -231,7 +231,7 @@ theorem main_spec {x f : Nat → BitVec 64} {pm : Perm} {args : List (Addr × Li
     ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗ □ argvAt (x 11) args -∗
       optSt -∗ optRest -∗ vmVars -∗ fileAt fopenSlot fd0 0 af0 pos0 -∗ rtWorld -∗ globalsInv -∗
       cpVars -∗ joinSt 0 -∗ cdIs 0 -∗ slots (x 2 - 112 - BitVec.ofNat 64 (8 * mtW)) mtW -∗
-      slots (x 2 - 112) 14 -∗ WP (AExpr.run ⟨0x4000017c#64, x, f⟩) {{ Φ }} := by
+      slots (x 2 - 112) 14 -∗ WP (AExpr.run ⟨&main#64, x, f⟩) {{ Φ }} := by
   have hS : 8 * mtW ≤ (x 2 - 112).toNat := by unfold mtW at hsl ⊢; bv_omega
   have hS16 : (x 2 - 112).toNat % 16 = 0 := by unfold mtW at hsl; bv_omega
   have hn31 : BitVec.ofNat 64 args.length < 0x80000000#64 := by rw [BitVec.lt_def]; simp; omega

@@ -65,12 +65,12 @@ theorem NSt.call (I : NSt x f μ os c e G D y g ν os1)
     (hsp : SpOk D (x 2)) (hD : 256 ≤ D) {y' g' : Nat → BitVec 64} {ν' : Mem} {os2 : OS}
     {S : Addr → Prop} (hc : Clobbers y y' callerSaved)
     (hfa : ∀ r, (r = 9 ∨ (18 ≤ r ∧ r ≤ 27)) → g' r = g r) (hF : Frame ν ν' S)
-    (hS : ∀ a, S a → InR (x 2 - BitVec.ofNat 64 D) (D - 120) a ∨ InR 0x4001e2e0#64 0x2c a ∨
-      InR 0x4001e320#64 0x12ba0 a)
+    (hS : ∀ a, S a → InR (x 2 - BitVec.ofNat 64 D) (D - 120) a ∨ InR &cur_line#64 0x2c a ∨
+      InR &errno#64 0x12ba0 a)
     (hK : KeepPerm ν ν') (hfs : os2.fs = os1.fs) (hfds : os2.fds = os1.fds) :
     NSt x f μ os c e G D y' g' ν' os2 := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have ld : ∀ (o : Nat) (v : BitVec 64), 136 ≤ o → o + 8 ≤ 256 →
       ν.load (x 2 - 256#64 + BitVec.ofNat 64 o) 8 = some v →
       ν'.load (x 2 - 256#64 + BitVec.ofNat 64 o) 8 = some v := fun o v ho ho' h =>
@@ -92,7 +92,7 @@ theorem NSt.stk (I : NSt x f μ os c e G D y g ν os1) (hsp : SpOk D (x 2)) (hD 
     (hF : Frame ν ν' (InR (x 2 - 256#64) 136)) (hK : KeepPerm ν ν') :
     NSt x f μ os c e G D y g ν' os1 := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have ld : ∀ (o : Nat) (v : BitVec 64), 136 ≤ o → o + 8 ≤ 256 →
       ν.load (x 2 - 256#64 + BitVec.ofNat 64 o) 8 = some v →
       ν'.load (x 2 - 256#64 + BitVec.ofNat 64 o) 8 = some v := fun o v ho ho' h =>
@@ -133,7 +133,7 @@ theorem NSt.y3 (I : NSt x f μ os c e G D y g ν os1) (hgp : x 3 = gpAddr) : y 3
   have := I.T.hy 3 (by decide); simp [nv] at this; rw [this]; exact hgp
 
 set_option maxHeartbeats 4000000 in
-/-- The end of the number path at `0x40008830`: terminate the output at `a0`, restore `s3`–`s6`
+/-- The end of the number path at `&to_string+0x368`: terminate the output at `a0`, restore `s3`–`s6`
 and `fs0`, and return the buffer as a string. -/
 theorem tn_out (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
@@ -141,9 +141,9 @@ theorem tn_out (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (hy9 : y 9 = x 2 - 256#64 + 64#64) (L : Nat) (hL : L < 64)
     (hy10 : y 10 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 L)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008830#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x368#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -160,7 +160,7 @@ theorem tn_out (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
   wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wp_step
   rw [y2, show ν.store (y 10) 1 0#8 = ν1 from rfl, I1.s3, I1.s4, I1.s5, I1.s6, I1.fs0]
   simp only [Option.getD_some]
-  have e : ∀ Y, Y = nv x y → Wp n ⟨0x400086a0#64, Y, updF g 8 (f 8), ν1, os1⟩ := by
+  have e : ∀ Y, Y = nv x y → Wp n ⟨&to_string+0x1d8#64, Y, updF g 8 (f 8), ν1, os1⟩ := by
     rintro _ rfl
     exact ts_tail n x f μ os c e G D hx0 hgp hsp hD _ _ ν1 os1 I1.T (by simp [nv, hy9]) cs (by simpa [nv, hy9] using hcs) (by omega) k
   apply e; funext i
@@ -186,27 +186,27 @@ theorem fmtA_ecd (s : Sink) (μ : Mem) (sp : Addr) (args : List (BitVec 64)) (h 
   · rw [hc]; exact fmtA_d _ _ _ _ (by simp [Dir.nargs, Dir.hasArg]; omega)
 
 set_option maxHeartbeats 8000000 in
-/-- `o += sprintf(o, "e%c%d", sign, abs(n - 1))` at `0x40008778`, then the end. -/
+/-- `o += sprintf(o, "e%c%d", sign, abs(n - 1))` at `&to_string+0x2b0`, then the end. -/
 theorem tn_778 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
     (hy9 : y 9 = x 2 - 256#64 + 64#64) (P : Nat) (hP : P ≤ 35)
     (hy8 : y 8 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 P)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008778#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x2b0#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
   have y0 := I.y0 hx0
   have hst := rodata_cstring (μ := ν) I.T.W.text 0xb5c [101, 37, 99, 37, 100] (by decide) (by decide +kernel) (by decide)
-  rw [show 0x4000e074#64 + BitVec.ofNat 64 0xb5c = 0x4000ebd0#64 from rfl] at hst
+  rw [show &_etext#64 + BitVec.ofNat 64 0xb5c = &"e%c%d"#64 from rfl] at hst
   iterate 7 wp_step
   refine sprintf_spec n _ g ν os1 [101, 37, 99, 37, 100] 28 (by reg_simp; exact y0) I.T.W.data I.T.W.text
     ?_ ?_ ?_ ?_ (by decide) ?_ ?_ (by decide) (fmtA_ecd _ _ _ _ (by simp)) ?_
-  · reg_simp; rw [y2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; rw [y2]; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; rw [hy8]; exact hD'.sub (by bv_omega) (by simp; bv_omega)
   · reg_simp; rw [hy8, y2]; unfold AboveSp; bv_omega
   · reg_simp; rw [hy8]; unfold Disj eStatic; bv_omega
@@ -251,7 +251,7 @@ theorem tn_memcpy (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e 
       Wp n ⟨y 1 &&& ~~~1#64, y', g, ν', os1⟩) :
     Wp n ⟨memcpyAddr, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have hS : RW ν (x 2 - 256#64 + BitVec.ofNat 64 s) L := hD'.sub (by bv_omega) (by simp; bv_omega)
@@ -337,16 +337,16 @@ theorem add_ofNat_split (a : BitVec 64) (σ K M : Nat) (h : M ≤ K) :
   bv_omega
 
 set_option maxHeartbeats 8000000 in
-/-- `*o++ = '.'; memcpy(o, digits + 1, k - 1); o += k - 1` at `0x40008940`, then the exponent. -/
+/-- `*o++ = '.'; memcpy(o, digits + 1, k - 1); o += k - 1` at `&to_string+0x478`, then the exponent. -/
 theorem tn_940 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
     (hy9 : y 9 = x 2 - 256#64 + 64#64) (σ K : Nat) (hσ : σ ≤ 1) (hK : 2 ≤ K) (hσK : σ + K ≤ 29)
     (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ) (hy18 : y 18 = BitVec.ofNat 64 K)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008940#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x478#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -368,7 +368,7 @@ theorem tn_940 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
   reg_simp; simp only [BitVec.reduceAnd, BitVec.reduceNot]
   wp_step; wp_step; wp_step
   have e8 : ∀ Y : Nat → BitVec 64, Y 8 = y' 8 + y' 18 → Y 9 = y' 9 →
-      NSt x f μ os c e G D Y g ν' os1 → Wp n ⟨0x40008778#64, Y, g, ν', os1⟩ := by
+      NSt x f μ os c e G D Y g ν' os1 → Wp n ⟨&to_string+0x2b0#64, Y, g, ν', os1⟩ := by
     intro Y h8 h9 I3
     refine tn_778 n x f μ os c e G D hx0 hgp hsp hD Y g ν' os1 I3 ?_ (σ + K + 1) (by omega) ?_ k
     · rw [h9, hc 9 (by decide)]; reg_simp; exact hy9
@@ -380,16 +380,16 @@ theorem tn_940 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     exact e8 _ (by reg_simp) (by reg_simp) (by nst I2)
 
 set_option maxHeartbeats 8000000 in
-/-- `*o++ = digits[0]` at `0x4000892c`, then the fraction (if `k > 1`) and the exponent. -/
+/-- `*o++ = digits[0]` at `&to_string+0x464`, then the fraction (if `k > 1`) and the exponent. -/
 theorem tn_92c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
     (hy9 : y 9 = x 2 - 256#64 + 64#64) (σ K : Nat) (hσ : σ ≤ 1) (hσK : σ + K ≤ 29)
     (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ) (hy18 : y 18 = BitVec.ofNat 64 K)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x4000892c#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x464#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -403,7 +403,7 @@ theorem tn_92c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
   wp_step
   pc_cases
   · have e8 : ∀ Y : Nat → BitVec 64, Y 8 = y 19 + 1#64 → Y 9 = y 9 →
-        NSt x f μ os c e G D Y g ν1 os1 → Wp n ⟨0x40008778#64, Y, g, ν1, os1⟩ := by
+        NSt x f μ os c e G D Y g ν1 os1 → Wp n ⟨&to_string+0x2b0#64, Y, g, ν1, os1⟩ := by
       intro Y h8 h9 I3
       refine tn_778 n x f μ os c e G D hx0 hgp hsp hD Y g ν1 os1 I3 (by rw [h9]; exact hy9) (σ + 1) (by omega)
         (by rw [h8, hy19]; bv_omega) k
@@ -420,16 +420,16 @@ theorem tn_92c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
       (by reg_simp; exact hy19) (by reg_simp; exact hy18) k
 
 set_option maxHeartbeats 8000000 in
-/-- `*o++ = digits[0]` at `0x40008760` (positive exponent), then the fraction and the exponent. -/
+/-- `*o++ = digits[0]` at `&to_string+0x298` (positive exponent), then the fraction and the exponent. -/
 theorem tn_760 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
     (hy9 : y 9 = x 2 - 256#64 + 64#64) (σ K : Nat) (hσ : σ ≤ 1) (hσK : σ + K ≤ 29)
     (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ) (hy18 : y 18 = BitVec.ofNat 64 K)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008760#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x298#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -454,7 +454,7 @@ theorem tn_760 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
       (by omega) (by reg_simp; rw [hy19]; bv_omega) k
 
 set_option maxHeartbeats 8000000 in
-/-- Case 2 at `0x40008b10` (`0 < M < K`): `digits[0..M) . digits[M..K)`. -/
+/-- Case 2 at `&to_string+0x648` (`0 < M < K`): `digits[0..M) . digits[M..K)`. -/
 theorem tn_b10 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
@@ -462,9 +462,9 @@ theorem tn_b10 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ) (hy18 : y 18 = BitVec.ofNat 64 K)
     (hy21 : y 21 = BitVec.ofNat 64 M) (hy22 : y 22 = BitVec.ofNat 64 M)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008b10#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x648#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have y2 := I.y2
   have y0 := I.y0 hx0
   iterate 4 wp_step
@@ -510,16 +510,16 @@ theorem tn_b10 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     exact add_ofNat_split _ σ K M (by omega)
 
 set_option maxHeartbeats 8000000 in
-/-- The zero-fill loop at `0x40008b7c`: `do *o++ = '0'; while (o != end)`. -/
+/-- The zero-fill loop at `&to_string+0x6b4`: `do *o++ = '0'; while (o != end)`. -/
 theorem tn_b7c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D) (E : Nat) (hE : E < 64)
     (k : TsK n x f μ os c e G D) :
     ∀ r P (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS), NSt x f μ os c e G D y g ν os1 → P + r + 1 = E →
     y 9 = x 2 - 256#64 + 64#64 → y 14 = 48#64 →
     y 15 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 P → y 10 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 E →
-    Wp n ⟨0x40008b7c#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x6b4#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   intro r
   induction r with
   | zero =>
@@ -565,7 +565,7 @@ theorem tn_b7c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
       exact fun h => absurd ((ofNat_add_eq_iff _ (P + 1) E (by omega) (by omega)).1 h) (by omega)
 
 set_option maxHeartbeats 8000000 in
-/-- Case 1 at `0x40008b4c` (`K ≤ M ≤ 21`): `digits[0..K)` followed by `M - K` zeros. -/
+/-- Case 1 at `&to_string+0x684` (`K ≤ M ≤ 21`): `digits[0..K)` followed by `M - K` zeros. -/
 theorem tn_b4c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
@@ -574,9 +574,9 @@ theorem tn_b4c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (hy8 : y 8 = BitVec.ofNat 64 K) (hy21 : y 21 = BitVec.ofNat 64 M)
     (hA : K < M → BitVec.extractLsb' 0 32 (y 20) = BitVec.ofNat 32 (M - 1))
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008b4c#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x684#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have y2 := I.y2
   have y0 := I.y0 hx0
   iterate 4 wp_step
@@ -609,16 +609,16 @@ theorem tn_b4c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     congr 2; omega
 
 set_option maxHeartbeats 8000000 in
-/-- `memcpy(o, digits, K); o += K` at `0x4000881c`, then the terminator. -/
+/-- `memcpy(o, digits, K); o += K` at `&to_string+0x354`, then the terminator. -/
 theorem tn_81c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
     (hy9 : y 9 = x 2 - 256#64 + 64#64) (P K : Nat) (hPK : P + K < 64)
     (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 P) (hy18 : y 18 = BitVec.ofNat 64 K)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x4000881c#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x354#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have y2 := I.y2
   iterate 4 wp_step
   refine tn_memcpy n x f μ os c e G D hx0 hsp (by omega) _ g ν os1 (by nst I) (64 + P) 0 K
@@ -635,7 +635,7 @@ theorem tn_81c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (P + K) (by omega) (by reg_simp; rw [h19, h18, hy19, hy18]; exact add_ofNat_split' _ _ _) k
 
 set_option maxHeartbeats 8000000 in
-/-- The zero loop at `0x40008800`: `do *p++ = '0'; while (++j < Z)`, then `o += Z` and the digits. -/
+/-- The zero loop at `&to_string+0x338`: `do *p++ = '0'; while (++j < Z)`, then `o += Z` and the digits. -/
 theorem tn_800 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (σ K Z W : Nat) (hZW : Z ≤ W) (hW : W ≤ 5) (hσK : σ + K ≤ 29) (hσ : σ ≤ 1)
@@ -645,9 +645,9 @@ theorem tn_800 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     y 13 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 (σ + 2 + j) → y 14 = BitVec.ofNat 64 j →
     y 12 = BitVec.ofNat 64 Z → y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 (σ + 2) →
     y 18 = BitVec.ofNat 64 K →
-    Wp n ⟨0x40008800#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x338#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   intro r
   induction r with
   | zero =>
@@ -696,7 +696,7 @@ theorem tn_800 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
         (σ + 2 + Z) K (by omega) (by reg_simp; rw [hy19, hy12, zext_ofNat _ (by omega), add_ofNat_split']) (by reg_simp; exact hy18) k
 
 set_option maxHeartbeats 8000000 in
-/-- Case 3 at `0x400087d0` (exponent `-(Z+1)`, `Z ≤ 5`): `0.` followed by `Z` zeros and the digits. -/
+/-- Case 3 at `&to_string+0x308` (exponent `-(Z+1)`, `Z ≤ 5`): `0.` followed by `Z` zeros and the digits. -/
 theorem tn_7d0 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
@@ -704,9 +704,9 @@ theorem tn_7d0 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ) (hy18 : y 18 = BitVec.ofNat 64 K)
     (hA : BitVec.extractLsb' 0 32 (y 20) = BitVec.ofNat 32 (4294967295 - Z))
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x400087d0#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x308#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -778,7 +778,7 @@ theorem tn_cls1 (A : BitVec 64) (K : Nat) (hK' : K ≤ 29)
   omega
 
 set_option maxHeartbeats 8000000 in
-/-- The case dispatch at `0x40008754` on the decimal exponent `N = A + 1` (`A` from `atoi`). -/
+/-- The case dispatch at `&to_string+0x28c` on the decimal exponent `N = A + 1` (`A` from `atoi`). -/
 theorem tn_754 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
@@ -788,9 +788,9 @@ theorem tn_754 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (hy21 : y 21 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (y 20 + 1#64)))
     (hy22 : y 22 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (y 20 + 1#64)))
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008754#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x28c#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have y0 := I.y0 hx0
   have hA1 : BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (y 20 + 1#64)) = y 21 := hy21.symm
   wp_step
@@ -821,7 +821,7 @@ theorem tn_754 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
         hσ hσK (by reg_simp; exact hy19) (by reg_simp; exact hy18) k
 
 set_option maxHeartbeats 8000000 in
-/-- The trailing-zero loop at `0x4000874c`: `while (k > 1 && digits[k-1] == '0') k--`. -/
+/-- The trailing-zero loop at `&to_string+0x284`: `while (k > 1 && digits[k-1] == '0') k--`. -/
 theorem tn_74c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D) (σ : Nat) (hσ : σ ≤ 1)
     (k : TsK n x f μ os c e G D) :
@@ -830,9 +830,9 @@ theorem tn_74c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     y 8 = BitVec.ofNat 64 K → y 12 = 1#64 → y 11 = 48#64 →
     y 21 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (y 20 + 1#64)) →
     y 22 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (y 20 + 1#64)) →
-    Wp n ⟨0x4000874c#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x284#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   intro K
   induction K with
   | zero =>
@@ -872,7 +872,7 @@ theorem tn_74c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
         (by (try reg_simp); exact hy22) k
 
 set_option maxHeartbeats 8000000 in
-/-- `atoi(tmp + P)` at `0x40008714` (the exponent of the `%e` output), then the trailing-zero loop. -/
+/-- `atoi(tmp + P)` at `&to_string+0x24c` (the exponent of the `%e` output), then the trailing-zero loop. -/
 theorem tn_714 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
@@ -881,9 +881,9 @@ theorem tn_714 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ) (hy8 : y 8 = BitVec.ofNat 64 K)
     (hy10 : y 10 = BitVec.ofNat 64 P)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008714#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x24c#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -896,7 +896,7 @@ theorem tn_714 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
   obtain ⟨cs, hcs, hcl⟩ := cstring_of_term (L := T - P) hR.2.1 (by rw [ha]; exact h0)
   iterate 3 wp_step
   refine atoi_spec n _ g ν os1 (by reg_simp; exact y0) (by reg_simp; exact I.y3 hgp) I.T.W.data ?_ cs ?_ ?_ ?_ ?_
-  · reg_simp; rw [y2, show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]
+  · reg_simp; rw [y2, show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]
     bv_omega
   · reg_simp; rw [y2, hy10]; exact hcs
   · reg_simp; rw [y2, hy10]; unfold DataRange; right; bv_omega
@@ -927,7 +927,7 @@ theorem byte_ne_e {v : Byte} (h : ¬ BitVec.setWidth 64 v = 101#64) : v ≠ 101#
   rintro rfl; exact h (by decide)
 
 set_option maxHeartbeats 8000000 in
-/-- The scan step at `0x4000866c`: read `tmp[i+1]`; on `'e'` go to `atoi`, else continue. -/
+/-- The scan step at `&to_string+0x1a4`: read `tmp[i+1]`; on `'e'` go to `atoi`, else continue. -/
 theorem tn_66c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
@@ -943,10 +943,10 @@ theorem tn_66c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
       (∀ j, i + 1 < j → j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j)) →
       i + 1 < E → y 8 = BitVec.ofNat 64 K' → y 13 = BitVec.ofNat 64 (i + 1) →
       y 14 = x 2 - 256#64 + 24#64 + BitVec.ofNat 64 (i + 1) → y 16 = 46#64 → y 11 = 101#64 →
-      Wp n ⟨0x40008658#64, y, g, ν, os1⟩) :
-    Wp n ⟨0x4000866c#64, y, g, ν, os1⟩ := by
+      Wp n ⟨&to_string+0x190#64, y, g, ν, os1⟩) :
+    Wp n ⟨&to_string+0x1a4#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have hl := hb (i + 1) (by omega) (by omega)
@@ -983,7 +983,7 @@ theorem st_addr (a : BitVec 64) (K : Nat) :
     BitVec.ofNat 64 K + 128#64 + a + 18446744073709551488#64 = a + BitVec.ofNat 64 K := by bv_omega
 
 set_option maxHeartbeats 8000000 in
-/-- The scan loop head at `0x40008658`: store a non-`'.'` byte as the next digit. -/
+/-- The scan loop head at `&to_string+0x190`: store a non-`'.'` byte as the next digit. -/
 theorem tn_658s (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
@@ -999,10 +999,10 @@ theorem tn_658s (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
       (∀ j, i + 1 < j → j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j)) →
       i + 1 < E → y 8 = BitVec.ofNat 64 K' → y 13 = BitVec.ofNat 64 (i + 1) →
       y 14 = x 2 - 256#64 + 24#64 + BitVec.ofNat 64 (i + 1) → y 16 = 46#64 → y 11 = 101#64 →
-      Wp n ⟨0x40008658#64, y, g, ν, os1⟩) :
-    Wp n ⟨0x40008658#64, y, g, ν, os1⟩ := by
+      Wp n ⟨&to_string+0x190#64, y, g, ν, os1⟩) :
+    Wp n ⟨&to_string+0x190#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -1029,7 +1029,7 @@ theorem tn_658s (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
     · reg_simp; exact addiw_ofNat K 1 (by omega)
     · exact ih
 
-/-- The digit-scan loop from `0x40008658`, by induction on the distance to the `'e'`. -/
+/-- The digit-scan loop from `&to_string+0x190`, by induction on the distance to the `'e'`. -/
 theorem tn_658 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (σ T E : Nat) (b : Nat → Byte) (hσ : σ ≤ 1) (hT : T ≤ 30) (hET : E < T) (hbE : b E = 101#8)
@@ -1039,7 +1039,7 @@ theorem tn_658 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (∀ j, i < j → j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j)) →
     y 8 = BitVec.ofNat 64 K → y 13 = BitVec.ofNat 64 i →
     y 14 = x 2 - 256#64 + 24#64 + BitVec.ofNat 64 i → y 16 = 46#64 → y 11 = 101#64 →
-    Wp n ⟨0x40008658#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x190#64, y, g, ν, os1⟩ := by
   intro d
   induction d with
   | zero =>
@@ -1054,7 +1054,7 @@ theorem tn_658 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
         ih (i + 1) K' y g ν os1 (by omega) I hy9 hy19 hK' hb hy8 hy13 hy14 hy16 hy11
 
 set_option maxHeartbeats 8000000 in
-/-- The digit scan's entry at `0x4000863c`, at `tmp[σ]` (after the sign). -/
+/-- The digit scan's entry at `&to_string+0x174`, at `tmp[σ]` (after the sign). -/
 theorem tn_63c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
@@ -1064,7 +1064,7 @@ theorem tn_63c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (hy19 : y 19 = x 2 - 256#64 + 64#64 + BitVec.ofNat 64 σ) (hy15 : y 15 = BitVec.setWidth 64 (b σ))
     (hy13 : y 13 = BitVec.ofNat 64 σ) (hy10 : y 10 = BitVec.ofNat 64 (σ + 1))
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x4000863c#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x174#64, y, g, ν, os1⟩ := by
   have y2 := I.y2
   have y0 := I.y0 hx0
   iterate 7 wp_step
@@ -1099,16 +1099,16 @@ theorem load_sign {ν : Mem} (s : BitVec 64) (hs : s.toNat < 2 ^ 63) (j : Nat) (
   load_store_disjoint (n := 1) w (by bv_omega) (by bv_omega) (by bv_omega)
 
 set_option maxHeartbeats 8000000 in
-/-- The sign check at `0x40008620`: copy a leading `'-'` of the `%e` output to the buffer, then scan. -/
+/-- The sign check at `&to_string+0x158`: copy a leading `'-'` of the `%e` output to the buffer, then scan. -/
 theorem tn_620 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1)
     (T E : Nat) (b : Nat → Byte) (hT : T ≤ 30) (hET : E < T) (hbE : b E = 101#8) (hbT : b T = 0)
     (hb : ∀ j, j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j))
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008620#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x158#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -1151,22 +1151,22 @@ theorem tn_620 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     · reg_simp; rw [I.y0 hx0]; rfl
 
 set_option maxHeartbeats 8000000 in
-/-- After `snprintf(tmp, 40, "%.*e", p, d)` at `0x4000860c`: `strtod(tmp)`, compare, and either
+/-- After `snprintf(tmp, 40, "%.*e", p, d)` at `&to_string+0x144`: `strtod(tmp)`, compare, and either
 retry with precision `p + 1` or go to the sign check. -/
 theorem tn_60c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1) (p : Nat) (hp : p ≤ 16)
-    (dv : BitVec 64) (hy8 : y 8 = BitVec.ofNat 64 p) (hy9 : y 9 = 0x4000f000#64) (hy18 : y 18 = 17#64)
+    (dv : BitVec 64) (hy8 : y 8 = BitVec.ofNat 64 p) (hy9 : y 9 = &"%sw"#64) (hy18 : y 18 = 17#64)
     (hg8 : g 8 = dv)
     (T E : Nat) (b : Nat → Byte) (hT : T ≤ 30) (hET : E < T) (hbE : b E = 101#8) (hbT : b T = 0)
     (hb : ∀ j, j ≤ T → ν.load (x 2 - 256#64 + 24#64 + BitVec.ofNat 64 j) 1 = some (b j))
     (k : TsK n x f μ os c e G D)
     (ih : p + 1 ≤ 16 → ∀ (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS), NSt x f μ os c e G D y g ν os1 →
-      y 8 = BitVec.ofNat 64 (p + 1) → y 9 = 0x4000f000#64 → y 18 = 17#64 → g 8 = dv →
-      Wp n ⟨0x400085f4#64, y, g, ν, os1⟩) :
-    Wp n ⟨0x4000860c#64, y, g, ν, os1⟩ := by
+      y 8 = BitVec.ofNat 64 (p + 1) → y 9 = &"%sw"#64 → y 18 = 17#64 → g 8 = dv →
+      Wp n ⟨&to_string+0x12c#64, y, g, ν, os1⟩) :
+    Wp n ⟨&to_string+0x144#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -1178,7 +1178,7 @@ theorem tn_60c (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
   · reg_simp; exact y0
   · reg_simp; exact I.y3 hgp
   · reg_simp; rw [y2]; unfold SpOk
-    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; rw [y2]; exact hcs
   · reg_simp; rw [y2]; unfold DataRange; right; bv_omega
   · reg_simp; rw [y2]; intro i hi h; unfold sdFoot InR errnoAddr at h; reg_simp at h; rw [y2] at h
@@ -1229,30 +1229,30 @@ theorem tn_out_e {out : List Byte} (h : (101#8 : Byte) ∈ out) :
   exact ⟨E, hE, by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hE]; simpa using he⟩
 
 set_option maxHeartbeats 8000000 in
-/-- One try at `0x400085f4`: `snprintf(tmp, 40, "%.*e", p, d)`, then `strtod`. -/
+/-- One try at `&to_string+0x12c`: `snprintf(tmp, 40, "%.*e", p, d)`, then `strtod`. -/
 theorem tn_5f4 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : NSt x f μ os c e G D y g ν os1) (p : Nat) (hp : p ≤ 16)
     (dv : BitVec 64) (hfin : dv >>> 52#6 &&& 2047#64 ≠ 2047#64)
-    (hy8 : y 8 = BitVec.ofNat 64 p) (hy9 : y 9 = 0x4000f000#64) (hy18 : y 18 = 17#64) (hg8 : g 8 = dv)
+    (hy8 : y 8 = BitVec.ofNat 64 p) (hy9 : y 9 = &"%sw"#64) (hy18 : y 18 = 17#64) (hg8 : g 8 = dv)
     (k : TsK n x f μ os c e G D)
     (ih : p + 1 ≤ 16 → ∀ (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS), NSt x f μ os c e G D y g ν os1 →
-      y 8 = BitVec.ofNat 64 (p + 1) → y 9 = 0x4000f000#64 → y 18 = 17#64 → g 8 = dv →
-      Wp n ⟨0x400085f4#64, y, g, ν, os1⟩) :
-    Wp n ⟨0x400085f4#64, y, g, ν, os1⟩ := by
+      y 8 = BitVec.ofNat 64 (p + 1) → y 9 = &"%sw"#64 → y 18 = 17#64 → g 8 = dv →
+      Wp n ⟨&to_string+0x12c#64, y, g, ν, os1⟩) :
+    Wp n ⟨&to_string+0x12c#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.T.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
   have y0 := I.y0 hx0
   have hst := rodata_cstring (μ := ν) I.T.W.text 0xb54 [37, 46, 42, 101] (by decide) (by decide +kernel) (by decide)
-  rw [show 0x4000e074#64 + BitVec.ofNat 64 0xb54 = 0x4000ebc8#64 from rfl] at hst
+  rw [show &_etext#64 + BitVec.ofNat 64 0xb54 = &"%.*e"#64 from rfl] at hst
   iterate 6 wp_step
   refine snprintf_spec' n _ g ν os1 [37, 46, 42, 101] 30 (by reg_simp; exact y0) I.T.W.data I.T.W.text ?_ ?_ ?_ ?_ ?_
     (by decide) ?_ ?_ (by decide) (fmtA_prec_e _ _ _ _ (by simp) ?_) ?_
-  · reg_simp; rw [y2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; rw [y2]; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; decide
   · reg_simp; rw [y2]; exact hD'.sub (by bv_omega) (by simp; bv_omega)
   · reg_simp; rw [y2]; unfold AboveSp; bv_omega
@@ -1286,13 +1286,13 @@ theorem tn_5f4 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
   · obtain rfl : j = out.length := by omega
     rw [hnul]; simp
 
-/-- The precision loop from `0x400085f4`. -/
+/-- The precision loop from `&to_string+0x12c`. -/
 theorem tn_loop (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (dv : BitVec 64) (hfin : dv >>> 52#6 &&& 2047#64 ≠ 2047#64) (k : TsK n x f μ os c e G D) :
     ∀ d p (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS), p + d = 16 → NSt x f μ os c e G D y g ν os1 →
-    y 8 = BitVec.ofNat 64 p → y 9 = 0x4000f000#64 → y 18 = 17#64 → g 8 = dv →
-    Wp n ⟨0x400085f4#64, y, g, ν, os1⟩ := by
+    y 8 = BitVec.ofNat 64 p → y 9 = &"%sw"#64 → y 18 = 17#64 → g 8 = dv →
+    Wp n ⟨&to_string+0x12c#64, y, g, ν, os1⟩ := by
   intro d
   induction d with
   | zero =>
@@ -1309,16 +1309,16 @@ theorem fin_of_and (v : BitVec 64) (h : ¬ (v &&& 9218868437227405312#64 = 92188
   intro h'; apply h; bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- The number path's entry at `0x400085c4` (a finite, non-zero double `a0`): save `s3`–`s6` and
+/-- The number path's entry at `&to_string+0xfc` (a finite, non-zero double `a0`): save `s3`–`s6` and
 `fs0`, then format. -/
 theorem tn_5c4 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (hfin : ¬ (y 10 &&& 9218868437227405312#64 = 9218868437227405312#64))
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x400085c4#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0xfc#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2

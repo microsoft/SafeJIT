@@ -193,7 +193,7 @@ set_option maxHeartbeats 16000000 in
 theorem st_ret {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List Lp}
     (R : SR x v) (hF : FKeep f g) (hok : StE e e' B L L') :
     ⊢ □ textCode -∗ stB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e' ls' -∗ lpAt s L' -∗
-      WP (AExpr.run ⟨0x40003630#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x110#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   obtain ⟨hR, h2, h8⟩ := R
   iintro #Hc ⟨Hlo, H49, S9, S8, S1, HW, HG, HV, HN, HTl, HX, K⟩ HP HLp
@@ -219,11 +219,11 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `40003688`: restore the frame and tail-call `accept(c, ";")`. -/
 theorem st_tail {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List Lp}
-    (R : SR x v) (h10 : v 10 = x 10) (h11 : v 11 = 0x4000e3a8#64) (hF : FKeep f g)
+    (R : SR x v) (h10 : v 10 = x 10) (h11 : v 11 = &";"#64) (hF : FKeep f g)
     (hok : StE e e' B L L') :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e' ls' -∗ lpAt s L' -∗
-      WP (AExpr.run ⟨0x40003688#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x168#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   obtain ⟨hR, h2, h8⟩ := R
   have h1 := stW_ge n tb
@@ -249,7 +249,7 @@ theorem st_tail {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
   have w2 : w 2 = x 2 := by rw [hC 2 (by decide)]
   have w10 : w 10 = x 10 := by rw [← hw]; sl_simp; exact h10
   ihave #HQ : cstrQ (w 11) .discard pm (cMsg ";") $$ []
-  · rw [show w 11 = 0x4000e074#64 + BitVec.ofNat 64 820 by rw [← hw]; sl_simp; rw [h11]]
+  · rw [show w 11 = &_etext#64 + BitVec.ofNat 64 820 by rw [← hw]; sl_simp; rw [h11]]
     unfold cstrQ; isplitl; · ipureintro; decide
     iapply roImg_str (pm := pm) 820 _ semi_img (by omega); iexact HI
   ihave Hs := st_join hsl $$ [Hlo H49 S9 S8 S1]
@@ -286,12 +286,12 @@ set_option maxHeartbeats 16000000 in
 /-- `accept(c, s)` with `s` in the read-only image. -/
 theorem st_acc (j : Nat) (str : List Byte)
     (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
-    (h11 : y 11 = 0x4000e074#64 + BitVec.ofNat 64 j) :
+    (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ stLo x n tb -∗ rtWorld -∗
       cpVarsF fa -∗ cTk (x 10) src bs -∗
       (∀ w g', ⌜Clobbers y w callerSaved ∧ FKeep g g'⌝ -∗ stLo x n tb -∗ rtWorld -∗ cpVarsF fa -∗
         cTk (x 10) src bs -∗ WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400013bc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&accept#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -319,12 +319,12 @@ set_option maxHeartbeats 16000000 in
 /-- `expect(c, s)` with `s` in the read-only image. -/
 theorem st_exp (j : Nat) (str : List Byte)
     (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
-    (hsl32 : str.length < 2 ^ 32) (h11 : y 11 = 0x4000e074#64 + BitVec.ofNat 64 j) :
+    (hsl32 : str.length < 2 ^ 32) (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ stLo x n tb -∗ rtWorld -∗
       cpVarsF fa -∗ cTk (x 10) src bs -∗
       (∀ w g', ⌜Clobbers y w callerSaved ∧ FKeep g g'⌝ -∗ stLo x n tb -∗ rtWorld -∗ cpVarsF fa -∗
         cTk (x 10) src bs -∗ WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400014d8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&expect#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -358,7 +358,7 @@ theorem st_pp {e1 : Em} {opn : List (Nat × Nat)} {ls : List Loc} (hI : e1.Inv o
       (∀ w g' e2, ⌜Clobbers y w callerSaved ∧ FKeep g g' ∧ ExprOk e1 e2 opn 1⌝ -∗ stLo x n tb -∗
         rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ pSt (x 10) src bs s e2 ls -∗ nestAt (x 10) n -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40002b9c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&parse_prec#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -386,7 +386,7 @@ theorem st_vd {e1 : Em} {opn : List (Nat × Nat)} {ls : List Loc} (hI : e1.Inv o
       (∀ w g' e2 ls', ⌜Clobbers y w callerSaved ∧ FKeep g g' ∧ StOk e1 e2 opn⌝ -∗ stLo x n tb -∗
         rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ pSt (x 10) src bs s e2 ls' -∗ nestAt (x 10) n -∗
         tlAt s tb -∗ WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40002bec#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&var_declaration#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -414,7 +414,7 @@ theorem st_pop {e1 : Em} {opn : List (Nat × Nat)} (hI : e1.Inv opn) (hs1 : 1 �
       (∀ w, ⌜Clobbers y w callerSaved⌝ -∗ stLo x n tb -∗ rtWorld -∗ cpVarsF fa -∗
         ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e1.emitPop -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000106c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_pop#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -441,7 +441,7 @@ theorem st_eoe {e1 : Em} {op po pu : Nat} (h11 : y 11 = BitVec.ofNat 64 op)
       (∀ w, ⌜Clobbers y w callerSaved⌝ -∗ stLo x n tb -∗ rtWorld -∗ cpVarsF fa -∗
         ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (e1.emitOpEffect op po pu) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000bec#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_op_effect#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -467,7 +467,7 @@ theorem st_ec {e1 : Em} {cs : List (BitVec 64)} {val : BitVec 64} (h11 : y 11 = 
         ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ csAt s (addC cs val) -∗
         emAt s ({ e1 with nconsts := (addC cs val).length }.emitIns Op.CONST 0 1 (Em.u16b (cs.idxOf val))) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000f68#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_const#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -495,7 +495,7 @@ theorem st_ej {e1 : Em} {op : Nat} (h11 : y 11 = BitVec.ofNat 64 op) (hop : op <
         ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗
         emAt s (e1.emitIns op (cPops op) (cPushes op) (Em.u16b 65535)) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000d74#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_jump#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -520,7 +520,7 @@ theorem st_ejb {e1 : Em} {tg : Nat} (h11 : y 11 = BitVec.ofNat 64 tg) (ht : tg <
       (∀ w, ⌜Clobbers y w callerSaved ∧ e1.sp ≤ 30000⌝ -∗ stLo x n tb -∗ rtWorld -∗ cpVarsF fa -∗
         ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (e1.jumpBack tg) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000dbc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_jump_back#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n

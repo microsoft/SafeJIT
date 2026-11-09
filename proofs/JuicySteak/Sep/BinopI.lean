@@ -109,8 +109,8 @@ set_option maxHeartbeats 16000000 in
 /-- The second halves of `&`, `|`, `^`, `>>`, `<<`: `to_int32(b)`, then the operation. -/
 theorem bo_i2 {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12)
-    (hpc : pc = 0x40009548#64 ∨ pc = 0x400095ac#64 ∨ pc = 0x400095ec#64 ∨ pc = 0x4000962c#64 ∨
-      pc = 0x4000966c#64) :
+    (hpc : pc = &rt_binop+0x15c#64 ∨ pc = &rt_binop+0x1c0#64 ∨ pc = &rt_binop+0x200#64 ∨ pc = &rt_binop+0x240#64 ∨
+      pc = &rt_binop+0x280#64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hb ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
@@ -131,8 +131,8 @@ set_option maxHeartbeats 16000000 in
 /-- `&`, `|`, `^`, `>>`, `<<`: `to_int32(a)`, then `bo_i2`. -/
 theorem bo_iop {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11)
-    (hpc : pc = 0x4000952c#64 ∨ pc = 0x40009590#64 ∨ pc = 0x400095d0#64 ∨ pc = 0x40009610#64 ∨
-      pc = 0x40009650#64) :
+    (hpc : pc = &rt_binop+0x140#64 ∨ pc = &rt_binop+0x1a4#64 ∨ pc = &rt_binop+0x1e4#64 ∨ pc = &rt_binop+0x224#64 ∨
+      pc = &rt_binop+0x264#64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
@@ -142,18 +142,18 @@ theorem bo_iop {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : B
   have hgK := hg
   have hg0 := hg
   rcases hpc with rfl | rfl | rfl | rfl | rfl
-  · bo_iopp 0x40009548#64
-  · bo_iopp 0x400095ac#64
-  · bo_iopp 0x400095ec#64
-  · bo_iopp 0x4000962c#64
-  · bo_iopp 0x4000966c#64
+  · bo_iopp &rt_binop+0x15c#64
+  · bo_iopp &rt_binop+0x1c0#64
+  · bo_iopp &rt_binop+0x200#64
+  · bo_iopp &rt_binop+0x240#64
+  · bo_iopp &rt_binop+0x280#64
 
 set_option maxHeartbeats 16000000 in
 /-- The second half of `>>>`. -/
 theorem bo_ushr2 {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
-      WP (AExpr.run ⟨0x400096a8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_binop+0x2bc#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hb ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hc2 := hy.2
@@ -172,7 +172,7 @@ set_option maxHeartbeats 16000000 in
 theorem bo_ushr {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009694#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_binop+0x2a8#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hc2 := hy.2

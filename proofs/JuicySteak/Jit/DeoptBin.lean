@@ -33,7 +33,7 @@ theorem deopt_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {j b : Addr} {
         bytesAt (j + 56#64) rwPerm (codeBytes (vs.set n (BitVec.ofNat 32 ws.length))) -∗
         ptsN (j + 316#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (tot + 1)) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005df0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&deopt_if+0x58#64, y, f⟩) {{ Φ }} := by
   iintro #Hc S0 S1 S2 S3 Hlen Hb Hgs Htot K
   ihave ⟨⟨%v, Hv⟩, Hb⟩ := code_ext ws rest b hr $$ Hb
   ihave ⟨Hg, Hgk⟩ := code_upd vs [] (j + 56#64) n (by omega) $$ [Hgs]
@@ -141,7 +141,7 @@ theorem deopt_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
       ptsN (x 10 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ws.length) -∗
       ptsN (x 10 + 20#64) (.own 1) rwPerm 4 lc -∗ oldBlk b (codeBytes ws ++ rest) -∗
       bytesAt (x 10 + 56#64) rwPerm (codeBytes vs) -∗ ptsN (x 10 + 316#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 tot) -∗
-      dK x f os ws ((y 9).setWidth 32) vs n tot Φ -∗ WP (AExpr.run ⟨0x40005e4c#64, y, f⟩) {{ Φ }} := by
+      dK x f os ws ((y 9).setWidth 32) vs n tot Φ -∗ WP (AExpr.run ⟨&deopt_if+0xb4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs S0 S1 S2 S3 Hos HS He HA Hbp Hlen Hcap Hold Hgs Htot K
   sl_step Hc with Hcap
   all_goals try (rw [hy8]; bv_omega)
@@ -154,7 +154,7 @@ theorem deopt_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
   · subst hv; sl_simp; rw [hy10]; iexact Hold
   iintro %y' %hcy - Hm HA Hs Hos HS He
   have ey : ∀ k, k ∉ callerSaved → y' k = v k := hcy
-  have hra : v 1 &&& 18446744073709551614#64 = 0x40005e54#64 := by subst hv; sl_simp
+  have hra : v 1 &&& 18446744073709551614#64 = &deopt_if+0xbc#64 := by subst hv; sl_simp
   have hsz : xmSize (v 11) = 4 * nc := by
     subst hv; sl_simp; rw [hy11]; simp only [xmSize]
     rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; try omega
@@ -273,7 +273,7 @@ theorem deopt_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hl : ws.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 192) 24 -∗ osIs os -∗ stdStreams os -∗ errno -∗
       allocInv -∗ jBuf (x 10) ws -∗ jFailed (x 10) fb -∗ jGuards (x 10) gs tot -∗
-      deoptK x f os ws (encB 0 rs2 rs1 f3) fb gs tot Φ -∗ WP (AExpr.run ⟨0x40005d98#64, x, f⟩) {{ Φ }} := by
+      deoptK x f os ws (encB 0 rs2 rs1 f3) fb gs tot Φ -∗ WP (AExpr.run ⟨&deopt_if#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs Hos HS He HA HJ HF HG K
   unfold jGuards
   icases HG with ⟨%vs, %hv, Hgs, Hng, Htot⟩

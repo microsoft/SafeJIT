@@ -84,7 +84,7 @@ def IsSpecial (v : BitVec 64) : Prop := v >>> 48 = 0xFFFA#64 ∧ (v &&& ptrMask)
 
 /-- The entry points of the natives `print`, `sqrt`, `floor`, `Array`, `push` and `clock`. -/
 def nativeFns : List Addr :=
-  [0x40008c5c#64, 0x400092dc#64, 0x40009298#64, 0x400091d8#64, 0x40009e34#64, 0x400083e0#64]
+  [&nat_print#64, &nat_sqrt#64, &nat_floor#64, &nat_array#64, &nat_push#64, &nat_clock#64]
 
 def Kind.code : Kind → BitVec 32
   | .str _ => 0 | .arr => 1 | .fn _ => 2 | .nat => 3
@@ -274,8 +274,8 @@ theorem heap_alloc {p : Addr} {k : Kind} (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toN
 
 /-! ## The runtime's context and world -/
 
-/-- The read-only data after `.text`, starting at `0x4000e074`. -/
-def roImg (pm : Perm) : IP := bytesQ 0x4000e074#64 .discard pm postText
+/-- The read-only data after `.text`, starting at `&_etext`. -/
+def roImg (pm : Perm) : IP := bytesQ &_etext#64 .discard pm postText
 
 omit G HG in
 theorem postText_length : postText.length = 18560 := by decide +kernel
@@ -284,7 +284,7 @@ omit HG in
 /-- A NUL-terminated string at offset `j` of the read-only data. -/
 theorem roImg_str {pm : Perm} (j : Nat) (s : List Byte)
     (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18560) :
-    roImg pm ⊢ bytesQ (0x4000e074#64 + BitVec.ofNat 64 j) .discard pm (s ++ [0]) := by
+    roImg pm ⊢ bytesQ (&_etext#64 + BitVec.ofNat 64 j) .discard pm (s ++ [0]) := by
   unfold roImg
   refine (bytesQ_split postText j _).1.trans (sep_elim_right.trans ?_)
   rw [postText_length, Nat.min_eq_left hj]
@@ -293,15 +293,15 @@ theorem roImg_str {pm : Perm} (j : Nat) (s : List Byte)
 
 /-- The runtime's `.sdata` `double` constants (`+∞`, `-∞`, NaN, `1.0`, `2^31`, `2^32`, …). -/
 def numRo : IP :=
-  iprop(roWord 0x4001e288#64 ∗ roWord 0x4001e290#64 ∗ roWord 0x4001e298#64 ∗ roWord 0x4001e2a0#64 ∗
-    roWord 0x4001e278#64 ∗ roWord 0x4001e280#64 ∗ roWord 0x4001e2a8#64 ∗ roWord 0x4001e2b0#64 ∗
-    roWord 0x4001e2b8#64 ∗ roWord 0x4001e2c0#64)
+  iprop(roWord &sdata+0x20#64 ∗ roWord &sdata+0x28#64 ∗ roWord &sdata+0x30#64 ∗ roWord &sdata+0x38#64 ∗
+    roWord &sdata+0x10#64 ∗ roWord &sdata+0x18#64 ∗ roWord &sdata+0x40#64 ∗ roWord &sdata+0x48#64 ∗
+    roWord &sdata+0x50#64 ∗ roWord &sdata+0x58#64)
 
 instance : Persistent numRo := by unfold numRo; infer_instance
 
-theorem numRo_at (a : Addr) (h : a = 0x4001e288#64 ∨ a = 0x4001e290#64 ∨ a = 0x4001e298#64 ∨
-    a = 0x4001e2a0#64 ∨ a = 0x4001e278#64 ∨ a = 0x4001e280#64 ∨ a = 0x4001e2a8#64 ∨
-    a = 0x4001e2b0#64 ∨ a = 0x4001e2b8#64 ∨ a = 0x4001e2c0#64) :
+theorem numRo_at (a : Addr) (h : a = &sdata+0x20#64 ∨ a = &sdata+0x28#64 ∨ a = &sdata+0x30#64 ∨
+    a = &sdata+0x38#64 ∨ a = &sdata+0x10#64 ∨ a = &sdata+0x18#64 ∨ a = &sdata+0x40#64 ∨
+    a = &sdata+0x48#64 ∨ a = &sdata+0x50#64 ∨ a = &sdata+0x58#64) :
     numRo ⊢ ∃ w : BitVec (8 * 8), ptsN a .discard rwPerm 8 w := by
   unfold numRo roWord
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -388,7 +388,7 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1392 ≤ (x 2).toNat)
     (hps : ps.r = true) (hlen : bs.length = (x 11).toNat) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 1392) 174 -∗ rtWorld -∗ bytesQ (x 10) dq ps bs -∗
-      strK x f dq ps bs Φ -∗ WP (AExpr.run ⟨0x40008248#64, x, f⟩) {{ Φ }} := by
+      strK x f dq ps bs Φ -∗ WP (AExpr.run ⟨&str_new#64, x, f⟩) {{ Φ }} := by
   unfold rtCtx rtWorld
   iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ Hb K
   ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 1392) (b := x 2 - 32) 170 4 (by bv_omega)).1 $$ Hs
@@ -541,7 +541,7 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1392 ≤ (x 2).toNat)
     (hps : ps.r = true) (hlen : bs.length = (x 11).toNat) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 1392) 174 -∗ rtWorld -∗ bytesQ (x 10) dq ps bs -∗
-      strVK x f dq ps bs Φ -∗ WP (AExpr.run ⟨0x40008420#64, x, f⟩) {{ Φ }} := by
+      strVK x f dq ps bs Φ -∗ WP (AExpr.run ⟨&str_value#64, x, f⟩) {{ Φ }} := by
   unfold rtCtx rtWorld
   iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ Hb K
   ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 1392) (b := x 2 - 32) 170 4 (by bv_omega)).1 $$ Hs

@@ -10,7 +10,7 @@ format facts are stated at the caller's `sp`; `FmtV.transfer` moves them below t
 /-! ## Moving format facts down the stack -/
 
 /-- `S` lies on the stack below `sp`. -/
-def StackBelow (S : Addr → Prop) (sp : Addr) : Prop := ∀ a, S a → 0x40030ec0 ≤ a.toNat ∧ a.toNat < sp.toNat
+def StackBelow (S : Addr → Prop) (sp : Addr) : Prop := ∀ a, S a → &__libc_stack ≤ a.toNat ∧ a.toNat < sp.toNat
 
 section
 variable {μ ν : Mem} {S : Addr → Prop} {sp sp' : Addr} {s : Sink}
@@ -84,7 +84,7 @@ end
 
 /-! ## `vfprintf` -/
 
-def vfprintfAddr : Addr := 0x4000cb88#64
+def vfprintfAddr : Addr := &vfprintf#64
 
 /-- `vfprintf`'s sink: `{f, NULL, 0, 0}` at `sp`. -/
 def fileSink (fp sp : Addr) : Sink := ⟨sp, fp, 0, 0, 0⟩
@@ -110,15 +110,15 @@ theorem vf_tail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
     (hra : ν.load (vsp x + 40#64) 8 = some (x 1)) (hs0 : ν.load (vsp x + 32#64) 8 = some (x 8))
     (hF : Frame μ ν (vfFoot (x 2) (x 10))) (hK : KeepPerm μ ν) (htext : textSegment.loaded ν)
     (hpos : PosOk ν (x 10)) (hfs : os'.fs = os.fs) (hfds : os'.fds = os.fds) :
-    Wp n ⟨0x4000cbb8#64, y, f', ν, os'⟩ := by
+    Wp n ⟨&vfprintf+0x30#64, y, f', ν, os'⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hf2 := hf; unfold FilePtr at hf2
   have hD' := hD.keep hK
   unfold dataLo dataLen at hD'
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have fin : ∀ z : Nat → BitVec 64, Clobbers x z (callerSaved ++ [1, 2, 8]) →
-      z 2 = vsp x → Wp n ⟨0x4000cbd4#64, z, f', ν, os'⟩ := by
+      z 2 = vsp x → Wp n ⟨&vfprintf+0x4c#64, z, f', ν, os'⟩ := by
     intro z hz hz2
     have hz0 : z 0 = 0 := (hz 0 (by decide)).trans hx0
     wps hD'; wps hD'
@@ -157,7 +157,7 @@ theorem vfprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
     (k : VfK n x f μ os) :
     Wp n ⟨vfprintfAddr, x, f, μ, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hf2 := hf; unfold FilePtr at hf2
   have hD' := hD; unfold dataLo dataLen at hD'
   obtain ⟨pos, hpos, hp4⟩ := hpos
@@ -185,8 +185,8 @@ theorem vfprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
   refine fmt_spec n _ f μ1 os (fileSink (x 10) (vsp x)) [] fs m
     { x0 := by reg_eq hx0
       D := hD1
-      sp := by reg_simp; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+      sp := by reg_simp; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
       ok := by
         reg_simp
         refine ⟨by simp only [fileSink]; bv_omega, by unfold AboveSp; simp only [fileSink]; bv_omega,
@@ -245,8 +245,8 @@ theorem vfprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (
   · wp_step; wp_step
     obtain ⟨pos2, hp2, hp24⟩ := hpos2
     refine flush_buf_spec n _ f2 μ2 os2 (by reg_eq hx0) (hD.keep hK12) ht2 ?_ ?_ ?_ ?_
-    · reg_simp; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    · reg_simp; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
     · reg_simp; exact hf
     · reg_simp; obtain ⟨w, s, hw, hs⟩ := hout2; exact ⟨pos2, hp2, hp24, fun _ => ⟨w, s, hw, hs⟩⟩
     intro x3 μ3 os3 hc3 hF3 hK3 ht3 hpos3 hfs3 hfds3

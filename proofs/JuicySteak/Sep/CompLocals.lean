@@ -118,7 +118,7 @@ theorem declare_local_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
       (∀ x' d, ⌜Clobbers x x' callerSaved ∧ x' 10 = BitVec.ofNat 64 nl⌝ -∗ slots (x 2 - 1488) 186 -∗
         rtWorld -∗ cpVarsF fa -∗ lcAt s (ls ++ [⟨x 11, name, nl, d⟩]) (nl + 1) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000a4c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&declare_local#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hn HV Hs HW Hl K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -194,7 +194,7 @@ theorem declare_local_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
   iapply strlen_spec u f .discard rwPerm rfl name (by rw [← hu]; sl_simp; try exact hx0) $$ Hc [Hn]
   · rw [show u 10 = x 11 by rw [← hu]; sl_simp]; iexact Hn
   iintro - %x1 %⟨hc1, hl1⟩
-  rw [show u 1 &&& ~~~1#64 = 0x40000ab4#64 by rw [← hu]; sl_simp]
+  rw [show u 1 &&& ~~~1#64 = &declare_local+0x68#64 by rw [← hu]; sl_simp]
   have g9 : x1 9 = s + 24576#64 := by rw [hc1 9 (by decide), ← hu]; sl_simp; rw [h10]
   have g2 : x1 2 = x 2 - 48 := by rw [hc1 2 (by decide), ← hu]; sl_simp; bv_omega
   have g19 : x1 19 = BitVec.ofNat 64 nl := by rw [hc1 19 (by decide), ← hu]; sl_simp; rw [cs_sext_ofNat (by omega)]

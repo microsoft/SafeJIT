@@ -27,7 +27,7 @@ theorem mulhu_zero {a b : BitVec 64}
     exact (Nat.div_eq_zero_iff_lt (by decide)).1 h2
   rw [BitVec.toNat_mul, Nat.mod_eq_of_lt this]
 
-def callocAddr : Addr := 0x4000c70c#64
+def callocAddr : Addr := &calloc#64
 
 theorem calloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
     (hgp : x 3 = gpAddr) (hD : RW μ dataLo dataLen) (htext : textSegment.loaded μ)
@@ -62,7 +62,7 @@ theorem calloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx
   simp only [BitVec.reduceNot] at k
   refine k _ μ c e (by unfold callerSaved; clobbers) (zero_post hA hD htext hsp (Frame.refl _ _) (KeepPerm.refl _))
 
-def freeAddr : Addr := 0x4000c7b4#64
+def freeAddr : Addr := &free#64
 
 /-- `free` is a no-op. -/
 theorem free_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS)
@@ -175,7 +175,7 @@ structure OldBlock (μ : Mem) (c e p : Addr) (m : Nat) : Prop where
   hdr : μ.load (p - 16) 8 = some (BitVec.ofNat 64 m)
   rw : RW μ (p - 16) (m + 16)
   lo : 16 ≤ p.toNat
-  out : p.toNat + m ≤ 0x40000000 ∨ stackTop.toNat ≤ (p - 16).toNat
+  out : p.toNat + m ≤ &__ehdr_start ∨ stackTop.toNat ≤ (p - 16).toNat
   apart : ∀ a, InR (p - 16) (m + 16) a → ¬ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat)
 
 /-- A fresh block `[r, r+n)` holding a copy of `[p, p+m)` followed by zeros. -/
@@ -189,7 +189,7 @@ structure NewBlock (μ μ' : Mem) (c e c' e' p : Addr) (m n : Nat) (r : Addr) : 
   fresh : ∀ i < n + 16, μ (r - 16 + BitVec.ofNat 64 i) = none ∨
     (c.toNat ≤ (r - 16 + BitVec.ofNat 64 i).toNat ∧ (r - 16 + BitVec.ofNat 64 i).toNat < e.toNat)
   apart : c' = e' ∨ e'.toNat ≤ (r - 16).toNat ∨ r.toNat + n ≤ c'.toNat
-  out : r.toNat + n ≤ 0x40000000 ∨ stackTop.toNat ≤ (r - 16).toNat
+  out : r.toNat + n ≤ &__ehdr_start ∨ stackTop.toNat ≤ (r - 16).toNat
   top : r.toNat + n ≤ 2 ^ 38
 
 /-- The state after `realloc(p, n)` (with `[p, p+m)` the old block) returned `r`. -/
@@ -249,8 +249,8 @@ theorem OldBlock.apart_foot {μ : Mem} {c e p sp : Addr} {m : Nat} (hO : OldBloc
   have hr := hO.rw.1.lt; have hlo := hO.lo; have hout := hO.out
   have hap := hO.apart (p + BitVec.ofNat 64 i) (by unfold InR; bv_omega)
   unfold ReallocSp at hsp
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout
   unfold reallocFoot InR at h
   bv_omega
 
@@ -291,7 +291,7 @@ theorem post_copy {μ μ2 : Mem} {sp c e c' e' p q : Addr} {m n : Nat} {bs : Lis
     (hm : m < n) (hbs : μ.loadList p m = some bs) (hlen : bs.length = m) :
     ReallocPost μ (μ2.storeList q bs) sp c e c' e' p m n q := by
   have hqr := hN.rw.1.lt; have hqlo := hN.lo; have hout := hN.out; have hap := hN.apart
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout
   have hF3 : Frame μ2 (μ2.storeList q bs) (InR q m) :=
     frame_storeList q bs fun x h => by unfold InR; bv_omega
   have hK3 := keepPerm_storeList μ2 q bs
@@ -349,8 +349,8 @@ theorem stack_load_malloc {μ1 μ2 : Mem} {sp sp1 c e c' e' q a : Addr} {n : Nat
     have := hA.out; have := hA.le
     subst hsp1
     unfold ReallocSp at hsp
-    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
-    rw [show stackTop.toNat = 0x44030ec0 from rfl] at *
+    rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp
+    rw [show stackTop.toNat = &__libc_stack_top from rfl] at *
     unfold mallocFoot InR at hf; bv_omega
 
 /-- ... and the copy into the new block. -/
@@ -360,8 +360,8 @@ theorem stack_load_copy {μ μ2 : Mem} {sp c e c' e' p q a : Addr} {n : Nat} {bs
     (h : μ2.load a 8 = some v) : (μ2.storeList q bs).load a 8 = some v := by
   have hqr := hN.rw.1.lt; have hqlo := hN.lo; have hout := hN.out
   unfold ReallocSp at hsp
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout
   exact (frame_storeList (S := InR q bs.length) q bs fun x h => by unfold InR; bv_omega).load h
     fun i hi hf => by unfold InR at hf; bv_omega
 
@@ -369,7 +369,7 @@ theorem ReallocPost.null {μ μ' : Mem} {sp c e c' e' p : Addr} {m n : Nat}
     (h : ReallocPost μ μ' sp c e c' e' p 0 n 0) : ReallocPost μ μ' sp c e c' e' p m n 0 :=
   ⟨h.inv, h.data, h.text, h.frame, h.shrink, .inr (.inl rfl)⟩
 
-def reallocAddr : Addr := 0x4000c728#64
+def reallocAddr : Addr := &realloc#64
 
 set_option maxHeartbeats 4000000 in
 theorem realloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0)
@@ -382,7 +382,7 @@ theorem realloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (h
     Wp n ⟨reallocAddr, x, f, μ, os⟩ := by
   have hsp' := hsp
   unfold ReallocSp at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hD
   unfold dataLo dataLen at hD'
   unfold reallocAddr
@@ -423,7 +423,7 @@ theorem realloc_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (h
   have hout := hO.out
   have hOrw := hO.rw
   have hal := hO.al
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout
   wps hD'
   wps hOrw
   wps hD'

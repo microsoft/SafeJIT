@@ -7,7 +7,7 @@ import JuicySteak.Prog.Snprintf
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem
 
-def toStringAddr : Addr := 0x400084c8#64
+def toStringAddr : Addr := &to_string#64
 
 theorem loadList_take {μ : Mem} : ∀ (n m : Nat) {a : Addr} {l : List Byte},
     μ.loadList a (n + m) = some l → μ.loadList a n = some (l.take n)
@@ -31,13 +31,13 @@ theorem cstring_loadList {μ : Mem} {a : Addr} {s : List Byte} (hs : μ.cstring 
   by have := loadList_take s.length 1 hs.2.1; simpa using this
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40008c04`: report "out of memory" on `stderr` and exit. -/
+/-- `&to_string+0x73c`: report "out of memory" on `stderr` and exit. -/
 theorem ts_c04 (n : Nat) (y g : Nat → BitVec 64) (ν : Mem) (os : OS) (c e : Addr)
     (hx0 : y 0 = 0) (hgp : y 3 = gpAddr) (hW : World ν os c e) (hsp : SpOk 128 (y 2))
-    (hup : (y 2).toNat + 256 ≤ 0x44030ec0) :
-    Wp n ⟨0x40008c04#64, y, g, ν, os⟩ := by
+    (hup : (y 2).toNat + 256 ≤ &__libc_stack_top) :
+    Wp n ⟨&to_string+0x73c#64, y, g, ν, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hW.data
   unfold dataLo dataLen at hD'
   obtain ⟨po, pe, h1, h2, -⟩ := hW.std
@@ -52,11 +52,11 @@ theorem ts_c04 (n : Nat) (y g : Nat → BitVec 64) (ν : Mem) (os : OS) (c e : A
   have hF1 : Frame ν ν1 (InR (y 2) 256) := by stack_frame
   have hW1 : World ν1 os c e := hW.frame hF1 hK1 (fun a ha => by
     unfold EngineSafe; right; right; right; left; unfold InR at *
-    rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega) rfl
+    rw [show stackLo = &__libc_stack#64 from rfl]; bv_omega) rfl
   have h2' : ν1.load stderrAddr 8 = some pe := hF1.load h2 fun i hi h => by
     unfold InR stderrAddr at h; bv_omega
   wp_step
-  obtain ⟨bs, hbl, hB⟩ := rodata_bytes hW1.text 0x4000eb58#64 14 (by decide) (by decide)
+  obtain ⟨bs, hbl, hB⟩ := rodata_bytes hW1.text &"out of memory\n"#64 14 (by decide) (by decide)
   have hB1 := hB.1; have hB2 := hB.2.1; rw [hbl] at hB1 hB2
   refine fwrite_std n _ g ν1 os c e (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW1
     (by reg_simp; exact hsp) (by reg_simp; exact .inr h2') 14 (by reg_simp; rfl)
@@ -72,15 +72,15 @@ theorem ts_c04 (n : Nat) (y g : Nat → BitVec 64) (ν : Mem) (os : OS) (c e : A
 `fwrite("out of memory\n", 1, 14, stderr); exit(1)`. -/
 theorem ts_oom (n : Nat) (pc : Addr) (y g : Nat → BitVec 64) (ν : Mem) (os : OS) (c e : Addr)
     (hx0 : y 0 = 0) (hgp : y 3 = gpAddr) (hW : World ν os c e) (hsp : SpOk 128 (y 2))
-    (hup : (y 2).toNat + 256 ≤ stackTop.toNat) (hpc : pc = 0x40008be0#64 ∨ pc = 0x40008c28#64) :
+    (hup : (y 2).toNat + 256 ≤ stackTop.toNat) (hpc : pc = &to_string+0x718#64 ∨ pc = &to_string+0x760#64) :
     Wp n ⟨pc, y, g, ν, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hW.data
   unfold dataLo dataLen at hD'
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hup
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hup
   have H : ∀ (y : Nat → BitVec 64) (ν : Mem), y 0 = 0 → y 3 = gpAddr → World ν os c e → SpOk 128 (y 2) →
-      (y 2).toNat + 256 ≤ 0x44030ec0 → Wp n ⟨0x40008c04#64, y, g, ν, os⟩ :=
+      (y 2).toNat + 256 ≤ &__libc_stack_top → Wp n ⟨&to_string+0x73c#64, y, g, ν, os⟩ :=
     fun y ν hx0 hgp hW hsp hup => ts_c04 n y g ν os c e hx0 hgp hW hsp hup
   rcases hpc with rfl | rfl
   · wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
@@ -89,7 +89,7 @@ theorem ts_oom (n : Nat) (pc : Addr) (y g : Nat → BitVec 64) (ν : Mem) (os : 
     have hF1 : Frame ν ν1 (InR (y 2) 256) := by stack_frame
     refine H _ ν1 hx0 hgp (hW.frame hF1 hK1 (fun a ha => ?_) rfl) hsp hup
     unfold EngineSafe; right; right; right; left; unfold InR at *
-    rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega
+    rw [show stackLo = &__libc_stack#64 from rfl]; bv_omega
   · wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'; wps hD'
     mem_let ν1
     have hK1 : KeepPerm ν ν1 := by keep_perm
@@ -97,18 +97,18 @@ theorem ts_oom (n : Nat) (pc : Addr) (y g : Nat → BitVec 64) (ν : Mem) (os : 
     wp_step
     refine H _ ν1 hx0 hgp (hW.frame hF1 hK1 (fun a ha => ?_) rfl) hsp hup
     unfold EngineSafe; right; right; right; left; unfold InR at *
-    rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega
+    rw [show stackLo = &__libc_stack#64 from rfl]; bv_omega
 
 /-- What `to_string` may write: its stack, the allocator's state and free space, and the
 engine's and libc's globals in `.bss` (`njoining`, `joining`, `errno`, the printf and
 `strtod` scratch). -/
 def TFoot (sp : Addr) (d : Nat) (c e : Addr) (a : Addr) : Prop :=
-  AFoot sp d c e a ∨ InR 0x4001e2e0#64 0x2c a ∨ InR 0x4001e320#64 0x12ba0 a
+  AFoot sp d c e a ∨ InR &cur_line#64 0x2c a ∨ InR &errno#64 0x12ba0 a
 
 theorem World.some_of_data {ν : Mem} {os : OS} {c e a : Addr} (hW : World ν os c e)
-    (h1 : 0x40013000 ≤ a.toNat) (h2 : a.toNat < 0x44030ec0) : ∃ b, ν a = some b := by
-  obtain ⟨b, hb, -⟩ := hW.data.2.1.2 (a.toNat - 0x40013000) (by unfold dataLen; omega)
-  rw [show dataLo + BitVec.ofNat 64 (a.toNat - 0x40013000) = a by unfold dataLo; bv_omega] at hb
+    (h1 : &op_names ≤ a.toNat) (h2 : a.toNat < &__libc_stack_top) : ∃ b, ν a = some b := by
+  obtain ⟨b, hb, -⟩ := hW.data.2.1.2 (a.toNat - &op_names) (by unfold dataLen; omega)
+  rw [show dataLo + BitVec.ofNat 64 (a.toNat - &op_names) = a by unfold dataLo; bv_omega] at hb
   exact ⟨b, hb⟩
 
 /-- A byte unmapped after a `TFoot`-framed step was unmapped before, or allocator space. -/
@@ -116,12 +116,12 @@ theorem tfoot_none {μ ν : Mem} {os : OS} {c e sp a : Addr} {D : Nat} (hW : Wor
     (hF : Frame μ ν (TFoot sp D c e)) (hsp : SpOk D sp) (h : ν a = none) :
     μ a = none ∨ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat) := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   cases hm : μ a with
   | none => exact .inl rfl
   | some cl =>
     by_cases hS : TFoot sp D c e a
-    · have hd : ∀ (_ : 0x40013000 ≤ a.toNat) (_ : a.toNat < 0x44030ec0), False := fun h1 h2 => by
+    · have hd : ∀ (_ : &op_names ≤ a.toNat) (_ : a.toNat < &__libc_stack_top), False := fun h1 h2 => by
         obtain ⟨b, hb⟩ := hW.some_of_data h1 h2; rw [h] at hb; cases hb
       rcases hS with (h1 | h1 | h1) | h1 | h1
       · unfold InR at h1; exact (hd (by bv_omega) (by bv_omega)).elim
@@ -171,7 +171,7 @@ theorem TsSt.stk {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {c e : Addr} {G 
     (hF : Frame ν ν' (InR (x 2 - 256#64) 224)) (hK : KeepPerm ν ν') :
     TsSt x f μ os c e G D y g ν' os1 := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have ld : ∀ (o : Nat) (v : BitVec 64), 224 ≤ o → o + 8 ≤ 256 →
       ν.load (x 2 - 256#64 + BitVec.ofNat 64 o) 8 = some v →
       ν'.load (x 2 - 256#64 + BitVec.ofNat 64 o) 8 = some v := fun o v ho ho' h =>
@@ -183,7 +183,7 @@ theorem TsSt.stk {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {c e : Addr} {G 
     s2 := ld 224 _ (by omega) (by omega) I.s2
     W := I.W.stack (d := 256) (hsp.mono hD) (hF.mono fun a h => by unfold InR at *; bv_omega) hK
     H := I.H.frame hF (fun a ha => by
-      right; unfold InR at ha; rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega)
+      right; unfold InR at ha; rw [show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega)
       (fun a h1 h2 => .inr ⟨h1, h2⟩)
     F := I.F.trans (hF.mono fun a h => .inl (.inl (by unfold InR at *; bv_omega))) }
 
@@ -192,12 +192,12 @@ theorem TsSt.call {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {c e : Addr} {G
     {y g : Nat → BitVec 64} {ν : Mem} {os1 : OS} (I : TsSt x f μ os c e G D y g ν os1)
     (hsp : SpOk D (x 2)) (hD : 256 ≤ D) {y' g' : Nat → BitVec 64} {ν' : Mem} {os2 : OS}
     {S : Addr → Prop} (hc : Clobbers y y' callerSaved) (hfa : FKeep g g') (hF : Frame ν ν' S)
-    (hS : ∀ a, S a → InR (x 2 - BitVec.ofNat 64 D) (D - 32) a ∨ InR 0x4001e2e0#64 0x2c a ∨
-      InR 0x4001e320#64 0x12ba0 a)
+    (hS : ∀ a, S a → InR (x 2 - BitVec.ofNat 64 D) (D - 32) a ∨ InR &cur_line#64 0x2c a ∨
+      InR &errno#64 0x12ba0 a)
     (hK : KeepPerm ν ν') (hfs : os2.fs = os1.fs) (hfds : os2.fds = os1.fds) :
     TsSt x f μ os c e G D y' g' ν' os2 := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have ld : ∀ (o : Nat) (v : BitVec 64), 224 ≤ o → o + 8 ≤ 256 →
       ν.load (x 2 - 256#64 + BitVec.ofNat 64 o) 8 = some v →
       ν'.load (x 2 - 256#64 + BitVec.ofNat 64 o) 8 = some v := fun o v ho ho' h =>
@@ -215,11 +215,11 @@ theorem TsSt.call {x f : Nat → BitVec 64} {μ : Mem} {os : OS} {c e : Addr} {G
       unfold EngineSafe
       rcases hS a ha with h | h | h
       · right; right; right; left; unfold InR at *
-        rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega
+        rw [show stackLo = &__libc_stack#64 from rfl]; bv_omega
       · right; left; unfold InR at *; bv_omega
       · right; right; left; exact h) hfds
     H := I.H.frame hF (fun a ha => by
-      right; rw [show stackTop.toNat = 0x44030ec0 from rfl]
+      right; rw [show stackTop.toNat = &__libc_stack_top from rfl]
       rcases hS a ha with h | h | h <;> unfold InR at h <;> bv_omega)
       (fun a h1 h2 => .inr ⟨h1, h2⟩)
     F := I.F.trans (hF.mono fun a h => by
@@ -252,12 +252,12 @@ theorem RW.mapped {μ : Mem} {a b : Addr} {L m : Nat} (h : RW μ a L) (h1 : a.to
 
 /-- A load of `n` bytes of `.rodata`, given their value. -/
 theorem rodata_load {ν : Mem} (hs : textSegment.loaded ν) (j n : Nat) (hj : j + n ≤ 18560) (hn0 : 0 < n) (hn : n ≤ 8)
-    (hal : (0x4000e074 + j) % n = 0) (w : BitVec (8 * n))
+    (hal : (&_etext + j) % n = 0) (w : BitVec (8 * n))
     (hw : ∀ i < n, w.extractLsb' (8 * i) 8 = postText.getD (j + i) 0)
-    {a : Addr} (ha : a = 0x4000e074#64 + BitVec.ofNat 64 j) :
+    {a : Addr} (ha : a = &_etext#64 + BitVec.ofNat 64 j) :
     DataAddr a n ∧ ν.load a n = some w ∧ ν.readable a n := by
   subst ha
-  have hb : ∀ i < n, ν (0x4000e074#64 + BitVec.ofNat 64 j + BitVec.ofNat 64 i) =
+  have hb : ∀ i < n, ν (&_etext#64 + BitVec.ofNat 64 j + BitVec.ofNat 64 i) =
       some ⟨⟨true, false, true⟩, postText.getD (j + i) 0⟩ := fun i hi => by
     rw [ofNat_add_ofNat]; exact rodata_byte hs (j + i) (by omega)
   refine ⟨?_, load_of_bytes w fun i hi => ⟨_, hb i hi, (hw i hi).symm⟩, ?_, fun i hi => ⟨_, hb i hi, rfl⟩⟩
@@ -265,7 +265,7 @@ theorem rodata_load {ν : Mem} (hs : textSegment.loaded ν) (j n : Nat) (hj : j 
     have : j < 18560 := by omega
     constructor
     · have h1 : (BitVec.ofNat 64 n).toNat = n := by simp; omega
-      have h2 : (0x4000e074#64 + BitVec.ofNat 64 j).toNat = 0x4000e074 + j := by simp; omega
+      have h2 : (&_etext#64 + BitVec.ofNat 64 j).toNat = &_etext + j := by simp; omega
       apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_umod, h1, h2]; simpa using hal
     · right; constructor <;> bv_omega
   · simp; omega
@@ -316,16 +316,16 @@ theorem cstring_of_prefix {μ : Mem} {a : Addr} {L : Nat} (b : Nat → Byte)
     exact fun j hj h => hnz j hj h
 
 set_option maxHeartbeats 4000000 in
-/-- `to_string`'s common tail at `0x400086a0`: `return str_new(buf, strlen(buf))` (inlined). -/
+/-- `to_string`'s common tail at `&to_string+0x1d8`: `return str_new(buf, strlen(buf))` (inlined). -/
 theorem ts_tail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (hy9 : y 9 = x 2 - 256#64 + 64#64) (cs : List Byte) (hs : ν.cstring (y 9) cs) (hcs : cs.length < 64)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x400086a0#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x1d8#64, y, g, ν, os1⟩ := by
   obtain ⟨hy, hy2, hg, hra, hs0, hs1, hs2, hW, hH, hF, hfs, hfds⟩ := I
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hW.data
   unfold dataLo dataLen at hD'
   have y0 : y 0 = 0 := by rw [hy 0 (by decide)]; exact hx0
@@ -339,28 +339,28 @@ theorem ts_tail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
   wp_step; wp_step; wp_step
   have hA0 := hW.alloc
   apply malloc_spec n _ g ν os1 (by reg_simp; exact y0) (by reg_simp; exact y3) hW.data hW.text
-    (by unfold MallocSp; reg_simp; rw [hy2, show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) c e hA0
+    (by unfold MallocSp; reg_simp; rw [hy2, show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) c e hA0
   intro x2 ν2 c' e' hc hM
   have hsz : (x1 10 + 9#64).toNat = cs.length + 9 := by rw [hl1]; simp; omega
   reg_simp at hM; rw [hsz, hy2] at hM
   rw [clobbers_eq hc (by decide)]; simp only [callerSaved, List.foldl]
   pc_simp
   have hW2 : World ν2 os1 c' e' := hW.malloc (by
-    unfold MallocSp; rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]
+    unfold MallocSp; rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]
     bv_omega) hM
   wp_step; wp_step
   by_cases hq : x2 10 = 0
   · rw [if_pos hq]
     exact ts_oom n _ _ g ν2 os1 c' e' (by reg_simp; exact y0) (by reg_simp; exact y3) hW2
-      (by unfold SpOk; reg_simp; rw [hy2, show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega)
-      (by reg_simp; rw [hy2, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) (.inl rfl)
+      (by unfold SpOk; reg_simp; rw [hy2, show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega)
+      (by reg_simp; rw [hy2, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) (.inl rfl)
   rw [if_neg hq]
   have hB := hM.block.resolve_left hq
   have hBR := hB.rw
   have hBr := hB.range; have hBlo := hB.lo; have hBal := hB.al; have hBo := hB.out
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hBo
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hBo
   unfold DataRange at hBr
   wps hBR; wps hBR; wp_step; wps hBR
   wp_step; wp_step; wp_step; wp_step
@@ -371,7 +371,7 @@ theorem ts_tail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
     APost.of_malloc (hsp.mono (by omega)) (by omega) (by bv_omega) (Frame.refl _ _)
       (fun a h => h) hW.alloc hM hq
   have hout := hW.alloc.out; have hle := hW.alloc.le
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout
   have hF13 : Frame ν ν3 (fun a => mallocFoot (x 2 - 256#64) c e a ∨ InR (x2 10 - 16) (cs.length + 9 + 16) a) :=
     (hM.frame.mono fun _ h => .inl h).trans (hF23.mono fun _ h => .inr h)
   have hsrc : ∀ i < cs.length + 1, ¬ (mallocFoot (x 2 - 256#64) c e (y 9 + BitVec.ofNat 64 i) ∨
@@ -440,7 +440,7 @@ theorem ts_tail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
     · exact hF34'.load (by simp only [ν3]; mem_simp hBR; rfl) fun i hi h => by unfold InR at h; bv_omega
   have hH5 := hH4.mono_ty (k := .str cs) hty hStr
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   refine k _ g μ4 os1 c' e' _ cs ?_ hg hW4 hH5 (hle1.trans (Ghost.le_setTy _ hty)) ?_
     (hF.trans ((hA.frame_block hF24).mono fun a h => .inl ?_)) (fun i hi => ?_) hfs hfds
   · intro j hj
@@ -495,13 +495,13 @@ theorem interval_side {a : Addr} {n L H : Nat} (hLH : L < H) (hw : a.toNat + n �
 theorem NameOk.loc {ν : Mem} {os : OS} {c e : Addr} {G : Ghost} {p nm : Addr}
     (hW : World ν os c e) (hH : HeapOk ν c e G) (hn : NameOk ν G p nm) :
     ∃ s : List Byte, ν.cstring nm s ∧ DataRange nm (s.length + 1) ∧
-      (nm.toNat + s.length + 1 ≤ 0x40030270 ∨ 0x44030ec0 ≤ nm.toNat) := by
+      (nm.toNat + s.length + 1 ≤ &x ∨ &__libc_stack_top ≤ nm.toNat) := by
   obtain ⟨s, ⟨ho, hs⟩ | ⟨j, rfl, hj, hd, h0⟩⟩ := hn
   · refine ⟨s, hs, ?_⟩
     have hw := hs.1.1
     have hb : ∀ i < s.length + 1, HeapByte ν c e (nm + BitVec.ofNat 64 i) := fun i hi => hH.own _ _ (ho i hi)
-    have h1 := interval_side (L := 0x40000000) (H := 0x44030ec0) (by omega) hw (by omega) fun i hi => by
-      have := (hb i hi).2.2.2.1; rw [show stackTop.toNat = 0x44030ec0 from rfl] at this; exact this
+    have h1 := interval_side (L := &__ehdr_start) (H := &__libc_stack_top) (by omega) hw (by omega) fun i hi => by
+      have := (hb i hi).2.2.2.1; rw [show stackTop.toNat = &__libc_stack_top from rfl] at this; exact this
     have h2 := interval_side (L := 0x2000000) (H := 0x20C0000) (by omega) hw (by omega) fun i hi => by
       have := (hb i hi).2.1; unfold DataRange at this; omega
     have h3 := (hb s.length (by omega)).2.1; unfold DataRange at h3
@@ -511,7 +511,7 @@ theorem NameOk.loc {ν : Mem} {os : OS} {c e : Addr} {G : Ghost} {p nm : Addr}
     refine ⟨?_, by omega⟩
     unfold DataRange; omega
   · refine ⟨s, rodata_cstring hW.text j s hj hd h0, ?_⟩
-    have : (0x4000e074#64 + BitVec.ofNat 64 j).toNat = 0x4000e074 + j := by simp; omega
+    have : (&_etext#64 + BitVec.ofNat 64 j).toNat = &_etext + j := by simp; omega
     rw [this]; unfold DataRange; omega
 
 set_option maxHeartbeats 4000000 in
@@ -522,13 +522,13 @@ theorem ts_snprintf (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c 
     (hX9 : X 9 = x 2 - 256#64 + 64#64) (hX10 : X 10 = x 2 - 256#64 + 64#64) (hX11 : X 11 = 64#64)
     (j : Nat) (fs : List Byte) (hj : j + fs.length + 1 ≤ 18560)
     (hd : ∀ i < fs.length + 1, (fs ++ [0])[i]? = some (postText.getD (j + i) 0)) (h0 : 0 ∉ fs)
-    (hX12 : X 12 = 0x4000e074#64 + BitVec.ofNat 64 j) (m : Nat) (hm : m + 1 < 2 ^ 64)
+    (hX12 : X 12 = &_etext#64 + BitVec.ofNat 64 j) (m : Nat) (hm : m + 1 < 2 ^ 64)
     (hV : FmtA (callBuf X) ν (X 2) fs [X 13, X 14, X 15, X 16, X 17] m)
     (k : ∀ x' f' ν' os2 cs, TsSt x f μ os c e G D x' f' ν' os2 → x' 9 = x 2 - 256#64 + 64#64 →
       ν'.cstring (x 2 - 256#64 + 64#64) cs → cs.length < 64 → Wp n ⟨X 1 &&& ~~~1#64, x', f', ν', os2⟩) :
     Wp n ⟨snprintfAddr, X, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -538,8 +538,8 @@ theorem ts_snprintf (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c 
   have hr : DataRange (X 12) (fs.length + 1) := by unfold DataRange; right; rw [hX12]; simp; omega
   refine snprintf_spec n X g ν os1 fs m y0 I.W.data I.W.text ?_ ?_ ?_ ?_ ?_ hm
     (cstring_Bytes hst hr) ?_ (fun c hc h => h0 (h ▸ hc)) hV ?_
-  · rw [y2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · rw [y2]; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · rw [hX11]; decide
   · rw [hX10, hX11]; exact hD'.sub (by bv_omega) (by simp; bv_omega)
   · rw [hX10, hX11, y2]; unfold AboveSp; bv_omega
@@ -572,25 +572,25 @@ theorem ts_snprintf (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c 
   exact k x' f' μ' os' cs I2 x9 hcs (by omega)
 
 set_option maxHeartbeats 4000000 in
-/-- `to_string` of an int at `0x40008684`: `snprintf(buf, 64, "%d", v)`. -/
+/-- `to_string` of an int at `&to_string+0x1bc`: `snprintf(buf, 64, "%d", v)`. -/
 theorem ts_int (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008684#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x1bc#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
   have y0 : y 0 = 0 := by rw [I.hy 0 (by decide)]; exact hx0
   have hst := rodata_cstring (μ := ν) I.W.text 0xee4 [37, 100] (by decide) (by decide +kernel) (by decide)
-  rw [show 0x4000e074#64 + BitVec.ofNat 64 0xee4 = 0x4000ef58#64 from rfl] at hst
+  rw [show &_etext#64 + BitVec.ofNat 64 0xee4 = &"slli    %s, %s, %d"+0x10#64 from rfl] at hst
   iterate 7 wp_step
   refine snprintf_spec n _ g ν os1 [37, 100] 26 (by reg_simp; exact y0) I.W.data I.W.text ?_ ?_ ?_ ?_ ?_
     (by decide) ?_ ?_ (by decide) (fmtA_d _ _ _ _ (by simp)) ?_
-  · reg_simp; rw [y2]; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+  · reg_simp; rw [y2]; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; decide
   · reg_simp; rw [y2]; exact hD'.sub (by bv_omega) (by simp; bv_omega)
   · reg_simp; rw [y2]; unfold AboveSp; bv_omega
@@ -627,9 +627,9 @@ theorem ts_true (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x400086f8#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x230#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -662,9 +662,9 @@ theorem ts_false (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e :
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x4000879c#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x2d4#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -699,9 +699,9 @@ theorem ts_null (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x4000884c#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x384#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -734,9 +734,9 @@ theorem ts_zero (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008904#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x43c#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -767,17 +767,17 @@ theorem ts_undef (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e :
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x400088c4#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x3fc#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
   have y0 : y 0 = 0 := by rw [I.hy 0 (by decide)]; exact hx0
   obtain ⟨r1, r2, r3⟩ := rodata_load (ν := ν) I.W.text 348 8 (by omega) (by omega) (by omega) (by decide)
-    0x656e696665646e75#64 (by decide +kernel) (a := 0x4000e1d0#64) rfl
+    0x656e696665646e75#64 (by decide +kernel) (a := &"undefined"#64) rfl
   obtain ⟨q1, q2, q3⟩ := rodata_load (ν := ν) I.W.text 356 2 (by omega) (by omega) (by omega) (by decide)
-    0x0064#16 (by decide +kernel) (a := 0x4000e1d8#64) rfl
+    0x0064#16 (by decide +kernel) (a := &"undefined"+0x8#64) rfl
   wp_step; wp_step; wp_step
   rotate_left; · exact ⟨r1, ⟨_, r2⟩, r3⟩
   wp_step
@@ -814,11 +814,11 @@ theorem ts_strcpy (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e 
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (s : List Byte) (hs : ν.cstring (y 11) s) (hl : s.length < 64)
-    (hr1 : 0x4000e074 ≤ (y 11).toNat) (hr2 : (y 11).toNat + s.length + 1 ≤ 0x4000e074 + 18560)
+    (hr1 : &_etext ≤ (y 11).toNat) (hr2 : (y 11).toNat + s.length + 1 ≤ &_etext + 18560)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x4000891c#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x454#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := I.W.data
   unfold dataLo dataLen at hD'
   have y2 := I.y2
@@ -856,8 +856,8 @@ theorem ts_lit (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (k : TsK n x f μ os c e G D) (j : Nat) (s : List Byte)
     (hj : j + s.length + 1 ≤ 18560) (hl : s.length < 64)
     (hd : ∀ i < s.length + 1, (s ++ [0])[i]? = some (postText.getD (j + i) 0)) (h0 : 0 ∉ s)
-    (ha : y 11 = 0x4000e074#64 + BitVec.ofNat 64 j) :
-    Wp n ⟨0x4000891c#64, y, g, ν, os1⟩ := by
+    (ha : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
+    Wp n ⟨&to_string+0x454#64, y, g, ν, os1⟩ := by
   have hs := rodata_cstring I.W.text j s hj hd h0
   rw [← ha] at hs
   refine ts_strcpy n x f μ os c e G D hx0 hgp hsp hD y g ν os1 I s hs hl ?_ ?_ k
@@ -868,7 +868,7 @@ theorem ts_nan (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008914#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x44c#64, y, g, ν, os1⟩ := by
   wp_step; wp_step
   refine ts_lit n x f μ os c e G D hx0 hgp hsp hD _ g ν os1 ?_ k 0xb2c [78, 97, 78]
     (by decide) (by decide) (by decide +kernel) (by decide) (by reg_simp; rfl)
@@ -878,7 +878,7 @@ theorem ts_inf (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x400088b8#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x3f0#64, y, g, ν, os1⟩ := by
   wp_step; wp_step; wp_step
   refine ts_lit n x f μ os c e G D hx0 hgp hsp hD _ g ν os1 ?_ k 0xb44
     [73, 110, 102, 105, 110, 105, 116, 121]
@@ -889,7 +889,7 @@ theorem ts_ninf (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : 
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 384 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008bc4#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x6fc#64, y, g, ν, os1⟩ := by
   wp_step; wp_step; wp_step
   refine ts_lit n x f μ os c e G D hx0 hgp hsp hD _ g ν os1 ?_ k 0xb34
     [45, 73, 110, 102, 105, 110, 105, 116, 121]
@@ -901,14 +901,14 @@ theorem FmtA.lits' {s : Sink} {μ : Mem} {sp : Addr} {args : List (BitVec 64)} (
   simpa using FmtA.lits_app (t := []) l h (FmtA.nil args)
 
 set_option maxHeartbeats 4000000 in
-/-- `to_string` of a function at `0x400088e4`. -/
+/-- `to_string` of a function at `&to_string+0x41c`. -/
 theorem ts_fn (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (hk : G.ty (y 8) = some .fn) (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x400088e4#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x41c#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have y2 := I.y2
   have y0 : y 0 = 0 := by rw [I.hy 0 (by decide)]; exact hx0
   have ho : FnAt ν G (y 8) := I.H.obj _ _ hk
@@ -940,14 +940,14 @@ theorem ts_fn (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Ad
   exact ts_tail n x f μ os c e G D hx0 hgp hsp (by omega) x' f' ν' os2 I' h9 cs' (h9 ▸ hs') hl' k
 
 set_option maxHeartbeats 4000000 in
-/-- `to_string` of a native at `0x40008870`. -/
+/-- `to_string` of a native at `&to_string+0x3a8`. -/
 theorem ts_nat (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : SpOk D (x 2)) (hD : 1584 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (hk : G.ty (y 8) = some .nat) (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x40008870#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x3a8#64, y, g, ν, os1⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have y2 := I.y2
   have y0 : y 0 = 0 := by rw [I.hy 0 (by decide)]; exact hx0
   have ho : NatAt ν G (y 8) := I.H.obj _ _ hk
@@ -978,15 +978,15 @@ theorem ts_nat (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : A
   wp_step
   exact ts_tail n x f μ os c e G D hx0 hgp hsp (by omega) x' f' ν' os2 I' h9 cs' (h9 ▸ hs') hl' k
 
-/-- `to_string` of a string at `0x400086dc`: return it. -/
+/-- `to_string` of a string at `&to_string+0x214`: return it. -/
 theorem ts_str (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (c e : Addr) (G : Ghost) (D : Nat)
     (hsp : SpOk D (x 2)) (hD : 256 ≤ D)
     (y g : Nat → BitVec 64) (ν : Mem) (os1 : OS) (I : TsSt x f μ os c e G D y g ν os1)
     (cs : List Byte) (hk : G.ty (y 8) = some (.str cs)) (k : TsK n x f μ os c e G D) :
-    Wp n ⟨0x400086dc#64, y, g, ν, os1⟩ := by
+    Wp n ⟨&to_string+0x214#64, y, g, ν, os1⟩ := by
   obtain ⟨hy, hy2, hg, hra, hs0, hs1, hs2, hW, hH, hF, hfs, hfds⟩ := I
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hW.data
   unfold dataLo dataLen at hD'
   rw [← hy2] at hra hs0 hs1 hs2

@@ -27,8 +27,8 @@ theorem pi_adv2344 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
       tokW (x 10 + 32#64) -∗ tokAt (x 10 + 80#64) src bs t2 -∗ 
       (∀ w g', ⌜Clobbers v w (1 :: callerSaved) ∧ FKeep g g' ∧ True⌝ -∗ piLo x n -∗
         tokW (x 2 - 192) -∗ rtWorld -∗ cpVarsF fa -∗ cTk (x 10) src bs -∗
-        WP (AExpr.run ⟨0x400023b8#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40002344#64, v, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&parse_prec_inner+0x2a4#64, w, g'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&parse_prec_inner+0x230#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2, h8⟩ := R
   have hv0 : v 0 = 0 := (hR 0 (by decide)).trans hx0
   have hv3 : v 3 = gpAddr := (hR 3 (by decide)).trans hgp
@@ -71,7 +71,7 @@ theorem pi_adv2344 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have u10 : u 10 = x 2 - 192 := by rw [← hu]; sl_simp; exact h2
   have u11 : u 11 = x 10 := by rw [← hu]; sl_simp; exact h8
   have u8 : u 8 = x 10 := by rw [← hu]; sl_simp; exact h8
-  have u1 : u 1 = 0x40002380#64 := by rw [← hu]; sl_simp
+  have u1 : u 1 = &parse_prec_inner+0x26c#64 := by rw [← hu]; sl_simp
   have uA : Clobbers v u (1 :: callerSaved) := by rw [← hu]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
   ihave ⟨Hlo, Hs⟩ := (pi_carve 192 (by omega) hsl).1 $$ Hlo
   iapply lex_spec (x := u) (f := g) u0 u3 (by rw [u2]; bv_omega) (by rw [u2]; bv_omega)
@@ -90,10 +90,10 @@ theorem pi_adv2344 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have e0 : x' 0 = 0 := by rw [hc' 0 (by decide), u0]
   have eA : Clobbers v x' (1 :: callerSaved) :=
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
-  rw [show (1073750912#64 &&& 18446744073709551614#64 : BitVec 64) = 0x40002380#64 by decide]
+  rw [show (1073750912#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x26c#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   sl_step Hc with T1
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc with T2
@@ -151,8 +151,8 @@ theorem pi_adv2744 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
       tokW (x 10 + 32#64) -∗ tokAt (x 10 + 80#64) src bs t2 -∗ 
       (∀ w g', ⌜Clobbers v w (1 :: callerSaved) ∧ FKeep g g' ∧ True⌝ -∗ piLo x n -∗
         tokW (x 2 - 192) -∗ rtWorld -∗ cpVarsF fa -∗ cTk (x 10) src bs -∗
-        WP (AExpr.run ⟨0x400027b8#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40002744#64, v, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&parse_prec_inner+0x6a4#64, w, g'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&parse_prec_inner+0x630#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2, h8⟩ := R
   have hv0 : v 0 = 0 := (hR 0 (by decide)).trans hx0
   have hv3 : v 3 = gpAddr := (hR 3 (by decide)).trans hgp
@@ -195,7 +195,7 @@ theorem pi_adv2744 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have u10 : u 10 = x 2 - 192 := by rw [← hu]; sl_simp; exact h2
   have u11 : u 11 = x 10 := by rw [← hu]; sl_simp; exact h8
   have u8 : u 8 = x 10 := by rw [← hu]; sl_simp; exact h8
-  have u1 : u 1 = 0x40002780#64 := by rw [← hu]; sl_simp
+  have u1 : u 1 = &parse_prec_inner+0x66c#64 := by rw [← hu]; sl_simp
   have uA : Clobbers v u (1 :: callerSaved) := by rw [← hu]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
   ihave ⟨Hlo, Hs⟩ := (pi_carve 192 (by omega) hsl).1 $$ Hlo
   iapply lex_spec (x := u) (f := g) u0 u3 (by rw [u2]; bv_omega) (by rw [u2]; bv_omega)
@@ -214,10 +214,10 @@ theorem pi_adv2744 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have e0 : x' 0 = 0 := by rw [hc' 0 (by decide), u0]
   have eA : Clobbers v x' (1 :: callerSaved) :=
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
-  rw [show (1073751936#64 &&& 18446744073709551614#64 : BitVec 64) = 0x40002780#64 by decide]
+  rw [show (1073751936#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x66c#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   sl_step Hc with T5
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc with T1
@@ -275,8 +275,8 @@ theorem pi_adv287c {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
       tokW (x 10 + 32#64) -∗ tokAt (x 10 + 80#64) src bs t2 -∗ 
       (∀ w g', ⌜Clobbers v w (1 :: callerSaved) ∧ FKeep g g' ∧ w 10 = x 10⌝ -∗ piLo x n -∗
         tokW (x 2 - 192) -∗ rtWorld -∗ cpVarsF fa -∗ cTk (x 10) src bs -∗
-        WP (AExpr.run ⟨0x400028f4#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000287c#64, v, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&parse_prec_inner+0x7e0#64, w, g'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&parse_prec_inner+0x768#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2, h8⟩ := R
   have hv0 : v 0 = 0 := (hR 0 (by decide)).trans hx0
   have hv3 : v 3 = gpAddr := (hR 3 (by decide)).trans hgp
@@ -319,7 +319,7 @@ theorem pi_adv287c {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have u10 : u 10 = x 2 - 192 := by rw [← hu]; sl_simp; exact h2
   have u11 : u 11 = x 10 := by rw [← hu]; sl_simp; exact h8
   have u8 : u 8 = x 10 := by rw [← hu]; sl_simp; exact h8
-  have u1 : u 1 = 0x400028b8#64 := by rw [← hu]; sl_simp
+  have u1 : u 1 = &parse_prec_inner+0x7a4#64 := by rw [← hu]; sl_simp
   have uA : Clobbers v u (1 :: callerSaved) := by rw [← hu]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
   ihave ⟨Hlo, Hs⟩ := (pi_carve 192 (by omega) hsl).1 $$ Hlo
   iapply lex_spec (x := u) (f := g) u0 u3 (by rw [u2]; bv_omega) (by rw [u2]; bv_omega)
@@ -338,10 +338,10 @@ theorem pi_adv287c {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have e0 : x' 0 = 0 := by rw [hc' 0 (by decide), u0]
   have eA : Clobbers v x' (1 :: callerSaved) :=
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
-  rw [show (1073752248#64 &&& 18446744073709551614#64 : BitVec 64) = 0x400028b8#64 by decide]
+  rw [show (1073752248#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x7a4#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   sl_step Hc with T1
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc with T2
@@ -400,10 +400,10 @@ theorem pi_adv2988 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
       sv (x 2 - 136) b56 -∗ rtWorld -∗ cpVarsF fa -∗ lxAt (x 10) src bs o ln -∗
       tokW (x 10 + 32#64) -∗ tokAt (x 10 + 80#64) src bs t2 -∗ 
       (∀ w g', ⌜Clobbers v w (1 :: 21 :: callerSaved) ∧ FKeep g g' ∧ w 10 = x 10 ∧ w 11 = b56 ∧ w 12 = v 9 ∧ w 13 = 0 ∧
-        w 21 = 0x4000f000#64⌝ -∗ piLo x n -∗
+        w 21 = &"%sw"#64⌝ -∗ piLo x n -∗
         tokW (x 2 - 192) -∗ sv (x 2 - 136) b56 -∗ rtWorld -∗ cpVarsF fa -∗ cTk (x 10) src bs -∗
-        WP (AExpr.run ⟨0x40002a10#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40002988#64, v, g⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&parse_prec_inner+0x8fc#64, w, g'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&parse_prec_inner+0x874#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2, h8⟩ := R
   have hv0 : v 0 = 0 := (hR 0 (by decide)).trans hx0
   have hv3 : v 3 = gpAddr := (hR 3 (by decide)).trans hgp
@@ -446,7 +446,7 @@ theorem pi_adv2988 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have u10 : u 10 = x 2 - 192 := by rw [← hu]; sl_simp; exact h2
   have u11 : u 11 = x 10 := by rw [← hu]; sl_simp; exact h8
   have u8 : u 8 = x 10 := by rw [← hu]; sl_simp; exact h8
-  have u1 : u 1 = 0x400029c4#64 := by rw [← hu]; sl_simp
+  have u1 : u 1 = &parse_prec_inner+0x8b0#64 := by rw [← hu]; sl_simp
   have uA : Clobbers v u (1 :: callerSaved) := by rw [← hu]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
   ihave ⟨Hlo, Hs⟩ := (pi_carve 192 (by omega) hsl).1 $$ Hlo
   iapply lex_spec (x := u) (f := g) u0 u3 (by rw [u2]; bv_omega) (by rw [u2]; bv_omega)
@@ -465,10 +465,10 @@ theorem pi_adv2988 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have e0 : x' 0 = 0 := by rw [hc' 0 (by decide), u0]
   have eA : Clobbers v x' (1 :: callerSaved) :=
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
-  rw [show (1073752516#64 &&& 18446744073709551614#64 : BitVec 64) = 0x400029c4#64 by decide]
+  rw [show (1073752516#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x8b0#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN 0x4001e2e8#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN 0x4001e2e0#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   sl_step Hc with T2
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc with T3
@@ -513,7 +513,7 @@ theorem pi_adv2988 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have x1 : w 11 = b56 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
   have x2 : w 12 = v 9 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
   have x3 : w 13 = 0 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
-  have x4 : w 21 = 0x4000f000#64 := by rw [← hw]; sl_simp
+  have x4 : w 21 = &"%sw"#64 := by rw [← hw]; sl_simp
   iapply K $$ %w %f' %⟨hA, hf', x0, x1, x2, x3, x4⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] S56 HW [Hfa Hl]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply (pi_carve 192 (by omega) hsl).2; iframe Hlo

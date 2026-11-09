@@ -56,7 +56,7 @@ def PPI : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm :
   □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
   slots (x 2 - BitVec.ofNat 64 (8 * ppW n)) (ppW n) -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
   pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-  WP (AExpr.run ⟨0x40002114#64, x, f⟩) {{ Φ }})
+  WP (AExpr.run ⟨&parse_prec_inner#64, x, f⟩) {{ Φ }})
 
 instance : Persistent (PPI (G := G) (HG := HG)) := by unfold PPI; infer_instance
 
@@ -267,7 +267,7 @@ set_option maxHeartbeats 16000000 in
 theorem pp_ret {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i : Nat} (R : PPR x v) (hF : FB f g)
     (hok : ExprOk e e' opn (lvW kd)) (hlv : LvOk (v 18) e' kd i) :
     ⊢ textCode -∗ ppBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls -∗
-      WP (AExpr.run ⟨0x400017c8#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&primary_postfix+0xb0#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2, h8⟩ := R
   iintro #Hc ⟨Hlo, ⟨H6, H1, H2, S88, H4, S72, S64, S56, S48, S40, S32, S24, S16, S8⟩, HW, HG, HV, HN, K⟩ HP
   sl_step Hc with S8
@@ -309,11 +309,11 @@ theorem pp_ret {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i : Nat} (R
 set_option maxHeartbeats 4000000 in
 /-- `syntax_error(s)` from the body, with the literal `s` at offset `j` of the read-only data. -/
 theorem pp_se_lit {v g : Nat → BitVec 64} (j : Nat) (sm : List Byte) (h2 : v 2 = x 2 - 160)
-    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = 0x4000e074#64 + BitVec.ofNat 64 j)
+    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 j)
     (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ sm)
     (h37 : 37 ∉ sm) (hs : sm.length < 2 ^ 64) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ ppLo x n -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x400004e8#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&syntax_error#64, v, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   iintro #HC #HΦ HV Hlo HW
   ihave ⟨-, Hs⟩ := (pp_carve 180 (by omega) hsl).1 $$ Hlo
@@ -324,10 +324,10 @@ theorem pp_se_lit {v g : Nat → BitVec 64} (j : Nat) (sm : List Byte) (h2 : v 2
 set_option maxHeartbeats 4000000 in
 /-- `syntax_error("unexpected '%.*s'", len, start)` from the body. -/
 theorem pp_se_un {v g : Nat → BitVec 64} {off : Nat} (h2 : v 2 = x 2 - 160)
-    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = 0x4000e074#64 + BitVec.ofNat 64 444)
+    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 444)
     (h12 : v 12 = src + BitVec.ofNat 64 off) (hoff : off ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ cpVarsF fa -∗ ppLo x n -∗
-      rtWorld -∗ WP (AExpr.run ⟨0x400004e8#64, v, g⟩) {{ Φ }} := by
+      rtWorld -∗ WP (AExpr.run ⟨&syntax_error#64, v, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   iintro #HC #HΦ #Hb HV Hlo HW
   ihave #HR := cCtx_rt $$ HC
@@ -354,13 +354,13 @@ set_option maxHeartbeats 4000000 in
 /-- `syntax_error("expected '%s' but got '%.*s'", sm, len, start)` from the body, with the
 literal `sm` at offset `j`. -/
 theorem pp_se_ex {v g : Nat → BitVec 64} {off : Nat} (j : Nat) (sm : List Byte) (h2 : v 2 = x 2 - 160)
-    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = 0x4000e074#64 + BitVec.ofNat 64 260)
-    (h11 : v 11 = 0x4000e074#64 + BitVec.ofNat 64 j)
+    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 260)
+    (h11 : v 11 = &_etext#64 + BitVec.ofNat 64 j)
     (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ sm)
     (hsm : sm.length < 2 ^ 32)
     (h13 : v 13 = src + BitVec.ofNat 64 off) (hoff : off ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ cpVarsF fa -∗ ppLo x n -∗
-      rtWorld -∗ WP (AExpr.run ⟨0x400004e8#64, v, g⟩) {{ Φ }} := by
+      rtWorld -∗ WP (AExpr.run ⟨&syntax_error#64, v, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   iintro #HC #HΦ #Hb HV Hlo HW
   ihave #HR := cCtx_rt $$ HC

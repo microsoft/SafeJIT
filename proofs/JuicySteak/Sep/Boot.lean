@@ -20,7 +20,7 @@ variable [G : JuicyGS]
 
 /-! ## `.bss` -/
 
-abbrev zBase : Addr := 0x4001e2e0#64
+abbrev zBase : Addr := &cur_line#64
 /-- The zero bytes of `.bss` up to `stackTop - 8`. -/
 abbrev zLen : Nat := 0x4012bd8
 
@@ -64,10 +64,10 @@ theorem bnAt_zero {a : Addr} (h : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) :
 omit G in
 theorem stk_addr (m : Nat) (h : m ≤ 0x3e80000) :
     (stackTop - 16 - 112 - BitVec.ofNat 64 m : Addr) = zBase + BitVec.ofNat 64 (0x4012be0 - 128 - m) := by
-  rw [show (stackTop - 16 - 112 : Addr) = 0x44030e40#64 from rfl]
+  rw [show (stackTop - 16 - 112 : Addr) = &bss+0x4012b10#64 from rfl]
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  show (2 ^ 64 - m % 2 ^ 64 + 0x44030e40) % 2 ^ 64 = (0x4001e2e0 + (0x4012be0 - 128 - m) % 2 ^ 64) % 2 ^ 64
+  show (2 ^ 64 - m % 2 ^ 64 + &bss+0x4012b10) % 2 ^ 64 = (&cur_line + (0x4012be0 - 128 - m) % 2 ^ 64) % 2 ^ 64
   omega
 
 omit G in
@@ -86,11 +86,11 @@ theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
   have hz : zLen = 0x4012bd8 := rfl
   iintro H
   ihave H := carve0 $$ H
-  ihave ⟨Hl, H⟩ := zcarve 0 0 4 4 0x4001e2e0#64 (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hfn, H⟩ := zcarve _ 0x8 8 0x10 0x4001e2e8#64 (by decide) (by omega) rfl (by omega) $$ H
+  ihave ⟨Hl, H⟩ := zcarve 0 0 4 4 &cur_line#64 (by decide) (by omega) rfl (by omega) $$ H
+  ihave ⟨Hfn, H⟩ := zcarve _ 0x8 8 0x10 &cur_filename#64 (by decide) (by omega) rfl (by omega) $$ H
   ihave ⟨Hcd, H⟩ := zcarve _ 0x10 4 0x14 cdA (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hve, H⟩ := zcarve _ 0x18 8 0x20 0x4001e2f8#64 (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hvs, H⟩ := zcarve _ 0x20 8 0x28 0x4001e300#64 (by decide) (by omega) rfl (by omega) $$ H
+  ihave ⟨Hve, H⟩ := zcarve _ 0x18 8 0x20 &vm_stack_end#64 (by decide) (by omega) rfl (by omega) $$ H
+  ihave ⟨Hvs, H⟩ := zcarve _ 0x20 8 0x28 &vm_stack#64 (by decide) (by omega) rfl (by omega) $$ H
   ihave ⟨Hgc, H⟩ := zcarve _ 0x28 4 0x2c gCount (by decide) (by omega) rfl (by omega) $$ H
   ihave ⟨Hnj, H⟩ := zcarve _ 0x2c 4 0x30 njA (by decide) (by omega) rfl (by omega) $$ H
   ihave ⟨Hen, H⟩ := zcarve _ 0x30 8 0x38 endAddr (by decide) (by omega) rfl (by omega) $$ H
@@ -226,7 +226,7 @@ theorem dataInit_eq : dataInit = dataBytes ++ List.replicate zLen 0 := rfl
 /-- The cells the proof starts out owning: the text segment, the data segment below
 `stackTop - 8` and the kernel's stack. -/
 def bootCells (μ₀ : Mem) (lo hi : Addr) : List (Addr × Cell) :=
-  cellsOf 0x40000000#64 rxPerm textSegment.data ++ cellsOf dBase rwPerm dataInit ++
+  cellsOf &__ehdr_start#64 rxPerm textSegment.data ++ cellsOf dBase rwPerm dataInit ++
     cellsOf lo rwPerm (memBytes μ₀ lo (hi.toNat - lo.toNat))
 
 omit G in
@@ -240,7 +240,7 @@ theorem getD_app_zeros (l : List Byte) (n i : Nat) : (l ++ List.replicate n 0).g
 
 omit G in
 theorem store_skip {μ : Mem} {x : Addr} {n : Nat} {w : BitVec (8 * n)}
-    (h : x.toNat < 0x44030eb8 ∨ 0x44030ec0 ≤ x.toNat) (hn : n = 8) :
+    (h : x.toNat < &bss+0x4012b88 ∨ &__libc_stack_top ≤ x.toNat) (hn : n = 8) :
     μ.store (stackTop - 8) n w x = μ x := by
   subst hn
   have : ¬ (x - (stackTop - 8)).toNat < 8 := by simp only [stackTop]; bv_omega
@@ -259,15 +259,15 @@ theorem boot_ok {μ₀ : Mem} {sp lo hi : Addr} {argv : List (List Byte)} {w : B
   rcases hm with (hm | hm) | hm
   · obtain ⟨i, hi, rfl, rfl⟩ := mem_cellsOf hm
     rw [textData_length] at hi
-    have hx : (0x40000000#64 + BitVec.ofNat 64 i).toNat = 0x40000000 + i :=
-      toNat_add_ofNat (by show 0x40000000 + i < 2 ^ 64; omega)
+    have hx : (&__ehdr_start#64 + BitVec.ofNat 64 i).toNat = &__ehdr_start + i :=
+      toNat_add_ofNat (by show &__ehdr_start + i < 2 ^ 64; omega)
     have e := ht i hi
     rw [store_skip (by omega) rfl]
     exact ⟨e, user _ e (by omega)⟩
   · obtain ⟨i, hi, rfl, rfl⟩ := mem_cellsOf hm
     rw [dataInit_length] at hi
-    have hx : (dBase + BitVec.ofNat 64 i).toNat = 0x40013000 + i :=
-      toNat_add_ofNat (by show 0x40013000 + i < 2 ^ 64; omega)
+    have hx : (dBase + BitVec.ofNat 64 i).toNat = &op_names + i :=
+      toNat_add_ofNat (by show &op_names + i < 2 ^ 64; omega)
     have e : μ₀ (dBase + BitVec.ofNat 64 i) = some ⟨rwPerm, dataBytes.getD i 0⟩ :=
       hd i (by show i < 0x401dec0; omega)
     rw [store_skip (by omega) rfl, e, dataInit_eq, getD_app_zeros]
@@ -292,9 +292,9 @@ theorem sepSafe_ofList {r : ARegs} {os : OS} {l : List (Addr × Cell)} (hd : NoD
 theorem boot_nodup {μ₀ : Mem} {lo hi : Addr} (h37 : 2 ^ 37 ≤ lo.toNat) (h38 : hi.toNat ≤ 2 ^ 38) :
     NoDupKeys (bootCells μ₀ lo hi) := by
   unfold NoDupKeys bootCells
-  have e1 : (0x40000000#64 : Addr).toNat = 0x40000000 := rfl
-  have e2 : dBase.toNat = 0x40013000 := rfl
-  have ht : (0x40000000#64 : Addr).toNat + textSegment.data.length ≤ 2 ^ 64 := by
+  have e1 : (&__ehdr_start#64 : Addr).toNat = &__ehdr_start := rfl
+  have e2 : dBase.toNat = &op_names := rfl
+  have ht : (&__ehdr_start#64 : Addr).toNat + textSegment.data.length ≤ 2 ^ 64 := by
     rw [textData_length, e1]; omega
   have hd : dBase.toNat + dataInit.length ≤ 2 ^ 64 := by rw [dataInit_length, e2]; omega
   refine cellsOf_nodup_append (cellsOf_nodup_append (cellsOf_nodup _ _ _ ht) hd ?_)
@@ -317,15 +317,15 @@ variable [HG : HeapGS]
 def NoDbg (argv : List (List Byte)) : Prop := ∀ a ∈ argv.drop 1, ¬ Dbg a
 
 theorem boot_main {x f : Nat → BitVec 64} {os : OS} {args : List (Addr × List Byte)} (hCP : ⊢ CP)
-    (h1 : OutFd os 1) (h2 : OutFd os 2) (hx0 : x 0 = 0) (hra : x 1 = 0x4000e048#64)
+    (h1 : OutFd os 1) (h2 : OutFd os 2) (hx0 : x 0 = 0) (hra : x 1 = &__libc_start_main+0x10#64)
     (hsp : x 2 = stackTop - 16) (hgp : x 3 = gpAddr)
     (h10 : x 10 = BitVec.signExtend 64 ((BitVec.ofNat 64 args.length).extractLsb' 0 32))
     (hav : (x 11).toNat % 8 = 0) (hab : (x 11).toNat + 8 * (args.length + 1) < 2 ^ 64)
     (hlen : args.length < 2 ^ 31) (hnd : ∀ a ∈ args.drop 1, ¬ Dbg a.2) :
-    ⊢ bytesQ 0x40000000#64 .discard rxPerm textSegment.data -∗ bytesAt dBase rwPerm dataBytes -∗
+    ⊢ bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data -∗ bytesAt dBase rwPerm dataBytes -∗
       bytesAt zBase rwPerm (List.replicate zLen 0) -∗ □ argvAt (x 11) args -∗
       (HG.γh ↪●MAP (∅ : MemF Kind)) -∗ osIs os -∗
-      WP (AExpr.run ⟨0x4000017c#64, x, f⟩) {{ _v, iprop(True) }} := by
+      WP (AExpr.run ⟨&main#64, x, f⟩) {{ _v, iprop(True) }} := by
   have hm := mtW_le
   iintro #Ht Hd Hz #HA Hh Hos
   ihave ⟨#Hc, #Hr⟩ := text_ro $$ Ht

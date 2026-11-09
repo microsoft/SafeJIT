@@ -133,7 +133,7 @@ include hx0 hgp hsp hsl
 set_option maxHeartbeats 4000000 in
 /-- The comparison's dispatch on the operator: a boolean from the sign of `a5`. -/
 theorem bo_ctail {y g : Nat → BitVec 64} {pc : Addr} (hy : BO x y) (hg : FKeep f g)
-    (hpc : pc = 0x40009478#64 ∨ pc = 0x400094a0#64) :
+    (hpc : pc = &rt_binop+0x8c#64 ∨ pc = &rt_binop+0xb4#64) :
     ⊢ □ textCode -∗ boM x f nj Φ isBoolV -∗ WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #Hc Hm
   have hy2 := hy.2
@@ -147,7 +147,7 @@ set_option maxHeartbeats 16000000 in
 theorem bo_cnum {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ isBoolV -∗
-      WP (AExpr.run ⟨0x40009444#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_binop+0x58#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨HU, ⟨%w1, H1⟩, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2
@@ -180,7 +180,7 @@ set_option maxHeartbeats 16000000 in
 theorem bo_cmp {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11) (h11 : y 11 = x 11) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ isBoolV -∗
-      WP (AExpr.run ⟨0x40009434#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_binop+0x48#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb Hm
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2

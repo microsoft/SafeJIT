@@ -96,7 +96,7 @@ theorem put_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {j b : Addr} {ws
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (ws.length + 1)) -∗
         bytesAt b rwPerm (codeBytes (ws ++ [(y 9).setWidth 32]) ++ rest.drop 4) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005128#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&put+0x28#64, y, f⟩) {{ Φ }} := by
   iintro #Hc S0 S1 S2 S3 Hlen Hb K
   ihave ⟨⟨%v, Hv⟩, Hb⟩ := code_ext ws rest b hr $$ Hb
   sl_step Hc
@@ -187,7 +187,7 @@ theorem put_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       ptsN (x 10 + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (x 10 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ws.length) -∗
       ptsN (x 10 + 20#64) (.own 1) rwPerm 4 lc -∗ oldBlk b (codeBytes ws ++ rest) -∗
-      putK x f os ws Φ -∗ WP (AExpr.run ⟨0x4000515c#64, y, f⟩) {{ Φ }} := by
+      putK x f os ws Φ -∗ WP (AExpr.run ⟨&put+0x5c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs S0 S1 S2 S3 Hos HS He HA Hbp Hlen Hcap Hold K
   sl_step Hc with Hcap
   all_goals try (rw [hy8]; bv_omega)
@@ -200,7 +200,7 @@ theorem put_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   · subst hv; sl_simp; rw [hy10]; iexact Hold
   iintro %y' %hcy - Hm HA Hs Hos HS He
   have ey : ∀ k, k ∉ callerSaved → y' k = v k := hcy
-  have hra : v 1 &&& 18446744073709551614#64 = 0x40005164#64 := by subst hv; sl_simp
+  have hra : v 1 &&& 18446744073709551614#64 = &put+0x64#64 := by subst hv; sl_simp
   have hsz : xmSize (v 11) = 4 * nc := by
     subst hv; sl_simp; rw [hy11]; simp only [xmSize]
     rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; try omega
@@ -263,7 +263,7 @@ theorem put_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true)
     (hj : (x 10).toNat % 8 = 0) (hl : ws.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 192) 24 -∗ osIs os -∗ stdStreams os -∗ errno -∗
-      allocInv -∗ jBuf (x 10) ws -∗ putK x f os ws Φ -∗ WP (AExpr.run ⟨0x40005100#64, x, f⟩) {{ Φ }} := by
+      allocInv -∗ jBuf (x 10) ws -∗ putK x f os ws Φ -∗ WP (AExpr.run ⟨&put#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs Hos HS He HA HJ K
   unfold jBuf; icases HJ with ⟨%b, %cap, %rest, %hinv, Hbp, Hlen, Hcap, Hold⟩
   ihave ⟨Hs, H4⟩ := (slots_split (a := x 2 - 192) (b := x 2 - 32) 20 4 (by bv_omega)).1 $$ Hs

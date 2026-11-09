@@ -40,7 +40,7 @@ theorem gb_dpatch {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i
         (exec (patchTo at_ (exec (deoptIf 4 r 0) i s).2.buf.length) i (exec (deoptIf 4 r 0) i s).2).2).2 Φ -∗
-      WP (AExpr.run ⟨0x40006418#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x590#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_regs y1 hy1
@@ -94,7 +94,7 @@ theorem gb_mod {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       gbK x f os fp dq (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i
         (exec (patchTo ((modS i s).buf.length - 1) (exec (deoptIf 4 10 0) i (modS i s)).2.buf.length) i
           (exec (deoptIf 4 10 0) i (modS i s)).2).2).2 Φ -∗
-      WP (AExpr.run ⟨0x400063cc#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x544#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   have dl := deoptIf_len 0 11 0 i s
   have hm : (modS i s).buf.length = (exec (deoptIf 0 11 0) i s).2.buf.length + 2 ∧
@@ -177,7 +177,7 @@ theorem gb_mul {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
         (exec (patchTo ((mulS i s).buf.length - 1)
             (exec (deoptIf 4 5 0) i (exec (put 0xb562b3#32) i (mulS i s)).2).2.buf.length) i
           (exec (deoptIf 4 5 0) i (exec (put 0xb562b3#32) i (mulS i s)).2).2).2).2 Φ -∗
-      WP (AExpr.run ⟨0x400064c0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x638#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   have dl := deoptIf_len 1 12 13 i (exec (put 0x6069b#32) i (exec (put 0x2b50633#32) i s).2).2
   have hm : (mulS i s).buf.length ≤ s.buf.length + 4 ∧ 0 < (mulS i s).buf.length ∧
@@ -282,7 +282,7 @@ theorem gb_put_ovf {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i
         (exec (deoptIf 1 12 13) i (exec (put w) i s).2).2).2 Φ -∗
-      WP (AExpr.run ⟨0x40006210#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x388#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   sl_step Hc
   sl_step Hc
@@ -323,7 +323,7 @@ theorem gb_div {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       gbK x f os fp dq (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i
         (exec (deoptIf 1 12 13) i (exec (put 0x6069b#32) i
           (exec (put 0x2b54633#32) i (divP i s)).2).2).2).2 Φ -∗
-      WP (AExpr.run ⟨0x40006430#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_binop+0x5a8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hnl HW Fr K
   have d1 := deoptIf_len 0 11 0 i s
   have d2 := deoptIf_len 1 12 0 i (exec (put 0x2b56633#32) i (exec (deoptIf 0 11 0) i s).2).2

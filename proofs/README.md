@@ -179,6 +179,15 @@ before it is used.
    - `stepOK_text`: one cycle at a non-`ecall` text word is safe, and its effect is
      `Instr.Sem`;
    - `atEcall_text`.
+
+   `tools/elf2syms.py ../juicy` generates `JuicySteak/Symbols.lean` from the ELF symbol
+   table and the anonymous `.rodata` strings. Proofs write addresses symbolically:
+   `&calloc#64`, `&fmod+0xdc`, `&"(null)"#64`, `&«end»#64` (keyword names use `«»`). The
+   macro expands to the same numeral (`BitVec.ofNat w n` with `#w`) and rejects unknown
+   names and offsets past the symbol's size. After a relink, regenerate this file and the
+   names keep resolving, though function-internal offsets can still shift.
+   `--rewrite FILE...` turns raw `0x4…` literals into this form. Anonymous jump tables stay
+   section-relative (`&rodata+0x1b40`), and lemma names like `pA_be68` still mention addresses.
 4. **Instruction-level program logic** (in progress): a step-indexed CPS logic, used in
    place of Iris.
    - `Proc/Logic.lean`: `SafeN n σ` (safe for `n` steps), with `safeN_step`, `safeN_later`

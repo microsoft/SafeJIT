@@ -56,7 +56,7 @@ theorem strategy_bin {x f : Nat → BitVec 64} {Φ : Byte → IP} {pc : Nat} {o 
       ((x 10 + BitVec.ofNat 64 pc) ↦ₘ{dq1} ⟨rwPerm, o⟩ -∗ (x 11 + BitVec.ofNat 64 pc) ↦ₘ{dq2} ⟨rwPerm, b⟩ -∗
         ∀ x', ⌜Clobbers x x' callerSaved ∧ x' 10 = stratBV o b⌝ -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005524#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strategy#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Ho Hb K
   sl_step Hc
   sl_step Hc with Hb
@@ -81,7 +81,7 @@ theorem strategy_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {i : JIn} {pc
       ((x 10 + BitVec.ofNat 64 pc) ↦ₘ{dq1} ⟨rwPerm, o⟩ -∗ (x 11 + BitVec.ofNat 64 pc) ↦ₘ{dq2} ⟨rwPerm, b⟩ -∗
         ∀ x', ⌜Clobbers x x' callerSaved ∧ x' 10 = BitVec.ofNat 64 (strategy i pc)⌝ -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005524#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strategy#64, x, f⟩) {{ Φ }} := by
   rw [strategy_bv i pc o b ho hb]; exact strategy_bin hx0 h12
 end
 

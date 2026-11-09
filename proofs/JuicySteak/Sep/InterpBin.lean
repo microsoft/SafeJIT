@@ -100,7 +100,7 @@ theorem bin_st {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
     {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x40004900#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x2ac#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH #Hr Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -164,7 +164,7 @@ theorem bin_fb1 {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x40004f08#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x8b4#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH #Hr Hs
   have hb' := hb
   obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h13⟩ := hb'
@@ -194,7 +194,7 @@ theorem bin_box {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x40004f40#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x8ec#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   ihave ⟨#HC, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -213,7 +213,7 @@ theorem bin_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
     (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x40004f64#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x910#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h13⟩, h11, h12⟩ := hb'
@@ -283,7 +283,7 @@ theorem bin_gen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x400048dc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x288#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h13⟩, h11, h12⟩ := hb'
@@ -348,7 +348,7 @@ theorem bin_clsb {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
     (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x400048b0#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x25c#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   ihave ⟨#HC, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -356,24 +356,24 @@ theorem bin_clsb {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   repeat' (first | bin_go bin_gen | sl_step Hc | sl_cases hc)
 
 def binTbl : Nat → BitVec 32
-  | 0 => 0x40004f58#32
-  | 1 => 0x40004f30#32
-  | 2 => 0x40004fb0#32
-  | 3 => 0x40004f98#32
-  | 4 => 0x40004f90#32
-  | 5 => 0x40004f88#32
-  | 6 => 0x40004ffc#32
-  | 7 => 0x40004ff4#32
-  | 8 => 0x40004fec#32
-  | 9 => 0x40004fdc#32
-  | 10 => 0x40005018#32
-  | 11 => 0x40005004#32
-  | 12 => 0x4000502c#32
-  | 13 => 0x40004fc8#32
-  | 14 => 0x40004ef0#32
-  | 15 => 0x40004f1c#32
-  | 16 => 0x40004ef0#32
-  | 17 => 0x40004f1c#32
+  | 0 => &vm_call+0x904#32
+  | 1 => &vm_call+0x8dc#32
+  | 2 => &vm_call+0x95c#32
+  | 3 => &vm_call+0x944#32
+  | 4 => &vm_call+0x93c#32
+  | 5 => &vm_call+0x934#32
+  | 6 => &vm_call+0x9a8#32
+  | 7 => &vm_call+0x9a0#32
+  | 8 => &vm_call+0x998#32
+  | 9 => &vm_call+0x988#32
+  | 10 => &vm_call+0x9c4#32
+  | 11 => &vm_call+0x9b0#32
+  | 12 => &vm_call+0x9d8#32
+  | 13 => &vm_call+0x974#32
+  | 14 => &vm_call+0x89c#32
+  | 15 => &vm_call+0x8c8#32
+  | 16 => &vm_call+0x89c#32
+  | 17 => &vm_call+0x8c8#32
   | _ => 0#32
 
 omit G HG in
@@ -406,7 +406,7 @@ theorem bin_int {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hg : FKeep f g) (h15 : y 15 = BitVec.ofNat 64 (fi.fc.byte pc)) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x40004e50#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x7fc#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   ihave ⟨#HC, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -418,8 +418,8 @@ theorem bin_int {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   · rw [hk8] at h15
     repeat' (first | bin_fin | sl_step Hc | bin_cs)
   have hk9 : fi.fc.byte pc - 9 < 18 := by omega
-  ihave ⟨Ht, -⟩ := tbl_rd binTbl 18 _ hk9 (0x4000e074#64 + BitVec.ofNat 64 6908)
-    (0x4000fb70#64 + BitVec.ofNat 64 (4 * (fi.fc.byte pc - 9))) (by bv_omega) $$ HT
+  ihave ⟨Ht, -⟩ := tbl_rd binTbl 18 _ hk9 (&_etext#64 + BitVec.ofNat 64 6908)
+    (&rodata+0x1af8#64 + BitVec.ofNat 64 (4 * (fi.fc.byte pc - 9))) (by bv_omega) $$ HT
   generalize fi.fc.byte pc = k at h15 hop hk8 hk9 ⊢
   have hk : k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 ∨ k = 17 ∨ k = 18 ∨ k = 19 ∨ k = 20 ∨ k = 21 ∨ k = 22 ∨ k = 23 ∨ k = 24 ∨ k = 25 ∨ k = 26 := by omega
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -442,7 +442,7 @@ theorem bin_cls {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (h11 : y 11 = va) (h12 : y 12 = vb) (h15 : y 15 = BitVec.ofNat 64 (fi.fc.byte pc)) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨0x4000485c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x208#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   ihave ⟨#HC, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -466,7 +466,7 @@ theorem op_bin {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
     (hg : FKeep f g) (hop : 8 ≤ fi.fc.byte pc ∧ fi.fc.byte pc ≤ 26)
     (h15 : y 15 = BitVec.ofNat 64 (fi.fc.byte pc)) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨0x40004854#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call+0x200#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩

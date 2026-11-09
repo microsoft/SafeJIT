@@ -86,7 +86,7 @@ theorem gi_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 320) 40 -∗ osIs os -∗ stdStreams os -∗ errno -∗
         allocInv -∗ jBuf (x 10) (ws ++ [encI 0 r 0 r 0x1b]) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000586c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&guard_int+0x30#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ H34 F0 H2 F1 F2 F3 Hos HS He HA HJ K
   sl_step Hc
   sl_step Hc
@@ -153,7 +153,7 @@ theorem gi_refine {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
         allocInv -∗ jBuf (x 10) (ws ++ [encI 0 r 0 r 0x1b]) -∗
         jTypes (x 10) (refineTy st ss lt k AT_INT).1 ss (refineTy st ss lt k AT_INT).2 -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40005908#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&guard_int+0xcc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ H34 F0 G0 G1 F1 F2 F3 Hos HS He HA HJ HT K
   have hy0 : y 0 = 0 := by
     rw [hy 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
@@ -262,7 +262,7 @@ theorem gi_deopt {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       ptsN (x 2 - 24) (.own 1) rwPerm 8 (x 9) -∗ ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗
       ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
       jCore (x 10) s -∗ jKs x f os 40 (giRes r k s) Φ -∗
-      WP (AExpr.run ⟨0x400058c0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&guard_int+0x84#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ H34 F0 G0 G1 F1 F2 F3 Hos HS He HA HC K
   have hx0 : x 0 = 0 := by
     rw [← hy 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hy0
@@ -320,7 +320,7 @@ theorem gi_deopt {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     have zy : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 19 → z j = y j := by
       intro j hj a1 a19; subst hz; simp [updX, a1, a19, show j ≠ 10 from fun h => hj (by subst h; decide),
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have z1 : z 1 = 0x400058e4#64 := by subst hz; simp [updX]
+    have z1 : z 1 = &guard_int+0xa8#64 := by subst hz; simp [updX]
     have z2 : z 2 = x 2 - 48 := by rw [zy 2 (by decide) (by decide) (by decide), hy2]
     have z8 : z 8 = x 10 := by rw [zy 8 (by decide) (by decide) (by decide), hy8]
     have z9 : z 9 = BitVec.ofNat 64 r := by rw [zy 9 (by decide) (by decide) (by decide), hy9]
@@ -339,7 +339,7 @@ theorem gi_deopt {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [z10]; iexact HJ
     iintro %x3 %hc3 Hp Hos HS He HA HJ
-    rw [z1, show (0x400058e4#64 &&& 18446744073709551614#64) = 0x400058e4#64 from rfl]
+    rw [z1, show (&guard_int+0xa8#64 &&& 18446744073709551614#64) = &guard_int+0xa8#64 from rfl]
     have u8 : x3 8 = x 10 := by rw [hc3 8 (by decide), z8]
     have u19 : x3 19 = BitVec.ofNat 64 s.guards.length := by rw [hc3 19 (by decide), z19]
     rw [z10] at *
@@ -404,7 +404,7 @@ def GuardIntSpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte �
   r < 32 → x 11 = BitVec.ofNat 64 r → x 12 = BitVec.ofNat 64 k → k < s.stype.length → s.buf.length + 3 < 2 ^ 28 →
   ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * 40)) 40 -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗
-    jK x f os 40 (guardInt r k) i s Φ -∗ WP (AExpr.run ⟨0x4000583c#64, x, f⟩) {{ Φ }}
+    jK x f os 40 (guardInt r k) i s Φ -∗ WP (AExpr.run ⟨&guard_int#64, x, f⟩) {{ Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem guard_int_bin : GuardIntSpec := by
@@ -457,7 +457,7 @@ theorem guard_int_bin : GuardIntSpec := by
     have ey : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → j ≠ 18 → j ≠ 20 → y j = x j := by
       intro j hj a1 a2 a8 a9 a18 a20; subst hy; simp [updX, a1, a2, a8, a9, a18, a20,
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have y1 : y 1 = 0x400058c0#64 := by subst hy; simp [updX]
+    have y1 : y 1 = &guard_int+0x84#64 := by subst hy; simp [updX]
     have y2 : y 2 = x 2 - 48 := by subst hy; sl_simp <;> bv_omega
     have y8 : y 8 = x 10 := by subst hy; simp [updX]
     have y9 : y 9 = BitVec.ofNat 64 r := by subst hy; simp [updX, h11]
@@ -480,7 +480,7 @@ theorem guard_int_bin : GuardIntSpec := by
     · rw [y2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [y10]; iexact HJ
     iintro %x3 %hc3 Hp Hos HS He HA HJ
-    rw [y1, show (0x400058c0#64 &&& 18446744073709551614#64) = 0x400058c0#64 from rfl]
+    rw [y1, show (&guard_int+0x84#64 &&& 18446744073709551614#64) = &guard_int+0x84#64 from rfl]
     have ux : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → j ≠ 18 → j ≠ 20 → x3 j = x j :=
       fun j hj a1 a2 a8 a9 a18 a20 => by rw [hc3 j hj, ey j hj a1 a2 a8 a9 a18 a20]
     ihave G1 := ptsN_mv (show x 2 - 40 + 8 = x 2 - 32 by bv_omega) $$ G1

@@ -10,7 +10,7 @@ terminate the output. -/
 /-- A buffer sink at `o` writing at most `cap - 1` bytes of `buf`. -/
 def bufSink (o buf cap : Addr) : Sink := ⟨o, 0, buf, cap, cap.toNat - 1⟩
 
-def snprintfAddr : Addr := 0x4000c4b0#64
+def snprintfAddr : Addr := &snprintf#64
 
 /-- What `snprintf` may write: its frame and those below, the buffer, `fmt_e`'s statics. -/
 def snFoot (sp buf : Addr) (cap : Nat) (a : Addr) : Prop :=
@@ -52,7 +52,7 @@ theorem snprintf_spec' (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     (k : SnKE n x f μ os m (EObA fs [x 13, x 14, x 15, x 16, x 17])) :
     Wp n ⟨snprintfAddr, x, f, μ, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hD; unfold dataLo dataLen at hD'
   have hW1 := hW.1.lt
   unfold snprintfAddr
@@ -71,7 +71,7 @@ theorem snprintf_spec' (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
   have l2 : μ1.load (x 2 + 18446744073709551488#64 + 64#64) 8 = some (x 8) := by simp only [μ1]; mem_simp hD'
   have l3 : μ1.load (x 2 + 18446744073709551488#64 + 56#64) 8 = some (x 9) := by simp only [μ1]; mem_simp hD'
   have hT := rdTo_reo (s := callBuf x) (o' := x 2 - 112#64) hF1s hK1 hSB (sp' := x 2 - 128#64)
-    (by bv_omega) (by show 0x40030ec0 ≤ (x 2 - 112#64).toNat; bv_omega) (by bv_omega)
+    (by bv_omega) (by show &__libc_stack ≤ (x 2 - 112#64).toNat; bv_omega) (by bv_omega)
   have e1 : x 2 + 18446744073709551488#64 = x 2 - 128#64 := by bv_omega
   have e2 : x 2 - 128#64 + 16#64 = x 2 - 112#64 := by bv_omega
   have e3 : x 2 - 128#64 + 88#64 = x 2 - 40#64 := by bv_omega
@@ -108,8 +108,8 @@ theorem snprintf_spec' (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
   refine fmt_spec' n _ f μ1 os (bufSink (x 2 - 112#64) (x 10) (x 11)) [] fs m
     { x0 := by reg_eq hx0
       D := hD1
-      sp := by reg_simp; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+      sp := by reg_simp; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
       ok := by
         reg_simp; rw [e1]
         refine ⟨by simp only [bufSink]; bv_omega, by unfold AboveSp; simp only [bufSink]; bv_omega,
@@ -291,7 +291,7 @@ theorem fmtA_prec_e (s : Sink) (μ : Mem) (sp : Addr) (args : List (BitVec 64)) 
 
 /-! ## `sprintf` -/
 
-def sprintfAddr : Addr := 0x4000c54c#64
+def sprintfAddr : Addr := &sprintf#64
 
 /-- `sprintf`'s sink: unbounded (`cap = -1`), writing at most `m` bytes. -/
 def spSink (o buf : Addr) (m : Nat) : Sink := ⟨o, 0, buf, 0xffffffffffffffff#64, m⟩
@@ -319,7 +319,7 @@ theorem sprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (f
     (k : SpK n x f μ os m) :
     Wp n ⟨sprintfAddr, x, f, μ, os⟩ := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hD; unfold dataLo dataLen at hD'
   have hW1 := hW.1.lt
   unfold sprintfAddr
@@ -338,7 +338,7 @@ theorem sprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (f
   have l2 : μ1.load (x 2 + 18446744073709551488#64 + 64#64) 8 = some (x 8) := by simp only [μ1]; mem_simp hD'
   have l3 : μ1.load (x 2 + 18446744073709551488#64 + 56#64) 8 = some (x 9) := by simp only [μ1]; mem_simp hD'
   have hT := rdTo_reo (s := callSp x m) (o' := x 2 - 112#64) hF1s hK1 hSB (sp' := x 2 - 128#64)
-    (by bv_omega) (by show 0x40030ec0 ≤ (x 2 - 112#64).toNat; bv_omega) (by bv_omega)
+    (by bv_omega) (by show &__libc_stack ≤ (x 2 - 112#64).toNat; bv_omega) (by bv_omega)
   have e1 : x 2 + 18446744073709551488#64 = x 2 - 128#64 := by bv_omega
   have e2 : x 2 - 128#64 + 16#64 = x 2 - 112#64 := by bv_omega
   have e3 : x 2 - 128#64 + 80#64 = x 2 - 48#64 := by bv_omega
@@ -355,8 +355,8 @@ theorem sprintf_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (f
   refine fmt_spec n _ f μ1 os (spSink (x 2 - 112#64) (x 10) m) [] fs m
     { x0 := by reg_eq hx0
       D := hD1
-      sp := by reg_simp; unfold SpOk; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+      sp := by reg_simp; unfold SpOk; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
       ok := by
         reg_simp; rw [e1]
         refine ⟨by simp only [spSink]; bv_omega, by unfold AboveSp; simp only [spSink]; bv_omega,

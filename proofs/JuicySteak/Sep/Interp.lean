@@ -14,11 +14,11 @@ variable [G : JuicyGS]
 variable [HG : HeapGS]
 
 /-- `call_depth`. -/
-abbrev cdA : Addr := 0x4001e2f0#64
+abbrev cdA : Addr := &call_depth#64
 /-- `vm_stack_end`. -/
-abbrev vmEndA : Addr := 0x4001e2f8#64
+abbrev vmEndA : Addr := &vm_stack_end#64
 /-- `opt`. -/
-abbrev optA : Addr := 0x40013150#64
+abbrev optA : Addr := &opt#64
 
 /-- Valid values on the VM stack. -/
 def vstk : Addr → List (BitVec 64) → IP
@@ -71,7 +71,7 @@ def VC : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (nj d n : Nat) (Φ : Byte
   □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ □ valOk (x 10) -∗ vstk (x 11) vs -∗ slots (x 11 + BitVec.ofNat 64 (8 * vs.length)) n -∗
   slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
   vcK x f nj d (vs.length + n) Φ -∗
-  WP (AExpr.run ⟨0x40004654#64, x, f⟩) {{ Φ }})
+  WP (AExpr.run ⟨&vm_call#64, x, f⟩) {{ Φ }})
 
 instance : Persistent (VC (G := G) (HG := HG)) := by unfold VC; infer_instance
 
@@ -103,12 +103,12 @@ def JH : IP := iprop(
     (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ jitOk p fi (x' 10) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * jcW)) jcW -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
-    WP (AExpr.run ⟨0x400066c4#64, x, f⟩) {{ Φ }}) ∗
+    WP (AExpr.run ⟨&jit_compile#64, x, f⟩) {{ Φ }}) ∗
   (□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (p : Addr) (fi : FnInfo) (pc : Nat),
     ⌜x 0 = 0 ∧ x 11 = BitVec.ofNat 64 pc ∧ pc < fi.fc.len⌝ -∗ jitCode p fi (x 10) -∗
     (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ (⌜x' 10 = 0⌝ ∨ jitEntry p fi (x 10) pc) -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-    WP (AExpr.run ⟨0x40007f84#64, x, f⟩) {{ Φ }}) ∗
+    WP (AExpr.run ⟨&jit_has_entry#64, x, f⟩) {{ Φ }}) ∗
   (□ ∀ (x f : Nat → BitVec 64) (nj d : Nat) (Φ : Byte → IP) (pm : Perm) (E : Addr) (ob : List Byte)
       (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : List (BitVec 64)) (n : Nat),
     ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * (jeW + vcW nj (d + 1)) ≤ (x 2).toNat ∧
@@ -129,7 +129,7 @@ def JH : IP := iprop(
         (⌜x' 10 = 1⌝ ∗ ∃ pc' ls' st' n', ⌜pc' < fi.fc.len ∧ ls'.length + st'.length + n' =
           ls.length + st.length + n⌝ ∗ frameAt (x 11) p fi a pc' ls' st' n')) -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
-    WP (AExpr.run ⟨0x40007fa0#64, x, f⟩) {{ Φ }}))
+    WP (AExpr.run ⟨&jit_enter#64, x, f⟩) {{ Φ }}))
 
 instance : Persistent (JH (G := G) (HG := HG)) := by unfold JH; infer_instance
 

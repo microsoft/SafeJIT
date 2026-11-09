@@ -142,13 +142,13 @@ theorem kE_le {v : BitVec 64} {c : Byte} (hv : v = c.setWidth 64)
 theorem tbl_ld {ν : Mem} (hs : textSegment.loaded ν) {v : BitVec 64} {c : Byte} (hv : v = c.setWidth 64)
     {off : Nat} (hal : off % 4 = 0) (hoff : off + 208 ≤ 18560) {T : Byte → BitVec 32}
     (hT : ∀ k < 52, roW (off + 4 * k) = T (BitVec.ofNat 8 (k + 69))) {B : BitVec 64}
-    (hB : B = 0x4000e074#64 + BitVec.ofNat 64 off)
+    (hB : B = &_etext#64 + BitVec.ofNat 64 off)
     (h : ¬ 51#64 < BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (v + 18446744073709551547#64)) &&& 255#64) :
     let a := (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (v + 18446744073709551547#64)) &&& 255#64) <<< 2#6 + B
     DataAddr a 4 ∧ ν.load a 4 = some (T c) ∧ ν.readable a 4 := by
   obtain ⟨h1, h2, h3⟩ := kE_le hv h
   intro a
-  have ha : a = 0x4000e074#64 + BitVec.ofNat 64 (off + 4 * ((c.toNat + 187) % 256)) := by
+  have ha : a = &_etext#64 + BitVec.ofNat 64 (off + 4 * ((c.toNat + 187) % 256)) := by
     simp only [a]; rw [h1, hB]; apply BitVec.eq_of_toNat_eq
     simp [BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
   have := rodata_w4 hs (off + 4 * ((c.toNat + 187) % 256)) (by omega) (by omega) ha
@@ -178,15 +178,15 @@ set_option hygiene false in
 macro "jr_fin" T:ident hX:ident aX:term:max hI:ident aI:term:max : tactic => `(tactic| (
   have hz : LdRegs y y (x 11) j := ⟨fun _ _ => rfl, rfl, H.y25⟩
   by_cases e1 : c = 69 ∨ c = 101
-  · replace h14 : y 14 = 0x4000c28c#64 := by rw [h14]; rcases e1 with e | e <;> rw [e] <;> decide
+  · replace h14 : y 14 = &__fmt+0x4f4#64 := by rw [h14]; rcases e1 with e | e <;> rw [e] <;> decide
     wp_step; try simp only [h14, BitVec.reduceAnd]
     exact pB_c28c n f C H (by rw [hc]; rcases e1 with e | e <;> simp [e]) _ hz (by rw [h13, hc]) (fun v => hN _ (FAg.upd f v))
   by_cases e2 : c = 99
-  · replace h14 : y 14 = 0x4000c390#64 := by rw [h14, e2]; decide
+  · replace h14 : y 14 = &__fmt+0x5f8#64 := by rw [h14, e2]; decide
     wp_step; try simp only [h14, BitVec.reduceAnd]
     exact pB_c390 n f C H (by rw [hc, e2]) _ hz (hN f fun _ _ => rfl)
   by_cases e3 : c = 115
-  · replace h14 : y 14 = 0x4000c324#64 := by rw [h14, e3]; decide
+  · replace h14 : y 14 = &__fmt+0x58c#64 := by rw [h14, e3]; decide
     wp_step; try simp only [h14, BitVec.reduceAnd]
     exact pB_c324 n f C H (by rw [hc, e3]) _ hz (hN f fun _ _ => rfl)
   by_cases e4 : c = 88 ∨ c = 117 ∨ c = 120
@@ -197,7 +197,7 @@ macro "jr_fin" T:ident hX:ident aX:term:max hI:ident aI:term:max : tactic => `(t
   · replace h14 : y 14 = $aI := by rw [h14, e5]; decide
     wp_step; try simp only [h14, BitVec.reduceAnd]
     exact $hI n f C H (by simp [Dir.isInt, hc, e5]) _ hz (hN f fun _ _ => rfl)
-  · replace h14 : y 14 = 0x4000c060#64 := by
+  · replace h14 : y 14 = &__fmt+0x2c8#64 := by
       rw [h14]; simp only [$T:ident, if_neg e1, if_neg e2, if_neg e3, if_neg e4, if_neg e5]; decide
     wp_step; try simp only [h14, BitVec.reduceAnd]
     simp only [not_or] at e1 e4
@@ -209,24 +209,24 @@ theorem pD_bf80 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) {c : Byte} (hc : (parseDir (fs.drop (i + 1))).conv = c)
     (hd : c ≠ 100) (h37 : c ≠ 37) (h14 : y 14 = BitVec.signExtend 64 (tgt0 c))
     (h13 : y 13 = c.setWidth 64) (hN : DK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000bf80#64, y, f, ν, os⟩ := by
-  jr_fin tgt0 pB_c144 0x4000c144#64 pB_c3e8 0x4000c3e8#64
+    Wp n ⟨&__fmt+0x1e8#64, y, f, ν, os⟩ := by
+  jr_fin tgt0 pB_c144 &__fmt+0x3ac#64 pB_c3e8 &__fmt+0x650#64
 
 set_option maxHeartbeats 8000000 in
 theorem pD_c04c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) {c : Byte} (hc : (parseDir (fs.drop (i + 1))).conv = c)
     (hd : c ≠ 100) (h37 : c ≠ 37) (h14 : y 14 = BitVec.signExtend 64 (tgtH c))
     (h13 : y 13 = c.setWidth 64) (hN : DK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c04c#64, y, f, ν, os⟩ := by
-  jr_fin tgtH pB_c26c 0x4000c26c#64 pB_c2c0 0x4000c2c0#64
+    Wp n ⟨&__fmt+0x2b4#64, y, f, ν, os⟩ := by
+  jr_fin tgtH pB_c26c &__fmt+0x4d4#64 pB_c2c0 &__fmt+0x528#64
 
 set_option maxHeartbeats 8000000 in
 theorem pD_c0f0 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) {c : Byte} (hc : (parseDir (fs.drop (i + 1))).conv = c)
     (hd : c ≠ 100) (h37 : c ≠ 37) (h14 : y 14 = BitVec.signExtend 64 (tgtL c))
     (h13 : y 13 = c.setWidth 64) (hN : DK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c0f0#64, y, f, ν, os⟩ := by
-  jr_fin tgtL pB_c2b0 0x4000c2b0#64 pB_c184 0x4000c184#64
+    Wp n ⟨&__fmt+0x358#64, y, f, ν, os⟩ := by
+  jr_fin tgtL pB_c2b0 &__fmt+0x518#64 pB_c184 &__fmt+0x3ec#64
 
 theorem PPre.ph {q : Nat} (P : PPre x s μ os0 fs acc m y ν os i out q) {z : Nat → BitVec 64}
     (hc : Clobbers y z pTmp) {j : Nat} (h25 : z 25 = x 11 + BitVec.ofNat 64 j) (h8 : z 8 = y 8) (hij : i < j)
@@ -257,7 +257,7 @@ theorem pD_end (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {q : Nat}
     (P : PPre x s μ os0 fs acc m y ν os i out q) {z : Nat → BitVec 64} (hc : Clobbers y z pTmp) {j : Nat}
     (h25 : z 25 = x 11 + BitVec.ofNat 64 j) (h8 : z 8 = y 8) (hl : (plen (fs.drop q)).2 = fs.drop j)
     (hj : fs.length ≤ j) (hj' : j ≤ fs.length) (hN : DK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c060#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x2c8#64, z, f, ν, os⟩ := by
   obtain ⟨e1, e2⟩ := pd_end' P.rest hl hj
   have := P.lt; have := P.hq
   refine pB_c060 n f C (P.ph hc h25 h8 (by omega) hj' (by rw [e2]; simp; omega)) ?_ (by rw [e1]; decide)
@@ -269,7 +269,7 @@ set_option maxHeartbeats 8000000 in
 theorem pD_bf54 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) {c : Byte} (hc : (parseDir (fs.drop (i + 1))).conv = c)
     (h13 : y 13 = c.setWidth 64) (hd : c ≠ 100) (hN : DK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000bf54#64, y, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x1bc#64, y, f, ν, os⟩ := by
   have hy0 := H.A.L.y0
   have hs := H.A.L.text
   wp_step; wp_step
@@ -293,7 +293,7 @@ set_option maxHeartbeats 8000000 in
 theorem pD_c020 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) {c : Byte} (hc : (parseDir (fs.drop (i + 1))).conv = c)
     (h13 : y 13 = c.setWidth 64) (hd : c ≠ 100) (hN : DK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c020#64, y, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x288#64, y, f, ν, os⟩ := by
   have hy0 := H.A.L.y0
   have hs := H.A.L.text
   wp_step; wp_step
@@ -317,7 +317,7 @@ set_option maxHeartbeats 8000000 in
 theorem pD_c0c4 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) {c : Byte} (hc : (parseDir (fs.drop (i + 1))).conv = c)
     (h13 : y 13 = c.setWidth 64) (hd : c ≠ 100) (hN : DK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c0c4#64, y, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x32c#64, y, f, ν, os⟩ := by
   have hy0 := H.A.L.y0
   have hs := H.A.L.text
   wp_step; wp_step
@@ -341,7 +341,7 @@ set_option maxHeartbeats 8000000 in
 theorem pD_c1bc (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {q : Nat}
     (P : PPre x s μ os0 fs acc m y ν os i out q) {z : Nat → BitVec 64} (hz : Clobbers y z pTmp)
     (z0 : z 0 = 0) (z25 : z 25 = x 11 + BitVec.ofNat 64 q) (z8 : z 8 = y 8) (hc0 : fs.getD q 0 = 122)
-    (hN : DK n f x s μ os0 fs acc m i) : Wp n ⟨0x4000c1bc#64, z, f, ν, os⟩ := by
+    (hN : DK n f x s μ os0 fs acc m i) : Wp n ⟨&__fmt+0x424#64, z, f, ν, os⟩ := by
   have hq0 : q < fs.length := getD_pos (by rw [hc0]; decide)
   have hl := plen_step hq0
   rw [hc0, if_neg (by decide), if_neg (by decide), if_pos rfl] at hl
@@ -368,7 +368,7 @@ set_option maxHeartbeats 16000000 in
 theorem pD_c004 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {q : Nat}
     (P : PPre x s μ os0 fs acc m y ν os i out q) {z : Nat → BitVec 64} (hz : Clobbers y z pTmp)
     (z0 : z 0 = 0) (z25 : z 25 = x 11 + BitVec.ofNat 64 q) (z8 : z 8 = y 8) (z12 : z 12 = 104#64)
-    (hc0 : fs.getD q 0 = 104) (hN : DK n f x s μ os0 fs acc m i) : Wp n ⟨0x4000c004#64, z, f, ν, os⟩ := by
+    (hc0 : fs.getD q 0 = 104) (hN : DK n f x s μ os0 fs acc m i) : Wp n ⟨&__fmt+0x26c#64, z, f, ν, os⟩ := by
   have hq0 : q < fs.length := getD_pos (by rw [hc0]; decide)
   have hl := plen_step hq0
   rw [hc0, if_pos rfl] at hl
@@ -421,7 +421,7 @@ set_option maxHeartbeats 16000000 in
 theorem pD_c050 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {q : Nat}
     (P : PPre x s μ os0 fs acc m y ν os i out q) {z : Nat → BitVec 64} (hz : Clobbers y z pTmp)
     (z0 : z 0 = 0) (z25 : z 25 = x 11 + BitVec.ofNat 64 q) (z8 : z 8 = y 8) (z12 : z 12 = 108#64)
-    (hc0 : fs.getD q 0 = 108) (hN : DK n f x s μ os0 fs acc m i) : Wp n ⟨0x4000c050#64, z, f, ν, os⟩ := by
+    (hc0 : fs.getD q 0 = 108) (hN : DK n f x s μ os0 fs acc m i) : Wp n ⟨&__fmt+0x2b8#64, z, f, ν, os⟩ := by
   have hq0 : q < fs.length := getD_pos (by rw [hc0]; decide)
   have hl := plen_step hq0
   rw [hc0, if_neg (by decide), if_pos rfl] at hl
@@ -473,7 +473,7 @@ set_option maxHeartbeats 16000000 in
 /-- `bf24`: the length modifier and the conversion. -/
 theorem pD_bf24 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {q : Nat}
     (P : PPre x s μ os0 fs acc m y ν os i out q) (hN : DK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000bf24#64, y, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x18c#64, y, f, ν, os⟩ := by
   have hy0 := P.A.L.y0
   have h13 := P.y13
   have h25 := P.y25

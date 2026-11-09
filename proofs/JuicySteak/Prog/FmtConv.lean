@@ -30,7 +30,7 @@ theorem PLoop.post (C : PCtx x s μ fs) (L : PLoop x s μ os0 fs acc m y ν os i
     (heo : EOb μ (fs.drop i) (y 18) → (101#8 : Byte) ∈ acc ++ out ++ e ∨ EOb μ (fs.drop j) ap') :
     PLoop x s μ os0 fs acc m x' ν' os' j (out ++ e) := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hOl := L.so.1.1.1.lt
   have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hj, L.F.trans (hF.mono fun a h => ?_), L.K.trans hK, ht,
@@ -82,7 +82,7 @@ theorem eo_pass {E P Q R : Prop} {c : Byte} (hc : c ≠ 101) (heo : E → (c = 1
 /-- The loop continuation after a directive at `i`. -/
 def HK (n : Nat) (f x : Nat → BitVec 64) (s : Sink) (μ : Mem) (os0 : OS) (fs acc : List Byte) (m i : Nat) : Prop :=
   ∀ j (y' : Nat → BitVec 64) ν' os' out', i < j → PLoop x s μ os0 fs acc m y' ν' os' j out' →
-    Wp n ⟨0x4000be2c#64, y', f, ν', os'⟩
+    Wp n ⟨&__fmt+0x94#64, y', f, ν', os'⟩
 
 /-- At a handler: the directive `%…` at `i` ends at `j`, its spec is stored; `s9 = fmt + j`,
 `s0` points at the value slot. -/
@@ -131,9 +131,9 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c060 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (ha : (parseDir (fs.drop (i + 1))).hasArg = false)
     (hc : (parseDir (fs.drop (i + 1))).conv ≠ 37) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c060#64, y, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x2c8#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have L := H.A.L
   have hy0 := L.y0; have hy2 := L.y2; have hy9 := L.y9; have hy23 := L.y23; have hy25 := H.y25
   have hy8 := H.y8
@@ -157,7 +157,7 @@ theorem pB_c060 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   refine out_spec' n _ f ν os (by reg_simp; exact hy0) hD' L.text ?_ s (C.ok.mono ?_) (acc ++ out) L.so
     (by reg_simp; exact hy9) ((fs.drop i).take (j - i)) ?_ ?_ ?_ ?_ ?_
   · reg_simp; rw [hy2]; unfold SpOk psp
-    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; rw [hy2]; unfold psp; bv_omega
   · reg_simp; rw [hy25, hy23, hlen]; bv_omega
   · reg_simp; rw [hy23]
@@ -253,7 +253,7 @@ theorem sink_put_file {ν ν2 : Mem} {os os2 : OS} {s : Sink} {sp : Addr} {acc :
     KeepPerm ν2 (ν2.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64)) ∧
     (textSegment.loaded ν2 → textSegment.loaded (ν2.store (s.o + 24#64) 8 (BitVec.ofNat 64 acc.length + 1#64))) := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   obtain ⟨hfp, -, hout⟩ := h.1.2.2.1 h0
   have hfp' := hfp; unfold FilePtr at hfp'
   have hO := h.1.1
@@ -283,9 +283,9 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c23c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hc : (parseDir (fs.drop (i + 1))).conv = 37)
     (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c23c#64, y, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x4a4#64, y, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have L := H.A.L
   have hy0 := L.y0; have hy2 := L.y2; have hy9 := L.y9; have hy21 := L.y21; have hy25 := H.y25
   have hy8 := H.y8
@@ -303,7 +303,7 @@ theorem pB_c23c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
       z 23 = x 11 + BitVec.ofNat 64 j →
       Frame ν ν' (CFoot x s) → KeepPerm ν ν' → textSegment.loaded ν' →
       SinkOk ν' os' s (acc ++ out ++ [37#8]) → os'.fs = os.fs → os'.fds = os.fds →
-      Wp n ⟨0x4000c264#64, z, f, ν', os'⟩ := by
+      Wp n ⟨&__fmt+0x4cc#64, z, f, ν', os'⟩ := by
     intro z ν' os' hz hz8 hz23 hF hK ht hso hfs hfds
     wp_step; wp_step
     refine hN j _ ν' os' _ hij (PLoop.post C L hj hV' (by simp only [List.length_singleton]; omega) ?_ ?_ ?_
@@ -373,9 +373,9 @@ theorem pB_c23c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   · have h0 : s.fp ≠ 0 := hpc
     obtain ⟨hfp, hpos, hout⟩ := L.so.1.2.2.1 h0
     have hD := C.D.keep L.K
-    have hdot := rodata_access L.text (a := 0x4000e530#64) (by decide) (by decide)
+    have hdot := rodata_access L.text (a := &"%"#64) (by decide) (by decide)
     have hspw : SpOk 96 (psp x) := by
-      unfold SpOk psp; rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]
+      unfold SpOk psp; rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]
       bv_omega
     wp_step; wp_step; wp_step; wp_step
     refine stdio_write_spec n _ f _ os (by reg_simp; exact hy0) hD L.text ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -420,7 +420,7 @@ theorem PA.spec (C : PCtx x s μ fs) {w : BitVec 64} {p : BitVec 32} (A : PA x s
     RW ν (pspec x) 24 ∧ (pspec x).toNat % 8 = 0 ∧ s.Away (pspec x) 24 (psp x) ∧
     (∃ v, ν.load (pspec x) 4 = some v) ∧ (∃ v, ν.load (pspec x + 4#64) 4 = some v) := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := C.D.keep A.L.K; unfold dataLo dataLen at hD'
   have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (A.L.so.1.2.2.1 h0).1
   refine ⟨hD'.sub (by unfold pspec psp; bv_omega) (by unfold pspec psp; bv_omega), ?_,
@@ -433,13 +433,13 @@ set_option maxHeartbeats 8000000 in
 theorem pB_int (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : ∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 → z r = y r)
-    (h1 : z 1 = 0x4000c140#64 ∨ z 1 = 0x4000c180#64) (h18 : z 18 = y 8 + 8#64)
+    (h1 : z 1 = &__fmt+0x3a8#64 ∨ z 1 = &__fmt+0x3e8#64) (h18 : z 18 = y 8 + 8#64)
     (h23 : z 23 = x 11 + BitVec.ofNat 64 j) (h10 : z 10 = s.o) (h11 : z 11 = pspec x)
     (h13 : z 13 = 0#64 ∨ z 13 = 1#64) (h14a : 0 < (z 14).toNat) (h14b : (z 14).toNat ≤ 16)
     (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000b524#64, z, f, ν, os⟩ := by
+    Wp n ⟨&fmt_int#64, z, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have L := H.A.L
   have hj := H.hj; have hij := H.hij
   obtain ⟨b, m', hm, hDO, hV', heo⟩ := H.dir
@@ -457,7 +457,7 @@ theorem pB_int (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     ?_ ?_ h13 h14a h14b (L.room.mono (m' := intMax ((parseDir (fs.drop (i + 1))).width μ (y 18))
       ((parseDir (fs.drop (i + 1))).precV μ (y 18))) ?_) ?_
   · rw [hz2]; unfold SpOk psp
-    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · rw [hz2]; exact C.ok.mono (by unfold psp; bv_omega)
   · rw [h11]; exact spRW
   · rw [h11]; exact spAl
@@ -504,9 +504,9 @@ theorem pB_c120 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : ∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 → z r = y r) (h18 : z 18 = y 8 + 8#64)
     (h23 : z 23 = x 11 + BitVec.ofNat 64 j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c120#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x388#64, z, f, ν, os⟩ := by
   have key : ∀ z' : Nat → BitVec 64, (∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 → z' r = y r) →
-      z' 18 = y 8 + 8#64 → z' 23 = x 11 + BitVec.ofNat 64 j → Wp n ⟨0x4000c128#64, z', f, ν, os⟩ := by
+      z' 18 = y 8 + 8#64 → z' 23 = x 11 + BitVec.ofNat 64 j → Wp n ⟨&__fmt+0x390#64, z', f, ν, os⟩ := by
     intro z' hz' h18' h23'
     have hz9 : z' 9 = s.o := by rw [hz' 9 (by decide) (by decide) (by decide)]; exact H.A.L.y9
     have hz2 : z' 2 = psp x := by rw [hz' 2 (by decide) (by decide) (by decide)]; exact H.A.L.y2
@@ -534,10 +534,10 @@ theorem pB_c158 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : ∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 → z r = y r) (h18 : z 18 = y 8 + 8#64)
     (h23 : z 23 = x 11 + BitVec.ofNat 64 j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c158#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x3c0#64, z, f, ν, os⟩ := by
   have key : ∀ z' : Nat → BitVec 64, (∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 → z' r = y r) →
       z' 18 = y 8 + 8#64 → z' 23 = x 11 + BitVec.ofNat 64 j → (z' 14 = 10#64 ∨ z' 14 = 16#64) →
-      Wp n ⟨0x4000c168#64, z', f, ν, os⟩ := by
+      Wp n ⟨&__fmt+0x3d0#64, z', f, ν, os⟩ := by
     intro z' hz' h18' h23' h14
     have hz9 : z' 9 = s.o := by rw [hz' 9 (by decide) (by decide) (by decide)]; exact H.A.L.y9
     have hz2 : z' 2 = psp x := by rw [hz' 2 (by decide) (by decide) (by decide)]; exact H.A.L.y2
@@ -567,7 +567,7 @@ theorem pB_ld_tail (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : N
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : ∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 → z r = y r) (h18 : z 18 = y 8 + 8#64)
     (h23 : z 23 = x 11 + BitVec.ofNat 64 j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c120#64, z, f, ν, os⟩ := pB_c120 n f C H hint z hz h18 h23 hN
+    Wp n ⟨&__fmt+0x388#64, z, f, ν, os⟩ := pB_c120 n f C H hint z hz h18 h23 hN
 
 /-- The load fact for a value slot. -/
 theorem LdRegs.val (C : PCtx x s μ fs) {j : Nat} (H : PH x s μ os0 fs acc m y ν os i out j)
@@ -589,7 +589,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c108 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c108#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x370#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
   ld_fin C H hint hz hN
@@ -600,7 +600,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c184 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c184#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x3ec#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step; wp_step; wp_step
   ld_fin C H hint hz hN
@@ -611,7 +611,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c1d4 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c1d4#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x43c#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step; wp_step; wp_step
   ld_fin C H hint hz hN
@@ -622,7 +622,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c228 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c228#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x490#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step; wp_step; wp_step
   ld_fin C H hint hz hN
@@ -633,7 +633,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c30c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c30c#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x574#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step; wp_step; wp_step
   ld_fin C H hint hz hN
@@ -644,7 +644,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c1b0 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c1b0#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x418#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
   ld_fin C H hint hz hN
@@ -655,7 +655,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c2c0 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c2c0#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x528#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step; wp_step
   pc_cases
@@ -673,7 +673,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c3e8 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c3e8#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x650#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step
   pc_cases
@@ -703,7 +703,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c144 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c144#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x3ac#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step
   pc_cases
@@ -724,7 +724,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c26c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c26c#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x4d4#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step; wp_step
   pc_cases
@@ -741,7 +741,7 @@ set_option maxHeartbeats 8000000 in
 theorem pB_c2b0 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j) (hint : (parseDir (fs.drop (i + 1))).isInt = true)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c2b0#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x518#64, z, f, ν, os⟩ := by
   have hz0 := hz.z0 H
   wp_step; wp_step; wp_step; wp_step
   ldu_fin C H hint hz hN
@@ -759,9 +759,9 @@ theorem pB_c28c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j)
     (h13 : z 13 = (parseDir (fs.drop (i + 1))).conv.setWidth 64)
     (hN : ∀ v, HK n (updF f 10 v) x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c28c#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x4f4#64, z, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have L := H.A.L
   have hj := H.hj; have hij := H.hij
   have ha : (parseDir (fs.drop (i + 1))).hasArg = true := by
@@ -787,7 +787,7 @@ theorem pB_c28c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     ?_ ?_ ?_ ?_ (L.room.mono (m' := eMax ((parseDir (fs.drop (i + 1))).width μ (y 18))
       ((parseDir (fs.drop (i + 1))).precV μ (y 18))) ?_) ?_
   · reg_simp; rw [hz2]; unfold SpOk psp
-    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; rw [hz2]; exact C.ok.mono (by unfold psp; bv_omega)
   · reg_simp; exact hz9
   · reg_simp; rw [hz2]; exact spRW
@@ -822,7 +822,7 @@ theorem pB_c28c (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
 theorem p_frame_away (hsp : SpOk 1200 (x 2)) (hs : s.Ok (x 2)) (hf : s.fp ≠ 0 → FilePtr s.fp) :
     s.Away (psp x) 128 (psp x) := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   exact Sink.away_stack hs hf (by unfold psp; bv_omega) (by unfold psp; bv_omega)
 
 set_option maxHeartbeats 16000000 in
@@ -831,9 +831,9 @@ theorem pB_c390 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j)
     (hc : (parseDir (fs.drop (i + 1))).conv = 99)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c390#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x5f8#64, z, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have L := H.A.L
   have hj := H.hj; have hij := H.hij
   have ha : (parseDir (fs.drop (i + 1))).hasArg = true := by simp [Dir.hasArg, hc]
@@ -854,7 +854,7 @@ theorem pB_c390 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   have hOl := L.so.1.1.1.lt
   have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
   have hfa := p_frame_away C.sp C.ok hf
-  have hzb : 0x40030ec0 + 1072 ≤ (z 2).toNat ∧ (z 2).toNat + 128 ≤ (x 2).toNat ∧ (z 2).toNat % 16 = 0 := by
+  have hzb : &__libc_stack + 1072 ≤ (z 2).toNat ∧ (z 2).toNat + 128 ≤ (x 2).toNat ∧ (z 2).toNat % 16 = 0 := by
     rw [hz2]; unfold psp; bv_omega
   have hfr : RW ν (z 2) 128 := by rw [hz2]; exact hD'.sub (by unfold psp; bv_omega) (by unfold psp; bv_omega)
   wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
@@ -877,7 +877,7 @@ theorem pB_c390 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (by reg_simp; exact hz0) (RW.keep hK2 (C.D.keep L.K)) ht2 ?_ ?_ hso2 ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ (by simp) (L.room.mono ?_) ?_
   · reg_simp; rw [hz2]; unfold SpOk psp
-    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; rw [hz2]; exact C.ok.mono (by unfold psp; bv_omega)
   · reg_simp; exact hz9
   · reg_simp; rw [hz2]; exact RW.keep hK2 spRW
@@ -938,7 +938,7 @@ def SAcc (ν : Mem) (a : Addr) (N : Nat) (p : BitVec 32) : Prop :=
 
 /-- The continuation of the length loop: at `c370` with `a6 = N`. -/
 def SK (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (N : Nat) (z : Nat → BitVec 64) : Prop :=
-  ∀ z', Clobbers z z' [13, 16] → z' 16 = BitVec.ofNat 64 N → Wp n ⟨0x4000c370#64, z', f, ν, os⟩
+  ∀ z', Clobbers z z' [13, 16] → z' 16 = BitVec.ofNat 64 N → Wp n ⟨&__fmt+0x5d8#64, z', f, ν, os⟩
 
 theorem SK.step {n : Nat} {f : Nat → BitVec 64} {ν : Mem} {os : OS} {N : Nat} {z z₁ : Nat → BitVec 64}
     (k : SK n f ν os N z) (h : Clobbers z z₁ [13, 16]) : SK n f ν os N z₁ :=
@@ -949,7 +949,7 @@ set_option maxHeartbeats 4000000 in
 theorem s_loopU (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (a : Addr) (N : Nat) (p : BitVec 32)
     (hp : p.slt 0) (S : SAcc ν a N p) :
     ∀ d k (z : Nat → BitVec 64), N - k = d → k ≤ N → z 0 = 0 → z 15 = a → z 16 = BitVec.ofNat 64 k →
-      z 14 = BitVec.signExtend 64 p → SK n f ν os N z → Wp n ⟨0x4000c344#64, z, f, ν, os⟩ := by
+      z 14 = BitVec.signExtend 64 p → SK n f ν os N z → Wp n ⟨&__fmt+0x5ac#64, z, f, ν, os⟩ := by
   intro d
   induction d with
   | zero =>
@@ -993,7 +993,7 @@ theorem s_loopB (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (a : Addr
     (hp : ¬ p.slt 0) (S : SAcc ν a N p) :
     ∀ d k (z : Nat → BitVec 64), N - k = d → k ≤ N → k < p.toNat → z 0 = 0 → z 15 = a →
       z 16 = BitVec.ofNat 64 k →
-      z 14 = BitVec.signExtend 64 p → SK n f ν os N z → Wp n ⟨0x4000c35c#64, z, f, ν, os⟩ := by
+      z 14 = BitVec.signExtend 64 p → SK n f ν os N z → Wp n ⟨&__fmt+0x5c4#64, z, f, ν, os⟩ := by
   have hpN := S.1 hp
   have hp31 := p_lt_2_31 p hp
   have hsx := sext32_nonneg p hp
@@ -1042,7 +1042,7 @@ set_option maxHeartbeats 4000000 in
 theorem s_len (n : Nat) (f : Nat → BitVec 64) (ν : Mem) (os : OS) (a : Addr) (N : Nat) (p : BitVec 32)
     (S : SAcc ν a N p) (z : Nat → BitVec 64) (hz0 : z 0 = 0) (h15 : z 15 = a) (h16 : z 16 = 0)
     (h14 : z 14 = BitVec.signExtend 64 p) (K : SK n f ν os N z) :
-    Wp n ⟨0x4000c340#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x5a8#64, z, f, ν, os⟩ := by
   wp_step
   by_cases hp : p.slt 0
   · rw [if_neg (by rw [h14]; bv_decide)]
@@ -1071,7 +1071,7 @@ theorem load_byte_eq {μ : Mem} {a : Addr} {c : Cell} (h : μ a = some c) : μ.l
   rwa [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h'
 
 theorem rodata_ld {μ : Mem} (hs : textSegment.loaded μ) (j : Nat) (hj : j < 18560) {a : Addr}
-    (ha : a = 0x4000e074#64 + BitVec.ofNat 64 j) : μ.load a 1 = some (postText.getD j 0) := by
+    (ha : a = &_etext#64 + BitVec.ofNat 64 j) : μ.load a 1 = some (postText.getD j 0) := by
   rw [ha]; exact load_byte_eq (rodata_byte hs j hj)
 
 theorem bytes_of {ν : Mem} {a : Addr} {N : Nat} (h1 : DataRange a N) (h2 : ν.readable a N) :
@@ -1086,7 +1086,7 @@ theorem bytes_of {ν : Mem} {a : Addr} {N : Nat} (h1 : DataRange a N) (h2 : ν.r
 
 theorem rodata_away {ν : Mem} {os : OS} {s : Sink} {acc : List Byte} (hso : SinkOk ν os s acc)
     (ht : textSegment.loaded ν) {a : Addr} {n : Nat} (sp : Addr)
-    (h1 : 0x4000e074 ≤ a.toNat) (h2 : a.toNat + n ≤ 0x4000e074 + 18560) : s.Away a n sp := by
+    (h1 : &_etext ≤ a.toNat) (h2 : a.toNat + n ≤ &_etext + 18560) : s.Away a n sp := by
   have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (hso.1.2.2.1 h0).1
   refine ⟨Or.inl (by omega), rodata_disj ht h1 h2 hso.1.1.2.2, fun h0 => ?_,
     fun h0 => rodata_disj ht h1 h2 ((hso.1.2.2.2 h0).2.2.1.2.2)⟩
@@ -1118,14 +1118,14 @@ theorem s_tail (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (hV' : FmtV s μ (x 2) (fs.drop j) (y 8 + 8#64) m')
     (heo : EOb μ (fs.drop i) (y 18) → EOb μ (fs.drop j) (y 8 + 8#64))
     (z : Nat → BitVec 64) (hzc : ∀ r, r ∉ hClob → r ≠ 18 → r ≠ 23 → z r = y r)
-    (h18 : z 18 = y 8 + 8#64) (h23 : z 23 = x 11 + BitVec.ofNat 64 j) (h12 : z 12 = 0x4000f000#64)
+    (h18 : z 18 = y 8 + 8#64) (h23 : z 23 = x 11 + BitVec.ofNat 64 j) (h12 : z 12 = &"%sw"#64)
     (a : Addr) (body : List Byte) (h15 : z 15 = a) (h16 : z 16 = BitVec.ofNat 64 body.length)
     (hB : Bytes ν a body) (hA : s.Away a body.length (x 2))
     (hb : max ((parseDir (fs.drop (i + 1))).width μ (y 18)).toNat body.length ≤ b)
     (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c370#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x5d8#64, z, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have L := H.A.L
   have hj := H.hj; have hij := H.hij
   have hz2 : z 2 = psp x := by rw [hzc 2 (by decide) (by decide) (by decide)]; exact L.y2
@@ -1136,7 +1136,7 @@ theorem s_tail (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   have hOl := L.so.1.1.1.lt
   have hf : s.fp ≠ 0 → FilePtr s.fp := fun h0 => (L.so.1.2.2.1 h0).1
   have hfa := p_frame_away C.sp C.ok hf
-  have hzb : 0x40030ec0 + 1072 ≤ (z 2).toNat ∧ (z 2).toNat + 128 ≤ (x 2).toNat ∧ (z 2).toNat % 16 = 0 := by
+  have hzb : &__libc_stack + 1072 ≤ (z 2).toNat ∧ (z 2).toNat + 128 ≤ (x 2).toNat ∧ (z 2).toNat % 16 = 0 := by
     rw [hz2]; unfold psp; bv_omega
   have hfr : RW ν (z 2) 128 := by rw [hz2]; exact hD'.sub (by unfold psp; bv_omega) (by unfold psp; bv_omega)
   have hBl := hB.1.lt
@@ -1157,7 +1157,7 @@ theorem s_tail (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (by reg_simp; exact hz0) (RW.keep hK2 (C.D.keep L.K)) ht2 ?_ ?_ hso2 ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ (by simp only [List.length_nil]; omega) (L.room.mono ?_) ?_
   · reg_simp; rw [hz2]; unfold SpOk psp
-    rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   · reg_simp; rw [hz2]; exact C.ok.mono (by unfold psp; bv_omega)
   · reg_simp; exact hz9
   · reg_simp; rw [hz2]; exact RW.keep hK2 spRW
@@ -1208,9 +1208,9 @@ theorem pB_c324 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     (H : PH x s μ os0 fs acc m y ν os i out j)
     (hc : (parseDir (fs.drop (i + 1))).conv = 115)
     (z : Nat → BitVec 64) (hz : LdRegs y z (x 11) j) (hN : HK n f x s μ os0 fs acc m i) :
-    Wp n ⟨0x4000c324#64, z, f, ν, os⟩ := by
+    Wp n ⟨&__fmt+0x58c#64, z, f, ν, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have L := H.A.L
   have ht := L.text
   have ha : (parseDir (fs.drop (i + 1))).hasArg = true := by simp [Dir.hasArg, hc]
@@ -1227,7 +1227,7 @@ theorem pB_c324 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
   have hv := H.val C ha (k := 8) (.inr rfl)
   rw [← hz.2.1] at hv
   have hD' := C.D.keep L.K; unfold dataLo dataLen at hD'
-  have hzb : 0x40030ec0 + 1072 ≤ (z 2).toNat ∧ (z 2).toNat + 128 ≤ (x 2).toNat ∧ (z 2).toNat % 16 = 0 := by
+  have hzb : &__libc_stack + 1072 ≤ (z 2).toNat ∧ (z 2).toNat + 128 ≤ (x 2).toNat ∧ (z 2).toNat % 16 = 0 := by
     rw [hz2]; unfold psp; bv_omega
   have hfr : RW ν (z 2) 128 := by rw [hz2]; exact hD'.sub (by unfold psp; bv_omega) (by unfold psp; bv_omega)
   have hp4 : ν.load (z 2 + 24#64) 4 = some ((parseDir (fs.drop (i + 1))).precV μ (y 18)) := by
@@ -1251,17 +1251,17 @@ theorem pB_c324 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
     by_cases hq : 5#64 < BitVec.signExtend 64 p
     · rw [if_neg (by simp [hq])]
       wp_step; wp_step; wp_step; wp_step
-      have SA : SAcc ν 0x4000f418#64 6 p := by
+      have SA : SAcc ν &"(null)"#64 6 p := by
         refine ⟨fun hp => ?_, fun i hi => ?_, fun _ => ?_⟩
         · have : 6#32 ≤ p := by bv_decide
           have := BitVec.le_def.mp this; simpa using this
-        · obtain ⟨h1, -, h3⟩ := rodata_access ht (a := 0x4000f418#64 + BitVec.ofNat 64 i) (by bv_omega)
+        · obtain ⟨h1, -, h3⟩ := rodata_access ht (a := &"(null)"#64 + BitVec.ofNat 64 i) (by bv_omega)
             (by bv_omega)
           exact ⟨h1, h3, _, rodata_ld ht (5028 + i) (by omega) (by bv_omega), null_bytes i hi⟩
-        · obtain ⟨h1, -, h3⟩ := rodata_access ht (a := 0x4000f418#64 + BitVec.ofNat 64 6) (by decide)
+        · obtain ⟨h1, -, h3⟩ := rodata_access ht (a := &"(null)"#64 + BitVec.ofNat 64 6) (by decide)
             (by decide)
           exact ⟨h1, h3, null_nul ▸ rodata_ld ht 5034 (by omega) (by decide)⟩
-      obtain ⟨bs, hbl, hbB⟩ := rodata_bytes ht 0x4000f418#64 6 (by decide) (by decide)
+      obtain ⟨bs, hbl, hbB⟩ := rodata_bytes ht &"(null)"#64 6 (by decide) (by decide)
       refine s_len n f ν os _ 6 p SA _ (by reg_simp; exact hz0) (by reg_simp) (by reg_simp) (by reg_simp) ?_
       intro z' hcl h16
       refine s_tail n f C H hm hV' (fun h => (heo h).elim (fun h' => absurd h'.1 hne) id) z' ?_ ?_ ?_ ?_ _ bs ?_ (by rw [hbl]; exact h16) hbB
@@ -1274,14 +1274,14 @@ theorem pB_c324 (n : Nat) (f : Nat → BitVec 64) (C : PCtx x s μ fs) {j : Nat}
       · rw [hcl 15 (by decide)]; reg_simp
     · rw [if_pos (by simp [hq])]
       wp_step
-      have SA : SAcc ν 0x4000e880#64 0 p := by
+      have SA : SAcc ν &"    %4x:  %08x  "+0x10#64 0 p := by
         refine ⟨fun _ => Nat.zero_le _, fun i hi => absurd hi (Nat.not_lt_zero _), fun _ => ?_⟩
-        obtain ⟨h1, -, h3⟩ := rodata_access ht (a := 0x4000e880#64 + BitVec.ofNat 64 0) (by decide)
+        obtain ⟨h1, -, h3⟩ := rodata_access ht (a := &"    %4x:  %08x  "+0x10#64 + BitVec.ofNat 64 0) (by decide)
           (by decide)
         exact ⟨h1, h3, empty_nul ▸ rodata_ld ht 2060 (by omega) (by decide)⟩
       refine s_len n f ν os _ 0 p SA _ (by reg_simp; exact hz0) (by reg_simp) (by reg_simp) (by reg_simp) ?_
       intro z' hcl h16
-      refine s_tail n f C H hm hV' (fun h => (heo h).elim (fun h' => absurd h'.1 hne) id) z' ?_ ?_ ?_ ?_ 0x4000e880#64 [] ?_ (by rw [h16]; rfl)
+      refine s_tail n f C H hm hV' (fun h => (heo h).elim (fun h' => absurd h'.1 hne) id) z' ?_ ?_ ?_ ?_ &"    %4x:  %08x  "+0x10#64 [] ?_ (by rw [h16]; rfl)
         ⟨by unfold DataRange; decide, ⟨by decide, fun i hi => absurd hi (by simp)⟩,
           fun i hi => absurd hi (by simp)⟩
         ⟨by unfold AboveSp; left; decide, .inl rfl, fun _ => .inl rfl, fun _ => .inl rfl⟩

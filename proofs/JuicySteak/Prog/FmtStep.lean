@@ -23,13 +23,13 @@ theorem pDirStep (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : S
 theorem p_bdf4 (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte)
     (m : Nat) (C : PCtx x s μ fs) (k : FmtKE n x f μ os s acc m (EOb μ fs (x 12))) (y : Nat → BitVec 64) (ν : Mem)
     (L : PLoop x s μ os fs acc m y ν os 0 []) (h15 : y 15 = (fs.getD 0 0).setWidth 64)
-    (hnz : fs.getD 0 0 ≠ 0) : Wp n ⟨0x4000bdf4#64, y, f, ν, os⟩ := by
+    (hnz : fs.getD 0 0 ≠ 0) : Wp n ⟨&__fmt+0x5c#64, y, f, ν, os⟩ := by
   have hi : 0 < fs.length := by
     rcases Nat.eq_zero_or_pos fs.length with h | h
     · exact absurd (getD_end (by omega)) hnz
     · exact h
   have hN : ∀ j (y' : Nat → BitVec 64) ν' os'' out' f₂, FAg f f₂ → 0 < j →
-      PLoop x s μ os fs acc m y' ν' os'' j out' → Wp n ⟨0x4000be2c#64, y', f₂, ν', os''⟩ :=
+      PLoop x s μ os fs acc m y' ν' os'' j out' → Wp n ⟨&__fmt+0x94#64, y', f₂, ν', os''⟩ :=
     fun j y' ν' os'' out' f₂ hf2 _ L' =>
       p_loop n x f μ os s acc fs m k C (pDirStep n x f μ os s acc fs m C) _ j y' ν' os'' out' f₂ hf2 rfl L'
   by_cases h37 : fs.getD 0 0 = 37
@@ -42,9 +42,9 @@ set_option maxHeartbeats 16000000 in
 theorem fmt_spec' (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte)
     (m : Nat) (C : PCtx x s μ fs) (htext : textSegment.loaded μ) (hso : SinkOk μ os s acc)
     (hV : FmtV s μ (x 2) fs (x 12) m) (hroom : s.Room acc m) (k : FmtKE n x f μ os s acc m (EOb μ fs (x 12))) :
-    Wp n ⟨0x4000bd98#64, x, f, μ, os⟩ := by
+    Wp n ⟨&__fmt#64, x, f, μ, os⟩ := by
   have hsp' := C.sp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := C.D; unfold dataLo dataLen at hD'
   have hx0 := C.x0
   obtain ⟨hb, hA, hR⟩ := C.byte hso.1 (Frame.refl _ _) (KeepPerm.refl _) (j := 0) (Nat.zero_le _)
@@ -102,7 +102,7 @@ theorem fmt_spec' (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : 
 theorem fmt_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (s : Sink) (acc fs : List Byte)
     (m : Nat) (C : PCtx x s μ fs) (htext : textSegment.loaded μ) (hso : SinkOk μ os s acc)
     (hV : FmtV s μ (x 2) fs (x 12) m) (hroom : s.Room acc m) (k : FmtK n x f μ os s acc m) :
-    Wp n ⟨0x4000bd98#64, x, f, μ, os⟩ :=
+    Wp n ⟨&__fmt#64, x, f, μ, os⟩ :=
   fmt_spec' n x f μ os s acc fs m C htext hso hV hroom (k.e _)
 
 end JuicySteak.Image

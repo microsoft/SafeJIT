@@ -151,7 +151,7 @@ theorem patch_bin {x f : Nat → BitVec 64} {Φ : Byte → IP} {ws : List W} {fb
         jBuf (x 10) (ws.set at_ (patchW (ws.getD at_ 0) (poff at_ t))) -∗
         jFailed (x 10) (fb || !patchOk (ws.getD at_ 0) (poff at_ t)) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000541c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&patch_to#64, x, f⟩) {{ Φ }} := by
   iintro #Hc HJ HF K
   have hg : ws.getD at_ 0 = ws[at_] := by simp [List.getD, hat]
   rw [hg]

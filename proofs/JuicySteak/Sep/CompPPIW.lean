@@ -31,7 +31,7 @@ theorem pi_call {y g : Nat → BitVec 64} {e1 : Em} {opn1 : List (Nat × Nat)} {
       (∀ y' g' e2, ⌜Clobbers y y' callerSaved ∧ FKeep g g' ∧ ExprOk e1 e2 opn1 1⌝ -∗ piLo x n -∗
         rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ pSt (x 10) src bs s e2 ls -∗ nestAt (x 10) (n + 1) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40002114#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&parse_prec_inner#64, y, g⟩) {{ Φ }} := by
   have hW := ppW_succ (n := n) (by omega)
   have hWl := ppW_le n
   have h1 := ppW_ge n
@@ -65,7 +65,7 @@ theorem pi_eoe {y g : Nat → BitVec 64} {e1 : Em} {op pops pushes : Nat}
       (∀ y', ⌜Clobbers y y' callerSaved ∧ e1.sp - pops + pushes ≤ 30000⌝ -∗ piLo x n -∗ rtWorld -∗
         cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (e1.emitOpEffect op pops pushes) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000bec#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_op_effect#64, y, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   iintro #HC #HΦ HV Hlo HW Hfs HE K
   ihave ⟨Hlo, Hs⟩ := (pi_carve 190 (by omega) hsl).1 $$ Hlo
@@ -90,7 +90,7 @@ theorem pi_eop {y g : Nat → BitVec 64} {e1 : Em} {op : Nat}
         rtWorld -∗ cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗
         emAt s (e1.emitOpEffect op (cPops op) (cPushes op)) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000cb0#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_op#64, y, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   iintro #HC #HΦ HV Hlo HW Hfs HE K
   ihave ⟨Hlo, Hs⟩ := (pi_carve 190 (by omega) hsl).1 $$ Hlo
@@ -112,7 +112,7 @@ theorem pi_eb {y g : Nat → BitVec 64} {e1 : Em} {b : BitVec 8}
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ piLo x n -∗ rtWorld -∗ emAt s e1 -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗ emAt s (e1.emitByte b) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40000b08#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_byte#64, y, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   iintro #HC #HΦ HV Hlo HW HE K
   ihave ⟨Hlo, Hs⟩ := (pi_carve 184 (by omega) hsl).1 $$ Hlo
@@ -137,7 +137,7 @@ theorem pi_lvl {y g : Nat → BitVec 64} {e1 : Em} {kd : BitVec 32} {i : Nat}
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
         ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (lvLoad e1 kd i) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40001308#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&load_lv#64, y, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   iintro #HC #HΦ HV Hlo HW Hfs HE K
   ihave ⟨Hlo, Hs⟩ := (pi_carve 196 (by omega) hsl).1 $$ Hlo
@@ -166,7 +166,7 @@ theorem pi_inc {y g : Nat → BitVec 64} {e1 : Em} {opn1 : List (Nat × Nat)} {k
       (∀ y', ⌜Clobbers y y' callerSaved ∧ kd ≠ 0#32 ∧ IncB e1 kd i b pre⌝ -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
         ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (incr e1 kd i b pre) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400015bc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&increment#64, y, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   iintro #HC #HΦ HV Hlo HW Hfs HE K
   ihave ⟨Hlo, Hs⟩ := (pi_carve 204 (by omega) hsl).1 $$ Hlo
@@ -185,12 +185,12 @@ set_option maxHeartbeats 8000000 in
 theorem pi_exp {y g : Nat → BitVec 64} (j : Nat) (str : List Byte)
     (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
     (hy2 : y 2 = x 2 - 192) (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hy10 : y 10 = x 10)
-    (h11 : y 11 = 0x4000e074#64 + BitVec.ofNat 64 j) :
+    (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
       cTk (x 10) src bs -∗
       (∀ y' g', ⌜Clobbers y y' callerSaved ∧ FKeep g g'⌝ -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
         cTk (x 10) src bs -∗ WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400014d8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&expect#64, y, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   iintro #HC #HΦ #Hb Hlo HW HV HT K
   ihave #HR := cCtx_rt $$ HC
@@ -223,7 +223,7 @@ theorem pi_pp {y g : Nat → BitVec 64} {e1 : Em} {opn1 : List (Nat × Nat)} {ls
           LvOk (y' 10) e2 kd i⌝ -∗ piLo x n -∗
         rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ pSt (x 10) src bs s e2 ls -∗ nestAt (x 10) n -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40001718#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&primary_postfix#64, y, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
   have hWl := ppW_le n
   iintro #HC #HΦ #Hb #HPI Hlo HW HG HV HP HN K

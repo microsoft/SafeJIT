@@ -30,7 +30,7 @@ theorem jc_ret {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.RETURN (exec (genInsn pc Op.RETURN ((n + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨0x40007284#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xbc0#64, y, f⟩) {{ Φ }} := by
   have hn' : i.fc.nlocals + n < 2 ^ 20 := by rw [hfc]; exact hn
   rw [exec_RETURN' i s hn']
   iintro #Hc #HR #HΦ #Hfn HW K

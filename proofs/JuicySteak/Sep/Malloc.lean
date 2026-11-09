@@ -48,8 +48,8 @@ def slots : Addr → Nat → IP
   | _, 0 => emp
   | a, k + 1 => iprop((∃ w : BitVec (8 * 8), ptsN a (.own 1) rwPerm 8 w) ∗ slots (a + 8) k)
 
-abbrev curAddr : Addr := 0x4001e318#64
-abbrev endAddr : Addr := 0x4001e310#64
+abbrev curAddr : Addr := &cur#64
+abbrev endAddr : Addr := &«end»#64
 
 /-- The allocator: globals `cur = c`, `end = e` and the free arena `[c, e)`. -/
 def allocInv : IP := iprop(∃ c e : Addr,
@@ -131,7 +131,7 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
         (⌜x' 10 = 0⌝ ∨ mblock (x' 10) (x 10).toNat (List.replicate (x 10).toNat 0)) -∗
         allocInv -∗ slots (x 2 - 48) 6 -∗ osIs os -∗ errno -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000c5e0#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&malloc#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hos He HA Hs K
   sl_step Hc; sl_step Hc; sl_step Hc
   by_cases hsz : 18446744073709547503#64 < x 10

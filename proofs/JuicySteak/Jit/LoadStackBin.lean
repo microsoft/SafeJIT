@@ -48,7 +48,7 @@ def LoadStackSpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte �
     ptsN (x 10) dq rwPerm 8 fp -∗ slots (x 2 - BitVec.ofNat 64 (8 * 40)) 40 -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) ws -∗
     (ptsN (x 10) dq rwPerm 8 fp -∗ emK x f os 40 7 ws (LDX rd S1 (((nl + k : Nat) : Int) * 8)) Φ) -∗
-    WP (AExpr.run ⟨0x400056ac#64, x, f⟩) {{ Φ }}
+    WP (AExpr.run ⟨&load_stack#64, x, f⟩) {{ Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem load_stack_bin : LoadStackSpec := by
@@ -95,7 +95,7 @@ theorem load_stack_bin : LoadStackSpec := by
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 12 from fun h => hj (by subst h; decide),
         show j ≠ 13 from fun h => hj (by subst h; decide), show j ≠ 14 from fun h => hj (by subst h; decide),
         show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have y1 : y 1 = 0x40005718#64 := by subst hy; simp [updX]
+    have y1 : y 1 = &load_stack+0x6c#64 := by subst hy; simp [updX]
     have y2 : y 2 = x 2 - 32 := by subst hy; sl_simp <;> bv_omega
     have y8 : y 8 = x 10 := by subst hy; simp [updX]
     have y9 : y 9 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (x 11) <<< 7#5) := by subst hy; simp [updX]
@@ -112,7 +112,7 @@ theorem load_stack_bin : LoadStackSpec := by
     · iapply slots_mvk (by simp only [liN]; rw [y2]; bv_omega) (by simp [liN]) $$ Hs
     · rw [y10]; iexact HJ
     iintro %x1 %L1 %⟨hc1, hE1, hL1⟩ Hsl Hos HS He HA HJ
-    rw [y1, show (0x40005718#64 &&& 18446744073709551614#64) = 0x40005718#64 from rfl]
+    rw [y1, show (&load_stack+0x6c#64 &&& 18446744073709551614#64) = &load_stack+0x6c#64 from rfl]
     sl_step Hc
     sl_step Hc
     sl_step Hc
@@ -124,7 +124,7 @@ theorem load_stack_bin : LoadStackSpec := by
     have ez : ∀ j, j ∉ callerSaved → j ≠ 1 → z j = x1 j := by
       intro j hj a1; subst hz; simp [updX, a1, show j ≠ 10 from fun h => hj (by subst h; decide),
         show j ≠ 11 from fun h => hj (by subst h; decide)]
-    have z1 : z 1 = 0x40005728#64 := by subst hz; simp [updX]
+    have z1 : z 1 = &load_stack+0x7c#64 := by subst hz; simp [updX]
     have zx : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → z j = x j := by
       intro j hj a1 a2 a8 a9; rw [ez j hj a1, hc1 j hj, ey j hj a1 a2 a8 a9]
     have z2 : z 2 = x 2 - 32 := by rw [ez 2 (by decide) (by decide), hc1 2 (by decide), y2]
@@ -142,7 +142,7 @@ theorem load_stack_bin : LoadStackSpec := by
     · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [z10, y10]; iexact HJ
     iintro %x2 %hc2 Hp Hos HS He HA HJ
-    rw [z1, show (0x40005728#64 &&& 18446744073709551614#64) = 0x40005728#64 from rfl]
+    rw [z1, show (&load_stack+0x7c#64 &&& 18446744073709551614#64) = &load_stack+0x7c#64 from rfl]
     have x28 : x2 8 = x 10 := by rw [hc2 8 (by decide), z8]
     have x29 : x2 9 = BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (x 11) <<< 7#5) := by
       rw [hc2 9 (by decide), z9]

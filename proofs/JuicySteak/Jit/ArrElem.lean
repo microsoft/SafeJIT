@@ -209,7 +209,7 @@ theorem wp_getElemH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (cal
     (show H_GET_ELEM < 8 by decide) geW_le
     (fun y g h0 h3 h16 hsl h10 h11 _ hnj => by
       iintro #HC #HΦ ⟨#Ha, #Hb⟩ Hl HW HJ K
-      rw [show helperFn H_GET_ELEM = 0x40009abc#64 by decide]
+      rw [show helperFn H_GET_ELEM = &rt_get_elem#64 by decide]
       iapply (rt_get_elem_spec (pm := ε.pm) (f := g) h0 h3 h16 hsl hnj) $$ HC HΦ [] [] Hl HW HJ
       · rw [h10, show x 10 = x A0 from rfl]; imodintro; iexact Ha
       · rw [h11, show x 11 = x A1 from rfl]; imodintro; iexact Hb

@@ -40,7 +40,7 @@ theorem tok_is_spec (x f : Nat → BitVec 64) {src : Addr} {bs : List Byte} {t :
       tokAt (x 10) src bs t -∗ slots (x 2 - 32) 4 -∗
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ tokAt (x 10) src bs t -∗ slots (x 2 - 32) 4 -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000047c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&tok_is#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #Hb #HS HT Hsl K
   ihave ⟨%ht, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ HT
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
@@ -77,7 +77,7 @@ theorem tok_is_spec (x f : Nat → BitVec 64) {src : Addr} {bs : List Byte} {t :
   iapply strlen_spec u f .discard p hp s (by rw [← hu]; sl_simp; try exact hx0) Φ $$ Hc [] [-]
   · rw [show u 10 = x 11 by rw [← hu]; sl_simp]; iexact HS
   iintro - %x3 %⟨hc3, -⟩
-  rw [show u 1 &&& ~~~1#64 = 0x400004b4#64 by rw [← hu]; sl_simp; try rfl]
+  rw [show u 1 &&& ~~~1#64 = &tok_is+0x38#64 by rw [← hu]; sl_simp; try rfl]
   have e8 : x3 8 = x 10 := by rw [hc3 8 (by decide), ← hu]; sl_simp
   have e9 : x3 9 = x 11 := by rw [hc3 9 (by decide), ← hu]; sl_simp
   have e2 : x3 2 = x 2 - 32 := by rw [hc3 2 (by decide), ← hu]; sl_simp; bv_omega
@@ -124,7 +124,7 @@ theorem tok_is_spec (x f : Nat → BitVec 64) {src : Addr} {bs : List Byte} {t :
     iapply cstr_dropQ t.off (by omega); iexact Hb
   · rw [show z 11 = x 11 by rw [← hz]; sl_simp; exact e9]; iexact HS
   iintro - - %x4 %⟨hc4, -⟩
-  rw [show z 1 &&& ~~~1#64 = 0x400004d0#64 by rw [← hz]; sl_simp; try rfl]
+  rw [show z 1 &&& ~~~1#64 = &tok_is+0x54#64 by rw [← hz]; sl_simp; try rfl]
   have fA : Clobbers x x4 (1 :: 2 :: 8 :: 9 :: callerSaved) := by
     have : Clobbers x z (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hz]; eclobu eA
     exact this.trans (hc4.mono fun j hj => by

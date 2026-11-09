@@ -118,7 +118,7 @@ set_option maxHeartbeats 16000000 in
 /-- `==`, `!=`, `===`, `!==`. -/
 theorem bo_eq {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h10 : y 10 = x 11) (h12 : y 12 = x 12)
-    (hpc : pc = 0x400094ac#64 ∨ pc = 0x40009768#64 ∨ pc = 0x40009784#64 ∨ pc = 0x400096d4#64) :
+    (hpc : pc = &rt_binop+0xc0#64 ∨ pc = &rt_binop+0x37c#64 ∨ pc = &rt_binop+0x398#64 ∨ pc = &rt_binop+0x2e8#64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ isBoolV -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩

@@ -120,10 +120,10 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `4000378c`: restore `s2`–`s4` and tail-call `accept(c, ";")`. -/
 theorem st_378c {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List Lp}
-    (R : SR3 x v) (h9 : v 9 = 0x4000e000#64) (hF : FKeep f g) (hok : StE e e' B L L') :
+    (R : SR3 x v) (h9 : v 9 = &exit#64) (hF : FKeep f g) (hok : StE e e' B L L') :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e' ls' -∗ lpAt s L' -∗
-      WP (AExpr.run ⟨0x4000378c#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x26c#64, v, g⟩) {{ Φ }} := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -163,9 +163,9 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `400038e8`, `40004030`, `40004138`: spill `s5`–`s11` and call `syntax_error`. -/
 theorem st_err {y g : Nat → BitVec 64} (pc : BitVec 64) (j : Nat) (str : List Byte)
-    (hc : (pc = 0x400038e8#64 ∧ j = 372 ∧ str = cMsg "nesting too deep") ∨
-      (pc = 0x40004030#64 ∧ j = 916 ∧ str = cMsg "break outside loop") ∨
-      (pc = 0x40004138#64 ∧ j = 956 ∧ str = cMsg "continue outside loop"))
+    (hc : (pc = &statement_inner+0x3c8#64 ∧ j = 372 ∧ str = cMsg "nesting too deep") ∨
+      (pc = &statement_inner+0xb10#64 ∧ j = 916 ∧ str = cMsg "break outside loop") ∨
+      (pc = &statement_inner+0xc18#64 ∧ j = 956 ∧ str = cMsg "continue outside loop"))
     (hy2 : y 2 = x 2 - 416) (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ stLo x n tb -∗ rtWorld -∗ slots (x 2 - 104) 7 -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
@@ -266,7 +266,7 @@ theorem st_ap {a : Addr} {ps : List (BitVec 32)} (h10 : y 10 = a) (hal' : a.toNa
       (∀ w, ⌜Clobbers y w callerSaved⌝ -∗ stLo x n tb -∗ rtWorld -∗
         plAt a (ps ++ [(y 13).setWidth 32]) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400009c4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&add_patch#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -295,11 +295,11 @@ include hE hn
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `40004160`: an expression statement `parse_prec(c, 1); emit_pop(c);`. -/
-theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 9 = 0x4000e000#64)
+theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 9 = &exit#64)
     (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨0x40004160#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0xc40#64, v, g⟩) {{ Φ }} := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -317,7 +317,7 @@ theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 
     (by rw [← hy]; sl_simp; exact h8) hI (by rw [← hy]; sl_simp <;> first | rfl | (unfold undefV; rfl) | decide)
     $$ HC HΦ Hb Hlo HW HG HV HP HN
   iintro %w %g' %e2 %⟨hc, hg, hok⟩ Hlo HW HG HV HP HN
-  rw [show y 1 &&& 18446744073709551614#64 = 0x4000416c#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0xc4c#64 by rw [← hy]; sl_simp]
   have Rw := Ry.cs hc
   sl_step Hc
   sl_step Hc
@@ -329,12 +329,12 @@ theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 
     (by rw [← hu]; sl_simp; exact Rw.2.2) hok.2.1 (by rw [hok.2.2.1]; omega)
     $$ HC HΦ Hlo HW HV Hfs HE
   iintro %w' %hc' Hlo HW HV Hfs HE
-  rw [show u 1 &&& 18446744073709551614#64 = 0x40004174#64 by rw [← hu]; sl_simp]
+  rw [show u 1 &&& 18446744073709551614#64 = &statement_inner+0xc54#64 by rw [← hu]; sl_simp]
   ihave ⟨%hok', HE⟩ := emAt_ok $$ HE
   sl_step Hc
   sl_regs w2 hw2
   have Rw2 : SR3 x w2 := by rw [← hw2]; exact Ru.cs hc'
-  have h9' : w2 9 = 0x4000e000#64 := by
+  have h9' : w2 9 = &exit#64 := by
     rw [← hw2, hc' 9 (by decide), ← hu]; sl_simp; rw [hc 9 (by decide), ← hy]; sl_simp; exact h9
   iapply st_378c hE hn (v := w2) Rw2 h9' (hF.trans hg) (StE.pop hok hok'.1) $$ HC HΦ Hb
     [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc] HLp
@@ -345,10 +345,10 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `40003778`: `emit_op_effect(c, OP_RETURN, 1, 0)`, then the common exit. -/
 theorem st_3778 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = 0x4000e000#64) (hF : FKeep f g) (hok : ExprOk e e1 (B ++ chOpn L e.sp) 1) :
+    (h9 : v 9 = &exit#64) (hF : FKeep f g) (hok : ExprOk e e1 (B ++ chOpn L e.sp) 1) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e1 ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨0x40003778#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x258#64, v, g⟩) {{ Φ }} := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -371,13 +371,13 @@ theorem st_3778 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc} (R : SR3 x v
     (by rw [← hy]; sl_simp <;> first | rfl | (unfold undefV; rfl) | decide)
     (by decide) (by rw [hok.2.2.1]; omega) (by decide) $$ HC HΦ Hlo HW HV Hfs HE
   iintro %w %hc Hlo HW HV Hfs HE
-  rw [show y 1 &&& 18446744073709551614#64 = 0x4000378c#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x26c#64 by rw [← hy]; sl_simp]
   ihave ⟨%hb, HE⟩ := emAt_ok $$ HE
   have ok2 := ins_ok hok (op := 37) (po := 1) (pu := 0) (args := []) (by decide) (by decide) rfl
     (by decide) (Nat.le_refl _) hb.2 hb.1 (fun h => absurd h (by decide))
     (fun h => absurd h (by decide)) (fun h => absurd h (by decide))
   have ok3 : ExprOk e (e1.emitOpEffect 37 1 0) (B ++ chOpn L e.sp) 0 := ok2
-  have h9' : w 9 = 0x4000e000#64 := by
+  have h9' : w 9 = &exit#64 := by
     rw [hc 9 (by decide), ← hy]; sl_simp; exact h9
   iapply st_378c hE hn (v := w) (Ry.cs hc) h9' hF (StE.of_expr ok3) $$ HC HΦ Hb
     [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc] HLp
@@ -388,10 +388,10 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `40003930`: `return;`: `emit_const(c, undefined)`, then `OP_RETURN`. -/
 theorem st_3930 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = 0x4000e000#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
+    (h9 : v 9 = &exit#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨0x40003930#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x410#64, v, g⟩) {{ Φ }} := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -414,14 +414,14 @@ theorem st_3930 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     (by rw [← hy]; sl_simp <;> first | rfl | (unfold undefV; rfl) | decide) $$ HC HΦ [] HV Hlo HW Hfs HE Hcs
   · unfold valOk; iright; ileft; ipureintro; unfold IsSpecial ptrMask undefV; constructor <;> decide
   iintro %w %hc Hlo HW HV Hfs Hcs HE
-  rw [show y 1 &&& 18446744073709551614#64 = 0x40003944#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x424#64 by rw [← hy]; sl_simp]
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have ok := const_ok (e0 := e) (e := e) (val := undefV)
     ⟨Em.Ext.refl _, hI, by simp, rfl, Em.PS.refl _⟩ hcs hcl hbd.2 hbd.1
   sl_step Hc
   sl_regs u hu
   have Ru : SR3 x u := by rw [← hu]; exact Ry.cs hc
-  have h9' : u 9 = 0x4000e000#64 := by
+  have h9' : u 9 = &exit#64 := by
     rw [← hu, hc 9 (by decide), ← hy]; sl_simp; exact h9
   iapply st_3778 hE hn (v := u) Ru h9' hF ok $$ HC HΦ Hb
     [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc] HLp
@@ -435,10 +435,10 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `4000374c`: `return e;`: the inlined `parse_prec(c, 1)`, then `OP_RETURN`. -/
 theorem st_374c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = 0x4000e000#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
+    (h9 : v 9 = &exit#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨0x4000374c#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x22c#64, v, g⟩) {{ Φ }} := by
   have PI := ppi_spec (G := G) (HG := HG)
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
@@ -464,7 +464,7 @@ theorem st_374c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       rw [nest_slt (by omega)] at hb; exact absurd hb (by decide)
     sl_regs w hw
     ihave ⟨-, H7⟩ := st46_err (x := x) (by omega) $$ H46
-    iapply st_err hE hn (y := w) 0x400038e8#64 372 (cMsg "nesting too deep") (Or.inl ⟨rfl, rfl, rfl⟩)
+    iapply st_err hE hn (y := w) &statement_inner+0x3c8#64 372 (cMsg "nesting too deep") (Or.inl ⟨rfl, rfl, rfl⟩)
       (by rw [← hw]; sl_simp; exact h2) (by rw [← hw]; sl_simp)
       (by rw [← hw]; sl_simp; rw [hR 3 (by decide)]; exact hgp) $$ HC HΦ HV Hlo HW H7
   have hn1 : n < 1000 := by
@@ -491,7 +491,7 @@ theorem st_374c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   · rw [y10]; iexact HP
   · rw [y10]; simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   simp only [ppiK]
-  rw [show y 1 &&& 18446744073709551614#64 = 0x4000376c#64 by rw [← hy]; sl_simp, y10, Ry.2.1]
+  rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x24c#64 by rw [← hy]; sl_simp, y10, Ry.2.1]
   iintro %x' %f' %e' %⟨hx', hf', hok⟩ Hs HW HG HV HP HN
   have Rx := Ry.cs hx'
   sl_step Hc with HN
@@ -502,7 +502,7 @@ theorem st_374c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   sl_regs z hz
   have Rz : SR3 x z := ⟨by rw [← hz]; eclobu Rx.1, by rw [← hz]; sl_simp; exact Rx.2.1,
     by rw [← hz]; sl_simp; exact Rx.2.2⟩
-  have h9' : z 9 = 0x4000e000#64 := by
+  have h9' : z 9 = &exit#64 := by
     rw [← hz]; sl_simp; rw [hx' 9 (by decide), ← hy]; sl_simp; exact h9
   ihave HN : nestAt (x 10) n $$ [HN]
   · simp only [nestAt]; rw [← nest_dec hn1]; iexact HN
@@ -516,10 +516,10 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `4000373c`: after `return`: an empty `return;` / `return }` pushes `undefined`. -/
 theorem st_373c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = 0x4000e000#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
+    (h9 : v 9 = &exit#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨0x4000373c#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0x21c#64, v, g⟩) {{ Φ }} := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -609,10 +609,10 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `40003fc0`: `break`: a forward jump joins the innermost loop's `break` list. -/
 theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = 0x4000e000#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
+    (h9 : v 9 = &exit#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨0x40003fc0#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0xaa0#64, v, g⟩) {{ Φ }} := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -638,7 +638,7 @@ theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     simp only [hv0, ↓reduceIte]
     sl_regs w hw
     ihave ⟨-, H7⟩ := st46_err (x := x) (by omega) $$ H46
-    iapply st_err hE hn (y := w) 0x40004030#64 916 (cMsg "break outside loop")
+    iapply st_err hE hn (y := w) &statement_inner+0xb10#64 916 (cMsg "break outside loop")
       (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) (by rw [← hw]; sl_simp; exact h2)
       (by rw [← hw]; sl_simp)
       (by rw [← hw]; sl_simp; rw [hR 3 (by decide)]; exact hgp) $$ HC HΦ HV Hlo HW H7
@@ -659,7 +659,7 @@ theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       (by rw [← hy]; sl_simp <;> first | rfl | decide) (by decide)
       (by rw [show cPops 33 = 0 by decide]; exact Nat.zero_le _) $$ HC HΦ Hlo HW HV Hfs HE
     iintro %w %⟨hc, h10, hsp'⟩ Hlo HW HV Hfs HE
-    rw [show y 1 &&& 18446744073709551614#64 = 0x40003fe0#64 by rw [← hy]; sl_simp]
+    rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0xac0#64 by rw [← hy]; sl_simp]
     have Rw := Ry.cs hc
     sl_step Hc
     sl_step Hc
@@ -683,11 +683,11 @@ theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       hps $$ HC HΦ Hlo HW PB
     rw [u13, pl32_snoc _ _ (by omega)]
     iintro %w2 %hc2 Hlo HW PB
-    rw [show u 1 &&& 18446744073709551614#64 = 0x40003ff4#64 by rw [← hu]; sl_simp]
+    rw [show u 1 &&& 18446744073709551614#64 = &statement_inner+0xad4#64 by rw [← hu]; sl_simp]
     sl_step Hc
     sl_regs z hz
     have Rz : SR3 x z := by rw [← hz]; exact Ru.cs hc2
-    have h9' : z 9 = 0x4000e000#64 := by
+    have h9' : z 9 = &exit#64 := by
       rw [← hz, hc2 9 (by decide), ← hu]; sl_simp; rw [hc 9 (by decide), ← hy]; sl_simp; exact h9
     have hcp : cPops 33 = 0 ∧ cPushes 33 = 0 := by decide
     obtain ⟨I', X'⟩ := e.emitJump_inv hI (op := 33) (pops := 0) (by decide) (effOf_jmp _)
@@ -712,10 +712,10 @@ set_option maxHeartbeats 32000000 in
 /-- `4000406c`: `continue`: a jump back to the innermost loop's `continue` target if it is
 known, otherwise a forward jump joins its `continue` list. -/
 theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = 0x4000e000#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
+    (h9 : v 9 = &exit#64) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨0x4000406c#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&statement_inner+0xb4c#64, v, g⟩) {{ Φ }} := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -741,7 +741,7 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     simp only [hv0, ↓reduceIte]
     sl_regs w hw
     ihave ⟨-, H7⟩ := st46_err (x := x) (by omega) $$ H46
-    iapply st_err hE hn (y := w) 0x40004138#64 956 (cMsg "continue outside loop")
+    iapply st_err hE hn (y := w) &statement_inner+0xc18#64 956 (cMsg "continue outside loop")
       (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) (by rw [← hw]; sl_simp; exact h2)
       (by rw [← hw]; sl_simp)
       (by rw [← hw]; sl_simp; rw [hR 3 (by decide)]; exact hgp) $$ HC HΦ HV Hlo HW H7
@@ -770,7 +770,7 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
         (by rw [← hy]; sl_simp <;> first | rfl | decide) (by decide)
         (by rw [show cPops 33 = 0 by decide]; exact Nat.zero_le _) $$ HC HΦ Hlo HW HV Hfs HE
       iintro %w %⟨hc, h10, hsp'⟩ Hlo HW HV Hfs HE
-      rw [show y 1 &&& 18446744073709551614#64 = 0x4000410c#64 by rw [← hy]; sl_simp]
+      rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0xbec#64 by rw [← hy]; sl_simp]
       have Rw := Ry.cs hc
       sl_step Hc
       sl_step Hc
@@ -794,11 +794,11 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
         hps $$ HC HΦ Hlo HW PC
       rw [u13, pl32_snoc _ _ (by omega)]
       iintro %w2 %hc2 Hlo HW PC
-      rw [show u 1 &&& 18446744073709551614#64 = 0x40004120#64 by rw [← hu]; sl_simp]
+      rw [show u 1 &&& 18446744073709551614#64 = &statement_inner+0xc00#64 by rw [← hu]; sl_simp]
       sl_step Hc
       sl_regs z hz
       have Rz : SR3 x z := by rw [← hz]; exact Ru.cs hc2
-      have h9' : z 9 = 0x4000e000#64 := by
+      have h9' : z 9 = &exit#64 := by
         rw [← hz, hc2 9 (by decide), ← hu]; sl_simp; rw [hc 9 (by decide), ← hy]; sl_simp; exact h9
       have hcp : cPops 33 = 0 ∧ cPushes 33 = 0 := by decide
       obtain ⟨I', X'⟩ := e.emitJump_inv hI (op := 33) (pops := 0) (by decide) (effOf_jmp _)
@@ -833,7 +833,7 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
         (by rw [← hy]; sl_simp; exact ei_sx (by omega)) (by have := hJ.2; have := hI.2.2.2.2.2.2.1; omega)
         $$ HC HΦ Hlo HW HV Hfs HE
       iintro %w %⟨hc, hsp'⟩ Hlo HW HV Hfs HE
-      rw [show y 1 &&& 18446744073709551614#64 = 0x40004090#64 by rw [← hy]; sl_simp]
+      rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0xb70#64 by rw [← hy]; sl_simp]
       have Rw := Ry.cs hc
       ihave ⟨%hok', HE⟩ := emAt_ok $$ HE
       have hj := jb_eq e t
@@ -841,7 +841,7 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       sl_step Hc
       sl_regs z hz
       have Rz : SR3 x z := by rw [← hz]; exact Rw
-      have h9' : z 9 = 0x4000e000#64 := by
+      have h9' : z 9 = &exit#64 := by
         rw [← hz, hc 9 (by decide), ← hy]; sl_simp; exact h9
       obtain ⟨I', X'⟩ := e.jumpBack_inv hI hJ hlen
       have hok : StE e (e.jumpBack t) B (l :: L0) (l :: L0) :=

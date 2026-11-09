@@ -89,7 +89,7 @@ theorem snprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r =
     (hsl : 1328 ≤ (x 2).toNat) {ws0 : List Byte} (hws0 : ws0.length = (x 11).toNat) :
     ⊢ textCode -∗ □ fmtRo pm -∗ slots (x 2 - 1328) 166 -∗ osIs os -∗ bytesAt (x 10) rwPerm ws0 -∗
       bytesQ (x 12) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
-      snK x f os m dqf pf fs ss Φ -∗ WP (AExpr.run ⟨0x4000c4b0#64, x, f⟩) {{ Φ }} := by
+      snK x f os m dqf pf fs ss Φ -∗ WP (AExpr.run ⟨&snprintf#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR Hs Hos HW HB HSs Hbn Hd K
   ihave ⟨HS, Hs⟩ := (slots_split (a := x 2 - 1328) (b := x 2 - 128) 150 16 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
@@ -148,7 +148,7 @@ theorem snprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r =
   have e10 : y 10 = x 2 - 112 := by rw [← hy]; sl_simp; bv_omega
   have e11 : y 11 = x 12 := by rw [← hy]; sl_simp
   have e12 : y 12 = x 2 - 40 := by rw [← hy]; sl_simp; bv_omega
-  have e1 : y 1 = 0x4000c500#64 := by rw [← hy]; sl_simp
+  have e1 : y 1 = &snprintf+0x50#64 := by rw [← hy]; sl_simp
   have hcn : (x 11).toNat ≠ 0 := fun h => hcap (BitVec.eq_of_toNat_eq (by simpa using h))
   have P := fmt_spec (x := y) (f := f) (os := os) (acc := []) (r := m + (x 11).toNat) (m := m) (dqf := dqf)
     (pf := pf) (fs := fs) (dqa := .own 1) (pa := rwPerm) (args := snArgs x) (ss := ss) (Φ := Φ)
@@ -284,7 +284,7 @@ theorem sprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = 
     (hsl : 1328 ≤ (x 2).toNat) {ws0 : List Byte} (hws0 : ws0.length = m + 1) :
     ⊢ textCode -∗ □ fmtRo pm -∗ slots (x 2 - 1328) 166 -∗ osIs os -∗ bytesAt (x 10) rwPerm ws0 -∗
       bytesQ (x 11) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
-      spK x f os m dqf pf fs ss Φ -∗ WP (AExpr.run ⟨0x4000c54c#64, x, f⟩) {{ Φ }} := by
+      spK x f os m dqf pf fs ss Φ -∗ WP (AExpr.run ⟨&sprintf#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR Hs Hos HW HB HSs Hbn Hd K
   ihave ⟨HS, Hs⟩ := (slots_split (a := x 2 - 1328) (b := x 2 - 128) 150 16 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
@@ -344,7 +344,7 @@ theorem sprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = 
   have e10 : y 10 = x 2 - 112 := by rw [← hy]; sl_simp; bv_omega
   have e11 : y 11 = x 11 := by rw [← hy]; sl_simp
   have e12 : y 12 = x 2 - 48 := by rw [← hy]; sl_simp; bv_omega
-  have e1 : y 1 = 0x4000c5a0#64 := by rw [← hy]; sl_simp
+  have e1 : y 1 = &sprintf+0x54#64 := by rw [← hy]; sl_simp
   have P := fmt_spec (x := y) (f := f) (os := os) (acc := []) (r := m) (m := m) (dqf := dqf)
     (pf := pf) (fs := fs) (dqa := .own 1) (pa := rwPerm) (args := regArgs x) (ss := ss) (Φ := Φ)
     (by rw [← hy]; sl_simp) (by rw [e2]; bv_omega) (by rw [e12]; bv_omega) hpf rfl h0 (Nat.le_refl _) (by omega)

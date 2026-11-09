@@ -10,8 +10,8 @@ variable [HG : HeapGS]
 
 /-! ## `to_string`'s state -/
 
-abbrev njA : Addr := 0x4001e30c#64
-abbrev joinA : Addr := 0x4002e330#64
+abbrev njA : Addr := &njoining#64
+abbrev joinA : Addr := &joining#64
 
 /-- `njoining = nj` and the `joining` stack. -/
 def joinSt (nj : Nat) : IP :=
@@ -64,7 +64,7 @@ theorem ts_c04 {y g : Nat → BitVec 64} {os : OS} {pm : Perm} {Φ : Byte → IP
     (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hsp : (y 2).toNat % 16 = 0) (hpm : pm.r = true)
     (hsl : 128 ≤ (y 2).toNat) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (y 2 - 128) 16 -∗ word8 (y 2 + 136) -∗ osIs os -∗ stdStreams os -∗
-      Φ 1 -∗ WP (AExpr.run ⟨0x40008c04#64, y, g⟩) {{ Φ }} := by
+      Φ 1 -∗ WP (AExpr.run ⟨&to_string+0x73c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR Hs ⟨%w, Hw⟩ Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩ HΦ
   sl_step Hc with Hpe
   sl_step Hc
@@ -104,7 +104,7 @@ set_option maxHeartbeats 4000000 in
 /-- `40008be0`, `40008c28`: spill the callee-saved registers and exit out of memory. -/
 theorem ts_oom {y g : Nat → BitVec 64} {os : OS} {pm : Perm} {Φ : Byte → IP} (pc : Addr)
     (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hsp : (y 2).toNat % 16 = 0) (hpm : pm.r = true)
-    (hsl : 128 ≤ (y 2).toNat) (hpc : pc = 0x40008be0#64 ∨ pc = 0x40008c28#64) :
+    (hsl : 128 ≤ (y 2).toNat) (hpc : pc = &to_string+0x718#64 ∨ pc = &to_string+0x760#64) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (y 2 - 128) 16 -∗ slots (y 2) 28 -∗ osIs os -∗ stdStreams os -∗
       Φ 1 -∗ WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #Hc #HR Hs HF Hos HS HΦ
@@ -196,7 +196,7 @@ set_option maxHeartbeats 4000000 in
 /-- `400086dc`: return `s0`. -/
 theorem ts_ret {y g : Nat → BitVec 64} {cs : List Byte} (hy : TS x y) (hg : FAgS f g) :
     ⊢ textCode -∗ objAt (y 8) (.str cs) -∗ tsM x f nj Φ -∗
-      WP (AExpr.run ⟨0x400086dc#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&to_string+0x214#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   iintro #Hc #Ho ⟨⟨Hs, H0, H1, H2, H3⟩, Hl, HW, HJ, K⟩
   sl_step Hc with H3
@@ -244,7 +244,7 @@ set_option maxHeartbeats 8000000 in
 theorem ts_tail {y g : Nat → BitVec 64} {s r : List Byte} (hy : TS x y) (hg : FAgS f g)
     (h9 : y 9 = x 2 - 192) (hs : 0 ∉ s) (hl : s.length + 1 + r.length = 64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsMB x f nj Φ (s ++ 0 :: r) -∗
-      WP (AExpr.run ⟨0x400086a0#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&to_string+0x1d8#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
@@ -426,7 +426,7 @@ theorem bytesAt_congr {a : Addr} {L L' : List Byte} (h : L = L') : bytesAt a rwP
 set_option maxHeartbeats 4000000 in
 /-- `400086f8`: `"true"`. -/
 theorem ts_true {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨0x400086f8#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x230#64, y, g⟩) {{ Φ }} := by
   have hy2 := hy.2
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
@@ -455,7 +455,7 @@ theorem ts_true {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
 set_option maxHeartbeats 4000000 in
 /-- `4000879c`: `"false"`. -/
 theorem ts_false {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨0x4000879c#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x2d4#64, y, g⟩) {{ Φ }} := by
   have hy2 := hy.2
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #HC #HΦ H
@@ -486,7 +486,7 @@ theorem ts_false {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
 set_option maxHeartbeats 4000000 in
 /-- `4000884c`: `"null"`. -/
 theorem ts_null {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨0x4000884c#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x384#64, y, g⟩) {{ Φ }} := by
   have hy2 := hy.2
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #HC #HΦ H
@@ -516,7 +516,7 @@ theorem ts_null {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
 set_option maxHeartbeats 4000000 in
 /-- `40008904`: `"0"`. -/
 theorem ts_zero {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨0x40008904#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x43c#64, y, g⟩) {{ Φ }} := by
   have hy2 := hy.2
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #HC #HΦ H
@@ -542,7 +542,7 @@ theorem ts_zero {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
 set_option maxHeartbeats 4000000 in
 /-- `400088c4`: `"undefined"`, copied from the read-only data. -/
 theorem ts_undef {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨0x400088c4#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x3fc#64, y, g⟩) {{ Φ }} := by
   have hy2 := hy.2
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
@@ -578,7 +578,7 @@ theorem ts_undef {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
 set_option maxHeartbeats 8000000 in
 /-- `40008684`: `snprintf(buf, 64, "%d", (int)v)`. -/
 theorem ts_int {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨0x40008684#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x1bc#64, y, g⟩) {{ Φ }} := by
   have hy2 := hy.2
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hW := tsW_ge nj
@@ -587,7 +587,7 @@ theorem ts_int {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HFm := rtCtx_fmt $$ HC
   ihave #Hd := (rtCtx_ro.trans ((roImg_str 0xee4 [37, 100] (by decide +kernel) (by decide)).trans
-    (show _ ⊢ bytesQ 0x4000ef58#64 .discard pm ([37, 100] ++ [0]) from .rfl))) $$ HC
+    (show _ ⊢ bytesQ &"slli    %s, %s, %d"+0x10#64 .discard pm ([37, 100] ++ [0]) from .rfl))) $$ HC
   ihave ⟨%bs, %hl, ⟨HF0, Hb, HF2⟩, HSv, Hl, HW, HJ, K⟩ := tsM_open $$ H
   rw [show tsW nj - 32 = tsW nj - 32 - 166 + 166 by omega]
   ihave ⟨Hl, Hs⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * tsW nj)) (b := x 2 - 1584)
@@ -598,7 +598,7 @@ theorem ts_int {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   sl_regs w hw
   have hw2 : w 2 = x 2 - 256 := by subst hw; sl_simp; exact hy2
   have hw10 : w 10 = x 2 - 192 := by subst hw; sl_simp; rw [hy2]; bv_omega
-  have hw12 : w 12 = 0x4000ef58#64 := by subst hw; sl_simp
+  have hw12 : w 12 = &"slli    %s, %s, %d"+0x10#64 := by subst hw; sl_simp
   have hw11 : w 11 = 64#64 := by subst hw; sl_simp
   have hwT : TS x w := ⟨by subst hw; eclobu hy.1, hw2⟩
   iapply snprintf_spec (x := w) (f := g) (os := os) (m := 64) (dqf := .discard) (pf := pm) (fs := [37, 100])
@@ -616,7 +616,7 @@ theorem ts_int {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   have hxT : TS x x' := ⟨Clobbers.trans hwT.1 (Clobbers.mono hcl (by simp [callerSaved])),
     by rw [hcl 2 (by decide), hw2]⟩
   have hx1 : x' 9 = x 2 - 192 := by rw [hcl 9 (by decide)]; subst hw; sl_simp; rw [hy2]; bv_omega
-  have hpc : w 1 &&& 18446744073709551614#64 = 0x400086a0#64 := by subst hw; sl_simp
+  have hpc : w 1 &&& 18446744073709551614#64 = &to_string+0x1d8#64 := by subst hw; sl_simp
   rw [hpc]
   iapply ts_tail (s := s) (r := r) hx0 hgp hsp hsl hxT (fun r a b c => (hfa r a).trans (hg r a b c)) hx1 hs0
     (by simp at hwl; omega) $$ HC HΦ
@@ -638,7 +638,7 @@ set_option maxHeartbeats 8000000 in
 theorem ts_cpy {y g : Nat → BitVec 64} {cs : List Byte} (hy : TS x y) (hg : FAgS f g)
     (h0 : 0 ∉ cs) (hl : cs.length < 64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ bytesQ (y 11) .discard pm (cs ++ [0]) -∗ tsM x f nj Φ -∗
-      WP (AExpr.run ⟨0x4000891c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&to_string+0x454#64, y, g⟩) {{ Φ }} := by
   have hy2 := hy.2
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #HC #HΦ #Hs H
@@ -657,7 +657,7 @@ theorem ts_cpy {y g : Nat → BitVec 64} {cs : List Byte} (hy : TS x y) (hg : FA
     iexact Hs
   · rw [hw10]; iexact Hd
   iintro - Hd %x' %hcl
-  have hpc : w 1 &&& ~~~1#64 = 0x40008928#64 := by subst hw; sl_simp
+  have hpc : w 1 &&& ~~~1#64 = &to_string+0x460#64 := by subst hw; sl_simp
   rw [hpc]
   sl_step Hc
   have hxT : TS x x' := ⟨Clobbers.trans hwT.1 (Clobbers.mono hcl (by simp [callerSaved])),
@@ -675,11 +675,11 @@ theorem ts_cpy {y g : Nat → BitVec 64} {cs : List Byte} (hy : TS x y) (hg : FA
 set_option maxHeartbeats 4000000 in
 /-- `40008914`: `"NaN"`. -/
 theorem ts_nan {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨0x40008914#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x44c#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
   ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xb2c [78, 97, 78] (by decide +kernel) (by decide)).trans
-    (show _ ⊢ bytesQ 0x4000eba0#64 .discard pm ([78, 97, 78] ++ [0]) from .rfl))) $$ HC
+    (show _ ⊢ bytesQ &"NaN"#64 .discard pm ([78, 97, 78] ++ [0]) from .rfl))) $$ HC
   iterate 2 sl_step Hc
   sl_regs z hz
   iapply ts_cpy (cs := [78, 97, 78]) hx0 hgp hsp hsl ⟨by subst hz; eclobu hy.1, by subst hz; sl_simp; exact hy.2⟩ hg
@@ -689,11 +689,11 @@ theorem ts_nan {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
 set_option maxHeartbeats 4000000 in
 /-- `400088b8`: `"Infinity"`. -/
 theorem ts_inf {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨0x400088b8#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x3f0#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
   ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xb44 [73, 110, 102, 105, 110, 105, 116, 121] (by decide +kernel) (by decide)).trans
-    (show _ ⊢ bytesQ 0x4000ebb8#64 .discard pm ([73, 110, 102, 105, 110, 105, 116, 121] ++ [0]) from .rfl))) $$ HC
+    (show _ ⊢ bytesQ &"Infinity"#64 .discard pm ([73, 110, 102, 105, 110, 105, 116, 121] ++ [0]) from .rfl))) $$ HC
   iterate 3 sl_step Hc
   sl_regs z hz
   iapply ts_cpy (cs := [73, 110, 102, 105, 110, 105, 116, 121]) hx0 hgp hsp hsl ⟨by subst hz; eclobu hy.1, by subst hz; sl_simp; exact hy.2⟩ hg
@@ -703,11 +703,11 @@ theorem ts_inf {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
 set_option maxHeartbeats 4000000 in
 /-- `40008bc4`: `"-Infinity"`. -/
 theorem ts_ninf {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨0x40008bc4#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x6fc#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
   ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xb34 [45, 73, 110, 102, 105, 110, 105, 116, 121] (by decide +kernel) (by decide)).trans
-    (show _ ⊢ bytesQ 0x4000eba8#64 .discard pm ([45, 73, 110, 102, 105, 110, 105, 116, 121] ++ [0]) from .rfl))) $$ HC
+    (show _ ⊢ bytesQ &"-Infinity"#64 .discard pm ([45, 73, 110, 102, 105, 110, 105, 116, 121] ++ [0]) from .rfl))) $$ HC
   iterate 3 sl_step Hc
   sl_regs z hz
   iapply ts_cpy (cs := [45, 73, 110, 102, 105, 110, 105, 116, 121]) hx0 hgp hsp hsl ⟨by subst hz; eclobu hy.1, by subst hz; sl_simp; exact hy.2⟩ hg
@@ -718,8 +718,8 @@ set_option maxHeartbeats 8000000 in
 /-- `400088e4` / `40008870`: `snprintf(buf, 64, "function %s() { … }", name)`. -/
 theorem ts_named {y g : Nat → BitVec 64} {pc fa nm : Addr} {q s : List Byte} {pn : Perm}
     (hy : TS x y) (hg : FAgS f g)
-    (hk : (pc = 0x400088e4#64 ∧ fa = 0x4000ebd8#64 ∧ q = fnQ) ∨
-      (pc = 0x40008870#64 ∧ fa = 0x4000ebf8#64 ∧ q = natQ))
+    (hk : (pc = &to_string+0x41c#64 ∧ fa = &"function %s() { [bytecode] }"#64 ∧ q = fnQ) ∨
+      (pc = &to_string+0x3a8#64 ∧ fa = &"function %s() { [native code] }"#64 ∧ q = natQ))
     (hpn : pn.r = true) (hnm : nm ≠ 0) (hsn : s.length < 2 ^ 32) (h0s : 0 ∉ s)
     (hp8 : (y 8).toNat % 16 = 0) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ptsN (y 8 + 8#64) .discard rwPerm 8 nm -∗
@@ -734,9 +734,9 @@ theorem ts_named {y g : Nat → BitVec 64} {pc fa nm : Addr} {q s : List Byte} {
   ihave #Hf : bytesQ fa .discard pm (fnPre ++ 37 :: 115 :: 40 :: q ++ [0]) $$ [HC]
   · rcases hk with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩
     · iapply (rtCtx_ro.trans ((roImg_str 0xb64 (fnPre ++ 37 :: 115 :: 40 :: fnQ) (by decide +kernel)
-        (by decide)).trans (show _ ⊢ bytesQ 0x4000ebd8#64 .discard pm _ from .rfl))) $$ HC
+        (by decide)).trans (show _ ⊢ bytesQ &"function %s() { [bytecode] }"#64 .discard pm _ from .rfl))) $$ HC
     · iapply (rtCtx_ro.trans ((roImg_str 0xb84 (fnPre ++ 37 :: 115 :: 40 :: natQ) (by decide +kernel)
-        (by decide)).trans (show _ ⊢ bytesQ 0x4000ebf8#64 .discard pm _ from .rfl))) $$ HC
+        (by decide)).trans (show _ ⊢ bytesQ &"function %s() { [native code] }"#64 .discard pm _ from .rfl))) $$ HC
   have hq0 : 0 ∉ fnPre ++ 37 :: 115 :: 40 :: q ∧ 37 ∉ q ∧ q.length < 64 := by
     rcases hk with ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ <;> decide
   obtain ⟨hq0, hq37, hq64⟩ := hq0

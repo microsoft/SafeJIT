@@ -41,7 +41,7 @@ set_option maxHeartbeats 8000000 in
 theorem strict_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} (hx0 : x 0 = 0)
     (hsp : (x 2).toNat % 16 = 0) (hsl : 16 ≤ (x 2).toNat) :
     ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗ slots (x 2 - 16) 2 -∗ eqK x f Φ -∗
-      WP (AExpr.run ⟨0x40007ff4#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&strict_eq#64, x, f⟩) {{ Φ }} := by
   iintro #HC #Ha #Hb Hs K
   ihave #Hc := rtCtx_text $$ HC
   have hm : ∀ v : BitVec 64, v &&& 18446744073709551615#64 >>> 16#6 = v &&& ptrMask := fun v => by
@@ -112,7 +112,7 @@ theorem strict_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
         · rw [hz10]; iexact Hba
         · rw [hz11]; iexact Hbb
         iintro - - %x' %hc
-        rw [show z 1 &&& ~~~1#64 = 0x400080a4#64 by subst hz; sl_simp; try rfl]
+        rw [show z 1 &&& ~~~1#64 = &strict_eq+0xb0#64 by subst hz; sl_simp; try rfl]
         have hxA : Clobbers x x' (1 :: 2 :: callerSaved) := hzA.trans (hc.mono fun j hj =>
           List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (cmp_sub j hj)))
         have hx2 : x' 2 = x 2 - 16 := by rw [hc 2 (by decide)]; exact hz2
@@ -188,7 +188,7 @@ include hx0 hgp hsp hsl
 set_option maxHeartbeats 8000000 in
 /-- `40009174`: the epilogue, returning `a5`. -/
 theorem le_ret {y g : Nat → BitVec 64} (hy : LE x y) (hg : FAgS f g) (h15 : y 15 = 0 ∨ y 15 = 1) :
-    ⊢ □ textCode -∗ leM x f nj Φ -∗ WP (AExpr.run ⟨0x40009174#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ textCode -∗ leM x f nj Φ -∗ WP (AExpr.run ⟨&loose_eq+0x70#64, y, g⟩) {{ Φ }} := by
   iintro #Hc ⟨⟨H0, H1, H2, H3⟩, Hl, HW, HJ, K⟩
   have hy2 := hy.2
   have hyA := hy.1
@@ -225,7 +225,7 @@ set_option maxHeartbeats 8000000 in
 theorem le_num {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : LE x y) (hg : FAgS f g)
     (h14 : y 14 = x 10) (h8 : y 8 = x 11) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗ leM x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009154#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&loose_eq+0x50#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨H0, ⟨%w1, H1⟩, H2, H3⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2
@@ -247,7 +247,7 @@ theorem le_num {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : LE x y) (hg :
   · rw [hz10]; iexact Ha
   · iapply slots_mv (by rw [hz2]; unfold leW; bv_omega) $$ Hl
   iintro %x1 %f1 %⟨hc1, hf1⟩ Hl HW HJ
-  rw [show z 1 &&& 18446744073709551614#64 = 0x40009160#64 by subst hz; sl_simp; try rfl]
+  rw [show z 1 &&& 18446744073709551614#64 = &loose_eq+0x5c#64 by subst hz; sl_simp; try rfl]
   have hx1A : Clobbers x x1 (1 :: 2 :: 8 :: callerSaved) := hzA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))
   have hx12 : x1 2 = x 2 - 32 := by rw [hc1 2 (by decide)]; exact hz2
@@ -266,7 +266,7 @@ theorem le_num {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : LE x y) (hg :
   · rw [hu10]; iexact Hb
   · iapply slots_mv (by rw [hu2, hz2]) $$ Hl
   iintro %x2 %f2 %⟨hc2, hf2⟩ Hl HW HJ
-  rw [show u 1 &&& 18446744073709551614#64 = 0x4000916c#64 by subst hu hz; sl_simp; try rfl]
+  rw [show u 1 &&& 18446744073709551614#64 = &loose_eq+0x68#64 by subst hu hz; sl_simp; try rfl]
   have hx2A : Clobbers x x2 (1 :: 2 :: 8 :: callerSaved) := huA.trans (hc2.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))
   have hx22 : x2 2 = x 2 - 32 := by rw [hc2 2 (by decide)]; exact hu2
@@ -321,7 +321,7 @@ theorem loose_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * leW nj ≤ (x 2).toNat) (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * leW nj)) (leW nj) -∗ rtWorld -∗ joinSt nj -∗ leK x f nj Φ -∗
-      WP (AExpr.run ⟨0x40009104#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&loose_eq#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   sl_step Hc

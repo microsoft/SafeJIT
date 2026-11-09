@@ -43,8 +43,8 @@ theorem fill8_load (μ : Mem) (d : Addr) (v : BitVec 64) {len : Nat} (hd : RW μ
 theorem fill_loop (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (d : Addr) (v : BitVec 64)
     (len : Nat) (hd : RW μ d (8 * len)) (hal : d.toNat % 8 = 0) : ∀ m i (x : Nat → BitVec 64), len - i = m → i < len → x 0 = 0 →
     x 15 = d + BitVec.ofNat 64 (8 * i) → x 13 = d + BitVec.ofNat 64 (8 * len) → x 14 = v →
-    Wp n ⟨0x40008150#64, updX x 15 (d + BitVec.ofNat 64 (8 * len)), f, fill8 μ d v len, os⟩ →
-    Wp n ⟨0x40008144#64, x, f, fill8 μ d v i, os⟩
+    Wp n ⟨&array_new+0x74#64, updX x 15 (d + BitVec.ofNat 64 (8 * len)), f, fill8 μ d v len, os⟩ →
+    Wp n ⟨&array_new+0x68#64, x, f, fill8 μ d v i, os⟩
   | 0, i, x, hm, hi, _, _, _, _, _ => absurd hm (by omega)
   | m + 1, i, x, hm, hi, hx0, h15, h13, h14, k => by
     have hl := hd.1.lt
@@ -87,12 +87,12 @@ were fresh or free before it. -/
 theorem APost.back {μ μ2 μ3 : Mem} {sp : Addr} {d : Nat} {c e c1 e1 p : Addr} {n1 : Nat}
     (hsp : SpOk d sp) (hA1 : APost μ μ2 sp d c e c1 e1 n1 p)
     (hF : Frame μ μ3 fun a => AFoot sp d c e a ∨ InR (p - 16) (n1 + 16) a) {a : Addr}
-    (ha : a.toNat < 0x40000000 ∨ stackTop.toNat ≤ a.toNat)
+    (ha : a.toNat < &__ehdr_start ∨ stackTop.toNat ≤ a.toNat)
     (h : μ3 a = none ∨ (c1.toNat ≤ a.toNat ∧ a.toNat < e1.toNat)) :
     μ a = none ∨ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat) := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at ha
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at ha
   rcases h with h | h
   · cases hμ : μ a with
     | none => exact .inl rfl
@@ -134,18 +134,18 @@ theorem arr_finish {μ μ2 μ3 μ4 μ5 : Mem} {sp : Addr} {c e c1 e1 c2 e2 p q :
         (c.toNat ≤ (c2 + BitVec.ofNat 64 i).toNat ∧ (c2 + BitVec.ofNat 64 i).toNat < e.toNat)) ∧
       (∀ a, InR q (8 * cap) a → μ a = none ∨ (c.toNat ≤ a.toNat ∧ a.toNat < e.toNat)) := by
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hB1 := hA1.block; have hB2 := hA2.block
   have h1o := hB1.out; have h1a := hB1.apart; have h1l := hB1.lo; have h1r := hB1.range.lt
   have h2o := hB2.out; have h2l := hB2.lo; have h2r := hB2.range.lt
   have hIo := hI.out; have hIl := hI.le
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at h1o h2o hIo
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at h1o h2o hIo
   -- the ghost heap
   obtain ⟨hH2, hle1, hown1⟩ := hH.alloc hsp hA1 p
   have hty1 : (G.claim (p - 16#64) (24 + 16) p).ty p = none := hH.ty_fresh (hB1.fresh' (by unfold InR; bv_omega))
   have hH3 := hH2.write hF23 hK23 (fun a ha => by
     rcases ha with ha | ha
-    · unfold InR at ha; exact .inr (hH2.unowned (by bv_omega) (by rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega))
+    · unfold InR at ha; exact .inr (hH2.unowned (by bv_omega) (by rw [show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega))
     · left
       have := hown1 (a.toNat - (p - 16#64).toNat) (by unfold InR at ha; bv_omega)
       rwa [show p - 16#64 + BitVec.ofNat 64 (a.toNat - (p - 16#64).toNat) = a by unfold InR at ha; bv_omega] at this) hty1
@@ -166,7 +166,7 @@ theorem arr_finish {μ μ2 μ3 μ4 μ5 : Mem} {sp : Addr} {c e c1 e1 c2 e2 p q :
       · bv_omega
   have hH5 := hH4.write hF45 hK45 (fun a ha => by
     rcases ha with ha | ha | ha
-    · unfold InR at ha; exact .inr (hH4.unowned (by bv_omega) (by rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega))
+    · unfold InR at ha; exact .inr (hH4.unowned (by bv_omega) (by rw [show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega))
     · left
       have := hown1 (a.toNat - (p - 16#64).toNat) (by unfold InR at ha; bv_omega)
       rw [show p - 16#64 + BitVec.ofNat 64 (a.toNat - (p - 16#64).toNat) = a by unfold InR at ha; bv_omega] at this
@@ -214,14 +214,14 @@ theorem arr_finish {μ μ2 μ3 μ4 μ5 : Mem} {sp : Addr} {c e c1 e1 c2 e2 p q :
       · exact .inr (.inl h)
       · exact .inr (.inr (.inl h))
       · exact (hA1.free_back h).imp_right fun h => .inr (.inr h)
-    · exact (APost.back hsp hA1 hF13 (by unfold InR at h; rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega)
+    · exact (APost.back hsp hA1 hF13 (by unfold InR at h; rw [show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega)
         (hB2.fresh' h)).imp_right fun h => .inr (.inr h)
   · intro i hi
     have hl := hI.range.lt
-    exact APost.back hsp hA1 hF13 (by rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega)
+    exact APost.back hsp hA1 hF13 (by rw [show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega)
       (hA2.shrink i hi)
   · have hlo := hB2.lo
-    exact APost.back hsp hA1 hF13 (by unfold InR at h; rw [show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega)
+    exact APost.back hsp hA1 hF13 (by unfold InR at h; rw [show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega)
       (hB2.fresh' (by unfold InR at h ⊢; bv_omega))
 
 /-- A block from an earlier allocation stays engine-safe across a later `malloc`. -/
@@ -254,7 +254,7 @@ theorem shl32_shr29 (x : BitVec 64) (h : x.toNat ≤ 100000000) :
   simp
   omega
 
-def arrayNewAddr : Addr := 0x400080dc#64
+def arrayNewAddr : Addr := &array_new#64
 
 /-- `undefined` -/
 theorem undef_special : IsSpecial 0xFFFA000000000003#64 := by
@@ -275,7 +275,7 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     Wp n ⟨arrayNewAddr, x, f, μ, os⟩ := by
   simp only [BitVec.reduceNot] at k
   have hsp' := hsp; unfold SpOk at hsp'
-  rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl] at hsp'
+  rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl] at hsp'
   have hD' := hW.data
   unfold dataLo dataLen at hD'
   unfold arrayNewAddr
@@ -285,12 +285,12 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
   have hF1 : Frame μ μ1 (InR (x 2 - 32) 32) := by stack_frame
   have hW1 : World μ1 os c e := hW.stack (d := 32) (hsp.mono (by omega)) hF1 hK1
   apply malloc_spec n _ f μ1 os (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW1.data hW1.text
-    (by unfold MallocSp; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-      show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) c e hW1.alloc
+    (by unfold MallocSp; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+      show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) c e hW1.alloc
   intro x' μ2 c1 e1 hc hM
   reg_simp at hM
   have hsp2 : MallocSp (x 2 - 32) := by
-    unfold MallocSp; rw [show stackLo.toNat = 0x40030ec0 from rfl, show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega
+    unfold MallocSp; rw [show stackLo.toNat = &__libc_stack from rfl, show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega
   have hM' : MallocPost μ1 μ2 (x 2 - 32) c e c1 e1 24 (x' 10) := by
     rwa [show x 2 + 18446744073709551584#64 = x 2 - 32 by bv_omega] at hM
   have hW2 := hW1.malloc hsp2 hM'
@@ -305,18 +305,18 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     have hW2' : World μ2' os c1 e1 :=
       hW2.stack (d := 32) (hsp.mono (by omega)) (by stack_frame) (by keep_perm)
     exact oom_exit n _ _ f μ2' os c1 e1 (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW2'
-      (by unfold SpOk; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) (.inr (.inr (.inr (.inl rfl))))
+      (by unfold SpOk; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) (.inr (.inr (.inr (.inl rfl))))
   rw [if_neg hq]
   have hB := hM'.block.resolve_left hq
   have hBR := hB.rw
   have hBr := hB.range; have hBlo := hB.lo; have hBal := hB.al; have hBo := hB.out
   unfold DataRange at hBr
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hBo
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hBo
   wps hD2; wp_step; wps hBR; wps hBR; wp_step; wp_step
   have hout1 := hW1.alloc.out; have hle1 := hW1.alloc.le
   have hout2 := hW2.alloc.out; have hle2 := hW2.alloc.le; have hap := hB.apart
-  rw [show stackTop.toNat = 0x44030ec0 from rfl] at hout1 hout2
+  rw [show stackTop.toNat = &__libc_stack_top from rfl] at hout1 hout2
   by_cases hz : x 10 = 0
   · rw [if_pos hz]
     wp_step; wp_step; wps hBR; wp_step
@@ -328,11 +328,11 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     have hW3 : World μ3 os c1 e1 := hW2.frame hF23 hK23 (fun a ha => by
       rcases ha with ha | ha
       · unfold EngineSafe InR at *; right; right; right; left
-        rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega
+        rw [show stackLo = &__libc_stack#64 from rfl]; bv_omega
       · exact hB.engineSafe (by unfold InR at *; bv_omega)) rfl
     apply malloc_spec n _ f μ3 os (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW3.data hW3.text
-      (by unfold MallocSp; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) c1 e1 hW3.alloc
+      (by unfold MallocSp; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) c1 e1 hW3.alloc
     intro x'' μ4 c2 e2 hc2 hM2
     reg_simp at hM2
     have hM2' : MallocPost μ3 μ4 (x 2 - 32) c1 e1 c2 e2 (8 * 4) (x'' 10) := by
@@ -349,8 +349,8 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
       have hW4' : World μ4' os c2 e2 :=
         hW4.stack (d := 32) (hsp.mono (by omega)) (by stack_frame) (by keep_perm)
       exact oom_exit n _ _ f μ4' os c2 e2 (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW4'
-        (by unfold SpOk; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-          show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) (.inr (.inr (.inr (.inl rfl))))
+        (by unfold SpOk; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+          show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) (.inr (.inr (.inr (.inl rfl))))
     have hq2' : x'' 10 ≠ 0 := hq2
     have hB2 := hM2'.block.resolve_left hq2'
     have hBR3 := hBR.keep hK23
@@ -443,11 +443,11 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     have hW3 : World μ3 os c1 e1 := hW2.frame hF23 hK23 (fun a ha => by
       rcases ha with ha | ha
       · unfold EngineSafe InR at *; right; right; right; left
-        rw [show stackLo = 0x40030ec0#64 from rfl]; bv_omega
+        rw [show stackLo = &__libc_stack#64 from rfl]; bv_omega
       · exact hB.engineSafe (by unfold InR at *; bv_omega)) rfl
     apply malloc_spec n _ f μ3 os (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW3.data hW3.text
-      (by unfold MallocSp; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-        show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) c1 e1 hW3.alloc
+      (by unfold MallocSp; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+        show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) c1 e1 hW3.alloc
     intro x'' μ4 c2 e2 hc2 hM2
     reg_simp at hM2
     have hsz : (x 10 <<< 32#6 >>> 29#6).toNat = 8 * (x 10).toNat := by
@@ -461,8 +461,8 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
     wp_step
     pc_cases hq2
     · exact oom_exit n _ _ f μ4 os c2 e2 (by reg_simp; exact hx0) (by reg_simp; exact hgp) hW4
-        (by unfold SpOk; reg_simp; rw [show stackLo.toNat = 0x40030ec0 from rfl,
-          show stackTop.toNat = 0x44030ec0 from rfl]; bv_omega) (.inr (.inr (.inr (.inl rfl))))
+        (by unfold SpOk; reg_simp; rw [show stackLo.toNat = &__libc_stack from rfl,
+          show stackTop.toNat = &__libc_stack_top from rfl]; bv_omega) (.inr (.inr (.inr (.inl rfl))))
     have hq2' : x'' 10 ≠ 0 := by simpa using hq2
     have hB2 := hM2'.block.resolve_left hq2'
     have hBR3 := hBR.keep hK23
@@ -475,7 +475,7 @@ theorem array_new_spec (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) 
       omega
     have hB2r := hB2.range.lt; have hB2lo := hB2.lo; have hB2o := hB2.out; have hB2al := hB2.al
     have hB2ap := hB2.apart
-    rw [show stackTop.toNat = 0x44030ec0 from rfl] at hB2o
+    rw [show stackTop.toNat = &__libc_stack_top from rfl] at hB2o
     wp_step; wp_step; wp_step; wps hBR4; wp_step; wp_step
     mem_let μ5
     have hF45s : Frame μ4 μ5 (InR (x' 10 + 16) 8) := by

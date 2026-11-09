@@ -79,7 +79,7 @@ set_option maxHeartbeats 8000000 in
 theorem push_err {y g : Nat → BitVec 64} (hyA : Clobbers x y (1 :: 2 :: 8 :: callerSaved))
     (hy2 : y 2 = x 2 - 16) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * pushW nj)) (seW nj) -∗ rtWorld -∗
-      WP (AExpr.run ⟨0x40009e70#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&nat_push+0x3c#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ Hl HW
   ihave #Hc := rtCtx_text $$ HC
   have hy0 : y 0 = 0 := (hyA 0 (by decide)).trans hx0
@@ -130,7 +130,7 @@ local macro "push_call" : tactic => `(tactic| (
   have hyA : Clobbers x y (1 :: 2 :: 8 :: callerSaved) := by subst hy; eclobu (fun _ _ => rfl)
   have hy2 : y 2 = x 2 - 16 := by subst hy; sl_simp; bv_omega
   have hy8 : y 8 = vs[0] &&& ptrMask := by subst hy; sl_simp
-  have hy1 : y 1 = 0x40009ea8#64 := by subst hy; sl_simp
+  have hy1 : y 1 = &nat_push+0x74#64 := by subst hy; sl_simp
   iapply rt_set_elem_spec (x := y) (f := f) (nj := nj) (pm := pm) ((hyA 0 (by decide)).trans hx0)
     ((hyA 3 (by decide)).trans hgp) (by rw [hy2]; bv_omega) (by rw [hy2]; unfold pushW at hsl; bv_omega) hnj
     $$ HC HΦ [] [] [] [Hl] HW HJ [H0 H1 Hb K]
@@ -139,7 +139,7 @@ local macro "push_call" : tactic => `(tactic| (
   · subst hy; sl_simp; iexact Hw
   · iapply slots_mv (by rw [hy2]; unfold pushW; bv_omega) $$ Hl
   iintro %x1 %f1 %⟨hc1, hf1, -⟩ Hl HW HJ
-  rw [hy1, show (0x40009ea8#64 &&& 18446744073709551614#64) = 0x40009ea8#64 by decide]
+  rw [hy1, show (&nat_push+0x74#64 &&& 18446744073709551614#64) = &nat_push+0x74#64 by decide]
   have hx1A : Clobbers x x1 (1 :: 2 :: 8 :: callerSaved) := hyA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))
   have hx12 : x1 2 = x 2 - 16 := by rw [hc1 2 (by decide)]; exact hy2
@@ -172,7 +172,7 @@ theorem nat_push_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ([∗list] v ∈ vs, valOk v) -∗ bytesQ (x 10) dq ps (wordsBytes vs) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * pushW nj)) (pushW nj) -∗ rtWorld -∗ joinSt nj -∗
       natK x f nj dq ps vs (pushW nj) Φ -∗
-      WP (AExpr.run ⟨0x40009e34#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&nat_push#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hvs Hb Hl HW HJ K
   ihave Hl := (show slots (x 2 - BitVec.ofNat 64 (8 * pushW nj)) (pushW nj) ⊢
     slots (x 2 - BitVec.ofNat 64 (8 * pushW nj)) (seW nj + 2) from .rfl) $$ Hl
@@ -365,7 +365,7 @@ theorem nat_floor_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ([∗list] v ∈ vs, valOk v) -∗ bytesQ (x 10) dq ps (wordsBytes vs) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (flW nj) -∗ rtWorld -∗ joinSt nj -∗
       natK x f nj dq ps vs (flW nj) Φ -∗
-      WP (AExpr.run ⟨0x40009298#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&nat_floor#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hvs Hb Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
@@ -448,7 +448,7 @@ theorem nat_sqrt_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ([∗list] v ∈ vs, valOk v) -∗ bytesQ (x 10) dq ps (wordsBytes vs) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (flW nj) -∗ rtWorld -∗ joinSt nj -∗
       natK x f nj dq ps vs (flW nj) Φ -∗
-      WP (AExpr.run ⟨0x400092dc#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&nat_sqrt#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hvs Hb Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
@@ -511,7 +511,7 @@ set_option maxHeartbeats 8000000 in
 theorem na_err {y g : Nat → BitVec 64} (hyA : Clobbers x y (1 :: 2 :: callerSaved))
     (hy2 : y 2 = x 2 - 16) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ word8 (x 2 - 16) -∗ slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (tnW nj) -∗
-      rtWorld -∗ WP (AExpr.run ⟨0x40009288#64, y, g⟩) {{ Φ }} := by
+      rtWorld -∗ WP (AExpr.run ⟨&nat_array+0xb0#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ ⟨%w0, H0⟩ Hl HW
   ihave #Hc := rtCtx_text $$ HC
   have hy0 : y 0 = 0 := (hyA 0 (by decide)).trans hx0
@@ -638,11 +638,11 @@ theorem nat_array_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ([∗list] v ∈ vs, valOk v) -∗ bytesQ (x 10) dq ps (wordsBytes vs) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (flW nj) -∗ rtWorld -∗ joinSt nj -∗
       natK x f nj dq ps vs (flW nj) Φ -∗
-      WP (AExpr.run ⟨0x400091d8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&nat_array#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hvs Hb Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave #HN := rtCtx_num $$ HC
-  ihave ⟨%wb, #Hnb⟩ := numRo_at 0x4001e2b8#64 (by simp) $$ HN
+  ihave ⟨%wb, #Hnb⟩ := numRo_at &sdata+0x50#64 (by simp) $$ HN
   ihave ⟨Hl, H0, ⟨%w1, H1⟩⟩ := fl_open hsl $$ Hl
   sl_step Hc
   sl_step Hc with H1
@@ -750,15 +750,15 @@ theorem nat_clock_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
     ⊢ □ rtCtx pm -∗ bytesQ (x 10) dq ps (wordsBytes vs) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * clkW)) clkW -∗ rtWorld -∗ joinSt nj -∗
       natK x f nj dq ps vs clkW Φ -∗
-      WP (AExpr.run ⟨0x400083e0#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&nat_clock#64, x, f⟩) {{ Φ }} := by
   iintro #HC Hb Hl HW HJ K
   have hsl' : 32 ≤ (x 2).toNat := hsl
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HM := rtCtx_mk $$ HC
   ihave #HN := rtCtx_num $$ HC
-  ihave ⟨%c1, #Hc1⟩ := numRo_at 0x4001e278#64 (by simp) $$ HN
-  ihave ⟨%c2, #Hc2⟩ := numRo_at 0x4001e280#64 (by simp) $$ HN
+  ihave ⟨%c1, #Hc1⟩ := numRo_at &sdata+0x10#64 (by simp) $$ HN
+  ihave ⟨%c2, #Hc2⟩ := numRo_at &sdata+0x18#64 (by simp) $$ HN
   ihave Hl := (show slots (x 2 - BitVec.ofNat 64 (8 * clkW)) clkW ⊢ slots (x 2 - 32) 4 from .rfl) $$ Hl
   ihave ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, H2, ⟨%w3, H3⟩⟩ := slots_four (x 2 - 32) $$ Hl
   ihave H3 := ptsN_mv (b := x 2 - 8) (by bv_omega) $$ H3
@@ -824,9 +824,9 @@ theorem nat_clock_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
     iexists _; iapply ptsN_mv (by bv_omega) $$ H3
 
 /-- `stdout` out of the world, with the wand putting it back after writes. -/
-theorem rtWorld_out : rtWorld ⊢ ∃ os po fo uo ao qo, osIs os ∗ ptsN 0x4001e2d0#64 (.own 1) rwPerm 8 po ∗
+theorem rtWorld_out : rtWorld ⊢ ∃ os po fo uo ao qo, osIs os ∗ ptsN &stdout#64 (.own 1) rwPerm 8 po ∗
     fileAt po fo uo ao qo ∗ ⌜OutFd os fo⌝ ∗
-    (∀ os' q', ⌜SameFds os os'⌝ -∗ osIs os' -∗ ptsN 0x4001e2d0#64 (.own 1) rwPerm 8 po -∗
+    (∀ os' q', ⌜SameFds os os'⌝ -∗ osIs os' -∗ ptsN &stdout#64 (.own 1) rwPerm 8 po -∗
       fileAt po fo uo ao q' -∗ rtWorld) := by
   iintro HW
   ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
@@ -909,7 +909,7 @@ theorem pr_tail {z g : Nat → BitVec 64} (hzA : Clobbers x z (1 :: 2 :: callerS
       ptsN (x 2 - 40) (.own 1) rwPerm 8 (x 19) -∗ word8 (x 2 - 32) -∗ word8 (x 2 - 24) -∗ word8 (x 2 - 16) -∗
       ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗ rtWorld -∗ joinSt nj -∗
       natK x f nj dq ps vs (prW nj) Φ -∗
-      WP (AExpr.run ⟨0x40008ce0#64, z, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&nat_print+0x84#64, z, g⟩) {{ Φ }} := by
   iintro #HC Hb Hl H0 H1 H2 H3 H4 H5 HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   have := tsW_ge nj
@@ -1026,7 +1026,7 @@ theorem pr_loop (hnj : nj ≤ 1000) (hN : vs.length < 2 ^ 31) (hn : x 11 = BitVe
       ptsN (x 2 - 32) (.own 1) rwPerm 8 (x 18) -∗ ptsN (x 2 - 24) (.own 1) rwPerm 8 (x 9) -∗
       ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗
       rtWorld -∗ joinSt nj -∗ natK x f nj dq ps vs (prW nj) Φ -∗
-      WP (AExpr.run ⟨0x40008cb0#64, z, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&nat_print+0x54#64, z, g⟩) {{ Φ }} := by
   induction k with
   | zero =>
     intro i z g cs hik hzA hz2 hz9 hz18 hz20 hgk
@@ -1131,7 +1131,7 @@ theorem nat_print_spec (hnj : nj ≤ 1000) (hN : vs.length < 2 ^ 31) (hn : x 11 
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ([∗list] v ∈ vs, valOk v) -∗ bytesQ (x 10) dq ps (wordsBytes vs) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * prW nj)) (prW nj) -∗ rtWorld -∗ joinSt nj -∗
       natK x f nj dq ps vs (prW nj) Φ -∗
-      WP (AExpr.run ⟨0x40008c5c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&nat_print#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hvs Hb Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   have := tsW_ge nj
@@ -1233,22 +1233,22 @@ local macro "ns_pre" W:term:max : tactic => `(tactic| (
   ihave ⟨Hl, K⟩ := nat_frame (W := $W) (by unfold natW; omega) hsl $$ Hl K
   have hsl' : 8 * $W ≤ (x 2).toNat := by unfold natW at hsl; omega))
 
-theorem print_ns : NatSpec 0x40008c5c#64 := by
+theorem print_ns : NatSpec &nat_print#64 := by
   ns_pre (prW nj)
   iapply nat_print_spec hx0 hgp hsp hsl' hnj hN hn ha hps $$ HC HΦ Hvs Hb Hl HW HJ K
-theorem sqrt_ns : NatSpec 0x400092dc#64 := by
+theorem sqrt_ns : NatSpec &nat_sqrt#64 := by
   ns_pre (flW nj)
   iapply nat_sqrt_spec hx0 hgp hsp hsl' hnj hN hn ha hps $$ HC HΦ Hvs Hb Hl HW HJ K
-theorem floor_ns : NatSpec 0x40009298#64 := by
+theorem floor_ns : NatSpec &nat_floor#64 := by
   ns_pre (flW nj)
   iapply nat_floor_spec hx0 hgp hsp hsl' hnj hN hn ha hps $$ HC HΦ Hvs Hb Hl HW HJ K
-theorem array_ns : NatSpec 0x400091d8#64 := by
+theorem array_ns : NatSpec &nat_array#64 := by
   ns_pre (flW nj)
   iapply nat_array_spec hx0 hgp hsp hsl' hnj hN hn ha hps $$ HC HΦ Hvs Hb Hl HW HJ K
-theorem push_ns : NatSpec 0x40009e34#64 := by
+theorem push_ns : NatSpec &nat_push#64 := by
   ns_pre (pushW nj)
   iapply nat_push_spec hx0 hgp hsp hsl' hnj hN hn ha hps $$ HC HΦ Hvs Hb Hl HW HJ K
-theorem clock_ns : NatSpec 0x400083e0#64 := by
+theorem clock_ns : NatSpec &nat_clock#64 := by
   ns_pre clkW
   iapply nat_clock_spec hx0 hgp hsp hsl' $$ HC Hb Hl HW HJ K
 

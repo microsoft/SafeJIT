@@ -94,8 +94,8 @@ theorem jc_loop_aux {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jTbl S -∗ jS24 S -∗
       jcW os S fp fi.fbP fb (traj i n).2 -∗
       (∀ y', ⌜JcH x y' S fp fi.fc.len⌝ -∗ jTbl S -∗ jS24 S -∗ jcW os S fp fi.fbP fb (loopEnd i) -∗
-        WP (AExpr.run ⟨0x40006a78#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000694c#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&jit_compile+0x3b4#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x288#64, y, f⟩) {{ Φ }} := by
   have hWW' : i.fc.WalkWF := hfc ▸ hWW
   have hwf' : i.fc.CodeWF := hfc ▸ hwf
   induction k with
@@ -141,8 +141,8 @@ theorem jc_loop {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jTbl S -∗ jS24 S -∗
       jcW os S fp fi.fbP fb (startState i) -∗
       (∀ y', ⌜JcH x y' S fp fi.fc.len⌝ -∗ jTbl S -∗ jS24 S -∗ jcW os S fp fi.fbP fb (loopEnd i) -∗
-        WP (AExpr.run ⟨0x40006a78#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000694c#64, y, f⟩) {{ Φ }} :=
+        WP (AExpr.run ⟨&jit_compile+0x3b4#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x288#64, y, f⟩) {{ Φ }} :=
   jc_loop_aux hfc hti hfb hcs hwf hcn hWW hfbl hS hpm hfp fi.fc.len 0 y (Nat.sub_le _ _) hl0 h
 end
 
