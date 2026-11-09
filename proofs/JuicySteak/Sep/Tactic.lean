@@ -7,9 +7,21 @@ hypothesis `Hc : textCode`.  A memory access takes its points-to:
 `sl_step Hc with Hp` (with `Hp : ptsN a dq p n w` for the accessed `a`);
 the points-to is returned under the same name.  Side conditions the tactic
 cannot discharge (the accessed address, alignment) are left as goals.
+
+Without `with`, `sl_step` finds the points-to itself: it reads the base register
+and offset off the instruction, and looks for a hypothesis `ptsN a …`,
+`∃ w, ptsN a …` or a block `slots b k` covering the address, comparing addresses
+as an atom plus a constant (so `x 2 - 24` matches `sp + 8` after `addi sp, sp, -32`).
+A block is split around the accessed slot.  This makes stack accesses independent
+of the frame layout: proofs no longer name slots or offsets.
+
+`sl_slots H : slots a k` gathers the words and blocks covering `[a, a + 8k)` back
+into one block, and `sl_steps Hc` steps through straight-line code up to the next
+branch, jump or `ecall` (e.g. a function prologue, whatever the compiler scheduled
+into it).
 -/
 import JuicySteak.Sep.Text
-import JuicySteak.Sep.Bytes
+import JuicySteak.Sep.Frame
 import JuicySteak.Prog.Tactic
 
 namespace JuicySteak.Sep
@@ -110,6 +122,152 @@ def slToPts (hp : TSyntax `ident) : TacticM Bool := do
     s.restore
     return false
 
+/-! ## Finding the points-to of an access -/
+
+/-- An address as an optional atom plus a constant offset (mod `2^64`). -/
+partial def linAddr (e : Lean.Expr) : MetaM (Option Lean.Expr × Int) := do
+  let e := (← instantiateMVars e).consumeMData
+  if let some ⟨w, v⟩ ← getBitVecValue? e then
+    if w == 64 then return (none, v.toNat)
+  if e.isAppOfArity ``HAdd.hAdd 6 || e.isAppOfArity ``HSub.hSub 6 then
+    let (a, i) ← linAddr (e.getArg! 4)
+    let (b, j) ← linAddr (e.getArg! 5)
+    if e.isAppOfArity ``HSub.hSub 6 then
+      if b.isNone then return (a, i - j)
+    else match a, b with
+      | some a, none => return (some a, i + j)
+      | none, b => return (b, i + j)
+      | _, _ => pure ()
+  return (some e, 0)
+
+/-- `(a - b) mod 2^64` if the atoms of `a` and `b` agree. -/
+def linDiff (a b : Option Lean.Expr × Int) : MetaM (Option Nat) := do
+  let same ← match a.1, b.1 with
+    | none, none => pure true
+    | some x, some y => withReducible <| withNewMCtxDepth <| isDefEq x y
+    | _, _ => pure false
+  return if same then some ((a.2 - b.2) % (2 ^ 64 : Int)).toNat else none
+
+/-- Register `j` of a register file `updX (… x …) i v`. -/
+partial def regVal (xs : Lean.Expr) (j : Nat) : MetaM Lean.Expr := do
+  let xs := (← instantiateMVars xs).consumeMData
+  if xs.isAppOfArity ``updX 3 then
+    if let some i := (xs.getArg! 1).nat? then
+      return ← if i == j && j != 0 then pure (xs.getArg! 2) else regVal (xs.getArg! 0) j
+  return mkApp xs (mkNatLit j)
+
+/-- The register file of the WP in the conclusion of an Iris goal. -/
+def slGoalRegs (g : MVarId) : MetaM Lean.Expr := do
+  let t := (← instantiateMVars (← g.getType)).consumeMData
+  let some run := t.appArg!.find? (·.isAppOfArity ``AExpr.run 1)
+    | throwError "sl_step: no WP in the goal"
+  let r ← whnfR run.appArg!
+  unless r.isAppOfArity ``ARegs.mk 3 do throwError "sl_step: registers not explicit"
+  return r.getArg! 1
+
+/-- The spatial hypotheses of an Iris goal. -/
+partial def irisHyps {u prop bi} : ∀ {e}, @Iris.ProofMode.Hyps u prop bi e → Array (Name × Bool × Lean.Expr)
+  | _, .emp _ => #[]
+  | _, .hyp _ n _ p ty _ => #[(n, p.isConstOf ``Bool.true, ty)]
+  | _, .sep _ _ _ _ l r => irisHyps l ++ irisHyps r
+
+/-- A stack-like hypothesis: a word (`known` contents or not) or a block of slots. -/
+inductive Piece where
+  | word (a : Lean.Expr) (n : Nat) (known : Bool)
+  | block (a : Lean.Expr) (k : Nat)
+  deriving Inhabited
+
+def Piece.addr : Piece → Lean.Expr
+  | .word a .. | .block a _ => a
+
+def classifyHyp (ty : Lean.Expr) : MetaM (Option Piece) := do
+  let ty := (← instantiateMVars ty).consumeMData
+  let pts? (e : Lean.Expr) : Option (Lean.Expr × Nat) :=
+    if e.isAppOf ``ptsN && e.getAppNumArgs ≥ 5 then
+      let args := e.getAppArgs
+      (args[args.size - 2]!.nat?).map (args[args.size - 5]!, ·)
+    else none
+  if let some (a, n) := pts? ty then return some (.word a n true)
+  if ty.isAppOf ``slots && ty.getAppNumArgs ≥ 2 then
+    let args := ty.getAppArgs
+    if let some k := args[args.size - 1]!.nat? then return some (.block args[args.size - 2]! k)
+  if ty.isAppOf `JuicySteak.Sep.word8 && ty.getAppNumArgs ≥ 1 then
+    return some (.word ty.appArg! 8 false)
+  if ty.isAppOf ``Iris.BI.BIBase.exists then
+    if let .lam _ _ b _ := ty.appArg! then
+      if let some (a, n) := pts? b then
+        unless a.hasLooseBVars do return some (.word a n false)
+  return none
+
+/-- Run a tactic given as a string (for Iris patterns, whose `$` token clashes with
+antiquotations). -/
+def evalTacticStr (str : String) : TacticM Unit := do
+  match Parser.runParserCategory (← getEnv) `tactic str with
+  | .ok stx => evalTactic stx
+  | .error e => throwError "internal: cannot parse `{str}`: {e}"
+
+/-- A fresh local name `w_i`. -/
+def freshLocal (base : String) : TacticM String := withMainContext do
+  let lctx ← getLCtx
+  let mut i := 0
+  while lctx.findFromUserName? (Name.mkSimple s!"{base}_{i}") |>.isSome do i := i + 1
+  return s!"{base}_{i}"
+
+/-- A fresh Iris hypothesis name `base_i`. -/
+def freshIName (used : Array Name) (base : String) : Name := Id.run do
+  let mut i := 0
+  while used.contains (Name.mkSimple s!"{base}_{i}") do i := i + 1
+  return Name.mkSimple s!"{base}_{i}"
+
+/-- `atom ± c` as syntax, for the address `(atom, o)`. -/
+def linSyntax (at? : Option Lean.Expr) (o : Int) : TermElabM Term := do
+  let o := o % (2 ^ 64 : Int)
+  let neg := o ≥ 2 ^ 63
+  let c := Syntax.mkNumLit (toString (if neg then 2 ^ 64 - o else o))
+  match at? with
+  | none => `(($c : BitVec 64))
+  | some a =>
+    let a ← Term.exprToSyntax a
+    if o == 0 then return a
+    if neg then `($a - $c) else `($a + $c)
+
+/-- Find (or split out of a block) the points-to accessed by `i`; its name. -/
+def slFindPts (i : Instr) : TacticM (Option Name) := withMainContext do
+  let some (rs, off, n) := i.memArg? | return none
+  let g ← getMainGoal
+  let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← g.getType)) | return none
+  let hyps := irisHyps ig.hyps
+  let used := hyps.map (·.1)
+  let (at?, o0) ← linAddr (← regVal (← slGoalRegs g) rs)
+  let acc := (at?, o0 + off)
+  let mut blk : Option (Name × Lean.Expr × Nat × Nat) := none
+  for (nm, pers, ty) in hyps do
+    if pers then continue
+    let some pc ← classifyHyp ty | continue
+    let some d ← linDiff acc (← linAddr pc.addr) | continue
+    match pc with
+    | .word _ m known =>
+      if d == 0 && m == n then
+        unless known do
+          evalTacticStr s!"icases {nm} with ⟨%{← freshLocal "w"}, {nm}⟩"
+        return some nm
+    | .block a k =>
+      if n == 8 && d % 8 == 0 && d < 8 * k && blk.isNone then blk := some (nm, a, k, d / 8)
+  let some (nm, a, k, j) := blk | return none
+  let mid := freshIName used "Hs"
+  let hi := freshIName (used.push mid) "Hs"
+  let aS ← Term.exprToSyntax a
+  let bS ← linSyntax acc.1 acc.2
+  let cS ← linSyntax acc.1 (acc.2 + 8)
+  let tmp := freshIName (used.push mid |>.push hi) "Hs"
+  let (jS, rS) := (Syntax.mkNumLit (toString j), Syntax.mkNumLit (toString (k - j - 1)))
+  evalTactic (← `(tactic| ihave $(mkIdent tmp):ident :=
+    (slots_pick (a := $aS) (b := $bS) (c := $cS) $jS $rS rfl (by bv_omega) (by bv_omega)) $$ $(mkIdent nm):ident))
+  let loP := if j == 0 then "-" else toString nm
+  let hiP := if k - j - 1 == 0 then "-" else toString hi
+  evalTacticStr s!"icases {tmp} with ⟨{loP}, ⟨%{← freshLocal "w"}, {mid}⟩, {hiP}⟩"
+  return some mid
+
 syntax "sl_step " ident (" with " ident)? : tactic
 
 elab_rules : tactic
@@ -144,7 +302,11 @@ elab_rules : tactic
       evalTactic (← `(tactic| iintro !> $hp:ident))
       evalTactic (← `(tactic| sl_simp))
       if cell then evalTactic (← `(tactic| ihave $hp:ident := ptsN1_cell $$ $hp:ident))
-    | _, _ => throwError "sl_step: memory access at {pc} needs `with Hp`"
+    | _, none =>
+      let some h ← slFindPts i
+        | throwError "sl_step: no points-to for the memory access at {pc}; use `with Hp`"
+      evalTactic (← `(tactic| sl_step $hc:ident with $(mkIdent h):ident))
+    | _, _ => throwError "sl_step: unknown access kind at {pc}"
 
 /-- Case split (as `hpc`, or the given name) on the condition of a branching pc. -/
 elab "sl_cases" h:(ppSpace colGt ident)? : tactic => withMainContext do
@@ -193,5 +355,142 @@ elab_rules : tactic
     evalTactic (← `(tactic| ihave $hi:ident :=
       (textCode_ecall (k := $kS) (pc := ARegs.pc $rS) (by decide) rfl
         (by exact (by decide : (BitVec.ofNat 64 $pcS) = textAddr $kS))) $$ $hc:ident))
+
+/-- `sl_slots H : slots a k`: gather the words and blocks covering `[a, a + 8k)` into `H`. -/
+elab "sl_slots " h:ident " : " t:term : tactic => withMainContext do
+  let e ← instantiateMVars (← Term.elabTerm t none)
+  unless e.isAppOf ``slots do throwError "sl_slots: expected `slots a k`"
+  let args := e.getAppArgs
+  let a := args[args.size - 2]!
+  let some k := (← whnfD args[args.size - 1]!).nat? <|> args[args.size - 1]!.nat?
+    | throwError "sl_slots: the slot count must be a literal"
+  let aS ← Term.exprToSyntax a
+  if k == 0 then
+    evalTactic (← `(tactic| ihave $h:ident := slots_zero (a := $aS)))
+    return
+  let g ← getMainGoal
+  let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← g.getType)) | throwError "sl_slots: not an Iris goal"
+  let la ← linAddr a
+  let mut cands : Array (Nat × Nat × Name × Piece) := #[]
+  for (nm, pers, ty) in irisHyps ig.hyps do
+    if pers then continue
+    let some pc ← classifyHyp ty | continue
+    let some d ← linDiff (← linAddr pc.addr) la | continue
+    let len := match pc with | .word _ n _ => if n == 8 then 1 else 0 | .block _ k => k
+    if len == 0 || d % 8 != 0 || d + 8 * len > 8 * k then continue
+    cands := cands.push (d / 8, len, nm, pc)
+  -- Cover `[0, k)` from the left, preferring the longest piece at each position.
+  let mut pos := 0
+  let mut chosen : Array (Nat × Name × Piece) := #[]
+  while pos < k do
+    let here := cands.filter (·.1 == pos)
+    let some best := here.foldl (fun b c => match b with
+      | some b => if c.2.1 > b.2.1 then some c else some b | none => some c) none
+      | throwError "sl_slots: nothing covers slot {pos} of {e}"
+    chosen := chosen.push (best.2.1, best.2.2.1, best.2.2.2)
+    pos := pos + best.2.1
+  for (_, nm, pc) in chosen do
+    if let .word _ _ known := pc then
+      let n := mkIdent nm
+      if known then evalTactic (← `(tactic| ihave $n:ident := slots_of_ptsN $$ $n:ident))
+      else evalTactic (← `(tactic| ihave $n:ident := slots_of_word $$ $n:ident))
+  let (c0, n0, p0) := chosen[0]!
+  let acc := mkIdent n0
+  let a0 ← Term.exprToSyntax p0.addr
+  let mut cnt := c0
+  for (c, nm, pc) in chosen.toList.drop 1 do
+    let ai ← Term.exprToSyntax pc.addr
+    evalTactic (← `(tactic| ihave $acc:ident :=
+      (slots_cat (a := $a0) (b := $ai) $(Syntax.mkNumLit (toString cnt)) $(Syntax.mkNumLit (toString c))
+        (by bv_omega)) $$ $acc:ident $(mkIdent nm):ident))
+    cnt := cnt + c
+  evalTactic (← `(tactic| ihave $h:ident :=
+    (slots_mvk (a := $a0) (b := $aS) (k := $(Syntax.mkNumLit (toString cnt))) (k' := $(Syntax.mkNumLit (toString k)))
+      (by bv_omega) rfl) $$ $acc:ident))
+
+/-- Step through straight-line code: up to the next branch, jump or `ecall`, or a memory
+access whose points-to `sl_step` cannot find. -/
+elab "sl_steps " hc:ident : tactic => do
+  repeat
+    let g ← getMainGoal
+    let some k := pcIndex? (← slGoalPc g) | return
+    let .insn i := textAt k | return
+    if i.isCtrl then return
+    if i.accessKind != 0 then
+      let s ← saveState
+      let found ← (do pure (← slFindPts i).isSome) <|> pure false
+      s.restore
+      unless found do return
+    let gs ← getGoals
+    setGoals [g]
+    evalTactic (← `(tactic| sl_step $hc:ident))
+    let new ← getGoals
+    -- Keep the WP goal first, side goals after.
+    let mut wp := #[]
+    let mut side := #[]
+    for g' in new do
+      if (← instantiateMVars (← g'.getType)).consumeMData.isAppOfArity ``Iris.ProofMode.Entails' 4 then
+        wp := wp.push g'
+      else side := side.push g'
+    setGoals (wp.toList ++ side.toList ++ gs.drop 1)
+    if wp.size != 1 then return
+
+/-- Evaluate a closed `List (Nat × Nat)` (e.g. `frameSaves &fn`). -/
+unsafe def evalSavesImpl (e : Lean.Expr) : MetaM (List (Nat × Nat)) :=
+  Meta.evalExpr (List (Nat × Nat)) (mkApp (mkConst ``List [0]) (mkApp2 (mkConst ``Prod [0, 0]) (mkConst ``Nat) (mkConst ``Nat))) e
+
+@[implemented_by evalSavesImpl] opaque evalSaves (e : Lean.Expr) : MetaM (List (Nat × Nat))
+
+def savesSyntax (l : List (Nat × Nat)) : TermElabM Term := do
+  let elems ← l.toArray.mapM fun (r, o) =>
+    `(($(Syntax.mkNumLit (toString r)), $(Syntax.mkNumLit (toString o))))
+  `(([$elems,*] : List (Nat × Nat)))
+
+/-- The `S`, `x`, `sv` of `savedAt S x sv`, with `sv` evaluated. -/
+def savedAtParts (e : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr × Lean.Expr × List (Nat × Nat)) := do
+  let e := (← instantiateMVars e).consumeMData
+  unless e.isAppOf ``savedAt do throwError "expected `savedAt S x sv`, got {e}"
+  let args := e.getAppArgs
+  let sv := args[args.size - 1]!
+  if sv.hasFVar || sv.hasMVar then throwError "the spill list {sv} must be closed"
+  return (args[args.size - 3]!, args[args.size - 2]!, sv, ← evalSaves sv)
+
+/-- `sl_saved H : savedAt S x sv`: gather the spill slots of `sv` (e.g. `frameSaves &fn`,
+evaluated) from the points-tos at `S + o`, each holding `x r`. -/
+elab "sl_saved " h:ident " : " t:term : tactic => withMainContext do
+  let e ← Term.elabTerm t none
+  let (sE, xE, svE, l) ← savedAtParts e
+  let (sS, xS, svS, lS) := (← Term.exprToSyntax sE, ← Term.exprToSyntax xE, ← Term.exprToSyntax svE, ← savesSyntax l)
+  let g ← getMainGoal
+  let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← g.getType)) | throwError "sl_saved: not an Iris goal"
+  let hyps := irisHyps ig.hyps
+  let acc := mkIdent (freshIName (hyps.map (·.1)) "Hsv")
+  evalTactic (← `(tactic| ihave $acc:ident := savedAt_nil (S := $sS) (x := $xS)))
+  let lS0 ← linAddr sE
+  for (r, o) in l.reverse do
+    let mut found := none
+    for (nm, pers, ty) in hyps do
+      if pers then continue
+      let some (.word a 8 true) ← classifyHyp ty | continue
+      if (← linDiff (← linAddr a) (lS0.1, lS0.2 + o)) == some 0 then found := some nm; break
+    let some nm := found | throwError "sl_saved: no points-to at {sE} + {o} (for x{r})"
+    evalTactic (← `(tactic| ihave $acc:ident :=
+      (savedAt_intro (S := $sS) (x := $xS) (r := $(Syntax.mkNumLit (toString r))) (o := $(Syntax.mkNumLit (toString o)))
+        (by bv_omega) (by first | rfl | (simp only [updX]; done) | simp_all)) $$ $(mkIdent nm):ident $acc:ident))
+  evalTactic (← `(tactic| ihave $h:ident := (savedAt_congr (sv := $lS) (sv' := $svS) (by decide)) $$ $acc:ident))
+
+/-- `sl_unsave H` with `H : savedAt S x sv`: split it into points-tos `H_r`
+(for the register `r` spilled there). -/
+elab "sl_unsave " h:ident : tactic => withMainContext do
+  let g ← getMainGoal
+  let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← g.getType)) | throwError "sl_unsave: not an Iris goal"
+  let some (_, _, ty) := (irisHyps ig.hyps).find? (·.1 == h.getId) | throwError "sl_unsave: no hypothesis {h}"
+  let (_, _, svE, l) ← savedAtParts ty
+  let (svS, lS) := (← Term.exprToSyntax svE, ← savesSyntax l)
+  evalTactic (← `(tactic| ihave $h:ident := (savedAt_congr (sv := $svS) (sv' := $lS) (by decide)) $$ $h:ident))
+  for (r, _) in l do
+    evalTactic (← `(tactic| ihave $h:ident := savedAt_cons.1 $$ $h:ident))
+    evalTacticStr s!"icases {h.getId} with ⟨{h.getId}_{r}, {h.getId}⟩"
+  evalTacticStr s!"iclear {h.getId}"
 
 end JuicySteak.Sep

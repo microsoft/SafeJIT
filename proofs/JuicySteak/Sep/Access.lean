@@ -34,6 +34,23 @@ def _root_.JuicySteak.Proc.Instr.accessKind : Instr → Nat
   | .sb .. | .sh .. | .sw .. | .sd .. | .fsd .. => 2
   | _ => 0
 
+/-- The base register, signed offset and width of a memory access (for tactics). -/
+def _root_.JuicySteak.Proc.Instr.memArg? : Instr → Option (Nat × Int × Nat)
+  | .lb _ rs1 imm | .lbu _ rs1 imm => some (rs1.toNat, imm.toInt, 1)
+  | .lh _ rs1 imm | .lhu _ rs1 imm => some (rs1.toNat, imm.toInt, 2)
+  | .lw _ rs1 imm | .lwu _ rs1 imm => some (rs1.toNat, imm.toInt, 4)
+  | .ld _ rs1 imm | .fld _ rs1 imm => some (rs1.toNat, imm.toInt, 8)
+  | .sb rs1 _ a b => some (rs1.toNat, (a ++ b).toInt, 1)
+  | .sh rs1 _ a b => some (rs1.toNat, (a ++ b).toInt, 2)
+  | .sw rs1 _ a b => some (rs1.toNat, (a ++ b).toInt, 4)
+  | .sd rs1 _ a b | .fsd rs1 _ a b => some (rs1.toNat, (a ++ b).toInt, 8)
+  | _ => none
+
+/-- Whether `i` may transfer control (a branch or jump; for tactics). -/
+def _root_.JuicySteak.Proc.Instr.isCtrl : Instr → Bool
+  | .beq .. | .bne .. | .blt .. | .bge .. | .bltu .. | .bgeu .. | .jal .. | .jalr .. => true
+  | _ => false
+
 theorem _root_.JuicySteak.Proc.Instr.access_none {i : Instr} {r : ARegs} (h : i.access r = .none) (m : AMem) (fl : BitVec 5) :
     i.PreA (r.st m) ∧ (i.next (r.st m) fl).mem = m.mem ∧ (i.next (r.st m) fl).os = m.os := by
   cases i <;> first | exact ⟨trivial, rfl, rfl⟩ | cases h

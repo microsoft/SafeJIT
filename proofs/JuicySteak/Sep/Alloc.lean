@@ -12,22 +12,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : JuicyGS]
 
-theorem slots_mv {a b : Addr} {k : Nat} (h : a = b) : slots a k ⊢ slots b k := h ▸ .rfl
-
-theorem slots_add : ∀ (k j : Nat) (a : Addr),
-    slots a (k + j) ⊣⊢ slots a k ∗ slots (a + BitVec.ofNat 64 (8 * k)) j
-  | 0, j, a => by simp only [Nat.zero_add, slots, Nat.mul_zero, BitVec.add_zero]; exact emp_sep.symm
-  | k + 1, j, a => by
-    rw [Nat.add_right_comm]
-    simp only [slots]
-    rw [show a + BitVec.ofNat 64 (8 * (k + 1)) = a + 8 + BitVec.ofNat 64 (8 * k) by
-      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
-    exact (sep_congr .rfl (slots_add k j (a + 8))).trans sep_assoc.symm
-
-/-- Split `k + j` slots at an address `b` given up to `bv_omega`. -/
-theorem slots_split {a b : Addr} (k j : Nat) (hb : b = a + BitVec.ofNat 64 (8 * k)) :
-    slots a (k + j) ⊣⊢ slots a k ∗ slots b j := hb ▸ slots_add k j a
-
 omit G in
 theorem mulhu_zero {a b : BitVec 64}
     (h : BitVec.extractLsb' 64 64 (BitVec.setWidth 128 a * BitVec.setWidth 128 b) = 0) :
@@ -99,9 +83,6 @@ theorem free_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) :
   iintro #Hc K
   sl_step Hc
   iexact K
-
-theorem slots_succ {a : Addr} {k : Nat} :
-    slots a (k + 1) ⊣⊢ (∃ w : BitVec (8 * 8), ptsN a (.own 1) rwPerm 8 w) ∗ slots (a + 8) k := .rfl
 
 theorem mblock_eq {p : Addr} {n : Nat} {bs : List Byte} : mblock p n bs ⊣⊢
     ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat + n < 2 ^ 64 ∧ bs.length = n⌝ ∗

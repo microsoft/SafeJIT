@@ -240,8 +240,17 @@ before it is used.
    - `Sep/Rules.lean`, `Sep/Tactic.lean`: one rule per instruction class. `instrAt pc w` is a
      persistent, read-only, executable word, so the same rules fetch from `.text` and from
      JIT code. `sl_step`, `sl_cases`, `sl_regs` and `sl_simp` execute straight-line code.
-   - `Sep/Points.lean`, `Sep/Bytes.lean`: multi-byte points-to `ptsN`, byte strings and
-     stack `slots`.
+   - Stack layout is read off the code rather than typed into the proofs:
+     - `sl_step Hc` (without `with H`) finds the points-to a load or store accesses by
+       its address, splitting it out of a `slots` block if needed;
+     - `sl_steps Hc` runs up to the next branch, jump or `ecall` (e.g. a whole
+       prologue/epilogue, however the compiler scheduled it);
+     - `sl_slots H : slots a k` gathers the words and blocks covering a frame back up;
+     - `Sep/Frame.lean`: `frameSaves &fn` scans `fn`'s prologue for its spills, and
+       `savedAt S x (frameSaves &fn)` owns them. `sl_saved`/`sl_unsave` build and split
+       it. See `main_save`/`main_epi` in `Sep/MainSpec.lean`.
+   - `Sep/Points.lean`, `Sep/Bytes.lean`, `Sep/Slots.lean`: multi-byte points-to `ptsN`,
+     byte strings and stack `slots`.
    - libc and the runtime: `malloc` and friends, string functions, `strtod`, the
      `printf` family, stdio, `to_string`, the bignum formatter, `js_error` and the binary and
      unary operators (`Sep/Malloc.lean` through `Sep/UnOp.lean`).

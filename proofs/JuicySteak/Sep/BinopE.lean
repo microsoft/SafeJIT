@@ -12,10 +12,6 @@ variable [G : JuicyGS]
 variable [HG : HeapGS]
 
 omit HG in
-theorem slots_mvk {a b : Addr} {k k' : Nat} (h : a = b) (hk : k = k') : slots a k ⊢ slots b k' := by
-  subst h hk; exact .rfl
-
-omit HG in
 theorem slots_split_top {a b : Addr} {k : Nat} (j : Nat) (hj : j ≤ k)
     (hb : b = a + BitVec.ofNat 64 (8 * (k - j))) : slots a k ⊣⊢ slots a (k - j) ∗ slots b j := by
   have h := slots_split (a := a) (b := b) (k - j) j hb

@@ -12,28 +12,9 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : JuicyGS] [HG : HeapGS]
 
-/-- The registers `main` saves in its frame (`S` is its stack pointer, `x` the entry registers). -/
-def mainSv (S : Addr) (x : Nat → BitVec 64) : IP := iprop(
-  ptsN (S + 8#64) (.own 1) rwPerm 8 (x 27) ∗ ptsN (S + 16#64) (.own 1) rwPerm 8 (x 26) ∗
-  ptsN (S + 24#64) (.own 1) rwPerm 8 (x 25) ∗ ptsN (S + 32#64) (.own 1) rwPerm 8 (x 24) ∗
-  ptsN (S + 40#64) (.own 1) rwPerm 8 (x 23) ∗ ptsN (S + 48#64) (.own 1) rwPerm 8 (x 22) ∗
-  ptsN (S + 56#64) (.own 1) rwPerm 8 (x 21) ∗ ptsN (S + 64#64) (.own 1) rwPerm 8 (x 20) ∗
-  ptsN (S + 72#64) (.own 1) rwPerm 8 (x 19) ∗ ptsN (S + 80#64) (.own 1) rwPerm 8 (x 18) ∗
-  ptsN (S + 88#64) (.own 1) rwPerm 8 (x 9) ∗ ptsN (S + 96#64) (.own 1) rwPerm 8 (x 8) ∗
-  ptsN (S + 104#64) (.own 1) rwPerm 8 (x 1))
-
-omit HG in
-/-- Peel one slot off the front. -/
-theorem slot_uncons {a b : Addr} {k : Nat} (h : b = a + 8) :
-    slots a (k + 1) ⊢ (∃ w : BitVec 64, ptsN a (.own 1) rwPerm 8 w) ∗ slots b k :=
-  h ▸ slots_succ.1
-
-omit HG in
-/-- Push one slot on the front. -/
-theorem slot_cons {a b : Addr} {k : Nat} {w : BitVec 64} (h : b = a + 8) :
-    ptsN a (.own 1) rwPerm 8 w ∗ slots b k ⊢ slots a (k + 1) := by
-  subst h; iintro ⟨H, Hs⟩; iapply slots_succ.2; isplitl [H]; · iexists w; iexact H
-  iexact Hs
+/-- The registers `main` saves in its frame (`S` is its stack pointer, `x` the entry
+registers), as read off its prologue. -/
+def mainSv (S : Addr) (x : Nat → BitVec 64) : IP := savedAt S x (frameSaves &main)
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
@@ -47,66 +28,12 @@ theorem main_save {x f : Nat → BitVec 64} {Φ : Byte → IP}
       WP (AExpr.run ⟨&main#64, x, f⟩) {{ Φ }} := by
   unfold mainSv
   iintro #Hc Hs K
-  ihave ⟨H0, Hs⟩ := (slots_split (a := x 2 - 112) (b := x 2 - 104) 1 13 (by bv_omega)).1 $$ Hs
-  ihave ⟨⟨%w0, S8⟩, Hs⟩ := slot_uncons (b := x 2 - 96) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w1, S16⟩, Hs⟩ := slot_uncons (b := x 2 - 88) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w2, S24⟩, Hs⟩ := slot_uncons (b := x 2 - 80) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w3, S32⟩, Hs⟩ := slot_uncons (b := x 2 - 72) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w4, S40⟩, Hs⟩ := slot_uncons (b := x 2 - 64) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w5, S48⟩, Hs⟩ := slot_uncons (b := x 2 - 56) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w6, S56⟩, Hs⟩ := slot_uncons (b := x 2 - 48) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w7, S64⟩, Hs⟩ := slot_uncons (b := x 2 - 40) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w8, S72⟩, Hs⟩ := slot_uncons (b := x 2 - 32) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w9, S80⟩, Hs⟩ := slot_uncons (b := x 2 - 24) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w10, S88⟩, Hs⟩ := slot_uncons (b := x 2 - 16) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w11, S96⟩, Hs⟩ := slot_uncons (b := x 2 - 8) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w12, S104⟩, -⟩ := slot_uncons (b := x 2) (by bv_omega) $$ Hs
-  sl_step Hc
-  sl_step Hc with S16
+  sl_steps Hc
   all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S104
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S96
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S88
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S80
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S72
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S64
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S56
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S48
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S40
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S32
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S24
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S8
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc
-  sl_step Hc
+  sl_saved Sv : savedAt (x 2 - 112) x (frameSaves &main)
   sl_regs y hy
-  ihave S8 := ptsN_mv (b := x 2 - 112 + 8#64) (by bv_omega) $$ S8
-  ihave S16 := ptsN_mv (b := x 2 - 112 + 16#64) (by bv_omega) $$ S16
-  ihave S24 := ptsN_mv (b := x 2 - 112 + 24#64) (by bv_omega) $$ S24
-  ihave S32 := ptsN_mv (b := x 2 - 112 + 32#64) (by bv_omega) $$ S32
-  ihave S40 := ptsN_mv (b := x 2 - 112 + 40#64) (by bv_omega) $$ S40
-  ihave S48 := ptsN_mv (b := x 2 - 112 + 48#64) (by bv_omega) $$ S48
-  ihave S56 := ptsN_mv (b := x 2 - 112 + 56#64) (by bv_omega) $$ S56
-  ihave S64 := ptsN_mv (b := x 2 - 112 + 64#64) (by bv_omega) $$ S64
-  ihave S72 := ptsN_mv (b := x 2 - 112 + 72#64) (by bv_omega) $$ S72
-  ihave S80 := ptsN_mv (b := x 2 - 112 + 80#64) (by bv_omega) $$ S80
-  ihave S88 := ptsN_mv (b := x 2 - 112 + 88#64) (by bv_omega) $$ S88
-  ihave S96 := ptsN_mv (b := x 2 - 112 + 96#64) (by bv_omega) $$ S96
-  ihave S104 := ptsN_mv (b := x 2 - 112 + 104#64) (by bv_omega) $$ S104
   iapply K $$ %y %⟨by rw [← hy]; sl_simp; try exact hx0, by rw [← hy]; sl_simp; bv_omega, by rw [← hy]; sl_simp,
-    by rw [← hy]; sl_simp, fun j h1 h2 h3 => by rw [← hy]; simp [updX, h1, h2, h3]⟩ [S8 S16 S24 S32 S40 S48 S56 S64 S72 S80 S88 S96 S104] H0
-  iframe
+    by rw [← hy]; sl_simp, fun j h1 h2 h3 => by rw [← hy]; simp [updX, h1, h2, h3]⟩ Sv Hs
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
@@ -116,56 +43,21 @@ theorem main_epi {x z f : Nat → BitVec 64} {Φ : Byte → IP} {S : Addr}
     (hsp : (x 2).toNat % 16 = 0) (hsl : 112 ≤ (x 2).toNat) (hra : x 1 = &__libc_start_main+0x10#64) :
     ⊢ textCode -∗ □ (∀ b, Φ b) -∗ mainSv S x -∗ rtWorld -∗ WP (AExpr.run ⟨&main+0x1ac#64, z, f⟩) {{ Φ }} := by
   unfold mainSv
-  iintro #Hc #HΦ ⟨S8, S16, S24, S32, S40, S48, S56, S64, S72, S80, S88, S96, S104⟩ HW
-  sl_step Hc with S104
+  iintro #Hc #HΦ Sv HW
+  rw [← hz2]
+  sl_unsave Sv
+  sl_steps Hc
   all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S96
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S88
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S80
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S72
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S64
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S56
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S48
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S40
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S32
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S24
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S16
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S8
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc
-  sl_step Hc
   sl_step Hc
   rw [show x 1 &&& 18446744073709551614#64 = &__libc_start_main+0x10#64 by rw [hra]; rfl]
   sl_step Hc
   sl_regs w hw
   have hw2 : w 2 = x 2 := by rw [← hw]; sl_simp; rw [hz2, hS]; bv_omega
-  ihave H0 : slots (S + 112) 0 $$ []
-  · simp only [slots]; iempintro
-  ihave H := slot_cons (a := S + 104) (b := S + 112) (by bv_omega) $$ [S104 H0]; · iframe
-  ihave H := slot_cons (a := S + 96) (b := S + 104) (by bv_omega) $$ [S96 H]; · iframe
-  ihave H := slot_cons (a := S + 88) (b := S + 96) (by bv_omega) $$ [S88 H]; · iframe
-  ihave H := slot_cons (a := S + 80) (b := S + 88) (by bv_omega) $$ [S80 H]; · iframe
-  ihave H := slot_cons (a := S + 72) (b := S + 80) (by bv_omega) $$ [S72 H]; · iframe
-  ihave H := slot_cons (a := S + 64) (b := S + 72) (by bv_omega) $$ [S64 H]; · iframe
-  ihave H := slot_cons (a := S + 56) (b := S + 64) (by bv_omega) $$ [S56 H]; · iframe
-  ihave H := slot_cons (a := S + 48) (b := S + 56) (by bv_omega) $$ [S48 H]; · iframe
-  ihave H := slot_cons (a := S + 40) (b := S + 48) (by bv_omega) $$ [S40 H]; · iframe
-  ihave H := slot_cons (a := S + 32) (b := S + 40) (by bv_omega) $$ [S32 H]; · iframe
+  sl_slots H : slots (z 2 + 32) 10
   ihave ⟨%os, Hos, HS, -⟩ := rtWorld_open.1 $$ HW
   iapply libc_exit_spec (x := w) (os := os) (by rw [← hw]; sl_simp; try exact hz0) (by rw [hw2]; exact hsp)
     (by rw [← hw]; sl_simp; exact hz3) $$ Hc [H] Hos HS
-  · iapply slots_mv (by rw [hw2, hS]; bv_omega) $$ H
+  · iapply slots_mv (by rw [hw2, hz2, hS]; bv_omega) $$ H
   · iapply HΦ
 
 /-- The head of `argv`. -/

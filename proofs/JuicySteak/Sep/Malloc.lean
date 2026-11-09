@@ -43,11 +43,6 @@ theorem clobbers_eq {x x' : Nat → BitVec 64} {rs : List Nat} (h : Clobbers x x
   · rfl
   · exact h i ‹_›
 
-/-- `k` owned 8-byte stack slots from `a` up. -/
-def slots : Addr → Nat → IP
-  | _, 0 => emp
-  | a, k + 1 => iprop((∃ w : BitVec (8 * 8), ptsN a (.own 1) rwPerm 8 w) ∗ slots (a + 8) k)
-
 abbrev curAddr : Addr := &cur#64
 abbrev endAddr : Addr := &«end»#64
 
