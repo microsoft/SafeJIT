@@ -3,6 +3,7 @@
 -/
 import JuicySteak.Sep.CompPPIW
 import JuicySteak.Sep.CompPPIE
+import JuicySteak.Sep.CompPPIAdv
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

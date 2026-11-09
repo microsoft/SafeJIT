@@ -1,4 +1,5 @@
-import JuicySteak.Jit.JcHead
+import JuicySteak.Jit.JcLoop
+import JuicySteak.Jit.JcSet
 
 /-! `jit_compile`: the dispatch on the opcode (`400069bc`), including the feedback deopt (`400069f4`). -/
 

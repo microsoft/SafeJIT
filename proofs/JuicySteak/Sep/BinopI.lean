@@ -1,7 +1,7 @@
 /-
 `rt_binop`'s `int32` handlers.
 -/
-import JuicySteak.Sep.BinopA
+import JuicySteak.Sep.BinopF
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

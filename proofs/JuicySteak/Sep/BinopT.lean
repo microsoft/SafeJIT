@@ -2,6 +2,7 @@
 `rt_binop` (`400093ec`): the prologue and the jump table over the operators.
 -/
 import JuicySteak.Sep.BinopD
+import JuicySteak.Sep.BinopI
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

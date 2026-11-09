@@ -8,7 +8,6 @@ with `wp_simp`.  Data-access preconditions are left as goals.  A conditional
 branch leaves an `if` in the `pc`; `wp_split` case-splits on it.
 -/
 import JuicySteak.Prog.WP
-import JuicySteak.Proc.MemFacts
 
 namespace JuicySteak.Image
 open JuicySteak.Proc

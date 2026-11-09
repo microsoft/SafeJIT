@@ -1,5 +1,5 @@
-import JuicySteak.Jit.GuardArrBin
-import JuicySteak.Jit.DblOps
+import JuicySteak.Jit.GuardBin
+import JuicySteak.Jit.LoadStackBin
 
 /-! The binary spec of `load_double`. -/
 

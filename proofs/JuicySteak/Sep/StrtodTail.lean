@@ -1,5 +1,5 @@
-import JuicySteak.Sep.Perror
 import JuicySteak.Sep.Math
+import JuicySteak.Sep.Printf
 
 /-!
 # `strtod`, part 1: state, frames, and the back end

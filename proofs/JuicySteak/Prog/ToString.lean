@@ -2,10 +2,7 @@
 `to_string` (`src/runtime.c`), with `number_to_cstr` inlined.
 -/
 import JuicySteak.Prog.Value
-import JuicySteak.Prog.Str
 import JuicySteak.Prog.Snprintf
-import JuicySteak.Prog.Strtol
-import JuicySteak.Prog.ErrFmt
 
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem

@@ -2,6 +2,7 @@
 `rt_binop`'s `+` dispatch: string concatenation or numeric addition.
 -/
 import JuicySteak.Sep.BinopS
+import JuicySteak.Sep.BinopC
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

@@ -6,6 +6,7 @@ This is the bridge between the process language's event-by-event steps and
 reasoning about whole instructions (`wpS` of `cycle`).
 -/
 import JuicySteak.Proc.Exec
+import JuicySteak.Proc.Theorem
 
 namespace JuicySteak.Proc
 

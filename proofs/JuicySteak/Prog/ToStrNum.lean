@@ -2,7 +2,6 @@
 `to_string` of a double (`number_to_cstr`, inlined into `to_string`).
 -/
 import JuicySteak.Prog.ToString
-import JuicySteak.Prog.Strtod
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem
 

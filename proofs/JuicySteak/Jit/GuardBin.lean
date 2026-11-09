@@ -1,6 +1,4 @@
-import JuicySteak.Jit.LoadStackBin
-import JuicySteak.Jit.JtpBin
-import JuicySteak.Jit.Cond
+import JuicySteak.Jit.DeoptBin
 
 /-! The type-tracking arrays `stype`/`ssrc`/`ltype` of `struct J`, and the binary spec of `guard_bool`. -/
 

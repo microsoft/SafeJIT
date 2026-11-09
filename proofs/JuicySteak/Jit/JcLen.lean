@@ -1,5 +1,5 @@
-import JuicySteak.Jit.JcNew
 import JuicySteak.Jit.GuardArrBin
+import JuicySteak.Jit.JcUnopI
 
 /-! `jit_compile`: the `GET_LENGTH` case. -/
 

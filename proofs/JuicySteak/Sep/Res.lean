@@ -12,11 +12,6 @@ Separation-logic resources for the instruction-level language.
 import JuicySteak.Sep.Lang
 import JuicySteak.Sep.Kind
 import Iris.ProgramLogic.Adequacy
-import Iris.ProgramLogic.Lifting
-import Iris.Instances.Lib.GhostMap
-import Iris.Instances.Lib.GhostVar
-import Iris.Std.HeapInstances
-import Iris.ProofMode
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

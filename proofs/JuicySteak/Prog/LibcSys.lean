@@ -8,6 +8,7 @@ precondition (`hok`) and, for every outcome the contract allows, that the
 text segment is intact and `errno` is still writable data memory.
 -/
 import JuicySteak.Prog.Start
+import JuicySteak.Prog.Spec
 
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem

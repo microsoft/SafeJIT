@@ -6,7 +6,8 @@ initial architectural states.  `juicySafe_of_main` then executes `_start` and
 the prologue of `__libc_start_main` symbolically, reducing `JuicySafe` to the
 safety of `main` from the states described by `MainEntry`.
 -/
-import JuicySteak.Prog.Spec
+import JuicySteak.Proc.MemFacts
+import JuicySteak.Prog.Tactic
 
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem

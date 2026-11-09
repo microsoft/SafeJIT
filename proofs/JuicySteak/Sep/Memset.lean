@@ -13,7 +13,6 @@ The loop owns only the bytes it has yet to write; the written prefix is
 framed out and returned through the continuation.
 -/
 import JuicySteak.Sep.Tactic
-import JuicySteak.Sep.Bytes
 import JuicySteak.Prog.Spec
 
 namespace JuicySteak.Sep

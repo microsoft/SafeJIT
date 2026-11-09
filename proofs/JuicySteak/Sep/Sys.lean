@@ -9,7 +9,6 @@ rules (`write`, `mmap`, …) are derived from these.
 -/
 import JuicySteak.Sep.Bytes
 import JuicySteak.Sep.Rules
-import JuicySteak.Prog.WP
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

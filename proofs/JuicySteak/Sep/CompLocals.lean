@@ -1,7 +1,7 @@
 /-
 The locals table of a `FnState`: `declare_local`, `resolve_local` (inlined), `end_scope`.
 -/
-import JuicySteak.Sep.CompConst
+import JuicySteak.Sep.CompState
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

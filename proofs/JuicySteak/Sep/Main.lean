@@ -5,10 +5,8 @@
 interpreter) and of the bytecode compiler (`CP`).  It assumes that none of the debugging
 options `--trace-jit`, `--dump-jit` and `--dump-bytecode` is given (`NoDbg`).
 -/
-import JuicySteak.Sep.Interp
-import JuicySteak.Sep.Perror
 import JuicySteak.Sep.StrEq
-import JuicySteak.Sep.Strtol
+import JuicySteak.Sep.BinopS
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

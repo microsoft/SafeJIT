@@ -5,8 +5,8 @@ The expression parser: the shared state of `primary_postfix` (`40001718`) and
 import JuicySteak.Sep.CompInc
 import JuicySteak.Sep.CompConst
 import JuicySteak.Sep.CompLocals
-import JuicySteak.Sep.CompIdent
 import JuicySteak.Sep.Globals
+import JuicySteak.Sep.CompTok
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

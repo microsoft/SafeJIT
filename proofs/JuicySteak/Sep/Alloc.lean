@@ -4,6 +4,7 @@ top of `malloc_spec`.  `realloc` reads the size from the block header owned by
 `mblock`; the old block is never freed, so it stays with the caller.
 -/
 import JuicySteak.Sep.Malloc
+import JuicySteak.Sep.Spec
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

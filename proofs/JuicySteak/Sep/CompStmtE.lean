@@ -1,6 +1,6 @@
-import JuicySteak.Sep.CompStmtD
 import JuicySteak.Sep.BootMem
 import JuicySteak.Sep.Memset
+import JuicySteak.Sep.CompStmtC
 
 /-! # `statement_inner`: `loop_body` and the `while` statement -/
 

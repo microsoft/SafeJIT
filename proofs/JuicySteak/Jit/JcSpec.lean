@@ -1,6 +1,6 @@
 import JuicySteak.Jit.JcFin
-import JuicySteak.Sep.InterpJmp
 import JuicySteak.Sep.InterpVM
+import JuicySteak.Jit.Enter
 
 /-! # `jit_compile`: the `JH` clause -/
 

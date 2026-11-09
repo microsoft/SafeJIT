@@ -1,17 +1,4 @@
-import JuicySteak.Proc.BridgeR.Sub
-import JuicySteak.Proc.BridgeR.Sll
-import JuicySteak.Proc.BridgeR.Slt
-import JuicySteak.Proc.BridgeR.Sltu
-import JuicySteak.Proc.BridgeR.Xor
-import JuicySteak.Proc.BridgeR.Or
-import JuicySteak.Proc.BridgeR.And
-import JuicySteak.Proc.BridgeR.Srl
-import JuicySteak.Proc.BridgeR.Sra
-import JuicySteak.Proc.BridgeR.Addw
-import JuicySteak.Proc.BridgeR.Subw
-import JuicySteak.Proc.BridgeR.Sllw
-import JuicySteak.Proc.BridgeR.Srlw
-import JuicySteak.Proc.BridgeR.Sraw
+import JuicySteak.Proc.Bridge
 
 /-!
 # ISA bridge: register-register ALU instructions (OP and OP-32)

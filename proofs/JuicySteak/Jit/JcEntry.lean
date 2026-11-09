@@ -1,5 +1,4 @@
 import JuicySteak.Jit.JcPro
-import JuicySteak.Sep.Memset
 
 /-! `jit_compile`: from the entry to the main loop (frame, `memset` of `struct J`, the allocations,
 `forget_all` and the prologue). -/

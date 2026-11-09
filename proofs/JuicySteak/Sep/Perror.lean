@@ -1,4 +1,4 @@
-import JuicySteak.Sep.Snprintf
+import JuicySteak.Sep.Vfprintf
 
 /-! # Separation-logic `perror`
 

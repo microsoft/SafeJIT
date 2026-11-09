@@ -1,4 +1,4 @@
-import JuicySteak.Sep.Bignum
+import JuicySteak.Sep.Stdio
 
 /-!
 # Separation-logic specs for the formatting sink (`src/libc/fmt.c`)

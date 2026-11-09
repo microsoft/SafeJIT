@@ -6,8 +6,9 @@ The text segment becomes the persistent `textCode` and read-only data (`text_ro`
 `fopen` slot and the read-only `double` constants (`data_boot`).
 -/
 import JuicySteak.Sep.BootMem
-import JuicySteak.Sep.MainSpec
-import JuicySteak.Jit.JcSpec
+import JuicySteak.Jit.Dispatch
+import JuicySteak.Jit.Size
+import JuicySteak.Sep.MainTail
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

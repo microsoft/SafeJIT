@@ -1,4 +1,5 @@
-import JuicySteak.Jit.ForgetAllBin
+import JuicySteak.Jit.Dispatch
+import JuicySteak.Jit.Size
 namespace JuicySteak.Jit
 
 def stratBV (o b : BitVec 8) : BitVec 64 :=

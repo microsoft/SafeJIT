@@ -1,7 +1,7 @@
 /-
 `parse_prec_inner` (`40002114`): the operator tables, the frame, and the shared steps.
 -/
-import JuicySteak.Sep.CompPPId
+import JuicySteak.Sep.CompPPLoop
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

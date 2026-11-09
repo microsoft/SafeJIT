@@ -1,4 +1,5 @@
 import JuicySteak.Jit.NewArr
+import JuicySteak.Jit.ArrElem
 
 /-!
 # JIT code for `CALL`

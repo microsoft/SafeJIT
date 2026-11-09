@@ -1,5 +1,5 @@
-import JuicySteak.Jit.Enter
 import JuicySteak.Jit.Size
+import JuicySteak.Jit.Dispatch
 
 /-!
 # The JIT compiler's code buffer: `put`

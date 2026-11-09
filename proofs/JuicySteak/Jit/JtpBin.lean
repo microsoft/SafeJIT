@@ -1,4 +1,4 @@
-import JuicySteak.Jit.DeoptBin
+import JuicySteak.Jit.Put
 
 namespace JuicySteak.Jit
 open JuicySteak.Proc JuicySteak.Sep JuicySteak.Image

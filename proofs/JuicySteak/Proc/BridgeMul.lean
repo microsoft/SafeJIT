@@ -1,16 +1,4 @@
-import JuicySteak.Proc.BridgeMul.Mul
-import JuicySteak.Proc.BridgeMul.Mulh
-import JuicySteak.Proc.BridgeMul.Mulhsu
-import JuicySteak.Proc.BridgeMul.Mulhu
-import JuicySteak.Proc.BridgeMul.Div
-import JuicySteak.Proc.BridgeMul.Divu
-import JuicySteak.Proc.BridgeMul.Rem
-import JuicySteak.Proc.BridgeMul.Remu
-import JuicySteak.Proc.BridgeMul.Mulw
-import JuicySteak.Proc.BridgeMul.Divw
-import JuicySteak.Proc.BridgeMul.Divuw
-import JuicySteak.Proc.BridgeMul.Remw
-import JuicySteak.Proc.BridgeMul.Remuw
+import JuicySteak.Proc.Bridge
 
 /-! # ISA bridge: the M extension
 

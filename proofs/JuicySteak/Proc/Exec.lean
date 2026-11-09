@@ -11,7 +11,8 @@ Reasoning about one Sail computation of the process, without Iris.
 * `reach_of_wpS`: what `wpS` says about the process language's
   configurations.
 -/
-import JuicySteak.Proc.Theorem
+import JuicySteak.Proc.Lang
+import MachCSL.ArchReset
 
 namespace JuicySteak.Proc
 

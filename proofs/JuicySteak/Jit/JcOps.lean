@@ -1,4 +1,5 @@
 import JuicySteak.Jit.JcFrame
+import JuicySteak.Jit.BinopTop
 
 /-! `jit_compile`: the simple cases. -/
 

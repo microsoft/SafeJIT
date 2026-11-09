@@ -1,5 +1,5 @@
 import JuicySteak.Jit.JcLoop
-import JuicySteak.Jit.ForgetAllBin
+import JuicySteak.Jit.JcSet
 
 /-! `jit_compile`: the head of the main loop (`4000694c`), up to the dispatch on the opcode. -/
 

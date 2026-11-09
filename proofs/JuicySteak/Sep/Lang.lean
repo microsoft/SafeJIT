@@ -16,7 +16,6 @@ conclusion of Iris adequacy) into `SafeN`, the safety notion of the process.
 -/
 import JuicySteak.Prog.WP
 import JuicySteak.Sep.Decode
-import Iris.ProgramLogic.Language
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

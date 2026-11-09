@@ -1,4 +1,5 @@
 import JuicySteak.Jit.JcCall
+import JuicySteak.Jit.JcOps
 
 /-! `jit_compile`: the `NEW_ARRAY` case. -/
 

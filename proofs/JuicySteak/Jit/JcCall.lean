@@ -1,4 +1,4 @@
-import JuicySteak.Jit.JcRet
+import JuicySteak.Jit.JcFrame
 
 /-! `jit_compile`: the `CALL` case. -/
 

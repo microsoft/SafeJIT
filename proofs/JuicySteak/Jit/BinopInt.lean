@@ -1,4 +1,5 @@
 import JuicySteak.Jit.BinopCmp
+import JuicySteak.Jit.BinopMd
 
 /-! `gen_binop`: the integer path against the model. -/
 

@@ -1,5 +1,4 @@
 import JuicySteak.Jit.JcOps
-import JuicySteak.Jit.BinopTop
 
 namespace JuicySteak.Jit
 open JuicySteak.Proc JuicySteak.Sep JuicySteak.Image

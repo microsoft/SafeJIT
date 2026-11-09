@@ -3,7 +3,8 @@ The string functions of `src/libc/string.c` in separation logic.  Loops are
 proved by Löb induction over an index into the owned byte ranges.  The
 comparisons only describe safety (callers branch on the result).
 -/
-import JuicySteak.Sep.Spec
+import JuicySteak.Prog.Spec
+import JuicySteak.Sep.Tactic
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

@@ -9,6 +9,8 @@ static stack, and the initial stack frame becomes the persistent `argvAt`.
 -/
 import JuicySteak.Sep.BootData
 import JuicySteak.Prog.Start
+import JuicySteak.Jit.JcSpec
+import JuicySteak.Sep.MainSpec
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

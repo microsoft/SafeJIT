@@ -2,7 +2,7 @@
 The interpreter's element instructions `GET_ELEM` and `SET_ELEM`, with their inline fast paths
 for arrays.
 -/
-import JuicySteak.Sep.InterpUn
+import JuicySteak.Sep.InterpBin
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

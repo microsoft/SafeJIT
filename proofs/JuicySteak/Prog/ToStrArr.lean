@@ -2,7 +2,8 @@
 `to_string` of an array (`src/runtime.c`): cycle detection through `joining`, then the
 join of the elements' strings with `,` into a growing `malloc` buffer.
 -/
-import JuicySteak.Prog.ToStrTop
+import JuicySteak.Prog.Str
+import JuicySteak.Prog.ToString
 
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem

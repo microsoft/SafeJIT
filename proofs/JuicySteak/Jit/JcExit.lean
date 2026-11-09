@@ -1,6 +1,5 @@
-import JuicySteak.Jit.JcEntry
 import JuicySteak.Jit.FixLoop
-import JuicySteak.Jit.Final
+import JuicySteak.Jit.JcPro
 
 /-! `jit_compile`: from the main loop to the return (fixups, `mmap`, the `struct JitCode`). -/
 

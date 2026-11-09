@@ -9,7 +9,6 @@ off the front of `dig`.
 -/
 import JuicySteak.Prog.Bignum
 import JuicySteak.Prog.Math
-import JuicySteak.Prog.Strtol
 
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem

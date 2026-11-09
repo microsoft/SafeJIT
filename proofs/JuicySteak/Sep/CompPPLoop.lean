@@ -2,6 +2,7 @@
 `primary_postfix`'s postfix loop (`400017b4`): `.length`, calls and indexing.
 -/
 import JuicySteak.Sep.CompPPAdv
+import JuicySteak.Sep.CompIdent
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

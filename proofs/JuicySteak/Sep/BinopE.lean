@@ -1,7 +1,8 @@
 /-
 `rt_binop`'s equality handlers.
 -/
-import JuicySteak.Sep.BinopI
+import JuicySteak.Sep.BinopF
+import JuicySteak.Sep.Eq
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

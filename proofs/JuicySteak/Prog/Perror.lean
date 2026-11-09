@@ -1,5 +1,4 @@
-import JuicySteak.Prog.Snprintf
-import JuicySteak.Prog.Strtol
+import JuicySteak.Prog.FmtArgs
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem
 

@@ -1,4 +1,5 @@
 import JuicySteak.Sep.ToStr
+import JuicySteak.Sep.Strtod
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

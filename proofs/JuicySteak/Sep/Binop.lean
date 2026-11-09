@@ -1,8 +1,7 @@
 /-
 `rt_binop` and its helper `to_int32` in separation logic.
 -/
-import JuicySteak.Sep.Eq
-import JuicySteak.Sep.Math
+import JuicySteak.Sep.ToNum
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

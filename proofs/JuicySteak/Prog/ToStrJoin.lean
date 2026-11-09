@@ -2,6 +2,7 @@
 `to_string` of an array: the cycle check through `joining`, and the full specification.
 -/
 import JuicySteak.Prog.ToStrArr
+import JuicySteak.Prog.ToStrTop
 
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem

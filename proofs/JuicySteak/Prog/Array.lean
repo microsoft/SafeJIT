@@ -2,7 +2,6 @@
 Engine arrays: `array_new` (`src/runtime.c`).
 -/
 import JuicySteak.Prog.Heap
-import JuicySteak.Prog.Malloc
 
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem

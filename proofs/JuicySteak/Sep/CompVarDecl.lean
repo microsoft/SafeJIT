@@ -2,7 +2,7 @@
 `var_declaration(c, is_var)` (`40002bec`): `name [= expr], ...`, declaring locals or
 assigning globals.
 -/
-import JuicySteak.Sep.CompStmtPP
+import JuicySteak.Sep.CompPPIEntry
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

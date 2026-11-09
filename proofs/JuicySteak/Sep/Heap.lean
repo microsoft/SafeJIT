@@ -1,7 +1,6 @@
 import JuicySteak.Sep.Runtime
-import JuicySteak.Sep.Strtod
-import JuicySteak.Sep.Bytecode
 import JuicySteak.Jit.Code
+import JuicySteak.Sep.StrtodTail
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

@@ -1,4 +1,4 @@
-import JuicySteak.Jit.BinopMd
+import JuicySteak.Jit.BinopTl
 
 /-! `gen_binop`: the integer comparison blocks. -/
 

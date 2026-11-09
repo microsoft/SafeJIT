@@ -1,7 +1,8 @@
 /-
 The lexer: `lex` (`4000055c`).
 -/
-import JuicySteak.Sep.CompLocals
+import JuicySteak.Sep.CompState
+import JuicySteak.Sep.Main
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

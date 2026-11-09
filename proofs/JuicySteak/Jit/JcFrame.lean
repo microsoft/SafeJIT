@@ -1,4 +1,4 @@
-import JuicySteak.Jit.BinopTop
+import JuicySteak.Jit.BinopFr
 
 /-! `jit_compile`: the frame of its main loop, and the tails of the per-opcode cases. -/
 

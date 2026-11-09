@@ -1,5 +1,4 @@
-import JuicySteak.Jit.LdxBin
-import JuicySteak.Jit.Final
+import JuicySteak.Jit.LiBin
 
 /-! Binary spec of `patch_to`: rewrite the offset of an emitted branch or jump in place. -/
 

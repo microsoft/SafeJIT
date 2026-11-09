@@ -2,6 +2,7 @@
 Value inspection: `type_name`, `rt_truthy`, `rt_get_length` (`src/runtime.c`).
 -/
 import JuicySteak.Prog.ErrFmt
+import JuicySteak.Prog.Strtod
 
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem

@@ -1,7 +1,7 @@
 /-
 The compiler's error exit, `syntax_error` (`400004e8`).
 -/
-import JuicySteak.Sep.MainTail
+import JuicySteak.Sep.BinopS
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

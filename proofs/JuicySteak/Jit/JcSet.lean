@@ -1,5 +1,4 @@
 import JuicySteak.Jit.JcElem
-import JuicySteak.Jit.ArrSet
 
 /-!
 # `jit_compile`: `SET_ELEM`

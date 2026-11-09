@@ -1,4 +1,5 @@
 import JuicySteak.Prog.FmtTbl
+import JuicySteak.Prog.FmtConv
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem
 

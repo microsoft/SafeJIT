@@ -2,6 +2,7 @@
 `main` after the option loop (`40000264`): read the script, compile it and run it.
 -/
 import JuicySteak.Sep.Main
+import JuicySteak.Sep.Interp
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

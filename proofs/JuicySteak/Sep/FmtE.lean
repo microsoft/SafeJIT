@@ -1,4 +1,5 @@
 import JuicySteak.Sep.Fmt
+import JuicySteak.Sep.Bignum
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

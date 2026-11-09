@@ -1,6 +1,4 @@
 import JuicySteak.Jit.JcSet
-import JuicySteak.Jit.JcOps
-import JuicySteak.Jit.JcUnopI
 
 /-!
 # `jit_compile`: `JMP_IF_FALSE` / `JMP_IF_TRUE`

@@ -1,5 +1,5 @@
-import JuicySteak.Jit.ArrSet
 import JuicySteak.Sep.InterpArr
+import JuicySteak.Jit.IntOps
 
 /-!
 # JIT code for `NEW_ARRAY`

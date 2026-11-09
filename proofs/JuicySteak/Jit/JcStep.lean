@@ -1,5 +1,5 @@
 import JuicySteak.Jit.JcCase
-import Batteries.Data.List.Perm
+import JuicySteak.Jit.JcHead
 
 /-! `jit_compile`: one iteration of the main loop (`genStep`), from the loop head back to it. -/
 

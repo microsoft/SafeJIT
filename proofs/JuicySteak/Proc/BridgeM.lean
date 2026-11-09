@@ -1,14 +1,4 @@
-import JuicySteak.Proc.BridgeM.Lb
-import JuicySteak.Proc.BridgeM.Lh
-import JuicySteak.Proc.BridgeM.Lw
-import JuicySteak.Proc.BridgeM.Ld
-import JuicySteak.Proc.BridgeM.Lbu
-import JuicySteak.Proc.BridgeM.Lhu
-import JuicySteak.Proc.BridgeM.Lwu
-import JuicySteak.Proc.BridgeM.Sb
-import JuicySteak.Proc.BridgeM.Sh
-import JuicySteak.Proc.BridgeM.Sw
-import JuicySteak.Proc.BridgeM.Sd
+import JuicySteak.Proc.Bridge
 
 /-! # ISA bridge: loads and stores
 

@@ -2,7 +2,6 @@
 Facts about the ELF image: fetching from `.text` yields the decoded words.
 -/
 import JuicySteak.Image
-import JuicySteak.Proc.Theorem
 
 namespace JuicySteak.Image
 open JuicySteak.Proc

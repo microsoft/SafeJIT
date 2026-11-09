@@ -2,6 +2,7 @@
 `statement_inner(c)` (`40003520`): the frame, the common exits, and the simple statements.
 -/
 import JuicySteak.Sep.CompStmtDef
+import JuicySteak.Sep.CompStmtPP
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

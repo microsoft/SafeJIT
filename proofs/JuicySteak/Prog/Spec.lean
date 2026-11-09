@@ -6,6 +6,7 @@ entry state and `post` the (literal) return state.  The precondition's facts
 are hypotheses of the theorem.
 -/
 import JuicySteak.Prog.Tactic
+import JuicySteak.Proc.MemFacts
 
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem

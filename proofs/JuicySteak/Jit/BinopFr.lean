@@ -1,4 +1,6 @@
-import JuicySteak.Jit.StrategyBin
+import JuicySteak.Jit.GuardIntBin
+import JuicySteak.Jit.JtpBin
+import JuicySteak.Jit.LoadDblBin
 
 /-! `gen_binop`: the frame shared by its blocks, and wrappers for the emitters it calls. -/
 

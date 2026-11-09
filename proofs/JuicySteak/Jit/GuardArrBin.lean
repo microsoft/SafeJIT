@@ -1,5 +1,4 @@
-import JuicySteak.Jit.GuardIntBin
-import JuicySteak.Jit.ArrOps
+import JuicySteak.Jit.GuardBin
 
 /-! The binary spec of `guard_array` (specialised by GCC to `r = A0`). -/
 

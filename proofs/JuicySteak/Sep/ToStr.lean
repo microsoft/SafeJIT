@@ -1,4 +1,5 @@
 import JuicySteak.Sep.Value
+import JuicySteak.Sep.Snprintf
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

@@ -1,7 +1,8 @@
 /-
 `parse_prec_inner`: its calls, with the stack below its frame carved for the callee.
 -/
-import JuicySteak.Sep.CompPPIAdv
+import JuicySteak.Sep.CompPPI
+import JuicySteak.Sep.CompPPId
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

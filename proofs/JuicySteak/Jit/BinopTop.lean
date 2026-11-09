@@ -1,4 +1,5 @@
 import JuicySteak.Jit.BinopGen
+import JuicySteak.Jit.StrategyBin
 
 namespace JuicySteak.Jit
 open JuicySteak.Proc JuicySteak.Sep JuicySteak.Image

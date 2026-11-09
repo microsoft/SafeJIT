@@ -5,7 +5,7 @@ value in `fa0` and only scratch integer registers clobbered.  The loops of
 `fmod` and `__make_double` are proved by Löb induction: no termination
 argument is needed.
 -/
-import JuicySteak.Sep.Malloc
+import JuicySteak.Sep.LibcSys
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

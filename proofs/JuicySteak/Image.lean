@@ -8,7 +8,6 @@ construction.  The tool checks that every word decodes uniquely and that the
 re-encoded segments equal the ELF's.
 -/
 import JuicySteak.Proc.ISA
-import JuicySteak.Proc.Init
 
 namespace JuicySteak.Image
 open JuicySteak.Proc

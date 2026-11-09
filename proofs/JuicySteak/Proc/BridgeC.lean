@@ -1,11 +1,4 @@
-import JuicySteak.Proc.BridgeC.Beq
-import JuicySteak.Proc.BridgeC.Bne
-import JuicySteak.Proc.BridgeC.Blt
-import JuicySteak.Proc.BridgeC.Bge
-import JuicySteak.Proc.BridgeC.Bltu
-import JuicySteak.Proc.BridgeC.Bgeu
-import JuicySteak.Proc.BridgeC.Jal
-import JuicySteak.Proc.BridgeC.Jalr
+import JuicySteak.Proc.Bridge
 
 /-!
 # ISA bridge: control transfer (branches, JAL, JALR)

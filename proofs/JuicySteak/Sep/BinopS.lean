@@ -1,7 +1,7 @@
 /-
 `rt_binop`'s `+` on strings: concatenation.
 -/
-import JuicySteak.Sep.BinopC
+import JuicySteak.Sep.BinopE
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

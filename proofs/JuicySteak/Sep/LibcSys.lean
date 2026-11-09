@@ -5,7 +5,9 @@ Each wrapper performs one `ecall` and then, like `__syscall_ret`, maps a
 kernel error `r ∈ [-4095, -1]` to `errno = -r` and the result `-1`.  `errno`
 is an owned global.
 -/
-import JuicySteak.Sep.Spec
+import JuicySteak.Prog.Spec
+import JuicySteak.Sep.Sys
+import JuicySteak.Sep.Tactic
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

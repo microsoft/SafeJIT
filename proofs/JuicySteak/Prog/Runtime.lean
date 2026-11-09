@@ -6,8 +6,7 @@ preserves: the data segment is read-write, the text segment is intact, the
 allocator's arena is `[c, e)`, and `stdout`/`stderr` are valid output streams.
 -/
 import JuicySteak.Prog.Perror
-import JuicySteak.Prog.Strtod
-import JuicySteak.Prog.Vfprintf
+import JuicySteak.Prog.Math
 
 namespace JuicySteak.Image
 open JuicySteak.Proc Mem

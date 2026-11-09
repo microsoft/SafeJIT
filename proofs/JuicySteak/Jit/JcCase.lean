@@ -1,4 +1,7 @@
 import JuicySteak.Jit.JcDisp
+import JuicySteak.Jit.JcCond
+import JuicySteak.Jit.JcNew
+import JuicySteak.Jit.JcRet
 
 /-! `jit_compile`: the per-opcode cases of the main loop, combined. -/
 

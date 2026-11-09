@@ -1,8 +1,9 @@
 /-
 `lex`'s punctuator table `puncts` (`4000f5d8`): 48 strings and a `NULL`.
 -/
-import JuicySteak.Sep.CompLocals
 import JuicySteak.Sep.BinopT
+import JuicySteak.Sep.CompState
+import JuicySteak.Sep.Main
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

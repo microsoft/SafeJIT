@@ -2,6 +2,7 @@
 `rt_binop`'s relational handlers (`<`, `<=`, `>`, `>=`).
 -/
 import JuicySteak.Sep.BinopE
+import JuicySteak.Sep.BinopA
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

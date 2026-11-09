@@ -1,4 +1,5 @@
 import JuicySteak.Jit.JcExit
+import JuicySteak.Jit.JcEntry
 
 /-! `jit_compile`: from the fixups to the return (`mmap`, the `struct JitCode`, the frees). -/
 
