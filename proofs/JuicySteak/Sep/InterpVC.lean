@@ -132,12 +132,8 @@ theorem vc_resume {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
 
 /-! ### After the prologue: the frame set up, before entering the JIT or the loop -/
 
-/-- The spill slots `vm_call`'s prologue fills: `ra`, `s1`, `s2`, `s3`, `s5`, `s6`, `s7`. -/
-def vcSv (s : Addr) (x : Nat → BitVec 64) : IP := iprop(
-  ptsN (s + 88) (.own 1) rwPerm 8 (x 23) ∗ ptsN (s + 96) (.own 1) rwPerm 8 (x 22) ∗
-  ptsN (s + 104) (.own 1) rwPerm 8 (x 21) ∗ ptsN (s + 120) (.own 1) rwPerm 8 (x 19) ∗
-  ptsN (s + 128) (.own 1) rwPerm 8 (x 18) ∗ ptsN (s + 136) (.own 1) rwPerm 8 (x 9) ∗
-  ptsN (s + 152) (.own 1) rwPerm 8 (x 1))
+/-- The spill slots `vm_call`'s prologue fills (`ra`, `s1`, `s2`, `s3`, `s5`, `s6`, `s7`). -/
+def vcSv (s : Addr) (x : Nat → BitVec 64) : IP := savedAt s x vcSvL
 
 /-- The spill slots of `s0`, `s4`, `s8`-`s11`, filled only on the way into the loop. -/
 def vcSu (s : Addr) : IP := iprop(
@@ -146,13 +142,8 @@ def vcSu (s : Addr) : IP := iprop(
 
 omit HG in
 theorem vcSaved_mk {s : Addr} {x : Nat → BitVec 64} :
-    vcSv s x ∗ ptsN (s + 56) (.own 1) rwPerm 8 (x 27) ∗ ptsN (s + 64) (.own 1) rwPerm 8 (x 26) ∗
-      ptsN (s + 72) (.own 1) rwPerm 8 (x 25) ∗ ptsN (s + 80) (.own 1) rwPerm 8 (x 24) ∗
-      ptsN (s + 112) (.own 1) rwPerm 8 (x 20) ∗ ptsN (s + 144) (.own 1) rwPerm 8 (x 8) ⊢
-      vcSaved s x := by
-  unfold vcSv vcSaved
-  iintro ⟨⟨S88, S96, S104, S120, S128, S136, S152⟩, S56, S64, S72, S80, S112, S144⟩
-  iframe
+    vcSv s x ∗ savedAt s x vcDeoptL ⊢ vcSaved s x :=
+  savedAt_append.2
 
 /-- `vm_call`'s frame after its prologue (`call_depth` already incremented): `fn`, `args`,
 `pc = sp = 0` and `ret = undefined` at `sp + 16`. -/
@@ -238,10 +229,9 @@ theorem vc_interp {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
   isplitl [F24 H6]
   · iapply slots_succ.2; isplitl [F24]; · iexists _; iexact F24
     iapply slots_mv (by bv_omega) $$ H6
-  isplitl [Hs U56 U64 U72 U80 U112 U144]
-  · iapply vcSaved_mk; iframe Hs
-    rw [← k27, ← k26, ← k25, ← k24, ← k20, ← k8]
-    iframe
+  sl_saved U : savedAt (x 2 - 160) x vcDeoptL
+  isplitl [Hs U]
+  · iapply vcSaved_mk; iframe
   isplitl [HW]; · iexact HW
   isplitl [HG]; · iexact HG
   iframe
@@ -252,28 +242,11 @@ theorem vcFr_close' (x : Nat → BitVec 64) {p a : Addr} (hx : 160 ≤ (x 2).toN
       word8 (x 2 - 128) ∗ slots (x 2 - 120) 2 ∗ vcSv (x 2 - 160) x ∗ vcSu (x 2 - 160) ⊢
       slots (x 2 - 160) 20 := by
   unfold vcSv vcSu
-  iintro ⟨H1, H2, H3, ⟨%w4, H4⟩, H5, ⟨S88, S96, S104, S120, S128, S136, S152⟩,
+  iintro ⟨H1, H2, H3, ⟨%w4, H4⟩, H5, Sv,
     ⟨%u56, S56⟩, ⟨%u64, S64⟩, ⟨%u72, S72⟩, ⟨%u80, S80⟩, ⟨%u112, S112⟩, ⟨%u144, S144⟩⟩
-  iapply (slots_split (b := x 2 - 144) 2 18 (by bv_omega)).2
-  isplitl [H1]; · iexact H1
-  iapply slots_c (b := x 2 - 136) (by bv_omega); isplitl [H2]; · iexact H2
-  iapply slots_c (b := x 2 - 128) (by bv_omega); isplitl [H3]; · iexact H3
-  iapply slots_c (b := x 2 - 120) (by bv_omega); isplitl [H4]; · iexact H4
-  iapply (slots_split (b := x 2 - 104) 2 13 (by bv_omega)).2
-  isplitl [H5]; · iexact H5
-  iapply slots_c (b := x 2 - 160 + 64) (by bv_omega); isplitl [S56]; · iapply ptsN_mv (by bv_omega) $$ S56
-  iapply slots_c (b := x 2 - 160 + 72) (by bv_omega); isplitl [S64]; · iexact S64
-  iapply slots_c (b := x 2 - 160 + 80) (by bv_omega); isplitl [S72]; · iexact S72
-  iapply slots_c (b := x 2 - 160 + 88) (by bv_omega); isplitl [S80]; · iexact S80
-  iapply slots_c (b := x 2 - 160 + 96) (by bv_omega); isplitl [S88]; · iexact S88
-  iapply slots_c (b := x 2 - 160 + 104) (by bv_omega); isplitl [S96]; · iexact S96
-  iapply slots_c (b := x 2 - 160 + 112) (by bv_omega); isplitl [S104]; · iexact S104
-  iapply slots_c (b := x 2 - 160 + 120) (by bv_omega); isplitl [S112]; · iexact S112
-  iapply slots_c (b := x 2 - 160 + 128) (by bv_omega); isplitl [S120]; · iexact S120
-  iapply slots_c (b := x 2 - 160 + 136) (by bv_omega); isplitl [S128]; · iexact S128
-  iapply slots_c (b := x 2 - 160 + 144) (by bv_omega); isplitl [S136]; · iexact S136
-  iapply slots_c (b := x 2 - 160 + 152) (by bv_omega); isplitl [S144]; · iexact S144
-  iapply slots_c0 $$ S152
+  sl_unsave Sv
+  sl_slots H : slots (x 2 - 160) 20
+  iexact H
 
 set_option maxHeartbeats 16000000 in
 /-- `4000479c`: the JIT code returned `ret` in the frame; return it from `vm_call`. -/
@@ -291,26 +264,26 @@ theorem vc_ret0 {y g : Nat → BitVec 64} {L : Nat} (hxf : XF x nj d) (hx0 : x 0
   have h24 : 24 ≤ vcW nj d := by unfold vcW vcR jcW; omega
   obtain ⟨h0, h3, h4, h2, h9, h19, h21, h23, k8, k20, k24, k25, k26, k27⟩ := hy
   unfold vcSv
-  icases Hs with ⟨S88, S96, S104, S120, S128, S136, S152⟩
+  sl_unsave Hs
   ihave HD := (show cdIs (d + 1) ⊢ ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 (d + 1)) from .rfl) $$ HD
   sl_step Hc with HD
   sl_step Hc with F24
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
   sl_step Hc
   sl_step Hc with HD
-  sl_step Hc with S152
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with S136
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with S128
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with S120
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with S104
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with S96
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with S88
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
   sl_step Hc
   sl_step Hc
@@ -345,8 +318,8 @@ theorem vc_ret0 {y g : Nat → BitVec 64} {L : Nat} (hxf : XF x nj d) (hx0 : x 0
     rw [e]; generalize BitVec.ofNat 32 d = b; bv_decide
   rw [hdd]
   ihave ⟨F16, -⟩ := anyBytes_succ8 0 $$ F16
-  ihave Hs := vcFr_close' x (p := p) (a := a) (by omega) $$ [H1 F0 F8 F16 F24 H6 S88 S96 S104 S120 S128
-    S136 S152 Hu]
+  sl_saved Sv : savedAt (x 2 - 160) x vcSvL
+  ihave Hs := vcFr_close' x (p := p) (a := a) (by omega) $$ [H1 F0 F8 F16 F24 H6 Sv Hu]
   · iframe H1 F0 F8
     isplitl [F16]; · iexact F16
     isplitl [F24 H6]
@@ -392,17 +365,17 @@ theorem vc_deopt {y g : Nat → BitVec 64} {L pc : Nat} {ls st : List (BitVec 64
       BitVec.ofNat 64 (8 * (vcW nj d - vcF - 4)) := by rw [hF]; bv_omega
   ihave ⟨H7, H8⟩ := (slots_split_top 4 (by omega) hb).1 $$ H7
   sl_step Hc
-  sl_step Hc with U144
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with U112
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with U80
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with U72
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with U64
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with U56
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
   sl_step Hc
   sl_regs w hw
@@ -427,10 +400,9 @@ theorem vc_deopt {y g : Nat → BitVec 64} {L pc : Nat} {ls st : List (BitVec 64
     iframe
   unfold rsFrX
   iframe H1 H5 HG HJ HD HK
-  isplitl [Hs U56 U64 U72 U80 U112 U144]
-  · iapply vcSaved_mk; iframe Hs
-    rw [← k27, ← k26, ← k25, ← k24, ← k20, ← k8]
-    iframe
+  sl_saved U : savedAt (x 2 - 160) x vcDeoptL
+  isplitl [Hs U]
+  · iapply vcSaved_mk; iframe
   iapply (slots_split_top 4 (by omega) hb).2; iframe H7
   subst hw; sl_simp; rw [h2]; iapply slots_mv (by bv_omega) $$ H8
 
@@ -644,17 +616,17 @@ theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j :
   unfold vcSu
   icases Hu with ⟨⟨%u56, U56⟩, ⟨%u64, U64⟩, ⟨%u72, U72⟩, ⟨%u80, U80⟩, ⟨%u112, U112⟩, ⟨%u144, U144⟩⟩
   have hz2 := hy4.h2
-  sl_step Hc with U144
+  sl_step Hc
   try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
-  sl_step Hc with U112
+  sl_step Hc
   try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
-  sl_step Hc with U80
+  sl_step Hc
   try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
-  sl_step Hc with U72
+  sl_step Hc
   try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
-  sl_step Hc with U64
+  sl_step Hc
   try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
-  sl_step Hc with U56
+  sl_step Hc
   try any_goals (first | (rw [hz2]; bv_omega) | bv_omega)
   ihave ⟨Hb, Hcl⟩ := rtWorld_fn $$ Ho HW
   unfold fnBody
@@ -687,9 +659,8 @@ theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j :
     iframe
   unfold rsFrX
   iframe H1 H6 H7 HG HJ HD HK
-  iapply vcSaved_mk; iframe Hs
-  rw [← k27', ← k26', ← k25', ← k24', ← k20', ← k8']
-  iframe
+  sl_saved U : savedAt (x 2 - 160) x vcDeoptL
+  iapply vcSaved_mk; iframe
 
 theorem valOk_undef : ⊢ valOk undefV := by
   unfold valOk; iright; ileft; ipureintro; unfold IsSpecial ptrMask undefV; constructor <;> decide
@@ -1222,8 +1193,7 @@ theorem vc_fn {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
       (by rw [← hw]; sl_simp; exact hk 26 (by decide)) (by rw [← hw]; sl_simp; exact hk 27 (by decide))
       hg (by omega) (Nat.le_refl _) hm
       $$ HR H1 F0 F8 F16 F24 H6 [S88 S96 S104 S120 S128 S136 S152] Hu H7 HG HJ HD HK Hv Hsl HW
-    unfold vcSv; rw [k21, k18, k19, k22]
-    iframe
+    unfold vcSv; sl_saved Sv : savedAt (x 2 - 160) x vcSvL; iexact Sv
   have hc : fi.nparams ≤ vs.length := by
     rw [h12] at hb
     try rw [sext32_small (by omega)] at hb
@@ -1242,8 +1212,7 @@ theorem vc_fn {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
     (by rw [← hw]; sl_simp; exact hk 26 (by decide)) (by rw [← hw]; sl_simp; exact hk 27 (by decide))
     hg hnp hc hm
     $$ HR H1 F0 F8 F16 F24 H6 [S88 S96 S104 S120 S128 S136 S152] Hu H7 HG HJ HD HK Hv Hsl HW
-  unfold vcSv; rw [k21, k18, k19, k22]
-  iframe
+  unfold vcSv; sl_saved Sv : savedAt (x 2 - 160) x vcSvL; iexact Sv
 
 end vc
 

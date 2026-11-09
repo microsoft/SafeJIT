@@ -97,20 +97,9 @@ theorem jz_split (j : Addr) :
   · unfold jFailed; simp only [Bool.false_eq_true, if_false]; iexact H344
   iapply anyBytes_of (ws := List.replicate 7 0) (by simp); iexact H
 
-/-- The registers `jit_compile` saves in its frame (`S` is its stack pointer, `x` the entry registers). -/
-def jcSv (S : Addr) (x : Nat → BitVec 64) : IP := iprop(
-  ptsN (S + 392#64) (.own 1) rwPerm 8 (x 27) ∗ ptsN (S + 400#64) (.own 1) rwPerm 8 (x 26) ∗
-  ptsN (S + 408#64) (.own 1) rwPerm 8 (x 25) ∗ ptsN (S + 416#64) (.own 1) rwPerm 8 (x 24) ∗
-  ptsN (S + 424#64) (.own 1) rwPerm 8 (x 23) ∗ ptsN (S + 432#64) (.own 1) rwPerm 8 (x 22) ∗
-  ptsN (S + 440#64) (.own 1) rwPerm 8 (x 21) ∗ ptsN (S + 448#64) (.own 1) rwPerm 8 (x 20) ∗
-  ptsN (S + 456#64) (.own 1) rwPerm 8 (x 19) ∗ ptsN (S + 464#64) (.own 1) rwPerm 8 (x 18) ∗
-  ptsN (S + 472#64) (.own 1) rwPerm 8 (x 9) ∗ ptsN (S + 480#64) (.own 1) rwPerm 8 (x 8) ∗
-  ptsN (S + 488#64) (.own 1) rwPerm 8 (x 1))
-
-/-- Peel one slot off the front. -/
-theorem slot1 {a b : Addr} {k : Nat} (h : b = a + 8) :
-    slots a (k + 1) ⊢ (∃ w : BitVec 64, ptsN a (.own 1) rwPerm 8 w) ∗ slots b k :=
-  h ▸ slots_succ.1
+/-- The registers `jit_compile` saves in its frame (`S` is its stack pointer, `x` the entry
+registers), as read off its prologue. -/
+def jcSv (S : Addr) (x : Nat → BitVec 64) : IP := savedAt S x (frameSaves &jit_compile)
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
@@ -123,67 +112,18 @@ theorem jc_save {x f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr}
         jcSv (x 2 - 496) x -∗ slots (x 2 - 496) 4 -∗ slots (x 2 - 496 + 32) 44 -∗ slots (x 2 - 496 + 384) 1 -∗
         WP (AExpr.run ⟨&memset#64, y, f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile#64, x, f⟩) {{ Φ }} := by
+  unfold jcSv
   iintro #Hc Hs K
   ihave ⟨H0, Hs⟩ := (slots_split (a := x 2 - 496) (b := x 2 - 496 + 32) 4 58 (by bv_omega)).1 $$ Hs
   ihave ⟨H32, Hs⟩ := (slots_split (a := x 2 - 496 + 32) (b := x 2 - 496 + 384) 44 14 (by bv_omega)).1 $$ Hs
   ihave ⟨H384, Hs⟩ := (slots_split (a := x 2 - 496 + 384) (b := x 2 - 104) 1 13 (by bv_omega)).1 $$ Hs
-  ihave ⟨⟨%w0, S0⟩, Hs⟩ := slot1 (b := x 2 - 96) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w1, S1⟩, Hs⟩ := slot1 (b := x 2 - 88) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w2, S2⟩, Hs⟩ := slot1 (b := x 2 - 80) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w3, S3⟩, Hs⟩ := slot1 (b := x 2 - 72) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w4, S4⟩, Hs⟩ := slot1 (b := x 2 - 64) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w5, S5⟩, Hs⟩ := slot1 (b := x 2 - 56) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w6, S6⟩, Hs⟩ := slot1 (b := x 2 - 48) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w7, S7⟩, Hs⟩ := slot1 (b := x 2 - 40) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w8, S8⟩, Hs⟩ := slot1 (b := x 2 - 32) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w9, S9⟩, Hs⟩ := slot1 (b := x 2 - 24) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w10, S10⟩, Hs⟩ := slot1 (b := x 2 - 16) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w11, S11⟩, Hs⟩ := slot1 (b := x 2 - 8) (by bv_omega) $$ Hs
-  ihave ⟨⟨%w12, S12⟩, -⟩ := slot1 (b := x 2) (by bv_omega) $$ Hs
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc with S11
+  sl_steps Hc
   all_goals try (sl_simp; bv_omega)
   sl_step Hc
-  sl_step Hc
-  sl_step Hc with S12
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S10
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S9
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S8
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S7
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S6
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S5
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S4
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S3
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S2
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S1
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc with S0
-  all_goals try (sl_simp; bv_omega)
-  sl_step Hc
+  sl_saved Sv : savedAt (x 2 - 496) x (frameSaves &jit_compile)
   iapply K $$ %_ %⟨by simp [updX]; exact hx0, by simp [updX]; bv_omega, by simp [updX]; exact h10,
     by simp [updX]; bv_omega, by simp [updX], by simp [updX], by simp [updX],
-    fun j a1 a2 a8 a10 a11 a12 => by simp [updX, a1, a2, a8, a10, a11, a12]⟩ [S0 S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12] H0 H32 H384
-  unfold jcSv
-  rw [show x 2 - 496 + 392#64 = x 2 - 104 by bv_omega, show x 2 - 496 + 400#64 = x 2 - 96 by bv_omega,
-    show x 2 - 496 + 408#64 = x 2 - 88 by bv_omega, show x 2 - 496 + 416#64 = x 2 - 80 by bv_omega,
-    show x 2 - 496 + 424#64 = x 2 - 72 by bv_omega, show x 2 - 496 + 432#64 = x 2 - 64 by bv_omega,
-    show x 2 - 496 + 440#64 = x 2 - 56 by bv_omega, show x 2 - 496 + 448#64 = x 2 - 48 by bv_omega,
-    show x 2 - 496 + 456#64 = x 2 - 40 by bv_omega, show x 2 - 496 + 464#64 = x 2 - 32 by bv_omega,
-    show x 2 - 496 + 472#64 = x 2 - 24 by bv_omega, show x 2 - 496 + 480#64 = x 2 - 16 by bv_omega,
-    show x 2 - 496 + 488#64 = x 2 - 8 by bv_omega]
-  iframe S0 S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12
+    fun j a1 a2 a8 a10 a11 a12 => by simp [updX, a1, a2, a8, a10, a11, a12]⟩ Sv H0 H32 H384
 
 theorem fnRo_bnd {fp : Addr} {fi : FnInfo} :
     fnRo fp fi ⊢ ⌜1 ≤ fi.fc.len ∧ fi.fc.len ≤ 65535 ∧ fi.fc.nlocals ≤ 65535 ∧ 1 ≤ fi.fc.maxStack ∧

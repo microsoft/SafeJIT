@@ -141,12 +141,38 @@ partial def linAddr (e : Lean.Expr) : MetaM (Option Lean.Expr × Int) := do
   return (some e, 0)
 
 /-- `(a - b) mod 2^64` if the atoms of `a` and `b` agree. -/
-def linDiff (a b : Option Lean.Expr × Int) : MetaM (Option Nat) := do
+def linDiff0 (a b : Option Lean.Expr × Int) : MetaM (Option Nat) := do
   let same ← match a.1, b.1 with
     | none, none => pure true
     | some x, some y => withReducible <| withNewMCtxDepth <| isDefEq x y
     | _, _ => pure false
   return if same then some ((a.2 - b.2) % (2 ^ 64 : Int)).toNat else none
+
+/-- The address `a`, and its forms after rewriting its atom with a local equation
+(`hsp : y 2 = x 2 - 496` relates a stack pointer to the frame it points into). -/
+def linForms (a : Option Lean.Expr × Int) : MetaM (Array (Option Lean.Expr × Int)) := do
+  let mut out := #[a]
+  let some at_ := a.1 | return out
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let some (ty, l, r) := (← instantiateMVars d.type).consumeMData.eq? | continue
+    unless ty.isAppOfArity ``BitVec 1 do continue
+    for (u, v) in [(l, r), (r, l)] do
+      let (ua, uo) ← linAddr u
+      let some ua := ua | continue
+      if ← withReducible <| withNewMCtxDepth <| isDefEq ua at_ then
+        let (va, vo) ← linAddr v
+        out := out.push (va, a.2 - uo + vo)
+  return out
+
+/-- `(a - b) mod 2^64` if the atoms of `a` and `b` agree, possibly after rewriting one of
+them with a local equation. -/
+def linDiff (a b : Option Lean.Expr × Int) : MetaM (Option Nat) := do
+  if let some d ← linDiff0 a b then return some d
+  for a' in ← linForms a do
+    for b' in ← linForms b do
+      if let some d ← linDiff0 a' b' then return some d
+  return none
 
 /-- Register `j` of a register file `updX (… x …) i v`. -/
 partial def regVal (xs : Lean.Expr) (j : Nat) : MetaM Lean.Expr := do
@@ -476,7 +502,7 @@ elab "sl_saved " h:ident " : " t:term : tactic => withMainContext do
     let some nm := found | throwError "sl_saved: no points-to at {sE} + {o} (for x{r})"
     evalTactic (← `(tactic| ihave $acc:ident :=
       (savedAt_intro (S := $sS) (x := $xS) (r := $(Syntax.mkNumLit (toString r))) (o := $(Syntax.mkNumLit (toString o)))
-        (by bv_omega) (by first | rfl | (simp only [updX]; done) | simp_all)) $$ $(mkIdent nm):ident $acc:ident))
+        (by bv_omega) (by first | rfl | (simp only [updX]; done) | assumption | exact (Eq.symm ‹_›) | simp_all)) $$ $(mkIdent nm):ident $acc:ident))
   evalTactic (← `(tactic| ihave $h:ident := (savedAt_congr (sv := $lS) (sv' := $svS) (by decide)) $$ $acc:ident))
 
 /-- `sl_unsave H` with `H : savedAt S x sv`: split it into points-tos `H_r`

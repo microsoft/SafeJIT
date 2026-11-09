@@ -122,8 +122,9 @@ theorem jc_frees {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {w1 
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x878#64, y, f⟩) {{ Φ }} := by
   iintro #Hc Hsv H1 H2 H3 H4 H5 H6 K
+  have h2 := hE.r2
   unfold jcSv
-  icases Hsv with ⟨S0, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12⟩
+  sl_unsave Hsv
   sl_step Hc with H1
   all_goals try (simp [hE.r2]; bv_omega)
   sl_step Hc
@@ -154,32 +155,32 @@ theorem jc_frees {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {w1 
   sl_step Hc
   iapply free_spec $$ Hc
   sl_simp
-  sl_step Hc with S12
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S11
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S10
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S9
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S8
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S7
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S6
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S4
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S3
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S2
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S1
-  all_goals try (simp [hE.r2]; bv_omega)
-  sl_step Hc with S0
+  sl_step Hc
   all_goals try (simp [hE.r2]; bv_omega)
   sl_step Hc
-  sl_step Hc with S5
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  all_goals try (simp [hE.r2]; bv_omega)
+  sl_step Hc
+  sl_step Hc
   all_goals try (simp [hE.r2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -197,8 +198,8 @@ theorem jc_frees {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {w1 
         simp only [jcSaved, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h hk; omega
       simp [updX, this, e]
   have h10 : z 10 = y 22 := by rw [← hz]; simp [updX]
-  iapply K $$ %z %⟨hcl, h10⟩ [S0 S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12] H1 H2 H3 H4 H5 H6
-  · iframe S0 S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12
+  sl_saved Sv : savedAt (x 2 - 496) x (frameSaves &jit_compile)
+  iapply K $$ %z %⟨hcl, h10⟩ Sv H1 H2 H3 H4 H5 H6
   all_goals (rw [hE.r2]; try bv_omega)
 
 
@@ -723,7 +724,8 @@ theorem jc_frame {S : Addr} {x : Nat → BitVec 64} :
     (∃ w : BitVec (8 * 8), ptsN (S + 16) (.own 1) rwPerm 8 w) ∗ jS24 S ∗ slots (S + 32) 44 ∗ slots (S + 384) 1 ∗
     jcSv S x ⊢ slots (S - 464) 120 := by
   unfold jcSv
-  iintro ⟨H1, H2, ⟨%a, H3⟩, ⟨%b, H4⟩, ⟨%c, H5⟩, ⟨%d, H6⟩, H7, H8, S0, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12⟩
+  iintro ⟨H1, H2, ⟨%a, H3⟩, ⟨%b, H4⟩, ⟨%c, H5⟩, ⟨%d, H6⟩, H7, H8, Sv⟩
+  sl_unsave Sv
   ihave H := slots_any 12 _ $$ H1
   ihave H2 := slots_any 46 _ $$ H2
   ihave H := any_app (a := S - 464) (b := S - 368) 96 368 (by bv_omega) $$ [H H2]; · iframe H H2
@@ -735,19 +737,9 @@ theorem jc_frame {S : Addr} {x : Nat → BitVec 64} :
   ihave H := any_app (a := S - 464) (b := S + 32) 496 352 (by bv_omega) $$ [H H7]; · iframe H H7
   ihave H8 := slots_any 1 _ $$ H8
   ihave H := any_app (a := S - 464) (b := S + 384) 848 8 (by bv_omega) $$ [H H8]; · iframe H H8
-  ihave H := pts_app (a := S - 464) (b := S + 392#64) 856 8 (by bv_omega) $$ [H S0]; · iframe H S0
-  ihave H := pts_app (a := S - 464) (b := S + 400#64) 864 8 (by bv_omega) $$ [H S1]; · iframe H S1
-  ihave H := pts_app (a := S - 464) (b := S + 408#64) 872 8 (by bv_omega) $$ [H S2]; · iframe H S2
-  ihave H := pts_app (a := S - 464) (b := S + 416#64) 880 8 (by bv_omega) $$ [H S3]; · iframe H S3
-  ihave H := pts_app (a := S - 464) (b := S + 424#64) 888 8 (by bv_omega) $$ [H S4]; · iframe H S4
-  ihave H := pts_app (a := S - 464) (b := S + 432#64) 896 8 (by bv_omega) $$ [H S5]; · iframe H S5
-  ihave H := pts_app (a := S - 464) (b := S + 440#64) 904 8 (by bv_omega) $$ [H S6]; · iframe H S6
-  ihave H := pts_app (a := S - 464) (b := S + 448#64) 912 8 (by bv_omega) $$ [H S7]; · iframe H S7
-  ihave H := pts_app (a := S - 464) (b := S + 456#64) 920 8 (by bv_omega) $$ [H S8]; · iframe H S8
-  ihave H := pts_app (a := S - 464) (b := S + 464#64) 928 8 (by bv_omega) $$ [H S9]; · iframe H S9
-  ihave H := pts_app (a := S - 464) (b := S + 472#64) 936 8 (by bv_omega) $$ [H S10]; · iframe H S10
-  ihave H := pts_app (a := S - 464) (b := S + 480#64) 944 8 (by bv_omega) $$ [H S11]; · iframe H S11
-  ihave H := pts_app (a := S - 464) (b := S + 488#64) 952 8 (by bv_omega) $$ [H S12]; · iframe H S12
+  sl_slots T : slots (S + 392) 13
+  ihave T := slots_any 13 _ $$ T
+  ihave H := any_app (a := S - 464) (b := S + 392) 856 104 (by bv_omega) $$ [H T]; · iframe H T
   iapply any_slots (k := 120) $$ H
 
 

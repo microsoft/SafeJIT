@@ -123,16 +123,15 @@ theorem rtWorld_fb {p : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.len) :
 
 /-! ### The loop state -/
 
-/-- `vm_call`'s spill slots (`sp + 56 .. sp + 160`), holding the caller's callee-saved
-registers and `ra`. -/
-def vcSaved (s : Addr) (x : Nat → BitVec 64) : IP := iprop(
-  ptsN (s + 56) (.own 1) rwPerm 8 (x 27) ∗ ptsN (s + 64) (.own 1) rwPerm 8 (x 26) ∗
-  ptsN (s + 72) (.own 1) rwPerm 8 (x 25) ∗ ptsN (s + 80) (.own 1) rwPerm 8 (x 24) ∗
-  ptsN (s + 88) (.own 1) rwPerm 8 (x 23) ∗ ptsN (s + 96) (.own 1) rwPerm 8 (x 22) ∗
-  ptsN (s + 104) (.own 1) rwPerm 8 (x 21) ∗ ptsN (s + 112) (.own 1) rwPerm 8 (x 20) ∗
-  ptsN (s + 120) (.own 1) rwPerm 8 (x 19) ∗ ptsN (s + 128) (.own 1) rwPerm 8 (x 18) ∗
-  ptsN (s + 136) (.own 1) rwPerm 8 (x 9) ∗ ptsN (s + 144) (.own 1) rwPerm 8 (x 8) ∗
-  ptsN (s + 152) (.own 1) rwPerm 8 (x 1))
+/-- The spills of `vm_call`'s shrink-wrapped prologue (up to `vm_call+0xa4`). -/
+def vcSvL : List (Nat × Nat) := spillsIn &vm_call &vm_call+0xa4
+
+/-- The spills `vm_call` adds on the way into the loop (`vm_call+0x188`–`0x1a0`). -/
+def vcDeoptL : List (Nat × Nat) := spillsIn &vm_call+0x188 &vm_call+0x1a0
+
+/-- `vm_call`'s spill slots, holding the caller's callee-saved registers and `ra`
+(as read off the code). -/
+def vcSaved (s : Addr) (x : Nat → BitVec 64) : IP := savedAt s x (vcSvL ++ vcDeoptL)
 
 /-- The registers the interpreter loop may change: all but `tp` (and the indices past `x31`). -/
 def loopRegs : List Nat :=

@@ -51,6 +51,25 @@ def frameSize (fn : Nat) : Nat := (frameOf fn).1.getD 0
 /-- The spills of the function at `fn`: `(register, offset from the new sp)`. -/
 def frameSaves (fn : Nat) : List (Nat × Nat) := (frameOf fn).2
 
+/-- Scan the words `[k, k + n)` for spills `sd r, o(sp)` of the registers in `spillable`,
+keeping the first spill of each. -/
+def scanSpills : Nat → Nat → List (Nat × Nat) → List (Nat × Nat)
+  | 0, _, sv => sv.reverse
+  | n + 1, k, sv =>
+    match textAt k with
+    | .insn (.sd rs1 rs2 a b) =>
+      if rs1.toNat = 2 ∧ rs2.toNat ∈ spillable ∧ 0 ≤ (a ++ b).toInt ∧ rs2.toNat ∉ sv.map (·.1) then
+        scanSpills n (k + 1) ((rs2.toNat, (a ++ b).toInt.toNat) :: sv)
+      else scanSpills n (k + 1) sv
+    | _ => scanSpills n (k + 1) sv
+
+/-- The first spill of each callee-saved register in the code `[lo, hi)` (addresses), for
+shrink-wrapped functions whose spills are spread over several blocks. -/
+def spillsIn (lo hi : Nat) : List (Nat × Nat) :=
+  match pcIndex? lo with
+  | some k => scanSpills ((hi - lo) / 4) k []
+  | none => []
+
 variable [G : JuicyGS]
 
 /-- The spill slots `sv` of a frame at `S`, holding the registers `x`. -/
@@ -71,5 +90,20 @@ theorem savedAt_intro {S a : Addr} {x : Nat → BitVec 64} {r o : Nat} {sv : Lis
 
 theorem savedAt_congr {S : Addr} {x : Nat → BitVec 64} {sv sv' : List (Nat × Nat)} (h : sv = sv') :
     savedAt S x sv ⊢ savedAt S x sv' := h ▸ .rfl
+
+theorem savedAt_append {S : Addr} {x : Nat → BitVec 64} :
+    ∀ {l₁ l₂ : List (Nat × Nat)}, savedAt S x (l₁ ++ l₂) ⊣⊢ savedAt S x l₁ ∗ savedAt S x l₂
+  | [], l₂ => by
+    show savedAt S x l₂ ⊣⊢ iprop(emp ∗ savedAt S x l₂)
+    constructor
+    · iintro H; isplitr; · iempintro
+      iexact H
+    · iintro ⟨-, H⟩; iexact H
+  | (r, o) :: l₁, l₂ => by
+    have ih := @savedAt_append S x l₁ l₂
+    show iprop(_ ∗ savedAt S x (l₁ ++ l₂)) ⊣⊢ iprop((_ ∗ savedAt S x l₁) ∗ savedAt S x l₂)
+    constructor
+    · iintro ⟨H, T⟩; ihave ⟨T1, T2⟩ := ih.1 $$ T; iframe
+    · iintro ⟨⟨H, T1⟩, T2⟩; iframe H; iapply ih.2; iframe
 
 end JuicySteak.Sep

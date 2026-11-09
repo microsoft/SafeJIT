@@ -26,27 +26,10 @@ theorem vcFr_close (x : Nat → BitVec 64) {p a : Addr} (hx : 160 ≤ (x 2).toNa
     slots (x 2 - 160) 2 ∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p ∗ ptsN (x 2 - 136) (.own 1) rwPerm 8 a ∗
       word8 (x 2 - 128) ∗ slots (x 2 - 120) 2 ∗ vcSaved (x 2 - 160) x ⊢ slots (x 2 - 160) 20 := by
   unfold vcSaved
-  iintro ⟨H1, H2, H3, ⟨%w4, H4⟩, H5, S56, S64, S72, S80, S88, S96, S104, S112, S120, S128, S136, S144, S152⟩
-  iapply (slots_split (b := x 2 - 144) 2 18 (by bv_omega)).2
-  isplitl [H1]; · iexact H1
-  iapply slots_c (b := x 2 - 136) (by bv_omega); isplitl [H2]; · iexact H2
-  iapply slots_c (b := x 2 - 128) (by bv_omega); isplitl [H3]; · iexact H3
-  iapply slots_c (b := x 2 - 120) (by bv_omega); isplitl [H4]; · iexact H4
-  iapply (slots_split (b := x 2 - 104) 2 13 (by bv_omega)).2
-  isplitl [H5]; · iexact H5
-  iapply slots_c (b := x 2 - 160 + 64) (by bv_omega); isplitl [S56]; · iapply ptsN_mv (by bv_omega) $$ S56
-  iapply slots_c (b := x 2 - 160 + 72) (by bv_omega); isplitl [S64]; · iexact S64
-  iapply slots_c (b := x 2 - 160 + 80) (by bv_omega); isplitl [S72]; · iexact S72
-  iapply slots_c (b := x 2 - 160 + 88) (by bv_omega); isplitl [S80]; · iexact S80
-  iapply slots_c (b := x 2 - 160 + 96) (by bv_omega); isplitl [S88]; · iexact S88
-  iapply slots_c (b := x 2 - 160 + 104) (by bv_omega); isplitl [S96]; · iexact S96
-  iapply slots_c (b := x 2 - 160 + 112) (by bv_omega); isplitl [S104]; · iexact S104
-  iapply slots_c (b := x 2 - 160 + 120) (by bv_omega); isplitl [S112]; · iexact S112
-  iapply slots_c (b := x 2 - 160 + 128) (by bv_omega); isplitl [S120]; · iexact S120
-  iapply slots_c (b := x 2 - 160 + 136) (by bv_omega); isplitl [S128]; · iexact S128
-  iapply slots_c (b := x 2 - 160 + 144) (by bv_omega); isplitl [S136]; · iexact S136
-  iapply slots_c (b := x 2 - 160 + 152) (by bv_omega); isplitl [S144]; · iexact S144
-  iapply slots_c0 $$ S152
+  iintro ⟨H1, H2, H3, ⟨%w4, H4⟩, H5, Sv⟩
+  sl_unsave Sv
+  sl_slots H : slots (x 2 - 160) 20
+  iexact H
 
 /-- The native stack handed back by `vm_call`. -/
 theorem vcStack_close (x : Nat → BitVec 64) {nj d : Nat} (hx : 8 * vcW nj d ≤ (x 2).toNat) :
@@ -132,38 +115,38 @@ theorem vc_ret {y g : Nat → BitVec 64} (hxf : XF x nj d) (h0 : y 0 = 0) (h3 : 
   have hsl := hxf.sl
   have hsp := hxf.sp
   unfold rsFr vcSaved
-  icases Hfr with ⟨H1, H2, H3, H4, H5, ⟨S56, S64, S72, S80, S88, S96, S104, S112, S120, S128, S136,
-    S144, S152⟩, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
+  icases Hfr with ⟨H1, H2, H3, H4, H5, Sv, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
+  sl_unsave Sv
   ihave HD := (show cdIs (d + 1) ⊢ ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 (d + 1)) from .rfl) $$ HD
   sl_step Hc with HD
-  sl_step Hc with S144
-  try any_goals bv_omega
-  sl_step Hc with S112
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
-  sl_step Hc with S80
   try any_goals bv_omega
-  sl_step Hc with S72
+  sl_step Hc
+  sl_step Hc
   try any_goals bv_omega
-  sl_step Hc with S64
+  sl_step Hc
   try any_goals bv_omega
-  sl_step Hc with S56
+  sl_step Hc
+  try any_goals bv_omega
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc with HD
   sl_step Hc
-  sl_step Hc with S152
+  sl_step Hc
   try any_goals bv_omega
-  sl_step Hc with S136
+  sl_step Hc
   try any_goals bv_omega
-  sl_step Hc with S128
+  sl_step Hc
   try any_goals bv_omega
-  sl_step Hc with S120
+  sl_step Hc
   try any_goals bv_omega
-  sl_step Hc with S104
+  sl_step Hc
   try any_goals bv_omega
-  sl_step Hc with S96
+  sl_step Hc
   try any_goals bv_omega
-  sl_step Hc with S88
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
   sl_step Hc
@@ -197,8 +180,8 @@ theorem vc_ret {y g : Nat → BitVec 64} (hxf : XF x nj d) (h0 : y 0 = 0) (h3 : 
     rw [e]; generalize BitVec.ofNat 32 d = b; bv_decide
   rw [hdd]
   have h20 : 20 ≤ vcW nj d := by unfold vcW vcF; omega
-  ihave Hs := vcFr_close x (by omega) $$ [H1 H2 H3 H4 H5 S56 S64 S72 S80 S88 S96 S104 S112 S120 S128
-    S136 S144 S152]
+  sl_saved Sv : savedAt (x 2 - 160) x (vcSvL ++ vcDeoptL)
+  ihave Hs := vcFr_close x (by omega) $$ [H1 H2 H3 H4 H5 Sv]
   · unfold vcSaved; iframe
   ihave Hs := vcStack_close x hsl $$ [Hs H7]
   · iframe
