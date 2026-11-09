@@ -1,220 +1,273 @@
-# juicy-steak — a tiny JavaScript engine with a RISC-V JIT
+# Juicy Steak: a JIT engine verified down to the machine code
 
-An educational JavaScript engine written in C (~3k lines). It has:
+Juicy Steak is a small JavaScript engine with a **speculating JIT compiler**, together with a
+machine-checked proof, in Lean 4, that **its compiled RISC-V binary never crashes on any input,
+including while it runs the machine code that its JIT generates at run time**.
 
-* a single-pass **compiler** from a JS subset to stack bytecode,
-* an **interpreter** that records **type feedback** per instruction,
-* a **baseline JIT for RV64IMD** that **speculates** on the observed types,
-  guards its assumptions, and **deoptimizes** back to the interpreter when a guard fails,
-* **on-stack replacement (OSR)** at loop headers, and
-* a small RV64 disassembler, so you can read the code the JIT generates.
+It is a demonstrator. The engine is small, but the theorem has the shape we would want for a
+production JIT engine, and it covers the part of a JIT that is hardest to get right:
+type speculation, guards, deoptimization and on-stack replacement. We think it shows that
+end-to-end, binary-level verification of complete JIT engines for real languages is now feasible.
 
 ```
- source ──► compiler.c ──► bytecode ──► interp.c ──(hot + feedback)──► jit.c ──► RV64 code
-                                          ▲                                        │
-                                          └──────────── deopt (guard failed) ◄─────┘
+ source ──► compiler ──► bytecode ──► interpreter ──(hot + type feedback)──► JIT ──► RV64 code
+                                          ▲                                             │
+                                          └────────── deopt (guard failed) ◄────────────┘
+            └──────────────────── all of it, plus runtime and libc, as one ELF binary ───────┘
+                                   proved safe against the Sail RISC-V ISA model
 ```
 
-## Building and running
+* [`src/README.md`](src/README.md) describes the engine: language subset, value representation,
+  feedback, speculation, deopt/OSR, building and benchmarks.
+* [`proofs/README.md`](proofs/README.md) describes the proof: theorem, trusted base and
+  proof architecture.
 
-The JIT emits real RISC-V machine code. On an x86 host we cross-compile and run under qemu-user:
+## Why verify JIT compilers?
+
+JIT compilers exist to run **untrusted code as fast as possible**: JavaScript and WebAssembly
+from any web page, and eBPF programs loaded into the Linux kernel. Their input is chosen by the
+attacker and their output runs at full native privilege, outside any type system. A logic bug in
+the optimizer, such as a guard that was wrongly removed or a type assumption that is not
+invalidated, turns directly into memory corruption. That makes them one of the most valuable
+attack surfaces in practice:
+
+* **They are the entry point of most browser exploits.** All Chrome exploits caught in the wild
+  in 2021–2023 started with renderer memory corruption, and 60% of those were V8 bugs.
+  Historically "roughly half" of the V8 bugs found and exploited were in one of its compilers
+  ([V8 team, 2024](https://v8.dev/blog/sandbox)). Microsoft found that ~45% of V8 CVEs were
+  JIT-related and that more than half of in-the-wild Chrome exploits abused a JIT bug
+  ([Edge security team, 2021](https://microsoftedge.github.io/edgevr/posts/Super-Duper-Secure-Mode/)).
+* **They are exploited as zero-days.** Google tracked 97 zero-days exploited in the wild in 2023.
+  19 were browser zero-days, and 9 of those were in JavaScript engines; historically about 60% of
+  browser RCE bugs are in the JS engine
+  ([Google TAG & Mandiant, 2024](https://storage.googleapis.com/gweb-uniblog-publish-prod/documents/Year_in_Review_of_ZeroDays.pdf)).
+  In 2021, 6 of the 14 Chrome zero-days were in V8, including a TurboFan type confusion
+  caused by a missing deoptimization (CVE-2021-30632), and 4 of the 7 WebKit zero-days were in
+  JavaScriptCore ([Project Zero](https://projectzero.google/2022/04/the-more-you-know-more-you-know-you.html)).
+* **They are worth millions.** In 2024 the exploit broker Crowdfense offered up to $3M for a
+  Chrome exploit chain, $3.5M for Safari, $3–5M for zero-click WhatsApp/iMessage exploits and
+  $5–7M for iPhone zero-click chains
+  ([TechCrunch](https://techcrunch.com/2024/04/06/price-of-zero-day-exploits-rises-as-companies-harden-products-against-hackers/)).
+  Zero-click chains against messengers often still have a JavaScript stage. Operation
+  Triangulation, for example, ran its kernel exploit from JavaScript inside iMessage
+  ([Kaspersky](https://securelist.com/operation-triangulation-the-last-hardware-mystery/111669/)).
+* **The standard mitigation is to turn the JIT off.** Apple's Lockdown Mode for at-risk users
+  disables JIT compilation ([Apple](https://support.apple.com/en-am/guide/personal-safety/ipsd5baf79d0/web)),
+  and so does Edge's Enhanced Security Mode
+  ([Microsoft](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-browse-safer)).
+  That costs 1.5–10× or more in performance on compute-heavy code (V8 team, above).
+* **Memory-safe languages do not help.** "Memory safety cannot be guaranteed by the compiler if
+  a compiler is directly part of the attack surface" ([V8 team](https://v8.dev/blog/sandbox)).
+  Rust code can still emit wrong machine code.
+* **eBPF has the same problem in the kernel.** Bugs in the verifier's range analysis
+  (CVE-2021-3490, CVE-2023-2163, CVE-2024-53125, …) give local privilege escalation and
+  container escape, and many distributions now disable unprivileged BPF by default
+  ([Google Bug Hunters](https://bughunters.google.com/blog/a-deep-dive-into-cve-2023-2163-how-we-found-and-fixed-an-ebpf-linux-kernel-vulnerability)).
+
+Fuzzing (e.g. [Fuzzilli](https://github.com/googleprojectzero/fuzzilli),
+[JIT-Picking](https://dl.acm.org/doi/10.1145/3548606.3560624)) and sandboxing (the V8 sandbox)
+reduce the damage. A proof can remove the bug class.
+
+## What is proved
+
+```lean
+theorem juicy_memory_safe : JuicySafeOn NoDbg      -- proofs/JuicySteak/Sep/Safe.lean
+```
+
+For **every** command line (without the three debugging flags `--trace-jit`, `--dump-jit` and
+`--dump-bytecode`) and **every** file system, the statically linked RV64 ELF binary `juicy`,
+executed instruction by instruction on the official
+[Sail RISC-V model](https://github.com/riscv/sail-riscv), never gets stuck. It never executes an
+illegal instruction or traps, never touches memory that is unmapped or has the wrong
+protection (including fetching from JIT code that has not been made executable), and makes only
+well-formed system calls. This holds for any JavaScript program the user supplies and any type
+feedback it produces. The proof has no `sorry`.
+
+The theorem is about the **binary**. It covers everything in it:
+
+* the lexer, parser and bytecode compiler (proved to emit well-formed bytecode);
+* the interpreter, its type-feedback recording, tier-up, OSR entry and deopt resume;
+* the **JIT compiler** `jit_compile`, and the code it generates for every well-formed function
+  and every feedback: speculative int/double/bool/array fast paths, type guards, guard
+  elimination from abstract types, fused compare-and-branch, deopt stubs and OSR entry points;
+* re-entrancy between JIT code and the interpreter (JIT code calls back into `vm_call`);
+* the runtime (NaN-boxed values, strings, arrays, conversions, number printing) and builtins;
+* a freestanding libc (`malloc`, exact `strtod` and `printf("%e")`, stdio, syscall wrappers),
+  `_start` and the program's startup.
+
+The **trusted base** is the Sail RISC-V model (with the F/D extensions), a model of a Linux
+user process (one hart, page protections, a contract for 11 system calls), the Lean kernel, and
+`bv_decide`. The C compiler, assembler and linker are **not** trusted. Floating point is not trusted
+either: no safety argument depends on the result of a floating-point instruction.
+
+The JIT is verified in two layers:
+
+1. `Jit.compile` is a Lean model of the JIT. Its key theorem: for every well-formed bytecode
+   function and every type-feedback vector, the emitted code maintains the interpreter's frame
+   and value invariants, and every guard failure or deopt leaves an interpreter state from
+   which execution can resume.
+2. A binary-level proof that the machine code of `jit_compile` in `juicy` writes exactly
+   `Jit.compile`'s instructions and pc map into memory before it `mprotect`s them executable.
+
+The theorem is **safety, not functional correctness**. We do not prove that `juicy` computes
+what JavaScript specifies. For a JIT, safety is the security property: attackers need the
+engine to crash (corrupt memory, execute attacker-controlled bytes, misuse system calls), so a
+proof that it cannot crash rules out the exploit class above.
+
+## Why this is a demonstrator, and what it demonstrates
+
+1. **It is the right end-to-end theorem.** The statement is about the binary that is shipped,
+   for every input, against an authoritative ISA model, with no trusted compiler. It covers code
+   that does not exist until run time. A production engine would need the same statement for
+   a larger binary.
+2. **It implements, and verifies, the tricky part.** Speculation is where JIT security bugs
+   live: a fast path chosen from observed types, guards that check those types, guards removed
+   because an analysis says they are redundant, and deoptimization and OSR moving between
+   compiled code and the interpreter. CVE-2021-30632 (missing deopt after a map change) and
+   CVE-2019-8518 (a bounds check hoisted incorrectly) are bugs in exactly these mechanisms.
+   Juicy Steak has all of them, in their simplest form.
+
+The engine supports a real JavaScript subset: numbers (int32 and double), strings, booleans,
+arrays, recursive functions and all the usual operators and control flow. It runs the
+benchmarks 2–20× faster with the JIT than without. It is also small: no objects, closures or
+exceptions, no garbage collector (memory is never freed), and only a baseline JIT with no
+register allocation.
+
+## Related work
+
+| work | what is verified | level | theorem | speculation / deopt |
+|---|---|---|---|---|
+| Myreen, [POPL 2010](https://doi.org/10.1145/1706299.1706313) | JIT for a small bytecode language | x86 machine code | functional correctness | no |
+| Jitk, [OSDI 2014](https://www.usenix.org/conference/osdi14/technical-sessions/presentation/wang_xi) | classic BPF JIT | Coq + CompCert, extracted | functional correctness | no |
+| Jitterbug, [OSDI 2020](https://www.usenix.org/conference/osdi20/presentation/nelson) | Linux eBPF JITs, per instruction | Rosette model of the C | functional correctness | no |
+| CertrBPF, [CAV 2022](https://doi.org/10.1007/978-3-031-13188-2_1); Agni, [CAV 2023](https://doi.org/10.1007/978-3-031-37709-9_12) | eBPF VM for RIOT; Linux eBPF verifier range analysis | Coq/C; SMT | correctness, isolation; soundness | no |
+| Flückiger et al., [POPL 2018](https://doi.org/10.1145/3158137) | speculative optimizations in an IR (sourir) | IR | semantic preservation | yes |
+| CoreJIT, [POPL 2021](https://doi.org/10.1145/3434327); Barrière et al., [POPL 2023](https://doi.org/10.1145/3571207) | JIT with speculation and deopt, native back end via CompCert | Coq model | semantic preservation | yes |
+| VeRA, [PLDI 2020](https://doi.org/10.1145/3385412.3385968) | Firefox JIT range analysis | C++ pass, SMT | soundness of one analysis | – |
+| VeriWasm, [NDSS 2021](https://www.ndss-symposium.org/ndss-paper/sfi-safety-for-native-compiled-webassembly/); vWasm, [USENIX Sec 2022](https://www.usenix.org/conference/usenixsecurity22/presentation/bosamiya); Crocus, [ASPLOS 2024](https://doi.org/10.1145/3617232.3624862) | Wasm AOT output; Wasm compiler; Cranelift lowering rules | x86 binary check; F*; SMT | sandbox safety; safety; rule correctness | no |
+| CakeML, [POPL 2014](https://doi.org/10.1145/2535838.2535841) / [JFP 2019](https://doi.org/10.1017/S0956796818000229) | ML compiler and runtime | machine code | functional correctness | no (AOT) |
+| Islaris, [PLDI 2022](https://doi.org/10.1145/3519939.3523434) | machine-code fragments | Sail Arm/RISC-V | functional correctness | – |
+| xv6iris, [arXiv 2026](https://arxiv.org/abs/2609.04043) | the xv6 kernel and user programs | RISC-V binary, Sail | functional correctness | – |
+| **Juicy Steak** | **whole engine: compiler, interpreter, speculating JIT and its output, runtime, libc** | **RISC-V binary, Sail** | **safety for all inputs** | **yes, plus OSR** |
+
+There are two lines of prior work. Work on **speculation and deopt** (sourir, CoreJIT) proves the
+key compiler ideas correct on models and IRs, but stops before the interpreter, runtime and
+machine code of a real engine. Work on **real JITs** (Jitk, Jitterbug, the Wasm and eBPF work)
+covers machine code and production compilers, but only for small, statically typed languages
+without speculation. To our knowledge, Juicy Steak is the first proof at the machine-code level
+that covers a whole engine for a dynamic language: interpreter, speculating JIT, the code it
+generates, runtime and libc together. The proof technique comes from
+[xv6iris/MachCSL](https://github.com/mit-pdos/xv6iris), which Juicy Steak builds on: separation
+logic ([iris-lean](https://github.com/leanprover-community/iris-lean)) over the Sail model,
+as in Islaris.
+
+## Binary verification does not make compilers obsolete
+
+Kaashoek and Zeldovich verified xv6 at the binary level and argue that grounding proofs in
+machine code "allows MachCSL to factor out the compiler, linker, assembler, and other parts of
+the build process from the trusted computing base"
+([§4.1](https://arxiv.org/abs/2609.04043)). Their proofs absorb GCC's optimizations for
+free. We agree, and Juicy Steak relies on the same idea: `gcc` is untrusted here as well.
+
+A JIT shows where this argument stops. The machine code a JIT runs **does not exist when the
+proof is done**. It is generated later, from programs and type feedback chosen by the attacker. The
+binary can be verified, but one function in it is a compiler, and its specification has to
+quantify over every program it could be given and every code it could emit. "For every
+well-formed function and every feedback vector, the emitted code preserves the invariants" is a
+compiler-verification theorem, and most of the work in the Juicy Steak proof is spent there:
+template lemmas for each opcode, soundness of the type analysis that removes guards, and
+consistency of deopt and OSR exits with the interpreter. Binary-level verification removes
+*gcc* from the trusted base. It does not remove the need to verify the compilers that are part of
+the system. JIT engines are such systems, and they are some of the most attacked software that
+exists. Verified-compiler research is still needed, now inside binary-level proofs.
+
+## Development effort
+
+Juicy Steak was built in **about ten working days** (23 Oct – 9 Nov 2026, with interruptions)
+by **one AI agent guided by one researcher**. The engine, the libc, the tests, the Lean model of
+the JIT, the binary-level proofs and the proof tooling were all produced in that time.
+
+| | lines |
+|---|---|
+| C (engine + libc) | ~4,400 |
+| Lean (proofs and tactics) | ~194,000 |
+| of which: bytecode compiler | ~32,000 |
+| of which: JIT (model, generated code, binary refinement) | ~36,000 |
+
+For scale: xv6iris took 102 days including building the framework, and seL4's proof took
+about 20 person-years
+([Klein et al., SOSP 2009](https://doi.org/10.1145/1629575.1629596)). The proof is about 45×
+the size of the C code. That would be prohibitive for humans, but it is cheap for agents, and it
+is largely mechanical. Proofs refer to code addresses symbolically (`&fmod+0xdc`), so most of
+them survive a relink. We think this makes it plausible that
+production JIT engines can be verified in a realistic timeframe with more resources.
+
+## What's missing, and why we expect it to fit
+
+The bet is that the remaining parts of a real engine are *more of the same* and fit the
+current framework, while the hard part, speculation over attacker-controlled feedback, is
+already done. Our assessment of the current proof:
+
+* **Builtins and library**: the easiest part. Each native function is proved separately against
+  a fixed interface (`NatSpec` in `Sep/Natives.lean`). Adding one is linear work and does not
+  touch the JIT proof.
+* **Objects, closures, exceptions**: these fit. Each new heap kind extends the heap
+  invariant (`Kind`, `objBody` in `Sep/Heap.lean`) and the interpreter's opcode proofs. JIT
+  fast paths for them have the same shape as the existing array path: tag guard, kind guard,
+  bounds or shape check, then a direct access.
+* **More optimizations**: these depend on the optimization.
+  * Carrying type facts across loop back-edges (a CFG fixpoint) only changes which abstract
+    types the JIT uses. Safety already goes through the soundness of those types (`tyOk`), so
+    this is cheap.
+  * **Register allocation** breaks the current simplifying invariant that the interpreter frame
+    is complete at every bytecode boundary (`Jit/Inv.lean`). Deopt then needs metadata that maps
+    registers to frame slots. This is the main step from a baseline JIT toward V8-style deopt,
+    and it is a real change to the JIT invariant. We expect it to be manageable, because deopt
+    and OSR are already proved against an explicit description of the frame.
+  * An optimizing tier (SSA, inlining, bounds-check elimination, LICM) is where most production
+    JIT bugs are. It is verified-compiler work at scale. The structure (a Lean model that is
+    proved safe, and a binary proved to refine it) carries over. The binary refinement is
+    mechanical (~12k lines for the current JIT).
+* **Garbage collection**: the biggest risk to the bet. The proof currently treats a live
+  object, and JIT code, as a *persistent* fact (`objAt`, `valOk`, `codeAt`): once allocated,
+  it is valid forever. That is only true because nothing is ever freed. A collector requires
+  making validity revocable, or indexing it by GC epoch, at every allocation site, and it
+  requires `malloc` to reuse memory. Several design choices help. Roots are precise and easy to
+  find (all values are in `slots` at every safepoint, and NaN-boxing tags pointers).
+  The engine is single-threaded, and a non-moving mark-sweep collector would be enough to start.
+  Verified collectors exist (e.g. CakeML's), and the collector itself is ordinary C code. But
+  the change is cross-cutting, which no other item on this list is.
+* **Concurrency** (background compilation, concurrent GC): MachCSL already handles
+  multi-core xv6, so the logic supports it. The engine would need the most changes.
+
+### Suggested next targets, in order of value
+
+1. **A non-moving mark-sweep GC with JIT-code reclamation.** It retires the biggest risk and
+   tests whether the persistent-validity design can be replaced without a rewrite.
+2. **Objects with hidden classes and inline caches.** This is the core of real JS JIT
+   performance and the source of real type-confusion CVEs (map checks, transitions,
+   deopt on map change). The inline caches should be data-driven at first, so that JIT
+   code stays immutable.
+3. **Register allocation with deopt metadata**, together with type facts across loops and
+   bounds-check elimination. Verified guard elimination across back-edges is the class of
+   bugs behind CVE-2019-8518.
+4. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
+   of immediate practical relevance to the Linux kernel.
+
+## Repository layout
+
+| path | contents |
+|---|---|
+| `src/` | the engine (C) and its freestanding libc; see [`src/README.md`](src/README.md) |
+| `tests/` | differential tests against Node, libc tests, robustness inputs, JIT-model differential test |
+| `bench/` | benchmarks |
+| `proofs/` | the Lean 4 proof; see [`proofs/README.md`](proofs/README.md) |
+
+Quick start (cross-compiling on x86-64; see `src/README.md`):
 
 ```sh
 sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
-make                 # builds ./juicy (static riscv64 binary)
-make test            # runs tests/cases/*.js in 4 tiering modes and compares with Node's output
-make bench           # interpreter vs. JIT timings
-make juicy-host      # host-native build (interpreter only; the JIT needs RISC-V)
-make libc-test       # differential tests of src/libc against the host glibc
-make robustness      # ~200 hostile inputs x 4 modes: must exit cleanly, never crash
-
+make && make test
 qemu-riscv64 ./juicy bench/mandel.js
+proofs/tools/setup.sh && (cd proofs && lake build)   # check the proof (long)
 ```
-
-On a real RISC-V machine, run `./juicy` directly.
-
-The riscv64 binary does not use glibc: it links against `src/libc`, a small freestanding
-C library written to be easy to verify (straight-line code, bounded loops, fixed-size
-buffers, no heap in the number conversions). `_start` switches to a static 64 MiB stack,
-`malloc` is a bump allocator over 64 MiB mmap'ed chunks (`free` is a no-op), and
-`printf("%e")`/`strtod` are exact (correctly rounded) using a fixed 4096-bit bignum.
-`strtod` deliberately accepts only decimal numbers, hexadecimal *integers* and `Infinity`
-(no `inf`/`nan` words or hex floats), matching what JavaScript needs.
-
-Flags:
-
-| flag | meaning |
-|---|---|
-| `--no-jit` | interpreter only |
-| `--jit-threshold=N` | calls/loop iterations before compiling (default 200) |
-| `--max-deopts=N` | after N deopts a function stays interpreted (default 8) |
-| `--trace-jit` | log compiles, OSR entries and deopts |
-| `--dump-jit` | disassemble generated code, annotated with bytecode and chosen strategy |
-| `--dump-bytecode` | print the bytecode |
-
-## Supported language
-
-`let`/`const`/`var`, numbers, strings, booleans, `null`, `undefined`, arrays (`[..]`, `a[i]`, `.length`),
-top-level `function` declarations with recursion, `if`/`else`, `while`, `for`, `break`, `continue`, `return`,
-all the arithmetic, bitwise, comparison and logical operators, `?:`, compound assignment, `++`/`--`.
-Builtins: `print`, `sqrt`, `floor`, `Array(n)`, `push(a, v)`, `clock()`.
-
-Not supported: objects, closures, exceptions, and GC (memory is never freed).
-
-### Limits and errors
-
-The engine is meant to never crash, whatever the input (see `proofs/`). Every resource limit
-is an explicit, clean error (exit status 1) instead of undefined behaviour:
-
-| limit | value | error |
-|---|---|---|
-| syntactic nesting (expressions + statements) | 1000 | `SyntaxError: nesting too deep` |
-| bytecode / constants / locals per function | 65535 each | `SyntaxError` |
-| operand stack depth per function | 30000 | `SyntaxError: expression too complex` |
-| call depth | 20000 | `RangeError: Maximum call stack size exceeded` |
-| string length | 2^30 - 25 | `RangeError: Invalid string length` |
-| nested array-to-string conversions | 1000 | `RangeError: Maximum call stack size exceeded` |
-| source file size | 1 GiB | error reading the file |
-
-Converting a cyclic array to a string prints the cycle as `""`, as in Node. Running out of
-memory is a clean `out of memory` exit. A backslash-newline inside a string literal is a
-`SyntaxError` (real JS treats it as a line continuation).
-
-### Bytecode invariants
-
-The compiler records, while it emits each instruction, the operand stack depth before it and
-whether a jump targets it (the JIT turns stack slots into fixed frame offsets and starts basic
-blocks at jump targets). Nothing re-checks the bytecode at run time: that every operand is in
-range, that every path reaches an instruction with the same stack depth, and that the stack
-never underflows are properties of the compiler, to be proved (see `proofs/`).
-
-## How it works
-
-### Values: NaN-boxing (`js.h`)
-
-Every value is 64 bits. A double is stored as-is. Other types are hidden in the NaN space:
-
-| top 16 bits | meaning |
-|---|---|
-| `< 0xFFF9` | double (NaNs are canonicalized to `0x7FF8…`) |
-| `0xFFF9` | int32 in the low 32 bits |
-| `0xFFFA` | special: false=0, true=1, null=2, undefined=3 |
-| `0xFFFC` | pointer to a heap object (strings, arrays, functions) |
-
-A type check is a shift and a compare, which keeps JIT guards cheap.
-
-A double whose bits would read back as another type is unsafe, so every double result is
-canonicalized with an *integer* test (`bits >= 0xFFF9 << 48` becomes `0x7FF8…`), in
-`mk_double` and after every floating-point instruction the JIT emits. RISC-V already
-produces canonical NaNs, but the integer test means memory safety does not depend on
-floating-point semantics at all.
-
-### The shared frame: why OSR and deopt are easy
-
-The interpreter and the JIT use the **same frame layout**: `slots[0..nlocals)` holds the locals and the
-operand stack follows them. The JIT does no register allocation; each bytecode instruction loads
-its operands from `slots`, computes, and stores the result back. So at every bytecode boundary
-the machine state is exactly what the interpreter expects:
-
-* **Deopt** = store `pc` and the stack depth into the frame and return. The interpreter resumes at that pc.
-* **OSR** = jump into the compiled code at the native address of the loop header's pc.
-
-Real JITs (V8, SpiderMonkey, JSC) keep values in registers and need deopt metadata to rebuild the
-interpreter frame. Making that work is a good exercise (see below).
-
-### Type feedback (`interp.c`)
-
-The arithmetic, comparison, conditional-jump and element-access instructions OR a bit into `fn->feedback[pc]`:
-`int`, `double` (also set when int inputs overflow int32), `bool`, `array`, `other`.
-
-### Speculation (`jit.c: strategy()`)
-
-From the feedback, each instruction gets a strategy:
-
-| feedback | strategy | code |
-|---|---|---|
-| only `int` | **int** | guard tags, 32-bit ALU op, overflow / `-0` checks |
-| `int`/`double` | **double** | guard numbers, convert, FPU op |
-| only `bool` | **bool** | branch on the raw bits |
-| only `array` | **array** | guard tag, object type, bounds; direct load/store |
-| (none) | **deopt** | the interpreter never ran this code: deopt unconditionally ("soft deopt") |
-| anything else | **generic** | call a C helper in `runtime.c` |
-
-If a guard fails, we jump to a small stub that records the pc and deopts. The interpreter then
-updates the feedback (e.g. adds `double` after an overflow), the old code is thrown away, and
-after enough executions the function is compiled again with the wider types. The
-soft deopt matters: without it, code in a branch that hadn't run yet when the function was compiled
-would stay generic forever. On `sieve`, adding soft deopts took the speedup from 1.3× to ~20×.
-
-### Guard elimination
-
-Inside a basic block the JIT tracks an abstract type for each stack slot and each local. After
-`i < n` is checked as int, a later `i + 1` doesn't check `i` again. Results of int operations are
-known to be int, `a.length` is int, and so on. Everything is forgotten at jump targets. (Carrying it across
-loop back-edges needs a fixpoint; see the exercises.) Compare + conditional jump pairs are fused into a
-single RISC-V branch.
-
-## Reading `--dump-jit`
-
-```
-  ;   18  GET_LENGTH      feedback={arr} -> array
-      d4:  ld      a0, 32(s1)          # load operand from slots
-      d8:  srli    t0, a0, 48          # tag
-      dc:  addi    t1, s4, 3           # s4 = 0xFFF9, +3 = pointer tag
-      e0:  bne     t0, t1, 110         # guard: is it an object?
-      e4:  slli    a0, a0, 16          # unbox pointer
-      e8:  srli    a0, a0, 16
-      ec:  lwu     t0, 0(a0)           # object type
-      f0:  li      t1, 1
-      f4:  bne     t0, t1, 110         # guard: is it an array?
-      f8:  lwu     a3, 4(a0)           # length
-      fc..104:                          # box as int32
-     108:  sd      a3, 32(s1)
-     10c:  j       11c
-     110:  li t0, 18 ; li t1, 2 ; j 58 # deopt stub: pc=18, stack depth=2
-  ;   19  LT              feedback={int} -> int
-     11c:  ld      a0, 24(s1)
-     120:  ld      a1, 32(s1)
-     124:  srli    t0, a0, 48
-     128:  bne     t0, s4, 140         # guard only `i`: length is already known int
-     12c:  sext.w  a0, a0
-     130:  sext.w  a1, a1
-     134:  blt     a0, a1, 13c         # fused with the following JMP_IF_FALSE
-```
-
-Pinned registers: `s1` = slots, `s2` = int tag, `s3` = `false`, `s4` = `0xFFF9`, `s5` = frame,
-`s6` = helper table, `s7` = globals.
-
-## Source map
-
-| file | contents |
-|---|---|
-| `src/js.h` | value representation, objects, frame, opcode list, feedback bits |
-| `src/compiler.c` | lexer, Pratt parser, bytecode emitter, stack-depth analysis, bytecode disassembler |
-| `src/interp.c` | interpreter, feedback recording, tier-up, OSR, deopt handling, calls |
-| `src/jit.c` | RV64 encoders, strategies, guards, code generation |
-| `src/runtime.c` | generic JS semantics (conversions, `+`, comparisons, number printing), builtins |
-| `src/rvdisasm.c` | RV64IMD disassembler |
-| `src/libc/` | freestanding C library used by the riscv64 build |
-| `proofs/` | Lean 4 verification of the binary (in progress; see `proofs/README.md`) |
-
-## Benchmarks (qemu-riscv64 on x86-64)
-
-| bench | interp | jit | speedup |
-|---|---|---|---|
-| fib | 0.29s | 0.14s | 2.1× |
-| loop | 8.77s | 3.19s | 2.7× |
-| mandel | 5.11s | 0.28s | 18.2× |
-| sieve | 4.27s | 0.22s | 19.6× |
-
-`fib` is limited by calls, which go through the C runtime. `loop` is limited by memory traffic through `slots`.
-
-## Exercises
-
-1. **Register allocation**: keep the top of the operand stack (or hot locals) in registers. Deopt
-   stubs then have to write those registers back to `slots`.
-2. **Types across loops**: run a fixpoint over the CFG so loop-invariant type facts survive back-edges.
-3. **Fast calls**: guard on the callee and call its JIT code directly, without going through `rt_call`.
-4. **Int-ification of doubles**: results of double ops that are whole numbers could be stored as int32.
-5. **A garbage collector**: frames and `slots` are the roots, and NaN-boxing makes pointers easy to find.
-6. **Objects with hidden classes and inline caches** for property access.
