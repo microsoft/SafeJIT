@@ -4,13 +4,15 @@ budget, and its specification `VC`, which is proven under abstract specification
 JIT's entry points (`jit_compile`, `jit_has_entry`, `jit_enter`). JIT code calls back into
 `vm_call` (through `rt_call`), so `jit_enter`'s specification may assume `▷ VC`.
 -/
-import JuicySteak.Sep.Globals
+import JuicySteak.Sep.Epoch
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : JuicyGS]
+
+section
 variable [HG : HeapGS]
 
 /-- `call_depth`. -/
@@ -54,26 +56,82 @@ def vcW (nj d : Nat) : Nat := vcF + vcR nj + (20000 - d) * vcL
 `to_string`, and `call_depth`. -/
 abbrev vmWorld (nj d : Nat) : IP := iprop(rtWorld ∗ globalsInv ∗ joinSt nj ∗ cdIs d)
 
-/-- The continuation of `vm_call(callee, args, argc)`: a valid value in `a0`, and the VM stack
-from `args` on (`m` words) handed back. -/
-abbrev vcK (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗
-    slots (x 11) m -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
+/-- The continuation of `vm_call(callee, args, argc)`, whose callers' frames below `args` hold the
+values `rs` at `B` (the *lower roots*): in a later heap epoch `HG'` that kept the objects of `rs`, a
+valid value in `a0`, the lower roots and the VM stack from `args` on (`m` words) handed back. -/
+abbrev vcK (x f : Nat → BitVec 64) (nj d : Nat) (B : Addr) (rs : List (BitVec 64)) (m : Nat)
+    (Φ : Byte → IP) : IP :=
+  iprop(∀ (HG' : HeapGS) (x' f' : Nat → BitVec 64), ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗
+    epT HG HG' rs -∗ □ valOk (HG := HG') (x' 10) -∗ vstk (HG := HG') B rs -∗
+    slots (x 11) m -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗
+    vmWorld (HG := HG') nj d -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
-/-- The specification of `vm_call(callee, args, argc)` at `40004654`: the `argc` valid
-arguments `vs` at `args` are followed by `n` free words up to `vm_stack_end`. -/
-def VC : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (nj d n : Nat) (Φ : Byte → IP) (pm : Perm)
-    (E : Addr) (ob : List Byte) (vs : List (BitVec 64)),
-  ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * vcW nj d ≤ (x 2).toNat ∧ nj ≤ 1000 ∧
-    d ≤ 20000 ∧ x 12 = BitVec.ofNat 64 vs.length ∧ vs.length < 2 ^ 31 ∧ (x 11).toNat % 8 = 0 ∧
-    (x 11).toNat + 8 * (vs.length + n) = E.toNat⌝ -∗
-  □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ □ valOk (x 10) -∗ vstk (x 11) vs -∗ slots (x 11 + BitVec.ofNat 64 (8 * vs.length)) n -∗
-  slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
-  vcK x f nj d (vs.length + n) Φ -∗
-  WP (AExpr.run ⟨&vm_call#64, x, f⟩) {{ Φ }})
+/-- `vm_call`'s continuation with its lower roots, which lie right below `args`. -/
+def vcKR (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) : IP :=
+  iprop(∃ (B : Addr) (rs : List (BitVec 64)),
+    ⌜B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat⌝ ∗ vstk B rs ∗ vcK x f nj d B rs m Φ)
 
-instance : Persistent (VC (G := G) (HG := HG)) := by unfold VC; infer_instance
+/-- Return from `vm_call` without changing the heap epoch. -/
+theorem vcKR_ret {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} :
+    vcKR x f nj d m Φ ⊢ ∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗
+      slots (x 11) m -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
+      WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }} := by
+  unfold vcKR
+  iintro ⟨%B, %rs, -, Hl, HK⟩ %x' %f' %h #Hv Hm Hs HW
+  iapply HK $$ %HG %x' %f' %h [] Hv Hl Hm Hs HW
+  iapply epT_refl
+
+/-- Move the continuation to a later epoch that kept its lower roots. -/
+theorem vcK_epoch {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {B : Addr}
+    {rs R : List (BitVec 64)} (h : ∀ v ∈ rs, v ∈ R) :
+    epT HG HG1 R ⊢ vcK (HG := HG) x f nj d B rs m Φ -∗ vcK (HG := HG1) x f nj d B rs m Φ := by
+  iintro #T HK %HG' %x' %f' %hc #T' Hv Hl Hm Hs HW
+  iapply HK $$ %HG' %x' %f' %hc [] Hv Hl Hm Hs HW
+  iapply epT_trans (HG := HG) (HG' := HG1) (HG'' := HG') $$ [] T'
+  iapply epT_mono (HG := HG) (HG' := HG1) h $$ T
+
+/-- Rebuild the continuation with its lower roots in a later epoch. -/
+theorem vcKR_mk {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {B : Addr}
+    {rs : List (BitVec 64)} (hB : B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat) :
+    epT HG HG1 rs ⊢ vstk (HG := HG1) B rs -∗ vcK (HG := HG) x f nj d B rs m Φ -∗
+      vcKR (HG := HG1) x f nj d m Φ := by
+  iintro #T Hl HK
+  unfold vcKR
+  iexists B, rs
+  isplitr; · ipureintro; exact hB
+  iframe Hl
+  iapply vcK_epoch (HG := HG) (HG1 := HG1) (fun _ h => h) $$ T HK
+
+/-- The values `vs` at `a` in a later epoch, if all objects survive. -/
+theorem vstk_epAll {HG' : HeapGS} : ∀ (vs : List (BitVec 64)) (a : Addr),
+    epAll HG HG' ⊢ vstk (HG := HG) a vs -∗ vstk (HG := HG') a vs
+  | [], _ => by simp only [vstk]; iintro - H; iexact H
+  | v :: vs, a => by
+    simp only [vstk]
+    iintro #T ⟨H, #Hv, Hs⟩
+    iframe H
+    isplitr
+    · ihave #Hv' := epAll_valOk (HG := HG) (HG' := HG') $$ T Hv
+      iexact Hv'
+    iapply vstk_epAll (HG' := HG') vs (a + 8) $$ T Hs
+
+/-- **End the heap epoch**, keeping the objects of the roots `R` at `B`. For now nothing is freed. -/
+theorem vm_epoch {B : Addr} {R : List (BitVec 64)} {nj d : Nat} :
+    ⊢ vstk B R -∗ vmWorld nj d ==∗ ∃ HG' : HeapGS,
+      vstk (HG := HG') B R ∗ vmWorld (HG := HG') nj d ∗ epT HG HG' R := by
+  iintro Hv ⟨HW, HG, HJ, HD⟩
+  unfold rtWorld
+  icases HW with ⟨%os, Hos, HS, He, HA, HH, HR⟩
+  imod heap_epoch $$ HH HG with ⟨%HG', HH, HG, #T⟩
+  imodintro
+  iexists HG'
+  isplitl [Hv]; · iapply vstk_epAll (HG := HG) (HG' := HG') $$ T Hv
+  isplitl [Hos HS He HA HH HR HG HJ HD]
+  · isplitl [Hos HS He HA HH HR]
+    · unfold rtWorld; iexists os; iframe
+    iframe
+  iapply epAll_epT (HG := HG) (HG' := HG') $$ T
 
 /-- The frame of an interpreted call (`struct Frame` at `fr`) and its VM stack: the function
 `p`, its locals `ls` and operand stack `st` at `a`, followed by `n` free words, and the saved
@@ -86,6 +144,22 @@ def frameAt (fr : Addr) (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : 
   ptsN (fr + 20) (.own 1) rwPerm 4 (BitVec.ofNat 32 st.length) ∗
   anyBytes (fr + 24) 8 ∗ vstk a (ls ++ st) ∗ slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) n)
 
+end
+
+/-- The specification of `vm_call(callee, args, argc)` at `40004654`: the `argc` valid
+arguments `vs` at `args` are followed by `n` free words up to `vm_stack_end`. -/
+def VC : IP := iprop(□ ∀ (_ : HeapGS) (x f : Nat → BitVec 64) (nj d n : Nat) (Φ : Byte → IP) (pm : Perm)
+    (E : Addr) (ob : List Byte) (vs : List (BitVec 64)),
+  ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * vcW nj d ≤ (x 2).toNat ∧ nj ≤ 1000 ∧
+    d ≤ 20000 ∧ x 12 = BitVec.ofNat 64 vs.length ∧ vs.length < 2 ^ 31 ∧ (x 11).toNat % 8 = 0 ∧
+    (x 11).toNat + 8 * (vs.length + n) = E.toNat⌝ -∗
+  □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ □ valOk (x 10) -∗ vstk (x 11) vs -∗ slots (x 11 + BitVec.ofNat 64 (8 * vs.length)) n -∗
+  slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
+  vcKR x f nj d (vs.length + n) Φ -∗
+  WP (AExpr.run ⟨&vm_call#64, x, f⟩) {{ Φ }})
+
+instance : Persistent (VC (G := G)) := by unfold VC; infer_instance
+
 /-- The JIT's entry points, as used by the interpreter.
 
 * `jit_compile(fn)` (`400066c4`) returns `NULL` or JIT code for `fn`.
@@ -95,8 +169,8 @@ def frameAt (fr : Addr) (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : 
   with a valid value in `f->ret`, or deoptimizes: returns `1` with `f->pc` and `f->sp`
   describing a consistent interpreter state. It may call `vm_call` one level deeper. -/
 def JH : IP := iprop(
-  (□ ∀ (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (pm : Perm) (E : Addr) (ob : List Byte)
-      (p : Addr) (fi : FnInfo),
+  (□ ∀ (_ : HeapGS) (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (pm : Perm) (E : Addr)
+      (ob : List Byte) (p : Addr) (fi : FnInfo),
     ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * jcW ≤ (x 2).toNat ∧ x 10 = p ∧ nj ≤ 1000⌝ -∗
     □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ objAt p (.fn fi) -∗
     slots (x 2 - BitVec.ofNat 64 (8 * jcW)) jcW -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
@@ -109,28 +183,31 @@ def JH : IP := iprop(
     (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ (⌜x' 10 = 0⌝ ∨ jitEntry p fi (x 10) pc) -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
     WP (AExpr.run ⟨&jit_has_entry#64, x, f⟩) {{ Φ }}) ∗
-  (□ ∀ (x f : Nat → BitVec 64) (nj d : Nat) (Φ : Byte → IP) (pm : Perm) (E : Addr) (ob : List Byte)
-      (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : List (BitVec 64)) (n : Nat),
+  (□ ∀ (HG : HeapGS) (x f : Nat → BitVec 64) (nj d : Nat) (Φ : Byte → IP) (pm : Perm) (E : Addr)
+      (ob : List Byte) (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : List (BitVec 64)) (n : Nat)
+      (B : Addr) (rs : List (BitVec 64)),
     ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * (jeW + vcW nj (d + 1)) ≤ (x 2).toNat ∧
       nj ≤ 1000 ∧ d < 20000 ∧ x 12 = BitVec.ofNat 64 pc ∧ a.toNat % 8 = 0 ∧ (x 11).toNat % 8 = 0 ∧
       a.toNat + 8 * (ls.length + st.length + n) = E.toNat ∧
-      fi.fc.nlocals + fi.fc.maxStack ≤ ls.length + st.length + n⌝ -∗
+      fi.fc.nlocals + fi.fc.maxStack ≤ ls.length + st.length + n ∧
+      B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = a.toNat⌝ -∗
     □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ ▷ VC -∗ objAt p (.fn fi) -∗ jitCode p fi (x 10) -∗
     (⌜pc = 0⌝ ∨ (jitEntry p fi (x 10) pc ∗ ⌜fi.tgts.getD pc 0 ≠ 0⌝)) -∗ frameAt (x 11) p fi a pc ls st n -∗
-    slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗
+    vstk B rs -∗ slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗
     vmWorld nj (d + 1) -∗
-    (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗
+    (∀ (HG' : HeapGS) x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ epT HG HG' rs -∗
+      vstk (HG := HG') B rs -∗
       slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗
-      vmWorld nj (d + 1) -∗
+      vmWorld (HG := HG') nj (d + 1) -∗
       ((⌜x' 10 = 0⌝ ∗ ptsN (x 11) (.own 1) rwPerm 8 p ∗
           ptsN (x 11 + 8) (.own 1) rwPerm 8 a ∗ anyBytes (x 11 + 16) 8 ∗
-          (∃ r : BitVec 64, ptsN (x 11 + 24) (.own 1) rwPerm 8 r ∗ □ valOk r) ∗
+          (∃ r : BitVec 64, ptsN (x 11 + 24) (.own 1) rwPerm 8 r ∗ □ valOk (HG := HG') r) ∗
           slots a (ls.length + st.length + n)) ∨
         (⌜x' 10 = 1⌝ ∗ ∃ pc' ls' st' n', ⌜pc' < fi.fc.len ∧ ls'.length + st'.length + n' =
-          ls.length + st.length + n⌝ ∗ frameAt (x 11) p fi a pc' ls' st' n')) -∗
+          ls.length + st.length + n⌝ ∗ frameAt (HG := HG') (x 11) p fi a pc' ls' st' n')) -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
     WP (AExpr.run ⟨&jit_enter#64, x, f⟩) {{ Φ }}))
 
-instance : Persistent (JH (G := G) (HG := HG)) := by unfold JH; infer_instance
+instance : Persistent (JH (G := G)) := by unfold JH; infer_instance
 
 end JuicySteak.Sep

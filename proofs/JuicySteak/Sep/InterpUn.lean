@@ -324,7 +324,8 @@ macro "jif_adv" : tactic => `(tactic| (
 set_option hygiene false in
 macro "jif_jmp" : tactic => `(tactic| (
   jif_regs
-  unfold runLoop
+  ihave IH := runLoop_here $$ IH
+  unfold runLoopAt
   iapply IH $$ %w %f1 %(fi.fc.u16 (pc + 1)) %ls %st %(n + 1) [] [Hv Hsl Hfr]
   · ipureintro
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, hg.trans hf1.fkeep⟩ <;>

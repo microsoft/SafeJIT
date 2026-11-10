@@ -153,7 +153,7 @@ theorem run_disp {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   · rw [show BitVec.signExtend 64 (dispTbl 35) &&& 18446744073709551614#64 = &vm_call+0x330#64 by decide]
     iapply op_jif hfx hxf hds hg (by omega) $$ HR IH Hs
   · rw [show BitVec.signExtend 64 (dispTbl 36) &&& 18446744073709551614#64 = &vm_call+0x554#64 by decide]
-    iapply op_call hfx hxf hds hg hk $$ HR IH Hs
+    iapply op_call hfx hxf hds hg hk hxa $$ HR IH Hs
   · rw [show BitVec.signExtend 64 (dispTbl 37) &&& 18446744073709551614#64 = &vm_call+0x6d4#64 by decide]
     iclear IH; iapply op_return hfx hxf hds hg (by rw [hk]; rfl) hx0 hx3 hxa $$ HR Hs
   · rw [show BitVec.signExtend 64 (dispTbl 38) &&& 18446744073709551614#64 = &vm_call+0x6a0#64 by decide]
@@ -209,12 +209,13 @@ theorem run_loop (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x
     (hxa : x 11 = a) : rcx pm Φ E ob p fi ⊢ runLoop x f nj d m Φ p fi a := by
   iintro #HR
   iloeb as IH
-  unfold runLoop
+  iapply runLoop_intro
+  iintro %HG1 #T
+  ihave #HR1 := rcx_epoch (HG := HG) (HG1 := HG1) $$ T HR
+  ihave IH1 := runLoop_epochL (HG := HG) (HG1 := HG1) $$ T IH
+  unfold runLoopAt
   iintro %y %g %pc %ls %st %n %⟨hrs, hg⟩ Hs
-  ihave H := run_step (n := n) hfx hxf hrs hg hx0 hx3 hxa $$ HR
-  iapply H
-  · unfold runLoop; iexact IH
-  · iexact Hs
+  iapply run_step (HG := HG1) (n := n) hfx hxf hrs hg hx0 hx3 hxa $$ HR1 IH1 Hs
 
 end run
 

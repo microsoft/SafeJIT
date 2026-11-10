@@ -86,12 +86,12 @@ theorem jh_holds : textCode ⊢ JH := by
   iintro #Hc
   unfold JH
   isplitl []
-  · imodintro; iintro %x %f %nj %Φ %pm %E %ob %p %fi
+  · imodintro; iintro %HG1 %x %f %nj %Φ %pm %E %ob %p %fi
     iapply jit_compile_spec
   isplitl []
   · imodintro; iintro %x %f %Φ %p %fi %pc %⟨h0, h11, hl⟩ HJ K
     iapply jit_has_entry_spec h0 h11 hl $$ Hc HJ K
-  · imodintro; iintro %x %f %nj %d %Φ %pm %E %ob %p %fi %a %pc %ls %st %n
+  · imodintro; iintro %HG1 %x %f %nj %d %Φ %pm %E %ob %p %fi %a %pc %ls %st %n %Bl %rs
     iapply jit_enter_spec
 
 /-- **`vm_call` is safe**, with the verified JIT. -/

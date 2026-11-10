@@ -58,8 +58,11 @@ theorem rsFr_vc {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a
     (hx : 8 * vcW nj d ≤ (x 2).toNat) :
     rsFr x f nj d m Φ p a ⊢
       slots (x 2 - 160 - BitVec.ofNat 64 (8 * vcW nj (d + 1))) (vcW nj (d + 1)) ∗ vmWorld nj (d + 1) ∗
-      (slots (x 2 - 160 - BitVec.ofNat 64 (8 * vcW nj (d + 1))) (vcW nj (d + 1)) -∗
-        vmWorld nj (d + 1) -∗ rsFr x f nj d m Φ p a) := by
+      ∃ (B : Addr) (rs : List (BitVec 64)), ⌜B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat⌝ ∗
+      vstk B rs ∗
+      (∀ HG1 : HeapGS, epT HG HG1 rs -∗ vstk (HG := HG1) B rs -∗
+        slots (x 2 - 160 - BitVec.ofNat 64 (8 * vcW nj (d + 1))) (vcW nj (d + 1)) -∗
+        vmWorld (HG := HG1) nj (d + 1) -∗ rsFr (HG := HG1) x f nj d m Φ p a) := by
   have hF : vcF = 20 := rfl
   have hk : vcW nj (d + 1) ≤ vcW nj d - vcF := by unfold vcW vcL vcF jeW; omega
   have : 20 ≤ vcW nj d := by unfold vcW vcF; omega
@@ -68,11 +71,18 @@ theorem rsFr_vc {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a
       BitVec.ofNat 64 (8 * (vcW nj d - vcF - vcW nj (d + 1))) := by rw [hF] at hk ⊢; bv_omega
   unfold rsFr
   iintro ⟨H1, H2, H3, H4, H5, H6, H7, HW, HK⟩
+  unfold vcKR
+  icases HK with ⟨%B, %rs, %hB, HL, HK⟩
   ihave ⟨H7, H8⟩ := (slots_split_top _ hk hb).1 $$ H7
   iframe H8 HW
-  iintro H8 HW
-  iframe H1 H2 H3 H4 H5 H6 HK HW
-  iapply (slots_split_top _ hk hb).2; iframe
+  iexists B, rs
+  isplitr; · ipureintro; exact hB
+  iframe HL
+  iintro %HG1 #T HL H8 HW
+  iframe H1 H2 H3 H4 H5 H6 HW
+  isplitl [H7 H8]; · iapply (slots_split_top _ hk hb).2; iframe
+  ihave HK := vcKR_mk (HG := HG) (HG1 := HG1) hB $$ T HL HK
+  unfold vcKR; iexact HK
 
 omit G HG in
 theorem add3_cancel (a A B : BitVec 64) : a + (A + 8 + B) + (0 - B) = a + A + 8 := by bv_omega
@@ -185,7 +195,7 @@ theorem vc_ret {y g : Nat → BitVec 64} (hxf : XF x nj d) (h0 : y 0 = 0) (h3 : 
   · unfold vcSaved; iframe
   ihave Hs := vcStack_close x hsl $$ [Hs H7]
   · iframe
-  iapply HK $$ %w %g %⟨hc, hg⟩ [] [Hsl] [Hs] [HW HG HJ HD]
+  iapply vcKR_ret $$ HK %w %g %⟨hc, hg⟩ [] [Hsl] [Hs] [HW HG HJ HD]
   · rw [hv]; iexact Hvv
   · iexact Hsl
   · iexact Hs
@@ -244,7 +254,7 @@ set_option maxHeartbeats 16000000 in
 /-- `CALL argc` (`40004ba8`): a nested `vm_call` on the callee and its `argc` arguments. -/
 theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
-    (hg : FKeep f g) (hop : fi.fc.byte pc = 36) :
+    (hg : FKeep f g) (hop : fi.fc.byte pc = 36) (hxa : x 11 = a) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
       WP (AExpr.run ⟨&vm_call+0x554#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
@@ -280,7 +290,7 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (by simp)).1 $$ Hv
   simp only [vstk]
   icases Hca with ⟨Hcl, #Hcv, Has⟩
-  ihave ⟨Hst, Hw, Hfc⟩ := rsFr_vc hdd hsl $$ Hfr
+  ihave ⟨Hst, Hw, %B, %rs, %hB, HL, Hfc⟩ := rsFr_vc hdd hsl $$ Hfr
   have e1 : ∀ b : BitVec 8, BitVec.signExtend 64 (0#32 - BitVec.extractLsb' 0 32 (BitVec.setWidth 64 b)) <<< 3#6 =
       0 - BitVec.setWidth 64 b <<< 3#6 := by intro b; bv_decide
   have e2 : BitVec.setWidth 64 (fi.fc.code.getD (pc + 1) 0) <<< 3#6 = BitVec.ofNat 64 (8 * args.length) := by
@@ -319,8 +329,10 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   obtain ⟨hs1, hs2⟩ := call_sp (k := vcW nj (d + 1)) hsp (by omega)
   obtain ⟨ha1, ha2⟩ := call_args_al (k := ls.length + s.length) (r := args.length + n) hal htop hE
     (by omega)
+  have hBa : B.toNat + 8 * rs.length = a.toNat := by
+    rw [hB.2, hxa]
   unfold VC
-  iapply HV $$ %z %g %nj %(d + 1) %n %Φ %pm %E %ob %args [] HC HΦ HRo [] [Has] [Hsl] [Hst] [Hw]
+  iapply HV $$ %HG %z %g %nj %(d + 1) %n %Φ %pm %E %ob %args [] HC HΦ HRo [] [Has] [Hsl] [Hst] [Hw]
   · ipureintro
     refine ⟨?_, ?_, ?_, ?_, hxf.nj, by omega, hz12, by omega, ?_, ?_⟩
     · rw [← hz]; sl_simp; try exact h0
@@ -335,7 +347,26 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     iapply slots_mv (by first | exact ofs3 _ _ _ | exact (ofs3 _ _ _).symm) $$ Hsl
   · rw [hz2]; iexact Hst
   · iexact Hw
-  iintro %x' %f' %⟨hc', hf'⟩ #Hr Hsl Hst Hw
+  ihave Hv := vstk_push (a := a) (vs := ls ++ s) (b := a + BitVec.ofNat 64 (8 * (ls.length + s.length)))
+    (by simp) $$ [Hv Hcl]
+  · iframe Hv Hcl; iexact Hcv
+  ihave HL := (vstk_roots (B := B) (a := a) rs _ hBa).1 $$ [HL Hv]
+  · iframe
+  unfold vcKR
+  iexists B, rs ++ (ls ++ s ++ [c])
+  isplitr
+  · ipureintro; refine ⟨hB.1, ?_⟩
+    rw [hz11]; simp only [List.length_append, List.length_singleton]
+    have := hfx.top; have := hfx.E38; bv_omega
+  iframe HL
+  iintro %HG1 %x' %f' %⟨hc', hf'⟩ #T #Hr HL Hsl Hst Hw
+  ihave ⟨HL, Hv⟩ := (vstk_roots (B := B) (a := a) rs _ hBa).2 $$ HL
+  ihave ⟨Hv, Hcl, -⟩ := vstk_pop (a := a) (vs := ls ++ s) (b := a + BitVec.ofNat 64 (8 * (ls.length + s.length)))
+    (by simp) $$ Hv
+  ihave Hfc := Hfc $$ %HG1 [] HL
+  · iapply epT_mono (HG := HG) (HG' := HG1) (fun v h => List.mem_append_left _ h) $$ T
+  ihave #HR1 := rcx_epoch (HG := HG) (HG1 := HG1) $$ T HR
+  ihave IH := runLoop_epochL (HG := HG) (HG1 := HG1) $$ T IH
   sl_ret hz
   have hx'L : Clobbers x x' loopRegs := hzL.trans (hc'.mono fun _ h => lr_of_cs (List.mem_cons_of_mem _ h))
   have hx21 : x' 21 = a + BitVec.ofNat 64 (8 * (ls.length + s.length)) + 8 := (hc' 21 (by decide)).trans hz21
@@ -359,7 +390,7 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (by rw [hz11, List.length_append, List.length_singleton, ← Nat.add_assoc, show 8 * (ls.length + s.length + 1) =
       8 * (ls.length + s.length) + 8 by omega, BitVec.ofNat_add, BitVec.add_assoc]; rfl) $$ Hsl
   iapply run_adv (a := a) (nj := nj) (d := d) (m := m) (pc := pc) (ls := ls) (st := s ++ [x' 10]) (n := args.length + n) ?rs (hg.trans hf')
-    ?h8 (by omega) (by rw [hsz]; have := hfx.wf.2.1; omega) $$ HR [IH]
+    ?h8 (by omega) (by rw [hsz]; have := hfx.wf.2.1; omega) $$ HR1 [IH]
   case h8 => exact (hxy 8 (by decide) (by decide) (by decide) (by decide)).trans h8
   case rs =>
     refine ⟨?_, ?_, hx'L, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -378,7 +409,7 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     · rw [hxy 26 (by decide) (by decide) (by decide) (by decide), h26]
     · rw [hxy 27 (by decide) (by decide) (by decide) (by decide), h27]
   · iexact IH
-  unfold rsRes; rw [hsz, ← List.append_assoc]; iframe Hv Hsl Hfr; ipureintro
+  unfold rsRes; rw [hsz, show ls ++ (s ++ [x' 10]) = ls ++ s ++ [x' 10] by simp]; iframe Hv Hsl Hfr; ipureintro
   refine ⟨hls, by rw [hnext]; simp; omega, by simp; omega, by simp; omega⟩
 
 end run

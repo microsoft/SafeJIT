@@ -68,6 +68,9 @@ structure JEnv where
   pm : Perm
   E : Addr
   ob : List Byte
+  /-- the roots below the frame: the VM stack from `Bl` up to `a` -/
+  Bl : Addr
+  rs : List (BitVec 64)
 
 /-- The registers while JIT code runs. -/
 def RegsOk (ε : JEnv) (x : Nat → BitVec 64) : Prop :=
@@ -99,23 +102,70 @@ def tyOk (s : JS) (ls st : List (BitVec 64)) : IP := iprop(
 instance {s ls st} : Persistent (tyOk (G := G) (HG := HG) s ls st) := by
   unfold tyOk; infer_instance
 
+theorem tyV_epoch {HG1 : HeapGS} {R : List (BitVec 64)} {t : Nat} {v : BitVec 64} (hv : v ∈ R) :
+    epT HG HG1 R ⊢ tyV (HG := HG) t v -∗ tyV (HG := HG1) t v := by
+  unfold tyV
+  split
+  · unfold arrV
+    iintro #T ⟨⟨%h1, Ho⟩, %h2⟩
+    isplitl [Ho]
+    · isplitr; · ipureintro; exact h1
+      iapply epT_objAt (HG := HG) (HG' := HG1) ⟨v, hv, h1, rfl⟩ $$ T Ho
+    · ipureintro; exact h2
+  · iintro #T ⟨-, %h2⟩
+    isplitl []; · iempintro
+    ipureintro; exact h2
+
+/-- The type facts survive an epoch change that kept the values. -/
+theorem tyOk_epoch {HG1 : HeapGS} {R : List (BitVec 64)} {s : JS} {ls st : List (BitVec 64)}
+    (h : ∀ v ∈ ls ++ st, v ∈ R) :
+    epT HG HG1 R ⊢ tyOk (HG := HG) s ls st -∗ tyOk (HG := HG1) s ls st := by
+  unfold tyOk
+  iintro #T ⟨%h0, #Hs, #Hl⟩
+  isplitl []; · ipureintro; exact h0
+  isplitl []
+  · iintro !> %k %v %hk
+    ihave H := Hs $$ %k %v %hk
+    iapply tyV_epoch (HG := HG) (HG1 := HG1) (h v (List.mem_append_right _ (List.mem_of_getElem? hk)))
+      $$ T H
+  · iintro !> %j %v %hj
+    ihave H := Hl $$ %j %v %hj
+    iapply tyV_epoch (HG := HG) (HG1 := HG1) (h v (List.mem_append_left _ (List.mem_of_getElem? hj)))
+      $$ T H
+
 /-- The native stack below the saved registers: what `jit_enter`'s caller provided, minus
 the prologue's 8 words. -/
 def jStk (ε : JEnv) : IP :=
   slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * (jeW - 8 + vcW ε.nj (ε.d + 1))))
     (jeW - 8 + vcW ε.nj (ε.d + 1))
 
-/-- The continuation of the JIT code: like `jit_enter`'s, with the registers at entry. -/
+/-- The continuation of the JIT code: like `jit_enter`'s, with the registers at entry, in any
+later heap epoch that kept the roots `ε.rs`. -/
 def jKont (ε : JEnv) (Φ : Byte → IP) : IP := iprop(
-  ∀ x' f', ⌜Clobbers ε.x0 x' callerSaved ∧ FKeep ε.f0 f'⌝ -∗
+  ∀ (HG' : HeapGS) x' f', ⌜Clobbers ε.x0 x' callerSaved ∧ FKeep ε.f0 f'⌝ -∗ epT HG HG' ε.rs -∗
+    vstk (HG := HG') ε.Bl ε.rs -∗
     slots (ε.x0 SP - BitVec.ofNat 64 (8 * (jeW + vcW ε.nj (ε.d + 1)))) (jeW + vcW ε.nj (ε.d + 1)) -∗
-    vmWorld ε.nj (ε.d + 1) -∗
+    vmWorld (HG := HG') ε.nj (ε.d + 1) -∗
     ((⌜x' 10 = 0⌝ ∗ ptsN ε.fr (.own 1) rwPerm 8 ε.p ∗
         ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a ∗ anyBytes (ε.fr + 16) 8 ∗
-        (∃ r : BitVec 64, ptsN (ε.fr + 24) (.own 1) rwPerm 8 r ∗ □ valOk r) ∗ slots ε.a ε.N) ∨
+        (∃ r : BitVec 64, ptsN (ε.fr + 24) (.own 1) rwPerm 8 r ∗ □ valOk (HG := HG') r) ∗ slots ε.a ε.N) ∨
       (⌜x' 10 = 1⌝ ∗ ∃ pc' ls' st' n', ⌜pc' < ε.fi.fc.len ∧ ls'.length + st'.length + n' = ε.N⌝ ∗
-        frameAt ε.fr ε.p ε.fi ε.a pc' ls' st' n')) -∗
+        frameAt (HG := HG') ε.fr ε.p ε.fi ε.a pc' ls' st' n')) -∗
     WP (AExpr.run ⟨ε.x0 RA &&& ~~~1#64, x', f'⟩) {{ Φ }})
+
+/-- The continuation with the roots below the frame. -/
+def jKontR (ε : JEnv) (Φ : Byte → IP) : IP := iprop(
+  ⌜ε.Bl.toNat % 8 = 0 ∧ ε.Bl.toNat + 8 * ε.rs.length = ε.a.toNat⌝ ∗ vstk ε.Bl ε.rs ∗ jKont ε Φ)
+
+/-- The continuation survives an epoch change that kept its roots. -/
+theorem jKont_epoch {HG1 : HeapGS} {ε : JEnv} {Φ : Byte → IP} {R : List (BitVec 64)}
+    (h : ∀ v ∈ ε.rs, v ∈ R) :
+    epT HG HG1 R ⊢ jKont (HG := HG) ε Φ -∗ jKont (HG := HG1) ε Φ := by
+  unfold jKont
+  iintro #T HK %HG' %x' %f' %hc #T' Hl Hs HW Hr
+  iapply HK $$ %HG' %x' %f' %hc [] Hl Hs HW Hr
+  iapply epT_trans (HG := HG) (HG' := HG1) (HG'' := HG') $$ [] T'
+  iapply epT_mono (HG := HG) (HG' := HG1) h $$ T
 
 /-- The persistent context. -/
 def jCtx (ε : JEnv) (Φ : Byte → IP) : IP := iprop(
@@ -129,6 +179,14 @@ def jCtx (ε : JEnv) (Φ : Byte → IP) : IP := iprop(
 
 instance {ε Φ} : Persistent (jCtx (G := G) (HG := HG) ε Φ) := by unfold jCtx; infer_instance
 
+theorem jCtx_epoch {HG1 : HeapGS} {R : List (BitVec 64)} {ε : JEnv} {Φ : Byte → IP} :
+    epT HG HG1 R ⊢ jCtx (HG := HG) ε Φ -∗ jCtx (HG := HG1) ε Φ := by
+  unfold jCtx
+  iintro #T ⟨%h, #Hc, #Ho, #HC, #HΦ, #HR⟩
+  isplitl []; · ipureintro; exact h
+  iframe Hc HC HΦ HR
+  iapply epT_fn (HG := HG) (HG' := HG1) $$ T Ho
+
 /-- The resources of running JIT code with the locals `ls` and the stack `st`. -/
 def jRes (ε : JEnv) (Φ : Byte → IP) (ls st : List (BitVec 64)) : IP := iprop(
   ⌜ls.length + st.length ≤ ε.N⌝ ∗
@@ -136,7 +194,7 @@ def jRes (ε : JEnv) (Φ : Byte → IP) (ls st : List (BitVec 64)) : IP := iprop
   ptsN ε.fr (.own 1) rwPerm 8 ε.p ∗ ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a ∗ anyBytes (ε.fr + 16) 8 ∗
   anyBytes (ε.fr + 24) 8 ∗ vstk ε.a (ls ++ st) ∗
   slots (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (ε.N - (ls.length + st.length)) ∗
-  vmWorld ε.nj (ε.d + 1) ∗ jKont ε Φ)
+  vmWorld ε.nj (ε.d + 1) ∗ jKontR ε Φ)
 
 /-- Borrow the runtime world out of `jRes`. -/
 theorem jRes_world {ε : JEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} : jRes ε Φ ls st ⊢ rtWorld ∗ (rtWorld -∗ jRes ε Φ ls st) := by
@@ -216,8 +274,10 @@ theorem wp_exit {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st 
   ihave Hs := jStk_close hk $$ [Hstk Hw]
   · isplitl [Hstk]; · iexact Hstk
     iexact Hw
-  unfold jKont
-  iapply HK $$ %x' %f %⟨hcl, hf⟩ Hs HW
+  unfold jKontR jKont
+  icases HK with ⟨-, HL, HK⟩
+  iapply HK $$ %HG %x' %f %⟨hcl, hf⟩ [] HL Hs HW
+  · iapply epT_refl
   iright
   isplitr
   · ipureintro; exact ha0.trans (updX_same _ _ _ (by decide))
