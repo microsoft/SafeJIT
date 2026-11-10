@@ -182,19 +182,19 @@ theorem st_err {y g : Nat → BitVec 64} (pc : BitVec 64) (j : Nat) (str : List 
   all_goals
     sl_step Hc
     sl_step Hc
-    sl_step Hc with A6
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
-    sl_step Hc with A5
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
-    sl_step Hc with A4
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
-    sl_step Hc with A3
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
-    sl_step Hc with A2
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
-    sl_step Hc with A1
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
-    sl_step Hc with A0
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
     sl_step Hc
     sl_regs w hw
@@ -455,7 +455,7 @@ theorem st_374c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_cases hb
@@ -530,7 +530,7 @@ theorem st_373c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, HX⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]
   · iframe
@@ -549,7 +549,7 @@ theorem st_373c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       iframe
     · simp only [psRest]; iframe
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
   · iframe
@@ -564,7 +564,7 @@ theorem st_373c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
       iframe
     · simp only [psRest]; iframe
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   ihave ⟨%h0b, HS⟩ := (show cstrQ src .discard rwPerm bs ⊢
     iprop(⌜0 ∉ bs⌝ ∗ bytesQ src .discard rwPerm (bs ++ [0])) from .rfl) $$ Hb
@@ -624,11 +624,11 @@ theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   ihave #Hc := rtCtx_code $$ HR
   ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
   ihave ⟨%h, HH, HCh⟩ := (lpAt_eq s L).1 $$ HLp
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HH
+  sl_step Hc
   all_goals try bv_omega
   cases L with
   | nil =>
@@ -727,11 +727,11 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   ihave #Hc := rtCtx_code $$ HR
   ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
   ihave ⟨%h, HH, HCh⟩ := (lpAt_eq s L).1 $$ HLp
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HH
+  sl_step Hc
   all_goals try bv_omega
   cases L with
   | nil =>
@@ -750,7 +750,7 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     sl_step Hc
     sl_cases hb
     · exact (hne (by first | exact hb | (rw [hv0] at hb; exact hb))).elim
-    sl_step Hc with P8
+    sl_step Hc
     all_goals try bv_omega
     rcases hct : l.ct with _ | t
     · try simp only [ctBv]

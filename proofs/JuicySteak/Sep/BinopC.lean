@@ -117,11 +117,11 @@ macro "bo_mcmp" : tactic => `(tactic| (
   sl_step Hc
   sl_step Hc
   sl_cases hb6
-  · sl_step Hc with HS4
+  · sl_step Hc
     sl_step Hc
     bo_sfin
   · iterate 3 sl_step Hc
-    sl_step Hc with HS4
+    sl_step Hc
     sl_step Hc
     bo_sfin))
 
@@ -160,18 +160,18 @@ theorem bo_cnum {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg 
   sl_step Hc
   sl_step Hc
   sl_cases hb1
-  · sl_step Hc with H1
+  · sl_step Hc
     sl_step Hc
     bo_cfin
   sl_step Hc
   sl_step Hc
   sl_cases hb2
-  · sl_step Hc with H1
+  · sl_step Hc
     sl_step Hc
     bo_cfin
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   bo_cfin
 
@@ -227,7 +227,7 @@ theorem bo_cmp {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
       sl_cases hb4 <;> try (exfalso; revert hb4; simp; done)
       icases Hm with ⟨⟨HU, H1, ⟨HS1, HS2, HS3, ⟨%w4, HS4⟩⟩, H7, H8, H9⟩, Hl, HW, HJ, K⟩
       sl_step Hc with Hlb
-      sl_step Hc with HS4
+      sl_step Hc
       sl_step Hc with Hla
       sl_step Hc
       sl_step Hc

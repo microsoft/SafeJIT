@@ -313,13 +313,13 @@ theorem pop_tail {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa 
   iintro #HC #HΦ HV Hs S0 S1 S2 S3 S4 S5 HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -599,14 +599,14 @@ theorem pop_body2 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
   have hy8 : y' 8 = s + 24576#64 := by rw [ey 8 (by decide) (by decide) (by decide) (by decide), ← hy]; simp [updX]; exact h8
   have hy18 : y' 18 = s := by rw [ey 18 (by decide) (by decide) (by decide) (by decide), ← hy]; simp [updX]; exact h18
   have hy0 : y' 0 = 0 := by rw [ey 0 (by decide) (by decide) (by decide) (by decide), ← hy]; simp [updX]; exact hv0
-  sl_step Hc with H5
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   rw [hp, cs_sext_ofNat32 (by omega)]
-  sl_step Hc with Hpd
+  sl_step Hc
   all_goals try (rw [hy18]; bv_omega)
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [hy18]; bv_omega)
-  sl_step Hc with H1
+  sl_step Hc
   all_goals try (rw [hy18]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -624,13 +624,13 @@ theorem pop_body2 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
   ihave Bd := KD $$ Hd
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [hy18]; bv_omega)
-  sl_step Hc with H1
+  sl_step Hc
   all_goals try (rw [hy18]; bv_omega)
-  sl_step Hc with H4
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
-  sl_step Hc with H5
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_step Hc with S5
@@ -731,11 +731,11 @@ theorem pop_body1 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
   unfold emAtU
   icases HU with ⟨Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt, H1, H2, H3, H4, H5, H6⟩
   ihave ⟨%wb, %hb1, Hb, KB⟩ := gbuf_setB n (by omega) (by omega) $$ Bc
-  sl_step Hc with Hb
+  sl_step Hc
   all_goals try (rw [h14])
   ihave Bc := KB $$ Hb
   rw [show BitVec.extractLsb' 0 8 (v 13) = e.code.getD (n + 2) 0 by rw [h13]; bv_decide]
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try (rw [h18]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -757,13 +757,13 @@ theorem pop_body1 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
   have hy18 : y' 18 = s := by rw [ey 18 (by decide) (by decide) (by decide) (by decide), ← hy]; simp [updX]; exact h18
   have hy9 : y' 9 = BitVec.ofNat 64 (n + 3) := by rw [ey 9 (by decide) (by decide) (by decide) (by decide), ← hy]; simp [updX]; exact h9
   have hy0 : y' 0 = 0 := by rw [ey 0 (by decide) (by decide) (by decide) (by decide), ← hy]; simp [updX]; exact hv0
-  sl_step Hc with Hpd
+  sl_step Hc
   all_goals try (rw [hy18]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [hy18]; bv_omega)
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   all_goals try (rw [hy18]; bv_omega)
   ihave ⟨%⟨hd1, hd2⟩, Hd, KD⟩ := gbuf_setH n (by omega) (by omega) $$ Bd
   sl_step Hc with Hd
@@ -772,7 +772,7 @@ theorem pop_body1 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
   rw [pp_set_self]
   sl_step Hc
   ihave ⟨%⟨hd1, -⟩, Hd, KD⟩ := gbuf_setH (n + 3) (by omega) (by omega) $$ Bd
-  sl_step Hc with Hd
+  sl_step Hc
   all_goals try (rw [hy9, pp_shl1 (by omega)]; try bv_omega)
   ihave Bd := KD $$ Hd
   ihave ⟨%⟨hd1, -⟩, Hd, KD⟩ := gbuf_setH (n + 1) (by simp; omega) (by simp; omega) $$ Bd
@@ -786,15 +786,15 @@ theorem pop_body1 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
   rw [show ∀ w : BitVec 16, BitVec.extractLsb' 0 16 (BitVec.signExtend 64 w) = w by intro w; bv_decide]
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [hy18]; bv_omega)
-  sl_step Hc with H1
+  sl_step Hc
   all_goals try (rw [hy18]; bv_omega)
-  sl_step Hc with H4
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc with S1
   all_goals try (rw [ey 2 (by decide) (by decide) (by decide) (by decide), ← hy]; simp [updX]; rw [h2]; bv_omega)
-  sl_step Hc with H5
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc with S5
   all_goals try (rw [ey 2 (by decide) (by decide) (by decide) (by decide), ← hy]; simp [updX]; rw [h2]; bv_omega)
@@ -892,7 +892,7 @@ theorem pop_p2 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : 
   ihave ⟨Hpo, KU⟩ := emAtU_prevOp $$ HU
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hpo
+  sl_step Hc
   all_goals try (rw [h18]; bv_omega)
   rcases hI.2.2.2.2.2.2.2.2.2.2.1 with hp | ⟨p, hp, hpl, hpd, hps⟩
   · rw [hp, cs_sext_m1]
@@ -926,7 +926,7 @@ theorem pop_p2 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : 
     subst hpl1
     ihave HU := KU $$ Hpo
     ihave ⟨Hpc, KU⟩ := emAtU_pc $$ HU
-    sl_step Hc with Hpc
+    sl_step Hc
     all_goals try (rw [h18]; bv_omega)
     ihave HU := KU $$ Hpc
     ihave ⟨%hpa, Hb, KU⟩ := emAtU_byte p (by unfold Em.len at hpl; omega) $$ HU
@@ -946,7 +946,7 @@ theorem pop_p2 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : 
     have hd := Decidable.not_not.mp hd
     ihave HU := KU $$ Hb
     ihave ⟨Hbar, KU⟩ := emAtU_barrier $$ HU
-    sl_step Hc with Hbar
+    sl_step Hc
     all_goals try (rw [h18]; bv_omega)
     have hb16 := hok.1.2.2.2.2.2.2
     rw [cs_sext_ofNat (by omega)]
@@ -1012,20 +1012,20 @@ theorem emit_pop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   ihave ⟨⟨%w4, S4⟩, H6⟩ := slots_succ.1 $$ H6
   ihave ⟨⟨%w5, S5⟩, -⟩ := slots_succ.1 $$ H6
   sl_step Hc
-  sl_step Hc with S2
-  all_goals try bv_omega
-  sl_step Hc with Hfs
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with S3
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   ihave ⟨%pc, %pd, %pt, %cap, %hok, HU⟩ := emAt_open $$ HE
   ihave ⟨Hlo, KU⟩ := emAtU_lastOp $$ HU
-  sl_step Hc with Hlo
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -1053,9 +1053,9 @@ theorem emit_pop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     unfold popFr; iframe
   rw [if_neg (by simp; omega)]
   ihave ⟨Hbar, KB⟩ := emAtU_barrier $$ (KU $$ Hlo)
-  sl_step Hc with Hbar
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -1067,7 +1067,7 @@ theorem emit_pop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   by_cases hbl : e.barrier < l - 2
   rotate_left
   · rw [if_neg (by simp [hbl])]
-    sl_step Hc with S1
+    sl_step Hc
     all_goals try bv_omega
     ihave HE := emAt_close hok $$ (KB $$ Hbar)
     iapply pop_p2 (opn := opn) (w0 := w0) (w1 := x 19) hx0 hgp hsp hsl hc hal (pr_19 (by simp [updX]) (by pr_tac19))
@@ -1084,7 +1084,7 @@ theorem emit_pop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     fun _ _ _ _ _ _ _ _ => rfl
   ihave HU := KB $$ Hbar
   ihave ⟨Hpc, KU⟩ := emAtU_pc $$ HU
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try bv_omega
   ihave HU := KU $$ Hpc
   sl_step Hc
@@ -1098,7 +1098,7 @@ theorem emit_pop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   rotate_left
   · rw [if_pos (by rw [pp_set]; exact c1)]
     ihave HE := emAt_close hok $$ (KU $$ Hb)
-    sl_step Hc with S1
+    sl_step Hc
     all_goals try bv_omega
     iapply pop_p2 (opn := opn) (w0 := w0) (w1 := x 19) hx0 hgp hsp hsl hc hal (pr_19 (by simp [updX]) (by pr_tac19))
       (by simp [updX]; exact hx0)
@@ -1119,7 +1119,7 @@ theorem emit_pop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   rotate_left
   · rw [if_pos (by rw [pp_b (by decide)]; exact c2)]
     ihave HE := emAt_close hok $$ (KU $$ Hb)
-    sl_step Hc with S1
+    sl_step Hc
     all_goals try bv_omega
     iapply pop_p2 (opn := opn) (w0 := w0) (w1 := x 19) hx0 hgp hsp hsl hc hal (pr_19 (by simp [updX]) (by pr_tac19))
       (by simp [updX]; exact hx0)
@@ -1139,7 +1139,7 @@ theorem emit_pop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   rotate_left
   · rw [if_pos (by rw [pp_b (by decide)]; exact c3)]
     ihave HE := emAt_close hok $$ (KU $$ Hb)
-    sl_step Hc with S1
+    sl_step Hc
     all_goals try bv_omega
     iapply pop_p2 (opn := opn) (w0 := w0) (w1 := x 19) hx0 hgp hsp hsl hc hal (pr_19 (by simp [updX]) (by pr_tac19))
       (by simp [updX]; exact hx0)
@@ -1160,7 +1160,7 @@ theorem emit_pop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   rotate_left
   · rw [if_pos (by rw [pp_incdec]; exact c4)]
     ihave HE := emAt_close hok $$ (KU $$ Hb)
-    sl_step Hc with S1
+    sl_step Hc
     all_goals try bv_omega
     iapply pop_p2 (opn := opn) (w0 := w0) (w1 := x 19) hx0 hgp hsp hsl hc hal (pr_19 (by simp [updX]) (by pr_tac19))
       (by simp [updX]; exact hx0)

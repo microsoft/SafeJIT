@@ -502,9 +502,9 @@ theorem pp_err1c14 {u g : Nat → BitVec 64} {t1 : Tok} (h2 : u 2 = x 2 - 160) (
   ihave #Hc := rtCtx_code $$ HR
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ HT
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -582,7 +582,7 @@ theorem pp_brk {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} 
   sl_step Hc with HN
   all_goals try (rw [z8]; bv_omega)
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [z8]; bv_omega)
   sl_step Hc
   sl_cases hlt
@@ -627,10 +627,10 @@ theorem pp_brk {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} 
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
   sl_step Hc with HN
   all_goals try (rw [x8']; bv_omega)
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try (rw [x8']; bv_omega)
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [x8']; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -640,7 +640,7 @@ theorem pp_brk {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} 
   · simp only [nestAt]; rw [← nest_dec hn1]; iexact HN
   sl_cases hk
   · ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-    sl_step Hc with K2a
+    sl_step Hc
     all_goals try (rw [x8']; bv_omega)
     ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
     · iframe
@@ -654,7 +654,7 @@ theorem pp_brk {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} 
         [K0 K1 K2 K3 K4 K5 KD]
       iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
       iframe
-    sl_step Hc with K1
+    sl_step Hc
     all_goals try (rw [x8']; bv_omega)
     sl_step Hc
     ihave ⟨%h0b, HS⟩ := (show cstrQ src .discard rwPerm bs ⊢
@@ -788,7 +788,7 @@ theorem pp_close {v g : Nat → BitVec 64} {e' : Em} {m i o : Nat} {ln : BitVec 
     rw [show x 2 - 160 - BitVec.ofNat 64 (8 * 190) = x 2 - 160 - 1520 by rfl]; iexact Hs
   have w3A : Clobbers v w3 (1 :: callerSaved) := cl_ext w2A hw3 (by decide)
   have w38 : w3 8 = x 10 := by rw [w3A 8 (by decide)]; exact R.2.2
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [w38]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -908,10 +908,10 @@ theorem pp_arg {v g : Nat → BitVec 64} {e' : Em} {m i : Nat} (hA : AI x f v g 
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
   sl_step Hc with HN
   all_goals try (rw [x8']; bv_omega)
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try (rw [x8']; bv_omega)
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [x8']; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -922,9 +922,9 @@ theorem pp_arg {v g : Nat → BitVec 64} {e' : Em} {m i : Nat} (hA : AI x f v g 
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
   sl_cases hk
   rotate_left
-  · sl_step Hc with K1
+  · sl_step Hc
     all_goals try (rw [x8']; bv_omega)
-    sl_step Hc with K2a
+    sl_step Hc
     all_goals try (rw [x8']; bv_omega)
     ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
     · iframe
@@ -936,9 +936,9 @@ theorem pp_arg {v g : Nat → BitVec 64} {e' : Em} {m i : Nat} (hA : AI x f v g 
       $$ HC HΦ Hb HV Hlo HW [K0 K1 K2 K3 K4 K5 KD]
     iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
     iframe
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try (rw [x8']; bv_omega)
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [x8']; bv_omega)
   ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
   · iframe
@@ -1701,7 +1701,7 @@ theorem pp_paren {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [x8']; try bv_omega)
   sl_step Hc
   ihave HN : nestAt (x 10) n $$ [HN]
@@ -1778,7 +1778,7 @@ theorem pp_arr_end {v g : Nat → BitVec 64} {e' : Em} {m : Nat} (R : PPR x v) (
     rw [show x 2 - 160 - BitVec.ofNat 64 (8 * 190) = x 2 - 160 - 1520 by rfl]; iexact Hs
   have w3A : Clobbers v w3 (1 :: callerSaved) := cl_ext w2A hw3 (by decide)
   have w38 : w3 8 = x 10 := by rw [w3A 8 (by decide)]; exact R.2.2
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [w38]; try bv_omega)
   sl_step Hc
   sl_step Hc
@@ -1799,7 +1799,7 @@ theorem pp_arr_end {v g : Nat → BitVec 64} {e' : Em} {m : Nat} (R : PPR x v) (
     rw [show x 2 - 160 - BitVec.ofNat 64 (8 * 184) = x 2 - 160 - 1472 by rfl]; iexact Hs
   have y'A : Clobbers v y' (1 :: callerSaved) := cl_ext yA hy' (by decide)
   have y'8 : y' 8 = x 10 := by rw [y'A 8 (by decide)]; exact R.2.2
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [y'8]; try bv_omega)
   sl_step Hc
   sl_step Hc
@@ -1910,7 +1910,7 @@ theorem pp_arr_el {v g : Nat → BitVec 64} {e' : Em} {m : Nat} (hA : AL x f v g
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [x8']; try bv_omega)
   sl_step Hc
   sl_step Hc

@@ -4,7 +4,7 @@ Symbolic execution in the separation logic.
 `sl_step Hc` executes the `.text` instruction at the literal pc of a goal
 `… ⊢ WP (AExpr.run ⟨pc, x, f⟩) {{ Φ }}`, using the persistent code
 hypothesis `Hc : textCode`.  A memory access takes its points-to:
-`sl_step Hc with Hp` (with `Hp : ptsN a dq p n w` for the accessed `a`);
+`sl_step Hc` (with `Hp : ptsN a dq p n w` for the accessed `a`);
 the points-to is returned under the same name.  Side conditions the tactic
 cannot discharge (the accessed address, alignment) are left as goals.
 

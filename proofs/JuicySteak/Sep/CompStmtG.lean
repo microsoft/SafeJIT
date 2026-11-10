@@ -606,7 +606,7 @@ theorem st_369c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 
       [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT HP] HLp
     · unfold stB3; iframe
     · iapply pSt_eq.2; iframe
-  sl_step Hc with S20
+  sl_step Hc
   all_goals try (rw [u2]; bv_omega)
   sl_regs z hz
   iapply st_36d0 hE hn (v := z) ⟨by rw [← hz]; eclobu uR, by rw [← hz]; sl_simp; exact u2,

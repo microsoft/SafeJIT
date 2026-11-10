@@ -195,17 +195,17 @@ theorem lex_z1 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
-  sl_step Hc with T0
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
-  sl_step Hc with T1
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
-  sl_step Hc with T2
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
-  sl_step Hc with T3
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
-  sl_step Hc with T4
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
-  sl_step Hc with T5
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
   sl_step Hc with Vl
   all_goals try (rw [hy3]; rfl)
@@ -228,10 +228,10 @@ theorem lex_z1 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
       isplitl [T4]; · iexact T4
       iexact T5
     iframe
-  sl_step Hc with T1
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
   ihave ⟨T2a, T2b⟩ := (ptsN_8_split _).1 $$ T2
-  sl_step Hc with T2b
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
   ihave T2 := ptsN_4_4 _ _ $$ [T2a T2b]
   · isplitl [T2a]; · iexact T2a
@@ -268,17 +268,17 @@ theorem lex_z2 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
     ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
-  sl_step Hc with T0
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
-  sl_step Hc with T1
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
-  sl_step Hc with T2
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
-  sl_step Hc with T3
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
-  sl_step Hc with T4
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
-  sl_step Hc with T5
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
   sl_step Hc with Vl
   all_goals try (rw [hy3]; rfl)
@@ -316,7 +316,7 @@ theorem lex_ws {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
   ihave ⟨#Hj, -⟩ := bytesQ_read (bs ++ [0]) (o + 1) src (by simp; omega) $$ HS
   ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
   sl_step Hc
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc with Hj
   all_goals try (rw [h18]; bv_omega)
@@ -351,7 +351,7 @@ theorem lex_lc :
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   ihave ⟨#Hj, -⟩ := bytesQ_read (bs ++ [0]) j src (by simp; omega) $$ HS
   ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc with Hj
   all_goals try (rw [h14]; bv_omega)
@@ -400,7 +400,7 @@ theorem lex_b648 {y g : Nat → BitVec 64} {j : Nat} {ln : BitVec 32}
   ihave ⟨#Hj, -⟩ := bytesQ_read (bs ++ [0]) (j + 1) src (by simp; omega) $$ HS
   ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
   sl_step Hc
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc with Hj
   all_goals try (rw [h14]; bv_omega)
@@ -457,7 +457,7 @@ theorem lex_bc :
     ihave ⟨#Hj2, -⟩ := bytesQ_read (bs ++ [0]) (j + 2) src (by simp; omega) $$ HS
     ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
     sl_step Hc
-    sl_step Hc with HLp
+    sl_step Hc
     all_goals try (rw [h8]; bv_omega)
     sl_step Hc with Hj2
     all_goals try (rw [h14]; bv_omega)
@@ -480,7 +480,7 @@ theorem lex_bc :
       (by rw [← hw]; lxc hc) hj $$ HC Hb Hd IH HW HL
   ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
   sl_step Hc
-  sl_step Hc with HLn
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_regs w hw
   have w19 : w 19 = (ln + 1).signExtend 64 := by
@@ -529,7 +529,7 @@ theorem lex_hd :
         (by rw [← hw]; lxc hc) hol $$ HC Hb IH HW HL
     ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
     sl_step Hc
-    sl_step Hc with HLn
+    sl_step Hc
     all_goals try (rw [h8]; bv_omega)
     sl_regs w hw
     have w19 : w 19 = (ln + 1).signExtend 64 := by
@@ -567,7 +567,7 @@ theorem lex_hd :
     ihave ⟨#Hj2, -⟩ := bytesQ_read (bs ++ [0]) (o + 2) src (by simp; omega) $$ HS
     ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
     sl_step Hc
-    sl_step Hc with HLp
+    sl_step Hc
     all_goals try (rw [h8]; bv_omega)
     sl_step Hc with Hj2
     all_goals try (rw [h18]; bv_omega)
@@ -614,7 +614,7 @@ theorem lex_spec {o : Nat} {ln : BitVec 32} :
   sl_step Hc
   sl_step Hc with S18
   all_goals try bv_omega
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc with S8
   all_goals try bv_omega
@@ -626,7 +626,7 @@ theorem lex_spec {o : Nat} {ln : BitVec 32} :
   all_goals try bv_omega
   sl_step Hc with S20
   all_goals try bv_omega
-  sl_step Hc with HLn
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc with Hj
   all_goals try bv_omega

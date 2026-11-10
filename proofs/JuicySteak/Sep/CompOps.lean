@@ -353,9 +353,9 @@ theorem emit_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   ihave ⟨⟨%w0, S0⟩, H2⟩ := slots_succ.1 $$ H2
   ihave ⟨⟨%w1, S1⟩, -⟩ := slots_succ.1 $$ H2
   sl_step Hc
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S0
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -374,7 +374,7 @@ theorem emit_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   rw [show v 2 - 1520 = x 2 - 1536 by subst hv; sl_simp; bv_omega, show v 10 = x 10 by subst hv; sl_simp]
   have hfa : (x 10 + 128#64) = y 8 + 128#64 := by rw [f8]
   have hy0 : y 0 = 0 := by rw [ey 0 (by decide) (by decide)]; subst hv; sl_simp; try exact hx0
-  sl_step Hc with Hfs
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs u hu
@@ -393,7 +393,7 @@ theorem emit_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   have hz0 : z 0 = 0 := by rw [hcz 0 (by decide), ← hu]; sl_simp; try exact hy0
   rw [hra2, show u 2 - 1472 = x 2 - 1488 by rw [← hu]; sl_simp; rw [f2]; bv_omega, hu10,
     show (u 11).setWidth 8 = 255#8 by rw [← hu]; sl_simp]
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [hz8])
   sl_step Hc
   sl_step Hc
@@ -412,13 +412,13 @@ theorem emit_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   rw [hra3, show u2 2 - 1472 = x 2 - 1488 by rw [← hu2]; sl_simp; rw [hz2]; bv_omega, hu210,
     show (u2 11).setWidth 8 = 255#8 by rw [← hu2]; sl_simp]
   ihave ⟨%hlen, Hlen, KE⟩ := emAt_len $$ HE
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [hz28])
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try (rw [hz22]; bv_omega)
-  sl_step Hc with S0
+  sl_step Hc
   all_goals try (rw [hz22]; bv_omega)
-  sl_step Hc with Hlen
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -510,31 +510,31 @@ theorem patch_jump_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   icases HE with ⟨%hb, ⟨%pc, %pd, %pt, %cap, %hinv, Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt⟩, H1, H2, H3, H4, H5, H6⟩
   unfold Em.len at ha
   ihave ⟨%w, %hw, Hb, KB⟩ := gbuf_setB a (by omega) hinv.1 $$ Bc
-  sl_step Hc with Hfs
   sl_step Hc
-  sl_step Hc with Hlen
-  all_goals try bv_omega
-  sl_step Hc with Hpc
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with H6
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc with Hb
   all_goals try bv_omega
   ihave Bc := KB $$ Hb
   ihave ⟨%w2, %hw2, Hb, KB⟩ := gbuf_setB (a + 1) (by simp; omega) (by simp; omega) $$ Bc
-  sl_step Hc with Hfs
   sl_step Hc
-  sl_step Hc with Hpc
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc with Hb
   all_goals try bv_omega
   ihave Bc := KB $$ Hb
-  sl_step Hc with Hfs
   sl_step Hc
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   have hl16 : e.code.length < 2 ^ 16 := by omega
   rw [cs_b0 hl16, cs_b1 hl16, cs_ext32] at *
@@ -586,15 +586,15 @@ theorem emit_jump_back_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
   ihave ⟨⟨%w2, S2⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w3, S3⟩, -⟩ := slots_succ.1 $$ H4
   sl_step Hc
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -616,7 +616,7 @@ theorem emit_jump_back_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
   have f3 : y 3 = gpAddr := by rw [ey 3 (by decide) (by decide)]; subst hv; sl_simp; exact hgp
   rw [show v 2 - 1520 = x 2 - 1552 by subst hv; sl_simp; bv_omega, show v 10 = x 10 by subst hv; sl_simp]
   have hy0 : y 0 = 0 := by rw [ey 0 (by decide) (by decide)]; subst hv; sl_simp; try exact hx0
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [f9])
   sl_step Hc
   sl_step Hc
@@ -638,7 +638,7 @@ theorem emit_jump_back_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
   have hb0 : (u 11).setWidth 8 = BitVec.ofNat 8 tg := by
     rw [← hu]; sl_simp; rw [f8, h11]; exact cs_zb0 tg
   rw [hra2, show u 2 - 1472 = x 2 - 1504 by rw [← hu]; sl_simp; rw [f2]; bv_omega, hu10, hb0]
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [hz9])
   sl_step Hc
   sl_step Hc
@@ -669,20 +669,20 @@ theorem emit_jump_back_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
   unfold emAt bufAt
   icases HE with ⟨%hb, ⟨%pc, %pd, %pt, %cap, %hinv, Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt⟩, H1, H2, H3, H4, H5, H6'⟩
   ihave ⟨%w, %hw, Hb, KB⟩ := gbuf_setB (bs := e1.tgt) tg (by omega) (by omega) $$ Bt
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [hz29])
   sl_step Hc
-  sl_step Hc with Hptr
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc with Hb
   all_goals try (rw [hz28, h11])
   ihave Bt := KB $$ Hb
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try (rw [hz22]; bv_omega)
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try (rw [hz22]; bv_omega)
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try (rw [hz22]; bv_omega)
   sl_step Hc
   sl_step Hc

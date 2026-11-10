@@ -69,7 +69,7 @@ theorem oom_exit_fs {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hw
+  sl_step Hc
   sl_step Hc
   sl_fregs g hg
   iapply fwrite_spec (bs := oomMsg) (fd := fe) (by sl_simp; try exact hx0) (by sl_simp; try exact hsp) hout.2.1 (by sl_simp; rfl) hpm $$ Hc [Hs] Hos [HFe] []
@@ -110,10 +110,10 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   have hy3 : y 3 = gpAddr := (hyA 3 (by decide)).trans hgp
   have := tsW_ge nj
   ihave ⟨Hlo, Hl⟩ := (bo_ts x nj hsl).1 $$ Hl
-  sl_step Hc with HS4
-  sl_step Hc with HS3
-  sl_step Hc with HS2
-  sl_step Hc with HS1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   have hz0 : z 0 = 0 := by subst hz; sl_simp; try exact hy0
@@ -167,7 +167,7 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   · -- RangeError
     sl_step Hc
     sl_step Hc
-    sl_step Hc with H1
+    sl_step Hc
     sl_step Hc
     sl_regs v hv
     have hv0 : v 0 = 0 := by subst hv; sl_simp; exact (hx2A 0 (by decide)).trans hx0
@@ -240,13 +240,13 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   have hx320 : x3 20 = (BitVec.ofNat 32 csA.length).signExtend 64 := by rw [hc3 20 (by decide)]; exact hv20
   have hx321 : x3 21 = (BitVec.ofNat 32 csB.length).signExtend 64 := by rw [hc3 21 (by decide)]; exact hv21
   sl_step Hc
-  sl_step Hc with Hn4
-  sl_step Hc with Ht
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   ihave Hz := ptsN_mv (b := x3 10 + x3 9 + 8#64) (by rw [hx39]; bv_omega) $$ Hz
-  sl_step Hc with Hz
+  sl_step Hc
   ihave #HlA2 := ptsN_mv (b := x3 18 + 4#64) (by rw [hx318]) $$ HlA
-  sl_step Hc with HlA2
+  sl_step Hc
   have hx30 : x3 0 = 0 := (hx3A 0 (by decide)).trans hx0
   sl_step Hc
   sl_step Hc
@@ -271,8 +271,8 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   sl_simp
   ihave #HlB3 := ptsN_mv (b := x3 19 + 4#64) (by rw [hx319]) $$ HlB
   sl_step Hc
-  sl_step Hc with HlA2
-  sl_step Hc with HlB3
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -329,10 +329,10 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   -- restore `s2`-`s5` and return the tagged pointer
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HS4
-  sl_step Hc with HS3
-  sl_step Hc with HS2
-  sl_step Hc with HS1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs r hr

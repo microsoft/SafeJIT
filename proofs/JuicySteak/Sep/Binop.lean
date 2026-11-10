@@ -76,7 +76,7 @@ theorem to_int32_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   ihave ⟨⟨%w2, H2⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H3
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   have hz0 : z 0 = 0 := by subst hz; sl_simp; try exact hx0
@@ -100,7 +100,7 @@ theorem to_int32_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   sl_step Hc
   sl_step Hc
   sl_cases h1
-  · sl_step Hc with H3
+  · sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_step Hc
@@ -114,12 +114,12 @@ theorem to_int32_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   sl_step Hc
   sl_cases h2
   rotate_left
-  · sl_step Hc with H3
+  · sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_step Hc
     t32_fin hx1A (by fag4_tac hf1)
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_regs u hu
   have hu0 : u 0 = 0 := by subst hu; sl_simp; exact (hx1A 0 (by decide)).trans hx0
@@ -155,18 +155,18 @@ theorem to_int32_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   sl_step Hc
   sl_cases h3
   · sl_step Hc
-    sl_step Hc with H1
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    sl_step Hc with H3
+    sl_step Hc
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     t32_fin hx3A (by fag4_tac hf1)
   sl_step Hc
-  sl_step Hc with H1
   sl_step Hc
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   t32_fin hx3A (by fag4_tac hf1)

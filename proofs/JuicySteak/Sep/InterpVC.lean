@@ -92,15 +92,15 @@ theorem vc_resume {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
   have hwf := hfx.wf
   unfold frameAt
   icases Hfa with ⟨%hfa, F0, F8, F16, F20, F24, Hv, Hsl⟩
-  sl_step Hc with F0
+  sl_step Hc
   try any_goals (rw [h2]; bv_omega)
-  sl_step Hc with F20
+  sl_step Hc
   try any_goals (rw [h2]; bv_omega)
-  sl_step Hc with F8
+  sl_step Hc
   try any_goals (rw [h2]; bv_omega)
   sl_step Hc with Hnl
   try any_goals bv_omega
-  sl_step Hc with F16
+  sl_step Hc
   try any_goals (rw [h2]; bv_omega)
   sl_step Hc
   sl_regs v hv
@@ -197,17 +197,17 @@ theorem vc_interp {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
   unfold vcPre vcSu
   icases Hp with ⟨H1, F0, F8, F16, F24, H6, Hs, ⟨⟨%u56, U56⟩, ⟨%u64, U64⟩, ⟨%u72, U72⟩, ⟨%u80, U80⟩,
     ⟨%u112, U112⟩, ⟨%u144, U144⟩⟩, H7, HG, HJ, HD, HK⟩
-  sl_step Hc with U144
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with U112
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with U80
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with U72
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with U64
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with U56
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
   sl_step Hc
   sl_step Hc
@@ -267,7 +267,7 @@ theorem vc_ret0 {y g : Nat → BitVec 64} {L : Nat} (hxf : XF x nj d) (hx0 : x 0
   sl_unsave Hs
   ihave HD := (show cdIs (d + 1) ⊢ ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 (d + 1)) from .rfl) $$ HD
   sl_step Hc with HD
-  sl_step Hc with F24
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
   sl_step Hc
   sl_step Hc with HD
@@ -680,7 +680,7 @@ theorem vc_fill {f : Nat → BitVec 64} {Φ : Byte → IP} :
     intro y c h0 h15 h14 h13 hal hc
     iintro #Hc Hs K
     ihave ⟨⟨%w, H⟩, -⟩ := slots_succ.1 $$ Hs
-    sl_step Hc with H
+    sl_step Hc
     try any_goals (rw [h15]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -697,7 +697,7 @@ theorem vc_fill {f : Nat → BitVec 64} {Φ : Byte → IP} :
     intro y c h0 h15 h14 h13 hal hc
     iintro #Hc Hs K
     ihave ⟨⟨%w, H⟩, Hs⟩ := slots_succ.1 $$ Hs
-    sl_step Hc with H
+    sl_step Hc
     try any_goals (rw [h15]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -738,14 +738,14 @@ theorem vc_ovf {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
   ihave HM := roImg_str (pm := pm) 1780 _ ovf_img (by decide) $$ HI
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H5
-  sl_step Hc with H6
-  sl_step Hc with H4
-  sl_step Hc with H7
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
   sl_regs v hv
@@ -793,16 +793,16 @@ theorem vc_tyerr {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
   ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
   ihave #HM := roImg_str (pm := pm) 1748 _ nfn_img (by decide) $$ HI
-  sl_step Hc with H5
-  sl_step Hc with H6
-  sl_step Hc with H7
-  sl_step Hc with H4
-  sl_step Hc with H8
-  sl_step Hc with H9
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
   iapply type_name_spec (by sl_simp; try exact hy0) $$ HC [Hv]
@@ -898,7 +898,7 @@ theorem vc_cnt {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
   icases Hb with ⟨%fb, %calls, %loops, %deopts, %j0, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, #Hjo, Hn, #Hcs⟩
   ihave ⟨%th, #Th⟩ := vmRo_w4 4 (by decide) $$ HRo
   ihave HD := (show cdIs d ⊢ ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d) from .rfl) $$ HD
-  sl_step Hc with Hca
+  sl_step Hc
   try any_goals (rw [h23]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -909,19 +909,19 @@ theorem vc_cnt {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F24
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with F0
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with F8
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with F16
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
   sl_step Hc with HD
   sl_step Hc
-  sl_step Hc with Hca
+  sl_step Hc
   try any_goals (rw [h23]; bv_omega)
-  sl_step Hc with Hj
+  sl_step Hc
   try any_goals (rw [h23]; bv_omega)
   ihave HW := Hcl $$ [Hfb Hca Hlo Hde Hj Hn]
   · iexists fb, _, loops, deopts, j0, nb; iframe; isplitr; · ipureintro; exact hfb
@@ -1123,9 +1123,9 @@ theorem vc_fn {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
   sl_step Hc with HE
   sl_step Hc
   sl_step Hc
-  sl_step Hc with S104
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with S128
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
   sl_step Hc
   sl_step Hc
@@ -1165,9 +1165,9 @@ theorem vc_fn {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
   ihave HD := (show ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d) ⊢ cdIs d from .rfl) $$ HD
   sl_step Hc with P16
   try any_goals (rw [h23]; bv_omega)
-  sl_step Hc with S120
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with S96
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
   sl_step Hc
   rw [sext32_small (by omega)]

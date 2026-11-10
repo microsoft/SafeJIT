@@ -54,10 +54,10 @@ theorem ts_entry
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ H
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_regs z hz
   have hz2 : z 2 = x 2 - 256 := by subst hz; sl_simp; bv_omega
   have hz10 : z 10 = x 10 := by subst hz; sl_simp

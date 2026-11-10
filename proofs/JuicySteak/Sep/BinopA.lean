@@ -22,7 +22,7 @@ theorem bo_lo (x : Nat → BitVec 64) (nj : Nat) (hsl : 8 * boW nj ≤ (x 2).toN
 set_option hygiene false in
 /-- `fsd fs0; a0 = to_number(a); fs0 = fa0; a0 = to_number(b)`, ending after the second call. -/
 macro "bo_tn2" : tactic => `(tactic| (
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   have hz0 : z 0 = 0 := by subst hz; sl_simp; try exact hy0
@@ -108,22 +108,22 @@ theorem bo_arith {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy :
   rcases hpc with rfl | rfl | rfl | rfl
   · bo_tn2
     sl_step Hc
-    sl_step Hc with H1
+    sl_step Hc
     sl_step Hc
     bo_tn_fin hx2A hx22
   · bo_tn2
     sl_step Hc
-    sl_step Hc with H1
+    sl_step Hc
     sl_step Hc
     bo_tn_fin hx2A hx22
   · bo_tn2
     sl_step Hc
-    sl_step Hc with H1
+    sl_step Hc
     sl_step Hc
     bo_tn_fin hx2A hx22
   · bo_tn2
     sl_step Hc
-    sl_step Hc with H1
+    sl_step Hc
     bo_tn_fin hx2A hx22
 
 set_option maxHeartbeats 16000000 in
@@ -159,7 +159,7 @@ theorem bo_mod {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (math_sub j hj)))))
   have hx32 : x3 2 = x 2 - 80 := by rw [hc3 2 (by decide)]; exact hw2
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   bo_tn_fin hx3A hx32
 

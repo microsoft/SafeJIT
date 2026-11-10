@@ -189,7 +189,7 @@ theorem jc_tail {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fbp
   have e' : ∀ c : Prop, [Decidable c] → ∀ a b : Addr, ¬c → (if c then a else b) = b := fun _ _ _ _ h => if_neg h
   rcases hpc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals
-    sl_step Hc with Hn
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
     sl_step Hc
     sl_cases c

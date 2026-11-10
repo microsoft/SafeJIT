@@ -45,13 +45,13 @@ theorem pp_wrap_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
   sl_step Hc with HN
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with S0
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -103,12 +103,12 @@ theorem pp_wrap_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
     have x2 : x' 2 = x 2 - 16 := by rw [hx' 2 (by decide)]; exact y2
     sl_step Hc with HN
     all_goals try (rw [x8]; bv_omega)
-    sl_step Hc with S1
+    sl_step Hc
     all_goals try (rw [x2]; bv_omega)
     sl_step Hc
-    sl_step Hc with HN
+    sl_step Hc
     all_goals try (rw [x8]; bv_omega)
-    sl_step Hc with S0
+    sl_step Hc
     all_goals try (rw [x2]; bv_omega)
     sl_step Hc
     sl_step Hc

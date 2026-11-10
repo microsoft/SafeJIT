@@ -325,7 +325,7 @@ theorem st_3854 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {L' : List L
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [h8]; done)
   sl_step Hc
   sl_step Hc
@@ -388,7 +388,7 @@ theorem st_37e8 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc}
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [h8]; done)
   sl_step Hc
   sl_step Hc
@@ -470,7 +470,7 @@ theorem st_37e8 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc}
   all_goals try (rw [Rw3.2.2]; done)
   sl_step Hc with HN
   all_goals try (rw [Rw3.2.2]; done)
-  sl_step Hc with Hlen
+  sl_step Hc
   sl_step Hc
   sl_step Hc with HN
   all_goals try (rw [Rw3.2.2]; done)

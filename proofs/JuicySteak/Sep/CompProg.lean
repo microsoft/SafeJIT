@@ -487,10 +487,10 @@ theorem cp_loop {p : Addr} (hbs : bs.length ≤ 2 ^ 30) (hs1 : 0 < (x 10).toNat)
   all_goals try (first | exact Rw.2 | (rw [Rw.2]; bv_omega))
   sl_step Hc with HN
   all_goals try bv_omega
-  sl_step Hc with Kk
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try bv_omega
   ihave HP := W $$ Kk Kp Kl
   ihave HN : nestAt (x 2 - 24888) 0 $$ [HN]
@@ -573,43 +573,43 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   all_goals try (first | exact Rx.2 | (rw [Rx.2]; bv_omega))
   sl_step Hc with P8
   all_goals try (rw [Rx.2]; bv_omega)
-  sl_step Hc with T0
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with T1
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with T2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with T3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with T4
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc with P16
   all_goals try (rw [Rx.2]; bv_omega)
-  sl_step Hc with T5
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D0
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D1
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D4
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D5
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with C0
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with C1
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with C2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with C3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with C4
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with C5
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_regs w hw
@@ -641,33 +641,33 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   all_goals try (first | exact Ry.2 | (rw [Ry.2]; bv_omega))
   sl_step Hc with P0
   all_goals try (first | exact Ry.2 | (rw [Ry.2]; bv_omega))
-  sl_step Hc with N5
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with N0
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with N1
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with N2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with N3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with N4
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with C2b
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with C0a
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D5
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D0
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D1
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with D4
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc with Hl
   all_goals try (rw [Ry.r3 hgp]; rfl)
@@ -788,7 +788,7 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
   all_goals try (first | exact x2' | (rw [x2']; bv_omega))
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F8
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_regs r hr
@@ -813,14 +813,14 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
   have r20 : r1 20 = 0x6000#64 := by
     rw [hr1 20 (by decide), ← hr]; sl_simp; rw [hc1 20 (by decide), ← hw]; sl_simp; exact h20
   have r10 : r1 10 = x1 10 := by rw [hr1 10 (by decide)]; rw [← hr]; sl_simp
-  sl_step Hc with P0
+  sl_step Hc
   all_goals try (first | exact r2 | (rw [r2]; bv_omega))
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F8
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -835,7 +835,7 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
   all_goals try (rw [r2]; bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Q8
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -1000,14 +1000,14 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   icases C1 with ⟨%c1, C1⟩
   icases C2 with ⟨%c2, C2⟩
   icases D0 with ⟨%d0, D0⟩
-  sl_step Hc with A0
+  sl_step Hc
   all_goals try (first | exact s2 | (rw [s2]; bv_omega))
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc with HVa
   all_goals try (rw [s3]; rfl)
-  sl_step Hc with A0
+  sl_step Hc
   all_goals try (first | exact s2 | (rw [s2]; bv_omega))
   sl_step Hc
   sl_step Hc
@@ -1018,7 +1018,7 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   all_goals try bv_omega
   sl_step Hc with C2
   all_goals try bv_omega
-  sl_step Hc with D0
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_regs y hy

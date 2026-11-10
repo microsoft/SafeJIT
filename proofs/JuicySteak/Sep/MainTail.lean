@@ -726,7 +726,7 @@ theorem mt_entry {y f : Nat → BitVec 64} {pm : Perm} {av : Addr} {fd0 af0 : Bi
     · exfalso; exact ha (by rw [hbr, hst.x0])
     sl_step Hc
     sl_step Hc
-    sl_step Hc with Hb
+    sl_step Hc
     ihave Hob := opt_bytes $$ Hb Ht Hm Hr
     imod bytesQ_persist _ _ _ $$ Hob with #Hob
     sl_step Hc

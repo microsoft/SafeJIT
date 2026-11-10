@@ -120,9 +120,9 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   have := tsW_ge nj
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H8
-  sl_step Hc with H9
-  sl_step Hc with H7
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -134,11 +134,11 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    sl_step Hc with HS4
-    sl_step Hc with HS3
-    sl_step Hc with HS2
-    sl_step Hc with HS1
-    sl_step Hc with H1
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
     sl_step Hc
     sl_regs v hv
     have hv0 : v 0 = 0 := by subst hv; sl_simp; try exact hx0

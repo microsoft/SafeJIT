@@ -232,7 +232,7 @@ theorem bin_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   ihave ⟨%b, Hb, Hbc⟩ := rtWorld_fb hpc $$ Ho HW
   sl_step Hc
   sl_step Hc with Hb
-  sl_step Hc with H0
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hb
@@ -252,7 +252,7 @@ theorem bin_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
-  sl_step Hc with H0
+  sl_step Hc
   sl_step Hc
   ihave Hl := slots_mv (b := x 2 - 160 - BitVec.ofNat 64 (8 * boW nj)) (by rw [hz2]) $$ Hl
   ihave Hfr := Hfc $$ H0 Hl HW HJ
@@ -303,7 +303,7 @@ theorem bin_gen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   sl_step Hc
   sl_step Hc with Hb
   sl_step Hc
-  sl_step Hc with H0
+  sl_step Hc
   sl_step Hc
   sl_step Hc with Hb
   ihave HW := Hbc $$ Hb
@@ -323,7 +323,7 @@ theorem bin_gen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
-  sl_step Hc with H0
+  sl_step Hc
   ihave Hl := slots_mv (b := x 2 - 160 - BitVec.ofNat 64 (8 * boW nj)) (by rw [hz2]) $$ Hl
   ihave Hfr := Hfc $$ H0 Hl HW HJ
   sl_regs w hw

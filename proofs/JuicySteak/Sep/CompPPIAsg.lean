@@ -115,7 +115,7 @@ theorem pi_2920 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   sl_step Hc with HN
   all_goals try (rw [x8']; try bv_omega)
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [x8']; try bv_omega)
   sl_step Hc
   ihave HN : nestAt (x 10) n $$ [HN]
@@ -174,7 +174,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   all_goals try (rw [x8]; try bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [x8]; try bv_omega)
   sl_step Hc
   sl_cases hlt
@@ -213,7 +213,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [x8']; try bv_omega)
   sl_step Hc
   ihave HN : nestAt (x 10) n $$ [HN]
@@ -423,7 +423,7 @@ theorem pi_2210 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try (rw [x8]; try bv_omega)
   ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]
   · iframe
@@ -577,7 +577,7 @@ theorem asg_f0 {v : Nat → BitVec 64} {i : Nat} (A : ASI v0 v i)
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try (rw [x8]; try bv_omega)
   ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
   · iframe
@@ -591,7 +591,7 @@ theorem asg_f0 {v : Nat → BitVec 64} {i : Nat} (A : ASI v0 v i)
     iapply cTk_eq.2; iexists o, ln, t1, t2; iframe HL H2
     iapply tokAt_eq.2; iframe
     ipureintro; exact ht1
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [x8]; try bv_omega)
   sl_step Hc
   sl_step Hc

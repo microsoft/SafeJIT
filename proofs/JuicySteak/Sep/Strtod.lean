@@ -160,9 +160,9 @@ theorem sd_d968 {y g : Nat → BitVec 64} {ds : List Byte} {nd : Nat} (hy : S1 x
   icases H1 with ⟨%w1, H1⟩
   icases H5 with ⟨%w5, H5⟩
   icases H4 with ⟨%w4, H4⟩
-  sl_step Hc with H1
-  sl_step Hc with H5
-  sl_step Hc with H4
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc; sl_step Hc
   sl_cases ht
   · -- strip trailing zeros
@@ -222,7 +222,7 @@ theorem sd_d960 {y g : Nat → BitVec 64} {ds : List Byte} {nd i : Nat} (hg : FA
     iexact K
   icases HE with (%h0 | ⟨%hal8, %w8, HW⟩)
   · exact (hz (h11.trans h0)).elim
-  sl_step Hc with HW
+  sl_step Hc
   iapply sd_d968 hx0 hgp hsp hy hg hl h13 hnd hdig $$ Hc [HF HS HW HO K]
   isplitl [HF]; · iexact HF
   isplitl [HS HW HO]
@@ -530,7 +530,7 @@ theorem sd_d7c8 {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} (hg : FAgS 
   icases HE with (%h0 | ⟨%hal8, %w8, HW⟩)
   · exact (hz (h11.trans h0)).elim
   sl_step Hc
-  sl_step Hc with HW
+  sl_step Hc
   iterate 5 sl_step Hc
   iapply sd_md hx0 hgp hsp (hy := by s1_up hy) hg hl $$ Hc [HF HS HW HO K]
   isplitl [HF]; · iexact HF
@@ -740,8 +740,8 @@ theorem strtod_spec {ds : List Byte} {pm : Perm} (hr : ps.r = true) (hpm : pm.r 
   icases H7 with ⟨%w7, H7⟩
   icases H3 with ⟨%w3, H3⟩
   sl_step Hc
-  sl_step Hc with H7
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
   iterate 3 sl_step Hc
   iapply sd_ws hx0 hgp hsp (str := str) (dq := dq) hr hpm (fun _ _ _ _ => rfl) hl $$ Hc HR %0 %_ []
     [Hl H0 H1 H2 H3 H4 H5 H6 H7 HO K]

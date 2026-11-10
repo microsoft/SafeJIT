@@ -121,7 +121,7 @@ theorem lex_pcm {y g : Nat → BitVec 64} {o n : Nat} {ln : BitVec 32}
   all_goals try (first | bv_omega | (rw [h2]; bv_omega))
   sl_step Hc with S23
   all_goals try (first | bv_omega | (rw [h2]; bv_omega))
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (first | bv_omega | (rw [h8]; bv_omega))
   sl_step Hc
   sl_step Hc

@@ -100,17 +100,17 @@ theorem put_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {j b : Addr} {ws
   iintro #Hc S0 S1 S2 S3 Hlen Hb K
   ihave ⟨⟨%v, Hv⟩, Hb⟩ := code_ext ws rest b hr $$ Hb
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hv
   all_goals try (rw [hy10, hy15, shl2]; done)
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -189,7 +189,7 @@ theorem put_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       ptsN (x 10 + 20#64) (.own 1) rwPerm 4 lc -∗ oldBlk b (codeBytes ws ++ rest) -∗
       putK x f os ws Φ -∗ WP (AExpr.run ⟨&put+0x5c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs S0 S1 S2 S3 Hos HS He HA Hbp Hlen Hcap Hold K
-  sl_step Hc with Hcap
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_regs v hv
@@ -212,9 +212,9 @@ theorem put_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   icases Hm with ⟨%hm, Hm1, Hm2, Hb⟩
   have e8 : y' 8 = x 10 := by rw [ey 8 (by decide)]; subst hv; sl_simp; exact hy8
   have e2 : y' 2 = x 2 - 32 := by rw [ey 2 (by decide)]; subst hv; sl_simp; exact hy2
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with Hbp
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
   sl_regs z hz
@@ -271,20 +271,20 @@ theorem put_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
   ihave ⟨⟨%w1, S1⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w2, S2⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w3, S3⟩, -⟩ := slots_succ.1 $$ H4
-  sl_step Hc with Hlen
-  all_goals try bv_omega
-  sl_step Hc with Hcap
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with S2
-  all_goals try bv_omega
-  sl_step Hc with S1
-  all_goals try bv_omega
-  sl_step Hc with S3
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hbp
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_cases hc

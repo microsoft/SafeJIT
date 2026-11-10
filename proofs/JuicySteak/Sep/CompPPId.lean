@@ -389,7 +389,7 @@ theorem pp_lh {v g : Nat → BitVec 64} {off ln j : Nat} (hc : LRI x f v g src s
   ihave #Hc := rtCtx_code $$ HR
   ihave ⟨%hok, HE, #HN, KP⟩ := pSt_loc j hj $$ HP
   ihave ⟨E0, E1, E2, E3⟩ := (entAt_eq (lcE s j) ls[j]).1 $$ HE
-  sl_step Hc with E1
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
   sl_step Hc
   sl_cases e0
@@ -401,7 +401,7 @@ theorem pp_lh {v g : Nat → BitVec 64} {off ln j : Nat} (hc : LRI x f v g src s
       by rw [wA 20 (by decide)]; exact h20, by rw [wA 21 (by decide)]; exact h21,
       by rw [wA 22 (by decide)]; exact h22, by rw [wA 18 (by decide)]; exact h18,
       by rw [wA 9 (by decide)]; exact h9⟩ $$ HC HΦ Hb HPI HB HP
-  sl_step Hc with E0
+  sl_step Hc
   all_goals try (rw [h9]; bv_omega)
   ihave HP := KP $$ [E0 E1 E2 E3]
   · iapply (entAt_eq _ _).2; iframe
@@ -934,7 +934,7 @@ theorem pp_spec (hinv : e.Inv opn) :
   sl_step Hc
   sl_step Hc with B6
   all_goals try bv_omega
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc with B7
   all_goals try bv_omega
@@ -955,15 +955,15 @@ theorem pp_spec (hinv : e.Inv opn) :
   sl_step Hc with B0
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with K3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with K4
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with K5a
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]

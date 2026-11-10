@@ -211,14 +211,14 @@ theorem es_loopF {s : Addr} {nl : Nat} {Φ : Byte → IP} (hal : s.toNat % 8 = 0
     rw [Nat.zero_add, hl0]
     unfold entAt
     ihave ⟨E0, E1, E2, E3, E4⟩ := HE
-    sl_step Hc with E3
+    sl_step Hc
     all_goals try (rw [h14]; done)
     sl_step Hc
     sl_step Hc
     sl_step Hc
     rw [h15, cs_decw (by omega)]
     sl_cases hb
-    · sl_step Hc with Hnn
+    · sl_step Hc
       all_goals try (rw [h10]; bv_omega)
       all_goals try bv_omega
       sl_step Hc
@@ -308,10 +308,10 @@ theorem st_3ec0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
   icases HE with ⟨%hb, ⟨%pc, %pd, %pt, %cp, %hinv, Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt⟩, H1, H2, H3, H4, H5, H6⟩
   unfold Em.len at hkey hlen
   ihave ⟨%w, %hw, Hb, KB⟩ := gbuf_setB pbs[i] (by omega) hinv.1 $$ Bc
-  sl_step Hc with Hpb
+  sl_step Hc
   all_goals try (rw [v2]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [v15]; bv_omega)
   sl_step Hc
   sl_step Hc with Hw
@@ -319,32 +319,32 @@ theorem st_3ec0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
   all_goals try bv_omega
   have hb16 : pbs[i] < 2 ^ 16 := by omega
   rw [cs_sext_ofNat (by omega : pbs[i] < 2 ^ 31)]
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try (rw [v15]; bv_omega)
   sl_step Hc
   sl_step Hc with H6
   all_goals try (rw [v15]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hb
+  sl_step Hc
   all_goals try bv_omega
   ihave Bc := KB $$ Hb
   ihave ⟨%w2, %hw2, Hb, KB⟩ := gbuf_setB (pbs[i] + 1) (by simp; omega) (by simp; omega) $$ Bc
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [v8]; done)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hb
   all_goals try bv_omega
   ihave Bc := KB $$ Hb
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [v8]; done)
-  sl_step Hc with Hn
+  sl_step Hc
   all_goals try (rw [v2]; done)
-  sl_step Hc with H3
+  sl_step Hc
   all_goals try bv_omega
   ihave HB := KW $$ Hw
   have hl16 : e.code.length < 2 ^ 16 := by omega
@@ -427,10 +427,10 @@ theorem st_3cc0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
   icases HE with ⟨%hb, ⟨%pc, %pd, %pt, %cp, %hinv, Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt⟩, H1, H2, H3, H4, H5, H6⟩
   unfold Em.len at hkey hlen
   ihave ⟨%w, %hw, Hb, KB⟩ := gbuf_setB pbs[i] (by omega) hinv.1 $$ Bc
-  sl_step Hc with Hpb
+  sl_step Hc
   all_goals try (rw [v2]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [v15]; bv_omega)
   sl_step Hc
   sl_step Hc with Hw
@@ -438,32 +438,32 @@ theorem st_3cc0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
   all_goals try bv_omega
   have hb16 : pbs[i] < 2 ^ 16 := by omega
   rw [cs_sext_ofNat (by omega : pbs[i] < 2 ^ 31)]
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try (rw [v15]; bv_omega)
   sl_step Hc
   sl_step Hc with H6
   all_goals try (rw [v15]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hb
+  sl_step Hc
   all_goals try bv_omega
   ihave Bc := KB $$ Hb
   ihave ⟨%w2, %hw2, Hb, KB⟩ := gbuf_setB (pbs[i] + 1) (by simp; omega) (by simp; omega) $$ Bc
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [v8]; done)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hb
   all_goals try bv_omega
   ihave Bc := KB $$ Hb
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [v8]; done)
-  sl_step Hc with Hn
+  sl_step Hc
   all_goals try (rw [v2]; done)
-  sl_step Hc with H3
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   ihave HB := KW $$ Hw
@@ -586,16 +586,16 @@ theorem st_3f24 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
   ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
   ihave ⟨%hlk, HA, HF', Hnn, Hns, ⟨%sd, Hsd⟩, #Hnm⟩ := lcAt_eq.1 $$ Hlc
   have hlen := hlk.1
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [h8]; done)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hsd
-  all_goals try bv_omega
-  sl_step Hc with Hnn
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with Hsd
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   rw [cs_sext_ofNat (by omega)]
   ihave Hlc := lcAt_eq.2 $$ [HA HF' Hnn Hns Hsd]
@@ -648,12 +648,12 @@ theorem st_3f14 {v g : Nat → BitVec 64} {e' : Em} {ls : List Loc} {l : Lp} {L'
   unfold plAt
   icases Hbr with ⟨%pb, %cap, %hc, D1, D2, D3, D4⟩
   icases Hco with ⟨%pc, %cap', %hc', E1, E2, E3, E4⟩
-  sl_step Hc with D1
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   iapply free_spec $$ Hc
   sl_simp
-  sl_step Hc with E1
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   iapply free_spec $$ Hc
@@ -700,7 +700,7 @@ theorem st_3ea8 {v g : Nat → BitVec 64} {e6 : Em} {ls : List Loc} {l : Lp} {L'
   icases Hbr with ⟨%pb, %cap, %⟨hc1, hc2⟩, D1, D2, D3, D4⟩
   have hpl : (pl32 l.br).length = l.br.length := by simp [pl32]
   rw [hpl] at hc1 ⊢
-  sl_step Hc with D2
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   rw [cs_sext_ofNat (a := l.br.length) (by omega)]
@@ -721,7 +721,7 @@ theorem st_3ea8 {v g : Nat → BitVec 64} {e6 : Em} {ls : List Loc} {l : Lp} {L'
   · simp only [decide_eq_true_eq] at hz0
     unfold pSt
     icases HP with ⟨HTk, Hfs, HE, Hcs, Hlc⟩
-    sl_step Hc with Hfs
+    sl_step Hc
     all_goals try (rw [h8]; done)
     sl_step Hc
     sl_step Hc
@@ -816,63 +816,63 @@ theorem st_3e1c {v g : Nat → BitVec 64} {e5 : Em} {ls : List Loc} {l : Lp} {L'
     ⟨%d0, %d1, %d2, %d3, %d4, %d5, D0, D1, D2, D3, D4, D5⟩⟩ := cTk_own $$ HT
   ihave ⟨%ha, A0, A1, A2, A3, A4, A5, #AD⟩ := tokAt_eq.1 $$ HA
   ihave ⟨%hb, B0, B1, B2, B3, B4, B5, #BD⟩ := tokAt_eq.1 $$ HB
-  sl_step Hc with A0
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with X0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C8
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A1
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with X16
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C24
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A2
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with C2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A3
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with C3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A4
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with C4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A5
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with C5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B0
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B1
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B2
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B3
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B4
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B5
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_regs u hu
@@ -988,128 +988,128 @@ theorem st_3d18 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
   ihave ⟨%hb, B0, B1, B2, B3, B4, B5, #BD⟩ := tokAt_eq.1 $$ HB
   ihave ⟨⟨%v0, %v1, %v2, %v3, %v4, %v5, V0, V1, V2, V3, V4, V5⟩,
     ⟨%w0, %w1, %w2, %w3, %w4, %w5, W0, W1, W2, W3, W4, W5⟩, H1b⟩ := f13_split (x := x) (by omega) $$ H13
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [h14]; done)
   rw [cs_sext_ofNat (a := e4.len) (by omega)]
-  sl_step Hc with D2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with D3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with D0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with D1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with D4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with D5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hbar
+  sl_step Hc
   all_goals try (rw [h14]; bv_omega)
-  sl_step Hc with X0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with L8
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with W2
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with W3
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with L8
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with V0
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with V1
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with V2
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with V3
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with V4
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with V5
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with W0
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with W1
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with W4
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with W5
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with X0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with X16
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with L24
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with X16
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with P8
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with L24
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A0
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with C0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A1
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with C1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A2
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with C2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A3
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with C3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A4
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with C4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with A5
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with C5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B0
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B1
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B2
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B3
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B4
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with B5
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
-  sl_step Hc with D5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_regs u hu
@@ -1248,7 +1248,7 @@ theorem st_3ca8 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
   icases Hco with ⟨%pb, %cap, %⟨hc1, hc2⟩, D1, D2, D3, D4⟩
   have hpl : (pl32 l.co).length = l.co.length := by simp [pl32]
   rw [hpl] at hc1 ⊢
-  sl_step Hc with D2
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   rw [cs_sext_ofNat (a := l.co.length) (by omega)]
@@ -1261,7 +1261,7 @@ theorem st_3ca8 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
   sl_cases hz0
   · simp only [decide_eq_true_eq, List.length_eq_zero_iff] at hz0
     rw [hz0, List.map_nil, List.nil_append] at hI
-    sl_step Hc with Hfs
+    sl_step Hc
     all_goals try (rw [h8]; done)
     sl_step Hc
     sl_regs w hw
@@ -1277,7 +1277,7 @@ theorem st_3ca8 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
       rw [hpl]; iframe
     · iapply pSt_eq.2; simp only [psRest]; iframe
   · simp only [decide_eq_true_eq] at hz0
-    sl_step Hc with Hfs
+    sl_step Hc
     all_goals try (rw [h8]; done)
     sl_step Hc
     sl_step Hc
@@ -1335,29 +1335,29 @@ theorem st_3bcc {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} (R : SR10 x 
   ihave ⟨%o, %ln, %t1, %t2, HL, HTA, HTB⟩ := cTk_eq.1 $$ HT
   ihave ⟨%hta, C0, C1, C2, C3, C4, C5, -⟩ := tokAt_eq.1 $$ HTA
   ihave ⟨%htb, D0, D1, D2, D3, D4, D5, #DD⟩ := tokAt_eq.1 $$ HTB
-  sl_step Hc with D0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with D1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with D2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with D3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with D4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with D5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -1392,34 +1392,34 @@ theorem st_3bcc {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} (R : SR10 x 
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, #TD⟩ := tokAt_eq.1 $$ HT
   ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
     ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
-  sl_step Hc with T1
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T2
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T3
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T4
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T5
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T0
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   ihave ⟨C2a, C2b⟩ := cs_split8 _ _ $$ C2
-  sl_step Hc with C2b
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   ihave C2 := ptsN_join8 _ _ $$ [C2a C2b]
   · iframe
-  sl_step Hc with D1
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with D0
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with D2
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with D3
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with D4
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with D5
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with Hl
   all_goals try (rw [e3]; rfl)
@@ -1631,7 +1631,7 @@ theorem st_3bbc {v0 v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} (R : SR10
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
   ihave ⟨%k, %l, %off, %hoff, Kk, Kp, Kl, W⟩ := pSt_tk $$ HP
-  sl_step Hc with Kk
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   sl_step Hc
   sl_cases hk
@@ -1641,14 +1641,14 @@ theorem st_3bbc {v0 v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} (R : SR10
   sl_step Hc
   sl_step Hc
   sl_cases hb
-  · sl_step Hc with Kl
+  · sl_step Hc
     all_goals try (rw [h8]; try bv_omega)
     sl_step Hc
     sl_cases hl
     · sl_regs z hz
       ihave HP := W $$ Kk Kp Kl
       iapply st_3bcc' hE hn (v := z) R (by rw [← hz]; eclobu hc) $$ HC HΦ Hb Hlo TW HW HV HP K
-    sl_step Hc with Kp
+    sl_step Hc
     all_goals try (rw [h8]; try bv_omega)
     all_goals try bv_omega
     ihave ⟨%h0b, HS⟩ := (show cstrQ src .discard rwPerm bs ⊢
@@ -1722,12 +1722,12 @@ theorem st_3bac {e3 : Em} {ls : List Loc} {cj : Option Nat} {tg os : Nat} {lns :
     iapply IH $$ %w %g' %(hIH w g' hc hg) [Hlo Sv HW HG HV HN HTl HX K] H1 P8 TW HA HB H6 H13 HP HLp
     iframe
   ihave ⟨%k, %l, %off, %hoff, Kk, Kp, Kl, W⟩ := pSt_tk $$ HP
-  sl_step Hc with Kk
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   sl_step Hc
   sl_step Hc
   sl_cases hb
-  · sl_step Hc with Kl
+  · sl_step Hc
     all_goals try (rw [h8]; try bv_omega)
     sl_step Hc
     sl_cases hl
@@ -1739,7 +1739,7 @@ theorem st_3bac {e3 : Em} {ls : List Loc} {cj : Option Nat} {tg os : Nat} {lns :
       iintro %w %g' %⟨hc, hg⟩ Hlo TW HW HV HP
       iapply IH $$ %w %g' %(hIH w g' hc hg) [Hlo Sv HW HG HV HN HTl HX K] H1 P8 TW HA HB H6 H13 HP HLp
       iframe
-    sl_step Hc with Kp
+    sl_step Hc
     all_goals try (rw [h8]; try bv_omega)
     all_goals try bv_omega
     ihave ⟨%h0b, HSb⟩ := (show cstrQ src .discard rwPerm bs ⊢
@@ -1961,11 +1961,11 @@ theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
   all_goals try (rw [Rw.2.2]; done)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   rw [cs_sext_ofNat (a := e2.len) (by omega)]
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hbar
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   rw [ext32_ofNat]
@@ -2295,13 +2295,13 @@ theorem st_3a84 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (hF : FK
     ⟨%a21, Q21⟩⟩ := f39_split (x := x) (by omega) $$ H46
   ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
   ihave ⟨%hlk, HA, HF', Hnn, Hns, ⟨%sd, Hsd⟩, #Hnm⟩ := lcAt_eq.1 $$ Hlc
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [h8]; done)
   sl_step Hc
   sl_step Hc with Q21
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hsd
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc with Q22
   all_goals try (rw [h2]; bv_omega)
@@ -2319,7 +2319,7 @@ theorem st_3a84 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (hF : FK
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hsd
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   rw [hR 21 (by decide), hR 22 (by decide), hR 23 (by decide), hR 24 (by decide),

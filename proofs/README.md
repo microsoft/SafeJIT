@@ -242,7 +242,8 @@ before it is used.
      JIT code. `sl_step`, `sl_cases`, `sl_regs` and `sl_simp` execute straight-line code.
    - Stack layout is read off the code rather than typed into the proofs:
      - `sl_step Hc` (without `with H`) finds the points-to a load or store accesses by
-       its address, splitting it out of a `slots` block if needed;
+       its address, splitting it out of a `slots` block if needed (explicit `with H`
+       hints were stripped wherever this search finds the same hypothesis);
      - `sl_steps Hc` runs up to the next branch, jump or `ecall` (e.g. a whole
        prologue/epilogue, however the compiler scheduled it);
      - `sl_slots H : slots a k` gathers the words and blocks covering a frame back up;

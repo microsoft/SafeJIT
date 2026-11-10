@@ -142,7 +142,7 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
   simp only [slots]
   icases Hs with ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, -⟩
   sl_step Hc; sl_step Hc; sl_step Hc
-  sl_step Hc with H4; sl_step Hc with H3; sl_step Hc with H2; sl_step Hc with H5
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   generalize x 10 + 15#64 &&& 18446744073709551600#64 = r at *
   have h16 : r.toNat % 16 = 0 := by have h := congrArg BitVec.toNat hr.2.2; simpa using h
@@ -166,7 +166,7 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
     · sl_step Hc; sl_step Hc
       rw [if_pos (by decide)]
       sl_step Hc
-      sl_step Hc with H5; sl_step Hc with H4; sl_step Hc with H3; sl_step Hc with H2
+      sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
       sl_step Hc; sl_step Hc
       iapply K $$ %_ [] [] HA [H0 H1 H2 H3 H4 H5] Hos He
       · ipureintro; unfold callerSaved; clobbers
@@ -184,7 +184,7 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
     · subst hv0
       rw [if_neg (by simp)]
       sl_step Hc
-      sl_step Hc with H5; sl_step Hc with H4; sl_step Hc with H3; sl_step Hc with H2
+      sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
       sl_step Hc; sl_step Hc
       iapply K $$ %_ [] [] HA [H0 H1 H2 H3 H4 H5] Hos He
       · ipureintro; unfold callerSaved; clobbers
@@ -195,8 +195,8 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
     rw [ofProt_rw]
     ihave Hm := carve v (x 10).toNat r.toNat _ hn (by bv_omega) $$ Hm
     icases Hm with ⟨Hh, H8, Hb, -⟩
-    sl_step Hc with Hh
-    sl_step Hc with H5; sl_step Hc with H4; sl_step Hc with H3; sl_step Hc with H2
+    sl_step Hc
+    sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
     sl_step Hc; sl_step Hc; sl_step Hc
     iapply K $$ %_ [] [Hh H8 Hb] HA [H0 H1 H2 H3 H4 H5] Hos He
     · ipureintro; unfold callerSaved; clobbers
@@ -209,7 +209,7 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
   rw [if_neg hbig]
   ihave HA := allocInv_open $$ HA
   icases HA with ⟨%c, %e, Hcur, Hend, %hce, Har⟩
-  sl_step Hc with H1; sl_step Hc with H0
+  sl_step Hc; sl_step Hc
   sl_step Hc with Hcur; sl_step Hc with Hend
   sl_step Hc; sl_step Hc; sl_step Hc
   by_cases hfit : e - c < r + 16#64
@@ -226,9 +226,9 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
     rcases hv with ⟨rfl, rfl⟩ | ⟨hok, hL⟩
     · sl_step Hc; sl_step Hc
       rw [if_pos (by decide)]
-      sl_step Hc with H1; sl_step Hc with H0
       sl_step Hc; sl_step Hc
-      sl_step Hc with H5; sl_step Hc with H4; sl_step Hc with H3; sl_step Hc with H2
+      sl_step Hc; sl_step Hc
+      sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
       sl_step Hc; sl_step Hc
       iapply K $$ %_ [] [] [Hcur Hend Har] [H0 H1 H2 H3 H4 H5] Hos He
       · ipureintro; unfold callerSaved; clobbers
@@ -247,9 +247,9 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
     by_cases hv0 : v = 0
     · subst hv0
       rw [if_pos rfl]
-      sl_step Hc with H1; sl_step Hc with H0
       sl_step Hc; sl_step Hc
-      sl_step Hc with H5; sl_step Hc with H4; sl_step Hc with H3; sl_step Hc with H2
+      sl_step Hc; sl_step Hc
+      sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
       sl_step Hc; sl_step Hc
       iapply K $$ %_ [] [] [Hcur Hend Har] [H0 H1 H2 H3 H4 H5] Hos He
       · ipureintro; unfold callerSaved; clobbers
@@ -264,8 +264,8 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
     icases Hm with ⟨Hh, H8, Hb, Hm⟩
     sl_step Hc; sl_step Hc with Hend; sl_step Hc
     sl_step Hc; sl_step Hc with Hcur; sl_step Hc with H0; sl_step Hc with H1
-    sl_step Hc with Hh
-    sl_step Hc with H5; sl_step Hc with H4; sl_step Hc with H3; sl_step Hc with H2
+    sl_step Hc
+    sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
     sl_step Hc; sl_step Hc; sl_step Hc
     iapply K $$ %_ [] [Hh H8 Hb] [Hcur Hend Hm] [H0 H1 H2 H3 H4 H5] Hos He
     · ipureintro; unfold callerSaved; clobbers
@@ -285,8 +285,8 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
   ihave Har := carve c (x 10).toNat r.toNat _ hn hL $$ Har
   icases Har with ⟨Hh, H8, Hb, Har⟩
   sl_step Hc; sl_step Hc with Hcur; sl_step Hc with H0; sl_step Hc with H1
-  sl_step Hc with Hh
-  sl_step Hc with H5; sl_step Hc with H4; sl_step Hc with H3; sl_step Hc with H2
+  sl_step Hc
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_step Hc; sl_step Hc; sl_step Hc
   iapply K $$ %_ [] [Hh H8 Hb] [Hcur Hend Har] [H0 H1 H2 H3 H4 H5] Hos He
   · ipureintro; unfold callerSaved; clobbers

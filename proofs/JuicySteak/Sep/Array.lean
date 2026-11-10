@@ -43,7 +43,7 @@ theorem fill_loop (f : Nat → BitVec 64) (Φ : Byte → IP) :
   | 1, x, _, hlen, hx0, hal, h13, h14 => by
     iintro #Hc Hb K
     ihave ⟨H0, Hb⟩ := zeros_succ8 0 $$ Hb
-    sl_step Hc with H0
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     rw [h14]
@@ -57,7 +57,7 @@ theorem fill_loop (f : Nat → BitVec 64) (Φ : Byte → IP) :
   | k + 2, x, _, hlen, hx0, hal, h13, h14 => by
     iintro #Hc Hb K
     ihave ⟨H0, Hb⟩ := zeros_succ8 (k + 1) $$ Hb
-    sl_step Hc with H0
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     rw [h14]
@@ -155,10 +155,10 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hf
   ihave ⟨Hs, H6⟩ := (slots_split (a := x 2 - 160) (b := x 2 - 80) 10 6 (by bv_omega)).1 $$ Hs
   sl_step Hc
-  sl_step Hc with H0
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   iapply malloc_spec _ f os (by sl_simp; try exact hx0) (by sl_simp; try exact hgp)
     (by sl_simp; bv_omega) $$ Hc Hos He HA [H6]
@@ -173,8 +173,8 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   sl_simp
   sl_step Hc
   sl_cases hz
-  · sl_step Hc with H2
-    sl_step Hc with H1
+  · sl_step Hc
+    sl_step Hc
     sl_step Hc
     ihave Hs := (slots_split (a := x 2 - 160) (b := x 2 - 80) 10 6 (by bv_omega)).2 $$ [Hs H6]
     · iframe Hs; iapply slots_mv (by bv_omega) $$ H6
@@ -186,16 +186,16 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   ihave Hm := mblock_eq.1 $$ Hm
   icases Hm with ⟨%hmb, -, -, Hm⟩
   ihave ⟨Ht, Hl, Hcap, Hpad, Hdp⟩ := arr_blk $$ Hm
-  sl_step Hc with H1
   sl_step Hc
-  sl_step Hc with Ht
-  sl_step Hc with Hl
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_cases hn
   · sl_step Hc
     sl_step Hc
-    sl_step Hc with Hcap
+    sl_step Hc
     sl_step Hc
     iapply malloc_spec _ f os (by sl_simp; try exact h0) (by sl_simp; try exact h3)
       (by sl_simp; rw [h2]; bv_omega) $$ Hc Hos He HA [H6]
@@ -212,12 +212,12 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     sl_cases hy
     · icases Hm2 with (%hm | Hm2)
       · exact absurd hm hy
-      sl_step Hc with H3
-      ihave Hdp := ptsN_mv (b := y 9 + 16#64) (by rw [g9]) $$ Hdp
-      sl_step Hc with Hdp
-      sl_step Hc with H0
       sl_step Hc
-      sl_step Hc with H1
+      ihave Hdp := ptsN_mv (b := y 9 + 16#64) (by rw [g9]) $$ Hdp
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
       sl_step Hc
       sl_step Hc
       sl_regs z hz'
@@ -253,17 +253,17 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
         iframe Hs H0 H1 H2 H3
         iapply slots_mv (by rw [h2]; bv_omega) $$ H6
       · unfold rtWorld; iexists os; iframe
-    sl_step Hc with H2
+    sl_step Hc
     ihave Hs := (slots_split (a := x 2 - 160) (b := x 2 - 80) 10 6 (by bv_omega)).2 $$ [Hs H6]
     · iframe Hs; iapply slots_mv (by rw [h2]; bv_omega) $$ H6
     iapply oom_exit (Φ := Φ) _ (by sl_simp; try exact g0) (by sl_simp; try exact g3)
       (by sl_simp; rw [g2]; bv_omega) hpm (.inr (.inr (.inr (.inl rfl)))) $$ Hc HR [Hs] Hos HS HΦ
     sl_simp; iapply slots_mv (by rw [g2]; bv_omega) $$ Hs
   sl_step Hc
-  sl_step Hc with H2
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hcap
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   rw [h18, shl32_shr29 _ hlen]
   iapply malloc_spec _ f os (by sl_simp; try exact h0) (by sl_simp; try exact h3)
@@ -293,7 +293,7 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   sl_step Hc
   sl_step Hc
   ihave Hdp := ptsN_mv (b := y 9 + 16#64) (by rw [g9]) $$ Hdp
-  sl_step Hc with Hdp
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   have hn0 : 0 < (x 10).toNat := by
@@ -307,11 +307,11 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   simp (disch := decide) only [updX_same, updX_ne] at L
   iapply L $$ Hc Hm2
   iintro Hm2
-  sl_step Hc with H2
-  sl_step Hc with H3
-  sl_step Hc with H0
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz'
@@ -380,12 +380,12 @@ theorem rt_new_array_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : 
   ihave ⟨⟨%w2, H2⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hf
   sl_step Hc
-  sl_step Hc with H0
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply array_new_spec (pm := pm) (by sl_simp; try exact hx0) (by sl_simp; try exact hgp)
@@ -406,7 +406,7 @@ theorem rt_new_array_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : 
   ihave ⟨Hm, Hr⟩ := (bytesQ_append _ _ _).1 $$ Hm
   simp only [BitVec.reduceAnd]
   sl_step Hc
-  sl_step Hc with Hdp
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -427,11 +427,11 @@ theorem rt_new_array_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : 
   sl_simp
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H3
   sl_step Hc
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz

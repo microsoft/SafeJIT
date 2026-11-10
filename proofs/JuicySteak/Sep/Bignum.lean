@@ -140,14 +140,14 @@ theorem bn_set_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
   sl_step Hc
   sl_step Hc
   sl_cases hb
-  · sl_step Hc with HN
+  · sl_step Hc
     sl_step Hc
     sl_regs z hz
     iapply K $$ %z [] [HD HN]
     · ipureintro; subst hz; unfold callerSaved; clobbers
     bn_close
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   iapply K $$ %z [] [HD HN]
@@ -182,7 +182,7 @@ theorem muladd_trim :
   iintro K %j %y %⟨hy, h10, h15, h16, hj⟩ HD HN
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc j hj $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc
   rw [h16, decw_le128 (by omega)]
@@ -190,7 +190,7 @@ theorem muladd_trim :
   sl_step Hc
   sl_cases hz
   · ihave ⟨%k, %hk, HN⟩ := HN
-    sl_step Hc with HN
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_cases hj0
@@ -251,9 +251,9 @@ theorem muladd_mul :
   iintro K %i %nn %y %⟨hy, h10, h14, h17, h13, h16, hi, hnn⟩ HD HN
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc i (by omega) $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   sl_step Hc; sl_step Hc; sl_step Hc
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc
   sl_step Hc
@@ -289,7 +289,7 @@ theorem muladd_mul :
     rw [incw_le128 (by omega)]
     sl_step Hc
     ihave ⟨%k, %hk, HN⟩ := HN
-    sl_step Hc with HN
+    sl_step Hc
     ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (i + 1) hn1 $$ HD
     sl_step Hc with H0
     ihave HD := HW $$ %_ H0
@@ -315,7 +315,7 @@ set_option maxHeartbeats 4000000 in
 theorem bn_muladd_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
     ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_muladd#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
-  sl_step Hc with HN
+  sl_step Hc
   rw [sext32_le128 hk]
   sl_step Hc; sl_step Hc; sl_step Hc
   sl_cases hz
@@ -330,7 +330,7 @@ theorem bn_muladd_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 =
       · ipureintro; subst hz; unfold callerSaved; clobbers
       bn_close
     sl_step Hc; sl_step Hc; sl_step Hc
-    sl_step Hc with HN
+    sl_step Hc
     ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc 0 (by omega) $$ HD
     sl_step Hc with H0
     case haa => simp
@@ -392,13 +392,13 @@ theorem mp_tail :
       WP (AExpr.run ⟨&__bn_mulpow+0x94#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %⟨hy, h2, h19⟩ ⟨H0, H1, H2, H3, H4, H5⟩ HB
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
-  sl_step Hc with H4
-  sl_step Hc with H5
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H0
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc; sl_step Hc; sl_step Hc
   rw [h19]
   sl_regs z hz
@@ -469,12 +469,12 @@ theorem mp_loop :
     ipureintro; exact hx'.trans (by unfold callerSaved; clobbers)
   obtain ⟨hyc, h2, h19⟩ := hx'
   icases HF with ⟨H0, H1, H2, H3, H4, H5⟩
-  sl_step Hc with H5
-  sl_step Hc with H4
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 3 sl_step Hc
   iapply K $$ %_ [] [H0 H1 H2 H3 H4 H5] HB
   · ipureintro; restore_clob hyc
@@ -490,12 +490,12 @@ theorem bn_mulpow_spec :
   simp only [slots]
   icases Hs with ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, -⟩
   sl_step Hc
-  sl_step Hc with H4
-  sl_step Hc with H1
-  sl_step Hc with H0
-  sl_step Hc with H5
-  sl_step Hc with H3
-  sl_step Hc with H2
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 5 sl_step Hc
   sl_cases h5
   · iterate 4 sl_step Hc
@@ -597,7 +597,7 @@ theorem shl_fin :
       WP (AExpr.run ⟨&__bn_shl+0xa8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %L %T %y %⟨hy, h10, -, -, h31, -, hT⟩ HD ⟨%k, %hk, HN⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
-  sl_step Hc with HN
+  sl_step Hc
   sl_step Hc; sl_step Hc
   rw [hy 1 (by decide), h31]
   sl_regs z hz
@@ -620,7 +620,7 @@ theorem shl_zero :
   have hy0 : y 0 = 0 := (hr.1 0 (by decide)).trans hx0
   have hL := hr.2.2.2.2.2.1
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc j (by omega) $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc; sl_step Hc
   sl_cases hne
@@ -665,7 +665,7 @@ theorem shl_adf8 :
   have hy0 : y 0 = 0 := (hr.1 0 (by decide)).trans hx0
   have h10 := hr.2.1
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc i (by omega) $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (i + L) (by omega) $$ HD
@@ -851,7 +851,7 @@ set_option maxHeartbeats 4000000 in
 theorem bn_shl_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
     ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_shl#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
-  sl_step Hc with HN
+  sl_step Hc
   rw [sext32_le128 hk]
   sl_step Hc
   sl_cases hn0
@@ -874,7 +874,7 @@ theorem bn_shl_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
     icases HD with ⟨%ds, %hl, HD⟩
     ihave HD := limbs_pack hl $$ HD
     ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (k.toNat - 1) (by omega) $$ HD
-    sl_step Hc with H0
+    sl_step Hc
     ihave HD := HW $$ %_ H0
     iterate 4 sl_step Hc
     sl_cases hc0
@@ -912,7 +912,7 @@ theorem bn_shl_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
     rw [ofNat_shl2]
     sl_step Hc
     ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (k.toNat + (x 11).toNat / 32) (by omega) $$ HD
-    sl_step Hc with H0
+    sl_step Hc
     ihave HD := HW $$ %_ H0
     sl_step Hc
     rw [incw_le128 (by omega)]
@@ -945,14 +945,14 @@ theorem ds_trim :
   iintro K %j %y %⟨hy, h10, h14, h16, hj⟩ HD HN
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc j hj $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc
   rw [h16, sextw_ofNat (by omega)]
   sl_step Hc; sl_step Hc
   sl_cases hz
   · ihave ⟨%k, %hk, HN⟩ := HN
-    sl_step Hc with HN
+    sl_step Hc
     rw [h16]
     sl_step Hc
     sl_cases hj0
@@ -1029,7 +1029,7 @@ set_option maxHeartbeats 4000000 in
 theorem bn_divsmall_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
     ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_divsmall#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
-  sl_step Hc with HN
+  sl_step Hc
   rw [sext32_le128 hk]
   sl_step Hc
   sl_cases hz
@@ -1088,10 +1088,10 @@ theorem cmp_loop :
   sl_step Hc; sl_step Hc
   rw [h10, h11, h15]
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (a := x 10) i hi $$ HDa
-  sl_step Hc with H0
+  sl_step Hc
   ihave HDa := HW $$ %_ H0
   ihave ⟨⟨%w', H0⟩, HW⟩ := limbs_acc (a := x 11) i hi $$ HDb
-  sl_step Hc with H0
+  sl_step Hc
   ihave HDb := HW $$ %_ H0
   sl_step Hc; sl_step Hc
   sl_cases heq
@@ -1152,8 +1152,8 @@ theorem bn_cmp_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
     ⊢ textCode -∗ bnAt (x 10) -∗ bnAt (x 11) -∗ bn2K x f (x 10) (x 11) Φ -∗
       WP (AExpr.run ⟨&__bn_cmp#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HDa, ⟨%ka, %hka, HNa⟩⟩ ⟨%hb, HDb, ⟨%kb, %hkb, HNb⟩⟩ K
-  sl_step Hc with HNa
-  sl_step Hc with HNb
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_cases heq
   · sl_step Hc
@@ -1241,7 +1241,7 @@ set_option maxHeartbeats 4000000 in
 theorem bn_bitlen_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
     ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_bitlen#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
-  sl_step Hc with HN
+  sl_step Hc
   rw [sext32_le128 hk]
   sl_step Hc
   sl_cases hz
@@ -1260,7 +1260,7 @@ theorem bn_bitlen_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 =
   sl_step Hc; sl_step Hc; sl_step Hc
   rw [ofNat_shl2]
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (k.toNat - 1) (by omega) $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc; sl_step Hc
   sl_cases hw
@@ -1315,7 +1315,7 @@ theorem shr_af04 :
   sl_step Hc; sl_step Hc
   rw [h15]
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc m (by omega) $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc
   sl_cases hne
@@ -1346,7 +1346,7 @@ theorem shr_af04 :
     isplitl [HD]; · iexact HD
     iexact HN
   ihave ⟨%k, %hk, HN⟩ := HN
-  sl_step Hc with HN
+  sl_step Hc
   sl_step Hc
   rw [hy 1 (by decide)]
   sl_regs z hz
@@ -1368,16 +1368,16 @@ theorem shr_inner :
   have ⟨hy, h10, h11, hn⟩ := hr
   have e4 : x 10 + BitVec.ofNat 64 (4 * m) + 4#64 = x 10 + BitVec.ofNat 64 (4 * (m + 1)) := by bv_omega
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (m + 1) (by omega) $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   iterate 4 sl_step Hc
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc m (by omega) $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc
   rw [h14, incw_le128 (by omega)]
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (m + 1) (by omega) $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc
   rw [h11, slt_ofNat (by omega) (by omega : n ≤ 1000)]
@@ -1405,7 +1405,7 @@ theorem shr_loop : ⊢ textCode -∗ shrLp x f Φ := by
   sl_step Hc
   rw [h14, incw_le128 (by omega)]
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc j (by omega) $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc
   rw [h11, slt_ofNat (by omega) (by omega : n ≤ 1000)]
@@ -1429,7 +1429,7 @@ set_option maxHeartbeats 4000000 in
 theorem bn_shr1_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
     ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_shr1#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
-  sl_step Hc with HN
+  sl_step Hc
   rw [sext32_le128 hk]
   sl_step Hc; sl_step Hc; sl_step Hc
   rw [slt0_ofNat hk]
@@ -1466,14 +1466,14 @@ theorem sub_trim :
   iintro K %j %y %⟨hy, h10, h15, h14, hj⟩ HD HN HB
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc j hj $$ HD
-  sl_step Hc with H0
+  sl_step Hc
   ihave HD := HW $$ %_ H0
   sl_step Hc
   rw [h14, decw_le128 (by omega)]
   sl_step Hc; sl_step Hc
   sl_cases hz
   · ihave ⟨%k, %hk, HN⟩ := HN
-    sl_step Hc with HN
+    sl_step Hc
     sl_step Hc; sl_step Hc
     sl_cases hj0
     · sl_step Hc
@@ -1520,17 +1520,17 @@ theorem sub_loop :
   sl_cases hge
   case' neg =>
     ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (a := x 11) i (by omega) $$ HDb
-    sl_step Hc with H0
+    sl_step Hc
     ihave HDb := HW $$ %_ H0
   all_goals
     ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (a := x 10) i (by omega) $$ HDa
-    sl_step Hc with H0
+    sl_step Hc
     ihave HDa := HW $$ %_ H0
     sl_step Hc; sl_step Hc
     rw [h12, incw_le128 (by omega)]
     iterate 3 sl_step Hc
     ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_acc (a := x 10) i (by omega) $$ HDa
-    sl_step Hc with H0
+    sl_step Hc
     ihave HDa := HW $$ %_ H0
     sl_step Hc; sl_step Hc; sl_step Hc
     rw [h14]
@@ -1567,7 +1567,7 @@ theorem bn_sub_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
     ⊢ textCode -∗ bnAt (x 10) -∗ bnAt (x 11) -∗ bn2K x f (x 10) (x 11) Φ -∗
       WP (AExpr.run ⟨&__bn_sub#64, x, f⟩) {{ Φ }} := by
   iintro #Hc ⟨%ha, HDa, ⟨%ka, %hka, HNa⟩⟩ ⟨%hb, HDb, ⟨%kb, %hkb, HNb⟩⟩ K
-  sl_step Hc with HNa
+  sl_step Hc
   rw [sext32_le128 hka]
   sl_step Hc
   rw [slt0_ofNat hka]
@@ -1583,7 +1583,7 @@ theorem bn_sub_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
       isplitl [HDb]; · iexact HDb
       iapply cnt_pack hkb $$ HNb
   simp at hz
-  sl_step Hc with HNb
+  sl_step Hc
   iterate 3 sl_step Hc
   iapply (sub_loop x f Φ hx0 ha hb) $$ Hc K %ka.toNat %0 %_ [] HDa [HNa] HDb [HNb]
   · ipureintro

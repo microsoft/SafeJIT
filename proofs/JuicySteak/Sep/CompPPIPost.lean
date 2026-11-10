@@ -324,7 +324,7 @@ theorem pi_2184 {v g : Nat → BitVec 64}
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]
   · iframe
@@ -578,7 +578,7 @@ theorem pi_21a8 {v g : Nat → BitVec 64}
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try (rw [x8]; try bv_omega)
   ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]
   · iframe

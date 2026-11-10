@@ -124,24 +124,24 @@ theorem snprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r =
   rw [show x 2 - 128 + 8 + 8 = x 2 - 112 from by bv_omega]
   rw [show x 2 - 128 + 8 = x 2 - 120 from by bv_omega]
   sl_step Hc
-  sl_step Hc with H8
-  sl_step Hc with H7
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H13
-  sl_step Hc with H9
-  sl_step Hc with H11
-  sl_step Hc with H12
-  sl_step Hc with H14
-  sl_step Hc with H15
-  sl_step Hc with H1
-  sl_step Hc with H2
-  sl_step Hc with H3
-  sl_step Hc with H4
-  sl_step Hc with H5
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have e2 : y 2 = x 2 - 128 := by rw [← hy]; sl_simp; bv_omega
@@ -231,9 +231,9 @@ theorem snprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r =
     case' pos => sl_step Hc; sl_step Hc
     case' neg => sl_step Hc
     all_goals
-      sl_step Hc with H9
-      sl_step Hc with H8
-      sl_step Hc with H7
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
       sl_step Hc
       sl_step Hc
       simp only [snK]
@@ -320,24 +320,24 @@ theorem sprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = 
   rw [show x 2 - 128 + 8 = x 2 - 120 from by bv_omega]
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H8
-  sl_step Hc with H7
-  sl_step Hc
-  sl_step Hc with H10
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H13
-  sl_step Hc with H9
-  sl_step Hc with H11
-  sl_step Hc with H12
-  sl_step Hc with H14
-  sl_step Hc with H15
-  sl_step Hc with H1
-  sl_step Hc with H2
-  sl_step Hc with H3
-  sl_step Hc with H4
-  sl_step Hc with H5
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have e2 : y 2 = x 2 - 128 := by rw [← hy]; sl_simp; bv_omega
@@ -403,7 +403,7 @@ theorem sprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = 
   have e9' : x' 9 = 18446744073709551615#64 := (hcl 9 (by decide)).trans (by rw [← hy]; sl_simp)
   have hx0' : x' 0 = 0 := (hx' 0 (by decide)).trans hx0
   simp only [List.nil_append] at hws hpre ⊢
-  sl_step Hc with Hlen
+  sl_step Hc
   have hwsl : ws.length = m := by rw [hws]; simp; omega
   rw [show min m ws0.length = ws.length from by omega]
   ihave HW := (bytesQ_append ws _ (x 10)).2 $$ [$Hws $HWb]
@@ -427,9 +427,9 @@ theorem sprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = 
   sl_cases hc2
   case' pos => sl_step Hc; sl_step Hc
   all_goals
-    sl_step Hc with H9
-    sl_step Hc with H8
-    sl_step Hc with H7
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     simp only [spK]

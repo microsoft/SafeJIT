@@ -157,7 +157,7 @@ theorem patch_bin {x f : Nat → BitVec 64} {Φ : Byte → IP} {ws : List W} {fb
   rw [hg]
   ihave ⟨%b, %hb, Hbp, Hw, Hk⟩ := jBuf_open (x 10) ws at_ hat $$ HJ
   unfold jFailed
-  sl_step Hc with Hbp
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -224,7 +224,7 @@ theorem patch_bin {x f : Nat → BitVec 64} {Φ : Byte → IP} {ws : List W} {fb
       · rw [hok]; simp; iexact HF
     · have hr' : ¬_ := fun h => hr ((b_rng _ hpb).2 h)
       sl_step Hc
-      sl_step Hc with HF
+      sl_step Hc
       all_goals try bv_omega
       sl_step Hc
       sl_step Hc
@@ -275,7 +275,7 @@ theorem patch_bin {x f : Nat → BitVec 64} {Φ : Byte → IP} {ws : List W} {fb
     sl_cases hr
     · have hr' : ¬_ := fun h => hr ((j_rng _ hpb).2 h)
       sl_step Hc
-      sl_step Hc with HF
+      sl_step Hc
       all_goals try bv_omega
       sl_step Hc
       sl_step Hc

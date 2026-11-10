@@ -77,7 +77,7 @@ theorem op_newarr {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
   sl_step Hc with Hb1
   try any_goals bv_omega
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
-  sl_step Hc with H0
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   have hzA : Clobbers y z (1 :: callerSaved) := by subst hz; eclobu (fun _ _ => rfl)
@@ -107,7 +107,7 @@ theorem op_newarr {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
     (show RS x y fi p a pc (ls.length + (s.length + es.length)) from
       ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩).clob hx1
   have k8 : x1 8 = BitVec.ofNat 64 (fi.fc.byte pc) := (hx1 8 (by decide)).trans h8
-  sl_step Hc with H0
+  sl_step Hc
   ihave Hl := slots_mv (b := x 2 - 160 - BitVec.ofNat 64 (8 * 24)) (by rw [hz2]; try rfl) $$ Hl
   ihave Hfr := Hfc $$ H0 Hl HW HJ
   rw [hz10]
@@ -122,7 +122,7 @@ theorem op_newarr {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
   ihave ⟨⟨%w, Hw⟩, Hsl⟩ := slots_succ.1 $$ Hsl
   sl_step Hc
   try any_goals exact hy10
-  sl_step Hc with Hw
+  sl_step Hc
   try any_goals exact hy10
   ihave Hv := vstk_push (a := a) (vs := ls ++ s) (b := a + BitVec.ofNat 64 (8 * (ls.length + s.length)))
     (by simp) $$ [Hv Hw]

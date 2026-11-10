@@ -652,7 +652,7 @@ theorem pcm_loop {f : Nat → BitVec 64} {Φ : Byte → IP} (p : Addr) (e : Nat)
     intro j y P hj hP h15 h14 h26
     iintro #Hc HB K
     ihave ⟨Hw, HB⟩ := code_upd0 _ p j (by simp; omega) $$ HB
-    sl_step Hc with Hw
+    sl_step Hc
     all_goals try (rw [h15]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -667,7 +667,7 @@ theorem pcm_loop {f : Nat → BitVec 64} {Φ : Byte → IP} (p : Addr) (e : Nat)
     intro j y P hj hP h15 h14 h26
     iintro #Hc HB K
     ihave ⟨Hw, HB⟩ := code_upd0 _ p j (by simp; omega) $$ HB
-    sl_step Hc with Hw
+    sl_step Hc
     all_goals try (rw [h15]; bv_omega)
     sl_step Hc
     sl_step Hc

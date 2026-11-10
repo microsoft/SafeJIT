@@ -652,17 +652,17 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   ihave ⟨⟨%w6, S6⟩, H8⟩ := slots_succ.1 $$ H8
   ihave ⟨⟨%w7, S7⟩, -⟩ := slots_succ.1 $$ H8
   sl_step Hc
-  sl_step Hc with S7
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S6
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc

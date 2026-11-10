@@ -110,14 +110,14 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with S3
-  all_goals try bv_omega
-  sl_step Hc with S2
-  all_goals try bv_omega
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with Hfs
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_regs y hy
@@ -192,43 +192,43 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     ⟨%t88, P88⟩, ⟨%t92, P92⟩, ⟨%t96, P96⟩, P104, ⟨%t112, P112⟩⟩
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hfn
-  all_goals try (rw [v9]; bv_omega)
-  sl_step Hc with Hpc
-  all_goals try (rw [v9]; bv_omega)
-  sl_step Hc with H64
-  all_goals try (rw [v9]; bv_omega)
-  sl_step Hc with H72
-  all_goals try (rw [v9]; bv_omega)
-  sl_step Hc with Hns
-  all_goals try (rw [v9]; bv_omega)
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [v9]; bv_omega)
   sl_step Hc
-  sl_step Hc with P0
-  all_goals try bv_omega
-  sl_step Hc with P32
-  all_goals try bv_omega
-  sl_step Hc with P48
-  all_goals try bv_omega
-  sl_step Hc with P40
-  all_goals try bv_omega
-  sl_step Hc with P56
-  all_goals try bv_omega
-  sl_step Hc with P20
-  all_goals try bv_omega
-  sl_step Hc with Hpd
-  all_goals try (rw [v9]; bv_omega)
-  sl_step Hc with Hptr
-  all_goals try (rw [v9]; bv_omega)
-  sl_step Hc with P64
-  all_goals try bv_omega
-  sl_step Hc with P72
-  all_goals try bv_omega
-  sl_step Hc with Hmx
   all_goals try (rw [v9]; bv_omega)
   sl_step Hc
-  sl_step Hc with P24
+  all_goals try (rw [v9]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [v9]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [v9]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [v9]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try (rw [v9]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [v9]; bv_omega)
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try (rw [v9]; bv_omega)
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_regs w hw
@@ -258,9 +258,9 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   have a0 : x1 0 = 0 := by rw [hc1 0 (by decide)]; rw [← hw]; sl_simp <;> first | rfl | exact v0
   unfold mblock
   icases Hm with ⟨%hmb, -, -, HB⟩
-  sl_step Hc with P40
+  sl_step Hc
   all_goals try (rw [a8]; bv_omega)
-  sl_step Hc with P80
+  sl_step Hc
   all_goals try (rw [a8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -280,12 +280,12 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   have b0 : r1 0 = 0 := by rw [hr1 0 (by decide)]; rw [← hr]; sl_simp <;> first | rfl | exact a0
   rw [b0, if_neg (show ¬¬(0#64 = 0) by decide)]
   have b2 : r1 2 = x 2 - 32 := by rw [hr1 2 (by decide)]; rw [← hr]; sl_simp; exact a2
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try (rw [b2]; bv_omega)
   sl_step Hc
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try (rw [b2]; bv_omega)
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try (rw [b2]; bv_omega)
   sl_step Hc
   sl_step Hc

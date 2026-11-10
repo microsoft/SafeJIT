@@ -65,7 +65,7 @@ theorem ap_tail {x y f : Nat → BitVec 64} {ps : List (BitVec 32)} {p : Addr} {
   iintro #Hc K Hs HW S18 S9 S8 S1 HV HN HC HB
   ihave ⟨%w, %⟨ha, hp16⟩, Hw, KB⟩ := gbuf_push 4 (by rw [intsBytes_length]; omega) (by omega) $$ HB
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [h8, h11]; bv_omega)
   sl_step Hc with S1
   all_goals try (rw [h2]; bv_omega)
@@ -131,7 +131,7 @@ theorem ap_grow {x y f : Nat → BitVec 64} {pm : Perm} {ps : List (BitVec 32)} 
       WP (AExpr.run ⟨&add_patch+0x68#64, y, f⟩) {{ Φ }} := by
   iintro #HR #HΦ K Hs HW S18 S9 S8 S1 HV HN HC HB
   ihave #Hc := rtCtx_code $$ HR
-  sl_step Hc with HC
+  sl_step Hc
   all_goals try (rw [hy12, h12]; bv_omega)
   sl_step Hc
   sl_regs u hu
@@ -151,9 +151,9 @@ theorem ap_grow {x y f : Nat → BitVec 64} {pm : Perm} {ps : List (BitVec 32)} 
       simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
   have e8 : x1 8 = x 11 := by rw [hc1 8 (by decide), ← hu]; sl_simp; exact h8
   have e9 : x1 9 = x 10 := by rw [hc1 9 (by decide), ← hu]; sl_simp; exact h9
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [e8, h11]; bv_omega)
-  sl_step Hc with HV
+  sl_step Hc
   all_goals try (rw [e9]; bv_omega)
   sl_step Hc
   sl_regs w hw
@@ -181,9 +181,9 @@ theorem add_patch_spec (x f : Nat → BitVec 64) {pm : Perm} {ps : List (BitVec 
   ihave ⟨%p, %cap, %hc, HV, HN, HC, HB⟩ := plAt_eq.1 $$ HP
   ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 192) (b := x 2 - 32) 20 4 (by bv_omega)).1 $$ Hsl
   ihave ⟨⟨%a0, S18⟩, ⟨%a1, S9⟩, ⟨%a2, S8⟩, ⟨%a3, S1⟩⟩ := ti_unframe (x 2) $$ Hf
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [h11]; bv_omega)
-  sl_step Hc with HC
+  sl_step Hc
   all_goals try (rw [h12]; bv_omega)
   sl_step Hc
   sl_step Hc with S8
@@ -196,7 +196,7 @@ theorem add_patch_spec (x f : Nat → BitVec 64) {pm : Perm} {ps : List (BitVec 
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HV
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc

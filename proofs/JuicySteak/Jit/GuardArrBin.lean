@@ -55,14 +55,14 @@ theorem ga_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {st : List Nat} {
   by_cases hs : 0 ≤ ss.getD k (-1)
   · ihave ⟨%ps, %pq, %pl, %b0, %b1, %⟨hs28, hpq⟩, Hps, Hk, Hpq, Hw, Hpl, Hl, Hcl⟩ :=
       ty_refine_pos (x 10) k AT_ARRAY hk (by decide) hs $$ HT
-    sl_step Hc with Hps
+    sl_step Hc
     all_goals try (rw [hy8]; bv_omega)
     sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_step Hc with Hk
     all_goals try (rw [hy9]; done)
-    sl_step Hc with Hpq
+    sl_step Hc
     all_goals try (rw [hy8]; bv_omega)
     sl_step Hc
     sl_step Hc with Hw
@@ -72,17 +72,17 @@ theorem ga_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {st : List Nat} {
     sl_step Hc
     sl_cases hneg
     · exfalso; rw [slt_ofNat_small (n := (ss.getD k (-1)).toNat) (by omega)] at hneg; exact absurd hneg (by decide)
-    sl_step Hc with Hpl
+    sl_step Hc
     all_goals try (rw [hy8]; bv_omega)
     sl_step Hc
     sl_step Hc with Hl
-    sl_step Hc with S3
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
-    sl_step Hc with S2
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
-    sl_step Hc with S0
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
-    sl_step Hc with S1
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -106,14 +106,14 @@ theorem ga_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {st : List Nat} {
     iapply slots4_close; iframe S0 S1 S2 S3
   · ihave ⟨%ps, %pq, %b0, %hpq, Hps, Hk, Hpq, Hw, Hcl⟩ :=
       ty_refine_neg (x 10) k AT_ARRAY hk (by decide) (by omega) $$ HT
-    sl_step Hc with Hps
+    sl_step Hc
     all_goals try (rw [hy8]; bv_omega)
     sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_step Hc with Hk
     all_goals try (rw [hy9]; done)
-    sl_step Hc with Hpq
+    sl_step Hc
     all_goals try (rw [hy8]; bv_omega)
     sl_step Hc
     sl_step Hc with Hw
@@ -121,13 +121,13 @@ theorem ga_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {st : List Nat} {
     all_goals try bv_omega
     sl_step Hc
     sl_cases hneg
-    · sl_step Hc with S3
+    · sl_step Hc
       all_goals try (rw [hy2]; bv_omega)
-      sl_step Hc with S2
+      sl_step Hc
       all_goals try (rw [hy2]; bv_omega)
-      sl_step Hc with S0
+      sl_step Hc
       all_goals try (rw [hy2]; bv_omega)
-      sl_step Hc with S1
+      sl_step Hc
       all_goals try (rw [hy2]; bv_omega)
       sl_step Hc
       sl_step Hc
@@ -169,7 +169,7 @@ theorem ga_deopt2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   unfold jGuards
   icases HG with ⟨%vs, %hv, Hgs, Hng, Htot⟩
   obtain ⟨hg64, hvs, htk⟩ := hv
-  sl_step Hc with Hng
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -179,7 +179,7 @@ theorem ga_deopt2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       have := congrArg BitVec.toNat hfull; simp at this; omega
     unfold jFailed
     sl_step Hc
-    sl_step Hc with HF
+    sl_step Hc
     all_goals try (rw [hy8]; bv_omega)
     sl_step Hc
     sl_regs u hu
@@ -208,7 +208,7 @@ theorem ga_deopt2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       omega
     sl_step Hc
     sl_step Hc
-    sl_step Hc with Hng
+    sl_step Hc
     all_goals try (rw [hy8]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -241,9 +241,9 @@ theorem ga_deopt2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     unfold jBuf; icases HJ with ⟨%b, %cap, %rest, %hinv, Hbp, Hlen, Hcap, Hold⟩
     ihave ⟨Hg, Hgk⟩ := code_upd vs [] (x 10 + 56#64) s.guards.length (by omega) $$ [Hgs]
     · rw [List.append_nil]; iexact Hgs
-    sl_step Hc with Hlen
+    sl_step Hc
     all_goals try (rw [u8]; bv_omega)
-    sl_step Hc with Htot
+    sl_step Hc
     all_goals try (rw [u8]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -252,7 +252,7 @@ theorem ga_deopt2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     sl_step Hc with Hg
     all_goals try (rw [u8, u18, show ∀ a : BitVec 64, a <<< 2#6 = a * 4 from fun a => by bv_decide]; bv_omega)
     sl_step Hc
-    sl_step Hc with Htot
+    sl_step Hc
     all_goals try (rw [u8]; bv_omega)
     sl_regs u hu
     simp only [List.length_append, List.length_singleton] at *
@@ -313,7 +313,7 @@ theorem ga_slow2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F0
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
   sl_step Hc
   rw [hy 18 (by decide) (by decide) (by decide) (by decide) (by decide)]
@@ -444,7 +444,7 @@ theorem ga_mask {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   ihave Hs := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * 40)) (b := x 2 - 224) 12 24 (by bv_omega)).2 $$ [Hsl Hp]
   · iframe Hsl; rw [u2]; iapply slots_mv (by bv_omega) $$ Hp
   ihave ⟨%ps, %ht, Hps, Hk, Hcl⟩ := ty_read (x 10) k hk $$ HT
-  sl_step Hc with Hps
+  sl_step Hc
   all_goals try (rw [v8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -474,11 +474,11 @@ theorem ga_mask {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     unfold jCore gaM; dsimp only; iframe HJ HF HG HT
   · have heq : s.stype.getD k 0 = AT_ARRAY := ht4.2 (Classical.not_not.1 hne)
     ihave HT := Hcl $$ Hps Hk
-    sl_step Hc with F3
+    sl_step Hc
     all_goals try (rw [v2]; bv_omega)
-    sl_step Hc with F2
+    sl_step Hc
     all_goals try (rw [v2]; bv_omega)
-    sl_step Hc with F1
+    sl_step Hc
     all_goals try (rw [v2]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -516,7 +516,7 @@ theorem ga_deopt1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   unfold jGuards
   icases HG with ⟨%vs, %hv, Hgs, Hng, Htot⟩
   obtain ⟨hg64, hvs, htk⟩ := hv
-  sl_step Hc with Hng
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -526,9 +526,9 @@ theorem ga_deopt1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       have := congrArg BitVec.toNat hfull; simp at this; omega
     unfold jFailed
     sl_step Hc
-    sl_step Hc with F0
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
-    sl_step Hc with HF
+    sl_step Hc
     all_goals try (rw [hy8]; bv_omega)
     sl_step Hc
     sl_regs u hu
@@ -556,7 +556,7 @@ theorem ga_deopt1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       omega
     sl_step Hc
     sl_step Hc
-    sl_step Hc with Hng
+    sl_step Hc
     all_goals try (rw [hy8]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -590,9 +590,9 @@ theorem ga_deopt1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     unfold jBuf; icases HJ with ⟨%b, %cap, %rest, %hinv, Hbp, Hlen, Hcap, Hold⟩
     ihave ⟨Hg, Hgk⟩ := code_upd vs [] (x 10 + 56#64) s.guards.length (by omega) $$ [Hgs]
     · rw [List.append_nil]; iexact Hgs
-    sl_step Hc with Hlen
+    sl_step Hc
     all_goals try (rw [u8]; bv_omega)
-    sl_step Hc with Htot
+    sl_step Hc
     all_goals try (rw [u8]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -601,9 +601,9 @@ theorem ga_deopt1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     sl_step Hc with Hg
     all_goals try (rw [u8, u18, show ∀ a : BitVec 64, a <<< 2#6 = a * 4 from fun a => by bv_decide]; bv_omega)
     sl_step Hc
-    sl_step Hc with F0
+    sl_step Hc
     all_goals try (rw [u2]; bv_omega)
-    sl_step Hc with Htot
+    sl_step Hc
     all_goals try (rw [u8]; bv_omega)
     sl_step Hc
     sl_regs u hu
@@ -666,15 +666,15 @@ theorem guard_array_bin : GuardArraySpec := by
   ihave ⟨⟨%w1, F1⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w2, F2⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w3, F3⟩, -⟩ := slots_succ.1 $$ H4
-  sl_step Hc with Hps
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with F2
-  all_goals try bv_omega
-  sl_step Hc with F1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with F3
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc with Hk
   all_goals try (rw [h11]; done)
@@ -692,7 +692,7 @@ theorem guard_array_bin : GuardArraySpec := by
     ihave HT := Hcl $$ Hps Hk
     sl_step Hc
     sl_step Hc
-    sl_step Hc with F0
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_regs y hy

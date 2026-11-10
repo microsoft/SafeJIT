@@ -118,11 +118,11 @@ theorem ldx_bin : LDXSpec := by
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with F0
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with F3
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -136,7 +136,7 @@ theorem ldx_bin : LDXSpec := by
   · have hsm' : ¬(-2048 ≤ off ∧ off < 2048) := fun h => hsm (hsmi.2 h)
     sl_step Hc
     sl_step Hc
-    sl_step Hc with F1
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -201,16 +201,16 @@ theorem ldx_bin : LDXSpec := by
       rw [hc2 18 (by decide), z18]
     have x22 : x2 2 = x 2 - 32 := by rw [hc2 2 (by decide), z2]
     sl_step Hc
-    sl_step Hc with F2
-    all_goals try bv_omega
     sl_step Hc
-    sl_step Hc with F3
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
-    sl_step Hc with F0
     all_goals try bv_omega
-    sl_step Hc with F1
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    all_goals try bv_omega
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -262,11 +262,11 @@ theorem ldx_bin : LDXSpec := by
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    sl_step Hc with F2
+    sl_step Hc
     all_goals try bv_omega
-    sl_step Hc with F3
+    sl_step Hc
     all_goals try bv_omega
-    sl_step Hc with F0
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -327,11 +327,11 @@ theorem sdx_bin : SDXSpec := by
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with F0
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with F3
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -345,7 +345,7 @@ theorem sdx_bin : SDXSpec := by
   · have hsm' : ¬(-2048 ≤ off ∧ off < 2048) := fun h => hsm (hsmi.2 h)
     sl_step Hc
     sl_step Hc
-    sl_step Hc with F1
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -410,16 +410,16 @@ theorem sdx_bin : SDXSpec := by
       rw [hc2 18 (by decide), z18]
     have x22 : x2 2 = x 2 - 32 := by rw [hc2 2 (by decide), z2]
     sl_step Hc
-    sl_step Hc with F2
-    all_goals try bv_omega
     sl_step Hc
-    sl_step Hc with F3
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
-    sl_step Hc with F0
     all_goals try bv_omega
-    sl_step Hc with F1
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    all_goals try bv_omega
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -475,12 +475,12 @@ theorem sdx_bin : SDXSpec := by
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    sl_step Hc with F2
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
-    sl_step Hc with F3
+    sl_step Hc
     all_goals try bv_omega
-    sl_step Hc with F0
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc

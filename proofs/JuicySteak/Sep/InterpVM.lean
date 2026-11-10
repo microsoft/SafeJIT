@@ -75,12 +75,12 @@ theorem vc_nat {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
     unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ho
   sl_step Hc with HF
   try any_goals (rw [h23]; bv_omega)
-  sl_step Hc with S152
-  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
-  sl_step Hc with S88
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
   sl_step Hc
-  sl_step Hc with S136
+  try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
+  sl_step Hc
+  sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
   sl_step Hc
   sl_step Hc
@@ -170,13 +170,13 @@ theorem vm_call_spec : ⊢ □ JH -∗ VC := by
     ⟨%u128, S128⟩, ⟨%u136, S136⟩, ⟨%u152, S152⟩⟩ := (vcFr_cells x).1 $$ Hf
   sl_step Hc
   sl_step Hc
-  sl_step Hc with S152
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with S136
+  sl_step Hc
   try any_goals bv_omega
-  sl_step Hc with S88
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
   sl_cases hb

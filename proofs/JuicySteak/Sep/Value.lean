@@ -220,7 +220,7 @@ theorem len_err {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   ihave ⟨⟨%w0, H0⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hf
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   iapply type_name_spec (by sl_simp; try exact hx0) $$ HC [Hv]
   · sl_simp; iexact Hv

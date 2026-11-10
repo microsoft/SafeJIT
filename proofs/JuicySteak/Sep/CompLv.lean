@@ -130,7 +130,7 @@ theorem ld_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   have g0 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hu]; sl_simp; try exact hv0
   rw [show u 1 &&& 18446744073709551614#64 = &load_lv+0x44#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, show u 10 = x 10 by rw [← hu]; sl_simp; exact h10]
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [g9])
   sl_step Hc
   sl_step Hc
@@ -153,13 +153,13 @@ theorem ld_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     show y 2 - 1472 = x 2 - 1520 by rw [hy2]; bv_omega, hy10,
     show (y 11).setWidth 8 = BitVec.ofNat 8 i by rw [← hy]; sl_simp; rw [g8]; exact lv_b0 hi hi16]
   sl_step Hc
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [f9])
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -233,7 +233,7 @@ theorem st_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   have g0 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hu]; sl_simp; try exact hv0
   rw [show u 1 &&& 18446744073709551614#64 = &store_lv+0x58#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, show u 10 = x 10 by rw [← hu]; sl_simp; exact h9]
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [g9])
   sl_step Hc
   sl_step Hc
@@ -256,13 +256,13 @@ theorem st_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     show y 2 - 1472 = x 2 - 1520 by rw [hy2]; bv_omega, hy10,
     show (y 11).setWidth 8 = BitVec.ofNat 8 i by rw [← hy]; sl_simp; rw [g8]; exact lv_b0 hi hi16]
   sl_step Hc
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [f9])
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -335,11 +335,11 @@ theorem load_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
   ihave ⟨⟨%w4, S4⟩, H6⟩ := slots_succ.1 $$ H6
   ihave ⟨⟨%w5, S5⟩, -⟩ := slots_succ.1 $$ H6
   sl_step Hc
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -364,11 +364,11 @@ theorem load_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
   sl_step Hc
   sl_cases hb2
   · have k3 : kd = 3#32 := by rw [← hk]; bv_decide
-    sl_step Hc with S4
+    sl_step Hc
     all_goals try bv_omega
-    sl_step Hc with S5
+    sl_step Hc
     all_goals try bv_omega
-    sl_step Hc with S3
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -400,11 +400,11 @@ theorem load_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
   sl_step Hc
   sl_cases hb3
   · have k1 : kd ≠ 1#32 := by rw [← hk]; bv_decide
-    sl_step Hc with S5
+    sl_step Hc
     all_goals try bv_omega
-    sl_step Hc with S4
+    sl_step Hc
     all_goals try bv_omega
-    sl_step Hc with S3
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -452,11 +452,11 @@ theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   ihave ⟨⟨%w4, S4⟩, H6⟩ := slots_succ.1 $$ H6
   ihave ⟨⟨%w5, S5⟩, -⟩ := slots_succ.1 $$ H6
   sl_step Hc
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -504,11 +504,11 @@ theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   sl_step Hc
   sl_cases hb2
   · have k3 : kd = 3#32 := by rw [← hk]; bv_decide
-    sl_step Hc with S4
+    sl_step Hc
     all_goals try bv_omega
-    sl_step Hc with S5
+    sl_step Hc
     all_goals try bv_omega
-    sl_step Hc with S3
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc

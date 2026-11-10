@@ -302,22 +302,22 @@ theorem eb_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {s pc pd pt : Add
   ihave ⟨%vc, %⟨hc1, hc2⟩, Hb, Kc⟩ := gbuf_push (p := pc) 1 (by omega) (by omega) $$ Bc
   rw [hB_length, hd] at hd1 ⊢
   rw [ht] at ht1 ⊢
-  sl_step Hc with Hpd
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hd
   sl_step Hc with Ht
-  sl_step Hc with Hlen
-  sl_step Hc with Hpc
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc with Hb
-  sl_step Hc with S3
-  sl_step Hc with S2
-  sl_step Hc with S1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz
@@ -388,9 +388,9 @@ theorem eb_grow {x y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {s pc
       ebK x f s code depth tgt Φ -∗ WP (AExpr.run ⟨&emit_byte+0x88#64, y, f⟩) {{ Φ }} := by
   iintro #HC #HΦ Hs S0 S1 S2 S3 HW Hpc Hlen Hcap Hpd Hpt Bc Bd Bt K
   ihave #Hc := rtCtx_code $$ HC
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
-  sl_step Hc with Hcap
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_regs v hv
@@ -409,12 +409,12 @@ theorem eb_grow {x y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {s pc
   rw [hra]
   have f8 : y1 8 = s := by rw [e1 8 (by decide) (by decide), hy8]
   have f2 : y1 2 = x 2 - 32 := by rw [e1 2 (by decide) (by decide), hy2]
-  sl_step Hc with Hcap
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hpd
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -437,11 +437,11 @@ theorem eb_grow {x y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {s pc
   have g8 : y2 8 = s := by rw [e2 8 (by decide) (by decide), f8]
   have g2 : y2 2 = x 2 - 32 := by rw [e2 2 (by decide) (by decide), f2]
   sl_step Hc
-  sl_step Hc with Hcap
+  sl_step Hc
   all_goals try (rw [g8]; bv_omega)
-  sl_step Hc with Hpt
+  sl_step Hc
   all_goals try (rw [g8]; bv_omega)
-  sl_step Hc with Hpd
+  sl_step Hc
   all_goals try (rw [g8]; bv_omega)
   sl_step Hc
   sl_regs v3 hv3
@@ -463,9 +463,9 @@ theorem eb_grow {x y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {s pc
   have hra3 : v3 1 &&& 18446744073709551614#64 = &emit_byte+0xc0#64 := by subst hv3; sl_simp
   rw [hra3]
   have h8 : y3 8 = s := by rw [e3 8 (by decide) (by decide), g8]
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with Hpt
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_regs z hz
@@ -525,15 +525,15 @@ theorem emit_byte_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   ihave ⟨⟨%w1, S1⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w2, S2⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w3, S3⟩, -⟩ := slots_succ.1 $$ H4
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -550,7 +550,7 @@ theorem emit_byte_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   have hl : code.length < 0xffff := by
     have : code.length ≠ 0xffff := by rintro h; apply hff; rw [h]; decide
     omega
-  sl_step Hc with Hcap
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -606,7 +606,7 @@ theorem emit_byte_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       iapply (slots_split (a := x 2 - 1472) (b := x 2 - 192) 160 24 (by bv_omega)).2
       iframe Hs; iexact Hs2
   have hlc : code.length ≠ cap := fun e => hfull (by rw [e])
-  sl_step Hc with Hpt
+  sl_step Hc
   all_goals try bv_omega
   sl_regs y hy
   iapply eb_tail (x := x) (y := y) (cap := cap) (code := code) (depth := depth) (tgt := tgt) (w0 := w0)
@@ -765,29 +765,29 @@ theorem emit_op_effect_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
   ihave ⟨⟨%w4, S4⟩, H6⟩ := slots_succ.1 $$ H6
   ihave ⟨⟨%w5, S5⟩, -⟩ := slots_succ.1 $$ H6
   sl_step Hc
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hlo
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try bv_omega
   ihave Hj := (spec_join (s + 24680#64) _ _).1 $$ [Hlo Hpo]
   · iframe Hlo; iapply ptsN_mv (by bv_omega) $$ Hpo
-  sl_step Hc with Hj
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -834,29 +834,29 @@ theorem emit_op_effect_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
   rw [hdl] at hd1 ⊢
   rw [htl] at ht1 ⊢
   rw [show (e.code ++ [BitVec.ofNat 8 op]).length = e.code.length + 1 by simp]
-  sl_step Hc with Hlo
+  sl_step Hc
   all_goals try (rw [f18]; bv_omega)
-  sl_step Hc with Hpd
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with Hsp
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with Hptr
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with Hpt
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hd
   sl_step Hc
   sl_step Hc with Ht
-  sl_step Hc with Hsp
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hpt
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with Hsp
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -878,7 +878,7 @@ theorem emit_op_effect_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
     rw [← hz]; sl_simp; rw [f2, show x 2 - 48 - 1440 = x 2 - 1488 by bv_omega]; iexact Hs
   have hsp' : e.sp - pops + pushes ≤ 30000 := by simp at hbig; omega
-  sl_step Hc with Hmx
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
   have q1 : BitVec.extractLsb' 0 16 (BitVec.signExtend 64 (BitVec.ofNat 32 e.sp)) = BitVec.ofNat 16 e.sp := by
     rw [cs_sext_ofNat (by omega)]; apply BitVec.eq_of_toNat_eq; simp <;> omega
@@ -896,15 +896,15 @@ theorem emit_op_effect_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
   · simp at hmx
     ihave Hmx : ptsN (s + 52#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (max e.maxSp (e.sp - pops + pushes))) $$ [Hmx]
     · rw [Nat.max_eq_left (by omega)]; iexact Hmx
-    sl_step Hc with S5
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
-    sl_step Hc with S4
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
-    sl_step Hc with S3
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
-    sl_step Hc with S2
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
-    sl_step Hc with S1
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -960,22 +960,22 @@ theorem emit_op_effect_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
       isplitl [Hlo]; · iapply ptsN_cong rfl q4 $$ Hlo
       isplitl [Hpo]; · iapply ptsN_mv (by bv_omega) $$ Hpo
       iexact Hbar
-  sl_step Hc with Hmx
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
   simp at hmx
   ihave Hmx : ptsN (s + 52#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (max e.maxSp (e.sp - pops + pushes))) $$ [Hmx]
   · rw [Nat.max_eq_right (by omega)]; iapply ptsN_cong rfl ?_ $$ Hmx
     apply BitVec.eq_of_toNat_eq; simp; try omega
   (
-    sl_step Hc with S5
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
-    sl_step Hc with S4
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
-    sl_step Hc with S3
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
-    sl_step Hc with S2
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
-    sl_step Hc with S1
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
     sl_step Hc
     sl_step Hc

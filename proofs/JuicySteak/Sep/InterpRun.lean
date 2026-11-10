@@ -469,7 +469,7 @@ theorem op_get_local {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 
   sl_step Hc with Hl
   case haa => rw [h9, u16_bv]; rfl
   case hal => have := hfx.al; bv_omega
-  sl_step Hc with Hw
+  sl_step Hc
   any_goals (have := hfx.al; bv_omega)
   sl_step Hc
   ihave Hv := Hvc $$ Hl
@@ -569,7 +569,7 @@ theorem op_dup {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   sl_step Hc with Ht
   any_goals (have := hfx.al; bv_omega)
   sl_step Hc
-  sl_step Hc with Hw
+  sl_step Hc
   any_goals (have := hfx.al; bv_omega)
   sl_step Hc
   ihave Hv := Hvc $$ Ht
@@ -628,9 +628,9 @@ theorem op_dup2 {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   ihave ⟨⟨%w1, Hw1⟩, Hsl⟩ := slots_succ.1 $$ Hsl
   ihave ⟨⟨%w2, Hw2⟩, Hsl⟩ := slots_succ.1 $$ Hsl
   sl_step Hc
-  sl_step Hc with Hw2
+  sl_step Hc
   any_goals (have := hfx.al; bv_omega)
-  sl_step Hc with Hw1
+  sl_step Hc
   any_goals (have := hfx.al; bv_omega)
   sl_step Hc
   ihave Hv := vstk_push (a := a) (vs := ls ++ st) (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length)))
@@ -765,7 +765,7 @@ theorem op_const {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   sl_step Hc with Hk
   case haa => rw [u16_bv]; rfl
   sl_step Hc
-  sl_step Hc with Hw
+  sl_step Hc
   any_goals (have := hfx.al; bv_omega)
   sl_step Hc
   ihave Hv := vstk_push (a := a) (vs := ls ++ st) (b := a + BitVec.ofNat 64 (8 * (ls.length + st.length)))
@@ -828,7 +828,7 @@ theorem op_get_global {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec
   sl_step Hc
   sl_step Hc with Hg
   case haa => rw [u16_bv]; rfl
-  sl_step Hc with Hw
+  sl_step Hc
   any_goals (have := hfx.al; bv_omega)
   sl_step Hc
   ihave HG := Hgc $$ Hg

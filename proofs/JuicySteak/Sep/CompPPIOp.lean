@@ -127,7 +127,7 @@ theorem pi_23fc {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]
   · iframe
@@ -202,7 +202,7 @@ theorem pi_gen {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (hi : i < 22) (h5 :
   all_goals try (rw [x19]; try bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [x8']; try bv_omega)
   sl_step Hc
   ihave HN : nestAt (x 10) n $$ [HN]
@@ -242,7 +242,7 @@ theorem pi_24c8 {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]
   · iframe
@@ -271,25 +271,25 @@ theorem pi_patch {w g : Nat → BitVec 64} {e5 : Em} {a : Nat} {pc pd pt : Addr}
   icases HU with ⟨Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt, H1, H2, H3, H4, H5, H6⟩
   unfold Em.len at ha
   ihave ⟨%w1, %hw1, Hb, KB⟩ := gbuf_setB a (by omega) hok.2.1 $$ Bc
-  sl_step Hc with H6
+  sl_step Hc
   all_goals try (rw [h14]; bv_omega)
   sl_step Hc
   sl_step Hc with Hb
   all_goals try (rw [h13, h9]; bv_omega)
   ihave Bc := KB $$ Hb
   ihave ⟨%w2, %hw2, Hb, KB⟩ := gbuf_setB (a + 1) (by simp; omega) (by simp; exact hok.2.1) $$ Bc
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc with Hb
   all_goals try (rw [h9]; bv_omega)
   ihave Bc := KB $$ Hb
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with H3
+  sl_step Hc
   all_goals try bv_omega
   sl_regs w' hw'
   have hl16 : e5.code.length < 2 ^ 16 := by have := hok.2.2.2.1; omega
@@ -365,7 +365,7 @@ theorem pi_andor {v g : Nat → BitVec 64} {e' : Em} {p : Nat} (hp : p = 3 ∨ p
   · rw [← hcJ.1, ← hcJ.2]; iexact HE
   have A2 : Clobbers v z1 (1 :: callerSaved) := cl_ext zA hz1 (by decide)
   have z8 : z1 8 = x 10 := by rw [A2 8 (by decide)]; exact R.2.2
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [z8]; try bv_omega)
   sl_step Hc
   sl_step Hc
@@ -380,7 +380,7 @@ theorem pi_andor {v g : Nat → BitVec 64} {e' : Em} {p : Nat} (hp : p = 3 ∨ p
   iintro %u1 %hu1 Hlo HW HV HE
   have A3 : Clobbers v u1 (1 :: callerSaved) := cl_ext uA hu1 (by decide)
   have u8 : u1 8 = x 10 := by rw [A3 8 (by decide)]; exact R.2.2
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [u8]; try bv_omega)
   sl_step Hc
   sl_step Hc
@@ -398,13 +398,13 @@ theorem pi_andor {v g : Nat → BitVec 64} {e' : Em} {p : Nat} (hp : p = 3 ∨ p
   ihave ⟨%hl3, Hl, KL⟩ := emAt_len $$ HE
   generalize he3 : (((e'.emitOpEffect 2 1 2).emitOpEffect J 1 0).emitByte 255#8).emitByte 255#8 = e3
     at hl3 ⊢
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [t8]; try bv_omega)
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hl
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   ihave HE := KL $$ Hl
@@ -435,7 +435,7 @@ theorem pi_andor {v g : Nat → BitVec 64} {e' : Em} {p : Nat} (hp : p = 3 ∨ p
   sl_step Hc with HN
   all_goals try (rw [r8]; try bv_omega)
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [r8]; try bv_omega)
   sl_step Hc
   sl_cases hlt
@@ -480,15 +480,15 @@ theorem pi_andor {v g : Nat → BitVec 64} {e' : Em} {p : Nat} (hp : p = 3 ∨ p
   icases HU with ⟨Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt, H1, H2, H3, H4, H5, H6⟩
   sl_step Hc with HN
   all_goals try (rw [b8]; try bv_omega)
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [b8]; try bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [b8]; try bv_omega)
   sl_step Hc
   sl_step Hc
@@ -547,7 +547,7 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   iintro %y1 %⟨hy1, -⟩ Hlo HW HV Hfs HE
   have A1 : Clobbers v y1 (1 :: callerSaved) := cl_ext yA hy1 (by decide)
   have a8 : y1 8 = x 10 := by rw [A1 8 (by decide)]; exact R.2.2
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [a8]; try bv_omega)
   sl_step Hc
   sl_step Hc
@@ -562,7 +562,7 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   iintro %u1 %hu1 Hlo HW HV HE
   have A2 : Clobbers v u1 (1 :: callerSaved) := cl_ext uA hu1 (by decide)
   have u8 : u1 8 = x 10 := by rw [A2 8 (by decide)]; exact R.2.2
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [u8]; try bv_omega)
   sl_step Hc
   sl_step Hc
@@ -586,15 +586,15 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   icases HU with ⟨Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt, H1, H2, H3, H4, H5, H6⟩
   sl_step Hc with HN
   all_goals try (rw [t8]; try bv_omega)
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [t8]; try bv_omega)
   sl_step Hc
-  sl_step Hc with Hlen
-  all_goals try bv_omega
-  sl_step Hc with H1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with HN
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
   all_goals try (rw [t8]; try bv_omega)
   ihave HE : emAt s e1 $$ [Hpc Hlen Hcap Hpd Hptr Bc Bd Bt H1 H2 H3 H4 H5 H6]
   · iapply emAt_close hok1; unfold emAtU; iframe
@@ -647,7 +647,7 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [b8]; try bv_omega)
   sl_step Hc
   sl_step Hc
@@ -682,7 +682,7 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   iintro %q1 %⟨hq1, -⟩ Hlo HW HV Hfs HE
   have D : Clobbers v q1 (1 :: 9 :: 19 :: callerSaved) := cl_ext qA hq1 (by decide)
   have d8 : q1 8 = x 10 := by rw [D 8 (by decide)]; exact R.2.2
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [d8]; try bv_omega)
   sl_step Hc
   sl_step Hc
@@ -700,7 +700,7 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   iintro %u1 %hu1 Hlo HW HV HE
   have E2 : Clobbers v u1 (1 :: 9 :: 18 :: 19 :: callerSaved) := cl_ext uA hu1 (by decide)
   have e8 : u1 8 = x 10 := by rw [E2 8 (by decide)]; exact R.2.2
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [e8]; try bv_omega)
   sl_step Hc
   sl_step Hc
@@ -734,14 +734,14 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   have hc4 : e4.code.length = e3.len + 3 := hl4
   have hl16 : e4.code.length < 2 ^ 16 := by have := hok4.2.2.2.1; omega
   ihave ⟨%w1, %hw1, Hb, KB⟩ := gbuf_setB (e'.len + 1) (by omega) hok4.2.1 $$ Bc
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [f8]; try bv_omega)
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with H1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc with H6
@@ -752,11 +752,11 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   ihave Bc := KB $$ Hb
   ihave ⟨%w2, %hw2, Hb, KB⟩ := gbuf_setB (e'.len + 1 + 1) (by simp; omega) (by simp; exact hok4.2.1)
     $$ Bc
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [f8]; try bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc with Hb
@@ -764,12 +764,12 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   ihave Bc := KB $$ Hb
   sl_step Hc with HN
   all_goals try (rw [f8]; try bv_omega)
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [f8]; try bv_omega)
   sl_step Hc
-  sl_step Hc with H3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [f8]; try bv_omega)
   sl_step Hc
   sl_regs w hw
@@ -839,14 +839,14 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   icases HU with ⟨Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt, H1, H2, H3, H4, H5, H6⟩
   sl_step Hc with HN
   all_goals try (rw [g8]; try bv_omega)
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [g8]; try bv_omega)
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [g8]; try bv_omega)
   sl_step Hc
   sl_step Hc

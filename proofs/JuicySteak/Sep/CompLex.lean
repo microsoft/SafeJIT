@@ -231,17 +231,17 @@ theorem lex_fin {y g : Nat → BitVec 64} {o o' : Nat} {ln : BitVec 32} {sb : Li
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with T0
+  sl_step Hc
   all_goals try (first | bv_omega | (rw [h9]; bv_omega))
-  sl_step Hc with T1
+  sl_step Hc
   all_goals try (first | bv_omega | (rw [h9]; bv_omega))
-  sl_step Hc with T2
+  sl_step Hc
   all_goals try (first | bv_omega | (rw [h9]; bv_omega))
-  sl_step Hc with T3
+  sl_step Hc
   all_goals try (first | bv_omega | (rw [h9]; bv_omega))
-  sl_step Hc with T4
+  sl_step Hc
   all_goals try (first | bv_omega | (rw [h9]; bv_omega))
-  sl_step Hc with T5
+  sl_step Hc
   all_goals try (first | bv_omega | (rw [h9]; bv_omega))
   sl_step Hc
   sl_regs w hw
@@ -326,11 +326,11 @@ theorem lex_num {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
   have x8 : x' 8 = x 11 := hx'.2.2.1
   have x0 : x' 0 = 0 := (hx'.1 0 (by decide)).trans hx0
   ihave ⟨%ho', HLp, HLn⟩ := lxAt_eq.1 $$ HL
-  sl_step Hc with HE
+  sl_step Hc
   all_goals try (rw [x2]; bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [x8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -417,11 +417,11 @@ theorem lex_hex {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
   have x8 : x' 8 = x 11 := hx'.2.2.1
   have x0 : x' 0 = 0 := (hx'.1 0 (by decide)).trans hx0
   ihave ⟨%ho', HLp, HLn⟩ := lxAt_eq.1 $$ HL
-  sl_step Hc with HE
+  sl_step Hc
   all_goals try (rw [x2]; bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [x8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -539,7 +539,7 @@ theorem lex_idl {o : Nat} {ln : BitVec 32} :
   ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
   ihave ⟨#Hj, -⟩ := bytesQ_read (bs ++ [0]) (j + 1) src (by simp; omega) $$ HB
   sl_step Hc
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc with Hj
   all_goals try (rw [h14]; bv_omega)

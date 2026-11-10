@@ -398,10 +398,10 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hf
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_cases hbig
@@ -445,9 +445,9 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
     ihave ⟨Ht, Hl, Hm, Hn⟩ := str_blk $$ Hm
     have h10 : (updX x' 8 (x' 10)) 10 = x' 10 := by sl_simp
     have h8 : (updX x' 8 (x' 10)) 8 = x' 10 := by sl_simp
-    sl_step Hc with Hl
     sl_step Hc
-    sl_step Hc with Ht
+    sl_step Hc
+    sl_step Hc
     have h9 : x' 9 = x 11 := by rw [hc 9 (by decide)]; sl_simp
     have h18 : x' 18 = x 10 := by rw [hc 18 (by decide)]; sl_simp
     have h8' : x' 8 = x 8 := by rw [hc 8 (by decide)]; sl_simp
@@ -456,7 +456,7 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
     sl_step Hc
     sl_step Hc
     ihave Hn := ptsN_mv (b := x' 10 + x' 9 + 8#64) (by rw [h9]; bv_omega) $$ Hn
-    sl_step Hc with Hn
+    sl_step Hc
     sl_step Hc
     sl_regs y hy
     have M := memcpy_spec y f dq ps rwPerm hps rfl rfl bs (List.replicate (x 11).toNat 0)
@@ -470,8 +470,8 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
     rw [clobbers_eq hcl' (by decide)]
     simp only [List.foldl]
     sl_simp
-    sl_step Hc with H3; sl_step Hc; sl_step Hc with H2; sl_step Hc with H1
-    sl_step Hc with H0; sl_step Hc; sl_step Hc
+    sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+    sl_step Hc; sl_step Hc; sl_step Hc
     sl_regs z hz
     have hcz : Clobbers x z callerSaved := by
       intro j hj
@@ -551,10 +551,10 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hf
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_cases hbig
@@ -598,9 +598,9 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     ihave ⟨Ht, Hl, Hm, Hn⟩ := str_blk $$ Hm
     have h10 : (updX x' 8 (x' 10)) 10 = x' 10 := by sl_simp
     have h8 : (updX x' 8 (x' 10)) 8 = x' 10 := by sl_simp
-    sl_step Hc with Hl
     sl_step Hc
-    sl_step Hc with Ht
+    sl_step Hc
+    sl_step Hc
     have h9 : x' 9 = x 11 := by rw [hc 9 (by decide)]; sl_simp
     have h18 : x' 18 = x 10 := by rw [hc 18 (by decide)]; sl_simp
     have h8' : x' 8 = x 8 := by rw [hc 8 (by decide)]; sl_simp
@@ -609,7 +609,7 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     sl_step Hc
     sl_step Hc
     ihave Hn := ptsN_mv (b := x' 10 + x' 9 + 8#64) (by rw [h9]; bv_omega) $$ Hn
-    sl_step Hc with Hn
+    sl_step Hc
     sl_step Hc
     sl_regs y hy
     have M := memcpy_spec y f dq ps rwPerm hps rfl rfl bs (List.replicate (x 11).toNat 0)
@@ -624,8 +624,8 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     simp only [List.foldl]
     sl_simp
     sl_step Hc; sl_step Hc
-    sl_step Hc with H3; sl_step Hc; sl_step Hc with H2; sl_step Hc with H1
-    sl_step Hc with H0; sl_step Hc; sl_step Hc
+    sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+    sl_step Hc; sl_step Hc; sl_step Hc
     sl_regs z hz
     have hcz : Clobbers x z callerSaved := by
       intro j hj

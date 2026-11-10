@@ -195,7 +195,7 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   all_goals try (rw [g10.r2]; done)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hnl
+  sl_step Hc
   all_goals try (simp [updX]; done)
   sl_step Hc
   sl_step Hc

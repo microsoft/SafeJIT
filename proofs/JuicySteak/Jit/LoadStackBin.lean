@@ -60,18 +60,18 @@ theorem load_stack_bin : LoadStackSpec := by
   ihave ⟨⟨%w1, F1⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w2, F2⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w3, F3⟩, -⟩ := slots_succ.1 $$ H4
-  sl_step Hc with Hfn
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hnl
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with F1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F3
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -85,7 +85,7 @@ theorem load_stack_bin : LoadStackSpec := by
   · have hbig : ¬(-2048 ≤ (((nl + k : Nat) : Int) * 8) ∧ (((nl + k : Nat) : Int) * 8) < 2048) := by
       intro ⟨_, h⟩; apply hsm; apply BitVec.lt_def.2; simp; omega
     sl_step Hc
-    sl_step Hc with F2
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -150,12 +150,12 @@ theorem load_stack_bin : LoadStackSpec := by
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    sl_step Hc with F2
-    all_goals try bv_omega
-    sl_step Hc with F3
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
-    sl_step Hc with F1
+    all_goals try bv_omega
+    sl_step Hc
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -206,11 +206,11 @@ theorem load_stack_bin : LoadStackSpec := by
     have hsm' : -2048 ≤ (((nl + k : Nat) : Int) * 8) ∧ (((nl + k : Nat) : Int) * 8) < 2048 := by omega
     sl_step Hc
     sl_step Hc
-    sl_step Hc with F3
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
-    sl_step Hc with F1
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc

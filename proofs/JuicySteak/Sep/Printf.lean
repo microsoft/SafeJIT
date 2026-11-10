@@ -320,17 +320,17 @@ theorem f_exit (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = true) 
   rw [cstr_getD_len]
   sl_step Hc
   rw [if_neg (by decide)]
-  sl_step Hc with Hra
-  sl_step Hc with H8
-  sl_step Hc with H9
-  sl_step Hc with H18
-  sl_step Hc with H19
-  sl_step Hc with H20
-  sl_step Hc with H21
-  sl_step Hc with H22
-  sl_step Hc with H23
-  sl_step Hc with H24
-  sl_step Hc with H25
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc; sl_step Hc
   rw [List.drop_length] at hV heo
   obtain ⟨-, rfl⟩ := hV.nil_inv
@@ -845,7 +845,7 @@ theorem f_c260 :
   have e9 : y 9 = x 10 := (hyy 9 (by decide) (by decide) (by decide)).trans h9
   ihave Hlen : ptsN (y 9 + 8 + 8 + 8) (.own 1) rwPerm 8 v $$ [Hlen]
   · rw [e9]; iexact Hlen
-  sl_step Hc with Hlen
+  sl_step Hc
   ihave Hlen : ptsN (x 10 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 14) $$ [Hlen]
   · rw [← e9]; iexact Hlen
   rw [h14]
@@ -900,7 +900,7 @@ theorem f_c23c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (pm : Perm) (hpm : p
   ihave ⟨%ho, %fp, Hfp, Hlen, HT'⟩ := sinkAt_open _ _ _ _ $$ Hk
   ihave Hfp : ptsN (y 9) sinkQ rwPerm 8 fp $$ [Hfp]
   · rw [h9]; iexact Hfp
-  sl_step Hc with Hfp
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_cases hf
@@ -915,8 +915,8 @@ theorem f_c23c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (pm : Perm) (hpm : p
     · rw [h9]; iexact Hbuf
     ihave Hlen : ptsN (y 9 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (acc ++ out).length) $$ [Hlen]
     · rw [h9]; iexact Hlen
-    sl_step Hc with Hlen
-    sl_step Hc with Hcap
+    sl_step Hc
+    sl_step Hc
     sl_step Hc
     ihave Hfp : ptsN (x 10) sinkQ rwPerm 8 0 $$ [Hfp]
     · rw [← h9]; iexact Hfp
@@ -958,12 +958,12 @@ theorem f_c23c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (pm : Perm) (hpm : p
         simp only [BitVec.lt_def, BitVec.toNat_add, BitVec.toNat_ofNat] at h
         rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h; omega
       obtain ⟨hk', hlr', hws', hpre'⟩ := sinkBuf_put_st (37#8) hr1 hlr hws hpre hc'
-      sl_step Hc with Hbuf
+      sl_step Hc
       sl_step Hc
       ihave ⟨Hw0, HWw⟩ := bytesQ_write ws (acc ++ out).length buf hk' $$ Hws
       sl_step Hc with Hw0
       ihave Hws := HWw $$ Hw0
-      sl_step Hc with Hlen
+      sl_step Hc
       sl_step Hc
       sl_step Hc
       ihave Hcap : ptsN (x 10 + 8 + 8) sinkQ rwPerm 8 cap $$ [Hcap]
@@ -1016,7 +1016,7 @@ theorem f_c23c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (pm : Perm) (hpm : p
     have e9 : x' 9 = x 10 := (hx'y 9 (by decide) (by decide) (by decide)).trans h9
     ihave Hlen : ptsN (x' 9 + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (acc ++ out).length) $$ [Hlen]
     · rw [e9]; iexact Hlen
-    sl_step Hc with Hlen
+    sl_step Hc
     sl_step Hc
     ihave HL : slots (x 2 - 128 - 96) 12 $$ [HL]
     · rw [h2]; iexact HL
@@ -1104,14 +1104,14 @@ theorem f_c390 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
   rw [← h8]
   have hal8 : (y 8).toNat % 4 = 0 := by rw [h8]; bv_omega
   ihave ⟨Hlo, Hhi⟩ := (ptsN_8_split _).1 $$ Hv
-  sl_step Hc with Hlo
+  sl_step Hc
   iterate 10 sl_step Hc
   icases HSp with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
   ihave ⟨⟨%bs7, %hl7, H7⟩, ⟨%b0, Hb0⟩⟩ := (word8_last _).1 $$ H0
   ihave ⟨Hw0, HWb⟩ := bytesQ_write [b0] 0 (x 2 - 128 + 7) (by simp) $$ Hb0
   sl_step Hc with Hw0
   ihave Hb0 := HWb $$ Hw0
-  sl_step Hc with Hz
+  sl_step Hc
   generalize BitVec.extractLsb' 0 8 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
     (args.getD (k + (parseDir t).valSlot) 0))) = cb
   rw [show [b0].set 0 cb = [cb] from rfl]
@@ -1217,7 +1217,7 @@ theorem f_c28c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
   ihave ⟨Hv, HAw⟩ := argsAt_get args (k + (parseDir t).valSlot) (x 12) hka $$ HA
   rw [← h8]
   have hal8 : (y 8).toNat % 8 = 0 := by rw [h8]; bv_omega
-  sl_step Hc with Hv
+  sl_step Hc
   iterate 7 sl_step Hc
   generalize (parseDir t).widthA (List.drop k args) = W at hb ⊢
   generalize (parseDir t).precVA (List.drop k args) = Pr at hb ⊢
@@ -2106,7 +2106,7 @@ theorem s_tail (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hmr : m ≤ r) (hr6
   have hy2 : y' 2 = x 2 - 128 := (hy' 2 (by decide) (by decide)).trans h2
   iterate 5 sl_step Hc
   rw [hy2]
-  sl_step Hc with Hz
+  sl_step Hc
   have hfl : (fieldOut l 0 W [] 0 (bs.take n)).length ≤ b := by
     rw [fieldOut_len']; simp only [fieldFill, List.length_nil, List.length_take]; omega
   have hsa : (x 2 - 128 + 8).toNat % 8 = 0 := by bv_omega
@@ -2252,8 +2252,8 @@ theorem f_c324 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNat 
   ihave ⟨Hv, HAw⟩ := argsAt_get args (k + (parseDir t).valSlot) (x 12) hka $$ HA
   rw [← h8]
   have hal8 : (y 8).toNat % 8 = 0 := by rw [h8]; bv_omega
-  sl_step Hc with Hv
-  sl_step Hc with Hp
+  sl_step Hc
+  sl_step Hc
   iterate 4 sl_step Hc
   ihave HA := HAw $$ Hv
   sl_cases hv0
@@ -3099,7 +3099,7 @@ theorem p_bf1c {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64} {W : BitVe
     iexists l, z; iexact HS
   · icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
     have : (x 2 - 128 + 8 + 4).toNat % 4 = 0 := by bv_omega
-    sl_step Hc with Hz
+    sl_step Hc
     iapply K $$ %q %_ %⟨hD.upd (fun j hj => rfl), h13⟩ [H0 Hl Hz Hw Hp H20 H32] HB HA
     iexists l, _
     isplitl [H0]; · iexact H0
@@ -3352,7 +3352,7 @@ theorem p_bfdc {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64} {W : BitVe
     have := hD.1.2.1; rwa [updX_ne _ _ _ _ (by decide)] at this
   have hals : (x 2 - 128 + 8 + 16).toNat % 4 = 0 := by bv_omega
   icases HS with ⟨H0, HSA, Hp, H20, H32⟩
-  sl_step Hc with Hp
+  sl_step Hc
   sl_step Hc
   rw [h12, show BitVec.extractLsb' 0 32 (BitVec.ofNat 64 v) = BitVec.ofNat 32 v by
     apply BitVec.eq_of_toNat_eq; simp]
@@ -3402,7 +3402,7 @@ theorem p_bf14 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64} {W : BitVe
       rw [← h8]
       have hal : (y 8).toNat % 4 = 0 := by rw [h8]; bv_omega
       ihave ⟨Hlo, Hhi⟩ := (ptsN_8_split _).1 $$ Hv
-      sl_step Hc with Hlo
+      sl_step Hc
       ihave HA := HAw $$ [Hlo Hhi]
       · iapply (ptsN_8_split _).2; isplitl [Hlo]; · iexact Hlo
         iexact Hhi
@@ -3425,7 +3425,7 @@ theorem p_bf14 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64} {W : BitVe
         ihave ⟨Hb, Hw⟩ := bytesQ_read (fs ++ [0]) (q + 2) (x 11) (by simp; omega) $$ HB
         sl_step Hc with Hb
         ihave HB := Hw $$ Hb
-        sl_step Hc with Hp
+        sl_step Hc
         iterate 2 sl_step Hc
         iapply (p_bf1c (x := x) (fs := fs) (t := t) (i := i) (k := k) (dqf := dqf) (pf := pf) (dqa := dqa)
           (pa := pa) (args := args) (Φ := Φ) hsp) $$ Hc %(q + 2) %_ %l %z [] [H0 HSA Hp H20 H32] K HB HA
@@ -3447,7 +3447,7 @@ theorem p_bf14 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64} {W : BitVe
         ihave ⟨Hb, Hw⟩ := bytesQ_read (fs ++ [0]) (q + 2) (x 11) (by simp; omega) $$ HB
         sl_step Hc with Hb
         ihave HB := Hw $$ Hb
-        sl_step Hc with Hp
+        sl_step Hc
         iterate 2 sl_step Hc
         rw [show ∀ A : BitVec 64, BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 A)) =
           BitVec.extractLsb' 0 32 A from fun A => by bv_decide]
@@ -3562,9 +3562,9 @@ theorem p_bf04 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
   have hal1 : (x 2 - 128 + 8).toNat % 4 = 0 := by bv_omega
   have hal2 : (x 2 - 128 + 8 + 8).toNat % 8 = 0 := by bv_omega
   icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
-  sl_step Hc with Hl
   sl_step Hc
-  sl_step Hc with Hw
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   iapply (p_bf14 (x := x) (fs := fs) (t := t) (i := i) (k := k) (dqf := dqf) (pf := pf) (dqa := dqa)
     (pa := pa) (args := args) (Φ := Φ) hsp hap hpf hpa) $$ Hc %q %_ %l %z [] [H0 Hl Hz Hw Hp H20 H32] K HB HA
@@ -3607,7 +3607,7 @@ theorem p_bff4 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
   sl_step Hc with Hb
   ihave HB := Hw $$ Hb
   icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
-  sl_step Hc with Hw
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply (p_bf14 (x := x) (fs := fs) (t := t) (i := i) (k := k) (dqf := dqf) (pf := pf) (dqa := dqa)
@@ -3672,7 +3672,7 @@ theorem p_bebc {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
     rw [← h18]
     have hal : (y 18).toNat % 4 = 0 := by rw [h18]; bv_omega
     ihave ⟨Hlo, Hhi⟩ := (ptsN_8_split _).1 $$ Hv
-    sl_step Hc with Hlo
+    sl_step Hc
     ihave HA := HAw $$ [Hlo Hhi]
     · iapply (ptsN_8_split _).2; isplitl [Hlo]; · iexact Hlo
       iexact Hhi
@@ -3689,7 +3689,7 @@ theorem p_bebc {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
     icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
     sl_cases hneg
     · sl_step Hc
-      sl_step Hc with Hl
+      sl_step Hc
       iterate 2 sl_step Hc
       sl_cases hmin
       · iterate 3 sl_step Hc
@@ -3726,7 +3726,7 @@ theorem p_bebc {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
           isplitl [Hp]; · iexact Hp
           isplitl [H20]; · iexact H20
           iexact H32
-    · sl_step Hc with Hl
+    · sl_step Hc
       sl_regs y1 hy1
       rw [show (let w := (args.getD k 0).extractLsb' 0 32
           BitVec.signExtend 64 (if w.slt 0 then (if w = 0x80000000#32 then 0x7fffffff#32 else -w) else w)) =
@@ -3910,7 +3910,7 @@ theorem p_beb4 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
       hsp hap hpf hpa) $$ Hc %q %y %l %z %W0 %hP HS K HB HA
   · icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
     have : (x 2 - 128 + 8).toNat % 4 = 0 := by bv_omega
-    sl_step Hc with Hl
+    sl_step Hc
     iapply (p_bebc (x:=x) (fs:=fs) (t:=t) (i:=i) (k:=k) (dqf:=dqf) (pf:=pf) (dqa:=dqa) (pa:=pa) (args:=args) (Φ:=Φ)
       hsp hap hpf hpa) $$ Hc %q %y %_ %z %W0 %hP [H0 Hl Hz Hw Hp H20 H32] K HB HA
     isplitl [H0]; · iexact H0
@@ -3943,7 +3943,7 @@ theorem p_beac {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
       hsp hap hpf hpa) $$ Hc %q %y %l %z %W0 %hP HS K HB HA
   · icases HS with ⟨H0, ⟨Hl, Hz, Hw⟩, Hp, H20, H32⟩
     have : (x 2 - 128 + 8 + 4).toNat % 4 = 0 := by bv_omega
-    sl_step Hc with Hz
+    sl_step Hc
     iapply (p_beb4 (x:=x) (fs:=fs) (t:=t) (i:=i) (k:=k) (dqf:=dqf) (pf:=pf) (dqa:=dqa) (pa:=pa) (args:=args) (Φ:=Φ)
       hsp hap hpf hpa) $$ Hc %q %y %l %_ %W0 %hP [H0 Hl Hz Hw Hp H20 H32] K HB HA
     isplitl [H0]; · iexact H0
@@ -3986,10 +3986,10 @@ theorem p_be68 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
   have : (x 2 - 128 + 8).toNat % 8 = 0 := by bv_omega
   have : (x 2 - 128 + 8 + 8).toNat % 8 = 0 := by bv_omega
   have : (x 2 - 128 + 8 + 16).toNat % 4 = 0 := by bv_omega
-  sl_step Hc with H8
-  sl_step Hc with H16
+  sl_step Hc
+  sl_step Hc
   ihave ⟨Hlo, Hhi⟩ := (ptsN_8_split _).1 $$ H24
-  sl_step Hc with Hlo
+  sl_step Hc
   ihave HS := fSpec_init _ _ _ _ $$ [H0 H8 H16 Hlo Hhi H32]
   · isplitl [H0]; · iexact H0
     isplitl [H8]; · iexact H8
@@ -4250,18 +4250,18 @@ theorem fmt_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12).toNa
     have : (x 2 - 128 + 112).toNat % 8 = 0 := by bv_omega
     have : (x 2 - 128 + 120).toNat % 8 = 0 := by bv_omega
     sl_step Hc
-    sl_step Hc with H48
     sl_step Hc
-    sl_step Hc with H104
-    sl_step Hc with H96
-    sl_step Hc with H88
-    sl_step Hc with H80
-    sl_step Hc with H72
-    sl_step Hc with H64
-    sl_step Hc with H56
-    sl_step Hc with H120
-    sl_step Hc with H112
-    sl_step Hc with H40
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
     iterate 8 sl_step Hc
     sl_regs y1 hy1
     have hR1 : FRegs x y1 0 0 := by

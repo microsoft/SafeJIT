@@ -339,7 +339,7 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   sl_ret hz
   have hx'L : Clobbers x x' loopRegs := hzL.trans (hc'.mono fun _ h => lr_of_cs (List.mem_cons_of_mem _ h))
   have hx21 : x' 21 = a + BitVec.ofNat 64 (8 * (ls.length + s.length)) + 8 := (hc' 21 (by decide)).trans hz21
-  sl_step Hc with Hcl
+  sl_step Hc
   try any_goals (rw [hx21, add_m8])
   sl_step Hc
   sl_regs w hw

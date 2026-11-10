@@ -253,7 +253,7 @@ theorem sd_none {y g : Nat → BitVec 64} {ds : List Byte} (hy : S1 x y) (hg : F
     iexact K
   icases HE with (%h0 | ⟨%hal8, %w8, HW⟩)
   · exact (hz (h11.trans h0)).elim
-  sl_step Hc with HW
+  sl_step Hc
   sl_step Hc
   iapply sd_ret hx0 hgp hsp (hy := hy) (hg := hg.updF _) hl $$ Hc [HF HS HW HO K]
   isplitl [HF]; · iexact HF
@@ -428,7 +428,7 @@ theorem sd_hexend {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} (hy : S1 
     iexact K
   icases HE with (%h0 | ⟨%hal8, %w8, HW⟩)
   · exact (hz (h11.trans h0)).elim
-  sl_step Hc with HW
+  sl_step Hc
   iapply tail _ ⟨hy.1.trans (by unfold callerSaved; clobbers), by sl_simp; exact hy.2⟩ $$ Hc [HF HS HW HO K]
   isplitl [HF]; · iexact HF
   isplitl [HS HW HO]
@@ -828,10 +828,10 @@ theorem sd_main {y g : Nat → BitVec 64} {ds : List Byte} {k : Nat} (hy : S2 x 
   icases H2 with ⟨%w2, H2⟩
   icases H6 with ⟨%w6, H6⟩
   icases H0 with ⟨%w0, H0⟩
-  sl_step Hc with H2
+  sl_step Hc
   iterate 3 sl_step Hc
-  sl_step Hc with H6
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
   sl_step Hc; sl_step Hc
   sd_bn bn_set_spec (&strtod+0x274#64) at sdNum by (rw [h21]; rfl)
   iapply Ps $$ Hc HN

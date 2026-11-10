@@ -123,7 +123,7 @@ theorem pi_c0 {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (hc : SCI x f v g e 
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try (rw [x8]; try bv_omega)
   ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
   · iframe
@@ -137,7 +137,7 @@ theorem pi_c0 {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (hc : SCI x f v g e 
     iapply cTk_eq.2; iexists o, ln, t1, t2; iframe HL H2
     iapply tokAt_eq.2; iframe
     ipureintro; exact ht1
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [x8]; try bv_omega)
   sl_step Hc
   sl_step Hc

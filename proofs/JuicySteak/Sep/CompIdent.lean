@@ -197,9 +197,9 @@ theorem ei_err {y g : Nat → BitVec 64} {t1 : Tok}
     iprop(⌜0 ∉ bs.drop t1.off⌝ ∗ bytesQ (src + BitVec.ofNat 64 t1.off) .discard rwPerm
       (bs.drop t1.off ++ [0])) from .rfl) $$ Hd
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -270,9 +270,9 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
       rw [List.replicate_succ']) $$ HB
   ihave ⟨HB, HZ⟩ := (bytesQ_append _ _ _).1 $$ HB
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -298,7 +298,7 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
   rw [List.length_replicate]
   ihave HZ := (show bytesAt (x1 10 + BitVec.ofNat 64 t1.len) rwPerm [0] ⊢
     ptsN (x1 10 + BitVec.ofNat 64 t1.len) (.own 1) rwPerm 1 0#8 by rw [ptsN_eq_bytes]; rfl) $$ HZ
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -309,29 +309,29 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
   ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
   · rw [ei_lo32]; iframe
   ihave ⟨%ht2, N0, N1, N2, N3, N4, N5, ND⟩ := tokAt_eq.1 $$ HN
-  sl_step Hc with N1
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with N2
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with N3
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with N4
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with N5
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with N0
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with K2
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with K3
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with K4
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with K5
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
-  sl_step Hc with K0
+  sl_step Hc
   all_goals try (rw [f8]; bv_omega)
   sl_step Hc
   have hnl : ((bs.drop t1.off).take t1.len).length = t1.len := by simp; omega
@@ -371,38 +371,38 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
     vA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (&expect_ident+0xe8#64 &&& 18446744073709551614#64 : BitVec 64) = &expect_ident+0xe8#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  sl_step Hc with T1
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T5
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T2
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T3
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T4
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T0
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-  sl_step Hc with K2b
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
   · iframe
   ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
     ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
-  sl_step Hc with N1
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N5
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with S1
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with N0
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N2
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N3
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N4
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with S8
   all_goals try (rw [e2]; bv_omega)
@@ -526,7 +526,7 @@ theorem ei_e80 {g y : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok
       by rw [← hw]; sl_simp; exact h9, by rw [← hw]; sl_simp; exact h18⟩ $$ HC HΦ Hb HR'
   ihave ⟨K, F, HW, HV, HL, H1, H2⟩ := HR'
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -592,7 +592,7 @@ theorem expect_ident_spec :
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
   ihave ⟨Hs, H6, A48, ⟨%a0, S19⟩, ⟨%a1, S18⟩, ⟨%a2, S9⟩, ⟨%a3, S8⟩, ⟨%a4, S1⟩⟩ := ei_unframe (x 2) $$ Hsl
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc with S8
@@ -620,7 +620,7 @@ theorem expect_ident_spec :
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
   sl_step Hc
   sl_step Hc
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc

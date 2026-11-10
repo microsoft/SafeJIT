@@ -411,7 +411,7 @@ theorem jc_tail2 {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fb
   have e' : ∀ c : Prop, [Decidable c] → ∀ a b : Addr, ¬c → (if c then a else b) = b := fun _ _ _ _ h => if_neg h
   rcases hpc with rfl | rfl | rfl
   all_goals
-    sl_step Hc with Hn
+    sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
     sl_step Hc
     sl_cases c
@@ -571,7 +571,7 @@ theorem jc_tail3 {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fb
   have hg64 := hg.1
   have e : ∀ c : Prop, [Decidable c] → ∀ a b : Addr, c → (if c then a else b) = a := fun _ _ _ _ h => if_pos h
   have e' : ∀ c : Prop, [Decidable c] → ∀ a b : Addr, ¬c → (if c then a else b) = b := fun _ _ _ _ h => if_neg h
-  sl_step Hc with Hn
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -890,14 +890,14 @@ theorem setl_loop {f : Nat → BitVec 64} {Φ : Byte → IP} {pq : Addr} {u n : 
     have hkl : k < l.length := by omega
     have hv := hl _ (show l.getD k (-1) ∈ l by simp [List.getD_eq_getElem?_getD, hkl])
     ihave ⟨%hq4, Hq, Hqc⟩ := mb32_rw pq l k hkl $$ Mq
-    sl_step Hc with Hq
+    sl_step Hc
     all_goals try exact h14
     sl_step Hc
     simp only [h27, sext_eq_u _ _ hv.1 hv.2 hu]
     by_cases c : l.getD k (-1) = ↑u
     case' pos =>
       simp only [c, not_true, if_false]
-      sl_step Hc with Hq
+      sl_step Hc
       all_goals try exact h14
       rw [h11, sw_m1]
       ihave Mq := Hqc $$ %(-1 : Int) Hq
@@ -978,7 +978,7 @@ theorem setl_clear {f : Nat → BitVec 64} {Φ : Byte → IP} {S pq : Addr} {u n
     rw [clr_done]
     iapply K $$ %x %(fun _ _ _ _ _ _ => rfl) Hpq Mq
   rw [if_neg (fun e => hn0 ((slt_n n hN).1 e))]
-  sl_step Hc with Hpq
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   all_goals try bv_omega
   sl_step Hc
@@ -1128,12 +1128,12 @@ theorem jc_setl {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     rw [hy6 24 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h24
   ihave ⟨Hlu, Hlc⟩ := mb8_rw pl s.ltype _ hu $$ Ml
   ihave ⟨Hsn, Hsc⟩ := mb8_rw ps s.stype n hd $$ Ms
-  sl_step Hc with Hps
+  sl_step Hc
   all_goals try (rw [i2]; bv_omega)
   sl_step Hc
   sl_step Hc with Hsn
   all_goals try (rw [i23]; bv_omega)
-  sl_step Hc with Hpl
+  sl_step Hc
   all_goals try (rw [i2]; bv_omega)
   sl_step Hc
   sl_step Hc with Hlu

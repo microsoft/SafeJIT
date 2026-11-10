@@ -225,7 +225,7 @@ theorem tn_trail {s : Addr} {u : List Byte} (h0 : 0 ∉ u) :
       iapply tn_nan hx0 hgp hsp hsl (y := z) ⟨by subst hz'; eclobu hy.1, by subst hz'; sl_simp; exact hy2⟩ hg
         $$ Hc HN HM
     ihave ⟨⟨%w, H1⟩, Hcl⟩ := tnM_end x f nj Φ $$ HM
-    sl_step Hc with H1
+    sl_step Hc
     ihave HM := Hcl $$ [H1]
     · iexists _; iexact H1
     sl_regs z hz'
@@ -315,7 +315,7 @@ theorem tn_sd {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y)
   rw [hz11, hz10]
   icases HE with (%hn | ⟨-, %k, %hk, HE⟩)
   · exfalso; unfold tnW at hsl; have := tsW_le nj; bv_omega
-  sl_step Hc with HE
+  sl_step Hc
   sl_step Hc
   sl_regs v hv
   ihave Hl := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * tnW nj)) (b := x 2 - 160)
@@ -408,7 +408,7 @@ theorem tn_inf {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y
     sl_step Hc
     sl_step Hc with Hn
     ihave ⟨⟨%we, H1⟩, Hcl⟩ := tnM_end x f nj Φ $$ HM
-    sl_step Hc with H1
+    sl_step Hc
     ihave HM := Hcl $$ [H1]
     · iexists _; iexact H1
     sl_step Hc
@@ -445,7 +445,7 @@ theorem tn_inf {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y
   sl_step Hc with Hn
   sl_step Hc
   ihave ⟨⟨%we, H1⟩, Hcl⟩ := tnM_end x f nj Φ $$ HM
-  sl_step Hc with H1
+  sl_step Hc
   ihave HM := Hcl $$ [H1]
   · iexists _; iexact H1
   sl_regs v hv
@@ -567,14 +567,14 @@ theorem tn_obj {y g : Nat → BitVec 64} {k : Kind} (hnj : nj ≤ 1000) (hy : Cl
     16 ≤ (x 10 &&& ptrMask).toNat ∧ (x 10 &&& ptrMask).toNat < 2 ^ 38⌝ ∗ tyIs (x 10 &&& ptrMask) k ∗
     ptsN (x 10 &&& ptrMask) .discard rwPerm 4 k.code ∗ objRest (x 10 &&& ptrMask) k) from .rfl) $$ Ho
   sl_step Hc
-  sl_step Hc with H4
   sl_step Hc
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   rw [show y 10 &&& 18446744073709551615#64 >>> 16#6 = x 10 &&& ptrMask by rw [h10]; unfold ptrMask; bv_decide]
   sl_step Hc with Ht
-  sl_step Hc with H5
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   have e8 : y 8 = x 8 := hy 8 (by decide)
@@ -597,7 +597,7 @@ theorem tn_obj {y g : Nat → BitVec 64} {k : Kind} (hnj : nj ≤ 1000) (hy : Cl
     iframe
   have hk : k = .arr := kind_arr (by simpa using hb)
   subst hk
-  sl_step Hc with H2
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -634,7 +634,7 @@ theorem tn_obj {y g : Nat → BitVec 64} {k : Kind} (hnj : nj ≤ 1000) (hy : Cl
   sl_step Hc
   sl_cases hb2
   · exfalso; rw [hx18] at hb2; exact kind_str_ne hb2
-  sl_step Hc with H2
+  sl_step Hc
   sl_regs w hw
   iapply tn_f2c hx0 hgp hsp hsl (y := w) (q := x' 10) (k := .str cs)
     ⟨by subst hw; exact Clobbers.restore (A := 1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) (by eclobu hxA)

@@ -125,32 +125,32 @@ theorem jc_frees {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {w1 
   have h2 := hE.r2
   unfold jcSv
   sl_unsave Hsv
-  sl_step Hc with H1
+  sl_step Hc
   all_goals try (simp [hE.r2]; bv_omega)
   sl_step Hc
   iapply free_spec $$ Hc
   sl_simp
-  sl_step Hc with H2
+  sl_step Hc
   all_goals try (simp [hE.r2]; bv_omega)
   sl_step Hc
   iapply free_spec $$ Hc
   sl_simp
-  sl_step Hc with H3
+  sl_step Hc
   all_goals try (simp [hE.r2]; bv_omega)
   sl_step Hc
   iapply free_spec $$ Hc
   sl_simp
-  sl_step Hc with H4
+  sl_step Hc
   all_goals try (simp [hE.r2]; bv_omega)
   sl_step Hc
   iapply free_spec $$ Hc
   sl_simp
-  sl_step Hc with H5
+  sl_step Hc
   all_goals try (simp [hE.r2]; bv_omega)
   sl_step Hc
   iapply free_spec $$ Hc
   sl_simp
-  sl_step Hc with H6
+  sl_step Hc
   all_goals try (simp [hE.r2]; bv_omega)
   sl_step Hc
   iapply free_spec $$ Hc
@@ -479,7 +479,7 @@ theorem jc_offs {x f : Nat → BitVec 64} {Φ : Byte → IP} {S fp pm tab : Addr
     ihave ⟨Hw, Hpb⟩ := code_rd0 (P.map (BitVec.ofInt 32)) pm k (BitVec.ofInt 32 (P.getD k (-1)))
       (by simp [List.getD_eq_getElem?_getD, hkP]) $$ Hpm
     ihave ⟨⟨%v0, Ho⟩, Htb⟩ := code_ext (offs P k) (List.replicate (4 * (n - k)) 0) tab (by simp; omega) $$ Htab
-    sl_step Hc with Hw
+    sl_step Hc
     all_goals try (rw [h11]; done)
     rw [sext_ofInt (by omega) (by omega)]
     sl_step Hc
@@ -600,11 +600,11 @@ theorem jc_tab {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
   all_goals try (simp [updX, g1.r8]; done)
   all_goals try (simp [updX, g1.r8]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hj24
+  sl_step Hc
   all_goals try (simp [updX]; bv_omega)
-  sl_step Hc with Hj0
+  sl_step Hc
   all_goals try (simp [updX]; bv_omega)
-  sl_step Hc with Hj8
+  sl_step Hc
   all_goals try (simp [updX]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -629,7 +629,7 @@ theorem jc_tab {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
   sl_step Hc with Hn2
   all_goals try (simp [updX, g2.r8]; done)
   all_goals try (simp [updX, g2.r8]; bv_omega)
-  sl_step Hc with Hj16
+  sl_step Hc
   all_goals try (simp [updX, n22]; bv_omega)
   sl_step Hc
   sl_step Hc

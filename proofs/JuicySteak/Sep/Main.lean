@@ -112,14 +112,14 @@ theorem usage_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pa : Perm} {
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hm
-  sl_step Hc with Ht
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc with Hpe
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have hy2 : y 2 = x 2 - 16 := by rw [← hy]; sl_simp; bv_omega
@@ -468,7 +468,7 @@ theorem mi_thrA {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) (hk : 16 ≤
     (hst.clob (rs := [1, 10]) (by subst hz; eclobu (fun _ _ => rfl))).clob hc1 (by simp [callerSaved])
   rw [show z 1 &&& ~~~1#64 = &main+0x1f4#64 by subst hz; sl_simp]
   have h19 := hs1.ml.s3
-  sl_step Hc with Ht
+  sl_step Hc
   sl_step Hc
   sl_regs w hw
   iapply mi_next hb hn (hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl)))
@@ -504,7 +504,7 @@ theorem mi_mdA {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) (hk : 13 ≤ 
     (hst.clob (rs := [1, 10]) (by subst hz; eclobu (fun _ _ => rfl))).clob hc1 (by simp [callerSaved])
   rw [show z 1 &&& ~~~1#64 = &main+0x21c#64 by subst hz; sl_simp]
   have h19 := hs1.ml.s3
-  sl_step Hc with Hm
+  sl_step Hc
   sl_step Hc
   sl_regs w hw
   iapply mi_next hb hn (hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl)))
@@ -610,7 +610,7 @@ theorem ml_iter {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byt
   sl_cases hr
   · ihave ⟨%b, %thr, %md, Hb, Ht, Hm⟩ := optSt_open $$ Ho
     have h19 := hs1.ml.s3
-    sl_step Hc with Hb
+    sl_step Hc
     sl_regs w hw
     iapply mi_next hb hn (hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl)))
       $$ HS HT HC HH [] Hs [Hb Ht Hm] HW K

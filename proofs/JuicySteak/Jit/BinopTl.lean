@@ -47,28 +47,28 @@ theorem gb_jtp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have y2 := h.r2
   ihave ⟨Hs34, Hs12⟩ := (slots_split (a := y 2 - 368) (b := x 2 - 192) 34 12 (by rw [y2]; bv_omega)).1 $$ Hs
   sl_step Hc
-  sl_step Hc with F8
-  all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F1
-  all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F9
-  all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F18
-  all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F19
-  all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F20
-  all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F21
-  all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F22
-  all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F24
-  all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F25
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
   sl_step Hc
-  sl_step Hc with F23
+  all_goals try (rw [y2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [y2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [y2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [y2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [y2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [y2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [y2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [y2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [y2]; bv_omega)
+  sl_step Hc
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
   sl_step Hc
   sl_step Hc

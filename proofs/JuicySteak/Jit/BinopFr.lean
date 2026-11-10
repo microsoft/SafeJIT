@@ -390,27 +390,27 @@ theorem gb_epi {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {s : JS}
   icases HW with ⟨Hs, Hos, HS, He, HA, HC, HX, Hfn⟩
   icases Fr with ⟨F1, F8, F9, F18, F19, F20, F21, F22, F23, F24, F25, ⟨%w, F0⟩⟩
   have y2 := h.r2
-  sl_step Hc with F1
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F8
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F9
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F18
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F19
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F20
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F21
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F22
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F23
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F24
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
-  sl_step Hc with F25
+  sl_step Hc
   all_goals try (rw [y2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -605,7 +605,7 @@ theorem gb_st0 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   icases HW with ⟨Hs, Hos, HS, He, HA, HC, HX, Hfn⟩
   have y2 := h.r2; have y8 := h.r8
   focus
-    sl_step Hc with Hfn
+    sl_step Hc
     all_goals try (rw [y8]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -634,13 +634,13 @@ theorem gb_st0 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       (by omega) $$ HT
     have z2 : y3 2 = x 2 - 96 := g3.r2
     have z8 : y3 8 = x 10 := g3.r8
-    sl_step Hc with Hps
+    sl_step Hc
     all_goals try (rw [z8]; bv_omega)
     sl_step Hc
     sl_step Hc
     sl_step Hc with Hk
     all_goals try (rw [g3.r21]; done)
-    sl_step Hc with Hpq
+    sl_step Hc
     all_goals try (rw [z8]; bv_omega)
     sl_step Hc
     sl_step Hc

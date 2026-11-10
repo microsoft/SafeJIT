@@ -370,7 +370,7 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         intro hz; apply c3; rw [hz, e0]; rfl
       icases Hsp with ⟨%w, Hsp⟩
       sl_step Hc
-      sl_step Hc with Hsp
+      sl_step Hc
       all_goals try (simp [updX, e2]; done)
       sl_step Hc
       sl_regs y2 hy2
@@ -448,17 +448,17 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       ihave ⟨Hlen, HGc⟩ := gbW_len $$ HG
       ihave Hlen := ptsN_mv (b := S + 48) (by bv_omega) $$ Hlen
       ihave ⟨%hp4', Hw, Hmk⟩ := mb32_rw p _ pc (by simp; omega) $$ Hm
-      sl_step Hc with Hlen
+      sl_step Hc
       all_goals try (rw [e2]; bv_omega)
       sl_step Hc
       sl_step Hc
-      sl_step Hc with Hw
+      sl_step Hc
       all_goals try (simp [updX, e15]; done)
       ihave Hlen := ptsN_mv (b := S + 32 + 16#64) (by bv_omega) $$ Hlen
       ihave HG := HGc $$ Hlen
       ihave ⟨Hng, HGk⟩ := gbW_clrg $$ HG
       ihave Hng := ptsN_mv (b := S + 344) (by bv_omega) $$ Hng
-      sl_step Hc with Hng
+      sl_step Hc
       all_goals try (simp [updX, e2]; done)
       all_goals try (simp [updX, e2]; bv_omega)
       sl_step Hc

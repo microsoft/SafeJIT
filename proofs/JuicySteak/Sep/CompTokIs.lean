@@ -45,7 +45,7 @@ theorem tok_is_spec (x f : Nat → BitVec 64) {src : Addr} {bs : List Byte} {t :
   ihave ⟨%ht, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ HT
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
   ihave ⟨⟨%a0, S0⟩, ⟨%a1, S9⟩, ⟨%a2, S8⟩, ⟨%a3, S1⟩⟩ := ti_unframe (x 2) $$ Hsl
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -88,7 +88,7 @@ theorem tok_is_spec (x f : Nat → BitVec 64) {src : Addr} {bs : List Byte} {t :
       simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
   ihave ⟨%ht, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ HT
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -96,11 +96,11 @@ theorem tok_is_spec (x f : Nat → BitVec 64) {src : Addr} {bs : List Byte} {t :
   · iframe
   sl_step Hc
   sl_cases e1
-  · sl_step Hc with S1
+  · sl_step Hc
     all_goals try (rw [e2]; bv_omega)
-    sl_step Hc with S8
+    sl_step Hc
     all_goals try (rw [e2]; bv_omega)
-    sl_step Hc with S9
+    sl_step Hc
     all_goals try (rw [e2]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -113,7 +113,7 @@ theorem tok_is_spec (x f : Nat → BitVec 64) {src : Addr} {bs : List Byte} {t :
     · iapply tokAt_eq.2; isplitr; · ipureintro; exact ht
       iframe
     · iapply ti_frame; iframe
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -131,11 +131,11 @@ theorem tok_is_spec (x f : Nat → BitVec 64) {src : Addr} {bs : List Byte} {t :
       simp only [cmpRegs, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
   have f2 : x4 2 = x 2 - 32 := by rw [hc4 2 (by decide), ← hz]; sl_simp; exact e2
   sl_step Hc
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
-  sl_step Hc with S8
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
-  sl_step Hc with S9
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
   sl_step Hc
   sl_step Hc

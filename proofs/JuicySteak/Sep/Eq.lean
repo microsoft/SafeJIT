@@ -233,7 +233,7 @@ theorem le_num {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : LE x y) (hg :
   have hW' := tsW_le nj
   have hy0 : y 0 = 0 := (hyA 0 (by decide)).trans hx0
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   have hz0 : z 0 = 0 := by subst hz; sl_simp; try exact hy0
@@ -271,7 +271,7 @@ theorem le_num {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : LE x y) (hg :
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))
   have hx22 : x2 2 = x 2 - 32 := by rw [hc2 2 (by decide)]; exact hu2
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_regs v hv
   have hfg : FAgS f (updF f2 8 (g 8)) := fun r a b c => by
     by_cases h : r = 8
@@ -363,8 +363,8 @@ theorem loose_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H2
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -411,8 +411,8 @@ theorem loose_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
       cases k' with
       | str csb =>
         sl_cases o2 <;> try (exfalso; revert o2; simp [Kind.code]; done)
-        sl_step Hc with H2
-        sl_step Hc with H3
+        sl_step Hc
+        sl_step Hc
         sl_step Hc
         sl_step Hc
         sl_regs z hz

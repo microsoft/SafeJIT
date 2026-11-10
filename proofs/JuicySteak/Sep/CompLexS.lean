@@ -145,12 +145,12 @@ theorem lex_send {y g : Nat → BitVec 64} {o j N : Nat} {ln : BitVec 32} {buf :
   ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
   ihave ⟨Hb, KB⟩ := bytesQ_write ds N buf hN $$ HB
   sl_step Hc
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc with Hb
   all_goals try (rw [h12, h13])
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -196,7 +196,7 @@ theorem lex_stp {y g : Nat → BitVec 64} {o c m n : Nat} {ln : BitVec 32} {buf 
   ihave ⟨Hw, KB⟩ := bytesQ_write ds n buf (by omega) $$ HB
   sl_step Hc with Hw
   all_goals try (rw [h15])
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc with Hj
@@ -273,7 +273,7 @@ theorem lex_sesc {y g : Nat → BitVec 64} {o c m n : Nat} {ln : BitVec 32} {buf
     ihave ⟨-, HF, -, HV, HW⟩ := HP
     iapply lex_serr hx0 hgp hsp hsl (y := v) (by rw [← hv]; lxr hy) $$ HC HΦ HF HV HW
   sl_step Hc
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc with Hj
   all_goals try (rw [h14]; bv_omega)
@@ -352,7 +352,7 @@ theorem lex_scl {g : Nat → BitVec 64} {o m : Nat} {ln : BitVec 32} {buf : Addr
     rw [h13, k10]; exact (congrArg (BitVec.setWidth 64) e).trans (by decide))
   have hc1 := hr.lt hcm hb0 hb10
   sl_step Hc
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc with Hj
   all_goals try (rw [h14]; bv_omega)
@@ -437,7 +437,7 @@ theorem lex_sxm {y g : Nat → BitVec 64} {o m : Nat} {ln : BitVec 32} (hy : LxR
   unfold mblock
   ihave ⟨%hmb, -, -, HB⟩ := Hm
   ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc with Hj
@@ -545,7 +545,7 @@ theorem lex_str {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} (hy : LxR x
   ihave ⟨#Hq, -⟩ := bytesQ_read (bs ++ [0]) o src (by simp; omega) $$ HS
   ihave ⟨%hlo, HLp, HLn⟩ := lxAt_eq.1 $$ HL
   sl_step Hc
-  sl_step Hc with HLp
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc with Hj
   all_goals try (rw [h18]; bv_omega)

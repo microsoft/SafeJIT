@@ -125,7 +125,7 @@ theorem se_fill_loop (f : Nat → BitVec 64) (Φ : Byte → IP) :
   | 1, x, _, hlen, hx0, hal, h14, h13 => by
     iintro #Hc Hb K
     ihave ⟨⟨%w, H0⟩, -⟩ := anyBytes_succ8 0 $$ Hb
-    sl_step Hc with H0
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     rw [h13]
@@ -139,7 +139,7 @@ theorem se_fill_loop (f : Nat → BitVec 64) (Φ : Byte → IP) :
   | k + 2, x, _, hlen, hx0, hal, h14, h13 => by
     iintro #Hc Hb K
     ihave ⟨⟨%w, H0⟩, Hb⟩ := anyBytes_succ8 (k + 1) $$ Hb
-    sl_step Hc with H0
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     rw [h13]
@@ -391,7 +391,7 @@ theorem se_store {y g : Nat → BitVec 64} {i : Nat} {w : BitVec 64} (hy : SE x 
   rw [hi]
   have hal : (y 10 + BitVec.ofNat 64 (8 * i)).toNat % 8 = 0 := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-  sl_step Hc with Hv
+  sl_step Hc
   sl_step Hc with H3
   sl_step Hc with H2
   sl_step Hc
@@ -469,9 +469,9 @@ theorem se_tyErr {y g : Nat → BitVec 64} (hy : SE x y) (h10 : y 10 = x 10) :
   have hy0 : y 0 = 0 := (hyA 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hyA 3 (by decide)).trans hgp
   have := tsW_ge nj
-  sl_step Hc with H4
-  sl_step Hc with H3
-  sl_step Hc with H2
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs w hw
   have hw0 : w 0 = 0 := by subst hw; sl_simp; try exact hy0
@@ -523,7 +523,7 @@ theorem se_tail {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
   have hal4 : (y 8 + 4#64).toNat % 4 = 0 := by rw [h8]; bv_omega
   sl_step Hc
   rw [← h8] at *
-  sl_step Hc with Hal
+  sl_step Hc
   have e1 : BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (y 9 + 1#64))) =
       BitVec.ofNat 32 (i + 1) := by
     have e : ∀ v : BitVec 64, BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 v)) =
@@ -682,9 +682,9 @@ theorem se_grow {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
   have hal4 : (z' 8 + 4#64).toNat % 4 = 0 := by rw [h'8]; bv_omega
   have hal8 : (z' 8 + 8#64).toNat % 4 = 0 := by rw [h'8]; bv_omega
   have hal16 : (z' 8 + 16#64).toNat % 8 = 0 := by rw [h'8]; bv_omega
-  sl_step Hc with Hal
-  sl_step Hc with Hd
-  sl_step Hc with Hacap
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   rw [h'18, se_sw]
   sl_regs u hu
   rw [List.append_assoc] at hdm' ⊢
@@ -742,7 +742,7 @@ theorem se_idx {y g : Nat → BitVec 64} {a : Addr} (hy : SE x y) (hg : FKeep f 
   have hlen31 : vs.length < 2 ^ 31 := by omega
   have hcap31 : cap < 2 ^ 31 := by omega
   have hy9 : y 9 = BitVec.ofNat 64 (y 9).toNat := by apply BitVec.eq_of_toNat_eq; simp
-  sl_step Hc with Hal
+  sl_step Hc
   rw [se_sext _ hlen31]
   sl_step Hc
   sl_cases hb
@@ -758,9 +758,9 @@ theorem se_idx {y g : Nat → BitVec 64} {a : Addr} (hy : SE x y) (hg : FKeep f 
         (Or.inr rfl) $$ HC HΦ Hl HW
     have hi : (y 9).toNat ≤ 99999999 := by bv_omega
     have hli : vs.length ≤ (y 9).toNat := by bv_omega
-    sl_step Hc with Hacap
+    sl_step Hc
     rw [se_sext _ hcap31]
-    sl_step Hc with Hd
+    sl_step Hc
     sl_step Hc
     sl_cases hb3
     · have hic : (y 9).toNat < cap := by bv_omega
@@ -786,7 +786,7 @@ theorem se_idx {y g : Nat → BitVec 64} {a : Addr} (hy : SE x y) (hg : FKeep f 
       (by subst hz; sl_simp) hli hci hac.2.1 hi hdm.2.2.2 ⟨hdm.1, hdm.2.1, hdm.2.2.1⟩ ha
       $$ HC HΦ Hw Hal Hacap Hpad Hd Hdh Hdp Hdb Hvs Hcl Hos HS He HA HM
   have hi : (y 9).toNat < vs.length := by bv_omega
-  sl_step Hc with Hd
+  sl_step Hc
   sl_regs z hz
   ihave ⟨Hv, Hset⟩ := arr_set vs rest (y 9).toNat d hi $$ Hdb
   have hz10 : z 10 = d := by subst hz; sl_simp
@@ -954,13 +954,13 @@ theorem rt_set_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
   have hg : FKeep f f := fun _ _ => rfl
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H1
-  sl_step Hc with H5
+  sl_step Hc
+  sl_step Hc
   iterate 4 sl_step Hc
   sl_cases ho
   · icases H4 with ⟨%w4, H4⟩
     sl_step Hc
-    sl_step Hc with H4
+    sl_step Hc
     sl_step Hc
     ihave Hv' := (show valOk (x 10) ⊢ iprop(⌜IsNum (x 10)⌝ ∨ ⌜IsSpecial (x 10)⌝ ∨
       ∃ k, ⌜x 10 >>> 48 = 0xFFFC#64⌝ ∗ objAt (x 10 &&& ptrMask) k) from .rfl) $$ Ha
@@ -1002,10 +1002,10 @@ theorem rt_set_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
       sl_step Hc
       sl_step Hc
       ge_if
-      sl_step Hc with H4
-      sl_step Hc with H5
       sl_step Hc
-      sl_step Hc with H1
+      sl_step Hc
+      sl_step Hc
+      sl_step Hc
       sl_step Hc
       sl_step Hc
       se_ret0
@@ -1015,9 +1015,9 @@ theorem rt_set_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
       iapply se_tyErr hx0 hgp hsp hsl (y := y) ⟨by subst hy; eclobu (fun _ _ => rfl),
         by subst hy; sl_simp; try bv_omega, by subst hy; sl_simp⟩ (by subst hy; sl_simp)
         $$ HC HΦ Ha H2 H3 H4 Hl HW
-    · sl_step Hc with H5
+    · sl_step Hc
       sl_step Hc
-      sl_step Hc with H1
+      sl_step Hc
       sl_step Hc
       sl_step Hc
       se_ret0

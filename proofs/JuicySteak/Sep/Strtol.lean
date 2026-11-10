@@ -102,7 +102,7 @@ theorem parse_tail :
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   have hy1 : y 1 = x 1 := hy 1 (by decide)
-  sl_step Hc with H15
+  sl_step Hc
   sl_step Hc
   sl_cases hz
   · sl_step Hc
@@ -141,14 +141,14 @@ theorem parse_exit :
   sl_step Hc
   sl_cases he
   · sl_step Hc
-    sl_step Hc with HW
+    sl_step Hc
     ihave HE := endIn_at (s := x 10) (n := str.length) (k := 0) hal8 (Nat.zero_le _)
       (by sl_simp; first | exact h30 | (rw [h30]; bv_omega)) $$ HW
     sl_step Hc
     iapply T $$ Hc K %_ [] HS [H13 H15 HE Herr]
     · ipureintro; pregs
     · pout_close
-  · sl_step Hc with HW
+  · sl_step Hc
     ihave HE := endIn_at (s := x 10) (n := str.length) (k := j) hal8 hj
       (by sl_simp; rw [h17]) $$ HW
     iapply T $$ Hc K %_ [] HS [H13 H15 HE Herr]
@@ -545,9 +545,9 @@ theorem atoi_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List
   icases Hs with ⟨⟨%w3, H3⟩, -⟩
   ihave H1 := (word8_split _).1 $$ H1
   icases H1 with ⟨H13, H15⟩
-  sl_step Hc; sl_step Hc with H2
+  sl_step Hc; sl_step Hc
   iterate 6 sl_step Hc
-  sl_step Hc with H3
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have P := parse_int_spec (x := y) (f := f) (dq := dq) (ps := ps) (str := str) (Φ := Φ)
@@ -576,27 +576,27 @@ theorem atoi_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List
   ihave H13 := ptsN_mv (b := x' 2 + 8) (by rw [e2]; bv_omega) $$ H13
   ihave H2 := ptsN_mv (b := x' 2 + 16) (by rw [e2]; bv_omega) $$ H2
   ihave H3 := ptsN_mv (b := x' 2 + 24) (by rw [e2]; bv_omega) $$ H3
-  sl_step Hc with H13; sl_step Hc
+  sl_step Hc; sl_step Hc
   sl_cases hn
   · sl_step Hc
     sl_step Hc
     sl_cases he
     · sl_step Hc; sl_step Hc
-      sl_step Hc with H3; sl_step Hc with H2; sl_step Hc; sl_step Hc
+      sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
       frame_ret
     sl_step Hc
-    sl_step Hc with H3; sl_step Hc with H2; sl_step Hc; sl_step Hc
+    sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
     frame_ret
   sl_step Hc
   sl_cases hb
-  · sl_step Hc with H3; sl_step Hc with H2; sl_step Hc
+  · sl_step Hc; sl_step Hc; sl_step Hc
     ihave Herr := errno_open $$ Herr
     icases Herr with ⟨%e, Herr⟩
     sl_step Hc with Herr
     ihave Herr := errno_intro $$ Herr
     sl_step Hc; sl_step Hc; sl_step Hc
     frame_ret
-  sl_step Hc with H3; sl_step Hc with H2; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   frame_ret
 
 set_option maxHeartbeats 4000000 in
@@ -622,7 +622,7 @@ theorem strtoull_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : 
   ihave H1 := (word8_split _).1 $$ H1
   icases H1 with ⟨H13, H15⟩
   iterate 4 sl_step Hc
-  sl_step Hc with H3
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have P := parse_int_spec (x := y) (f := f) (dq := dq) (ps := ps) (str := str) (Φ := Φ)
@@ -649,20 +649,20 @@ theorem strtoull_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : 
   ihave H13 := ptsN_mv (b := x' 2 + 8) (by rw [e2]; bv_omega) $$ H13
   ihave H15 := ptsN_mv (b := x' 2 + 12) (by rw [e2]; bv_omega) $$ H15
   ihave H3 := ptsN_mv (b := x' 2 + 24) (by rw [e2]; bv_omega) $$ H3
-  sl_step Hc with H13; sl_step Hc
+  sl_step Hc; sl_step Hc
   sl_cases hz
-  · sl_step Hc with H3; sl_step Hc; sl_step Hc
+  · sl_step Hc; sl_step Hc; sl_step Hc
     frame_close
     iapply K $$ %_ [] Hs Herr HE HS
     ipureintro; ret_clob
-  sl_step Hc with H15; sl_step Hc
+  sl_step Hc; sl_step Hc
   sl_cases hz'
-  · sl_step Hc with H3; sl_step Hc; sl_step Hc
+  · sl_step Hc; sl_step Hc; sl_step Hc
     frame_close
     iapply K $$ %_ [] Hs Herr HE HS
     ipureintro; ret_clob
   sl_step Hc
-  sl_step Hc with H3; sl_step Hc; sl_step Hc
+  sl_step Hc; sl_step Hc; sl_step Hc
   frame_close
   iapply K $$ %_ [] Hs Herr HE HS
   ipureintro; ret_clob

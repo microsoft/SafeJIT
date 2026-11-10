@@ -104,24 +104,24 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
   ihave ⟨⟨%w12, H12⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w13, H13⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H9
-  sl_step Hc with H4
-  sl_step Hc with H8
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc with Hfa
   sl_step Hc with Hl
-  sl_step Hc with H3
+  sl_step Hc
   sl_step Hc
   sl_step Hc with Hpe
-  sl_step Hc with H7
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H11
   sl_step Hc
-  sl_step Hc with H5
-  sl_step Hc with H10
-  sl_step Hc with H12
-  sl_step Hc with H13
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have hy2 : y 2 = x 2 - 112 := by rw [← hy]; sl_simp; bv_omega
@@ -148,7 +148,7 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
   have h19 : x1 9 = x 10 := by rw [hc1 9 (by decide), ← hy]; sl_simp
   rw [show y 1 &&& 18446744073709551614#64 = &syntax_error+0x50#64 by rw [← hy]; sl_simp]
   ihave ⟨-, HL⟩ := (slots_split (a := y 2 - 1328) (b := y 2 - 1248) 10 156 (by rw [hy2]; bv_omega)).1 $$ HL
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc with Hpe
   sl_step Hc
   sl_step Hc

@@ -163,31 +163,31 @@ theorem handle_deopt_spec (hx0 : x 0 = 0) (h10 : x 10 = fr) (hsp : (x 2).toNat %
     iexists loops; iapply ptsN_mv (by bv_omega) $$ Hlo
   icases H88 with ⟨%cl, H88⟩
   sl_step Hc
-  sl_step Hc with S2
-  try any_goals bv_omega
-  sl_step Hc with Hf
-  sl_step Hc with S1
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
-  sl_step Hc with Hde
+  sl_step Hc
+  try any_goals bv_omega
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc with O12
-  sl_step Hc with S3
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
-  sl_step Hc with Hde
+  sl_step Hc
   sl_step Hc
   simp (config := {decide := true}) only [↓reduceIte]
   sl_step Hc with O8
-  sl_step Hc with Hj
-  sl_step Hc with H88
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_cases hb
-  · sl_step Hc with S3
+  · sl_step Hc
     try any_goals bv_omega
-    sl_step Hc with S2
+    sl_step Hc
     try any_goals bv_omega
-    sl_step Hc with S1
+    sl_step Hc
     try any_goals bv_omega
     sl_step Hc
     sl_step Hc
@@ -214,14 +214,14 @@ theorem handle_deopt_spec (hx0 : x 0 = 0) (h10 : x 10 = fr) (hsp : (x 2).toNat %
       iexact Hcs
   · sl_step Hc with O12
     sl_step Hc
-    sl_step Hc with Hn
+    sl_step Hc
     sl_step Hc
     simp (config := {decide := true}) only [↓reduceIte]
-    sl_step Hc with S3
+    sl_step Hc
     try any_goals bv_omega
-    sl_step Hc with S2
+    sl_step Hc
     try any_goals bv_omega
-    sl_step Hc with S1
+    sl_step Hc
     try any_goals bv_omega
     sl_step Hc
     sl_step Hc
@@ -346,13 +346,13 @@ theorem osr_deopt {z g : Nat → BitVec 64} {pc sl pc' : Nat} {ls' st' : List (B
     intro j hj; rw [hc1 j (fun h => hj (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)))]
     subst hw; simp only [List.mem_cons, not_or] at hj; sl_simp; simp (disch := omega) only [updX_ne]
   have e2 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
-  sl_step Hc with F20
+  sl_step Hc
   try any_goals bv_omega
   have e23 : x1 23 = p := (hx1 23 (by decide)).trans h23
   sl_step Hc with Hnl
   try any_goals rw [e23]
   try any_goals bv_omega
-  sl_step Hc with F16
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
   sl_step Hc
@@ -472,11 +472,11 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
   sl_step Hc with O12
   try any_goals bv_omega
   sl_step Hc
-  sl_step Hc with F16
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
   simp (config := {decide := true}) only [↓reduceIte]
-  sl_step Hc with Hj
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs w hw
@@ -541,7 +541,7 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
   · sl_step Hc
     simp (config := {decide := true}) only [h10, ↓reduceIte, not_true]
     have hx'2 : x' 2 = x 2 - 160 := (hc 2 (by decide)).trans hw2
-    sl_step Hc with F24
+    sl_step Hc
     try any_goals (rw [hx'2, hw11]; bv_omega)
     sl_step Hc
     sl_regs v hv
@@ -599,7 +599,7 @@ theorem osr_try {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)
   icases Hx with ⟨H1, H5, H6, H7, HG, HJ, HD, HK⟩
   ihave ⟨⟨%s0, S0⟩, S1⟩ := slots_succ.1 $$ H1
   sl_step Hc
-  sl_step Hc with S0
+  sl_step Hc
   try any_goals (rw [h2]; bv_omega)
   sl_step Hc
   sl_regs w hw
@@ -614,7 +614,7 @@ theorem osr_try {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)
   sl_ret hw
   have hyx : Clobbers y x' (1 :: callerSaved) := hwL.trans (hc.mono fun _ h => List.mem_cons_of_mem _ h)
   have hx'2 : x' 2 = x 2 - 160 := (hyx 2 (by decide)).trans h2
-  sl_step Hc with S0
+  sl_step Hc
   try any_goals (rw [hx'2]; bv_omega)
   sl_step Hc
   sl_regs z hz
@@ -679,12 +679,12 @@ theorem jmp_compile {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec
   ihave ⟨Hb, Hcl⟩ := rtWorld_fn $$ Ho HW
   unfold fnBody
   icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, Hjo, Hn, #Hcs⟩
-  sl_step Hc with Hlo
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc with O4
   try any_goals bv_omega
   sl_step Hc
-  sl_step Hc with Hlo
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
   ihave HW := Hcl $$ [Hfb Hca Hlo Hde Hj Hjo Hn]
@@ -700,7 +700,7 @@ theorem jmp_compile {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec
   ihave ⟨⟨%s0, S0⟩, S1⟩ := slots_succ.1 $$ H1
   ihave ⟨H7, Hs⟩ := (slots_split_top jcW (by unfold vcF at *; omega) (jc_addr _ h24 hsl)).1 $$ H7
   sl_step Hc
-  sl_step Hc with S0
+  sl_step Hc
   try any_goals (rw [h2]; bv_omega)
   sl_step Hc
   sl_regs w hw
@@ -724,10 +724,10 @@ theorem jmp_compile {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec
   have hx'2 : x' 2 = x 2 - 160 := (hyx 2 (by decide)).trans h2
   have hx'23 : x' 23 = p := (hyx 23 (by decide)).trans h23
   ihave ⟨%j0, Hj, -, Hcl⟩ := rtWorld_jit $$ Ho HW
-  sl_step Hc with Hj
+  sl_step Hc
   try any_goals (rw [hx'23])
   try any_goals bv_omega
-  sl_step Hc with S0
+  sl_step Hc
   try any_goals (rw [hx'2]; bv_omega)
   sl_step Hc
   sl_regs z hz
@@ -755,7 +755,7 @@ theorem jmp_compile {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec
     icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, Hjo, Hn, #Hcs⟩
     have hz23 : z 23 = p := (hyz 23 (by decide)).trans h23
     sl_step Hc
-    sl_step Hc with Hn
+    sl_step Hc
     try any_goals (rw [hz23])
     try any_goals bv_omega
     sl_regs v hv

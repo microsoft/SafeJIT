@@ -28,7 +28,7 @@ theorem rt_call_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
       Nat.mod_eq_of_lt (by omega)]
   iintro #HC Hfa Hc0 K
   ihave #Hc := rtCtx_text $$ HC
-  sl_step Hc with Hfa
+  sl_step Hc
   try any_goals bv_omega
   sl_step Hc
   sl_step Hc

@@ -146,9 +146,9 @@ local macro "push_call" : tactic => `(tactic| (
   have hx18 : x1 8 = vs[0] &&& ptrMask := by rw [hc1 8 (by decide)]; exact hy8
   ihave Hl := slots_mv (b := x 2 - BitVec.ofNat 64 (8 * pushW nj)) (by rw [hy2]; unfold pushW; bv_omega) $$ Hl
   ihave ⟨%n', %hn', Hn, HW⟩ := rtWorld_arrLen $$ Ho HW
-  sl_step Hc with Hn
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 5 sl_step Hc
   ihave HW := HW $$ Hn
   sl_regs z hz
@@ -183,8 +183,8 @@ theorem nat_push_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hf
   ihave H1 := ptsN_mv (b := x 2 - 8) (by bv_omega) $$ H1
   sl_step Hc
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_cases h0
   · push_e
@@ -196,7 +196,7 @@ theorem nat_push_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   ihave ⟨Ha0, Hb⟩ := args_elem vs 0 (x 10) hl0 $$ Hb
   ihave Ha0 := ptsN_mv (b := x 10) (by simp) $$ Ha0
   sl_step Hc
-  sl_step Hc with Ha0
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -226,7 +226,7 @@ theorem nat_push_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   ge_if
   ihave ⟨%n, %hn28, Hn, HW⟩ := rtWorld_arrLen $$ Ho HW
   sl_step Hc
-  sl_step Hc with Hn
+  sl_step Hc
   iterate 6 sl_step Hc
   ihave HW := HW $$ Hn
   sl_step Hc
@@ -246,7 +246,7 @@ theorem nat_push_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   ihave #Hw := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hl1)) $$ Hvs
   have ha1 : (x 10 + 8#64).toNat % 8 = 0 := by rw [BitVec.toNat_add]; simp; omega
   ihave Ha1 := ptsN_mv (b := x 10 + 8#64) (by simp) $$ Ha1
-  sl_step Hc with Ha1
+  sl_step Hc
   ihave Hb := Hb $$ [Ha1]
   · iapply ptsN_mv (by simp) $$ Ha1
   sl_step Hc
@@ -301,7 +301,7 @@ set_option hygiene false in
 /-- The common tail of `nat_floor` and `nat_sqrt`: restore `ra`, pop, `mk_number`, return.
 Needs `hvA : Clobbers x v (1 :: 2 :: callerSaved)`, `hv2 : v 2 = x 2 - 16`, `hgk : FKeep f g`. -/
 local macro "fl_tail" : tactic => `(tactic| (
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs w hw
@@ -372,7 +372,7 @@ theorem nat_floor_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
   ihave #HM := rtCtx_mk $$ HC
   ihave ⟨Hl, H0, ⟨%w1, H1⟩⟩ := fl_open hsl $$ Hl
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_cases h0
   · ihave #Hv0 := special_valOk (v := 18446744073709551613#64 <<< 49#6 + 3#64)
@@ -387,7 +387,7 @@ theorem nat_floor_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
   ihave ⟨Ha0, Hb⟩ := args_elem vs 0 (x 10) hl0 $$ Hb
   ihave #Hv0 := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hl0)) $$ Hvs
   ihave Ha0 := ptsN_mv (b := x 10) (by simp) $$ Ha0
-  sl_step Hc with Ha0
+  sl_step Hc
   ihave Hb := Hb $$ [Ha0]
   · iapply ptsN_mv (by simp) $$ Ha0
   sl_step Hc
@@ -455,7 +455,7 @@ theorem nat_sqrt_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   ihave #HM := rtCtx_mk $$ HC
   ihave ⟨Hl, H0, ⟨%w1, H1⟩⟩ := fl_open hsl $$ Hl
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_cases h0
   · ihave #Hv0 := special_valOk (v := 18446744073709551613#64 <<< 49#6 + 3#64)
@@ -470,7 +470,7 @@ theorem nat_sqrt_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   ihave ⟨Ha0, Hb⟩ := args_elem vs 0 (x 10) hl0 $$ Hb
   ihave #Hv0 := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hl0)) $$ Hvs
   ihave Ha0 := ptsN_mv (b := x 10) (by simp) $$ Ha0
-  sl_step Hc with Ha0
+  sl_step Hc
   ihave Hb := Hb $$ [Ha0]
   · iapply ptsN_mv (by simp) $$ Ha0
   sl_step Hc
@@ -525,7 +525,7 @@ theorem na_err {y g : Nat → BitVec 64} (hyA : Clobbers x y (1 :: 2 :: callerSa
   ihave HM := roImg_str (pm := pm) 3004 _ arrLen_img (by decide) $$ HI
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H0
+  sl_step Hc
   sl_step Hc
   sl_regs v hv
   iapply js_error_lit (x := v) (fs := arrLenMsg) (by subst hv; sl_simp; try exact hy0)
@@ -555,7 +555,7 @@ local macro "na_new" : tactic => `(tactic| (
   have hx'2 : x' 2 = x 2 - 16 := by rw [hc 2 (by decide), hv2]
   have hx'A : Clobbers x x' (1 :: 2 :: callerSaved) := hvA.trans (hc.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))
-  sl_step Hc with H1
+  sl_step Hc
   iterate 5 sl_step Hc
   sl_regs z hz
   iapply K $$ %z %g [] [] [Hb] [Hl Hs H0 H1] HW HJ
@@ -768,7 +768,7 @@ theorem nat_clock_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H3
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have hyA : Clobbers x y (1 :: 2 :: callerSaved) := by subst hy; eclobu (fun _ _ => rfl)
@@ -790,11 +790,11 @@ theorem nat_clock_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
   ihave ⟨H0, H1⟩ := (ptsN_16_split w').1 $$ Hts
   ihave H0 := ptsN_mv (b := x' 2) (by rw [hx'2, ← hy2]; subst hy; sl_simp) $$ H0
   ihave H1 := ptsN_mv (b := x' 2 + 8) (by rw [hx'2, ← hy2]; subst hy; sl_simp) $$ H1
-  sl_step Hc with H1
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc with Hc1
-  sl_step Hc with H0
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hc2
@@ -916,7 +916,7 @@ theorem pr_tail {z g : Nat → BitVec 64} (hzA : Clobbers x z (1 :: 2 :: callerS
   have hz3 : z 3 + 18446744073709549672#64 = 1073865424#64 := by
     rw [(hzA 3 (by decide)).trans hgp]; decide
   ihave ⟨%os, %po, %fo, %uo, %ao, %qo, Hos, Hpo, HF, %ho, HWc⟩ := rtWorld_out $$ HW
-  sl_step Hc with Hpo
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs y hy
@@ -935,10 +935,10 @@ theorem pr_tail {z g : Nat → BitVec 64} (hzA : Clobbers x z (1 :: 2 :: callerS
   have hx'2 : x' 2 = x 2 - 48 := by rw [hc 2 (by decide), hy2]
   ihave HW := HWc $$ %os' %pos' %hs Hos Hpo [HF]
   · rw [show y 11 = po by subst hy; sl_simp]; iexact HF
-  sl_step Hc with H5
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -1068,7 +1068,7 @@ theorem pr_loop (hnj : nj ≤ 1000) (hN : vs.length < 2 ^ 31) (hn : x 11 = BitVe
     ihave Ha := ptsN_mv (b := x' 9 + 8#64) (by rw [hx'9]; bv_omega) $$ Ha
     have hal : (x' 9 + 8#64).toNat % 8 = 0 := by rw [hx'9]; bv_omega
     ihave #Hv := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hl1)) $$ Hvs
-    sl_step Hc with Ha
+    sl_step Hc
     sl_step Hc
     sl_regs u hu
     have hu0 : u 0 = 0 := by subst hu; sl_simp; exact (hx'A 0 (by decide)).trans hx0
@@ -1093,7 +1093,7 @@ theorem pr_loop (hnj : nj ≤ 1000) (hN : vs.length < 2 ^ 31) (hn : x 11 = BitVe
     have hx13 : x1 3 + 18446744073709549672#64 = 1073865424#64 := by
       rw [(hx1A 3 (by decide)).trans hgp]; decide
     ihave ⟨%os, %po, %fo, %uo, %ao, %qo, Hos, Hpo, HF, %ho, HWc⟩ := rtWorld_out $$ HW
-    sl_step Hc with Hpo
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_step Hc
@@ -1137,8 +1137,8 @@ theorem nat_print_spec (hnj : nj ≤ 1000) (hN : vs.length < 2 ^ 31) (hn : x 11 
   have := tsW_ge nj
   ihave ⟨Hl, ⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩⟩ := pr_open hsl $$ Hl
   sl_step Hc
-  sl_step Hc with H1
-  sl_step Hc with H5
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_cases h0
   · sl_regs z hz
@@ -1153,12 +1153,12 @@ theorem nat_print_spec (hnj : nj ≤ 1000) (hN : vs.length < 2 ^ 31) (hn : x 11 
   ihave ⟨Ha0, Hbk⟩ := args_elem vs 0 (x 10) hl0 $$ Hb
   ihave Ha0 := ptsN_mv (b := x 10) (by simp) $$ Ha0
   ihave #Hv0 := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hl0)) $$ Hvs
-  sl_step Hc with H3
   sl_step Hc
-  sl_step Hc with Ha0
-  sl_step Hc with H4
-  sl_step Hc with H2
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs u hu

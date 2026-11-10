@@ -321,11 +321,11 @@ theorem ts_tail {y g : Nat → BitVec 64} {s r : List Byte} (hy : TS x y) (hg : 
   unfold mblock
   icases Hm with ⟨%hmb, -, -, Hm⟩
   ihave ⟨Ht, Hln, Hm, Hn⟩ := str_blk $$ Hm
-  sl_step Hc with Ht
-  sl_step Hc with Hln
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   ihave Hn := ptsN_mv (b := z 10 + z 18 + 8#64) (by rw [hz18]; bv_omega) $$ Hn
-  sl_step Hc with Hn
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -435,10 +435,10 @@ theorem ts_true {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   sl_step Hc
   sl_step Hc
   ihave ⟨Hw, Hk⟩ := buf_acc bs 0 4 (by omega) $$ Hb
-  sl_step Hc with Hw
+  sl_step Hc
   ihave Hb := Hk $$ Hw
   ihave ⟨Hw, Hk⟩ := buf_acc _ 4 1 (by simp; omega) $$ Hb
-  sl_step Hc with Hw
+  sl_step Hc
   ihave Hb := Hk $$ Hw
   sl_step Hc
   sl_regs z hz
@@ -464,12 +464,12 @@ theorem ts_false {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   sl_step Hc
   sl_step Hc
   ihave ⟨Hw, Hk⟩ := buf_acc bs 0 4 (by simp; omega) $$ Hb
-  sl_step Hc with Hw
+  sl_step Hc
   ihave Hb := Hk $$ Hw
   sl_step Hc
   sl_step Hc
   ihave ⟨Hw, Hk⟩ := buf_acc _ 4 2 (by simp; omega) $$ Hb
-  sl_step Hc with Hw
+  sl_step Hc
   ihave Hb := Hk $$ Hw
   sl_step Hc
   sl_regs z hz
@@ -496,10 +496,10 @@ theorem ts_null {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   sl_step Hc
   sl_step Hc
   ihave ⟨Hw, Hk⟩ := buf_acc bs 0 4 (by simp; omega) $$ Hb
-  sl_step Hc with Hw
+  sl_step Hc
   ihave Hb := Hk $$ Hw
   ihave ⟨Hw, Hk⟩ := buf_acc _ 4 1 (by simp; omega) $$ Hb
-  sl_step Hc with Hw
+  sl_step Hc
   ihave Hb := Hk $$ Hw
   sl_step Hc
   sl_regs z hz
@@ -524,7 +524,7 @@ theorem ts_zero {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   ihave ⟨%bs, %hl, ⟨HF0, Hb, HF2⟩, HSv, Hl, HW, HJ, K⟩ := tsM_open $$ H
   sl_step Hc
   ihave ⟨Hw, Hk⟩ := buf_acc bs 0 2 (by simp; omega) $$ Hb
-  sl_step Hc with Hw
+  sl_step Hc
   ihave Hb := Hk $$ Hw
   sl_step Hc
   sl_step Hc
@@ -558,10 +558,10 @@ theorem ts_undef {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   sl_step Hc with Hu2
   sl_step Hc
   ihave ⟨Hw, Hk⟩ := buf_acc bs 0 8 (by simp; omega) $$ Hb
-  sl_step Hc with Hw
+  sl_step Hc
   ihave Hb := Hk $$ Hw
   ihave ⟨Hw, Hk⟩ := buf_acc _ 8 2 (by simp; omega) $$ Hb
-  sl_step Hc with Hw
+  sl_step Hc
   ihave Hb := Hk $$ Hw
   sl_step Hc
   sl_regs z hz

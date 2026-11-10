@@ -77,27 +77,27 @@ theorem gen_binop_bin : GenBinopSpec := by
   ihave F10 := ptsN_mv (b := x 2 - 16) (by bv_omega) $$ F10
   ihave F11 := ptsN_mv (b := x 2 - 8) (by bv_omega) $$ F11
   sl_step Hc
-  sl_step Hc with F10
   sl_step Hc
-  sl_step Hc with Hfn
   sl_step Hc
-  sl_step Hc with F7
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc with Hfbp
   sl_step Hc with Hcp
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F9
-  sl_step Hc with F8
-  sl_step Hc with F6
-  sl_step Hc with F5
-  sl_step Hc with F4
-  sl_step Hc with F3
-  sl_step Hc with F2
-  sl_step Hc with F1
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F11
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs y hy

@@ -175,7 +175,7 @@ theorem ge_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   sl_step Hc
   sl_step Hc with Hb
   ihave HW := Hbc $$ Hb
-  sl_step Hc with H0
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   have hzA : Clobbers y z (1 :: callerSaved) := by subst hz; eclobu (fun _ _ => rfl)
@@ -191,7 +191,7 @@ theorem ge_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
-  sl_step Hc with H0
+  sl_step Hc
   ihave Hl := slots_mv (b := x 2 - 160 - BitVec.ofNat 64 (8 * geW nj)) (by rw [hz2]) $$ Hl
   ihave Hfr := Hfc $$ H0 Hl HW HJ
   sl_regs w hw
@@ -271,7 +271,7 @@ theorem ge_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
         (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗
         ptsN (dd - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
         anyBytes (dd - 8) 8 ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
-    sl_step Hc with Hal
+    sl_step Hc
     sl_step Hc
     sl_regs w hw
     have hw16 : w 16 = BitVec.ofNat 64 vs.length := by
@@ -555,8 +555,8 @@ theorem sx_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   sl_step Hc
   sl_step Hc with Hb
   ihave HW := Hbc $$ Hb
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   have hzA : Clobbers y z (1 :: callerSaved) := by subst hz; eclobu (fun _ _ => rfl)
@@ -573,8 +573,8 @@ theorem sx_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
   ihave Hl := slots_mv (b := x 2 - 160 - BitVec.ofNat 64 (8 * seW nj)) (by rw [hz2]) $$ Hl
   ihave Hfr := Hfc $$ H0 H1 Hl HW HJ
   sl_regs w hw
@@ -650,7 +650,7 @@ theorem sx_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
         (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗
         ptsN (dd - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
         anyBytes (dd - 8) 8 ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
-    sl_step Hc with Hal
+    sl_step Hc
     sl_step Hc
     sl_regs w hw
     have hw16 : w 16 = BitVec.ofNat 64 vs.length := by

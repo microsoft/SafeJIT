@@ -102,7 +102,7 @@ theorem ge_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   all_goals try (rw [g2.r2]; bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hw4
+  sl_step Hc
   all_goals try (simp [updX])
   sl_regs z hz
   have gz : JcB x z S fp pc := by subst hz; jcb; exact g2

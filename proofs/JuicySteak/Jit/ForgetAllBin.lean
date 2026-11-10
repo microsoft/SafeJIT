@@ -40,7 +40,7 @@ theorem fa_loop {f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {M : Nat}
     rw [e]
     ihave ⟨Hv, Hr⟩ := (bytesQ_append _ _ _).1 $$ Hb
     rw [← ptsN_eq_bytes]
-    sl_step Hc with Hv
+    sl_step Hc
     sl_step Hc with HM
     all_goals try (rw [h12]; bv_omega)
     sl_step Hc
@@ -89,9 +89,9 @@ theorem fa_epi {x z f : Nat → BitVec 64} {Φ : Byte → IP}
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&forget_all+0x6c#64, z, f⟩) {{ Φ }} := by
   iintro #Hc F0 F1 K
-  sl_step Hc with F1
+  sl_step Hc
   all_goals try (rw [hz2]; bv_omega)
-  sl_step Hc with F0
+  sl_step Hc
   all_goals try (rw [hz2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -148,7 +148,7 @@ theorem fa_rest {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp pq pl : Addr}
   have el : (List.replicate bl.length (BitVec.extractLsb' 0 8 (y1 11))) = List.replicate n 0#8 := by
     subst hy1; simp [updX, hbl]
   rw [e1, show (&forget_all+0x40#64 &&& ~~~1#64) = &forget_all+0x40#64 from rfl, el]
-  sl_step Hc with Hfn
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with HM
   all_goals try bv_omega
@@ -169,7 +169,7 @@ theorem fa_rest {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp pq pl : Addr}
     iapply K $$ %x'' %hc' Hs Hfn Hpq [Mq] Ml
     simp [codeBytes]; iexact Mq
   · rw [if_neg (by rw [show (0 : BitVec 64) = BitVec.ofNat 64 0 from rfl, slt_ofNat64 (by omega) (by omega)]; simp; omega)]
-    sl_step Hc with Hpq
+    sl_step Hc
     all_goals try (rw [e8]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -219,18 +219,18 @@ theorem forget_all_bin : ForgetAllSpec := by
   ihave Hs := (slots_mv (k := 2) (a := x 2 - BitVec.ofNat 64 (8 * 2)) (b := x 2 - 16) (by bv_omega)) $$ Hs
   ihave ⟨⟨%w0, F0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, F1⟩, -⟩ := slots_succ.1 $$ Hs
-  sl_step Hc with Hfn
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with F0
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc with HM
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with Hps
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with F1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_regs y hy
@@ -250,9 +250,9 @@ theorem forget_all_bin : ForgetAllSpec := by
       show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 12 from fun h => hj (by subst h; decide),
       show j ≠ 15 from fun h => hj (by subst h; decide)]
   rw [e1, show (&forget_all+0x24#64 &&& ~~~1#64) = &forget_all+0x24#64 from rfl]
-  sl_step Hc with Hfn
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with Hpl
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with Hnl
   all_goals try bv_omega

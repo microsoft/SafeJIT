@@ -59,29 +59,29 @@ theorem st_lb {lp : Addr} (hp0 : lp ≠ 0) (hp8 : lp.toNat % 8 = 0) {e1 : Em} {B
     (b := x 2 - 448) (stW (n + 1) tb) 4 (by bv_omega)).1 $$ Hs
   simp only [slots]
   ihave ⟨⟨%a0, A0⟩, ⟨%a1, A1⟩, ⟨%a2, A2⟩, ⟨%a3, A3⟩, -⟩ := H4
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [hy10]; done)
   sl_step Hc
-  sl_step Hc with A0
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with HH
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc with HN
   all_goals try (rw [hy10]; done)
-  sl_step Hc with A3
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
-  sl_step Hc with A2
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
-  sl_step Hc with A1
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
-  sl_step Hc with Q0
+  sl_step Hc
   all_goals try (rw [hy11]; done)
   sl_step Hc
-  sl_step Hc with HH
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [hy10]; done)
   sl_step Hc
   sl_step Hc
@@ -154,23 +154,23 @@ theorem st_lb {lp : Addr} (hp0 : lp ≠ 0) (hp8 : lp.toNat % 8 = 0) {e1 : Em} {B
   rw [ha, hla]
   sl_step Hc with HN
   all_goals try (rw [w8]; done)
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [w8]; done)
-  sl_step Hc with P0
+  sl_step Hc
   all_goals try (rw [w9]; bv_omega)
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [w8]; done)
-  sl_step Hc with A3
+  sl_step Hc
   all_goals try (rw [w2]; bv_omega)
-  sl_step Hc with A2
+  sl_step Hc
   all_goals try (rw [w2]; bv_omega)
   sl_step Hc
   sl_step Hc with HH
   all_goals try (rw [w18]; bv_omega)
-  sl_step Hc with A1
+  sl_step Hc
   all_goals try (rw [w2]; bv_omega)
-  sl_step Hc with A0
+  sl_step Hc
   all_goals try (rw [w2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -315,10 +315,10 @@ theorem st_39fc {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
   icases HE with ⟨%hb, ⟨%pc, %pd, %pt, %cp, %hinv, Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt⟩, H1, H2, H3, H4, H5, H6⟩
   unfold Em.len at hkey hlen
   ihave ⟨%w, %hw, Hb, KB⟩ := gbuf_setB pbs[i] (by omega) hinv.1 $$ Bc
-  sl_step Hc with Hpb
+  sl_step Hc
   all_goals try (rw [v2]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [v15]; bv_omega)
   sl_step Hc
   sl_step Hc with Hw
@@ -326,32 +326,32 @@ theorem st_39fc {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
   all_goals try bv_omega
   have hb16 : pbs[i] < 2 ^ 16 := by omega
   rw [cs_sext_ofNat (by omega : pbs[i] < 2 ^ 31)]
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try (rw [v15]; bv_omega)
   sl_step Hc
   sl_step Hc with H6
   all_goals try (rw [v15]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hb
+  sl_step Hc
   all_goals try bv_omega
   ihave Bc := KB $$ Hb
   ihave ⟨%w2, %hw2, Hb, KB⟩ := gbuf_setB (pbs[i] + 1) (by simp; omega) (by simp; omega) $$ Bc
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [v8]; done)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hpc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hb
   all_goals try bv_omega
   ihave Bc := KB $$ Hb
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [v8]; done)
-  sl_step Hc with Hn
+  sl_step Hc
   all_goals try (rw [v2]; done)
-  sl_step Hc with H3
+  sl_step Hc
   all_goals try bv_omega
   ihave HB := KW $$ Hw
   have hl16 : e.code.length < 2 ^ 16 := by omega
@@ -589,12 +589,12 @@ theorem st_3a50 {v g : Nat → BitVec 64} {e' : Em} {ls : List Loc} {l : Lp} {L'
   unfold plAt
   icases Hbr with ⟨%pb, %cap, %hc, D1, D2, D3, D4⟩
   icases Hco with ⟨%pc, %cap', %hc', E1, E2, E3, E4⟩
-  sl_step Hc with D1
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   iapply free_spec $$ Hc
   sl_simp
-  sl_step Hc with E1
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   iapply free_spec $$ Hc
@@ -645,7 +645,7 @@ theorem st_39e4 {v g : Nat → BitVec 64} {e6 : Em} {ls : List Loc} {l : Lp} {L'
   icases Hbr with ⟨%pb, %cap, %⟨hc1, hc2⟩, D1, D2, D3, D4⟩
   have hpl : (pl32 l.br).length = l.br.length := by simp [pl32]
   rw [hpl] at hc1 ⊢
-  sl_step Hc with D2
+  sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   rw [cs_sext_ofNat (a := l.br.length) (by omega)]
@@ -666,7 +666,7 @@ theorem st_39e4 {v g : Nat → BitVec 64} {e6 : Em} {ls : List Loc} {l : Lp} {L'
   · simp only [decide_eq_true_eq] at hz0
     unfold pSt
     icases HP with ⟨HT, Hfs, HE, Hcs, Hlc⟩
-    sl_step Hc with Hfs
+    sl_step Hc
     all_goals try (rw [h8]; done)
     sl_step Hc
     sl_step Hc
@@ -835,11 +835,11 @@ theorem st_395c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   all_goals try (rw [Ry'.2.2]; done)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   rw [cs_sext_ofNat (a := e.len) (by omega)]
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hbar
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc with Q8

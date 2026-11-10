@@ -133,15 +133,15 @@ theorem declare_local_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
   ihave ⟨⟨%w4, S4⟩, H6⟩ := slots_succ.1 $$ H6
   ihave ⟨⟨%w5, S5⟩, -⟩ := slots_succ.1 $$ H6
   sl_step Hc
-  sl_step Hc with S3
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hnn
-  sl_step Hc with S5
-  sl_step Hc with S4
-  sl_step Hc with S2
-  sl_step Hc with S1
-  sl_step Hc with S0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   by_cases hf1 : ls.length = 1024
@@ -156,7 +156,7 @@ theorem declare_local_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
     rw [← hy]; sl_simp; rw [show x 2 + 18446744073709551568#64 - 1440 = x 2 - 1488 by bv_omega]; iexact Hs
   rw [if_neg (by rw [cs_sext_ofNat (by omega)]; intro h; have := congrArg BitVec.toNat h; simp at this; omega)]
-  sl_step Hc with Hns
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -178,7 +178,7 @@ theorem declare_local_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hnn
+  sl_step Hc
   ihave Hnn := ptsN_cong rfl (cs_incw (n := ls.length) (by omega)) $$ Hnn
   ihave ⟨HE, HF⟩ := (slots_split (a := lcE s ls.length) (b := lcE s (ls.length + 1)) 3 (3 * (1024 - (ls.length + 1)))
     (lcE_succ s _ (by omega))).1 $$ [HF]
@@ -202,15 +202,15 @@ theorem declare_local_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
     rw [hc1 20 (by decide), ← hu]; sl_simp; rw [cs_sext_ofNat (by omega), h10]; simp only [lcE]
     apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_shiftLeft]; omega
   ihave ⟨E2, E3⟩ := cs_split8 _ _ $$ E2
-  sl_step Hc with Hsd
+  sl_step Hc
   all_goals try (rw [g9]; bv_omega)
   sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
-  sl_step Hc with E2
+  sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
   sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
@@ -218,21 +218,21 @@ theorem declare_local_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
   sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
-  sl_step Hc with Hns
+  sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
   sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
-  sl_step Hc with E1
-  all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
-  sl_step Hc with S3
-  all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
-  sl_step Hc with S2
-  all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
-  sl_step Hc with S0
+  sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
   sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
-  sl_step Hc with S1
+  sl_step Hc
+  all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
+  sl_step Hc
+  all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
+  sl_step Hc
+  all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
+  sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))
   sl_step Hc
   all_goals try (first | (rw [g9]; bv_omega) | (rw [g20]; bv_omega) | (rw [g2]; bv_omega))

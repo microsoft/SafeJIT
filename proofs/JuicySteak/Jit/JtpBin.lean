@@ -51,18 +51,18 @@ theorem jtp_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {j b : Addr} {ws
   iintro #Hc S0 S1 S2 S3 Hlen Hb K
   ihave ⟨⟨%v, Hv⟩, Hb⟩ := code_ext ws rest b hr $$ Hb
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hv
   all_goals try (rw [hy10, hy15, shl2]; done)
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -116,7 +116,7 @@ theorem jtp_bgrow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       ptsN (x 10 + 20#64) (.own 1) rwPerm 4 lc -∗ oldBlk b (codeBytes ws ++ rest) -∗
       pK x f os ws (encJ 0 ZERO) Φ -∗ WP (AExpr.run ⟨&jump_to_pc+0xa8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs S0 S1 S2 S3 Hos HS He HA Hbp Hlen Hcap Hold K
-  sl_step Hc with Hcap
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_regs v hv
@@ -139,9 +139,9 @@ theorem jtp_bgrow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   icases Hm with ⟨%hm, Hm1, Hm2, Hb⟩
   have e8 : y' 8 = x 10 := by rw [ey 8 (by decide)]; subst hv; sl_simp; exact hy8
   have e2 : y' 2 = x 2 - 32 := by rw [ey 2 (by decide)]; subst hv; sl_simp; exact hy2
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with Hbp
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
   sl_regs z hz
@@ -292,22 +292,22 @@ theorem jtp_mid {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       jtpK x f os ws F t Φ -∗ WP (AExpr.run ⟨&jump_to_pc+0x28#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs S0 S1 S2 S3 Hos HS He HA HJ Hnf ⟨%va, Hfa⟩ ⟨%vb, Hfb⟩ Fk K
   unfold jBuf; icases HJ with ⟨%b, %cap, %rest, %hinv, Hbp, Hlen, Hcap, Hold⟩
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hfa
   all_goals try (rw [hy10, hy14, show ∀ a : BitVec 64, a <<< 3#6 = a * 8 from fun a => by bv_decide]; bv_omega)
   all_goals try bv_omega
-  sl_step Hc with Hcap
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hnf
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc with Hfb
   all_goals try (rw [hy10, hy14, show ∀ a : BitVec 64, a <<< 3#6 = a * 8 from fun a => by bv_decide]; bv_omega)
   all_goals try bv_omega
-  sl_step Hc with Hbp
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   ihave HFx := Fk $$ [Hnf] [Hfa] [Hfb]
   · rw [show BitVec.ofNat 32 (F.length + 1) = BitVec.extractLsb' 0 32 (BitVec.signExtend 64
@@ -411,7 +411,7 @@ theorem jtp_fgrow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       oldBlk p (codeBytes (fixWords F) ++ rest) -∗
       jtpK x f os ws F t Φ -∗ WP (AExpr.run ⟨&jump_to_pc+0x88#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs S0 S1 S2 S3 Hos HS He HA HJ Hnf Hcap Hfp Hold K
-  sl_step Hc with Hcap
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_regs v hv
@@ -433,9 +433,9 @@ theorem jtp_fgrow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   · exfalso; rw [hsz, hfull] at hm; omega
   have e8 : y' 8 = x 10 := by rw [ey 8 (by decide)]; subst hv; sl_simp; exact hy8
   have e2 : y' 2 = x 2 - 32 := by rw [ey 2 (by decide)]; subst hv; sl_simp; exact hy2
-  sl_step Hc with Hnf
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with Hfp
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
   sl_regs z hz
@@ -499,20 +499,20 @@ theorem jtp_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
   ihave ⟨⟨%w2, S2⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w3, S3⟩, -⟩ := slots_succ.1 $$ H4
   have hcap : cap < 2 ^ 31 := by have := hinv.2.1; omega
-  sl_step Hc with Hnf
-  all_goals try bv_omega
-  sl_step Hc with Hcf
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with S2
-  all_goals try bv_omega
-  sl_step Hc with S1
-  all_goals try bv_omega
-  sl_step Hc with S3
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hfp
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   rw [sext_ofNat (show F.length < 2 ^ 31 by omega), sext_ofNat hcap] at *

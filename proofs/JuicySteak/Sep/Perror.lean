@@ -148,10 +148,10 @@ theorem perr_ret {y g : Nat → BitVec 64} {os' : OS} (hy : PRegs x y) (hg : FAg
     ⊢ textCode -∗ pMid x f os pe dqe dqs ps s Φ os' -∗ WP (AExpr.run ⟨&perror+0xd4#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2, hsl, hsp, hx0⟩ := hy
   iintro #Hc ⟨Hs, ⟨H0, H1, H2, H3, H4, H5⟩, Hos, HF, HR, K⟩
-  sl_step Hc with H5
-  sl_step Hc with H4
-  sl_step Hc with H3
-  sl_step Hc with H2
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz
@@ -167,10 +167,10 @@ theorem perr_flush {y g : Nat → BitVec 64} {os' : OS} (hy : PRegs x y) (hg : F
     ⊢ textCode -∗ pMid x f os pe dqe dqs ps s Φ os' -∗ WP (AExpr.run ⟨&perror+0x98#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2, hsl, hsp, hx0⟩ := hy
   iintro #Hc ⟨Hs, ⟨H0, H1, H2, H3, H4, H5⟩, Hos, ⟨%fd, %u, %af, %pos, %hout, HF⟩, HR, K⟩
-  sl_step Hc with H4
-  sl_step Hc with H5
-  sl_step Hc with H3
-  sl_step Hc with H2
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz
@@ -277,7 +277,7 @@ theorem perr_unk {y g : Nat → BitVec 64} {os' : OS} (hP : PRegs x y) (hg : FAg
   have e3 : x' 3 = gpAddr := (hcl 3 (by decide)).trans ((hyz 3 (by decide)).trans h3)
   icases HFl with ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
   sl_step Hc with Hpe
-  sl_step Hc with Haf
+  sl_step Hc
   sl_step Hc
   sl_regs y' hy'
   have hP2 : PRegs x y' := hP1.of (by rw [← hy']; unfold callerSaved; clobbers)
@@ -393,11 +393,11 @@ theorem perr_msg {y g : Nat → BitVec 64} {os' : OS} (hP : PRegs x y) (hg : FAg
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc with Hw
   sl_step Hc
   sl_cases hw0
-  · sl_step Hc with H1
+  · sl_step Hc
     sl_regs y' hy'
     have hP2 : PRegs x y' := hP.of (by
       rw [← hy']
@@ -480,8 +480,8 @@ theorem perr_msg {y g : Nat → BitVec 64} {os' : OS} (hP : PRegs x y) (hg : FAg
   ihave HFl := fileAt_mv f10 $$ HFl
   icases HFl with ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
   sl_step Hc with Hpe
-  sl_step Hc with H1
-  sl_step Hc with Haf
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs y' hy'
   have r1 : Clobbers y (updX x4 10 pe) (19 :: 1 :: 8 :: 18 :: callerSaved) :=
@@ -549,10 +549,10 @@ theorem perror_spec (hx0 : x 0 = 0) (hsl : 1376 ≤ (x 2).toNat) (hsp : (x 2).to
   ihave ⟨H0, H1, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩⟩ := slots_six _ $$ H6
   ihave ⟨%we, He⟩ := errno_open $$ Her
   sl_step Hc
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H5
-  sl_step Hc with H4
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc with He
   ihave Her := errno_intro $$ He
   sl_step Hc
@@ -576,7 +576,7 @@ theorem perror_spec (hx0 : x 0 = 0) (hsl : 1376 ≤ (x 2).toNat) (hsp : (x 2).to
       rw [← hy]; exact (PRegs.refl_frame (v := BitVec.signExtend 64 we) hsl hsp hx0).of (by unfold callerSaved; clobbers)
     perr_to_msg (SameFds.refl _)
   icases H1 with ⟨%w1, H1⟩
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc with Hpe
   sl_step Hc
   sl_regs z hz
@@ -643,7 +643,7 @@ theorem perror_spec (hx0 : x 0 = 0) (hsl : 1376 ≤ (x 2).toNat) (hsp : (x 2).to
   have hxx4 : Clobbers x x4 (1 :: 2 :: 8 :: 18 :: 19 :: callerSaved) :=
     hxz3.trans (hc4.mono (by unfold callerSaved; decide))
   have g2 : x4 2 = x 2 - 48 := (hc4 2 (by decide)).trans f2
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have r1 : Clobbers x (updX x4 19 (x 19)) (1 :: 2 :: 8 :: 18 :: callerSaved) :=

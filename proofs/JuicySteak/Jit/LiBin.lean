@@ -245,15 +245,15 @@ theorem li_ret {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {N c : N
       stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) (ws ++ L) -∗ emK x f os (N + 6) c ws m Φ -∗
       WP (AExpr.run ⟨&LI+0xb4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc Hs ⟨S0, S1, S2, S3, S4, S5⟩ Hos HS He HA HJ K
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S0
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -296,15 +296,15 @@ theorem li_tput {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       rw [Nat.sub_add_cancel hN]; exact .rfl).1 $$ Hs
   ihave ⟨Hs, Hs18⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * (N + 6))) (b := x 2 - 192) (N - 18) 18
     (by bv_omega)).1 $$ Hs
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S0
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -581,7 +581,7 @@ theorem li_recT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · have hlo : lo12 (x 12).toInt ≠ 0 := fun h => hlo (by rw [g18]; exact (ofInt_eq0 _ (by omega) (by omega)).2 h)
     sl_step Hc
     sl_step Hc
-    sl_step Hc with S4
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -608,7 +608,7 @@ theorem li_recT {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     · rw [List.append_assoc]; iexact HJ
   · have hlo : lo12 (x 12).toInt = 0 := by
       apply (ofInt_eq0 _ (by omega) (by omega)).1; rw [← g18]; exact Classical.not_not.1 hlo
-    sl_step Hc with S4
+    sl_step Hc
     all_goals try bv_omega
     sl_regs w hw'
     iapply li_ret (N := 30 + 6 * k') (y := w) (L := L1 ++ [encI (r.2 : Int) rd 1 rd 0x13]) (by omega) hsp
@@ -674,10 +674,10 @@ theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k')
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with S0
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -686,10 +686,10 @@ theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k')
   sl_cases hsm
   · have hsm' := (li_small_iff (x 12)).1 hsm
     sl_step Hc
-    sl_step Hc with S5
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
-    sl_step Hc with S0
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -749,15 +749,15 @@ theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k')
       iapply (slots_split (b := x 2 - 192) (6 + 6 * k) 18 (by bv_omega)).2
       iframe Hs; iexact Hsl
     rw [e10, ← hw]; iexact HJ
-  · sl_step Hc with S2
+  · sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    sl_step Hc with S3
+    sl_step Hc
     all_goals try bv_omega
-    sl_step Hc with S1
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -818,7 +818,7 @@ theorem li_body (k : Nat) (hk : k ≤ 3) (ih : ∀ k', k' + 1 = k → LISpec k')
       have hq0 : (liHi (x 12).toInt) ≠ 0 := liHi_ne _ (by omega) (by omega) h32'
       have hqb : (liHi (x 12).toInt).natAbs < 2 ^ 60 := by have := liHi_lt (x 12).toInt; omega
       rw [show 24 + 6 * (k' + 1) = 30 + 6 * k' by omega]
-      sl_step Hc with S4
+      sl_step Hc
       all_goals try bv_omega
       sl_step Hc
       sl_step Hc

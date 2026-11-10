@@ -411,7 +411,7 @@ theorem aj_a88 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
   rw [← h18] at *
   sl_step Hc with Hl
   rw [← h8]
-  sl_step Hc with Hal
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -553,7 +553,7 @@ theorem aj_bd8 {y g : Nat → BitVec 64} {os : OS} (hy : AJ x y) :
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HR := rtCtx_rt $$ HC
   ihave ⟨⟨%w, Hw⟩, -⟩ := slot_at (a := x 2 - 256) (b := y 2 + 136) 17 19 (by omega) (by rw [hy2]; bv_omega) $$ H19
-  sl_step Hc with Hw
+  sl_step Hc
   sl_step Hc
   ihave ⟨-, H18⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * tsW nj)) (b := x 2 - 400)
     (tsW nj - 32 - 18) 18 (by unfold tsW at *; bv_omega)).1 $$ [Hl]
@@ -699,7 +699,7 @@ theorem aj_a18 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
     ihave ⟨H170, -⟩ := ajR_top 170 (by omega) $$ HR
     sl_step Hc
     sl_step Hc
-    sl_step Hc with Hw
+    sl_step Hc
     sl_step Hc
     ihave HM := roImg_str (pm := pm) 2820 strLenMsg (by decide +kernel) (by decide) $$ HI
     iapply js_error_lit (fs := strLenMsg) (by sl_simp; try exact hy0) (by sl_simp; try exact hy3)
@@ -780,8 +780,8 @@ theorem aj_aec {y g : Nat → BitVec 64} {a b : Addr} {cap pos i : Nat} {bs : Li
   ihave H1 := (show bytesQ (x' 10 + BitVec.ofNat 64 (bytesOf 8 0#64).length) (.own 1) rwPerm (bytesOf 1 0#8) ⊢
     ptsN (x' 10 + 8#64) (.own 1) rwPerm 1 0#8 from by rw [ptsN_eq_bytes]; exact .rfl) $$ H1
   have h10 : (updX x' 18 (x' 10)) 10 = x' 10 := by sl_simp
-  sl_step Hc with H8
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -867,11 +867,11 @@ theorem aj_step {a : Addr} {i : Nat} (REC : tsSpec (nj + 1) pm) (hnj : nj < 1000
   ihave ⟨Hv, Hdb⟩ := arr_elem vs rest i d hiv $$ Hdb
   ihave #Hvi := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hiv)) $$ Hvs
   rw [← h8]
-  sl_step Hc with Hd
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   rw [h21, shl3]
-  sl_step Hc with Hv
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   ihave HW := Hcl $$ [Hal Hacap Hpad Hd Hdh Hdp Hdb Hv]
@@ -1059,15 +1059,15 @@ theorem ts_deep {y g : Nat → BitVec 64} (hy : TS x y) (hnj : nj = 1000) :
   ihave ⟨⟨%v6, V6⟩, -⟩ := slots_succ.1 $$ Hs7
   sl_step Hc
   sl_step Hc
-  sl_step Hc with V6
-  sl_step Hc with V5
-  sl_step Hc with V4
-  sl_step Hc with V3
-  sl_step Hc with V2
-  sl_step Hc with V1
-  sl_step Hc with V0
-  sl_step Hc with H19
-  sl_step Hc with H17
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   ihave HM := roImg_str (pm := pm) 1780 stackMsg (by decide +kernel) (by decide) $$ HI
   iapply js_error_lit (fs := stackMsg) (by sl_simp; try exact hy0) (by sl_simp; try exact hy3)
@@ -1149,14 +1149,14 @@ theorem ts_980 {y g : Nat → BitVec 64} {a : Addr} (REC : tsSpec (nj + 1) pm) (
   sl_step Hc
   sl_step Hc
   sl_cases hz
-  · sl_step Hc with V6
-    sl_step Hc with V5
-    sl_step Hc with V4
-    sl_step Hc with V3
-    sl_step Hc with V2
-    sl_step Hc with V1
-    sl_step Hc with V0
-    sl_step Hc with H19
+  · sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
     sl_step Hc
     ihave ⟨H16, -⟩ := ajR_top 16 (by omega) $$ HR
     ihave ⟨⟨%w, Hw⟩, -⟩ := slot_at (a := x 2 - 256) (b := x 2 - 256 + 136) 17 19 (by omega) (by bv_omega) $$ Hs19
@@ -1175,10 +1175,10 @@ theorem ts_980 {y g : Nat → BitVec 64} {a : Addr} (REC : tsSpec (nj + 1) pm) (
             · ipureintro; trivial) $$ Ha
   unfold arrRaw
   icases Hr with ⟨%acap, %d, %rest, %hac, Hal, Hacap, Hpad, Hd, Hdm⟩
-  sl_step Hc with Hal
-  sl_step Hc with V5
-  sl_step Hc with V4
-  sl_step Hc with H19
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -1215,14 +1215,14 @@ theorem ts_980 {y g : Nat → BitVec 64} {a : Addr} (REC : tsSpec (nj + 1) pm) (
     isplitl [V4]; · iapply ptsN_mv (by bv_omega) $$ V4
     isplitl [V5]; · iapply ptsN_mv (by bv_omega) $$ V5
     iexists _; iapply ptsN_mv (by bv_omega) $$ V6
-  sl_step Hc with V2
-  sl_step Hc
-  sl_step Hc with V1
   sl_step Hc
   sl_step Hc
-  sl_step Hc with V0
-  sl_step Hc with V6
-  sl_step Hc with V3
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -1311,7 +1311,7 @@ theorem ts_scan {a : Addr} (REC : nj < 1000 → tsSpec (nj + 1) pm) (hnj : nj �
   icases HJ with ⟨%hnj', Hn, Hj⟩
   ihave ⟨Hjw, Hjc⟩ := slot_at (a := joinA) (b := joinA + BitVec.ofNat 64 (8 * k)) k 1000 (by omega) rfl $$ Hj
   icases Hjw with ⟨%jw, Hjw⟩
-  sl_step Hc with Hjw
+  sl_step Hc
   ihave HJ : joinSt nj $$ [Hn Hjw Hjc]
   · unfold joinSt; isplitr; · ipureintro; omega
     iframe Hn; iapply Hjc; iexists _; iexact Hjw
@@ -1360,7 +1360,7 @@ theorem ts_arr (REC : nj < 1000 → tsSpec (nj + 1) pm) {y g : Nat → BitVec 64
   ihave Hs7 := slots_mv (b := x 2 - 88) (by bv_omega) $$ Hs7
   unfold joinSt
   icases HJ with ⟨%hnj, Hn, Hj⟩
-  sl_step Hc with Hw
+  sl_step Hc
   sl_step Hc with Hn
   ihave HJ : joinSt nj $$ [Hn Hj]
   · unfold joinSt; isplitr; · ipureintro; exact hnj

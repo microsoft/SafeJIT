@@ -332,7 +332,7 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
   have := tsW_ge nj
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc

@@ -50,8 +50,8 @@ theorem vf_ret (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) {y g : Nat → BitVe
       WP (AExpr.run ⟨&vfprintf+0x4c#64, y, g⟩) {{ Φ }} := by
   iintro #Hc ⟨HS, H0, W1, W2, W3, H4, H5, HB, HA, HSs, Hbn, Hd, K⟩ Hos HF
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
-  sl_step Hc with H5
-  sl_step Hc with H4
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply K $$ %os' %_ %g [] [HS H0 W1 W2 W3 H4 H5] Hos [HF] HB HA HSs Hbn Hd
@@ -101,7 +101,7 @@ theorem vf_tail (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) {y g : Nat → BitV
       WP (AExpr.run ⟨&vfprintf+0x30#64, y, g⟩) {{ Φ }} := by
   iintro #Hc ⟨HS, H0, W1, W2, ⟨%w3, W3⟩, HR⟩ Hos ⟨%hfa, Hfd, Hu, Haf, ⟨%we, Herr⟩, Hpos, Hbuf⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
-  sl_step Hc with Herr
+  sl_step Hc
   sl_step Hc
   sl_cases he
   · sl_step Hc
@@ -111,7 +111,7 @@ theorem vf_tail (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) {y g : Nat → BitV
     iapply vf_ret hx0 hsp (y := z) (hy.trans (by rw [← hz]; unfold callerSaved; clobbers))
       (by rw [← hz]; sl_simp; exact h2) hg hs hout $$ Hc HR Hos
     vf_file
-  · sl_step Hc with W3
+  · sl_step Hc
     vf_rest
     sl_step Hc
     sl_step Hc
@@ -147,14 +147,14 @@ theorem vfprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12)
   ihave ⟨⟨%w4, H4⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w5, H5⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H4
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H5
-  sl_step Hc with H0
-  sl_step Hc with H1
-  sl_step Hc with H2
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have e2 : y 2 = x 2 - 48 := by rw [← hy]; sl_simp; bv_omega
@@ -199,7 +199,7 @@ theorem vfprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hap : (x 12)
   have ho : OutFd os fd' := by obtain ⟨s, h⟩ := hout'; rw [hsf.1] at h; exact ⟨s, h⟩
   icases HF with ⟨%hfi, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
   ihave ⟨HS, HL⟩ := (slots_split (a := x 2 - 48 - 1200) (b := x 2 - 96) 144 6 (by bv_omega)).1 $$ HS
-  sl_step Hc with Haf
+  sl_step Hc
   sl_step Hc
   sl_cases ha
   · sl_step Hc
@@ -318,15 +318,15 @@ theorem fprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = 
   ihave ⟨⟨%w9, H9⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H4
   sl_step Hc
-  sl_step Hc with H3
-  sl_step Hc with H5
-  sl_step Hc with H6
-  sl_step Hc with H7
-  sl_step Hc with H8
-  sl_step Hc with H9
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have e2 : y 2 = x 2 - 80 := by rw [← hy]; sl_simp; bv_omega
@@ -361,7 +361,7 @@ theorem fprintf_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hpf : pf.r = 
   have e2' : x' 2 = x 2 - 80 := (hcl 2 (by decide)).trans e2
   have hx0' : x' 0 = 0 := (hx' 0 (by decide)).trans hx0
   rw [← show x 2 - 80 + 8 + 8 + 8 + 8 = x 2 - 48 from by bv_omega]
-  sl_step Hc with H3
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply K $$ %os' %_ %f' [] [HS H0 H1 H2 H3 H4 H5 H6 H7 H8 H9] Hos HF HB HSs Hbn Hd

@@ -132,7 +132,7 @@ theorem realloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : 
   icases Hf with ⟨⟨%w2, H2⟩, Hf⟩
   ihave Hf := slots_succ.1 $$ Hf
   icases Hf with ⟨⟨%w3, H3⟩, -⟩
-  sl_step Hc; sl_step Hc with H2; sl_step Hc with H3; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   by_cases hp : x 10 = 0
   · rw [if_pos hp]
     icases Hold with (⟨%hp', %hbs⟩ | Hb)
@@ -141,7 +141,7 @@ theorem realloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : 
       icases Hb with ⟨%hb, -⟩
       exfalso; rw [hp] at hb; simp at hb
     subst hbs
-    sl_step Hc with H2; sl_step Hc with H3; sl_step Hc; sl_step Hc
+    sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
     ihave Hf : slots (x 2 - 32) 4 $$ [H0 H1 H2 H3]
     · simp only [slots]; iframe H0 H1 H2 H3
     ihave Hs : slots (x 2 - 80) 10 $$ [Hm Hf]
@@ -175,11 +175,11 @@ theorem realloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : 
   · exact absurd hp' hp
   ihave Hb := mblock_eq.1 $$ Hb
   icases Hb with ⟨%hb, Hh, Ha, Hd⟩
-  sl_step Hc with H0; sl_step Hc with Hh; sl_step Hc with H1; sl_step Hc; sl_step Hc
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_cases hn
   rotate_left
-  · sl_step Hc with H3; sl_step Hc with H2; sl_step Hc with H0; sl_step Hc
-    sl_step Hc with H1; sl_step Hc; sl_step Hc
+  · sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+    sl_step Hc; sl_step Hc; sl_step Hc
     rw [show x 2 + 18446744073709551584#64 + 32#64 = x 2 by bv_omega]
     iapply K $$ %_ [] [Hh Ha Hd] [] HA [Hm H0 H1 H2 H3] Hos He
     · ipureintro; (try unfold callerSaved); clobbers
@@ -201,8 +201,8 @@ theorem realloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : 
   sl_simp
   sl_step Hc; sl_step Hc
   sl_cases hr
-  · sl_step Hc with H3; sl_step Hc with H2; sl_step Hc with H0; sl_step Hc
-    sl_step Hc with H1; sl_step Hc; sl_step Hc
+  · sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+    sl_step Hc; sl_step Hc; sl_step Hc
     rw [show x 2 + 18446744073709551584#64 + 32#64 = x 2 by bv_omega]
     ihave Hm := slots_mv (b := x 2 - 80) (by bv_omega) $$ Hm
     iapply K $$ %_ [] [Hh Ha Hd] [] HA [Hm H0 H1 H2 H3] Hos He
@@ -228,8 +228,8 @@ theorem realloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : 
   rw [clobbers_eq hcl' (by decide)]
   simp only [List.foldl]
   sl_simp
-  sl_step Hc with H3; sl_step Hc with H2; sl_step Hc with H0; sl_step Hc
-  sl_step Hc with H1; sl_step Hc; sl_step Hc
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_step Hc; sl_step Hc; sl_step Hc
   rw [show x 2 + 18446744073709551584#64 + 32#64 = x 2 by bv_omega]
   ihave Hm := slots_mv (b := x 2 - 80) (by bv_omega) $$ Hm
   iapply K $$ %_ [] [Hh Ha Hd] [Hh' Ha' Hd1 Hd2] HA [Hm H0 H1 H2 H3] Hos He

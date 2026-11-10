@@ -106,7 +106,7 @@ theorem ec_tail {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
   have g0 : x1 0 = 0 := by rw [e1 0 (by decide), ← hu]; sl_simp; try exact hv0
   rw [show u 1 &&& 18446744073709551614#64 = &emit_const+0x64#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, show u 10 = x 10 by rw [← hu]; sl_simp; exact h18]
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [g18])
   sl_step Hc
   sl_step Hc
@@ -130,17 +130,17 @@ theorem ec_tail {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
     show y 2 - 1472 = x 2 - 1520 by rw [hy2]; bv_omega, hy10,
     show (y 11).setWidth 8 = BitVec.ofNat 8 idx by rw [← hy]; sl_simp; rw [g8]; exact cs_zb0 idx]
   sl_step Hc
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [f18])
-  sl_step Hc with S5
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try (rw [f2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -235,7 +235,7 @@ theorem ec_store {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa 
   ihave Bg := KB $$ [Hw]
   · iapply ptsN_mv (by rw [hl]) $$ Hw
   sl_step Hc
-  sl_step Hc with H72
+  sl_step Hc
   all_goals try (rw [h19])
   sl_step Hc
   sl_step Hc
@@ -291,7 +291,7 @@ theorem ec_grow {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
   iintro #HC #HΦ HV Hs HF HW Hfs HE H64 H72 H76 Bg #Hvs #Hv K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
-  sl_step Hc with H76
+  sl_step Hc
   all_goals try (rw [h19])
   sl_step Hc
   sl_regs u hu
@@ -310,9 +310,9 @@ theorem ec_grow {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
   have py := pr_clob19 pu hcy
   have g19 : y 19 = s := by rw [e1 19 (by decide), ← hu]; sl_simp; exact h19
   rw [show u 1 &&& 18446744073709551614#64 = &emit_const+0xec#64 by rw [← hu]; sl_simp]
-  sl_step Hc with H72
+  sl_step Hc
   all_goals try (rw [g19])
-  sl_step Hc with H64
+  sl_step Hc
   all_goals try (rw [g19])
   sl_step Hc
   sl_regs z hz
@@ -372,7 +372,7 @@ theorem ec_nf {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
     rw [← hy]; sl_simp; rw [h2, show x 2 - 48 - 1440 = x 2 - 1488 by bv_omega]; iexact Hs
   rw [if_neg (by rw [h8]; intro h; have := congrArg BitVec.toNat h; simp at this; omega)]
-  sl_step Hc with H76
+  sl_step Hc
   all_goals try (rw [h19])
   sl_step Hc
   by_cases hcn : cs.length = cap
@@ -441,7 +441,7 @@ theorem ec_loop {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
   ihave ⟨%⟨ha, hp16⟩, Hw, KB⟩ := gbuf_getW i hi (by omega) $$ Bg
-  sl_step Hc with Hw
+  sl_step Hc
   all_goals try (rw [h15]; bv_omega)
   all_goals try (rw [h15, ha]; omega)
   ihave Bg := KB $$ Hw
@@ -512,21 +512,21 @@ theorem emit_const_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   ihave ⟨⟨%w4, S4⟩, H6⟩ := slots_succ.1 $$ H6
   ihave ⟨⟨%w5, S5⟩, -⟩ := slots_succ.1 $$ H6
   sl_step Hc
-  sl_step Hc with S1
-  all_goals try bv_omega
-  sl_step Hc with Hfs
-  sl_step Hc with S3
-  all_goals try bv_omega
-  sl_step Hc with S2
-  all_goals try bv_omega
-  sl_step Hc with H72
-  sl_step Hc with S5
-  all_goals try bv_omega
-  sl_step Hc with S4
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H64
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   have hs0 : BitVec.slt (0 : BitVec 64) (BitVec.ofNat 64 cs.length) = decide (0 < cs.length) :=
     cs_slt (a := 0) (by omega) (by omega)
@@ -537,7 +537,7 @@ theorem emit_const_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   · rw [if_pos (by simp [hz])]
     have hnil : cs = [] := List.eq_nil_of_length_eq_zero hz
     have hnin : val ∉ cs := by rw [hnil]; simp
-    sl_step Hc with H76
+    sl_step Hc
     sl_step Hc
     by_cases hc0 : cap = 0
     · rw [if_neg (by simp [hz, hc0])]

@@ -93,7 +93,7 @@ theorem xm_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     rw [h2, show x 2 - 16 - 128 = x 2 - 144 by bv_omega]; iexact Hs
   icases Hm with (%hm | Hm)
   · exact absurd hm hz
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz
@@ -130,7 +130,7 @@ theorem xmalloc_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
   ihave ⟨⟨%w0, H0⟩, H2⟩ := slots_succ.1 $$ H2
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ H2
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_cases h10
   · sl_regs y hy
@@ -168,7 +168,7 @@ theorem oom_part {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   iapply fwrite_spec (bs := oomMsg) (fd := fe) (by sl_simp; try exact hx0) (by sl_simp; bv_omega)
     hout.2.1 (by sl_simp; rfl) hpm $$ Hc [Hs] Hos [HFe] []
@@ -234,7 +234,7 @@ theorem xr_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     sl_simp; rw [h2, show x 2 - 16 - 144 = x 2 - 160 by bv_omega]; iexact Hs
   icases Hm with (%hm | Hm)
   · exact absurd hm hz
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz'
@@ -273,7 +273,7 @@ theorem xrealloc_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
   ihave ⟨⟨%w0, H0⟩, H2⟩ := slots_succ.1 $$ H2
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ H2
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_cases h11
   · sl_regs y hy
@@ -440,20 +440,20 @@ theorem js_error_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
   ihave ⟨⟨%w12, H12⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w13, H13⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H3
+  sl_step Hc
   sl_step Hc
   sl_step Hc with Hpo
-  sl_step Hc with H11
   sl_step Hc
-  sl_step Hc with H5
-  sl_step Hc with H10
-  sl_step Hc with H12
-  sl_step Hc with H13
-  sl_step Hc with H1
-  sl_step Hc with H4
-  sl_step Hc with H7
-  sl_step Hc with H8
-  sl_step Hc with H9
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs y hy
   have hy2 : y 2 = x 2 - 112 := by rw [← hy]; sl_simp; bv_omega
@@ -494,7 +494,7 @@ theorem js_error_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
   have h28 : x2 8 = x 8 := by rw [hc2 8 (by decide)]; sl_simp; rw [hc1 8 (by decide), ← hy]; sl_simp
   ihave HL := (slots_split (a := x 2 - 1360) (b := x 2 - 240) 140 16 (by bv_omega)).2 $$ [HL HT]
   · iframe HL; rw [h12, show x 2 - 112 - 128 = x 2 - 240 by bv_omega]; iexact HT
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc with Hpe
   sl_step Hc
   sl_step Hc

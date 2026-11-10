@@ -148,13 +148,13 @@ theorem fl_exit (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) :
   iintro #Hc K %y %os' %p %⟨⟨hy, h2, h9, -, -, -⟩, hs⟩ ⟨H0, H1, H2, H3, H4, H5⟩ Hos
     ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
-  sl_step Hc with H4
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
-  sl_step Hc with H5
-  sl_step Hc with Hpos
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply K $$ %os' %_ [] [H0 H1 H2 H3 H4 H5] Hos [Hfd Hu Haf Herr Hpos Hbuf]
@@ -185,7 +185,7 @@ theorem fl_next :
   iintro #Hc #L K %y %os' %done %⟨hr, hs, h8, hd⟩ HF Hos ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
   have hy0 := hr.zero hx0
   have h9 := hr.2.2.1
-  sl_step Hc with Hpos
+  sl_step Hc
   sl_step Hc
   sl_cases hb
   · iapply (fl_exit hx0 hsp) $$ Hc K %_ %os' %pos [] HF Hos [Hfd Hu Haf Herr Hpos Hbuf]
@@ -208,13 +208,13 @@ theorem fl_loop (hout : OutFd os fd) : ⊢ textCode -∗ flLoop x f os fd u af p
   icases Hbuf with ⟨%buf, %hbl, Hbuf⟩
   have hy0 := hr.zero hx0
   have ⟨_, h2, h9, h18, h19, h20⟩ := hr
-  sl_step Hc with Herr
+  sl_step Hc
   iterate 7 sl_step Hc
   sl_cases he
   · iapply (fl_exit hx0 hsp) $$ Hc K %_ %os' %pos [] HF Hos [Hfd Hu Haf Herr Hpos Hbuf]
     · ipureintro; exact ⟨hr.trans (by unfold callerSaved; clobbers), hs⟩
     · file_close
-  sl_step Hc with Hfd
+  sl_step Hc
   sl_step Hc
   iapply (syscall_spec _ f Φ) $$ Hc
   unfold syscallRegs
@@ -253,8 +253,8 @@ theorem fl_loop (hout : OutFd os fd) : ⊢ textCode -∗ flLoop x f os fd u af p
       refine ⟨hr.trans (by unfold callerSaved; clobbers), hs', ?_, by omega⟩
       sl_simp; rw [h8]; bv_omega
     · file_close
-  sl_step Hc with Hpos
-  sl_step Hc with Herr
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_cases hl
   · iapply IH $$ K %_ %os'' %done [] HF Hos [Hfd Hu Haf Herr Hpos Hbuf]
@@ -272,16 +272,16 @@ theorem flush_buf_spec (hout : pos ≠ 0 → OutFd os fd) :
   iintro #Hc Hs Hos ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩ K
   simp only [slots]
   icases Hs with ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, -⟩
-  sl_step Hc with Hpos
   sl_step Hc
-  sl_step Hc with H3
-  sl_step Hc with H5
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_cases hp
-  · sl_step Hc with H5
-    sl_step Hc with Hpos
-    sl_step Hc with H3
+  · sl_step Hc
+    sl_step Hc
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     have hc0 : Clobbers x x [] := fun _ _ => rfl
@@ -290,10 +290,10 @@ theorem flush_buf_spec (hout : pos ≠ 0 → OutFd os fd) :
     · slots_close6
     · file_close
   have hp0 : pos ≠ 0 := by intro h; subst h; exact hp rfl
-  sl_step Hc with H4
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 5 sl_step Hc
   iapply (fl_loop (pos := pos) hx0 hsp (hout hp0)) $$ Hc K %_ %os %0 [] [H0 H1 H2 H3 H4 H5] Hos [Hfd Hu Haf Herr Hpos Hbuf]
   · ipureintro
@@ -387,11 +387,11 @@ theorem sw_exit :
       WP (AExpr.run ⟨&__stdio_write+0x80#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %os' %q %⟨⟨hy, h2, -, -, -⟩, hs⟩ ⟨H0, H1, H2, H3, H4, H5, HL⟩ Hos HF HS
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
-  sl_step Hc with H5
-  sl_step Hc with H4
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply K $$ %os' %_ %q [] [HL H0 H1 H2 H3 H4 H5] Hos HF HS
@@ -417,7 +417,7 @@ theorem sw_loop (hout : OutFd os fd) : ⊢ textCode -∗ swLoop x f os fd u af d
       · exact h
       · exfalso; apply hq; rw [h14, h19]; congr 1; omega
     sl_step Hc
-    sl_step Hc with Hpos
+    sl_step Hc
     ihave ⟨Hc0, Hcw⟩ := bytesQ_read bs i (x 11) hi $$ HS
     sl_step Hc with Hc0
     ihave HS := Hcw $$ Hc0
@@ -471,10 +471,10 @@ theorem sw_loop (hout : OutFd os fd) : ⊢ textCode -∗ swLoop x f os fd u af d
   have ⟨_, e2, e9, e18, e19⟩ := hw1
   ihave HL := slots_mv (b := x 2 - 96) (by rw [h2]; bv_omega) $$ HL
   clear P hcl
-  sl_step Hc with Hpos
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hpos
+  sl_step Hc
+  sl_step Hc
   ihave ⟨Hc0, Hcw⟩ := bytesQ_read bs i (x 11) hi $$ HS
   sl_step Hc with Hc0
   ihave HS := Hcw $$ Hc0
@@ -517,12 +517,12 @@ theorem stdio_write_spec (hout : OutFd os fd) {pos : Nat} :
   icases Hs with ⟨H0, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, -⟩
   icases HF with ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
   sl_step Hc
-  sl_step Hc with H4
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with Hpos
-  sl_step Hc with H5
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 5 sl_step Hc
   have hn0 : 0 < bs.length := by
     rw [hlen]; have : x 12 ≠ 0 := by intro h; apply hn; sl_simp; exact h
@@ -553,11 +553,11 @@ theorem fflush_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hf : x 10 ≠ 
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_cases hn
   · exfalso; apply hf; sl_simp at hn; exact hn
-  sl_step Hc with H0
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz
@@ -576,9 +576,9 @@ theorem fflush_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hf : x 10 ≠ 
   have e8 : x' 8 = x 10 := (hcl 8 (by decide)).trans (by sl_simp)
   ihave HL := slots_mv (b := x 2 - 64) (by bv_omega) $$ HL
   icases HF with ⟨%hfp, Hfd, Hu, Haf, ⟨%we, Herr⟩, Hpos, Hbuf⟩
-  sl_step Hc with Herr
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 4 sl_step Hc
   iapply K $$ %os' %_ [] [HL H0 H1] Hos [Hfd Hu Haf Herr Hpos Hbuf]
   · ipureintro; exact ⟨by restore_clob hy, hs'⟩
@@ -610,7 +610,7 @@ theorem fflush_null_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3
   ihave ⟨H0, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_cases hn
   · sl_step Hc with Hpo
@@ -647,7 +647,7 @@ theorem fflush_null_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3
     have e2 : x2 2 = x 2 - 16 := (hc2 2 (by decide)).trans (by sl_simp; exact g2)
     clear P
     ihave HL := slots_mv (b := x 2 - 64) (by rw [g2]; bv_omega) $$ HL
-    sl_step Hc with H1
+    sl_step Hc
     iterate 3 sl_step Hc
     iapply K $$ %os2 %_ [] [HL H0 H1] Hos [Hpo Hpe HFo HFe]
     · ipureintro; exact ⟨by restore_clob hy, hs1.trans hs2⟩
@@ -676,10 +676,10 @@ theorem libc_exit_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 =
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H0
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   have P := fflush_null_spec (x := z) (f := f) (os := os) (Φ := Φ) (by subst hz; sl_simp <;> exact hx0)
@@ -707,7 +707,7 @@ theorem abort_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpA
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   have P := fflush_null_spec (x := z) (f := f) (os := os) (Φ := Φ) (by subst hz; sl_simp <;> exact hx0)
@@ -797,14 +797,14 @@ theorem fp_tail (hsp : (x 2).toNat % 16 = 0) {y : Nat → BitVec 64} {os' : OS} 
   iintro #Hc ⟨H0, H1, H2, H3, H4, H5⟩ HL Hos HF K
   ihave HF := fileAt_mv h9.symm $$ HF
   icases HF with ⟨%hfp, Hfd, Hu, Haf, ⟨%we, Herr⟩, Hpos, Hbuf⟩
-  sl_step Hc with Herr
+  sl_step Hc
   sl_step Hc
   sl_cases he
   · sl_step Hc
     sl_step Hc
-    sl_step Hc with H5
-    sl_step Hc with H4
-    sl_step Hc with H3
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     iapply K $$ %os' %_ %pos' [] [HL H0 H1 H2 H3 H4 H5] Hos [Hfd Hu Haf Herr Hpos Hbuf]
@@ -814,9 +814,9 @@ theorem fp_tail (hsp : (x 2).toNat % 16 = 0) {y : Nat → BitVec 64} {os' : OS} 
       · file_close
       iapply fileAt_mv h9 $$ HF
   sl_step Hc
-  sl_step Hc with H5
-  sl_step Hc with H4
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply K $$ %os' %_ %pos' [] [HL H0 H1 H2 H3 H4 H5] Hos [Hfd Hu Haf Herr Hpos Hbuf]
@@ -842,11 +842,11 @@ theorem fputc_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hout : OutFd os
   ihave ⟨H1, ⟨%b, Hb⟩⟩ := (word8_last _).1 $$ H1
   ihave Hb := bytesAt_one.1 $$ Hb
   sl_step Hc
-  sl_step Hc with H3
   sl_step Hc
-  sl_step Hc with H4
+  sl_step Hc
+  sl_step Hc
   iterate 4 sl_step Hc
-  sl_step Hc with H5
+  sl_step Hc
   sl_step Hc with Hb
   ihave Hb := bytesAt_one.2 $$ Hb
   sl_step Hc
@@ -877,7 +877,7 @@ theorem fputc_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hout : OutFd os
   ihave HL := slots_mv (b := x 2 - 144) (by bv_omega) $$ HL
   ihave HF := fileAt_mv e9.symm $$ HF
   icases HF with ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
-  sl_step Hc with Haf
+  sl_step Hc
   sl_step Hc
   sl_cases ha
   · sl_step Hc
@@ -976,8 +976,8 @@ theorem fw_exit {y : Nat → BitVec 64} {os' : OS} {pos' : Nat}
       slots (x 2 - 128) 12 -∗ osIs os' -∗ fileAt (x 13) fd u af pos' -∗ bytesQ (x 10) dq p bs -∗
       fwK x f os fd u af dq p bs Φ -∗ WP (AExpr.run ⟨&fwrite+0x64#64, y, f⟩) {{ Φ }} := by
   iintro #Hc H0 H1 H2 H3 HL Hos HF HS K
-  sl_step Hc with H3
-  sl_step Hc with H2
+  sl_step Hc
+  sl_step Hc
   iterate 3 sl_step Hc
   iapply K $$ %os' %_ %pos' [] [HL H0 H1 H2 H3] Hos HF HS
   · ipureintro; exact ⟨by restore_clob hy, hs⟩
@@ -995,24 +995,24 @@ theorem fw_tail {y : Nat → BitVec 64} {os' : OS} {pos' : Nat}
   iintro #Hc H0 H1 H2 H3 HL Hos HF HS K
   ihave HF := fileAt_mv h9.symm $$ HF
   icases HF with ⟨%hfp, Hfd, Hu, Haf, ⟨%we, Herr⟩, Hpos, Hbuf⟩
-  sl_step Hc with Herr
+  sl_step Hc
   sl_step Hc
   ihave HF : fileAt (x 13) fd u af pos' $$ [Hfd Hu Haf Herr Hpos Hbuf]
   · ihave HF : fileAt (y 9) fd u af pos' $$ [Hfd Hu Haf Herr Hpos Hbuf]
     · file_close
     iapply fileAt_mv h9 $$ HF
   sl_cases he
-  · sl_step Hc with H1
+  · sl_step Hc
     iapply (fw_exit hx0 hsp (Clobbers.restore (B := 1 :: 2 :: 8 :: callerSaved)
       (Clobbers.trans hy (by unfold callerSaved; clobbers)) rfl (by decide) (by
         intro i hi hne; simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hi ⊢
         omega)) (by sl_simp; exact h2) hs) $$
       Hc H0 [H1] H2 H3 HL Hos HF HS K
     iexists _; iexact H1
-  sl_step Hc with H3
   sl_step Hc
-  sl_step Hc with H2
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply K $$ %os' %_ %pos' [] [HL H0 H1 H2 H3] Hos HF HS
@@ -1040,8 +1040,8 @@ theorem fwrite_spec (hout : OutFd os fd) (hlen : bs.length = (x 11).toNat * (x 1
   ihave ⟨⟨%w2, H2⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H2
-  sl_step Hc with H3
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_cases h12
@@ -1054,7 +1054,7 @@ theorem fwrite_spec (hout : OutFd os fd) (hlen : bs.length = (x 11).toNat * (x 1
       $$ Hc H0 H1 H2 H3 HL Hos HF HS K
   icases H1 with ⟨%w1, H1⟩
   iterate 3 sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz
@@ -1078,7 +1078,7 @@ theorem fwrite_spec (hout : OutFd os fd) (hlen : bs.length = (x 11).toNat * (x 1
   ihave HL := slots_mv (b := x 2 - 128) (by bv_omega) $$ HL
   ihave HF := fileAt_mv e9.symm $$ HF
   icases HF with ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
-  sl_step Hc with Haf
+  sl_step Hc
   sl_step Hc
   sl_cases ha
   · sl_step Hc
@@ -1185,11 +1185,11 @@ theorem ftell_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpA
   iintro #Hc Hs Hos He ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩ K
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
-  sl_step Hc with Hfd
   sl_step Hc
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
   iterate 7 sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   sl_step Hc
   iapply (syscall_spec _ f Φ) $$ Hc
   unfold syscallRegs
@@ -1221,8 +1221,8 @@ theorem ftell_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpA
   sl_cases hn
   · sl_step Hc
     sl_step Hc
-    sl_step Hc with H1
-    sl_step Hc with H0
+    sl_step Hc
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     iapply K $$ %os' %_ [] [H0 H1] Hos He [Hfd Hu Haf Herr Hpos Hbuf]
@@ -1231,10 +1231,10 @@ theorem ftell_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpA
       iapply slots_succ.2; isplitl [H1]; · iexists _; iexact H1
       iempintro
     · file_close
-  sl_step Hc with Hpos
   sl_step Hc
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply K $$ %os' %_ [] [H0 H1] Hos He [Hfd Hu Haf Herr Hpos Hbuf]
@@ -1272,10 +1272,10 @@ theorem fseek_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpA
   ihave ⟨⟨%w2, H2⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 4 sl_step Hc
   sl_regs z hz
   have P := flush_buf_spec (x := z) (f := f) (os := os) (fd := fd) (u := u) (af := af) (pos := 0)
@@ -1293,7 +1293,7 @@ theorem fseek_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpA
   ihave HL := slots_mv (b := x 2 - 80) (by bv_omega) $$ HL
   ihave HF := fileAt_mv g18.symm $$ HF
   icases HF with ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
-  sl_step Hc with Hfd
+  sl_step Hc
   iterate 7 sl_step Hc
   iapply (syscall_spec _ f Φ) $$ Hc
   unfold syscallRegs
@@ -1327,11 +1327,11 @@ theorem fseek_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpA
   · ihave HF : fileAt (x1 18) fd u af 0 $$ [Hfd Hu Haf Herr Hpos Hbuf]
     · file_close
     iapply fileAt_mv g18 $$ HF
-  sl_step Hc with H3
-  sl_step Hc with H2
   sl_step Hc
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 3 sl_step Hc
   iapply K $$ %os' %_ [] [HL H0 H1 H2 H3] Hos He HF
   · ipureintro; exact ⟨by restore_clob hy, hs⟩
@@ -1351,8 +1351,8 @@ variable {x f : Nat → BitVec 64} {os : OS} {fd u af : BitVec 32} {Φ : Byte �
 set_option hygiene false in
 /-- `fclose`'s epilogue at `4000d1b8`, handing the stream back to `K`. -/
 macro "fc_ret" : tactic => `(tactic| (
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply K $$ %os' %_ [] [HL H0 H1] Hos He [Hfd Hu Haf Herr Hpos Hbuf]
@@ -1380,8 +1380,8 @@ theorem fclose_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gp
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz
@@ -1398,7 +1398,7 @@ theorem fclose_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gp
   ihave HL := slots_mv (b := x 2 - 64) (by bv_omega) $$ HL
   ihave HF := fileAt_mv g8.symm $$ HF
   icases HF with ⟨%hfp, Hfd, Hu, Haf, ⟨%we, Herr⟩, Hpos, Hbuf⟩
-  sl_step Hc with Hfd
+  sl_step Hc
   iterate 7 sl_step Hc
   iapply (syscall_spec _ f Φ) $$ Hc
   unfold syscallRegs
@@ -1434,17 +1434,17 @@ theorem fclose_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gp
     · sl_step Hc
       sl_step Hc
       fc_ret
-    sl_step Hc with Herr
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     fc_ret
-  sl_step Hc with Hu
+  sl_step Hc
   sl_step Hc
   sl_cases hn
   · sl_step Hc
     sl_step Hc
     fc_ret
-  sl_step Hc with Herr
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   fc_ret
@@ -1568,15 +1568,15 @@ theorem fr_exit :
       WP (AExpr.run ⟨&fread+0xa0#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %os' %bs' %⟨hy, h2, hs, hbl⟩ ⟨H0, H1, H2, H3, H4, H5, H6, H7⟩ Hos He HF HB
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
-  sl_step Hc with H6
-  sl_step Hc with H4
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H0
-  sl_step Hc with H7
   sl_step Hc
-  sl_step Hc with H5
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   iapply K $$ %os' %_ %bs' [] [H0 H1 H2 H3 H4 H5 H6 H7] Hos He HF HB
@@ -1608,7 +1608,7 @@ theorem fr_read :
   have hc' : (y 13).toNat = c := by rw [h13]; simp; omega
   ihave HF := fileAt_mv h18.symm $$ HF
   icases HF with ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
-  sl_step Hc with Hfd
+  sl_step Hc
   sl_step Hc
   iapply (syscall_spec _ f Φ) $$ Hc
   unfold syscallRegs
@@ -1654,7 +1654,7 @@ theorem fr_read :
       ihave He := errno_intro $$ He
       sl_step Hc
       sl_step Hc
-      sl_step Hc with Herr
+      sl_step Hc
       sl_step Hc
       fr_close
       iapply (fr_exit hx0 hsp hgp hpw hlen hov) $$ Hc K %_ %_ %_ [] HFr Hos He HF HB
@@ -1737,14 +1737,14 @@ theorem fread_spec (hfd : FileFd os fd) :
   ihave ⟨⟨%w7, H7⟩, -⟩ := slots_succ.1 $$ Hs
   have hc0 : Clobbers x x [] := fun _ _ => rfl
   sl_step Hc
-  sl_step Hc with H5
-  sl_step Hc with H7
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_cases h11
-  · sl_step Hc with H7
+  · sl_step Hc
     sl_step Hc
-    sl_step Hc with H5
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     iapply K $$ %os %_ %bs [] [H0 H1 H2 H3 H4 H5 H6 H7] Hos He HF HB
@@ -1752,18 +1752,18 @@ theorem fread_spec (hfd : FileFd os fd) :
     · fr_slots
   sl_step Hc
   sl_cases h12
-  · sl_step Hc with H7
+  · sl_step Hc
     sl_step Hc
-    sl_step Hc with H5
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     iapply K $$ %os %_ %bs [] [H0 H1 H2 H3 H4 H5 H6 H7] Hos He HF HB
     · ipureintro; exact ⟨by restore_clob hc0, SeekedFd.refl hfd, rfl⟩
     · fr_slots
   sl_step Hc
-  sl_step Hc with H4
-  sl_step Hc with H3
-  sl_step Hc with H2
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 4 sl_step Hc
   sl_cases hm
   rotate_left
@@ -1781,9 +1781,9 @@ theorem fread_spec (hfd : FileFd os fd) :
   sl_cases hz
   · exfalso; sl_simp at hz; rw [hmul] at hz
     have := congrArg BitVec.toNat hz; simp at this; omega
-  sl_step Hc with H6
-  sl_step Hc with H1
-  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 3 sl_step Hc
   iapply (fr_loop hx0 hsp hgp hpw hlen hov) $$ Hc K %_ %os %bs %0 [] [H0 H1 H2 H3 H4 H5 H6 H7] Hos He HF HB
   · ipureintro
@@ -1901,9 +1901,9 @@ theorem fo_ret :
       foRes os fd0 af0 pos0 (y 10) os' -∗ WP (AExpr.run ⟨&fopen+0xe0#64, y, f⟩) {{ Φ }} := by
   iintro #Hc K %y %os' %⟨hy, h2⟩ ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, H2, ⟨%w3, H3⟩, H4, H5⟩ Hos He HP HM HR
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
-  sl_step Hc with H5
-  sl_step Hc with H4
-  sl_step Hc with H2
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs z hz
@@ -1966,8 +1966,8 @@ theorem fo_loop : ⊢ textCode -∗ foLoop x f os fd0 af0 pos0 dqp dqm pp pm sp 
     sl_step Hc
     have hx'2 : x' 2 = x 2 - 48 := (hcl 2 (by decide)).trans (by sl_simp; exact h2)
     sl_cases hn
-    · sl_step Hc with H3
-      sl_step Hc with H1
+    · sl_step Hc
+      sl_step Hc
       sl_step Hc
       sl_step Hc
       have hy' : Clobbers x x' (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: callerSaved) :=
@@ -2017,8 +2017,8 @@ theorem fo_loop : ⊢ textCode -∗ foLoop x f os fd0 af0 pos0 dqp dqm pp pm sp 
   · isplitl [Haf]; · iexact Haf
     iexact Herr
   iterate 5 sl_step Hc
-  sl_step Hc with H3
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hfd
@@ -2075,8 +2075,8 @@ theorem fo_scan :
   icases HF with ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H3
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
   iterate 4 sl_step Hc
   sl_step Hc with Hu
   sl_step Hc
@@ -2116,11 +2116,11 @@ theorem fopen_spec {p1 p2 : Perm} {r1 r2 : List Byte} (hp1 : p1.r = true) (hp2 :
   ihave ⟨⟨%w4, H4⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w5, H5⟩, -⟩ := slots_succ.1 $$ Hs
   sl_step Hc
-  sl_step Hc with H4
+  sl_step Hc
   iterate 2 sl_step Hc
-  sl_step Hc with H2
+  sl_step Hc
   iterate 3 sl_step Hc
-  sl_step Hc with H5
+  sl_step Hc
   sl_step Hc
   sl_regs z hz
   have P := strcmp_spec z f dqm .discard pm p1 hpm hp1 sm r1 (by subst hz; sl_simp <;> exact hx0) Φ

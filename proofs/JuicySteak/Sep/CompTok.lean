@@ -211,29 +211,29 @@ theorem acc_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
   ihave ⟨%ht2, N0, N1, N2, N3, N4, N5, ND⟩ := tokAt_eq.1 $$ HN
-  sl_step Hc with N0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with N1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with N2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with N3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with N4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with N5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -264,38 +264,38 @@ theorem acc_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
     vA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (1073747072#64 &&& 18446744073709551614#64 : BitVec 64) = &accept+0xc4#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  sl_step Hc with T1
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T5
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T2
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T3
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T4
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T0
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   ihave ⟨C2a, C2b⟩ := cs_split8 _ _ $$ C2
-  sl_step Hc with C2b
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   ihave C2 := ptsN_join8 _ _ $$ [C2a C2b]
   · iframe
   ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
     ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
-  sl_step Hc with N1
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N5
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with S1
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with N0
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N2
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N3
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N4
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with S8
   all_goals try (rw [e2]; bv_omega)
@@ -344,7 +344,7 @@ theorem accept_spec {p : Perm} {s : List Byte} (hp : p.r = true) :
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
   ihave ⟨Hs, H6, ⟨%a0, S18⟩, ⟨%a1, S9⟩, ⟨%a2, S8⟩, ⟨%a3, S1⟩⟩ := ac_unframe (x 2) $$ Hsl
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc with S18
@@ -381,7 +381,7 @@ theorem accept_spec {p : Perm} {s : List Byte} (hp : p.r = true) :
     have eA : Clobbers x x3 (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) := uA.trans (hc3.mono fun j hj => by
       simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
     ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-    sl_step Hc with K2a
+    sl_step Hc
     all_goals try (rw [e8]; bv_omega)
     sl_step Hc
     sl_step Hc
@@ -391,7 +391,7 @@ theorem accept_spec {p : Perm} {s : List Byte} (hp : p.r = true) :
     ihave K0 := ptsN_join8 _ _ $$ [K0a K0b]
     · iframe
     sl_cases e1
-    · sl_step Hc with K1
+    · sl_step Hc
       all_goals try (rw [e8]; bv_omega)
       sl_step Hc
       sl_step Hc
@@ -434,10 +434,10 @@ theorem accept_spec {p : Perm} {s : List Byte} (hp : p.r = true) :
     iapply cTk_eq.2; iexists o, ln, t1, t2; iframe HL; iframe H2
     iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
     iframe
-  · sl_step Hc with S1
+  · sl_step Hc
     all_goals try bv_omega
     sl_step Hc
-    sl_step Hc with S18
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -480,9 +480,9 @@ theorem exp_err {y g : Nat → BitVec 64} {p : Perm} {s : List Byte} {t1 : Tok} 
     iprop(⌜0 ∉ bs.drop t1.off⌝ ∗ bytesQ (src + BitVec.ofNat 64 t1.off) .discard rwPerm
       (bs.drop t1.off ++ [0])) from .rfl) $$ Hd
   ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-  sl_step Hc with K1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with K2a
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -521,29 +521,29 @@ theorem exp_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
   ihave ⟨%ht2, N0, N1, N2, N3, N4, N5, ND⟩ := tokAt_eq.1 $$ HN
-  sl_step Hc with N0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with N1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with N2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with N3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with N4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with N5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C0
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C1
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C2
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C3
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C4
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
-  sl_step Hc with C5
+  sl_step Hc
   all_goals try (rw [h8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -574,38 +574,38 @@ theorem exp_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
     vA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (&expect+0x9c#64 &&& 18446744073709551614#64 : BitVec 64) = &expect+0x9c#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  sl_step Hc with T5
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T1
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T2
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T3
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T4
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with T0
+  sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   ihave ⟨C2a, C2b⟩ := cs_split8 _ _ $$ C2
-  sl_step Hc with C2b
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   ihave C2 := ptsN_join8 _ _ $$ [C2a C2b]
   · iframe
   ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
     ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
-  sl_step Hc with N5
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with S1
   all_goals try (rw [e2]; bv_omega)
-  sl_step Hc with N0
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N1
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N2
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N3
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with N4
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with S8
   all_goals try (rw [e2]; bv_omega)
@@ -647,7 +647,7 @@ theorem expect_spec {p : Perm} {s : List Byte} (hp : p.r = true) (hs0 : x 11 ≠
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
   ihave ⟨K0a, K0b⟩ := cs_split8 _ _ $$ K0
   ihave ⟨Hs, A80, ⟨%a1, A72⟩, H6, ⟨%a2, S8⟩, ⟨%a3, S1⟩⟩ := ex_unframe (x 2) $$ Hsl
-  sl_step Hc with K0a
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc with S8
@@ -680,10 +680,10 @@ theorem expect_spec {p : Perm} {s : List Byte} (hp : p.r = true) (hs0 : x 11 ≠
     have eA : Clobbers x x3 (1 :: 2 :: 8 :: callerSaved) := uA.trans (hc3.mono fun j hj => by
       simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
     ihave ⟨K2a, K2b⟩ := cs_split8 _ _ $$ K2
-    sl_step Hc with K2a
+    sl_step Hc
     all_goals try (rw [e8]; bv_omega)
     sl_step Hc
-    sl_step Hc with A72
+    sl_step Hc
     all_goals try (rw [e2]; bv_omega)
     ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
     · iframe
@@ -695,7 +695,7 @@ theorem expect_spec {p : Perm} {s : List Byte} (hp : p.r = true) (hs0 : x 11 ≠
         hs0 hsl32 hsrc $$ HC HΦ Hb HS Hs HV HW [K0 K1 K2 K3 K4 K5 KD]
       iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
       iframe
-    sl_step Hc with K1
+    sl_step Hc
     all_goals try (rw [e8]; bv_omega)
     sl_step Hc
     sl_regs z hz
@@ -713,7 +713,7 @@ theorem expect_spec {p : Perm} {s : List Byte} (hp : p.r = true) (hs0 : x 11 ≠
       simp only [cmpRegs, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
     have f2 : x4 2 = x 2 - 80 := by rw [hc4 2 (by decide), z2]
     have f8 : x4 8 = x 10 := by rw [hc4 8 (by decide), z8]
-    sl_step Hc with A72
+    sl_step Hc
     all_goals try (rw [f2]; bv_omega)
     sl_step Hc
     sl_cases e2

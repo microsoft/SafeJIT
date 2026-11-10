@@ -322,7 +322,7 @@ theorem tn_830 {y g : Nat → BitVec 64} {A B : List Byte} (j : Nat) (hj : j < 6
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨Hb, Hk⟩ := buf_acc B j 1 (by omega) $$ HB
   ihave Hb := ptsN_mv (b := y 10) h10.symm $$ Hb
-  sl_step Hc with Hb
+  sl_step Hc
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   rw [hy0]
   ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 j) h10 $$ Hb
@@ -464,7 +464,7 @@ theorem tn_940 {y g : Nat → BitVec 64} {A B : List Byte} (σ K : Nat) (hσ : �
   ihave ⟨Hb, Hk⟩ := buf_acc B (σ + 1) 1 (by omega) $$ HB
   iterate 5 sl_step Hc
   ihave Hb := ptsN_mv (b := y 19 + 1) (by rw [h19]; bv_omega) $$ Hb
-  sl_step Hc with Hb
+  sl_step Hc
   ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 (σ + 1)) (by rw [h19]; bv_omega) $$ Hb
   ihave HB := Hk $$ Hb
   ihave ⟨%B1, %hB1, HB⟩ := bytes_forget _ 64 (by simp [bytesOf, hB]; omega) $$ HB
@@ -518,7 +518,7 @@ theorem tn_92c {y g : Nat → BitVec 64} {A B : List Byte} (σ K : Nat) (hσ : �
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨Ha, HkA⟩ := buf_acc A 0 1 (by omega) $$ HA
   ihave Ha := ptsN_mv (b := y 2) (by rw [hy2]; bv_omega) $$ Ha
-  sl_step Hc with Ha
+  sl_step Hc
   ihave Ha := ptsN_mv (b := x 2 - 256) (by rw [hy2]) $$ Ha
   ihave HA := HkA $$ Ha
   ihave ⟨%A1, %hA1, HA⟩ := bytes_forget _ 64 (by simp [bytesOf, hA]) $$ HA
@@ -526,7 +526,7 @@ theorem tn_92c {y g : Nat → BitVec 64} {A B : List Byte} (σ K : Nat) (hσ : �
   sl_step Hc
   ihave ⟨Hb, HkB⟩ := buf_acc B σ 1 (by omega) $$ HB
   ihave Hb := ptsN_mv (b := y 19) (by rw [h19]; try bv_omega) $$ Hb
-  sl_step Hc with Hb
+  sl_step Hc
   ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 σ) (by rw [h19]; try bv_omega) $$ Hb
   ihave HB := HkB $$ Hb
   ihave ⟨%B1, %hB1, HB⟩ := bytes_forget _ 64 (by simp [bytesOf, hB]; omega) $$ HB
@@ -571,14 +571,14 @@ theorem tn_760 {y g : Nat → BitVec 64} {A B : List Byte} (σ K : Nat) (hσ : �
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨Ha, HkA⟩ := buf_acc A 0 1 (by omega) $$ HA
   ihave Ha := ptsN_mv (b := y 2) (by rw [hy2]; bv_omega) $$ Ha
-  sl_step Hc with Ha
+  sl_step Hc
   ihave Ha := ptsN_mv (b := x 2 - 256) (by rw [hy2]) $$ Ha
   ihave HA := HkA $$ Ha
   ihave ⟨%A1, %hA1, HA⟩ := bytes_forget _ 64 (by simp [bytesOf, hA]) $$ HA
   sl_step Hc
   ihave ⟨Hb, HkB⟩ := buf_acc B σ 1 (by omega) $$ HB
   ihave Hb := ptsN_mv (b := y 19) (by rw [h19]; try bv_omega) $$ Hb
-  sl_step Hc with Hb
+  sl_step Hc
   ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 σ) (by rw [h19]; try bv_omega) $$ Hb
   ihave HB := HkB $$ Hb
   ihave ⟨%B1, %hB1, HB⟩ := bytes_forget _ 64 (by simp [bytesOf, hB]; omega) $$ HB
@@ -656,7 +656,7 @@ theorem tn_800 (σ K Z W : Nat) (hZW : Z ≤ W) (hW : W ≤ 5) (hσK : σ + K �
     ihave #Hc := rtCtx_text $$ HC
     ihave ⟨Hb, HkB⟩ := buf_acc B (σ + 2 + j) 1 (by omega) $$ HB
     ihave Hb := ptsN_mv (b := y 13) (by rw [h13]) $$ Hb
-    sl_step Hc with Hb
+    sl_step Hc
     ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 (σ + 2 + j)) (by rw [h13]) $$ Hb
     ihave HB := HkB $$ Hb
     ihave ⟨%B1, %hB1, HB⟩ := bytes_forget _ 64 (by simp [bytesOf, hB]; omega) $$ HB
@@ -680,7 +680,7 @@ theorem tn_800 (σ K Z W : Nat) (hZW : Z ≤ W) (hW : W ≤ 5) (hσK : σ + K �
     ihave #Hc := rtCtx_text $$ HC
     ihave ⟨Hb, HkB⟩ := buf_acc B (σ + 2 + j) 1 (by omega) $$ HB
     ihave Hb := ptsN_mv (b := y 13) (by rw [h13]) $$ Hb
-    sl_step Hc with Hb
+    sl_step Hc
     ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 (σ + 2 + j)) (by rw [h13]) $$ Hb
     ihave HB := HkB $$ Hb
     ihave ⟨%B1, %hB1, HB⟩ := bytes_forget _ 64 (by simp [bytesOf, hB]; omega) $$ HB
@@ -721,7 +721,7 @@ theorem tn_7d0 {y g : Nat → BitVec 64} {A B : List Byte} (σ K Z : Nat) (hσ :
   sl_step Hc
   ihave ⟨Hb, HkB⟩ := buf_acc B σ 1 (by omega) $$ HB
   ihave Hb := ptsN_mv (b := y 19) (by rw [h19]; try bv_omega) $$ Hb
-  sl_step Hc with Hb
+  sl_step Hc
   ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 σ) (by rw [h19]; try bv_omega) $$ Hb
   ihave HB := HkB $$ Hb
   ihave ⟨%B1, %hB1, HB⟩ := bytes_forget _ 64 (by simp [bytesOf, hB]; omega) $$ HB
@@ -729,7 +729,7 @@ theorem tn_7d0 {y g : Nat → BitVec 64} {A B : List Byte} (σ K Z : Nat) (hσ :
   sl_step Hc
   ihave ⟨Hb, HkB⟩ := buf_acc B1 (σ + 1) 1 (by omega) $$ HB
   ihave Hb := ptsN_mv (b := y 19 + 1) (by rw [h19]; bv_omega) $$ Hb
-  sl_step Hc with Hb
+  sl_step Hc
   ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 (σ + 1)) (by rw [h19]; bv_omega) $$ Hb
   ihave HB := HkB $$ Hb
   ihave ⟨%B2, %hB2, HB⟩ := bytes_forget _ 64 (by simp [bytesOf, hB1]; omega) $$ HB
@@ -784,7 +784,7 @@ theorem tn_b10 {y g : Nat → BitVec 64} {A B : List Byte} (σ K M : Nat) (hσK 
   iterate 7 sl_step Hc
   ihave ⟨Hb, HkB⟩ := buf_acc B1 (σ + M) 1 (by omega) $$ HB
   ihave Hb := ptsN_mv (b := x' 19 + x' 21) (by rw [e19, e21]; bv_omega) $$ Hb
-  sl_step Hc with Hb
+  sl_step Hc
   ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 (σ + M)) (by rw [e19, e21]; bv_omega) $$ Hb
   ihave HB := HkB $$ Hb
   ihave ⟨%B2, %hB2, HB⟩ := bytes_forget _ 64 (by simp [bytesOf, hB1, hB]; omega) $$ HB
@@ -827,7 +827,7 @@ theorem tn_b7c (E : Nat) (hE : E < 64) :
     sl_step Hc
     ihave ⟨Hb, HkB⟩ := buf_acc B P 1 (by omega) $$ HB
     ihave Hb := ptsN_mv (b := y 15 + 1#64 + 18446744073709551615#64) (by rw [h15]; bv_omega) $$ Hb
-    sl_step Hc with Hb
+    sl_step Hc
     ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 P) (by rw [h15]; bv_omega) $$ Hb
     ihave HB := HkB $$ Hb
     ihave ⟨%B1, %hB1, HB⟩ := bytes_forget _ 64 (by simp [bytesOf, hB]; omega) $$ HB
@@ -847,7 +847,7 @@ theorem tn_b7c (E : Nat) (hE : E < 64) :
     sl_step Hc
     ihave ⟨Hb, HkB⟩ := buf_acc B P 1 (by omega) $$ HB
     ihave Hb := ptsN_mv (b := y 15 + 1#64 + 18446744073709551615#64) (by rw [h15]; bv_omega) $$ Hb
-    sl_step Hc with Hb
+    sl_step Hc
     ihave Hb := ptsN_mv (b := x 2 - 192 + BitVec.ofNat 64 P) (by rw [h15]; bv_omega) $$ Hb
     ihave HB := HkB $$ Hb
     ihave ⟨%B1, %hB1, HB⟩ := bytes_forget _ 64 (by simp [bytesOf, hB]; omega) $$ HB
@@ -1008,7 +1008,7 @@ theorem tn_74c (σ : Nat) (hσ : σ ≤ 1) :
       sl_step Hc
       ihave ⟨Ha, HkA⟩ := buf_acc A K 1 (by omega) $$ HA
       ihave Ha := ptsN_mv (b := y 2 + (y 8 + 18446744073709551615#64)) (by rw [hy2, hK1]) $$ Ha
-      sl_step Hc with Ha
+      sl_step Hc
       ihave Ha := ptsN_mv (b := x 2 - 256 + BitVec.ofNat 64 K) (by rw [hy2, hK1]) $$ Ha
       ihave HA := HkA $$ Ha
       ihave ⟨%A1, %hA1, HA⟩ := bytes_forget _ 64 (by simp [bytesOf, hA]; omega) $$ HA
@@ -1511,12 +1511,12 @@ theorem tn_5c4 {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g)
   ihave HB := slots_any 8 _ $$ HB
   ihave ⟨%A, %hA, HA⟩ := anyBytes_open _ _ $$ HA
   ihave ⟨%B, %hB, HB⟩ := anyBytes_open _ _ $$ HB
-  sl_step Hc with H1
-  sl_step Hc with H19
   sl_step Hc
-  sl_step Hc with H20
-  sl_step Hc with H21
-  sl_step Hc with H22
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   iterate 4 sl_step Hc
   sl_regs z hz
   have hz2 : z 2 = x 2 - 256 := by subst hz; sl_simp; exact hy2

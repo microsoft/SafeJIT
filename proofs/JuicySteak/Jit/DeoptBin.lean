@@ -40,14 +40,14 @@ theorem deopt_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {j b : Addr} {
   · rw [List.append_nil]; iexact Hgs
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_step Hc with Hv
   all_goals try (rw [hy10, hy15, shl2]; done)
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
-  sl_step Hc with Htot
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -56,15 +56,15 @@ theorem deopt_tail {x y f : Nat → BitVec 64} {Φ : Byte → IP} {j b : Addr} {
   sl_step Hc with Hg
   all_goals try (rw [hy8, hy18, show ∀ a : BitVec 64, a <<< 2#6 = a * 4 from fun a => by bv_decide]; bv_omega)
   sl_step Hc
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
-  sl_step Hc with Htot
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
-  sl_step Hc with S1
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
-  sl_step Hc with S0
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
   sl_step Hc
   sl_step Hc
@@ -143,7 +143,7 @@ theorem deopt_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
       bytesAt (x 10 + 56#64) rwPerm (codeBytes vs) -∗ ptsN (x 10 + 316#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 tot) -∗
       dK x f os ws ((y 9).setWidth 32) vs n tot Φ -∗ WP (AExpr.run ⟨&deopt_if+0xb4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs S0 S1 S2 S3 Hos HS He HA Hbp Hlen Hcap Hold Hgs Htot K
-  sl_step Hc with Hcap
+  sl_step Hc
   all_goals try (rw [hy8]; bv_omega)
   sl_step Hc
   sl_regs v hv
@@ -166,9 +166,9 @@ theorem deopt_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
   icases Hm with ⟨%hm, Hm1, Hm2, Hb⟩
   have e8 : y' 8 = x 10 := by rw [ey 8 (by decide)]; subst hv; sl_simp; exact hy8
   have e2 : y' 2 = x 2 - 32 := by rw [ey 2 (by decide)]; subst hv; sl_simp; exact hy2
-  sl_step Hc with Hlen
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
-  sl_step Hc with Hbp
+  sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
   sl_regs z hz
@@ -285,13 +285,13 @@ theorem deopt_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   ihave ⟨⟨%w3, S3⟩, -⟩ := slots_succ.1 $$ H4
   unfold jFailed
   sl_step Hc
-  sl_step Hc with S0
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with Hng
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S2
+  sl_step Hc
   all_goals try bv_omega
-  sl_step Hc with S3
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
@@ -300,14 +300,14 @@ theorem deopt_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_cases hfull
   · have h64 : gs.length = 64 := by
       have := congrArg BitVec.toNat hfull; simp at this; omega
-    sl_step Hc with S3
-    all_goals try bv_omega
-    sl_step Hc with S2
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
-    sl_step Hc with HF
     all_goals try bv_omega
-    sl_step Hc with S0
+    sl_step Hc
+    sl_step Hc
+    all_goals try bv_omega
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
@@ -340,23 +340,23 @@ theorem deopt_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       have : gs.length ≠ 64 := fun e => hfull (by rw [e])
       omega
     unfold jBuf; icases HJ with ⟨%b, %cap, %rest, %hinv, Hbp, Hlen, Hcap, Hold⟩
-    sl_step Hc with S1
-    all_goals try bv_omega
     sl_step Hc
-    sl_step Hc
-    sl_step Hc with Hlen
-    all_goals try bv_omega
-    sl_step Hc with Hcap
     all_goals try bv_omega
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    sl_step Hc
-    sl_step Hc
-    sl_step Hc with Hng
     all_goals try bv_omega
     sl_step Hc
-    sl_step Hc with Hbp
+    all_goals try bv_omega
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    all_goals try bv_omega
+    sl_step Hc
+    sl_step Hc
     all_goals try bv_omega
     sl_step Hc
     ihave Kd := deopt_close (x := x) (f := f) (os := os) (Φ := Φ) (ws := ws) (w := encB 0 rs2 rs1 f3) hn hvs htk $$ K [HF] [Hng]

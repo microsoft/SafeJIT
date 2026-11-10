@@ -145,13 +145,13 @@ theorem gi_ret {z : Nat → BitVec 64} {i : Nat} (hzA : Clobbers x z (1 :: 2 :: 
       WP (AExpr.run ⟨&global_index+0xac#64, z, f⟩) {{ Φ }} := by
   iintro #HC Hl H0 H6 ⟨H1, H2, H3, H4, H5, H7⟩ HG HW K
   ihave #Hc := rtCtx_text $$ HC
-  sl_step Hc with H7
-  sl_step Hc with H4
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
   sl_step Hc
-  sl_step Hc with H5
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs w hw
@@ -293,7 +293,7 @@ theorem gi_miss {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)}
     rw [hz18] at hfull
     have : ns.length ≠ 4096 := fun e => hfull (by rw [e])
     omega
-  sl_step Hc with H6
+  sl_step Hc
   sl_regs w hw
   iapply gi_new hx0 hgp hsp hsl (z := w) (ns := ns) (rest := rest) (vals := vals)
     (by subst hw; refine Clobbers.restore (clob_upd hz (by decide)) rfl (by decide) ?_; intro j hj hj'; simp [callerSaved] at hj ⊢; omega)
@@ -333,7 +333,7 @@ theorem gi_iter {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)} {i : N
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hlen, Hp, #Hg, Hgcl⟩ := globalsAt_read i hi $$ HG
   have hz0 : z 0 = 0 := by rw [hz 0 (by decide)]; exact hx0
-  sl_step Hc with Hp
+  sl_step Hc
   ihave HG := Hgcl $$ Hp
   sl_step Hc
   sl_step Hc
@@ -387,7 +387,7 @@ theorem gi_iter {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)} {i : N
         by subst hw; sl_simp; rw [hx8]; bv_omega, by subst hw; sl_simp, by subst hw; sl_simp; exact hx18,
         by subst hw; sl_simp; exact hx19, by subst hw; sl_simp; exact hx20⟩
         $$ HC HΦ Hn Hl H0 H6 HS HG HW K
-  · sl_step Hc with H6
+  · sl_step Hc
     sl_step Hc
     sl_regs w hw
     iapply gi_ret hx0 hgp hsp hsl (z := w) (i := i)
@@ -423,14 +423,14 @@ theorem global_index_spec :
   unfold globalsInv globalsAt
   icases HG with ⟨%ns, %rest, %vals, %hlen, Hcnt, HG⟩
   sl_step Hc
-  sl_step Hc with H1
-  sl_step Hc with H4
-  sl_step Hc with Hcnt
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H7
   sl_step Hc
-  sl_step Hc with H5
+  sl_step Hc
+  sl_step Hc with Hcnt
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   have hn : BitVec.signExtend 64 (BitVec.ofNat 32 ns.length) = BitVec.ofNat 64 ns.length := by
@@ -460,7 +460,7 @@ theorem global_index_spec :
     have h0 : ns.length ≠ 0 := by
       intro e; apply key _ hle (by simpa using hb); rw [e]; rfl
     icases H6 with ⟨%w6, H6⟩
-    sl_step Hc with H6
+    sl_step Hc
     iterate 5 sl_step Hc
     sl_regs z hz
     iapply gi_loop hx0 hgp hsp hsl (ns := ns) (rest := rest) (vals := vals) (ns.length - 1) 0 z (by omega)
@@ -659,13 +659,13 @@ theorem in_ret {z : Nat → BitVec 64} (hst : InSt x 6 z) : ⊢ inAt x f Φ pm &
   obtain ⟨hz, hz2, -⟩ := hst
   iintro #HC #HΦ Hl H0 ⟨H1, H2, H3, H4, H5, H6, H7⟩ HG HW K
   ihave #Hc := rtCtx_text $$ HC
-  sl_step Hc with H7
-  sl_step Hc with H6
-  sl_step Hc with H5
-  sl_step Hc with H4
-  sl_step Hc with H3
-  sl_step Hc with H2
-  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs w hw
@@ -757,9 +757,9 @@ theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6
   all_goals try (rw [h9]; done)
   sl_step Hc with HT1
   all_goals try (rw [h9]; done)
-  sl_step Hc with Ht
-  sl_step Hc with Hn
-  sl_step Hc with Hf
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_regs w hw
   have hw0 : w 0 = 0 := by subst hw; sl_simp; try exact h0
@@ -881,17 +881,17 @@ theorem install_natives_spec :
   ihave ⟨Hl, H0, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, ⟨%w6, H6⟩, ⟨%w7, H7⟩⟩ :=
     in_open hsl $$ Hl
   sl_step Hc
-  sl_step Hc with H5
-  sl_step Hc
-  sl_step Hc with H4
-  sl_step Hc with H3
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H2
-  sl_step Hc with H1
-  sl_step Hc with H7
-  sl_step Hc with H6
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -947,7 +947,7 @@ theorem vm_init_spec :
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ H2
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_regs v hv
@@ -964,7 +964,7 @@ theorem vm_init_spec :
   have hsz : xmSize (v 10) = 0x800000 := by subst hv; sl_simp; rfl
   rw [hra, hsz]
   sl_step Hc
-  sl_step Hc with H1
+  sl_step Hc
   all_goals try (rw [hy2]; bv_omega)
   sl_step Hc with Va
   all_goals try (rw [hy3]; rfl)

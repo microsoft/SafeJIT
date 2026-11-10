@@ -192,7 +192,7 @@ theorem ge_arr {y g : Nat → BitVec 64} (hy : GE x y) (hg : FKeep f g) :
       anyBytes (d - 8) 8 ∗ bytesAt d rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
   ihave %hap := (show objAt (y 8) .arr ⊢ iprop(⌜(y 8).toNat % 16 = 0 ∧ 16 ≤ (y 8).toNat ∧
     (y 8).toNat < 2 ^ 38⌝) from by unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ha
-  sl_step Hc with Hal
+  sl_step Hc
   sl_step Hc
   sl_cases hb
   · arr_close
@@ -208,14 +208,14 @@ theorem ge_arr {y g : Nat → BitVec 64} (hy : GE x y) (hg : FKeep f g) :
     bv_omega
   ihave ⟨Hv, Hdb⟩ := arr_elem vs rest _ d hi $$ Hdb
   ihave #Hvi := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hi)) $$ Hvs
-  sl_step Hc with Hd
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   rw [show y 11 <<< 32#6 >>> 29#6 = BitVec.ofNat 64 (8 * (y 11).toNat) by
     apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq,
       Nat.shiftRight_eq_div_pow]; omega]
-  sl_step Hc with Hv
+  sl_step Hc
   sl_step Hc
   ihave Hdb := Hdb $$ Hv
   arr_close
@@ -476,7 +476,7 @@ theorem rt_get_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
   have hg : FKeep f f := fun _ _ => rfl
   sl_step Hc
   sl_step Hc
-  sl_step Hc with H0
+  sl_step Hc
   sl_step Hc with H1
   iterate 4 sl_step Hc
   sl_cases ho

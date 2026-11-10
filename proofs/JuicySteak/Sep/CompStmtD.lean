@@ -80,14 +80,14 @@ theorem es_loop {s : Addr} {nl : Nat} {Φ : Byte → IP} (hal : s.toNat % 8 = 0)
     rw [Nat.zero_add, hl0]
     unfold entAt
     ihave ⟨E0, E1, E2, E3, E4⟩ := HE
-    sl_step Hc with E3
+    sl_step Hc
     all_goals try (rw [h14]; done)
     sl_step Hc
     sl_step Hc
     sl_step Hc
     rw [h15, cs_decw (by omega)]
     sl_cases hb
-    · sl_step Hc with Hnn
+    · sl_step Hc
       all_goals try (rw [h10]; bv_omega)
       all_goals try bv_omega
       sl_step Hc
@@ -274,16 +274,16 @@ theorem st_35d4 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
   ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
   ihave ⟨%hlk, HA, HF', Hnn, Hns, ⟨%sd, Hsd⟩, #Hnm⟩ := lcAt_eq.1 $$ Hlc
   have hlen := hlk.1
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [h8]; done)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hsd
-  all_goals try bv_omega
-  sl_step Hc with Hnn
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with Hsd
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
   all_goals try bv_omega
   rw [cs_sext_ofNat (by omega)]
   ihave Hlc := lcAt_eq.2 $$ [HA HF' Hnn Hns Hsd]
@@ -385,14 +385,14 @@ theorem st_35b0 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
   ihave ⟨%k, %l, %off, %hoff, Kk, Kp, Kl, W⟩ := pSt_tk $$ HP
-  sl_step Hc with Kl
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   sl_step Hc
   sl_cases h1
   · sl_regs w hw
     ihave HP := W $$ Kk Kp Kl
     iapply K $$ %w %(by rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v callerSaved)) HB HP HLp
-  sl_step Hc with Kp
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   all_goals try bv_omega
   ihave ⟨%h0b, HS⟩ := (show cstrQ src .discard rwPerm bs ⊢
@@ -435,7 +435,7 @@ theorem st_blk (hC : ChCt e L) :
   sl_step Hc with HN
   all_goals try (rw [h8]; done)
   sl_step Hc
-  sl_step Hc with HN
+  sl_step Hc
   all_goals try (rw [h8]; done)
   sl_step Hc
   sl_cases hb
@@ -445,7 +445,7 @@ theorem st_blk (hC : ChCt e L) :
     ihave ⟨H39, H7, H1⟩ := stk_err (x := x) (by omega) $$ H47
     ihave ⟨⟨%a, A⟩, -⟩ := (show slots (x 2 - 48) 1 ⊢ iprop((∃ w : BitVec (8 * 8),
       ptsN (x 2 - 48) (.own 1) rwPerm 8 w) ∗ emp) from .rfl) $$ H1
-    sl_step Hc with A
+    sl_step Hc
     all_goals try (rw [h2]; bv_omega)
     sl_regs w hw
     iapply st_err hE hn (y := w) &statement_inner+0x3c8#64 372 (cMsg "nesting too deep") (Or.inl ⟨rfl, rfl, rfl⟩)
@@ -530,19 +530,19 @@ theorem st_3544 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR x v) (hF : FKe
   ihave ⟨H47, ⟨%a, A⟩, ⟨%b, Bq⟩⟩ := stk_split (x := x) (by omega) $$ H49
   ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
   ihave ⟨%hlk, HA, HF', Hnn, Hns, ⟨%sd, Hsd⟩, #Hnm⟩ := lcAt_eq.1 $$ Hlc
-  sl_step Hc with Hfs
+  sl_step Hc
   all_goals try (rw [h8]; done)
   sl_step Hc
   sl_step Hc with Bq
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
-  sl_step Hc with Hsd
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc with A
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
   sl_step Hc
-  sl_step Hc with Hsd
+  sl_step Hc
   all_goals try bv_omega
   ihave Hlc := lcAt_eq.2 $$ [HA HF' Hnn Hns Hsd]
   · isplitr; · ipureintro; exact hlk
@@ -552,7 +552,7 @@ theorem st_3544 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR x v) (hF : FKe
   ihave HP := pSt_eq.2 $$ [HT Hfs HE Hcs Hlc]
   · simp only [psRest]; iframe
   ihave ⟨%k, %l, %off, %hoff, Kk, Kp, Kl, W⟩ := pSt_tk $$ HP
-  sl_step Hc with Kk
+  sl_step Hc
   all_goals try (rw [h8]; try bv_omega)
   sl_step Hc
   sl_step Hc
