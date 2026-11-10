@@ -270,4 +270,5 @@ sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
 make && make test
 qemu-riscv64 ./juicy bench/mandel.js
 proofs/tools/setup.sh && (cd proofs && lake build)   # check the proof (long)
+make ARCH=x86_64 test                                # unverified native x86-64 build
 ```

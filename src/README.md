@@ -11,7 +11,8 @@ A small JavaScript engine written in C (~3k lines, plus a ~1.3k-line freestandin
 * a **baseline JIT for RV64IMD** that **speculates** on the observed types,
   guards its assumptions, and **deoptimizes** back to the interpreter when a guard fails,
 * **on-stack replacement (OSR)** at loop headers, and
-* a small RV64 disassembler, so you can read the code the JIT generates.
+* a small RV64 disassembler, so you can read the code the JIT generates, and
+* a second, **unverified x86-64 backend** (`src/x86_64/jit.c`) for running natively on x86 hosts.
 
 ```
  source ──► compiler.c ──► bytecode ──► interp.c ──(hot + feedback)──► jit.c ──► RV64 code
@@ -28,7 +29,7 @@ sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
 make                 # builds ./juicy (static riscv64 binary)
 make test            # runs tests/cases/*.js in 4 tiering modes and compares with Node's output
 make bench           # interpreter vs. JIT timings
-make juicy-host      # host-native build (interpreter only; the JIT needs RISC-V)
+make juicy-host      # host-native build against glibc (interpreter only)
 make libc-test       # differential tests of src/libc against the host glibc
 make robustness      # ~200 hostile inputs x 4 modes: must exit cleanly, never crash
 
@@ -37,7 +38,21 @@ qemu-riscv64 ./juicy bench/mandel.js
 
 On a real RISC-V machine, run `./juicy` directly.
 
-The riscv64 binary does not use glibc: it links against `src/libc`, a small freestanding
+`ARCH=x86_64` builds `./juicy-x86_64` instead, with the same engine and libc and the x86-64 JIT
+backend. It runs natively on an x86-64 host (set `CROSS=x86_64-linux-gnu-` and `RUN=qemu-x86_64`
+elsewhere). `test`, `robustness` and `bench` accept `ARCH` too:
+
+```sh
+make ARCH=x86_64 test robustness bench
+```
+
+The x86-64 build is **not verified**: the proofs cover the RISC-V binary only. `src/x86_64/jit.c`
+is a port of `src/jit.c` with the same frame layout, strategies, guards and deopt protocol. Its
+bytecode-level logic (`strategy()`, abstract types) is a copy, because refactoring `src/jit.c`
+would change the verified binary. Keep the two in sync. The RISC-V build is unaffected by
+`ARCH=x86_64`: its sources, flags and link order are unchanged.
+
+Neither binary uses glibc: both link against `src/libc`, a small freestanding
 C library written to be easy to verify (straight-line code, bounded loops, fixed-size
 buffers, no heap in the number conversions). `_start` switches to a static 64 MiB stack,
 `malloc` is a bump allocator over 64 MiB mmap'ed chunks (`free` is a no-op), and
@@ -199,7 +214,8 @@ Pinned registers: `s1` = slots, `s2` = int tag, `s3` = `false`, `s4` = `0xFFF9`,
 | `src/jit.c` | RV64 encoders, strategies, guards, code generation |
 | `src/runtime.c` | generic JS semantics (conversions, `+`, comparisons, number printing), builtins |
 | `src/rvdisasm.c` | RV64IMD disassembler |
-| `src/libc/` | freestanding C library used by the riscv64 build |
+| `src/x86_64/jit.c` | unverified x86-64 JIT backend (port of `src/jit.c`) |
+| `src/libc/` | freestanding C library; `sysnr.h`, `syscall.c` and `start.S` (`x86_64/start.S`) are per-architecture |
 | `proofs/` | Lean 4 proof that the binary never crashes (see `proofs/README.md`) |
 
 ## Benchmarks (qemu-riscv64 on x86-64)

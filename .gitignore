@@ -1,4 +1,5 @@
 juicy
+juicy-x86_64
 juicy-host
 build/
 tests/libc/obj/

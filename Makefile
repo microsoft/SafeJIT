@@ -2,54 +2,75 @@
 # and qemu-user are used:
 #   sudo apt install gcc-riscv64-linux-gnu qemu-user
 # On a native riscv64 machine use: make CROSS= RUN=
+#
+# ARCH=x86_64 builds ./juicy-x86_64 instead, with the (unverified) x86-64 JIT
+# backend in src/x86_64/. On an x86-64 host it runs natively:
+#   make ARCH=x86_64 test
+ARCH ?= riscv64
+ifeq ($(ARCH),riscv64)
 CROSS ?= riscv64-linux-gnu-
-CC = $(CROSS)gcc
-CFLAGS ?= -O2 -g -Wall -Wextra -Wno-unused-parameter -std=gnu11
 RUN ?= qemu-riscv64
-
+BIN = juicy
+BUILD = build
 SRCS = $(wildcard src/*.c)
-HDRS = $(wildcard src/*.h)
-
-# The riscv64 binary uses our own small freestanding C library (src/libc)
-# instead of glibc, so that the whole executable can be verified.
-LIBC_SRCS = $(wildcard src/libc/*.c) src/libc/start.S
-LIBC_HDRS = $(wildcard src/libc/*.h src/libc/include/*.h src/libc/include/*/*.h)
-LIBC_OBJS = $(patsubst src/libc/%,build/libc/%.o,$(LIBC_SRCS))
+LIBC_START = src/libc/start.S
 # No compressed instructions (RV64G): the verified decoder handles 32-bit words only.
 # Linked at 1 GiB, clear of the Sail platform's CLINT at 32 MiB (see proofs/).
-FREESTANDING = -march=rv64g -mabi=lp64d -Wl,-Ttext-segment=0x40000000 -nostdinc -isystem src/libc/include -isystem $(shell $(CC) -print-file-name=include) \
+ARCH_FLAGS = -march=rv64g -mabi=lp64d -Wl,-Ttext-segment=0x40000000
+else ifeq ($(ARCH),x86_64)
+CROSS ?=
+RUN ?=
+BIN = juicy-x86_64
+BUILD = build/x86_64
+SRCS = $(filter-out src/jit.c src/rvdisasm.c,$(wildcard src/*.c)) $(wildcard src/x86_64/*.c)
+LIBC_START = src/libc/x86_64/start.S
+ARCH_FLAGS = -fcf-protection=none
+else
+$(error unsupported ARCH=$(ARCH); use riscv64 or x86_64)
+endif
+CC = $(CROSS)gcc
+CFLAGS ?= -O2 -g -Wall -Wextra -Wno-unused-parameter -std=gnu11
+
+HDRS = $(wildcard src/*.h)
+
+# The binary uses our own small freestanding C library (src/libc)
+# instead of glibc, so that the whole executable can be verified.
+LIBC_SRCS = $(wildcard src/libc/*.c) $(LIBC_START)
+LIBC_HDRS = $(wildcard src/libc/*.h src/libc/include/*.h src/libc/include/*/*.h)
+LIBC_OBJS = $(patsubst src/libc/%,$(BUILD)/libc/%.o,$(LIBC_SRCS))
+FREESTANDING = $(ARCH_FLAGS) -nostdinc -isystem src/libc/include -isystem $(shell $(CC) -print-file-name=include) \
   -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-tree-loop-distribute-patterns
 
-all: juicy
+all: $(BIN)
 
-juicy: $(SRCS) $(HDRS) $(LIBC_OBJS)
+$(BIN): $(SRCS) $(HDRS) $(LIBC_OBJS)
 	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(SRCS) $(LIBC_OBJS)
 
 # The libc itself is additionally built with -ffreestanding (no builtins).
-build/libc/%.o: src/libc/% $(LIBC_HDRS)
-	@mkdir -p build/libc
+$(BUILD)/libc/%.o: src/libc/% $(LIBC_HDRS)
+	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(FREESTANDING) -ffreestanding -fno-math-errno -c -o $@ $<
 
 # Interpreter-only build for the host machine (handy for debugging).
-juicy-host: $(SRCS) $(HDRS)
-	cc $(CFLAGS) -o $@ $(SRCS) -lm
+juicy-host: $(wildcard src/*.c) $(HDRS)
+	cc $(CFLAGS) -o $@ $(wildcard src/*.c) -lm
 
 # Differential tests of the libc's printf/strtod/math against the host glibc.
 libc-test:
 	$(MAKE) -C tests/libc run
 
-test: juicy
-	RUN="$(RUN)" ./tests/run.sh
+test: $(BIN)
+	RUN="$(RUN)" JUICY=./$(BIN) ./tests/run.sh
 
 # Hostile inputs (deep nesting, lexer edge cases, limits, fuzz) must never crash.
-robustness: juicy
-	RUN="$(RUN)" JUICY=./juicy ./tests/robustness/run.sh
+robustness: $(BIN)
+	RUN="$(RUN)" JUICY=./$(BIN) ./tests/robustness/run.sh
 
-bench: juicy
-	RUN="$(RUN)" ./bench/run.sh
+bench: $(BIN)
+	RUN="$(RUN)" JUICY=./$(BIN) ./bench/run.sh
 
 clean:
-	rm -rf juicy juicy-host build
+	rm -rf juicy juicy-x86_64 juicy-host build
 	$(MAKE) -C tests/libc clean
 
 .PHONY: all test bench clean libc-test robustness
