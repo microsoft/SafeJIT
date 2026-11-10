@@ -304,7 +304,7 @@ theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x) (hva : x A0 = a)
     iprop(⌜dd.toNat % 16 = 0 ∧ 16 ≤ dd.toNat ∧ dd.toNat + 8 * acap < 2 ^ 64 ∧
       (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗
       ptsN (dd - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
-      anyBytes (dd - 8) 8 ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
+      mpad dd (8 * acap) ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
   have hl' : (wordsBytes (vs.set j v) ++ rest).length = 8 * acap := by
     have := hdm.2.2.2
     simp only [List.length_append, wordsBytes_length, List.length_set] at this ⊢; exact this

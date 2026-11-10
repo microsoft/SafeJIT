@@ -394,7 +394,7 @@ theorem wp_geA {a b : BitVec 64} (hr : RegsOk ε x) (hva : x A0 = a) (hf : FKeep
     iprop(⌜dd.toNat % 16 = 0 ∧ 16 ≤ dd.toNat ∧ dd.toNat + 8 * acap < 2 ^ 64 ∧
       (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗
       ptsN (dd - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
-      anyBytes (dd - 8) 8 ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
+      mpad dd (8 * acap) ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
   ihave ⟨Hv, Hdb⟩ := arr_elem vs rest j dd hj $$ Hdb
   ihave #Hvi := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hj)) $$ Hvs
   have hadd : (dd + BitVec.ofNat 64 (8 * j)).toNat = dd.toNat + 8 * j := by

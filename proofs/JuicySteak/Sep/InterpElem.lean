@@ -270,7 +270,7 @@ theorem ge_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
       iprop(⌜dd.toNat % 16 = 0 ∧ 16 ≤ dd.toNat ∧ dd.toNat + 8 * acap < 2 ^ 64 ∧
         (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗
         ptsN (dd - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
-        anyBytes (dd - 8) 8 ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
+        mpad dd (8 * acap) ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
     sl_step Hc
     sl_step Hc
     sl_regs w hw
@@ -649,7 +649,7 @@ theorem sx_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
       iprop(⌜dd.toNat % 16 = 0 ∧ 16 ≤ dd.toNat ∧ dd.toNat + 8 * acap < 2 ^ 64 ∧
         (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗
         ptsN (dd - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
-        anyBytes (dd - 8) 8 ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
+        mpad dd (8 * acap) ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
     sl_step Hc
     sl_step Hc
     sl_regs w hw

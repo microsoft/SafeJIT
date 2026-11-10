@@ -195,10 +195,16 @@ theorem oom_part {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
 /-- The old block passed to `realloc`. -/
 abbrev oldBlk (p : Addr) (bs : List Byte) : IP := iprop(⌜p = 0 ∧ bs = []⌝ ∨ mblock p bs.length bs)
 
-/-- The continuation of `xrealloc(p, n)` on the block `bs` at `p`. -/
+theorem oldBlk_freeable {p : Addr} {bs : List Byte} : oldBlk p bs ⊢ freeable p := by
+  iintro (⟨%h, -⟩ | H)
+  · iexists 0, []; ileft; ipureintro; exact h
+  · iapply mblock_freeable $$ H
+
+/-- The continuation of `xrealloc(p, n)` on the block `bs` at `p`: the old block comes back
+only if it was kept. -/
 abbrev xrK (x f : Nat → BitVec 64) (os : OS) (bs : List Byte) (Φ : Byte → IP) : IP :=
-  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ oldBlk (x 10) bs -∗
-    (⌜x' 10 = x 10 ∧ xmSize (x 11) ≤ bs.length⌝ ∨
+  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗
+    (⌜x' 10 = x 10 ∧ xmSize (x 11) ≤ bs.length⌝ ∗ oldBlk (x 10) bs ∨
       mblock (x' 10) (xmSize (x 11)) (bs ++ List.replicate (xmSize (x 11) - bs.length) 0)) -∗
     allocInv -∗ slots (x 2 - 160) 20 -∗ osIs os -∗ stdStreams os -∗ errno -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
@@ -219,7 +225,7 @@ theorem xr_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (by sl_simp; rw [hy2]; bv_omega) bs $$ Hc Hos He HA [H6] [Hold]
   · sl_simp; rw [hy2, show x 2 - 16 - 80 = x 2 - 96 by bv_omega]; iexact H6
   · sl_simp; rw [hy10]; iexact Hold
-  iintro %x' %hc Hold Hm HA H6 Hos He
+  iintro %x' %hc Hm HA H6 Hos He
   have h2 : x' 2 = x 2 - 16 := by rw [hc 2 (by decide)]; sl_simp; try exact hy2
   have h0 : x' 0 = 0 := by rw [hc 0 (by decide)]; sl_simp; try exact hy0
   have h3 : x' 3 = gpAddr := by rw [hc 3 (by decide)]; sl_simp; try exact hy3
@@ -232,8 +238,12 @@ theorem xr_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     iapply oom_part (Φ := Φ) (by sl_simp; try exact h0) (by sl_simp; exact h3)
       (by sl_simp; rw [h2]; bv_omega) hpm $$ Hc HR [Hs] Hos HS HΦ
     sl_simp; rw [h2, show x 2 - 16 - 144 = x 2 - 160 by bv_omega]; iexact Hs
-  icases Hm with (%hm | Hm)
-  · exact absurd hm hz
+  ihave Hm : iprop(⌜x' 10 = y 10 ∧ (y 11).toNat ≤ bs.length⌝ ∗ oldBlk (y 10) bs ∨
+      mblock (x' 10) (y 11).toNat (bs ++ List.replicate ((y 11).toNat - bs.length) 0)) $$ [Hm]
+  · icases Hm with (⟨(%hm | %hm), Hold⟩ | Hm)
+    · exact absurd hm hz
+    · ileft; iframe Hold; ipureintro; exact hm
+    · iright; iexact Hm
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -250,9 +260,8 @@ theorem xr_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     simp only [updX, a1, _root_.false_and, if_false]
     exact hy j a1 a2 (by rintro rfl; exact hj (by decide))
   have hz10 : z 10 = x' 10 := by rw [← hz']; sl_simp
-  iapply K $$ %z %hcz [Hold] [Hm] HA [Hs H6 H0 H1] Hos HS He
-  · sl_simp; rw [hy10]; iexact Hold
-  · rw [hz10, ← hn]; sl_simp; rw [hy10]; iexact Hm
+  iapply K $$ %z %hcz [Hm] HA [Hs H6 H0 H1] Hos HS He
+  · rw [hz10, ← hn, ← hy10]; iexact Hm
   · iapply (slots_split (a := x 2 - 160) (b := x 2 - 16) 18 2 (by bv_omega)).2
     isplitl [Hs H6]
     · iapply (slots_split (a := x 2 - 160) (b := x 2 - 96) 8 10 (by bv_omega)).2

@@ -1651,7 +1651,7 @@ theorem e_b7f8 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
   · rw [h2]; iapply slots_mv (by bv_omega) $$ HL
   ihave Hk : sinkAt os (y 24) acc r $$ [Hk]
   · rw [h24]; iexact Hk
-  ihave HP : bytesQ (1073799920#64) .discard pm (List.replicate neg 45) $$ []
+  ihave HP : bytesQ &"-"#64 .discard pm (List.replicate neg 45) $$ []
   · rcases (by omega : neg = 0 ∨ neg = 1) with h | h <;> rw [h]
     · rw [show List.replicate 0 (45 : Byte) = [] from rfl, bytesQ_nil]; iempintro
     · rw [show List.replicate 1 (45 : Byte) = [45] from rfl]; iexact HN

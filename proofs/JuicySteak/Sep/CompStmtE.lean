@@ -442,11 +442,19 @@ theorem lp_zero (p : Addr) :
     rw [show p + 32#64 + 8#64 = p + 40#64 by bv_omega, show p + 32#64 + 12#64 = p + 44#64 by bv_omega]
     iframe
 
+/-- A loop record whose patch lists are gone. -/
+abbrev lpRaw (p : Addr) (l : Lp) (p1 p2 : Addr) (n1 c1 n2 c2 : BitVec 32) : IP :=
+  iprop((∃ nx : Addr, ptsN p (.own 1) rwPerm 8 nx) ∗ ptsN (p + 8#64) (.own 1) rwPerm 4 (ctBv l.ct) ∗
+    (∃ w : BitVec 32, ptsN (p + 12#64) (.own 1) rwPerm 4 w) ∗
+    ptsN (p + 16#64) (.own 1) rwPerm 8 p1 ∗ ptsN (p + 16#64 + 8#64) (.own 1) rwPerm 4 n1 ∗
+    ptsN (p + 16#64 + 12#64) (.own 1) rwPerm 4 c1 ∗
+    ptsN (p + 32#64) (.own 1) rwPerm 8 p2 ∗ ptsN (p + 32#64 + 8#64) (.own 1) rwPerm 4 n2 ∗
+    ptsN (p + 32#64 + 12#64) (.own 1) rwPerm 4 c2)
+
 omit HG in
-/-- A `Loop` off the chain back to stack slots. -/
-theorem lpS_slots (p : Addr) (l : Lp) : lpS p l ⊢ slots p 6 := by
-  unfold lpS plAt
-  iintro ⟨⟨%nx, A⟩, B, ⟨%w, C⟩, ⟨%p1, %c1, -, D1, D2, D3, -⟩, ⟨%p2, %c2, -, E1, E2, E3, -⟩⟩
+theorem lpRaw_slots (p : Addr) (l : Lp) (p1 p2 : Addr) (n1 c1 n2 c2 : BitVec 32) :
+    lpRaw p l p1 p2 n1 c1 n2 c2 ⊢ slots p 6 := by
+  iintro ⟨⟨%nx, A⟩, B, ⟨%w, C⟩, D1, D2, D3, E1, E2, E3⟩
   simp only [slots]
   isplitl [A]; · iexists _; iexact A
   isplitl [B C]
@@ -465,6 +473,16 @@ theorem lpS_slots (p : Addr) (l : Lp) : lpS p l ⊢ slots p 6 := by
     rw [show p + 8 + 8 + 8 + 8 + 8 = p + 32#64 + 8#64 by bv_omega,
       show p + 32#64 + 8#64 + 4 = p + 32#64 + 12#64 by bv_omega]; iframe
   iempintro
+
+omit HG in
+/-- A `Loop` off the chain back to stack slots. -/
+theorem lpS_slots (p : Addr) (l : Lp) : lpS p l ⊢ slots p 6 := by
+  unfold lpS plAt
+  iintro ⟨A, B, C, ⟨%p1, %c1, -, D1, D2, D3, -⟩, ⟨%p2, %c2, -, E1, E2, E3, -⟩⟩
+  iapply lpRaw_slots
+  isplitl [A]; · iexact A
+  iframe B; isplitl [C]; · iexact C
+  iframe D1 D2 D3 E1 E2 E3
 
 
 omit HG in
@@ -589,29 +607,38 @@ theorem st_3a50 {v g : Nat → BitVec 64} {e' : Em} {ls : List Loc} {l : Lp} {L'
   unfold plAt
   icases Hbr with ⟨%pb, %cap, %hc, D1, D2, D3, D4⟩
   icases Hco with ⟨%pc, %cap', %hc', E1, E2, E3, E4⟩
+  ihave D4 := gbuf_old $$ D4
+  ihave E4 := gbuf_old $$ E4
+  have hv0 : v 0 = 0 := (hR 0 (by decide)).trans hx0
   sl_step Hc
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
-  iapply free_spec $$ Hc
+  iapply free_rt (by sl_simp; try exact hv0) $$ Hc HW [D4]
+  · sl_simp; iexact D4
+  iintro %w1 %hw1 HW
   sl_simp
+  have hw0 : w1 0 = 0 := by rw [hw1 0 (by decide)]; sl_simp; try exact hv0
+  have hw2 : w1 2 = v 2 := by rw [hw1 2 (by decide)]; sl_simp
   sl_step Hc
-  all_goals try (rw [h2]; bv_omega)
+  all_goals try (rw [hw2, h2]; bv_omega)
   sl_step Hc
-  iapply free_spec $$ Hc
+  iapply free_rt (by sl_simp; try exact hw0) $$ Hc HW [E4]
+  · sl_simp; iexact E4
+  iintro %z %hz2 HW
   sl_simp
-  sl_regs z hz
   have hz' : Clobbers v z (1 :: callerSaved) := by
-    rw [← hz]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
+    intro j hj
+    simp only [List.mem_cons, not_or] at hj
+    have h10 : j ≠ 10 := by rintro rfl; exact hj.2 (by decide)
+    rw [hz2 j hj.2]; simp only [updX, hj.1, h10, if_false]
+    rw [hw1 j hj.2]; simp [updX, hj.1, h10]
   have R' : SR3 x z := ⟨hR.trans (hz'.mono fun j hj => by
       simp only [List.mem_cons] at hj ⊢; rcases hj with h | h <;> simp [h]),
     (hz' 2 (by decide)).trans h2, (hz' 8 (by decide)).trans h8⟩
-  ihave H6 := lpS_slots (x 2 - 160) l $$ [Hnx Hct Hw D1 D2 D3 D4 E1 E2 E3 E4]
-  · unfold lpS plAt; iframe Hnx Hct Hw
-    isplitl [D1 D2 D3 D4]
-    · iexists pb, cap; isplitr; · ipureintro; exact hc
-      iframe
-    · iexists pc, cap'; isplitr; · ipureintro; exact hc'
-      iframe
+  ihave H6 := lpRaw_slots (x 2 - 160) l pb pc _ _ _ _ $$ [Hnx Hct Hw D1 D2 D3 E1 E2 E3]
+  · isplitl [Hnx]; · iexact Hnx
+    iframe Hct; isplitl [Hw]; · iexact Hw
+    iframe D1 D2 D3 E1 E2 E3
   ihave H46 := slots_46 (x := x) (by omega) $$ [H32 H6 H8]
   · iframe
   iapply st_3a60 hE hn (fa := fa) R' hF hok $$ Hc [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] HP HLp

@@ -285,9 +285,9 @@ theorem aj_abc {y g : Nat → BitVec 64} {b : Addr} {cap pos : Nat} {bs : List B
     (tsW nj - 32 - 174) 174 (by unfold tsW at *; bv_omega)).1 $$ [Hl]
   · rw [show tsW nj - 32 - 174 + 174 = tsW nj - 32 by omega]; iexact Hl
   unfold mblock
-  icases Hm with ⟨%hmb, -, -, Hb⟩
+  icases Hm with ⟨%hmb, Hmh, Hmp, Hb⟩
   have hbl : (bs.take pos).length = pos := by simp; omega
-  ihave ⟨Hb1, -⟩ := (show bytesAt b rwPerm bs ⊢ bytesAt b rwPerm (bs.take pos) ∗
+  ihave ⟨Hb1, Hb2⟩ := (show bytesAt b rwPerm bs ⊢ bytesAt b rwPerm (bs.take pos) ∗
       bytesAt (b + BitVec.ofNat 64 (bs.take pos).length) rwPerm (bs.drop pos) from by
     conv => lhs; rw [← List.take_append_drop pos bs]
     exact (bytesQ_append _ _ _).1) $$ Hb
@@ -296,7 +296,7 @@ theorem aj_abc {y g : Nat → BitVec 64} {b : Addr} {cap pos : Nat} {bs : List B
     $$ HC HΦ [H174] HW [Hb1]
   · sl_simp; rw [hy2]; iapply slots_mv (by bv_omega) $$ H174
   · sl_simp; rw [h9]; iexact Hb1
-  iintro %x1 %hc1 #Ho - H174 HW
+  iintro %x1 %hc1 #Ho Hb1 H174 HW
   sl_simp
   have hx1 : Clobbers x x1 (1 :: 2 :: 8 :: 9 :: 18 :: 20 :: 21 :: 26 :: 27 :: callerSaved) :=
     Clobbers.trans (by eclobu hy) (hc1.mono (by simp [callerSaved]))
@@ -305,7 +305,22 @@ theorem aj_abc {y g : Nat → BitVec 64} {b : Addr} {cap pos : Nat} {bs : List B
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  iapply free_spec $$ Hc
+  iapply free_rt (by sl_simp; exact (hx1 0 (by decide)).trans hx0) $$ Hc HW [Hmh Hmp Hb1 Hb2]
+  · iapply mblock_freeable; sl_simp
+    rw [hc1 9 (by decide)]; sl_simp; try rw [h9]
+    iapply mblock_eq.2
+    isplitl []; · ipureintro; exact hmb
+    isplitl [Hmh]; · iexact Hmh
+    isplitl [Hmp]; · iexact Hmp
+    iapply (show bytesAt b rwPerm (bs.take pos) ∗
+        bytesAt (b + BitVec.ofNat 64 (bs.take pos).length) rwPerm (bs.drop pos) ⊢ bytesAt b rwPerm bs from by
+      conv => rhs; rw [← List.take_append_drop pos bs]
+      exact (bytesQ_append _ _ _).2)
+    isplitl [Hb1]; · iexact Hb1
+    iexact Hb2
+  iintro %x2 %hc2 HW
+  rw [clobbers_eq hc2 (by decide)]
+  simp only [List.foldl, callerSaved]
   sl_simp
   icases HA with ⟨Hs19, H27, H26, H4, H21, H20, H19⟩
   sl_step Hc with H20
@@ -314,7 +329,18 @@ theorem aj_abc {y g : Nat → BitVec 64} {b : Addr} {cap pos : Nat} {bs : List B
   sl_step Hc with H27
   sl_step Hc
   sl_regs z hz
-  have hzT : TS x z := ⟨by subst hz; restore_clob hx1, by subst hz; sl_simp; exact hx12⟩
+  have hzc : Clobbers x z (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) := by
+    subst hz; intro j hj
+    have hj' := hj
+    simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj'
+    have hx1j : j ∉ 20 :: 21 :: 26 :: 27 :: [] → x1 j = x j := fun h => hx1 j (by
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj' h ⊢; omega)
+    rcases (show j = 20 ∨ j = 21 ∨ j = 26 ∨ j = 27 ∨ (j ≠ 20 ∧ j ≠ 21 ∧ j ≠ 26 ∧ j ≠ 27) by omega) with
+      rfl | rfl | rfl | rfl | ⟨a1, a2, a3, a4⟩
+    all_goals try (simp [updX]; done)
+    simp [updX, a1, a2, a3, a4, hj']
+    exact hx1j (by simp [a1, a2, a3, a4])
+  have hzT : TS x z := ⟨hzc, by subst hz; sl_simp; exact hx12⟩
   iapply ts_ret hx0 hgp hsp hsl hzT hg $$ Hc [] [-]
   · subst hz; sl_simp; iexact Ho
   isplitl [Hs19 H27 H26 H4 H21 H20 H19 HS0 HS1 HS2 HS3]
@@ -611,7 +637,7 @@ theorem aj_a50 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
     iapply M $$ Hc Hos He HA [H10] [Hm]
     · rw [hy2]; iapply slots_mv (by bv_omega) $$ H10
     · iright; rw [h9, hmb]; iexact Hm
-    iintro %x' %hcl - Hres HA H10 Hos He
+    iintro %x' %hcl Hres HA H10 Hos He
     ihave HR := HR $$ [H10]
     · rw [hy2]; iapply slots_mv (by bv_omega) $$ H10
     have hx'2 : x' 2 = x 2 - 256 := by rw [hcl 2 (by decide)]; sl_simp; exact hy2
@@ -625,7 +651,7 @@ theorem aj_a50 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
         show j ≠ 15 by omega, show j ≠ 27 by omega]
     rw [show (1073777220#64 &&& 18446744073709551614#64) = &to_string+0x57c#64 from rfl,
       show (BitVec.ofNat 64 (2 * cap)).toNat = 2 * cap by simp; omega]
-    icases Hres with (%h0 | %⟨heq, hle⟩ | Hm)
+    icases Hres with (⟨(%h0 | %⟨heq, hle⟩), -⟩ | Hm)
     · sl_step Hc
       sl_step Hc
       rw [if_pos (by rw [h0, hcx 0 (by decide), hx0])]
@@ -863,7 +889,7 @@ theorem aj_step {a : Addr} {i : Nat} (REC : tsSpec (nj + 1) pm) (hnj : nj < 1000
   ihave ⟨%hdm, Hdh, Hdp, Hdb⟩ := (show mblock d (8 * acap) (wordsBytes vs ++ rest) ⊢
     iprop(⌜d.toNat % 16 = 0 ∧ 16 ≤ d.toNat ∧ d.toNat + 8 * acap < 2 ^ 64 ∧
       (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
-      anyBytes (d - 8) 8 ∗ bytesAt d rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
+      mpad d (8 * acap) ∗ bytesAt d rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
   ihave ⟨Hv, Hdb⟩ := arr_elem vs rest i d hiv $$ Hdb
   ihave #Hvi := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hiv)) $$ Hvs
   rw [← h8]

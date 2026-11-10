@@ -14,7 +14,7 @@ variable [HG : HeapGS]
 omit HG in
 /-- Bytes at offset `j` of the read-only data. -/
 theorem roImg_bytes {pm : Perm} (j : Nat) (s : List Byte)
-    (h : (postText.drop j).take s.length = s) (hj : j ≤ 18560) :
+    (h : (postText.drop j).take s.length = s) (hj : j ≤ 18576) :
     roImg pm ⊢ bytesQ (&_etext#64 + BitVec.ofNat 64 j) .discard pm s := by
   unfold roImg
   refine (bytesQ_split postText j _).1.trans (sep_elim_right.trans ?_)
@@ -61,17 +61,17 @@ def boP (o r : BitVec 64) : Prop := 19 ≤ o.toNat ∧ o.toNat ≤ 26 → isBool
 
 omit G HG in
 theorem boT_addr (t : BitVec 32) (h : t ≤ 18#32) :
-    BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + 1073806880#64 = 1073806880#64 + BitVec.ofNat 64 (4 * t.toNat) := by
+    BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + &rodata+0x1da8#64 = &rodata+0x1da8#64 + BitVec.ofNat 64 (4 * t.toNat) := by
   rw [BitVec.le_def] at h; simp at h
   have : t = BitVec.ofNat 32 t.toNat := by simp
   generalize t.toNat = n at h this; subst this
   rcases n with _|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|n <;> first | omega | decide
 
 omit G HG in
-theorem boT_B : (&_etext#64 + BitVec.ofNat 64 7596) = 1073806880#64 := by decide
+theorem boT_B : (&_etext#64 + BitVec.ofNat 64 7596) = &rodata+0x1da8#64 := by decide
 
 omit G HG in
-theorem boT_al : ∀ n < 19, (1073806880#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
+theorem boT_al : ∀ n < 19, (&rodata+0x1da8#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
 
 omit G HG in
 theorem badBin_img : (postText.drop 3044).take ((badBinPre ++ [37, 100]).length + 1) =
@@ -178,7 +178,7 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
   ihave HT := roImg_bytes (pm := pm) 7596 _ boTgt_img (by decide) $$ HI
   sl_regs v hv
-  have hva : v 15 = 1073806880#64 + BitVec.ofNat 64 (4 * t.toNat) := by
+  have hva : v 15 = &rodata+0x1da8#64 + BitVec.ofNat 64 (4 * t.toNat) := by
     subst hv; sl_simp; exact boT_addr t htl
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact boT_al _ hj
   ihave ⟨Ht, -⟩ := tbl_rd _ 19 _ hj (&_etext#64 + BitVec.ofNat 64 7596) (v 15) (by rw [hva, boT_B]) $$ HT

@@ -130,7 +130,7 @@ theorem pSt_eq {c src : Addr} {bs : List Byte} {s : Addr} {e : Em} {ls : List Lo
 `s5 >> 32`; `s1 = 1`, `s4 = 1000`, `s6 = 0xffffffff`, `s7 = &exit`. -/
 def LI (x f v g : Nat → BitVec 64) (e e' : Em) (opn : List (Nat × Nat)) (kd : BitVec 32) (i : Nat) :
     Prop :=
-  PPR x v ∧ FB f g ∧ v 9 = 1#64 ∧ v 20 = 1000#64 ∧ v 22 = 0xffffffff#64 ∧ v 23 = &exit#64 ∧
+  PPR x v ∧ FB f g ∧ v 9 = 1#64 ∧ v 20 = 1000#64 ∧ v 22 = 0xffffffff#64 ∧ v 23 = (0x4000e000#64 : Addr) ∧
     v 21 = BitVec.ofNat 64 i <<< 32 ∧ v 18 = kd.setWidth 64 ∧ ExprOk e e' opn (lvW kd) ∧ LvC e' kd i
 
 /-- The loop head `400017b4` (the Löb hypothesis). -/
@@ -260,7 +260,7 @@ theorem eff_call : ∀ m : Fin 256, effOf 36 [BitVec.ofNat 8 m.val] = (m.val + 1
 
 /-- The registers at the argument loop head `400019a0`: `m` arguments so far in `s2`. -/
 def AI (x f v g : Nat → BitVec 64) (e e' : Em) (opn : List (Nat × Nat)) (m i : Nat) : Prop :=
-  PPR x v ∧ FB f g ∧ v 9 = 1#64 ∧ v 20 = 1000#64 ∧ v 22 = 0xffffffff#64 ∧ v 23 = &exit#64 ∧
+  PPR x v ∧ FB f g ∧ v 9 = 1#64 ∧ v 20 = 1000#64 ∧ v 22 = 0xffffffff#64 ∧ v 23 = (0x4000e000#64 : Addr) ∧
     v 21 = BitVec.ofNat 64 i <<< 32 ∧ i < 2 ^ 16 ∧ v 18 = BitVec.ofNat 64 m ∧ ExprOk e e' opn (1 + m)
 
 omit G HG in
@@ -323,7 +323,7 @@ theorem csAt_len {s : Addr} {cs : List (BitVec 64)} : csAt s cs ⊢ ⌜cs.length
 
 /-- The array-literal loop invariant (`s1 = m` elements so far). -/
 def AL (x f v g : Nat → BitVec 64) (e e' : Em) (opn : List (Nat × Nat)) (m : Nat) : Prop :=
-  PPR x v ∧ FB f g ∧ v 9 = BitVec.ofNat 64 m ∧ v 18 = 1#64 ∧ v 19 = &exit#64 ∧
+  PPR x v ∧ FB f g ∧ v 9 = BitVec.ofNat 64 m ∧ v 18 = 1#64 ∧ v 19 = (0x4000e000#64 : Addr) ∧
     v 20 = 1000#64 ∧ v 21 = 93#64 ∧ ExprOk e e' opn m
 
 /-- The array-literal loop head `40001ef4` (the Löb hypothesis). -/
@@ -346,7 +346,7 @@ set_option maxHeartbeats 32000000 in
 /-- `40001864`: `.length`. -/
 theorem pp_dot {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} {ln : BitVec 32} {t2 : Tok}
     (R : PPR x v) (hF : FB f g) (h9 : v 9 = 1#64) (h20 : v 20 = 1000#64) (h22 : v 22 = 0xffffffff#64)
-    (h23 : v 23 = &exit#64) (h21 : v 21 = BitVec.ofNat 64 i <<< 32)
+    (h23 : v 23 = (0x4000e000#64 : Addr)) (h21 : v 21 = BitVec.ofNat 64 i <<< 32)
     (hok : ExprOk e e' opn (lvW kd)) (hlv : LvOk (v 18) e' kd i) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ ppLH x f Φ fa src bs s e opn ls n -∗
       ppBd x f Φ fa src bs s e opn ls n -∗ lxAt (x 10) src bs o ln -∗ tokW (x 10 + 32#64) -∗
@@ -540,7 +540,7 @@ set_option maxHeartbeats 32000000 in
 /-- `40001b5c`: indexing `[e]`. -/
 theorem pp_brk {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} {ln : BitVec 32} {t2 : Tok}
     (R : PPR x v) (hF : FB f g) (h9 : v 9 = 1#64) (h20 : v 20 = 1000#64) (h22 : v 22 = 0xffffffff#64)
-    (h23 : v 23 = &exit#64) (h21 : v 21 = BitVec.ofNat 64 i <<< 32)
+    (h23 : v 23 = (0x4000e000#64 : Addr)) (h21 : v 21 = BitVec.ofNat 64 i <<< 32)
     (hok : ExprOk e e' opn (lvW kd)) (hlv : LvOk (v 18) e' kd i) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ ppLH x f Φ fa src bs s e opn ls n -∗
       □ PPI -∗ ppBd x f Φ fa src bs s e opn ls n -∗ lxAt (x 10) src bs o ln -∗ tokW (x 10 + 32#64) -∗
@@ -1133,7 +1133,7 @@ set_option maxHeartbeats 32000000 in
 /-- `40001918`: a call `f(args...)`. -/
 theorem pp_call {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} {ln : BitVec 32} {t2 : Tok}
     (R : PPR x v) (hF : FB f g) (h9 : v 9 = 1#64) (h20 : v 20 = 1000#64) (h22 : v 22 = 0xffffffff#64)
-    (h23 : v 23 = &exit#64) (h21 : v 21 = BitVec.ofNat 64 i <<< 32)
+    (h23 : v 23 = (0x4000e000#64 : Addr)) (h21 : v 21 = BitVec.ofNat 64 i <<< 32)
     (hok : ExprOk e e' opn (lvW kd)) (hlv : LvOk (v 18) e' kd i) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ ppLH x f Φ fa src bs s e opn ls n -∗
       □ PPI -∗ ppBd x f Φ fa src bs s e opn ls n -∗ lxAt (x 10) src bs o ln -∗ tokW (x 10 + 32#64) -∗
@@ -1575,7 +1575,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 /-- `accept(c, s)` with `s` in the read-only image, from `primary_postfix`'s body. -/
 theorem pp_acc {v g : Nat → BitVec 64} (j : Nat) (str : List Byte)
-    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ str)
     (R : PPR x v) (h10 : v 10 = x 10) (h11 : v 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ ppLo x n -∗ rtWorld -∗ cpVarsF fa -∗
       cTk (x 10) src bs -∗
@@ -1608,7 +1608,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 /-- `expect(c, s)` with `s` in the read-only image, from `primary_postfix`'s body. -/
 theorem pp_exp {v g : Nat → BitVec 64} (j : Nat) (str : List Byte)
-    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ str)
     (R : PPR x v) (h10 : v 10 = x 10) (h11 : v 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ ppLo x n -∗ rtWorld -∗ cpVarsF fa -∗
       cTk (x 10) src bs -∗

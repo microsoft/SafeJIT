@@ -189,7 +189,7 @@ theorem ge_arr {y g : Nat → BitVec 64} (hy : GE x y) (hg : FKeep f g) :
   ihave ⟨%hdm, Hdh, Hdp, Hdb⟩ := (show mblock d (8 * acap) (wordsBytes vs ++ rest) ⊢
     iprop(⌜d.toNat % 16 = 0 ∧ 16 ≤ d.toNat ∧ d.toNat + 8 * acap < 2 ^ 64 ∧
       (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
-      anyBytes (d - 8) 8 ∗ bytesAt d rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
+      mpad d (8 * acap) ∗ bytesAt d rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
   ihave %hap := (show objAt (y 8) .arr ⊢ iprop(⌜(y 8).toNat % 16 = 0 ∧ 16 ≤ (y 8).toNat ∧
     (y 8).toNat < 2 ^ 38⌝) from by unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ha
   sl_step Hc

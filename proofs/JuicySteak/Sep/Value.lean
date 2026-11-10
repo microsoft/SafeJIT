@@ -19,7 +19,7 @@ theorem rtCtx_ro {pm : Perm} : rtCtx pm ⊢ roImg pm := by
   unfold rtCtx; iintro ⟨-, -, -, -, -, H⟩; iexact H
 
 theorem tyName_ro {pm : Perm} {a : Addr} (j : Nat) (s : String) (ha : a = &_etext#64 + BitVec.ofNat 64 j)
-    (h : (postText.drop j).take ((sb s).length + 1) = sb s ++ [0] ∧ 0 ∉ sb s ∧ 37 ∉ sb s ∧ j ≤ 18560) :
+    (h : (postText.drop j).take ((sb s).length + 1) = sb s ++ [0] ∧ 0 ∉ sb s ∧ 37 ∉ sb s ∧ j ≤ 18576) :
     rtCtx pm ⊢ tyName pm a := by
   refine rtCtx_ro.trans ((roImg_str j _ h.1 h.2.2.2).trans ?_)
   subst ha

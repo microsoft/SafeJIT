@@ -167,10 +167,9 @@ theorem hB_get (hs : List (BitVec 16)) (j : Nat) (hj : j < hs.length) (w : BitVe
 omit HG in
 /-- A buffer reallocated to `n ≥ |bs|` bytes. -/
 theorem gbuf_xr {p p' : Addr} {n : Nat} {bs rest : List Byte} (h1 : bs.length ≤ n) :
-    oldBlk p (bs ++ rest) -∗
-      (⌜p' = p ∧ n ≤ (bs ++ rest).length⌝ ∨
+    (⌜p' = p ∧ n ≤ (bs ++ rest).length⌝ ∗ oldBlk p (bs ++ rest) ∨
         mblock p' n (bs ++ rest ++ List.replicate (n - (bs ++ rest).length) 0)) -∗ gbuf p' n bs := by
-  iintro Ho (%h | Hm)
+  iintro (⟨%h, Ho⟩ | Hm)
   · unfold gbuf; iexists rest; rw [h.1]
     isplitr
     · ipureintro; simp only [List.length_append] at h; omega
@@ -185,6 +184,12 @@ theorem gbuf_xr {p p' : Addr} {n : Nat} {bs rest : List Byte} (h1 : bs.length �
     isplitr
     · ipureintro; exact ⟨hm.1, hm.2.1, hm.2.2.1, rfl⟩
     iframe H1; iframe H2; iexact Hb
+
+/-- A growable buffer as `free` takes it. -/
+theorem gbuf_old {p : Addr} {cap : Nat} {bs : List Byte} : gbuf p cap bs ⊢ freeable p := by
+  unfold gbuf
+  iintro ⟨%rest, -, H⟩
+  iapply oldBlk_freeable $$ H
 
 omit HG in
 theorem rtCtx_code {pm : Perm} : rtCtx pm ⊢ textCode := by
@@ -212,14 +217,14 @@ theorem xrealloc_gbuf {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   subst h10
   iapply xrealloc_spec (x := x) (f := f) (os := os) (Φ := Φ) (pm := pm) (bs := bs ++ rest) hx0 hgp hsp hpm
     $$ Hc HR HΦ Hs Hos HS He HA Ho
-  iintro %x' %hc Ho Hm HA Hs Hos HS He
+  iintro %x' %hc Hm HA Hs Hos HS He
   have hsz : xmSize (x 11) = n := by
     rw [h11]; simp only [xmSize]
     rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; omega
   rw [hsz]
-  iapply K $$ %x' %hc Hs [Hos HS He HA HW] [Ho Hm]
+  iapply K $$ %x' %hc Hs [Hos HS He HA HW] [Hm]
   · iexists os; iframe Hos; iframe HS; iframe He; iframe HA; iexact HW
-  · iapply gbuf_xr (n := n) hn $$ Ho Hm
+  · iapply gbuf_xr (n := n) hn $$ Hm
 
 /-! ## Machine arithmetic -/
 

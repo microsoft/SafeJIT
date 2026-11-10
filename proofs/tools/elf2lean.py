@@ -93,7 +93,6 @@ re-encoded segments equal the ELF's.
 -/
 import JuicySteak.Proc.ISA
 import JuicySteak.Symbols
-import JuicySteak.Proc.Init
 
 namespace JuicySteak.Image
 open JuicySteak.Proc

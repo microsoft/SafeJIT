@@ -152,7 +152,7 @@ theorem jBuf_close {j b : Addr} {ws : List W} {bs : List Byte} {cap : Nat} (w : 
     (hm : b.toNat % 16 = 0 ∧ 16 ≤ b.toNat ∧ b.toNat + 4 * cap < 2 ^ 64) :
     ptsN (j + 8#64) (.own 1) rwPerm 8 b ∗ ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (ws.length + 1)) ∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗
-      ptsN (b - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (4 * cap)) ∗ anyBytes (b - 8) 8 ∗
+      ptsN (b - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (4 * cap)) ∗ mpad b (4 * cap) ∗
       bytesAt b rwPerm (codeBytes (ws ++ [w]) ++ bs) ⊢ jBuf j (ws ++ [w]) := by
   iintro ⟨Hbp, Hlen, Hcap, Hm1, Hm2, Hb⟩
   unfold jBuf oldBlk mblock
@@ -198,7 +198,7 @@ theorem put_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     (by subst hv; sl_simp; rw [hy2]; bv_omega) hpm $$ Hc HR HΦ [Hs] Hos HS He HA [Hold]
   · subst hv; sl_simp; rw [hy2, show x 2 - 32 - 160 = x 2 - 192 by bv_omega]; iexact Hs
   · subst hv; sl_simp; rw [hy10]; iexact Hold
-  iintro %y' %hcy - Hm HA Hs Hos HS He
+  iintro %y' %hcy Hm HA Hs Hos HS He
   have ey : ∀ k, k ∉ callerSaved → y' k = v k := hcy
   have hra : v 1 &&& 18446744073709551614#64 = &put+0x64#64 := by subst hv; sl_simp
   have hsz : xmSize (v 11) = 4 * nc := by
@@ -206,8 +206,8 @@ theorem put_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; try omega
   have hR : xmSize (v 11) - (codeBytes ws ++ rest).length = 4 * nc - 4 * ws.length := by rw [hsz, hfull]
   rw [hra]
-  icases Hm with (%hm | Hm)
-  · exfalso; rw [hsz, hfull] at hm; omega
+  icases Hm with (⟨%hm, -⟩ | Hm)
+  · exfalso; have hm := hm.2; rw [hsz, hfull] at hm; omega
   unfold mblock
   icases Hm with ⟨%hm, Hm1, Hm2, Hb⟩
   have e8 : y' 8 = x 10 := by rw [ey 8 (by decide)]; subst hv; sl_simp; exact hy8

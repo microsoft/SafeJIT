@@ -214,16 +214,19 @@ theorem memcpy_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr :
 ```
 -/
 
+/-- The text index of `_Exit`'s `ecall`. -/
+abbrev exitK : Nat := (&_Exit + 0x20 - &main) / 4
+
 /-- `_Exit(code)` terminates the process with `code`. -/
 theorem exit_spec (x f : Nat → BitVec 64) (hx0 : x 0 = 0) (Φ : Byte → IP) :
     ⊢ textCode -∗ Φ ((x 10).setWidth 8) -∗ WP (AExpr.run ⟨&_Exit#64, x, f⟩) {{ Φ }} := by
   iintro #Hc HΦ
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
-  ihave Hi := (textCode_ecall (k := 14239) (pc := &_Exit+0x20#64) (by decide) rfl (by decide)) $$ Hc
+  ihave Hi := (textCode_ecall (k := exitK) (pc := &_Exit+0x20#64) (by decide) rfl (by decide)) $$ Hc
   iapply (wp_ecall_exit (r := ⟨&_Exit+0x20#64, _, f⟩)
-    (by rw [show (&_Exit+0x20#64 : Addr) = textAddr 14239 by decide]
-        exact textAddr_textPC 14239 (by decide)) ?hx) $$ Hi
+    (by rw [show (&_Exit+0x20#64 : Addr) = textAddr exitK by decide]
+        exact textAddr_textPC exitK (by decide)) ?hx) $$ Hi
   · left; rfl
   · simp (disch := decide) only [updX_same, updX_ne]
     iexact HΦ

@@ -108,7 +108,7 @@ theorem juicySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEntr
   · rw [hl]
     refine h n _ ⟨rfl, by simp [hx0], rfl, rfl, rfl, rfl, ?_⟩
     exact ⟨argv, fs, σ.mem, sp₀, lo, hi', hp, hs, hf, hmin, hsane, hz, hos, rfl, rfl, rfl⟩
-  · have e : (&bss+0x4012b88#64 : Addr) = dataSegment.vaddr + BitVec.ofNat 64 0x401deb8 := by decide
+  · have e : (&bss+0x4012e88#64 : Addr) = dataSegment.vaddr + BitVec.ofNat 64 0x401e1b8 := by decide
     rw [e]
     exact ⟨by unfold DataAddr; decide, Segment.loaded_can hd (p := Perm.r) rfl _ 8 (by decide) (by decide),
       Segment.loaded_can hd (p := Perm.w) rfl _ 8 (by decide) (by decide)⟩

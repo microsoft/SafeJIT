@@ -70,7 +70,7 @@ theorem mt_big :
   sl_regs z hz
   have hz2 : z 2 = y 2 := by rw [← hz]; sl_simp
   have hz0 : z 0 = 0 := by rw [← hz]; sl_simp; try exact hx0
-  have hz11 : z 11 = 1073802032#64 := by rw [← hz]; sl_simp
+  have hz11 : z 11 = &rodata+0xab8#64 := by rw [← hz]; sl_simp
   have hz10 : z 10 = pe := by rw [← hz]; sl_simp
   iapply fprintf_spec (x := z) (fs := tbF) (ss := [⟨a, .discard, rwPerm, fn⟩])
     (m := max fn.length 6 + (tbA.length + 0))

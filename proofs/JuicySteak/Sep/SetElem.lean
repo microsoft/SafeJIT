@@ -318,7 +318,7 @@ theorem arr_ext_body {a d : Addr} {vs : List (BitVec 64)} {cap : Nat} {rest : Li
     ptsN (a + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (i + 1)) ∗
       ptsN (a + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ anyBytes (a + 12#64) 4 ∗
       ptsN (a + 16#64) (.own 1) rwPerm 8 d ∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) ∗
-      anyBytes (d - 8) 8 ∗ bytesAt d rwPerm (wordsBytes vs) ∗
+      mpad d (8 * cap) ∗ bytesAt d rwPerm (wordsBytes vs) ∗
       bytesAt (d + BitVec.ofNat 64 (8 * vs.length)) rwPerm (wordsBytes (List.replicate (i - vs.length) undefV)) ∗
       ptsN (d + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 w ∗
       bytesAt (d + BitVec.ofNat 64 (8 * i) + 8#64) rwPerm (rest.drop (8 * (i - vs.length) + 8)) ∗
@@ -513,7 +513,7 @@ theorem se_tail {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
     ⊢ textCode -∗ □ valOk (x 12) -∗ ptsN (a + 4#64) (.own 1) rwPerm 4 lw -∗
       ptsN (a + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ anyBytes (a + 12#64) 4 -∗
       ptsN (a + 16#64) (.own 1) rwPerm 8 d -∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) -∗
-      anyBytes (d - 8) 8 -∗ bytesAt d rwPerm (wordsBytes vs) -∗
+      mpad d (8 * cap) -∗ bytesAt d rwPerm (wordsBytes vs) -∗
       bytesAt (d + BitVec.ofNat 64 (8 * vs.length)) rwPerm (wordsBytes (List.replicate (i - vs.length) undefV)) -∗
       word8 (d + BitVec.ofNat 64 (8 * i)) -∗
       bytesAt (d + BitVec.ofNat 64 (8 * i) + 8#64) rwPerm (rest.drop (8 * (i - vs.length) + 8)) -∗
@@ -559,7 +559,7 @@ theorem se_fill {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
     ⊢ textCode -∗ □ valOk (x 12) -∗ ptsN (a + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 vs.length) -∗
       ptsN (a + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ anyBytes (a + 12#64) 4 -∗
       ptsN (a + 16#64) (.own 1) rwPerm 8 d -∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) -∗
-      anyBytes (d - 8) 8 -∗ bytesAt d rwPerm (wordsBytes vs ++ rest) -∗
+      mpad d (8 * cap) -∗ bytesAt d rwPerm (wordsBytes vs ++ rest) -∗
       ([∗list] v ∈ vs, valOk v) -∗ (arrBody a -∗ rtWorld) -∗ seM x f nj Φ -∗
       WP (AExpr.run ⟨&rt_set_elem+0x158#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #Hw Hal Hacap Hpad Hd Hdh Hdp Hdb Hvs Hcl HM
@@ -613,7 +613,7 @@ theorem se_grow {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 12) -∗ ptsN (a + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 vs.length) -∗
       ptsN (a + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ anyBytes (a + 12#64) 4 -∗
       ptsN (a + 16#64) (.own 1) rwPerm 8 d -∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) -∗
-      anyBytes (d - 8) 8 -∗ bytesAt d rwPerm (wordsBytes vs ++ rest) -∗
+      mpad d (8 * cap) -∗ bytesAt d rwPerm (wordsBytes vs ++ rest) -∗
       ([∗list] v ∈ vs, valOk v) -∗ (arrBody a -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ rtWorld) -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ seM x f nj Φ -∗
       WP (AExpr.run ⟨&rt_set_elem+0x134#64, y, g⟩) {{ Φ }} := by
@@ -640,7 +640,7 @@ theorem se_grow {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
   · subst hz; sl_simp; rw [hy2]; iexact Hs
   · iright; subst hz; sl_simp; rw [h10]; unfold mblock; rw [hr]; iframe
     ipureintro; exact ⟨hdm.1, hdm.2.1, by omega, rfl⟩
-  iintro %z' %hc - Hm HA Hs Hos He
+  iintro %z' %hc Hm HA Hs Hos He
   sl_ret hz
   have hz'A : Clobbers x z' (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: callerSaved) := hzA.trans (hc.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
@@ -665,9 +665,9 @@ theorem se_grow {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
     iapply oom_part (Φ := Φ) (by sl_simp; try exact h'0) (by sl_simp; exact h'3)
       (by sl_simp; rw [h'2]; bv_omega) hpm $$ Hc HR [Hl] Hos HS HΦ
     sl_simp; rw [h'2]; iexact Hl
-  icases Hm with (%hm | %hm | Hm)
+  icases Hm with (⟨(%hm | %hm), -⟩ | Hm)
   · exact absurd hm hb
-  · exfalso; rw [hz11, BitVec.toNat_ofNat, hr] at hm; omega
+  · exfalso; have hm := hm.2; rw [hz11, BitVec.toNat_ofNat, hr] at hm; omega
   rw [hz11] at *
   simp only [BitVec.toNat_ofNat] at *
   have e8 : 8 * c' % 2 ^ 64 = 8 * c' := by omega
@@ -677,7 +677,7 @@ theorem se_grow {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
     iprop(⌜(z' 10).toNat % 16 = 0 ∧ 16 ≤ (z' 10).toNat ∧ (z' 10).toNat + 8 * c' < 2 ^ 64 ∧
       (wordsBytes vs ++ rest ++ List.replicate (8 * c' - (wordsBytes vs ++ rest).length) 0).length = 8 * c'⌝ ∗
       ptsN (z' 10 - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * c')) ∗
-      anyBytes (z' 10 - 8) 8 ∗ bytesAt (z' 10) rwPerm (wordsBytes vs ++ rest ++
+      mpad (z' 10) (8 * c') ∗ bytesAt (z' 10) rwPerm (wordsBytes vs ++ rest ++
         List.replicate (8 * c' - (wordsBytes vs ++ rest).length) 0)) from .rfl) $$ Hm
   have hal4 : (z' 8 + 4#64).toNat % 4 = 0 := by rw [h'8]; bv_omega
   have hal8 : (z' 8 + 8#64).toNat % 4 = 0 := by rw [h'8]; bv_omega
@@ -735,7 +735,7 @@ theorem se_idx {y g : Nat → BitVec 64} {a : Addr} (hy : SE x y) (hg : FKeep f 
   ihave ⟨%hdm, Hdh, Hdp, Hdb⟩ := (show mblock d (8 * cap) (wordsBytes vs ++ rest) ⊢
     iprop(⌜d.toNat % 16 = 0 ∧ 16 ≤ d.toNat ∧ d.toNat + 8 * cap < 2 ^ 64 ∧
       (wordsBytes vs ++ rest).length = 8 * cap⌝ ∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) ∗
-      anyBytes (d - 8) 8 ∗ bytesAt d rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
+      mpad d (8 * cap) ∗ bytesAt d rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
   have hal4 : (y 8 + 4#64).toNat % 4 = 0 := by rw [h8]; bv_omega
   have hal8 : (y 8 + 8#64).toNat % 4 = 0 := by rw [h8]; bv_omega
   have hal16 : (y 8 + 16#64).toNat % 8 = 0 := by rw [h8]; bv_omega

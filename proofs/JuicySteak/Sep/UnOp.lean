@@ -280,17 +280,17 @@ theorem uoTgt_cases : ∀ j < 6, let p := BitVec.signExtend 64 (uoTgt j) &&& 184
 
 omit G HG in
 theorem uoT_addr (t : BitVec 32) (h : t ≤ 5#32) :
-    BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + 1073806956#64 = 1073806956#64 + BitVec.ofNat 64 (4 * t.toNat) := by
+    BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + &rodata+0x1df4#64 = &rodata+0x1df4#64 + BitVec.ofNat 64 (4 * t.toNat) := by
   rw [BitVec.le_def] at h; simp at h
   have : t = BitVec.ofNat 32 t.toNat := by simp
   generalize t.toNat = n at h this; subst this
   rcases n with _|_|_|_|_|_|n <;> first | omega | decide
 
 omit G HG in
-theorem uoT_B : (&_etext#64 + BitVec.ofNat 64 7672) = 1073806956#64 := by decide
+theorem uoT_B : (&_etext#64 + BitVec.ofNat 64 7672) = &rodata+0x1df4#64 := by decide
 
 omit G HG in
-theorem uoT_al : ∀ n < 6, (1073806956#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
+theorem uoT_al : ∀ n < 6, (&rodata+0x1df4#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
 
 /-- `"internal error: bad unop "`. -/
 def badUnPre : List Byte :=
@@ -368,7 +368,7 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
   ihave HT := roImg_bytes (pm := pm) 7672 _ uoTgt_img (by decide) $$ HI
   sl_regs v hv
-  have hva : v 15 = 1073806956#64 + BitVec.ofNat 64 (4 * t.toNat) := by
+  have hva : v 15 = &rodata+0x1df4#64 + BitVec.ofNat 64 (4 * t.toNat) := by
     subst hv; sl_simp; exact uoT_addr t htl
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact uoT_al _ hj
   ihave ⟨Ht, -⟩ := tbl_rd _ 6 _ hj (&_etext#64 + BitVec.ofNat 64 7672) (v 15) (by rw [hva, uoT_B]) $$ HT

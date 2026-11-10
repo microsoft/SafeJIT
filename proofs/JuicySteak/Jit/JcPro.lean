@@ -693,7 +693,7 @@ theorem jc_pro {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have g3 : JcE x y3 S fp := by subst hy3; jce; exact g2
   have e9 : y3 9 = &saved#64 := by
     subst hy3; simp [updX]; rw [hc2 9 (by decide)]; subst hy1; simp [updX]
-  have c22 : y2 22 = &rodata+0x1f88#64 := by rw [hc2 22 (by decide)]; subst hy1; simp [updX]
+  have c22 : y2 22 = (0x40010000#64 : Addr) := by rw [hc2 22 (by decide)]; subst hy1; simp [updX]
   have c20 : y2 20 = 4096#64 := by rw [hc2 20 (by decide)]; subst hy1; simp [updX]
   have c19 : y2 19 = 77824#64 := by rw [hc2 19 (by decide)]; subst hy1; simp [updX]
   ihave ⟨HG, HX⟩ := jcW_un $$ HW

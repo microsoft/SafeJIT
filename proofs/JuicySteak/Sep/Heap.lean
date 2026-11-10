@@ -278,12 +278,12 @@ theorem heap_alloc {p : Addr} {k : Kind} (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toN
 def roImg (pm : Perm) : IP := bytesQ &_etext#64 .discard pm postText
 
 omit G HG in
-theorem postText_length : postText.length = 18560 := by decide +kernel
+theorem postText_length : postText.length = 18576 := by decide +kernel
 
 omit HG in
 /-- A NUL-terminated string at offset `j` of the read-only data. -/
 theorem roImg_str {pm : Perm} (j : Nat) (s : List Byte)
-    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18560) :
+    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18576) :
     roImg pm ⊢ bytesQ (&_etext#64 + BitVec.ofNat 64 j) .discard pm (s ++ [0]) := by
   unfold roImg
   refine (bytesQ_split postText j _).1.trans (sep_elim_right.trans ?_)
@@ -332,6 +332,20 @@ abbrev sdWorld : IP := iprop(anyBytes sdDig 801 ∗ bnAt sdNum ∗ bnAt sdDen)
 the allocator, the heap and `printf`'s and `strtod`'s scratch buffers. -/
 def rtWorld : IP := iprop(∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ heapInv ∗
   bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld)
+
+/-- `free(p)` in the runtime's world. -/
+theorem free_rt {x f : Nat → BitVec 64} {Φ : Byte → IP} (hx0 : x 0 = 0) :
+    ⊢ textCode -∗ rtWorld -∗ freeable (x 10) -∗
+      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ rtWorld -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&free#64, x, f⟩) {{ Φ }} := by
+  iintro #Hc HW Hb K
+  unfold rtWorld
+  icases HW with ⟨%os, Hos, HS, He, HA, HW⟩
+  iapply free_any hx0 $$ Hc HA Hb
+  iintro %x' %hc HA
+  iapply K $$ %x' %hc
+  iexists os; iframe Hos HS He HA HW
 
 theorem objAt_valOk {p : Addr} {k : Kind} : objAt p k ⊢ valOk (objTag ||| p) := by
   iintro #H

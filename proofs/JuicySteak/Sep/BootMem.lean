@@ -226,10 +226,6 @@ theorem zeros_slots : ∀ (k : Nat) (a : Addr), bytesAt a rwPerm (List.replicate
     · exact (zeros_ptsN 8).trans (exists_intro (Ψ := fun w => ptsN a (.own 1) rwPerm 8 w) 0)
     · simp only [List.length_replicate]; exact zeros_slots k _
 
-theorem zeros_any {a : Addr} (n : Nat) : bytesAt a rwPerm (List.replicate n 0) ⊢ anyBytes a n := by
-  unfold anyBytes
-  iintro H; iexists _; iframe H; ipureintro; simp
-
 /-- Split a zero range. -/
 theorem zeros_split {dq : DFrac} {p : Perm} {a b : Addr} (n i : Nat) (hi : i ≤ n)
     (hb : b = a + BitVec.ofNat 64 i) :

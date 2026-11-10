@@ -247,16 +247,16 @@ theorem gi_bv (op : Nat) (hop : op < 256) :
   refine ⟨a.trans ?_, b.trans ?_, c.trans ?_⟩ <;> bv_omega
 
 theorem gi_addr : ∀ t < 11, BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-    (BitVec.ofNat 64 (t + 8) + 18446744073709551608#64)) <<< 32#6 >>> 30#6 + 1073806264#64 =
-    1073806264#64 + BitVec.ofNat 64 (4 * t) := by decide
+    (BitVec.ofNat 64 (t + 8) + 18446744073709551608#64)) <<< 32#6 >>> 30#6 + &rodata+0x1b40#64 =
+    &rodata+0x1b40#64 + BitVec.ofNat 64 (4 * t) := by decide
 
-theorem gi_al : ∀ t < 11, (1073806264#64 + BitVec.ofNat 64 (4 * t)).toNat % 4 = 0 := by decide
+theorem gi_al : ∀ t < 11, (&rodata+0x1b40#64 + BitVec.ofNat 64 (4 * t)).toNat % 4 = 0 := by decide
 
 theorem gc_addr : ∀ t < 7, BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-    (BitVec.ofNat 64 (t + 19) + 18446744073709551597#64)) <<< 32#6 >>> 30#6 + 1073806308#64 =
-    1073806308#64 + BitVec.ofNat 64 (4 * t) := by decide
+    (BitVec.ofNat 64 (t + 19) + 18446744073709551597#64)) <<< 32#6 >>> 30#6 + &rodata+0x1b6c#64 =
+    &rodata+0x1b6c#64 + BitVec.ofNat 64 (4 * t) := by decide
 
-theorem gc_al : ∀ t < 7, (1073806308#64 + BitVec.ofNat 64 (4 * t)).toNat % 4 = 0 := by decide
+theorem gc_al : ∀ t < 7, (&rodata+0x1b6c#64 + BitVec.ofNat 64 (4 * t)).toNat % 4 = 0 := by decide
 
 theorem BrRel.hb {br : Option (Nat × Nat)} {bop : Int} {tgt : Nat} (hb : BrRel br bop tgt) :
     bop = -1 ∨ (0 ≤ bop ∧ bop < 2 ^ 31) := by
@@ -325,10 +325,10 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
         exact ⟨op - 19, by omega, by omega⟩
       iterate 5 sl_step Hc
       sl_regs v hv
-      have hva : v 15 = 1073806308#64 + BitVec.ofNat 64 (4 * t) := by
+      have hva : v 15 = &rodata+0x1b6c#64 + BitVec.ofNat 64 (4 * t) := by
         subst hv; sl_simp; rw [h19]; exact gc_addr t htl
       have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact gc_al t htl
-      ihave ⟨Ht, -⟩ := tbl_rd gcTgt 7 t htl 1073806308#64 (v 15) hva $$ HT2
+      ihave ⟨Ht, -⟩ := tbl_rd gcTgt 7 t htl &rodata+0x1b6c#64 (v 15) hva $$ HT2
       iapply (wp_text_load 6164 (by decide) rfl (by exact (by decide : (1073766860 : BitVec 64) = textAddr 6164)) rfl
         ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
       case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
@@ -403,10 +403,10 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
         exact ⟨op - 8, by omega, by omega⟩
       iterate 5 sl_step Hc
       sl_regs v hv
-      have hva : v 15 = 1073806264#64 + BitVec.ofNat 64 (4 * t) := by
+      have hva : v 15 = &rodata+0x1b40#64 + BitVec.ofNat 64 (4 * t) := by
         subst hv; sl_simp; rw [h19]; exact gi_addr t htl
       have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact gi_al t htl
-      ihave ⟨Ht, -⟩ := tbl_rd giTgt 11 t htl 1073806264#64 (v 15) hva $$ HT1
+      ihave ⟨Ht, -⟩ := tbl_rd giTgt 11 t htl &rodata+0x1b40#64 (v 15) hva $$ HT1
       iapply (wp_text_load 6130 (by decide) rfl (by exact (by decide : (1073766724 : BitVec 64) = textAddr 6130)) rfl
         ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
       case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
