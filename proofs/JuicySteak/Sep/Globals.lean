@@ -79,11 +79,8 @@ variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
 variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
   (hsl : 8 * giW ≤ (x 2).toNat)
 
-/-- The callee-saved registers `global_index` spills, but `s0`. -/
-abbrev giSaved (x : Nat → BitVec 64) : IP :=
-  iprop(ptsN (x 2 - 56) (.own 1) rwPerm 8 (x 21) ∗ ptsN (x 2 - 48) (.own 1) rwPerm 8 (x 20) ∗
-    ptsN (x 2 - 40) (.own 1) rwPerm 8 (x 19) ∗ ptsN (x 2 - 32) (.own 1) rwPerm 8 (x 18) ∗
-    ptsN (x 2 - 24) (.own 1) rwPerm 8 (x 9) ∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1))
+/-- The callee-saved registers `global_index`'s prologue spills (all but `s0`, read off the code). -/
+abbrev giSaved (x : Nat → BitVec 64) : IP := savedAt (x 2 - 64) x (frameSaves &global_index)
 
 include hsl in
 omit HG hx0 hgp hsp in
@@ -143,8 +140,9 @@ theorem gi_ret {z : Nat → BitVec 64} {i : Nat} (hzA : Clobbers x z (1 :: 2 :: 
     ⊢ □ rtCtx pm -∗ slots (x 2 - BitVec.ofNat 64 (8 * giW)) 170 -∗ word8 (x 2 - 64) -∗ word8 (x 2 - 16) -∗
       giSaved x -∗ globalsInv -∗ rtWorld -∗ giK x f Φ -∗
       WP (AExpr.run ⟨&global_index+0xac#64, z, f⟩) {{ Φ }} := by
-  iintro #HC Hl H0 H6 ⟨H1, H2, H3, H4, H5, H7⟩ HG HW K
+  iintro #HC Hl H0 H6 Sv HG HW K
   ihave #Hc := rtCtx_text $$ HC
+  sl_unsave Sv
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -160,15 +158,15 @@ theorem gi_ret {z : Nat → BitVec 64} {i : Nat} (hzA : Clobbers x z (1 :: 2 :: 
     clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix h1 (by subst hw; sl_simp))
       (by subst hw; sl_simp; rw [hz2]; bv_omega)) (by subst hw; sl_simp)) (by subst hw; sl_simp))
       (by subst hw; sl_simp)) (by subst hw; sl_simp)) (by subst hw; sl_simp)
-  iapply K $$ %w %i %⟨hwA, by subst hw; sl_simp; exact hz9, hi⟩ [Hl H0 H1 H2 H3 H4 H5 H6 H7] HG HW
+  iapply K $$ %w %i %⟨hwA, by subst hw; sl_simp; exact hz9, hi⟩ [Hl H0 H6 Sv_21 Sv_20 Sv_19 Sv_18 Sv_9 Sv_1] HG HW
   iapply gi_close hsl
   iframe Hl H0 H6
-  isplitl [H1]; · iexists _; iexact H1
-  isplitl [H2]; · iexists _; iexact H2
-  isplitl [H3]; · iexists _; iexact H3
-  isplitl [H4]; · iexists _; iexact H4
-  isplitl [H5]; · iexists _; iexact H5
-  iexists _; iexact H7
+  isplitl [Sv_21]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_21
+  isplitl [Sv_20]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_20
+  isplitl [Sv_19]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_19
+  isplitl [Sv_18]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_18
+  isplitl [Sv_9]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_9
+  iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_1
 
 include hx0 hgp hsp hsl in
 set_option maxHeartbeats 8000000 in
@@ -447,12 +445,12 @@ theorem global_index_spec :
   · have key : ∀ v : BitVec 64, v ≤ 4096#64 → (!BitVec.slt 0 v) = true → v = 0 := by intro v; bv_decide
     have h0 : ns.length = 0 := by
       have := congrArg BitVec.toNat (key _ hle hb); simp at this; omega
+    sl_saved Sv : giSaved x
     sl_regs z hz
     iapply gi_new hx0 hgp hsp hsl (z := z) (ns := ns) (rest := rest) (vals := vals)
       (by subst hz; eclobu (fun j _ => rfl)) (by subst hz; sl_simp; bv_omega) (by subst hz; sl_simp)
       (by subst hz; sl_simp) (by subst hz; sl_simp) (by omega)
-      $$ HC Hn Hl H0 H6 [H1 H2 H3 H4 H5 H7] [Hcnt HG] HW K
-    · unfold giSaved; iframe H1 H2 H3 H4 H5 H7
+      $$ HC Hn Hl H0 H6 Sv [Hcnt HG] HW K
     · unfold globalsAt; isplitl []
       · ipureintro; exact hlen
       · iframe Hcnt; iexact HG
@@ -462,12 +460,12 @@ theorem global_index_spec :
     icases H6 with ⟨%w6, H6⟩
     sl_step Hc
     iterate 5 sl_step Hc
+    sl_saved Sv : giSaved x
     sl_regs z hz
     iapply gi_loop hx0 hgp hsp hsl (ns := ns) (rest := rest) (vals := vals) (ns.length - 1) 0 z (by omega)
       ⟨by subst hz; eclobu (fun j _ => rfl), by subst hz; sl_simp; bv_omega, by subst hz; sl_simp; rfl,
         by subst hz; sl_simp; rfl, by subst hz; sl_simp, by subst hz; sl_simp, by subst hz; sl_simp⟩
-      $$ HC HΦ Hn Hl H0 H6 [H1 H2 H3 H4 H5 H7] [Hcnt HG] HW K
-    · unfold giSaved; iframe H1 H2 H3 H4 H5 H7
+      $$ HC HΦ Hn Hl H0 H6 Sv [Hcnt HG] HW K
     · unfold globalsAt; isplitl []
       · ipureintro; exact hlen
       · iframe Hcnt; iexact HG
@@ -580,12 +578,8 @@ abbrev inK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - BitVec.ofNat 64 (8 * inW)) inW -∗ globalsInv -∗
     rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
 
-/-- The callee-saved registers `install_natives` spills. -/
-abbrev inSaved (x : Nat → BitVec 64) : IP :=
-  iprop(ptsN (x 2 - 56) (.own 1) rwPerm 8 (x 21) ∗ ptsN (x 2 - 48) (.own 1) rwPerm 8 (x 20) ∗
-    ptsN (x 2 - 40) (.own 1) rwPerm 8 (x 19) ∗ ptsN (x 2 - 32) (.own 1) rwPerm 8 (x 18) ∗
-    ptsN (x 2 - 24) (.own 1) rwPerm 8 (x 9) ∗ ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) ∗
-    ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1))
+/-- The callee-saved registers `install_natives` spills (read off the code). -/
+abbrev inSaved (x : Nat → BitVec 64) : IP := savedAt (x 2 - 64) x (frameSaves &install_natives)
 
 /-- The registers at the loop head `40009fe4` for native `j`. -/
 def InSt (x : Nat → BitVec 64) (j : Nat) (z : Nat → BitVec 64) : Prop :=
@@ -657,8 +651,9 @@ set_option maxHeartbeats 8000000 in
 /-- `4000a024`: restore the spilled registers and return. -/
 theorem in_ret {z : Nat → BitVec 64} (hst : InSt x 6 z) : ⊢ inAt x f Φ pm &install_natives+0x80#64 z := by
   obtain ⟨hz, hz2, -⟩ := hst
-  iintro #HC #HΦ Hl H0 ⟨H1, H2, H3, H4, H5, H6, H7⟩ HG HW K
+  iintro #HC #HΦ Hl H0 Sv HG HW K
   ihave #Hc := rtCtx_text $$ HC
+  sl_unsave Sv
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -675,16 +670,16 @@ theorem in_ret {z : Nat → BitVec 64} (hst : InSt x 6 z) : ⊢ inAt x f Φ pm &
       (by subst hw; sl_simp)) (by subst hw; sl_simp; rw [hz2]; bv_omega)) (by subst hw; sl_simp))
       (by subst hw; sl_simp)) (by subst hw; sl_simp)) (by subst hw; sl_simp)) (by subst hw; sl_simp))
       (by subst hw; sl_simp)
-  iapply K $$ %w %hwA [Hl H0 H1 H2 H3 H4 H5 H6 H7] HG HW
+  iapply K $$ %w %hwA [Hl H0 Sv_21 Sv_20 Sv_19 Sv_18 Sv_9 Sv_8 Sv_1] HG HW
   iapply in_close hsl
   iframe Hl H0
-  isplitl [H1]; · iexists _; iexact H1
-  isplitl [H2]; · iexists _; iexact H2
-  isplitl [H3]; · iexists _; iexact H3
-  isplitl [H4]; · iexists _; iexact H4
-  isplitl [H5]; · iexists _; iexact H5
-  isplitl [H6]; · iexists _; iexact H6
-  iexists _; iexact H7
+  isplitl [Sv_21]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_21
+  isplitl [Sv_20]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_20
+  isplitl [Sv_19]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_19
+  isplitl [Sv_18]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_18
+  isplitl [Sv_9]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_9
+  isplitl [Sv_8]; · iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_8
+  iexists _; iapply ptsN_mv (by bv_omega) $$ Sv_1
 
 include hx0 hgp hsp hsl in
 set_option maxHeartbeats 16000000 in
@@ -902,14 +897,8 @@ theorem install_natives_spec :
     subst hz
     refine ⟨by eclobu (fun _ _ => rfl : Clobbers x x _), by sl_simp; bv_omega, by sl_simp; rfl,
       by sl_simp; unfold objTag; decide, by sl_simp, by sl_simp, by sl_simp⟩
-  iapply in_loop hx0 hgp hsp hsl 5 0 z (by omega) hst $$ HC HΦ Hl H0 [H1 H2 H3 H4 H5 H6 H7] HG HW K
-  isplitl [H1]; · iexact H1
-  isplitl [H2]; · iexact H2
-  isplitl [H3]; · iexact H3
-  isplitl [H4]; · iexact H4
-  isplitl [H5]; · iexact H5
-  isplitl [H6]; · iexact H6
-  iexact H7
+  sl_saved Sv : inSaved x
+  iapply in_loop hx0 hgp hsp hsl 5 0 z (by omega) hst $$ HC HΦ Hl H0 Sv HG HW K
 
 end inst
 

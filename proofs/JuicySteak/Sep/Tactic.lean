@@ -19,6 +19,10 @@ of the frame layout: proofs no longer name slots or offsets.
 into one block, and `sl_steps Hc` steps through straight-line code up to the next
 branch, jump or `ecall` (e.g. a function prologue, whatever the compiler scheduled
 into it).
+
+`sl_saved H : savedAt S x sv` gathers the spill slots `sv` (read off the code with
+`frameSaves`/`spillsIn`) holding `x`'s registers, `sl_words H : wordsAt S sv` the same slots
+with any contents, and `sl_unsave H` splits either back into points-tos `H_r`.
 -/
 import JuicySteak.Sep.Text
 import JuicySteak.Sep.Frame
@@ -258,14 +262,11 @@ def linSyntax (at? : Option Lean.Expr) (o : Int) : TermElabM Term := do
     if neg then `($a - $c) else `($a + $c)
 
 /-- Find (or split out of a block) the points-to accessed by `i`; its name. -/
-def slFindPts (i : Instr) : TacticM (Option Name) := withMainContext do
-  let some (rs, off, n) := i.memArg? | return none
+def slFindAt (acc : Option Lean.Expr × Int) (n : Nat) : TacticM (Option Name) := withMainContext do
   let g ← getMainGoal
   let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← g.getType)) | return none
   let hyps := irisHyps ig.hyps
   let used := hyps.map (·.1)
-  let (at?, o0) ← linAddr (← regVal (← slGoalRegs g) rs)
-  let acc := (at?, o0 + off)
   let mut blk : Option (Name × Lean.Expr × Nat × Nat) := none
   for (nm, pers, ty) in hyps do
     if pers then continue
@@ -293,6 +294,13 @@ def slFindPts (i : Instr) : TacticM (Option Name) := withMainContext do
   let hiP := if k - j - 1 == 0 then "-" else toString hi
   evalTacticStr s!"icases {tmp} with ⟨{loP}, ⟨%{← freshLocal "w"}, {mid}⟩, {hiP}⟩"
   return some mid
+
+/-- The points-to accessed by the load/store `i`, opened (`∃`) or split out of a `slots`
+block if needed. -/
+def slFindPts (i : Instr) : TacticM (Option Name) := withMainContext do
+  let some (rs, off, n) := i.memArg? | return none
+  let (at?, o0) ← linAddr (← regVal (← slGoalRegs (← getMainGoal)) rs)
+  slFindAt (at?, o0 + off) n
 
 syntax "sl_step " ident (" with " ident)? : tactic
 
@@ -472,20 +480,25 @@ def savesSyntax (l : List (Nat × Nat)) : TermElabM Term := do
     `(($(Syntax.mkNumLit (toString r)), $(Syntax.mkNumLit (toString o))))
   `(([$elems,*] : List (Nat × Nat)))
 
-/-- The `S`, `x`, `sv` of `savedAt S x sv`, with `sv` evaluated. -/
-def savedAtParts (e : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr × Lean.Expr × List (Nat × Nat)) := do
-  let e := (← instantiateMVars e).consumeMData
-  unless e.isAppOf ``savedAt do throwError "expected `savedAt S x sv`, got {e}"
+/-- The `S`, `x`, `sv` of `savedAt S x sv` (`x` is `none` for `wordsAt S sv`), with `sv` evaluated. -/
+def savedAtParts (e : Lean.Expr) :
+    MetaM (Lean.Expr × Option Lean.Expr × Lean.Expr × List (Nat × Nat)) := do
+  -- `whnfR` unfolds abbreviations such as `giSaved x`.
+  let e := (← whnfR (← instantiateMVars e).consumeMData).consumeMData
   let args := e.getAppArgs
   let sv := args[args.size - 1]!
   if sv.hasFVar || sv.hasMVar then throwError "the spill list {sv} must be closed"
-  return (args[args.size - 3]!, args[args.size - 2]!, sv, ← evalSaves sv)
+  if e.isAppOf ``savedAt then
+    return (args[args.size - 3]!, some args[args.size - 2]!, sv, ← evalSaves sv)
+  if e.isAppOf ``wordsAt then
+    return (args[args.size - 2]!, none, sv, ← evalSaves sv)
+  throwError "expected `savedAt S x sv` or `wordsAt S sv`, got {e}"
 
 /-- `sl_saved H : savedAt S x sv`: gather the spill slots of `sv` (e.g. `frameSaves &fn`,
 evaluated) from the points-tos at `S + o`, each holding `x r`. -/
 elab "sl_saved " h:ident " : " t:term : tactic => withMainContext do
   let e ← Term.elabTerm t none
-  let (sE, xE, svE, l) ← savedAtParts e
+  let (sE, some xE, svE, l) ← savedAtParts e | throwError "sl_saved: expected `savedAt S x sv`"
   let (sS, xS, svS, lS) := (← Term.exprToSyntax sE, ← Term.exprToSyntax xE, ← Term.exprToSyntax svE, ← savesSyntax l)
   let g ← getMainGoal
   let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← g.getType)) | throwError "sl_saved: not an Iris goal"
@@ -511,12 +524,36 @@ elab "sl_unsave " h:ident : tactic => withMainContext do
   let g ← getMainGoal
   let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← g.getType)) | throwError "sl_unsave: not an Iris goal"
   let some (_, _, ty) := (irisHyps ig.hyps).find? (·.1 == h.getId) | throwError "sl_unsave: no hypothesis {h}"
-  let (_, _, svE, l) ← savedAtParts ty
+  let (_, xE?, svE, l) ← savedAtParts ty
   let (svS, lS) := (← Term.exprToSyntax svE, ← savesSyntax l)
-  evalTactic (← `(tactic| ihave $h:ident := (savedAt_congr (sv := $svS) (sv' := $lS) (by decide)) $$ $h:ident))
+  if xE?.isSome then
+    evalTactic (← `(tactic| ihave $h:ident := (savedAt_congr (sv := $svS) (sv' := $lS) (by decide)) $$ $h:ident))
+  else
+    evalTactic (← `(tactic| ihave $h:ident := (wordsAt_congr (sv := $svS) (sv' := $lS) (by decide)) $$ $h:ident))
   for (r, _) in l do
-    evalTactic (← `(tactic| ihave $h:ident := savedAt_cons.1 $$ $h:ident))
+    if xE?.isSome then
+      evalTactic (← `(tactic| ihave $h:ident := savedAt_cons.1 $$ $h:ident))
+    else
+      evalTactic (← `(tactic| ihave $h:ident := wordsAt_cons.1 $$ $h:ident))
     evalTacticStr s!"icases {h.getId} with ⟨{h.getId}_{r}, {h.getId}⟩"
   evalTacticStr s!"iclear {h.getId}"
+
+/-- `sl_words H : wordsAt S sv`: gather the slots of `sv` (any contents) from the points-tos and
+`slots` blocks at `S + o`. -/
+elab "sl_words " h:ident " : " t:term : tactic => withMainContext do
+  let e ← Term.elabTerm t none
+  let (sE, none, svE, l) ← savedAtParts e | throwError "sl_words: expected `wordsAt S sv`"
+  let (sS, svS, lS) := (← Term.exprToSyntax sE, ← Term.exprToSyntax svE, ← savesSyntax l)
+  let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← (← getMainGoal).getType))
+    | throwError "sl_words: not an Iris goal"
+  let acc := mkIdent (freshIName ((irisHyps ig.hyps).map (·.1)) "Hwd")
+  evalTactic (← `(tactic| ihave $acc:ident := wordsAt_nil (S := $sS)))
+  let lS0 ← linAddr sE
+  for (r, o) in l.reverse do
+    let some nm ← slFindAt (lS0.1, lS0.2 + o) 8 | throwError "sl_words: nothing at {sE} + {o} (for x{r})"
+    evalTactic (← `(tactic| ihave $acc:ident :=
+      (wordsAt_intro (S := $sS) (r := $(Syntax.mkNumLit (toString r))) (o := $(Syntax.mkNumLit (toString o)))
+        (by bv_omega)) $$ $(mkIdent nm):ident $acc:ident))
+  evalTactic (← `(tactic| ihave $h:ident := (wordsAt_congr (sv := $lS) (sv' := $svS) (by decide)) $$ $acc:ident))
 
 end JuicySteak.Sep

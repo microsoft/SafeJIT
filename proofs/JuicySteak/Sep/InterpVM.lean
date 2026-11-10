@@ -27,12 +27,13 @@ theorem vcFr_cells (x : Nat → BitVec 64) :
     show x 2 - 128 = x 2 - 160 + 32 by bv_omega, show x 2 - 120 = x 2 - 160 + 40 by bv_omega,
     show x 2 - 112 = x 2 - 160 + 48 by bv_omega]
   generalize x 2 - 160 = s
-  simp only [slots, vcSu, word8, BitVec.add_assoc, BitVec.reduceAdd]
+  rw [vcSu, show vcDeoptL = [(8, 144), (20, 112), (24, 80), (25, 72), (26, 64), (27, 56)] by decide]
+  simp only [slots, wordsAt, word8, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat]
   constructor
   · iintro ⟨H0, H8, H16, H24, H32, H40, H48, H56, H64, H72, H80, H88, H96, H104, H112, H120, H128,
       H136, H144, H152, -⟩
     iframe
-  · iintro ⟨⟨H0, H8, -⟩, H16, H24, H32, H40, ⟨H48, -⟩, ⟨H56, H64, H72, H80, H112, H144⟩, H88, H96,
+  · iintro ⟨⟨H0, H8, -⟩, H16, H24, H32, H40, ⟨H48, -⟩, ⟨H144, H112, H80, H72, H64, H56, -⟩, H88, H96,
       H104, H120, H128, H136, H152⟩
     iframe
 

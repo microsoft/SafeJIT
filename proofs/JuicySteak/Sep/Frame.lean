@@ -106,4 +106,25 @@ theorem savedAt_append {S : Addr} {x : Nat → BitVec 64} :
     · iintro ⟨H, T⟩; ihave ⟨T1, T2⟩ := ih.1 $$ T; iframe
     · iintro ⟨⟨H, T1⟩, T2⟩; iframe H; iapply ih.2; iframe
 
+/-- The spill slots `sv` of a frame at `S` before the spills (any contents). -/
+def wordsAt (S : Addr) : List (Nat × Nat) → IP
+  | [] => emp
+  | (_, o) :: sv => iprop((∃ w : BitVec (8 * 8), ptsN (S + BitVec.ofNat 64 o) (.own 1) rwPerm 8 w) ∗ wordsAt S sv)
+
+theorem wordsAt_nil {S : Addr} : ⊢ wordsAt S [] := .rfl
+
+theorem wordsAt_cons {S : Addr} {r o : Nat} {sv : List (Nat × Nat)} :
+    wordsAt S ((r, o) :: sv) ⊣⊢
+      (∃ w : BitVec (8 * 8), ptsN (S + BitVec.ofNat 64 o) (.own 1) rwPerm 8 w) ∗ wordsAt S sv :=
+  .rfl
+
+theorem wordsAt_intro {S a : Addr} {r o : Nat} {sv : List (Nat × Nat)} {w : BitVec (8 * 8)}
+    (ha : a = S + BitVec.ofNat 64 o) :
+    ⊢ ptsN a (.own 1) rwPerm 8 w -∗ wordsAt S sv -∗ wordsAt S ((r, o) :: sv) := by
+  subst ha; iintro H Hs; iapply wordsAt_cons.2; isplitl [H]; · iexists _; iexact H
+  iexact Hs
+
+theorem wordsAt_congr {S : Addr} {sv sv' : List (Nat × Nat)} (h : sv = sv') :
+    wordsAt S sv ⊢ wordsAt S sv' := h ▸ .rfl
+
 end JuicySteak.Sep

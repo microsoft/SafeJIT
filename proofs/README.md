@@ -254,6 +254,10 @@ before it is used.
        such as `h2 : y 2 = x 2 - 160`. Examples: `main_save`/`main_epi`
        (`Sep/MainSpec.lean`), `jc_save`/`jc_frees`/`jc_frame` (`Jit/JcEntry`, `Jit/JcFin`),
        `vc_ret`, `vcFr_close` and `vc_deopt` (`Sep/InterpCall`, `Sep/InterpVC`).
+       `wordsAt S sv` owns the same slots with any contents (`vm_call`'s not-yet-filled
+       `vcSu`, `fmt_e`'s late spills `eLateL`); `sl_words` builds it. `global_index`,
+       `install_natives` and `fmt_e` take their saved registers from the code this way
+       (`giSaved`, `inSaved`, `eSaved`).
    - `Sep/Points.lean`, `Sep/Bytes.lean`, `Sep/Slots.lean`: multi-byte points-to `ptsN`,
      byte strings and stack `slots`.
    - libc and the runtime: `malloc` and friends, string functions, `strtod`, the
