@@ -1,5 +1,5 @@
 import JuicySteak.Proc.Init
-import MachCSL.BootInitModel
+import JuicySteak.MachCSL.BootInitModel
 
 namespace JuicySteak.Proc
 

@@ -10,6 +10,7 @@ Separation-logic rules for single instructions.
 -/
 import JuicySteak.Sep.Points
 import JuicySteak.Sep.Access
+import Iris.ProgramLogic.Lifting
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

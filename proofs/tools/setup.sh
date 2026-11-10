@@ -13,12 +13,11 @@
 #   2. elan, which installs the Lean toolchain pinned in proofs/lean-toolchain.
 #   3. The opam switch `lean-xv6` (OCaml 5.2.1) and, in it, sail 0.20.2 from
 #      rems-project/sail 5745ea9e with the Lean short-circuit fix cherry-picked
-#      (see the header of .machcsl-fd/tools/regen_sail_model.sh for why the
-#      unpatched sail must not be used). Built under $SAIL_HOME.
-#   4. tools/regen_model_fd.sh: clone xv6iris into proofs/.machcsl-fd and
-#      regenerate its Sail model with the F/D instructions.
-#   5. `lake build` (the first build compiles MachCSL and the model, ~45
-#      CPU-minutes).
+#      (see the header of tools/regen_model.sh for why the unpatched sail
+#      must not be used). Built under $SAIL_HOME.
+#   4. tools/regen_model.sh: generate the Sail model into proofs/model/Lean_RV64D.
+#   5. `lake build` (the first build compiles the model, ~45 CPU-minutes, and
+#      the proofs).
 set -euo pipefail
 
 PROOFS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -83,8 +82,8 @@ sail --version | grep -q lean-sc-pin || { echo "error: wrong sail on PATH: $(sai
 sail --version
 
 # --- 4. the Sail model with F/D --------------------------------------------
-step "regenerate the model (.machcsl-fd)"
-SAIL_RISCV_DIR="$SAIL_HOME/sail-riscv" "$PROOFS/tools/regen_model_fd.sh"
+step "generate the model (model/Lean_RV64D)"
+SAIL_RISCV_DIR="$SAIL_HOME/sail-riscv" "$PROOFS/tools/regen_model.sh"
 
 # --- 5. build ------------------------------------------------------------------
 if [ -z "${SKIP_BUILD:-}" ]; then

@@ -1,28 +1,27 @@
-{"version": "1.2.0",
+{
+ "version": "1.2.0",
  "packagesDir": ".lake/packages",
- "packages":
- [{"type": "path",
-   "scope": "",
-   "name": "machcsl",
-   "manifestFile": "lake-manifest.json",
-   "inherited": false,
-   "dir": ".machcsl-fd",
-   "configFile": "lakefile.toml"},
-  {"type": "path",
+ "packages": [
+  {
+   "type": "path",
    "scope": "",
    "name": "Lean_RV64D",
    "manifestFile": "lake-manifest.json",
-   "inherited": true,
-   "dir": ".machcsl-fd/model/Lean_RV64D",
-   "configFile": "lakefile.toml"},
-  {"type": "path",
+   "inherited": false,
+   "dir": "model/Lean_RV64D",
+   "configFile": "lakefile.toml"
+  },
+  {
+   "type": "path",
    "scope": "",
    "name": "Sail",
    "manifestFile": "lake-manifest.json",
-   "inherited": true,
-   "dir": ".machcsl-fd/vendor/lean-sail",
-   "configFile": "lakefile.toml"},
-  {"url": "https://github.com/leanprover-community/iris-lean",
+   "inherited": false,
+   "dir": "vendor/lean-sail",
+   "configFile": "lakefile.toml"
+  },
+  {
+   "url": "https://github.com/leanprover-community/iris-lean",
    "type": "git",
    "subDir": "Iris",
    "scope": "",
@@ -30,9 +29,11 @@
    "name": "iris",
    "manifestFile": "lake-manifest.json",
    "inputRev": "728a17140939e49af9236f7cb0d037da9ec52435",
-   "inherited": true,
-   "configFile": "lakefile.toml"},
-  {"url": "https://github.com/leanprover-community/batteries",
+   "inherited": false,
+   "configFile": "lakefile.toml"
+  },
+  {
+   "url": "https://github.com/leanprover-community/batteries",
    "type": "git",
    "subDir": null,
    "scope": "leanprover-community",
@@ -41,8 +42,10 @@
    "manifestFile": "lake-manifest.json",
    "inputRev": "v4.32.0",
    "inherited": true,
-   "configFile": "lakefile.toml"},
-  {"url": "https://github.com/leanprover-community/quote4",
+   "configFile": "lakefile.toml"
+  },
+  {
+   "url": "https://github.com/leanprover-community/quote4",
    "type": "git",
    "subDir": null,
    "scope": "leanprover-community",
@@ -51,7 +54,10 @@
    "manifestFile": "lake-manifest.json",
    "inputRev": "v4.32.0",
    "inherited": true,
-   "configFile": "lakefile.toml"}],
+   "configFile": "lakefile.toml"
+  }
+ ],
  "name": "juicysteak",
  "lakeDir": ".lake",
- "fixedToolchain": false}
+ "fixedToolchain": false
+}
