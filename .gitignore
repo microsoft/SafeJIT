@@ -4,3 +4,4 @@ build/
 tests/libc/obj/
 tests/libc/difftest
 proofs/.lake/
+__pycache__/
