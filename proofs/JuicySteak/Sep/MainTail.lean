@@ -70,7 +70,7 @@ theorem mt_big :
   sl_regs z hz
   have hz2 : z 2 = y 2 := by rw [← hz]; sl_simp
   have hz0 : z 0 = 0 := by rw [← hz]; sl_simp; try exact hx0
-  have hz11 : z 11 = 1073802032#64 := by rw [← hz]; sl_simp
+  have hz11 : z 11 = &rodata+0xab8#64 := by rw [← hz]; sl_simp
   have hz10 : z 10 = pe := by rw [← hz]; sl_simp
   iapply fprintf_spec (x := z) (fs := tbF) (ss := [⟨a, .discard, rwPerm, fn⟩])
     (m := max fn.length 6 + (tbA.length + 0))
@@ -228,8 +228,8 @@ def mtW : Nat := 172 + inW + cpW + vcW 0 0
 
 /-- The return of `main`'s tail into the epilogue (`40000328`). -/
 abbrev mtK (sp : Addr) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' f', ⌜x' 0 = 0 ∧ x' 2 = sp ∧ x' 3 = gpAddr⌝ -∗
-    slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtWorld -∗ WP (AExpr.run ⟨&main+0x1ac#64, x', f'⟩) {{ Φ }})
+  iprop(∀ (HG' : HeapGS) x' f', ⌜x' 0 = 0 ∧ x' 2 = sp ∧ x' 3 = gpAddr⌝ -∗
+    slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtWorld (HG := HG') -∗ WP (AExpr.run ⟨&main+0x1ac#64, x', f'⟩) {{ Φ }})
 
 /-- `opt`'s padding and debugging flags, all zero. -/
 def optRest : IP := iprop(bytesAt &opt+0x1#64 rwPerm [0, 0, 0] ∗ bytesAt &opt+0xc#64 rwPerm [0, 0, 0, 0])
@@ -293,7 +293,7 @@ theorem mt_fin {x f : Nat → BitVec 64} (hx0 : x 0 = 0) (hx2 : x 2 = sp) (hgp :
   · rw [← hz]; sl_simp; iexact HFo
   iintro %os1 %x1 %⟨hc1, hs1⟩ H8 Hos HFo
   rw [show z 1 &&& 18446744073709551614#64 = &main+0x1ac#64 by rw [← hz]; sl_simp]
-  iapply K $$ %x1 %f %⟨by rw [hc1 0 (by decide), ← hz]; sl_simp; try exact hx0,
+  iapply K $$ %HG %x1 %f %⟨by rw [hc1 0 (by decide), ← hz]; sl_simp; try exact hx0,
     by rw [hc1 2 (by decide), hz2], by rw [hc1 3 (by decide), ← hz]; sl_simp; exact hgp⟩ [Hs H8]
   · iapply (slots_split_top (a := sp - BitVec.ofNat 64 (8 * mtW)) (b := sp - 64) 8 hm
       (by unfold mtW at hsl ⊢; bv_omega)).2
@@ -327,7 +327,7 @@ theorem mt_call {x f : Nat → BitVec 64} {pm : Perm} {p E : Addr} {ob : List By
     rw [← hz]; sl_simp; unfold objTag; rw [BitVec.or_comm]; rfl
   have hz11 : z 11 = p := by rw [← hz]; sl_simp
   unfold VC
-  iapply HV $$ %z %f %0 %0 %0x100000 %Φ %pm %E %ob %([] : List (BitVec 64)) %_ HC [] HR [] [] [Hk] [Hv8] HW
+  iapply HV $$ %HG %z %f %0 %0 %0x100000 %Φ %pm %E %ob %([] : List (BitVec 64)) %_ HC [] HR [] [] [Hk] [Hv8] HW
   · refine ⟨by rw [← hz]; sl_simp; try exact hx0, by rw [← hz]; sl_simp; exact hgp,
       by rw [hz2]; exact hsp, by rw [hz2]; unfold mtW at hsl; omega, by omega, by omega,
       by rw [← hz]; sl_simp; rfl, by decide, by rw [hz11]; exact hp, by rw [hz11]; simp; omega⟩
@@ -337,9 +337,14 @@ theorem mt_call {x f : Nat → BitVec 64} {pm : Perm} {p E : Addr} {ob : List By
   · rw [hz11]; simp only [List.length_nil, Nat.mul_zero]
     rw [show p + BitVec.ofNat 64 0 = p by simp]; iexact Hk
   · rw [hz2]; iexact Hv8
-  iintro %x1 %f1 %⟨hc1, -⟩ - - Hv8 ⟨HW, -, -, -⟩
+  unfold vcKR
+  iexists p, []
+  isplitl []; · ipureintro; exact ⟨hp, by rw [hz11]; simp⟩
+  isplitl []; · simp only [vstk]; iempintro
+  unfold vcK
+  iintro %HG1 %x1 %f1 %⟨hc1, -⟩ - - - - Hv8 ⟨HW, -, -, -⟩
   rw [show z 1 &&& 18446744073709551614#64 = &main+0x1a4#64 by rw [← hz]; sl_simp]
-  iapply mt_fin hsp hsl (x := x1) (f := f1) (by rw [hc1 0 (by decide), ← hz]; sl_simp; try exact hx0)
+  iapply mt_fin (HG := HG1) hsp hsl (x := x1) (f := f1) (by rw [hc1 0 (by decide), ← hz]; sl_simp; try exact hx0)
     (by rw [hc1 2 (by decide), hz2]) (by rw [hc1 3 (by decide), ← hz]; sl_simp; exact hgp)
     $$ Hc [Hs Hv8] HW K
   iapply (slots_split_top (a := sp - BitVec.ofNat 64 (8 * mtW))

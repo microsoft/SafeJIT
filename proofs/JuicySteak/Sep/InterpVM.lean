@@ -63,7 +63,7 @@ theorem vc_nat {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
       word8 (x 2 - 160 + 128) -∗ ptsN (x 2 - 160 + 88) (.own 1) rwPerm 8 (x 23) -∗
       ptsN (x 2 - 160 + 136) (.own 1) rwPerm 8 (x 9) -∗ ptsN (x 2 - 160 + 152) (.own 1) rwPerm 8 (x 1) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
-      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcK x f nj d m Φ -∗ vstk (x 11) vs -∗
+      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d m Φ -∗ vstk (x 11) vs -∗
       slots (x 11 + BitVec.ofNat 64 (8 * vs.length)) n -∗ rtWorld -∗
       WP (AExpr.run ⟨&vm_call+0x40#64, y, g⟩) {{ Φ }} := by
   subst hm
@@ -71,7 +71,7 @@ theorem vc_nat {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%fp, %hfp, #HF⟩ := (show objAt p .nat ⊢ ∃ fp : Addr, ⌜fp ∈ nativeFns⌝ ∗
       ptsN (p + 16#64) .discard rwPerm 8 fp by
-    unfold objAt objRo objRest; iintro ⟨-, -, -, -, H⟩; iexact H) $$ Ho
+    unfold objAt; simp only [objRo, objRest]; iintro ⟨-, -, -, -, H⟩; iexact H) $$ Ho
   ihave %hpa := (show objAt p .nat ⊢ ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ by
     unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ho
   sl_step Hc with HF
@@ -122,7 +122,7 @@ theorem vc_nat {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
   · iframe
   ihave Hs := e.2 $$ [Hlo Hl]
   · iframe
-  iapply HK $$ %x' %f' %⟨fun j hj => (hc' j hj).trans (hzc j hj),
+  iapply vcKR_ret $$ HK %x' %f' %⟨fun j hj => (hc' j hj).trans (hzc j hj),
     fun r hr => (hf' r hr).trans (hg r hr)⟩ Hr Hm Hs
   simp only [vmWorld]; iframe
 /-- The type error at `40005094`, from `vm_call`'s prologue. -/
@@ -143,9 +143,6 @@ theorem vc_tyerr' {y g : Nat → BitVec 64} {v : BitVec 64} (hsp : (x 2).toNat %
   iapply T $$ HC HΦ Hv Hu S128 S120 S104 S96 Hs HW
 end vm
 
-theorem objAt_ty {q : Addr} {k : Kind} : objAt q k ⊢ ptsN q .discard rwPerm 4 k.code := by
-  unfold objAt objRo; iintro ⟨-, -, H, -⟩; iexact H
-
 set_option hygiene false in
 /-- `Clobbers x w (2 :: 9 :: 23 :: callerSaved)` for the `updX` chain `hw` over `x`. -/
 local macro "vclob" : tactic => `(tactic| (
@@ -160,7 +157,7 @@ theorem vm_call_spec : ⊢ □ JH -∗ VC := by
   iloeb as IH
   unfold VC
   imodintro
-  iintro %x %f %nj %d %n %Φ %pm %E %ob %vs %⟨hx0, hx3, hsp, hsl, hnj, hd, h12, hvl, hal, htop⟩
+  iintro %HG %x %f %nj %d %n %Φ %pm %E %ob %vs %⟨hx0, hx3, hsp, hsl, hnj, hd, h12, hvl, hal, htop⟩
     #HC #HΦ #HRo #Hv Hvs Hsl Hst ⟨HW, HG, HJ, HD⟩ HK
   ihave #Hc := rtCtx_text $$ HC
   have hF : vcF = 20 := rfl
@@ -191,7 +188,7 @@ theorem vm_call_spec : ⊢ □ JH -∗ VC := by
   icases Hv' with (%hn | %hs | ⟨%k, %-, #Ho⟩)
   · exfalso; unfold IsNum at hn; revert ht hn; bv_decide
   · exfalso; unfold IsSpecial at hs; obtain ⟨h1, -⟩ := hs; revert ht h1; bv_decide
-  ihave #HT := objAt_ty $$ Ho
+  ihave ⟨%dqT, HT, HretT⟩ := rtWorld_ty $$ HW Ho
   sl_step Hc
   sl_step Hc
   ihave %hpa := (show objAt (x 10 &&& ptrMask) k ⊢
@@ -201,6 +198,7 @@ theorem vm_call_spec : ⊢ □ JH -∗ VC := by
   sl_step Hc with HT
   try any_goals (unfold ptrMask; bv_decide)
   try any_goals omega
+  ihave HW := HretT $$ HT
   have hp : x 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by unfold ptrMask; bv_decide
   sl_step Hc
   sl_step Hc

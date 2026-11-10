@@ -55,7 +55,8 @@ would change the verified binary. Keep the two in sync. The RISC-V build is unaf
 Neither binary uses glibc: both link against `src/libc`, a small freestanding
 C library written to be easy to verify (straight-line code, bounded loops, fixed-size
 buffers, no heap in the number conversions). `_start` switches to a static 64 MiB stack,
-`malloc` is a bump allocator over 64 MiB mmap'ed chunks (`free` is a no-op), and
+`malloc` is a size-class allocator over 64 MiB mmap'ed chunks (`free` pushes the block
+onto its class's free list, which `malloc` reuses), and
 `printf("%e")`/`strtod` are exact (correctly rounded) using a fixed 4096-bit bignum.
 `strtod` deliberately accepts only decimal numbers, hexadecimal *integers* and `Infinity`
 (no `inf`/`nan` words or hex floats), matching what JavaScript needs.
@@ -78,7 +79,8 @@ top-level `function` declarations with recursion, `if`/`else`, `while`, `for`, `
 all the arithmetic, bitwise, comparison and logical operators, `?:`, compound assignment, `++`/`--`.
 Builtins: `print`, `sqrt`, `floor`, `Array(n)`, `push(a, v)`, `clock()`.
 
-Not supported: objects, closures, exceptions, and GC (memory is never freed).
+Not supported: objects, closures, exceptions, and GC (only the compilers' scratch memory
+is freed).
 
 ### Limits and errors
 

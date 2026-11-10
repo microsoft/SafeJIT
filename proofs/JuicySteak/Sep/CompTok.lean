@@ -499,7 +499,7 @@ theorem exp_err {y g : Nat → BitVec 64} {p : Perm} {s : List Byte} {t1 : Tok} 
     (exF_fmt _ _ _ _ p hp s _ (by rw [v11]; exact hs0) (by rw [v13]; exact src_off_ne hsrc (by omega))
       h0s h0d hsl32 (by simp; omega)) $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [← hv]; sl_simp; rw [h2, show x 2 - 80 - 1440 = x 2 - 1520 by bv_omega]; iexact Hs
-  · rw [show v 10 = 1073799544#64 by rw [← hv]; sl_simp; try rfl]
+  · rw [show v 10 = 1073799840#64 by rw [← hv]; sl_simp; try rfl]
     iexact HM
   · simp only [strsAt]; rw [v11, v13]
     isplitl []; · iexact HSb

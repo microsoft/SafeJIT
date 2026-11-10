@@ -26,11 +26,11 @@ theorem sext_zext {b : Nat} (hb : b < 2 ^ 31) :
 /-- The continuation of a comparison returning `0` or `1`. -/
 abbrev eqK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧ (x' 10 = 0 ∨ x' 10 = 1)⌝ -∗
-    slots (x 2 - 16) 2 -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
+    slots (x 2 - 16) 2 -∗ rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 set_option hygiene false in
 macro "eq_fin" : tactic => `(tactic| (
-  iapply K $$ %_ %_ [] Hs; ipureintro
+  iapply K $$ %_ %_ [] Hs HW; ipureintro
   refine ⟨by unfold callerSaved; clobbers, fun r h1 h2 h3 => by simp [updF, h2, h3], ?_⟩
   simp only [updX]; simp
   try exact Classical.em _
@@ -40,9 +40,9 @@ macro "eq_fin" : tactic => `(tactic| (
 set_option maxHeartbeats 8000000 in
 theorem strict_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} (hx0 : x 0 = 0)
     (hsp : (x 2).toNat % 16 = 0) (hsl : 16 ≤ (x 2).toNat) :
-    ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗ slots (x 2 - 16) 2 -∗ eqK x f Φ -∗
+    ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗ slots (x 2 - 16) 2 -∗ rtWorld -∗ eqK x f Φ -∗
       WP (AExpr.run ⟨&strict_eq#64, x, f⟩) {{ Φ }} := by
-  iintro #HC #Ha #Hb Hs K
+  iintro #HC #Ha #Hb Hs HW K
   ihave #Hc := rtCtx_text $$ HC
   have hm : ∀ v : BitVec 64, v &&& 18446744073709551615#64 >>> 16#6 = v &&& ptrMask := fun v => by
     unfold ptrMask; bv_decide
@@ -56,18 +56,19 @@ theorem strict_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     all_goals first
       | (exfalso; obtain ⟨h1, -⟩ := hs; bv_decide)
       | eq_fin
-  unfold objAt objRo
-  icases Ho with ⟨%hp, -, #Ht, #Hr⟩
+  ihave %hp := objAt_pure $$ Ho
+  ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
   cases k
   case str cs =>
-    simp only [Kind.code, objRest]
-    icases Hr with ⟨%hla, #Hla, #Hba⟩
+    simp only [Kind.code]
+    ihave %hla := objAt_str_len $$ Ho
     iterate 4 sl_step Hc
     sl_cases hb1 <;> try (exfalso; bv_decide)
     iterate 3 sl_step Hc
     sl_cases hb2 <;> try (exfalso; bv_decide)
     iterate 3 sl_step Hc
     rw [hm]; sl_step Hc with Ht
+    ihave HW := Hret $$ Ht
     sl_step Hc
     sl_cases hb3 <;> try (exfalso; revert hb3; simp; done)
     sl_step Hc
@@ -78,16 +79,20 @@ theorem strict_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     icases Hb with (%hn | %hs | ⟨%k', %ht', #Ho'⟩)
     · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
     · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
-    try unfold objAt objRo
-    icases Ho' with ⟨%hp', -, #Ht', #Hr'⟩
+    ihave %hp' := objAt_pure $$ Ho'
+    ihave ⟨%dq', Ht', Hret⟩ := rtWorld_ty $$ HW Ho'
     sl_step Hc
     rw [hm]; sl_step Hc with Ht'
+    ihave HW := Hret $$ Ht'
     sl_step Hc
     cases k' with
     | str csb =>
-      try simp only [Kind.code, objRest]
-      icases Hr' with ⟨%hlb, #Hlb, #Hbb⟩
+      try simp only [Kind.code]
+      ihave %hlb := objAt_str_len $$ Ho'
       sl_cases hb5 <;> try (exfalso; revert hb5; simp; done)
+      ihave ⟨HH, HWc⟩ := rtWorld_heap $$ HW
+      ihave ⟨%dqa, HH, Hta, Hla, Hba, HretA⟩ := heap_borrow_str (LS := []) $$ HH Ho
+      ihave ⟨%dqb, HH, Htb, Hlb, Hbb, HretB⟩ := heap_borrow_str $$ HH Ho'
       sl_step Hc with Hla
       sl_step Hc with Hlb
       sl_step Hc
@@ -107,18 +112,22 @@ theorem strict_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
           subst hz; sl_simp; rw [sext_zext (by unfold maxStrLen at hlb; omega)]; simp; unfold maxStrLen at hlb; omega
         have hzA : Clobbers x z (1 :: 2 :: callerSaved) := by subst hz; eclobu (fun _ _ => rfl)
         have hz2 : z 2 = x 2 - 16 := by subst hz; sl_simp; bv_omega
-        iapply memcmp_spec z f .discard .discard rwPerm rwPerm rfl rfl (cs ++ [0]) (csb ++ [0])
-          (by rw [hz12, hlen]; simp) (by rw [hz12]; simp) hz0 Φ $$ Hc [] [] [K H0 H1]
+        iapply memcmp_spec z f dqa dqb rwPerm rwPerm rfl rfl (cs ++ [0]) (csb ++ [0])
+          (by rw [hz12, hlen]; simp) (by rw [hz12]; simp) hz0 Φ $$ Hc [Hba] [Hbb] [K H0 H1 HH HWc HretA HretB Hta Hla Htb Hlb]
         · rw [hz10]; iexact Hba
         · rw [hz11]; iexact Hbb
-        iintro - - %x' %hc
+        iintro Hba Hbb %x' %hc
+        rw [hz10] at *; rw [hz11] at *
+        ihave HH := HretB $$ Htb Hlb Hbb HH
+        ihave HH := HretA $$ Hta Hla Hba HH
+        ihave HW := HWc $$ HH
         rw [show z 1 &&& ~~~1#64 = &strict_eq+0xb0#64 by subst hz; sl_simp; try rfl]
         have hxA : Clobbers x x' (1 :: 2 :: callerSaved) := hzA.trans (hc.mono fun j hj =>
           List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (cmp_sub j hj)))
         have hx2 : x' 2 = x 2 - 16 := by rw [hc 2 (by decide)]; exact hz2
         sl_step Hc with H1
         iterate 3 sl_step Hc
-        iapply K $$ %_ %_ [] [H0 H1]
+        iapply K $$ %_ %_ [] [H0 H1] HW
         · ipureintro
           refine ⟨by restore_clob hxA, fun _ _ _ _ => rfl, ?_⟩
           simp only [updX]; simp
@@ -127,6 +136,9 @@ theorem strict_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
         · iapply slots_succ.2; isplitl [H0]; · iexact H0
           iapply slots_succ.2; isplitl [H1]; · iexists _; iexact H1
           simp only [slots]; iempintro
+      ihave HH := HretB $$ Htb Hlb Hbb HH
+      ihave HH := HretA $$ Hta Hla Hba HH
+      ihave HW := HWc $$ HH
       sl_step Hc
       eq_fin
     | _ =>
@@ -139,7 +151,7 @@ theorem strict_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     repeat' (first | sl_step Hc | sl_cases hb | (rw [hm]; sl_step Hc with Ht))
     all_goals first
       | (exfalso; bv_decide)
-      | eq_fin
+      | (ihave HW := Hret $$ Ht; eq_fin)
 
 /-- `loose_eq`'s stack: its 4-word frame above `to_number`'s. -/
 def leW (nj : Nat) : Nat := tnW nj + 4
@@ -390,12 +402,13 @@ theorem loose_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     icases Ha with (%hn | %hs | ⟨%k, %ht, #Ho⟩)
     · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
     · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
-    unfold objAt objRo
-    icases Ho with ⟨%hp, -, #Ht, -⟩
+    ihave %hp := objAt_pure $$ Ho
+    ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
     sl_step Hc
     sl_step Hc
     sl_step Hc
     rw [hm]; sl_step Hc with Ht
+    ihave HW := Hret $$ Ht
     sl_step Hc
     cases k with
     | str cs =>
@@ -403,10 +416,11 @@ theorem loose_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
       icases Hb with (%hn | %hs | ⟨%k', %ht', #Ho'⟩)
       · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
       · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
-      try unfold objAt objRo
-      icases Ho' with ⟨%hp', -, #Ht', -⟩
+      ihave %hp' := objAt_pure $$ Ho'
+      ihave ⟨%dq', Ht', Hret⟩ := rtWorld_ty $$ HW Ho'
       sl_step Hc
       rw [hm]; sl_step Hc with Ht'
+      ihave HW := Hret $$ Ht'
       sl_step Hc
       cases k' with
       | str csb =>
@@ -430,13 +444,13 @@ theorem loose_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
           · simp [updX]
           · simp only [updX]; simp [hj, a, b, c]
         iapply strict_eq_spec (x := z) (f := f) (Φ := Φ) hz0 (by rw [hz2]; exact hsp)
-          (by rw [hz2]; unfold leW at hsl; omega) $$ HC [] [] [H2 H3] [H0 H1 Hl HW HJ K]
+          (by rw [hz2]; unfold leW at hsl; omega) $$ HC [] [] [H2 H3] HW [H0 H1 Hl HJ K]
         · rw [hz10]; unfold valOk objAt objRo; iexact Ha2
         · rw [hz11]; unfold valOk objAt objRo; iexact Hb2
         · iapply slots_succ.2; isplitl [H2]; · iexists _; iapply ptsN_mv (by rw [hz2]; bv_omega) $$ H2
           iapply slots_succ.2; isplitl [H3]; · iexists _; iapply ptsN_mv (by rw [hz2]; bv_omega) $$ H3
           simp only [slots]; iempintro
-        iintro %x' %f' %⟨hc, hf', h10⟩ Hs
+        iintro %x' %f' %⟨hc, hf', h10⟩ Hs HW
         rw [hz1]
         iapply K $$ %x' %f' [] [H0 H1 Hs Hl] HW HJ
         · ipureintro; exact ⟨hzC.trans hc, hf', h10⟩

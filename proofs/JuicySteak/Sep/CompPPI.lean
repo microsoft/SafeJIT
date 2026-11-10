@@ -53,7 +53,7 @@ theorem bin_str_img : ∀ i < 22, (postText.drop (binPL.getD i 0 - &_etext)).tak
   decide +kernel
 
 omit G HG in
-theorem bin_facts : ∀ i < 22, &_etext ≤ binPL.getD i 0 ∧ binPL.getD i 0 - &_etext ≤ 18560 ∧
+theorem bin_facts : ∀ i < 22, &_etext ≤ binPL.getD i 0 ∧ binPL.getD i 0 - &_etext ≤ 18576 ∧
     0 ∉ bin i ∧ binPL.getD i 0 < 2 ^ 64 ∧ binP i ≠ 0 ∧ 2 ≤ bprec i ∧ bprec i ≤ 12 ∧
     (bprec i = 2 ↔ i = 0) ∧ (bprec i = 3 ↔ i = 1) ∧ (bprec i = 4 ↔ i = 2) ∧
     (5 ≤ bprec i → 8 ≤ bop i ∧ bop i ≤ 26) := by
@@ -93,7 +93,7 @@ theorem asg_str_img : ∀ i < 12, (postText.drop (asgPL.getD i 0 - &_etext)).tak
   decide +kernel
 
 omit G HG in
-theorem asg_facts : ∀ i < 12, &_etext ≤ asgPL.getD i 0 ∧ asgPL.getD i 0 - &_etext ≤ 18560 ∧
+theorem asg_facts : ∀ i < 12, &_etext ≤ asgPL.getD i 0 ∧ asgPL.getD i 0 - &_etext ≤ 18576 ∧
     0 ∉ asg i ∧ asgPL.getD i 0 < 2 ^ 64 ∧ asgP i ≠ 0 ∧ (aop i = -1 ∨ (8 ≤ aop i ∧ aop i ≤ 18)) := by
   decide +kernel
 

@@ -125,7 +125,7 @@ theorem usage_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pa : Perm} {
   have hy2 : y 2 = x 2 - 16 := by rw [← hy]; sl_simp; bv_omega
   have hy0 : y 0 = 0 := by rw [← hy]; sl_simp; try exact hx0
   have hy12 : y 12 = x 10 := by rw [← hy]; sl_simp
-  have hy11 : y 11 = 1073801456#64 := by rw [← hy]; sl_simp
+  have hy11 : y 11 = &rodata+0x878#64 := by rw [← hy]; sl_simp
   have hy10 : y 10 = pe := by rw [← hy]; sl_simp
   iapply fprintf_spec (x := y) (fs := usF) (ss := usStr (x 10) pa s)
     (m := usPre.length + (max s.length 6 + (usA.length + (26 + (usB.length + (26 + (usC.length + 0)))))))
@@ -166,7 +166,7 @@ def sDj : List Byte := sb "--dump-jit"
 def sDb : List Byte := sb "--dump-bytecode"
 
 theorem ro_cstr {pm : Perm} (j : Nat) (s : List Byte) (a : Addr) (ha : &_etext#64 + BitVec.ofNat 64 j = a)
-    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ s) :
+    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ s) :
     roImg pm ⊢ cstrQ a .discard pm s := by
   unfold cstrQ; iintro H; isplitr; · ipureintro; exact h0
   rw [← ha]; iapply roImg_str j s h hj; iexact H
@@ -233,13 +233,13 @@ structure MLSt (sp av : Addr) (y : Nat → BitVec 64) : Prop where
   gp : y 3 = gpAddr
   sp : y 2 = sp
   s3 : y 19 = &opt#64
-  s4 : y 20 = &"%sw"#64
-  s5 : y 21 = &"%sw"#64
-  s6 : y 22 = &"%sw"#64
-  s7 : y 23 = &"%sw"#64
+  s4 : y 20 = (0x4000f000#64 : Addr)
+  s5 : y 21 = (0x4000f000#64 : Addr)
+  s6 : y 22 = (0x4000f000#64 : Addr)
+  s7 : y 23 = (0x4000f000#64 : Addr)
   s9 : y 25 = 1#64
   s10 : y 26 = av
-  s11 : y 27 = &"%sw"#64
+  s11 : y 27 = (0x4000f000#64 : Addr)
 
 omit G in
 theorem MLSt.clob {sp av : Addr} {y z : Nat → BitVec 64} {rs : List Nat} (h : MLSt sp av y)

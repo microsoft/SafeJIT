@@ -127,28 +127,31 @@ theorem jit_has_entry_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {p : Add
 set_option maxHeartbeats 8000000 in
 /-- `jit_enter(jc, f, pc)` (`40007fa0`): run the JIT code from `pc`. -/
 theorem jit_enter_spec {x f : Nat → BitVec 64} {nj d : Nat} {Φ : Byte → IP} {pm : Perm} {E : Addr}
-    {ob : List Byte} {p : Addr} {fi : FnInfo} {a : Addr} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat} :
+    {ob : List Byte} {p : Addr} {fi : FnInfo} {a : Addr} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    {Bl : Addr} {rs : List (BitVec 64)} :
     ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * (jeW + vcW nj (d + 1)) ≤ (x 2).toNat ∧
       nj ≤ 1000 ∧ d < 20000 ∧ x 12 = BitVec.ofNat 64 pc ∧ a.toNat % 8 = 0 ∧ (x 11).toNat % 8 = 0 ∧
       a.toNat + 8 * (ls.length + st.length + n) = E.toNat ∧
-      fi.fc.nlocals + fi.fc.maxStack ≤ ls.length + st.length + n⌝ -∗
+      fi.fc.nlocals + fi.fc.maxStack ≤ ls.length + st.length + n ∧
+      Bl.toNat % 8 = 0 ∧ Bl.toNat + 8 * rs.length = a.toNat⌝ -∗
     □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ ▷ VC -∗ objAt p (.fn fi) -∗ jitCode p fi (x 10) -∗
     (⌜pc = 0⌝ ∨ (jitEntry p fi (x 10) pc ∗ ⌜fi.tgts.getD pc 0 ≠ 0⌝)) -∗ frameAt (x 11) p fi a pc ls st n -∗
-    slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗
+    vstk Bl rs -∗ slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗
     vmWorld nj (d + 1) -∗
-    (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗
+    (∀ (HG' : HeapGS) x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ epT HG HG' rs -∗
+      vstk (HG := HG') Bl rs -∗
       slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗
-      vmWorld nj (d + 1) -∗
+      vmWorld (HG := HG') nj (d + 1) -∗
       ((⌜x' 10 = 0⌝ ∗ ptsN (x 11) (.own 1) rwPerm 8 p ∗
           ptsN (x 11 + 8) (.own 1) rwPerm 8 a ∗ anyBytes (x 11 + 16) 8 ∗
-          (∃ r : BitVec 64, ptsN (x 11 + 24) (.own 1) rwPerm 8 r ∗ □ valOk r) ∗
+          (∃ r : BitVec 64, ptsN (x 11 + 24) (.own 1) rwPerm 8 r ∗ □ valOk (HG := HG') r) ∗
           slots a (ls.length + st.length + n)) ∨
         (⌜x' 10 = 1⌝ ∗ ∃ pc' ls' st' n', ⌜pc' < fi.fc.len ∧ ls'.length + st'.length + n' =
-          ls.length + st.length + n⌝ ∗ frameAt (x 11) p fi a pc' ls' st' n')) -∗
+          ls.length + st.length + n⌝ ∗ frameAt (HG := HG') (x 11) p fi a pc' ls' st' n')) -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
     WP (AExpr.run ⟨&jit_enter#64, x, f⟩) {{ Φ }} := by
-  iintro %hc #HC #HΦ #HRo HV #Ho HJ Hen Hfa Hs HW K
-  obtain ⟨hx0, hx3, hsp, hk, hnj, hdd, hx12, hal, hfr, hE, hN⟩ := hc
+  iintro %hc #HC #HΦ #HRo HV #Ho HJ Hen Hfa HL Hs HW K
+  obtain ⟨hx0, hx3, hsp, hk, hnj, hdd, hx12, hal, hfr, hE, hN, hB⟩ := hc
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpr := rtCtx_pm $$ HC
   unfold jitCode
@@ -227,7 +230,7 @@ theorem jit_enter_spec {x f : Nat → BitVec 64} {nj d : Nat} {Φ : Byte → IP}
   have hA1 : y A1 &&& ~~~1#64 = ipc mem (traj i m).2.buf.length := by
     rw [show y A1 = y 11 from rfl, hy11, hjm, sext_ofInt4 _ (by omega)]; unfold ipc; apply and_not1'; bv_omega
   rw [hA1]
-  let ε : JEnv := ⟨i, mem, x 11, p, fi, a, ls.length + st.length + n, y, f, nj, d, pm, E, ob⟩
+  let ε : JEnv := ⟨i, mem, x 11, p, fi, a, ls.length + st.length + n, y, f, nj, d, pm, E, ob, Bl, rs⟩
   ihave #HJ : jCtx ε Φ $$ []
   · unfold jCtx; isplitr
     · ipureintro
@@ -252,7 +255,7 @@ theorem jit_enter_spec {x f : Nat → BitVec 64} {nj d : Nat} {Φ : Byte → IP}
     slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW - 8 + vcW nj (d + 1)) by rw [hc8]) $$ Hs
   have hn1 : (~~~1#64 : BitVec 64) = 18446744073709551614#64 := by decide
   unfold SS
-  iapply HSm $$ %(proX i y a) %f %ls %st %⟨hP1, hP2, hRO, fun _ _ => rfl, hP3⟩ [] [Hw Hs F0 F8 F16 F20 F24 Hv Hsl HW K] [HV]
+  iapply HSm $$ %(proX i y a) %f %ls %st %⟨hP1, hP2, hRO, fun _ _ => rfl, hP3⟩ [] [Hw Hs F0 F8 F16 F20 F24 Hv Hsl HW K HL] [HV]
   · by_cases h0 : pc = 0
     · have := hm0 h0; subst this
       have e : preInsn (traj i 0).1 i (traj i 0).2 = preInsn 0 i (startState i) := rfl
@@ -276,11 +279,13 @@ theorem jit_enter_spec {x f : Nat → BitVec 64} {nj d : Nat} {Φ : Byte → IP}
     isplitl [Hsl]
     · rw [show ls.length + st.length + n - (ls.length + st.length) = n by omega]; iexact Hsl
     isplitl [HW]; · iexact HW
-    unfold jKont
-    iintro %x' %f' %⟨hc', hf'⟩ Hs' HW' Hr
+    unfold jKontR jKont
+    isplitl []; · ipureintro; exact hB
+    isplitl [HL]; · iexact HL
+    iintro %HG' %x' %f' %⟨hc', hf'⟩ #T HL' Hs' HW' Hr
     dsimp only
     rw [show RA = 1 from rfl, hy1, hn1]
-    iapply K $$ %x' %f' %⟨hxy.trans hc', hf'⟩ [Hs'] HW' [Hr]
+    iapply K $$ %HG' %x' %f' %⟨hxy.trans hc', hf'⟩ T HL' [Hs'] HW' [Hr]
     · rw [hySP]; iexact Hs'
     · unfold frameAt; iexact Hr
   · inext; iexact HV

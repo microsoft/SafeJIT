@@ -285,7 +285,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `accept(c, s)` with `s` in the read-only image. -/
 theorem st_acc (j : Nat) (str : List Byte)
-    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ str)
     (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ stLo x n tb -∗ rtWorld -∗
       cpVarsF fa -∗ cTk (x 10) src bs -∗
@@ -318,7 +318,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `expect(c, s)` with `s` in the read-only image. -/
 theorem st_exp (j : Nat) (str : List Byte)
-    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ str)
     (hsl32 : str.length < 2 ^ 32) (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ stLo x n tb -∗ rtWorld -∗
       cpVarsF fa -∗ cTk (x 10) src bs -∗

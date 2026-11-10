@@ -10,9 +10,9 @@ Usage: python3 tools/gen_isa.py  (from proofs/)
 """
 import glob, re, sys
 
-FILES = ['Bridge.lean', 'BridgeR.lean', 'BridgeI.lean', 'BridgeC.lean', 'BridgeM.lean',
-         'BridgeMul.lean', 'BridgeFence.lean'] + sorted(
-    p[len('JuicySteak/Proc/'):] for p in glob.glob('JuicySteak/Proc/BridgeF/*.lean'))
+FILES = ['Bridge.lean', 'BridgeFence.lean'] + sorted(
+    p[len('JuicySteak/Proc/'):] for d in ('BridgeR', 'BridgeI', 'BridgeC', 'BridgeM', 'BridgeMul', 'BridgeF')
+    for p in glob.glob(f'JuicySteak/Proc/{d}/*.lean'))
 
 def binders(s):
     """Split `(a b : T) (h : P) ...` into [(names, type)]."""

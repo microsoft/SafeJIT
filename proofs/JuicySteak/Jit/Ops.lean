@@ -1377,8 +1377,10 @@ theorem wp_RETURN {v : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls :
   ihave Hs := jStk_close hk $$ [Hs Hw]
   · isplitl [Hs]; · iexact Hs
     iexact Hw
-  unfold jKont
-  iapply HK $$ %x' %f %⟨hcl, hf⟩ Hs HW
+  unfold jKontR jKont
+  icases HK with ⟨-, HL, HK⟩
+  iapply HK $$ %HG %x' %f %⟨hcl, hf⟩ [] HL Hs HW
+  · iapply epT_refl
   ileft
   isplitr
   · ipureintro

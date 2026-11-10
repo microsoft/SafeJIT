@@ -413,11 +413,11 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {q : Nat} {s :
 
 /-- A call of `rt_truthy` on `A0`. -/
 theorem wp_truthy (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_TRUTHY) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ □ valOk (x A0) -∗
-      ▷ (∀ x' f', ⌜RegsOk ε x' ∧ FAgS f f' ∧ (x' A0 = 0 ∨ x' A0 = 1)⌝ -∗
+    ⊢ jCtx ε Φ -∗ □ valOk (x A0) -∗ rtWorld -∗
+      ▷ (∀ x' f', ⌜RegsOk ε x' ∧ FAgS f f' ∧ (x' A0 = 0 ∨ x' A0 = 1)⌝ -∗ rtWorld -∗
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_TRUTHY) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
-  iintro #Hj #Hv K
+  iintro #Hj #Hv HW K
   ihave #Hc := jCtx_code $$ Hj
   ihave #HC := jCtx_rt $$ Hj
   have hlt : s.buf.length < (compile ε.i).buf.length :=
@@ -429,12 +429,12 @@ theorem wp_truthy (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callH
   have hr1 : RegsOk ε (updX (updX x T0 (helperFn H_TRUTHY)) RA
       (ipc ε.B (exec (callHelper H_TRUTHY) ε.i s).2.buf.length)) := (hr.upd (by decide) _).ra _
   rw [show helperFn H_TRUTHY = &rt_truthy#64 by decide] at hr1 ⊢
-  iapply (rt_truthy_spec hr1.1) $$ HC
+  iapply (rt_truthy_spec hr1.1) $$ HC [] HW
   · rw [updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), show x 10 = x A0 from rfl]; imodintro; iexact Hv
-  iintro %x' %f' %⟨hcl, hfa, h01⟩
+  iintro %x' %f' %⟨hcl, hfa, h01⟩ HW
   have e1 : ∀ (y : Nat → BitVec 64) v, updX y RA v 1 = v := fun y v => updX_same _ _ _ (by decide)
   rw [e1, ipc_even ht]
-  iapply K
+  iapply K $$ [] HW
   ipureintro; exact ⟨hr1.clob hcl, hfa, h01⟩
 
 end
@@ -640,8 +640,10 @@ theorem wp_cjGen {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x) (h
   simp only [exec_bind]
   iintro #Hj K KJ #Ht R #Hv #HV
   ihave #Hc := jCtx_code $$ Hj
-  iapply (wp_truthy hr hs c0) $$ Hj Hv
-  iintro !> %x' %f' %⟨hr', hfa, -⟩
+  ihave ⟨HW, HclW⟩ := jRes_world $$ R
+  iapply (wp_truthy hr hs c0) $$ Hj Hv HW
+  iintro !> %x' %f' %⟨hr', hfa, -⟩ HW
+  ihave R := HclW $$ HW
   iapply (wp_ANDI (show A0 < 32 by decide) (show A0 < 32 by decide) s1 c1) $$ Hc
   iintro !>
   obtain ⟨e1, e2, e3⟩ := callHelper_types H_TRUTHY ε.i s

@@ -210,13 +210,13 @@ theorem nat_push_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   · exfalso; unfold IsNum at hn'; rcases hn' with h | h <;> bv_decide
   · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
   have t5 : vs[0] <<< 16#6 >>> 16#6 = vs[0] &&& ptrMask := by unfold ptrMask; bv_decide
-  ihave ⟨%hp, -, #Ht, -⟩ := (show objAt (vs[0] &&& ptrMask) k ⊢ iprop(⌜(vs[0] &&& ptrMask).toNat % 16 = 0 ∧
-    16 ≤ (vs[0] &&& ptrMask).toNat ∧ (vs[0] &&& ptrMask).toNat < 2 ^ 38⌝ ∗ tyIs _ k ∗
-    ptsN (vs[0] &&& ptrMask) .discard rwPerm 4 k.code ∗ objRest _ k) from .rfl) $$ Ho
+  ihave %hp := objAt_pure $$ Ho
+  ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
   sl_step Hc
   sl_step Hc
   rw [t5]
   sl_step Hc with Ht
+  ihave HW := Hret $$ Ht
   sl_step Hc
   sl_step Hc
   ihave Hb := Hb $$ [Ha0]
@@ -839,6 +839,28 @@ theorem rtWorld_out : rtWorld ⊢ ∃ os po fo uo ao qo, osIs os ∗ ptsN &stdou
   iexists po, pe, fo, uo, ao, fe, ue, ae, q', qe; iframe
   ipureintro; exact ⟨ho.of_same hs, he.of_same hs, hpo, hpe⟩
 
+/-- `rtWorld_out`, also reading the string `p`. -/
+theorem rtWorld_out_str {p : Addr} {cs : List Byte} :
+    ⊢ rtWorld -∗ objAt p (.str cs) -∗ ∃ os po fo uo ao qo dq, osIs os ∗ ptsN &stdout#64 (.own 1) rwPerm 8 po ∗
+      fileAt po fo uo ao qo ∗ ⌜OutFd os fo⌝ ∗ ptsN p dq rwPerm 4 0 ∗
+      ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) ∗ bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) ∗
+      (∀ os' q', ⌜SameFds os os'⌝ -∗ osIs os' -∗ ptsN &stdout#64 (.own 1) rwPerm 8 po -∗
+        fileAt po fo uo ao q' -∗ ptsN p dq rwPerm 4 0 -∗
+        ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) -∗ bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) -∗
+        rtWorld) := by
+  iintro HW #Ho
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
+  ihave ⟨%dq, Ht, Hl, Hb, Hret⟩ := heap_str $$ HH Ho
+  icases HS with ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %⟨ho, he, hpo, hpe⟩⟩
+  iexists os, po, fo, uo, ao, qo, dq
+  iframe Hos Hpo HFo Ht Hl Hb
+  isplitr; · ipureintro; exact ho
+  iintro %os' %q' %hs Hos Hpo HFo Ht Hl Hb
+  ihave HH := Hret $$ Ht Hl Hb
+  iapply rtWorld_open.2; iexists os'; iframe
+  iexists po, pe, fo, uo, ao, fe, ue, ae, q', qe; iframe
+  ipureintro; exact ⟨ho.of_same hs, he.of_same hs, hpo, hpe⟩
+
 /-- `nat_print`'s stack: its 6-word frame above `to_string`'s. -/
 def prW (nj : Nat) : Nat := tsW nj + 6
 
@@ -977,9 +999,9 @@ local macro "pr_fw" : tactic => `(tactic| (
   have := tsW_ge nj
   have hz3 : z 3 + 18446744073709549672#64 = 1073865424#64 := by
     rw [(hzA 3 (by decide)).trans hgp]; decide
-  ihave ⟨%hp, %hcs, #Hlen, #Hbs⟩ := objAt_str_open $$ Ho
-  ihave ⟨#Hcs, -⟩ := (bytesQ_append _ _ _).1 $$ Hbs
-  ihave ⟨%os, %po, %fo, %uo, %ao, %qo, Hos, Hpo, HF, %ho, HWc⟩ := rtWorld_out $$ HW
+  ihave ⟨%hp, %hcs⟩ := objAt_str_open $$ Ho
+  ihave ⟨%os, %po, %fo, %uo, %ao, %qo, %dq0, Hos, Hpo, HF, %ho, Ht0, Hlen, Hbs, HWc⟩ := rtWorld_out_str $$ HW Ho
+  ihave ⟨Hcs, Hz0⟩ := (bytesQ_append _ _ _).1 $$ Hbs
   sl_step Hc with Hpo
   sl_step Hc with Hlen
   iterate 4 sl_step Hc
@@ -989,13 +1011,13 @@ local macro "pr_fw" : tactic => `(tactic| (
   ihave ⟨Hl, HT⟩ := (slots_split_top 16 (by unfold tsW; omega) (k := tsW nj)
     (a := x 2 - BitVec.ofNat 64 (8 * prW nj)) (b := x 2 - 48 - 128)
     (by unfold prW tsW at hsl ⊢; bv_omega)).1 $$ Hl
-  iapply fwrite_spec (bs := cs) (fd := fo) (dq := .discard) (p := rwPerm) ((hyA 0 (by decide)).trans hx0)
+  iapply fwrite_spec (bs := cs) (fd := fo) (dq := dq0) (p := rwPerm) ((hyA 0 (by decide)).trans hx0)
     (by rw [hy2]; bv_omega) ho
     (by subst hy; sl_simp; rw [(hzA 0 (by decide)).trans hx0]; unfold maxStrLen at hcs; simp; omega) rfl $$ Hc [HT] Hos [HF] [Hcs]
   · iapply slots_mv (by rw [hy2]) $$ HT
   · rw [show y 13 = po by subst hy; sl_simp]; iexact HF
   · rw [show y 10 = z 8 + 8#64 by subst hy; sl_simp]; iexact Hcs
-  iintro %os' %x' %pos' %⟨hc, hs⟩ HT Hos HF -
+  iintro %os' %x' %pos' %⟨hc, hs⟩ HT Hos HF Hcs
   sl_ret hy
   have hx'A : Clobbers x x' (1 :: 2 :: 8 :: 9 :: 18 :: 20 :: callerSaved) := hyA.trans (pr_cs hc)
   have hx'2 : x' 2 = x 2 - 48 := by rw [hc 2 (by decide), hy2]
@@ -1004,8 +1026,10 @@ local macro "pr_fw" : tactic => `(tactic| (
     rw [hc 18 (by decide)]; subst hy; sl_simp; rw [hz18]; exact addiw_succ (by omega)
   have hx'9 : x' 9 = x 10 + BitVec.ofNat 64 (8 * i) := by rw [hc 9 (by decide)]; subst hy; sl_simp; exact hz9
   have hx'8 : x' 8 = z 8 := by rw [hc 8 (by decide)]; subst hy; sl_simp
-  ihave HW := HWc $$ %os' %pos' %hs Hos Hpo [HF]
+  ihave HW := HWc $$ %os' %pos' %hs Hos Hpo [HF] Ht0 Hlen [Hcs Hz0]
   · rw [show y 13 = po by subst hy; sl_simp]; iexact HF
+  · iapply (bytesQ_append _ _ _).2; iframe Hz0
+    rw [show y 10 = z 8 + 8#64 by subst hy; sl_simp]; iexact Hcs
   ihave Hl := (slots_split_top 16 (by unfold tsW; omega) (k := tsW nj)
     (a := x 2 - BitVec.ofNat 64 (8 * prW nj)) (b := x 2 - 48 - 128)
     (by unfold prW tsW at hsl ⊢; bv_omega)).2 $$ [Hl HT]

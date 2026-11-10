@@ -354,8 +354,6 @@ theorem ts_tail {y g : Nat → BitVec 64} {s r : List Byte} (hy : TS x y) (hg : 
       bv_omega]; exact .rfl) $$ Hn
   ihave Hm := (bytesQ_append s [0] _).2 $$ [Hm Hn]
   · iframe
-  imod bytesQ_persist _ _ _ $$ Hm with #Hm
-  imod ptsN_persist 4 _ _ _ $$ Hln with #Hln
   iapply wp_ptsN_user (n := 3) $$ Ht
   iintro %hu Ht
   have hp : (z 10).toNat % 16 = 0 ∧ 16 ≤ (z 10).toNat ∧ (z 10).toNat < 2 ^ 38 := by
@@ -363,11 +361,11 @@ theorem ts_tail {y g : Nat → BitVec 64} {s r : List Byte} (hy : TS x y) (hg : 
     simpa [UserAddr, Sys.userTop] using hu.1
   ihave Ht := (show ptsN (z 10) (.own 1) rwPerm (3+1) 0#32 ⊢
     ptsN (z 10) (.own 1) rwPerm 4 (Kind.str s).code from .rfl) $$ Ht
-  imod heap_alloc (k := .str s) hp $$ HH Ht [] [] with ⟨HH, #Ho⟩
+  imod heap_alloc (k := .str s) hp $$ HH Ht [Hln Hm] [] with ⟨HH, #Ho⟩
   · simp only [objRest]
     isplitr
     · ipureintro; simp only [maxStrLen]; omega
-    isplitl []
+    isplitl [Hln]
     · rw [hz18, show BitVec.extractLsb' 0 32 (BitVec.ofNat 64 s.length) = BitVec.ofNat 32 s.length by
         apply BitVec.eq_of_toNat_eq; simp; try omega]
       iexact Hln

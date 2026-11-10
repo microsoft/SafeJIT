@@ -195,8 +195,8 @@ theorem main_spec {x f : Nat → BitVec 64} {pm : Perm} {args : List (Addr × Li
     ihave Hs := (mt_top hS 168 (by unfold mtW; omega)).2 $$ [Hs H168]
     · iframe Hs; iapply slots_mv rfl $$ H168
     iapply mt_entry hS16 hS hav hst' $$ HV HP HC HΦ HE HH HF' Ho Hr Hvv Hfo HW HG Hcp HJ Hcd Hs
-    iintro %x' %f' %⟨a, b, c⟩ - HW
-    iapply main_epi (x := x) a b c rfl hsp (by unfold mtW at hsl; omega) hra $$ Hc HΦ Hsv HW
+    iintro %HG' %x' %f' %⟨a, b, c⟩ - HW
+    iapply main_epi (HG := HG') (x := x) a b c rfl hsp (by unfold mtW at hsl; omega) hra $$ Hc HΦ Hsv HW
 
 end spec
 

@@ -18,7 +18,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 abbrev rxPerm : Perm := ⟨true, false, true⟩
 
 /-- The initial bytes of the data segment up to `stackTop - 8`. -/
-def dataInit : List Byte := dataBytes ++ List.replicate (0x401deb8 - 45792) 0
+def dataInit : List Byte := dataBytes ++ List.replicate (0x401e1b8 - 45792) 0
 
 theorem flatMap8_length : ∀ ws : List Nat,
     (ws.flatMap fun w => (List.range 8).map fun i => BitVec.ofNat 8 (w >>> (8 * i))).length = 8 * ws.length
@@ -29,10 +29,10 @@ theorem dataBytes_length : dataBytes.length = 45792 := by
   rw [dataBytes, u64Bytes, List.length_take, flatMap8_length,
     show dataBytesWords.length = 5724 by decide +kernel]; rfl
 
-theorem dataInit_length : dataInit.length = 0x401deb8 := by
+theorem dataInit_length : dataInit.length = 0x401e1b8 := by
   rw [dataInit, List.length_append, List.length_replicate, dataBytes_length]
 
-theorem textData_length : textSegment.data.length = 0x128f4 := by
+theorem textData_length : textSegment.data.length = 0x12a2c := by
   simp only [textSegment, List.length_append, preText_length, length_flatMap_wordBytes, text_length,
     postText_length, preTextLen_eq, textLen_eq]
 
@@ -90,7 +90,7 @@ theorem text_ro :
     rw [add_ofNat_add]
     iexact H
   · unfold roImg
-    rw [show (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 14270) = &_etext#64 from rfl]
+    rw [show (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 14344) = &_etext#64 from rfl]
     iexact Hr
 
 /-! ## Read-only data -/
@@ -98,7 +98,7 @@ theorem text_ro :
 instance {pm : Perm} : Persistent (roImg pm) := by unfold roImg; infer_instance
 
 omit G in
-theorem take16_length {j : Nat} (h : j + 16 ≤ 18560) : ((postText.drop j).take 16).length = 16 := by
+theorem take16_length {j : Nat} (h : j + 16 ≤ 18576) : ((postText.drop j).take 16).length = 16 := by
   rw [List.length_take, List.length_drop, postText_length]; omega
 
 omit G in
@@ -109,7 +109,7 @@ theorem psep {P Q R : IP} [Persistent P] (h1 : P ⊢ Q) (h2 : P ⊢ R) : P ⊢ Q
   · iapply h2; iexact H
 
 theorem ro_at {pm : Perm} (j : Nat) {a : Addr} {piece : List Byte} (ha : &_etext#64 + BitVec.ofNat 64 j = a)
-    (hp : (postText.drop j).take piece.length = piece) (hj : j + piece.length ≤ 18560) :
+    (hp : (postText.drop j).take piece.length = piece) (hj : j + piece.length ≤ 18576) :
     roImg pm ⊢ bytesQ a .discard pm piece := by
   unfold roImg; exact bytesQ_slice j ha.symm hp (by rw [postText_length]; exact hj)
 

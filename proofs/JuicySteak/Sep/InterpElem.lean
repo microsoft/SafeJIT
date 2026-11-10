@@ -15,20 +15,20 @@ variable [HG : HeapGS]
 theorem heap_open2 {p q : Addr} {k l : Kind} (hkl : k ≠ l) :
     ⊢ heapInv -∗ tyIs p k -∗ tyIs q l -∗
       objBody p k ∗ objBody q l ∗ (objBody p k -∗ objBody q l -∗ heapInv) := by
-  unfold heapInv tyIs
+  unfold heapInv heapL heapEnt tyIs
   iintro ⟨%M, Hauth, Hm⟩ #Hp #Hq
   ihave %hp := ghost_map_lookup $$ Hauth Hp
   ihave %hq := ghost_map_lookup $$ Hauth Hq
   have hne : p ≠ q := by rintro rfl; rw [hp] at hq; exact hkl (Option.some.inj hq)
   have hq' : get? (delete M p) q = some l := by rw [get?_delete_ne hne]; exact hq
-  icases (BigSepM.bigSepM_delete hp).1 $$ Hm with ⟨⟨#Hro, Hb⟩, Hm⟩
-  icases (BigSepM.bigSepM_lookup_acc hq').1 $$ Hm with ⟨⟨#Hro2, Hc⟩, Hcl⟩
+  icases (BigSepM.bigSepM_delete hp).1 $$ Hm with ⟨⟨#Hro, Hm1, Hb⟩, Hm⟩
+  icases (BigSepM.bigSepM_lookup_acc hq').1 $$ Hm with ⟨⟨#Hro2, Hm2, Hc⟩, Hcl⟩
   iframe Hb Hc
   iintro Hb Hc
   iexists M; iframe Hauth
   iapply (BigSepM.bigSepM_delete hp).2
-  isplitl [Hb]; · iframe Hb; iexact Hro
-  iapply Hcl; iframe Hc; iexact Hro2
+  isplitl [Hb Hm1]; · iframe Hb Hm1; iexact Hro
+  iapply Hcl; iframe Hc Hm2; iexact Hro2
 
 /-- Access to the feedback byte at `pc` of a live function and to an array at once. -/
 theorem rtWorld_fbArr {p q : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.len) :
@@ -241,9 +241,8 @@ theorem ge_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
   · exfalso; obtain ⟨h1, -⟩ := hs'; bv_decide
   have t5 : y 10 <<< 16#6 >>> 16#6 = va &&& ptrMask := by rw [h10]; unfold ptrMask; bv_decide
-  ihave ⟨%hpa, -, #Hty, -⟩ := (show objAt (va &&& ptrMask) k ⊢ iprop(⌜(va &&& ptrMask).toNat % 16 = 0 ∧
-    16 ≤ (va &&& ptrMask).toNat ∧ (va &&& ptrMask).toNat < 2 ^ 38⌝ ∗ tyIs _ k ∗
-    ptsN (va &&& ptrMask) .discard rwPerm 4 k.code ∗ objRest _ k) from .rfl) $$ Hob
+  ihave %hpa := objAt_pure $$ Hob
+  ihave ⟨%dqT, Hty, HretT⟩ := rsRes_ty $$ Hs Hob
   sl_step Hc
   sl_step Hc
   rw [t5]
@@ -251,6 +250,7 @@ theorem ge_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   case arr =>
     simp only [Kind.code]
     sl_step Hc with Hty
+    ihave Hs := HretT $$ Hty
     sl_step Hc
     sl_step Hc
     simp (config := {decide := true}) only [↓reduceIte]
@@ -270,7 +270,7 @@ theorem ge_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
       iprop(⌜dd.toNat % 16 = 0 ∧ 16 ≤ dd.toNat ∧ dd.toNat + 8 * acap < 2 ^ 64 ∧
         (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗
         ptsN (dd - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
-        anyBytes (dd - 8) 8 ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
+        mpad dd (8 * acap) ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
     sl_step Hc
     sl_step Hc
     sl_regs w hw
@@ -318,6 +318,7 @@ theorem ge_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   all_goals
     simp only [Kind.code]
     sl_step Hc with Hty
+    ihave Hs := HretT $$ Hty
     sl_step Hc
     sl_step Hc
     simp (config := {decide := true}) only [↓reduceIte]
@@ -620,9 +621,8 @@ theorem sx_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
   · exfalso; obtain ⟨h1, -⟩ := hs'; bv_decide
   have t5 : y 10 <<< 16#6 >>> 16#6 = va &&& ptrMask := by rw [h10]; unfold ptrMask; bv_decide
-  ihave ⟨%hpa, -, #Hty, -⟩ := (show objAt (va &&& ptrMask) k ⊢ iprop(⌜(va &&& ptrMask).toNat % 16 = 0 ∧
-    16 ≤ (va &&& ptrMask).toNat ∧ (va &&& ptrMask).toNat < 2 ^ 38⌝ ∗ tyIs _ k ∗
-    ptsN (va &&& ptrMask) .discard rwPerm 4 k.code ∗ objRest _ k) from .rfl) $$ Hob
+  ihave %hpa := objAt_pure $$ Hob
+  ihave ⟨%dqT, Hty, HretT⟩ := rsRes_ty $$ Hs Hob
   sl_step Hc
   sl_step Hc
   rw [t5]
@@ -630,6 +630,7 @@ theorem sx_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   case arr =>
     simp only [Kind.code]
     sl_step Hc with Hty
+    ihave Hs := HretT $$ Hty
     sl_step Hc
     sl_step Hc
     simp (config := {decide := true}) only [↓reduceIte]
@@ -649,7 +650,7 @@ theorem sx_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
       iprop(⌜dd.toNat % 16 = 0 ∧ 16 ≤ dd.toNat ∧ dd.toNat + 8 * acap < 2 ^ 64 ∧
         (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗
         ptsN (dd - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
-        anyBytes (dd - 8) 8 ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
+        mpad dd (8 * acap) ∗ bytesAt dd rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
     sl_step Hc
     sl_step Hc
     sl_regs w hw
@@ -709,6 +710,7 @@ theorem sx_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   all_goals
     simp only [Kind.code]
     sl_step Hc with Hty
+    ihave Hs := HretT $$ Hty
     sl_step Hc
     sl_step Hc
     simp (config := {decide := true}) only [↓reduceIte]

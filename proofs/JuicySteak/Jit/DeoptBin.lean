@@ -152,7 +152,7 @@ theorem deopt_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
     (by subst hv; sl_simp; rw [hy2]; bv_omega) hpm $$ Hc HR HΦ [Hs] Hos HS He HA [Hold]
   · subst hv; sl_simp; rw [hy2, show x 2 - 32 - 160 = x 2 - 192 by bv_omega]; iexact Hs
   · subst hv; sl_simp; rw [hy10]; iexact Hold
-  iintro %y' %hcy - Hm HA Hs Hos HS He
+  iintro %y' %hcy Hm HA Hs Hos HS He
   have ey : ∀ k, k ∉ callerSaved → y' k = v k := hcy
   have hra : v 1 &&& 18446744073709551614#64 = &deopt_if+0xbc#64 := by subst hv; sl_simp
   have hsz : xmSize (v 11) = 4 * nc := by
@@ -160,8 +160,8 @@ theorem deopt_grow {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
     rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; try omega
   have hR : xmSize (v 11) - (codeBytes ws ++ rest).length = 4 * nc - 4 * ws.length := by rw [hsz, hfull]
   rw [hra]
-  icases Hm with (%hm | Hm)
-  · exfalso; rw [hsz, hfull] at hm; omega
+  icases Hm with (⟨%hm, -⟩ | Hm)
+  · exfalso; have hm := hm.2; rw [hsz, hfull] at hm; omega
   unfold mblock
   icases Hm with ⟨%hm, Hm1, Hm2, Hb⟩
   have e8 : y' 8 = x 10 := by rw [ey 8 (by decide)]; subst hv; sl_simp; exact hy8

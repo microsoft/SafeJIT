@@ -329,7 +329,7 @@ set_option maxHeartbeats 16000000 in
 /-- `expect(c, s)` from `function_declaration`'s frame. -/
 theorem fd_exp {y g : Nat → BitVec 64} (hy2 : y 2 = x 2 - 24848) (hy0 : y 0 = 0)
     (hy3 : y 3 = gpAddr) (hy10 : y 10 = x 10) (j : Nat) (str : List Byte)
-    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18560) (h0 : 0 ∉ str)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ str)
     (hsl32 : str.length < 2 ^ 32) (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ fdLo x n tb -∗ rtWorld -∗
       cpVarsF fa -∗ cTk (x 10) src bs -∗

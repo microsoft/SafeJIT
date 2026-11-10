@@ -78,8 +78,8 @@ before it is used.
   bytecode.
 * **RV64G, no compressed instructions** (`-march=rv64g`, no libgcc). The binary and the
   JIT's output are made only of 32-bit instruction words.
-* **Freestanding libc** (`src/libc`): no glibc, raw syscalls, a static 64 MiB stack, bump
-  allocation, and fixed-size bignums.
+* **Freestanding libc** (`src/libc`): no glibc, raw syscalls, a static 64 MiB stack, a
+  size-class allocator, and fixed-size bignums.
 
 ## Proof architecture (roadmap)
 
@@ -105,8 +105,7 @@ before it is used.
      by a discharger (`twalk_disch`: `decide`, then `bv_decide`, then `bv_omega`), and
      closed subterms are folded by kernel `whnf`. The rewrite lemmas are the simp sets
      `twalk_simp` and `twalk_rw` (`Proc/WalkSimp.lean`, `Proc/WalkLemmas.lean`).
-     `Proc/WalkExamples.lean` walks `addi`, `ld` and `sd` from `ExecPost`, taking
-     5–25 s per cycle. Trust: `bv_decide` adds `Lean.ofReduceBool` axioms, as in xv6iris.
+     A cycle takes 5–25 s to walk. Trust: `bv_decide` adds `Lean.ofReduceBool` axioms, as in xv6iris.
      Matches on symbolic bit-vector discriminants (the decoder) are normalised by
      simprocs that select instruction fields by width (`extractAppend`, `setWidthSame`,
      `updateSubrangeFull`). `set_option twalk.trace true` logs every step and condition
@@ -128,17 +127,17 @@ before it is used.
      NTL hint encodings). Each lemma gives the fetch event, preservation of `Cfg`,
      `PC = nextPC = pc + 4` and the new register file `setGpr f rd v`. The `alu_leaf`
      tactic closes the leaves.
-   * `Proc/BridgeR.lean`, `Proc/BridgeI.lean`: the remaining integer ALU forms of RV64I
+   * `Proc/BridgeR/*.lean`, `Proc/BridgeI/*.lean`: the remaining integer ALU forms of RV64I
      (OP, OP-32, OP-IMM, OP-IMM-32, LUI, AUIPC), 30 lemmas in total. `ori` requires
      `rd ≠ 0`, because `ori x0, …` encodes the Zicbop prefetch hints.
-   * `Proc/BridgeC.lean`: the six conditional branches, `jal` and `jalr`, with the new
+   * `Proc/BridgeC/*.lean`: the six conditional branches, `jal` and `jalr`, with the new
      `PC` (an `if` on the condition for branches) and the link register.
-   * `Proc/BridgeM.lean`: the 11 loads and stores, for a naturally aligned main-memory
+   * `Proc/BridgeM/*.lean`: the 11 loads and stores, for a naturally aligned main-memory
      address (`DataAddr`). The trace records the data access, and a load's value `v` is
      the oracle. Walking these needs `normFields` in `twalk`, which simp-normalizes
      decoder field expressions before each stop. Without it, address checks on
      unnormalized fields exceed the recursion depth.
-   * `Proc/MulDiv.lean`, `Proc/BridgeMul.lean`: the 13 RV64M instructions. Sail computes
+   * `Proc/MulDiv.lean`, `Proc/BridgeMul/*.lean`: the 13 RV64M instructions. Sail computes
      these with `Int` arithmetic (`tdiv`/`tmod`, overflow clamp, `to_bits_truncate`).
      `MulDiv` proves that each result equals the `BitVec` operation (`*`, `sdiv`, `/`,
      `srem`, `%`, high half of the 128-bit product), which the lemmas then state.
@@ -205,35 +204,11 @@ before it is used.
      state, and leaves data-access preconditions as goals.
    - `Prog/Spec.lean`: function specs, either as `Wp n post → Wp n pre` or in
      calling-convention form (the continuation receives the result registers and
-     `Clobbers x x' rs`). Verified so far: `memset`, `memcpy`, `strlen`, `_Exit`, `malloc`,
-     `calloc`, `free`, `realloc`, `strcmp`, `strncmp`, `parse_int`, `atoi`.
+     `Clobbers x x' rs`), for `memset`, `memcpy`, `strlen` and `_Exit`. The other libc
+     specs are now separation-logic proofs (`Sep/*`, below).
    - `Prog/Start.lean`: `juicySafe_of_main` runs `_start` and the prologue of
      `__libc_start_main` symbolically, reducing `JuicySafe` to `Wp` at `main` from every
      `MainEntry` state.
-   - `Prog/LibcSys.lean`: the syscall wrappers `__syscall`, `__syscall_ret`, `mmap`,
-     `munmap`, `mprotect`, `clock_gettime` and `__riscv_flush_icache`. Each spec asks for
-     the contract's precondition and, for every allowed outcome, an intact text segment
-     and a writable `errno`; on a kernel error the wrapper stores `errno = -r`.
-     `mmap_anon_spec` specialises `mmap` to fresh anonymous mappings (`MmapFresh`).
-   - `Prog/Frame.lean`: framing for calls. `Frame μ μ' S` (only bytes in `S` changed),
-     `KeepPerm` (no protection is lost), and tactics for symbolic execution over memory:
-     `wps` (step and close load/store preconditions from `RW` facts), `mem_simp`
-     (evaluate loads through stores and fresh mappings), `stack_frame`, `keep_perm`,
-     `pc_simp`, `clobbers`, `pc_cases` (split on a conditional branch) and `reg_simp`
-     (evaluate register reads without touching the written values).
-   - `Prog/Malloc.lean`: `malloc_spec`. The bump allocator keeps `AllocInv` (its arena
-     `[cur, end)` is writable and outside the image and stack) and returns `0` or a
-     block (`Block`): 16-aligned, writable and zeroed, taken from previously unmapped memory
-     or unused arena space, behind a header holding `n`. Everything outside the stack frame,
-     `errno`, the allocator state and fresh memory is unchanged (`MallocPost`).
-   - `Prog/Alloc.lean`: `calloc_spec`, `free_spec` (a no-op) and `realloc_spec`. `realloc`
-     returns `0`, the old block in place (when it is large enough), or a fresh `NewBlock`
-     whose first `m` bytes are a copy of the old block's contents and whose rest is zero
-     (`ReallocPost`).
-   - `Prog/String.lean`: `strcmp_spec`, `strncmp_spec` (reads stay inside both C strings).
-   - `Prog/Strtol.lean`: `parse_int_spec`, the parser behind `atoi`/`strtol`/`strtoull`.
-     It reads only its C string and writes only `*neg`, `*ovf`, `*end` and `errno`
-     (`parseFoot`), for every base. `atoi_spec` adds `atoi`'s stack frame (`atoiFoot`).
    - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.
 4b. **Separation logic** (`JuicySteak/Sep/*`, in progress; the program proofs now live here).
    The process is an iris-lean language whose steps are whole instructions (`Sep/Lang.lean`),
@@ -265,9 +240,27 @@ before it is used.
    - libc and the runtime: `malloc` and friends, string functions, `strtod`, the
      `printf` family, stdio, `to_string`, the bignum formatter, `js_error` and the binary and
      unary operators (`Sep/Malloc.lean` through `Sep/UnOp.lean`).
+   - `Sep/Malloc.lean`: `malloc_spec` for the size-class allocator. `allocInv` owns `cur`,
+     `end`, the zero-filled arena `[cur, end)` and the 95 free lists in `bins`. `malloc(n)`
+     returns `0` or an `mblock`: 16-aligned and zeroed, behind a header holding `n`, and
+     owning its padding up to the class capacity (`mpad`). It pops the class's free list or
+     carves from the arena (`mmap`ing a new one when needed).
+   - `Sep/Alloc.lean`: `calloc_spec`, `free_spec` (give an `mblock` back to its free list),
+     `free_any` (also `free(NULL)`, via `freeable`) and `realloc_spec`. `realloc` returns
+     `0`, the old block in place (when its class is large enough), or a fresh `mblock`
+     whose first bytes copy the old contents; the old block is then freed. Callers that
+     free (the JIT compiler's scratch buffers, loop patch lists, `to_string` buffers) keep
+     the `mblock` instead of forgetting it.
    - `Sep/Heap.lean`: the heap invariant `rtWorld`. Every live object has a persistent
      `objAt p k` (kind, immutable fields) and a body owned by the heap map. A value is valid
      (`valOk`) if it is a number, a special, or a tagged pointer to a live object.
+   - `Sep/Epoch.lean`: GC epochs. `objAt`, `valOk` and the heap invariant are parametric in
+     a `HeapGS` instance, the current epoch. `epT HG HG' rs` says that the roots `rs` valid
+     in `HG` are still valid in `HG'` (lemmas `epT_refl`, `epT_trans`, `epT_valOk`, ...).
+     `heap_epoch`/`vm_epoch` (`Sep/Interp.lean`) perform the epoch switch at `vm_call`
+     (currently a no-op GC). The caller's continuation `vcKR` carries its root stack
+     (`vstk Bl rs`) across the call, and `vcK` and the JIT's `jKont` quantify over the epoch
+     they resume in. `vc_cnt` (`Sep/InterpVC.lean`) is the switch point.
    - `Sep/Natives.lean`: every native meets `NatSpec`. `Sep/Globals.lean` covers globals,
      `install_natives` and `vm_init`. `Sep/Bytecode.lean` defines bytecode
      well-formedness (`CodeWF`).

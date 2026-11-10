@@ -115,73 +115,118 @@ theorem jc_frees {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {w1 
       ptsN (x 2 - 496 + 56) (.own 1) rwPerm 8 w1 -∗ ptsN (x 2 - 496 + 40) (.own 1) rwPerm 8 w2 -∗
       ptsN (x 2 - 496 + 64) (.own 1) rwPerm 8 w3 -∗ ptsN (x 2 - 496 + 352) (.own 1) rwPerm 8 w4 -∗
       ptsN (x 2 - 496 + 360) (.own 1) rwPerm 8 w5 -∗ ptsN (x 2 - 496 + 368) (.own 1) rwPerm 8 w6 -∗
+      allocInv -∗ freeable w1 -∗ freeable w2 -∗ freeable w3 -∗ freeable w4 -∗ freeable w5 -∗
+      freeable w6 -∗
       (∀ x', ⌜Clobbers x x' callerSaved ∧ x' 10 = y 22⌝ -∗ jcSv (x 2 - 496) x -∗
         ptsN (x 2 - 496 + 56) (.own 1) rwPerm 8 w1 -∗ ptsN (x 2 - 496 + 40) (.own 1) rwPerm 8 w2 -∗
         ptsN (x 2 - 496 + 64) (.own 1) rwPerm 8 w3 -∗ ptsN (x 2 - 496 + 352) (.own 1) rwPerm 8 w4 -∗
         ptsN (x 2 - 496 + 360) (.own 1) rwPerm 8 w5 -∗ ptsN (x 2 - 496 + 368) (.own 1) rwPerm 8 w6 -∗
-        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+        allocInv -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x878#64, y, f⟩) {{ Φ }} := by
-  iintro #Hc Hsv H1 H2 H3 H4 H5 H6 K
+  iintro #Hc Hsv H1 H2 H3 H4 H5 H6 HA F1 F2 F3 F4 F5 F6 K
   have h2 := hE.r2
   unfold jcSv
   sl_unsave Hsv
+  have i0 : ∀ k, k ∉ callerSaved → k ≠ 1 → y k = y k := fun _ _ _ => rfl
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [i0 2 (by decide) (by decide), hE.r2]; bv_omega)
   sl_step Hc
-  iapply free_spec $$ Hc
+  iapply free_any (by sl_simp; exact (i0 0 (by decide) (by decide)).trans hE.r0) $$ Hc HA [F1]
+  · sl_simp; iexact F1
+  iintro %u1 %hc1 HA
   sl_simp
+  have i1 : ∀ k, k ∉ callerSaved → k ≠ 1 → u1 k = y k := fun k hk h1 => by
+    rw [hc1 k hk]
+    simp [updX, h1, show k ≠ 10 by rintro rfl; exact hk (by decide)]
+    try exact i0 k hk h1
+  have e1 : u1 2 = x 2 - 496 := (i1 2 (by decide) (by decide)).trans h2
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [i1 2 (by decide) (by decide), hE.r2]; bv_omega)
   sl_step Hc
-  iapply free_spec $$ Hc
+  iapply free_any (by sl_simp; exact (i1 0 (by decide) (by decide)).trans hE.r0) $$ Hc HA [F2]
+  · sl_simp; iexact F2
+  iintro %u2 %hc2 HA
   sl_simp
+  have i2 : ∀ k, k ∉ callerSaved → k ≠ 1 → u2 k = y k := fun k hk h1 => by
+    rw [hc2 k hk]
+    simp [updX, h1, show k ≠ 10 by rintro rfl; exact hk (by decide)]
+    exact i1 k hk h1
+  have e2 : u2 2 = x 2 - 496 := (i2 2 (by decide) (by decide)).trans h2
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [i2 2 (by decide) (by decide), hE.r2]; bv_omega)
   sl_step Hc
-  iapply free_spec $$ Hc
+  iapply free_any (by sl_simp; exact (i2 0 (by decide) (by decide)).trans hE.r0) $$ Hc HA [F3]
+  · sl_simp; iexact F3
+  iintro %u3 %hc3 HA
   sl_simp
+  have i3 : ∀ k, k ∉ callerSaved → k ≠ 1 → u3 k = y k := fun k hk h1 => by
+    rw [hc3 k hk]
+    simp [updX, h1, show k ≠ 10 by rintro rfl; exact hk (by decide)]
+    exact i2 k hk h1
+  have e3 : u3 2 = x 2 - 496 := (i3 2 (by decide) (by decide)).trans h2
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [i3 2 (by decide) (by decide), hE.r2]; bv_omega)
   sl_step Hc
-  iapply free_spec $$ Hc
+  iapply free_any (by sl_simp; exact (i3 0 (by decide) (by decide)).trans hE.r0) $$ Hc HA [F4]
+  · sl_simp; iexact F4
+  iintro %u4 %hc4 HA
   sl_simp
+  have i4 : ∀ k, k ∉ callerSaved → k ≠ 1 → u4 k = y k := fun k hk h1 => by
+    rw [hc4 k hk]
+    simp [updX, h1, show k ≠ 10 by rintro rfl; exact hk (by decide)]
+    exact i3 k hk h1
+  have e4 : u4 2 = x 2 - 496 := (i4 2 (by decide) (by decide)).trans h2
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [i4 2 (by decide) (by decide), hE.r2]; bv_omega)
   sl_step Hc
-  iapply free_spec $$ Hc
+  iapply free_any (by sl_simp; exact (i4 0 (by decide) (by decide)).trans hE.r0) $$ Hc HA [F5]
+  · sl_simp; iexact F5
+  iintro %u5 %hc5 HA
   sl_simp
+  have i5 : ∀ k, k ∉ callerSaved → k ≠ 1 → u5 k = y k := fun k hk h1 => by
+    rw [hc5 k hk]
+    simp [updX, h1, show k ≠ 10 by rintro rfl; exact hk (by decide)]
+    exact i4 k hk h1
+  have e5 : u5 2 = x 2 - 496 := (i5 2 (by decide) (by decide)).trans h2
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [i5 2 (by decide) (by decide), hE.r2]; bv_omega)
   sl_step Hc
-  iapply free_spec $$ Hc
+  iapply free_any (by sl_simp; exact (i5 0 (by decide) (by decide)).trans hE.r0) $$ Hc HA [F6]
+  · sl_simp; iexact F6
+  iintro %u6 %hc6 HA
   sl_simp
+  have i6 : ∀ k, k ∉ callerSaved → k ≠ 1 → u6 k = y k := fun k hk h1 => by
+    rw [hc6 k hk]
+    simp [updX, h1, show k ≠ 10 by rintro rfl; exact hk (by decide)]
+    exact i5 k hk h1
+  have e2 : u6 2 = y 2 := i6 2 (by decide) (by decide)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
   sl_step Hc
-  all_goals try (simp [hE.r2]; bv_omega)
+  all_goals try (simp [e2, hE.r2]; bv_omega)
   sl_step Hc
   sl_step Hc
   sl_regs z hz
@@ -191,15 +236,16 @@ theorem jc_frees {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {w1 
     by_cases h : k ∈ jcSaved
     · simp only [jcSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h
       rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        first | (simp [updX, hE.r2]; done) | (simp [updX, hE.r2]; bv_omega)
+        first | (simp [updX, e2, hE.r2]; done) | (simp [updX, e2, hE.r2]; bv_omega)
     · have e := hE.ro k hk h
       have : k ≠ 1 ∧ k ≠ 2 ∧ k ≠ 8 ∧ k ≠ 9 ∧ k ≠ 10 ∧ k ≠ 18 ∧ k ≠ 19 ∧ k ≠ 20 ∧ k ≠ 21 ∧ k ≠ 22 ∧
           k ≠ 23 ∧ k ≠ 24 ∧ k ≠ 25 ∧ k ≠ 26 ∧ k ≠ 27 := by
         simp only [jcSaved, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h hk; omega
-      simp [updX, this, e]
-  have h10 : z 10 = y 22 := by rw [← hz]; simp [updX]
+      simp [updX, this]
+      rw [i6 k hk this.1, e]
+  have h10 : z 10 = y 22 := by rw [← hz]; simp [updX]; exact i6 22 (by decide) (by decide)
   sl_saved Sv : savedAt (x 2 - 496) x (frameSaves &jit_compile)
-  iapply K $$ %z %⟨hcl, h10⟩ Sv H1 H2 H3 H4 H5 H6
+  iapply K $$ %z %⟨hcl, h10⟩ Sv H1 H2 H3 H4 H5 H6 HA
   all_goals (rw [hE.r2]; try bv_omega)
 
 
@@ -754,26 +800,27 @@ theorem jc_out {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {de ep
       (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 16) (.own 1) rwPerm 8 w) -∗ jS24 (x 2 - 496) -∗
       slots (x 2 - 496 + 384) 1 -∗
       (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 32) (.own 1) rwPerm 8 w) -∗
-      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 40) (.own 1) rwPerm 8 w) -∗
+      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 40) (.own 1) rwPerm 8 w ∗ freeable w) -∗
       (∃ w : BitVec (8 * 4), ptsN (x 2 - 496 + 32 + 16#64) (.own 1) rwPerm 4 w) -∗
       (∃ w : BitVec (8 * 4), ptsN (x 2 - 496 + 32 + 20#64) (.own 1) rwPerm 4 w) -∗
-      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 56) (.own 1) rwPerm 8 w) -∗
-      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 64) (.own 1) rwPerm 8 w) -∗
+      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 56) (.own 1) rwPerm 8 w ∗ freeable w) -∗
+      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 64) (.own 1) rwPerm 8 w ∗ freeable w) -∗
       (∃ w : BitVec (8 * 4), ptsN (x 2 - 496 + 32 + 40#64) (.own 1) rwPerm 4 w) -∗
       (∃ w : BitVec (8 * 4), ptsN (x 2 - 496 + 32 + 44#64) (.own 1) rwPerm 4 w) -∗
       jDE (x 2 - 496 + 32) de ep -∗ jGuards (x 2 - 496 + 32) gs t -∗
-      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 352) (.own 1) rwPerm 8 w) -∗
-      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 360) (.own 1) rwPerm 8 w) -∗
-      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 368) (.own 1) rwPerm 8 w) -∗
-      jFailed (x 2 - 496 + 32) fl -∗ anyBytes (x 2 - 496 + 32 + 345#64) 7 -∗
-      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ R (x' 10) -∗ slots (x 2 - 960) 120 -∗
+      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 352) (.own 1) rwPerm 8 w ∗ freeable w) -∗
+      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 360) (.own 1) rwPerm 8 w ∗ freeable w) -∗
+      (∃ w : BitVec (8 * 8), ptsN (x 2 - 496 + 368) (.own 1) rwPerm 8 w ∗ freeable w) -∗
+      jFailed (x 2 - 496 + 32) fl -∗ anyBytes (x 2 - 496 + 32 + 345#64) 7 -∗ allocInv -∗
+      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ R (x' 10) -∗ slots (x 2 - 960) 120 -∗ allocInv -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x878#64, y, f⟩) {{ Φ }} := by
-  iintro #Hc HR Hsv H12 H46 H0 H8 H16 H24 H384 HJ0 ⟨%w2, HJ8⟩ HJ16 HJ20 ⟨%w1, HJ24⟩ ⟨%w3, HJ32⟩ HJ40 HJ44 HDE HG
-    ⟨%w4, H352⟩ ⟨%w5, H360⟩ ⟨%w6, H368⟩ HF HJr K
-  iapply jc_frees hE hsp $$ Hc Hsv HJ24 HJ8 HJ32 H352 H360 H368
-  iintro %x' %⟨hc, h10⟩ Hsv HJ24 HJ8 HJ32 H352 H360 H368
-  iapply K $$ %x' %hc [HR]
+  iintro #Hc HR Hsv H12 H46 H0 H8 H16 H24 H384 HJ0 ⟨%w2, HJ8, F2⟩ HJ16 HJ20 ⟨%w1, HJ24, F1⟩ ⟨%w3, HJ32, F3⟩
+    HJ40 HJ44 HDE HG ⟨%w4, H352, F4⟩ ⟨%w5, H360, F5⟩ ⟨%w6, H368, F6⟩ HF HJr HA K
+  iapply jc_frees hE hsp $$ Hc Hsv HJ24 HJ8 HJ32 H352 H360 H368 HA F1 F2 F3 F4 F5 F6
+  iintro %x' %⟨hc, h10⟩ Hsv HJ24 HJ8 HJ32 H352 H360 H368 HA
+  iapply K $$ %x' %hc [HR] [Hsv HJ24 HJ8 HJ32 H352 H360 H368 H12 H46 H0 H8 H16 H24 H384 HJ0 HJ16 HJ20 HJ40
+    HJ44 HDE HG HF HJr] HA
   · rw [h10]; iexact HR
   rw [show x 2 - 960 = x 2 - 496 - 464 by bv_omega]
   iapply jc_frame (x := x)
@@ -788,6 +835,10 @@ theorem jc_out {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {de ep
   iexists w6; iapply ptsN_mv (by bv_omega) $$ H368
 
 
+
+theorem ex_ptsF {a : Addr} {dq : DFrac} {p : Perm} {w : BitVec 64} :
+    ptsN a dq p 8 w ∗ freeable w ⊢ ∃ w : BitVec (8 * 8), ptsN a dq p 8 w ∗ freeable w := by
+  iintro ⟨H, F⟩; iexists w; isplitl [H]; iexact H; iexact F
 
 theorem ex_pts {a : Addr} {dq : DFrac} {p : Perm} {n : Nat} {w : BitVec (8 * n)} :
     ptsN a dq p n w ⊢ ∃ w : BitVec (8 * n), ptsN a dq p n w := by
@@ -816,8 +867,12 @@ theorem jc_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
   obtain ⟨b1, b2, -, -, -⟩ := hb
   ihave ⟨Hsl, Hos, HS, He, HA, HJ, HF, HGd, HT, Hfix, Hfn0, Hs12, Hw, Hpm, HDE, Hfb⟩ := jcW_open $$ HW
   unfold jFix jTypes jPcMap jBuf
-  icases Hfix with ⟨%fxP, %fcap, %frest, -, Hf32, Hf40, Hf44, -⟩
-  icases HT with ⟨%ps, %pq, %pl, -, H320, H328, H336, -, -, -⟩
+  icases Hfix with ⟨%fxP, %fcap, %frest, -, Hf32, Hf40, Hf44, Hfo⟩
+  icases HT with ⟨%ps, %pq, %pl, -, H320, H328, H336, Hm1, Hm2, Hm3⟩
+  ihave F3 := oldBlk_freeable $$ Hfo
+  ihave F4 := mblock_freeable $$ Hm1
+  ihave F5 := mblock_freeable $$ Hm2
+  ihave F6 := mblock_freeable $$ Hm3
   icases Hpm with ⟨%pmA, Hp24, Hpmb⟩
   icases HJ with ⟨%b, %cap, %rest, %hbuf, Hb8, Hb16, Hb20, Hbob⟩
   ihave Hf32 := ptsN_mv (b := x 2 - 496 + 64) (by bv_omega) $$ Hf32
@@ -833,12 +888,16 @@ theorem jc_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
   sl_step Hc
   ihave Hfn0 := ex_pts $$ Hfn0
   ihave Hb20 := ex_pts $$ Hb20
-  ihave Hf32 := ex_pts $$ Hf32
+  ihave Hf32 := ex_ptsF $$ [Hf32 F3]
+  · isplitl [Hf32]; iexact Hf32; iexact F3
   ihave Hf40 := ex_pts $$ Hf40
   ihave Hf44 := ex_pts $$ Hf44
-  ihave H320 := ex_pts $$ H320
-  ihave H328 := ex_pts $$ H328
-  ihave H336 := ex_pts $$ H336
+  ihave H320 := ex_ptsF $$ [H320 F4]
+  · isplitl [H320]; iexact H320; iexact F4
+  ihave H328 := ex_ptsF $$ [H328 F5]
+  · isplitl [H328]; iexact H328; iexact F5
+  ihave H336 := ex_ptsF $$ [H336 F6]
+  · isplitl [H336]; iexact H336; iexact F6
   cases hfl : (compile i).failed
   · rw [if_neg (by simp), if_neg (by simp [hE.r0])]
     have hS : (x 2 - 496).toNat % 16 = 0 := by bv_omega
@@ -846,28 +905,34 @@ theorem jc_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
     icases Hbob with (%hb0 | Hbob)
     · obtain ⟨-, h0⟩ := hb0
       have := hbuf.2.2.2; rw [h0] at this; simp at this; omega
-    icases mblock_eq.1 $$ Hbob with ⟨%-, -, -, Hbytes⟩
+    icases mblock_eq.1 $$ Hbob with ⟨%hbm, Hbh, Hbp, Hbytes⟩
     iapply jc_map (x := x) (fp := fp) (f := f) (Φ := Φ) (C := (compile i).buf) (rest := rest) (by jce hE) hS hC hbuf.2.2.1 $$ Hc Hos He Hb16 Hb8 Hbytes
     isplit
-    · iintro %y' %g' Hos He Hb16 Hb8 -
-      ihave Hp24 := ex_pts $$ Hp24
-      ihave Hb8 := ex_pts $$ Hb8
+    · iintro %y' %g' Hos He Hb16 Hb8 Hbytes
+      ihave F1 := mblock_freeable $$ Hpmb
+      ihave F2 := mblock_freeable $$ [Hbh Hbp Hbytes]
+      · iapply mblock_eq.2; isplitr; · ipureintro; exact hbm
+        isplitl [Hbh]; iexact Hbh; isplitl [Hbp]; iexact Hbp; iexact Hbytes
+      ihave Hp24 := ex_ptsF $$ [Hp24 F1]
+      · isplitl [Hp24]; iexact Hp24; iexact F1
+      ihave Hb8 := ex_ptsF $$ [Hb8 F2]
+      · isplitl [Hb8]; iexact Hb8; iexact F2
       ihave Hb16 := ptsN_mv (b := x 2 - 496 + 32 + 16#64) (by bv_omega) $$ Hb16
       ihave Hb16 := ex_pts $$ Hb16
       rw [show (1073819996#64 : BitVec 64) = &opt#64 + 12#64 from rfl]
       iapply jc_nil (x := x) (f := f) (Φ := Φ) (S := x 2 - 496) (fp := fp) g' $$ Hc O12
       iintro %y2 %⟨g2, h22⟩
       iapply jc_out (fl := false) (fun a => iprop(jitOk p fi a)) g2 hsp $$ Hc [] Hsv Hs12 Hsl Hw H8 H16 H24 H384 Hfn0 Hb8 Hb16
-        Hb20 Hp24 Hf32 Hf40 Hf44 HDE HGd H320 H328 H336 [HF] HJr
+        Hb20 Hp24 Hf32 Hf40 Hf44 HDE HGd H320 H328 H336 [HF] HJr HA
       · rw [h22]; unfold jitOk; ileft; ipureintro; rfl
       · unfold jFailed; simp; iexact HF
-      iintro %x' %hc HR' Hsl
+      iintro %x' %hc HR' Hsl HA
       iapply K $$ %x' %hc HR' Hsl Hos HS He HA Hfb
-    · iintro %y' %mem %⟨g', h18, h9⟩ #Hcode Hos He Hb16 Hb8 -
+    · iintro %y' %mem %⟨g', h18, h9⟩ #Hcode Hos He Hb16 Hb8 Hbytes
       ihave Hsl := (slots_split (a := x 2 - 496 - 368) (b := x 2 - 496 - 144) 28 18 (by bv_omega)).1 $$ Hsl
       icases Hsl with ⟨Hsa, Hs18⟩
       ihave #Hl := fnRo_len $$ Hfn
-      icases mblock_eq.1 $$ Hpmb with ⟨%hpm, -, -, Hpmbytes⟩
+      icases mblock_eq.1 $$ Hpmb with ⟨%hpm, Hph, Hpp, Hpmbytes⟩
       obtain ⟨bb, fl, hge⟩ := genFixups_eq (loopEnd i).fix i (loopEnd i)
       have hPM : (compile i).pcMap = (loopEnd i).pcMap := by rw [compile_eq, hge]
       have hlen : (loopEnd i).pcMap.length = i.fc.len := by rw [loopEnd_eq]; exact (traj_pcMapOK i _).1
@@ -875,7 +940,7 @@ theorem jc_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
       have hP : (compile i).pcMap.length = fi.fc.len := by rw [hPM, hlen, hfc]
       iapply jc_tab (P := (compile i).pcMap) (n := fi.fc.len) g' hS hpr (by omega) (by omega) h18 h9 hP b1
         (by omega) (by rw [hPM]; exact hx.1) $$ Hc HR HΦ Hl Hs18 Hos HS He HA Hb16 Hp24 Hpmbytes
-      iintro %y2 %jc %tab %⟨g2, h22, hj8, ht4⟩ Hs18 Hos HS He HA Hb16 Hp24 - Hj Htab Hoffs
+      iintro %y2 %jc %tab %⟨g2, h22, hj8, ht4⟩ Hs18 Hos HS He HA Hb16 Hp24 Hpmbytes Hj Htab Hoffs
       imod ptsN_persist _ _ _ _ $$ Hj with #Hj
       imod ptsN_persist _ _ _ _ $$ Htab with #Htab
       imod bytesQ_persist _ _ _ $$ Hoffs with #Hoffs
@@ -884,14 +949,22 @@ theorem jc_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
       rw [show (1073819997#64 : BitVec 64) = &opt#64 + 13#64 from rfl]
       iapply jc_opt (x := x) (f := f) (Φ := Φ) (S := x 2 - 496) (fp := fp) g2 $$ Hc O12 O13
       iintro %y3 %⟨g3, h33⟩
-      ihave Hp24 := ex_pts $$ Hp24
-      ihave Hb8 := ex_pts $$ Hb8
+      ihave F1 := mblock_freeable $$ [Hph Hpp Hpmbytes]
+      · iapply mblock_eq.2; isplitr; · ipureintro; exact hpm
+        isplitl [Hph]; iexact Hph; isplitl [Hpp]; iexact Hpp; iexact Hpmbytes
+      ihave F2 := mblock_freeable $$ [Hbh Hbp Hbytes]
+      · iapply mblock_eq.2; isplitr; · ipureintro; exact hbm
+        isplitl [Hbh]; iexact Hbh; isplitl [Hbp]; iexact Hbp; iexact Hbytes
+      ihave Hp24 := ex_ptsF $$ [Hp24 F1]
+      · isplitl [Hp24]; iexact Hp24; iexact F1
+      ihave Hb8 := ex_ptsF $$ [Hb8 F2]
+      · isplitl [Hb8]; iexact Hb8; iexact F2
       ihave Hb16 := ptsN_mv (b := x 2 - 496 + 32 + 16#64) (by bv_omega) $$ Hb16
       ihave Hb16 := ex_pts $$ Hb16
       ihave Hsl := (slots_split (a := x 2 - 496 - 368) (b := x 2 - 496 - 144) 28 18 (by bv_omega)).2 $$ [Hsa Hs18]
       · isplitl [Hsa]; iexact Hsa; iexact Hs18
       iapply jc_out (fl := false) (fun a => iprop(jitOk p fi a)) g3 hsp $$ Hc [] Hsv Hs12 Hsl Hw H8 H16 H24 H384 Hfn0 Hb8 Hb16
-        Hb20 Hp24 Hf32 Hf40 Hf44 HDE HGd H320 H328 H336 [HF] HJr
+        Hb20 Hp24 Hf32 Hf40 Hf44 HDE HGd H320 H328 H336 [HF] HJr HA
       · rw [h33, h22]; unfold jitOk; iright; unfold jitCode; iexists i, mem, tab
         isplit
         · ipureintro; exact ⟨hji hfl (by omega), hj8, ht4⟩
@@ -904,21 +977,25 @@ theorem jc_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
         unfold offW at *; unfold jcMap
         iexact H
       · unfold jFailed; simp; iexact HF
-      iintro %x' %hc HR' Hsl
+      iintro %x' %hc HR' Hsl HA
       iapply K $$ %x' %hc HR' Hsl Hos HS He HA Hfb
   · rw [if_pos (by simp), if_pos (by simp [hE.r0])]
-    ihave Hp24 := ex_pts $$ Hp24
-    ihave Hb8 := ex_pts $$ Hb8
+    ihave F1 := mblock_freeable $$ Hpmb
+    ihave F2 := oldBlk_freeable $$ Hbob
+    ihave Hp24 := ex_ptsF $$ [Hp24 F1]
+    · isplitl [Hp24]; iexact Hp24; iexact F1
+    ihave Hb8 := ex_ptsF $$ [Hb8 F2]
+    · isplitl [Hb8]; iexact Hb8; iexact F2
     ihave Hb16 := ptsN_mv (b := x 2 - 496 + 32 + 16#64) (by bv_omega) $$ Hb16
     ihave Hb16 := ex_pts $$ Hb16
     rw [show (1073819996#64 : BitVec 64) = &opt#64 + 12#64 from rfl]
     iapply jc_nil (x := x) (f := f) (Φ := Φ) (S := x 2 - 496) (fp := fp) (by jce hE) $$ Hc O12
     iintro %y' %⟨g', h22⟩
     iapply jc_out (fl := true) (fun a => iprop(jitOk p fi a)) g' hsp $$ Hc [] Hsv Hs12 Hsl Hw H8 H16 H24 H384 Hfn0 Hb8 Hb16
-      Hb20 Hp24 Hf32 Hf40 Hf44 HDE HGd H320 H328 H336 [HF] HJr
+      Hb20 Hp24 Hf32 Hf40 Hf44 HDE HGd H320 H328 H336 [HF] HJr HA
     · rw [h22]; unfold jitOk; ileft; ipureintro; rfl
     · unfold jFailed; simp; iexact HF
-    iintro %x' %hc HR' Hsl
+    iintro %x' %hc HR' Hsl HA
     iapply K $$ %x' %hc HR' Hsl Hos HS He HA Hfb
 
 end

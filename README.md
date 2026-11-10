@@ -130,8 +130,8 @@ proof that it cannot crash rules out the exploit class above.
 The engine supports a real JavaScript subset: numbers (int32 and double), strings, booleans,
 arrays, recursive functions and all the usual operators and control flow. It runs the
 benchmarks 2–20× faster with the JIT than without. It is also small: no objects, closures or
-exceptions, no garbage collector (memory is never freed), and only a baseline JIT with no
-register allocation.
+exceptions, no garbage collector (only the compilers' scratch memory is freed), and only a
+baseline JIT with no register allocation.
 
 ## Related work
 
@@ -230,9 +230,12 @@ already done. Our assessment of the current proof:
     mechanical (~12k lines for the current JIT).
 * **Garbage collection**: the biggest risk to the bet. The proof currently treats a live
   object, and JIT code, as a *persistent* fact (`objAt`, `valOk`, `codeAt`): once allocated,
-  it is valid forever. That is only true because nothing is ever freed. A collector requires
-  making validity revocable, or indexing it by GC epoch, at every allocation site, and it
-  requires `malloc` to reuse memory. Several design choices help. Roots are precise and easy to
+  it is valid forever. That is only true because nothing is ever freed. The groundwork is
+  in place: `malloc` is a verified size-class allocator with a real `free`, and heap
+  validity is indexed by a GC *epoch* (`HeapGS`). `vm_call` is the safepoint where the epoch
+  may change. Its callers hand over their roots (`vcKR`) and get them back valid in the new
+  epoch (`epT`), and JIT continuations are generic in the epoch. A no-op GC currently
+  instantiates the switch; the real collector still has to be written and verified. Several design choices help. Roots are precise and easy to
   find (all values are in `slots` at every safepoint, and NaN-boxing tags pointers).
   The engine is single-threaded, and a non-moving mark-sweep collector would be enough to start.
   Verified collectors exist (e.g. CakeML's), and the collector itself is ordinary C code. But

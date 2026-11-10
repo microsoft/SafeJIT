@@ -169,23 +169,17 @@ variable {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ :
 def gaTyX (x : Nat → BitVec 64) (kd : Kind) : Nat → BitVec 64 :=
   updX (updX x T0 (kd.code.setWidth 64)) T1 1
 
-theorem objAt_ty {p : Addr} {kd : Kind} :
-    objAt p kd ⊢ ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ ∗ ptsN p .discard rwPerm 4 kd.code := by
-  unfold objAt objRo
-  iintro ⟨%h, -, H, -⟩
-  iframe H; ipureintro; exact h
-
 omit G HG in
 theorem code_arr {kd : Kind} : kd.code.setWidth 64 = 1#64 ↔ kd = .arr := by
   cases kd <;> simp [Kind.code] <;> decide
 
 open Std.Do in
-theorem wp_gaTy {r : Nat} {k : Int} {p : Addr} {kd : Kind} (h1 : r < 32) (hx0 : x 0 = 0) (hp : x r = p)
-    (hs : StW s) (hc : CF i q s (exec (gaTy r k) i s).2) :
-    ⊢ codeAt B (compile i).buf -∗ objAt p kd -∗
-      ▷ (if kd = .arr then
+theorem wp_gaTy {r : Nat} {k : Int} {p : Addr} {kd : Kind} {dq : DFrac} (h1 : r < 32) (hx0 : x 0 = 0)
+    (hp : x r = p) (hs : StW s) (hc : CF i q s (exec (gaTy r k) i s).2) :
+    ⊢ codeAt B (compile i).buf -∗ objAt p kd -∗ ptsN p dq rwPerm 4 kd.code -∗
+      (ptsN p dq rwPerm 4 kd.code -∗ ▷ (if kd = .arr then
           WP (AExpr.run ⟨ipc B (exec (gaTy r k) i s).2.buf.length, gaTyX x kd, f⟩) {{ Φ }}
-         else WP (AExpr.run ⟨ipc B q, gaTyX x kd, f⟩) {{ Φ }}) -∗
+         else WP (AExpr.run ⟨ipc B q, gaTyX x kd, f⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold gaTy at hc ⊢
   have p0 : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ LWU T0 r AR_TYPE ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := fun σ => by mvcgen
@@ -200,10 +194,11 @@ theorem wp_gaTy {r : Nat} {k : Int} {p : Addr} {kd : Kind} (h1 : r < 32) (hx0 : 
   have s2 := (ext_exec p1 i s1).sw
   obtain ⟨c2, -⟩ := CF.bindK (fun σ => deoptIf_spec BNE T0 T1 σ) (fun σ => refine_spec k AT_ARRAY σ) s2 c2
   simp only [exec_bind, refine_buf]
-  iintro #Hc #Ho K
-  ihave ⟨%hpa, #Hp⟩ := objAt_ty $$ Ho
+  iintro #Hc #Ho Hp K
+  ihave %hpa := objAt_pure $$ Ho
   iapply (wp_LWU (show T0 < 32 by decide) h1 hs c0 (by rw [hp]; simp [AR_TYPE]) (by omega) rfl) $$ Hc Hp
-  iintro !> -
+  iintro !> Hp
+  ihave K := K $$ Hp
   iapply (wp_ADDI (by decide) (by decide) s1 c1) $$ Hc
   iintro !>
   iapply (wp_deoptIf (show T0 < 32 by decide) (show T1 < 32 by decide) (by unfold BrF3; decide) s2 c2) $$ Hc
@@ -278,15 +273,15 @@ its tag. -/
 theorem wp_guardArray {r : Nat} {k : Int} (h1 : r < 32) (hrc : r ∈ callerSaved) (hr0 : r ≠ 0)
     (hT0 : r ≠ T0) (hT1 : r ≠ T1) (hr : RegsOk ε x) (hs : StW s)
     (hc : CF ε.i q s (exec (guardArray r k) ε.i s).2) :
-    ⊢ codeAt ε.B (compile ε.i).buf -∗ □ valOk (x r) -∗ □ tyV (s.stype.getD k.toNat 0) (x r) -∗
-      ((∀ x', ⌜RegsOk ε x' ∧ (exec (guardArray r k) ε.i s).2.guards ≠ []⌝ -∗
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ □ valOk (x r) -∗ □ tyV (s.stype.getD k.toNat 0) (x r) -∗ rtWorld -∗
+      ((∀ x', ⌜RegsOk ε x' ∧ (exec (guardArray r k) ε.i s).2.guards ≠ []⌝ -∗ rtWorld -∗
           WP (AExpr.run ⟨ipc ε.B q, x', f⟩) {{ Φ }}) ∧
        (∀ x', ⌜RegsOk ε x' ∧ x' r = x r &&& ptrMask ∧ ∀ j, j ≠ r → j ≠ T0 → j ≠ T1 → x' j = x j⌝ -∗
-          □ arrV (x r) -∗
+          □ arrV (x r) -∗ rtWorld -∗
           WP (AExpr.run ⟨ipc ε.B (exec (guardArray r k) ε.i s).2.buf.length, x', f⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   rw [guardArray_eq] at hc ⊢
-  iintro #Hc #Hv #Ht K
+  iintro #Hc #Hv #Ht HW K
   by_cases ha : s.stype.getD k.toNat 0 = AT_ARRAY
   · rw [if_pos ha] at hc ⊢
     rw [ha]
@@ -295,7 +290,7 @@ theorem wp_guardArray {r : Nat} {k : Int} (h1 : r < 32) (hrc : r ∈ callerSaved
     iapply (wp_gaMask (x := x) (f := f) h1 hr0 hs hc) $$ Hc
     iintro !>
     icases K with ⟨-, K⟩
-    iapply K $$ %_ %⟨hr.upd hrc _, updX_same _ _ _ hr0, fun j h _ _ => updX_ne _ _ _ _ h⟩ Ha
+    iapply K $$ %_ %⟨hr.upd hrc _, updX_same _ _ _ hr0, fun j h _ _ => updX_ne _ _ _ _ h⟩ Ha HW
   rw [if_neg ha] at hc ⊢
   obtain ⟨c0, c1⟩ := CF.bindK (gaTag_spec r) (gaMT_spec r k) hs hc
   have s1 := (ext_exec (gaTag_spec r) ε.i hs).sw
@@ -318,7 +313,10 @@ theorem wp_guardArray {r : Nat} {k : Int} (h1 : r < 32) (hrc : r ∈ callerSaved
     generalize hx2 : updX (gaTagX x r) r (x r &&& ptrMask) = x2
     have hr2 : RegsOk ε x2 := hx2 ▸ hr1.upd hrc _
     have e2 : x2 r = x r &&& ptrMask := by rw [← hx2]; exact updX_same _ _ _ hr0
-    iapply (wp_gaTy (x := x2) (f := f) (k := k) h1 hr2.1 e2 s2 c2) $$ Hc Hob
+    ihave ⟨%dq, Hp, Hret⟩ := rtWorld_ty $$ HW Hob
+    iapply (wp_gaTy (x := x2) (f := f) (k := k) h1 hr2.1 e2 s2 c2) $$ Hc Hob Hp
+    iintro Hp
+    ihave HW := Hret $$ Hp
     iintro !>
     have hr3 : RegsOk ε (gaTyX x2 kd) :=
       (hr2.upd (show T0 ∈ callerSaved by decide) _).upd (show T1 ∈ callerSaved by decide) _
@@ -334,13 +332,13 @@ theorem wp_guardArray {r : Nat} {k : Int} (h1 : r < 32) (hrc : r ∈ callerSaved
       icases K with ⟨-, K⟩
       ihave Ha : □ arrV (x r) $$ [Hob]
       · imodintro; iapply (arrV_of htg hk) $$ Hob
-      iapply K $$ %_ %⟨hr3, f1, f2⟩ Ha
+      iapply K $$ %_ %⟨hr3, f1, f2⟩ Ha HW
     · rw [if_neg hk]
       icases K with ⟨K, -⟩
-      iapply K $$ %_ %⟨hr3, gaTy_guards s2 c2⟩
+      iapply K $$ %_ %⟨hr3, gaTy_guards s2 c2⟩ HW
   · rw [if_neg htg]
     icases K with ⟨K, -⟩
-    iapply K $$ %_ %⟨hr1, Ext.guards_ne (ext_exec (gaMT_spec r k) ε.i s1) (gaTag_guards hs c0)⟩
+    iapply K $$ %_ %⟨hr1, Ext.guards_ne (ext_exec (gaMT_spec r k) ε.i s1) (gaTag_guards hs c0)⟩ HW
 
 end
 
@@ -457,18 +455,6 @@ section
 variable [G : JuicyGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
-theorem jRes_world : jRes ε Φ ls st ⊢ rtWorld ∗ (rtWorld -∗ jRes ε Φ ls st) := by
-  unfold jRes
-  iintro ⟨%hN, Hw, Hs, F0, F8, F16, F24, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, HK⟩
-  isplitl [HW]; · iexact HW
-  iintro HW
-  isplitl []; · ipureintro; exact hN
-  iframe
-  isplitl [HW]; · iexact HW
-  isplitl [HG]; · iexact HG
-  isplitl [HJ]; · iexact HJ
-  iexact HD
-
 /-- `tyV AT_ARRAY` of an array. -/
 theorem tyV_arr {v : BitVec 64} : arrV v ⊢ tyV (G := G) (HG := HG) AT_ARRAY v := by
   unfold tyV; simp only [if_true]; iintro #H; isplitl; · iexact H
@@ -512,20 +498,23 @@ theorem wp_glA (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
   simp only [exec_bind] at hgd c2 ⊢
   ihave #Hty : □ tyV (s.stype.getD ((st.length : Int)).toNat 0) (x A0) $$ [Ht]
   · rw [Int.toNat_natCast]; imodintro; iapply (tyOk_getS (by simp)) $$ Ht
+  ihave ⟨HW, HclW⟩ := jRes_world $$ R
   iapply (wp_guardArray (x := x) (f := f) (r := A0) (k := st.length) (by decide) (by decide) (by decide)
-    (by decide) (by decide) hr hs c0) $$ Hc Ha Hty
+    (by decide) (by decide) hr hs c0) $$ Hc Ha Hty HW
   rw [hS1]
   isplit
-  · iintro %x' %⟨hr', hg⟩
+  · iintro %x' %⟨hr', hg⟩ HW
+    ihave R := HclW $$ HW
     unfold KD
     iapply D $$ %(hgd.guards_ne hg) %x' %f %⟨hr', hf⟩ R
-  iintro %x' %⟨hr', hx', -⟩ #Hav
+  iintro %x' %⟨hr', hx', -⟩ #Hav HW
+  ihave R := HclW $$ HW
   ihave #Ht1 : tyOk SA ls st $$ [Ht Hav]
   · rw [← hS1]; iapply tyOk_guardArray; isplitl []; · iexact Ht
     iexact Hav
   unfold arrV
   icases Hav with ⟨%htg, #Hob⟩
-  ihave ⟨%hal, -⟩ := objAt_ty $$ Hob
+  ihave %hal := objAt_pure $$ Hob
   ihave ⟨HW, Hcl⟩ := jRes_world $$ R
   ihave ⟨%n, %hn, Hl, Hcl2⟩ := rtWorld_arrLen $$ Hob HW
   have hal4 : ((x A0 &&& ptrMask) + 4#64).toNat % 4 = 0 := by

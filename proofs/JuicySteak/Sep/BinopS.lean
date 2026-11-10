@@ -33,15 +33,11 @@ theorem clob_cs {x y : Nat → BitVec 64} (h : Clobbers x y callerSaved) :
     (List.mem_cons_of_mem _ hj))))
 
 theorem objAt_str_open {p : Addr} {cs : List Byte} : objAt p (.str cs) ⊢
-    ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ ∗ ⌜cs.length ≤ maxStrLen⌝ ∗
-      ptsN (p + 4#64) .discard rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
-      bytesQ (p + 8#64) .discard rwPerm (cs ++ [0]) := by
-  unfold objAt objRo objRest
-  iintro ⟨%hp, -, -, %hl, #Hl, #Hb⟩
+    ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ ∗ ⌜cs.length ≤ maxStrLen⌝ := by
+  unfold objAt objRo
+  iintro ⟨%hp, -, %hl⟩
   isplitr; · ipureintro; exact hp
-  isplitr; · ipureintro; exact hl
-  isplitl []; · iexact Hl
-  iexact Hb
+  ipureintro; exact hl
 
 omit HG in
 theorem rtCtx_open {pm : Perm} : rtCtx pm ⊢ ⌜pm.r = true⌝ ∗ fmtRo pm ∗ rtRo pm ∗ roImg pm := by
@@ -154,14 +150,16 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   have hx2A := huA.trans (clob_cs hc2)
   have hx22 : x2 2 = x 2 - 80 := by rw [hc2 2 (by decide)]; exact hu2
   have hx218 : x2 18 = x1 10 := by rw [hc2 18 (by decide)]; exact hu18
-  ihave ⟨%hpA, %hlA, #HlA, #HbA⟩ := objAt_str_open $$ HoA
-  ihave ⟨%hpB, %hlB, #HlB, #HbB⟩ := objAt_str_open $$ HoB
+  ihave ⟨%hpA, %hlA⟩ := objAt_str_open $$ HoA
+  ihave ⟨%hpB, %hlB⟩ := objAt_str_open $$ HoB
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
+  ihave ⟨%dqA, HH, HtA, HlA, HbA, HretA⟩ := heap_borrow_str (LS := []) $$ HH HoA
+  ihave ⟨%dqB, HH, HtB, HlB, HbB, HretB⟩ := heap_borrow_str $$ HH HoB
   sl_step Hc with HlB
-  ihave #HlA' := ptsN_mv (b := x2 18 + 4#64) (by rw [hx218]) $$ HlA
-  ihave #HbA' := (show bytesQ (x1 10 + 8#64) .discard rwPerm (csA ++ [0]) ⊢
-    bytesQ (x2 18 + 8#64) .discard rwPerm (csA ++ [0]) from hx218 ▸ .rfl) $$ HbA
+  ihave HlA' := ptsN_mv (b := x2 18 + 4#64) (by rw [hx218]) $$ HlA
   sl_step Hc with HlA'
+  ihave HlA := ptsN_mv (b := x1 10 + 4#64) (by rw [hx218]) $$ HlA'
   iterate 9 sl_step Hc
   sl_cases hbig
   · -- RangeError
@@ -175,7 +173,6 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     have hv2 : v 2 = x 2 - 80 := by subst hv; sl_simp; exact hx22
     have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 2820 := by subst hv; sl_simp
     ihave HM := roImg_str (pm := pm) 2820 strLenMsg (by decide +kernel) (by decide) $$ HI
-    ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
     ihave ⟨-, Hl⟩ := (slots_split_top 170 (by omega)
       (b := x 2 - 80 - 1360) (by rw [hu2]; unfold boW t32W tnW at hsl; bv_omega)).1 $$ Hl
     iapply js_error_lit (x := v) (fs := strLenMsg) hv0 hv3 (by rw [hv2]; bv_omega)
@@ -203,7 +200,6 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   have hv21 : v 21 = (BitVec.ofNat 32 csB.length).signExtend 64 := by subst hv; sl_simp
   have hv18 : v 18 = x1 10 := by subst hv; sl_simp; exact hx218
   have hv19 : v 19 = x2 10 := by subst hv; sl_simp
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
   ihave ⟨Hl, H6⟩ := (slots_split_top 6 (by omega)
     (b := x 2 - 80 - 48) (by rw [hu2]; unfold boW t32W tnW at hsl; bv_omega)).1 $$ Hl
   iapply malloc_spec v _ os hv0 hv3 (by rw [hv2]; bv_omega) $$ Hc Hos He HA [H6]
@@ -245,40 +241,43 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   sl_step Hc
   ihave Hz := ptsN_mv (b := x3 10 + x3 9 + 8#64) (by rw [hx39]; bv_omega) $$ Hz
   sl_step Hc
-  ihave #HlA2 := ptsN_mv (b := x3 18 + 4#64) (by rw [hx318]) $$ HlA
+  ihave HlA2 := ptsN_mv (b := x3 18 + 4#64) (by rw [hx318]) $$ HlA
   sl_step Hc
+  ihave HlA := ptsN_mv (b := x1 10 + 4#64) (by rw [hx318]) $$ HlA2
   have hx30 : x3 0 = 0 := (hx3A 0 (by decide)).trans hx0
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs w hw
-  ihave ⟨#HsA, -⟩ := (bytesQ_append csA [0] _).1 $$ HbA
+  ihave ⟨HsA, HzA⟩ := (bytesQ_append csA [0] _).1 $$ HbA
   ihave Hm := (show bytesAt (x3 10 + 8#64) rwPerm (List.replicate (csA.length + csB.length) 0) ⊢
     bytesAt (x3 10 + 8#64) rwPerm (List.replicate csA.length 0 ++ List.replicate csB.length 0) by
       rw [List.replicate_append_replicate]; try exact .rfl) $$ Hm
   ihave ⟨HdA, HdB⟩ := (bytesQ_append _ _ _).1 $$ Hm
-  have M := memcpy_spec w f2 .discard rwPerm rwPerm rfl rfl rfl csA (List.replicate csA.length 0)
+  have M := memcpy_spec w f2 dqA rwPerm rwPerm rfl rfl rfl csA (List.replicate csA.length 0)
     (by simp) (by omega) (by subst hw; sl_simp; try (apply BitVec.eq_of_toNat_eq; simp; omega))
     (by subst hw; sl_simp; try exact hx30) Φ
   subst hw
   simp (disch := decide) only [updX_same, updX_ne, BitVec.reduceNot] at M
   ihave HsA := bytesQ_mv (b := x3 18 + 8#64) (by rw [hx318]) $$ HsA
   iapply M $$ Hc HsA HdA
-  iintro - HdA %x4 %hc4
+  iintro HsA HdA %x4 %hc4
+  ihave HsA := bytesQ_mv (b := x1 10 + 8#64) (by rw [hx318]) $$ HsA
   rw [clobbers_eq hc4 (by decide)]
   simp only [List.foldl]
   sl_simp
-  ihave #HlB3 := ptsN_mv (b := x3 19 + 4#64) (by rw [hx319]) $$ HlB
+  ihave HlB3 := ptsN_mv (b := x3 19 + 4#64) (by rw [hx319]) $$ HlB
   sl_step Hc
+  ihave HlB := ptsN_mv (b := x2 10 + 4#64) (by rw [hx319]) $$ HlB3
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs w hw
-  ihave ⟨#HsB, -⟩ := (bytesQ_append csB [0] _).1 $$ HbB
-  have M := memcpy_spec w f2 .discard rwPerm rwPerm rfl rfl rfl csB (List.replicate csB.length 0)
+  ihave ⟨HsB, HzB⟩ := (bytesQ_append csB [0] _).1 $$ HbB
+  have M := memcpy_spec w f2 dqB rwPerm rwPerm rfl rfl rfl csB (List.replicate csB.length 0)
     (by simp) (by omega) (by subst hw; sl_simp; try (apply BitVec.eq_of_toNat_eq; simp; omega))
     (by subst hw; sl_simp; try exact hx30) Φ
   subst hw
@@ -287,7 +286,12 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   ihave HdB := bytesQ_mv (b := x3 10 + 8#64 + BitVec.setWidth 64 (BitVec.ofNat 32 csA.length))
     (by simp; apply BitVec.eq_of_toNat_eq; simp; omega) $$ HdB
   iapply M $$ Hc HsB HdB
-  iintro - HdB %x5 %hc5
+  iintro HsB HdB %x5 %hc5
+  ihave HsB := bytesQ_mv (b := x2 10 + 8#64) (by rw [hx319]) $$ HsB
+  ihave HH := HretB $$ HtB HlB [HsB HzB] HH
+  · iapply (bytesQ_append csB [0] _).2; iframe
+  ihave HH := HretA $$ HtA HlA [HsA HzA] HH
+  · iapply (bytesQ_append csA [0] _).2; iframe
   rw [clobbers_eq hc5 (by decide)]
   simp only [List.foldl]
   sl_simp
@@ -309,8 +313,6 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
       x3 10 + 8#64 + BitVec.ofNat 64 (csA ++ csB).length by simp; bv_omega]; exact .rfl) $$ Hz
   ihave Hm := (bytesQ_append (csA ++ csB) [0] _).2 $$ [Hm Hz]
   · iframe
-  imod bytesQ_persist _ _ _ $$ Hm with #Hm
-  imod ptsN_persist 4 _ _ _ $$ Hn4 with #Hn4
   iapply wp_ptsN_user (n := 3) $$ Ht
   iintro %hu Ht
   have hp : (x3 10).toNat % 16 = 0 ∧ 16 ≤ (x3 10).toNat ∧ (x3 10).toNat < 2 ^ 38 := by
@@ -318,11 +320,11 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     simpa [UserAddr, Sys.userTop] using hu.1
   ihave Ht := (show ptsN (x3 10) (.own 1) rwPerm (3+1) 0#32 ⊢
     ptsN (x3 10) (.own 1) rwPerm 4 (Kind.str (csA ++ csB)).code from .rfl) $$ Ht
-  imod heap_alloc (k := .str (csA ++ csB)) hp $$ HH Ht [] [] with ⟨HH, #Ho⟩
+  imod heap_alloc (k := .str (csA ++ csB)) hp $$ HH Ht [Hn4 Hm] [] with ⟨HH, #Ho⟩
   · simp only [objRest]
     isplitr
     · ipureintro; simp only [List.length_append, maxStrLen]; omega
-    isplitl []
+    isplitl [Hn4]
     · rw [hval]; iexact Hn4
     · iexact Hm
   · simp only [objBody]; iempintro

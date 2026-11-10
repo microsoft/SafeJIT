@@ -37,8 +37,8 @@ macro "bo_openb" : tactic => `(tactic| (
   icases Hb' with (%hn | %hs | ⟨%k', %ht', #Ho'⟩)
   · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
   · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
-  unfold objAt objRo
-  icases Ho' with ⟨%hp', -, #Ht', -⟩))
+  ihave %hp' := objAt_pure $$ Ho'
+  ihave ⟨%dq', Ht', HretB⟩ := boM_ty $$ Hm Ho'))
 
 set_option maxHeartbeats 8000000 in
 /-- `400096f0`: `+` concatenates if either side is a string or an array, else adds numbers. -/
@@ -62,10 +62,11 @@ theorem bo_add {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     icases Ha' with (%hn | %hs | ⟨%k, %ht, #Ho⟩)
     · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
     · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
-    unfold objAt objRo
-    icases Ho with ⟨%hp, -, #Ht, -⟩
+    ihave %hp := objAt_pure $$ Ho
+    ihave ⟨%dq, Ht, HretA⟩ := boM_ty $$ Hm Ho
     iterate 3 sl_step Hc
     rw [hm, h11]; sl_step Hc with Ht
+    ihave Hm := HretA $$ Ht
     sl_step Hc
     sl_cases hb2
     · bo_acat
@@ -77,6 +78,7 @@ theorem bo_add {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
       bo_openb
       sl_step Hc
       rw [hm, h9]; sl_step Hc with Ht'
+      ihave Hm := HretB $$ Ht'
       sl_step Hc
       sl_cases hb4
       · bo_acat
@@ -104,6 +106,7 @@ theorem bo_add {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     sl_step Hc
     sl_step Hc
     rw [hm2, h12]; sl_step Hc with Ht'
+    ihave Hm := HretB $$ Ht'
     sl_step Hc
     sl_cases hb4
     · bo_acat

@@ -273,9 +273,10 @@ theorem op_getlen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
     · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
     · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
     have t5 : v <<< 16#6 >>> 16#6 = v &&& ptrMask := by unfold ptrMask; bv_decide
-    ihave ⟨%hpa, -, #Hty, -⟩ := (show objAt (v &&& ptrMask) k ⊢ iprop(⌜_⌝ ∗ tyIs _ k ∗
-      ptsN (v &&& ptrMask) .discard rwPerm 4 k.code ∗ objRest _ k) from .rfl) $$ Ho
-    repeat' (first | gl_go | sl_step Hc | sl_cases hb | (rw [t5]; sl_step Hc with Hty) | (have := hpa.1; omega))
+    ihave %hpa := objAt_pure $$ Ho
+    ihave ⟨%dqT, Hty, HretT⟩ := rsRes_ty $$ Hs Ho
+    repeat' (first | (ihave Hs := HretT $$ Hty; gl_go) | sl_step Hc | sl_cases hb |
+      (rw [t5]; sl_step Hc with Hty) | (have := hpa.1; omega))
   · repeat' (first | gl_go | sl_step Hc)
 
 omit G HG in
@@ -323,7 +324,8 @@ macro "jif_adv" : tactic => `(tactic| (
 set_option hygiene false in
 macro "jif_jmp" : tactic => `(tactic| (
   jif_regs
-  unfold runLoop
+  ihave IH := runLoop_here $$ IH
+  unfold runLoopAt
   iapply IH $$ %w %f1 %(fi.fc.u16 (pc + 1)) %ls %st %(n + 1) [] [Hv Hsl Hfr]
   · ipureintro
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, hg.trans hf1.fkeep⟩ <;>
@@ -378,9 +380,9 @@ theorem jif_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   sl_step Hc
   sl_regs z hz
   have hzA : Clobbers y z (1 :: callerSaved) := by subst hz; eclobu (fun _ _ => rfl)
-  iapply rt_truthy_spec (x := z) (pm := pm) (by subst hz; sl_simp; try exact h0) $$ HC []
+  iapply rt_truthy_spec (x := z) (pm := pm) (by subst hz; sl_simp; try exact h0) $$ HC [] HW
   · rw [show z 10 = y 10 by subst hz; sl_simp]; iexact Hr
-  iintro %x1 %f1 %⟨hc1, hf1, h10⟩
+  iintro %x1 %f1 %⟨hc1, hf1, h10⟩ HW
   sl_ret hz
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)

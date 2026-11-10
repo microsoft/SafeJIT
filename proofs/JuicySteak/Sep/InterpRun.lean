@@ -26,6 +26,13 @@ theorem vstk_add : ∀ (vs ws : List (BitVec 64)) (a : Addr),
 theorem vstk_split {a b : Addr} (vs ws : List (BitVec 64)) (hb : b = a + BitVec.ofNat 64 (8 * vs.length)) :
     vstk a (vs ++ ws) ⊣⊢ vstk a vs ∗ vstk b ws := hb ▸ vstk_add vs ws a
 
+/-- Values at `a` extend the lower roots `rs` at `B` right below `a`. -/
+theorem vstk_roots {B a : Addr} (rs vs : List (BitVec 64)) (h : B.toNat + 8 * rs.length = a.toNat) :
+    vstk B rs ∗ vstk a vs ⊣⊢ vstk B (rs ++ vs) :=
+  (vstk_split rs vs (by
+    have := a.isLt
+    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega)).symm
+
 theorem vstk_one {a : Addr} {v : BitVec 64} : vstk a [v] ⊣⊢ ptsN a (.own 1) rwPerm 8 v ∗ □ valOk v := by
   simp only [vstk]; exact sep_congr .rfl sep_emp
 
@@ -173,7 +180,7 @@ def rsFr (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p a : Addr
   slots (x 2 - 160) 2 ∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p ∗ ptsN (x 2 - 136) (.own 1) rwPerm 8 a ∗
   word8 (x 2 - 128) ∗ slots (x 2 - 120) 2 ∗ vcSaved (x 2 - 160) x ∗
   slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) ∗ vmWorld nj (d + 1) ∗
-  vcK x f nj d m Φ)
+  vcKR x f nj d m Φ)
 
 /-- The resources of the interpreter loop at `pc` with locals `ls`, operand stack `st` and `n`
 free VM stack words, in the activation `vm_call(callee, a, …)` called with `x`. -/
@@ -195,11 +202,58 @@ theorem rcx_open {pm Φ E ob p fi} : rcx pm Φ E ob p fi ⊢
     □ rtCtx pm ∗ □ Φ 1 ∗ □ vmRo E ob ∗ □ objAt p (.fn fi) ∗ □ ([∗list] v ∈ fi.consts, valOk v) ∗
       □ JH ∗ □ ▷ VC := .rfl
 
-/-- The interpreter loop at its dispatch `40004834`. -/
-def runLoop (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p : Addr) (fi : FnInfo) (a : Addr) : IP :=
+/-- The interpreter loop at its dispatch `40004834`, in the current heap epoch. -/
+def runLoopAt (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p : Addr) (fi : FnInfo) (a : Addr) :
+    IP :=
   iprop(∀ (y g : Nat → BitVec 64) (pc : Nat) (ls st : List (BitVec 64)) (n : Nat),
     ⌜RS x y fi p a pc (ls.length + st.length) ∧ FKeep f g⌝ -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
     WP (AExpr.run ⟨&vm_call+0x1e0#64, y, g⟩) {{ Φ }})
+
+/-- The interpreter loop at its dispatch, in any later heap epoch (calls may end the epoch). -/
+def runLoop (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p : Addr) (fi : FnInfo) (a : Addr) :
+    IP :=
+  iprop(∀ HG' : HeapGS, epT HG HG' [] -∗ runLoopAt (HG := HG') x f nj d m Φ p fi a)
+
+theorem runLoop_intro {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} : (∀ HG' : HeapGS, epT HG HG' [] -∗ runLoopAt (HG := HG') x f nj d m Φ p fi a) ⊢
+      runLoop x f nj d m Φ p fi a := by
+  unfold runLoop; exact .rfl
+
+theorem runLoop_here {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} : runLoop x f nj d m Φ p fi a ⊢ runLoopAt x f nj d m Φ p fi a := by
+  unfold runLoop
+  iintro H
+  iapply H $$ %HG
+  iapply epT_refl
+
+theorem runLoop_hereL {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} : ▷ runLoop x f nj d m Φ p fi a ⊢ ▷ runLoopAt x f nj d m Φ p fi a := by
+  iintro H !>
+  iapply runLoop_here $$ H
+
+theorem runLoop_epoch {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr}
+    {fi : FnInfo} {a : Addr} {R : List (BitVec 64)} :
+    epT HG HG1 R ⊢ runLoop (HG := HG) x f nj d m Φ p fi a -∗ runLoop (HG := HG1) x f nj d m Φ p fi a := by
+  unfold runLoop
+  iintro #T H %HG' #T'
+  iapply H $$ %HG'
+  iapply epT_trans (HG := HG) (HG' := HG1) (HG'' := HG') $$ [] T'
+  iapply epT_mono (HG := HG) (HG' := HG1) (fun _ h => by cases h) $$ T
+
+theorem runLoop_epochL {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr}
+    {fi : FnInfo} {a : Addr} {R : List (BitVec 64)} :
+    epT HG HG1 R ⊢ ▷ runLoop (HG := HG) x f nj d m Φ p fi a -∗ ▷ runLoop (HG := HG1) x f nj d m Φ p fi a := by
+  iintro #T H !>
+  iapply runLoop_epoch (HG := HG) (HG1 := HG1) $$ T H
+
+theorem rcx_epoch {HG1 : HeapGS} {pm : Perm} {Φ : Byte → IP} {E : Addr} {ob : List Byte} {p : Addr}
+    {fi : FnInfo} {R : List (BitVec 64)} :
+    epT HG HG1 R ⊢ rcx (HG := HG) pm Φ E ob p fi -∗ rcx (HG := HG1) pm Φ E ob p fi := by
+  unfold rcx
+  iintro #T #⟨HC, HΦ, HR, Ho, Hcs, HJ, HV⟩
+  ihave #Ho' := epT_fn (HG := HG) (HG' := HG1) $$ T Ho
+  ihave #Hcs' := epT_consts (HG := HG) (HG' := HG1) $$ T Ho Hcs
+  iframe HC HΦ HR Ho' Hcs' HJ HV
 
 /-- `op_operand_bytes` at `4000fa20`. -/
 def opArgTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (opArgBytes k)
@@ -306,8 +360,10 @@ theorem run_adv {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
       rsRes x f nj d m Φ p fi a (pc + opSize (fi.fc.byte pc)) ls st n -∗
       WP (AExpr.run ⟨&vm_call+0x318#64, y, g⟩) {{ Φ }} := by
   obtain ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := hrs
-  unfold rcx runLoop
+  unfold rcx
   iintro #⟨HC, HΦ, HR, Ho, Hcs, HJ, HV⟩ IH Hs
+  ihave IH := runLoop_hereL $$ IH
+  unfold runLoopAt
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
   ihave HT := roImg_bytes (pm := pm) 6572 _ opArgTbl_img (by decide) $$ HI
@@ -370,6 +426,22 @@ theorem rsFr_world {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {
   isplitl [HW]; · iexact HW
   isplitl [HG]; · iexact HG
   iframe
+
+/-- Read the type word of a live object while running. -/
+theorem rsRes_ty {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo} {a : Addr}
+    {pc : Nat} {ls st : List (BitVec 64)} {n : Nat} {q : Addr} {k : Kind} :
+    ⊢ rsRes x f nj d m Φ p fi a pc ls st n -∗ objAt q k -∗
+      ∃ dq, ptsN q dq rwPerm 4 k.code ∗ (ptsN q dq rwPerm 4 k.code -∗ rsRes x f nj d m Φ p fi a pc ls st n) := by
+  iintro Hs #Ho
+  unfold rsRes
+  icases Hs with ⟨%hs, Hst, Hsl, Hfr⟩
+  ihave ⟨HW, Hfc⟩ := rsFr_world $$ Hfr
+  icases rtWorld_ty $$ HW Ho with ⟨%dq, Ht, Hret⟩
+  iexists dq; iframe Ht
+  iintro Ht
+  ihave HW := Hret $$ Ht
+  ihave Hfr := Hfc $$ HW
+  iframe; ipureintro; exact hs
 
 /-- Read global `i`. -/
 theorem globals_get {i : Nat} (h : i < 4096) :

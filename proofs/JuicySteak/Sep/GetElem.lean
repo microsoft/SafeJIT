@@ -189,7 +189,7 @@ theorem ge_arr {y g : Nat → BitVec 64} (hy : GE x y) (hg : FKeep f g) :
   ihave ⟨%hdm, Hdh, Hdp, Hdb⟩ := (show mblock d (8 * acap) (wordsBytes vs ++ rest) ⊢
     iprop(⌜d.toNat % 16 = 0 ∧ 16 ≤ d.toNat ∧ d.toNat + 8 * acap < 2 ^ 64 ∧
       (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
-      anyBytes (d - 8) 8 ∗ bytesAt d rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
+      mpad d (8 * acap) ∗ bytesAt d rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
   ihave %hap := (show objAt (y 8) .arr ⊢ iprop(⌜(y 8).toNat % 16 = 0 ∧ 16 ≤ (y 8).toNat ∧
     (y 8).toNat < 2 ^ 38⌝) from by unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ha
   sl_step Hc
@@ -235,14 +235,14 @@ theorem ge_str {y g : Nat → BitVec 64} {cs : List Byte} (hy : GE x y) (hg : FK
   have hyA := hy.1
   have hy2 := hy.2
   have hy0 : y 0 = 0 := (hyA 0 (by decide)).trans hx0
-  ihave ⟨%hap, -, -, %hcs, #Hn, #Hb⟩ := (show objAt (y 8) (.str cs) ⊢ iprop(⌜(y 8).toNat % 16 = 0 ∧
-    16 ≤ (y 8).toNat ∧ (y 8).toNat < 2 ^ 38⌝ ∗ tyIs (y 8) (.str cs) ∗ ptsN (y 8) .discard rwPerm 4 0#32 ∗
-    ⌜cs.length ≤ maxStrLen⌝ ∗ ptsN (y 8 + 4#64) .discard rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
-    bytesQ (y 8 + 8#64) .discard rwPerm (cs ++ [0])) from .rfl) $$ Ha
+  ihave %hap := objAt_pure $$ Ha
+  ihave %hcs := objAt_str_len $$ Ha
+  ihave ⟨%dq, HW, Ht0, Hn, Hb, Hret⟩ := rtWorld_borrow_str $$ HW Ha
   sl_step Hc with Hn
   sl_step Hc
   sl_cases hb
-  · sl_regs z hz
+  · ihave HW := Hret $$ Ht0 Hn Hb HW
+    sl_regs z hz
     iapply ge_undef hx0 hgp hsp hsl (y := z) ⟨by subst hz; eclobu hyA, by subst hz; sl_simp; exact hy.2⟩ hg
       $$ HC [H0 H1 Hl HW HJ K]
     ge_asm
@@ -251,8 +251,8 @@ theorem ge_str {y g : Nat → BitVec 64} {cs : List Byte} (hy : GE x y) (hg : FK
     have h2 : y 11 < (BitVec.ofNat 32 cs.length).setWidth 64 := by
       generalize BitVec.ofNat 32 cs.length = w at hb h1; bv_decide
     bv_omega
-  ihave ⟨-, Hb2⟩ := (bytesQ_split (cs ++ [0]) (y 11).toNat (y 8 + 8#64)).1 $$ Hb
-  ihave ⟨Hb3, -⟩ := (bytesQ_split _ 1 _).1 $$ Hb2
+  ihave ⟨Hb1, Hb2⟩ := (bytesQ_split (cs ++ [0]) (y 11).toNat (y 8 + 8#64)).1 $$ Hb
+  ihave ⟨Hb3, Hb4⟩ := (bytesQ_split _ 1 _).1 $$ Hb2
   rw [Nat.min_eq_left (by simp; omega)]
   ihave ⟨Hl, Hs⟩ := (slots_split_top 174 (by unfold tnW tsW; omega) (k := tnW nj)
     (a := x 2 - BitVec.ofNat 64 (8 * geW nj)) (b := x 2 - 16 - 1392)
@@ -268,13 +268,23 @@ theorem ge_str {y g : Nat → BitVec 64} {cs : List Byte} (hy : GE x y) (hg : FK
     have : y 11 < &__ehdr_start#64 := by unfold maxStrLen at hcs; bv_omega
     have e : y 11 <<< 32#6 >>> 32#6 = y 11 := by bv_decide
     rw [e]; simp
-  iapply str_new_spec (x := z) (dq := .discard) (ps := rwPerm)
+  iapply str_new_specL (x := z) (LS := [y 8]) (dq := dq) (ps := rwPerm)
     (bs := List.take 1 (List.drop (y 11).toNat (cs ++ [0]))) hz0 hz3 (by rw [hz2]; bv_omega)
     (by rw [hz2]; unfold geW tnW tsW at hsl; bv_omega) rfl
-    (by subst hz; sl_simp; simp; omega) $$ HC HΦ [Hs] HW [Hb3] [H0 H1 Hl HJ K]
+    (by subst hz; sl_simp; simp; omega) $$ HC HΦ [Hs] HW [Hb3] [H0 H1 Hl HJ K Ht0 Hn Hb1 Hb4 Hret]
   · rw [hz2]; iexact Hs
   · rw [hz10]; iexact Hb3
-  iintro %x1 %hc #Ho - Hs HW
+  iintro %x1 %hc #Ho Hb3 Hs HW
+  ihave Hb3 := (show bytesQ (z 10) dq rwPerm (List.take 1 (List.drop (y 11).toNat (cs ++ [0]))) ⊢
+    bytesQ (y 8 + 8#64 + BitVec.ofNat 64 (y 11).toNat) dq rwPerm
+      (List.take 1 (List.drop (y 11).toNat (cs ++ [0]))) from by rw [hz10]) $$ Hb3
+  ihave Hb2 := (bytesQ_split (List.drop (y 11).toNat (cs ++ [0])) 1
+    (y 8 + 8#64 + BitVec.ofNat 64 (y 11).toNat)).2 $$ [Hb3 Hb4]
+  · iframe
+  have hmin : min (y 11).toNat (cs ++ [0]).length = (y 11).toNat := Nat.min_eq_left (by simp; omega)
+  ihave Hb := (bytesQ_split (dq := dq) (p := rwPerm) (cs ++ [0]) (y 11).toNat (y 8 + 8#64)).2 $$ [Hb1 Hb2]
+  · simp only [hmin]; iframe
+  ihave HW := Hret $$ Ht0 Hn Hb HW
   sl_ret hz
   have hx1A : Clobbers x x1 (1 :: 2 :: 8 :: callerSaved) := hzA.trans (hc.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))
@@ -404,9 +414,9 @@ theorem ge_err {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : GE x y) (h8 :
   have hw0 : w 0 = 0 := by subst hw; sl_simp; try exact hx10
   have hw10 : w 10 = x 10 := by subst hw; sl_simp; exact hx18
   have hwc : Clobbers x1 w (1 :: 8 :: callerSaved) := by subst hw; eclobu (fun _ _ => rfl)
-  iapply type_name_spec (x := w) hw0 $$ HC []
+  iapply type_name_spec (x := w) hw0 $$ HC [] HW
   · rw [hw10]; iexact Ha
-  iintro %x2 %hc2 #HT
+  iintro %x2 %hc2 #HT HW
   sl_ret hw
   have hy20 : x2 0 = 0 := by rw [hc2 0 (by decide)]; exact hw0
   have hy22 : x2 2 = x 2 - 16 := by rw [hc2 2 (by decide), hwc 2 (by decide)]; exact hx12
@@ -422,22 +432,22 @@ theorem ge_err {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : GE x y) (h8 :
   have hv12 : v 12 = x1 10 + 8#64 := by subst hv; sl_simp; rw [hy28]
   ihave ⟨%s, %⟨ha, -, hsl'⟩, %h0s, HT⟩ := (show tyName pm (x2 10) ⊢ iprop(∃ s, ⌜x2 10 ≠ 0 ∧ 37 ∉ s ∧
     s.length < 2 ^ 32⌝ ∗ ⌜0 ∉ s⌝ ∗ bytesQ (x2 10) .discard pm (s ++ [0])) from .rfl) $$ HT
-  ihave ⟨%hp, -, -, %hcs, -, HB⟩ := (show objAt (x1 10) (.str cs) ⊢ iprop(⌜(x1 10).toNat % 16 = 0 ∧
-    16 ≤ (x1 10).toNat ∧ (x1 10).toNat < 2 ^ 38⌝ ∗ tyIs (x1 10) (.str cs) ∗ ptsN (x1 10) .discard rwPerm 4 0#32 ∗
-    ⌜cs.length ≤ maxStrLen⌝ ∗ ptsN (x1 10 + 4#64) .discard rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
-    bytesQ (x1 10 + 8#64) .discard rwPerm (cs ++ [0])) from .rfl) $$ Hs
+  ihave %hp := objAt_pure $$ Hs
+  ihave %hcs := objAt_str_len $$ Hs
+  ihave ⟨%dq, HW, -, -, HB, -⟩ := rtWorld_borrow_str $$ HW Hs
   obtain ⟨k, t, h0k, hkl, hk⟩ := cstr_prefix cs
   rw [hk]
   ihave HB := bytesQ_prefix _ _ $$ HB
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
   ihave HM := roImg_str (pm := pm) 3108 _ geErr_img (by decide) $$ HI
-  ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
+  ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := (show rtWorldL [x1 10] ⊢ iprop(∃ os, osIs os ∗
+    stdStreams os ∗ errno ∗ allocInv ∗ heapL [x1 10] ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
   rw [hz2]
   ihave ⟨-, Hl⟩ := (slots_split_top 170 (by unfold tsW; omega) (k := tsW nj)
     (a := x 2 - 16 - BitVec.ofNat 64 (8 * tsW nj)) (b := x 2 - 16 - 1360)
     (by unfold geW tnW at hsl; unfold tsW at hsl ⊢; bv_omega)).1 $$ Hl
   have hne : x1 10 + 8#64 ≠ 0 := by bv_omega
-  iapply js_error_spec (x := v) (ss := [⟨v 11, .discard, pm, s⟩, ⟨v 12, .discard, rwPerm, k⟩]) (fs := geErrF)
+  iapply js_error_spec (x := v) (ss := [⟨v 11, .discard, pm, s⟩, ⟨v 12, dq, rwPerm, k⟩]) (fs := geErrF)
     hv0 hv3 (by rw [hv2]; bv_omega) (by rw [hv2]; unfold geW tnW tsW at hsl; bv_omega) hpm hpm
     (by decide +kernel) (by decide +kernel)
     ⟨_, geErr_fmt _ _ _ s k (by rw [hv11]; exact ha) (by rw [hv12]; exact hne) hpm rfl h0s h0k, by
@@ -487,14 +497,14 @@ theorem rt_get_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
     · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
     · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
     have t5 : x 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by unfold ptrMask; bv_decide
-    ihave ⟨%hp, -, #Ht, -⟩ := (show objAt (x 10 &&& ptrMask) k ⊢ iprop(⌜(x 10 &&& ptrMask).toNat % 16 = 0 ∧
-      16 ≤ (x 10 &&& ptrMask).toNat ∧ (x 10 &&& ptrMask).toNat < 2 ^ 38⌝ ∗ tyIs _ k ∗
-      ptsN (x 10 &&& ptrMask) .discard rwPerm 4 k.code ∗ objRest _ k) from .rfl) $$ Ho
+    ihave %hp := objAt_pure $$ Ho
+    ihave ⟨%dqT, Ht, HretT⟩ := rtWorld_ty $$ HW Ho
     rw [t5]
     cases k <;> simp only [Kind.code]
     · -- a string
       rename_i cs
       sl_step Hc with Ht
+      ihave HW := HretT $$ Ht
       sl_step Hc
       sl_step Hc
       ge_if
@@ -525,6 +535,7 @@ theorem rt_get_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
         ge_asm
     · -- an array
       sl_step Hc with Ht
+      ihave HW := HretT $$ Ht
       sl_step Hc
       sl_step Hc
       ge_if
@@ -552,6 +563,7 @@ theorem rt_get_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
         ge_asm
     all_goals
       sl_step Hc with Ht
+      ihave HW := HretT $$ Ht
       sl_step Hc
       sl_step Hc
       ge_if

@@ -90,7 +90,7 @@ theorem ptsN_84 {a : Addr} {w : BitVec (8 * 8)} :
 def rsFrX (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) : IP := iprop(
   slots (x 2 - 160) 2 ∗ slots (x 2 - 112) 1 ∗ vcSaved (x 2 - 160) x ∗
   slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) ∗ globalsInv ∗ joinSt nj ∗
-  cdIs (d + 1) ∗ vcK x f nj d m Φ)
+  cdIs (d + 1) ∗ vcKR x f nj d m Φ)
 
 theorem rsFr_x {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a : Addr} :
     rsFr x f nj d m Φ p a ⊣⊢ rtWorld ∗ rsFrX x f nj d m Φ ∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p ∗
@@ -282,7 +282,8 @@ theorem jmp_go {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)}
   sl_step Hc
   sl_step Hc
   sl_regs w hw
-  unfold runLoop
+  ihave IH := runLoop_here $$ IH
+  unfold runLoopAt
   iapply IH $$ %w %g %t %ls %st %n [] [Hv Hsl Hfr]
   · ipureintro
     refine ⟨hrs.re (by subst hw; eclobu (fun _ _ => rfl)) (by subst hw; sl_simp; exact hrs.h21)
@@ -365,7 +366,8 @@ theorem osr_deopt {z g : Nat → BitVec 64} {pc sl pc' : Nat} {ls' st' : List (B
   have hpc' : pc' < 2 ^ 16 := by have := hwf.2.1; omega
   rw [sext32_small (by omega), sext32_small (by omega), sext32_small (by omega)] at hv
   rw [dsl_add _ hnl hst] at hv
-  unfold runLoop
+  ihave IH := runLoop_here $$ IH
+  unfold runLoopAt
   iapply IH $$ %v %g %pc' %ls' %st' %n' [] [Hv Hsl HW H1 H5 H6 H7 H8 HG HJ HD HK F0 F8 F16 F20 F24]
   · ipureintro
     refine ⟨hrs.re (by subst hv; eclobu (hx1.mono (fun j hj => by
@@ -502,12 +504,15 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
   obtain ⟨hs1, hs2⟩ := call_sp (k := jeW + vcW nj (d + 1)) hsp hW1
   unfold rsFrX
   icases Hx with ⟨H1, H5, H6, H7, HG, HJ, HD, HK⟩
+  unfold vcKR
+  icases HK with ⟨%B, %rs, %hB, HL, HK⟩
   unfold JH
   icases HJH with ⟨-, -, #HE⟩
-  iapply HE $$ %w %g %nj %d %Φ %pm %E %ob %p %fi %a %t %ls %st %n [] HC HΦ HRo HV Ho [] [] [F0 F8 F16 F20 F24 Hv Hsl]
-    [H7] [Hj Hcl HG HJ HD]
+  iapply HE $$ %HG %w %g %nj %d %Φ %pm %E %ob %p %fi %a %t %ls %st %n %B %rs [] HC HΦ HRo HV Ho [] []
+    [F0 F8 F16 F20 F24 Hv Hsl] HL [H7] [Hj Hcl HG HJ HD]
   · ipureintro
-    refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by rw [hw11]; bv_omega, by omega, by have := hfx.fits; omega⟩
+    refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by rw [hw11]; bv_omega, by omega,
+      by have := hfx.fits; omega, hB.1, by rw [hB.2, hxa]⟩
     · rw [hw2]; exact hs1
     · rw [hw2]; exact hs2
   · rw [hw10]; iexact Hjc
@@ -530,7 +535,10 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
     isplitl [HW]; · iexact HW
     isplitl [HG]; · iexact HG
     iframe
-  iintro %x' %f' %hc H7 Hw R
+  iintro %HG1 %x' %f' %hc #T HL H7 Hw R
+  ihave HK := vcKR_mk (HG := HG) (HG1 := HG1) hB $$ T HL HK
+  ihave #HR1 := rcx_epoch (HG := HG) (HG1 := HG1) $$ T HR
+  ihave IH := runLoop_epochL (HG := HG) (HG1 := HG1) $$ T IH
   sl_ret hw
   obtain ⟨hc, hg'⟩ := hc
   have hyx : Clobbers y x' (1 :: callerSaved) := hwL.trans (hc.mono fun _ h => List.mem_cons_of_mem _ h)
@@ -565,7 +573,7 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
     iexists r; iapply ptsN_mv (by rw [hw11]; bv_omega) $$ F24
   · sl_step Hc
     simp (config := {decide := true}) only [h10, ↓reduceIte, not_false_eq_true]
-    iapply osr_deopt (z := x') (pc' := pc') (ls' := ls') (st' := st') (n' := n') hfx hxf (hrs.clob hyx) hfg hh.1 (by omega) $$ HR IH [Hfa] HW
+    iapply osr_deopt (z := x') (pc' := pc') (ls' := ls') (st' := st') (n' := n') hfx hxf (hrs.clob hyx) hfg hh.1 (by omega) $$ HR1 IH [Hfa] HW
       [H1 H5 H6 H7 HG HJ HD HK]
     · rw [← hw11]; iexact Hfa
     unfold rsFrX; iframe H1 H5 H6 HG HJ HD HK
@@ -710,7 +718,7 @@ theorem jmp_compile {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec
   obtain ⟨hs1, hs2⟩ := call_sp (k := jcW) hsp (by unfold jcW at *; omega)
   unfold JH
   icases HJH with ⟨#HJC, -, -⟩
-  iapply HJC $$ %w %g %nj %Φ %pm %E %ob %p %fi [] HC HΦ HRo Ho [Hs] HW HG HJ
+  iapply HJC $$ %HG %w %g %nj %Φ %pm %E %ob %p %fi [] HC HΦ HRo Ho [Hs] HW HG HJ
   · ipureintro
     refine ⟨hw0, ?_, by rw [hw2]; exact hs1, by rw [hw2]; exact hs2, ?_, hxf.nj⟩
     · rw [← hw]; sl_simp; exact h3

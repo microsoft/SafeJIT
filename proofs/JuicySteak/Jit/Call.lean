@@ -110,20 +110,23 @@ theorem jCtx_call : jCtx ε Φ ⊢ ⌜ε.fr.toNat % 8 = 0 ∧ ε.d < 20000 ∧ �
   · iexact H
 
 /-- Open `jRes` for a call: the callee `c` and the arguments `args` on top of the operand stack,
-with the free words above, `vcW` words of native stack and the world. -/
+with the values below, the free words above, `vcW` words of native stack, the world and the
+continuation. They close up again in any heap epoch. -/
 theorem jRes_call {c : BitVec 64} {args : List (BitVec 64)} :
     jRes ε Φ ls (st ++ c :: args) ⊢ ⌜ls.length + st.length + 1 + args.length ≤ ε.N⌝ ∗
       ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a ∗
       ptsN (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm 8 c ∗ □ valOk c ∗
+      vstk ε.a (ls ++ st) ∗
       vstk (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))) args ∗
       slots (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1)) + BitVec.ofNat 64 (8 * args.length))
         (ε.N - (ls.length + st.length + 1 + args.length)) ∗
       slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * vcW ε.nj (ε.d + 1))) (vcW ε.nj (ε.d + 1)) ∗
-      vmWorld ε.nj (ε.d + 1) ∗
-      (ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a -∗
+      vmWorld ε.nj (ε.d + 1) ∗ jKontR ε Φ ∗
+      (∀ HG1 : HeapGS, ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a -∗
         slots (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (ε.N - (ls.length + st.length)) -∗
         slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * vcW ε.nj (ε.d + 1))) (vcW ε.nj (ε.d + 1)) -∗
-        vmWorld ε.nj (ε.d + 1) -∗ jRes ε Φ ls st) := by
+        vstk (HG := HG1) ε.a (ls ++ st) -∗ vmWorld (HG := HG1) ε.nj (ε.d + 1) -∗
+        jKontR (HG := HG1) ε Φ -∗ jRes (HG := HG1) ε Φ ls st) := by
   unfold jRes jStk
   iintro ⟨%hN, Hw, Hs, F0, F8, F16, F24, Hv, Hsl, HW, HK⟩
   generalize hV : vcW ε.nj (ε.d + 1) = V
@@ -136,7 +139,7 @@ theorem jRes_call {c : BitVec 64} {args : List (BitVec 64)} :
   icases Ha with ⟨Hc, #Hok, Ha⟩
   simp only [List.length_append, List.length_cons] at hN ⊢
   isplitl []; · ipureintro; omega
-  iframe F8 Hc Hok Hs2 HW
+  iframe F8 Hc Hok Hs2 HW Hv HK
   isplitl [Ha]
   · rw [show ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length)) + 8 =
       ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1)) by
@@ -149,7 +152,7 @@ theorem jRes_call {c : BitVec 64} {args : List (BitVec 64)} :
     iapply (slots_mv (by
       rw [show 8 * (ls.length + (st.length + (args.length + 1))) = 8 * (ls.length + st.length + 1) +
         8 * args.length by omega, BitVec.ofNat_add, BitVec.add_assoc])) $$ Hsl
-  iintro F8 Hsl Hs2 HW
+  iintro %HG1 F8 Hsl Hs2 Hv HW HK
   isplitl []; · ipureintro; omega
   iframe
   iapply (slots_split (b := ε.x0 SP - 64 - BitVec.ofNat 64 (8 * V)) (jeW - 8) V (by
@@ -211,7 +214,8 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
     (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 + args.length ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.CALL (st ++ c :: args).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Sep.Op.CALL (st ++ c :: args).length) ε.i s).2 (st.length + 1) -∗
+    ⊢ jCtx ε Φ -∗ (∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗
+        KF (HG := HG1) ε Φ (exec (genInsn pc Sep.Op.CALL (st ++ c :: args).length) ε.i s).2 (st.length + 1)) -∗
       tyOk s ls (st ++ c :: args) -∗ jRes ε Φ ls (st ++ c :: args) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj K #Ht R #HV
@@ -271,26 +275,35 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
   have hx12 : x3 12 = BitVec.ofNat 64 args.length := by
     rw [← hx3]; simp [updX, A2]
   -- the call
-  ihave ⟨%hN, F8, Hc0, #Hok, Ha, Hsl, Hl, HW, Hcl⟩ := jRes_call $$ R
+  ihave ⟨%hN, F8, Hc0, #Hok, Hv, Ha, Hsl, Hl, HW, HKR, Hcl⟩ := jRes_call $$ R
+  unfold jKontR
+  icases HKR with ⟨%hB, HL, HK⟩
   ihave %hsp := jCtx_sp $$ Hj
   obtain ⟨-, -, hnj, -⟩ := hsp
   have hA : (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))).toNat =
       ε.a.toNat + 8 * (ls.length + st.length + 1) := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+  have hcA : ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length)) = ε.a + BitVec.ofNat 64 (8 * (ls ++ st).length) := by
+    simp
+  -- the roots of the call: everything below the arguments
+  generalize hRR : ε.rs ++ (ls ++ st ++ [c]) = RR
   iapply (wp_rtCallF (W := vcW ε.nj (ε.d + 1))
-    (Q := iprop(VC ∗ ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a ∗
-      ptsN (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm 8 c ∗ □ valOk c ∗
+    (Q := iprop(VC ∗ ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a ∗ vstk ε.Bl RR ∗
       □ vmRo ε.E ε.ob ∗ vstk (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))) args ∗
       slots (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1)) + BitVec.ofNat 64 (8 * args.length))
         (ε.N - (ls.length + st.length + 1 + args.length)) ∗ vmWorld ε.nj (ε.d + 1)))
-    (Q2 := fun x' => iprop(□ valOk (x' 10) ∗ ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a ∗
-      ptsN (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm 8 c ∗
+    (Q2 := fun x' => iprop(∃ HG' : HeapGS, epT HG HG' RR ∗ □ valOk (HG := HG') (x' 10) ∗
+      ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a ∗ vstk (HG := HG') ε.Bl RR ∗
       slots (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1)))
-        (args.length + (ε.N - (ls.length + st.length + 1 + args.length))) ∗ vmWorld ε.nj (ε.d + 1)))
+        (args.length + (ε.N - (ls.length + st.length + 1 + args.length))) ∗
+      vmWorld (HG := HG') ε.nj (ε.d + 1)))
     (show H_CALL < 8 by decide) vcW_le
     (fun y h0 h3 h16 hsl h10 h11 h12 => by
       unfold VC
-      iintro #HC #HΦ ⟨#HV, F8, Hc0, #Hok, #Hro, Ha, Hsl, HW⟩ Hl K
+      iintro #HC #HΦ ⟨#HV, F8, HL, #Hro, Ha, Hsl, HW⟩ Hl K
+      ihave ⟨HL, Hv⟩ := (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2).2 $$ [HL]
+      · rw [hRR]; iexact HL
+      ihave ⟨Hv, Hc0, #Hok⟩ := vstk_pop hcA $$ Hv
       rw [show helperFn H_CALL = &rt_call#64 by decide]
       iapply (rt_call_spec (x := y) (fr := ε.fr) (a := ε.a) (c := c) (k := ls.length + st.length) h0
         (h10.trans hx10) (h11.trans hx11) hfr8 ha8 (by omega)) $$ HC F8 Hc0
@@ -300,26 +313,50 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
       have g2 : y2 2 = y 2 := gx 2 (by decide) (by decide) (by decide) (by decide)
       have g3 : y2 3 = y 3 := gx 3 (by decide) (by decide) (by decide) (by decide)
       have g12 : y2 12 = y 12 := gx 12 (by decide) (by decide) (by decide) (by decide)
-      iapply HV $$ %y2 %f %ε.nj %(ε.d + 1) %(ε.N - (ls.length + st.length + 1 + args.length)) %Φ %ε.pm
+      iapply HV $$ %HG %y2 %f %ε.nj %(ε.d + 1) %(ε.N - (ls.length + st.length + 1 + args.length)) %Φ %ε.pm
         %ε.E %ε.ob %args %⟨g0, g3.trans h3, g2 ▸ h16, g2 ▸ hsl, hnj, by omega, by rw [g12, h12, hx12],
-          by omega, by rw [g11, hA]; omega, by rw [g11, hA]; omega⟩ HC HΦ Hro [] [Ha] [Hsl] [Hl] HW [K F8 Hc0]
+          by omega, by rw [g11, hA]; omega, by rw [g11, hA]; omega⟩ HC HΦ Hro [] [Ha] [Hsl] [Hl] HW [K F8 Hc0 HL Hv]
       · rw [g10]; iexact Hok
       · rw [g11]; iexact Ha
       · rw [g11]; iexact Hsl
       · rw [g2]; iexact Hl
+      unfold vcKR
+      iexists ε.Bl, RR
+      isplitl []
+      · ipureintro; refine ⟨hB.1, ?_⟩; rw [g11, hA, ← hRR]; simp; omega
+      isplitl [HL Hv Hc0]
+      · rw [← hRR]
+        iapply (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2).1
+        iframe HL
+        iapply vstk_push hcA
+        iframe Hv Hc0 Hok
       unfold vcK
-      iintro %x' %f' %hk #Hv Hsl Hl HW
+      iintro %HG' %x' %f' %hk #T #Hv HL Hsl Hl HW
       rw [g1]
       iapply K $$ %x' %f' %⟨Clobbers.trans (fun j hj => gx j (by rintro rfl; exact hj (by decide))
           (by rintro rfl; exact hj (by decide)) (by rintro rfl; exact hj (by decide))
-          (by rintro rfl; exact hj (by decide))) hk.1, hk.2⟩ [Hv F8 Hc0 Hsl HW] [Hl]
-      · iframe; rw [g11]; iframe; iexact Hv
+          (by rintro rfl; exact hj (by decide))) hk.1, hk.2⟩ [Hv F8 HL Hsl HW] [Hl]
+      · iexists HG'; iframe T Hv F8 HL HW; rw [g11]; iexact Hsl
       · rw [g2]; iexact Hl)
-    hr3 s3 c3) $$ Hj [HV F8 Hc0 Ha Hsl HW] Hl
+    hr3 s3 c3) $$ Hj [HV F8 HL Hv Hc0 Ha Hsl HW] Hl
   · isplitl []; · iexact HV
-    iframe; iframe Hok; iexact Hro
+    iframe F8 Hro Ha Hsl HW
+    rw [← hRR]
+    iapply (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2).1
+    iframe HL
+    iapply vstk_push hcA
+    iframe Hv Hc0 Hok
   rw [hS4]
-  iintro !> %x' %f' %⟨hr', hfk⟩ ⟨#Hv, F8, Hc0, Hsl, HW⟩ Hl
+  iintro !> %x' %f' %⟨hr', hfk⟩ ⟨%HG1, #T, #Hv1, F8, HL, Hsl, HW⟩ Hl
+  have hR : ∀ v ∈ ε.rs, v ∈ RR := fun v h => hRR ▸ List.mem_append_left _ h
+  have hR2 : ∀ v ∈ ls ++ st, v ∈ RR := fun v h => hRR ▸ List.mem_append_right _ (List.mem_append_left _ h)
+  ihave HK := jKont_epoch (HG := HG) (HG1 := HG1) hR $$ T HK
+  ihave #Hj1 := jCtx_epoch (HG := HG) (HG1 := HG1) $$ T Hj
+  ihave #Ht1 := tyOk_epoch (HG := HG) (HG1 := HG1) (s := s) hR2 $$ T []
+  · iapply (tyOk_drop (HG := HG) (c :: args)) $$ Ht
+  ihave ⟨HL, Hv⟩ := (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2).2 $$ [HL]
+  · rw [hRR]; iexact HL
+  ihave ⟨Hv, Hc0, -⟩ := vstk_pop hcA $$ Hv
   ihave Hsl := (slots_give1 (b := ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length)))
     (c := ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))) (by
       rw [show 8 * (ls.length + st.length + 1) = 8 * (ls.length + st.length) + 8 by omega, BitVec.ofNat_add,
@@ -327,12 +364,14 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
   · iframe
   rw [show args.length + (ε.N - (ls.length + st.length + 1 + args.length)) + 1 = ε.N - (ls.length + st.length)
     by omega]
-  ihave R := Hcl $$ F8 Hsl Hl HW
+  ihave R := Hcl $$ %HG1 F8 Hsl Hl Hv HW [HL HK]
+  · iframe HL HK; ipureintro; exact hB
   have hC := CF.app' s4 (ws := sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c4
   iapply (wp_pushF (ls := ls) (st := st) (rs := A0) (show A0 < 32 by decide) (by decide) hC hr'
-    (by rw [hls]; push_cast; rfl) (by omega) (by omega)) $$ Hj R [Hv]
-  · imodintro; rw [show x' A0 = x' 10 from rfl]; iexact Hv
+    (by rw [hls]; push_cast; rfl) (by omega) (by omega)) $$ Hj1 R [Hv1]
+  · imodintro; rw [show x' A0 = x' 10 from rfl]; iexact Hv1
   iintro !> R
+  ihave K := K $$ %HG1 Hj1
   unfold KF
   simp only [List.length_append]
   ihave HV' : ▷ VC $$ []
@@ -342,7 +381,7 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
   isplit
   · iapply (tyOk_congr (e1.trans (d1.trans (b1.trans a1))) (e2.trans (d2.trans (b2.trans a2)))
       (e3.trans (d3.trans (b3.trans a3))))
-    iapply (tyOk_drop (c :: args)) $$ Ht
+    iexact Ht1
   · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
 
 end
