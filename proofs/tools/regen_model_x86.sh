@@ -9,11 +9,8 @@
 #   model-x86/X86Extras.lean    the remaining (pure) externs as opaque constants
 #                               (written by tools/gen_x86_extras.py)
 #
-# sail-x86.patch:
-#  - Sail 0.20.2's Lean backend fails an internal check while rewriting
-#    `redirect_vm86_interrupt` (a `var` updated under an `if` in a function with early
-#    returns); the patch computes the same value with a `let`.
-#  - prelude.sail: the `lean:` bindings of `-`, `/` and `%`, as in sail-riscv's prelude.
+# model-x86/README.md documents the patch, the trusted assumptions (CPU profile
+# x86-64-v1, opaque floating point) and the Sail/Lean bugs worked around.
 #
 # Requires the same patched sail as tools/regen_model.sh (built by tools/setup.sh):
 #   eval "$(opam env --switch=lean-xv6 --set-switch)"

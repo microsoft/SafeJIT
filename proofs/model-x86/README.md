@@ -1,0 +1,86 @@
+# The Sail x86-64 model (work in progress)
+
+`tools/regen_model_x86.sh` compiles [sail-x86](https://github.com/shina-lab/sail-x86)
+(pinned at 1829cb6e) to Lean in `Lean_X86/` (not committed). Regeneration takes
+about 9 minutes (15 with a cold SMT cache); `cd Lean_X86 && lake build` then takes about 1.5 minutes
+(72 jobs). `SAIL_ONLY=check` stops after Sail's type check (about a minute).
+
+Inputs:
+
+* `sail-x86.patch`: changes to the model (below);
+* `juicy_mem.sail`: memory accesses as concurrency-interface events (the
+  process language answers them, as for RISC-V), and MXCSR as a register;
+* `juicy_splice.sail`: the harness hooks for a single-threaded Linux process at
+  CPL 3 with paging off; hooks the engine never reaches fail an assertion;
+* `X86Extras.lean`: the remaining pure externs (162 floating-point
+  operations) as opaque constants, written by `tools/gen_x86_extras.py`.
+
+`tools/fix_lean_x86.py` then repairs the Lean output.
+
+## Trusted assumptions
+
+* **CPU profile.** The processor is pinned to x86-64-v1 (SSE2, no extensions),
+  which is what gcc's default `-march=x86-64` and the JIT (`src/x86_64/jit.c`)
+  emit. The `has_*` CPUID feature flags in `regs.sail` are constants (all
+  false, except the x87-pointer flags at their defaults), not registers, so
+  feature checks in the decoder evaluate away. The v2, v3, v4 and all profiles
+  are removed. The rest of the configuration (CR0, CR4, XCR0, MXCSR_MASK and
+  the XSAVE layout) comes from `enable_features_v1()` in the initial state.
+* **Floating point.** The FP externs are opaque. This is sound only while MXCSR
+  keeps its default (round to nearest, exceptions masked), i.e. the engine never
+  executes LDMXCSR, FXRSTOR or XRSTOR.
+* **Exception nesting.** `deliver_exception` takes fuel: nesting deeper than 64
+  is an assertion failure (the C emulator would overflow its stack). This only
+  matters in system mode.
+
+## Changes to the model (`sail-x86.patch`)
+
+| File | Change | Reason |
+|---|---|---|
+| `regs.sail` | CPU feature flags become v1 constants | see above |
+| `prelude.sail` | `lean:` bindings for `-`, `/` and `%` (as in sail-riscv) | missing |
+| `vm86.sail` | `redirect_vm86_interrupt` uses a `let` instead of a `var` | Sail 1 |
+| `interrupts.sail` | `deliver_exception` → `deliver_exception_fuel(64, …)`, without early returns | Sail 2, 3, Lean 2 |
+| `fetch_execute.sail` | `step`'s try/catch blocks moved into `deliver_external_int` and `step_execute` | Sail 2, 3 |
+| `fetch_execute.sail` | `open` → `open_bps` | Sail 6 |
+| `insn_dispatch.sail` | `prefix` → `rep` in `exec_rep` | Sail 6 |
+| `insn_dispatch.sail` | JRCXZ binds the address size before use | Sail 7 |
+| `mem.sail` | loops of `write_legacy_frame` moved into `write_legacy_frame_at` | Lean 1 |
+| `vmx.sail` | MSR loops of `complete_vm_exit` moved into `vm_exit_msr_store` and `vm_exit_msr_load` | Lean 1 |
+| `insn_simd.sail` | `packed_elem_op` split into a base (non-horizontal ops) and a wrapper | Lean 2 |
+
+## Upstream bugs
+
+Sail 0.20.2, Lean backend:
+
+1. An internal check fails while rewriting a `var` updated under an `if` in a
+   function with early returns.
+2. A `return` inside a try/catch handler is emitted where Lean cannot lift it
+   ("cannot lift nested action").
+3. In a function with early returns (`SailME`), try/catch is emitted as
+   `sailTryCatch` instead of `sailTryCatchE` (type mismatch).
+4. `field := ← if …` in a record update does not parse (`fix_lean_x86.py`).
+5. `implicit('n)` used only as a value gives a binder `{n : _}` whose type
+   cannot be inferred (`fix_lean_x86.py`: `Nat`).
+6. Lean keywords used as Sail identifiers (`prefix`, `open`) are not escaped.
+7. A dependent size computed monadically, e.g. `v(get_address_size(pfx), RCX)`,
+   cannot be inferred.
+8. Line breaking puts structure-instance fields left of the first field, which
+   is a layout error (`fix_lean_x86.py`); `--lean-line-width` has no effect.
+9. The root module imports only the modules register initialisation needs, not
+   `FetchExecute` (`fix_lean_x86.py` adds it).
+10. The root's `def main` needs a `PaToNat` instance the Arch instance lacks
+    (`fix_lean_x86.py` drops it).
+
+Lean 4.32:
+
+1. The new `do` elaborator fails with "Failed to assign join point RHS" when a
+   join point (an `if`, or `(← if …)`) is followed by a loop (`while`/`for` with
+   tuple loop variables) inside an `if` branch or `try`. Moving the loop into
+   its own Sail function avoids it. `set_option backward.do.legacy true` does
+   not help: the legacy elaborator rejects the generated `← do` syntax.
+2. Recursive Sail functions without a measure (`packed_elem_op` ↔
+   `packed_horiz`, `deliver_exception`) fail the termination check; not a bug,
+   but the model relies on the C emulator's unbounded recursion. A recursive call
+   guarded by a Sail `if n > 0` with a `termination_measure` is accepted; one
+   guarded by an `assert` is not.
