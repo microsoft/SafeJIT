@@ -254,6 +254,13 @@ before it is used.
    - `Sep/Heap.lean`: the heap invariant `rtWorld`. Every live object has a persistent
      `objAt p k` (kind, immutable fields) and a body owned by the heap map. A value is valid
      (`valOk`) if it is a number, a special, or a tagged pointer to a live object.
+   - `Sep/Epoch.lean`: GC epochs. `objAt`, `valOk` and the heap invariant are parametric in
+     a `HeapGS` instance, the current epoch. `epT HG HG' rs` says that the roots `rs` valid
+     in `HG` are still valid in `HG'` (lemmas `epT_refl`, `epT_trans`, `epT_valOk`, ...).
+     `heap_epoch`/`vm_epoch` (`Sep/Interp.lean`) perform the epoch switch at `vm_call`
+     (currently a no-op GC). The caller's continuation `vcKR` carries its root stack
+     (`vstk Bl rs`) across the call, and `vcK` and the JIT's `jKont` quantify over the epoch
+     they resume in. `vc_cnt` (`Sep/InterpVC.lean`) is the switch point.
    - `Sep/Natives.lean`: every native meets `NatSpec`. `Sep/Globals.lean` covers globals,
      `install_natives` and `vm_init`. `Sep/Bytecode.lean` defines bytecode
      well-formedness (`CodeWF`).

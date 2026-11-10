@@ -230,9 +230,12 @@ already done. Our assessment of the current proof:
     mechanical (~12k lines for the current JIT).
 * **Garbage collection**: the biggest risk to the bet. The proof currently treats a live
   object, and JIT code, as a *persistent* fact (`objAt`, `valOk`, `codeAt`): once allocated,
-  it is valid forever. That is only true because nothing is ever freed. A collector requires
-  making validity revocable, or indexing it by GC epoch, at every allocation site. `malloc`
-  already reuses memory: it is a verified size-class allocator with a real `free`. Several design choices help. Roots are precise and easy to
+  it is valid forever. That is only true because nothing is ever freed. The groundwork is
+  in place: `malloc` is a verified size-class allocator with a real `free`, and heap
+  validity is indexed by a GC *epoch* (`HeapGS`). `vm_call` is the safepoint where the epoch
+  may change. Its callers hand over their roots (`vcKR`) and get them back valid in the new
+  epoch (`epT`), and JIT continuations are generic in the epoch. A no-op GC currently
+  instantiates the switch; the real collector still has to be written and verified. Several design choices help. Roots are precise and easy to
   find (all values are in `slots` at every safepoint, and NaN-boxing tags pointers).
   The engine is single-threaded, and a non-moving mark-sweep collector would be enough to start.
   Verified collectors exist (e.g. CakeML's), and the collector itself is ordinary C code. But
