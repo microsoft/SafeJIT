@@ -1,10 +1,10 @@
 /-
 The initial state of the process: what `execve` of a static ELF establishes.
 
-REGISTERS.  Following MachCSL's `bootProg`, the register file is the result
+REGISTERS.  Following xv6iris's `bootProg`, the register file is the result
 of RUNNING a Sail program over an arbitrary ("garbage") register file:
 
-1. MachCSL's board writes with our PMA table (`boardInit`), then the
+1. xv6iris's board writes with our PMA table (`boardInit`), then the
    model's own `init_model` (configuration check + privileged-spec reset);
 2. `execWrites`: the short, explicit list of what the kernel establishes
    before it first returns to the process.  This list is TRUSTED: each line
@@ -21,7 +21,7 @@ KERNEL.  stdin/stdout/stderr on fds 0/1/2, nothing else open, nothing
 written yet, and an arbitrary file system.
 -/
 import JuicySteak.Proc.Lang
-import MachCSL.ArchReset
+import JuicySteak.MachCSL.ArchReset
 
 namespace JuicySteak.Proc
 
@@ -30,7 +30,7 @@ open LeanRV64D LeanRV64D.Functions
 open MachCSL (BootRegs bootRun boardInit)
 open Register
 
-/-- Attributes of ordinary memory, as in MachCSL's `bootPMA` RAM region.
+/-- Attributes of ordinary memory, as in xv6iris's `bootPMA` RAM region.
 Protection is enforced by the process language instead (see `Proc.Mem`). -/
 def mainAttrs : PMA where
   mem_type := .MainMemory
@@ -50,7 +50,7 @@ def mainAttrs : PMA where
   misaligned_atomicity_granule_size_exp := 4
   vector_misaligned_atomicity_granule_size_exp := 4
 
-/-- Attributes of the CLINT, as in MachCSL's `bootPMA`. -/
+/-- Attributes of the CLINT, as in xv6iris's `bootPMA`. -/
 def clintAttrs : PMA where
   mem_type := .IOMemory
   cacheable := false

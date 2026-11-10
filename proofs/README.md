@@ -5,13 +5,15 @@ input**, including while running the machine code its JIT generates. As in
 [xv6iris](https://github.com/mit-pdos/xv6iris), the object of verification is the binary
 itself, executed instruction by instruction against the
 [Sail RISC-V model](https://github.com/riscv/sail-riscv), using separation logic from
-[iris-lean](https://github.com/leanprover-community/iris-lean). We build on xv6iris's
-MachCSL (a pinned lake dependency) for the Sail model, the free-monad Sail interface and
-its RISC-V lemmas.
+[iris-lean](https://github.com/leanprover-community/iris-lean). From xv6iris (MIT) we take
+the Sail model configuration (`model/`), its free-monad fork of lean-sail
+(`vendor/lean-sail`), and a few small pieces of its MachCSL framework
+(`JuicySteak/MachCSL/`: access kinds, the boot-register interpreter and its `boot_peel`
+tactic, the board writes and the reset facts).
 
 ```sh
 proofs/tools/setup.sh       # one-time: apt deps, elan, opam switch + patched sail, model regen, lake build
-cd proofs && lake build     # first build compiles MachCSL + the model (~45 CPU-minutes)
+cd proofs && lake build     # first build compiles the model (~45 CPU-minutes) and the proofs
 ```
 
 `tools/setup.sh` (Ubuntu/Debian) is idempotent; `SKIP_BUILD=1` stops before `lake build`.
@@ -34,13 +36,13 @@ from an initial state of the program is *not stuck*. The process language
 
 ## The trusted base
 
-* **The Sail RISC-V model** and the free-monad Sail library. xv6iris's MachCSL generates
-  the model without the F/D extensions, so every FP instruction decodes as illegal. We
-  regenerate it with `FD_instructions` using `tools/regen_model_fd.sh`, which needs the
-  patched Sail toolchain; see the comments in the script. The script also fixes a bug in
-  Sail's Lean backend: `flen = flen_bytes * 8` is printed without parentheses, so it
-  parses as `flen = 8` and every FP register is 8 bits wide. The lakefile points
-  `machcsl` at the regenerated copy in `.machcsl-fd/`.
+* **The Sail RISC-V model** and the free-monad Sail library (`vendor/lean-sail`).
+  `tools/regen_model.sh` generates the model into `model/Lean_RV64D/` from xv6iris's
+  configuration, adding `FD_instructions`, which xv6iris leaves out (there every FP
+  instruction decodes as illegal). It needs the patched Sail toolchain; see the comments
+  in the script. The script also fixes a bug in Sail's Lean backend:
+  `flen = flen_bytes * 8` is printed without parentheses, so it parses as `flen = 8` and
+  every FP register is 8 bits wide.
 * **The process abstraction** (`Proc/Lang.lean`, `Proc/Init.lean`): one U-mode hart with
   `satp = Bare` over a byte-addressed address space with per-page RWX protection;
   sequentially consistent memory; no signals; no interrupts. The model's PMA table
@@ -94,7 +96,7 @@ before it is used.
      `satp = 0`, PMP entry 0 TOR RWX, `mstatus`, `misa`, the PMA table, `fcsr = 0`, and
      so on. `mstatus.FS` is Dirty (with `SD` set) from the start. Linux enables the FPU
      lazily, but every FP register write sets Dirty anyway, so with this choice `mstatus`
-     is a constant. This reuses MachCSL's `boot_peel`.
+     is a constant. This reuses MachCSL's `boot_peel` (`JuicySteak/MachCSL/BootPeel.lean`).
    * `Proc/Walk.lean`, `Proc/TFin.lean`, `Proc/TWalkTac.lean`: the symbolic walker.
      `texec` runs a Sail program over a register file, answering memory reads from a
      list and recording the memory trace. `TFin Q orc ans f m` says that run succeeds into

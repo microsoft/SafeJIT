@@ -12,7 +12,7 @@ Reasoning about one Sail computation of the process, without Iris.
   configurations.
 -/
 import JuicySteak.Proc.Lang
-import MachCSL.ArchReset
+import JuicySteak.MachCSL.ArchReset
 
 namespace JuicySteak.Proc
 

@@ -20,8 +20,8 @@ So `NotStuck` for every reachable configuration is the statement "the
 process never crashes": it either runs forever or exits via `exit_group`.
 -/
 import JuicySteak.Proc.Syscall
-import MachCSL.TsoMem
-import MachCSL.BootRun
+import JuicySteak.MachCSL.AccessKind
+import JuicySteak.MachCSL.BootRun
 import Iris.ProgramLogic.Language
 import LeanRV64D.Step
 
