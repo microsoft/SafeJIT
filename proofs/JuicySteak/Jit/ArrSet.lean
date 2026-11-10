@@ -246,15 +246,18 @@ theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x) (hva : x A0 = a)
   -- guardArray
   ihave #Hty : □ tyV (s.stype.getD ((st.length : Int)).toNat 0) (x A0) $$ [Ht]
   · rw [Int.toNat_natCast, hva]; imodintro; iapply (tyOk_getS (by simp)) $$ Ht
+  ihave ⟨HW, HclW⟩ := jRes_world $$ R
   iapply (wp_guardArray (x := x) (f := f) (r := A0) (k := st.length) (by decide) (by decide) (by decide)
-    (by decide) (by decide) hr hs c0) $$ Hc [] Hty
+    (by decide) (by decide) hr hs c0) $$ Hc [] Hty HW
   · rw [hva]; iexact Ha
   rw [hS1]
   isplit
-  · iintro %x' %⟨hr', hg⟩
+  · iintro %x' %⟨hr', hg⟩ HW
+    ihave R := HclW $$ HW
     unfold KD
     iapply D $$ %(hg1.guards_ne hg) %x' %f %⟨hr', hf⟩ R
-  iintro %x1 %⟨hr1, hx1, hx1o⟩ #Hav
+  iintro %x1 %⟨hr1, hx1, hx1o⟩ #Hav HW
+  ihave R := HclW $$ HW
   ihave #Ht1 : tyOk SA ls st $$ [Ht Hav]
   · rw [← hS1]; iapply tyOk_guardArray; isplitl []
     · iapply tyOk_pop; iapply tyOk_pop $$ Ht
@@ -281,7 +284,7 @@ theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x) (hva : x A0 = a)
   -- the array
   unfold arrV
   icases Hav with ⟨%htg, #Hob⟩
-  ihave ⟨%hal, -⟩ := objAt_ty $$ Hob
+  ihave %hal := objAt_pure $$ Hob
   ihave ⟨HW, Hcl⟩ := jRes_world $$ R
   ihave ⟨%vs, Hraw, Hvs, Hcl2⟩ := rtWorld_arr $$ Hob HW
   unfold arrRaw

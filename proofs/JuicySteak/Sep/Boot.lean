@@ -354,7 +354,7 @@ theorem boot_main {x f : Nat → BitVec 64} {os : OS} {args : List (Addr × List
     isplitl [He]; · iexact He
     isplitl [Hal]; · iexact Hal
     isplitl [Hh]
-    · unfold heapInv; iexists ∅; isplitl [Hh]; · iexact Hh
+    · unfold heapInv heapL; iexists ∅; isplitl [Hh]; · iexact Hh
       iapply BigSepM.bigSepM_empty.2; iempintro
     isplitl [Hbn]; · iexact Hbn
     isplitl [Hed]; · iexact Hed

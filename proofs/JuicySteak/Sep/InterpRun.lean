@@ -371,6 +371,22 @@ theorem rsFr_world {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {
   isplitl [HG]; · iexact HG
   iframe
 
+/-- Read the type word of a live object while running. -/
+theorem rsRes_ty {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo} {a : Addr}
+    {pc : Nat} {ls st : List (BitVec 64)} {n : Nat} {q : Addr} {k : Kind} :
+    ⊢ rsRes x f nj d m Φ p fi a pc ls st n -∗ objAt q k -∗
+      ∃ dq, ptsN q dq rwPerm 4 k.code ∗ (ptsN q dq rwPerm 4 k.code -∗ rsRes x f nj d m Φ p fi a pc ls st n) := by
+  iintro Hs #Ho
+  unfold rsRes
+  icases Hs with ⟨%hs, Hst, Hsl, Hfr⟩
+  ihave ⟨HW, Hfc⟩ := rsFr_world $$ Hfr
+  icases rtWorld_ty $$ HW Ho with ⟨%dq, Ht, Hret⟩
+  iexists dq; iframe Ht
+  iintro Ht
+  ihave HW := Hret $$ Ht
+  ihave Hfr := Hfc $$ HW
+  iframe; ipureintro; exact hs
+
 /-- Read global `i`. -/
 theorem globals_get {i : Nat} (h : i < 4096) :
     globalsInv ⊢ ∃ v, ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v ∗ □ valOk v ∗

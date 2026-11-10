@@ -125,13 +125,22 @@ theorem ts_entry
   · exact (ts_not_special h3 h4 h5 h6 hs).elim
   have t5 : z 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by rw [hz10]; exact ts_t5 _
   ihave #Ho2 := (.rfl : objAt (x 10 &&& ptrMask) k ⊢ objAt (x 10 &&& ptrMask) k) $$ Ho
-  ihave ⟨%hp, #Hty, #Ht, #Hr⟩ := (show objAt (x 10 &&& ptrMask) k ⊢ iprop(⌜(x 10 &&& ptrMask).toNat % 16 = 0 ∧
+  ihave ⟨%hp, #Hty, #Hr⟩ := (show objAt (x 10 &&& ptrMask) k ⊢ iprop(⌜(x 10 &&& ptrMask).toNat % 16 = 0 ∧
     16 ≤ (x 10 &&& ptrMask).toNat ∧ (x 10 &&& ptrMask).toNat < 2 ^ 38⌝ ∗ tyIs (x 10 &&& ptrMask) k ∗
-    ptsN (x 10 &&& ptrMask) .discard rwPerm 4 k.code ∗ objRest (x 10 &&& ptrMask) k) from .rfl) $$ Ho
+    objRo (x 10 &&& ptrMask) k) from .rfl) $$ Ho
+  icases HM with ⟨HF, Hl, HW, HJ, K⟩
+  ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho2
   sl_step Hc
   sl_step Hc
   rw [t5]
   sl_step Hc with Ht
+  ihave HW := Hret $$ Ht
+  ihave HM : tsM x f nj Φ $$ [HF Hl HW HJ K]
+  · isplitl [HF]; · iexact HF
+    isplitl [Hl]; · iexact Hl
+    isplitl [HW]; · iexact HW
+    isplitl [HJ]; · iexact HJ
+    iexact K
   cases k
   all_goals simp only [Kind.code]
   all_goals iterate 2 sl_step Hc
@@ -148,8 +157,8 @@ theorem ts_entry
   · pcd
     sl_regs w hw
     have hw8 : w 8 = x 10 &&& ptrMask := by subst hw; sl_simp
-    simp only [objRest, nameAt, cstrQ]
-    icases Hr with ⟨⟨%nm, %pn, %sn, %⟨hpn, hnm, hsn⟩, #Hnp, %h0s, #Hs⟩, -⟩
+    simp only [objRo, objRest, nameAt, cstrQ]
+    icases Hr with ⟨-, ⟨%nm, %pn, %sn, %⟨hpn, hnm, hsn⟩, #Hnp, %h0s, #Hs⟩, -⟩
     iapply ts_named hx0 hgp hsp hsl ⟨by subst hw; eclobu hzT.1, by subst hw; sl_simp; exact hz2⟩ hg (Or.inl ⟨rfl, rfl, rfl⟩) hpn hnm hsn h0s
       (by rw [hw8]; exact hp.1) $$ HC HΦ [] Hs HM
     rw [hw8]; iexact Hnp
@@ -158,8 +167,8 @@ theorem ts_entry
     pcd
     sl_regs w hw
     have hw8 : w 8 = x 10 &&& ptrMask := by subst hw; sl_simp
-    simp only [objRest, nameAt, cstrQ]
-    icases Hr with ⟨⟨%nm, %pn, %sn, %⟨hpn, hnm, hsn⟩, #Hnp, %h0s, #Hs⟩, -⟩
+    simp only [objRo, objRest, nameAt, cstrQ]
+    icases Hr with ⟨-, ⟨%nm, %pn, %sn, %⟨hpn, hnm, hsn⟩, #Hnp, %h0s, #Hs⟩, -⟩
     iapply ts_named hx0 hgp hsp hsl ⟨by subst hw; eclobu hzT.1, by subst hw; sl_simp; exact hz2⟩ hg (Or.inr ⟨rfl, rfl, rfl⟩) hpn hnm hsn h0s
       (by rw [hw8]; exact hp.1) $$ HC HΦ [] Hs HM
     rw [hw8]; iexact Hnp

@@ -186,9 +186,9 @@ theorem uo_not {y g : Nat → BitVec 64} (hy : UO x y) (hg : FKeep f g) (h10 : y
   have hz10 : z 10 = x 11 := by subst hz; sl_simp; exact h10
   have hz2 : z 2 = x 2 - 16 := by subst hz; sl_simp; exact hy2
   have hzA : Clobbers x z (1 :: 2 :: callerSaved) := by subst hz; eclobu hyA
-  iapply rt_truthy_spec (x := z) (pm := pm) hz0 $$ HC [] [H0 H1 Hl HW HJ K]
+  iapply rt_truthy_spec (x := z) (pm := pm) hz0 $$ HC [] HW [H0 H1 Hl HJ K]
   · rw [hz10]; iexact Ha
-  iintro %x1 %f1 %⟨hc1, hf1, hb⟩
+  iintro %x1 %f1 %⟨hc1, hf1, hb⟩ HW
   sl_ret hz
   have hx1A : Clobbers x x1 (1 :: 2 :: callerSaved) := hzA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))

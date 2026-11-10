@@ -88,10 +88,10 @@ macro "bo_seq" : tactic => `(tactic| (
       rw [hz2]; exact addr_split96 _ _ (by unfold t32W; omega) hsl) $$ Hl
   have := boW_ge nj
   iapply strict_eq_spec (x := z) (pm := pm) hz0 (by rw [hz2]; bv_omega) (by rw [hz2]; bv_omega)
-    $$ HC [] [] Hs [HU H1 HS H7 H8 H9 K Hl HW HJ]
+    $$ HC [] [] Hs HW [HU H1 HS H7 H8 H9 K Hl HJ]
   · rw [hz10]; iexact Ha
   · rw [hz11]; iexact Hb
-  iintro %x1 %f1 %⟨hc1, hf1, hb1⟩ Hs
+  iintro %x1 %f1 %⟨hc1, hf1, hb1⟩ Hs HW
   sl_ret hz
   ihave Hl := (show slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (t32W nj - 2) ∗ slots (z 2 - 16) 2 ⊢
     slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (t32W nj) from by

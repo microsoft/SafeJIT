@@ -86,6 +86,21 @@ abbrev boM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 6
   iprop(boF x ∗ slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (t32W nj) ∗ rtWorld ∗ joinSt nj ∗
     boK x f nj Φ P)
 
+/-- Read the type word of a live object inside `rt_binop`'s frame. -/
+theorem boM_ty {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {P : BitVec 64 → Prop} {p : Addr} {k : Kind} :
+    ⊢ boM x f nj Φ P -∗ objAt p k -∗
+      ∃ dq, ptsN p dq rwPerm 4 k.code ∗ (ptsN p dq rwPerm 4 k.code -∗ boM x f nj Φ P) := by
+  iintro ⟨HF, Hl, HW, HJ, K⟩ #Ho
+  icases rtWorld_ty $$ HW Ho with ⟨%dq, Ht, Hret⟩
+  iexists dq; iframe Ht
+  iintro Ht
+  ihave HW := Hret $$ Ht
+  isplitl [HF]; · iexact HF
+  isplitl [Hl]; · iexact Hl
+  isplitl [HW]; · iexact HW
+  isplitl [HJ]; · iexact HJ
+  iexact K
+
 /-- Registers inside `rt_binop`'s frame. -/
 def BO (x y : Nat → BitVec 64) : Prop :=
   Clobbers x y (1 :: 2 :: 8 :: 9 :: callerSaved) ∧ y 2 = x 2 - 80

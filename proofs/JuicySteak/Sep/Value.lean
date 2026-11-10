@@ -68,11 +68,11 @@ variable [HG : HeapGS]
 set_option maxHeartbeats 4000000 in
 /-- `type_name(v)` (`40008df4`). -/
 theorem type_name_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} (hx0 : x 0 = 0) :
-    ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗
-      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ tyName pm (x' 10) -∗
+    ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ rtWorld -∗
+      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ tyName pm (x' 10) -∗ rtWorld -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&type_name#64, x, f⟩) {{ Φ }} := by
-  iintro #HC #Hv K
+  iintro #HC #Hv HW K
   ihave #Hc := rtCtx_text $$ HC
   sl_step Hc
   sl_step Hc
@@ -84,7 +84,7 @@ theorem type_name_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     sl_step Hc; sl_step Hc; sl_step Hc
     sl_regs y hy
     have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
-    iapply K $$ %y %hcz
+    iapply K $$ %y %hcz [] HW
     subst hy
     iapply tyName_ro 0xba4 "number" (by sl_simp <;> decide) (by decide +kernel) $$ HC
   · have hc : x 10 = 0xFFFA000000000000#64 ∨ x 10 = 0xFFFA000000000001#64 ∨
@@ -98,28 +98,28 @@ theorem type_name_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
         rw [if_pos (by simp only [h]; decide)])
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
-      iapply K $$ %y %hcz
+      iapply K $$ %y %hcz [] HW
       subst hy
       iapply tyName_ro 0xbac "boolean" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · repeat (first | sl_step Hc | rw [if_neg (by simp only [h]; decide)] |
         rw [if_pos (by simp only [h]; decide)])
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
-      iapply K $$ %y %hcz
+      iapply K $$ %y %hcz [] HW
       subst hy
       iapply tyName_ro 0xbac "boolean" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · repeat (first | sl_step Hc | rw [if_neg (by simp only [h]; decide)] |
         rw [if_pos (by simp only [h]; decide)])
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
-      iapply K $$ %y %hcz
+      iapply K $$ %y %hcz [] HW
       subst hy
       iapply tyName_ro 0x154 "null" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · repeat (first | sl_step Hc | rw [if_neg (by simp only [h]; decide)] |
         rw [if_pos (by simp only [h]; decide)])
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
-      iapply K $$ %y %hcz
+      iapply K $$ %y %hcz [] HW
       subst hy
       iapply tyName_ro 0x15c "undefined" (by sl_simp <;> decide) (by decide +kernel) $$ HC
   · have t : ¬ ¬ 65529#64 < x 10 >>> 48#6 ∧ 1#64 < x 10 + 3#64 <<< 49#6 ∧
@@ -127,8 +127,8 @@ theorem type_name_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
         x 10 ≠ 18446744073709551613#64 <<< 49#6 + 3#64 ∧ x 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by
       unfold ptrMask; bv_decide
     obtain ⟨t1, t2, t3, t4, t5⟩ := t
-    unfold objAt objRo
-    icases Ho with ⟨%hp, -, #Ht, -⟩
+    ihave %hp := objAt_pure $$ Ho
+    ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
     rw [if_neg t1]
     sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
     rw [if_neg (fun h => h t2)]
@@ -143,24 +143,28 @@ theorem type_name_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       (repeat (first | sl_step Hc | rw [if_neg (by decide)] | rw [if_pos (by decide)]))
     · sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
-      iapply K $$ %y %hcz
+      ihave HW := Hret $$ Ht
+      iapply K $$ %y %hcz [] HW
       subst hy
       iapply tyName_ro 0xbb4 "string" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
-      iapply K $$ %y %hcz
+      ihave HW := Hret $$ Ht
+      iapply K $$ %y %hcz [] HW
       subst hy
       iapply tyName_ro 0xcec "array" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     all_goals
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
-      iapply K $$ %y %hcz
+      ihave HW := Hret $$ Ht
+      iapply K $$ %y %hcz [] HW
       subst hy
       iapply tyName_ro 0x1ac "function" (by sl_simp <;> decide) (by decide +kernel) $$ HC
 
+set_option hygiene false in
 /-- Close a `rt_truthy` exit. -/
 macro "truthy_fin " k:ident : tactic => `(tactic| (
-  iapply $k:ident; ipureintro
+  iapply $k:ident $$ [] HW; ipureintro
   refine ⟨by unfold callerSaved; clobbers, fun r h1 h2 h3 => by simp [updF, h2, h3], ?_⟩
   simp only [updX]; simp
   try exact Classical.em _
@@ -169,11 +173,11 @@ macro "truthy_fin " k:ident : tactic => `(tactic| (
 set_option maxHeartbeats 4000000 in
 /-- `rt_truthy(v)` (`40009330`): `0` or `1`. -/
 theorem rt_truthy_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} (hx0 : x 0 = 0) :
-    ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗
-      (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧ (x' 10 = 0 ∨ x' 10 = 1)⌝ -∗
+    ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ rtWorld -∗
+      (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧ (x' 10 = 0 ∨ x' 10 = 1)⌝ -∗ rtWorld -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&rt_truthy#64, x, f⟩) {{ Φ }} := by
-  iintro #HC #Hv K
+  iintro #HC #Hv HW K
   ihave #Hc := rtCtx_text $$ HC
   unfold valOk
   icases Hv with (%hn | %hs | ⟨%k, %ht, #Ho⟩)
@@ -186,21 +190,20 @@ theorem rt_truthy_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       | (exfalso; obtain ⟨h1, -⟩ := hs; bv_decide)
       | truthy_fin K
   · have t5 : x 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by unfold ptrMask; bv_decide
-    unfold objAt objRo
-    icases Ho with ⟨%hp, -, #Ht, #Hr⟩
+    ihave %hp := objAt_pure $$ Ho
     cases k
-    · simp only [objRest]
-      icases Hr with ⟨-, #Hl, -⟩
+    · ihave ⟨%dq, Ht, Hl, Hb, Hret⟩ := rtWorld_str $$ HW Ho
       repeat' (first | sl_step Hc | sl_cases hb | (rw [t5]; sl_step Hc with Ht) | sl_step Hc with Hl)
       all_goals first
         | (exfalso; bv_decide)
-        | truthy_fin K
+        | (ihave HW := Hret $$ Ht Hl Hb; truthy_fin K)
     all_goals
+      ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
       simp only [Kind.code]
       repeat' (first | sl_step Hc | sl_cases hb | (rw [t5]; sl_step Hc with Ht))
       all_goals first
         | (exfalso; bv_decide)
-        | truthy_fin K
+        | (ihave HW := Hret $$ Ht; truthy_fin K)
 
 set_option maxHeartbeats 4000000 in
 /-- The error tail of `rt_get_length` (`40009f2c`, `null`/`undefined` receiver): never returns. -/
@@ -209,8 +212,6 @@ theorem len_err {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ slots (x 2 - 1376) 172 -∗ rtWorld -∗ Φ 1 -∗
       WP (AExpr.run ⟨&rt_get_length+0x64#64, x, f⟩) {{ Φ }} := by
   iintro #HC #Hv Hs HW HΦ
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
-    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HF := rtCtx_fmt $$ HC
@@ -222,9 +223,11 @@ theorem len_err {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  iapply type_name_spec (by sl_simp; try exact hx0) $$ HC [Hv]
+  iapply type_name_spec (by sl_simp; try exact hx0) $$ HC [Hv] HW
   · sl_simp; iexact Hv
-  iintro %x' %hc #HT
+  iintro %x' %hc #HT HW
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
+    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
   have h2 : x' 2 = x 2 - 16 := by rw [hc 2 (by decide)]; sl_simp; bv_omega
   have h0 : x' 0 = 0 := by rw [hc 0 (by decide)]; sl_simp; try exact hx0
   have h3 : x' 3 = gpAddr := by rw [hc 3 (by decide)]; sl_simp; exact hgp
@@ -273,23 +276,22 @@ theorem rt_get_length_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
   sl_cases ho
   · ihave Hv' := (show valOk (x 10) ⊢ iprop(⌜IsNum (x 10)⌝ ∨ ⌜IsSpecial (x 10)⌝ ∨
       ∃ k, ⌜x 10 >>> 48 = 0xFFFC#64⌝ ∗ objAt (x 10 &&& ptrMask) k) from .rfl) $$ Hv
-    icases Hv' with (%hn | %hs | ⟨%k, %ht, Ho⟩)
+    icases Hv' with (%hn | %hs | ⟨%k, %ht, #Ho⟩)
     · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
     · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
     have t5 : x 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by unfold ptrMask; bv_decide
-    ihave ⟨%hp, #Hty, #Ht, #Hr⟩ := (show objAt (x 10 &&& ptrMask) k ⊢ iprop(⌜_⌝ ∗ tyIs _ k ∗
-      ptsN (x 10 &&& ptrMask) .discard rwPerm 4 k.code ∗ objRest _ k) from .rfl) $$ Ho
+    ihave ⟨%hp, #Hty, -⟩ := (show objAt (x 10 &&& ptrMask) k ⊢ iprop(⌜_⌝ ∗ tyIs _ k ∗
+      objRo _ k) from .rfl) $$ Ho
     cases k
-    · simp only [objRest]
-      icases Hr with ⟨-, #Hl, -⟩
-      simp only [Kind.code]
+    · ihave ⟨%dq, Ht, Hl, Hb, Hret⟩ := rtWorld_str $$ HW Ho
       repeat' (first | sl_step Hc | sl_cases hb | (rw [t5]; sl_step Hc with Ht) | sl_step Hc with Hl)
       all_goals first
         | (exfalso; bv_decide)
-        | len_fin K
-    · simp only [Kind.code]
-      ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
+        | (ihave HW := Hret $$ Ht Hl Hb; len_fin K)
+    · ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
         errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
+      ihave ⟨HH, Ht⟩ := heap_borrow (LS := []) $$ HH Hty
+      simp only [objMem, Kind.code]
       ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
       ihave ⟨%vs, ⟨%cap, %d, %rest, %hcap, Hl, Hcap, Hpad, Hdp, Hm⟩, Hvs⟩ :=
         (show objBody (x 10 &&& ptrMask) Kind.arr ⊢ iprop(∃ vs, (∃ (cap : Nat) (d : Addr) (rest : List Byte),
@@ -307,15 +309,18 @@ theorem rt_get_length_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
         iexists vs; isplitr [Hvs]
         · iexists cap, d, rest; iframe; ipureintro; exact hcap
         · iexact Hvs
+      ihave HH := heap_return $$ HH Hty [Ht]
+      · simp only [objMem, Kind.code]; iexact Ht
       ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
       · unfold rtWorld; iexists os; iframe
       len_fin K
     all_goals
+      ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
       simp only [Kind.code]
       repeat' (first | sl_step Hc | sl_cases hb | (rw [t5]; sl_step Hc with Ht))
       all_goals first
         | (exfalso; bv_decide)
-        | len_fin K
+        | (ihave HW := Hret $$ Ht; len_fin K)
   · sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
     sl_cases hb
     · sl_regs y hy

@@ -138,6 +138,19 @@ def jRes (ε : JEnv) (Φ : Byte → IP) (ls st : List (BitVec 64)) : IP := iprop
   slots (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (ε.N - (ls.length + st.length)) ∗
   vmWorld ε.nj (ε.d + 1) ∗ jKont ε Φ)
 
+/-- Borrow the runtime world out of `jRes`. -/
+theorem jRes_world {ε : JEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} : jRes ε Φ ls st ⊢ rtWorld ∗ (rtWorld -∗ jRes ε Φ ls st) := by
+  unfold jRes
+  iintro ⟨%hN, Hw, Hs, F0, F8, F16, F24, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, HK⟩
+  isplitl [HW]; · iexact HW
+  iintro HW
+  isplitl []; · ipureintro; exact hN
+  iframe
+  isplitl [HW]; · iexact HW
+  isplitl [HG]; · iexact HG
+  isplitl [HJ]; · iexact HJ
+  iexact HD
+
 /-- The specification of the code of step `m` of the main loop (at a reachable instruction). -/
 def SS (ε : JEnv) (Φ : Byte → IP) (m : Nat) : IP := iprop(
   □ ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),

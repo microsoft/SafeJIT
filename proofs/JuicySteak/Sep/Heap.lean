@@ -126,17 +126,33 @@ def fnRo (p : Addr) (fi : FnInfo) : IP := iprop(
   bytesQ fi.depthP .discard rwPerm (halfsBytes fi.fc.depth) ∗
   bytesQ fi.tgtP .discard rwPerm fi.tgts)
 
-/-- The immutable part of an object, beyond its type word. -/
+/-- The fields of a fresh object beyond its type word, handed to `heap_alloc`: a string's
+length and bytes (owned), or the immutable fields of a function or native. -/
 def objRest (p : Addr) : Kind → IP
   | .str cs => iprop(⌜cs.length ≤ maxStrLen⌝ ∗
-      ptsN (p + 4#64) .discard rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
-      bytesQ (p + 8#64) .discard rwPerm (cs ++ [0]))
+      ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
+      bytesQ (p + 8#64) (.own 1) rwPerm (cs ++ [0]))
   | .arr => iprop(emp)
   | .fn fi => iprop(nameAt p ∗ fnRo p fi)
   | .nat => iprop(nameAt p ∗ ∃ fp : Addr, ⌜fp ∈ nativeFns⌝ ∗ ptsN (p + 16#64) .discard rwPerm 8 fp)
 
-/-- The immutable part of an object: its type word and `objRest`. -/
-def objRo (p : Addr) (k : Kind) : IP := iprop(ptsN p .discard rwPerm 4 k.code ∗ objRest p k)
+/-- The persistent part of an object.  Functions and natives are immortal: their type word and
+immutable fields are read-only.  Strings and arrays are collectible: only facts about them live
+here, their memory is `objMem`. -/
+def objRo (p : Addr) : Kind → IP
+  | .str cs => iprop(⌜cs.length ≤ maxStrLen⌝)
+  | .arr => iprop(emp)
+  | .fn fi => iprop(ptsN p .discard rwPerm 4 (Kind.fn fi).code ∗ objRest p (.fn fi))
+  | .nat => iprop(ptsN p .discard rwPerm 4 Kind.nat.code ∗ objRest p .nat)
+
+/-- A fraction `q` of the immutable memory of a collectible object: the type word, and a
+string's length and bytes. -/
+def objMem (p : Addr) (q : Qp) : Kind → IP
+  | .str cs => iprop(ptsN p (.own q) rwPerm 4 0 ∗
+      ptsN (p + 4#64) (.own q) rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
+      bytesQ (p + 8#64) (.own q) rwPerm (cs ++ [0]))
+  | .arr => iprop(ptsN p (.own q) rwPerm 4 1)
+  | _ => iprop(emp)
 
 /-- A live object of kind `k` at `p` (persistent). -/
 def objAt (p : Addr) (k : Kind) : IP :=
@@ -198,9 +214,22 @@ def objBody (p : Addr) : Kind → IP
   | .fn fi => fnBody p fi
   | _ => iprop(emp)
 
-/-- The heap: every object in the ghost map is well-formed. -/
-def heapInv : IP := iprop(∃ M : MemF Kind, (HG.γh ↪●MAP M) ∗
-  [∗map] p ↦ k ∈ M, objRo p k ∗ objBody p k)
+/-- `(1/2)^n`. -/
+def hpow : Nat → Qp
+  | 0 => 1
+  | n + 1 => (hpow n).half
+
+/-- A heap entry: the object's persistent part, the fraction of its memory not lent out
+(each of the `LS.count p` loans of `p` took half of what was left), and its mutable part. -/
+def heapEnt (LS : List Addr) (p : Addr) (k : Kind) : IP :=
+  iprop(objRo p k ∗ objMem p (hpow (LS.count p)) k ∗ objBody p k)
+
+/-- The heap with the loans `LS` outstanding: every object in the ghost map is well-formed. -/
+def heapL (LS : List Addr) : IP := iprop(∃ M : MemF Kind, (HG.γh ↪●MAP M) ∗
+  [∗map] p ↦ k ∈ M, heapEnt LS p k)
+
+/-- The heap, with no loans outstanding. -/
+abbrev heapInv : IP := heapL []
 
 instance {p k} : Persistent (tyIs p k) := by unfold tyIs; infer_instance
 instance {p} : Persistent (nameAt p) := by unfold nameAt; infer_instance
@@ -208,8 +237,8 @@ instance {p fi} : Persistent (fnRo p fi) := by unfold fnRo; infer_instance
 instance {p fi j} : Persistent (jitCode p fi j) := by unfold jitCode; infer_instance
 instance {p fi j pc} : Persistent (jitEntry p fi j pc) := by unfold jitEntry; infer_instance
 instance {p fi j} : Persistent (jitOk p fi j) := by unfold jitOk; infer_instance
-instance {p k} : Persistent (objRest p k) := by cases k <;> simp only [objRest] <;> infer_instance
-instance {p k} : Persistent (objRo p k) := by unfold objRo; infer_instance
+instance {p k} : Persistent (objRo p k) := by
+  cases k <;> simp only [objRo, objRest] <;> infer_instance
 instance {p k} : Persistent (objAt p k) := by unfold objAt; infer_instance
 instance {v} : Persistent (valOk v) := by unfold valOk; infer_instance
 
@@ -222,55 +251,315 @@ theorem objAt_agree {p : Addr} {k k' : Kind} : ⊢ objAt p k -∗ objAt p k' -�
   unfold objAt; iintro ⟨-, H1, -⟩ ⟨-, H2, -⟩
   iapply tyIs_agree $$ H1 H2
 
+/-! ### Fractions -/
+
+omit HG in
+theorem ptsC_frac {a : Addr} {c : Cell} {q : Qp} :
+    a ↦ₘ{.own q} c ⊣⊢ (a ↦ₘ{.own q.half} c) ∗ (a ↦ₘ{.own q.half} c) := by
+  unfold ptsC
+  have := (ghost_map_elem_fractional (GF := JuicyS) (H := MemF) G.γm a c).fractional q.half q.half
+  rw [Qp.half_add_half] at this
+  exact this
+
+omit HG in
+theorem ptsN_frac {p : Perm} {q : Qp} : ∀ (n : Nat) (a : Addr) (w : BitVec (8 * n)),
+    ptsN a (.own q) p n w ⊣⊢ ptsN a (.own q.half) p n w ∗ ptsN a (.own q.half) p n w
+  | 0, _, _ => by
+    simp only [ptsN]; constructor
+    · iintro -; isplitl []; · iempintro
+      iempintro
+    · iintro -; iempintro
+  | n + 1, a, w => by
+    simp only [ptsN]; constructor
+    · iintro ⟨H, R⟩
+      ihave ⟨H1, H2⟩ := ptsC_frac.1 $$ H
+      ihave ⟨R1, R2⟩ := (ptsN_frac n _ _).1 $$ R
+      isplitl [H1 R1]
+      · isplitl [H1]; · iexact H1
+        iexact R1
+      · isplitl [H2]; · iexact H2
+        iexact R2
+    · iintro ⟨⟨H1, R1⟩, ⟨H2, R2⟩⟩
+      isplitl [H1 H2]
+      · iapply ptsC_frac.2; isplitl [H1]; · iexact H1
+        iexact H2
+      · iapply (ptsN_frac n _ _).2; isplitl [R1]; · iexact R1
+        iexact R2
+
+omit HG in
+theorem bytesQ_frac {p : Perm} {q : Qp} : ∀ (bs : List Byte) (a : Addr),
+    bytesQ a (.own q) p bs ⊣⊢ bytesQ a (.own q.half) p bs ∗ bytesQ a (.own q.half) p bs
+  | [], _ => by
+    simp only [bytesQ]; constructor
+    · iintro -; isplitl []; · iempintro
+      iempintro
+    · iintro -; iempintro
+  | b :: bs, a => by
+    simp only [bytesQ]; constructor
+    · iintro ⟨H, R⟩
+      ihave ⟨H1, H2⟩ := ptsC_frac.1 $$ H
+      ihave ⟨R1, R2⟩ := (bytesQ_frac bs _).1 $$ R
+      isplitl [H1 R1]
+      · isplitl [H1]; · iexact H1
+        iexact R1
+      · isplitl [H2]; · iexact H2
+        iexact R2
+    · iintro ⟨⟨H1, R1⟩, ⟨H2, R2⟩⟩
+      isplitl [H1 H2]
+      · iapply ptsC_frac.2; isplitl [H1]; · iexact H1
+        iexact H2
+      · iapply (bytesQ_frac bs _).2; isplitl [R1]; · iexact R1
+        iexact R2
+
+omit HG in
+theorem objMem_frac {p : Addr} {q : Qp} {k : Kind} :
+    objMem p q k ⊣⊢ objMem p q.half k ∗ objMem p q.half k := by
+  cases k with
+  | str cs =>
+    simp only [objMem]; constructor
+    · iintro ⟨H0, H1, H2⟩
+      ihave ⟨H0, H0'⟩ := (ptsN_frac 4 _ _).1 $$ H0
+      ihave ⟨H1, H1'⟩ := (ptsN_frac 4 _ _).1 $$ H1
+      ihave ⟨H2, H2'⟩ := (bytesQ_frac _ _).1 $$ H2
+      isplitl [H0 H1 H2]
+      · iframe
+      · iframe
+    · iintro ⟨⟨H0, H1, H2⟩, ⟨H0', H1', H2'⟩⟩
+      isplitl [H0 H0']; · iapply (ptsN_frac 4 _ _).2; iframe
+      isplitl [H1 H1']; · iapply (ptsN_frac 4 _ _).2; iframe
+      iapply (bytesQ_frac _ _).2; iframe
+  | arr => exact ptsN_frac 4 _ _
+  | fn => simp only [objMem]; exact ⟨sep_emp.2, sep_emp.1⟩
+  | nat => simp only [objMem]; exact ⟨sep_emp.2, sep_emp.1⟩
+
+omit HG in
+theorem objMem_hpow {p : Addr} {k : Kind} : ∀ n, objMem p 1 k ⊢ objMem p (hpow n) k
+  | 0 => .rfl
+  | n + 1 => (objMem_hpow n).trans (objMem_frac.1.trans sep_elim_left)
+
+/-! ### Opening the heap -/
+
 /-- Open the heap at a live object. -/
-theorem heap_open {p : Addr} {k : Kind} :
-    ⊢ heapInv -∗ tyIs p k -∗ objBody p k ∗ (objBody p k -∗ heapInv) := by
-  unfold heapInv tyIs
+theorem heap_open {LS : List Addr} {p : Addr} {k : Kind} :
+    ⊢ heapL LS -∗ tyIs p k -∗ objBody p k ∗ (objBody p k -∗ heapL LS) := by
+  unfold heapL heapEnt tyIs
   iintro ⟨%M, Hauth, Hm⟩ #Ht
   ihave %hp := ghost_map_lookup $$ Hauth Ht
-  icases (BigSepM.bigSepM_lookup_acc hp).1 $$ Hm with ⟨⟨#Hro, Hb⟩, Hcl⟩
+  icases (BigSepM.bigSepM_lookup_acc hp).1 $$ Hm with ⟨⟨#Hro, Hmem, Hb⟩, Hcl⟩
   iframe Hb
   iintro Hb
   iexists M; iframe Hauth
   iapply Hcl; iframe; iexact Hro
 
+omit G HG in
+theorem count_cons_ne {LS : List Addr} {p q : Addr} (h : q ≠ p) : (p :: LS).count q = LS.count q := by
+  simp [Ne.symm h]
+
+/-- Borrow half of what is left of the memory of the live object `p`. -/
+theorem heap_borrow {LS : List Addr} {p : Addr} {k : Kind} :
+    ⊢ heapL LS -∗ tyIs p k -∗ heapL (p :: LS) ∗ objMem p (hpow (LS.count p + 1)) k := by
+  unfold heapL heapEnt tyIs
+  iintro ⟨%M, Hauth, Hm⟩ #Ht
+  ihave %hp := ghost_map_lookup $$ Hauth Ht
+  icases BigSepM.bigSepM_lookup_acc_impl hp $$ Hm with ⟨⟨#Hro, Hmem, Hb⟩, Hcl⟩
+  icases objMem_frac.1 $$ Hmem with ⟨H1, H2⟩
+  simp only [hpow]
+  iframe H2
+  iexists M; iframe Hauth
+  iapply Hcl $$ [] [Hro H1 Hb]
+  · imodintro; iintro %q %v %_ %hne Hq
+    rw [count_cons_ne hne]; iexact Hq
+  · simp only [List.count_cons_self, hpow]; iframe; iexact Hro
+
+/-- Return a loan of the memory of the live object `p`. -/
+theorem heap_return {LS : List Addr} {p : Addr} {k : Kind} :
+    ⊢ heapL (p :: LS) -∗ tyIs p k -∗ objMem p (hpow (LS.count p + 1)) k -∗ heapL LS := by
+  unfold heapL heapEnt tyIs
+  iintro ⟨%M, Hauth, Hm⟩ #Ht H2
+  ihave %hp := ghost_map_lookup $$ Hauth Ht
+  icases BigSepM.bigSepM_lookup_acc_impl hp $$ Hm with ⟨⟨#Hro, H1, Hb⟩, Hcl⟩
+  simp only [List.count_cons_self, hpow]
+  iexists M; iframe Hauth
+  iapply Hcl $$ [] [Hro H1 H2 Hb]
+  · imodintro; iintro %q %v %_ %hne Hq
+    rw [count_cons_ne hne]; iexact Hq
+  · iframe Hro Hb
+    iapply objMem_frac.2; iframe
+
+/-- Borrow a live string, for reading it alongside other borrows. -/
+theorem heap_borrow_str {LS : List Addr} {p : Addr} {cs : List Byte} :
+    ⊢ heapL LS -∗ objAt p (.str cs) -∗ ∃ dq, heapL (p :: LS) ∗ ptsN p dq rwPerm 4 0 ∗
+      ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) ∗ bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) ∗
+      (ptsN p dq rwPerm 4 0 -∗ ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) -∗
+        bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) -∗ heapL (p :: LS) -∗ heapL LS) := by
+  iintro HH Ho
+  unfold objAt
+  icases Ho with ⟨-, #Hty, -⟩
+  icases heap_borrow $$ HH Hty with ⟨HH, Hm⟩
+  simp only [objMem]
+  icases Hm with ⟨H0, H1, H2⟩
+  iexists .own (hpow (LS.count p + 1))
+  iframe HH H0 H1 H2
+  iintro H0 H1 H2 HH
+  iapply heap_return $$ HH Hty
+  simp only [objMem]; iframe
+
 /-- Owning the cells at `p` shows no object lives at `p`. -/
-theorem heap_fresh {M : MemF Kind} {p : Addr} {pm : Perm} {n : Nat} {w : BitVec (8 * (n + 1))} :
-    ⊢ ([∗map] q ↦ k ∈ M, objRo q k ∗ objBody q k) -∗ ptsN p (.own 1) pm (n + 1) w -∗
-      ⌜get? M p = none⌝ ∗ ([∗map] q ↦ k ∈ M, objRo q k ∗ objBody q k) ∗ ptsN p (.own 1) pm (n + 1) w := by
+theorem heap_fresh {LS : List Addr} {M : MemF Kind} {p : Addr} {pm : Perm} {n : Nat}
+    {w : BitVec (8 * (n + 1))} :
+    ⊢ ([∗map] q ↦ k ∈ M, heapEnt LS q k) -∗ ptsN p (.own 1) pm (n + 1) w -∗
+      ⌜get? M p = none⌝ ∗ ([∗map] q ↦ k ∈ M, heapEnt LS q k) ∗ ptsN p (.own 1) pm (n + 1) w := by
   iintro Hm Hc
   cases hp : get? M p with
   | none => iframe; ipureintro; rfl
   | some k =>
-    icases (BigSepM.bigSepM_lookup_acc hp).1 $$ Hm with ⟨⟨Hro, -⟩, -⟩
-    unfold objRo; icases Hro with ⟨Hty, -⟩
+    unfold heapEnt
+    icases (BigSepM.bigSepM_lookup_acc hp).1 $$ Hm with ⟨⟨Hro, Hmem, -⟩, -⟩
     simp only [ptsN, ptsC]
-    icases Hty with ⟨H0, -⟩
     icases Hc with ⟨Hc, -⟩
-    ihave %hne := ghost_map_elem_ne $$ Hc H0
-    exact absurd rfl hne
+    cases k <;> simp only [objRo, objMem, ptsN, ptsC]
+    · icases Hmem with ⟨⟨H0, -⟩, -⟩
+      ihave %hne := ghost_map_elem_ne $$ Hc H0
+      exact absurd rfl hne
+    · icases Hmem with ⟨H0, -⟩
+      ihave %hne := ghost_map_elem_ne $$ Hc H0
+      exact absurd rfl hne
+    all_goals
+      icases Hro with ⟨⟨H0, -⟩, -⟩
+      ihave %hne := ghost_map_elem_ne $$ Hc H0
+      exact absurd rfl hne
 
-/-- Allocate an object: its type word becomes read-only. -/
-theorem heap_alloc {p : Addr} {k : Kind} (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) :
-    ⊢ heapInv -∗ ptsN p (.own 1) rwPerm 4 k.code -∗ objRest p k -∗ objBody p k ==∗
-      heapInv ∗ objAt p k := by
-  unfold heapInv
-  iintro ⟨%M, Hauth, Hm⟩ Ht #Hr Hb
+omit HG in
+/-- A fresh object's fields: a function's or native's become read-only. -/
+theorem objRest_init {p : Addr} {k : Kind} :
+    ⊢ ptsN p (.own 1) rwPerm 4 k.code -∗ objRest p k ==∗ objRo p k ∗ objMem p 1 k := by
+  iintro Ht Hr
+  cases k with
+  | str cs =>
+    simp only [objRo, objMem, objRest, Kind.code]
+    icases Hr with ⟨%hl, H1, H2⟩
+    imodintro; isplitr; · ipureintro; exact hl
+    iframe
+  | arr =>
+    simp only [objRo, objMem, Kind.code]; imodintro
+    isplitl []; · iempintro
+    iexact Ht
+  | fn fi =>
+    simp only [objRo, objMem]
+    imod ptsN_persist 4 p (.own 1) _ $$ Ht with #Ht
+    imodintro; iframe; iexact Ht
+  | nat =>
+    simp only [objRo, objMem]
+    imod ptsN_persist 4 p (.own 1) _ $$ Ht with #Ht
+    imodintro; iframe; iexact Ht
+
+/-- Allocate an object from its type word, the rest of its fields (`objRest`) and its mutable
+part.  A function's or native's fields become read-only. -/
+theorem heap_alloc {LS : List Addr} {p : Addr} {k : Kind}
+    (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) :
+    ⊢ heapL LS -∗ ptsN p (.own 1) rwPerm 4 k.code -∗ objRest p k -∗ objBody p k ==∗
+      heapL LS ∗ objAt p k := by
+  unfold heapL
+  iintro ⟨%M, Hauth, Hm⟩ Ht Hr Hb
   icases heap_fresh (n := 3) $$ Hm Ht with ⟨%hf, Hm, Ht⟩
-  imod ptsN_persist 4 p (.own 1) _ $$ Ht with #Ht
   imod ghost_map_insert_persist p k hf $$ Hauth with ⟨Hauth, #Hty⟩
+  imod objRest_init $$ Ht Hr with ⟨#Hro, Hmem⟩
   imodintro
-  isplitl [Hauth Hm Hb]
+  isplitl [Hauth Hm Hb Hmem]
   · iexists _; iframe Hauth
     iapply (BigSepM.bigSepM_insert hf).2
-    iframe Hm Hb
-    unfold objRo; isplitl []; · iexact Ht
-    iexact Hr
-  · unfold objAt tyIs objRo
+    iframe Hm
+    unfold heapEnt; iframe Hro Hb
+    iapply objMem_hpow; iexact Hmem
+  · unfold objAt tyIs
     isplitl []; · ipureintro; exact hp
-    isplitl []; · iexact Hty
-    isplitl []; · iexact Ht
-    iexact Hr
+    iframe Hty Hro
+
+/-- The readable memory of an object, with fraction `dq`: its type word, and a string's length
+and bytes. -/
+def objView (p : Addr) (dq : DFrac) : Kind → IP
+  | .str cs => iprop(ptsN p dq rwPerm 4 0 ∗
+      ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
+      bytesQ (p + 8#64) dq rwPerm (cs ++ [0]))
+  | k => iprop(ptsN p dq rwPerm 4 k.code)
+
+/-- View a live object: borrow its memory if it is collectible. -/
+theorem heap_view {LS : List Addr} {p : Addr} {k : Kind} :
+    ⊢ heapL LS -∗ objAt p k -∗ ∃ dq, objView p dq k ∗ (objView p dq k -∗ heapL LS) := by
+  iintro HH #Ho
+  unfold objAt
+  icases Ho with ⟨-, #Ht, #Hro⟩
+  cases k with
+  | str cs =>
+    icases heap_borrow $$ HH Ht with ⟨HH, Hm⟩
+    iexists .own (hpow (LS.count p + 1))
+    simp only [objView, objMem]
+    try simp only [Kind.code]
+    iframe Hm
+    iintro Hm
+    iapply heap_return $$ HH Ht [Hm]
+    simp only [objMem]; iexact Hm
+  | arr =>
+    icases heap_borrow $$ HH Ht with ⟨HH, Hm⟩
+    iexists .own (hpow (LS.count p + 1))
+    simp only [objView, objMem]
+    try simp only [Kind.code]
+    iframe Hm
+    iintro Hm
+    iapply heap_return $$ HH Ht [Hm]
+    simp only [objMem]; iexact Hm
+  | fn fi =>
+    simp only [objRo]
+    icases Hro with ⟨#Hw, -⟩
+    iexists .discard; simp only [objView]; isplitl []; · iexact Hw
+    iintro -; iexact HH
+  | nat =>
+    simp only [objRo]
+    icases Hro with ⟨#Hw, -⟩
+    iexists .discard; simp only [objView]; isplitl []; · iexact Hw
+    iintro -; iexact HH
+
+/-- The type word of a view. -/
+theorem objView_ty {p : Addr} {dq : DFrac} {k : Kind} :
+    objView p dq k ⊢ ptsN p dq rwPerm 4 k.code ∗ (ptsN p dq rwPerm 4 k.code -∗ objView p dq k) := by
+  cases k with
+  | str cs =>
+    simp only [objView, Kind.code]
+    iintro ⟨H0, H1, H2⟩
+    iframe H0
+    iintro H0; iframe
+  | _ => simp only [objView]; iintro H; iframe H; iintro H; iexact H
+
+/-- Read access to the type word of a live object. -/
+theorem heap_ty {LS : List Addr} {p : Addr} {k : Kind} :
+    ⊢ heapL LS -∗ objAt p k -∗ ∃ dq, ptsN p dq rwPerm 4 k.code ∗ (ptsN p dq rwPerm 4 k.code -∗ heapL LS) := by
+  iintro HH #Ho
+  icases heap_view $$ HH Ho with ⟨%dq, Hv, Hcl⟩
+  icases objView_ty $$ Hv with ⟨Ht, Hv⟩
+  iexists dq; iframe Ht
+  iintro Ht
+  iapply Hcl; iapply Hv $$ Ht
+
+/-- Read access to a live string. -/
+theorem heap_str {LS : List Addr} {p : Addr} {cs : List Byte} :
+    ⊢ heapL LS -∗ objAt p (.str cs) -∗ ∃ dq, ptsN p dq rwPerm 4 0 ∗
+      ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) ∗ bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) ∗
+      (ptsN p dq rwPerm 4 0 -∗ ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) -∗
+        bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) -∗ heapL LS) := by
+  iintro HH #Ho
+  icases heap_view $$ HH Ho with ⟨%dq, Hv, Hcl⟩
+  simp only [objView]
+  icases Hv with ⟨H0, H1, H2⟩
+  iexists dq; iframe H0; iframe H1; iframe H2
+  iintro H0 H1 H2
+  iapply Hcl; iframe
+
+theorem objAt_str_len {p : Addr} {cs : List Byte} : objAt p (.str cs) ⊢ ⌜cs.length ≤ maxStrLen⌝ := by
+  unfold objAt objRo; iintro ⟨-, -, %h⟩; ipureintro; exact h
+
+theorem objAt_pure {p : Addr} {k : Kind} :
+    objAt p k ⊢ ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ := by
+  unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h
 
 /-! ## The runtime's context and world -/
 
@@ -333,6 +622,72 @@ the allocator, the heap and `printf`'s and `strtod`'s scratch buffers. -/
 def rtWorld : IP := iprop(∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ heapInv ∗
   bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld)
 
+/-- The runtime's world with the loans `LS` outstanding: allocation is still possible. -/
+def rtWorldL (LS : List Addr) : IP := iprop(∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗
+  heapL LS ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld)
+
+/-- View a live object in the runtime's world. -/
+theorem rtWorld_view {p : Addr} {k : Kind} :
+    ⊢ rtWorld -∗ objAt p k -∗ ∃ dq, objView p dq k ∗ (objView p dq k -∗ rtWorld) := by
+  iintro HW #Ho
+  unfold rtWorld
+  icases HW with ⟨%os, Hos, HS, He, HA, HH, HR⟩
+  icases heap_view $$ HH Ho with ⟨%dq, Hv, Hcl⟩
+  iexists dq; iframe Hv
+  iintro Hv
+  iexists os; iframe
+  iapply Hcl $$ Hv
+
+/-- Read access to the type word of a live object in the runtime's world. -/
+theorem rtWorld_ty {p : Addr} {k : Kind} :
+    ⊢ rtWorld -∗ objAt p k -∗ ∃ dq, ptsN p dq rwPerm 4 k.code ∗ (ptsN p dq rwPerm 4 k.code -∗ rtWorld) := by
+  iintro HW #Ho
+  icases rtWorld_view $$ HW Ho with ⟨%dq, Hv, Hcl⟩
+  icases objView_ty $$ Hv with ⟨Ht, Hv⟩
+  iexists dq; iframe Ht
+  iintro Ht
+  iapply Hcl; iapply Hv $$ Ht
+
+/-- Read access to a live string in the runtime's world. -/
+theorem rtWorld_str {p : Addr} {cs : List Byte} :
+    ⊢ rtWorld -∗ objAt p (.str cs) -∗ ∃ dq, ptsN p dq rwPerm 4 0 ∗
+      ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) ∗ bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) ∗
+      (ptsN p dq rwPerm 4 0 -∗ ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) -∗
+        bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) -∗ rtWorld) := by
+  iintro HW #Ho
+  icases rtWorld_view $$ HW Ho with ⟨%dq, Hv, Hcl⟩
+  simp only [objView]
+  icases Hv with ⟨H0, H1, H2⟩
+  iexists dq; iframe H0; iframe H1; iframe H2
+  iintro H0 H1 H2
+  iapply Hcl; iframe
+
+/-- The heap in the runtime's world. -/
+theorem rtWorld_heap : rtWorld ⊢ heapInv ∗ (heapInv -∗ rtWorld) := by
+  unfold rtWorld
+  iintro ⟨%os, Hos, HS, He, HA, HH, HR⟩
+  iframe HH
+  iintro HH; iexists os; iframe
+
+/-- Borrow a live string out of the runtime's world, keeping the rest of the world usable. -/
+theorem rtWorld_borrow_str {p : Addr} {cs : List Byte} :
+    ⊢ rtWorld -∗ objAt p (.str cs) -∗ ∃ dq, rtWorldL [p] ∗ ptsN p dq rwPerm 4 0 ∗
+      ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) ∗ bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) ∗
+      (ptsN p dq rwPerm 4 0 -∗ ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) -∗
+        bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) -∗ rtWorldL [p] -∗ rtWorld) := by
+  iintro HW #Ho
+  unfold rtWorld
+  icases HW with ⟨%os, Hos, HS, He, HA, HH, HR⟩
+  icases heap_borrow_str (LS := []) $$ HH Ho with ⟨%dq, HH, H0, H1, H2, Hret⟩
+  iexists dq; iframe H0 H1 H2
+  isplitl [Hos HS He HA HH HR]
+  · unfold rtWorldL; iexists os; iframe
+  iintro H0 H1 H2 HW
+  unfold rtWorldL
+  icases HW with ⟨%os', Hos, HS, He, HA, HH, HR⟩
+  ihave HH := Hret $$ H0 H1 H2 HH
+  iexists os'; iframe
+
 /-- `free(p)` in the runtime's world. -/
 theorem free_rt {x f : Nat → BitVec 64} {Φ : Byte → IP} (hx0 : x 0 = 0) :
     ⊢ textCode -∗ rtWorld -∗ freeable (x 10) -∗
@@ -373,6 +728,13 @@ abbrev strK (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (bs : List Byte) 
     slots (x 2 - 1392) 174 -∗ rtWorld -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
 
+/-- The continuation of `str_new` with the loans `LS` outstanding. -/
+abbrev strKL (LS : List Addr) (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (bs : List Byte)
+    (Φ : Byte → IP) : IP :=
+  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ objAt (x' 10) (.str bs) -∗ bytesQ (x 10) dq ps bs -∗
+    slots (x 2 - 1392) 174 -∗ rtWorldL LS -∗
+    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
+
 omit HG in
 /-- A fresh zeroed string block: type, length, characters and NUL. -/
 theorem str_blk {p : Addr} {L : Nat} :
@@ -397,13 +759,14 @@ theorem str_blk {p : Addr} {L : Nat} :
     rw [show p + 4#64 + 4#64 = p + 8#64 by bv_omega]
 
 set_option maxHeartbeats 4000000 in
-/-- `str_new(s, len)` (`40008248`): a new string object holding the `len` bytes at `s`. -/
-theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm} {dq : DFrac} {bs : List Byte}
+/-- `str_new(s, len)` (`40008248`), with the loans `LS` outstanding. -/
+theorem str_new_specL {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm} {dq : DFrac}
+    {bs : List Byte}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1392 ≤ (x 2).toNat)
     (hps : ps.r = true) (hlen : bs.length = (x 11).toNat) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 1392) 174 -∗ rtWorld -∗ bytesQ (x 10) dq ps bs -∗
-      strK x f dq ps bs Φ -∗ WP (AExpr.run ⟨&str_new#64, x, f⟩) {{ Φ }} := by
-  unfold rtCtx rtWorld
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 1392) 174 -∗ rtWorldL LS -∗ bytesQ (x 10) dq ps bs -∗
+      strKL LS x f dq ps bs Φ -∗ WP (AExpr.run ⟨&str_new#64, x, f⟩) {{ Φ }} := by
+  unfold rtCtx rtWorldL
   iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ Hb K
   ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 1392) (b := x 2 - 32) 170 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -500,7 +863,6 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
         by_cases a4 : j = 1 <;> simp [*] at hj' ⊢ <;> omega
     have hz10 : z 10 = x' 10 := by subst hz; sl_simp
     have hz2 : z 2 = x 2 := by subst hz; sl_simp; rw [h2]; bv_omega
-    -- persistent string parts
     ihave Hb := (show bytesQ (x' 18) dq ps bs ⊢ bytesQ (x 10) dq ps bs from h18 ▸ .rfl) $$ Hb
     ihave Hn := (show ptsN (x' 10 + x' 9 + 8#64) (.own 1) rwPerm 1 0#8 ⊢
         bytesQ (x' 10 + 8#64 + BitVec.ofNat 64 bs.length) (.own 1) rwPerm [0] from by
@@ -508,8 +870,6 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
         simp; bv_omega]; exact .rfl) $$ Hn
     ihave Hm := (bytesQ_append bs [0] _).2 $$ [Hm Hn]
     · iframe
-    imod bytesQ_persist _ _ _ $$ Hm with #Hm
-    imod ptsN_persist 4 _ _ _ $$ Hl with #Hl
     iapply wp_ptsN_user (n := 3) $$ Ht
     iintro %hu Ht
     have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38 := by
@@ -517,11 +877,11 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
       simpa [UserAddr, Sys.userTop] using hu.1
     ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢
       ptsN (x' 10) (.own 1) rwPerm 4 (Kind.str bs).code from .rfl) $$ Ht
-    imod heap_alloc (k := .str bs) hp $$ HH Ht [] [] with ⟨HH, #Ho⟩
+    imod heap_alloc (k := .str bs) hp $$ HH Ht [Hl Hm] [] with ⟨HH, #Ho⟩
     · simp only [objRest]
       isplitr
       · ipureintro; simp only [maxStrLen]; bv_omega
-      isplitl []
+      isplitl [Hl]
       · rw [h9, show BitVec.extractLsb' 0 32 (x 11) = BitVec.ofNat 32 bs.length by
           rw [hlen]; apply BitVec.eq_of_toNat_eq; simp]
         iexact Hl
@@ -540,7 +900,20 @@ theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm}
       iapply slots_succ.2; isplitl [H2]; · iexists _; iexact H2
       iapply slots_succ.2; isplitl [H3]; · iexists _; iexact H3
       simp only [slots]; iempintro
-    · unfold rtWorld; iexists os; iframe
+    · unfold rtWorldL; iexists os; iframe
+
+/-- `str_new(s, len)` (`40008248`): a new string object holding the `len` bytes at `s`. -/
+theorem str_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm} {dq : DFrac} {bs : List Byte}
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1392 ≤ (x 2).toNat)
+    (hps : ps.r = true) (hlen : bs.length = (x 11).toNat) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 1392) 174 -∗ rtWorld -∗ bytesQ (x 10) dq ps bs -∗
+      strK x f dq ps bs Φ -∗ WP (AExpr.run ⟨&str_new#64, x, f⟩) {{ Φ }} := by
+  iintro #HC #HΦ Hs HW Hb K
+  iapply str_new_specL (LS := []) hx0 hgp hsp hsl hps hlen $$ HC HΦ Hs [HW] Hb
+  · iapply (show rtWorld ⊢ rtWorldL [] from .rfl) $$ HW
+  iintro %x' %hc Ho Hb Hs HW
+  iapply K $$ %x' %hc Ho Hb Hs [HW]
+  iapply (show rtWorldL [] ⊢ rtWorld from .rfl) $$ HW
 
 
 /-- The continuation of `str_value`. -/
@@ -654,7 +1027,6 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
         by_cases a4 : j = 1 <;> simp [*] at hj' ⊢ <;> omega
     have hz10 : z 10 = objTag ||| x' 10 := by subst hz; sl_simp; simp only [objTag]; bv_decide
     have hz2 : z 2 = x 2 := by subst hz; sl_simp; rw [h2]; bv_omega
-    -- persistent string parts
     ihave Hb := (show bytesQ (x' 18) dq ps bs ⊢ bytesQ (x 10) dq ps bs from h18 ▸ .rfl) $$ Hb
     ihave Hn := (show ptsN (x' 10 + x' 9 + 8#64) (.own 1) rwPerm 1 0#8 ⊢
         bytesQ (x' 10 + 8#64 + BitVec.ofNat 64 bs.length) (.own 1) rwPerm [0] from by
@@ -662,8 +1034,6 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
         simp; bv_omega]; exact .rfl) $$ Hn
     ihave Hm := (bytesQ_append bs [0] _).2 $$ [Hm Hn]
     · iframe
-    imod bytesQ_persist _ _ _ $$ Hm with #Hm
-    imod ptsN_persist 4 _ _ _ $$ Hl with #Hl
     iapply wp_ptsN_user (n := 3) $$ Ht
     iintro %hu Ht
     have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38 := by
@@ -671,11 +1041,11 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
       simpa [UserAddr, Sys.userTop] using hu.1
     ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢
       ptsN (x' 10) (.own 1) rwPerm 4 (Kind.str bs).code from .rfl) $$ Ht
-    imod heap_alloc (k := .str bs) hp $$ HH Ht [] [] with ⟨HH, #Ho⟩
+    imod heap_alloc (k := .str bs) hp $$ HH Ht [Hl Hm] [] with ⟨HH, #Ho⟩
     · simp only [objRest]
       isplitr
       · ipureintro; simp only [maxStrLen]; bv_omega
-      isplitl []
+      isplitl [Hl]
       · rw [h9, show BitVec.extractLsb' 0 32 (x 11) = BitVec.ofNat 32 bs.length by
           rw [hlen]; apply BitVec.eq_of_toNat_eq; simp]
         iexact Hl

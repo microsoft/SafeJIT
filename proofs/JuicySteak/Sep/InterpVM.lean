@@ -71,7 +71,7 @@ theorem vc_nat {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%fp, %hfp, #HF⟩ := (show objAt p .nat ⊢ ∃ fp : Addr, ⌜fp ∈ nativeFns⌝ ∗
       ptsN (p + 16#64) .discard rwPerm 8 fp by
-    unfold objAt objRo objRest; iintro ⟨-, -, -, -, H⟩; iexact H) $$ Ho
+    unfold objAt; simp only [objRo, objRest]; iintro ⟨-, -, -, -, H⟩; iexact H) $$ Ho
   ihave %hpa := (show objAt p .nat ⊢ ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ by
     unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ho
   sl_step Hc with HF
@@ -143,9 +143,6 @@ theorem vc_tyerr' {y g : Nat → BitVec 64} {v : BitVec 64} (hsp : (x 2).toNat %
   iapply T $$ HC HΦ Hv Hu S128 S120 S104 S96 Hs HW
 end vm
 
-theorem objAt_ty {q : Addr} {k : Kind} : objAt q k ⊢ ptsN q .discard rwPerm 4 k.code := by
-  unfold objAt objRo; iintro ⟨-, -, H, -⟩; iexact H
-
 set_option hygiene false in
 /-- `Clobbers x w (2 :: 9 :: 23 :: callerSaved)` for the `updX` chain `hw` over `x`. -/
 local macro "vclob" : tactic => `(tactic| (
@@ -191,7 +188,7 @@ theorem vm_call_spec : ⊢ □ JH -∗ VC := by
   icases Hv' with (%hn | %hs | ⟨%k, %-, #Ho⟩)
   · exfalso; unfold IsNum at hn; revert ht hn; bv_decide
   · exfalso; unfold IsSpecial at hs; obtain ⟨h1, -⟩ := hs; revert ht h1; bv_decide
-  ihave #HT := objAt_ty $$ Ho
+  ihave ⟨%dqT, HT, HretT⟩ := rtWorld_ty $$ HW Ho
   sl_step Hc
   sl_step Hc
   ihave %hpa := (show objAt (x 10 &&& ptrMask) k ⊢
@@ -201,6 +198,7 @@ theorem vm_call_spec : ⊢ □ JH -∗ VC := by
   sl_step Hc with HT
   try any_goals (unfold ptrMask; bv_decide)
   try any_goals omega
+  ihave HW := HretT $$ HT
   have hp : x 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by unfold ptrMask; bv_decide
   sl_step Hc
   sl_step Hc

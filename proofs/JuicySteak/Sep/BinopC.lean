@@ -104,11 +104,16 @@ macro "bo_mcmp" : tactic => `(tactic| (
   have hz2 : z 2 = x 2 - 80 := by subst hz; sl_simp; exact hy2
   have hzA : Clobbers x z (18 :: 1 :: 2 :: 8 :: 9 :: callerSaved) := by
     subst hz; eclobu (hyA.mono fun j hj => List.mem_cons_of_mem _ hj)
-  iapply memcmp_spec z _ .discard .discard rwPerm rwPerm rfl rfl (csA ++ [0]) (csB ++ [0])
-    (by simp; omega) (by simp; omega) hz0 Φ $$ Hc [] [] [HU H1 HS1 HS2 HS3 HS4 H7 H8 H9 Hl HW HJ K]
+  iapply memcmp_spec z _ dqa dqb rwPerm rwPerm rfl rfl (csA ++ [0]) (csB ++ [0])
+    (by simp; omega) (by simp; omega) hz0 Φ $$ Hc [Hba] [Hbb]
+    [HU H1 HS1 HS2 HS3 HS4 H7 H8 H9 Hl HJ K HH HWc HretA HretB Hta Hla Htb Hlb]
   · rw [hz10]; iexact Hba
   · rw [hz11]; iexact Hbb
-  iintro - - %x' %hc
+  iintro Hba Hbb %x' %hc
+  rw [hz10] at *; rw [hz11] at *
+  ihave HH := HretB $$ Htb Hlb Hbb HH
+  ihave HH := HretA $$ Hta Hla Hba HH
+  ihave HW := HWc $$ HH
   sl_ret hz
   have hxA : Clobbers x x' (18 :: 1 :: 2 :: 8 :: 9 :: callerSaved) := hzA.trans (hc.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
@@ -196,15 +201,16 @@ theorem bo_cmp {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   icases Ha' with (%hn | %hs | ⟨%k, %ht, #Ho⟩)
   · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
   · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
-  unfold objAt objRo
-  icases Ho with ⟨%hp, -, #Ht, #Hr⟩
+  ihave %hp := objAt_pure $$ Ho
+  ihave ⟨%dq, Ht, HretA⟩ := boM_ty $$ Hm Ho
   iterate 3 sl_step Hc
   rw [hm, h11]; sl_step Hc with Ht
+  ihave Hm := HretA $$ Ht
   sl_step Hc
   cases k with
   | str csA =>
-    simp only [Kind.code, objRest]
-    icases Hr with ⟨%hla, #Hla, #Hba⟩
+    simp only [Kind.code]
+    ihave %hla := objAt_str_len $$ Ho
     sl_cases hb2 <;> try (exfalso; revert hb2; simp; done)
     sl_step Hc
     sl_step Hc
@@ -215,17 +221,21 @@ theorem bo_cmp {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     icases Hb' with (%hn | %hs | ⟨%k', %ht', #Ho'⟩)
     · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
     · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
-    try unfold objAt objRo
-    icases Ho' with ⟨%hp', -, #Ht', #Hr'⟩
+    ihave %hp' := objAt_pure $$ Ho'
+    ihave ⟨%dq', Ht', HretB⟩ := boM_ty $$ Hm Ho'
     sl_step Hc
     rw [hm, h9]; sl_step Hc with Ht'
+    ihave Hm := HretB $$ Ht'
     sl_step Hc
     cases k' with
     | str csB =>
-      try simp only [Kind.code, objRest]
-      icases Hr' with ⟨%hlb, #Hlb, #Hbb⟩
+      try simp only [Kind.code]
+      ihave %hlb := objAt_str_len $$ Ho'
       sl_cases hb4 <;> try (exfalso; revert hb4; simp; done)
       icases Hm with ⟨⟨HU, H1, ⟨HS1, HS2, HS3, ⟨%w4, HS4⟩⟩, H7, H8, H9⟩, Hl, HW, HJ, K⟩
+      ihave ⟨HH, HWc⟩ := rtWorld_heap $$ HW
+      ihave ⟨%dqa, HH, Hta, Hla, Hba, HretA⟩ := heap_borrow_str (LS := []) $$ HH Ho
+      ihave ⟨%dqb, HH, Htb, Hlb, Hbb, HretB⟩ := heap_borrow_str $$ HH Ho'
       sl_step Hc with Hlb
       sl_step Hc
       sl_step Hc with Hla

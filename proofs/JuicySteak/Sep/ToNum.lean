@@ -26,14 +26,25 @@ omit G HG in
 theorem cstr_split (L : List Byte) (i : Nat) (hz : 0 ∈ L.drop i) :
     ∃ u rest, 0 ∉ u ∧ L.drop i = u ++ 0 :: rest := cstr_split' _ hz
 
-/-- The C string at `a + i` inside the persistent bytes `L` at `a`. -/
-theorem bytesQ_cstr {a : Addr} {p : Perm} {L u rest : List Byte} {i : Nat} (hi : i ≤ L.length)
+/-- The C string at `a + i` inside the bytes `L` at `a`. -/
+theorem bytesQ_cstr {a : Addr} {dq : DFrac} {p : Perm} {L u rest : List Byte} {i : Nat} (hi : i ≤ L.length)
     (h : L.drop i = u ++ 0 :: rest) :
-    bytesQ a .discard p L ⊢ bytesQ (a + BitVec.ofNat 64 i) .discard p (u ++ [0]) := by
-  refine (bytesQ_split L i a).1.trans (sep_elim_right.trans ?_)
-  rw [Nat.min_eq_left hi, h]
-  refine (bytesQ_split _ (u.length + 1) _).1.trans (sep_elim_left.trans ?_)
-  rw [show (u ++ 0 :: rest).take (u.length + 1) = u ++ [0] by simp [List.take_append, List.take_of_length_le]]
+    bytesQ a dq p L ⊢ bytesQ (a + BitVec.ofNat 64 i) dq p (u ++ [0]) ∗
+      (bytesQ (a + BitVec.ofNat 64 i) dq p (u ++ [0]) -∗ bytesQ a dq p L) := by
+  have e1 := bytesQ_split (dq := dq) (p := p) L i a
+  rw [Nat.min_eq_left hi, h] at e1
+  have e2 := bytesQ_split (dq := dq) (p := p) (u ++ 0 :: rest) (u.length + 1) (a + BitVec.ofNat 64 i)
+  rw [show (u ++ 0 :: rest).take (u.length + 1) = u ++ [0] by
+    simp [List.take_append, List.take_of_length_le]] at e2
+  iintro H
+  ihave ⟨H1, H2⟩ := e1.1 $$ H
+  ihave ⟨H3, H4⟩ := e2.1 $$ H2
+  iframe H3
+  iintro H3
+  iapply e1.2
+  iframe H1
+  iapply e2.2
+  iframe H3 H4
 
 /-! ## `to_number` (`40008ea0`) -/
 
@@ -51,10 +62,64 @@ abbrev tnF (x : Nat → BitVec 64) : IP :=
   iprop(word8 (x 2 - 48) ∗ word8 (x 2 - 40) ∗ word8 (x 2 - 32) ∗ sv (x 2 - 24) (x 9) ∗
     sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
 
-/-- The state inside `to_number`'s frame. -/
-abbrev tnM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
-  iprop(tnF x ∗ slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tsW nj) ∗ rtWorld ∗ joinSt nj ∗
+/-- The state inside `to_number`'s frame, with the world `W` (by default `rtWorld`). -/
+abbrev tnM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (W : IP := rtWorld) : IP :=
+  iprop(tnF x ∗ slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tsW nj) ∗ W ∗ joinSt nj ∗
     tnK x f nj Φ)
+
+/-- The runtime's world with the heap replaced by `H`. -/
+def tnWorld (H : IP) : IP := iprop(∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ H ∗
+  bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld)
+
+/-- `tnM` while the bytes `B` of a string are borrowed from the heap. -/
+abbrev tnMS (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (B : IP) : IP :=
+  tnM x f nj Φ (tnWorld iprop(B -∗ heapInv))
+
+/-- Return the borrowed bytes. -/
+theorem tnMS_close {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {B : IP} :
+    ⊢ B -∗ tnMS x f nj Φ B -∗ tnM x f nj Φ := by
+  iintro Hb ⟨HF, Hl, HW, HJ, K⟩
+  unfold tnWorld
+  icases HW with ⟨%os, Hos, HS, He, HA, HH, HR⟩
+  ihave HH := HH $$ Hb
+  isplitl [HF]; · iexact HF
+  isplitl [Hl]; · iexact Hl
+  isplitl [Hos HS He HA HH HR]
+  · unfold rtWorld; iexists os; iframe
+  isplitl [HJ]; · iexact HJ
+  iexact K
+
+/-- Borrow a string's bytes from the heap. -/
+theorem tnM_borrow_str {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {q : Addr} {cs : List Byte} :
+    ⊢ tnM x f nj Φ -∗ objAt q (.str cs) -∗ ∃ dq, bytesQ (q + 8#64) dq rwPerm (cs ++ [0]) ∗
+      tnMS x f nj Φ (bytesQ (q + 8#64) dq rwPerm (cs ++ [0])) := by
+  iintro ⟨HF, Hl, HW, HJ, K⟩ #Ho
+  unfold rtWorld
+  icases HW with ⟨%os, Hos, HS, He, HA, HH, HR⟩
+  icases heap_borrow_str (LS := []) $$ HH Ho with ⟨%dq, HH, Ht0, Hln, Hb, Hret⟩
+  iexists dq
+  iframe Hb
+  isplitl [HF]; · iexact HF
+  isplitl [Hl]; · iexact Hl
+  isplitl [Hos HS He HA HH HR Ht0 Hln Hret]
+  · unfold tnWorld; iexists os; iframe Hos HS He HA HR
+    iintro Hb; iapply Hret $$ Ht0 Hln Hb HH
+  isplitl [HJ]; · iexact HJ
+  iexact K
+
+/-- Borrow fewer bytes. -/
+theorem tnMS_mono {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {B B' : IP} :
+    ⊢ (B' -∗ B) -∗ tnMS x f nj Φ B -∗ tnMS x f nj Φ B' := by
+  iintro Hw ⟨HF, Hl, HW, HJ, K⟩
+  unfold tnWorld
+  icases HW with ⟨%os, Hos, HS, He, HA, HH, HR⟩
+  isplitl [HF]; · iexact HF
+  isplitl [Hl]; · iexact Hl
+  isplitl [Hos HS He HA HH HR Hw]
+  · unfold tnWorld; iexists os; iframe Hos HS He HA HR
+    iintro Hb; iapply HH; iapply Hw $$ Hb
+  isplitl [HJ]; · iexact HJ
+  iexact K
 
 /-- Registers inside `to_number`'s frame. -/
 def TN (x y : Nat → BitVec 64) : Prop :=
@@ -180,8 +245,8 @@ theorem tn_nan {y g : Nat → BitVec 64} (hy : TN x y) (hg : FAgS f g) :
 
 omit hx0 hgp hsp hsl in
 /-- The `end` slot at `sp + 8`. -/
-theorem tnM_end (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) :
-    tnM x f nj Φ ⊢ word8 (x 2 - 40) ∗ (word8 (x 2 - 40) -∗ tnM x f nj Φ) := by
+theorem tnM_end (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) {W : IP} :
+    tnM x f nj Φ W ⊢ word8 (x 2 - 40) ∗ (word8 (x 2 - 40) -∗ tnM x f nj Φ W) := by
   iintro ⟨⟨H0, H1, H2, H3, H4, H5⟩, HR⟩
   isplitl [H1]; · iexact H1
   iintro H1
@@ -196,18 +261,19 @@ theorem tnM_end (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) :
 
 set_option maxHeartbeats 8000000 in
 /-- `40008fbc`: skip trailing whitespace; NaN unless the string ends there. -/
-theorem tn_trail {s : Addr} {u : List Byte} (h0 : 0 ∉ u) :
-    ⊢ textCode -∗ □ numRo -∗ □ bytesQ s .discard rwPerm (u ++ [0]) -∗
+theorem tn_trail {s : Addr} {dq : DFrac} {u : List Byte} (h0 : 0 ∉ u) :
+    ⊢ textCode -∗ □ numRo -∗
       ∀ j y g, ⌜TN x y ∧ FAgS f g ∧ y 15 = s + BitVec.ofNat 64 j ∧ y 12 = 0x100002600#64 ∧
-        y 11 = 32#64 ∧ j ≤ u.length⌝ -∗ tnM x f nj Φ -∗
+        y 11 = 32#64 ∧ j ≤ u.length⌝ -∗ bytesQ s dq rwPerm (u ++ [0]) -∗ tnMS x f nj Φ (bytesQ s dq rwPerm (u ++ [0])) -∗
       WP (AExpr.run ⟨&to_number+0x11c#64, y, g⟩) {{ Φ }} := by
-  iintro #Hc #HN #Hb
+  iintro #Hc #HN
   iloeb as IH
-  iintro %j %y %g %⟨hy, hg, h15, h12, h11, hj⟩ HM
+  iintro %j %y %g %⟨hy, hg, h15, h12, h11, hj⟩ Hb HM
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy2 := hy.2
-  ihave ⟨Ha, -⟩ := bytesQ_read (u ++ [0]) j s (by simp; omega) $$ Hb
+  ihave ⟨Ha, Hbr⟩ := bytesQ_read (u ++ [0]) j s (by simp; omega) $$ Hb
   sl_step Hc with Ha
+  ihave Hb := Hbr $$ Ha
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -218,10 +284,12 @@ theorem tn_trail {s : Addr} {u : List Byte} (h0 : 0 ∉ u) :
     · sl_step Hc
       sl_cases h3
       · sl_regs z hz'
+        ihave HM := tnMS_close $$ Hb HM
         iapply tn_ret hx0 hgp hsp hsl (y := z) ⟨by subst hz'; eclobu hy.1, by subst hz'; sl_simp; exact hy2⟩ hg
           $$ Hc HM
       sl_step Hc
       sl_regs z hz'
+      ihave HM := tnMS_close $$ Hb HM
       iapply tn_nan hx0 hgp hsp hsl (y := z) ⟨by subst hz'; eclobu hy.1, by subst hz'; sl_simp; exact hy2⟩ hg
         $$ Hc HN HM
     ihave ⟨⟨%w, H1⟩, Hcl⟩ := tnM_end x f nj Φ $$ HM
@@ -229,7 +297,7 @@ theorem tn_trail {s : Addr} {u : List Byte} (h0 : 0 ∉ u) :
     ihave HM := Hcl $$ [H1]
     · iexists _; iexact H1
     sl_regs z hz'
-    iapply IH $$ %(j + 1) %z %g [] HM
+    iapply IH $$ %(j + 1) %z %g [] Hb HM
     ipureintro
     refine ⟨⟨by subst hz'; eclobu hy.1, by subst hz'; sl_simp; exact hy2⟩, hg, ?_, ?_, ?_, ?_⟩
     · subst hz'; sl_simp; rw [h15]; bv_omega
@@ -239,26 +307,28 @@ theorem tn_trail {s : Addr} {u : List Byte} (h0 : 0 ∉ u) :
       · omega
       · exfalso; subst h; rw [cstr_getD_len] at hz; revert hz; rw [h12]; decide
   sl_regs z hz'
+  ihave HM := tnMS_close $$ Hb HM
   iapply tn_nan hx0 hgp hsp hsl (y := z) ⟨by subst hz'; eclobu hy.1, by subst hz'; sl_simp; exact hy2⟩ hg
     $$ Hc HN HM
 
 set_option maxHeartbeats 4000000 in
 /-- `40008f9c`: NaN if nothing was parsed, else check the rest is whitespace. -/
-theorem tn_tail {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} {k : Nat} (hy : TN x y) (hg : FAgS f g)
+theorem tn_tail {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} {k : Nat} (hy : TN x y) (hg : FAgS f g) {dq : DFrac}
     (h0 : 0 ∉ u) (hk : k ≤ u.length) (h15 : y 15 = s + BitVec.ofNat 64 k) :
-    ⊢ textCode -∗ □ numRo -∗ □ bytesQ s .discard rwPerm (u ++ [0]) -∗ tnM x f nj Φ -∗
+    ⊢ textCode -∗ □ numRo -∗ bytesQ s dq rwPerm (u ++ [0]) -∗ tnMS x f nj Φ (bytesQ s dq rwPerm (u ++ [0])) -∗
       WP (AExpr.run ⟨&to_number+0xfc#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy2 := hy.2
-  iintro #Hc #HN #Hb HM
+  iintro #Hc #HN Hb HM
   sl_step Hc
   sl_cases he
   · sl_regs z hz'
+    ihave HM := tnMS_close $$ Hb HM
     iapply tn_nan hx0 hgp hsp hsl (y := z) ⟨by subst hz'; eclobu hy.1, by subst hz'; sl_simp; exact hy2⟩ hg
       $$ Hc HN HM
   iterate 5 sl_step Hc
   sl_regs z hz'
-  iapply tn_trail hx0 hgp hsp hsl h0 $$ Hc HN Hb %k %z %g [] HM
+  iapply tn_trail hx0 hgp hsp hsl h0 $$ Hc HN %k %z %g [] Hb HM
   ipureintro
   refine ⟨⟨by subst hz'; eclobu hy.1, by subst hz'; sl_simp; exact hy2⟩, hg, ?_, ?_, ?_, hk⟩
   all_goals subst hz'; sl_simp
@@ -266,24 +336,24 @@ theorem tn_tail {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} {k : Nat} (
 
 set_option maxHeartbeats 8000000 in
 /-- `40009058`: `d = strtod(s, &end)`. -/
-theorem tn_sd {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y) (hg : FAgS f g)
+theorem tn_sd {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y) (hg : FAgS f g) {dq : DFrac}
     (h0 : 0 ∉ u) (h8 : y 8 = s) :
-    ⊢ □ rtCtx pm -∗ □ numRo -∗ □ bytesQ s .discard rwPerm (u ++ [0]) -∗ tnM x f nj Φ -∗
+    ⊢ □ rtCtx pm -∗ □ numRo -∗ bytesQ s dq rwPerm (u ++ [0]) -∗ tnMS x f nj Φ (bytesQ s dq rwPerm (u ++ [0])) -∗
       WP (AExpr.run ⟨&to_number+0x1b8#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy.1 3 (by decide)).trans hgp
   have hy2 := hy.2
   have hW := tsW_ge nj
   have hW' := tsW_le nj
-  iintro #HC #HN #Hb ⟨⟨H0, ⟨%w1, H1⟩, H2, H3, H4, H5⟩, Hl, HW, HJ, K⟩
+  iintro #HC #HN Hb ⟨⟨H0, ⟨%w1, H1⟩, H2, H3, H4, H5⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HR := rtCtx_sdRo $$ HC
   rw [show tsW nj = tsW nj - 14 + 14 by omega]
   ihave ⟨Hl, Hs⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * tnW nj)) (b := x 2 - 160)
     (tsW nj - 14) 14 (by unfold tnW at hsl ⊢; bv_omega)).1 $$ Hl
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, ⟨%ds, %hds, Hdig⟩, Hnum, Hden⟩ := (show rtWorld ⊢
-    iprop(∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, ⟨%ds, %hds, Hdig⟩, Hnum, Hden⟩ := (show tnWorld iprop(bytesQ s dq rwPerm (u ++ [0]) -∗ heapInv) ⊢
+    iprop(∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ (bytesQ s dq rwPerm (u ++ [0]) -∗ heapInv) ∗ bnAt eBn ∗ anyBytes eDig 780 ∗
       (∃ ds : List Byte, ⌜ds.length = 801⌝ ∗ bytesAt sdDig rwPerm ds) ∗ bnAt sdNum ∗ bnAt sdDen)
     from .rfl) $$ HW
   sl_step Hc
@@ -296,17 +366,17 @@ theorem tn_sd {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y)
   have hz10 : z 10 = s := by subst hz; sl_simp; try exact h8
   have hz11 : z 11 = x 2 - 40 := by subst hz; sl_simp; rw [hy2]; bv_omega
   have hzT : TN x z := ⟨by subst hz; eclobu hy.1, hz2⟩
-  iapply strtod_spec (x := z) (f := g) (Φ := Φ) (dq := .discard) (ps := rwPerm) (str := u) hz0 hz3
+  iapply strtod_spec (x := z) (f := g) (Φ := Φ) (dq := dq) (ps := rwPerm) (str := u) hz0 hz3
     (by rw [hz2]; bv_omega) (pm := pm) (ds := ds) rfl hpm hds $$ Hc HR [Hs]
-    [H1 He Hdig Hnum Hden] [H0 H2 H3 H4 H5 Hl Hos HS HA HH Hbn Hd HJ K]
+    [Hb H1 He Hdig Hnum Hden] [H0 H2 H3 H4 H5 Hl Hos HS HA HH Hbn Hd HJ K]
   · iapply slots_mv (by rw [hz2]; bv_omega) $$ Hs
   · unfold sdOutW; rw [hz10, hz11]
-    isplitl []; · iexact Hb
+    isplitl [Hb]; · iexact Hb
     isplitl [H1]
     · iright; isplitr; · ipureintro; bv_omega
       iexists _; iexact H1
     iframe
-  iintro %x' %f' %⟨hc, hf⟩ Hs ⟨%ds', %hds', -, HE, He, Hdig, Hnum, Hden⟩
+  iintro %x' %f' %⟨hc, hf⟩ Hs ⟨%ds', %hds', Hb, HE, He, Hdig, Hnum, Hden⟩
   have hx2 : x' 2 = x 2 - 48 := by rw [hc 2 (by decide)]; exact hz2
   have hx0' : x' 0 = 0 := by rw [hc 0 (by decide)]; exact hz0
   have hx8 : x' 8 = s := by rw [hc 8 (by decide), ← hz10]; subst hz; sl_simp; try rfl
@@ -331,24 +401,25 @@ theorem tn_sd {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y)
     iframe
   isplitl [Hl]; · iexact Hl
   isplitl [Hos HS He HA HH Hbn Hd Hdig Hnum Hden]
-  · unfold rtWorld; iexists os; iframe; unfold sdWorld anyBytes; iframe; ipureintro; exact hds'
+  · unfold tnWorld; iexists os; iframe; unfold sdWorld anyBytes; iframe; ipureintro; exact hds'
   iframe
 
 set_option maxHeartbeats 8000000 in
 /-- `40009028`: reject `isalpha(s[0]) || (s[0] == '-' && isalpha(s[1]))`, else `strtod`. -/
-theorem tn_alpha {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y) (hg : FAgS f g)
+theorem tn_alpha {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y) (hg : FAgS f g) {dq : DFrac}
     (h0 : 0 ∉ u) (h8 : y 8 = s) (h9 : y 9 = ((u ++ [0]).getD 0 0).setWidth 64)
     (hc : (u ++ [0]).getD 0 0 ≠ 0) :
-    ⊢ □ rtCtx pm -∗ □ numRo -∗ □ bytesQ s .discard rwPerm (u ++ [0]) -∗ tnM x f nj Φ -∗
+    ⊢ □ rtCtx pm -∗ □ numRo -∗ bytesQ s dq rwPerm (u ++ [0]) -∗ tnMS x f nj Φ (bytesQ s dq rwPerm (u ++ [0])) -∗
       WP (AExpr.run ⟨&to_number+0x188#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy2 := hy.2
   have hl := cstr_pos hc
-  iintro #HC #HN #Hb HM
+  iintro #HC #HN Hb HM
   ihave #Hc := rtCtx_text $$ HC
   iterate 5 sl_step Hc
   sl_cases ha
   · sl_regs z hz
+    ihave HM := tnMS_close $$ Hb HM
     iapply tn_nan hx0 hgp hsp hsl (y := z) ⟨by subst hz; eclobu hy.1, by subst hz; sl_simp; exact hy2⟩ hg
       $$ Hc HN HM
   sl_step Hc
@@ -357,11 +428,13 @@ theorem tn_alpha {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x
   · sl_regs z hz
     iapply tn_sd hx0 hgp hsp hsl (y := z) ⟨by subst hz; eclobu hy.1, by subst hz; sl_simp; exact hy2⟩ hg h0
       (by subst hz; sl_simp; try exact h8) $$ HC HN Hb HM
-  ihave ⟨Ha, -⟩ := bytesQ_read (u ++ [0]) 1 s (by simp; omega) $$ Hb
+  ihave ⟨Ha, Hbr⟩ := bytesQ_read (u ++ [0]) 1 s (by simp; omega) $$ Hb
   sl_step Hc with Ha
+  ihave Hb := Hbr $$ Ha
   iterate 4 sl_step Hc
   sl_cases hb
   · sl_regs z hz
+    ihave HM := tnMS_close $$ Hb HM
     iapply tn_nan hx0 hgp hsp hsl (y := z) ⟨by subst hz; eclobu hy.1, by subst hz; sl_simp; exact hy2⟩ hg
       $$ Hc HN HM
   sl_regs z hz
@@ -370,15 +443,15 @@ theorem tn_alpha {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x
 
 set_option maxHeartbeats 8000000 in
 /-- `40008f60`: `"Infinity"` and `"-Infinity"`, else `tn_alpha`. -/
-theorem tn_inf {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y) (hg : FAgS f g)
+theorem tn_inf {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y) (hg : FAgS f g) {dq : DFrac}
     (h0 : 0 ∉ u) (h8 : y 8 = s) (h9 : y 9 = ((u ++ [0]).getD 0 0).setWidth 64)
     (hc : (u ++ [0]).getD 0 0 ≠ 0) :
-    ⊢ □ rtCtx pm -∗ □ numRo -∗ □ bytesQ s .discard rwPerm (u ++ [0]) -∗ tnM x f nj Φ -∗
+    ⊢ □ rtCtx pm -∗ □ numRo -∗ bytesQ s dq rwPerm (u ++ [0]) -∗ tnMS x f nj Φ (bytesQ s dq rwPerm (u ++ [0])) -∗
       WP (AExpr.run ⟨&to_number+0xc0#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy.1 3 (by decide)).trans hgp
   have hy2 := hy.2
-  iintro #HC #HN #Hb HM
+  iintro #HC #HN Hb HM
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HI := rtCtx_inf $$ HC
@@ -387,11 +460,13 @@ theorem tn_inf {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y
   sl_regs z hz
   have hzT : TN x z := ⟨by subst hz; eclobu hy.1, by subst hz; sl_simp; exact hy2⟩
   have hz0 : z 0 = 0 := by subst hz; sl_simp; try exact hy0
-  iapply strncmp_spec z g .discard .discard rwPerm pm rfl hpm u infB hz0 Φ $$ Hc [] [] [HM]
+  iapply strncmp_spec z g dq .discard rwPerm pm rfl hpm u infB hz0 Φ $$ Hc [Hb] [] [HM]
   · unfold cstrQ; isplitr; · ipureintro; exact h0
     rw [show z 10 = s by subst hz; sl_simp; try exact h8]; iexact Hb
   · rw [show z 11 = &"Infinity"#64 by subst hz; sl_simp; try rfl]; iexact HI
-  iintro - - %x' %⟨hc1, hr1⟩
+  iintro Hb - %x' %⟨hc1, hr1⟩
+  rw [show z 10 = s by subst hz; sl_simp; try exact h8] at *
+  ihave ⟨-, Hb⟩ := (show cstrQ s dq rwPerm u ⊢ iprop(⌜0 ∉ u⌝ ∗ bytesQ s dq rwPerm (u ++ [0])) from .rfl) $$ Hb
   have hxT : TN x x' := hzT.call hc1 cmp_sub
   have hx8 : x' 8 = s := by rw [hc1 8 (by decide)]; subst hz; sl_simp; try exact h8
   have hx0' : x' 0 = 0 := by rw [hc1 0 (by decide)]; exact hz0
@@ -420,11 +495,13 @@ theorem tn_inf {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y
   sl_regs z' hz'
   have hzT' : TN x z' := ⟨hxT.1.trans (by subst hz'; eclobu (fun _ _ => rfl)), by subst hz'; sl_simp; exact hx2⟩
   have hz0' : z' 0 = 0 := by subst hz'; sl_simp; try exact hx0'
-  iapply strncmp_spec z' g .discard .discard rwPerm pm rfl hpm u (45 :: infB) hz0' Φ $$ Hc [] [] [HM]
+  iapply strncmp_spec z' g dq .discard rwPerm pm rfl hpm u (45 :: infB) hz0' Φ $$ Hc [Hb] [] [HM]
   · unfold cstrQ; isplitr; · ipureintro; exact h0
     rw [show z' 10 = s by subst hz'; sl_simp; try exact hx8]; iexact Hb
   · rw [show z' 11 = &"-Infinity"#64 by subst hz'; sl_simp; try rfl]; iexact HJ
-  iintro - - %x'' %⟨hc2, hr2⟩
+  iintro Hb - %x'' %⟨hc2, hr2⟩
+  rw [show z' 10 = s by subst hz'; sl_simp; try exact hx8] at *
+  ihave ⟨-, Hb⟩ := (show cstrQ s dq rwPerm u ⊢ iprop(⌜0 ∉ u⌝ ∗ bytesQ s dq rwPerm (u ++ [0])) from .rfl) $$ Hb
   have hxT2 : TN x x'' := hzT'.call hc2 cmp_sub
   have hx8' : x'' 8 = s := by rw [hc2 8 (by decide)]; subst hz'; sl_simp; try exact hx8
   have hx9' : x'' 9 = y 9 := by rw [hc2 9 (by decide)]; subst hz'; sl_simp; try exact hx9
@@ -454,33 +531,37 @@ theorem tn_inf {y g : Nat → BitVec 64} {s : Addr} {u : List Byte} (hy : TN x y
     (FAgS.updF hg _) h0 h9l (by subst hv; sl_simp; rw [hx8']; try rfl) $$ Hc HN Hb HM
 
 /-- `40008f60` with `s0` at index `i` of a heap string. -/
-theorem tn_at {y g : Nat → BitVec 64} {p : Addr} {cs : List Byte} {i : Nat} (hy : TN x y) (hg : FAgS f g)
+theorem tn_at {y g : Nat → BitVec 64} {p : Addr} {cs : List Byte} {i : Nat} {dq : DFrac} (hy : TN x y) (hg : FAgS f g)
     (hi : i ≤ cs.length) (h8 : y 8 = p + 8#64 + BitVec.ofNat 64 i)
     (h9 : y 9 = ((cs ++ [0]).getD i 0).setWidth 64) (hc : (cs ++ [0]).getD i 0 ≠ 0) :
-    ⊢ □ rtCtx pm -∗ □ numRo -∗ □ bytesQ (p + 8#64) .discard rwPerm (cs ++ [0]) -∗ tnM x f nj Φ -∗
+    ⊢ □ rtCtx pm -∗ □ numRo -∗ bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) -∗
+      tnMS x f nj Φ (bytesQ (p + 8#64) dq rwPerm (cs ++ [0])) -∗
       WP (AExpr.run ⟨&to_number+0xc0#64, y, g⟩) {{ Φ }} := by
   have hz : 0 ∈ (cs ++ [0]).drop i := by rw [List.drop_append_of_le_length hi]; simp
   obtain ⟨u, rest, h0u, hd⟩ := cstr_split _ i hz
   have hh := cstr_head hd
-  iintro #HC #HN #Hb HM
-  ihave #Hu := bytesQ_cstr (by simp; omega) hd $$ Hb
+  iintro #HC #HN Hb HM
+  ihave ⟨Hu, Hw⟩ := bytesQ_cstr (by simp; omega) hd $$ Hb
+  ihave HM := tnMS_mono $$ Hw HM
   iapply tn_inf hx0 hgp hsp hsl hy hg h0u h8 (h9.trans (by rw [hh])) (hh ▸ hc) $$ HC HN Hu HM
 
 set_option maxHeartbeats 8000000 in
 /-- `40008f50`: skip leading whitespace; an empty string gives `0`. -/
-theorem tn_ws {p : Addr} {cs : List Byte} :
-    ⊢ □ rtCtx pm -∗ □ numRo -∗ □ bytesQ (p + 8#64) .discard rwPerm (cs ++ [0]) -∗
+theorem tn_ws {p : Addr} {cs : List Byte} {dq : DFrac} :
+    ⊢ □ rtCtx pm -∗ □ numRo -∗
       ∀ i y g, ⌜TN x y ∧ FAgS f g ∧ y 8 = p + 8#64 + BitVec.ofNat 64 i ∧ y 14 = 0x100002600#64 ∧
-        y 13 = 32#64 ∧ i ≤ cs.length⌝ -∗ tnM x f nj Φ -∗
+        y 13 = 32#64 ∧ i ≤ cs.length⌝ -∗ bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) -∗
+        tnMS x f nj Φ (bytesQ (p + 8#64) dq rwPerm (cs ++ [0])) -∗
       WP (AExpr.run ⟨&to_number+0xb0#64, y, g⟩) {{ Φ }} := by
-  iintro #HC #HN #Hb
+  iintro #HC #HN
   ihave #Hc := rtCtx_text $$ HC
   iloeb as IH
-  iintro %i %y %g %⟨hy, hg, h8, h14, h13, hi⟩ HM
+  iintro %i %y %g %⟨hy, hg, h8, h14, h13, hi⟩ Hb HM
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hy2 := hy.2
-  ihave ⟨Ha, -⟩ := bytesQ_read (cs ++ [0]) i (p + 8#64) (by simp; omega) $$ Hb
+  ihave ⟨Ha, Hbr⟩ := bytesQ_read (cs ++ [0]) i (p + 8#64) (by simp; omega) $$ Hb
   sl_step Hc with Ha
+  ihave Hb := Hbr $$ Ha
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -491,6 +572,7 @@ theorem tn_ws {p : Addr} {cs : List Byte} :
       sl_step Hc
       sl_cases h0
       · sl_regs z hz'
+        ihave HM := tnMS_close $$ Hb HM
         iapply tn_ret hx0 hgp hsp hsl (y := z) ⟨by subst hz'; eclobu hy.1, by subst hz'; sl_simp; exact hy2⟩
           (FAgS.updF hg _) $$ Hc HM
       sl_step Hc
@@ -500,7 +582,7 @@ theorem tn_ws {p : Addr} {cs : List Byte} :
         (fun h => h0 (by rw [h]; rfl)) $$ HC HN Hb HM
     sl_step Hc
     sl_regs z hz'
-    iapply IH $$ %(i + 1) %z %g [] HM
+    iapply IH $$ %(i + 1) %z %g [] Hb HM
     ipureintro
     refine ⟨⟨by subst hz'; eclobu hy.1, by subst hz'; sl_simp; exact hy2⟩, hg, ?_, ?_, ?_, ?_⟩
     · subst hz'; sl_simp; rw [h8]; bv_omega
@@ -531,11 +613,10 @@ theorem tn_f2c {y g : Nat → BitVec 64} {q : Addr} {k : Kind} (hy : TN x y) (hg
       $$ Hc HN HM
   cases k with
   | str cs =>
-    unfold objAt objRo objRest
-    icases Ho with ⟨-, -, -, -, -, #Hb⟩
+    icases tnM_borrow_str $$ HM Ho with ⟨%dq, Hb, HM⟩
     iterate 6 sl_step Hc
     sl_regs z hz'
-    iapply tn_ws hx0 hgp hsp hsl (p := q) (cs := cs) $$ HC HN Hb %0 %z %g [] HM
+    iapply tn_ws hx0 hgp hsp hsl (p := q) (cs := cs) $$ HC HN %0 %z %g [] Hb HM
     ipureintro
     refine ⟨⟨by subst hz'; eclobu hy.1, by subst hz'; sl_simp; exact hy2⟩, hg, ?_, ?_, ?_, Nat.zero_le _⟩
     all_goals subst hz'; sl_simp
@@ -563,9 +644,8 @@ theorem tn_obj {y g : Nat → BitVec 64} {k : Kind} (hnj : nj ≤ 1000) (hy : Cl
   ihave ⟨⟨%w3, H3⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w4, H4⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w5, H5⟩, -⟩ := slots_succ.1 $$ Hs
-  ihave ⟨%hp, #Hty, #Ht, #Hr⟩ := (show objAt (x 10 &&& ptrMask) k ⊢ iprop(⌜(x 10 &&& ptrMask).toNat % 16 = 0 ∧
-    16 ≤ (x 10 &&& ptrMask).toNat ∧ (x 10 &&& ptrMask).toNat < 2 ^ 38⌝ ∗ tyIs (x 10 &&& ptrMask) k ∗
-    ptsN (x 10 &&& ptrMask) .discard rwPerm 4 k.code ∗ objRest (x 10 &&& ptrMask) k) from .rfl) $$ Ho
+  ihave %hp := objAt_pure $$ Ho
+  ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -574,6 +654,7 @@ theorem tn_obj {y g : Nat → BitVec 64} {k : Kind} (hnj : nj ≤ 1000) (hy : Cl
   sl_step Hc
   rw [show y 10 &&& 18446744073709551615#64 >>> 16#6 = x 10 &&& ptrMask by rw [h10]; unfold ptrMask; bv_decide]
   sl_step Hc with Ht
+  ihave HW := Hret $$ Ht
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -623,13 +704,13 @@ theorem tn_obj {y g : Nat → BitVec 64} {k : Kind} (hnj : nj ≤ 1000) (hy : Cl
   have hx9 : x' 9 = 18446744073709551615#64 >>> 16#6 := by rw [hc 9 (by decide)]; subst hz; sl_simp
   have hx18 : x' 18 = 1#64 := by rw [hc 18 (by decide)]; subst hz; sl_simp
   have hx2 : x' 2 = x 2 - 48 := by rw [hc 2 (by decide)]; exact hz2
-  ihave ⟨%hp', #Hty', #Ht', #Hr'⟩ := (show objAt (x' 10) (.str cs) ⊢ iprop(⌜(x' 10).toNat % 16 = 0 ∧
-    16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38⌝ ∗ tyIs (x' 10) (.str cs) ∗
-    ptsN (x' 10) .discard rwPerm 4 (Kind.str cs).code ∗ objRest (x' 10) (.str cs)) from .rfl) $$ Hs
+  ihave %hp' := objAt_pure $$ Hs
+  ihave ⟨%dq', Ht', Hret'⟩ := rtWorld_ty $$ HW Hs
   have hand := and_mask38 hp'.2.2
   sl_step Hc
   rw [hx9, hand]
   sl_step Hc with Ht'
+  ihave HW := Hret' $$ Ht'
   sl_step Hc
   sl_step Hc
   sl_cases hb2

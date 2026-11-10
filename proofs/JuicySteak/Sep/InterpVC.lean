@@ -789,7 +789,6 @@ theorem vc_tyerr {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
   sl_unsave Hu
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
-  ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
   ihave #HM := roImg_str (pm := pm) 1748 _ nfn_img (by decide) $$ HI
   sl_step Hc
   sl_step Hc
@@ -803,9 +802,10 @@ theorem vc_tyerr {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
   sl_step Hc
   try any_goals bv_omega
   sl_step Hc
-  iapply type_name_spec (by sl_simp; try exact hy0) $$ HC [Hv]
+  iapply type_name_spec (by sl_simp; try exact hy0) $$ HC [Hv] HW
   · sl_simp; iexact Hv
-  iintro %x' %hc #HT
+  iintro %x' %hc #HT HW
+  ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
   have h2 : x' 2 = y 2 := by rw [hc 2 (by decide)]; sl_simp
   have h0 : x' 0 = 0 := by rw [hc 0 (by decide)]; sl_simp; try exact hy0
   have h3 : x' 3 = gpAddr := by rw [hc 3 (by decide)]; sl_simp; exact hy3

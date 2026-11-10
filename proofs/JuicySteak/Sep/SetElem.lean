@@ -475,9 +475,9 @@ theorem se_tyErr {y g : Nat → BitVec 64} (hy : SE x y) (h10 : y 10 = x 10) :
   sl_step Hc
   sl_regs w hw
   have hw0 : w 0 = 0 := by subst hw; sl_simp; try exact hy0
-  iapply type_name_spec (x := w) hw0 $$ HC []
+  iapply type_name_spec (x := w) hw0 $$ HC [] HW
   · rw [show w 10 = x 10 by subst hw; sl_simp; exact h10]; iexact Hv
-  iintro %x2 %hc2 #HT
+  iintro %x2 %hc2 #HT HW
   sl_ret hw
   have h0 : x2 0 = 0 := by rw [hc2 0 (by decide)]; exact hw0
   have h2 : x2 2 = x 2 - 48 := by rw [hc2 2 (by decide)]; subst hw; sl_simp; exact hy2
@@ -968,13 +968,13 @@ theorem rt_set_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
     · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
     · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
     have t5 : x 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by unfold ptrMask; bv_decide
-    ihave ⟨%hp, -, #Ht, -⟩ := (show objAt (x 10 &&& ptrMask) k ⊢ iprop(⌜(x 10 &&& ptrMask).toNat % 16 = 0 ∧
-      16 ≤ (x 10 &&& ptrMask).toNat ∧ (x 10 &&& ptrMask).toNat < 2 ^ 38⌝ ∗ tyIs _ k ∗
-      ptsN (x 10 &&& ptrMask) .discard rwPerm 4 k.code ∗ objRest _ k) from .rfl) $$ Ho
+    ihave %hp := objAt_pure $$ Ho
+    ihave ⟨%dqT, Ht, HretT⟩ := rtWorld_ty $$ HW Ho
     rw [t5]
     cases k <;> simp only [Kind.code]
     case arr =>
       sl_step Hc with Ht
+      ihave HW := HretT $$ Ht
       sl_step Hc
       sl_step Hc
       ge_if
@@ -999,6 +999,7 @@ theorem rt_set_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
         se_asm'
     all_goals
       sl_step Hc with Ht
+      ihave HW := HretT $$ Ht
       sl_step Hc
       sl_step Hc
       ge_if
