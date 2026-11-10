@@ -66,7 +66,7 @@ before it is used.
 
 * **Hardened against every crash found by review and fuzzing.** Deep nesting, cyclic
   arrays, lexer out-of-bounds reads, length overflows, unchecked `realloc`/`mprotect`.
-  See the "Limits and errors" section of the top-level README. `make robustness` exercises
+  See the "Limits and errors" section of [`src/README.md`](../src/README.md). `make robustness` exercises
   them.
 * **Bytecode metadata by construction.** The compiler records each instruction's stack depth
   and jump-target flag as it emits, instead of running a separate analysis. The proof splits
@@ -277,8 +277,7 @@ before it is used.
      `jit_has_entry` and `jit_enter`. This covers every opcode handler, the dispatch loop,
      argument setup, tier-up, OSR entry, deopt resume and the native tail call. JIT code
      may call back into `vm_call` one level deeper, so `jit_enter` assumes `▷ VC`.
-     Still open: proving `JH`, which needs a real model of JIT code (`jitCode` is `False`
-     for now), the compiler (every emitted function satisfies `CodeWF`) and `main`.
+     `JH` is discharged by `jh_holds` (`Jit/JcSpec.lean`; see step 6).
 5. **Specs of the C code**, function by function on the binary:
    * libc: allocation, string comparison, integer parsing (done), formatting, `strtod`, I/O;
    * heap invariant: objects, arrays (`len ≤ cap`, `cap` elements), strings;
@@ -292,12 +291,14 @@ before it is used.
    `struct J`), from bytecode and feedback to instructions. It is differentially tested
    against the C JIT by `tests/jitmodel/run.sh`, which dumps every compilation of the tests
    and benchmarks from an instrumented build and checks that the model produces identical
-   code words, pc maps and failure flags (done). Still to do: a proof that the binary's `jit_compile` refines it; and a
-   generic theorem that **for every well-formed function and every feedback**, the emitted
-   code preserves the frame and value invariants. That theorem is built from per-opcode
+   code words, pc maps and failure flags. Both proofs are done: the binary's `jit_compile`
+   writes exactly the model's code and pc map (`Jit/Jc*.lean`, `jit_compile_spec`), and,
+   **for every well-formed function and every feedback**, the emitted
+   code preserves the frame and value invariants (`Jit/Inv.lean` and the per-opcode files). That theorem is built from per-opcode
    template lemmas, soundness of the abstract slot/local types used for guard elimination,
    and correctness of the deopt/OSR exits, which store pc and depth consistently with the
    interpreter. `mprotect` to R+X and `riscv_flush_icache` make the code fetchable.
+   `jh_holds` (`Jit/JcSpec.lean`) packages this as the `JH` clause the interpreter assumes.
 7. **Adequacy**: `safe_of_safeN` and its instantiation `juicySafe_of_wp` (done);
    `juicySafe_of_main` reduces `JuicySafe` to the safety of `main`.
 8. **The main theorem**: `juicy_memory_safe : JuicySafeOn NoDbg` (`Sep/Safe.lean`) is proven,
