@@ -234,6 +234,29 @@ static Value run(Frame *f) {
       fb[pc] |= is_array(sp[-1]) ? FB_ARRAY : FB_OTHER;
       sp[-1] = rt_get_length(sp[-1]);
       break;
+    case OP_NEW_OBJECT: *sp++ = rt_new_object(); break;
+    case OP_GET_PROP: {
+      IC *ic = &fn->ics[read_u16(code + pc + 1)];
+      Value o = sp[-1];
+      if (is_object(o) && ((Object *)as_obj(o))->shape == ic->shape && !ic->next)
+        sp[-1] = ((Object *)as_obj(o))->slots[ic->slot];
+      else
+        sp[-1] = rt_get_prop(o, ic);
+      break;
+    }
+    case OP_SET_PROP: {
+      IC *ic = &fn->ics[read_u16(code + pc + 1)];
+      Value v = *--sp, o = sp[-1];
+      if (is_object(o) && ((Object *)as_obj(o))->shape == ic->shape) {
+        Object *obj = (Object *)as_obj(o);
+        obj->slots[ic->slot] = v;
+        if (ic->next) obj->shape = ic->next;
+      } else {
+        rt_set_prop(o, ic, v);
+      }
+      sp[-1] = v;
+      break;
+    }
     default: js_error("internal error: bad opcode %d", op);
     }
     pc += op_size(op);

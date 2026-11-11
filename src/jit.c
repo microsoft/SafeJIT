@@ -884,6 +884,9 @@ JitCode *jit_compile(Function *fn) {
     case OP_GET_ELEM: gen_get_elem(j, pc, d); break;
     case OP_SET_ELEM: gen_set_elem(j, pc, d); break;
     case OP_GET_LENGTH: gen_get_length(j, pc, d); break;
+    case OP_NEW_OBJECT: case OP_GET_PROP: case OP_SET_PROP:
+      j->failed = true; /* objects are interpreted for now */
+      break;
     default:
       if (is_binop(op)) {
         /* Fuse "compare; JMP_IF_*" unless something jumps between them. */

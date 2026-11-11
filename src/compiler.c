@@ -185,6 +185,8 @@ typedef struct FnState {
   bool pending_target; /* a forward jump targets the next instruction */
   Value *consts;
   int nconsts, cap_consts;
+  IC *ics;
+  int nics, cap_ics;
   Local locals[1024];
   int nnames;    /* visible names */
   int nslots;    /* allocated local slots (never reused) */
@@ -271,8 +273,8 @@ static void emit_byte(Compiler *c, int b) {
 /* Stack effect of the opcodes with a fixed one (all but CALL, NEW_ARRAY). */
 static int op_pops(int op) {
   switch (op) {
-  case OP_CONST: case OP_GET_LOCAL: case OP_GET_GLOBAL: case OP_JMP: return 0;
-  case OP_DUP2: case OP_GET_ELEM: return 2;
+  case OP_CONST: case OP_GET_LOCAL: case OP_GET_GLOBAL: case OP_JMP: case OP_NEW_OBJECT: return 0;
+  case OP_DUP2: case OP_GET_ELEM: case OP_SET_PROP: return 2;
   case OP_SET_ELEM: return 3;
   default: return is_binop(op) ? 2 : 1;
   }
@@ -449,8 +451,9 @@ static const struct {
                  {NULL, 0}};
 
 /* A not-yet-loaded assignable expression. For LV_ELEM, the array and the
- * index have already been pushed. */
-enum { LV_NONE, LV_LOCAL, LV_GLOBAL, LV_ELEM };
+ * index have already been pushed; for LV_PROP, the object (idx is the
+ * property id). */
+enum { LV_NONE, LV_LOCAL, LV_GLOBAL, LV_ELEM, LV_PROP };
 typedef struct LV {
   int kind, idx;
 } LV;
@@ -458,11 +461,27 @@ typedef struct LV {
 static void expression(Compiler *c);
 static void parse_prec(Compiler *c, int prec);
 
+/* Emits a GET_PROP or SET_PROP with a fresh inline cache for property `name`. */
+static void emit_prop(Compiler *c, int op, int name) {
+  FnState *fs = c->fs;
+  if (fs->nics == MAX_ICS) syntax_error("too many property accesses in one function");
+  if (fs->nics == fs->cap_ics) {
+    fs->cap_ics = fs->cap_ics ? 2 * fs->cap_ics : 8;
+    fs->ics = xrealloc(fs->ics, fs->cap_ics * sizeof(IC));
+  }
+  fs->ics[fs->nics] = (IC){NULL, NULL, (uint32_t)name, 0};
+  emit_op16(c, op, fs->nics++);
+}
+
 static void load_lv(Compiler *c, LV lv) {
   switch (lv.kind) {
   case LV_LOCAL: emit_op16(c, OP_GET_LOCAL, lv.idx); break;
   case LV_GLOBAL: emit_op16(c, OP_GET_GLOBAL, lv.idx); break;
   case LV_ELEM: emit_op(c, OP_GET_ELEM); break;
+  case LV_PROP:
+    if (lv.idx == PROP_LENGTH) emit_op(c, OP_GET_LENGTH);
+    else emit_prop(c, OP_GET_PROP, lv.idx);
+    break;
   }
 }
 /* Store top of stack into lv, leaving the value on the stack. */
@@ -471,11 +490,25 @@ static void store_lv(Compiler *c, LV lv) {
   case LV_LOCAL: emit_op(c, OP_DUP); emit_op16(c, OP_SET_LOCAL, lv.idx); break;
   case LV_GLOBAL: emit_op(c, OP_DUP); emit_op16(c, OP_SET_GLOBAL, lv.idx); break;
   case LV_ELEM: emit_op(c, OP_SET_ELEM); break;
+  case LV_PROP:
+    if (lv.idx == PROP_LENGTH) syntax_error("assigning to .length is not supported");
+    emit_prop(c, OP_SET_PROP, lv.idx);
+    break;
   default: syntax_error("invalid assignment target");
   }
 }
 static void dup_lv_operands(Compiler *c, LV lv) {
   if (lv.kind == LV_ELEM) emit_op(c, OP_DUP2);
+  if (lv.kind == LV_PROP) emit_op(c, OP_DUP);
+}
+
+/* A property name: any identifier, keywords included. */
+static int prop_name(Compiler *c) {
+  if (c->cur.kind != TK_IDENT)
+    syntax_error("expected property name but got '%.*s'", c->cur.len, c->cur.start);
+  int name = prop_index(tok_name(&c->cur));
+  advance(c);
+  return name;
 }
 
 static LV primary_postfix(Compiler *c) {
@@ -508,6 +541,28 @@ static LV primary_postfix(Compiler *c) {
     expect(c, "]");
     emit_op_effect(c, OP_NEW_ARRAY, n, 1);
     emit_u16(c, n);
+  } else if (accept(c, "{")) {
+    emit_op(c, OP_NEW_OBJECT);
+    while (!check(c, "}")) {
+      int name;
+      if (c->cur.kind == TK_STR) {
+        char *k = xmalloc(c->cur.str_len + 1);
+        memcpy(k, c->cur.str, c->cur.str_len);
+        k[c->cur.str_len] = 0;
+        if (strlen(k) != (size_t)c->cur.str_len) syntax_error("property name contains a NUL character");
+        name = prop_index(k);
+        advance(c);
+      } else {
+        name = prop_name(c);
+      }
+      expect(c, ":");
+      emit_op(c, OP_DUP);
+      parse_prec(c, PREC_ASSIGN);
+      emit_prop(c, OP_SET_PROP, name);
+      emit_op(c, OP_POP);
+      if (!accept(c, ",")) break;
+    }
+    expect(c, "}");
   } else if (t.kind == TK_IDENT && !is_keyword(&t)) {
     advance(c);
     int slot = resolve_local(c, &t);
@@ -545,10 +600,8 @@ static LV primary_postfix(Compiler *c) {
       lv.kind = LV_ELEM;
     } else if (accept(c, ".")) {
       load_lv(c, lv);
-      char *name = expect_ident(c);
-      if (strcmp(name, "length")) syntax_error("only the .length property is supported");
-      emit_op(c, OP_GET_LENGTH);
-      lv.kind = LV_NONE;
+      lv.idx = prop_name(c);
+      lv.kind = LV_PROP;
     } else {
       return lv;
     }
@@ -561,7 +614,7 @@ static void increment(Compiler *c, LV lv, bool inc, bool prefix) {
   int op = inc ? OP_INC : OP_DEC;
   dup_lv_operands(c, lv);
   load_lv(c, lv);
-  if (lv.kind == LV_ELEM) {
+  if (lv.kind == LV_ELEM || lv.kind == LV_PROP) {
     /* a[i]++ is computed as (++a[i]) - 1, which avoids a stack rotate op. */
     emit_op(c, op);
     store_lv(c, lv);
@@ -887,6 +940,8 @@ static Function *finish_function(Compiler *c) {
   fn->consts = fs->consts;
   fn->nconsts = fs->nconsts;
   fn->nlocals = fs->nslots;
+  fn->ics = fs->ics;
+  fn->nics = fs->nics;
   /* Invariants established by construction (proved, not checked):
    *   - the code decodes from pc 0 into valid instructions with in-range
    *     operands (constants, locals, globals; jumps to instruction starts)
@@ -941,6 +996,9 @@ int disasm_insn(FILE *out, Function *fn, int pc) {
     fprintf(out, "%-6d ; %s", read_u16(a), vm_global_names[read_u16(a)]);
     break;
   case OP_CALL: fprintf(out, "%d", a[0]); break;
+  case OP_GET_PROP: case OP_SET_PROP:
+    fprintf(out, "%-6d ; .%s", read_u16(a), vm_prop_names[fn->ics[read_u16(a)].name]);
+    break;
   default:
     if (op_operand_bytes[op] == 2) fprintf(out, "%d", read_u16(a));
   }

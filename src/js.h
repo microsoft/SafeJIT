@@ -70,11 +70,11 @@ static inline double as_double(Value v) {
 static inline double num_val(Value v) { return is_int(v) ? as_int(v) : as_double(v); }
 
 /* ------------------------------------------------------------------------
- * Heap objects. Strings and arrays are garbage collected (gc.c); functions
- * and natives are immortal. Field offsets of Array are used directly by the
- * JIT.
+ * Heap objects. Strings, arrays and objects are garbage collected (gc.c);
+ * functions, natives and shapes are immortal. Field offsets of Array are used
+ * directly by the JIT.
  * ------------------------------------------------------------------------ */
-typedef enum { OBJ_STRING, OBJ_ARRAY, OBJ_FUNCTION, OBJ_NATIVE } ObjType;
+typedef enum { OBJ_STRING, OBJ_ARRAY, OBJ_FUNCTION, OBJ_NATIVE, OBJ_OBJECT } ObjType;
 
 typedef struct Obj {
   uint32_t type;
@@ -92,6 +92,35 @@ typedef struct Array {
   uint32_t cap;
   Value *data;
 } Array;
+
+/* A hidden class: the property names of an object, in insertion order, as a
+ * path in a tree of shapes. The root shape has no properties; a child adds
+ * `name` (an index into vm_prop_names) in slot `nprops - 1`. Shapes are
+ * immortal, so a cached shape stays valid forever. */
+typedef struct Shape {
+  struct Shape *parent; /* NULL for the root */
+  uint32_t name;
+  uint32_t nprops;
+  struct Shape *kids, *sibling; /* the transitions out of this shape */
+} Shape;
+
+/* A plain object: its shape and `cap >= shape->nprops` property slots. */
+typedef struct Object {
+  Obj h;
+  uint32_t cap;
+  Shape *shape;
+  Value *slots;
+} Object;
+
+/* An inline cache of a property access site. If an object's shape is `shape`,
+ * the property `name` is in `slot`; for a store that adds `name`, `next` is
+ * the shape after the add (and `slot == shape->nprops`), else NULL. */
+typedef struct IC {
+  Shape *shape;
+  Shape *next;
+  uint32_t name;
+  uint32_t slot;
+} IC;
 
 typedef Value (*NativeFn)(Value *args, int argc);
 typedef struct Native {
@@ -122,6 +151,9 @@ typedef struct Function {
   uint32_t calls, loops, deopts;
   JitCode *jit;
   bool no_jit; /* gave up on JIT for this function */
+
+  IC *ics; /* the inline caches of GET_PROP / SET_PROP, indexed by their operand */
+  int nics;
 } Function;
 
 static inline Obj *as_obj(Value v) { return (Obj *)(uintptr_t)(v & PTR_MASK); }
@@ -129,6 +161,7 @@ static inline Value mk_obj(void *p) { return ((uint64_t)TAG_OBJ << 48) | (uintpt
 static inline bool is_objtype(Value v, ObjType t) { return is_obj(v) && as_obj(v)->type == t; }
 static inline bool is_string(Value v) { return is_objtype(v, OBJ_STRING); }
 static inline bool is_array(Value v) { return is_objtype(v, OBJ_ARRAY); }
+static inline bool is_object(Value v) { return is_objtype(v, OBJ_OBJECT); }
 
 /* An activation record. Locals and the operand stack live in `slots`
  * (slots[0..nlocals) are locals, then the operand stack). The interpreter and
@@ -187,7 +220,10 @@ typedef struct Frame {
   X(NEW_ARRAY, 2)                                                              \
   X(GET_ELEM, 0)                                                               \
   X(SET_ELEM, 0)                                                               \
-  X(GET_LENGTH, 0)
+  X(GET_LENGTH, 0)                                                              \
+  X(NEW_OBJECT, 0)                                                              \
+  X(GET_PROP, 2)                                                                \
+  X(SET_PROP, 2)
 
 enum {
 #define X(name, n) OP_##name,
@@ -218,6 +254,9 @@ enum {
 #define MAX_CODE 65535    /* bytecode bytes per function (u16 jump targets) */
 #define MAX_CONSTS 65535  /* constants per function (u16 operands) */
 #define MAX_LOCALS 65535  /* locals per function (u16 operands) */
+#define MAX_ICS 65535     /* property access sites per function (u16 operands) */
+#define MAX_PROPS 4096    /* distinct property names */
+#define PROP_LENGTH 0     /* the property id of "length" */
 #define MAX_SOURCE_LEN (1L << 30)
 #define MAX_STRING_LEN ((1u << 30) - 25) /* like V8 */
 #define MAX_DEPTH 30000   /* operand stack depth (fits Function.depth's int16_t) */
@@ -266,6 +305,11 @@ Value rt_get_elem(Value a, Value i);
 Value rt_set_elem(Value a, Value i, Value v);
 Value rt_get_length(Value a);
 Value rt_new_array(Value *elems, int n);
+extern const char *vm_prop_names[MAX_PROPS];
+int prop_index(const char *name);
+Value rt_new_object(void);
+Value rt_get_prop(Value o, IC *ic);
+Value rt_set_prop(Value o, IC *ic, Value v);
 void install_natives(void);
 const char *type_name(Value v);
 
