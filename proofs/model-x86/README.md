@@ -13,7 +13,14 @@ Inputs:
 * `juicy_splice.sail`: the harness hooks for a single-threaded Linux process at
   CPL 3 with paging off; hooks the engine never reaches fail an assertion;
 * `X86Extras.lean`: the remaining pure externs (162 floating-point
-  operations) as opaque constants, written by `tools/gen_x86_extras.py`.
+  operations) as opaque constants, written by `tools/gen_x86_extras.py`;
+* `HostFP.lean`: executable bodies for 34 of them (f64/f32 arithmetic,
+  comparison and conversions, and the x87 `FLD`/`FSTP m64fp` and `FPREM`
+  conversions), ported from the emulator harness. The generator inlines this file and
+  writes `opaque f : T := HostFP.f`. An opaque constant's body is visible
+  only to compiled code, not to the logic, so the proofs still know nothing
+  about these functions; only the `x86sim` test harness runs them (see
+  `../x86/README.md`).
 
 `tools/fix_lean_x86.py` then repairs the Lean output.
 
@@ -24,7 +31,8 @@ Inputs:
   emit. The `has_*` CPUID feature flags in `regs.sail` are constants (all
   false, except the x87-pointer flags at their defaults), not registers, so
   feature checks in the decoder evaluate away. The v2, v3, v4 and all profiles
-  are removed. The rest of the configuration (CR0, CR4, XCR0, MXCSR_MASK and
+  are removed. CPUID therefore reports a v1 CPU, not the host. That is
+  harmless because the engine never executes CPUID. The rest of the configuration (CR0, CR4, XCR0, MXCSR_MASK and
   the XSAVE layout) comes from `enable_features_v1()` in the initial state.
 * **Floating point.** The FP externs are opaque. This is sound only while MXCSR
   keeps its default (round to nearest, exceptions masked), i.e. the engine never
