@@ -450,7 +450,7 @@ type check) cost ~0.2 s a call; `lhs` always occurs syntactically here, so it
 is abstracted by a cached `Expr.replace` and the motive is left to the kernel.
 Falls back to `rewrite` when `lhs` does not occur verbatim. -/
 def rewriteGoal (g : MVarId) (h : Lean.Expr) : MetaM MVarId := do
-  let tgt ← instantiateMVars (← g.getType)
+  let tgt := (← instantiateMVars (← g.getType)).consumeMData
   if let some (α, l, r) := (← instantiateMVars (← inferType h)).eq? then
     let u ← getLevel α
     let m? ← withLocalDeclD `x α fun x => do
@@ -474,7 +474,7 @@ def fieldHeads : List String :=
 free variables headed by a field operation), so that the decoded fields do not
 stay as large expressions over the instruction word. -/
 def normFields (wc : WCache) (g : MVarId) : TacticM MVarId := g.withContext do
-  let tgt ← instantiateMVars (← g.getType)
+  let tgt := (← instantiateMVars (← g.getType)).consumeMData
   let cands : IO.Ref (Array Lean.Expr) ← IO.mkRef #[]
   let seen : IO.Ref (Std.HashSet Lean.Expr) ← IO.mkRef {}
   let rec visit (e : Lean.Expr) : MetaM Unit := do
@@ -602,7 +602,7 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
 /-- One step on the main goal: `.inl g'` to continue, `.inr g'` at the `pure`
 leaf (`g'` is then `Q x f orc []`). -/
 def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM (List (MVarId ⊕ MVarId)) := g.withContext do
-  let tgt ← instantiateMVars (← g.getType)
+  let tgt := (← instantiateMVars (← g.getType)).consumeMData
   let a ← tfinArgs tgt
   let X := a[0]!; let Q := a[1]!; let orc := a[2]!; let ans := a[3]!; let f := a[4]!
   let replace (m' : Lean.Expr) : MetaM MVarId := g.replaceTargetDefEq (mkTFin a m')

@@ -76,7 +76,12 @@ The workspace shares the main workspace's package clones and builds
   fails: `twalk_fold` folds the widths, so lemmas no longer match. So far:
   `cycle_xor_r32` (`31 /r`, register form, any registers), about 15 s; and
   `cycle_mov_rr64` (`REX.W 89 /r`, register form, symbolic REX byte, so all
-  16 registers), about 35 s.
+  16 registers), about 35 s. Branches: `cycle_jcc_rel32` (`0F 8x`) and
+  `cycle_jcc_rel8` (`7x`) cover every condition code, with a symbolic opcode
+  byte. They give the target as `if ccHolds f cc then … else …`, where
+  `ccHolds` reads `ccTable`, a copy of the model's `eval_cc` table, and
+  `ccHolds_e`, `ccHolds_ne`, … spell out each code in terms of flags. Also
+  `cycle_jmp_rel32` and `cycle_jmp_rel8`.
 * Loops: twalk never unfolds `fuelLoop` definitionally. It rewrites with
   `fuelLoop_succ` (fuel `n+1` → one body call, then `fuelStep`), keeping the
   fuel a literal. `fuelLoop` itself is defined with `Nat.rec`, not by
