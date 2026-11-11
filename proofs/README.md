@@ -261,6 +261,15 @@ before it is used.
      (currently a no-op GC). The caller's continuation `vcKR` carries its root stack
      (`vstk Bl rs`) across the call, and `vcK` and the JIT's `jKont` quantify over the epoch
      they resume in. `vc_cnt` (`Sep/InterpVC.lean`) is the switch point.
+   - The collector (`Sep/Gc*.lean`, `Sep/VmCall.lean`). `vm_call` is a wrapper that runs the
+     mark-sweep collector `gc` (`src/gc.c`) once enough objects were allocated, then
+     `vm_call_body`. `gc_spec` (`Sep/GcSpec.lean`) proves that `gc`, given the callee, the
+     VM stack and the globals as roots, ends the heap epoch with every root still valid
+     (`epT`). The proof is split by phase: the marking invariant `markSt`/`mEnt`
+     (`Sep/GcInv.lean`), `gc_mark` (`Sep/GcMark.lean`), the root loops (`Sep/GcRoots.lean`),
+     draining the mark stack (`Sep/GcDrain.lean`), the sweep, which frees the unmarked
+     strings and arrays (`Sep/GcSweep.lean`), and the new epoch, whose ghost map keeps only
+     the marked objects (`gc_epoch`, `Sep/GcEpoch.lean`).
    - `Sep/Natives.lean`: every native meets `NatSpec`. `Sep/Globals.lean` covers globals,
      `install_natives` and `vm_init`. `Sep/Bytecode.lean` defines bytecode
      well-formedness (`CodeWF`).

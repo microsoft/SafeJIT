@@ -130,8 +130,8 @@ proof that it cannot crash rules out the exploit class above.
 The engine supports a real JavaScript subset: numbers (int32 and double), strings, booleans,
 arrays, recursive functions and all the usual operators and control flow. It runs the
 benchmarks 2–20× faster with the JIT than without. It is also small: no objects, closures or
-exceptions, no garbage collector (only the compilers' scratch memory is freed), and only a
-baseline JIT with no register allocation.
+exceptions, a simple non-moving mark-sweep garbage collector for strings and arrays (JIT code
+is never freed), and only a baseline JIT with no register allocation.
 
 ## Related work
 
@@ -228,25 +228,24 @@ already done. Our assessment of the current proof:
     JIT bugs are. It is verified-compiler work at scale. The structure (a Lean model that is
     proved safe, and a binary proved to refine it) carries over. The binary refinement is
     mechanical (~12k lines for the current JIT).
-* **Garbage collection**: the biggest risk to the bet. The proof currently treats a live
-  object, and JIT code, as a *persistent* fact (`objAt`, `valOk`, `codeAt`): once allocated,
-  it is valid forever. That is only true because nothing is ever freed. The groundwork is
-  in place: `malloc` is a verified size-class allocator with a real `free`, and heap
-  validity is indexed by a GC *epoch* (`HeapGS`). `vm_call` is the safepoint where the epoch
+* **Garbage collection**: the biggest risk to the bet. The proof treats a live object, and
+  JIT code, as a *persistent* fact (`objAt`, `valOk`, `codeAt`) within a GC *epoch*
+  (`HeapGS`): `malloc` is a verified size-class allocator with a real `free`, and heap
+  validity is indexed by the epoch. `vm_call` is the safepoint where the epoch
   may change. Its callers hand over their roots (`vcKR`) and get them back valid in the new
-  epoch (`epT`), and JIT continuations are generic in the epoch. A no-op GC currently
-  instantiates the switch; the real collector still has to be written and verified. Several design choices help. Roots are precise and easy to
-  find (all values are in `slots` at every safepoint, and NaN-boxing tags pointers).
-  The engine is single-threaded, and a non-moving mark-sweep collector would be enough to start.
-  Verified collectors exist (e.g. CakeML's), and the collector itself is ordinary C code. But
-  the change is cross-cutting, which no other item on this list is.
+  epoch (`epT`), and JIT continuations are generic in the epoch. A verified non-moving
+  mark-sweep collector (`gc_spec`) now frees unreachable strings and arrays at that
+  safepoint; JIT code and functions are not reclaimed yet. Roots are precise and easy to
+  find (all values are in `slots` at every safepoint, and NaN-boxing tags pointers), and the
+  engine is single-threaded. Reclaiming JIT code is the remaining cross-cutting part, since
+  `codeAt` is persistent and running JIT code may return into other JIT code.
 * **Concurrency** (background compilation, concurrent GC): MachCSL already handles
   multi-core xv6, so the logic supports it. The engine would need the most changes.
 
 ### Suggested next targets, in order of value
 
-1. **A non-moving mark-sweep GC with JIT-code reclamation.** It retires the biggest risk and
-   tests whether the persistent-validity design can be replaced without a rewrite.
+1. **JIT-code reclamation.** The mark-sweep GC for strings and arrays is verified; freeing
+   functions' JIT code is the remaining part of the GC work.
 2. **Objects with hidden classes and inline caches.** This is the core of real JS JIT
    performance and the source of real type-confusion CVEs (map checks, transitions,
    deopt on map change). The inline caches should be data-driven at first, so that JIT
