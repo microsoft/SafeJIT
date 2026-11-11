@@ -82,6 +82,11 @@ The workspace shares the main workspace's package clones and builds
   `ccHolds` reads `ccTable`, a copy of the model's `eval_cc` table, and
   `ccHolds_e`, `ccHolds_ne`, … spell out each code in terms of flags. Also
   `cycle_jmp_rel32` and `cycle_jmp_rel8`.
+* `BridgeStack.lean`: `push r64` (`50+r`) and `pop r64` (`58+r`), with and
+  without a REX prefix (symbolic REX byte, so all 16 registers), as
+  separate lemmas. Each gives the `GPR` update and the exact event list
+  (fetches plus one 8-byte data access at `RSP`). It is a separate file so
+  it builds in parallel with `Bridge.lean`.
 * Loops: twalk never unfolds `fuelLoop` definitionally. It rewrites with
   `fuelLoop_succ` (fuel `n+1` → one body call, then `fuelStep`), keeping the
   fuel a literal. `fuelLoop` itself is defined with `Nat.rec`, not by
