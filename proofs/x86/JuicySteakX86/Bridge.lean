@@ -105,4 +105,52 @@ theorem cycle_xor_r32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
       try twalk_norm
       try bv_decide
 
+/-- A bit of an opcode byte, as the decoder reads REX fields. -/
+theorem access_mask (x : BitVec 8) (i : Nat) (hi : i < 8) :
+    BitVec.access (Functions.sail_mask 8 x) i = x.extractLsb' i 1 := by
+  simp [BitVec.access, Functions.sail_mask, Sail.BitVec.truncate]
+  ext j hj; simp at hj; subst hj; simp [hi]
+
+/-- `rm` index with a REX.B bit. -/
+theorem idx_rm_rex (rb : BitVec 1) (b : BitVec 8) :
+    (BitVec.toNatInt (@HAppend.hAppend (BitVec 1) (BitVec 3) (BitVec 4) _ rb
+      (Sail.BitVec.extractLsb (Functions.sail_mask 8 b) 2 0))).toNat =
+      (rb ++ b.extractLsb' 0 3).toNat := by
+  simp [Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate, Sail.BitVec.length,
+    BitVec.toNatInt, BitVec.extractLsb]
+
+/-- `reg` index for any prefix record. -/
+theorem idx_reg_rex (b : BitVec 8) (p : LeanX86.Prefixes) :
+    (Functions.modrm_reg (Functions.sail_mask 8 b) p).gpr_idx = (p.rex_r ++ b.extractLsb' 3 3).toNat := by
+  simp [Functions.modrm_reg, Sail.BitVec.extractLsb, Functions.sail_mask,
+    Sail.BitVec.truncate, BitVec.toNatInt, BitVec.extractLsb]
+
+set_option maxHeartbeats 0 in
+/-- `REX.W 89 /r` with `mod = 11`: `mov r/m64, r64`, any `REX.R`/`REX.B`
+(`REX.X` is ignored).  Flags are unchanged. -/
+theorem cycle_mov_rr64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
+    (htx : TextPC pc) (x b : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01001#5)
+    (hb : b.extractLsb' 6 2 = 3#2) :
+    let m := (x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat
+    let r := (x.extractLsb' 2 1 ++ b.extractLsb' 3 3).toNat
+    TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 3 ∧
+      f' .GPR = (f .GPR).set! m (f .GPR)[r]! ∧
+      f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
+      evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x89#8,
+        .read (.AK_ifetch ()) (pc + 2) 1 b]) orc
+      [⟨1, x⟩, ⟨1, 0x89#8⟩, ⟨1, b⟩] f cycle := by
+  intro m r
+  unfold TextPC at htx
+  cases h
+  twalk
+  all_goals
+    simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
+    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · simp only [BitVec.addInt]; bv_decide
+    all_goals (try twalk_fold) <;> (try simp only [idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, m, r])
+    · simp [vectorUpdate]
+    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+      and_intros <;> first | trivial | exact HEq.rfl | bv_decide
+
 end JuicySteak.X86

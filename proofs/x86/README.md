@@ -73,9 +73,18 @@ The workspace shares the main workspace's package clones and builds
   `TextPC pc` (lower canonical half) lets `bv_decide` rule out the
   canonical-address `#GP` in `fetch`. The ModRM byte is a symbolic
   `b : BitVec 8` constrained by hypotheses. Writing it as `3#2 ++ r ++ m`
-  fails: `twalk_fold` folds the widths, so lemmas no longer match. So far
-  there is one lemma: `cycle_xor_r32` (`31 /r`, register form, any registers),
-  about 15 s.
+  fails: `twalk_fold` folds the widths, so lemmas no longer match. So far:
+  `cycle_xor_r32` (`31 /r`, register form, any registers), about 15 s; and
+  `cycle_mov_rr64` (`REX.W 89 /r`, register form, symbolic REX byte, so all
+  16 registers), about 35 s.
+* Loops: twalk never unfolds `fuelLoop` definitionally. It rewrites with
+  `fuelLoop_succ` (fuel `n+1` → one body call, then `fuelStep`), keeping the
+  fuel a literal. `fuelLoop` itself is defined with `Nat.rec`, not by
+  structural recursion. Otherwise the kernel, checking an unfolded iteration
+  against the `brecOn` encoding on a fuel of 2^64, fails with "deep
+  recursion detected". This shows up with symbolic prefix bytes, whose scan
+  loop runs more than once. Opcode-byte range checks on `x.toNat` are turned
+  into `BitVec` comparisons (`WalkSimp.lean`), so `bv_decide` can decide them.
 
 ## `x86sim`: running the model
 

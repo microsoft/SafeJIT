@@ -64,6 +64,24 @@ theorem bv_umod_eq_zero {w : Nat} (a b : BitVec w) :
 theorem bv_umod_eq_zero' {w : Nat} (a b : BitVec w) :
     a % b = 0 ↔ a.toNat % b.toNat = 0 := bv_umod_eq_zero a b
 
+/-- Decoder range checks compare `x.toNat` with literals; as bit-vector
+comparisons `bv_decide` can use hypotheses about `x`'s bits. -/
+@[twalk_simp] theorem lit_le_toNat {w : Nat} (n : Nat) (x : BitVec w) :
+    (n ≤ x.toNat) = if n < 2 ^ w then BitVec.ofNat w n ≤ x else False := by
+  split
+  · rw [BitVec.le_def, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ‹_›]
+  · have := x.isLt; simp only [eq_iff_iff, iff_false]; omega
+@[twalk_simp] theorem toNat_le_lit {w : Nat} (n : Nat) (x : BitVec w) :
+    (x.toNat ≤ n) = if n < 2 ^ w then x ≤ BitVec.ofNat w n else True := by
+  split
+  · rw [BitVec.le_def, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ‹_›]
+  · have := x.isLt; simp only [eq_iff_iff, iff_true]; omega
+@[twalk_simp] theorem toNat_eq_lit {w : Nat} (n : Nat) (x : BitVec w) :
+    (x.toNat = n) = if n < 2 ^ w then x = BitVec.ofNat w n else False := by
+  split
+  · rw [BitVec.toNat_eq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ‹_›]
+  · have := x.isLt; simp only [eq_iff_iff, iff_false]; omega
+
 end JuicySteak.X86
 
 namespace JuicySteak.X86.WalkSimprocs

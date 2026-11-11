@@ -61,6 +61,25 @@ def decideClosed (c inst : Lean.Expr) : MetaM (Option Bool) := do
     return none
   | .error _ => return none
 
+/-- The continuation of one fuel-loop iteration. -/
+def fuelStep {m : Type → Type} [Monad m] {β : Type} (e : m β)
+    (f : Unit → β → m (ForInStep β)) (n : Nat) : ForInStep β → m β
+  | .done b => pure b
+  | .yield b => LeanX86.Loop.fuelLoop e f n b
+
+/-- One iteration of a fuel loop, as a rewrite: twalk steps loops with this rather
+than by unfolding `fuelLoop`, keeping the fuel a literal. -/
+theorem fuelLoop_succ {m : Type → Type} [Monad m] {β : Type} (e : m β)
+    (f : Unit → β → m (ForInStep β)) (n : Nat) (b : β) :
+    LeanX86.Loop.fuelLoop e f (n + 1) b = f () b >>= fuelStep e f n := by
+  show (do match ← f () b with
+      | .done b => pure b
+      | .yield b => LeanX86.Loop.fuelLoop e f n b) = _
+  congr
+
+def isFuelLoop (e : Lean.Expr) : Bool :=
+  e.getAppFn.isConstOf ``LeanX86.Loop.fuelLoop && e.getAppNumArgs == 7
+
 /-- What stopped head normalisation. -/
 inductive Stop where
   /-- an `ite`/`dite` on an undecided condition (the whole `ite` term) -/
@@ -80,6 +99,7 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
   -- `try … catch` is walked by `progHead`: unfolding it would unfold `bind` inside
   if fn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch && e.getAppNumArgs ≥ 2 then
     return (e, none)
+  if isFuelLoop e then return (e, none)
   if let .const n _ := fn then
     if n == ``ite && e.getAppNumArgs == 5 then
       let a := e.getAppArgs
@@ -173,6 +193,15 @@ equals it (`none`: definitionally). -/
 partial def progHead (e : Lean.Expr) : MetaM (Lean.Expr × Option Lean.Expr × Option Stop) := do
   let (e1, st) ← hnfHead e
   if st.isSome then return (e1, none, st)
+  if isFuelLoop e1 then
+    let a := e1.getAppArgs
+    let some k := (← whnf a[5]!).rawNatLit? | throwError "twalk: fuel not a literal{indentExpr a[5]!}"
+    if k == 0 then throwError "twalk: loop fuel exhausted"
+    let pf ← mkAppOptM ``fuelLoop_succ #[a[0]!, a[1]!, a[2]!, a[3]!, a[4]!, mkRawNatLit (k - 1), a[6]!]
+    let some (_, _, rhs) := (← inferType pf).eq? | throwError "twalk: fuelLoop_succ"
+    let pf ← mkExpectedTypeHint pf (← mkEq e1 rhs)
+    let (e2, p2, st2) ← progHead rhs
+    return (e2, ← transOpt (some pf) p2, st2)
   let fn := e1.getAppFn
   let args := e1.getAppArgs
   let n := args.size
@@ -376,8 +405,18 @@ def decideCond (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (c : Lean.Expr) 
   let cheap ← `(tacticSeq| (try twalk_fold) <;> twalk_norm <;> (try twalk_fold) <;> (try decide) <;> fail)
   let tr (s : String) : TacticM Unit := do
     if twalk.trace.get (← getOptions) then traceLine s!"[twalk cond] => {s}"
-  if let some h ← discharge cheap c' then tr "true"; return some (true, ← mkExpectedTypeHint h c)
-  if let some h ← discharge cheap (mkNot c') then tr "false"; return some (false, ← mkExpectedTypeHint h (mkNot c))
+  -- `b = true` whose `b` reduces to a literal: `rfl` is a far smaller kernel
+  -- check than the simp proofs below (which can make the kernel recurse deeply
+  -- through records of symbolic fields)
+  if let some (_, b, rhs) := c.eq? then
+    if rhs.isConstOf ``Bool.true then
+      let v ← withTransparency .default <| whnf b
+      if v.isConstOf ``Bool.true then
+        tr "true (whnf)"; return some (true, ← mkExpectedTypeHint (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)) c)
+      if v.isConstOf ``Bool.false then
+        tr "false (whnf)"; return some (false, ← mkExpectedTypeHint (mkConst ``Bool.false_ne_true) (mkNot c))
+  if let some h ← discharge cheap c' then tr "true (cheap)"; return some (true, ← mkExpectedTypeHint h c)
+  if let some h ← discharge cheap (mkNot c') then tr "false (cheap)"; return some (false, ← mkExpectedTypeHint h (mkNot c))
   if let some h ← discharge disch c' then tr "true"; return some (true, ← mkExpectedTypeHint h c)
   if let some h ← discharge disch (mkNot c') then tr "false"; return some (false, ← mkExpectedTypeHint h (mkNot c))
   tr "undecided"
@@ -589,7 +628,7 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     match st with
     | some s => return (← resolveStop wc disch g' s).map .inl
     | none => return [.inl g']
-  if m.getAppFn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch then
+  if m.getAppFn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch || isFuelLoop m then
     return ← walkTC m 0
   let fn := m.getAppFn
   if fn.isConstOf ``FreeM.pure then
@@ -684,7 +723,7 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     let x := ma[ma.size - 2]!; let k := ma[ma.size - 1]!
     let (x, stop) ← hnfHead x
     let m1 ← mkAppM ``FreeM.bind #[x, k]
-    if stop.isNone && x.getAppFn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch then
+    if stop.isNone && (x.getAppFn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch || isFuelLoop x) then
       return ← walkTC m1 1
     if let some s := stop then
       let g' ← replace m1
@@ -739,7 +778,7 @@ macro_rules
         Sail.BitVec.truncate, Sail.BitVec.zeroExtend, Sail.BitVec.signExtend, Bool.false_and, Bool.and_false, Bool.true_and,
         Bool.and_true, Bool.or_false, Bool.false_or, Bool.or_true, Bool.true_or,
         Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
-        Bool.not_false, not_or, not_and, ite_true, ite_false, beq_self_eq_true,
+        Bool.not_false, not_or, not_and, ite_true, ite_false, ite_self, beq_self_eq_true,
         beq_iff_eq, Classical.not_not, Bool.false_eq_true, ↓reduceIte] at *)
 
 /-- The default discharger. -/

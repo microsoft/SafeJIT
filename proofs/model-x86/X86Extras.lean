@@ -228,13 +228,27 @@ namespace LeanX86.Loop
 open Sail.ArchSem (FreeM)
 open Sail.ConcurrencyInterfaceV1
 
-def fuelLoop {m : Type → Type} [Monad m] {β : Type} (exhausted : m β)
+/-- The compiled `fuelLoop` (the code generator does not support `Nat.rec`). -/
+def fuelLoopImpl {m : Type → Type} [Monad m] {β : Type} (exhausted : m β)
     (f : Unit → β → m (ForInStep β)) : Nat → β → m β
   | 0, _ => exhausted
   | n+1, b => do
     match ← f () b with
     | .done b => pure b
-    | .yield b => fuelLoop exhausted f n b
+    | .yield b => fuelLoopImpl exhausted f n b
+
+/-- Defined with `Nat.rec` directly rather than by structural recursion: the kernel
+unfolds `fuelLoop e f (n+1) b` in one step to a term mentioning `fuelLoop e f n`
+(up to delta), whereas unfolding the `brecOn` encoding on a literal fuel of `2^64`
+makes it recurse deeply when comparing iterations. -/
+@[implemented_by fuelLoopImpl]
+def fuelLoop {m : Type → Type} [Monad m] {β : Type} (exhausted : m β)
+    (f : Unit → β → m (ForInStep β)) (n : Nat) : β → m β :=
+  Nat.rec (motive := fun _ => β → m β) (fun _ => exhausted)
+    (fun _ ih b => do
+      match ← f () b with
+      | .done b => pure b
+      | .yield b => ih b) n
 
 def fuel : Nat := 2 ^ 64
 
