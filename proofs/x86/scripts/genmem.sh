@@ -1,0 +1,28 @@
+#!/bin/sh
+# Regenerate the genmem.py bridge files. Lemmas with an indexed SIB operand
+# take four walks each (one per scale), and Lean checks a file's lemmas one
+# after another, so those are spread over small files.
+set -e
+cd "$(dirname "$0")/.."
+G="python3 scripts/genmem.py"
+O=JuicySteakX86
+$G '`mov` loads from `[base + disp]`.' load:rexw:m0 load:rexw:d8 load:rexw:d32 load:rex:m0 load:rex:d8 load:rex:d32 load:none:m0 load:none:d8 load:none:d32 > $O/BridgeMemLoad.lean
+$G '`mov` stores to `[base + disp]`.' store:rexw:m0 store:rexw:d8 store:rexw:d32 store:rex:m0 store:rex:d8 store:rex:d32 store:none:m0 store:none:d8 store:none:d32 > $O/BridgeMemStore.lean
+$G '`lea` and `movsxd` with `[base + disp]` operands.' lea:rexw:m0 lea:rexw:d8 lea:rexw:d32 movsxd:rexw:m0 movsxd:rexw:d8 movsxd:rexw:d32 > $O/BridgeMemLea.lean
+$G '`mov`, `lea` and `movsxd` with SIB operands without an index (e.g. `[rsp + disp]`).' load:rexw:sn0 load:rexw:sn8 load:rexw:sn32 load:none:sn8 load:none:sn32 store:rexw:sn0 store:rexw:sn8 store:rexw:sn32 store:none:sn8 store:none:sn32 lea:rexw:sn8 lea:rexw:sn32 movsxd:rexw:sn8 > $O/BridgeMemSibN.lean
+SX='with indexed SIB operands `[base + index << scale + disp]`.'
+$G "\`mov\` loads $SX" load:rexw:sx0 load:rexw:sx8 > $O/BridgeMemSibX1.lean
+$G "\`mov\` loads $SX" load:rex:sx0 load:none:sx0 > $O/BridgeMemSibX2.lean
+$G "\`mov\` loads and \`lea\` $SX" load:none:sx8 lea:rexw:sx0 > $O/BridgeMemSibX3.lean
+$G "\`lea\` and \`movsxd\` $SX" lea:rexw:sx8 movsxd:rexw:sx0 > $O/BridgeMemSibX4.lean
+$G "\`mov\` stores $SX" store:rexw:sx0 store:rexw:sx8 > $O/BridgeMemSibX5.lean
+$G "\`mov\` stores $SX" store:rex:sx0 store:none:sx0 store:none:sx8 > $O/BridgeMemSibX6.lean
+$G 'Register-form `mov r32, r32` (`89`, ± REX) and `movsxd r64, r32` (`REX.W 63`).' store:none:rr store:rex:rr movsxd:rexw:rr > $O/BridgeMovRR.lean
+$G '`movzx` byte/word loads.' movzb:none:m0 movzb:none:d8 movzb:none:d32 movzb:none:sn8 movzb:rex:m0 movzb:rex:d8 movzw:none:m0 movzw:none:d8 > $O/BridgeMovzx.lean
+$G "\`movzx\` byte loads $SX" movzb:none:sx0 movzb:rex:sx0 > $O/BridgeMovzxSib.lean
+$G 'Multi-byte `nop`s (`0F 1F /0`), as emitted for alignment padding.' nop:none:m0 nop:none:d8 nop:none:d32 > $O/BridgeNop.lean
+$G "Multi-byte \`nop\`s $SX" nop:none:sx8 nop:p66:sx8 > $O/BridgeNopSib1.lean
+$G "Multi-byte \`nop\`s $SX" nop:none:sx32 nop:p66:sx32 > $O/BridgeNopSib2.lean
+$G "Multi-byte \`nop\`s $SX" nop:p6666:sx32 > $O/BridgeNopSib3.lean
+$G "Multi-byte \`nop\`s $SX" nop:p662e:sx32 > $O/BridgeNopSib4.lean
+$G "Multi-byte \`nop\`s $SX" nop:p66662e:sx32 > $O/BridgeNopSib5.lean

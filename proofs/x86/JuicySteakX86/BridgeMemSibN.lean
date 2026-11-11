@@ -282,7 +282,6 @@ theorem cycle_lea_r64_sn8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
       [⟨1, x⟩, ⟨1, 0x8d#8⟩, ⟨1, b⟩, ⟨1, s⟩, ⟨1, d⟩] f cycle := by
   intro m r ea
   unfold TextPC at htx
-  
   cases h
   twalk
   all_goals
@@ -308,7 +307,6 @@ theorem cycle_lea_r64_sn32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
       [⟨1, x⟩, ⟨1, 0x8d#8⟩, ⟨1, b⟩, ⟨1, s⟩, ⟨4, d⟩] f cycle := by
   intro m r ea
   unfold TextPC at htx
-  
   cases h
   twalk
   all_goals
