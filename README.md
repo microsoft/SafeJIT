@@ -235,24 +235,30 @@ already done. Our assessment of the current proof:
   may change. Its callers hand over their roots (`vcKR`) and get them back valid in the new
   epoch (`epT`), and JIT continuations are generic in the epoch. A verified non-moving
   mark-sweep collector (`gc_spec`) now frees unreachable strings and arrays at that
-  safepoint; JIT code and functions are not reclaimed yet. Roots are precise and easy to
-  find (all values are in `slots` at every safepoint, and NaN-boxing tags pointers), and the
-  engine is single-threaded. Reclaiming JIT code is the remaining cross-cutting part, since
-  `codeAt` is persistent and running JIT code may return into other JIT code.
+  safepoint. Roots are precise and easy to find (all values are in `slots` at every
+  safepoint, and NaN-boxing tags pointers), and the engine is single-threaded.
+  Functions and their JIT code are not reclaimed. Functions are immortal anyway (there are no
+  closures or `eval`), and a function is recompiled at most `max_deopts` times, so the code
+  leaked by deopts is bounded by a constant multiple of the program size. Reclaiming it
+  becomes necessary once functions can die. It is a cross-cutting change: `codeAt` is
+  persistent, so a running activation would need non-persistent evidence that its code is
+  live at every instruction fetch. The plan is a per-epoch invariant holding the live code,
+  which the collector opens and never closes, so that the WP mask carries that evidence;
+  this makes every specification mask-generic. `jit_enter` would count the activations of
+  each piece of code, and the collector would unmap retired code that nobody is running.
 * **Concurrency** (background compilation, concurrent GC): MachCSL already handles
   multi-core xv6, so the logic supports it. The engine would need the most changes.
 
 ### Suggested next targets, in order of value
 
-1. **JIT-code reclamation.** The mark-sweep GC for strings and arrays is verified; freeing
-   functions' JIT code is the remaining part of the GC work.
-2. **Objects with hidden classes and inline caches.** This is the core of real JS JIT
+1. **Objects with hidden classes and inline caches.** This is the core of real JS JIT
    performance and the source of real type-confusion CVEs (map checks, transitions,
    deopt on map change). The inline caches should be data-driven at first, so that JIT
    code stays immutable.
-3. **Register allocation with deopt metadata**, together with type facts across loops and
+2. **Register allocation with deopt metadata**, together with type facts across loops and
    bounds-check elimination. Verified guard elimination across back-edges is the class of
    bugs behind CVE-2019-8518.
+3. **JIT-code reclamation** (see above), together with collectable functions (closures).
 4. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
    of immediate practical relevance to the Linux kernel.
 

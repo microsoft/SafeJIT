@@ -64,8 +64,10 @@ top-level `function` declarations with recursion, `if`/`else`, `while`, `for`, `
 all the arithmetic, bitwise, comparison and logical operators, `?:`, compound assignment, `++`/`--`.
 Builtins: `print`, `sqrt`, `floor`, `Array(n)`, `push(a, v)`, `clock()`.
 
-Not supported: objects, closures, exceptions, and GC (only the compilers' scratch memory
-is freed).
+Not supported: objects, closures and exceptions. A mark-sweep collector (`gc.c`) frees
+unreachable strings and arrays at calls. Functions are immortal, and JIT code that a deopt
+throws away is not freed; each function is recompiled at most `--max-deopts` times, so this
+leak is bounded by the program size.
 
 ### Limits and errors
 
@@ -225,5 +227,5 @@ Each of these would also have to be verified. See "What's missing" in the
 2. **Types across loops**: run a fixpoint over the CFG so loop-invariant type facts survive back-edges.
 3. **Fast calls**: guard on the callee and call its JIT code directly, without going through `rt_call`.
 4. **Int-ification of doubles**: results of double ops that are whole numbers could be stored as int32.
-5. **A garbage collector**: frames and `slots` are the roots, and NaN-boxing makes pointers easy to find.
+5. **Reclaiming JIT code**: free the code a deopt throws away once no activation is running it.
 6. **Objects with hidden classes and inline caches** for property access.
