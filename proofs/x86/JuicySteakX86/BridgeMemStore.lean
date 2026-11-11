@@ -35,7 +35,7 @@ theorem cycle_store_r64_m0 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | mem_close
 
 set_option maxHeartbeats 0 in
-/-- `REX.W 89 /r`: `mov [base+disp], r64` (d8). -/
+/-- `REX.W 89 /r`: `mov [base + disp], r64` (d8). -/
 theorem cycle_store_r64_d8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
     (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01001#5) (b : BitVec 8) (hb : b.extractLsb' 6 2 = 1#2) (hb4 : b.extractLsb' 0 3 ≠ 4#3) (d : BitVec 8) (hea : Canonical ((f .GPR)[(x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat]! + d.signExtend 64)) :
     let m := (x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat
@@ -61,7 +61,7 @@ theorem cycle_store_r64_d8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | mem_close
 
 set_option maxHeartbeats 0 in
-/-- `REX.W 89 /r`: `mov [base+disp], r64` (d32). -/
+/-- `REX.W 89 /r`: `mov [base + disp], r64` (d32). -/
 theorem cycle_store_r64_d32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
     (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01001#5) (b : BitVec 8) (hb : b.extractLsb' 6 2 = 2#2) (hb4 : b.extractLsb' 0 3 ≠ 4#3) (d : BitVec 32) (hea : Canonical ((f .GPR)[(x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat]! + d.signExtend 64)) :
     let m := (x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat
@@ -113,7 +113,7 @@ theorem cycle_store_r32_m0_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg 
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | mem_close
 
 set_option maxHeartbeats 0 in
-/-- `REX 89 /r`: `mov [base+disp], r32` (d8). -/
+/-- `REX 89 /r`: `mov [base + disp], r32` (d8). -/
 theorem cycle_store_r32_d8_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
     (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01000#5) (b : BitVec 8) (hb : b.extractLsb' 6 2 = 1#2) (hb4 : b.extractLsb' 0 3 ≠ 4#3) (d : BitVec 8) (hea : Canonical ((f .GPR)[(x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat]! + d.signExtend 64)) :
     let m := (x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat
@@ -139,7 +139,7 @@ theorem cycle_store_r32_d8_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg 
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | mem_close
 
 set_option maxHeartbeats 0 in
-/-- `REX 89 /r`: `mov [base+disp], r32` (d32). -/
+/-- `REX 89 /r`: `mov [base + disp], r32` (d32). -/
 theorem cycle_store_r32_d32_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
     (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01000#5) (b : BitVec 8) (hb : b.extractLsb' 6 2 = 2#2) (hb4 : b.extractLsb' 0 3 ≠ 4#3) (d : BitVec 32) (hea : Canonical ((f .GPR)[(x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat]! + d.signExtend 64)) :
     let m := (x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat
@@ -191,7 +191,7 @@ theorem cycle_store_r32_m0 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | mem_close
 
 set_option maxHeartbeats 0 in
-/-- `89 /r`: `mov [base+disp], r32` (d8). -/
+/-- `89 /r`: `mov [base + disp], r32` (d8). -/
 theorem cycle_store_r32_d8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
     (htx : TextPC pc) (b : BitVec 8) (hb : b.extractLsb' 6 2 = 1#2) (hb4 : b.extractLsb' 0 3 ≠ 4#3) (d : BitVec 8) (hea : Canonical ((f .GPR)[(0#1 ++ b.extractLsb' 0 3).toNat]! + d.signExtend 64)) :
     let m := (b.extractLsb' 0 3).toNat
@@ -217,7 +217,7 @@ theorem cycle_store_r32_d8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | mem_close
 
 set_option maxHeartbeats 0 in
-/-- `89 /r`: `mov [base+disp], r32` (d32). -/
+/-- `89 /r`: `mov [base + disp], r32` (d32). -/
 theorem cycle_store_r32_d32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
     (htx : TextPC pc) (b : BitVec 8) (hb : b.extractLsb' 6 2 = 2#2) (hb4 : b.extractLsb' 0 3 ≠ 4#3) (d : BitVec 32) (hea : Canonical ((f .GPR)[(0#1 ++ b.extractLsb' 0 3).toNat]! + d.signExtend 64)) :
     let m := (b.extractLsb' 0 3).toNat

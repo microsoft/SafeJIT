@@ -27,3 +27,6 @@ import JuicySteakX86.BridgeMemBase
 import JuicySteakX86.BridgeMemLoad
 import JuicySteakX86.BridgeMemStore
 import JuicySteakX86.BridgeMemLea
+import JuicySteakX86.BridgeMemSibN
+import JuicySteakX86.BridgeMemSibXLoad
+import JuicySteakX86.BridgeMemSibXStore

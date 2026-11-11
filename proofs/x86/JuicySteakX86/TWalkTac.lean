@@ -80,12 +80,18 @@ theorem fuelLoop_succ {m : Type → Type} [Monad m] {β : Type} (e : m β)
 def isFuelLoop (e : Lean.Expr) : Bool :=
   e.getAppFn.isConstOf ``LeanX86.Loop.fuelLoop && e.getAppNumArgs == 7
 
+theorem eq_rec_constant.{u, v} {α : Sort u} {a a' : α} {β : Sort v} (h : a = a') (y : β) :
+    @Eq.rec α a (fun _ _ => β) y a' h = y := by subst h; rfl
+
 /-- What stopped head normalisation. -/
 inductive Stop where
   /-- an `ite`/`dite` on an undecided condition (the whole `ite` term) -/
   | cond (ite : Lean.Expr)
   /-- a matcher or recursor stuck on an undecided discriminant -/
   | disc (d : Lean.Expr)
+  /-- an `Eq.rec` with a constant motive, stuck on a proof that is not `rfl`
+  (the residue of a `match` on a literal after its `x = lit` test) -/
+  | eqrec (e : Lean.Expr)
 
 /-- Head-normalise a program to `pure`/`impure`/`bind`, definitionally.
 Returns the normalised program, or the point where it got stuck. -/
@@ -162,6 +168,11 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
   if e' != e then return ← hnfHead e' (fuel - 1)
   -- a recursor stuck on its major premise
   if let .const n _ := fn then
+    if n == ``Eq.rec && e.getAppNumArgs ≥ 6 then
+      let constMotive ← lambdaTelescope e.getAppArgs[2]! fun xs b => do
+        let b ← Core.betaReduce (← instantiateMVars b)
+        return xs.size == 2 && !xs.any (b.containsFVar ·.fvarId!)
+      if constMotive then return (e, some (.eqrec (e.getBoundedAppFn (e.getAppNumArgs - 6))))
     if let some (.recInfo rv) := (← getEnv).find? n then
       if let some d := e.getAppArgs[rv.getMajorIdx]? then
         return (e, some (.disc d))
@@ -576,6 +587,11 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
       if r.expr != c then
         if let some h := r.proof? then return [← rewriteGoal g h]
       splitOn wc g c (mk true) (mk false)
+  | .eqrec e =>
+    let a := e.getAppArgs
+    let β ← lambdaTelescope a[2]! fun _ b => do Core.betaReduce (← instantiateMVars b)
+    let pf ← mkAppOptM ``JuicySteak.X86.TWalk.eq_rec_constant #[a[0]!, a[1]!, a[4]!, β, a[5]!, a[3]!]
+    return [← rewriteGoal g (← mkExpectedTypeHint pf (← mkEq e a[3]!))]
   | .disc d =>
     if isApp d ``Decidable.decide && d.getAppNumArgs == 2 then
       let c := d.getArg! 0

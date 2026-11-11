@@ -18,6 +18,9 @@ lemmas proved before them are unaffected. -/
 @[twalk_simp] theorem zero_extend_eq {n m : Nat} (v : BitVec n) :
     Functions.zero_extend (m := m) v = v.setWidth m := rfl
 
+@[twalk_simp] theorem shiftl_eq {n : Nat} (v : BitVec n) (k : Nat) :
+    Sail.shiftl v k = v <<< k := rfl
+
 /-- Every cached segment has base 0, so the segment chosen for a memory operand
 (DS, or SS for rbp/rsp bases) does not affect the linear address. -/
 @[twalk_simp] theorem segCache_base (i : Nat) :
