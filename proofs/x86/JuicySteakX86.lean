@@ -16,3 +16,4 @@ import JuicySteakX86.ExecPost
 import JuicySteakX86.FirstStep
 import JuicySteakX86.Bridge
 import JuicySteakX86.BridgeStack
+import JuicySteakX86.BridgeMov

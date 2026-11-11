@@ -369,4 +369,25 @@ theorem cycle_jmp_rel8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 
+
+/-- Close a leaf side goal: bit-vector arithmetic, or a register-index equation. -/
+macro "idx_close" : tactic => `(tactic| first
+  | done | bv_decide | (congr 1; erw [BitVec.toNat_append]; try simp) | (congr 1; try simp))
+
+/-- The register in the low three bits of an opcode byte (`50+r`, `58+r`, `B8+r`). -/
+theorem idx_op (rb : BitVec 1) (o : BitVec 8) (k : Nat) (hk : k % 8 = 0) (hk' : k < 256)
+    (ho : o.extractLsb' 3 5 = BitVec.ofNat 5 (k / 8)) :
+    (BitVec.toNatInt (@HAppend.hAppend (BitVec 1) (BitVec 3) (BitVec 4) _ rb
+      (Functions.to_bits (l := 3) ((↑(BitVec.toNatInt (Functions.sail_mask 8 o)).toNat - (k : Int)).toNat)))).toNat =
+      (rb ++ o.extractLsb' 0 3).toNat := by
+  have := congrArg BitVec.toNat ho
+  simp [BitVec.extractLsb'_toNat] at this
+  simp [Functions.to_bits, Functions.sail_mask, Sail.BitVec.truncate, BitVec.toNatInt,
+    Sail.get_slice_int, BitVec.toNat_append]
+  congr 2; apply BitVec.eq_of_toNat_eq
+  simp [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow] at this ⊢; omega
+
+/-- The access kind of a plain data access. -/
+abbrev akData : AK := .AK_explicit { variety := .AV_plain, strength := .AS_normal }
+
 end JuicySteak.X86

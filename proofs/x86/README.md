@@ -84,9 +84,13 @@ The workspace shares the main workspace's package clones and builds
   `cycle_jmp_rel32` and `cycle_jmp_rel8`.
 * `BridgeStack.lean`: `push r64` (`50+r`) and `pop r64` (`58+r`), with and
   without a REX prefix (symbolic REX byte, so all 16 registers), as
-  separate lemmas. Each gives the `GPR` update and the exact event list
-  (fetches plus one 8-byte data access at `RSP`). It is a separate file so
-  it builds in parallel with `Bridge.lean`.
+  separate lemmas; `ret` (`C3`) and `call rel32` (`E8`). Each gives the
+  `GPR` update and the exact event list (fetches plus one 8-byte data
+  access at `RSP`).
+* `BridgeMov.lean`: `mov r32, imm32` (`B8+r`, with and without REX).
+* The `Bridge*.lean` files after `Bridge.lean` only import it, so they build
+  in parallel. Shared helpers (`idx_op` for opcode-embedded registers,
+  `idx_close`, `akData`) live at the end of `Bridge.lean`.
 * Loops: twalk never unfolds `fuelLoop` definitionally. It rewrites with
   `fuelLoop_succ` (fuel `n+1` → one body call, then `fuelStep`), keeping the
   fuel a literal. `fuelLoop` itself is defined with `Nat.rec`, not by
