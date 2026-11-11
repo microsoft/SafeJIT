@@ -85,9 +85,10 @@ theorem gcSt_boot : gcBss ∗ word8 gcLimitA ⊢ gcSt (∅ : MemF Kind) [] [] :=
   iintro ⟨⟨Hk, Hn, Hs, Hc, Hf, Ho⟩, Hl⟩
   isplitl []
   · ipureintro
-    refine ⟨List.nodup_nil, fun p => ?_, fun p fi h => ?_, fun p h => ?_⟩
+    refine ⟨List.nodup_nil, fun p => ?_, fun p fi h => ?_, fun p h => ?_, fun p h => ?_⟩
     · simp [get?_empty]
     · simp [get?_empty] at h
+    · cases h
     · cases h
   iframe Hk Hn Hs Hc Hl
   isplitl [Ho]; · rw [show gcHead [] = 0 from rfl]; iexact Ho

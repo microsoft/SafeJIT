@@ -131,7 +131,7 @@ theorem fnRo_bnd {fp : Addr} {fi : FnInfo} :
   unfold fnRo
   iintro ⟨%h, -⟩
   ipureintro
-  obtain ⟨⟨h0, h1, h2, h3, -, -⟩, -, -, -, -, -, -, -, h8⟩ := h
+  obtain ⟨⟨h0, h1, h2, h3, -, -⟩, -, -, -, -, -, -, -, h8, -⟩ := h
   refine ⟨?_, h1, h2, h8, h3⟩
   rcases Nat.lt_or_ge fi.fc.len 1 with c | c
   · simp [FnCode.depthAt, show fi.fc.len = 0 by omega] at h0

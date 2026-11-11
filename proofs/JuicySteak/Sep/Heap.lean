@@ -110,7 +110,7 @@ depths and jump-target flags. -/
 def fnRo (p : Addr) (fi : FnInfo) : IP := iprop(
   ⌜fi.fc.CodeWF ∧ fi.nparams ≤ fi.fc.nlocals ∧ fi.consts.length = fi.fc.nconsts ∧
     fi.tgts.length = fi.fc.len ∧ fi.constsP.toNat % 8 = 0 ∧ fi.depthP.toNat % 2 = 0 ∧
-    fi.fc.WalkWF ∧ fi.fc.TgtWF fi.tgts ∧ 1 ≤ fi.fc.maxStack⌝ ∗
+    fi.fc.WalkWF ∧ fi.fc.TgtWF fi.tgts ∧ 1 ≤ fi.fc.maxStack ∧ fi.fc.nconsts ≤ 65535⌝ ∗
   ptsN (p + 16#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.nparams) ∗
   ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.nlocals) ∗
   ptsN (p + 24#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.maxStack) ∗
@@ -276,7 +276,8 @@ abbrev gcCapA : Addr := &gc_cap#64
 (`{fn, next}`) never change. -/
 def fnReg : Addr → List Addr → IP
   | c, [] => iprop(⌜c = 0⌝)
-  | c, f :: fs => iprop(∃ c' : Addr, ⌜c ≠ 0⌝ ∗ ptsN c .discard rwPerm 8 f ∗
+  | c, f :: fs => iprop(∃ c' : Addr, ⌜c ≠ 0 ∧ c.toNat % 8 = 0 ∧ f.toNat % 8 = 0⌝ ∗
+      ptsN c .discard rwPerm 8 f ∗
       ptsN (c + 8#64) .discard rwPerm 8 c' ∗ fnReg c' fs)
 
 instance {c FS} : Persistent (fnReg c FS) := by
@@ -288,7 +289,8 @@ instance {c FS} : Persistent (fnReg c FS) := by
 function. -/
 def GcOk (M : MemF Kind) (L FS : List Addr) : Prop :=
   L.Nodup ∧ (∀ p, p ∈ L ↔ ∃ k, get? M p = some k ∧ k.Coll) ∧
-    (∀ p fi, get? M p = some (.fn fi) → p ∈ FS) ∧ (∀ p ∈ FS, ∃ fi, get? M p = some (.fn fi))
+    (∀ p fi, get? M p = some (.fn fi) → p ∈ FS) ∧ (∀ p ∈ FS, ∃ fi, get? M p = some (.fn fi)) ∧
+    ∀ p ∈ L, p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38
 
 /-- The collector's state between collections: `gc_objs` heads the list `L`, `gc_fns` the
 registry of `FS`, and its other globals. -/
@@ -558,14 +560,14 @@ theorem GcOk.fresh {M : MemF Kind} {L FS : List Addr} {p : Addr} (h : GcOk M L F
     (hf : get? M p = none) : p ∉ L ∧ p ∉ FS := by
   refine ⟨fun hp => ?_, fun hp => ?_⟩
   · obtain ⟨k, hk, -⟩ := (h.2.1 p).1 hp; rw [hf] at hk; cases hk
-  · obtain ⟨fi, hk⟩ := h.2.2.2 p hp; rw [hf] at hk; cases hk
+  · obtain ⟨fi, hk⟩ := h.2.2.2.1 p hp; rw [hf] at hk; cases hk
 
 omit G HG in
 /-- A new native. -/
 theorem GcOk.nat {M : MemF Kind} {L FS : List Addr} {p : Addr} (h : GcOk M L FS)
     (hf : get? M p = none) : GcOk (insert M p .nat) L FS := by
   have hpL := (h.fresh hf).1
-  refine ⟨h.1, fun q => ?_, fun q fi hq => ?_, fun q hq => ?_⟩
+  refine ⟨h.1, fun q => ?_, fun q fi hq => ?_, fun q hq => ?_, h.2.2.2.2⟩
   · rw [h.2.1 q]
     by_cases e : p = q
     · subst e; simp [get?_insert_eq rfl, Kind.Coll]; intro k hk; rw [hf] at hk; cases hk
@@ -573,16 +575,17 @@ theorem GcOk.nat {M : MemF Kind} {L FS : List Addr} {p : Addr} (h : GcOk M L FS)
   · by_cases e : p = q
     · subst e; rw [get?_insert_eq rfl] at hq; cases hq
     · rw [get?_insert_ne e] at hq; exact h.2.2.1 q fi hq
-  · obtain ⟨fi, hfi⟩ := h.2.2.2 q hq
+  · obtain ⟨fi, hfi⟩ := h.2.2.2.1 q hq
     have e : p ≠ q := by rintro rfl; rw [hf] at hfi; cases hfi
     exact ⟨fi, by rw [get?_insert_ne e]; exact hfi⟩
 
 omit G HG in
 /-- A new collectible object, added to the front of `L`. -/
 theorem GcOk.coll {M : MemF Kind} {L FS : List Addr} {p : Addr} {k : Kind} (h : GcOk M L FS)
-    (hf : get? M p = none) (hk : k.Coll) : GcOk (insert M p k) (p :: L) FS := by
+    (hf : get? M p = none) (hk : k.Coll) (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) :
+    GcOk (insert M p k) (p :: L) FS := by
   have hpL := (h.fresh hf).1
-  refine ⟨List.nodup_cons.2 ⟨hpL, h.1⟩, fun q => ?_, fun q fi hq => ?_, fun q hq => ?_⟩
+  refine ⟨List.nodup_cons.2 ⟨hpL, h.1⟩, fun q => ?_, fun q fi hq => ?_, fun q hq => ?_, fun q hq => ?_⟩
   · by_cases e : p = q
     · subst e; simp [get?_insert_eq rfl, hk]
     · simp only [List.mem_cons, get?_insert_ne e, h.2.1 q]
@@ -593,16 +596,19 @@ theorem GcOk.coll {M : MemF Kind} {L FS : List Addr} {p : Addr} {k : Kind} (h : 
   · by_cases e : p = q
     · subst e; rw [get?_insert_eq rfl] at hq; cases hq; exact absurd hk id
     · rw [get?_insert_ne e] at hq; exact h.2.2.1 q fi hq
-  · obtain ⟨fi, hfi⟩ := h.2.2.2 q hq
+  · obtain ⟨fi, hfi⟩ := h.2.2.2.1 q hq
     have e : p ≠ q := by rintro rfl; rw [hf] at hfi; cases hfi
     exact ⟨fi, by rw [get?_insert_ne e]; exact hfi⟩
+  · rcases List.mem_cons.1 hq with rfl | hq
+    · exact hp
+    · exact h.2.2.2.2 q hq
 
 omit G HG in
 /-- A new function, added to the registry. -/
 theorem GcOk.fn {M : MemF Kind} {L FS : List Addr} {p : Addr} {fi : FnInfo} (h : GcOk M L FS)
     (hf : get? M p = none) : GcOk (insert M p (.fn fi)) L (p :: FS) := by
   have hpL := (h.fresh hf).1
-  refine ⟨h.1, fun q => ?_, fun q fj hq => ?_, fun q hq => ?_⟩
+  refine ⟨h.1, fun q => ?_, fun q fj hq => ?_, fun q hq => ?_, h.2.2.2.2⟩
   · rw [h.2.1 q]
     by_cases e : p = q
     · subst e; simp [get?_insert_eq rfl, Kind.Coll]; intro k hk; rw [hf] at hk; cases hk
@@ -612,7 +618,7 @@ theorem GcOk.fn {M : MemF Kind} {L FS : List Addr} {p : Addr} {fi : FnInfo} (h :
     · rw [get?_insert_ne e] at hq; exact List.mem_cons_of_mem _ (h.2.2.1 q fj hq)
   · rcases List.mem_cons.1 hq with rfl | hq
     · exact ⟨fi, get?_insert_eq rfl⟩
-    · obtain ⟨fj, hfj⟩ := h.2.2.2 q hq
+    · obtain ⟨fj, hfj⟩ := h.2.2.2.1 q hq
       have e : p ≠ q := by rintro rfl; rw [hf] at hfj; cases hfj
       exact ⟨fj, by rw [get?_insert_ne e]; exact hfj⟩
 
@@ -712,7 +718,7 @@ theorem gc_add_spec {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP
         · ipureintro; exact ⟨hpad.1, hpad.2⟩
         · sl_simp; iexact Hh
       · iapply heapEnts_cons hf $$ Hm
-    isplitr; · ipureintro; exact hok.coll hf hk
+    isplitr; · ipureintro; exact hok.coll hf hk hp
     isplitl [Ho]; · simp only [gcHead, List.head?_cons, Option.getD_some]; sl_simp; iexact Ho
     iexists _; iexact Hcnt
   · unfold objAt
@@ -800,7 +806,9 @@ theorem gc_add_fn_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {p
     isplitr; · ipureintro; exact hok.fn hf
     iexists _; iframe Hfn
     rw [fnReg]; iexists c
-    isplitr; · ipureintro; intro h; rw [h] at hmb; simp at hmb
+    isplitr
+    · ipureintro
+      refine ⟨fun h => by rw [h] at hmb; simp at hmb, by omega, by omega⟩
     rw [← hy8]; iframe B0 B1 Hreg
   · unfold objAt
     isplitl []; · ipureintro; exact hp

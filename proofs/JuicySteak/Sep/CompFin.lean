@@ -340,7 +340,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     isplitl []
     · ipureintro
       refine ⟨wf1, (show np ≤ e2.fc.nlocals by rw [hfnl]; exact hnp), hfnc.symm, hinv.2.2.2.2,
-        (show pk.toNat % 8 = 0 by omega), (show pd.toNat % 2 = 0 by omega), wf2, wf3, (show 1 ≤ e2.maxSp + 1 by omega)⟩
+        (show pk.toNat % 8 = 0 by omega), (show pd.toNat % 2 = 0 by omega), wf2, wf3, (show 1 ≤ e2.maxSp + 1 by omega), by rw [hfnc]; exact hk.2.2⟩
     ihave P24' := (show ptsN (p + 24#64) .discard rwPerm 4 (BitVec.ofNat 32 (e2.maxSp + 1)) ⊢
       ptsN (p + 24#64) .discard rwPerm 4 (BitVec.ofNat 32 e2.fc.maxStack) from .rfl) $$ P24
     ihave P40' := (show ptsN (p + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 e2.code.length) ⊢
