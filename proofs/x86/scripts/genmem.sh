@@ -17,6 +17,16 @@ $G "\`mov\` loads and \`lea\` $SX" load:none:sx8 lea:rexw:sx0 > $O/BridgeMemSibX
 $G "\`lea\` and \`movsxd\` $SX" lea:rexw:sx8 movsxd:rexw:sx0 > $O/BridgeMemSibX4.lean
 $G "\`mov\` stores $SX" store:rexw:sx0 store:rexw:sx8 > $O/BridgeMemSibX5.lean
 $G "\`mov\` stores $SX" store:rex:sx0 store:none:sx0 store:none:sx8 > $O/BridgeMemSibX6.lean
+$G 'RIP-relative `mov` loads `[rip + disp32]`.' load:rexw:rip load:rex:rip load:none:rip movzb:none:rip > $O/BridgeMemRip1.lean
+$G 'RIP-relative `mov` stores and `lea` `[rip + disp32]`.' store:rexw:rip store:rex:rip store:none:rip lea:rexw:rip > $O/BridgeMemRip2.lean
+$G '`mov` of an immediate to memory (`C6`/`C7`), `[base + disp]`.' sti8:none:m0 sti8:none:d8 sti8:none:d32 sti8:rex:d8 > $O/BridgeMemImm1.lean
+$G '`mov` of an immediate to memory (`C6`/`C7`), `[base + disp]`.' sti32:none:m0 sti32:none:d8 sti32:none:d32 sti32:rex:m0 > $O/BridgeMemImm2.lean
+$G '`mov` of an immediate to memory (`C6`/`C7`), `[base + disp]` and `[rip + disp32]`.' sti32:rexw:m0 sti32:rexw:d8 sti8:none:rip sti32:none:rip > $O/BridgeMemImm3.lean
+$G '`mov` of an immediate to memory (`C6`/`C7`), SIB without index.' sti8:none:sn8 sti8:none:sn32 sti8:rex:sn8 sti32:none:sn8 > $O/BridgeMemImm4.lean
+$G '`mov` of an immediate to memory (`C6`/`C7`), SIB without index.' sti32:none:sn32 sti32:rexw:sn8 sti32:rexw:sn32 > $O/BridgeMemImm5.lean
+$G "\`mov\` of an immediate to memory (\`C6\`/\`C7\`), $SX" sti8:none:sx0 sti8:rex:sx0 > $O/BridgeMemImmX1.lean
+$G "\`mov\` of an immediate to memory (\`C6\`/\`C7\`), $SX" sti32:none:sx0 sti32:rex:sx0 > $O/BridgeMemImmX2.lean
+$G "\`mov\` of an immediate to memory (\`C6\`/\`C7\`), $SX" sti8:none:sx8 > $O/BridgeMemImmX3.lean
 $G 'Register-form `mov r32, r32` (`89`, ± REX) and `movsxd r64, r32` (`REX.W 63`).' store:none:rr store:rex:rr movsxd:rexw:rr > $O/BridgeMovRR.lean
 $G '`movzx` byte/word loads.' movzb:none:m0 movzb:none:d8 movzb:none:d32 movzb:none:sn8 movzb:rex:m0 movzb:rex:d8 movzw:none:m0 movzw:none:d8 > $O/BridgeMovzx.lean
 $G "\`movzx\` byte loads $SX" movzb:none:sx0 movzb:rex:sx0 > $O/BridgeMovzxSib.lean

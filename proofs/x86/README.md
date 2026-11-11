@@ -113,7 +113,9 @@ The workspace shares the main workspace's package clones and builds
   `[base + disp32]`, also via a SIB byte without index (`SibN`, e.g.
   `[rsp + disp]`) or with one (`SibX`, `[base + index << scale + disp]`,
   scale stated as a `BitVec` shift by the SIB scale field; the proofs split
-  on its four values). No RIP-relative forms yet. `mov` loads (`8B`) and stores
+  on its four values), and RIP-relative `[rip + disp32]` (`Rip*`; the model
+  resolves it at access time against the end of the instruction, so the
+  effective address is `pc + length + disp`). `mov` loads (`8B`) and stores
   (`89`) at 64/32 bits (with `REX.W`, `REX`, or no prefix), and `lea`/`movsxd`
   (`REX.W 8D`/`63`). Loads and stores take a `Canonical ea` hypothesis;
   otherwise the model raises `#GP`. The data access appears as the last event
@@ -133,6 +135,10 @@ The workspace shares the main workspace's package clones and builds
   operand run four walks each and Lean checks a file's lemmas one after
   another, so `SibX*` files are kept to one to three lemmas to build in
   parallel.
+* `BridgeMemImm*.lean`: `mov` of an immediate to memory (`C6 /0 ib`,
+  `C7 /0 id`, ops `sti8`/`sti32`). `BridgeMemImmBase.lean` has `memi_close`:
+  the stored value normalises to `i.signExtend 32 ≍ i`, an `HEq` that
+  `bv_decide` can't take, so such conjuncts go through `heq_of_eq` first.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
 * The `Bridge*.lean` files after `Bridge.lean` only import it, so they build

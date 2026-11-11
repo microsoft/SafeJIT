@@ -36,6 +36,17 @@ import JuicySteakX86.BridgeMemSibX3
 import JuicySteakX86.BridgeMemSibX4
 import JuicySteakX86.BridgeMemSibX5
 import JuicySteakX86.BridgeMemSibX6
+import JuicySteakX86.BridgeMemRip1
+import JuicySteakX86.BridgeMemRip2
+import JuicySteakX86.BridgeMemImmBase
+import JuicySteakX86.BridgeMemImm1
+import JuicySteakX86.BridgeMemImm2
+import JuicySteakX86.BridgeMemImm3
+import JuicySteakX86.BridgeMemImm4
+import JuicySteakX86.BridgeMemImm5
+import JuicySteakX86.BridgeMemImmX1
+import JuicySteakX86.BridgeMemImmX2
+import JuicySteakX86.BridgeMemImmX3
 import JuicySteakX86.BridgeMovzx
 import JuicySteakX86.BridgeMovzxSib
 import JuicySteakX86.BridgeNop
