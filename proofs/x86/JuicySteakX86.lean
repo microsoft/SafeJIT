@@ -23,3 +23,7 @@ import JuicySteakX86.BridgeAluImm32
 import JuicySteakX86.BridgeAluRR64
 import JuicySteakX86.BridgeAluRR32
 import JuicySteakX86.BridgeAluRRRex
+import JuicySteakX86.BridgeMemBase
+import JuicySteakX86.BridgeMemLoad
+import JuicySteakX86.BridgeMemStore
+import JuicySteakX86.BridgeMemLea
