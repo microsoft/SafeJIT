@@ -217,6 +217,7 @@ def mstkD (d : Addr) (T : List Addr) : IP := iprop(∃ (cap : Nat) (rest : List 
   ptsN gcNA (.own 1) rwPerm 8 (BitVec.ofNat 64 T.length) ∗ ptsN gcStkA (.own 1) rwPerm 8 d ∗
   mblock d (8 * cap) (wordsBytes T ++ rest))
 
+omit HG in
 theorem mstk_d {T : List Addr} : mstk T ⊣⊢ ∃ d, mstkD d T := by
   unfold mstk mstkD
   constructor
