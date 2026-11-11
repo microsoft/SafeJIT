@@ -54,6 +54,8 @@ The workspace shares the main workspace's package clones and builds
   The RISC-V register-index macro steps (`rX_bits`, …) are dropped: x86 GPRs
   are a single `Vector` register. `twalk` steps `_start`'s first instruction
   (`xor %ebp,%ebp`, 528 events) from arbitrary GPRs in about 9 s.
+  `twalk` also steps through `sailTryCatch`: `fetch` runs inside the
+  `#GP`/`#PF` handler of `x86_step`.
 * `Step.lean`: `wpS_cycle_of_tfin` (a walk for every oracle plus a memory
   serving its trace gives `wpS` of `cycle`) and the `Serves` simp lemmas.
 * `ExecPost.lean`: the register values exec determines, as hypotheses
@@ -66,6 +68,14 @@ The workspace shares the main workspace's package clones and builds
 * `FirstStep.lean`: `first_step`, which proves that every `Init` state runs
   `_start`'s first instruction to `RIP = entry + 2` and `RBP = 0`, with
   memory and OS unchanged. It runs end to end in about 2 s.
+* `Bridge.lean`: one `cycle` per instruction encoding, with symbolic `RIP`
+  and operands. `Cfg` is the part of `ExecPost` that user code keeps.
+  `TextPC pc` (lower canonical half) lets `bv_decide` rule out the
+  canonical-address `#GP` in `fetch`. The ModRM byte is a symbolic
+  `b : BitVec 8` constrained by hypotheses. Writing it as `3#2 ++ r ++ m`
+  fails: `twalk_fold` folds the widths, so lemmas no longer match. So far
+  there is one lemma: `cycle_xor_r32` (`31 /r`, register form, any registers),
+  about 15 s.
 
 ## `x86sim`: running the model
 

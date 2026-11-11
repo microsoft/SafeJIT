@@ -77,6 +77,9 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
   let fn := e.getAppFn
   if fn.isConstOf ``FreeM.pure || fn.isConstOf ``FreeM.impure || fn.isConstOf ``FreeM.bind then
     return (e, none)
+  -- `try … catch` is walked by `progHead`: unfolding it would unfold `bind` inside
+  if fn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch && e.getAppNumArgs ≥ 2 then
+    return (e, none)
   if let .const n _ := fn then
     if n == ``ite && e.getAppNumArgs == 5 then
       let a := e.getAppArgs
@@ -143,6 +146,59 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
       if let some d := e.getAppArgs[rv.getMajorIdx]? then
         return (e, some (.disc d))
   throwError "twalk: stuck at{indentExpr e}"
+
+/-- Compose optional equality proofs (`none` is `rfl` up to defeq). -/
+def transOpt (p q : Option Lean.Expr) : MetaM (Option Lean.Expr) :=
+  match p, q with
+  | none, q => pure q
+  | p, none => pure p
+  | some p, some q => some <$> mkEqTrans p q
+
+/-- `m` with its argument `i` replaced by `x`, and the proof of
+`m[a] = m[a']` from `a = a'`. -/
+def congrAt (m : Lean.Expr) (i : Nat) (a' : Lean.Expr) (p : Option Lean.Expr) :
+    MetaM (Lean.Expr × Option Lean.Expr) := do
+  let fn := m.getAppFn; let args := m.getAppArgs
+  let m' := mkAppN fn (args.set! i a')
+  match p with
+  | none => return (m', none)
+  | some p =>
+    let ctx ← withLocalDeclD `x (← inferType args[i]!) fun x =>
+      mkLambdaFVars #[x] (mkAppN fn (args.set! i x))
+    return (m', some (← mkCongrArg ctx p))
+
+/-- Head-normalise a program to `pure`/`impure` (or a stop), looking through
+`bind` and `sailTryCatch`; returns the program and a proof that the input
+equals it (`none`: definitionally). -/
+partial def progHead (e : Lean.Expr) : MetaM (Lean.Expr × Option Lean.Expr × Option Stop) := do
+  let (e1, st) ← hnfHead e
+  if st.isSome then return (e1, none, st)
+  let fn := e1.getAppFn
+  let args := e1.getAppArgs
+  let n := args.size
+  let isTC := fn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch
+  if isTC || fn.isConstOf ``FreeM.bind then
+    let (x', px, st) ← progHead args[n - 2]!
+    let (e2, p2) ← congrAt e1 (n - 2) x' px
+    if st.isSome then return (e2, p2, st)
+    let xf := x'.getAppFn
+    if xf.isConstOf ``FreeM.pure then
+      if isTC then return (x', p2, none)
+      let (e3, p3, st3) ← progHead (args[n - 1]!.beta #[x'.appArg!])
+      return (e3, ← transOpt p2 p3, st3)
+    if xf.isConstOf ``FreeM.impure then
+      let xa := x'.getAppArgs
+      let call ← whnf xa[xa.size - 2]!
+      let k1 := xa[xa.size - 1]!
+      if isTC && !call.isAppOfArity ``Except.ok 3 then
+        -- a thrown error: `sailTryCatch` reduces to the handler or a failure
+        let (e3, p3, st3) ← progHead (← whnf e2)
+        return (e3, ← transOpt p2 p3, st3)
+      let k' ← withLocalDeclD `r (← inferType k1).bindingDomain! fun r => do
+        mkLambdaFVars #[r] (mkAppN fn (args.set! (n - 2) (k1.beta #[r])))
+      return (← mkAppOptM ``FreeM.impure #[none, none, none, some xa[xa.size - 2]!, some k'], p2, none)
+    throwError "twalk: progHead: unexpected head{indentExpr x'}"
+  return (e1, none, none)
 
 /-! ## Register reads -/
 
@@ -517,6 +573,24 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     let g2 ← normFields wc g'
     if g2 != g' then return [.inl g2]
     return (← resolveStop wc disch g' s).map .inl
+  -- `try … catch`, at the top or under a `bind`: normalise through it
+  let walkTC (m : Lean.Expr) (lvl : Nat) : TacticM (List (MVarId ⊕ MVarId)) := do
+    let (m', pm, st) ← if lvl == 0 then progHead m else do
+      let i := m.getAppNumArgs - 2
+      let (x', px, st) ← progHead m.getAppArgs[i]!
+      let (m', pm) ← congrAt m i x' px
+      pure (m', pm, st)
+    let g' ← match pm with
+      | none => replace m'
+      | some pm => do
+        let g' ← mkFreshExprSyntheticOpaqueMVar (mkTFin a m')
+        g.assign (← mkAppM ``tfin_congr #[pm, g'])
+        pure g'.mvarId!
+    match st with
+    | some s => return (← resolveStop wc disch g' s).map .inl
+    | none => return [.inl g']
+  if m.getAppFn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch then
+    return ← walkTC m 0
   let fn := m.getAppFn
   if fn.isConstOf ``FreeM.pure then
     let x := m.appArg!
@@ -610,6 +684,8 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     let x := ma[ma.size - 2]!; let k := ma[ma.size - 1]!
     let (x, stop) ← hnfHead x
     let m1 ← mkAppM ``FreeM.bind #[x, k]
+    if stop.isNone && x.getAppFn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch then
+      return ← walkTC m1 1
     if let some s := stop then
       let g' ← replace m1
       let g2 ← normFields wc g'
@@ -659,7 +735,8 @@ macro_rules
   | `(tactic| twalk_norm) =>
     `(tactic| simp only [twalk_simp, Int.toNat_natCast, bne_iff_ne, ne_eq, decide_eq_true_eq,
         decide_not, Bool.not_eq_true', decide_eq_false_iff_not, Sail.BitVec.addInt,
-        Sail.BitVec.extractLsb, Bool.false_and, Bool.and_false, Bool.true_and,
+        Sail.BitVec.extractLsb, BitVec.toNat_eq_nat, LeanX86.Functions.sail_mask,
+        Sail.BitVec.truncate, Sail.BitVec.zeroExtend, Sail.BitVec.signExtend, Bool.false_and, Bool.and_false, Bool.true_and,
         Bool.and_true, Bool.or_false, Bool.false_or, Bool.or_true, Bool.true_or,
         Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
         Bool.not_false, not_or, not_and, ite_true, ite_false, beq_self_eq_true,

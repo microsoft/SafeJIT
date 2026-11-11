@@ -1,0 +1,108 @@
+import JuicySteakX86.TWalkTac
+import JuicySteakX86.ExecPost
+
+/-! # ISA bridge: one `cycle` per instruction encoding
+
+`Cfg f` is the part of `ExecPost` that user-mode code never changes (mode,
+control registers, segments, system flags, debug registers).  A bridge lemma
+walks `cycle` with symbolic `RIP` and operand registers and shows that one
+instruction updates `RIP`, the GPRs and the arithmetic flags as expected and
+keeps `Cfg`.  `TextPC pc` says `pc` is in the lower canonical half.  `bv_decide`
+uses it to rule out the `#GP` canonical-address branch of `fetch`. -/
+
+namespace JuicySteak.X86
+open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+
+structure Cfg (f : Regs) : Prop where
+  system_mode : f .system_mode = false
+  system_state : f .system_state = .SysRunning
+  fault_pending : f .fault_pending = false
+  exception_depth : f .exception_depth = 0
+  CR0 : f .CR0 = cr0User
+  CR4 : f .CR4 = cr4User
+  EFER : f .EFER = eferUser
+  cur_mode : f .cur_mode = .LongMode
+  cur_cpl : f .cur_cpl = 3
+  SegReg : f .SegReg = #v[0#16, 0x33#16, 0x2b#16, 0#16, 0#16, 0#16]
+  SegCache : f .SegCache = #v[nullSeg, userCS, userDS, nullSeg, nullSeg, nullSeg]
+  DF : f .DF = 0#1
+  IF_flag : f .IF_flag = 1#1
+  TF : f .TF = 0#1
+  IOPL : f .IOPL = 0#2
+  NT : f .NT = 0#1
+  RF : f .RF = 0#1
+  AC_flag : f .AC_flag = 0#1
+  ID : f .ID = 0#1
+  VIF : f .VIF = 0#1
+  VIP : f .VIP = 0#1
+  ss_shadow : f .ss_shadow = 0
+  sti_shadow : f .sti_shadow = 0
+  DR0 : f .DR0 = 0#64
+  DR1 : f .DR1 = 0#64
+  DR2 : f .DR2 = 0#64
+  DR3 : f .DR3 = 0#64
+  DR7 : f .DR7 = 0x0000000000000400#64
+
+theorem ExecPost.cfg {entry sp : BitVec 64} {f : Regs} (h : ExecPost entry sp f) : Cfg f := by
+  cases h; constructor <;> assumption
+
+/-- Instruction addresses: the text segment lies far below the canonical hole;
+the bound also leaves room for a 15-byte instruction. -/
+def TextPC (pc : BitVec 64) : Prop := pc < 0x7fff00000000#64
+
+/-- Low 32 bits of GPR `i`. -/
+def gpr32 (f : Regs) (i : Nat) : BitVec 32 := ((f .GPR)[i]!).setWidth 32
+
+/-! The decoder's register indices for a ModRM byte, as twalk leaves them
+(the widths are folded to literals, hence the explicit `HAppend`). -/
+
+theorem idx_rm (b : BitVec 8) :
+    (BitVec.toNatInt (@HAppend.hAppend (BitVec 1) (BitVec 3) (BitVec 4) _ 0#1
+      (Sail.BitVec.extractLsb (Functions.sail_mask 8 b) 2 0))).toNat = (b.extractLsb' 0 3).toNat := by
+  simp [Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate, Sail.BitVec.length,
+    BitVec.toNatInt, BitVec.extractLsb]
+  erw [BitVec.toNat_append]; simp
+
+theorem idx_reg (b : BitVec 8) :
+    (Functions.modrm_reg (Functions.sail_mask 8 b) (Functions.default_prefixes ())).gpr_idx = (b.extractLsb' 3 3).toNat := by
+  simp [Functions.modrm_reg, Functions.default_prefixes, Sail.BitVec.extractLsb, Functions.sail_mask,
+    Sail.BitVec.truncate, BitVec.toNatInt, BitVec.extractLsb]
+  erw [BitVec.toNat_append]; simp
+
+set_option maxHeartbeats 0 in
+/-- `31 /r` with `mod = 11`: `xor r/m32, r32` (no prefixes).  Writes the
+zero-extended result to `rm`, sets `ZF`/`SF`/`PF`, clears `CF`/`OF`; `AF` is
+undefined (an oracle answer). -/
+theorem cycle_xor_r32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
+    (htx : TextPC pc) (b : BitVec 8) (hb : b.extractLsb' 6 2 = 3#2) :
+    let m := (b.extractLsb' 0 3).toNat
+    let r := (b.extractLsb' 3 3).toNat
+    let v := gpr32 f m ^^^ gpr32 f r
+    TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 2 ∧
+      f' .GPR = (f .GPR).set! m (v.setWidth 64) ∧
+      f' .ZF = BitVec.ofBool (v == 0) ∧
+      f' .SF = BitVec.ofBool v.msb ∧
+      f' .PF = Functions.compute_PF (v.setWidth 8) ∧
+      f' .CF = 0 ∧ f' .OF = 0 ∧
+      evs = [.read (.AK_ifetch ()) pc 1 0x31#8, .read (.AK_ifetch ()) (pc + 1) 1 b]) orc
+      [⟨1, 0x31#8⟩, ⟨1, b⟩] f cycle := by
+  intro m r v
+  unfold TextPC at htx
+  cases h
+  twalk
+  all_goals
+    simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, ?_⟩
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · simp only [BitVec.addInt]; bv_decide
+    all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, v, gpr32, m, r])
+    · simp [vectorUpdate, Functions.zero_extend, Sail.BitVec.zeroExtend, Sail.BitVec.extractLsb]
+      congr 1
+    all_goals
+      try simp [Functions.juicy_access_kind, BitVec.addInt]
+      try simp only [Functions.compute_PF]
+      try twalk_fold
+      try twalk_norm
+      try bv_decide
+
+end JuicySteak.X86

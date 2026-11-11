@@ -14,3 +14,4 @@ import JuicySteakX86.WalkExample
 import JuicySteakX86.Step
 import JuicySteakX86.ExecPost
 import JuicySteakX86.FirstStep
+import JuicySteakX86.Bridge
