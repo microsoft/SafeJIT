@@ -36,3 +36,17 @@ $G "Multi-byte \`nop\`s $SX" nop:none:sx32 nop:p66:sx32 > $O/BridgeNopSib2.lean
 $G "Multi-byte \`nop\`s $SX" nop:p6666:sx32 > $O/BridgeNopSib3.lean
 $G "Multi-byte \`nop\`s $SX" nop:p662e:sx32 > $O/BridgeNopSib4.lean
 $G "Multi-byte \`nop\`s $SX" nop:p66662e:sx32 > $O/BridgeNopSib5.lean
+A='ALU instructions with a memory operand'
+$G "$A: \`ALU r, r/m\`." rm.cmp:none:m0 rm.cmp:none:d8 rm.cmp:none:d32 rm.cmp:none:rip > $O/BridgeMemAlu1.lean
+$G "$A: \`ALU r, r/m\`." rm.cmp:rex:d8 rm.cmp:rexw:d8 rm.add:none:d8 rm.add:rex:d8 > $O/BridgeMemAlu2.lean
+$G "$A: \`ALU r/m, r\`." mr.cmp:none:d8 mr.cmp:rex:d8 mr.cmp:rexw:m0 mr.add:none:d8 > $O/BridgeMemAlu3.lean
+$G "$A: \`ALU r/m, imm8\` (\`83\`)." mi8.add:none:d8 mi8.add:none:d32 mi8.sub:none:d8 mi8.sub:none:d32 > $O/BridgeMemAlu4.lean
+$G "$A: \`ALU r/m, imm8\` (\`83\`)." mi8.cmp:none:m0 mi8.cmp:none:d8 mi8.cmp:none:d32 mi8.sub:rex:d32 > $O/BridgeMemAlu5.lean
+$G "$A: \`ALU r/m, imm8\` (\`83\`)." mi8.cmp:rex:d8 mi8.cmp:rexw:m0 mi8.sub:none:rip mi8.add:rexw:d8 > $O/BridgeMemAlu6.lean
+$G "$A: \`ALU r/m8, imm8\` (\`80\`)." bi.cmp:none:m0 bi.cmp:none:d8 bi.cmp:none:d32 bi.cmp:none:rip > $O/BridgeMemAlu7.lean
+$G "$A: \`ALU r/m8, imm8\` (\`80\`)." bi.cmp:rex:d8 bi.or:none:m0 > $O/BridgeMemAlu8.lean
+$G "$A, SIB without index." mi8.cmp:none:sn8 mi8.add:none:sn32 rm.add:rexw:sn8 > $O/BridgeMemAluSib1.lean
+$G "$A, SIB without index." bi.cmp:none:sn0 mr.cmp:none:sn32 rm.cmp:rex:sn8 > $O/BridgeMemAluSib2.lean
+$G "$A $SX" bi.cmp:none:sx0 > $O/BridgeMemAluX1.lean
+$G "$A $SX" mi8.cmp:none:sx8 > $O/BridgeMemAluX2.lean
+$G "$A $SX" rm.add:rexw:sx8 > $O/BridgeMemAluX3.lean

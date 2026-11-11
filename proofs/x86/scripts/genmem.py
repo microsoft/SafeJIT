@@ -207,7 +207,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
   unfold TextPC at htx
   {'unfold Canonical at hea' if op not in ('lea', 'nop') and not rr else ''}
   cases h
-  {f"have hop : Functions.group1_op (b.extractLsb' 3 3).toNat = .ALU_{alu.upper()} := by rw [hr]; rfl" + chr(10) + "  " if form in ("mi8", "bi") else ""}{"have hsc : s.extractLsb' 6 2 = 0#2 ∨ s.extractLsb' 6 2 = 1#2 ∨ s.extractLsb' 6 2 = 2#2 ∨ s.extractLsb' 6 2 = 3#2 := by bv_decide" + chr(10) + "  rcases hsc with hsc | hsc | hsc | hsc <;> twalk" if idx else "twalk"}
+  {f"have hop : Functions.group1_op (b.extractLsb' 3 3).toNat = .ALU_{alu.upper()} := by rw [hr]; rfl" + chr(10) + f"  have hcmp : (Functions.group1_op (b.extractLsb' 3 3).toNat == .ALU_CMP) = {str(alu == 'cmp').lower()} := by rw [hr]; rfl" + chr(10) + "  " if form in ("mi8", "bi") else ""}{"have hsc : s.extractLsb' 6 2 = 0#2 ∨ s.extractLsb' 6 2 = 1#2 ∨ s.extractLsb' 6 2 = 2#2 ∨ s.extractLsb' 6 2 = 3#2 := by bv_decide" + chr(10) + "  rcases hsc with hsc | hsc | hsc | hsc <;> twalk" if idx else "twalk"}
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, {"?_, ?_, ?_, ?_, ?_" if alu else "trivial, trivial, trivial, trivial, trivial"}, ?_⟩
@@ -215,14 +215,15 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, {", ".join(lets)}])
     all_goals (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
-    all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | {"memi_close" if sti else "mem_close"}
+    all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | {"alum_close" if alu else "memi_close" if sti else "mem_close"}
 """
 
 
 def main():
     doc = sys.argv[1]
     imm = any(a.startswith("sti") for a in sys.argv[2:])
-    print(f"""import JuicySteakX86.{"BridgeMemImmBase" if imm else "BridgeMemBase"}
+    alu = any("." in a.split(":")[0] for a in sys.argv[2:])
+    print(f"""import JuicySteakX86.{"BridgeMemAluBase" if alu else "BridgeMemImmBase" if imm else "BridgeMemBase"}
 
 /-! {doc}
 

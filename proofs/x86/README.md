@@ -139,6 +139,17 @@ The workspace shares the main workspace's package clones and builds
   `C7 /0 id`, ops `sti8`/`sti32`). `BridgeMemImmBase.lean` has `memi_close`:
   the stored value normalises to `i.signExtend 32 ≍ i`, an `HEq` that
   `bv_decide` can't take, so such conjuncts go through `heq_of_eq` first.
+* `BridgeMemAlu*.lean`: add/or/and/sub/xor/cmp with a memory operand: ops
+  `rm.ALU` (`ALU r, r/m`), `mr.ALU` (`ALU r/m, r`), `mi8.ALU` (`83 /n ib`)
+  and `bi.ALU` (`80 /n ib`). Memory destinations read then write `ea`
+  (except `cmp`). `BridgeMemAluBase.lean` has `twalk_simp` lemmas for
+  segment resolution (otherwise the FS/GS test stays undecided before the
+  second access, and the contradictory branch walks into the fault path),
+  `group1_op_reg` (the model's `/n` field has width `5 - 3 + 1`, which simp
+  cannot fold), and `alum_close`, which also closes `compute_PF x =
+  compute_PF y` with differently normalised arguments via `congr 1`. The
+  `83`/`80` lemmas get `hop`/`hcmp` facts about `group1_op` before walking,
+  because `ALUOp`'s `==` isn't lawful.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
 * The `Bridge*.lean` files after `Bridge.lean` only import it, so they build
