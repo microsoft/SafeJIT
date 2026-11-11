@@ -54,6 +54,18 @@ The workspace shares the main workspace's package clones and builds
   The RISC-V register-index macro steps (`rX_bits`, …) are dropped: x86 GPRs
   are a single `Vector` register. `twalk` steps `_start`'s first instruction
   (`xor %ebp,%ebp`, 528 events) from arbitrary GPRs in about 9 s.
+* `Step.lean`: `wpS_cycle_of_tfin` (a walk for every oracle plus a memory
+  serving its trace gives `wpS` of `cycle`) and the `Serves` simp lemmas.
+* `ExecPost.lean`: the register values exec determines, as hypotheses
+  `f r = v` that `twalk` resolves reads with. `RegRun` reduces to `regRunO`
+  (an oracle for `undefined`). One kernel evaluation of `execProg` with a
+  symbolic oracle, power-on file, entry and `sp` proves them all (about 4 s),
+  so exec never branches on garbage. `ExecPost` covers every register a
+  `cycle` at `_start` reads; a tracer found them, and all of them come from
+  `execWrites` or `resetWrites`.
+* `FirstStep.lean`: `first_step`, which proves that every `Init` state runs
+  `_start`'s first instruction to `RIP = entry + 2` and `RBP = 0`, with
+  memory and OS unchanged. It runs end to end in about 2 s.
 
 ## `x86sim`: running the model
 
@@ -71,10 +83,10 @@ RIPs: qemu logs each iteration of a `rep` instruction, while the model runs
 the whole instruction in one step. The simulator runs about 10k
 instructions per second.
 
-Every `tests/cases` run that has finished under it, 38 of the 40 runs
+Every `tests/cases` run that finishes under it, 38 of the 40 runs
 (the 10 cases in all four tiering modes: interpreter, baseline JIT and
-deoptimisation; `doubles.js` without the JIT and at threshold 1 take over an
-hour each at this speed), produces output identical to native. So the model
+deoptimisation; `doubles.js` without the JIT and at threshold 1 exceed the
+2-hour per-run timeout at this speed), produces output identical to native. So the model
 executes juicy's C code and its JIT-generated code without faults, assertion
 failures or unexpected syscalls. The runs found one bug, in `HostFP` (NaN conversion,
 now fixed), and none in the model.
