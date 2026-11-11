@@ -126,7 +126,7 @@ def fnRo (p : Addr) (fi : FnInfo) : IP := iprop(
   bytesQ fi.depthP .discard rwPerm (halfsBytes fi.fc.depth) ∗
   bytesQ fi.tgtP .discard rwPerm fi.tgts)
 
-/-- The fields of a fresh object beyond its type word, handed to `heap_alloc`: a string's
+/-- The fields of a fresh object beyond its type word, handed to `gc_add_spec`: a string's
 length and bytes (owned), or the immutable fields of a function or native. -/
 def objRest (p : Addr) : Kind → IP
   | .str cs => iprop(⌜cs.length ≤ maxStrLen⌝ ∗
@@ -219,14 +219,87 @@ def hpow : Nat → Qp
   | 0 => 1
   | n + 1 => (hpow n).half
 
-/-- A heap entry: the object's persistent part, the fraction of its memory not lent out
-(each of the `LS.count p` loans of `p` took half of what was left), and its mutable part. -/
-def heapEnt (LS : List Addr) (p : Addr) (k : Kind) : IP :=
-  iprop(objRo p k ∗ objMem p (hpow (LS.count p)) k ∗ objBody p k)
+/-- The `malloc` header and tail padding of the `n`-byte block at `p`, whose header's second word
+(at `p - 8`, which `malloc` leaves to the block's owner) holds the GC header `h`. -/
+def blkHdr (p : Addr) (n : Nat) (h : BitVec 64) : IP := iprop(
+  ⌜n ≤ 2 ^ 40 ∧ p.toNat + mcap n < 2 ^ 64⌝ ∗ ptsN (p - 16) (.own 1) rwPerm 8 (BitVec.ofNat _ n) ∗
+  ptsN (p - 8) (.own 1) rwPerm 8 h ∗ anyBytes (p + BitVec.ofNat 64 n) (mcap n - n))
 
-/-- The heap with the loans `LS` outstanding: every object in the ghost map is well-formed. -/
-def heapL (LS : List Addr) : IP := iprop(∃ M : MemF Kind, (HG.γh ↪●MAP M) ∗
-  [∗map] p ↦ k ∈ M, heapEnt LS p k)
+/-- The size of the `malloc` block of a collectible object. -/
+def Kind.bsz : Kind → Nat
+  | .str cs => cs.length + 9
+  | _ => 24
+
+/-- The block header of a collectible object, with the GC header `h`; nothing for the immortal
+functions and natives. -/
+def gcBlk (p : Addr) (h : BitVec 64) : Kind → IP
+  | .str cs => blkHdr p (cs.length + 9) h
+  | .arr => blkHdr p 24 h
+  | _ => iprop(emp)
+
+/-- A heap entry: the object's persistent part, the fraction of its memory not lent out
+(each of the `LS.count p` loans of `p` took half of what was left), its mutable part, and its
+block header with the GC header `N p`. -/
+def heapEnt (LS : List Addr) (N : Addr → BitVec 64) (p : Addr) (k : Kind) : IP :=
+  iprop(objRo p k ∗ objMem p (hpow (LS.count p)) k ∗ objBody p k ∗ gcBlk p (N p) k)
+
+/-- Strings and arrays are collectible. -/
+def Kind.Coll : Kind → Prop
+  | .str _ => True
+  | .arr => True
+  | _ => False
+
+/-- The first object of the list `L`, or null. -/
+def gcHead (L : List Addr) : Addr := L.head?.getD 0
+
+/-- The GC header of `p` in the list `L`: the next object, or null. -/
+def gcNext : List Addr → Addr → BitVec 64
+  | [], _ => 0
+  | q :: r, p => if p = q then gcHead r else gcNext r p
+
+/-- `gc_objs`. -/
+abbrev gcObjsA : Addr := &gc_objs#64
+/-- `gc_fns`. -/
+abbrev gcFnsA : Addr := &gc_fns#64
+/-- `gc_count`. -/
+abbrev gcCountA : Addr := &gc_count#64
+/-- `gc_limit`. -/
+abbrev gcLimitA : Addr := &gc_limit#64
+/-- `gc_stk`. -/
+abbrev gcStkA : Addr := &gc_stk#64
+/-- `gc_n`. -/
+abbrev gcNA : Addr := &gc_n#64
+/-- `gc_cap`. -/
+abbrev gcCapA : Addr := &gc_cap#64
+
+/-- The function registry from the cell `c`, listing the functions `FS`: its cells
+(`{fn, next}`) never change. -/
+def fnReg : Addr → List Addr → IP
+  | c, [] => iprop(⌜c = 0⌝)
+  | c, f :: fs => iprop(∃ c' : Addr, ⌜c ≠ 0⌝ ∗ ptsN c .discard rwPerm 8 f ∗
+      ptsN (c + 8#64) .discard rwPerm 8 c' ∗ fnReg c' fs)
+
+instance {c FS} : Persistent (fnReg c FS) := by
+  induction FS generalizing c with
+  | nil => unfold fnReg; infer_instance
+  | cons f fs ih => unfold fnReg; infer_instance
+
+/-- The facts the collector relies on: `L` lists each collectible object once, and `FS` every
+function. -/
+def GcOk (M : MemF Kind) (L FS : List Addr) : Prop :=
+  L.Nodup ∧ (∀ p, p ∈ L ↔ ∃ k, get? M p = some k ∧ k.Coll) ∧
+    (∀ p fi, get? M p = some (.fn fi) → p ∈ FS) ∧ (∀ p ∈ FS, ∃ fi, get? M p = some (.fn fi))
+
+/-- The collector's state between collections: `gc_objs` heads the list `L`, `gc_fns` the
+registry of `FS`, and its other globals. -/
+def gcSt (M : MemF Kind) (L FS : List Addr) : IP := iprop(⌜GcOk M L FS⌝ ∗
+  ptsN gcObjsA (.own 1) rwPerm 8 (gcHead L) ∗ (∃ c, ptsN gcFnsA (.own 1) rwPerm 8 c ∗ fnReg c FS) ∗
+  word8 gcCountA ∗ word8 gcLimitA ∗ word8 gcStkA ∗ word8 gcNA ∗ word8 gcCapA)
+
+/-- The heap with the loans `LS` outstanding: every object in the ghost map is well-formed, and
+the collector's list and registry describe it. -/
+def heapL (LS : List Addr) : IP := iprop(∃ (M : MemF Kind) (L FS : List Addr), (HG.γh ↪●MAP M) ∗
+  ([∗map] p ↦ k ∈ M, heapEnt LS (gcNext L) p k) ∗ gcSt M L FS)
 
 /-- The heap, with no loans outstanding. -/
 abbrev heapInv : IP := heapL []
@@ -343,12 +416,12 @@ theorem objMem_hpow {p : Addr} {k : Kind} : ∀ n, objMem p 1 k ⊢ objMem p (hp
 theorem heap_open {LS : List Addr} {p : Addr} {k : Kind} :
     ⊢ heapL LS -∗ tyIs p k -∗ objBody p k ∗ (objBody p k -∗ heapL LS) := by
   unfold heapL heapEnt tyIs
-  iintro ⟨%M, Hauth, Hm⟩ #Ht
+  iintro ⟨%M, %L, %FS, Hauth, Hm, Hg⟩ #Ht
   ihave %hp := ghost_map_lookup $$ Hauth Ht
-  icases (BigSepM.bigSepM_lookup_acc hp).1 $$ Hm with ⟨⟨#Hro, Hmem, Hb⟩, Hcl⟩
+  icases (BigSepM.bigSepM_lookup_acc hp).1 $$ Hm with ⟨⟨#Hro, Hmem, Hb, Hk⟩, Hcl⟩
   iframe Hb
   iintro Hb
-  iexists M; iframe Hauth
+  iexists M, L, FS; iframe Hauth Hg
   iapply Hcl; iframe; iexact Hro
 
 omit G HG in
@@ -359,14 +432,14 @@ theorem count_cons_ne {LS : List Addr} {p q : Addr} (h : q ≠ p) : (p :: LS).co
 theorem heap_borrow {LS : List Addr} {p : Addr} {k : Kind} :
     ⊢ heapL LS -∗ tyIs p k -∗ heapL (p :: LS) ∗ objMem p (hpow (LS.count p + 1)) k := by
   unfold heapL heapEnt tyIs
-  iintro ⟨%M, Hauth, Hm⟩ #Ht
+  iintro ⟨%M, %L, %FS, Hauth, Hm, Hg⟩ #Ht
   ihave %hp := ghost_map_lookup $$ Hauth Ht
-  icases BigSepM.bigSepM_lookup_acc_impl hp $$ Hm with ⟨⟨#Hro, Hmem, Hb⟩, Hcl⟩
+  icases BigSepM.bigSepM_lookup_acc_impl hp $$ Hm with ⟨⟨#Hro, Hmem, Hb, Hk⟩, Hcl⟩
   icases objMem_frac.1 $$ Hmem with ⟨H1, H2⟩
   simp only [hpow]
   iframe H2
-  iexists M; iframe Hauth
-  iapply Hcl $$ [] [Hro H1 Hb]
+  iexists M, L, FS; iframe Hauth Hg
+  iapply Hcl $$ [] [Hro H1 Hb Hk]
   · imodintro; iintro %q %v %_ %hne Hq
     rw [count_cons_ne hne]; iexact Hq
   · simp only [List.count_cons_self, hpow]; iframe; iexact Hro
@@ -375,15 +448,15 @@ theorem heap_borrow {LS : List Addr} {p : Addr} {k : Kind} :
 theorem heap_return {LS : List Addr} {p : Addr} {k : Kind} :
     ⊢ heapL (p :: LS) -∗ tyIs p k -∗ objMem p (hpow (LS.count p + 1)) k -∗ heapL LS := by
   unfold heapL heapEnt tyIs
-  iintro ⟨%M, Hauth, Hm⟩ #Ht H2
+  iintro ⟨%M, %L, %FS, Hauth, Hm, Hg⟩ #Ht H2
   ihave %hp := ghost_map_lookup $$ Hauth Ht
-  icases BigSepM.bigSepM_lookup_acc_impl hp $$ Hm with ⟨⟨#Hro, H1, Hb⟩, Hcl⟩
+  icases BigSepM.bigSepM_lookup_acc_impl hp $$ Hm with ⟨⟨#Hro, H1, Hb, Hk⟩, Hcl⟩
   simp only [List.count_cons_self, hpow]
-  iexists M; iframe Hauth
-  iapply Hcl $$ [] [Hro H1 H2 Hb]
+  iexists M, L, FS; iframe Hauth Hg
+  iapply Hcl $$ [] [Hro H1 H2 Hb Hk]
   · imodintro; iintro %q %v %_ %hne Hq
     rw [count_cons_ne hne]; iexact Hq
-  · iframe Hro Hb
+  · iframe Hro Hb Hk
     iapply objMem_frac.2; iframe
 
 /-- Borrow a live string, for reading it alongside other borrows. -/
@@ -405,16 +478,16 @@ theorem heap_borrow_str {LS : List Addr} {p : Addr} {cs : List Byte} :
   simp only [objMem]; iframe
 
 /-- Owning the cells at `p` shows no object lives at `p`. -/
-theorem heap_fresh {LS : List Addr} {M : MemF Kind} {p : Addr} {pm : Perm} {n : Nat}
-    {w : BitVec (8 * (n + 1))} :
-    ⊢ ([∗map] q ↦ k ∈ M, heapEnt LS q k) -∗ ptsN p (.own 1) pm (n + 1) w -∗
-      ⌜get? M p = none⌝ ∗ ([∗map] q ↦ k ∈ M, heapEnt LS q k) ∗ ptsN p (.own 1) pm (n + 1) w := by
+theorem heap_fresh {LS : List Addr} {N : Addr → BitVec 64} {M : MemF Kind} {p : Addr} {pm : Perm}
+    {n : Nat} {w : BitVec (8 * (n + 1))} :
+    ⊢ ([∗map] q ↦ k ∈ M, heapEnt LS N q k) -∗ ptsN p (.own 1) pm (n + 1) w -∗
+      ⌜get? M p = none⌝ ∗ ([∗map] q ↦ k ∈ M, heapEnt LS N q k) ∗ ptsN p (.own 1) pm (n + 1) w := by
   iintro Hm Hc
   cases hp : get? M p with
   | none => iframe; ipureintro; rfl
   | some k =>
     unfold heapEnt
-    icases (BigSepM.bigSepM_lookup_acc hp).1 $$ Hm with ⟨⟨Hro, Hmem, -⟩, -⟩
+    icases (BigSepM.bigSepM_lookup_acc hp).1 $$ Hm with ⟨⟨Hro, Hmem, -, -⟩, -⟩
     simp only [ptsN, ptsC]
     icases Hc with ⟨Hc, -⟩
     cases k <;> simp only [objRo, objMem, ptsN, ptsC]
@@ -453,25 +526,283 @@ theorem objRest_init {p : Addr} {k : Kind} :
     imod ptsN_persist 4 p (.own 1) _ $$ Ht with #Ht
     imodintro; iframe; iexact Ht
 
-/-- Allocate an object from its type word, the rest of its fields (`objRest`) and its mutable
-part.  A function's or native's fields become read-only. -/
-theorem heap_alloc {LS : List Addr} {p : Addr} {k : Kind}
-    (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) :
-    ⊢ heapL LS -∗ ptsN p (.own 1) rwPerm 4 k.code -∗ objRest p k -∗ objBody p k ==∗
-      heapL LS ∗ objAt p k := by
-  unfold heapL
-  iintro ⟨%M, Hauth, Hm⟩ Ht Hr Hb
-  icases heap_fresh (n := 3) $$ Hm Ht with ⟨%hf, Hm, Ht⟩
+omit G HG in
+theorem gcNext_ne {L : List Addr} {p q : Addr} (h : q ≠ p) : gcNext (p :: L) q = gcNext L q := by
+  simp [gcNext, h]
+
+omit G HG in
+theorem gcNext_self {L : List Addr} {p : Addr} : gcNext (p :: L) p = gcHead L := by
+  simp [gcNext]
+
+/-- Add a fresh object to the ghost map, from its type word and the rest of its fields
+(`objRest`): a function's or native's fields become read-only. -/
+theorem heap_ins {M : MemF Kind} {p : Addr} {k : Kind} (hf : get? M p = none) :
+    ⊢ (HG.γh ↪●MAP M) -∗ ptsN p (.own 1) rwPerm 4 k.code -∗ objRest p k ==∗
+      (HG.γh ↪●MAP (insert M p k)) ∗ tyIs p k ∗ objRo p k ∗ objMem p 1 k := by
+  iintro Hauth Ht Hr
   imod ghost_map_insert_persist p k hf $$ Hauth with ⟨Hauth, #Hty⟩
   imod objRest_init $$ Ht Hr with ⟨#Hro, Hmem⟩
+  imodintro; iframe Hauth Hmem; unfold tyIs; iframe Hty; iexact Hro
+
+/-- The entries of a heap stay well-formed when an object is added to the front of `L`. -/
+theorem heapEnts_cons {LS L : List Addr} {M : MemF Kind} {p : Addr} (hf : get? M p = none) :
+    ([∗map] q ↦ k ∈ M, heapEnt LS (gcNext L) q k) ⊢ [∗map] q ↦ k ∈ M, heapEnt LS (gcNext (p :: L)) q k := by
+  iintro Hm
+  iapply BigSepM.bigSepM_impl $$ Hm
+  iintro !> %q %k %hq H
+  have hne : q ≠ p := by rintro rfl; rw [hf] at hq; cases hq
+  unfold heapEnt; rw [gcNext_ne hne]; iexact H
+
+omit G HG in
+theorem GcOk.fresh {M : MemF Kind} {L FS : List Addr} {p : Addr} (h : GcOk M L FS)
+    (hf : get? M p = none) : p ∉ L ∧ p ∉ FS := by
+  refine ⟨fun hp => ?_, fun hp => ?_⟩
+  · obtain ⟨k, hk, -⟩ := (h.2.1 p).1 hp; rw [hf] at hk; cases hk
+  · obtain ⟨fi, hk⟩ := h.2.2.2 p hp; rw [hf] at hk; cases hk
+
+omit G HG in
+/-- A new native. -/
+theorem GcOk.nat {M : MemF Kind} {L FS : List Addr} {p : Addr} (h : GcOk M L FS)
+    (hf : get? M p = none) : GcOk (insert M p .nat) L FS := by
+  have hpL := (h.fresh hf).1
+  refine ⟨h.1, fun q => ?_, fun q fi hq => ?_, fun q hq => ?_⟩
+  · rw [h.2.1 q]
+    by_cases e : p = q
+    · subst e; simp [get?_insert_eq rfl, Kind.Coll]; intro k hk; rw [hf] at hk; cases hk
+    · simp [get?_insert_ne e]
+  · by_cases e : p = q
+    · subst e; rw [get?_insert_eq rfl] at hq; cases hq
+    · rw [get?_insert_ne e] at hq; exact h.2.2.1 q fi hq
+  · obtain ⟨fi, hfi⟩ := h.2.2.2 q hq
+    have e : p ≠ q := by rintro rfl; rw [hf] at hfi; cases hfi
+    exact ⟨fi, by rw [get?_insert_ne e]; exact hfi⟩
+
+omit G HG in
+/-- A new collectible object, added to the front of `L`. -/
+theorem GcOk.coll {M : MemF Kind} {L FS : List Addr} {p : Addr} {k : Kind} (h : GcOk M L FS)
+    (hf : get? M p = none) (hk : k.Coll) : GcOk (insert M p k) (p :: L) FS := by
+  have hpL := (h.fresh hf).1
+  refine ⟨List.nodup_cons.2 ⟨hpL, h.1⟩, fun q => ?_, fun q fi hq => ?_, fun q hq => ?_⟩
+  · by_cases e : p = q
+    · subst e; simp [get?_insert_eq rfl, hk]
+    · simp only [List.mem_cons, get?_insert_ne e, h.2.1 q]
+      constructor
+      · rintro (rfl | h); · exact absurd rfl e
+        exact h
+      · intro h; exact .inr h
+  · by_cases e : p = q
+    · subst e; rw [get?_insert_eq rfl] at hq; cases hq; exact absurd hk id
+    · rw [get?_insert_ne e] at hq; exact h.2.2.1 q fi hq
+  · obtain ⟨fi, hfi⟩ := h.2.2.2 q hq
+    have e : p ≠ q := by rintro rfl; rw [hf] at hfi; cases hfi
+    exact ⟨fi, by rw [get?_insert_ne e]; exact hfi⟩
+
+omit G HG in
+/-- A new function, added to the registry. -/
+theorem GcOk.fn {M : MemF Kind} {L FS : List Addr} {p : Addr} {fi : FnInfo} (h : GcOk M L FS)
+    (hf : get? M p = none) : GcOk (insert M p (.fn fi)) L (p :: FS) := by
+  have hpL := (h.fresh hf).1
+  refine ⟨h.1, fun q => ?_, fun q fj hq => ?_, fun q hq => ?_⟩
+  · rw [h.2.1 q]
+    by_cases e : p = q
+    · subst e; simp [get?_insert_eq rfl, Kind.Coll]; intro k hk; rw [hf] at hk; cases hk
+    · simp [get?_insert_ne e]
+  · by_cases e : p = q
+    · subst e; exact List.mem_cons_self
+    · rw [get?_insert_ne e] at hq; exact List.mem_cons_of_mem _ (h.2.2.1 q fj hq)
+  · rcases List.mem_cons.1 hq with rfl | hq
+    · exact ⟨fi, get?_insert_eq rfl⟩
+    · obtain ⟨fj, hfj⟩ := h.2.2.2 q hq
+      have e : p ≠ q := by rintro rfl; rw [hf] at hfj; cases hfj
+      exact ⟨fj, by rw [get?_insert_ne e]; exact hfj⟩
+
+/-- Allocate a native from its type word and fields: they become read-only. -/
+theorem heap_alloc_nat {LS : List Addr} {p : Addr}
+    (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) :
+    ⊢ heapL LS -∗ ptsN p (.own 1) rwPerm 4 Kind.nat.code -∗ objRest p .nat ==∗
+      heapL LS ∗ objAt p .nat := by
+  unfold heapL gcSt
+  iintro ⟨%M, %L, %FS, Hauth, Hm, %hok, Hg⟩ Ht Hr
+  icases heap_fresh (n := 3) $$ Hm Ht with ⟨%hf, Hm, Ht⟩
+  imod heap_ins hf $$ Hauth Ht Hr with ⟨Hauth, #Hty, #Hro, Hmem⟩
   imodintro
-  isplitl [Hauth Hm Hb Hmem]
-  · iexists _; iframe Hauth
-    iapply (BigSepM.bigSepM_insert hf).2
-    iframe Hm
-    unfold heapEnt; iframe Hro Hb
-    iapply objMem_hpow; iexact Hmem
-  · unfold objAt tyIs
+  isplitl [Hauth Hm Hmem Hg]
+  · iexists _, L, FS; iframe Hauth Hg
+    isplitl [Hm Hmem]
+    · iapply (BigSepM.bigSepM_insert hf).2
+      iframe Hm
+      unfold heapEnt; iframe Hro
+      isplitl [Hmem]; · iapply objMem_hpow; iexact Hmem
+      simp only [objBody, gcBlk]; isplitl [] <;> iempintro
+    · ipureintro; exact hok.nat hf
+  · unfold objAt
+    isplitl []; · ipureintro; exact hp
+    iframe Hty Hro
+
+omit HG in
+theorem anyBytes_word8 {a : Addr} : anyBytes a 8 ⊢ word8 a := by
+  unfold anyBytes
+  iintro ⟨%bs, %hl, Hb⟩
+  obtain ⟨w, hw⟩ := bytesOf_surj (n := 8) hl
+  iexists w; rw [ptsN_eq_bytes, hw]; iexact Hb
+
+omit HG in
+theorem word8_anyBytes {a : Addr} {w : BitVec (8 * 8)} : ptsN a (.own 1) rwPerm 8 w ⊢ anyBytes a 8 := by
+  iintro H; unfold anyBytes; iexists bytesOf 8 w
+  isplitr; · ipureintro; simp [bytesOf_length]
+  rw [bytesAt, ← ptsN_eq_bytes]; iexact H
+
+/-- The `malloc` header and padding of the fresh block of a collectible object, for `gc_add`. -/
+abbrev newBlk (p : Addr) (k : Kind) : IP :=
+  iprop(ptsN (p - 16) (.own 1) rwPerm 8 (BitVec.ofNat _ k.bsz) ∗ mpad p k.bsz)
+
+omit HG in
+/-- A fresh block's header, with the GC header `h` written. -/
+theorem newBlk_gcBlk {p : Addr} {k : Kind} {h : BitVec 64} (hk : k.Coll) :
+    ⊢ ptsN (p - 16) (.own 1) rwPerm 8 (BitVec.ofNat _ k.bsz) -∗ ⌜k.bsz ≤ 2 ^ 40 ∧ p.toNat + mcap k.bsz < 2 ^ 64⌝ -∗
+      anyBytes (p + BitVec.ofNat 64 k.bsz) (mcap k.bsz - k.bsz) -∗ ptsN (p - 8) (.own 1) rwPerm 8 h -∗
+      gcBlk p h k := by
+  iintro Hs %hb Ht Hh
+  cases k with
+  | str cs => simp only [gcBlk, blkHdr, Kind.bsz] at hb ⊢; iframe; ipureintro; exact hb
+  | arr => simp only [gcBlk, blkHdr, Kind.bsz] at hb ⊢; iframe; ipureintro; exact hb
+  | fn => exact absurd hk id
+  | nat => exact absurd hk id
+
+set_option maxHeartbeats 4000000 in
+/-- `gc_add(o)`: add the fresh collectible object `o`, its fields initialized, to the heap. -/
+theorem gc_add_spec {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP} {k : Kind} (hk : k.Coll)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr)
+    (hp : (x 10).toNat % 16 = 0 ∧ 16 ≤ (x 10).toNat ∧ (x 10).toNat < 2 ^ 38) :
+    ⊢ textCode -∗ heapL LS -∗ ptsN (x 10) (.own 1) rwPerm 4 k.code -∗ objRest (x 10) k -∗
+      objBody (x 10) k -∗ newBlk (x 10) k -∗
+      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ heapL LS -∗ objAt (x 10) k -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&gc_add#64, x, f⟩) {{ Φ }} := by
+  unfold heapL gcSt
+  iintro #Hc ⟨%M, %L, %FS, Hauth, Hm, %hok, Ho, Hfn, ⟨%cnt, Hcnt⟩, Hlim, Hstk, Hn, Hcap⟩ Ht Hr Hb
+    ⟨Hsz, Hpad⟩ K
+  unfold mpad
+  icases Hpad with ⟨%hpad, Hh, Htl⟩
+  ihave ⟨%hw0, Hh⟩ := anyBytes_word8 $$ Hh
+  sl_step Hc with Ho
+  sl_step Hc with Hh
+  sl_step Hc with Hcnt
+  sl_step Hc with Ho
+  sl_step Hc
+  sl_step Hc with Hcnt
+  sl_step Hc
+  sl_regs z hz
+  icases heap_fresh (n := 3) $$ Hm Ht with ⟨%hf, Hm, Ht⟩
+  imod heap_ins hf $$ Hauth Ht Hr with ⟨Hauth, #Hty, #Hro, Hmem⟩
+  have hcz : Clobbers x z callerSaved := by
+    intro j hj; subst hz
+    simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
+    simp [updX, hj.2.2.2.2.2.2.2.2.1]
+  iapply K $$ %z %hcz [Hauth Hm Hmem Hb Hsz Htl Hh Ho Hfn Hcnt Hlim Hstk Hn Hcap]
+  · iexists _, (x 10 :: L), FS
+    iframe Hauth Hfn Hlim Hstk Hn Hcap
+    isplitl [Hm Hmem Hb Hsz Htl Hh]
+    · iapply (BigSepM.bigSepM_insert hf).2
+      isplitl [Hmem Hb Hsz Htl Hh]
+      · unfold heapEnt; iframe Hro Hb
+        isplitl [Hmem]; · iapply objMem_hpow; iexact Hmem
+        rw [gcNext_self]
+        iapply newBlk_gcBlk hk $$ Hsz [] Htl [Hh]
+        · ipureintro; exact ⟨hpad.1, hpad.2⟩
+        · sl_simp; iexact Hh
+      · iapply heapEnts_cons hf $$ Hm
+    isplitr; · ipureintro; exact hok.coll hf hk
+    isplitl [Ho]; · simp only [gcHead, List.head?_cons, Option.getD_some]; sl_simp; iexact Ho
+    iexists _; iexact Hcnt
+  · unfold objAt
+    isplitl []; · ipureintro; exact hp
+    iframe Hty Hro
+
+set_option maxHeartbeats 8000000 in
+/-- `gc_add_fn(fn)`: add the fresh function `fn`, its fields initialized, to the heap and to the
+registry `gc_fns` (a fresh `{fn, next}` cell, never freed). -/
+theorem gc_add_fn_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {fi : FnInfo}
+    {p : Addr} (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true)
+    (h10 : x 10 = p) (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) :
+    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 160) 20 -∗ osIs os -∗ stdStreams os -∗ errno -∗
+      allocInv -∗ heapInv -∗ ptsN p (.own 1) rwPerm 4 (Kind.fn fi).code -∗ objRest p (.fn fi) -∗
+      objBody p (.fn fi) -∗
+      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 160) 20 -∗ osIs os -∗ stdStreams os -∗ errno -∗
+        allocInv -∗ heapInv -∗ objAt p (.fn fi) -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&gc_add_fn#64, x, f⟩) {{ Φ }} := by
+  subst h10
+  iintro #Hc #HR #HΦ Hs Hos HS He HA HH Ht Hr Hb K
+  ihave ⟨Hs, H2⟩ := (slots_split (a := x 2 - 160) (b := x 2 - 16) 18 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨⟨%w0, H0⟩, H2⟩ := slots_succ.1 $$ H2
+  ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ H2
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs y hy
+  iapply xmalloc_spec (x := y) (f := f) (os := os) (Φ := Φ) (pm := pm) (by subst hy; sl_simp; try exact hx0)
+    (by subst hy; sl_simp; try exact hgp) (by subst hy; sl_simp; bv_omega) hpm $$ Hc HR HΦ [Hs] Hos HS He HA
+  · subst hy; sl_simp; iapply slots_mv (by bv_omega) $$ Hs
+  iintro %x1 %hc1 Hm HA Hs Hos HS He
+  have hxs : xmSize (y 10) = 16 := by subst hy; sl_simp; rfl
+  rw [show y 1 &&& 18446744073709551614#64 = &gc_add_fn+0x18#64 by subst hy; sl_simp]
+  ihave Hm := (show mblock (x1 10) (xmSize (y 10)) (List.replicate (xmSize (y 10)) 0) ⊢
+    mblock (x1 10) 16 (List.replicate 16 0) by rw [hxs]) $$ Hm
+  unfold mblock
+  icases Hm with ⟨%hmb, -, -, HB⟩
+  ihave ⟨B0, B1⟩ := bytesAt_zeros_split (x1 10) (m := 8) (by omega) $$ HB
+  ihave B0 := word_zero _ $$ B0
+  ihave B1 := word_zero _ $$ B1
+  unfold heapInv heapL gcSt
+  icases HH with ⟨%M, %L, %FS, Hauth, Hm, %hok, Ho, ⟨%c, Hfn, #Hreg⟩, Hcnt, Hlim, Hstk, Hn, Hcap⟩
+  have hy3 : x1 3 = gpAddr := by rw [hc1 3 (by decide)]; subst hy; sl_simp; try exact hgp
+  have hy2 : x1 2 = x 2 - 16 := by rw [hc1 2 (by decide)]; subst hy; sl_simp; bv_omega
+  have hy8 : x1 8 = x 10 := by rw [hc1 8 (by decide)]; subst hy; sl_simp
+  sl_step Hc with Hfn
+  sl_step Hc with H1
+  sl_step Hc with B0
+  sl_step Hc with H0
+  sl_step Hc with B1
+  sl_step Hc with Hfn
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  icases heap_fresh (n := 3) $$ Hm Ht with ⟨%hf, Hm, Ht⟩
+  imod heap_ins hf $$ Hauth Ht Hr with ⟨Hauth, #Hty, #Hro, Hmem⟩
+  imod ptsN_persist 8 _ _ _ $$ B0 with #B0
+  imod ptsN_persist 8 _ _ _ $$ B1 with #B1
+  have hcz : Clobbers x z callerSaved := by
+    intro j hj
+    have h1 := hc1 j hj
+    subst hz hy
+    simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
+    simp only [updX] at h1 ⊢
+    by_cases a1 : j = 1 <;> by_cases a2 : j = 2 <;> by_cases a8 : j = 8 <;>
+      by_cases a10 : j = 10 <;> by_cases a14 : j = 14 <;> simp [*] at h1 ⊢ <;> bv_omega
+  iapply K $$ %z %hcz [Hs H0 H1] Hos HS He HA [Hauth Hm Hmem Hb Ho Hfn Hcnt Hlim Hstk Hn Hcap]
+  · iapply (slots_split (a := x 2 - 160) (b := x 2 - 16) 18 2 (by bv_omega)).2
+    isplitl [Hs]; · iapply slots_mv (by subst hy; sl_simp; bv_omega) $$ Hs
+    iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0
+    iapply slots_succ.2; isplitl [H1]; · iexists _; iexact H1
+    simp only [slots]; iempintro
+  · iexists _, L, (x 10 :: FS)
+    iframe Hauth Ho Hcnt Hlim Hstk Hn Hcap
+    isplitl [Hm Hmem Hb]
+    · iapply (BigSepM.bigSepM_insert hf).2
+      iframe Hm
+      unfold heapEnt; iframe Hro Hb
+      isplitl [Hmem]; · iapply objMem_hpow; iexact Hmem
+      simp only [gcBlk]; iempintro
+    isplitr; · ipureintro; exact hok.fn hf
+    iexists _; iframe Hfn
+    rw [fnReg]; iexists c
+    isplitr; · ipureintro; intro h; rw [h] at hmb; simp at hmb
+    rw [← hy8]; iframe B0 B1 Hreg
+  · unfold objAt
     isplitl []; · ipureintro; exact hp
     iframe Hty Hro
 
@@ -567,12 +898,12 @@ theorem objAt_pure {p : Addr} {k : Kind} :
 def roImg (pm : Perm) : IP := bytesQ &_etext#64 .discard pm postText
 
 omit G HG in
-theorem postText_length : postText.length = 18576 := by decide +kernel
+theorem postText_length : postText.length = 18800 := by decide +kernel
 
 omit HG in
 /-- A NUL-terminated string at offset `j` of the read-only data. -/
 theorem roImg_str {pm : Perm} (j : Nat) (s : List Byte)
-    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18576) :
+    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18800) :
     roImg pm ⊢ bytesQ (&_etext#64 + BitVec.ofNat 64 j) .discard pm (s ++ [0]) := by
   unfold roImg
   refine (bytesQ_split postText j _).1.trans (sep_elim_right.trans ?_)
@@ -818,7 +1149,7 @@ theorem str_new_specL {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → 
     have hL : (x 11 + 9#64).toNat = (x 11).toNat + 9 := by bv_omega
     rw [hL]
     unfold mblock
-    icases Hm with ⟨%hmb, -, -, Hm⟩
+    icases Hm with ⟨%hmb, Hsz, Hpad, Hm⟩
     ihave ⟨Ht, Hl, Hm, Hn⟩ := str_blk $$ Hm
     have h10 : (updX x' 8 (x' 10)) 10 = x' 10 := by sl_simp
     have h8 : (updX x' 8 (x' 10)) 8 = x' 10 := by sl_simp
@@ -828,11 +1159,10 @@ theorem str_new_specL {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → 
     have h9 : x' 9 = x 11 := by rw [hc 9 (by decide)]; sl_simp
     have h18 : x' 18 = x 10 := by rw [hc 18 (by decide)]; sl_simp
     have h8' : x' 8 = x 8 := by rw [hc 8 (by decide)]; sl_simp
-    have h1' : x' 1 = 1073775224#64 := by rw [hc 1 (by decide)]; sl_simp
-    sl_step Hc
-    sl_step Hc
-    sl_step Hc
     ihave Hn := ptsN_mv (b := x' 10 + x' 9 + 8#64) (by rw [h9]; bv_omega) $$ Hn
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_regs y hy
@@ -845,7 +1175,41 @@ theorem str_new_specL {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → 
     iapply M $$ Hc Hb Hm
     iintro Hb Hm %x'' %hcl'
     rw [clobbers_eq hcl' (by decide)]
-    simp only [List.foldl]
+    simp only [callerSaved, List.foldl]
+    sl_simp
+    ihave Hn := (show ptsN (x' 10 + x' 9 + 8#64) (.own 1) rwPerm 1 0#8 ⊢
+        bytesQ (x' 10 + 8#64 + BitVec.ofNat 64 bs.length) (.own 1) rwPerm [0] from by
+      rw [ptsN_eq_bytes, h9, hlen, show x' 10 + x 11 + 8#64 = x' 10 + 8#64 + BitVec.ofNat 64 (x 11).toNat by
+        simp; bv_omega]; exact .rfl) $$ Hn
+    ihave Hm := (bytesQ_append bs [0] _).2 $$ [Hm Hn]
+    · iframe
+    iapply wp_ptsN_user (n := 3) $$ Ht
+    iintro %hu Ht
+    have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38 := by
+      refine ⟨hmb.1, hmb.2.1, ?_⟩
+      simpa [UserAddr, Sys.userTop] using hu.1
+    ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢
+      ptsN (x' 10) (.own 1) rwPerm 4 (Kind.str bs).code from .rfl) $$ Ht
+    sl_step Hc; sl_step Hc
+    sl_regs w hw
+    have GA := gc_add_spec (LS := LS) (x := w) (f := f) (Φ := Φ) (k := .str bs) trivial
+      (by subst hw; sl_simp <;> exact h0) (by subst hw; sl_simp <;> exact h3) (by subst hw; sl_simp <;> exact hp)
+    subst hw
+    try simp (disch := decide) only [updX_same, updX_ne] at GA
+    iapply GA $$ Hc HH Ht [Hl Hm] [] [Hsz Hpad]
+    · simp only [objRest]
+      isplitr
+      · ipureintro; simp only [maxStrLen]; bv_omega
+      isplitl [Hl]
+      · rw [h9, show BitVec.extractLsb' 0 32 (x 11) = BitVec.ofNat 32 bs.length by
+          rw [hlen]; apply BitVec.eq_of_toNat_eq; simp]
+        iexact Hl
+      · iexact Hm
+    · simp only [objBody]; iempintro
+    · simp only [newBlk, Kind.bsz]; rw [hlen]; iframe
+    iintro %y %hcy HH #Ho
+    rw [clobbers_eq hcy (by decide)]
+    simp only [callerSaved, List.foldl]
     sl_simp
     sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
     sl_step Hc; sl_step Hc; sl_step Hc
@@ -864,30 +1228,6 @@ theorem str_new_specL {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → 
     have hz10 : z 10 = x' 10 := by subst hz; sl_simp
     have hz2 : z 2 = x 2 := by subst hz; sl_simp; rw [h2]; bv_omega
     ihave Hb := (show bytesQ (x' 18) dq ps bs ⊢ bytesQ (x 10) dq ps bs from h18 ▸ .rfl) $$ Hb
-    ihave Hn := (show ptsN (x' 10 + x' 9 + 8#64) (.own 1) rwPerm 1 0#8 ⊢
-        bytesQ (x' 10 + 8#64 + BitVec.ofNat 64 bs.length) (.own 1) rwPerm [0] from by
-      rw [ptsN_eq_bytes, h9, hlen, show x' 10 + x 11 + 8#64 = x' 10 + 8#64 + BitVec.ofNat 64 (x 11).toNat by
-        simp; bv_omega]; exact .rfl) $$ Hn
-    ihave Hm := (bytesQ_append bs [0] _).2 $$ [Hm Hn]
-    · iframe
-    iapply wp_ptsN_user (n := 3) $$ Ht
-    iintro %hu Ht
-    have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38 := by
-      refine ⟨hmb.1, hmb.2.1, ?_⟩
-      simpa [UserAddr, Sys.userTop] using hu.1
-    ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢
-      ptsN (x' 10) (.own 1) rwPerm 4 (Kind.str bs).code from .rfl) $$ Ht
-    imod heap_alloc (k := .str bs) hp $$ HH Ht [Hl Hm] [] with ⟨HH, #Ho⟩
-    · simp only [objRest]
-      isplitr
-      · ipureintro; simp only [maxStrLen]; bv_omega
-      isplitl [Hl]
-      · rw [h9, show BitVec.extractLsb' 0 32 (x 11) = BitVec.ofNat 32 bs.length by
-          rw [hlen]; apply BitVec.eq_of_toNat_eq; simp]
-        iexact Hl
-      · iexact Hm
-    · simp only [objBody]; iempintro
-    rw [← hz10] at hp
     ihave Hs := (slots_split (a := x 2 - 1392) (b := x 2 + 18446744073709551584#64 - 48) 164 6
       (by bv_omega)).2 $$ [Hs H6]
     · iframe
@@ -981,7 +1321,7 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     have hL : (x 11 + 9#64).toNat = (x 11).toNat + 9 := by bv_omega
     rw [hL]
     unfold mblock
-    icases Hm with ⟨%hmb, -, -, Hm⟩
+    icases Hm with ⟨%hmb, Hsz, Hpad, Hm⟩
     ihave ⟨Ht, Hl, Hm, Hn⟩ := str_blk $$ Hm
     have h10 : (updX x' 8 (x' 10)) 10 = x' 10 := by sl_simp
     have h8 : (updX x' 8 (x' 10)) 8 = x' 10 := by sl_simp
@@ -991,11 +1331,10 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     have h9 : x' 9 = x 11 := by rw [hc 9 (by decide)]; sl_simp
     have h18 : x' 18 = x 10 := by rw [hc 18 (by decide)]; sl_simp
     have h8' : x' 8 = x 8 := by rw [hc 8 (by decide)]; sl_simp
-    have h1' : x' 1 = 1073775696#64 := by rw [hc 1 (by decide)]; sl_simp
-    sl_step Hc
-    sl_step Hc
-    sl_step Hc
     ihave Hn := ptsN_mv (b := x' 10 + x' 9 + 8#64) (by rw [h9]; bv_omega) $$ Hn
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_regs y hy
@@ -1008,11 +1347,44 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     iapply M $$ Hc Hb Hm
     iintro Hb Hm %x'' %hcl'
     rw [clobbers_eq hcl' (by decide)]
-    simp only [List.foldl]
+    simp only [callerSaved, List.foldl]
     sl_simp
+    ihave Hn := (show ptsN (x' 10 + x' 9 + 8#64) (.own 1) rwPerm 1 0#8 ⊢
+        bytesQ (x' 10 + 8#64 + BitVec.ofNat 64 bs.length) (.own 1) rwPerm [0] from by
+      rw [ptsN_eq_bytes, h9, hlen, show x' 10 + x 11 + 8#64 = x' 10 + 8#64 + BitVec.ofNat 64 (x 11).toNat by
+        simp; bv_omega]; exact .rfl) $$ Hn
+    ihave Hm := (bytesQ_append bs [0] _).2 $$ [Hm Hn]
+    · iframe
+    iapply wp_ptsN_user (n := 3) $$ Ht
+    iintro %hu Ht
+    have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38 := by
+      refine ⟨hmb.1, hmb.2.1, ?_⟩
+      simpa [UserAddr, Sys.userTop] using hu.1
+    ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢
+      ptsN (x' 10) (.own 1) rwPerm 4 (Kind.str bs).code from .rfl) $$ Ht
     sl_step Hc; sl_step Hc
+    sl_regs w hw
+    have GA := gc_add_spec (LS := []) (x := w) (f := f) (Φ := Φ) (k := .str bs) trivial
+      (by subst hw; sl_simp <;> exact h0) (by subst hw; sl_simp <;> exact h3) (by subst hw; sl_simp <;> exact hp)
+    subst hw
+    try simp (disch := decide) only [updX_same, updX_ne] at GA
+    iapply GA $$ Hc HH Ht [Hl Hm] [] [Hsz Hpad]
+    · simp only [objRest]
+      isplitr
+      · ipureintro; simp only [maxStrLen]; bv_omega
+      isplitl [Hl]
+      · rw [h9, show BitVec.extractLsb' 0 32 (x 11) = BitVec.ofNat 32 bs.length by
+          rw [hlen]; apply BitVec.eq_of_toNat_eq; simp]
+        iexact Hl
+      · iexact Hm
+    · simp only [objBody]; iempintro
+    · simp only [newBlk, Kind.bsz]; rw [hlen]; iframe
+    iintro %y %hcy HH #Ho
+    rw [clobbers_eq hcy (by decide)]
+    simp only [callerSaved, List.foldl]
+    sl_simp
+    sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
     sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
-    sl_step Hc; sl_step Hc; sl_step Hc
     sl_regs z hz
     have hcz : Clobbers x z callerSaved := by
       intro j hj
@@ -1028,29 +1400,6 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     have hz10 : z 10 = objTag ||| x' 10 := by subst hz; sl_simp; simp only [objTag]; bv_decide
     have hz2 : z 2 = x 2 := by subst hz; sl_simp; rw [h2]; bv_omega
     ihave Hb := (show bytesQ (x' 18) dq ps bs ⊢ bytesQ (x 10) dq ps bs from h18 ▸ .rfl) $$ Hb
-    ihave Hn := (show ptsN (x' 10 + x' 9 + 8#64) (.own 1) rwPerm 1 0#8 ⊢
-        bytesQ (x' 10 + 8#64 + BitVec.ofNat 64 bs.length) (.own 1) rwPerm [0] from by
-      rw [ptsN_eq_bytes, h9, hlen, show x' 10 + x 11 + 8#64 = x' 10 + 8#64 + BitVec.ofNat 64 (x 11).toNat by
-        simp; bv_omega]; exact .rfl) $$ Hn
-    ihave Hm := (bytesQ_append bs [0] _).2 $$ [Hm Hn]
-    · iframe
-    iapply wp_ptsN_user (n := 3) $$ Ht
-    iintro %hu Ht
-    have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38 := by
-      refine ⟨hmb.1, hmb.2.1, ?_⟩
-      simpa [UserAddr, Sys.userTop] using hu.1
-    ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢
-      ptsN (x' 10) (.own 1) rwPerm 4 (Kind.str bs).code from .rfl) $$ Ht
-    imod heap_alloc (k := .str bs) hp $$ HH Ht [Hl Hm] [] with ⟨HH, #Ho⟩
-    · simp only [objRest]
-      isplitr
-      · ipureintro; simp only [maxStrLen]; bv_omega
-      isplitl [Hl]
-      · rw [h9, show BitVec.extractLsb' 0 32 (x 11) = BitVec.ofNat 32 bs.length by
-          rw [hlen]; apply BitVec.eq_of_toNat_eq; simp]
-        iexact Hl
-      · iexact Hm
-    · simp only [objBody]; iempintro
     ihave Hs := (slots_split (a := x 2 - 1392) (b := x 2 + 18446744073709551584#64 - 48) 164 6
       (by bv_omega)).2 $$ [Hs H6]
     · iframe

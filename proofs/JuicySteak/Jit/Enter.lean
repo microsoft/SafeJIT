@@ -133,7 +133,7 @@ theorem jit_enter_spec {x f : Nat → BitVec 64} {nj d : Nat} {Φ : Byte → IP}
       nj ≤ 1000 ∧ d < 20000 ∧ x 12 = BitVec.ofNat 64 pc ∧ a.toNat % 8 = 0 ∧ (x 11).toNat % 8 = 0 ∧
       a.toNat + 8 * (ls.length + st.length + n) = E.toNat ∧
       fi.fc.nlocals + fi.fc.maxStack ≤ ls.length + st.length + n ∧
-      Bl.toNat % 8 = 0 ∧ Bl.toNat + 8 * rs.length = a.toNat⌝ -∗
+      Bl.toNat % 8 = 0 ∧ Bl.toNat + 8 * rs.length = a.toNat ∧ Bl.toNat + 0x800000 = E.toNat⌝ -∗
     □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ ▷ VC -∗ objAt p (.fn fi) -∗ jitCode p fi (x 10) -∗
     (⌜pc = 0⌝ ∨ (jitEntry p fi (x 10) pc ∗ ⌜fi.tgts.getD pc 0 ≠ 0⌝)) -∗ frameAt (x 11) p fi a pc ls st n -∗
     vstk Bl rs -∗ slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗

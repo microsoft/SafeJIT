@@ -130,11 +130,11 @@ theorem rtWorld_fb {p : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.len) :
 
 /-! ### The loop state -/
 
-/-- The spills of `vm_call`'s shrink-wrapped prologue (up to `vm_call+0xa4`). -/
-def vcSvL : List (Nat × Nat) := spillsIn &vm_call &vm_call+0xa4
+/-- The spills of `vm_call_body`'s shrink-wrapped prologue (up to `+0xa4`). -/
+def vcSvL : List (Nat × Nat) := spillsIn &vm_call_body &vm_call_body+0xa4
 
 /-- The spills `vm_call` adds on the way into the loop (`vm_call+0x188`–`0x1a0`). -/
-def vcDeoptL : List (Nat × Nat) := spillsIn &vm_call+0x188 &vm_call+0x1a0
+def vcDeoptL : List (Nat × Nat) := spillsIn &vm_call_body+0x188 &vm_call_body+0x1a0
 
 /-- `vm_call`'s spill slots, holding the caller's callee-saved registers and `ra`
 (as read off the code). -/
@@ -207,7 +207,7 @@ def runLoopAt (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p : A
     IP :=
   iprop(∀ (y g : Nat → BitVec 64) (pc : Nat) (ls st : List (BitVec 64)) (n : Nat),
     ⌜RS x y fi p a pc (ls.length + st.length) ∧ FKeep f g⌝ -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-    WP (AExpr.run ⟨&vm_call+0x1e0#64, y, g⟩) {{ Φ }})
+    WP (AExpr.run ⟨&vm_call_body+0x1e0#64, y, g⟩) {{ Φ }})
 
 /-- The interpreter loop at its dispatch, in any later heap epoch (calls may end the epoch). -/
 def runLoop (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p : Addr) (fi : FnInfo) (a : Addr) :
@@ -358,7 +358,7 @@ theorem run_adv {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hpc : pc + opSize (fi.fc.byte pc) < 65536) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a (pc + opSize (fi.fc.byte pc)) ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x318#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x318#64, y, g⟩) {{ Φ }} := by
   obtain ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := hrs
   unfold rcx
   iintro #⟨HC, HΦ, HR, Ho, Hcs, HJ, HV⟩ IH Hs
@@ -509,7 +509,7 @@ theorem op_get_local {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 
     (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
     (hop : fi.fc.byte pc = Op.GET_LOCAL) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x4e4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x4e4#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -563,12 +563,12 @@ theorem op_get_local {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
 
 set_option maxHeartbeats 8000000 in
-/-- `POP` (`&vm_call+0x43c`). -/
+/-- `POP` (`&vm_call_body+0x43c`). -/
 theorem op_pop {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
     (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
     (hop : fi.fc.byte pc = Op.POP) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x43c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x43c#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -611,12 +611,12 @@ theorem op_pop {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   iframe Hv Hfr Hsl
 
 set_option maxHeartbeats 8000000 in
-/-- `DUP` (`&vm_call+0x444`). -/
+/-- `DUP` (`&vm_call_body+0x444`). -/
 theorem op_dup {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
     (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
     (hop : fi.fc.byte pc = Op.DUP) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x444#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x444#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -663,12 +663,12 @@ theorem op_dup {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
 
 set_option maxHeartbeats 8000000 in
-/-- `DUP2` (`&vm_call+0x50c`). -/
+/-- `DUP2` (`&vm_call_body+0x50c`). -/
 theorem op_dup2 {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
     (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
     (hop : fi.fc.byte pc = Op.DUP2) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x50c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x50c#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -727,12 +727,12 @@ theorem op_dup2 {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
 
 set_option maxHeartbeats 8000000 in
-/-- `SET_LOCAL` (`&vm_call+0x41c`). -/
+/-- `SET_LOCAL` (`&vm_call_body+0x41c`). -/
 theorem op_set_local {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
     (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
     (hop : fi.fc.byte pc = Op.SET_LOCAL) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x41c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x41c#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -794,12 +794,12 @@ theorem op_set_local {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 
   iframe Hv Hfr Hsl
 
 set_option maxHeartbeats 8000000 in
-/-- `CONST` (`&vm_call+0x454`). -/
+/-- `CONST` (`&vm_call_body+0x454`). -/
 theorem op_const {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
     (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
     (hop : fi.fc.byte pc = Op.CONST) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x454#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x454#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -859,12 +859,12 @@ theorem op_const {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
 
 set_option maxHeartbeats 8000000 in
-/-- `GET_GLOBAL` (`&vm_call+0x4b4`). -/
+/-- `GET_GLOBAL` (`&vm_call_body+0x4b4`). -/
 theorem op_get_global {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
     (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
     (hop : fi.fc.byte pc = Op.GET_GLOBAL) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x4b4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x4b4#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -924,12 +924,12 @@ theorem op_get_global {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
 
 set_option maxHeartbeats 8000000 in
-/-- `SET_GLOBAL` (`&vm_call+0x524`). -/
+/-- `SET_GLOBAL` (`&vm_call_body+0x524`). -/
 theorem op_set_global {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
     (hfx : Fix fi a E m) (hds : DS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
     (hop : fi.fc.byte pc = Op.SET_GLOBAL) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x524#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x524#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩

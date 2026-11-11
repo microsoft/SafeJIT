@@ -242,7 +242,7 @@ static Value run(Frame *f) {
 
 /* Call `callee` with `argc` arguments located at `args`. The callee's frame
  * is placed right at `args`, so the arguments become its first locals. */
-Value vm_call(Value callee, Value *args, int argc) {
+static __attribute__((noinline)) Value vm_call_body(Value callee, Value *args, int argc) {
   if (!is_obj(callee) || (as_obj(callee)->type != OBJ_FUNCTION && as_obj(callee)->type != OBJ_NATIVE))
     js_error("TypeError: %s is not a function", type_name(callee));
   if (as_obj(callee)->type == OBJ_NATIVE) return ((Native *)as_obj(callee))->fn(args, argc);
@@ -270,6 +270,13 @@ Value vm_call(Value callee, Value *args, int argc) {
 
 /* Called from JIT code: callee and arguments are at f->slots[slot...]. The
  * result is stored back by the JIT code into the callee's slot. */
+/* The safepoint: every live value is the callee, in [vm_stack, args + argc),
+   or reachable from a global. */
+__attribute__((noinline)) Value vm_call(Value callee, Value *args, int argc) {
+  if (gc_count >= gc_limit) gc(callee, args + argc);
+  return vm_call_body(callee, args, argc);
+}
+
 Value rt_call(Frame *f, int slot, int argc) {
   return vm_call(f->slots[slot], &f->slots[slot + 1], argc);
 }

@@ -65,7 +65,7 @@ theorem vc_nat {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
       slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
       globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d m Φ -∗ vstk (x 11) vs -∗
       slots (x 11 + BitVec.ofNat 64 (8 * vs.length)) n -∗ rtWorld -∗
-      WP (AExpr.run ⟨&vm_call+0x40#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x40#64, y, g⟩) {{ Φ }} := by
   subst hm
   iintro #HC #HΦ #Ho H1 F0 F8 F16 F24 H6 Hu S96 S104 S120 S128 S88 S136 S152 H7 HG HJ HD HK Hv Hsl HW
   ihave #Hc := rtCtx_text $$ HC
@@ -132,7 +132,7 @@ theorem vc_tyerr' {y g : Nat → BitVec 64} {v : BitVec 64} (hsp : (x 2).toNat %
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk v -∗ vcSu (x 2 - 160) -∗ word8 (x 2 - 160 + 128) -∗
       word8 (x 2 - 160 + 120) -∗ word8 (x 2 - 160 + 104) -∗ word8 (x 2 - 160 + 96) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗ rtWorld -∗
-      WP (AExpr.run ⟨&vm_call+0xa40#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0xa40#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hv Hu S128 S120 S104 S96 H7 HW
   have h20 : 190 ≤ vcW nj d := by unfold vcW vcR; omega
   ihave ⟨-, Hs⟩ := (slots_split_top 170 (by unfold vcF; omega) (b := x 2 - 160 - 1360)
@@ -151,11 +151,10 @@ local macro "vclob" : tactic => `(tactic| (
   simp [updX, hj]))
 
 set_option maxHeartbeats 16000000 in
-/-- **`vm_call` meets its specification**, given the JIT's entry points. -/
-theorem vm_call_spec : ⊢ □ JH -∗ VC := by
-  iintro #HJH
-  iloeb as IH
-  unfold VC
+/-- **`vm_call_body` meets its specification**, given the JIT's entry points and `vm_call`'s. -/
+theorem vm_call_body_spec : ⊢ □ JH -∗ □ ▷ VC -∗ VCB := by
+  iintro #HJH #IH
+  unfold VCB
   imodintro
   iintro %HG %x %f %nj %d %n %Φ %pm %E %ob %vs %⟨hx0, hx3, hsp, hsl, hnj, hd, h12, hvl, hal, htop⟩
     #HC #HΦ #HRo #Hv Hvs Hsl Hst ⟨HW, HG, HJ, HD⟩ HK

@@ -58,7 +58,8 @@ theorem rsFr_vc {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a
     (hx : 8 * vcW nj d ≤ (x 2).toNat) :
     rsFr x f nj d m Φ p a ⊢
       slots (x 2 - 160 - BitVec.ofNat 64 (8 * vcW nj (d + 1))) (vcW nj (d + 1)) ∗ vmWorld nj (d + 1) ∗
-      ∃ (B : Addr) (rs : List (BitVec 64)), ⌜B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat⌝ ∗
+      ∃ (B : Addr) (rs : List (BitVec 64)), ⌜B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat ∧
+        rs.length + m = 0x100000⌝ ∗
       vstk B rs ∗
       (∀ HG1 : HeapGS, epT HG HG1 rs -∗ vstk (HG := HG1) B rs -∗
         slots (x 2 - 160 - BitVec.ofNat 64 (8 * vcW nj (d + 1))) (vcW nj (d + 1)) -∗
@@ -120,7 +121,7 @@ theorem vc_ret {y g : Nat → BitVec 64} (hxf : XF x nj d) (h0 : y 0 = 0) (h3 : 
     (h4 : Clobbers x y loopRegs) (h2 : y 2 = x 2 - 160) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
     (hg : FKeep f g) :
     ⊢ textCode -∗ □ valOk (y 10) -∗ slots (x 11) m -∗ rsFr x f nj d m Φ p a -∗
-      WP (AExpr.run ⟨&vm_call+0x6d8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x6d8#64, y, g⟩) {{ Φ }} := by
   iintro #Hc #Hvv Hsl Hfr
   have hsl := hxf.sl
   have hsp := hxf.sp
@@ -213,7 +214,7 @@ theorem op_return {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
     (hg : FKeep f g) (hop : fi.fc.byte pc = Op.RETURN) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
     (hxa : x 11 = a) :
     ⊢ rcx pm Φ E ob p fi -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x6d4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x6d4#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -256,7 +257,7 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (hop : fi.fc.byte pc = 36) (hxa : x 11 = a) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x554#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x554#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -323,14 +324,14 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     have : (fi.fc.code.getD (pc + 1) 0).toNat = args.length := has.symm
     rw [← hz]; sl_simp; apply BitVec.eq_of_toNat_eq; rw [← this]; simp
   have hz2 : z 2 = x 2 - 160 := by rw [← hz]; sl_simp; exact h2
-  have hz1 : z 1 = &vm_call+0x578#64 := by rw [← hz]; sl_simp
+  have hz1 : z 1 = &vm_call_body+0x578#64 := by rw [← hz]; sl_simp
   have hzL : Clobbers x z loopRegs := by rw [← hz]; lclob h4
   have hW : vcW nj (d + 1) + 20 ≤ vcW nj d := by unfold vcW vcL vcF jeW; omega
   obtain ⟨hs1, hs2⟩ := call_sp (k := vcW nj (d + 1)) hsp (by omega)
   obtain ⟨ha1, ha2⟩ := call_args_al (k := ls.length + s.length) (r := args.length + n) hal htop hE
     (by omega)
   have hBa : B.toNat + 8 * rs.length = a.toNat := by
-    rw [hB.2, hxa]
+    rw [hB.2.1, hxa]
   unfold VC
   iapply HV $$ %HG %z %g %nj %(d + 1) %n %Φ %pm %E %ob %args [] HC HΦ HRo [] [Has] [Hsl] [Hst] [Hw]
   · ipureintro
@@ -355,9 +356,10 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   unfold vcKR
   iexists B, rs ++ (ls ++ s ++ [c])
   isplitr
-  · ipureintro; refine ⟨hB.1, ?_⟩
-    rw [hz11]; simp only [List.length_append, List.length_singleton]
-    have := hfx.top; have := hfx.E38; bv_omega
+  · ipureintro; refine ⟨hB.1, ?_, ?_⟩
+    · rw [hz11]; simp only [List.length_append, List.length_singleton]
+      have := hfx.top; have := hfx.E38; bv_omega
+    · simp only [List.length_append, List.length_singleton]; have := hB.2.2; omega
   iframe HL
   iintro %HG1 %x' %f' %⟨hc', hf'⟩ #T #Hr HL Hsl Hst Hw
   ihave ⟨HL, Hv⟩ := (vstk_roots (B := B) (a := a) rs _ hBa).2 $$ HL

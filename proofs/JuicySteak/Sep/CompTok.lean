@@ -262,7 +262,7 @@ theorem acc_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   have e3 : x' 3 = gpAddr := by rw [hc' 3 (by decide), v3]
   have eA : Clobbers x x' (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) :=
     vA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
-  rw [show (1073747072#64 &&& 18446744073709551614#64 : BitVec 64) = &accept+0xc4#64 by decide]
+  rw [show (&accept+0xc4#64 &&& 18446744073709551614#64 : BitVec 64) = &accept+0xc4#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
   sl_step Hc
   all_goals try (rw [e2]; bv_omega)
@@ -499,7 +499,7 @@ theorem exp_err {y g : Nat → BitVec 64} {p : Perm} {s : List Byte} {t1 : Tok} 
     (exF_fmt _ _ _ _ p hp s _ (by rw [v11]; exact hs0) (by rw [v13]; exact src_off_ne hsrc (by omega))
       h0s h0d hsl32 (by simp; omega)) $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [← hv]; sl_simp; rw [h2, show x 2 - 80 - 1440 = x 2 - 1520 by bv_omega]; iexact Hs
-  · rw [show v 10 = 1073799840#64 by rw [← hv]; sl_simp; try rfl]
+  · rw [show v 10 = &rodata+0x100#64 by rw [← hv]; sl_simp; try rfl]
     iexact HM
   · simp only [strsAt]; rw [v11, v13]
     isplitl []; · iexact HSb

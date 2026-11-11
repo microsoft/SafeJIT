@@ -186,7 +186,7 @@ theorem fx_step {x y f : Nat → BitVec 64} {Φ : Byte → IP} {i : JIn} {S fp f
     sl_step Hc
     sl_step Hc
     rw [h18, addiw1 k (by omega), h14, slt_ofNat64 (by omega) (by omega), h20,
-      show (if (!decide (k + 1 < F.length)) = true then 1073769172#64 else 1073769124#64) =
+      show (if (!decide (k + 1 < F.length)) = true then &jit_compile+0x410#64 else &jit_compile+0x3e0#64) =
         (if k + 1 < F.length then &jit_compile+0x3e0#64 else &jit_compile+0x410#64) by
           by_cases hc : k + 1 < F.length <;> simp [hc]]
     iapply K $$ %_ %⟨by jce hE, by simp [updX, h19], by simp [updX, h9]; bv_omega, by simp [updX],
@@ -234,7 +234,7 @@ theorem fx_step {x y f : Nat → BitVec 64} {Φ : Byte → IP} {i : JIn} {S fp f
     have e19 : y3 19 = y 19 := by rw [hc 19 (by decide)]; subst hy2; simp [updX]
     have e20 : y3 20 = y 20 := by rw [hc 20 (by decide)]; subst hy2; simp [updX]
     rw [sext_ofNat (by omega), e18, slt_ofNat64 (by omega) (by omega),
-      show (if decide (k + 1 < F.length) = true then 1073769124#64 else 1073769172#64) =
+      show (if decide (k + 1 < F.length) = true then &jit_compile+0x3e0#64 else &jit_compile+0x410#64) =
         (if k + 1 < F.length then &jit_compile+0x3e0#64 else &jit_compile+0x410#64) by
           by_cases hc : k + 1 < F.length <;> simp [hc]]
     iapply K $$ %_ %⟨by jce g3, by simp [updX, e19, h19], by simp [updX, e9, h9]; bv_omega,

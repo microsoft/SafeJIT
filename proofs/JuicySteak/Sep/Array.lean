@@ -136,7 +136,8 @@ abbrev arrNK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗
     ⌜(x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38⌝ -∗
     ptsN (x' 10) (.own 1) rwPerm 4 1#32 -∗
-    arrRaw (x' 10) (List.replicate (x 10).toNat undefV) -∗ slots (x 2 - 160) 20 -∗ rtWorld -∗
+    arrRaw (x' 10) (List.replicate (x 10).toNat undefV) -∗ newBlk (x' 10) .arr -∗ slots (x 2 - 160) 20 -∗
+    rtWorld -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
 
 set_option maxHeartbeats 4000000 in
@@ -184,7 +185,7 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   icases Hm with (%hm | Hm)
   · exact absurd hm hz
   ihave Hm := mblock_eq.1 $$ Hm
-  icases Hm with ⟨%hmb, -, -, Hm⟩
+  icases Hm with ⟨%hmb, HbS, HbP, Hm⟩
   ihave ⟨Ht, Hl, Hcap, Hpad, Hdp⟩ := arr_blk $$ Hm
   sl_step Hc
   sl_step Hc
@@ -235,7 +236,7 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
       have hx10 : x 10 = 0 := by rw [← h18]; exact hn
       iapply wp_ptsN_user (n := 3) $$ Ht
       iintro %hu Ht
-      iapply K $$ %z %hcz [] [Ht] [Hl Hcap Hpad Hdp Hm2] [Hs H6 H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd Hsd]
+      iapply K $$ %z %hcz [] [Ht] [Hl Hcap Hpad Hdp Hm2] [HbS HbP] [Hs H6 H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd Hsd]
       · ipureintro; rw [hz10]; exact ⟨hmb.1, hmb.2.1, by simpa [UserAddr, Sys.userTop] using hu.1⟩
       · rw [hz10]; iexact Ht
       · rw [hz10, hx10]
@@ -249,6 +250,7 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
         iapply (show mblock (y 10) 32 (List.replicate 32 0) ⊢ mblock (y 10) (8 * 4)
           (wordsBytes (List.replicate (BitVec.toNat (0 : BitVec 64)) undefV) ++ List.replicate 32 0)
           from .rfl) $$ Hm2
+      · rw [hz10]; simp only [newBlk, Kind.bsz]; iframe
       · iapply arr_frame (x 2) _ _ _ _ hsl
         iframe Hs H0 H1 H2 H3
         iapply slots_mv (by rw [h2]; bv_omega) $$ H6
@@ -328,7 +330,7 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   have hz10 : z 10 = x' 10 := by subst hz'; sl_simp; exact g9
   iapply wp_ptsN_user (n := 3) $$ Ht
   iintro %hu Ht
-  iapply K $$ %z %hcz [] [Ht] [Hl Hcap Hpad Hdp Hm2 Hh Ha] [Hs H6 H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd Hsd]
+  iapply K $$ %z %hcz [] [Ht] [Hl Hcap Hpad Hdp Hm2 Hh Ha] [HbS HbP] [Hs H6 H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd Hsd]
   · ipureintro; rw [hz10]; exact ⟨hmb.1, hmb.2.1, by simpa [UserAddr, Sys.userTop] using hu.1⟩
   · rw [hz10]; iexact Ht
   · rw [hz10]
@@ -345,6 +347,7 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     ipureintro
     refine ⟨hb.1, hb.2.1, hb.2.2.1, ?_⟩
     rw [wordsBytes_length]; simp
+  · rw [hz10]; simp only [newBlk, Kind.bsz]; iframe
   · iapply arr_frame (x 2) _ _ _ _ hsl
     iframe Hs H0 H1 H2 H3
     iapply slots_mv (by rw [h2]; bv_omega) $$ H6
@@ -391,7 +394,7 @@ theorem rt_new_array_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : 
   iapply array_new_spec (pm := pm) (by sl_simp; try exact hx0) (by sl_simp; try exact hgp)
     (by sl_simp; bv_omega) (by sl_simp; bv_omega) (by sl_simp; rw [hn]; simp; omega) $$ HC HΦ [Hs] HW
   · sl_simp; iapply slots_mv (by bv_omega) $$ Hs
-  iintro %x' %hc %hp Ht Ha Hs HW
+  iintro %x' %hc %hp Ht Ha HN Hs HW
   simp (disch := decide) only [updX_same, updX_ne] at hc ⊢
   have hNx : (x 11).toNat = vs.length := by rw [hn]; simp; omega
   rw [hNx]
@@ -425,30 +428,6 @@ theorem rt_new_array_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : 
   rw [clobbers_eq hcl' (by decide)]
   simp only [List.foldl]
   sl_simp
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_regs z hz
-  have hcz : Clobbers x z callerSaved := by
-    intro j hj
-    by_cases h2j : j = 2
-    · subst h2j hz; simp [updX, h2]; try bv_omega
-    have hj' := hc j hj
-    subst hz
-    unfold callerSaved at hj
-    simp only [List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
-    simp only [updX] at hj' ⊢
-    by_cases a1 : j = 18 <;> by_cases a2 : j = 9 <;> by_cases a3 : j = 8 <;>
-      by_cases a4 : j = 1 <;> simp [*] at hj' ⊢ <;> omega
-  have hz10 : z 10 = objTag ||| x' 10 := by subst hz; sl_simp; simp only [objTag]; bv_decide
-  ihave Hb := (show bytesQ (x' 18) dq ps (wordsBytes vs) ⊢ bytesQ (x 10) dq ps (wordsBytes vs)
-    from h18 ▸ .rfl) $$ Hb
   ihave Hl := (show ptsN (x' 10 + 4#64) (.own 1) rwPerm 4
       (BitVec.ofNat 32 (List.replicate vs.length undefV).length) ⊢
     ptsN (x' 10 + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 vs.length) by
@@ -479,9 +458,45 @@ theorem rt_new_array_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : 
     errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
   ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm 4 1#32 ⊢
     ptsN (x' 10) (.own 1) rwPerm 4 Kind.arr.code from .rfl) $$ Ht
-  imod heap_alloc (k := .arr) hp $$ HH Ht [] [HB] with ⟨HH, #Ho⟩
+  sl_step Hc
+  sl_step Hc
+  sl_regs w hw
+  have GA := gc_add_spec (LS := []) (x := w) (f := f) (Φ := Φ) (k := .arr) trivial
+    (by subst hw; sl_simp <;> exact h0) (by subst hw; sl_simp; rw [hc 3 (by decide)]; sl_simp; try exact hgp)
+    (by subst hw; sl_simp <;> exact hp)
+  subst hw
+  try simp (disch := decide) only [updX_same, updX_ne] at GA
+  iapply GA $$ Hc HH Ht [] [HB] HN
   · simp only [objRest]; iempintro
   · simp only [objBody]; iexact HB
+  iintro %y %hcy HH #Ho
+  rw [clobbers_eq hcy (by decide)]
+  simp only [callerSaved, List.foldl]
+  sl_simp
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have hcz : Clobbers x z callerSaved := by
+    intro j hj
+    by_cases h2j : j = 2
+    · subst h2j hz; simp [updX, h2]; try bv_omega
+    have hj' := hc j hj
+    subst hz
+    unfold callerSaved at hj
+    simp only [List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
+    simp only [updX] at hj' ⊢
+    by_cases a1 : j = 18 <;> by_cases a2 : j = 9 <;> by_cases a3 : j = 8 <;>
+      by_cases a4 : j = 1 <;> simp [*] at hj' ⊢ <;> omega
+  have hz10 : z 10 = objTag ||| x' 10 := by subst hz; sl_simp; simp only [objTag]; bv_decide
+  ihave Hb := (show bytesQ (x' 18) dq ps (wordsBytes vs) ⊢ bytesQ (x 10) dq ps (wordsBytes vs)
+    from h18 ▸ .rfl) $$ Hb
   iapply K $$ %z %(x' 10) %hcz %hz10 Ho Hb [Hs H0 H1 H2 H3] [Hos HS He HA HH Hbn Hd Hsd]
   · iapply (slots_split (a := x 2 - 192) (b := x 2 - 32) 20 4 (by bv_omega)).2
     isplitl [Hs]; · iapply slots_mv (by bv_omega) $$ Hs

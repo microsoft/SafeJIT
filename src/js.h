@@ -70,8 +70,9 @@ static inline double as_double(Value v) {
 static inline double num_val(Value v) { return is_int(v) ? as_int(v) : as_double(v); }
 
 /* ------------------------------------------------------------------------
- * Heap objects. There is no garbage collector: everything leaks. Field
- * offsets of Array are used directly by the JIT.
+ * Heap objects. Strings and arrays are garbage collected (gc.c); functions
+ * and natives are immortal. Field offsets of Array are used directly by the
+ * JIT.
  * ------------------------------------------------------------------------ */
 typedef enum { OBJ_STRING, OBJ_ARRAY, OBJ_FUNCTION, OBJ_NATIVE } ObjType;
 
@@ -236,6 +237,12 @@ typedef struct Options {
   bool dump_bytecode;
 } Options;
 extern Options opt;
+
+/* gc.c */
+void gc_add(Obj *o);
+void gc_add_fn(Function *fn);
+void gc(Value extra, Value *top);
+extern unsigned long gc_count, gc_limit;
 
 /* compiler.c */
 Function *compile_program(const char *src, const char *filename);

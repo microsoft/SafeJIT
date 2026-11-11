@@ -166,7 +166,7 @@ def sDj : List Byte := sb "--dump-jit"
 def sDb : List Byte := sb "--dump-bytecode"
 
 theorem ro_cstr {pm : Perm} (j : Nat) (s : List Byte) (a : Addr) (ha : &_etext#64 + BitVec.ofNat 64 j = a)
-    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ s) :
+    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ s) :
     roImg pm ⊢ cstrQ a .discard pm s := by
   unfold cstrQ; iintro H; isplitr; · ipureintro; exact h0
   rw [← ha]; iapply roImg_str j s h hj; iexact H

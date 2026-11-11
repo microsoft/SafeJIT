@@ -30,7 +30,7 @@ theorem pc_words : ∀ i < 49, (postText.drop (5476 + 8 * i)).take 8 = bytesOf 8
   decide +kernel
 
 theorem pc_strs : ∀ i < 48, pcW i ≠ 0 ∧ &_etext#64 + BitVec.ofNat 64 (pcOff i) = pcW i ∧
-    pcOff i ≤ 18576 ∧ (postText.drop (pcOff i)).take ((pcS i).length + 1) = pcS i ++ [0] ∧
+    pcOff i ≤ 18800 ∧ (postText.drop (pcOff i)).take ((pcS i).length + 1) = pcS i ++ [0] ∧
     0 ∉ pcS i ∧ (pcS i).length ≤ 4 := by
   decide +kernel
 

@@ -899,6 +899,7 @@ static Function *finish_function(Compiler *c) {
   fn->max_stack = fs->max_sp + 1;
   fn->feedback = xmalloc(fn->code_len);
   memset(fn->feedback, 0, fn->code_len);
+  gc_add_fn(fn);
   if (opt.dump_bytecode) disasm_function(stderr, fn);
   return fn;
 }

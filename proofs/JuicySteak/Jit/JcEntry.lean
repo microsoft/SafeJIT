@@ -383,7 +383,7 @@ theorem jc_entry {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     refine JcE.clob ⟨y0, y2, by rw [yr 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hgp, y8,
       fun j h1 h2 => yr j ?_ ?_ ?_ ?_ ?_ ?_⟩ (hc'.mono (by decide))
     all_goals (rintro rfl; revert h1 h2; decide)
-  rw [show (1073768208#64 &&& ~~~1#64 : BitVec 64) = &jit_compile+0x4c#64 from rfl]
+  rw [show (&jit_compile+0x4c#64 &&& ~~~1#64 : BitVec 64) = &jit_compile+0x4c#64 from rfl]
   ihave HJ24 := ptsN_mv (b := x 2 - 496 + 56) (by bv_omega) $$ HJ24
   ihave HJ320 := ptsN_mv (b := x 2 - 496 + 352) (by bv_omega) $$ HJ320
   ihave HJ328 := ptsN_mv (b := x 2 - 496 + 360) (by bv_omega) $$ HJ328

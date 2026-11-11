@@ -16,19 +16,19 @@ theorem heap_open2 {p q : Addr} {k l : Kind} (hkl : k ≠ l) :
     ⊢ heapInv -∗ tyIs p k -∗ tyIs q l -∗
       objBody p k ∗ objBody q l ∗ (objBody p k -∗ objBody q l -∗ heapInv) := by
   unfold heapInv heapL heapEnt tyIs
-  iintro ⟨%M, Hauth, Hm⟩ #Hp #Hq
+  iintro ⟨%M, %L, %FS, Hauth, Hm, HgS⟩ #Hp #Hq
   ihave %hp := ghost_map_lookup $$ Hauth Hp
   ihave %hq := ghost_map_lookup $$ Hauth Hq
   have hne : p ≠ q := by rintro rfl; rw [hp] at hq; exact hkl (Option.some.inj hq)
   have hq' : get? (delete M p) q = some l := by rw [get?_delete_ne hne]; exact hq
-  icases (BigSepM.bigSepM_delete hp).1 $$ Hm with ⟨⟨#Hro, Hm1, Hb⟩, Hm⟩
-  icases (BigSepM.bigSepM_lookup_acc hq').1 $$ Hm with ⟨⟨#Hro2, Hm2, Hc⟩, Hcl⟩
+  icases (BigSepM.bigSepM_delete hp).1 $$ Hm with ⟨⟨#Hro, Hm1, Hb, Hk1⟩, Hm⟩
+  icases (BigSepM.bigSepM_lookup_acc hq').1 $$ Hm with ⟨⟨#Hro2, Hm2, Hc, Hk2⟩, Hcl⟩
   iframe Hb Hc
   iintro Hb Hc
-  iexists M; iframe Hauth
+  iexists M, L, FS; iframe Hauth HgS
   iapply (BigSepM.bigSepM_delete hp).2
-  isplitl [Hb Hm1]; · iframe Hb Hm1; iexact Hro
-  iapply Hcl; iframe Hc Hm2; iexact Hro2
+  isplitl [Hb Hm1 Hk1]; · iframe Hb Hm1 Hk1; iexact Hro
+  iapply Hcl; iframe Hc Hm2 Hk2; iexact Hro2
 
 /-- Access to the feedback byte at `pc` of a live function and to an array at once. -/
 theorem rtWorld_fbArr {p q : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.len) :
@@ -106,7 +106,7 @@ theorem ge_tail {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     {n : Nat} (hfx : Fix fi a E m) (hb : GT x y fi p a pc ls st) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨&vm_call+0x694#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x694#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH #Hr Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -154,7 +154,7 @@ theorem ge_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨&vm_call+0x680#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x680#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h17⟩,
@@ -221,7 +221,7 @@ theorem ge_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hg : FKeep f g) (hva : va >>> 48 = 0xFFFC#64) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
-      WP (AExpr.run ⟨&vm_call+0x75c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x75c#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h17⟩,
@@ -330,7 +330,7 @@ theorem op_getelem {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (hop : fi.fc.byte pc = 39) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x65c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x65c#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -481,7 +481,7 @@ theorem sx_tail {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     {n : Nat} (hfx : Fix fi a E m) (hb : SN x y fi p a pc ls st) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 12) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb, vc]) n -∗
-      WP (AExpr.run ⟨&vm_call+0x650#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x650#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH #Hr Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -535,7 +535,7 @@ theorem sx_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb, vc]) n -∗
-      WP (AExpr.run ⟨&vm_call+0x634#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x634#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h6⟩,
@@ -601,7 +601,7 @@ theorem sx_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hg : FKeep f g) (hva : va >>> 48 = 0xFFFC#64) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb, vc]) n -∗
-      WP (AExpr.run ⟨&vm_call+0x7a8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x7a8#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop, h6⟩,
@@ -722,7 +722,7 @@ theorem op_setelem {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (hop : fi.fc.byte pc = 40) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x60c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x60c#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩

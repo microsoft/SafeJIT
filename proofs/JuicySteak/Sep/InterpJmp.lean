@@ -29,7 +29,7 @@ omit HG in
 /-- A byte of `opt`. -/
 theorem vmRo_b {E : Addr} {ob : List Byte} (k : Nat) (hk : k < 16) :
     vmRo E ob ⊢ (optA + BitVec.ofNat 64 k) ↦ₘ{.discard} ⟨rwPerm, ob.getD k 0⟩ := by
-  unfold vmRo; iintro ⟨%h, -, Hb⟩
+  unfold vmRo; iintro ⟨%h, -, Hb, -⟩
   ihave ⟨Hb, -⟩ := bytesQ_read _ k _ (by omega) $$ Hb
   iexact Hb
 
@@ -37,7 +37,7 @@ omit HG in
 /-- `opt.trace_jit` is off. -/
 theorem vmRo_tj {E : Addr} {ob : List Byte} :
     vmRo E ob ⊢ (optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩ := by
-  unfold vmRo; iintro ⟨%h, -, Hb⟩
+  unfold vmRo; iintro ⟨%h, -, Hb, -⟩
   ihave ⟨Hb, -⟩ := bytesQ_read _ 12 _ (by omega) $$ Hb
   iapply (show ∀ b : Byte, b = 0 → ((optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, b⟩ ⊢
     (optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) from fun b hb => hb ▸ .rfl) _ h.2.1 $$ Hb
@@ -46,7 +46,7 @@ omit HG in
 /-- `opt.dump_jit` is off. -/
 theorem vmRo_dj {E : Addr} {ob : List Byte} :
     vmRo E ob ⊢ (optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩ := by
-  unfold vmRo; iintro ⟨%h, -, Hb⟩
+  unfold vmRo; iintro ⟨%h, -, Hb, -⟩
   ihave ⟨Hb, -⟩ := bytesQ_read _ 13 _ (by omega) $$ Hb
   iapply (show ∀ b : Byte, b = 0 → ((optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, b⟩ ⊢
     (optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) from fun b hb => hb ▸ .rfl) _ h.2.2.2.2 $$ Hb
@@ -55,7 +55,7 @@ omit HG in
 /-- A 4-byte field of `opt`. -/
 theorem vmRo_w4 {E : Addr} {ob : List Byte} (k : Nat) (hk : k + 4 ≤ 16) :
     vmRo E ob ⊢ ∃ w, ptsN (optA + BitVec.ofNat 64 k) .discard rwPerm 4 w := by
-  unfold vmRo; iintro ⟨%h, -, Hb⟩
+  unfold vmRo; iintro ⟨%h, -, Hb, -⟩
   ihave ⟨Hb, -⟩ := bytesQ_mid _ k 4 _ (by omega) $$ Hb
   obtain ⟨w, hw⟩ := bytesOf_surj (n := 4) (bs := (ob.drop k).take 4) (by simp; omega)
   iexists w; rw [ptsN_eq_bytes, hw]; iexact Hb
@@ -277,7 +277,7 @@ theorem jmp_go {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)}
     (hsm : st.length ≤ fi.fc.maxStack) (hm : ls.length + st.length + n = m) :
     ⊢ textCode -∗ ▷ runLoop x f nj d m Φ p fi a -∗ vstk a (ls ++ st) -∗
       slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) n -∗ rsFr x f nj d m Φ p a -∗
-      WP (AExpr.run ⟨&vm_call+0x734#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x734#64, y, g⟩) {{ Φ }} := by
   iintro #Hc IH Hv Hsl Hfr
   sl_step Hc
   sl_step Hc
@@ -315,7 +315,7 @@ theorem osr_deopt {z g : Nat → BitVec 64} {pc sl pc' : Nat} {ls' st' : List (B
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hrs : RS x z fi p a pc sl) (hg : FKeep f g)
     (hpc : pc' < fi.fc.len) (hm : ls'.length + st'.length + n' = m) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ frameAt (x 2 - 144) p fi a pc' ls' st' n' -∗
-      rtWorld -∗ rsFrX x f nj d m Φ -∗ WP (AExpr.run ⟨&vm_call+0x878#64, z, g⟩) {{ Φ }} := by
+      rtWorld -∗ rsFrX x f nj d m Φ -∗ WP (AExpr.run ⟨&vm_call_body+0x878#64, z, g⟩) {{ Φ }} := by
   iintro #HR IH Hfa HW Hx
   ihave ⟨#HC, -, #HRo, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -451,7 +451,7 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
       word8 (x 2 - 128) -∗ word8 (x 2 - 120) -∗ ptsN (p + 104#64) (.own 1) rwPerm 8 j -∗
       □ jitCode p fi j -∗ □ jitEntry p fi j t -∗
       (∀ j', ptsN (p + 104#64) (.own 1) rwPerm 8 j' -∗ jitOk p fi j' -∗ rtWorld) -∗
-      WP (AExpr.run ⟨&vm_call+0x5c4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x5c4#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hv Hsl Hx F0 F8 F16 F24 Hj #Hjc #Hje Hcl
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -, #HJH, #HV⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -512,7 +512,7 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
     [F0 F8 F16 F20 F24 Hv Hsl] HL [H7] [Hj Hcl HG HJ HD]
   · ipureintro
     refine ⟨hw0, hw3, ?_, ?_, hxf.nj, hdd, hw12, hal, by rw [hw11]; bv_omega, by omega,
-      by have := hfx.fits; omega, hB.1, by rw [hB.2, hxa]⟩
+      by have := hfx.fits; omega, hB.1, by rw [hB.2.1, hxa], by have := hB.2.2; have := hfx.top; have h := hB.2.1; rw [hxa] at h; omega⟩
     · rw [hw2]; exact hs1
     · rw [hw2]; exact hs2
   · rw [hw10]; iexact Hjc
@@ -594,7 +594,7 @@ theorem osr_try {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)
       word8 (x 2 - 128) -∗ word8 (x 2 - 120) -∗ ptsN (p + 104#64) (.own 1) rwPerm 8 j -∗
       □ jitCode p fi j -∗
       (∀ j', ptsN (p + 104#64) (.own 1) rwPerm 8 j' -∗ jitOk p fi j' -∗ rtWorld) -∗
-      WP (AExpr.run ⟨&vm_call+0x5b0#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x5b0#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hv Hsl Hx F0 F8 F16 F24 Hj #Hjc Hcl
   ihave ⟨#HC, -, -, -, -, #HJH, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -673,7 +673,7 @@ theorem jmp_compile {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec
     (hx3 : x 3 = gpAddr) (hxa : x 11 = a) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ vstk a (ls ++ st) -∗
       slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) n -∗ rsFr x f nj d m Φ p a -∗
-      WP (AExpr.run ⟨&vm_call+0x700#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x700#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hv Hsl Hfr
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -, #HJH, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -783,7 +783,7 @@ theorem op_jmp {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
     (hg : FKeep f g) (hop : fi.fc.byte pc = Op.JMP) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
     (hxa : x 11 = a) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x580#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x580#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩

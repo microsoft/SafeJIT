@@ -186,7 +186,7 @@ theorem mt_stack {r : ARegs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
     (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0) :
     ⊢ vmStackIs p -∗ □ bytesQ optA .discard rwPerm ob -∗
       (∀ E : Addr, ⌜p.toNat % 8 = 0 ∧ p.toNat + 0x800000 = E.toNat⌝ -∗ □ vmRo E ob -∗
-        ptsN &vm_stack#64 (.own 1) rwPerm 8 p -∗ slots p 0x100000 -∗ WP (AExpr.run r) {{ Φ }}) -∗
+        ptsN &vm_stack#64 .discard rwPerm 8 p -∗ slots p 0x100000 -∗ WP (AExpr.run r) {{ Φ }}) -∗
       WP (AExpr.run r) {{ Φ }} := by
   unfold vmStackIs mblock
   iintro ⟨Hp, HE, ⟨%hm, -, -, HB⟩⟩ #HO K
@@ -196,6 +196,7 @@ theorem mt_stack {r : ARegs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
   iintro %hu HL
   have hu' : (p + BitVec.ofNat 64 (8 * 0xfffff)).toNat < 2 ^ 38 := hu.1
   imod ptsN_persist 8 _ _ _ $$ HE with #HE
+  imod ptsN_persist 8 _ _ _ $$ Hp with #Hp
   iapply K $$ %(p + 0x800000#64) %_ [] Hp [HB HL]
   · constructor
     · omega
@@ -204,7 +205,8 @@ theorem mt_stack {r : ARegs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
     · ipureintro; refine ⟨hob.1, hob.2.1, ?_, ?_, hob.2.2⟩ <;> rw [BitVec.toNat_add] <;>
         simp <;> rw [BitVec.toNat_add] at hu' <;> simp at hu' <;> omega
     isplitl; · iexact HE
-    iexact HO
+    isplitl; · iexact HO
+    rw [show p + 0x800000#64 - 0x800000#64 = p by bv_omega]; iexact Hp
   · iapply (slots_split (a := p) (b := p + BitVec.ofNat 64 (8 * 0xfffff)) 0xfffff 1 rfl).2
     iframe HB
     iapply slots_succ.2; isplitl [HL]; · iexists _; iexact HL
@@ -311,7 +313,7 @@ theorem mt_call {x f : Nat → BitVec 64} {pm : Perm} {p E : Addr} {ob : List By
     (hx0 : x 0 = 0) (hx2 : x 2 = sp) (hgp : x 3 = gpAddr) (hp : p.toNat % 8 = 0)
     (hE : p.toNat + 0x800000 = E.toNat) :
     ⊢ □ VC -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ vmRo E ob -∗ □ valOk (objTag ||| x 10) -∗
-      ptsN &vm_stack#64 (.own 1) rwPerm 8 p -∗ slots p 0x100000 -∗
+      ptsN &vm_stack#64 .discard rwPerm 8 p -∗ slots p 0x100000 -∗
       slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ vmWorld 0 0 -∗ mtK sp Φ -∗
       WP (AExpr.run ⟨&main+0x18c#64, x, f⟩) {{ Φ }} := by
   iintro #HV #HC #HΦ #HR #Hv Hp Hk Hs HW K
@@ -339,7 +341,7 @@ theorem mt_call {x f : Nat → BitVec 64} {pm : Perm} {p E : Addr} {ob : List By
   · rw [hz2]; iexact Hv8
   unfold vcKR
   iexists p, []
-  isplitl []; · ipureintro; exact ⟨hp, by rw [hz11]; simp⟩
+  isplitl []; · ipureintro; exact ⟨hp, by rw [hz11]; simp, by simp⟩
   isplitl []; · simp only [vstk]; iempintro
   unfold vcK
   iintro %HG1 %x1 %f1 %⟨hc1, -⟩ - - - - Hv8 ⟨HW, -, -, -⟩

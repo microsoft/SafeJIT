@@ -16,7 +16,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : JuicyGS]
 
 /-- The global pointer `gp` of the image. -/
-abbrev gpAddr : Addr := &vm_global_names+0x738#64
+abbrev gpAddr : Addr := &global_pointer#64
 abbrev errnoAddr : Addr := &errno#64
 
 /-- Ownership of `errno`. -/

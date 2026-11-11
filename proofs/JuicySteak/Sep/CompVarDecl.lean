@@ -351,7 +351,7 @@ theorem vd_adv2e20 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have e0 : x' 0 = 0 := by rw [hc' 0 (by decide), u0]
   have eA : Clobbers v x' (1 :: callerSaved) :=
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
-  rw [show (1073753692#64 &&& 18446744073709551614#64 : BitVec 64) = &var_declaration+0x270#64 by decide]
+  rw [show (&var_declaration+0x270#64 &&& 18446744073709551614#64 : BitVec 64) = &var_declaration+0x270#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
   ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
     ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
@@ -475,7 +475,7 @@ theorem vd_adv2d0c {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   have e0 : x' 0 = 0 := by rw [hc' 0 (by decide), u0]
   have eA : Clobbers v x' (1 :: callerSaved) :=
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
-  rw [show (1073753416#64 &&& 18446744073709551614#64 : BitVec 64) = &var_declaration+0x15c#64 by decide]
+  rw [show (&var_declaration+0x15c#64 &&& 18446744073709551614#64 : BitVec 64) = &var_declaration+0x15c#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
   ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
     ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV

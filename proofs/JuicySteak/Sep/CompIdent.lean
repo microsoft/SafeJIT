@@ -39,7 +39,7 @@ theorem kw_str_img : ∀ i < 15, (postText.drop (kwPL.getD i 0 - &_etext)).take 
   decide +kernel
 
 omit G HG in
-theorem kw_facts : ∀ i < 15, &_etext ≤ kwPL.getD i 0 ∧ kwPL.getD i 0 - &_etext ≤ 18576 ∧
+theorem kw_facts : ∀ i < 15, &_etext ≤ kwPL.getD i 0 ∧ kwPL.getD i 0 - &_etext ≤ 18800 ∧
     0 ∉ kw i ∧ (kw i).length < 16 ∧ kwPL.getD i 0 < 2 ^ 64 ∧ kwP i ≠ 0 := by
   decide +kernel
 
@@ -215,7 +215,7 @@ theorem ei_err {y g : Nat → BitVec 64} {t1 : Tok}
     (eiF_fmt _ _ _ _ (by rw [v12]; exact src_off_ne hsrc (by omega)) h0d (by simp; omega))
     $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [← hv]; sl_simp; rw [h2, show x 2 - 96 - 1440 = x 2 - 1536 by bv_omega]; iexact Hs
-  · rw [show v 10 = 1073799744#64 by rw [← hv]; sl_simp; try rfl]
+  · rw [show v 10 = &rodata+0xa0#64 by rw [← hv]; sl_simp; try rfl]
     iexact HM
   · simp only [strsAt]; rw [v12]
     isplitl []; · iexact Hdb

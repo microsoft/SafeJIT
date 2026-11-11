@@ -172,12 +172,12 @@ theorem epAll_vals {vs : List (BitVec 64)} :
 theorem epAll_epT {R : List (BitVec 64)} : epAll HG HG' ⊢ epT HG HG' R := by
   unfold epT; iintro #T !> %p %k Ht -; iapply T $$ %p %k Ht
 
-theorem heapEnt_epoch {p : Addr} {k : Kind} :
-    epAll HG HG' ⊢ heapEnt (HG := HG) [] p k -∗ heapEnt (HG := HG') [] p k := by
+theorem heapEnt_epoch {N : Addr → BitVec 64} {p : Addr} {k : Kind} :
+    epAll HG HG' ⊢ heapEnt (HG := HG) [] N p k -∗ heapEnt (HG := HG') [] N p k := by
   iintro #T H
   unfold heapEnt
-  icases H with ⟨Hr, Hm, Hb⟩
-  iframe Hr Hm
+  icases H with ⟨Hr, Hm, Hb, Hk⟩
+  iframe Hr Hm Hk
   cases k with
   | arr =>
     unfold objBody arrBody
@@ -204,8 +204,8 @@ instance {γ : GName} {m : MemF Kind} :
 /-- The no-op collector: the heap and the globals move to a fresh epoch, keeping every object. -/
 theorem heap_epoch : ⊢ heapInv (HG := HG) -∗ globalsInv (HG := HG) ==∗
     ∃ HG' : HeapGS, heapInv (HG := HG') ∗ globalsInv (HG := HG') ∗ epAll HG HG' := by
-  unfold heapInv heapL
-  iintro ⟨%M, Hauth, Hm⟩ Hg
+  unfold heapInv heapL gcSt
+  iintro ⟨%M, %L, %FS, Hauth, Hm, %hok, HgS⟩ Hg
   imod (ghost_map_alloc_empty (GF := JuicyS) (K := Addr) (V := Kind) (H := MemF)) with ⟨%γ, Ha⟩
   imod ghost_map_insert_persist_big M ((Iris.Std.LawfulPartialMap.disjoint_empty_right M)) $$ Ha with ⟨Ha, #Hf⟩
   imod ghost_map_auth_persist $$ Hauth with #Hold
@@ -218,9 +218,10 @@ theorem heap_epoch : ⊢ heapInv (HG := HG) -∗ globalsInv (HG := HG) ==∗
     iapply (BigSepM.bigSepM_lookup (Φ := fun p k => iprop(γ ↪◯MAP[p]{.discard} k)) h) $$ Hf
   imodintro
   iexists HG'
-  isplitl [Ha Hm]
-  · iexists M; iframe Ha
-    iapply (BigSepM.bigSepM_impl (Φ := fun p k => heapEnt (HG := HG) [] p k) (Ψ := fun p k => heapEnt (HG := HG') [] p k)) $$ Hm
+  isplitl [Ha Hm HgS]
+  · iexists M, L, FS; iframe Ha HgS; isplitl [Hm]; rotate_left; · ipureintro; exact hok
+    iapply (BigSepM.bigSepM_impl (Φ := fun p k => heapEnt (HG := HG) [] (gcNext L) p k)
+      (Ψ := fun p k => heapEnt (HG := HG') [] (gcNext L) p k)) $$ Hm
     iintro !> %p %k - H
     iapply heapEnt_epoch $$ T H
   isplitl [Hg]

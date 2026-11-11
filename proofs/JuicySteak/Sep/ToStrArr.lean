@@ -88,7 +88,7 @@ def LR (x y : Nat → BitVec 64) (a b : Addr) (cap pos i : Nat) : Prop :=
 def ajNx (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (pm : Perm) (a : Addr) (i : Nat) : Prop :=
   ∀ (y g : Nat → BitVec 64) (b : Addr) (cap pos : Nat), LR x y a b cap pos i → FAgS f g →
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt a .arr -∗ ajLI x f nj Φ a b cap i -∗
-      WP (AExpr.run ⟨&to_string+0x524#64, y, g⟩) {{ Φ }}
+      WP (AExpr.run ⟨&to_string+0x52c#64, y, g⟩) {{ Φ }}
 
 omit HG in
 /-- Carve `n` bytes at offset `i` out of a range, to be replaced by any `n` bytes. -/
@@ -268,7 +268,7 @@ theorem aj_abc {y g : Nat → BitVec 64} {b : Addr} {cap pos : Nat} {bs : List B
     (hy2 : y 2 = x 2 - 256) (hg : FAgS f g) (h18 : y 18 = BitVec.ofNat 64 nj)
     (h20 : y 20 = BitVec.ofNat 64 pos) (h9 : y 9 = b) (hnj : nj < 1000) (hpos : pos ≤ cap) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ ajA x -∗ ajR x f nj Φ -∗ rtWorld -∗ joinSt (nj + 1) -∗ mblock b cap bs -∗
-      WP (AExpr.run ⟨&to_string+0x5f4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&to_string+0x5ec#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   have hW : tsW nj = tsW nj - 32 - 174 + 174 + 32 := by unfold tsW; omega
@@ -301,7 +301,7 @@ theorem aj_abc {y g : Nat → BitVec 64} {b : Addr} {cap pos : Nat} {bs : List B
   have hx1 : Clobbers x x1 (1 :: 2 :: 8 :: 9 :: 18 :: 20 :: 21 :: 26 :: 27 :: callerSaved) :=
     Clobbers.trans (by eclobu hy) (hc1.mono (by simp [callerSaved]))
   have hx12 : x1 2 = x 2 - 256 := by rw [hc1 2 (by decide)]; sl_simp; exact hy2
-  have hx11 : x1 1 = &to_string+0x604#64 := by rw [hc1 1 (by decide)]; sl_simp
+  have hx11 : x1 1 = &to_string+0x5fc#64 := by rw [hc1 1 (by decide)]; sl_simp
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -379,7 +379,7 @@ theorem aj_aa0 {y g : Nat → BitVec 64} {b : Addr} {cap pos : Nat} {bs : List B
     (hy : AJ x y) (hg : FAgS f g) (h20 : y 20 = BitVec.ofNat 64 pos) (h9 : y 9 = b) (hnj : nj < 1000)
     (hpos : pos ≤ cap) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ ajB x -∗ ajR x f nj Φ -∗ rtWorld -∗ joinSt (nj + 1) -∗ mblock b cap bs -∗
-      WP (AExpr.run ⟨&to_string+0x5d8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&to_string+0x5d0#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   iintro #HC #HΦ ⟨Hs19, H27, H26, H25, H24, H23, H22, H21, H20, H19⟩ HR HW HJ Hm
@@ -420,7 +420,7 @@ theorem aj_a88 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
     (hfit : pos + cs.length ≤ cap) (hfit2 : pos + cs.length ≤ 0x3fffffe7) (hi : i < 2 ^ 28)
     (NEXT : ajNx x f nj Φ pm a (i + 1)) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt a .arr -∗ □ objAt s (.str cs) -∗ ajB x -∗ ajR x f nj Φ -∗ rtWorld -∗
-      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x5c0#64, y, g⟩) {{ Φ }} := by
+      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x5b8#64, y, g⟩) {{ Φ }} := by
   obtain ⟨⟨hy, hy2⟩, h8, h9, h27, h20, h21, h23, h24, h25, hple, hplt, hc0, hc1⟩ := hr
   iintro #HC #HΦ #Ha #Hs HB HR HW HJ Hm
   ihave #Hc := rtCtx_text $$ HC
@@ -477,7 +477,7 @@ theorem aj_a7c {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
     (hnj : nj < 1000) (hfit : pos + cs.length ≤ cap) (hfit2 : pos + cs.length ≤ 0x3fffffe7) (hi : i < 2 ^ 28)
     (NEXT : ajNx x f nj Φ pm a (i + 1)) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt a .arr -∗ □ objAt s (.str cs) -∗ ajB x -∗ ajR x f nj Φ -∗ rtWorld -∗
-      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x5b4#64, y, g⟩) {{ Φ }} := by
+      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x5ac#64, y, g⟩) {{ Φ }} := by
   have hr' := hr
   obtain ⟨⟨hy, hy2⟩, h8, h9, h27, h20, h21, h23, h24, h25, hple, hplt, hc0, hc1⟩ := hr
   iintro #HC #HΦ #Ha #Hs HB HR HW HJ Hm
@@ -526,7 +526,7 @@ theorem aj_a60 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
     (hnj : nj < 1000) (hfit : pos + 2 + cs.length ≤ cap) (hfit2 : pos + 1 + cs.length ≤ 0x3fffffe7)
     (hi : i < 2 ^ 28) (NEXT : ajNx x f nj Φ pm a (i + 1)) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt a .arr -∗ □ objAt s (.str cs) -∗ ajB x -∗ ajR x f nj Φ -∗ rtWorld -∗
-      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x598#64, y, g⟩) {{ Φ }} := by
+      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x590#64, y, g⟩) {{ Φ }} := by
   have hr' := hr
   obtain ⟨⟨hy, hy2⟩, h8, h9, h27, h20, h21, h23, h24, h25, hple, hplt, hc0, hc1⟩ := hr
   iintro #HC #HΦ #Ha #Hs HB HR HW HJ Hm
@@ -571,7 +571,7 @@ set_option maxHeartbeats 8000000 in
 /-- `40008bd8`: `realloc` failed. -/
 theorem aj_bd8 {y g : Nat → BitVec 64} {os : OS} (hy : AJ x y) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ ajB x -∗ ajR x f nj Φ -∗ osIs os -∗ stdStreams os -∗
-      WP (AExpr.run ⟨&to_string+0x710#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&to_string+0x704#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
@@ -610,9 +610,7 @@ theorem aj_a50 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
   ihave %hcs := objAt_str_len $$ Hs
   have hcl : cs.length < 2 ^ 30 := by unfold maxStrLen at hcs; omega
   sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  rw [h12, zext_sh (by omega)]
+  rw [h12]
   sl_step Hc
   sl_cases hb
   · rw [h19, h27] at hb
@@ -648,7 +646,7 @@ theorem aj_a50 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
       simp [callerSaved] at hj
       simp [updX, show j ≠ 1 by omega, show j ≠ 10 by omega, show j ≠ 11 by omega, show j ≠ 12 by omega,
         show j ≠ 15 by omega, show j ≠ 27 by omega]
-    rw [show (1073777220#64 &&& 18446744073709551614#64) = &to_string+0x57c#64 from rfl,
+    rw [show (&to_string+0x57c#64 &&& 18446744073709551614#64) = &to_string+0x57c#64 from rfl,
       show (BitVec.ofNat 64 (2 * cap)).toNat = 2 * cap by simp; omega]
     icases Hres with (⟨(%h0 | %⟨heq, hle⟩), -⟩ | Hm)
     · sl_step Hc
@@ -677,24 +675,23 @@ theorem aj_a50 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
         refine ⟨h8, trivial, ?_, h20, h21, h23, h24, h25, by omega, by omega, by omega, by omega⟩
         rw [hcl 27 (by decide)]; sl_simp
       iapply IH (2 ^ 31 - 2 * cap) (by omega) hlr (by subst hz; sl_simp; exact ex18)
-        (by subst hz; sl_simp; exact sx32 (by omega)) (by subst hz; sl_simp; rw [e 19 (by decide)]; exact h19)
+        (by subst hz; sl_simp; exact zx32 (by omega)) (by subst hz; sl_simp; rw [e 19 (by decide)]; exact h19)
         (by subst hz; sl_simp; rw [e 22 (by decide)]; exact h22) rfl
         $$ HC HΦ Ha Hs HB HR [Hos HS He HA HH Hbn Hdig Hsd] HJ Hm
       unfold rtWorld; iexists os; iframe
   · rw [h19, h27] at hb
     sl_regs z hz
     iapply aj_a60 hx0 hgp hsp hsl (y := z) (hr'.clob (by subst hz; eclobu (fun _ _ => rfl))) hg
-      (by subst hz; sl_simp; exact h18) (by subst hz; sl_simp) (by subst hz; sl_simp; exact h22) hnj
+      (by subst hz; sl_simp; exact h18) (by subst hz; sl_simp; try exact h12) (by subst hz; sl_simp; exact h22) hnj
       (by bv_omega) (by omega) hi NEXT $$ HC HΦ Ha Hs HB HR HW HJ Hm
 
 set_option maxHeartbeats 8000000 in
-/-- `40008a18`: the joined length must stay below the string limit. -/
+/-- `s->len`; the joined length must stay below the string limit. -/
 theorem aj_a18 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs : List Byte}
-    (hr : LR x y a b cap pos i) (hg : FAgS f g) (h18 : y 18 = s) (h12 : y 12 = BitVec.ofNat 64 cs.length)
-    (h15 : y 15 = BitVec.ofNat 64 cs.length) (hnj : nj < 1000) (hi : i < 2 ^ 28)
+    (hr : LR x y a b cap pos i) (hg : FAgS f g) (h18 : y 18 = s) (hnj : nj < 1000) (hi : i < 2 ^ 28)
     (NEXT : ajNx x f nj Φ pm a (i + 1)) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt a .arr -∗ □ objAt s (.str cs) -∗ ajB x -∗ ajR x f nj Φ -∗ rtWorld -∗
-      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x550#64, y, g⟩) {{ Φ }} := by
+      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x54c#64, y, g⟩) {{ Φ }} := by
   have hr' := hr
   obtain ⟨⟨hy, hy2⟩, h8, h9, h27, h20, h21, h23, h24, h25, hple, hplt, hc0, hc1⟩ := hr
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
@@ -702,10 +699,15 @@ theorem aj_a18 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
   iintro #HC #HΦ #Ha #Hs HB HR HW HJ Hm
   ihave #Hc := rtCtx_text $$ HC
   ihave %hcs := objAt_str_len $$ Hs
+  ihave %hps := objAt_pure $$ Hs
+  ihave ⟨%dq, Ht0, Hl, Hb0, Hret⟩ := rtWorld_str $$ HW Hs
   have hcl : cs.length < 2 ^ 30 := by unfold maxStrLen at hcs; omega
+  rw [← h18]
+  sl_step Hc with Hl
+  ihave HW := Hret $$ Ht0 Hl Hb0
   sl_step Hc
   sl_step Hc
-  rw [h20, h15]
+  rw [h20, zx32 (by omega)]
   sl_step Hc
   sl_cases hb
   · rw [h24] at hb
@@ -736,7 +738,7 @@ theorem aj_a18 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
     sl_step Hc
     sl_regs z hz
     iapply aj_a50 hx0 hgp hsp hsl (y := z) (hr'.clob (by subst hz; eclobu (fun _ _ => rfl))) hg
-      (by subst hz; sl_simp; exact h18) (by subst hz; sl_simp; exact h12)
+      (by subst hz; sl_simp; try exact h18) (by subst hz; sl_simp; try exact zx32 (by omega))
       (by subst hz; sl_simp; rw [h20]; apply BitVec.eq_of_toNat_eq; simp)
       (by subst hz; sl_simp; apply BitVec.eq_of_toNat_eq; simp; try omega) hnj hfit2 hi NEXT
       $$ HC HΦ Ha Hs HB HR HW HJ Hm
@@ -747,7 +749,7 @@ theorem aj_aec {y g : Nat → BitVec 64} {a b : Addr} {cap pos i : Nat} {bs : Li
     (hr : LR x y a b cap pos i) (hg : FAgS f g) (hnj : nj < 1000) (hi : i < 2 ^ 28)
     (NEXT : ajNx x f nj Φ pm a (i + 1)) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt a .arr -∗ ajB x -∗ ajR x f nj Φ -∗ rtWorld -∗
-      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x624#64, y, g⟩) {{ Φ }} := by
+      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x61c#64, y, g⟩) {{ Φ }} := by
   have hr' := hr
   obtain ⟨⟨hy, hy2⟩, h8, h9, h27, h20, h21, h23, h24, h25, hple, hplt, hc0, hc1⟩ := hr
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
@@ -780,7 +782,7 @@ theorem aj_aec {y g : Nat → BitVec 64} {a b : Addr} {cap pos i : Nat} {bs : Li
     simp [callerSaved] at hj
     simp [updX, show j ≠ 1 by omega, show j ≠ 10 by omega]
   have h0 : x' 0 = 0 := by rw [e 0 (by decide)]; exact hy0
-  rw [show (1073777396#64 &&& 18446744073709551614#64) = &to_string+0x62c#64 from rfl]
+  rw [show (&to_string+0x624#64 &&& 18446744073709551614#64) = &to_string+0x624#64 from rfl]
   sl_step Hc
   sl_step Hc
   sl_cases hz
@@ -795,16 +797,12 @@ theorem aj_aec {y g : Nat → BitVec 64} {a b : Addr} {cap pos i : Nat} {bs : Li
   icases Hres with (%hm | Hm)
   · exact absurd hm hz
   unfold mblock
-  icases Hm with ⟨%hmb, -, -, Hm⟩
+  icases Hm with ⟨%hmb, Hsz, Hpad, Hm⟩
   rw [zeros9]
   ihave ⟨H8, H1⟩ := (bytesQ_append _ _ _).1 $$ Hm
   rw [← ptsN_eq_bytes]
   ihave H1 := (show bytesQ (x' 10 + BitVec.ofNat 64 (bytesOf 8 0#64).length) (.own 1) rwPerm (bytesOf 1 0#8) ⊢
     ptsN (x' 10 + 8#64) (.own 1) rwPerm 1 0#8 from by rw [ptsN_eq_bytes]; exact .rfl) $$ H1
-  have h10 : (updX x' 18 (x' 10)) 10 = x' 10 := by sl_simp
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
   sl_step Hc
   sl_step Hc
   ihave ⟨Ht, Hl⟩ := ptsN8_zero.1 $$ H8
@@ -817,50 +815,59 @@ theorem aj_aec {y g : Nat → BitVec 64} {a b : Addr} {cap pos i : Nat} {bs : Li
     simpa [UserAddr, Sys.userTop] using hu.1
   ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢
     ptsN (x' 10) (.own 1) rwPerm 4 (Kind.str []).code from .rfl) $$ Ht
-  imod heap_alloc (k := .str []) hp $$ HH Ht [Hl Hn] [] with ⟨HH, #Ho⟩
-  · simp only [objRest]
+  sl_step Hc
+  sl_regs w hw
+  have GA := gc_add_spec (LS := []) (x := w) (f := g) (Φ := Φ) (k := .str []) trivial
+    (by subst hw; sl_simp; try exact h0) (by subst hw; sl_simp; rw [e 3 (by decide)]; exact hy3)
+    (by subst hw; sl_simp; exact hp)
+  subst hw
+  try simp (disch := decide) only [updX_same, updX_ne] at GA
+  iapply GA $$ Hc HH [Ht] [Hl Hn] [] [Hsz Hpad]
+  · sl_simp; iexact Ht
+  · simp only [objRest]; sl_simp
     isplitr
     · ipureintro; simp [maxStrLen]
     isplitl [Hl]
     · iexact Hl
     · iexact Hn
   · simp only [objBody]; iempintro
-  have hz : Clobbers y (updX (updX (updX x' 18 (x' 10)) 15 0) 12 0) (1 :: 18 :: 19 :: 22 :: callerSaved) := by
+  · simp only [newBlk, Kind.bsz, List.length_nil, Nat.zero_add]; sl_simp; iframe
+  iintro %y' %hcy HH #Ho
+  rw [clobbers_eq hcy (by decide)]
+  simp only [callerSaved, List.foldl]
+  sl_simp
+  sl_step Hc
+  sl_regs z hz'
+  have hz : Clobbers y z (1 :: 18 :: 19 :: 22 :: callerSaved) := by
     intro j hj
+    subst hz'
     simp [callerSaved] at hj
-    simp [updX, show j ≠ 18 by omega, show j ≠ 15 by omega, show j ≠ 12 by omega]
+    simp [updX, show j ≠ 18 by omega, show j ≠ 15 by omega, show j ≠ 12 by omega, show j ≠ 1 by omega,
+      show j ≠ 5 by omega, show j ≠ 6 by omega, show j ≠ 7 by omega, show j ≠ 10 by omega,
+      show j ≠ 11 by omega, show j ≠ 13 by omega, show j ≠ 14 by omega, show j ≠ 16 by omega,
+      show j ≠ 17 by omega, show j ≠ 28 by omega, show j ≠ 29 by omega, show j ≠ 30 by omega,
+      show j ≠ 31 by omega]
     exact e j (by simp [callerSaved]; omega)
-  iapply aj_a18 hx0 hgp hsp hsl (hr'.clob hz) hg (by sl_simp) (cs := []) (by sl_simp; rfl) (by sl_simp; rfl)
+  have hz18 : z 18 = x' 10 := by subst hz'; sl_simp
+  iapply aj_a18 hx0 hgp hsp hsl (hr'.clob hz) hg hz18 (cs := [])
     (bs := bs) hnj hi NEXT $$ HC HΦ Ha Ho HB HR [HH HA Hos He HS Hbn Hd Hsd] HJ [Hm]
   · unfold rtWorld; iexists os; iframe
   · unfold mblock; iexact Hm
 
 set_option maxHeartbeats 8000000 in
-/-- `40008a08`: back from the recursive `to_string(v)`: `s = result; len = s->len`. -/
+/-- `40008a08`: back from the recursive `to_string(v)`: `s = result`. -/
 theorem aj_a08 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs : List Byte}
     (hr : LR x y a b cap pos i) (hg : FAgS f g) (h10 : y 10 = s) (hnj : nj < 1000) (hi : i < 2 ^ 28)
     (NEXT : ajNx x f nj Φ pm a (i + 1)) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt a .arr -∗ □ objAt s (.str cs) -∗ ajB x -∗ ajR x f nj Φ -∗ rtWorld -∗
-      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x540#64, y, g⟩) {{ Φ }} := by
+      joinSt (nj + 1) -∗ mblock b cap bs -∗ WP (AExpr.run ⟨&to_string+0x548#64, y, g⟩) {{ Φ }} := by
   have hr' := hr
-  obtain ⟨⟨hy, hy2⟩, h8, h9, h27, h20, h21, h23, h24, h25, hple, hplt, hc0, hc1⟩ := hr
   iintro #HC #HΦ #Ha #Hs HB HR HW HJ Hm
   ihave #Hc := rtCtx_text $$ HC
-  ihave %hcs := objAt_str_len $$ Hs
-  ihave %hps := objAt_pure $$ Hs
-  ihave ⟨%dq, Ht0, Hl, Hb0, Hret⟩ := rtWorld_str $$ HW Hs
-  have hcl : cs.length < 2 ^ 30 := by unfold maxStrLen at hcs; omega
-  rw [← h10]
-  sl_step Hc with Hl
-  ihave HW := Hret $$ Ht0 Hl Hb0
   sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  rw [sx32 (by omega)]
   sl_regs z hz
   have hlr : LR x z a b cap pos i := hr'.clob (by subst hz; eclobu (fun _ _ => rfl))
-  iapply aj_a18 hx0 hgp hsp hsl (y := z) hlr hg (by subst hz; sl_simp; try exact h10)
-    (by subst hz; sl_simp; try rfl) (by subst hz; sl_simp; rw [zext_sh (by omega)]) hnj hi NEXT
+  iapply aj_a18 hx0 hgp hsp hsl (y := z) hlr hg (by subst hz; sl_simp; try exact h10) hnj hi NEXT
     $$ HC HΦ Ha Hs HB HR HW HJ Hm
 
 set_option maxHeartbeats 8000000 in
@@ -916,7 +923,7 @@ theorem aj_step {a : Addr} {i : Nat} (REC : tsSpec (nj + 1) pm) (hnj : nj < 1000
   iintro %x' %f' %cs %⟨hc, hf⟩ #Hs Hsl HW HJ
   ihave HR := HR $$ [Hsl]
   · rw [hz2]; iexact Hsl
-  have hz1 : z 1 &&& 18446744073709551614#64 = &to_string+0x540#64 := by subst hz; sl_simp; try rfl
+  have hz1 : z 1 &&& 18446744073709551614#64 = &to_string+0x548#64 := by subst hz; sl_simp; try rfl
   rw [hz1]
   iapply aj_a08 hx0 hgp hsp hsl (y := x') (hlr.clob (hc.mono (fun j hj => List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))))))
@@ -1053,7 +1060,7 @@ theorem ts_cyc {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
 set_option maxHeartbeats 8000000 in
 /-- `40008b94`: arrays nested 1000 deep: `RangeError`. -/
 theorem ts_deep {y g : Nat → BitVec 64} (hy : TS x y) (hnj : nj = 1000) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsS x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x6cc#64, y, g⟩) {{ Φ }} := by
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsS x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x6c0#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
@@ -1102,7 +1109,7 @@ theorem ts_980 {y g : Nat → BitVec 64} {a : Addr} (REC : tsSpec (nj + 1) pm) (
     (h8 : y 8 = a) (h11 : y 11 = BitVec.ofNat 64 (8 * nj)) (h12 : y 12 = joinA)
     (h18 : y 18 = BitVec.ofNat 64 nj) (hnj : nj < 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt a .arr -∗ tsS x f nj Φ -∗
-      WP (AExpr.run ⟨&to_string+0x4b8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&to_string+0x4c0#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
@@ -1156,7 +1163,7 @@ theorem ts_980 {y g : Nat → BitVec 64} {a : Addr} (REC : tsSpec (nj + 1) pm) (
   have hx8 : x' 8 = y 8 := e 8 (by decide)
   ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
   · unfold rtWorld; iexists os; iframe
-  rw [show (1073777048#64 &&& 18446744073709551614#64) = &to_string+0x4d0#64 from rfl]
+  rw [show (&to_string+0x4d8#64 &&& 18446744073709551614#64) = &to_string+0x4d8#64 from rfl]
   ihave ⟨Hs19, Hs1⟩ := (slots_split (a := x 2 - 256) (b := x 2 - 104) 19 1 (by bv_omega)).1 $$ Hs20
   ihave ⟨⟨%w19, H19⟩, -⟩ := slots_succ.1 $$ Hs1
   ihave ⟨⟨%v0, V0⟩, Hs7⟩ := slots_succ.1 $$ Hs7
@@ -1290,7 +1297,7 @@ theorem ts_b8c {y g : Nat → BitVec 64} {a : Addr} (REC : nj < 1000 → tsSpec 
     (hg : FAgS f g) (h8 : y 8 = a) (h11 : y 11 = BitVec.ofNat 64 (8 * nj)) (h12 : y 12 = joinA)
     (h18 : y 18 = BitVec.ofNat 64 nj) (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt a .arr -∗ tsS x f nj Φ -∗
-      WP (AExpr.run ⟨&to_string+0x6c4#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&to_string+0x6b8#64, y, g⟩) {{ Φ }} := by
   obtain ⟨hy, hy2⟩ := hy
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   iintro #HC #HΦ #Ha H

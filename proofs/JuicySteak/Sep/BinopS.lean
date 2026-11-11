@@ -58,7 +58,7 @@ theorem oom_exit_fs {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (x 2 - 128) 16 -∗ ptsN (x 2 + 8) (.own 1) rwPerm 8 w -∗
       osIs os -∗ stdStreams os -∗ Φ 1 -∗
-      WP (AExpr.run ⟨&rt_binop+0x5a0#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_binop+0x5a8#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR Hs Hw Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩ HΦ
   sl_step Hc with Hpe
   sl_step Hc
@@ -228,7 +228,7 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   · exact absurd (hm.trans ((hx3A 0 (by decide)).trans hx0).symm) hz
   rw [hv10]
   unfold mblock
-  icases Hm with ⟨%hmb, -, -, Hm⟩
+  icases Hm with ⟨%hmb, Hsz, Hpad, Hm⟩
   ihave ⟨Ht, Hn4, Hm, Hz⟩ := str_blk $$ Hm
   have hx39 : x3 9 = BitVec.ofNat 64 (csA.length + csB.length) := by rw [hc3 9 (by decide)]; exact hv9
   have hx318 : x3 18 = x1 10 := by rw [hc3 18 (by decide)]; exact hv18
@@ -320,14 +320,29 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     simpa [UserAddr, Sys.userTop] using hu.1
   ihave Ht := (show ptsN (x3 10) (.own 1) rwPerm (3+1) 0#32 ⊢
     ptsN (x3 10) (.own 1) rwPerm 4 (Kind.str (csA ++ csB)).code from .rfl) $$ Ht
-  imod heap_alloc (k := .str (csA ++ csB)) hp $$ HH Ht [Hn4 Hm] [] with ⟨HH, #Ho⟩
+  sl_step Hc
+  sl_step Hc
+  sl_regs u hu'
+  have GA := gc_add_spec (LS := []) (x := u) (f := f2) (Φ := Φ) (k := .str (csA ++ csB)) trivial
+    (by subst hu'; sl_simp; try exact hx30) (by subst hu'; sl_simp; try exact (hx3A 3 (by decide)).trans hgp)
+    (by subst hu'; sl_simp; exact hp)
+  subst hu'
+  try simp (disch := decide) only [updX_same, updX_ne] at GA
+  iapply GA $$ Hc HH [Ht] [Hn4 Hm] [] [Hsz Hpad]
+  · sl_simp; iexact Ht
   · simp only [objRest]
+    sl_simp
     isplitr
     · ipureintro; simp only [List.length_append, maxStrLen]; omega
     isplitl [Hn4]
     · rw [hval]; iexact Hn4
     · iexact Hm
   · simp only [objBody]; iempintro
+  · simp only [newBlk, Kind.bsz]; sl_simp; simp only [List.length_append]; iframe
+  iintro %y' %hcy HH #Ho
+  rw [clobbers_eq hcy (by decide)]
+  simp only [callerSaved, List.foldl]
+  sl_simp
   -- restore `s2`-`s5` and return the tagged pointer
   sl_step Hc
   sl_step Hc

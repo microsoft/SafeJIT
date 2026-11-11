@@ -14,7 +14,7 @@ variable [HG : HeapGS]
 omit HG in
 /-- Bytes at offset `j` of the read-only data. -/
 theorem roImg_bytes {pm : Perm} (j : Nat) (s : List Byte)
-    (h : (postText.drop j).take s.length = s) (hj : j ≤ 18576) :
+    (h : (postText.drop j).take s.length = s) (hj : j ≤ 18800) :
     roImg pm ⊢ bytesQ (&_etext#64 + BitVec.ofNat 64 j) .discard pm s := by
   unfold roImg
   refine (bytesQ_split postText j _).1.trans (sep_elim_right.trans ?_)
@@ -185,7 +185,7 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   have hP := boTgt_cases _ hj
   generalize boTgt t.toNat = w at hP hcm ⊢
   clear hva hj htl hbad ht
-  iapply (wp_text_load 9386 (by decide) rfl (by exact (by decide : (1073779748 : BitVec 64) = textAddr 9386)) rfl
+  iapply (wp_text_load 9593 (by decide) rfl (by exact (by decide : (1073780576 : BitVec 64) = textAddr 9593)) rfl
     ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
   case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
   case haa => sl_simp

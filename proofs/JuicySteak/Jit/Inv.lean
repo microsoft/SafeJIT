@@ -155,7 +155,7 @@ def jKont (ε : JEnv) (Φ : Byte → IP) : IP := iprop(
 
 /-- The continuation with the roots below the frame. -/
 def jKontR (ε : JEnv) (Φ : Byte → IP) : IP := iprop(
-  ⌜ε.Bl.toNat % 8 = 0 ∧ ε.Bl.toNat + 8 * ε.rs.length = ε.a.toNat⌝ ∗ vstk ε.Bl ε.rs ∗ jKont ε Φ)
+  ⌜ε.Bl.toNat % 8 = 0 ∧ ε.Bl.toNat + 8 * ε.rs.length = ε.a.toNat ∧ ε.Bl.toNat + 0x800000 = ε.E.toNat⌝ ∗ vstk ε.Bl ε.rs ∗ jKont ε Φ)
 
 /-- The continuation survives an epoch change that kept its roots. -/
 theorem jKont_epoch {HG1 : HeapGS} {ε : JEnv} {Φ : Byte → IP} {R : List (BitVec 64)}

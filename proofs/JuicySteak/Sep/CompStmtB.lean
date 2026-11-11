@@ -120,7 +120,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `4000378c`: restore `s2`–`s4` and tail-call `accept(c, ";")`. -/
 theorem st_378c {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List Lp}
-    (R : SR3 x v) (h9 : v 9 = (0x4000e000#64 : Addr)) (hF : FKeep f g) (hok : StE e e' B L L') :
+    (R : SR3 x v) (h9 : v 9 = (0x4000f000#64 : Addr)) (hF : FKeep f g) (hok : StE e e' B L L') :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e' ls' -∗ lpAt s L' -∗
       WP (AExpr.run ⟨&statement_inner+0x26c#64, v, g⟩) {{ Φ }} := by
@@ -295,7 +295,7 @@ include hE hn
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `40004160`: an expression statement `parse_prec(c, 1); emit_pop(c);`. -/
-theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 9 = (0x4000e000#64 : Addr))
+theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 9 = (0x4000f000#64 : Addr))
     (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
@@ -334,7 +334,7 @@ theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 
   sl_step Hc
   sl_regs w2 hw2
   have Rw2 : SR3 x w2 := by rw [← hw2]; exact Ru.cs hc'
-  have h9' : w2 9 = (0x4000e000#64 : Addr) := by
+  have h9' : w2 9 = (0x4000f000#64 : Addr) := by
     rw [← hw2, hc' 9 (by decide), ← hu]; sl_simp; rw [hc 9 (by decide), ← hy]; sl_simp; exact h9
   iapply st_378c hE hn (v := w2) Rw2 h9' (hF.trans hg) (StE.pop hok hok'.1) $$ HC HΦ Hb
     [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc] HLp
@@ -345,7 +345,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `40003778`: `emit_op_effect(c, OP_RETURN, 1, 0)`, then the common exit. -/
 theorem st_3778 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x4000e000#64 : Addr)) (hF : FKeep f g) (hok : ExprOk e e1 (B ++ chOpn L e.sp) 1) :
+    (h9 : v 9 = (0x4000f000#64 : Addr)) (hF : FKeep f g) (hok : ExprOk e e1 (B ++ chOpn L e.sp) 1) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e1 ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0x258#64, v, g⟩) {{ Φ }} := by
@@ -377,7 +377,7 @@ theorem st_3778 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc} (R : SR3 x v
     (by decide) (Nat.le_refl _) hb.2 hb.1 (fun h => absurd h (by decide))
     (fun h => absurd h (by decide)) (fun h => absurd h (by decide))
   have ok3 : ExprOk e (e1.emitOpEffect 37 1 0) (B ++ chOpn L e.sp) 0 := ok2
-  have h9' : w 9 = (0x4000e000#64 : Addr) := by
+  have h9' : w 9 = (0x4000f000#64 : Addr) := by
     rw [hc 9 (by decide), ← hy]; sl_simp; exact h9
   iapply st_378c hE hn (v := w) (Ry.cs hc) h9' hF (StE.of_expr ok3) $$ HC HΦ Hb
     [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc] HLp
@@ -388,7 +388,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `40003930`: `return;`: `emit_const(c, undefined)`, then `OP_RETURN`. -/
 theorem st_3930 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x4000e000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
+    (h9 : v 9 = (0x4000f000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0x410#64, v, g⟩) {{ Φ }} := by
@@ -421,7 +421,7 @@ theorem st_3930 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   sl_step Hc
   sl_regs u hu
   have Ru : SR3 x u := by rw [← hu]; exact Ry.cs hc
-  have h9' : u 9 = (0x4000e000#64 : Addr) := by
+  have h9' : u 9 = (0x4000f000#64 : Addr) := by
     rw [← hu, hc 9 (by decide), ← hy]; sl_simp; exact h9
   iapply st_3778 hE hn (v := u) Ru h9' hF ok $$ HC HΦ Hb
     [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc] HLp
@@ -435,7 +435,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `4000374c`: `return e;`: the inlined `parse_prec(c, 1)`, then `OP_RETURN`. -/
 theorem st_374c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x4000e000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
+    (h9 : v 9 = (0x4000f000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0x22c#64, v, g⟩) {{ Φ }} := by
@@ -502,7 +502,7 @@ theorem st_374c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   sl_regs z hz
   have Rz : SR3 x z := ⟨by rw [← hz]; eclobu Rx.1, by rw [← hz]; sl_simp; exact Rx.2.1,
     by rw [← hz]; sl_simp; exact Rx.2.2⟩
-  have h9' : z 9 = (0x4000e000#64 : Addr) := by
+  have h9' : z 9 = (0x4000f000#64 : Addr) := by
     rw [← hz]; sl_simp; rw [hx' 9 (by decide), ← hy]; sl_simp; exact h9
   ihave HN : nestAt (x 10) n $$ [HN]
   · simp only [nestAt]; rw [← nest_dec hn1]; iexact HN
@@ -516,7 +516,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `4000373c`: after `return`: an empty `return;` / `return }` pushes `undefined`. -/
 theorem st_373c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x4000e000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
+    (h9 : v 9 = (0x4000f000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0x21c#64, v, g⟩) {{ Φ }} := by
@@ -609,7 +609,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `40003fc0`: `break`: a forward jump joins the innermost loop's `break` list. -/
 theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x4000e000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
+    (h9 : v 9 = (0x4000f000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0xaa0#64, v, g⟩) {{ Φ }} := by
@@ -687,7 +687,7 @@ theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     sl_step Hc
     sl_regs z hz
     have Rz : SR3 x z := by rw [← hz]; exact Ru.cs hc2
-    have h9' : z 9 = (0x4000e000#64 : Addr) := by
+    have h9' : z 9 = (0x4000f000#64 : Addr) := by
       rw [← hz, hc2 9 (by decide), ← hu]; sl_simp; rw [hc 9 (by decide), ← hy]; sl_simp; exact h9
     have hcp : cPops 33 = 0 ∧ cPushes 33 = 0 := by decide
     obtain ⟨I', X'⟩ := e.emitJump_inv hI (op := 33) (pops := 0) (by decide) (effOf_jmp _)
@@ -712,7 +712,7 @@ set_option maxHeartbeats 32000000 in
 /-- `4000406c`: `continue`: a jump back to the innermost loop's `continue` target if it is
 known, otherwise a forward jump joins its `continue` list. -/
 theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x4000e000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
+    (h9 : v 9 = (0x4000f000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0xb4c#64, v, g⟩) {{ Φ }} := by
@@ -798,7 +798,7 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       sl_step Hc
       sl_regs z hz
       have Rz : SR3 x z := by rw [← hz]; exact Ru.cs hc2
-      have h9' : z 9 = (0x4000e000#64 : Addr) := by
+      have h9' : z 9 = (0x4000f000#64 : Addr) := by
         rw [← hz, hc2 9 (by decide), ← hu]; sl_simp; rw [hc 9 (by decide), ← hy]; sl_simp; exact h9
       have hcp : cPops 33 = 0 ∧ cPushes 33 = 0 := by decide
       obtain ⟨I', X'⟩ := e.emitJump_inv hI (op := 33) (pops := 0) (by decide) (effOf_jmp _)
@@ -841,7 +841,7 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       sl_step Hc
       sl_regs z hz
       have Rz : SR3 x z := by rw [← hz]; exact Rw
-      have h9' : z 9 = (0x4000e000#64 : Addr) := by
+      have h9' : z 9 = (0x4000f000#64 : Addr) := by
         rw [← hz, hc 9 (by decide), ← hy]; sl_simp; exact h9
       obtain ⟨I', X'⟩ := e.jumpBack_inv hI hJ hlen
       have hok : StE e (e.jumpBack t) B (l :: L0) (l :: L0) :=

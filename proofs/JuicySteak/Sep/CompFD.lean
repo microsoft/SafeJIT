@@ -126,7 +126,7 @@ theorem fd_s1e {a : Addr} : slots a 1 ⊢ ∃ w : BitVec (8 * 8), ptsN a (.own 1
 
 omit G HG in
 theorem fd_gaddr {ig : Nat} (h : ig < 4096) :
-    1073898288#64 + BitVec.ofNat 64 ig <<< 3#6 = gVals + BitVec.ofNat 64 (8 * ig) := by
+    &vm_globals+0x0#64 + BitVec.ofNat 64 ig <<< 3#6 = gVals + BitVec.ofNat 64 (8 * ig) := by
   apply BitVec.eq_of_toNat_eq
   simp [BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
 
@@ -329,7 +329,7 @@ set_option maxHeartbeats 16000000 in
 /-- `expect(c, s)` from `function_declaration`'s frame. -/
 theorem fd_exp {y g : Nat → BitVec 64} (hy2 : y 2 = x 2 - 24848) (hy0 : y 0 = 0)
     (hy3 : y 3 = gpAddr) (hy10 : y 10 = x 10) (j : Nat) (str : List Byte)
-    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ str)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ str)
     (hsl32 : str.length < 2 ^ 32) (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ fdLo x n tb -∗ rtWorld -∗
       cpVarsF fa -∗ cTk (x 10) src bs -∗

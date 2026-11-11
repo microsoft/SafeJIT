@@ -15,6 +15,10 @@ _start:
 	li	s0, 0
 	call	__libc_start_main
 1:	j	1b
+	/* Padding: keeps `_etext` at 4 mod 8, so `.rodata` (8-aligned) starts 4 bytes after the
+	   text and the proofs' offsets into it stay put.  Add or drop a `nop` when the text changes
+	   parity. */
+	nop
 	.size _start, . - _start
 
 	.section .bss.__libc_stack, "aw", @nobits

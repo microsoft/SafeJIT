@@ -62,6 +62,13 @@ static String *str_alloc(size_t len) {
 static String *str_new(const char *chars, size_t len) {
   String *s = str_alloc(len);
   memcpy(s->chars, chars, len);
+  gc_add(&s->h);
+  return s;
+}
+/* The empty string, inlined in `to_string`'s array join. */
+static inline __attribute__((always_inline)) String *str_empty(void) {
+  String *s = str_alloc(0);
+  gc_add(&s->h);
   return s;
 }
 Value str_value(const char *s, size_t len) { return mk_obj(str_new(s, len)); }
@@ -147,7 +154,7 @@ String *to_string(Value v) {
       size_t cap = 64, len = 0;
       char *s = xmalloc(cap);
       for (uint32_t i = 0; i < a->len; i++) {
-        String *e = (a->data[i] == V_UNDEF || a->data[i] == V_NULL) ? str_new("", 0)
+        String *e = (a->data[i] == V_UNDEF || a->data[i] == V_NULL) ? str_empty()
                                                                     : to_string(a->data[i]);
         if (len + e->len + 1 > MAX_STRING_LEN) js_error("RangeError: Invalid string length");
         while (len + e->len + 2 > cap) s = xrealloc(s, cap *= 2);
@@ -265,6 +272,7 @@ Value rt_binop(int op, Value a, Value b) {
       String *r = str_alloc((size_t)x->len + y->len);
       memcpy(r->chars, x->chars, x->len);
       memcpy(r->chars + x->len, y->chars, y->len);
+      gc_add(&r->h);
       return mk_obj(r);
     }
     return mk_number(to_number(a) + to_number(b));
@@ -392,6 +400,7 @@ static Array *array_new(uint32_t len) {
 Value rt_new_array(Value *elems, int n) {
   Array *a = array_new((uint32_t)n);
   memcpy(a->data, elems, n * sizeof(Value));
+  gc_add(&a->h);
   return mk_obj(a);
 }
 
@@ -418,7 +427,9 @@ static Value nat_array(Value *args, int argc) {
   /* len is re-checked as an integer: its bound must not rest on floating point. */
   if (!(n >= 0 && n <= 100000000 && n == len) || len > 100000000)
     js_error("RangeError: Invalid array length");
-  return mk_obj(array_new(len));
+  Array *a = array_new(len);
+  gc_add(&a->h);
+  return mk_obj(a);
 }
 static Value nat_push(Value *args, int argc) {
   Value a = arg(args, argc, 0);

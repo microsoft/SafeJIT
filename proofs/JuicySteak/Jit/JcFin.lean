@@ -919,7 +919,7 @@ theorem jc_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
       · isplitl [Hb8]; iexact Hb8; iexact F2
       ihave Hb16 := ptsN_mv (b := x 2 - 496 + 32 + 16#64) (by bv_omega) $$ Hb16
       ihave Hb16 := ex_pts $$ Hb16
-      rw [show (1073819996#64 : BitVec 64) = &opt#64 + 12#64 from rfl]
+      rw [show (&opt+0xc#64 : BitVec 64) = &opt#64 + 12#64 from rfl]
       iapply jc_nil (x := x) (f := f) (Φ := Φ) (S := x 2 - 496) (fp := fp) g' $$ Hc O12
       iintro %y2 %⟨g2, h22⟩
       iapply jc_out (fl := false) (fun a => iprop(jitOk p fi a)) g2 hsp $$ Hc [] Hsv Hs12 Hsl Hw H8 H16 H24 H384 Hfn0 Hb8 Hb16
@@ -945,8 +945,8 @@ theorem jc_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
       imod ptsN_persist _ _ _ _ $$ Htab with #Htab
       imod bytesQ_persist _ _ _ $$ Hoffs with #Hoffs
       ihave #Hpc := code_ptsQ _ _ $$ Hoffs
-      rw [show (1073819996#64 : BitVec 64) = &opt#64 + 12#64 from rfl]
-      rw [show (1073819997#64 : BitVec 64) = &opt#64 + 13#64 from rfl]
+      rw [show (&opt+0xc#64 : BitVec 64) = &opt#64 + 12#64 from rfl]
+      rw [show (&opt+0xd#64 : BitVec 64) = &opt#64 + 13#64 from rfl]
       iapply jc_opt (x := x) (f := f) (Φ := Φ) (S := x 2 - 496) (fp := fp) g2 $$ Hc O12 O13
       iintro %y3 %⟨g3, h33⟩
       ihave F1 := mblock_freeable $$ [Hph Hpp Hpmbytes]
@@ -988,7 +988,7 @@ theorem jc_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
     · isplitl [Hb8]; iexact Hb8; iexact F2
     ihave Hb16 := ptsN_mv (b := x 2 - 496 + 32 + 16#64) (by bv_omega) $$ Hb16
     ihave Hb16 := ex_pts $$ Hb16
-    rw [show (1073819996#64 : BitVec 64) = &opt#64 + 12#64 from rfl]
+    rw [show (&opt+0xc#64 : BitVec 64) = &opt#64 + 12#64 from rfl]
     iapply jc_nil (x := x) (f := f) (Φ := Φ) (S := x 2 - 496) (fp := fp) (by jce hE) $$ Hc O12
     iintro %y' %⟨g', h22⟩
     iapply jc_out (fl := true) (fun a => iprop(jitOk p fi a)) g' hsp $$ Hc [] Hsv Hs12 Hsl Hw H8 H16 H24 H384 Hfn0 Hb8 Hb16

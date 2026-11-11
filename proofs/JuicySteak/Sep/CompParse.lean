@@ -310,7 +310,7 @@ set_option maxHeartbeats 4000000 in
 /-- `syntax_error(s)` from the body, with the literal `s` at offset `j` of the read-only data. -/
 theorem pp_se_lit {v g : Nat → BitVec 64} (j : Nat) (sm : List Byte) (h2 : v 2 = x 2 - 160)
     (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 j)
-    (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ sm)
+    (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ sm)
     (h37 : 37 ∉ sm) (hs : sm.length < 2 ^ 64) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ ppLo x n -∗ rtWorld -∗
       WP (AExpr.run ⟨&syntax_error#64, v, g⟩) {{ Φ }} := by
@@ -356,7 +356,7 @@ literal `sm` at offset `j`. -/
 theorem pp_se_ex {v g : Nat → BitVec 64} {off : Nat} (j : Nat) (sm : List Byte) (h2 : v 2 = x 2 - 160)
     (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 260)
     (h11 : v 11 = &_etext#64 + BitVec.ofNat 64 j)
-    (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ sm)
+    (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ sm)
     (hsm : sm.length < 2 ^ 32)
     (h13 : v 13 = src + BitVec.ofNat 64 off) (hoff : off ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ cpVarsF fa -∗ ppLo x n -∗

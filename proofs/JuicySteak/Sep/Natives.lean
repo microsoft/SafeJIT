@@ -477,22 +477,6 @@ theorem nat_sqrt_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   sl_step Hc
   sq_call
 
-/-- Register a fresh array built by `array_new` in the heap. -/
-theorem arr_reg {p : Addr} {n : Nat} (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) :
-    ⊢ ptsN p (.own 1) rwPerm 4 1#32 -∗ arrRaw p (List.replicate n undefV) -∗ rtWorld ==∗
-      objAt p .arr ∗ rtWorld := by
-  iintro Ht Ha HW
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
-  ihave HB : arrBody p $$ [Ha]
-  · unfold arrBody; iexists _; iframe Ha; iapply valOks_undef n
-  ihave Ht := (show ptsN p (.own 1) rwPerm 4 1#32 ⊢ ptsN p (.own 1) rwPerm 4 Kind.arr.code from .rfl) $$ Ht
-  imod heap_alloc (k := .arr) hp $$ HH Ht [] [HB] with ⟨HH, #Ho⟩
-  · simp only [objRest]; iempintro
-  · simp only [objBody]; iexact HB
-  imodintro
-  iframe Ho
-  unfold rtWorld; iexists os; iframe
-
 /-- `"RangeError: Invalid array length"` -/
 def arrLenMsg : List Byte := sb "RangeError: Invalid array length"
 
@@ -507,12 +491,12 @@ variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
 include hx0 hgp hsp hsl
 
 set_option maxHeartbeats 8000000 in
-/-- `40009288`: a bad array length: a `RangeError`. Never returns. -/
+/-- `nat_array+0x98`: a bad array length: a `RangeError`. Never returns. -/
 theorem na_err {y g : Nat → BitVec 64} (hyA : Clobbers x y (1 :: 2 :: callerSaved))
     (hy2 : y 2 = x 2 - 16) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ word8 (x 2 - 16) -∗ slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (tnW nj) -∗
-      rtWorld -∗ WP (AExpr.run ⟨&nat_array+0xb0#64, y, g⟩) {{ Φ }} := by
-  iintro #HC #HΦ ⟨%w0, H0⟩ Hl HW
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (tnW nj) -∗
+      rtWorld -∗ WP (AExpr.run ⟨&nat_array+0x98#64, y, g⟩) {{ Φ }} := by
+  iintro #HC #HΦ Hl HW
   ihave #Hc := rtCtx_text $$ HC
   have hy0 : y 0 = 0 := (hyA 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hyA 3 (by decide)).trans hgp
@@ -523,7 +507,6 @@ theorem na_err {y g : Nat → BitVec 64} (hyA : Clobbers x y (1 :: 2 :: callerSa
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
   ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
   ihave HM := roImg_str (pm := pm) 3004 _ arrLen_img (by decide) $$ HI
-  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -539,7 +522,8 @@ theorem na_err {y g : Nat → BitVec 64} (hyA : Clobbers x y (1 :: 2 :: callerSa
 end na
 
 set_option hygiene false in
-/-- `40009224`/`40009264`: `array_new(len)`, tag it and return. Needs `hvA`, `hv2`, `hv10`, `hgk`. -/
+/-- `nat_array+0x50`: `gc_add(array_new(len))`, tag it, restore `s0` and return.
+Needs `hvA`, `hv2`, `hv10`, `hgk` and `H0 : ptsN (x 2 - 16) _ _ 8 (x 8)`. -/
 local macro "na_new" : tactic => `(tactic| (
   have := tsW_ge nj
   ihave ⟨Hl, Hs⟩ := (slots_split_top 20 (by unfold tnW tsW; omega) (k := tnW nj)
@@ -549,19 +533,52 @@ local macro "na_new" : tactic => `(tactic| (
     ((hvA 3 (by decide)).trans hgp) (by rw [hv2]; bv_omega) (by rw [hv2]; unfold flW tnW tsW at hsl; bv_omega)
     hv10 $$ HC HΦ [Hs] HW
   · iapply slots_mv (by rw [hv2]) $$ Hs
-  iintro %x' %hc %hp Ht Ha Hs HW
-  imod arr_reg hp $$ Ht Ha HW with ⟨#Ho, HW⟩
+  iintro %x' %hc %hp Ht Ha HB Hs HW
   sl_ret hv
   have hx'2 : x' 2 = x 2 - 16 := by rw [hc 2 (by decide), hv2]
-  have hx'A : Clobbers x x' (1 :: 2 :: callerSaved) := hvA.trans (hc.mono fun j hj =>
-    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))
+  have hx'A : Clobbers x x' (1 :: 2 :: 8 :: callerSaved) := hvA.trans (hc.mono fun j hj =>
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
+  ihave HAb : arrBody (x' 10) $$ [Ha]
+  · unfold arrBody; iexists _; iframe Ha; iapply valOks_undef
+  ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm 4 1#32 ⊢
+    ptsN (x' 10) (.own 1) rwPerm 4 Kind.arr.code from .rfl) $$ Ht
   sl_step Hc
-  iterate 5 sl_step Hc
+  sl_step Hc
+  sl_regs w hw
+  have GA := gc_add_spec (LS := []) (x := w) (f := g) (Φ := Φ) (k := .arr) trivial
+    (by subst hw; sl_simp; try exact (hx'A 0 (by decide)).trans hx0)
+    (by subst hw; sl_simp; try exact (hx'A 3 (by decide)).trans hgp)
+    (by subst hw; sl_simp; try exact hp)
+  subst hw
+  try simp (disch := decide) only [updX_same, updX_ne] at GA
+  iapply GA $$ Hc HH Ht [] [HAb] HB
+  · simp only [objRest]; iempintro
+  · simp only [objBody]; iexact HAb
+  iintro %y' %hcy HH #Ho
+  rw [clobbers_eq hcy (by decide)]
+  simp only [callerSaved, List.foldl]
+  sl_simp
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc with H0
+  sl_step Hc
+  sl_step Hc
   sl_regs z hz
-  iapply K $$ %z %g [] [] [Hb] [Hl Hs H0 H1] HW HJ
-  · have hzc : Clobbers x z (1 :: 2 :: callerSaved) := by subst hz; eclobu hx'A
-    ipureintro; refine ⟨clob_fix (clob_fix hzc (by subst hz; sl_simp))
-      (by subst hz; sl_simp; rw [hc 2 (by decide), hv2]; bv_omega), hgk⟩
+  iapply K $$ %z %g [] [] [Hb] [Hl Hs H0 H1] [Hos HS He HA HH Hbn Hd Hsd] HJ
+  · have hzc : Clobbers x z (1 :: 2 :: 8 :: callerSaved) := by
+      intro j hj
+      rw [← hx'A j hj]
+      subst hz
+      unfold callerSaved at hj
+      simp only [List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
+      obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18⟩ := hj
+      simp only [updX, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, _root_.false_and,
+        if_false]
+    ipureintro; refine ⟨clob_fix (clob_fix (clob_fix hzc (by subst hz; sl_simp))
+      (by subst hz; sl_simp; rw [hc 2 (by decide), hv2]; bv_omega)) (by subst hz; sl_simp), hgk⟩
   · ihave Hv := objAt_valOk $$ Ho
     rw [show z 10 = objTag ||| x' 10 by
       subst hz; sl_simp; rw [(hx'A 0 (by decide)).trans hx0]; exact objTag_or0 _]
@@ -575,7 +592,8 @@ local macro "na_new" : tactic => `(tactic| (
       iframe Hl
       iapply slots_mv (by rw [hv2]) $$ Hs
     isplitl [H0]; · first | iexact H0 | (iexists _; iexact H0)
-    iexists _; iexact H1))
+    iexists _; iexact H1
+  · iapply rtWorld_open.2; iexists os; iframe))
 
 theorem objTag_or0 (p : BitVec 64) : p ||| (0 + 18446744073709551615#64) <<< 50#6 = objTag ||| p := by
   simp only [objTag]; bv_decide
@@ -589,7 +607,7 @@ theorem na_len0 {n : Nat} (h0 : (!BitVec.slt 0 (BitVec.ofNat 64 n)) = true) (hN 
 theorem na_le {y : BitVec 64} (h : ¬100000000#64 < y) : y.toNat ≤ 100000000 := by bv_omega
 
 set_option hygiene false in
-/-- `400091ec`: after `to_number`: the length checks, then `array_new`. -/
+/-- `nat_array+0x18`: after `to_number`: the length checks, then `array_new`. -/
 local macro "na_chk" : tactic => `(tactic| (
   have hx13 : x1 3 + 18446744073709549648#64 = 1073865400#64 := by
     rw [(hx1A 3 (by decide)).trans hgp]; decide
@@ -597,39 +615,38 @@ local macro "na_chk" : tactic => `(tactic| (
   sl_cases c1
   · sl_regs v hv
     iapply na_err hx0 hgp hsp hsl (y := v) (by subst hv; eclobu hx1A) (by subst hv; sl_simp; exact hx12)
-      $$ HC HΦ [H0] Hl HW
-    first | iexact H0 | (iexists _; iexact H0)
+      $$ HC HΦ Hl HW
   sl_step Hc with Hnb
   sl_step Hc
   sl_step Hc
   sl_cases c2
   · sl_regs v hv
     iapply na_err hx0 hgp hsp hsl (y := v) (by subst hv; eclobu hx1A) (by subst hv; sl_simp; exact hx12)
-      $$ HC HΦ [H0] Hl HW
-    first | iexact H0 | (iexists _; iexact H0)
+      $$ HC HΦ Hl HW
   iterate 3 sl_step Hc
   sl_cases c3
   · sl_regs v hv
     iapply na_err hx0 hgp hsp hsl (y := v) (by subst hv; eclobu hx1A) (by subst hv; sl_simp; exact hx12)
-      $$ HC HΦ [H0] Hl HW
-    first | iexact H0 | (iexists _; iexact H0)
+      $$ HC HΦ Hl HW
   iterate 3 sl_step Hc
   sl_cases c4
   · sl_regs v hv
     iapply na_err hx0 hgp hsp hsl (y := v) (by subst hv; eclobu hx1A) (by subst hv; sl_simp; exact hx12)
-      $$ HC HΦ [H0] Hl HW
-    first | iexact H0 | (iexists _; iexact H0)
+      $$ HC HΦ Hl HW
   sl_step Hc
   sl_regs v hv
   sl_fregs g hg
-  have hvA : Clobbers x v (1 :: 2 :: callerSaved) := by subst hv; eclobu hx1A
+  have hx1A' : Clobbers x x1 (1 :: 2 :: 8 :: callerSaved) := hx1A.mono fun j hj => by
+    simp only [List.mem_cons] at hj ⊢; rcases hj with h | h | h <;> simp [h]
+  have hvA : Clobbers x v (1 :: 2 :: 8 :: callerSaved) := by subst hv; eclobu hx1A'
   have hv2 : v 2 = x 2 - 16 := by subst hv; sl_simp; exact hx12
   have hv10 : (v 10).toNat ≤ 100000000 := by subst hv; sl_simp; exact na_le c4
   have hgk : FKeep f g := by subst hg; nat_fk
   na_new))
 
+set_option maxRecDepth 8000 in
 set_option maxHeartbeats 16000000 in
-/-- `nat_array(args, argc)` (`400091d8`): `Array(n)`, a fresh array of `n` `undefined`s. -/
+/-- `nat_array(args, argc)`: `Array(n)`, a fresh array of `n` `undefined`s. -/
 theorem nat_array_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm ps : Perm} {dq : DFrac}
     {vs : List (BitVec 64)}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * flW nj ≤ (x 2).toNat)
@@ -643,17 +660,14 @@ theorem nat_array_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
   ihave #Hc := rtCtx_text $$ HC
   ihave #HN := rtCtx_num $$ HC
   ihave ⟨%wb, #Hnb⟩ := numRo_at &sdata+0x50#64 (by simp) $$ HN
-  ihave ⟨Hl, H0, ⟨%w1, H1⟩⟩ := fl_open hsl $$ Hl
+  ihave ⟨Hl, ⟨%w0, H0⟩, ⟨%w1, H1⟩⟩ := fl_open hsl $$ Hl
   sl_step Hc
   sl_step Hc with H1
+  sl_step Hc with H0
   sl_step Hc
   sl_cases h0
   · have hl : vs.length = 0 := na_len0 (by rw [← hn]; exact h0) hN
-    iterate 3 sl_step Hc
-    icases H0 with ⟨%w0, H0⟩
-    sl_step Hc with H0
-    sl_step Hc
-    sl_step Hc
+    iterate 5 sl_step Hc
     sl_regs y hy
     have hyA : Clobbers x y (1 :: 2 :: 8 :: callerSaved) := by subst hy; eclobu (fun _ _ => rfl)
     have hy2 : y 2 = x 2 - 16 := by subst hy; sl_simp; bv_omega
@@ -674,16 +688,12 @@ theorem nat_array_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
     sl_step Hc
     sl_step Hc
     sl_cases c1
+    rotate_left
     · exact absurd (by rw [hx18, (hx1A 0 (by decide)).trans hx0]) c1
-    sl_step Hc with H0
     sl_step Hc
     sl_regs v hv
     sl_fregs g hg
-    have hx1B : Clobbers x x1 (8 :: 1 :: 2 :: callerSaved) :=
-      hx1A.mono fun j hj => by
-        simp only [List.mem_cons] at hj ⊢; rcases hj with h | h | h | h <;> simp only [h, true_or, or_true]
-    have hvA : Clobbers x v (1 :: 2 :: callerSaved) :=
-      clob_fix (j := 8) (by subst hv; eclobu hx1B) (by subst hv; sl_simp)
+    have hvA : Clobbers x v (1 :: 2 :: 8 :: callerSaved) := by subst hv; eclobu hx1A
     have hv2 : v 2 = x 2 - 16 := by subst hv; sl_simp; exact hx12
     have hv10 : (v 10).toNat ≤ 100000000 := by
       subst hv; sl_simp; rw [(hx1A 0 (by decide)).trans hx0]; decide
@@ -935,7 +945,7 @@ theorem pr_tail {z g : Nat → BitVec 64} (hzA : Clobbers x z (1 :: 2 :: callerS
   iintro #HC Hb Hl H0 H1 H2 H3 H4 H5 HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   have := tsW_ge nj
-  have hz3 : z 3 + 18446744073709549672#64 = 1073865424#64 := by
+  have hz3 : z 3 + 18446744073709549680#64 = &stdout+0x0#64 := by
     rw [(hzA 3 (by decide)).trans hgp]; decide
   ihave ⟨%os, %po, %fo, %uo, %ao, %qo, Hos, Hpo, HF, %ho, HWc⟩ := rtWorld_out $$ HW
   sl_step Hc
@@ -969,7 +979,7 @@ theorem pr_tail {z g : Nat → BitVec 64} (hzA : Clobbers x z (1 :: 2 :: callerS
   · ipureintro; refine ⟨?_, hgk⟩
     have hx'B : Clobbers x x' (1 :: 2 :: 19 :: callerSaved) :=
       hx'A.mono fun j hj => by
-        simp only [List.mem_cons] at hj ⊢; rcases hj with h | h | h <;> simp only [h, true_or, or_true]
+        simp only [List.mem_cons] at hj ⊢; rcases hj with h | h | h <;> simp [h]
     have hwc : Clobbers x w (1 :: 2 :: 19 :: callerSaved) := by subst hw; eclobu hx'B
     exact clob_fix (clob_fix (clob_fix hwc (by subst hw; sl_simp))
       (by subst hw; sl_simp; rw [hx'2]; bv_omega)) (by subst hw; sl_simp)
@@ -997,7 +1007,7 @@ set_option hygiene false in
 local macro "pr_fw" : tactic => `(tactic| (
   ihave #Hc := rtCtx_text $$ HC
   have := tsW_ge nj
-  have hz3 : z 3 + 18446744073709549672#64 = 1073865424#64 := by
+  have hz3 : z 3 + 18446744073709549680#64 = &stdout+0x0#64 := by
     rw [(hzA 3 (by decide)).trans hgp]; decide
   ihave ⟨%hp, %hcs⟩ := objAt_str_open $$ Ho
   ihave ⟨%os, %po, %fo, %uo, %ao, %qo, %dq0, Hos, Hpo, HF, %ho, Ht0, Hlen, Hbs, HWc⟩ := rtWorld_out_str $$ HW Ho
@@ -1114,7 +1124,7 @@ theorem pr_loop (hnj : nj ≤ 1000) (hN : vs.length < 2 ^ 31) (hn : x 11 = BitVe
     · iapply ptsN_mv (by rw [hx'9]; bv_omega) $$ Ha
     have hx1A : Clobbers x x1 (1 :: 2 :: 8 :: 9 :: 18 :: 20 :: callerSaved) := huA.trans (pr_cs hc1)
     have hx12 : x1 2 = x 2 - 48 := by rw [hc1 2 (by decide), hu2]
-    have hx13 : x1 3 + 18446744073709549672#64 = 1073865424#64 := by
+    have hx13 : x1 3 + 18446744073709549680#64 = &stdout+0x0#64 := by
       rw [(hx1A 3 (by decide)).trans hgp]; decide
     ihave ⟨%os, %po, %fo, %uo, %ao, %qo, Hos, Hpo, HF, %ho, HWc⟩ := rtWorld_out $$ HW
     sl_step Hc

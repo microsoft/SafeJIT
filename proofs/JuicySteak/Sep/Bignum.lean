@@ -458,7 +458,7 @@ theorem mp_loop :
   rw [show z 10 = x 10 by subst hz; sl_simp] at P
   iapply P $$ Hc HB
   iintro %x' %hc HB
-  rw [show z 1 = 1073786128#64 by subst hz; sl_simp]
+  rw [show z 1 = &__bn_mulpow+0x50#64 by subst hz; sl_simp]
   have hx' : mpRegs x x' := hz'.trans (hc.mono fun j h => by
     simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
   have hx'0 : x' 0 = 0 := (hx'.1 0 (by decide)).trans hx0

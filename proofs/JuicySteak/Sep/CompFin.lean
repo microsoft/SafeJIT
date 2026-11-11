@@ -256,6 +256,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   have a9 : x1 9 = s := by rw [hc1 9 (by decide)]; rw [← hw]; sl_simp; exact v9
   have a2 : x1 2 = x 2 - 32 := by rw [hc1 2 (by decide), w2]
   have a0 : x1 0 = 0 := by rw [hc1 0 (by decide)]; rw [← hw]; sl_simp <;> first | rfl | exact v0
+  have a3 : x1 3 = gpAddr := by rw [hc1 3 (by decide)]; rw [← hw]; sl_simp <;> exact v3
   unfold mblock
   icases Hm with ⟨%hmb, -, -, HB⟩
   sl_step Hc
@@ -272,55 +273,17 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   · rw [show r 10 = x1 10 by rw [← hr]; sl_simp]; iexact HB
   iintro HB %r1 %hr1
   rw [show r 1 &&& ~~~1#64 = &finish_function+0xa8#64 by rw [← hr]; sl_simp]
-  ihave #HD := cCtx_dump $$ HC
-  sl_step Hc
-  sl_step Hc with HD
-  all_goals try bv_omega
-  sl_step Hc
   have b0 : r1 0 = 0 := by rw [hr1 0 (by decide)]; rw [← hr]; sl_simp <;> first | rfl | exact a0
-  rw [b0, if_neg (show ¬¬(0#64 = 0) by decide)]
   have b2 : r1 2 = x 2 - 32 := by rw [hr1 2 (by decide)]; rw [← hr]; sl_simp; exact a2
-  sl_step Hc
-  all_goals try (rw [b2]; bv_omega)
-  sl_step Hc
-  sl_step Hc
-  all_goals try (rw [b2]; bv_omega)
-  sl_step Hc
-  all_goals try (rw [b2]; bv_omega)
+  have b3 : r1 3 = gpAddr := by rw [hr1 3 (by decide)]; rw [← hr]; sl_simp; exact a3
+  have b8 : r1 8 = p := by rw [hr1 8 (by decide)]; rw [← hr]; sl_simp; exact a8
   sl_step Hc
   sl_step Hc
-  sl_regs q hq
-  -- the registers
-  have mo : ∀ {a b : Nat → BitVec 64} {L : List Nat}, Clobbers a b L → (∀ j ∈ L, j ∈ callerSaved) →
-      Clobbers a b (1 :: 2 :: 8 :: 9 :: callerSaved) := fun h hL =>
-    h.mono fun j hj => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (hL j hj))))
-  have cs0 : ∀ j ∈ callerSaved, j ∈ callerSaved := fun _ h => h
-  have c0 : Clobbers x x (1 :: 2 :: 8 :: 9 :: callerSaved) := fun _ _ => rfl
-  have cy : Clobbers x y (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hy]; eclobu c0
-  have cz := cy.trans (mo hz cs0)
-  have cu : Clobbers x u (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hu]; eclobu cz
-  have cv := cu.trans (mo hv cs0)
-  have cw : Clobbers x w (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hw]; eclobu cv
-  have c1 := cw.trans (mo hc1 cs0)
-  have cr : Clobbers x r (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hr]; eclobu c1
-  have cr1 := cr.trans (mo hr1 (by decide))
-  have cq : Clobbers x q callerSaved := by
-    intro j hj
-    rw [← hq]
-    by_cases hL : j ∈ (1 :: 2 :: 8 :: 9 :: callerSaved)
-    · have : j = 1 ∨ j = 2 ∨ j = 8 ∨ j = 9 := by
-        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hL hj; omega
-      rcases this with rfl | rfl | rfl | rfl
-      · simp [updX]
-      · simp [updX]; rw [b2]; bv_omega
-      · simp [updX]
-      · simp [updX]
-    · have : j ≠ 1 ∧ j ≠ 2 ∧ j ≠ 8 ∧ j ≠ 9 ∧ j ≠ 10 ∧ j ≠ 15 := by
-        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hL; omega
-      simp [updX, this]; exact cr1 j hL
-  have q10 : q 10 = p := by
-    rw [← hq]; simp [updX]; rw [hr1 8 (by decide), ← hr]; sl_simp; exact a8
+  sl_regs g hg
+  have g0 : g 0 = 0 := by rw [← hg]; sl_simp <;> first | rfl | exact b0
+  have g2 : g 2 = x 2 - 32 := by rw [← hg]; sl_simp; exact b2
+  have g3 : g 3 = gpAddr := by rw [← hg]; sl_simp <;> exact b3
+  have g10 : g 10 = p := by rw [← hg]; sl_simp; exact b8
   -- freeze the code
   have hl2 : e2.code.length = e1.code.length + 1 := by rw [he2]; simp [emitOpEffect]
   have hne : ∀ {α} (l : List α), 0 < l.length → l ≠ [] := fun l h hn => by subst hn; simp at h
@@ -350,9 +313,9 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
       ((r 11).extractLsb' 0 8)) ⊢ bytesAt (x1 10) rwPerm (List.replicate e2.code.length 0) by
     rw [hr10, hr11, List.length_replicate]; exact .rfl) $$ HB
   iapply wp_ptsN_user (n := 3) $$ P0
-  iintro %hu P0
+  iintro %hpu P0
   have hp38 : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38 :=
-    ⟨hp.1, hp.2, by simpa [UserAddr, Sys.userTop] using hu.1⟩
+    ⟨hp.1, hp.2, by simpa [UserAddr, Sys.userTop] using hpu.1⟩
   -- the code is well-formed
   have hl : e2.lastOp = ((e1.len : Nat) : Int) := by rw [he2]; rfl
   have hret : e2.byte e1.len = Op.RETURN := by
@@ -363,9 +326,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   obtain ⟨wf1, wf2, wf3⟩ := Em.finish ok3.2.1 hl hret hpt2 (by rw [hnl2]; exact hlo.2.1)
   ihave HP0 := (show ptsN p (.own 1) rwPerm (3 + 1) 2#32 ⊢ ptsN p (.own 1) rwPerm 4
     (Kind.fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10⟩).code from .rfl) $$ P0
-  icases HW with ⟨HH, HW⟩
-  imod heap_alloc (k := .fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10⟩) hp38
-    $$ HH HP0 [] [HB P88 P92 P96 P104 P112] with ⟨HH, #Ho⟩
+  ihave HRest : objRest p (.fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10⟩) $$ [P8 Hsn P16 P20 P24 P32 P40 P48 P56 P64 P72 P80 Bc Bk Bd Bt]
   · simp only [objRest]
     isplitl []
     · unfold nameAt; iexists nm, pn, sn; iframe P8 Hsn; ipureintro; exact hsn
@@ -388,6 +349,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     ihave Bd' := (show bytesQ pd .discard rwPerm (halfsBytes e2.depth) ⊢
       bytesQ pd .discard rwPerm (halfsBytes e2.fc.depth) from .rfl) $$ Bd
     iframe P16 P20' P24' P32 P40' P48 P56' P64 P72 P80 Bc' Bk Bd' Bt
+  ihave HBody : objBody p (.fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10⟩) $$ [HB P88 P92 P96 P104 P112 Hvs]
   · simp only [objBody, fnBody]
     iexists (List.replicate e2.code.length 0), t88, t92, t96, 0#64, t112
     isplitl []
@@ -397,20 +359,83 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     · unfold jitOk; ileft; ipureintro; rfl
     iframe P112
     imodintro; iexact Hvs
+  icases HW with ⟨HH, HW⟩
+  ihave Hs := slots_mvk (a := u 2 - 1520) (k := 172) (k' := 170 + 2) rfl rfl $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := u 2 - 1520) (b := x 2 - 192) 170 2 (by rw [u2]; bv_omega)).1 $$ Hs
+  ihave Hg : slots (g 2 - 160) 20 $$ [Hs2 H18]
+  · iapply slots_mvk (a := x 2 - 192) (b := g 2 - 160) (k := 2 + 18) (k' := 20) (by rw [g2]; bv_omega) rfl
+    iapply (slots_split (a := x 2 - 192) (b := w 2 - 144) 2 18 (by rw [w2]; bv_omega)).2
+    iframe Hs2 H18
+  iapply gc_add_fn_spec (x := g) (f := f) (os := os) (Φ := Φ) (pm := pm) (fi := ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10⟩)
+    g0 g3 (by rw [g2]; bv_omega) hpm g10 hp38 $$ Hc HRo HΦ Hg Hos HSt He HA HH HP0 HRest HBody
+  iintro %x2 %hc2 Hg Hos HSt He HA HH #Ho
+  rw [show g 1 &&& 18446744073709551614#64 = &finish_function+0xb0#64 by rw [← hg]; sl_simp]
+  have b0 : x2 0 = 0 := by rw [hc2 0 (by decide), g0]
+  have b2 : x2 2 = x 2 - 32 := by rw [hc2 2 (by decide), g2]
+  ihave #HD := cCtx_dump $$ HC
+  sl_step Hc
+  sl_step Hc with HD
+  all_goals try bv_omega
+  sl_step Hc
+  try rw [b0]
+  rw [if_neg (show ¬¬(0#64 = 0) by decide)]
+  sl_step Hc
+  all_goals try (rw [b2]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  all_goals try (rw [b2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [b2]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs q hq
+  -- the registers
+  have mo : ∀ {a b : Nat → BitVec 64} {L : List Nat}, Clobbers a b L → (∀ j ∈ L, j ∈ callerSaved) →
+      Clobbers a b (1 :: 2 :: 8 :: 9 :: callerSaved) := fun h hL =>
+    h.mono fun j hj => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (hL j hj))))
+  have cs0 : ∀ j ∈ callerSaved, j ∈ callerSaved := fun _ h => h
+  have c0 : Clobbers x x (1 :: 2 :: 8 :: 9 :: callerSaved) := fun _ _ => rfl
+  have cy : Clobbers x y (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hy]; eclobu c0
+  have cz := cy.trans (mo hz cs0)
+  have cu : Clobbers x u (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hu]; eclobu cz
+  have cv := cu.trans (mo hv cs0)
+  have cw : Clobbers x w (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hw]; eclobu cv
+  have c1 := cw.trans (mo hc1 cs0)
+  have cr : Clobbers x r (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hr]; eclobu c1
+  have cr1 := cr.trans (mo hr1 (by decide))
+  have cg : Clobbers x g (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hg]; eclobu cr1
+  have cx2 := cg.trans (mo hc2 cs0)
+  have cq : Clobbers x q callerSaved := by
+    intro j hj
+    rw [← hq]
+    by_cases hL : j ∈ (1 :: 2 :: 8 :: 9 :: callerSaved)
+    · have : j = 1 ∨ j = 2 ∨ j = 8 ∨ j = 9 := by
+        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hL hj; omega
+      rcases this with rfl | rfl | rfl | rfl
+      · simp [updX]
+      · simp [updX]; rw [b2]; bv_omega
+      · simp [updX]
+      · simp [updX]
+    · have : j ≠ 1 ∧ j ≠ 2 ∧ j ≠ 8 ∧ j ≠ 9 ∧ j ≠ 10 ∧ j ≠ 15 := by
+        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hL; omega
+      simp [updX, this]; exact cx2 j hL
+  have q10 : q 10 = p := by
+    rw [← hq]; simp [updX]; rw [hc2 8 (by decide), ← hg]; sl_simp; exact b8
   ihave #Hv := objAt_valOk $$ Ho
   ihave HW : rtWorld $$ [Hos HSt He HA HH HW]
   · iapply rtWorld_open.2; iexists os; iframe
-  iapply K $$ %q %⟨cq, q10⟩ Hv [S0 S1 S2 S3 H6 Hs H18] HW HV [Hfs] Hfn
+  iapply K $$ %q %⟨cq, q10⟩ Hv [S0 S1 S2 S3 H6 Hs Hg] HW HV [Hfs] Hfn
     [La Ls Hnn Hns Hsd Hnm] [Hpc Hlen Hcap Hpd Hptr Hsp Hmx Hpt H64 H72 H76 Hlo Hpo Hbar]
   · iapply slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := 6 + 194) (k' := ffW) rfl rfl
     iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (b := u 2 - 1520) 6 194
       (by rw [u2]; unfold ffW; bv_omega)).2
     isplitl [H6]
     · iapply slots_mv (by rw [y2]; unfold ffW; bv_omega) $$ H6
-    iapply (slots_split (a := u 2 - 1520) (b := w 2 - 144) 172 22 (by rw [u2, w2]; bv_omega)).2
+    iapply (slots_split (a := u 2 - 1520) (b := x 2 - 192) 170 24 (by rw [u2]; bv_omega)).2
     iframe Hs
-    iapply (slots_split (a := w 2 - 144) (b := x 2 - 32) 18 4 (by rw [w2]; bv_omega)).2
-    iframe H18
+    iapply (slots_split (a := x 2 - 192) (b := x 2 - 32) 20 4 (by bv_omega)).2
+    isplitl [Hg]; · iapply slots_mv (by rw [g2]; bv_omega) $$ Hg
     iapply slots_succ.2; isplitl [S0]; · iexists _; iexact S0
     iapply slots_succ.2; isplitl [S1]; · iexists _; iexact S1
     iapply slots_succ.2; isplitl [S2]; · iexists _; iexact S2

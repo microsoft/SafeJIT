@@ -7,7 +7,7 @@ function only requires regenerating this file, not editing every proof that ment
 address.
 
 Names come from the ELF symbol table (functions and objects), the allocated sections (`text`,
-`rodata`, ...), a few synthetic boundaries (`__ehdr_start`, `_etext`, `__rx_end`), and the
+`rodata`, ...), a few synthetic boundaries (`__ehdr_start`, `_etext`, `__rx_end`, `global_pointer` for `__global_pointer$`), and the
 anonymous string literals of `.rodata`, which are named by their contents.
 
 Usage: python3 tools/elf2syms.py ../juicy  (from proofs/)
@@ -67,7 +67,8 @@ def build(elf):
     rx = [s for s in segs if s[4] & 1][0]
     text = secs['.text']
     synth = {'__ehdr_start': (rx[0], None), '_etext': (text[3] + text[5], None),
-             '__rx_end': (rx[0] + rx[1], None)}
+             '__rx_end': (rx[0] + rx[1], None),
+             'global_pointer': ([v for n, v, *_ in raw if n == '__global_pointer$'][0], None)}
     for s in ['.text', '.rodata', '.eh_frame', '.data', '.sdata', '.sbss', '.bss']:
         synth[s[1:]] = (secs[s][3], secs[s][5])
     for k, v in synth.items():

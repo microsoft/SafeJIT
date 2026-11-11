@@ -234,7 +234,7 @@ theorem syntax_error_lit {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm
     {fn : List Byte} (j : Nat) (s : List Byte)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1440 ≤ (x 2).toNat)
     (h10 : x 10 = &_etext#64 + BitVec.ofNat 64 j)
-    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ s)
+    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ s)
     (h37 : 37 ∉ s) (hs : s.length < 2 ^ 64) :
     ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots (x 2 - 1440) 180 -∗ rtWorld -∗ Φ 1 -∗
       WP (AExpr.run ⟨&syntax_error#64, x, f⟩) {{ Φ }} := by

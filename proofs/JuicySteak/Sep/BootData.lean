@@ -18,21 +18,21 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 abbrev rxPerm : Perm := ⟨true, false, true⟩
 
 /-- The initial bytes of the data segment up to `stackTop - 8`. -/
-def dataInit : List Byte := dataBytes ++ List.replicate (0x401e1b8 - 45792) 0
+def dataInit : List Byte := dataBytes ++ List.replicate (0x401e1e8 - 45800) 0
 
 theorem flatMap8_length : ∀ ws : List Nat,
     (ws.flatMap fun w => (List.range 8).map fun i => BitVec.ofNat 8 (w >>> (8 * i))).length = 8 * ws.length
   | [] => rfl
   | w :: ws => by rw [List.flatMap_cons, List.length_append, flatMap8_length ws]; simp; omega
 
-theorem dataBytes_length : dataBytes.length = 45792 := by
+theorem dataBytes_length : dataBytes.length = 45800 := by
   rw [dataBytes, u64Bytes, List.length_take, flatMap8_length,
-    show dataBytesWords.length = 5724 by decide +kernel]; rfl
+    show dataBytesWords.length = 5725 by decide +kernel]; rfl
 
-theorem dataInit_length : dataInit.length = 0x401e1b8 := by
+theorem dataInit_length : dataInit.length = 0x401e1e8 := by
   rw [dataInit, List.length_append, List.length_replicate, dataBytes_length]
 
-theorem textData_length : textSegment.data.length = 0x12a2c := by
+theorem textData_length : textSegment.data.length = 0x12e5c := by
   simp only [textSegment, List.length_append, preText_length, length_flatMap_wordBytes, text_length,
     postText_length, preTextLen_eq, textLen_eq]
 
@@ -90,7 +90,7 @@ theorem text_ro :
     rw [add_ofNat_add]
     iexact H
   · unfold roImg
-    rw [show (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 14344) = &_etext#64 from rfl]
+    rw [show (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 14556) = &_etext#64 from rfl]
     iexact Hr
 
 /-! ## Read-only data -/
@@ -98,7 +98,7 @@ theorem text_ro :
 instance {pm : Perm} : Persistent (roImg pm) := by unfold roImg; infer_instance
 
 omit G in
-theorem take16_length {j : Nat} (h : j + 16 ≤ 18576) : ((postText.drop j).take 16).length = 16 := by
+theorem take16_length {j : Nat} (h : j + 16 ≤ 18800) : ((postText.drop j).take 16).length = 16 := by
   rw [List.length_take, List.length_drop, postText_length]; omega
 
 omit G in
@@ -109,7 +109,7 @@ theorem psep {P Q R : IP} [Persistent P] (h1 : P ⊢ Q) (h2 : P ⊢ R) : P ⊢ Q
   · iapply h2; iexact H
 
 theorem ro_at {pm : Perm} (j : Nat) {a : Addr} {piece : List Byte} (ha : &_etext#64 + BitVec.ofNat 64 j = a)
-    (hp : (postText.drop j).take piece.length = piece) (hj : j + piece.length ≤ 18576) :
+    (hp : (postText.drop j).take piece.length = piece) (hj : j + piece.length ≤ 18800) :
     roImg pm ⊢ bytesQ a .discard pm piece := by
   unfold roImg; exact bytesQ_slice j ha.symm hp (by rw [postText_length]; exact hj)
 
@@ -227,15 +227,15 @@ theorem words_cons {dq : DFrac} {p : Perm} (a b : Addr) (w : BitVec 64) (ws : Li
 abbrev dBase : Addr := &op_names#64
 
 /-- The words at `&__SDATA_BEGIN__`: `mk_number`'s and the runtime's `double` constants, then
-`stderr`, `stdout` and `stdin`. -/
+`gc_limit`, `stderr` and `stdout`. -/
 def dWords : List (BitVec 64) :=
   [0xc1e0000000000000, 0x41dfffffffc00000, 0x412e848000000000, 0x408f400000000000,
    0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000000000, 0x3ff0000000000000,
    0x7fefffffffffffff, 0x41f0000000000000, 0x4197d78400000000, 0x41efffffffe00000,
-   &files+0x2030, &files+0x1018]
+   100000, &files+0x2030, &files+0x1018]
 
 theorem dcarve (s i n e : Nat) (b : Addr) (piece : List Byte) (hb : dBase + BitVec.ofNat 64 i = b)
-    (hs : s ≤ i) (he : i + n = e) (hp : (dataBytes.drop i).take n = piece) (h : e ≤ 45792) :
+    (hs : s ≤ i) (he : i + n = e) (hp : (dataBytes.drop i).take n = piece) (h : e ≤ 45800) :
     bytesAt (dBase + BitVec.ofNat 64 s) rwPerm (dataBytes.drop s) ⊢
       bytesAt b rwPerm piece ∗ bytesAt (dBase + BitVec.ofNat 64 e) rwPerm (dataBytes.drop e) :=
   carve_at s i n e hb hs he hp (by rw [dataBytes_length]; exact h)
@@ -247,7 +247,7 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
     bytesAt dBase rwPerm dataBytes ⊢ |==> (optSt ∗ optRest ∗ stdStreams os ∗ fileAt fopenSlot 0 0 0 0 ∗
-      mkRo rwPerm ∗ numRo) := by
+      mkRo rwPerm ∗ numRo ∗ word8 gcLimitA) := by
   iintro H
   ihave H := carve0 $$ H
   ihave ⟨Ho, H⟩ := dcarve 0 0x150 16 0x160 optA (optOb 1 200 8) (by decide) (by omega) rfl
@@ -264,7 +264,7 @@ theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
     (by decide +kernel) (by omega) $$ H
   ihave ⟨Hb3, H⟩ := dcarve _ 0x31c0 4096 0x41c0 (fopenSlot + 24) (List.replicate 4096 0) (by decide)
     (by omega) rfl (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hw, -⟩ := dcarve _ 0xb268 112 0xb2d8 &__SDATA_BEGIN__#64 (wordsBytes dWords) (by decide) (by omega) rfl
+  ihave ⟨Hw, -⟩ := dcarve _ 0xb268 120 0xb2e0 &__SDATA_BEGIN__#64 (wordsBytes dWords) (by decide) (by omega) rfl
     (by decide +kernel) (by omega) $$ H
   unfold dWords
   ihave ⟨W0, Hw⟩ := words_cons _ &sdata+0x8#64 _ _ (by decide) $$ Hw
@@ -278,7 +278,8 @@ theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
   ihave ⟨W8, Hw⟩ := words_cons _ &sdata+0x48#64 _ _ (by decide) $$ Hw
   ihave ⟨W9, Hw⟩ := words_cons _ &sdata+0x50#64 _ _ (by decide) $$ Hw
   ihave ⟨W10, Hw⟩ := words_cons _ &sdata+0x58#64 _ _ (by decide) $$ Hw
-  ihave ⟨W11, Hw⟩ := words_cons _ &stderr#64 _ _ (by decide) $$ Hw
+  ihave ⟨W11, Hw⟩ := words_cons _ &gc_limit#64 _ _ (by decide) $$ Hw
+  ihave ⟨Wgl, Hw⟩ := words_cons _ &stderr#64 _ _ (by decide) $$ Hw
   ihave ⟨Wpe, Hw⟩ := words_cons _ &stdout#64 _ _ (by decide) $$ Hw
   ihave ⟨Wpo, -⟩ := words_cons _ &stdin#64 _ _ (by decide) $$ Hw
   imod ptsN_persist _ _ _ _ $$ W0 with #W0
@@ -310,16 +311,18 @@ theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
                        iexact Hb3
   isplitl []; · unfold mkRo; isplitl []; · iexact W0
                 iexact W1
-  unfold numRo
-  isplitl []; · iapply roWord_of; iexact W4
-  isplitl []; · iapply roWord_of; iexact W5
-  isplitl []; · iapply roWord_of; iexact W6
-  isplitl []; · iapply roWord_of; iexact W7
-  isplitl []; · iapply roWord_of; iexact W2
-  isplitl []; · iapply roWord_of; iexact W3
-  isplitl []; · iapply roWord_of; iexact W8
-  isplitl []; · iapply roWord_of; iexact W9
-  isplitl []; · iapply roWord_of; iexact W10
-  iapply roWord_of; iexact W11
+  isplitl []
+  · unfold numRo
+    isplitl []; · iapply roWord_of; iexact W4
+    isplitl []; · iapply roWord_of; iexact W5
+    isplitl []; · iapply roWord_of; iexact W6
+    isplitl []; · iapply roWord_of; iexact W7
+    isplitl []; · iapply roWord_of; iexact W2
+    isplitl []; · iapply roWord_of; iexact W3
+    isplitl []; · iapply roWord_of; iexact W8
+    isplitl []; · iapply roWord_of; iexact W9
+    isplitl []; · iapply roWord_of; iexact W10
+    iapply roWord_of; iexact W11
+  iexists _; iexact Wgl
 
 end JuicySteak.Sep

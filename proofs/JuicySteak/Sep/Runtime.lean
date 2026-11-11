@@ -26,7 +26,7 @@ set_option maxHeartbeats 4000000 in
 /-- The common out-of-memory exit: `fwrite("out of memory\n", 1, 14, stderr); exit(1)`. -/
 theorem oom_exit {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} (pc : Addr)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true)
-    (hpc : pc = &xmalloc+0x24#64 ∨ pc = &str_new+0x80#64 ∨ pc = &str_value+0x88#64 ∨ pc = &array_new+0xa8#64 ∨
+    (hpc : pc = &xmalloc+0x24#64 ∨ pc = &str_new+0x88#64 ∨ pc = &str_value+0x90#64 ∨ pc = &array_new+0xa8#64 ∨
       pc = &install_natives+0xa4#64) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (x 2 - 128) 16 -∗ osIs os -∗ stdStreams os -∗ Φ 1 -∗
       WP (AExpr.run ⟨pc, x, f⟩) {{ Φ }} := by

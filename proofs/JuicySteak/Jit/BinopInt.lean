@@ -329,7 +329,7 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
         subst hv; sl_simp; rw [h19]; exact gc_addr t htl
       have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact gc_al t htl
       ihave ⟨Ht, -⟩ := tbl_rd gcTgt 7 t htl &rodata+0x1b6c#64 (v 15) hva $$ HT2
-      iapply (wp_text_load 6164 (by decide) rfl (by exact (by decide : (1073766860 : BitVec 64) = textAddr 6164)) rfl
+      iapply (wp_text_load 6377 (by decide) rfl (by exact (by decide : (1073767712 : BitVec 64) = textAddr 6377)) rfl
         ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
       case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
       case haa => sl_simp
@@ -407,7 +407,7 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
         subst hv; sl_simp; rw [h19]; exact gi_addr t htl
       have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact gi_al t htl
       ihave ⟨Ht, -⟩ := tbl_rd giTgt 11 t htl &rodata+0x1b40#64 (v 15) hva $$ HT1
-      iapply (wp_text_load 6130 (by decide) rfl (by exact (by decide : (1073766724 : BitVec 64) = textAddr 6130)) rfl
+      iapply (wp_text_load 6343 (by decide) rfl (by exact (by decide : (1073767576 : BitVec 64) = textAddr 6343)) rfl
         ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
       case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
       case haa => sl_simp

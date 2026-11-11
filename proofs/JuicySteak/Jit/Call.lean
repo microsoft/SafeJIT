@@ -301,7 +301,7 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
     (fun y h0 h3 h16 hsl h10 h11 h12 => by
       unfold VC
       iintro #HC #HΦ ⟨#HV, F8, HL, #Hro, Ha, Hsl, HW⟩ Hl K
-      ihave ⟨HL, Hv⟩ := (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2).2 $$ [HL]
+      ihave ⟨HL, Hv⟩ := (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2.1).2 $$ [HL]
       · rw [hRR]; iexact HL
       ihave ⟨Hv, Hc0, #Hok⟩ := vstk_pop hcA $$ Hv
       rw [show helperFn H_CALL = &rt_call#64 by decide]
@@ -323,10 +323,12 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
       unfold vcKR
       iexists ε.Bl, RR
       isplitl []
-      · ipureintro; refine ⟨hB.1, ?_⟩; rw [g11, hA, ← hRR]; simp; omega
+      · ipureintro; refine ⟨hB.1, ?_, ?_⟩
+        · rw [g11, hA, ← hRR]; simp; omega
+        · rw [← hRR]; simp; have := hB.2.1; have := hB.2.2; omega
       isplitl [HL Hv Hc0]
       · rw [← hRR]
-        iapply (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2).1
+        iapply (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2.1).1
         iframe HL
         iapply vstk_push hcA
         iframe Hv Hc0 Hok
@@ -342,7 +344,7 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
   · isplitl []; · iexact HV
     iframe F8 Hro Ha Hsl HW
     rw [← hRR]
-    iapply (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2).1
+    iapply (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2.1).1
     iframe HL
     iapply vstk_push hcA
     iframe Hv Hc0 Hok
@@ -354,7 +356,7 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
   ihave #Hj1 := jCtx_epoch (HG := HG) (HG1 := HG1) $$ T Hj
   ihave #Ht1 := tyOk_epoch (HG := HG) (HG1 := HG1) (s := s) hR2 $$ T []
   · iapply (tyOk_drop (HG := HG) (c :: args)) $$ Ht
-  ihave ⟨HL, Hv⟩ := (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2).2 $$ [HL]
+  ihave ⟨HL, Hv⟩ := (vstk_roots (B := ε.Bl) (a := ε.a) ε.rs (ls ++ st ++ [c]) hB.2.1).2 $$ [HL]
   · rw [hRR]; iexact HL
   ihave ⟨Hv, Hc0, -⟩ := vstk_pop hcA $$ Hv
   ihave Hsl := (slots_give1 (b := ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length)))

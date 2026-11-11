@@ -30,11 +30,12 @@ def vstk : Addr → List (BitVec 64) → IP
 /-- `call_depth = d`. -/
 def cdIs (d : Nat) : IP := ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d)
 
-/-- The interpreter's read-only globals: `vm_stack_end = E` and the options `opt`, whose
-bytes are `ob`. For now `opt.trace_jit` and `opt.dump_jit` are off. -/
+/-- The interpreter's read-only globals: `vm_stack_end = E`, the options `opt`, whose
+bytes are `ob`, and `vm_stack = E - 8 MiB`. For now `opt.trace_jit` and `opt.dump_jit` are off. -/
 def vmRo (E : Addr) (ob : List Byte) : IP := iprop(
   ⌜ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ E.toNat % 8 = 0 ∧ E.toNat ≤ 2 ^ 38 ∧ ob.getD 13 0 = 0⌝ ∗
-  ptsN vmEndA .discard rwPerm 8 E ∗ bytesQ optA .discard rwPerm ob)
+  ptsN vmEndA .discard rwPerm 8 E ∗ bytesQ optA .discard rwPerm ob ∗
+  ptsN &vm_stack#64 .discard rwPerm 8 (E - 0x800000#64))
 
 instance {E ob} : Persistent (vmRo E ob) := by unfold vmRo; infer_instance
 
@@ -67,10 +68,12 @@ abbrev vcK (x f : Nat → BitVec 64) (nj d : Nat) (B : Addr) (rs : List (BitVec 
     vmWorld (HG := HG') nj d -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
-/-- `vm_call`'s continuation with its lower roots, which lie right below `args`. -/
+/-- `vm_call`'s continuation with its lower roots, which lie right below `args` and start at
+`vm_stack` (the `m` words from `args` on end at `vm_stack_end`). -/
 def vcKR (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) : IP :=
   iprop(∃ (B : Addr) (rs : List (BitVec 64)),
-    ⌜B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat⌝ ∗ vstk B rs ∗ vcK x f nj d B rs m Φ)
+    ⌜B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat ∧ rs.length + m = 0x100000⌝ ∗
+    vstk B rs ∗ vcK x f nj d B rs m Φ)
 
 /-- Return from `vm_call` without changing the heap epoch. -/
 theorem vcKR_ret {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} :
@@ -93,7 +96,8 @@ theorem vcK_epoch {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : 
 
 /-- Rebuild the continuation with its lower roots in a later epoch. -/
 theorem vcKR_mk {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {B : Addr}
-    {rs : List (BitVec 64)} (hB : B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat) :
+    {rs : List (BitVec 64)}
+    (hB : B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat ∧ rs.length + m = 0x100000) :
     epT HG HG1 rs ⊢ vstk (HG := HG1) B rs -∗ vcK (HG := HG) x f nj d B rs m Φ -∗
       vcKR (HG := HG1) x f nj d m Φ := by
   iintro #T Hl HK
@@ -146,7 +150,7 @@ def frameAt (fr : Addr) (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : 
 
 end
 
-/-- The specification of `vm_call(callee, args, argc)` at `40004654`: the `argc` valid
+/-- The specification of `vm_call(callee, args, argc)` (the safepoint wrapper): the `argc` valid
 arguments `vs` at `args` are followed by `n` free words up to `vm_stack_end`. -/
 def VC : IP := iprop(□ ∀ (_ : HeapGS) (x f : Nat → BitVec 64) (nj d n : Nat) (Φ : Byte → IP) (pm : Perm)
     (E : Addr) (ob : List Byte) (vs : List (BitVec 64)),
@@ -159,6 +163,19 @@ def VC : IP := iprop(□ ∀ (_ : HeapGS) (x f : Nat → BitVec 64) (nj d n : Na
   WP (AExpr.run ⟨&vm_call#64, x, f⟩) {{ Φ }})
 
 instance : Persistent (VC (G := G)) := by unfold VC; infer_instance
+
+/-- The specification of `vm_call_body`: the same as `VC`, past the safepoint. -/
+def VCB : IP := iprop(□ ∀ (_ : HeapGS) (x f : Nat → BitVec 64) (nj d n : Nat) (Φ : Byte → IP) (pm : Perm)
+    (E : Addr) (ob : List Byte) (vs : List (BitVec 64)),
+  ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * vcW nj d ≤ (x 2).toNat ∧ nj ≤ 1000 ∧
+    d ≤ 20000 ∧ x 12 = BitVec.ofNat 64 vs.length ∧ vs.length < 2 ^ 31 ∧ (x 11).toNat % 8 = 0 ∧
+    (x 11).toNat + 8 * (vs.length + n) = E.toNat⌝ -∗
+  □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ □ valOk (x 10) -∗ vstk (x 11) vs -∗ slots (x 11 + BitVec.ofNat 64 (8 * vs.length)) n -∗
+  slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
+  vcKR x f nj d (vs.length + n) Φ -∗
+  WP (AExpr.run ⟨&vm_call_body#64, x, f⟩) {{ Φ }})
+
+instance : Persistent (VCB (G := G)) := by unfold VCB; infer_instance
 
 /-- The JIT's entry points, as used by the interpreter.
 
@@ -190,7 +207,7 @@ def JH : IP := iprop(
       nj ≤ 1000 ∧ d < 20000 ∧ x 12 = BitVec.ofNat 64 pc ∧ a.toNat % 8 = 0 ∧ (x 11).toNat % 8 = 0 ∧
       a.toNat + 8 * (ls.length + st.length + n) = E.toNat ∧
       fi.fc.nlocals + fi.fc.maxStack ≤ ls.length + st.length + n ∧
-      B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = a.toNat⌝ -∗
+      B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = a.toNat ∧ B.toNat + 0x800000 = E.toNat⌝ -∗
     □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ ▷ VC -∗ objAt p (.fn fi) -∗ jitCode p fi (x 10) -∗
     (⌜pc = 0⌝ ∨ (jitEntry p fi (x 10) pc ∗ ⌜fi.tgts.getD pc 0 ≠ 0⌝)) -∗ frameAt (x 11) p fi a pc ls st n -∗
     vstk B rs -∗ slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1)) -∗

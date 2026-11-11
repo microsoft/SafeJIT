@@ -171,7 +171,7 @@ theorem lex_pce {y g : Nat → BitVec 64} (hy : LxQ x y) :
     (by decide +kernel) (by decide) (uc_fmt _ (by simp)) $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [← hv]; sl_simp; rw [h2, show x 2 - 96 - 1440 = x 2 - 1536 by bv_omega]; iexact Hs
   · rw [show v 10 = &_etext#64 + BitVec.ofNat 64 60 by rw [← hv]; sl_simp; try rfl]
-    rw [show (&_etext#64 + BitVec.ofNat 64 60 : BitVec 64) = 1073799640#64 by decide] at *
+    rw [show (&_etext#64 + BitVec.ofNat 64 60 : BitVec 64) = &rodata+0x38#64 by decide] at *
     iexact HM
   · simp only [strsAt]; iempintro
 

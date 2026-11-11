@@ -154,7 +154,7 @@ theorem free_tail (x y f : Nat → BitVec 64) (Φ : Byte → IP) (o p : Addr) (n
   icases Hbk with ⟨%h, %l, Hbin, Hfl⟩
   have hk8 : y 14 <<< 3#6 = BitVec.ofNat 64 (8 * mclass n) := by
     rw [h14]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
-  have hbA : (1073940360#64 : BitVec 64) = binsAddr := rfl
+  have hbA : (&bins#64 : BitVec 64) = binsAddr := rfl
   have hy1 : y 1 = x 1 := hcl 1 (by decide)
   rcases ho with rfl | rfl
   all_goals

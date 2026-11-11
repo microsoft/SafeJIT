@@ -15,6 +15,8 @@ set_option linter.unusedSectionVars false
 abbrev eBn : Addr := &x#64
 /-- `fmt_e`'s static digit buffer `edig` (780 bytes). -/
 abbrev eDig : Addr := &edig#64
+/-- The `lui` part of `eBn`, kept in `s2`. -/
+abbrev eHi : Addr := (eBn + 0x800#64) &&& ~~~0xfff#64
 
 /-- A bound on the length of `fmt_e`'s output. -/
 def eMax (width : BitVec 64) (prec : BitVec 32) : Nat := max width.toNat (14 + prec.toInt.toNat)
@@ -2929,7 +2931,7 @@ theorem e_dl (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 
       ∀ rd y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
         y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧
         y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ y 9 = eBn ∧ P < 2 ^ 32 ∧ rd ≤ 85 ∧
-        y 18 = &joining+0x1cd0#64 ∧ y 19 = BitVec.ofNat 64 (9 * rd) ∧ y 20 = 0x3b9aca00#64 ∧ y 22 = 774#64 ∧
+        y 18 = eHi ∧ y 19 = BitVec.ofNat 64 (9 * rd) ∧ y 20 = 0x3b9aca00#64 ∧ y 22 = 774#64 ∧
         y 26 = 10#64 ∧ y 27 = x 2 - 904 + BitVec.ofNat 64 (9 * rd + 9) ∧
         (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
           ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
@@ -2959,7 +2961,7 @@ theorem e_dl (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 
   have g23 : x1 23 = BitVec.ofNat 64 neg := (hc 23 (by decide)).trans (by subst hz; sl_simp; exact h23)
   have g25 : x1 25 = x 12 := (hc 25 (by decide)).trans (by subst hz; sl_simp; exact h25)
   have g9 : x1 9 = eBn := (hc 9 (by decide)).trans (by subst hz; sl_simp; exact h9)
-  have g18 : x1 18 = &joining+0x1cd0#64 := (hc 18 (by decide)).trans (by subst hz; sl_simp; exact h18)
+  have g18 : x1 18 = eHi := (hc 18 (by decide)).trans (by subst hz; sl_simp; exact h18)
   have g19 : x1 19 = BitVec.ofNat 64 (9 * rd) := (hc 19 (by decide)).trans (by subst hz; sl_simp; exact h19)
   have g20 : x1 20 = 0x3b9aca00#64 := (hc 20 (by decide)).trans (by subst hz; sl_simp; exact h20)
   have g22 : x1 22 = 774#64 := (hc 22 (by decide)).trans (by subst hz; sl_simp; exact h22)
@@ -2982,7 +2984,7 @@ theorem e_dl (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat % 
   have k23 : y2 23 = BitVec.ofNat 64 neg := (hc2 23 (by decide)).trans (by sl_simp; exact g23)
   have k25 : y2 25 = x 12 := (hc2 25 (by decide)).trans (by sl_simp; exact g25)
   have k9 : y2 9 = eBn := (hc2 9 (by decide)).trans (by sl_simp; exact g9)
-  have k18 : y2 18 = &joining+0x1cd0#64 := (hc2 18 (by decide)).trans (by sl_simp; exact g18)
+  have k18 : y2 18 = eHi := (hc2 18 (by decide)).trans (by sl_simp; exact g18)
   have k19 : y2 19 = BitVec.ofNat 64 (9 * rd) := (hc2 19 (by decide)).trans (by sl_simp; exact g19)
   have k20 : y2 20 = 0x3b9aca00#64 := (hc2 20 (by decide)).trans (by sl_simp; exact g20)
   have k22 : y2 22 = 774#64 := (hc2 22 (by decide)).trans (by sl_simp; exact g22)
@@ -3045,7 +3047,7 @@ theorem e_b694 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
     ⊢ textCode -∗ □ bytesQ &"."#64 .discard pm [46] -∗ □ bytesQ &"-"#64 .discard pm [45] -∗
       ∀ y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
         y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧
-        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ P < 2 ^ 32 ∧ y 18 = &joining+0x1cd0#64 ∧
+        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ P < 2 ^ 32 ∧ y 18 = eHi ∧
         (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
           ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
       eA x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
@@ -3055,7 +3057,7 @@ theorem e_b694 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   icases Hbn with ⟨%ha, HDb, ⟨%kk, %hk, HNb⟩⟩
   sl_step Hc
-  have eb : y 18 + 624#64 + 512#64 = eBn + 512#64 := by rw [h18]; rfl
+  have eb : y 18 + 672#64 + 512#64 = eBn + 512#64 := by rw [h18]; rfl
   sl_step Hc
   rw [sext32_le128 hk]
   ihave Hbn : bnAt eBn $$ [HDb HNb]
@@ -3090,7 +3092,7 @@ theorem e_b9e4 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
     ⊢ textCode -∗ □ bytesQ &"."#64 .discard pm [46] -∗ □ bytesQ &"-"#64 .discard pm [45] -∗
       ∀ y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
         y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧
-        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ P < 2 ^ 32 ∧ y 18 = &joining+0x1cd0#64 ∧
+        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ P < 2 ^ 32 ∧ y 18 = eHi ∧
         (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
           ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
       eA x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
@@ -3125,7 +3127,7 @@ theorem e_b9e4 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
   have g8 : x1 8 = BitVec.ofNat 64 P := (hc 8 (by decide)).trans (by subst hz; sl_simp; exact h8)
   have g23 : x1 23 = BitVec.ofNat 64 neg := (hc 23 (by decide)).trans (by subst hz; sl_simp; exact h23)
   have g25 : x1 25 = x 12 := (hc 25 (by decide)).trans (by subst hz; sl_simp; exact h25)
-  have g18 : x1 18 = &joining+0x1cd0#64 := (hc 18 (by decide)).trans (by subst hz; sl_simp; exact h18)
+  have g18 : x1 18 = eHi := (hc 18 (by decide)).trans (by subst hz; sl_simp; exact h18)
   have g0 : x1 0 = 0 := (gx 0 (by decide)).trans hx0
   clear hc hz10 hz1 hz z hy h2 h24 h21 h8 h23 h25 h18 hy0
   sl_step Hc
@@ -3145,7 +3147,7 @@ theorem e_b680 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
     ⊢ textCode -∗ □ bytesQ &"."#64 .discard pm [46] -∗ □ bytesQ &"-"#64 .discard pm [45] -∗
       ∀ y os acc r E, ⌜Clobbers x y (26 :: 27 :: eClob) ∧ y 2 = x 2 - 944 ∧ y 24 = x 10 ∧
         y 21 = x 11 ∧ y 8 = BitVec.ofNat 64 P ∧
-        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ P < 2 ^ 32 ∧ y 18 = &joining+0x1cd0#64 ∧
+        y 23 = BitVec.ofNat 64 neg ∧ y 25 = x 12 ∧ P < 2 ^ 32 ∧ y 18 = eHi ∧
         (neg + 1 + 5 + (if P = 0 then 0 else P + 1)) + (width.toNat - (neg + 1 + 5 + (if P = 0 then 0 else P + 1)))
           ≤ E ∧ E ≤ r ∧ r < 2 ^ 64⌝ -∗
       eA x prec pv w16 -∗ osIs os -∗ sinkAt os (x 10) acc r -∗ specAt (x 11) left zv width -∗
@@ -3184,7 +3186,7 @@ theorem e_b680 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
   have g8 : x1 8 = BitVec.ofNat 64 P := (hc 8 (by decide)).trans (by subst hz; sl_simp; exact h8)
   have g23 : x1 23 = BitVec.ofNat 64 neg := (hc 23 (by decide)).trans (by subst hz; sl_simp; exact h23)
   have g25 : x1 25 = x 12 := (hc 25 (by decide)).trans (by subst hz; sl_simp; exact h25)
-  have g18 : x1 18 = &joining+0x1cd0#64 := (hc 18 (by decide)).trans (by subst hz; sl_simp; exact h18)
+  have g18 : x1 18 = eHi := (hc 18 (by decide)).trans (by subst hz; sl_simp; exact h18)
   have g0 : x1 0 = 0 := (gx 0 (by decide)).trans hx0
   clear hc hz10 hz1 hz z hy h2 h24 h21 h8 h23 h25 h18 hy0
   icases H8 with ⟨%a8, H8⟩
@@ -3242,7 +3244,7 @@ theorem e_b9c4 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
   have g8 : x1 8 = BitVec.ofNat 64 P := (hc 8 (by decide)).trans (by subst hz; sl_simp; exact h8)
   have g23 : x1 23 = BitVec.ofNat 64 neg := (hc 23 (by decide)).trans (by subst hz; sl_simp; exact h23)
   have g25 : x1 25 = x 12 := (hc 25 (by decide)).trans (by subst hz; sl_simp; exact h25)
-  have g18 : x1 18 = &joining+0x1cd0#64 := (hc 18 (by decide)).trans (by subst hz; sl_simp)
+  have g18 : x1 18 = eHi := (hc 18 (by decide)).trans (by subst hz; sl_simp; try rfl)
   have g0 : x1 0 = 0 := (gx 0 (by decide)).trans hx0
   clear hc hz10 hz1 hz z hy h2 h24 h21 h8 h23 h25 hy0
   sl_step Hc
@@ -3302,7 +3304,7 @@ theorem e_b65c (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
   have g8 : x1 8 = BitVec.ofNat 64 P := (hc 8 (by decide)).trans (by subst hz; sl_simp; exact h8)
   have g23 : x1 23 = BitVec.ofNat 64 neg := (hc 23 (by decide)).trans (by subst hz; sl_simp; exact h23)
   have g25 : x1 25 = x 12 := (hc 25 (by decide)).trans (by subst hz; sl_simp; exact h25)
-  have g18 : x1 18 = &joining+0x1cd0#64 := (hc 18 (by decide)).trans (by subst hz; sl_simp)
+  have g18 : x1 18 = eHi := (hc 18 (by decide)).trans (by subst hz; sl_simp; try rfl)
   have g0 : x1 0 = 0 := (gx 0 (by decide)).trans hx0
   clear hc hz10 hz1 hz z hy h2 h24 h21 h8 h23 h25 hy0
   iapply e_b680 hx0 hsp hsa pm hpm P neg pv w16 zv hpv hneg hw $$ Hc HM HN %_ %os %acc %r %E []

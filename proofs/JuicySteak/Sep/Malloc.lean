@@ -943,7 +943,7 @@ theorem m_huge (x y f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP) (hy0 : y
   generalize hY : updX (updX (updX (updX (updX (updX (updX (updX (updX (updX (updX (updX (updX
     (updX (updX (updX (updX (updX (updX (updX y 15 67108864#64) 9 (y 11 + 16#64)) 15 4111#64) 11
     (y 11 + 4111#64)) 10 18446744073709547520#64) 15 0) 11 a1) 14 18446744073709551615#64) 13 34#64)
-    12 3#64) 10 0) 1 1073792824#64) 10 v) 14 (x' 14)) 15 (x' 15)) 17 (x' 17)) 15
+    12 3#64) 10 0) 1 &malloc+0x11c#64) 10 v) 14 (x' 14)) 15 (x' 15)) 17 (x' 17)) 15
     18446744073709551615#64) 14 v) 9 (x 9)) 14 (v + 16#64) = Y
   have hclY : Clobbers x Y (1 :: 2 :: 8 :: callerSaved) := by
     refine clob_drop (rs := 1 :: 2 :: 8 :: 9 :: callerSaved) 9 ?_ (by rw [← hY]; simp [updX]) (by decide)
@@ -1037,13 +1037,13 @@ theorem malloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
   have hx10 : x1 0 = 0 := by rw [hX 0 (by decide), hx0]
   have hx12 : x1 2 = x 2 - 48 := by rw [hcl1 2 (by decide)]; simp [updX]; bv_omega
   have hx18 : x1 8 = x 10 := by rw [hcl1 8 (by decide)]; simp [updX]
-  have hx1r : x1 1 = 1073792572#64 := by rw [hcl1 1 (by decide)]; simp [updX]
+  have hx1r : x1 1 = &malloc+0x20#64 := by rw [hcl1 1 (by decide)]; simp [updX]
   simp [updX] at hk1
   sl_simp
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   have hk8 : x1 10 <<< 3#6 = BitVec.ofNat 64 (8 * mclass (x 10).toNat) := by
     rw [hk1]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
-  have hbA : (1073940360#64 : BitVec 64) = binsAddr := rfl
+  have hbA : (&bins#64 : BitVec 64) = binsAddr := rfl
   rw [hk8, hbA]
   unfold allocInv
   icases HA with ⟨HAr, HB⟩

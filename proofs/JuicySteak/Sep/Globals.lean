@@ -348,7 +348,7 @@ theorem gi_iter {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)} {i : N
   have hy : Clobbers x x1 (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: callerSaved) :=
     Clobbers.trans (by eclobu hz) (hc1.mono fun j h => by
       simp only [cmpRegs, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega)
-  have e : ∀ j, j ∉ cmpRegs → x1 j = updX (updX (updX z 10 ns[i]) 11 (x 10)) 1 1073759660#64 j :=
+  have e : ∀ j, j ∉ cmpRegs → x1 j = updX (updX (updX z 10 ns[i]) 11 (x 10)) 1 &global_index+0x60#64 j :=
     fun j hj => hc1 j hj
   have hx2 : x1 2 = x 2 - 64 := by rw [e 2 (by decide)]; sl_simp; exact hz2
   have hx8 : x1 8 = gNames + BitVec.ofNat 64 (8 * i) := by rw [e 8 (by decide)]; sl_simp; exact hz8
@@ -774,7 +774,7 @@ theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6
   ihave ⟨#Hnm, %-⟩ := nat_gName j hj $$ HC
   have hnm0 : (&"print"#64 + BitVec.ofNat 64 (8 * j)) ≠ 0 := by
     intro h; have := congrArg BitVec.toNat h; simp at this; omega
-  imod heap_alloc (k := .nat) hp $$ HH Ht [] [] with ⟨HH, #Ho⟩
+  imod heap_alloc_nat hp $$ HH Ht [] with ⟨HH, #Ho⟩
   · simp only [objRest]
     isplitl
     · unfold nameAt
@@ -782,7 +782,6 @@ theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6
       isplitr; · ipureintro; exact ⟨hpm, hnm0, (natNames_ok j hj).2⟩
       iframe Hn Hnm
     · iexists fp; iframe Hf; ipureintro; exact hfpm
-  · simp only [objBody]; iempintro
   iapply global_index_spec (x := w) (f := f) (Φ := Φ) (pm := pm) hw0 hw3 hwsp hwsl $$ HC HΦ [] [Hl H10 Hm6] HG
     [Hos HSt He HA HH Hbn Hd Hsd]
   · rw [hw10]; unfold gName; iexists pm, _; isplitr; · ipureintro; exact hpm

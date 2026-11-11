@@ -766,7 +766,7 @@ set_option maxHeartbeats 16000000 in
 /-- `tok_is(c->cur, s)` with `s` in the read-only image. -/
 theorem st_ti {y g : Nat → BitVec 64} {t : Tok} (hy2 : y 2 = x 2 - 416) (hy0 : y 0 = 0)
     (hy10 : y 10 = x 10 + 32#64) (j : Nat) (str : List Byte)
-    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18576) (h0 : 0 ∉ str)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ str)
     (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗ stLo x n tb -∗
       tokAt (x 10 + 32#64) src bs t -∗
@@ -1793,7 +1793,7 @@ theorem st_3b1c {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {cj : Option
     (R : SR10 x v) (hF : FKeep f g) (hX : e.Ext e3) (hs3 : e3.sp = e.sp)
     (hI : e3.Inv (cj.toList.map (·, e.sp) ++ (B ++ chOpn L e.sp)))
     (hJ : e3.JT0 tg e.sp) (hC : ChCt e L)
-    (h9 : v 9 = (0x4000e000#64 : Addr)) (h18 : v 18 = cjBv cj) (h19 : v 19 = x 10 + 32#64)
+    (h9 : v 9 = (0x4000f000#64 : Addr)) (h18 : v 18 = cjBv cj) (h19 : v 19 = x 10 + 32#64)
     (h20 : v 20 = BitVec.ofNat 64 tg) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       fB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e3 ls -∗ lpAt s L -∗
@@ -1937,7 +1937,7 @@ set_option maxHeartbeats 64000000 in
 theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
     (R : SR10 x v) (hF : FKeep f g) (hX : e.Ext e2) (hs2 : e2.sp = e.sp)
     (hI : e2.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L)
-    (h9 : v 9 = (0x4000e000#64 : Addr)) (h19 : v 19 = x 10 + 32#64) :
+    (h9 : v 9 = (0x4000f000#64 : Addr)) (h19 : v 19 = x 10 + 32#64) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       fB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e2 ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0x5c8#64, v, g⟩) {{ Φ }} := by
@@ -1985,7 +1985,7 @@ theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
   have Ru : SR10 x u := Rw.cl (L := 1 :: 20 :: callerSaved)
     (by rw [← hu]; eclobu (fun _ _ => rfl : Clobbers w w (1 :: 20 :: callerSaved))) (by decide)
   have u20 : u 20 = BitVec.ofNat 64 e2.len := by rw [← hu]; sl_simp
-  have u9 : u 9 = (0x4000e000#64 : Addr) := by rw [← hu]; sl_simp; rw [cw 9 (by decide)]; exact h9
+  have u9 : u 9 = (0x4000f000#64 : Addr) := by rw [← hu]; sl_simp; rw [cw 9 (by decide)]; exact h9
   have u19 : u 19 = x 10 + 32#64 := by rw [← hu]; sl_simp; rw [cw 19 (by decide)]; exact h19
   ihave ⟨%o, %ln, %t1, %t2, HL, T1, T2⟩ := cTk_eq.1 $$ HTk
   iapply st_ti hE hn (y := u) Ru.2.1 (Ru.1 0 (by decide) ▸ hx0)
@@ -2002,7 +2002,7 @@ theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
   sl_regs y2 hy2
   have Ry2 : SR10 x y2 := Rw2.cl (L := 18 :: callerSaved)
     (by rw [← hy2]; eclobu (fun _ _ => rfl : Clobbers w2 w2 (18 :: callerSaved))) (by decide)
-  have y9 : y2 9 = (0x4000e000#64 : Addr) := by rw [← hy2]; sl_simp; rw [hc2 9 (by decide)]; exact u9
+  have y9 : y2 9 = (0x4000f000#64 : Addr) := by rw [← hy2]; sl_simp; rw [hc2 9 (by decide)]; exact u9
   have y19 : y2 19 = x 10 + 32#64 := by rw [← hy2]; sl_simp; rw [hc2 19 (by decide)]; exact u19
   have y20 : y2 20 = BitVec.ofNat 64 e2.len := by
     rw [← hy2]; sl_simp; rw [hc2 20 (by decide)]; exact u20
@@ -2082,7 +2082,7 @@ set_option maxHeartbeats 64000000 in
 /-- `400040d4`: an expression (or nothing) as the init clause. -/
 theorem st_40d4 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
     (R : SR10 x v) (hF : FKeep f g) (hX : e.Ext e2) (hs2 : e2.sp = e.sp)
-    (hI : e2.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) (h9 : v 9 = (0x4000e000#64 : Addr)) :
+    (hI : e2.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) (h9 : v 9 = (0x4000f000#64 : Addr)) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       fB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e2 ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0xbb4#64, v, g⟩) {{ Φ }} := by
@@ -2113,7 +2113,7 @@ theorem st_40d4 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
   iintro %w %hc Hlo T1
   rw [show u 1 &&& 18446744073709551614#64 = &statement_inner+0xbc4#64 by rw [← hu]; sl_simp]
   have Rw := Ru.cs hc
-  have w9 : w 9 = (0x4000e000#64 : Addr) := by rw [hc 9 (by decide), ← hu]; sl_simp; exact h9
+  have w9 : w 9 = (0x4000f000#64 : Addr) := by rw [hc 9 (by decide), ← hu]; sl_simp; exact h9
   have w19 : w 19 = x 10 + 32#64 := by rw [hc 19 (by decide)]; exact u19
   ihave HTk : cTk (x 10) src bs $$ [HL T1 T2]
   · iapply cTk_eq.2; iexists o, ln, t1, t2; iframe
@@ -2173,7 +2173,7 @@ set_option maxHeartbeats 32000000 in
 /-- `40004124`: `let`/`const` declarations as the init clause. -/
 theorem st_4124 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
     (R : SR10 x v) (hF : FKeep f g) (hX : e.Ext e2) (hs2 : e2.sp = e.sp)
-    (hI : e2.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) (h9 : v 9 = (0x4000e000#64 : Addr)) :
+    (hI : e2.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) (h9 : v 9 = (0x4000f000#64 : Addr)) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       fB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e2 ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0xc04#64, v, g⟩) {{ Φ }} := by
@@ -2214,7 +2214,7 @@ set_option maxHeartbeats 32000000 in
 /-- `400040b4`: `let`, `const`, or an expression as the init clause. -/
 theorem st_40b4 {v g : Nat → BitVec 64} {ls : List Loc}
     (R : SR10 x v) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L)
-    (h9 : v 9 = (0x4000e000#64 : Addr)) (h19 : v 19 = (0x4000e000#64 : Addr)) (h20 : v 20 = (0x4000e000#64 : Addr)) :
+    (h9 : v 9 = (0x4000f000#64 : Addr)) (h19 : v 19 = (0x4000f000#64 : Addr)) (h20 : v 20 = (0x4000f000#64 : Addr)) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       fB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0xb94#64, v, g⟩) {{ Φ }} := by
@@ -2259,7 +2259,7 @@ theorem st_40b4 {v g : Nat → BitVec 64} {ls : List Loc}
     iintro %w2 %g2 %⟨hc2, hg2⟩ Hlo HW HV HTk
     rw [show y2 1 &&& 18446744073709551614#64 = &statement_inner+0xbb0#64 by rw [← hy2]; sl_simp]
     have Rw2 := Ry2.cs hc2
-    have w9 : w2 9 = (0x4000e000#64 : Addr) := by
+    have w9 : w2 9 = (0x4000f000#64 : Addr) := by
       rw [hc2 9 (by decide), ← hy2]; sl_simp; rw [cw 9 (by decide)]; exact h9
     have w20 : w2 0 = 0#64 := by rw [Rw2.1 0 (by decide)]; exact hx0
     sl_step Hc
@@ -2287,8 +2287,8 @@ set_option maxHeartbeats 64000000 in
 init clause. -/
 theorem st_3a84 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (hF : FKeep f g)
     (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L)
-    (h9 : v 9 = (0x4000e000#64 : Addr)) (h18 : v 18 = (0x4000e000#64 : Addr)) (h19 : v 19 = (0x4000e000#64 : Addr))
-    (h20 : v 20 = (0x4000e000#64 : Addr)) :
+    (h9 : v 9 = (0x4000f000#64 : Addr)) (h18 : v 18 = (0x4000e000#64 : Addr)) (h19 : v 19 = (0x4000f000#64 : Addr))
+    (h20 : v 20 = (0x4000f000#64 : Addr)) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0x564#64, v, g⟩) {{ Φ }} := by

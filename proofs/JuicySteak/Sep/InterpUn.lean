@@ -46,7 +46,7 @@ theorem un_st {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {v
     {n : Nat} (hfx : Fix fi a E m) (hb : UH0 x y fi p a pc ls st) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [v]) n -∗
-      WP (AExpr.run ⟨&vm_call+0x314#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x314#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH #Hr Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -85,7 +85,7 @@ theorem un_fb {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {v
     {n : Nat} (hfx : Fix fi a E m) (hb : UH0 x y fi p a pc ls st) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [v]) n -∗
-      WP (AExpr.run ⟨&vm_call+0x304#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x304#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH #Hr Hs
   have hb' := hb
   obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop⟩ := hb'
@@ -119,7 +119,7 @@ theorem op_unop {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (hop : 27 ≤ fi.fc.byte pc ∧ fi.fc.byte pc ≤ 32) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x2b8#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x2b8#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -178,7 +178,7 @@ theorem gl_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     {n : Nat} (hfx : Fix fi a E m) (hxf : XF x nj d) (hb : UH0 x y fi p a pc ls st) (hg : FKeep f g) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [v]) n -∗
-      WP (AExpr.run ⟨&vm_call+0x498#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x498#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   have hb' := hb
   obtain ⟨⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩, h8, hop⟩ := hb'
@@ -241,7 +241,7 @@ theorem op_getlen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (hop : fi.fc.byte pc = 41) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x480#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x480#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -356,7 +356,7 @@ theorem jif_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
     (hsm : st.length + 1 ≤ fi.fc.maxStack) (hm : ls.length + st.length + (n + 1) = m) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗ vstk a (ls ++ st) -∗
       slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (n + 1) -∗ rsFr x f nj d m Φ p a -∗
-      WP (AExpr.run ⟨&vm_call+0x378#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x378#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH #Hr Hv Hsl Hfr
   have hpc := depth_pc hd
   obtain ⟨hsz, -, hnext, hjmp, hlen⟩ := jif_wf hop (wf_at hfx.wf hd)
@@ -416,7 +416,7 @@ theorem op_jif {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (hop : fi.fc.byte pc = 34 ∨ fi.fc.byte pc = 35) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call+0x330#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x330#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
