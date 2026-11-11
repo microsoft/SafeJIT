@@ -571,7 +571,11 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
     match ← decideCond disch c (diagnose := !split) with
     | some (true, h) => useDecided wc g c h (mk true)
     | some (false, h) => return [← mk false g h]
-    | none => splitOn wc g c (mk true) (mk false)
+    | none =>
+      let r ← simpRw disch g c
+      if r.expr != c then
+        if let some h := r.proof? then return [← rewriteGoal g h]
+      splitOn wc g c (mk true) (mk false)
   | .disc d =>
     if isApp d ``Decidable.decide && d.getAppNumArgs == 2 then
       let c := d.getArg! 0
@@ -595,6 +599,9 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
       if let some h ← discharge disch tt then return [← rewriteGoal g h]
       let ff ← mkEq d (mkConst ``Bool.false)
       if let some h ← discharge disch ff then return [← rewriteGoal g h]
+      let r ← simpRw disch g d
+      if r.expr != d then
+        if let some h := r.proof? then return [← rewriteGoal g h]
       unless split do throwError "twalk: cannot decide Bool{indentExpr d}"
       splitOn wc g tt (fun g h => rewriteGoal g h)
         (fun g h => do rewriteGoal g (← mkAppM ``eq_false_of_ne_true #[h]))

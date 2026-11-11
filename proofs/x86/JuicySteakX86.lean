@@ -17,3 +17,9 @@ import JuicySteakX86.FirstStep
 import JuicySteakX86.Bridge
 import JuicySteakX86.BridgeStack
 import JuicySteakX86.BridgeMov
+import JuicySteakX86.BridgeAluBase
+import JuicySteakX86.BridgeAluImm8
+import JuicySteakX86.BridgeAluImm32
+import JuicySteakX86.BridgeAluRR64
+import JuicySteakX86.BridgeAluRR32
+import JuicySteakX86.BridgeAluRRRex
