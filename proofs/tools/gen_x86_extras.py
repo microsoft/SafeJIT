@@ -7,7 +7,8 @@ implements with the host FPU.  Sail treats them as pure, so here each one is an 
 constant: a fixed function the proofs know nothing about, as the RISC-V model's softfloat
 operations are.  The engine's safety must not depend on their results.  Those that
 model-x86/HostFP.lean defines get its definition as their (logically invisible) body,
-which only the compiled x86sim test harness runs.
+which only the compiled x86sim test harness runs.  model-x86/FuelLoop.lean (fuel-bounded
+`while` loops) is inlined too.
 
 Usage: python3 tools/gen_x86_extras.py SAIL_X86_MODEL_DIR  (from proofs/)
 """
@@ -46,7 +47,9 @@ def main(model):
         f.write(''.join(f'-- {l}'.rstrip() + '\n' for l in hdr if not l.startswith('Usage')))
         f.write('\nimport Sail.Sail\nimport LeanX86.Defs\n\nopen Sail\n\n')
         f.write('-- Inlined from model-x86/HostFP.lean.\n')
-        f.write(hostfp.rstrip() + '\n\nnamespace LeanX86.Functions\n\n')
+        f.write(hostfp.rstrip() + '\n\n')
+        f.write('-- Inlined from model-x86/FuelLoop.lean.\n')
+        f.write(open('model-x86/FuelLoop.lean').read().rstrip() + '\n\nnamespace LeanX86.Functions\n\n')
         f.write('\n'.join(out) + '\n\nend LeanX86.Functions\n')
     assert not impl, f'HostFP defines non-externs: {impl}'
     print(f'{len(out)} opaque externs')

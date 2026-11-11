@@ -37,6 +37,13 @@ Inputs:
 * **Floating point.** The FP externs are opaque. This is sound only while MXCSR
   keeps its default (round to nearest, exceptions masked), i.e. the engine never
   executes LDMXCSR, FXRSTOR or XRSTOR.
+* **Loops.** Sail `while` loops become Lean `for _ in Lean.Loop.mk`, i.e. core's
+  `whileM`, which on the free monad `SailM` is unspecified (a finite tree has
+  no fixed point for a diverging loop) and does not reduce. `FuelLoop.lean`
+  (inlined into `X86Extras.lean`) gives `SailM` and `SailME` higher-priority
+  `ForIn _ Lean.Loop Unit` instances that run at most 2^64 iterations, then fail
+  with an assertion error. Loops finishing within that bound behave as intended,
+  and both the kernel and `twalk` step through them.
 * **Exception nesting.** `deliver_exception` takes fuel: nesting deeper than 64
   is an assertion failure (the C emulator would overflow its stack). This only
   matters in system mode.

@@ -47,6 +47,13 @@ The workspace shares the main workspace's package clones and builds
   page `k / 4096`, word `k % 4096 / 8` (`paged_getD'`, `mkPage_getD`), so that
   `decide +kernel` evaluates a fetch quickly (about 0.3 s for `_start`'s first
   instruction).
+* `Exec.lean`, `Walk.lean`, `TFin.lean`, `WalkSimp.lean`, `TWalkTac.lean`:
+  ports of the RISC-V `Proc` files of the same names: `wpS`, the
+  oracle-driven `pexec`, its memory-free walk `texec`, and the `twalk`
+  tactic, which proves `TFin` goals by stepping `cycle` one event at a time.
+  The RISC-V register-index macro steps (`rX_bits`, …) are dropped: x86 GPRs
+  are a single `Vector` register. `twalk` steps `_start`'s first instruction
+  (`xor %ebp,%ebp`, 528 events) from arbitrary GPRs in about 9 s.
 
 ## `x86sim`: running the model
 
@@ -64,10 +71,10 @@ RIPs: qemu logs each iteration of a `rep` instruction, while the model runs
 the whole instruction in one step. The simulator runs about 10k
 instructions per second.
 
-Every `tests/cases` run that has finished under it, 37 of the 80 runs
-(9 of the 20 cases, in all four tiering modes: interpreter, baseline JIT and
-deoptimisation), produces output identical to native. The other runs take
-more than half an hour each at this speed. So the model executes juicy's C
-code and its JIT-generated code without faults, assertion failures or
-unexpected syscalls. The runs found one bug, in `HostFP` (NaN conversion,
+Every `tests/cases` run that has finished under it, 38 of the 40 runs
+(the 10 cases in all four tiering modes: interpreter, baseline JIT and
+deoptimisation; `doubles.js` without the JIT and at threshold 1 take over an
+hour each at this speed), produces output identical to native. So the model
+executes juicy's C code and its JIT-generated code without faults, assertion
+failures or unexpected syscalls. The runs found one bug, in `HostFP` (NaN conversion,
 now fixed), and none in the model.

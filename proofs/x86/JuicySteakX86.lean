@@ -5,3 +5,9 @@ import JuicySteakX86.InitRegs
 import JuicySteakX86.Symbols
 import JuicySteakX86.Image
 import JuicySteakX86.ImageFacts
+import JuicySteakX86.Exec
+import JuicySteakX86.Walk
+import JuicySteakX86.TFin
+import JuicySteakX86.WalkSimp
+import JuicySteakX86.TWalkTac
+import JuicySteakX86.WalkExample
