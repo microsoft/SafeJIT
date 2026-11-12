@@ -535,6 +535,35 @@ theorem sp_zext {c : Nat} (h : c < 2 ^ 32) : BitVec.ofNat 64 c <<< 32#6 >>> 32#6
   apply BitVec.eq_of_toNat_eq
   simp [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]; omega
 
+omit G in
+theorem sp_pack (v w : BitVec 64) : v <<< 32#6 >>> 32#6 ||| w <<< 32#6 =
+    ((w.extractLsb' 0 32 ++ v.extractLsb' 0 32).cast (by decide) : BitVec (8 * 8)) := by
+  bv_decide
+
+omit G in
+theorem sp_lo (v : BitVec 32) : BitVec.extractLsb' 0 32 (BitVec.signExtend 64 v) = v := by bv_decide
+
+omit G in
+theorem sp_inc (l : Nat) (h : l + 1 < 2 ^ 32) :
+    BitVec.extractLsb' 0 32 (BitVec.ofNat 64 l + 1#64) = BitVec.ofNat 32 (l + 1) := by
+  apply BitVec.eq_of_toNat_eq; simp <;> omega
+
+theorem shape_blk {p : Addr} :
+    bytesAt p rwPerm (List.replicate 32 0) ⊢
+      ptsN p (.own 1) rwPerm 8 0 ∗ ptsN (p + 8#64) (.own 1) rwPerm 8 0 ∗
+      ptsN (p + 16#64) (.own 1) rwPerm 8 0 ∗ ptsN (p + 24#64) (.own 1) rwPerm 8 0 := by
+  have hr : List.replicate 32 (0 : Byte) = bytesOf 8 0 ++ (bytesOf 8 0 ++ (bytesOf 8 0 ++ bytesOf 8 0)) := rfl
+  rw [hr]
+  refine (bytesQ_append _ _ _).1.trans (sep_mono ?_ ?_)
+  · rw [ptsN_eq_bytes]
+  refine (bytesQ_append _ _ _).1.trans (sep_mono ?_ ?_)
+  · rw [ptsN_eq_bytes]; simp [bytesOf_length]
+  refine (bytesQ_append _ _ _).1.trans (sep_mono ?_ ?_)
+  · rw [ptsN_eq_bytes]; simp only [bytesOf_length]
+    rw [show p + BitVec.ofNat 64 8 + BitVec.ofNat 64 8 = p + 16#64 by bv_omega]
+  · rw [ptsN_eq_bytes]; simp only [bytesOf_length]
+    rw [show p + BitVec.ofNat 64 8 + BitVec.ofNat 64 8 + BitVec.ofNat 64 8 = p + 24#64 by bv_omega]
+
 section heap2
 variable [HG : HeapGS]
 
@@ -1004,6 +1033,109 @@ theorem sp_add {y : Nat → BitVec 64} {os : OS} {n cap : Nat} {p sh t d w : Add
     isplitl [HSt]; · iexact HSt
     isplitl [He]; · iexact He
     iexact HA
+
+set_option maxHeartbeats 16000000 in
+/-- `rt_set_prop` with no transition for `n` out of `sh` (`+0x1c8`, `n` in `s2`): allocate the
+new shape and link it as the first child of `sh`, then add the property (`sp_add`). -/
+theorem sp_new {y : Nat → BitVec 64} {os : OS} {n cap : Nat} {p sh d w : Addr}
+    {ns : List Nat} {vs : List (BitVec 64)} {rest : List Byte}
+    (hy : SP x y) (h12 : y 12 = x 12) (h9 : y 9 = p) (h21 : y 21 = sh) (h18 : y 18 = BitVec.ofNat 64 n)
+    (hnn : n ∉ ns) (hal : (x 11).toNat % 8 = 0) (hp : p.toNat % 16 = 0)
+    (hc : vs.length = ns.length ∧ ns.length ≤ cap ∧ 4 ≤ cap ∧ cap ≤ 8192) :
+    ⊢ □ rtCtx pm -∗ □ valOk (x 12) -∗ □ shapeAt sh ns -∗ □ propName n -∗
+      □ ([∗list] v ∈ vs, valOk v) -∗
+      ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ ptsN (p + 8#64) (.own 1) rwPerm 8 w -∗
+      ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ mblock d (8 * cap) (wordsBytes vs ++ rest) -∗
+      icCell (x 11) n -∗ spM x -∗ shapesInv -∗ spW os -∗ spKo x f Φ p n os -∗ Φ 1 -∗
+      WP (AExpr.run ⟨&rt_set_prop+0x1c8#64, y, f⟩) {{ Φ }} := by
+  iintro #HC #Hx #Hsa #Hpn #Hvs Hcap Hsh Hdp Hm HI ⟨Hl, H0, H1, H2, H3, H4, H5, H6, H7⟩ HS
+    ⟨Hos, HSt, He, HA⟩ K HΦ
+  ihave #Hc := rtCtx_text $$ HC
+  ihave ⟨%hpm, -, #HR, -⟩ := rtCtx_open $$ HC
+  ihave %hn4 := propName_lt $$ Hpn
+  ihave %hns := shapeAt_nodup $$ Hsa
+  have hl4 : ns.length ≤ 4096 := nodup_len_le hns.1 hns.2
+  ihave #Hn12 := shapeAt_nprops rfl $$ Hsa
+  ihave %hsal := shapeAt_al $$ Hsa
+  have hsal12 := al12 hsal
+  have hs16 : (sh + 16#64).toNat % 8 = 0 := by rw [BitVec.toNat_add]; simp; omega
+  have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
+  have hy3 : y 3 = gpAddr := (hy.1 3 (by decide)).trans hgp
+  have hy2 : y 2 = x 2 - 64 := hy.2.1
+  icases H1 with ⟨%w1, H1⟩
+  sl_step Hc
+  sl_step Hc with H1
+  sl_step Hc
+  ihave ⟨Hl, Hs⟩ := (slots_split (a := x 2 - 1424) (b := x 2 - 112) 164 6 (by bv_omega)).1 $$ Hl
+  sl_regs z hz
+  have hz2 : z 2 = x 2 - 64 := by subst hz; sl_simp; exact hy2
+  iapply malloc_spec z f os (by subst hz; sl_simp; try exact hy0) (by subst hz; sl_simp; try exact hy3)
+    (by rw [hz2]; bv_omega) $$ Hc Hos He HA [Hs]
+  · rw [hz2, show x 2 - 64 - 48 = x 2 - 112 by bv_omega]; iexact Hs
+  iintro %z' %hcr Hm2 HA Hs Hos He
+  have hz10 : z 10 = 32#64 := by subst hz; sl_simp
+  rw [hz10, show (32#64 : BitVec 64).toNat = 32 from rfl]
+  have hyz' : Clobbers y z' (1 :: 8 :: 9 :: 18 :: 21 :: callerSaved) := ((show Clobbers y z
+      [1, 10] by subst hz; clobbers).mono (by
+      intro j hj; simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)).trans (hcr.mono (by
+      intro j hj; simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega))
+  have hz'2 : z' 2 = x 2 - 64 := (hcr 2 (by decide)).trans hz2
+  have hz'0 : z' 0 = 0 := (hyz' 0 (by decide)).trans hy0
+  have hz'3 : z' 3 = gpAddr := (hyz' 3 (by decide)).trans hy3
+  have hz'9 : z' 9 = p := by rw [hcr 9 (by decide)]; subst hz; sl_simp; exact h9
+  have hz'21 : z' 21 = sh := by rw [hcr 21 (by decide)]; subst hz; sl_simp; exact h21
+  have hz'18 : z' 18 = BitVec.ofNat 64 n := by rw [hcr 18 (by decide)]; subst hz; sl_simp; exact h18
+  have hz'12 : z 12 = x 12 := by subst hz; sl_simp; exact h12
+  sl_ret hz
+  sl_step Hc with H1
+  sl_step Hc
+  sl_step Hc
+  ihave Hl := (slots_split (a := x 2 - 1424) (b := x 2 - 112) 164 6 (by bv_omega)).2 $$ [Hl Hs]
+  · iframe Hl; rw [hz2, show x 2 - 64 - 48 = x 2 - 112 by bv_omega]; iexact Hs
+  sl_cases hb
+  · ihave ⟨-, Hl⟩ := (slots_split (a := x 2 - 1424) (b := x 2 - 192) 154 16 (by bv_omega)).1 $$ Hl
+    iapply sp_oom (Φ := Φ) (by sl_simp; try exact hz'0) (by sl_simp; exact hz'3)
+      (by sl_simp; rw [hz'2]; bv_omega) hpm $$ Hc HR [Hl] Hos HSt HΦ
+    sl_simp; rw [hz'2, show x 2 - 64 - 128 = x 2 - 192 by bv_omega]; iexact Hl
+  icases Hm2 with (%hm | Hm2)
+  · exact absurd hm hb
+  ihave Hm2 := mblock_eq.1 $$ Hm2
+  icases Hm2 with ⟨%hmb, -, -, Hm2⟩
+  ihave ⟨Ht0, Ht8, Ht16, Ht24⟩ := shape_blk $$ Hm2
+  have ht : z' 10 ≠ 0 ∧ (z' 10).toNat % 8 = 0 := ⟨hb, by omega⟩
+  have ht8 : (z' 10 + 8#64).toNat % 8 = 0 := by rw [BitVec.toNat_add]; simp; omega
+  have ht16 : (z' 10 + 16#64).toNat % 8 = 0 := by rw [BitVec.toNat_add]; simp; omega
+  have ht24 : (z' 10 + 24#64).toNat % 8 = 0 := by rw [BitVec.toNat_add]; simp; omega
+  ihave ⟨%k, Hk, Hadd⟩ := shapes_add hnn ht $$ Hsa Hpn HS
+  sl_step Hc with Hn12
+  rw [se_sext _ (by omega)]
+  sl_step Hc with Ht16
+  sl_step Hc with Hk
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with Ht0
+  sl_step Hc with Ht8
+  sl_step Hc with Ht24
+  sl_step Hc with Hk
+  sl_step Hc
+  rw [hz'18, hz'21, sp_pack, se_sw, sp_lo, sp_inc _ (by omega)]
+  ihave ⟨H8a, H8b⟩ := (spec_join _ _ _).2 $$ Ht8
+  ihave H8b := ptsN_mv (b := z' 10 + 12#64) (by bv_omega) $$ H8b
+  imod Hadd $$ Hk Ht0 H8a H8b Ht16 Ht24 with ⟨HS, #Hst⟩
+  sl_regs u hu
+  iapply sp_add hx0 hgp hsp hstk (y := u) (t := z' 10) (SP.step (SP.step hy hyz') (by subst hu; clobbers))
+    (by subst hu; sl_simp; exact h12) (by subst hu; sl_simp; exact hz'9) (by subst hu; sl_simp; exact hz'21)
+    (by subst hu; sl_simp) hal hp hc
+    $$ HC Hx Hsa Hst Hvs Hcap Hsh Hdp Hm HI [Hl H0 H1 H2 H3 H4 H5 H6 H7] HS [Hos HSt He HA] K HΦ
+  · iapply spM_intro $$ Hl H0 [H1] H2 H3 H4 H5 H6 H7
+    iexists _; iexact H1
+  isplitl [Hos]; · iexact Hos
+  isplitl [HSt]; · iexact HSt
+  isplitl [He]; · iexact He
+  iexact HA
 
 end sp2
 end heap2
