@@ -564,6 +564,70 @@ theorem shape_blk {p : Addr} :
   · rw [ptsN_eq_bytes]; simp only [bytesOf_length]
     rw [show p + BitVec.ofNat 64 8 + BitVec.ofNat 64 8 + BitVec.ofNat 64 8 = p + 24#64 by bv_omega]
 
+set_option maxHeartbeats 4000000 in
+/-- The walk of `rt_set_prop` over the transitions of a shape with properties `ns` (`+0xc8`, the
+kid in `s0`, `n` in `s2`): it ends at `+0xd0` with the kid adding `n` in `s0`, or at `+0x1c8`. -/
+theorem sp_kloop {f : Nat → BitVec 64} {Φ : Byte → IP} {n : Nat} {ns : List Nat} (hn : n < 4096) :
+    ∀ (m : Nat) (y : Nat → BitVec 64), y 8 ≠ 0 → y 0 = 0 → y 18 = BitVec.ofNat 64 n →
+    ⊢ textCode -∗ □ kidChain m (y 8) ns -∗
+      ((∀ y', ⌜Clobbers y y' [8, 15]⌝ -∗ □ shapeAt (y' 8) (n :: ns) -∗
+          WP (AExpr.run ⟨&rt_set_prop+0xd0#64, y', f⟩) {{ Φ }}) ∧
+       (∀ y', ⌜Clobbers y y' [8, 15]⌝ -∗ WP (AExpr.run ⟨&rt_set_prop+0x1c8#64, y', f⟩) {{ Φ }})) -∗
+      WP (AExpr.run ⟨&rt_set_prop+0xc8#64, y, f⟩) {{ Φ }} := by
+  intro m
+  induction m with
+  | zero =>
+    intro y hk _ _
+    iintro #Hc #Hch K
+    simp only [kidChain]
+    icases Hch with %h
+    exact absurd h hk
+  | succ m ih =>
+    intro y hk hy0 h18
+    iintro #Hc #Hch K
+    simp only [kidChain]
+    icases Hch with (%h | ⟨%n', %sb, #Hs, #Hsb, #Hr⟩)
+    · exact absurd h hk
+    ihave %hns := shapeAt_nodup $$ Hs
+    ihave %hal := shapeAt_al $$ Hs
+    have hn' : n' < 4096 := hns.2 n' (List.mem_cons_self ..)
+    ihave ⟨%par, -, -, -, -, #H8, -, -⟩ := (show shapeAt (y 8) (n' :: ns) ⊢ iprop(∃ par : Addr,
+      ⌜y 8 ≠ 0 ∧ (y 8).toNat % 8 = 0 ∧ n' ∉ ns⌝ ∗ (G.γs ↪◯MAP[y 8]{.discard} (n' :: ns)) ∗ propName n' ∗
+      ptsN (y 8) .discard rwPerm 8 par ∗ ptsN (y 8 + 8#64) .discard rwPerm 4 (BitVec.ofNat 32 n') ∗
+      ptsN (y 8 + 12#64) .discard rwPerm 4 (BitVec.ofNat 32 (ns.length + 1)) ∗ shapeAt par ns) from .rfl) $$ Hs
+    have hal8 := al8 hal
+    have hal24 : (y 8 + 24#64).toNat % 8 = 0 := by rw [BitVec.toNat_add]; simp; omega
+    sl_step Hc with H8
+    sl_step Hc
+    rw [se_sext _ (by omega), h18]
+    sl_cases hb
+    · sl_step Hc with Hsb
+      sl_step Hc
+      sl_cases hb2
+      · sl_regs y' hy'
+        icases K with ⟨-, K⟩
+        iapply K; ipureintro; subst hy'; clobbers
+      · sl_regs w hw
+        have hcw : Clobbers y w [8, 15] := by subst hw; clobbers
+        iapply ih w (by subst hw; sl_simp; exact hb2) ((hcw 0 (by decide)).trans hy0)
+          ((hcw 18 (by decide)).trans h18) $$ Hc [] [K]
+        · have : w 8 = sb := by subst hw; sl_simp
+          rw [this]; iexact Hr
+        isplit
+        · icases K with ⟨K, -⟩
+          iintro %y' %h; iapply K; ipureintro; exact hcw.trans h
+        · icases K with ⟨-, K⟩
+          iintro %y' %h; iapply K; ipureintro; exact hcw.trans h
+    · have e : n' = n := by
+        have := congrArg BitVec.toNat (Classical.not_not.1 hb); simp at this; omega
+      subst e
+      sl_regs y' hy'
+      icases K with ⟨K, -⟩
+      iapply K $$ [] []
+      · ipureintro; subst hy'; clobbers
+      · have : y' 8 = y 8 := by subst hy'; sl_simp
+        rw [this]; iexact Hs
+
 section heap2
 variable [HG : HeapGS]
 
@@ -1136,6 +1200,92 @@ theorem sp_new {y : Nat → BitVec 64} {os : OS} {n cap : Nat} {p sh d w : Addr}
   isplitl [HSt]; · iexact HSt
   isplitl [He]; · iexact He
   iexact HA
+
+set_option maxHeartbeats 16000000 in
+/-- The inline-cache miss of `rt_set_prop` (`+0x94`): look `n` up in the shape, then among its
+transitions, and else add a new one. -/
+theorem sp_slow {y : Nat → BitVec 64} {os : OS} {n cap : Nat} {p sh d : Addr}
+    {ns : List Nat} {vs : List (BitVec 64)} {rest : List Byte}
+    (hy : SP x y) (h12 : y 12 = x 12) (h9 : y 9 = p) (h11 : y 11 = x 11) (h21 : y 21 = sh)
+    (hal : (x 11).toNat % 8 = 0) (hp : p.toNat % 16 = 0)
+    (hc : vs.length = ns.length ∧ ns.length ≤ cap ∧ 4 ≤ cap ∧ cap ≤ 8192) :
+    ⊢ □ rtCtx pm -∗ □ valOk (x 12) -∗ □ shapeAt sh ns -∗ □ propName n -∗
+      □ ([∗list] v ∈ vs, valOk v) -∗
+      ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ ptsN (p + 8#64) (.own 1) rwPerm 8 sh -∗
+      ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ mblock d (8 * cap) (wordsBytes vs ++ rest) -∗
+      icCell (x 11) n -∗ spM x -∗ shapesInv -∗ spW os -∗ spKo x f Φ p n os -∗ Φ 1 -∗
+      WP (AExpr.run ⟨&rt_set_prop+0x94#64, y, f⟩) {{ Φ }} := by
+  iintro #HC #Hx #Hsa #Hpn #Hvs Hcap Hsh Hdp Hm HI HM HS HW K HΦ
+  ihave #Hc := rtCtx_text $$ HC
+  ihave %hn4 := propName_lt $$ Hpn
+  ihave %hns := shapeAt_nodup $$ Hsa
+  ihave %hsal := shapeAt_al $$ Hsa
+  have hs16 : (sh + 16#64).toNat % 8 = 0 := by rw [BitVec.toNat_add]; simp; omega
+  have hal16 : (x 11 + 16#64).toNat % 4 = 0 := by rw [BitVec.toNat_add]; simp; omega
+  have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
+  unfold icCell
+  icases HI with ⟨%w0, %w1, %w3, Hi0, Hi1, Hi2, Hi3, Hok⟩
+  sl_step Hc with Hi2
+  rw [se_sext _ (by omega)]
+  sl_step Hc
+  sl_step Hc
+  sl_regs w hw
+  have hyw : Clobbers y w [8, 13, 14, 15, 18] := by subst hw; clobbers
+  have hL : ∀ {a b : Nat → BitVec 64}, Clobbers a b [8, 13, 14, 15, 18] →
+      Clobbers a b (1 :: 8 :: 9 :: 18 :: 21 :: callerSaved) := fun h => h.mono (by
+    intro j hj; simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
+  have hL3 : ∀ {a b : Nat → BitVec 64}, Clobbers a b [13, 14, 15] → Clobbers a b [8, 13, 14, 15, 18] :=
+    fun h => h.mono (by intro j hj; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
+  have hw15 : w 15 = sh := by subst hw; sl_simp; exact h21
+  iapply sp_slot_loop hn4 ns w (by omega) ((hyw 0 (by decide)).trans hy0) (by subst hw; sl_simp)
+    $$ Hc [] [HC Hx Hsa Hpn Hvs Hcap Hsh Hdp Hm Hi0 Hi1 Hi2 Hi3 Hok HM HS HW K HΦ]
+  · rw [hw15]; iexact Hsa
+  isplit
+  · iintro %y' %⟨hc', hnn⟩
+    have hyy : Clobbers y y' [8, 13, 14, 15, 18] := hyw.trans (hL3 hc')
+    ihave ⟨%k, %m, Hk, #Hch, Hcl⟩ := shapes_kids $$ Hsa HS
+    have hy'21 : y' 21 = sh := (hyy 21 (by decide)).trans h21
+    have hy'9 : y' 9 = p := (hyy 9 (by decide)).trans h9
+    have hy'12 : y' 12 = x 12 := (hyy 12 (by decide)).trans h12
+    have hy'18 : y' 18 = BitVec.ofNat 64 n := by rw [hc' 18 (by decide)]; subst hw; sl_simp
+    have hy'0 : y' 0 = 0 := (hyy 0 (by decide)).trans hy0
+    sl_step Hc with Hk
+    ihave HS := Hcl $$ Hk
+    ihave HI := ic_close $$ Hi0 Hi1 Hi2 Hi3 Hok
+    sl_step Hc
+    sl_cases hb
+    · sl_regs v hv
+      have hyv : Clobbers y v [8, 13, 14, 15, 18] := hyy.trans (by subst hv; clobbers)
+      have hv8 : v 8 = k := by subst hv; sl_simp
+      iapply sp_kloop hn4 m v (by rw [hv8]; exact hb) ((hyv 0 (by decide)).trans hy0)
+        (by subst hv; sl_simp; exact hy'18) $$ Hc [] [HC Hx Hsa Hpn Hvs Hcap Hsh Hdp Hm HI HM HS HW K HΦ]
+      · rw [hv8]; iexact Hch
+      isplit
+      · iintro %u %hu #Hst
+        have hyu : Clobbers y u [8, 13, 14, 15, 18] := hyv.trans (hu.mono (by
+          intro j hj; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega))
+        iapply sp_add hx0 hgp hsp hstk (y := u) (t := u 8) (SP.step hy (hL hyu))
+          ((hyu 12 (by decide)).trans h12) ((hyu 9 (by decide)).trans h9) ((hyu 21 (by decide)).trans h21)
+          rfl hal hp hc $$ HC Hx Hsa Hst Hvs Hcap Hsh Hdp Hm HI HM HS HW K HΦ
+      · iintro %u %hu
+        have hyu : Clobbers y u [8, 13, 14, 15, 18] := hyv.trans (hu.mono (by
+          intro j hj; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega))
+        iapply sp_new hx0 hgp hsp hstk (y := u) (SP.step hy (hL hyu))
+          ((hyu 12 (by decide)).trans h12) ((hyu 9 (by decide)).trans h9) ((hyu 21 (by decide)).trans h21)
+          (by rw [hu 18 (by decide)]; subst hv; sl_simp; exact hy'18) hnn hal hp hc
+          $$ HC Hx Hsa Hpn Hvs Hcap Hsh Hdp Hm HI HM HS HW K HΦ
+    · sl_step Hc
+      sl_regs u hu
+      have hyu : Clobbers y u [8, 13, 14, 15, 18] := hyy.trans (by subst hu; clobbers)
+      iapply sp_new hx0 hgp hsp hstk (y := u) (SP.step hy (hL hyu))
+        ((hyu 12 (by decide)).trans h12) ((hyu 9 (by decide)).trans h9) ((hyu 21 (by decide)).trans h21)
+        (by subst hu; sl_simp; exact hy'18) hnn hal hp hc
+        $$ HC Hx Hsa Hpn Hvs Hcap Hsh Hdp Hm HI HM HS HW K HΦ
+  · iintro %y' %m %⟨hc', hm, h14, h15⟩
+    have hyy : Clobbers y y' [8, 13, 14, 15, 18] := hyw.trans (hL3 hc')
+    iapply sp_found hx0 hgp hsp hstk (y := y') (SP.step hy (hL hyy))
+      ((hyy 12 (by decide)).trans h12) ((hyy 9 (by decide)).trans h9) ((hyy 21 (by decide)).trans h21)
+      h14 h15 hm hal hp hc $$ Hc Hx Hsa Hvs Hcap Hsh Hdp Hm Hi0 Hi1 Hi2 Hi3 HM HS HW K
 
 end sp2
 end heap2
