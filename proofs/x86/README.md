@@ -162,6 +162,16 @@ The workspace shares the main workspace's package clones and builds
   `min_u (cf_count-1) (len-1) < len` assert, stated in the raw
   `((64:Nat):Int) - 1` form that `twalk_norm` leaves alone. `RCX` must
   rewrite to a `Nat` literal. Otherwise `bv_decide` sees two different `1`s.
+* `BridgeNeg.lean`, `BridgeNot.lean`, `BridgeTest8.lean` (from
+  `scripts/gengrp3.py`): `neg`/`not` (`F7 /3`, `F7 /2`) on a register, and
+  8-bit `test` (`84 /r`, `F6 /0 ib`). Without REX, 8-bit register numbers
+  4-7 name `AH`..`BH`, so the no-REX lemmas require registers 0-3 (the only
+  ones the binary uses). 8-bit operands go through `read_gpr_ref`, which
+  indexes `GPR` at type `gpr_idx`. That type is reducible, so simp can't
+  rewrite it to `Nat`, yet `bv_decide` treats the two reads as different
+  atoms. The statements therefore use `gpr8` (in `BridgeGrp3Base.lean`),
+  which reads at `gpr_idx` too. That file also makes `twalk_simp` reduce
+  the `reg` field's index, so the `AH`..`BH` check is decided.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
 * The `Bridge*.lean` files after `Bridge.lean` only import it, so they build

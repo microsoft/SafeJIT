@@ -68,6 +68,10 @@ import JuicySteakX86.BridgeShiftShrImm
 import JuicySteakX86.BridgeShiftShrCl
 import JuicySteakX86.BridgeShiftSarImm
 import JuicySteakX86.BridgeShiftSarCl
+import JuicySteakX86.BridgeGrp3Base
+import JuicySteakX86.BridgeNeg
+import JuicySteakX86.BridgeNot
+import JuicySteakX86.BridgeTest8
 import JuicySteakX86.BridgeMovzx
 import JuicySteakX86.BridgeMovzxSib
 import JuicySteakX86.BridgeNop

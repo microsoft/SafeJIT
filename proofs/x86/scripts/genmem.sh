@@ -56,3 +56,7 @@ for op in shl shr sar; do
   $S "Shifts: \`$op r, imm8\` (\`C1\`), register operand." $op:imm:none $op:imm:rex $op:imm:rexw > $O/BridgeShift${M}Imm.lean
   $S "Shifts: \`$op r, cl\` (\`D3\`), register operand." $op:cl:none $op:cl:rex $op:cl:rexw > $O/BridgeShift${M}Cl.lean
 done
+S="python3 scripts/gengrp3.py"
+$S "Group 3 (\`F7\`), register operand: \`neg\`." neg:none neg:rex neg:rexw > $O/BridgeNeg.lean
+$S "Group 3 (\`F7\`), register operand: \`not\`." not:none not:rex not:rexw > $O/BridgeNot.lean
+$S "8-bit \`test\` (\`84 /r\`, \`F6 /0 ib\`), register operands." test8:none test8:rex testi8:none > $O/BridgeTest8.lean
