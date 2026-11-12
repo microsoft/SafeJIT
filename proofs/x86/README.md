@@ -221,6 +221,13 @@ The workspace shares the main workspace's package clones and builds
   `idiv_ovf` in a custom discharger. twalk's `whnf` shortcut for conditions is
   heartbeat-bounded, because it diverges on `BitVec.toInt` of the 128-bit
   dividend.
+* `BridgeMulU.lean` (hand-written): `mul r64` (`REX.W F7 /4`). The 128-bit
+  product goes to `RDX:RAX`; CF = OF = (high half ≠ 0). `is_nonzero64` turns
+  the model's 512-bit or-reduction back into a comparison with zero.
+* `BridgeBtImm.lean` (hand-written): `bts`/`btr r64, imm8` (`REX.W 0F BA /5`,
+  `/6`). The bit index is `imm % 64`, and CF is the old bit. Local
+  `twalk_simp` lemmas (`toNat_lt_lit`, `toNat_tmod64`) let the walk decide
+  the `reg_field` match and the index bound.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
 * `BridgeRep.lean` (hand-written, helpers in `BridgeRepBase.lean`):

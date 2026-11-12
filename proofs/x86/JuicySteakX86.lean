@@ -107,3 +107,5 @@ import JuicySteakX86.BridgeNopSib5
 import JuicySteakX86.TFinCtx
 import JuicySteakX86.BridgeRepBase
 import JuicySteakX86.BridgeRep
+import JuicySteakX86.BridgeMulU
+import JuicySteakX86.BridgeBtImm
