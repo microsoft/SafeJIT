@@ -323,17 +323,17 @@ theorem piLo_pp {x : Nat → BitVec 64} {n : Nat} (_hs : 8 * ppW n ≤ (x 2).toN
 omit HG in
 /-- The stack below the frame holds what `parse_prec_inner` needs one level deeper. -/
 theorem piLo_ppi {x : Nat → BitVec 64} {n : Nat} (hn : n ≤ 1000) (_hs : 8 * ppW n ≤ (x 2).toNat) :
-    piLo x n ⊣⊢ slots (x 2 - BitVec.ofNat 64 (8 * ppW n)) 20 ∗
+    piLo x n ⊣⊢ slots (x 2 - BitVec.ofNat 64 (8 * ppW n)) 30 ∗
       slots (x 2 - 192 - BitVec.ofNat 64 (8 * ppW (n + 1))) (ppW (n + 1)) := by
   have h := ppW_succ hn
   have h1 := ppW_ge (n + 1)
   have hl := ppW_le n
   unfold piLo
-  rw [show ppW n - 24 = 20 + ppW (n + 1) by omega]
-  exact slots_split 20 _ (by
+  rw [show ppW n - 24 = 30 + ppW (n + 1) by omega]
+  exact slots_split 30 _ (by
     rw [show x 2 - 192 - BitVec.ofNat 64 (8 * ppW (n + 1)) =
-      x 2 - BitVec.ofNat 64 (8 * ppW n) + BitVec.ofNat 64 (8 * 20) by
-        rw [show 8 * ppW n = 352 + 8 * ppW (n + 1) by omega]
+      x 2 - BitVec.ofNat 64 (8 * ppW n) + BitVec.ofNat 64 (8 * 30) by
+        rw [show 8 * ppW n = 432 + 8 * ppW (n + 1) by omega]
         apply BitVec.eq_of_toNat_eq
         simp [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
         omega]

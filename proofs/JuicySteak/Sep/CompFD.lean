@@ -137,7 +137,7 @@ theorem fd_tag (p : Addr) : p ||| ((0 : BitVec 64) + 18446744073709551615#64) <<
 
 omit G HG in
 theorem fd_stW {n : Nat} {tb : BitVec 8} (htb : tb ≠ 0) (hn1 : n < 1000) :
-    stW (n + 1) 0 + 3544 = stW n tb := by
+    stW (n + 1) 0 + 3544 ≤ stW n tb := by
   unfold stW ppW
   have h1 : (if tb = 0#8 then 0 else 3400) = 3400 := if_neg htb
   have h2 : (if (0 : BitVec 8) = 0#8 then 0 else 3400) = 0 := if_pos rfl

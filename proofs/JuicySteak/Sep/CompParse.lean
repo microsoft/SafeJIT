@@ -25,9 +25,9 @@ def pSt (c src : Addr) (bs : List Byte) (s : Addr) (e : Em) (ls : List Loc) : IP
 abbrev nestAt (c : Addr) (n : Nat) : IP := ptsN (c + 136#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n)
 
 /-- The native stack (in words) `parse_prec_inner` needs at nesting `n`: a `parse_prec_inner`
-frame (`24` words) and a `primary_postfix` frame (`20` words) per level up to `1000`, and
-room for the leaves. -/
-def ppW (n : Nat) : Nat := 44 * (1001 - n) + 260
+frame (`24` words), a `primary_postfix` frame (`20` words), and the `object_literal` and
+`parse_prec` frames (`10` words) per level up to `1000`, and room for the leaves. -/
+def ppW (n : Nat) : Nat := 54 * (1001 - n) + 260
 
 /-- The facts every parser function assumes about its environment. -/
 def pEnv (x : Nat → BitVec 64) (src : Addr) (bs : List Byte) (s : Addr) (w : Nat) : Prop :=
@@ -79,7 +79,7 @@ abbrev ppK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : Li
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 omit G HG in
-theorem ppW_succ {n : Nat} (h : n ≤ 1000) : ppW (n + 1) + 44 = ppW n := by unfold ppW; omega
+theorem ppW_succ {n : Nat} (h : n ≤ 1000) : ppW (n + 1) + 54 = ppW n := by unfold ppW; omega
 
 omit G HG in
 theorem ppW_ge (n : Nat) : 260 ≤ ppW n := by unfold ppW; omega
@@ -229,7 +229,7 @@ abbrev ppLo (x : Nat → BitVec 64) (n : Nat) : IP :=
   slots (x 2 - BitVec.ofNat 64 (8 * (ppW n - 24))) (ppW n - 44)
 
 omit G HG in
-theorem ppW_le (n : Nat) : ppW n ≤ 44 * 1001 + 260 := by unfold ppW; omega
+theorem ppW_le (n : Nat) : ppW n ≤ 54 * 1001 + 260 := by unfold ppW; omega
 
 omit HG in
 /-- Carve `k` words for a callee off the top of the stack below the frame. -/

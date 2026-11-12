@@ -18,29 +18,38 @@ theorem nest_slt {n : Nat} (h : n < 1000) : (1000#64).slt (BitVec.signExtend 64 
     intro b; bv_decide
   exact k _ (by rw [BitVec.lt_def]; simp; omega)
 
+/-- The continuation of `parse_prec` with `wd` words of stack. -/
+abbrev ppwK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
+    (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n wd : Nat) : IP :=
+  iprop(∀ x' f' e', ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ ExprOk e e' opn 1⌝ -∗
+    slots (x 2 - BitVec.ofNat 64 (8 * wd)) wd -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
+    pSt (x 10) src bs s e' ls -∗ nestAt (x 10) n -∗
+    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
+
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `parse_prec(c, prec)` (`40002b9c`) at nesting `n ≤ 1000`: it parses an expression at
-nesting `n + 1` and emits code for it, or fails with "nesting too deep". -/
-theorem pp_wrap_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
+nesting `n + 1` and emits code for it, or fails with "nesting too deep"; it needs `wd` words of
+stack, `ppW (n + 1)` for `parse_prec_inner` and its own frame. -/
+theorem pp_wrap_gen {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
     {fn : List Byte} {src : Addr} {bs : List Byte} {s : Addr} {e : Em} {opn : List (Nat × Nat)}
-    {ls : List Loc} {n prec : Nat}
-    (hE : pEnv x src bs s (ppW n)) (h11 : x 11 = BitVec.ofNat 64 prec) (hp : prec ≤ 13) (hn : n ≤ 1000)
+    {ls : List Loc} {n prec wd : Nat} (hwd : ppW (n + 1) + 2 ≤ wd)
+    (hE : pEnv x src bs s wd) (h11 : x 11 = BitVec.ofNat 64 prec) (hp : prec ≤ 13) (hn : n ≤ 1000)
     (hI : e.Inv opn) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * ppW n)) (ppW n) -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
-      pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * wd)) wd -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
+      pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ ppwK x f Φ fa src bs s e opn ls n wd -∗
       WP (AExpr.run ⟨&parse_prec#64, x, f⟩) {{ Φ }} := by
   have PI := ppi_spec (G := G) (HG := HG)
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
-  have h1 := ppW_ge n
+  have h1 := ppW_ge (n + 1)
   iintro #HC #HΦ #Hb HS HW HG HV HP HN K
   unfold PPI at PI
   ihave #HPI := PI
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
-  ihave ⟨Hlo, HF⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * ppW n)) (b := x 2 - 16)
-    (k := ppW n) 2 (by omega) (by bv_omega)).1 $$ HS
+  ihave ⟨Hlo, HF⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * wd)) (b := x 2 - 16)
+    (k := wd) 2 (by omega) (by bv_omega)).1 $$ HS
   ihave ⟨⟨%a0, S0⟩, ⟨%a1, S1⟩⟩ := (slots_two _).1 $$ HF
   sl_step Hc with HN
   all_goals try bv_omega
@@ -66,8 +75,8 @@ theorem pp_wrap_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
     sl_step Hc
     sl_regs w hw
     have w2 : w 2 = x 2 - 16 := by rw [← hw]; sl_simp; bv_omega
-    ihave ⟨-, Hs⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * ppW 1000))
-      (b := x 2 - 16 - 1440) (k := ppW 1000 - 2) 180 (by omega) (by bv_omega)).1 $$ Hlo
+    ihave ⟨-, Hs⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * wd))
+      (b := x 2 - 16 - 1440) (k := wd - 2) 180 (by omega) (by bv_omega)).1 $$ Hlo
     iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 500 _
       (by rw [← hw]; sl_simp; try exact hx0) (by rw [← hw]; sl_simp; exact hgp)
       (by rw [w2]; bv_omega) (by rw [w2]; bv_omega)
@@ -87,8 +96,8 @@ theorem pp_wrap_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
     have hE : pEnv y src bs s (ppW (n + 1)) :=
       ⟨by rw [yA 0 (by decide)]; exact hx0, by rw [yA 3 (by decide)]; exact hgp,
         by rw [y2]; bv_omega, by rw [y2]; bv_omega, by rw [y10]; exact hal, hals, hbs, hsrc1, hsrc2⟩
-    ihave ⟨Hlo, Hs⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * ppW n))
-      (b := y 2 - BitVec.ofNat 64 (8 * ppW (n + 1))) (k := ppW n - 2) (ppW (n + 1)) (by omega)
+    ihave ⟨Hlo, Hs⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * wd))
+      (b := y 2 - BitVec.ofNat 64 (8 * ppW (n + 1))) (k := wd - 2) (ppW (n + 1)) (by omega)
       (by rw [y2]; bv_omega)).1 $$ Hlo
     iapply HPI $$ %y %f %Φ %pm %fa %fn %src %bs %s %e %opn %ls %(n + 1) %prec
       %⟨hE, by rw [← hy]; sl_simp; exact h11, hp, by omega, hI⟩ HC HΦ Hb [Hs] HW HG HV [HP] [HN] [K S0 S1 Hlo]
@@ -125,15 +134,28 @@ theorem pp_wrap_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
         exact xA j (by simp [List.mem_cons, h1, h2, h8, hj])
     ihave HN : nestAt (x 10) n $$ [HN]
     · simp only [nestAt]; rw [← nest_dec hn1]; iexact HN
-    ihave Hlo := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * ppW n))
-      (b := x 2 - 16 - BitVec.ofNat 64 (8 * ppW (n + 1))) (k := ppW n - 2) (ppW (n + 1)) (by omega)
+    ihave Hlo := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * wd))
+      (b := x 2 - 16 - BitVec.ofNat 64 (8 * ppW (n + 1))) (k := wd - 2) (ppW (n + 1)) (by omega)
       (by bv_omega)).2 $$ [Hlo Hs]
     · isplitl [Hlo]; iexact Hlo; iexact Hs
     ihave HF := (slots_two (x 2 - 16)).2 $$ [S0 S1]
     · isplitl [S0]; iexists _; iexact S0; iexists _; iexact S1
-    ihave HS := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * ppW n)) (b := x 2 - 16)
-      (k := ppW n) 2 (by omega) (by bv_omega)).2 $$ [Hlo HF]
+    ihave HS := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * wd)) (b := x 2 - 16)
+      (k := wd) 2 (by omega) (by bv_omega)).2 $$ [Hlo HF]
     · isplitl [Hlo]; iexact Hlo; iexact HF
     iapply K $$ %z %f' %e' %⟨zA, hf', hok⟩ HS HW HG HV HP HN
+
+
+/-- `parse_prec(c, prec)` with the stack of `parse_prec_inner` at nesting `n`. -/
+theorem pp_wrap_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
+    {fn : List Byte} {src : Addr} {bs : List Byte} {s : Addr} {e : Em} {opn : List (Nat × Nat)}
+    {ls : List Loc} {n prec : Nat}
+    (hE : pEnv x src bs s (ppW n)) (h11 : x 11 = BitVec.ofNat 64 prec) (hp : prec ≤ 13) (hn : n ≤ 1000)
+    (hI : e.Inv opn) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * ppW n)) (ppW n) -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
+      pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
+      WP (AExpr.run ⟨&parse_prec#64, x, f⟩) {{ Φ }} :=
+  pp_wrap_gen (by have := ppW_succ hn; omega) hE h11 hp hn hI
 
 end JuicySteak.Sep

@@ -3,6 +3,7 @@
 -/
 import JuicySteak.Sep.CompPPAdv
 import JuicySteak.Sep.CompIdent
+import JuicySteak.Sep.CompPropName
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
@@ -260,15 +261,17 @@ theorem nest_dec {n : Nat} (h : n < 1000) :
 omit HG in
 /-- The stack below `primary_postfix`'s frame is what `parse_prec_inner` needs one level deeper. -/
 theorem ppLo_ppi {x : Nat → BitVec 64} {n : Nat} (hn : n ≤ 1000) :
-    ppLo x n ⊣⊢ slots (x 2 - 160 - BitVec.ofNat 64 (8 * ppW (n + 1))) (ppW (n + 1)) := by
+    ppLo x n ⊣⊢ slots (x 2 - 160 - BitVec.ofNat 64 (8 * ppW (n + 1))) (ppW (n + 1)) ∗
+      slots (x 2 - 160 - BitVec.ofNat 64 (8 * ppW (n + 1)) - 80) 10 := by
   have h := ppW_succ hn
   have h1 := ppW_ge (n + 1)
   have hl := ppW_le n
   unfold ppLo
-  rw [show ppW n - 44 = ppW (n + 1) by omega,
-    show x 2 - BitVec.ofNat 64 (8 * (ppW n - 24)) = x 2 - 160 - BitVec.ofNat 64 (8 * ppW (n + 1)) by
-      rw [show 8 * (ppW n - 24) = 160 + 8 * ppW (n + 1) by omega, BitVec.ofNat_add]; bv_omega]
-  exact .rfl
+  rw [show ppW n - 44 = 10 + ppW (n + 1) by omega,
+    show x 2 - BitVec.ofNat 64 (8 * (ppW n - 24)) = x 2 - 160 - BitVec.ofNat 64 (8 * ppW (n + 1)) - 80 by
+      rw [show 8 * (ppW n - 24) = 160 + 8 * ppW (n + 1) + 80 by omega, BitVec.ofNat_add, BitVec.ofNat_add]
+      bv_omega]
+  exact (slots_split 10 (ppW (n + 1)) (by rw [show 8 * 10 = 80 by rfl]; bv_omega)).trans sep_comm
 
 omit G HG in
 theorem targs_img : (postText.drop 660).take ((cMsg "too many arguments").length + 1) =
@@ -343,6 +346,21 @@ theorem csAt_len {s : Addr} {cs : List (BitVec 64)} {n : Nat} : csAt s cs n ⊢ 
   · ipureintro; exact hc
   iexact E
 
+theorem globalsInv_props : globalsInv ⊢ propsInv ∗ (propsInv -∗ globalsInv) := by
+  unfold globalsInv globalsAt
+  iintro ⟨%ns, %rest, %vals, %h, A, B, C, #D, #E, P, S, L⟩
+  isplitl [P]; · iexact P
+  iintro P; iexists ns, rest, vals; isplitr; · ipureintro; exact h
+  iframe; isplitr; · iexact D
+  iexact E
+
+theorem pn_lt {n : Nat} : propName n ⊢ ⌜n < 4096⌝ := by
+  unfold propName
+  iintro ⟨%a, %ha, -⟩; ipureintro; exact ha
+
+theorem lvPN_prop {i : Nat} : propName i ⊢ lvPN 4#32 i := by
+  unfold lvPN; iintro H; iright; iexact H
+
 /-- The array-literal loop invariant (`s1 = m` elements so far). -/
 def AL (x f v g : Nat → BitVec 64) (e e' : Em) (opn : List (Nat × Nat)) (m : Nat) : Prop :=
   PPR x v ∧ FB f g ∧ v 18 = BitVec.ofNat 64 m ∧ v 9 = 1#64 ∧ v 19 = (0x4000f000#64 : Addr) ∧
@@ -365,7 +383,7 @@ include hx0 hgp hsp hsl hal hals hbs hsrc hn
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
-/-- `40001864`: `.length`. -/
+/-- `40001b9c`: a property access `.name`. -/
 theorem pp_dot {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} {ln : BitVec 32} {t2 : Tok}
     (R : PPR x v) (hF : FB f g) (h9 : v 9 = 1#64) (h20 : v 20 = 1000#64) (h22 : v 22 = 0xffffffff#64)
     (h23 : v 23 = 40#64) (h24 : v 24 = 91#64) (h21 : v 21 = BitVec.ofNat 64 i)
@@ -374,7 +392,93 @@ theorem pp_dot {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} 
       □ lvPN kd i -∗ ppBd x f Φ fa src bs s e opn ls n -∗ lxAt (x 10) src bs o ln -∗ tokW (x 10 + 32#64) -∗
       tokAt (x 10 + 80#64) src bs t2 -∗ psRest (x 10) s e' ls -∗
       WP (AExpr.run ⟨&primary_postfix+0x158#64, v, g⟩) {{ Φ }} := by
-  sorry -- TODO(objects): `.name` is now a property access (`prop_name`, `LV_PROP`).
+  have h1 := ppW_ge n
+  have hv0 := R.r0 hx0
+  have hv3 := R.r3 hgp
+  iintro #HC #HΦ #Hb #IH #HPN ⟨Hlo, ⟨H6, HSp, H2, S88, H4, S72, S64, S56, S48, S40, S32, S24, S16, S8⟩, HW,
+    HG, HV, HN, K⟩ HL HT HX ⟨Hfs, HE, Hcs, Hlc⟩
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  iapply pp_adv1864 hx0 hgp hsp hsl hal hbs R $$ HC HΦ Hb Hlo H6 HSp HW HV HL HT HX
+  iintro %w %g1 %⟨hw, hg1, w10, w11⟩ Hlo H6 HSp HW HV HT
+  sl_step Hc
+  sl_regs u hu
+  have uA : Clobbers v u (1 :: callerSaved) := by rw [← hu]; eclobu hw
+  have u2 : u 2 = x 2 - 160 := by rw [uA 2 (by decide)]; exact R.2.1
+  have u10 : u 10 = x 10 := by rw [← hu]; sl_simp; exact w10
+  ihave ⟨Hlo, Hs⟩ := (pp_carve 198 (by omega) hsl).1 $$ Hlo
+  iapply load_lv_spec (x := u) (f := g1) (i := i) (kd := kd) (by rw [uA 0 (by decide)]; exact hv0)
+    (by rw [uA 3 (by decide)]; exact hv3) (by rw [u2]; bv_omega) (by rw [u2]; bv_omega)
+    (by rw [u10]; exact hal) hals (by rw [← hu]; sl_simp; rw [w11]; exact hlv.1)
+    (by rw [← hu]; sl_simp; rw [w11]; exact hlv.2.1) hlv.2.2.1
+    (fun h => by have := hok.2.2.1; subst h; simp [lvW] at this; omega)
+    (fun h => by have := hok.2.2.1; subst h; simp [lvW] at this; omega) $$ HC HΦ HPN HV [Hs] HW [Hfs] HE [Hcs]
+  · rw [u2, show x 2 - 160 - BitVec.ofNat 64 (8 * 198) = x 2 - 160 - 1584 by rfl]; iexact Hs
+  · rw [u10]; iexact Hfs
+  · unfold lvCs; iexact Hcs
+  iintro %z %hz Hs HW HV Hfs HE Hcs
+  ihave ⟨%hb1, HE⟩ := emAt_ok $$ HE
+  have ok1 := lvLoad_ok hok hlv.c hb1.2 hb1.1
+  have zA : Clobbers v z (1 :: callerSaved) := cl_ext uA hz (by decide)
+  have z8 : z 8 = x 10 := by rw [zA 8 (by decide)]; exact R.2.2
+  rw [show u 1 &&& 18446744073709551614#64 = &primary_postfix+0x1dc#64 by rw [← hu]; sl_simp, u2, u10]
+  ihave Hlo : ppLo x n $$ [Hlo Hs]
+  · iapply (pp_carve 198 (by omega) hsl).2; iframe Hlo
+    rw [show x 2 - 160 - BitVec.ofNat 64 (8 * 198) = x 2 - 160 - 1584 by rfl]; iexact Hs
+  sl_step Hc
+  sl_step Hc
+  sl_regs y hy
+  have yA : Clobbers v y (1 :: callerSaved) := by rw [← hy]; eclobu zA
+  have y2 : y 2 = x 2 - 160 := by rw [yA 2 (by decide)]; exact R.2.1
+  have y10 : y 10 = x 10 := by rw [← hy]; sl_simp; exact z8
+  ihave ⟨Hlo, Hs⟩ := (pp_carve 202 (by omega) hsl).1 $$ Hlo
+  ihave Hs : slots (y 2 - 1616) 202 $$ [Hs]
+  · rw [y2, show x 2 - 160 - BitVec.ofNat 64 (8 * 202) = x 2 - 160 - 1616 by rfl]; iexact Hs
+  ihave HT : cTk (y 10) src bs $$ [HT]
+  · rw [y10]; iexact HT
+  ihave ⟨HPo, HGc⟩ := globalsInv_props $$ HG
+  iapply prop_name_spec (x := y) (f := g1) (by rw [yA 0 (by decide)]; exact hv0)
+    (by rw [yA 3 (by decide)]; exact hv3) (by rw [y2]; bv_omega) (by rw [y2]; bv_omega)
+    (by rw [y10]; exact hal) hbs hsrc $$ HC HΦ Hb
+    [Hlo H6 HSp H2 S88 H4 S72 S64 S56 S48 S40 S32 S24 S16 S8 HGc HN K Hfs HE Hcs Hlc] Hs HW HPo HV HT
+  iintro %x' %f' %idx %⟨hx', hf', x10'⟩ #HPN' Hs HW HPo HV HT
+  ihave %hidx := pn_lt $$ HPN'
+  ihave #HPN4 := lvPN_prop $$ HPN'
+  ihave HG := HGc $$ HPo
+  ihave Hlo : ppLo x n $$ [Hlo Hs]
+  · iapply (pp_carve 202 (by omega) hsl).2; iframe Hlo
+    rw [y2, show x 2 - 160 - BitVec.ofNat 64 (8 * 202) = x 2 - 160 - 1616 by rfl]; iexact Hs
+  rw [y10]
+  have xA : Clobbers v x' (1 :: callerSaved) := cl_ext yA hx' (by decide)
+  rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x1e4#64 by rw [← hy]; sl_simp]
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs w3 hw3
+  have w3A : Clobbers v w3 (1 :: 18 :: 21 :: callerSaved) := by rw [← hw3]; eclobu (xA.mono (by decide))
+  have hLI : LI x f w3 f' e (lvLoad e' kd i) opn 4#32 idx := by
+    refine ⟨ppr_cl R w3A (by decide), hF.keep (hg1.trans hf'), ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      by simpa [lvW] using ok1, ⟨by omega, .inr (.inr (.inr (.inr rfl))), fun h => absurd h (by decide),
+        fun h => absurd h (by decide)⟩⟩
+    · rw [w3A 9 (by decide)]; exact h9
+    · rw [w3A 20 (by decide)]; exact h20
+    · rw [w3A 22 (by decide)]; exact h22
+    · rw [w3A 23 (by decide)]; exact h23
+    · rw [w3A 24 (by decide)]; exact h24
+    · rw [← hw3]; sl_simp; rw [x10']
+      apply BitVec.eq_of_toNat_eq
+      simp [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight]
+      rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+      omega
+    · rw [← hw3]; sl_simp; rw [xA 0 (by decide), hv0]; rfl
+  iapply IH $$ %w3 %f' %(lvLoad e' kd i) %4#32 %idx %hLI HPN4 [-HT Hfs HE Hcs Hlc] [-]
+  · simp only [ppBd, ppFr]
+    iframe Hlo; iframe HW; iframe HG; iframe HV; iframe HN; iframe K
+    iframe H6; iframe HSp; iframe H2; iframe S88; iframe H4; iframe S72; iframe S64; iframe S56
+    iframe S48; iframe S40; iframe S32; iframe S24; iframe S16; iexact S8
+  · iapply pSt_eq.2; iframe HT; simp only [psRest]; iframe Hfs; iframe HE
+    rw [lvLoad_nl]; iframe Hlc; unfold lvCs; iexact Hcs
 
 /-- `40001c14`: `syntax_error("expected '%s' ...", "]", cur.len, cur.start)`. -/
 theorem pp_err1c14 {u g : Nat → BitVec 64} {t1 : Tok} (h2 : u 2 = x 2 - 160) (h8 : u 8 = x 10)
@@ -492,18 +596,19 @@ theorem pp_brk {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} 
   have hE : pEnv y src bs s (ppW (n + 1)) :=
     ⟨by rw [yA 0 (by decide)]; exact hv0, by rw [yA 3 (by decide)]; exact hv3,
       by rw [y2]; bv_omega, by rw [y2]; bv_omega, by rw [y10]; exact hal, hals, hbs, hsrc.1, hsrc.2⟩
+  ihave ⟨Hlo, Hz⟩ := (ppLo_ppi (by omega)).1 $$ Hlo
   iapply HPI $$ %y %g1 %Φ %pm %fa %fn %src %bs %s %(lvLoad e' kd i) %opn %ls %(n + 1) %1
     %⟨hE, by rw [← hy]; sl_simp; rw [zA 0 (by decide), hv0]; rfl, by omega, by omega, ok1.2.1⟩
     HC HΦ Hb [Hlo] HW HG HV [HT Hfs HE Hcs Hlc] [HN] [-]
-  · rw [y2]; iapply (ppLo_ppi (by omega)).1; iexact Hlo
+  · rw [y2]; iexact Hlo
   · rw [y10]; iapply pSt_eq.2; iframe HT; simp only [psRest]; iframe Hfs; iframe HE
     rw [lvLoad_nl]; iframe Hlc; unfold lvCs; iexact Hcs
   · rw [y10]; simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   simp only [ppiK]
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x4d8#64 by rw [← hy]; sl_simp, y2, y10]
   iintro %x' %f' %e3 %⟨hx', hf', ok3⟩ Hs HW HG HV HP HN
-  ihave Hlo : ppLo x n $$ [Hs]
-  · iapply (ppLo_ppi (by omega)).2; iexact Hs
+  ihave Hlo : ppLo x n $$ [Hs Hz]
+  · iapply (ppLo_ppi (by omega)).2; iframe
   have xA : Clobbers v x' (1 :: callerSaved) := cl_ext yA hx' (by decide)
   have x2' : x' 2 = x 2 - 160 := by rw [xA 2 (by decide)]; exact R.2.1
   have x8' : x' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
@@ -775,17 +880,18 @@ theorem pp_arg {v g : Nat → BitVec 64} {e' : Em} {m i : Nat} (hA : AI x f v g 
   have hE : pEnv y src bs s (ppW (n + 1)) :=
     ⟨by rw [yA 0 (by decide)]; exact hv0, by rw [yA 3 (by decide)]; exact hv3,
       by rw [y2]; bv_omega, by rw [y2]; bv_omega, by rw [y10]; exact hal, hals, hbs, hsrc.1, hsrc.2⟩
+  ihave ⟨Hlo, Hz⟩ := (ppLo_ppi (by omega)).1 $$ Hlo
   iapply HPI $$ %y %g %Φ %pm %fa %fn %src %bs %s %e' %opn %ls %(n + 1) %1
     %⟨hE, by rw [← hy]; sl_simp; try (rw [hv0]; try rfl), by omega, by omega, hok.2.1⟩
     HC HΦ Hb [Hlo] HW HG HV [HP] [HN] [-]
-  · rw [y2]; iapply (ppLo_ppi (by omega)).1; iexact Hlo
+  · rw [y2]; iexact Hlo
   · rw [y10]; iexact HP
   · rw [y10]; simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   simp only [ppiK]
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x2a4#64 by rw [← hy]; sl_simp, y2, y10]
   iintro %x' %f' %e3 %⟨hx', hf', ok3⟩ Hs HW HG HV HP HN
-  ihave Hlo : ppLo x n $$ [Hs]
-  · iapply (ppLo_ppi (by omega)).2; iexact Hs
+  ihave Hlo : ppLo x n $$ [Hs Hz]
+  · iapply (ppLo_ppi (by omega)).2; iframe
   have xA : Clobbers v x' (1 :: callerSaved) := cl_ext yA hx' (by decide)
   have x2' : x' 2 = x 2 - 160 := by rw [xA 2 (by decide)]; exact R.2.1
   have x8' : x' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
@@ -1583,17 +1689,18 @@ theorem pp_paren {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e
   have hE : pEnv y src bs s (ppW (n + 1)) :=
     ⟨by rw [yA 0 (by decide)]; exact hv0, by rw [yA 3 (by decide)]; exact hv3,
       by rw [y2]; bv_omega, by rw [y2]; bv_omega, by rw [y10]; exact hal, hals, hbs, hsrc.1, hsrc.2⟩
+  ihave ⟨Hlo, Hz⟩ := (ppLo_ppi (by omega)).1 $$ Hlo
   iapply HPI $$ %y %g %Φ %pm %fa %fn %src %bs %s %e %opn %ls %(n + 1) %1
     %⟨hE, by rw [← hy]; sl_simp; try (rw [hv0]; rfl), by omega, by omega, hinv⟩
     HC HΦ Hb [Hlo] HW HG HV [HP] [HN] [-]
-  · rw [y2]; iapply (ppLo_ppi (by omega)).1; iexact Hlo
+  · rw [y2]; iexact Hlo
   · rw [y10]; iexact HP
   · rw [y10]; simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   simp only [ppiK]
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x718#64 by rw [← hy]; sl_simp, y2, y10]
   iintro %x' %f' %e3 %⟨hx', hf', ok3⟩ Hs HW HG HV HP HN
-  ihave Hlo : ppLo x n $$ [Hs]
-  · iapply (ppLo_ppi (by omega)).2; iexact Hs
+  ihave Hlo : ppLo x n $$ [Hs Hz]
+  · iapply (ppLo_ppi (by omega)).2; iframe
   have xA : Clobbers v x' (1 :: callerSaved) := cl_ext yA' hx' (by decide)
   have x8' : x' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   ihave ⟨HT, HX⟩ := pSt_eq.1 $$ HP
@@ -1789,17 +1896,18 @@ theorem pp_arr_el {v g : Nat → BitVec 64} {e' : Em} {m : Nat} (hA : AL x f v g
   have hE : pEnv y src bs s (ppW (n + 1)) :=
     ⟨by rw [yA 0 (by decide)]; exact hv0, by rw [yA 3 (by decide)]; exact hv3,
       by rw [y2]; bv_omega, by rw [y2]; bv_omega, by rw [y10]; exact hal, hals, hbs, hsrc.1, hsrc.2⟩
+  ihave ⟨Hlo, Hz⟩ := (ppLo_ppi (by omega)).1 $$ Hlo
   iapply HPI $$ %y %g %Φ %pm %fa %fn %src %bs %s %e' %opn %ls %(n + 1) %1
     %⟨hE, by rw [← hy]; sl_simp; try (rw [hv0]; rfl), by omega, by omega, hok.2.1⟩
     HC HΦ Hb [Hlo] HW HG HV [HP] [HN] [-]
-  · rw [y2]; iapply (ppLo_ppi (by omega)).1; iexact Hlo
+  · rw [y2]; iexact Hlo
   · rw [y10]; iexact HP
   · rw [y10]; simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   simp only [ppiK]
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x7a4#64 by rw [← hy]; sl_simp, y2, y10]
   iintro %x' %f' %e3 %⟨hx', hf', ok3⟩ Hs HW HG HV HP HN
-  ihave Hlo : ppLo x n $$ [Hs]
-  · iapply (ppLo_ppi (by omega)).2; iexact Hs
+  ihave Hlo : ppLo x n $$ [Hs Hz]
+  · iapply (ppLo_ppi (by omega)).2; iframe
   have xA : Clobbers v x' (1 :: callerSaved) := cl_ext yA' hx' (by decide)
   have x8' : x' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   have ok4 := hok.trans ok3
