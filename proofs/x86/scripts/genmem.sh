@@ -66,3 +66,4 @@ S="python3 scripts/gengrp3.py"
 $S "Group 3 (\`F7\`), register operand: \`neg\`." neg:none neg:rex neg:rexw > $O/BridgeNeg.lean
 $S "Group 3 (\`F7\`), register operand: \`not\`." not:none not:rex not:rexw > $O/BridgeNot.lean
 $S "8-bit \`test\` (\`84 /r\`, \`F6 /0 ib\`), register operands." test8:none test8:rex testi8:none > $O/BridgeTest8.lean
+python3 scripts/gencc.py setcc:none setcc:rex cmov:none cmov:rex cmov:rexw > $O/BridgeCc.lean

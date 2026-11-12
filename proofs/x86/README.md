@@ -176,6 +176,16 @@ The workspace shares the main workspace's package clones and builds
   atoms. The statements therefore use `gpr8` (in `BridgeGrp3Base.lean`),
   which reads at `gpr_idx` too. That file also makes `twalk_simp` reduce
   the `reg` field's index, so the `AH`..`BH` check is decided.
+* `BridgeCc.lean` (from `scripts/gencc.py`, helpers in `BridgeCcBase.lean`):
+  `setcc r/m8` (`0F 90+cc`, no REX for registers 0-3, and REX) and
+  `cmovcc` (`0F 40+cc /r`, 32-bit, REX and REX.W), register forms, any
+  condition code. The results are stated with `ccHolds`. The model's
+  condition table reads flags typed at `RegisterType ZF` etc., so its
+  `|||` is invisible to `bv_decide`, even after generalizing the flags. The
+  proofs rewrite the bit select to `if (table >>> cc).setWidth 1 = 1 …`
+  (`bit_ext`, `blend_ext`) and discharge that condition from `ccHolds` by
+  defeq (`exact`), without ever unfolding the table. A 32-bit `cmov` writes
+  the zero-extended destination even when the condition fails.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
 * The `Bridge*.lean` files after `Bridge.lean` only import it, so they build
