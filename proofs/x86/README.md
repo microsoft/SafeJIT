@@ -186,6 +186,12 @@ The workspace shares the main workspace's package clones and builds
   (`bit_ext`, `blend_ext`) and discharge that condition from `ccHolds` by
   defeq (`exact`), without ever unfolding the table. A 32-bit `cmov` writes
   the zero-extended destination even when the condition fails.
+* `BridgeMul.lean` (from `scripts/genmul.py`, helpers in `BridgeMulBase.lean`):
+  `imul` (`0F AF /r`: 32-bit, REX, REX.W; `REX.W 6B /r ib`, `REX.W 69 /r id`),
+  `cltq` (`REX.W 98`) and `mov r64, imm32` (`REX.W C7 /0 id`), register forms.
+  The model multiplies `Int`s and truncates with `to_bits_truncate`.
+  `to_bits_truncate_mul` turns that back into `BitVec` multiplication. `imul`
+  leaves the flags unstated, because SF/ZF/PF are `undefined`.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
 * The `Bridge*.lean` files after `Bridge.lean` only import it, so they build
