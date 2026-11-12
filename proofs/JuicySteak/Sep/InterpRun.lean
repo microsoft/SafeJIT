@@ -88,9 +88,11 @@ theorem rtWorld_fn {p : Addr} {fi : FnInfo} :
   ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
   ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
   simp only [objBody]
+  icases Hb with ⟨Hb, Hi⟩
   iframe Hb
   iintro Hb
-  ihave HH := Hcl $$ Hb
+  ihave HH := Hcl $$ [Hb Hi]
+  · iframe
   iapply rtWorld_open.2
   iexists os; iframe
 
@@ -170,7 +172,7 @@ structure RS (x y : Nat → BitVec 64) (fi : FnInfo) (p a : Addr) (pc sl : Nat) 
   h21 : y 21 = a + BitVec.ofNat 64 (8 * sl)
   h22 : y 22 = BitVec.ofNat 64 pc
   h23 : y 23 = p
-  h24 : y 24 = &op_operand_bytes+0xa8#64
+  h24 : y 24 = &op_operand_bytes+0xb4#64
   h25 : y 25 = 41#64
   h26 : y 26 = fi.codeP
   h27 : y 27 = &op_operand_bytes#64
@@ -259,7 +261,7 @@ theorem rcx_epoch {HG1 : HeapGS} {pm : Perm} {Φ : Byte → IP} {E : Addr} {ob :
 def opArgTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (opArgBytes k)
 
 omit G HG in
-theorem opArgTbl_img : (postText.drop 6572).take (tblB opArgTbl 42).length = tblB opArgTbl 42 := by
+theorem opArgTbl_img : (postText.drop 6868).take (tblB opArgTbl 42).length = tblB opArgTbl 42 := by
   decide +kernel
 
 omit G HG in
@@ -286,14 +288,14 @@ theorem objAt_fn {p : Addr} {fi : FnInfo} :
       fi.tgts.length = fi.fc.len ∧ fi.constsP.toNat % 8 = 0 ∧ fi.depthP.toNat % 2 = 0 ∧
       fi.fc.WalkWF ∧ fi.fc.TgtWF fi.tgts⌝ := by
   unfold objAt objRo objRest fnRo
-  iintro ⟨-, -, -, -, %h, -⟩
+  iintro ⟨-, -, -, -, ⟨%h, -⟩, -⟩
   ipureintro; exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
 
 /-- A byte of a live function's code. -/
 theorem code_cell {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.fc.len) :
     objAt p (.fn fi) ⊢ (fi.codeP + BitVec.ofNat 64 i) ↦ₘ{.discard} ⟨rwPerm, fi.fc.code.getD i 0⟩ := by
   unfold objAt objRo objRest fnRo
-  iintro ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, Hc, -⟩
+  iintro ⟨-, -, -, -, ⟨-, -, -, -, -, -, -, -, -, -, -, Hc, -⟩, -⟩
   ihave ⟨Hb, -⟩ := bytesQ_read _ i _ h $$ Hc
   iexact Hb
 
@@ -305,7 +307,7 @@ theorem const_cell {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.consts.length)
     objAt p (.fn fi) ⊢ ptsN (p + 48#64) .discard rwPerm 8 fi.constsP ∗
       ptsN (fi.constsP + BitVec.ofNat 64 (8 * i)) .discard rwPerm 8 fi.consts[i] := by
   unfold objAt objRo objRest fnRo
-  iintro ⟨-, -, -, -, -, -, -, -, -, -, Hp, -, -, -, -, -, Hc, -⟩
+  iintro ⟨-, -, -, -, ⟨-, -, -, -, -, -, Hp, -, -, -, -, -, Hc, -⟩, -⟩
   iframe Hp
   have e := arr_elem (dq := .discard) (p := rwPerm) fi.consts [] i fi.constsP h
   rw [List.append_nil] at e
@@ -366,8 +368,8 @@ theorem run_adv {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   unfold runLoopAt
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
-  ihave HT := roImg_bytes (pm := pm) 6572 _ opArgTbl_img (by decide) $$ HI
-  ihave ⟨Ht, -⟩ := tbl_rd _ 42 _ hop (&_etext#64 + BitVec.ofNat 64 6572)
+  ihave HT := roImg_bytes (pm := pm) 6868 _ opArgTbl_img (by decide) $$ HI
+  ihave ⟨Ht, -⟩ := tbl_rd _ 42 _ hop (&_etext#64 + BitVec.ofNat 64 6868)
     (&op_operand_bytes#64 + BitVec.ofNat 64 (4 * fi.fc.byte pc)) (by bv_omega) $$ HT
   sl_step Hc
   sl_step Hc

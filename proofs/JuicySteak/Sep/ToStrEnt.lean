@@ -37,7 +37,7 @@ set_option maxHeartbeats 8000000 in
 theorem ts_entry
     (harr : ∀ {y g : Nat → BitVec 64}, TS x y → FAgS f g → y 8 = x 10 &&& ptrMask →
       ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ objAt (y 8) .arr -∗ tsM x f nj Φ -∗
-        WP (AExpr.run ⟨&to_string+0x88#64, y, g⟩) {{ Φ }}) :
+        WP (AExpr.run ⟨&to_string+0x220#64, y, g⟩) {{ Φ }}) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ slots (x 2 - BitVec.ofNat 64 (8 * tsW nj)) (tsW nj) -∗
       rtWorld -∗ joinSt nj -∗ tsK x f nj Φ -∗ WP (AExpr.run ⟨&to_string#64, x, f⟩) {{ Φ }} := by
   have hW := tsW_ge nj
@@ -144,17 +144,17 @@ theorem ts_entry
   cases k
   all_goals simp only [Kind.code]
   all_goals iterate 2 sl_step Hc
-  · pcd; sl_step Hc; pcd; sl_step Hc; pcd
+  · pcd; (iterate 2 sl_step Hc); pcd; sl_step Hc; pcd
     sl_regs w hw
     have hw8 : w 8 = x 10 &&& ptrMask := by subst hw; sl_simp
     iapply ts_ret hx0 hgp hsp hsl ⟨by subst hw; eclobu hzT.1, by subst hw; sl_simp; exact hz2⟩ hg $$ Hc [] HM
     rw [hw8]; iexact Ho2
-  · pcd; sl_step Hc; pcd; sl_step Hc; pcd
+  · pcd
     sl_regs w hw
     have hw8 : w 8 = x 10 &&& ptrMask := by subst hw; sl_simp
     iapply harr ⟨by subst hw; eclobu hzT.1, by subst hw; sl_simp; exact hz2⟩ hg hw8 $$ HC HΦ [] HM
     rw [hw8]; iexact Ho2
-  · pcd
+  · pcd; (iterate 2 sl_step Hc); pcd
     sl_regs w hw
     have hw8 : w 8 = x 10 &&& ptrMask := by subst hw; sl_simp
     simp only [objRo, objRest, nameAt, cstrQ]
@@ -162,9 +162,7 @@ theorem ts_entry
     iapply ts_named hx0 hgp hsp hsl ⟨by subst hw; eclobu hzT.1, by subst hw; sl_simp; exact hz2⟩ hg (Or.inl ⟨rfl, rfl, rfl⟩) hpn hnm hsn h0s
       (by rw [hw8]; exact hp.1) $$ HC HΦ [] Hs HM
     rw [hw8]; iexact Hnp
-  · pcd; sl_step Hc; pcd
-    iterate 3 sl_step Hc
-    pcd
+  · pcd; (iterate 2 sl_step Hc); pcd; sl_step Hc; pcd; (iterate 2 sl_step Hc); pcd
     sl_regs w hw
     have hw8 : w 8 = x 10 &&& ptrMask := by subst hw; sl_simp
     simp only [objRo, objRest, nameAt, cstrQ]

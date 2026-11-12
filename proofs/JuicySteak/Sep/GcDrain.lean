@@ -63,7 +63,7 @@ theorem ult_small (a b : Nat) (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
   simp [BitVec.lt_def]; omega
 
 set_option maxHeartbeats 8000000 in
-/-- The scan of the array `a` at `0x40004684`, from element `j` on. -/
+/-- The scan of the array `a` at `0x40004c6c`, from element `j` on. -/
 theorem gc_scan_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {Φ : Byte → IP}
     {pm : Perm} {a : Addr} {vs : List (BitVec 64)} (hok : GcOk M L FS) : ∀ (k j : Nat)
     (y : Nat → BitVec 64) (S T : List Addr), j + k + 1 = vs.length → y 0 = 0 → y 3 = gpAddr →
@@ -73,8 +73,8 @@ theorem gc_scan_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} 
       (∀ y' S' T', ⌜Clobbers y y' (1 :: 8 :: callerSaved) ∧ (∀ p ∈ S, p ∈ S') ∧
           ∀ i (h : i < vs.length), j ≤ i → MarkedV M S' vs[i]⌝ -∗
         arrRaw a vs -∗ slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S' T' (some a) -∗
-        WP (AExpr.run ⟨0x400046a8#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40004684#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨0x40004c90#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40004c6c#64, y, f⟩) {{ Φ }} := by
   intro k
   induction k with
   | zero =>
@@ -245,28 +245,51 @@ theorem wordsBytes_pop (T : List Addr) (a : Addr) (rest : List Byte) :
     wordsBytes (T ++ [a]) ++ rest = wordsBytes T ++ (bytesOf 8 a ++ rest) := by
   simp [wordsBytes, List.flatMap_append]
 
+/-- Borrow the type word of the array `a`. -/
+theorem mEnt_ty {M : MemF Kind} {H : Addr → BitVec 64} {S T : List Addr} {C : Option Addr} {a : Addr}
+    (hk : get? M a = some .arr) :
+    ([∗map] q ↦ k ∈ M, mEnt M H S T C q k) ⊢ ptsN a (.own 1) rwPerm 4 1 ∗
+      (ptsN a (.own 1) rwPerm 4 1 -∗ [∗map] q ↦ k ∈ M, mEnt M H S T C q k) := by
+  iintro Hm
+  icases BigSepM.bigSepM_lookup_acc_impl hk $$ Hm with ⟨Hp, Hcl⟩
+  rw [mEnt_eq]
+  icases Hp with ⟨#Hro, Hmem, Hb, Hk⟩
+  simp only [objMem]
+  iframe Hmem
+  iintro H0
+  iapply Hcl $$ [] [H0 Hb Hk]
+  · imodintro; iintro %q %v %_ %_ Hq; iexact Hq
+  · rw [mEnt_eq]; simp only [objMem]; iframe Hro; iframe
+
 /-- The continuation of the drain loop: everything marked is scanned. -/
 abbrev drK (M : MemF Kind) (L S0 : List Addr) (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
-  iprop(∀ y' S', ⌜Clobbers x y' (1 :: 8 :: 9 :: callerSaved) ∧ (∀ p ∈ S0, p ∈ S')⌝ -∗
+  iprop(∀ y' S', ⌜Clobbers x y' (1 :: 8 :: 9 :: 20 :: callerSaved) ∧ (∀ p ∈ S0, p ∈ S')⌝ -∗
     slots (x 2 - 192) 24 -∗ allocW -∗ (HG.γh ↪●MAP M) -∗
     ([∗map] p ↦ k ∈ M, mEnt M (mhdr L S') S' [] none p k) -∗ mstkD (y' 10) [] -∗
-    WP (AExpr.run ⟨0x400046b4#64, y', f⟩) {{ Φ }})
+    WP (AExpr.run ⟨0x40004b9c#64, y', f⟩) {{ Φ }})
+
+/-- The drain loop's invariant at `pc`, with `s4 = 1` if `one`. -/
+abbrev drI (M : MemF Kind) (L S0 : List Addr) (x f : Nat → BitVec 64) (Φ : Byte → IP) (pc : Addr)
+    (one ne : Bool) : IP :=
+  iprop(∀ y S T, ⌜Clobbers x y (1 :: 8 :: 9 :: 20 :: callerSaved) ∧ (∀ p ∈ S0, p ∈ S) ∧
+      y 15 = BitVec.ofNat 64 T.length ∧ (∀ p ∈ T, get? M p = some .arr) ∧ (one → y 20 = 1#64) ∧
+      (ne → T ≠ [])⌝ -∗
+    slots (x 2 - 192) 24 -∗ allocW -∗ (HG.γh ↪●MAP M) -∗
+    ([∗map] p ↦ k ∈ M, mEnt M (mhdr L S) S T none p k) -∗ mstkD (y 10) T -∗
+    WP (AExpr.run ⟨pc, y, f⟩) {{ Φ }})
 
 set_option maxHeartbeats 8000000 in
-/-- The drain loop at `0x40004660`: pop arrays off the mark stack and scan them. -/
-theorem gc_drain_loop {M : MemF Kind} {L FS S0 : List Addr} {x f : Nat → BitVec 64}
+/-- The drain loop's body at `0x40004b3c`: pop the array `a` off the mark stack and scan it, then
+go on to the loop head at `0x40004b98`. -/
+theorem gc_drain_body {M : MemF Kind} {L FS S0 : List Addr} {x f : Nat → BitVec 64}
     {Φ : Byte → IP} {pm : Perm} (hok : GcOk M L FS) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
     (hsp : (x 2).toNat % 16 = 0) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ drK M L S0 x f Φ -∗
-      ∀ y S T, ⌜Clobbers x y (1 :: 8 :: 9 :: callerSaved) ∧ (∀ p ∈ S0, p ∈ S) ∧
-          y 15 = BitVec.ofNat 64 T.length ∧ (∀ p ∈ T, get? M p = some .arr)⌝ -∗
-        slots (x 2 - 192) 24 -∗ allocW -∗ (HG.γh ↪●MAP M) -∗
-        ([∗map] p ↦ k ∈ M, mEnt M (mhdr L S) S T none p k) -∗ mstkD (y 10) T -∗
-        WP (AExpr.run ⟨0x40004660#64, y, f⟩) {{ Φ }} := by
-  iintro #HC #HΦ
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ drI M L S0 x f Φ 0x40004b98#64 true false -∗
+      drI M L S0 x f Φ 0x40004b3c#64 true true := by
+  iintro #HC #HΦ K
   ihave #Hc := rtCtx_text $$ HC
-  iloeb as IH
-  iintro K %y %S %T %⟨hy, hS, h15, hT⟩ Hsl HA Hauth Hm Hstk
+  iintro %y %S %T %⟨hy, hS, h15, hT, h20, hne⟩ Hsl HA Hauth Hm Hstk
+  have h20 := h20 rfl
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hx3
   have hy2 : y 2 = x 2 := hy 2 (by decide)
@@ -276,6 +299,169 @@ theorem gc_drain_loop {M : MemF Kind} {L FS S0 : List Addr} {x f : Nat → BitVe
   icases Hb with ⟨%hdm, Hdh, Hdp, Hdb⟩
   have hTl : T.length < 2 ^ 61 := by
     have := hdm.2.2.1; have := hc.1; omega
+  obtain ⟨T', a, rfl⟩ : ∃ T' a, T = T' ++ [a] := by
+    rcases List.eq_nil_or_concat T with h | h
+    · exact absurd h (hne rfl)
+    · obtain ⟨l, b, h⟩ := h; exact ⟨l, b, by simpa using h⟩
+  have ha : get? M a = some .arr := hT a (by simp)
+  have haL : a ∈ L := (hok.2.1 a).2 ⟨_, ha, trivial⟩
+  have hal := hok.2.2.2.2 a haL
+  have he := arr_elem (dq := .own 1) (p := rwPerm) (T' ++ [a]) rest T'.length (y 10) (by simp)
+  simp only [List.getElem_concat_length] at he
+  ihave ⟨He, Hbc⟩ := he $$ Hdb
+  sl_step Hc
+  sl_step Hc
+  have e15 : y 15 + 18446744073709551615#64 = BitVec.ofNat 64 T'.length := by
+    rw [h15, List.length_append, List.length_singleton]; exact ofNat_pred _
+  rw [e15, shl3]
+  sl_step Hc
+  sl_step Hc with He
+  ihave Hdb := Hbc $$ He
+  sl_step Hc with Hn
+  ihave ⟨Hty, Htc⟩ := mEnt_ty ha $$ Hm
+  sl_step Hc with Hty
+  ihave Hm := Htc $$ Hty
+  sl_step Hc
+  rw [if_pos (by simp [updX, h20])]
+  ihave ⟨⟨%vs, Hr, #Hvs⟩, Hm⟩ := drain_open ha $$ Hm
+  unfold arrRaw
+  icases Hr with ⟨%acap, %ad, %arest, %hac, Hlen, Hacap, Hapad, Had, Hab⟩
+  sl_step Hc with Hlen
+  sl_step Hc
+  have hwc : ∀ w : Nat → BitVec 64, (∀ j, j ≠ 15 → j ≠ 14 → j ≠ 9 → w j = y j) →
+      Clobbers x w (1 :: 8 :: 9 :: 20 :: callerSaved) := by
+    intro w hw j hj
+    have hj' := hy j hj
+    simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
+    rw [hw j (by omega) (by omega) (by omega)]; exact hj'
+  sl_cases hv
+  · have hv0 : vs = [] := List.eq_nil_of_length_eq_zero (sext0_small (by omega) hv)
+    subst hv0
+    ihave Hm := drain_close ha (vs := []) (by simp) $$ Hm [Hlen Hacap Hapad Had Hab] Hvs
+    · unfold arrRaw; iexists acap, ad, arest; iframe; ipureintro; exact hac
+    sl_regs w hw
+    iapply K $$ %w %S %T' [] [Hsl] HA Hauth [Hm] [Hcap Hn Hsk Hdh Hdp Hdb]
+    · ipureintro
+      refine ⟨hwc w (fun j a b c => by rw [← hw]; simp [updX, a, b, c]), hS,
+        by rw [← hw]; simp [updX], fun p h => hT p (by simp [h]),
+        fun _ => by rw [← hw]; simp [updX, h20], fun h => absurd h (by simp)⟩
+    · iexact Hsl
+    · iexact Hm
+    · unfold mstkD mblock
+      rw [show w 10 = y 10 by rw [← hw]; simp [updX], wordsBytes_pop]
+      rw [wordsBytes_pop] at hdm
+      iexists cap, bytesOf 8 a ++ rest; iframe; ipureintro
+      exact ⟨⟨by simp at hc; omega, hc.2⟩, hdm⟩
+  · have hv0 : vs.length ≠ 0 := fun h => hv (by rw [h]; simp)
+    sl_step Hc
+    sl_regs w hw
+    have hcw : Clobbers x w (1 :: 8 :: 9 :: 20 :: callerSaved) := by
+      intro j hj
+      have hj' := hy j hj
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
+      rw [← hw]; simp [updX, hj]; exact hj'
+    have hw0 : w 0 = 0 := (hcw 0 (by decide)).trans hx0
+    have hw3 : w 3 = gpAddr := (hcw 3 (by decide)).trans hx3
+    have hw2 : w 2 = x 2 := hcw 2 (by decide)
+    have hw8 : w 8 = BitVec.ofNat 64 0 := by rw [← hw]; simp [updX]
+    have hw9 : w 9 = a := by rw [← hw]; simp [updX]
+    have hw20 : w 20 = 1#64 := by rw [← hw]; simp [updX, h20]
+    iapply gc_scan_loop hok (vs.length - 1) 0 w S T' (by omega) hw0 hw3 (by rw [hw2]; exact hsp)
+      hw8 hw9 (by omega) $$ HC HΦ Hvs [Hlen Hacap Hapad Had Hab] [Hsl] HA
+      [Hauth Hm Hcap Hn Hsk Hdh Hdp Hdb]
+    · unfold arrRaw; iexists acap, ad, arest; iframe; ipureintro; exact hac
+    · rw [hw2]; iexact Hsl
+    · unfold markSt; iframe Hauth Hm
+      isplitl []
+      · ipureintro; exact fun p h => hT p (by simp [h])
+      iapply mstk_d.2; iexists (y 10); unfold mstkD mblock
+      rw [wordsBytes_pop] at hdm
+      rw [wordsBytes_pop]
+      iexists cap, bytesOf 8 a ++ rest; iframe; ipureintro
+      exact ⟨⟨by simp at hc; omega, hc.2⟩, hdm⟩
+    iintro %y' %S' %T'' %⟨hc', hS', hm'⟩ Hr Hsl HA HM
+    have hmv : ∀ v ∈ vs, MarkedV M S' v := fun v hv => by
+      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hv; exact hm' i hi (Nat.zero_le _)
+    unfold markSt
+    icases HM with ⟨Hauth, Hm, %hT'', Hstk⟩
+    ihave Hm := drain_close ha hmv $$ Hm Hr Hvs
+    ihave ⟨%d2, Hstk⟩ := mstk_d.1 $$ Hstk
+    unfold mstkD mblock
+    icases Hstk with ⟨%cap2, %rest2, %hc2, Hcap, Hn, Hsk, %hdm2, Hdh, Hdp, Hdb⟩
+    have hy'3 : y' 3 = gpAddr := (hc' 3 (by decide)).trans hw3
+    sl_step Hc with Hn
+    sl_step Hc with Hsk
+    sl_step Hc
+    sl_regs u hu
+    have hc'' : ∀ j, j ∉ 1 :: 8 :: callerSaved → y' j = w j := hc'
+    iapply K $$ %u %S' %T'' [] [Hsl] HA Hauth Hm [Hcap Hn Hsk Hdh Hdp Hdb]
+    · ipureintro
+      refine ⟨?_, fun p h => hS' p (hS p h), by rw [← hu]; simp [updX], hT'',
+        fun _ => by rw [← hu]; simp [updX]; rw [hc'' 20 (by decide), hw20], fun h => absurd h (by simp)⟩
+      intro j hj
+      have h1 := hcw j hj
+      have h2 := hc' j (fun h => hj (by
+        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
+      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
+      rw [← hu]; simp [updX, hj]; rw [h2, h1]
+    · rw [← hw2]; iexact Hsl
+    · unfold mstkD mblock
+      rw [show u 10 = d2 by rw [← hu]; simp [updX]]
+      iexists cap2, rest2; iframe; ipureintro; exact ⟨hc2, hdm2⟩
+
+set_option maxHeartbeats 8000000 in
+/-- The drain loop's head at `0x40004b98`. -/
+theorem gc_drain_head {M : MemF Kind} {L FS S0 : List Addr} {x f : Nat → BitVec 64}
+    {Φ : Byte → IP} {pm : Perm} (hok : GcOk M L FS) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
+    (hsp : (x 2).toNat % 16 = 0) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ drK M L S0 x f Φ -∗ drI M L S0 x f Φ 0x40004b98#64 true false := by
+  iintro #HC #HΦ
+  ihave #Hc := rtCtx_text $$ HC
+  iloeb as IH
+  iintro K %y %S %T %⟨hy, hS, h15, hT, h20, -⟩ Hsl HA Hauth Hm Hstk
+  unfold mstkD
+  icases Hstk with ⟨%cap, %rest, %hc, Hcap, Hn, Hsk, Hb⟩
+  unfold mblock
+  icases Hb with ⟨%hdm, Hdh, Hdp, Hdb⟩
+  have hTl : T.length < 2 ^ 61 := by
+    have := hdm.2.2.1; have := hc.1; omega
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
+  sl_step Hc
+  rw [h15]
+  sl_cases hz
+  · iapply gc_drain_body hok hx0 hx3 hsp $$ HC HΦ [IH K] %y %S %T [] Hsl HA Hauth Hm
+      [Hcap Hn Hsk Hdh Hdp Hdb]
+    · iapply IH $$ K
+    · ipureintro
+      refine ⟨hy, hS, h15, hT, h20, fun _ h => hz ?_⟩
+      subst h; rfl
+    · unfold mstkD mblock; iexists cap, rest; iframe; ipureintro; exact ⟨hc, hdm⟩
+  · have hT0 : T = [] := by
+      apply List.eq_nil_of_length_eq_zero
+      have := congrArg BitVec.toNat (Classical.not_not.mp hz)
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at this; simpa using this
+    subst hT0
+    iapply K $$ %y %S [] [Hsl] HA Hauth Hm [Hcap Hn Hsk Hdh Hdp Hdb]
+    · ipureintro; exact ⟨hy, hS⟩
+    · iexact Hsl
+    · unfold mstkD mblock; iexists cap, rest; iframe; ipureintro; exact ⟨hc, hdm⟩
+
+set_option maxHeartbeats 8000000 in
+/-- The drain loop, entered at `0x40004b34`: pop arrays off the mark stack and scan them. -/
+theorem gc_drain_loop {M : MemF Kind} {L FS S0 : List Addr} {x f : Nat → BitVec 64}
+    {Φ : Byte → IP} {pm : Perm} (hok : GcOk M L FS) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
+    (hsp : (x 2).toNat % 16 = 0) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ drK M L S0 x f Φ -∗ drI M L S0 x f Φ 0x40004b34#64 false false := by
+  iintro #HC #HΦ K
+  ihave #Hc := rtCtx_text $$ HC
+  iintro %y %S %T %⟨hy, hS, h15, hT, -, -⟩ Hsl HA Hauth Hm Hstk
+  unfold mstkD
+  icases Hstk with ⟨%cap, %rest, %hc, Hcap, Hn, Hsk, Hb⟩
+  unfold mblock
+  icases Hb with ⟨%hdm, Hdh, Hdp, Hdb⟩
+  have hTl : T.length < 2 ^ 61 := by
+    have := hdm.2.2.1; have := hc.1; omega
+  have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   sl_step Hc
   rw [h15]
   sl_cases hz
@@ -288,105 +474,20 @@ theorem gc_drain_loop {M : MemF Kind} {L FS S0 : List Addr} {x f : Nat → BitVe
     · ipureintro; exact ⟨hy, hS⟩
     · iexact Hsl
     · unfold mstkD mblock; iexists cap, rest; iframe; ipureintro; exact ⟨hc, hdm⟩
-  · obtain ⟨T', a, rfl⟩ : ∃ T' a, T = T' ++ [a] := by
-      rcases List.eq_nil_or_concat T with h | h
-      · subst h; exact absurd (by simp) hz
-      · obtain ⟨l, b, h⟩ := h; exact ⟨l, b, by simpa using h⟩
-    have ha : get? M a = some .arr := hT a (by simp)
-    have haL : a ∈ L := (hok.2.1 a).2 ⟨_, ha, trivial⟩
-    have hal := hok.2.2.2.2 a haL
-    have he := arr_elem (dq := .own 1) (p := rwPerm) (T' ++ [a]) rest T'.length (y 10) (by simp)
-    simp only [List.getElem_concat_length] at he
-    ihave ⟨He, Hbc⟩ := he $$ Hdb
-    sl_step Hc
-    sl_step Hc
-    have e15 : y 15 + 18446744073709551615#64 = BitVec.ofNat 64 T'.length := by
-      rw [h15, List.length_append, List.length_singleton]; exact ofNat_pred _
-    rw [e15, shl3]
-    sl_step Hc
-    sl_step Hc with He
-    ihave Hdb := Hbc $$ He
-    sl_step Hc with Hn
-    ihave ⟨⟨%vs, Hr, #Hvs⟩, Hm⟩ := drain_open ha $$ Hm
-    unfold arrRaw
-    icases Hr with ⟨%acap, %ad, %arest, %hac, Hlen, Hacap, Hapad, Had, Hab⟩
-    sl_step Hc with Hlen
-    sl_step Hc
-    have hwc : ∀ w : Nat → BitVec 64, updX (updX (updX (updX y 15 (BitVec.ofNat 64 T'.length)) 14
-        (y 10 + BitVec.ofNat 64 (8 * T'.length))) 9 a) 14
-          (BitVec.signExtend 64 (BitVec.ofNat 32 vs.length)) = w →
-        Clobbers x w (1 :: 8 :: 9 :: callerSaved) := by
-      intro w hw j hj
-      have hj' := hy j hj
-      simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
-      rw [← hw]; simp [updX, hj]; exact hj'
-    sl_cases hv
-    · have hv0 : vs = [] := List.eq_nil_of_length_eq_zero (sext0_small (by omega) hv)
-      subst hv0
-      ihave Hm := drain_close ha (vs := []) (by simp) $$ Hm [Hlen Hacap Hapad Had Hab] Hvs
-      · unfold arrRaw; iexists acap, ad, arest; iframe; ipureintro; exact hac
-      sl_regs w hw
-      iapply IH $$ K %w %S %T' [] [Hsl] HA Hauth [Hm] [Hcap Hn Hsk Hdh Hdp Hdb]
-      · ipureintro
-        refine ⟨hwc w hw, hS, by rw [← hw]; simp [updX], fun p h => hT p (by simp [h])⟩
-      · iexact Hsl
-      · iexact Hm
-      · rw [show w 10 = y 10 by rw [← hw]; simp [updX], wordsBytes_pop]
-        rw [wordsBytes_pop] at hdm
-        iexists cap, bytesOf 8 a ++ rest; iframe; ipureintro
-        exact ⟨⟨by simp at hc; omega, hc.2⟩, hdm⟩
-    · have hv0 : vs.length ≠ 0 := fun h => hv (by rw [h]; simp)
-      sl_step Hc
-      sl_regs w hw
-      have hcw : Clobbers x w (1 :: 8 :: 9 :: callerSaved) := by
-        intro j hj
+  · sl_step Hc
+    sl_regs w hw
+    iapply gc_drain_body hok hx0 hx3 hsp $$ HC HΦ [K] %w %S %T [] Hsl HA Hauth Hm
+      [Hcap Hn Hsk Hdh Hdp Hdb]
+    · iapply gc_drain_head hok hx0 hx3 hsp $$ HC HΦ K
+    · ipureintro
+      refine ⟨?_, hS, by rw [← hw]; simp [updX, h15], hT, fun _ => by rw [← hw]; simp [updX],
+        fun _ h => hz ?_⟩
+      · intro j hj
         have hj' := hy j hj
         simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
         rw [← hw]; simp [updX, hj]; exact hj'
-      have hw0 : w 0 = 0 := (hcw 0 (by decide)).trans hx0
-      have hw3 : w 3 = gpAddr := (hcw 3 (by decide)).trans hx3
-      have hw2 : w 2 = x 2 := hcw 2 (by decide)
-      have hw8 : w 8 = BitVec.ofNat 64 0 := by rw [← hw]; simp [updX]
-      have hw9 : w 9 = a := by rw [← hw]; simp [updX]
-      have hw10 : w 10 = y 10 := by rw [← hw]; simp [updX]
-      iapply gc_scan_loop hok (vs.length - 1) 0 w S T' (by omega) hw0 hw3 (by rw [hw2]; exact hsp)
-        hw8 hw9 (by omega) $$ HC HΦ Hvs [Hlen Hacap Hapad Had Hab] [Hsl] HA
-        [Hauth Hm Hcap Hn Hsk Hdh Hdp Hdb]
-      · unfold arrRaw; iexists acap, ad, arest; iframe; ipureintro; exact hac
-      · rw [hw2]; iexact Hsl
-      · unfold markSt; iframe Hauth Hm
-        isplitl []
-        · ipureintro; exact fun p h => hT p (by simp [h])
-        iapply mstk_d.2; iexists (y 10); unfold mstkD mblock
-        rw [wordsBytes_pop] at hdm
-        rw [wordsBytes_pop]
-        iexists cap, bytesOf 8 a ++ rest; iframe; ipureintro
-        exact ⟨⟨by simp at hc; omega, hc.2⟩, hdm⟩
-      iintro %y' %S' %T'' %⟨hc', hS', hm'⟩ Hr Hsl HA HM
-      have hmv : ∀ v ∈ vs, MarkedV M S' v := fun v hv => by
-        obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hv; exact hm' i hi (Nat.zero_le _)
-      unfold markSt
-      icases HM with ⟨Hauth, Hm, %hT'', Hstk⟩
-      ihave Hm := drain_close ha hmv $$ Hm Hr Hvs
-      ihave ⟨%d2, Hstk⟩ := mstk_d.1 $$ Hstk
-      unfold mstkD mblock
-      icases Hstk with ⟨%cap2, %rest2, %hc2, Hcap, Hn, Hsk, %hdm2, Hdh, Hdp, Hdb⟩
-      have hy'3 : y' 3 = gpAddr := (hc' 3 (by decide)).trans hw3
-      sl_step Hc with Hn
-      sl_step Hc with Hsk
-      sl_step Hc
-      sl_regs u hu
-      iapply IH $$ K %u %S' %T'' [] [Hsl] HA Hauth Hm [Hcap Hn Hsk Hdh Hdp Hdb]
-      · ipureintro
-        refine ⟨?_, fun p h => hS' p (hS p h), by rw [← hu]; simp [updX], hT''⟩
-        intro j hj
-        have h1 := hcw j hj
-        have h2 := hc' j (fun h => hj (by
-          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at h ⊢; omega))
-        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
-        rw [← hu]; simp [updX, hj]; rw [h2, h1]
-      · rw [← hw2]; iexact Hsl
-      · rw [show u 10 = d2 by rw [← hu]; simp [updX]]
-        iexists cap2, rest2; iframe; ipureintro; exact ⟨hc2, hdm2⟩
+      · subst h; rfl
+    · rw [show w 10 = y 10 by rw [← hw]; simp [updX]]
+      unfold mstkD mblock; iexists cap, rest; iframe; ipureintro; exact ⟨hc, hdm⟩
 
 end JuicySteak.Sep

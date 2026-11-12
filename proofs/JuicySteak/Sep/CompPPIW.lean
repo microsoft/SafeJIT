@@ -183,7 +183,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 /-- `expect(c, s)` with `s` in the read-only image, from the body. -/
 theorem pi_exp {y g : Nat → BitVec 64} (j : Nat) (str : List Byte)
-    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ str)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ postTextLen) (h0 : 0 ∉ str)
     (hy2 : y 2 = x 2 - 192) (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hy10 : y 10 = x 10)
     (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
@@ -202,8 +202,8 @@ theorem pi_exp {y g : Nat → BitVec 64} (j : Nat) (str : List Byte)
     iexact HM
   ihave ⟨Hlo, Hs⟩ := (pi_carve 202 (by omega) hsl).1 $$ Hlo
   iapply expect_spec (x := y) (f := g) (p := pm) (s := str) hy0 hy3 (by rw [hy2]; bv_omega)
-    (by rw [hy2]; bv_omega) (by rw [hy10]; exact hal) hbs hpm (by rw [h11]; bv_omega)
-    (by have := congrArg List.length himg; simp [postText_length] at this; omega) hsrc $$ HC HΦ Hb HQ [K Hlo] [Hs] HW HV [HT]
+    (by rw [hy2]; bv_omega) (by rw [hy10]; exact hal) hbs hpm (by rw [h11]; unfold postTextLen at hj; bv_omega)
+    (by have := congrArg List.length himg; simp [postText_length, postTextLen] at this; omega) hsrc $$ HC HΦ Hb HQ [K Hlo] [Hs] HW HV [HT]
   · iintro %y' %g' %hc Hs HW HV HT
     iapply K $$ %y' %g' %hc [Hlo Hs] HW HV [HT]
     · iapply (pi_carve 202 (by omega) hsl).2; iframe Hlo; rw [← hy2]; iexact Hs

@@ -20,9 +20,6 @@ variable [G : JuicyGS]
 
 /-! ## `.bss` -/
 
-abbrev zBase : Addr := &cur_line#64
-/-- The zero bytes of `.bss` up to `stackTop - 8`. -/
-abbrev zLen : Nat := 0x4012f00
 
 theorem zcarve (s i n e : Nat) (b : Addr) (hb : zBase + BitVec.ofNat 64 i = b)
     (hs : s ≤ i) (he : i + n = e) (h : e ≤ zLen) :
@@ -30,6 +27,20 @@ theorem zcarve (s i n e : Nat) (b : Addr) (hb : zBase + BitVec.ofNat 64 i = b)
       bytesAt b rwPerm (List.replicate n 0) ∗
         bytesAt (zBase + BitVec.ofNat 64 e) rwPerm ((List.replicate zLen 0).drop e) :=
   carve_at s i n e hb hs he (zeros_piece (by omega)) (by simp; omega)
+
+/-- `zcarve` at the offset of `b` in `.bss`. -/
+theorem zsym (s n : Nat) (b : Addr) (hs : s + zBase.toNat ≤ b.toNat)
+    (h : b.toNat - zBase.toNat + n ≤ zLen) :
+    bytesAt (zBase + BitVec.ofNat 64 s) rwPerm ((List.replicate zLen 0).drop s) ⊢
+      bytesAt b rwPerm (List.replicate n 0) ∗
+        bytesAt (zBase + BitVec.ofNat 64 (b.toNat - zBase.toNat + n)) rwPerm
+          ((List.replicate zLen 0).drop (b.toNat - zBase.toNat + n)) :=
+  zcarve s _ n _ b (by
+    apply BitVec.eq_of_toNat_eq
+    have := b.isLt
+    generalize zBase = z at hs h ⊢
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
+    (by omega) rfl h
 
 theorem wordsBytes_zero : ∀ k, wordsBytes (List.replicate k 0) = List.replicate (8 * k) 0
   | 0 => rfl
@@ -63,11 +74,12 @@ theorem bnAt_zero {a : Addr} (h : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) :
 
 omit G in
 theorem stk_addr (m : Nat) (h : m ≤ 0x3e80000) :
-    (stackTop - 16 - 112 - BitVec.ofNat 64 m : Addr) = zBase + BitVec.ofNat 64 (0x4012f08 - 128 - m) := by
-  rw [show (stackTop - 16 - 112 : Addr) = &bss+0x4012e10#64 from rfl]
+    (stackTop - 16 - 112 - BitVec.ofNat 64 m : Addr) = zBase + BitVec.ofNat 64 (zLen + 8 - 128 - m) := by
+  rw [show (stackTop - 16 - 112 : Addr) = BitVec.ofNat 64 (&__libc_stack_top - 128) from rfl]
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  show (2 ^ 64 - m % 2 ^ 64 + &bss+0x4012e10) % 2 ^ 64 = (&cur_line + (0x4012f08 - 128 - m) % 2 ^ 64) % 2 ^ 64
+  show (2 ^ 64 - m % 2 ^ 64 + (&__libc_stack_top - 128) % 2 ^ 64) % 2 ^ 64 =
+    (&cur_line + (&__libc_stack_top - 8 - &cur_line + 8 - 128 - m) % 2 ^ 64) % 2 ^ 64
   omega
 
 omit G in
@@ -102,42 +114,46 @@ theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
       slots (S - 112 - BitVec.ofNat 64 (8 * mtW)) mtW ∗ slots (S - 112) 14 := by
   subst hS
   have hm := mtW_le
-  have hz : zLen = 0x4012f00 := rfl
+  have hz : zLen = &__libc_stack_top - 8 - &cur_line := rfl
   iintro H
   ihave H := carve0 $$ H
   ihave ⟨Hl, H⟩ := zcarve 0 0 4 4 &cur_line#64 (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hfn, H⟩ := zcarve _ 0x8 8 0x10 &cur_filename#64 (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hgk, H⟩ := zcarve _ 0x10 8 0x18 gcCapA (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hgn', H⟩ := zcarve _ 0x18 8 0x20 gcNA (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hgs, H⟩ := zcarve _ 0x20 8 0x28 gcStkA (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hgcc, H⟩ := zcarve _ 0x28 8 0x30 gcCountA (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hgf, H⟩ := zcarve _ 0x30 8 0x38 gcFnsA (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hgo, H⟩ := zcarve _ 0x38 8 0x40 gcObjsA (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hcd, H⟩ := zcarve _ 0x40 4 0x44 cdA (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hve, H⟩ := zcarve _ 0x48 8 0x50 &vm_stack_end#64 (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hvs, H⟩ := zcarve _ 0x50 8 0x58 &vm_stack#64 (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hgc, H⟩ := zcarve _ 0x58 4 0x5c gCount (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hnj, H⟩ := zcarve _ 0x5c 4 0x60 njA (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hen, H⟩ := zcarve _ 0x60 8 0x68 endAddr (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hcu, H⟩ := zcarve _ 0x68 8 0x70 curAddr (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Her, H⟩ := zcarve _ 0x70 4 0x74 errnoAddr (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hgn, H⟩ := zcarve _ 0x78 0x8000 0x8078 gNames (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hgv, H⟩ := zcarve _ 0x8078 0x8000 0x10078 gVals (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hja, H⟩ := zcarve _ 0x10078 8000 0x11fb8 joinA (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨He1, H⟩ := zcarve _ 0x11fb8 512 0x121b8 eBn (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨He2, H⟩ := zcarve _ 0x121b8 4 0x121bc (eBn + 512) (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hed, H⟩ := zcarve _ 0x121c0 780 0x124cc eDig (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hbi, H⟩ := zcarve _ 0x124d0 760 0x127c8 binsAddr (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hsd, H⟩ := zcarve _ 0x127c8 801 0x12ae9 sdDig (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hn1, H⟩ := zcarve _ 0x12af0 512 0x12cf0 sdNum (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hn2, H⟩ := zcarve _ 0x12cf0 4 0x12cf4 (sdNum + 512) (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hd1, H⟩ := zcarve _ 0x12cf8 512 0x12ef8 sdDen (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hd2, H⟩ := zcarve _ 0x12ef8 4 0x12efc (sdDen + 512) (by decide) (by omega) rfl (by omega) $$ H
-  ihave ⟨Hst, -⟩ := zcarve _ (0x4012f08 - 128 - 8 * mtW) (8 * mtW + 8 * 14) 0x4012ef8
+  ihave ⟨Hfn, H⟩ := zsym _ 8 &cur_filename#64 (by decide) (by decide) $$ H
+  ihave ⟨Hgk, H⟩ := zsym _ 8 gcCapA (by decide) (by decide) $$ H
+  ihave ⟨Hgn', H⟩ := zsym _ 8 gcNA (by decide) (by decide) $$ H
+  ihave ⟨Hgs, H⟩ := zsym _ 8 gcStkA (by decide) (by decide) $$ H
+  ihave ⟨Hgcc, H⟩ := zsym _ 8 gcCountA (by decide) (by decide) $$ H
+  ihave ⟨Hgf, H⟩ := zsym _ 8 gcFnsA (by decide) (by decide) $$ H
+  ihave ⟨Hgo, H⟩ := zsym _ 8 gcObjsA (by decide) (by decide) $$ H
+  ihave ⟨Hcd, H⟩ := zsym _ 4 cdA (by decide) (by decide) $$ H
+  ihave ⟨Hve, H⟩ := zsym _ 8 &vm_stack_end#64 (by decide) (by decide) $$ H
+  ihave ⟨Hvs, H⟩ := zsym _ 8 &vm_stack#64 (by decide) (by decide) $$ H
+  ihave ⟨Hgc, H⟩ := zsym _ 4 gCount (by decide) (by decide) $$ H
+  ihave ⟨Hnj, H⟩ := zsym _ 4 njA (by decide) (by decide) $$ H
+  ihave ⟨Hen, H⟩ := zsym _ 8 endAddr (by decide) (by decide) $$ H
+  ihave ⟨Hcu, H⟩ := zsym _ 8 curAddr (by decide) (by decide) $$ H
+  ihave ⟨Her, H⟩ := zsym _ 4 errnoAddr (by decide) (by decide) $$ H
+  ihave ⟨Hgn, H⟩ := zsym _ 0x8000 gNames (by decide) (by decide) $$ H
+  ihave ⟨Hgv, H⟩ := zsym _ 0x8000 gVals (by decide) (by decide) $$ H
+  ihave ⟨Hja, H⟩ := zsym _ 8000 joinA (by decide) (by decide) $$ H
+  ihave ⟨He1, H⟩ := zsym _ 512 eBn (by decide) (by decide) $$ H
+  ihave ⟨He2, H⟩ := zsym _ 4 (eBn + 512) (by decide) (by decide) $$ H
+  ihave ⟨Hed, H⟩ := zsym _ 780 eDig (by decide) (by decide) $$ H
+  ihave ⟨Hbi, H⟩ := zsym _ 760 binsAddr (by decide) (by decide) $$ H
+  ihave ⟨Hsd, H⟩ := zsym _ 801 sdDig (by decide) (by decide) $$ H
+  ihave ⟨Hn1, H⟩ := zsym _ 512 sdNum (by decide) (by decide) $$ H
+  ihave ⟨Hn2, H⟩ := zsym _ 4 (sdNum + 512) (by decide) (by decide) $$ H
+  ihave ⟨Hd1, H⟩ := zsym _ 512 sdDen (by decide) (by decide) $$ H
+  ihave ⟨Hd2, H⟩ := zsym _ 4 (sdDen + 512) (by decide) (by decide) $$ H
+  have hd : (sdDen + 512).toNat - zBase.toNat + 4 + 8 * 0x7d0000 + 128 ≤ zLen + 8 := by decide +kernel
+  have hd' : (sdDen + 512).toNat ≥ zBase.toNat := by decide +kernel
+  ihave ⟨Hst, -⟩ := zcarve _ (zLen + 8 - 128 - 8 * mtW) (8 * mtW + 8 * 14) (zLen - 8)
     (stackTop - 16 - 112 - BitVec.ofNat 64 (8 * mtW))
-    (stk_addr _ (by omega)).symm (by omega) (by omega) (by omega) $$ H
-  ihave ⟨Hs1, Hs2⟩ := (zeros_split (8 * mtW + 8 * 14) (8 * mtW) (b := stackTop - 16 - 112) (by omega)
-    (stk_addr2 _ (by omega))).1 $$ Hst
+    (stk_addr _ (by clear hd hd'; omega)).symm
+    (by revert hd hd'; generalize (sdDen + 512).toNat = A; generalize zBase.toNat = B; intro hd hd'; omega)
+    (by clear hd hd'; omega) (by clear hd hd'; omega) $$ H
+  ihave ⟨Hs1, Hs2⟩ := (zeros_split (8 * mtW + 8 * 14) (8 * mtW) (b := stackTop - 16 - 112) (by clear hd hd'; omega)
+    (stk_addr2 _ (by clear hd hd'; omega))).1 $$ Hst
   rw [show 8 * mtW + 8 * 14 - 8 * mtW = 8 * 14 by omega]
   isplitl [Hl Hfn]
   · unfold cpVars; isplitl [Hfn]; · iexists 0; iapply zeros_ptsN 8 $$ Hfn
@@ -150,7 +166,7 @@ theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
   isplitl [Hgc Hgn Hgv]
   · unfold globalsInv globalsAt
     iexists [], List.replicate 4096 0, List.replicate 4096 0
-    isplitl []; · ipureintro; simp only [List.length_nil, List.length_replicate, Nat.zero_add, and_self]
+    isplitl []; · ipureintro; simp only [List.length_nil, List.length_replicate, Nat.zero_add, _root_.and_self]
     isplitl [Hgc]; · iapply zeros_ptsN 4 $$ Hgc
     rw [List.nil_append, wordsBytes_zero]
     isplitl [Hgn]; · iexact Hgn
@@ -273,7 +289,7 @@ theorem getD_app_zeros (l : List Byte) (n i : Nat) : (l ++ List.replicate n 0).g
 
 omit G in
 theorem store_skip {μ : Mem} {x : Addr} {n : Nat} {w : BitVec (8 * n)}
-    (h : x.toNat < &bss+0x4012e88 ∨ &__libc_stack_top ≤ x.toNat) (hn : n = 8) :
+    (h : x.toNat < &__libc_stack_top - 8 ∨ &__libc_stack_top ≤ x.toNat) (hn : n = 8) :
     μ.store (stackTop - 8) n w x = μ x := by
   subst hn
   have : ¬ (x - (stackTop - 8)).toNat < 8 := by simp only [stackTop]; bv_omega
@@ -302,7 +318,7 @@ theorem boot_ok {μ₀ : Mem} {sp lo hi : Addr} {argv : List (List Byte)} {w : B
     have hx : (dBase + BitVec.ofNat 64 i).toNat = &op_names + i :=
       toNat_add_ofNat (by show &op_names + i < 2 ^ 64; omega)
     have e : μ₀ (dBase + BitVec.ofNat 64 i) = some ⟨rwPerm, dataBytes.getD i 0⟩ :=
-      hd i (by show i < 0x401e1f0; omega)
+      hd i (by rw [dataMemsz_eq]; omega)
     rw [store_skip (by omega) rfl, e, dataInit_eq, getD_app_zeros]
     exact ⟨rfl, user _ e (by omega)⟩
   · obtain ⟨i, hi, rfl, rfl⟩ := mem_cellsOf hm
@@ -433,7 +449,7 @@ theorem juicy_safe (hCP : ∀ [JuicyGS] [HeapGS], ⊢ CP) : JuicySafeOn NoDbg :=
   imod bytesQ_persist _ _ _ $$ Hs with #Hs
   rw [dataInit_eq]
   ihave ⟨Hd, Hz⟩ := (bytesQ_append _ _ _).1 $$ Hd
-  rw [dataBytes_length, show dBase + BitVec.ofNat 64 45800 = zBase from rfl]
+  rw [dataBytes_length, show dBase + BitVec.ofNat 64 dataBytesLen = zBase from rfl]
   ihave ⟨%args, %hm, #HA⟩ := argv_from hf argv.length 0 (by omega) $$ Hs
   imod (ghost_map_alloc (GF := JuicyS) (H := MemF) (∅ : MemF Kind)) with ⟨%γ, Hh, -⟩
   letI HG : HeapGS := ⟨γ⟩

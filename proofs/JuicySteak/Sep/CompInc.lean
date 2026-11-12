@@ -277,7 +277,7 @@ theorem inc_C {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1632) 196 -∗ incFr x w0 w2 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       incK x f fa s (lvStore (e.emitOpEffect (32 - b) 1 1) kd i) Φ -∗
-      WP (AExpr.run ⟨&increment+0x48#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&increment+0x50#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5, S6, S7⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -295,7 +295,7 @@ theorem inc_C {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   · rw [hu10]; iexact Hfs
   iintro %hp1 %x1 %hc1 Hs HW HV Hfs HE
   have R1 := incR_clob Ru hc1
-  rw [show u 1 &&& 18446744073709551614#64 = &increment+0x54#64 by rw [← hu]; sl_simp,
+  rw [show u 1 &&& 18446744073709551614#64 = &increment+0x5c#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1584 by rw [Ru.2.1]; bv_omega, hu10, (cp_inc hb).1, (cp_inc hb).2.1]
   ihave Hs := slots_join (a := x 2 - 1632) (b := x 2 - 1584) 6 190 196 (by bv_omega) rfl $$ H6 Hs
   sl_step Hc
@@ -351,7 +351,7 @@ theorem inc_D {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
       (⌜(lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).len ≤ 65535 ∧
         (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).maxSp ≤ 30000⌝ -∗
         incK x f fa s (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).emitPop Φ) -∗
-      WP (AExpr.run ⟨&increment+0x78#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&increment+0x80#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5, S6, S7⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -373,7 +373,7 @@ theorem inc_D {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   · rw [u10]; iexact Hfs
   iintro %hp1 %x1 %hc1 Hs HW HV Hfs HE
   have R1 := incR_clob Ru hc1
-  rw [show u 1 &&& 18446744073709551614#64 = &increment+0x8c#64 by rw [← hu]; sl_simp,
+  rw [show u 1 &&& 18446744073709551614#64 = &increment+0x94#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1584 by rw [Ru.2.1]; bv_omega, u10]
   ihave Hs := slots_join (a := x 2 - 1632) (b := x 2 - 1584) 6 190 196 (by bv_omega) rfl $$ H6 Hs
   sl_step Hc
@@ -393,7 +393,7 @@ theorem inc_D {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   · rw [y10]; iexact Hfs
   iintro %hp2 %x2 %hc2 Hs HW HV Hfs HE
   have R2 := incR_clob Ry hc2
-  rw [show y 1 &&& 18446744073709551614#64 = &increment+0xa0#64 by rw [← hy]; sl_simp,
+  rw [show y 1 &&& 18446744073709551614#64 = &increment+0xa8#64 by rw [← hy]; sl_simp,
     show y 2 - 1520 = x 2 - 1584 by rw [Ry.2.1]; bv_omega, y10]
   ihave Hs := slots_join (a := x 2 - 1632) (b := x 2 - 1584) 6 190 196 (by bv_omega) rfl $$ H6 Hs
   sl_step Hc
@@ -410,7 +410,7 @@ theorem inc_D {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   · rw [z10]; iexact Hfs
   iintro %hp3 %x3 %hc3 Hs HW HV Hfs HE
   have R3 := incR_clob Rz hc3
-  rw [show z 1 &&& 18446744073709551614#64 = &increment+0xac#64 by rw [← hz]; sl_simp,
+  rw [show z 1 &&& 18446744073709551614#64 = &increment+0xb4#64 by rw [← hz]; sl_simp,
     show z 2 - 1520 = x 2 - 1584 by rw [Rz.2.1]; bv_omega, z10, (cp_inc hb).1, (cp_inc hb).2.1]
   ihave Hs := slots_join (a := x 2 - 1632) (b := x 2 - 1584) 6 190 196 (by bv_omega) rfl $$ H6 Hs
   sl_step Hc with S1
@@ -427,7 +427,7 @@ theorem inc_D {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   · rw [v410]; iexact Hfs
   iintro %x4 %hc4 Hs HW HV Hfs HE
   have R4 := incR_clob Rv4 hc4
-  rw [show v4 1 &&& 18446744073709551614#64 = &increment+0xb8#64 by rw [← hv4]; sl_simp,
+  rw [show v4 1 &&& 18446744073709551614#64 = &increment+0xc0#64 by rw [← hv4]; sl_simp,
     show v4 2 - 1568 = x 2 - 1632 by rw [Rv4.2.1]; bv_omega, v410]
   sl_step Hc
   sl_step Hc with S6
@@ -468,7 +468,7 @@ theorem inc_tail {b : Nat} (hb : b ≤ 1) : BitVec.ofNat 64 b + 31#64 = BitVec.o
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `increment` from `40001694`: `++`/`--` on an element. -/
+/-- `increment` from `40001818`: `++`/`--` on an element. -/
 theorem inc_B {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
     {fn : List Byte} {s : Addr} {e : Em} {i b : Nat} {pre : Bool}
     {w0 w2 : BitVec (8 * 8)}
@@ -482,7 +482,7 @@ theorem inc_B {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
       incK x f fa s (if pre then lvStore ((lvLoad (e.emitOpEffect 3 2 4) 3#32 i).emitOpEffect (32 - b) 1 1) 3#32 i
         else (lvStore ((lvLoad (e.emitOpEffect 3 2 4) 3#32 i).emitOpEffect (32 - b) 1 1) 3#32 i).emitOpEffect
           (31 + b) 1 1) Φ -∗
-      WP (AExpr.run ⟨&increment+0xd8#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&increment+0xe0#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5, S6, S7⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -504,7 +504,7 @@ theorem inc_B {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   · rw [u10]; iexact Hfs
   iintro %hp1 %x1 %hc1 Hs HW HV Hfs HE
   have R1 := incR_clob Ru hc1
-  rw [show u 1 &&& 18446744073709551614#64 = &increment+0xe8#64 by rw [← hu]; sl_simp,
+  rw [show u 1 &&& 18446744073709551614#64 = &increment+0xf0#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1584 by rw [Ru.2.1]; bv_omega, u10]
   ihave Hs := slots_join (a := x 2 - 1632) (b := x 2 - 1584) 6 190 196 (by bv_omega) rfl $$ H6 Hs
   sl_step Hc with S1
@@ -521,7 +521,7 @@ theorem inc_B {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   · rw [v210]; iexact Hfs
   iintro %x2 %hc2 Hs HW HV Hfs HE
   have R2 := incR_clob Rv2 hc2
-  rw [show v2 1 &&& 18446744073709551614#64 = &increment+0xf4#64 by rw [← hv2]; sl_simp,
+  rw [show v2 1 &&& 18446744073709551614#64 = &increment+0xfc#64 by rw [← hv2]; sl_simp,
     show v2 2 - 1568 = x 2 - 1632 by rw [Rv2.2.1]; bv_omega, v210]
   sl_step Hc
   sl_step Hc
@@ -537,7 +537,7 @@ theorem inc_B {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   · rw [z10]; iexact Hfs
   iintro %hp3 %x3 %hc3 Hs HW HV Hfs HE
   have R3 := incR_clob Rz hc3
-  rw [show z 1 &&& 18446744073709551614#64 = &increment+0x100#64 by rw [← hz]; sl_simp,
+  rw [show z 1 &&& 18446744073709551614#64 = &increment+0x108#64 by rw [← hz]; sl_simp,
     show z 2 - 1520 = x 2 - 1584 by rw [Rz.2.1]; bv_omega, z10, (cp_inc hb).1, (cp_inc hb).2.1]
   ihave Hs := slots_join (a := x 2 - 1632) (b := x 2 - 1584) 6 190 196 (by bv_omega) rfl $$ H6 Hs
   sl_step Hc with S1
@@ -555,7 +555,7 @@ theorem inc_B {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   · rw [v410]; iexact Hfs
   iintro %x4 %hc4 Hs HW HV Hfs HE
   have R4 := incR_clob Rv4 hc4
-  rw [show v4 1 &&& 18446744073709551614#64 = &increment+0x10c#64 by rw [← hv4]; sl_simp,
+  rw [show v4 1 &&& 18446744073709551614#64 = &increment+0x114#64 by rw [← hv4]; sl_simp,
     show v4 2 - 1568 = x 2 - 1632 by rw [Rv4.2.1]; bv_omega, v410]
   have S3e : ∀ e : Em, lvStore e 3#32 i = e.emitOpEffect 40 3 1 := fun e => by simp [lvStore]; rfl
   sl_step Hc
@@ -673,7 +673,7 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     sl_step Hc
     sl_regs y hy
     ihave ⟨H16, Hs⟩ := (slots_split (a := x 2 - 1632) (b := x 2 - 1504) 16 180 (by bv_omega)).1 $$ Hs
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 292 (cMsg "invalid increment operand")
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 420 (cMsg "invalid increment operand")
       (by rw [← hy]; sl_simp; try exact hx0) (by rw [← hy]; sl_simp; exact hgp)
       (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp)
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
@@ -706,6 +706,12 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5 S6 S7] HW Hfs HE K
     simp only [incFr]; iframe
   have k3 : kd ≠ 3#32 := by rw [← hk]; bv_decide
+  sl_step Hc
+  sl_step Hc
+  sl_cases hb4
+  · exfalso
+    have k4 : kd = 4#32 := by rw [← hk]; bv_decide
+    rcases hk4 with h | h | h | h <;> (rw [h] at k4; exact absurd k4 (by decide))
   sl_regs u hu
   have R : IncR x b u := by
     rw [← hu]
@@ -728,7 +734,7 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   · rw [v10]; iexact Hfs
   iintro %x1 %hc1 Hs HW HV Hfs HE
   have R1 := incR_clob Rv hc1
-  rw [show v 1 &&& 18446744073709551614#64 = &increment+0x44#64 by rw [← hv]; sl_simp,
+  rw [show v 1 &&& 18446744073709551614#64 = &increment+0x4c#64 by rw [← hv]; sl_simp,
     show v 2 - 1568 = x 2 - 1632 by rw [Rv.2.1]; bv_omega, v10]
   have k12 : kd = 1#32 ∨ kd = 2#32 := by
     rcases hk4 with h | h | h | h

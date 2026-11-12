@@ -62,7 +62,7 @@ theorem mkInt_tag0 (n : BitVec 32) :
 def pushMsg : List Byte := sb "TypeError: push: not an array"
 
 omit G HG in
-theorem push_img : (postText.drop 3284).take (pushMsg.length + 1) = pushMsg ++ [0] := by
+theorem push_img : (postText.drop 3500).take (pushMsg.length + 1) = pushMsg ++ [0] := by
   decide +kernel
 
 /-- `nat_push`'s stack: its 2-word frame above `rt_set_elem`'s. -/
@@ -90,7 +90,7 @@ theorem push_err {y g : Nat → BitVec 64} (hyA : Clobbers x y (1 :: 2 :: 8 :: c
     (by unfold pushW seW tnW tsW at hsl ⊢; bv_omega)).1 $$ Hl
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
   ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
-  ihave HM := roImg_str (pm := pm) 3284 _ push_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 3500 _ push_img (by decide) $$ HI
   iterate 3 sl_step Hc
   sl_regs v hv
   iapply js_error_lit (x := v) (fs := pushMsg) (by subst hv; sl_simp; try exact hy0)
@@ -481,7 +481,7 @@ theorem nat_sqrt_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
 def arrLenMsg : List Byte := sb "RangeError: Invalid array length"
 
 omit G HG in
-theorem arrLen_img : (postText.drop 3004).take (arrLenMsg.length + 1) = arrLenMsg ++ [0] := by
+theorem arrLen_img : (postText.drop 3220).take (arrLenMsg.length + 1) = arrLenMsg ++ [0] := by
   decide +kernel
 
 section na
@@ -506,7 +506,7 @@ theorem na_err {y g : Nat → BitVec 64} (hyA : Clobbers x y (1 :: 2 :: callerSa
     (by unfold flW tnW tsW at hsl ⊢; bv_omega)).1 $$ Hl
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
   ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
-  ihave HM := roImg_str (pm := pm) 3004 _ arrLen_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 3220 _ arrLen_img (by decide) $$ HI
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -609,7 +609,7 @@ theorem na_le {y : BitVec 64} (h : ¬100000000#64 < y) : y.toNat ≤ 100000000 :
 set_option hygiene false in
 /-- `nat_array+0x18`: after `to_number`: the length checks, then `array_new`. -/
 local macro "na_chk" : tactic => `(tactic| (
-  have hx13 : x1 3 + 18446744073709549648#64 = 1073865400#64 := by
+  have hx13 : x1 3 + 18446744073709549648#64 = 1073869520#64 := by
     rw [(hx1A 3 (by decide)).trans hgp]; decide
   iterate 5 sl_step Hc
   sl_cases c1
@@ -791,9 +791,9 @@ theorem nat_clock_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
   have hx'A : Clobbers x x' (1 :: 2 :: callerSaved) := hyA.trans (hc.mono
     (by unfold callerSaved; decide : ∀ j ∈ [10, 12, 13, 14, 15, 17], j ∈ 1 :: 2 :: callerSaved))
   have hx'2 : x' 2 = x 2 - 32 := by rw [hc 2 (by decide), hy2]
-  have hx'3 : x' 3 + 18446744073709549584#64 = 1073865336#64 := by
+  have hx'3 : x' 3 + 18446744073709549584#64 = 1073869456#64 := by
     rw [(hx'A 3 (by decide)).trans hgp]; decide
-  have hx'3' : x' 3 + 18446744073709549592#64 = 1073865344#64 := by
+  have hx'3' : x' 3 + 18446744073709549592#64 = 1073869464#64 := by
     rw [(hx'A 3 (by decide)).trans hgp]; decide
   ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
   · iapply rtWorld_open.2; iexists os; iframe

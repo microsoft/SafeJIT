@@ -170,11 +170,9 @@ String *to_string(Value v) {
     case OBJ_FUNCTION:
       snprintf(buf, sizeof buf, "function %s() { [bytecode] }", ((Function *)o)->name);
       break;
-    case OBJ_NATIVE:
-      snprintf(buf, sizeof buf, "function %s() { [native code] }", ((Native *)o)->name);
-      break;
-    case OBJ_OBJECT:
-      strcpy(buf, "[object Object]");
+    default: /* OBJ_NATIVE or OBJ_OBJECT (four cases keep this a compare chain) */
+      snprintf(buf, sizeof buf, o->type == OBJ_OBJECT ? "[object Object]" : "function %s() { [native code] }",
+               ((Native *)o)->name);
       break;
     }
   }
@@ -196,8 +194,7 @@ const char *type_name(Value v) {
   switch (as_obj(v)->type) {
   case OBJ_STRING: return "string";
   case OBJ_ARRAY: return "array";
-  case OBJ_OBJECT: return "object";
-  default: return "function";
+  default: return as_obj(v)->type == OBJ_OBJECT ? "object" : "function";
   }
 }
 
@@ -415,8 +412,8 @@ Value rt_new_array(Value *elems, int n) {
 /* ---------------------------------------------------------------------- */
 /* Objects and shapes                                                      */
 /* ---------------------------------------------------------------------- */
-const char *vm_prop_names[MAX_PROPS] = {[PROP_LENGTH] = "length"};
-static int nprops = 1;
+const char *vm_prop_names[MAX_PROPS]; /* vm_init interns "length" first (PROP_LENGTH) */
+static int nprops;
 
 int prop_index(const char *name) {
   for (int i = 0; i < nprops; i++)
@@ -464,9 +461,12 @@ static Value object_get(Object *o, uint32_t name) {
   return i < 0 ? V_UNDEF : o->slots[i];
 }
 
+/* The inline-cache fast paths are here rather than in the interpreter, so
+ * they are verified once (the JIT emits its own). */
 Value rt_get_prop(Value v, IC *ic) {
   if (is_object(v)) {
     Object *o = (Object *)as_obj(v);
+    if (o->shape == ic->shape && !ic->next) return o->slots[ic->slot];
     int i = shape_slot(o->shape, ic->name);
     if (i < 0) return V_UNDEF;
     ic->shape = o->shape;
@@ -489,6 +489,11 @@ Value rt_set_prop(Value v, IC *ic, Value x) {
   }
   Object *o = (Object *)as_obj(v);
   Shape *s = o->shape;
+  if (s == ic->shape) {
+    o->slots[ic->slot] = x;
+    if (ic->next) o->shape = ic->next;
+    return x;
+  }
   int i = shape_slot(s, ic->name);
   if (i >= 0) {
     o->slots[i] = x;

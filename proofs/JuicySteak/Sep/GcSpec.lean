@@ -67,7 +67,7 @@ theorem gc_tail {M : MemF Kind} {L FS S T : List Addr} {x y f : Nat → BitVec 6
       ptsN gcObjsA (.own 1) rwPerm 8 (gcHead L) -∗
       (∃ c, ptsN gcFnsA (.own 1) rwPerm 8 c ∗ fnReg c FS) -∗ word8 gcCountA -∗ word8 gcLimitA -∗
       gcFrame x -∗ vstk B R -∗ globalsAt ns rest vals -∗ rtRest -∗ gcK x f R B Φ -∗
-      WP (AExpr.run ⟨0x40004658#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨0x40004b2c#64, y, f⟩) {{ Φ }} := by
   iintro #HC #HΦ Hsl HA Hauth Hm Hstk Hg Hfn Hcnt Hlim Hfr Hv Hgl Hrt K
   ihave #Hc := rtCtx_text $$ HC
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
@@ -88,9 +88,10 @@ theorem gc_tail {M : MemF Kind} {L FS S T : List Addr} {x y f : Nat → BitVec 6
     have e3 : y2 3 = gpAddr := by rw [hc2 3 (by decide), ← hy1]; sl_simp <;> exact hy3
     unfold gcFrame
     icases Hfr with ⟨H0, H5, H20, H19, H18, H9, H8, H1⟩
-    iapply gc_sweep hok y2 e0 e3 (by rw [e2]; bv_omega) $$ HC HA Hstk Hg [H5] Hm
+    iapply gc_sweep hok y2 e0 e3 (by rw [e2]; bv_omega) $$ HC HA Hstk Hg [H5] [H0] Hm
     · rw [show y2 2 + 8#64 = x 2 - 56 by rw [e2]; bv_omega]; iexact H5
-    iintro %y3 %hc3 HA H5 Hcap Hn Hsk Hsw
+    · rw [e2]; iexact H0
+    iintro %y3 %hc3 HA H5 H0 Hcap Hn Hsk Hsw
     have f2 : y3 2 = x 2 - 64 := by rw [hc3 2 (by decide), e2]
     have f3 : y3 3 = gpAddr := by rw [hc3 3 (by decide), e3]
     have f0 : y3 0 = 0 := by rw [hc3 0 (by decide), e0]
@@ -147,7 +148,8 @@ theorem gc_tail {M : MemF Kind} {L FS S T : List Addr} {x y f : Nat → BitVec 6
       (b3 := y3 2 + 24#64) (b4 := y3 2 + 32#64) (b5 := y3 2 + 40#64) (b6 := y3 2 + 48#64)
       (b7 := y3 2 + 56#64) (by bv_omega) (by rw [f2]; bv_omega) (by rw [f2]; bv_omega)
       (by rw [f2]; bv_omega) (by rw [f2]; bv_omega) (by rw [f2]; bv_omega) (by rw [f2]; bv_omega)
-      $$ H0 [H5] H20 H19 H18 H9 H8 H1
+      $$ [H0] [H5] H20 H19 H18 H9 H8 H1
+    · rw [e2]; iexact H0
     · rw [show y2 2 + 8#64 = x 2 - 56 by rw [e2]; bv_omega]; iexact H5
     ihave Hsl := slots_cat (a := x 2 - 256) (b := x 2 - 64) 24 8 (by bv_omega) $$
       [Hsl] Hfr
@@ -157,7 +159,7 @@ theorem gc_tail {M : MemF Kind} {L FS S T : List Addr} {x y f : Nat → BitVec 6
     iapply K $$ %HG' %z %hcz T' Hv Hsl [Hos HSt He HA HH Hrt] [Hgc Hgn Hgv]
     · unfold rtWorld; iexists os; iframe
     · unfold globalsInv globalsAt; iexists ns, rest, vals; iframe; iframe Hns Hvs; ipureintro; exact hgl
-  · ipureintro; refine ⟨fun _ _ => rfl, fun _ h => h, ?_, hT⟩
+  · ipureintro; refine ⟨fun _ _ => rfl, fun _ h => h, ?_, hT, nofun, nofun⟩
     rw [← hy1]; sl_simp
   · iapply slots_mv (by rw [← hy1]; sl_simp; rw [hy2]; bv_omega) $$ Hsl
   · unfold mstkD; iexists cap, rst; iframe
@@ -174,7 +176,7 @@ abbrev rtsK (M : MemF Kind) (L S FS : List Addr) (R vals : List (BitVec 64)) (B 
   iprop(∀ y' S' T', ⌜Clobbers y y' (1 :: 8 :: 9 :: callerSaved) ∧ (∀ p ∈ S, p ∈ S') ∧
       rootsOk M S' FS R vals⌝ -∗
     vstk B R -∗ vstk gVals vals -∗ slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S' T' none -∗
-    ptsN gcFnsA (.own 1) rwPerm 8 c -∗ WP (AExpr.run ⟨0x40004658#64, y', f⟩) {{ Φ }})
+    ptsN gcFnsA (.own 1) rwPerm 8 c -∗ WP (AExpr.run ⟨0x40004b2c#64, y', f⟩) {{ Φ }})
 
 set_option maxHeartbeats 8000000 in
 /-- Marking the globals and the functions' constants, from `400045f0`. -/
@@ -184,7 +186,7 @@ theorem gc_roots_g {M : MemF Kind} {L FS S T : List Addr} {y f : Nat → BitVec 
     (hR : ∀ v ∈ R, MarkedV M S v) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnReg c FS -∗ vstk B R -∗ vstk gVals vals -∗
       slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S T none -∗ ptsN gcFnsA (.own 1) rwPerm 8 c -∗
-      rtsK M L S FS R vals B c y f Φ -∗ WP (AExpr.run ⟨0x400045f0#64, y, f⟩) {{ Φ }} := by
+      rtsK M L S FS R vals B c y f Φ -∗ WP (AExpr.run ⟨0x40004ac4#64, y, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hr Hv Hg Hsl HA HM Hfa K
   ihave #Hc := rtCtx_text $$ HC
   sl_step Hc
@@ -250,7 +252,7 @@ theorem gc_roots {M : MemF Kind} {L FS S T : List Addr} {y f : Nat → BitVec 64
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ptsN &vm_stack#64 .discard rwPerm 8 B -∗ □ fnReg c FS -∗
       vstk B R -∗ vstk gVals vals -∗
       slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S T none -∗ ptsN gcFnsA (.own 1) rwPerm 8 c -∗
-      rtsK M L S FS R vals B c y f Φ -∗ WP (AExpr.run ⟨0x400045d8#64, y, f⟩) {{ Φ }} := by
+      rtsK M L S FS R vals B c y f Φ -∗ WP (AExpr.run ⟨0x40004aac#64, y, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hst #Hr Hv Hg Hsl HA HM Hfa K
   ihave #Hc := rtCtx_text $$ HC
   sl_step Hc with Hst
@@ -395,7 +397,7 @@ theorem gc_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {E : Ad
     (by rw [w2]; bv_omega) hpm $$ Hc Hrt HΦ [Hs18] Hos HSt He HA
   · iapply slots_mv (by rw [w2]; bv_omega) $$ Hs18
   iintro %x1 %hc1 Hmb HA Hs18 Hos HSt He
-  rw [show w 1 &&& 18446744073709551614#64 = 0x400045c8#64 by rw [← hw]; sl_simp <;> rfl, hxs]
+  rw [show w 1 &&& 18446744073709551614#64 = 0x40004a9c#64 by rw [← hw]; sl_simp <;> rfl, hxs]
   have yx : ∀ j, j ≠ 2 → y j = x j := by intro j hj; rw [← hy]; simp [updX, hj]
   have a0 : x1 0 = 0 := by rw [hc1 0 (by decide), w0]
   have a2 : x1 2 = x 2 - 64 := by rw [hc1 2 (by decide), w2]
@@ -441,7 +443,7 @@ theorem gc_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {E : Ad
   iapply gc_mark_spec hok u0 u3 (by rw [u2]; bv_omega) $$ HC HΦ [] Hs24 HA HM
   · rw [u10]; iexact Hv
   iintro %z %S1 %T1 %⟨hcz, -, hmk⟩ Hs24 HA HM
-  rw [show u 1 &&& 18446744073709551614#64 = 0x400045d8#64 by rw [← hu]; sl_simp <;> rfl]
+  rw [show u 1 &&& 18446744073709551614#64 = 0x40004aac#64 by rw [← hu]; sl_simp <;> rfl]
   have z0 : z 0 = 0 := by rw [hcz 0 (by decide), u0]
   have z2 : z 2 = x 2 - 64 := by rw [hcz 2 (by decide), u2]
   have z3 : z 3 = gpAddr := by rw [hcz 3 (by decide), u3]

@@ -159,7 +159,7 @@ theorem lex_pce {y g : Nat → BitVec 64} (hy : LxQ x y) :
   ihave #HI := rtCtx_ro $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #Hc := rtCtx_code $$ HR
-  ihave #HM := roImg_str (pm := pm) 60 _ uc_img (by omega) $$ HI
+  ihave #HM := roImg_str (pm := pm) 60 _ uc_img (by unfold postTextLen; omega) $$ HI
   sl_step Hc
   sl_step Hc
   sl_step Hc

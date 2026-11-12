@@ -18,7 +18,7 @@ theorem op_cases {op : Nat} (h : op < 42) : op = Op.CONST ∨ op = Op.POP ∨ op
     Op.GET_LENGTH]
   omega
 
-theorem jcJT_ar : ∀ op < 42, 8 ≤ op → op ≤ 32 → (jcJT op).setWidth 64 = &jit_compile+0x1268#64 := by decide
+theorem jcJT_ar : ∀ op < 42, 8 ≤ op → op ≤ 32 → (jcJT op).setWidth 64 = &jit_compile+0x1154#64 := by decide
 
 section
 variable [G : JuicyGS]
@@ -35,7 +35,7 @@ theorem jc_un792 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
       jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op ((k + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1268#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1154#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ #Hfn HW K
   sl_step Hc
   sl_step Hc
@@ -86,7 +86,7 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · -- CONST
     have hef : fi.fc.effect pc = (0, 1) := by simp [FnCode.effect, hop, Op.CONST]
     simp only [hef] at hdm'
-    rw [show (jcJT Op.CONST).setWidth 64 = &jit_compile+0x1200#64 by decide]
+    rw [show (jcJT Op.CONST).setWidth 64 = &jit_compile+0x10ec#64 by decide]
     ispecialize K $$ H24
     iapply jc_const h hfc hcs (by simp [opSize, opArgBytes, Op.CONST] at hsz; omega) (by rw [hcn]; exact hcst rfl)
       (by omega) (by omega) (by omega) hS hpm hfp $$ Hc HR HΦ Hfn HW K
@@ -98,20 +98,20 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     have hef : fi.fc.effect pc = (1, 2) := by simp [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH]
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
-    rw [show (jcJT Op.DUP).setWidth 64 = &jit_compile+0x119c#64 by decide]
+    rw [show (jcJT Op.DUP).setWidth 64 = &jit_compile+0x108c#64 by decide]
     ispecialize K $$ H24
     iapply jc_dup h hfc (by omega) (by omega) (by omega) hS hpm hfp $$ Hc HR HΦ Hfn HW K
   · -- DUP2
     have hef : fi.fc.effect pc = (2, 4) := by simp [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH]
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 2 := ⟨d - 2, by omega⟩
-    rw [show (jcJT Op.DUP2).setWidth 64 = &jit_compile+0x112c#64 by decide]
+    rw [show (jcJT Op.DUP2).setWidth 64 = &jit_compile+0x101c#64 by decide]
     ispecialize K $$ H24
     iapply jc_dup2 h hfc (by omega) (by omega) (by omega) hS hpm hfp $$ Hc HR HΦ Hfn HW K
   · -- GET_LOCAL
     have hef : fi.fc.effect pc = (0, 1) := by simp [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH]
     simp only [hef] at hpop hdm'
-    rw [show (jcJT Op.GET_LOCAL).setWidth 64 = &jit_compile+0x10b4#64 by decide]
+    rw [show (jcJT Op.GET_LOCAL).setWidth 64 = &jit_compile+0xfa4#64 by decide]
     ispecialize K $$ H24
     have hu := hloc (Or.inl rfl)
     iapply jc_getl h hfc (by simp [opSize, opArgBytes, Op.GET_LOCAL] at hsz; omega) (by omega) (by rw [hlt]; omega) (by omega) (by omega)
@@ -120,7 +120,7 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     have hef : fi.fc.effect pc = (1, 0) := by simp [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH]
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
-    rw [show (jcJT Op.SET_LOCAL).setWidth 64 = &jit_compile+0x1010#64 by decide]
+    rw [show (jcJT Op.SET_LOCAL).setWidth 64 = &jit_compile+0xf00#64 by decide]
     ispecialize K $$ H24
     have hu := hloc (Or.inr rfl)
     iapply jc_setl h hfc (by simp [opSize, opArgBytes, Op.SET_LOCAL] at hsz; omega) (by omega) (by rw [hlt]; omega) (by omega) (by omega)
@@ -128,14 +128,14 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · -- GET_GLOBAL
     have hef : fi.fc.effect pc = (0, 1) := by simp [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH]
     simp only [hef] at hpop hdm'
-    rw [show (jcJT Op.GET_GLOBAL).setWidth 64 = &jit_compile+0xfa0#64 by decide]
+    rw [show (jcJT Op.GET_GLOBAL).setWidth 64 = &jit_compile+0xe90#64 by decide]
     ispecialize K $$ H24
     iapply jc_getg h hfc (by simp [opSize, opArgBytes, Op.GET_GLOBAL] at hsz; omega) (by omega) (by omega) (by omega) hS hpm hfp $$ Hc HR HΦ Hfn HW K
   · -- SET_GLOBAL
     have hef : fi.fc.effect pc = (1, 0) := by simp [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH]
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
-    rw [show (jcJT Op.SET_GLOBAL).setWidth 64 = &jit_compile+0xf58#64 by decide]
+    rw [show (jcJT Op.SET_GLOBAL).setWidth 64 = &jit_compile+0xe48#64 by decide]
     ispecialize K $$ H24
     iapply jc_setg h hfc (by simp [opSize, opArgBytes, Op.SET_GLOBAL] at hsz; omega) (by omega) (by omega) hS hpm hfp $$ Hc HR HΦ Hfn HW K
   · -- binary operators
@@ -165,7 +165,7 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     iapply jc_un792 h hfc hfb hpcl hpfb hop h27 h32 hfz' (by omega) (by omega) (by omega) hw hg
       hS hpm hfp $$ Hc HR HI HΦ Hfn HW K
   · -- JMP
-    rw [show (jcJT Op.JMP).setWidth 64 = &jit_compile+0xf34#64 by decide]
+    rw [show (jcJT Op.JMP).setWidth 64 = &jit_compile+0xe24#64 by decide]
     ispecialize K $$ H24
     iapply jc_jmp h hfc (by simp [opSize, opArgBytes, Op.JMP] at hsz; omega) (by omega) hF hS hpm $$ Hc HR HΦ Hfn HW K
   · -- JMP_IF_FALSE
@@ -173,7 +173,7 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
     have hfz' : fbAt i pc ≠ 0 := fun h0 => hfz ⟨by decide, h0⟩
-    rw [show (jcJT Op.JMP_IF_FALSE).setWidth 64 = &jit_compile+0x9a8#64 by decide]
+    rw [show (jcJT Op.JMP_IF_FALSE).setWidth 64 = &jit_compile+0x91c#64 by decide]
     iapply jc_cjump h (Or.inl rfl) hfc hfb (by simp [opSize, opArgBytes, Op.JMP_IF_FALSE] at hsz; omega) hpfb hfz' (by omega) (by omega) (by omega)
       hF hS hpm hfp $$ Hc HR HΦ Hfn HW H24 K
   · -- JMP_IF_TRUE
@@ -181,14 +181,14 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
     have hfz' : fbAt i pc ≠ 0 := fun h0 => hfz ⟨by decide, h0⟩
-    rw [show (jcJT Op.JMP_IF_TRUE).setWidth 64 = &jit_compile+0x9a8#64 by decide]
+    rw [show (jcJT Op.JMP_IF_TRUE).setWidth 64 = &jit_compile+0x91c#64 by decide]
     iapply jc_cjump h (Or.inr rfl) hfc hfb (by simp [opSize, opArgBytes, Op.JMP_IF_TRUE] at hsz; omega) hpfb hfz' (by omega) (by omega) (by omega)
       hF hS hpm hfp $$ Hc HR HΦ Hfn HW H24 K
   · -- CALL
     have hef : fi.fc.effect pc = (fi.fc.byte (pc + 1) + 1, 1) := by simp [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH]
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + fi.fc.byte (pc + 1) + 1 := ⟨d - fi.fc.byte (pc + 1) - 1, by omega⟩
-    rw [show (jcJT Op.CALL).setWidth 64 = &jit_compile+0xa84#64 by decide]
+    rw [show (jcJT Op.CALL).setWidth 64 = &jit_compile+0xb0c#64 by decide]
     ispecialize K $$ H24
     iapply jc_call h hfc (by simp [opSize, opArgBytes, Op.CALL] at hsz; omega) rfl (by omega) (by omega)
       (by omega) hS hpm hfp $$ Hc HR HΦ Hfn HW K
@@ -196,14 +196,14 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     have hef : fi.fc.effect pc = (1, 0) := by simp [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH]
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
-    rw [show (jcJT Op.RETURN).setWidth 64 = &jit_compile+0xbc0#64 by decide]
+    rw [show (jcJT Op.RETURN).setWidth 64 = &jit_compile+0xab0#64 by decide]
     ispecialize K $$ H24
     iapply jc_ret h hfc (by omega) (by omega) he hS hpm hfp $$ Hc HR HΦ Hfn HW K
   · -- NEW_ARRAY
     have hef : fi.fc.effect pc = (fi.fc.u16 (pc + 1), 1) := by simp [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH]
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + fi.fc.u16 (pc + 1) := ⟨d - fi.fc.u16 (pc + 1), by omega⟩
-    rw [show (jcJT Op.NEW_ARRAY).setWidth 64 = &jit_compile+0xb30#64 by decide]
+    rw [show (jcJT Op.NEW_ARRAY).setWidth 64 = &jit_compile+0x9f4#64 by decide]
     ispecialize K $$ H24
     iapply jc_new h hfc (by simp [opSize, opArgBytes, Op.NEW_ARRAY] at hsz; omega) rfl (by omega) (by omega) (by omega) hS hpm hfp
       $$ Hc HR HΦ Hfn HW K
@@ -212,7 +212,7 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 2 := ⟨d - 2, by omega⟩
     have hfz' : fbAt i pc ≠ 0 := fun h0 => hfz ⟨by decide, h0⟩
-    rw [show (jcJT Op.GET_ELEM).setWidth 64 = &jit_compile+0xdfc#64 by decide]
+    rw [show (jcJT Op.GET_ELEM).setWidth 64 = &jit_compile+0xd6c#64 by decide]
     ispecialize K $$ H24
     iapply jc_gelem h hfc hfb hpcl hpfb hfz' (by omega) (by omega) (by omega) hS hpm hfp $$ Hc HR HΦ Hfn HW K
   · -- SET_ELEM
@@ -220,7 +220,7 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 3 := ⟨d - 3, by omega⟩
     have hfz' : fbAt i pc ≠ 0 := fun h0 => hfz ⟨by decide, h0⟩
-    rw [show (jcJT Op.SET_ELEM).setWidth 64 = &jit_compile+0xca0#64 by decide]
+    rw [show (jcJT Op.SET_ELEM).setWidth 64 = &jit_compile+0xc10#64 by decide]
     iapply jc_selem h hfc hfb hpcl hpfb hfz' (by omega) (by omega) (by omega) hS hpm hfp
       $$ Hc HR HΦ Hfn HW H24 K
   · -- GET_LENGTH
@@ -228,7 +228,7 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
     have hfz' : fbAt i pc ≠ 0 := fun h0 => hfz ⟨by decide, h0⟩
-    rw [show (jcJT Op.GET_LENGTH).setWidth 64 = &jit_compile+0xc1c#64 by decide]
+    rw [show (jcJT Op.GET_LENGTH).setWidth 64 = &jit_compile+0xb8c#64 by decide]
     ispecialize K $$ H24
     iapply jc_glen h hfc hfb hpcl hpfb hfz' (by omega) (by omega) (by omega) hS hpm hfp $$ Hc HR HΦ Hfn HW K
 

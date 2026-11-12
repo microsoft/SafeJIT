@@ -64,7 +64,7 @@ theorem vmRo_w4 {E : Addr} {ob : List Byte} (k : Nat) (hk : k + 4 ≤ 16) :
 theorem fn_nl {p : Addr} {fi : FnInfo} :
     objAt p (.fn fi) ⊢ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.nlocals) := by
   unfold objAt objRo objRest fnRo
-  iintro ⟨-, -, -, -, -, -, H, -⟩
+  iintro ⟨-, -, -, -, ⟨-, -, H, -⟩, -⟩
   iexact H
 
 omit G HG in

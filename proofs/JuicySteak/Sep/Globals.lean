@@ -51,7 +51,7 @@ abbrev giK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
 def giMsg : List Byte := sb "too many globals"
 
 omit G HG in
-theorem gi_img : (postText.drop 1724).take (giMsg.length + 1) = giMsg ++ [0] := by decide +kernel
+theorem gi_img : (postText.drop 1940).take (giMsg.length + 1) = giMsg ++ [0] := by decide +kernel
 
 /-- Read the name of global `i`. -/
 theorem globalsAt_read {ns rest vals : List (BitVec 64)} (i : Nat) (h : i < ns.length) :
@@ -276,7 +276,7 @@ theorem gi_miss {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)}
   sl_cases hfull
   · ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
     ihave ⟨%os, Hos, HSt, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
-    ihave HM := roImg_str (pm := pm) 1724 _ gi_img (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 1940 _ gi_img (by decide) $$ HI
     iterate 3 sl_step Hc
     sl_regs v hv
     iapply js_error_lit (x := v) (fs := giMsg) (by subst hv; sl_simp; try exact hz0)
@@ -482,7 +482,7 @@ def natTbl : List (BitVec 64) :=
 def natNames : List (List Byte) := [sb "print", sb "sqrt", sb "floor", sb "Array", sb "push", sb "clock"]
 
 omit G HG in
-theorem natTbl_img : (postText.drop 7700).take (wordsBytes natTbl).length = wordsBytes natTbl := by decide +kernel
+theorem natTbl_img : (postText.drop 8012).take (wordsBytes natTbl).length = wordsBytes natTbl := by decide +kernel
 
 omit G HG in
 theorem natTbl_name : ∀ j, j < 6 → natTbl[2 * j]? = some (&"print"#64 + BitVec.ofNat 64 (8 * j)) := by
@@ -500,7 +500,7 @@ theorem natTbl_fn (j : Nat) (hj : j < 6) : ∃ fp, natTbl[2 * j + 1]? = some fp 
 
 omit G HG in
 theorem natNames_img : ∀ j, j < 6 →
-    (postText.drop (3380 + 8 * j)).take ((natNames.getD j []).length + 1) = natNames.getD j [] ++ [0] := by
+    (postText.drop (3676 + 8 * j)).take ((natNames.getD j []).length + 1) = natNames.getD j [] ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -513,11 +513,11 @@ theorem nat_gName {pm : Perm} (j : Nat) (hj : j < 6) :
       ⌜pm.r = true⌝ := by
   unfold rtCtx
   iintro ⟨%hpm, -, -, -, -, HI⟩
-  ihave H := roImg_str (pm := pm) (3380 + 8 * j) _ (natNames_img j hj) (by omega) $$ HI
+  ihave H := roImg_str (pm := pm) (3676 + 8 * j) _ (natNames_img j hj) (by unfold postTextLen; omega) $$ HI
   isplitl [H]
   · unfold cstrQ
     isplitl []; · ipureintro; exact (natNames_ok j hj).1
-    rw [show &"print"#64 + BitVec.ofNat 64 (8 * j) = &_etext#64 + BitVec.ofNat 64 (3380 + 8 * j) by
+    rw [show &"print"#64 + BitVec.ofNat 64 (8 * j) = &_etext#64 + BitVec.ofNat 64 (3676 + 8 * j) by
       apply BitVec.eq_of_toNat_eq; simp; omega]
     iexact H
   · ipureintro; exact hpm
@@ -526,8 +526,8 @@ theorem nat_gName {pm : Perm} (j : Nat) (hj : j < 6) :
 theorem natTbl_ro {pm : Perm} : rtCtx pm ⊢ bytesQ &natives#64 .discard pm (wordsBytes natTbl) := by
   unfold rtCtx
   iintro ⟨-, -, -, -, -, HI⟩
-  have L := roImg_bytes (pm := pm) 7700 (wordsBytes natTbl) natTbl_img (by omega)
-  rw [show (&_etext#64 + BitVec.ofNat 64 7700) = &natives#64 by decide] at L
+  have L := roImg_bytes (pm := pm) 8012 (wordsBytes natTbl) natTbl_img (by unfold postTextLen; omega)
+  rw [show (&_etext#64 + BitVec.ofNat 64 8012) = &natives#64 by decide] at L
   iapply L $$ HI
 
 omit HG in
@@ -909,17 +909,20 @@ def vmVars : IP := iprop(∃ a b : BitVec 64, ptsN &vm_stack#64 (.own 1) rwPerm 
 def vmStackIs (p : Addr) : IP := iprop(ptsN &vm_stack#64 (.own 1) rwPerm 8 p ∗
   ptsN &vm_stack_end#64 (.own 1) rwPerm 8 (p + 0x800000#64) ∗ mblock p 0x800000 (List.replicate 0x800000 0))
 
+/-- `vm_init`'s stack: its own frame and `install_natives`'. -/
+def viW : Nat := inW + 2
+
 section vminit
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
 variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
-  (hsl : 8 * inW ≤ (x 2).toNat)
+  (hsl : 8 * viW ≤ (x 2).toNat)
 
 include hx0 hgp hsp hsl in
 set_option maxHeartbeats 8000000 in
-/-- `vm_init()` (`40004628`): allocate the value stack and install the natives. -/
+/-- `vm_init()`: allocate the value stack, install the natives and intern `"length"`. -/
 theorem vm_init_spec :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * inW)) inW -∗ vmVars -∗ globalsInv -∗
-      rtWorld -∗ (∀ x' p, ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - BitVec.ofNat 64 (8 * inW)) inW -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * viW)) viW -∗ vmVars -∗ globalsInv -∗
+      rtWorld -∗ (∀ x' p, ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - BitVec.ofNat 64 (8 * viW)) viW -∗
         vmStackIs p -∗ globalsInv -∗ rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&vm_init#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ Hl HV HG HW K
@@ -927,10 +930,12 @@ theorem vm_init_spec :
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, -, #HR, -⟩ := rtCtx_open $$ HC
   ihave ⟨%os, Hos, HSt, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
-  ihave ⟨Hl, H2⟩ := (slots_split_top 2 (by unfold inW; omega) (k := inW) (a := x 2 - BitVec.ofNat 64 (8 * inW))
-    (b := x 2 - 16) (by unfold inW at hsl ⊢; bv_omega)).1 $$ Hl
-  ihave ⟨Hl, H18⟩ := (slots_split_top 18 (by unfold inW; omega) (k := inW - 2)
-    (a := x 2 - BitVec.ofNat 64 (8 * inW)) (b := x 2 - 160) (by unfold inW at hsl ⊢; bv_omega)).1 $$ Hl
+  have e2 : slots (x 2 - BitVec.ofNat 64 (8 * viW)) viW ⊣⊢
+      slots (x 2 - BitVec.ofNat 64 (8 * viW)) inW ∗ slots (x 2 - 16) 2 :=
+    slots_split_top 2 (by unfold viW; omega) (by unfold viW inW at hsl ⊢; bv_omega)
+  ihave ⟨Hl, H2⟩ := e2.1 $$ Hl
+  ihave ⟨Hl, H18⟩ := (slots_split_top 18 (by unfold inW; omega) (k := inW)
+    (a := x 2 - BitVec.ofNat 64 (8 * viW)) (b := x 2 - 160) (by unfold viW inW at hsl ⊢; bv_omega)).1 $$ Hl
   ihave ⟨⟨%w0, H0⟩, H2⟩ := slots_succ.1 $$ H2
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ H2
   sl_step Hc
@@ -953,48 +958,26 @@ theorem vm_init_spec :
   rw [hra, hsz]
   sl_step Hc
   sl_step Hc
-  all_goals try (rw [hy2]; bv_omega)
   sl_step Hc with Va
   all_goals try (rw [hy3]; rfl)
-  sl_step Hc
   sl_step Hc with Vb
   all_goals try (rw [hy3]; rfl)
   sl_step Hc
-  sl_step Hc
   sl_regs u hu
-  have hcu : Clobbers x u callerSaved := by
-    intro k hk
-    subst hu
-    by_cases k1 : k = 1
-    · subst k1; sl_simp
-    by_cases k2 : k = 2
-    · subst k2; sl_simp; rw [hy2]; bv_omega
-    have : k ≠ 15 := by rintro rfl; exact hk (by decide)
-    have k10 : k ≠ 10 := by rintro rfl; exact hk (by decide)
-    simp only [updX, k1, k2, this, _root_.false_and, if_false]
-    rw [ey k hk]; subst hv; simp [updX, k1, k2, k10]
   have hu0 : u 0 = 0 := by subst hu; sl_simp; try exact hy0
-  have hu2 : u 2 = x 2 := by subst hu; sl_simp; rw [hy2]; bv_omega
+  have hu2 : u 2 = x 2 - 16 := by subst hu; sl_simp; exact hy2
   have hu3 : u 3 = gpAddr := by subst hu; sl_simp; exact hy3
-  have hu1 : u 1 = x 1 := by subst hu; sl_simp
-  iapply install_natives_spec (x := u) (f := f) (Φ := Φ) (pm := pm) hu0 hu3 (by rw [hu2]; exact hsp)
-    (by rw [hu2]; exact hsl) $$ HC HΦ [Hl H18 H0 H1] HG [Hos HSt He HA HH Hbn Hd Hsd] [K Va Vb Hm]
-  · rw [hu2]
-    iapply (slots_split_top 2 (by unfold inW; omega) (k := inW) (a := x 2 - BitVec.ofNat 64 (8 * inW))
-      (b := x 2 - 16) (by unfold inW at hsl ⊢; bv_omega)).2
-    isplitl [Hl H18]
-    · iapply (slots_split_top 18 (by unfold inW; omega) (k := inW - 2)
-        (a := x 2 - BitVec.ofNat 64 (8 * inW)) (b := x 2 - 160) (by unfold inW at hsl ⊢; bv_omega)).2
-      iframe Hl
-      subst hv; sl_simp; rw [show x 2 + 18446744073709551600#64 - 144 = x 2 - 160 by bv_omega]; iexact H18
-    iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0
-    iapply slots_succ.2; isplitl [H1]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H1
-    simp only [slots]; iempintro
+  iapply install_natives_spec (x := u) (f := f) (Φ := Φ) (pm := pm) hu0 hu3 (by rw [hu2]; bv_omega)
+    (by rw [hu2]; unfold viW at hsl; bv_omega) $$ HC HΦ [Hl H18] HG [Hos HSt He HA HH Hbn Hd Hsd]
+  · rw [hu2, show x 2 - 16 - BitVec.ofNat 64 (8 * inW) = x 2 - BitVec.ofNat 64 (8 * viW) by
+      unfold viW; bv_omega]
+    iapply (slots_split_top 18 (by unfold inW; omega) (k := inW)
+      (a := x 2 - BitVec.ofNat 64 (8 * viW)) (b := x 2 - 160) (by unfold viW inW at hsl ⊢; bv_omega)).2
+    iframe Hl
+    subst hv; sl_simp; rw [show x 2 + 18446744073709551600#64 - 144 = x 2 - 160 by bv_omega]; iexact H18
   · unfold rtWorld; iexists os; iframe
   iintro %x' %hc' Hl HG HW
-  rw [hu1, hu2]
-  iapply K $$ %x' %(y 10) %(Clobbers.trans hcu hc') Hl [Va Vb Hm] HG HW
-  unfold vmStackIs; iframe
+  sorry -- TODO(objects): `prop_index("length")`
 
 end vminit
 

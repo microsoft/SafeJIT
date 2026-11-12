@@ -9,15 +9,15 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The jump table of `jit_compile`'s `switch (op)` (both copies, at `4000fc00` and `4000fca8`). -/
 def jcJT (k : Nat) : BitVec 32 :=
-  ([&jit_compile+0x1200#32, &jit_compile+0x364#32, &jit_compile+0x119c#32, &jit_compile+0x112c#32, &jit_compile+0x10b4#32, &jit_compile+0x1010#32, &jit_compile+0xfa0#32,
-    &jit_compile+0xf58#32] ++ List.replicate 25 &jit_compile+0x1268#32 ++
-   [&jit_compile+0xf34#32, &jit_compile+0x9a8#32, &jit_compile+0x9a8#32, &jit_compile+0xa84#32, &jit_compile+0xbc0#32, &jit_compile+0xb30#32, &jit_compile+0xdfc#32,
-    &jit_compile+0xca0#32, &jit_compile+0xc1c#32]).getD k 0
+  ([&jit_compile+0x10ec#32, &jit_compile+0x364#32, &jit_compile+0x108c#32, &jit_compile+0x101c#32, &jit_compile+0xfa4#32, &jit_compile+0xf00#32, &jit_compile+0xe90#32,
+    &jit_compile+0xe48#32] ++ List.replicate 25 &jit_compile+0x1154#32 ++
+   [&jit_compile+0xe24#32, &jit_compile+0x91c#32, &jit_compile+0x91c#32, &jit_compile+0xb0c#32, &jit_compile+0xab0#32, &jit_compile+0x9f4#32, &jit_compile+0xd6c#32,
+    &jit_compile+0xc10#32, &jit_compile+0xb8c#32]).getD k 0
 
-theorem jcJT_img1 : (postText.drop 7052).take (tblB jcJT 42).length = tblB jcJT 42 := by
+theorem jcJT_img1 : (postText.drop 7364).take (tblB jcJT 42).length = tblB jcJT 42 := by
   decide +kernel
 
-theorem jcJT_img2 : (postText.drop 7220).take (tblB jcJT 42).length = tblB jcJT 42 := by
+theorem jcJT_img2 : (postText.drop 7532).take (tblB jcJT 42).length = tblB jcJT 42 := by
   decide +kernel
 
 theorem fbm_bit : ∀ op < 42,
@@ -48,7 +48,7 @@ variable [G : JuicyGS]
 
 /-- The jump-table slots `8(sp)`, `16(sp)` of `jit_compile`. -/
 def jTbl (S : Addr) : IP :=
-  iprop(ptsN (S + 8) (.own 1) rwPerm 8 &rodata+0x1b88#64 ∗ ptsN (S + 16) (.own 1) rwPerm 8 &rodata+0x1c30#64)
+  iprop(ptsN (S + 8) (.own 1) rwPerm 8 &rodata+0x1cc0#64 ∗ ptsN (S + 16) (.own 1) rwPerm 8 &rodata+0x1d68#64)
 
 theorem gbW_set1 {os : OS} {j fp sp : Addr} {dq : DFrac} {s : JS} (hg : s.guards = []) :
     gbW os j fp dq sp s ⊢ ptsN (j + 312#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 0) ∗
@@ -133,9 +133,9 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · have hcf : collectsFeedback op = false := by
       rw [← fbm_bit op hop42, ← h.r24, ← g.r21]; rw [e0] at c1; exact c1
     unfold jTbl; icases HT with ⟨H8, H16⟩
-    ihave #HTb := roImg_bytes (pm := pm) 7220 _ jcJT_img2 (by decide) $$ HI
-    ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7220)
-      (&rodata+0x1c30#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
+    ihave #HTb := roImg_bytes (pm := pm) 7532 _ jcJT_img2 (by decide) $$ HI
+    ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7532)
+      (&rodata+0x1d68#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
     sl_step Hc with H16
     case haa => rw [g.r2]; rfl
     sl_step Hc
@@ -253,9 +253,9 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         unfold fbAt; rw [hfb]; intro hz; apply c2
         apply BitVec.eq_of_toNat_eq; simp at hz ⊢; omega
       unfold jTbl; icases HT with ⟨H8, H16⟩
-      ihave #HTb := roImg_bytes (pm := pm) 7052 _ jcJT_img1 (by decide) $$ HI
-      ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7052)
-        (&rodata+0x1b88#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
+      ihave #HTb := roImg_bytes (pm := pm) 7364 _ jcJT_img1 (by decide) $$ HI
+      ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7364)
+        (&rodata+0x1cc0#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
       sl_step Hc with H8
       case haa => simp [updX, g.r2]
       sl_step Hc

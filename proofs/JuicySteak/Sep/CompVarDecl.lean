@@ -532,10 +532,10 @@ theorem vd_adv2d0c {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
     ihave Hlo := (vd_carve hx0 hgp hsp hsl hal hals hbs hsrc hn 192 (by omega)).2 $$ [Hlo Hs]
     · iframe Hlo; rw [show x 2 - 144 - BitVec.ofNat 64 (8 * 192) = x 2 - 144 - 1536 by rfl]; iexact Hs
     ihave ⟨-, Hs⟩ := (vd_carve hx0 hgp hsp hsl hal hals hbs hsrc hn 180 (by omega)).1 $$ Hlo
-    iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 372 _
+    iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 500 _
       (by rw [← hw]; sl_simp; try exact e0) (by rw [← hw]; sl_simp; exact e3)
       (by rw [w2]; bv_omega) (by rw [w2]; bv_omega)
-      (by rw [← hw]; sl_simp; try rfl) nest_img (by omega) (by decide) (by decide) (by decide) $$ HC
+      (by rw [← hw]; sl_simp; try rfl) nest_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide) $$ HC
       [Hfa Hl] [Hs] HW HΦ
     · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
     rw [w2]; iexact Hs

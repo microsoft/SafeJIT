@@ -126,7 +126,7 @@ theorem jc_bin_nf {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
       jcK x f os S fp fi.fbP fb Φ pc op (0, (exec (genBinop pc op ((k + 2 : Nat) : Int) none) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x149c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x14ac#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ #Hfn HW K
   sl_step Hc
   sl_step Hc
@@ -138,7 +138,7 @@ theorem jc_bin_nf {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   sl_regs y1 hy1
   have g1 : JcB x y1 S fp pc := by subst hy1; jcb; exact g
   have e18 : y1 18 = y 18 := by subst hy1; simp [updX]
-  iapply w_gbin (i := i) (s := s) (S := S) (k := k) (tgt := 0) (bop := -1) (br := none) (P := &jit_compile+0x14b8#64)
+  iapply w_gbin (i := i) (s := s) (S := S) (k := k) (tgt := 0) (bop := -1) (br := none) (P := &jit_compile+0x14c8#64)
     g1.r0 g1.r3 g1.r2 hS hpm hfp (by subst hy1; simp [updX, g.r2]) (by subst hy1; simp [updX, g.r25])
     (by subst hy1; simp [updX, h28]) (by subst hy1; simp [updX, h23]) (by subst hy1; simp [updX, g.r0]; try rfl)
     (by subst hy1; simp [updX, g.r0]; try rfl) hfc hfb hpcl hpfb hop h8 h26 (Or.inl ⟨rfl, rfl⟩) (by decide) hk hn hl hF
@@ -200,7 +200,7 @@ theorem shl2_ofNat' (k : Nat) : BitVec.ofNat 64 k <<< (2#6) = BitVec.ofNat 64 (4
 /-- `op_operand_bytes` at `4000fa20`. -/
 def jcArgTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (opArgBytes k)
 
-theorem jcArgTbl_img : (postText.drop 6572).take (tblB jcArgTbl 42).length = tblB jcArgTbl 42 := by
+theorem jcArgTbl_img : (postText.drop 6868).take (tblB jcArgTbl 42).length = tblB jcArgTbl 42 := by
   decide +kernel
 
 section
@@ -224,7 +224,7 @@ theorem jc_bin_f {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       jcK x f os S fp fi.fbP fb Φ pc op (opSize (fi.fc.byte (pc + 1)),
         clrPc (exec (genBinop pc op ((k + 2 : Nat) : Int)
           (some (fi.fc.byte (pc + 1), fi.fc.u16 (pc + 2)))) i s).2 (pc + 1)) -∗
-      WP (AExpr.run ⟨&jit_compile+0x12ac#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1198#64, y, f⟩) {{ Φ }} := by
   have hlen : fi.fc.len = fi.fc.code.length := rfl
   have hs : opSize op = 1 := by
     unfold opSize opArgBytes; rw [if_neg (by omega), if_neg (by omega)]
@@ -258,7 +258,7 @@ theorem jc_bin_f {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     subst hy1; simp [updX, h14]
     rw [sext_ext_ofNat (by omega)]
   iapply w_gbin (i := i) (s := s) (S := S) (k := k) (tgt := fi.fc.u16 (pc + 2)) (bop := (fi.fc.byte (pc + 1) : Int))
-    (br := some (fi.fc.byte (pc + 1), fi.fc.u16 (pc + 2))) (P := &jit_compile+0x12d8#64)
+    (br := some (fi.fc.byte (pc + 1), fi.fc.u16 (pc + 2))) (P := &jit_compile+0x11c4#64)
     g1.r0 g1.r3 g1.r2 hS hpm hfp (by subst hy1; simp [updX, g.r2]) (by subst hy1; simp [updX, g.r25])
     (by subst hy1; simp [updX, h28]) (by subst hy1; simp [updX, h23])
     (by subst hy1; simp [updX, h14]; rw [sext_ext_ofNat (by omega)])
@@ -272,8 +272,8 @@ theorem jc_bin_f {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     rw [(genBinop_keep _ _ _ _ i s hw hg).1]; exact hpl
   generalize (exec (genBinop pc op ((k + 2 : Nat) : Int)
       (some (fi.fc.byte (pc + 1), fi.fc.u16 (pc + 2)))) i s).2 = s' at hpl' ⊢
-  ihave HT := roImg_bytes (pm := pm) 6572 _ jcArgTbl_img (by decide) $$ HI
-  ihave ⟨Ht, -⟩ := tbl_rd _ 42 (fi.fc.byte (pc + 1)) (by omega) (&_etext#64 + BitVec.ofNat 64 6572)
+  ihave HT := roImg_bytes (pm := pm) 6868 _ jcArgTbl_img (by decide) $$ HI
+  ihave ⟨Ht, -⟩ := tbl_rd _ 42 (fi.fc.byte (pc + 1)) (by omega) (&_etext#64 + BitVec.ofNat 64 6868)
     (&op_operand_bytes#64 + BitVec.ofNat 64 (4 * fi.fc.byte (pc + 1))) (by bv_omega) $$ HT
   rw [hat]
   unfold jcW jcX gbW jCore jGuards jPcMap
@@ -384,7 +384,7 @@ theorem jc_binop {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
       jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op ((k + 2 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1268#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1154#64, y, f⟩) {{ Φ }} := by
   rw [exec_BINOP h8 h26 hfz]
   have hs : opSize op = 1 := by
     unfold opSize opArgBytes; rw [if_neg (by omega), if_neg (by omega)]

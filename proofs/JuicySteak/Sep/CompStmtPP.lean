@@ -68,10 +68,10 @@ theorem pp_wrap_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
     have w2 : w 2 = x 2 - 16 := by rw [← hw]; sl_simp; bv_omega
     ihave ⟨-, Hs⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * ppW 1000))
       (b := x 2 - 16 - 1440) (k := ppW 1000 - 2) 180 (by omega) (by bv_omega)).1 $$ Hlo
-    iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 372 _
+    iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 500 _
       (by rw [← hw]; sl_simp; try exact hx0) (by rw [← hw]; sl_simp; exact hgp)
       (by rw [w2]; bv_omega) (by rw [w2]; bv_omega)
-      (by rw [← hw]; sl_simp; try rfl) nest_img (by omega) (by decide) (by decide) (by decide) $$ HC HV [Hs] HW HΦ
+      (by rw [← hw]; sl_simp; try rfl) nest_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide) $$ HC HV [Hs] HW HΦ
     rw [w2]; iexact Hs
   · have hn1 : n < 1000 := by
       apply Classical.byContradiction; intro hc

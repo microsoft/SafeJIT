@@ -18,7 +18,7 @@ def tbA : List Byte := sb ": not a regular file or too large\n"
 def tbF : List Byte := 37 :: 115 :: tbA
 
 omit G HG in
-theorem tbF_img : (postText.drop 2748).take (tbF.length + 1) = tbF ++ [0] := by
+theorem tbF_img : (postText.drop 2940).take (tbF.length + 1) = tbF ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -63,14 +63,14 @@ theorem mt_big :
   obtain ⟨ho, he, hpo, hpe⟩ := hout
   ihave ⟨%h0s, HB⟩ := (show cstrQ a .discard rwPerm fn ⊢ ⌜0 ∉ fn⌝ ∗ bytesQ a .discard rwPerm (fn ++ [0])
     from by unfold cstrQ; exact .rfl) $$ HS
-  ihave HM := roImg_str (pm := pm) 2748 _ tbF_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 2940 _ tbF_img (by decide) $$ HI
   ihave ⟨-, Hs⟩ := (slots_split (a := y 2 - 1376) (b := y 2 - 1328) 6 166 (by bv_omega)).1 $$ Hs
   sl_step Hc with Hpe
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs z hz
   have hz2 : z 2 = y 2 := by rw [← hz]; sl_simp
   have hz0 : z 0 = 0 := by rw [← hz]; sl_simp; try exact hx0
-  have hz11 : z 11 = &rodata+0xab8#64 := by rw [← hz]; sl_simp
+  have hz11 : z 11 = &rodata+0xb78#64 := by rw [← hz]; sl_simp
   have hz10 : z 10 = pe := by rw [← hz]; sl_simp
   iapply fprintf_spec (x := z) (fs := tbF) (ss := [⟨a, .discard, rwPerm, fn⟩])
     (m := max fn.length 6 + (tbA.length + 0))
@@ -226,7 +226,7 @@ theorem rtW_close {os : OS} : rtW os ⊢ rtWorld := by
 /-! ## The tail of `main` -/
 
 /-- The native stack `main` needs below its frame after the option loop. -/
-def mtW : Nat := 172 + inW + cpW + vcW 0 0
+def mtW : Nat := 172 + viW + cpW + vcW 0 0
 
 /-- The return of `main`'s tail into the epilogue (`40000328`). -/
 abbrev mtK (sp : Addr) (Φ : Byte → IP) : IP :=
@@ -536,24 +536,24 @@ theorem mt_open {x f : Nat → BitVec 64} {pm : Perm} {ob fn : List Byte} {fd0 a
   · imodintro; iapply HΦ
   icases HΦ1 with #HΦ1
   -- vm_init()
-  ihave ⟨Hs, Hin⟩ := (mt_top hsl inW (by unfold mtW; omega)).1 $$ Hs
+  ihave ⟨Hs, Hin⟩ := (mt_top hsl viW (by unfold mtW; omega)).1 $$ Hs
   sl_step Hc
   sl_regs z hz
   have hz2 : z 2 = sp := by rw [← hz]; sl_simp; exact hx2
   iapply vm_init_spec (x := z) (by rw [← hz]; sl_simp; try exact hx0) (by rw [← hz]; sl_simp; exact hgp)
-    (by rw [hz2]; exact hsp) (by rw [hz2]; unfold mtW at hsl; omega) $$ HC HΦ1 [Hin] Hvv HG HW
+    (by rw [hz2]; exact hsp) (by rw [hz2]; simp only [mtW, viW] at hsl ⊢; omega) $$ HC HΦ1 [Hin] Hvv HG HW
   · iapply slots_mv (by rw [hz2]) $$ Hin
   iintro %x1 %p %hc1 Hin Hvs HG HW
-  ihave Hs := (mt_top hsl inW (by unfold mtW; omega)).2 $$ [Hs Hin]
+  ihave Hs := (mt_top hsl viW (by unfold mtW; omega)).2 $$ [Hs Hin]
   · iframe Hs; iapply slots_mv (by rw [hz2]) $$ Hin
   rw [show z 1 &&& 18446744073709551614#64 = &main+0x100#64 by rw [← hz]; sl_simp]
   have hx1 : ∀ j, j ∉ callerSaved → j ≠ 1 → x1 j = x j := fun j hj h1 => by
     rw [hc1 j hj, ← hz]; simp [updX, h1]
   -- fopen(path, "rb")
   ihave ⟨%os, Hos, HSt, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
-  ihave #Hr := ro_cstr (pm := pm) 5036 [114] &"r"#64 rfl (by decide +kernel) (by decide)
+  ihave #Hr := ro_cstr (pm := pm) 5332 [114] &"r"#64 rfl (by decide +kernel) (by decide)
     (by decide) $$ HI
-  ihave #Hrb := ro_cstr (pm := pm) 2740 [114, 98] &"rb"#64 rfl (by decide +kernel) (by decide)
+  ihave #Hrb := ro_cstr (pm := pm) 2932 [114, 98] &"rb"#64 rfl (by decide +kernel) (by decide)
     (by decide) $$ HI
   ihave ⟨Hs, H6⟩ := (mt_top hsl 6 (by unfold mtW; omega)).1 $$ Hs
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc

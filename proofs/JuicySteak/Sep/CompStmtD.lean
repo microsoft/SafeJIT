@@ -340,7 +340,7 @@ theorem st_35c4 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
   have Ry : SRk x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2,
     by rw [← hy]; sl_simp; exact h8⟩
   iapply st_exp hE hn (y := y) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0) (Ry.1 3 (by decide) ▸ hgp)
-    (by rw [← hy]; sl_simp; exact h8) 812 (cMsg "}") rbrace_img (by omega) (by decide) (by decide)
+    (by rw [← hy]; sl_simp; exact h8) 780 (cMsg "}") rbrace_img (by unfold postTextLen; omega) (by decide) (by decide)
     (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g' %⟨hc, hg⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0xb4#64 by rw [← hy]; sl_simp]

@@ -37,7 +37,7 @@ def GenBinopSpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte �
   s.buf.length + 58 < 2 ^ 28 → s.fix.length + 1 < 2 ^ 28 →
   ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
     □ ptsN (fp + 32#64) .discard rwPerm 8 cp -∗ □ ptsN (fp + 80#64) .discard rwPerm 8 fbp -∗
-    □ bytesQ &rodata+0x1b40#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ &rodata+0x1b6c#64 .discard pm (tblB gcTgt 7) -∗
+    □ bytesQ &rodata+0x1c78#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ &rodata+0x1ca4#64 .discard pm (tblB gcTgt 7) -∗
     (cp + BitVec.ofNat 64 pc) ↦ₘ{dq1} ⟨rwPerm, BitVec.ofNat 8 op⟩ -∗ (fbp + BitVec.ofNat 64 pc) ↦ₘ{dq2} ⟨rwPerm, b⟩ -∗
     ptsN (x 10) dq rwPerm 8 fp -∗ slots (x 2 - BitVec.ofNat 64 (8 * 58)) 58 -∗ osIs os -∗
     stdStreams os -∗ errno -∗ allocInv -∗ jCore (x 10) s -∗ jFix (x 10) s.fix -∗

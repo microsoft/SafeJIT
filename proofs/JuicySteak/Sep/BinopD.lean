@@ -41,7 +41,7 @@ macro "bo_openb" : tactic => `(tactic| (
   ihave ⟨%dq', Ht', HretB⟩ := boM_ty $$ Hm Ho'))
 
 set_option maxHeartbeats 8000000 in
-/-- `400096f0`: `+` concatenates if either side is a string or an array, else adds numbers. -/
+/-- `400096f0`: `+` concatenates if either side is a string, an array or an object, else adds numbers. -/
 theorem bo_add {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11) (h11 : y 11 = x 11) (h12 : y 12 = x 12) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
@@ -80,14 +80,18 @@ theorem bo_add {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
       rw [hm, h9]; sl_step Hc with Ht'
       ihave Hm := HretB $$ Ht'
       sl_step Hc
+      sl_step Hc
       sl_cases hb4
       · bo_acat
       sl_step Hc
-      sl_step Hc
       sl_cases hb5
+      · bo_acat
+      sl_step Hc
+      sl_step Hc
+      sl_cases hb6
       · sl_step Hc
         sl_step Hc
-        sl_cases hb6
+        sl_cases hb7
         · bo_aar
         sl_step Hc
         bo_acat
@@ -96,6 +100,10 @@ theorem bo_add {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     sl_step Hc
     sl_step Hc
     sl_cases hb5
+    · bo_acat
+    sl_step Hc
+    sl_step Hc
+    sl_cases hb6
     · bo_aar
     bo_acat
   sl_step Hc
@@ -107,6 +115,7 @@ theorem bo_add {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     sl_step Hc
     rw [hm2, h12]; sl_step Hc with Ht'
     ihave Hm := HretB $$ Ht'
+    sl_step Hc
     sl_step Hc
     sl_cases hb4
     · bo_acat

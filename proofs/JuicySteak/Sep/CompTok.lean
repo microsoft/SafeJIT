@@ -15,7 +15,7 @@ def exB : List Byte := cMsg "' but got '"
 def exF : List Byte := exA ++ 37 :: 115 :: exB ++ 37 :: 46 :: 42 :: 115 :: [39]
 
 omit G HG in
-theorem exF_img : (postText.drop 260).take (exF.length + 1) = exF ++ [0] := by
+theorem exF_img : (postText.drop 388).take (exF.length + 1) = exF ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -471,7 +471,7 @@ theorem exp_err {y g : Nat → BitVec 64} {p : Perm} {s : List Byte} {t1 : Tok} 
   ihave #Hc := rtCtx_code $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HI := rtCtx_ro $$ HR
-  ihave #HM := roImg_str (pm := pm) 260 _ exF_img (by omega) $$ HI
+  ihave #HM := roImg_str (pm := pm) 388 _ exF_img (by unfold postTextLen; omega) $$ HI
   ihave ⟨%h0s, #HSb⟩ := (show cstrQ (x 11) .discard p s ⊢
     iprop(⌜0 ∉ s⌝ ∗ bytesQ (x 11) .discard p (s ++ [0])) from .rfl) $$ HS
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ HT
@@ -499,7 +499,7 @@ theorem exp_err {y g : Nat → BitVec 64} {p : Perm} {s : List Byte} {t1 : Tok} 
     (exF_fmt _ _ _ _ p hp s _ (by rw [v11]; exact hs0) (by rw [v13]; exact src_off_ne hsrc (by omega))
       h0s h0d hsl32 (by simp; omega)) $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [← hv]; sl_simp; rw [h2, show x 2 - 80 - 1440 = x 2 - 1520 by bv_omega]; iexact Hs
-  · rw [show v 10 = &rodata+0x100#64 by rw [← hv]; sl_simp; try rfl]
+  · rw [show v 10 = &rodata+0x180#64 by rw [← hv]; sl_simp; try rfl]
     iexact HM
   · simp only [strsAt]; rw [v11, v13]
     isplitl []; · iexact HSb
@@ -736,6 +736,150 @@ theorem expect_spec {p : Perm} {s : List Byte} (hp : p.r = true) (hs0 : x 11 ≠
     (by rw [← hw]; sl_simp; bv_omega) (by rw [← hw]; sl_simp) (by rw [← hw]; sl_simp)
     hs0 hsl32 hsrc $$ HC HΦ Hb HS Hs HV HW [K0 K1 K2 K3 K4 K5 KD]
   iapply tokAt_eq.2; isplitr; · ipureintro; exact ht1
+  iframe
+
+
+set_option maxHeartbeats 16000000 in
+/-- `advance(c)` (`400009c4`, out of line): `cur = next; next = lex(c)`. -/
+theorem advance_spec {o : Nat} {ln : BitVec 32} {t2 : Tok} :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ slots (x 2 - 1600) 200 -∗
+      rtWorld -∗ cpVarsF fa -∗ lxAt (x 10) src bs o ln -∗ tokW (x 10 + 32#64) -∗
+      tokAt (x 10 + 80#64) src bs t2 -∗
+      (∀ w g, ⌜Clobbers x w callerSaved ∧ FKeep f g⌝ -∗ slots (x 2 - 1600) 200 -∗ rtWorld -∗
+        cpVarsF fa -∗ cTk (x 10) src bs -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, w, g⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&advance#64, x, f⟩) {{ Φ }} := by
+  iintro #HC #HΦ #Hb Hs HW HV HL ⟨%v0, %v1, %v2, %v3, %v4, %v5, C0, C1, C2, C3, C4, C5⟩ HN K
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨%ht2, N0, N1, N2, N3, N4, N5, ND⟩ := tokAt_eq.1 $$ HN
+  ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 1600) (b := x 2 - 64) 192 8 (by bv_omega)).1 $$ Hs
+  ihave ⟨H6, Hf⟩ := (slots_split (a := x 2 - 64) (b := x 2 - 16) 6 2 (by bv_omega)).1 $$ Hf
+  ihave H6 := (slots_tokW _).1 $$ H6
+  ihave ⟨⟨%a0, S0⟩, ⟨%a1, S1⟩, -⟩ := (show slots (x 2 - 16) 2 ⊢ iprop((∃ w : BitVec (8 * 8),
+    ptsN (x 2 - 16) (.own 1) rwPerm 8 w) ∗ (∃ w : BitVec (8 * 8), ptsN (x 2 - 16 + 8) (.own 1) rwPerm 8 w) ∗ emp)
+    from .rfl) $$ Hf
+  sl_step Hc
+  sl_step Hc with S0
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc with S1
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs v hv
+  have u0 : v 0 = 0 := by rw [← hv]; sl_simp; try exact hx0
+  have u3 : v 3 = gpAddr := by rw [← hv]; sl_simp; exact hgp
+  have u2 : v 2 = x 2 - 64 := by rw [← hv]; sl_simp; bv_omega
+  have u10 : v 10 = x 2 - 64 := by rw [← hv]; sl_simp; bv_omega
+  have u11 : v 11 = x 10 := by rw [← hv]; sl_simp
+  have u8 : v 8 = x 10 := by rw [← hv]; sl_simp
+  have u1 : v 1 = &advance+0x4c#64 := by rw [← hv]; sl_simp
+  have uA : Clobbers x v (1 :: 2 :: 8 :: callerSaved) := by
+    rw [← hv]; eclobu (fun _ _ => rfl : Clobbers x x (1 :: 2 :: 8 :: callerSaved))
+  iapply lex_spec (x := v) (f := f) u0 u3 (by rw [u2]; bv_omega) (by rw [u2]; bv_omega)
+    (by rw [u10]; bv_omega) (by rw [u11]; exact hal) hbs (o := o) (ln := ln) $$ HC HΦ Hb
+    [K S0 S1 C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND] [Hs] [H6] HV HW [HL]
+  rotate_left
+  · rw [u2, show x 2 - 64 - 1536 = x 2 - 1600 by bv_omega]; iexact Hs
+  · rw [u10]; iexact H6
+  · rw [u11]; iexact HL
+  simp only [lexK]
+  rw [u1, u10, u11, u2, show x 2 - 64 - 1536 = x 2 - 1600 by bv_omega]
+  iintro %x' %f' %o' %ln' %tk %⟨hc', hf', h10'⟩ Hs HW HV HL HT
+  have e2 : x' 2 = x 2 - 64 := by rw [hc' 2 (by decide), u2]
+  have e8 : x' 8 = x 10 := by rw [hc' 8 (by decide), u8]
+  have e3 : x' 3 = gpAddr := by rw [hc' 3 (by decide), u3]
+  have eA : Clobbers x x' (1 :: 2 :: 8 :: callerSaved) :=
+    uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
+  rw [show (&advance+0x4c#64 &&& 18446744073709551614#64 : BitVec 64) = &advance+0x4c#64 by decide]
+  ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
+  sl_step Hc
+  all_goals try (rw [e2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [e2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [e2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [e2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [e2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [e2]; bv_omega)
+  ihave ⟨C2a, C2b⟩ := cs_split8 _ _ $$ C2
+  sl_step Hc
+  all_goals try (rw [e8]; bv_omega)
+  ihave C2 := ptsN_join8 _ _ $$ [C2a C2b]
+  · iframe
+  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  sl_step Hc
+  all_goals try (rw [e8]; bv_omega)
+  sl_step Hc with S1
+  all_goals try (rw [e2]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [e8]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [e8]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [e8]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [e8]; bv_omega)
+  sl_step Hc
+  all_goals try (rw [e8]; bv_omega)
+  sl_step Hc with S0
+  all_goals try (rw [e2]; bv_omega)
+  sl_step Hc with Hl
+  all_goals try (rw [e3]; rfl)
+  sl_step Hc
+  sl_step Hc
+  sl_regs w hw
+  have hA : Clobbers x w (1 :: 2 :: 8 :: callerSaved) := by rw [← hw]; eclobu eA
+  have hC : Clobbers x w callerSaved :=
+    clob_fix (clob_fix (clob_fix hA (by rw [← hw]; sl_simp))
+      (by rw [← hw]; sl_simp; rw [e2]; bv_omega)) (by rw [← hw]; sl_simp)
+  iapply K $$ %w %f' %⟨hC, hf'⟩ [Hs T0 T1 T2 T3 T4 T5 S0 S1] HW [Hfa Hl]
+    [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
+  · iapply (slots_split (a := x 2 - 1600) (b := x 2 - 64) 192 8 (by bv_omega)).2; iframe Hs
+    iapply (slots_split (a := x 2 - 64) (b := x 2 - 16) 6 2 (by bv_omega)).2
+    isplitl [T0 T1 T2 T3 T4 T5]
+    · iapply (slots_tokW _).2; iexists _, _, _, _, _, _; iframe
+    iapply (show iprop((∃ w : BitVec (8 * 8), ptsN (x 2 - 16) (.own 1) rwPerm 8 w) ∗
+      (∃ w : BitVec (8 * 8), ptsN (x 2 - 16 + 8) (.own 1) rwPerm 8 w) ∗ emp) ⊢ slots (x 2 - 16) 2 from .rfl)
+    isplitl [S0]; · iexists _; iexact S0
+    isplitl [S1]; · iexists _; iexact S1
+    iempintro
+  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  unfold cTk; iexists o', ln', t2, tk
+  iframe HL
+  isplitl [C0 C1 C2 C3 C4 C5 ND]
+  · iapply tokAt_eq.2; isplitr; · ipureintro; exact ht2
+    iframe
+  iapply tokAt_eq.2; isplitr; · ipureintro; exact htk
   iframe
 
 end tok

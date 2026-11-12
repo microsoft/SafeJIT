@@ -47,8 +47,8 @@ theorem gc_stk_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {
       (∀ y' S' T', ⌜Clobbers y y' (1 :: 8 :: callerSaved) ∧ y' 8 = y 9 ∧ (∀ p ∈ S, p ∈ S') ∧
           ∀ v ∈ Rs, MarkedV M S' v⌝ -∗
         vstk (y 8) Rs -∗ slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S' T' none -∗
-        WP (AExpr.run ⟨0x400045f0#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400045e0#64, y, f⟩) {{ Φ }}
+        WP (AExpr.run ⟨0x40004ac4#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40004ab4#64, y, f⟩) {{ Φ }}
   | [], _, _, _, h, _, _, _, _, _, _ => absurd rfl h
   | v :: vs, y, S, T, _, hy0, hgp, hsp, h9, hov, hal => by
     iintro #HC #HΦ Hv Hsl HA HM K
@@ -156,8 +156,8 @@ theorem gc_glob_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} 
       (∀ y' S' T', ⌜Clobbers y y' (1 :: 8 :: callerSaved) ∧ y' 8 = y 9 ∧ (∀ p ∈ S, p ∈ S') ∧
           ∀ v ∈ Rs, MarkedV M S' v⌝ -∗
         vstk (y 8) Rs -∗ slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S' T' none -∗
-        WP (AExpr.run ⟨0x40004610#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40004600#64, y, f⟩) {{ Φ }}
+        WP (AExpr.run ⟨0x40004ae4#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40004ad4#64, y, f⟩) {{ Φ }}
   | [], _, _, _, h, _, _, _, _, _, _ => absurd rfl h
   | v :: vs, y, S, T, _, hy0, hgp, hsp, h9, hov, hal => by
     iintro #HC #HΦ Hv Hsl HA HM K
@@ -269,12 +269,14 @@ theorem mEnt_fn {M : MemF Kind} {H : Addr → BitVec 64} {S T : List Addr} {C : 
   rw [mEnt_eq]
   icases Hp with ⟨#Hro, Hmem, Hb, Hk⟩
   simp only [mBody, objBody, fnBody, objRo, objRest]
-  icases Hb with ⟨%fb, %ca, %lo, %de, %j, %nj, Hb1, Hb2, Hb3, Hb4, Hb5, Hb6, Hb7, Hb8, #Hcs⟩
-  icases Hro with ⟨#Hty, #Hn, #Hf⟩
+  icases Hb with ⟨⟨%fb, %ca, %lo, %de, %j, %nj, Hb1, Hb2, Hb3, Hb4, Hb5, Hb6, Hb7, Hb8, #Hcs⟩, Hi⟩
+  icases Hro with ⟨#Hty, #Hn, #Hf, #Hic⟩
   isplitr
   · imodintro; iframe Hf Hcs
   iapply Hcl
-  iframe Hty Hn Hf Hmem Hk; iexists fb, ca, lo, de, j, nj; iframe; imodintro; iexact Hcs
+  iframe Hty Hn Hf Hic Hmem Hk
+  isplitr [Hi]; rotate_left; · iexact Hi
+  iexists fb, ca, lo, de, j, nj; iframe; imodintro; iexact Hcs
 
 set_option maxHeartbeats 8000000 in
 /-- The loop over the constants of the function `g` at `0x40004628`, from constant `i` on. -/
@@ -288,8 +290,8 @@ theorem gc_fc_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {�
       (∀ y' S' T', ⌜Clobbers y y' (1 :: 8 :: callerSaved) ∧ (∀ p ∈ S, p ∈ S') ∧
           ∀ j (h : j < fi.consts.length), i ≤ j → MarkedV M S' fi.consts[j]⌝ -∗
         slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S' T' none -∗
-        WP (AExpr.run ⟨0x40004650#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40004628#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨0x40004b24#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40004afc#64, y, f⟩) {{ Φ }} := by
   intro k
   induction k with
   | zero =>
@@ -437,8 +439,8 @@ theorem gc_reg_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {
       (∀ y' S' T', ⌜Clobbers y y' (1 :: 8 :: 9 :: callerSaved) ∧ (∀ p ∈ S, p ∈ S') ∧
           ∀ g ∈ FS', ∀ fi, get? M g = some (.fn fi) → ∀ v ∈ fi.consts, MarkedV M S' v⌝ -∗
         slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S' T' none -∗
-        WP (AExpr.run ⟨0x40004658#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40004618#64, y, f⟩) {{ Φ }}
+        WP (AExpr.run ⟨0x40004b2c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40004aec#64, y, f⟩) {{ Φ }}
   | [], _, _, _, h, _, _, _, _ => absurd rfl h
   | g :: fs, y, S, T, _, hy0, hgp, hsp, hfs => by
     rw [fnReg]
@@ -467,7 +469,7 @@ theorem gc_reg_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {
       rw [← hw]; simp [updX, hj]
     ihave Kt : (∀ u S1 T1, ⌜Clobbers y u (1 :: 8 :: callerSaved) ∧ (∀ p ∈ S, p ∈ S1) ∧
         ∀ v ∈ fi.consts, MarkedV M S1 v⌝ -∗ slots (y 2 - 192) 24 -∗ allocW -∗
-        markSt M L S1 T1 none -∗ WP (AExpr.run ⟨0x40004650#64, u, f⟩) {{ Φ }}) $$ [K]
+        markSt M L S1 T1 none -∗ WP (AExpr.run ⟨0x40004b24#64, u, f⟩) {{ Φ }}) $$ [K]
     · iintro %u %S1 %T1 %⟨hcu, hS1, hm1⟩ Hsl HA HM
       have hu9 : u 9 = y 9 := hcu 9 (by decide)
       have hu0 : u 0 = 0 := (hcu 0 (by decide)).trans hy0

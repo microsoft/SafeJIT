@@ -126,6 +126,20 @@ def fnRo (p : Addr) (fi : FnInfo) : IP := iprop(
   bytesQ fi.depthP .discard rwPerm (halfsBytes fi.fc.depth) ∗
   bytesQ fi.tgtP .discard rwPerm fi.tgts)
 
+/-- The inline-cache fields of a function: `ics` and `nics`. -/
+def fnIcRo (p : Addr) (fi : FnInfo) : IP := iprop(⌜fi.ics.length < 2 ^ 16⌝ ∗
+  ptsN (p + 120#64) .discard rwPerm 8 fi.icsP ∗
+  ptsN (p + 128#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.ics.length))
+
+/-- An inline cache for the property `n`.  TODO(objects): the shapes are valid. -/
+def icCell (a : Addr) (n : Nat) : IP := iprop(∃ (sh nx : BitVec 64) (sl : BitVec 32),
+  ptsN a (.own 1) rwPerm 8 sh ∗ ptsN (a + 8#64) (.own 1) rwPerm 8 nx ∗
+  ptsN (a + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) ∗ ptsN (a + 20#64) (.own 1) rwPerm 4 sl)
+
+/-- The inline caches of a function. -/
+def fnIcs (fi : FnInfo) : IP :=
+  iprop([∗list] k ↦ n ∈ fi.ics, icCell (fi.icsP + BitVec.ofNat 64 (24 * k)) n)
+
 /-- The fields of a fresh object beyond its type word, handed to `gc_add_spec`: a string's
 length and bytes (owned), or the immutable fields of a function or native. -/
 def objRest (p : Addr) : Kind → IP
@@ -133,7 +147,7 @@ def objRest (p : Addr) : Kind → IP
       ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
       bytesQ (p + 8#64) (.own 1) rwPerm (cs ++ [0]))
   | .arr => iprop(emp)
-  | .fn fi => iprop(nameAt p ∗ fnRo p fi)
+  | .fn fi => iprop(nameAt p ∗ fnRo p fi ∗ fnIcRo p fi)
   | .nat => iprop(nameAt p ∗ ∃ fp : Addr, ⌜fp ∈ nativeFns⌝ ∗ ptsN (p + 16#64) .discard rwPerm 8 fp)
 
 /-- The persistent part of an object.  Functions and natives are immortal: their type word and
@@ -211,7 +225,7 @@ def fnBody (p : Addr) (fi : FnInfo) : IP := iprop(∃ (fb : List Byte) (calls lo
 /-- The mutable part of an object. -/
 def objBody (p : Addr) : Kind → IP
   | .arr => arrBody p
-  | .fn fi => fnBody p fi
+  | .fn fi => iprop(fnBody p fi ∗ fnIcs fi)
   | _ => iprop(emp)
 
 /-- `(1/2)^n`. -/
@@ -309,6 +323,7 @@ abbrev heapInv : IP := heapL []
 instance {p k} : Persistent (tyIs p k) := by unfold tyIs; infer_instance
 instance {p} : Persistent (nameAt p) := by unfold nameAt; infer_instance
 instance {p fi} : Persistent (fnRo p fi) := by unfold fnRo; infer_instance
+instance {p fi} : Persistent (fnIcRo p fi) := by unfold fnIcRo; infer_instance
 instance {p fi j} : Persistent (jitCode p fi j) := by unfold jitCode; infer_instance
 instance {p fi j pc} : Persistent (jitEntry p fi j pc) := by unfold jitEntry; infer_instance
 instance {p fi j} : Persistent (jitOk p fi j) := by unfold jitOk; infer_instance
@@ -906,12 +921,16 @@ theorem objAt_pure {p : Addr} {k : Kind} :
 def roImg (pm : Perm) : IP := bytesQ &_etext#64 .discard pm postText
 
 omit G HG in
-theorem postText_length : postText.length = 18800 := by decide +kernel
+theorem postText_length : postText.length = postTextLen := by decide +kernel
+
+omit G HG in
+/-- A coarse bound on the size of `.rodata` (and what follows it in the text segment). -/
+theorem postTextLen_lt : postTextLen < 2 ^ 20 := by decide
 
 omit HG in
 /-- A NUL-terminated string at offset `j` of the read-only data. -/
 theorem roImg_str {pm : Perm} (j : Nat) (s : List Byte)
-    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ 18800) :
+    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ postTextLen) :
     roImg pm ⊢ bytesQ (&_etext#64 + BitVec.ofNat 64 j) .discard pm (s ++ [0]) := by
   unfold roImg
   refine (bytesQ_split postText j _).1.trans (sep_elim_right.trans ?_)
@@ -1124,7 +1143,7 @@ theorem str_new_specL {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → 
   · sl_step Hc
     sl_step Hc
     sl_step Hc
-    ihave HM := roImg_str (pm := pm) 2820 strLenMsg (by decide +kernel) (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 3012 strLenMsg (by decide +kernel) (by decide) $$ HI
     iapply js_error_lit (fs := strLenMsg) (by sl_simp; try exact hx0) (by sl_simp; try exact hgp)
       (by sl_simp; bv_omega) (by sl_simp; bv_omega) hpm hpm (by decide) (by decide) (by decide)
       $$ Hc HF HR [Hs] Hos HS [HM] Hbn Hd HΦ
@@ -1296,7 +1315,7 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
   · sl_step Hc
     sl_step Hc
     sl_step Hc
-    ihave HM := roImg_str (pm := pm) 2820 strLenMsg (by decide +kernel) (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 3012 strLenMsg (by decide +kernel) (by decide) $$ HI
     iapply js_error_lit (fs := strLenMsg) (by sl_simp; try exact hx0) (by sl_simp; try exact hgp)
       (by sl_simp; bv_omega) (by sl_simp; bv_omega) hpm hpm (by decide) (by decide) (by decide)
       $$ Hc HF HR [Hs] Hos HS [HM] Hbn Hd HΦ

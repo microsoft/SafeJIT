@@ -14,7 +14,7 @@ variable [G : JuicyGS] [HG : HeapGS]
 theorem objAt_fnRo {p : Addr} {fi : FnInfo} : objAt p (.fn fi) ⊢ fnRo p fi := by
   unfold objAt objRo
   simp only [objRest]
-  iintro ⟨-, -, -, -, H⟩
+  iintro ⟨-, -, -, -, H, -⟩
   iexact H
 
 /-- The world, opened at a live function: its `os` streams, allocator and body. -/
@@ -27,10 +27,12 @@ theorem rtWorld_fnOs {p : Addr} {fi : FnInfo} :
   ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
   ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
   simp only [objBody]
+  icases Hb with ⟨Hb, Hi⟩
   iexists os
   iframe Hos HS He HA Hb
   iintro Hos HS He HA Hb
-  ihave HH := Hcl $$ Hb
+  ihave HH := Hcl $$ [Hb Hi]
+  · iframe
   iapply rtWorld_open.2
   iexists os; iframe
 

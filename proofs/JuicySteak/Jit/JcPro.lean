@@ -50,7 +50,7 @@ macro "jce" : tactic => `(tactic| (repeat (apply JcE.upd <;> try decide)))
 /-- `saved` at `4000fd68`: the registers the prologue saves. -/
 def svTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (savedRegs.getD k 0)
 
-theorem svTbl_img : (postText.drop 7412).take (tblB svTbl 8).length = tblB svTbl 8 := by
+theorem svTbl_img : (postText.drop 7724).take (tblB svTbl 8).length = tblB svTbl 8 := by
   decide +kernel
 
 /-- The first `k` words of `saveCode 0 savedRegs`. -/
@@ -135,8 +135,8 @@ theorem pro_save1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
         WP (AExpr.run ⟨if k + 1 < 8 then &jit_compile+0xd8#64 else &jit_compile+0x114#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0xd8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ HW K
-  ihave HT := roImg_bytes (pm := pm) 7412 _ svTbl_img (by decide) $$ HI
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 8 k hk (&_etext#64 + BitVec.ofNat 64 7412)
+  ihave HT := roImg_bytes (pm := pm) 7724 _ svTbl_img (by decide) $$ HI
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 8 k hk (&_etext#64 + BitVec.ofNat 64 7724)
     (&saved#64 + BitVec.ofNat 64 (4 * k)) (by bv_omega) $$ HT
   sl_step Hc with Ht
   all_goals try (rw [h22]; bv_omega)
@@ -236,8 +236,8 @@ theorem pro_rest1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
         WP (AExpr.run ⟨if k + 1 < 8 then &jit_compile+0x200#64 else &jit_compile+0x228#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x200#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ HW K
-  ihave HT := roImg_bytes (pm := pm) 7412 _ svTbl_img (by decide) $$ HI
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 8 k hk (&_etext#64 + BitVec.ofNat 64 7412)
+  ihave HT := roImg_bytes (pm := pm) 7724 _ svTbl_img (by decide) $$ HI
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 8 k hk (&_etext#64 + BitVec.ofNat 64 7724)
     (&saved#64 + BitVec.ofNat 64 (4 * k)) (by bv_omega) $$ HT
   sl_step Hc with Ht
   all_goals try (rw [h9]; bv_omega)
@@ -693,7 +693,7 @@ theorem jc_pro {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have g3 : JcE x y3 S fp := by subst hy3; jce; exact g2
   have e9 : y3 9 = &saved#64 := by
     subst hy3; simp [updX]; rw [hc2 9 (by decide)]; subst hy1; simp [updX]
-  have c22 : y2 22 = (0x40010000#64 : Addr) := by rw [hc2 22 (by decide)]; subst hy1; simp [updX]
+  have c22 : y2 22 = (0x40011000#64 : Addr) := by rw [hc2 22 (by decide)]; subst hy1; simp [updX]
   have c20 : y2 20 = 4096#64 := by rw [hc2 20 (by decide)]; subst hy1; simp [updX]
   have c19 : y2 19 = 77824#64 := by rw [hc2 19 (by decide)]; subst hy1; simp [updX]
   ihave ⟨HG, HX⟩ := jcW_un $$ HW
@@ -813,7 +813,7 @@ theorem jc_body {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       jcW os S fp fi.fbP fb (faState i (initState i)) -∗
       (∀ y', ⌜JcE x y' S fp⌝ -∗ (∃ w : BitVec 64, ptsN (S + 8) (.own 1) rwPerm 8 w) -∗
         (∃ w : BitVec 64, ptsN (S + 16) (.own 1) rwPerm 8 w) -∗ jS24 S -∗ jcW os S fp fi.fbP fb (loopEnd i) -∗
-        WP (AExpr.run ⟨&jit_compile+0x3b4#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&jit_compile+0x3b0#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0xa4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ #Hfn H8 H16 H24 HW K
   ihave %hp := fnRo_pure $$ Hfn

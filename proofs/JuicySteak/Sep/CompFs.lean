@@ -100,7 +100,7 @@ set_option maxHeartbeats 16000000 in
 theorem fs_init (s : Addr) (k : Nat) :
     bytesAt (s + 16#64) rwPerm (List.replicate 24664 0) ∗
       ptsN (s + 24680#64) (.own 1) rwPerm 8 18446744073709551615#64 ∗
-      bytesAt (s + 24688#64) rwPerm (List.replicate 8 0) ⊢
+      bytesAt (s + 24688#64) rwPerm (List.replicate 24 0) ⊢
     emAt s (e0 k) ∗ csAt s [] ∗ lcAt s [] 0 ∗ tlAt s 0#8 ∗ lpAt s [] ∗ fsPad s := by
   iintro ⟨Z, M, Z2⟩
   ihave ⟨F16, Z⟩ := zcut (a := s + 16#64) (b := s + 24#64) 8 24656 (by bv_omega) $$ Z
@@ -123,7 +123,11 @@ theorem fs_init (s : Addr) (k : Nat) :
   ihave ⟨F668, Z⟩ := zcut (a := s + 24668#64) (b := s + 24669#64) 1 11 (by bv_omega) $$ Z
   ihave ⟨P669, Z⟩ := zcut (a := s + 24669#64) (b := s + 24672#64) 3 8 (by bv_omega) $$ Z
   ihave F672 := zeros_ptsN 8 $$ Z
-  ihave ⟨F688, P692⟩ := zcut (a := s + 24688#64) (b := s + 24692#64) 4 4 (by bv_omega) $$ Z2
+  ihave ⟨F688, Z2⟩ := zcut (a := s + 24688#64) (b := s + 24692#64) 4 20 (by bv_omega) $$ Z2
+  ihave ⟨P692, Z2⟩ := zcut (a := s + 24692#64) (b := s + 24696#64) 4 16 (by bv_omega) $$ Z2
+  ihave ⟨I0, Z2⟩ := zcut (a := s + 24696#64) (b := s + 24704#64) 8 8 (by bv_omega) $$ Z2
+  ihave ⟨I8, I12⟩ := zcut (a := s + 24704#64) (b := s + 24708#64) 4 4 (by bv_omega) $$ Z2
+  ihave I12 := zeros_ptsN 4 $$ I12
   ihave ⟨M0, M4⟩ := cs_split8 _ _ $$ M
   ihave ZL := zeros_slots 3072 _ $$ ZL
   isplitl [F16 F24 F28 F32 F40 F48 F52 F56 M0 M4 F688]
@@ -146,8 +150,17 @@ theorem fs_init (s : Addr) (k : Nat) :
     isplitl [M0]; · iapply ptsN_cong rfl (by simp only [e0]; decide) $$ M0
     isplitl [M4]; · iapply ptsN_cong (by bv_omega) (by simp only [e0]; decide) $$ M4
     iapply ptsN_cong rfl (by rfl) $$ F688
-  isplitl [F64 F72 F76]
+  isplitl [F64 F72 F76 I0 I8 I12]
   · unfold csAt
+    isplitr [I0 I8 I12]
+    rotate_left
+    · unfold icTab; iexists 0, 0, []
+      isplitr; · ipureintro; simp
+      isplitl [I0]; · iexact I0
+      isplitl [I8]; · iapply ptsN_cong rfl (by rfl) $$ I8
+      isplitl [I12]; · iapply ptsN_cong rfl (by rfl) $$ I12
+      iapply gbuf_nil0' rfl rfl (by simp [icsBytes])
+    unfold csAt0
     iexists 0, 0
     isplitr; · ipureintro; simp
     isplitl [F64]; · iexact F64
@@ -170,7 +183,6 @@ theorem fs_init (s : Addr) (k : Nat) :
   unfold fsPad
   ihave P57 := fs_pany $$ P57
   ihave P669 := fs_pany $$ P669
-  ihave P692 := zeros_ptsN 4 $$ P692
   ihave P692 := fs_pany $$ P692
   iframe
 
@@ -179,9 +191,9 @@ set_option maxHeartbeats 16000000 in
 /-- The `FnState`, with the function finished, is its stack slots again. -/
 theorem fs_fin {s a p : Addr} {ls : List Loc} {nl : Nat} {b : BitVec 8} :
     ptsN s (.own 1) rwPerm 8 a ∗ ptsN (s + 8#64) (.own 1) rwPerm 8 p ∗ fsShell s ∗ lcAt s ls nl ∗
-      tlAt s b ∗ lpAt s [] ∗ fsPad s ⊢ slots s 3087 := by
+      tlAt s b ∗ lpAt s [] ∗ fsPad s ⊢ slots s 3089 := by
   unfold fsShell fsPad lpAt lpChain
-  iintro ⟨F0, F8, ⟨F16, F24, F28, F32, F40, F48, F52, F56, F64, F72, F76, F680, F684, F688⟩, Hl, F668,
+  iintro ⟨F0, F8, ⟨F16, F24, F28, F32, F40, F48, F52, F56, F64, F72, F76, F680, F684, F688, I0, I8, I12⟩, Hl, F668,
     ⟨%h, F672, -⟩, P57, P669, P692⟩
   ihave ⟨%hok, HA, HS, F656, F660, F664, -⟩ := lcAt_eq.1 $$ Hl
   have hlen := hok.1
@@ -213,7 +225,10 @@ theorem fs_fin {s a p : Addr} {ls : List Loc} {nl : Nat} {b : BitVec 8} :
   ihave H := fs_eapp (a := s) (b := s + 24684#64) 24684 4 (by bv_omega) $$ [H F684]; · iframe
   ihave H := fs_eapp (a := s) (b := s + 24688#64) 24688 4 (by bv_omega) $$ [H F688]; · iframe
   ihave H := fs_aapp (a := s) (b := s + 24692#64) 24692 4 (by bv_omega) $$ [H P692]; · iframe
-  iapply fs_any_slots 3087 rfl $$ H
+  ihave H := fs_eapp (a := s) (b := s + 24696#64) 24696 8 (by bv_omega) $$ [H I0]; · iframe
+  ihave H := fs_eapp (a := s) (b := s + 24704#64) 24704 4 (by bv_omega) $$ [H I8]; · iframe
+  ihave H := fs_eapp (a := s) (b := s + 24708#64) 24708 4 (by bv_omega) $$ [H I12]; · iframe
+  iapply fs_any_slots 3089 rfl $$ H
 
 /-! ## The `Function` -/
 
@@ -233,37 +248,42 @@ def fnZ (p : Addr) : IP := iprop(
   (∃ w : BitVec 32, ptsN (p + 92#64) (.own 1) rwPerm 4 w) ∗
   (∃ w : BitVec 32, ptsN (p + 96#64) (.own 1) rwPerm 4 w) ∗
   ptsN (p + 104#64) (.own 1) rwPerm 8 0#64 ∗
-  (∃ w : BitVec 8, ptsN (p + 112#64) (.own 1) rwPerm 1 w))
+  (∃ w : BitVec 8, ptsN (p + 112#64) (.own 1) rwPerm 1 w) ∗
+  (∃ w : BitVec 64, ptsN (p + 120#64) (.own 1) rwPerm 8 w) ∗
+  (∃ w : BitVec 32, ptsN (p + 128#64) (.own 1) rwPerm 4 w))
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 omit HG in
 theorem fn_zero (p : Addr) :
-    bytesAt p rwPerm (List.replicate 120 0) ⊢
+    bytesAt p rwPerm (List.replicate 136 0) ⊢
       ptsN (p + 8#64) (.own 1) rwPerm 8 0 ∗ ptsN (p + 16#64) (.own 1) rwPerm 4 0 ∗ fnZ p := by
   iintro Z
-  ihave ⟨F0, Z⟩ := zcut (a := p) (b := p + 4#64) 4 116 (by bv_omega) $$ Z
-  ihave ⟨-, Z⟩ := zcut (a := p + 4#64) (b := p + 8#64) 4 112 (by bv_omega) $$ Z
-  ihave ⟨F8, Z⟩ := zcut (a := p + 8#64) (b := p + 16#64) 8 104 (by bv_omega) $$ Z
-  ihave ⟨F16, Z⟩ := zcut (a := p + 16#64) (b := p + 20#64) 4 100 (by bv_omega) $$ Z
-  ihave ⟨F20, Z⟩ := zcut (a := p + 20#64) (b := p + 24#64) 4 96 (by bv_omega) $$ Z
-  ihave ⟨F24, Z⟩ := zcut (a := p + 24#64) (b := p + 28#64) 4 92 (by bv_omega) $$ Z
-  ihave ⟨-, Z⟩ := zcut (a := p + 28#64) (b := p + 32#64) 4 88 (by bv_omega) $$ Z
-  ihave ⟨F32, Z⟩ := zcut (a := p + 32#64) (b := p + 40#64) 8 80 (by bv_omega) $$ Z
-  ihave ⟨F40, Z⟩ := zcut (a := p + 40#64) (b := p + 44#64) 4 76 (by bv_omega) $$ Z
-  ihave ⟨-, Z⟩ := zcut (a := p + 44#64) (b := p + 48#64) 4 72 (by bv_omega) $$ Z
-  ihave ⟨F48, Z⟩ := zcut (a := p + 48#64) (b := p + 56#64) 8 64 (by bv_omega) $$ Z
-  ihave ⟨F56, Z⟩ := zcut (a := p + 56#64) (b := p + 60#64) 4 60 (by bv_omega) $$ Z
-  ihave ⟨-, Z⟩ := zcut (a := p + 60#64) (b := p + 64#64) 4 56 (by bv_omega) $$ Z
-  ihave ⟨F64, Z⟩ := zcut (a := p + 64#64) (b := p + 72#64) 8 48 (by bv_omega) $$ Z
-  ihave ⟨F72, Z⟩ := zcut (a := p + 72#64) (b := p + 80#64) 8 40 (by bv_omega) $$ Z
-  ihave ⟨F80, Z⟩ := zcut (a := p + 80#64) (b := p + 88#64) 8 32 (by bv_omega) $$ Z
-  ihave ⟨F88, Z⟩ := zcut (a := p + 88#64) (b := p + 92#64) 4 28 (by bv_omega) $$ Z
-  ihave ⟨F92, Z⟩ := zcut (a := p + 92#64) (b := p + 96#64) 4 24 (by bv_omega) $$ Z
-  ihave ⟨F96, Z⟩ := zcut (a := p + 96#64) (b := p + 100#64) 4 20 (by bv_omega) $$ Z
-  ihave ⟨-, Z⟩ := zcut (a := p + 100#64) (b := p + 104#64) 4 16 (by bv_omega) $$ Z
-  ihave ⟨F104, Z⟩ := zcut (a := p + 104#64) (b := p + 112#64) 8 8 (by bv_omega) $$ Z
-  ihave ⟨F112, -⟩ := zcut (a := p + 112#64) (b := p + 113#64) 1 7 (by bv_omega) $$ Z
+  ihave ⟨F0, Z⟩ := zcut (a := p) (b := p + 4#64) 4 132 (by bv_omega) $$ Z
+  ihave ⟨-, Z⟩ := zcut (a := p + 4#64) (b := p + 8#64) 4 128 (by bv_omega) $$ Z
+  ihave ⟨F8, Z⟩ := zcut (a := p + 8#64) (b := p + 16#64) 8 120 (by bv_omega) $$ Z
+  ihave ⟨F16, Z⟩ := zcut (a := p + 16#64) (b := p + 20#64) 4 116 (by bv_omega) $$ Z
+  ihave ⟨F20, Z⟩ := zcut (a := p + 20#64) (b := p + 24#64) 4 112 (by bv_omega) $$ Z
+  ihave ⟨F24, Z⟩ := zcut (a := p + 24#64) (b := p + 28#64) 4 108 (by bv_omega) $$ Z
+  ihave ⟨-, Z⟩ := zcut (a := p + 28#64) (b := p + 32#64) 4 104 (by bv_omega) $$ Z
+  ihave ⟨F32, Z⟩ := zcut (a := p + 32#64) (b := p + 40#64) 8 96 (by bv_omega) $$ Z
+  ihave ⟨F40, Z⟩ := zcut (a := p + 40#64) (b := p + 44#64) 4 92 (by bv_omega) $$ Z
+  ihave ⟨-, Z⟩ := zcut (a := p + 44#64) (b := p + 48#64) 4 88 (by bv_omega) $$ Z
+  ihave ⟨F48, Z⟩ := zcut (a := p + 48#64) (b := p + 56#64) 8 80 (by bv_omega) $$ Z
+  ihave ⟨F56, Z⟩ := zcut (a := p + 56#64) (b := p + 60#64) 4 76 (by bv_omega) $$ Z
+  ihave ⟨-, Z⟩ := zcut (a := p + 60#64) (b := p + 64#64) 4 72 (by bv_omega) $$ Z
+  ihave ⟨F64, Z⟩ := zcut (a := p + 64#64) (b := p + 72#64) 8 64 (by bv_omega) $$ Z
+  ihave ⟨F72, Z⟩ := zcut (a := p + 72#64) (b := p + 80#64) 8 56 (by bv_omega) $$ Z
+  ihave ⟨F80, Z⟩ := zcut (a := p + 80#64) (b := p + 88#64) 8 48 (by bv_omega) $$ Z
+  ihave ⟨F88, Z⟩ := zcut (a := p + 88#64) (b := p + 92#64) 4 44 (by bv_omega) $$ Z
+  ihave ⟨F92, Z⟩ := zcut (a := p + 92#64) (b := p + 96#64) 4 40 (by bv_omega) $$ Z
+  ihave ⟨F96, Z⟩ := zcut (a := p + 96#64) (b := p + 100#64) 4 36 (by bv_omega) $$ Z
+  ihave ⟨-, Z⟩ := zcut (a := p + 100#64) (b := p + 104#64) 4 32 (by bv_omega) $$ Z
+  ihave ⟨F104, Z⟩ := zcut (a := p + 104#64) (b := p + 112#64) 8 24 (by bv_omega) $$ Z
+  ihave ⟨F112, Z⟩ := zcut (a := p + 112#64) (b := p + 113#64) 1 23 (by bv_omega) $$ Z
+  ihave ⟨-, Z⟩ := zcut (a := p + 113#64) (b := p + 120#64) 7 16 (by bv_omega) $$ Z
+  ihave ⟨F120, Z⟩ := zcut (a := p + 120#64) (b := p + 128#64) 8 8 (by bv_omega) $$ Z
+  ihave ⟨F128, -⟩ := zcut (a := p + 128#64) (b := p + 132#64) 4 4 (by bv_omega) $$ Z
   iframe F8 F16
   unfold fnZ
   isplitl [F0]; · iexists _; iexact F0
@@ -280,7 +300,9 @@ theorem fn_zero (p : Addr) :
   isplitl [F92]; · iexists _; iexact F92
   isplitl [F96]; · iexists _; iexact F96
   isplitl [F104]; · iexact F104
-  iexists _; iexact F112
+  isplitl [F112]; · iexists _; iexact F112
+  isplitl [F120]; · iexists _; iexact F120
+  iexists _; iexact F128
 
 omit HG in
 theorem fn_fresh {p nm : Addr} {np : Nat} {pn : Perm} {sn : List Byte}
@@ -288,7 +310,7 @@ theorem fn_fresh {p nm : Addr} {np : Nat} {pn : Perm} {sn : List Byte}
     ptsN (p + 8#64) (.own 1) rwPerm 8 nm ∗ □ cstrQ nm .discard pn sn ∗
       ptsN (p + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 np) ∗ fnZ p ⊢ fnFresh p nm np := by
   unfold fnZ fnFresh
-  iintro ⟨F8, #Hn, F16, F0, F20, F24, F32, F40, F48, F56, F64, F72, F80, F88, F92, F96, F104, F112⟩
+  iintro ⟨F8, #Hn, F16, F0, F20, F24, F32, F40, F48, F56, F64, F72, F80, F88, F92, F96, F104, F112, F120, F128⟩
   isplitr; · ipureintro; exact h
   iframe F0
   isplitl [F8]

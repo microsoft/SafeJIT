@@ -58,7 +58,7 @@ theorem oom_exit_fs {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (x 2 - 128) 16 -∗ ptsN (x 2 + 8) (.own 1) rwPerm 8 w -∗
       osIs os -∗ stdStreams os -∗ Φ 1 -∗
-      WP (AExpr.run ⟨&rt_binop+0x5a8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_binop+0x5bc#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR Hs Hw Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩ HΦ
   sl_step Hc with Hpe
   sl_step Hc
@@ -97,7 +97,7 @@ set_option maxHeartbeats 16000000 in
 theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
-      WP (AExpr.run ⟨&rt_binop+0x44c#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_binop+0x454#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨HU, ⟨%w0, H1⟩, ⟨⟨%w1, HS1⟩, ⟨%w2, HS2⟩, ⟨%w3, HS3⟩, ⟨%w4, HS4⟩⟩, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2
@@ -171,8 +171,8 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     have hv0 : v 0 = 0 := by subst hv; sl_simp; exact (hx2A 0 (by decide)).trans hx0
     have hv3 : v 3 = gpAddr := by subst hv; sl_simp; exact (hx2A 3 (by decide)).trans hgp
     have hv2 : v 2 = x 2 - 80 := by subst hv; sl_simp; exact hx22
-    have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 2820 := by subst hv; sl_simp
-    ihave HM := roImg_str (pm := pm) 2820 strLenMsg (by decide +kernel) (by decide) $$ HI
+    have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 3012 := by subst hv; sl_simp
+    ihave HM := roImg_str (pm := pm) 3012 strLenMsg (by decide +kernel) (by decide) $$ HI
     ihave ⟨-, Hl⟩ := (slots_split_top 170 (by omega)
       (b := x 2 - 80 - 1360) (by rw [hu2]; unfold boW t32W tnW at hsl; bv_omega)).1 $$ Hl
     iapply js_error_lit (x := v) (fs := strLenMsg) hv0 hv3 (by rw [hv2]; bv_omega)

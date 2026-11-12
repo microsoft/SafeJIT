@@ -3057,7 +3057,7 @@ theorem e_b694 (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hsa : (x 11).toNat 
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   icases Hbn with ⟨%ha, HDb, ⟨%kk, %hk, HNb⟩⟩
   sl_step Hc
-  have eb : y 18 + 672#64 + 512#64 = eBn + 512#64 := by rw [h18]; rfl
+  have eb : y 18 + 736#64 + 512#64 = eBn + 512#64 := by rw [h18]; rfl
   sl_step Hc
   rw [sext32_le128 hk]
   ihave Hbn : bnAt eBn $$ [HDb HNb]

@@ -78,8 +78,6 @@ theorem load_word (μ : Mem) (a : Addr) (w : BitVec 32) (p : Perm) (hx : p.x = t
 theorem textBase_toNat : textBase.toNat = &main := rfl
 theorem vaddr0_toNat : (&__ehdr_start : Addr).toNat = &__ehdr_start := rfl
 
-theorem textLen_eq : textLen = 14556 := rfl
-theorem preTextLen_eq : preTextLen = 380 := rfl
 
 /-- The address of text word `k`. -/
 def textAddr (k : Nat) : Addr := textBase + BitVec.ofNat 64 (4 * k)
@@ -94,17 +92,18 @@ theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (k : Nat) (hk' : k < 
   apply load_word _ _ _ ⟨true, false, true⟩ rfl
   · simp only [textAddr, textBase_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   · intro i hi
-    have hb := hs (380 + 4 * k + i) (by show _ < 0x12e5c; omega)
-    have ha : (&__ehdr_start : Addr) + BitVec.ofNat 64 (380 + 4 * k + i) =
+    have hp := preTextLen_eq
+    have hb := hs (preTextLen + 4 * k + i) (by rw [textMemsz_eq]; omega)
+    have ha : (&__ehdr_start : Addr) + BitVec.ofNat 64 (preTextLen + 4 * k + i) =
         textAddr k + BitVec.ofNat 64 i := by
       apply BitVec.eq_of_toNat_eq
       simp only [textAddr, textBase_toNat, vaddr0_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     have hd : (preText ++ text.flatMap (fun t => wordBytes t.encode) ++ postText).getD
-        (380 + 4 * k + i) 0 = (wordBytes (text[k]'hk).encode).getD i 0 := by
+        (preTextLen + 4 * k + i) 0 = (wordBytes (text[k]'hk).encode).getD i 0 := by
       rw [List.append_assoc]
       simp only [List.getD_eq_getElem?_getD]
-      rw [List.getElem?_append_right (by rw [preText_length, preTextLen_eq]; omega),
-        preText_length, preTextLen_eq, show 380 + 4 * k + i - 380 = 4 * k + i by omega,
+      rw [List.getElem?_append_right (by rw [preText_length]; omega),
+        preText_length, show preTextLen + 4 * k + i - preTextLen = 4 * k + i by omega,
         List.getElem?_append_left (by rw [length_flatMap_wordBytes]; omega)]
       have := getD_flatMap_wordBytes text k i hk hi
       simp only [List.getD_eq_getElem?_getD] at this
@@ -113,7 +112,8 @@ theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (k : Nat) (hk' : k < 
     exact hb
 
 theorem textAddr_textPC (k : Nat) (hk : k < textLen) : TextPC (textAddr k) := by
-  have hk' : k < 14556 := by rw [textLen_eq] at hk; exact hk
+  have hk' := hk
+  rw [textLen_eq] at hk'
   refine ⟨?_, .inr ⟨?_, ?_⟩⟩ <;>
   simp only [textAddr, BitVec.toNat_eq, BitVec.le_def, BitVec.lt_def, BitVec.toNat_umod,
     BitVec.toNat_add, BitVec.toNat_ofNat, textBase_toNat,

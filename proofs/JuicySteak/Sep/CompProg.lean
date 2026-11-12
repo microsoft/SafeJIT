@@ -33,13 +33,13 @@ theorem nul_prefix_len (bs : List Byte) : (bs.takeWhile (· ≠ 0)).length ≤ b
 
 /-- The stack below `compile_program`'s frame. -/
 abbrev cpLo (x : Nat → BitVec 64) : IP :=
-  slots (x 2 - BitVec.ofNat 64 (8 * cpW)) (cpW - 3122)
+  slots (x 2 - BitVec.ofNat 64 (8 * cpW)) (cpW - 3124)
 
 /-- The registers `compile_program` changes. -/
 def cpL : List Nat := 1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: callerSaved
 
 /-- The registers in the body of `compile_program`. -/
-def CR (x v : Nat → BitVec 64) : Prop := Clobbers x v cpL ∧ v 2 = x 2 - 24976
+def CR (x v : Nat → BitVec 64) : Prop := Clobbers x v cpL ∧ v 2 = x 2 - 24992
 
 omit G HG in
 theorem CR.cs {x v w : Nat → BitVec 64} (h : CR x v) (hc : Clobbers v w callerSaved) : CR x w :=
@@ -55,30 +55,30 @@ theorem CR.r3 {x v : Nat → BitVec 64} (h : CR x v) (hgp : x 3 = gpAddr) : v 3 
 
 omit HG in
 theorem cp_split {x : Nat → BitVec 64} (hsl : 8 * cpW ≤ (x 2).toNat) :
-    slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW ⊣⊢ cpLo x ∗ slots (x 2 - 24976) 3122 :=
-  slots_split_top 3122 (by unfold cpW; omega) (by unfold cpW at *; bv_omega)
+    slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW ⊣⊢ cpLo x ∗ slots (x 2 - 24992) 3124 :=
+  slots_split_top 3124 (by unfold cpW; omega) (by unfold cpW at *; bv_omega)
 
 omit HG in
-theorem cp_carve {x : Nat → BitVec 64} (k : Nat) (hk : k + 3122 ≤ cpW) (hsl : 8 * cpW ≤ (x 2).toNat) :
-    cpLo x ⊣⊢ slots (x 2 - BitVec.ofNat 64 (8 * cpW)) (cpW - 3122 - k) ∗
-      slots (x 2 - 24976 - BitVec.ofNat 64 (8 * k)) k :=
+theorem cp_carve {x : Nat → BitVec 64} (k : Nat) (hk : k + 3124 ≤ cpW) (hsl : 8 * cpW ≤ (x 2).toNat) :
+    cpLo x ⊣⊢ slots (x 2 - BitVec.ofNat 64 (8 * cpW)) (cpW - 3124 - k) ∗
+      slots (x 2 - 24992 - BitVec.ofNat 64 (8 * k)) k :=
   slots_split_top k (by omega) (by unfold cpW at *; bv_omega)
 
-theorem cp_frame {X : Addr} (hX : 24976 ≤ X.toNat) :
-    slots (X - 24976) 3122 ⊣⊢
-      slots (X - 24976) 4 ∗ slots (X - 24944) 6 ∗ slots (X - 24896) 1 ∗ slots (X - 24888) 3 ∗
-        slots (X - 24864) 1 ∗ slots (X - 24856) 6 ∗ slots (X - 24808) 6 ∗ slots (X - 24760) 1 ∗
-        slots (X - 24752) 1 ∗ slots (X - 24744) 3087 ∗ slots (X - 48) 6 := by
-  refine (slots_split (a := X - 24976) (b := X - 24944) 4 3118 (by bv_omega)).trans (sep_congr .rfl ?_)
-  refine (slots_split (a := X - 24944) (b := X - 24896) 6 3112 (by bv_omega)).trans (sep_congr .rfl ?_)
-  refine (slots_split (a := X - 24896) (b := X - 24888) 1 3111 (by bv_omega)).trans (sep_congr .rfl ?_)
-  refine (slots_split (a := X - 24888) (b := X - 24864) 3 3108 (by bv_omega)).trans (sep_congr .rfl ?_)
-  refine (slots_split (a := X - 24864) (b := X - 24856) 1 3107 (by bv_omega)).trans (sep_congr .rfl ?_)
-  refine (slots_split (a := X - 24856) (b := X - 24808) 6 3101 (by bv_omega)).trans (sep_congr .rfl ?_)
-  refine (slots_split (a := X - 24808) (b := X - 24760) 6 3095 (by bv_omega)).trans (sep_congr .rfl ?_)
-  refine (slots_split (a := X - 24760) (b := X - 24752) 1 3094 (by bv_omega)).trans (sep_congr .rfl ?_)
-  refine (slots_split (a := X - 24752) (b := X - 24744) 1 3093 (by bv_omega)).trans (sep_congr .rfl ?_)
-  exact slots_split (a := X - 24744) (b := X - 48) 3087 6 (by bv_omega)
+theorem cp_frame {X : Addr} (hX : 24992 ≤ X.toNat) :
+    slots (X - 24992) 3124 ⊣⊢
+      slots (X - 24992) 4 ∗ slots (X - 24960) 6 ∗ slots (X - 24912) 1 ∗ slots (X - 24904) 3 ∗
+        slots (X - 24880) 1 ∗ slots (X - 24872) 6 ∗ slots (X - 24824) 6 ∗ slots (X - 24776) 1 ∗
+        slots (X - 24768) 1 ∗ slots (X - 24760) 3089 ∗ slots (X - 48) 6 := by
+  refine (slots_split (a := X - 24992) (b := X - 24960) 4 3120 (by bv_omega)).trans (sep_congr .rfl ?_)
+  refine (slots_split (a := X - 24960) (b := X - 24912) 6 3114 (by bv_omega)).trans (sep_congr .rfl ?_)
+  refine (slots_split (a := X - 24912) (b := X - 24904) 1 3113 (by bv_omega)).trans (sep_congr .rfl ?_)
+  refine (slots_split (a := X - 24904) (b := X - 24880) 3 3110 (by bv_omega)).trans (sep_congr .rfl ?_)
+  refine (slots_split (a := X - 24880) (b := X - 24872) 1 3109 (by bv_omega)).trans (sep_congr .rfl ?_)
+  refine (slots_split (a := X - 24872) (b := X - 24824) 6 3103 (by bv_omega)).trans (sep_congr .rfl ?_)
+  refine (slots_split (a := X - 24824) (b := X - 24776) 6 3097 (by bv_omega)).trans (sep_congr .rfl ?_)
+  refine (slots_split (a := X - 24776) (b := X - 24768) 1 3096 (by bv_omega)).trans (sep_congr .rfl ?_)
+  refine (slots_split (a := X - 24768) (b := X - 24760) 1 3095 (by bv_omega)).trans (sep_congr .rfl ?_)
+  exact slots_split (a := X - 24760) (b := X - 48) 3089 6 (by bv_omega)
 
 omit HG in
 theorem cp_w3 {a b c : Addr} (hb : b = a + 8) (hc : c = a + 16) :
@@ -142,7 +142,7 @@ theorem fs_init_b (s : Addr) (k : Nat) (b : BitVec 8) :
     bytesAt (s + 16#64) rwPerm (List.replicate 24652 0) ∗ ptsN (s + 24668#64) (.own 1) rwPerm 1 b ∗
       bytesAt (s + 24669#64) rwPerm (List.replicate 11 0) ∗
       ptsN (s + 24680#64) (.own 1) rwPerm 8 18446744073709551615#64 ∗
-      bytesAt (s + 24688#64) rwPerm (List.replicate 8 0) ⊢
+      bytesAt (s + 24688#64) rwPerm (List.replicate 24 0) ⊢
     emAt s (e0 k) ∗ csAt s [] ∗ lcAt s [] 0 ∗ tlAt s b ∗ lpAt s [] ∗ fsPad s := by
   iintro ⟨Z, F668, Z3, M, Z2⟩
   ihave ⟨F16, Z⟩ := zcut (a := s + 16#64) (b := s + 24#64) 8 24644 (by bv_omega) $$ Z
@@ -164,7 +164,11 @@ theorem fs_init_b (s : Addr) (k : Nat) (b : BitVec 8) :
   ihave F664 := zeros_ptsN 4 $$ Z
   ihave ⟨P669, Z3⟩ := zcut (a := s + 24669#64) (b := s + 24672#64) 3 8 (by bv_omega) $$ Z3
   ihave F672 := zeros_ptsN 8 $$ Z3
-  ihave ⟨F688, P692⟩ := zcut (a := s + 24688#64) (b := s + 24692#64) 4 4 (by bv_omega) $$ Z2
+  ihave ⟨F688, Z2⟩ := zcut (a := s + 24688#64) (b := s + 24692#64) 4 20 (by bv_omega) $$ Z2
+  ihave ⟨P692, Z2⟩ := zcut (a := s + 24692#64) (b := s + 24696#64) 4 16 (by bv_omega) $$ Z2
+  ihave ⟨I0, Z2⟩ := zcut (a := s + 24696#64) (b := s + 24704#64) 8 8 (by bv_omega) $$ Z2
+  ihave ⟨I8, I12⟩ := zcut (a := s + 24704#64) (b := s + 24708#64) 4 4 (by bv_omega) $$ Z2
+  ihave I12 := zeros_ptsN 4 $$ I12
   ihave ⟨M0, M4⟩ := cs_split8 _ _ $$ M
   ihave ZL := zeros_slots 3072 _ $$ ZL
   isplitl [F16 F24 F28 F32 F40 F48 F52 F56 M0 M4 F688]
@@ -187,8 +191,17 @@ theorem fs_init_b (s : Addr) (k : Nat) (b : BitVec 8) :
     isplitl [M0]; · iapply ptsN_cong rfl (by simp only [e0]; decide) $$ M0
     isplitl [M4]; · iapply ptsN_cong (by bv_omega) (by simp only [e0]; decide) $$ M4
     iapply ptsN_cong rfl (by rfl) $$ F688
-  isplitl [F64 F72 F76]
+  isplitl [F64 F72 F76 I0 I8 I12]
   · unfold csAt
+    isplitr [I0 I8 I12]
+    rotate_left
+    · unfold icTab; iexists 0, 0, []
+      isplitr; · ipureintro; simp
+      isplitl [I0]; · iexact I0
+      isplitl [I8]; · iapply ptsN_cong rfl (by rfl) $$ I8
+      isplitl [I12]; · iapply ptsN_cong rfl (by rfl) $$ I12
+      iapply gbuf_nil0' rfl rfl (by simp [icsBytes])
+    unfold csAt0
     iexists 0, 0
     isplitr; · ipureintro; simp
     isplitl [F64]; · iexact F64
@@ -211,47 +224,46 @@ theorem fs_init_b (s : Addr) (k : Nat) (b : BitVec 8) :
   unfold fsPad
   ihave P57 := fs_pany $$ P57
   ihave P669 := fs_pany $$ P669
-  ihave P692 := zeros_ptsN 4 $$ P692
   ihave P692 := fs_pany $$ P692
   iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `compile_program`'s frame, field by field (`c` is the `Compiler`, `X - 24944` the token
-buffer, `X - 24744` the `FnState`). -/
-theorem cp_whole {X c : Addr} (hX : 24976 ≤ X.toNat) (hc : c = X - 24888) :
-    slots (X - 24976) 3122 ⊣⊢
-      (∃ w, sv (X - 24976) w) ∗ (∃ w, sv (X - 24968) w) ∗ (∃ w, sv (X - 24960) w) ∗
-      (∃ w, sv (X - 24952) w) ∗ tokW (X - 24944) ∗ slots (X - 24896) 1 ∗
+/-- `compile_program`'s frame, field by field (`c` is the `Compiler`, `X - 24960` the token
+buffer, `X - 24760` the `FnState`). -/
+theorem cp_whole {X c : Addr} (hX : 24992 ≤ X.toNat) (hc : c = X - 24904) :
+    slots (X - 24992) 3124 ⊣⊢
+      (∃ w, sv (X - 24992) w) ∗ (∃ w, sv (X - 24984) w) ∗ (∃ w, sv (X - 24976) w) ∗
+      (∃ w, sv (X - 24968) w) ∗ tokW (X - 24960) ∗ slots (X - 24912) 1 ∗
       (∃ w, sv c w) ∗ (∃ w, sv (c + 8#64) w) ∗ (∃ w, sv (c + 16#64) w) ∗
       (∃ w : BitVec 32, ptsN (c + 24#64) (.own 1) rwPerm 4 w) ∗
       (∃ w : BitVec 32, ptsN (c + 28#64) (.own 1) rwPerm 4 w) ∗
       tokW (c + 32#64) ∗ tokW (c + 80#64) ∗ (∃ w, sv (c + 128#64) w) ∗
       (∃ w : BitVec 32, ptsN (c + 136#64) (.own 1) rwPerm 4 w) ∗
       (∃ w : BitVec 32, ptsN (c + 140#64) (.own 1) rwPerm 4 w) ∗
-      slots (X - 24744) 3087 ∗
+      slots (X - 24760) 3089 ∗
       (∃ w, sv (X - 48) w) ∗ (∃ w, sv (X - 40) w) ∗ (∃ w, sv (X - 32) w) ∗
       (∃ w, sv (X - 24) w) ∗ (∃ w, sv (X - 16) w) ∗ (∃ w, sv (X - 8) w) := by
   subst hc
   constructor
   · iintro H
     ihave ⟨H0, H1, H2, H3, H4, H5, H6, H7, H8, H9, H10⟩ := (cp_frame hX).1 $$ H
-    ihave ⟨A0, A1, A2, A3⟩ := (cp_w4 (a := X - 24976) (b := X - 24968) (c := X - 24960)
-      (d := X - 24952) (by bv_omega) (by bv_omega) (by bv_omega)).1 $$ H0
+    ihave ⟨A0, A1, A2, A3⟩ := (cp_w4 (a := X - 24992) (b := X - 24984) (c := X - 24976)
+      (d := X - 24968) (by bv_omega) (by bv_omega) (by bv_omega)).1 $$ H0
     ihave H1 := (slots_tokW _).1 $$ H1
-    ihave ⟨C0, C1, C2⟩ := (cp_w3 (a := X - 24888) (b := X - 24888 + 8#64) (c := X - 24888 + 16#64)
+    ihave ⟨C0, C1, C2⟩ := (cp_w3 (a := X - 24904) (b := X - 24904 + 8#64) (c := X - 24904 + 16#64)
       (by bv_omega) (by bv_omega)).1 $$ H3
-    ihave H4 := slots_at (a := X - 24864) (b := X - 24888 + 24#64) (by bv_omega) 1 $$ H4
-    ihave ⟨D0, D1⟩ := (cp_halves (a := X - 24888 + 24#64) (b := X - 24888 + 28#64)
+    ihave H4 := slots_at (a := X - 24880) (b := X - 24904 + 24#64) (by bv_omega) 1 $$ H4
+    ihave ⟨D0, D1⟩ := (cp_halves (a := X - 24904 + 24#64) (b := X - 24904 + 28#64)
       (by bv_omega)).1 $$ H4
-    ihave H5 := slots_at (a := X - 24856) (b := X - 24888 + 32#64) (by bv_omega) 6 $$ H5
+    ihave H5 := slots_at (a := X - 24872) (b := X - 24904 + 32#64) (by bv_omega) 6 $$ H5
     ihave H5 := (slots_tokW _).1 $$ H5
-    ihave H6 := slots_at (a := X - 24808) (b := X - 24888 + 80#64) (by bv_omega) 6 $$ H6
+    ihave H6 := slots_at (a := X - 24824) (b := X - 24904 + 80#64) (by bv_omega) 6 $$ H6
     ihave H6 := (slots_tokW _).1 $$ H6
-    ihave H7 := slots_at (a := X - 24760) (b := X - 24888 + 128#64) (by bv_omega) 1 $$ H7
+    ihave H7 := slots_at (a := X - 24776) (b := X - 24904 + 128#64) (by bv_omega) 1 $$ H7
     ihave H7 := (cp_s1 _).1 $$ H7
-    ihave H8 := slots_at (a := X - 24752) (b := X - 24888 + 136#64) (by bv_omega) 1 $$ H8
-    ihave ⟨E0, E1⟩ := (cp_halves (a := X - 24888 + 136#64) (b := X - 24888 + 140#64)
+    ihave H8 := slots_at (a := X - 24768) (b := X - 24904 + 136#64) (by bv_omega) 1 $$ H8
+    ihave ⟨E0, E1⟩ := (cp_halves (a := X - 24904 + 136#64) (b := X - 24904 + 140#64)
       (by bv_omega)).1 $$ H8
     ihave ⟨⟨%w0, F0⟩, ⟨%w1, F1⟩, ⟨%w2, F2⟩, ⟨%w3, F3⟩, ⟨%w4, F4⟩, ⟨%w5, F5⟩⟩ := (cp_w6 (a := X - 48) (b := X - 40) (c := X - 32) (d := X - 24)
       (e := X - 16) (g := X - 8) (by bv_omega) (by bv_omega) (by bv_omega) (by bv_omega)
@@ -261,28 +273,28 @@ theorem cp_whole {X c : Addr} (hX : 24976 ≤ X.toNat) (hc : c = X - 24888) :
       F5⟩
     iapply (cp_frame hX).2
     isplitl [A0 A1 A2 A3]
-    · iapply (cp_w4 (a := X - 24976) (b := X - 24968) (c := X - 24960)
-        (d := X - 24952) (by bv_omega) (by bv_omega) (by bv_omega)).2; iframe
+    · iapply (cp_w4 (a := X - 24992) (b := X - 24984) (c := X - 24976)
+        (d := X - 24968) (by bv_omega) (by bv_omega) (by bv_omega)).2; iframe
     isplitl [H1]; · iapply (slots_tokW _).2; iexact H1
     isplitl [H2]; · iexact H2
     isplitl [C0 C1 C2]
-    · iapply (cp_w3 (a := X - 24888) (b := X - 24888 + 8#64) (c := X - 24888 + 16#64)
+    · iapply (cp_w3 (a := X - 24904) (b := X - 24904 + 8#64) (c := X - 24904 + 16#64)
         (by bv_omega) (by bv_omega)).2; iframe
     isplitl [D0 D1]
-    · iapply slots_at (a := X - 24888 + 24#64) (b := X - 24864) (by bv_omega) 1
-      iapply (cp_halves (a := X - 24888 + 24#64) (b := X - 24888 + 28#64) (by bv_omega)).2; iframe
+    · iapply slots_at (a := X - 24904 + 24#64) (b := X - 24880) (by bv_omega) 1
+      iapply (cp_halves (a := X - 24904 + 24#64) (b := X - 24904 + 28#64) (by bv_omega)).2; iframe
     isplitl [H5]
-    · iapply slots_at (a := X - 24888 + 32#64) (b := X - 24856) (by bv_omega) 6
+    · iapply slots_at (a := X - 24904 + 32#64) (b := X - 24872) (by bv_omega) 6
       iapply (slots_tokW _).2; iexact H5
     isplitl [H6]
-    · iapply slots_at (a := X - 24888 + 80#64) (b := X - 24808) (by bv_omega) 6
+    · iapply slots_at (a := X - 24904 + 80#64) (b := X - 24824) (by bv_omega) 6
       iapply (slots_tokW _).2; iexact H6
     isplitl [H7]
-    · iapply slots_at (a := X - 24888 + 128#64) (b := X - 24760) (by bv_omega) 1
+    · iapply slots_at (a := X - 24904 + 128#64) (b := X - 24776) (by bv_omega) 1
       iapply (cp_s1 _).2; iexact H7
     isplitl [E0 E1]
-    · iapply slots_at (a := X - 24888 + 136#64) (b := X - 24752) (by bv_omega) 1
-      iapply (cp_halves (a := X - 24888 + 136#64) (b := X - 24888 + 140#64) (by bv_omega)).2; iframe
+    · iapply slots_at (a := X - 24904 + 136#64) (b := X - 24768) (by bv_omega) 1
+      iapply (cp_halves (a := X - 24904 + 136#64) (b := X - 24904 + 140#64) (by bv_omega)).2; iframe
     isplitl [H9]; · iexact H9
     iapply (cp_w6 (a := X - 48) (b := X - 40) (c := X - 32) (d := X - 24)
       (e := X - 16) (g := X - 8) (by bv_omega) (by bv_omega) (by bv_omega) (by bv_omega)
@@ -300,17 +312,17 @@ below. -/
 abbrev cpB (x f : Nat → BitVec 64) (Φ : Byte → IP) (p : Addr) : IP :=
   iprop(sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗ sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗
     sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1) ∗
-    sv (x 2 - 24976) (x 2 - 24624) ∗ sv (x 2 - 24968) (x 2 - 24888) ∗
-    sv (x 2 - 24960) (x 2 - 24944) ∗ sv (x 2 - 24952) (x 2 - 24744) ∗ slots (x 2 - 24896) 1 ∗
-    (∃ w : BitVec 32, ptsN (x 2 - 24888 + 28#64) (.own 1) rwPerm 4 w) ∗
-    (∃ w : BitVec 32, ptsN (x 2 - 24888 + 140#64) (.own 1) rwPerm 4 w) ∗
-    (∃ w, sv (x 2 - 24744) w) ∗ ptsN (x 2 - 24744 + 8#64) (.own 1) rwPerm 8 p ∗
-    fnFresh p &"<main>"#64 0 ∗ fsPad (x 2 - 24744) ∗ cpLo x ∗ cpK x f Φ)
+    sv (x 2 - 24992) (x 2 - 24624) ∗ sv (x 2 - 24984) (x 2 - 24904) ∗
+    sv (x 2 - 24976) (x 2 - 24960) ∗ sv (x 2 - 24968) (x 2 - 24760) ∗ slots (x 2 - 24912) 1 ∗
+    (∃ w : BitVec 32, ptsN (x 2 - 24904 + 28#64) (.own 1) rwPerm 4 w) ∗
+    (∃ w : BitVec 32, ptsN (x 2 - 24904 + 140#64) (.own 1) rwPerm 4 w) ∗
+    (∃ w, sv (x 2 - 24760) w) ∗ ptsN (x 2 - 24760 + 8#64) (.own 1) rwPerm 8 p ∗
+    fnFresh p &"<main>"#64 0 ∗ fsPad (x 2 - 24760) ∗ cpLo x ∗ cpK x f Φ)
 
 /-- What the body of `compile_program` carries besides the parser state. -/
 abbrev cpR (x f : Nat → BitVec 64) (Φ : Byte → IP) (p : Addr) : IP :=
-  iprop(cpB x f Φ p ∗ tokW (x 2 - 24944) ∗ tlAt (x 2 - 24744) 1#8 ∗ lpAt (x 2 - 24744) [] ∗
-    cxX (x 2 - 24888) ∗ rtWorld ∗ globalsInv ∗ cpVarsF (x 11) ∗ nestAt (x 2 - 24888) 0)
+  iprop(cpB x f Φ p ∗ tokW (x 2 - 24960) ∗ tlAt (x 2 - 24760) 1#8 ∗ lpAt (x 2 - 24760) [] ∗
+    cxX (x 2 - 24904) ∗ rtWorld ∗ globalsInv ∗ cpVarsF (x 11) ∗ nestAt (x 2 - 24904) 0)
 
 section cp
 set_option linter.unusedSectionVars false
@@ -323,10 +335,10 @@ set_option maxHeartbeats 64000000 in
 /-- `40004430`: `finish_function(c)` and return the function. -/
 theorem cp_exit {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R : CR x v)
     (hF : FKeep f g) (hI : e.Inv []) :
-    ⊢ □ cCtx pm (x 11) fn -∗ □ Φ 1 -∗ cpR x f Φ p -∗ pSt (x 2 - 24888) (x 10) bs (x 2 - 24744) e ls -∗
+    ⊢ □ cCtx pm (x 11) fn -∗ □ Φ 1 -∗ cpR x f Φ p -∗ pSt (x 2 - 24904) (x 10) bs (x 2 - 24760) e ls -∗
       WP (AExpr.run ⟨&compile_program+0x228#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2⟩ := R
-  have hX : 24976 ≤ (x 2).toNat := by unfold cpW at hsl; omega
+  have hX : 24992 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   iintro #HC #HΦ ⟨⟨R48, R40, R32, R24, R16, R8, P0, P8, P16, P24, U, H28, H140, ⟨%a0, F0⟩, Fp, Hfn,
     Hpad, Hlo, K⟩, H6, HTl, HLp, HX, HW, HG, HV, HN⟩ HP
   ihave #HR := cCtx_rt $$ HC
@@ -342,10 +354,10 @@ theorem cp_exit {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   sl_step Hc
   sl_regs u hu
   have uA : Clobbers x u cpL := by rw [← hu]; eclobu hR
-  have u2 : u 2 = x 2 - 24976 := by rw [← hu]; sl_simp; exact h2
-  have u10 : u 10 = x 2 - 24888 := by rw [← hu]; sl_simp; rw [h2]; bv_omega
+  have u2 : u 2 = x 2 - 24992 := by rw [← hu]; sl_simp; exact h2
+  have u10 : u 10 = x 2 - 24904 := by rw [← hu]; sl_simp; rw [h2]; bv_omega
   ihave ⟨Hlo, Hs⟩ := (cp_carve (x := x) 200 (by unfold cpW; omega) hsl).1 $$ Hlo
-  iapply finish_function_spec (x := u) (f := g) (s := x 2 - 24744) (np := 0)
+  iapply finish_function_spec (x := u) (f := g) (s := x 2 - 24760) (np := 0)
     (by rw [uA 0 (by decide)]; exact hx0) (by rw [uA 3 (by decide)]; exact hgp)
     (by rw [u2]; bv_omega) (by rw [u2]; unfold ffW; unfold cpW at hsl; bv_omega)
     (by rw [u10]; bv_omega) (by bv_omega) hI hcs (Nat.zero_le _) $$ HC HΦ HV [Hs] HW [Hfs] Fp HE
@@ -354,7 +366,7 @@ theorem cp_exit {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   · rw [u10]; iexact Hfs
   iintro %x' %⟨hc', hx10⟩ #Hv Hs HW HV Hfs Hp Hl Hsh
   rw [show u 1 &&& 18446744073709551614#64 = &compile_program+0x248#64 by rw [← hu]; sl_simp]
-  have x'2 : x' 2 = x 2 - 24976 := by rw [hc' 2 (by decide)]; exact u2
+  have x'2 : x' 2 = x 2 - 24992 := by rw [hc' 2 (by decide)]; exact u2
   have x'A : Clobbers x x' cpL := uA.trans (hc'.mono fun j hj => by unfold cpL; simp [hj])
   sl_step Hc
   sl_step Hc
@@ -384,10 +396,10 @@ theorem cp_exit {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   ihave Hlo := (cp_carve (x := x) 200 (by unfold cpW; omega) hsl).2 $$ [Hlo Hs]
   · iframe Hlo; rw [u2] at *; unfold ffW at *; iexact Hs
   ihave ⟨⟨%a8, L8⟩, ⟨%a24, L24⟩, T32, T80⟩ := cTk_own $$ HT
-  ihave ⟨⟨%c0, X0⟩, ⟨%c16, X16⟩⟩ := (show cxX (x 2 - 24888) ⊢ iprop((∃ a : Addr,
-    ptsN (x 2 - 24888) (.own 1) rwPerm 8 a) ∗ ∃ b : Addr, ptsN (x 2 - 24888 + 16#64) (.own 1) rwPerm 8 b)
+  ihave ⟨⟨%c0, X0⟩, ⟨%c16, X16⟩⟩ := (show cxX (x 2 - 24904) ⊢ iprop((∃ a : Addr,
+    ptsN (x 2 - 24904) (.own 1) rwPerm 8 a) ∗ ∃ b : Addr, ptsN (x 2 - 24904 + 16#64) (.own 1) rwPerm 8 b)
     from .rfl) $$ HX
-  ihave Hw := (cp_whole (X := x 2) (c := x 2 - 24888) hX rfl).2 $$ [P0 P8 P16 P24 H6 U X0 L8 X16 L24
+  ihave Hw := (cp_whole (X := x 2) (c := x 2 - 24904) hX rfl).2 $$ [P0 P8 P16 P24 H6 U X0 L8 X16 L24
     H28 T32 T80 Hfs HN H140 HS R48 R40 R32 R24 R16 R8]
   · rw [u10] at *
     isplitl [P0]; · iexists _; iexact P0
@@ -426,9 +438,9 @@ theorem cp_loop {p : Addr} (hbs : bs.length ≤ 2 ^ 30) (hs1 : 0 < (x 10).toNat)
     ⊢ STI -∗ □ cCtx pm (x 11) fn -∗ □ Φ 1 -∗ □ cstrQ (x 10) .discard rwPerm bs -∗
       ∀ (v g : Nat → BitVec 64) (e : Em) (ls : List Loc),
       ⌜CR x v ∧ v 8 = 1000#64 ∧ v 15 = 0#64 ∧ FKeep f g ∧ e.Inv []⌝ -∗
-      cpR x f Φ p -∗ pSt (x 2 - 24888) (x 10) bs (x 2 - 24744) e ls -∗
+      cpR x f Φ p -∗ pSt (x 2 - 24904) (x 10) bs (x 2 - 24760) e ls -∗
       WP (AExpr.run ⟨&compile_program+0x1f0#64, v, g⟩) {{ Φ }} := by
-  have hX : 24976 ≤ (x 2).toNat := by unfold cpW at hsl; omega
+  have hX : 24992 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   have hle := stW_le 1 1#8
   unfold STI
   iintro #HS #HC #HΦ #Hb
@@ -454,13 +466,13 @@ theorem cp_loop {p : Addr} (hbs : bs.length ≤ 2 ^ 30) (hs1 : 0 < (x 10).toNat)
   sl_step Hc
   sl_regs y hy
   have Ry : CR x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2⟩
-  have y10 : y 10 = x 2 - 24888 := by rw [← hy]; sl_simp
+  have y10 : y 10 = x 2 - 24904 := by rw [← hy]; sl_simp
   have y2 := Ry.2
-  have hEy : pEnv y (x 10) bs (x 2 - 24744) (stW 1 1#8) :=
+  have hEy : pEnv y (x 10) bs (x 2 - 24760) (stW 1 1#8) :=
     ⟨Ry.r0 hx0, Ry.r3 hgp, by rw [y2]; bv_omega, by rw [y2]; unfold cpW at hsl; bv_omega,
       by rw [y10]; bv_omega, by bv_omega, hbs, hs1, hs2⟩
   ihave ⟨Hlo, Hs⟩ := (cp_carve (x := x) (stW 1 1#8) (by unfold cpW; omega) hsl).1 $$ Hlo
-  iapply HS $$ %y %g %Φ %pm %(x 11) %fn %(x 10) %bs %(x 2 - 24744) %e %([] : List (Nat × Nat))
+  iapply HS $$ %y %g %Φ %pm %(x 11) %fn %(x 10) %bs %(x 2 - 24760) %e %([] : List (Nat × Nat))
     %([] : List Lp) %ls %1 %1#8 %⟨hEy, by omega, by simpa [chOpn] using hI, fun _ h => nomatch h⟩
     HC HΦ Hb [Hs] HW HG HV [HP] [HN] HTl HLp [HX]
     [R48 R40 R32 R24 R16 R8 P0 P8 P16 P24 U H28 H140 F0 Fp Hfn Hpad Hlo K H6]
@@ -493,7 +505,7 @@ theorem cp_loop {p : Addr} (hbs : bs.length ≤ 2 ^ 30) (hs1 : 0 < (x 10).toNat)
   sl_step Hc
   all_goals try bv_omega
   ihave HP := W $$ Kk Kp Kl
-  ihave HN : nestAt (x 2 - 24888) 0 $$ [HN]
+  ihave HN : nestAt (x 2 - 24904) 0 $$ [HN]
   · iapply ptsN_cong rfl (by decide) $$ HN
   sl_step Hc
   sl_cases h1
@@ -520,13 +532,13 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
     (hF : FKeep f g) (hI : e.Inv []) (hbs : bs.length ≤ 2 ^ 30) (hs1 : 0 < (x 10).toNat)
     (hs2 : (x 10).toNat + bs.length < 2 ^ 64) :
     ⊢ STI -∗ □ cCtx pm (x 11) fn -∗ □ Φ 1 -∗ □ cstrQ (x 10) .discard rwPerm bs -∗ cpR x f Φ p -∗
-      lxAt (x 2 - 24888) (x 10) bs 0 1#32 -∗ tokW (x 2 - 24888 + 32#64) -∗
-      tokW (x 2 - 24888 + 80#64) -∗ (∃ w, sv (x 2 - 24888 + 128#64) w) -∗ emAt (x 2 - 24744) e -∗
-      (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt (x 2 - 24744) cs) -∗ lcAt (x 2 - 24744) ls e.nlocals -∗
+      lxAt (x 2 - 24904) (x 10) bs 0 1#32 -∗ tokW (x 2 - 24904 + 32#64) -∗
+      tokW (x 2 - 24904 + 80#64) -∗ (∃ w, sv (x 2 - 24904 + 128#64) w) -∗ emAt (x 2 - 24760) e -∗
+      (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt (x 2 - 24760) cs) -∗ lcAt (x 2 - 24760) ls e.nlocals -∗
       WP (AExpr.run ⟨&compile_program+0x12c#64, v, g⟩) {{ Φ }} := by
   have R0 := R
   obtain ⟨hR, h2⟩ := R0
-  have hX : 24976 ≤ (x 2).toNat := by unfold cpW at hsl; omega
+  have hX : 24992 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   have hX2 : 16000000 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   iintro #HS #HC #HΦ #Hb ⟨⟨R48, R40, R32, R24, R16, R8, P0, P8, P16, P24, U, H28, H140, F0, Fp, Hfn,
     Hpad, Hlo, K⟩, H6, HTl, HLp, HX, HW, HG, HV, HN⟩ HL
@@ -547,8 +559,8 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   sl_step Hc
   sl_regs u hu
   have Ru : CR x u := ⟨by rw [← hu]; eclobu hR, by rw [← hu]; sl_simp; exact h2⟩
-  have u10 : u 10 = x 2 - 24944 := by rw [← hu]; sl_simp
-  have u11 : u 11 = x 2 - 24888 := by rw [← hu]; sl_simp
+  have u10 : u 10 = x 2 - 24960 := by rw [← hu]; sl_simp
+  have u11 : u 11 = x 2 - 24904 := by rw [← hu]; sl_simp
   have u1 : u 1 = &compile_program+0x144#64 := by rw [← hu]; sl_simp
   have u2 := Ru.2
   ihave ⟨Hlo, Hs⟩ := (cp_carve (x := x) 192 (by unfold cpW; omega) hsl).1 $$ Hlo
@@ -614,8 +626,8 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   sl_step Hc
   sl_regs w hw
   have Rw : CR x w := ⟨by rw [← hw]; eclobu Rx.1, by rw [← hw]; sl_simp; exact Rx.2⟩
-  have w10 : w 10 = x 2 - 24944 := by rw [← hw]; sl_simp
-  have w11 : w 11 = x 2 - 24888 := by rw [← hw]; sl_simp
+  have w10 : w 10 = x 2 - 24960 := by rw [← hw]; sl_simp
+  have w11 : w 11 = x 2 - 24904 := by rw [← hw]; sl_simp
   have w1 : w 1 = &compile_program+0x1a0#64 := by rw [← hw]; sl_simp
   have w2 := Rw.2
   iapply lex_spec (x := w) (f := f') (Rw.r0 hx0) (Rw.r3 hgp) (by rw [w2]; bv_omega)
@@ -675,7 +687,7 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   · iframe
   ihave C0 := ptsN_join8 _ _ $$ [C0a C0b]
   · iframe
-  ihave HP : pSt (x 2 - 24888) (x 10) bs (x 2 - 24744) e ls $$
+  ihave HP : pSt (x 2 - 24904) (x 10) bs (x 2 - 24760) e ls $$
     [HL C0 C1 C2 C3 C4 C5 TD D0 D1 D2 D3 D4 D5 ND F128 HE HCs HLc]
   · unfold pSt cTk; iframe HE HCs HLc
     isplitl [HL C0 C1 C2 C3 C4 C5 TD D0 D1 D2 D3 D4 D5 ND]
@@ -689,7 +701,7 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
     iexact F128
   ihave HV : cpVarsF (x 11) $$ [Hfa Hl]
   · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
-  ihave H6 : tokW (x 2 - 24944) $$ [N0 N1 N2 N3 N4 N5]
+  ihave H6 : tokW (x 2 - 24960) $$ [N0 N1 N2 N3 N4 N5]
   · iexists _, _, _, _, _, _; iframe
   have hF' := (hF.trans hf').trans hf''
   ihave Hlo := (cp_carve (x := x) 192 (by unfold cpW; omega) hsl).2 $$ [Hlo Hs]
@@ -720,24 +732,24 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
 /-- `40004298`: `xmalloc` and zero the `Function`, name it `<main>`, set up the `FnState`. -/
 theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v 20 = 0x6000#64)
-    (h8 : v 8 = 0x6078#64) (h19 : v 19 = 1#64) (hbs : bs.length ≤ 2 ^ 30) (hs1 : 0 < (x 10).toNat)
+    (h8 : v 8 = 0x6088#64) (h19 : v 19 = 1#64) (hbs : bs.length ≤ 2 ^ 30) (hs1 : 0 < (x 10).toNat)
     (hs2 : (x 10).toNat + bs.length < 2 ^ 64) :
     ⊢ STI -∗ □ cCtx pm (x 11) fn -∗ □ Φ 1 -∗ □ cstrQ (x 10) .discard rwPerm bs -∗
       sv (x 2 - 48) (x 20) -∗ sv (x 2 - 40) (x 19) -∗ sv (x 2 - 32) (x 18) -∗ sv (x 2 - 24) (x 9) -∗
-      sv (x 2 - 16) (x 8) -∗ sv (x 2 - 8) (x 1) -∗ sv (x 2 - 24976) (x 2 - 24624) -∗
-      (∃ w, sv (x 2 - 24968) w) -∗ (∃ w, sv (x 2 - 24960) w) -∗ (∃ w, sv (x 2 - 24952) w) -∗
-      slots (x 2 - 24896) 1 -∗
-      (∃ w : BitVec 32, ptsN (x 2 - 24888 + 28#64) (.own 1) rwPerm 4 w) -∗
-      (∃ w : BitVec 32, ptsN (x 2 - 24888 + 140#64) (.own 1) rwPerm 4 w) -∗
-      tokW (x 2 - 24944) -∗ cxX (x 2 - 24888) -∗ lxAt (x 2 - 24888) (x 10) bs 0 1#32 -∗
-      tokW (x 2 - 24888 + 32#64) -∗ tokW (x 2 - 24888 + 80#64) -∗
-      (∃ w, sv (x 2 - 24888 + 128#64) w) -∗ nestAt (x 2 - 24888) 0 -∗
-      bytesAt (x 2 - 24744) rwPerm (List.replicate 24696 0) -∗ cpLo x -∗ cpK x f Φ -∗ rtWorld -∗
+      sv (x 2 - 16) (x 8) -∗ sv (x 2 - 8) (x 1) -∗ sv (x 2 - 24992) (x 2 - 24624) -∗
+      (∃ w, sv (x 2 - 24984) w) -∗ (∃ w, sv (x 2 - 24976) w) -∗ (∃ w, sv (x 2 - 24968) w) -∗
+      slots (x 2 - 24912) 1 -∗
+      (∃ w : BitVec 32, ptsN (x 2 - 24904 + 28#64) (.own 1) rwPerm 4 w) -∗
+      (∃ w : BitVec 32, ptsN (x 2 - 24904 + 140#64) (.own 1) rwPerm 4 w) -∗
+      tokW (x 2 - 24960) -∗ cxX (x 2 - 24904) -∗ lxAt (x 2 - 24904) (x 10) bs 0 1#32 -∗
+      tokW (x 2 - 24904 + 32#64) -∗ tokW (x 2 - 24904 + 80#64) -∗
+      (∃ w, sv (x 2 - 24904 + 128#64) w) -∗ nestAt (x 2 - 24904) 0 -∗
+      bytesAt (x 2 - 24760) rwPerm (List.replicate 24712 0) -∗ cpLo x -∗ cpK x f Φ -∗ rtWorld -∗
       globalsInv -∗ cpVarsF (x 11) -∗
       WP (AExpr.run ⟨&compile_program+0x90#64, v, g⟩) {{ Φ }} := by
   have R0 := R
   obtain ⟨hR, h2⟩ := R0
-  have hX : 24976 ≤ (x 2).toNat := by unfold cpW at hsl; omega
+  have hX : 24992 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   have hX2 : 16000000 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   have hv0 : v 0 = 0 := R.r0 hx0
   have hv3 : v 3 = gpAddr := R.r3 hgp
@@ -747,41 +759,41 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
   ihave #Hc := rtCtx_code $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HRo := rtCtx_rt $$ HR
-  ihave #Hn := ro_cstr (pm := pm) 980 (cMsg "<main>") &"<main>"#64 rfl (by decide +kernel)
+  ihave #Hn := ro_cstr (pm := pm) 1116 (cMsg "<main>") &"<main>"#64 rfl (by decide +kernel)
     (by decide) (by decide) $$ [] 
   · iapply rtCtx_ro; iexact HR
-  ihave ⟨F0, Z⟩ := zcut (a := x 2 - 24744) (b := x 2 - 24744 + 8#64) 8 24688 (by bv_omega) $$ Z
-  ihave ⟨F8, Z⟩ := zcut (a := x 2 - 24744 + 8#64) (b := x 2 - 24744 + 16#64) 8 24680 (by bv_omega) $$ Z
-  ihave ⟨Z, Z2⟩ := (zeros_split (a := x 2 - 24744 + 16#64) (b := x 2 - 24744 + 24668#64) 24680 24652
+  ihave ⟨F0, Z⟩ := zcut (a := x 2 - 24760) (b := x 2 - 24760 + 8#64) 8 24704 (by bv_omega) $$ Z
+  ihave ⟨F8, Z⟩ := zcut (a := x 2 - 24760 + 8#64) (b := x 2 - 24760 + 16#64) 8 24696 (by bv_omega) $$ Z
+  ihave ⟨Z, Z2⟩ := (zeros_split (a := x 2 - 24760 + 16#64) (b := x 2 - 24760 + 24668#64) 24696 24652
     (by omega) (by bv_omega)).1 $$ Z
-  ihave ⟨F668, Z2⟩ := zcut (a := x 2 - 24744 + 24668#64) (b := x 2 - 24744 + 24669#64) 1 27
+  ihave ⟨F668, Z2⟩ := zcut (a := x 2 - 24760 + 24668#64) (b := x 2 - 24760 + 24669#64) 1 43
     (by bv_omega) $$ Z2
-  ihave ⟨Z3, Z2⟩ := (zeros_split (a := x 2 - 24744 + 24669#64) (b := x 2 - 24744 + 24680#64) 27 11
+  ihave ⟨Z3, Z2⟩ := (zeros_split (a := x 2 - 24760 + 24669#64) (b := x 2 - 24760 + 24680#64) 43 11
     (by omega) (by bv_omega)).1 $$ Z2
-  ihave ⟨FM, Z2⟩ := zcut (a := x 2 - 24744 + 24680#64) (b := x 2 - 24744 + 24688#64) 8 8
+  ihave ⟨FM, Z2⟩ := zcut (a := x 2 - 24760 + 24680#64) (b := x 2 - 24760 + 24688#64) 8 24
     (by bv_omega) $$ Z2
   sl_step Hc
   sl_step Hc
   sl_regs w hw
-  have w2 : w 2 = x 2 - 24976 := by rw [← hw]; sl_simp; exact h2
-  have hxs : xmSize (w 10) = 120 := by
-    rw [show w 10 = 120#64 by rw [← hw]; sl_simp; try rw [hv0]]; decide
+  have w2 : w 2 = x 2 - 24992 := by rw [← hw]; sl_simp; exact h2
+  have hxs : xmSize (w 10) = 136 := by
+    rw [show w 10 = 136#64 by rw [← hw]; sl_simp; try rw [hv0]]; decide
   ihave ⟨Hlo, Hs⟩ := (cp_carve (x := x) 18 (by unfold cpW; omega) hsl).1 $$ Hlo
   ihave ⟨%os, Hos, HSt, He, HA, HW⟩ := rtWorld_open.1 $$ HW
   iapply xmalloc_spec (x := w) (f := g) (os := os) (Φ := Φ) (pm := pm)
     (by rw [← hw]; sl_simp; try exact hv0) (by rw [← hw]; sl_simp; exact hv3) (by rw [w2]; bv_omega)
     hpm $$ Hc HRo HΦ [Hs] Hos HSt He HA
-  · rw [w2, show x 2 - 24976 - 144 = x 2 - 24976 - BitVec.ofNat 64 (8 * 18) by rfl]; iexact Hs
+  · rw [w2, show x 2 - 24992 - 144 = x 2 - 24992 - BitVec.ofNat 64 (8 * 18) by rfl]; iexact Hs
   iintro %x1 %hc1 Hm HA Hs Hos HSt He
   ihave HW := rtWorld_open.2 $$ [Hos HSt He HA HW]
   · iexists os; iframe
   ihave Hlo : cpLo x $$ [Hlo Hs]
   · iapply (cp_carve (x := x) 18 (by unfold cpW; omega) hsl).2; iframe Hlo
-    rw [w2, show x 2 - 24976 - 144 = x 2 - 24976 - BitVec.ofNat 64 (8 * 18) by rfl]; iexact Hs
+    rw [w2, show x 2 - 24992 - 144 = x 2 - 24992 - BitVec.ofNat 64 (8 * 18) by rfl]; iexact Hs
   rw [show w 1 &&& 18446744073709551614#64 = &compile_program+0x98#64 by rw [← hw]; sl_simp, hxs]
   have xA : Clobbers v x1 cpL := by
     refine cl_ext ?_ hc1 (by decide); rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v cpL)
-  have x2' : x1 2 = x 2 - 24976 := by rw [hc1 2 (by decide)]; exact w2
+  have x2' : x1 2 = x 2 - 24992 := by rw [hc1 2 (by decide)]; exact w2
   unfold mblock
   icases Hm with ⟨%hmb, -, -, HB⟩
   sl_step Hc with P0
@@ -792,7 +804,7 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
   all_goals try bv_omega
   sl_step Hc
   sl_regs r hr
-  iapply memset_spec r g rwPerm rfl rfl (List.replicate 120 0)
+  iapply memset_spec r g rwPerm rfl rfl (List.replicate 136 0)
     (by rw [← hr]; sl_simp; rw [xA 0 (by decide), hv0]; rfl)
     (by rw [← hr]; sl_simp; try (rw [xA 0 (by decide)]; exact hv0)) Φ $$ Hc [HB]
   · rw [show r 10 = x1 10 by rw [← hr]; sl_simp]; iexact HB
@@ -805,9 +817,9 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
     refine cl_ext (L' := [11, 14, 15]) ?_ hr1 (by decide)
     refine cl_ext (L' := cpL) xA ?_ (fun _ h => h)
     rw [← hr]; eclobu (fun _ _ => rfl : Clobbers x1 x1 cpL)
-  have r2 : r1 2 = x 2 - 24976 := by rw [hr1 2 (by decide), ← hr]; sl_simp; exact x2'
+  have r2 : r1 2 = x 2 - 24992 := by rw [hr1 2 (by decide), ← hr]; sl_simp; exact x2'
   have r0 : r1 0 = 0 := by rw [rA 0 (by decide)]; exact hv0
-  have r8 : r1 8 = 0x6078#64 := by rw [hr1 8 (by decide), ← hr]; sl_simp; rw [hc1 8 (by decide), ← hw]; sl_simp; exact h8
+  have r8 : r1 8 = 0x6088#64 := by rw [hr1 8 (by decide), ← hr]; sl_simp; rw [hc1 8 (by decide), ← hw]; sl_simp; exact h8
   have r19 : r1 19 = 1#64 := by
     rw [hr1 19 (by decide), ← hr]; sl_simp; rw [hc1 19 (by decide), ← hw]; sl_simp; exact h19
   have r20 : r1 20 = 0x6000#64 := by
@@ -855,22 +867,22 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
   all_goals try (rw [r2, r20]; bv_omega)
   sl_regs y hy
   have Ry : CR x y := ⟨hR.trans (by rw [← hy]; eclobu rA), by rw [← hy]; sl_simp; exact r2⟩
-  rw [show r1 20 + 320#64 + 18446744073709526720#64 + (r1 2 + 32#64) = x 2 - 24944 by
+  rw [show r1 20 + 336#64 + 18446744073709526704#64 + (r1 2 + 32#64) = x 2 - 24960 by
       rw [r20, r2]; bv_omega,
-    show r1 20 + 320#64 + 18446744073709526776#64 + (r1 2 + 32#64) = x 2 - 24888 by
+    show r1 20 + 336#64 + 18446744073709526760#64 + (r1 2 + 32#64) = x 2 - 24904 by
       rw [r20, r2]; bv_omega,
-    show r1 20 + 320#64 + (r1 2 + 32#64) - r1 8 = x 2 - 24744 by rw [r20, r2, r8]; bv_omega,
+    show r1 20 + 336#64 + (r1 2 + 32#64) - r1 8 = x 2 - 24760 by rw [r20, r2, r8]; bv_omega,
     show BitVec.extractLsb' 0 8 (r1 19) = 1#8 by rw [r19]; rfl]
   ihave Hfn := fn_fresh (p := x1 10) (pn := pm) (sn := cMsg "<main>") (np := 0) (nm := &"<main>"#64)
     ⟨hmb.1, hmb.2.1⟩ ⟨hpm, by decide, by decide⟩ $$ [Q8 Q16 QZ]
   · iframe Q8 Q16 QZ; iexact Hn
-  ihave ⟨HE, HCs, HLc, HTl, HLp, Hpad⟩ := fs_init_b (x 2 - 24744) 0 1#8 $$ [Z F668 Z3 FM Z2]
+  ihave ⟨HE, HCs, HLc, HTl, HLp, Hpad⟩ := fs_init_b (x 2 - 24760) 0 1#8 $$ [Z F668 Z3 FM Z2]
   · iframe
-  ihave F0 : ∃ w, sv (x 2 - 24744) w $$ [F0]
+  ihave F0 : ∃ w, sv (x 2 - 24760) w $$ [F0]
   · iexists _; iexact F0
-  ihave HCs : ∃ cs, ⌜(e0 0).nconsts = cs.length⌝ ∗ csAt (x 2 - 24744) cs $$ [HCs]
+  ihave HCs : ∃ cs, ⌜(e0 0).nconsts = cs.length⌝ ∗ csAt (x 2 - 24760) cs $$ [HCs]
   · iexists []; iframe HCs; ipureintro; rfl
-  ihave HLc := (show lcAt (x 2 - 24744) [] 0 ⊢ lcAt (x 2 - 24744) [] (e0 0).nlocals from .rfl) $$ HLc
+  ihave HLc := (show lcAt (x 2 - 24760) [] 0 ⊢ lcAt (x 2 - 24760) [] (e0 0).nlocals from .rfl) $$ HLc
   iapply cp_4334 hx0 hgp hsp hsl (p := x1 10) (e := e0 0) (ls := []) Ry hF (e0_inv 0) hbs hs1 hs2
     $$ HS HC HΦ Hb [R48 R40 R32 R24 R16 R8 P0 P8 P16 P24 U H28 H140 F0 F8 Hfn Hpad Hlo K H6 HTl HLp
       HX HW HG HV HN] HL HT1 HT2 F128 HE HCs HLc
@@ -885,7 +897,7 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   unfold CP
   iintro !> %x %f %Φ %pm %ob %bs0 %fname
     %⟨hx0, hgp, hsp, hsl, hob, hob14, hbs0, hfn, h11, hs1, hs20⟩ #HR #HΦ #Ho #Hf Hsrc HV Hs HW HG K
-  have hX : 24976 ≤ (x 2).toNat := by unfold cpW at hsl; omega
+  have hX : 24992 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   have hX2 : 16000000 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   ihave #Hc := rtCtx_code $$ HR
   -- the source up to its first NUL, frozen
@@ -912,13 +924,13 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   -- the frame
   ihave ⟨Hlo, Hfr⟩ := (cp_split hsl).1 $$ Hs
   ihave ⟨H0, H1, U, H3, H4, T32, T80, S128, S136, FS, H10⟩ := (cp_frame hX).1 $$ Hfr
-  ihave ⟨⟨%a0, A0⟩, A1, A2, A3⟩ := (cp_w4 (a := x 2 - 24976) (b := x 2 - 24968) (c := x 2 - 24960)
-    (d := x 2 - 24952) (by bv_omega) (by bv_omega) (by bv_omega)).1 $$ H0
+  ihave ⟨⟨%a0, A0⟩, A1, A2, A3⟩ := (cp_w4 (a := x 2 - 24992) (b := x 2 - 24984) (c := x 2 - 24976)
+    (d := x 2 - 24968) (by bv_omega) (by bv_omega) (by bv_omega)).1 $$ H0
   ihave H6 := (slots_tokW _).1 $$ H1
-  ihave ⟨C0, C1, C2⟩ := (cp_w3 (a := x 2 - 24888) (b := x 2 - 24888 + 8#64)
-    (c := x 2 - 24888 + 16#64) (by bv_omega) (by bv_omega)).1 $$ H3
-  ihave H4 := slots_at (a := x 2 - 24864) (b := x 2 - 24888 + 24#64) (by bv_omega) 1 $$ H4
-  ihave ⟨D0, ⟨%d1, D1⟩⟩ := (cp_halves (a := x 2 - 24888 + 24#64) (b := x 2 - 24888 + 28#64)
+  ihave ⟨C0, C1, C2⟩ := (cp_w3 (a := x 2 - 24904) (b := x 2 - 24904 + 8#64)
+    (c := x 2 - 24904 + 16#64) (by bv_omega) (by bv_omega)).1 $$ H3
+  ihave H4 := slots_at (a := x 2 - 24880) (b := x 2 - 24904 + 24#64) (by bv_omega) 1 $$ H4
+  ihave ⟨D0, ⟨%d1, D1⟩⟩ := (cp_halves (a := x 2 - 24904 + 24#64) (b := x 2 - 24904 + 28#64)
     (by bv_omega)).1 $$ H4
   ihave ⟨⟨%w0, F0⟩, ⟨%w1, F1⟩, ⟨%w2, F2⟩, ⟨%w3, F3⟩, ⟨%w4, F4⟩, ⟨%w5, F5⟩⟩ := (cp_w6 (a := x 2 - 48) (b := x 2 - 40) (c := x 2 - 32)
     (d := x 2 - 24) (e := x 2 - 16) (g := x 2 - 8) (by bv_omega) (by bv_omega) (by bv_omega)
@@ -926,17 +938,17 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   -- the bytes `memset` clears: `c + 28 .. c + 144`
   ihave M := fs_pany $$ D1
   ihave T32 := slots_any 6 _ $$ T32
-  ihave M := fs_aapp (a := x 2 - 24888 + 28#64) (b := x 2 - 24856) 4 48 (by bv_omega) $$ [M T32]
+  ihave M := fs_aapp (a := x 2 - 24904 + 28#64) (b := x 2 - 24872) 4 48 (by bv_omega) $$ [M T32]
   · iframe
   ihave T80 := slots_any 6 _ $$ T80
-  ihave M := fs_aapp (a := x 2 - 24888 + 28#64) (b := x 2 - 24808) (4 + 48) 48 (by bv_omega) $$ [M T80]
+  ihave M := fs_aapp (a := x 2 - 24904 + 28#64) (b := x 2 - 24824) (4 + 48) 48 (by bv_omega) $$ [M T80]
   · iframe
   ihave S128 := slots_any 1 _ $$ S128
-  ihave M := fs_aapp (a := x 2 - 24888 + 28#64) (b := x 2 - 24760) (4 + 48 + 48) 8 (by bv_omega)
+  ihave M := fs_aapp (a := x 2 - 24904 + 28#64) (b := x 2 - 24776) (4 + 48 + 48) 8 (by bv_omega)
     $$ [M S128]
   · iframe
   ihave S136 := slots_any 1 _ $$ S136
-  ihave M := fs_aapp (a := x 2 - 24888 + 28#64) (b := x 2 - 24752) (4 + 48 + 48 + 8) 8 (by bv_omega)
+  ihave M := fs_aapp (a := x 2 - 24904 + 28#64) (b := x 2 - 24768) (4 + 48 + 48 + 8) 8 (by bv_omega)
     $$ [M S136]
   · iframe
   ihave ⟨%bm, %hbm, M⟩ := anyBytes_open _ _ $$ M
@@ -974,27 +986,27 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   sl_step Hc
   sl_regs r hr
   have rA : Clobbers x r cpL := by rw [← hr]; eclobu (fun _ _ => rfl : Clobbers x x cpL)
-  have r2 : r 2 = x 2 - 24976 := by rw [← hr]; sl_simp; bv_omega
+  have r2 : r 2 = x 2 - 24992 := by rw [← hr]; sl_simp; bv_omega
   have r0 : r 0 = 0 := by rw [rA 0 (by decide)]; exact hx0
-  have r10 : r 10 = x 2 - 24888 + 28#64 := by rw [← hr]; sl_simp; bv_omega
+  have r10 : r 10 = x 2 - 24904 + 28#64 := by rw [← hr]; sl_simp; bv_omega
   iapply memset_spec r f rwPerm rfl rfl bm (by rw [hbm, ← hr]; sl_simp; try rfl) r0 Φ $$ Hc [M]
   · rw [r10]; iexact M
   iintro M %r1 %hr1
   rw [show r 1 &&& ~~~1#64 = &compile_program+0x58#64 by rw [← hr]; sl_simp,
     show (r 11).extractLsb' 0 8 = 0 by rw [← hr]; sl_simp; try rfl, hbm, r10]
-  ihave ⟨H28, M⟩ := zcut (a := x 2 - 24888 + 28#64) (b := x 2 - 24888 + 32#64) 4 112 (by bv_omega) $$ M
-  ihave ⟨T32, M⟩ := (zeros_split (a := x 2 - 24888 + 32#64) (b := x 2 - 24888 + 80#64) 112 48
+  ihave ⟨H28, M⟩ := zcut (a := x 2 - 24904 + 28#64) (b := x 2 - 24904 + 32#64) 4 112 (by bv_omega) $$ M
+  ihave ⟨T32, M⟩ := (zeros_split (a := x 2 - 24904 + 32#64) (b := x 2 - 24904 + 80#64) 112 48
     (by omega) (by bv_omega)).1 $$ M
   ihave T32 := zeros_slots 6 _ $$ T32
   ihave T32 := (slots_tokW _).1 $$ T32
-  ihave ⟨T80, M⟩ := (zeros_split (a := x 2 - 24888 + 80#64) (b := x 2 - 24888 + 128#64) (112 - 48) 48
+  ihave ⟨T80, M⟩ := (zeros_split (a := x 2 - 24904 + 80#64) (b := x 2 - 24904 + 128#64) (112 - 48) 48
     (by omega) (by bv_omega)).1 $$ M
   ihave T80 := zeros_slots 6 _ $$ T80
   ihave T80 := (slots_tokW _).1 $$ T80
-  ihave ⟨S128, M⟩ := zcut (a := x 2 - 24888 + 128#64) (b := x 2 - 24888 + 136#64) 8 8 (by bv_omega) $$ M
-  ihave ⟨HN, M⟩ := zcut (a := x 2 - 24888 + 136#64) (b := x 2 - 24888 + 140#64) 4 4 (by bv_omega) $$ M
+  ihave ⟨S128, M⟩ := zcut (a := x 2 - 24904 + 128#64) (b := x 2 - 24904 + 136#64) 8 8 (by bv_omega) $$ M
+  ihave ⟨HN, M⟩ := zcut (a := x 2 - 24904 + 136#64) (b := x 2 - 24904 + 140#64) 4 4 (by bv_omega) $$ M
   ihave H140 := zeros_ptsN 4 $$ M
-  have s2 : r1 2 = x 2 - 24976 := by rw [hr1 2 (by decide)]; exact r2
+  have s2 : r1 2 = x 2 - 24992 := by rw [hr1 2 (by decide)]; exact r2
   have s3 : r1 3 = gpAddr := by rw [hr1 3 (by decide), rA 3 (by decide)]; exact hgp
   icases C0 with ⟨%c0, C0⟩
   icases C1 with ⟨%c1, C1⟩
@@ -1028,8 +1040,8 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   have r1A : Clobbers x r1 cpL := rA.trans (hr1.mono (by decide))
   have yA : Clobbers x y cpL := r1A.trans (by rw [← hy]; eclobu (fun _ _ => rfl : Clobbers r1 r1 cpL))
   have y0 : y 0 = 0 := by rw [yA 0 (by decide)]; exact hx0
-  have y10 : y 10 = x 2 - 24744 := by rw [← hy]; sl_simp; bv_omega
-  ihave FS := slots_any 3087 _ $$ FS
+  have y10 : y 10 = x 2 - 24760 := by rw [← hy]; sl_simp; bv_omega
+  ihave FS := slots_any 3089 _ $$ FS
   ihave ⟨%bz, %hbz, FS⟩ := anyBytes_open _ _ $$ FS
   iapply memset_spec y f rwPerm rfl rfl bz (by rw [hbz, ← hy]; sl_simp; try rfl) y0 Φ $$ Hc [FS]
   · rw [y10]; iexact FS
@@ -1039,22 +1051,22 @@ theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
   have Ry : CR x y1 := ⟨yA.trans (hy1.mono (by decide)),
     by rw [hy1 2 (by decide), ← hy]; sl_simp; exact s2⟩
   ihave #HS := sti_spec (G := G) (HG := HG)
-  ihave P0 : sv (x 2 - 24976) (x 2 - 24624) $$ [A0]
+  ihave P0 : sv (x 2 - 24992) (x 2 - 24624) $$ [A0]
   · iapply ptsN_cong rfl (by bv_omega) $$ A0
-  ihave HX : cxX (x 2 - 24888) $$ [C0 C2]
+  ihave HX : cxX (x 2 - 24904) $$ [C0 C2]
   · unfold cxX; isplitl [C0]; · iexists _; iexact C0
     iexists _; iexact C2
-  ihave HL : lxAt (x 2 - 24888) (x 10) bs 0 1#32 $$ [C1 D0]
+  ihave HL : lxAt (x 2 - 24904) (x 10) bs 0 1#32 $$ [C1 D0]
   · unfold lxAt; isplitr; · ipureintro; omega
     isplitl [C1]; · iapply ptsN_cong rfl (by rw [s18]; bv_omega) $$ C1
     iapply ptsN_cong rfl (by rw [s0]; rfl) $$ D0
   ihave HV : cpVarsF (x 11) $$ [HVa HVb]
   · unfold cpVarsF; iframe HVb; iapply ptsN_cong rfl s9 $$ HVa
-  ihave H28 : ∃ w : BitVec 32, ptsN (x 2 - 24888 + 28#64) (.own 1) rwPerm 4 w $$ [H28]
+  ihave H28 : ∃ w : BitVec 32, ptsN (x 2 - 24904 + 28#64) (.own 1) rwPerm 4 w $$ [H28]
   · iexists _; iexact H28
-  ihave H140 : ∃ w : BitVec 32, ptsN (x 2 - 24888 + 140#64) (.own 1) rwPerm 4 w $$ [H140]
+  ihave H140 : ∃ w : BitVec 32, ptsN (x 2 - 24904 + 140#64) (.own 1) rwPerm 4 w $$ [H140]
   · iexists _; iexact H140
-  ihave S128 : ∃ w, sv (x 2 - 24888 + 128#64) w $$ [S128]
+  ihave S128 : ∃ w, sv (x 2 - 24904 + 128#64) w $$ [S128]
   · iexists _; iexact S128
   iapply cp_4298 hx0 hgp hsp hsl (fn := fname) (bs := bs) (v := y1) (g := f) Ry FKeep.rfl'
     (by rw [hy1 20 (by decide), ← hy]; sl_simp; rw [hr1 20 (by decide), ← hr]; sl_simp)

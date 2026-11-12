@@ -92,13 +92,13 @@ theorem str_any {p : Addr} {cs : List Byte} :
 omit HG in
 /-- A dead array: its data block, and its own memory once the data pointer was read. -/
 theorem arr_any {p : Addr} {vs : List (BitVec 64)} :
-    objMem p 1 .arr ∗ arrRaw p vs ⊢ ∃ d : Addr, ptsN (p + 16#64) (.own 1) rwPerm 8 d ∗ freeable d ∗
-      (ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ anyBytes p 24) := by
+    arrRaw p vs ⊢ ∃ d : Addr, ptsN (p + 16#64) (.own 1) rwPerm 8 d ∗ freeable d ∗
+      (ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ objMem p 1 .arr -∗ anyBytes p 24) := by
   unfold objMem arrRaw
-  iintro ⟨H0, ⟨%cap, %d, %rest, %-, H4, H8, H12, H16, Hd⟩⟩
+  iintro ⟨%cap, %d, %rest, %-, H4, H8, H12, H16, Hd⟩
   iexists d; iframe H16
   isplitl [Hd]; · iapply mblock_freeable $$ Hd
-  iintro H16
+  iintro H16 H0
   ihave H0 := sw_pany $$ H0
   ihave H := sw_papp 4 4 rfl $$ [H0 H4]; · iframe H0 H4
   ihave H := sw_papp 8 4 rfl $$ [H H8]; · iframe H H8
@@ -291,16 +291,16 @@ theorem allocW_eq : allocW ⊣⊢ ∃ os, osIs os ∗ stdStreams os ∗ errno �
 abbrev swR : List Nat := 1 :: 8 :: 9 :: 18 :: 19 :: 20 :: callerSaved
 
 set_option maxHeartbeats 4000000 in
-/-- `0x4000473c`: free the dead object `o` and go on. -/
+/-- `0x40004c34`: free the dead object `o` and go on. -/
 theorem gc_sweep_free {M : MemF Kind} {S Lr Kp : List Addr} {f : Nat → BitVec 64} {Φ : Byte → IP}
     {pm : Perm} (o : Addr) (y x : Nat → BitVec 64) (h : BitVec 64) (hlt : 1#64 < h ↔ Lr ≠ [])
-    (hx : Clobbers y x swR) (hx0 : x 0 = 0) (hx18 : x 18 = o) (hx8 : x 8 = h)
-    (hx9 : x 9 = gcHead Lr) (hx20 : x 20 = linkA Kp) (hx21 : x 21 = 1#64) :
+    (hx : Clobbers y x swR) (hx0 : x 0 = 0) (hx9 : x 9 = o) (hx8 : x 8 = h)
+    (hx18 : x 18 = gcHead Lr) (hx20 : x 20 = linkA Kp) (hx21 : x 21 = 1#64) :
     ⊢ □ rtCtx pm -∗ allocW -∗ keptSeg M S Kp -∗ freeable o -∗
-      (∀ y', ⌜Clobbers y y' swR ∧ y' 9 = gcHead Lr ∧ y' 20 = linkA Kp⌝ -∗ allocW -∗
+      (∀ y', ⌜Clobbers y y' swR ∧ y' 18 = gcHead Lr ∧ y' 20 = linkA Kp⌝ -∗ allocW -∗
           keptSeg M S Kp -∗
-        WP (AExpr.run ⟨if Lr = [] then 0x400046f4#64 else 0x400046d0#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x4000473c#64, x, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if Lr = [] then 0x40004be4#64 else 0x40004bc0#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40004c34#64, x, f⟩) {{ Φ }} := by
   iintro #HC HA HK Ho K
   ihave #Hc := rtCtx_text $$ HC
   unfold allocW
@@ -309,7 +309,7 @@ theorem gc_sweep_free {M : MemF Kind} {S Lr Kp : List Addr} {f : Nat → BitVec 
   sl_step Hc
   sl_regs w hw
   have hw0 : w 0 = 0 := by rw [← hw]; sl_simp; try exact hx0
-  have hw10 : w 10 = o := by rw [← hw]; sl_simp; try exact hx18
+  have hw10 : w 10 = o := by rw [← hw]; sl_simp; try exact hx9
   iapply free_any hw0 $$ Hc HA [Ho]
   · rw [hw10]; iexact Ho
   iintro %z %hcz HA
@@ -332,27 +332,27 @@ theorem gc_sweep_free {M : MemF Kind} {S Lr Kp : List Addr} {f : Nat → BitVec 
     rw [if_pos hLr]
     iapply K $$ %z [] [Hos HS He HA] HK
     · ipureintro
-      exact ⟨hz, by rw [hzs 9 (by decide) (by decide), hx9], by rw [hzs 20 (by decide) (by decide), hx20]⟩
+      exact ⟨hz, by rw [hzs 18 (by decide) (by decide), hx18], by rw [hzs 20 (by decide) (by decide), hx20]⟩
     · iexists os; iframe
   · rw [if_pos (show 1#64 < h by rw [hlt]; exact hLr)]
     rw [if_neg hLr]
     iapply K $$ %z [] [Hos HS He HA] HK
     · ipureintro
-      exact ⟨hz, by rw [hzs 9 (by decide) (by decide), hx9], by rw [hzs 20 (by decide) (by decide), hx20]⟩
+      exact ⟨hz, by rw [hzs 18 (by decide) (by decide), hx18], by rw [hzs 20 (by decide) (by decide), hx20]⟩
     · iexists os; iframe
 
 set_option maxHeartbeats 8000000 in
-/-- One step of the sweep loop at `0x400046d0`, at the object `o` of `L = Ld ++ o :: Lr`: on to
+/-- One step of the sweep loop at `0x40004bc0`, at the object `o` of `L = Ld ++ o :: Lr`: on to
 the next object, or out of the loop. -/
 theorem gc_sweep_step {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 64} {Φ : Byte → IP}
     {pm : Perm} (hok : GcOk M L FS) (Lr Ld : List Addr) (o : Addr) (y : Nat → BitVec 64)
-    (hL : L = Ld ++ o :: Lr) (hy0 : y 0 = 0) (hy9 : y 9 = o) (hy20 : y 20 = linkA (keptL Ld S))
-    (hy21 : y 21 = 1#64) :
+    (hL : L = Ld ++ o :: Lr) (hy0 : y 0 = 0) (hy18 : y 18 = o) (hy20 : y 20 = linkA (keptL Ld S))
+    (hy21 : y 21 = 1#64) (hy22 : y 22 = 4#64) :
     ⊢ □ rtCtx pm -∗ allocW -∗ keptSeg M S (keptL Ld S) -∗ collE M (mhdr L S) S o -∗
-      (∀ y', ⌜Clobbers y y' swR ∧ y' 9 = gcHead Lr ∧
+      (∀ y', ⌜Clobbers y y' swR ∧ y' 18 = gcHead Lr ∧
           y' 20 = linkA (keptL (Ld ++ [o]) S)⌝ -∗ allocW -∗ keptSeg M S (keptL (Ld ++ [o]) S) -∗
-        WP (AExpr.run ⟨if Lr = [] then 0x400046f4#64 else 0x400046d0#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400046d0#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if Lr = [] then 0x40004be4#64 else 0x40004bc0#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40004bc0#64, y, f⟩) {{ Φ }} := by
   iintro #HC HA HK ⟨%k, %⟨hk, hc⟩, Ho⟩ K
   ihave #Hc := rtCtx_text $$ HC
   have hn := hok.1
@@ -360,10 +360,10 @@ theorem gc_sweep_step {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 6
   have hoL : o ∈ L := by rw [hL]; simp
   have hal := hok.2.2.2.2 o hoL
   ihave ⟨H8, Ho⟩ := mEnt_hdr hc $$ Ho
-  rw [← hy9]
+  rw [← hy18]
   sl_step Hc with H8
   sl_step Hc; sl_step Hc; sl_step Hc
-  rw [mhdr_bit0 hok.2.2.2.2, mhdr_clear hok.2.2.2.2, hy9]
+  rw [mhdr_bit0 hok.2.2.2.2, mhdr_clear hok.2.2.2.2, hy18]
   have hg : gcNext L o = gcHead Lr := by rw [hL]; exact gcNext_mid hn
   rw [hg]
   have hLr : gcHead Lr = 0#64 ↔ Lr = [] := by
@@ -405,8 +405,8 @@ theorem gc_sweep_step {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 6
     ihave HK := Hks $$ Hlk
     sl_step Hc; sl_step Hc
     sl_step Hc
-    have hpc : (if 1#64 < mhdr L S o then 1073759952#64 else 1073759988#64 : BitVec 64) =
-        if Lr = [] then 1073759988#64 else 1073759952#64 := by
+    have hpc : (if 1#64 < mhdr L S o then 1073761216#64 else 1073761252#64 : BitVec 64) =
+        if Lr = [] then 1073761252#64 else 1073761216#64 := by
       by_cases h : Lr = [] <;> simp [h, hlt]
     rw [hy21, hpc]
     sl_regs w hw
@@ -435,8 +435,7 @@ theorem gc_sweep_step {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 6
       sl_step Hc
       icases Hb with (%h | ⟨%vs, Hraw, -, -⟩)
       · cases h
-      ihave ⟨%d, H16, Hd, Hrest⟩ := arr_any (p := o) (vs := vs) $$ [Hm Hraw]
-      · unfold objMem; iframe Hraw Hm
+      ihave ⟨%d, H16, Hd, Hrest⟩ := arr_any (p := o) (vs := vs) $$ Hraw
       rw [hy21, if_pos rfl]
       sl_step Hc with H16
       sl_step Hc
@@ -446,14 +445,22 @@ theorem gc_sweep_step {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 6
       ihave ⟨%os, Hos, HS, He, HA⟩ := allocW_eq.1 $$ HA
       iapply free_any hx0 $$ Hc HA [Hd]
       · rw [hx10]; iexact Hd
-      iintro %z %hcz HA
+      iintro %z0 %hcz HA
       sl_ret hx
+      have hz0s : ∀ j, j ∉ callerSaved → z0 j = x j := fun j hj => hcz j hj
+      sl_step Hc with Hm
+      case haa => rw [hz0s 9 (by decide), ← hx]; simp [updX]
       sl_step Hc
-      ihave Hany := Hrest $$ H16
+      rw [hz0s 22 (by decide), show x 22 = 4#64 by rw [← hx]; simp [updX, hy22],
+        if_pos (show ¬((1#64 : BitVec 64) = 4#64) by decide)]
+      sl_regs z hz'
+      ihave Hany := Hrest $$ H16 [Hm]
+      · unfold objMem; iexact Hm
       ihave Ho := blk_freeable hal' $$ [Hk Hany]
       · iframe Hk Hany
       have hzs : ∀ j, j ∉ callerSaved → j ≠ 1 → z j = x j := fun j hj h1 => by
-        rw [hcz j hj]
+        rw [← hz']; simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false,
+          not_or] at hj; simp [updX, hj]; exact hcz j (by simp [callerSaved]; omega)
       have hz : Clobbers y z swR := by
         intro j hj
         have hy' : True := trivial
@@ -462,9 +469,9 @@ theorem gc_sweep_step {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 6
         simp [updX, hj]
       iapply gc_sweep_free o y z (mhdr L S o) hlt hz
         (by rw [hzs 0 (by decide) (by decide), hx0])
-        (by rw [hzs 18 (by decide) (by decide), ← hx]; simp [updX])
-        (by rw [hzs 8 (by decide) (by decide), ← hx]; simp [updX])
         (by rw [hzs 9 (by decide) (by decide), ← hx]; simp [updX])
+        (by rw [hzs 8 (by decide) (by decide), ← hx]; simp [updX])
+        (by rw [hzs 18 (by decide) (by decide), ← hx]; simp [updX])
         (by rw [hzs 20 (by decide) (by decide), ← hx]; simp [updX, hy20])
         (by rw [hzs 21 (by decide) (by decide), ← hx]; simp [updX, hy21])
         $$ HC [Hos HS He HA] HK Ho
@@ -476,6 +483,8 @@ theorem gc_sweep_step {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 6
       sl_step Hc with H0
       sl_step Hc
       rw [hy21, if_neg (show ¬ ((0#64 : BitVec 64) = 1#64) by decide)]
+      sl_step Hc
+      rw [hy22, if_neg (show ¬ ((0#64 : BitVec 64) = 4#64) by decide)]
       ihave Hany := str_any (p := o) (cs := cs) $$ [H0 H4 Hbs]
       · simp only [objMem]; iframe H4 Hbs H0
       ihave Ho := blk_freeable hal' $$ [Hk Hany]
@@ -495,22 +504,22 @@ theorem gc_sweep_step {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 6
         $$ HC HA HK Ho K
     | _ => cases hc
 
-/-- The sweep loop at `0x400046d0`, at the object `o` of `L = Ld ++ o :: Lr`. -/
+/-- The sweep loop at `0x40004bc0`, at the object `o` of `L = Ld ++ o :: Lr`. -/
 theorem gc_sweep_loop {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 64} {Φ : Byte → IP}
     {pm : Perm} (hok : GcOk M L FS) : ∀ (Lr Ld : List Addr) (o : Addr) (y : Nat → BitVec 64),
-    L = Ld ++ o :: Lr → y 0 = 0 → y 9 = o → y 20 = linkA (keptL Ld S) → y 21 = 1#64 →
+    L = Ld ++ o :: Lr → y 0 = 0 → y 18 = o → y 20 = linkA (keptL Ld S) → y 21 = 1#64 → y 22 = 4#64 →
     ⊢ □ rtCtx pm -∗ allocW -∗ keptSeg M S (keptL Ld S) -∗
       ([∗list] q ∈ o :: Lr, collE M (mhdr L S) S q) -∗
       (∀ y', ⌜Clobbers y y' swR ∧ y' 20 = linkA (keptL L S)⌝ -∗ allocW -∗
-        keptSeg M S (keptL L S) -∗ WP (AExpr.run ⟨0x400046f4#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400046d0#64, y, f⟩) {{ Φ }} := by
+        keptSeg M S (keptL L S) -∗ WP (AExpr.run ⟨0x40004be4#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40004bc0#64, y, f⟩) {{ Φ }} := by
   intro Lr
   induction Lr with
   | nil =>
-    intro Ld o y hL hy0 hy9 hy20 hy21
+    intro Ld o y hL hy0 hy18 hy20 hy21 hy22
     iintro #HC HA HK Hl K
     ihave ⟨Ho, -⟩ := BigSepL.bigSepL_cons.1 $$ Hl
-    iapply gc_sweep_step hok [] Ld o y hL hy0 hy9 hy20 hy21 $$ HC HA HK Ho
+    iapply gc_sweep_step hok [] Ld o y hL hy0 hy18 hy20 hy21 hy22 $$ HC HA HK Ho
     iintro %y' %⟨hc, -, h20⟩ HA HK
     rw [if_pos rfl]
     have e : keptL L S = keptL (Ld ++ [o]) S := by rw [hL]
@@ -518,14 +527,15 @@ theorem gc_sweep_loop {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 6
     iapply K $$ %y' [] HA HK
     ipureintro; exact ⟨hc, h20⟩
   | cons o' Lr ih =>
-    intro Ld o y hL hy0 hy9 hy20 hy21
+    intro Ld o y hL hy0 hy18 hy20 hy21 hy22
     iintro #HC HA HK Hl K
     ihave ⟨Ho, Hl⟩ := BigSepL.bigSepL_cons.1 $$ Hl
-    iapply gc_sweep_step hok (o' :: Lr) Ld o y hL hy0 hy9 hy20 hy21 $$ HC HA HK Ho
+    iapply gc_sweep_step hok (o' :: Lr) Ld o y hL hy0 hy18 hy20 hy21 hy22 $$ HC HA HK Ho
     iintro %y' %⟨hc, h9, h20⟩ HA HK
     rw [if_neg (List.cons_ne_nil _ _)]
     iapply ih (Ld ++ [o]) o' y' (by rw [hL]; simp) (by rw [hc 0 (by decide), hy0])
-      (by rw [h9]; rfl) h20 (by rw [hc 21 (by decide), hy21]) $$ HC HA HK Hl
+      (by rw [h9]; rfl) h20 (by rw [hc 21 (by decide), hy21]) (by rw [hc 22 (by decide), hy22])
+      $$ HC HA HK Hl
     iintro %y'' %⟨hc', h20'⟩ HA HK
     iapply K $$ %y'' [] HA HK
     ipureintro; exact ⟨hc.trans hc', h20'⟩
@@ -565,18 +575,18 @@ theorem swDone_nil {M : MemF Kind} {S : List Addr} :
   iapply BigSepL.bigSepL_nil.2; iempintro
 
 set_option maxHeartbeats 8000000 in
-/-- The sweep at `0x400046b4`: free the mark stack, free the dead objects and link up the live
+/-- The sweep at `0x40004b9c`: free the mark stack, free the dead objects and link up the live
 ones. -/
 theorem gc_sweep {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 64} {Φ : Byte → IP}
     {pm : Perm} (hok : GcOk M L FS) (y : Nat → BitVec 64) (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
     (hsp : (y 2).toNat % 16 = 0) :
     ⊢ □ rtCtx pm -∗ allocW -∗ mstkD (y 10) [] -∗ ptsN gcObjsA (.own 1) rwPerm 8 (gcHead L) -∗
-      word8 (y 2 + 8#64) -∗ ([∗map] p ↦ k ∈ M, mEnt M (mhdr L S) S [] none p k) -∗
-      (∀ y', ⌜Clobbers y y' (10 :: swR)⌝ -∗ allocW -∗ word8 (y 2 + 8#64) -∗
+      word8 (y 2 + 8#64) -∗ word8 (y 2) -∗ ([∗map] p ↦ k ∈ M, mEnt M (mhdr L S) S [] none p k) -∗
+      (∀ y', ⌜Clobbers y y' (10 :: swR)⌝ -∗ allocW -∗ word8 (y 2 + 8#64) -∗ word8 (y 2) -∗
         word8 gcCapA -∗ word8 gcNA -∗ word8 gcStkA -∗ swDone M L S -∗
-        WP (AExpr.run ⟨0x4000470c#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400046b4#64, y, f⟩) {{ Φ }} := by
-  iintro #HC HA Hstk Hg ⟨%w5, H5⟩ Hm K
+        WP (AExpr.run ⟨0x40004c00#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨0x40004b9c#64, y, f⟩) {{ Φ }} := by
+  iintro #HC HA Hstk Hg ⟨%w5, H5⟩ ⟨%w6, H6⟩ Hm K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨Hl, Hrest⟩ := heap_split hok $$ Hm
   unfold mstkD
@@ -611,13 +621,14 @@ theorem gc_sweep {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 64} {�
     sl_step Hc
     sl_step Hc
     sl_step Hc with Hg
-    iapply K $$ %_ [] HA [H5] [Hcap] [Hn] [Hsk] [Hg Hrest]
+    iapply K $$ %_ [] HA [H5] [H6] [Hcap] [Hn] [Hsk] [Hg Hrest]
     · ipureintro
       refine (hyz.mono fun j h => List.mem_cons_of_mem _ h).trans ?_
       intro j hj
       simp only [swR, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
       simp [updX, hj]
     · iexists _; iexact H5
+    · iexists _; iexact H6
     · iexists _; iexact Hcap
     · iexists _; iexact Hn
     · iexists _; iexact Hsk
@@ -627,22 +638,27 @@ theorem gc_sweep {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 64} {�
       show o ≠ 0; intro h; rw [h] at this; simp at this
     rw [if_neg ho0]
     ihave H5 := ptsN_at (show y 2 + 8#64 = z 2 + 8#64 by rw [hz2]) $$ H5
+    ihave H6 := ptsN_at (show y 2 = z 2 + 0#64 by rw [hz2]; bv_omega) $$ H6
     sl_step Hc with H5
+    sl_step Hc with H6
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_step Hc
     have hga : z 3 + 18446744073709549752#64 = gcObjsA := by rw [hz3]; rfl
     iapply gc_sweep_loop (S := S) hok Lr [] o _ rfl (by simp [updX, hz0]) (by simp [updX]; rfl)
-      (by simp [updX, hga]; rfl) (by simp [updX]) $$ HC HA [Hg] Hl
+      (by simp [updX, hga]; rfl) (by simp [updX]) (by simp [updX]) $$ HC HA [Hg] Hl
     · iapply keptSeg_nil; iexact Hg
     iintro %y' %⟨hc, h20⟩ HA HK
     ihave ⟨%v, Hlk, Hk⟩ := kept_final (hok.1.filter _) $$ HK
     ihave Hlk := ptsN_at h20.symm $$ Hlk
     have h2 : y' 2 = y 2 := by rw [hc 2 (by decide)]; simp [updX, hz2]
     ihave H5 := ptsN_at (show z 2 + 8#64 = y' 2 + 8#64 by rw [h2, hz2]) $$ H5
+    ihave H6 := ptsN_at (show z 2 = y' 2 by rw [h2, hz2]) $$ H6
     sl_step Hc
     sl_step Hc
     sl_step Hc with H5
+    sl_step Hc with H6
     sl_step Hc
     sl_step Hc
     sl_step Hc with Hlk
@@ -652,17 +668,20 @@ theorem gc_sweep {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 64} {�
     rw [hy0']
     ihave Hlk := ptsN_at h20 $$ Hlk
     ihave ⟨Hg, Hk⟩ := Hk $$ Hlk
-    iapply K $$ %_ [] HA [H5] [Hcap] [Hn] [Hsk] [Hg Hk Hrest]
+    iapply K $$ %_ [] HA [H5] [H6] [Hcap] [Hn] [Hsk] [Hg Hk Hrest]
     · ipureintro
       intro j hj
       simp only [swR, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
       by_cases h21 : j = 21
       · subst h21; simp [updX]; exact hzs 21 (by decide) (by decide)
-      · simp only [updX, hj, h21, false_and, if_false]
+      by_cases h22 : j = 22
+      · subst h22; simp [updX]; exact hzs 22 (by decide) (by decide)
+      · simp only [updX, hj, h21, h22, false_and, if_false]
         rw [hc j (by simp [swR, callerSaved, hj])]
-        simp only [updX, hj, h21, false_and, if_false]
+        simp only [updX, hj, h21, h22, false_and, if_false]
         exact hyz j (by simp [swR, callerSaved, hj])
     · iexists _; iapply ptsN_at (by rw [h2]) $$ H5
+    · iexists _; iapply ptsN_at (by rw [h2]) $$ H6
     · iexists _; iexact Hcap
     · iexists _; iexact Hn
     · iexists _; iexact Hsk

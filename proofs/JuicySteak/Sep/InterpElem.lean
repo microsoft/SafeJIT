@@ -45,14 +45,15 @@ theorem rtWorld_fbArr {p q : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.le
   ihave ⟨%vs, Hr, Hvs⟩ := (show arrBody q ⊢ iprop(∃ vs, arrRaw q vs ∗ [∗list] v ∈ vs, valOk v)
     from .rfl) $$ Ha
   unfold fnBody
-  icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nj, %hfb, Hfb, Hc, Hl, Hd', Hj, #Hjo, Hn, #Hcs⟩
+  icases Hb with ⟨⟨%fb, %calls, %loops, %deopts, %j, %nj, %hfb, Hfb, Hc, Hl, Hd', Hj, #Hjo, Hn, #Hcs⟩, Hi⟩
   ihave ⟨Hx, Hw⟩ := bytesQ_write fb pc fi.fbP (by omega) $$ Hfb
   iexists fb.getD pc 0, vs
   iframe Hx Hr Hvs
   iintro %b' Hx Ha
   ihave Hfb := Hw $$ %b' Hx
-  ihave HH := Hcl $$ [Hfb Hc Hl Hd' Hj Hn] Ha
-  · iexists fb.set pc b', calls, loops, deopts, j, nj
+  ihave HH := Hcl $$ [Hfb Hc Hl Hd' Hj Hn Hi] Ha
+  · isplitr [Hi]; rotate_left; · iexact Hi
+    iexists fb.set pc b', calls, loops, deopts, j, nj
     iframe; isplitr; · ipureintro; simp [hfb]
     isplitr; · iexact Hjo
     iexact Hcs

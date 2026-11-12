@@ -74,7 +74,7 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Sep.Op.CALL (exec (genInsn pc Sep.Op.CALL ((k + argc + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xa84#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xb0c#64, y, f⟩) {{ Φ }} := by
   have ha : argc < 256 := by rw [← hb]; unfold Sep.FnCode.byte; exact (fi.fc.code.getD (pc + 1) 0).isLt
   have hn' : i.fc.nlocals + k < 2 ^ 20 := by rw [hfc]; omega
   rw [exec_CALL' i s (by rw [hfc]; exact hb)]
@@ -197,6 +197,7 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_step Hc
   sl_step Hc
   all_goals try (simp [updX]; done)
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc

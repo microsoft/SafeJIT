@@ -10,11 +10,26 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : JuicyGS] [HG : HeapGS]
 
 /-- The constant table of the `FnState` at `s`: `consts`, `nconsts` and `cap_consts`. -/
-def csAt (s : Addr) (cs : List (BitVec 64)) : IP :=
+def csAt0 (s : Addr) (cs : List (BitVec 64)) : IP :=
   iprop(∃ (p : Addr) (cap : Nat), ⌜cs.length ≤ cap ∧ cap < 2 ^ 17 ∧ cs.length ≤ 65535⌝ ∗
     ptsN (s + 64#64) (.own 1) rwPerm 8 p ∗ ptsN (s + 72#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
     ptsN (s + 76#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ gbuf p (8 * cap) (wordsBytes cs) ∗
     □ ([∗list] c ∈ cs, valOk c))
+
+/-- The bytes of a fresh inline cache for the property `n` (`IC` is `{shape, next, name, slot}`). -/
+def icBytes (n : Nat) : List Byte := List.replicate 16 0 ++ bytesOf 4 (BitVec.ofNat 32 n) ++ List.replicate 4 0
+
+/-- The bytes of the inline caches for the properties `ns`. -/
+def icsBytes (ns : List Nat) : List Byte := ns.flatMap icBytes
+
+/-- The `FnState`'s inline caches `ics`, `nics` and `cap_ics`. -/
+def icTab (s : Addr) : IP :=
+  iprop(∃ (p : Addr) (cap : Nat) (ns : List Nat), ⌜ns.length ≤ cap ∧ ns.length < 2 ^ 16⌝ ∗
+    ptsN (s + 24696#64) (.own 1) rwPerm 8 p ∗ ptsN (s + 24704#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ns.length) ∗
+    ptsN (s + 24708#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ gbuf p (24 * cap) (icsBytes ns))
+
+/-- The constant table and the inline caches of a `FnState`. -/
+def csAt (s : Addr) (cs : List (BitVec 64)) : IP := iprop(csAt0 s cs ∗ icTab s)
 
 /-- `add_const(c, v)`: the table after adding `v`. The index of `v` is `cs.idxOf v`. -/
 def addC (cs : List (BitVec 64)) (v : BitVec 64) : List (BitVec 64) := if v ∈ cs then cs else cs ++ [v]
@@ -194,10 +209,10 @@ theorem ec_tail {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
   iframe
 
 /-- The continuation of `emit_const(c, val)` on the constant table `cs` and the emitter `e`. -/
-abbrev ecK (x f : Nat → BitVec 64) (fa s : Addr) (e : Em) (cs : List (BitVec 64)) (val : BitVec 64)
+abbrev ecK0 (x f : Nat → BitVec 64) (fa s : Addr) (e : Em) (cs : List (BitVec 64)) (val : BitVec 64)
     (Φ : Byte → IP) : IP :=
   iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ ⌜e.sp + 1 ≤ 30000⌝ -∗ slots (x 2 - 1568) 196 -∗ rtWorld -∗
-    cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ csAt s (addC cs val) -∗
+    cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ csAt0 s (addC cs val) -∗
     emAt s ({ e with nconsts := (addC cs val).length }.emitIns Op.CONST 0 1 (Em.u16b (cs.idxOf val))) -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
 
@@ -218,7 +233,7 @@ theorem ec_store {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa 
       ptsN (s + 64#64) (.own 1) rwPerm 8 p -∗ ptsN (s + 72#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cs.length) -∗
       ptsN (s + 76#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf p (8 * cap) (wordsBytes cs) -∗
       □ ([∗list] c ∈ cs, valOk c) -∗ □ valOk val -∗
-      ecK x f fa s e cs val Φ -∗
+      ecK0 x f fa s e cs val Φ -∗
       WP (AExpr.run ⟨&emit_const+0xac#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HF HW Hfs HE H64 H72 H76 Bg #Hvs #Hv K
   ihave #HR := cCtx_rt $$ HC
@@ -249,7 +264,7 @@ theorem ec_store {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa 
   iintro %x' %hcx %hsp' Hs HW HV Hfs HE
   have ea : addC cs val = cs ++ [val] := by simp [addC, hnin]
   iapply K $$ %x' %hcx %hsp' Hs HW HV Hfs [H64 H72 H76 Bg] [HE]
-  · rw [ea]; unfold csAt
+  · rw [ea]; unfold csAt0
     iexists p, cap
     isplitr; · ipureintro; simp; omega
     iframe H64
@@ -286,7 +301,7 @@ theorem ec_grow {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
       ptsN (s + 76#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cs.length) -∗
       gbuf p (8 * cs.length) (wordsBytes cs) -∗
       □ ([∗list] c ∈ cs, valOk c) -∗ □ valOk val -∗
-      ecK x f fa s e cs val Φ -∗
+      ecK0 x f fa s e cs val Φ -∗
       WP (AExpr.run ⟨&emit_const+0xe4#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HF HW Hfs HE H64 H72 H76 Bg #Hvs #Hv K
   ihave #HR := cCtx_rt $$ HC
@@ -349,7 +364,7 @@ theorem ec_nf {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
       ptsN (s + 64#64) (.own 1) rwPerm 8 p -∗ ptsN (s + 72#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cs.length) -∗
       ptsN (s + 76#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf p (8 * cap) (wordsBytes cs) -∗
       □ ([∗list] c ∈ cs, valOk c) -∗ □ valOk val -∗
-      ecK x f fa s e cs val Φ -∗
+      ecK0 x f fa s e cs val Φ -∗
       WP (AExpr.run ⟨&emit_const+0x98#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HF HW Hfs HE H64 H72 H76 Bg #Hvs #Hv K
   ihave #HR := cCtx_rt $$ HC
@@ -364,7 +379,7 @@ theorem ec_nf {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     sl_step Hc
     sl_regs y hy
     ihave ⟨H10, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1488) 10 180 (by bv_omega)).1 $$ Hs
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 204 (cMsg "too many constants")
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 244 (cMsg "too many constants")
       (by rw [← hy]; sl_simp; try exact hv0)
       (by rw [← hy]; sl_simp; rw [hcl 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hgp)
       (by rw [← hy]; sl_simp; rw [h2]; bv_omega) (by rw [← hy]; sl_simp; rw [h2]; bv_omega)
@@ -430,7 +445,7 @@ theorem ec_loop {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
       ptsN (s + 64#64) (.own 1) rwPerm 8 p -∗ ptsN (s + 72#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cs.length) -∗
       ptsN (s + 76#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf p (8 * cap) (wordsBytes cs) -∗
       □ ([∗list] c ∈ cs, valOk c) -∗ □ valOk val -∗
-      ecK x f fa s e cs val Φ -∗
+      ecK0 x f fa s e cs val Φ -∗
       WP (AExpr.run ⟨&emit_const+0x48#64, v, f⟩) {{ Φ }} := by
   intro k
   induction k with
@@ -456,7 +471,7 @@ theorem ec_loop {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     have hm : val ∈ cs := by rw [heq]; exact List.getElem_mem hi
     have ea : addC cs val = cs := by simp [addC, hm]
     iapply K $$ %x' %hcx %hsp' Hs HW HV Hfs [H64 H72 H76 Bg] [HE]
-    · rw [ea]; unfold csAt
+    · rw [ea]; unfold csAt0
       iexists p, cap
       isplitr; · ipureintro; omega
       iframe
@@ -492,17 +507,17 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `emit_const(c, val)` (`40000f68`): `CONST i` where `i` is the index of `val` in the constant
 table, which is added if it is not there yet. -/
-theorem emit_const_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
+theorem emit_const_spec0 {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
     {fn : List Byte} {s : Addr} {e : Em} {cs : List (BitVec 64)} {val : BitVec 64}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1568 ≤ (x 2).toNat)
     (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0) (h11 : x 11 = val) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ valOk val -∗ cpVarsF fa -∗ slots (x 2 - 1568) 196 -∗ rtWorld -∗
-      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ csAt s cs -∗ ecK x f fa s e cs val Φ -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ csAt0 s cs -∗ ecK0 x f fa s e cs val Φ -∗
       WP (AExpr.run ⟨&emit_const#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hv HV Hs HW Hfs HE Hcs K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
-  unfold csAt
+  unfold csAt0
   icases Hcs with ⟨%p, %cap, %⟨hle, hcap, hn⟩, H64, H72, H76, Bg, #Hvs⟩
   ihave ⟨Hs, H6⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 48) 190 6 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, H6⟩ := slots_succ.1 $$ H6
@@ -576,5 +591,29 @@ theorem addC_idx (cs : List (BitVec 64)) (v : BitVec 64) :
   by_cases h : v ∈ cs
   · simp only [h, if_true]; exact ⟨List.idxOf_lt_length_iff.2 h, by omega, by omega⟩
   · simp only [h, if_false, List.length_append, List.length_singleton, List.idxOf_eq_length h]; omega
+
+
+/-- The continuation of `emit_const`. -/
+abbrev ecK (x f : Nat → BitVec 64) (fa s : Addr) (e : Em) (cs : List (BitVec 64)) (val : BitVec 64)
+    (Φ : Byte → IP) : IP :=
+  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ ⌜e.sp + 1 ≤ 30000⌝ -∗ slots (x 2 - 1568) 196 -∗ rtWorld -∗
+    cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ csAt s (addC cs val) -∗
+    emAt s ({ e with nconsts := (addC cs val).length }.emitIns Op.CONST 0 1 (Em.u16b (cs.idxOf val))) -∗
+    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
+
+/-- `emit_const(c, val)` (`40000f68`), framing the inline caches. -/
+theorem emit_const_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
+    {fn : List Byte} {s : Addr} {e : Em} {cs : List (BitVec 64)} {val : BitVec 64}
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1568 ≤ (x 2).toNat)
+    (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0) (h11 : x 11 = val) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ valOk val -∗ cpVarsF fa -∗ slots (x 2 - 1568) 196 -∗ rtWorld -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ csAt s cs -∗ ecK x f fa s e cs val Φ -∗
+      WP (AExpr.run ⟨&emit_const#64, x, f⟩) {{ Φ }} := by
+  iintro #HC #HΦ #Hv HV Hs HW Hfs HE Hcs K
+  unfold csAt; icases Hcs with ⟨Hcs, Hic⟩
+  iapply emit_const_spec0 hx0 hgp hsp hsl hc hal h11 $$ HC HΦ Hv HV Hs HW Hfs HE Hcs
+  iintro %x' %h1 %h2 Hs HW HV Hfs Hcs HE
+  iapply K $$ %x' %h1 %h2 Hs HW HV Hfs [Hcs Hic] HE
+  unfold csAt; iframe
 
 end JuicySteak.Sep

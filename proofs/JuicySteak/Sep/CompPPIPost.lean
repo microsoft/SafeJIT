@@ -112,7 +112,7 @@ theorem pi_287c {v g : Nat → BitVec 64} {b : Nat} (R : PIR x v) (hF : FKeep f 
     (h9 : v 9 = BitVec.ofNat 64 b) (hI : e.Inv opn) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
       piBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e ls -∗
-      WP (AExpr.run ⟨&parse_prec_inner+0x768#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&parse_prec_inner+0x770#64, v, g⟩) {{ Φ }} := by
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
   have h1 := ppW_ge n
@@ -135,7 +135,7 @@ theorem pi_287c {v g : Nat → BitVec 64} {b : Nat} (R : PIR x v) (hF : FKeep f 
     (by rw [yA 3 (by decide)]; exact hv3) (by rw [← hy]; sl_simp; exact w10) hn hI
     $$ HC HΦ Hb HPI Hlo HW HG HV [HT HX] HN [-]
   · iapply pSt_eq.2; iframe
-  rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x7e4#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x7ec#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e2 %kd %i %⟨hy', hg', ok2, hlv⟩ Hlo HW HG HV HP HN
   have xA : Clobbers v y' (1 :: callerSaved) := cl_ext yA hy' (by decide)
   have x8 : y' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
@@ -160,7 +160,7 @@ theorem pi_287c {v g : Nat → BitVec 64} {b : Nat} (R : PIR x v) (hF : FKeep f 
     (by rw [← hz]; sl_simp; rw [xA 0 (by decide), hv0]; rfl)
     ok2.2.1 ll lg (fun h => by have := ok2.2.2.1; rw [h] at this; simp [lvW] at this; omega)
     $$ HC HΦ HV Hlo HW Hfs HE [-]
-  rw [show z 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x800#64 by rw [← hz]; sl_simp]
+  rw [show z 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x808#64 by rw [← hz]; sl_simp]
   iintro %z' %⟨hz', hk0, hB⟩ Hlo HW HV Hfs HE
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have okF := incr_ok ok2 ⟨li16, lk4, ll, lg⟩ hk0 hb hB hbd.2 hbd.1
@@ -243,7 +243,7 @@ theorem pi_2844 {v g : Nat → BitVec 64}
     (R : PIR x v) (hF : FKeep f g) (hK : KeepS1 x v) (h9 : v 9 = 0) (hI : e.Inv opn) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF1 x -∗
       rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x730#64, v, g⟩) {{ Φ }} := by
+      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x738#64, v, g⟩) {{ Φ }} := by
   have h8 := R.2.2
   iintro #HC #HΦ #Hb #HPI Hlo HF1 HW HG HV HN K HP
   ihave #HR := cCtx_rt $$ HC
@@ -370,7 +370,7 @@ theorem pi_2988 {v g : Nat → BitVec 64} {b : Nat} {e2 : Em} {kd : BitVec 32} {
     (ok2 : ExprOk e e2 opn (lvW kd)) (hlv : LvOk r e2 kd i) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piFrL x r -∗
       rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e2 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x874#64, v, g⟩) {{ Φ }} := by
+      pSt (x 10) src bs s e2 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x940#64, v, g⟩) {{ Φ }} := by
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
   have h1 := ppW_ge n
@@ -398,7 +398,7 @@ theorem pi_2988 {v g : Nat → BitVec 64} {b : Nat} {e2 : Em} {kd : BitVec 32} {
     li16 lk4 hb (by rw [← hz]; sl_simp; rw [w12]; exact h9) (by rw [← hz]; sl_simp; exact w13)
     ok2.2.1 ll lg (fun h => by have := ok2.2.2.1; rw [h] at this; simp [lvW] at this; omega)
     $$ HC HΦ HV Hlo HW Hfs HE [-]
-  rw [show z 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x900#64 by rw [← hz]; sl_simp]
+  rw [show z 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x9cc#64 by rw [← hz]; sl_simp]
   iintro %z' %⟨hz', hk0, hB⟩ Hlo HW HV Hfs HE
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have okF := incr_ok ok2 ⟨li16, lk4, ll, lg⟩ hk0 hb hB hbd.2 hbd.1
@@ -483,7 +483,7 @@ theorem pi_2950 {v g : Nat → BitVec 64} {e2 : Em} {kd : BitVec 32} {i : Nat} {
     (ok2 : ExprOk e e2 opn (lvW kd)) (hlv : LvOk r e2 kd i) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF2 x r -∗
       rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e2 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x83c#64, v, g⟩) {{ Φ }} := by
+      pSt (x 10) src bs s e2 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x908#64, v, g⟩) {{ Φ }} := by
   have h8 := R.2.2
   iintro #HC #HΦ #Hb #HPI Hlo HF2 HW HG HV HN K HP
   ihave #HR := cCtx_rt $$ HC
@@ -617,7 +617,7 @@ theorem pi_280c {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     (hlv : LvOk r e3 kd i) (k0 : kd ≠ 0#32) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ piLo x n -∗ piF3 x r -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
       nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e3 ls -∗
-      WP (AExpr.run ⟨&parse_prec_inner+0x6f8#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&parse_prec_inner+0x700#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2, h8⟩ := R
   have hv0 : v 0 = 0 := (hR 0 (by decide)).trans hx0
   have hv3 : v 3 = gpAddr := (hR 3 (by decide)).trans hgp

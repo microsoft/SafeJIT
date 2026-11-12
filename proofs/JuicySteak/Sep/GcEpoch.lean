@@ -90,7 +90,8 @@ theorem mEnt_epoch {H N : Addr → BitVec 64} {p : Addr} {k : Kind}
   | fn fi =>
     simp only [mBody, objBody, fnBody]
     isplitl [Hb]; rotate_left; · simp only [gcBlk]; iempintro
-    icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nj, %h, Hfb, Hc, Hl, Hd, Hj, Hjo, Hn, #Hcs⟩
+    icases Hb with ⟨⟨%fb, %calls, %loops, %deopts, %j, %nj, %h, Hfb, Hc, Hl, Hd, Hj, Hjo, Hn, #Hcs⟩, Hi⟩
+    isplitr [Hi]; rotate_left; · iexact Hi
     iexists fb, calls, loops, deopts, j, nj; iframe
     isplitr; · ipureintro; exact h
     imodintro; iapply epK_vals (hfn fi rfl) $$ T Hcs

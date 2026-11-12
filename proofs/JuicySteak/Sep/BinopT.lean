@@ -14,7 +14,7 @@ variable [HG : HeapGS]
 omit HG in
 /-- Bytes at offset `j` of the read-only data. -/
 theorem roImg_bytes {pm : Perm} (j : Nat) (s : List Byte)
-    (h : (postText.drop j).take s.length = s) (hj : j ≤ 18800) :
+    (h : (postText.drop j).take s.length = s) (hj : j ≤ postTextLen) :
     roImg pm ⊢ bytesQ (&_etext#64 + BitVec.ofNat 64 j) .discard pm s := by
   unfold roImg
   refine (bytesQ_split postText j _).1.trans (sep_elim_right.trans ?_)
@@ -31,7 +31,7 @@ def boTgtL : List (BitVec 32) :=
 def boTgt (k : Nat) : BitVec 32 := boTgtL.getD k 0
 
 omit G HG in
-theorem boTgt_img : (postText.drop 7596).take (tblB boTgt 19).length = tblB boTgt 19 := by
+theorem boTgt_img : (postText.drop 7908).take (tblB boTgt 19).length = tblB boTgt 19 := by
   decide +kernel
 
 /-- `"internal error: bad binop "`. -/
@@ -61,20 +61,20 @@ def boP (o r : BitVec 64) : Prop := 19 ≤ o.toNat ∧ o.toNat ≤ 26 → isBool
 
 omit G HG in
 theorem boT_addr (t : BitVec 32) (h : t ≤ 18#32) :
-    BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + &rodata+0x1da8#64 = &rodata+0x1da8#64 + BitVec.ofNat 64 (4 * t.toNat) := by
+    BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + &rodata+0x1ee0#64 = &rodata+0x1ee0#64 + BitVec.ofNat 64 (4 * t.toNat) := by
   rw [BitVec.le_def] at h; simp at h
   have : t = BitVec.ofNat 32 t.toNat := by simp
   generalize t.toNat = n at h this; subst this
   rcases n with _|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|n <;> first | omega | decide
 
 omit G HG in
-theorem boT_B : (&_etext#64 + BitVec.ofNat 64 7596) = &rodata+0x1da8#64 := by decide
+theorem boT_B : (&_etext#64 + BitVec.ofNat 64 7908) = &rodata+0x1ee0#64 := by decide
 
 omit G HG in
-theorem boT_al : ∀ n < 19, (&rodata+0x1da8#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
+theorem boT_al : ∀ n < 19, (&rodata+0x1ee0#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
 
 omit G HG in
-theorem badBin_img : (postText.drop 3044).take ((badBinPre ++ [37, 100]).length + 1) =
+theorem badBin_img : (postText.drop 3260).take ((badBinPre ++ [37, 100]).length + 1) =
     (badBinPre ++ [37, 100]) ++ [0] := by
   decide +kernel
 
@@ -144,9 +144,9 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
     have hv0 : v 0 = 0 := by subst hv; sl_simp; try exact hx0
     have hv3 : v 3 = gpAddr := by subst hv; sl_simp; exact hgp
     have hv2 : v 2 = x 2 - 80 := by subst hv; sl_simp; bv_omega
-    have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 3044 := by subst hv; sl_simp
+    have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 3260 := by subst hv; sl_simp
     ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
-    ihave HM := roImg_str (pm := pm) 3044 _ badBin_img (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 3260 _ badBin_img (by decide) $$ HI
     ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
     ihave ⟨-, Hl⟩ := (slots_split_top 170 (by unfold t32W tnW; omega) (k := t32W nj)
       (a := x 2 - BitVec.ofNat 64 (8 * boW nj))
@@ -176,16 +176,16 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   sl_step Hc
   sl_step Hc
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
-  ihave HT := roImg_bytes (pm := pm) 7596 _ boTgt_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := pm) 7908 _ boTgt_img (by decide) $$ HI
   sl_regs v hv
-  have hva : v 15 = &rodata+0x1da8#64 + BitVec.ofNat 64 (4 * t.toNat) := by
+  have hva : v 15 = &rodata+0x1ee0#64 + BitVec.ofNat 64 (4 * t.toNat) := by
     subst hv; sl_simp; exact boT_addr t htl
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact boT_al _ hj
-  ihave ⟨Ht, -⟩ := tbl_rd _ 19 _ hj (&_etext#64 + BitVec.ofNat 64 7596) (v 15) (by rw [hva, boT_B]) $$ HT
+  ihave ⟨Ht, -⟩ := tbl_rd _ 19 _ hj (&_etext#64 + BitVec.ofNat 64 7908) (v 15) (by rw [hva, boT_B]) $$ HT
   have hP := boTgt_cases _ hj
   generalize boTgt t.toNat = w at hP hcm ⊢
   clear hva hj htl hbad ht
-  iapply (wp_text_load 9593 (by decide) rfl (by exact (by decide : (1073780576 : BitVec 64) = textAddr 9593)) rfl
+  iapply (wp_text_load 10003 (by decide) rfl (by exact (by decide : (&rt_binop+0x38#64 : BitVec 64) = textAddr 10003)) rfl
     ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
   case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
   case haa => sl_simp

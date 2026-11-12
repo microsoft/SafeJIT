@@ -22,7 +22,7 @@ def dispTbl : Nat → BitVec 32
   | _ => &vm_call_body+0x200#32
 
 omit G HG in
-theorem dispTbl_img : (postText.drop 6740).take (tblB dispTbl 42).length = tblB dispTbl 42 := by
+theorem dispTbl_img : (postText.drop 7048).take (tblB dispTbl 42).length = tblB dispTbl 42 := by
   decide +kernel
 
 section run
@@ -52,8 +52,8 @@ theorem disp_ofNat (b : Byte) : BitVec.setWidth 64 b = BitVec.ofNat 64 b.toNat :
   apply BitVec.eq_of_toNat_eq; simp
 omit G HG in
 theorem disp_shl (n : Nat) (h : n < 256) (C : BitVec 64) :
-    BitVec.ofNat 64 n <<< 2#6 + C = C + BitVec.ofNat 64 (4 * n) := by
-  rw [BitVec.add_comm]; congr 1; apply BitVec.eq_of_toNat_eq
+    C + BitVec.ofNat 64 n <<< 2#6 = C + BitVec.ofNat 64 (4 * n) := by
+  congr 1; apply BitVec.eq_of_toNat_eq
   simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
 
 omit G HG in
@@ -183,11 +183,11 @@ theorem run_step {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   ihave ⟨#HC, -, -, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
-  ihave HT := roImg_bytes (pm := pm) 6740 _ dispTbl_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := pm) 7048 _ dispTbl_img (by decide) $$ HI
   ihave #Hb := code_cell (i := pc) hpc $$ Ho
   obtain ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := id hrs
-  ihave ⟨Ht, -⟩ := tbl_rd dispTbl 42 _ hop (&_etext#64 + BitVec.ofNat 64 6740)
-    (&op_operand_bytes+0xa8#64 + BitVec.ofNat 64 (4 * fi.fc.byte pc)) (by bv_omega) $$ HT
+  ihave ⟨Ht, -⟩ := tbl_rd dispTbl 42 _ hop (&_etext#64 + BitVec.ofNat 64 7048)
+    (&op_operand_bytes+0xb4#64 + BitVec.ofNat 64 (4 * fi.fc.byte pc)) (by bv_omega) $$ HT
   sl_step Hc
   sl_step Hc with Hb
   try any_goals (rw [h26, h22]; try bv_omega)

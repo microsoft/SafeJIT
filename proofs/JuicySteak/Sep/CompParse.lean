@@ -89,7 +89,7 @@ def unA : List Byte := cMsg "unexpected '"
 def unF : List Byte := unA ++ 37 :: 46 :: 42 :: 115 :: [39]
 
 omit G HG in
-theorem unF_img : (postText.drop 444).take (unF.length + 1) = unF ++ [0] := by
+theorem unF_img : (postText.drop 580).take (unF.length + 1) = unF ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -104,8 +104,8 @@ theorem unF_fmt (n b : BitVec 64) (args : List (BitVec 64)) (t : List Byte) (hb 
 
 /-! ## `primary_postfix`'s body -/
 
-/-- The registers `primary_postfix` changes: `ra`, `sp`, `s0`-`s7` and the caller-saved ones. -/
-abbrev ppL : List Nat := 1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: 21 :: 22 :: 23 :: callerSaved
+/-- The registers `primary_postfix` changes: `ra`, `sp`, `s0`-`s8` and the caller-saved ones. -/
+abbrev ppL : List Nat := 1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: 21 :: 22 :: 23 :: 24 :: callerSaved
 
 /-- `primary_postfix`'s body registers: `sp` is lowered by its frame and `s0 = c`. -/
 def PPR (x v : Nat → BitVec 64) : Prop := Clobbers x v ppL ∧ v 2 = x 2 - 160 ∧ v 8 = x 10
@@ -154,18 +154,18 @@ theorem FB.fin {f g : Nat → BitVec 64} (h : FB f g) : FKeep f (updF g 8 (f 8))
   · subst e; simp
   · rw [if_neg e]; exact h r (by omega)
 
-/-- `primary_postfix`'s frame at `x 2 - 160`: the `lex` buffer, the `lv` spill, three free words,
+/-- `primary_postfix`'s frame at `x 2 - 160`: the `lex` buffer, the `lv` spill, two free words,
 `fs0` and the saved registers. -/
 abbrev ppFr (x f : Nat → BitVec 64) : IP :=
   iprop(tokW (x 2 - 160) ∗ (∃ a, sv (x 2 - 112) a) ∗ slots (x 2 - 104) 2 ∗ sv (x 2 - 88) (f 8) ∗
-    slots (x 2 - 80) 1 ∗ sv (x 2 - 72) (x 23) ∗ sv (x 2 - 64) (x 22) ∗ sv (x 2 - 56) (x 21) ∗
+    sv (x 2 - 80) (x 24) ∗ sv (x 2 - 72) (x 23) ∗ sv (x 2 - 64) (x 22) ∗ sv (x 2 - 56) (x 21) ∗
     sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗ sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗
     sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
 
 omit HG in
 theorem pp_unframe (s : Addr) : slots (s - 160) 20 ⊢
     tokW (s - 160) ∗ (∃ a, sv (s - 112) a) ∗ slots (s - 104) 2 ∗ (∃ a, sv (s - 88) a) ∗
-      slots (s - 80) 1 ∗ (∃ a, sv (s - 72) a) ∗ (∃ a, sv (s - 64) a) ∗ (∃ a, sv (s - 56) a) ∗
+      (∃ a, sv (s - 80) a) ∗ (∃ a, sv (s - 72) a) ∗ (∃ a, sv (s - 64) a) ∗ (∃ a, sv (s - 56) a) ∗
       (∃ a, sv (s - 48) a) ∗ (∃ a, sv (s - 40) a) ∗ (∃ a, sv (s - 32) a) ∗ (∃ a, sv (s - 24) a) ∗
       (∃ a, sv (s - 16) a) ∗ (∃ a, sv (s - 8) a) := by
   iintro H
@@ -176,7 +176,7 @@ theorem pp_unframe (s : Addr) : slots (s - 160) 20 ⊢
   ihave ⟨H2, H⟩ := (slots_split (a := s - 104) (b := s - 88) 2 11 (by bv_omega)).1 $$ H
   ihave ⟨H3, H⟩ := (slots_split (a := s - 88) (b := s - 80) 1 10 (by bv_omega)).1 $$ H
   ihave ⟨H4, H⟩ := (slots_split (a := s - 80) (b := s - 72) 1 9 (by bv_omega)).1 $$ H
-  iframe H2; iframe H4
+  iframe H2
   simp only [slots]
   rw [show s - 72 + 8 = s - 64 by bv_omega, show s - 64 + 8 = s - 56 by bv_omega,
     show s - 56 + 8 = s - 48 by bv_omega, show s - 48 + 8 = s - 40 by bv_omega,
@@ -184,13 +184,14 @@ theorem pp_unframe (s : Addr) : slots (s - 160) 20 ⊢
     show s - 24 + 8 = s - 16 by bv_omega, show s - 16 + 8 = s - 8 by bv_omega]
   ihave ⟨H1, -⟩ := H1
   ihave ⟨H3, -⟩ := H3
+  ihave ⟨H4, -⟩ := H4
   ihave ⟨A0, A1, A2, A3, A4, A5, A6, A7, A8, -⟩ := H
   iframe
 
 omit HG in
-theorem pp_frame (s : Addr) (a b c d e g h i j k : BitVec 64) :
+theorem pp_frame (s : Addr) (a l b c d e g h i j k : BitVec 64) :
     tokW (s - 160) ∗ (∃ a, sv (s - 112) a) ∗ slots (s - 104) 2 ∗ sv (s - 88) a ∗
-      slots (s - 80) 1 ∗ sv (s - 72) b ∗ sv (s - 64) c ∗ sv (s - 56) d ∗ sv (s - 48) e ∗
+      sv (s - 80) l ∗ sv (s - 72) b ∗ sv (s - 64) c ∗ sv (s - 56) d ∗ sv (s - 48) e ∗
       sv (s - 40) g ∗ sv (s - 32) h ∗ sv (s - 24) i ∗ sv (s - 16) j ∗ sv (s - 8) k ⊢
     slots (s - 160) 20 := by
   iintro ⟨H6, ⟨%a1, H1⟩, H2, H3, H4, A0, A1, A2, A3, A4, A5, A6, A7, A8⟩
@@ -205,7 +206,8 @@ theorem pp_frame (s : Addr) (a b c d e g h i j k : BitVec 64) :
   isplitl [H3]; · simp only [slots]; isplitl [H3]; · iexists _; iexact H3
                   iempintro
   iapply (slots_split (a := s - 80) (b := s - 72) 1 9 (by bv_omega)).2
-  iframe H4
+  isplitl [H4]; · simp only [slots]; isplitl [H4]; · iexists _; iexact H4
+                  iempintro
   simp only [slots]
   rw [show s - 72 + 8 = s - 64 by bv_omega, show s - 64 + 8 = s - 56 by bv_omega,
     show s - 56 + 8 = s - 48 by bv_omega, show s - 48 + 8 = s - 40 by bv_omega,
@@ -267,9 +269,9 @@ set_option maxHeartbeats 16000000 in
 theorem pp_ret {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i : Nat} (R : PPR x v) (hF : FB f g)
     (hok : ExprOk e e' opn (lvW kd)) (hlv : LvOk (v 18) e' kd i) :
     ⊢ textCode -∗ ppBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls -∗
-      WP (AExpr.run ⟨&primary_postfix+0xb0#64, v, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&primary_postfix+0xc0#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2, h8⟩ := R
-  iintro #Hc ⟨Hlo, ⟨H6, H1, H2, S88, H4, S72, S64, S56, S48, S40, S32, S24, S16, S8⟩, HW, HG, HV, HN, K⟩ HP
+  iintro #Hc ⟨Hlo, ⟨H6, H1, H2, S88, S80, S72, S64, S56, S48, S40, S32, S24, S16, S8⟩, HW, HG, HV, HN, K⟩ HP
   sl_step Hc with S8
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc with S16
@@ -286,6 +288,8 @@ theorem pp_ret {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i : Nat} (R
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc with S72
   all_goals try (rw [h2]; bv_omega)
+  sl_step Hc with S80
+  all_goals try (rw [h2]; bv_omega)
   sl_step Hc with S88
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc
@@ -297,20 +301,20 @@ theorem pp_ret {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i : Nat} (R
   have hC : Clobbers x w callerSaved := by
     have hA : Clobbers x w ppL := by rw [← hw]; eclobu hR
     refine clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix
-      (clob_fix hA ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_ <;> rw [← hw] <;> sl_simp
+      (clob_fix (clob_fix hA ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_ <;> rw [← hw] <;> sl_simp
     rw [h2]; bv_omega
   iapply K $$ %w %(updF g 8 (f 8)) %e' %kd %i %⟨hC, hF.fin, hok, by rw [← hw]; sl_simp; exact hlv⟩
-    [Hlo H6 H1 H2 S88 H4 S72 S64 S56 S48 S40 S32 S24 S16 S8] HW HG HV HP HN
+    [Hlo H6 H1 H2 S88 S80 S72 S64 S56 S48 S40 S32 S24 S16 S8] HW HG HV HP HN
   have h1 := ppW_ge n
   iapply pp_lo_frame hsl $$ Hlo
-  iapply pp_frame $$ [H6 H1 H2 S88 H4 S72 S64 S56 S48 S40 S32 S24 S16 S8]
+  iapply pp_frame $$ [H6 H1 H2 S88 S80 S72 S64 S56 S48 S40 S32 S24 S16 S8]
   iframe
 
 set_option maxHeartbeats 4000000 in
 /-- `syntax_error(s)` from the body, with the literal `s` at offset `j` of the read-only data. -/
 theorem pp_se_lit {v g : Nat → BitVec 64} (j : Nat) (sm : List Byte) (h2 : v 2 = x 2 - 160)
     (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 j)
-    (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ sm)
+    (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ postTextLen) (h0 : 0 ∉ sm)
     (h37 : 37 ∉ sm) (hs : sm.length < 2 ^ 64) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ ppLo x n -∗ rtWorld -∗
       WP (AExpr.run ⟨&syntax_error#64, v, g⟩) {{ Φ }} := by
@@ -324,7 +328,7 @@ theorem pp_se_lit {v g : Nat → BitVec 64} (j : Nat) (sm : List Byte) (h2 : v 2
 set_option maxHeartbeats 4000000 in
 /-- `syntax_error("unexpected '%.*s'", len, start)` from the body. -/
 theorem pp_se_un {v g : Nat → BitVec 64} {off : Nat} (h2 : v 2 = x 2 - 160)
-    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 444)
+    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 580)
     (h12 : v 12 = src + BitVec.ofNat 64 off) (hoff : off ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ cpVarsF fa -∗ ppLo x n -∗
       rtWorld -∗ WP (AExpr.run ⟨&syntax_error#64, v, g⟩) {{ Φ }} := by
@@ -333,7 +337,7 @@ theorem pp_se_un {v g : Nat → BitVec 64} {off : Nat} (h2 : v 2 = x 2 - 160)
   ihave #HR := cCtx_rt $$ HC
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HI := rtCtx_ro $$ HR
-  ihave #HM := roImg_str (pm := pm) 444 _ unF_img (by omega) $$ HI
+  ihave #HM := roImg_str (pm := pm) 580 _ unF_img (by unfold postTextLen; omega) $$ HI
   ihave #Hd := cstr_dropQ off hoff $$ Hb
   ihave ⟨%h0d, #Hdb⟩ := (show cstrQ (src + BitVec.ofNat 64 off) .discard rwPerm (bs.drop off) ⊢
     iprop(⌜0 ∉ bs.drop off⌝ ∗ bytesQ (src + BitVec.ofNat 64 off) .discard rwPerm
@@ -354,9 +358,9 @@ set_option maxHeartbeats 4000000 in
 /-- `syntax_error("expected '%s' but got '%.*s'", sm, len, start)` from the body, with the
 literal `sm` at offset `j`. -/
 theorem pp_se_ex {v g : Nat → BitVec 64} {off : Nat} (j : Nat) (sm : List Byte) (h2 : v 2 = x 2 - 160)
-    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 260)
+    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 388)
     (h11 : v 11 = &_etext#64 + BitVec.ofNat 64 j)
-    (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ sm)
+    (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ postTextLen) (h0 : 0 ∉ sm)
     (hsm : sm.length < 2 ^ 32)
     (h13 : v 13 = src + BitVec.ofNat 64 off) (hoff : off ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ cpVarsF fa -∗ ppLo x n -∗
@@ -366,7 +370,7 @@ theorem pp_se_ex {v g : Nat → BitVec 64} {off : Nat} (j : Nat) (sm : List Byte
   ihave #HR := cCtx_rt $$ HC
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HI := rtCtx_ro $$ HR
-  ihave #HM := roImg_str (pm := pm) 260 _ exF_img (by omega) $$ HI
+  ihave #HM := roImg_str (pm := pm) 388 _ exF_img (by unfold postTextLen; omega) $$ HI
   ihave #HA := roImg_str (pm := pm) j _ h hj $$ HI
   ihave #Hd := cstr_dropQ off hoff $$ Hb
   ihave ⟨%h0d, #Hdb⟩ := (show cstrQ (src + BitVec.ofNat 64 off) .discard rwPerm (bs.drop off) ⊢
@@ -376,7 +380,7 @@ theorem pp_se_ex {v g : Nat → BitVec 64} {off : Nat} (j : Nat) (sm : List Byte
   iapply syntax_error_spec (x := v) (pm := pm) (pf := pm) (dqf := .discard) (fs := exF)
     (ss := [StrR.mk (v 11) .discard pm sm, StrR.mk (v 13) .discard rwPerm (bs.drop off)]) hv0 hv3
     (by rw [h2]; bv_omega) (by rw [h2]; bv_omega) hpm (by decide +kernel) (by decide)
-    (exF_fmt _ _ _ _ pm hpm sm _ (by rw [h11]; bv_omega) (by rw [h13]; exact src_off_ne hsrc (by omega))
+    (exF_fmt _ _ _ _ pm hpm sm _ (by rw [h11]; unfold postTextLen at hj; bv_omega) (by rw [h13]; exact src_off_ne hsrc (by omega))
       h0 h0d hsm (by simp; omega)) $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [h2, show x 2 - 160 - BitVec.ofNat 64 (8 * 180) = x 2 - 160 - 1440 by rfl]; iexact Hs
   · rw [h10]; iexact HM

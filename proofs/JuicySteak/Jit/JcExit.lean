@@ -154,8 +154,8 @@ theorem fx_step {x y f : Nat → BitVec 64} {Φ : Byte → IP} {i : JIn} {S fp f
           y' 18 = BitVec.ofNat 64 (k + 1) ∧ y' 20 = 1#64 ∧ y' 14 = BitVec.ofNat 64 F.length⌝ -∗
         jBuf (S + 32) (fxStep i F[k] s).buf -∗ jFailed (S + 32) (fxStep i F[k] s).failed -∗
         fxR S fxP pmP F rest P -∗
-        WP (AExpr.run ⟨if k + 1 < F.length then &jit_compile+0x3e0#64 else &jit_compile+0x410#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x3e0#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if k + 1 < F.length then &jit_compile+0x3dc#64 else &jit_compile+0x40c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x3dc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc HJ HF ⟨H40, Hfx, Hpm⟩ K
   obtain ⟨hw1, hw2⟩ := fixWords_get F k hk
   ihave ⟨Hw, Hfx⟩ := code_rd _ rest fxP (2 * k + 1) _ hw2 $$ Hfx
@@ -186,8 +186,8 @@ theorem fx_step {x y f : Nat → BitVec 64} {Φ : Byte → IP} {i : JIn} {S fp f
     sl_step Hc
     sl_step Hc
     rw [h18, addiw1 k (by omega), h14, slt_ofNat64 (by omega) (by omega), h20,
-      show (if (!decide (k + 1 < F.length)) = true then &jit_compile+0x410#64 else &jit_compile+0x3e0#64) =
-        (if k + 1 < F.length then &jit_compile+0x3e0#64 else &jit_compile+0x410#64) by
+      show (if (!decide (k + 1 < F.length)) = true then &jit_compile+0x40c#64 else &jit_compile+0x3dc#64) =
+        (if k + 1 < F.length then &jit_compile+0x3dc#64 else &jit_compile+0x40c#64) by
           by_cases hc : k + 1 < F.length <;> simp [hc]]
     iapply K $$ %_ %⟨by jce hE, by simp [updX, h19], by simp [updX, h9]; bv_omega, by simp [updX],
       by simp [updX, h20], by simp [updX, h14]⟩ [HJ] [HF]
@@ -223,7 +223,7 @@ theorem fx_step {x y f : Nat → BitVec 64} {Φ : Byte → IP} {i : JIn} {S fp f
     rw [e10]
     iintro %y3 %hc HJ HF
     have g3 := g2.clob hc
-    rw [show y2 1 &&& 18446744073709551614#64 = &jit_compile+0x404#64 by subst hy2; simp [updX]]
+    rw [show y2 1 &&& 18446744073709551614#64 = &jit_compile+0x400#64 by subst hy2; simp [updX]]
     sl_step Hc with H40
     all_goals try (rw [g3.r2]; bv_omega)
     sl_step Hc
@@ -234,8 +234,8 @@ theorem fx_step {x y f : Nat → BitVec 64} {Φ : Byte → IP} {i : JIn} {S fp f
     have e19 : y3 19 = y 19 := by rw [hc 19 (by decide)]; subst hy2; simp [updX]
     have e20 : y3 20 = y 20 := by rw [hc 20 (by decide)]; subst hy2; simp [updX]
     rw [sext_ofNat (by omega), e18, slt_ofNat64 (by omega) (by omega),
-      show (if decide (k + 1 < F.length) = true then &jit_compile+0x3e0#64 else &jit_compile+0x410#64) =
-        (if k + 1 < F.length then &jit_compile+0x3e0#64 else &jit_compile+0x410#64) by
+      show (if decide (k + 1 < F.length) = true then &jit_compile+0x3dc#64 else &jit_compile+0x40c#64) =
+        (if k + 1 < F.length then &jit_compile+0x3dc#64 else &jit_compile+0x40c#64) by
           by_cases hc : k + 1 < F.length <;> simp [hc]]
     iapply K $$ %_ %⟨by jce g3, by simp [updX, e19, h19], by simp [updX, e9, h9]; bv_omega,
       by simp [updX, e18], by simp [updX, e20, h20], by simp [updX]⟩ [HJ] [HF]
@@ -270,8 +270,8 @@ theorem fx_loop {x f : Nat → BitVec 64} {Φ : Byte → IP} {i : JIn} {S fp fxP
       ⊢ textCode -∗ jBuf (S + 32) s.buf -∗ jFailed (S + 32) s.failed -∗ fxR S fxP pmP F rest P -∗
         (∀ y', ⌜JcE x y' S fp⌝ -∗ jBuf (S + 32) (exec (genFixups (F.drop k)) i s).2.buf -∗
           jFailed (S + 32) (exec (genFixups (F.drop k)) i s).2.failed -∗ fxR S fxP pmP F rest P -∗
-          WP (AExpr.run ⟨&jit_compile+0x410#64, y', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&jit_compile+0x3e0#64, y, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨&jit_compile+0x40c#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&jit_compile+0x3dc#64, y, f⟩) {{ Φ }} := by
   intro m
   induction m with
   | zero =>
@@ -342,8 +342,8 @@ theorem jc_fix {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {i : JIn
     {fb : List Byte} (hw : i.fc.CodeWF) (hS : S.toNat % 16 = 0) (hE : JcE x y S fp) :
     ⊢ textCode -∗ jcW os S fp fbP fb (loopEnd i) -∗
       (∀ y', ⌜JcE x y' S fp⌝ -∗ jcW os S fp fbP fb (compile i) -∗
-        WP (AExpr.run ⟨&jit_compile+0x410#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x3b4#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&jit_compile+0x40c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x3b0#64, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K
   ihave ⟨Hsl, Hos, HS, He, HA, HJ, HF, HGd, HT, Hfix, Hfn, Hs12, Hw, Hpm, HDE, Hfb⟩ := jcW_open $$ HW
   unfold jFix

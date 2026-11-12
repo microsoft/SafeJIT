@@ -19,6 +19,9 @@ structure FnInfo where
   depthP : Addr
   tgtP : Addr
   fbP : Addr
+  /-- the inline caches of its property accesses, and their property names -/
+  icsP : Addr
+  ics : List Nat
   deriving DecidableEq
 
 inductive Kind where

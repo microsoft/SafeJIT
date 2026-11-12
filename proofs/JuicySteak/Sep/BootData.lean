@@ -17,24 +17,28 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 /-- The protection of the text segment. -/
 abbrev rxPerm : Perm := ⟨true, false, true⟩
 
+abbrev zBase : Addr := &cur_line#64
+/-- The zero bytes of `.bss` up to `stackTop - 8`. -/
+abbrev zLen : Nat := &__libc_stack_top - 8 - &cur_line
+
 /-- The initial bytes of the data segment up to `stackTop - 8`. -/
-def dataInit : List Byte := dataBytes ++ List.replicate (0x401e1e8 - 45800) 0
+def dataInit : List Byte := dataBytes ++ List.replicate zLen 0
 
 theorem flatMap8_length : ∀ ws : List Nat,
     (ws.flatMap fun w => (List.range 8).map fun i => BitVec.ofNat 8 (w >>> (8 * i))).length = 8 * ws.length
   | [] => rfl
   | w :: ws => by rw [List.flatMap_cons, List.length_append, flatMap8_length ws]; simp; omega
 
-theorem dataBytes_length : dataBytes.length = 45800 := by
+theorem dataBytes_length : dataBytes.length = dataBytesLen := by
   rw [dataBytes, u64Bytes, List.length_take, flatMap8_length,
-    show dataBytesWords.length = 5725 by decide +kernel]; rfl
+    show dataBytesWords.length = dataBytesWordsLen by decide +kernel]; rfl
 
-theorem dataInit_length : dataInit.length = 0x401e1e8 := by
-  rw [dataInit, List.length_append, List.length_replicate, dataBytes_length]
+theorem dataInit_length : dataInit.length = &__libc_stack_top - 8 - &op_names := by
+  rw [dataInit, List.length_append, List.length_replicate, dataBytes_length]; rfl
 
-theorem textData_length : textSegment.data.length = 0x12e5c := by
+theorem textData_length : textSegment.data.length = &__rx_end - &__ehdr_start := by
   simp only [textSegment, List.length_append, preText_length, length_flatMap_wordBytes, text_length,
-    postText_length, preTextLen_eq, textLen_eq]
+    postText_length]; rfl
 
 theorem bytesOf_wordBytes (w : BitVec 32) : bytesOf 4 w = wordBytes w := by
   simp only [bytesOf, wordBytes, List.cons.injEq]
@@ -90,7 +94,7 @@ theorem text_ro :
     rw [add_ofNat_add]
     iexact H
   · unfold roImg
-    rw [show (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 14556) = &_etext#64 from rfl]
+    rw [show (&_etext#64 : Addr) = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 15310) from rfl]
     iexact Hr
 
 /-! ## Read-only data -/
@@ -98,7 +102,7 @@ theorem text_ro :
 instance {pm : Perm} : Persistent (roImg pm) := by unfold roImg; infer_instance
 
 omit G in
-theorem take16_length {j : Nat} (h : j + 16 ≤ 18800) : ((postText.drop j).take 16).length = 16 := by
+theorem take16_length {j : Nat} (h : j + 16 ≤ postTextLen) : ((postText.drop j).take 16).length = 16 := by
   rw [List.length_take, List.length_drop, postText_length]; omega
 
 omit G in
@@ -109,21 +113,35 @@ theorem psep {P Q R : IP} [Persistent P] (h1 : P ⊢ Q) (h2 : P ⊢ R) : P ⊢ Q
   · iapply h2; iexact H
 
 theorem ro_at {pm : Perm} (j : Nat) {a : Addr} {piece : List Byte} (ha : &_etext#64 + BitVec.ofNat 64 j = a)
-    (hp : (postText.drop j).take piece.length = piece) (hj : j + piece.length ≤ 18800) :
+    (hp : (postText.drop j).take piece.length = piece) (hj : j + piece.length ≤ postTextLen) :
     roImg pm ⊢ bytesQ a .discard pm piece := by
   unfold roImg; exact bytesQ_slice j ha.symm hp (by rw [postText_length]; exact hj)
+
+/-- `ro_at` at the offset of `a` in the read-only data. -/
+theorem ro_sym {pm : Perm} {a : Addr} {piece : List Byte}
+    (hp : (postText.drop (a.toNat - (&_etext#64 : Addr).toNat)).take piece.length = piece)
+    (hj : (&_etext#64 : Addr).toNat ≤ a.toNat ∧
+      a.toNat - (&_etext#64 : Addr).toNat + piece.length ≤ postTextLen) :
+    roImg pm ⊢ bytesQ a .discard pm piece :=
+  ro_at _ (by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+    have := a.isLt
+    have h1 := hj.1
+    simp only [BitVec.toNat_ofNat] at h1 ⊢
+    omega) hp hj.2
 
 set_option maxRecDepth 100000 in
 theorem ro_dudl {pm : Perm} : roImg pm ⊢ ∃ du dl : List Byte, ⌜du.length = 16 ∧ dl.length = 16⌝ ∗
     bytesQ &"0123456789ABCDEF"#64 .discard pm du ∗ bytesQ &"0123456789abcdef"#64 .discard pm dl := by
-  have h1 : roImg pm ⊢ bytesQ &"0123456789ABCDEF"#64 .discard pm ((postText.drop 0x1354).take 16) :=
-    ro_at 0x1354 (by decide) (by rw [take16_length (by omega)]) (by rw [take16_length (by omega)]; omega)
-  have h2 : roImg pm ⊢ bytesQ &"0123456789abcdef"#64 .discard pm ((postText.drop 0x136c).take 16) :=
-    ro_at 0x136c (by decide) (by rw [take16_length (by omega)]) (by rw [take16_length (by omega)]; omega)
-  have l1 := take16_length (j := 0x1354) (by omega)
-  have l2 := take16_length (j := 0x136c) (by omega)
+  have l1 := take16_length (j := (&"0123456789ABCDEF"#64 : Addr).toNat - (&_etext#64 : Addr).toNat)
+    (by decide)
+  have l2 := take16_length (j := (&"0123456789abcdef"#64 : Addr).toNat - (&_etext#64 : Addr).toNat)
+    (by decide)
+  have h1 := ro_sym (pm := pm) (a := &"0123456789ABCDEF"#64) (by rw [l1]) (by rw [l1]; decide)
+  have h2 := ro_sym (pm := pm) (a := &"0123456789abcdef"#64) (by rw [l2]) (by rw [l2]; decide)
   iintro #H
-  iexists (postText.drop 0x1354).take 16, (postText.drop 0x136c).take 16
+  iexists _, _
   isplitl []; · ipureintro; exact ⟨l1, l2⟩
   isplitl []
   · iapply h1; iexact H
@@ -132,23 +150,23 @@ theorem ro_dudl {pm : Perm} : roImg pm ⊢ ∃ du dl : List Byte, ⌜du.length =
 set_option maxRecDepth 100000 in
 theorem ro_boot {pm : Perm} : roImg pm ⊢ fmtRo pm ∗ rtRo pm ∗ perrRo pm := by
   unfold fmtRo eStrs rtRo perrRo
-  refine psep (psep (ro_at 0x230c (by decide) (by decide +kernel) (by decide +kernel)) ?_) ?_
-  · refine psep (ro_at 0x23dc (by decide) (by decide +kernel) (by decide +kernel)) ?_
-    refine psep (ro_at 0x24ac (by decide) (by decide +kernel) (by decide +kernel)) ?_
-    refine psep (ro_at 0x4bc (by decide) (by decide +kernel) (by decide +kernel)) ?_
-    refine psep (ro_at 0x80c (by decide) (by decide +kernel) (by decide +kernel)) ?_
-    refine psep (ro_at 0x13a4 (by decide) (by decide +kernel) (by decide +kernel)) ?_
+  refine psep (psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_) ?_
+  · refine psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_
+    refine psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_
+    refine psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_
+    refine psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_
+    refine psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_
     refine psep ro_dudl ?_
-    refine psep (ro_at 0x27c (by decide) (by decide +kernel) (by decide +kernel)) ?_
-    refine psep (ro_at 0x4d4 (by decide) (by decide +kernel) (by decide +kernel)) ?_
-    refine psep (ro_at 0x1384 (by decide) (by decide +kernel) (by decide +kernel)) ?_
-    refine psep (ro_at 0x138c (by decide) (by decide +kernel) (by decide +kernel)) ?_
-    refine psep (ro_at 0x1394 (by decide) (by decide +kernel) (by decide +kernel)) ?_
-    exact ro_at 0x139c (by decide) (by decide +kernel) (by decide +kernel)
-  · refine psep (psep (ro_at 0xae4 (by decide) (by decide +kernel) (by decide +kernel))
-      (ro_at 0xaf4 (by decide) (by decide +kernel) (by decide +kernel))) ?_
-    exact psep (ro_at 0x13b0 (by decide) (by decide +kernel) (by decide +kernel))
-      (ro_at 0x2578 (by decide) (by decide +kernel) (by decide +kernel))
+    refine psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_
+    refine psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_
+    refine psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_
+    refine psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_
+    refine psep (ro_sym (by decide +kernel) (by decide +kernel)) ?_
+    exact ro_sym (by decide +kernel) (by decide +kernel)
+  · refine psep (psep (ro_sym (by decide +kernel) (by decide +kernel))
+      (ro_sym (by decide +kernel) (by decide +kernel))) ?_
+    exact psep (ro_sym (by decide +kernel) (by decide +kernel))
+      (ro_sym (by decide +kernel) (by decide +kernel))
 
 /-! ## Carving owned ranges -/
 
@@ -235,10 +253,27 @@ def dWords : List (BitVec 64) :=
    100000, &files+0x2030, &files+0x1018]
 
 theorem dcarve (s i n e : Nat) (b : Addr) (piece : List Byte) (hb : dBase + BitVec.ofNat 64 i = b)
-    (hs : s ≤ i) (he : i + n = e) (hp : (dataBytes.drop i).take n = piece) (h : e ≤ 45800) :
+    (hs : s ≤ i) (he : i + n = e) (hp : (dataBytes.drop i).take n = piece) (h : e ≤ dataBytesLen) :
     bytesAt (dBase + BitVec.ofNat 64 s) rwPerm (dataBytes.drop s) ⊢
       bytesAt b rwPerm piece ∗ bytesAt (dBase + BitVec.ofNat 64 e) rwPerm (dataBytes.drop e) :=
   carve_at s i n e hb hs he hp (by rw [dataBytes_length]; exact h)
+
+/-- `dcarve` at the offset of `b` in the data segment. -/
+theorem dsym (s n : Nat) (b : Addr) (piece : List Byte) (hs : s + dBase.toNat ≤ b.toNat)
+    (hp : (dataBytes.drop (b.toNat - dBase.toNat)).take n = piece)
+    (h : b.toNat - dBase.toNat + n ≤ dataBytesLen) :
+    bytesAt (dBase + BitVec.ofNat 64 s) rwPerm (dataBytes.drop s) ⊢
+      bytesAt b rwPerm piece ∗
+        bytesAt (dBase + BitVec.ofNat 64 (b.toNat - dBase.toNat + n)) rwPerm
+          (dataBytes.drop (b.toNat - dBase.toNat + n)) :=
+  dcarve s _ n _ b piece (by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+    have := b.isLt
+    have h1 := hs
+    simp only [dBase, BitVec.toNat_ofNat] at h1 ⊢
+    omega)
+    (by omega) rfl hp h
 
 theorem roWord_of {a : Addr} {w : BitVec 64} : ptsN a .discard rwPerm 8 w ⊢ roWord a := by
   unfold roWord; iintro H; iexists w; iexact H
@@ -250,22 +285,22 @@ theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
       mkRo rwPerm ∗ numRo ∗ word8 gcLimitA) := by
   iintro H
   ihave H := carve0 $$ H
-  ihave ⟨Ho, H⟩ := dcarve 0 0x150 16 0x160 optA (optOb 1 200 8) (by decide) (by omega) rfl
-    (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hh1, H⟩ := dcarve _ 0x1178 24 0x1190 &files+0x1018#64 (fileHdr 1 1 0) (by decide) (by omega) rfl
-    (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hb1, H⟩ := dcarve _ 0x1190 4096 0x2190 (&files+0x1018#64 + 24) (List.replicate 4096 0) (by decide)
-    (by omega) rfl (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hh2, H⟩ := dcarve _ 0x2190 24 0x21a8 &files+0x2030#64 (fileHdr 2 1 1) (by decide) (by omega) rfl
-    (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hb2, H⟩ := dcarve _ 0x21a8 4096 0x31a8 (&files+0x2030#64 + 24) (List.replicate 4096 0) (by decide)
-    (by omega) rfl (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hh3, H⟩ := dcarve _ 0x31a8 24 0x31c0 fopenSlot (fileHdr 0 0 0) (by decide) (by omega) rfl
-    (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hb3, H⟩ := dcarve _ 0x31c0 4096 0x41c0 (fopenSlot + 24) (List.replicate 4096 0) (by decide)
-    (by omega) rfl (by decide +kernel) (by omega) $$ H
-  ihave ⟨Hw, -⟩ := dcarve _ 0xb268 120 0xb2e0 &__SDATA_BEGIN__#64 (wordsBytes dWords) (by decide) (by omega) rfl
-    (by decide +kernel) (by omega) $$ H
+  ihave ⟨Ho, H⟩ := dsym 0 16 optA (optOb 1 200 8) (by decide)
+    (by decide +kernel) (by decide) $$ H
+  ihave ⟨Hh1, H⟩ := dsym _ 24 &files+0x1018#64 (fileHdr 1 1 0) (by decide)
+    (by decide +kernel) (by decide) $$ H
+  ihave ⟨Hb1, H⟩ := dsym _ 4096 (&files+0x1018#64 + 24) (List.replicate 4096 0) (by decide)
+    (by decide +kernel) (by decide) $$ H
+  ihave ⟨Hh2, H⟩ := dsym _ 24 &files+0x2030#64 (fileHdr 2 1 1) (by decide)
+    (by decide +kernel) (by decide) $$ H
+  ihave ⟨Hb2, H⟩ := dsym _ 4096 (&files+0x2030#64 + 24) (List.replicate 4096 0) (by decide)
+    (by decide +kernel) (by decide) $$ H
+  ihave ⟨Hh3, H⟩ := dsym _ 24 fopenSlot (fileHdr 0 0 0) (by decide)
+    (by decide +kernel) (by decide) $$ H
+  ihave ⟨Hb3, H⟩ := dsym _ 4096 (fopenSlot + 24) (List.replicate 4096 0) (by decide)
+    (by decide +kernel) (by decide) $$ H
+  ihave ⟨Hw, -⟩ := dsym _ 120 &__SDATA_BEGIN__#64 (wordsBytes dWords) (by decide)
+    (by decide +kernel) (by decide) $$ H
   unfold dWords
   ihave ⟨W0, Hw⟩ := words_cons _ &sdata+0x8#64 _ _ (by decide) $$ Hw
   ihave ⟨W1, Hw⟩ := words_cons _ &sdata+0x10#64 _ _ (by decide) $$ Hw

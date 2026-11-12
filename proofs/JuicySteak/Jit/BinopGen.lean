@@ -232,10 +232,10 @@ theorem strat_dbl {i : JIn} {pc : Nat} (h8 : 8 ≤ i.fc.byte pc) (h26 : i.fc.byt
     omega
   · omega
 
-theorem gb_tbl1 {pm : Perm} : roImg pm ⊢ bytesQ &rodata+0x1b40#64 .discard pm (tblB giTgt 11) :=
-  roImg_bytes (pm := pm) 6980 _ giTgt_img (by decide)
+theorem gb_tbl1 {pm : Perm} : roImg pm ⊢ bytesQ &rodata+0x1c78#64 .discard pm (tblB giTgt 11) :=
+  roImg_bytes (pm := pm) 7292 _ giTgt_img (by decide)
 
-theorem gb_tbl2 {pm : Perm} : roImg pm ⊢ bytesQ &rodata+0x1b6c#64 .discard pm (tblB gcTgt 7) :=
-  roImg_bytes (pm := pm) 7024 _ gcTgt_img (by decide)
+theorem gb_tbl2 {pm : Perm} : roImg pm ⊢ bytesQ &rodata+0x1ca4#64 .discard pm (tblB gcTgt 7) :=
+  roImg_bytes (pm := pm) 7336 _ gcTgt_img (by decide)
 
 end JuicySteak.Jit

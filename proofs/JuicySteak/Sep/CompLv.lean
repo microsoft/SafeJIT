@@ -1,5 +1,5 @@
 /-
-`load_lv` (`40001308`) and `store_lv` (`40001238`): loads and stores of an lvalue.
+`load_lv` (`40001650`) and `store_lv` (`40001470`): loads and stores of an lvalue.
 -/
 import JuicySteak.Sep.CompOps
 
@@ -94,7 +94,7 @@ abbrev lvK (x f : Nat → BitVec 64) (fa s : Addr) (e : Em) (Φ : Byte → IP) :
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `load_lv` from `40001348`: `emit_op_effect(c, op, pops, pushes)`, then the operand `i`. -/
+/-- `load_lv` from `40001694`: `emit_op_effect(c, op, pops, pushes)`, then the operand `i`. -/
 theorem ld_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
     {fn : List Byte} {s : Addr} {e : Em} {i op pops pushes : Nat} {w0 w1 w2 : BitVec (8 * 8)}
     (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1568 ≤ (x 2).toNat)
@@ -106,7 +106,7 @@ theorem ld_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1568) 190 -∗ lvFr x w0 w1 w2 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       lvK x f fa s (e.emitIns op pops pushes (Em.u16b i)) Φ -∗
-      WP (AExpr.run ⟨&load_lv+0x40#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&load_lv+0x44#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -128,7 +128,7 @@ theorem ld_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   have g8 : x1 8 = (x 11).sshiftRight 32 := by rw [hc1 8 (by decide), ← hu]; sl_simp; exact h8
   have g2 : x1 2 = x 2 - 48 := by rw [hc1 2 (by decide), hu2]
   have g0 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hu]; sl_simp; try exact hv0
-  rw [show u 1 &&& 18446744073709551614#64 = &load_lv+0x44#64 by rw [← hu]; sl_simp,
+  rw [show u 1 &&& 18446744073709551614#64 = &load_lv+0x48#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, show u 10 = x 10 by rw [← hu]; sl_simp; exact h10]
   sl_step Hc
   all_goals try (rw [g9])
@@ -149,7 +149,7 @@ theorem ld_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   have f8 : z 8 = (x 11).sshiftRight 32 := by rw [hcz 8 (by decide), ← hy]; sl_simp; exact g8
   have f9 : z 9 = x 10 := by rw [hcz 9 (by decide), ← hy]; sl_simp; exact g9
   have f2 : z 2 = x 2 - 48 := by rw [hcz 2 (by decide), hy2]
-  rw [show y 1 &&& 18446744073709551614#64 = &load_lv+0x50#64 by rw [← hy]; sl_simp,
+  rw [show y 1 &&& 18446744073709551614#64 = &load_lv+0x54#64 by rw [← hy]; sl_simp,
     show y 2 - 1472 = x 2 - 1520 by rw [hy2]; bv_omega, hy10,
     show (y 11).setWidth 8 = BitVec.ofNat 8 i by rw [← hy]; sl_simp; rw [g8]; exact lv_b0 hi hi16]
   sl_step Hc
@@ -196,7 +196,7 @@ theorem ld_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `store_lv` from `40001288`: `emit_op_effect(c, op, pops, pushes)`, then the operand `i`. -/
+/-- `store_lv` from `400014c4`: `emit_op_effect(c, op, pops, pushes)`, then the operand `i`. -/
 theorem st_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
     {fn : List Byte} {s : Addr} {e : Em} {i op pops pushes : Nat} {w0 w1 w2 : BitVec (8 * 8)}
     (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1568 ≤ (x 2).toNat)
@@ -208,7 +208,7 @@ theorem st_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1568) 190 -∗ lvFr x w0 w1 w2 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       lvK x f fa s (e.emitIns op pops pushes (Em.u16b i)) Φ -∗
-      WP (AExpr.run ⟨&store_lv+0x50#64, v, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&store_lv+0x54#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -231,7 +231,7 @@ theorem st_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   have g8 : x1 8 = (x 11).sshiftRight 32 := by rw [hc1 8 (by decide), ← hu]; sl_simp; exact h8
   have g2 : x1 2 = x 2 - 48 := by rw [hc1 2 (by decide), hu2]
   have g0 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hu]; sl_simp; try exact hv0
-  rw [show u 1 &&& 18446744073709551614#64 = &store_lv+0x58#64 by rw [← hu]; sl_simp,
+  rw [show u 1 &&& 18446744073709551614#64 = &store_lv+0x5c#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, show u 10 = x 10 by rw [← hu]; sl_simp; exact h9]
   sl_step Hc
   all_goals try (rw [g9])
@@ -252,7 +252,7 @@ theorem st_go {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   have f8 : z 8 = (x 11).sshiftRight 32 := by rw [hcz 8 (by decide), ← hy]; sl_simp; exact g8
   have f9 : z 9 = x 10 := by rw [hcz 9 (by decide), ← hy]; sl_simp; exact g9
   have f2 : z 2 = x 2 - 48 := by rw [hcz 2 (by decide), hy2]
-  rw [show y 1 &&& 18446744073709551614#64 = &store_lv+0x64#64 by rw [← hy]; sl_simp,
+  rw [show y 1 &&& 18446744073709551614#64 = &store_lv+0x68#64 by rw [← hy]; sl_simp,
     show y 2 - 1472 = x 2 - 1520 by rw [hy2]; bv_omega, hy10,
     show (y 11).setWidth 8 = BitVec.ofNat 8 i by rw [← hy]; sl_simp; rw [g8]; exact lv_b0 hi hi16]
   sl_step Hc
@@ -314,7 +314,7 @@ theorem lvFr_slots (x : Nat → BitVec 64) (w0 w1 w2 w3 w4 w5 : BitVec (8 * 8)) 
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `load_lv(c, lv)` (`40001308`), with `lv` of kind `kd` and index `i` in `a1`. -/
+/-- `load_lv(c, lv)` (`40001650`), with `lv` of kind `kd` and index `i` in `a1`. -/
 theorem load_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
     {fn : List Byte} {s : Addr} {e : Em} {kd : BitVec 32} {i : Nat}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1568 ≤ (x 2).toNat)
@@ -327,6 +327,34 @@ theorem load_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_cases hb0
+  · have k3 : kd = 3#32 := by rw [← hk]; bv_decide
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_regs v hv
+    have cv : Clobbers x v callerSaved := lvP_fin (by rw [← hv]; lv_tac) (by rw [← hv]; sl_simp)
+      (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp)
+    have cv10 : v 10 = x 10 := by rw [← hv]; sl_simp
+    rw [show lvLoad e kd i = e.emitOpEffect 39 2 1 by simp [lvLoad, k3]; rfl]
+    ihave ⟨H6, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1520) 6 190 (by bv_omega)).1 $$ Hs
+    iapply emit_op_effect_spec (x := v) (op := 39) (pops := 2) (pushes := 1) (by rw [cv 0 (by decide)]; exact hx0)
+      (by rw [cv 3 (by decide)]; exact hgp) (by rw [cv 2 (by decide)]; exact hsp)
+      (by rw [cv 2 (by decide)]; bv_omega) (by rw [cv10]; exact hc) hal
+      (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl)
+      (by decide) (hpo k3) (by omega) $$ HC HΦ HV [Hs] HW [Hfs] HE
+    · rw [cv 2 (by decide)]; iexact Hs
+    · rw [cv10]; iexact Hfs
+    iintro %hp %x' %hc' Hs HW HV Hfs HE
+    rw [cv 1 (by decide), cv10, cv 2 (by decide)]
+    iapply K $$ %x' %(cv.trans hc') [H6 Hs] HW HV Hfs HE
+    iapply (slots_split (a := x 2 - 1568) (b := x 2 - 1520) 6 190 (by bv_omega)).2
+    iframe
+  have k3 : kd ≠ 3#32 := by rw [← hk]; bv_decide
   ihave ⟨Hs, H6⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 48) 190 6 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, H6⟩ := slots_succ.1 $$ H6
   ihave ⟨⟨%w1, S1⟩, H6⟩ := slots_succ.1 $$ H6
@@ -340,66 +368,52 @@ theorem load_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
   sl_step Hc
   all_goals try bv_omega
   sl_step Hc
+  sl_step Hc
+  sl_cases hb1
+  · sl_step Hc
+    sl_step Hc
+    sl_cases hb2
+    · have k4 : kd ≠ 4#32 := by rw [← hk]; bv_decide
+      have k1 : kd ≠ 1#32 := by rw [← hk]; bv_decide
+      have k2 : kd ≠ 2#32 := by rw [← hk]; bv_decide
+      sl_step Hc
+      all_goals try bv_omega
+      sl_step Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_step Hc
+      sl_regs v hv
+      have cv : Clobbers x v callerSaved := lvP_fin (by rw [← hv]; lv_tac) (by rw [← hv]; sl_simp)
+        (by rw [← hv]; sl_simp; bv_omega) (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp)
+      rw [show lvLoad e kd i = e by simp [lvLoad, k1, k2, k3]]
+      ihave HF := lvFr_slots x $$ S0 S1 S2 S3 S4 S5
+      iapply K $$ %v %cv [Hs HF] HW HV Hfs HE
+      iapply (slots_split (a := x 2 - 1568) (b := x 2 - 48) 190 6 (by bv_omega)).2
+      iframe
+    sorry -- TODO(objects): `LV_PROP` (`OP_GET_LENGTH` / `emit_prop`)
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_cases hb1
-  · have k2 : kd = 2#32 := by rw [← hk]; bv_decide
+  sl_cases hb3
+  · have k1 : kd = 1#32 := by rw [← hk]; bv_decide
     sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_regs v hv
-    rw [show lvLoad e kd i = e.emitIns Op.GET_GLOBAL 0 1 (Em.u16b i) by simp [lvLoad, k2]]
+    rw [show lvLoad e kd i = e.emitIns Op.GET_LOCAL 0 1 (Em.u16b i) by simp [lvLoad, k1]]
     iapply ld_go hgp hsp hsl hc hal hi hi16 (v := v) (by rw [← hv]; lv_tac) (by rw [← hv]; sl_simp; try exact hx0)
       (by rw [← hv]; sl_simp; bv_omega) (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp)
       (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl)
       (by decide) (by omega) (by omega) $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5] HW Hfs HE K
     simp only [lvFr]; iframe
-  have k2 : kd ≠ 2#32 := by rw [← hk]; bv_decide
+  have k1 : kd ≠ 1#32 := by rw [← hk]; bv_decide
   sl_step Hc
   sl_step Hc
-  sl_cases hb2
-  · have k3 : kd = 3#32 := by rw [← hk]; bv_decide
-    sl_step Hc
-    all_goals try bv_omega
-    sl_step Hc
-    all_goals try bv_omega
-    sl_step Hc
-    all_goals try bv_omega
-    sl_step Hc
-    sl_step Hc
-    sl_step Hc
-    sl_step Hc
-    sl_step Hc
-    sl_regs v hv
-    have cv : Clobbers x v callerSaved := lvP_fin (by rw [← hv]; lv_tac) (by rw [← hv]; sl_simp)
-      (by rw [← hv]; sl_simp; bv_omega) (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp)
-    rw [show lvLoad e kd i = e.emitOpEffect 39 2 1 by simp [lvLoad, k3]; rfl]
-    ihave HF := lvFr_slots x $$ S0 S1 S2 S3 S4 S5
-    ihave ⟨H6, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1520) 6 184 (by bv_omega)).1 $$ Hs
-    iapply emit_op_effect_spec (x := v) (op := 39) (pops := 2) (pushes := 1) (by rw [cv 0 (by decide)]; exact hx0)
-      (by rw [cv 3 (by decide)]; exact hgp) (by rw [cv 2 (by decide)]; exact hsp)
-      (by rw [cv 2 (by decide)]; bv_omega) (by rw [show v 10 = x 10 by rw [← hv]; sl_simp]; exact hc) hal
-      (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl)
-      (by decide) (hpo k3) (by omega) $$ HC HΦ HV [Hs HF] HW [Hfs] HE
-    · rw [cv 2 (by decide)]
-      iapply (slots_split (a := x 2 - 1520) (b := x 2 - 48) 184 6 (by bv_omega)).2
-      iframe
-    · rw [show v 10 = x 10 by rw [← hv]; sl_simp]; iexact Hfs
-    iintro %hp %x' %hc' Hs HW HV Hfs HE
-    rw [show v 1 = x 1 by rw [← hv]; sl_simp, show v 10 = x 10 by rw [← hv]; sl_simp, cv 2 (by decide)]
-    iapply K $$ %x' %(cv.trans hc') [H6 Hs] HW HV Hfs HE
-    iapply (slots_split (a := x 2 - 1568) (b := x 2 - 1520) 6 190 (by bv_omega)).2
-    iframe
-  have k3 : kd ≠ 3#32 := by rw [← hk]; bv_decide
-  sl_step Hc
-  sl_step Hc
-  sl_cases hb3
-  · have k1 : kd ≠ 1#32 := by rw [← hk]; bv_decide
+  sl_cases hb4
+  · have k2 : kd ≠ 2#32 := by rw [← hk]; bv_decide
     sl_step Hc
     all_goals try bv_omega
     sl_step Hc
@@ -416,12 +430,12 @@ theorem load_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
     iapply K $$ %v %cv [Hs HF] HW HV Hfs HE
     iapply (slots_split (a := x 2 - 1568) (b := x 2 - 48) 190 6 (by bv_omega)).2
     iframe
-  have k1 : kd = 1#32 := by rw [← hk]; bv_decide
+  have k2 : kd = 2#32 := by rw [← hk]; bv_decide
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs v hv
-  rw [show lvLoad e kd i = e.emitIns Op.GET_LOCAL 0 1 (Em.u16b i) by simp [lvLoad, k1]]
+  rw [show lvLoad e kd i = e.emitIns Op.GET_GLOBAL 0 1 (Em.u16b i) by simp [lvLoad, k2]]
   iapply ld_go hgp hsp hsl hc hal hi hi16 (v := v) (by rw [← hv]; lv_tac) (by rw [← hv]; sl_simp; try exact hx0)
     (by rw [← hv]; sl_simp; bv_omega) (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp)
     (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl)
@@ -430,7 +444,7 @@ theorem load_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `store_lv(c, lv)` (`40001238`), with `lv` of kind `kd` and index `i` in `a1`: a syntax error
+/-- `store_lv(c, lv)` (`40001470`), with `lv` of kind `kd` and index `i` in `a1`: a syntax error
 unless `kd` is `1`, `2` or `3`. -/
 theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
     {fn : List Byte} {s : Addr} {e : Em} {kd : BitVec 32} {i : Nat}
@@ -444,6 +458,34 @@ theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_cases hb0
+  · have k3 : kd = 3#32 := by rw [← hk]; bv_decide
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_regs v hv
+    have cv : Clobbers x v callerSaved := lvP_fin (by rw [← hv]; lv_tac) (by rw [← hv]; sl_simp)
+      (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp)
+    have cv10 : v 10 = x 10 := by rw [← hv]; sl_simp
+    rw [show lvStore e kd i = e.emitOpEffect 40 3 1 by simp [lvStore, k3]; rfl]
+    ihave ⟨H6, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1520) 6 190 (by bv_omega)).1 $$ Hs
+    iapply emit_op_effect_spec (x := v) (op := 40) (pops := 3) (pushes := 1) (by rw [cv 0 (by decide)]; exact hx0)
+      (by rw [cv 3 (by decide)]; exact hgp) (by rw [cv 2 (by decide)]; exact hsp)
+      (by rw [cv 2 (by decide)]; bv_omega) (by rw [cv10]; exact hc) hal
+      (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl)
+      (by decide) (h3 k3) (by omega) $$ HC HΦ HV [Hs] HW [Hfs] HE
+    · rw [cv 2 (by decide)]; iexact Hs
+    · rw [cv10]; iexact Hfs
+    iintro %hp %x' %hc' Hs HW HV Hfs HE
+    rw [cv 1 (by decide), cv10, cv 2 (by decide)]
+    iapply K $$ %x' %(cv.trans hc') [H6 Hs] HW HV Hfs HE
+    iapply (slots_split (a := x 2 - 1568) (b := x 2 - 1520) 6 190 (by bv_omega)).2
+    iframe
+  have k3 : kd ≠ 3#32 := by rw [← hk]; bv_decide
   ihave ⟨Hs, H6⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 48) 190 6 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, H6⟩ := slots_succ.1 $$ H6
   ihave ⟨⟨%w1, S1⟩, H6⟩ := slots_succ.1 $$ H6
@@ -457,14 +499,34 @@ theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   sl_step Hc
   all_goals try bv_omega
   sl_step Hc
+  sl_step Hc
+  sl_cases hb1
+  · sl_step Hc
+    sl_step Hc
+    sl_cases hb2
+    · sl_step Hc
+      all_goals try bv_omega
+      sl_step Hc
+      all_goals try bv_omega
+      sl_step Hc
+      all_goals try bv_omega
+      sl_step Hc
+      all_goals try bv_omega
+      sl_regs y hy
+      ihave ⟨H10, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1488) 10 180 (by bv_omega)).1 $$ Hs
+      iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 356 (cMsg "invalid assignment target")
+        (by rw [← hy]; sl_simp; try exact hx0) (by rw [← hy]; sl_simp; exact hgp)
+        (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp)
+        (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
+      rw [← hy]; sl_simp; rw [show x 2 + 18446744073709551568#64 - 1440 = x 2 - 1488 by bv_omega]; iexact Hs
+    sorry -- TODO(objects): `LV_PROP` (`emit_prop`, or the `.length` syntax error)
+  sl_step Hc
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_cases hb1
-  · have k2 : kd = 2#32 := by rw [← hk]; bv_decide
+  sl_cases hb3
+  · have KK : kd = 1#32 := by rw [← hk]; bv_decide
     sl_step Hc
     sl_step Hc
     sl_step Hc
@@ -483,14 +545,14 @@ theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     · rw [hu10]; iexact Hfs
     iintro %hp %x1 %hc1 Hs HW HV Hfs HE
     have g0 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hu]; sl_simp; try exact hx0
-    rw [show u 1 &&& 18446744073709551614#64 = &store_lv+0xb4#64 by rw [← hu]; sl_simp,
+    rw [show u 1 &&& 18446744073709551614#64 = &store_lv+0x98#64 by rw [← hu]; sl_simp,
       show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, hu10]
     sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_regs v hv
-    rw [show lvStore e kd i = (e.emitOpEffect 2 1 2).emitIns Op.SET_GLOBAL 1 0 (Em.u16b i) by simp [lvStore, k2]; rfl]
+    rw [show lvStore e kd i = (e.emitOpEffect 2 1 2).emitIns Op.SET_LOCAL 1 0 (Em.u16b i) by simp [lvStore, KK]; rfl]
     iapply st_go hgp hsp hsl hc hal hi hi16 (v := v) (by rw [← hv]; exact lvP_upd (lvP_upd (lvP_upd (lvP_clob pu hc1) (by decide)) (by decide)) (by decide))
       (by rw [← hv]; sl_simp <;> exact g0)
       (by rw [← hv]; sl_simp; rw [hc1 2 (by decide), hu2])
@@ -499,57 +561,24 @@ theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
       (by rw [← hv]; sl_simp <;> rfl) (by rw [← hv]; sl_simp <;> rfl) (by rw [← hv]; sl_simp <;> rfl)
       (by decide) (by simp only [Em.emitOpEffect]; omega) (by omega) $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5] HW Hfs HE K
     simp only [lvFr]; iframe
-  have k2 : kd ≠ 2#32 := by rw [← hk]; bv_decide
+  have k1 : kd ≠ 1#32 := by rw [← hk]; bv_decide
   sl_step Hc
   sl_step Hc
-  sl_cases hb2
-  · have k3 : kd = 3#32 := by rw [← hk]; bv_decide
-    sl_step Hc
-    all_goals try bv_omega
-    sl_step Hc
-    all_goals try bv_omega
-    sl_step Hc
-    all_goals try bv_omega
-    sl_step Hc
-    sl_step Hc
-    sl_step Hc
-    sl_step Hc
-    sl_step Hc
-    sl_regs v hv
-    have cv : Clobbers x v callerSaved := lvP_fin (by rw [← hv]; lv_tac) (by rw [← hv]; sl_simp)
-      (by rw [← hv]; sl_simp; bv_omega) (by rw [← hv]; sl_simp) (by rw [← hv]; sl_simp)
-    rw [show lvStore e kd i = e.emitOpEffect 40 3 1 by simp [lvStore, k3]; rfl]
-    ihave HF := lvFr_slots x $$ S0 S1 S2 S3 S4 S5
-    ihave ⟨H6, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1520) 6 184 (by bv_omega)).1 $$ Hs
-    iapply emit_op_effect_spec (x := v) (op := 40) (pops := 3) (pushes := 1) (by rw [cv 0 (by decide)]; exact hx0)
-      (by rw [cv 3 (by decide)]; exact hgp) (by rw [cv 2 (by decide)]; exact hsp)
-      (by rw [cv 2 (by decide)]; bv_omega) (by rw [show v 10 = x 10 by rw [← hv]; sl_simp]; exact hc) hal
-      (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl) (by rw [← hv]; sl_simp; try rfl)
-      (by decide) (h3 k3) (by omega) $$ HC HΦ HV [Hs HF] HW [Hfs] HE
-    · rw [cv 2 (by decide)]
-      iapply (slots_split (a := x 2 - 1520) (b := x 2 - 48) 184 6 (by bv_omega)).2
-      iframe
-    · rw [show v 10 = x 10 by rw [← hv]; sl_simp]; iexact Hfs
-    iintro %hp %x' %hc' Hs HW HV Hfs HE
-    rw [show v 1 = x 1 by rw [← hv]; sl_simp, show v 10 = x 10 by rw [← hv]; sl_simp, cv 2 (by decide)]
-    iapply K $$ %x' %(cv.trans hc') [H6 Hs] HW HV Hfs HE
-    iapply (slots_split (a := x 2 - 1568) (b := x 2 - 1520) 6 190 (by bv_omega)).2
-    iframe
-  have k3 : kd ≠ 3#32 := by rw [← hk]; bv_decide
-  sl_step Hc
-  sl_step Hc
-  sl_cases hb3
+  sl_cases hb4
   · sl_step Hc
+    all_goals try bv_omega
     sl_step Hc
+    all_goals try bv_omega
     sl_step Hc
+    all_goals try bv_omega
     sl_regs y hy
     ihave ⟨H10, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1488) 10 180 (by bv_omega)).1 $$ Hs
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 228 (cMsg "invalid assignment target")
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 356 (cMsg "invalid assignment target")
       (by rw [← hy]; sl_simp; try exact hx0) (by rw [← hy]; sl_simp; exact hgp)
       (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp)
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
     rw [← hy]; sl_simp; rw [show x 2 + 18446744073709551568#64 - 1440 = x 2 - 1488 by bv_omega]; iexact Hs
-  have k1 : kd = 1#32 := by rw [← hk]; bv_decide
+  have KK : kd = 2#32 := by rw [← hk]; bv_decide
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -568,13 +597,13 @@ theorem store_lv_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
   · rw [hu10]; iexact Hfs
   iintro %hp %x1 %hc1 Hs HW HV Hfs HE
   have g0 : x1 0 = 0 := by rw [hc1 0 (by decide), ← hu]; sl_simp; try exact hx0
-  rw [show u 1 &&& 18446744073709551614#64 = &store_lv+0x44#64 by rw [← hu]; sl_simp,
+  rw [show u 1 &&& 18446744073709551614#64 = &store_lv+0x48#64 by rw [← hu]; sl_simp,
     show u 2 - 1520 = x 2 - 1568 by rw [hu2]; bv_omega, hu10]
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs v hv
-  rw [show lvStore e kd i = (e.emitOpEffect 2 1 2).emitIns Op.SET_LOCAL 1 0 (Em.u16b i) by simp [lvStore, k1]; rfl]
+  rw [show lvStore e kd i = (e.emitOpEffect 2 1 2).emitIns Op.SET_GLOBAL 1 0 (Em.u16b i) by simp [lvStore, KK]; rfl]
   iapply st_go hgp hsp hsl hc hal hi hi16 (v := v) (by rw [← hv]; exact lvP_upd (lvP_upd (lvP_upd (lvP_clob pu hc1) (by decide)) (by decide)) (by decide))
     (by rw [← hv]; sl_simp <;> exact g0)
     (by rw [← hv]; sl_simp; rw [hc1 2 (by decide), hu2])

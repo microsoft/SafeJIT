@@ -19,9 +19,11 @@ theorem rtCtx_ro {pm : Perm} : rtCtx pm ⊢ roImg pm := by
   unfold rtCtx; iintro ⟨-, -, -, -, -, H⟩; iexact H
 
 theorem tyName_ro {pm : Perm} {a : Addr} (j : Nat) (s : String) (ha : a = &_etext#64 + BitVec.ofNat 64 j)
-    (h : (postText.drop j).take ((sb s).length + 1) = sb s ++ [0] ∧ 0 ∉ sb s ∧ 37 ∉ sb s ∧ j ≤ 18800) :
+    (h : (postText.drop j).take ((sb s).length + 1) = sb s ++ [0] ∧ 0 ∉ sb s ∧ 37 ∉ sb s ∧ j ≤ postTextLen) :
     rtCtx pm ⊢ tyName pm a := by
   refine rtCtx_ro.trans ((roImg_str j _ h.1 h.2.2.2).trans ?_)
+  have hpl : postTextLen < 2 ^ 20 := postTextLen_lt
+  have hj : j ≤ postTextLen := h.2.2.2
   subst ha
   unfold tyName cstrQ
   iintro #H
@@ -46,7 +48,7 @@ def lenErrPost : List Byte := sb " (reading 'length')"
 
 theorem lenErr_ro {pm : Perm} :
     rtCtx pm ⊢ bytesQ &"TypeError: Cannot read properties of %s (reading 'length')"#64 .discard pm (lenErrPre ++ 37 :: 115 :: lenErrPost ++ [0]) :=
-  rtCtx_ro.trans (roImg_str 0xcf4 _ (by decide +kernel) (by decide))
+  rtCtx_ro.trans (roImg_str 0xdcc _ (by decide +kernel) (by decide))
 
 omit G in
 theorem lenErr_fmt (a : Addr) (args : List (BitVec 64)) (s : List Byte) {dq : DFrac} {pm : Perm}
@@ -86,7 +88,7 @@ theorem type_name_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
     iapply K $$ %y %hcz [] HW
     subst hy
-    iapply tyName_ro 0xba4 "number" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+    iapply tyName_ro 0xc74 "number" (by sl_simp <;> decide) (by decide +kernel) $$ HC
   · have hc : x 10 = 0xFFFA000000000000#64 ∨ x 10 = 0xFFFA000000000001#64 ∨
         x 10 = 0xFFFA000000000002#64 ∨ x 10 = 0xFFFA000000000003#64 := by
       obtain ⟨h1, h2⟩ := hs
@@ -100,28 +102,28 @@ theorem type_name_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0xbac "boolean" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0xc7c "boolean" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · repeat (first | sl_step Hc | rw [if_neg (by simp only [h]; decide)] |
         rw [if_pos (by simp only [h]; decide)])
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0xbac "boolean" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0xc7c "boolean" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · repeat (first | sl_step Hc | rw [if_neg (by simp only [h]; decide)] |
         rw [if_pos (by simp only [h]; decide)])
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0x154 "null" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0x1d4 "null" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · repeat (first | sl_step Hc | rw [if_neg (by simp only [h]; decide)] |
         rw [if_pos (by simp only [h]; decide)])
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0x15c "undefined" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0x1dc "undefined" (by sl_simp <;> decide) (by decide +kernel) $$ HC
   · have t : ¬ ¬ 65529#64 < x 10 >>> 48#6 ∧ 1#64 < x 10 + 3#64 <<< 49#6 ∧
         x 10 ≠ 18446744073709551613#64 <<< 49#6 + 2#64 ∧
         x 10 ≠ 18446744073709551613#64 <<< 49#6 + 3#64 ∧ x 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by
@@ -146,20 +148,21 @@ theorem type_name_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       ihave HW := Hret $$ Ht
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0xbb4 "string" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0xc84 "string" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
       ihave HW := Hret $$ Ht
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0xcec "array" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0xdc4 "array" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     all_goals
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
       ihave HW := Hret $$ Ht
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0x1ac "function" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0x234 "function" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+
 
 set_option hygiene false in
 /-- Close a `rt_truthy` exit. -/
@@ -210,7 +213,7 @@ set_option maxHeartbeats 4000000 in
 theorem len_err {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1376 ≤ (x 2).toNat) :
     ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ slots (x 2 - 1376) 172 -∗ rtWorld -∗ Φ 1 -∗
-      WP (AExpr.run ⟨&rt_get_length+0x64#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&rt_get_length+0xa4#64, x, f⟩) {{ Φ }} := by
   iintro #HC #Hv Hs HW HΦ
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
@@ -284,10 +287,15 @@ theorem rt_get_length_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
       objRo _ k) from .rfl) $$ Ho
     cases k
     · ihave ⟨%dq, Ht, Hl, Hb, Hret⟩ := rtWorld_str $$ HW Ho
-      repeat' (first | sl_step Hc | sl_cases hb | (rw [t5]; sl_step Hc with Ht) | sl_step Hc with Hl)
-      all_goals first
-        | (exfalso; bv_decide)
-        | (ihave HW := Hret $$ Ht Hl Hb; len_fin K)
+      sl_step Hc; sl_step Hc; rw [t5]; sl_step Hc with Ht
+      sl_step Hc; sl_step Hc; sl_cases hb
+      · exfalso; bv_decide
+      sl_step Hc; sl_step Hc; sl_cases hb2
+      · exfalso; bv_decide
+      sl_step Hc; sl_cases hb3
+      · exfalso; bv_decide
+      sl_step Hc with Hl; iterate 4 sl_step Hc
+      ihave HW := Hret $$ Ht Hl Hb; len_fin K
     · ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
         errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
       ihave ⟨HH, Ht⟩ := heap_borrow (LS := []) $$ HH Hty
@@ -300,10 +308,11 @@ theorem rt_get_length_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
           ptsN ((x 10 &&& ptrMask) + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗
           anyBytes ((x 10 &&& ptrMask) + 12#64) 4 ∗ ptsN ((x 10 &&& ptrMask) + 16#64) (.own 1) rwPerm 8 d ∗
           mblock d (8 * cap) (wordsBytes vs ++ rest)) ∗ [∗list] v ∈ vs, valOk v) from .rfl) $$ Hb
-      repeat' (first | sl_step Hc | sl_cases hb | (rw [t5]; sl_step Hc with Ht) | sl_step Hc with Hl)
-      all_goals first
-        | (exfalso; bv_decide)
-        | skip
+      sl_step Hc; sl_step Hc; rw [t5]; sl_step Hc with Ht
+      sl_step Hc; sl_step Hc; sl_cases hb
+      rotate_left
+      · exfalso; bv_decide
+      sl_step Hc with Hl; iterate 4 sl_step Hc
       ihave HH := Hcl $$ [Hl Hcap Hpad Hdp Hm Hvs]
       · simp only [objBody, arrBody, arrRaw]
         iexists vs; isplitr [Hvs]
@@ -317,10 +326,16 @@ theorem rt_get_length_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
     all_goals
       ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
       simp only [Kind.code]
-      repeat' (first | sl_step Hc | sl_cases hb | (rw [t5]; sl_step Hc with Ht))
-      all_goals first
-        | (exfalso; bv_decide)
-        | (ihave HW := Hret $$ Ht; len_fin K)
+      sl_step Hc; sl_step Hc; rw [t5]; sl_step Hc with Ht
+      sl_step Hc; sl_step Hc; sl_cases hb
+      · exfalso; bv_decide
+      sl_step Hc; sl_step Hc; sl_cases hb2
+      · exfalso; bv_decide
+      sl_step Hc; sl_cases hb3
+      rotate_left
+      · exfalso; bv_decide
+      iterate 4 sl_step Hc
+      ihave HW := Hret $$ Ht; len_fin K
   · sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
     sl_cases hb
     · sl_regs y hy

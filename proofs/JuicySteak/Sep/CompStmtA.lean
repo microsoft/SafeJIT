@@ -14,65 +14,62 @@ open Em
 /-! ## String literals -/
 
 omit G HG in
-theorem lbrace_img : (postText.drop 804).take ((cMsg "{").length + 1) = cMsg "{" ++ [0] := by
+theorem rbrace_img : (postText.drop 780).take ((cMsg "}").length + 1) = cMsg "}" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem rbrace_img : (postText.drop 812).take ((cMsg "}").length + 1) = cMsg "}" ++ [0] := by
+theorem semi_img : (postText.drop 956).take ((cMsg ";").length + 1) = cMsg ";" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem semi_img : (postText.drop 820).take ((cMsg ";").length + 1) = cMsg ";" ++ [0] := by
+theorem var_img : (postText.drop 268).take ((cMsg "var").length + 1) = cMsg "var" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem var_img : (postText.drop 156).take ((cMsg "var").length + 1) = cMsg "var" ++ [0] := by
+theorem let_img : (postText.drop 964).take ((cMsg "let").length + 1) = cMsg "let" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem let_img : (postText.drop 828).take ((cMsg "let").length + 1) = cMsg "let" ++ [0] := by
+theorem const_img : (postText.drop 972).take ((cMsg "const").length + 1) = cMsg "const" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem const_img : (postText.drop 836).take ((cMsg "const").length + 1) = cMsg "const" ++ [0] := by
-  decide +kernel
-omit G HG in
-theorem function_img : (postText.drop 428).take ((cMsg "function").length + 1) =
+theorem function_img : (postText.drop 564).take ((cMsg "function").length + 1) =
     cMsg "function" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem return_img : (postText.drop 844).take ((cMsg "return").length + 1) = cMsg "return" ++ [0] := by
+theorem return_img : (postText.drop 980).take ((cMsg "return").length + 1) = cMsg "return" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem if_img : (postText.drop 852).take ((cMsg "if").length + 1) = cMsg "if" ++ [0] := by
+theorem if_img : (postText.drop 988).take ((cMsg "if").length + 1) = cMsg "if" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem lparen_img : (postText.drop 364).take ((cMsg "(").length + 1) = cMsg "(" ++ [0] := by
+theorem lparen_img : (postText.drop 492).take ((cMsg "(").length + 1) = cMsg "(" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem rparen_img : (postText.drop 396).take ((cMsg ")").length + 1) = cMsg ")" ++ [0] := by
+theorem rparen_img : (postText.drop 524).take ((cMsg ")").length + 1) = cMsg ")" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem else_img : (postText.drop 860).take ((cMsg "else").length + 1) = cMsg "else" ++ [0] := by
+theorem else_img : (postText.drop 996).take ((cMsg "else").length + 1) = cMsg "else" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem while_img : (postText.drop 868).take ((cMsg "while").length + 1) = cMsg "while" ++ [0] := by
+theorem while_img : (postText.drop 1004).take ((cMsg "while").length + 1) = cMsg "while" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem for_img : (postText.drop 876).take ((cMsg "for").length + 1) = cMsg "for" ++ [0] := by
+theorem for_img : (postText.drop 1012).take ((cMsg "for").length + 1) = cMsg "for" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem unfor_img : (postText.drop 884).take ((cMsg "unterminated for").length + 1) =
+theorem unfor_img : (postText.drop 1020).take ((cMsg "unterminated for").length + 1) =
     cMsg "unterminated for" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem break_img : (postText.drop 908).take ((cMsg "break").length + 1) = cMsg "break" ++ [0] := by
+theorem break_img : (postText.drop 1044).take ((cMsg "break").length + 1) = cMsg "break" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem brout_img : (postText.drop 916).take ((cMsg "break outside loop").length + 1) =
+theorem brout_img : (postText.drop 1052).take ((cMsg "break outside loop").length + 1) =
     cMsg "break outside loop" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem continue_img : (postText.drop 940).take ((cMsg "continue").length + 1) =
+theorem continue_img : (postText.drop 1076).take ((cMsg "continue").length + 1) =
     cMsg "continue" ++ [0] := by
   decide +kernel
 omit G HG in
-theorem coout_img : (postText.drop 956).take ((cMsg "continue outside loop").length + 1) =
+theorem coout_img : (postText.drop 1092).take ((cMsg "continue outside loop").length + 1) =
     cMsg "continue outside loop" ++ [0] := by
   decide +kernel
 
@@ -249,9 +246,9 @@ theorem st_tail {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
   have w2 : w 2 = x 2 := by rw [hC 2 (by decide)]
   have w10 : w 10 = x 10 := by rw [← hw]; sl_simp; exact h10
   ihave #HQ : cstrQ (w 11) .discard pm (cMsg ";") $$ []
-  · rw [show w 11 = &_etext#64 + BitVec.ofNat 64 820 by rw [← hw]; sl_simp; rw [h11]]
+  · rw [show w 11 = &_etext#64 + BitVec.ofNat 64 956 by rw [← hw]; sl_simp; rw [h11]]
     unfold cstrQ; isplitl; · ipureintro; decide
-    iapply roImg_str (pm := pm) 820 _ semi_img (by omega); iexact HI
+    iapply roImg_str (pm := pm) 956 _ semi_img (by unfold postTextLen; omega); iexact HI
   ihave Hs := st_join hsl $$ [Hlo H49 S9 S8 S1]
   · iframe Hlo H49; iframe
   ihave ⟨Hs, H202⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * stW n tb)) (b := x 2 - 1616)
@@ -285,7 +282,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `accept(c, s)` with `s` in the read-only image. -/
 theorem st_acc (j : Nat) (str : List Byte)
-    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ str)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ postTextLen) (h0 : 0 ∉ str)
     (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ stLo x n tb -∗ rtWorld -∗
       cpVarsF fa -∗ cTk (x 10) src bs -∗
@@ -318,7 +315,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 /-- `expect(c, s)` with `s` in the read-only image. -/
 theorem st_exp (j : Nat) (str : List Byte)
-    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ 18800) (h0 : 0 ∉ str)
+    (himg : (postText.drop j).take (str.length + 1) = str ++ [0]) (hj : j ≤ postTextLen) (h0 : 0 ∉ str)
     (hsl32 : str.length < 2 ^ 32) (h11 : y 11 = &_etext#64 + BitVec.ofNat 64 j) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ stLo x n tb -∗ rtWorld -∗
       cpVarsF fa -∗ cTk (x 10) src bs -∗
@@ -339,7 +336,7 @@ theorem st_exp (j : Nat) (str : List Byte)
   ihave ⟨Hlo, Hs⟩ := (st_carve (x := x) (n := n) (tb := tb) 202 (by omega) hsl).1 $$ Hlo
   iapply expect_spec (x := y) (f := g) (p := pm) (s := str) hy0 hy3 (by rw [hy2]; bv_omega)
     (by rw [hy2]; bv_omega) (by rw [hy10]; exact hal) hbs hpm
-    (by rw [h11]; bv_omega) hsl32 ⟨hsrc1, hsrc2⟩ $$ HC HΦ Hb HQ [K Hlo] [Hs] HW HV [HT]
+    (by rw [h11]; unfold postTextLen at hj; bv_omega) hsl32 ⟨hsrc1, hsrc2⟩ $$ HC HΦ Hb HQ [K Hlo] [Hs] HW HV [HT]
   · iintro %w %g' %hc Hs HW HV HT
     iapply K $$ %w %g' %hc [Hlo Hs] HW HV [HT]
     · iapply (st_carve (x := x) (n := n) (tb := tb) 202 (by omega) hsl).2; iframe Hlo

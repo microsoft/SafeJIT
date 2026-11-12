@@ -19,7 +19,7 @@ theorem fn_cells {p : Addr} {fi : FnInfo} :
       ptsN (p + 24#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.maxStack) ∗
       ptsN (p + 32#64) .discard rwPerm 8 fi.codeP ∗ ptsN (p + 80#64) .discard rwPerm 8 fi.fbP := by
   unfold objAt objRo objRest fnRo
-  iintro ⟨-, -, H0, -, -, H16, H20, H24, H32, -, -, -, -, -, H80, -⟩
+  iintro ⟨-, -, H0, -, ⟨-, H16, H20, H24, H32, -, -, -, -, -, H80, -⟩, -⟩
   simp only [Kind.code]
   iframe
 
@@ -724,7 +724,7 @@ theorem vc_fill {f : Nat → BitVec 64} {Φ : Byte → IP} :
 def ovfMsg : List Byte := sb "RangeError: Maximum call stack size exceeded"
 
 omit G HG in
-theorem ovf_img : (postText.drop 1780).take (ovfMsg.length + 1) = ovfMsg ++ [0] := by
+theorem ovf_img : (postText.drop 2004).take (ovfMsg.length + 1) = ovfMsg ++ [0] := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
@@ -732,14 +732,14 @@ set_option maxHeartbeats 4000000 in
 theorem vc_ovf {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
     (hsp : (y 2).toNat % 16 = 0) (hsl : 1360 ≤ (y 2).toNat) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ vcSu (y 2) -∗ word8 (y 2 + 120) -∗ word8 (y 2 + 96) -∗
-      slots (y 2 - 1360) 170 -∗ rtWorld -∗ WP (AExpr.run ⟨&vm_call_body+0xa14#64, y, g⟩) {{ Φ }} := by
+      slots (y 2 - 1360) 170 -∗ rtWorld -∗ WP (AExpr.run ⟨&vm_call_body+0x9f8#64, y, g⟩) {{ Φ }} := by
   unfold vcSu
   iintro #HC #HΦ Hu ⟨%u6, H6⟩ ⟨%u7, H7⟩ Hl HW
   sl_unsave Hu
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
   ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
-  ihave HM := roImg_str (pm := pm) 1780 _ ovf_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 2004 _ ovf_img (by decide) $$ HI
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -765,7 +765,7 @@ def nfnPre : List Byte := sb "TypeError: "
 def nfnPost : List Byte := sb " is not a function"
 
 omit G HG in
-theorem nfn_img : (postText.drop 1748).take ((nfnPre ++ 37 :: 115 :: nfnPost).length + 1) =
+theorem nfn_img : (postText.drop 1972).take ((nfnPre ++ 37 :: 115 :: nfnPost).length + 1) =
     (nfnPre ++ 37 :: 115 :: nfnPost) ++ [0] := by
   decide +kernel
 
@@ -789,13 +789,13 @@ theorem vc_tyerr {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
     (hsp : (y 2).toNat % 16 = 0) (hsl : 1360 ≤ (y 2).toNat) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (y 10) -∗ vcSu (y 2) -∗ word8 (y 2 + 128) -∗
       word8 (y 2 + 120) -∗ word8 (y 2 + 104) -∗ word8 (y 2 + 96) -∗
-      slots (y 2 - 1360) 170 -∗ rtWorld -∗ WP (AExpr.run ⟨&vm_call_body+0xa40#64, y, g⟩) {{ Φ }} := by
+      slots (y 2 - 1360) 170 -∗ rtWorld -∗ WP (AExpr.run ⟨&vm_call_body+0xa24#64, y, g⟩) {{ Φ }} := by
   unfold vcSu
   iintro #HC #HΦ #Hv Hu ⟨%u6, H6⟩ ⟨%u7, H7⟩ ⟨%u8, H8⟩ ⟨%u9, H9⟩ Hl HW
   sl_unsave Hu
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
-  ihave #HM := roImg_str (pm := pm) 1748 _ nfn_img (by decide) $$ HI
+  ihave #HM := roImg_str (pm := pm) 1972 _ nfn_img (by decide) $$ HI
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -1105,7 +1105,7 @@ theorem vc_ovf' {y g : Nat → BitVec 64} (hsp : (x 2).toNat % 16 = 0) (hsl : 8 
     (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hy2 : y 2 = x 2 - 160) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ vcSu (x 2 - 160) -∗ word8 (x 2 - 160 + 120) -∗ word8 (x 2 - 160 + 96) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗ rtWorld -∗
-      WP (AExpr.run ⟨&vm_call_body+0xa14#64, y, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&vm_call_body+0x9f8#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ Hu S120 S96 H7 HW
   have hw : 190 ≤ vcW nj d := by unfold vcW vcR; omega
   ihave ⟨-, Hs⟩ := (slots_split_top 170 (by unfold vcF; omega) (b := x 2 - 160 - 1360)

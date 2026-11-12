@@ -185,8 +185,6 @@ typedef struct FnState {
   bool pending_target; /* a forward jump targets the next instruction */
   Value *consts;
   int nconsts, cap_consts;
-  IC *ics;
-  int nics, cap_ics;
   Local locals[1024];
   int nnames;    /* visible names */
   int nslots;    /* allocated local slots (never reused) */
@@ -195,6 +193,8 @@ typedef struct FnState {
   Loop *loop;
   /* For the DUP/SET/POP peephole. */
   int last_op, prev_op, barrier;
+  IC *ics; /* inline caches of the property accesses */
+  int nics, cap_ics;
 } FnState;
 
 typedef struct Compiler {
@@ -503,12 +503,37 @@ static void dup_lv_operands(Compiler *c, LV lv) {
 }
 
 /* A property name: any identifier, keywords included. */
-static int prop_name(Compiler *c) {
+static __attribute__((noinline)) int prop_name(Compiler *c) {
   if (c->cur.kind != TK_IDENT)
     syntax_error("expected property name but got '%.*s'", c->cur.len, c->cur.start);
   int name = prop_index(tok_name(&c->cur));
   advance(c);
   return name;
+}
+
+/* An object literal after its "{". */
+static __attribute__((noinline, cold, section(".text"))) void object_literal(Compiler *c) {
+  emit_op(c, OP_NEW_OBJECT);
+  while (!check(c, "}")) {
+    int name;
+    if (c->cur.kind == TK_STR) {
+      char *k = xmalloc(c->cur.str_len + 1);
+      memcpy(k, c->cur.str, c->cur.str_len);
+      k[c->cur.str_len] = 0;
+      if (strlen(k) != (size_t)c->cur.str_len) syntax_error("property name contains a NUL character");
+      name = prop_index(k);
+      advance(c);
+    } else {
+      name = prop_name(c);
+    }
+    expect(c, ":");
+    emit_op(c, OP_DUP);
+    parse_prec(c, PREC_ASSIGN);
+    emit_prop(c, OP_SET_PROP, name);
+    emit_op(c, OP_POP);
+    if (!accept(c, ",")) break;
+  }
+  expect(c, "}");
 }
 
 static LV primary_postfix(Compiler *c) {
@@ -542,27 +567,7 @@ static LV primary_postfix(Compiler *c) {
     emit_op_effect(c, OP_NEW_ARRAY, n, 1);
     emit_u16(c, n);
   } else if (accept(c, "{")) {
-    emit_op(c, OP_NEW_OBJECT);
-    while (!check(c, "}")) {
-      int name;
-      if (c->cur.kind == TK_STR) {
-        char *k = xmalloc(c->cur.str_len + 1);
-        memcpy(k, c->cur.str, c->cur.str_len);
-        k[c->cur.str_len] = 0;
-        if (strlen(k) != (size_t)c->cur.str_len) syntax_error("property name contains a NUL character");
-        name = prop_index(k);
-        advance(c);
-      } else {
-        name = prop_name(c);
-      }
-      expect(c, ":");
-      emit_op(c, OP_DUP);
-      parse_prec(c, PREC_ASSIGN);
-      emit_prop(c, OP_SET_PROP, name);
-      emit_op(c, OP_POP);
-      if (!accept(c, ",")) break;
-    }
-    expect(c, "}");
+    object_literal(c);
   } else if (t.kind == TK_IDENT && !is_keyword(&t)) {
     advance(c);
     int slot = resolve_local(c, &t);

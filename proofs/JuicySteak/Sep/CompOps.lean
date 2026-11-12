@@ -11,9 +11,9 @@ variable [G : JuicyGS] [HG : HeapGS]
 
 /-- `op_pops(op)` as compiled. -/
 def cPops (op : Nat) : Nat :=
-  if 40 < op then 1
-  else if op = 0 ∨ op = 4 ∨ op = 6 ∨ op = 33 then 0
-  else if op = 3 ∨ op = 39 then 2
+  if 44 < op then 1
+  else if op = 0 ∨ op = 4 ∨ op = 6 ∨ op = 33 ∨ op = 42 then 0
+  else if op = 3 ∨ op = 39 ∨ op = 44 then 2
   else if op = 40 then 3
   else if 8 ≤ op ∧ op ≤ 26 then 2 else 1
 
@@ -71,23 +71,23 @@ theorem cs_sh6' (op : Nat) : BitVec.extractLsb' 0 6 (BitVec.ofNat 64 op) = BitVe
   apply BitVec.eq_of_toNat_eq; simp [Nat.mod_mod_of_dvd]
 
 omit G HG in
-theorem cs_m1 (op : Nat) (h : op ≤ 40) : (1#64 <<< BitVec.ofNat 6 op &&& 1#64 <<< 33#6 + 81#64 = 0) ↔
-    ¬(op = 0 ∨ op = 4 ∨ op = 6 ∨ op = 33) := by
-  have : ∀ op, op < 41 → ((1#64 <<< BitVec.ofNat 6 op &&& 1#64 <<< 33#6 + 81#64 = 0) ↔
-      ¬(op = 0 ∨ op = 4 ∨ op = 6 ∨ op = 33)) := by decide +kernel
+theorem cs_m1 (op : Nat) (h : op ≤ 44) : (1#64 <<< BitVec.ofNat 6 op &&& 513#64 <<< 33#6 + 81#64 = 0) ↔
+    ¬(op = 0 ∨ op = 4 ∨ op = 6 ∨ op = 33 ∨ op = 42) := by
+  have : ∀ op, op < 45 → ((1#64 <<< BitVec.ofNat 6 op &&& 513#64 <<< 33#6 + 81#64 = 0) ↔
+      ¬(op = 0 ∨ op = 4 ∨ op = 6 ∨ op = 33 ∨ op = 42)) := by decide +kernel
   exact this op (by omega)
 
 omit G HG in
-theorem cs_m2 (op : Nat) (h : op ≤ 40) : (1#64 <<< BitVec.ofNat 6 op &&& 1#64 <<< 39#6 + 8#64 = 0) ↔
-    ¬(op = 3 ∨ op = 39) := by
-  have : ∀ op, op < 41 → ((1#64 <<< BitVec.ofNat 6 op &&& 1#64 <<< 39#6 + 8#64 = 0) ↔
-      ¬(op = 3 ∨ op = 39)) := by decide +kernel
+theorem cs_m2 (op : Nat) (h : op ≤ 44) : (1#64 <<< BitVec.ofNat 6 op &&& 33#64 <<< 39#6 + 8#64 = 0) ↔
+    ¬(op = 3 ∨ op = 39 ∨ op = 44) := by
+  have : ∀ op, op < 45 → ((1#64 <<< BitVec.ofNat 6 op &&& 33#64 <<< 39#6 + 8#64 = 0) ↔
+      ¬(op = 3 ∨ op = 39 ∨ op = 44)) := by decide +kernel
   exact this op (by omega)
 
 omit G HG in
-theorem cs_m3 (op : Nat) (h : op ≤ 40) : (1#64 <<< BitVec.ofNat 6 op &&& 23#64 <<< 33#6 + 162#64 = 0) ↔
+theorem cs_m3 (op : Nat) (h : op ≤ 44) : (1#64 <<< BitVec.ofNat 6 op &&& 23#64 <<< 33#6 + 162#64 = 0) ↔
     ¬(op = 1 ∨ op = 5 ∨ op = 7 ∨ op = 33 ∨ op = 34 ∨ op = 35 ∨ op = 37) := by
-  have : ∀ op, op < 41 → ((1#64 <<< BitVec.ofNat 6 op &&& 23#64 <<< 33#6 + 162#64 = 0) ↔
+  have : ∀ op, op < 45 → ((1#64 <<< BitVec.ofNat 6 op &&& 23#64 <<< 33#6 + 162#64 = 0) ↔
       ¬(op = 1 ∨ op = 5 ∨ op = 7 ∨ op = 33 ∨ op = 34 ∨ op = 35 ∨ op = 37)) := by decide +kernel
   exact this op (by omega)
 
@@ -99,10 +99,10 @@ theorem cs_upd {x y : Nat → BitVec 64} {j : Nat} {w : BitVec 64}
   simp only [updX, this, _root_.false_and, if_false]; exact h i hi
 
 omit G HG in
-theorem cs_bin (op : Nat) (h : op ≤ 40) :
+theorem cs_bin (op : Nat) (h : op ≤ 44) :
     (18#64 < BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 op + 18446744073709551608#64))) =
       ¬(8 ≤ op ∧ op ≤ 26) := by
-  have : ∀ op, op < 41 → ((18#64 < BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+  have : ∀ op, op < 45 → ((18#64 < BitVec.signExtend 64 (BitVec.extractLsb' 0 32
       (BitVec.ofNat 64 op + 18446744073709551608#64))) ↔ ¬(8 ≤ op ∧ op ≤ 26)) := by decide +kernel
   exact propext (this op (by omega))
 
@@ -129,11 +129,11 @@ theorem eo_d00 {x v0 f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1520 ≤ (x 2).toNat)
     (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0) (hcl : Clobbers x v0 callerSaved)
     (h10 : v0 10 = x 10) (h11 : v0 11 = BitVec.ofNat 64 op) (h12 : v0 12 = BitVec.ofNat 64 (cPops op))
-    (h16 : v0 16 = BitVec.ofNat 64 op) (hop : op ≤ 40) (hpo : cPops op ≤ e.sp) :
+    (h16 : v0 16 = BitVec.ofNat 64 op) (hop : op ≤ 44) (hpo : cPops op ≤ e.sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1520) 190 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       (⌜e.sp - cPops op + cPushes op ≤ 30000⌝ -∗ eoK x f fa s (e.emitOpEffect op (cPops op) (cPushes op)) Φ) -∗
-      WP (AExpr.run ⟨&emit_op+0x50#64, v0, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&emit_op+0x54#64, v0, f⟩) {{ Φ }} := by
   have hv0 : v0 0 = 0 := by rw [hcl 0 (by decide), hx0]
   iintro #HC #HΦ HV Hs HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
@@ -192,7 +192,7 @@ theorem eo_d00 {x v0 f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
   eo_go 0 4
 
 set_option hygiene false in
-/-- Continue at `40000d00` from the current register file `v`. -/
+/-- Continue at `40000d04` from the current register file `v`. -/
 macro "eo_d" po:term : tactic => `(tactic| (
   iapply eo_d00 (v0 := v) (op := op) hx0 hgp hsp hsl hc hal
     (by rw [← hv]; cs_clob (fun _ _ => rfl)) (by rw [← hv]; try sl_simp)
@@ -223,13 +223,13 @@ theorem emit_op_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
   sl_step Hc
   rw [h11]
   sl_cases hb1
-  · have h40 : 40 < op := by bv_omega
+  · have h40 : 44 < op := by bv_omega
     sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_regs v hv
     eo_go 1 1
-  have h40 : op ≤ 40 := by bv_omega
+  have h40 : op ≤ 44 := by bv_omega
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -239,23 +239,24 @@ theorem emit_op_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
   sl_step Hc
   rw [cs_sh6]
   sl_cases hm1
-  · have hm : op = 0 ∨ op = 4 ∨ op = 6 ∨ op = 33 := Classical.not_not.1 (by rwa [cs_m1 op h40] at hm1)
+  · have hm : op = 0 ∨ op = 4 ∨ op = 6 ∨ op = 33 ∨ op = 42 := Classical.not_not.1 (by rwa [cs_m1 op h40] at hm1)
     sl_step Hc
     sl_step Hc
     sl_regs v hv
     eo_d 0
-  have hm : ¬(op = 0 ∨ op = 4 ∨ op = 6 ∨ op = 33) := (cs_m1 op h40).1 (Classical.not_not.1 hm1)
+  have hm : ¬(op = 0 ∨ op = 4 ∨ op = 6 ∨ op = 33 ∨ op = 42) := (cs_m1 op h40).1 (Classical.not_not.1 hm1)
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_cases hm2
-  · have hm2' : op = 3 ∨ op = 39 := Classical.not_not.1 (by rwa [cs_m2 op h40] at hm2)
+  · have hm2' : op = 3 ∨ op = 39 ∨ op = 44 := Classical.not_not.1 (by rwa [cs_m2 op h40] at hm2)
     sl_step Hc
     sl_regs v hv
     eo_d 2
-  have hm2' : ¬(op = 3 ∨ op = 39) := (cs_m2 op h40).1 (Classical.not_not.1 hm2)
+  have hm2' : ¬(op = 3 ∨ op = 39 ∨ op = 44) := (cs_m2 op h40).1 (Classical.not_not.1 hm2)
+  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc

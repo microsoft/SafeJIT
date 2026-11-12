@@ -623,7 +623,7 @@ theorem pi_minus {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : 
   have u10 : u 10 = x 2 - 192 := by rw [← hu]; sl_simp; exact h2
   have u11 : u 11 = x 10 := by rw [← hu]; sl_simp; exact h8
   have u8 : u 8 = x 10 := by rw [← hu]; sl_simp; exact h8
-  have u1 : u 1 = &parse_prec_inner+0x970#64 := by rw [← hu]; sl_simp
+  have u1 : u 1 = &parse_prec_inner+0x8a8#64 := by rw [← hu]; sl_simp
   have uA : Clobbers v u (1 :: callerSaved) := by
     rw [← hu]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
   have uK : KeepS x u := ⟨by rw [uA 18 (by decide)]; exact k18, by rw [uA 19 (by decide)]; exact k19,
@@ -648,7 +648,7 @@ theorem pi_minus {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : 
   have e3 : x' 3 = gpAddr := by rw [hc' 3 (by decide), u3]
   have e0 : x' 0 = 0 := by rw [hc' 0 (by decide), u0]
   have eA : Clobbers v x' (1 :: callerSaved) := uA.trans (hc'.mono (by decide))
-  rw [show (&parse_prec_inner+0x970#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x970#64 by decide]
+  rw [show (&parse_prec_inner+0x8a8#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x8a8#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
   ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
     ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
@@ -695,7 +695,7 @@ theorem pi_minus {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : 
   iapply mk_number_spec (x := w) (pm := rwPerm) (by rw [wA 0 (by decide)]; exact hv0) rfl $$ Hc HM
   iintro %y %g2 %⟨hy, hg2, hnum⟩
   ihave #Hv := num_valOk hnum
-  rw [show w 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x9b0#64 by rw [← hw]; sl_simp]
+  rw [show w 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x8e8#64 by rw [← hw]; sl_simp]
   have yA : Clobbers v y (1 :: callerSaved) := wA.trans (hy.mono (by decide))
   have y8 : y 8 = x 10 := (yA 8 (by decide)).trans h8
   sl_step Hc
@@ -722,7 +722,7 @@ theorem pi_minus {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : 
   iintro %z' %hz' %- Hs HW HV Hfs Hcs HE
   ihave ⟨%hb1, HE⟩ := emAt_ok $$ HE
   have ok1 := const_ok (val := y 10) (⟨Em.Ext.refl e, hI, rfl, rfl, Em.PS.refl _⟩ : ExprOk e e opn 0) hcs hcl hb1.2 hb1.1
-  rw [show z 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x9bc#64 by rw [← hz]; sl_simp]
+  rw [show z 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x8f4#64 by rw [← hz]; sl_simp]
   ihave Hlo : piLo x n $$ [Hlo Hs]
   · iapply (pi_carve 196 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 192 - BitVec.ofNat 64 (8 * 196) = x 2 - 192 - 1568 by rfl, ← z2]; iexact Hs

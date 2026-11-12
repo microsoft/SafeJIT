@@ -186,7 +186,8 @@ theorem heapEnt_epoch {N : Addr → BitVec 64} {p : Addr} {k : Kind} :
     iapply epAll_vals $$ T Hv
   | fn fi =>
     unfold objBody fnBody
-    icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nj, %h, Hfb, Hc, Hl, Hd, Hj, Hjo, Hn, #Hcs⟩
+    icases Hb with ⟨⟨%fb, %calls, %loops, %deopts, %j, %nj, %h, Hfb, Hc, Hl, Hd, Hj, Hjo, Hn, #Hcs⟩, Hi⟩
+    isplitr [Hi]; rotate_left; · iexact Hi
     iexists fb, calls, loops, deopts, j, nj; iframe
     isplitr; · ipureintro; exact h
     imodintro; iapply epAll_vals $$ T Hcs

@@ -108,9 +108,9 @@ theorem juicySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEntr
   · rw [hl]
     refine h n _ ⟨rfl, by simp [hx0], rfl, rfl, rfl, rfl, ?_⟩
     exact ⟨argv, fs, σ.mem, sp₀, lo, hi', hp, hs, hf, hmin, hsane, hz, hos, rfl, rfl, rfl⟩
-  · show DataAddr (dataSegment.vaddr + BitVec.ofNat 64 0x401e1e8) 8 ∧
-      σ.mem.readable (dataSegment.vaddr + BitVec.ofNat 64 0x401e1e8) 8 ∧
-      σ.mem.writable (dataSegment.vaddr + BitVec.ofNat 64 0x401e1e8) 8
+  · show DataAddr (dataSegment.vaddr + BitVec.ofNat 64 (&__libc_stack_top - 8 - &__DATA_BEGIN__)) 8 ∧
+      σ.mem.readable (dataSegment.vaddr + BitVec.ofNat 64 (&__libc_stack_top - 8 - &__DATA_BEGIN__)) 8 ∧
+      σ.mem.writable (dataSegment.vaddr + BitVec.ofNat 64 (&__libc_stack_top - 8 - &__DATA_BEGIN__)) 8
     exact ⟨by unfold DataAddr; decide, Segment.loaded_can hd (p := Perm.r) rfl _ 8 (by decide) (by decide),
       Segment.loaded_can hd (p := Perm.w) rfl _ 8 (by decide) (by decide)⟩
   · exact ⟨StackFrame.dataAddr hf, ⟨_, hl⟩, StackFrame.can hf (p := Perm.r) rfl 8 (by omega)⟩

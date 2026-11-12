@@ -47,7 +47,7 @@ set_option maxHeartbeats 16000000 in
 theorem pi_2b74 {u g : Nat → BitVec 64} (h2 : u 2 = x 2 - 192) (hu0 : u 0 = 0) (hu3 : u 3 = gpAddr) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ piLo x n -∗ rtWorld -∗ (∃ a, sv (x 2 - 120) a) -∗
       (∃ a, sv (x 2 - 104) a) -∗ (∃ a, sv (x 2 - 96) a) -∗ (∃ a, sv (x 2 - 88) a) -∗
-      WP (AExpr.run ⟨&parse_prec_inner+0xa60#64, u, g⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&parse_prec_inner+0xa80#64, u, g⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hlo HW A3 ⟨%a27, S27⟩ ⟨%a26, S26⟩ ⟨%a25, S25⟩
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -71,7 +71,7 @@ theorem pi_2920 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     (hlv : LvOk r e3 kd i) (k0 : kd ≠ 0#32) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF3 x r -∗
       rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e3 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x80c#64, v, g⟩) {{ Φ }} := by
+      pSt (x 10) src bs s e3 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x814#64, v, g⟩) {{ Φ }} := by
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
   iintro #HC #HΦ #Hb #HPI Hlo ⟨H6, A0, A1, A2, A3, A4, S27, S26, S25, S24, S23, S22, S21, S20,
@@ -108,7 +108,7 @@ theorem pi_2920 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     (by rw [yA 0 (by decide)]; exact hv0) (by rw [yA 3 (by decide)]; exact hv3) y10
     (by rw [← hy]; sl_simp) (by omega) hn1 hok.2.1 $$ HC HΦ Hb HPI Hlo HW HG HV HP [HN] [-]
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
-  rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x82c#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x834#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e4 %⟨hy', hg', ok2⟩ Hlo HW HG HV HP HN
   have xA : Clobbers v y' (1 :: callerSaved) := cl_ext yA' hy' (by decide)
   have x8' : y' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
@@ -138,7 +138,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     (ho' : op ≤ 26) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF3 x r -∗
       rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e3 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x6b4#64, v, g⟩) {{ Φ }} := by
+      pSt (x 10) src bs s e3 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x6bc#64, v, g⟩) {{ Φ }} := by
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
   obtain ⟨-, -, -, -, -, -, -, -, -, hpu, -⟩ := bin_eff ⟨op, by omega⟩ ho
@@ -163,7 +163,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     (by rw [yA 3 (by decide)]; exact hv3) (by rw [← hy]; sl_simp; exact R.2.2)
     (by rw [← hy]; sl_simp; exact lk) (by rw [← hy]; sl_simp; exact li) li16
     (fun h => by subst h; simp [lvW] at hs; omega) $$ HC HΦ HV Hlo HW Hfs HE [-]
-  rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x6c0#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x6c8#64 by rw [← hy]; sl_simp]
   iintro %y1 %hy1 Hlo HW HV Hfs HE
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have okL := lvLoad_okK (k := lvW kd) hok ⟨li16, lk4, ll, lg⟩ hbd.2 hbd.1
@@ -204,7 +204,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     · iexists cs; iframe Hcs; ipureintro; rw [lvLoad_nc]; exact hcs
     rw [okL.2.2.2.1, ← hok.2.2.2.1]; iexact Hlc
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
-  rw [show y2 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x6e0#64 by rw [← hy2]; sl_simp]
+  rw [show y2 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x6e8#64 by rw [← hy2]; sl_simp]
   iintro %y' %g' %e4 %⟨hy', hg', ok2⟩ Hlo HW HG HV HP HN
   have xB : Clobbers v y' (1 :: callerSaved) := cl_ext yB hy' (by decide)
   have x8' : y' 8 = x 10 := by rw [xB 8 (by decide)]; exact R.2.2
@@ -231,7 +231,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     (by rw [zA 3 (by decide)]; exact hv3) (by rw [← hz]; sl_simp; try exact x8')
     z11 hop hpo'
     $$ HC HΦ HV Hlo HW Hfs HE [-]
-  rw [show z 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x6f8#64 by rw [← hz]; sl_simp]
+  rw [show z 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x700#64 by rw [← hz]; sl_simp]
   iintro %z' %⟨hz', -⟩ Hlo HW HV Hfs HE
   rw [hpo, hpu] at *
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
@@ -258,7 +258,7 @@ theorem pi_2ae4 {v g : Nat → BitVec 64} {e3 : Em} {i : Nat} {r : BitVec 64} {o
     (hlv : LvOk r e3 3#32 i) (h24 : v 24 = BitVec.ofNat 64 op) (ho : 8 ≤ op) (ho' : op ≤ 26) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF3 x r -∗
       rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e3 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x9d0#64, v, g⟩) {{ Φ }} := by
+      pSt (x 10) src bs s e3 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x9f0#64, v, g⟩) {{ Φ }} := by
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
   have hs := hok.2.2.1
@@ -281,7 +281,7 @@ theorem pi_2ae4 {v g : Nat → BitVec 64} {e3 : Em} {i : Nat} {r : BitVec 64} {o
     (by rw [yA 3 (by decide)]; exact hv3) (by rw [← hy]; sl_simp; try exact R.2.2)
     (by rw [← hy]; sl_simp) (by rw [← hy]; sl_simp) (by rw [← hy]; sl_simp) (by decide) (by omega)
     (by decide) $$ HC HΦ HV Hlo HW Hfs HE [-]
-  rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x9e4#64 by rw [← hy]; sl_simp]
+  rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0xa04#64 by rw [← hy]; sl_simp]
   iintro %y1 %⟨hy1, -⟩ Hlo HW HV Hfs HE
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have okD := dup2_ok hok (by omega) hbd.2 hbd.1
@@ -360,6 +360,13 @@ theorem pi_2744 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
       HN K [HT HX]
     · simp only [piF3]; iframe
     iapply pSt_eq.2; iframe
+  sl_step Hc
+  sl_step Hc
+  sl_cases h4
+  · -- TODO(objects): `LV_PROP` is not yet admitted by `LvOk`
+    exfalso; obtain ⟨-, -, -, k4, -⟩ := hlv
+    sl_simp at h4; rw [w23] at h4
+    rcases k4 with k | k | k | k <;> subst k <;> revert h4 <;> decide
   sl_regs z hz
   have zA : Clobbers w z [15] := by rw [← hz]; eclobu (fun _ _ => rfl : Clobbers w w [15])
   have k3 : kd ≠ 3#32 := by

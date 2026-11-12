@@ -432,7 +432,7 @@ theorem jc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
         (∃ w : BitVec 64, ptsN (x 2 - 496 + 16) (.own 1) rwPerm 8 w) -∗ jS24 (x 2 - 496) -∗
         slots (x 2 - 496 + 384) 1 -∗ anyBytes (x 2 - 496 + 32 + 345#64) 7 -∗
         jcW os (x 2 - 496) fp fi.fbP fb (loopEnd i) -∗
-        WP (AExpr.run ⟨&jit_compile+0x3b4#64, y, f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&jit_compile+0x3b0#64, y, f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ #Hfn Hs Hos HS He HA Hfb K
   iapply jc_entry hx0 hgp hsp hsl h10 hfp hpm hfc $$ Hc HR HΦ Hfn Hs Hos HS He HA Hfb

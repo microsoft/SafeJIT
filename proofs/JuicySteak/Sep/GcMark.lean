@@ -1,5 +1,5 @@
 /-
-`gc_mark(v)` (`4000448c`): mark the object of `v`, pushing a newly marked array on the mark stack.
+`gc_mark(v)` (`40004938`): mark the object of `v`, pushing a newly marked array on the mark stack.
 -/
 import JuicySteak.Sep.GcInv
 import JuicySteak.Sep.SetElem
@@ -35,7 +35,7 @@ local macro "eclob" : tactic => `(tactic| (
 
 omit HG in
 set_option maxHeartbeats 8000000 in
-/-- `400044ec`: push the array `p` on the mark stack, then return. -/
+/-- `4000499c`: push the array `p` on the mark stack, then return. -/
 theorem gc_mark_push {x z f : Nat → BitVec 64} {Φ : Byte → IP} {T : List Addr} {cap : Nat} {d : Addr}
     {rest : List Byte} {p : Addr} (hz3 : z 3 = gpAddr) (hz2 : z 2 = x 2 - 32)
     (hz8 : z 8 = p) (hz10 : z 10 = d) (hz11 : z 11 = BitVec.ofNat 64 T.length)
@@ -51,7 +51,7 @@ theorem gc_mark_push {x z f : Nat → BitVec 64} {Φ : Byte → IP} {T : List Ad
         ptsN gcNA (.own 1) rwPerm 8 (BitVec.ofNat 64 (T ++ [p]).length) -∗
         bytesAt d rwPerm (wordsBytes (T ++ [p]) ++ rest.drop 8) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, w, f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x400044ec#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨0x4000499c#64, z, f⟩) {{ Φ }} := by
   iintro #Hc H18 H9 H8 H1 Hn Hb K
   have hr := hb
   simp only [List.length_append, wordsBytes_length] at hr
@@ -143,6 +143,8 @@ theorem gc_mark_spec {M : MemF Kind} {L FS S T : List Addr} {C : Option Addr}
       rw [t5]
       sl_step Hc with Ht
       sl_step Hc; sl_step Hc; sl_step Hc
+      rw [if_neg (by decide)]
+      sl_step Hc; sl_step Hc
       rw [if_pos (by decide)]
       repeat sl_step Hc
       sl_regs w hw
@@ -159,6 +161,8 @@ theorem gc_mark_spec {M : MemF Kind} {L FS S T : List Addr} {C : Option Addr}
       rw [t5]
       sl_step Hc with Ht
       sl_step Hc; sl_step Hc; sl_step Hc
+      rw [if_neg (by decide)]
+      sl_step Hc; sl_step Hc
       rw [if_pos (by decide)]
       repeat sl_step Hc
       sl_regs w hw
@@ -175,7 +179,7 @@ theorem gc_mark_spec {M : MemF Kind} {L FS S T : List Addr} {C : Option Addr}
       rw [t5]
       sl_step Hc with Hty
       sl_step Hc; sl_step Hc; sl_step Hc
-      rw [if_neg (by decide)]
+      rw [if_pos (by decide)]
       sl_step Hc with Hh
       sl_step Hc
       rw [mhdr_bit0 hok.2.2.2.2]
@@ -220,7 +224,7 @@ theorem gc_mark_spec {M : MemF Kind} {L FS S T : List Addr} {C : Option Addr}
       rw [t5]
       sl_step Hc with Hty
       sl_step Hc; sl_step Hc; sl_step Hc
-      rw [if_neg (by decide)]
+      rw [if_pos (by decide)]
       sl_step Hc with Hh
       sl_step Hc
       rw [mhdr_bit0 hok.2.2.2.2]
@@ -255,9 +259,10 @@ theorem gc_mark_spec {M : MemF Kind} {L FS S T : List Addr} {C : Option Addr}
         unfold mblock
         icases Hb with ⟨%hdm, Hdh, Hdp, Hdb⟩
         sl_step Hc
+        sl_step Hc
+        sl_step Hc
         sl_step Hc with Hn
         sl_step Hc with Hcap
-        sl_step Hc
         sl_step Hc with Hsk
         sl_step Hc
         sl_cases hb

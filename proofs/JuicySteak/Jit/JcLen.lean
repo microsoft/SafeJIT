@@ -87,7 +87,7 @@ theorem jc_glen {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
       jcK x f os S fp fi.fbP fb Φ pc Sep.Op.GET_LENGTH (exec (genInsn pc Sep.Op.GET_LENGTH ((k + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xc1c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xb8c#64, y, f⟩) {{ Φ }} := by
   have hn59 : i.fc.nlocals + k + 1 < 2 ^ 59 := by rw [hfc]; omega
   rw [exec_GL hfz, exec_genGetLength (k := k) (by push_cast; rfl) hn59, hfc]
   iintro #Hc #HR #HΦ #Hfn HW K
@@ -139,7 +139,7 @@ theorem jc_glen {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   iapply SS $$ Hc Hb0 Hf0
   iintro - Hf0 %y4 %⟨hc4, hst⟩
   ihave HFB := Hfc $$ Hf0
-  have ra : y3 1 &&& 18446744073709551614#64 = &jit_compile+0xc48#64 := by subst hy3; simp [updX]
+  have ra : y3 1 &&& 18446744073709551614#64 = &jit_compile+0xbb8#64 := by subst hy3; simp [updX]
   rw [ra]
   have g4 : JcB x y4 S fp pc := by
     have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2

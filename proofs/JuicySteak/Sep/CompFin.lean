@@ -23,6 +23,53 @@ theorem gbuf_freeze {p : Addr} {cap : Nat} {bs : List Byte} (hne : bs ≠ []) :
   · ipureintro; exact hm.1
   iexact Hb
 
+omit HG in
+theorem icBytes_cell (a : Addr) (n : Nat) : bytesAt a rwPerm (icBytes n) ⊢ icCell a n := by
+  have he : icBytes n = (bytesOf 8 (0 : BitVec 64) ++ bytesOf 8 (0 : BitVec 64)) ++
+      (bytesOf 4 (BitVec.ofNat 32 n) ++ bytesOf 4 (0 : BitVec 32)) := by
+    have z8 : bytesOf 8 (0 : BitVec 64) = List.replicate 8 0 := by decide
+    have z4 : bytesOf 4 (0 : BitVec 32) = List.replicate 4 0 := by decide
+    simp only [icBytes, z8, z4, List.append_assoc]; rfl
+  rw [he]
+  unfold icCell
+  iintro H
+  ihave ⟨H1, H2⟩ := (bytesQ_append _ _ a).1 $$ H
+  ihave ⟨S0, S8⟩ := (bytesQ_append _ _ a).1 $$ H1
+  ihave ⟨S16, S20⟩ := (bytesQ_append _ _ _).1 $$ H2
+  iexists 0, 0, 0
+  simp only [ptsN_eq_bytes, bytesOf_length, List.length_append]
+  rw [show a + BitVec.ofNat 64 (8 + 8) = a + 16#64 from rfl,
+    show a + 16#64 + BitVec.ofNat 64 4 = a + 20#64 by bv_omega,
+    show a + BitVec.ofNat 64 8 = a + 8#64 from rfl]
+  iframe
+
+omit HG in
+theorem icsBytes_cells : ∀ (ns : List Nat) (a : Addr),
+    bytesAt a rwPerm (icsBytes ns) ⊢ [∗list] k ↦ n ∈ ns, icCell (a + BitVec.ofNat 64 (24 * k)) n
+  | [], _ => BigSepL.bigSepL_nil.2
+  | n :: ns, a => by
+    simp only [icsBytes, List.flatMap_cons]
+    refine (bytesQ_append _ _ a).1.trans (sep_mono ?_ ?_)
+    · show _ ⊢ icCell (a + BitVec.ofNat 64 (24 * 0)) n
+      rw [show a + BitVec.ofNat 64 (24 * 0) = a by simp]; exact icBytes_cell a n
+    · refine (icsBytes_cells ns _).trans (BigSepL.bigSepL_mono fun _ => ?_)
+      rw [show (icBytes n).length = 24 by simp [icBytes]]
+      rw [show ∀ k : Nat, a + BitVec.ofNat 64 24 + BitVec.ofNat 64 (24 * k) =
+        a + BitVec.ofNat 64 (24 * (k + 1)) by intro k; rw [BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2; omega]
+
+omit HG in
+/-- The `FnState`'s inline caches, handed to the function. -/
+theorem gbuf_ics {p : Addr} {cap : Nat} {ns : List Nat} :
+    gbuf p cap (icsBytes ns) ⊢ [∗list] k ↦ n ∈ ns, icCell (p + BitVec.ofNat 64 (24 * k)) n := by
+  cases ns with
+  | nil => iintro -; iapply BigSepL.bigSepL_nil.2; iempintro
+  | cons n ns =>
+    unfold gbuf
+    iintro ⟨%rest, %-, Ho⟩
+    ihave ⟨%-, Hb, -⟩ := oldBlk_bytes (by simp [icsBytes, icBytes]) $$ Ho
+    ihave ⟨Hb, -⟩ := (bytesQ_append _ rest p).1 $$ Hb
+    iapply icsBytes_cells $$ Hb
+
 /-- The fields of a fresh, zeroed `Function` at `p` named `nm`, with `np` parameters. -/
 def fnFresh (p nm : Addr) (np : Nat) : IP := iprop(
   ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat⌝ ∗
@@ -43,7 +90,9 @@ def fnFresh (p nm : Addr) (np : Nat) : IP := iprop(
   (∃ w : BitVec 32, ptsN (p + 92#64) (.own 1) rwPerm 4 w) ∗
   (∃ w : BitVec 32, ptsN (p + 96#64) (.own 1) rwPerm 4 w) ∗
   ptsN (p + 104#64) (.own 1) rwPerm 8 0#64 ∗
-  (∃ w : BitVec 8, ptsN (p + 112#64) (.own 1) rwPerm 1 w))
+  (∃ w : BitVec 8, ptsN (p + 112#64) (.own 1) rwPerm 1 w) ∗
+  (∃ w : BitVec 64, ptsN (p + 120#64) (.own 1) rwPerm 8 w) ∗
+  (∃ w : BitVec 32, ptsN (p + 128#64) (.own 1) rwPerm 4 w))
 
 /-- The `FnState` fields that `finish_function` hands back (their contents no longer matter). -/
 def fsShell (s : Addr) : IP := iprop(
@@ -60,7 +109,10 @@ def fsShell (s : Addr) : IP := iprop(
   (∃ w : BitVec 32, ptsN (s + 76#64) (.own 1) rwPerm 4 w) ∗
   (∃ w : BitVec 32, ptsN (s + 24680#64) (.own 1) rwPerm 4 w) ∗
   (∃ w : BitVec 32, ptsN (s + 24684#64) (.own 1) rwPerm 4 w) ∗
-  (∃ w : BitVec 32, ptsN (s + 24688#64) (.own 1) rwPerm 4 w))
+  (∃ w : BitVec 32, ptsN (s + 24688#64) (.own 1) rwPerm 4 w) ∗
+  (∃ w : BitVec 64, ptsN (s + 24696#64) (.own 1) rwPerm 8 w) ∗
+  (∃ w : BitVec 32, ptsN (s + 24704#64) (.own 1) rwPerm 4 w) ∗
+  (∃ w : BitVec 32, ptsN (s + 24708#64) (.own 1) rwPerm 4 w))
 
 omit G HG in
 theorem lo32_sext_inc (a : BitVec 32) :
@@ -182,57 +234,72 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   icases HE with ⟨%hbe, HB, Hsp, Hmx, Hpt, Hlo, Hpo, Hbar⟩
   unfold bufAt
   icases HB with ⟨%pc, %pd, %pt, %cap, %hinv, Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt⟩
-  unfold csAt
-  icases Hcs with ⟨%pk, %capk, %hk, H64, H72, H76, Bk, #Hvs⟩
+  unfold csAt csAt0
+  icases Hcs with ⟨⟨%pk, %capk, %hk, H64, H72, H76, Bk, #Hvs⟩, Hic⟩
+  unfold icTab
+  icases Hic with ⟨%ip, %icap, %ns, %hns, I0, I8, I12, Bi⟩
   unfold lcAt
   icases Hlc with ⟨%hlo, La, Ls, Hnn, Hns, Hsd, #Hnm⟩
   unfold fnFresh
   icases Hp with ⟨%hp, ⟨%t0, P0⟩, ⟨%pn, %sn, %hsn, P8, #Hsn⟩, P16, ⟨%t20, P20⟩, ⟨%t24, P24⟩,
     ⟨%t32, P32⟩, ⟨%t40, P40⟩, ⟨%t48, P48⟩, ⟨%t56, P56⟩, ⟨%t64, P64⟩, ⟨%t72, P72⟩, ⟨%t80, P80⟩,
-    ⟨%t88, P88⟩, ⟨%t92, P92⟩, ⟨%t96, P96⟩, P104, ⟨%t112, P112⟩⟩
+    ⟨%t88, P88⟩, ⟨%t92, P92⟩, ⟨%t96, P96⟩, P104, ⟨%t112, P112⟩, ⟨%t120, P120⟩, ⟨%t128, P128⟩⟩
   sl_step Hc
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try (rw [v9]; bv_omega)
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try (rw [v9]; bv_omega)
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try (rw [v9]; bv_omega)
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try (rw [v9]; bv_omega)
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try (rw [v9]; bv_omega)
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try (rw [v9]; bv_omega)
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try bv_omega
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try bv_omega
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try bv_omega
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try bv_omega
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try bv_omega
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try bv_omega
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try (rw [v9]; bv_omega)
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try (rw [v9]; bv_omega)
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try bv_omega
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try bv_omega
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try (rw [v9]; bv_omega)
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
-  all_goals try bv_omega
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_step Hc
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
+  sl_step Hc
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
+  sl_step Hc
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
+  sl_step Hc
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
+  sl_step Hc
+  all_goals try first | bv_omega | (rw [v9]; bv_omega)
   sl_regs w hw
-  rw [sext_lo32F, sext_lo32F, sext_lo32F, lo32_sext_inc, show BitVec.ofNat 32 e2.maxSp + 1#32 =
+  rw [sext_lo32F, sext_lo32F, sext_lo32F, sext_lo32F, lo32_sext_inc, show BitVec.ofNat 32 e2.maxSp + 1#32 =
     BitVec.ofNat 32 (e2.maxSp + 1) by rw [BitVec.ofNat_add]]
   have w2 : w 2 = x 2 - 32 := by rw [← hw]; sl_simp; exact v2
   have hl1 : 1 ≤ e2.code.length := by rw [he2]; simp [emitOpEffect]
@@ -251,7 +318,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     (by rw [← hw]; sl_simp <;> first | rfl | exact v0) (by rw [← hw]; sl_simp <;> exact v3)
     (by rw [w2]; bv_omega) hpm $$ Hc HRo HΦ H18 Hos HSt He HA
   iintro %x1 %hc1 Hm HA H18 Hos HSt He
-  rw [show w 1 &&& 18446744073709551614#64 = &finish_function+0x98#64 by rw [← hw]; sl_simp, hxs]
+  rw [show w 1 &&& 18446744073709551614#64 = &finish_function+0xa8#64 by rw [← hw]; sl_simp, hxs]
   have a8 : x1 8 = p := by rw [hc1 8 (by decide)]; rw [← hw]; sl_simp
   have a9 : x1 9 = s := by rw [hc1 9 (by decide)]; rw [← hw]; sl_simp; exact v9
   have a2 : x1 2 = x 2 - 32 := by rw [hc1 2 (by decide), w2]
@@ -272,7 +339,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     (by rw [← hr]; sl_simp <;> first | rfl | exact a0) Φ $$ Hc [HB]
   · rw [show r 10 = x1 10 by rw [← hr]; sl_simp]; iexact HB
   iintro HB %r1 %hr1
-  rw [show r 1 &&& ~~~1#64 = &finish_function+0xa8#64 by rw [← hr]; sl_simp]
+  rw [show r 1 &&& ~~~1#64 = &finish_function+0xb8#64 by rw [← hr]; sl_simp]
   have b0 : r1 0 = 0 := by rw [hr1 0 (by decide)]; rw [← hr]; sl_simp <;> first | rfl | exact a0
   have b2 : r1 2 = x 2 - 32 := by rw [hr1 2 (by decide)]; rw [← hr]; sl_simp; exact a2
   have b3 : r1 3 = gpAddr := by rw [hr1 3 (by decide)]; rw [← hr]; sl_simp; exact a3
@@ -307,6 +374,8 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   imod ptsN_persist 8 _ _ _ $$ P64 with #P64
   imod ptsN_persist 8 _ _ _ $$ P72 with #P72
   imod ptsN_persist 8 _ _ _ $$ P80 with #P80
+  imod ptsN_persist 8 _ _ _ $$ P120 with #P120
+  imod ptsN_persist 4 _ _ _ $$ P128 with #P128
   have hr10 : r 10 = x1 10 := by rw [← hr]; sl_simp
   have hr11 : r 11 = 0 := by rw [← hr]; sl_simp
   ihave HB := (show bytesAt (r 10) rwPerm (List.replicate (List.replicate e2.code.length (0 : Byte)).length
@@ -325,11 +394,15 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   have hpt2 : e2.pt = false := by rw [he2]; rfl
   obtain ⟨wf1, wf2, wf3⟩ := Em.finish ok3.2.1 hl hret hpt2 (by rw [hnl2]; exact hlo.2.1)
   ihave HP0 := (show ptsN p (.own 1) rwPerm (3 + 1) 2#32 ⊢ ptsN p (.own 1) rwPerm 4
-    (Kind.fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10⟩).code from .rfl) $$ P0
-  ihave HRest : objRest p (.fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10⟩) $$ [P8 Hsn P16 P20 P24 P32 P40 P48 P56 P64 P72 P80 Bc Bk Bd Bt]
+    (Kind.fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10, ip, ns⟩).code from .rfl) $$ P0
+  ihave HRest : objRest p (.fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10, ip, ns⟩) $$ [P8 Hsn P16 P20 P24 P32 P40 P48 P56 P64 P72 P80 P120 P128 Bc Bk Bd Bt]
   · simp only [objRest]
     isplitl []
     · unfold nameAt; iexists nm, pn, sn; iframe P8 Hsn; ipureintro; exact hsn
+    isplitr [P120 P128]
+    rotate_left
+    · unfold fnIcRo; isplitr; · ipureintro; exact hns.2
+      iframe P120; iexact P128
     unfold fnRo
     have hfnl : e2.fc.nlocals = e.nlocals := hnl2
     have hfnc : e2.fc.nconsts = (addC cs undefV).length := hnc2
@@ -349,8 +422,11 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     ihave Bd' := (show bytesQ pd .discard rwPerm (halfsBytes e2.depth) ⊢
       bytesQ pd .discard rwPerm (halfsBytes e2.fc.depth) from .rfl) $$ Bd
     iframe P16 P20' P24' P32 P40' P48 P56' P64 P72 P80 Bc' Bk Bd' Bt
-  ihave HBody : objBody p (.fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10⟩) $$ [HB P88 P92 P96 P104 P112 Hvs]
+  ihave HBody : objBody p (.fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10, ip, ns⟩) $$ [HB P88 P92 P96 P104 P112 Hvs Bi]
   · simp only [objBody, fnBody]
+    isplitr [Bi]
+    rotate_left
+    · unfold fnIcs; iapply gbuf_ics $$ Bi
     iexists (List.replicate e2.code.length 0), t88, t92, t96, 0#64, t112
     isplitl []
     · ipureintro; simp [Em.fc, FnCode.len]
@@ -366,10 +442,10 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   · iapply slots_mvk (a := x 2 - 192) (b := g 2 - 160) (k := 2 + 18) (k' := 20) (by rw [g2]; bv_omega) rfl
     iapply (slots_split (a := x 2 - 192) (b := w 2 - 144) 2 18 (by rw [w2]; bv_omega)).2
     iframe Hs2 H18
-  iapply gc_add_fn_spec (x := g) (f := f) (os := os) (Φ := Φ) (pm := pm) (fi := ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10⟩)
+  iapply gc_add_fn_spec (x := g) (f := f) (os := os) (Φ := Φ) (pm := pm) (fi := ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10, ip, ns⟩)
     g0 g3 (by rw [g2]; bv_omega) hpm g10 hp38 $$ Hc HRo HΦ Hg Hos HSt He HA HH HP0 HRest HBody
   iintro %x2 %hc2 Hg Hos HSt He HA HH #Ho
-  rw [show g 1 &&& 18446744073709551614#64 = &finish_function+0xb0#64 by rw [← hg]; sl_simp]
+  rw [show g 1 &&& 18446744073709551614#64 = &finish_function+0xc0#64 by rw [← hg]; sl_simp]
   have b0 : x2 0 = 0 := by rw [hc2 0 (by decide), g0]
   have b2 : x2 2 = x 2 - 32 := by rw [hc2 2 (by decide), g2]
   ihave #HD := cCtx_dump $$ HC
@@ -426,7 +502,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   ihave HW : rtWorld $$ [Hos HSt He HA HH HW]
   · iapply rtWorld_open.2; iexists os; iframe
   iapply K $$ %q %⟨cq, q10⟩ Hv [S0 S1 S2 S3 H6 Hs Hg] HW HV [Hfs] Hfn
-    [La Ls Hnn Hns Hsd Hnm] [Hpc Hlen Hcap Hpd Hptr Hsp Hmx Hpt H64 H72 H76 Hlo Hpo Hbar]
+    [La Ls Hnn Hns Hsd Hnm] [Hpc Hlen Hcap Hpd Hptr Hsp Hmx Hpt H64 H72 H76 Hlo Hpo Hbar I0 I8 I12]
   · iapply slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := 6 + 194) (k' := ffW) rfl rfl
     iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (b := u 2 - 1520) 6 194
       (by rw [u2]; unfold ffW; bv_omega)).2
@@ -459,6 +535,9 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     isplitl [H76]; · iexists _; iexact H76
     isplitl [Hlo]; · iexists _; iexact Hlo
     isplitl [Hpo]; · iexists _; iexact Hpo
-    iexists _; iexact Hbar
+    isplitl [Hbar]; · iexists _; iexact Hbar
+    isplitl [I0]; · iexists _; iexact I0
+    isplitl [I8]; · iexists _; iexact I8
+    iexists _; iexact I12
 
 end JuicySteak.Sep

@@ -198,22 +198,22 @@ theorem st_err {y g : Nat → BitVec 64} (pc : BitVec 64) (j : Nat) (str : List 
     all_goals try (rw [hy2]; bv_omega)
     sl_step Hc
     sl_regs w hw
-  · iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 372 _
+  · iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 500 _
       (by rw [← hw]; sl_simp; try exact hy0) (by rw [← hw]; sl_simp; exact hy3)
       (by rw [← hw]; sl_simp; rw [hy2]; bv_omega) (by rw [← hw]; sl_simp; rw [hy2]; bv_omega)
-      (by rw [← hw]; sl_simp; try rfl) nest_img (by omega) (by decide) (by decide) (by decide)
+      (by rw [← hw]; sl_simp; try rfl) nest_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide)
       $$ HC HV [Hs] HW HΦ
     rw [← hw]; sl_simp; rw [hy2]; iexact Hs
-  · iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 916 _
+  · iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 1052 _
       (by rw [← hw]; sl_simp; try exact hy0) (by rw [← hw]; sl_simp; exact hy3)
       (by rw [← hw]; sl_simp; rw [hy2]; bv_omega) (by rw [← hw]; sl_simp; rw [hy2]; bv_omega)
-      (by rw [← hw]; sl_simp; try rfl) brout_img (by omega) (by decide) (by decide) (by decide)
+      (by rw [← hw]; sl_simp; try rfl) brout_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide)
       $$ HC HV [Hs] HW HΦ
     rw [← hw]; sl_simp; rw [hy2]; iexact Hs
-  · iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 956 _
+  · iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 1092 _
       (by rw [← hw]; sl_simp; try exact hy0) (by rw [← hw]; sl_simp; exact hy3)
       (by rw [← hw]; sl_simp; rw [hy2]; bv_omega) (by rw [← hw]; sl_simp; rw [hy2]; bv_omega)
-      (by rw [← hw]; sl_simp; try rfl) coout_img (by omega) (by decide) (by decide) (by decide)
+      (by rw [← hw]; sl_simp; try rfl) coout_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide)
       $$ HC HV [Hs] HW HΦ
     rw [← hw]; sl_simp; rw [hy2]; iexact Hs
 

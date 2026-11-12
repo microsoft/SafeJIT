@@ -32,6 +32,7 @@ void vm_init(void) {
   vm_stack = xmalloc(STACK_SLOTS * sizeof(Value));
   vm_stack_end = vm_stack + STACK_SLOTS;
   install_natives();
+  prop_index("length"); /* PROP_LENGTH */
 }
 
 /* ---------------------------------------------------------------------- */
@@ -113,6 +114,19 @@ static void handle_deopt(Frame *f) {
 /* ---------------------------------------------------------------------- */
 /* The interpreter loop                                                    */
 /* ---------------------------------------------------------------------- */
+/* The object opcodes, out of line so that adding them left `run` unchanged.
+ * Returns the new stack pointer. */
+static __attribute__((noinline, cold, section(".text"))) Value *run_prop_op(Function *fn, Value *sp, int pc) {
+  const uint8_t *ip = fn->code + pc;
+  switch (ip[0]) {
+  case OP_NEW_OBJECT: *sp++ = rt_new_object(); break;
+  case OP_GET_PROP: sp[-1] = rt_get_prop(sp[-1], &fn->ics[read_u16(ip + 1)]); break;
+  case OP_SET_PROP: sp--; sp[-1] = rt_set_prop(sp[-1], &fn->ics[read_u16(ip + 1)], *sp); break;
+  default: js_error("internal error: bad opcode %d", ip[0]);
+  }
+  return sp;
+}
+
 static Value run(Frame *f) {
   Function *fn = f->fn;
   const uint8_t *code = fn->code;
@@ -234,30 +248,7 @@ static Value run(Frame *f) {
       fb[pc] |= is_array(sp[-1]) ? FB_ARRAY : FB_OTHER;
       sp[-1] = rt_get_length(sp[-1]);
       break;
-    case OP_NEW_OBJECT: *sp++ = rt_new_object(); break;
-    case OP_GET_PROP: {
-      IC *ic = &fn->ics[read_u16(code + pc + 1)];
-      Value o = sp[-1];
-      if (is_object(o) && ((Object *)as_obj(o))->shape == ic->shape && !ic->next)
-        sp[-1] = ((Object *)as_obj(o))->slots[ic->slot];
-      else
-        sp[-1] = rt_get_prop(o, ic);
-      break;
-    }
-    case OP_SET_PROP: {
-      IC *ic = &fn->ics[read_u16(code + pc + 1)];
-      Value v = *--sp, o = sp[-1];
-      if (is_object(o) && ((Object *)as_obj(o))->shape == ic->shape) {
-        Object *obj = (Object *)as_obj(o);
-        obj->slots[ic->slot] = v;
-        if (ic->next) obj->shape = ic->next;
-      } else {
-        rt_set_prop(o, ic, v);
-      }
-      sp[-1] = v;
-      break;
-    }
-    default: js_error("internal error: bad opcode %d", op);
+    default: sp = run_prop_op(fn, sp, pc); break;
     }
     pc += op_size(op);
   }
