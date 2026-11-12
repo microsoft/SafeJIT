@@ -4,7 +4,7 @@ persistent facts of the old epoch (`objAt`, `valOk` under the old `HeapGS`) no l
 heap.  The new epoch has its own `HeapGS`, and `epT` transfers to it what the collector kept: the
 objects of the roots, the immortal functions and natives, and the functions' constants.
 -/
-import JuicySteak.Sep.Globals
+import JuicySteak.Sep.PropIndex
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image

@@ -127,6 +127,7 @@ import JuicySteak.Sep.GetElem
 import JuicySteak.Sep.SetElem
 import JuicySteak.Sep.Natives
 import JuicySteak.Sep.Globals
+import JuicySteak.Sep.PropIndex
 import JuicySteak.Sep.Interp
 import JuicySteak.Sep.InterpRun
 import JuicySteak.Sep.InterpBin
