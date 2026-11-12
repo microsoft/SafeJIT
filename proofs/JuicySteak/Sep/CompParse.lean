@@ -61,19 +61,19 @@ def PPI : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm :
 instance : Persistent (PPI (G := G) (HG := HG)) := by unfold PPI; infer_instance
 
 /-- The stack effect of loading an lvalue of kind `kd`. -/
-def lvW (kd : BitVec 32) : Nat := if kd = 0#32 then 1 else if kd = 3#32 then 2 else 0
+def lvW (kd : BitVec 32) : Nat := if kd = 0#32 then 1 else if kd = 3#32 then 2 else if kd = 4#32 then 1 else 0
 
 /-- The lvalue `primary_postfix` returns in `a0`: kind `kd` and index `i`, valid for `e`. -/
 def LvOk (r : BitVec 64) (e : Em) (kd : BitVec 32) (i : Nat) : Prop :=
   r.extractLsb' 0 32 = kd ∧ r.extractLsb' 32 32 = BitVec.ofNat 32 i ∧ i < 2 ^ 16 ∧
-    (kd = 0#32 ∨ kd = 1#32 ∨ kd = 2#32 ∨ kd = 3#32) ∧ (kd = 1#32 → i < e.nlocals) ∧
+    (kd = 0#32 ∨ kd = 1#32 ∨ kd = 2#32 ∨ kd = 3#32 ∨ kd = 4#32) ∧ (kd = 1#32 → i < e.nlocals) ∧
     (kd = 2#32 → i < 4096)
 
 /-- The continuation of `primary_postfix`. -/
 abbrev ppK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
     (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n : Nat) : IP :=
   iprop(∀ x' f' e' kd i, ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ ExprOk e e' opn (lvW kd) ∧
-      LvOk (x' 10) e' kd i⌝ -∗
+      LvOk (x' 10) e' kd i⌝ -∗ □ lvPN kd i -∗
     slots (x 2 - BitVec.ofNat 64 (8 * (ppW n - 24))) (ppW n - 24) -∗ rtWorld -∗ globalsInv -∗
     cpVarsF fa -∗ pSt (x 10) src bs s e' ls -∗ nestAt (x 10) n -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
@@ -268,10 +268,10 @@ set_option maxHeartbeats 16000000 in
 /-- `400017c8`: return the lvalue in `s2`. -/
 theorem pp_ret {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i : Nat} (R : PPR x v) (hF : FB f g)
     (hok : ExprOk e e' opn (lvW kd)) (hlv : LvOk (v 18) e' kd i) :
-    ⊢ textCode -∗ ppBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls -∗
+    ⊢ textCode -∗ □ lvPN kd i -∗ ppBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls -∗
       WP (AExpr.run ⟨&primary_postfix+0xc0#64, v, g⟩) {{ Φ }} := by
   obtain ⟨hR, h2, h8⟩ := R
-  iintro #Hc ⟨Hlo, ⟨H6, H1, H2, S88, S80, S72, S64, S56, S48, S40, S32, S24, S16, S8⟩, HW, HG, HV, HN, K⟩ HP
+  iintro #Hc #HPN ⟨Hlo, ⟨H6, H1, H2, S88, S80, S72, S64, S56, S48, S40, S32, S24, S16, S8⟩, HW, HG, HV, HN, K⟩ HP
   sl_step Hc with S8
   all_goals try (rw [h2]; bv_omega)
   sl_step Hc with S16
@@ -303,7 +303,7 @@ theorem pp_ret {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i : Nat} (R
     refine clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix (clob_fix
       (clob_fix (clob_fix hA ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_ <;> rw [← hw] <;> sl_simp
     rw [h2]; bv_omega
-  iapply K $$ %w %(updF g 8 (f 8)) %e' %kd %i %⟨hC, hF.fin, hok, by rw [← hw]; sl_simp; exact hlv⟩
+  iapply K $$ %w %(updF g 8 (f 8)) %e' %kd %i %⟨hC, hF.fin, hok, by rw [← hw]; sl_simp; exact hlv⟩ HPN
     [Hlo H6 H1 H2 S88 S80 S72 S64 S56 S48 S40 S32 S24 S16 S8] HW HG HV HP HN
   have h1 := ppW_ge n
   iapply pp_lo_frame hsl $$ Hlo

@@ -131,23 +131,23 @@ set_option maxHeartbeats 16000000 in
 theorem pi_lvl {y g : Nat → BitVec 64} {e1 : Em} {kd : BitVec 32} {i : Nat}
     (hy2 : y 2 = x 2 - 192) (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hy10 : y 10 = x 10)
     (hk : (y 11).extractLsb' 0 32 = kd) (hi : (y 11).extractLsb' 32 32 = BitVec.ofNat 32 i)
-    (hi16 : i < 2 ^ 16) (hpo : kd = 3#32 → 2 ≤ e1.sp) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ piLo x n -∗ rtWorld -∗
-      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e1 -∗
+    (hi16 : i < 2 ^ 16) (hpo : kd = 3#32 → 2 ≤ e1.sp) (hp4 : kd = 4#32 → 1 ≤ e1.sp) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ lvPN kd i -∗ cpVarsF fa -∗ piLo x n -∗ rtWorld -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e1 -∗ lvCs s e1 -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
-        ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (lvLoad e1 kd i) -∗
+        ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (lvLoad e1 kd i) -∗ lvCs s (lvLoad e1 kd i) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&load_lv#64, y, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
-  iintro #HC #HΦ HV Hlo HW Hfs HE K
-  ihave ⟨Hlo, Hs⟩ := (pi_carve 196 (by omega) hsl).1 $$ Hlo
+  iintro #HC #HΦ #HPN HV Hlo HW Hfs HE Hcs K
+  ihave ⟨Hlo, Hs⟩ := (pi_carve 198 (by omega) hsl).1 $$ Hlo
   iapply load_lv_spec (x := y) (f := g) hy0 hy3 (by rw [hy2]; bv_omega) (by rw [hy2]; bv_omega)
-    (by rw [hy10]; exact hal) hals hk hi hi16 hpo $$ HC HΦ HV [Hs] HW [Hfs] HE [K Hlo]
+    (by rw [hy10]; exact hal) hals hk hi hi16 hpo hp4 $$ HC HΦ HPN HV [Hs] HW [Hfs] HE Hcs [K Hlo]
   · rw [hy2]; iexact Hs
   · rw [hy10]; iexact Hfs
-  iintro %y' %hc Hs HW HV Hfs HE
-  iapply K $$ %y' %hc [Hlo Hs] HW HV [Hfs] HE
-  · iapply (pi_carve 196 (by omega) hsl).2; iframe Hlo; rw [← hy2]; iexact Hs
+  iintro %y' %hc Hs HW HV Hfs HE Hcs
+  iapply K $$ %y' %hc [Hlo Hs] HW HV [Hfs] HE Hcs
+  · iapply (pi_carve 198 (by omega) hsl).2; iframe Hlo; rw [← hy2]; iexact Hs
   · rw [← hy10]; iexact Hfs
 
 set_option maxRecDepth 200000 in
@@ -157,26 +157,26 @@ theorem pi_inc {y g : Nat → BitVec 64} {e1 : Em} {opn1 : List (Nat × Nat)} {k
     {i b : Nat} {pre : Bool}
     (hy2 : y 2 = x 2 - 192) (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hy10 : y 10 = x 10)
     (hk : (y 11).extractLsb' 0 32 = kd) (hi : (y 11).extractLsb' 32 32 = BitVec.ofNat 32 i)
-    (hi16 : i < 2 ^ 16) (hk4 : kd = 0#32 ∨ kd = 1#32 ∨ kd = 2#32 ∨ kd = 3#32)
+    (hi16 : i < 2 ^ 16) (hk4 : kd = 0#32 ∨ kd = 1#32 ∨ kd = 2#32 ∨ kd = 3#32 ∨ kd = 4#32)
     (hb : b ≤ 1) (h12 : y 12 = BitVec.ofNat 64 b) (h13 : y 13 = if pre then 1#64 else 0#64)
     (hI : e1.Inv opn1) (hl : kd = 1#32 → i < e1.nlocals) (hg : kd = 2#32 → i < 4096)
-    (h3 : kd = 3#32 → 2 ≤ e1.sp) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ piLo x n -∗ rtWorld -∗
-      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e1 -∗
+    (h3 : kd = 3#32 → 2 ≤ e1.sp) (h4 : kd = 4#32 → 1 ≤ e1.sp) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ lvPN kd i -∗ cpVarsF fa -∗ piLo x n -∗ rtWorld -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e1 -∗ lvCs s e1 -∗
       (∀ y', ⌜Clobbers y y' callerSaved ∧ kd ≠ 0#32 ∧ IncB e1 kd i b pre⌝ -∗ piLo x n -∗ rtWorld -∗ cpVarsF fa -∗
-        ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (incr e1 kd i b pre) -∗
+        ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (incr e1 kd i b pre) -∗ lvCs s (incr e1 kd i b pre) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&increment#64, y, g⟩) {{ Φ }} := by
   have h1 := ppW_ge n
-  iintro #HC #HΦ HV Hlo HW Hfs HE K
-  ihave ⟨Hlo, Hs⟩ := (pi_carve 204 (by omega) hsl).1 $$ Hlo
+  iintro #HC #HΦ #HPN HV Hlo HW Hfs HE Hcs K
+  ihave ⟨Hlo, Hs⟩ := (pi_carve 206 (by omega) hsl).1 $$ Hlo
   iapply increment_spec (x := y) (f := g) hy0 hy3 (by rw [hy2]; bv_omega) (by rw [hy2]; bv_omega)
-    (by rw [hy10]; exact hal) hals hk hi hi16 hk4 hb h12 h13 hI hl hg h3 $$ HC HΦ HV [Hs] HW [Hfs] HE [K Hlo]
+    (by rw [hy10]; exact hal) hals hk hi hi16 hk4 hb h12 h13 hI hl hg h3 h4 $$ HC HΦ HPN HV [Hs] HW [Hfs] HE Hcs [K Hlo]
   · rw [hy2]; iexact Hs
   · rw [hy10]; iexact Hfs
-  iintro %hk0 %hB %y' %hc Hs HW HV Hfs HE
-  iapply K $$ %y' %⟨hc, hk0, hB⟩ [Hlo Hs] HW HV [Hfs] HE
-  · iapply (pi_carve 204 (by omega) hsl).2; iframe Hlo; rw [← hy2]; iexact Hs
+  iintro %hk0 %hB %y' %hc Hs HW HV Hfs HE Hcs
+  iapply K $$ %y' %⟨hc, hk0, hB⟩ [Hlo Hs] HW HV [Hfs] HE Hcs
+  · iapply (pi_carve 206 (by omega) hsl).2; iframe Hlo; rw [← hy2]; iexact Hs
   · rw [← hy10]; iexact Hfs
 
 set_option maxRecDepth 200000 in
@@ -220,7 +220,7 @@ theorem pi_pp {y g : Nat → BitVec 64} {e1 : Em} {opn1 : List (Nat × Nat)} {ls
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ rtWorld -∗
       globalsInv -∗ cpVarsF fa -∗ pSt (x 10) src bs s e1 ls -∗ nestAt (x 10) n -∗
       (∀ y' g' e2 kd i, ⌜Clobbers y y' callerSaved ∧ FKeep g g' ∧ ExprOk e1 e2 opn1 (lvW kd) ∧
-          LvOk (y' 10) e2 kd i⌝ -∗ piLo x n -∗
+          LvOk (y' 10) e2 kd i⌝ -∗ □ lvPN kd i -∗ piLo x n -∗
         rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ pSt (x 10) src bs s e2 ls -∗ nestAt (x 10) n -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&primary_postfix#64, y, g⟩) {{ Φ }} := by
@@ -235,8 +235,8 @@ theorem pi_pp {y g : Nat → BitVec 64} {e1 : Em} {opn1 : List (Nat × Nat)} {ls
   · rw [hy10]; iexact HP
   · rw [hy10]; iexact HN
   simp only [ppK]
-  iintro %y' %g' %e2 %kd %i %hok Hs HW HG HV HP HN
-  iapply K $$ %y' %g' %e2 %kd %i %hok [Hs] HW HG HV [HP] [HN]
+  iintro %y' %g' %e2 %kd %i %hok #HPN Hs HW HG HV HP HN
+  iapply K $$ %y' %g' %e2 %kd %i %hok HPN [Hs] HW HG HV [HP] [HN]
   · iapply (piLo_pp hsl).2; rw [← hy2]; iexact Hs
   · rw [← hy10]; iexact HP
   · rw [← hy10]; iexact HN

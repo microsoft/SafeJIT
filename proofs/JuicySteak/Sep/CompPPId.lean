@@ -288,7 +288,7 @@ theorem pp_glob {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB 
   iapply pp_join hx0 hgp hsp hsl hal hals hbs hsrc hn (v := u) (kd := 2#32) (i := i)
     (ppr_cl R uA (by decide)) hF (by rw [← hu]; sl_simp; rw [gA 0 (by decide), hv0]; rfl) (by rw [← hu]; sl_simp; exact h10')
     (by rw [show lvW 2#32 = 0 by decide]; exact ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩)
-    ⟨by omega, Or.inr (Or.inr (Or.inl rfl)), fun h => absurd h (by decide), fun _ => hi⟩
+    ⟨by omega, Or.inr (Or.inr (Or.inl rfl)), fun h => absurd h (by decide), fun _ => hi⟩ (by decide)
     $$ HC HΦ Hb HPI [Hlo Hs HFr HW HG HV HN K] HP
   simp only [ppBd]; iframe
   iapply (pp_carve 178 (by omega) hsl).2; iframe Hlo
@@ -327,7 +327,7 @@ theorem pp_lf {v g : Nat → BitVec 64} {off ln j : Nat} (hc : LRI x f v g src s
       (ppr_cl R wA (by decide)) hF (by rw [← hw]; sl_simp; try (rw [R.r0 hx0]; rfl))
       (by rw [← hw]; sl_simp; rw [ei_sx (by omega)])
       (by rw [show lvW 1#32 = 0 by decide]; exact ⟨Em.Ext.refl e, hinv, rfl, rfl, Em.PS.refl _⟩)
-      ⟨by omega, Or.inr (Or.inl rfl), fun _ => hsl', fun h => absurd h (by decide)⟩
+      ⟨by omega, Or.inr (Or.inl rfl), fun _ => hsl', fun h => absurd h (by decide)⟩ (by decide)
       $$ HC HΦ Hb HPI HB HP
   sl_regs w hw
   have wA : Clobbers v w [15, 18, 21] := by rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v [15, 18, 21])

@@ -112,7 +112,7 @@ theorem icBytes_eq (n : Nat) : icBytes n = bytesOf 8 0 ++ bytesOf 8 0 ++ bytesOf
   simp only [icBytes, List.append_assoc, List.replicate_append_replicate]
 
 omit HG in
-theorem ic_close {a : Addr} (n : Nat) :
+theorem icTab_close {a : Addr} (n : Nat) :
     ptsN a (.own 1) rwPerm 8 0 ∗ ptsN (a + 8) (.own 1) rwPerm 8 0 ∗
       ptsN (a + 16) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) ∗ ptsN (a + 20) (.own 1) rwPerm 4 0 ⊢
     bytesQ a (.own 1) rwPerm (icBytes n) := by
@@ -141,7 +141,7 @@ theorem icsBytes_snoc (ns : List Nat) (n : Nat) : icsBytes (ns ++ [n]) = icsByte
   simp [icsBytes]
 
 /-- The continuation of `emit_prop(c, op, nm)` on the emitter `e`. -/
-abbrev epK (x f : Nat → BitVec 64) (fa s : Addr) (e : Em) (op : Nat) (Φ : Byte → IP) : IP :=
+abbrev epropK (x f : Nat → BitVec 64) (fa s : Addr) (e : Em) (op : Nat) (Φ : Byte → IP) : IP :=
   iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ ⌜e.sp - cPops op + cPushes op ≤ 30000⌝ -∗
     slots (x 2 - 1584) 198 -∗ rtWorld -∗ cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗
     icTab s (e.nics + 1) -∗
@@ -164,7 +164,7 @@ theorem ep_store {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa 
       ptsN (s + 24696#64) (.own 1) rwPerm 8 p -∗ ptsN (s + 24704#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ns.length) -∗
       ptsN (s + 24708#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf p (24 * cap) (icsBytes ns) -∗
       □ ([∗list] n ∈ ns, propName n) -∗ □ propName nm -∗
-      epK x f fa s e op Φ -∗
+      epropK x f fa s e op Φ -∗
       WP (AExpr.run ⟨&emit_prop+0x50#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5, S6, S7⟩ HW Hfs HE H0 H8 H12 Bg #Hns #Hnm K
   ihave #HR := cCtx_rt $$ HC
@@ -193,7 +193,7 @@ theorem ep_store {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa 
   sl_step Hc
   sl_step Hc with H8
   all_goals try (rw [h18]; try bv_omega)
-  ihave Hic := ic_close (a := p + BitVec.ofNat 64 (24 * ns.length)) nm $$ [C0 C1 C2 C3]
+  ihave Hic := icTab_close (a := p + BitVec.ofNat 64 (24 * ns.length)) nm $$ [C0 C1 C2 C3]
   · isplitl [C0]
     · iapply ptsN_cong rfl ?_ $$ C0; sl_simp
     isplitl [C1]
@@ -360,7 +360,7 @@ theorem ep_realloc {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
       ptsN (s + 24708#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ns.length) -∗
       gbuf p (24 * ns.length) (icsBytes ns) -∗
       □ ([∗list] n ∈ ns, propName n) -∗ □ propName nm -∗
-      epK x f fa s e op Φ -∗
+      epropK x f fa s e op Φ -∗
       WP (AExpr.run ⟨&emit_prop+0xd4#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5, S6, S7⟩ HW Hfs HE H0 H8 H12 Bg #Hns #Hnm K
   ihave #HR := cCtx_rt $$ HC
@@ -434,7 +434,7 @@ theorem ep_grow {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
       ptsN (s + 24708#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ns.length) -∗
       gbuf p (24 * ns.length) (icsBytes ns) -∗
       □ ([∗list] n ∈ ns, propName n) -∗ □ propName nm -∗
-      epK x f fa s e op Φ -∗
+      epropK x f fa s e op Φ -∗
       WP (AExpr.run ⟨&emit_prop+0xc4#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5, S6, S7⟩ HW Hfs HE H0 H8 H12 Bg #Hns #Hnm K
   ihave #HR := cCtx_rt $$ HC
@@ -498,7 +498,7 @@ theorem emit_prop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     (h11 : x 11 = BitVec.ofNat 64 op) (h12 : x 12 = BitVec.ofNat 64 nm) (hop : op < 256)
     (hpo : cPops op ≤ e.sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ propName nm -∗ cpVarsF fa -∗ slots (x 2 - 1584) 198 -∗ rtWorld -∗
-      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ icTab s e.nics -∗ epK x f fa s e op Φ -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ icTab s e.nics -∗ epropK x f fa s e op Φ -∗
       WP (AExpr.run ⟨&emit_prop#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hnm HV Hs HW Hfs HE Hic K
   ihave #HR := cCtx_rt $$ HC

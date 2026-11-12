@@ -48,14 +48,50 @@ open Em
 def incPre (e : Em) (kd : BitVec 32) (i b : Nat) : Em :=
   lvStore ((((lvLoad e kd i).emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i
 
-/-- The code `increment(c, lv, b, pre)` emits for an lvalue of kind `kd` (`1`, `2` or `3`) and
+/-- The code `increment(c, lv, b, pre)` emits for an lvalue of kind `kd` (`1` to `4`) and
 index `i`. -/
 noncomputable def incr (e : Em) (kd : BitVec 32) (i b : Nat) (pre : Bool) : Em :=
   if kd = 3#32 then
     if pre then lvStore ((lvLoad (e.emitOpEffect 3 2 4) kd i).emitOpEffect (32 - b) 1 1) kd i
     else (lvStore ((lvLoad (e.emitOpEffect 3 2 4) kd i).emitOpEffect (32 - b) 1 1) kd i).emitOpEffect (31 + b) 1 1
+  else if kd = 4#32 then
+    if pre then lvStore ((lvLoad (e.emitOpEffect 2 1 2) kd i).emitOpEffect (32 - b) 1 1) kd i
+    else (lvStore ((lvLoad (e.emitOpEffect 2 1 2) kd i).emitOpEffect (32 - b) 1 1) kd i).emitOpEffect (31 + b) 1 1
   else if pre then lvStore ((lvLoad e kd i).emitOpEffect (32 - b) 1 1) kd i
   else (incPre e kd i b).emitPop
+
+omit G HG in
+theorem ee_ins (e : Em) (op po pu : Nat) : e.emitOpEffect op po pu = e.emitIns op po pu [] := rfl
+
+omit G HG in
+open Classical in
+theorem emitPop_nc (e : Em) : e.emitPop.nconsts = e.nconsts := by
+  unfold emitPop; split
+  · rfl
+  split
+  · rfl
+  exact emitIns_nc _ _ _ _ _
+
+omit G HG in
+theorem incr_nc (e : Em) (kd : BitVec 32) (i b : Nat) (pre : Bool) :
+    (incr e kd i b pre).nconsts = e.nconsts := by
+  unfold incr incPre; repeat' split
+  all_goals simp only [emitPop_nc, lvStore_nc, ee_ins, emitIns_nc, lvLoad_nc]
+
+omit G HG in
+open Classical in
+theorem emitPop_ni (e : Em) : e.emitPop.nics = e.nics := by
+  unfold emitPop; split
+  · rfl
+  split
+  · rfl
+  exact emitIns_ni _ _ _ _ _
+
+omit G HG in
+theorem incr_ni {e : Em} {kd : BitVec 32} {i b : Nat} {pre : Bool} (k4 : kd ≠ 4#32) :
+    (incr e kd i b pre).nics = e.nics := by
+  unfold incr incPre; repeat' split
+  all_goals simp_all only [emitPop_ni, lvStore_ni, ee_ins, emitIns_ni, lvLoad_ni, ne_eq, not_false_eq_true]
 
 omit G HG in
 theorem eff_u16 (i : Nat) :
@@ -246,11 +282,33 @@ theorem slots_join {a b : Addr} (k j n : Nat) (hb : b = a + BitVec.ofNat 64 (8 *
   iapply (slots_split k j hb).2
   iframe
 
-/-- The continuation of `increment`. -/
-abbrev incK (x f : Nat → BitVec 64) (fa s : Addr) (e : Em) (Φ : Byte → IP) : IP :=
+/-- The continuation of `increment` on an lvalue that is not a property. -/
+abbrev incK0 (x f : Nat → BitVec 64) (fa s : Addr) (e : Em) (Φ : Byte → IP) : IP :=
   iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 1632) 204 -∗ rtWorld -∗ cpVarsF fa -∗
     ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
+
+/-- The continuation of `increment`. -/
+abbrev incK (x f : Nat → BitVec 64) (fa s : Addr) (e : Em) (Φ : Byte → IP) : IP :=
+  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 1648) 206 -∗ rtWorld -∗ cpVarsF fa -∗
+    ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ lvCs s e -∗
+    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
+
+theorem incK_incK0 {x f : Nat → BitVec 64} {fa s : Addr} {e e0 : Em} {Φ : Byte → IP}
+    (hsl : 1648 ≤ (x 2).toNat) (h1 : e.nconsts = e0.nconsts) (h2 : e.nics = e0.nics) :
+    ⊢ slots (x 2 - 1648) 2 -∗ lvCs s e0 -∗ incK x f fa s e Φ -∗ incK0 x f fa s e Φ := by
+  iintro H2 Hc K %x' %hc Hs HW HV Hfs HE
+  ihave Hc := lvCs_mono h1 h2 $$ Hc
+  iapply K $$ %x' %hc [H2 Hs] HW HV Hfs HE Hc
+  iapply (slots_split (a := x 2 - 1648) (b := x 2 - 1632) 2 204 (by bv_omega)).2
+  iframe
+
+theorem incK_incK0P {x f : Nat → BitVec 64} {fa s : Addr} {e e0 : Em} {Φ : Byte → IP} {P : Prop}
+    (hsl : 1648 ≤ (x 2).toNat) (h1 : e.nconsts = e0.nconsts) (h2 : e.nics = e0.nics) :
+    ⊢ slots (x 2 - 1648) 2 -∗ lvCs s e0 -∗ (⌜P⌝ -∗ incK x f fa s e Φ) -∗ ⌜P⌝ -∗ incK0 x f fa s e Φ := by
+  iintro H2 Hc K %hP
+  iapply incK_incK0 hsl h1 h2 $$ H2 Hc
+  iapply K $$ %hP
 
 /-- The frame of `increment`: `lv` at `8`, `s3`-`s0`, `ra` at `24`-`56`. -/
 abbrev incFr (x : Nat → BitVec 64) (w0 w2 : BitVec (8 * 8)) : IP :=
@@ -264,7 +322,7 @@ abbrev incFr (x : Nat → BitVec 64) (w0 w2 : BitVec (8 * 8)) : IP :=
 /-- The bounds `increment` checks on the way that its final state may not imply: the code of a
 postfix `x++`/`x--` before the peephole of its `emit_pop`. -/
 def IncB (e : Em) (kd : BitVec 32) (i b : Nat) (pre : Bool) : Prop :=
-  pre = false → kd ≠ 3#32 → (incPre e kd i b).len ≤ 65535 ∧ (incPre e kd i b).maxSp ≤ 30000
+  pre = false → kd ≠ 3#32 → kd ≠ 4#32 → (incPre e kd i b).len ≤ 65535 ∧ (incPre e kd i b).maxSp ≤ 30000
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
@@ -274,10 +332,10 @@ theorem inc_C {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1632 ≤ (x 2).toNat)
     (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0)
     (hk : (x 11).extractLsb' 0 32 = kd) (hi : (x 11).extractLsb' 32 32 = BitVec.ofNat 32 i)
-    (hi16 : i < 2 ^ 16) (hb : b ≤ 1) (R : IncR x b v) (h1 : 1 ≤ e.sp) (k3 : kd ≠ 3#32) :
+    (hi16 : i < 2 ^ 16) (hb : b ≤ 1) (R : IncR x b v) (h1 : 1 ≤ e.sp) (k3 : kd ≠ 3#32) (k4 : kd ≠ 4#32) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1632) 196 -∗ incFr x w0 w2 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
-      incK x f fa s (lvStore (e.emitOpEffect (32 - b) 1 1) kd i) Φ -∗
+      incK0 x f fa s (lvStore (e.emitOpEffect (32 - b) 1 1) kd i) Φ -∗
       WP (AExpr.run ⟨&increment+0x50#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5, S6, S7⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
@@ -322,10 +380,10 @@ theorem inc_C {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   ihave HF := incFr_slots x $$ S0 S1 S2 S3 S4 S5 S6 S7
   ihave ⟨H8, Hs⟩ := (slots_split (a := x 2 - 1632) (b := x 2 - 1568) 8 188 (by bv_omega)).1 $$ Hs
   ihave Hs := slots_join (a := x 2 - 1568) (b := x 2 - 64) 188 8 196 (by bv_omega) rfl $$ Hs HF
-  iapply store_lv_spec (x := w) (by rw [cw 0 (by decide)]; exact hx0) (by rw [cw 3 (by decide)]; exact hgp)
+  iapply store_lv_spec0 (x := w) (by rw [cw 0 (by decide)]; exact hx0) (by rw [cw 3 (by decide)]; exact hgp)
     (by rw [cw 2 (by decide)]; exact hsp) (by rw [cw 2 (by decide)]; omega) (by rw [hw10]; exact hc) hal
     (by rw [← hw]; sl_simp; exact hk) (by rw [← hw]; sl_simp; exact hi) hi16
-    (by simp only [Em.emitOpEffect]; omega) (fun h => absurd h k3) $$ HC HΦ HV [Hs] HW [Hfs] HE
+    (by simp only [Em.emitOpEffect]; omega) (fun h => absurd h k3) k4 $$ HC HΦ HV [Hs] HW [Hfs] HE
   · rw [cw 2 (by decide)]; iexact Hs
   · rw [hw10]; iexact Hfs
   iintro %x' %hcx Hs HW HV Hfs HE
@@ -342,7 +400,7 @@ theorem inc_D {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1632 ≤ (x 2).toNat)
     (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0)
     (hk : (x 11).extractLsb' 0 32 = kd) (hi : (x 11).extractLsb' 32 32 = BitVec.ofNat 32 i)
-    (hi16 : i < 2 ^ 16) (hb : b ≤ 1) (R : IncR x b v) (h1 : 1 ≤ e.sp) (k3 : kd ≠ 3#32)
+    (hi16 : i < 2 ^ 16) (hb : b ≤ 1) (R : IncR x b v) (h1 : 1 ≤ e.sp) (k3 : kd ≠ 3#32) (k4 : kd ≠ 4#32)
     (hP : (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).len ≤ 65535 →
       (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).maxSp ≤ 30000 →
       (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).Inv opn ∧
@@ -351,7 +409,7 @@ theorem inc_D {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       (⌜(lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).len ≤ 65535 ∧
         (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).maxSp ≤ 30000⌝ -∗
-        incK x f fa s (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).emitPop Φ) -∗
+        incK0 x f fa s (lvStore (((e.emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect (32 - b) 1 1) kd i).emitPop Φ) -∗
       WP (AExpr.run ⟨&increment+0x80#64, v, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs ⟨S0, S1, S2, S3, S4, S5, S6, S7⟩ HW Hfs HE K
   ihave #HR := cCtx_rt $$ HC
@@ -421,9 +479,9 @@ theorem inc_D {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   sl_regs v4 hv4
   have Rv4 : IncR x b v4 := by rw [← hv4]; inc_tac
   have v410 : v4 10 = x 10 := by rw [← hv4]; sl_simp; exact R3.2.2.1
-  iapply store_lv_spec (x := v4) (Rv4.r0 hx0) (Rv4.r3 hgp) (by rw [Rv4.2.1]; bv_omega) (by rw [Rv4.2.1]; bv_omega)
+  iapply store_lv_spec0 (x := v4) (Rv4.r0 hx0) (Rv4.r3 hgp) (by rw [Rv4.2.1]; bv_omega) (by rw [Rv4.2.1]; bv_omega)
     (by rw [v410]; exact hc) hal (by rw [← hv4]; sl_simp; exact hk) (by rw [← hv4]; sl_simp; exact hi) hi16
-    (by simp only [Em.emitOpEffect]; omega) (fun h => absurd h k3) $$ HC HΦ HV [Hs] HW [Hfs] HE
+    (by simp only [Em.emitOpEffect]; omega) (fun h => absurd h k3) k4 $$ HC HΦ HV [Hs] HW [Hfs] HE
   · rw [Rv4.2.1, show x 2 - 64 - 1568 = x 2 - 1632 by bv_omega]; iexact Hs
   · rw [v410]; iexact Hfs
   iintro %x4 %hc4 Hs HW HV Hfs HE
@@ -480,7 +538,7 @@ theorem inc_B {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     (hv10 : v 10 = x 10) (h2 : 2 ≤ e.sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1632) 196 -∗ incFr x w0 w2 -∗ rtWorld -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
-      incK x f fa s (if pre then lvStore ((lvLoad (e.emitOpEffect 3 2 4) 3#32 i).emitOpEffect (32 - b) 1 1) 3#32 i
+      incK0 x f fa s (if pre then lvStore ((lvLoad (e.emitOpEffect 3 2 4) 3#32 i).emitOpEffect (32 - b) 1 1) 3#32 i
         else (lvStore ((lvLoad (e.emitOpEffect 3 2 4) 3#32 i).emitOpEffect (32 - b) 1 1) 3#32 i).emitOpEffect
           (31 + b) 1 1) Φ -∗
       WP (AExpr.run ⟨&increment+0xe0#64, v, f⟩) {{ Φ }} := by
@@ -515,9 +573,9 @@ theorem inc_B {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   sl_regs v2 hv2
   have Rv2 : IncR x b v2 := by rw [← hv2]; inc_tac
   have v210 : v2 10 = x 10 := by rw [← hv2]; sl_simp; exact R1.2.2.1
-  iapply load_lv_spec (x := v2) (kd := 3#32) (Rv2.r0 hx0) (Rv2.r3 hgp) (by rw [Rv2.2.1]; bv_omega) (by rw [Rv2.2.1]; bv_omega)
+  iapply load_lv_spec0 (x := v2) (kd := 3#32) (Rv2.r0 hx0) (Rv2.r3 hgp) (by rw [Rv2.2.1]; bv_omega) (by rw [Rv2.2.1]; bv_omega)
     (by rw [v210]; exact hc) hal (by rw [← hv2]; sl_simp <;> exact hk) (by rw [← hv2]; sl_simp; exact hi) hi16
-    (fun _ => by simp only [Em.emitOpEffect]; omega) $$ HC HΦ HV [Hs] HW [Hfs] HE
+    (fun _ => by simp only [Em.emitOpEffect]; omega) (by decide) $$ HC HΦ HV [Hs] HW [Hfs] HE
   · rw [Rv2.2.1, show x 2 - 64 - 1568 = x 2 - 1632 by bv_omega]; iexact Hs
   · rw [v210]; iexact Hfs
   iintro %x2 %hc2 Hs HW HV Hfs HE
@@ -548,10 +606,10 @@ theorem inc_B {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   sl_regs v4 hv4
   have Rv4 : IncR x b v4 := by rw [← hv4]; inc_tac
   have v410 : v4 10 = x 10 := by rw [← hv4]; sl_simp; exact R3.2.2.1
-  iapply store_lv_spec (x := v4) (kd := 3#32) (Rv4.r0 hx0) (Rv4.r3 hgp) (by rw [Rv4.2.1]; bv_omega) (by rw [Rv4.2.1]; bv_omega)
+  iapply store_lv_spec0 (x := v4) (kd := 3#32) (Rv4.r0 hx0) (Rv4.r3 hgp) (by rw [Rv4.2.1]; bv_omega) (by rw [Rv4.2.1]; bv_omega)
     (by rw [v410]; exact hc) hal (by rw [← hv4]; sl_simp <;> exact hk) (by rw [← hv4]; sl_simp; exact hi) hi16
     (by rw [L3]; simp only [Em.emitOpEffect]; omega) (fun _ => by rw [L3]; simp only [Em.emitOpEffect]; omega)
-    $$ HC HΦ HV [Hs] HW [Hfs] HE
+    (by decide) $$ HC HΦ HV [Hs] HW [Hfs] HE
   · rw [Rv4.2.1, show x 2 - 64 - 1568 = x 2 - 1632 by bv_omega]; iexact Hs
   · rw [v410]; iexact Hfs
   iintro %x4 %hc4 Hs HW HV Hfs HE
@@ -622,6 +680,184 @@ theorem inc_B {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
   iapply slots_join (a := x 2 - 1632) (b := x 2 - 1520) 14 190 204 (by bv_omega) rfl $$ H14 Hs
 
 
+omit G HG in
+theorem lvLoad4_sp (e : Em) (i : Nat) (h : 1 ≤ e.sp) : (lvLoad e 4#32 i).sp = e.sp := by
+  unfold lvLoad; repeat' split
+  all_goals simp_all [Em.emitOpEffect, emitIns_sp]
+  all_goals omega
+
+omit G HG in
+theorem eOE_sp (e : Em) (op po pu : Nat) : (e.emitOpEffect op po pu).sp = e.sp - po + pu := by
+  simp [Em.emitOpEffect]
+
+theorem lvPN_4 {i : Nat} : lvPN 4#32 i ⊢ propName i := by
+  unfold lvPN; iintro (%h | H)
+  · exact absurd rfl h
+  · iexact H
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 64000000 in
+/-- `increment` from `400019fc`: `++`/`--` on a property. -/
+theorem inc_P {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
+    {fn : List Byte} {s : Addr} {e : Em} {i b : Nat} {pre : Bool}
+    {w0 w2 : BitVec (8 * 8)}
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1648 ≤ (x 2).toNat)
+    (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0)
+    (hk : (x 11).extractLsb' 0 32 = 4#32) (hi : (x 11).extractLsb' 32 32 = BitVec.ofNat 32 i)
+    (hi16 : i < 2 ^ 16) (hb : b ≤ 1) (h13 : x 13 = if pre then 1#64 else 0#64) (R : IncR x b v)
+    (hv10 : v 10 = x 10) (h1 : 1 ≤ e.sp) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ propName i -∗ cpVarsF fa -∗ slots (x 2 - 1648) 198 -∗ incFr x w0 w2 -∗
+      rtWorld -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ lvCs s e -∗
+      incK x f fa s (if pre then lvStore ((lvLoad (e.emitOpEffect 2 1 2) 4#32 i).emitOpEffect (32 - b) 1 1) 4#32 i
+        else (lvStore ((lvLoad (e.emitOpEffect 2 1 2) 4#32 i).emitOpEffect (32 - b) 1 1) 4#32 i).emitOpEffect
+          (31 + b) 1 1) Φ -∗
+      WP (AExpr.run ⟨&increment+0x13c#64, v, f⟩) {{ Φ }} := by
+  iintro #HC #HΦ #Hnm HV Hs ⟨S0, S1, S2, S3, S4, S5, S6, S7⟩ HW Hfs HE Hcs K
+  ihave #HR := cCtx_rt $$ HC
+  ihave #Hc := rtCtx_code $$ HR
+  have L4 : (lvLoad (e.emitOpEffect 2 1 2) 4#32 i).sp = e.sp + 1 := by
+    rw [lvLoad4_sp _ _ (by rw [eOE_sp]; omega), eOE_sp]; omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs u hu
+  have Ru : IncR x b u := by rw [← hu]; inc_tac
+  have u10 : u 10 = x 10 := by rw [← hu]; sl_simp; exact hv10
+  ihave ⟨H8, Hs⟩ := (slots_split (a := x 2 - 1648) (b := x 2 - 1584) 8 190 (by bv_omega)).1 $$ Hs
+  iapply emit_op_effect_spec (x := u) (op := 2) (pops := 1) (pushes := 2) (Ru.r0 hx0) (Ru.r3 hgp)
+    (by rw [Ru.2.1]; bv_omega) (by rw [Ru.2.1]; bv_omega) (by rw [u10]; exact hc) hal
+    (by rw [← hu]; sl_simp <;> (try rw [R.r0 hx0]) <;> rfl) (by rw [← hu]; sl_simp <;> (try rw [R.r0 hx0]) <;> rfl)
+    (by rw [← hu]; sl_simp <;> (try rw [R.r0 hx0]) <;> rfl)
+    (by decide) h1 (by omega) $$ HC HΦ HV [Hs] HW [Hfs] HE
+  · rw [Ru.2.1, show x 2 - 64 - 1520 = x 2 - 1584 by bv_omega]; iexact Hs
+  · rw [u10]; iexact Hfs
+  iintro %hp1 %x1 %hc1 Hs HW HV Hfs HE
+  have R1 := incR_clob Ru hc1
+  rw [show u 1 &&& 18446744073709551614#64 = &increment+0x14c#64 by rw [← hu]; sl_simp,
+    show u 2 - 1520 = x 2 - 1584 by rw [Ru.2.1]; bv_omega, u10]
+  ihave Hs := slots_join (a := x 2 - 1648) (b := x 2 - 1584) 8 190 198 (by bv_omega) rfl $$ H8 Hs
+  ihave Hcs := lvCs_mono (e := e) (e' := e.emitOpEffect 2 1 2) (by simp [Em.emitOpEffect])
+    (by simp [Em.emitOpEffect]) $$ Hcs
+  sl_step Hc with S1
+  all_goals try (rw [R1.2.1]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs v2 hv2
+  have Rv2 : IncR x b v2 := by rw [← hv2]; inc_tac
+  have v210 : v2 10 = x 10 := by rw [← hv2]; sl_simp; exact R1.2.2.1
+  iapply load_lv_prop (x := v2) (Rv2.r0 hx0) (Rv2.r3 hgp) (by rw [Rv2.2.1]; bv_omega) (by rw [Rv2.2.1]; bv_omega)
+    (by rw [v210]; exact hc) hal (by rw [← hv2]; sl_simp <;> exact hk) (by rw [← hv2]; sl_simp; exact hi) hi16
+    (by simp only [Em.emitOpEffect]; omega) $$ HC HΦ Hnm HV [Hs] HW [Hfs] HE Hcs
+  · rw [Rv2.2.1, show x 2 - 64 - 1584 = x 2 - 1648 by bv_omega]; iexact Hs
+  · rw [v210]; iexact Hfs
+  iintro %x2 %hc2 Hs HW HV Hfs HE Hcs
+  have R2 := incR_clob Rv2 hc2
+  rw [show v2 1 &&& 18446744073709551614#64 = &increment+0x158#64 by rw [← hv2]; sl_simp,
+    show v2 2 - 1584 = x 2 - 1648 by rw [Rv2.2.1]; bv_omega, v210]
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_regs z hz
+  have Rz : IncR x b z := by rw [← hz]; inc_tac
+  have z10 : z 10 = x 10 := by rw [← hz]; sl_simp; exact R2.2.2.1
+  ihave ⟨H8, Hs⟩ := (slots_split (a := x 2 - 1648) (b := x 2 - 1584) 8 190 (by bv_omega)).1 $$ Hs
+  iapply emit_op_spec (x := z) (op := 32 - b) (Rz.r0 hx0) (Rz.r3 hgp) (by rw [Rz.2.1]; bv_omega)
+    (by rw [Rz.2.1]; bv_omega) (by rw [z10]; exact hc) hal (by rw [← hz]; sl_simp; exact R2.2.2.2.2.1)
+    (by omega) (by rw [(cp_inc hb).1, L4]; omega) $$ HC HΦ HV [Hs] HW [Hfs] HE
+  · rw [Rz.2.1, show x 2 - 64 - 1520 = x 2 - 1584 by bv_omega]; iexact Hs
+  · rw [z10]; iexact Hfs
+  iintro %hp3 %x3 %hc3 Hs HW HV Hfs HE
+  have R3 := incR_clob Rz hc3
+  rw [show z 1 &&& 18446744073709551614#64 = &increment+0x108#64 by rw [← hz]; sl_simp,
+    show z 2 - 1520 = x 2 - 1584 by rw [Rz.2.1]; bv_omega, z10, (cp_inc hb).1, (cp_inc hb).2.1]
+  ihave Hs := slots_join (a := x 2 - 1648) (b := x 2 - 1584) 8 190 198 (by bv_omega) rfl $$ H8 Hs
+  ihave Hcs := lvCs_mono (e := lvLoad (e.emitOpEffect 2 1 2) 4#32 i)
+    (e' := (lvLoad (e.emitOpEffect 2 1 2) 4#32 i).emitOpEffect (32 - b) 1 1) (by simp [Em.emitOpEffect])
+    (by simp [Em.emitOpEffect]) $$ Hcs
+  sl_step Hc with S1
+  all_goals try (rw [R3.2.1]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs v4 hv4
+  have Rv4 : IncR x b v4 := by rw [← hv4]; inc_tac
+  have v410 : v4 10 = x 10 := by rw [← hv4]; sl_simp; exact R3.2.2.1
+  iapply store_lv_prop (x := v4) (Rv4.r0 hx0) (Rv4.r3 hgp) (by rw [Rv4.2.1]; bv_omega) (by rw [Rv4.2.1]; bv_omega)
+    (by rw [v410]; exact hc) hal (by rw [← hv4]; sl_simp <;> exact hk) (by rw [← hv4]; sl_simp; exact hi) hi16
+    (by rw [eOE_sp, L4]; omega)
+    $$ HC HΦ Hnm HV [Hs] HW [Hfs] HE Hcs
+  · rw [Rv4.2.1, show x 2 - 64 - 1584 = x 2 - 1648 by bv_omega]; iexact Hs
+  · rw [v410]; iexact Hfs
+  iintro %x4 %hc4 Hs HW HV Hfs HE Hcs
+  have R4 := incR_clob Rv4 hc4
+  rw [show v4 1 &&& 18446744073709551614#64 = &increment+0x114#64 by rw [← hv4]; sl_simp,
+    show v4 2 - 1584 = x 2 - 1648 by rw [Rv4.2.1]; bv_omega, v410]
+  sl_step Hc
+  sl_cases hpre
+  · have hp : pre = true := by
+      rw [R4.2.2.2.1, R4.r0 hx0, h13] at hpre; cases pre <;> simp_all
+    subst hp
+    rw [if_pos rfl]
+    sl_step Hc with S7
+    all_goals try (rw [R4.2.1]; bv_omega)
+    sl_step Hc with S6
+    all_goals try (rw [R4.2.1]; bv_omega)
+    sl_step Hc with S5
+    all_goals try (rw [R4.2.1]; bv_omega)
+    sl_step Hc with S4
+    all_goals try (rw [R4.2.1]; bv_omega)
+    sl_step Hc with S3
+    all_goals try (rw [R4.2.1]; bv_omega)
+    sl_step Hc
+    sl_step Hc
+    sl_regs w hw
+    have cw : Clobbers x w callerSaved := incP_fin (by rw [← hw]; (repeat (refine incP_upd ?_ (by decide))); exact R4.1)
+      (by rw [← hw]; sl_simp) (by rw [← hw]; sl_simp; rw [R4.2.1]; bv_omega) (by rw [← hw]; sl_simp)
+      (by rw [← hw]; sl_simp) (by rw [← hw]; sl_simp) (by rw [← hw]; sl_simp)
+    ihave HF := incFr_slots x $$ S0 S1 S2 S3 S4 S5 S6 S7
+    iapply K $$ %w %cw [Hs HF] HW HV Hfs HE Hcs
+    iapply slots_join (a := x 2 - 1648) (b := x 2 - 64) 198 8 206 (by bv_omega) rfl $$ Hs HF
+  have hp : pre = false := by
+    rw [R4.2.2.2.1, R4.r0 hx0, h13] at hpre; cases pre <;> simp_all
+  subst hp
+  rw [if_neg Bool.false_ne_true]
+  sl_step Hc
+  sl_step Hc with S6
+  all_goals try (rw [R4.2.1]; bv_omega)
+  sl_step Hc with S7
+  all_goals try (rw [R4.2.1]; bv_omega)
+  sl_step Hc with S5
+  all_goals try (rw [R4.2.1]; bv_omega)
+  sl_step Hc with S4
+  all_goals try (rw [R4.2.1]; bv_omega)
+  sl_step Hc
+  sl_step Hc with S3
+  all_goals try (rw [R4.2.1]; bv_omega)
+  sl_step Hc
+  sl_step Hc
+  sl_regs w hw
+  have cw : Clobbers x w callerSaved := incP_fin (by rw [← hw]; (repeat (refine incP_upd ?_ (by decide))); exact R4.1)
+    (by rw [← hw]; sl_simp) (by rw [← hw]; sl_simp; rw [R4.2.1]; bv_omega) (by rw [← hw]; sl_simp)
+    (by rw [← hw]; sl_simp) (by rw [← hw]; sl_simp) (by rw [← hw]; sl_simp)
+  have hw10 : w 10 = x 10 := by rw [← hw]; sl_simp; exact R4.2.2.1
+  ihave HF := incFr_slots x $$ S0 S1 S2 S3 S4 S5 S6 S7
+  ihave ⟨H16, Hs⟩ := (slots_split (a := x 2 - 1648) (b := x 2 - 1520) 16 182 (by bv_omega)).1 $$ Hs
+  ihave Hs := slots_join (a := x 2 - 1520) (b := x 2 - 64) 182 8 190 (by bv_omega) rfl $$ Hs HF
+  have S4e : ∀ e : Em, (lvStore e 4#32 i).sp = e.sp - 2 + 1 := fun e => by simp [lvStore, emitIns_sp]
+  iapply emit_op_spec (x := w) (op := 31 + b) (by rw [cw 0 (by decide)]; exact hx0) (by rw [cw 3 (by decide)]; exact hgp)
+    (by rw [cw 2 (by decide)]; exact hsp) (by rw [cw 2 (by decide)]; omega) (by rw [hw10]; exact hc) hal
+    (by rw [← hw]; sl_simp; rw [R4.2.2.2.2.2]; exact inc_tail hb) (by omega)
+    (by rw [(cp_inc hb).2.2.1, S4e, eOE_sp, L4]; omega) $$ HC HΦ HV [Hs] HW [Hfs] HE
+  · rw [cw 2 (by decide)]; iexact Hs
+  · rw [hw10]; iexact Hfs
+  iintro %hp5 %x' %hcx Hs HW HV Hfs HE
+  rw [show w 1 = x 1 by rw [← hw]; sl_simp, cw 2 (by decide), hw10, (cp_inc hb).2.2.1, (cp_inc hb).2.2.2]
+  ihave Hcs := lvCs_mono (e' := (lvStore ((lvLoad (e.emitOpEffect 2 1 2) 4#32 i).emitOpEffect (32 - b) 1 1) 4#32 i).emitOpEffect
+    (31 + b) 1 1) (by simp [Em.emitOpEffect]) (by simp [Em.emitOpEffect]) $$ Hcs
+  iapply K $$ %x' %(cw.trans hcx) [H16 Hs] HW HV Hfs HE Hcs
+  iapply slots_join (a := x 2 - 1648) (b := x 2 - 1520) 16 190 206 (by bv_omega) rfl $$ H16 Hs
+
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
 /-- `increment(c, lv, inc, prefix)` (`400015bc`), with `lv` of kind `kd` and index `i` in `a1`,
@@ -629,20 +865,22 @@ set_option maxHeartbeats 64000000 in
 theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
     {fn : List Byte} {s : Addr} {e : Em} {opn : List (Nat × Nat)} {kd : BitVec 32} {i b : Nat}
     {pre : Bool}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1632 ≤ (x 2).toNat)
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1648 ≤ (x 2).toNat)
     (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0)
     (hk : (x 11).extractLsb' 0 32 = kd) (hi : (x 11).extractLsb' 32 32 = BitVec.ofNat 32 i)
-    (hi16 : i < 2 ^ 16) (hk4 : kd = 0#32 ∨ kd = 1#32 ∨ kd = 2#32 ∨ kd = 3#32)
+    (hi16 : i < 2 ^ 16) (hk4 : kd = 0#32 ∨ kd = 1#32 ∨ kd = 2#32 ∨ kd = 3#32 ∨ kd = 4#32)
     (hb : b ≤ 1) (h12 : x 12 = BitVec.ofNat 64 b) (h13 : x 13 = if pre then 1#64 else 0#64)
     (hI : e.Inv opn) (hl : kd = 1#32 → i < e.nlocals) (hg : kd = 2#32 → i < 4096)
-    (h3 : kd = 3#32 → 2 ≤ e.sp) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - 1632) 204 -∗ rtWorld -∗
-      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
+    (h3 : kd = 3#32 → 2 ≤ e.sp) (h4 : kd = 4#32 → 1 ≤ e.sp) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ lvPN kd i -∗ cpVarsF fa -∗ slots (x 2 - 1648) 206 -∗ rtWorld -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ lvCs s e -∗
       (⌜kd ≠ 0#32⌝ -∗ ⌜IncB e kd i b pre⌝ -∗ incK x f fa s (incr e kd i b pre) Φ) -∗
       WP (AExpr.run ⟨&increment#64, x, f⟩) {{ Φ }} := by
-  iintro #HC #HΦ HV Hs HW Hfs HE K
+  iintro #HC #HΦ #HPN HV Hs HW Hfs HE Hcs K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
+  ihave ⟨H2, Hs⟩ := (slots_split (a := x 2 - 1648) (b := x 2 - 1632) 2 204 (by bv_omega)).1 $$ Hs
+  have hsl' : 1632 ≤ (x 2).toNat := by omega
   ihave ⟨Hs, H8⟩ := (slots_split (a := x 2 - 1632) (b := x 2 - 64) 196 8 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, H8⟩ := slots_succ.1 $$ H8
   ihave ⟨⟨%w1, S1⟩, H8⟩ := slots_succ.1 $$ H8
@@ -702,17 +940,39 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     have h2 := h3 k3
     subst k3
     ihave K := K $$ %(fun _ h => absurd rfl h)
+    ihave K := incK_incK0 hsl (incr_nc ..) (incr_ni (by decide)) $$ H2 Hcs K
     rw [show incr e 3#32 i b pre = _ from if_pos rfl]
-    iapply inc_B (v := u) (w0 := w0) (w2 := w2) hx0 hgp hsp hsl hc hal hk hi hi16 hb h13 R u10 h2
+    iapply inc_B (v := u) (w0 := w0) (w2 := w2) hx0 hgp hsp hsl' hc hal hk hi hi16 hb h13 R u10 h2
       $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5 S6 S7] HW Hfs HE K
     simp only [incFr]; iframe
   have k3 : kd ≠ 3#32 := by rw [← hk]; bv_decide
   sl_step Hc
   sl_step Hc
   sl_cases hb4
-  · exfalso
-    have k4 : kd = 4#32 := by rw [← hk]; bv_decide
-    rcases hk4 with h | h | h | h <;> (rw [h] at k4; exact absurd k4 (by decide))
+  · have k4 : kd = 4#32 := by rw [← hk]; bv_decide
+    sl_regs u hu
+    have R : IncR x b u := by
+      rw [← hu]
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+      · repeat (refine incP_upd ?_ (by decide))
+        exact fun _ _ _ _ _ _ _ _ => rfl
+      all_goals sl_simp
+      all_goals first | bv_omega | rw [h12]; first | exact inc_s2 hb | exact inc_s3 hb
+    have u10 : u 10 = x 10 := by rw [← hu]; sl_simp
+    have h1 := h4 k4
+    subst k4
+    ihave #Hnm := lvPN_4 $$ HPN
+    ihave K := K $$ %(fun _ _ h => absurd rfl h)
+    rw [show incr e 4#32 i b pre = (if pre then lvStore ((lvLoad (e.emitOpEffect 2 1 2) 4#32 i).emitOpEffect (32 - b) 1 1) 4#32 i
+        else (lvStore ((lvLoad (e.emitOpEffect 2 1 2) 4#32 i).emitOpEffect (32 - b) 1 1) 4#32 i).emitOpEffect
+          (31 + b) 1 1) from by unfold incr; rw [if_neg (by decide), if_pos rfl]]
+    ihave Hs := (slots_split (a := x 2 - 1648) (b := x 2 - 1632) 2 196 (by bv_omega)).2 $$ [H2 Hs]
+    · iframe
+    iapply inc_P (v := u) (w0 := w0) (w2 := w2) hx0 hgp hsp hsl hc hal hk hi hi16 hb h13 R u10 h1
+      $$ HC HΦ Hnm HV Hs [S0 S1 S2 S3 S4 S5 S6 S7] HW Hfs HE Hcs K
+    simp only [incFr]; iframe
+  have k4 : kd ≠ 4#32 := by rw [← hk]; bv_decide
+  ihave K := incK_incK0P hsl (incr_nc ..) (incr_ni k4) $$ H2 Hcs K
   sl_regs u hu
   have R : IncR x b u := by
     rw [← hu]
@@ -728,9 +988,9 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   have Rv : IncR x b v := by rw [← hv]; inc_tac
   have v10 : v 10 = x 10 := by rw [← hv]; sl_simp; try exact u10
   have v11 : v 11 = x 11 := by rw [← hv]; sl_simp; try exact u11
-  iapply load_lv_spec (x := v) (Rv.r0 hx0) (Rv.r3 hgp) (by rw [Rv.2.1]; bv_omega) (by rw [Rv.2.1]; bv_omega)
+  iapply load_lv_spec0 (x := v) (Rv.r0 hx0) (Rv.r3 hgp) (by rw [Rv.2.1]; bv_omega) (by rw [Rv.2.1]; bv_omega)
     (by rw [v10]; exact hc) hal (by rw [v11]; exact hk)
-    (by rw [v11]; exact hi) hi16 (fun h => absurd h k3) $$ HC HΦ HV [Hs] HW [Hfs] HE
+    (by rw [v11]; exact hi) hi16 (fun h => absurd h k3) k4 $$ HC HΦ HV [Hs] HW [Hfs] HE
   · rw [Rv.2.1, show x 2 - 64 - 1568 = x 2 - 1632 by bv_omega]; iexact Hs
   · rw [v10]; iexact Hfs
   iintro %x1 %hc1 Hs HW HV Hfs HE
@@ -738,11 +998,12 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
   rw [show v 1 &&& 18446744073709551614#64 = &increment+0x4c#64 by rw [← hv]; sl_simp,
     show v 2 - 1568 = x 2 - 1632 by rw [Rv.2.1]; bv_omega, v10]
   have k12 : kd = 1#32 ∨ kd = 2#32 := by
-    rcases hk4 with h | h | h | h
+    rcases hk4 with h | h | h | h | h
     · exact absurd h k0
     · exact .inl h
     · exact .inr h
     · exact absurd h k3
+    · exact absurd h k4
   have h1 : 1 ≤ (lvLoad e kd i).sp := by
     rcases k12 with h | h <;> simp [lvLoad, h, emitIns_sp]
   sl_step Hc
@@ -751,19 +1012,19 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       rw [R1.2.2.2.1, R1.r0 hx0, h13] at hpre; cases pre <;> simp_all
     subst hp
     rw [show incr e kd i b false = (lvStore ((((lvLoad e kd i).emitOpEffect 30 1 1).emitOpEffect 2 1 2).emitOpEffect
-      (32 - b) 1 1) kd i).emitPop by simp [incr, k3, incPre]]
-    iapply inc_D (v := x1) (w0 := w0) (w2 := w2) (opn := opn) hx0 hgp hsp hsl hc hal hk hi hi16 hb R1 h1 k3
+      (32 - b) 1 1) kd i).emitPop by simp [incr, k3, k4, incPre]]
+    iapply inc_D (v := x1) (w0 := w0) (w2 := w2) (opn := opn) hx0 hgp hsp hsl' hc hal hk hi hi16 hb R1 h1 k3 k4
       (fun hL hm => incPre_inv hI hb hi16 k12 hl hg hL hm)
       $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5 S6 S7] HW Hfs HE [K]
     · simp only [incFr]; iframe
     iintro %hB
-    iapply K $$ %(fun _ _ => hB)
+    iapply K $$ %(fun _ _ _ => hB)
   have hp : pre = true := by
     rw [R1.2.2.2.1, R1.r0 hx0, h13] at hpre; cases pre <;> simp_all
   subst hp
   ihave K := K $$ %(fun h => absurd h (by decide))
-  rw [show incr e kd i b true = lvStore ((lvLoad e kd i).emitOpEffect (32 - b) 1 1) kd i by simp [incr, k3]]
-  iapply inc_C (v := x1) (w0 := w0) (w2 := w2) hx0 hgp hsp hsl hc hal hk hi hi16 hb R1 h1 k3
+  rw [show incr e kd i b true = lvStore ((lvLoad e kd i).emitOpEffect (32 - b) 1 1) kd i by simp [incr, k3, k4]]
+  iapply inc_C (v := x1) (w0 := w0) (w2 := w2) hx0 hgp hsp hsl' hc hal hk hi hi16 hb R1 h1 k3 k4
     $$ HC HΦ HV Hs [S0 S1 S2 S3 S4 S5 S6 S7] HW Hfs HE K
   simp only [incFr]; iframe
 
