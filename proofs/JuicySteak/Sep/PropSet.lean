@@ -1287,7 +1287,182 @@ theorem sp_slow {y : Nat → BitVec 64} {os : OS} {n cap : Nat} {p sh d : Addr}
       ((hyy 12 (by decide)).trans h12) ((hyy 9 (by decide)).trans h9) ((hyy 21 (by decide)).trans h21)
       h14 h15 hm hal hp hc $$ Hc Hx Hsa Hvs Hcap Hsh Hdp Hm Hi0 Hi1 Hi2 Hi3 HM HS HW K
 
+set_option maxHeartbeats 8000000 in
+/-- `rt_set_prop` on an object (`+0x7c`): save the remaining registers and check the inline cache. -/
+theorem sp_obj {y : Nat → BitVec 64} {os : OS} {n cap : Nat} {p sh d : Addr}
+    {ns : List Nat} {vs : List (BitVec 64)} {rest : List Byte}
+    (hy : SP x y) (h12 : y 12 = x 12) (h9 : y 9 = p) (h11 : y 11 = x 11) (h8 : y 8 = x 8)
+    (h18 : y 18 = x 18) (h21 : y 21 = x 21)
+    (hal : (x 11).toNat % 8 = 0) (hp : p.toNat % 16 = 0)
+    (hc : vs.length = ns.length ∧ ns.length ≤ cap ∧ 4 ≤ cap ∧ cap ≤ 8192) :
+    ⊢ □ rtCtx pm -∗ □ valOk (x 12) -∗ □ shapeAt sh ns -∗ □ propName n -∗
+      □ ([∗list] v ∈ vs, valOk v) -∗
+      ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ ptsN (p + 8#64) (.own 1) rwPerm 8 sh -∗
+      ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ mblock d (8 * cap) (wordsBytes vs ++ rest) -∗
+      icCell (x 11) n -∗ slots (x 2 - 1424) 170 -∗ word8 (x 2 - 64) -∗ word8 (x 2 - 56) -∗
+      word8 (x 2 - 48) -∗ sv (x 2 - 40) (x 19) -∗ word8 (x 2 - 32) -∗ sv (x 2 - 24) (x 9) -∗
+      word8 (x 2 - 16) -∗ sv (x 2 - 8) (x 1) -∗
+      shapesInv -∗ spW os -∗ spKo x f Φ p n os -∗ Φ 1 -∗
+      WP (AExpr.run ⟨&rt_set_prop+0x7c#64, y, f⟩) {{ Φ }} := by
+  iintro #HC #Hx #Hsa #Hpn #Hvs Hcap Hsh Hdp Hm HI Hl H0 H1 ⟨%w2, H2⟩ H3 ⟨%w4, H4⟩ H5 ⟨%w6, H6⟩ H7
+    HS HW K HΦ
+  ihave #Hc := rtCtx_text $$ HC
+  unfold icCell
+  icases HI with ⟨%w0, %w1, %w3, Hi0, Hi1, Hi2, Hi3, #Hok⟩
+  have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
+  have hy2 : y 2 = x 2 - 64 := hy.2.1
+  have hp8 : (p + 8#64).toNat % 8 = 0 := by rw [BitVec.toNat_add]; simp; omega
+  sl_step Hc with H2
+  sl_step Hc with Hi0
+  sl_step Hc with Hsh
+  sl_step Hc with H6
+  sl_step Hc with H4
+  sl_step Hc
+  ihave HM : spM x $$ [Hl H0 H1 H2 H3 H4 H5 H6 H7]
+  · iapply spM_intro $$ Hl H0 H1 [H2] H3 [H4] H5 [H6] H7
+    · rw [← h21]; iexact H2
+    · rw [← h18]; iexact H4
+    · rw [← h8]; iexact H6
+  sl_cases hb
+  · subst w0
+    sl_regs z hz
+    iapply sp_fast hx0 hgp hsp hstk (y := z) (SP.step hy ((show Clobbers y z [15, 21] by subst hz; clobbers).mono (by
+      intro j hj; simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)))
+      (by subst hz; sl_simp; exact h12) (by subst hz; sl_simp; exact h9) (by subst hz; sl_simp; exact h11)
+      (by subst hz; sl_simp) hal hp hc $$ Hc Hx Hsa Hvs Hok Hcap Hsh Hdp Hm Hi0 Hi1 Hi2 Hi3 HM HS HW K
+  · sl_regs z hz
+    ihave HI := ic_close $$ Hi0 Hi1 Hi2 Hi3 Hok
+    iapply sp_slow hx0 hgp hsp hstk (y := z) (SP.step hy ((show Clobbers y z [15, 21] by subst hz; clobbers).mono (by
+      intro j hj; simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)))
+      (by subst hz; sl_simp; exact h12) (by subst hz; sl_simp; exact h9) (by subst hz; sl_simp; exact h11)
+      (by subst hz; sl_simp) hal hp hc $$ HC Hx Hsa Hpn Hvs Hcap Hsh Hdp Hm HI HM HS HW K HΦ
+
 end sp2
+
+set_option hygiene false in
+/-- `Clobbers x z callerSaved` after `rt_set_prop`'s early returns. -/
+macro "sp_rclob" : tactic => `(tactic| (
+  intro j hj
+  simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
+  simp only [updX]
+  rcases (show j = 1 ∨ j = 2 ∨ j = 9 ∨ j = 19 ∨ (j ≠ 1 ∧ j ≠ 2 ∧ j ≠ 9 ∧ j ≠ 19) by omega)
+    with rfl | rfl | rfl | rfl | h
+  · simp
+  · simp <;> bv_omega
+  · simp
+  · simp
+  · have : j ≠ 10 ∧ j ≠ 13 ∧ j ≠ 14 ∧ j ≠ 15 := by omega
+    simp [h, this]))
+
+set_option maxHeartbeats 8000000 in
+/-- `rt_set_prop(v, ic, w)` (`4000ac08`): set property `n` of `v` to `w` through the inline cache
+`ic` (a no-op unless `v` is an object), returning `w`; throws on `null` and `undefined`. -/
+theorem rt_set_prop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {n : Nat}
+    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1424 ≤ (x 2).toNat)
+    (hal : (x 11).toNat % 8 = 0) :
+    ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ □ valOk (x 12) -∗ □ propName n -∗ icCell (x 11) n -∗
+      slots (x 2 - 1424) 178 -∗ rtWorld -∗ shapesInv -∗ □ Φ 1 -∗
+      (∀ x', ⌜Clobbers x x' callerSaved ∧ x' 10 = x 12⌝ -∗ icCell (x 11) n -∗ slots (x 2 - 1424) 178 -∗
+        rtWorld -∗ shapesInv -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&rt_set_prop#64, x, f⟩) {{ Φ }} := by
+  iintro #HC #Hv #Hx #Hpn HI Hs HW HS #HΦ K
+  ihave #Hc := rtCtx_text $$ HC
+  ihave ⟨Hl, H0, H1, H2, ⟨%w3, H3⟩, H4, H5, H6, ⟨%w7, H7⟩⟩ := sp_open x hsl $$ Hs
+  sl_step Hc; sl_step Hc; sl_step Hc with H3; sl_step Hc with H7
+  sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+  sl_cases ho
+  · ihave Hv' := (show valOk (x 10) ⊢ iprop(⌜IsNum (x 10)⌝ ∨ ⌜IsSpecial (x 10)⌝ ∨
+      ∃ k, ⌜x 10 >>> 48 = 0xFFFC#64⌝ ∗ objAt (x 10 &&& ptrMask) k) from .rfl) $$ Hv
+    icases Hv' with (%hn | %hs | ⟨%k, %ht, #Ho⟩)
+    · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
+    · exfalso; obtain ⟨h1, -⟩ := hs; bv_decide
+    have t5 : x 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by unfold ptrMask; bv_decide
+    ihave ⟨%hp, #Hty, -⟩ := (show objAt (x 10 &&& ptrMask) k ⊢ iprop(⌜_⌝ ∗ tyIs _ k ∗
+      objRo _ k) from .rfl) $$ Ho
+    ihave %hpa := objAt_pure $$ Ho
+    icases H5 with ⟨%w5, H5⟩
+    cases k
+    case obj =>
+      ihave ⟨%os, Hos, HSt, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗
+        stdStreams os ∗ errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
+      ihave ⟨HH, Ht⟩ := heap_borrow (LS := []) $$ HH Hty
+      simp only [objMem]
+      ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
+      ihave Hb := (show objBody (x 10 &&& ptrMask) Kind.obj ⊢ objBodyO (x 10 &&& ptrMask) from .rfl) $$ Hb
+      unfold objBodyO objRaw
+      icases Hb with ⟨%sh, %ns, %vs, ⟨%cap, %d, %rest, %hc, Hcap, Hsh, Hdp, Hm⟩, #Hsa, #Hvs⟩
+      sl_step Hc; sl_step Hc with H5; sl_step Hc; rw [t5]; sl_step Hc with Ht
+      sl_step Hc; sl_step Hc; sl_cases hb
+      rotate_left
+      · exfalso; simp at hb
+      sl_regs w hw
+      have hxw : Clobbers x w (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 21 :: callerSaved) :=
+        (show Clobbers x w [2, 9, 13, 14, 15, 19] by subst hw; clobbers).mono (by
+          intro j hj; simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega)
+      have hw2 : w 2 = x 2 - 64 := by subst hw; sl_simp; bv_omega
+      have hw19 : w 19 = x 11 := by subst hw; sl_simp
+      iapply sp_obj hx0 hgp hsp hsl (y := w) (os := os) ⟨hxw, hw2, hw19⟩ (by subst hw; sl_simp)
+        (by subst hw; sl_simp) (by subst hw; sl_simp) (by subst hw; sl_simp) (by subst hw; sl_simp)
+        (by subst hw; sl_simp) hal hpa.1 hc
+        $$ HC Hx Hsa Hpn Hvs Hcap Hsh Hdp Hm HI Hl H0 H1 H2 H3 H4 H5 H6 H7 HS [Hos HSt He HA]
+          [Ht Hcl Hbn Hd Hsd K] HΦ
+      · isplitl [Hos]; · iexact Hos
+        isplitl [HSt]; · iexact HSt
+        isplitl [He]; · iexact He
+        iexact HA
+      iintro Hb HI HS ⟨Hos, HSt, He, HA⟩ %x' %hx' Hs
+      ihave HH := Hcl $$ [Hb]
+      · iapply (show objBodyO (x 10 &&& ptrMask) ⊢ objBody (x 10 &&& ptrMask) Kind.obj from .rfl) $$ Hb
+      ihave HH := heap_return $$ HH Hty [Ht]
+      · simp only [objMem]; iexact Ht
+      ihave HW : rtWorld $$ [Hos HSt He HA HH Hbn Hd Hsd]
+      · unfold rtWorld; iexists os; iframe
+      iapply K $$ %x' %hx' HI Hs HW HS
+    all_goals
+      ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
+      sl_step Hc; sl_step Hc with H5; sl_step Hc; rw [t5]; sl_step Hc with Ht
+      sl_step Hc; sl_step Hc; sl_cases hb
+      · exfalso; simp [Kind.code] at hb
+      sl_step Hc with H7; sl_step Hc with H5; sl_step Hc with H3; sl_step Hc; sl_step Hc; sl_step Hc
+      ihave HW := Hret $$ Ht
+      sl_regs z hz
+      iapply K $$ %z [] HI [Hl H0 H1 H2 H3 H4 H5 H6 H7] HW HS
+      · ipureintro; exact ⟨by subst hz; sp_rclob, by subst hz; sl_simp⟩
+      iapply sp_close x hsl
+      iframe Hl H0 H1 H2
+      isplitl [H3]; · iexists _; iexact H3
+      iframe H4
+      isplitl [H5]; · iexists _; iexact H5
+      iframe H6
+      iexists _; iexact H7
+  · sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
+    sl_cases hb
+    · sl_regs y hy
+      unfold icCell
+      icases HI with ⟨%w0, %w1, %w3, -, -, Hi2, -, -⟩
+      have hy2 : y 2 = x 2 - 64 := by subst hy; sl_simp; bv_omega
+      have hy10 : y 10 = x 10 := by subst hy; sl_simp
+      have hy19 : y 19 = x 11 := by subst hy; sl_simp
+      iapply sp_err (y := y) (n := n) (by subst hy; sl_simp; try exact hx0) (by subst hy; sl_simp; exact hgp)
+        (by rw [hy2]; bv_omega) (by rw [hy2]; bv_omega) (by rw [hy19]; exact hal) rfl
+        $$ HC [Hv] Hpn [Hi2] [Hl] [H2] [H4] [H5] [H6] HW HΦ
+      · rw [hy10]; iexact Hv
+      · rw [hy19]; iexact Hi2
+      · rw [hy2, show x 2 - 64 - 1360 = x 2 - 1424 by bv_omega]; iexact Hl
+      · rw [hy2, show x 2 - 64 + 16#64 = x 2 - 48 by bv_omega]; iexact H2
+      · rw [hy2, show x 2 - 64 + 32#64 = x 2 - 32 by bv_omega]; iexact H4
+      · rw [hy2, show x 2 - 64 + 40#64 = x 2 - 24 by bv_omega]; iexact H5
+      · rw [hy2, show x 2 - 64 + 48#64 = x 2 - 16 by bv_omega]; iexact H6
+    · sl_step Hc with H7; sl_step Hc with H3; sl_step Hc; sl_step Hc; sl_step Hc
+      sl_regs z hz
+      iapply K $$ %z [] HI [Hl H0 H1 H2 H3 H4 H5 H6 H7] HW HS
+      · ipureintro; exact ⟨by subst hz; sp_rclob, by subst hz; sl_simp⟩
+      iapply sp_close x hsl
+      iframe Hl H0 H1 H2
+      isplitl [H3]; · iexists _; iexact H3
+      iframe H4 H5 H6
+      iexists _; iexact H7
+
 end heap2
 
 end JuicySteak.Sep
