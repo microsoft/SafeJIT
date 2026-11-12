@@ -155,6 +155,13 @@ theorem type_name_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       iapply K $$ %y %hcz [] HW
       subst hy
       iapply tyName_ro 0xdc4 "array" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+    rotate_right
+    · sl_regs y hy
+      have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
+      ihave HW := Hret $$ Ht
+      iapply K $$ %y %hcz [] HW
+      subst hy
+      iapply tyName_ro 0xc8c "object" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     all_goals
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
@@ -323,6 +330,7 @@ theorem rt_get_length_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
       ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
       · unfold rtWorld; iexists os; iframe
       len_fin K
+    case obj => sorry -- TODO(objects): `object_get`
     all_goals
       ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
       simp only [Kind.code]

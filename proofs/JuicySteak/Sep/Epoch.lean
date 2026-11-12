@@ -193,6 +193,11 @@ theorem heapEnt_epoch {N : Addr → BitVec 64} {p : Addr} {k : Kind} :
     imodintro; iapply epAll_vals $$ T Hcs
   | str cs => unfold objBody; iexact Hb
   | nat => unfold objBody; iexact Hb
+  | obj =>
+    unfold objBody objBodyO
+    icases Hb with ⟨%sh, %ns, %vs, Hraw, Hs, Hv⟩
+    iexists sh, ns, vs; iframe Hraw Hs
+    iapply epAll_vals $$ T Hv
 
 instance {γ : GName} {m : MemF Kind} :
     Persistent (PROP := IProp JuicyS) (γ ↪●MAP{.discard} m) := by
@@ -227,7 +232,7 @@ theorem heap_epoch : ⊢ heapInv (HG := HG) -∗ globalsInv (HG := HG) ==∗
     iapply heapEnt_epoch $$ T H
   isplitl [Hg]
   · unfold globalsInv globalsAt
-    icases Hg with ⟨%ns, %rest, %vals, %h, H1, H2, H3, #Hn, #Hv⟩
+    icases Hg with ⟨%ns, %rest, %vals, %h, H1, H2, H3, #Hn, #Hv, HPo⟩
     iexists ns, rest, vals; iframe
     isplitr; · ipureintro; exact h
     ihave #Hv' := epAll_vals $$ T Hv

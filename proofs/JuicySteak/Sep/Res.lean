@@ -39,6 +39,7 @@ abbrev JuicyS : BundledGFunctors
   | 4 => ⟨constOF (HeapView Addr (Agree (DiscreteO Cell)) MemF), by infer_instance⟩
   | 5 => ⟨GhostVarF OS, by infer_instance⟩
   | 6 => ⟨constOF (HeapView Addr (Agree (DiscreteO Kind)) MemF), by infer_instance⟩
+  | 7 => ⟨constOF (HeapView Addr (Agree (DiscreteO (List Nat))) MemF), by infer_instance⟩
   | _ => ⟨constOF Unit, by infer_instance⟩
 
 instance : InvGpreS JuicyS where
@@ -62,11 +63,17 @@ instance : GhostMapG JuicyS Addr Kind MemF := by
   constructor
   exists 6
 
+instance : GhostMapG JuicyS Addr (List Nat) MemF := by
+  constructor
+  exists 7
+
 /-- The ghost names of a proof. -/
 class JuicyGS where
   [invGS : InvGS_gen .hasLC JuicyS]
   γm : GName
   γo : GName
+  /-- the hidden classes (shapes): their property names, newest first -/
+  γs : GName
 
 attribute [reducible, instance] JuicyGS.invGS
 
@@ -95,9 +102,10 @@ instance juicyIrisGS : IrisGS_gen .hasLC AExpr JuicyS where
 
 
 /-- The proof obligation for a configuration: from ownership of the cells in
-`h0` and of the kernel state, the process runs safely. -/
+`h0`, of the kernel state and of the (empty) map of shapes, the process runs safely. -/
 abbrev SepSafe (r : ARegs) (h0 : MemF Cell) (os : OS) : Prop :=
-  ∀ [JuicyGS], ⊢ ([∗map] a ↦ c ∈ h0, a ↦ₘ c) -∗ osIs os -∗ WP (AExpr.run r) {{ _v, iprop(True) }}
+  ∀ [G : JuicyGS], ⊢ ([∗map] a ↦ c ∈ h0, a ↦ₘ c) -∗ osIs os -∗ (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗
+    WP (AExpr.run r) {{ _v, iprop(True) }}
 
 omit G in
 /-- **Adequacy of the separation logic.** -/
@@ -111,7 +119,8 @@ theorem sep_adequacy (r : ARegs) (m : AMem) (h0 : MemF Cell) (hok : MemOK h0 m.m
   imod (ghost_var_alloc (GF := JuicyS) m.os) with ⟨%γo, Hos⟩
   ihave ⟨Hos1, Hos2⟩ := (ghost_var_split (GF := JuicyS) γo m.os (1 : Qp).half (1 : Qp).half) $$ [Hos]
   · rw [Qp.half_add_half]; iexact Hos
-  letI G : JuicyGS := ⟨γm, γo⟩
+  imod (ghost_map_alloc_empty (GF := JuicyS) (K := Addr) (V := List Nat) (H := MemF)) with ⟨%γs, Hs⟩
+  letI G : JuicyGS := ⟨γm, γo, γs⟩
   have H := @Hwp G
   simp only [ptsC, osIs] at H
   imodintro
@@ -123,6 +132,6 @@ theorem sep_adequacy (r : ARegs) (m : AMem) (h0 : MemF Cell) (hok : MemOK h0 m.m
     iframe Hauth Hos1
     ipureintro
     exact hok
-  · iapply H $$ Hpts Hos2
+  · iapply H $$ Hpts Hos2 Hs
 
 end JuicySteak.Sep

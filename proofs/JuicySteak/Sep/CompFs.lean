@@ -159,7 +159,9 @@ theorem fs_init (s : Addr) (k : Nat) :
       isplitl [I0]; · iexact I0
       isplitl [I8]; · iapply ptsN_cong rfl (by rfl) $$ I8
       isplitl [I12]; · iapply ptsN_cong rfl (by rfl) $$ I12
-      iapply gbuf_nil0' rfl rfl (by simp [icsBytes])
+      isplitl
+      · iapply gbuf_nil0' rfl rfl (by simp [icsBytes])
+      · imodintro; iapply BigSepL.bigSepL_nil.2; iempintro
     unfold csAt0
     iexists 0, 0
     isplitr; · ipureintro; simp

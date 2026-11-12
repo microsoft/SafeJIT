@@ -42,6 +42,7 @@ theorem icBytes_cell (a : Addr) (n : Nat) : bytesAt a rwPerm (icBytes n) ⊢ icC
     show a + 16#64 + BitVec.ofNat 64 4 = a + 20#64 by bv_omega,
     show a + BitVec.ofNat 64 8 = a + 8#64 from rfl]
   iframe
+  unfold icOk; ileft; ipureintro; rfl
 
 omit HG in
 theorem icsBytes_cells : ∀ (ns : List Nat) (a : Addr),
@@ -237,7 +238,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   unfold csAt csAt0
   icases Hcs with ⟨⟨%pk, %capk, %hk, H64, H72, H76, Bk, #Hvs⟩, Hic⟩
   unfold icTab
-  icases Hic with ⟨%ip, %icap, %ns, %hns, I0, I8, I12, Bi⟩
+  icases Hic with ⟨%ip, %icap, %ns, %hns, I0, I8, I12, Bi, #Hpn⟩
   unfold lcAt
   icases Hlc with ⟨%hlo, La, Ls, Hnn, Hns, Hsd, #Hnm⟩
   unfold fnFresh
@@ -402,7 +403,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     isplitr [P120 P128]
     rotate_left
     · unfold fnIcRo; isplitr; · ipureintro; exact hns.2
-      iframe P120; iexact P128
+      iframe P120 P128; imodintro; iexact Hpn
     unfold fnRo
     have hfnl : e2.fc.nlocals = e.nlocals := hnl2
     have hfnc : e2.fc.nconsts = (addC cs undefV).length := hnc2

@@ -26,7 +26,8 @@ def icsBytes (ns : List Nat) : List Byte := ns.flatMap icBytes
 def icTab (s : Addr) : IP :=
   iprop(∃ (p : Addr) (cap : Nat) (ns : List Nat), ⌜ns.length ≤ cap ∧ ns.length < 2 ^ 16⌝ ∗
     ptsN (s + 24696#64) (.own 1) rwPerm 8 p ∗ ptsN (s + 24704#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ns.length) ∗
-    ptsN (s + 24708#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ gbuf p (24 * cap) (icsBytes ns))
+    ptsN (s + 24708#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ gbuf p (24 * cap) (icsBytes ns) ∗
+    □ [∗list] n ∈ ns, propName n)
 
 /-- The constant table and the inline caches of a `FnState`. -/
 def csAt (s : Addr) (cs : List (BitVec 64)) : IP := iprop(csAt0 s cs ∗ icTab s)

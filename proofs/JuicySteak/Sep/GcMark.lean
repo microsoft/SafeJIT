@@ -354,7 +354,7 @@ theorem gc_mark_spec {M : MemF Kind} {L FS S T : List Addr} {C : Option Addr}
               intro q hq
               rcases List.mem_append.1 hq with hq | hq
               · exact hT q hq
-              · rw [List.mem_singleton.1 hq]; exact hk
+              · rw [List.mem_singleton.1 hq]; exact .inl hk
             iexists 2 * cap, z' 10, (rest ++ List.replicate (8 * cap) 0).drop 8
             rw [show 8 * (2 * cap) = 16 * cap by omega]
             iframe Hcap Hn Hsk Hdh Hdp Hdb
@@ -388,7 +388,186 @@ theorem gc_mark_spec {M : MemF Kind} {L FS S T : List Addr} {C : Option Addr}
               intro q hq
               rcases List.mem_append.1 hq with hq | hq
               · exact hT q hq
-              · rw [List.mem_singleton.1 hq]; exact hk
+              · rw [List.mem_singleton.1 hq]; exact .inl hk
+            iexists cap, d, rest.drop 8
+            have hr := hdm.2.2.2
+            simp only [List.length_append, wordsBytes_length] at hr
+            iframe Hcap Hn Hsk Hdh Hdp Hdb
+            ipureintro
+            refine ⟨⟨by simp; omega, hc.2⟩, hdm.1, hdm.2.1, hdm.2.2.1, ?_⟩
+            simp only [List.length_append, wordsBytes_length, List.length_drop, List.length_singleton]
+            omega
+
+    | obj =>
+      icases mark_open (L := L) hk trivial $$ Hm with ⟨Hty, Hh, Hcl⟩
+      simp only [Kind.code]
+      rw [t5]
+      sl_step Hc with Hty
+      sl_step Hc; sl_step Hc; sl_step Hc
+      rw [if_neg (by decide)]
+      sl_step Hc; sl_step Hc
+      first | rw [if_neg (by decide)] | rw [if_pos (by decide)]
+      sl_step Hc with Hh
+      sl_step Hc
+      rw [mhdr_bit0 hok.2.2.2.2]
+      by_cases hm : x 10 &&& ptrMask ∈ S
+      · simp only [hm, if_true]
+        sl_step Hc
+        rw [if_pos (by decide)]
+        repeat sl_step Hc
+        sl_regs w hw
+        sl_slots H : slots (x 2 - 192) 24
+        icases Hcl with ⟨Hcl, -⟩
+        iapply K $$ %w %S %T [] [H] HA [Hauth Hcl Hty Hh Hstk]
+        · ipureintro
+          exact ⟨by eclob, fun p h => h, fun _ _ _ _ => hm⟩
+        · iexact H
+        · unfold markSt; iframe Hauth Hstk
+          isplitl [Hcl Hty Hh]
+          · iapply Hcl $$ Hty Hh
+          · ipureintro; exact hT
+      · simp only [hm, if_false]
+        sl_step Hc
+        rw [if_neg (by decide)]
+        sl_step Hc
+        sl_step Hc
+        sl_step Hc
+        sl_step Hc with Hh
+        icases Hcl with ⟨-, Hcl⟩
+        ihave Hm := Hcl $$ %trivial Hty Hh
+        simp only [markT]
+        unfold mstk
+        icases Hstk with ⟨%cap, %d, %rest, %hc, Hcap, Hn, Hsk, Hb⟩
+        unfold mblock
+        icases Hb with ⟨%hdm, Hdh, Hdp, Hdb⟩
+        sl_step Hc with Hn
+        sl_step Hc with Hcap
+        sl_step Hc with Hsk
+        sl_step Hc
+        sl_cases hb
+        · have hc8 := hdm.2.2.1
+          have hTc : T.length = cap := by
+            have := congrArg BitVec.toNat hb
+            rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega),
+              Nat.mod_eq_of_lt (by omega)] at this
+            exact this
+          unfold mpad
+          icases Hdp with ⟨%hpad, Hdp1, Hdp2⟩
+          unfold allocW
+          icases HA with ⟨%os, Hos, HS, He, HA⟩
+          ihave ⟨%hpm, -, #HR, -⟩ := rtCtx_open $$ HC
+          sl_step Hc
+          sl_step Hc
+          sl_step Hc with Hcap
+          sl_step Hc
+          sl_regs z hz
+          have hz2 : z 2 = x 2 - 32 := by rw [← hz]; sl_simp; bv_omega
+          have hzA : Clobbers x z (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) := by
+            rw [← hz]; eclobu (fun _ _ => rfl)
+          have hz11 : xmSize (z 11) = 16 * cap := by
+            have e : z 11 = BitVec.ofNat 64 (16 * cap) := by
+              rw [← hz]; sl_simp; rw [← hTc]
+              apply BitVec.eq_of_toNat_eq
+              rw [BitVec.shiftLeft_eq', BitVec.toNat_shiftLeft]
+              simp only [BitVec.toNat_ofNat, Nat.shiftLeft_eq]
+              rw [Nat.mod_eq_of_lt (by omega : T.length < 2 ^ 64)]; simp; omega
+            rw [e]; unfold xmSize
+            rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]
+            simp; omega
+          iapply xrealloc_spec (bs := wordsBytes T ++ rest) (by rw [← hz]; sl_simp; try exact hx0)
+            (by rw [← hz]; sl_simp; exact hgp) (by rw [hz2]; bv_omega) hpm
+            $$ Hc HR HΦ [Hsl] Hos HS He HA [Hdh Hdp1 Hdp2 Hdb]
+          · rw [hz2, show x 2 - 32 - 160 = x 2 - 192 by bv_omega]; iexact Hsl
+          · iright; unfold mblock mpad
+            rw [show z 10 = d by rw [← hz]; sl_simp, hdm.2.2.2]
+            iframe; ipureintro; exact ⟨⟨hdm.1, hdm.2.1, hdm.2.2.1, rfl⟩, hpad⟩
+          iintro %z' %hcz Hm HA Hsl Hos HS He
+          icases Hm with (⟨%hm, -⟩ | Hm)
+          · exfalso; have := hm.2; rw [hz11, hdm.2.2.2] at this; omega
+          rw [hz11]
+          sl_ret hz
+          have hz'A : Clobbers x z' (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) :=
+            hzA.trans (hcz.mono fun j hj => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+              (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))))
+          have h'3 : z' 3 = gpAddr := (hz'A 3 (by decide)).trans hgp
+          have h'0 : z' 0 = 0 := (hz'A 0 (by decide)).trans hx0
+          rw [hdm.2.2.2, List.append_assoc]
+          unfold mblock
+          icases Hm with ⟨%hdm', Hdh, Hdp, Hdb⟩
+          sl_step Hc with Hn
+          sl_step Hc with Hsk
+          sl_step Hc
+          sl_regs u hu
+          have ecap : BitVec.ofNat 64 T.length <<< 1#6 = BitVec.ofNat 64 (2 * cap) := by
+            rw [hTc]
+            apply BitVec.eq_of_toNat_eq
+            rw [BitVec.shiftLeft_eq', BitVec.toNat_shiftLeft]
+            simp only [BitVec.toNat_ofNat, Nat.shiftLeft_eq]
+            rw [Nat.mod_eq_of_lt (by omega : cap < 2 ^ 64)]; simp; omega
+          rw [ecap]
+          have hr := hdm.2.2.2
+          simp only [List.length_append, wordsBytes_length] at hr
+          have hu2 : u 2 = x 2 - 32 := by rw [← hu]; sl_simp; rw [hcz 2 (by decide), hz2]
+          iapply gc_mark_push (T := T) (cap := 2 * cap) (d := z' 10)
+            (rest := rest ++ List.replicate (8 * cap) 0) (p := x 10 &&& ptrMask)
+            (by rw [← hu]; sl_simp; exact h'3) hu2
+            (by rw [← hu]; sl_simp; rw [hcz 8 (by decide), ← hz]; sl_simp)
+            (by rw [← hu]; sl_simp) (by rw [← hu]; sl_simp)
+            (by rw [← hu]; eclobu hz'A) (by omega)
+            (by simp only [List.length_append, wordsBytes_length, List.length_replicate]; omega)
+            (by have := hdm'.2.2.1; omega) hdm'.1 hsp
+            $$ Hc Hs_3 Hs_1 Hs_0 Hs_2 Hn [Hdb]
+          · rw [show 16 * cap - 8 * cap = 8 * cap by omega]; iexact Hdb
+          iintro %w %hw H18 H9 H8 H1 Hn Hdb
+          sl_slots H : slots (x 2 - 192) 24
+          iapply K $$ %w %((x 10 &&& ptrMask) :: S) %(T ++ [x 10 &&& ptrMask]) [] [H] [Hos HS He HA]
+            [Hauth Hm Hcap Hn Hsk Hdh Hdp Hdb]
+          · ipureintro
+            exact ⟨hw, fun p h => List.mem_cons_of_mem _ h, fun _ _ _ _ => List.mem_cons_self⟩
+          · iexact H
+          · unfold allocW; iexists os; iframe
+          · unfold markSt mstk mblock
+            iframe Hauth Hm
+            isplitr
+            · ipureintro
+              intro q hq
+              rcases List.mem_append.1 hq with hq | hq
+              · exact hT q hq
+              · rw [List.mem_singleton.1 hq]; exact .inr hk
+            iexists 2 * cap, z' 10, (rest ++ List.replicate (8 * cap) 0).drop 8
+            rw [show 8 * (2 * cap) = 16 * cap by omega]
+            iframe Hcap Hn Hsk Hdh Hdp Hdb
+            ipureintro
+            refine ⟨⟨by simp; omega, by omega⟩, hdm'.1, hdm'.2.1, hdm'.2.2.1, ?_⟩
+            simp only [List.length_append, wordsBytes_length, List.length_drop, List.length_singleton,
+              List.length_replicate]
+            omega
+        · sl_regs z hz
+          have hlt : T.length < cap := by
+            have := hdm.2.2.1
+            rcases Nat.lt_or_ge T.length cap with h | h
+            · exact h
+            · exact absurd (by rw [show T.length = cap by omega]) hb
+          iapply gc_mark_push (T := T) (cap := cap) (d := d) (rest := rest) (p := x 10 &&& ptrMask)
+            (by rw [← hz]; sl_simp; exact hgp) (by rw [← hz]; sl_simp; bv_omega) (by rw [← hz]; sl_simp)
+            (by rw [← hz]; sl_simp) (by rw [← hz]; sl_simp) (by rw [← hz]; eclobu (fun _ _ => rfl))
+            hlt hdm.2.2.2 hdm.2.2.1 hdm.1 hsp
+            $$ Hc Hs_3 Hs_1 Hs_0 Hs_2 Hn Hdb
+          iintro %w %hw H18 H9 H8 H1 Hn Hdb
+          sl_slots H : slots (x 2 - 192) 24
+          iapply K $$ %w %((x 10 &&& ptrMask) :: S) %(T ++ [x 10 &&& ptrMask]) [] [H] HA
+            [Hauth Hm Hcap Hn Hsk Hdh Hdp Hdb]
+          · ipureintro
+            exact ⟨hw, fun p h => List.mem_cons_of_mem _ h, fun _ _ _ _ => List.mem_cons_self⟩
+          · iexact H
+          · unfold markSt mstk mblock
+            iframe Hauth Hm
+            isplitr
+            · ipureintro
+              intro q hq
+              rcases List.mem_append.1 hq with hq | hq
+              · exact hT q hq
+              · rw [List.mem_singleton.1 hq]; exact .inr hk
             iexists cap, d, rest.drop 8
             have hr := hdm.2.2.2
             simp only [List.length_append, wordsBytes_length] at hr

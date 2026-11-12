@@ -170,6 +170,7 @@ theorem ts_entry
     iapply ts_named hx0 hgp hsp hsl ⟨by subst hw; eclobu hzT.1, by subst hw; sl_simp; exact hz2⟩ hg (Or.inr ⟨rfl, rfl, rfl⟩) hpn hnm hsn h0s
       (by rw [hw8]; exact hp.1) $$ HC HΦ [] Hs HM
     rw [hw8]; iexact Hnp
+  · sorry -- TODO(objects): `"[object Object]"`
 
 end ent
 end JuicySteak.Sep

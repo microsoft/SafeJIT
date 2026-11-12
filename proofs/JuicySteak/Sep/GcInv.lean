@@ -129,6 +129,7 @@ theorem gcHead_snoc {K : List Addr} {o : Addr} (hK : K ≠ []) : gcHead (K ++ [o
 /-- The mark stack after marking `p` of kind `k`: arrays are pushed. -/
 def markT (T : List Addr) (p : Addr) : Kind → List Addr
   | .arr => T ++ [p]
+  | .obj => T ++ [p]
   | _ => T
 
 variable [G : JuicyGS]
@@ -146,6 +147,8 @@ def mBody (M : MemF Kind) (S T : List Addr) (C : Option Addr) (p : Addr) : Kind 
   | .str cs => objBody p (.str cs)
   | .fn fi => objBody p (.fn fi)
   | .nat => objBody p .nat
+  | .obj => iprop(⌜C = some p⌝ ∨ ∃ sh ns vs, objRaw p sh ns vs ∗ shapeAt sh ns ∗
+      ([∗list] v ∈ vs, valOk v) ∗ ⌜p ∈ S → p ∉ T → ∀ v ∈ vs, MarkedV M S v⌝)
 
 /-- A heap entry while collecting, with the GC header `H p`. -/
 def mEnt (M : MemF Kind) (H : Addr → BitVec 64) (S T : List Addr) (C : Option Addr) (p : Addr)
@@ -161,7 +164,7 @@ def mstk (T : List Addr) : IP := iprop(∃ (cap : Nat) (d : Addr) (rest : List B
 /-- The heap while marking: `S` is marked, `T` the mark stack, `C` the array being scanned. -/
 def markSt (M : MemF Kind) (L S T : List Addr) (C : Option Addr) : IP :=
   iprop((HG.γh ↪●MAP M) ∗ ([∗map] p ↦ k ∈ M, mEnt M (mhdr L S) S T C p k) ∗
-    ⌜∀ p ∈ T, get? M p = some .arr⌝ ∗ mstk T)
+    ⌜∀ p ∈ T, get? M p = some .arr ∨ get? M p = some .obj⌝ ∗ mstk T)
 
 /-- The parts of the runtime's world the allocator needs. -/
 def allocW : IP := iprop(∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv)
@@ -174,6 +177,7 @@ theorem objAt_ty_imm {p : Addr} {k : Kind} (h : k.Imm) :
   | nat => simp only [objRo]; iintro ⟨-, -, H, -⟩; iexact H
   | str => exact absurd h id
   | arr => exact absurd h id
+  | obj => exact absurd h id
 
 /-- Change an entry's marks, stack and header. -/
 theorem mBody_mono {M : MemF Kind} {S S' T T' : List Addr} {C : Option Addr} {p : Addr}
@@ -191,6 +195,14 @@ theorem mBody_mono {M : MemF Kind} {S S' T T' : List Addr} {C : Option Addr} {p 
   | str => simp only [mBody]; iintro H; iexact H
   | fn => simp only [mBody]; iintro H; iexact H
   | nat => simp only [mBody]; iintro H; iexact H
+  | obj =>
+    simp only [mBody]
+    iintro (%h | ⟨%sh, %ns, %vs, Hraw, Hs, Hv, %hv⟩)
+    · ileft; ipureintro; exact h
+    · iright; iexists sh, ns, vs; iframe Hraw Hs Hv; ipureintro
+      intro h1 h2
+      obtain ⟨h1, h2⟩ := hp h1 h2
+      exact fun v hv' => (hv h1 h2 v hv').mono hS
 
 theorem mEnt_eq {M : MemF Kind} {H : Addr → BitVec 64} {S T : List Addr} {C : Option Addr}
     {p : Addr} {k : Kind} : mEnt M H S T C p k =
@@ -216,6 +228,14 @@ theorem mEnt_mono {M : MemF Kind} {H H' : Addr → BitVec 64} {S S' T T' : List 
   | str => simp only [mBody]; iexact Hb
   | fn => simp only [mBody]; iexact Hb
   | nat => simp only [mBody]; iexact Hb
+  | obj =>
+    simp only [mBody]
+    icases Hb with (%h | ⟨%sh, %ns, %vs, Hraw, Hs, Hv, %hv⟩)
+    · ileft; ipureintro; exact h
+    · iright; iexists sh, ns, vs; iframe Hraw Hs Hv; ipureintro
+      intro h1 h2
+      obtain ⟨h1, h2⟩ := hp h1 h2
+      exact fun v hv' => (hv h1 h2 v hv').mono hS
 
 /-- Change the array being scanned of an entry that is not it. -/
 theorem mEnt_scan {M : MemF Kind} {H : Addr → BitVec 64} {S T : List Addr}
@@ -233,6 +253,11 @@ theorem mEnt_scan {M : MemF Kind} {H : Addr → BitVec 64} {S T : List Addr}
   | str => simp only [mBody]; iexact Hb
   | fn => simp only [mBody]; iexact Hb
   | nat => simp only [mBody]; iexact Hb
+  | obj =>
+    simp only [mBody]
+    icases Hb with (%h | Hb)
+    · exact absurd h hC
+    · iright; iexact Hb
 
 /-- Open the entry of the collectible `p` for `gc_mark`: its type word and GC header, and
 either put them back unchanged, or put back a set mark bit and mark `p`. -/
@@ -272,6 +297,29 @@ theorem mark_open {M : MemF Kind} {L S T : List Addr} {C : Option Addr} {p : Add
         rw [mhdr_mark hp]
         simp only [mEnt, objMem, gcBlk, blkHdr, mBody]; iframe Hro; iframe; ipureintro; exact hb
   | arr =>
+    simp only [objMem, gcBlk, blkHdr, Kind.code]
+    icases Hk with ⟨%hb, Hn, Hh, Ht⟩
+    iframe Hmem Hh
+    isplit
+    · iintro H0 Hh
+      iapply Hcl $$ [] [H0 Hb Hn Hh Ht]
+      · imodintro; iintro %q %v %_ %_ Hq; iexact Hq
+      · simp only [mEnt, objMem, gcBlk, blkHdr]; iframe Hro; iframe; ipureintro; exact hb
+    · iintro %hp H0 Hh
+      iapply Hcl $$ [] [H0 Hb Hn Hh Ht]
+      · imodintro; iintro %q %v %_ %hne Hq
+        iapply mEnt_mono (fun _ h => List.mem_cons_of_mem _ h) ?_ (mhdr_ne hne) $$ Hq
+        intro h1 h2
+        exact ⟨(List.mem_cons.1 h1).resolve_left hne, fun h => h2 (List.mem_append_left _ h)⟩
+      · simp only [markT]
+        rw [mhdr_mark hp]
+        simp only [mEnt, objMem, gcBlk, blkHdr]; iframe Hro H0 Hn Hh Ht
+        isplitl [Hb]
+        · iapply mBody_mono (fun _ h => List.mem_cons_of_mem _ h) ?_ $$ Hb
+          intro _ h2; exact absurd (List.mem_append_right _ (List.mem_singleton_self _)) h2
+        · ipureintro; exact hb
+
+  | obj =>
     simp only [objMem, gcBlk, blkHdr, Kind.code]
     icases Hk with ⟨%hb, Hn, Hh, Ht⟩
     iframe Hmem Hh

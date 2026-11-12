@@ -82,6 +82,13 @@ theorem mEnt_epoch {H N : Addr → BitVec 64} {p : Addr} {k : Kind}
     · cases h
     iexists vs; iframe Hraw
     iapply epK_vals (hm (hS trivial) List.not_mem_nil) $$ T Hv
+  | obj =>
+    rw [← hH trivial]; iframe Hk
+    unfold mBody objBody objBodyO
+    icases Hb with (%h | ⟨%sh, %ns, %vs, Hraw, Hs, Hv, %hm⟩)
+    · cases h
+    iexists sh, ns, vs; iframe Hraw Hs
+    iapply epK_vals (hm (hS trivial) List.not_mem_nil) $$ T Hv
   | str cs => rw [← hH trivial]; iframe Hk; unfold mBody objBody; iexact Hb
   | nat =>
     simp only [mBody, objBody]

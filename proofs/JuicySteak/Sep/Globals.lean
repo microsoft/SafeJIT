@@ -18,10 +18,10 @@ abbrev gNames : Addr := &vm_global_names#64
 /-- `vm_globals`. -/
 abbrev gVals : Addr := &vm_globals#64
 
-/-- A global's name: a constant C string. -/
-def gName (a : Addr) : IP := iprop(∃ (pn : Perm) (s : List Byte), ⌜pn.r = true⌝ ∗ cstrQ a .discard pn s)
-
-instance {a} : Persistent (gName a) := by unfold gName; infer_instance
+/-- The property names: `nprops` is `N`, names below `N` are interned, and the rest of
+`vm_prop_names` is free. -/
+def propsInv : IP := iprop(∃ N : Nat, ⌜N ≤ 4096⌝ ∗ ptsN npropsA (.own 1) rwPerm 4 (BitVec.ofNat 32 N) ∗
+  (□ ∀ i, ⌜i < N⌝ → propName i) ∗ anyBytes (propNamesA + BitVec.ofNat 64 (8 * N)) (8 * (4096 - N)))
 
 /-- The globals: the names `ns` of the `ns.length ≤ 4096` globals defined so far, the
 unused name slots `rest`, and `4096` valid values. -/
@@ -29,7 +29,7 @@ def globalsAt (ns rest vals : List (BitVec 64)) : IP := iprop(
   ⌜ns.length + rest.length = 4096 ∧ vals.length = 4096⌝ ∗
   ptsN gCount (.own 1) rwPerm 4 (BitVec.ofNat 32 ns.length) ∗
   bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ rest)) ∗ bytesQ gVals (.own 1) rwPerm (wordsBytes vals) ∗
-  □ ([∗list] a ∈ ns, gName a) ∗ □ ([∗list] v ∈ vals, valOk v))
+  □ ([∗list] a ∈ ns, gName a) ∗ □ ([∗list] v ∈ vals, valOk v) ∗ propsInv ∗ shapesInv)
 
 def globalsInv : IP := iprop(∃ ns rest vals, globalsAt ns rest vals)
 
@@ -62,7 +62,7 @@ theorem globalsAt_read {ns rest vals : List (BitVec 64)} (i : Nat) (h : i < ns.l
   have e := args_elem (dq := .own 1) (p := rwPerm) (ns ++ rest) i gNames h'
   rw [List.getElem_append_left h] at e
   unfold globalsAt
-  iintro ⟨%hl, Hc, Hn, Hv, #Hns, #Hvs⟩
+  iintro ⟨%hl, Hc, Hn, Hv, #Hns, #Hvs, HPo⟩
   ihave ⟨Hp, Hcl⟩ := e $$ Hn
   ihave #Hg := BigSepL.bigSepL_lookup (Φ := fun _ a => gName a) (List.getElem?_eq_getElem h) $$ Hns
   isplitl []; · ipureintro; exact hl.1
@@ -71,7 +71,7 @@ theorem globalsAt_read {ns rest vals : List (BitVec 64)} (i : Nat) (h : i < ns.l
   iintro Hp
   ihave Hn := Hcl $$ Hp
   isplitl []; · ipureintro; exact hl
-  iframe Hc Hn Hv
+  iframe Hc Hn Hv HPo
   isplit <;> imodintro <;> iassumption
 
 section gi
@@ -180,7 +180,7 @@ theorem gi_new {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)}
       WP (AExpr.run ⟨&global_index+0x78#64, z, f⟩) {{ Φ }} := by
   iintro #HC #Hn Hl H0 H6 HS HG HW K
   unfold globalsAt
-  icases HG with ⟨%hlen, Hcnt, Hnm, Hvl, #Hns, #Hvs⟩
+  icases HG with ⟨%hlen, Hcnt, Hnm, Hvl, #Hns, #Hvs, HPo⟩
   ihave #Hc := rtCtx_text $$ HC
   obtain ⟨hl1, hl2⟩ := hlen
   obtain ⟨r, rt, rfl⟩ : ∃ r rt, rest = r :: rt := by
@@ -226,7 +226,7 @@ theorem gi_new {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)}
   ihave Hv1 := Hvcl $$ Hv1
   iapply gi_ret hx0 hgp hsp hsl (z := w) (i := ns.length)
     (by subst hw; eclobu (hz.mono (by intro j hj; simp [callerSaved] at hj ⊢; omega)))
-    (by subst hw; sl_simp; exact hz2) (by subst hw; sl_simp; exact hz18) hn $$ HC Hl H0 H6 HS [Hcnt Hn1 Hv1] HW K
+    (by subst hw; sl_simp; exact hz2) (by subst hw; sl_simp; exact hz18) hn $$ HC Hl H0 H6 HS [Hcnt Hn1 Hv1 HPo] HW K
   unfold globalsInv globalsAt
   iexists ns ++ [x 10], rt, vals.set ns.length undefV
   isplitl []
@@ -242,6 +242,7 @@ theorem gi_new {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)}
       bytesQ gVals (.own 1) rwPerm (wordsBytes (vals.set ns.length undefV)) by
         rw [List.append_nil])
     iexact Hv1
+  iframe HPo
   isplit
   · imodintro
     iapply BigSepL.bigSepL_snoc.2
@@ -554,7 +555,7 @@ theorem globalsInv_set (i : Nat) (hi : i < 4096) :
     globalsInv ⊢ ∃ w0, ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 w0 ∗
       ∀ w, □ valOk w -∗ ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 w -∗ globalsInv := by
   unfold globalsInv globalsAt
-  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs⟩
+  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs, HPo⟩
   have h' : i < vals.length := by omega
   have e := arr_set (dq := .own 1) (p := rwPerm) vals [] i gVals h'
   simp only [List.append_nil] at e
@@ -564,7 +565,7 @@ theorem globalsInv_set (i : Nat) (hi : i < 4096) :
   ihave Hv := Hcl $$ Hp
   iexists ns, rest, vals.set i w
   isplitl []; · ipureintro; simp [hl.1, hl.2]
-  iframe Hc Hn Hv
+  iframe Hc Hn Hv HPo
   isplit
   · imodintro; iexact Hns
   · imodintro; iapply valOks_set vals i w h'; isplit

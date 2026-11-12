@@ -87,7 +87,60 @@ def nativeFns : List Addr :=
   [&nat_print#64, &nat_sqrt#64, &nat_floor#64, &nat_array#64, &nat_push#64, &nat_clock#64]
 
 def Kind.code : Kind → BitVec 32
-  | .str _ => 0 | .arr => 1 | .fn _ => 2 | .nat => 3
+  | .str _ => 0 | .arr => 1 | .fn _ => 2 | .nat => 3 | .obj => 4
+
+/-! ## Property names and shapes
+
+Both are immortal, so they live outside the heap's epochs: the ghost map `G.γs` of the shapes
+is allocated once, at boot. -/
+
+/-- `vm_prop_names`. -/
+abbrev propNamesA : Addr := &vm_prop_names#64
+/-- `nprops`, the number of property names. -/
+abbrev npropsA : Addr := &nprops#64
+/-- `root_shape`. -/
+abbrev rootShapeA : Addr := &root_shape#64
+
+/-- A constant C string (the name of a global or of a property). -/
+def gName (a : Addr) : IP := iprop(∃ (pn : Perm) (s : List Byte), ⌜pn.r = true⌝ ∗ cstrQ a .discard pn s)
+
+/-- Property `n` is interned: `vm_prop_names[n]` is a constant C string, and never changes. -/
+def propName (n : Nat) : IP := iprop(∃ a : Addr, ⌜n < 4096⌝ ∗
+  ptsN (propNamesA + BitVec.ofNat 64 (8 * n)) .discard rwPerm 8 a ∗ gName a)
+
+/-- The shape `s` has the properties `ns`, newest first: property `ns[i]` is in slot
+`ns.length - 1 - i`.  Its `parent`, `name` and `nprops` never change, and the property names
+are distinct, interned ones. -/
+def shapeAt : Addr → List Nat → IP
+  | s, [] => iprop(⌜s = rootShapeA⌝ ∗ (G.γs ↪◯MAP[s]{.discard} ([] : List Nat)) ∗
+      ptsN s .discard rwPerm 8 0 ∗ ptsN (s + 12#64) .discard rwPerm 4 0)
+  | s, n :: ns => iprop(∃ par : Addr, ⌜s ≠ 0 ∧ s.toNat % 8 = 0 ∧ n ∉ ns⌝ ∗
+      (G.γs ↪◯MAP[s]{.discard} (n :: ns)) ∗ propName n ∗
+      ptsN s .discard rwPerm 8 par ∗ ptsN (s + 8#64) .discard rwPerm 4 (BitVec.ofNat 32 n) ∗
+      ptsN (s + 12#64) .discard rwPerm 4 (BitVec.ofNat 32 (ns.length + 1)) ∗ shapeAt par ns)
+
+/-- The list of the transitions out of a shape with properties `ns`, from `k` along `sibling`
+(at most `m` long): shapes adding one property to `ns`. -/
+def kidChain : Nat → Addr → List Nat → IP
+  | 0, k, _ => iprop(⌜k = 0⌝)
+  | m + 1, k, ns => iprop(⌜k = 0⌝ ∨ ∃ (n : Nat) (sb : Addr), shapeAt k (n :: ns) ∗
+      ptsN (k + 24#64) .discard rwPerm 8 sb ∗ kidChain m sb ns)
+
+/-- The shapes: the root shape, the ghost map `SM` of all shapes, and their `kids` fields, the
+only mutable part of a shape. -/
+def shapesInv : IP := iprop(shapeAt rootShapeA [] ∗ ∃ SM : MemF (List Nat), (G.γs ↪●MAP SM) ∗
+  [∗map] s ↦ ns ∈ SM, ∃ (k : Addr) (m : Nat), ptsN (s + 16#64) (.own 1) rwPerm 8 k ∗ kidChain m k ns)
+
+instance {n} : Persistent (gName n) := by unfold gName; infer_instance
+instance {n} : Persistent (propName n) := by unfold propName; infer_instance
+instance {s ns} : Persistent (shapeAt s ns) := by
+  induction ns generalizing s with
+  | nil => unfold shapeAt; infer_instance
+  | cons n ns ih => unfold shapeAt; infer_instance
+instance {m k ns} : Persistent (kidChain m k ns) := by
+  induction m generalizing k with
+  | zero => unfold kidChain; infer_instance
+  | succ m ih => unfold kidChain; infer_instance
 
 section heap
 variable [HG : HeapGS]
@@ -126,15 +179,24 @@ def fnRo (p : Addr) (fi : FnInfo) : IP := iprop(
   bytesQ fi.depthP .discard rwPerm (halfsBytes fi.fc.depth) ∗
   bytesQ fi.tgtP .discard rwPerm fi.tgts)
 
-/-- The inline-cache fields of a function: `ics` and `nics`. -/
+/-- The inline-cache fields of a function: `ics` and `nics`, and the (interned) property names
+of its inline caches. -/
 def fnIcRo (p : Addr) (fi : FnInfo) : IP := iprop(⌜fi.ics.length < 2 ^ 16⌝ ∗
   ptsN (p + 120#64) .discard rwPerm 8 fi.icsP ∗
-  ptsN (p + 128#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.ics.length))
+  ptsN (p + 128#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.ics.length) ∗ □ [∗list] n ∈ fi.ics, propName n)
 
-/-- An inline cache for the property `n`.  TODO(objects): the shapes are valid. -/
+/-- What an inline cache for property `n` caches: nothing (`sh` is null), or that objects of
+shape `sh` hold `n` in slot `sl` (`nx` is null), or that adding `n` to them puts it in slot
+`sl`, below the initial capacity `4`, and gives them shape `nx`. -/
+def icOk (n : Nat) (sh nx : Addr) (sl : BitVec 32) : IP :=
+  iprop(⌜sh = 0⌝ ∨ ∃ ns, shapeAt sh ns ∗ (⌜nx = 0 ∧ sl.toNat < ns.length⌝ ∨
+    ⌜nx ≠ 0 ∧ sl.toNat = ns.length ∧ ns.length < 4⌝ ∗ shapeAt nx (n :: ns)))
+
+/-- An inline cache for the property `n`. -/
 def icCell (a : Addr) (n : Nat) : IP := iprop(∃ (sh nx : BitVec 64) (sl : BitVec 32),
   ptsN a (.own 1) rwPerm 8 sh ∗ ptsN (a + 8#64) (.own 1) rwPerm 8 nx ∗
-  ptsN (a + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) ∗ ptsN (a + 20#64) (.own 1) rwPerm 4 sl)
+  ptsN (a + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) ∗ ptsN (a + 20#64) (.own 1) rwPerm 4 sl ∗
+  icOk n sh nx sl)
 
 /-- The inline caches of a function. -/
 def fnIcs (fi : FnInfo) : IP :=
@@ -147,6 +209,7 @@ def objRest (p : Addr) : Kind → IP
       ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
       bytesQ (p + 8#64) (.own 1) rwPerm (cs ++ [0]))
   | .arr => iprop(emp)
+  | .obj => iprop(emp)
   | .fn fi => iprop(nameAt p ∗ fnRo p fi ∗ fnIcRo p fi)
   | .nat => iprop(nameAt p ∗ ∃ fp : Addr, ⌜fp ∈ nativeFns⌝ ∗ ptsN (p + 16#64) .discard rwPerm 8 fp)
 
@@ -156,6 +219,7 @@ here, their memory is `objMem`. -/
 def objRo (p : Addr) : Kind → IP
   | .str cs => iprop(⌜cs.length ≤ maxStrLen⌝)
   | .arr => iprop(emp)
+  | .obj => iprop(emp)
   | .fn fi => iprop(ptsN p .discard rwPerm 4 (Kind.fn fi).code ∗ objRest p (.fn fi))
   | .nat => iprop(ptsN p .discard rwPerm 4 Kind.nat.code ∗ objRest p .nat)
 
@@ -166,6 +230,7 @@ def objMem (p : Addr) (q : Qp) : Kind → IP
       ptsN (p + 4#64) (.own q) rwPerm 4 (BitVec.ofNat 32 cs.length) ∗
       bytesQ (p + 8#64) (.own q) rwPerm (cs ++ [0]))
   | .arr => iprop(ptsN p (.own q) rwPerm 4 1)
+  | .obj => iprop(ptsN p (.own q) rwPerm 4 4)
   | _ => iprop(emp)
 
 /-- A live object of kind `k` at `p` (persistent). -/
@@ -187,6 +252,18 @@ def arrRaw (p : Addr) (vs : List (BitVec 64)) : IP := iprop(∃ (cap : Nat) (d :
 
 /-- The mutable part of an array: its fields, its elements and their validity. -/
 def arrBody (p : Addr) : IP := iprop(∃ vs, arrRaw p vs ∗ [∗list] v ∈ vs, valOk v)
+
+/-- The fields of an object of shape `sh` with properties `ns` holding `vs` (in slot order):
+`cap`, `shape`, and the `malloc`ed block of `8 * cap` bytes of slots starting with `vs`. -/
+def objRaw (p sh : Addr) (ns : List Nat) (vs : List (BitVec 64)) : IP :=
+  iprop(∃ (cap : Nat) (d : Addr) (rest : List Byte),
+  ⌜vs.length = ns.length ∧ ns.length ≤ cap ∧ 4 ≤ cap ∧ cap ≤ 8192⌝ ∗
+  ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ ptsN (p + 8#64) (.own 1) rwPerm 8 sh ∗
+  ptsN (p + 16#64) (.own 1) rwPerm 8 d ∗ mblock d (8 * cap) (wordsBytes vs ++ rest))
+
+/-- The mutable part of a plain object: its fields, its shape, and its valid properties. -/
+def objBodyO (p : Addr) : IP := iprop(∃ (sh : Addr) (ns : List Nat) (vs : List (BitVec 64)),
+  objRaw p sh ns vs ∗ shapeAt sh ns ∗ [∗list] v ∈ vs, valOk v)
 
 /-- The input of `jit_compile` for the function `fi`, with some type feedback, from which the JIT
 compiled without failing. -/
@@ -226,6 +303,7 @@ def fnBody (p : Addr) (fi : FnInfo) : IP := iprop(∃ (fb : List Byte) (calls lo
 def objBody (p : Addr) : Kind → IP
   | .arr => arrBody p
   | .fn fi => iprop(fnBody p fi ∗ fnIcs fi)
+  | .obj => objBodyO p
   | _ => iprop(emp)
 
 /-- `(1/2)^n`. -/
@@ -249,6 +327,7 @@ functions and natives. -/
 def gcBlk (p : Addr) (h : BitVec 64) : Kind → IP
   | .str cs => blkHdr p (cs.length + 9) h
   | .arr => blkHdr p 24 h
+  | .obj => blkHdr p 24 h
   | _ => iprop(emp)
 
 /-- A heap entry: the object's persistent part, the fraction of its memory not lent out
@@ -257,10 +336,11 @@ block header with the GC header `N p`. -/
 def heapEnt (LS : List Addr) (N : Addr → BitVec 64) (p : Addr) (k : Kind) : IP :=
   iprop(objRo p k ∗ objMem p (hpow (LS.count p)) k ∗ objBody p k ∗ gcBlk p (N p) k)
 
-/-- Strings and arrays are collectible. -/
+/-- Strings, arrays and objects are collectible. -/
 def Kind.Coll : Kind → Prop
   | .str _ => True
   | .arr => True
+  | .obj => True
   | _ => False
 
 /-- The first object of the list `L`, or null. -/
@@ -419,6 +499,7 @@ theorem objMem_frac {p : Addr} {q : Qp} {k : Kind} :
       isplitl [H1 H1']; · iapply (ptsN_frac 4 _ _).2; iframe
       iapply (bytesQ_frac _ _).2; iframe
   | arr => exact ptsN_frac 4 _ _
+  | obj => exact ptsN_frac 4 _ _
   | fn => simp only [objMem]; exact ⟨sep_emp.2, sep_emp.1⟩
   | nat => simp only [objMem]; exact ⟨sep_emp.2, sep_emp.1⟩
 
@@ -514,6 +595,10 @@ theorem heap_fresh {LS : List Addr} {N : Addr → BitVec 64} {M : MemF Kind} {p 
     · icases Hmem with ⟨H0, -⟩
       ihave %hne := ghost_map_elem_ne $$ Hc H0
       exact absurd rfl hne
+    case obj =>
+      icases Hmem with ⟨H0, -⟩
+      ihave %hne := ghost_map_elem_ne $$ Hc H0
+      exact absurd rfl hne
     all_goals
       icases Hro with ⟨⟨H0, -⟩, -⟩
       ihave %hne := ghost_map_elem_ne $$ Hc H0
@@ -531,6 +616,10 @@ theorem objRest_init {p : Addr} {k : Kind} :
     imodintro; isplitr; · ipureintro; exact hl
     iframe
   | arr =>
+    simp only [objRo, objMem, Kind.code]; imodintro
+    isplitl []; · iempintro
+    iexact Ht
+  | obj =>
     simp only [objRo, objMem, Kind.code]; imodintro
     isplitl []; · iempintro
     iexact Ht
@@ -687,6 +776,7 @@ theorem newBlk_gcBlk {p : Addr} {k : Kind} {h : BitVec 64} (hk : k.Coll) :
   cases k with
   | str cs => simp only [gcBlk, blkHdr, Kind.bsz] at hb ⊢; iframe; ipureintro; exact hb
   | arr => simp only [gcBlk, blkHdr, Kind.bsz] at hb ⊢; iframe; ipureintro; exact hb
+  | obj => simp only [gcBlk, blkHdr, Kind.bsz] at hb ⊢; iframe; ipureintro; exact hb
   | fn => exact absurd hk id
   | nat => exact absurd hk id
 
@@ -854,6 +944,15 @@ theorem heap_view {LS : List Addr} {p : Addr} {k : Kind} :
     iapply heap_return $$ HH Ht [Hm]
     simp only [objMem]; iexact Hm
   | arr =>
+    icases heap_borrow $$ HH Ht with ⟨HH, Hm⟩
+    iexists .own (hpow (LS.count p + 1))
+    simp only [objView, objMem]
+    try simp only [Kind.code]
+    iframe Hm
+    iintro Hm
+    iapply heap_return $$ HH Ht [Hm]
+    simp only [objMem]; iexact Hm
+  | obj =>
     icases heap_borrow $$ HH Ht with ⟨HH, Hm⟩
     iexists .own (hpow (LS.count p + 1))
     simp only [objView, objMem]

@@ -31,6 +31,8 @@ inductive Kind where
   /-- a bytecode function -/
   | fn (fi : FnInfo)
   | nat
+  /-- a plain object, with a hidden class (shape) -/
+  | obj
   deriving DecidableEq
 
 end JuicySteak.Sep

@@ -59,7 +59,7 @@ set_option maxHeartbeats 8000000 in
 theorem gc_tail {M : MemF Kind} {L FS S T : List Addr} {x y f : Nat → BitVec 64} {Φ : Byte → IP}
     {pm : Perm} {R ns rest vals : List (BitVec 64)} {B : Addr} (hok : GcOk M L FS)
     (hy : Clobbers x y gcR) (hy2 : y 2 = x 2 - 64) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
-    (hsp : (x 2).toNat % 16 = 0) (hT : ∀ p ∈ T, get? M p = some .arr)
+    (hsp : (x 2).toNat % 16 = 0) (hT : ∀ p ∈ T, get? M p = some .arr ∨ get? M p = some .obj)
     (hfs : ∀ g ∈ FS, ∀ fi, get? M g = some (.fn fi) → ∀ v ∈ fi.consts, MarkedV M S v)
     (hR : ∀ v ∈ x 10 :: R, MarkedV M S v) (hG : ∀ v ∈ vals, MarkedV M S v) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 256) 24 -∗ allocW -∗ hAuth M -∗
@@ -142,7 +142,7 @@ theorem gc_tail {M : MemF Kind} {L FS S T : List Addr} {x y f : Nat → BitVec 6
       (fun g hg fi hf v hv => hS'' _ (hfs g hg fi hf v hv)) (fun v h => hS'' _ (hR v h)) $$ Hold T
     ihave Hv := vstk_epK (HG := HG) (HG' := HG') R B (fun v h => hS'' _ (hR v (List.mem_cons_of_mem _ h))) $$ T Hv
     unfold globalsAt
-    icases Hgl with ⟨%hgl, Hgc, Hgn, Hgv, #Hns, #Hvs⟩
+    icases Hgl with ⟨%hgl, Hgc, Hgn, Hgv, #Hns, #Hvs, HPo⟩
     ihave #Hvs := epK_vals (HG := HG) (HG' := HG') (fun v h => hS'' _ (hG v h)) $$ T Hvs
     ihave Hfr := frame_slots (a := x 2 - 64) (b1 := x 2 - 56) (b2 := y3 2 + 16#64)
       (b3 := y3 2 + 24#64) (b4 := y3 2 + 32#64) (b5 := y3 2 + 40#64) (b6 := y3 2 + 48#64)
@@ -156,7 +156,7 @@ theorem gc_tail {M : MemF Kind} {L FS S T : List Addr} {x y f : Nat → BitVec 6
     · iapply slots_mv (by rw [← hy1]; sl_simp; rw [hy2]; bv_omega) $$ Hsl
     ihave HA := allocW_eq.1 $$ HA
     icases HA with ⟨%os, Hos, HSt, He, HA⟩
-    iapply K $$ %HG' %z %hcz T' Hv Hsl [Hos HSt He HA HH Hrt] [Hgc Hgn Hgv]
+    iapply K $$ %HG' %z %hcz T' Hv Hsl [Hos HSt He HA HH Hrt] [Hgc Hgn Hgv HPo]
     · unfold rtWorld; iexists os; iframe
     · unfold globalsInv globalsAt; iexists ns, rest, vals; iframe; iframe Hns Hvs; ipureintro; exact hgl
   · ipureintro; refine ⟨fun _ _ => rfl, fun _ h => h, ?_, hT, nofun, nofun⟩
@@ -322,6 +322,10 @@ theorem heapEnt_mEnt {M : MemF Kind} {L : List Addr} {p : Addr} {k : Kind} :
     unfold mBody objBody arrBody
     icases Hb with ⟨%vs, Hraw, Hv⟩
     iright; iexists vs; iframe; ipureintro; simp
+  | obj =>
+    unfold mBody objBody objBodyO
+    icases Hb with ⟨%sh, %ns, %vs, Hraw, Hs, Hv⟩
+    iright; iexists sh, ns, vs; iframe; ipureintro; simp
   | _ => unfold mBody; iexact Hb
 
 /-- The native stack `gc` may use. -/
@@ -351,7 +355,7 @@ theorem gc_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {E : Ad
   icases HW with ⟨%os, Hos, HSt, He, HA, ⟨%M, %L, %FS, Hauth, Hm, %hok, Hg, ⟨%c, Hfa, #Hr⟩,
     Hcnt, Hlim, ⟨%ws, Hstk⟩, ⟨%wn, Hn⟩, ⟨%wc, Hcap⟩⟩, Hbn, Hdig, Hsd⟩
   unfold globalsInv globalsAt
-  icases HGl with ⟨%ns, %rest, %vals, %hgl, Hgc, Hgn, Hgv, #Hns, #Hgvs⟩
+  icases HGl with ⟨%ns, %rest, %vals, %hgl, Hgc, Hgn, Hgv, #Hns, #Hgvs, HPo⟩
   ihave Hgv := (vstk_words gVals vals).1 $$ [Hgv]
   · iframe Hgv; iexact Hgvs
   -- the native stack
@@ -469,7 +473,7 @@ theorem gc_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {E : Ad
       · rw [← u10]; exact hmk.mono hS'
       · exact hrok.1 v hv) hrok.2.1
     $$ HC HΦ [Hs24] HA Hauth Hm Hmst Hg [Hfa] Hcnt Hlim [F0 F1 F2 F3 F4 F5 F6 F7] Hvs
-      [Hgc Hgn Hgvb] [Hbn Hdig Hsd] [K Hlo]
+      [Hgc Hgn Hgvb HPo] [Hbn Hdig Hsd] [K Hlo]
   · iapply slots_mv (by rw [z2]; bv_omega) $$ Hs24
   · iexists c; iframe Hfa; iexact Hr
   · unfold gcFrame

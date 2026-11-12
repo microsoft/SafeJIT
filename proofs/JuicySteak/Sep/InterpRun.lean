@@ -450,7 +450,7 @@ theorem globals_get {i : Nat} (h : i < 4096) :
     globalsInv ⊢ ∃ v, ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v ∗ □ valOk v ∗
       (ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v -∗ globalsInv) := by
   unfold globalsInv globalsAt
-  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs⟩
+  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs, HPo⟩
   have hi : i < vals.length := by omega
   ihave ⟨Hp, Hcl⟩ := args_elem vals i gVals hi $$ Hv
   ihave #Hvi := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hi)) $$ Hvs
@@ -467,7 +467,7 @@ theorem globals_put {i : Nat} (h : i < 4096) :
     globalsInv ⊢ ∃ v, ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v ∗
       ∀ w, ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 w -∗ □ valOk w -∗ globalsInv := by
   unfold globalsInv globalsAt
-  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs⟩
+  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs, HPo⟩
   have hi : i < vals.length := by omega
   ihave Hv := (show bytesQ gVals (.own 1) rwPerm (wordsBytes vals) ⊢
     bytesQ gVals (.own 1) rwPerm (wordsBytes vals ++ []) by rw [List.append_nil]) $$ Hv

@@ -105,6 +105,20 @@ theorem arr_any {p : Addr} {vs : List (BitVec 64)} :
   ihave H := sw_aapp 12 4 rfl $$ [H H12]; · iframe H H12
   iapply sw_papp 16 8 rfl $$ [H H16]; iframe H H16
 
+omit HG in
+/-- A dead object: its slots block, and its own memory once the slots pointer was read. -/
+theorem obj_any {p sh : Addr} {ns : List Nat} {vs : List (BitVec 64)} :
+    objRaw p sh ns vs ⊢ ∃ d : Addr, ptsN (p + 16#64) (.own 1) rwPerm 8 d ∗ freeable d ∗
+      (ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ objMem p 1 .obj -∗ anyBytes p 24) := by
+  unfold objMem objRaw
+  iintro ⟨%cap, %d, %rest, %-, H4, H8, H16, Hd⟩
+  iexists d; iframe H16
+  isplitl [Hd]; · iapply mblock_freeable $$ Hd
+  iintro H16 H0
+  ihave H0 := sw_pany $$ H0
+  ihave H := sw_papp 4 4 rfl $$ [H0 H4]; · iframe H0 H4
+  ihave H := sw_papp 8 8 rfl $$ [H H8]; · iframe H H8
+  iapply sw_papp 16 8 rfl $$ [H H16]; iframe H H16
 
 /-! ## The kept objects -/
 
@@ -120,6 +134,11 @@ theorem gcBlk_hdr {p : Addr} {h : BitVec 64} {k : Kind} (hk : k.Coll) :
     isplitr; · ipureintro; exact hn
     iframe Hh H8 Hr
   | arr =>
+    unfold gcBlk blkHdr
+    iintro ⟨%hn, Hh, H8, Hr⟩; iframe H8; iintro %h' H8
+    isplitr; · ipureintro; exact hn
+    iframe Hh H8 Hr
+  | obj =>
     unfold gcBlk blkHdr
     iintro ⟨%hn, Hh, H8, Hr⟩; iframe H8; iintro %h' H8
     isplitr; · ipureintro; exact hn
@@ -502,6 +521,47 @@ theorem gc_sweep_step {M : MemF Kind} {L FS S : List Addr} {f : Nat → BitVec 6
         (by rw [← hz']; simp [updX, hy20])
         (by rw [← hz']; simp [updX, hy21])
         $$ HC HA HK Ho K
+    | obj =>
+      simp only [objMem, mBody, gcBlk]
+      sl_step Hc with Hm
+      sl_step Hc
+      rw [hy21, if_neg (show ¬ ((4#64 : BitVec 64) = 1#64) by decide)]
+      sl_step Hc
+      rw [hy22, if_pos rfl]
+      icases Hb with (%h | ⟨%sh, %ns, %vs, Hraw, -, -, -⟩)
+      · cases h
+      ihave ⟨%d, H16, Hd, Hrest⟩ := obj_any (p := o) (vs := vs) $$ Hraw
+      sl_step Hc with H16
+      sl_step Hc
+      sl_regs x hx
+      have hx0 : x 0 = 0 := by rw [← hx]; sl_simp; try exact hy0
+      have hx10 : x 10 = d := by rw [← hx]; sl_simp
+      ihave ⟨%os, Hos, HS, He, HA⟩ := allocW_eq.1 $$ HA
+      iapply free_any hx0 $$ Hc HA [Hd]
+      · rw [hx10]; iexact Hd
+      iintro %z0 %hcz HA
+      sl_ret hx
+      have hz0s : ∀ j, j ∉ callerSaved → z0 j = x j := fun j hj => hcz j hj
+      sl_step Hc
+      ihave Hany := Hrest $$ H16 [Hm]
+      · unfold objMem; iexact Hm
+      ihave Ho := blk_freeable hal' $$ [Hk Hany]
+      · iframe Hk Hany
+      have hz : Clobbers y z0 swR := by
+        intro j hj
+        simp only [swR, callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false, not_or] at hj
+        rw [hz0s j (by simp [callerSaved]; omega), ← hx]
+        simp [updX, hj]
+      iapply gc_sweep_free o y z0 (mhdr L S o) hlt hz
+        (by rw [hz0s 0 (by decide), hx0])
+        (by rw [hz0s 9 (by decide), ← hx]; simp [updX])
+        (by rw [hz0s 8 (by decide), ← hx]; simp [updX])
+        (by rw [hz0s 18 (by decide), ← hx]; simp [updX])
+        (by rw [hz0s 20 (by decide), ← hx]; simp [updX, hy20])
+        (by rw [hz0s 21 (by decide), ← hx]; simp [updX, hy21])
+        $$ HC [Hos HS He HA] HK Ho
+      · iapply allocW_eq.2; iexists os; iframe
+      iexact K
     | _ => cases hc
 
 /-- The sweep loop at `0x40004bc0`, at the object `o` of `L = Ld ++ o :: Lr`. -/

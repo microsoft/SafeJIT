@@ -272,7 +272,7 @@ abbrev drK (M : MemF Kind) (L S0 : List Addr) (x f : Nat → BitVec 64) (Φ : By
 abbrev drI (M : MemF Kind) (L S0 : List Addr) (x f : Nat → BitVec 64) (Φ : Byte → IP) (pc : Addr)
     (one ne : Bool) : IP :=
   iprop(∀ y S T, ⌜Clobbers x y (1 :: 8 :: 9 :: 20 :: callerSaved) ∧ (∀ p ∈ S0, p ∈ S) ∧
-      y 15 = BitVec.ofNat 64 T.length ∧ (∀ p ∈ T, get? M p = some .arr) ∧ (one → y 20 = 1#64) ∧
+      y 15 = BitVec.ofNat 64 T.length ∧ (∀ p ∈ T, get? M p = some .arr ∨ get? M p = some .obj) ∧ (one → y 20 = 1#64) ∧
       (ne → T ≠ [])⌝ -∗
     slots (x 2 - 192) 24 -∗ allocW -∗ (HG.γh ↪●MAP M) -∗
     ([∗map] p ↦ k ∈ M, mEnt M (mhdr L S) S T none p k) -∗ mstkD (y 10) T -∗
@@ -303,7 +303,9 @@ theorem gc_drain_body {M : MemF Kind} {L FS S0 : List Addr} {x f : Nat → BitVe
     rcases List.eq_nil_or_concat T with h | h
     · exact absurd h (hne rfl)
     · obtain ⟨l, b, h⟩ := h; exact ⟨l, b, by simpa using h⟩
-  have ha : get? M a = some .arr := hT a (by simp)
+  rcases hT a (by simp) with ha | ha
+  rotate_left
+  · sorry -- TODO(objects): scan the object `a`
   have haL : a ∈ L := (hok.2.1 a).2 ⟨_, ha, trivial⟩
   have hal := hok.2.2.2.2 a haL
   have he := arr_elem (dq := .own 1) (p := rwPerm) (T' ++ [a]) rest T'.length (y 10) (by simp)

@@ -108,14 +108,14 @@ theorem gcSt_boot : gcBss ∗ word8 gcLimitA ⊢ gcSt (∅ : MemF Kind) [] [] :=
 
 /-- The zeroed `.bss`: the runtime's mutable globals, buffers, and `main`'s stack. -/
 theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
-    bytesAt zBase rwPerm (List.replicate zLen 0) ⊢
+    bytesAt zBase rwPerm (List.replicate zLen 0) ⊢ (G.γs ↪●MAP (∅ : MemF (List Nat))) ==∗
       cpVars ∗ cdIs 0 ∗ vmVars ∗ globalsInv ∗ joinSt 0 ∗ allocInv ∗ errno ∗ bnAt eBn ∗
       anyBytes eDig 780 ∗ sdWorld ∗ gcBss ∗
       slots (S - 112 - BitVec.ofNat 64 (8 * mtW)) mtW ∗ slots (S - 112) 14 := by
   subst hS
   have hm := mtW_le
   have hz : zLen = &__libc_stack_top - 8 - &cur_line := rfl
-  iintro H
+  iintro H HSh
   ihave H := carve0 $$ H
   ihave ⟨Hl, H⟩ := zcarve 0 0 4 4 &cur_line#64 (by decide) (by omega) rfl (by omega) $$ H
   ihave ⟨Hfn, H⟩ := zsym _ 8 &cur_filename#64 (by decide) (by decide) $$ H
@@ -129,12 +129,17 @@ theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
   ihave ⟨Hve, H⟩ := zsym _ 8 &vm_stack_end#64 (by decide) (by decide) $$ H
   ihave ⟨Hvs, H⟩ := zsym _ 8 &vm_stack#64 (by decide) (by decide) $$ H
   ihave ⟨Hgc, H⟩ := zsym _ 4 gCount (by decide) (by decide) $$ H
+  ihave ⟨Hnp, H⟩ := zsym _ 4 npropsA (by decide) (by decide) $$ H
   ihave ⟨Hnj, H⟩ := zsym _ 4 njA (by decide) (by decide) $$ H
   ihave ⟨Hen, H⟩ := zsym _ 8 endAddr (by decide) (by decide) $$ H
   ihave ⟨Hcu, H⟩ := zsym _ 8 curAddr (by decide) (by decide) $$ H
   ihave ⟨Her, H⟩ := zsym _ 4 errnoAddr (by decide) (by decide) $$ H
   ihave ⟨Hgn, H⟩ := zsym _ 0x8000 gNames (by decide) (by decide) $$ H
   ihave ⟨Hgv, H⟩ := zsym _ 0x8000 gVals (by decide) (by decide) $$ H
+  ihave ⟨Hr0, H⟩ := zsym _ 8 rootShapeA (by decide) (by decide) $$ H
+  ihave ⟨Hr12, H⟩ := zsym _ 4 (rootShapeA + 12#64) (by decide) (by decide) $$ H
+  ihave ⟨Hr16, H⟩ := zsym _ 8 (rootShapeA + 16#64) (by decide) (by decide) $$ H
+  ihave ⟨Hpn, H⟩ := zsym _ 0x8000 propNamesA (by decide) (by decide) $$ H
   ihave ⟨Hja, H⟩ := zsym _ 8000 joinA (by decide) (by decide) $$ H
   ihave ⟨He1, H⟩ := zsym _ 512 eBn (by decide) (by decide) $$ H
   ihave ⟨He2, H⟩ := zsym _ 4 (eBn + 512) (by decide) (by decide) $$ H
@@ -155,6 +160,29 @@ theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
   ihave ⟨Hs1, Hs2⟩ := (zeros_split (8 * mtW + 8 * 14) (8 * mtW) (b := stackTop - 16 - 112) (by clear hd hd'; omega)
     (stk_addr2 _ (by clear hd hd'; omega))).1 $$ Hst
   rw [show 8 * mtW + 8 * 14 - 8 * mtW = 8 * 14 by omega]
+  ihave Hr0 := zeros_ptsN 8 $$ Hr0
+  imod ptsN_persist 8 _ _ _ $$ Hr0 with #Hr0
+  ihave Hr12 := zeros_ptsN 4 $$ Hr12
+  imod ptsN_persist 4 _ _ _ $$ Hr12 with #Hr12
+  imod ghost_map_insert_persist rootShapeA ([] : List Nat) (get?_empty _) $$ HSh with ⟨HSh, #Hrf⟩
+  ihave HPo : propsInv ∗ shapesInv $$ [Hnp Hpn HSh Hr16]
+  · isplitl [Hnp Hpn]
+    · unfold propsInv; iexists 0
+      isplitl []; · ipureintro; omega
+      isplitl [Hnp]; · iapply zeros_ptsN 4 $$ Hnp
+      isplitl []; · imodintro; iintro %i %hi; exact absurd hi (Nat.not_lt_zero _)
+      rw [show propNamesA + BitVec.ofNat 64 (8 * 0) = propNamesA from BitVec.add_zero _]
+      iapply anyBytes_of (List.length_replicate ..) $$ Hpn
+    unfold shapesInv
+    isplitl []
+    · simp only [shapeAt]; iframe Hrf Hr0 Hr12
+    iexists _; iframe HSh
+    iapply (BigSepM.bigSepM_insert (get?_empty _)).2
+    isplitl [Hr16]
+    · iexists 0, 0; isplitl [Hr16]; · iapply zeros_ptsN 8 $$ Hr16
+      simp only [kidChain]; ipureintro; trivial
+    iapply BigSepM.bigSepM_empty.2; iempintro
+  imodintro
   isplitl [Hl Hfn]
   · unfold cpVars; isplitl [Hfn]; · iexists 0; iapply zeros_ptsN 8 $$ Hfn
     iexists 0; iapply zeros_ptsN 4 $$ Hl
@@ -163,7 +191,7 @@ theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
   · unfold vmVars; iexists 0, 0
     isplitl [Hvs]; · iapply zeros_ptsN 8 $$ Hvs
     iapply zeros_ptsN 8 $$ Hve
-  isplitl [Hgc Hgn Hgv]
+  isplitl [Hgc Hgn Hgv HPo]
   · unfold globalsInv globalsAt
     iexists [], List.replicate 4096 0, List.replicate 4096 0
     isplitl []; · ipureintro; simp only [List.length_nil, List.length_replicate, Nat.zero_add, _root_.and_self]
@@ -172,6 +200,7 @@ theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
     isplitl [Hgn]; · iexact Hgn
     isplitl [Hgv]; · iexact Hgv
     isplitl []; · imodintro; first | iempintro | (iapply BigSepL.bigSepL_nil.2; iempintro)
+    iframe HPo
     imodintro; iapply valOks_zero
   isplitl [Hnj Hja]
   · unfold joinSt; isplitl []; · ipureintro; omega
@@ -330,13 +359,13 @@ theorem boot_ok {μ₀ : Mem} {sp lo hi : Addr} {argv : List (List Byte)} {w : B
 
 omit G in
 theorem sepSafe_ofList {r : ARegs} {os : OS} {l : List (Addr × Cell)} (hd : NoDupKeys l)
-    (h : ∀ [JuicyGS], ⊢ ([∗list] kv ∈ l, kv.1 ↦ₘ kv.2) -∗ osIs os -∗
-      WP (AExpr.run r) {{ _v, iprop(True) }}) :
+    (h : ∀ [G : JuicyGS], ⊢ ([∗list] kv ∈ l, kv.1 ↦ₘ kv.2) -∗ osIs os -∗
+      (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗ WP (AExpr.run r) {{ _v, iprop(True) }}) :
     SepSafe r (PartialMap.ofList l) os := by
   intro G
-  iintro Hm Hos
+  iintro Hm Hos Hs
   ihave Hm := (BigSepM.bigSepM_ofList (Φ := fun a c => iprop(a ↦ₘ c)) hd).1 $$ Hm
-  iapply h $$ Hm Hos
+  iapply h $$ Hm Hos Hs
 
 theorem boot_nodup {μ₀ : Mem} {lo hi : Addr} (h37 : 2 ^ 37 ≤ lo.toNat) (h38 : hi.toNat ≤ 2 ^ 38) :
     NoDupKeys (bootCells μ₀ lo hi) := by
@@ -373,14 +402,14 @@ theorem boot_main {x f : Nat → BitVec 64} {os : OS} {args : List (Addr × List
     (hlen : args.length < 2 ^ 31) (hnd : ∀ a ∈ args.drop 1, ¬ Dbg a.2) :
     ⊢ bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data -∗ bytesAt dBase rwPerm dataBytes -∗
       bytesAt zBase rwPerm (List.replicate zLen 0) -∗ □ argvAt (x 11) args -∗
-      (HG.γh ↪●MAP (∅ : MemF Kind)) -∗ osIs os -∗
+      (HG.γh ↪●MAP (∅ : MemF Kind)) -∗ osIs os -∗ (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗
       WP (AExpr.run ⟨&main#64, x, f⟩) {{ _v, iprop(True) }} := by
   have hm := mtW_le
-  iintro #Ht Hd Hz #HA Hh Hos
+  iintro #Ht Hd Hz #HA Hh Hos HSh
   ihave ⟨#Hc, #Hr⟩ := text_ro $$ Ht
   ihave ⟨#Hf, #Hrt, #Hpe⟩ := ro_boot $$ Hr
   imod data_boot h1 h2 $$ Hd with ⟨Ho, Hor, Hss, Hfo, #Hmk, #Hnum, Hgl⟩
-  ihave ⟨Hcp, Hcd, Hvv, Hg, Hj, Hal, He, Hbn, Hed, Hsd, Hgb, Hs1, Hs2⟩ := bss_boot (x 2) hsp $$ Hz
+  imod bss_boot (x 2) hsp $$ Hz HSh with ⟨Hcp, Hcd, Hvv, Hg, Hj, Hal, He, Hbn, Hed, Hsd, Hgb, Hs1, Hs2⟩
   ihave #HV := Jit.vc_holds $$ Hc
   ihave #HP := hCP
   ihave HC : rtCtx rxPerm $$ []
@@ -438,7 +467,7 @@ theorem juicy_safe (hCP : ∀ [JuicyGS] [HeapGS], ⊢ CP) : JuicySafeOn NoDbg :=
   refine sep_adequacy _ ⟨s.mem, s.os⟩ (PartialMap.ofList (bootCells μ₀ lo hi)) ?_ ?_
   · rw [hmem]; exact boot_ok ht hd hf hsane
   refine sepSafe_ofList (boot_nodup (μ₀ := μ₀) h37 h38) fun {G} => ?_
-  iintro Hm Hos
+  iintro Hm Hos HSh
   unfold bootCells
   ihave ⟨Hm, Hs⟩ := BigSepL.bigSepL_append.1 $$ Hm
   ihave ⟨Ht, Hd⟩ := BigSepL.bigSepL_append.1 $$ Hm
@@ -461,6 +490,6 @@ theorem juicy_safe (hCP : ∀ [JuicyGS] [HeapGS], ⊢ CP) : JuicySafeOn NoDbg :=
     (fun a ha => by
       have := hP a.2 (by
         rw [List.drop_zero] at hm; rw [← hm, ← List.map_drop]; exact List.mem_map_of_mem ha)
-      exact this)) $$ Ht Hd Hz HA Hh Hos
+      exact this)) $$ Ht Hd Hz HA Hh Hos HSh
 
 end JuicySteak.Sep
