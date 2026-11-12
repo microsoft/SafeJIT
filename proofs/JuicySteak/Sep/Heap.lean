@@ -180,8 +180,10 @@ def fnRo (p : Addr) (fi : FnInfo) : IP := iprop(
   bytesQ fi.tgtP .discard rwPerm fi.tgts)
 
 /-- The inline-cache fields of a function: `ics` and `nics`, and the (interned) property names
-of its inline caches. -/
-def fnIcRo (p : Addr) (fi : FnInfo) : IP := iprop(⌜fi.ics.length < 2 ^ 16⌝ ∗
+of its inline caches, which the property accesses of its code index. -/
+def fnIcRo (p : Addr) (fi : FnInfo) : IP := iprop(⌜fi.ics.length < 2 ^ 16 ∧ fi.icsP.toNat % 8 = 0 ∧
+    ∀ pc, 0 ≤ fi.fc.depthAt pc → (fi.fc.byte pc = Op.GET_PROP ∨ fi.fc.byte pc = Op.SET_PROP) →
+      fi.fc.u16 (pc + 1) < fi.ics.length⌝ ∗
   ptsN (p + 120#64) .discard rwPerm 8 fi.icsP ∗
   ptsN (p + 128#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.ics.length) ∗ □ [∗list] n ∈ fi.ics, propName n)
 

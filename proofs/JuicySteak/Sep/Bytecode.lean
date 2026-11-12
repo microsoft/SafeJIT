@@ -31,12 +31,15 @@ def NEW_ARRAY := 38
 def GET_ELEM := 39
 def SET_ELEM := 40
 def GET_LENGTH := 41
-def COUNT := 42
+def NEW_OBJECT := 42
+def GET_PROP := 43
+def SET_PROP := 44
+def COUNT := 45
 end Op
 
 /-- Operand bytes after the opcode (`op_operand_bytes`). -/
 def opArgBytes (op : Nat) : Nat :=
-  if op = 0 ∨ (4 ≤ op ∧ op ≤ 7) ∨ (33 ≤ op ∧ op ≤ 35) ∨ op = 38 then 2
+  if op = 0 ∨ (4 ≤ op ∧ op ≤ 7) ∨ (33 ≤ op ∧ op ≤ 35) ∨ op = 38 ∨ op = 43 ∨ op = 44 then 2
   else if op = 36 then 1 else 0
 
 def opSize (op : Nat) : Nat := 1 + opArgBytes op
@@ -78,6 +81,9 @@ def effect (pc : Nat) : Nat × Nat :=
   else if op = Op.NEW_ARRAY then (m.u16 (pc + 1), 1)
   else if op = Op.GET_ELEM then (2, 1)
   else if op = Op.SET_ELEM then (3, 1)
+  -- `NEW_OBJECT`, `SET_PROP` (as numerals, so that `simp` decides these tests at other opcodes)
+  else if op = 42 then (0, 1)
+  else if op = 44 then (2, 1)
   else (1, 1)
 
 /-- The well-formedness of the instruction at `pc`, entered with operand stack depth `d`. -/

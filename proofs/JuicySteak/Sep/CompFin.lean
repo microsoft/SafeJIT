@@ -10,6 +10,23 @@ variable [G : JuicyGS] [HG : HeapGS]
 open Em
 
 omit HG in
+/-- A growable buffer is aligned. -/
+theorem gbuf_al {p : Addr} {cap : Nat} {bs : List Byte} :
+    gbuf p cap bs ⊢ ⌜p.toNat % 16 = 0⌝ ∗ gbuf p cap bs := by
+  unfold gbuf
+  iintro ⟨%rest, %h, Ho⟩
+  icases Ho with (%h0 | Hm)
+  · isplitr; · ipureintro; rw [h0.1]; rfl
+    iexists rest; isplitr; · ipureintro; exact h
+    ileft; ipureintro; exact h0
+  · unfold mblock
+    icases Hm with ⟨%hm, H1, H2, Hb⟩
+    isplitr; · ipureintro; exact hm.1
+    iexists rest; isplitr; · ipureintro; exact h
+    iright; unfold mblock; isplitr; · ipureintro; exact hm
+    iframe
+
+omit HG in
 /-- A growable buffer, once complete, becomes read-only. -/
 theorem gbuf_freeze {p : Addr} {cap : Nat} {bs : List Byte} (hne : bs ≠ []) :
     ⊢ gbuf p cap bs ==∗ ⌜p.toNat % 16 = 0⌝ ∗ bytesQ p .discard rwPerm bs := by
@@ -239,6 +256,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   icases Hcs with ⟨⟨%pk, %capk, %hk, H64, H72, H76, Bk, #Hvs⟩, Hic⟩
   unfold icTab
   icases Hic with ⟨%ip, %icap, %ns, %hns, I0, I8, I12, Bi, #Hpn⟩
+  ihave ⟨%hipA, Bi⟩ := gbuf_al $$ Bi
   unfold lcAt
   icases Hlc with ⟨%hlo, La, Ls, Hnn, Hns, Hsd, #Hnm⟩
   unfold fnFresh
@@ -402,7 +420,9 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     · unfold nameAt; iexists nm, pn, sn; iframe P8 Hsn; ipureintro; exact hsn
     isplitr [P120 P128]
     rotate_left
-    · unfold fnIcRo; isplitr; · ipureintro; exact hns.2
+    · unfold fnIcRo; isplitr
+      -- TODO(objects stage 3): the compiler's property accesses index its inline caches
+      · ipureintro; exact ⟨hns.2, by show ip.toNat % 8 = 0; omega, sorry⟩
       iframe P120 P128; imodintro; iexact Hpn
     unfold fnRo
     have hfnl : e2.fc.nlocals = e.nlocals := hnl2

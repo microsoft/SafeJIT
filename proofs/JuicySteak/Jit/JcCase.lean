@@ -64,7 +64,7 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (h : JcR x y S fp fi.codeP pc op d) (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb)
     (hcs : i.consts = fi.consts) (hwf : fi.fc.CodeWF) (hcn : fi.consts.length = fi.fc.nconsts)
     (hdp : fi.fc.depthAt pc = d) (hW : fi.fc.Walk pc) (hpcl : pc < fi.fc.len) (hpfb : pc < fb.length)
-    (hop : fi.fc.byte pc = op) (hfz : ¬(collectsFeedback op ∧ fbAt i pc = 0))
+    (hop : fi.fc.byte pc = op) (h42 : op < 42) (hfz : ¬(collectsFeedback op ∧ fbAt i pc = 0))
     (hst : s.stype.length = fi.fc.maxStack) (hlt : s.ltype.length = max fi.fc.nlocals 1)
     (hl : s.buf.length + 64 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) (hw : FixW s) (hg : s.guards = [])
     (hpl : s.pcMap.length = fi.fc.len) (he : s.epilogue < 2 ^ 28)
@@ -81,7 +81,7 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   obtain ⟨hop42, hsz, hpop, hdm, hdm', -, hcst, hloc, -, -, -, -⟩ := hi
   have hcl : fi.fc.len = fi.fc.code.length := rfl
   iintro #Hc #HR #HI #HΦ #Hfn HW H24 K
-  rcases op_cases hop42 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | ⟨h8, h26⟩ | ⟨h27, h32⟩ | rfl |
+  rcases op_cases h42 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | ⟨h8, h26⟩ | ⟨h27, h32⟩ | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · -- CONST
     have hef : fi.fc.effect pc = (0, 1) := by simp [FnCode.effect, hop, Op.CONST]
@@ -146,7 +146,7 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 2 := ⟨d - 2, by omega⟩
     have hcf : collectsFeedback op = true := by simp [collectsFeedback, isBinop, Op.ADD, Op.SNE]; omega
     have hfz' : fbAt i pc ≠ 0 := fun h0 => hfz ⟨hcf, h0⟩
-    rw [jcJT_ar op hop42 h8 (by omega)]
+    rw [jcJT_ar op h42 h8 (by omega)]
     ispecialize K $$ H24
     iapply jc_binop h hfc hti hfb hpcl hW hpfb hop h8 h26 hfz' (by omega) (by omega) (by omega) hF hw hg hpl
       hS hpm hfp $$ Hc HR HI HΦ Hfn HW K
@@ -154,13 +154,14 @@ theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     have hef : fi.fc.effect pc = (1, 1) := by
       simp only [FnCode.effect, hop, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH]
       rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-        if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+        if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+        if_neg (by omega), if_neg (by omega)]
     simp only [hef] at hpop hdm'
     obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
     have hcf : collectsFeedback op = true := by
       simp [collectsFeedback, isBinop, Op.ADD, Op.SNE, Op.NEG, Op.DEC]; omega
     have hfz' : fbAt i pc ≠ 0 := fun h0 => hfz ⟨hcf, h0⟩
-    rw [jcJT_ar op hop42 (by omega) (by omega)]
+    rw [jcJT_ar op h42 (by omega) (by omega)]
     ispecialize K $$ H24
     iapply jc_un792 h hfc hfb hpcl hpfb hop h27 h32 hfz' (by omega) (by omega) (by omega) hw hg
       hS hpm hfp $$ Hc HR HI HΦ Hfn HW K

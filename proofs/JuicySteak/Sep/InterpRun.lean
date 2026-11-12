@@ -261,7 +261,7 @@ theorem rcx_epoch {HG1 : HeapGS} {pm : Perm} {Φ : Byte → IP} {E : Addr} {ob :
 def opArgTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (opArgBytes k)
 
 omit G HG in
-theorem opArgTbl_img : (postText.drop 6868).take (tblB opArgTbl 42).length = tblB opArgTbl 42 := by
+theorem opArgTbl_img : (postText.drop 6868).take (tblB opArgTbl 45).length = tblB opArgTbl 45 := by
   decide +kernel
 
 omit G HG in
@@ -356,7 +356,7 @@ set_option maxHeartbeats 8000000 in
 /-- `4000496c`: advance `pc` past the instruction `op = s0` and loop. -/
 theorem run_adv {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
     (hrs : RS x y fi p a pc (ls.length + st.length)) (hg : FKeep f g)
-    (h8 : y 8 = BitVec.ofNat 64 (fi.fc.byte pc)) (hop : fi.fc.byte pc < 42)
+    (h8 : y 8 = BitVec.ofNat 64 (fi.fc.byte pc)) (hop : fi.fc.byte pc < 45)
     (hpc : pc + opSize (fi.fc.byte pc) < 65536) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a (pc + opSize (fi.fc.byte pc)) ls st n -∗
@@ -369,7 +369,7 @@ theorem run_adv {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
   ihave HT := roImg_bytes (pm := pm) 6868 _ opArgTbl_img (by decide) $$ HI
-  ihave ⟨Ht, -⟩ := tbl_rd _ 42 _ hop (&_etext#64 + BitVec.ofNat 64 6868)
+  ihave ⟨Ht, -⟩ := tbl_rd _ 45 _ hop (&_etext#64 + BitVec.ofNat 64 6868)
     (&op_operand_bytes#64 + BitVec.ofNat 64 (4 * fi.fc.byte pc)) (by bv_omega) $$ HT
   sl_step Hc
   sl_step Hc

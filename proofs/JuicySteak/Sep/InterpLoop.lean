@@ -4,6 +4,7 @@ The interpreter's dispatch at `40004834` and its loop.
 import JuicySteak.Sep.InterpJmp
 import JuicySteak.Sep.InterpArr
 import JuicySteak.Sep.InterpElem
+import JuicySteak.Sep.InterpProp
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
@@ -43,6 +44,11 @@ theorem disp_byte {b : Byte} (h : b.toNat < 42) :
   intro y25 e; subst e; rw [BitVec.lt_def]; simp; omega
 
 omit G HG in
+theorem disp_byte' {b : Byte} (h : 42 ≤ b.toNat) :
+    (y25 : BitVec 64) → y25 = 41#64 → y25 < BitVec.setWidth 64 b := by
+  intro y25 e; subst e; rw [BitVec.lt_def]; simp; omega
+
+omit G HG in
 theorem disp_sext (b : Byte) :
     BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.setWidth 64 b)) = BitVec.setWidth 64 b := by
   bv_decide
@@ -60,6 +66,18 @@ omit G HG in
 theorem disp_ds {y : Nat → BitVec 64} {pc sl : Nat} (hrs : RS x y fi p a pc sl) (v : BitVec 64) :
     DS x (updX (updX (updX (updX y 13 (fi.codeP + BitVec.ofNat 64 pc)) 15
       (BitVec.setWidth 64 (fi.fc.code.getD pc 0))) 8 (BitVec.setWidth 64 (fi.fc.code.getD pc 0))) 14 v)
+      fi p a pc sl := by
+  obtain ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := hrs
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩ <;>
+    (try simp (config := {decide := true}) only [updX, ite_false, ite_true]) <;>
+    (try assumption)
+  · lclob h4
+  · rw [disp_ofNat]; rfl
+
+omit G HG in
+theorem disp_ds3 {y : Nat → BitVec 64} {pc sl : Nat} (hrs : RS x y fi p a pc sl) :
+    DS x (updX (updX (updX y 13 (fi.codeP + BitVec.ofNat 64 pc)) 15
+      (BitVec.setWidth 64 (fi.fc.code.getD pc 0))) 8 (BitVec.setWidth 64 (fi.fc.code.getD pc 0)))
       fi p a pc sl := by
   obtain ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := hrs
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩ <;>
@@ -179,13 +197,24 @@ theorem run_step {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   ihave Hs := rsRes_intro hs $$ Hs
   have hd := hs.2.1
   have hpc := depth_pc hd
-  have hop := (wf_at hfx.wf hd).1
+  have hop45 : fi.fc.byte pc < 45 := (wf_at hfx.wf hd).1
   ihave ⟨#HC, -, -, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
-  ihave HT := roImg_bytes (pm := pm) 7048 _ dispTbl_img (by decide) $$ HI
   ihave #Hb := code_cell (i := pc) hpc $$ Ho
   obtain ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := id hrs
+  by_cases hop : fi.fc.byte pc < 42
+  rotate_left
+  · -- the property instructions, outside the table
+    sl_step Hc
+    sl_step Hc with Hb
+    try any_goals (rw [h26, h22]; try bv_omega)
+    sl_step Hc
+    sl_step Hc
+    rw [if_pos (disp_byte' (b := fi.fc.code.getD pc 0) (by unfold FnCode.byte at hop; omega) _ h25)]
+    simp only [disp_sext]
+    iapply op_prop hfx hxf (disp_ds3 hrs) hg (by omega) hop45 $$ HR IH Hs
+  ihave HT := roImg_bytes (pm := pm) 7048 _ dispTbl_img (by decide) $$ HI
   ihave ⟨Ht, -⟩ := tbl_rd dispTbl 42 _ hop (&_etext#64 + BitVec.ofNat 64 7048)
     (&op_operand_bytes+0xb4#64 + BitVec.ofNat 64 (4 * fi.fc.byte pc)) (by bv_omega) $$ HT
   sl_step Hc

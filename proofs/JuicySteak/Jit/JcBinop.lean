@@ -200,7 +200,7 @@ theorem shl2_ofNat' (k : Nat) : BitVec.ofNat 64 k <<< (2#6) = BitVec.ofNat 64 (4
 /-- `op_operand_bytes` at `4000fa20`. -/
 def jcArgTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (opArgBytes k)
 
-theorem jcArgTbl_img : (postText.drop 6868).take (tblB jcArgTbl 42).length = tblB jcArgTbl 42 := by
+theorem jcArgTbl_img : (postText.drop 6868).take (tblB jcArgTbl 45).length = tblB jcArgTbl 45 := by
   decide +kernel
 
 section
@@ -273,7 +273,7 @@ theorem jc_bin_f {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   generalize (exec (genBinop pc op ((k + 2 : Nat) : Int)
       (some (fi.fc.byte (pc + 1), fi.fc.u16 (pc + 2)))) i s).2 = s' at hpl' ⊢
   ihave HT := roImg_bytes (pm := pm) 6868 _ jcArgTbl_img (by decide) $$ HI
-  ihave ⟨Ht, -⟩ := tbl_rd _ 42 (fi.fc.byte (pc + 1)) (by omega) (&_etext#64 + BitVec.ofNat 64 6868)
+  ihave ⟨Ht, -⟩ := tbl_rd _ 45 (fi.fc.byte (pc + 1)) (by omega) (&_etext#64 + BitVec.ofNat 64 6868)
     (&op_operand_bytes#64 + BitVec.ofNat 64 (4 * fi.fc.byte (pc + 1))) (by bv_omega) $$ HT
   rw [hat]
   unfold jcW jcX gbW jCore jGuards jPcMap

@@ -157,7 +157,7 @@ theorem pcm_loop4 {f : Nat → BitVec 64} {Φ : Byte → IP} (p : Addr) (e : Nat
 set_option maxHeartbeats 16000000 in
 /-- `4000694c`: the head of an iteration of the main loop. Unreachable instructions (`depth < 0`)
 only clear their `pc_map` entries; the others (after resetting the types at jump targets) go to the
-dispatch on the opcode. -/
+dispatch on the opcode, after the branch to the property instructions (`400072f4`, `400077e8`). -/
 theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn}
     {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc : Nat} {t : JS} {Rf : IP}
     (h : JcH x y S fp pc) (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hbl : t.buf.length < 2 ^ 28) (hpc : pc < fi.fc.len) (hwk : fi.fc.Walk pc)
@@ -170,7 +170,8 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         WP (AExpr.run ⟨if pc + opSize (fi.fc.byte pc) < fi.fc.len then &jit_compile+0x288#64 else &jit_compile+0x3b0#64, y', f⟩)
           {{ Φ }}) -∗
       (⌜0 ≤ fi.fc.depthAt pc⌝ -∗ ∀ y', ⌜JcA x y' S fp fi.codeP pc (fi.fc.byte pc) (fi.fc.depthAt pc).toNat⌝ -∗ Rf -∗
-        jcW os S fp fi.fbP fb (preInsn pc i t) -∗ WP (AExpr.run ⟨&jit_compile+0x2f8#64, y', f⟩) {{ Φ }}) -∗
+        jcW os S fp fi.fbP fb (preInsn pc i t) -∗
+        WP (AExpr.run ⟨if ¬ y' 22 < y' 24 then &jit_compile+0x2f8#64 else &jit_compile+0x7a0#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x288#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HI #Hfn HW HRf K1 K2
   ihave %hpure := fnRo_pure $$ Hfn
@@ -186,7 +187,7 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   ihave ⟨%hd2, #Hdp, #Hdep⟩ := fnRo_dep $$ Hfn
   ihave #Hd := halfs_elem _ pc fi.depthP hdl $$ Hdep
   ihave HT := roImg_bytes (pm := pm) 6868 _ jcArgTbl_img (by decide) $$ HI
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op (by unfold Op.COUNT at hop; omega) (&_etext#64 + BitVec.ofNat 64 6868)
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 45 op (by unfold Op.COUNT at hop; omega) (&_etext#64 + BitVec.ofNat 64 6868)
     (&op_operand_bytes#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HT
   unfold jcW jcX jPcMap
   icases HW with ⟨HG, Hsl, Hsp, ⟨%p, Hpp, Hm⟩, HDE, Hfb⟩
@@ -411,37 +412,35 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       all_goals try (simp [updX, gB3.r2]; done)
       sl_step Hc
       sl_step Hc
-      sl_cases c4
-      · sl_regs y4 hy4
-        have hfb : (faState i { t with pcMap := t.pcMap.set pc (-1) }).buf = t.buf := rfl
-        have g22 : y2 2 = S := by subst hy2; simp [updX, e2]
-        rw [hfb, gB3.r0, st32_len (by omega), g22, show BitVec.extractLsb' 0 32 (0 : BitVec 64) = (0 : BitVec 32) from rfl]
-        ihave Hm := Hmk $$ %(t.buf.length : Int) Hw
-        ihave Hng := ptsN_mv (b := S + 32 + 312#64) (by bv_omega) $$ Hng
-        ihave HG := HGk $$ Hng
-        ihave Hpp := ptsN_mv (b := S + 32 + 24#64) (by bv_omega) $$ Hpp
-        have gA : JcA x y4 S fp fi.codeP pc op (fi.fc.depthAt pc).toNat := by
-          subst hy4
-          exact { toJcB := ((((((gB3.upd _ (by decide)).upd _ (by decide)).upd _ (by decide)).upd _ (by decide)).upd _
-                    (by decide)).upd _ (by decide)).upd _ (by decide)
-                  r18 := by simp [updX]; rw [f27, gB3.r25, ← e25, hpn]
-                  r27 := by simp [updX]; rw [f27, gB3.r25, ← e25, hpn]
-                  r23 := by simp [updX, f23, e23']
-                  r24 := by simp [updX, f24, e24]
-                  r28 := by simp [updX, e28]
-                  r11 := by simp [updX] }
-        rw [preInsn_t (by rw [hti]; exact htn)]
-        iapply K2 $$ %hd %_ %gA HRf
-        simp only [faState, List.length_set] at *
-        isplitl [HG]; · iapply (gbW_eqpm ?_); rotate_left; iexact HG; rfl
-        isplitl [Hsl]; · iexact Hsl
-        isplitl [Hsp]; · iexists _; iexact Hsp
-        isplitl [Hpp Hm]; · iexists p; isplitl [Hpp]; · iexact Hpp
-                            · iexact Hm
-        isplitl [HDE]; · iexact HDE
-        iexact Hfb
-      · exfalso; rw [gB3.r22, f24, e24] at c4; unfold Op.COUNT at hop
-        rw [BitVec.lt_def] at c4; simp at c4; omega
+      sl_regs y4 hy4
+      have hfb : (faState i { t with pcMap := t.pcMap.set pc (-1) }).buf = t.buf := rfl
+      have g22 : y2 2 = S := by subst hy2; simp [updX, e2]
+      rw [hfb, gB3.r0, st32_len (by omega), g22, show BitVec.extractLsb' 0 32 (0 : BitVec 64) = (0 : BitVec 32) from rfl]
+      ihave Hm := Hmk $$ %(t.buf.length : Int) Hw
+      ihave Hng := ptsN_mv (b := S + 32 + 312#64) (by bv_omega) $$ Hng
+      ihave HG := HGk $$ Hng
+      ihave Hpp := ptsN_mv (b := S + 32 + 24#64) (by bv_omega) $$ Hpp
+      have gA : JcA x y4 S fp fi.codeP pc op (fi.fc.depthAt pc).toNat := by
+        subst hy4
+        exact { toJcB := ((((((gB3.upd _ (by decide)).upd _ (by decide)).upd _ (by decide)).upd _ (by decide)).upd _
+                  (by decide)).upd _ (by decide)).upd _ (by decide)
+                r18 := by simp [updX]; rw [f27, gB3.r25, ← e25, hpn]
+                r27 := by simp [updX]; rw [f27, gB3.r25, ← e25, hpn]
+                r23 := by simp [updX, f23, e23']
+                r24 := by simp [updX, f24, e24]
+                r28 := by simp [updX, e28]
+                r11 := by simp [updX] }
+      rw [preInsn_t (by rw [hti]; exact htn), show y3 22 = y4 22 by subst hy4; simp [updX],
+        show y3 24 = y4 24 by subst hy4; simp [updX]]
+      iapply K2 $$ %hd %_ %gA HRf
+      simp only [faState, List.length_set] at *
+      isplitl [HG]; · iapply (gbW_eqpm ?_); rotate_left; iexact HG; rfl
+      isplitl [Hsl]; · iexact Hsl
+      isplitl [Hsp]; · iexists _; iexact Hsp
+      isplitl [Hpp Hm]; · iexists p; isplitl [Hpp]; · iexact Hpp
+                          · iexact Hm
+      isplitl [HDE]; · iexact HDE
+      iexact Hfb
     · have htz : fi.tgts.getD pc 0 = 0 := by
         rw [e0] at c3; simp only [Decidable.not_not] at c3
         apply BitVec.eq_of_toNat_eq; have := congrArg BitVec.toNat c3; simp at this; simp; omega
@@ -462,36 +461,34 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       all_goals try (simp [updX, e2]; done)
       all_goals try (simp [updX, e2]; bv_omega)
       sl_step Hc
-      sl_cases c4
-      · exfalso; rw [gB.r22, e24] at c4; unfold Op.COUNT at hop
-        rw [BitVec.lt_def] at c4; simp at c4; omega
-      · rw [st32_len (by omega)]
-        ihave Hm := Hmk $$ %(t.buf.length : Int) Hw
-        ihave Hng := ptsN_mv (b := S + 32 + 312#64) (by bv_omega) $$ Hng
-        ihave HG := HGk $$ Hng
-        ihave HG := gbW_pm (s := { t with guards := [] }) (P := (t.pcMap.set pc (-1)).set pc t.buf.length) $$ HG
-        ihave Hpp := ptsN_mv (b := S + 32 + 24#64) (by bv_omega) $$ Hpp
-        rw [hpn]
-        have gA : JcA x (updX (updX (updX y1 13 (BitVec.signExtend 64 (BitVec.ofNat 32 t.buf.length))) 18
-            (BitVec.ofNat 64 (pc + opSize op))) 27 (BitVec.ofNat 64 (pc + opSize op))) S fp fi.codeP pc op
-            (fi.fc.depthAt pc).toNat :=
-          { toJcB := ((gB.upd _ (by decide)).upd _ (by decide)).upd _ (by decide)
-            r18 := by simp [updX]
-            r27 := by simp [updX]
-            r23 := by simp [updX, e23']
-            r24 := by simp [updX, e24]
-            r28 := by simp [updX, e28]
-            r11 := by simp [updX, e11] }
-        rw [preInsn_nt (by rw [hti]; exact htz)]
-        iapply K2 $$ %hd %_ %gA HRf
-        simp only [List.length_set] at *
-        isplitl [HG]; · iexact HG
-        isplitl [Hsl]; · iexact Hsl
-        isplitl [Hsp]; · iexact Hsp
-        isplitl [Hpp Hm]; · iexists p; isplitl [Hpp]; · iexact Hpp
-                            · iexact Hm
-        isplitl [HDE]; · iexact HDE
-        iexact Hfb
+      rw [st32_len (by omega)]
+      ihave Hm := Hmk $$ %(t.buf.length : Int) Hw
+      ihave Hng := ptsN_mv (b := S + 32 + 312#64) (by bv_omega) $$ Hng
+      ihave HG := HGk $$ Hng
+      ihave HG := gbW_pm (s := { t with guards := [] }) (P := (t.pcMap.set pc (-1)).set pc t.buf.length) $$ HG
+      ihave Hpp := ptsN_mv (b := S + 32 + 24#64) (by bv_omega) $$ Hpp
+      rw [hpn]
+      sl_regs y4 hy4
+      have gA : JcA x y4 S fp fi.codeP pc op (fi.fc.depthAt pc).toNat := by
+        subst hy4
+        exact { toJcB := ((gB.upd _ (by decide)).upd _ (by decide)).upd _ (by decide)
+                r18 := by simp [updX]
+                r27 := by simp [updX]
+                r23 := by simp [updX, e23']
+                r24 := by simp [updX, e24]
+                r28 := by simp [updX, e28]
+                r11 := by simp [updX, e11] }
+      rw [preInsn_nt (by rw [hti]; exact htz), show y1 22 = y4 22 by subst hy4; simp [updX],
+        show y1 24 = y4 24 by subst hy4; simp [updX], ← ite_not]
+      iapply K2 $$ %hd %_ %gA HRf
+      simp only [List.length_set] at *
+      isplitl [HG]; · iexact HG
+      isplitl [Hsl]; · iexact Hsl
+      isplitl [Hsp]; · iexact Hsp
+      isplitl [Hpp Hm]; · iexists p; isplitl [Hpp]; · iexact Hpp
+                          · iexact Hm
+      isplitl [HDE]; · iexact HDE
+      iexact Hfb
 
 end
 

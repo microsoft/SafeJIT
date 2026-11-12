@@ -589,9 +589,16 @@ theorem SG_BinF {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
 /-- The dispatch over the opcode. -/
 theorem SG_all {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) : ⊢ SGoal ε Φ m x f ls st := by
   obtain ⟨c, hop⟩ : ∃ c, ε.i.fc.byte (traj ε.i m).1 = c := ⟨_, rfl⟩
-  have hlt : c < 42 := by
+  have hlt : c < 45 := by
     have := (P.wf.2.2.2.2.2 (traj ε.i m).1 (by rw [P.d]; omega)).1
     rw [hop] at this; exact this
+  -- the compiler gives up on the property instructions
+  by_cases hP : 42 ≤ c
+  · exfalso
+    obtain ⟨-, -, hcf, -⟩ := step_code P.ok m P.pc (CodeWF.pc32 P.wf P.pc) (by rw [P.d]; omega)
+    simp only [hop, exec_genInsn_prop hP (by omega)] at hcf
+    exact absurd hcf.1 (by simp)
+  have hlt : c < 42 := by omega
   by_cases hB : 8 ≤ c ∧ c ≤ 26
   · by_cases h0 : fbAt ε.i (traj ε.i m).1 = 0
     · exact SG_NOFB P hop ⟨by simp [collectsFeedback, isBinop, Op.ADD, Op.SNE]; omega, h0⟩

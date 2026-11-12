@@ -850,6 +850,8 @@ def genInsn (pc op : Nat) (d : Int) : JM Nat := do
   else if op = Sep.Op.GET_ELEM then genGetElem pc d
   else if op = Sep.Op.SET_ELEM then genSetElem pc d
   else if op = Sep.Op.GET_LENGTH then genGetLength pc d
+  -- `NEW_OBJECT`, `GET_PROP`, `SET_PROP`: objects are interpreted for now
+  else if 42 ≤ op ∧ op ≤ 44 then fail
   else if isBinop op then
     let nop := fc.byte next
     if isCompare op ∧ next < fc.len ∧ (nop = Sep.Op.JMP_IF_FALSE ∨ nop = Sep.Op.JMP_IF_TRUE) ∧
