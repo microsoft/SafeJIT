@@ -39,4 +39,17 @@ macro "mem_close" : tactic => `(tactic| (
   (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
   all_goals first | trivial | exact HEq.rfl | (and_intros <;> first | trivial | exact HEq.rfl | bv_decide)))
 
+/-- Like `mem_close`, but for a register write whose value needs `bv_decide`
+after normalisation (e.g. 32-bit `lea`'s truncated address): normalise first,
+then strip `vectorUpdate`/`set!`. -/
+macro "mem_close_upd" : tactic => `(tactic| (
+  (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
+    Sail.BitVec.signExtend, Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate,
+    Sail.BitVec.length])
+  (try twalk_fold)
+  (try twalk_norm)
+  (try twalk_fold)
+  (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
+  simp only [vectorUpdate]; congr 1; bv_decide))
+
 end JuicySteak.X86

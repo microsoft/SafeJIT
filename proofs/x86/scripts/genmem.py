@@ -141,8 +141,7 @@ def lemma(op, pre, mode):
     elif nop:
         gpr = "f .GPR"
     elif op == "lea":
-        assert w64
-        gpr = "(f .GPR).set! r ea"
+        gpr = "(f .GPR).set! r ea" if w64 else "(f .GPR).set! r ((ea.setWidth 32).setWidth 64)"
     elif sti:
         gpr = "f .GPR"
         data = [f".write ea 1 i" if op == "sti8" else ".write ea 8 (i.signExtend 64)" if w64 else ".write ea 4 i"]
@@ -181,7 +180,7 @@ def lemma(op, pre, mode):
     else:
         doc = {"load": f"`{'REX.W ' if w64 else 'REX ' if rex else ''}8B /r`: `mov r{64 if w64 else 32}, {amode}`",
            "store": f"`{'REX.W ' if w64 else 'REX ' if rex else ''}89 /r`: `mov {amode}, r{64 if w64 else 32}`",
-           "lea": f"`REX.W 8D /r`: `lea r64, {amode}`",
+           "lea": f"`{'REX.W ' if w64 else 'REX ' if rex else ''}8D /r`: `lea r{64 if w64 else 32}, {amode}`",
            "movsxd": f"`REX.W 63 /r`: `movsxd r64, dword {amode}`",
            "movzb": f"`0F B6 /r`: `movzx r{64 if w64 else 32}, byte {amode}`",
            "movzw": f"`0F B7 /r`: `movzx r{64 if w64 else 32}, word {amode}`",
@@ -215,7 +214,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, {", ".join(lets)}])
     all_goals (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
-    all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | {"alum_close" if alu else "memi_close" if sti else "mem_close"}
+    all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | {"alum_close" if alu else "memi_close" if sti else "mem_close"}{" | mem_close_upd" if op == "lea" and not w64 else ""}
 """
 
 

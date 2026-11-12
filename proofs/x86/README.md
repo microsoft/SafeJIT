@@ -87,7 +87,8 @@ The workspace shares the main workspace's package clones and builds
   separate lemmas; `ret` (`C3`) and `call rel32` (`E8`). Each gives the
   `GPR` update and the exact event list (fetches plus one 8-byte data
   access at `RSP`).
-* `BridgeMov.lean`: `mov r32, imm32` (`B8+r`, with and without REX).
+* `BridgeMov.lean`: `mov r32, imm32` (`B8+r`, with and without REX) and
+  `movabs r64, imm64` (`REX.W B8+r`).
 * `BridgeAlu*.lean`: the ALU in register form, as `add`/`sub`/`cmp`/`and`/`or`
   (immediates) and also `xor`/`test` (register operands). Each lemma gives the
   result and `ZF`/`SF`/`PF`/`CF`/`OF`, with `CF`/`OF` stated as
@@ -117,7 +118,10 @@ The workspace shares the main workspace's package clones and builds
   resolves it at access time against the end of the instruction, so the
   effective address is `pc + length + disp`). `mov` loads (`8B`) and stores
   (`89`) at 64/32 bits (with `REX.W`, `REX`, or no prefix), and `lea`/`movsxd`
-  (`REX.W 8D`/`63`). Loads and stores take a `Canonical ea` hypothesis;
+  (`REX.W 8D`/`63`). `BridgeMemLea32*.lean`: 32-bit `lea` (`8D` without
+  `REX.W`), which writes `(ea.setWidth 32).setWidth 64`. Its indexed forms
+  need `mem_close_upd`, which normalises before stripping `vectorUpdate`.
+  Loads and stores take a `Canonical ea` hypothesis;
   otherwise the model raises `#GP`. The data access appears as the last event
   (`.read akData ea n v` or `.write ea n v`). `BridgeMemBase.lean` holds
   `Canonical`, the `mem_close` leaf tactic, and `twalk_simp` lemmas showing

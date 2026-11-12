@@ -50,6 +50,12 @@ $G "$A, SIB without index." bi.cmp:none:sn0 mr.cmp:none:sn32 rm.cmp:rex:sn8 > $O
 $G "$A $SX" bi.cmp:none:sx0 > $O/BridgeMemAluX1.lean
 $G "$A $SX" mi8.cmp:none:sx8 > $O/BridgeMemAluX2.lean
 $G "$A $SX" rm.add:rexw:sx8 > $O/BridgeMemAluX3.lean
+L='32-bit `lea` (zero-extending the truncated address)'
+$G "$L, \`[base + disp]\`." lea:none:m0 lea:none:d8 lea:none:d32 lea:rex:d8 > $O/BridgeMemLea32.lean
+$G "$L, SIB without index." lea:none:sn8 > $O/BridgeMemLea32Sib.lean
+$G "$L $SX" lea:none:sx0 lea:rex:sx0 > $O/BridgeMemLea32X1.lean
+$G "$L $SX" lea:none:sx8 > $O/BridgeMemLea32X2.lean
+$G "$L $SX" lea:rex:sx8 > $O/BridgeMemLea32X3.lean
 S="python3 scripts/genshift.py"
 for op in shl shr sar; do
   M=$(echo ${op^})
