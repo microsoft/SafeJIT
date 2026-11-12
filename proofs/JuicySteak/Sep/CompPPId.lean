@@ -3,6 +3,7 @@
 local resolution and the global fallback.
 -/
 import JuicySteak.Sep.CompPPLoop
+import JuicySteak.Sep.CompObjLit
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
@@ -713,7 +714,33 @@ theorem pp_obj828 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : F
   have wA : Clobbers v w0 (1 :: callerSaved) := cl_ext (yA.mono (by decide)) hw0 (by decide)
   sl_step Hc
   sl_cases e0
-  · sorry -- TODO(objects): the object literal `{k: v, ...}` (`object_literal`).
+  · -- the object literal `{k: v, ...}`
+    have h1 := ppW_ge n
+    have h2 := ppW_le n
+    have hW := ppW_succ hn
+    have Rw := ppr_cl R wA (by decide)
+    sl_step Hc
+    sl_step Hc
+    sl_regs y hy
+    have yA : Clobbers v y (1 :: callerSaved) := by rw [← hy]; eclobu wA
+    have Ry := ppr_cl R yA (by decide)
+    have y10 : y 10 = x 10 := by rw [← hy]; sl_simp; exact Rw.2.2
+    iapply object_literal_spec (x := y) (f := g2) (n := n) (Ry.r0 hx0) (Ry.r3 hgp)
+      (by rw [Ry.2.1]; bv_omega) (by rw [Ry.2.1]; bv_omega) (by rw [y10]; exact hal) hals hbs hsrc hn
+      hinv $$ HPI HC HΦ Hb [Hlo] HW HG HV [HT HX] [HN] [HFr K]
+    · iapply slots_mvk (by rw [Ry.2.1]; bv_omega) (by omega) $$ Hlo
+    · rw [y10]; iapply pSt_eq.2; iframe
+    · rw [y10]; iexact HN
+    simp only [ppwK]
+    rw [y10, Ry.2.1, show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x994#64 by
+      rw [← hy]; sl_simp]
+    iintro %x' %f' %e' %⟨hx', hf', hok⟩ Hs HW HG HV HP HN
+    sl_step Hc
+    have xA : Clobbers v x' (1 :: callerSaved) := cl_ext yA hx' (by decide)
+    iapply pp_none hx0 hgp hsp hsl hal hals hbs hsrc hn (v := x') (g := f') (ppr_cl R xA (by decide))
+      (hF.keep (hg2.trans hf')) hok $$ HC HΦ Hb HPI [Hs HFr HW HG HV HN K] HP
+    simp only [ppBd]; iframe
+    iapply slots_mvk (by bv_omega) (by omega) $$ Hs
   iapply pp_1f64 hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w0) (g := g2) (ppr_cl R wA (by decide)) (hF.keep hg2) hinv
     (by rw [wA 19 (by decide)]; exact h19) (by rw [wA 20 (by decide)]; exact h20) hoff
     $$ HC HΦ Hb HPI [Hlo HFr HW HG HV HN K] [HT HX]
