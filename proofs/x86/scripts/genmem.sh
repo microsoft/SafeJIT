@@ -50,3 +50,9 @@ $G "$A, SIB without index." bi.cmp:none:sn0 mr.cmp:none:sn32 rm.cmp:rex:sn8 > $O
 $G "$A $SX" bi.cmp:none:sx0 > $O/BridgeMemAluX1.lean
 $G "$A $SX" mi8.cmp:none:sx8 > $O/BridgeMemAluX2.lean
 $G "$A $SX" rm.add:rexw:sx8 > $O/BridgeMemAluX3.lean
+S="python3 scripts/genshift.py"
+for op in shl shr sar; do
+  M=$(echo ${op^})
+  $S "Shifts: \`$op r, imm8\` (\`C1\`), register operand." $op:imm:none $op:imm:rex $op:imm:rexw > $O/BridgeShift${M}Imm.lean
+  $S "Shifts: \`$op r, cl\` (\`D3\`), register operand." $op:cl:none $op:cl:rex $op:cl:rexw > $O/BridgeShift${M}Cl.lean
+done

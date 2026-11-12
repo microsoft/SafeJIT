@@ -150,6 +150,18 @@ The workspace shares the main workspace's package clones and builds
   compute_PF y` with differently normalised arguments via `congr 1`. The
   `83`/`80` lemmas get `hop`/`hcmp` facts about `group1_op` before walking,
   because `ALUOp`'s `==` isn't lawful.
+* `BridgeShift*.lean` (from `scripts/genshift.py`): `shl`/`shr`/`sar` on a
+  register by `imm8` (`C1`) or `cl` (`D3`), with 32/64-bit width and no
+  prefix, REX or REX.W. The result is stated in terms of
+  `n := cnt &&& (w-1)`, with ZF/SF/PF when `n ≠ 0`. CF/OF/AF are left
+  unstated, because the model makes them `undefined` in some cases.
+  `BridgeShiftBase.lean` rewrites the model's `Int.tmod` / Nat-mod counts
+  into `BitVec` masks. It decides `is_zero`/`is_nonzero` on 6 bits with
+  `decide +kernel`, since `or_reduce` zero-extends to 512 bits and
+  `bv_decide` can't handle that. It also discharges `sar`'s
+  `min_u (cf_count-1) (len-1) < len` assert, stated in the raw
+  `((64:Nat):Int) - 1` form that `twalk_norm` leaves alone. `RCX` must
+  rewrite to a `Nat` literal. Otherwise `bv_decide` sees two different `1`s.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
 * The `Bridge*.lean` files after `Bridge.lean` only import it, so they build
