@@ -24,7 +24,7 @@ def icsBytes (ns : List Nat) : List Byte := ns.flatMap icBytes
 
 /-- The `FnState`'s inline caches `ics`, `nics` and `cap_ics`. -/
 def icTab (s : Addr) (n : Nat) : IP :=
-  iprop(∃ (p : Addr) (cap : Nat) (ns : List Nat), ⌜ns.length = n ∧ ns.length ≤ cap ∧ ns.length < 2 ^ 16⌝ ∗
+  iprop(∃ (p : Addr) (cap : Nat) (ns : List Nat), ⌜ns.length = n ∧ ns.length ≤ cap ∧ ns.length < 2 ^ 16 ∧ cap < 2 ^ 17⌝ ∗
     ptsN (s + 24696#64) (.own 1) rwPerm 8 p ∗ ptsN (s + 24704#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ns.length) ∗
     ptsN (s + 24708#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ gbuf p (24 * cap) (icsBytes ns) ∗
     □ [∗list] n ∈ ns, propName n)

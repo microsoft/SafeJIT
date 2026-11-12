@@ -423,7 +423,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     · unfold fnIcRo; isplitr
       · ipureintro
         have hni : e2.nics = e.nics := by rw [he2, he1]; rfl
-        refine ⟨hns.2.2, by show ip.toNat % 8 = 0; omega, fun pc hd hp => ?_⟩
+        refine ⟨hns.2.2.1, by show ip.toNat % 8 = 0; omega, fun pc hd hp => ?_⟩
         have := Em.ics_ok ok3.2.1 pc hd hp
         show e2.fc.u16 (pc + 1) < ns.length
         omega
