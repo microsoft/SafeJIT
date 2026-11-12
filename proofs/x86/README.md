@@ -223,6 +223,16 @@ The workspace shares the main workspace's package clones and builds
   dividend.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
+* `BridgeRep.lean` (hand-written, helpers in `BridgeRepBase.lean`):
+  `rep stos` (`F3 REX.W AB`, `F3 AB`) and `rep movsl` (`F3 A5`), for any
+  `RCX`. twalk stops at `exec_rep` (option `twalk.stop`), and `tfin_ctx_stop`
+  (in `TFinCtx.lean`) splits the goal into that call and its continuation.
+  The loop lemmas (`tfin_rep_*`) run `tfin_fuelLoop`, an induction over
+  `fuelLoop` with an invariant per iteration, and walk the body once with
+  the iteration's registers (`stosRegs`/`movsRegs`) generalized. Every
+  destination (and source) element must be `Canonical`. `rep movsl` reads
+  the loaded values `v i` from the answers (`movsAns`). A non-literal-fuel
+  `fuelLoop` is opaque to twalk.
 * The `Bridge*.lean` files after `Bridge.lean` only import it, so they build
   in parallel. Shared helpers (`idx_op` for opcode-embedded registers,
   `idx_close`, `akData`) live at the end of `Bridge.lean`.

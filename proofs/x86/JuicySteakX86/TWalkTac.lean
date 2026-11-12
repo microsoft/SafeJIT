@@ -31,6 +31,11 @@ register_option twalk.split : Bool := {
   defValue := true
   descr := "case split on conditions the discharger cannot decide" }
 
+register_option twalk.stop : String := {
+  defValue := ""
+  descr := "comma-separated constants twalk leaves unexpanded: a program headed by one \
+    ends the walk there, as a leaf goal (see `tfin_ctx`)" }
+
 register_option twalk.trace : Bool := {
   defValue := false
   descr := "print each twalk step (and decided condition) to stderr while walking" }
@@ -92,6 +97,16 @@ inductive Stop where
   /-- an `Eq.rec` with a constant motive, stuck on a proof that is not `rfl`
   (the residue of a `match` on a literal after its `x = lit` test) -/
   | eqrec (e : Lean.Expr)
+  /-- a subprogram twalk does not enter (`twalk.stop`, or a loop with symbolic
+  fuel): the goal is left as a leaf -/
+  | opaque (e : Lean.Expr)
+
+/-- The constants of `twalk.stop`. -/
+def stopConsts : CoreM (List Name) := do
+  let s := twalk.stop.get (← getOptions)
+  return (s.splitOn ",").filterMap fun t =>
+    let t := t.trimAscii.toString
+    if t.isEmpty then none else some t.toName
 
 /-- Head-normalise a program to `pure`/`impure`/`bind`, definitionally.
 Returns the normalised program, or the point where it got stuck. -/
@@ -107,6 +122,7 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
     return (e, none)
   if isFuelLoop e then return (e, none)
   if let .const n _ := fn then
+    if (← stopConsts).contains n then return (e, some (.opaque e))
     if n == ``ite && e.getAppNumArgs == 5 then
       let a := e.getAppArgs
       match ← decideClosed a[1]! a[2]! with
@@ -206,7 +222,7 @@ partial def progHead (e : Lean.Expr) : MetaM (Lean.Expr × Option Lean.Expr × O
   if st.isSome then return (e1, none, st)
   if isFuelLoop e1 then
     let a := e1.getAppArgs
-    let some k := (← whnf a[5]!).rawNatLit? | throwError "twalk: fuel not a literal{indentExpr a[5]!}"
+    let some k := (← whnf a[5]!).rawNatLit? | return (e1, none, some (.opaque e1))
     if k == 0 then throwError "twalk: loop fuel exhausted"
     let pf ← mkAppOptM ``fuelLoop_succ #[a[0]!, a[1]!, a[2]!, a[3]!, a[4]!, mkRawNatLit (k - 1), a[6]!]
     let some (_, _, rhs) := (← inferType pf).eq? | throwError "twalk: fuelLoop_succ"
@@ -591,6 +607,7 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
       if r.expr != c then
         if let some h := r.proof? then return [← rewriteGoal g h]
       splitOn wc g c (mk true) (mk false)
+  | .opaque _ => return [g]
   | .eqrec e =>
     let a := e.getAppArgs
     let β ← lambdaTelescope a[2]! fun _ b => do Core.betaReduce (← instantiateMVars b)
@@ -626,8 +643,15 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
       splitOn wc g tt (fun g h => rewriteGoal g h)
         (fun g h => do rewriteGoal g (← mkAppM ``eq_false_of_ne_true #[h]))
 
+/-- `resolveStop`, or a leaf at an opaque subprogram. -/
+def resolveOrLeaf (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (s : Stop) :
+    TacticM (List (MVarId ⊕ MVarId)) :=
+  match s with
+  | .opaque _ => return [.inr g]
+  | s => return (← resolveStop wc disch g s).map .inl
+
 /-- One step on the main goal: `.inl g'` to continue, `.inr g'` at the `pure`
-leaf (`g'` is then `Q x f orc []`). -/
+leaf (`g'` is then `Q x f orc []`, or the `TFin` goal at an opaque subprogram). -/
 def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) : TacticM (List (MVarId ⊕ MVarId)) := g.withContext do
   let tgt := (← instantiateMVars (← g.getType)).consumeMData
   let a ← tfinArgs tgt
@@ -638,7 +662,7 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     let g' ← replace m
     let g2 ← normFields wc g'
     if g2 != g' then return [.inl g2]
-    return (← resolveStop wc disch g' s).map .inl
+    return ← resolveOrLeaf wc disch g' s
   -- `try … catch`, at the top or under a `bind`: normalise through it
   let walkTC (m : Lean.Expr) (lvl : Nat) : TacticM (List (MVarId ⊕ MVarId)) := do
     let (m', pm, st) ← if lvl == 0 then progHead m else do
@@ -653,7 +677,7 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
         g.assign (← mkAppM ``tfin_congr #[pm, g'])
         pure g'.mvarId!
     match st with
-    | some s => return (← resolveStop wc disch g' s).map .inl
+    | some s => return ← resolveOrLeaf wc disch g' s
     | none => return [.inl g']
   if m.getAppFn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch || isFuelLoop m then
     return ← walkTC m 0
@@ -756,7 +780,7 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
       let g' ← replace m1
       let g2 ← normFields wc g'
       if g2 != g' then return [.inl g2]
-      return (← resolveStop wc disch g' s).map .inl
+      return ← resolveOrLeaf wc disch g' s
     let xf := x.getAppFn
     if xf.isConstOf ``FreeM.pure then return [.inl (← replace (k.beta #[x.appArg!]))]
     if xf.isConstOf ``FreeM.impure then
