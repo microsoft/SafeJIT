@@ -33,6 +33,23 @@ theorem incr_nc (e : Em) (kd : BitVec 32) (i b : Nat) (pre : Bool) :
   unfold incr incPre; repeat' split
   all_goals simp only [emitPop_nc, lvStore_nc, ee_ins, emitIns_nc, lvLoad_nc]
 
+open Classical in
+theorem emitPop_ni (e : Em) : e.emitPop.nics = e.nics := by
+  unfold emitPop; split
+  · rfl
+  split
+  · rfl
+  exact emitIns_ni _ _ _ _ _
+
+theorem lvStore_ni (e : Em) (kd : BitVec 32) (i : Nat) : (lvStore e kd i).nics = e.nics := by
+  unfold lvStore; repeat' split
+  all_goals simp [emitIns_ni]
+
+theorem incr_ni (e : Em) (kd : BitVec 32) (i b : Nat) (pre : Bool) :
+    (incr e kd i b pre).nics = e.nics := by
+  unfold incr incPre; repeat' split
+  all_goals simp only [emitPop_ni, lvStore_ni, ee_ins, emitIns_ni, lvLoad_ni]
+
 theorem dup_last (e : Em) : ¬ ((e.emitIns Op.DUP 1 2 []).byte ((e.emitIns Op.DUP 1 2 []).len - 1) = Op.INC ∨
     (e.emitIns Op.DUP 1 2 []).byte ((e.emitIns Op.DUP 1 2 []).len - 1) = Op.DEC) := by
   rw [eI_len, eI_byte _ (by decide)]; simp [Op.DUP, Op.INC, Op.DEC]

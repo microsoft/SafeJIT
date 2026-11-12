@@ -282,7 +282,7 @@ theorem st_3ec0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
       ptsN (q + 184#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 pbs.length) -∗
       gbuf pb (4 * cap) (intsBytes (pl32 pbs)) -∗
       (∀ v' e', ⌜Clobbers v v' callerSaved ∧ e.Ext e' ∧ e'.sp = e.sp ∧ e'.Inv R ∧
-          e'.nconsts = e.nconsts ∧ e'.nlocals = e.nlocals⌝ -∗
+          e'.nconsts = e.nconsts ∧ e'.nlocals = e.nlocals ∧ e'.nics = e.nics⌝ -∗
         ptsN (c + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e' -∗ ptsN (q + 176#64) (.own 1) rwPerm 8 pb -∗
         ptsN (q + 184#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 pbs.length) -∗
         gbuf pb (4 * cap) (intsBytes (pl32 pbs)) -∗
@@ -373,9 +373,9 @@ theorem st_3ec0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
       (by rw [zc 2 (by decide)]; exact v2) (by rw [← hz]; sl_simp; try rw [ofNat_add1])
       (by rw [← hz]; sl_simp; try exact v15) (by rw [← hz]; sl_simp; try exact v16)
       (by rw [← hz]; sl_simp; try exact v10) (by simpa using hI') $$ HC Hfs HE Hpb Hn HB
-    iintro %v' %e' %⟨hc', hx', hsp', hI'', hnc, hnl⟩ Hfs HE Hpb Hn HB
+    iintro %v' %e' %⟨hc', hx', hsp', hI'', hnc, hnl, hni⟩ Hfs HE Hpb Hn HB
     iapply K $$ %v' %e' %⟨zc.trans hc', hX.trans hx', by simpa using hsp', hI'', by simpa using hnc,
-      by simpa using hnl⟩ Hfs [HE] Hpb Hn HB
+      by simpa using hnl, by simpa using hni⟩ Hfs [HE] Hpb Hn HB
     unfold emAt bufAt; iexact HE
   · sl_regs z hz
     have zc : Clobbers v z callerSaved := by
@@ -383,7 +383,7 @@ theorem st_3ec0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
     have hie : i + 1 = pbs.length := by simp at hlt; omega
     have hdr : pbs.drop (i + 1) = [] := List.drop_of_length_le (by omega)
     rw [hdr] at hI'
-    iapply K $$ %z %(e.patch pbs[i]) %⟨zc, hX, rfl, by simpa using hI', rfl, rfl⟩ Hfs [HE] Hpb Hn HB
+    iapply K $$ %z %(e.patch pbs[i]) %⟨zc, hX, rfl, by simpa using hI', rfl, rfl, rfl⟩ Hfs [HE] Hpb Hn HB
     unfold emAt bufAt; iexact HE
 
 set_option maxRecDepth 200000 in
@@ -401,7 +401,7 @@ theorem st_3cc0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
       ptsN (q + 200#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 pbs.length) -∗
       gbuf pb (4 * cap) (intsBytes (pl32 pbs)) -∗
       (∀ v' e', ⌜Clobbers v v' callerSaved ∧ e.Ext e' ∧ e'.sp = e.sp ∧ e'.Inv R ∧
-          e'.nconsts = e.nconsts ∧ e'.nlocals = e.nlocals ∧ v' 14 = s⌝ -∗
+          e'.nconsts = e.nconsts ∧ e'.nlocals = e.nlocals ∧ e'.nics = e.nics ∧ v' 14 = s⌝ -∗
         ptsN (c + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e' -∗ ptsN (q + 192#64) (.own 1) rwPerm 8 pb -∗
         ptsN (q + 200#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 pbs.length) -∗
         gbuf pb (4 * cap) (intsBytes (pl32 pbs)) -∗
@@ -493,9 +493,9 @@ theorem st_3cc0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
       (by rw [zc 2 (by decide)]; exact v2) (by rw [← hz]; sl_simp; try rw [ofNat_add1])
       (by rw [← hz]; sl_simp; try exact v15) (by rw [← hz]; sl_simp; try exact v16)
       (by rw [← hz]; sl_simp; try exact v10) (by simpa using hI') $$ HC Hfs HE Hpb Hn HB
-    iintro %v' %e' %⟨hc', hx', hsp', hI'', hnc, hnl, h14⟩ Hfs HE Hpb Hn HB
+    iintro %v' %e' %⟨hc', hx', hsp', hI'', hnc, hnl, hni, h14⟩ Hfs HE Hpb Hn HB
     iapply K $$ %v' %e' %⟨zc.trans hc', hX.trans hx', by simpa using hsp', hI'', by simpa using hnc,
-      by simpa using hnl, h14⟩ Hfs [HE] Hpb Hn HB
+      by simpa using hnl, by simpa using hni, h14⟩ Hfs [HE] Hpb Hn HB
     unfold emAt bufAt; iexact HE
   · sl_regs z hz
     have zc : Clobbers v z callerSaved := by
@@ -503,7 +503,7 @@ theorem st_3cc0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
     have hie : i + 1 = pbs.length := by simp at hlt; omega
     have hdr : pbs.drop (i + 1) = [] := List.drop_of_length_le (by omega)
     rw [hdr] at hI'
-    iapply K $$ %z %(e.patch pbs[i]) %⟨zc, hX, rfl, by simpa using hI', rfl, rfl, by rw [← hz]; sl_simp⟩ Hfs [HE] Hpb Hn HB
+    iapply K $$ %z %(e.patch pbs[i]) %⟨zc, hX, rfl, by simpa using hI', rfl, rfl, rfl, by rw [← hz]; sl_simp⟩ Hfs [HE] Hpb Hn HB
     unfold emAt bufAt; iexact HE
 
 omit G HG in
@@ -748,7 +748,7 @@ theorem st_3ea8 {v g : Nat → BitVec 64} {e6 : Em} {ls : List Loc} {l : Lp} {L'
       (by rw [List.drop_zero, hsp6]; exact hI) $$ HC Hfs HE [D1] [D2] D4
     · iapply ptsN_cong (by bv_omega) rfl $$ D1
     · iapply ptsN_cong (by bv_omega) rfl $$ D2
-    iintro %v' %e7 %⟨hc', hx7, hsp7, hI7, hnc, hnl⟩ Hfs HE D1 D2 D4
+    iintro %v' %e7 %⟨hc', hx7, hsp7, hI7, hnc, hnl, hni⟩ Hfs HE D1 D2 D4
     have R' : SR10 x v' := R.cs (hwc.trans hc')
     iapply st_3f14 hE hn (fa := fa) R' hF ⟨hX.trans hx7, hsp7.trans hsp6, hI7, hL⟩
       $$ Hc HT H20 [Hnx Hct Hw Hco D1 D2 D3 D4] H13 [HTk Hfs HE Hcs Hlc] HLp
@@ -759,7 +759,7 @@ theorem st_3ea8 {v g : Nat → BitVec 64} {e6 : Em} {ls : List Loc} {l : Lp} {L'
       isplitl [D2]; · iapply ptsN_cong (by bv_omega) rfl $$ D2
       iexact D3
     · unfold pSt; iframe HTk Hfs HE
-      rw [hnc, hnl]; iframe
+      rw [hnc, hnl, hni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
@@ -931,7 +931,7 @@ theorem st_3e1c {v g : Nat → BitVec 64} {e5 : Em} {ls : List Loc} {l : Lp} {L'
       (by simpa only [Option.toList, List.map_nil, List.nil_append] using I5) hL
       $$ HC [Hlo Sv HW HG HV HN HTl HX K] H20 Hl H13 [HT Hfs HE Hcs Hlc] HLp
     · unfold fT; iframe
-    · iapply pSt_eq.2; simp only [psRest, hj.2.2.1, hj.2.2.2]; iframe
+    · iapply pSt_eq.2; simp only [psRest, hj.2.2.1, hj.2.2.2, jb_ni]; iframe
   simp only [Option.toList, List.map_cons, List.map_nil, List.cons_append, List.nil_append] at I5
   have hk := I5.key_lt (List.mem_cons_self ..)
   rw [show (cjBv (some p)).slt 0 = false by
@@ -958,7 +958,7 @@ theorem st_3e1c {v g : Nat → BitVec 64} {e5 : Em} {ls : List Loc} {l : Lp} {L'
     (by rw [Em.patch_sp, hs6]) I6 hL
     $$ HC [Hlo Sv HW HG HV HN HTl HX K] H20 Hl H13 [HT Hfs HE Hcs Hlc] HLp
   · unfold fT; iframe
-  · iapply pSt_eq.2; simp only [psRest, Em.patch_nc, Em.patch_nl, hj.2.2.1, hj.2.2.2]; iframe
+  · iapply pSt_eq.2; simp only [psRest, Em.patch_nc, Em.patch_nl, Em.patch_ni, hj.2.2.1, hj.2.2.2, jb_ni]; iframe
 
 
 set_option maxRecDepth 200000 in
@@ -1179,7 +1179,7 @@ theorem st_3d18 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
       hLb.1 hJ' hL w20 w18 w26 ho w21
       $$ HC HΦ [Hlo Sv HW HG HV HN HTl HX K] H20 Hl HV1 HW1 H1b HT [Hfs HE Hcs Hlc] HLp
     · unfold fT; iframe
-    · simp only [psRest, Em.label_nc, Em.label_nl]; iframe
+    · simp only [psRest, Em.label_nc, Em.label_nl, Em.label_ni]; iframe
   rw [if_pos hz]
   sl_step Hc
   sl_step Hc
@@ -1192,7 +1192,7 @@ theorem st_3d18 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
     (by rw [← hy]; sl_simp; exact Rw.2.2) (e1 := e4.label) hLb.1
     (by rw [← hy]; sl_simp <;> first | rfl | decide)
     $$ HC HΦ Hb Hlo HW HG HV [HT Hfs HE Hcs Hlc] HN
-  · iapply pSt_eq.2; simp only [psRest, Em.label_nc, Em.label_nl]; iframe
+  · iapply pSt_eq.2; simp only [psRest, Em.label_nc, Em.label_nl, Em.label_ni]; iframe
   iintro %w2 %g2 %e2 %⟨hc2, hg2, hok⟩ Hlo HW HG HV HP HN
   rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0xafc#64 by rw [← hy]; sl_simp]
   have Rw2 := Ry.cs hc2
@@ -1224,7 +1224,7 @@ theorem st_3d18 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
     ((rr 21 (by decide)).trans w21)
     $$ HC HΦ [Hlo Sv HW HG HV HN HTl HX K] H20 Hl HV1 HW1 H1b HT [Hfs HE Hcs Hlc] HLp
   · unfold fT; iframe
-  · simp only [psRest, emitPop_nc, emitPop_nl]; iframe
+  · simp only [psRest, emitPop_nc, emitPop_nl, emitPop_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -1305,7 +1305,7 @@ theorem st_3ca8 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
       (by rw [List.drop_zero, hs4]; exact hI) $$ HC Hfs HE [D1] [D2] D4
     · iapply ptsN_cong (by bv_omega) rfl $$ D1
     · iapply ptsN_cong (by bv_omega) rfl $$ D2
-    iintro %v' %e7 %⟨hc', hx7, hsp7, hI7, hnc, hnl, h14⟩ Hfs HE D1 D2 D4
+    iintro %v' %e7 %⟨hc', hx7, hsp7, hI7, hnc, hnl, hni, h14⟩ Hfs HE D1 D2 D4
     have hvc := hwc.trans hc'
     iapply st_3d18 hE hn (v := v') (R.cs hvc) hF (hX.trans hx7) (hsp7.trans hs4) hI7
       (hx7.2.1 _ _ hJ) hL h14
@@ -1319,7 +1319,7 @@ theorem st_3ca8 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
       isplitl [D1]; · iapply ptsN_cong (by bv_omega) rfl $$ D1
       isplitl [D2]; · iapply ptsN_cong (by bv_omega) rfl $$ D2
       iexact D3
-    · iapply pSt_eq.2; simp only [psRest]; rw [hnc, hnl]; iframe
+    · iapply pSt_eq.2; simp only [psRest]; rw [hnc, hnl, hni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -2017,7 +2017,7 @@ theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
       (by rw [← hy2]; sl_simp; rw [Rw2.1 0 (by decide), hx0]; rfl) y19 y20
       $$ HS HC HΦ Hb [H39 Hlo Sv HW HG HV HN HTl HX K] [HTk Hfs HE Hcs Hlc] HLp
     · unfold fB fT; iframe
-    · iapply pSt_eq.2; simp only [psRest, Em.label_nc, Em.label_nl]; iframe
+    · iapply pSt_eq.2; simp only [psRest, Em.label_nc, Em.label_nl, Em.label_ni]; iframe
   rw [if_pos hz]
   sl_step Hc
   sl_step Hc
@@ -2029,7 +2029,7 @@ theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
     (by rw [← hy3]; sl_simp; exact Ry2.2.2) (e1 := e2.label) hLb.1
     (by rw [← hy3]; sl_simp)
     $$ HC HΦ Hb Hlo HW HG HV [HTk Hfs HE Hcs Hlc] HN
-  · iapply pSt_eq.2; simp only [psRest, Em.label_nc, Em.label_nl]; iframe
+  · iapply pSt_eq.2; simp only [psRest, Em.label_nc, Em.label_nl, Em.label_ni]; iframe
   iintro %w3 %g2 %e4 %⟨hc3, hg2, hok⟩ Hlo HW HG HV HP HN
   rw [show y3 1 &&& 18446744073709551614#64 = &statement_inner+0xb80#64 by rw [← hy3]; sl_simp]
   have Rw3 := Ry3.cs hc3
@@ -2075,7 +2075,7 @@ theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
     ((rr 20 (by decide)).trans y20)
     $$ HS HC HΦ Hb [H39 Hlo Sv HW HG HV HN HTl HX K] [HTk Hfs HE Hcs Hlc] HLp
   · unfold fB fT; iframe
-  · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl]; iframe
+  · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl, emitIns_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
@@ -2166,7 +2166,7 @@ theorem st_40d4 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
     ((rr 19 (by decide)).trans w19)
     $$ HS HC HΦ Hb [H39 Hlo Sv HW HG HV HN HTl HX K] [HTk Hfs HE Hcs Hlc] HLp
   · unfold fB fT; iframe
-  · iapply pSt_eq.2; simp only [psRest, emitPop_nc, emitPop_nl]; iframe
+  · iapply pSt_eq.2; simp only [psRest, emitPop_nc, emitPop_nl, emitPop_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in

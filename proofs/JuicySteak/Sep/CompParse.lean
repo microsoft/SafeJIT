@@ -19,7 +19,7 @@ open Em
 `FnState` at `s` with the emitter `e`, its constants, and the locals `ls` (`e.nlocals` slots). -/
 def pSt (c src : Addr) (bs : List Byte) (s : Addr) (e : Em) (ls : List Loc) : IP :=
   iprop(cTk c src bs ∗ ptsN (c + 128#64) (.own 1) rwPerm 8 s ∗ emAt s e ∗
-    (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt s cs) ∗ lcAt s ls e.nlocals)
+    (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt s cs e.nics) ∗ lcAt s ls e.nlocals)
 
 /-- `c->nesting = n`. -/
 abbrev nestAt (c : Addr) (n : Nat) : IP := ptsN (c + 136#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n)

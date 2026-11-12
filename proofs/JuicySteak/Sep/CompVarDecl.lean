@@ -55,6 +55,7 @@ theorem set_ok {e e1 : Em} {opn : List (Nat × Nat)} {op i : Nat} (hx : e.Ext e1
     (by omega) hm hL (fun h => by rcases hop with rfl | rfl <;> exact absurd h (by decide))
     (fun h => by rw [hu]; exact hl (by rcases hop with rfl | rfl <;> simp_all [Op.SET_LOCAL, Op.GET_LOCAL, Op.SET_GLOBAL]))
     (fun h => by rw [hu]; exact hg (by rcases hop with rfl | rfl <;> simp_all [Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL]))
+    (fun h => by rcases hop with rfl | rfl <;> exact absurd h (by decide))
   exact ⟨hx.trans X', I', by rw [emitIns_sp]; omega⟩
 
 omit G HG in
@@ -614,9 +615,9 @@ theorem vd_ec {y g : Nat → BitVec 64} {e1 : Em} {cs : List (BitVec 64)} {val :
     (hy2 : y 2 = x 2 - 144) (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hy10 : y 10 = x 10)
     (h11 : y 11 = val) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ valOk val -∗ cpVarsF fa -∗ vdLo x n -∗ rtWorld -∗
-      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e1 -∗ csAt s cs -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e1 -∗ csAt s cs e1.nics -∗
       (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ vdLo x n -∗ rtWorld -∗ cpVarsF fa -∗
-        ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ csAt s (addC cs val) -∗
+        ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ csAt s (addC cs val) e1.nics -∗
         emAt s ({ e1 with nconsts := (addC cs val).length }.emitIns Op.CONST 0 1 (Em.u16b (cs.idxOf val))) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', g⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&emit_const#64, y, g⟩) {{ Φ }} := by
@@ -886,7 +887,7 @@ theorem vd_setg {v g : Nat → BitVec 64} {e2 : Em} {ls' : List Loc} {i : Nat} (
   · simp only [vdB]; iframe
   iapply pSt_eq.2; iframe HT
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists cs; iframe Hcs; ipureintro; rw [emitIns_nc]; exact hcs
+  · rw [emitIns_ni]; iexists cs; iframe Hcs; ipureintro; rw [emitIns_nc]; exact hcs
   rw [emitIns_nl]; iexact Hlc
 
 set_option maxRecDepth 200000 in
@@ -995,7 +996,7 @@ theorem vd_setl {v g : Nat → BitVec 64} {e2 : Em} {ls' : List Loc} {nm : List 
   · simp only [vdB]; iframe
   iapply pSt_eq.2; iframe HT
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists cs; iframe Hcs; ipureintro; rw [emitIns_nc]; exact hcs
+  · rw [emitIns_ni]; iexists cs; iframe Hcs; ipureintro; rw [emitIns_nc]; exact hcs
   rw [emitIns_nl]; iexact Hlc
 
 set_option maxRecDepth 200000 in
@@ -1129,7 +1130,7 @@ theorem vd_2c6c {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {nm : List 
   · simp only [vdB]; iframe
   iapply pSt_eq.2; iframe HT
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists (addC cs undefV); iframe Hcs; ipureintro; rw [emitIns_nc]
+  · rw [emitIns_ni]; iexists (addC cs undefV); iframe Hcs; ipureintro; rw [emitIns_nc]
   rw [emitIns_nl]; iexact Hlc
 
 set_option maxRecDepth 200000 in
@@ -1178,7 +1179,7 @@ theorem vd_2eb0 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {i : Nat} (
   · simp only [vdB]; iframe
   iapply pSt_eq.2; iframe HT
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists (addC cs undefV); iframe Hcs; ipureintro; rw [emitIns_nc]
+  · rw [emitIns_ni]; iexists (addC cs undefV); iframe Hcs; ipureintro; rw [emitIns_nc]
   rw [emitIns_nl]; iexact Hlc
 
 set_option maxRecDepth 200000 in

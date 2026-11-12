@@ -36,6 +36,8 @@ omit G HG in
 @[simp] theorem Em.patch_nc (e : Em) (a : Nat) : (e.patch a).nconsts = e.nconsts := rfl
 omit G HG in
 @[simp] theorem Em.patch_nl (e : Em) (a : Nat) : (e.patch a).nlocals = e.nlocals := rfl
+omit G HG in
+@[simp] theorem Em.patch_ni (e : Em) (a : Nat) : (e.patch a).nics = e.nics := rfl
 
 omit G HG in
 theorem ChCt.ext {e e' : Em} {L L' : List Lp} (h : ChCt e L) (hX : e.Ext e') (hs : e'.sp = e.sp)
@@ -186,7 +188,7 @@ theorem st_38c4 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
     isplitl [H46 S20 S19 S18]
     · iapply st3_join (x := x) (by omega); iframe
     iframe
-  · iapply pSt_eq.2; simp only [psRest, Em.patch_nc, Em.patch_nl]; iframe
+  · iapply pSt_eq.2; simp only [psRest, Em.patch_nc, Em.patch_nl, Em.patch_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -274,7 +276,7 @@ theorem st_3874 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {L' : List L
   iapply st_sti hE hn (y := t) (B1 := (e3.len + 1, e.sp) :: B) Rt.2.1 (Rt.1 0 (by decide) ▸ hx0)
     (Rt.1 3 (by decide) ▸ hgp) hn1 (by rw [← ht]; sl_simp; exact Rz0.2.2)
     (by rw [hs5]; exact I5) hC5 $$ HS HC HΦ Hb Hlo HW HG HV [HT Hfs HE Hcs Hlc] [HN] HTl HLp HX
-  · iapply pSt_eq.2; simp only [psRest, Em.patch_nc, Em.patch_nl, emitIns_nc, emitIns_nl]; iframe
+  · iapply pSt_eq.2; simp only [psRest, Em.patch_nc, Em.patch_nl, Em.patch_ni, emitIns_nc, emitIns_nl, emitIns_ni]; iframe
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   iintro %w2 %g2 %e6 %ls6 %L2 %⟨hc2, hg2, X6, hs6, I6, hL2⟩ Hlo HW HG HV HP HN HTl HLp HX
   rw [show t 1 &&& 18446744073709551614#64 = &statement_inner+0x390#64 by rw [← ht]; sl_simp]
@@ -496,7 +498,7 @@ theorem st_37e8 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc}
   iapply st_sti hE hn (y := t) (B1 := (e1.len + 1, e.sp) :: B) Rt.2.1 (Rt.1 0 (by decide) ▸ hx0)
     (Rt.1 3 (by decide) ▸ hgp) hn1 (by rw [← ht]; sl_simp; exact Rw3.2.2) I2' hC2
     $$ HS HC HΦ Hb Hlo HW HG HV [HT Hfs HE Hcs Hlc] [HN] HTl HLp HX
-  · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl]; iframe
+  · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl, emitIns_ni]; iframe
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   iintro %w4 %g4 %e3 %ls3 %L' %⟨hc4, hg4, X3, hs3, I3, hL⟩ Hlo HW HG HV HP HN HTl HLp HX
   rw [show t 1 &&& 18446744073709551614#64 = &statement_inner+0x334#64 by rw [← ht]; sl_simp]

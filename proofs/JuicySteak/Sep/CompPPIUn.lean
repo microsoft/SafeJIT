@@ -122,7 +122,7 @@ theorem pi_2288 {v g : Nat → BitVec 64} {e2 : Em} {op : Nat} (ho : 27 ≤ op) 
   · iapply cTk_eq.2; iexists o, ln, t1, t2; iframe HL H2
     iapply tokAt_eq.2; iframe
     ipureintro; exact ht1
-  · simp only [psRest, eoe_nc, eoe_nl]; iframe
+  · simp only [psRest, eoe_nc, eoe_nl, eoe_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
@@ -759,7 +759,7 @@ theorem pi_minus {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : 
   · iapply cTk_eq.2; iexists o', ln', t2, tk; iframe HL HT
     iapply tokAt_eq.2; iframe; ipureintro; exact htk
   simp only [psRest]; rw [← z10]; iframe Hfs; iframe HE
-  rw [emitIns_nc, emitIns_nl]; isplitr [Hlc]
+  rw [emitIns_nc, emitIns_nl, emitIns_ni]; isplitr [Hlc]
   · iexists _; iframe Hcs; ipureintro; rfl
   · iexact Hlc
 

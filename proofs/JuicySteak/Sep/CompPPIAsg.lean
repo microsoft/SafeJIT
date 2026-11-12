@@ -201,7 +201,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     [HT Hfs HE Hcs Hlc] [HN] [-]
   · iapply pSt_eq.2; iframe HT
     simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-    · iexists cs; iframe Hcs; ipureintro; rw [lvLoad_nc]; exact hcs
+    · rw [lvLoad_ni]; iexists cs; iframe Hcs; ipureintro; rw [lvLoad_nc]; exact hcs
     rw [okL.2.2.2.1, ← hok.2.2.2.1]; iexact Hlc
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y2 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x6e8#64 by rw [← hy2]; sl_simp]
@@ -247,7 +247,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   · simp only [piF3]; iframe
   iapply pSt_eq.2; iframe HT
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists cs; iframe Hcs; ipureintro; rw [ee_ins, emitIns_nc]; exact hcs
+  · rw [ee_ins, emitIns_ni]; iexists cs; iframe Hcs; ipureintro; rw [emitIns_nc]; exact hcs
   rw [okB.2.2.2.1, ← ok3.2.2.2.1]; iexact Hlc
 
 set_option maxRecDepth 200000 in
@@ -297,7 +297,7 @@ theorem pi_2ae4 {v g : Nat → BitVec 64} {e3 : Em} {i : Nat} {r : BitVec 64} {o
     $$ HC HΦ Hb HPI Hlo HF3 HW HG HV HN K [HT Hfs HE Hcs Hlc]
   iapply pSt_eq.2; iframe HT
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists cs; iframe Hcs; ipureintro; rw [ee_ins, emitIns_nc]; exact hcs
+  · rw [ee_ins, emitIns_ni]; iexists cs; iframe Hcs; ipureintro; rw [emitIns_nc]; exact hcs
   rw [okD.2.2.2.1, ← hok.2.2.2.1]; iexact Hlc
 
 set_option maxRecDepth 200000 in
@@ -447,7 +447,7 @@ theorem pi_2210 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
     iapply tokAt_eq.2; iframe
     ipureintro; exact ht1
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists cs; iframe Hcs; ipureintro; rw [lvLoad_nc]; exact hcs
+  · rw [lvLoad_ni]; iexists cs; iframe Hcs; ipureintro; rw [lvLoad_nc]; exact hcs
   rw [okL.2.2.2.1, ← hok.2.2.2.1]; iexact Hlc
 
 set_option maxRecDepth 200000 in

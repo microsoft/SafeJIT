@@ -163,7 +163,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     (hI : e.Inv []) (hn : e.nconsts = cs.length) (hnp : np ≤ e.nlocals) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (x 2 - BitVec.ofNat 64 (8 * ffW)) ffW -∗
       rtWorld -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ ptsN (s + 8#64) (.own 1) rwPerm 8 p -∗
-      emAt s e -∗ csAt s cs -∗ lcAt s ls e.nlocals -∗ fnFresh p nm np -∗
+      emAt s e -∗ csAt s cs e.nics -∗ lcAt s ls e.nlocals -∗ fnFresh p nm np -∗
       ffK x f Φ fa s p ls e.nlocals -∗
       WP (AExpr.run ⟨&finish_function#64, x, f⟩) {{ Φ }} := by
   iintro #HC #HΦ HV Hs HW Hfs Hfn HE Hcs Hlc Hp K
@@ -421,8 +421,12 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     isplitr [P120 P128]
     rotate_left
     · unfold fnIcRo; isplitr
-      -- TODO(objects stage 3): the compiler's property accesses index its inline caches
-      · ipureintro; exact ⟨hns.2, by show ip.toNat % 8 = 0; omega, sorry⟩
+      · ipureintro
+        have hni : e2.nics = e.nics := by rw [he2, he1]; rfl
+        refine ⟨hns.2.2, by show ip.toNat % 8 = 0; omega, fun pc hd hp => ?_⟩
+        have := Em.ics_ok ok3.2.1 pc hd hp
+        show e2.fc.u16 (pc + 1) < ns.length
+        omega
       iframe P120 P128; imodintro; iexact Hpn
     unfold fnRo
     have hfnl : e2.fc.nlocals = e.nlocals := hnl2

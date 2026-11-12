@@ -187,7 +187,7 @@ theorem pi_287c {v g : Nat → BitVec 64} {b : Nat} (R : PIR x v) (hF : FKeep f 
     iapply tokAt_eq.2; iframe
     ipureintro; exact ht1
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists cs; iframe Hcs; ipureintro; rw [incr_nc]; exact hcs
+  · rw [incr_ni]; iexists cs; iframe Hcs; ipureintro; rw [incr_nc]; exact hcs
   rw [okF.2.2.2.1, ← ok2.2.2.2.1]; iexact Hlc
 
 set_option hygiene false in
@@ -425,7 +425,7 @@ theorem pi_2988 {v g : Nat → BitVec 64} {b : Nat} {e2 : Em} {kd : BitVec 32} {
     iapply tokAt_eq.2; iframe
     ipureintro; exact ht1
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists cs; iframe Hcs; ipureintro; rw [incr_nc]; exact hcs
+  · rw [incr_ni]; iexists cs; iframe Hcs; ipureintro; rw [incr_nc]; exact hcs
   rw [okF.2.2.2.1, ← ok2.2.2.2.1]; iexact Hlc
 
 set_option hygiene false in
@@ -693,7 +693,7 @@ theorem pi_280c {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
       (by omega) (by rw [w2]; bv_omega)).2; iframe
   iapply pSt_eq.2; iframe HT'
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists cs; iframe Hcs; ipureintro; rw [lvStore_nc]; exact hcs
+  · rw [lvStore_ni]; iexists cs; iframe Hcs; ipureintro; rw [lvStore_nc]; exact hcs
   rw [okF.2.2.2.1, ← hok.2.2.2.1]; iexact Hlc
 
 end pi

@@ -86,7 +86,7 @@ def fsPad (s : Addr) : IP :=
   iprop(anyBytes (s + 57#64) 7 ∗ anyBytes (s + 24669#64) 3 ∗ anyBytes (s + 24692#64) 4)
 
 /-- The emitter of a fresh function with `k` locals (the parameters). -/
-def e0 (k : Nat) : Em := ⟨[], [], [], 0, 0, false, 0, -1, -1, 0, k⟩
+def e0 (k : Nat) : Em := ⟨[], [], [], 0, 0, false, 0, -1, -1, 0, k, 0⟩
 
 omit G HG in
 theorem e0_inv (k : Nat) : (e0 k).Inv [] := by
@@ -101,7 +101,7 @@ theorem fs_init (s : Addr) (k : Nat) :
     bytesAt (s + 16#64) rwPerm (List.replicate 24664 0) ∗
       ptsN (s + 24680#64) (.own 1) rwPerm 8 18446744073709551615#64 ∗
       bytesAt (s + 24688#64) rwPerm (List.replicate 24 0) ⊢
-    emAt s (e0 k) ∗ csAt s [] ∗ lcAt s [] 0 ∗ tlAt s 0#8 ∗ lpAt s [] ∗ fsPad s := by
+    emAt s (e0 k) ∗ csAt s [] 0 ∗ lcAt s [] 0 ∗ tlAt s 0#8 ∗ lpAt s [] ∗ fsPad s := by
   iintro ⟨Z, M, Z2⟩
   ihave ⟨F16, Z⟩ := zcut (a := s + 16#64) (b := s + 24#64) 8 24656 (by bv_omega) $$ Z
   ihave ⟨F24, Z⟩ := zcut (a := s + 24#64) (b := s + 28#64) 4 24652 (by bv_omega) $$ Z

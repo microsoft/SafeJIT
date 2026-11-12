@@ -249,6 +249,10 @@ theorem jb_eq (e : Em) (t : Nat) : (e.jumpBack t).len = e.len + 3 ∧ (e.jumpBac
     (e.jumpBack t).nconsts = e.nconsts ∧ (e.jumpBack t).nlocals = e.nlocals := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [Em.jumpBack, Em.emitIns_eq, Em.len, Em.u16b]
 
+omit G HG in
+@[simp] theorem jb_ni (e : Em) (t : Nat) : (e.jumpBack t).nics = e.nics := by
+  simp [Em.jumpBack, Em.emitIns_eq]
+
 section ap
 set_option linter.unusedSectionVars false
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
@@ -339,7 +343,7 @@ theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 
   iapply st_378c hE hn (v := w2) Rw2 h9' (hF.trans hg) (StE.pop hok hok'.1) $$ HC HΦ Hb
     [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc] HLp
   · unfold stB3; iframe
-  · iapply pSt_eq.2; simp only [psRest, emitPop_nc, emitPop_nl]; iframe
+  · iapply pSt_eq.2; simp only [psRest, emitPop_nc, emitPop_nl, emitPop_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -382,7 +386,7 @@ theorem st_3778 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc} (R : SR3 x v
   iapply st_378c hE hn (v := w) (Ry.cs hc) h9' hF (StE.of_expr ok3) $$ HC HΦ Hb
     [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc] HLp
   · unfold stB3; iframe
-  · iapply pSt_eq.2; simp only [psRest, eoe_nc, eoe_nl]; iframe
+  · iapply pSt_eq.2; simp only [psRest, eoe_nc, eoe_nl, eoe_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -428,7 +432,7 @@ theorem st_3930 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   · unfold stB3; iframe
   iapply pSt_eq.2; iframe HT
   simp only [psRest]; iframe Hfs HE; isplitr [Hlc]
-  · iexists (addC cs undefV); iframe Hcs; ipureintro; rw [emitIns_nc]
+  · rw [emitIns_ni]; iexists (addC cs undefV); iframe Hcs; ipureintro; rw [emitIns_nc]
   rw [emitIns_nl]; iexact Hlc
 
 set_option maxRecDepth 200000 in
@@ -701,7 +705,7 @@ theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc]
       [HH P0 P8 P12 PB PC Hr]
     · unfold stB3; iframe
-    · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl]; iframe
+    · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl, emitIns_ni]; iframe
     · iapply (lpAt_eq _ _).2; iexists l.a; iframe HH
       iapply (lpChain_cons _ _ _).2; isplitr
       · ipureintro; exact ⟨rfl, hne, hal8, hco⟩
@@ -812,7 +816,7 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
         [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc]
         [HH P0 P8 P12 PB PC Hr]
       · unfold stB3; iframe
-      · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl]; iframe
+      · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl, emitIns_ni]; iframe
       · iapply (lpAt_eq _ _).2; iexists l.a; iframe HH
         iapply (lpChain_cons _ _ _).2; isplitr
         · ipureintro; exact ⟨rfl, hne, hal8, fun h => by rw [hct] at h; cases h⟩
@@ -850,7 +854,7 @@ theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
         [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT Hfs HE Hcs Hlc]
         [HH P0 P8 P12 PB PC Hr]
       · unfold stB3; iframe
-      · iapply pSt_eq.2; simp only [psRest, hj.2.2.1, hj.2.2.2]; iframe
+      · iapply pSt_eq.2; simp only [psRest, hj.2.2.1, hj.2.2.2, jb_ni]; iframe
       · iapply (lpAt_eq _ _).2; iexists h; iframe HH
         iapply (lpChain_cons _ _ _).2; isplitr
         · ipureintro; exact ⟨ha, hne, hal8, hco⟩

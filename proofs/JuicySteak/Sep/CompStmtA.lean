@@ -255,7 +255,7 @@ theorem st_tail {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
     (k := stW n tb) 202 (by omega) (by bv_omega)).1 $$ Hs
   ihave ⟨HT, HP⟩ := (show pSt (x 10) src bs s e' ls' ⊢ cTk (x 10) src bs ∗
     iprop(ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s ∗ emAt s e' ∗
-      (∃ cs, ⌜e'.nconsts = cs.length⌝ ∗ csAt s cs) ∗ lcAt s ls' e'.nlocals) from .rfl) $$ HP
+      (∃ cs, ⌜e'.nconsts = cs.length⌝ ∗ csAt s cs e'.nics) ∗ lcAt s ls' e'.nlocals) from .rfl) $$ HP
   iapply accept_spec (x := w) (f := g) (p := pm) (s := cMsg ";")
     (by rw [hC 0 (by decide)]; exact hx0) (by rw [hC 3 (by decide)]; exact hgp) (by rw [w2]; exact hsp)
     (by rw [w2]; omega) (by rw [w10]; exact hal) hbs hpm $$ HC HΦ Hb HQ
@@ -459,9 +459,9 @@ set_option maxHeartbeats 16000000 in
 /-- `emit_const(c, val)`. -/
 theorem st_ec {e1 : Em} {cs : List (BitVec 64)} {val : BitVec 64} (h11 : y 11 = val) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ valOk val -∗ cpVarsF fa -∗ stLo x n tb -∗ rtWorld -∗
-      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e1 -∗ csAt s cs -∗
+      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e1 -∗ csAt s cs e1.nics -∗
       (∀ w, ⌜Clobbers y w callerSaved⌝ -∗ stLo x n tb -∗ rtWorld -∗ cpVarsF fa -∗
-        ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ csAt s (addC cs val) -∗
+        ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ csAt s (addC cs val) e1.nics -∗
         emAt s ({ e1 with nconsts := (addC cs val).length }.emitIns Op.CONST 0 1 (Em.u16b (cs.idxOf val))) -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&emit_const#64, y, g⟩) {{ Φ }} := by

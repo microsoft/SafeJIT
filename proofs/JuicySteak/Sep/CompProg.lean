@@ -143,7 +143,7 @@ theorem fs_init_b (s : Addr) (k : Nat) (b : BitVec 8) :
       bytesAt (s + 24669#64) rwPerm (List.replicate 11 0) ∗
       ptsN (s + 24680#64) (.own 1) rwPerm 8 18446744073709551615#64 ∗
       bytesAt (s + 24688#64) rwPerm (List.replicate 24 0) ⊢
-    emAt s (e0 k) ∗ csAt s [] ∗ lcAt s [] 0 ∗ tlAt s b ∗ lpAt s [] ∗ fsPad s := by
+    emAt s (e0 k) ∗ csAt s [] 0 ∗ lcAt s [] 0 ∗ tlAt s b ∗ lpAt s [] ∗ fsPad s := by
   iintro ⟨Z, F668, Z3, M, Z2⟩
   ihave ⟨F16, Z⟩ := zcut (a := s + 16#64) (b := s + 24#64) 8 24644 (by bv_omega) $$ Z
   ihave ⟨F24, Z⟩ := zcut (a := s + 24#64) (b := s + 28#64) 4 24640 (by bv_omega) $$ Z
@@ -536,7 +536,7 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
     ⊢ STI -∗ □ cCtx pm (x 11) fn -∗ □ Φ 1 -∗ □ cstrQ (x 10) .discard rwPerm bs -∗ cpR x f Φ p -∗
       lxAt (x 2 - 24904) (x 10) bs 0 1#32 -∗ tokW (x 2 - 24904 + 32#64) -∗
       tokW (x 2 - 24904 + 80#64) -∗ (∃ w, sv (x 2 - 24904 + 128#64) w) -∗ emAt (x 2 - 24760) e -∗
-      (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt (x 2 - 24760) cs) -∗ lcAt (x 2 - 24760) ls e.nlocals -∗
+      (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt (x 2 - 24760) cs e.nics) -∗ lcAt (x 2 - 24760) ls e.nlocals -∗
       WP (AExpr.run ⟨&compile_program+0x12c#64, v, g⟩) {{ Φ }} := by
   have R0 := R
   obtain ⟨hR, h2⟩ := R0
@@ -882,8 +882,9 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
   · iframe
   ihave F0 : ∃ w, sv (x 2 - 24760) w $$ [F0]
   · iexists _; iexact F0
-  ihave HCs : ∃ cs, ⌜(e0 0).nconsts = cs.length⌝ ∗ csAt (x 2 - 24760) cs $$ [HCs]
-  · iexists []; iframe HCs; ipureintro; rfl
+  ihave HCs : ∃ cs, ⌜(e0 0).nconsts = cs.length⌝ ∗ csAt (x 2 - 24760) cs (e0 0).nics $$ [HCs]
+  · iexists []; isplitr; · ipureintro; rfl
+    iapply (show csAt (x 2 - 24760) [] 0 ⊢ csAt (x 2 - 24760) [] (e0 0).nics from .rfl); iexact HCs
   ihave HLc := (show lcAt (x 2 - 24760) [] 0 ⊢ lcAt (x 2 - 24760) [] (e0 0).nlocals from .rfl) $$ HLc
   iapply cp_4334 hx0 hgp hsp hsl (p := x1 10) (e := e0 0) (ls := []) Ry hF (e0_inv 0) hbs hs1 hs2
     $$ HS HC HΦ Hb [R48 R40 R32 R24 R16 R8 P0 P8 P16 P24 U H28 H140 F0 F8 Hfn Hpad Hlo K H6 HTl HLp

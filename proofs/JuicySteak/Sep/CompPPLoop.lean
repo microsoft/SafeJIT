@@ -31,10 +31,11 @@ theorem ins_ok {e0 e : Em} {opn : List (Nat × Nat)} {k op po pu : Nat} {args : 
     (hl : op = Op.GET_LOCAL ∨ op = Op.SET_LOCAL → u16l args < e.nlocals)
     (hg : op = Op.GET_GLOBAL ∨ op = Op.SET_GLOBAL → u16l args < 4096)
     (hns : ¬ IsSet op ∨ ¬ (e.byte (e.len - 1) = Op.INC ∨ e.byte (e.len - 1) = Op.DEC) := by
-      exact Or.inl (by nset)) :
+      exact Or.inl (by nset))
+    (hp : op = Op.GET_PROP ∨ op = Op.SET_PROP → u16l args < e.nics := by nprop) :
     ExprOk e0 (e.emitIns op po pu args) opn (k - po + pu) := by
   obtain ⟨X, I, hs, hn, -⟩ := h
-  obtain ⟨I', X'⟩ := e.emitIns_inv' I hop hnj hargs heff (by omega) hm hL hc hl hg
+  obtain ⟨I', X'⟩ := e.emitIns_inv' I hop hnj hargs heff (by omega) hm hL hc hl hg hp
   have h256 : op < 256 := Nat.lt_trans hop (by decide)
   refine ⟨X.trans X', I', by rw [emitIns_sp]; omega, by rw [emitIns_nl]; exact hn, Or.inl ?_⟩
   rcases hns with h | h
@@ -89,6 +90,16 @@ theorem lvLoad_nc (e : Em) (kd : BitVec 32) (i : Nat) : (lvLoad e kd i).nconsts 
   all_goals simp [emitIns_nc]
 
 omit G HG in
+theorem emitIns_ni (e : Em) (op pops pushes : Nat) (args : List (BitVec 8)) :
+    (e.emitIns op pops pushes args).nics = e.nics := by
+  simp [emitIns_eq]
+
+omit G HG in
+theorem lvLoad_ni (e : Em) (kd : BitVec 32) (i : Nat) : (lvLoad e kd i).nics = e.nics := by
+  unfold lvLoad; repeat' split
+  all_goals simp [emitIns_ni]
+
+omit G HG in
 theorem zext_small {i : Nat} (h : i < 2 ^ 16) :
     BitVec.ofNat 64 i <<< 32 >>> 32 = BitVec.ofNat 64 i := by
   have hi : (BitVec.ofNat 64 i).toNat < 2 ^ 16 := by
@@ -129,7 +140,7 @@ theorem cl_ext {v u w : Nat → BitVec 64} {L L' : List Nat} (h1 : Clobbers v u 
 /-- The parser state but the tokens. -/
 abbrev psRest (c s : Addr) (e : Em) (ls : List Loc) : IP :=
   iprop(ptsN (c + 128#64) (.own 1) rwPerm 8 s ∗ emAt s e ∗
-    (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt s cs) ∗ lcAt s ls e.nlocals)
+    (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt s cs e.nics) ∗ lcAt s ls e.nlocals)
 
 theorem pSt_eq {c src : Addr} {bs : List Byte} {s : Addr} {e : Em} {ls : List Loc} :
     pSt c src bs s e ls ⊣⊢ cTk c src bs ∗ psRest c s e ls := .rfl
@@ -310,7 +321,7 @@ theorem const_ok {e0 e : Em} {opn : List (Nat × Nat)} {cs : List (BitVec 64)} {
     (fun _ => by rw [hu]; exact ha.1) (by nop) (by nop)
   simpa using this
 
-theorem csAt_len {s : Addr} {cs : List (BitVec 64)} : csAt s cs ⊢ ⌜cs.length ≤ 65535⌝ ∗ csAt s cs := by
+theorem csAt_len {s : Addr} {cs : List (BitVec 64)} {n : Nat} : csAt s cs n ⊢ ⌜cs.length ≤ 65535⌝ ∗ csAt s cs n := by
   iintro H
   unfold csAt csAt0
   icases H with ⟨⟨%p, %cap, %hc, A, B, C, D, #E⟩, I⟩
@@ -475,7 +486,7 @@ theorem pp_brk {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat} 
     HC HΦ Hb [Hlo] HW HG HV [HT Hfs HE Hcs Hlc] [HN] [-]
   · rw [y2]; iapply (ppLo_ppi (by omega)).1; iexact Hlo
   · rw [y10]; iapply pSt_eq.2; iframe HT; simp only [psRest]; iframe Hfs; iframe HE
-    rw [lvLoad_nc, lvLoad_nl]; iframe Hcs; iexact Hlc
+    rw [lvLoad_nc, lvLoad_nl, lvLoad_ni]; iframe Hcs; iexact Hlc
   · rw [y10]; simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   simp only [ppiK]
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x4d8#64 by rw [← hy]; sl_simp, y2, y10]
@@ -705,7 +716,7 @@ theorem pp_close {v g : Nat → BitVec 64} {e' : Em} {m i o : Nat} {ln : BitVec 
     iframe S48; iframe S40; iframe S32; iframe S24; iframe S16; iexact S8
   · iapply pSt_eq.2
     iframe HT; simp only [psRest]; iframe Hfs; iframe HE
-    rw [emitIns_nc, emitIns_nl]; iframe Hcs; iexact Hlc
+    rw [emitIns_nc, emitIns_nl, emitIns_ni]; iframe Hcs; iexact Hlc
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
@@ -1046,7 +1057,7 @@ theorem pp_call {v g : Nat → BitVec 64} {e' : Em} {kd : BitVec 32} {i o : Nat}
     [Hlo H6 HSp HFr HW HG HV HN K] [HT Hfs HE Hcs Hlc]
   · simp only [ppBd, ppFr]; iframe
   · iapply pSt_eq.2; iframe HT; simp only [psRest]; iframe
-    rw [lvLoad_nc, lvLoad_nl]; iframe Hcs; iexact Hlc
+    rw [lvLoad_nc, lvLoad_nl, lvLoad_ni]; iframe Hcs; iexact Hlc
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -1250,7 +1261,7 @@ theorem pp_ec {v g : Nat → BitVec 64} {e' : Em} {val r : BitVec 64} (R : PPR x
   ihave HP : pSt (x 10) src bs s (({ e' with nconsts := (addC cs val).length } : Em).emitIns Op.CONST 0 1
       (Em.u16b (cs.idxOf val))) ls $$ [HT Hfs HE Hcs Hlc]
   · iapply pSt_eq.2; iframe HT; simp only [psRest]; rw [← h10]; iframe Hfs; iframe HE
-    rw [emitIns_nc, emitIns_nl]; isplitr [Hlc]
+    rw [emitIns_nc, emitIns_nl, emitIns_ni]; isplitr [Hlc]
     · iexists _; iframe Hcs; ipureintro; rfl
     · iexact Hlc
   rw [h1, show r &&& 18446744073709551614#64 = r by
@@ -1715,7 +1726,7 @@ theorem pp_arr_end {v g : Nat → BitVec 64} {e' : Em} {m : Nat} (R : PPR x v) (
     (by simpa using ok2) $$ HC HΦ Hb HPI [Hlo HFr HW HG HV HN K] [HT Hfs HE Hcs Hlc]
   · simp only [ppBd]; iframe
   · iapply pSt_eq.2; iframe HT; simp only [psRest]; iframe Hfs; iframe HE
-    rw [emitIns_nc, emitIns_nl]; iframe Hcs; iexact Hlc
+    rw [emitIns_nc, emitIns_nl, emitIns_ni]; iframe Hcs; iexact Hlc
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in

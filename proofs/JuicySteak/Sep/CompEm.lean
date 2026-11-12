@@ -39,6 +39,7 @@ structure Em where
   prevOp : Int
   nconsts : Nat
   nlocals : Nat
+  nics : Nat
 
 namespace Em
 variable (e : Em)
@@ -83,7 +84,8 @@ def IW (opn : List (Nat × Nat)) (pc d : Nat) : Prop :=
   (op = Op.GET_GLOBAL ∨ op = Op.SET_GLOBAL → m.u16 (pc + 1) < 4096) ∧
   (IsJmp op → e.JC opn pc d') ∧
   (op ≠ Op.JMP ∧ op ≠ Op.RETURN → e.dA (pc + opSize op) = d') ∧
-  0 ≤ e.dA (pc + opSize op)
+  0 ≤ e.dA (pc + opSize op) ∧
+  (op = Op.GET_PROP ∨ op = Op.SET_PROP → m.u16 (pc + 1) < e.nics)
 
 /-- The invariant of the emitter state, with the open forward jumps `opn`: pairs of the
 operand position of a jump whose target is not known yet and the depth after the jump. -/
@@ -331,24 +333,26 @@ theorem IW_transfer {e e' : Em} {opn opn' : List (Nat × Nat)} {pc d : Nat} (h :
     (hlen : pc + opSize (e.byte pc) ≤ e'.len)
     (hdA : ∀ q, pc < q → q ≤ pc + opSize (e.byte pc) → e'.dA q = e.dA q)
     (hmax : e.maxSp ≤ e'.maxSp) (hnc : e.nconsts ≤ e'.nconsts) (hnl : e.nlocals ≤ e'.nlocals)
-    (hj : IsJmp (e.byte pc) → ∀ d', e.JC opn pc d' → e'.JC opn' pc d') :
+    (hj : IsJmp (e.byte pc) → ∀ d', e.JC opn pc d' → e'.JC opn' pc d')
+    (hni : e.nics ≤ e'.nics := by first | exact Nat.le_refl _ | omega | simp_all) :
     e'.IW opn' pc d := by
   simp only [IW, fc_byte] at h ⊢
   rw [hb, heff]
-  obtain ⟨h1, -, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := h
+  obtain ⟨h1, -, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := h
   have hnj : ∀ {o}, (o = Op.CONST ∨ o = Op.GET_LOCAL ∨ o = Op.SET_LOCAL ∨ o = Op.GET_GLOBAL ∨
-      o = Op.SET_GLOBAL) → opArgBytes o = 2 ∧ ¬ IsJmp o := by
+      o = Op.SET_GLOBAL ∨ o = Op.GET_PROP ∨ o = Op.SET_PROP) → opArgBytes o = 2 ∧ ¬ IsJmp o := by
     intro o ho; simp only [IsJmp, opArgBytes, Op.CONST, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL,
-      Op.SET_GLOBAL, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE] at ho ⊢
+      Op.SET_GLOBAL, Op.GET_PROP, Op.SET_PROP, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE] at ho ⊢
     refine ⟨?_, by omega⟩; rw [if_pos (by omega)]
   refine ⟨h1, hlen, h3, by omega, by omega, fun j hj => ?_, fun hc => ?_, fun hc => ?_,
-    fun hc => ?_, fun hjm => hj hjm _ (h10 hjm), fun hc => ?_, ?_⟩
+    fun hc => ?_, fun hjm => hj hjm _ (h10 hjm), fun hc => ?_, ?_, fun hc => ?_⟩
   · rw [hdA _ (by omega) (by unfold opSize; omega)]; exact h6 j hj
   · rw [hu (hnj (.inl hc)).1 (hnj (.inl hc)).2]; exact Nat.lt_of_lt_of_le (h7 hc) hnc
   · rw [hu (hnj (by omega)).1 (hnj (by omega)).2]; exact Nat.lt_of_lt_of_le (h8 hc) hnl
   · rw [hu (hnj (by omega)).1 (hnj (by omega)).2]; exact h9 hc
   · rw [hdA _ (by unfold opSize; omega) (Nat.le_refl _)]; exact h11 hc
   · rw [hdA _ (by unfold opSize; omega) (Nat.le_refl _)]; exact h12
+  · rw [hu (hnj (by omega)).1 (hnj (by omega)).2]; exact Nat.lt_of_lt_of_le (h13 hc) hni
 
 theorem foldl_emitByte (s : Em) (args : List (BitVec 8)) :
     args.foldl emitByte s = { s with
@@ -468,6 +472,12 @@ end emitIns
 theorem opSize_le (op : Nat) : opSize op ≤ 3 := by
   unfold opSize opArgBytes; split <;> (try split) <;> omega
 
+/-- Discharges the inline-cache side condition for an instruction that is not a property access. -/
+macro "nprop" : tactic => `(tactic| first
+  | (intro h; simp only [Op.GET_PROP, Op.SET_PROP] at h; omega)
+  | (intro h; exact absurd h (by decide))
+  | (intro h; simp_all [Op.GET_PROP, Op.SET_PROP, Op.SET_LOCAL, Op.SET_GLOBAL, Op.GET_LOCAL, Op.GET_GLOBAL]))
+
 theorem eI_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {op pops pushes : Nat}
     {args : List (BitVec 8)} (tg : List (BitVec 8)) (nw : Bool)
     (hop : op < Op.COUNT) (hargs : args.length = opArgBytes op)
@@ -477,6 +487,7 @@ theorem eI_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {op pops pushes : Nat}
     (hc : op = Op.CONST → u16l args < e.nconsts)
     (hl : op = Op.GET_LOCAL ∨ op = Op.SET_LOCAL → u16l args < e.nlocals)
     (hg : op = Op.GET_GLOBAL ∨ op = Op.SET_GLOBAL → u16l args < 4096)
+    (hp : op = Op.GET_PROP ∨ op = Op.SET_PROP → u16l args < e.nics)
     (htl : tg.length = e.len + opSize op)
     (htg : ∀ q, (e.emitIns op pops pushes args).tgt.getD q 0 ≠ 0 → tg.getD q 0 ≠ 0)
     (hnw : nw = true → IsJmp op)
@@ -504,10 +515,10 @@ theorem eI_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {op pops pushes : Nat}
     intro q h hq; rw [← hE]; apply htg; rw [eI_tgt e htl0, if_pos hq]; exact h
   have hfld : e'.barrier = e.barrier ∧ e'.sp = e.sp - pops + pushes ∧
       e'.maxSp = max e.maxSp (e.sp - pops + pushes) ∧ e'.pt = false ∧ e'.lastOp = e.len ∧
-      e'.prevOp = e.lastOp ∧ e'.nconsts = e.nconsts ∧ e'.nlocals = e.nlocals ∧
+      e'.prevOp = e.lastOp ∧ e'.nconsts = e.nconsts ∧ e'.nlocals = e.nlocals ∧ e'.nics = e.nics ∧
       e'.depth.length = e'.len ∧ e'.tgt.length = e'.len := by
     rw [← hE]; simp [emitIns_eq, len, hdl.symm]; refine ⟨hdl, ?_⟩; rw [htl, hsz]; simp only [len]; omega
-  obtain ⟨hb', hsp', hm', hpt', hlo', hpo', hnc', hnl', hdl', htl'⟩ := hfld
+  obtain ⟨hb', hsp', hm', hpt', hlo', hpo', hnc', hnl', hni', hdl', htl'⟩ := hfld
   -- jump targets survive
   have hext : e.Ext e' := by
     refine ⟨by omega, fun t d ⟨h1, h2⟩ => ⟨?_, by omega⟩, fun t d ⟨⟨h1, h2⟩, h3, h4⟩ => ⟨⟨?_, by omega⟩, ?_, ?_⟩,
@@ -536,7 +547,7 @@ theorem eI_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {op pops pushes : Nat}
         intro h2; apply FnCode.u16_congr; intro i hi; apply hbe; unfold opSize; omega
       refine IW_transfer hiw (by have := hbe 0 (by unfold opSize; omega); rwa [Nat.add_zero] at this)
         (FnCode.effect_congr _ _ _ _ hbe) (fun h _ => hu3 h) (by omega)
-        (fun q _ hq => by rw [hdA, if_pos (by omega)]) (by omega) (by omega) (by omega) ?_
+        (fun q _ hq => by rw [hdA, if_pos (by omega)]) (by omega) (by omega) (by omega) ?_ (by omega)
       intro hj d' hjc0
       have h2 : opArgBytes (e.byte pc) = 2 := by
         simp only [IsJmp, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE] at hj
@@ -570,7 +581,7 @@ theorem eI_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {op pops pushes : Nat}
           show e.len + 1 ≠ e.len by omega]
       simp only [IW, fc_byte, hbL, heff', hu, Int.toNat_natCast, Nat.sub_add_cancel] at ⊢
       refine ⟨hop, by omega, hpops, by omega, by omega, fun j hj => ?_, fun h => hnc' ▸ hc h,
-        fun h => hnl' ▸ hl h, hg, hjc, ?_, ?_⟩
+        fun h => hnl' ▸ hl h, hg, hjc, ?_, ?_, fun h => hni' ▸ hp h⟩
       · rw [hdA, if_neg (by omega), if_pos (by omega)]
       · intro _; rw [hdA, if_neg (by omega), if_neg (by omega), if_pos (by omega)]
       · rw [hdA, if_neg (by omega), if_neg (by omega), if_pos (by omega)]; omega
@@ -621,9 +632,10 @@ theorem emitIns_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {op pops pushes :
     (hlen : e.len + opSize op ≤ 65535)
     (hc : op = Op.CONST → u16l args < e.nconsts)
     (hl : op = Op.GET_LOCAL ∨ op = Op.SET_LOCAL → u16l args < e.nlocals)
-    (hg : op = Op.GET_GLOBAL ∨ op = Op.SET_GLOBAL → u16l args < 4096) :
+    (hg : op = Op.GET_GLOBAL ∨ op = Op.SET_GLOBAL → u16l args < 4096)
+    (hp : op = Op.GET_PROP ∨ op = Op.SET_PROP → u16l args < e.nics := by nprop) :
     (e.emitIns op pops pushes args).Inv opn ∧ e.Ext (e.emitIns op pops pushes args) := by
-  have := e.eI_inv hI (e.emitIns op pops pushes args).tgt false hop hargs heff hpops hsp hlen hc hl hg
+  have := e.eI_inv hI (e.emitIns op pops pushes args).tgt false hop hargs heff hpops hsp hlen hc hl hg hp
     (by rw [show (e.emitIns op pops pushes args).tgt.length = (e.emitIns op pops pushes args).len
       by simp [emitIns_eq, len, hI.2.1] <;> omega, eI_len]; unfold opSize; omega)
     (fun _ h => h) (by simp) (fun h => absurd h hnj)
@@ -662,6 +674,7 @@ theorem emitJump_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {op pops : Nat} 
     hpops (by have := hI.2.2.2.2.1; have := hI.2.2.2.1; omega) (by unfold opSize; omega)
     (fun h => absurd (.inl h) (hnc rfl)) (fun h => absurd (by omega) (hnc rfl))
     (fun h => absurd (by omega) (hnc rfl))
+    (fun h => by simp only [IsJmp, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.GET_PROP, Op.SET_PROP] at hj h; omega)
     (by rw [show (e.emitIns op pops 0 (u16b 65535)).tgt.length = (e.emitIns op pops 0 (u16b 65535)).len
       by simp [emitIns_eq, len, hI.2.1] <;> omega, eI_len]; unfold opSize; simp [u16b]; omega)
     (fun _ h => h) (fun _ => hj) (fun _ => by simp [JC])
@@ -688,6 +701,7 @@ theorem jumpBack_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {t : Nat} (ht : 
     (pushes := 0) (args := u16b t) (by decide) (by simp [u16b, hab]) (effOf_jmp _) (Nat.zero_le _)
     (by have := hI.2.2.2.2.1; have := hI.2.2.2.1; omega) (by unfold opSize; omega)
     (fun h => absurd h (by decide)) (fun h => absurd h (by decide)) (fun h => absurd h (by decide))
+    (fun h => absurd h (by decide))
     (by rw [List.length_set, htl1, hl1]; unfold opSize; rw [hab])
     (fun q hq => by
       rw [getD_set]; split
@@ -884,7 +898,8 @@ theorem patch_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {a : Nat} (ha : (a,
 theorem grow_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) (e' : Em) (h1 : e'.code = e.code)
     (h2 : e'.depth = e.depth) (h3 : e'.tgt = e.tgt) (h4 : e'.sp = e.sp) (h5 : e'.maxSp = e.maxSp)
     (h6 : e'.pt = e.pt) (h7 : e'.barrier = e.barrier) (h8 : e'.lastOp = e.lastOp)
-    (h9 : e'.prevOp = e.prevOp) (hc : e.nconsts ≤ e'.nconsts) (hl : e.nlocals ≤ e'.nlocals) :
+    (h9 : e'.prevOp = e.prevOp) (hc : e.nconsts ≤ e'.nconsts) (hl : e.nlocals ≤ e'.nlocals)
+    (hi : e.nics ≤ e'.nics := by first | exact Nat.le_refl _ | omega | simp_all) :
     e'.Inv opn ∧ e.Ext e' := by
   have hlen : e'.len = e.len := by simp [len, h1]
   have hdA : ∀ q, e'.dA q = e.dA q := by intro q; simp [dA, dep, hlen, h2, h4]
@@ -902,7 +917,7 @@ theorem grow_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) (e' : Em) (h1 : e'.c
     have hbf : ∀ i, e'.fc.byte i = e.fc.byte i := hb
     refine IW_transfer hiw (hb pc) (FnCode.effect_congr e.fc e'.fc pc pc fun i _ => hbf _)
       (fun _ _ => by simp [FnCode.u16, hbf]) (by rw [hlen]; exact hiw.2.1) (fun _ _ _ => hdA _)
-      (by omega) hc hl fun _ d' hjc => ?_
+      (by omega) hc hl (fun _ d' hjc => ?_) hi
     unfold JC at hjc ⊢
     rw [show e'.fc.u16 (pc + 1) = e.fc.u16 (pc + 1) by simp [FnCode.u16, hbf]]
     split
@@ -947,8 +962,8 @@ theorem setSp_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {s : Nat} (hs : s �
   · rw [hpl] at hiw hsz ⊢
     simp only [IW, fc_byte] at hiw ⊢
     rw [show (e.setSp s).byte l = e.byte l from rfl, show (e.setSp s).fc.effect l = e.fc.effect l from rfl]
-    obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, -, -⟩ := hiw
-    refine ⟨a1, a2, a3, a4, a5, fun j hj => ?_, a7, a8, a9, fun hj => ?_, fun h => absurd hl2 h.1, ?_⟩
+    obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, -, -, a13⟩ := hiw
+    refine ⟨a1, a2, a3, a4, a5, fun j hj => ?_, a7, a8, a9, fun hj => ?_, fun h => absurd hl2 h.1, ?_, a13⟩
     · rw [hdA _ (by have : opSize (e.byte l) = 1 + opArgBytes (e.byte l) := rfl; omega)]
       exact a6 j hj
     · have := a10 hj; unfold JC at this ⊢
@@ -991,7 +1006,8 @@ theorem IW_iff {opn : List (Nat × Nat)} {pc d : Nat} : e.IW opn pc d ↔
     (IsJmp (e.byte pc) → e.JC opn pc (d - (e.fc.effect pc).1 + (e.fc.effect pc).2)) ∧
     (e.byte pc ≠ Op.JMP ∧ e.byte pc ≠ Op.RETURN →
       e.dA (pc + opSize (e.byte pc)) = ((d - (e.fc.effect pc).1 + (e.fc.effect pc).2 : Nat) : Int)) ∧
-    0 ≤ e.dA (pc + opSize (e.byte pc))) := Iff.rfl
+    0 ≤ e.dA (pc + opSize (e.byte pc)) ∧
+    (e.byte pc = Op.GET_PROP ∨ e.byte pc = Op.SET_PROP → e.fc.u16 (pc + 1) < e.nics)) := Iff.rfl
 
 theorem dep_toNat {q : Nat} (h : 0 ≤ e.dep q) : ((e.dep q).toNat : Int) = e.dep q := Int.toNat_of_nonneg h
 
@@ -1115,7 +1131,8 @@ theorem peep2_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) {p : Nat} (hp : e.p
       have hkm := hw0.2.2.2.1
       refine ⟨b1, by rw [hlen]; exact Nat.le_refl _, by omega, by rw [hmx]; omega, by rw [hmx]; omega, fun j hj => ?_, fun h => absurd h
         (by rcases hset with h' | h' <;> rw [h'] <;> decide), b8, b9,
-        fun h => absurd h (by rcases hset with h' | h' <;> rw [h'] <;> decide), fun _ => ?_, ?_⟩
+        fun h => absurd h (by rcases hset with h' | h' <;> rw [h'] <;> decide), fun _ => ?_, ?_,
+        fun h => absurd h (by rcases hset with h' | h' <;> rw [h'] <;> decide)⟩
       · rw [hdA, if_neg (by omega), if_pos (by omega)]
       · rw [hdA, if_neg (by omega), if_neg (by omega), if_pos rfl]; omega
       · rw [hdA, if_neg (by omega), if_neg (by omega), if_pos rfl]; omega
@@ -1288,7 +1305,8 @@ theorem peep1_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) (hps : e.PopSafe) {
         fun h => absurd h hni.2.2.1,
         fun h => absurd h (by have := hni.2.2.2.1; have := hni.2.2.2.2.1; omega),
         fun h => absurd h (by have := hni.2.2.2.2.2.1; have := hni.2.2.2.2.2.2.1; omega),
-        fun h => absurd h hni.2.2.2.2.2.2.2.1, fun _ => ?_, ?_⟩
+        fun h => absurd h hni.2.2.2.2.2.2.2.1, fun _ => ?_, ?_,
+        fun h => absurd h (by rcases hinc with h' | h' <;> rw [h'] <;> decide)⟩
       · rw [hdA, if_pos (by omega)]; simp only [dA, if_pos (show pc + 1 < e.len by omega), hdp1]; omega
       · rw [hdA, if_pos (by omega)]; simp only [dA, if_pos (show pc + 1 < e.len by omega), hdp1]; omega
     by_cases h2' : pc = m + 1
@@ -1310,7 +1328,8 @@ theorem peep1_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) (hps : e.PopSafe) {
       obtain ⟨b1, -, -, -, -, -, b7, b8, b9, -, -, -⟩ := hw3
       have hsn := set_not hset
       refine ⟨b1, by rw [hlen]; omega, by omega, by rw [hmx]; omega, by rw [hmx]; omega, fun j hj => ?_,
-        fun h => absurd h hsn.1, b8, b9, fun h => absurd h hsn.2.1, fun _ => ?_, ?_⟩
+        fun h => absurd h hsn.1, b8, b9, fun h => absurd h hsn.2.1, fun _ => ?_, ?_,
+        fun h => absurd h (by rcases hset with h' | h' <;> rw [h'] <;> decide)⟩
       · rw [hdA, if_neg (by omega), if_pos (by omega)]
       · rw [hdA, if_neg (by omega), if_neg (by omega), if_pos (by omega)]; omega
       · rw [hdA, if_neg (by omega), if_neg (by omega), if_pos (by omega)]; omega
@@ -1363,7 +1382,7 @@ theorem emitPop_inv {opn : List (Nat × Nat)} (hI : e.Inv opn) (hps : e.PopSafe)
 /-! ## The initial and final states -/
 
 /-- The state of a fresh `FnState`. -/
-def init (nc nl : Nat) : Em := ⟨[], [], [], 0, 0, false, 0, -1, -1, nc, nl⟩
+def init (nc nl : Nat) : Em := ⟨[], [], [], 0, 0, false, 0, -1, -1, nc, nl, 0⟩
 
 theorem init_inv (nc nl : Nat) : (init nc nl).Inv [] := by
   refine ⟨rfl, rfl, by simp [init, len], Nat.le_refl _, by simp [init], by simp [init, dA, len],
@@ -1431,7 +1450,7 @@ theorem finish {e : Em} (hI : e.Inv []) {l : Nat} (hl : e.lastOp = l) (hr : e.by
         · rw [if_pos h', ← hdA _ h']; exact w11 hn
         · have := hI'.at_end hl h hpc (by omega); subst this; exact absurd hr hn.2
       · have hlt : pc + opSize (e.byte pc) < e.len := hlt
-        rw [if_pos hlt, ← hdA _ hlt]; exact w12
+        rw [if_pos hlt, ← hdA _ hlt]; exact w12.1
     · omega
   refine ⟨⟨?_, hL, hnl, show e.maxSp + 1 ≤ 30001 by omega, hdl, hwf⟩, ?_, ?_⟩
   · rw [depthAt_fc, if_pos hl0, ← hdA _ hl0, hd0]
@@ -1445,7 +1464,7 @@ theorem finish {e : Em} (hI : e.Inv []) {l : Nat} (hl : e.lastOp = l) (hr : e.by
         have hw := (IW_iff e).1 (hiw _ hlt hd)
         simp only [fc_byte] at hw ⊢
         refine ⟨hw.2.1, fun h => ?_⟩
-        rw [← hdA _ h]; exact hw.2.2.2.2.2.2.2.2.2.2.2
+        rw [← hdA _ h]; exact hw.2.2.2.2.2.2.2.2.2.2.2.1
     intro pc hp hlt
     have hlt : pc < e.len := hlt
     have hd := (hw pc hp).2 hlt
@@ -1461,6 +1480,15 @@ theorem finish {e : Em} (hI : e.Inv []) {l : Nat} (hl : e.lastOp = l) (hr : e.by
       rw [if_neg (by simp)] at this
       exact (e.JT_lt this hpt hbl).2.2
     · omega
+
+/-- The property accesses of the code index its inline caches. -/
+theorem ics_ok {e : Em} {opn : List (Nat × Nat)} (hI : e.Inv opn) (pc : Nat) (hd : 0 ≤ e.fc.depthAt pc)
+    (hp : e.fc.byte pc = Op.GET_PROP ∨ e.fc.byte pc = Op.SET_PROP) : e.fc.u16 (pc + 1) < e.nics := by
+  rw [depthAt_fc] at hd
+  split at hd
+  · rename_i h
+    exact ((IW_iff e).1 (hI.2.2.2.2.2.2.2.2.1 pc h hd)).2.2.2.2.2.2.2.2.2.2.2.2 hp
+  · omega
 
 end Em
 

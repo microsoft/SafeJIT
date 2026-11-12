@@ -53,6 +53,14 @@ omit G HG in
 @[simp] theorem patch_nc (e : Em) (a : Nat) : (e.patch a).nconsts = e.nconsts := rfl
 omit G HG in
 @[simp] theorem patch_nl (e : Em) (a : Nat) : (e.patch a).nlocals = e.nlocals := rfl
+omit G HG in
+@[simp] theorem eoe_ni (e : Em) (op a b : Nat) : (e.emitOpEffect op a b).nics = e.nics := rfl
+omit G HG in
+@[simp] theorem eb_ni (e : Em) (b : BitVec 8) : (e.emitByte b).nics = e.nics := rfl
+omit G HG in
+@[simp] theorem setSp_ni (e : Em) (k : Nat) : (e.setSp k).nics = e.nics := rfl
+omit G HG in
+@[simp] theorem patch_ni (e : Em) (a : Nat) : (e.patch a).nics = e.nics := rfl
 
 @[simp] theorem eoe_sp (e : Em) (op a b : Nat) : (e.emitOpEffect op a b).sp = e.sp - a + b := rfl
 @[simp] theorem eb_sp (e : Em) (b : BitVec 8) : (e.emitByte b).sp = e.sp := rfl
@@ -228,7 +236,7 @@ theorem pi_gen {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (hi : i < 22) (h5 :
     (pil_ok (pil_cl hL wA (by decide)) hg' (bin_ok hok ok2 (by omega) (by omega) hb.2 hb.1))
     $$ Hc IH [Hlo HFr HW HG HV HN K] [HT Hfs HE Hcs Hlc]
   · simp only [piBd]; iframe
-  · iapply pSt_eq.2; iframe HT; simp only [psRest, eoe_nc, eoe_nl]; iframe
+  · iapply pSt_eq.2; iframe HT; simp only [psRest, eoe_nc, eoe_nl, eoe_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
@@ -463,7 +471,7 @@ theorem pi_andor {v g : Nat → BitVec 64} {e' : Em} {p : Nat} (hp : p = 3 ∨ p
     (by rw [yA 3 (by decide)]; exact hv3) (by rw [← hy]; sl_simp; exact r8)
     (by rw [← hy]; sl_simp; rw [A5 18 (by decide)]; exact h18) hp13 hn1 ok4.2.1
     $$ HC HΦ Hb HPI Hlo HW HG HV [HT Hfs HE Hcs Hlc] [HN] [-]
-  · iapply pSt_eq.2; iframe HT; rw [← he4]; simp only [psRest, eoe_nc, eoe_nl, eb_nc, eb_nl]; iframe
+  · iapply pSt_eq.2; iframe HT; rw [← he4]; simp only [psRest, eoe_nc, eoe_nl, eoe_ni, eb_nc, eb_nl, eb_ni]; iframe
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x368#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e5 %⟨hy', hg', ok5⟩ Hlo HW HG HV HP HN
@@ -510,7 +518,7 @@ theorem pi_andor {v g : Nat → BitVec 64} {e' : Em} {p : Nat} (hp : p = 3 ∨ p
     (pil_ok (pil_cl hL wA' (by decide)) hg' (patch_ok ok45 hs5)) $$ Hc IH [Hlo HFr HW HG HV HN K]
     [HT Hfs HE Hcs Hlc]
   · simp only [piBd]; iframe
-  · iapply pSt_eq.2; iframe HT; simp only [psRest, patch_nc, patch_nl]; iframe
+  · iapply pSt_eq.2; iframe HT; simp only [psRest, patch_nc, patch_nl, patch_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -630,7 +638,7 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
     (by rw [yA 3 (by decide)]; exact hv3) (by rw [← hy]; sl_simp; exact t8)
     (by rw [← hy]; sl_simp; rw [A3 0 (by decide), hv0]; rfl) (by omega) hn1 ok1.2.1
     $$ HC HΦ Hb HPI Hlo HW HG HV [HT Hfs HE Hcs Hlc] [HN] [-]
-  · iapply pSt_eq.2; iframe HT; rw [← he1]; simp only [psRest, eoe_nc, eoe_nl, eb_nc, eb_nl]; iframe
+  · iapply pSt_eq.2; iframe HT; rw [← he1]; simp only [psRest, eoe_nc, eoe_nl, eoe_ni, eb_nc, eb_nl, eb_ni]; iframe
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x414#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e3 %⟨hy', hg', ok3⟩ Hlo HW HG HV HP HN
@@ -822,7 +830,7 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
     (by rw [← hy]; sl_simp; first | rfl | (rw [W 0 (by decide), hv0]; rfl)) (by omega) hn1 ok5.2.1
     $$ HC HΦ Hb HPI Hlo HW HG HV [HT Hfs HE Hcs Hlc] [HN] [-]
   · iapply pSt_eq.2; iframe HT; rw [← he4]
-    simp only [psRest, eoe_nc, eoe_nl, eb_nc, eb_nl, setSp_nc, setSp_nl, patch_nc, patch_nl]; iframe
+    simp only [psRest, eoe_nc, eoe_nl, eoe_ni, eb_nc, eb_nl, eb_ni, setSp_nc, setSp_nl, setSp_ni, patch_nc, patch_nl, patch_ni]; iframe
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x4c4#64 by rw [← hy]; sl_simp]
   iintro %y' %g3 %e6 %⟨hy', hg3, ok6⟩ Hlo HW HG HV HP HN
@@ -867,7 +875,7 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
     (pil_ok (pil_cl hL wA' (by decide)) (hg'.trans (hg2.trans hg3)) (patch_ok ok56 hs6))
     $$ Hc IH [Hlo HFr HW HG HV HN K] [HT Hfs HE Hcs Hlc]
   · simp only [piBd]; iframe
-  · iapply pSt_eq.2; iframe HT; simp only [psRest, patch_nc, patch_nl]; iframe
+  · iapply pSt_eq.2; iframe HT; simp only [psRest, patch_nc, patch_nl, patch_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in

@@ -56,7 +56,7 @@ abbrev fdB (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : Li
     sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗ sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗
     sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1) ∗ slots (x 2 - 24864) 1 ∗ (∃ a, sv (x 2 - 24856) a) ∗
     slots (x 2 - 24800) 1 ∗ sv (x 2 - 24792) s ∗ emAt s e ∗
-    (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt s cs) ∗ lcAt s ls e.nlocals ∗ tlAt s tb ∗ lpAt s L ∗
+    (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt s cs e.nics) ∗ lcAt s ls e.nlocals ∗ tlAt s tb ∗ lpAt s L ∗
     stK x f Φ fa src bs s e B L n tb)
 
 /-- What `function_declaration` carries while it sets up the new function. -/
@@ -66,7 +66,7 @@ abbrev fdP (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : Li
     sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗ sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗
     sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1) ∗ slots (x 2 - 24864) 1 ∗ (∃ a, sv (x 2 - 24856) a) ∗
     slots (x 2 - 24800) 1 ∗ emAt s e ∗
-    (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt s cs) ∗ lcAt s ls e.nlocals ∗ tlAt s tb ∗ lpAt s L ∗
+    (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt s cs e.nics) ∗ lcAt s ls e.nlocals ∗ tlAt s tb ∗ lpAt s L ∗
     stK x f Φ fa src bs s e B L n tb ∗ tokW (x 2 - 24848) ∗ globalsInv ∗ nestAt (x 10) n ∗ cxX (x 10))
 
 /-- What the body of `function_declaration` carries besides the new function's `pSt`. -/
@@ -158,7 +158,7 @@ theorem fnFresh_np (p nm : Addr) (k : Nat) : fnFresh p nm k ⊢
 /-- A parameter declared into a fresh emitter. -/
 theorem pSt_e0 {c src : Addr} {bs : List Byte} {s : Addr} {k : Nat} {ls : List Loc} :
     cTk c src bs ∗ ptsN (c + 128#64) (.own 1) rwPerm 8 s ∗ emAt s (e0 k) ∗
-      (∃ cs, ⌜(e0 k).nconsts = cs.length⌝ ∗ csAt s cs) ∗ lcAt s ls ((e0 k).nlocals + 1) ⊢
+      (∃ cs, ⌜(e0 k).nconsts = cs.length⌝ ∗ csAt s cs (e0 k).nics) ∗ lcAt s ls ((e0 k).nlocals + 1) ⊢
     pSt c src bs s (e0 (k + 1)) ls := .rfl
 
 /-- `function_declaration`'s register save area. -/
@@ -372,7 +372,7 @@ theorem fd_33d4 {v g : Nat → BitVec 64} {p nm : Addr} {ig np : Nat} {e' : Em} 
       tokW (x 2 - 24848) -∗ cTk (x 10) src bs -∗
       ptsN (x 10 + 128#64) (.own 1) rwPerm 8 (x 2 - 24792) -∗
       ptsN (x 2 - 24792 + 8#64) (.own 1) rwPerm 8 p -∗ emAt (x 2 - 24792) e' -∗
-      (∃ cs, ⌜e'.nconsts = cs.length⌝ ∗ csAt (x 2 - 24792) cs) -∗
+      (∃ cs, ⌜e'.nconsts = cs.length⌝ ∗ csAt (x 2 - 24792) cs e'.nics) -∗
       lcAt (x 2 - 24792) ls' e'.nlocals -∗ fnFresh p nm np -∗
       tlAt (x 2 - 24792) 0#8 -∗ lpAt (x 2 - 24792) [] -∗
       fsPad (x 2 - 24792) -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ cxX (x 10) -∗
@@ -1229,7 +1229,8 @@ theorem fd_3270 {v g : Nat → BitVec 64} {nm : Addr} {sn : List Byte} {ig : Nat
   · iframe
   ihave HP : pSt (x 10) src bs (x 2 - 24792) (e0 0) [] $$ [HT Hfs HE0 HC0 HL0]
   · unfold pSt; iframe HT Hfs HE0; isplitl [HC0]
-    · iexists []; iframe HC0; ipureintro; rfl
+    · iexists []; isplitr; · ipureintro; rfl
+      iapply (show csAt (x 2 - 24792) [] 0 ⊢ csAt (x 2 - 24792) [] (e0 0).nics from .rfl); iexact HC0
     · iapply (show lcAt (x 2 - 24792) [] 0 ⊢ lcAt (x 2 - 24792) [] (e0 0).nlocals from .rfl)
       iexact HL0
   ihave HD : fdR x f Φ fa src bs s e B L n tb ls (x1 10) nm 0 $$ [S80 S72 S64 S56 S48 S40 S32 S24 S16 S8

@@ -31,11 +31,12 @@ theorem emitIns_inv' {opn : List (Nat × Nat)} (hI : e.Inv opn) {op pops pushes 
     (hL : (e.emitIns op pops pushes args).len ≤ 65535)
     (hc : op = Op.CONST → u16l args < e.nconsts)
     (hl : op = Op.GET_LOCAL ∨ op = Op.SET_LOCAL → u16l args < e.nlocals)
-    (hg : op = Op.GET_GLOBAL ∨ op = Op.SET_GLOBAL → u16l args < 4096) :
+    (hg : op = Op.GET_GLOBAL ∨ op = Op.SET_GLOBAL → u16l args < 4096)
+    (hp : op = Op.GET_PROP ∨ op = Op.SET_PROP → u16l args < e.nics := by nprop) :
     (e.emitIns op pops pushes args).Inv opn ∧ e.Ext (e.emitIns op pops pushes args) := by
   rw [emitIns_maxSp] at hm
   rw [eI_len] at hL
-  exact e.emitIns_inv hI hop hnj hargs heff hpops (by omega) (by unfold opSize; omega) hc hl hg
+  exact e.emitIns_inv hI hop hnj hargs heff hpops (by omega) (by unfold opSize; omega) hc hl hg hp
 
 end Em
 

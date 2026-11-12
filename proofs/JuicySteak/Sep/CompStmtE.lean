@@ -289,7 +289,7 @@ theorem st_39fc {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
       ptsN (q + 280#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 pbs.length) -∗
       gbuf pb (4 * cap) (intsBytes (pl32 pbs)) -∗
       (∀ v' e', ⌜Clobbers v v' callerSaved ∧ e.Ext e' ∧ e'.sp = e.sp ∧ e'.Inv R ∧
-          e'.nconsts = e.nconsts ∧ e'.nlocals = e.nlocals⌝ -∗
+          e'.nconsts = e.nconsts ∧ e'.nlocals = e.nlocals ∧ e'.nics = e.nics⌝ -∗
         ptsN (c + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e' -∗ ptsN (q + 272#64) (.own 1) rwPerm 8 pb -∗
         ptsN (q + 280#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 pbs.length) -∗
         gbuf pb (4 * cap) (intsBytes (pl32 pbs)) -∗
@@ -380,9 +380,9 @@ theorem st_39fc {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
       (by rw [zc 2 (by decide)]; exact v2) (by rw [← hz]; sl_simp; try rw [ofNat_add1])
       (by rw [← hz]; sl_simp; try exact v15) (by rw [← hz]; sl_simp; try exact v16)
       (by rw [← hz]; sl_simp; try exact v10) (by simpa using hI') $$ HC Hfs HE Hpb Hn HB
-    iintro %v' %e' %⟨hc', hx', hsp', hI'', hnc, hnl⟩ Hfs HE Hpb Hn HB
+    iintro %v' %e' %⟨hc', hx', hsp', hI'', hnc, hnl, hni⟩ Hfs HE Hpb Hn HB
     iapply K $$ %v' %e' %⟨zc.trans hc', hX.trans hx', by simpa using hsp', hI'', by simpa using hnc,
-      by simpa using hnl⟩ Hfs [HE] Hpb Hn HB
+      by simpa using hnl, by simpa using hni⟩ Hfs [HE] Hpb Hn HB
     unfold emAt bufAt; iexact HE
   · sl_regs z hz
     have zc : Clobbers v z callerSaved := by
@@ -390,7 +390,7 @@ theorem st_39fc {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
     have hie : i + 1 = pbs.length := by simp at hlt; omega
     have hdr : pbs.drop (i + 1) = [] := List.drop_of_length_le (by omega)
     rw [hdr] at hI'
-    iapply K $$ %z %(e.patch pbs[i]) %⟨zc, hX, rfl, by simpa using hI', rfl, rfl⟩ Hfs [HE] Hpb Hn HB
+    iapply K $$ %z %(e.patch pbs[i]) %⟨zc, hX, rfl, by simpa using hI', rfl, rfl, rfl⟩ Hfs [HE] Hpb Hn HB
     unfold emAt bufAt; iexact HE
 
 
@@ -540,6 +540,8 @@ omit G HG in
 @[simp] theorem Em.label_nc (e : Em) : e.label.nconsts = e.nconsts := rfl
 omit G HG in
 @[simp] theorem Em.label_nl (e : Em) : e.label.nlocals = e.nlocals := rfl
+omit G HG in
+@[simp] theorem Em.label_ni (e : Em) : e.label.nics = e.nics := rfl
 
 section wh
 set_option linter.unusedSectionVars false
@@ -709,7 +711,7 @@ theorem st_39e4 {v g : Nat → BitVec 64} {e6 : Em} {ls : List Loc} {l : Lp} {L'
       (by rw [List.drop_zero, hsp6]; exact hI) $$ HC Hfs HE [D1] [D2] D4
     · iapply ptsN_cong (by bv_omega) rfl $$ D1
     · iapply ptsN_cong (by bv_omega) rfl $$ D2
-    iintro %v' %e7 %⟨hc', hx7, hsp7, hI7, hnc, hnl⟩ Hfs HE D1 D2 D4
+    iintro %v' %e7 %⟨hc', hx7, hsp7, hI7, hnc, hnl, hni⟩ Hfs HE D1 D2 D4
     have R' : SR3 x v' := R.cs (hwc.trans hc')
     iapply st_3a50 hE hn (fa := fa) R' hF ⟨hX.trans hx7, hsp7.trans hsp6, hI7, hL⟩
       $$ Hc Hlo H32 [Hnx Hct Hw Hco D1 D2 D3 D4] H8
@@ -721,7 +723,7 @@ theorem st_39e4 {v g : Nat → BitVec 64} {e6 : Em} {ls : List Loc} {l : Lp} {L'
       isplitl [D2]; · iapply ptsN_cong (by bv_omega) rfl $$ D2
       iexact D3
     · unfold pSt; iframe HT Hfs HE
-      rw [hnc, hnl]; iframe
+      rw [hnc, hnl, hni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -816,7 +818,7 @@ theorem st_39bc {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {p : Nat}
     (I6.perm hperm) hL2 $$ HC Hlo H32 Hl H8 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K
     [HT Hfs HE Hcs Hlc] HLp
   · rw [show u2 10 = x 10 by rw [← hu2]; sl_simp; exact Rw2.2.2] at *
-    iapply pSt_eq.2; simp only [psRest, Em.patch_nc, Em.patch_nl, hj.2.2.1, hj.2.2.2]; iframe
+    iapply pSt_eq.2; simp only [psRest, Em.patch_nc, Em.patch_nl, Em.patch_ni, hj.2.2.1, hj.2.2.2, jb_ni]; iframe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -875,7 +877,7 @@ theorem st_395c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   rw [ext32_ofNat]
   ihave HE := KE $$ Hlen Hbar
   ihave HPr : psRest (x 10) s e.label ls $$ [Hfs HE Hcs Hlc]
-  · simp only [psRest, Em.label_nc, Em.label_nl]; iframe
+  · simp only [psRest, Em.label_nc, Em.label_nl, Em.label_ni]; iframe
   sl_regs y2 hy2
   have Ry2 : SR3 x y2 := ⟨by rw [← hy2]; eclobu Ry'.1, by rw [← hy2]; sl_simp; exact Ry'.2.1,
     by rw [← hy2]; sl_simp; exact Ry'.2.2⟩
@@ -955,7 +957,7 @@ theorem st_395c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     iframe Q8 QB QC
     isplitl [Q0]; · iexists _; iexact Q0
     iexists _; iexact Q12
-  · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl]; iframe
+  · iapply pSt_eq.2; simp only [psRest, emitIns_nc, emitIns_nl, emitIns_ni]; iframe
 
 end wh
 
