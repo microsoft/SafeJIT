@@ -1,5 +1,5 @@
 import sys
-# `imul` (`0F AF /r`, `6B /r ib`, `69 /r id`), `cltq` (`REX.W 98`) and `mov r64, imm32`
+# `imul` (`0F AF /r`, `6B /r ib`, `69 /r id`), `cltq` (`REX.W 98`), `cqto` (`REX.W 99`) and `mov r64, imm32`
 # (`REX.W C7 /0 id`), register forms. `imul` leaves flags unstated (SF/ZF/PF are undefined).
 def lemma(op, pre):
     rex = pre != 'none'
@@ -30,6 +30,10 @@ def lemma(op, pre):
         opc = [0x98]; modrm = False; lets = []; intro = ""
         gpr = "(f .GPR).set! 0 ((gpr32 f 0).signExtend 64)"
         desc = "`REX.W 98`: `cltq` (`cdqe`)"; name = "cycle_cltq"
+    elif op == 'cqto':
+        opc = [0x99]; modrm = False; lets = []; intro = ""
+        gpr = "(f .GPR).set! 2 (((f .GPR)[0]!.extractLsb' 63 1).signExtend 64)"
+        desc = "`REX.W 99`: `cqto` (`cqo`), `RDX` := the sign of `RAX`, replicated"; name = "cycle_cqto"
     elif op == 'movi':
         opc = [0xc7]; imm = 32; hb = "(hb : b.extractLsb' 3 5 = 0b11000#5)"
         lets = [f"let m := {m}"]; intro = "m"
@@ -69,7 +73,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
       (try simp only [Functions.sign_extend, Functions.zero_extend, Sail.BitVec.signExtend, Sail.BitVec.zeroExtend,
         Sail.BitVec.extractLsb, Sail.BitVec.length, BitVec.signExtend_eq, BitVec.setWidth_eq, Functions.sail_mask,
         Sail.BitVec.truncate, BitVec.extractLsb, Nat.reduceSub, Nat.reduceAdd, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
-        to_bits_truncate_mul])
+        to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
     · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
@@ -81,5 +85,5 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
 if __name__ == '__main__':
     specs = [s.split(':') for s in sys.argv[1:]]
     print("import JuicySteakX86.BridgeMulBase\nnamespace JuicySteak.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
-          "set_option linter.unusedSimpArgs false\n\n/-! `imul`, `cltq` and sign-extending `mov r64, imm32`, register forms. -/\n\n"
+          "set_option linter.unusedSimpArgs false\n\n/-! `imul`, `cltq`, `cqto` and sign-extending `mov r64, imm32`, register forms. -/\n\n"
           + "".join(lemma(op, pre) for op, pre in specs) + "end JuicySteak.X86")

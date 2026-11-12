@@ -85,6 +85,7 @@ import JuicySteakX86.BridgeCcBase
 import JuicySteakX86.BridgeCc
 import JuicySteakX86.BridgeMulBase
 import JuicySteakX86.BridgeMul
+import JuicySteakX86.BridgeDiv
 import JuicySteakX86.BridgeMovzx
 import JuicySteakX86.BridgeMovzxSib
 import JuicySteakX86.BridgeMovzxSib2

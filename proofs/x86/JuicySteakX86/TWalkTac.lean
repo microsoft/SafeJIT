@@ -421,7 +421,11 @@ def decideCond (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (c : Lean.Expr) 
   -- through records of symbolic fields)
   if let some (_, b, rhs) := c.eq? then
     if rhs.isConstOf ``Bool.true then
-      let v ← withTransparency .default <| whnf b
+      -- bounded: `whnf` can diverge on e.g. `BitVec.toInt` of wide symbolic values
+      let v ← tryCatchRuntimeEx
+          (withCurrHeartbeats <| withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 20000 * 1000 }) <|
+            withTransparency .default <| whnf b)
+          fun _ => pure b
       if v.isConstOf ``Bool.true then
         tr "true (whnf)"; return some (true, ← mkExpectedTypeHint (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)) c)
       if v.isConstOf ``Bool.false then

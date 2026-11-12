@@ -18,4 +18,8 @@ theorem to_bits_truncate_mul {l : Nat} (x y : BitVec l) :
   apply BitVec.eq_of_toInt_eq
   simp [BitVec.toInt_mul, BitVec.toInt_ofInt]
 
+theorem access_extract {n : Nat} (x : BitVec n) (i : Nat) (hi : i < n) :
+    BitVec.access x i = x.extractLsb' i 1 := by
+  ext j hj; simp at hj; subst hj; simp [BitVec.access, hi]
+
 end JuicySteak.X86

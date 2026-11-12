@@ -71,4 +71,4 @@ $S "Group 3 (\`F7\`), register operand: \`neg\`." neg:none neg:rex neg:rexw > $O
 $S "Group 3 (\`F7\`), register operand: \`not\`." not:none not:rex not:rexw > $O/BridgeNot.lean
 $S "8-bit \`test\` (\`84 /r\`, \`F6 /0 ib\`), register operands." test8:none test8:rex testi8:none testi8h:none > $O/BridgeTest8.lean
 python3 scripts/gencc.py setcc:none setcc:rex cmov:none cmov:rex cmov:rexw > $O/BridgeCc.lean
-python3 scripts/genmul.py imul:none imul:rex imul:rexw imul8:rexw imul32:rexw cltq:rexw movi:rexw > $O/BridgeMul.lean
+python3 scripts/genmul.py imul:none imul:rex imul:rexw imul8:rexw imul32:rexw cltq:rexw cqto:rexw movi:rexw > $O/BridgeMul.lean

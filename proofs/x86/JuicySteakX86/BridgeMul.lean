@@ -4,7 +4,7 @@ open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
 
 set_option linter.unusedSimpArgs false
 
-/-! `imul`, `cltq` and sign-extending `mov r64, imm32`, register forms. -/
+/-! `imul`, `cltq`, `cqto` and sign-extending `mov r64, imm32`, register forms. -/
 
 set_option maxHeartbeats 0 in
 /-- `0F AF /r` with `mod = 11`: `imul r32, r/m32`. -/
@@ -31,7 +31,7 @@ theorem cycle_imul_r32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
       (try simp only [Functions.sign_extend, Functions.zero_extend, Sail.BitVec.signExtend, Sail.BitVec.zeroExtend,
         Sail.BitVec.extractLsb, Sail.BitVec.length, BitVec.signExtend_eq, BitVec.setWidth_eq, Functions.sail_mask,
         Sail.BitVec.truncate, BitVec.extractLsb, Nat.reduceSub, Nat.reduceAdd, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
-        to_bits_truncate_mul])
+        to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
     · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
@@ -63,7 +63,7 @@ theorem cycle_imul_r32_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
       (try simp only [Functions.sign_extend, Functions.zero_extend, Sail.BitVec.signExtend, Sail.BitVec.zeroExtend,
         Sail.BitVec.extractLsb, Sail.BitVec.length, BitVec.signExtend_eq, BitVec.setWidth_eq, Functions.sail_mask,
         Sail.BitVec.truncate, BitVec.extractLsb, Nat.reduceSub, Nat.reduceAdd, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
-        to_bits_truncate_mul])
+        to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
     · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
@@ -95,7 +95,7 @@ theorem cycle_imul_r64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
       (try simp only [Functions.sign_extend, Functions.zero_extend, Sail.BitVec.signExtend, Sail.BitVec.zeroExtend,
         Sail.BitVec.extractLsb, Sail.BitVec.length, BitVec.signExtend_eq, BitVec.setWidth_eq, Functions.sail_mask,
         Sail.BitVec.truncate, BitVec.extractLsb, Nat.reduceSub, Nat.reduceAdd, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
-        to_bits_truncate_mul])
+        to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
     · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
@@ -127,7 +127,7 @@ theorem cycle_imul_r64_imm8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) 
       (try simp only [Functions.sign_extend, Functions.zero_extend, Sail.BitVec.signExtend, Sail.BitVec.zeroExtend,
         Sail.BitVec.extractLsb, Sail.BitVec.length, BitVec.signExtend_eq, BitVec.setWidth_eq, Functions.sail_mask,
         Sail.BitVec.truncate, BitVec.extractLsb, Nat.reduceSub, Nat.reduceAdd, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
-        to_bits_truncate_mul])
+        to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
     · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
@@ -159,7 +159,7 @@ theorem cycle_imul_r64_imm32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
       (try simp only [Functions.sign_extend, Functions.zero_extend, Sail.BitVec.signExtend, Sail.BitVec.zeroExtend,
         Sail.BitVec.extractLsb, Sail.BitVec.length, BitVec.signExtend_eq, BitVec.setWidth_eq, Functions.sail_mask,
         Sail.BitVec.truncate, BitVec.extractLsb, Nat.reduceSub, Nat.reduceAdd, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
-        to_bits_truncate_mul])
+        to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
     · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
@@ -188,7 +188,36 @@ theorem cycle_cltq (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f 
       (try simp only [Functions.sign_extend, Functions.zero_extend, Sail.BitVec.signExtend, Sail.BitVec.zeroExtend,
         Sail.BitVec.extractLsb, Sail.BitVec.length, BitVec.signExtend_eq, BitVec.setWidth_eq, Functions.sail_mask,
         Sail.BitVec.truncate, BitVec.extractLsb, Nat.reduceSub, Nat.reduceAdd, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
-        to_bits_truncate_mul])
+        to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
+      (try twalk_fold)
+      all_goals bv_decide
+    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+      (try twalk_fold)
+      and_intros <;> first | trivial | exact HEq.rfl | bv_decide
+
+set_option maxHeartbeats 0 in
+/-- `REX.W 99`: `cqto` (`cqo`), `RDX` := the sign of `RAX`, replicated. -/
+theorem cycle_cqto (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
+    (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01001#5)  :
+    TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 2 ∧
+      f' .GPR = (f .GPR).set! 2 (((f .GPR)[0]!.extractLsb' 63 1).signExtend 64) ∧
+      evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x99#8]) orc
+      [⟨1, x⟩, ⟨1, 0x99#8⟩] f cycle := by
+  unfold TextPC at htx
+  cases h
+  twalk
+  all_goals
+    simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · simp only [BitVec.addInt]; bv_decide
+    all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, gprAt, idx_op]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
+    · (try simp only [Functions.default_prefixes, toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
+      simp only [vectorUpdate]; congr 1
+      (try simp only [Functions.sign_extend, Functions.zero_extend, Sail.BitVec.signExtend, Sail.BitVec.zeroExtend,
+        Sail.BitVec.extractLsb, Sail.BitVec.length, BitVec.signExtend_eq, BitVec.setWidth_eq, Functions.sail_mask,
+        Sail.BitVec.truncate, BitVec.extractLsb, Nat.reduceSub, Nat.reduceAdd, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
+        to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
     · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
@@ -219,7 +248,7 @@ theorem cycle_mov_r64_simm32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
       (try simp only [Functions.sign_extend, Functions.zero_extend, Sail.BitVec.signExtend, Sail.BitVec.zeroExtend,
         Sail.BitVec.extractLsb, Sail.BitVec.length, BitVec.signExtend_eq, BitVec.setWidth_eq, Functions.sail_mask,
         Sail.BitVec.truncate, BitVec.extractLsb, Nat.reduceSub, Nat.reduceAdd, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
-        to_bits_truncate_mul])
+        to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
     · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]

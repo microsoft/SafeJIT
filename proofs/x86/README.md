@@ -203,10 +203,18 @@ The workspace shares the main workspace's package clones and builds
   the zero-extended destination even when the condition fails.
 * `BridgeMul.lean` (from `scripts/genmul.py`, helpers in `BridgeMulBase.lean`):
   `imul` (`0F AF /r`: 32-bit, REX, REX.W; `REX.W 6B /r ib`, `REX.W 69 /r id`),
-  `cltq` (`REX.W 98`) and `mov r64, imm32` (`REX.W C7 /0 id`), register forms.
+  `cltq` (`REX.W 98`), `cqto` (`REX.W 99`) and `mov r64, imm32` (`REX.W C7 /0 id`),
+  register forms.
   The model multiplies `Int`s and truncates with `to_bits_truncate`.
   `to_bits_truncate_mul` turns that back into `BitVec` multiplication. `imul`
   leaves the flags unstated, because SF/ZF/PF are `undefined`.
+* `BridgeDiv.lean` (hand-written): `div r64` and `idiv r64` (`REX.W F7 /6`,
+  `/7`). The hypotheses rule out `#DE`: a nonzero divisor, and for `div`
+  `RDX < c`; for `idiv`, `RDX` is `RAX`'s sign extension (as after `cqto`) and
+  not `intMin / -1`. The model's overflow tests are rewritten by `div_ovf` and
+  `idiv_ovf` in a custom discharger. twalk's `whnf` shortcut for conditions is
+  heartbeat-bounded, because it diverges on `BitVec.toInt` of the 128-bit
+  dividend.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
 * The `Bridge*.lean` files after `Bridge.lean` only import it, so they build
