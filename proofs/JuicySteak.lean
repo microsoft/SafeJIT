@@ -216,3 +216,4 @@ import JuicySteak.Jit.JcSpec
 import JuicySteak.Sep.CompProg
 import JuicySteak.Sep.Safe
 import JuicySteak.Sep.NewObject
+import JuicySteak.Sep.PropGet
