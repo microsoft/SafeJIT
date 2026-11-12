@@ -48,25 +48,6 @@ theorem drain_close {M : MemF Kind} {H : Addr → BitVec 64} {S T : List Addr} {
   · rw [mEnt_eq]; simp only [mBody]; iframe Hro Hmem Hk; iright; iexists vs; iframe Hr Hv
     ipureintro; exact fun _ _ => hm
 
-omit HG in
-/-- A shape's property count. -/
-theorem shapeAt_nprops {s : Addr} {ns : List Nat} {n : Nat} (h : ns.length = n) :
-    shapeAt s ns ⊢ ptsN (s + 12#64) .discard rwPerm 4 (BitVec.ofNat 32 n) := by
-  subst h
-  cases ns with
-  | nil => simp only [shapeAt]; iintro ⟨-, -, -, H⟩; iexact H
-  | cons m ns => simp only [shapeAt]; iintro ⟨%par, -, -, -, -, -, H, -⟩; iexact H
-
-omit HG in
-theorem shapeAt_al {s : Addr} {ns : List Nat} : shapeAt s ns ⊢ ⌜s.toNat % 8 = 0⌝ := by
-  cases ns with
-  | nil => simp only [shapeAt]; iintro ⟨%h, -⟩; ipureintro; subst h; decide
-  | cons m ns => simp only [shapeAt]; iintro ⟨%par, %h, -⟩; ipureintro; exact h.2.1
-
-omit G HG in
-theorem al12 {s : Addr} (h : s.toNat % 8 = 0) : (s + 12#64).toNat % 4 = 0 := by
-  rw [BitVec.toNat_add]; simp; omega
-
 /-- Take the body of the object `a` popped off the mark stack, to scan it. -/
 theorem drain_openO {M : MemF Kind} {H : Addr → BitVec 64} {S T : List Addr} {a : Addr}
     (hk : get? M a = some .obj) :

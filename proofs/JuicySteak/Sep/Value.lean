@@ -1,4 +1,4 @@
-import JuicySteak.Sep.Array
+import JuicySteak.Sep.Object
 
 namespace JuicySteak.Sep
 open JuicySteak.Proc JuicySteak.Image
@@ -259,6 +259,73 @@ theorem len_err {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
   · simp only [strsAt]; isplitl; · iexact HT
     iempintro
 
+set_option maxHeartbeats 4000000 in
+/-- The loop of `shape_slot(s, PROP_LENGTH)` inlined in `rt_get_length` (`+0x70`), with `s` in
+`a4`: it ends at `+0x28` (not found) or at `+0x90` with the slot in `a4`. -/
+theorem len_slot_loop {f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} :
+    ∀ (ns : List Nat) (x : Nat → BitVec 64), ns.length ≤ 8192 → x 0 = 0 →
+    ⊢ □ rtCtx pm -∗ □ shapeAt (x 14) ns -∗
+      ((∀ x', ⌜Clobbers x x' [12, 13, 14]⌝ -∗ WP (AExpr.run ⟨&rt_get_length+0x28#64, x', f⟩) {{ Φ }}) ∧
+       (∀ x' m, ⌜Clobbers x x' [12, 13, 14] ∧ m < ns.length ∧ x' 14 = BitVec.ofNat 64 m⌝ -∗
+          WP (AExpr.run ⟨&rt_get_length+0x90#64, x', f⟩) {{ Φ }})) -∗
+      WP (AExpr.run ⟨&rt_get_length+0x70#64, x, f⟩) {{ Φ }} := by
+  intro ns
+  induction ns with
+  | nil =>
+    intro x _ hx0
+    iintro #HC #Hs K
+    ihave #Hc := rtCtx_text $$ HC
+    simp only [shapeAt]
+    icases Hs with ⟨%hr, -, #Hp, -⟩
+    have hal : (x 14).toNat % 8 = 0 := by rw [hr]; decide
+    sl_step Hc
+    sl_step Hc with Hp
+    sl_step Hc
+    sl_cases hb
+    · sl_regs y hy
+      icases K with ⟨K, -⟩
+      iapply K; ipureintro; subst hy; clobbers
+    · exfalso; exact hb trivial
+  | cons n ns ih =>
+    intro x hl hx0
+    iintro #HC #Hs K
+    ihave #Hc := rtCtx_text $$ HC
+    simp only [shapeAt]
+    icases Hs with ⟨%par, %⟨hs0, hal, hn⟩, -, -, #Hpar, #Hname, #Hnp, #Hrest⟩
+    ihave %hp0 := shapeAt_ne0 $$ Hrest
+    have hal8 := al8 hal
+    have hal12 := al12 hal
+    sl_step Hc
+    sl_step Hc with Hpar
+    sl_step Hc
+    sl_cases hb
+    · exfalso; exact hp0 hb
+    sl_step Hc with Hname
+    sl_step Hc
+    sl_cases hb2
+    · sl_regs y hy
+      have hy14 : y 14 = par := by subst hy; sl_simp
+      have hcy : Clobbers x y [12, 13, 14] := by subst hy; clobbers
+      iapply ih y (by simp at hl; omega) (by rw [← hx0]; exact hcy 0 (by decide)) $$ HC [] [K]
+      · rw [hy14]; iexact Hrest
+      isplit
+      · icases K with ⟨K, -⟩
+        iintro %x' %h; iapply K; ipureintro; exact hcy.trans h
+      · icases K with ⟨-, K⟩
+        iintro %x' %m %⟨h, hm, h14⟩; iapply K; ipureintro
+        exact ⟨hcy.trans h, by simp; omega, h14⟩
+    · sl_step Hc with Hnp
+      sl_step Hc
+      sl_step Hc
+      sl_cases hb3
+      · exfalso; simp at hl; rw [addiw_dec (by omega)] at hb3; revert hb3; simp [BitVec.slt, BitVec.toInt]; omega
+      · sl_regs y hy
+        icases K with ⟨-, K⟩
+        iapply K $$ %y %ns.length
+        ipureintro
+        refine ⟨by subst hy; clobbers, by simp, ?_⟩
+        subst hy; sl_simp; simp at hl; exact addiw_dec (by omega)
+
 set_option hygiene false in
 /-- Close an `rt_get_length` exit returning the number or special value in `a0`. -/
 macro "len_fin " k:ident : tactic => `(tactic| (
@@ -330,7 +397,92 @@ theorem rt_get_length_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
       ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
       · unfold rtWorld; iexists os; iframe
       len_fin K
-    case obj => sorry -- TODO(objects): `object_get`
+    case obj =>
+      ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
+        errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
+      ihave ⟨HH, Ht⟩ := heap_borrow (LS := []) $$ HH Hty
+      simp only [objMem]
+      ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
+      ihave Hb := (show objBody (x 10 &&& ptrMask) Kind.obj ⊢ objBodyO (x 10 &&& ptrMask) from .rfl) $$ Hb
+      unfold objBodyO objRaw
+      icases Hb with ⟨%sh, %ns, %vs, ⟨%cap, %d, %rest, %hc, Hcap, Hsh, Hdp, Hm⟩, #Hsa, #Hvs⟩
+      sl_step Hc; sl_step Hc; rw [t5]; sl_step Hc with Ht
+      sl_step Hc; sl_step Hc; sl_cases hb
+      · exfalso; bv_decide
+      sl_step Hc; sl_step Hc; sl_cases hb2
+      rotate_left
+      · exfalso; bv_decide
+      sl_step Hc with Hsh
+      sl_regs w hw
+      have hw0 : w 0 = 0 := by subst hw; sl_simp; try exact hx0
+      have hw14 : w 14 = sh := by subst hw; sl_simp
+      have hxw : Clobbers x w callerSaved := by subst hw; unfold callerSaved; clobbers
+      iapply len_slot_loop ns w (by omega) hw0 $$ HC [] [Hs Ht Hcap Hsh Hdp Hm Hcl Hos HS He HA Hbn Hd Hsd K]
+      · rw [hw14]; iexact Hsa
+      isplit
+      · iintro %x' %hcl
+        ihave HH := Hcl $$ [Hcap Hsh Hdp Hm]
+        · simp only [objBody, objBodyO, objRaw]
+          iexists sh, ns, vs; isplitl [Hcap Hsh Hdp Hm]
+          · iexists cap, d, rest; iframe; ipureintro; exact hc
+          isplit
+          · iexact Hsa
+          · iexact Hvs
+        ihave HH := heap_return $$ HH Hty [Ht]
+        · simp only [objMem]; iexact Ht
+        ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
+        · unfold rtWorld; iexists os; iframe
+        have hx'0 : x' 0 = 0 := (hcl 0 (by decide)).trans hw0
+        iterate 4 sl_step Hc
+        sl_regs y hy
+        have hcz : Clobbers x y callerSaved :=
+          hxw.trans ((hcl.mono (by intro j hj; simp [callerSaved] at hj ⊢; omega)).trans
+            (by subst hy; unfold callerSaved; clobbers))
+        have h1 : x' 1 = x 1 := (hcl 1 (by decide)).trans (hxw 1 (by decide))
+        rw [h1]
+        iapply K $$ %y %hcz [] Hs HW
+        subst hy; sl_simp; try simp only [hx'0]
+        unfold valOk
+        iright; ileft; ipureintro; unfold IsSpecial ptrMask; constructor <;> decide
+      · iintro %x' %m %⟨hcl, hm, h14⟩
+        have hxx : Clobbers x x' callerSaved :=
+          hxw.trans (hcl.mono (by intro j hj; simp [callerSaved] at hj ⊢; omega))
+        have h15 : x' 15 = x 10 &&& ptrMask := by
+          rw [hcl 15 (by decide), ← hw]; sl_simp
+        unfold mblock
+        icases Hm with ⟨%hmb, Hbh, Hbp, Hb⟩
+        have hmv : m < vs.length := by omega
+        ihave ⟨He, Hbc⟩ := arr_elem vs rest m d hmv $$ Hb
+        sl_step Hc with Hdp
+        sl_step Hc
+        rw [h14, shl3]
+        sl_step Hc
+        sl_step Hc with He
+        ihave Hb := Hbc $$ He
+        sl_step Hc
+        ihave HH := Hcl $$ [Hcap Hsh Hdp Hbh Hbp Hb]
+        · simp only [objBody, objBodyO, objRaw]
+          iexists sh, ns, vs; isplitl [Hcap Hsh Hdp Hbh Hbp Hb]
+          · iexists cap, d, rest; iframe
+            isplitl []
+            · ipureintro; exact hc
+            unfold mblock; iframe; ipureintro; exact hmb
+          isplit
+          · iexact Hsa
+          · iexact Hvs
+        ihave HH := heap_return $$ HH Hty [Ht]
+        · simp only [objMem]; iexact Ht
+        ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
+        · unfold rtWorld; iexists os; iframe
+        sl_regs y hy
+        have hcz : Clobbers x y callerSaved :=
+          hxx.trans (by subst hy; unfold callerSaved; clobbers)
+        have h1 : x' 1 = x 1 := hxx 1 (by decide)
+        rw [h1]
+        iapply K $$ %y %hcz [] Hs HW
+        have hy10 : y 10 = vs[m] := by subst hy; sl_simp
+        rw [hy10]
+        iapply (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hmv)) $$ Hvs
     all_goals
       ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho
       simp only [Kind.code]

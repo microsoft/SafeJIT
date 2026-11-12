@@ -32,6 +32,85 @@ variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * tsW nj ≤ (x 2).toNat)
 include hx0 hgp hsp hsl
 
+/-- The text `[object Object]`. -/
+def objQ : List Byte := [91, 111, 98, 106, 101, 99, 116, 32, 79, 98, 106, 101, 99, 116, 93]
+
+set_option maxHeartbeats 8000000 in
+/-- `40009324`: `snprintf(buf, 64, "[object Object]", …)`; it loads the (unused) argument from the
+object's shape field. -/
+theorem ts_obj {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) (hp8 : (y 8).toNat % 16 = 0) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ tyIs (y 8) .obj -∗ tsM x f nj Φ -∗
+      WP (AExpr.run ⟨&to_string+0x4b4#64, y, g⟩) {{ Φ }} := by
+  have hy2 := hy.2
+  have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
+  have hW := tsW_ge nj
+  iintro #HC #HΦ #Hty H
+  ihave #Hc := rtCtx_text $$ HC
+  ihave %hpm := rtCtx_pm $$ HC
+  ihave #HFm := rtCtx_fmt $$ HC
+  ihave #Hf := (rtCtx_ro.trans ((roImg_str 0xc14 objQ (by decide +kernel) (by decide)).trans
+    (show _ ⊢ bytesQ &"[object Object]"#64 .discard pm (objQ ++ [0]) from .rfl))) $$ HC
+  ihave ⟨%bs, %hl, ⟨HF0, Hb, HF2⟩, HSv, Hl, HW, HJ, K⟩ := tsM_open $$ H
+  rw [show tsW nj - 32 = tsW nj - 32 - 166 + 166 by omega]
+  ihave ⟨Hl, HS6⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * tsW nj)) (b := x 2 - 1584)
+    (tsW nj - 32 - 166) 166 (by bv_omega)).1 $$ Hl
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hdg, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
+    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
+  ihave ⟨Hob, Hcl⟩ := heap_open $$ HH Hty
+  ihave Hob := (show objBody (y 8) Kind.obj ⊢ objBodyO (y 8) from .rfl) $$ Hob
+  unfold objBodyO objRaw
+  icases Hob with ⟨%sh, %ns, %vs, ⟨%cap, %d, %rest, %hc, Hcap, Hsh, Hdp, Hm⟩, #Hsa, #Hvs⟩
+  have hp8' : (y 8 + 8#64).toNat % 8 = 0 := by bv_omega
+  iterate 3 sl_step Hc
+  sl_step Hc with Hsh
+  iterate 4 sl_step Hc
+  ihave HH := Hcl $$ [Hcap Hsh Hdp Hm]
+  · simp only [objBody, objBodyO, objRaw]
+    iexists sh, ns, vs; isplitl [Hcap Hsh Hdp Hm]
+    · iexists cap, d, rest; iframe; ipureintro; exact hc
+    isplit
+    · iexact Hsa
+    · iexact Hvs
+  sl_regs w hw
+  have hw2 : w 2 = x 2 - 256 := by subst hw; sl_simp; exact hy2
+  have hw10 : w 10 = x 2 - 192 := by subst hw; sl_simp; rw [hy2]; bv_omega
+  have hw11 : w 11 = 64#64 := by subst hw; sl_simp
+  have hwT : TS x w := ⟨by subst hw; eclobu hy.1, hw2⟩
+  iapply snprintf_spec (x := w) (f := g) (os := os) (dqf := .discard) (pf := pm)
+    (fs := objQ) (m := objQ.length + 0) (ss := []) (by subst hw; sl_simp; try exact hy0) (by rw [hw2]; bv_omega) hpm
+    (by decide) (by simp [objQ]) pm hpm
+    ⟨_, by simpa using FmtS.lits (args := snArgs w) objQ (by decide) (FmtS.nil _), Nat.le_refl _⟩
+    (by rw [hw11]; decide) (by rw [hw11]; simp [objQ])
+    (by rw [hw2]; bv_omega) (ws0 := bs) (by rw [hw11]; simpa using hl) $$ Hc HFm [HS6] Hos [Hb] [] [] Hbn Hdg
+  · rw [hw2]; iapply slots_mv (by bv_omega) $$ HS6
+  · rw [hw10]; iexact Hb
+  · subst hw; sl_simp; iexact Hf
+  · simp only [strsAt]; iempintro
+  iintro %os' %x' %f' %out %ws %⟨hcl, hfa, hsf, -, -, hso, -⟩ HS6 Hos Hb - - Hbn Hdg
+  obtain ⟨hwl, -, hw0⟩ := hso
+  rw [hw11] at hwl hw0
+  obtain ⟨cs, r, hs0, rfl⟩ := nul_split ws ⟨_, by simp at hwl ⊢; omega, hw0⟩
+  have hxT : TS x x' := ⟨Clobbers.trans hwT.1 (Clobbers.mono hcl (by simp [callerSaved])),
+    by rw [hcl 2 (by decide), hw2]⟩
+  have hpc : w 1 &&& 18446744073709551614#64 = w 1 := by subst hw; sl_simp
+  rw [hpc]
+  subst hw; sl_simp
+  sl_step Hc
+  iapply ts_tail (s := cs) (r := r) hx0 hgp hsp hsl hxT (fun r a b c => (hfa r a).trans (hg r a b c))
+    (by rw [hcl 9 (by decide)]; sl_simp; rw [hy2]; bv_omega) hs0 (by simp at hwl; omega) $$ HC HΦ
+  isplitl [HF0 Hb HF2]
+  · iframe HF0 HF2; iapply bytesQ_mv (by rw [hy2]; bv_omega) $$ Hb
+  isplitl [HSv]; · iexact HSv
+  isplitl [Hl HS6]
+  · ihave HS6 := slots_mv (b := x 2 - 1584) (by rw [hy2]; bv_omega) $$ HS6
+    ihave Hl := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * tsW nj)) (b := x 2 - 1584)
+      (tsW nj - 32 - 166) 166 (by bv_omega)).2 $$ [Hl HS6]
+    · iframe
+    rw [show tsW nj - 32 - 166 + 166 = tsW nj - 32 by omega]; iexact Hl
+  isplitl [Hos HS He HA HH Hbn Hdg Hsd]
+  · unfold rtWorld; iexists os'; iframe; iapply stdStreams_same hsf $$ HS
+  iframe
+
 set_option maxHeartbeats 8000000 in
 /-- `to_string` (`400084c8`), given its array case (`40008550`). -/
 theorem ts_entry
@@ -170,7 +249,12 @@ theorem ts_entry
     iapply ts_named hx0 hgp hsp hsl ⟨by subst hw; eclobu hzT.1, by subst hw; sl_simp; exact hz2⟩ hg (Or.inr ⟨rfl, rfl, rfl⟩) hpn hnm hsn h0s
       (by rw [hw8]; exact hp.1) $$ HC HΦ [] Hs HM
     rw [hw8]; iexact Hnp
-  · sorry -- TODO(objects): `"[object Object]"`
+  · pcd; (iterate 2 sl_step Hc); pcd; sl_step Hc; pcd; (iterate 2 sl_step Hc); pcd
+    sl_regs w hw
+    have hw8 : w 8 = x 10 &&& ptrMask := by subst hw; sl_simp
+    iapply ts_obj hx0 hgp hsp hsl ⟨by subst hw; eclobu hzT.1, by subst hw; sl_simp; exact hz2⟩ hg
+      (by rw [hw8]; exact hp.1) $$ HC HΦ [] HM
+    rw [hw8]; iexact Hty
 
 end ent
 end JuicySteak.Sep

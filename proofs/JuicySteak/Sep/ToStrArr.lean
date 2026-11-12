@@ -215,38 +215,6 @@ theorem ajR_all {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} (hnj : n
   isplitl [Hl]; · iexact Hl
   iexact K
 
-omit G HG in
-theorem shl3 (n : Nat) : BitVec.ofNat 64 n <<< 3#6 = BitVec.ofNat 64 (8 * n) := by
-  apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
-
-omit G HG in
-theorem wordsBytes_split (vs : List (BitVec 64)) (i : Nat) (h : i < vs.length) :
-    wordsBytes vs = wordsBytes (vs.take i) ++ bytesOf 8 (vs[i]) ++ wordsBytes (vs.drop (i + 1)) := by
-  have e := List.take_append_drop i vs
-  rw [List.drop_eq_getElem_cons h] at e
-  conv => lhs; rw [← e]
-  simp only [wordsBytes, List.flatMap_append, List.flatMap_cons, List.append_assoc]
-
-/-- Element `i` of an array's data block. -/
-theorem arr_elem {dq : DFrac} {p : Perm} (vs : List (BitVec 64)) (rest : List Byte) (i : Nat) (d : Addr)
-    (h : i < vs.length) :
-    bytesQ d dq p (wordsBytes vs ++ rest) ⊢ ptsN (d + BitVec.ofNat 64 (8 * i)) dq p 8 vs[i] ∗
-      (ptsN (d + BitVec.ofNat 64 (8 * i)) dq p 8 vs[i] -∗ bytesQ d dq p (wordsBytes vs ++ rest)) := by
-  have hl : (wordsBytes (vs.take i)).length = 8 * i := by rw [wordsBytes_length]; simp; omega
-  rw [wordsBytes_split vs i h, List.append_assoc, List.append_assoc]
-  iintro H
-  ihave ⟨H1, H2⟩ := (bytesQ_append _ _ d).1 $$ H
-  ihave ⟨H2, H3⟩ := (bytesQ_append _ _ _).1 $$ H2
-  rw [hl, ← ptsN_eq_bytes]
-  iframe H2
-  iintro H2
-  iapply (bytesQ_append _ _ d).2
-  iframe H1
-  rw [hl]
-  iapply (bytesQ_append _ _ _).2
-  rw [ptsN_eq_bytes]
-  iframe
-
 omit HG in
 theorem ptsN8_zero {a : Addr} {dq : DFrac} {p : Perm} :
     ptsN a dq p 8 0#64 ⊣⊢ ptsN a dq p 4 0#32 ∗ ptsN (a + 4#64) dq p 4 0#32 := by

@@ -105,6 +105,7 @@ import JuicySteak.Sep.CompFD
 import JuicySteak.Sep.CompStmtG
 import JuicySteak.Sep.Heap
 import JuicySteak.Sep.Array
+import JuicySteak.Sep.Object
 import JuicySteak.Sep.Value
 import JuicySteak.Sep.ToStr
 import JuicySteak.Sep.ToStrNum
