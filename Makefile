@@ -20,9 +20,9 @@ LIBC_OBJS = $(patsubst src/libc/%,build/libc/%.o,$(LIBC_SRCS))
 FREESTANDING = -march=rv64g -mabi=lp64d -Wl,-Ttext-segment=0x40000000 -nostdinc -isystem src/libc/include -isystem $(shell $(CC) -print-file-name=include) \
   -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-tree-loop-distribute-patterns
 
-all: juicy
+all: safejit
 
-juicy: $(SRCS) $(HDRS) $(LIBC_OBJS)
+safejit: $(SRCS) $(HDRS) $(LIBC_OBJS)
 	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(SRCS) $(LIBC_OBJS)
 
 # The libc itself is additionally built with -ffreestanding (no builtins).
@@ -31,25 +31,25 @@ build/libc/%.o: src/libc/% $(LIBC_HDRS)
 	$(CC) $(CFLAGS) $(FREESTANDING) -ffreestanding -fno-math-errno -c -o $@ $<
 
 # Interpreter-only build for the host machine (handy for debugging).
-juicy-host: $(SRCS) $(HDRS)
+safejit-host: $(SRCS) $(HDRS)
 	cc $(CFLAGS) -o $@ $(SRCS) -lm
 
 # Differential tests of the libc's printf/strtod/math against the host glibc.
 libc-test:
 	$(MAKE) -C tests/libc run
 
-test: juicy
+test: safejit
 	RUN="$(RUN)" ./tests/run.sh
 
 # Hostile inputs (deep nesting, lexer edge cases, limits, fuzz) must never crash.
-robustness: juicy
-	RUN="$(RUN)" JUICY=./juicy ./tests/robustness/run.sh
+robustness: safejit
+	RUN="$(RUN)" SAFEJIT=./safejit ./tests/robustness/run.sh
 
-bench: juicy
+bench: safejit
 	RUN="$(RUN)" ./bench/run.sh
 
 clean:
-	rm -rf juicy juicy-host build
+	rm -rf safejit safejit-host build
 	$(MAKE) -C tests/libc clean
 
 .PHONY: all test bench clean libc-test robustness

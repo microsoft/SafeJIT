@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# Usage (from proofs/): tools/gen_bridge_f.py JuicySteak/Proc/BridgeF [name,name,...]
+# Usage (from proofs/): tools/gen_bridge_f.py SafeJIT/Proc/BridgeF [name,name,...]
 # Generate the F/D-extension cycle lemmas, one module per lemma (they build in parallel).
 import sys, os
-OUT = sys.argv[1]  # directory JuicySteak/Proc/BridgeF
+OUT = sys.argv[1]  # directory SafeJIT/Proc/BridgeF
 sel = sys.argv[2].split(",") if len(sys.argv) > 2 else None
 F = lambda r: f"(fpr f {r}.toNat)"
 G = lambda r: f"(gpr f {r}.toNat)"
-HDR = "import JuicySteak.Proc.Bridge\nnamespace JuicySteak.Proc\nopen Sail LeanRV64D LeanRV64D.Functions MachCSL\n\n"
+HDR = "import SafeJIT.Proc.Bridge\nnamespace SafeJIT.Proc\nopen Sail LeanRV64D LeanRV64D.Functions MachCSL\n\n"
 PRE = '''  obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
   obtain ⟨fl, hfl⟩ := hfcsr
@@ -77,7 +77,7 @@ L["fsflags"] = lemma("fsflags", "(rd rs1 : BitVec 5)", "0x001#12 ++ rs1 ++ 1#3 +
 def mod(n): return "".join(p.capitalize() for p in n.split("_"))
 for n, t in L.items():
     if sel and n not in sel: continue
-    open(os.path.join(OUT, mod(n) + ".lean"), "w").write(HDR + t + "\nend JuicySteak.Proc\n")
+    open(os.path.join(OUT, mod(n) + ".lean"), "w").write(HDR + t + "\nend SafeJIT.Proc\n")
 if not sel:
-    open(OUT + ".lean", "w").write("".join(f"import JuicySteak.Proc.BridgeF.{mod(n)}\n" for n in L))
-print(" ".join(f"JuicySteak.Proc.BridgeF.{mod(n)}" for n in L if not sel or n in sel))
+    open(OUT + ".lean", "w").write("".join(f"import SafeJIT.Proc.BridgeF.{mod(n)}\n" for n in L))
+print(" ".join(f"SafeJIT.Proc.BridgeF.{mod(n)}" for n in L if not sel or n in sel))

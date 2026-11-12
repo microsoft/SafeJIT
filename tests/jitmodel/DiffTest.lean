@@ -1,10 +1,10 @@
-import JuicySteak.Jit.Model
+import SafeJIT.Jit.Model
 
 /-! Differential test of the JIT model against `jit_compile`: reads the `JITDT` dump of
-`juicy-dt` (see `run.sh`) and checks that `Jit.compile` produces the same code, pc map and
+`safejit-dt` (see `run.sh`) and checks that `Jit.compile` produces the same code, pc map and
 failure flag for every compilation. -/
 
-open JuicySteak JuicySteak.Sep JuicySteak.Jit
+open SafeJIT SafeJIT.Sep SafeJIT.Jit
 
 def nums (l : String) : List Int :=
   ((l.splitOn " ").drop 2).filterMap String.toInt?

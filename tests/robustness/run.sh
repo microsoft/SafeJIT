@@ -4,7 +4,7 @@
 # exits (status 1 or 2) are fine.
 cd "$(dirname "$0")/../.."
 RUN=${RUN-qemu-riscv64}
-JUICY=${JUICY-./juicy}
+SAFEJIT=${SAFEJIT-./safejit}
 TIMEOUT=${TIMEOUT-60}
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
@@ -12,7 +12,7 @@ python3 tests/robustness/gen.py "$dir"
 pass=0 fail=0
 for f in "$dir"/*.js; do
   for mode in "--no-jit" "--jit-threshold=200" "--jit-threshold=1" "--jit-threshold=2 --max-deopts=1000"; do
-    timeout "$TIMEOUT" $RUN $JUICY $mode "$f" >/dev/null 2>"$dir/err"
+    timeout "$TIMEOUT" $RUN $SAFEJIT $mode "$f" >/dev/null 2>"$dir/err"
     rc=$?
     if [ $rc -le 2 ]; then
       pass=$((pass + 1))

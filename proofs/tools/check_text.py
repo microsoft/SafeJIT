@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Check that every word of the binary's .text is `ecall` or `Instr.encode i` for some
-`i` (the instruction forms of JuicySteak/Proc/ISA.lean), and report ambiguities.
+`i` (the instruction forms of SafeJIT/Proc/ISA.lean), and report ambiguities.
 
-Usage: python3 tools/check_text.py ../juicy  (from proofs/)
+Usage: python3 tools/check_text.py ../safejit  (from proofs/)
 """
 import re, subprocess, sys, collections
 sys.path.insert(0, 'tools')
@@ -74,4 +74,4 @@ def main(elf):
     return 1 if bad or amb else 0
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else '../juicy'))
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else '../safejit'))
