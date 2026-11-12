@@ -752,6 +752,19 @@ static void gen_set_prop(J *j, int pc, int d) {
   store_stack(j, A0, ko, vtype);
 }
 
+/* Out of line, so that jit_compile's code barely changes. */
+static __attribute__((noinline)) void gen_obj_op(J *j, int pc, int d) {
+  int op = j->fn->code[pc];
+  if (op == OP_NEW_OBJECT) {
+    call_helper(j, H_NEW_OBJECT);
+    store_stack(j, A0, d, AT_UNKNOWN);
+  } else if (op == OP_GET_PROP) {
+    gen_get_prop(j, pc, d);
+  } else {
+    gen_set_prop(j, pc, d);
+  }
+}
+
 static void gen_get_length(J *j, int pc, int d) {
   int k = d - 1;
   load_stack(j, A0, k);
@@ -952,12 +965,9 @@ JitCode *jit_compile(Function *fn) {
     case OP_GET_ELEM: gen_get_elem(j, pc, d); break;
     case OP_SET_ELEM: gen_set_elem(j, pc, d); break;
     case OP_GET_LENGTH: gen_get_length(j, pc, d); break;
-    case OP_NEW_OBJECT:
-      call_helper(j, H_NEW_OBJECT);
-      store_stack(j, A0, d, AT_UNKNOWN);
+    case OP_NEW_OBJECT: case OP_GET_PROP: case OP_SET_PROP:
+      gen_obj_op(j, pc, d);
       break;
-    case OP_GET_PROP: gen_get_prop(j, pc, d); break;
-    case OP_SET_PROP: gen_set_prop(j, pc, d); break;
     default:
       if (is_binop(op)) {
         /* Fuse "compare; JMP_IF_*" unless something jumps between them. */
