@@ -97,4 +97,33 @@ theorem cycle_testi8_r8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, gpr8, m, a, v]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; alu_close) | alu_close
 
+set_option maxHeartbeats 0 in
+/-- `F6 /0 ib` with `mod = 11`: `test AH..BH, imm8` (`r/m` 4-7 without REX: the high byte of register `r/m` - 4). -/
+theorem cycle_testi8h_r8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
+    (htx : TextPC pc) (b : BitVec 8) (i : BitVec 8) (hb : b.extractLsb' 3 5 = 0b11000#5) (hm : b.extractLsb' 2 1 = 1#1) :
+    let m := (b.extractLsb' 0 3).toNat - 4
+    let a := gpr8h f m
+    let v := a &&& i
+    TFin (fun _ f' _ evs => Cfg f' ∧
+      f' .RIP = pc + 3 ∧
+      f' .GPR = f .GPR ∧
+      f' .ZF = BitVec.ofBool (v == 0) ∧
+      f' .SF = BitVec.ofBool v.msb ∧
+      f' .PF = Functions.compute_PF v ∧
+      f' .CF = 0 ∧
+      f' .OF = 0 ∧
+      evs = [.read (.AK_ifetch ()) pc 1 0xf6#8, .read (.AK_ifetch ()) (pc + 1) 1 b, .read (.AK_ifetch ()) (pc + 2) 1 i]) orc
+      [⟨1, 0xf6#8⟩, ⟨1, b⟩, ⟨1, i⟩] f cycle := by
+  intro m a v
+  unfold TextPC at htx
+  cases h
+  twalk
+  all_goals
+    simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · simp only [BitVec.addInt]; bv_decide
+    all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, gpr8, gpr8h, getElem!_int_sub4, m, a, v]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
+    all_goals first | rfl | (simp only [vectorUpdate]; congr 1; alu_close) | alu_close
+
 end JuicySteak.X86

@@ -1,8 +1,9 @@
 import sys
 # `neg`/`not` (`F7 /3`, `F7 /2`), 8-bit `test` (`84 /r`, `F6 /0 ib`); register form (mod = 11).
-# Without REX, 8-bit register numbers 4-7 name AH..BH; the lemmas require 0-3 there.
+# Without REX, 8-bit register numbers 4-7 name AH..BH; the lemmas require 0-3 there,
+# except `testi8h` (`test AH..BH, imm8`), which requires 4-7.
 def lemma(op, pre):
-    w = 64 if pre=='rexw' else (8 if op in ('test8','testi8') else 32)
+    w = 64 if pre=='rexw' else (8 if op in ('test8','testi8','testi8h') else 32)
     rex = pre!='none'
     xs = "(x b : BitVec 8) " if rex else "(b : BitVec 8) "
     hx = {'rexw':"(hx : x.extractLsb' 3 5 = 0b01001#5) ", 'rex':"(hx : x.extractLsb' 3 5 = 0b01000#5) ", 'none':""}[pre]
@@ -24,6 +25,14 @@ def lemma(op, pre):
         lets += [f"let r := {r}", f"let a := {rd('m')}", f"let c := {rd('r')}", "let v := a &&& c"]; intro += ["r","a","c","v"]
         gpr = "f .GPR"
         if not rex: extra = ["(hm : b.extractLsb' 2 1 = 0#1)", "(hr : b.extractLsb' 5 1 = 0#1)"]
+    elif op=='testi8h':
+        assert not rex
+        opc = 0xF6; imm = True
+        hb = "(hb : b.extractLsb' 3 5 = 0b11000#5)"
+        xs += "(i : BitVec 8) "
+        lets = ["let m := (b.extractLsb' 0 3).toNat - 4", "let a := gpr8h f m", "let v := a &&& i"]; intro += ["a","v"]
+        gpr = "f .GPR"
+        extra = ["(hm : b.extractLsb' 2 1 = 1#1)"]
     else:  # testi8
         opc = 0xF6; imm = True
         hb = "(hb : b.extractLsb' 3 5 = 0b11000#5)"
@@ -47,10 +56,11 @@ def lemma(op, pre):
         else: conj += ["f' .CF = 0", "f' .OF = 0"]
     conj.append(f"evs = [{', '.join(evs)}]")
     pfx = {'rexw':'REX.W ','rex':'REX ','none':''}[pre]
-    enc = {'neg':'F7 /3','not':'F7 /2','test8':'84 /r','testi8':'F6 /0 ib'}[op]
-    asm = {'neg':f'neg r{w}','not':f'not r{w}','test8':'test r/m8, r8','testi8':'test r/m8, imm8'}[op]
+    enc = {'neg':'F7 /3','not':'F7 /2','test8':'84 /r','testi8':'F6 /0 ib','testi8h':'F6 /0 ib'}[op]
+    asm = {'neg':f'neg r{w}','not':f'not r{w}','test8':'test r/m8, r8','testi8':'test r/m8, imm8','testi8h':'test AH..BH, imm8'}[op]
     desc = f"`{pfx}{enc}` with `mod = 11`: `{asm}`"
-    if extra: desc += " (registers 0-3 only: without REX, 4-7 are `AH`..`BH`)"
+    if op=='testi8h': desc += " (`r/m` 4-7 without REX: the high byte of register `r/m` - 4)"
+    elif extra: desc += " (registers 0-3 only: without REX, 4-7 are `AH`..`BH`)"
     name = f"cycle_{op}_r{w}" + ("_rex" if pre=='rex' else "")
     hyps = " ".join([hb] + extra)
     letstr = "\n    ".join(lets)
@@ -72,7 +82,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     refine ⟨{refine}⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
-    all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, gpr8, {', '.join(intro)}]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
+    all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, gpr8, {"gpr8h, getElem!_int_sub4, " if op == 'testi8h' else ""}{', '.join(intro)}]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; alu_close) | alu_close
 
 """

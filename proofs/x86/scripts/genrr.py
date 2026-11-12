@@ -1,7 +1,8 @@
 import sys
 # ALU `op r/m, r` (and TEST), register form (mod = 11).
-OPC = {'add':0x01,'or':0x09,'and':0x21,'sub':0x29,'xor':0x31,'cmp':0x39,'test':0x85}
-SPEC = {'add':('a + c','BitVec.ofBool (a.uaddOverflow c)','BitVec.ofBool (a.saddOverflow c)'),
+OPC = {'add':0x01,'sbb':0x19,'or':0x09,'and':0x21,'sub':0x29,'xor':0x31,'cmp':0x39,'test':0x85}
+SPEC = {'sbb':('a - c - (f .CF).setWidth ⟪W⟫','BitVec.ofBool (a.setWidth ⟪W1⟫ < c.setWidth ⟪W1⟫ + (f .CF).setWidth ⟪W1⟫)','BitVec.ofBool ((a.signExtend ⟪W1⟫ - c.signExtend ⟪W1⟫ - (f .CF).setWidth ⟪W1⟫).msb != v.msb)'),
+        'add':('a + c','BitVec.ofBool (a.uaddOverflow c)','BitVec.ofBool (a.saddOverflow c)'),
         'sub':('a - c','BitVec.ofBool (a.usubOverflow c)','BitVec.ofBool (a.ssubOverflow c)'),
         'cmp':('a - c','BitVec.ofBool (a.usubOverflow c)','BitVec.ofBool (a.ssubOverflow c)'),
         'and':('a &&& c','0','0'),'or':('a ||| c','0','0'),'xor':('a ^^^ c','0','0'),'test':('a &&& c','0','0')}
@@ -15,7 +16,7 @@ def lemma(op, pre):
     else:
         m = "(b.extractLsb' 0 3).toNat"; r = "(b.extractLsb' 3 3).toNat"
     rd = (lambda i: f"(f .GPR)[{i}]!") if w==64 else (lambda i: f"gpr32 f {i}")
-    vexpr, cf, of = SPEC[op]
+    vexpr, cf, of = (e.replace('⟪W1⟫', str(w + 1)).replace('⟪W⟫', str(w)) for e in SPEC[op])
     if op in ('cmp','test'): gpr = "f .GPR"
     elif w==64: gpr = "(f .GPR).set! m v"
     else: gpr = "(f .GPR).set! m (v.setWidth 64)"

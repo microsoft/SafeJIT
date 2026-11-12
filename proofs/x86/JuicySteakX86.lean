@@ -25,6 +25,9 @@ import JuicySteakX86.BridgeAluImm32
 import JuicySteakX86.BridgeAluRR64
 import JuicySteakX86.BridgeAluRR32
 import JuicySteakX86.BridgeAluRRRex
+import JuicySteakX86.BridgeAluSbb
+import JuicySteakX86.BridgeAluSbbImm
+import JuicySteakX86.BridgeBt
 import JuicySteakX86.BridgeMemBase
 import JuicySteakX86.BridgeMemLoad
 import JuicySteakX86.BridgeMemStore
@@ -84,6 +87,10 @@ import JuicySteakX86.BridgeMulBase
 import JuicySteakX86.BridgeMul
 import JuicySteakX86.BridgeMovzx
 import JuicySteakX86.BridgeMovzxSib
+import JuicySteakX86.BridgeMovzxSib2
+import JuicySteakX86.BridgeMovsxBase
+import JuicySteakX86.BridgeMovsx
+import JuicySteakX86.BridgeMovsxSib
 import JuicySteakX86.BridgeNop
 import JuicySteakX86.BridgeNop1
 import JuicySteakX86.BridgeNopSib1

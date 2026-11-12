@@ -3,7 +3,7 @@
 
 Usage: genmem.py DOC spec...   where spec = op:pre:mode
   op   ∈ load (8B), store (89), lea (8D), movsxd (63),
-       movzb (0F B6), movzw (0F B7), nop (0F 1F /0),
+       movzb (0F B6), movzw (0F B7), movsb (0F BE), movsw (0F BF), nop (0F 1F /0),
        sti8 (C6 /0 ib), sti32 (C7 /0 id, sign-extended with REX.W),
        rm.ALU (`ALU r, r/m`, 03/0B/23/2B/33/3B), mr.ALU (`ALU r/m, r`, 01/…/39),
        mi8.ALU (83 /n ib), bi.ALU (80 /n ib, byte), ALU ∈ add or and sub xor cmp
@@ -17,7 +17,7 @@ Writes the Lean file to stdout.
 import sys
 
 OPC = {"load": [0x8B], "store": [0x89], "lea": [0x8D], "movsxd": [0x63],
-       "movzb": [0x0F, 0xB6], "movzw": [0x0F, 0xB7], "nop": [0x0F, 0x1F],
+       "movzb": [0x0F, 0xB6], "movzw": [0x0F, 0xB7], "movsb": [0x0F, 0xBE], "movsw": [0x0F, 0xBF], "nop": [0x0F, 0x1F],
        "sti8": [0xC6], "sti32": [0xC7]}
 ALU = {"add": 0, "or": 1, "and": 4, "sub": 5, "xor": 6, "cmp": 7}
 ALU_SPEC = {"add": ("a + c", "BitVec.ofBool (a.uaddOverflow c)", "BitVec.ofBool (a.saddOverflow c)"),
@@ -138,9 +138,15 @@ def lemma(op, pre, mode):
         if form != "rm" and alu != "cmp":
             data.append(f".write ea {dsz} res")
     elif rr:
-        assert op in ("store", "movsxd")
+        assert op in ("store", "movsxd", "movsb", "movsw")
+        sx = (lambda v: f"({v}).signExtend 64") if w64 else (lambda v: f"(({v}).signExtend 32).setWidth 64")
         gpr = {"store": "(f .GPR).set! m " + ("(f .GPR)[r]!" if w64 else "((gpr32 f r).setWidth 64)"),
-               "movsxd": "(f .GPR).set! r ((gpr32 f m).signExtend 64)"}[op]
+               "movsxd": "(f .GPR).set! r ((gpr32 f m).signExtend 64)",
+               "movsb": f"(f .GPR).set! r ({sx('gpr8 f m')})",
+               "movsw": f"(f .GPR).set! r ({sx('(f .GPR)[m]!.setWidth 16')})"}.get(op)
+        if op == "movsb" and not rex:
+            # Without REX, r/m numbers 4-7 name AH..BH.
+            args.append("(hm : b.extractLsb' 2 1 = 0#1)")
     elif nop:
         gpr = "f .GPR"
     elif op == "lea":
@@ -153,10 +159,12 @@ def lemma(op, pre, mode):
         gpr = "f .GPR"
         data = [f".write ea {sz} ({src})"]
     else:
-        dsz = {"movsxd": 4, "movzb": 1, "movzw": 2}.get(op, sz)
+        dsz = {"movsxd": 4, "movzb": 1, "movzw": 2, "movsb": 1, "movsw": 2}.get(op, sz)
         args.append(f"(v : BitVec {8 * dsz})")
         val = {"load": "v" if w64 else "v.setWidth 64", "movsxd": "v.signExtend 64",
-               "movzb": "v.setWidth 64", "movzw": "v.setWidth 64"}[op]
+               "movzb": "v.setWidth 64", "movzw": "v.setWidth 64",
+               "movsb": "v.signExtend 64" if w64 else "(v.signExtend 32).setWidth 64",
+               "movsw": "v.signExtend 64" if w64 else "(v.signExtend 32).setWidth 64"}[op]
         gpr = f"(f .GPR).set! r ({val})"
         data = [f".read akData ea {dsz} v"]
     if op not in ("lea", "nop") and not rr:
@@ -187,6 +195,8 @@ def lemma(op, pre, mode):
            "movsxd": f"`REX.W 63 /r`: `movsxd r64, dword {amode}`",
            "movzb": f"`0F B6 /r`: `movzx r{64 if w64 else 32}, byte {amode}`",
            "movzw": f"`0F B7 /r`: `movzx r{64 if w64 else 32}, word {amode}`",
+           "movsb": f"`{'REX.W ' if w64 else 'REX ' if rex else ''}0F BE /r`: `movsx r{64 if w64 else 32}, byte {amode}`",
+           "movsw": f"`{'REX.W ' if w64 else 'REX ' if rex else ''}0F BF /r`: `movsx r{64 if w64 else 32}, word {amode}`",
            "sti8": f"`{'REX ' if rex else ''}C6 /0 ib`: `mov byte {amode}, imm8`",
            "sti32": f"`{'REX.W ' if w64 else 'REX ' if rex else ''}C7 /0 id`: `mov {'qword' if w64 else 'dword'} {amode}, imm32`",
            "nop": f"`0F 1F /0`: `nop {amode}` (no memory access)"}[op]
@@ -215,9 +225,9 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     refine ⟨?_, ?_, ?_, {"?_, ?_, ?_, ?_, ?_" if alu else "trivial, trivial, trivial, trivial, trivial"}, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
-    all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, {", ".join(lets)}])
+    all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, {"gpr8, " if op == "movsb" and rr else ""}{", ".join(lets)}])
     all_goals (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
-    all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | {"alum_close" if alu else "memi_close" if sti else "mem_close"}{" | mem_close_upd" if op == "lea" and not w64 else ""}
+    all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | {"alum_close" if alu else "memi_close" if sti else "mem_close"}{" | mem_close_upd" if op == "lea" and not w64 else ""}{" | movsx_close" if op in ("movsb", "movsw") else ""}
 """
 
 
@@ -225,7 +235,8 @@ def main():
     doc = sys.argv[1]
     imm = any(a.startswith("sti") for a in sys.argv[2:])
     alu = any("." in a.split(":")[0] for a in sys.argv[2:])
-    print(f"""import JuicySteakX86.{"BridgeMemAluBase" if alu else "BridgeMemImmBase" if imm else "BridgeMemBase"}
+    sx = any(a.startswith("movs") and not a.startswith("movsxd") for a in sys.argv[2:])
+    print(f"""import JuicySteakX86.{"BridgeMemAluBase" if alu else "BridgeMemImmBase" if imm else "BridgeMovsxBase" if sx else "BridgeMemBase"}
 
 /-! {doc}
 

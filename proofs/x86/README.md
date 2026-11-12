@@ -110,6 +110,12 @@ The workspace shares the main workspace's package clones and builds
 
   Lemma names encode the arguments: `cycle_add_r64_imm8` is `add:rexw:83`,
   `cycle_cmp_rr32_rex` is `cmp:rex`.
+  `BridgeAluSbb` (`19 /r`) and `BridgeAluSbbImm` (`83 /3 ib`) are `sbb`
+  from the same scripts (ops `sbb:none`, `sbb:rex`, `sbb:none:83`); their
+  result and flags depend on the incoming `CF`.
+* `BridgeBt.lean` (hand-written): `bt r/m64, r64` (`REX.W 0F A3`), register
+  form. `CF` is stated as `(a >>> (c &&& 63)).setWidth 1`; `ZF` is unchanged
+  and the other arithmetic flags are undefined, so they are left unstated.
 * `BridgeMem*.lean`: memory operands `[base]`, `[base + disp8]` and
   `[base + disp32]`, also via a SIB byte without index (`SibN`, e.g.
   `[rsp + disp]`) or with one (`SibX`, `[base + index << scale + disp]`,
@@ -135,7 +141,10 @@ The workspace shares the main workspace's package clones and builds
   (modes `m0`/`d8`/`d32`, `sn0`/`sn8`/`sn32`, `sx0`/`sx8`/`sx32`, and `rr`
   for the register form, mod = 11). The same script generates `BridgeMovRR`
   (`89`/`63` register forms), `BridgeMovzx*` (`movzx`, `0F B6`/`0F B7`, ops
-  `movzb`/`movzw`) and `BridgeNop`/`BridgeNopSib*` (multi-byte `nop`,
+  `movzb`/`movzw`), `BridgeMovsx*` (`movsx`, `0F BE`/`0F BF`, ops
+  `movsb`/`movsw`, memory and register forms; the no-REX byte register form
+  assumes `rm` < 4, i.e. not `AH`..`BH`; closer `movsx_close` in
+  `BridgeMovsxBase.lean`) and `BridgeNop`/`BridgeNopSib*` (multi-byte `nop`,
   `0F 1F /0`, op `nop`; it has no data access). Prefixes can also be
   literal bytes, e.g. `nop:p662e:sx32` for `66 2E 0F 1F 84 …`.
   `scripts/genmem.sh` regenerates all of these. Lemmas with an indexed SIB
@@ -172,8 +181,11 @@ The workspace shares the main workspace's package clones and builds
 * `BridgeNeg.lean`, `BridgeNot.lean`, `BridgeTest8.lean` (from
   `scripts/gengrp3.py`): `neg`/`not` (`F7 /3`, `F7 /2`) on a register, and
   8-bit `test` (`84 /r`, `F6 /0 ib`). Without REX, 8-bit register numbers
-  4-7 name `AH`..`BH`, so the no-REX lemmas require registers 0-3 (the only
-  ones the binary uses). 8-bit operands go through `read_gpr_ref`, which
+  4-7 name `AH`..`BH`, so the no-REX lemmas require registers 0-3, except
+  `cycle_testi8h_r8` (`test AH..BH, imm8`, op `testi8h`), which requires 4-7
+  and reads the high byte through `gpr8h`. The model indexes those with the
+  `Int` difference `idx -i 4`; `getElem!_int_sub4` turns it into a `Nat`
+  index. 8-bit operands go through `read_gpr_ref`, which
   indexes `GPR` at type `gpr_idx`. That type is reducible, so simp can't
   rewrite it to `Nat`, yet `bv_decide` treats the two reads as different
   atoms. The statements therefore use `gpr8` (in `BridgeGrp3Base.lean`),

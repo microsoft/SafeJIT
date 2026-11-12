@@ -30,6 +30,9 @@ $G "\`mov\` of an immediate to memory (\`C6\`/\`C7\`), $SX" sti8:none:sx8 > $O/B
 $G 'Register-form `mov r32, r32` (`89`, ± REX) and `movsxd r64, r32` (`REX.W 63`).' store:none:rr store:rex:rr movsxd:rexw:rr > $O/BridgeMovRR.lean
 $G '`movzx` byte/word loads.' movzb:none:m0 movzb:none:d8 movzb:none:d32 movzb:none:sn8 movzb:rex:m0 movzb:rex:d8 movzw:none:m0 movzw:none:d8 > $O/BridgeMovzx.lean
 $G "\`movzx\` byte loads $SX" movzb:none:sx0 movzb:rex:sx0 > $O/BridgeMovzxSib.lean
+$G "\`movzx\` word loads $SX" movzw:none:sx8 movzw:rex:sx8 > $O/BridgeMovzxSib2.lean
+$G '`movsx` byte/word loads and register forms (`0F BE`/`0F BF`).' movsb:none:m0 movsb:rex:sn0 movsb:none:rr movsb:rexw:rr movsw:rexw:rr > $O/BridgeMovsx.lean
+$G "\`movsx\` word loads $SX" movsw:rex:sx0 movsw:rexw:sx0 > $O/BridgeMovsxSib.lean
 $G 'Multi-byte `nop`s (`0F 1F /0`), as emitted for alignment padding.' nop:none:m0 nop:none:d8 nop:none:d32 > $O/BridgeNop.lean
 $G "Multi-byte \`nop\`s $SX" nop:none:sx8 nop:p66:sx8 > $O/BridgeNopSib1.lean
 $G "Multi-byte \`nop\`s $SX" nop:none:sx32 nop:p66:sx32 > $O/BridgeNopSib2.lean
@@ -66,6 +69,6 @@ done
 S="python3 scripts/gengrp3.py"
 $S "Group 3 (\`F7\`), register operand: \`neg\`." neg:none neg:rex neg:rexw > $O/BridgeNeg.lean
 $S "Group 3 (\`F7\`), register operand: \`not\`." not:none not:rex not:rexw > $O/BridgeNot.lean
-$S "8-bit \`test\` (\`84 /r\`, \`F6 /0 ib\`), register operands." test8:none test8:rex testi8:none > $O/BridgeTest8.lean
+$S "8-bit \`test\` (\`84 /r\`, \`F6 /0 ib\`), register operands." test8:none test8:rex testi8:none testi8h:none > $O/BridgeTest8.lean
 python3 scripts/gencc.py setcc:none setcc:rex cmov:none cmov:rex cmov:rexw > $O/BridgeCc.lean
 python3 scripts/genmul.py imul:none imul:rex imul:rexw imul8:rexw imul32:rexw cltq:rexw movi:rexw > $O/BridgeMul.lean

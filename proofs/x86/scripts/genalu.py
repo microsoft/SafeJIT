@@ -1,7 +1,8 @@
 import sys
 # group-1 ALU with immediate, register form.
-OPS = {'add':0,'or':1,'and':4,'sub':5,'xor':6,'cmp':7}
-SPEC = {'add':('a + c','BitVec.ofBool (a.uaddOverflow c)','BitVec.ofBool (a.saddOverflow c)'),
+OPS = {'add':0,'sbb':3,'or':1,'and':4,'sub':5,'xor':6,'cmp':7}
+SPEC = {'sbb':('a - c - (f .CF).setWidth ⟪W⟫','BitVec.ofBool (a.setWidth ⟪W1⟫ < c.setWidth ⟪W1⟫ + (f .CF).setWidth ⟪W1⟫)','BitVec.ofBool ((a.signExtend ⟪W1⟫ - c.signExtend ⟪W1⟫ - (f .CF).setWidth ⟪W1⟫).msb != v.msb)'),
+        'add':('a + c','BitVec.ofBool (a.uaddOverflow c)','BitVec.ofBool (a.saddOverflow c)'),
         'sub':('a - c','BitVec.ofBool (a.usubOverflow c)','BitVec.ofBool (a.ssubOverflow c)'),
         'cmp':('a - c','BitVec.ofBool (a.usubOverflow c)','BitVec.ofBool (a.ssubOverflow c)'),
         'and':('a &&& c','0','0'),'or':('a ||| c','0','0'),'xor':('a ^^^ c','0','0')}
@@ -15,7 +16,7 @@ def lemma(op, pre, opc):
     hx = {'rexw':"(hx : x.extractLsb' 3 5 = 0b01001#5) ", 'rex':"(hx : x.extractLsb' 3 5 = 0b01000#5) ", 'none':""}[pre]
     m = "(x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat" if pre!='none' else "(b.extractLsb' 0 3).toNat"
     a = "(f .GPR)[m]!" if w==64 else "gpr32 f m"
-    vexpr, cf, of = SPEC[op]
+    vexpr, cf, of = (e.replace('⟪W1⟫', str(w + 1)).replace('⟪W⟫', str(w)) for e in SPEC[op])
     if op=='cmp': gpr = "f .GPR"
     elif w==64: gpr = "(f .GPR).set! m v"
     else: gpr = "(f .GPR).set! m (v.setWidth 64)"
