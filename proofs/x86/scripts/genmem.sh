@@ -54,6 +54,12 @@ $G "$A $SX" bi.cmp:none:sx0 > $O/BridgeMemAluX1.lean
 $G "$A $SX" mi8.cmp:none:sx8 > $O/BridgeMemAluX2.lean
 $G "$A $SX" rm.add:rexw:sx8 > $O/BridgeMemAluX3.lean
 $G "$A $SX" bi.cmp:rex:sx0 > $O/BridgeMemAluX4.lean
+D='with base-less SIB operands `[index << scale + disp32]`.'
+$G "\`mov\` loads $D" load:rexw:sxd load:rex:sxd > $O/BridgeMemSxd1.lean
+$G "\`mov\` loads and stores $D" load:none:sxd store:rexw:sxd > $O/BridgeMemSxd2.lean
+$G "\`lea\` and \`movsxd\` $D" lea:rexw:sxd movsxd:rexw:sxd > $O/BridgeMemSxd3.lean
+$G "32-bit \`lea\` $D" lea:rex:sxd lea:none:sxd > $O/BridgeMemSxd4.lean
+$G "Indirect near \`jmp\` (\`FF /4\`): register and jump-table operands." jmpi:none:rr jmpi:none:sxd > $O/BridgeJmpInd.lean
 L='32-bit `lea` (zero-extending the truncated address)'
 $G "$L, \`[base + disp]\`." lea:none:m0 lea:none:d8 lea:none:d32 lea:rex:d8 > $O/BridgeMemLea32.lean
 $G "$L, SIB without index." lea:none:sn8 > $O/BridgeMemLea32Sib.lean

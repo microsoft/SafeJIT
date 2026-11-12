@@ -4,13 +4,14 @@
 Usage: genmem.py DOC spec...   where spec = op:pre:mode
   op   ∈ load (8B), store (89), lea (8D), movsxd (63),
        movzb (0F B6), movzw (0F B7), movsb (0F BE), movsw (0F BF), nop (0F 1F /0),
-       sti8 (C6 /0 ib), sti32 (C7 /0 id, sign-extended with REX.W),
+       jmpi (FF /4: indirect near jmp), sti8 (C6 /0 ib), sti32 (C7 /0 id, sign-extended with REX.W),
        rm.ALU (`ALU r, r/m`, 03/0B/23/2B/33/3B), mr.ALU (`ALU r/m, r`, 01/…/39),
        mi8.ALU (83 /n ib), bi.ALU (80 /n ib, byte), ALU ∈ add or and sub xor cmp
   pre  ∈ rexw, rex, none, or p<hex> for literal legacy prefix bytes
        (e.g. p662e = 66 2E; register semantics as for none)
   mode ∈ m0 (mod=00, rm ∉ {100,101}), d8 (mod=01), d32 (mod=10),
        sn0/sn8/sn32 (SIB, no index), sx0/sx8/sx32 (SIB with index),
+       sxd (SIB with index, no base: mod=00, base=101, [index << scale + disp32]),
        rr (mod=11), rip (mod=00, rm=101: [rip + disp32])
 Writes the Lean file to stdout.
 """
@@ -18,7 +19,7 @@ import sys
 
 OPC = {"load": [0x8B], "store": [0x89], "lea": [0x8D], "movsxd": [0x63],
        "movzb": [0x0F, 0xB6], "movzw": [0x0F, 0xB7], "movsb": [0x0F, 0xBE], "movsw": [0x0F, 0xBF], "nop": [0x0F, 0x1F],
-       "sti8": [0xC6], "sti32": [0xC7]}
+       "sti8": [0xC6], "sti32": [0xC7], "jmpi": [0xFF]}
 ALU = {"add": 0, "or": 1, "and": 4, "sub": 5, "xor": 6, "cmp": 7}
 ALU_SPEC = {"add": ("a + c", "BitVec.ofBool (a.uaddOverflow c)", "BitVec.ofBool (a.saddOverflow c)"),
             "sub": ("a - c", "BitVec.ofBool (a.usubOverflow c)", "BitVec.ofBool (a.ssubOverflow c)"),
@@ -36,6 +37,7 @@ for _k in ("0", "8", "32"):
     _m = {"0": "m0", "8": "d8", "32": "d32"}[_k]
     for _p in ("sn", "sx"):
         MOD[_p + _k], DISP[_p + _k] = MOD[_m], DISP[_m]
+MOD["sxd"], DISP["sxd"] = 0, 4
 MOD["rr"], DISP["rr"] = 3, 0
 MOD["rip"], DISP["rip"] = 0, 4
 
@@ -47,11 +49,13 @@ def lemma(op, pre, mode):
     w64 = pre == "rexw"
     nop = op == "nop"
     sti = op.startswith("sti")
+    jmpi = op == "jmpi"
     form, alu = op.split(".") if "." in op else (None, None)
     w = 8 if form == "bi" else 64 if w64 else 32
     sfx = f"{'_rex' if pre == 'rex' else ''}{'_' + pre if lit else ''}"
     name = ({"rm": f"cycle_{alu}_r{w}_rm_{mode}", "mr": f"cycle_{alu}_rm_r{w}_{mode}",
              "mi8": f"cycle_{alu}_rm{w}_imm8_{mode}", "bi": f"cycle_{alu}_rm8_imm8_{mode}"}[form] + sfx if alu else
+            f"cycle_jmp_ind_{mode}" if jmpi else
             f"cycle_store_imm{op[3:]}_{'' if op == 'sti8' else 'q_' if w64 else 'l_'}{mode}{'_rex' if pre == 'rex' else ''}{'_' + pre if lit else ''}" if sti else
             f"cycle_{op}_{mode}{'_' + pre if lit else ''}" if nop else
             f"cycle_{op}_{'r64' if w64 else 'r32'}_{mode}{'_rex' if pre == 'rex' else ''}{'_' + pre if lit else ''}")
@@ -78,7 +82,9 @@ def lemma(op, pre, mode):
             args.append("(hs : ¬(s.extractLsb' 3 3 = 4#3 ∧ x.extractLsb' 1 1 = 0#1))")
         else:
             args.append("(hs : s.extractLsb' 3 3 ≠ 4#3)")
-        if MOD[mode] == 0:
+        if mode == "sxd":
+            args.append("(hs5 : s.extractLsb' 0 3 = 5#3)")
+        elif MOD[mode] == 0:
             args.append("(hs5 : s.extractLsb' 0 3 ≠ 5#3)")
     elif mode == "rip":
         args.append("(hb : b.extractLsb' 6 2 = 0#2) (hb5 : b.extractLsb' 0 3 = 5#3)")
@@ -97,6 +103,8 @@ def lemma(op, pre, mode):
         args.insert(args.index("(b : BitVec 8)") + 1, f"(hr : b.extractLsb' 3 3 = {ALU[alu] if alu else 0}#3)")
         args.append(f"(i : BitVec {8 * isz})")
         bytes_.append("i")
+    if jmpi:
+        args.insert(args.index("(b : BitVec 8)") + 1, "(hr : b.extractLsb' 3 3 = 4#3)")
     bsz = {"d": dn, "i": isz}
     bb = "s" if sib else "b"
     if rex:
@@ -110,7 +118,7 @@ def lemma(op, pre, mode):
     idx = sib and mode[1] == "x"
     ln = sum(bsz.get(by, 1) for by in bytes_)
     rip = mode == "rip"
-    ea_raw = f"pc + {ln} + d.signExtend 64" if rip else f"(f .GPR)[{mi}]!" + (f" + ((f .GPR)[{xi}]! <<< s.extractLsb' 6 2)" if idx else "") + (" + d.signExtend 64" if dn else "")
+    ea_raw = f"pc + {ln} + d.signExtend 64" if rip else f"((f .GPR)[{xi}]! <<< s.extractLsb' 6 2) + d.signExtend 64" if mode == "sxd" else f"(f .GPR)[{mi}]!" + (f" + ((f .GPR)[{xi}]! <<< s.extractLsb' 6 2)" if idx else "") + (" + d.signExtend 64" if dn else "")
     ea_hyp = ea_raw
     if not rex:
         for y in ("b.extractLsb' 0 3", "s.extractLsb' 0 3", "s.extractLsb' 3 3"):
@@ -137,6 +145,12 @@ def lemma(op, pre, mode):
             gpr = "f .GPR"
         if form != "rm" and alu != "cmp":
             data.append(f".write ea {dsz} res")
+    elif jmpi:
+        gpr = "f .GPR"
+        if not rr:
+            args.append("(v : BitVec 64)")
+            data = [".read akData ea 8 v"]
+            dsz = 8
     elif rr:
         assert op in ("store", "movsxd", "movsb", "movsw")
         sx = (lambda v: f"({v}).signExtend 64") if w64 else (lambda v: f"(({v}).signExtend 32).setWidth 64")
@@ -178,7 +192,7 @@ def lemma(op, pre, mode):
     evs += data
     if data and data[0].startswith(".read"):
         orcs.append(f"⟨{dsz}, v⟩")
-    amode = "r/m" if rr else "[rip + disp32]" if rip else ("[base + index << scale" if idx else "[base") + (" + disp]" if dn else "]")
+    amode = "[index << scale + disp32]" if mode == "sxd" else "r/m" if rr else "[rip + disp32]" if rip else ("[base + index << scale" if idx else "[base") + (" + disp]" if dn else "]")
     if sib and not idx:
         amode += " (SIB, no index)"
     if alu:
@@ -199,18 +213,21 @@ def lemma(op, pre, mode):
            "movsw": f"`{'REX.W ' if w64 else 'REX ' if rex else ''}0F BF /r`: `movsx r{64 if w64 else 32}, word {amode}`",
            "sti8": f"`{'REX ' if rex else ''}C6 /0 ib`: `mov byte {amode}, imm8`",
            "sti32": f"`{'REX.W ' if w64 else 'REX ' if rex else ''}C7 /0 id`: `mov {'qword' if w64 else 'dword'} {amode}, imm32`",
-           "nop": f"`0F 1F /0`: `nop {amode}` (no memory access)"}[op]
+           "nop": f"`0F 1F /0`: `nop {amode}` (no memory access)",
+           "jmpi": f"`FF /4`: `jmp {amode}` (indirect, 64-bit target)"}[op]
     if lit:
         doc += f" With prefix bytes `{' '.join(pre[i:i + 2] for i in range(1, len(pre), 2)).upper()}`."
-    lets = ([] if rip else ["m"]) + ([] if sti or form in ("mi8", "bi") else ["r"]) + (["ix"] if idx else []) + ([] if rr else ["ea"]) + [n for n, _ in alets]
+    nom = rip or mode == "sxd"
+    nrip = ("(f .GPR)[m]!" if rr else "v") if jmpi else f"pc + {ln}"
+    lets = ([] if nom else ["m"]) + ([] if sti or jmpi or form in ("mi8", "bi") else ["r"]) + (["ix"] if idx else []) + ([] if rr else ["ea"]) + [n for n, _ in alets]
     return f"""set_option maxHeartbeats 0 in
 {"set_option linter.unusedVariables false in" + chr(10) if nop else ""}/-- {doc} ({mode}). -/
 theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
     {' '.join(args)} :
-    {"" if rip else f"let m := {mi}"}
-    {"" if sti or form in ("mi8", "bi") else f"let r := {ri}"}
+    {"" if nom else f"let m := {mi}"}
+    {"" if sti or jmpi or form in ("mi8", "bi") else f"let r := {ri}"}
     {f"let ix := {xi}" + chr(10) + "    " if idx else ""}{"" if rr else "let ea := " + ea_raw.replace(mi, 'm').replace(xi, 'ix')}{"".join(chr(10) + f"    let {n} := {e}" for n, e in alets)}
-    TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + {ln} ∧
+    TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = {nrip} ∧
       f' .GPR = {gpr} ∧
       {flags} ∧
       evs = [{', '.join(evs)}]) orc
@@ -224,8 +241,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, {"?_, ?_, ?_, ?_, ?_" if alu else "trivial, trivial, trivial, trivial, trivial"}, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
-    · simp only [BitVec.addInt]; bv_decide
-    all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, {"gpr8, " if op == "movsb" and rr else ""}{", ".join(lets)}])
+{"" if jmpi else "    · simp only [BitVec.addInt]; bv_decide" + chr(10)}    all_goals (try twalk_fold) <;> (try simp only [{"Functions.zero_extend, zero_extend_eq, Int.reduceToNat, BitVec.setWidth_eq, " if jmpi else ""}idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, {"gpr8, " if op == "movsb" and rr else ""}{", ".join(lets)}])
     all_goals (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | {"alum_close" if alu else "memi_close" if sti else "mem_close"}{" | mem_close_upd" if op == "lea" and not w64 else ""}{" | movsx_close" if op in ("movsb", "movsw") else ""}
 """
