@@ -38,7 +38,7 @@ theorem cycle_store_imm8_sx0 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
 set_option maxHeartbeats 0 in
 /-- `REX C6 /0 ib`: `mov byte [base + index << scale], imm8` (sx0). -/
 theorem cycle_store_imm8_sx0_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
-    (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01000#5) (b : BitVec 8) (hr : b.extractLsb' 3 3 = 0#3) (hb : b.extractLsb' 6 2 = 0#2) (hb4 : b.extractLsb' 0 3 = 4#3) (s : BitVec 8) (hs : s.extractLsb' 3 3 ≠ 4#3) (hs5 : s.extractLsb' 0 3 ≠ 5#3) (i : BitVec 8) (hea : Canonical ((f .GPR)[(x.extractLsb' 0 1 ++ s.extractLsb' 0 3).toNat]! + ((f .GPR)[(x.extractLsb' 1 1 ++ s.extractLsb' 3 3).toNat]! <<< s.extractLsb' 6 2))) :
+    (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01000#5) (b : BitVec 8) (hr : b.extractLsb' 3 3 = 0#3) (hb : b.extractLsb' 6 2 = 0#2) (hb4 : b.extractLsb' 0 3 = 4#3) (s : BitVec 8) (hs : ¬(s.extractLsb' 3 3 = 4#3 ∧ x.extractLsb' 1 1 = 0#1)) (hs5 : s.extractLsb' 0 3 ≠ 5#3) (i : BitVec 8) (hea : Canonical ((f .GPR)[(x.extractLsb' 0 1 ++ s.extractLsb' 0 3).toNat]! + ((f .GPR)[(x.extractLsb' 1 1 ++ s.extractLsb' 3 3).toNat]! <<< s.extractLsb' 6 2))) :
     let m := (x.extractLsb' 0 1 ++ s.extractLsb' 0 3).toNat
     let ix := (x.extractLsb' 1 1 ++ s.extractLsb' 3 3).toNat
     let ea := (f .GPR)[m]! + ((f .GPR)[ix]! <<< s.extractLsb' 6 2)

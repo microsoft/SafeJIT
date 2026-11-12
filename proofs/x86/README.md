@@ -114,7 +114,10 @@ The workspace shares the main workspace's package clones and builds
   `[base + disp32]`, also via a SIB byte without index (`SibN`, e.g.
   `[rsp + disp]`) or with one (`SibX`, `[base + index << scale + disp]`,
   scale stated as a `BitVec` shift by the SIB scale field; the proofs split
-  on its four values), and RIP-relative `[rip + disp32]` (`Rip*`; the model
+  on its four values; with REX the index may be `r12`, i.e. index field 100
+  with `REX.X`, so the hypothesis is `¬(index = 4 ∧ REX.X = 0)`, which is the
+  model's own test. Don't write it as `REX.X ++ index ≠ 4#4`: Lean elaborates
+  that `4#4` through `BitVec 1` and gets 0), and RIP-relative `[rip + disp32]` (`Rip*`; the model
   resolves it at access time against the end of the instruction, so the
   effective address is `pc + length + disp`). `mov` loads (`8B`) and stores
   (`89`) at 64/32 bits (with `REX.W`, `REX`, or no prefix), and `lea`/`movsxd`

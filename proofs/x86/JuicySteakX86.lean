@@ -61,6 +61,7 @@ import JuicySteakX86.BridgeMemAluSib2
 import JuicySteakX86.BridgeMemAluX1
 import JuicySteakX86.BridgeMemAluX2
 import JuicySteakX86.BridgeMemAluX3
+import JuicySteakX86.BridgeMemAluX4
 import JuicySteakX86.BridgeMemLea32
 import JuicySteakX86.BridgeMemLea32Sib
 import JuicySteakX86.BridgeMemLea32X1

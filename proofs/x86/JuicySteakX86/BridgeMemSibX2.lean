@@ -11,7 +11,7 @@ set_option linter.unusedSimpArgs false
 set_option maxHeartbeats 0 in
 /-- `REX 8B /r`: `mov r32, [base + index << scale]` (sx0). -/
 theorem cycle_load_r32_sx0_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
-    (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01000#5) (b : BitVec 8) (hb : b.extractLsb' 6 2 = 0#2) (hb4 : b.extractLsb' 0 3 = 4#3) (s : BitVec 8) (hs : s.extractLsb' 3 3 ≠ 4#3) (hs5 : s.extractLsb' 0 3 ≠ 5#3) (v : BitVec 32) (hea : Canonical ((f .GPR)[(x.extractLsb' 0 1 ++ s.extractLsb' 0 3).toNat]! + ((f .GPR)[(x.extractLsb' 1 1 ++ s.extractLsb' 3 3).toNat]! <<< s.extractLsb' 6 2))) :
+    (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01000#5) (b : BitVec 8) (hb : b.extractLsb' 6 2 = 0#2) (hb4 : b.extractLsb' 0 3 = 4#3) (s : BitVec 8) (hs : ¬(s.extractLsb' 3 3 = 4#3 ∧ x.extractLsb' 1 1 = 0#1)) (hs5 : s.extractLsb' 0 3 ≠ 5#3) (v : BitVec 32) (hea : Canonical ((f .GPR)[(x.extractLsb' 0 1 ++ s.extractLsb' 0 3).toNat]! + ((f .GPR)[(x.extractLsb' 1 1 ++ s.extractLsb' 3 3).toNat]! <<< s.extractLsb' 6 2))) :
     let m := (x.extractLsb' 0 1 ++ s.extractLsb' 0 3).toNat
     let r := (x.extractLsb' 2 1 ++ b.extractLsb' 3 3).toNat
     let ix := (x.extractLsb' 1 1 ++ s.extractLsb' 3 3).toNat

@@ -73,6 +73,9 @@ def lemma(op, pre, mode):
             args.append("(hs : s.extractLsb' 3 3 = 4#3)")
             if rex:
                 args.append("(hxx : x.extractLsb' 1 1 = 0#1)")
+        elif rex:
+            # REX.X extends the index: index 100 with REX.X = 1 is `r12`.
+            args.append("(hs : ¬(s.extractLsb' 3 3 = 4#3 ∧ x.extractLsb' 1 1 = 0#1))")
         else:
             args.append("(hs : s.extractLsb' 3 3 ≠ 4#3)")
         if MOD[mode] == 0:
