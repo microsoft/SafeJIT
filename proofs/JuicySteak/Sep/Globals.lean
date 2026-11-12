@@ -29,7 +29,7 @@ def globalsAt (ns rest vals : List (BitVec 64)) : IP := iprop(
   ⌜ns.length + rest.length = 4096 ∧ vals.length = 4096⌝ ∗
   ptsN gCount (.own 1) rwPerm 4 (BitVec.ofNat 32 ns.length) ∗
   bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ rest)) ∗ bytesQ gVals (.own 1) rwPerm (wordsBytes vals) ∗
-  □ ([∗list] a ∈ ns, gName a) ∗ □ ([∗list] v ∈ vals, valOk v) ∗ propsInv ∗ shapesInv)
+  □ ([∗list] a ∈ ns, gName a) ∗ □ ([∗list] v ∈ vals, valOk v) ∗ propsInv ∗ shapesInv ∗ icLoans)
 
 def globalsInv : IP := iprop(∃ ns rest vals, globalsAt ns rest vals)
 

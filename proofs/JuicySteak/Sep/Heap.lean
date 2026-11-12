@@ -198,9 +198,32 @@ def icCell (a : Addr) (n : Nat) : IP := iprop(∃ (sh nx : BitVec 64) (sl : BitV
   ptsN (a + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) ∗ ptsN (a + 20#64) (.own 1) rwPerm 4 sl ∗
   icOk n sh nx sl)
 
+/-- The inline cache at `a` is lent out of its function's body (to the property access that
+uses it): the ghost map `G.γl` records the loans. -/
+def icLent (a : Addr) : IP := iprop(G.γl ↪◯MAP[a] ([] : List Nat))
+
+/-- No inline cache is lent out. -/
+def icLoans : IP := iprop(∃ m : MemF (List Nat), ⌜∀ b, get? m b = none⌝ ∗ G.γl ↪●MAP m)
+
+/-- Only the inline cache at `a` is lent out. -/
+def icLoan (a : Addr) : IP :=
+  iprop(∃ m : MemF (List Nat), ⌜∀ b, b ≠ a → get? m b = none⌝ ∗ G.γl ↪●MAP m)
+
+/-- The slot of the inline cache at `a` for the property `n` in its function's body: the cache, or
+the record that it is lent out. -/
+def icSlot (a : Addr) (n : Nat) : IP := iprop(icCell a n ∨ icLent a)
+
 /-- The inline caches of a function. -/
 def fnIcs (fi : FnInfo) : IP :=
-  iprop([∗list] k ↦ n ∈ fi.ics, icCell (fi.icsP + BitVec.ofNat 64 (24 * k)) n)
+  iprop([∗list] k ↦ n ∈ fi.ics, icSlot (fi.icsP + BitVec.ofNat 64 (24 * k)) n)
+
+omit HG in
+theorem fnIcs_of_cells {fi : FnInfo} :
+    ([∗list] k ↦ n ∈ fi.ics, icCell (fi.icsP + BitVec.ofNat 64 (24 * k)) n) ⊢ fnIcs fi := by
+  unfold fnIcs
+  refine BigSepL.bigSepL_mono_of_forall fun {k n} => ?_
+  unfold icSlot
+  iintro H; ileft; iexact H
 
 /-- The fields of a fresh object beyond its type word, handed to `gc_add_spec`: a string's
 length and bytes (owned), or the immutable fields of a function or native. -/

@@ -427,7 +427,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
   · simp only [objBody, fnBody]
     isplitr [Bi]
     rotate_left
-    · unfold fnIcs; iapply gbuf_ics $$ Bi
+    · iapply fnIcs_of_cells; iapply gbuf_ics $$ Bi
     iexists (List.replicate e2.code.length 0), t88, t92, t96, 0#64, t112
     isplitl []
     · ipureintro; simp [Em.fc, FnCode.len]

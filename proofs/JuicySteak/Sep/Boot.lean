@@ -108,14 +108,15 @@ theorem gcSt_boot : gcBss ∗ word8 gcLimitA ⊢ gcSt (∅ : MemF Kind) [] [] :=
 
 /-- The zeroed `.bss`: the runtime's mutable globals, buffers, and `main`'s stack. -/
 theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
-    bytesAt zBase rwPerm (List.replicate zLen 0) ⊢ (G.γs ↪●MAP (∅ : MemF (List Nat))) ==∗
+    bytesAt zBase rwPerm (List.replicate zLen 0) ⊢ (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗
+      (G.γl ↪●MAP (∅ : MemF (List Nat))) ==∗
       cpVars ∗ cdIs 0 ∗ vmVars ∗ globalsInv ∗ joinSt 0 ∗ allocInv ∗ errno ∗ bnAt eBn ∗
       anyBytes eDig 780 ∗ sdWorld ∗ gcBss ∗
       slots (S - 112 - BitVec.ofNat 64 (8 * mtW)) mtW ∗ slots (S - 112) 14 := by
   subst hS
   have hm := mtW_le
   have hz : zLen = &__libc_stack_top - 8 - &cur_line := rfl
-  iintro H HSh
+  iintro H HSh HLn
   ihave H := carve0 $$ H
   ihave ⟨Hl, H⟩ := zcarve 0 0 4 4 &cur_line#64 (by decide) (by omega) rfl (by omega) $$ H
   ihave ⟨Hfn, H⟩ := zsym _ 8 &cur_filename#64 (by decide) (by decide) $$ H
@@ -191,7 +192,7 @@ theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
   · unfold vmVars; iexists 0, 0
     isplitl [Hvs]; · iapply zeros_ptsN 8 $$ Hvs
     iapply zeros_ptsN 8 $$ Hve
-  isplitl [Hgc Hgn Hgv HPo]
+  isplitl [Hgc Hgn Hgv HPo HLn]
   · unfold globalsInv globalsAt
     iexists [], List.replicate 4096 0, List.replicate 4096 0
     isplitl []; · ipureintro; simp only [List.length_nil, List.length_replicate, Nat.zero_add, _root_.and_self]
@@ -200,8 +201,8 @@ theorem bss_boot (S : Addr) (hS : S = stackTop - 16) :
     isplitl [Hgn]; · iexact Hgn
     isplitl [Hgv]; · iexact Hgv
     isplitl []; · imodintro; first | iempintro | (iapply BigSepL.bigSepL_nil.2; iempintro)
-    iframe HPo
-    imodintro; iapply valOks_zero
+    isplitr [HPo HLn]; · imodintro; iapply valOks_zero
+    icases HPo with ⟨HP, HS⟩; iframe HP HS; unfold icLoans; iexists ∅; iframe HLn; ipureintro; exact fun _ => get?_empty _
   isplitl [Hnj Hja]
   · unfold joinSt; isplitl []; · ipureintro; omega
     isplitl [Hnj]; · iapply zeros_ptsN 4 $$ Hnj
@@ -360,12 +361,13 @@ theorem boot_ok {μ₀ : Mem} {sp lo hi : Addr} {argv : List (List Byte)} {w : B
 omit G in
 theorem sepSafe_ofList {r : ARegs} {os : OS} {l : List (Addr × Cell)} (hd : NoDupKeys l)
     (h : ∀ [G : JuicyGS], ⊢ ([∗list] kv ∈ l, kv.1 ↦ₘ kv.2) -∗ osIs os -∗
-      (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗ WP (AExpr.run r) {{ _v, iprop(True) }}) :
+      (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗ (G.γl ↪●MAP (∅ : MemF (List Nat))) -∗
+      WP (AExpr.run r) {{ _v, iprop(True) }}) :
     SepSafe r (PartialMap.ofList l) os := by
   intro G
-  iintro Hm Hos Hs
+  iintro Hm Hos Hs Hl
   ihave Hm := (BigSepM.bigSepM_ofList (Φ := fun a c => iprop(a ↦ₘ c)) hd).1 $$ Hm
-  iapply h $$ Hm Hos Hs
+  iapply h $$ Hm Hos Hs Hl
 
 theorem boot_nodup {μ₀ : Mem} {lo hi : Addr} (h37 : 2 ^ 37 ≤ lo.toNat) (h38 : hi.toNat ≤ 2 ^ 38) :
     NoDupKeys (bootCells μ₀ lo hi) := by
@@ -403,13 +405,13 @@ theorem boot_main {x f : Nat → BitVec 64} {os : OS} {args : List (Addr × List
     ⊢ bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data -∗ bytesAt dBase rwPerm dataBytes -∗
       bytesAt zBase rwPerm (List.replicate zLen 0) -∗ □ argvAt (x 11) args -∗
       (HG.γh ↪●MAP (∅ : MemF Kind)) -∗ osIs os -∗ (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗
-      WP (AExpr.run ⟨&main#64, x, f⟩) {{ _v, iprop(True) }} := by
+      (G.γl ↪●MAP (∅ : MemF (List Nat))) -∗ WP (AExpr.run ⟨&main#64, x, f⟩) {{ _v, iprop(True) }} := by
   have hm := mtW_le
-  iintro #Ht Hd Hz #HA Hh Hos HSh
+  iintro #Ht Hd Hz #HA Hh Hos HSh HLn
   ihave ⟨#Hc, #Hr⟩ := text_ro $$ Ht
   ihave ⟨#Hf, #Hrt, #Hpe⟩ := ro_boot $$ Hr
   imod data_boot h1 h2 $$ Hd with ⟨Ho, Hor, Hss, Hfo, #Hmk, #Hnum, Hgl⟩
-  imod bss_boot (x 2) hsp $$ Hz HSh with ⟨Hcp, Hcd, Hvv, Hg, Hj, Hal, He, Hbn, Hed, Hsd, Hgb, Hs1, Hs2⟩
+  imod bss_boot (x 2) hsp $$ Hz HSh HLn with ⟨Hcp, Hcd, Hvv, Hg, Hj, Hal, He, Hbn, Hed, Hsd, Hgb, Hs1, Hs2⟩
   ihave #HV := Jit.vc_holds $$ Hc
   ihave #HP := hCP
   ihave HC : rtCtx rxPerm $$ []
@@ -467,7 +469,7 @@ theorem juicy_safe (hCP : ∀ [JuicyGS] [HeapGS], ⊢ CP) : JuicySafeOn NoDbg :=
   refine sep_adequacy _ ⟨s.mem, s.os⟩ (PartialMap.ofList (bootCells μ₀ lo hi)) ?_ ?_
   · rw [hmem]; exact boot_ok ht hd hf hsane
   refine sepSafe_ofList (boot_nodup (μ₀ := μ₀) h37 h38) fun {G} => ?_
-  iintro Hm Hos HSh
+  iintro Hm Hos HSh HLn
   unfold bootCells
   ihave ⟨Hm, Hs⟩ := BigSepL.bigSepL_append.1 $$ Hm
   ihave ⟨Ht, Hd⟩ := BigSepL.bigSepL_append.1 $$ Hm
@@ -490,6 +492,6 @@ theorem juicy_safe (hCP : ∀ [JuicyGS] [HeapGS], ⊢ CP) : JuicySafeOn NoDbg :=
     (fun a ha => by
       have := hP a.2 (by
         rw [List.drop_zero] at hm; rw [← hm, ← List.map_drop]; exact List.mem_map_of_mem ha)
-      exact this)) $$ Ht Hd Hz HA Hh Hos HSh
+      exact this)) $$ Ht Hd Hz HA Hh Hos HSh HLn
 
 end JuicySteak.Sep

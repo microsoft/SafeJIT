@@ -74,6 +74,8 @@ class JuicyGS where
   γo : GName
   /-- the hidden classes (shapes): their property names, newest first -/
   γs : GName
+  /-- the inline caches lent out of their functions' bodies -/
+  γl : GName
 
 attribute [reducible, instance] JuicyGS.invGS
 
@@ -105,7 +107,7 @@ instance juicyIrisGS : IrisGS_gen .hasLC AExpr JuicyS where
 `h0`, of the kernel state and of the (empty) map of shapes, the process runs safely. -/
 abbrev SepSafe (r : ARegs) (h0 : MemF Cell) (os : OS) : Prop :=
   ∀ [G : JuicyGS], ⊢ ([∗map] a ↦ c ∈ h0, a ↦ₘ c) -∗ osIs os -∗ (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗
-    WP (AExpr.run r) {{ _v, iprop(True) }}
+    (G.γl ↪●MAP (∅ : MemF (List Nat))) -∗ WP (AExpr.run r) {{ _v, iprop(True) }}
 
 omit G in
 /-- **Adequacy of the separation logic.** -/
@@ -120,7 +122,8 @@ theorem sep_adequacy (r : ARegs) (m : AMem) (h0 : MemF Cell) (hok : MemOK h0 m.m
   ihave ⟨Hos1, Hos2⟩ := (ghost_var_split (GF := JuicyS) γo m.os (1 : Qp).half (1 : Qp).half) $$ [Hos]
   · rw [Qp.half_add_half]; iexact Hos
   imod (ghost_map_alloc_empty (GF := JuicyS) (K := Addr) (V := List Nat) (H := MemF)) with ⟨%γs, Hs⟩
-  letI G : JuicyGS := ⟨γm, γo, γs⟩
+  imod (ghost_map_alloc_empty (GF := JuicyS) (K := Addr) (V := List Nat) (H := MemF)) with ⟨%γl, Hl⟩
+  letI G : JuicyGS := ⟨γm, γo, γs, γl⟩
   have H := @Hwp G
   simp only [ptsC, osIs] at H
   imodintro
@@ -132,6 +135,6 @@ theorem sep_adequacy (r : ARegs) (m : AMem) (h0 : MemF Cell) (hok : MemOK h0 m.m
     iframe Hauth Hos1
     ipureintro
     exact hok
-  · iapply H $$ Hpts Hos2 Hs
+  · iapply H $$ Hpts Hos2 Hs Hl
 
 end JuicySteak.Sep
