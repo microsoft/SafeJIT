@@ -1,4 +1,5 @@
 import JuicySteak.Jit.JcOps
+import JuicySteak.Jit.ObjExec
 
 /-! # `gen_ic_check`: the inline-cache shape check
 
@@ -7,17 +8,6 @@ three miss branches' indices in `miss[0..2]`. -/
 namespace JuicySteak.Jit
 open JuicySteak.Proc JuicySteak.Sep JuicySteak.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
-
-/-- The words `genIcCheck A0 A1` emits. -/
-def icW : List W := [0x3055293#32, 0x3a0313#32, 0x629063#32, 0x1051293#32, 0x102d293#32, 0x2e303#32,
-  0x400693#32, 0xd31063#32, 0x82b303#32, 0x5b683#32, 0xd31063#32]
-
-theorem exec_genIcCheck (i : JIn) (s : JS) :
-    exec (genIcCheck A0 A1) i s = ([s.buf.length + 2, s.buf.length + 7, s.buf.length + 10],
-      { s with buf := s.buf ++ icW }) := by
-  simp only [genIcCheck, exec_bind, exec_branchFwd, exec_put, SRLI, ADDI, SLLI, LWU, LD, exec_pure]
-  simp
-  rfl
 
 theorem addiw_m1' {n : Nat} (h : n < 2 ^ 31) (h1 : 1 ≤ n) :
     BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32

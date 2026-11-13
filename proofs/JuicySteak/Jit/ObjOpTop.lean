@@ -7,18 +7,6 @@ namespace JuicySteak.Jit
 open JuicySteak.Proc JuicySteak.Sep JuicySteak.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-theorem exec_genObjOp (pc : Nat) (d : Int) (i : JIn) (s : JS) :
-    (exec (genObjOp pc d) i s).2 =
-      if i.fc.byte pc = 42 then (exec (callHelper H_NEW_OBJECT >>= fun _ => storeStack A0 d AT_UNKNOWN) i s).2
-      else if i.fc.byte pc = 43 then (exec (genGetProp pc d) i s).2
-      else (exec (genSetProp pc d) i s).2 := by
-  simp only [genObjOp, exec_bind, exec_read, Sep.Op.NEW_OBJECT, Sep.Op.GET_PROP]
-  by_cases h42 : i.fc.byte pc = 42
-  · simp [h42, exec_bind]
-  · by_cases h43 : i.fc.byte pc = 43
-    · simp [h43]
-    · simp [h42, h43]
-
 variable [G : JuicyGS]
 
 set_option maxHeartbeats 16000000 in

@@ -1,5 +1,6 @@
 import JuicySteak.Jit.Call
 import JuicySteak.Jit.ArrSet
+import JuicySteak.Jit.ObjRt
 
 /-!
 # The dispatch: the code of every step of the main loop
@@ -457,6 +458,17 @@ theorem SG_NA {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
   iapply (wp_NA hes.symm P.r P.f P.ls (by omega) (by omega) hs hc) $$ Hj K Ht R HV
 
+theorem SG_NO {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
+    (hop : ε.i.fc.byte (traj ε.i m).1 = 42) : ⊢ SGoal ε Φ m x f ls st := by
+  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨-, -, -, -, hms, -, -, -, -, -, hnx, -⟩ := hw
+  rw [exec_OBJ (show 42 ≤ 42 by decide) (show 42 ≤ 44 by decide)] at en
+  opsimp [hop] at hms hnx en
+  unfold SGoal; rw [eS]
+  iintro #Hj #IH #HK #Ht R HV
+  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  iapply (wp_NO hop P.r P.f P.ls (by omega) hs hc) $$ Hj K Ht R HV
+
 theorem SG_CALL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.CALL) : ⊢ SGoal ε Φ m x f ls st := by
   obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
@@ -593,7 +605,10 @@ theorem SG_all {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) : �
     have := (P.wf.2.2.2.2.2 (traj ε.i m).1 (by rw [P.d]; omega)).1
     rw [hop] at this; exact this
   by_cases hP : 42 ≤ c
-  · sorry
+  · obtain rfl | rfl | rfl : c = 42 ∨ c = 43 ∨ c = 44 := by omega
+    · exact SG_NO P hop
+    · sorry
+    · sorry
   have hlt : c < 42 := by omega
   by_cases hB : 8 ≤ c ∧ c ≤ 26
   · by_cases h0 : fbAt ε.i (traj ε.i m).1 = 0

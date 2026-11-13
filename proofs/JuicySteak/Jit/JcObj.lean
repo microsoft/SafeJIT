@@ -8,11 +8,6 @@ namespace JuicySteak.Jit
 open JuicySteak.Proc JuicySteak.Sep JuicySteak.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-theorem exec_OBJ {pc op : Nat} {d : Int} {i : JIn} {s : JS} (h42 : 42 ≤ op) (h44 : op ≤ 44) :
-    exec (genInsn pc op d) i s = (0, (exec (genObjOp pc d) i s).2) := by
-  obtain rfl | rfl | rfl : op = 42 ∨ op = 43 ∨ op = 44 := by omega
-  all_goals simp +decide [genInsn, exec_bind, exec_read, exec_map, -exec_put]
-
 theorem obj_wf {m : FnCode} {pc d : Nat} (hwf : m.CodeWF) (hdp : m.depthAt pc = d) (h42 : 42 ≤ m.byte pc)
     (h44 : m.byte pc ≤ 44) :
     (m.byte pc ≠ 42 → pc + 2 < m.code.length) ∧ (m.byte pc = 43 → 1 ≤ d) ∧ (m.byte pc = 44 → 2 ≤ d) ∧
