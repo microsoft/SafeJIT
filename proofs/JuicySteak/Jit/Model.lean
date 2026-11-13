@@ -91,6 +91,17 @@ def INT_BOX : BitVec 64 := 0xFFF9000000000000
 def V_FALSE : BitVec 64 := 0xFFFA000000000000
 def V_TRUE : BitVec 64 := 0xFFFA000000000001
 def OBJ_ARRAY : Int := 1
+def OBJ_OBJECT : Int := 4
+
+/-- `struct Object` field offsets (`h.type` is at 0): `shape`, `slots`. -/
+def OB_SHAPE : Int := 8
+def OB_SLOTS : Int := 16
+
+/-- `struct IC` field offsets and size. -/
+def IC_SHAPE : Int := 0
+def IC_NEXT : Int := 8
+def IC_SLOT : Int := 20
+def IC_SIZE : Nat := 24
 
 /-- The addresses of `helpers` (`.rodata`) and `vm_globals` (`.bss`) in `juicy`. -/
 def helpersAddr : BitVec 64 := &helpers
@@ -105,6 +116,9 @@ def H_SET_ELEM := 4
 def H_GET_LENGTH := 5
 def H_NEW_ARRAY := 6
 def H_CALL := 7
+def H_NEW_OBJECT := 8
+def H_GET_PROP := 9
+def H_SET_PROP := 10
 
 /-- `struct Frame` field offsets: `slots`, `pc`, `sp`, `ret`. -/
 def F_SLOTS : Int := 8
@@ -180,6 +194,8 @@ structure JIn where
   against differently linked builds; `helpersAddr`, `globalsAddr` in `juicy`) -/
   helpers : BitVec 64 := helpersAddr
   globals : BitVec 64 := globalsAddr
+  /-- `fn->ics`, the function's inline caches -/
+  ics : BitVec 64
 
 /-- `struct J`, minus the fields that stay constant (`fn`) or only matter for memory
 management (`cap`, `cap_fix`). -/
@@ -669,6 +685,93 @@ def genCondJump (pc op : Nat) (d : Int) (target : Nat) : JM Unit := do
     ANDI A0 A0 0xff
     jumpToPcUnless (if jumpWhen then BEQ else BNE) A0 ZERO target
 
+/-- Patch every guard of the current instruction to here. -/
+def patchAll : List Nat → JM Unit
+  | [] => pure ()
+  | g :: gs => do patchHere g; patchAll gs
+
+/-- `&fn->ics[u16]` of the instruction at `pc`, as `LI` sees it. -/
+def icAddr (i : JIn) (pc : Nat) : Int := (i.ics + BitVec.ofNat 64 (IC_SIZE * i.fc.u16 (pc + 1))).toInt
+
+/-- The receiver check of the inline caches; returns the branches to the miss path. The
+object pointer is left in `T0`. -/
+def genIcCheck (obj ic : Nat) : JM (List Nat) := do
+  SRLI T0 obj 48
+  ADDI T1 S4 (TAG_OBJ - TAG_INT)
+  let m1 ← branchFwd BNE T0 T1
+  SLLI T0 obj 16
+  SRLI T0 T0 16
+  LWU T1 T0 AR_TYPE
+  ADDI A3 ZERO OBJ_OBJECT
+  let m2 ← branchFwd BNE T1 A3
+  LD T1 T0 OB_SHAPE
+  LD A3 ic IC_SHAPE
+  let m3 ← branchFwd BNE T1 A3
+  return [m1, m2, m3]
+
+def genGetProp (pc : Nat) (d : Int) : JM Unit := do
+  let k := d - 1
+  loadStack A0 k
+  LI A1 (icAddr (← read) pc)
+  let ms ← genIcCheck A0 A1
+  LD A3 A1 IC_NEXT
+  let m4 ← branchFwd BNE A3 ZERO
+  LWU A3 A1 IC_SLOT
+  LD T0 T0 OB_SLOTS
+  SLLI A3 A3 3
+  ADD T0 T0 A3
+  LD A0 T0 0
+  let done ← jumpFwd
+  patchAll (ms ++ [m4])
+  callHelper H_GET_PROP
+  patchHere done
+  storeStack A0 k AT_UNKNOWN
+
+/-- The hit path of `SET_PROP`: store the value into the slot, move to the next shape. -/
+def setPropHit : JM Unit := do
+  LWU A3 A1 IC_SLOT
+  LD T1 T0 OB_SLOTS
+  SLLI A3 A3 3
+  ADD T1 T1 A3
+  SD A2 T1 0
+  LD A3 A1 IC_NEXT
+  let same ← branchFwd BEQ A3 ZERO
+  SD A3 T0 OB_SHAPE
+  patchHere same
+  ADDI A0 A2 0
+
+/-- Everything of `SET_PROP` after the shape check. -/
+def setPropTail (ms : List Nat) : JM Unit := do
+  setPropHit
+  let done ← jumpFwd
+  patchAll ms
+  callHelper H_SET_PROP
+  patchHere done
+
+/-- Load the operands of `SET_PROP` and check the receiver. -/
+def setPropHead (pc : Nat) (d : Int) : JM (List Nat) := do
+  loadStack A0 (d - 2)
+  LI A1 (icAddr (← read) pc)
+  loadStack A2 (d - 1)
+  genIcCheck A0 A1
+
+def genSetProp (pc : Nat) (d : Int) : JM Unit := do
+  let ko := d - 2
+  let kv := d - 1
+  let vtype ← stypeAt kv
+  let ms ← setPropHead pc d
+  setPropTail ms
+  storeStack A0 ko vtype
+
+/-- `gen_obj_op` (out of line in `juicy`). -/
+def genObjOp (pc : Nat) (d : Int) : JM Unit := do
+  let op := (← read).fc.byte pc
+  if op = Sep.Op.NEW_OBJECT then
+    callHelper H_NEW_OBJECT
+    storeStack A0 d AT_UNKNOWN
+  else if op = Sep.Op.GET_PROP then genGetProp pc d
+  else genSetProp pc d
+
 def genGetElem (pc : Nat) (d : Int) : JM Unit := do
   let ka := d - 2
   let ki := d - 1
@@ -850,8 +953,7 @@ def genInsn (pc op : Nat) (d : Int) : JM Nat := do
   else if op = Sep.Op.GET_ELEM then genGetElem pc d
   else if op = Sep.Op.SET_ELEM then genSetElem pc d
   else if op = Sep.Op.GET_LENGTH then genGetLength pc d
-  -- `NEW_OBJECT`, `GET_PROP`, `SET_PROP`: objects are interpreted for now
-  else if 42 ≤ op ∧ op ≤ 44 then fail
+  else if 42 ≤ op ∧ op ≤ 44 then genObjOp pc d
   else if isBinop op then
     let nop := fc.byte next
     if isCompare op ∧ next < fc.len ∧ (nop = Sep.Op.JMP_IF_FALSE ∨ nop = Sep.Op.JMP_IF_TRUE) ∧
@@ -862,11 +964,6 @@ def genInsn (pc op : Nat) (d : Int) : JM Nat := do
     else genBinop pc op d none
   else genUnop pc op d
   return 0
-
-/-- Patch every guard of the current instruction to here. -/
-def patchAll : List Nat → JM Unit
-  | [] => pure ()
-  | g :: gs => do patchHere g; patchAll gs
 
 /-- The deopt stub shared by the guards of the instruction at `guardPc`. -/
 def genStub (guardPc : Nat) : JM Unit := do

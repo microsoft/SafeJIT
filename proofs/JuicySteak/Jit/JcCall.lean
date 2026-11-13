@@ -51,6 +51,13 @@ theorem call_off {n k a : Nat} (h : n + k + a + 1 < 2 ^ 30) :
     show BitVec.ofNat 32 k + BitVec.ofNat 32 n = BitVec.ofNat 32 (n + k) by
       apply BitVec.eq_of_toNat_eq; simp; omega, sext_ofNat (by omega)]
 
+theorem call_off' {n k : Nat} (h : n + k < 2 ^ 30) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 k) +
+      BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.ofNat 32 n))) = BitVec.ofNat 64 (n + k) := by
+  rw [sext_ofNat (by omega), ext32_ofNat (by omega), ext32_ofNat (by omega),
+    show BitVec.ofNat 32 k + BitVec.ofNat 32 n = BitVec.ofNat 32 (n + k) by
+      apply BitVec.eq_of_toNat_eq; simp; omega, sext_ofNat (by omega)]
+
 theorem call_k {k a : Nat} (h : k + a + 1 < 2 ^ 30) :
     BitVec.signExtend 64 (BitVec.extractLsb' 0 32
       (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (k + a + 1) + 18446744073709551615#64))) -
@@ -74,7 +81,7 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Sep.Op.CALL (exec (genInsn pc Sep.Op.CALL ((k + argc + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xb0c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xb1c#64, y, f⟩) {{ Φ }} := by
   have ha : argc < 256 := by rw [← hb]; unfold Sep.FnCode.byte; exact (fi.fc.code.getD (pc + 1) 0).isLt
   have hn' : i.fc.nlocals + k < 2 ^ 20 := by rw [hfc]; omega
   rw [exec_CALL' i s (by rw [hfc]; exact hb)]
@@ -83,16 +90,26 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   icases Hfn with ⟨%hwf, -, #Hnl, -, #Hcp, -, -, -, -, -, -, #Hcode, -⟩
   ihave ⟨#Hb1, -⟩ := bytesQ_read _ (pc + 1) fi.codeP (by omega) $$ Hcode
   unfold jcW; icases HW with ⟨HG, HXX⟩
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
+  unfold jcX; icases HXX with ⟨H12, ⟨%w0, Hsp⟩, HPM, HDE, HFB⟩
+  have hab : BitVec.setWidth 64 (fi.fc.code[pc + 1]?.getD 0#8) = BitVec.ofNat 64 argc := by
+    rw [← hb]; unfold Sep.FnCode.byte; apply BitVec.eq_of_toNat_eq; simp
+  have hab32 : BitVec.setWidth 32 (fi.fc.code[pc + 1]?.getD 0#8) = BitVec.ofNat 32 argc := by
+    rw [← hb]; unfold Sep.FnCode.byte; apply BitVec.eq_of_toNat_eq; simp
   sl_step Hc with Hb1
   all_goals try exact h.r15
   sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc with Hsp
+  all_goals try exact h.r2
+  sl_step Hc
   sl_regs y1 hy1
   have g1 : JcB x y1 S fp pc := by subst hy1; jcb; exact h.toJcB
-  have e24 : y1 24 = BitVec.ofNat 64 argc := by
-    subst hy1; simp [updX]; rw [← hb]; unfold Sep.FnCode.byte; apply BitVec.eq_of_toNat_eq; simp
+  have e23 : y1 23 = BitVec.ofNat 64 k := by
+    subst hy1; simp [updX]; rw [h.r24]; try rw [hab]
+    exact call_k (by omega)
   iapply w_put (i := i) (s := s) (j := S + 32#64) (fp := fp) (dq := .own 1) (w := 0xa8513#32)
     g1.r0 g1.r3 (by rw [g1.r2]; exact hS) hpm (by bv_omega) (by subst hy1; simp [updX, h.r2])
     (by subst hy1; simp [updX]; try rfl) (by subst hy1; simp [updX]; try rfl) rfl (by omega)
@@ -107,15 +124,13 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc
-  sl_step Hc
   sl_regs y3 hy3
   have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2
+  have h23 : y3 23 = BitVec.ofNat 64 k := by
+    subst hy3; simp [updX]; rw [hc2 23 (by decide), e23]
   have e12 : y3 12 = BitVec.ofNat 64 (fi.fc.nlocals + k) := by
-    subst hy3; simp [updX]; rw [hc2 23 (by decide), hc2 24 (by decide), e24]; subst hy1; simp [updX]; rw [h.r23]
-    exact call_off (by omega)
-  have h24 : y3 24 = BitVec.ofNat 64 argc := by
-    subst hy3; simp [updX]; rw [hc2 24 (by decide), e24]
+    subst hy3; simp [updX]; rw [hc2 23 (by decide), e23]
+    exact call_off' (by omega)
   rw [caP, li_small argc ha, hfc, show ((fi.fc.nlocals : Int) + k) = ((fi.fc.nlocals + k : Nat) : Int) by omega]
   iapply w_li (i := i) (s := (exec (put 0xa8513#32) i s).2) (j := S + 32#64) (fp := fp) (dq := .own 1)
     (rd := 11) (v := fi.fc.nlocals + k)
@@ -128,18 +143,21 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   have g4 := g3.clob hc4
   rw [g3.r2, show A1 = 11 from rfl, exec_LI (rd := 11) (by decide) _ (by omega) (by omega)]
   have hL := liCode_short 11 ((fi.fc.nlocals + k : Nat) : Int) (by omega) (by omega)
+  sl_step Hc with Hsp
+  all_goals try exact g4.r2
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_regs y5 hy5
   have g5 : JcB x y5 S fp pc := by subst hy5; jcb; exact g4
+  have h5 : y5 23 = BitVec.ofNat 64 k := by subst hy5; simp [updX]; rw [hc4 23 (by decide), h23]
   iapply w_put (i := i) (s := { (exec (put 0xa8513#32) i s).2 with
       buf := (exec (put 0xa8513#32) i s).2.buf ++ liCode 11 ((fi.fc.nlocals + k : Nat) : Int) })
     (j := S + 32#64) (fp := fp) (dq := .own 1)
     (w := BitVec.setWidth 32 ((BitVec.ofNat 64 argc <<< 20) ||| 1555#64))
     g5.r0 g5.r3 (by rw [g5.r2]; exact hS) hpm (by bv_omega) (by subst hy5; simp [updX, g4.r2])
-    (by subst hy5; simp [updX]; rw [hc4 24 (by decide), h24]; congr 2; apply BitVec.eq_of_toNat_eq; simp <;> omega)
+    (by subst hy5; simp [updX]; rw [hab32])
     (by subst hy5; simp [updX]; try rfl) rfl (by simp [exec_put] at hL ⊢; omega)
     $$ Hc HR HΦ [HG]
   · rw [g5.r2]; iexact HG
@@ -184,11 +202,9 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   have g10 := g9.clob hc10
   rw [g9.r2]
   simp only [exec_put]
-  have e23 : y10 23 = BitVec.ofNat 64 k := by
+  have e24 : y10 23 = BitVec.ofNat 64 k := by
     rw [hc10 23 (by decide)]; subst hy9; simp [updX]; rw [hc8 23 (by decide)]; subst hy7; simp [updX]
-    rw [hc6 23 (by decide)]; subst hy5; simp [updX]; rw [hc4 23 (by decide)]; subst hy3; simp [updX]
-    rw [hc2 23 (by decide), hc2 24 (by decide), e24]; subst hy1; simp [updX]; rw [h.r23]
-    exact call_k (by omega)
+    rw [hc6 23 (by decide)]; exact h5
   unfold gbW jCore
   icases HG with ⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HG, HT⟩, HX, Hfn⟩
   sl_step Hc with Hfn
@@ -206,7 +222,7 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   have g11 : JcB x y11 S fp pc := by subst hy11; jcb; exact g10
   have y13 : y11 13 = BitVec.ofInt 64 (((fi.fc.nlocals : Int) + (k : Int)) * 8) := by
     have e := off_bv hn'; rw [hfc] at e; simp at e
-    subst hy11; simp only [updX]; simp; rw [e23]; exact e
+    subst hy11; simp only [updX]; simp; rw [e24]; exact e
   iapply w_sdx (i := i) (s := { s with buf := B0 ++ [59454083#32] ++ [164071#32] })
     (j := S + 32#64) (fp := fp) (dq := .own 1) (rd := 10) (base := 9)
     g11.r0 g11.r3 (by rw [g11.r2]; exact hS) hpm (by bv_omega) (by subst hy11; simp [updX, g10.r2])
@@ -216,8 +232,8 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · rw [g11.r2]; unfold gbW jCore; iframe Hs Hos HS He HA HJ HF HG HT HX Hfn
   iintro %y12 %hc12 HG
   have g12 := g11.clob hc12
-  have z23 : y12 23 = BitVec.ofNat 64 k := by
-    rw [hc12 23 (by decide)]; subst hy11; simp [updX]; exact e23
+  have z24 : y12 23 = BitVec.ofNat 64 k := by
+    rw [hc12 23 (by decide)]; subst hy11; simp [updX]; exact e24
   rw [exec_SDX (show 10 < 32 by decide) (show 9 < 32 by decide) _ (by omega) (by omega)]
   rw [g11.r2]
   unfold gbW jCore
@@ -229,13 +245,13 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hk
-  all_goals try (rw [z23]; done)
+  all_goals try (rw [z24]; done)
   sl_step Hc with Hpq
   all_goals try (rw [g12.r2]; bv_omega)
   sl_step Hc
   sl_step Hc
   have hsh : y12 23 <<< 2#6 = BitVec.ofNat 64 (4 * k) := by
-    rw [z23]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft]; omega
+    rw [z24]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft]; omega
   sl_step Hc with Hw4
   all_goals try (rw [hsh])
   sl_regs z hz
@@ -260,9 +276,9 @@ theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (s := { s with
       buf := B0 ++ [59454083#32] ++ [164071#32] ++ sdxCode A0 S1 (((fi.fc.nlocals : Int) + k) * 8)
       stype := s.stype.set k AT_UNKNOWN, ssrc := s.ssrc.set k (-1) })
-    (by simp) gz.r0 gz.r2 hS $$ Hc [Hs Hos HS He HA HJ HF HG HT HX Hfn HXX]
+    (by simp) gz.r0 gz.r2 hS $$ Hc [Hs Hos HS He HA HJ HF HG HT HX Hfn H12 HPM HDE HFB Hsp]
   · unfold jcW gbW jCore; isplitl [Hs Hos HS He HA HF HG HT HX Hfn HJ]
     · iframe Hs Hos HS He HA HF HG HT HX Hfn; rw [show A0 = 10 from rfl, show S1 = 9 from rfl]; iexact HJ
-    · iapply jcX_of (s := s) (by rfl) (by rfl) (by rfl); iexact HXX
+    · unfold jcX; iframe H12 HPM HDE HFB; iexists _; iexact Hsp
   iintro %y' %hy' HW
   iapply K $$ %y' %(JcP.mk15 gz (by rw [z18]; simp) hy') HW

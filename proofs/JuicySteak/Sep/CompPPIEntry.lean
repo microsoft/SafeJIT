@@ -101,7 +101,7 @@ theorem ppi_body (hI : e.Inv opn) :
     by rw [← hy]; sl_simp; bv_omega, by rw [← hy]; sl_simp⟩
   have hK : KeepS x y := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← hy] <;> sl_simp
-  iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 700 _ bang_img (by unfold postTextLen; omega) (by decide) R
+  iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 696 _ bang_img (by unfold postTextLen; omega) (by decide) R
     (by rw [← hy]; sl_simp) (by rw [← hy]; sl_simp; try rfl) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g0 %⟨hw0, hg0⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x2c#64 by rw [← hy]; sl_simp]
@@ -125,7 +125,7 @@ theorem ppi_body (hI : e.Inv opn) :
   have hK1' : KeepS x y1 := by
     obtain ⟨k18, k19, k20, k23, k24, k25, k26, k27⟩ := hK0
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← hy1] <;> sl_simp <;> assumption
-  iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 708 _ tilde_img (by unfold postTextLen; omega) (by decide) R1'
+  iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 704 _ tilde_img (by unfold postTextLen; omega) (by decide) R1'
     (by rw [← hy1]; sl_simp; rw [R0.2.2]) (by rw [← hy1]; sl_simp; try rfl) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w1 %g1 %⟨hw1, hg1⟩ Hlo HW HV HT
   rw [show y1 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x40#64 by rw [← hy1]; sl_simp]
@@ -149,7 +149,7 @@ theorem ppi_body (hI : e.Inv opn) :
   have hK2' : KeepS x y2 := by
     obtain ⟨k18, k19, k20, k23, k24, k25, k26, k27⟩ := hK1
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← hy2] <;> sl_simp <;> assumption
-  iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 716 _ plus_img (by unfold postTextLen; omega) (by decide) R2'
+  iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 712 _ plus_img (by unfold postTextLen; omega) (by decide) R2'
     (by rw [← hy2]; sl_simp; rw [R1.2.2]) (by rw [← hy2]; sl_simp; try rfl) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w2 %g2 %⟨hw2, hg2⟩ Hlo HW HV HT
   rw [show y2 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x54#64 by rw [← hy2]; sl_simp]
@@ -173,7 +173,7 @@ theorem ppi_body (hI : e.Inv opn) :
   have hK3' : KeepS x y3 := by
     obtain ⟨k18, k19, k20, k23, k24, k25, k26, k27⟩ := hK2
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← hy3] <;> sl_simp <;> assumption
-  iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 724 _ minus_img (by unfold postTextLen; omega) (by decide) R3'
+  iapply pi_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 720 _ minus_img (by unfold postTextLen; omega) (by decide) R3'
     (by rw [← hy3]; sl_simp; rw [R2.2.2]) (by rw [← hy3]; sl_simp; try rfl) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w3 %g3 %⟨hw3, hg3⟩ Hlo HW HV HT
   rw [show y3 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x68#64 by rw [← hy3]; sl_simp]

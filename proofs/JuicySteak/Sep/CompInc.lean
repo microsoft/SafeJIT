@@ -912,7 +912,7 @@ theorem increment_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     sl_step Hc
     sl_regs y hy
     ihave ⟨H16, Hs⟩ := (slots_split (a := x 2 - 1632) (b := x 2 - 1504) 16 180 (by bv_omega)).1 $$ Hs
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 420 (cMsg "invalid increment operand")
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 416 (cMsg "invalid increment operand")
       (by rw [← hy]; sl_simp; try exact hx0) (by rw [← hy]; sl_simp; exact hgp)
       (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp)
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ

@@ -177,7 +177,7 @@ def fnRo (p : Addr) (fi : FnInfo) : IP := iprop(
   bytesQ fi.codeP .discard rwPerm fi.fc.code ∗
   bytesQ fi.constsP .discard rwPerm (wordsBytes fi.consts) ∗
   bytesQ fi.depthP .discard rwPerm (halfsBytes fi.fc.depth) ∗
-  bytesQ fi.tgtP .discard rwPerm fi.tgts)
+  bytesQ fi.tgtP .discard rwPerm fi.tgts ∗ ptsN (p + 120#64) .discard rwPerm 8 fi.icsP)
 
 /-- The inline-cache fields of a function: `ics` and `nics`, and the (interned) property names
 of its inline caches, which the property accesses of its code index. -/
@@ -294,7 +294,7 @@ def objBodyO (p : Addr) : IP := iprop(∃ (sh : Addr) (ns : List Nat) (vs : List
 compiled without failing. -/
 def jitIn (fi : FnInfo) (i : Jit.JIn) : Prop :=
   i.fc = fi.fc ∧ i.consts = fi.consts ∧ i.tgts = fi.tgts ∧ i.helpers = Jit.helpersAddr ∧
-    i.globals = Jit.globalsAddr ∧ (Jit.compile i).failed = false ∧ 4 * (Jit.compile i).buf.length < 2 ^ 31
+    i.globals = Jit.globalsAddr ∧ i.ics = fi.icsP ∧ (Jit.compile i).failed = false ∧ 4 * (Jit.compile i).buf.length < 2 ^ 31
 
 /-- The `pc_map` entry of the JIT code of `i` at `pc`: the byte offset of its code, or `-1`. -/
 def jcMap (i : Jit.JIn) (pc : Nat) : BitVec 32 :=
@@ -1267,7 +1267,7 @@ theorem str_new_specL {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → 
   · sl_step Hc
     sl_step Hc
     sl_step Hc
-    ihave HM := roImg_str (pm := pm) 3012 strLenMsg (by decide +kernel) (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 3008 strLenMsg (by decide +kernel) (by decide) $$ HI
     iapply js_error_lit (fs := strLenMsg) (by sl_simp; try exact hx0) (by sl_simp; try exact hgp)
       (by sl_simp; bv_omega) (by sl_simp; bv_omega) hpm hpm (by decide) (by decide) (by decide)
       $$ Hc HF HR [Hs] Hos HS [HM] Hbn Hd HΦ
@@ -1439,7 +1439,7 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
   · sl_step Hc
     sl_step Hc
     sl_step Hc
-    ihave HM := roImg_str (pm := pm) 3012 strLenMsg (by decide +kernel) (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 3008 strLenMsg (by decide +kernel) (by decide) $$ HI
     iapply js_error_lit (fs := strLenMsg) (by sl_simp; try exact hx0) (by sl_simp; try exact hgp)
       (by sl_simp; bv_omega) (by sl_simp; bv_omega) hpm hpm (by decide) (by decide) (by decide)
       $$ Hc HF HR [Hs] Hos HS [HM] Hbn Hd HΦ

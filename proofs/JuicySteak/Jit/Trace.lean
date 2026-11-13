@@ -367,14 +367,14 @@ theorem loopEnd_pcMap (i : JIn) {t : Nat} (ht : t < i.fc.len) :
   have := traj_pc_ge i i.fc.len
   exact (traj_pcMapOK i i.fc.len).2 t (by omega)
 
-/-- The compiler gives up on the property instructions. -/
-theorem exec_genInsn_prop {pc op : Nat} {d : Int} {i : JIn} {s : JS} (h1 : 42 ≤ op) (h2 : op ≤ 44) :
-    exec (genInsn pc op d) i s = (0, {s with failed := true}) := by
+/-- The object instructions are compiled by `genObjOp`. -/
+theorem exec_genInsn_obj {pc op : Nat} {d : Int} {i : JIn} {s : JS} (h1 : 42 ≤ op) (h2 : op ≤ 44) :
+    exec (genInsn pc op d) i s = (0, (exec (genObjOp pc d) i s).2) := by
   rcases (by omega : op = 42 ∨ op = 43 ∨ op = 44) with rfl | rfl | rfl <;>
-    simp (config := {decide := true}) [genInsn, exec_bind, fail, isBinop,
+    simp (config := {decide := true}) [genInsn, exec_bind,
       Sep.Op.CONST, Sep.Op.POP, Sep.Op.DUP, Sep.Op.DUP2, Sep.Op.GET_LOCAL, Sep.Op.SET_LOCAL,
       Sep.Op.GET_GLOBAL, Sep.Op.SET_GLOBAL, Sep.Op.ADD, Sep.Op.SNE, Sep.Op.NEG, Sep.Op.DEC, Sep.Op.JMP,
       Sep.Op.JMP_IF_FALSE, Sep.Op.JMP_IF_TRUE, Sep.Op.CALL, Sep.Op.RETURN, Sep.Op.NEW_ARRAY,
-      Sep.Op.GET_ELEM, Sep.Op.SET_ELEM, Sep.Op.GET_LENGTH] <;> rfl
+      Sep.Op.GET_ELEM, Sep.Op.SET_ELEM, Sep.Op.GET_LENGTH] <;> exact Eq.trans rfl rfl
 
 end JuicySteak.Jit

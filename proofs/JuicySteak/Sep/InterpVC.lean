@@ -724,7 +724,7 @@ theorem vc_fill {f : Nat → BitVec 64} {Φ : Byte → IP} :
 def ovfMsg : List Byte := sb "RangeError: Maximum call stack size exceeded"
 
 omit G HG in
-theorem ovf_img : (postText.drop 2004).take (ovfMsg.length + 1) = ovfMsg ++ [0] := by
+theorem ovf_img : (postText.drop 2000).take (ovfMsg.length + 1) = ovfMsg ++ [0] := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
@@ -739,7 +739,7 @@ theorem vc_ovf {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
   ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
-  ihave HM := roImg_str (pm := pm) 2004 _ ovf_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 2000 _ ovf_img (by decide) $$ HI
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -765,7 +765,7 @@ def nfnPre : List Byte := sb "TypeError: "
 def nfnPost : List Byte := sb " is not a function"
 
 omit G HG in
-theorem nfn_img : (postText.drop 1972).take ((nfnPre ++ 37 :: 115 :: nfnPost).length + 1) =
+theorem nfn_img : (postText.drop 1968).take ((nfnPre ++ 37 :: 115 :: nfnPost).length + 1) =
     (nfnPre ++ 37 :: 115 :: nfnPost) ++ [0] := by
   decide +kernel
 
@@ -795,7 +795,7 @@ theorem vc_tyerr {y g : Nat → BitVec 64} (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr)
   sl_unsave Hu
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
-  ihave #HM := roImg_str (pm := pm) 1972 _ nfn_img (by decide) $$ HI
+  ihave #HM := roImg_str (pm := pm) 1968 _ nfn_img (by decide) $$ HI
   sl_step Hc
   sl_step Hc
   sl_step Hc

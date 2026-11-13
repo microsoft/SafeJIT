@@ -30,7 +30,7 @@ theorem jc_ret {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.RETURN (exec (genInsn pc Op.RETURN ((n + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xab0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xac0#64, y, f⟩) {{ Φ }} := by
   have hn' : i.fc.nlocals + n < 2 ^ 20 := by rw [hfc]; exact hn
   rw [exec_RETURN' i s hn']
   iintro #Hc #HR #HΦ #Hfn HW K
@@ -43,7 +43,7 @@ theorem jc_ret {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   sl_regs y1 hy1
   have g1 : JcB x y1 S fp pc := by subst hy1; jcb; exact h.toJcB
   have e12 : y1 12 = BitVec.ofNat 64 n := by
-    subst hy1; simp [updX]; rw [h.r23]
+    subst hy1; simp [updX]; rw [h.r24]
     exact addiw_m1 (by omega)
   iapply w_ldstack (i := i) (s := s) (j := S + 32#64) (fp := fp) (dq := .own 1) (rd := 10) (k := n)
     g1.r0 g1.r3 (by rw [g1.r2]; exact hS) hpm (by bv_omega) (by omega) (by subst hy1; simp [updX, h.r2])

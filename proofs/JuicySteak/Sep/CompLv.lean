@@ -564,7 +564,7 @@ theorem store_lv_spec0 {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
       all_goals try bv_omega
       sl_regs y hy
       ihave ⟨H10, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1488) 10 180 (by bv_omega)).1 $$ Hs
-      iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 356 (cMsg "invalid assignment target")
+      iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 352 (cMsg "invalid assignment target")
         (by rw [← hy]; sl_simp; try exact hx0) (by rw [← hy]; sl_simp; exact hgp)
         (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp)
         (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
@@ -623,7 +623,7 @@ theorem store_lv_spec0 {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     all_goals try bv_omega
     sl_regs y hy
     ihave ⟨H10, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1488) 10 180 (by bv_omega)).1 $$ Hs
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 356 (cMsg "invalid assignment target")
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 352 (cMsg "invalid assignment target")
       (by rw [← hy]; sl_simp; try exact hx0) (by rw [← hy]; sl_simp; exact hgp)
       (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp)
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
@@ -813,7 +813,7 @@ theorem load_lv_prop {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {f
   iapply lvCs_mono (by simp [Em.emitOpEffect]) (by simp [Em.emitOpEffect]) $$ Hcs
 
 omit G HG in
-theorem lv_msg316 : (postText.drop 316).take ((cMsg "assigning to .length is not supported").length + 1) =
+theorem lv_msg316 : (postText.drop 312).take ((cMsg "assigning to .length is not supported").length + 1) =
     cMsg "assigning to .length is not supported" ++ [0] := by
   decide +kernel
 
@@ -871,7 +871,7 @@ theorem store_lv_prop {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {
     all_goals try bv_omega
     sl_regs y hy
     ihave ⟨H10, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1488) 10 180 (by bv_omega)).1 $$ Hs
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 316 (cMsg "assigning to .length is not supported")
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 312 (cMsg "assigning to .length is not supported")
       (by rw [← hy]; sl_simp; try exact hx0) (by rw [← hy]; sl_simp; exact hgp)
       (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp)
       lv_msg316 (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ

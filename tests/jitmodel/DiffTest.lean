@@ -23,7 +23,7 @@ def check (n : Nat) (blk : List String) (helpers globals : BitVec 64) : IO Bool 
   let i : JIn :=
     { fc, consts := (field blk "consts").map (BitVec.ofInt 64),
       tgts := (field blk "tgts").map (BitVec.ofInt 8), fb := (field blk "fb").map (BitVec.ofInt 8),
-      helpers, globals }
+      helpers, globals, ics := BitVec.ofInt 64 ((field blk "ics").headD 0) }
   let r := compile i
   let buf := (field blk "buf").map Int.toNat
   let ok := r.buf.map (·.toNat) == buf ∧ r.pcMap == field blk "pcmap" ∧

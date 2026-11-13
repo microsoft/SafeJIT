@@ -51,14 +51,14 @@ theorem jCtx_sp : jCtx ε Φ ⊢ ⌜(ε.x0 SP).toNat % 16 = 0 ∧ 8 * (jeW + vcW
     ε.nj ≤ 1000 ∧ ε.x0 3 = gpAddr⌝ := by
   unfold jCtx; iintro ⟨%h, -⟩; ipureintro
   exact ⟨h.2.2.2.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2.2.2.2.1,
-    h.2.2.2.2.2.2.2.2.2.2.2.2.2.2⟩
+    h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
 
 theorem jCtx_Φ1 : jCtx ε Φ ⊢ □ Φ 1 := by
   unfold jCtx; iintro ⟨-, -, -, -, #H, -⟩; iexact H
 
 /-- A call of the runtime helper `h`, whose specification uses `W` words of native stack and
 the world and returns a valid value; `Q` are its preconditions on the arguments. -/
-theorem wp_rtCall {h W : Nat} {Q : IP} {P : BitVec 64 → Prop} [Persistent Q] (hh : h < 8)
+theorem wp_rtCall {h W : Nat} {Q : IP} {P : BitVec 64 → Prop} [Persistent Q] (hh : h < 11)
     (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1))
     (hspec : ∀ y g, y 0 = 0 → y 3 = gpAddr → (y 2).toNat % 16 = 0 → 8 * W ≤ (y 2).toNat →
       y 10 = x 10 → y 11 = x 11 → y 12 = x 12 → ε.nj ≤ 1000 →
@@ -119,7 +119,7 @@ theorem wp_binopH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callH
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_BINOP) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha #Hb R K
-  iapply (wp_rtCall (Q := iprop(□ valOk (x A1) ∗ □ valOk (x A2))) (P := boP (x A0)) (show H_BINOP < 8 by decide) boW_le
+  iapply (wp_rtCall (Q := iprop(□ valOk (x A1) ∗ □ valOk (x A2))) (P := boP (x A0)) (show H_BINOP < 11 by decide) boW_le
     (fun y g h0 h3 h16 hsl h10 h11 h12 hnj => by
       iintro #HC #HΦ ⟨#Ha, #Hb⟩ Hl HW HJ K
       rw [show helperFn H_BINOP = &rt_binop#64 by decide, show x A0 = y 10 from h10.symm]
@@ -138,7 +138,7 @@ theorem wp_unopH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHe
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_UNOP) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha R K
-  iapply (wp_rtCall (Q := iprop(□ valOk (x A1))) (P := uoP (x A0)) (show H_UNOP < 8 by decide) uoW_le
+  iapply (wp_rtCall (Q := iprop(□ valOk (x A1))) (P := uoP (x A0)) (show H_UNOP < 11 by decide) uoW_le
     (fun y g h0 h3 h16 hsl h10 h11 _ hnj => by
       iintro #HC #HΦ #Ha Hl HW HJ K
       rw [show helperFn H_UNOP = &rt_unop#64 by decide, show x A0 = y 10 from h10.symm]

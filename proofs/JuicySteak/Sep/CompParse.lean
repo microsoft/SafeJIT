@@ -89,7 +89,7 @@ def unA : List Byte := cMsg "unexpected '"
 def unF : List Byte := unA ++ 37 :: 46 :: 42 :: 115 :: [39]
 
 omit G HG in
-theorem unF_img : (postText.drop 580).take (unF.length + 1) = unF ++ [0] := by
+theorem unF_img : (postText.drop 576).take (unF.length + 1) = unF ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -328,7 +328,7 @@ theorem pp_se_lit {v g : Nat → BitVec 64} (j : Nat) (sm : List Byte) (h2 : v 2
 set_option maxHeartbeats 4000000 in
 /-- `syntax_error("unexpected '%.*s'", len, start)` from the body. -/
 theorem pp_se_un {v g : Nat → BitVec 64} {off : Nat} (h2 : v 2 = x 2 - 160)
-    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 580)
+    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 576)
     (h12 : v 12 = src + BitVec.ofNat 64 off) (hoff : off ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ cpVarsF fa -∗ ppLo x n -∗
       rtWorld -∗ WP (AExpr.run ⟨&syntax_error#64, v, g⟩) {{ Φ }} := by
@@ -337,7 +337,7 @@ theorem pp_se_un {v g : Nat → BitVec 64} {off : Nat} (h2 : v 2 = x 2 - 160)
   ihave #HR := cCtx_rt $$ HC
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HI := rtCtx_ro $$ HR
-  ihave #HM := roImg_str (pm := pm) 580 _ unF_img (by unfold postTextLen; omega) $$ HI
+  ihave #HM := roImg_str (pm := pm) 576 _ unF_img (by unfold postTextLen; omega) $$ HI
   ihave #Hd := cstr_dropQ off hoff $$ Hb
   ihave ⟨%h0d, #Hdb⟩ := (show cstrQ (src + BitVec.ofNat 64 off) .discard rwPerm (bs.drop off) ⊢
     iprop(⌜0 ∉ bs.drop off⌝ ∗ bytesQ (src + BitVec.ofNat 64 off) .discard rwPerm
@@ -358,7 +358,7 @@ set_option maxHeartbeats 4000000 in
 /-- `syntax_error("expected '%s' but got '%.*s'", sm, len, start)` from the body, with the
 literal `sm` at offset `j`. -/
 theorem pp_se_ex {v g : Nat → BitVec 64} {off : Nat} (j : Nat) (sm : List Byte) (h2 : v 2 = x 2 - 160)
-    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 388)
+    (hv0 : v 0 = 0) (hv3 : v 3 = gpAddr) (h10 : v 10 = &_etext#64 + BitVec.ofNat 64 384)
     (h11 : v 11 = &_etext#64 + BitVec.ofNat 64 j)
     (h : (postText.drop j).take (sm.length + 1) = sm ++ [0]) (hj : j ≤ postTextLen) (h0 : 0 ∉ sm)
     (hsm : sm.length < 2 ^ 32)
@@ -370,7 +370,7 @@ theorem pp_se_ex {v g : Nat → BitVec 64} {off : Nat} (j : Nat) (sm : List Byte
   ihave #HR := cCtx_rt $$ HC
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HI := rtCtx_ro $$ HR
-  ihave #HM := roImg_str (pm := pm) 388 _ exF_img (by unfold postTextLen; omega) $$ HI
+  ihave #HM := roImg_str (pm := pm) 384 _ exF_img (by unfold postTextLen; omega) $$ HI
   ihave #HA := roImg_str (pm := pm) j _ h hj $$ HI
   ihave #Hd := cstr_dropQ off hoff $$ Hb
   ihave ⟨%h0d, #Hdb⟩ := (show cstrQ (src + BitVec.ofNat 64 off) .discard rwPerm (bs.drop off) ⊢

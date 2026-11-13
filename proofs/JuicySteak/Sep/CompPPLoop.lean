@@ -169,48 +169,48 @@ abbrev ppLH (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : L
     pSt (x 10) src bs s e' ls -∗ WP (AExpr.run ⟨&primary_postfix+0xa8#64, v, g⟩) {{ Φ }})
 
 omit G HG in
-theorem nest_img : (postText.drop 500).take ((cMsg "nesting too deep").length + 1) =
+theorem nest_img : (postText.drop 496).take ((cMsg "nesting too deep").length + 1) =
     cMsg "nesting too deep" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem rbrk_img : (postText.drop 548).take ((cMsg "]").length + 1) = cMsg "]" ++ [0] := by
+theorem rbrk_img : (postText.drop 544).take ((cMsg "]").length + 1) = cMsg "]" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem rpar_img : (postText.drop 524).take ((cMsg ")").length + 1) = cMsg ")" ++ [0] := by
+theorem rpar_img : (postText.drop 520).take ((cMsg ")").length + 1) = cMsg ")" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem true_img : (postText.drop 452).take ((cMsg "true").length + 1) = cMsg "true" ++ [0] := by
+theorem true_img : (postText.drop 448).take ((cMsg "true").length + 1) = cMsg "true" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem false_img : (postText.drop 460).take ((cMsg "false").length + 1) = cMsg "false" ++ [0] := by
+theorem false_img : (postText.drop 456).take ((cMsg "false").length + 1) = cMsg "false" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem null_img : (postText.drop 468).take ((cMsg "null").length + 1) = cMsg "null" ++ [0] := by
+theorem null_img : (postText.drop 464).take ((cMsg "null").length + 1) = cMsg "null" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem undef_img : (postText.drop 476).take ((cMsg "undefined").length + 1) = cMsg "undefined" ++ [0] := by
+theorem undef_img : (postText.drop 472).take ((cMsg "undefined").length + 1) = cMsg "undefined" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem lpar_img : (postText.drop 492).take ((cMsg "(").length + 1) = cMsg "(" ++ [0] := by
+theorem lpar_img : (postText.drop 488).take ((cMsg "(").length + 1) = cMsg "(" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem lbrace_img : (postText.drop 556).take ((cMsg "{").length + 1) = cMsg "{" ++ [0] := by
+theorem lbrace_img : (postText.drop 552).take ((cMsg "{").length + 1) = cMsg "{" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem lbrk_img : (postText.drop 532).take ((cMsg "[").length + 1) = cMsg "[" ++ [0] := by
+theorem lbrk_img : (postText.drop 528).take ((cMsg "[").length + 1) = cMsg "[" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem comma_img : (postText.drop 540).take ((cMsg ",").length + 1) = cMsg "," ++ [0] := by
+theorem comma_img : (postText.drop 536).take ((cMsg ",").length + 1) = cMsg "," ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -274,7 +274,7 @@ theorem ppLo_ppi {x : Nat → BitVec 64} {n : Nat} (hn : n ≤ 1000) :
   exact (slots_split 10 (ppW (n + 1)) (by rw [show 8 * 10 = 80 by rfl]; bv_omega)).trans sep_comm
 
 omit G HG in
-theorem targs_img : (postText.drop 660).take ((cMsg "too many arguments").length + 1) =
+theorem targs_img : (postText.drop 656).take ((cMsg "too many arguments").length + 1) =
     cMsg "too many arguments" ++ [0] := by
   decide +kernel
 
@@ -363,7 +363,7 @@ theorem lvPN_prop {i : Nat} : propName i ⊢ lvPN 4#32 i := by
 
 /-- The array-literal loop invariant (`s1 = m` elements so far). -/
 def AL (x f v g : Nat → BitVec 64) (e e' : Em) (opn : List (Nat × Nat)) (m : Nat) : Prop :=
-  PPR x v ∧ FB f g ∧ v 18 = BitVec.ofNat 64 m ∧ v 9 = 1#64 ∧ v 19 = (0x4000f000#64 : Addr) ∧
+  PPR x v ∧ FB f g ∧ v 18 = BitVec.ofNat 64 m ∧ v 9 = 1#64 ∧ v 19 = (0x40010000#64 : Addr) ∧
     v 20 = 1000#64 ∧ v 21 = 93#64 ∧ ExprOk e e' opn m
 
 /-- The array-literal loop head `40001ef4` (the Löb hypothesis). -/
@@ -500,7 +500,7 @@ theorem pp_err1c14 {u g : Nat → BitVec 64} {t1 : Tok} (h2 : u 2 = x 2 - 160) (
   sl_step Hc
   sl_step Hc
   sl_regs w hw
-  iapply pp_se_ex hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (off := t1.off) 548 (cMsg "]")
+  iapply pp_se_ex hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (off := t1.off) 544 (cMsg "]")
     (by rw [← hw]; sl_simp; try exact h2) (by rw [← hw]; sl_simp; try exact hu0)
     (by rw [← hw]; sl_simp; try exact hu3) (by rw [← hw]; sl_simp; try rfl)
     (by rw [← hw]; sl_simp; try rfl) rbrk_img (by unfold postTextLen; omega) (by decide) (by decide)
@@ -518,7 +518,7 @@ theorem pp_err1e5c {u g : Nat → BitVec 64} (h2 : u 2 = x 2 - 160) (hu0 : u 0 =
   sl_step Hc
   sl_step Hc
   sl_regs w hw
-  iapply pp_se_lit hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (g := g) 500 _
+  iapply pp_se_lit hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (g := g) 496 _
     (by rw [← hw]; sl_simp; try exact h2) (by rw [← hw]; sl_simp; try exact hu0)
     (by rw [← hw]; sl_simp; try exact hu3) (by rw [← hw]; sl_simp; try rfl) nest_img (by unfold postTextLen; omega)
     (by decide) (by decide) (by decide) $$ HC HΦ HV Hlo HW
@@ -714,7 +714,7 @@ theorem pp_err19e8 {u g : Nat → BitVec 64} {t1 : Tok} (h2 : u 2 = x 2 - 160) (
   sl_step Hc
   sl_step Hc
   sl_regs w hw
-  iapply pp_se_ex hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (off := t1.off) 524 (cMsg ")")
+  iapply pp_se_ex hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (off := t1.off) 520 (cMsg ")")
     (by rw [← hw]; sl_simp; try exact h2) (by rw [← hw]; sl_simp; try exact hu0)
     (by rw [← hw]; sl_simp; try exact hu3) (by rw [← hw]; sl_simp; try rfl)
     (by rw [← hw]; sl_simp; try rfl) rpar_img (by unfold postTextLen; omega) (by decide) (by decide)
@@ -748,7 +748,7 @@ theorem pp_close {v g : Nat → BitVec 64} {e' : Em} {m i o : Nat} {ln : BitVec 
     sl_step Hc
     sl_regs w2 hw2
     have w2A : Clobbers v w2 (1 :: callerSaved) := by rw [← hw2]; eclobu hw
-    iapply pp_se_lit hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w2) (g := g1) 660 _
+    iapply pp_se_lit hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w2) (g := g1) 656 _
       (by rw [w2A 2 (by decide)]; exact R.2.1) (by rw [w2A 0 (by decide)]; exact hv0)
       (by rw [w2A 3 (by decide)]; exact hv3) (by rw [← hw2]; sl_simp; try rfl) targs_img (by unfold postTextLen; omega)
       (by decide) (by decide) (by decide) $$ HC HΦ HV Hlo HW
@@ -1717,7 +1717,7 @@ theorem pp_paren {v g : Nat → BitVec 64} (R : PPR x v) (hF : FB f g) (hinv : e
   sl_step Hc
   sl_regs z hz
   have zA : Clobbers v z (1 :: callerSaved) := by rw [← hz]; eclobu xA
-  iapply pp_exp hx0 hgp hsp hsl hal hals hbs hsrc hn 524 _ rpar_img (by unfold postTextLen; omega) (by decide)
+  iapply pp_exp hx0 hgp hsp hsl hal hals hbs hsrc hn 520 _ rpar_img (by unfold postTextLen; omega) (by decide)
     (ppr_cl R zA (by decide)) (by rw [← hz]; sl_simp; try exact x8') (by rw [← hz]; sl_simp; try rfl)
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g2 %⟨hw, hg2⟩ Hlo HW HV HT
@@ -1753,7 +1753,7 @@ theorem pp_arr_end {v g : Nat → BitVec 64} {e' : Em} {m : Nat} (R : PPR x v) (
   sl_regs z hz
   have zA : Clobbers v z [1, 10, 11] := by
     rw [← hz]; eclobu (fun _ _ => rfl : Clobbers v v [1, 10, 11])
-  iapply pp_exp hx0 hgp hsp hsl hal hals hbs hsrc hn 548 _ rbrk_img (by unfold postTextLen; omega) (by decide)
+  iapply pp_exp hx0 hgp hsp hsl hal hals hbs hsrc hn 544 _ rbrk_img (by unfold postTextLen; omega) (by decide)
     (ppr_cl R zA (by decide)) (by rw [← hz]; sl_simp; try exact R.2.2) (by rw [← hz]; sl_simp; try rfl)
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g1 %⟨hw, hg1⟩ Hlo HW HV HT
@@ -1929,7 +1929,7 @@ theorem pp_arr_el {v g : Nat → BitVec 64} {e' : Em} {m : Nat} (hA : AL x f v g
   have zA : Clobbers v z (1 :: 18 :: callerSaved) := by rw [← hz]; eclobu (xA.mono (by decide))
   have z18 : z 18 = BitVec.ofNat 64 (m + 1) := by
     rw [← hz]; sl_simp; rw [xA 18 (by decide), h18]; exact addw1 (by omega)
-  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 540 _ comma_img (by unfold postTextLen; omega) (by decide)
+  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 536 _ comma_img (by unfold postTextLen; omega) (by decide)
     (ppr_cl R zA (by decide)) (by rw [← hz]; sl_simp; try exact x8')
     (by rw [← hz]; sl_simp; rw [xA 19 (by decide), h19]; rfl)
     $$ HC HΦ Hb Hlo HW HV HT

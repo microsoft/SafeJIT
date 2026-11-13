@@ -44,7 +44,7 @@ theorem jc_new {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Sep.Op.NEW_ARRAY (exec (genInsn pc Sep.Op.NEW_ARRAY ((k + u : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0x9f4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xa04#64, y, f⟩) {{ Φ }} := by
   rw [exec_NEW_ARRAY' i s (by rw [hfc]; exact hb)]
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo
@@ -75,12 +75,12 @@ theorem jc_new {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have e27 : y1 27 = BitVec.ofNat 64 u := by
     have e := u16_bv0 fi.fc (pc + 1); simp at e; rw [← hb]; subst hy1; simp [updX]; exact e
   have e23 : y1 23 = BitVec.ofNat 64 k := by
-    have e := u16_bv0 fi.fc (pc + 1); simp at e; subst hy1; simp [updX]; rw [h.r23, e, hb]
+    have e := u16_bv0 fi.fc (pc + 1); simp at e; subst hy1; simp [updX]; rw [h.r24, e, hb]
     exact subw_nat (by omega)
   have e12 : y1 12 = BitVec.ofNat 64 ((fi.fc.nlocals + k) * 8) := by
     have e := u16_bv0 fi.fc (pc + 1); simp at e
     have eo := off_bv (show fi.fc.nlocals + k < 2 ^ 20 by omega); simp at eo
-    subst hy1; simp [updX]; rw [h.r23, e, hb, subw_nat (by omega), eo,
+    subst hy1; simp [updX]; rw [h.r24, e, hb, subw_nat (by omega), eo,
       show ((fi.fc.nlocals : Int) + k) * 8 = (((fi.fc.nlocals + k) * 8 : Nat) : Int) by omega, BitVec.ofInt_natCast]
   rw [naP, hfc, show ((fi.fc.nlocals : Int) + k) * 8 = (((fi.fc.nlocals + k) * 8 : Nat) : Int) by omega,
     show T0 = 5 from rfl]

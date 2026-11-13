@@ -222,9 +222,9 @@ def giTgt (k : Nat) : BitVec 32 :=
 def gcTgt (k : Nat) : BitVec 32 :=
   [&gen_binop+0x4dc, &gen_binop+0x508, &gen_binop+0x4c8, &gen_binop+0x49c, &gen_binop+0x430, &gen_binop+0x70c, &gen_binop+0x430].getD k 0
 
-theorem giTgt_img : (postText.drop 7292).take (tblB giTgt 11).length = tblB giTgt 11 := by
+theorem giTgt_img : (postText.drop 7288).take (tblB giTgt 11).length = tblB giTgt 11 := by
   decide +kernel
-theorem gcTgt_img : (postText.drop 7336).take (tblB gcTgt 7).length = tblB gcTgt 7 := by
+theorem gcTgt_img : (postText.drop 7332).take (tblB gcTgt 7).length = tblB gcTgt 7 := by
   decide +kernel
 
 theorem gi_bv0 : ∀ o : BitVec 64, o < 256#64 →
@@ -329,7 +329,7 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
         subst hv; sl_simp; rw [h19]; exact gc_addr t htl
       have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact gc_al t htl
       ihave ⟨Ht, -⟩ := tbl_rd gcTgt 7 t htl &rodata+0x1ca4#64 (v 15) hva $$ HT2
-      iapply (wp_text_load 6774 (by decide) rfl (by exact (by decide : (&gen_binop+0x344#64 : BitVec 64) = textAddr 6774)) rfl
+      iapply (wp_text_load 7135 (by decide) rfl (by exact (by decide : (&gen_binop+0x344#64 : BitVec 64) = textAddr 7135)) rfl
         ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
       case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
       case haa => sl_simp
@@ -407,7 +407,7 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
         subst hv; sl_simp; rw [h19]; exact gi_addr t htl
       have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact gi_al t htl
       ihave ⟨Ht, -⟩ := tbl_rd giTgt 11 t htl &rodata+0x1c78#64 (v 15) hva $$ HT1
-      iapply (wp_text_load 6740 (by decide) rfl (by exact (by decide : (&gen_binop+0x2bc#64 : BitVec 64) = textAddr 6740)) rfl
+      iapply (wp_text_load 7101 (by decide) rfl (by exact (by decide : (&gen_binop+0x2bc#64 : BitVec 64) = textAddr 7101)) rfl
         ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
       case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
       case haa => sl_simp

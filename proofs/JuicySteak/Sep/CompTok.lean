@@ -15,7 +15,7 @@ def exB : List Byte := cMsg "' but got '"
 def exF : List Byte := exA ++ 37 :: 115 :: exB ++ 37 :: 46 :: 42 :: 115 :: [39]
 
 omit G HG in
-theorem exF_img : (postText.drop 388).take (exF.length + 1) = exF ++ [0] := by
+theorem exF_img : (postText.drop 384).take (exF.length + 1) = exF ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -471,7 +471,7 @@ theorem exp_err {y g : Nat → BitVec 64} {p : Perm} {s : List Byte} {t1 : Tok} 
   ihave #Hc := rtCtx_code $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HI := rtCtx_ro $$ HR
-  ihave #HM := roImg_str (pm := pm) 388 _ exF_img (by unfold postTextLen; omega) $$ HI
+  ihave #HM := roImg_str (pm := pm) 384 _ exF_img (by unfold postTextLen; omega) $$ HI
   ihave ⟨%h0s, #HSb⟩ := (show cstrQ (x 11) .discard p s ⊢
     iprop(⌜0 ∉ s⌝ ∗ bytesQ (x 11) .discard p (s ++ [0])) from .rfl) $$ HS
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ HT

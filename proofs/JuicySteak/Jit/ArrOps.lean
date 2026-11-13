@@ -386,7 +386,7 @@ theorem wp_getLengthH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (c
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_GET_LENGTH) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha R K
-  iapply (wp_rtCall (Q := iprop(□ valOk (x A0))) (P := fun _ => True) (show H_GET_LENGTH < 8 by decide) glW_le
+  iapply (wp_rtCall (Q := iprop(□ valOk (x A0))) (P := fun _ => True) (show H_GET_LENGTH < 11 by decide) glW_le
     (fun y g h0 h3 h16 hsl h10 _ _ _ => by
       iintro #HC #HΦ #Ha Hl HW HJ K
       rw [show helperFn H_GET_LENGTH = &rt_get_length#64 by decide]

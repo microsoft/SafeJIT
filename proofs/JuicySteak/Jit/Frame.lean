@@ -241,12 +241,6 @@ theorem Pfx.setPcMap {σ : Snap} {s : JS} {j : Nat} {v : Int} (hp : Pfx σ s) (h
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (genSetElem pc d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [genSetElem] <;> simp_all
 @[spec] theorem genGetLength_spec (pc d σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (genGetLength pc d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [genGetLength] <;> simp_all
-set_option maxRecDepth 10000 in
-@[spec] theorem genInsn_spec (pc op d σ) (h : σ.P.length ≤ pc + 1) :
-    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genInsn pc op d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
-  mvcgen [genInsn] <;> simp_all
-  all_goals (simp +zetaDelta only [Sep.opSize]; omega)
-
 @[spec] theorem patchAll_spec (gs σ) (h : ∀ g ∈ gs, σ.B0.length ≤ g) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (patchAll gs) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
   induction gs with
@@ -254,6 +248,37 @@ set_option maxRecDepth 10000 in
   | cons g gs ih =>
     simp only [List.mem_cons, forall_eq_or_imp] at h
     mvcgen [patchAll, ih] <;> simp_all
+
+@[spec] theorem genIcCheck_spec (a b σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genIcCheck a b) ⦃⇓ ms _ s => ⌜Pre σ s ∧ ∀ g ∈ ms, σ.B0.length ≤ g⌝⦄ := by
+  mvcgen [genIcCheck] <;> simp_all
+set_option maxHeartbeats 4000000 in
+@[spec] theorem genGetProp_spec (pc d σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genGetProp pc d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [genGetProp] <;> simp_all
+  rintro g (hg | rfl)
+  · exact (‹Pre σ _ ∧ ∀ g ∈ _, σ.B0.length ≤ g›).2 g hg
+  · exact (‹Pre σ _ ∧ σ.B0.length ≤ _ ∧ _ < _›).2.1
+@[spec] theorem setPropHit_spec (σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ setPropHit ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [setPropHit] <;> simp_all
+@[spec] theorem setPropTail_spec (ms σ) (h : ∀ g ∈ ms, σ.B0.length ≤ g) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (setPropTail ms) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [setPropTail] <;> simp_all
+@[spec] theorem setPropHead_spec (pc d σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (setPropHead pc d) ⦃⇓ ms _ s => ⌜Pre σ s ∧ ∀ g ∈ ms, σ.B0.length ≤ g⌝⦄ := by
+  mvcgen [setPropHead] <;> simp_all
+@[spec] theorem genSetProp_spec (pc d σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genSetProp pc d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [genSetProp] <;> simp_all
+@[spec] theorem genObjOp_spec (pc d σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genObjOp pc d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [genObjOp] <;> simp_all
+set_option maxRecDepth 10000 in
+@[spec] theorem genInsn_spec (pc op d σ) (h : σ.P.length ≤ pc + 1) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genInsn pc op d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [genInsn] <;> simp_all
+  all_goals (simp +zetaDelta only [Sep.opSize]; omega)
 
 @[spec] theorem genStub_spec (pc σ) (hG : σ.G = []) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (genStub pc) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by

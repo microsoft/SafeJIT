@@ -14,7 +14,7 @@ def eiA : List Byte := cMsg "expected identifier but got '"
 def eiF : List Byte := eiA ++ 37 :: 46 :: 42 :: 115 :: [39]
 
 omit G HG in
-theorem eiF_img : (postText.drop 276).take (eiF.length + 1) = eiF ++ [0] := by
+theorem eiF_img : (postText.drop 272).take (eiF.length + 1) = eiF ++ [0] := by
   decide +kernel
 
 /-- The keywords, in the order of the table `keywords` at `4000f760`. -/
@@ -30,7 +30,7 @@ def kwP (i : Nat) : Addr := BitVec.ofNat 64 (kwPL.getD i 0)
 def kw (i : Nat) : List Byte := kwS.getD i []
 
 omit G HG in
-theorem kw_tbl_img : ∀ i < 16, (postText.drop (6164 + 8 * i)).take 8 = bytesOf 8 (kwP i) := by
+theorem kw_tbl_img : ∀ i < 16, (postText.drop (6160 + 8 * i)).take 8 = bytesOf 8 (kwP i) := by
   decide +kernel
 
 omit G HG in
@@ -49,8 +49,8 @@ theorem kwP_15 : kwP 15 = 0 := rfl
 omit HG in
 theorem kw_tbl {pm : Perm} (i : Nat) (hi : i < 16) :
     roImg pm ⊢ ptsN (&keywords#64 + BitVec.ofNat 64 (8 * i)) .discard pm 8 (kwP i) := by
-  refine (roImg_bytes (6164 + 8 * i) (bytesOf 8 (kwP i)) (by rw [bytesOf_length]; exact kw_tbl_img i hi) (by unfold postTextLen; omega)).trans ?_
-  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6164 + 8 * i)) =
+  refine (roImg_bytes (6160 + 8 * i) (bytesOf 8 (kwP i)) (by rw [bytesOf_length]; exact kw_tbl_img i hi) (by unfold postTextLen; omega)).trans ?_
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6160 + 8 * i)) =
     &keywords#64 + BitVec.ofNat 64 (8 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
@@ -190,7 +190,7 @@ theorem ei_err {y g : Nat → BitVec 64} {t1 : Tok}
   ihave #Hc := rtCtx_code $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HI := rtCtx_ro $$ HR
-  ihave #HM := roImg_str (pm := pm) 276 _ eiF_img (by unfold postTextLen; omega) $$ HI
+  ihave #HM := roImg_str (pm := pm) 272 _ eiF_img (by unfold postTextLen; omega) $$ HI
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ HT
   ihave #Hd := cstr_dropQ t1.off (by omega) $$ Hb
   ihave ⟨%h0d, #Hdb⟩ := (show cstrQ (src + BitVec.ofNat 64 t1.off) .discard rwPerm (bs.drop t1.off) ⊢

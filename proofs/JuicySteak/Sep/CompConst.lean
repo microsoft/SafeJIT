@@ -380,7 +380,7 @@ theorem ec_nf {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : A
     sl_step Hc
     sl_regs y hy
     ihave ⟨H10, Hs⟩ := (slots_split (a := x 2 - 1568) (b := x 2 - 1488) 10 180 (by bv_omega)).1 $$ Hs
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 244 (cMsg "too many constants")
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 240 (cMsg "too many constants")
       (by rw [← hy]; sl_simp; try exact hv0)
       (by rw [← hy]; sl_simp; rw [hcl 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hgp)
       (by rw [← hy]; sl_simp; rw [h2]; bv_omega) (by rw [← hy]; sl_simp; rw [h2]; bv_omega)

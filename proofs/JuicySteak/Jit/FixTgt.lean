@@ -115,8 +115,33 @@ theorem genSetElem_spec (pc d) : ⦃fun i s => ⌜FT c i s⌝⦄ (genSetElem pc 
   mvcgen [genSetElem] <;> tl
 theorem genGetLength_spec (pc d) : ⦃fun i s => ⌜FT c i s⌝⦄ (genGetLength pc d) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   mvcgen [genGetLength] <;> tl
+theorem patchAll_spec (gs) : ⦃fun i s => ⌜FT c i s⌝⦄ (patchAll gs) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  induction gs with
+  | nil => mvcgen [patchAll] <;> tl
+  | cons g gs ih => mvcgen [patchAll, ih] <;> tl
+attribute [local spec] patchAll_spec
+theorem genIcCheck_spec (a b) : ⦃fun i s => ⌜FT c i s⌝⦄ (genIcCheck a b) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [genIcCheck] <;> tl
+attribute [local spec] genIcCheck_spec
+set_option maxHeartbeats 4000000 in
+theorem genGetProp_spec (pc d) : ⦃fun i s => ⌜FT c i s⌝⦄ (genGetProp pc d) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [genGetProp] <;> tl
+theorem setPropHit_spec : ⦃fun i s => ⌜FT c i s⌝⦄ setPropHit ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [setPropHit] <;> tl
+attribute [local spec] setPropHit_spec
+theorem setPropTail_spec (ms) : ⦃fun i s => ⌜FT c i s⌝⦄ (setPropTail ms) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [setPropTail] <;> tl
+attribute [local spec] setPropTail_spec
+theorem setPropHead_spec (pc d) : ⦃fun i s => ⌜FT c i s⌝⦄ (setPropHead pc d) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [setPropHead] <;> tl
+attribute [local spec] setPropHead_spec
+theorem genSetProp_spec (pc d) : ⦃fun i s => ⌜FT c i s⌝⦄ (genSetProp pc d) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [genSetProp] <;> tl
+attribute [local spec] genGetProp_spec genSetProp_spec
+theorem genObjOp_spec (pc d) : ⦃fun i s => ⌜FT c i s⌝⦄ (genObjOp pc d) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [genObjOp] <;> tl
 attribute [local spec] genBinop_spec genUnop_spec genCondJump_spec genGetElem_spec genSetElem_spec
-  genGetLength_spec
+  genGetLength_spec genObjOp_spec
 theorem tgt_lt {fc : Sep.FnCode} {pc : Nat} (hw : fc.CodeWF) (hd : 0 ≤ fc.depthAt pc)
     (hop : fc.byte pc = Sep.Op.JMP ∨ fc.byte pc = Sep.Op.JMP_IF_FALSE ∨ fc.byte pc = Sep.Op.JMP_IF_TRUE) :
     fc.u16 (pc + 1) < fc.len := by
@@ -136,11 +161,6 @@ theorem genInsn_spec' (i0 : JIn) (pc op d) (hw : i0.fc.CodeWF) (hd : 0 ≤ i0.fc
       have := (hw.2.2.2.2.2 pc hd).2.2.2.2.2.2.2.2.2.2.2
       simp only [hop] at this; exact this hlt
     exact tgt_lt hw hn (.inr hj)
-theorem patchAll_spec (gs) : ⦃fun i s => ⌜FT c i s⌝⦄ (patchAll gs) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
-  induction gs with
-  | nil => mvcgen [patchAll] <;> tl
-  | cons g gs ih => mvcgen [patchAll, ih] <;> tl
-attribute [local spec] patchAll_spec
 theorem genStub_spec (pc) : ⦃fun i s => ⌜FT c i s⌝⦄ (genStub pc) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   mvcgen [genStub] <;> tl
 theorem clearPcMap_spec (a k) : ⦃fun i s => ⌜FT c i s⌝⦄ (clearPcMap a k) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by

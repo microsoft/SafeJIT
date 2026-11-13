@@ -483,7 +483,7 @@ theorem ep_grow {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa :
     · rw [h21]
 
 omit G HG in
-theorem ics_img : (postText.drop 156).take ((cMsg "too many property accesses in one function").length + 1) =
+theorem ics_img : (postText.drop 152).take ((cMsg "too many property accesses in one function").length + 1) =
     cMsg "too many property accesses in one function" ++ [0] := by
   decide +kernel
 
@@ -545,7 +545,7 @@ theorem emit_prop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     sl_step Hc
     sl_regs y hy
     ihave ⟨H10, Hs⟩ := (slots_split (a := x 2 - 1584) (b := x 2 - 1504) 10 180 (by bv_omega)).1 $$ Hs
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 156 _
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 152 _
       (by rw [← hy]; sl_simp; try exact hx0) (by rw [← hy]; sl_simp; exact hgp)
       (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp; bv_omega)
       (by rw [← hy]; sl_simp; try rfl) ics_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide)

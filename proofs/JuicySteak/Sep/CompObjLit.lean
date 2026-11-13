@@ -76,7 +76,7 @@ theorem pp_wrap_gen {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
     have w2 : w 2 = x 2 - 16 := by rw [← hw]; sl_simp; bv_omega
     ihave ⟨-, Hs⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * wd))
       (b := x 2 - 16 - 1440) (k := wd - 2) 180 (by omega) (by bv_omega)).1 $$ Hlo
-    iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 500 _
+    iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 496 _
       (by rw [← hw]; sl_simp; try exact hx0) (by rw [← hw]; sl_simp; exact hgp)
       (by rw [w2]; bv_omega) (by rw [w2]; bv_omega)
       (by rw [← hw]; sl_simp; try rfl) nest_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide) $$ HC HV [Hs] HW HΦ
@@ -153,8 +153,8 @@ abbrev olL : List Nat := 1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: 21 :: 22 :: calle
 /-- The registers in `object_literal`'s loop: `s0 = c`, `s6 = &c->cur`, `s4 = TK_STR` and
 `s2`, `s3`, `s5` the high part of the read-only strings. -/
 def OLR (x v : Nat → BitVec 64) : Prop :=
-  Clobbers x v olL ∧ v 2 = x 2 - 64 ∧ v 8 = x 10 ∧ v 22 = x 10 + 32#64 ∧ v 18 = 0x4000f000#64 ∧
-    v 19 = 0x4000f000#64 ∧ v 20 = 2#64 ∧ v 21 = 0x4000f000#64
+  Clobbers x v olL ∧ v 2 = x 2 - 64 ∧ v 8 = x 10 ∧ v 22 = x 10 + 32#64 ∧ v 18 = 0x40010000#64 ∧
+    v 19 = 0x40010000#64 ∧ v 20 = 2#64 ∧ v 21 = 0x40010000#64
 
 omit G HG in
 theorem OLR.r0 {x v : Nat → BitVec 64} (h : OLR x v) (hx0 : x 0 = 0) : v 0 = 0 :=
@@ -250,15 +250,15 @@ theorem ol_carve {x : Nat → BitVec 64} {n : Nat} (k : Nat) (hk : k ≤ 260) :
   exact slots_split_top k (by omega) (by bv_omega)
 
 omit G HG in
-theorem ol_colon_img : (postText.drop 732).take ((cMsg ":").length + 1) = cMsg ":" ++ [0] := by
+theorem ol_colon_img : (postText.drop 728).take ((cMsg ":").length + 1) = cMsg ":" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem ol_rbrace_img : (postText.drop 780).take ((cMsg "}").length + 1) = cMsg "}" ++ [0] := by
+theorem ol_rbrace_img : (postText.drop 776).take ((cMsg "}").length + 1) = cMsg "}" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem ol_nul_img : (postText.drop 740).take
+theorem ol_nul_img : (postText.drop 736).take
     ((cMsg "property name contains a NUL character").length + 1) =
     cMsg "property name contains a NUL character" ++ [0] := by
   decide +kernel
@@ -530,8 +530,8 @@ theorem ol_end {v g : Nat → BitVec 64} {e' : Em} (R : OLR x v) (hg : FKeep f g
   have w2 : w 2 = x 2 := by rw [hC 2 (by decide)]
   have w1 : w 1 = x 1 := by rw [hC 1 (by decide)]
   have w10 : w 10 = x 10 := by rw [← hw]; sl_simp; try exact R8
-  have w11 : w 11 = &_etext#64 + BitVec.ofNat 64 780 := by rw [← hw]; sl_simp; try rfl
-  ihave #HM := roImg_str (pm := pm) 780 _ ol_rbrace_img (by unfold postTextLen; omega) $$ HI
+  have w11 : w 11 = &_etext#64 + BitVec.ofNat 64 776 := by rw [← hw]; sl_simp; try rfl
+  ihave #HM := roImg_str (pm := pm) 776 _ ol_rbrace_img (by unfold postTextLen; omega) $$ HI
   ihave #HQ : cstrQ (w 11) .discard pm (cMsg "}") $$ []
   · rw [w11]; unfold cstrQ; isplitl; · ipureintro; decide
     iexact HM
@@ -579,7 +579,7 @@ theorem ol_val {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (R : OLR x v) (hg :
   have yA : Clobbers v y (1 :: callerSaved) := by
     rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
   have Ry := olr_cl R yA (by decide)
-  iapply ol_exp hx0 hgp hsp hsl hal hals hbs hsrc hn (y := y) (g := g) 732 _ ol_colon_img
+  iapply ol_exp hx0 hgp hsp hsl hal hals hbs hsrc hn (y := y) (g := g) 728 _ ol_colon_img
     (by unfold postTextLen; omega) (by decide) Ry.2.1 (Ry.r0 hx0) (Ry.r3 hgp)
     (by rw [← hy]; sl_simp; try exact R.2.2.1) (by rw [← hy]; sl_simp; rw [R.2.2.2.2.2.1]; rfl)
     $$ HC HΦ Hb Hlo HW HV HT
@@ -687,7 +687,7 @@ theorem ol_val {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (R : OLR x v) (hg :
   sl_regs t ht
   have tA : Clobbers v t (1 :: callerSaved) := by rw [← ht]; eclobu r'A
   have Rt := olr_cl R tA (by decide)
-  iapply ol_acc hx0 hgp hsp hsl hal hals hbs hsrc hn (y := t) (g := f') 540 _ comma_img
+  iapply ol_acc hx0 hgp hsp hsl hal hals hbs hsrc hn (y := t) (g := f') 536 _ comma_img
     (by unfold postTextLen; omega) (by decide) Rt.2.1 (Rt.r0 hx0) (Rt.r3 hgp)
     (by rw [← ht]; sl_simp; rw [r'A 8 (by decide)]; exact R.2.2.1)
     (by rw [← ht]; sl_simp; rw [r'A 18 (by decide), R.2.2.2.2.1]; rfl)
@@ -889,7 +889,7 @@ theorem ol_str {v g : Nat → BitVec 64} {e' : Em} {o : Nat} {ln : BitVec 32} {t
     have yA : Clobbers v y (1 :: 9 :: callerSaved) := by rw [← hy]; eclobu gA
     have Ry := olr_cl R yA (by decide)
     ihave ⟨Hlo, H180⟩ := (ol_carve 180 (by omega)).1 $$ Hlo
-    iapply syntax_error_lit (x := y) (f := g) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) 740 _
+    iapply syntax_error_lit (x := y) (f := g) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) 736 _
       (Ry.r0 hx0) (Ry.r3 hgp) (by rw [Ry.2.1]; bv_omega) (by rw [Ry.2.1]; bv_omega)
       (by rw [← hy]; sl_simp; try first | rfl | decide) ol_nul_img (by unfold postTextLen; omega)
       (by decide) (by decide) (by decide) $$ HC HV [H180] HW HΦ
@@ -918,7 +918,7 @@ theorem ol_loop :
     rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
   have Ry := olr_cl R yA (by decide)
   iapply ol_ti hx0 hgp hsp hsl hal hals hbs hsrc hn (y := y) (g := g) (t := t1) Ry.2.1 (Ry.r0 hx0)
-    (by rw [← hy]; sl_simp; try exact R.2.2.2.1) 780 _ ol_rbrace_img (by unfold postTextLen; omega)
+    (by rw [← hy]; sl_simp; try exact R.2.2.2.1) 776 _ ol_rbrace_img (by unfold postTextLen; omega)
     (by decide) (by rw [← hy]; sl_simp; rw [R.2.2.2.2.2.2.2]; rfl) $$ HC Hb Hlo H1
   iintro %w %hw Hlo H1
   rw [show y 1 &&& 18446744073709551614#64 = &object_literal+0x50#64 by rw [← hy]; sl_simp]

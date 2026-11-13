@@ -15,7 +15,7 @@ def pnA : List Byte := cMsg "expected property name but got '"
 def pnF : List Byte := pnA ++ 37 :: 46 :: 42 :: 115 :: [39]
 
 omit G HG in
-theorem pnF_img : (postText.drop 204).take (pnF.length + 1) = pnF ++ [0] := by
+theorem pnF_img : (postText.drop 200).take (pnF.length + 1) = pnF ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -93,7 +93,7 @@ theorem pn_err {y g : Nat → BitVec 64} {t1 : Tok}
   ihave #Hc := rtCtx_code $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HI := rtCtx_ro $$ HR
-  ihave #HM := roImg_str (pm := pm) 204 _ pnF_img (by unfold postTextLen; omega) $$ HI
+  ihave #HM := roImg_str (pm := pm) 200 _ pnF_img (by unfold postTextLen; omega) $$ HI
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ HT
   ihave #Hd := cstr_dropQ t1.off (by omega) $$ Hb
   ihave ⟨%h0d, #Hdb⟩ := (show cstrQ (src + BitVec.ofNat 64 t1.off) .discard rwPerm (bs.drop t1.off) ⊢
@@ -118,8 +118,8 @@ theorem pn_err {y g : Nat → BitVec 64} {t1 : Tok}
     (pnF_fmt _ _ _ _ (by rw [v12]; exact src_off_ne hsrc (by omega)) h0d (by simp; omega))
     $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [← hv]; sl_simp; rw [h2, show x 2 - 80 - 1440 = x 2 - 1520 by bv_omega]; iexact Hs
-  · rw [show v 10 = &_etext#64 + BitVec.ofNat 64 204 by rw [← hv]; sl_simp; try rfl]
-    try rw [show (1073803648#64 : BitVec 64) = &_etext#64 + BitVec.ofNat 64 204 by decide]
+  · rw [show v 10 = &_etext#64 + BitVec.ofNat 64 200 by rw [← hv]; sl_simp; try rfl]
+    try rw [show (1073805136#64 : BitVec 64) = &_etext#64 + BitVec.ofNat 64 200 by decide]
     iexact HM
   · simp only [strsAt]; rw [v12]
     isplitl []; · iexact Hdb

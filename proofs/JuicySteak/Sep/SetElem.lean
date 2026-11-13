@@ -78,13 +78,13 @@ def seIdxMsg : List Byte := sb "RangeError: unsupported array index"
 def seBigMsg : List Byte := sb "RangeError: array index too large"
 
 omit G HG in
-theorem seErr_img : (postText.drop 3380).take ((seErrPre ++ [37, 115]).length + 1) = seErrPre ++ [37, 115] ++ [0] := by
+theorem seErr_img : (postText.drop 3376).take ((seErrPre ++ [37, 115]).length + 1) = seErrPre ++ [37, 115] ++ [0] := by
   decide +kernel
 omit G HG in
-theorem seIdx_img : (postText.drop 3420).take (seIdxMsg.length + 1) = seIdxMsg ++ [0] := by
+theorem seIdx_img : (postText.drop 3416).take (seIdxMsg.length + 1) = seIdxMsg ++ [0] := by
   decide +kernel
 omit G HG in
-theorem seBig_img : (postText.drop 3460).take (seBigMsg.length + 1) = seBigMsg ++ [0] := by
+theorem seBig_img : (postText.drop 3456).take (seBigMsg.length + 1) = seBigMsg ++ [0] := by
   decide +kernel
 
 omit G in
@@ -436,7 +436,7 @@ theorem se_cst {y g : Nat → BitVec 64} {pc : Addr} (hy : SE x y) (hpc : pc = &
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
   ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
   rcases hpc with rfl | rfl
-  · ihave HM := roImg_str (pm := pm) 3420 _ seIdx_img (by decide) $$ HI
+  · ihave HM := roImg_str (pm := pm) 3416 _ seIdx_img (by decide) $$ HI
     iterate 3 sl_step Hc
     sl_regs v hv
     iapply js_error_lit (x := v) (fs := seIdxMsg) (by subst hv; sl_simp; try exact hy0)
@@ -446,7 +446,7 @@ theorem se_cst {y g : Nat → BitVec 64} {pc : Addr} (hy : SE x y) (hpc : pc = &
       $$ Hc HF HR [Hl] Hos HS [HM] Hbn Hd HΦ
     · subst hv; sl_simp; rw [hy2]; iexact Hl
     · subst hv; sl_simp; iexact HM
-  · ihave HM := roImg_str (pm := pm) 3460 _ seBig_img (by decide) $$ HI
+  · ihave HM := roImg_str (pm := pm) 3456 _ seBig_img (by decide) $$ HI
     iterate 3 sl_step Hc
     sl_regs v hv
     iapply js_error_lit (x := v) (fs := seBigMsg) (by subst hv; sl_simp; try exact hy0)
@@ -489,7 +489,7 @@ theorem se_tyErr {y g : Nat → BitVec 64} (hy : SE x y) (h10 : y 10 = x 10) :
   ihave Hl := se_jsl hx0 hgp hsp hsl $$ Hl
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
   ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
-  ihave HM := roImg_str (pm := pm) 3380 _ seErr_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 3376 _ seErr_img (by decide) $$ HI
   iapply js_error_spec (x := v) (ss := [⟨x2 10, .discard, pm, s⟩]) (fs := seErrPre ++ [37, 115])
     (by subst hv; sl_simp; try exact h0) (by subst hv; sl_simp; exact h3)
     (by subst hv; sl_simp; rw [h2]; bv_omega)

@@ -68,7 +68,7 @@ def geErrT : List Byte := geErrMid ++ 37 :: 115 :: geErrPost
 def geErrF : List Byte := geErrPre ++ 37 :: 115 :: geErrT
 
 omit G HG in
-theorem geErr_img : (postText.drop 3324).take (geErrF.length + 1) = geErrF ++ [0] := by
+theorem geErr_img : (postText.drop 3320).take (geErrF.length + 1) = geErrF ++ [0] := by
   decide +kernel
 
 omit G in
@@ -427,7 +427,7 @@ theorem ge_err {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : GE x y) (h8 :
   have hv0 : v 0 = 0 := by subst hv; sl_simp; try exact hy20
   have hv3 : v 3 = gpAddr := by subst hv; sl_simp; exact hy23
   have hv2 : v 2 = x 2 - 16 := by subst hv; sl_simp; exact hy22
-  have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 3324 := by subst hv; sl_simp
+  have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 3320 := by subst hv; sl_simp
   have hv11 : v 11 = x2 10 := by subst hv; sl_simp
   have hv12 : v 12 = x1 10 + 8#64 := by subst hv; sl_simp; rw [hy28]
   ihave ⟨%s, %⟨ha, -, hsl'⟩, %h0s, HT⟩ := (show tyName pm (x2 10) ⊢ iprop(∃ s, ⌜x2 10 ≠ 0 ∧ 37 ∉ s ∧
@@ -439,7 +439,7 @@ theorem ge_err {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : GE x y) (h8 :
   rw [hk]
   ihave HB := bytesQ_prefix _ _ $$ HB
   ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
-  ihave HM := roImg_str (pm := pm) 3324 _ geErr_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 3320 _ geErr_img (by decide) $$ HI
   ihave ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ := (show rtWorldL [x1 10] ⊢ iprop(∃ os, osIs os ∗
     stdStreams os ∗ errno ∗ allocInv ∗ heapL [x1 10] ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
   rw [hz2]

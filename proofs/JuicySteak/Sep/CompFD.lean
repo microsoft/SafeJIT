@@ -14,7 +14,7 @@ variable [G : JuicyGS] [HG : HeapGS]
 open Em
 
 omit G HG in
-theorem fdtop_img : (postText.drop 908).take
+theorem fdtop_img : (postText.drop 904).take
     ((cMsg "functions may only be declared at the top level").length + 1) =
     cMsg "functions may only be declared at the top level" ++ [0] := by
   decide +kernel
@@ -205,13 +205,13 @@ theorem fd_err {y g : Nat → BitVec 64} (pc : BitVec 64) (j : Nat) (str : List 
     sl_step Hc
     sl_step Hc
     sl_regs w hw
-  · iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 500 _
+  · iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 496 _
       (by rw [← hw]; sl_simp; try exact hy0) (by rw [← hw]; sl_simp; exact hy3)
       (by rw [← hw]; sl_simp; rw [hy2]; bv_omega) (by rw [← hw]; sl_simp; rw [hy2]; bv_omega)
       (by rw [← hw]; sl_simp; try rfl) nest_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide)
       $$ HC HV [Hs] HW HΦ
     rw [← hw]; sl_simp; rw [hy2]; iexact Hs
-  · iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 908 _
+  · iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 904 _
       (by rw [← hw]; sl_simp; try exact hy0) (by rw [← hw]; sl_simp; exact hy3)
       (by rw [← hw]; sl_simp; rw [hy2]; bv_omega) (by rw [← hw]; sl_simp; rw [hy2]; bv_omega)
       (by rw [← hw]; sl_simp; try rfl) fdtop_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide)
@@ -394,7 +394,7 @@ theorem fd_33d4 {v g : Nat → BitVec 64} {p nm : Addr} {ig np : Nat} {e' : Em} 
     by rw [← hy]; sl_simp; exact R.2.2⟩
   have y18 : y 18 = BitVec.ofNat 64 ig := by rw [← hy]; sl_simp; exact h18
   iapply fd_exp hE hn htb (y := y) Ry.2.1 (Ry.r0 hx0) (Ry.r3 hgp)
-    (by rw [← hy]; sl_simp; exact R.2.2) 780 (cMsg "}") rbrace_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hy]; sl_simp; exact R.2.2) 776 (cMsg "}") rbrace_img (by unfold postTextLen; omega) (by decide)
     (by decide) (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g' %⟨hc, hg⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &function_declaration+0x1ec#64 by rw [← hy]; sl_simp]
@@ -652,7 +652,7 @@ theorem fd_3344 {v g : Nat → BitVec 64} {p nm : Addr} {ig np : Nat} {e' : Em} 
     by rw [← hy]; sl_simp; exact R.2.2⟩
   have y18 : y 18 = BitVec.ofNat 64 ig := by rw [← hy]; sl_simp; exact h18
   iapply fd_exp hE hn htb (y := y) Ry.2.1 (Ry.r0 hx0) (Ry.r3 hgp)
-    (by rw [← hy]; sl_simp; exact R.2.2) 524 (cMsg ")") rparen_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hy]; sl_simp; exact R.2.2) 520 (cMsg ")") rparen_img (by unfold postTextLen; omega) (by decide)
     (by decide) (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g' %⟨hc, hg⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &function_declaration+0x15c#64 by rw [← hy]; sl_simp]
@@ -667,7 +667,7 @@ theorem fd_3344 {v g : Nat → BitVec 64} {p nm : Addr} {ig np : Nat} {e' : Em} 
     by rw [← hu]; sl_simp; exact Rw.2.2⟩
   have u18 : u 18 = BitVec.ofNat 64 ig := by rw [← hu]; sl_simp; exact w18
   iapply fd_exp hE hn htb (y := u) Ru.2.1 (Ru.r0 hx0) (Ru.r3 hgp)
-    (by rw [← hu]; sl_simp; exact Rw.2.2) 556 (cMsg "{") lbrace_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hu]; sl_simp; exact Rw.2.2) 552 (cMsg "{") lbrace_img (by unfold postTextLen; omega) (by decide)
     (by decide) (by rw [← hu]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w2 %g2 %⟨hc2, hg2⟩ Hlo HW HV HT
   rw [show u 1 &&& 18446744073709551614#64 = &function_declaration+0x16c#64 by rw [← hu]; sl_simp]
@@ -1215,7 +1215,7 @@ theorem fd_3270 {v g : Nat → BitVec 64} {nm : Addr} {sn : List Byte} {ig : Nat
   have y20 : y 20 = 0x6000#64 := by rw [← hy]; sl_simp
   iapply fd_exp hE hn htb (y := y) (g := g) (by rw [← hy]; sl_simp; try exact r2)
     (by rw [← hy]; sl_simp; try exact r0) (by rw [← hy]; sl_simp; rw [rA 3 (by decide)]; exact hv3)
-    (by rw [← hy]; sl_simp; exact r8) 492 (cMsg "(") lparen_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hy]; sl_simp; exact r8) 488 (cMsg "(") lparen_img (by unfold postTextLen; omega) (by decide)
     (by decide) (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g' %⟨hc, hg⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &function_declaration+0xe4#64 by rw [← hy]; sl_simp]

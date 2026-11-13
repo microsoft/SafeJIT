@@ -156,7 +156,7 @@ theorem jit_enter_spec {x f : Nat → BitVec 64} {nj d : Nat} {Φ : Byte → IP}
   ihave %hpr := rtCtx_pm $$ HC
   unfold jitCode
   icases HJ with ⟨%i, %mem, %pmA, %⟨hi, hj, hpm⟩, #Hm, #Hp, #Hcode, #Hmap⟩
-  obtain ⟨hfc, hcs, htg, hhl, hgl, hok, hbl⟩ := hi
+  obtain ⟨hfc, hcs, htg, hhl, hgl, hics, hok, hbl⟩ := hi
   unfold frameAt
   icases Hfa with ⟨%⟨hls, hdp, hsm⟩, F0, F8, F16, F20, F24, Hv, Hsl⟩
   have hpcl : pc < fi.fc.len := depthAt_nonneg (by omega)
@@ -235,7 +235,7 @@ theorem jit_enter_spec {x f : Nat → BitVec 64} {nj d : Nat} {Φ : Byte → IP}
   · unfold jCtx; isplitr
     · ipureintro
       exact ⟨hok, hfc, hcs, htg, hhl, hgl, hN, hal, hE, hfr, by simp only [ε]; rw [hySP]; omega,
-        by simp only [ε]; rw [hySP]; exact hk, hnj, hdd, by simp only [ε]; rw [← hy]; sl_simp; exact hx3⟩
+        by simp only [ε]; rw [hySP]; exact hk, hnj, hdd, by simp only [ε]; rw [← hy]; sl_simp; exact hx3, hics⟩
     iframe Hcode Ho HC HΦ HRo
   ihave #HS := SS_all $$ HJ
   ihave #HSm := HS $$ %m

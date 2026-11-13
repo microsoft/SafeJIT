@@ -73,8 +73,8 @@ structure JcA (x y : Nat → BitVec 64) (S fp : Addr) (codeP : Addr) (pc op d : 
     JcB x y S fp pc where
   r18 : y 18 = BitVec.ofNat 64 (pc + opSize op)
   r27 : y 27 = BitVec.ofNat 64 (pc + opSize op)
-  r23 : y 23 = BitVec.ofNat 64 d
-  r24 : y 24 = BitVec.ofNat 64 op
+  r24 : y 24 = BitVec.ofNat 64 d
+  r23 : y 23 = BitVec.ofNat 64 op
   r28 : y 28 = BitVec.ofNat 64 op
   r11 : y 11 = codeP
 
@@ -144,7 +144,7 @@ def jcW (os : OS) (S fp fbp : Addr) (fb : List Byte) (s : JS) : IP :=
 abbrev jcK (x f : Nat → BitVec 64) (os : OS) (S fp fbp : Addr) (fb : List Byte) (Φ : Byte → IP)
     (pc op : Nat) (r : Nat × JS) : IP :=
   iprop(∀ y', ⌜JcP x y' S fp pc (pc + opSize op + r.1)⌝ -∗ jcW os S fp fbp fb r.2 -∗
-    WP (AExpr.run ⟨if r.2.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x85c#64, y', f⟩) {{ Φ }})
+    WP (AExpr.run ⟨if r.2.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x86c#64, y', f⟩) {{ Φ }})
 
 set_option maxHeartbeats 8000000 in
 /-- A call of `LDX(j, rd, base, off)`. -/
@@ -175,10 +175,10 @@ theorem w_ldx {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
 set_option maxHeartbeats 8000000 in
 /-- The tail of most cases: go to the stub if the instruction has guards. -/
 theorem jc_tail {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fbp : Addr} {fb : List Byte} {s : JS}
-    {pc : Addr} (hpc : pc = &jit_compile+0x10e0#64 ∨ pc = &jit_compile+0xaa4#64 ∨ pc = &jit_compile+0x9e8#64 ∨ pc = &jit_compile+0xb00#64 ∨ pc = &jit_compile+0xd60#64 ∨ pc = &jit_compile+0xe18#64 ∨ pc = &jit_compile+0xe3c#64 ∨ pc = &jit_compile+0xe84#64 ∨ pc = &jit_compile+0xef4#64 ∨ pc = &jit_compile+0xf98#64 ∨ pc = &jit_compile+0x1010#64) (hy0 : y 0 = 0) (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
+    {pc : Addr} (hpc : pc = &jit_compile+0x105c#64 ∨ pc = &jit_compile+0xab4#64 ∨ pc = &jit_compile+0x9f8#64 ∨ pc = &jit_compile+0xb10#64 ∨ pc = &jit_compile+0x7c0#64 ∨ pc = &jit_compile+0xd94#64 ∨ pc = &jit_compile+0xdb8#64 ∨ pc = &jit_compile+0xe00#64 ∨ pc = &jit_compile+0xe70#64 ∨ pc = &jit_compile+0xf14#64 ∨ pc = &jit_compile+0xf8c#64) (hy0 : y 0 = 0) (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
     ⊢ textCode -∗ jcW os S fp fbp fb s -∗
       (∀ y', ⌜∀ j, j ≠ 15 → y' j = y j⌝ -∗ jcW os S fp fbp fb s -∗
-        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x85c#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x86c#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨pc, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K
   unfold jcW gbW jCore jGuards
@@ -212,11 +212,11 @@ theorem jc_tail {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fbp
 set_option maxHeartbeats 8000000 in
 /-- The case tail `lw; bnez → j stub; j &jit_compile+0x364`. -/
 theorem jc_tail2 {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fbp : Addr} {fb : List Byte} {s : JS}
-    {pc : Addr} (hpc : pc = &jit_compile+0x147c#64 ∨ pc = &jit_compile+0x14c8#64 ∨ pc = &jit_compile+0x1650#64) (hy0 : y 0 = 0)
+    {pc : Addr} (hpc : pc = &jit_compile+0x14cc#64 ∨ pc = &jit_compile+0x1518#64 ∨ pc = &jit_compile+0x1314#64 ∨ pc = &jit_compile+0x13b0#64) (hy0 : y 0 = 0)
     (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
     ⊢ textCode -∗ jcW os S fp fbp fb s -∗
       (∀ y', ⌜∀ j, j ≠ 15 → y' j = y j⌝ -∗ jcW os S fp fbp fb s -∗
-        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x85c#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x86c#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨pc, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K
   unfold jcW gbW jCore jGuards
@@ -225,7 +225,7 @@ theorem jc_tail2 {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fb
   have hg64 := hg.1
   have e : ∀ c : Prop, [Decidable c] → ∀ a b : Addr, c → (if c then a else b) = a := fun _ _ _ _ h => if_pos h
   have e' : ∀ c : Prop, [Decidable c] → ∀ a b : Addr, ¬c → (if c then a else b) = b := fun _ _ _ _ h => if_neg h
-  rcases hpc with rfl | rfl | rfl
+  rcases hpc with rfl | rfl | rfl | rfl
   all_goals
     sl_step Hc
     all_goals try (rw [hy2]; bv_omega)
@@ -257,7 +257,7 @@ theorem jc_getg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.GET_GLOBAL (exec (genInsn pc Op.GET_GLOBAL d) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xe90#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xe0c#64, y, f⟩) {{ Φ }} := by
   rw [exec_GET_GLOBAL pc d i s (by rw [hfc]; omega), hfc]
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo
@@ -303,11 +303,11 @@ theorem jc_getg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_step Hc
   sl_step Hc
   sl_regs y3 hy3
-  have e23 : y2 23 = BitVec.ofNat 64 d := by rw [hc2 23 (by decide)]; subst hy1; simp [updX]; exact h.r23
+  have e24 : y2 24 = BitVec.ofNat 64 d := by rw [hc2 24 (by decide)]; subst hy1; simp [updX]; exact h.r24
   have g3 : JcB x y3 S fp pc := by subst hy3; jcb; exact g2
   have y13 : y3 13 = BitVec.ofInt 64 (((fi.fc.nlocals : Int) + (d : Int)) * 8) := by
     have e := off_bv hn; simp at e
-    subst hy3; simp only [updX]; simp; rw [e23, BitVec.add_comm]; exact e
+    subst hy3; simp only [updX]; simp; rw [e24, BitVec.add_comm]; exact e
   rw [exec_LDX (show 5 < 32 by decide) (show 23 < 32 by decide) _ (by have := u16_lt fi.fc (pc + 1); omega)
     (by have := u16_lt fi.fc (pc + 1); omega)]
   iapply w_sdx (i := i) (s := { s with buf := s.buf ++ ldxCode 5 23 ((fi.fc.u16 (pc + 1) : Int) * 8) })
@@ -322,8 +322,8 @@ theorem jc_getg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · rw [g3.r2]; unfold gbW jCore; iframe Hs Hos HS He HA HJ HF HG HT HX Hfn
   iintro %y4 %hc4 HG
   have g4 := g3.clob hc4
-  have z23 : y4 23 = BitVec.ofNat 64 d := by
-    rw [hc4 23 (by decide)]; subst hy3; simp [updX]; rw [hc2 23 (by decide)]; subst hy1; simp [updX]; exact h.r23
+  have z24 : y4 24 = BitVec.ofNat 64 d := by
+    rw [hc4 24 (by decide)]; subst hy3; simp [updX]; rw [hc2 24 (by decide)]; subst hy1; simp [updX]; exact h.r24
   rw [exec_SDX (show 5 < 32 by decide) (show 9 < 32 by decide) _ (by omega) (by omega)]
   rw [g3.r2]
   unfold gbW jCore
@@ -335,13 +335,13 @@ theorem jc_getg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   sl_step Hc
   sl_step Hc
   sl_step Hc with Hk
-  all_goals try (rw [z23]; done)
+  all_goals try (rw [z24]; done)
   sl_step Hc with Hpq
   all_goals try (rw [g4.r2]; bv_omega)
   sl_step Hc
   sl_step Hc
-  have hsh : y4 23 <<< 2#6 = BitVec.ofNat 64 (4 * d) := by
-    rw [z23]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft]; omega
+  have hsh : y4 24 <<< 2#6 = BitVec.ofNat 64 (4 * d) := by
+    rw [z24]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft]; omega
   sl_step Hc with Hw4
   all_goals try (rw [hsh])
   sl_regs z hz

@@ -29,7 +29,7 @@ def usC : List Byte := sb ")\n  --trace-jit         log compilations, OSR entrie
 def usF : List Byte := usPre ++ 37 :: 115 :: usA ++ 37 :: 100 :: usB ++ 37 :: 100 :: usC
 
 omit G HG in
-theorem usF_img : (postText.drop 2364).take (usF.length + 1) = usF ++ [0] := by
+theorem usF_img : (postText.drop 2360).take (usF.length + 1) = usF ++ [0] := by
   decide +kernel
 
 /-- The string `usage` prints for `argv[0]`: none for `NULL`. -/
@@ -106,7 +106,7 @@ theorem usage_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pa : Perm} {
     -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
   obtain ⟨ho, he, hpo, hpe⟩ := hout
   ihave ⟨HSs, %h0s, %hls⟩ := argv0_strs $$ HA
-  ihave HM := roImg_str (pm := pm) 2364 _ usF_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 2360 _ usF_img (by decide) $$ HI
   ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 1344) (b := x 2 - 16) 166 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
@@ -378,7 +378,7 @@ theorem mi_db {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
   iintro #HP #HC #HH #HF Hs Ho HW K
   ihave ⟨#HT, #HS⟩ := HP
   ihave ⟨%hpm, #Hc, -, #HI, -⟩ := mCtx_open $$ HC
-  ihave #HD := ro_cstr (pm := pm) 2868 sDb &"--dump-bytecode"#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
+  ihave #HD := ro_cstr (pm := pm) 2864 sDb &"--dump-bytecode"#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs z hz
   iapply strcmp_eq_spec z f .discard .discard rwPerm pm rfl hpm e.2 sDb
@@ -402,7 +402,7 @@ theorem mi_dj {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
   iintro #HP #HC #HH #HF Hs Ho HW K
   ihave ⟨#HT, #HS⟩ := HP
   ihave ⟨%hpm, #Hc, -, #HI, -⟩ := mCtx_open $$ HC
-  ihave #HD := ro_cstr (pm := pm) 2852 sDj &"--dump-jit"#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
+  ihave #HD := ro_cstr (pm := pm) 2848 sDj &"--dump-jit"#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
   sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs z hz
   iapply strcmp_eq_spec z f .discard .discard rwPerm pm rfl hpm e.2 sDj
@@ -426,7 +426,7 @@ theorem mi_tr {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
   iintro #HP #HC #HH #HF Hs Ho HW K
   ihave ⟨#HT, #HS⟩ := HP
   ihave ⟨%hpm, #Hc, -, #HI, -⟩ := mCtx_open $$ HC
-  ihave #HD := ro_cstr (pm := pm) 2836 sTr &"--trace-jit"#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
+  ihave #HD := ro_cstr (pm := pm) 2832 sTr &"--trace-jit"#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
   sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs z hz
   iapply strcmp_eq_spec z f .discard .discard rwPerm pm rfl hpm e.2 sTr
@@ -522,7 +522,7 @@ theorem mi_md {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
   iintro #HP #HC #HH #HF Hs Ho HW K
   ihave ⟨#HT, #HS⟩ := HP
   ihave ⟨%hpm, #Hc, -, #HI, -⟩ := mCtx_open $$ HC
-  ihave #HD := ro_cstr (pm := pm) 2820 sMd &"--max-deopts="#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
+  ihave #HD := ro_cstr (pm := pm) 2816 sMd &"--max-deopts="#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs z hz
   have hz12 : (z 12).toNat = 13 := by subst hz; sl_simp; rw [hst.ml.x0]; rfl
@@ -552,7 +552,7 @@ theorem mi_thr {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
   iintro #HP #HC #HH #HF Hs Ho HW K
   ihave ⟨#HT, #HS⟩ := HP
   ihave ⟨%hpm, #Hc, -, #HI, -⟩ := mCtx_open $$ HC
-  ihave #HD := ro_cstr (pm := pm) 2796 sThr &"--jit-threshold="#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
+  ihave #HD := ro_cstr (pm := pm) 2792 sThr &"--jit-threshold="#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs z hz
   have hz12 : (z 12).toNat = 16 := by subst hz; sl_simp; rw [hst.ml.x0]; rfl
@@ -592,7 +592,7 @@ theorem ml_iter {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byt
   iintro #HP #HC #HH #HF Hs Ho HW K
   ihave ⟨#Hp, %he, #HS, #HT⟩ := argvAt_cons $$ HP
   ihave ⟨%hpm, #Hc, -, #HI, -⟩ := mCtx_open $$ HC
-  ihave #HD := ro_cstr (pm := pm) 2780 sNoJit &"--no-jit"#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
+  ihave #HD := ro_cstr (pm := pm) 2776 sNoJit &"--no-jit"#64 rfl (by decide +kernel) (by decide) (by decide +kernel) $$ HI
   have h20 := hst.s4
   sl_step Hc with Hp
   sl_step Hc; sl_step Hc; sl_step Hc

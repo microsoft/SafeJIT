@@ -159,7 +159,7 @@ theorem lex_pce {y g : Nat → BitVec 64} (hy : LxQ x y) :
   ihave #HI := rtCtx_ro $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #Hc := rtCtx_code $$ HR
-  ihave #HM := roImg_str (pm := pm) 60 _ uc_img (by unfold postTextLen; omega) $$ HI
+  ihave #HM := roImg_str (pm := pm) 56 _ uc_img (by unfold postTextLen; omega) $$ HI
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -170,8 +170,8 @@ theorem lex_pce {y g : Nat → BitVec 64} (hy : LxQ x y) :
     (by rw [← hv]; sl_simp; rw [h2]; bv_omega) (by rw [← hv]; sl_simp; rw [h2]; bv_omega) hpm
     (by decide +kernel) (by decide) (uc_fmt _ (by simp)) $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [← hv]; sl_simp; rw [h2, show x 2 - 96 - 1440 = x 2 - 1536 by bv_omega]; iexact Hs
-  · rw [show v 10 = &_etext#64 + BitVec.ofNat 64 60 by rw [← hv]; sl_simp; try rfl]
-    rw [show (&_etext#64 + BitVec.ofNat 64 60 : BitVec 64) = &rodata+0x38#64 by decide] at *
+  · rw [show v 10 = &_etext#64 + BitVec.ofNat 64 56 by rw [← hv]; sl_simp; try rfl]
+    rw [show (&_etext#64 + BitVec.ofNat 64 56 : BitVec 64) = &rodata+0x38#64 by decide] at *
     iexact HM
   · simp only [strsAt]; iempintro
 

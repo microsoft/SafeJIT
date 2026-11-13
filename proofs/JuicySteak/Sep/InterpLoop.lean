@@ -23,7 +23,7 @@ def dispTbl : Nat → BitVec 32
   | _ => &vm_call_body+0x200#32
 
 omit G HG in
-theorem dispTbl_img : (postText.drop 7048).take (tblB dispTbl 42).length = tblB dispTbl 42 := by
+theorem dispTbl_img : (postText.drop 7044).take (tblB dispTbl 42).length = tblB dispTbl 42 := by
   decide +kernel
 
 section run
@@ -214,8 +214,8 @@ theorem run_step {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
     rw [if_pos (disp_byte' (b := fi.fc.code.getD pc 0) (by unfold FnCode.byte at hop; omega) _ h25)]
     simp only [disp_sext]
     iapply op_prop hfx hxf (disp_ds3 hrs) hg (by omega) hop45 $$ HR IH Hs
-  ihave HT := roImg_bytes (pm := pm) 7048 _ dispTbl_img (by decide) $$ HI
-  ihave ⟨Ht, -⟩ := tbl_rd dispTbl 42 _ hop (&_etext#64 + BitVec.ofNat 64 7048)
+  ihave HT := roImg_bytes (pm := pm) 7044 _ dispTbl_img (by decide) $$ HI
+  ihave ⟨Ht, -⟩ := tbl_rd dispTbl 42 _ hop (&_etext#64 + BitVec.ofNat 64 7044)
     (&op_operand_bytes+0xb4#64 + BitVec.ofNat 64 (4 * fi.fc.byte pc)) (by bv_omega) $$ HT
   sl_step Hc
   sl_step Hc with Hb

@@ -13,7 +13,7 @@ variable [G : JuicyGS] [HG : HeapGS]
 open Em
 
 omit G HG in
-theorem fnE_img : (postText.drop 604).take
+theorem fnE_img : (postText.drop 600).take
     ((cMsg "function expressions / closures are not supported").length + 1) =
     cMsg "function expressions / closures are not supported" ++ [0] := by
   decide +kernel
@@ -171,7 +171,7 @@ theorem pp_fn1fd0 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v)
   sl_regs w hw
   have wA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu fA
   ihave ⟨Hlo, -, HW, -, HV, -, -⟩ := HB
-  iapply pp_se_lit hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (g := g) 604 _
+  iapply pp_se_lit hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w) (g := g) 600 _
     (by rw [wA 2 (by decide)]; exact R.2.1) (by rw [wA 0 (by decide)]; exact hv0)
     (by rw [wA 3 (by decide)]; exact hv3) (by rw [← hw]; sl_simp; try rfl) fnE_img (by unfold postTextLen; omega)
     (by decide) (by decide) (by decide) $$ HC HΦ HV Hlo HW
@@ -706,7 +706,7 @@ theorem pp_obj828 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : F
   sl_step Hc
   sl_regs y hy
   have yA : Clobbers v y [1, 10, 11] := by rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v [1, 10, 11])
-  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 556 _ lbrace_img (by unfold postTextLen; omega) (by decide)
+  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 552 _ lbrace_img (by unfold postTextLen; omega) (by decide)
     (ppr_cl R yA (by decide)) (by rw [← hy]; sl_simp; exact R.2.2) (by rw [← hy]; sl_simp; try rfl)
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
@@ -766,7 +766,7 @@ theorem pp_d1e8c {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
   sl_step Hc
   sl_regs y hy
   have yA : Clobbers v y [1, 10, 11] := by rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v [1, 10, 11])
-  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 532 _ lbrk_img (by unfold postTextLen; omega) (by decide)
+  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 528 _ lbrk_img (by unfold postTextLen; omega) (by decide)
     (ppr_cl R yA (by decide)) (by rw [← hy]; sl_simp; exact R.2.2) (by rw [← hy]; sl_simp; try rfl)
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
@@ -809,7 +809,7 @@ theorem pp_d1e08 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
   sl_step Hc
   sl_regs y hy
   have yA : Clobbers v y [1, 10, 11] := by rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v [1, 10, 11])
-  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 492 _ lpar_img (by unfold postTextLen; omega) (by decide)
+  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 488 _ lpar_img (by unfold postTextLen; omega) (by decide)
     (ppr_cl R yA (by decide)) (by rw [← hy]; sl_simp; exact R.2.2) (by rw [← hy]; sl_simp; try rfl)
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
@@ -846,7 +846,7 @@ theorem pp_d1df4 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
   sl_step Hc
   sl_regs y hy
   have yA : Clobbers v y [1, 10, 11] := by rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v [1, 10, 11])
-  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 476 _ undef_img (by unfold postTextLen; omega) (by decide)
+  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 472 _ undef_img (by unfold postTextLen; omega) (by decide)
     (ppr_cl R yA (by decide)) (by rw [← hy]; sl_simp; exact R.2.2) (by rw [← hy]; sl_simp; try rfl)
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
@@ -883,7 +883,7 @@ theorem pp_d1810 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
   sl_step Hc
   sl_regs y hy
   have yA : Clobbers v y [1, 10, 11] := by rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v [1, 10, 11])
-  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 468 _ null_img (by unfold postTextLen; omega) (by decide)
+  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 464 _ null_img (by unfold postTextLen; omega) (by decide)
     (ppr_cl R yA (by decide)) (by rw [← hy]; sl_simp; exact R.2.2) (by rw [← hy]; sl_simp; try rfl)
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
@@ -920,7 +920,7 @@ theorem pp_d17fc {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
   sl_step Hc
   sl_regs y hy
   have yA : Clobbers v y [1, 10, 11] := by rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v [1, 10, 11])
-  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 460 _ false_img (by unfold postTextLen; omega) (by decide)
+  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 456 _ false_img (by unfold postTextLen; omega) (by decide)
     (ppr_cl R yA (by decide)) (by rw [← hy]; sl_simp; exact R.2.2) (by rw [← hy]; sl_simp; try rfl)
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
@@ -956,7 +956,7 @@ theorem pp_d1770 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
   sl_step Hc
   sl_regs y hy
   have yA : Clobbers v y [1, 10, 11] := by rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v [1, 10, 11])
-  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 452 _ true_img (by unfold postTextLen; omega) (by decide)
+  iapply pp_acc hx0 hgp hsp hsl hal hals hbs hsrc hn 448 _ true_img (by unfold postTextLen; omega) (by decide)
     (ppr_cl R yA (by decide)) (by rw [← hy]; sl_simp; exact h10) (by rw [← hy]; sl_simp; try rfl)
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT

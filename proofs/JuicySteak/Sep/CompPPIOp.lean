@@ -663,7 +663,7 @@ theorem pi_tern {v g : Nat → BitVec 64} {e' : Em} (hL : PIL x f v g e e' opn) 
   · simp only [nestAt]; rw [← nest_dec hn1]; iexact HN
   sl_regs z hz
   have zA : Clobbers v z (1 :: 9 :: 19 :: callerSaved) := by rw [← hz]; eclobu B
-  iapply pi_exp hx0 hgp hsp hsl hal hals hbs hsrc (y := z) (g := g') 732 (cMsg ":") colon_img
+  iapply pi_exp hx0 hgp hsp hsl hal hals hbs hsrc (y := z) (g := g') 728 (cMsg ":") colon_img
     (by decide) (by decide) (by rw [zA 2 (by decide)]; exact R.2.1)
     (by rw [zA 0 (by decide)]; exact hv0) (by rw [zA 3 (by decide)]; exact hv3)
     (by rw [← hz]; sl_simp; exact b8) (by rw [← hz]; sl_simp) $$ HC HΦ Hb Hlo HW HV HT [-]

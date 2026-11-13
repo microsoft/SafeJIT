@@ -446,7 +446,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     ihave Bc' := (show bytesQ pc .discard rwPerm e2.code ⊢ bytesQ pc .discard rwPerm e2.fc.code from .rfl) $$ Bc
     ihave Bd' := (show bytesQ pd .discard rwPerm (halfsBytes e2.depth) ⊢
       bytesQ pd .discard rwPerm (halfsBytes e2.fc.depth) from .rfl) $$ Bd
-    iframe P16 P20' P24' P32 P40' P48 P56' P64 P72 P80 Bc' Bk Bd' Bt
+    iframe P16 P20' P24' P32 P40' P48 P56' P64 P72 P80 Bc' Bk Bd' Bt P120
   ihave HBody : objBody p (.fn ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10, ip, ns⟩) $$ [HB P88 P92 P96 P104 P112 Hvs Bi]
   · simp only [objBody, fnBody]
     isplitr [Bi]

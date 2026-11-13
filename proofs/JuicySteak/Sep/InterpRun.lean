@@ -261,7 +261,7 @@ theorem rcx_epoch {HG1 : HeapGS} {pm : Perm} {Φ : Byte → IP} {E : Addr} {ob :
 def opArgTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (opArgBytes k)
 
 omit G HG in
-theorem opArgTbl_img : (postText.drop 6868).take (tblB opArgTbl 45).length = tblB opArgTbl 45 := by
+theorem opArgTbl_img : (postText.drop 6864).take (tblB opArgTbl 45).length = tblB opArgTbl 45 := by
   decide +kernel
 
 omit G HG in
@@ -368,8 +368,8 @@ theorem run_adv {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   unfold runLoopAt
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
-  ihave HT := roImg_bytes (pm := pm) 6868 _ opArgTbl_img (by decide) $$ HI
-  ihave ⟨Ht, -⟩ := tbl_rd _ 45 _ hop (&_etext#64 + BitVec.ofNat 64 6868)
+  ihave HT := roImg_bytes (pm := pm) 6864 _ opArgTbl_img (by decide) $$ HI
+  ihave ⟨Ht, -⟩ := tbl_rd _ 45 _ hop (&_etext#64 + BitVec.ofNat 64 6864)
     (&op_operand_bytes#64 + BitVec.ofNat 64 (4 * fi.fc.byte pc)) (by bv_omega) $$ HT
   sl_step Hc
   sl_step Hc

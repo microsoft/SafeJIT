@@ -206,7 +206,7 @@ theorem wp_getElemH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (cal
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha #Hb R K
   iapply (wp_rtCall (Q := iprop(□ valOk (x A0) ∗ □ valOk (x A1))) (P := fun _ => True)
-    (show H_GET_ELEM < 8 by decide) geW_le
+    (show H_GET_ELEM < 11 by decide) geW_le
     (fun y g h0 h3 h16 hsl h10 h11 _ hnj => by
       iintro #HC #HΦ ⟨#Ha, #Hb⟩ Hl HW HJ K
       rw [show helperFn H_GET_ELEM = &rt_get_elem#64 by decide]

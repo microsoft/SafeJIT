@@ -78,7 +78,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 
 /-- A call of the runtime helper `h` whose specification takes the (not necessarily persistent)
 resources `Q` and returns `Q2`, using `W` words of native stack and the world. -/
-theorem wp_rtCallG {h W : Nat} {Q : IP} {Q2 : (Nat → BitVec 64) → IP} (hh : h < 8)
+theorem wp_rtCallG {h W : Nat} {Q : IP} {Q2 : (Nat → BitVec 64) → IP} (hh : h < 11)
     (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1))
     (hspec : ∀ y, y 0 = 0 → y 3 = gpAddr → (y 2).toNat % 16 = 0 → 8 * W ≤ (y 2).toNat →
       y 10 = x 10 → y 11 = x 11 → y 12 = x 12 →
@@ -261,7 +261,7 @@ theorem wp_NA {pc : Nat} {es : List (BitVec 64)} (hu : ε.i.fc.u16 (pc + 1) = es
       bytesQ (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm (wordsBytes es)))
     (Q2 := fun x' => iprop(∃ p, ⌜x' 10 = objTag ||| p⌝ ∗ objAt p .arr ∗
       bytesQ (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm (wordsBytes es)))
-    (show H_NEW_ARRAY < 8 by decide) naW_le
+    (show H_NEW_ARRAY < 11 by decide) naW_le
     (fun y h0 h3 h16 hsl h10 h11 h12 => by
       iintro #HC #HΦ ⟨#Hes, Hb⟩ Hl HW K
       rw [show helperFn H_NEW_ARRAY = &rt_new_array#64 by decide]

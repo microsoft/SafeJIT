@@ -377,7 +377,7 @@ def binTbl : Nat → BitVec 32
   | _ => 0#32
 
 omit G HG in
-theorem binTbl_img : (postText.drop 7216).take (tblB binTbl 18).length = tblB binTbl 18 := by
+theorem binTbl_img : (postText.drop 7212).take (tblB binTbl 18).length = tblB binTbl 18 := by
   decide +kernel
 
 set_option hygiene false in
@@ -411,14 +411,14 @@ theorem bin_int {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   ihave ⟨#HC, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
-  ihave HT := roImg_bytes (pm := pm) 7216 _ binTbl_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := pm) 7212 _ binTbl_img (by decide) $$ HI
   have hop := hb.hop
   have := hb.h0
   by_cases hk8 : fi.fc.byte pc = 8
   · rw [hk8] at h15
     repeat' (first | bin_fin | sl_step Hc | bin_cs)
   have hk9 : fi.fc.byte pc - 9 < 18 := by omega
-  ihave ⟨Ht, -⟩ := tbl_rd binTbl 18 _ hk9 (&_etext#64 + BitVec.ofNat 64 7216)
+  ihave ⟨Ht, -⟩ := tbl_rd binTbl 18 _ hk9 (&_etext#64 + BitVec.ofNat 64 7212)
     (&rodata+0x1c2c#64 + BitVec.ofNat 64 (4 * (fi.fc.byte pc - 9))) (by bv_omega) $$ HT
   generalize fi.fc.byte pc = k at h15 hop hk8 hk9 ⊢
   have hk : k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 ∨ k = 17 ∨ k = 18 ∨ k = 19 ∨ k = 20 ∨ k = 21 ∨ k = 22 ∨ k = 23 ∨ k = 24 ∨ k = 25 ∨ k = 26 := by omega

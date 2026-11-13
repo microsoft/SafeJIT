@@ -174,7 +174,7 @@ def jCtx (ε : JEnv) (Φ : Byte → IP) : IP := iprop(
     ε.fi.fc.nlocals + ε.fi.fc.maxStack ≤ ε.N ∧ ε.a.toNat % 8 = 0 ∧ ε.a.toNat + 8 * ε.N = ε.E.toNat ∧
     ε.fr.toNat % 8 = 0 ∧ (ε.x0 SP).toNat % 16 = 0 ∧
     8 * (jeW + vcW ε.nj (ε.d + 1)) ≤ (ε.x0 SP).toNat ∧ ε.nj ≤ 1000 ∧ ε.d < 20000 ∧
-    ε.x0 3 = gpAddr⌝ ∗
+    ε.x0 3 = gpAddr ∧ ε.i.ics = ε.fi.icsP⌝ ∗
   codeAt ε.B (compile ε.i).buf ∗ objAt ε.p (.fn ε.fi) ∗ rtCtx ε.pm ∗ □ Φ 1 ∗ vmRo ε.E ε.ob)
 
 instance {ε Φ} : Persistent (jCtx (G := G) (HG := HG) ε Φ) := by unfold jCtx; infer_instance

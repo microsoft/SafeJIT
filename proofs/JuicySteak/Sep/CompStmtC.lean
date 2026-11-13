@@ -339,7 +339,7 @@ theorem st_3854 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {L' : List L
   · simp only [nestAt]; rw [← nest_dec hn1]; iexact HN
   ihave ⟨HT, HP⟩ := pSt_eq.1 $$ HP
   iapply st_acc hE hn (y := y) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0) (Ry.1 3 (by decide) ▸ hgp)
-    (by rw [← hy]; sl_simp; exact h8) 996 (cMsg "else") else_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hy]; sl_simp; exact h8) 992 (cMsg "else") else_img (by unfold postTextLen; omega) (by decide)
     (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g' %⟨hc, hg⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x350#64 by rw [← hy]; sl_simp]
@@ -402,7 +402,7 @@ theorem st_37e8 {v g : Nat → BitVec 64} {e1 : Em} {ls : List Loc}
   · simp only [nestAt]; rw [← nest_dec hn1]; iexact HN
   ihave ⟨HT, Hfs, HE, Hcs, Hlc⟩ := pSt_eq.1 $$ HP
   iapply st_exp hE hn (y := y) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0) (Ry.1 3 (by decide) ▸ hgp)
-    (by rw [← hy]; sl_simp; exact h8) 524 (cMsg ")") rparen_img (by unfold postTextLen; omega) (by decide) (by decide)
+    (by rw [← hy]; sl_simp; exact h8) 520 (cMsg ")") rparen_img (by unfold postTextLen; omega) (by decide) (by decide)
     (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g' %⟨hc, hg⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x2e4#64 by rw [← hy]; sl_simp]
@@ -536,7 +536,7 @@ theorem st_37b8 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Ry : SR3 x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2,
     by rw [← hy]; sl_simp; exact h8⟩
   iapply st_exp hE hn (y := y) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0) (Ry.1 3 (by decide) ▸ hgp)
-    (by rw [← hy]; sl_simp; exact h8) 492 (cMsg "(") lparen_img (by unfold postTextLen; omega) (by decide) (by decide)
+    (by rw [← hy]; sl_simp; exact h8) 488 (cMsg "(") lparen_img (by unfold postTextLen; omega) (by decide) (by decide)
     (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g' %⟨hc, hg⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x2a8#64 by rw [← hy]; sl_simp]

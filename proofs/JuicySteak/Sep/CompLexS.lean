@@ -122,7 +122,7 @@ theorem lex_serr {y g : Nat → BitVec 64} (hy : LxR x y) :
   all_goals try (first | bv_omega | (rw [h2]; bv_omega))
   sl_step Hc
   sl_regs v hv
-  iapply syntax_error_lit (x := v) (pm := pm) (fa := fa) (fn := fn) 36 (cMsg "unterminated string")
+  iapply syntax_error_lit (x := v) (pm := pm) (fa := fa) (fn := fn) 32 (cMsg "unterminated string")
     (by rw [← hv]; sl_simp; try exact hy0) (by rw [← hv]; sl_simp; exact hy3)
     (by rw [← hv]; sl_simp; rw [h2]; bv_omega) (by rw [← hv]; sl_simp; rw [h2]; bv_omega)
     (by rw [← hv]; sl_simp; try rfl)

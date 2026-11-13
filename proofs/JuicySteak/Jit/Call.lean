@@ -161,7 +161,7 @@ theorem jRes_call {c : BitVec 64} {args : List (BitVec 64)} :
 
 /-- A call of the runtime helper `h` that may change the float registers as `FKeep` allows and
 whose specification takes the resources `Q` and returns `Q2`, using `W` words of native stack. -/
-theorem wp_rtCallF {h W : Nat} {Q : IP} {Q2 : (Nat → BitVec 64) → IP} (hh : h < 8)
+theorem wp_rtCallF {h W : Nat} {Q : IP} {Q2 : (Nat → BitVec 64) → IP} (hh : h < 11)
     (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1))
     (hspec : ∀ y, y 0 = 0 → y 3 = gpAddr → (y 2).toNat % 16 = 0 → 8 * W ≤ (y 2).toNat →
       y 10 = x 10 → y 11 = x 11 → y 12 = x 12 →
@@ -297,7 +297,7 @@ theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.
       slots (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1)))
         (args.length + (ε.N - (ls.length + st.length + 1 + args.length))) ∗
       vmWorld (HG := HG') ε.nj (ε.d + 1)))
-    (show H_CALL < 8 by decide) vcW_le
+    (show H_CALL < 11 by decide) vcW_le
     (fun y h0 h3 h16 hsl h10 h11 h12 => by
       unfold VC
       iintro #HC #HΦ ⟨#HV, F8, HL, #Hro, Ha, Hsl, HW⟩ Hl K

@@ -507,7 +507,7 @@ theorem st_3cc0 {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
     unfold emAt bufAt; iexact HE
 
 omit G HG in
-theorem unt_img : (postText.drop 1020).take ((cMsg "unterminated for").length + 1) =
+theorem unt_img : (postText.drop 1016).take ((cMsg "unterminated for").length + 1) =
     cMsg "unterminated for" ++ [0] := by
   decide +kernel
 
@@ -970,7 +970,7 @@ theorem st_3d18 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
     (R : SR10 x v) (hF : FKeep f g) (hX : e.Ext e4) (hs4 : e4.sp = e.sp)
     (hI : e4.Inv (cj.toList.map (·, e.sp) ++ (l.br.map (·, e.sp) ++ (B ++ chOpn L' e.sp))))
     (hJ : e4.JT0 tg e.sp) (hL : L'.map Lp.hd = L.map Lp.hd)
-    (h14 : v 14 = s) (h19 : v 19 = x 10 + 32#64) (h9 : v 9 = (0x4000f000#64 : Addr))
+    (h14 : v 14 = s) (h19 : v 19 = x 10 + 32#64) (h9 : v 9 = (0x40010000#64 : Addr))
     (h20 : v 20 = BitVec.ofNat 64 tg) (h18 : v 18 = cjBv cj) (h24 : v 24 = src + BitVec.ofNat 64 os)
     (hos : os ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ fT x f Φ fa src bs s e B L n tb -∗
@@ -1137,7 +1137,7 @@ theorem st_3d18 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
   · iapply tokAt_eq.2; isplitr; · ipureintro; exact ha
     iframe; iexact AD
   iapply st_ti hE hn (y := u) Ru.2.1 (Ru.1 0 (by decide) ▸ hx0) (by rw [← hu]; sl_simp; exact h19)
-    524 (cMsg ")") rparen_img (by unfold postTextLen; omega) (by decide) (by rw [← hu]; sl_simp; rw [h9]; rfl)
+    520 (cMsg ")") rparen_img (by unfold postTextLen; omega) (by decide) (by rw [← hu]; sl_simp; rw [h9]; rfl)
     $$ HC Hb Hlo HT1
   iintro %w %hc Hlo HT1
   rw [show u 1 &&& 18446744073709551614#64 = &statement_inner+0x8f8#64 by rw [← hu]; sl_simp]
@@ -1235,7 +1235,7 @@ theorem st_3ca8 {v g : Nat → BitVec 64} {e4 : Em} {ls : List Loc} {l : Lp} {L'
     (hI : e4.Inv (l.co.map (·, e.sp) ++
       (cj.toList.map (·, e.sp) ++ (l.br.map (·, e.sp) ++ (B ++ chOpn L' e.sp)))))
     (hJ : e4.JT0 tg e.sp) (hL : L'.map Lp.hd = L.map Lp.hd)
-    (h19 : v 19 = x 10 + 32#64) (h9 : v 9 = (0x4000f000#64 : Addr))
+    (h19 : v 19 = x 10 + 32#64) (h9 : v 9 = (0x40010000#64 : Addr))
     (h20 : v 20 = BitVec.ofNat 64 tg) (h18 : v 18 = cjBv cj) (h24 : v 24 = src + BitVec.ofNat 64 os)
     (hos : os ≤ bs.length) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ fT x f Φ fa src bs s e B L n tb -∗
@@ -1502,14 +1502,14 @@ theorem st_3c74 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc}
   have cy : Clobbers v y (1 :: 9 :: callerSaved) := by
     rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: 9 :: callerSaved))
   have Ry : SR10 x y := R.cl cy (fun j hj => by simp only [List.mem_cons] at hj ⊢; rcases hj with h | h | h <;> simp [h])
-  have y9 : y 9 = (0x4000f000#64 : Addr) := by rw [← hy]; sl_simp
+  have y9 : y 9 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp
   iapply st_exp hE hn (y := y) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0) (Ry.1 3 (by decide) ▸ hgp)
-    (by rw [← hy]; sl_simp; exact h8) 524 (cMsg ")") rparen_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hy]; sl_simp; exact h8) 520 (cMsg ")") rparen_img (by unfold postTextLen; omega) (by decide)
     (by decide) (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HTk
   iintro %w %g1 %⟨hc, hg⟩ Hlo HW HV HTk
   rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x764#64 by rw [← hy]; sl_simp]
   have Rw := Ry.cs hc
-  have w9 : w 9 = (0x4000f000#64 : Addr) := (hc 9 (by decide)).trans y9
+  have w9 : w 9 = (0x40010000#64 : Addr) := (hc 9 (by decide)).trans y9
   have Qw := keep hc sub0 (keep cy (fun _ h => h) hQ)
   have hw0 : w 0 = 0 := Rw.1 0 (by decide) ▸ hx0
   ihave H6 := slots_any 6 _ $$ H6
@@ -1544,7 +1544,7 @@ theorem st_3c74 {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc}
     rw [← hy3]; eclobu (fun _ _ => rfl : Clobbers y' y' (1 :: callerSaved))
   have Ry3 : SR10 x y3 := Ry'.cl cy3 (fun j hj => by simp only [List.mem_cons] at hj ⊢; rcases hj with h | h <;> simp [h])
   have Qy3 := keep cy3 sub1 (keep ccl sub0 (keep cy2 sub1 Qw))
-  have y3_9 : y3 9 = (0x4000f000#64 : Addr) :=
+  have y3_9 : y3 9 = (0x40010000#64 : Addr) :=
     (cy3 9 (by decide)).trans ((ccl 9 (by decide)).trans ((cy2 9 (by decide)).trans w9))
   have hC3 : ChCt e3 (⟨x 2 - 256, none, [], []⟩ :: L) := by
     intro l hl t ht
@@ -1596,7 +1596,7 @@ theorem st_4004 {y g : Nat → BitVec 64} (hy2 : y 2 = x 2 - 416) (hy0 : y 0 = 0
   sl_step Hc
   sl_step Hc
   sl_regs w hw
-  iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 1020 _
+  iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 1016 _
     (by rw [← hw]; sl_simp; try exact hy0) (by rw [← hw]; sl_simp; exact hy3)
     (by rw [← hw]; sl_simp; rw [hy2]; bv_omega) (by rw [← hw]; sl_simp; rw [hy2]; bv_omega)
     (by rw [← hw]; sl_simp; try rfl) unt_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide)
@@ -1793,7 +1793,7 @@ theorem st_3b1c {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {cj : Option
     (R : SR10 x v) (hF : FKeep f g) (hX : e.Ext e3) (hs3 : e3.sp = e.sp)
     (hI : e3.Inv (cj.toList.map (·, e.sp) ++ (B ++ chOpn L e.sp)))
     (hJ : e3.JT0 tg e.sp) (hC : ChCt e L)
-    (h9 : v 9 = (0x4000f000#64 : Addr)) (h18 : v 18 = cjBv cj) (h19 : v 19 = x 10 + 32#64)
+    (h9 : v 9 = (0x40010000#64 : Addr)) (h18 : v 18 = cjBv cj) (h19 : v 19 = x 10 + 32#64)
     (h20 : v 20 = BitVec.ofNat 64 tg) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       fB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e3 ls -∗ lpAt s L -∗
@@ -1816,7 +1816,7 @@ theorem st_3b1c {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {cj : Option
     rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
   have Ry : SR10 x y := R.cl cy (by decide)
   iapply st_exp hE hn (y := y) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0) (Ry.1 3 (by decide) ▸ hgp)
-    (by rw [← hy]; sl_simp; exact h8) 956 (cMsg ";") semi_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hy]; sl_simp; exact h8) 952 (cMsg ";") semi_img (by unfold postTextLen; omega) (by decide)
     (by decide) (by rw [← hy]; sl_simp; rw [h9]; rfl) $$ HC HΦ Hb Hlo HW HV HTk
   iintro %w %g1 %⟨hc, hg⟩ Hlo HW HV HTk
   rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x608#64 by rw [← hy]; sl_simp]
@@ -1937,7 +1937,7 @@ set_option maxHeartbeats 64000000 in
 theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
     (R : SR10 x v) (hF : FKeep f g) (hX : e.Ext e2) (hs2 : e2.sp = e.sp)
     (hI : e2.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L)
-    (h9 : v 9 = (0x4000f000#64 : Addr)) (h19 : v 19 = x 10 + 32#64) :
+    (h9 : v 9 = (0x40010000#64 : Addr)) (h19 : v 19 = x 10 + 32#64) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       fB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e2 ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0x5c8#64, v, g⟩) {{ Φ }} := by
@@ -1960,7 +1960,7 @@ theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
     rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
   have Ry : SR10 x y := R.cl cy (by decide)
   iapply st_exp hE hn (y := y) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0) (Ry.1 3 (by decide) ▸ hgp)
-    (by rw [← hy]; sl_simp; exact h8) 956 (cMsg ";") semi_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hy]; sl_simp; exact h8) 952 (cMsg ";") semi_img (by unfold postTextLen; omega) (by decide)
     (by decide) (by rw [← hy]; sl_simp; rw [h9]; rfl) $$ HC HΦ Hb Hlo HW HV HTk
   iintro %w %g1 %⟨hc, hg⟩ Hlo HW HV HTk
   rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x5d4#64 by rw [← hy]; sl_simp]
@@ -1985,12 +1985,12 @@ theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
   have Ru : SR10 x u := Rw.cl (L := 1 :: 20 :: callerSaved)
     (by rw [← hu]; eclobu (fun _ _ => rfl : Clobbers w w (1 :: 20 :: callerSaved))) (by decide)
   have u20 : u 20 = BitVec.ofNat 64 e2.len := by rw [← hu]; sl_simp
-  have u9 : u 9 = (0x4000f000#64 : Addr) := by rw [← hu]; sl_simp; rw [cw 9 (by decide)]; exact h9
+  have u9 : u 9 = (0x40010000#64 : Addr) := by rw [← hu]; sl_simp; rw [cw 9 (by decide)]; exact h9
   have u19 : u 19 = x 10 + 32#64 := by rw [← hu]; sl_simp; rw [cw 19 (by decide)]; exact h19
   ihave ⟨%o, %ln, %t1, %t2, HL, T1, T2⟩ := cTk_eq.1 $$ HTk
   iapply st_ti hE hn (y := u) Ru.2.1 (Ru.1 0 (by decide) ▸ hx0)
     (by rw [← hu]; sl_simp; rw [cw 19 (by decide)]; exact h19)
-    956 (cMsg ";") semi_img (by unfold postTextLen; omega) (by decide)
+    952 (cMsg ";") semi_img (by unfold postTextLen; omega) (by decide)
     (by rw [← hu]; sl_simp; rw [cw 9 (by decide), h9]; rfl) $$ HC Hb Hlo T1
   iintro %w2 %hc2 Hlo T1
   rw [show u 1 &&& 18446744073709551614#64 = &statement_inner+0x5f4#64 by rw [← hu]; sl_simp]
@@ -2002,7 +2002,7 @@ theorem st_3ae8 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
   sl_regs y2 hy2
   have Ry2 : SR10 x y2 := Rw2.cl (L := 18 :: callerSaved)
     (by rw [← hy2]; eclobu (fun _ _ => rfl : Clobbers w2 w2 (18 :: callerSaved))) (by decide)
-  have y9 : y2 9 = (0x4000f000#64 : Addr) := by rw [← hy2]; sl_simp; rw [hc2 9 (by decide)]; exact u9
+  have y9 : y2 9 = (0x40010000#64 : Addr) := by rw [← hy2]; sl_simp; rw [hc2 9 (by decide)]; exact u9
   have y19 : y2 19 = x 10 + 32#64 := by rw [← hy2]; sl_simp; rw [hc2 19 (by decide)]; exact u19
   have y20 : y2 20 = BitVec.ofNat 64 e2.len := by
     rw [← hy2]; sl_simp; rw [hc2 20 (by decide)]; exact u20
@@ -2082,7 +2082,7 @@ set_option maxHeartbeats 64000000 in
 /-- `400040d4`: an expression (or nothing) as the init clause. -/
 theorem st_40d4 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
     (R : SR10 x v) (hF : FKeep f g) (hX : e.Ext e2) (hs2 : e2.sp = e.sp)
-    (hI : e2.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) (h9 : v 9 = (0x4000f000#64 : Addr)) :
+    (hI : e2.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) (h9 : v 9 = (0x40010000#64 : Addr)) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       fB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e2 ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0xbb4#64, v, g⟩) {{ Φ }} := by
@@ -2108,12 +2108,12 @@ theorem st_40d4 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
   ihave ⟨%o, %ln, %t1, %t2, HL, T1, T2⟩ := cTk_eq.1 $$ HTk
   iapply st_ti hE hn (y := u) Ru.2.1 (Ru.1 0 (by decide) ▸ hx0)
     (by rw [← hu]; sl_simp; rw [h8])
-    956 (cMsg ";") semi_img (by unfold postTextLen; omega) (by decide)
+    952 (cMsg ";") semi_img (by unfold postTextLen; omega) (by decide)
     (by rw [← hu]; sl_simp; rw [h9]; rfl) $$ HC Hb Hlo T1
   iintro %w %hc Hlo T1
   rw [show u 1 &&& 18446744073709551614#64 = &statement_inner+0xbc4#64 by rw [← hu]; sl_simp]
   have Rw := Ru.cs hc
-  have w9 : w 9 = (0x4000f000#64 : Addr) := by rw [hc 9 (by decide), ← hu]; sl_simp; exact h9
+  have w9 : w 9 = (0x40010000#64 : Addr) := by rw [hc 9 (by decide), ← hu]; sl_simp; exact h9
   have w19 : w 19 = x 10 + 32#64 := by rw [hc 19 (by decide)]; exact u19
   ihave HTk : cTk (x 10) src bs $$ [HL T1 T2]
   · iapply cTk_eq.2; iexists o, ln, t1, t2; iframe
@@ -2173,7 +2173,7 @@ set_option maxHeartbeats 32000000 in
 /-- `40004124`: `let`/`const` declarations as the init clause. -/
 theorem st_4124 {v g : Nat → BitVec 64} {e2 : Em} {ls : List Loc}
     (R : SR10 x v) (hF : FKeep f g) (hX : e.Ext e2) (hs2 : e2.sp = e.sp)
-    (hI : e2.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) (h9 : v 9 = (0x4000f000#64 : Addr)) :
+    (hI : e2.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) (h9 : v 9 = (0x40010000#64 : Addr)) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       fB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e2 ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0xc04#64, v, g⟩) {{ Φ }} := by
@@ -2214,7 +2214,7 @@ set_option maxHeartbeats 32000000 in
 /-- `400040b4`: `let`, `const`, or an expression as the init clause. -/
 theorem st_40b4 {v g : Nat → BitVec 64} {ls : List Loc}
     (R : SR10 x v) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L)
-    (h9 : v 9 = (0x4000f000#64 : Addr)) (h19 : v 19 = (0x4000f000#64 : Addr)) (h20 : v 20 = (0x4000f000#64 : Addr)) :
+    (h9 : v 9 = (0x40010000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr)) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       fB x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0xb94#64, v, g⟩) {{ Φ }} := by
@@ -2236,7 +2236,7 @@ theorem st_40b4 {v g : Nat → BitVec 64} {ls : List Loc}
   have Ry : SR10 x y := R.cl (L := 1 :: callerSaved)
     (by rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))) (by decide)
   iapply st_acc hE hn (y := y) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0) (Ry.1 3 (by decide) ▸ hgp)
-    (by rw [← hy]; sl_simp; exact h8) 964 (cMsg "let") let_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hy]; sl_simp; exact h8) 960 (cMsg "let") let_img (by unfold postTextLen; omega) (by decide)
     (by rw [← hy]; sl_simp; rw [h19]; rfl) $$ HC HΦ Hb Hlo HW HV HTk
   iintro %w %g1 %⟨hc, hg⟩ Hlo HW HV HTk
   rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0xba0#64 by rw [← hy]; sl_simp]
@@ -2254,12 +2254,12 @@ theorem st_40b4 {v g : Nat → BitVec 64} {ls : List Loc}
     have Ry2 : SR10 x y2 := Rw.cl (L := 1 :: callerSaved)
       (by rw [← hy2]; eclobu (fun _ _ => rfl : Clobbers w w (1 :: callerSaved))) (by decide)
     iapply st_acc hE hn (y := y2) Ry2.2.1 (Ry2.1 0 (by decide) ▸ hx0) (Ry2.1 3 (by decide) ▸ hgp)
-      (by rw [← hy2]; sl_simp; exact Rw.2.2) 972 (cMsg "const") const_img (by unfold postTextLen; omega) (by decide)
+      (by rw [← hy2]; sl_simp; exact Rw.2.2) 968 (cMsg "const") const_img (by unfold postTextLen; omega) (by decide)
       (by rw [← hy2]; sl_simp; rw [cw 20 (by decide), h20]; rfl) $$ HC HΦ Hb Hlo HW HV HTk
     iintro %w2 %g2 %⟨hc2, hg2⟩ Hlo HW HV HTk
     rw [show y2 1 &&& 18446744073709551614#64 = &statement_inner+0xbb0#64 by rw [← hy2]; sl_simp]
     have Rw2 := Ry2.cs hc2
-    have w9 : w2 9 = (0x4000f000#64 : Addr) := by
+    have w9 : w2 9 = (0x40010000#64 : Addr) := by
       rw [hc2 9 (by decide), ← hy2]; sl_simp; rw [cw 9 (by decide)]; exact h9
     have w20 : w2 0 = 0#64 := by rw [Rw2.1 0 (by decide)]; exact hx0
     sl_step Hc
@@ -2287,8 +2287,8 @@ set_option maxHeartbeats 64000000 in
 init clause. -/
 theorem st_3a84 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (hF : FKeep f g)
     (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L)
-    (h9 : v 9 = (0x4000f000#64 : Addr)) (h18 : v 18 = (0x4000f000#64 : Addr)) (h19 : v 19 = (0x4000f000#64 : Addr))
-    (h20 : v 20 = (0x4000f000#64 : Addr)) :
+    (h9 : v 9 = (0x40010000#64 : Addr)) (h18 : v 18 = (0x4000f000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr))
+    (h20 : v 20 = (0x40010000#64 : Addr)) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0x564#64, v, g⟩) {{ Φ }} := by
@@ -2345,7 +2345,7 @@ theorem st_3a84 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (hF : FK
     rw [← hy]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: callerSaved))
   have Ry : SR10 x y := R10.cl cy (by decide)
   iapply st_exp hE hn (y := y) Ry.2.1 (Ry.1 0 (by decide) ▸ hx0) (Ry.1 3 (by decide) ▸ hgp)
-    (by rw [← hy]; sl_simp; exact h8) 492 (cMsg "(") lparen_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hy]; sl_simp; exact h8) 488 (cMsg "(") lparen_img (by unfold postTextLen; omega) (by decide)
     (by decide) (by rw [← hy]; sl_simp <;> first | rfl | decide) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g1 %⟨hc, hg⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &statement_inner+0x5a8#64 by rw [← hy]; sl_simp]
@@ -2358,7 +2358,7 @@ theorem st_3a84 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (hF : FK
   have Ry2 : SR10 x y2 := Rw.cl (L := 1 :: callerSaved)
     (by rw [← hy2]; eclobu (fun _ _ => rfl : Clobbers w w (1 :: callerSaved))) (by decide)
   iapply st_acc hE hn (y := y2) Ry2.2.1 (Ry2.1 0 (by decide) ▸ hx0) (Ry2.1 3 (by decide) ▸ hgp)
-    (by rw [← hy2]; sl_simp; exact Rw.2.2) 268 (cMsg "var") var_img (by unfold postTextLen; omega) (by decide)
+    (by rw [← hy2]; sl_simp; exact Rw.2.2) 264 (cMsg "var") var_img (by unfold postTextLen; omega) (by decide)
     (by rw [← hy2]; sl_simp; rw [cw 18 (by decide), h18]; rfl) $$ HC HΦ Hb Hlo HW HV HT
   iintro %w2 %g2 %⟨hc2, hg2⟩ Hlo HW HV HT
   rw [show y2 1 &&& 18446744073709551614#64 = &statement_inner+0x5b4#64 by rw [← hy2]; sl_simp]

@@ -98,16 +98,37 @@ theorem genSetElem_spec (pc d) : ⦃fun i s => ⌜TL i s⌝⦄ (genSetElem pc d)
   mvcgen [genSetElem] <;> tl
 theorem genGetLength_spec (pc d) : ⦃fun i s => ⌜TL i s⌝⦄ (genGetLength pc d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [genGetLength] <;> tl
-attribute [local spec] genBinop_spec genUnop_spec genCondJump_spec genGetElem_spec genSetElem_spec
-  genGetLength_spec
-set_option maxRecDepth 10000 in
-theorem genInsn_spec (pc op d) : ⦃fun i s => ⌜TL i s⌝⦄ (genInsn pc op d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
-  mvcgen [genInsn] <;> tl
 theorem patchAll_spec (gs) : ⦃fun i s => ⌜TL i s⌝⦄ (patchAll gs) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   induction gs with
   | nil => mvcgen [patchAll] <;> tl
   | cons g gs ih => mvcgen [patchAll, ih] <;> tl
-attribute [local spec] genInsn_spec patchAll_spec
+attribute [local spec] patchAll_spec
+theorem genIcCheck_spec (a b) : ⦃fun i s => ⌜TL i s⌝⦄ (genIcCheck a b) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genIcCheck] <;> tl
+attribute [local spec] genIcCheck_spec
+set_option maxHeartbeats 4000000 in
+theorem genGetProp_spec (pc d) : ⦃fun i s => ⌜TL i s⌝⦄ (genGetProp pc d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genGetProp] <;> tl
+theorem setPropHit_spec : ⦃fun i s => ⌜TL i s⌝⦄ setPropHit ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [setPropHit] <;> tl
+attribute [local spec] setPropHit_spec
+theorem setPropTail_spec (ms) : ⦃fun i s => ⌜TL i s⌝⦄ (setPropTail ms) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [setPropTail] <;> tl
+attribute [local spec] setPropTail_spec
+theorem setPropHead_spec (pc d) : ⦃fun i s => ⌜TL i s⌝⦄ (setPropHead pc d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [setPropHead] <;> tl
+attribute [local spec] setPropHead_spec
+theorem genSetProp_spec (pc d) : ⦃fun i s => ⌜TL i s⌝⦄ (genSetProp pc d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genSetProp] <;> tl
+attribute [local spec] genGetProp_spec genSetProp_spec
+theorem genObjOp_spec (pc d) : ⦃fun i s => ⌜TL i s⌝⦄ (genObjOp pc d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genObjOp] <;> tl
+attribute [local spec] genBinop_spec genUnop_spec genCondJump_spec genGetElem_spec genSetElem_spec
+  genGetLength_spec genObjOp_spec
+set_option maxRecDepth 10000 in
+theorem genInsn_spec (pc op d) : ⦃fun i s => ⌜TL i s⌝⦄ (genInsn pc op d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [genInsn] <;> tl
+attribute [local spec] genInsn_spec
 theorem genStub_spec (pc) : ⦃fun i s => ⌜TL i s⌝⦄ (genStub pc) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [genStub] <;> tl
 theorem clearPcMap_spec (a k) : ⦃fun i s => ⌜TL i s⌝⦄ (clearPcMap a k) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by

@@ -150,7 +150,7 @@ theorem declare_local_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
     sl_step Hc
     sl_step Hc
     sl_regs y hy
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 92 (cMsg "too many locals")
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 88 (cMsg "too many locals")
       (by rw [← hy]; sl_simp; try exact hx0) (by rw [← hy]; sl_simp; exact hgp)
       (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp)
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
@@ -166,7 +166,7 @@ theorem declare_local_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
     sl_step Hc
     sl_step Hc
     sl_regs y hy
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 92 (cMsg "too many locals")
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 88 (cMsg "too many locals")
       (by rw [← hy]; sl_simp; try exact hx0) (by rw [← hy]; sl_simp; exact hgp)
       (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp; bv_omega) (by rw [← hy]; sl_simp)
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ

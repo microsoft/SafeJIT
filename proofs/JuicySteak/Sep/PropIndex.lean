@@ -26,7 +26,7 @@ abbrev pixK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
 def pixMsg : List Byte := sb "too many property names"
 
 omit G HG in
-theorem pix_img : (postText.drop 3596).take (pixMsg.length + 1) = pixMsg ++ [0] := by decide +kernel
+theorem pix_img : (postText.drop 3592).take (pixMsg.length + 1) = pixMsg ++ [0] := by decide +kernel
 
 section pi
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
@@ -138,7 +138,7 @@ theorem pix_miss {z : Nat → BitVec 64} {N : Nat}
   sl_cases hfull
   · ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
     ihave ⟨%os, Hos, HSt, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
-    ihave HM := roImg_str (pm := pm) 3596 _ pix_img (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 3592 _ pix_img (by decide) $$ HI
     iterate 3 sl_step Hc
     sl_regs v hv
     iapply js_error_lit (x := v) (fs := pixMsg) (by subst hv; sl_simp; try exact hz0)
@@ -421,7 +421,7 @@ theorem vm_init_spec :
   unfold globalsInv globalsAt
   icases HG with ⟨%ns, %rest, %vals, %hgl, Hcnt, Hnm, Hvl, #Hns, #Hvs, HP, HS⟩
   ihave ⟨-, -, -, HI⟩ := rtCtx_open $$ HC
-  ihave #HL := roImg_str (pm := pm) 1964 (sb "length") (by decide +kernel) (by decide) $$ HI
+  ihave #HL := roImg_str (pm := pm) 1960 (sb "length") (by decide +kernel) (by decide) $$ HI
   ihave Hl := (show slots (x 2 - BitVec.ofNat 64 (8 * viW)) inW ∗ slots (x 2 - 16) 2 ⊢
     slots (x 2 - BitVec.ofNat 64 (8 * viW)) viW from e2.2) $$ [Hl H0 H1]
   · iframe Hl

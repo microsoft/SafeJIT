@@ -1,4 +1,5 @@
 import JuicySteak.Jit.JcCase
+import JuicySteak.Jit.JcObj
 import JuicySteak.Jit.JcHead
 
 /-! `jit_compile`: one iteration of the main loop (`genStep`), from the loop head back to it. -/
@@ -111,53 +112,22 @@ theorem jc_step {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     have hfl := FixW.len_le hw
     rw [e.1, e.2]
     by_cases hop42' : ¬ fi.fc.byte pc < 42
-    · -- the property instructions: the compiler gives up
-      have hr' : r = (0, { preInsn pc i t with failed := true }) := by
-        rw [hr, exec_genInsn_prop (by omega) (by omega)]
-      have c : y' 22 < y' 24 := by rw [hA.r22, hA.r24, BitVec.lt_def]; simp; omega
+    · -- the object instructions: `gen_obj_op`
+      have c : y' 22 < y' 23 := by rw [hA.r22, hA.r23, BitVec.lt_def]; simp; omega
       rw [if_neg (not_not_intro c)]
-      sl_step Hc
-      sl_step Hc
-      sl_step Hc
-      sl_step Hc
-      sl_cases c2
-      · exfalso
-        rw [hA.r24, hA.r0, addiw_sub _ 42 (by omega) (by omega) _ (by decide)] at c2
-        have : fi.fc.byte pc - 42 < 3 := by omega
-        revert c2; generalize fi.fc.byte pc - 42 = m at this
-        rcases (by omega : m = 0 ∨ m = 1 ∨ m = 2) with rfl | rfl | rfl <;> decide
-      sl_step Hc
-      unfold jcW
-      icases HW with ⟨HG, HX⟩
-      ihave ⟨HF, HGk⟩ := gbW_failed $$ HG
-      unfold jFailed
-      ihave HF := ptsN_mv (b := S + 376#64) (by bv_omega) $$ HF
-      sl_step Hc with HF
-      all_goals try (simp [updX, hA.r2]; done)
-      all_goals try (simp [updX, hA.r2]; bv_omega)
-      sl_step Hc
-      sl_regs y2 hy2
-      ihave HF := ptsN_mv (b := S + 32#64 + 344#64) (by bv_omega) $$ HF
-      have hv : BitVec.extractLsb' 0 8 (y' 0 + 1#64) = (if True then (1 : BitVec (8 * 1)) else 0) := by
-        rw [hA.r0]; decide
-      rw [hv]
-      ihave HG := HGk $$ HF
-      have hP : JcP x y2 S fp pc (pc + opSize (fi.fc.byte pc) + r.1) :=
-        { toJcB := hA.toJcB.clob (by subst hy2; eclobu (fun _ _ => rfl : Clobbers y' y' callerSaved))
-          r18 := by subst hy2; simp [updX, hA.r18, hr'] }
-      have hif : (if r.2.guards.length = 0 then (&jit_compile+0x364#64 : BitVec 64) else &jit_compile+0x85c#64) =
-          &jit_compile+0x364#64 := by rw [hr']; simp [k4]
-      rw [← hif]
+      iapply jc_obj hA hfc hfb hwf (Int.toNat_of_nonneg hd).symm hpc (by omega) rfl (by omega) (by omega)
+        hT'.1 (by rw [f2]; omega) (by rw [f1]; omega) (by show FixC 0 0 _ _; rw [f1, f2]; exact hw) k4
+        hS hpm hfp $$ Hc HR HI HΦ Hfn HW [HT H24 K]
+      rw [← hr]
+      iintro %y2 %hP HW
       iapply jc_post (t := r.2) (nx := pc + opSize (fi.fc.byte pc) + r.1) hP hfc
         (by unfold opSize; omega) hnx' (by rw [g1, hpl]) g4 hd (by rw [f2] at hgr; omega)
-        (by rw [g2]; exact hde) hS hpm hfp $$ Hc HR HΦ Hfn [HG HX]
-      · rw [hr']; unfold jcW; iframe HG; iapply jcX_of (s := preInsn pc i t) (s' := { preInsn pc i t with failed := true }) rfl rfl rfl; iexact HX
+        (by rw [g2]; exact hde) hS hpm hfp $$ Hc HR HΦ Hfn HW
       iintro %y3 %hH HW
       rw [show pc + opSize (fi.fc.byte pc) + r.1 - pc - 1 = opSize (fi.fc.byte pc) + r.1 - 1 by omega]
-      unfold jcW
       iapply K $$ %y3 %hH HT H24 HW
     simp only [Decidable.not_not] at hop42'
-    have c : ¬ y' 22 < y' 24 := by rw [hA.r22, hA.r24, BitVec.lt_def]; simp; omega
+    have c : ¬ y' 22 < y' 23 := by rw [hA.r22, hA.r23, BitVec.lt_def]; simp; omega
     rw [if_pos c]
     iapply jc_disp (s := preInsn pc i t) (Rf := jS24 S) hA hfc hfb rfl hop42' (by omega) k4
       (by rw [f2]; omega) hS hpm hfp $$ Hc HR HI HΦ Hfn HT H24 HW [K]

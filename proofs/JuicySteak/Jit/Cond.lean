@@ -56,25 +56,25 @@ theorem exec_genCJ {pc op : Nat} {d : Int} {t : Nat} {i : JIn} {s : JS}
 /-- The entries of the `helpers` table of `juicy`. -/
 def helperFn (h : Nat) : BitVec 64 :=
   [&rt_binop#64, &rt_unop#64, &rt_truthy#64, &rt_get_elem#64, &rt_set_elem#64, &rt_get_length#64,
-   &rt_new_array#64, &rt_call#64].getD h 0
+   &rt_new_array#64, &rt_call#64, &rt_new_object#64, &rt_get_prop#64, &rt_set_prop#64].getD h 0
 
-theorem helpers_img (h : Nat) (hh : h < 8) :
-    (postText.drop (7756 + 8 * h)).take (bytesOf 8 (helperFn h)).length = bytesOf 8 (helperFn h) := by
-  rcases h with _ | _ | _ | _ | _ | _ | _ | _ | h
+theorem helpers_img (h : Nat) (hh : h < 11) :
+    (postText.drop (7752 + 8 * h)).take (bytesOf 8 (helperFn h)).length = bytesOf 8 (helperFn h) := by
+  rcases h with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | h
   all_goals first | omega | decide +kernel
 
 section
 variable [G : JuicyGS] [HG : HeapGS]
 
 omit HG in
-theorem rtCtx_helper {pm : Perm} (h : Nat) (hh : h < 8) :
+theorem rtCtx_helper {pm : Perm} (h : Nat) (hh : h < 11) :
     rtCtx pm ⊢ ptsN (helpersAddr + BitVec.ofNat 64 (8 * h)) .discard pm 8 (helperFn h) := by
-  have e : (&_etext#64 + BitVec.ofNat 64 (7756 + 8 * h)) = helpersAddr + BitVec.ofNat 64 (8 * h) := by
+  have e : (&_etext#64 + BitVec.ofNat 64 (7752 + 8 * h)) = helpersAddr + BitVec.ofNat 64 (8 * h) := by
     apply BitVec.eq_of_toNat_eq; simp [helpersAddr, BitVec.toNat_add]; omega
   rw [ptsN_eq_bytes, ← e]
   iintro #HC
   ihave ⟨-, -, -, HI⟩ := rtCtx_open $$ HC
-  iapply (roImg_bytes (pm := pm) (7756 + 8 * h) _ (helpers_img h hh) (by unfold postTextLen; omega)) $$ HI
+  iapply (roImg_bytes (pm := pm) (7752 + 8 * h) _ (helpers_img h hh) (by unfold postTextLen; omega)) $$ HI
 
 end
 
@@ -90,16 +90,16 @@ theorem jCtx_helpers : jCtx ε Φ ⊢ ⌜ε.i.helpers = helpersAddr⌝ := by
   unfold jCtx; iintro ⟨%h, -⟩; ipureintro; exact h.2.2.2.2.1
 
 omit G HG in
-theorem helper_ld (h : Nat) (hh : h < 8) :
+theorem helper_ld (h : Nat) (hh : h < 11) :
     helpersAddr + (BitVec.ofInt 12 ((h * 8 : Nat) : Int)).signExtend 64 = helpersAddr + BitVec.ofNat 64 (8 * h) ∧
     (helpersAddr + BitVec.ofNat 64 (8 * h)).toNat % 8 = 0 ∧
     (helperFn h + (BitVec.ofInt 12 (0 : Int)).signExtend 64) &&& ~~~1#64 = helperFn h := by
-  rcases h with _ | _ | _ | _ | _ | _ | _ | _ | h
+  rcases h with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | h
   all_goals first | omega | decide
 
 open Std.Do in
 /-- `callHelper h`: load the address of the runtime function `h` and call it. -/
-theorem wp_callHelper {h : Nat} (hh : h < 8) (hr : RegsOk ε x) (hs : StW s)
+theorem wp_callHelper {h : Nat} (hh : h < 11) (hr : RegsOk ε x) (hs : StW s)
     (hc : CF ε.i q s (exec (callHelper h) ε.i s).2) :
     ⊢ jCtx ε Φ -∗
       ▷ WP (AExpr.run ⟨helperFn h, updX (updX x T0 (helperFn h)) RA
@@ -424,7 +424,7 @@ theorem wp_truthy (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callH
     (hc.2 s.buf.length (Nat.le_refl _) (by rw [callHelper_len]; omega)).1
   ihave %ht : ⌜TextPC (ipc ε.B s.buf.length)⌝ $$ [Hc]
   · unfold codeAt; icases Hc with ⟨%h, -⟩; ipureintro; exact h _ hlt
-  iapply (wp_callHelper (show H_TRUTHY < 8 by decide) hr hs hc) $$ Hj
+  iapply (wp_callHelper (show H_TRUTHY < 11 by decide) hr hs hc) $$ Hj
   iintro !>
   have hr1 : RegsOk ε (updX (updX x T0 (helperFn H_TRUTHY)) RA
       (ipc ε.B (exec (callHelper H_TRUTHY) ε.i s).2.buf.length)) := (hr.upd (by decide) _).ra _

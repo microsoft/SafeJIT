@@ -564,7 +564,7 @@ theorem ts_undef {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
-  ihave #HU := (rtCtx_ro.trans (roImg_str 0x1dc [117, 110, 100, 101, 102, 105, 110, 101, 100]
+  ihave #HU := (rtCtx_ro.trans (roImg_str 0x1d8 [117, 110, 100, 101, 102, 105, 110, 101, 100]
     (by decide +kernel) (by decide))) $$ HC
   ihave ⟨-, #Hu8, -⟩ := (bytes_word _ 0 8 _ (by simp)).1 $$ HU
   ihave ⟨-, #Hu2, -⟩ := (bytes_word _ 8 2 _ (by simp)).1 $$ HU
@@ -603,7 +603,7 @@ theorem ts_int {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HFm := rtCtx_fmt $$ HC
-  ihave #Hd := (rtCtx_ro.trans ((roImg_str 0x100c [37, 100] (by decide +kernel) (by decide)).trans
+  ihave #Hd := (rtCtx_ro.trans ((roImg_str 0x1008 [37, 100] (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"slli    %s, %s, %d"+0x10#64 .discard pm ([37, 100] ++ [0]) from .rfl))) $$ HC
   ihave ⟨%bs, %hl, ⟨HF0, Hb, HF2⟩, HSv, Hl, HW, HJ, K⟩ := tsM_open $$ H
   rw [show tsW nj - 32 = tsW nj - 32 - 166 + 166 by omega]
@@ -695,7 +695,7 @@ theorem ts_nan {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x454#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
-  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xbec [78, 97, 78] (by decide +kernel) (by decide)).trans
+  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xbe8 [78, 97, 78] (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"NaN"#64 .discard pm ([78, 97, 78] ++ [0]) from .rfl))) $$ HC
   iterate 2 sl_step Hc
   sl_regs z hz
@@ -709,7 +709,7 @@ theorem ts_inf {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x3f8#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
-  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xc04 [73, 110, 102, 105, 110, 105, 116, 121] (by decide +kernel) (by decide)).trans
+  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xc00 [73, 110, 102, 105, 110, 105, 116, 121] (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"Infinity"#64 .discard pm ([73, 110, 102, 105, 110, 105, 116, 121] ++ [0]) from .rfl))) $$ HC
   iterate 3 sl_step Hc
   sl_regs z hz
@@ -723,7 +723,7 @@ theorem ts_ninf {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0x6c0#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
-  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xbf4 [45, 73, 110, 102, 105, 110, 105, 116, 121] (by decide +kernel) (by decide)).trans
+  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xbf0 [45, 73, 110, 102, 105, 110, 105, 116, 121] (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"-Infinity"#64 .discard pm ([45, 73, 110, 102, 105, 110, 105, 116, 121] ++ [0]) from .rfl))) $$ HC
   iterate 3 sl_step Hc
   sl_regs z hz
@@ -750,9 +750,9 @@ theorem ts_named {y g : Nat → BitVec 64} {pc fa nm : Addr} {q s : List Byte} {
   ihave #HFm := rtCtx_fmt $$ HC
   ihave #Hf : bytesQ fa .discard pm (fnPre ++ 37 :: 115 :: 40 :: q ++ [0]) $$ [HC]
   · rcases hk with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩
-    · iapply (rtCtx_ro.trans ((roImg_str 0xc54 (fnPre ++ 37 :: 115 :: 40 :: fnQ) (by decide +kernel)
+    · iapply (rtCtx_ro.trans ((roImg_str 0xc50 (fnPre ++ 37 :: 115 :: 40 :: fnQ) (by decide +kernel)
         (by decide)).trans (show _ ⊢ bytesQ &"function %s() { [bytecode] }"#64 .discard pm _ from .rfl))) $$ HC
-    · iapply (rtCtx_ro.trans ((roImg_str 0xc24 (fnPre ++ 37 :: 115 :: 40 :: natQ) (by decide +kernel)
+    · iapply (rtCtx_ro.trans ((roImg_str 0xc20 (fnPre ++ 37 :: 115 :: 40 :: natQ) (by decide +kernel)
         (by decide)).trans (show _ ⊢ bytesQ &"function %s() { [native code] }"#64 .discard pm _ from .rfl))) $$ HC
   have hq0 : 0 ∉ fnPre ++ 37 :: 115 :: 40 :: q ∧ 37 ∉ q ∧ q.length < 64 := by
     rcases hk with ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ <;> decide

@@ -171,7 +171,7 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
           {{ Φ }}) -∗
       (⌜0 ≤ fi.fc.depthAt pc⌝ -∗ ∀ y', ⌜JcA x y' S fp fi.codeP pc (fi.fc.byte pc) (fi.fc.depthAt pc).toNat⌝ -∗ Rf -∗
         jcW os S fp fi.fbP fb (preInsn pc i t) -∗
-        WP (AExpr.run ⟨if ¬ y' 22 < y' 24 then &jit_compile+0x2f8#64 else &jit_compile+0x7a0#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨if ¬ y' 22 < y' 23 then &jit_compile+0x2f8#64 else &jit_compile+0x7a0#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x288#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HI #Hfn HW HRf K1 K2
   ihave %hpure := fnRo_pure $$ Hfn
@@ -186,8 +186,8 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   ihave ⟨#Hb, -⟩ := bytesQ_read _ pc fi.codeP (by omega) $$ Hcode
   ihave ⟨%hd2, #Hdp, #Hdep⟩ := fnRo_dep $$ Hfn
   ihave #Hd := halfs_elem _ pc fi.depthP hdl $$ Hdep
-  ihave HT := roImg_bytes (pm := pm) 6868 _ jcArgTbl_img (by decide) $$ HI
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 45 op (by unfold Op.COUNT at hop; omega) (&_etext#64 + BitVec.ofNat 64 6868)
+  ihave HT := roImg_bytes (pm := pm) 6864 _ jcArgTbl_img (by decide) $$ HI
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 45 op (by unfold Op.COUNT at hop; omega) (&_etext#64 + BitVec.ofNat 64 6864)
     (&op_operand_bytes#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HT
   unfold jcW jcX jPcMap
   icases HW with ⟨HG, Hsl, Hsp, ⟨%p, Hpp, Hm⟩, HDE, Hfb⟩
@@ -234,7 +234,7 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   have e12 : y1 12 = BitVec.ofNat 64 (opArgBytes op) := by subst hy1; simp [updX]; exact hsx
   have e10 : y1 10 = BitVec.ofNat 64 (opSize op) := by
     subst hy1; simp [updX]; rw [hsx, addiw_p1 (by omega)]; unfold opSize; rw [Nat.add_comm]
-  have e23 : y1 23 = BitVec.signExtend 64 fi.fc.depth[pc] := by subst hy1; simp [updX]
+  have e24 : y1 24 = BitVec.signExtend 64 fi.fc.depth[pc] := by subst hy1; simp [updX]
   ihave Hm := Hmk $$ %(-1) [Hw]
   · rw [h.r26, show BitVec.extractLsb' 0 32 (18446744073709551615#64) = BitVec.ofInt 32 (-1) from rfl]
     iexact Hw
@@ -345,10 +345,10 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     have e27 : y1 27 = BitVec.ofNat 64 (opSize op) := by rw [← e10]; subst hy1; simp [updX]
     have hd15 : (fi.fc.depthAt pc).toNat < 2 ^ 15 := by
       rw [hdep]; have := BitVec.toInt_lt (x := fi.fc.depth[pc]); omega
-    have e23' : y1 23 = BitVec.ofNat 64 (fi.fc.depthAt pc).toNat := by
-      rw [e23, hdep]; exact sext16_nonneg _ (by rw [← hdep]; exact hd)
+    have e24' : y1 24 = BitVec.ofNat 64 (fi.fc.depthAt pc).toNat := by
+      rw [e24, hdep]; exact sext16_nonneg _ (by rw [← hdep]; exact hd)
     have hb8' : BitVec.setWidth 64 (fi.fc.code[pc]?.getD 0#8) = BitVec.ofNat 64 op := by simpa using hb8
-    have e24 : y1 24 = BitVec.ofNat 64 op := by subst hy1; simp [updX, hb8']
+    have e23 : y1 23 = BitVec.ofNat 64 op := by subst hy1; simp [updX, hb8']
     have e28 : y1 28 = BitVec.ofNat 64 op := by
       subst hy1; simp [updX, hb8']
       rw [show BitVec.extractLsb' 0 32 (BitVec.ofNat 64 op) = BitVec.ofNat 32 op by
@@ -384,8 +384,8 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       have gB3 : JcB x y3 S fp pc := by
         subst hy2; exact (((gB.upd _ (by decide)).upd _ (by decide)).upd _ (by decide)).clob hc3
       have f27 : y3 27 = y1 27 := by rw [hc3 27 (by decide)]; subst hy2; simp [updX]
-      have f24 : y3 24 = y1 24 := by rw [hc3 24 (by decide)]; subst hy2; simp [updX]
       have f23 : y3 23 = y1 23 := by rw [hc3 23 (by decide)]; subst hy2; simp [updX]
+      have f24 : y3 24 = y1 24 := by rw [hc3 24 (by decide)]; subst hy2; simp [updX]
       ihave ⟨Hlen, HGc⟩ := gbW_len $$ HG
       ihave Hlen := ptsN_mv (b := S + 48) (by bv_omega) $$ Hlen
       ihave ⟨%hp4', Hw, Hmk⟩ := mb32_rw p _ pc (by simp; omega) $$ Hm
@@ -426,12 +426,12 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
                   (by decide)).upd _ (by decide)).upd _ (by decide)
                 r18 := by simp [updX]; rw [f27, gB3.r25, ← e25, hpn]
                 r27 := by simp [updX]; rw [f27, gB3.r25, ← e25, hpn]
-                r23 := by simp [updX, f23, e23']
-                r24 := by simp [updX, f24, e24]
+                r24 := by simp [updX, f24, e24']
+                r23 := by simp [updX, f23, e23]
                 r28 := by simp [updX, e28]
                 r11 := by simp [updX] }
       rw [preInsn_t (by rw [hti]; exact htn), show y3 22 = y4 22 by subst hy4; simp [updX],
-        show y3 24 = y4 24 by subst hy4; simp [updX]]
+        show y3 23 = y4 23 by subst hy4; simp [updX]]
       iapply K2 $$ %hd %_ %gA HRf
       simp only [faState, List.length_set] at *
       isplitl [HG]; · iapply (gbW_eqpm ?_); rotate_left; iexact HG; rfl
@@ -474,12 +474,12 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         exact { toJcB := ((gB.upd _ (by decide)).upd _ (by decide)).upd _ (by decide)
                 r18 := by simp [updX]
                 r27 := by simp [updX]
-                r23 := by simp [updX, e23']
-                r24 := by simp [updX, e24]
+                r24 := by simp [updX, e24']
+                r23 := by simp [updX, e23]
                 r28 := by simp [updX, e28]
                 r11 := by simp [updX, e11] }
       rw [preInsn_nt (by rw [hti]; exact htz), show y1 22 = y4 22 by subst hy4; simp [updX],
-        show y1 24 = y4 24 by subst hy4; simp [updX], ← ite_not]
+        show y1 23 = y4 23 by subst hy4; simp [updX], ← ite_not]
       iapply K2 $$ %hd %_ %gA HRf
       simp only [List.length_set] at *
       isplitl [HG]; · iexact HG

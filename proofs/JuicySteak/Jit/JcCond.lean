@@ -48,7 +48,7 @@ theorem cj_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os (S + 32#64) fp (.own 1) S s -∗ jcX S fbp fb s -∗
       ptsN (S + 24#64) (.own 1) rwPerm 8 (BitVec.ofNat 64 t) -∗
       jcK24 x f os S fp fbp fb Φ pc op (0, (exec (jumpToPc t) i { s with buf := s.buf ++ [w] }).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x9d4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x9e4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HG HXX S24 K
   sl_step Hc
   sl_step Hc
@@ -94,7 +94,7 @@ set_option maxHeartbeats 16000000 in
 /-- The boolean path of the conditional jumps (`40007b40`). -/
 theorem cj_bool {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
     {S fp fbp : Addr} {fb : List Byte} {pc op t k : Nat}
-    (g : JcB x y S fp pc) (h23 : y 23 = BitVec.ofNat 64 k) (h27 : y 27 = BitVec.ofNat 64 (cjF op * 4096))
+    (g : JcB x y S fp pc) (h24 : y 24 = BitVec.ofNat 64 k) (h27 : y 27 = BitVec.ofNat 64 (cjF op * 4096))
     (ht : t < 2 ^ 31)
     (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op)) (hk : k < s.stype.length) (hnl : i.fc.nlocals ≤ 65535)
     (hl : s.buf.length + 5 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) (hS : S.toNat % 16 = 0) (hpm : pm.r = true) :
@@ -103,7 +103,7 @@ theorem cj_bool {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       jcK24 x f os S fp fbp fb Φ pc op (0, (exec (jumpToPc t) i
         { (exec (guardBool A0 (k : Int)) i s).2 with
           buf := (exec (guardBool A0 (k : Int)) i s).2.buf ++ [encB 8 S3 A0 (cjF op)] }).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x148c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x14dc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HG HXX S24 K
   sl_step Hc
   sl_step Hc
@@ -113,7 +113,7 @@ theorem cj_bool {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   obtain ⟨b1, b2, b3, b4, b5, b6⟩ := gb_facts k i s hnl
   iapply w_gbool (i := i) (s := s) (j := S + 32#64) (fp := fp) (dq := .own 1) (k := k)
     g1.r0 g1.r3 (by rw [g1.r2]; exact hS) hpm (by bv_omega) (by subst hy1; simp [updX, g.r2])
-    (by subst hy1; simp [updX, h23]) hk hnl (by subst hy1; simp [updX]; try rfl) rfl (by omega)
+    (by subst hy1; simp [updX, h24]) hk hnl (by subst hy1; simp [updX]; try rfl) rfl (by omega)
     $$ Hc HR HΦ [HG]
   · rw [g1.r2]; iexact HG
   iintro %y2 %hc2 HG
@@ -149,12 +149,12 @@ theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
       (∃ w : BitVec 64, ptsN (S + 24#64) (.own 1) rwPerm 8 w) -∗
       jcK24 x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op ((k + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0x91c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x92c#64, y, f⟩) {{ Φ }} := by
   have o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (((k + 1 : Nat) : Int) - 1)) * 8 := by rw [hfc]; omega
   have o2 : ((i.fc.nlocals : Int) + (((k + 1 : Nat) : Int) - 1)) * 8 < 2 ^ 63 := by rw [hfc]; omega
   rw [exec_CJ hop hfz, exec_genCJ o1 o2, hfc, show ((k + 1 : Nat) : Int) - 1 = (k : Int) by omega,
     Int.toNat_natCast]
-  iintro #Hc #HR #HΦ #Hfn HW ⟨%w24, S24⟩ K
+  iintro #Hc #HR #HΦ #Hfn HW ⟨%w23, S24⟩ K
   ihave %hpure := fnRo_pure $$ Hfn
   unfold fnRo
   icases Hfn with ⟨%hwf, -, #Hnl, -, #Hcp, -, -, -, -, -, #Hfbp, #Hcode, -⟩
@@ -190,8 +190,8 @@ theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   have e10 : y7 10 = fi.codeP := by subst hy7; simp [updX]
   have e11 : y7 11 = fi.fbP := by subst hy7; simp [updX]
   have e12 : y7 12 = BitVec.ofNat 64 pc := by subst hy7; simp [updX]; exact h.r25
-  have q7 : y7 23 = BitVec.ofNat 64 k ∧ y7 18 = BitVec.ofNat 64 (pc + opSize op) := by
-    subst hy7; simp [updX, h.r23, h.r18]
+  have q7 : y7 24 = BitVec.ofNat 64 k ∧ y7 18 = BitVec.ofNat 64 (pc + opSize op) := by
+    subst hy7; simp [updX, h.r24, h.r18]
     exact addiw_m1 (n := k) (by omega)
   have g7 : JcB x y7 S fp pc := by subst hy7; jcb; exact h.toJcB
   have SS := strategy_spec (x := y7) (f := f) (Φ := Φ) (dq1 := .discard) (dq2 := .own 1)
@@ -201,11 +201,11 @@ theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   iapply SS $$ Hc Hb0 Hf0
   iintro - Hf0 %y8 %⟨hc8, hst⟩
   ihave HFB := Hfc $$ Hf0
-  have ra : y7 1 &&& 18446744073709551614#64 = &jit_compile+0x94c#64 := by subst hy7; simp [updX]
+  have ra : y7 1 &&& 18446744073709551614#64 = &jit_compile+0x95c#64 := by subst hy7; simp [updX]
   rw [ra]
   have g8 := g7.clob hc8
-  have q8 : y8 23 = BitVec.ofNat 64 k ∧ y8 18 = BitVec.ofNat 64 (pc + opSize op) := by
-    rw [hc8 23 (by decide), hc8 18 (by decide)]; exact q7
+  have q8 : y8 24 = BitVec.ofNat 64 k ∧ y8 18 = BitVec.ofNat 64 (pc + opSize op) := by
+    rw [hc8 24 (by decide), hc8 18 (by decide)]; exact q7
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -213,7 +213,7 @@ theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   sl_step Hc
   sl_regs y9 hy9
   have g9 : JcB x y9 S fp pc := by subst hy9; jcb; exact g8
-  have q9 : y9 23 = BitVec.ofNat 64 k ∧ y9 24 = BitVec.ofNat 64 (strategy i pc) ∧
+  have q9 : y9 24 = BitVec.ofNat 64 k ∧ y9 23 = BitVec.ofNat 64 (strategy i pc) ∧
       y9 18 = BitVec.ofNat 64 (pc + opSize op) := by subst hy9; simp [updX]; exact ⟨q8.1, hst, q8.2⟩
   iapply w_ldstack (i := i) (s := s) (j := S + 32#64) (fp := fp) (dq := .own 1) (rd := A0) (k := k)
     g9.r0 g9.r3 (by rw [g9.r2]; exact hS) hpm (by bv_omega) (by omega) (by subst hy9; simp [updX, g8.r2])
@@ -225,9 +225,9 @@ theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   iintro %y10 %hc10 HG
   have g10 := g9.clob hc10
   rw [g9.r2, loadStack_exec, hfc, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ (by omega) (by omega)]
-  have q10 : y10 23 = BitVec.ofNat 64 k ∧ y10 24 = BitVec.ofNat 64 (strategy i pc) ∧
+  have q10 : y10 24 = BitVec.ofNat 64 k ∧ y10 23 = BitVec.ofNat 64 (strategy i pc) ∧
       y10 18 = BitVec.ofNat 64 (pc + opSize op) := by
-    rw [hc10 23 (by decide), hc10 24 (by decide), hc10 18 (by decide)]; exact q9
+    rw [hc10 24 (by decide), hc10 23 (by decide), hc10 18 (by decide)]; exact q9
   have hB0 : (s.buf ++ ldxCode A0 S1 (((fi.fc.nlocals : Int) + k) * 8)).length ≤ s.buf.length + 4 := by
     have := ldx_len A0 S1 (((fi.fc.nlocals : Int) + k) * 8) (by omega) (by omega)
     simp only [List.length_append]; omega
@@ -241,7 +241,7 @@ theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   sl_step Hc
   sl_regs y11 hy11
   have g11 : JcB x y11 S fp pc := by subst hy11; jcb; exact g10
-  have q11 : y11 23 = BitVec.ofNat 64 k ∧ y11 24 = BitVec.ofNat 64 (strategy i pc) ∧
+  have q11 : y11 24 = BitVec.ofNat 64 k ∧ y11 23 = BitVec.ofNat 64 (strategy i pc) ∧
       y11 18 = BitVec.ofNat 64 (pc + opSize op) ∧ y11 27 = BitVec.ofNat 64 (cjF op * 4096) := by
     subst hy11; simp only [updX]; simp [q10, h.r28, g10.r0]
     rcases hop with rfl | rfl <;> decide
@@ -274,7 +274,7 @@ theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   sl_step Hc
   sl_regs y12 hy12
   have g12 : JcB x y12 S fp pc := by subst hy12; jcb; exact g11
-  have q12 : y12 23 = BitVec.ofNat 64 k ∧ y12 24 = BitVec.ofNat 64 (strategy i pc) ∧
+  have q12 : y12 24 = BitVec.ofNat 64 k ∧ y12 23 = BitVec.ofNat 64 (strategy i pc) ∧
       y12 18 = BitVec.ofNat 64 (pc + opSize op) ∧ y12 27 = BitVec.ofNat 64 (cjF op * 4096) := by
     subst hy12; simp [updX]; exact q11
   have e13 : y11 13 = 3#64 := by subst hy11; simp [updX, g10.r0]
@@ -302,11 +302,11 @@ theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   sl_step Hc
   sl_regs y13 hy13
   have g13 : JcB x y13 S fp pc := by subst hy13; jcb; exact g12
-  have q13 : y13 23 = BitVec.ofNat 64 k ∧ y13 24 = BitVec.ofNat 64 (strategy i pc) ∧
+  have q13 : y13 24 = BitVec.ofNat 64 k ∧ y13 23 = BitVec.ofNat 64 (strategy i pc) ∧
       y13 18 = BitVec.ofNat 64 (pc + opSize op) ∧ (y13 27).setWidth 32 = encB 8 ZERO A0 (cjF op) := by
     subst hy13; simp [updX, q12.1, q12.2.1, q12.2.2.1]
     rw [q12.2.2.2]; rcases cjF_cases op with e | e <;> rw [e] <;> decide
-  have e15 : y12 24 = BitVec.ofNat 64 (strategy i pc) := q12.2.1
+  have e15 : y12 23 = BitVec.ofNat 64 (strategy i pc) := q12.2.1
   sl_cases c3
   · have hi : strategy i pc = S_INT := by
       apply (bv8 hsl (by decide)).1; rw [← e15, c3, g12.r0]; rfl

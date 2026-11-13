@@ -171,8 +171,8 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
     have hv0 : v 0 = 0 := by subst hv; sl_simp; exact (hx2A 0 (by decide)).trans hx0
     have hv3 : v 3 = gpAddr := by subst hv; sl_simp; exact (hx2A 3 (by decide)).trans hgp
     have hv2 : v 2 = x 2 - 80 := by subst hv; sl_simp; exact hx22
-    have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 3012 := by subst hv; sl_simp
-    ihave HM := roImg_str (pm := pm) 3012 strLenMsg (by decide +kernel) (by decide) $$ HI
+    have hv10 : v 10 = &_etext#64 + BitVec.ofNat 64 3008 := by subst hv; sl_simp
+    ihave HM := roImg_str (pm := pm) 3008 strLenMsg (by decide +kernel) (by decide) $$ HI
     ihave ⟨-, Hl⟩ := (slots_split_top 170 (by omega)
       (b := x 2 - 80 - 1360) (by rw [hu2]; unfold boW t32W tnW at hsl; bv_omega)).1 $$ Hl
     iapply js_error_lit (x := v) (fs := strLenMsg) hv0 hv3 (by rw [hv2]; bv_omega)

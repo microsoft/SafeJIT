@@ -9,15 +9,15 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The jump table of `jit_compile`'s `switch (op)` (both copies, at `4000fc00` and `4000fca8`). -/
 def jcJT (k : Nat) : BitVec 32 :=
-  ([&jit_compile+0x10ec#32, &jit_compile+0x364#32, &jit_compile+0x108c#32, &jit_compile+0x101c#32, &jit_compile+0xfa4#32, &jit_compile+0xf00#32, &jit_compile+0xe90#32,
-    &jit_compile+0xe48#32] ++ List.replicate 25 &jit_compile+0x1154#32 ++
-   [&jit_compile+0xe24#32, &jit_compile+0x91c#32, &jit_compile+0x91c#32, &jit_compile+0xb0c#32, &jit_compile+0xab0#32, &jit_compile+0x9f4#32, &jit_compile+0xd6c#32,
-    &jit_compile+0xc10#32, &jit_compile+0xb8c#32]).getD k 0
+  ([&jit_compile+0x1068#32, &jit_compile+0x364#32, &jit_compile+0x1008#32, &jit_compile+0xf98#32, &jit_compile+0xf20#32, &jit_compile+0xe7c#32, &jit_compile+0xe0c#32,
+    &jit_compile+0xdc4#32] ++ List.replicate 25 &jit_compile+0x10d0#32 ++
+   [&jit_compile+0xda0#32, &jit_compile+0x92c#32, &jit_compile+0x92c#32, &jit_compile+0xb1c#32, &jit_compile+0xac0#32, &jit_compile+0xa04#32, &jit_compile+0xce8#32,
+    &jit_compile+0xc28#32, &jit_compile+0xba4#32]).getD k 0
 
-theorem jcJT_img1 : (postText.drop 7364).take (tblB jcJT 42).length = tblB jcJT 42 := by
+theorem jcJT_img1 : (postText.drop 7360).take (tblB jcJT 42).length = tblB jcJT 42 := by
   decide +kernel
 
-theorem jcJT_img2 : (postText.drop 7532).take (tblB jcJT 42).length = tblB jcJT 42 := by
+theorem jcJT_img2 : (postText.drop 7528).take (tblB jcJT 42).length = tblB jcJT 42 := by
   decide +kernel
 
 theorem fbm_bit : ∀ op < 42,
@@ -131,17 +131,17 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   have e0 := g.r0
   sl_cases c1
   · have hcf : collectsFeedback op = false := by
-      rw [← fbm_bit op hop42, ← h.r24, ← g.r21]; rw [e0] at c1; exact c1
+      rw [← fbm_bit op hop42, ← h.r23, ← g.r21]; rw [e0] at c1; exact c1
     unfold jTbl; icases HT with ⟨H8, H16⟩
-    ihave #HTb := roImg_bytes (pm := pm) 7532 _ jcJT_img2 (by decide) $$ HI
-    ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7532)
+    ihave #HTb := roImg_bytes (pm := pm) 7528 _ jcJT_img2 (by decide) $$ HI
+    ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7528)
       (&rodata+0x1d68#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
     sl_step Hc with H16
     case haa => rw [g.r2]; rfl
     sl_step Hc
     sl_step Hc
     sl_step Hc with Ht
-    case haa => rw [h.r24, shl2_ofNat', BitVec.add_comm]
+    case haa => rw [h.r23, shl2_ofNat', BitVec.add_comm]
     sl_step Hc
     rw [jcJT_sx op hop42]
     sl_regs y1 hy1
@@ -151,15 +151,15 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
                 (by decide)).upd _ (by decide))
               r18 := by simp [updX, h.r18]
               r27 := by simp [updX, h.r27]
-              r23 := by simp [updX, h.r23]
               r24 := by simp [updX, h.r24]
+              r23 := by simp [updX, h.r23]
               r28 := by simp [updX, h.r28]
               r11 := by simp [updX, h.r11]
               r15 := by simp [updX, h.r11, g.r25, BitVec.ofNat_add] }
     iapply Kc $$ %(by simp [hcf]) %y1 %gR [H8 H16] HRf HW K
     iframe H8 H16
   · have hcf : collectsFeedback op = true := by
-      have := fbm_bit op hop42; rw [← h.r24, ← g.r21] at this
+      have := fbm_bit op hop42; rw [← h.r23, ← g.r21] at this
       rw [e0] at c1
       cases hc : collectsFeedback op
       · exfalso; apply c1; rw [show (0 : BitVec 64) = 0#64 from rfl, this]; exact hc
@@ -253,15 +253,15 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         unfold fbAt; rw [hfb]; intro hz; apply c2
         apply BitVec.eq_of_toNat_eq; simp at hz ⊢; omega
       unfold jTbl; icases HT with ⟨H8, H16⟩
-      ihave #HTb := roImg_bytes (pm := pm) 7364 _ jcJT_img1 (by decide) $$ HI
-      ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7364)
+      ihave #HTb := roImg_bytes (pm := pm) 7360 _ jcJT_img1 (by decide) $$ HI
+      ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7360)
         (&rodata+0x1cc0#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
       sl_step Hc with H8
       case haa => simp [updX, g.r2]
       sl_step Hc
       sl_step Hc
       sl_step Hc with Ht
-      case haa => simp [updX, h.r24, shl2_nat, BitVec.add_comm]
+      case haa => simp [updX, h.r23, shl2_nat, BitVec.add_comm]
       sl_step Hc
       rw [jcJT_sx op hop42]
       sl_regs y1 hy1
@@ -271,8 +271,8 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         exact { toJcB := gB1
                 r18 := by simp [updX, h.r18]
                 r27 := by simp [updX, h.r27]
-                r23 := by simp [updX, h.r23]
                 r24 := by simp [updX, h.r24]
+                r23 := by simp [updX, h.r23]
                 r28 := by simp [updX, h.r28]
                 r11 := by simp [updX, h.r11]
                 r15 := by simp [updX, h.r11, g.r25, BitVec.ofNat_add] }

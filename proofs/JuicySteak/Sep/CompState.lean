@@ -547,7 +547,7 @@ theorem emit_byte_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} 
     sl_step Hc
     sl_step Hc
     sl_regs y hy
-    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 108 (cMsg "function too large")
+    iapply syntax_error_lit (x := y) (pm := pm) (fa := fa) (fn := fn) 104 (cMsg "function too large")
       (by subst hy; sl_simp; try exact hx0) (by subst hy; sl_simp; exact hgp)
       (by subst hy; sl_simp; bv_omega) (by subst hy; sl_simp; bv_omega) (by subst hy; sl_simp)
       (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide) $$ HC HV [Hs] HW HΦ
@@ -875,7 +875,7 @@ theorem emit_op_effect_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
     sl_step Hc
     sl_regs z hz
     ihave ⟨H4, Hs⟩ := (slots_split (a := x 2 - 1520) (b := x 2 - 1488) 4 180 (by bv_omega)).1 $$ Hs
-    iapply syntax_error_lit (x := z) (pm := pm) (fa := fa) (fn := fn) 132 (cMsg "expression too complex")
+    iapply syntax_error_lit (x := z) (pm := pm) (fa := fa) (fn := fn) 128 (cMsg "expression too complex")
       (by rw [← hz]; sl_simp; rw [ey 0 (by decide) (by decide)]; subst hv; sl_simp; try exact hx0)
       (by rw [← hz]; sl_simp; rw [ey 3 (by decide) (by decide)]; subst hv; sl_simp; exact hgp)
       (by rw [← hz]; sl_simp; rw [f2]; bv_omega) (by rw [← hz]; sl_simp; rw [f2]; bv_omega)

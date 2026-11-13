@@ -761,7 +761,7 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
   ihave #Hc := rtCtx_code $$ HR
   ihave %hpm := rtCtx_pm $$ HR
   ihave #HRo := rtCtx_rt $$ HR
-  ihave #Hn := ro_cstr (pm := pm) 1116 (cMsg "<main>") &"<main>"#64 rfl (by decide +kernel)
+  ihave #Hn := ro_cstr (pm := pm) 1112 (cMsg "<main>") &"<main>"#64 rfl (by decide +kernel)
     (by decide) (by decide) $$ [] 
   · iapply rtCtx_ro; iexact HR
   ihave ⟨F0, Z⟩ := zcut (a := x 2 - 24760) (b := x 2 - 24760 + 8#64) 8 24704 (by bv_omega) $$ Z

@@ -17,7 +17,7 @@ def seT1 : List Byte := 58 :: 37 :: 100 :: seT2
 def seF : List Byte := 37 :: 115 :: seT1
 
 omit G HG in
-theorem seF_img : (postText.drop 4).take (seF.length + 1) = seF ++ [0] := by
+theorem seF_img : (postText.drop 0).take (seF.length + 1) = seF ++ [0] := by
   decide +kernel
 
 /-! ### Directives with a known parse -/
@@ -86,7 +86,7 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
   iintro #Hc #HF #HI #HN ⟨Hfa, %wl, Hl⟩ Hs Hos
     ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩ HB HSs Hbn Hd HΦ
   obtain ⟨ho, he, hpo, hpe⟩ := hout
-  ihave HM := roImg_str (pm := pm) 4 _ seF_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 0 _ seF_img (by decide) $$ HI
   ihave ⟨HL, Hs⟩ := (slots_split (a := x 2 - 1440) (b := x 2 - 112) 166 14 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs, Hs'⟩ := (slots_split (a := x 2 - 112) (b := x 2 - 56) 7 7 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs

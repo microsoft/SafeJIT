@@ -122,7 +122,7 @@ theorem jc_frees {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {w1 
         ptsN (x 2 - 496 + 64) (.own 1) rwPerm 8 w3 -∗ ptsN (x 2 - 496 + 352) (.own 1) rwPerm 8 w4 -∗
         ptsN (x 2 - 496 + 360) (.own 1) rwPerm 8 w5 -∗ ptsN (x 2 - 496 + 368) (.own 1) rwPerm 8 w6 -∗
         allocInv -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x7ec#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x7fc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc Hsv H1 H2 H3 H4 H5 H6 HA F1 F2 F3 F4 F5 F6 K
   have h2 := hE.r2
   unfold jcSv
@@ -252,8 +252,8 @@ theorem jc_frees {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {w1 
 /-- `40006f2c`–`40006f38`: the failure path sets `s6` to `NULL` (with `opt.trace_jit` off). -/
 theorem jc_nil {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} (hE : JcE x y S fp) :
     ⊢ textCode -∗ □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
-      (∀ y', ⌜JcE x y' S fp ∧ y' 22 = 0⌝ -∗ WP (AExpr.run ⟨&jit_compile+0x7ec#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x7dc#64, y, f⟩) {{ Φ }} := by
+      (∀ y', ⌜JcE x y' S fp ∧ y' 22 = 0⌝ -∗ WP (AExpr.run ⟨&jit_compile+0x7fc#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x7ec#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #O12 K
   sl_step Hc
   sl_step Hc with O12
@@ -267,7 +267,7 @@ theorem jc_nil {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} (hE 
 theorem jc_opt {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} (hE : JcE x y S fp) :
     ⊢ textCode -∗ □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
       □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
-      (∀ y', ⌜JcE x y' S fp ∧ y' 22 = y 22⌝ -∗ WP (AExpr.run ⟨&jit_compile+0x7ec#64, y', f⟩) {{ Φ }}) -∗
+      (∀ y', ⌜JcE x y' S fp ∧ y' 22 = y 22⌝ -∗ WP (AExpr.run ⟨&jit_compile+0x7fc#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x4fc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #O12 #O13 K
   sl_step Hc
@@ -320,7 +320,7 @@ theorem jc_map {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp b 
       ptsN (S + 40) (.own 1) rwPerm 8 b -∗ bytesAt b rwPerm (codeBytes C ++ rest) -∗
       (∀ y', ⌜JcE x y' S fp⌝ -∗ osIs os -∗ errno -∗ ptsN (S + 48) (.own 1) rwPerm 4 (BitVec.ofNat 32 C.length) -∗
         ptsN (S + 40) (.own 1) rwPerm 8 b -∗ bytesAt b rwPerm (codeBytes C ++ rest) -∗
-        WP (AExpr.run ⟨&jit_compile+0x7dc#64, y', f⟩) {{ Φ }}) ∧
+        WP (AExpr.run ⟨&jit_compile+0x7ec#64, y', f⟩) {{ Φ }}) ∧
       (∀ y' mem, ⌜JcE x y' S fp ∧ y' 18 = mem ∧ y' 9 = BitVec.ofNat 64 (pageUp (4 * C.length))⌝ -∗
         codeAt mem C -∗ osIs os -∗ errno -∗ ptsN (S + 48) (.own 1) rwPerm 4 (BitVec.ofNat 32 C.length) -∗
         ptsN (S + 40) (.own 1) rwPerm 8 b -∗ bytesAt b rwPerm (codeBytes C ++ rest) -∗
@@ -426,7 +426,7 @@ theorem jc_map {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp b 
     sl_step Hc
     sl_step Hc
     sl_regs y7 hy7
-    have e7 : y7 10 = y5 10 ∧ y7 11 = y5 11 ∧ y7 1 = &jit_compile+0x7dc#64 := by
+    have e7 : y7 10 = y5 10 ∧ y7 11 = y5 11 ∧ y7 1 = &jit_compile+0x7ec#64 := by
       subst hy7; simp [updX]; rw [hcl6 18 (by decide), hcl6 9 (by decide)]
       exact ⟨by rw [← hy5]; simp [updX, e9], by rw [← hy5]; simp [updX, e9]⟩
     have g7 : JcE x y7 S fp := by subst hy7; jce g6
@@ -438,7 +438,7 @@ theorem jc_map {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp b 
         pageUp (4 * C.length) by omega]; exact hpg.2.2.2) Φ $$ Hc Hos He Hm
     iintro %bs' %y8 %⟨hcl8, -⟩ - Hos He
     have g8 : JcE x y8 S fp := g7.clob (hcl8.mono (by simp [callerSaved]))
-    rw [e7.2.2, show (&jit_compile+0x7dc#64 : BitVec 64) &&& ~~~1#64 = &jit_compile+0x7dc#64 from rfl]
+    rw [e7.2.2, show (&jit_compile+0x7ec#64 : BitVec 64) &&& ~~~1#64 = &jit_compile+0x7ec#64 from rfl]
     icases K with ⟨K, -⟩
     iapply K $$ %_ %g8 Hos He H48 H40 [Hb1 Hb2]
     iapply (bytesQ_append (codeBytes C) rest b).2
@@ -814,7 +814,7 @@ theorem jc_out {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {de ep
       jFailed (x 2 - 496 + 32) fl -∗ anyBytes (x 2 - 496 + 32 + 345#64) 7 -∗ allocInv -∗
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ R (x' 10) -∗ slots (x 2 - 960) 120 -∗ allocInv -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x7ec#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x7fc#64, y, f⟩) {{ Φ }} := by
   iintro #Hc HR Hsv H12 H46 H0 H8 H16 H24 H384 HJ0 ⟨%w2, HJ8, F2⟩ HJ16 HJ20 ⟨%w1, HJ24, F1⟩ ⟨%w3, HJ32, F3⟩
     HJ40 HJ44 HDE HG ⟨%w4, H352, F4⟩ ⟨%w5, H360, F5⟩ ⟨%w6, H368, F6⟩ HF HJr HA K
   iapply jc_frees hE hsp $$ Hc Hsv HJ24 HJ8 HJ32 H352 H360 H368 HA F1 F2 F3 F4 F5 F6

@@ -64,14 +64,14 @@ theorem jit_compile_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
   have hsl' : 960 ≤ (x 2).toNat := by unfold Sep.jcW at hsl; omega
   ihave ⟨Hlow, Hs⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * Sep.jcW)) (b := x 2 - 960) 120
     (by unfold Sep.jcW; omega) (by unfold Sep.jcW; bv_omega)).1 $$ Hs
-  let i : JIn := { fc := fi.fc, consts := fi.consts, tgts := fi.tgts, fb := fb }
+  let i : JIn := { fc := fi.fc, consts := fi.consts, tgts := fi.tgts, fb := fb, ics := fi.icsP }
   have hfp : p.toNat % 16 = 0 := by first | exact hp.1 | (rw [h10] at hp; exact hp.1)
   iapply jc_main (i := i) (os := os) (fb := fb) hx0 hgp hsp hsl' h10 hfp hpm
     rfl rfl rfl rfl rfl rfl (by omega) $$ Hc HR HI HΦ Hfn Hs Hos HS He HA Hfb
   iintro %y %g Hsv H8 H16 H24 H384 HJr HW
   iapply jc_fix (i := i) hw (by bv_omega) g $$ Hc HW
   iintro %y' %g' HW
-  iapply jc_fin p g' hsp hsl' hfp hpm hw rfl (fun a b => ⟨rfl, rfl, rfl, rfl, rfl, a, b⟩) $$ Hc HR HΦ Hfn
+  iapply jc_fin p g' hsp hsl' hfp hpm hw rfl (fun a b => ⟨rfl, rfl, rfl, rfl, rfl, rfl, a, b⟩) $$ Hc HR HΦ Hfn
     O12 O13 Hsv H8 H16 H24 H384 HJr HW
   iintro %x' %hc HR' Hs Hos HS He HA Hfb
   iapply K $$ %x' %f %⟨hc, fun _ _ => rfl⟩ HR' [Hlow Hs] [Hos HS He HA Hfb Hca Hlo Hde Hjp Hjo Hn Hcl] Hg Hj

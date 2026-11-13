@@ -223,17 +223,45 @@ theorem genGetLength_grows (pc : Nat) (d : Int) (hd : d.natAbs < 2 ^ 16) :
 
 theorem setPcMap_grows (pc : Nat) (v : Int) : Grows (setPcMap pc v) 0 := by unfold setPcMap; grows_le
 
+theorem patchAll_grows : ∀ gs : List Nat, Grows (patchAll gs) 0
+  | [] => by unfold patchAll; grows_le
+  | g :: gs => by unfold patchAll; grows_le [patchHere_grows, patchAll_grows gs]
+
+theorem genIcCheck_grows (a b : Nat) : Grows (genIcCheck a b) 11 := by
+  unfold genIcCheck; unfold_emit; grows_le [branchFwd_grows]
+
+theorem LI_icAddr_bind {β} {r : Nat} {f : Unit → JM β} {b : Nat} (pc : Nat) (h : ∀ x, Grows (f x) b) :
+    Grows (read >>= fun i => LI r (icAddr i pc) >>= f) (11 + b) :=
+  Grows.read_bind fun x _ => Grows.bind' (by unfold icAddr; exact LI_bv r _ (by decide)) h
+
+theorem genGetProp_grows (pc : Nat) (d : Int) (hd : d.natAbs < 2 ^ 16) :
+    Grows (genGetProp pc d) 70 := by
+  unfold genGetProp; unfold_emit
+  grows_le [LI_icAddr_bind, loadStack_grows, storeStack_grows, genIcCheck_grows, branchFwd_grows, jumpFwd_grows,
+    patchAll_grows, patchHere_grows, callHelper_grows]
+
+theorem setPropTail_grows (ms : List Nat) : Grows (setPropTail ms) 15 := by
+  unfold setPropTail setPropHit; unfold_emit
+  grows_le [branchFwd_grows, jumpFwd_grows, patchAll_grows, patchHere_grows, callHelper_grows]
+
+theorem setPropHead_grows (pc : Nat) (d : Int) (hd : d.natAbs < 2 ^ 16) :
+    Grows (setPropHead pc d) 50 := by
+  unfold setPropHead
+  grows_le [LI_icAddr_bind, loadStack_grows, genIcCheck_grows]
+
+theorem genObjOp_grows (pc : Nat) (d : Int) (hd : d.natAbs < 2 ^ 16) :
+    Grows (genObjOp pc d) 100 := by
+  unfold genObjOp genSetProp
+  grows_le [genGetProp_grows, setPropHead_grows, setPropTail_grows, storeStack_grows, stypeAt_grows,
+    callHelper_grows]
+
 set_option maxHeartbeats 2000000 in
 theorem genInsn_grows (pc op : Nat) (d : Int) (hop : op < 256) (hd : d.natAbs < 2 ^ 16) :
     Grows (genInsn pc op d) 100 := by
   unfold genInsn; unfold_emit
   grows_le [LI_bv, loadStack_grows, storeStack_grows, stackOff_bind, LDX_grows, SDX_grows, boxInt_grows,
     deoptIf_grows, jumpToPc_grows, genCondJump_grows, callHelper_grows, jumpBack_grows, genGetElem_grows,
-    genSetElem_grows, genGetLength_grows, genBinop_grows, genUnop_grows, setPcMap_grows]
-
-theorem patchAll_grows : ∀ gs : List Nat, Grows (patchAll gs) 0
-  | [] => by unfold patchAll; grows_le
-  | g :: gs => by unfold patchAll; grows_le [patchHere_grows, patchAll_grows gs]
+    genSetElem_grows, genGetLength_grows, genObjOp_grows, genBinop_grows, genUnop_grows, setPcMap_grows]
 
 theorem clearPcMap_grows (a : Nat) : ∀ n, Grows (clearPcMap a n) 0
   | 0 => by unfold clearPcMap; grows_le

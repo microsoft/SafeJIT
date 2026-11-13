@@ -48,7 +48,7 @@ theorem ts_obj {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) (hp8 : (y
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HFm := rtCtx_fmt $$ HC
-  ihave #Hf := (rtCtx_ro.trans ((roImg_str 0xc14 objQ (by decide +kernel) (by decide)).trans
+  ihave #Hf := (rtCtx_ro.trans ((roImg_str 0xc10 objQ (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"[object Object]"#64 .discard pm (objQ ++ [0]) from .rfl))) $$ HC
   ihave ⟨%bs, %hl, ⟨HF0, Hb, HF2⟩, HSv, Hl, HW, HJ, K⟩ := tsM_open $$ H
   rw [show tsW nj - 32 = tsW nj - 32 - 166 + 166 by omega]

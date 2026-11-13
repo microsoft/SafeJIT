@@ -34,16 +34,16 @@ def bprec (i : Nat) : Nat := binPr.getD i 0
 def bop (i : Nat) : Int := binOpL.getD i 0
 
 omit G HG in
-theorem bin_tbl_img : ∀ i < 23, (postText.drop (6500 + 16 * i)).take 8 = bytesOf 8 (binP i) := by
+theorem bin_tbl_img : ∀ i < 23, (postText.drop (6496 + 16 * i)).take 8 = bytesOf 8 (binP i) := by
   decide +kernel
 
 omit G HG in
-theorem bin_pr_img : ∀ i < 22, (postText.drop (6508 + 16 * i)).take 4 =
+theorem bin_pr_img : ∀ i < 22, (postText.drop (6504 + 16 * i)).take 4 =
     bytesOf 4 (BitVec.ofNat 32 (bprec i)) := by
   decide +kernel
 
 omit G HG in
-theorem bin_op_img : ∀ i < 22, (postText.drop (6512 + 16 * i)).take 4 =
+theorem bin_op_img : ∀ i < 22, (postText.drop (6508 + 16 * i)).take 4 =
     bytesOf 4 (BitVec.ofInt 32 (bop i)) := by
   decide +kernel
 
@@ -79,11 +79,11 @@ def asg (i : Nat) : List Byte := asgS.getD i []
 def aop (i : Nat) : Int := asgOpL.getD i 0
 
 omit G HG in
-theorem asg_tbl_img : ∀ i < 13, (postText.drop (6292 + 16 * i)).take 8 = bytesOf 8 (asgP i) := by
+theorem asg_tbl_img : ∀ i < 13, (postText.drop (6288 + 16 * i)).take 8 = bytesOf 8 (asgP i) := by
   decide +kernel
 
 omit G HG in
-theorem asg_op_img : ∀ i < 12, (postText.drop (6300 + 16 * i)).take 4 =
+theorem asg_op_img : ∀ i < 12, (postText.drop (6296 + 16 * i)).take 4 =
     bytesOf 4 (BitVec.ofInt 32 (aop i)) := by
   decide +kernel
 
@@ -106,26 +106,26 @@ theorem asgP_0 : asgP 0 = &"="#64 := rfl
 omit HG in
 theorem bin_tbl {pm : Perm} (i : Nat) (hi : i < 23) :
     roImg pm ⊢ ptsN (&binops#64 + BitVec.ofNat 64 (16 * i)) .discard pm 8 (binP i) := by
-  refine (roImg_bytes (6500 + 16 * i) (bytesOf 8 (binP i)) (by rw [bytesOf_length]; exact bin_tbl_img i hi) (by unfold postTextLen; omega)).trans ?_
-  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6500 + 16 * i)) =
+  refine (roImg_bytes (6496 + 16 * i) (bytesOf 8 (binP i)) (by rw [bytesOf_length]; exact bin_tbl_img i hi) (by unfold postTextLen; omega)).trans ?_
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6496 + 16 * i)) =
     &binops#64 + BitVec.ofNat 64 (16 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
 omit HG in
 theorem bin_pr {pm : Perm} (i : Nat) (hi : i < 22) :
     roImg pm ⊢ ptsN (&binops+0x8#64 + BitVec.ofNat 64 (16 * i)) .discard pm 4 (BitVec.ofNat 32 (bprec i)) := by
-  refine (roImg_bytes (6508 + 16 * i) (bytesOf 4 (BitVec.ofNat 32 (bprec i)))
+  refine (roImg_bytes (6504 + 16 * i) (bytesOf 4 (BitVec.ofNat 32 (bprec i)))
     (by rw [bytesOf_length]; exact bin_pr_img i hi) (by unfold postTextLen; omega)).trans ?_
-  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6508 + 16 * i)) =
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6504 + 16 * i)) =
     &binops+0x8#64 + BitVec.ofNat 64 (16 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
 omit HG in
 theorem bin_op {pm : Perm} (i : Nat) (hi : i < 22) :
     roImg pm ⊢ ptsN (&binops+0xc#64 + BitVec.ofNat 64 (16 * i)) .discard pm 4 (BitVec.ofInt 32 (bop i)) := by
-  refine (roImg_bytes (6512 + 16 * i) (bytesOf 4 (BitVec.ofInt 32 (bop i)))
+  refine (roImg_bytes (6508 + 16 * i) (bytesOf 4 (BitVec.ofInt 32 (bop i)))
     (by rw [bytesOf_length]; exact bin_op_img i hi) (by unfold postTextLen; omega)).trans ?_
-  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6512 + 16 * i)) =
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6508 + 16 * i)) =
     &binops+0xc#64 + BitVec.ofNat 64 (16 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
@@ -143,17 +143,17 @@ theorem bin_str {pm : Perm} (i : Nat) (hi : i < 22) :
 omit HG in
 theorem asg_tbl {pm : Perm} (i : Nat) (hi : i < 13) :
     roImg pm ⊢ ptsN (&assignops#64 + BitVec.ofNat 64 (16 * i)) .discard pm 8 (asgP i) := by
-  refine (roImg_bytes (6292 + 16 * i) (bytesOf 8 (asgP i)) (by rw [bytesOf_length]; exact asg_tbl_img i hi) (by unfold postTextLen; omega)).trans ?_
-  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6292 + 16 * i)) =
+  refine (roImg_bytes (6288 + 16 * i) (bytesOf 8 (asgP i)) (by rw [bytesOf_length]; exact asg_tbl_img i hi) (by unfold postTextLen; omega)).trans ?_
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6288 + 16 * i)) =
     &assignops#64 + BitVec.ofNat 64 (16 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
 omit HG in
 theorem asg_op {pm : Perm} (i : Nat) (hi : i < 12) :
     roImg pm ⊢ ptsN (&assignops+0x8#64 + BitVec.ofNat 64 (16 * i)) .discard pm 4 (BitVec.ofInt 32 (aop i)) := by
-  refine (roImg_bytes (6300 + 16 * i) (bytesOf 4 (BitVec.ofInt 32 (aop i)))
+  refine (roImg_bytes (6296 + 16 * i) (bytesOf 4 (BitVec.ofInt 32 (aop i)))
     (by rw [bytesOf_length]; exact asg_op_img i hi) (by unfold postTextLen; omega)).trans ?_
-  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6300 + 16 * i)) =
+  rw [ptsN_eq_bytes, show (&_etext#64 + BitVec.ofNat 64 (6296 + 16 * i)) =
     &assignops+0x8#64 + BitVec.ofNat 64 (16 * i) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
 
@@ -169,23 +169,23 @@ theorem asg_str {pm : Perm} (i : Nat) (hi : i < 12) :
   iexact H
 
 omit G HG in
-theorem bang_img : (postText.drop 700).take ((cMsg "!").length + 1) = cMsg "!" ++ [0] := by
+theorem bang_img : (postText.drop 696).take ((cMsg "!").length + 1) = cMsg "!" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem tilde_img : (postText.drop 708).take ((cMsg "~").length + 1) = cMsg "~" ++ [0] := by
+theorem tilde_img : (postText.drop 704).take ((cMsg "~").length + 1) = cMsg "~" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem plus_img : (postText.drop 716).take ((cMsg "+").length + 1) = cMsg "+" ++ [0] := by
+theorem plus_img : (postText.drop 712).take ((cMsg "+").length + 1) = cMsg "+" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem minus_img : (postText.drop 724).take ((cMsg "-").length + 1) = cMsg "-" ++ [0] := by
+theorem minus_img : (postText.drop 720).take ((cMsg "-").length + 1) = cMsg "-" ++ [0] := by
   decide +kernel
 
 omit G HG in
-theorem colon_img : (postText.drop 732).take ((cMsg ":").length + 1) = cMsg ":" ++ [0] := by
+theorem colon_img : (postText.drop 728).take ((cMsg ":").length + 1) = cMsg ":" ++ [0] := by
   decide +kernel
 
 /-! ## The frame -/
@@ -438,7 +438,7 @@ theorem pi_err64 {u g : Nat → BitVec 64} (h2 : u 2 = x 2 - 192) (hu0 : u 0 = 0
   sl_step Hc
   sl_regs w hw
   ihave ⟨-, Hs⟩ := (pi_carve 180 (by omega) hsl).1 $$ Hlo
-  iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 500 _
+  iapply syntax_error_lit (x := w) (pm := pm) (fa := fa) (fn := fn) 496 _
     (by rw [← hw]; sl_simp; try exact hu0) (by rw [← hw]; sl_simp; exact hu3)
     (by rw [← hw]; sl_simp; rw [h2]; bv_omega) (by rw [← hw]; sl_simp; rw [h2]; bv_omega)
     (by rw [← hw]; sl_simp; try rfl) nest_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide) $$ HC HV [Hs] HW HΦ
