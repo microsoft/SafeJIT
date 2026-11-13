@@ -58,7 +58,7 @@ code that `genStep pc` emits is written, and control returns to the loop test wi
 theorem jc_step {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn}
     {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc : Nat} {t : JS}
     (h : JcH x y S fp pc) (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb)
-    (hcs : i.consts = fi.consts) (hwf : fi.fc.CodeWF) (hcn : fi.consts.length = fi.fc.nconsts)
+    (hcs : i.consts = fi.consts) (hics : i.ics = fi.icsP) (hwf : fi.fc.CodeWF) (hcn : fi.consts.length = fi.fc.nconsts)
     (hpc : pc < fi.fc.len) (hwk : fi.fc.Walk pc) (hfbl : fi.fc.len ≤ fb.length)
     (hpl : t.pcMap.length = fi.fc.len) (hT : TL i t) (hw : FixW t)
     (hl : t.buf.length + 200 < 2 ^ 28) (hde : t.deoptExit < 2 ^ 28) (hep : t.epilogue < 2 ^ 28)
@@ -115,7 +115,7 @@ theorem jc_step {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     · -- the object instructions: `gen_obj_op`
       have c : y' 22 < y' 23 := by rw [hA.r22, hA.r23, BitVec.lt_def]; simp; omega
       rw [if_neg (not_not_intro c)]
-      iapply jc_obj hA hfc hfb hwf (Int.toNat_of_nonneg hd).symm hpc (by omega) rfl (by omega) (by omega)
+      iapply jc_obj hA hfc hfb hics hwf (Int.toNat_of_nonneg hd).symm hpc (by omega) rfl (by omega) (by omega)
         hT'.1 (by rw [f2]; omega) (by rw [f1]; omega) (by show FixC 0 0 _ _; rw [f1, f2]; exact hw) k4
         hS hpm hfp $$ Hc HR HI HΦ Hfn HW [HT H24 K]
       rw [← hr]

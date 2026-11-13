@@ -423,7 +423,7 @@ theorem jc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 960 ≤ (x 2).toNat)
     (h10 : x 10 = fp) (hfp : fp.toNat % 16 = 0) (hpm : pm.r = true)
     (hh : i.helpers = helpersAddr) (hg : i.globals = globalsAddr)
-    (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb) (hcs : i.consts = fi.consts)
+    (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb) (hcs : i.consts = fi.consts) (hics : i.ics = fi.icsP)
     (hfbl : fi.fc.len ≤ fb.length) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ slots (x 2 - 960) 120 -∗ osIs os -∗
       stdStreams os -∗ errno -∗ allocInv -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
@@ -437,7 +437,7 @@ theorem jc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
   iintro #Hc #HR #HI #HΦ #Hfn Hs Hos HS He HA Hfb K
   iapply jc_entry hx0 hgp hsp hsl h10 hfp hpm hfc $$ Hc HR HΦ Hfn Hs Hos HS He HA Hfb
   iintro %y %g Hsv H8 H16 H24 H384 HJr HW
-  iapply jc_body g hh hg hfc hti hfb hcs hfbl (by bv_omega) hpm hfp $$ Hc HR HI HΦ Hfn H8 H16 H24 HW
+  iapply jc_body g hh hg hfc hti hfb hcs hics hfbl (by bv_omega) hpm hfp $$ Hc HR HI HΦ Hfn H8 H16 H24 HW
   iintro %y' %g' H8 H16 H24 HW
   iapply K $$ %y' %g' Hsv H8 H16 H24 H384 HJr HW
 

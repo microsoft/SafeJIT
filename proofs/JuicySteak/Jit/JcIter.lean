@@ -87,7 +87,7 @@ set_option maxHeartbeats 4000000 in
 theorem jc_loop_aux {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn}
     {S fp : Addr} {fb : List Byte} {fi : FnInfo}
     (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb)
-    (hcs : i.consts = fi.consts) (hwf : fi.fc.CodeWF) (hcn : fi.consts.length = fi.fc.nconsts)
+    (hcs : i.consts = fi.consts) (hics : i.ics = fi.icsP) (hwf : fi.fc.CodeWF) (hcn : fi.consts.length = fi.fc.nconsts)
     (hWW : fi.fc.WalkWF) (hfbl : fi.fc.len ≤ fb.length)
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) (k : Nat) :
     ∀ n y, fi.fc.len - (traj i n).1 ≤ k → (traj i n).1 < fi.fc.len → JcH x y S fp (traj i n).1 →
@@ -109,7 +109,7 @@ theorem jc_loop_aux {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     have e := traj_succ_pair i n hpc'
     have hpos := (exec (genStep (traj i n).1) i (traj i n).2).1.2
     iintro #Hc #HR #HI #HΦ #Hfn HT H24 HW K
-    iapply jc_step h hfc hti hfb hcs hwf hcn hpc (hfc ▸ hwk) hfbl
+    iapply jc_step h hfc hti hfb hcs hics hwf hcn hpc (hfc ▸ hwk) hfbl
       (by rw [(traj_pcMapOK i n).1, hfc]) (traj_TL i n) (traj_fixW i n) b1 b2 b3
       (by rw [← hfc]; exact hnx) hS hpm hfp $$ Hc HR HI HΦ Hfn HT H24 HW
     iintro %y' %hH HT H24 HW
@@ -135,7 +135,7 @@ theorem jc_loop {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     {S fp : Addr} {fb : List Byte} {fi : FnInfo}
     (h : JcH x y S fp 0) (hl0 : 0 < fi.fc.len)
     (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb)
-    (hcs : i.consts = fi.consts) (hwf : fi.fc.CodeWF) (hcn : fi.consts.length = fi.fc.nconsts)
+    (hcs : i.consts = fi.consts) (hics : i.ics = fi.icsP) (hwf : fi.fc.CodeWF) (hcn : fi.consts.length = fi.fc.nconsts)
     (hWW : fi.fc.WalkWF) (hfbl : fi.fc.len ≤ fb.length)
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jTbl S -∗ jS24 S -∗
@@ -143,7 +143,7 @@ theorem jc_loop {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       (∀ y', ⌜JcH x y' S fp fi.fc.len⌝ -∗ jTbl S -∗ jS24 S -∗ jcW os S fp fi.fbP fb (loopEnd i) -∗
         WP (AExpr.run ⟨&jit_compile+0x3b0#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x288#64, y, f⟩) {{ Φ }} :=
-  jc_loop_aux hfc hti hfb hcs hwf hcn hWW hfbl hS hpm hfp fi.fc.len 0 y (Nat.sub_le _ _) hl0 h
+  jc_loop_aux hfc hti hfb hcs hics hwf hcn hWW hfbl hS hpm hfp fi.fc.len 0 y (Nat.sub_le _ _) hl0 h
 end
 
 end JuicySteak.Jit

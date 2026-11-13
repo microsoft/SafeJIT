@@ -67,7 +67,7 @@ theorem jit_compile_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
   let i : JIn := { fc := fi.fc, consts := fi.consts, tgts := fi.tgts, fb := fb, ics := fi.icsP }
   have hfp : p.toNat % 16 = 0 := by first | exact hp.1 | (rw [h10] at hp; exact hp.1)
   iapply jc_main (i := i) (os := os) (fb := fb) hx0 hgp hsp hsl' h10 hfp hpm
-    rfl rfl rfl rfl rfl rfl (by omega) $$ Hc HR HI HΦ Hfn Hs Hos HS He HA Hfb
+    rfl rfl rfl rfl rfl rfl rfl (by omega) $$ Hc HR HI HΦ Hfn Hs Hos HS He HA Hfb
   iintro %y %g Hsv H8 H16 H24 H384 HJr HW
   iapply jc_fix (i := i) hw (by bv_omega) g $$ Hc HW
   iintro %y' %g' HW

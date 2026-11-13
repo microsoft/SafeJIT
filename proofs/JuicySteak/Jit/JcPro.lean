@@ -805,7 +805,7 @@ set_option maxHeartbeats 8000000 in
 theorem jc_body {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn}
     {S fp : Addr} {fb : List Byte} {fi : FnInfo} (g : JcE x y S fp)
     (hh : i.helpers = helpersAddr) (hg : i.globals = globalsAddr)
-    (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb) (hcs : i.consts = fi.consts)
+    (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb) (hcs : i.consts = fi.consts) (hics : i.ics = fi.icsP)
     (hfbl : fi.fc.len ≤ fb.length) (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗
       (∃ w : BitVec 64, ptsN (S + 8) (.own 1) rwPerm 8 w) -∗
@@ -824,7 +824,7 @@ theorem jc_body {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   by_cases hl0 : 0 < fi.fc.len
   · iapply jc_setup g1 hl0 hfp hS $$ Hc Hfn H8 H16
     iintro %y2 %h2 HT
-    iapply jc_loop h2 hl0 hfc hti hfb hcs hp.1 hcn hp.2.2 hfbl hS hpm hfp $$ Hc HR HI HΦ Hfn HT H24 HW
+    iapply jc_loop h2 hl0 hfc hti hfb hcs hics hp.1 hcn hp.2.2 hfbl hS hpm hfp $$ Hc HR HI HΦ Hfn HT H24 HW
     iintro %y3 %h3 HT H24 HW
     unfold jTbl
     icases HT with ⟨H8, H16⟩

@@ -31,7 +31,7 @@ theorem gen_obj_op_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {p
     (hpcl : pc < i.fc.code.length) (h42 : 42 ≤ i.fc.byte pc) (h44 : i.fc.byte pc ≤ 44)
     (hpc2 : i.fc.byte pc ≠ 42 → pc + 2 < i.fc.code.length)
     (hd1 : i.fc.byte pc = 43 → 1 ≤ d) (hd2 : i.fc.byte pc = 44 → 2 ≤ d)
-    (hk : d < s.stype.length) (hn : i.fc.nlocals + d < 2 ^ 20) (hl : s.buf.length + 80 < 2 ^ 28)
+    (hk : d ≤ s.stype.length) (hk42 : i.fc.byte pc = 42 → d < s.stype.length) (hn : i.fc.nlocals + d < 2 ^ 20) (hl : s.buf.length + 80 < 2 ^ 28)
     (hpc : pc + 2 < 2 ^ 31) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
       □ ptsN (fp + 32#64) .discard rwPerm 8 cp -∗ □ ptsN (fp + 120#64) .discard rwPerm 8 i.ics -∗
@@ -94,7 +94,7 @@ theorem gen_obj_op_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {p
         have a2 : j ≠ 14 ∧ j ≠ 15 := by
           refine ⟨?_, ?_⟩ <;> (rintro rfl; exact h1 (by decide))
         simp [updX, a1.1, a1.2.1, a1.2.2, a2.1, a2.2]
-    iapply oo_new (d := d) g (by subst hy1; simp [updX]) hsp hpm hj hfp hk hn (by omega)
+    iapply oo_new (d := d) g (by subst hy1; simp [updX]) hsp hpm hj hfp (hk42 e42) hn (by omega)
       $$ Hc HR HΦ Hnl HWc H2 [F0 F1 F2 F3 F4] F5 [F6 F7] F8 F9 K
     · iapply slots_succ.2; isplitl [F0]; · iexists _; iexact F0
       iapply slots_succ.2; isplitl [F1]; · iexists _; iapply ptsN_mv (by bv_omega) $$ F1
