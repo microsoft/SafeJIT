@@ -115,7 +115,7 @@ typedef struct J {
   bool failed;
 } J;
 
-static void put(J *j, uint32_t insn) {
+static GEN void put(J *j, uint32_t insn) {
   if (j->len == j->cap) {
     j->cap = j->cap ? j->cap * 2 : 1024;
     j->buf = xrealloc(j->buf, j->cap * sizeof(uint32_t));

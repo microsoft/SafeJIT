@@ -232,10 +232,10 @@ theorem strat_dbl {i : JIn} {pc : Nat} (h8 : 8 ≤ i.fc.byte pc) (h26 : i.fc.byt
     omega
   · omega
 
-theorem gb_tbl1 {pm : Perm} : roImg pm ⊢ bytesQ &rodata+0x1c78#64 .discard pm (tblB giTgt 11) :=
-  roImg_bytes (pm := pm) 7288 _ giTgt_img (by decide)
+theorem gb_tbl1 {pm : Perm} : roImg pm ⊢ bytesQ &rodata+0x2580#64 .discard pm (tblB giTgt 11) :=
+  roImg_bytes (pm := pm) 9600 _ giTgt_img (by decide)
 
-theorem gb_tbl2 {pm : Perm} : roImg pm ⊢ bytesQ &rodata+0x1ca4#64 .discard pm (tblB gcTgt 7) :=
-  roImg_bytes (pm := pm) 7332 _ gcTgt_img (by decide)
+theorem gb_tbl2 {pm : Perm} : roImg pm ⊢ bytesQ &rodata+0x25ac#64 .discard pm (tblB gcTgt 7) :=
+  roImg_bytes (pm := pm) 9644 _ gcTgt_img (by decide)
 
 end SafeJIT.Jit

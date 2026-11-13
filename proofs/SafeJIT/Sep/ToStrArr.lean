@@ -693,7 +693,7 @@ theorem aj_a18 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    ihave HM := roImg_str (pm := pm) 3008 strLenMsg (by decide +kernel) (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 2728 strLenMsg (by decide +kernel) (by decide) $$ HI
     iapply js_error_lit (fs := strLenMsg) (by sl_simp; try exact hy0) (by sl_simp; try exact hy3)
       (by sl_simp; rw [hy2]; bv_omega) (by sl_simp; rw [hy2]; unfold tsW at hsl; bv_omega) hpm hpm
       (by decide) (by decide) (by decide)

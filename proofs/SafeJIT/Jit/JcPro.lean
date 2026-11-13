@@ -50,7 +50,7 @@ macro "jce" : tactic => `(tactic| (repeat (apply JcE.upd <;> try decide)))
 /-- `saved` at `4000fd68`: the registers the prologue saves. -/
 def svTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (savedRegs.getD k 0)
 
-theorem svTbl_img : (postText.drop 7552).take (tblB svTbl 8).length = tblB svTbl 8 := by
+theorem svTbl_img : (postText.drop 9864).take (tblB svTbl 8).length = tblB svTbl 8 := by
   decide +kernel
 
 /-- The first `k` words of `saveCode 0 savedRegs`. -/
@@ -135,8 +135,8 @@ theorem pro_save1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
         WP (AExpr.run ⟨if k + 1 < 8 then &jit_compile+0xd8#64 else &jit_compile+0x114#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0xd8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ HW K
-  ihave HT := roImg_bytes (pm := pm) 7552 _ svTbl_img (by decide) $$ HI
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 8 k hk (&_etext#64 + BitVec.ofNat 64 7552)
+  ihave HT := roImg_bytes (pm := pm) 9864 _ svTbl_img (by decide) $$ HI
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 8 k hk (&_etext#64 + BitVec.ofNat 64 9864)
     (&saved#64 + BitVec.ofNat 64 (4 * k)) (by bv_omega) $$ HT
   sl_step Hc with Ht
   all_goals try (rw [h22]; bv_omega)
@@ -236,8 +236,8 @@ theorem pro_rest1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
         WP (AExpr.run ⟨if k + 1 < 8 then &jit_compile+0x200#64 else &jit_compile+0x228#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x200#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ HW K
-  ihave HT := roImg_bytes (pm := pm) 7552 _ svTbl_img (by decide) $$ HI
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 8 k hk (&_etext#64 + BitVec.ofNat 64 7552)
+  ihave HT := roImg_bytes (pm := pm) 9864 _ svTbl_img (by decide) $$ HI
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 8 k hk (&_etext#64 + BitVec.ofNat 64 9864)
     (&saved#64 + BitVec.ofNat 64 (4 * k)) (by bv_omega) $$ HT
   sl_step Hc with Ht
   all_goals try (rw [h9]; bv_omega)

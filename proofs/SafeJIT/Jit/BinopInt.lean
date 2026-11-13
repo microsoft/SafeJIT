@@ -222,9 +222,9 @@ def giTgt (k : Nat) : BitVec 32 :=
 def gcTgt (k : Nat) : BitVec 32 :=
   [&gen_binop+0x4dc, &gen_binop+0x508, &gen_binop+0x4c8, &gen_binop+0x49c, &gen_binop+0x430, &gen_binop+0x70c, &gen_binop+0x430].getD k 0
 
-theorem giTgt_img : (postText.drop 7288).take (tblB giTgt 11).length = tblB giTgt 11 := by
+theorem giTgt_img : (postText.drop 9600).take (tblB giTgt 11).length = tblB giTgt 11 := by
   decide +kernel
-theorem gcTgt_img : (postText.drop 7332).take (tblB gcTgt 7).length = tblB gcTgt 7 := by
+theorem gcTgt_img : (postText.drop 9644).take (tblB gcTgt 7).length = tblB gcTgt 7 := by
   decide +kernel
 
 theorem gi_bv0 : ∀ o : BitVec 64, o < 256#64 →
@@ -247,16 +247,16 @@ theorem gi_bv (op : Nat) (hop : op < 256) :
   refine ⟨a.trans ?_, b.trans ?_, c.trans ?_⟩ <;> bv_omega
 
 theorem gi_addr : ∀ t < 11, BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-    (BitVec.ofNat 64 (t + 8) + 18446744073709551608#64)) <<< 32#6 >>> 30#6 + &rodata+0x1c78#64 =
-    &rodata+0x1c78#64 + BitVec.ofNat 64 (4 * t) := by decide
+    (BitVec.ofNat 64 (t + 8) + 18446744073709551608#64)) <<< 32#6 >>> 30#6 + &rodata+0x2580#64 =
+    &rodata+0x2580#64 + BitVec.ofNat 64 (4 * t) := by decide
 
-theorem gi_al : ∀ t < 11, (&rodata+0x1c78#64 + BitVec.ofNat 64 (4 * t)).toNat % 4 = 0 := by decide
+theorem gi_al : ∀ t < 11, (&rodata+0x2580#64 + BitVec.ofNat 64 (4 * t)).toNat % 4 = 0 := by decide
 
 theorem gc_addr : ∀ t < 7, BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-    (BitVec.ofNat 64 (t + 19) + 18446744073709551597#64)) <<< 32#6 >>> 30#6 + &rodata+0x1ca4#64 =
-    &rodata+0x1ca4#64 + BitVec.ofNat 64 (4 * t) := by decide
+    (BitVec.ofNat 64 (t + 19) + 18446744073709551597#64)) <<< 32#6 >>> 30#6 + &rodata+0x25ac#64 =
+    &rodata+0x25ac#64 + BitVec.ofNat 64 (4 * t) := by decide
 
-theorem gc_al : ∀ t < 7, (&rodata+0x1ca4#64 + BitVec.ofNat 64 (4 * t)).toNat % 4 = 0 := by decide
+theorem gc_al : ∀ t < 7, (&rodata+0x25ac#64 + BitVec.ofNat 64 (4 * t)).toNat % 4 = 0 := by decide
 
 theorem BrRel.hb {br : Option (Nat × Nat)} {bop : Int} {tgt : Nat} (hb : BrRel br bop tgt) :
     bop = -1 ∨ (0 ≤ bop ∧ bop < 2 ^ 31) := by
@@ -298,7 +298,7 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     (ht : tgt < 2 ^ 31) (hk : k < s.stype.length) (hn : i.fc.nlocals + k < 2 ^ 20)
     (hl : s.buf.length + 22 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
-      □ bytesQ &rodata+0x1c78#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ &rodata+0x1ca4#64 .discard pm (tblB gcTgt 7) -∗
+      □ bytesQ &rodata+0x2580#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ &rodata+0x25ac#64 .discard pm (tblB gcTgt 7) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (intTail op br k) i s).2 Φ -∗
       WP (AExpr.run ⟨&gen_binop+0x288#64, y, f⟩) {{ Φ }} := by
@@ -325,10 +325,10 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
         exact ⟨op - 19, by omega, by omega⟩
       iterate 5 sl_step Hc
       sl_regs v hv
-      have hva : v 15 = &rodata+0x1ca4#64 + BitVec.ofNat 64 (4 * t) := by
+      have hva : v 15 = &rodata+0x25ac#64 + BitVec.ofNat 64 (4 * t) := by
         subst hv; sl_simp; rw [h19]; exact gc_addr t htl
       have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact gc_al t htl
-      ihave ⟨Ht, -⟩ := tbl_rd gcTgt 7 t htl &rodata+0x1ca4#64 (v 15) hva $$ HT2
+      ihave ⟨Ht, -⟩ := tbl_rd gcTgt 7 t htl &rodata+0x25ac#64 (v 15) hva $$ HT2
       iapply (wp_text_load 7135 (by decide) rfl (by exact (by decide : (&gen_binop+0x344#64 : BitVec 64) = textAddr 7135)) rfl
         ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
       case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
@@ -403,10 +403,10 @@ theorem gb_idisp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
         exact ⟨op - 8, by omega, by omega⟩
       iterate 5 sl_step Hc
       sl_regs v hv
-      have hva : v 15 = &rodata+0x1c78#64 + BitVec.ofNat 64 (4 * t) := by
+      have hva : v 15 = &rodata+0x2580#64 + BitVec.ofNat 64 (4 * t) := by
         subst hv; sl_simp; rw [h19]; exact gi_addr t htl
       have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact gi_al t htl
-      ihave ⟨Ht, -⟩ := tbl_rd giTgt 11 t htl &rodata+0x1c78#64 (v 15) hva $$ HT1
+      ihave ⟨Ht, -⟩ := tbl_rd giTgt 11 t htl &rodata+0x2580#64 (v 15) hva $$ HT1
       iapply (wp_text_load 7101 (by decide) rfl (by exact (by decide : (&gen_binop+0x2bc#64 : BitVec 64) = textAddr 7101)) rfl
         ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
       case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
@@ -497,7 +497,7 @@ theorem gb_int {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (ht : tgt < 2 ^ 31) (hk : k + 1 < s.stype.length) (hn : i.fc.nlocals + k + 1 < 2 ^ 20)
     (hnl : i.fc.nlocals ≤ 65535) (hl : s.buf.length + 56 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
-      □ bytesQ &rodata+0x1c78#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ &rodata+0x1ca4#64 .discard pm (tblB gcTgt 7) -∗
+      □ bytesQ &rodata+0x2580#64 .discard pm (tblB giTgt 11) -∗ □ bytesQ &rodata+0x25ac#64 .discard pm (tblB gcTgt 7) -∗
       gbW os (x 10) fp dq (x 2 - 96) s -∗ gbFr x -∗
       gbK x f os fp dq (exec (intTail op br k) i (giS k i s)).2 Φ -∗
       WP (AExpr.run ⟨&gen_binop+0x248#64, y, f⟩) {{ Φ }} := by

@@ -158,15 +158,15 @@ def infB : List Byte := [73, 110, 102, 105, 110, 105, 116, 121]
 
 omit HG in
 theorem rtCtx_inf {pm : Perm} : rtCtx pm ⊢ cstrQ &"Infinity"#64 .discard pm infB := by
-  refine rtCtx_ro.trans ((roImg_str 0xc00 infB (by decide +kernel) (by decide)).trans ?_)
-  rw [show (&_etext#64 + BitVec.ofNat 64 0xc00 : BitVec 64) = &"Infinity"#64 by decide]
+  refine rtCtx_ro.trans ((roImg_str 0xae8 infB (by decide +kernel) (by decide)).trans ?_)
+  rw [show (&_etext#64 + BitVec.ofNat 64 0xae8 : BitVec 64) = &"Infinity"#64 by decide]
   unfold cstrQ; iintro #H; isplitr; · ipureintro; decide
   iexact H
 
 omit HG in
 theorem rtCtx_ninf {pm : Perm} : rtCtx pm ⊢ cstrQ &"-Infinity"#64 .discard pm (45 :: infB) := by
-  refine rtCtx_ro.trans ((roImg_str 0xbf0 (45 :: infB) (by decide +kernel) (by decide)).trans ?_)
-  rw [show (&_etext#64 + BitVec.ofNat 64 0xbf0 : BitVec 64) = &"-Infinity"#64 by decide]
+  refine rtCtx_ro.trans ((roImg_str 0xad8 (45 :: infB) (by decide +kernel) (by decide)).trans ?_)
+  rw [show (&_etext#64 + BitVec.ofNat 64 0xad8 : BitVec 64) = &"-Infinity"#64 by decide]
   unfold cstrQ; iintro #H; isplitr; · ipureintro; decide
   iexact H
 

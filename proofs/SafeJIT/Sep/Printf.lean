@@ -186,8 +186,8 @@ def tgtL (c : Byte) : BitVec 32 :=
 /-- The `.rodata` that `__fmt` and its callees read. -/
 abbrev fmtRo (pm : Perm) : IP :=
   iprop(bytesQ &fr+0x100#64 .discard pm (tblB (fun k => tgt0 (BitVec.ofNat 8 (k + 69))) 52) ∗
-    bytesQ &rodata+0x2480#64 .discard pm (tblB (fun k => tgtH (BitVec.ofNat 8 (k + 69))) 52) ∗
-    bytesQ &rodata+0x2550#64 .discard pm (tblB (fun k => tgtL (BitVec.ofNat 8 (k + 69))) 52) ∗
+    bytesQ &rodata+0x22a8#64 .discard pm (tblB (fun k => tgtH (BitVec.ofNat 8 (k + 69))) 52) ∗
+    bytesQ &rodata+0x2378#64 .discard pm (tblB (fun k => tgtL (BitVec.ofNat 8 (k + 69))) 52) ∗
     bytesQ &"%"#64 .discard pm [37] ∗ bytesQ &"    %4x:  %08x  "+0x10#64 .discard pm [0] ∗
     bytesQ &"(null)"#64 .discard pm [40, 110, 117, 108, 108, 41, 0] ∗
     (∃ du dl : List Byte, ⌜du.length = 16 ∧ dl.length = 16⌝ ∗
@@ -2511,7 +2511,7 @@ theorem d_c020 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (
   iterate 4 sl_step Hc
   obtain ⟨hj1, hj, hcj⟩ := kE_le h13 hgt
   sl_regs v hv
-  have hva : v 14 = &rodata+0x2480#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
+  have hva : v 14 = &rodata+0x22a8#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
     subst hv; sl_simp; rw [hj1]; exact tbl_addr _ hj _ (by decide)
   have hal : (v 14).toNat % 4 = 0 := by rw [hva]; bv_omega
   ihave ⟨Ht, -⟩ := tbl_rd _ 52 _ hj _ (v 14) hva $$ HT0
@@ -2560,7 +2560,7 @@ theorem d_c0c4 {t : List Byte} {i k : Nat} {g : Nat → BitVec 64} (pm : Perm) (
   iterate 4 sl_step Hc
   obtain ⟨hj1, hj, hcj⟩ := kE_le h13 hgt
   sl_regs v hv
-  have hva : v 14 = &rodata+0x2550#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
+  have hva : v 14 = &rodata+0x2378#64 + BitVec.ofNat 64 (4 * ((BitVec.toNat (parseDir t).conv + 187) % 256)) := by
     subst hv; sl_simp; rw [hj1]; exact tbl_addr _ hj _ (by decide)
   have hal : (v 14).toNat % 4 = 0 := by rw [hva]; bv_omega
   ihave ⟨Ht, -⟩ := tbl_rd _ 52 _ hj _ (v 14) hva $$ HT0

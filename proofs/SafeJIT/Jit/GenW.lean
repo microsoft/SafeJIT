@@ -169,33 +169,6 @@ theorem w_put {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} 
   gw_close 24 hn hn'
 
 set_option maxHeartbeats 8000000 in
-theorem w_deopt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {f3 rs1 rs2 : Nat}
-    (hn : 24 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 f3)
-    (h12 : y 12 = BitVec.ofNat 64 rs1) (h13 : y 13 = BitVec.ofNat 64 rs2) (hf3 : f3 < 8) (hr1 : rs1 < 32)
-    (hr2 : rs2 < 32) (hl : s.buf.length + 1 < 2 ^ 28) :
-    ⊢ GSpec e Φ n &deopt_if#64 y f s (deoptIf f3 rs1 rs2) noRes := by
-  unfold GSpec gP
-  iintro #⟨Hc, HR, HΦ, -⟩ HW K
-  gw_open 24 hn hn'
-  iapply deopt_bin (x := y) (ws := s.buf) (fb := s.failed) (gs := s.guards) (tot := s.nguardsTotal)
-    hc.r0 hc.r3 hc.sp e.hpm (by rw [hc.r10]; exact e.hj) h11 h12 h13 hf3 hr1 hr2 hl
-    $$ Hc HR HΦ Hk Hos HS He HA [HJ] [HF] [HGd]
-  · rw [hc.r10]; iexact HJ
-  · rw [hc.r10]; iexact HF
-  · rw [hc.r10]; iexact HGd
-  iintro %y' %hcl Hk Hos HS He HA HR3
-  iapply K $$ %y' %⟨hcl, trivial⟩
-  rw [exec_deoptIf']
-  unfold deoptRes
-  by_cases hg : s.guards.length = 64
-  · rw [if_pos hg, if_pos hg]
-    icases HR3 with ⟨HJ, HF, HGd⟩
-    gw_close 24 hn hn'
-  · rw [if_neg hg, if_neg hg]
-    icases HR3 with ⟨HJ, HF, HGd⟩
-    gw_close 24 hn hn'
-
-set_option maxHeartbeats 8000000 in
 theorem w_patch {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {at_ t : Nat}
     (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 at_) (h12 : y 12 = BitVec.ofNat 64 t)
     (hat : at_ < s.buf.length) (ht : t < 2 ^ 28) :
@@ -290,23 +263,6 @@ theorem w_li {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {
   iapply K $$ %y' %⟨hcl, trivial⟩
   rw [← hti, hE]
   gw_close 30 hn hn'
-
-set_option maxHeartbeats 8000000 in
-theorem w_jtp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {t : Nat}
-    (hn : 24 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 t) (ht : t < 2 ^ 31)
-    (hl : s.buf.length + 1 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
-    ⊢ GSpec e Φ n &jump_to_pc#64 y f s (jumpToPc t) noRes := by
-  unfold GSpec gP
-  iintro #⟨Hc, HR, HΦ, -⟩ HW K
-  gw_open 24 hn hn'
-  iapply jtp_bin (x := y) (ws := s.buf) (F := s.fix) hc.r0 hc.r3 hc.sp e.hpm (by rw [hc.r10]; exact e.hj)
-    h11 ht hl hF $$ Hc HR HΦ Hk Hos HS He HA [HJ] [HX]
-  · rw [hc.r10]; iexact HJ
-  · rw [hc.r10]; iexact HX
-  iintro %y' %hcl Hk Hos HS He HA HJ HX
-  iapply K $$ %y' %⟨hcl, trivial⟩
-  rw [exec_jumpToPc]
-  gw_close 24 hn hn'
 
 set_option maxHeartbeats 8000000 in
 theorem w_forgetAll {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS}

@@ -169,7 +169,7 @@ set_option hygiene false in
 /-- `Clobbers y₀ z callerSaved` at a return. -/
 macro "rret" : tactic => `(tactic| (
   apply clob_close hclT
-  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, _root_.and_true]
   and_intros
   all_goals first
     | exact fun hn => absurd (by decide) hn

@@ -8,7 +8,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 def unTgt (k : Nat) : BitVec 32 :=
   [&jit_compile+0x1750, &jit_compile+0x1700, &jit_compile+0x1690, &jit_compile+0x1620, &jit_compile+0x16a4, &jit_compile+0x16a4].getD k 0
 
-theorem unTgt_img : (postText.drop 7696).take (tblB unTgt 6).length = tblB unTgt 6 := by
+theorem unTgt_img : (postText.drop 10008).take (tblB unTgt 6).length = tblB unTgt 6 := by
   decide +kernel
 
 theorem ls_keep (rd k : Nat) (hrd : rd < 32) (i : JIn) (s : JS) (hn : i.fc.nlocals + k < 2 ^ 20) :
@@ -135,9 +135,9 @@ theorem jc_ui_top {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   have kk3 : S2.epilogue = s0.epilogue := by rw [b6, a6, k3]
   obtain ⟨t, ht, rfl⟩ : ∃ t, t < 6 ∧ op = t + 27 := ⟨op - 27, by omega, by omega⟩
   rw [g3.r2]
-  ihave HT := roImg_bytes (pm := pm) 7696 _ unTgt_img (by decide) $$ HI
-  ihave ⟨Ht, -⟩ := tbl_rd _ 6 t ht (&_etext#64 + BitVec.ofNat 64 7696)
-    (&rodata+0x1e10#64 + BitVec.ofNat 64 (4 * t)) (by bv_omega) $$ HT
+  ihave HT := roImg_bytes (pm := pm) 10008 _ unTgt_img (by decide) $$ HI
+  ihave ⟨Ht, -⟩ := tbl_rd _ 6 t ht (&_etext#64 + BitVec.ofNat 64 10008)
+    (&rodata+0x2718#64 + BitVec.ofNat 64 (4 * t)) (by bv_omega) $$ HT
   ihave ⟨Hsp, HXk⟩ := jcXw_open $$ HXX
   sl_step Hc
   sl_step Hc

@@ -17,16 +17,18 @@ LIBC_HDRS = $(wildcard src/libc/*.h src/libc/include/*.h src/libc/include/*/*.h)
 LIBC_OBJS = $(patsubst src/libc/%,build/libc/%.o,$(LIBC_SRCS))
 # No compressed instructions (RV64G): the verified decoder handles 32-bit words only.
 # Linked at 1 GiB, clear of the Sail platform's CLINT at 32 MiB (see proofs/).
-FREESTANDING = -march=rv64g -mabi=lp64d -Wl,-Ttext-segment=0x40000000 -nostdinc -isystem src/libc/include -isystem $(shell $(CC) -print-file-name=include) \
+# src/safejit.ld fixes the layout so that changing jit.c (linked last) moves no other code
+# or data, which would otherwise invalidate address-specific proofs.
+FREESTANDING = -march=rv64g -mabi=lp64d -Wl,-Ttext-segment=0x40000000 -Wl,-T,src/safejit.ld -nostdinc -isystem src/libc/include -isystem $(shell $(CC) -print-file-name=include) \
   -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-tree-loop-distribute-patterns
 
 all: safejit
 
-safejit: $(SRCS) $(HDRS) $(LIBC_OBJS)
-	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(SRCS) $(LIBC_OBJS)
+safejit: $(SRCS) $(HDRS) $(LIBC_OBJS) src/safejit.ld
+	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(filter-out src/jit.c,$(SRCS)) $(LIBC_OBJS) src/jit.c
 
 # The libc itself is additionally built with -ffreestanding (no builtins).
-build/libc/%.o: src/libc/% $(LIBC_HDRS)
+build/libc/%.o: src/libc/% $(LIBC_HDRS) src/safejit.ld
 	@mkdir -p build/libc
 	$(CC) $(CFLAGS) $(FREESTANDING) -ffreestanding -fno-math-errno -c -o $@ $<
 

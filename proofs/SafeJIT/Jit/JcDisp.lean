@@ -14,10 +14,10 @@ def jcJT (k : Nat) : BitVec 32 :=
    [&jit_compile+0xda0#32, &jit_compile+0x92c#32, &jit_compile+0x92c#32, &jit_compile+0xb1c#32, &jit_compile+0xac0#32, &jit_compile+0xa04#32, &jit_compile+0xce8#32,
     &jit_compile+0xc28#32, &jit_compile+0xba4#32]).getD k 0
 
-theorem jcJT_img1 : (postText.drop 7360).take (tblB jcJT 42).length = tblB jcJT 42 := by
+theorem jcJT_img1 : (postText.drop 9672).take (tblB jcJT 42).length = tblB jcJT 42 := by
   decide +kernel
 
-theorem jcJT_img2 : (postText.drop 7528).take (tblB jcJT 42).length = tblB jcJT 42 := by
+theorem jcJT_img2 : (postText.drop 9840).take (tblB jcJT 42).length = tblB jcJT 42 := by
   decide +kernel
 
 theorem fbm_bit : ∀ op < 42,
@@ -48,7 +48,7 @@ variable [G : EngineGS]
 
 /-- The jump-table slots `8(sp)`, `16(sp)` of `jit_compile`. -/
 def jTbl (S : Addr) : IP :=
-  iprop(ptsN (S + 8) (.own 1) rwPerm 8 &rodata+0x1cc0#64 ∗ ptsN (S + 16) (.own 1) rwPerm 8 &rodata+0x1d68#64)
+  iprop(ptsN (S + 8) (.own 1) rwPerm 8 &rodata+0x25c8#64 ∗ ptsN (S + 16) (.own 1) rwPerm 8 &rodata+0x2670#64)
 
 theorem gbW_set1 {os : OS} {j fp sp : Addr} {dq : DFrac} {s : JS} (hg : s.guards = []) :
     gbW os j fp dq sp s ⊢ ptsN (j + 312#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 0) ∗
@@ -133,9 +133,9 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · have hcf : collectsFeedback op = false := by
       rw [← fbm_bit op hop42, ← h.r23, ← g.r21]; rw [e0] at c1; exact c1
     unfold jTbl; icases HT with ⟨H8, H16⟩
-    ihave #HTb := roImg_bytes (pm := pm) 7528 _ jcJT_img2 (by decide) $$ HI
-    ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7528)
-      (&rodata+0x1d68#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
+    ihave #HTb := roImg_bytes (pm := pm) 9840 _ jcJT_img2 (by decide) $$ HI
+    ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 9840)
+      (&rodata+0x2670#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
     sl_step Hc with H16
     case haa => rw [g.r2]; rfl
     sl_step Hc
@@ -253,9 +253,9 @@ theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
         unfold fbAt; rw [hfb]; intro hz; apply c2
         apply BitVec.eq_of_toNat_eq; simp at hz ⊢; omega
       unfold jTbl; icases HT with ⟨H8, H16⟩
-      ihave #HTb := roImg_bytes (pm := pm) 7360 _ jcJT_img1 (by decide) $$ HI
-      ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 7360)
-        (&rodata+0x1cc0#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
+      ihave #HTb := roImg_bytes (pm := pm) 9672 _ jcJT_img1 (by decide) $$ HI
+      ihave ⟨#Ht, -⟩ := tbl_rd _ 42 op hop42 (&_etext#64 + BitVec.ofNat 64 9672)
+        (&rodata+0x25c8#64 + BitVec.ofNat 64 (4 * op)) (by bv_omega) $$ HTb
       sl_step Hc with H8
       case haa => simp [updX, g.r2]
       sl_step Hc

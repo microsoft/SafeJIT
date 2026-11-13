@@ -94,7 +94,7 @@ theorem text_ro :
     rw [add_ofNat_add]
     iexact H
   · unfold roImg
-    rw [show (&_etext#64 : Addr) = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 16059) from rfl]
+    rw [show (&_etext#64 : Addr) = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 24481) from rfl]
     iexact Hr
 
 /-! ## Read-only data -/
