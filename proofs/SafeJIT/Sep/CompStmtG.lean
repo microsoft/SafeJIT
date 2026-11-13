@@ -135,7 +135,7 @@ set_option maxHeartbeats 32000000 in
 /-- `3a70`: `accept(c, "for")`. -/
 theorem st_3a70 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     (h9 : v 9 = (0x40010000#64 : Addr))
-    (h18 : v 18 = (0x4000f000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp))
+    (h18 : v 18 = (0x40010000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp))
     (hC : ChCt e L) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
@@ -154,7 +154,7 @@ theorem st_3a70 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Ry : SR3 x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2,
     by rw [← hy]; sl_simp; exact h8⟩
   have y9 : y 9 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h9
-  have y18 : y 18 = (0x4000f000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
+  have y18 : y 18 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
   have y19 : y 19 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h19
   have y20 : y 20 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h20
   ihave ⟨HT, HP⟩ := pSt_eq.1 $$ HP
@@ -166,7 +166,7 @@ theorem st_3a70 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Rw := Ry.cs hc
   have hF' := hF.trans hg
   have w9 : w 9 = (0x40010000#64 : Addr) := by rw [hc 9 (by decide)]; exact y9
-  have w18 : w 18 = (0x4000f000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
+  have w18 : w 18 = (0x40010000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
   have w19 : w 19 = (0x40010000#64 : Addr) := by rw [hc 19 (by decide)]; exact y19
   have w20 : w 20 = (0x40010000#64 : Addr) := by rw [hc 20 (by decide)]; exact y20
   sl_step Hc
@@ -186,7 +186,7 @@ set_option maxHeartbeats 32000000 in
 /-- `3948`: `accept(c, "while")`. -/
 theorem st_3948 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     (h9 : v 9 = (0x40010000#64 : Addr))
-    (h18 : v 18 = (0x4000f000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp))
+    (h18 : v 18 = (0x40010000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp))
     (hC : ChCt e L) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
@@ -205,7 +205,7 @@ theorem st_3948 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Ry : SR3 x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2,
     by rw [← hy]; sl_simp; exact h8⟩
   have y9 : y 9 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h9
-  have y18 : y 18 = (0x4000f000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
+  have y18 : y 18 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
   have y19 : y 19 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h19
   have y20 : y 20 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h20
   ihave ⟨HT, HP⟩ := pSt_eq.1 $$ HP
@@ -217,7 +217,7 @@ theorem st_3948 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Rw := Ry.cs hc
   have hF' := hF.trans hg
   have w9 : w 9 = (0x40010000#64 : Addr) := by rw [hc 9 (by decide)]; exact y9
-  have w18 : w 18 = (0x4000f000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
+  have w18 : w 18 = (0x40010000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
   have w19 : w 19 = (0x40010000#64 : Addr) := by rw [hc 19 (by decide)]; exact y19
   have w20 : w 20 = (0x40010000#64 : Addr) := by rw [hc 20 (by decide)]; exact y20
   sl_step Hc
@@ -237,7 +237,7 @@ set_option maxHeartbeats 32000000 in
 /-- `37a4`: `accept(c, "if")`. -/
 theorem st_37a4 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     (h9 : v 9 = (0x40010000#64 : Addr))
-    (h18 : v 18 = (0x4000f000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp))
+    (h18 : v 18 = (0x40010000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp))
     (hC : ChCt e L) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
@@ -256,7 +256,7 @@ theorem st_37a4 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Ry : SR3 x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2,
     by rw [← hy]; sl_simp; exact h8⟩
   have y9 : y 9 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h9
-  have y18 : y 18 = (0x4000f000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
+  have y18 : y 18 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
   have y19 : y 19 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h19
   have y20 : y 20 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h20
   ihave ⟨HT, HP⟩ := pSt_eq.1 $$ HP
@@ -268,7 +268,7 @@ theorem st_37a4 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Rw := Ry.cs hc
   have hF' := hF.trans hg
   have w9 : w 9 = (0x40010000#64 : Addr) := by rw [hc 9 (by decide)]; exact y9
-  have w18 : w 18 = (0x4000f000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
+  have w18 : w 18 = (0x40010000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
   have w19 : w 19 = (0x40010000#64 : Addr) := by rw [hc 19 (by decide)]; exact y19
   have w20 : w 20 = (0x40010000#64 : Addr) := by rw [hc 20 (by decide)]; exact y20
   sl_step Hc
@@ -288,7 +288,7 @@ set_option maxHeartbeats 32000000 in
 /-- `3728`: `accept(c, "return")`. -/
 theorem st_3728 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     (h9 : v 9 = (0x40010000#64 : Addr))
-    (h18 : v 18 = (0x4000f000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp))
+    (h18 : v 18 = (0x40010000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp))
     (hC : ChCt e L) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
@@ -307,7 +307,7 @@ theorem st_3728 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Ry : SR3 x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2,
     by rw [← hy]; sl_simp; exact h8⟩
   have y9 : y 9 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h9
-  have y18 : y 18 = (0x4000f000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
+  have y18 : y 18 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
   have y19 : y 19 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h19
   have y20 : y 20 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h20
   ihave ⟨HT, HP⟩ := pSt_eq.1 $$ HP
@@ -319,7 +319,7 @@ theorem st_3728 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Rw := Ry.cs hc
   have hF' := hF.trans hg
   have w9 : w 9 = (0x40010000#64 : Addr) := by rw [hc 9 (by decide)]; exact y9
-  have w18 : w 18 = (0x4000f000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
+  have w18 : w 18 = (0x40010000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
   have w19 : w 19 = (0x40010000#64 : Addr) := by rw [hc 19 (by decide)]; exact y19
   have w20 : w 20 = (0x40010000#64 : Addr) := by rw [hc 20 (by decide)]; exact y20
   sl_step Hc
@@ -339,7 +339,7 @@ set_option maxHeartbeats 64000000 in
 `function_declaration`. -/
 theorem st_36f0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     (h9 : v 9 = (0x40010000#64 : Addr))
-    (h18 : v 18 = (0x4000f000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr))
+    (h18 : v 18 = (0x40010000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr)) (h20 : v 20 = (0x40010000#64 : Addr))
     (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
@@ -359,7 +359,7 @@ theorem st_36f0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Ry : SR3 x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2,
     by rw [← hy]; sl_simp; exact h8⟩
   have y9 : y 9 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h9
-  have y18 : y 18 = (0x4000f000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
+  have y18 : y 18 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
   have y19 : y 19 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h19
   have y20 : y 20 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h20
   ihave ⟨HT, HP⟩ := pSt_eq.1 $$ HP
@@ -371,7 +371,7 @@ theorem st_36f0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
   have Rw := Ry.cs hc
   have hF' := hF.trans hg
   have w9 : w 9 = (0x40010000#64 : Addr) := by rw [hc 9 (by decide)]; exact y9
-  have w18 : w 18 = (0x4000f000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
+  have w18 : w 18 = (0x40010000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
   have w19 : w 19 = (0x40010000#64 : Addr) := by rw [hc 19 (by decide)]; exact y19
   have w20 : w 20 = (0x40010000#64 : Addr) := by rw [hc 20 (by decide)]; exact y20
   obtain ⟨wR, w2, w8⟩ := Rw
@@ -528,7 +528,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
 /-- `369c`: save `s3`, `accept(c, "let")`, then save `s4` and `accept(c, "const")`. -/
 theorem st_369c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 9 = (0x40010000#64 : Addr))
-    (h18 : v 18 = (0x4000f000#64 : Addr)) (h19 : v 19 = x 19) (h20 : v 20 = x 20) (hF : FKeep f g)
+    (h18 : v 18 = (0x40010000#64 : Addr)) (h19 : v 19 = x 19) (h20 : v 20 = x 20) (hF : FKeep f g)
     (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stLo x n tb -∗ slots (x 2 - 416) 46 -∗ (∃ a, sv (x 2 - 48) a) -∗ (∃ a, sv (x 2 - 40) a) -∗
@@ -554,7 +554,7 @@ theorem st_369c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 
   have Ry : SR3 x y := ⟨by rw [← hy]; eclobu hR, by rw [← hy]; sl_simp; exact h2,
     by rw [← hy]; sl_simp; exact h8⟩
   have y9 : y 9 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h9
-  have y18 : y 18 = (0x4000f000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
+  have y18 : y 18 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp; exact h18
   have y19 : y 19 = (0x40010000#64 : Addr) := by rw [← hy]; sl_simp
   have y20 : y 20 = x 20 := by rw [← hy]; sl_simp; exact h20
   ihave ⟨HT, HP⟩ := pSt_eq.1 $$ HP
@@ -566,7 +566,7 @@ theorem st_369c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 
   have Rw := Ry.cs hc
   have hF' := hF.trans hg
   have w9 : w 9 = (0x40010000#64 : Addr) := by rw [hc 9 (by decide)]; exact y9
-  have w18 : w 18 = (0x4000f000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
+  have w18 : w 18 = (0x40010000#64 : Addr) := by rw [hc 18 (by decide)]; exact y18
   have w19 : w 19 = (0x40010000#64 : Addr) := by rw [hc 19 (by decide)]; exact y19
   have w20 : w 20 = x 20 := by rw [hc 20 (by decide)]; exact y20
   obtain ⟨wR, w2, w8⟩ := Rw
@@ -596,7 +596,7 @@ theorem st_369c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 
   have Ru := Ry2.cs hc2
   have hF2 := hF'.trans hg2
   have u9 : u 9 = (0x40010000#64 : Addr) := by rw [hc2 9 (by decide), ← hy2]; sl_simp; exact w9
-  have u18 : u 18 = (0x4000f000#64 : Addr) := by rw [hc2 18 (by decide), ← hy2]; sl_simp; exact w18
+  have u18 : u 18 = (0x40010000#64 : Addr) := by rw [hc2 18 (by decide), ← hy2]; sl_simp; exact w18
   have u19 : u 19 = (0x40010000#64 : Addr) := by rw [hc2 19 (by decide), ← hy2]; sl_simp; exact w19
   have u20 : u 20 = (0x40010000#64 : Addr) := by rw [hc2 20 (by decide), ← hy2]; sl_simp
   obtain ⟨uR, u2, u8⟩ := Ru
@@ -679,7 +679,7 @@ theorem st_3644 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR x v) (hF : FKe
   have Ru := Ry2.cs hc2
   have hF2 := hF'.trans hg2
   have u9 : u 9 = (0x40010000#64 : Addr) := by rw [hc2 9 (by decide), ← hy2]; sl_simp; exact w9
-  have u18 : u 18 = (0x4000f000#64 : Addr) := by rw [hc2 18 (by decide), ← hy2]; sl_simp
+  have u18 : u 18 = (0x40010000#64 : Addr) := by rw [hc2 18 (by decide), ← hy2]; sl_simp
   have u19 : u 19 = x 19 := by rw [hc2 19 (by decide), ← hy2]; sl_simp; exact w19
   have u20 : u 20 = x 20 := by rw [hc2 20 (by decide), ← hy2]; sl_simp; exact w20
   sl_step Hc

@@ -269,7 +269,7 @@ def uoTgtL : List (BitVec 32) :=
 def uoTgt (k : Nat) : BitVec 32 := uoTgtL.getD k 0
 
 omit G HG in
-theorem uoTgt_img : (postText.drop 8004).take (tblB uoTgt 6).length = tblB uoTgt 6 := by
+theorem uoTgt_img : (postText.drop 7836).take (tblB uoTgt 6).length = tblB uoTgt 6 := by
   decide +kernel
 
 omit G HG in
@@ -280,17 +280,17 @@ theorem uoTgt_cases : ∀ j < 6, let p := BitVec.signExtend 64 (uoTgt j) &&& 184
 
 omit G HG in
 theorem uoT_addr (t : BitVec 32) (h : t ≤ 5#32) :
-    BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + &rodata+0x1f44#64 = &rodata+0x1f44#64 + BitVec.ofNat 64 (4 * t.toNat) := by
+    BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + &rodata+0x1e9c#64 = &rodata+0x1e9c#64 + BitVec.ofNat 64 (4 * t.toNat) := by
   rw [BitVec.le_def] at h; simp at h
   have : t = BitVec.ofNat 32 t.toNat := by simp
   generalize t.toNat = n at h this; subst this
   rcases n with _|_|_|_|_|_|n <;> first | omega | decide
 
 omit G HG in
-theorem uoT_B : (&_etext#64 + BitVec.ofNat 64 8004) = &rodata+0x1f44#64 := by decide
+theorem uoT_B : (&_etext#64 + BitVec.ofNat 64 7836) = &rodata+0x1e9c#64 := by decide
 
 omit G HG in
-theorem uoT_al : ∀ n < 6, (&rodata+0x1f44#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
+theorem uoT_al : ∀ n < 6, (&rodata+0x1e9c#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
 
 /-- `"internal error: bad unop "`. -/
 def badUnPre : List Byte :=
@@ -366,16 +366,16 @@ theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm
     rw [e] at ht; subst ht; decide
   iterate 5 sl_step Hc
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
-  ihave HT := roImg_bytes (pm := pm) 8004 _ uoTgt_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := pm) 7836 _ uoTgt_img (by decide) $$ HI
   sl_regs v hv
-  have hva : v 15 = &rodata+0x1f44#64 + BitVec.ofNat 64 (4 * t.toNat) := by
+  have hva : v 15 = &rodata+0x1e9c#64 + BitVec.ofNat 64 (4 * t.toNat) := by
     subst hv; sl_simp; exact uoT_addr t htl
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact uoT_al _ hj
-  ihave ⟨Ht, -⟩ := tbl_rd _ 6 _ hj (&_etext#64 + BitVec.ofNat 64 8004) (v 15) (by rw [hva, uoT_B]) $$ HT
+  ihave ⟨Ht, -⟩ := tbl_rd _ 6 _ hj (&_etext#64 + BitVec.ofNat 64 7836) (v 15) (by rw [hva, uoT_B]) $$ HT
   have hP := uoTgt_cases _ hj
   generalize uoTgt t.toNat = w at hP hcm ⊢
   clear hva hj htl hbad ht
-  iapply (wp_text_load 10753 (by decide) rfl (by exact (by decide : (&rt_unop+0x2c#64 : BitVec 64) = textAddr 10753)) rfl
+  iapply (wp_text_load 11129 (by decide) rfl (by exact (by decide : (&rt_unop+0x2c#64 : BitVec 64) = textAddr 11129)) rfl
     ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
   case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
   case haa => sl_simp

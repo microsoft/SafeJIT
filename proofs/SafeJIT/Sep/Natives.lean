@@ -609,7 +609,7 @@ theorem na_le {y : BitVec 64} (h : ¬100000000#64 < y) : y.toNat ≤ 100000000 :
 set_option hygiene false in
 /-- `nat_array+0x18`: after `to_number`: the length checks, then `array_new`. -/
 local macro "na_chk" : tactic => `(tactic| (
-  have hx13 : x1 3 + 18446744073709549648#64 = 1073873616#64 := by
+  have hx13 : x1 3 + 18446744073709549648#64 = 1073877712#64 := by
     rw [(hx1A 3 (by decide)).trans hgp]; decide
   iterate 5 sl_step Hc
   sl_cases c1
@@ -791,9 +791,9 @@ theorem nat_clock_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
   have hx'A : Clobbers x x' (1 :: 2 :: callerSaved) := hyA.trans (hc.mono
     (by unfold callerSaved; decide : ∀ j ∈ [10, 12, 13, 14, 15, 17], j ∈ 1 :: 2 :: callerSaved))
   have hx'2 : x' 2 = x 2 - 32 := by rw [hc 2 (by decide), hy2]
-  have hx'3 : x' 3 + 18446744073709549584#64 = 1073873552#64 := by
+  have hx'3 : x' 3 + 18446744073709549584#64 = 1073877648#64 := by
     rw [(hx'A 3 (by decide)).trans hgp]; decide
-  have hx'3' : x' 3 + 18446744073709549592#64 = 1073873560#64 := by
+  have hx'3' : x' 3 + 18446744073709549592#64 = 1073877656#64 := by
     rw [(hx'A 3 (by decide)).trans hgp]; decide
   ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
   · iapply rtWorld_open.2; iexists os; iframe

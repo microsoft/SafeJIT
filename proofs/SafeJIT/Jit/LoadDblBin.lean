@@ -106,7 +106,7 @@ theorem ld_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 368) 46 -∗ osIs os -∗ stdStreams os -∗ errno -∗
         allocInv -∗ jBuf (x 10) (ws ++ [w]) -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&load_double+0x15c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&load_double+0x14c#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ H40 F0 F1 F2 F3 F4 F5 Hos HS He HA HJ K
   sl_step Hc
   sl_step Hc
@@ -174,7 +174,7 @@ theorem ld_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       show j ≠ 11 from fun h => hj (by subst h; decide)]
   have zx : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → j ≠ 18 → j ≠ 19 → j ≠ 20 → z j = x j := by
     intro j hj a1 a2 a8 a9 a18 a19 a20; rw [zy j hj a1, hy j hj a1 a2 a8 a9 a18 a19 a20]
-  have z1 : z 1 = &load_double+0x124#64 := by subst hz; simp [updX]
+  have z1 : z 1 = &load_double+0xec#64 := by subst hz; simp [updX]
   have z2 : z 2 = x 2 - 48 := by rw [zy 2 (by decide) (by decide), hy2]
   have z10 : z 10 = x 10 := by subst hz; simp [updX, hy8]
   have hw1 : (z 11).setWidth 32 = w := by subst hz; simpa [updX] using hw
@@ -188,7 +188,7 @@ theorem ld_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
   · rw [z10]; iexact HJ
   iintro %x3 %hc3 Hp Hos HS He HA HJ
-  rw [z1, show (&load_double+0x124#64 &&& 18446744073709551614#64) = &load_double+0x124#64 from rfl]
+  rw [z1, show (&load_double+0xec#64 &&& 18446744073709551614#64) = &load_double+0xec#64 from rfl]
   have u8 : x3 8 = x 10 := by rw [hc3 8 (by decide), zy 8 (by decide) (by decide), hy8]
   have u2 : x3 2 = x 2 - 48 := by rw [hc3 2 (by decide), z2]
   have u19 : x3 19 = BitVec.ofNat 64 jd := by rw [hc3 19 (by decide), zy 19 (by decide) (by decide), hy19]
@@ -411,7 +411,7 @@ theorem ld_gen2 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
       jCore (x 10) { s with buf := s.buf ++ [encI 48 T1 5 T0 0x13] ++ [encB 0 S4 T0 BNE] ++ [encI 0 T1 0 T1 0x1b] } -∗
       jKs x f os 46 (ldG fr s) Φ -∗
-      WP (AExpr.run ⟨&load_double+0x94#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&load_double+0x90#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ H40 F0 F1 F2 F3 F4 F5 Hos HS He HA HC K
   have hy0 : y 0 = 0 := by
     rw [hy 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hx0
@@ -553,7 +553,7 @@ theorem ld_gen1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   have zy : ∀ j, j ∉ callerSaved → j ≠ 1 → z j = y j := by
     intro j hj a1; subst hz; simp [updX, a1, show j ≠ 10 from fun h => hj (by subst h; decide),
       show j ≠ 11 from fun h => hj (by subst h; decide)]
-  have z1 : z 1 = &load_double+0x70#64 := by subst hz; simp [updX]
+  have z1 : z 1 = &load_double+0x6c#64 := by subst hz; simp [updX]
   have z2 : z 2 = x 2 - 48 := by rw [zy 2 (by decide) (by decide), hy2]
   have z10 : z 10 = x 10 := by subst hz; simp [updX, hy8]
   have hw1 : (z 11).setWidth 32 = encI 48 T1 5 T0 0x13 := by subst hz; sl_simp; decide
@@ -564,7 +564,7 @@ theorem ld_gen1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
   · rw [z10]; iexact HJ
   iintro %x3 %hc3 Hp Hos HS He HA HJ
-  rw [z1, show (&load_double+0x70#64 &&& 18446744073709551614#64) = &load_double+0x70#64 from rfl]
+  rw [z1, show (&load_double+0x6c#64 &&& 18446744073709551614#64) = &load_double+0x6c#64 from rfl]
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -575,7 +575,7 @@ theorem ld_gen1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       show j ≠ 11 from fun h => hj (by subst h; decide)]
   have uy : ∀ j, j ∉ callerSaved → j ≠ 1 → u j = y j := by
     intro j hj a1; rw [ux j hj a1, hc3 j hj, zy j hj a1]
-  have u1 : u 1 = &load_double+0x80#64 := by subst hu; simp [updX]
+  have u1 : u 1 = &load_double+0x7c#64 := by subst hu; simp [updX]
   have u2 : u 2 = x 2 - 48 := by rw [uy 2 (by decide) (by decide), hy2]
   have u10 : u 10 = x 10 := by subst hu; simp [updX]; rw [hc3 8 (by decide), zy 8 (by decide) (by decide), hy8]
   have hw2 : (u 11).setWidth 32 = encB 0 S4 T0 BNE := by subst hu; sl_simp; decide
@@ -585,7 +585,7 @@ theorem ld_gen1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   · rw [u2]; iapply slots_mv (by rw [z2]) $$ Hp
   · rw [u10, z10]; iexact HJ
   iintro %x4 %hc4 Hp Hos HS He HA HJ
-  rw [u1, show (&load_double+0x80#64 &&& 18446744073709551614#64) = &load_double+0x80#64 from rfl]
+  rw [u1, show (&load_double+0x7c#64 &&& 18446744073709551614#64) = &load_double+0x7c#64 from rfl]
   have vy : ∀ j, j ∉ callerSaved → j ≠ 1 → x4 j = y j := by intro j hj a1; rw [hc4 j hj, uy j hj a1]
   have v8 : x4 8 = x 10 := by rw [vy 8 (by decide) (by decide), hy8]
   rw [u10, hw1, hw2]
@@ -602,7 +602,7 @@ theorem ld_gen1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     intro j hj a1 a19; subst hv; simp [updX, a1, a19, show j ≠ 10 from fun h => hj (by subst h; decide),
       show j ≠ 11 from fun h => hj (by subst h; decide)]
     exact vy j hj a1
-  have hv1 : v 1 = &load_double+0x94#64 := by subst hv; simp [updX]
+  have hv1 : v 1 = &load_double+0x90#64 := by subst hv; simp [updX]
   have hv2 : v 2 = x 2 - 48 := by rw [vy' 2 (by decide) (by decide) (by decide), hy2]
   have hv10 : v 10 = x 10 := by subst hv; simp [updX, v8]
   have hv19 : v 19 = BitVec.ofNat 64 (s.buf.length + 2) := by subst hv; simp [updX]; rw [sext_ofNat (by omega)]
@@ -618,7 +618,7 @@ theorem ld_gen1 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     isplitr; · ipureintro; exact hinv
     iframe Hbp Hlen Hcap Hold
   iintro %x5 %hc5 Hp Hos HS He HA HJ
-  rw [hv1, show (&load_double+0x94#64 &&& 18446744073709551614#64) = &load_double+0x94#64 from rfl]
+  rw [hv1, show (&load_double+0x90#64 &&& 18446744073709551614#64) = &load_double+0x90#64 from rfl]
   iapply ld_gen2 (x := x) (y := x5) (s := s)
     (by rw [hc5 2 (by decide), hv2]) (by rw [hc5 8 (by decide), vy' 8 (by decide) (by decide) (by decide), hy8])
     (by rw [hc5 9 (by decide), vy' 9 (by decide) (by decide) (by decide), hy9])
@@ -645,7 +645,7 @@ theorem ld_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       ptsN (x 2 - 24) (.own 1) rwPerm 8 (x 9) -∗ ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗
       ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
       jCore (x 10) s -∗ jKs x f os 46 (exec (ldRest fr (s.stype.getD k 0)) i s).2 Φ -∗
-      WP (AExpr.run ⟨&load_double+0x2c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&load_double+0x28#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ H40 F0 F1 F2 F3 F4 F5 Hos HS He HA HC K
   have hy0 : y 0 = 0 := by
     rw [hy 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hx0
@@ -678,7 +678,7 @@ theorem ld_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       intro j hj a1 a9 a20; subst hz; simp [updX, a1, a9, a20, show j ≠ 10 from fun h => hj (by subst h; decide),
         show j ≠ 11 from fun h => hj (by subst h; decide), show j ≠ 12 from fun h => hj (by subst h; decide),
         show j ≠ 15 from fun h => hj (by subst h; decide)]
-    have z1 : z 1 = &load_double+0x18c#64 := by subst hz; simp [updX]
+    have z1 : z 1 = &load_double+0x144#64 := by subst hz; simp [updX]
     have z2 : z 2 = x 2 - 48 := by rw [zy 2 (by decide) (by decide) (by decide) (by decide), hy2]
     have z10 : z 10 = x 10 := by subst hz; simp [updX, hy8]
     have z9 : z 9 = BitVec.ofNat 64 fr <<< 7 := by
@@ -692,7 +692,7 @@ theorem ld_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     · rw [z2]; iapply slots_mv (by bv_omega) $$ Hp
     · rw [z10]; iexact HJ
     iintro %x3 %hc3 Hp Hos HS He HA HJ
-    rw [z1, show (&load_double+0x18c#64 &&& 18446744073709551614#64) = &load_double+0x18c#64 from rfl]
+    rw [z1, show (&load_double+0x144#64 &&& 18446744073709551614#64) = &load_double+0x144#64 from rfl]
     sl_step Hc
     sl_step Hc
     sl_step Hc
@@ -812,7 +812,7 @@ theorem load_double_bin : LoadDoubleSpec := by
   have ey : ∀ j, j ∉ callerSaved → j ≠ 1 → j ≠ 2 → j ≠ 8 → j ≠ 9 → j ≠ 18 → y j = x j := by
     intro j hj a1 a2 a8 a9 a18; subst hy; simp [updX, a1, a2, a8, a9, a18,
       show j ≠ 11 from fun h => hj (by subst h; decide)]
-  have y1 : y 1 = &load_double+0x2c#64 := by subst hy; simp [updX]
+  have y1 : y 1 = &load_double+0x28#64 := by subst hy; simp [updX]
   have y2 : y 2 = x 2 - 48 := by subst hy; sl_simp <;> bv_omega
   have y10 : y 10 = x 10 := by subst hy; simp [updX]
   iapply load_stack_bin y f os Φ pm s.buf 6 k i.fc.nlocals fp dq
@@ -825,7 +825,7 @@ theorem load_double_bin : LoadDoubleSpec := by
   · rw [y10]; iexact HJ
   iintro Hfn %x' %L %hc Hs Hos HS He HA HJ
   obtain ⟨hc, hE, hL⟩ := hc
-  rw [y1, show (&load_double+0x2c#64 &&& 18446744073709551614#64) = &load_double+0x2c#64 from rfl]
+  rw [y1, show (&load_double+0x28#64 &&& 18446744073709551614#64) = &load_double+0x28#64 from rfl]
   have hLe : L = ldxCode T1 S1 (((i.fc.nlocals : Int) + k) * 8) := by
     have e := hE i s
     rw [exec_LDX (show 6 < 32 by decide) (show S1 < 32 by decide) _ (by omega) (by omega)] at e

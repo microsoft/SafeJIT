@@ -31,7 +31,7 @@ def boTgtL : List (BitVec 32) :=
 def boTgt (k : Nat) : BitVec 32 := boTgtL.getD k 0
 
 omit G HG in
-theorem boTgt_img : (postText.drop 7928).take (tblB boTgt 19).length = tblB boTgt 19 := by
+theorem boTgt_img : (postText.drop 7760).take (tblB boTgt 19).length = tblB boTgt 19 := by
   decide +kernel
 
 /-- `"internal error: bad binop "`. -/
@@ -61,17 +61,17 @@ def boP (o r : BitVec 64) : Prop := 19 ≤ o.toNat ∧ o.toNat ≤ 26 → isBool
 
 omit G HG in
 theorem boT_addr (t : BitVec 32) (h : t ≤ 18#32) :
-    BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + &rodata+0x1ef8#64 = &rodata+0x1ef8#64 + BitVec.ofNat 64 (4 * t.toNat) := by
+    BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + &rodata+0x1e50#64 = &rodata+0x1e50#64 + BitVec.ofNat 64 (4 * t.toNat) := by
   rw [BitVec.le_def] at h; simp at h
   have : t = BitVec.ofNat 32 t.toNat := by simp
   generalize t.toNat = n at h this; subst this
   rcases n with _|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|n <;> first | omega | decide
 
 omit G HG in
-theorem boT_B : (&_etext#64 + BitVec.ofNat 64 7928) = &rodata+0x1ef8#64 := by decide
+theorem boT_B : (&_etext#64 + BitVec.ofNat 64 7760) = &rodata+0x1e50#64 := by decide
 
 omit G HG in
-theorem boT_al : ∀ n < 19, (&rodata+0x1ef8#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
+theorem boT_al : ∀ n < 19, (&rodata+0x1e50#64 + BitVec.ofNat 64 (4 * n)).toNat % 4 = 0 := by decide
 
 omit G HG in
 theorem badBin_img : (postText.drop 3256).take ((badBinPre ++ [37, 100]).length + 1) =
@@ -176,16 +176,16 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   sl_step Hc
   sl_step Hc
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
-  ihave HT := roImg_bytes (pm := pm) 7928 _ boTgt_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := pm) 7760 _ boTgt_img (by decide) $$ HI
   sl_regs v hv
-  have hva : v 15 = &rodata+0x1ef8#64 + BitVec.ofNat 64 (4 * t.toNat) := by
+  have hva : v 15 = &rodata+0x1e50#64 + BitVec.ofNat 64 (4 * t.toNat) := by
     subst hv; sl_simp; exact boT_addr t htl
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact boT_al _ hj
-  ihave ⟨Ht, -⟩ := tbl_rd _ 19 _ hj (&_etext#64 + BitVec.ofNat 64 7928) (v 15) (by rw [hva, boT_B]) $$ HT
+  ihave ⟨Ht, -⟩ := tbl_rd _ 19 _ hj (&_etext#64 + BitVec.ofNat 64 7760) (v 15) (by rw [hva, boT_B]) $$ HT
   have hP := boTgt_cases _ hj
   generalize boTgt t.toNat = w at hP hcm ⊢
   clear hva hj htl hbad ht
-  iapply (wp_text_load 10376 (by decide) rfl (by exact (by decide : (&rt_binop+0x38#64 : BitVec 64) = textAddr 10376)) rfl
+  iapply (wp_text_load 10752 (by decide) rfl (by exact (by decide : (&rt_binop+0x38#64 : BitVec 64) = textAddr 10752)) rfl
     ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
   case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
   case haa => sl_simp

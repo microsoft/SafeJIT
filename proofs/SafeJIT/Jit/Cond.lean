@@ -59,7 +59,7 @@ def helperFn (h : Nat) : BitVec 64 :=
    &rt_new_array#64, &rt_call#64, &rt_new_object#64, &rt_get_prop#64, &rt_set_prop#64].getD h 0
 
 theorem helpers_img (h : Nat) (hh : h < 11) :
-    (postText.drop (7752 + 8 * h)).take (bytesOf 8 (helperFn h)).length = bytesOf 8 (helperFn h) := by
+    (postText.drop (7584 + 8 * h)).take (bytesOf 8 (helperFn h)).length = bytesOf 8 (helperFn h) := by
   rcases h with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | h
   all_goals first | omega | decide +kernel
 
@@ -69,12 +69,12 @@ variable [G : EngineGS] [HG : HeapGS]
 omit HG in
 theorem rtCtx_helper {pm : Perm} (h : Nat) (hh : h < 11) :
     rtCtx pm ⊢ ptsN (helpersAddr + BitVec.ofNat 64 (8 * h)) .discard pm 8 (helperFn h) := by
-  have e : (&_etext#64 + BitVec.ofNat 64 (7752 + 8 * h)) = helpersAddr + BitVec.ofNat 64 (8 * h) := by
+  have e : (&_etext#64 + BitVec.ofNat 64 (7584 + 8 * h)) = helpersAddr + BitVec.ofNat 64 (8 * h) := by
     apply BitVec.eq_of_toNat_eq; simp [helpersAddr, BitVec.toNat_add]; omega
   rw [ptsN_eq_bytes, ← e]
   iintro #HC
   ihave ⟨-, -, -, HI⟩ := rtCtx_open $$ HC
-  iapply (roImg_bytes (pm := pm) (7752 + 8 * h) _ (helpers_img h hh) (by unfold postTextLen; omega)) $$ HI
+  iapply (roImg_bytes (pm := pm) (7584 + 8 * h) _ (helpers_img h hh) (by unfold postTextLen; omega)) $$ HI
 
 end
 

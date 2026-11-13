@@ -483,7 +483,7 @@ def natTbl : List (BitVec 64) :=
 def natNames : List (List Byte) := [sb "print", sb "sqrt", sb "floor", sb "Array", sb "push", sb "clock"]
 
 omit G HG in
-theorem natTbl_img : (postText.drop 8032).take (wordsBytes natTbl).length = wordsBytes natTbl := by decide +kernel
+theorem natTbl_img : (postText.drop 7864).take (wordsBytes natTbl).length = wordsBytes natTbl := by decide +kernel
 
 omit G HG in
 theorem natTbl_name : ∀ j, j < 6 → natTbl[2 * j]? = some (&"print"#64 + BitVec.ofNat 64 (8 * j)) := by
@@ -527,8 +527,8 @@ theorem nat_gName {pm : Perm} (j : Nat) (hj : j < 6) :
 theorem natTbl_ro {pm : Perm} : rtCtx pm ⊢ bytesQ &natives#64 .discard pm (wordsBytes natTbl) := by
   unfold rtCtx
   iintro ⟨-, -, -, -, -, HI⟩
-  have L := roImg_bytes (pm := pm) 8032 (wordsBytes natTbl) natTbl_img (by unfold postTextLen; omega)
-  rw [show (&_etext#64 + BitVec.ofNat 64 8032) = &natives#64 by decide] at L
+  have L := roImg_bytes (pm := pm) 7864 (wordsBytes natTbl) natTbl_img (by unfold postTextLen; omega)
+  rw [show (&_etext#64 + BitVec.ofNat 64 7864) = &natives#64 by decide] at L
   iapply L $$ HI
 
 omit HG in

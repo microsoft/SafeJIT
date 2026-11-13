@@ -132,7 +132,7 @@ theorem gp_err {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {n : Nat
   try simp only [BitVec.reduceAnd]
   ihave ⟨%s, %⟨ha, h37, hsl⟩, %h0s, HT⟩ := (show tyName pm (x' 10) ⊢ iprop(∃ s, ⌜x' 10 ≠ 0 ∧ 37 ∉ s ∧
     s.length < 2 ^ 32⌝ ∗ ⌜0 ∉ s⌝ ∗ bytesQ (x' 10) .discard pm (s ++ [0])) from .rfl) $$ HT
-  have hpa : 1073939360#64 + BitVec.setWidth 64 (BitVec.ofNat 32 n) <<< 3#6 =
+  have hpa : 1073943456#64 + BitVec.setWidth 64 (BitVec.ofNat 32 n) <<< 3#6 =
       propNamesA + BitVec.ofNat 64 (8 * n) := by
     have e : BitVec.setWidth 64 (BitVec.ofNat 32 n) = BitVec.ofNat 64 n := by
       apply BitVec.eq_of_toNat_eq; simp; omega
@@ -152,7 +152,7 @@ theorem gp_err {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {n : Nat
   have hv0 : v 0 = 0 := by subst hv; sl_simp; try exact h0
   have hv3 : v 3 = gpAddr := by subst hv; sl_simp; exact h3
   have hv2 : v 2 = x 2 - 32 := by subst hv; sl_simp; exact h2
-  have hv10 : v 10 = 1073808256#64 := by subst hv; sl_simp
+  have hv10 : v 10 = 1073809760#64 := by subst hv; sl_simp
   have hv11 : v 11 = x' 10 := by subst hv; sl_simp
   have hv12 : v 12 = nm := by subst hv; sl_simp
   ihave ⟨%h0t, Htb⟩ := (show cstrQ nm .discard pn t ⊢ iprop(⌜0 ∉ t⌝ ∗ bytesQ nm .discard pn (t ++ [0]))
