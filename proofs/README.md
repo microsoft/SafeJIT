@@ -1,6 +1,6 @@
-# Verifying the juicy binary
+# Verifying the `safejit` binary
 
-Goal: prove in Lean 4 that the static riscv64 `juicy` executable **never crashes on any
+Goal: prove in Lean 4 that the static riscv64 `safejit` executable **never crashes on any
 input**, including while running the machine code its JIT generates. As in
 [xv6iris](https://github.com/mit-pdos/xv6iris), the object of verification is the binary
 itself, executed instruction by instruction against the
@@ -8,7 +8,7 @@ itself, executed instruction by instruction against the
 [iris-lean](https://github.com/leanprover-community/iris-lean). From xv6iris (MIT) we take
 the Sail model configuration (`model/`), its free-monad fork of lean-sail
 (`vendor/lean-sail`), and a few small pieces of its MachCSL framework
-(`JuicySteak/MachCSL/`: access kinds, the boot-register interpreter and its `boot_peel`
+(`SafeJIT/MachCSL/`: access kinds, the boot-register interpreter and its `boot_peel`
 tactic, the board writes and the reset facts).
 
 ```sh
@@ -17,9 +17,9 @@ cd proofs && lake build     # first build compiles the model (~45 CPU-minutes) a
 ```
 
 `tools/setup.sh` (Ubuntu/Debian) is idempotent; `SKIP_BUILD=1` stops before `lake build`.
-The patched sail is built under `~/.cache/juicy-sail` (override with `SAIL_HOME`).
+The patched sail is built under `~/.cache/safejit-sail` (override with `SAIL_HOME`).
 
-## The theorem (`JuicySteak/Proc/Theorem.lean`)
+## The theorem (`SafeJIT/Proc/Theorem.lean`)
 
 `Safe entry segs`: for every `argv` and every file system, every configuration reachable
 from an initial state of the program is *not stuck*. The process language
@@ -48,7 +48,7 @@ from an initial state of the program is *not stuck*. The process language
   sequentially consistent memory; no signals; no interrupts. The model's PMA table
   (`userPMA`) is main memory below 2^56, except for the model's CLINT at
   `[0x2000000, 0x20C0000)`. The model's configuration check requires that hole, so the
-  process must never map anything there (`Mem.Sane`, the `mmap` contract). `juicy` is
+  process must never map anything there (`Mem.Sane`, the `mmap` contract). `safejit` is
   linked at 1 GiB, well clear of it.
 * **The syscall contract** (`Proc/Syscall.lean`): `read`, `write`, `openat`, `close`,
   `lseek`, `mmap` (anonymous only), `mprotect`, `munmap`, `clock_gettime`,
@@ -96,7 +96,7 @@ before it is used.
      `satp = 0`, PMP entry 0 TOR RWX, `mstatus`, `misa`, the PMA table, `fcsr = 0`, and
      so on. `mstatus.FS` is Dirty (with `SD` set) from the start. Linux enables the FPU
      lazily, but every FP register write sets Dirty anyway, so with this choice `mstatus`
-     is a constant. This reuses MachCSL's `boot_peel` (`JuicySteak/MachCSL/BootPeel.lean`).
+     is a constant. This reuses MachCSL's `boot_peel` (`SafeJIT/MachCSL/BootPeel.lean`).
    * `Proc/Walk.lean`, `Proc/TFin.lean`, `Proc/TWalkTac.lean`: the symbolic walker.
      `texec` runs a Sail program over a register file, answering memory reads from a
      list and recording the memory trace. `TFin Q orc ans f m` says that run succeeds into
@@ -170,18 +170,18 @@ before it is used.
        `i.encode` from executable memory, and `i.Pre`, every cycle ends in a `Cfg` state
        with the same OS state, related by `i.Sem`.
      - `stepOK_instr` packages this as `StepOK` (no `Instr` encodes `ecall`).
-3. **ELF dump** (done): `tools/elf2lean.py ../juicy` generates `JuicySteak/Image.lean`.
+3. **ELF dump** (done): `tools/elf2lean.py ../safejit` generates `SafeJIT/Image.lean`.
    It contains the entry point, both PT_LOAD segments as `Segment`s (`segments`), and
    `.text` as a list of decoded `TWord`s (an `Instr` or `ecall`). The tool checks that every
    word decodes uniquely and re-encodes exactly (`tools/check_text.py` gives the coverage
-   report). The top-level goal is `JuicySafe := Safe entry segments`. `ImageFacts.lean` proves:
+   report). The top-level goal is `BinarySafe := Safe entry segments`. `ImageFacts.lean` proves:
    - `text_fetch`: if the text segment is loaded, then fetching at `textAddr k` returns
      `text[k].encode` and the bytes are executable;
    - `stepOK_text`: one cycle at a non-`ecall` text word is safe, and its effect is
      `Instr.Sem`;
    - `atEcall_text`.
 
-   `tools/elf2syms.py ../juicy` generates `JuicySteak/Symbols.lean` from the ELF symbol
+   `tools/elf2syms.py ../safejit` generates `SafeJIT/Symbols.lean` from the ELF symbol
    table and the anonymous `.rodata` strings. Proofs write addresses symbolically:
    `&calloc#64`, `&fmod+0xdc`, `&"(null)"#64`, `&«end»#64` (keyword names use `«»`). The
    macro expands to the same numeral (`BitVec.ofNat w n` with `#w`) and rejects unknown
@@ -206,11 +206,11 @@ before it is used.
      calling-convention form (the continuation receives the result registers and
      `Clobbers x x' rs`), for `memset`, `memcpy`, `strlen` and `_Exit`. The other libc
      specs are now separation-logic proofs (`Sep/*`, below).
-   - `Prog/Start.lean`: `juicySafe_of_main` runs `_start` and the prologue of
-     `__libc_start_main` symbolically, reducing `JuicySafe` to `Wp` at `main` from every
+   - `Prog/Start.lean`: `binarySafe_of_main` runs `_start` and the prologue of
+     `__libc_start_main` symbolically, reducing `BinarySafe` to `Wp` at `main` from every
      `MainEntry` state.
    - `Proc/MemFacts.lean`: lemmas for memory ranges and stores.
-4b. **Separation logic** (`JuicySteak/Sep/*`, in progress; the program proofs now live here).
+4b. **Separation logic** (`SafeJIT/Sep/*`, in progress; the program proofs now live here).
    The process is an iris-lean language whose steps are whole instructions (`Sep/Lang.lean`),
    and specs are Iris weakest preconditions in calling-convention form: the continuation
    gets the new register file, `Clobbers x x' callerSaved` and the returned resources.
@@ -291,7 +291,7 @@ before it is used.
    * the compiler: every emitted function is well-formed bytecode;
    * interpreter dispatch for every opcode.
 6. **The JIT**. A Lean functional model `Jit.compile` of `jit_compile`
-   (`JuicySteak/Jit/Model.lean`, a function-by-function transcription in a state monad over
+   (`SafeJIT/Jit/Model.lean`, a function-by-function transcription in a state monad over
    `struct J`), from bytecode and feedback to instructions. It is differentially tested
    against the C JIT by `tests/jitmodel/run.sh`, which dumps every compilation of the tests
    and benchmarks from an instrumented build and checks that the model produces identical
@@ -303,8 +303,8 @@ before it is used.
    and correctness of the deopt/OSR exits, which store pc and depth consistently with the
    interpreter. `mprotect` to R+X and `riscv_flush_icache` make the code fetchable.
    `jh_holds` (`Jit/JcSpec.lean`) packages this as the `JH` clause the interpreter assumes.
-7. **Adequacy**: `safe_of_safeN` and its instantiation `juicySafe_of_wp` (done);
-   `juicySafe_of_main` reduces `JuicySafe` to the safety of `main`.
-8. **The main theorem**: `juicy_memory_safe : JuicySafeOn NoDbg` (`Sep/Safe.lean`) is proven,
-   with no `sorry`. It combines `juicy_safe` (`Sep/Boot.lean`) with the specification of the
+7. **Adequacy**: `safe_of_safeN` and its instantiation `binarySafe_of_wp` (done);
+   `binarySafe_of_main` reduces `BinarySafe` to the safety of `main`.
+8. **The main theorem**: `memory_safe : BinarySafeOn NoDbg` (`Sep/Safe.lean`) is proven,
+   with no `sorry`. It combines `memory_safe_of_cp` (`Sep/Boot.lean`) with the specification of the
    bytecode compiler, `cp_spec : ⊢ CP` (`Sep/CompProg.lean`).

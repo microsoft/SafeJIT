@@ -1,5 +1,5 @@
 /*
- * juicy-steak: a tiny JavaScript engine with a RISC-V (RV64) JIT.
+ * SafeJIT: a tiny JavaScript engine with a RISC-V (RV64) JIT.
  *
  * Pipeline:
  *   source --(compiler.c)--> stack bytecode --(interp.c)--> interpreter

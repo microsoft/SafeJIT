@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rewrite `N _ foo_img` / `N (str) foo_img` call arguments so N matches foo_img's `postText.drop`."""
 import re, sys, glob
-files = glob.glob('JuicySteak/**/*.lean', recursive=True)
+files = glob.glob('SafeJIT/**/*.lean', recursive=True)
 drops = {}
 for f in files:
     for m in re.finditer(r'theorem (\w+_img)\s*:\s*\(postText\.drop (\d+)\)', open(f).read()):

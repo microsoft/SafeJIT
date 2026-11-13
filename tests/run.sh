@@ -10,7 +10,7 @@ MODES="--no-jit
 pass=0 fail=0
 for f in tests/cases/*.js; do
   echo "$MODES" | while read -r mode; do
-    out=$($RUN ./juicy $mode "$f" 2>/dev/null)
+    out=$($RUN ./safejit $mode "$f" 2>/dev/null)
     if [ "$out" = "$(cat "${f%.js}.expected")" ]; then
       echo "PASS $f ($mode)"
     else
@@ -18,8 +18,8 @@ for f in tests/cases/*.js; do
       echo "$out" | diff "${f%.js}.expected" - | head -10
     fi
   done
-done | tee /tmp/juicy-test.log
-pass=$(grep -c '^PASS' /tmp/juicy-test.log)
-fail=$(grep -c '^FAIL' /tmp/juicy-test.log)
+done | tee /tmp/safejit-test.log
+pass=$(grep -c '^PASS' /tmp/safejit-test.log)
+fail=$(grep -c '^FAIL' /tmp/safejit-test.log)
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

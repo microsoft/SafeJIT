@@ -1,4 +1,4 @@
-# The juicy engine
+# The SafeJIT engine
 
 This is the technical description of the engine. See the [top-level README](../README.md) for the
 project's goals and the [proofs README](../proofs/README.md) for the verification. Paths and
@@ -25,17 +25,17 @@ The JIT emits real RISC-V machine code. On an x86 host we cross-compile and run 
 
 ```sh
 sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
-make                 # builds ./juicy (static riscv64 binary)
+make                 # builds ./safejit (static riscv64 binary)
 make test            # runs tests/cases/*.js in 4 tiering modes and compares with Node's output
 make bench           # interpreter vs. JIT timings
-make juicy-host      # host-native build (interpreter only; the JIT needs RISC-V)
+make safejit-host    # host-native build (interpreter only; the JIT needs RISC-V)
 make libc-test       # differential tests of src/libc against the host glibc
 make robustness      # ~200 hostile inputs x 4 modes: must exit cleanly, never crash
 
-qemu-riscv64 ./juicy bench/mandel.js
+qemu-riscv64 ./safejit bench/mandel.js
 ```
 
-On a real RISC-V machine, run `./juicy` directly.
+On a real RISC-V machine, run `./safejit` directly.
 
 The riscv64 binary does not use glibc: it links against `src/libc`, a small freestanding
 C library written to be easy to verify (straight-line code, bounded loops, fixed-size

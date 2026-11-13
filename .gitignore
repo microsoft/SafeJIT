@@ -1,5 +1,5 @@
-juicy
-juicy-host
+safejit
+safejit-host
 build/
 tests/libc/obj/
 tests/libc/difftest
