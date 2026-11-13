@@ -487,4 +487,94 @@ theorem w_jtp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} 
     · rw [hj0]; iexact Hnf
     · rw [hj0]; iexact Hcap
 
+omit G in
+theorem jtpu_word {rs2 rs1 f3 : Nat} (h2 : rs2 < 32) (h1 : rs1 < 32) (h3 : f3 < 8) :
+    BitVec.setWidth 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 rs2) <<< 20#5) |||
+        BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 f3) <<< 12#5) |||
+        BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 rs1) <<< 15#5) ||| 1123#64))) =
+      encB 8 rs2 rs1 f3 := by
+  unfold encB
+  rw [ofNat32_of_lt h2, ofNat32_of_lt h1, ofNat32_of_lt (show f3 < 32 by omega)]
+  have : BitVec.ofNat 64 rs2 < 32#64 := by apply BitVec.lt_def.2; simp; omega
+  have : BitVec.ofNat 64 rs1 < 32#64 := by apply BitVec.lt_def.2; simp; omega
+  have : BitVec.ofNat 64 f3 < 8#64 := by apply BitVec.lt_def.2; simp; omega
+  generalize BitVec.ofNat 64 rs2 = A at *
+  generalize BitVec.ofNat 64 rs1 = B at *
+  generalize BitVec.ofNat 64 f3 = C at *
+  bv_decide
+
+/-- A tail call to a generator with the same stack and callee-saved registers. -/
+theorem gspec_tail {α} {e : GEnv} {Φ : Byte → IP} {n : Nat} {a : Addr} {y z f : Nat → BitVec 64} {s : JS}
+    {m : JM α} {r : α → BitVec 64 → Prop} (hcl : Clobbers y z callerSaved) (h1 : z 1 = y 1) (h2 : z 2 = y 2)
+    (H : ⊢ GSpec e Φ n a z f s m r) :
+    ⊢ gP e Φ -∗ gW e n (y 2) s -∗
+      (∀ y', ⌜Clobbers y y' callerSaved ∧ r (exec m e.i s).1 (y' 10)⌝ -∗ gW e n (y 2) (exec m e.i s).2 -∗
+        WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨a, z, f⟩) {{ Φ }} := by
+  iintro #HP HW K
+  unfold GSpec at H
+  rw [← h1, ← h2]
+  iapply H $$ HP HW
+  iintro %y' %⟨hc, hr⟩ HW
+  iapply K $$ %y' %⟨hcl.trans hc, hr⟩ HW
+
+set_option maxHeartbeats 16000000 in
+/-- `jump_to_pc_unless(j, f3, rs1, rs2, t)`. -/
+theorem w_jtpu {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {f3 rs1 rs2 t : Nat}
+    (hn : 28 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 f3)
+    (h12 : y 12 = BitVec.ofNat 64 rs1) (h13 : y 13 = BitVec.ofNat 64 rs2) (h14 : y 14 = BitVec.ofNat 64 t)
+    (hf3 : f3 < 8) (hr1 : rs1 < 32) (hr2 : rs2 < 32) (hl : s.buf.length + 2 < 2 ^ 28)
+    (hF : s.fix.length + 1 < 2 ^ 28) :
+    ⊢ GSpec e Φ n &jump_to_pc_unless#64 y f s (jumpToPcUnless f3 rs1 rs2 t) noRes := by
+  unfold GSpec
+  iintro #HP HW K
+  ihave ⟨Hf, HW⟩ := (gW_push 4 (by omega) hn').1 $$ HW
+  rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]
+  ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w1, F1⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w2, F2⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w3, F3⟩, -⟩ := slots_succ.1 $$ Hf
+  rinit y
+  have hsp0 := hc.sp
+  unfold gP
+  icases HP with ⟨Hc, HR, HΦ, Hfi⟩
+  sl_steps Hc
+  all_goals try bv_omega
+  sl_step Hc
+  sl_regs z hz
+  rcarry hz
+  have hw : (z 11).setWidth 32 = encB 8 rs2 rs1 f3 := by rw [h11]; exact jtpu_word hr2 hr1 hf3
+  have hp := w_put (e := e) (Φ := Φ) (n := n - 4) (y := z) (f := f) (s := s) (by omega) (by omega) hc
+    (by omega)
+  unfold GSpec gP at hp
+  iapply hp $$ [] [HW]
+  · iframe Hc HR HΦ Hfi
+  · iapply gW_congr (by rw [r2]; bv_omega) rfl $$ HW
+  iintro %y1 %⟨hcl, -⟩ HW
+  rw [exec_put, hw]
+  rcarry hcl
+  sl_steps Hc
+  all_goals try bv_omega
+  sl_step Hc
+  sl_regs z2 hz2
+  rcarry hz2
+  have hc2 : GC e z2 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+  have hret : Clobbers y z2 callerSaved := by rret
+  rw [show exec (jumpToPcUnless f3 rs1 rs2 t) e.i s =
+      exec (jumpToPc t) e.i { s with buf := s.buf ++ [encB 8 rs2 rs1 f3] } by
+    simp [jumpToPcUnless, exec_bind]]
+  iapply gspec_tail hret r1 (by rfacts; bv_omega)
+    (w_jtp (e := e) (Φ := Φ) (n := n) (f := f) (s := { s with buf := s.buf ++ [encB 8 rs2 rs1 f3] })
+      (by omega) hn' hc2 r11 (by simp; omega) (by simpa using hF)) $$ [] [HW F0 F1 F2 F3] K
+  · unfold gP; iframe Hc HR HΦ Hfi
+  · iapply (gW_push 4 (by omega) hn').2
+    rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]
+    isplitl [F0 F1 F2 F3]
+    · iapply slots4_close (a := y 2); iframe F0
+      isplitl [F1]; · iapply ptsN_mv (by bv_omega) $$ F1
+      isplitl [F2]; · iapply ptsN_mv (by bv_omega) $$ F2
+      iapply ptsN_mv (by bv_omega) $$ F3
+    · iapply gW_congr (by bv_omega) rfl $$ HW
+
 end SafeJIT.Jit
