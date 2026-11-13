@@ -1,6 +1,7 @@
 import JuicySteak.Jit.Call
 import JuicySteak.Jit.ArrSet
 import JuicySteak.Jit.ObjRt
+import JuicySteak.Jit.PropRt
 
 /-!
 # The dispatch: the code of every step of the main loop
@@ -469,6 +470,33 @@ theorem SG_NO {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
   iapply (wp_NO hop P.r P.f P.ls (by omega) hs hc) $$ Hj K Ht R HV
 
+theorem SG_GP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
+    (hop : ε.i.fc.byte (traj ε.i m).1 = 43) : ⊢ SGoal ε Φ m x f ls st := by
+  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  have hd : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1 := by rw [P.d]; omega
+  obtain ⟨-, hp, hnx, hms, -⟩ := gp_wf hop hw
+  rw [exec_OBJ (show 42 ≤ 43 by decide) (show 43 ≤ 44 by decide)] at en
+  obtain ⟨st, v, rfl⟩ := split1 hp
+  simp only [List.length_append, List.length_singleton] at hms hnx
+  unfold SGoal; rw [eS]
+  iintro #Hj #IH #HK #Ht R HV
+  ihave K := HK $$ %(st.length + 1) %(by rw [en]; simpa [opSize, opArgBytes] using hnx) %HG Hj
+  iapply (wp_GP hop hd P.r P.f P.ls hms hs hc) $$ Hj K Ht R HV
+
+theorem SG_SP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
+    (hop : ε.i.fc.byte (traj ε.i m).1 = 44) : ⊢ SGoal ε Φ m x f ls st := by
+  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  have hd : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1 := by rw [P.d]; omega
+  have hms : st.length ≤ ε.i.fc.maxStack := hw.2.2.2.1
+  obtain ⟨-, hp, hnx, -⟩ := sp_wf hop hw
+  rw [exec_OBJ (show 42 ≤ 44 by decide) (show 44 ≤ 44 by decide)] at en
+  obtain ⟨st, o, w, rfl⟩ := split2 hp
+  simp only [List.length_append, List.length_cons, List.length_nil] at hms hnx
+  unfold SGoal; rw [eS]
+  iintro #Hj #IH #HK #Ht R HV
+  ihave K := HK $$ %(st.length + 1) %(by rw [en]; simpa [opSize, opArgBytes] using hnx) %HG Hj
+  iapply (wp_SP hop hd P.r P.f P.ls hms hs hc) $$ Hj K Ht R HV
+
 theorem SG_CALL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.CALL) : ⊢ SGoal ε Φ m x f ls st := by
   obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
@@ -607,8 +635,8 @@ theorem SG_all {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) : �
   by_cases hP : 42 ≤ c
   · obtain rfl | rfl | rfl : c = 42 ∨ c = 43 ∨ c = 44 := by omega
     · exact SG_NO P hop
-    · sorry
-    · sorry
+    · exact SG_GP P hop
+    · exact SG_SP P hop
   have hlt : c < 42 := by omega
   by_cases hB : 8 ≤ c ∧ c ≤ 26
   · by_cases h0 : fbAt ε.i (traj ε.i m).1 = 0

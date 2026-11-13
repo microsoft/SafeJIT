@@ -128,10 +128,11 @@ proof that it cannot crash rules out the exploit class above.
    Juicy Steak has all of them, in their simplest form.
 
 The engine supports a real JavaScript subset: numbers (int32 and double), strings, booleans,
-arrays, recursive functions and all the usual operators and control flow. It runs the
-benchmarks 2–20× faster with the JIT than without. It is also small: no objects, closures or
-exceptions, a simple non-moving mark-sweep garbage collector for strings and arrays (JIT code
-is never freed), and only a baseline JIT with no register allocation.
+arrays, objects (with hidden classes and inline caches), recursive functions and all the usual
+operators and control flow. It runs the benchmarks 2–20× faster with the JIT than without. It
+is also small: no closures or exceptions, a simple non-moving mark-sweep garbage collector for
+strings, arrays and objects (JIT code is never freed), and only a baseline JIT with no register
+allocation.
 
 ## Related work
 
@@ -251,10 +252,11 @@ already done. Our assessment of the current proof:
 
 ### Suggested next targets, in order of value
 
-1. **Objects with hidden classes and inline caches.** This is the core of real JS JIT
-   performance and the source of real type-confusion CVEs (map checks, transitions,
-   deopt on map change). The inline caches should be data-driven at first, so that JIT
-   code stays immutable.
+1. ~~**Objects with hidden classes and inline caches.**~~ Done. Objects have immortal
+   shapes (`shapesInv`), and property access goes through data-driven inline caches, so JIT
+   code stays immutable. The JIT fast path (`Jit/PropRt.lean`) checks the cached shape and
+   loads or stores the slot directly. On a miss it calls `rt_get_prop`/`rt_set_prop`, which
+   updates the cache. The shape transitions on a store are proven in `Sep/PropSet.lean`.
 2. **Register allocation with deopt metadata**, together with type facts across loops and
    bounds-check elimination. Verified guard elimination across back-edges is the class of
    bugs behind CVE-2019-8518.
