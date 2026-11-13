@@ -1,5 +1,5 @@
 import SafeJIT.Sep.Memset
-import SafeJIT.Jit.GuardBin
+import SafeJIT.Jit.JState
 
 /-! The binary spec of `forget_all`. -/
 
