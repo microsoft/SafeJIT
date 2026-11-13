@@ -14,7 +14,7 @@
 #
 # Requires the same patched sail as tools/regen_model.sh (built by tools/setup.sh):
 #   eval "$(opam env --switch=lean-xv6 --set-switch)"
-#   PATH=$HOME/.cache/juicy-sail/sail-sc/_inst/bin:$PATH tools/regen_model_x86.sh
+#   PATH=$HOME/.cache/safejit-sail/sail-sc/_inst/bin:$PATH tools/regen_model_x86.sh
 # SAIL_ONLY=check stops after type checking (much faster than the Lean rewrites).
 set -euo pipefail
 

@@ -261,12 +261,17 @@ static void deopt_if(J *j, int f3, int rs1, int rs2) {
 }
 
 /* --- Calls into C ------------------------------------------------------ */
-enum { H_BINOP, H_UNOP, H_TRUTHY, H_GET_ELEM, H_SET_ELEM, H_GET_LENGTH, H_NEW_ARRAY, H_CALL };
+enum {
+  H_BINOP, H_UNOP, H_TRUTHY, H_GET_ELEM, H_SET_ELEM, H_GET_LENGTH, H_NEW_ARRAY, H_CALL,
+  H_NEW_OBJECT, H_GET_PROP, H_SET_PROP
+};
 static void *const helpers[] = {
-    [H_BINOP] = (void *)rt_binop,         [H_UNOP] = (void *)rt_unop,
-    [H_TRUTHY] = (void *)rt_truthy,       [H_GET_ELEM] = (void *)rt_get_elem,
-    [H_SET_ELEM] = (void *)rt_set_elem,   [H_GET_LENGTH] = (void *)rt_get_length,
-    [H_NEW_ARRAY] = (void *)rt_new_array, [H_CALL] = (void *)rt_call,
+    [H_BINOP] = (void *)rt_binop,           [H_UNOP] = (void *)rt_unop,
+    [H_TRUTHY] = (void *)rt_truthy,         [H_GET_ELEM] = (void *)rt_get_elem,
+    [H_SET_ELEM] = (void *)rt_set_elem,     [H_GET_LENGTH] = (void *)rt_get_length,
+    [H_NEW_ARRAY] = (void *)rt_new_array,   [H_CALL] = (void *)rt_call,
+    [H_NEW_OBJECT] = (void *)rt_new_object, [H_GET_PROP] = (void *)rt_get_prop,
+    [H_SET_PROP] = (void *)rt_set_prop,
 };
 static void call_helper(J *j, int h) {
   LD(j, T0, R_HELPERS, h * 8);
@@ -684,6 +689,82 @@ static void gen_set_elem(J *j, int pc, int d) {
   store_stack(j, A2, ka, vtype);
 }
 
+/* The inline caches are data-driven: the code reads the IC (whose address is
+ * a constant) and stays immutable; a miss calls the runtime, which updates it.
+ * Branches to the miss path (`miss[0..n)`) are returned in `miss`. Leaves the
+ * object pointer in T0 on the hit path. */
+static int gen_ic_check(J *j, int obj, int ic, int *miss) {
+  int n = 0;
+  SRLI(j, T0, obj, 48);
+  ADDI(j, T1, R_INTTAG, TAG_OBJ - TAG_INT);
+  miss[n++] = branch_fwd(j, BNE, T0, T1);
+  SLLI(j, T0, obj, 16);
+  SRLI(j, T0, T0, 16);
+  LWU(j, T1, T0, offsetof(Object, h.type));
+  ADDI(j, A3, ZERO, OBJ_OBJECT);
+  miss[n++] = branch_fwd(j, BNE, T1, A3);
+  LD(j, T1, T0, offsetof(Object, shape));
+  LD(j, A3, ic, offsetof(IC, shape));
+  miss[n++] = branch_fwd(j, BNE, T1, A3);
+  return n;
+}
+
+static void gen_get_prop(J *j, int pc, int d) {
+  int k = d - 1, miss[4];
+  load_stack(j, A0, k);
+  LI(j, A1, (int64_t)(uintptr_t)&j->fn->ics[read_u16(j->fn->code + pc + 1)]);
+  int n = gen_ic_check(j, A0, A1, miss);
+  LD(j, A3, A1, offsetof(IC, next));
+  miss[n++] = branch_fwd(j, BNE, A3, ZERO);
+  LWU(j, A3, A1, offsetof(IC, slot));
+  LD(j, T0, T0, offsetof(Object, slots));
+  SLLI(j, A3, A3, 3);
+  ADD(j, T0, T0, A3);
+  LD(j, A0, T0, 0);
+  int done = jump_fwd(j);
+  for (int i = 0; i < n; i++) patch_here(j, miss[i]);
+  call_helper(j, H_GET_PROP);
+  patch_here(j, done);
+  store_stack(j, A0, k, AT_UNKNOWN);
+}
+
+static void gen_set_prop(J *j, int pc, int d) {
+  int ko = d - 2, kv = d - 1, miss[3];
+  int vtype = j->stype[kv];
+  load_stack(j, A0, ko);
+  LI(j, A1, (int64_t)(uintptr_t)&j->fn->ics[read_u16(j->fn->code + pc + 1)]);
+  load_stack(j, A2, kv);
+  int n = gen_ic_check(j, A0, A1, miss);
+  LWU(j, A3, A1, offsetof(IC, slot));
+  LD(j, T1, T0, offsetof(Object, slots));
+  SLLI(j, A3, A3, 3);
+  ADD(j, T1, T1, A3);
+  SD(j, A2, T1, 0);
+  LD(j, A3, A1, offsetof(IC, next));
+  int same = branch_fwd(j, BEQ, A3, ZERO);
+  SD(j, A3, T0, offsetof(Object, shape)); /* a cached add */
+  patch_here(j, same);
+  ADDI(j, A0, A2, 0);
+  int done = jump_fwd(j);
+  for (int i = 0; i < n; i++) patch_here(j, miss[i]);
+  call_helper(j, H_SET_PROP);
+  patch_here(j, done);
+  store_stack(j, A0, ko, vtype);
+}
+
+/* Out of line, so that jit_compile's code barely changes. */
+static __attribute__((noinline)) void gen_obj_op(J *j, int pc, int d) {
+  int op = j->fn->code[pc];
+  if (op == OP_NEW_OBJECT) {
+    call_helper(j, H_NEW_OBJECT);
+    store_stack(j, A0, d, AT_UNKNOWN);
+  } else if (op == OP_GET_PROP) {
+    gen_get_prop(j, pc, d);
+  } else {
+    gen_set_prop(j, pc, d);
+  }
+}
+
 static void gen_get_length(J *j, int pc, int d) {
   int k = d - 1;
   load_stack(j, A0, k);
@@ -884,6 +965,9 @@ JitCode *jit_compile(Function *fn) {
     case OP_GET_ELEM: gen_get_elem(j, pc, d); break;
     case OP_SET_ELEM: gen_set_elem(j, pc, d); break;
     case OP_GET_LENGTH: gen_get_length(j, pc, d); break;
+    case OP_NEW_OBJECT: case OP_GET_PROP: case OP_SET_PROP:
+      gen_obj_op(j, pc, d);
+      break;
     default:
       if (is_binop(op)) {
         /* Fuse "compare; JMP_IF_*" unless something jumps between them. */

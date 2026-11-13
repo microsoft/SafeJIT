@@ -1,6 +1,6 @@
 /-
 `x86sim`: run a static x86-64 ELF on the sail-x86 model, as the process
-language `JuicySteak.X86` prescribes.
+language `SafeJIT.X86` prescribes.
 
   lake exe x86sim [--trace] ELF [ARGS...]
 
@@ -10,11 +10,11 @@ a crash) and implements each syscall by one of the outcomes `sysStep`
 permits, using the host's files and stdin/stdout/stderr.  Registers and
 memory use fast concrete representations instead of `Regs`/`Proc.Mem`.
 -/
-import JuicySteakX86
+import SafeJITX86
 
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
-open JuicySteak.Proc (Perm)
-open JuicySteak.X86
+open SafeJIT.Proc (Perm)
+open SafeJIT.X86
 
 namespace X86Sim
 

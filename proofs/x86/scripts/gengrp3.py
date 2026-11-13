@@ -90,5 +90,5 @@ if __name__ == '__main__':
     doc = sys.argv[1]
     specs = [s.split(':') for s in sys.argv[2:]]
     body = "".join(lemma(op, pre) for op,pre in specs)
-    print("import JuicySteakX86.BridgeGrp3Base\nnamespace JuicySteak.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
-      + "set_option linter.unusedSimpArgs false\n\n/-! " + doc + " -/\n\n" + body + "end JuicySteak.X86")
+    print("import SafeJITX86.BridgeGrp3Base\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
+      + "set_option linter.unusedSimpArgs false\n\n/-! " + doc + " -/\n\n" + body + "end SafeJIT.X86")

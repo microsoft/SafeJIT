@@ -84,6 +84,6 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
 
 if __name__ == '__main__':
     specs = [s.split(':') for s in sys.argv[1:]]
-    print("import JuicySteakX86.BridgeMulBase\nnamespace JuicySteak.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
+    print("import SafeJITX86.BridgeMulBase\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
           "set_option linter.unusedSimpArgs false\n\n/-! `imul`, `cltq`, `cqto` and sign-extending `mov r64, imm32`, register forms. -/\n\n"
-          + "".join(lemma(op, pre) for op, pre in specs) + "end JuicySteak.X86")
+          + "".join(lemma(op, pre) for op, pre in specs) + "end SafeJIT.X86")

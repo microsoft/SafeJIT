@@ -3,14 +3,14 @@
 #   sudo apt install gcc-riscv64-linux-gnu qemu-user
 # On a native riscv64 machine use: make CROSS= RUN=
 #
-# ARCH=x86_64 builds ./juicy-x86_64 instead, with the (unverified) x86-64 JIT
+# ARCH=x86_64 builds ./safejit-x86_64 instead, with the (unverified) x86-64 JIT
 # backend in src/x86_64/. On an x86-64 host it runs natively:
 #   make ARCH=x86_64 test
 ARCH ?= riscv64
 ifeq ($(ARCH),riscv64)
 CROSS ?= riscv64-linux-gnu-
 RUN ?= qemu-riscv64
-BIN = juicy
+BIN = safejit
 BUILD = build
 SRCS = $(wildcard src/*.c)
 LIBC_START = src/libc/start.S
@@ -20,7 +20,7 @@ ARCH_FLAGS = -march=rv64g -mabi=lp64d -Wl,-Ttext-segment=0x40000000
 else ifeq ($(ARCH),x86_64)
 CROSS ?=
 RUN ?=
-BIN = juicy-x86_64
+BIN = safejit-x86_64
 BUILD = build/x86_64
 SRCS = $(filter-out src/jit.c src/rvdisasm.c,$(wildcard src/*.c)) $(wildcard src/x86_64/*.c)
 LIBC_START = src/libc/x86_64/start.S
@@ -52,7 +52,7 @@ $(BUILD)/libc/%.o: src/libc/% $(LIBC_HDRS)
 	$(CC) $(CFLAGS) $(FREESTANDING) -ffreestanding -fno-math-errno -c -o $@ $<
 
 # Interpreter-only build for the host machine (handy for debugging).
-juicy-host: $(wildcard src/*.c) $(HDRS)
+safejit-host: $(wildcard src/*.c) $(HDRS)
 	cc $(CFLAGS) -o $@ $(wildcard src/*.c) -lm
 
 # Differential tests of the libc's printf/strtod/math against the host glibc.
@@ -60,17 +60,17 @@ libc-test:
 	$(MAKE) -C tests/libc run
 
 test: $(BIN)
-	RUN="$(RUN)" JUICY=./$(BIN) ./tests/run.sh
+	RUN="$(RUN)" SAFEJIT=./$(BIN) ./tests/run.sh
 
 # Hostile inputs (deep nesting, lexer edge cases, limits, fuzz) must never crash.
 robustness: $(BIN)
-	RUN="$(RUN)" JUICY=./$(BIN) ./tests/robustness/run.sh
+	RUN="$(RUN)" SAFEJIT=./$(BIN) ./tests/robustness/run.sh
 
 bench: $(BIN)
-	RUN="$(RUN)" JUICY=./$(BIN) ./bench/run.sh
+	RUN="$(RUN)" SAFEJIT=./$(BIN) ./bench/run.sh
 
 clean:
-	rm -rf juicy juicy-x86_64 juicy-host build
+	rm -rf safejit safejit-x86_64 safejit-host build
 	$(MAKE) -C tests/libc clean
 
 .PHONY: all test bench clean libc-test robustness

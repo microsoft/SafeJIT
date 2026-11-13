@@ -10,7 +10,7 @@
    "configFile": "lakefile.toml"},
   {"type": "path",
    "scope": "",
-   "name": "juicysteak",
+   "name": "safejit",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
    "dir": "..",
@@ -59,6 +59,6 @@
    "inputRev": "v4.32.0",
    "inherited": true,
    "configFile": "lakefile.toml"}],
- "name": "juicysteak_x86",
+ "name": "safejit_x86",
  "lakeDir": ".lake",
  "fixedToolchain": false}

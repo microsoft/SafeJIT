@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")/.."
 G="python3 scripts/genmem.py"
-O=JuicySteakX86
+O=SafeJITX86
 $G '`mov` loads from `[base + disp]`.' load:rexw:m0 load:rexw:d8 load:rexw:d32 load:rex:m0 load:rex:d8 load:rex:d32 load:none:m0 load:none:d8 load:none:d32 > $O/BridgeMemLoad.lean
 $G '`mov` stores to `[base + disp]`.' store:rexw:m0 store:rexw:d8 store:rexw:d32 store:rex:m0 store:rex:d8 store:rex:d32 store:none:m0 store:none:d8 store:none:d32 > $O/BridgeMemStore.lean
 $G '`lea` and `movsxd` with `[base + disp]` operands.' lea:rexw:m0 lea:rexw:d8 lea:rexw:d32 movsxd:rexw:m0 movsxd:rexw:d8 movsxd:rexw:d32 > $O/BridgeMemLea.lean

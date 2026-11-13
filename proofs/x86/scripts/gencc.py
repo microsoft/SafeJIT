@@ -1,6 +1,6 @@
 import sys
-# `SETcc` / `CMOVcc` register forms; writes JuicySteakX86/BridgeCc.lean to stdout.
-HDR = "import JuicySteakX86.BridgeCcBase\nnamespace JuicySteak.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\nset_option linter.unusedSimpArgs false\n\n/-! `SETcc` (`0F 90+cc /0`) and `CMOVcc` (`0F 40+cc /r`), register forms (mod = 11).\n\nThe model computes condition codes as `BitVec.access` into a 16-bit table built\nfrom flag reads typed at `RegisterType ZF` etc., which `bv_decide` can't see\nthrough; so the proofs never unfold the table but match it against `ccHolds`\nby defeq (`exact`). -/\n\n"
+# `SETcc` / `CMOVcc` register forms; writes SafeJITX86/BridgeCc.lean to stdout.
+HDR = "import SafeJITX86.BridgeCcBase\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\nset_option linter.unusedSimpArgs false\n\n/-! `SETcc` (`0F 90+cc /0`) and `CMOVcc` (`0F 40+cc /r`), register forms (mod = 11).\n\nThe model computes condition codes as `BitVec.access` into a 16-bit table built\nfrom flag reads typed at `RegisterType ZF` etc., which `bv_decide` can't see\nthrough; so the proofs never unfold the table but match it against `ccHolds`\nby defeq (`exact`). -/\n\n"
 
 def lemma(op, pre):
     rex = pre != 'none'
@@ -84,4 +84,4 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
 
 if __name__ == '__main__':
     specs = [s.split(':') for s in sys.argv[1:]]
-    print(HDR + "".join(lemma(op, pre) for op, pre in specs) + "end JuicySteak.X86")
+    print(HDR + "".join(lemma(op, pre) for op, pre in specs) + "end SafeJIT.X86")

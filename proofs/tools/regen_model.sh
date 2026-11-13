@@ -34,7 +34,7 @@
 # `currentlyEnabled Ext_Zkr`, an `assert false`, on a user access to
 # mseccfg).  tools/setup.sh builds exactly this sail; then
 #   eval "$(opam env --switch=lean-xv6 --set-switch)"
-#   PATH=$HOME/.cache/juicy-sail/sail-sc/_inst/bin:$PATH tools/regen_model.sh
+#   PATH=$HOME/.cache/safejit-sail/sail-sc/_inst/bin:$PATH tools/regen_model.sh
 # ======================================================================
 set -euo pipefail
 

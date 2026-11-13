@@ -32,6 +32,7 @@ void vm_init(void) {
   vm_stack = xmalloc(STACK_SLOTS * sizeof(Value));
   vm_stack_end = vm_stack + STACK_SLOTS;
   install_natives();
+  prop_index("length"); /* PROP_LENGTH */
 }
 
 /* ---------------------------------------------------------------------- */
@@ -113,6 +114,19 @@ static void handle_deopt(Frame *f) {
 /* ---------------------------------------------------------------------- */
 /* The interpreter loop                                                    */
 /* ---------------------------------------------------------------------- */
+/* The object opcodes, out of line so that adding them left `run` unchanged.
+ * Returns the new stack pointer. */
+static __attribute__((noinline, cold, section(".text"))) Value *run_prop_op(Function *fn, Value *sp, int pc) {
+  const uint8_t *ip = fn->code + pc;
+  switch (ip[0]) {
+  case OP_NEW_OBJECT: *sp++ = rt_new_object(); break;
+  case OP_GET_PROP: sp[-1] = rt_get_prop(sp[-1], &fn->ics[read_u16(ip + 1)]); break;
+  case OP_SET_PROP: sp--; sp[-1] = rt_set_prop(sp[-1], &fn->ics[read_u16(ip + 1)], *sp); break;
+  default: js_error("internal error: bad opcode %d", ip[0]);
+  }
+  return sp;
+}
+
 static Value run(Frame *f) {
   Function *fn = f->fn;
   const uint8_t *code = fn->code;
@@ -234,7 +248,7 @@ static Value run(Frame *f) {
       fb[pc] |= is_array(sp[-1]) ? FB_ARRAY : FB_OTHER;
       sp[-1] = rt_get_length(sp[-1]);
       break;
-    default: js_error("internal error: bad opcode %d", op);
+    default: sp = run_prop_op(fn, sp, pc); break;
     }
     pc += op_size(op);
   }
@@ -242,7 +256,7 @@ static Value run(Frame *f) {
 
 /* Call `callee` with `argc` arguments located at `args`. The callee's frame
  * is placed right at `args`, so the arguments become its first locals. */
-Value vm_call(Value callee, Value *args, int argc) {
+static __attribute__((noinline)) Value vm_call_body(Value callee, Value *args, int argc) {
   if (!is_obj(callee) || (as_obj(callee)->type != OBJ_FUNCTION && as_obj(callee)->type != OBJ_NATIVE))
     js_error("TypeError: %s is not a function", type_name(callee));
   if (as_obj(callee)->type == OBJ_NATIVE) return ((Native *)as_obj(callee))->fn(args, argc);
@@ -270,6 +284,13 @@ Value vm_call(Value callee, Value *args, int argc) {
 
 /* Called from JIT code: callee and arguments are at f->slots[slot...]. The
  * result is stored back by the JIT code into the callee's slot. */
+/* The safepoint: every live value is the callee, in [vm_stack, args + argc),
+   or reachable from a global. */
+__attribute__((noinline)) Value vm_call(Value callee, Value *args, int argc) {
+  if (gc_count >= gc_limit) gc(callee, args + argc);
+  return vm_call_body(callee, args, argc);
+}
+
 Value rt_call(Frame *f, int slot, int argc) {
   return vm_call(f->slots[slot], &f->slots[slot + 1], argc);
 }

@@ -57,8 +57,8 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
 
 """
 
-HDR = """import JuicySteakX86.BridgeShiftBase
-namespace JuicySteak.X86
+HDR = """import SafeJITX86.BridgeShiftBase
+namespace SafeJIT.X86
 open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
 
 set_option linter.unusedSimpArgs false
@@ -70,4 +70,4 @@ if __name__ == '__main__':
     for spec in sys.argv[2:]:
         op, form, pre = spec.split(':')
         out += lemma(op, form, pre)
-    print(out + "end JuicySteak.X86")
+    print(out + "end SafeJIT.X86")

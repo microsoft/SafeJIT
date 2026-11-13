@@ -62,6 +62,13 @@ static String *str_alloc(size_t len) {
 static String *str_new(const char *chars, size_t len) {
   String *s = str_alloc(len);
   memcpy(s->chars, chars, len);
+  gc_add(&s->h);
+  return s;
+}
+/* The empty string, inlined in `to_string`'s array join. */
+static inline __attribute__((always_inline)) String *str_empty(void) {
+  String *s = str_alloc(0);
+  gc_add(&s->h);
   return s;
 }
 Value str_value(const char *s, size_t len) { return mk_obj(str_new(s, len)); }
@@ -147,7 +154,7 @@ String *to_string(Value v) {
       size_t cap = 64, len = 0;
       char *s = xmalloc(cap);
       for (uint32_t i = 0; i < a->len; i++) {
-        String *e = (a->data[i] == V_UNDEF || a->data[i] == V_NULL) ? str_new("", 0)
+        String *e = (a->data[i] == V_UNDEF || a->data[i] == V_NULL) ? str_empty()
                                                                     : to_string(a->data[i]);
         if (len + e->len + 1 > MAX_STRING_LEN) js_error("RangeError: Invalid string length");
         while (len + e->len + 2 > cap) s = xrealloc(s, cap *= 2);
@@ -163,8 +170,9 @@ String *to_string(Value v) {
     case OBJ_FUNCTION:
       snprintf(buf, sizeof buf, "function %s() { [bytecode] }", ((Function *)o)->name);
       break;
-    case OBJ_NATIVE:
-      snprintf(buf, sizeof buf, "function %s() { [native code] }", ((Native *)o)->name);
+    default: /* OBJ_NATIVE or OBJ_OBJECT (four cases keep this a compare chain) */
+      snprintf(buf, sizeof buf, o->type == OBJ_OBJECT ? "[object Object]" : "function %s() { [native code] }",
+               ((Native *)o)->name);
       break;
     }
   }
@@ -186,7 +194,7 @@ const char *type_name(Value v) {
   switch (as_obj(v)->type) {
   case OBJ_STRING: return "string";
   case OBJ_ARRAY: return "array";
-  default: return "function";
+  default: return as_obj(v)->type == OBJ_OBJECT ? "object" : "function";
   }
 }
 
@@ -260,11 +268,13 @@ static bool loose_eq(Value a, Value b) {
 Value rt_binop(int op, Value a, Value b) {
   switch (op) {
   case OP_ADD:
-    if (is_string(a) || is_string(b) || is_array(a) || is_array(b)) {
+    if (is_string(a) || is_string(b) || is_array(a) || is_array(b) || is_object(a) ||
+        is_object(b)) {
       String *x = to_string(a), *y = to_string(b);
       String *r = str_alloc((size_t)x->len + y->len);
       memcpy(r->chars, x->chars, x->len);
       memcpy(r->chars + x->len, y->chars, y->len);
+      gc_add(&r->h);
       return mk_obj(r);
     }
     return mk_number(to_number(a) + to_number(b));
@@ -371,8 +381,11 @@ Value rt_set_elem(Value a, Value i, Value v) {
   return v;
 }
 
+static Value object_get(Object *o, uint32_t name);
+
 Value rt_get_length(Value a) {
   if (is_array(a)) return mk_int((int32_t)as_array(a)->len);
+  if (is_object(a)) return object_get((Object *)as_obj(a), PROP_LENGTH);
   if (is_string(a)) return mk_int((int32_t)as_string(a)->len);
   if (a == V_UNDEF || a == V_NULL)
     js_error("TypeError: Cannot read properties of %s (reading 'length')", type_name(a));
@@ -392,7 +405,117 @@ static Array *array_new(uint32_t len) {
 Value rt_new_array(Value *elems, int n) {
   Array *a = array_new((uint32_t)n);
   memcpy(a->data, elems, n * sizeof(Value));
+  gc_add(&a->h);
   return mk_obj(a);
+}
+
+/* ---------------------------------------------------------------------- */
+/* Objects and shapes                                                      */
+/* ---------------------------------------------------------------------- */
+const char *vm_prop_names[MAX_PROPS]; /* vm_init interns "length" first (PROP_LENGTH) */
+static int nprops;
+
+int prop_index(const char *name) {
+  for (int i = 0; i < nprops; i++)
+    if (!strcmp(vm_prop_names[i], name)) return i;
+  if (nprops == MAX_PROPS) js_error("too many property names");
+  vm_prop_names[nprops] = name;
+  return nprops++;
+}
+
+static Shape root_shape;
+
+/* The slot of `name` in shape `s`, or -1. */
+static int shape_slot(Shape *s, uint32_t name) {
+  for (; s->parent; s = s->parent)
+    if (s->name == name) return (int)s->nprops - 1;
+  return -1;
+}
+
+/* The shape after adding `name` (not in `s`) to `s`. */
+static Shape *shape_add(Shape *s, uint32_t name) {
+  for (Shape *k = s->kids; k; k = k->sibling)
+    if (k->name == name) return k;
+  Shape *k = xmalloc(sizeof(Shape));
+  k->parent = s;
+  k->name = name;
+  k->nprops = s->nprops + 1;
+  k->kids = NULL;
+  k->sibling = s->kids;
+  s->kids = k;
+  return k;
+}
+
+Value rt_new_object(void) {
+  Object *o = xmalloc(sizeof(Object));
+  o->h.type = OBJ_OBJECT;
+  o->cap = 4;
+  o->shape = &root_shape;
+  o->slots = xmalloc(4 * sizeof(Value));
+  gc_add(&o->h);
+  return mk_obj(o);
+}
+
+static Value object_get(Object *o, uint32_t name) {
+  int i = shape_slot(o->shape, name);
+  return i < 0 ? V_UNDEF : o->slots[i];
+}
+
+/* The inline-cache fast paths are here rather than in the interpreter, so
+ * they are verified once (the JIT emits its own). */
+Value rt_get_prop(Value v, IC *ic) {
+  if (is_object(v)) {
+    Object *o = (Object *)as_obj(v);
+    if (o->shape == ic->shape && !ic->next) return o->slots[ic->slot];
+    int i = shape_slot(o->shape, ic->name);
+    if (i < 0) return V_UNDEF;
+    ic->shape = o->shape;
+    ic->slot = (uint32_t)i;
+    ic->next = NULL;
+    return o->slots[i];
+  }
+  if (v == V_UNDEF || v == V_NULL)
+    js_error("TypeError: Cannot read properties of %s (reading '%s')", type_name(v),
+             vm_prop_names[ic->name]);
+  return V_UNDEF;
+}
+
+Value rt_set_prop(Value v, IC *ic, Value x) {
+  if (!is_object(v)) {
+    if (v == V_UNDEF || v == V_NULL)
+      js_error("TypeError: Cannot set properties of %s (setting '%s')", type_name(v),
+               vm_prop_names[ic->name]);
+    return x; /* silently ignored, like sloppy-mode JS on primitives */
+  }
+  Object *o = (Object *)as_obj(v);
+  Shape *s = o->shape;
+  if (s == ic->shape) {
+    o->slots[ic->slot] = x;
+    if (ic->next) o->shape = ic->next;
+    return x;
+  }
+  int i = shape_slot(s, ic->name);
+  if (i >= 0) {
+    o->slots[i] = x;
+    ic->shape = s;
+    ic->slot = (uint32_t)i;
+    ic->next = NULL;
+    return x;
+  }
+  Shape *t = shape_add(s, ic->name);
+  if (s->nprops >= o->cap) {
+    o->cap *= 2;
+    o->slots = xrealloc(o->slots, o->cap * sizeof(Value));
+  }
+  o->slots[s->nprops] = x;
+  o->shape = t;
+  /* Only cache adds that need no growth, so the fast path never allocates. */
+  if (t->nprops <= 4) {
+    ic->shape = s;
+    ic->slot = s->nprops;
+    ic->next = t;
+  }
+  return x;
 }
 
 /* ---------------------------------------------------------------------- */
@@ -418,7 +541,9 @@ static Value nat_array(Value *args, int argc) {
   /* len is re-checked as an integer: its bound must not rest on floating point. */
   if (!(n >= 0 && n <= 100000000 && n == len) || len > 100000000)
     js_error("RangeError: Invalid array length");
-  return mk_obj(array_new(len));
+  Array *a = array_new(len);
+  gc_add(&a->h);
+  return mk_obj(a);
 }
 static Value nat_push(Value *args, int argc) {
   Value a = arg(args, argc, 0);

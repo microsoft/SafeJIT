@@ -57,7 +57,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "juicysteak",
+ "name": "safejit",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }

@@ -246,12 +246,17 @@ static void deopt_if(J *j, int cc) {
 }
 
 /* --- Calls into C ------------------------------------------------------ */
-enum { H_BINOP, H_UNOP, H_TRUTHY, H_GET_ELEM, H_SET_ELEM, H_GET_LENGTH, H_NEW_ARRAY, H_CALL };
+enum {
+  H_BINOP, H_UNOP, H_TRUTHY, H_GET_ELEM, H_SET_ELEM, H_GET_LENGTH, H_NEW_ARRAY, H_CALL,
+  H_NEW_OBJECT, H_GET_PROP, H_SET_PROP
+};
 static void *const helpers[] = {
-    [H_BINOP] = (void *)rt_binop,         [H_UNOP] = (void *)rt_unop,
-    [H_TRUTHY] = (void *)rt_truthy,       [H_GET_ELEM] = (void *)rt_get_elem,
-    [H_SET_ELEM] = (void *)rt_set_elem,   [H_GET_LENGTH] = (void *)rt_get_length,
-    [H_NEW_ARRAY] = (void *)rt_new_array, [H_CALL] = (void *)rt_call,
+    [H_BINOP] = (void *)rt_binop,           [H_UNOP] = (void *)rt_unop,
+    [H_TRUTHY] = (void *)rt_truthy,         [H_GET_ELEM] = (void *)rt_get_elem,
+    [H_SET_ELEM] = (void *)rt_set_elem,     [H_GET_LENGTH] = (void *)rt_get_length,
+    [H_NEW_ARRAY] = (void *)rt_new_array,   [H_CALL] = (void *)rt_call,
+    [H_NEW_OBJECT] = (void *)rt_new_object, [H_GET_PROP] = (void *)rt_get_prop,
+    [H_SET_PROP] = (void *)rt_set_prop,
 };
 /* Arguments in rdi, rsi, rdx; result in rax. */
 static void call_helper(J *j, int h) { CALL_M(j, R_HELPERS, h * 8); }
@@ -697,6 +702,86 @@ static void gen_set_elem(J *j, int pc, int d) {
   store_stack(j, RDX, ka, vtype);
 }
 
+/* The inline caches are data-driven: the code reads the IC (whose address is
+ * a constant) and stays immutable; a miss calls the runtime, which updates it.
+ * Branches to the miss path (`miss[0..n)`) are returned in `miss`. Leaves the
+ * object pointer in T0 on the hit path. Clobbers T1 and RCX only, so the
+ * helper's arguments (RDI, RSI, RDX) survive to the miss path. */
+static int gen_ic_check(J *j, int obj, int ic, int *miss) {
+  int n = 0;
+  tag_of(j, obj);
+  ALUI(j, ALU_CMP, 0, T0, TAG_OBJ);
+  miss[n++] = branch_fwd(j, CC_NE);
+  MOV(j, T0, obj);
+  SHIFTI(j, SH_SHL, 1, T0, 16);
+  SHIFTI(j, SH_SHR, 1, T0, 16);
+  LOAD32(j, T1, T0, offsetof(Object, h.type));
+  ALUI(j, ALU_CMP, 0, T1, OBJ_OBJECT);
+  miss[n++] = branch_fwd(j, CC_NE);
+  LOAD(j, T1, T0, offsetof(Object, shape));
+  LOAD(j, RCX, ic, offsetof(IC, shape));
+  ALU(j, ALU_CMP, 1, T1, RCX);
+  miss[n++] = branch_fwd(j, CC_NE);
+  return n;
+}
+
+static void gen_get_prop(J *j, int pc, int d) {
+  int k = d - 1, miss[4];
+  load_stack(j, RDI, k);
+  LI(j, RSI, (int64_t)(uintptr_t)&j->fn->ics[read_u16(j->fn->code + pc + 1)]);
+  int n = gen_ic_check(j, RDI, RSI, miss);
+  LOAD(j, RCX, RSI, offsetof(IC, next));
+  TEST(j, 1, RCX, RCX);
+  miss[n++] = branch_fwd(j, CC_NE);
+  LOAD32(j, RCX, RSI, offsetof(IC, slot));
+  LOAD(j, T0, T0, offsetof(Object, slots));
+  SHIFTI(j, SH_SHL, 1, RCX, 3);
+  ALU(j, ALU_ADD, 1, T0, RCX);
+  LOAD(j, RAX, T0, 0);
+  int done = jump_fwd(j);
+  for (int i = 0; i < n; i++) patch_here(j, miss[i]);
+  call_helper(j, H_GET_PROP);
+  patch_here(j, done);
+  store_stack(j, RAX, k, AT_UNKNOWN);
+}
+
+static void gen_set_prop(J *j, int pc, int d) {
+  int ko = d - 2, kv = d - 1, miss[3];
+  int vtype = j->stype[kv];
+  load_stack(j, RDI, ko);
+  LI(j, RSI, (int64_t)(uintptr_t)&j->fn->ics[read_u16(j->fn->code + pc + 1)]);
+  load_stack(j, RDX, kv);
+  int n = gen_ic_check(j, RDI, RSI, miss);
+  LOAD32(j, RCX, RSI, offsetof(IC, slot));
+  LOAD(j, T1, T0, offsetof(Object, slots));
+  SHIFTI(j, SH_SHL, 1, RCX, 3);
+  ALU(j, ALU_ADD, 1, T1, RCX);
+  STORE(j, T1, 0, RDX);
+  LOAD(j, RCX, RSI, offsetof(IC, next));
+  TEST(j, 1, RCX, RCX);
+  int same = branch_fwd(j, CC_E);
+  STORE(j, T0, offsetof(Object, shape), RCX); /* a cached add */
+  patch_here(j, same);
+  MOV(j, RAX, RDX);
+  int done = jump_fwd(j);
+  for (int i = 0; i < n; i++) patch_here(j, miss[i]);
+  call_helper(j, H_SET_PROP);
+  patch_here(j, done);
+  store_stack(j, RAX, ko, vtype);
+}
+
+static void gen_obj_op(J *j, int pc, int d) {
+  int op = j->fn->code[pc];
+  if (op == OP_NEW_OBJECT) {
+    call_helper(j, H_NEW_OBJECT);
+    store_stack(j, RAX, d, AT_UNKNOWN);
+  } else if (op == OP_GET_PROP) {
+    gen_get_prop(j, pc, d);
+  } else {
+    gen_set_prop(j, pc, d);
+  }
+}
+
 static void gen_get_length(J *j, int pc, int d) {
   int k = d - 1;
   load_stack(j, RDI, k);
@@ -891,6 +976,9 @@ JitCode *jit_compile(Function *fn) {
     case OP_GET_ELEM: gen_get_elem(j, pc, d); break;
     case OP_SET_ELEM: gen_set_elem(j, pc, d); break;
     case OP_GET_LENGTH: gen_get_length(j, pc, d); break;
+    case OP_NEW_OBJECT: case OP_GET_PROP: case OP_SET_PROP:
+      gen_obj_op(j, pc, d);
+      break;
     default:
       if (is_binop(op)) {
         /* Fuse "compare; JMP_IF_*" unless something jumps between them. */

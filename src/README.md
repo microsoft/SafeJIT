@@ -1,4 +1,4 @@
-# The juicy engine
+# The SafeJIT engine
 
 This is the technical description of the engine. See the [top-level README](../README.md) for the
 project's goals and the [proofs README](../proofs/README.md) for the verification. Paths and
@@ -26,19 +26,19 @@ The JIT emits real RISC-V machine code. On an x86 host we cross-compile and run 
 
 ```sh
 sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
-make                 # builds ./juicy (static riscv64 binary)
+make                 # builds ./safejit (static riscv64 binary)
 make test            # runs tests/cases/*.js in 4 tiering modes and compares with Node's output
 make bench           # interpreter vs. JIT timings
-make juicy-host      # host-native build against glibc (interpreter only)
+make safejit-host    # host-native build against glibc (interpreter only)
 make libc-test       # differential tests of src/libc against the host glibc
 make robustness      # ~200 hostile inputs x 4 modes: must exit cleanly, never crash
 
-qemu-riscv64 ./juicy bench/mandel.js
+qemu-riscv64 ./safejit bench/mandel.js
 ```
 
-On a real RISC-V machine, run `./juicy` directly.
+On a real RISC-V machine, run `./safejit` directly.
 
-`ARCH=x86_64` builds `./juicy-x86_64` instead, with the same engine and libc and the x86-64 JIT
+`ARCH=x86_64` builds `./safejit-x86_64` instead, with the same engine and libc and the x86-64 JIT
 backend. It runs natively on an x86-64 host (set `CROSS=x86_64-linux-gnu-` and `RUN=qemu-x86_64`
 elsewhere). `test`, `robustness` and `bench` accept `ARCH` too:
 
@@ -79,8 +79,10 @@ top-level `function` declarations with recursion, `if`/`else`, `while`, `for`, `
 all the arithmetic, bitwise, comparison and logical operators, `?:`, compound assignment, `++`/`--`.
 Builtins: `print`, `sqrt`, `floor`, `Array(n)`, `push(a, v)`, `clock()`.
 
-Not supported: objects, closures, exceptions, and GC (only the compilers' scratch memory
-is freed).
+Not supported: objects, closures and exceptions. A mark-sweep collector (`gc.c`) frees
+unreachable strings and arrays at calls. Functions are immortal, and JIT code that a deopt
+throws away is not freed; each function is recompiled at most `--max-deopts` times, so this
+leak is bounded by the program size.
 
 ### Limits and errors
 
@@ -241,5 +243,5 @@ Each of these would also have to be verified. See "What's missing" in the
 2. **Types across loops**: run a fixpoint over the CFG so loop-invariant type facts survive back-edges.
 3. **Fast calls**: guard on the callee and call its JIT code directly, without going through `rt_call`.
 4. **Int-ification of doubles**: results of double ops that are whole numbers could be stored as int32.
-5. **A garbage collector**: frames and `slots` are the roots, and NaN-boxing makes pointers easy to find.
+5. **Reclaiming JIT code**: free the code a deopt throws away once no activation is running it.
 6. **Objects with hidden classes and inline caches** for property access.

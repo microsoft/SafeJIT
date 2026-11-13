@@ -1,6 +1,6 @@
-# Juicy Steak: a JIT engine verified down to the machine code
+# SafeJIT: a JIT engine verified down to the machine code
 
-Juicy Steak is a small JavaScript engine with a **speculating JIT compiler**, together with a
+SafeJIT is a small JavaScript engine with a **speculating JIT compiler**, together with a
 machine-checked proof, in Lean 4, that **its compiled RISC-V binary never crashes on any input,
 including while it runs the machine code that its JIT generates at run time**.
 
@@ -71,11 +71,11 @@ reduce the damage. A proof can remove the bug class.
 ## What is proved
 
 ```lean
-theorem juicy_memory_safe : JuicySafeOn NoDbg      -- proofs/JuicySteak/Sep/Safe.lean
+theorem memory_safe : BinarySafeOn NoDbg  -- proofs/SafeJIT/Sep/Safe.lean
 ```
 
 For **every** command line (without the three debugging flags `--trace-jit`, `--dump-jit` and
-`--dump-bytecode`) and **every** file system, the statically linked RV64 ELF binary `juicy`,
+`--dump-bytecode`) and **every** file system, the statically linked RV64 ELF binary `safejit`,
 executed instruction by instruction on the official
 [Sail RISC-V model](https://github.com/riscv/sail-riscv), never gets stuck. It never executes an
 illegal instruction or traps, never touches memory that is unmapped or has the wrong
@@ -106,10 +106,10 @@ The JIT is verified in two layers:
    function and every type-feedback vector, the emitted code maintains the interpreter's frame
    and value invariants, and every guard failure or deopt leaves an interpreter state from
    which execution can resume.
-2. A binary-level proof that the machine code of `jit_compile` in `juicy` writes exactly
+2. A binary-level proof that the machine code of `jit_compile` in `safejit` writes exactly
    `Jit.compile`'s instructions and pc map into memory before it `mprotect`s them executable.
 
-The theorem is **safety, not functional correctness**. We do not prove that `juicy` computes
+The theorem is **safety, not functional correctness**. We do not prove that `safejit` computes
 what JavaScript specifies. For a JIT, safety is the security property: attackers need the
 engine to crash (corrupt memory, execute attacker-controlled bytes, misuse system calls), so a
 proof that it cannot crash rules out the exploit class above.
@@ -125,13 +125,14 @@ proof that it cannot crash rules out the exploit class above.
    because an analysis says they are redundant, and deoptimization and OSR moving between
    compiled code and the interpreter. CVE-2021-30632 (missing deopt after a map change) and
    CVE-2019-8518 (a bounds check hoisted incorrectly) are bugs in exactly these mechanisms.
-   Juicy Steak has all of them, in their simplest form.
+   SafeJIT has all of them, in their simplest form.
 
 The engine supports a real JavaScript subset: numbers (int32 and double), strings, booleans,
-arrays, recursive functions and all the usual operators and control flow. It runs the
-benchmarks 2–20× faster with the JIT than without. It is also small: no objects, closures or
-exceptions, no garbage collector (only the compilers' scratch memory is freed), and only a
-baseline JIT with no register allocation.
+arrays, objects (with hidden classes and inline caches), recursive functions and all the usual
+operators and control flow. It runs the benchmarks 2–20× faster with the JIT than without. It
+is also small: no closures or exceptions, a simple non-moving mark-sweep garbage collector for
+strings, arrays and objects (JIT code is never freed), and only a baseline JIT with no register
+allocation.
 
 ## Related work
 
@@ -148,16 +149,16 @@ baseline JIT with no register allocation.
 | CakeML, [POPL 2014](https://doi.org/10.1145/2535838.2535841) / [JFP 2019](https://doi.org/10.1017/S0956796818000229) | ML compiler and runtime | machine code | functional correctness | no (AOT) |
 | Islaris, [PLDI 2022](https://doi.org/10.1145/3519939.3523434) | machine-code fragments | Sail Arm/RISC-V | functional correctness | – |
 | xv6iris, [arXiv 2026](https://arxiv.org/abs/2609.04043) | the xv6 kernel and user programs | RISC-V binary, Sail | functional correctness | – |
-| **Juicy Steak** | **whole engine: compiler, interpreter, speculating JIT and its output, runtime, libc** | **RISC-V binary, Sail** | **safety for all inputs** | **yes, plus OSR** |
+| **SafeJIT** | **whole engine: compiler, interpreter, speculating JIT and its output, runtime, libc** | **RISC-V binary, Sail** | **safety for all inputs** | **yes, plus OSR** |
 
 There are two lines of prior work. Work on **speculation and deopt** (sourir, CoreJIT) proves the
 key compiler ideas correct on models and IRs, but stops before the interpreter, runtime and
 machine code of a real engine. Work on **real JITs** (Jitk, Jitterbug, the Wasm and eBPF work)
 covers machine code and production compilers, but only for small, statically typed languages
-without speculation. To our knowledge, Juicy Steak is the first proof at the machine-code level
+without speculation. To our knowledge, SafeJIT is the first proof at the machine-code level
 that covers a whole engine for a dynamic language: interpreter, speculating JIT, the code it
 generates, runtime and libc together. The proof technique comes from
-[xv6iris/MachCSL](https://github.com/mit-pdos/xv6iris), which Juicy Steak builds on: separation
+[xv6iris/MachCSL](https://github.com/mit-pdos/xv6iris), which SafeJIT builds on: separation
 logic ([iris-lean](https://github.com/leanprover-community/iris-lean)) over the Sail model,
 as in Islaris.
 
@@ -167,14 +168,14 @@ Kaashoek and Zeldovich verified xv6 at the binary level and argue that grounding
 machine code "allows MachCSL to factor out the compiler, linker, assembler, and other parts of
 the build process from the trusted computing base"
 ([§4.1](https://arxiv.org/abs/2609.04043)). Their proofs absorb GCC's optimizations for
-free. We agree, and Juicy Steak relies on the same idea: `gcc` is untrusted here as well.
+free. We agree, and SafeJIT relies on the same idea: `gcc` is untrusted here as well.
 
 A JIT shows where this argument stops. The machine code a JIT runs **does not exist when the
 proof is done**. It is generated later, from programs and type feedback chosen by the attacker. The
 binary can be verified, but one function in it is a compiler, and its specification has to
 quantify over every program it could be given and every code it could emit. "For every
 well-formed function and every feedback vector, the emitted code preserves the invariants" is a
-compiler-verification theorem, and most of the work in the Juicy Steak proof is spent there:
+compiler-verification theorem, and most of the work in the SafeJIT proof is spent there:
 template lemmas for each opcode, soundness of the type analysis that removes guards, and
 consistency of deopt and OSR exits with the interpreter. Binary-level verification removes
 *gcc* from the trusted base. It does not remove the need to verify the compilers that are part of
@@ -183,7 +184,7 @@ exists. Verified-compiler research is still needed, now inside binary-level proo
 
 ## Development effort
 
-Juicy Steak was built in **about ten working days** (23 Oct – 9 Nov 2026, with interruptions)
+SafeJIT was built in **about ten working days** (23 Oct – 9 Nov 2026, with interruptions)
 by **one AI agent guided by one researcher**. The engine, the libc, the tests, the Lean model of
 the JIT, the binary-level proofs and the proof tooling were all produced in that time.
 
@@ -228,32 +229,38 @@ already done. Our assessment of the current proof:
     JIT bugs are. It is verified-compiler work at scale. The structure (a Lean model that is
     proved safe, and a binary proved to refine it) carries over. The binary refinement is
     mechanical (~12k lines for the current JIT).
-* **Garbage collection**: the biggest risk to the bet. The proof currently treats a live
-  object, and JIT code, as a *persistent* fact (`objAt`, `valOk`, `codeAt`): once allocated,
-  it is valid forever. That is only true because nothing is ever freed. The groundwork is
-  in place: `malloc` is a verified size-class allocator with a real `free`, and heap
-  validity is indexed by a GC *epoch* (`HeapGS`). `vm_call` is the safepoint where the epoch
+* **Garbage collection**: the biggest risk to the bet. The proof treats a live object, and
+  JIT code, as a *persistent* fact (`objAt`, `valOk`, `codeAt`) within a GC *epoch*
+  (`HeapGS`): `malloc` is a verified size-class allocator with a real `free`, and heap
+  validity is indexed by the epoch. `vm_call` is the safepoint where the epoch
   may change. Its callers hand over their roots (`vcKR`) and get them back valid in the new
-  epoch (`epT`), and JIT continuations are generic in the epoch. A no-op GC currently
-  instantiates the switch; the real collector still has to be written and verified. Several design choices help. Roots are precise and easy to
-  find (all values are in `slots` at every safepoint, and NaN-boxing tags pointers).
-  The engine is single-threaded, and a non-moving mark-sweep collector would be enough to start.
-  Verified collectors exist (e.g. CakeML's), and the collector itself is ordinary C code. But
-  the change is cross-cutting, which no other item on this list is.
+  epoch (`epT`), and JIT continuations are generic in the epoch. A verified non-moving
+  mark-sweep collector (`gc_spec`) now frees unreachable strings and arrays at that
+  safepoint. Roots are precise and easy to find (all values are in `slots` at every
+  safepoint, and NaN-boxing tags pointers), and the engine is single-threaded.
+  Functions and their JIT code are not reclaimed. Functions are immortal anyway (there are no
+  closures or `eval`), and a function is recompiled at most `max_deopts` times, so the code
+  leaked by deopts is bounded by a constant multiple of the program size. Reclaiming it
+  becomes necessary once functions can die. It is a cross-cutting change: `codeAt` is
+  persistent, so a running activation would need non-persistent evidence that its code is
+  live at every instruction fetch. The plan is a per-epoch invariant holding the live code,
+  which the collector opens and never closes, so that the WP mask carries that evidence;
+  this makes every specification mask-generic. `jit_enter` would count the activations of
+  each piece of code, and the collector would unmap retired code that nobody is running.
 * **Concurrency** (background compilation, concurrent GC): MachCSL already handles
   multi-core xv6, so the logic supports it. The engine would need the most changes.
 
 ### Suggested next targets, in order of value
 
-1. **A non-moving mark-sweep GC with JIT-code reclamation.** It retires the biggest risk and
-   tests whether the persistent-validity design can be replaced without a rewrite.
-2. **Objects with hidden classes and inline caches.** This is the core of real JS JIT
-   performance and the source of real type-confusion CVEs (map checks, transitions,
-   deopt on map change). The inline caches should be data-driven at first, so that JIT
-   code stays immutable.
-3. **Register allocation with deopt metadata**, together with type facts across loops and
+1. ~~**Objects with hidden classes and inline caches.**~~ Done. Objects have immortal
+   shapes (`shapesInv`), and property access goes through data-driven inline caches, so JIT
+   code stays immutable. The JIT fast path (`Jit/PropRt.lean`) checks the cached shape and
+   loads or stores the slot directly. On a miss it calls `rt_get_prop`/`rt_set_prop`, which
+   updates the cache. The shape transitions on a store are proven in `Sep/PropSet.lean`.
+2. **Register allocation with deopt metadata**, together with type facts across loops and
    bounds-check elimination. Verified guard elimination across back-edges is the class of
    bugs behind CVE-2019-8518.
+3. **JIT-code reclamation** (see above), together with collectable functions (closures).
 4. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
    of immediate practical relevance to the Linux kernel.
 
@@ -271,7 +278,29 @@ Quick start (cross-compiling on x86-64; see `src/README.md`):
 ```sh
 sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
 make && make test
-qemu-riscv64 ./juicy bench/mandel.js
+qemu-riscv64 ./safejit bench/mandel.js
 proofs/tools/setup.sh && (cd proofs && lake build)   # check the proof (long)
 make ARCH=x86_64 test                                # unverified native x86-64 build
 ```
+
+## Contributing
+
+This project welcomes contributions and suggestions.  Most contributions require you to agree to a
+Contributor License Agreement (CLA) declaring that you have the right to, and actually do, grant us
+the rights to use your contribution. For details, visit [Contributor License Agreements](https://cla.opensource.microsoft.com).
+
+When you submit a pull request, a CLA bot will automatically determine whether you need to provide
+a CLA and decorate the PR appropriately (e.g., status check, comment). Simply follow the instructions
+provided by the bot. You will only need to do this once across all repos using our CLA.
+
+This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
+For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) or
+contact [opencode@microsoft.com](mailto:opencode@microsoft.com) with any additional questions or comments.
+
+## Trademarks
+
+This project may contain trademarks or logos for projects, products, or services. Authorized use of Microsoft
+trademarks or logos is subject to and must follow
+[Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/legal/intellectualproperty/trademarks/usage/general).
+Use of Microsoft trademarks or logos in modified versions of this project must not cause confusion or imply Microsoft sponsorship.
+Any use of third-party trademarks or logos are subject to those third-party's policies.

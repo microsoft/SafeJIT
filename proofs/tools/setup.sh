@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install everything needed to build `juicy` and check the proofs, from scratch,
+# Install everything needed to build `safejit` and check the proofs, from scratch,
 # on Ubuntu/Debian (tested on Ubuntu 24.04). Idempotent: rerunning skips the
 # steps that are already done.
 #
@@ -8,7 +8,7 @@
 #
 # Steps:
 #   1. apt packages: the riscv64 cross toolchain and qemu-user (to build/run
-#      juicy), opam and the C libraries sail needs, and z3 (sail's type
+#      safejit), opam and the C libraries sail needs, and z3 (sail's type
 #      checker shells out to it).
 #   2. elan, which installs the Lean toolchain pinned in proofs/lean-toolchain.
 #   3. The opam switch `lean-xv6` (OCaml 5.2.1) and, in it, sail 0.20.2 from
@@ -21,7 +21,7 @@
 set -euo pipefail
 
 PROOFS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SAIL_HOME="${SAIL_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/juicy-sail}"
+SAIL_HOME="${SAIL_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/safejit-sail}"
 SWITCH=lean-xv6
 OCAML=ocaml-base-compiler.5.2.1
 SAIL_BASE=5745ea9e5369ab4fc51de6f8b773dd8ebc323357

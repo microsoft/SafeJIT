@@ -61,8 +61,8 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; alu_close) | alu_close
 
 """
-HDR = """import JuicySteakX86.Bridge
-namespace JuicySteak.X86
+HDR = """import SafeJITX86.Bridge
+namespace SafeJIT.X86
 open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
 
 /-! `group1_op` on a ModRM `reg` field fixed by a hypothesis (for twalk). -/
@@ -96,10 +96,10 @@ macro "alu_close" : tactic => `(tactic| (
 """
 if __name__ == '__main__':
     if sys.argv[1] == 'base':
-        print(HDR.replace("import JuicySteakX86.Bridge\n", "import JuicySteakX86.Bridge\n\n/-! Shared helpers for the ALU bridge lemmas. -/\n", 1) + "end JuicySteak.X86")
+        print(HDR.replace("import SafeJITX86.Bridge\n", "import SafeJITX86.Bridge\n\n/-! Shared helpers for the ALU bridge lemmas. -/\n", 1) + "end SafeJIT.X86")
     else:
         doc = sys.argv[1]
         specs = [s.split(':') for s in sys.argv[2:]]
         body = "".join(lemma(op, pre, int(opc,16)) for op,pre,opc in specs)
-        print("import JuicySteakX86.BridgeAluBase\nnamespace JuicySteak.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
-          + "set_option linter.unusedSimpArgs false\n\n/-! " + doc + " -/\n\n" + body + "end JuicySteak.X86")
+        print("import SafeJITX86.BridgeAluBase\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
+          + "set_option linter.unusedSimpArgs false\n\n/-! " + doc + " -/\n\n" + body + "end SafeJIT.X86")

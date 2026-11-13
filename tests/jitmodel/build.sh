@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds juicy-dt: juicy with a jit_compile that dumps its inputs and outputs.
+# Builds safejit-dt: safejit with a jit_compile that dumps its inputs and outputs.
 set -e
 cd "$(dirname "$0")/../.."
 mkdir -p build/jitmodel
@@ -13,4 +13,4 @@ make -s build/libc/start.S.o $(ls src/libc/*.c | sed 's|src/libc/\(.*\)|build/li
 riscv64-linux-gnu-gcc -O2 -g -std=gnu11 -w -march=rv64g -mabi=lp64d -Wl,-Ttext-segment=0x40000000 \
   -nostdinc -isystem src/libc/include -isystem $(riscv64-linux-gnu-gcc -print-file-name=include) \
   -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-tree-loop-distribute-patterns \
-  -o build/jitmodel/juicy-dt build/jitmodel/*.c build/libc/*.o
+  -o build/jitmodel/safejit-dt build/jitmodel/*.c build/libc/*.o
