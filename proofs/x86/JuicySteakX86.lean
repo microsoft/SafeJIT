@@ -116,3 +116,7 @@ import JuicySteakX86.BridgeSseLd
 import JuicySteakX86.BridgeSseLd2
 import JuicySteakX86.BridgeSseRR
 import JuicySteakX86.BridgeSseFp
+import JuicySteakX86.BridgeSseFpBase
+import JuicySteakX86.BridgeSseCmp
+import JuicySteakX86.BridgeSseCvt
+import JuicySteakX86.BridgeSseMisc

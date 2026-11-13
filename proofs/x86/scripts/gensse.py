@@ -2,7 +2,11 @@
 """Generate bridge lemmas for legacy SSE moves.
 
 Usage: gensse.py DOC spec...   where spec = op:rex:mode
-  op   ∈ addsd/subsd/mulsd/divsd/sqrtsd + _rr/_m (F2 0F 58/5C/59/5E/51),
+  op   ∈ punpckldq_rr/punpcklqdq_rr (66 0F 62/6C), movmskpd_rr (66 0F 50),
+       cmpnlesd_rr (F2 0F C2 /r 06),
+       cvtsi2sd_rr/_m (F2 [REX.W] 0F 2A), cvttsd2si_rr (F2 [REX.W] 0F 2C),
+       ucomisd/comisd + _rr/_m (66 0F 2E/2F),
+       addsd/subsd/mulsd/divsd/sqrtsd + _rr/_m (F2 0F 58/5C/59/5E/51),
        xorpd_m (66 0F 57, memory source),
        pxor_rr/andpd_rr/andnpd_rr/orpd_rr/xorpd_rr (66 0F EF/54/55/56/57, mod=11),
        movups_st (0F 11), movaps_st (0F 29), movsd_st (F2 0F 11),
@@ -39,6 +43,19 @@ OPS = {
 FPOP = {"addsd": (0x58, "Functions.__f64_add {a} {b}"), "mulsd": (0x59, "Functions.__f64_mul {a} {b}"),
         "subsd": (0x5C, "Functions.__f64_sub {a} {b}"), "divsd": (0x5E, "Functions.__f64_div {a} {b}"),
         "sqrtsd": (0x51, "Functions.__f64_sqrt {b}")}
+OPS["cvtsi2sd_rr"] = (0xF2, 0x2A, "ig", 8, False)
+OPS["cvtsi2sd_m"] = (0xF2, 0x2A, "im", 8, False)
+OPS["cvttsd2si_rr"] = (0xF2, 0x2C, "tg", 8, False)
+OPS["punpckldq_rr"] = (0x66, 0x62, "un", 16, False)
+OPS["punpcklqdq_rr"] = (0x66, 0x6C, "un", 16, False)
+OPS["movmskpd_rr"] = (0x66, 0x50, "mk", 16, False)
+OPS["cmpnlesd_rr"] = (0xF2, 0xC2, "cn", 8, False)  # cmpsd with imm8 = 6
+UNPACK = {"punpckldq_rr": "{b}.extractLsb' 32 32 ++ {a}.extractLsb' 32 32 ++ {b}.extractLsb' 0 32 ++ {a}.extractLsb' 0 32",
+          "punpcklqdq_rr": "{b}.extractLsb' 0 64 ++ {a}.extractLsb' 0 64"}
+OPS["ucomisd_rr"] = (0x66, 0x2E, "cr", 8, False)
+OPS["ucomisd_m"] = (0x66, 0x2E, "cm", 8, False)
+OPS["comisd_rr"] = (0x66, 0x2F, "cr", 8, False)
+OPS["comisd_m"] = (0x66, 0x2F, "cm", 8, False)
 for _o, (_c, _) in FPOP.items():
     OPS[_o + "_rr"] = (0xF2, _c, "fa", 8, False)
     OPS[_o + "_m"] = (0xF2, _c, "fm", 8, False)
@@ -59,8 +76,12 @@ MNEM = {"movups_st": "movups {m}, xmm", "movaps_st": "movaps {m}, xmm", "movsd_s
         "pxor_rr": "pxor xmm, xmm", "andpd_rr": "andpd xmm, xmm", "andnpd_rr": "andnpd xmm, xmm",
         "orpd_rr": "orpd xmm, xmm", "xorpd_rr": "xorpd xmm, xmm",
         "xorpd_m": "xorpd xmm, {m}"}
-for _o in FPOP:
+for _o in list(FPOP) + ["ucomisd", "comisd"]:
     MNEM[_o + "_rr"], MNEM[_o + "_m"] = _o + " xmm, xmm", _o + " xmm, {m}"
+MNEM["cvtsi2sd_rr"], MNEM["cvtsi2sd_m"] = "cvtsi2sd xmm, r", "cvtsi2sd xmm, {m}"
+MNEM["cvttsd2si_rr"] = "cvttsd2si r, xmm"
+MNEM.update({"punpckldq_rr": "punpckldq xmm, xmm", "punpcklqdq_rr": "punpcklqdq xmm, xmm",
+             "movmskpd_rr": "movmskpd r32, xmm", "cmpnlesd_rr": "cmpnlesd xmm, xmm"})
 
 
 def lemma(op, rexk, mode):
@@ -68,7 +89,9 @@ def lemma(op, rexk, mode):
     rex = rexk != "none"
     w64 = rexk == "rexw"
     rr = mode == "rr"
-    assert rr == (kind in ("xx", "gx", "xg", "lg", "fa"))
+    assert rr == (kind in ("xx", "gx", "xg", "lg", "fa", "cr", "ig", "tg", "un", "mk", "cn"))
+    if kind in ("ig", "im", "tg"):
+        dsz = 8 if w64 else 4
     name = f"cycle_{op}_{mode}" + ("_rex" if rexk == "rex" else "_rexw" if w64 and not op.startswith("movq_") else "")
     args = ["(htx : TextPC pc)"]
     bytes_ = [f"0x{mp:02x}#8"] if mp else []
@@ -106,6 +129,8 @@ def lemma(op, rexk, mode):
     if dn:
         args.append(f"(d : BitVec {8 * dn})")
         bytes_.append("d")
+    if kind == "cn":
+        bytes_.append("0x06#8")
     bsz = {"d": dn}
     bb = "s" if sib else "b"
     if rex:
@@ -150,6 +175,30 @@ def lemma(op, rexk, mode):
         res = FPOP[op.rsplit("_", 1)[0]][1].format(
             a=f"({xr}.extractLsb' 0 64)", b="v" if kind == "fm" else "((f .ZMM)[m]!.extractLsb' 0 64)")
         zmm = f"(f .ZMM).set! r (setXmm {xr} ({xr}.extractLsb' 64 64 ++ {res}))"
+    elif kind in ("ig", "im"):
+        w = 8 * dsz
+        if kind == "im":
+            args.append(f"(v : BitVec {w})")
+            data = [f".read akData ea {dsz} v"]
+        src = "v" if kind == "im" else "(f .GPR)[m]!" if w == 64 else "((f .GPR)[m]!.extractLsb' 0 32)"
+        zmm = f"(f .ZMM).set! r (setXmm {xr} ({xr}.extractLsb' 64 64 ++ Functions.__int{w}_to_f64 {src}))"
+    elif kind == "un":
+        res = UNPACK[op].format(a=f"({xr}.extractLsb' 0 128)", b="((f .ZMM)[m]!.extractLsb' 0 128)")
+        zmm = f"(f .ZMM).set! r (setXmm {xr} ({res}))"
+    elif kind == "mk":
+        gpr = "(f .GPR).set! r (((f .ZMM)[m]!.extractLsb' 127 1 ++ (f .ZMM)[m]!.extractLsb' 63 1).setWidth 64)"
+    elif kind == "cn":
+        c = f"Functions.__f64_compare ({xr}.extractLsb' 0 64) ((f .ZMM)[m]!.extractLsb' 0 64)"
+        zmm = (f"(f .ZMM).set! r (setXmm {xr} ({xr}.extractLsb' 64 64 ++ "
+               f"(Functions.eval_fp_predicate ({c}) 6#4).signExtend 64))")
+    elif kind == "tg":
+        src = "((f .ZMM)[m]!.extractLsb' 0 64)"
+        gpr = (f"(f .GPR).set! r (Functions.__f64_to_int64_trunc {src})" if dsz == 8 else
+               f"(f .GPR).set! r ((Functions.__f64_to_int32_trunc {src}).setWidth 64)")
+    elif kind in ("cr", "cm"):
+        if kind == "cm":
+            args.append("(v : BitVec 64)")
+            data = [f".read akData ea 8 v"]
     elif kind == "gx":
         src = "(f .GPR)[m]!" if dsz == 8 else "(f .GPR)[m]!.setWidth 32"
         zmm = f"(f .ZMM).set! r (setXmm {xr} (({src}).setWidth 128))"
@@ -170,7 +219,7 @@ def lemma(op, rexk, mode):
         orcs.append(f"⟨{n}, {by}⟩")
         off += n
     evs += data
-    if kind in ("ld", "lm", "fm"):
+    if kind in ("ld", "lm", "fm", "cm", "im"):
         orcs.append(f"⟨{dsz}, v⟩")
     amode = ("[rip + disp32]" if rip else ("[base + index << scale" if idx else "[base")
              + (" + disp]" if dn else "]"))
@@ -195,18 +244,37 @@ def lemma(op, rexk, mode):
         # rewrite it with `packed_binop_xor` and resume
         split = ('set_option twalk.stop "LeanX86.Functions.packed_binop" in twalk\n'
                  "  all_goals simp only [packed_binop_xor]\n  all_goals twalk")
-    if kind in ("fa", "fm"):
+    if kind in ("fa", "fm", "ig", "im", "tg", "un", "mk", "cn"):
         # twalk hangs reducing the final `PreSailME.run` match of these; the
         # walk is complete there, so it stops at it
         split = 'set_option twalk.stop "Sail.ConcurrencyInterfaceV1.PreSail.PreSailME.run.match_1" in twalk'
+    if kind in ("cr", "cm"):
+        # the flags depend on the opaque compare result through a match:
+        # rewrite `set_eflags_fp_compare` to straight-line code
+        split = ('set_option twalk.stop "LeanX86.Functions.set_eflags_fp_compare" in twalk\n'
+                 "  all_goals simp only [set_eflags_fp_compare_eq]\n"
+                 '  all_goals set_option twalk.stop "Sail.ConcurrencyInterfaceV1.PreSail.PreSailME.run.match_1" in twalk')
     # `66 0F 6E/7E` take the operand size from REX.W as a value
     wfix = ("""
     have hw : (Sail.BitVec.access (Functions.sail_mask 8 x) 3 == 1#1) = true := by
       simp only [sail_mask_self, access_eq_extractLsb']; bv_decide
     all_goals (try rw [hw])
     all_goals (try simp only [ite_true, Int.reduceSub, Int.reduceAdd, Int.reduceToNat])"""
-            if kind in ("gx", "xg") and w64 else "")
-    close = "fp_close" if kind in ("fa", "fm") else "with_reducible rfl | xmm_close"
+            if kind in ("gx", "xg", "ig", "im", "tg") and w64 else "")
+    if kind in ("cr", "cm"):
+        c = ("Functions.__f64_compare ((f .ZMM)[r]!.extractLsb' 0 64) "
+             + ("v" if kind == "cm" else "((f .ZMM)[m]!.extractLsb' 0 64)"))
+        flags = (f"f' .ZF = cmpZF ({c}) ∧ f' .SF = 0#1 ∧ f' .PF = cmpPF ({c}) ∧\n      "
+                 f"f' .CF = cmpCF ({c}) ∧ f' .OF = 0#1")
+        ftriv = "?_, ?_, ?_, ?_, ?_"
+    else:
+        flags = "f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF"
+        ftriv = "trivial, trivial, trivial, trivial, trivial"
+    close = ("with_reducible rfl | cmp_close" if kind in ("cr", "cm") else
+             "with_reducible rfl | fp_close | cmp_close" if kind in ("ig", "im", "tg") else
+             "with_reducible rfl | sse_close2" if kind in ("un", "mk", "cn") else
+             "fp_close" if kind in ("fa", "fm") else "with_reducible rfl | xmm_close")
+    w32 = "    all_goals (try simp only [ext32_setWidth])\n" if kind in ("ig", "im", "tg") else ""
     return f"""set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 /-- {doc} ({mode}). -/
@@ -215,7 +283,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     {mlet}let r := {ri}
     {ilet}{elet}TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + {ln} ∧
       f' .GPR = {gpr} ∧ f' .ZMM = {zmm} ∧
-      f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
+      {flags} ∧
       evs = [{', '.join(evs)}]) orc
       [{', '.join(orcs)}] f cycle := by
   intro {" ".join(lets)}
@@ -225,18 +293,20 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
   {split}
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, {ftriv}, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt, BitVec.subInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, {", ".join(lets)}])
     all_goals (try simp only [BitVec.subInt, idx_xreg0, idx_xreg]){wfix}
-    all_goals first | {close} | sse_mem_close
+{w32}    all_goals first | {close} | sse_mem_close
 """
 
 
 def main():
     doc = sys.argv[1]
-    print(f"""import JuicySteakX86.BridgeSseBase
+    base = ("BridgeSseFpBase" if any(x.startswith(("ucomisd", "comisd", "cvt", "punpck", "movmsk", "cmpnle")) for x in sys.argv[2:])
+            else "BridgeSseBase")
+    print(f"""import JuicySteakX86.{base}
 
 /-! {doc}
 

@@ -242,6 +242,12 @@ The workspace shares the main workspace's package clones and builds
   For the scalar FP ops twalk stops at the final `PreSailME.run` match (it
   hangs reducing it there), and `fp_close` normalises the FP operands to
   `x.extractLsb' 0 64` so `bv_decide` sees one atom per operation.
+* `BridgeSseCmp.lean`, `BridgeSseCvt.lean`, `BridgeSseMisc.lean` (also
+  generated, helpers in `BridgeSseFpBase.lean`): `ucomisd`/`comisd` (flags
+  via `cmpZF`/`cmpPF`/`cmpCF` of `__f64_compare`; `set_eflags_fp_compare_eq`
+  flattens the flag update), `cvtsi2sd`/`cvttsd2si`, `punpckldq`/
+  `punpcklqdq` (the `packed_unpack` loop is rewritten by
+  `packed_unpack_dq`/`_qdq`), `movmskpd` and `cmpnlesd`.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
 * `BridgeRep.lean` (hand-written, helpers in `BridgeRepBase.lean`):
