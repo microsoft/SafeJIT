@@ -1,4 +1,5 @@
 import JuicySteak.Jit.JcCase
+import JuicySteak.Jit.IcCheckBin
 
 /-! `jit_compile`: the object instructions, compiled out of line by `gen_obj_op`. -/
 
