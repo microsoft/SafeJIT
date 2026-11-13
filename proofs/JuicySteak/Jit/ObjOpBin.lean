@@ -5,6 +5,25 @@ namespace JuicySteak.Jit
 open JuicySteak.Proc JuicySteak.Sep JuicySteak.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
+open Lean Meta Elab Tactic in
+/-- `omega` on the `Nat`/`Int` facts of the context, keeping an equation only if its left-hand side mentions a variable of
+the goal (`omega` is exponential in the number of `Sᵢ.buf.length = L + cᵢ` facts). -/
+elab "omg" : tactic => do
+  liftMetaTactic fun g => g.withContext do
+    let tg ← instantiateMVars (← g.getType)
+    let isNat (e : Lean.Expr) := e.isConstOf ``Nat || e.isConstOf ``Int
+    let mut drop := #[]
+    for d in (← getLCtx) do
+      if d.isImplementationDetail then continue
+      let t ← instantiateMVars d.type
+      let keep := (t.isAppOfArity ``LT.lt 4 && isNat (t.getArg! 0)) ||
+        (t.isAppOfArity ``LE.le 4 && isNat (t.getArg! 0)) ||
+        (t.isAppOfArity ``Eq 3 && isNat (t.getArg! 0) &&
+          (t.getArg! 1).hasAnyFVar (fun v => tg.containsFVar v))
+      unless keep do drop := drop.push d.fvarId
+    return [← g.tryClearMany drop]
+  evalTactic (← `(tactic| omega))
+
 /-- The registers `gen_obj_op` saves. -/
 def ooSaved : List Nat := [1, 2, 8, 9, 18, 19, 20, 21, 22]
 
@@ -74,7 +93,7 @@ theorem w_li48 {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&LI#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ Hx HW K
-  ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 46 (by omega) $$ HW
+  ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 46 (by omg) $$ HW
   ihave Hs := (slots_split (a := y 2 - 384) (b := y 2 - 368) 2 46 (by bv_omega)).2 $$ [Hx Hs]
   · isplitl [Hx]
     · iexact Hx
@@ -82,8 +101,8 @@ theorem w_li48 {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm
   have hx1 := BitVec.le_toInt (y 12)
   have hx2 := BitVec.toInt_lt (x := y 12)
   simp only [Nat.add_one_sub_one] at hx1 hx2
-  iapply li_bin 3 (by omega) y f os Φ pm s.buf rd hy0 hy3 hsp hpm
-    (by rw [h10]; exact hj) hrd h11 (by omega) (by omega) $$ Hc HR HΦ [Hs] Hos HS He HA [HJ]
+  iapply li_bin 3 (by omg) y f os Φ pm s.buf rd hy0 hy3 hsp hpm
+    (by rw [h10]; exact hj) hrd h11 (by omg) (by omg) $$ Hc HR HΦ [Hs] Hos HS He HA [HJ]
   · iapply slots_mvk (by simp only [liN]; bv_omega) (by rfl) $$ Hs
   · rw [h10]; iexact HJ
   iintro %y' %L %⟨hc, hE, -⟩ Hs Hos HS He HA HJ
@@ -92,7 +111,7 @@ theorem w_li48 {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm
   · iapply slots_mvk (by simp only [liN]; bv_omega) (by rfl) $$ Hs
   iapply K $$ %y' %hc Hx
   rw [hE i s, h10]
-  iapply gbW_close 46 (by omega)
+  iapply gbW_close 46 (by omg)
   iframe Hos HS He HA HJ HF HG HT HX Hfn Hs1
   iapply slots_mv (by bv_omega) $$ Hs
 
@@ -113,15 +132,15 @@ theorem w_icc {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
         WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&gen_ic_check#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HW M0 M1 M2 K
-  ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 28 (by omega) $$ HW
-  iapply ic_check_bin (x := y) (ws := s.buf) hy0 hy3 hsp hpm (by rw [h10]; exact hj) h11 (by omega) hl
+  ihave ⟨Hs, Hos, HS, He, HA, HJ, HF, HG, HT, HX, Hfn, Hs1⟩ := gbW_open 28 (by omg) $$ HW
+  iapply ic_check_bin (x := y) (ws := s.buf) hy0 hy3 hsp hpm (by rw [h10]; exact hj) h11 (by omg) hl
     $$ Hc HR HΦ [Hs] Hos HS He HA [HJ] M0 M1 M2
   · iapply slots_mv (by bv_omega) $$ Hs
   · rw [h10]; iexact HJ
   iintro %y' %hc Hs Hos HS He HA HJ M0 M1 M2
   rw [h1, hP]
   iapply K $$ %y' %hc [Hs Hos HS He HA HJ HF HG HT HX Hfn Hs1] M0 M1 M2
-  iapply gbW_close 28 (by omega)
+  iapply gbW_close 28 (by omg)
   rw [h10]
   iframe Hos HS He HA HJ HF HG HT HX Hfn Hs1
   iapply slots_mv (by bv_omega) $$ Hs
@@ -310,7 +329,7 @@ theorem oo_new {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have hv : OoV [(19, BitVec.ofNat 64 d), (9, x 9), (18, x 18), (20, x 20), (21, x 21), (22, x 22)] := by
     simp [OoV, callerSaved]
   iapply w_oput (i := i) (w := 0x40b3283#32) (by subst hy1; oor g) hv hsp hpm hj (by subst hy1; simp [updX, h10])
-    (by subst hy1; sl_simp) (by subst hy1; simp [updX]; rfl) rfl (by omega) $$ Hc HR HΦ HW
+    (by subst hy1; sl_simp) (by subst hy1; simp [updX]; rfl) rfl (by omg) $$ Hc HR HΦ HW
   iintro %y2 %g2 HW
   sl_step Hc
   sl_step Hc
@@ -339,16 +358,16 @@ theorem oo_new {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     rw [g4.vs (19, BitVec.ofNat 64 d) (by simp), BitVec.add_comm, off_bv hn]
   iapply w_osdx (i := i) (rd := 10) (base := 9) (by subst hy5; oor g4) hv hsp hpm hj
     (by subst hy5; simp [updX, g4.r8]) (by subst hy5; simp [updX, g4.r0])
-    (by subst hy5; simp [updX, g4.r0]) y13 (by decide) (by decide) (by omega) (by omega)
+    (by subst hy5; simp [updX, g4.r0]) y13 (by decide) (by decide) (by omg) (by omg)
     (by subst hy5; simp [updX]; rfl) rfl (s := (exec (put 0x280e7#32) i (exec (put 0x40b3283#32) i s).2).2)
     (by simp; omega) $$ Hc HR HΦ [HWc Hfn]
   · iapply HWc $$ Hfn
   iintro %y6 %g6 HW
-  rw [exec_SDX (show 10 < 32 by decide) (show 9 < 32 by decide) _ (by omega) (by omega)]
+  rw [exec_SDX (show 10 < 32 by decide) (show 9 < 32 by decide) _ (by omg) (by omg)]
   unfold ooW gbW jCore
   icases HW with ⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HG, HT⟩, HX, Hfn⟩
   ihave ⟨%ps, %pq, %b0, %w0, %hpq, Hps, Hk, Hpq, Hw4, Hcl⟩ := ty_store (x 10) d 0 (by simpa using hk)
-    (by omega) $$ HT
+    (by omg) $$ HT
   have e19 : y6 19 = BitVec.ofNat 64 d := g6.vs (19, BitVec.ofNat 64 d) (by simp)
   sl_step Hc with Hps
   all_goals try first | exact g6.r8 | (rw [g6.r8]; done) | (rw [g6.r8]; bv_omega)
@@ -394,7 +413,7 @@ theorem oo_new {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have hb : BitVec.extractLsb' 0 8 (y6 0) = 0#8 := by rw [g6.r0]; rfl
   rw [hw, hb]
   ihave HT := Hcl $$ Hps Hk Hpq Hw4
-  rw [exec_storeStack (show A0 < 32 by decide) (d : Int) _ (by omega) (by omega)]
+  rw [exec_storeStack (show A0 < 32 by decide) (d : Int) _ (by omg) (by omg)]
   unfold gbK
   iapply K $$ Hfn %z %ey [Hs H2 H5 H2b F1 F8 F19] Hos HS He HA [HJ HF HG HT] HX
   · iapply oo_close; iframe H2
@@ -430,14 +449,14 @@ theorem miss_close {a b c e : Addr} (hb : b = a + 4) (hc : c = a + 8) (he : e = 
   iempintro
 
 omit G in
-theorem ldst_len (rd : Nat) (k : Nat) (hrd : rd < 32) (hn : i.fc.nlocals + k < 2 ^ 20) (s : JS) :
+theorem ldst_len {i : JIn} (rd : Nat) (k : Nat) (hrd : rd < 32) (hn : i.fc.nlocals + k < 2 ^ 20) (s : JS) :
     (exec (loadStack rd (k : Int)) i s).2.buf.length ≤ s.buf.length + 4 := by
-  rw [loadStack_exec, exec_LDX hrd (by decide) _ (by omega) (by omega)]
-  have := ldxCode_le rd S1 (((i.fc.nlocals : Int) + k) * 8) (by omega) (by omega)
+  rw [loadStack_exec, exec_LDX hrd (by decide) _ (by omg) (by omg)]
+  have := ldxCode_le rd S1 (((i.fc.nlocals : Int) + k) * 8) (by omg) (by omg)
   simp; omega
 
 omit G in
-theorem li_len (rd : Nat) (hrd : rd < 32) (v : BitVec 64) (s : JS) :
+theorem li_len {i : JIn} (rd : Nat) (hrd : rd < 32) (v : BitVec 64) (s : JS) :
     (exec (LI rd v.toInt) i s).2.buf.length ≤ s.buf.length + 11 := by
   have h1 := BitVec.le_toInt v; have h2 := BitVec.toInt_lt (x := v)
   rw [exec_LI hrd _ (by simp at h1; omega) (by simp at h2; omega)]
@@ -445,12 +464,12 @@ theorem li_len (rd : Nat) (hrd : rd < 32) (v : BitVec 64) (s : JS) :
   simp; omega
 
 omit G in
-theorem ldst_st (rd : Nat) (k : Nat) (hrd : rd < 32) (hn : i.fc.nlocals + k < 2 ^ 20) (s : JS) :
+theorem ldst_st {i : JIn} (rd : Nat) (k : Nat) (hrd : rd < 32) (hn : i.fc.nlocals + k < 2 ^ 20) (s : JS) :
     (exec (loadStack rd (k : Int)) i s).2.stype = s.stype := by
-  rw [loadStack_exec, exec_LDX hrd (by decide) _ (by omega) (by omega)]
+  rw [loadStack_exec, exec_LDX hrd (by decide) _ (by omg) (by omg)]
 
 omit G in
-theorem li_st (rd : Nat) (hrd : rd < 32) (v : BitVec 64) (s : JS) :
+theorem li_st {i : JIn} (rd : Nat) (hrd : rd < 32) (v : BitVec 64) (s : JS) :
     (exec (LI rd v.toInt) i s).2.stype = s.stype := by
   have h1 := BitVec.le_toInt v; have h2 := BitVec.toInt_lt (x := v)
   rw [exec_LI hrd _ (by simp at h1; omega) (by simp at h2; omega)]
@@ -514,7 +533,7 @@ theorem m2_val (n : Nat) (h1 : 1 ≤ n) (h : n < 2 ^ 31) :
       BitVec.extractLsb' 0 32 (BitVec.signExtend 64 b + 18446744073709551615#64) = b - 1 := by
     intro b; bv_decide
   rw [e, show BitVec.ofNat 32 n - 1 = BitVec.ofNat 32 (n - 1) by
-    apply BitVec.eq_of_toNat_eq; simp; omega, sext_ofNat (by omega)]
+    apply BitVec.eq_of_toNat_eq; simp; omega, sext_ofNat (by omg)]
 
 omit G in
 theorem m3_val (n : Nat) (h1 : 1 ≤ n) (h : n < 2 ^ 31) :
@@ -527,7 +546,7 @@ theorem m3_val (n : Nat) (h1 : 1 ≤ n) (h : n < 2 ^ 31) :
     intro b; bv_decide
   rw [e, show BitVec.extractLsb' 0 32 (BitVec.ofNat 64 n) - 1 = BitVec.ofNat 32 (n - 1) by
     apply BitVec.eq_of_toNat_eq; simp; omega]
-  exact sext_ofNat (by omega)
+  exact sext_ofNat (by omg)
 
 set_option maxHeartbeats 16000000 in
 /-- `40006b74`: `GET_PROP`. -/
@@ -561,7 +580,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   iapply w_oldst (i := i) (rd := 10) (k := k) (by subst hy1; oor g) hv hsp hpm hj hfp
     (by subst hy1; simp [updX, h10]) (by subst hy1; simp [updX, g.r0])
     (by subst hy1; simp [updX]; exact g.vs (22, BitVec.ofNat 64 k) (by simp)) (by decide) hn
-    (by subst hy1; simp [updX]; rfl) rfl (by omega) $$ Hc HR HΦ Hnl HW
+    (by subst hy1; simp [updX]; rfl) rfl (by omg) $$ Hc HR HΦ Hnl HW
   iintro %y2 %g2 HW
   ihave ⟨Hfn, HWc⟩ := gbW_fn $$ HW
   sl_step Hc with Hfn
@@ -591,7 +610,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have l1 := ldst_len (i := i) 10 k (by decide) hn s
   iapply w_oli (i := i) (s := (exec (loadStack 10 (k : Int)) i s).2) (rd := 11) (by subst hy3; oor g2) hv hsp hpm hj
     (by subst hy3; simp [updX, g2.r8]) (by subst hy3; simp [updX, g2.r0]) (by decide)
-    (by subst hy3; simp [updX]; rfl) rfl (by omega) $$ Hc HR HΦ H2 [HWc Hfn]
+    (by subst hy3; simp [updX]; rfl) rfl (by omg) $$ Hc HR HΦ H2 [HWc Hfn]
   · iapply HWc $$ Hfn
   iintro %y4 %g4 H2 HW
   ihave ⟨M0, M1, M2, M3⟩ := miss_open (b := x 2 - 76) (c := x 2 - 72) (e := x 2 - 68) (by bv_omega) (by bv_omega)
@@ -603,7 +622,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have l2 := li_len (i := i) 11 (by decide) (y3 12) (exec (loadStack 10 (k : Int)) i s).2
   iapply w_oicc (s := (exec (LI 11 (y3 12).toInt) i (exec (loadStack 10 (k : Int)) i s).2).2)
     (by subst hy5; oor g4) hv hsp hpm hj (by subst hy5; simp [updX, g4.r8])
-    (by subst hy5; simp [updX, g4.r2]) (by subst hy5; simp [updX]; rfl) rfl (by omega) $$ Hc HR HΦ HW M0 M1 M2
+    (by subst hy5; simp [updX, g4.r2]) (by subst hy5; simp [updX]; rfl) rfl (by omg) $$ Hc HR HΦ HW M0 M1 M2
   iintro %y6 %⟨g6, y610⟩ HW M0 M1 M2
   have lS2 : (exec (LI 11 (y3 12).toInt) i (exec (loadStack 10 (k : Int)) i s).2).2.buf.length + 49 < 2 ^ 28 := by
     omega
@@ -622,14 +641,14 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have g7 : OoR x y7 [(9, BitVec.ofNat 64 (pc + 1)), (20, BitVec.ofNat 64 k), (22, BitVec.ofNat 64 k), (18, x 18),
       (19, 3#64)] := by subst hy7; oor g6
   iapply w_oput (i := i) (s := S3) (w := 0x85b683#32) g7 hv2 hsp hpm hj (by subst hy7; simp [updX, g6.r8])
-    (by subst hy7; sl_simp) (by subst hy7; simp [updX]; rfl) rfl (by omega) $$ Hc HR HΦ HW
+    (by subst hy7; sl_simp) (by subst hy7; simp [updX]; rfl) rfl (by omg) $$ Hc HR HΦ HW
   iintro %y8 %g8 HW
   generalize eS4 : (exec (put 0x85b683#32) i S3).2 = S4 at *
   have l4 : S4.buf.length = L + 12 := by rw [← eS4]; simp [l3]
   iterate 4 sl_step Hc
   sl_regs y9 hy9
   iapply w_oput (i := i) (s := S4) (w := 0x69063#32) (by subst hy9; oor g8) hv2 hsp hpm hj
-    (by subst hy9; simp [updX, g8.r8]) (by subst hy9; sl_simp) (by subst hy9; simp [updX]; rfl) rfl (by omega)
+    (by subst hy9; simp [updX, g8.r8]) (by subst hy9; sl_simp) (by subst hy9; simp [updX]; rfl) rfl (by omg)
     $$ Hc HR HΦ HW
   iintro %y10 %g10 HW
   generalize eS5 : (exec (put 0x69063#32) i S4).2 = S5 at *
@@ -647,7 +666,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   case haa => rw [e19, g10.r2]; bv_decide
   ispecialize HW $$ HL
   iapply w_oput (i := i) (s := S5) (w := 0x145e683#32) (by subst hy11; oor g10) hv2 hsp hpm hj
-    (by subst hy11; simp [updX, g10.r8]) (by subst hy11; sl_simp) (by subst hy11; simp [updX]; rfl) rfl (by omega)
+    (by subst hy11; simp [updX, g10.r8]) (by subst hy11; sl_simp) (by subst hy11; simp [updX]; rfl) rfl (by omg)
     $$ Hc HR HΦ HW
   iintro %y12 %g12 HW
   generalize eS6 : (exec (put 0x145e683#32) i S5).2 = S6 at *
@@ -656,7 +675,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   sl_regs y13 hy13
   iapply w_oput (i := i) (s := S6) (w := 0x102b283#32) (by subst hy13; oor g12) hv2 hsp hpm hj
     (by subst hy13; simp [updX, g12.r8]) (by subst hy13; sl_simp) (by subst hy13; simp [updX]; rfl) rfl
-    (by omega) $$ Hc HR HΦ HW
+    (by omg) $$ Hc HR HΦ HW
   iintro %y14 %g14 HW
   generalize eS7 : (exec (put 0x102b283#32) i S6).2 = S7 at *
   have l7 : S7.buf.length = L + 15 := by rw [← eS7]; simp [l6]
@@ -664,7 +683,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   sl_regs y15 hy15
   iapply w_oput (i := i) (s := S7) (w := 0x369693#32) (by subst hy15; oor g14) hv2 hsp hpm hj
     (by subst hy15; simp [updX, g14.r8]) (by subst hy15; sl_simp) (by subst hy15; simp [updX]; rfl) rfl
-    (by omega) $$ Hc HR HΦ HW
+    (by omg) $$ Hc HR HΦ HW
   iintro %y16 %g16 HW
   generalize eS8 : (exec (put 0x369693#32) i S7).2 = S8 at *
   have l8 : S8.buf.length = L + 16 := by rw [← eS8]; simp [l7]
@@ -672,7 +691,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   sl_regs y17 hy17
   iapply w_oput (i := i) (s := S8) (w := 0xd282b3#32) (by subst hy17; oor g16) hv2 hsp hpm hj
     (by subst hy17; simp [updX, g16.r8]) (by subst hy17; sl_simp) (by subst hy17; simp [updX]; rfl) rfl
-    (by omega) $$ Hc HR HΦ HW
+    (by omg) $$ Hc HR HΦ HW
   iintro %y18 %g18 HW
   generalize eS9 : (exec (put 0xd282b3#32) i S8).2 = S9 at *
   have l9 : S9.buf.length = L + 17 := by rw [← eS9]; simp [l8]
@@ -680,7 +699,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   sl_regs y19 hy19
   iapply w_oput (i := i) (s := S9) (w := 0x2b503#32) (by subst hy19; oor g18) hv2 hsp hpm hj
     (by subst hy19; simp [updX, g18.r8]) (by subst hy19; sl_simp) (by subst hy19; simp [updX]; rfl) rfl
-    (by omega) $$ Hc HR HΦ HW
+    (by omg) $$ Hc HR HΦ HW
   iintro %y20 %g20 HW
   generalize eS10 : (exec (put 0x2b503#32) i S9).2 = S10 at *
   have l10 : S10.buf.length = L + 18 := by rw [← eS10]; simp [l9]
@@ -688,7 +707,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   sl_regs y21 hy21
   iapply w_oput (i := i) (s := S10) (w := 111#32) (by subst hy21; oor g20) hv2 hsp hpm hj
     (by subst hy21; simp [updX, g20.r8]) (by subst hy21; simp [updX, g20.r0]) (by subst hy21; simp [updX]; rfl) rfl
-    (by omega) $$ Hc HR HΦ HW
+    (by omg) $$ Hc HR HΦ HW
   iintro %y22 %g22 HW
   generalize eS11 : (exec (put 111#32) i S10).2 = S11 at *
   have l11 : S11.buf.length = L + 19 := by rw [← eS11]; simp [l10]
@@ -698,7 +717,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   all_goals try first | exact g22.r8 | (rw [g22.r8]; done) | (rw [g22.r8]; bv_omega)
   sl_step Hc
   sl_step Hc
-  rw [e19', g22.r0, m2_val S11.buf.length (by omega) (by omega), sext_ofNat (by omega), l11]
+  rw [e19', g22.r0, m2_val S11.buf.length (by omg) (by omg), sext_ofNat (by omg), l11]
   simp only [show (3#64).slt 0 = false by decide, Bool.false_eq_true, if_false]
   ihave ⟨⟨%v2, P2⟩, -⟩ := slots_succ.1 $$ S2
   sl_step Hc
@@ -713,8 +732,8 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       (18, 1#64), (9, x 2 - 80)] := by subst hy23; oor g22
   ispecialize HW $$ HL
   iapply w_opatch (i := i) (s := S11) (at_ := L + 2) (t := L + 19) g23 (by simp [OoV, callerSaved]) hj
-    (by subst hy23; simp [updX, g22.r8]) (by subst hy23; simp [updX]; exact sext_ofNat (by omega))
-    (by subst hy23; simp [updX]; exact sext_ofNat (by omega)) (by omega) (by omega)
+    (by subst hy23; simp [updX, g22.r8]) (by subst hy23; simp [updX]; exact sext_ofNat (by omg))
+    (by subst hy23; simp [updX]; exact sext_ofNat (by omg)) (by omg) (by omg)
     (by subst hy23; simp [updX]; rfl) rfl $$ Hc HW
   iintro %y24 %g24 HW
   generalize eS12 : (exec (patchTo (L + 2) (L + 19)) i S11).2 = S12 at *
@@ -736,8 +755,8 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       (18, 2#64), (9, x 2 - 80 + 4#64)] := by subst hy25; oor g24
   ispecialize HW $$ HL
   iapply w_opatch (i := i) (s := S12) (at_ := L + 7) (t := L + 19) g25 (by simp [OoV, callerSaved]) hj
-    (by subst hy25; simp [updX, g24.r8]) (by subst hy25; simp [updX]; exact sext_ofNat (by omega))
-    (by subst hy25; simp [updX, l12]; exact sext_ofNat (by omega)) (by omega) (by omega)
+    (by subst hy25; simp [updX, g24.r8]) (by subst hy25; simp [updX]; exact sext_ofNat (by omg))
+    (by subst hy25; simp [updX, l12]; exact sext_ofNat (by omg)) (by omg) (by omg)
     (by subst hy25; simp [updX]; rfl) rfl $$ Hc HW
   iintro %y26 %g26 HW
   generalize eS13 : (exec (patchTo (L + 7) (L + 19)) i S12).2 = S13 at *
@@ -759,8 +778,8 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       (18, 3#64), (9, x 2 - 80 + 4#64 + 4#64)] := by subst hy27; oor g26
   ispecialize HW $$ HL
   iapply w_opatch (i := i) (s := S13) (at_ := L + 10) (t := L + 19) g27 (by simp [OoV, callerSaved]) hj
-    (by subst hy27; simp [updX, g26.r8]) (by subst hy27; simp [updX]; exact sext_ofNat (by omega))
-    (by subst hy27; simp [updX, l13]; exact sext_ofNat (by omega)) (by omega) (by omega)
+    (by subst hy27; simp [updX, g26.r8]) (by subst hy27; simp [updX]; exact sext_ofNat (by omg))
+    (by subst hy27; simp [updX, l13]; exact sext_ofNat (by omg)) (by omg) (by omg)
     (by subst hy27; simp [updX]; rfl) rfl $$ Hc HW
   iintro %y28 %g28 HW
   generalize eS14 : (exec (patchTo (L + 10) (L + 19)) i S13).2 = S14 at *
@@ -782,8 +801,8 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       (18, 4#64), (9, x 2 - 80 + 4#64 + 4#64 + 4#64)] := by subst hy29; oor g28
   ispecialize HW $$ HL
   iapply w_opatch (i := i) (s := S14) (at_ := L + 12) (t := L + 19) g29 (by simp [OoV, callerSaved]) hj
-    (by subst hy29; simp [updX, g28.r8]) (by subst hy29; simp [updX]; rw [l5, m3_val _ (by omega) (by omega)]; exact congrArg _ (by omega))
-    (by subst hy29; simp [updX, l14]; exact sext_ofNat (by omega)) (by omega) (by omega)
+    (by subst hy29; simp [updX, g28.r8]) (by subst hy29; simp [updX]; rw [l5, m3_val _ (by omg) (by omg)]; exact congrArg _ (by omg))
+    (by subst hy29; simp [updX, l14]; exact sext_ofNat (by omg)) (by omg) (by omg)
     (by subst hy29; simp [updX]; rfl) rfl $$ Hc HW
   iintro %y30 %g30 HW
   generalize eS15 : (exec (patchTo (L + 12) (L + 19)) i S14).2 = S15 at *
@@ -803,7 +822,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       (18, x 18)] := by subst hy31; oor g30
   iapply w_oput (i := i) (s := S15) (w := 0x48b3283#32) g31 hv3 hsp hpm hj
     (by subst hy31; simp [updX, g30.r8]) (by subst hy31; sl_simp) (by subst hy31; simp [updX]; rfl) rfl
-    (by omega) $$ Hc HR HΦ HW
+    (by omg) $$ Hc HR HΦ HW
   iintro %y32 %g32 HW
   generalize eS16 : (exec (put 0x48b3283#32) i S15).2 = S16 at *
   have l16 : S16.buf.length = L + 20 := by rw [← eS16]; simp [l15]
@@ -811,7 +830,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   sl_regs y33 hy33
   iapply w_oput (i := i) (s := S16) (w := 0x280e7#32) (by subst hy33; oor g32) hv3 hsp hpm hj
     (by subst hy33; simp [updX, g32.r8]) (by subst hy33; sl_simp) (by subst hy33; simp [updX]; rfl) rfl
-    (by omega) $$ Hc HR HΦ HW
+    (by omg) $$ Hc HR HΦ HW
   iintro %y34 %g34 HW
   generalize eS17 : (exec (put 0x280e7#32) i S16).2 = S17 at *
   have l17 : S17.buf.length = L + 21 := by rw [← eS17]; simp [l16]
@@ -824,7 +843,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   ispecialize HW $$ HL
   iapply w_opatch (i := i) (s := S17) (at_ := L + 18) (t := L + 21) (by subst hy35; oor g34) hv3 hj
     (by subst hy35; simp [updX, g34.r8]) (by subst hy35; simp [updX, e21])
-    (by subst hy35; simp [updX, l17]; exact sext_ofNat (by omega)) (by omega) (by omega)
+    (by subst hy35; simp [updX, l17]; exact sext_ofNat (by omg)) (by omg) (by omg)
     (by subst hy35; simp [updX]; rfl) rfl $$ Hc HW
   iintro %y36 %g36 HW
   generalize eS18 : (exec (patchTo (L + 18) (L + 21)) i S17).2 = S18 at *
@@ -846,15 +865,15 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     rw [g36.vs (20, BitVec.ofNat 64 k) (by simp), off_bv hn]
   iapply w_osdx (i := i) (rd := 10) (base := 9) (by subst hy37; oor g36) hv3 hsp hpm hj
     (by subst hy37; simp [updX, g36.r8]) (by subst hy37; simp [updX, g36.r0])
-    (by subst hy37; simp [updX, g36.r0]) y13 (by decide) (by decide) (by omega) (by omega)
-    (by subst hy37; simp [updX]; rfl) rfl (s := S18) (by omega) $$ Hc HR HΦ [HWc Hfn]
+    (by subst hy37; simp [updX, g36.r0]) y13 (by decide) (by decide) (by omg) (by omg)
+    (by subst hy37; simp [updX]; rfl) rfl (s := S18) (by omg) $$ Hc HR HΦ [HWc Hfn]
   · iapply HWc $$ Hfn
   iintro %y38 %g38 HW
-  rw [exec_SDX (show 10 < 32 by decide) (show 9 < 32 by decide) _ (by omega) (by omega)]
+  rw [exec_SDX (show 10 < 32 by decide) (show 9 < 32 by decide) _ (by omg) (by omg)]
   unfold ooW gbW jCore
   icases HW with ⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HG, HT⟩, HX, Hfn⟩
   ihave ⟨%ps, %pq, %b0, %w0, %hpq, Hps, Hk, Hpq, Hw4, Hcl⟩ := ty_store (x 10) k 0 (by simpa [tS] using hk)
-    (by omega) $$ HT
+    (by omg) $$ HT
   have e22 : y38 22 = BitVec.ofNat 64 k := g38.vs (22, BitVec.ofNat 64 k) (by simp)
   sl_step Hc with Hps
   all_goals try first | exact g38.r8 | (rw [g38.r8]; done) | (rw [g38.r8]; bv_omega)
@@ -908,7 +927,7 @@ theorem oo_get {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   have hb : BitVec.extractLsb' 0 8 (y38 0) = 0#8 := by rw [g38.r0]; rfl
   rw [hw, hb]
   ihave HT := Hcl $$ Hps Hk Hpq Hw4
-  rw [exec_storeStack (show 10 < 32 by decide) (k : Int) _ (by omega) (by omega)]
+  rw [exec_storeStack (show 10 < 32 by decide) (k : Int) _ (by omg) (by omg)]
   unfold gbK
   iapply K $$ Hfn %z %ey [Hs H2 M0 M1 M2 M3 F22 F21 F20 F19 P2 F9 F8 F1] Hos HS He HA [HJ HF HG HT] HX
   · iapply oo_close; iframe H2
