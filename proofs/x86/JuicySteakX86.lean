@@ -109,3 +109,10 @@ import JuicySteakX86.BridgeRepBase
 import JuicySteakX86.BridgeRep
 import JuicySteakX86.BridgeMulU
 import JuicySteakX86.BridgeBtImm
+import JuicySteakX86.BridgeSseBase
+import JuicySteakX86.BridgeSseSt
+import JuicySteakX86.BridgeSseStX
+import JuicySteakX86.BridgeSseLd
+import JuicySteakX86.BridgeSseLd2
+import JuicySteakX86.BridgeSseRR
+import JuicySteakX86.BridgeSseFp
