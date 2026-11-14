@@ -652,4 +652,362 @@ theorem w_guardArray {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
         iapply slots6_close; iframe F0 F1 F2 F3 F4 F5
     · exfalso; rw [hgs] at hne2 ht2; exact hne' ((ht1 _ ht2).2 (Classical.not_not.1 hne2))
 
+omit G in
+theorem ty_eq_iff {v c : Nat} (hv : v < 256) (hc : c < 256) :
+    v = c ↔ BitVec.setWidth 64 (BitVec.ofNat 8 v) = BitVec.ofNat 64 c := by
+  constructor
+  · intro e; subst e; apply BitVec.eq_of_toNat_eq; simp; omega
+  · intro e; have := congrArg BitVec.toNat e
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat] at this; omega
+
+omit G in
+theorem ld_words {fr : Nat} (hfr : fr < 32) :
+    BitVec.setWidth 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (18446744073474867283#64 ||| BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 fr) <<< 7#5)))) =
+      encR 0x79 0 T1 0 fr 0x53 ∧
+    BitVec.setWidth 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (18446744072937996371#64 ||| BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 fr) <<< 7#5)))) =
+      encR 0x69 0 T1 0 fr 0x53 := by
+  unfold encR T1
+  rw [ofNat32_of_lt hfr]
+  have : BitVec.ofNat 64 fr < 32#64 := by apply BitVec.lt_def.2; simp; omega
+  generalize BitVec.ofNat 64 fr = A at *
+  constructor <;> bv_decide
+
+/-- States of the general path of `loadDouble`. -/
+def ldS5 (fr : Nat) (s1 : JS) : JS :=
+  { s1 with buf := s1.buf ++ [encI 48 T1 5 T0 0x13] ++ [encB 0 S4 T0 BNE] ++ [encI 0 T1 0 T1 0x1b] ++
+      [encR 0x69 0 T1 0 fr 0x53] ++ [encJ 0 ZERO] }
+
+def ldS8 (fr : Nat) (i : JIn) (s1 : JS) : JS :=
+  let s7 := deoptRes 7 5 20 (exec (patchTo (s1.buf.length + 1) (s1.buf.length + 5)) i (ldS5 fr s1)).2
+  { s7 with buf := s7.buf ++ [encR 0x79 0 T1 0 fr 0x53] }
+
+omit G in
+theorem exec_ldRest_gen (fr t : Nat) (i : JIn) (s1 : JS) (hA : t ≠ AT_INT) (hB : t ≠ AT_DOUBLE) :
+    exec (ldRest fr t) i s1 = exec (patchTo (s1.buf.length + 4) (ldS8 fr i s1).buf.length) i (ldS8 fr i s1) := by
+  unfold ldRest
+  rw [if_neg hA, if_neg hB]
+  simp only [exec_bind, SRLI, branchFwd, jumpFwd, SEXT_W, ADDIW, FCVT_D_W, FMV_D_X, exec_put, len, exec_get,
+    exec_pure, exec_patchHere, List.length_append, List.length_singleton]
+  rw [exec_deoptIf', show s1.buf.length + 1 + 1 - 1 = s1.buf.length + 1 by omega,
+    show s1.buf.length + 1 + 1 + 1 + 1 + 1 - 1 = s1.buf.length + 4 by omega,
+    show s1.buf.length + 1 + 1 + 1 + 1 + 1 = s1.buf.length + 5 by omega]
+  unfold ldS8 ldS5
+  simp only [List.append_assoc, List.cons_append, List.nil_append, List.length_append, List.length_singleton,
+    show BGEU = 7 from rfl, show T0 = 5 from rfl, show S4 = 20 from rfl]
+
+omit G in
+theorem ldx_len' (rd b : Nat) (off : Int) (h1 : -2 ^ 31 ≤ off) (h2 : off < 2 ^ 31) :
+    (ldxCode rd b off).length ≤ 4 := by
+  have := liCode_short T6 off h1 h2
+  unfold ldxCode; split <;> simp <;> omega
+
+omit G in
+theorem deoptRes_buf_len_ge (f3 a b : Nat) (s : JS) :
+    s.buf.length ≤ (deoptRes f3 a b s).buf.length := by
+  unfold deoptRes; split <;> simp
+
+set_option maxHeartbeats 32000000 in
+theorem w_loadDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {fr k : Nat}
+    (hn : 46 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 fr)
+    (h12 : y 12 = BitVec.ofNat 64 k) (hfr : fr < 32) (hk : k < s.stype.length)
+    (hkl : e.i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 16 < 2 ^ 28) :
+    ⊢ GSpec e Φ n &load_double#64 y f s (loadDouble fr (k : Int)) noRes := by
+  unfold GSpec gP
+  iintro #⟨Hc, HR, HΦ, Hfi⟩ HW K
+  rw [exec_loadDouble fr k e.i s (by omega)]
+  ihave ⟨Hf, HW⟩ := (gW_push 6 (by omega) hn').1 $$ HW
+  rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
+  ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w1, F1⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w2, F2⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w3, F3⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w4, F4⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w5, F5⟩, -⟩ := slots_succ.1 $$ Hf
+  rinit y
+  have hsp0 := hc.sp
+  sl_steps Hc
+  all_goals try bv_omega
+  sl_step Hc
+  sl_regs z hz
+  rcarry hz
+  have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z) (f := f) (s := s) (rd := T1) (k := k)
+    (by omega) (by omega) hc h11 h12 (by decide) hkl (by omega)
+  unfold GSpec gP at hp
+  iapply hp $$ [] [HW]
+  · iframe Hc HR HΦ Hfi
+  · iapply gW_congr (by rw [r2]; bv_omega) rfl $$ HW
+  iintro %y1 %⟨hcl, -⟩ HW
+  rw [loadStack_exec, exec_LDX (show T1 < 32 by decide) (show S1 < 32 by decide) _ (by omega) (by omega)]
+  have hlx := ldx_len' T1 S1 (((e.i.fc.nlocals : Int) + k) * 8) (by omega) (by omega)
+  generalize hs1 : ({ s with buf := s.buf ++ ldxCode T1 S1 (((e.i.fc.nlocals : Int) + k) * 8) } : JS) = s1
+  have hst : s1.stype = s.stype := by rw [← hs1]
+  have hl1 : s1.buf.length ≤ s.buf.length + 4 := by rw [← hs1]; simp; omega
+  rcarry hcl
+  have hs3 : y1 19 = y 19 ∧ True := ⟨hclT 19 (by decide), trivial⟩
+  ihave ⟨%ps, %ht, Hps, Hk, HWk⟩ := gW_ty (s := s1) k (by rw [hst]; exact hk) $$ HW
+  have hj := e.hj
+  rw [← r8] at hj ⊢
+  sl_steps Hc
+  all_goals try bv_omega
+  sl_step Hc with Hk
+  all_goals try (rw [r9]; done)
+  sl_step Hc
+  rw [hst] at ht ⊢
+  sl_cases hA
+  · rw [show (1#64 : BitVec 64) = BitVec.ofNat 64 AT_INT from rfl, ← ty_eq_iff ht (by decide)] at hA
+    ihave HW := HWk $$ Hps Hk
+    sl_steps Hc
+    all_goals try bv_omega
+    sl_step Hc
+    sl_regs z2 hz2
+    rcarry hz2
+    have hc2 : GC e z2 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+    have hw2 : (z2 11).setWidth 32 = encI 0 T1 0 T1 0x1b := by rw [r11]; decide
+    have hp2 := w_put (e := e) (Φ := Φ) (n := n - 6) (y := z2) (f := f) (s := s1) (by omega) (by omega) hc2
+      (by omega)
+    unfold GSpec gP at hp2
+    iapply hp2 $$ [] [HW]
+    · iframe Hc HR HΦ Hfi
+    · iapply gW_congr (by rw [r2]) rfl $$ HW
+    iintro %y2 %⟨hcl2, -⟩ HW
+    rw [exec_put, hw2]
+    rcarry hcl2
+    sl_steps Hc
+    all_goals try bv_omega
+    sl_regs z3 hz3
+    rcarry hz3
+    have hret : Clobbers y z3 callerSaved := by rret
+    have hc3 : GC e z3 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+    have hw3 : (z3 11).setWidth 32 = encR 0x69 0 T1 0 fr 0x53 := by rw [r11]; exact (ld_words hfr).2
+    rw [show exec (ldRest fr (s.stype.getD k 0)) e.i s1 =
+        exec (put ((z3 11).setWidth 32)) e.i { s1 with buf := s1.buf ++ [encI 0 T1 0 T1 0x1b] } by
+      rw [hw3]; unfold ldRest; rw [if_pos hA]; simp [SEXT_W, ADDIW, FCVT_D_W, exec_bind]]
+    ihave HW := gW_congr (sp' := y 2 - 48#64) (by bv_omega) rfl $$ HW
+    sl_step Hc
+    iapply gspec_tail hret r1 (by rfacts; bv_omega)
+      (w_put (e := e) (Φ := Φ) (n := n) (f := f) (by omega) hn' hc3 (by simp; omega)) $$ [] [HW F0 F1 F2 F3 F4 F5] K
+    · unfold gP; iframe Hc HR HΦ Hfi
+    · iapply (gW_push 6 (by omega) hn').2
+      rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
+      iframe HW
+      iapply slots6_close; iframe F0 F1 F2 F3 F4 F5
+  · have hA' : s.stype.getD k 0 ≠ AT_INT := fun h => hA ((ty_eq_iff ht (by decide)).1 h)
+    sl_steps Hc
+    all_goals try bv_omega
+    sl_step Hc
+    sl_cases hB
+    · rw [show (2#64 : BitVec 64) = BitVec.ofNat 64 AT_DOUBLE from rfl, ← ty_eq_iff ht (by decide)] at hB
+      ihave HW := HWk $$ Hps Hk
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_regs z2 hz2
+      rcarry hz2
+      have hret : Clobbers y z2 callerSaved := by rret
+      have hc2 : GC e z2 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+      have hw2 : (z2 11).setWidth 32 = encR 0x79 0 T1 0 fr 0x53 := by rw [r11]; exact (ld_words hfr).1
+      rw [show exec (ldRest fr (s.stype.getD k 0)) e.i s1 = exec (put ((z2 11).setWidth 32)) e.i s1 by
+        rw [hw2]; unfold ldRest; rw [if_neg hA', if_pos hB]; simp [FMV_D_X]]
+      ihave HW := gW_congr (sp' := y 2 - 48#64) (by bv_omega) rfl $$ HW
+      sl_step Hc
+      iapply gspec_tail hret r1 (by rfacts; bv_omega)
+        (w_put (e := e) (Φ := Φ) (n := n) (f := f) (by omega) hn' hc2 (by omega)) $$ [] [HW F0 F1 F2 F3 F4 F5] K
+      · unfold gP; iframe Hc HR HΦ Hfi
+      · iapply (gW_push 6 (by omega) hn').2
+        rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
+        iframe HW
+        iapply slots6_close; iframe F0 F1 F2 F3 F4 F5
+    · have hB' : s.stype.getD k 0 ≠ AT_DOUBLE := fun h => hB ((ty_eq_iff ht (by decide)).1 h)
+      ihave HW := HWk $$ Hps Hk
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_regs z2 hz2
+      rcarry hz2
+      rw [exec_ldRest_gen fr _ e.i s1 hA' hB']
+      have hc2 : GC e z2 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+      have hp1 := w_put (e := e) (Φ := Φ) (n := n - 6) (y := z2) (f := f) (s := s1) (by omega) (by omega) hc2
+        (by omega)
+      unfold GSpec gP at hp1
+      iapply hp1 $$ [] [HW]
+      · iframe Hc HR HΦ Hfi
+      · iapply gW_congr (by rw [r2]) rfl $$ HW
+      iintro %y1 %⟨hcl1, -⟩ HW
+      rw [exec_put, show (z2 11).setWidth 32 = encI 48 T1 5 T0 0x13 by rw [r11]; decide]
+      rcarry hcl1
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_regs z3 hz3
+      rcarry hz3
+      have hc3 : GC e z3 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+      have hp2 := w_put (e := e) (Φ := Φ) (n := n - 6) (y := z3) (f := f)
+        (s := { s1 with buf := s1.buf ++ [encI 48 T1 5 T0 0x13] }) (by omega) (by omega) hc3
+        (by simp only [List.length_append, List.length_singleton]; omega)
+      unfold GSpec gP at hp2
+      iapply hp2 $$ [] [HW]
+      · iframe Hc HR HΦ Hfi
+      · iapply gW_congr (by rw [r2]) rfl $$ HW
+      iintro %y2 %⟨hcl2, -⟩ HW
+      rw [exec_put, show (z3 11).setWidth 32 = encB 0 S4 T0 BNE by rw [r11]; decide]
+      rcarry hcl2
+      ihave ⟨Hlen, HWk⟩ := gW_len $$ HW
+      have hj := e.hj
+      rw [← r8] at hj ⊢
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_regs z4 hz4
+      rcarry hz4
+      ihave HW := HWk $$ Hlen
+      have r19' : z4 19 = BitVec.ofNat 64 (s1.buf.length + 2) := by
+        rw [r19]; simp only [List.length_append, List.length_singleton]; exact sext_ofNat (by omega)
+      clear r19
+      have hc4 : GC e z4 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+      have hp4 := w_put (e := e) (Φ := Φ) (n := n - 6) (y := z4) (f := f)
+        (s := { s1 with buf := s1.buf ++ [encI 48 T1 5 T0 0x13] ++ [encB 0 S4 T0 BNE] }) (by omega) (by omega) hc4
+        (by simp only [List.length_append, List.length_singleton]; omega)
+      unfold GSpec gP at hp4
+      iapply hp4 $$ [] [HW]
+      · iframe Hc HR HΦ Hfi
+      · iapply gW_congr (by rw [r2]) rfl $$ HW
+      iintro %q4 %⟨hcq4, -⟩ HW
+      rw [exec_put, show (z4 11).setWidth 32 = encI 0 T1 0 T1 0x1b by rw [r11]; decide]
+      rcarry hcq4
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_regs z5 hz5
+      rcarry hz5
+      have hc5 : GC e z5 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+      have hp5 := w_put (e := e) (Φ := Φ) (n := n - 6) (y := z5) (f := f)
+        (s := { s1 with buf := s1.buf ++ [encI 48 T1 5 T0 0x13] ++ [encB 0 S4 T0 BNE] ++ [encI 0 T1 0 T1 0x1b] }) (by omega) (by omega) hc5
+        (by simp only [List.length_append, List.length_singleton]; omega)
+      unfold GSpec gP at hp5
+      iapply hp5 $$ [] [HW]
+      · iframe Hc HR HΦ Hfi
+      · iapply gW_congr (by rw [r2]) rfl $$ HW
+      iintro %q5 %⟨hcq5, -⟩ HW
+      rw [exec_put, show (z5 11).setWidth 32 = encR 0x69 0 T1 0 fr 0x53 by rw [r11]; exact (ld_words hfr).2]
+      rcarry hcq5
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_regs z6 hz6
+      rcarry hz6
+      have hc6 : GC e z6 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+      have hp6 := w_put (e := e) (Φ := Φ) (n := n - 6) (y := z6) (f := f)
+        (s := { s1 with buf := s1.buf ++ [encI 48 T1 5 T0 0x13] ++ [encB 0 S4 T0 BNE] ++ [encI 0 T1 0 T1 0x1b] ++ [encR 0x69 0 T1 0 fr 0x53] }) (by omega) (by omega) hc6
+        (by simp only [List.length_append, List.length_singleton]; omega)
+      unfold GSpec gP at hp6
+      iapply hp6 $$ [] [HW]
+      · iframe Hc HR HΦ Hfi
+      · iapply gW_congr (by rw [r2]) rfl $$ HW
+      iintro %q6 %⟨hcq6, -⟩ HW
+      rw [exec_put, show (z6 11).setWidth 32 = encJ 0 ZERO by rw [r11]; decide]
+      rcarry hcq6
+      ihave ⟨Hlen, HWk⟩ := gW_len $$ HW
+      have hj := e.hj
+      rw [← r8] at hj ⊢
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_regs z7 hz7
+      rcarry hz7
+      ihave HW := HWk $$ Hlen
+      have hL5 : s1.buf.length + 5 < 2 ^ 31 := by omega
+      have r18' : z7 18 = BitVec.ofNat 64 (s1.buf.length + 5) := by
+        rw [r18]; simp only [List.length_append, List.length_singleton]; exact sext_ofNat hL5
+      have r11' : z7 11 = BitVec.ofNat 64 (s1.buf.length + 1) := by rw [r11]; exact sext_pred (by omega)
+      have r12' : z7 12 = BitVec.ofNat 64 (s1.buf.length + 5) := by
+        rw [r12]; simp only [List.length_append, List.length_singleton]; exact sext_ofNat hL5
+      clear r18 r11 r12 r19'
+      have hc7 : GC e z7 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+      have hp7 := w_patch (e := e) (Φ := Φ) (n := n - 6) (y := z7) (f := f) (s := ldS5 fr s1) (by omega) hc7
+        r11' r12' (by simp only [ldS5, List.length_append, List.length_singleton]; omega) (by omega)
+      unfold GSpec gP at hp7
+      iapply hp7 $$ [] [HW]
+      · iframe Hc HR HΦ Hfi
+      · iapply gW_congr (s' := ldS5 fr s1) (by rw [r2]) (by rfl) $$ HW
+      iintro %q7 %⟨hcq7, -⟩ HW
+      rcarry hcq7
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_regs z8 hz8
+      rcarry hz8
+      have hc8 : GC e z8 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+      have hp8 := w_deopt (e := e) (Φ := Φ) (n := n - 6) (y := z8) (f := f)
+        (s := (exec (patchTo (s1.buf.length + 1) (s1.buf.length + 5)) e.i (ldS5 fr s1)).2) (by omega) (by omega) hc8
+        (f3 := 7) (rs1 := 5) (rs2 := 20) (by rw [r11]) (by rw [r12]) (by rw [r13])
+        (by decide) (by decide) (by decide) (by simp only [patchTo_len, ldS5, List.length_append, List.length_singleton]; omega)
+      unfold GSpec gP at hp8
+      iapply hp8 $$ [] [HW]
+      · iframe Hc HR HΦ Hfi
+      · iapply gW_congr (by rw [r2]) rfl $$ HW
+      iintro %q8 %⟨hcq8, -⟩ HW
+      rw [exec_deoptIf']
+      rcarry hcq8
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_regs z9 hz9
+      rcarry hz9
+      have hd9 : (deoptRes 7 5 20 (exec (patchTo (s1.buf.length + 1) (s1.buf.length + 5)) e.i
+          (ldS5 fr s1)).2).buf.length ≤ s1.buf.length + 6 := by
+        have := deoptRes_buf_len 7 5 20 (exec (patchTo (s1.buf.length + 1) (s1.buf.length + 5)) e.i (ldS5 fr s1)).2
+        rw [patchTo_len] at this
+        simp only [ldS5, List.length_append, List.length_singleton] at this ⊢; omega
+      have hd9' : s1.buf.length + 5 ≤ (deoptRes 7 5 20 (exec (patchTo (s1.buf.length + 1) (s1.buf.length + 5)) e.i
+          (ldS5 fr s1)).2).buf.length := by
+        have := deoptRes_buf_len_ge 7 5 20 (exec (patchTo (s1.buf.length + 1) (s1.buf.length + 5)) e.i (ldS5 fr s1)).2
+        rw [patchTo_len] at this
+        simp only [ldS5, List.length_append, List.length_singleton] at this ⊢; omega
+      have hc9 : GC e z9 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+      have hp9 := w_put (e := e) (Φ := Φ) (n := n - 6) (y := z9) (f := f)
+        (s := deoptRes 7 5 20 (exec (patchTo (s1.buf.length + 1) (s1.buf.length + 5)) e.i (ldS5 fr s1)).2)
+        (by omega) (by omega) hc9 (by omega)
+      unfold GSpec gP at hp9
+      iapply hp9 $$ [] [HW]
+      · iframe Hc HR HΦ Hfi
+      · iapply gW_congr (by rw [r2]) rfl $$ HW
+      iintro %q9 %⟨hcq9, -⟩ HW
+      rw [exec_put, show (z9 11).setWidth 32 = encR 0x79 0 T1 0 fr 0x53 by rw [r11]; exact (ld_words hfr).1]
+      rcarry hcq9
+      ihave ⟨Hlen, HWk⟩ := gW_len $$ HW
+      have hj := e.hj
+      rw [← r8] at hj ⊢
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_regs z10 hz10
+      rcarry hz10
+      ihave HW := HWk $$ Hlen
+      have hL8 : (ldS8 fr e.i s1).buf.length ≤ s1.buf.length + 7 := by
+        simp only [ldS8, List.length_append, List.length_singleton]; omega
+      have hL8' : s1.buf.length + 5 < (ldS8 fr e.i s1).buf.length := by
+        simp only [ldS8, List.length_append, List.length_singleton]; omega
+      have h11' : z10 11 = BitVec.ofNat 64 (s1.buf.length + 4) := by
+        rw [r11]
+        first
+          | exact sext_pred (L := s1.buf.length + 4) (by omega)
+          | (rw [r18']; exact sext_pred (L := s1.buf.length + 4) (by omega))
+      have h12' : z10 12 = BitVec.ofNat 64 (ldS8 fr e.i s1).buf.length := by
+        rw [r12]; exact sext_ofNat (show (ldS8 fr e.i s1).buf.length < 2 ^ 31 by omega)
+      have hc10 : GC e z10 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+      have r19x : z10 19 = y 19 := by rw [r19, hs3.1]
+      clear r19
+      have hret : Clobbers y z10 callerSaved := by rret
+      ihave HW := gW_congr (sp' := y 2 - 48#64) (by bv_omega) rfl $$ HW
+      ihave HW := gW_congr (s' := ldS8 fr e.i s1) rfl (by rfl) $$ HW
+      sl_step Hc
+      iapply gspec_tail hret r1 (by rfacts; bv_omega)
+        (w_patch (e := e) (Φ := Φ) (n := n) (f := f) hn' hc10 h11' h12' (by omega) (by omega))
+        $$ [] [HW F0 F1 F2 F3 F4 F5] K
+      · unfold gP; iframe Hc HR HΦ Hfi
+      · iapply (gW_push 6 (by omega) hn').2
+        rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
+        iframe HW
+        iapply slots6_close; iframe F0 F1 F2 F3 F4 F5
+
 end SafeJIT.Jit
