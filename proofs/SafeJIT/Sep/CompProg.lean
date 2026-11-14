@@ -907,7 +907,7 @@ set_option maxHeartbeats 64000000 in
 spec_holds cp_spec := by
   unfold CP
   iintro !> %x %f %Φ %pm %ob %bs0 %fname
-    %⟨hx0, hgp, hsp, hsl, hob, hob14, hbs0, hfn, h11, hs1, hs20⟩ #HR #HΦ #Ho #Hf Hsrc HV Hs HW HG K
+    %⟨hx0, hgp, hsp, hsl, hob, hbs0, hfn, h11, hs1, hs20⟩ #HR #HΦ #Ho #Hf Hsrc HV Hs HW HG K
   have hX : 24992 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   have hX2 : 16000000 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   ihave #Hc := rtCtx_code $$ HR

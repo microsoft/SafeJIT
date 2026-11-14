@@ -196,7 +196,7 @@ theorem mt_stack {r : ARegs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
     · omega
     · rw [BitVec.toNat_add]; simp; omega
   · unfold vmRo; isplitr
-    · ipureintro; refine ⟨hob.1, hob.2.1, ?_, ?_, hob.2.2⟩ <;> rw [BitVec.toNat_add] <;>
+    · ipureintro; refine ⟨hob.1, ?_, ?_⟩ <;> rw [BitVec.toNat_add] <;>
         simp <;> rw [BitVec.toNat_add] at hu' <;> simp at hu' <;> omega
     isplitl; · iexact HE
     isplitl; · iexact HO
@@ -470,7 +470,7 @@ theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List B
   unfold CP
   iapply HP $$ %q %f %Φ %pm %ob %bs' %fn %_ HC HΦ1 HO [] [HB H1] Hcp [Hcs]
     [Hos HSt He HA HH Hbn Hd Hsd] HG
-  · refine ⟨hq0, hq3, by rw [hq2]; exact hsp, by rw [hq2]; unfold mtW at hsl; omega, hob.1, hob.2.2.2,
+  · refine ⟨hq0, hq3, by rw [hq2]; exact hsp, by rw [hq2]; unfold mtW at hsl; omega, hob.1,
       by rw [hbl]; simp; omega, hfn, by rw [hq11]; exact ha, by rw [hq10]; simp only [List.length_replicate] at hmb; omega,
       by rw [hq10, hbl]; simp only [List.length_replicate] at hmb ⊢; omega⟩
   · rw [hq11]; iexact HS

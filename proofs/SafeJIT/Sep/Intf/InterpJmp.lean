@@ -20,21 +20,13 @@ theorem vmRo_b {E : Addr} {ob : List Byte} (k : Nat) (hk : k < 16) :
   ihave ⟨Hb, -⟩ := bytesQ_read _ k _ (by omega) $$ Hb
   iexact Hb
 omit HG in
-/-- `opt.trace_jit` is off. -/
+/-- `opt.trace_jit`. -/
 theorem vmRo_tj {E : Addr} {ob : List Byte} :
-    vmRo E ob ⊢ (optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩ := by
-  unfold vmRo; iintro ⟨%h, -, Hb, -⟩
-  ihave ⟨Hb, -⟩ := bytesQ_read _ 12 _ (by omega) $$ Hb
-  iapply (show ∀ b : Byte, b = 0 → ((optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, b⟩ ⊢
-    (optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) from fun b hb => hb ▸ .rfl) _ h.2.1 $$ Hb
+    vmRo E ob ⊢ (optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, ob.getD 12 0⟩ := vmRo_b 12 (by omega)
 omit HG in
-/-- `opt.dump_jit` is off. -/
+/-- `opt.dump_jit`. -/
 theorem vmRo_dj {E : Addr} {ob : List Byte} :
-    vmRo E ob ⊢ (optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩ := by
-  unfold vmRo; iintro ⟨%h, -, Hb, -⟩
-  ihave ⟨Hb, -⟩ := bytesQ_read _ 13 _ (by omega) $$ Hb
-  iapply (show ∀ b : Byte, b = 0 → ((optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, b⟩ ⊢
-    (optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) from fun b hb => hb ▸ .rfl) _ h.2.2.2.2 $$ Hb
+    vmRo E ob ⊢ (optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, ob.getD 13 0⟩ := vmRo_b 13 (by omega)
 omit HG in
 /-- A 4-byte field of `opt`. -/
 theorem vmRo_w4 {E : Addr} {ob : List Byte} (k : Nat) (hk : k + 4 ≤ 16) :
