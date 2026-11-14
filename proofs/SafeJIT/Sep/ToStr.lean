@@ -358,7 +358,7 @@ theorem ts_tail {y g : Nat → BitVec 64} {s r : List Byte} (hy : TS x y) (hg : 
   · iframe
   iapply wp_ptsN_user (n := 3) $$ Ht
   iintro %hu Ht
-  have hp : (z 10).toNat % 16 = 0 ∧ 16 ≤ (z 10).toNat ∧ (z 10).toNat < 2 ^ 38 := by
+  have hp : (z 10).toNat % 16 = 0 ∧ 16 ≤ (z 10).toNat ∧ (z 10).toNat < 2 ^ 47 := by
     refine ⟨hmb.1, hmb.2.1, ?_⟩
     simpa [UserAddr, Sys.userTop] using hu.1
   ihave Ht := (show ptsN (z 10) (.own 1) rwPerm (3+1) 0#32 ⊢

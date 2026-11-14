@@ -49,7 +49,7 @@ theorem stdStreams_only {os os' : OS} {fd : BitVec 32} (h : OnlyFd os os' fd) (h
 section err
 variable {y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {a : Addr} {fn : List Byte}
   (hx0 : y 0 = 0) (hgp : y 3 = gpAddr) (hsp : (y 2).toNat % 16 = 0) (hsl : 1376 ≤ (y 2).toNat)
-  (hpm : pm.r = true) (h24 : y 24 = a) (ha : a ≠ 0) (hfn : fn.length < 2 ^ 38)
+  (hpm : pm.r = true) (h24 : y 24 = a) (ha : a ≠ 0) (hfn : fn.length < 2 ^ 47)
 
 include hx0 hgp hsp hsl hpm h24 ha hfn in
 set_option maxHeartbeats 8000000 in
@@ -154,7 +154,7 @@ NUL-terminated source `bs` (which it may keep), it returns a value it is safe to
 on a syntax error). -/
 def CP : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm : Perm) (ob bs fname : List Byte),
   ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * cpW ≤ (x 2).toNat ∧ ob.length = 16 ∧
-    ob.getD 14 0 = 0 ∧ bs.length ≤ 2 ^ 30 ∧ fname.length < 2 ^ 38 ∧ x 11 ≠ 0 ∧ 0 < (x 10).toNat ∧
+    ob.getD 14 0 = 0 ∧ bs.length ≤ 2 ^ 30 ∧ fname.length < 2 ^ 47 ∧ x 11 ≠ 0 ∧ 0 < (x 10).toNat ∧
     (x 10).toNat + bs.length < 2 ^ 64⌝ -∗
   □ rtCtx pm -∗ □ Φ 1 -∗ □ bytesQ optA .discard rwPerm ob -∗ □ cstrQ (x 11) .discard rwPerm fname -∗
   bytesAt (x 10) rwPerm (bs ++ [0]) -∗ cpVars -∗ slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW -∗
@@ -181,7 +181,7 @@ theorem zeros_slots_last (p : Addr) {n : Nat} (k : Nat) (h : n = 8 * k + 8) :
 
 omit HG in
 /-- Turn the fresh VM stack into what `vm_call` needs: `vm_stack_end` read-only, the stack as
-free words, and `vm_stack_end ≤ 2^38`. -/
+free words, and `vm_stack_end ≤ 2^47`. -/
 theorem mt_stack {r : ARegs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
     (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0) :
     ⊢ vmStackIs p -∗ □ bytesQ optA .discard rwPerm ob -∗
@@ -194,7 +194,7 @@ theorem mt_stack {r : ARegs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
   ihave ⟨HB, ⟨%w, HL⟩⟩ := zeros_slots_last p 0xfffff (by omega) $$ HB
   iapply wp_ptsN_user (n := 7) $$ HL
   iintro %hu HL
-  have hu' : (p + BitVec.ofNat 64 (8 * 0xfffff)).toNat < 2 ^ 38 := hu.1
+  have hu' : (p + BitVec.ofNat 64 (8 * 0xfffff)).toNat < 2 ^ 47 := hu.1
   imod ptsN_persist 8 _ _ _ $$ HE with #HE
   imod ptsN_persist 8 _ _ _ $$ Hp with #Hp
   iapply K $$ %(p + 0x800000#64) %_ [] Hp [HB HL]
@@ -356,7 +356,7 @@ theorem mt_call {x f : Nat → BitVec 64} {pm : Perm} {p E : Addr} {ob : List By
 include hsp hsl in
 /-- `mt_big` from the tail's state. -/
 theorem mt_bigT {y f : Nat → BitVec 64} {pm : Perm} {fn : List Byte} {os : OS}
-    (hy0 : y 0 = 0) (hy2 : y 2 = sp) (hy3 : y 3 = gpAddr) (ha : y 24 ≠ 0) (hfn : fn.length < 2 ^ 38) :
+    (hy0 : y 0 = 0) (hy2 : y 2 = sp) (hy3 : y 3 = gpAddr) (ha : y 24 ≠ 0) (hfn : fn.length < 2 ^ 47) :
     ⊢ □ rtCtx pm -∗ □ cstrQ (y 24) .discard rwPerm fn -∗ □ Φ 1 -∗
       slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtW os -∗
       WP (AExpr.run ⟨&main+0x290#64, y, f⟩) {{ Φ }} := by
@@ -372,7 +372,7 @@ theorem mt_bigT {y f : Nat → BitVec 64} {pm : Perm} {fn : List Byte} {os : OS}
 include hsp hsl in
 /-- `mt_perr` from the tail's state. -/
 theorem mt_perrT {y f : Nat → BitVec 64} {pm : Perm} {fn : List Byte} {os : OS}
-    (hy0 : y 0 = 0) (hy2 : y 2 = sp) (hy3 : y 3 = gpAddr) (hfn : fn.length < 2 ^ 38) :
+    (hy0 : y 0 = 0) (hy2 : y 2 = sp) (hy3 : y 3 = gpAddr) (hfn : fn.length < 2 ^ 47) :
     ⊢ □ rtCtx pm -∗ □ perrRo pm -∗ □ cstrQ (y 24) .discard rwPerm fn -∗ □ Φ 1 -∗
       slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtW os -∗
       WP (AExpr.run ⟨&main+0x2ac#64, y, f⟩) {{ Φ }} := by
@@ -391,7 +391,7 @@ set_option maxHeartbeats 16000000 in
 theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List Byte} {os : OS}
     {fd u af : BitVec 32}
     (hx0 : x 0 = 0) (hx2 : x 2 = sp) (hgp : x 3 = gpAddr) (hn : (x 8).toNat ≤ &__ehdr_start)
-    (hfn : fn.length < 2 ^ 38) (ha : x 24 ≠ 0)
+    (hfn : fn.length < 2 ^ 47) (ha : x 24 ≠ 0)
     (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0 ∧ ob.getD 14 0 = 0)
     (hfd : FileFd os fd) :
     ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗
@@ -522,7 +522,7 @@ set_option maxHeartbeats 16000000 in
 /-- `vm_init()`, then open the script and find its size (`40000278`). -/
 theorem mt_open {x f : Nat → BitVec 64} {pm : Perm} {ob fn : List Byte} {fd0 af0 : BitVec 32}
     {pos0 : Nat} (hx0 : x 0 = 0) (hx2 : x 2 = sp) (hgp : x 3 = gpAddr) (ha : x 24 ≠ 0)
-    (hfn : fn.length < 2 ^ 38)
+    (hfn : fn.length < 2 ^ 47)
     (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0 ∧ ob.getD 14 0 = 0) :
     ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗
       □ cstrQ (x 24) .discard rwPerm fn -∗ □ bytesQ optA .discard rwPerm ob -∗ vmVars -∗

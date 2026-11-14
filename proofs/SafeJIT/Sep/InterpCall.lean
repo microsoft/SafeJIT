@@ -96,7 +96,7 @@ theorem sub_cancel3 (a A B : BitVec 64) : a + (A + 8 + B) - B = a + A + 8 := by 
 
 omit G HG in
 theorem call_args_al {a : Addr} {k r m : Nat} {E : Addr} (hal : a.toNat % 8 = 0)
-    (htop : a.toNat + 8 * m = E.toNat) (hE : E.toNat ≤ 2 ^ 38) (hm : k + 1 + r = m) :
+    (htop : a.toNat + 8 * m = E.toNat) (hE : E.toNat ≤ 2 ^ 47) (hm : k + 1 + r = m) :
     (a + BitVec.ofNat 64 (8 * k) + 8).toNat % 8 = 0 ∧
       (a + BitVec.ofNat 64 (8 * k) + 8).toNat + 8 * r = E.toNat := by
   subst hm; bv_omega
@@ -280,7 +280,7 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   have hdd := hxf.d
   have hal := hfx.al
   have htop := hfx.top
-  have hE := hfx.E38
+  have hE := hfx.E47
   have hb8 : fi.fc.byte (pc + 1) < 256 := by
     unfold FnCode.byte; exact (fi.fc.code.getD (pc + 1) 0).isLt
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -, -, #HV⟩ := rcx_open $$ HR
@@ -358,7 +358,7 @@ theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   isplitr
   · ipureintro; refine ⟨hB.1, ?_, ?_⟩
     · rw [hz11]; simp only [List.length_append, List.length_singleton]
-      have := hfx.top; have := hfx.E38; bv_omega
+      have := hfx.top; have := hfx.E47; bv_omega
     · simp only [List.length_append, List.length_singleton]; have := hB.2.2; omega
   iframe HL
   iintro %HG1 %x' %f' %⟨hc', hf'⟩ #T #Hr HL Hsl Hst Hw

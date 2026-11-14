@@ -114,7 +114,7 @@ theorem code_instrs {p : Perm} (hx : p.x = true) : ∀ (C : List W) (B : Addr),
 /-- Executable bytes (in user memory away from the CLINT) holding `C`, coherent with the
 instruction cache, are JIT code. -/
 theorem codeAt_intro {p : Perm} {B : Addr} (hx : p.x = true) (C : List W) (rest : List Byte)
-    (hB : B.toNat % 4 = 0) (hr : B.toNat + 4 * C.length ≤ 2 ^ 38)
+    (hB : B.toNat % 4 = 0) (hr : B.toNat + 4 * C.length ≤ 2 ^ 47)
     (hcl : B.toNat + 4 * C.length ≤ 0x2000000 ∨ 0x20C0000 ≤ B.toNat) :
     bytesQ B .discard p (codeBytes C ++ rest) ∗ cleanN B (codeBytes C ++ rest).length ⊢ codeAt B C := by
   iintro ⟨H, #Hk⟩

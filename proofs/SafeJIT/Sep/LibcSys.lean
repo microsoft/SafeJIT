@@ -69,12 +69,21 @@ macro "sl_errno" v:term : tactic => `(tactic| (
   repeat sl_step Hc
   rotate_left))
 
-/-- `mmap(0, len, prot, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0)`: `-1`, or fresh zeroed pages. -/
+omit G in
+theorem MmapK.not_failed {v : Addr} {N : Nat} (h : MmapK v N) : ¬ sysFailed v := by
+  have := h.2.1; simp only [Sys.taskTop] at this; unfold sysFailed; bv_omega
+
+omit G in
+theorem le_pageUp (n : Nat) : n ≤ pageUp n := by simp only [pageUp, pageSize]; omega
+
+/-- `mmap(0, len, prot, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0)`: `-1`, or fresh zeroed
+pages below `Sys.userTop` (a mapping reaching above it is unmapped again and
+reported as `ENOMEM`). -/
 theorem mmap_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x 3 = gpAddr)
     (ha : x 10 = 0) (hlen : 0 < (x 11).toNat) (hfl : (x 13).toNat = Sys.MAP_PRIVATE_ANON)
     (hfd : x 14 = -1) (hof : x 15 = 0) (Φ : Byte → IP) :
     ⊢ textCode -∗ osIs os -∗ errno -∗
-      (∀ v L x', ⌜Clobbers x x' [10, 14, 15, 17] ∧ x' 10 = v ∧
+      (∀ v L x', ⌜Clobbers x x' [10, 12, 13, 14, 15, 16, 17] ∧ x' 10 = v ∧
           ((v = -1 ∧ L = 0) ∨ (MmapOk v L ∧ L = pageUp (x 11).toNat))⌝ -∗
         bytesAt v (Perm.ofProt (x 12)) (List.replicate L 0) -∗ osIs os -∗ errno -∗
         WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
@@ -87,19 +96,63 @@ theorem mmap_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x 3
   iintro %v %L %hv Hb Hos
   sl_simp at hv
   sl_simp
-  sl_errno v
-  · rcases hv with ⟨_, rfl⟩ | ⟨hok, _⟩
+  iterate 7 sl_step Hc
+  by_cases hf : sysFailed v
+  · rw [if_pos (by unfold sysFailed at hf; bv_decide)]
+    rcases hv with ⟨_, rfl⟩ | ⟨hok, _⟩
     rotate_left; · exact absurd hf hok.not_failed
+    sl_step Hc
+    ihave He := errno_open $$ He
+    icases He with ⟨%w, He⟩
+    sl_step Hc with He
+    ihave He := errno_intro $$ He
+    iterate 4 sl_step Hc
     have hv : (-1 : BitVec 64) = -1 ∧ 0 = 0 := ⟨rfl, rfl⟩
     ihave Hb := bytesQ_nil_move (b := -1) (bs := List.replicate 0 0) rfl $$ Hb
     iapply K $$ %(-1) %0 %_ [] Hb Hos He
     ipureintro
     refine ⟨by clobbers, by simp, .inl hv⟩
-  · rcases hv with ⟨herr, rfl⟩ | ⟨hok, hL⟩
-    · exact absurd ((sysFailed_iff v).2 herr) hf
+  rw [if_neg (by unfold sysFailed at hf; bv_decide)]
+  rcases hv with ⟨herr, rfl⟩ | ⟨hok, hL⟩
+  · exact absurd ((sysFailed_iff v).2 herr) hf
+  have hN := hok.2.1
+  have hal := hok.1
+  have hpu := le_pageUp (x 11).toNat
+  simp only [Sys.taskTop] at hN
+  iterate 4 sl_step Hc
+  have h47 : (1#64 <<< 47#6).toNat = 2 ^ 47 := by decide
+  by_cases hhi : v.toNat + (x 11).toNat ≤ 2 ^ 47
+  · rw [if_neg (by bv_omega)]
+    iterate 2 sl_step Hc
+    have hva : v.toNat % 4096 = 0 := by simpa [Sys.pageAligned, pageSize] using hal
+    have hup : v.toNat + pageUp (x 11).toNat ≤ Sys.userTop := by
+      simp only [pageUp, pageSize, Sys.userTop]; omega
+    have hL' : L = pageUp (x 11).toNat := by
+      rw [hL]; simp only [lowLen]; omega
+    have hv : MmapOk v L ∧ L = pageUp (x 11).toNat :=
+      ⟨⟨hal, by rw [hL']; exact hup, by rw [hL']; exact hok.2.2⟩, hL'⟩
     iapply K $$ %v %L %_ [] Hb Hos He
     ipureintro
-    refine ⟨by clobbers, by simp, .inr ⟨hok, hL⟩⟩
+    refine ⟨by clobbers, by simp, .inr hv⟩
+  rw [if_pos (by bv_omega)]
+  iterate 5 sl_step Hc
+  sl_ecall Hc as Hi2 htx2
+  iapply (wp_sys_munmap_low (a := v) htx2 (by sl_simp) (by sl_simp) (by sl_simp; exact hal)
+    (.inr ⟨by sl_simp; simp [hL], by sl_simp; omega⟩)) $$ Hi2 Hos Hb
+  iintro %v2 %bs' %- Hb Hos
+  iclear Hb
+  sl_simp
+  sl_step Hc
+  ihave He := errno_open $$ He
+  icases He with ⟨%w, He⟩
+  sl_step Hc with He
+  ihave He := errno_intro $$ He
+  iterate 3 sl_step Hc
+  have hv : (-1 : BitVec 64) = -1 ∧ 0 = 0 := ⟨rfl, rfl⟩
+  iapply K $$ %(-1) %0 %_ [] [] Hos He
+  · ipureintro
+    refine ⟨by clobbers, by simp, .inl hv⟩
+  · simp only [List.replicate, bytesQ_nil]; iempintro
 
 omit G in
 theorem not_failed_zero {v : BitVec 64} (hv : Sys.isErr v ∨ v = 0) (hf : ¬ sysFailed v) : v = 0 :=

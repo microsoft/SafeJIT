@@ -393,7 +393,7 @@ theorem aj_a88 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
   iintro #HC #HΦ #Ha #Hs HB HR HW HJ Hm
   ihave #Hc := rtCtx_text $$ HC
   ihave %hcs := objAt_str_len $$ Hs
-  ihave ⟨%hap, -⟩ := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 38⌝ ∗ True)
+  ihave ⟨%hap, -⟩ := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 47⌝ ∗ True)
     from by unfold objAt; iintro ⟨%h, -⟩; isplitr; · ipureintro; exact h
             · ipureintro; trivial) $$ Ha
   ihave %hps := objAt_pure $$ Hs
@@ -778,7 +778,7 @@ theorem aj_aec {y g : Nat → BitVec 64} {a b : Addr} {cap pos i : Nat} {bs : Li
       bytesQ (x' 10 + 8#64) (.own 1) rwPerm ([] ++ [0]) from by rw [ptsN_eq_bytes]; exact .rfl) $$ H1
   iapply wp_ptsN_user (n := 3) $$ Ht
   iintro %hu Ht
-  have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38 := by
+  have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 47 := by
     refine ⟨hmb.1, hmb.2.1, ?_⟩
     simpa [UserAddr, Sys.userTop] using hu.1
   ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢
@@ -849,7 +849,7 @@ theorem aj_step {a : Addr} {i : Nat} (REC : tsSpec (nj + 1) pm) (hnj : nj < 1000
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   iintro #HC #HΦ #Ha ⟨HB, HR, HJ, ⟨%bs, Hm⟩, %vs, %hiv, Hraw, #Hvs, Hcl⟩
   ihave #Hc := rtCtx_text $$ HC
-  ihave ⟨%hap, -⟩ := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 38⌝ ∗ True)
+  ihave ⟨%hap, -⟩ := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 47⌝ ∗ True)
     from by unfold objAt; iintro ⟨%h, -⟩; isplitr; · ipureintro; exact h
             · ipureintro; trivial) $$ Ha
   rw [← h8] at hap
@@ -1165,7 +1165,7 @@ theorem ts_980 {y g : Nat → BitVec 64} {a : Addr} (REC : tsSpec (nj + 1) pm) (
   icases Hres with (%hm | Hm)
   · exact absurd hm hz
   ihave ⟨%vs, Hr, #Hvs, Hcl⟩ := rtWorld_arr $$ Ha HW
-  ihave ⟨%hap, -⟩ := (show objAt (y 8) .arr ⊢ iprop(⌜(y 8).toNat % 16 = 0 ∧ 16 ≤ (y 8).toNat ∧ (y 8).toNat < 2 ^ 38⌝ ∗ True)
+  ihave ⟨%hap, -⟩ := (show objAt (y 8) .arr ⊢ iprop(⌜(y 8).toNat % 16 = 0 ∧ 16 ≤ (y 8).toNat ∧ (y 8).toNat < 2 ^ 47⌝ ∗ True)
     from by unfold objAt; iintro ⟨%h, -⟩; isplitr; · ipureintro; exact h
             · ipureintro; trivial) $$ Ha
   unfold arrRaw

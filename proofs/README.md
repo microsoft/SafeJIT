@@ -52,7 +52,12 @@ from an initial state of the program is *not stuck*. The process language
   bytes: every store marks the bytes it writes. An instruction fetch (`.AK_ifetch`, and
   the `ecall` the process layer decodes) of a dirty byte has no step, so the process is
   stuck. Only a `riscv_flush_icache` that returns 0 clears the dirty bits (`Mem.flushICache`).
-  The initial image is clean. The model's PMA table
+  The initial image is clean.
+  **Address-space size.** Linux on Sv57 can hand out addresses up to 2^56: `mmap` falls back
+  above `DEFAULT_MAP_WINDOW = 2^47` once the low window is full, and before Linux 6.6 the
+  stack sat just below `TASK_SIZE`. So the kernel may place the stack and `mmap` results
+  anywhere below `Sys.taskTop = 2^56`. The program only relies on memory below
+  `Sys.userTop = 2^47`, which fits the 48-bit pointer mask. The model's PMA table
   (`userPMA`) is main memory below 2^56, except for the model's CLINT at
   `[0x2000000, 0x20C0000)`. The model's configuration check requires that hole, so the
   process must never map anything there (`Mem.Sane`, the `mmap` contract). `safejit` is
@@ -60,11 +65,14 @@ from an initial state of the program is *not stuck*. The process language
 * **The syscall contract** (`Proc/Syscall.lean`): `read`, `write`, `openat`, `close`,
   `lseek`, `mmap` (anonymous only), `mprotect`, `munmap`, `clock_gettime`,
   `riscv_flush_icache`, `exit_group`. Every call except `exit_group` may fail with any errno.
+  A successful `mmap` returns fresh pages below 2^56. `munmap` of page-aligned memory may
+  succeed even if some of the pages are not mapped, as on Linux.
   A failed `riscv_flush_icache` leaves the instruction cache stale, so code that ignores the
   result cannot be proved safe.
 * **The exec writes** (`execWrites` in `Proc/Init.lean`): the register state Linux sets up.
-  The initial stack (`StackFrame`) lies in `[2^37, 2^38)`, as Linux places it below
-  `STACK_TOP = 2^38` with at most 1 GiB of randomization.
+  The initial stack (`StackFrame`) lies in `[2^37, 2^56)`. Linux places it below
+  `STACK_TOP`, which is 2^38, 2^47, or (on Sv57 before Linux 6.6) up to 2^56, with at
+  most 1 GiB of randomization.
 * **The ELF dump** of the binary into Lean (to come).
 
 Floating point is *not* trusted. The model's softfloat operations are opaque functions,
@@ -86,6 +94,13 @@ before it is used.
   ignored whether the flush succeeded, so a failed flush could run stale instructions.
   `jit_compile` now calls `__riscv_flush_icache` and checks its result. If the flush fails,
   it unmaps the code and the compilation fails.
+* **Addresses checked against 2^47 (found by the proof).** The model used to assume
+  that all memory lies below 2^38, but Linux uses 2^47 on Sv48. On Sv57 it can also go
+  above 2^47, both for the stack (before Linux 6.6) and for `mmap` once the low window is
+  exhausted, which would break the 48-bit NaN-boxed pointers. The libc now checks this.
+  `__libc_start` exits with status 127 if the initial stack or any `argv` string is at or
+  above 2^47. The `mmap` wrapper unmaps a mapping that reaches above 2^47 and fails with
+  `ENOMEM`, so `malloc` and `jit_compile` fail cleanly instead.
 * **Bytecode metadata by construction.** The compiler records each instruction's stack depth
   and jump-target flag as it emits, instead of running a separate analysis. The proof splits
   into a bytecode well-formedness predicate, which the compiler is proved to establish

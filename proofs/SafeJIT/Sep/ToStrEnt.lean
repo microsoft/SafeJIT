@@ -205,7 +205,7 @@ theorem ts_entry
   have t5 : z 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by rw [hz10]; exact ts_t5 _
   ihave #Ho2 := (.rfl : objAt (x 10 &&& ptrMask) k ⊢ objAt (x 10 &&& ptrMask) k) $$ Ho
   ihave ⟨%hp, #Hty, #Hr⟩ := (show objAt (x 10 &&& ptrMask) k ⊢ iprop(⌜(x 10 &&& ptrMask).toNat % 16 = 0 ∧
-    16 ≤ (x 10 &&& ptrMask).toNat ∧ (x 10 &&& ptrMask).toNat < 2 ^ 38⌝ ∗ tyIs (x 10 &&& ptrMask) k ∗
+    16 ≤ (x 10 &&& ptrMask).toNat ∧ (x 10 &&& ptrMask).toNat < 2 ^ 47⌝ ∗ tyIs (x 10 &&& ptrMask) k ∗
     objRo (x 10 &&& ptrMask) k) from .rfl) $$ Ho
   icases HM with ⟨HF, Hl, HW, HJ, K⟩
   ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho2

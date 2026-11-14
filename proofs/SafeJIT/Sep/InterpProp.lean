@@ -162,7 +162,7 @@ theorem ip_new {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   have hfit := hfx.fits
   have hal := hfx.al
   have htop := hfx.top
-  have hE := hfx.E38
+  have hE := hfx.E47
   have hcb : fi.fc.code.getD pc 0 = 42#8 := BitVec.eq_of_toNat_eq hop
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -291,7 +291,7 @@ theorem ip_get {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   have hfit := hfx.fits
   have hal := hfx.al
   have htop := hfx.top
-  have hE := hfx.E38
+  have hE := hfx.E47
   have hcb : fi.fc.code.getD pc 0 = 43#8 := BitVec.eq_of_toNat_eq hop
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -442,7 +442,7 @@ theorem ip_set {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   have hfit := hfx.fits
   have hal := hfx.al
   have htop := hfx.top
-  have hE := hfx.E38
+  have hE := hfx.E47
   have hcb : fi.fc.code.getD pc 0 = 44#8 := BitVec.eq_of_toNat_eq hop
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC

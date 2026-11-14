@@ -463,7 +463,7 @@ theorem osr_enter {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 6
   have hdd := hxf.d
   have hal := hfx.al
   have htop := hfx.top
-  have hE := hfx.E38
+  have hE := hfx.E47
   have hwf := hfx.wf
   have ht := depth_pc hd
   obtain ⟨h0, h3, h4, h2, h9, h19, h20, h21, h22, h23, h24', h25, h26, h27⟩ := id hrs

@@ -349,6 +349,20 @@ theorem HasB.noWrap {h : MemF Cell} {μ : Mem} {a : Addr} {p : Perm} {bs : List 
     omega
 
 omit G in
+theorem HasB.below {h : MemF Cell} {μ : Mem} {a : Addr} {p : Perm} {bs : List Byte}
+    (hh : HasB h a p bs) (hok : MemOK h μ) : bs.length ≤ Sys.userTop := by
+  rcases Nat.eq_zero_or_pos bs.length with h0 | h0
+  · simp [h0, Sys.userTop]
+  · have ha := (hh.user hok (i := 0) h0).1
+    simp only [BitVec.add_zero] at ha
+    refine Classical.byContradiction fun hc => ?_
+    have hi : Sys.userTop - a.toNat < bs.length := by simp [Sys.userTop] at ha hc ⊢; omega
+    have := (hh.user hok hi).1
+    have ht : (a + BitVec.ofNat 64 (Sys.userTop - a.toNat)).toNat = Sys.userTop := by
+      simp [BitVec.toNat_add, Sys.userTop] at ha ⊢; omega
+    omega
+
+omit G in
 theorem HasB.take {h : MemF Cell} {a : Addr} {p : Perm} {bs : List Byte} (hh : HasB h a p bs)
     (k : Nat) : HasB h a p (bs.take k) := fun i hi => by
   simp only [List.length_take] at hi
@@ -904,11 +918,27 @@ def MmapOk (v : Addr) (L : Nat) : Prop :=
   Sys.pageAligned v ∧ v.toNat + L ≤ Sys.userTop ∧
   (v.toNat + L ≤ Mem.clintBase ∨ Mem.clintBase + Mem.clintSize ≤ v.toNat)
 
+/-- A successful kernel `mmap` of `N` bytes at `v`: page-aligned, below `TASK_SIZE`
+and away from the CLINT.  It may reach above `Sys.userTop`. -/
+def MmapK (v : Addr) (N : Nat) : Prop :=
+  Sys.pageAligned v ∧ v.toNat + N ≤ Sys.taskTop ∧
+  (v.toNat + N ≤ Mem.clintBase ∨ Mem.clintBase + Mem.clintSize ≤ v.toNat)
+
+/-- The part of `N` bytes at `v` below `Sys.userTop`, the part the proof may own. -/
+def lowLen (v : Addr) (N : Nat) : Nat := min N (Sys.userTop - v.toNat)
+
+omit G in
+theorem inRange_mono {a x : Addr} {m n : Nat} (h : m ≤ n) (hr : Mem.inRange a m x = true) :
+    Mem.inRange a n x = true := by
+  simp only [Mem.inRange, decide_eq_true_eq] at *; omega
+
+/-- `mmap`: the proof gets the fresh bytes below `Sys.userTop`. -/
 theorem wp_sys_mmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx : TextPC r.pc)
     (hnr : r.x 17 = 222#64) (ha : r.x 10 = 0) (hlen : 0 < (r.x 11).toNat)
     (hfl : (r.x 13).toNat = Sys.MAP_PRIVATE_ANON) (hfd : r.x 14 = -1) (hof : r.x 15 = 0) :
     ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗
-      (∀ v L, ⌜(Sys.isErr v ∧ L = 0) ∨ (MmapOk v L ∧ L = pageUp (r.x 11).toNat)⌝ -∗
+      (∀ v L, ⌜(Sys.isErr v ∧ L = 0) ∨
+          (MmapK v (pageUp (r.x 11).toNat) ∧ L = lowLen v (pageUp (r.x 11).toNat))⌝ -∗
         bytesAt v (Perm.ofProt (r.x 12)) (List.replicate L 0) -∗ osIs os -∗
         WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -916,7 +946,7 @@ theorem wp_sys_mmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx :
       (r.x 10 = 0 ∧ 0 < (r.x 11).toNat ∧ (r.x 13).toNat = Sys.MAP_PRIVATE_ANON ∧ r.x 14 = -1 ∧
         r.x 15 = 0 ∧
       ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨ ∃ base : Addr, Sys.pageAligned base ∧
-        base.toNat + pageUp (r.x 11).toNat ≤ Sys.userTop ∧ μ.free base (pageUp (r.x 11).toNat) ∧
+        base.toNat + pageUp (r.x 11).toNat ≤ Sys.taskTop ∧ μ.free base (pageUp (r.x 11).toNat) ∧
         (base.toNat + pageUp (r.x 11).toNat ≤ Mem.clintBase ∨
           Mem.clintBase + Mem.clintSize ≤ base.toNat) ∧
         o = .ret base (μ.mapZero base (pageUp (r.x 11).toNat) (Perm.ofProt (r.x 12))) os)) := by
@@ -940,15 +970,19 @@ theorem wp_sys_mmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx :
     iframe Hauth Hos0 Hcl
     isplitr
     · ipureintro; exact hok
-    · have hv : (Sys.isErr v ∧ 0 = 0) ∨ (MmapOk v 0 ∧ 0 = pageUp (r.x 11).toNat) := .inl ⟨he, rfl⟩
+    · have hv : (Sys.isErr v ∧ 0 = 0) ∨
+          (MmapK v (pageUp (r.x 11).toNat) ∧ 0 = lowLen v (pageUp (r.x 11).toNat)) := .inl ⟨he, rfl⟩
       iapply K $$ %v %0 %hv
       · simp only [List.replicate, bytesQ_nil]; iempintro
       · iexact Hos
-  · have hL : pageUp (r.x 11).toNat < 2 ^ 64 := by simp [Sys.userTop] at htop; omega
-    imod (bytes_alloc (Perm.ofProt (r.x 12)) _ v (fun x hx => by
+  · have hle : lowLen v (pageUp (r.x 11).toNat) ≤ pageUp (r.x 11).toNat := Nat.min_le_left _ _
+    have hL : lowLen v (pageUp (r.x 11).toNat) < 2 ^ 64 := by
+      simp [Sys.taskTop] at htop; omega
+    imod (bytes_alloc (Perm.ofProt (r.x 12)) (lowLen v (pageUp (r.x 11).toNat)) v (fun x hx => by
         cases hc : get? h x with
         | none => rfl
-        | some c => have := hok.sub _ _ hc; rw [Mem.mem_free_none hfree hx] at this; cases this)
+        | some c =>
+          have := hok.sub _ _ hc; rw [Mem.mem_free_none hfree (inRange_mono hle hx)] at this; cases this)
       hL) $$ Hauth with ⟨%h', Hauth, Hb, %hh'⟩
     ihave Hcl := cleanI_mono (h' := h')
       (μ' := μ.mapZero v (pageUp (r.x 11).toNat) (Perm.ofProt (r.x 12))) (fun x c hc _ hd => by
@@ -956,7 +990,8 @@ theorem wp_sys_mmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx :
         rw [hh' x]
         split
         · rename_i hr
-          have := hok.sub _ _ hc; rw [Mem.mem_free_none hfree hr] at this; cases this
+          have := hok.sub _ _ hc
+          rw [Mem.mem_free_none hfree (inRange_mono hle hr)] at this; cases this
         · exact hc) $$ Hcl
     imodintro
     iexists h'
@@ -967,25 +1002,35 @@ theorem wp_sys_mmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx :
       · rw [hh'] at hx
         simp only [Mem.mapZero_apply]
         split at hx
-        · rename_i hr; rw [if_pos hr]; exact hx
-        · rename_i hr; rw [if_neg hr]; exact hok.sub _ _ hx
+        · rename_i hr; rw [if_pos (inRange_mono hle hr)]; exact hx
+        · rename_i hr
+          have hs := hok.sub _ _ hx
+          rw [if_neg]; · exact hs
+          intro hr'; rw [Mem.mem_free_none hfree hr'] at hs; cases hs
       · rw [hh'] at hx
         split at hx
         · rename_i hr
           obtain ⟨i, hi, rfl⟩ := (inRange_iff (by omega)).1 hr
-          simp only [UserAddr, Mem.inClint, Sys.userTop, Mem.clintBase, Mem.clintSize] at htop hcl ⊢
+          simp only [lowLen] at hi
+          simp only [UserAddr, Mem.inClint, Sys.userTop, Sys.taskTop, Mem.clintBase,
+            Mem.clintSize] at htop hcl hi ⊢
           have : (v + BitVec.ofNat 64 i).toNat = v.toNat + i := by
             simp [BitVec.toNat_add]; omega
           rw [this]; omega
         · exact hok.user _ _ hx
-    · have hv : (Sys.isErr v ∧ pageUp (r.x 11).toNat = 0) ∨
-          (MmapOk v (pageUp (r.x 11).toNat) ∧ pageUp (r.x 11).toNat = pageUp (r.x 11).toNat) :=
+    · have hv : (Sys.isErr v ∧ lowLen v (pageUp (r.x 11).toNat) = 0) ∨
+          (MmapK v (pageUp (r.x 11).toNat) ∧
+            lowLen v (pageUp (r.x 11).toNat) = lowLen v (pageUp (r.x 11).toNat)) :=
         .inr ⟨⟨hal, htop, hcl⟩, rfl⟩
       iapply K $$ %v %_ %hv Hb Hos
 
-theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
-    {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 10 = a) (hnr : r.x 17 = 215#64) (hal : Sys.pageAligned (r.x 10))
-    (hlen : bs.length = (r.x 11).toNat) (hpg : bs.length % pageSize = 0) :
+/-- `munmap(a, n)` of owned bytes `bs` at `a`: all of the `pageUp n` bytes, or
+those below `Sys.userTop` (the rest nobody owns). -/
+theorem wp_sys_munmap_low {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
+    {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 10 = a) (hnr : r.x 17 = 215#64)
+    (hal : Sys.pageAligned (r.x 10))
+    (hlen : bs.length = pageUp (r.x 11).toNat ∨
+      (bs.length = lowLen a (pageUp (r.x 11).toNat) ∧ a.toNat + pageUp (r.x 11).toNat ≤ 2 ^ 64)) :
     ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesAt a p bs -∗
       (∀ v bs', ⌜(Sys.isErr v ∧ bs' = bs) ∨ (v = 0 ∧ bs' = [])⌝ -∗
         bytesAt a p bs' -∗ osIs os -∗
@@ -993,7 +1038,7 @@ theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p :
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst ha
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
-      (Sys.pageAligned (r.x 10) ∧ μ.mapped (r.x 10) (r.x 11).toNat ∧
+      (Sys.pageAligned (r.x 10) ∧ ((215#64).toNat = Sys.nr_munmap ∨ μ.mapped (r.x 10) (r.x 11).toNat) ∧
       ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨
         ((215#64).toNat = Sys.nr_mprotect ∧
           o = .ret 0 (μ.protect (r.x 10) (pageUp (r.x 11).toNat) (Perm.ofProt (r.x 12))) os) ∨
@@ -1007,11 +1052,9 @@ theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p :
   ihave %he := osIs_agree $$ Hos0 Hos
   subst he
   ihave %hh := bytesQ_lookup _ _ $$ Hauth Hb
-  have hm : μ.mapped (r.x 10) (r.x 11).toNat := by
-    rw [← hlen]; exact hh.can hok (hh.noWrap hok) _ rfl
   imodintro
   isplitr
-  · ipureintro; exact ⟨_, (hst μ _).2 ⟨hal, hm, .inl ⟨_, isErr_neg_one, rfl⟩⟩⟩
+  · ipureintro; exact ⟨_, (hst μ _).2 ⟨hal, .inl (by decide), .inl ⟨_, isErr_neg_one, rfl⟩⟩⟩
   iintro %v %μ' %os' %hs
   rcases ((hst μ _).1 hs).2.2 with ⟨v', he, ho⟩ | ⟨hc, -⟩ | ⟨-, ho⟩
   · cases ho
@@ -1024,12 +1067,41 @@ theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p :
       iapply K $$ %v %bs %hv Hb Hos
   · exact absurd hc (by decide)
   · cases ho
-    rw [← hlen, pageUp_of_aligned hpg]
+    have hw := hh.noWrap hok
+    -- the unmapped range does not wrap, and owns nothing beyond `bs`
+    have hN : (r.x 10).toNat + pageUp (r.x 11).toNat ≤ 2 ^ 64 := by
+      rcases hlen with h1 | ⟨-, h2⟩
+      · rw [← h1]; omega
+      · exact h2
+    have hbeyond : ∀ x c, get? h x = some c → Mem.inRange (r.x 10) (pageUp (r.x 11).toNat) x = true →
+        Mem.inRange (r.x 10) bs.length x = true := by
+      intro x c hx hr
+      rcases hlen with h1 | ⟨h1, -⟩
+      · rw [h1]; exact hr
+      · have hu := (hok.user _ _ hx).1
+        simp only [Mem.inRange, decide_eq_true_eq, lowLen, Sys.userTop] at hr hu h1 ⊢
+        rw [h1]
+        refine Nat.lt_min.2 ⟨hr, ?_⟩
+        have hxl := x.isLt
+        have hal' := (r.x 10).isLt
+        by_cases hxa : (r.x 10).toNat ≤ x.toNat
+        · have e : (x - r.x 10).toNat = x.toNat - (r.x 10).toNat := by rw [BitVec.toNat_sub]; omega
+          rw [e] at hr ⊢; omega
+        · exfalso
+          have e : (x - r.x 10).toNat = 2 ^ 64 - (r.x 10).toNat + x.toNat := by
+            rw [BitVec.toNat_sub]; omega
+          rw [e] at hr; omega
     ihave ⟨Hb, Hcl⟩ := cleanI_frame bs (r.x 10) $$ Hcl Hb
-    imod (bytes_free bs (r.x 10) (by have := hh.noWrap hok; have := (r.x 10).isLt; omega)) $$
+    have hbl := hh.below hok
+    imod (bytes_free bs (r.x 10) (by simp only [Sys.userTop] at hbl; omega)) $$
       Hauth Hb with ⟨%h', Hauth, %hh'⟩
-    ihave Hcl := Hcl $$ %h' %(μ.unmap (r.x 10) bs.length) %(fun x c hn hc _ hd => by
-      rw [hh' x, not_inRange (by have := hh.noWrap hok; omega) hn]; exact ⟨hc, hd⟩)
+    ihave Hcl := Hcl $$ %h' %(μ.unmap (r.x 10) (pageUp (r.x 11).toNat)) %(fun x c hn hc _ hd => by
+      have hn' := not_inRange (by omega) hn
+      have hr : Mem.inRange (r.x 10) (pageUp (r.x 11).toNat) x = false := by
+        cases hr : Mem.inRange (r.x 10) (pageUp (r.x 11).toNat) x
+        · rfl
+        · rw [hbeyond x c hc hr] at hn'; cases hn'
+      rw [hh' x, hn']; exact ⟨hc, hd⟩)
     imodintro
     iexists h'
     iframe Hauth Hos0 Hcl
@@ -1040,7 +1112,9 @@ theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p :
         simp only [Mem.unmap_apply]
         split at hx
         · cases hx
-        · rename_i hr; rw [if_neg hr]; exact hok.sub _ _ hx
+        · rename_i hr
+          rw [if_neg]; · exact hok.sub _ _ hx
+          intro hr'; exact hr (hbeyond x c hx hr')
       · rw [hh'] at hx
         split at hx
         · cases hx
@@ -1050,6 +1124,16 @@ theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p :
       iapply K $$ %0 %([] : List Byte) %hv
       · simp only [bytesQ_nil]; iempintro
       · iexact Hos
+
+theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
+    {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 10 = a) (hnr : r.x 17 = 215#64) (hal : Sys.pageAligned (r.x 10))
+    (hlen : bs.length = (r.x 11).toNat) (hpg : bs.length % pageSize = 0) :
+    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesAt a p bs -∗
+      (∀ v bs', ⌜(Sys.isErr v ∧ bs' = bs) ∨ (v = 0 ∧ bs' = [])⌝ -∗
+        bytesAt a p bs' -∗ osIs os -∗
+        WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} :=
+  wp_sys_munmap_low htx ha hnr hal (.inl (by rw [← hlen, pageUp_of_aligned hpg]))
 
 theorem wp_sys_mprotect {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
     {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 10 = a) (hnr : r.x 17 = 226#64) (hal : Sys.pageAligned (r.x 10))
@@ -1061,7 +1145,7 @@ theorem wp_sys_mprotect {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst ha
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
-      (Sys.pageAligned (r.x 10) ∧ μ.mapped (r.x 10) (r.x 11).toNat ∧
+      (Sys.pageAligned (r.x 10) ∧ ((226#64).toNat = Sys.nr_munmap ∨ μ.mapped (r.x 10) (r.x 11).toNat) ∧
       ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨
         ((226#64).toNat = Sys.nr_mprotect ∧
           o = .ret 0 (μ.protect (r.x 10) (pageUp (r.x 11).toNat) (Perm.ofProt (r.x 12))) os) ∨
@@ -1079,7 +1163,7 @@ theorem wp_sys_mprotect {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p
     rw [← hlen]; exact hh.can hok (hh.noWrap hok) _ rfl
   imodintro
   isplitr
-  · ipureintro; exact ⟨_, (hst μ _).2 ⟨hal, hm, .inl ⟨_, isErr_neg_one, rfl⟩⟩⟩
+  · ipureintro; exact ⟨_, (hst μ _).2 ⟨hal, .inr hm, .inl ⟨_, isErr_neg_one, rfl⟩⟩⟩
   iintro %v %μ' %os' %hs
   rcases ((hst μ _).1 hs).2.2 with ⟨v', he, ho⟩ | ⟨-, ho⟩ | ⟨hc, -⟩
   · cases ho

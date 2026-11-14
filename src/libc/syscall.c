@@ -44,6 +44,13 @@ void *mmap(void *addr, size_t len, int prot, int flags, int fd, off_t off) {
     errno = (int)-r;
     return MAP_FAILED;
   }
+  /* Linux keeps mmap(NULL, ...) below 2^47 until that range is full, but on Sv57 it then hands
+     out addresses up to 2^56.  Give those back. */
+  if ((uintptr_t)r + len > __USER_TOP) {
+    __syscall(SYS_munmap, r, (long)len, 0, 0, 0, 0);
+    errno = ENOMEM;
+    return MAP_FAILED;
+  }
   return (void *)r;
 }
 
@@ -81,5 +88,26 @@ void abort(void) {
 }
 
 int main(int argc, char **argv);
+void __libc_start(long *sp);
 
-void __libc_start_main(long argc, char **argv) { exit(main((int)argc, argv)); }
+__attribute__((noinline)) void __libc_start_main(long argc, char **argv) {
+  exit(main((int)argc, argv));
+}
+
+/* Called by _start, on the static stack, with the kernel's initial stack pointer: argc at
+   sp[0], then argv[] and NULL.  Linux before 6.6 placed the stack just below 2^56 on Sv57, so
+   check that the frame and the argument strings lie below __USER_TOP, reading only memory
+   below it. */
+void __libc_start(long *sp) {
+  uintptr_t top = __USER_TOP;
+  if ((uintptr_t)sp > top - 16) _Exit(127);
+  long argc = sp[0];
+  char **argv = (char **)(sp + 1);
+  if ((unsigned long)argc > (top - (uintptr_t)sp) / 8 - 2) _Exit(127);
+  for (long i = 0; i < argc; i++) {
+    const char *s = argv[i];
+    while ((uintptr_t)s < top && *s) s++;
+    if ((uintptr_t)s >= top) _Exit(127);
+  }
+  __libc_start_main(argc, argv);
+}

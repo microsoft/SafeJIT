@@ -142,7 +142,7 @@ theorem rt_new_object_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Pe
   ihave ⟨Ht, Hcap⟩ := (spec_join (x' 10) 4#32 4#32).2 $$ Ht
   iapply wp_ptsN_user (n := 3) $$ Ht
   iintro %hu Ht
-  have hpb : (w 10).toNat % 16 = 0 ∧ 16 ≤ (w 10).toNat ∧ (w 10).toNat < 2 ^ 38 := by
+  have hpb : (w 10).toNat % 16 = 0 ∧ 16 ≤ (w 10).toNat ∧ (w 10).toNat < 2 ^ 47 := by
     rw [hw10]; exact ⟨hmb.1, hmb.2.1, by simpa [UserAddr, Sys.userTop] using hu.1⟩
   ihave HB : objBody (y 8) .obj $$ [Hcap Hsh0 Hdp Hm2]
   · rw [g8]; simp only [objBody, objBodyO, objRaw]

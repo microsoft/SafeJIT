@@ -363,7 +363,7 @@ theorem jc_map {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp b 
   · rw [if_pos (by rw [h2v, g2.r0]; rfl)]
     icases K with ⟨K, -⟩
     iapply K $$ %_ %(by jce g2) Hos He H48 H40 Hb
-  have hvL : v.toNat % 4096 = 0 ∧ v.toNat + L ≤ 2 ^ 38 ∧
+  have hvL : v.toNat % 4096 = 0 ∧ v.toNat + L ≤ 2 ^ 47 ∧
       (v.toNat + L ≤ 0x2000000 ∨ 0x20C0000 ≤ v.toNat) := by
     obtain ⟨h1, h2, h3⟩ := hok
     simp [Sys.pageAligned, pageSize, Sys.userTop, Mem.clintBase, Mem.clintSize] at h1 h2 h3
