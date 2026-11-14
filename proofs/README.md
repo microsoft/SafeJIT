@@ -103,9 +103,17 @@ before it is used.
      `Q`. The `twalk` tactic proves `TFin` goals for a whole `cycle` at a symbolic pc and
      symbolic addresses. It does this one effect at a time: branch conditions are decided
      by a discharger (`twalk_disch`: `decide`, then `bv_decide`, then `bv_omega`), and
-     closed subterms are folded by kernel `whnf`. The rewrite lemmas are the simp sets
+     closed subterms are folded by kernel `whnf`. Each condition first gets one cached
+     `twalk_norm` simp pass. If that fails, the discharger runs with only the hypotheses
+     that mention the condition's free variables, and falls back to the full context.
+     The rewrite lemmas are the simp sets
      `twalk_simp` and `twalk_rw` (`Proc/WalkSimp.lean`, `Proc/WalkLemmas.lean`).
-     A cycle takes 5–25 s to walk. Trust: `bv_decide` adds `Lean.ofReduceBool` axioms, as in xv6iris.
+     The two main-memory PMA regions are merged into one rewrite
+     (`matching_pma_region_userPMA_main`), so a bridge lemma walks its cycle once
+     rather than once per region of the pc and data address.
+     A cycle takes 5–25 s to walk. Trust: each `bv_decide` call adds an auxiliary axiom
+     (`_native.bv_decide.ax…`) for the compiled run of its verified LRAT checker, as in
+     xv6iris. No proof uses `native_decide`.
      Matches on symbolic bit-vector discriminants (the decoder) are normalised by
      simprocs that select instruction fields by width (`extractAppend`, `setWidthSame`,
      `updateSubrangeFull`). `set_option twalk.trace true` logs every step and condition
