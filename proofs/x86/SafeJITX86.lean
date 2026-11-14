@@ -161,3 +161,5 @@ import SafeJITX86.Logic
 import SafeJITX86.Code
 import SafeJITX86.StepTac
 import SafeJITX86.Strlen
+import SafeJITX86.Bridges
+import SafeJITX86.Start

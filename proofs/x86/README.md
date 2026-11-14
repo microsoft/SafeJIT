@@ -336,7 +336,9 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
     simplified with the old register equations.
 
   Open side conditions and data loads come back as goals before the
-  continuation. Plain `x86_step` (or `x86_step?`, which reports its choice)
+  continuation. The code slice is whichever `codeSeg` hypothesis covers the
+  PC, and slices are carried across the step's writes
+  (`codeSeg_loaded_serves`: code is not writable). Plain `x86_step` (or `x86_step?`, which reports its choice)
   finds `L` itself: it tries the `cycle_*` lemmas whose literal instruction
   bytes match the code, preferring one with no open side conditions.
 * `Strlen.lean`: `strlen_spec`, the first whole-function proof. Called with
@@ -349,6 +351,16 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
     postcondition says nothing about the other registers (XMM, x87,
     segment registers).
   - It checks in about 4 seconds.
+
+* `Bridges.lean`: imports every bridge lemma, for `x86_step`'s search.
+* `Start.lean`: `safe_of_main`, start-up from the kernel's exec state to
+  `main`. It runs `_start` and `__libc_start_main` with `x86_step`, reducing
+  `Safe Image.entry Image.segments` to the safety of `main` from the
+  `MainEntry` states: RIP = `main`, the return address `&__libc_start_main+0xb`
+  at RSP = `_end - 24` on the static stack, RDI = `argc`, RSI = `argv`,
+  RBP = 0, and the kernel's memory with `_start`'s three stack writes.
+  Unlike RISC-V, x86 `_start` calls `__libc_start_main` directly; `Init`
+  already places the stack frame and strings below `Sys.userTop`.
 
 ## `x86sim`: running the model
 

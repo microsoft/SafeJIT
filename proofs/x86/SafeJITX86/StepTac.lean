@@ -54,6 +54,38 @@ theorem vector_set!_getElem!_ne {α : Type} [Inhabited α] {n : Nat} (G : Vector
     · simp [hj, Vector.set!, h]
   · simp [hj]
 
+theorem vector_set_eq_set! {α : Type} {n : Nat} (G : Vector α n) (i : Nat) (x : α) (h : i < n) :
+    G.set i x h = G.set! i x := by
+  ext j hj; by_cases e : i = j <;> simp [e]
+
+theorem vector_replicate_getElem! {α : Type} [Inhabited α] {n : Nat} (a : α) (i : Nat)
+    (h : i < n) : (Vector.replicate n a)[i]! = a := by
+  simp [h]
+
+theorem codeSeg_loaded_store {a : Addr} {bs : List Byte} {μ : Mem} {p : Addr} {n : Nat}
+    {w : BitVec (8 * n)} (h : (codeSeg a bs).loaded μ) (hw : μ.writable p n) :
+    (codeSeg a bs).loaded (μ.store p n w) := by
+  intro i hi
+  have hc := h i hi
+  rw [Mem.store_apply]
+  split
+  · rename_i hr
+    simp only [Mem.inRange, decide_eq_true_eq] at hr
+    obtain ⟨c, hc', hcw⟩ := hw.2 _ hr
+    rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at hc'
+    rw [hc] at hc'
+    cases hc'
+    simp [codeSeg] at hcw
+  · exact hc
+
+/-- Code (read-execute) survives the writes of a step. -/
+theorem codeSeg_loaded_serves {a : Addr} {bs : List Byte} :
+    ∀ {μ : Mem} {evs : List MemEv} {μ' : Mem}, Serves μ evs μ' →
+      (codeSeg a bs).loaded μ → (codeSeg a bs).loaded μ'
+  | _, [], _, hs, h => by cases hs; exact h
+  | _, .read .. :: _, _, hs, h => codeSeg_loaded_serves hs.2.2 h
+  | _, .write .. :: _, _, hs, h => codeSeg_loaded_serves hs.2.2 (codeSeg_loaded_store h hs.2.1)
+
 theorem serves_nil_self (μ : Mem) : Serves μ [] μ := rfl
 
 /-- Serve an instruction fetch at a literal address from loaded code. -/
@@ -154,6 +186,15 @@ partial def serve (hcode : Term) (g : MVarId) : TacticM (List MVarId) := do
     else out := out ++ [g']
   return out
 
+/-- The `codeSeg` hypothesis (proof, base, bytes) among `codes` that covers `pc`. -/
+def pickCode (codes : Array (Lean.Expr × Nat × Lean.Expr)) (pc : Nat) (μ : Lean.Expr) :
+    MetaM (Lean.Expr × Nat × Array Nat) := do
+  if codes.isEmpty then throwError "x86_step: no `(codeSeg a bs).loaded {μ}`"
+  for (h, base, bsE) in codes do
+    let bs ← byteList bsE
+    if base ≤ pc ∧ pc < base + bs.size then return (h, base, bs)
+  throwError "x86_step: no `codeSeg` hypothesis covers pc {pc}"
+
 /-- Run one step with lemma `lem`; returns the number of open side conditions. -/
 def stepWith (lem : Term) : TacticM Nat := do
   let g ← getMainGoal
@@ -169,7 +210,7 @@ def stepWith (lem : Term) : TacticM Nat := do
   let lctx ← getLCtx
   let mut hcfg? := none
   let mut hrip? := none
-  let mut hcode? := none
+  let mut codes : Array (Lean.Expr × Nat × Lean.Expr) := #[]
   let mut olds : Array Lean.Expr := #[]
   for d in lctx do
     if d.isImplementationDetail then continue
@@ -184,13 +225,10 @@ def stepWith (lem : Term) : TacticM Nat := do
       let s ← whnfR (ty.getArg! 0)
       if s.isAppOfArity ``codeSeg 2 then
         if let some a ← litVal? (s.getArg! 0) then
-          hcode? := some (d.toExpr, a, s.getArg! 1)
+          codes := codes.push (d.toExpr, a, s.getArg! 1)
   let some hcfg := hcfg? | throwError "x86_step: no `Cfg {f}` hypothesis"
   let some (hrip, pcE, pc) := hrip? | throwError "x86_step: no `{f} .RIP = <literal>` hypothesis"
-  let some (hcode, base, bsE) := hcode? | throwError "x86_step: no `(codeSeg a bs).loaded {μ}`"
-  let bs ← byteList bsE
-  unless base ≤ pc ∧ pc < base + bs.size do
-    throwError "x86_step: pc {pc} is outside the code at {base}"
+  let (hcode, base, bs) ← pickCode codes pc μ
   let off := pc - base
   -- The lemma, with its arguments.
   let e ← Term.withSynthesize <| Term.elabTerm lem none
@@ -299,6 +337,20 @@ def stepWith (lem : Term) : TacticM Nat := do
       if let some (_, fin) := pairs.find? (·.1 == d.userName) then
         gk ← gk.rename d.fvarId fin
     pure gk
+  -- Memory changed: carry the code slices over.
+  let sty ← instantiateMVars (← gserve.getType)
+  let μ' ← whnfR (sty.getArg! 2)
+  let (gk, codeIds) ← gk.withContext do
+    let mut gk := gk
+    let mut ids : Array Ident := #[]
+    unless μ' == μ do
+      for (h, _, _) in codes do
+        let nm ← h.fvarId!.getUserName
+        let val ← mkAppM ``codeSeg_loaded_serves #[mkMVar gserve, h]
+        let (_, gk') ← gk.note nm val
+        gk := gk'
+        ids := ids.push (mkIdent nm)
+    pure (gk, ids)
   let simpOn (g : MVarId) (locs : Array Ident) (goal : Bool) : TacticM (List MVarId) :=
     g.withContext do
       let oldS ← olds.mapM fun o => Term.exprToSyntax o
@@ -308,8 +360,8 @@ def stepWith (lem : Term) : TacticM Nat := do
           ← `(BitVec.reduceToNat), ← `(BitVec.reduceSetWidth), ← `(BitVec.reduceAppend),
           ← `(BitVec.xor_self), ← `(BitVec.reduceOfNat), ← `(BitVec.reduceSignExtend),
           ← `(BitVec.shiftLeft_zero'), ← `(vector_set!_getElem!_self), ← `(vector_set!_getElem!_ne),
-          ← `(vector_set!_set!), ← `(Nat.reduceAdd), ← `(Nat.reduceMod), ← `(bv_ofNat_add_one),
-          ← `(BitVec.sub_zero)] ++
+          ← `(vector_set!_set!), ← `(vector_set_eq_set!), ← `(vector_replicate_getElem!), ← `(Nat.reduceAdd), ← `(Nat.reduceMod), ← `(bv_ofNat_add_one),
+          ← `(BitVec.sub_zero), ← `(BitVec.reduceSub)] ++
           (← #[`ccHolds_o, `ccHolds_no, `ccHolds_b, `ccHolds_ae, `ccHolds_e, `ccHolds_ne,
             `ccHolds_be, `ccHolds_a, `ccHolds_s, `ccHolds_ns, `ccHolds_p, `ccHolds_np,
             `ccHolds_l, `ccHolds_ge, `ccHolds_le, `ccHolds_g].mapM fun n => `($(mkIdent n):ident))
@@ -326,7 +378,8 @@ def stepWith (lem : Term) : TacticM Nat := do
     for h in hypNames.map Name.mkSimple do
       if let some d := lctx.findFromUserName? h then
         if !olds.contains d.toExpr then news := news.push (mkIdent h)
-    simpOn gk news false
+    let gs ← simpOn gk (news ++ codeIds) false
+    gs.flatMapM fun g => simpOn g #[] true
   let side' ← side.toList.flatMapM fun g => simpOn g #[] true
   let rest' ← rest.flatMapM fun g => simpOn g #[] true
   replaceMainGoal (side' ++ rest' ++ gks)
@@ -343,7 +396,7 @@ def codeAtPc : TacticM (Array Nat × Nat) := do
   let f := σ.getArg! 0
   let μ ← whnfR (σ.getArg! 1)
   let mut pc? := none
-  let mut code? := none
+  let mut codes : Array (Lean.Expr × Nat × Lean.Expr) := #[]
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let ty ← instantiateMVars d.type
@@ -353,12 +406,9 @@ def codeAtPc : TacticM (Array Nat × Nat) := do
     if ty.isAppOfArity ``Segment.loaded 2 && ty.getArg! 1 == μ then
       let s ← whnfR (ty.getArg! 0)
       if s.isAppOfArity ``codeSeg 2 then
-        if let some a ← litVal? (s.getArg! 0) then code? := some (a, s.getArg! 1)
+        if let some a ← litVal? (s.getArg! 0) then codes := codes.push (d.toExpr, a, s.getArg! 1)
   let some pc := pc? | throwError "x86_step: no `{f} .RIP = <literal>` hypothesis"
-  let some (base, bsE) := code? | throwError "x86_step: no `(codeSeg a bs).loaded {μ}`"
-  let bs ← byteList bsE
-  unless base ≤ pc ∧ pc < base + bs.size do
-    throwError "x86_step: pc {pc} is outside the code at {base}"
+  let (_, base, bs) ← pickCode codes pc μ
   return (bs, pc - base)
 
 /-- Do the literal instruction bytes of bridge lemma `c` match the code at `off`? -/
