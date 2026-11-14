@@ -258,7 +258,15 @@ The workspace shares the main workspace's package clones and builds
   via `cmpZF`/`cmpPF`/`cmpCF` of `__f64_compare`; `set_eflags_fp_compare_eq`
   flattens the flag update), `cvtsi2sd`/`cvttsd2si`, `punpckldq`/
   `punpcklqdq` (the `packed_unpack` loop is rewritten by
-  `packed_unpack_dq`/`_qdq`), `movmskpd` and `cmpnlesd`.
+  `packed_unpack_dq`/`_qdq`), `movmskpd` and `cmpnlesd`. `BridgeSseHps.lean`:
+  `movhps xmm, [rip + disp32]` (`0F 16`).
+* `BridgeX87.lean` (hand-written, helpers in `BridgeX87Base.lean`): the x87
+  encodings behind `fmod`: `fldl` (`DD /0`, `[rsp + disp8]` and RIP-relative),
+  `fstpl` (`DD /3`), `fstp %st(1)`, `fprem` (result the opaque
+  `__f80_prem`) and `fnstsw %ax`. `x87Phys f i` is the physical slot of
+  `ST(i)` and `x87Tag` its tag; tag hypotheses (slot empty / not empty) rule
+  out stack faults. The walks use `twalk (disch := x87_disch)`, which
+  normalises the slot indices (`x87_norm`) so the tag hypotheses decide them.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
 * `BridgeRep.lean` (hand-written, helpers in `BridgeRepBase.lean`):
@@ -288,13 +296,17 @@ The workspace shares the main workspace's package clones and builds
 * A `match` on a `Nat` literal (e.g. the SIB scale) leaves, after its
   `x = lit` test is decided, an `Eq.rec` on that non-`rfl` proof. When the
   motive is constant, twalk rewrites it away with `eq_rec_constant`.
+* Rewriting an `if` condition alone, without its `Decidable` instance, is
+  ill-typed (a kernel error). twalk's `rewriteGoal` detects this and falls
+  back to `rewrite`, then to `simp` with the equation.
 
 ### Coverage
 
 `scripts/coverage.py ../../safejit-x86_64 [-v]` disassembles the binary
 with `objdump` and checks every instruction's bytes against the ifetch
 events and `extractLsb'` encoding hypotheses of the bridge lemmas. It
-prints the instructions no lemma matches, grouped by encoding. It ignores
+prints the instructions no lemma matches, grouped by encoding (`syscall` is
+handled by `Lang.lean`, not a bridge lemma). It ignores
 other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
 
 ## `x86sim`: running the model

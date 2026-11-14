@@ -487,13 +487,28 @@ def rewriteGoal (g : MVarId) (h : Lean.Expr) : MetaM MVarId := do
     let m? ← withLocalDeclD `x α fun x => do
       let body := tgt.replace fun t => if t == l then some x else none
       if body == tgt then return none
+      -- abstracting a decidable condition but not its instance is ill-typed
+      let badDec := (body.find? fun t =>
+        let n := t.getAppFn.constName?.getD .anonymous
+        ((n == ``ite || n == ``dite) && t.getAppNumArgs ≥ 3 && (t.getArg! 1).containsFVar x.fvarId!)
+        || (n == ``Decidable.decide && t.getAppNumArgs == 2 && (t.getArg! 0).containsFVar x.fvarId!)).isSome
+      if badDec then return none
       return some (← mkLambdaFVars #[x] body)
     if let some m := m? then
       let eNew := m.bindingBody!.instantiate1 r
       let pf := mkApp6 (mkConst ``congrArg [u, levelOne]) α (mkSort levelZero) l r m h
       return ← g.replaceTargetEq eNew pf
-  let r ← g.rewrite tgt h
-  g.replaceTargetEq r.eNew r.eqProof
+  try
+    let r ← g.rewrite tgt h
+    g.replaceTargetEq r.eNew r.eqProof
+  catch _ =>
+    -- motive not type correct (a rewritten decidable condition): simp's
+    -- congruence closure re-synthesises the instances
+    let thms ← ({} : SimpTheorems).add (.other `twalk_rw) #[] h
+    let ctx ← Simp.mkContext (simpTheorems := #[thms]) (congrTheorems := ← getSimpCongrTheorems)
+    match ← simpTarget g ctx with
+    | (some g', _) => return g'
+    | (none, _) => throwError "rewriteGoal: goal closed unexpectedly"
 
 /-- Heads of instruction-field expressions produced by the decoder (by last name
 component: the Sail model and lean-sail define several variants). -/

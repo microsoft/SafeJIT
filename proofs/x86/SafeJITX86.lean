@@ -153,4 +153,7 @@ import SafeJITX86.BridgeMovzxSib3
 import SafeJITX86.BridgeShift1
 import SafeJITX86.BridgeBt32
 import SafeJITX86.BridgeSseSt2
+import SafeJITX86.BridgeSseHps
+import SafeJITX86.BridgeX87Base
+import SafeJITX86.BridgeX87
 import SafeJITX86.BridgeRepB

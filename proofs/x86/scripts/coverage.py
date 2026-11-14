@@ -100,6 +100,11 @@ def instructions(binary):
                 re.sub(r"\s+", " ", m.group(3)).strip(), fn
 
 
+# `syscall` is executed by the process language (`syscallStep`), not by a
+# bridge lemma.
+SYSCALL = bytes([0x0F, 0x05])
+
+
 def main():
     binary = sys.argv[1]
     verbose = '-v' in sys.argv
@@ -111,6 +116,8 @@ def main():
     cache, uncovered, total = {}, collections.defaultdict(list), 0
     for addr, bs, text, fn in instructions(binary):
         total += 1
+        if bs == SYSCALL:
+            cache[bs] = 'syscallStep (Lang.lean)'
         if bs not in cache:
             cands = by_key[(len(bs), bs[0])] + by_key[(len(bs), None)]
             cache[bs] = next((l['name'] for l in cands if matches(l, bs)), None)

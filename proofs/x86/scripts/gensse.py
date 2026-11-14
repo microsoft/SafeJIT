@@ -12,7 +12,7 @@ Usage: gensse.py DOC spec...   where spec = op:rex:mode
        movups_st (0F 11), movaps_st (0F 29), movsd_st (F2 0F 11),
        movq_st (66 0F D6), movd_st (66 0F 7E), movdqu_ld (F3 0F 6F),
        movdqa_ld (66 0F 6F), movsd_ld (F2 0F 10), movq_ld (F3 0F 7E),
-       movd_ld (66 0F 6E), movapd_rr (66 0F 28, mod=11),
+       movd_ld (66 0F 6E), movhps_ld (0F 16, high qword), movapd_rr (66 0F 28, mod=11),
        movq_gx/movd_gx (66 [REX.W] 0F 6E, mod=11: GPR → XMM),
        movq_xg/movd_xg (66 [REX.W] 0F 7E, mod=11: XMM → GPR)
   rex  ∈ none, rex (REX.W = 0), rexw
@@ -31,7 +31,7 @@ OPS = {
     "movd_st": (0x66, 0x7E, "st", 4, False),
     "movdqu_ld": (0xF3, 0x6F, "ld", 16, False), "movdqa_ld": (0x66, 0x6F, "ld", 16, True),
     "movsd_ld": (0xF2, 0x10, "ld", 8, False), "movq_ld": (0xF3, 0x7E, "ld", 8, False),
-    "movd_ld": (0x66, 0x6E, "ld", 4, False),
+    "movd_ld": (0x66, 0x6E, "ld", 4, False), "movhps_ld": (None, 0x16, "lh", 8, False),
     "movapd_rr": (0x66, 0x28, "xx", 16, False),
     "movq_gx": (0x66, 0x6E, "gx", 8, False), "movd_gx": (0x66, 0x6E, "gx", 4, False),
     "movq_xg": (0x66, 0x7E, "xg", 8, False), "movd_xg": (0x66, 0x7E, "xg", 4, False),
@@ -68,7 +68,7 @@ DISP = {"m0": 0, "d8": 1, "d32": 4, "rr": 0, "rip": 4}
 for _k, _m in (("0", "m0"), ("8", "d8"), ("32", "d32")):
     for _p in ("sn", "sx"):
         MOD[_p + _k], DISP[_p + _k] = MOD[_m], DISP[_m]
-MNEM = {"movups_st": "movups {m}, xmm", "movaps_st": "movaps {m}, xmm", "movsd_st": "movsd {m}, xmm",
+MNEM = {"movhps_ld": "movhps xmm, {m}", "movups_st": "movups {m}, xmm", "movaps_st": "movaps {m}, xmm", "movsd_st": "movsd {m}, xmm",
         "movq_st": "movq {m}, xmm", "movd_st": "movd {m}, xmm", "movdqu_ld": "movdqu xmm, {m}",
         "movdqa_ld": "movdqa xmm, {m}", "movsd_ld": "movsd xmm, {m}", "movq_ld": "movq xmm, {m}",
         "movd_ld": "movd xmm, {m}", "movapd_rr": "movapd xmm, xmm", "movq_gx": "movq xmm, r64",
@@ -158,6 +158,10 @@ def lemma(op, rexk, mode):
         args.append(f"(v : BitVec {8 * dsz})")
         zmm = f"(f .ZMM).set! r (setXmm {xr} {'v' if dsz == 16 else f'(v.setWidth 128)'})"
         data = [f".read akData ea {dsz} v"]
+    elif kind == "lh":
+        args.append("(v : BitVec 64)")
+        zmm = f"(f .ZMM).set! r (setXmm {xr} (v ++ {xr}.extractLsb' 0 64))"
+        data = [f".read akData ea 8 v"]
     elif kind == "lm":
         args.append("(v : BitVec 128)")
         res = LOGIC[op].format(a=f"({xr}.extractLsb' 0 128)", b="v")
@@ -219,7 +223,7 @@ def lemma(op, rexk, mode):
         orcs.append(f"⟨{n}, {by}⟩")
         off += n
     evs += data
-    if kind in ("ld", "lm", "fm", "cm", "im"):
+    if kind in ("ld", "lh", "lm", "fm", "cm", "im"):
         orcs.append(f"⟨{dsz}, v⟩")
     amode = ("[rip + disp32]" if rip else ("[base + index << scale" if idx else "[base")
              + (" + disp]" if dn else "]"))
@@ -275,6 +279,9 @@ def lemma(op, rexk, mode):
              "with_reducible rfl | sse_close2" if kind in ("un", "mk", "cn") else
              "fp_close" if kind in ("fa", "fm") else "with_reducible rfl | xmm_close")
     w32 = "    all_goals (try simp only [ext32_setWidth])\n" if kind in ("ig", "im", "tg") else ""
+    if kind == "lh":
+        # `movhps` leaves `idx_xreg` unfolded to `rex_r ++ reg`.
+        w32 += "    all_goals (try simp only [show (Functions.default_prefixes ()).rex_r = 0#1 from rfl, sail_mask_self])\n"
     return f"""set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 /-- {doc} ({mode}). -/
