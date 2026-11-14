@@ -20,30 +20,6 @@ variable [Holds SafeJIT.Jit.jc_main.Stmt]
 variable [Holds SafeJIT.Jit.jit_enter_spec.Stmt]
 variable [Holds SafeJIT.Jit.jit_has_entry_spec.Stmt]
 variable [Holds SafeJIT.Sep.vm_call_spec.Stmt]
-theorem objAt_fnRo {p : Addr} {fi : FnInfo} : objAt p (.fn fi) ⊢ fnRo p fi := by
-  unfold objAt objRo
-  simp only [objRest]
-  iintro ⟨-, -, -, -, H, -⟩
-  iexact H
-
-/-- The world, opened at a live function: its `os` streams, allocator and body. -/
-theorem rtWorld_fnOs {p : Addr} {fi : FnInfo} :
-    ⊢ objAt p (.fn fi) -∗ rtWorld -∗ ∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ fnBody p fi ∗
-      (osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ fnBody p fi -∗ rtWorld) := by
-  iintro #Ho HW
-  unfold objAt
-  icases Ho with ⟨-, #Hty, -⟩
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
-  ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
-  simp only [objBody]
-  icases Hb with ⟨Hb, Hi⟩
-  iexists os
-  iframe Hos HS He HA Hb
-  iintro Hos HS He HA Hb
-  ihave HH := Hcl $$ [Hb Hi]
-  · iframe
-  iapply rtWorld_open.2
-  iexists os; iframe
 
 set_option maxHeartbeats 4000000 in
 /-- `jit_compile(fn)` (`400066c4`): the first clause of `JH`. -/
@@ -56,25 +32,28 @@ theorem jit_compile_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
       slots (x 2 - BitVec.ofNat 64 (8 * Sep.jcW)) Sep.jcW -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
     WP (AExpr.run ⟨&jit_compile#64, x, f⟩) {{ Φ }} := by
-  sorry -- TODO(dbg-args): original proof below, to be repaired
-/-
-  iintro %⟨hx0, hgp, hsp, hsl, h10, -⟩ #HC #HΦ #Hvm #Ho Hs HW Hg Hj K
-  unfold rtCtx
-  icases HC with ⟨%hpm, #Hc, -, #HR, -, #HI⟩
+  iintro %⟨hx0, hgp, hsp, hsl, h10, hnj⟩ #HC #HΦ #Hvm #Ho Hs HW Hg Hj K
+  ihave %hpm := (by unfold rtCtx; iintro ⟨%h, -⟩; ipureintro; exact h : rtCtx pm ⊢ ⌜pm.r = true⌝) $$ HC
+  ihave #Hc := (by unfold rtCtx; iintro ⟨-, H, -⟩; iexact H : rtCtx pm ⊢ textCode) $$ HC
+  ihave #HI := (by unfold rtCtx; iintro ⟨-, -, -, -, -, H⟩; iexact H : rtCtx pm ⊢ roImg pm) $$ HC
+  ihave #HR := rtCtx_rt $$ HC
   ihave #O12 := vmRo_tj $$ Hvm
   ihave #O13 := vmRo_dj $$ Hvm
   ihave #Hfn := objAt_fnRo $$ Ho
   ihave %hp := objAt_al $$ Ho
-  ihave %hfi := fnRo_bnd $$ Hfn
-  obtain ⟨-, -, -, -, -⟩ := hfi
   ihave %hwf := objAt_fn $$ Ho
   have hw := hwf.1
   ihave ⟨%os, Hos, HS, He, HA, Hb, Hcl⟩ := rtWorld_fnOs $$ Ho HW
   unfold fnBody
   icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hjp, Hjo, Hn, #Hcs⟩
   have hsl' : 960 ≤ (x 2).toNat := by unfold Sep.jcW at hsl; omega
-  ihave ⟨Hlow, Hs⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * Sep.jcW)) (b := x 2 - 960) 120
-    (by unfold Sep.jcW; omega) (by unfold Sep.jcW; bv_omega)).1 $$ Hs
+  have hsl2 : 8 * (Sep.jcW - 120 + 120) ≤ (x 2).toNat := by unfold Sep.jcW at hsl ⊢; omega
+  have hKd : diW nj ≤ Sep.jcW - 120 + 58 := by unfold diW tsW Sep.jcW; omega
+  have ha : x 2 - BitVec.ofNat 64 (8 * Sep.jcW) = x 2 - 960 - BitVec.ofNat 64 (8 * (Sep.jcW - 120)) := by
+    unfold Sep.jcW at hsl ⊢; bv_omega
+  rw [ha]
+  ihave ⟨Hlow, Hs⟩ := (slots_split_top (a := x 2 - 960 - BitVec.ofNat 64 (8 * (Sep.jcW - 120)))
+    (b := x 2 - 960) 120 (by unfold Sep.jcW; omega) (by unfold Sep.jcW at hsl ⊢; bv_omega)).1 $$ Hs
   let i : JIn := { fc := fi.fc, consts := fi.consts, tgts := fi.tgts, fb := fb, ics := fi.icsP }
   have hfp : p.toNat % 16 = 0 := by first | exact hp.1 | (rw [h10] at hp; exact hp.1)
   iapply jc_main (i := i) (os := os) (fb := fb) hx0 hgp hsp hsl' h10 hfp hpm
@@ -82,18 +61,22 @@ theorem jit_compile_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
   iintro %y %g Hsv H8 H16 H24 H384 HJr HW
   iapply jc_fix (i := i) hw (by bv_omega) g $$ Hc HW
   iintro %y' %g' HW
-  iapply jc_fin p g' hsp hsl' hfp hpm hw rfl (fun a b => ⟨rfl, rfl, rfl, rfl, rfl, rfl, a, b⟩) $$ Hc HR HΦ Hfn
-    O12 O13 Hsv H8 H16 H24 H384 HJr HW
-  iintro %x' %hc HR' Hs Hos HS He HA Hfb
-  iapply K $$ %x' %f %⟨hc, fun _ _ => rfl⟩ HR' [Hlow Hs] [Hos HS He HA Hfb Hca Hlo Hde Hjp Hjo Hn Hcl] Hg Hj
-  · iapply (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * Sep.jcW)) (b := x 2 - 960) 120
-      (by unfold Sep.jcW; omega) (by unfold Sep.jcW; bv_omega)).2
-    iframe Hlow Hs
-  · iapply Hcl $$ Hos HS He HA
+  iapply jc_fin (K := Sep.jcW - 120) p g' hsp hsl2 hKd hfp hpm hw rfl
+    (fun a b => ⟨rfl, rfl, rfl, rfl, rfl, rfl, a, b⟩) $$ Hc HC HΦ Ho [] [] Hsv H8 H16 H24 H384 HJr HW Hlow
+    [Hcl Hca Hlo Hde Hjp Hjo Hn] Hg Hj
+  · rw [show (optA + 12#64 : BitVec 64) = &opt#64 + 12#64 from rfl]; iexact O12
+  · rw [show (optA + 13#64 : BitVec 64) = &opt#64 + 13#64 from rfl]; iexact O13
+  · iintro Hos HS He HA Hfb
+    iapply Hcl $$ Hos HS He HA
     iexists fb, calls, loops, deopts, j, nb
     iframe; isplitr; · ipureintro; exact hfb
     iexact Hcs
--/
+  iintro %x' %f' %⟨hc, hf⟩ HR' Hs Hlow HW Hg Hj
+  iapply K $$ %x' %f' %⟨hc, fun r h => hf r (by omega) (by omega) (by omega)⟩ HR' [Hlow Hs] HW Hg Hj
+  iapply (slots_split_top (a := x 2 - 960 - BitVec.ofNat 64 (8 * (Sep.jcW - 120))) (b := x 2 - 960) 120
+    (by unfold Sep.jcW; omega) (by unfold Sep.jcW at hsl ⊢; bv_omega)).2
+  iframe Hlow Hs
+
 
 /-- **The JIT meets its specification `JH`.** -/
 theorem jh_holds : textCode ⊢ JH := by
