@@ -1,0 +1,333 @@
+/-
+Symbolic execution of one instruction: `x86_step L`.
+
+On a goal `SafeN n ⟨f, μ, os⟩` with hypotheses `hcfg : Cfg f`,
+`hrip : f .RIP = pc` (`pc` a literal) and `hcode : (codeSeg a bs).loaded μ`
+covering `pc`, `x86_step L` executes the instruction at `pc` with the bridge
+lemma `L` (possibly with named arguments for data values, e.g.
+`x86_step cycle_cmp_rm8_imm8_m0 (v := x)`):
+
+* the instruction bytes the lemma leaves as arguments are read off the code,
+  and the byte side conditions are closed by `decide`;
+* instruction fetches are served from the code;
+* the remaining side conditions (e.g. `Canonical` effective addresses) and the
+  data accesses are left as goals, in that order, followed by the
+  continuation, in which `f`, `hcfg`, `hrip`, `hgpr`, `hzf`, … now describe the
+  state after the instruction (the old ones are shadowed), simplified with
+  the old register facts.
+-/
+import SafeJITX86.Code
+
+namespace SafeJIT.X86
+open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open SafeJIT.Proc (Addr Mem Byte OS)
+
+theorem serves_cons_ifetch {μ μ' : Mem} {u : Unit} {pa : Addr} {n : Nat} {w : BitVec (8 * n)}
+    {evs : List MemEv} (h1 : μ.load pa n = some w) (h2 : μ.executable pa n)
+    (h3 : Serves μ evs μ') : Serves μ (.read (.AK_ifetch u) pa n w :: evs) μ' :=
+  ⟨h1, (accessOk_ifetch _ _ _ _).2 h2, h3⟩
+
+theorem serves_cons_data {μ μ' : Mem} {pa : Addr} {n : Nat} {w : BitVec (8 * n)}
+    {evs : List MemEv} (h1 : μ.load pa n = some w) (h2 : μ.readable pa n)
+    (h3 : Serves μ evs μ') : Serves μ (.read akData pa n w :: evs) μ' :=
+  ⟨h1, by simpa [accessOk, akIfetch] using h2, h3⟩
+
+theorem serves_cons_write {μ μ' : Mem} {pa : Addr} {n : Nat} {w : BitVec (8 * n)}
+    {evs : List MemEv} (h1 : μ.readable pa n) (h2 : μ.writable pa n)
+    (h3 : Serves (μ.store pa n w) evs μ') : Serves μ (.write pa n w :: evs) μ' :=
+  ⟨h1, h2, h3⟩
+
+theorem vector_set!_getElem!_self {α : Type} [Inhabited α] {n : Nat} (G : Vector α n) (i : Nat)
+    (x : α) (h : i < n) : (G.set! i x)[i]! = x := by
+  simp [h]
+
+theorem vector_set!_getElem!_ne {α : Type} [Inhabited α] {n : Nat} (G : Vector α n) (i j : Nat)
+    (x : α) (h : i ≠ j) : (G.set! i x)[j]! = G[j]! := by
+  by_cases hj : j < n
+  · by_cases hi : i < n
+    · simp [hj, Vector.getElem_set!_ne, h]
+    · simp [hj, Vector.set!, h]
+  · simp [hj]
+
+theorem serves_nil_self (μ : Mem) : Serves μ [] μ := rfl
+
+/-- Serve an instruction fetch at a literal address from loaded code. -/
+macro "x86_fetch " h:term : tactic => `(tactic| first
+  | exact (code_fetch $h (by decide +kernel) (by decide +kernel) (by decide +kernel)).1
+  | exact (code_fetch $h (by decide +kernel) (by decide +kernel) rfl).2)
+
+namespace StepTac
+open Lean Meta Elab Tactic
+
+/-- The value of a numeric literal (`0x31#8`, `(0x31 : Byte)`, …). -/
+def litVal? (e : Lean.Expr) : MetaM (Option Nat) := do
+  let e ← instantiateMVars e
+  if let some ⟨_, v⟩ ← getBitVecValue? e then return some v.toNat
+  if e.isAppOfArity ``OfNat.ofNat 3 then
+    let a := e.getArg! 1
+    if let some n := a.rawNatLit? then return some n
+    if let some n := a.nat? then return some n
+  return none
+
+/-- The bytes of a literal byte list (constants are unfolded). -/
+partial def byteList (e : Lean.Expr) : MetaM (Array Nat) := do
+  let e ← whnfD e
+  if e.isAppOfArity ``List.nil 1 then return #[]
+  if e.isAppOfArity ``List.cons 3 then
+    let some b ← litVal? (e.getArg! 1)
+      | throwError "x86_step: code byte is not a literal: {e.getArg! 1}"
+    return #[b] ++ (← byteList (e.getArg! 2))
+  throwError "x86_step: code is not a literal list: {e}"
+
+/-- `r` in `f r`, for `f : Regs`, by its short name. -/
+def regName? (f e : Lean.Expr) : Option String :=
+  if e.isApp && e.appFn! == f then
+    e.appArg!.constName?.map (·.getString!)
+  else none
+
+/-- The right-nested conjuncts of `e`. -/
+partial def conjuncts (e : Lean.Expr) : List Lean.Expr :=
+  if e.isAppOfArity ``And 2 then e.getArg! 0 :: conjuncts (e.getArg! 1) else [e]
+
+/-- The literal of `n : Nat` (reducing, e.g. `8 * 4`). -/
+def natLit (e : Lean.Expr) : MetaM Nat := do
+  let some n ← evalNat (← instantiateMVars e) | throwError "x86_step: not a literal: {e}"
+  return n
+
+/-- Little-endian value of `n` bytes at offset `off`. -/
+def leVal (bs : Array Nat) (off n : Nat) : Nat := Id.run do
+  let mut v := 0
+  for j in [0:n] do
+    v := v + bs.getD (off + j) 0 * 256 ^ j
+  return v
+
+/-- Run `tac` on `g`; `none` if it fails. -/
+def tryOn (g : MVarId) (tac : TacticM Unit) : TacticM (Option (List MVarId)) := do
+  let s ← saveState
+  try
+    let gs ← withoutRecover <| Tactic.run g tac
+    return some gs
+  catch _ =>
+    restoreState s
+    return none
+
+/-- Is `t` (a `load`/`executable`/`readable` goal) about a closed address? -/
+def groundAddr (t : Lean.Expr) : MetaM Bool := do
+  let t ← instantiateMVars t
+  let t := if t.isAppOfArity ``Eq 3 then t.getArg! 1 else t
+  let args := t.getAppArgs
+  if args.size < 2 then return false
+  return !(args[1]!.hasFVar || args[1]!.hasMVar)
+
+/-- Serve the events of a `Serves μ evs ?μ'` goal: fetches from the code,
+the rest left as goals. -/
+partial def serve (hcode : Term) (g : MVarId) : TacticM (List MVarId) := do
+  let t ← whnfR (← instantiateMVars (← g.getType))
+  unless t.isAppOfArity ``Serves 3 do return [g]
+  let evs ← whnfR (t.getArg! 1)
+  if evs.isAppOfArity ``List.nil 1 then
+    let _ ← withAssignableSyntheticOpaque <| g.apply (mkConst ``serves_nil_self)
+    return []
+  let hd ← whnfR (evs.getArg! 1)
+  let lem ← if hd.isAppOfArity ``MemEv.write 3 then pure ``serves_cons_write
+    else
+      let ak := hd.getArg! 0
+      if ak.getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
+        pure ``serves_cons_ifetch
+      else pure ``serves_cons_data
+  let gs ← g.apply (← mkConstWithFreshMVarLevels lem)
+  let mut out := []
+  for g' in gs do
+    if (← g'.isAssigned) then continue
+    let ty ← instantiateMVars (← g'.getType)
+    if ty.isAppOf ``Serves then
+      out := out ++ (← serve hcode g')
+    else if (← groundAddr ty) then
+      match ← tryOn g' (evalTactic (← `(tactic| x86_fetch $hcode))) with
+      | some [] => pure ()
+      | _ => out := out ++ [g']
+    else out := out ++ [g']
+  return out
+
+syntax (name := x86Step) "x86_step " term : tactic
+
+@[tactic x86Step] def evalX86Step : Tactic := fun stx => do
+  let `(tactic| x86_step $lem) := stx | throwUnsupportedSyntax
+  let g ← getMainGoal
+  g.withContext do
+  -- The state.
+  let gty ← whnfR (← instantiateMVars (← g.getType))
+  unless gty.isAppOfArity ``SafeN 2 do throwError "x86_step: goal is not `SafeN n σ`"
+  let σ ← whnfR (gty.getArg! 1)
+  unless σ.isAppOfArity ``PState.mk 3 do throwError "x86_step: state is not `⟨f, μ, os⟩`"
+  let f := σ.getArg! 0
+  let μ ← whnfR (σ.getArg! 1)
+  -- Hypotheses about it.
+  let lctx ← getLCtx
+  let mut hcfg? := none
+  let mut hrip? := none
+  let mut hcode? := none
+  let mut olds : Array Lean.Expr := #[]
+  for d in lctx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if ty.isAppOfArity ``Cfg 1 && ty.getArg! 0 == f then hcfg? := some d.toExpr
+    if let some (_, l, r) := ty.eq? then
+      if let some rn := regName? f l then
+        olds := olds.push d.toExpr
+        if rn == "RIP" then
+          if let some v ← litVal? r then hrip? := some (d.toExpr, r, v)
+    if ty.isAppOfArity ``Segment.loaded 2 && ty.getArg! 1 == μ then
+      let s ← whnfR (ty.getArg! 0)
+      if s.isAppOfArity ``codeSeg 2 then
+        if let some a ← litVal? (s.getArg! 0) then
+          hcode? := some (d.toExpr, a, s.getArg! 1)
+  let some hcfg := hcfg? | throwError "x86_step: no `Cfg {f}` hypothesis"
+  let some (hrip, pcE, pc) := hrip? | throwError "x86_step: no `{f} .RIP = <literal>` hypothesis"
+  let some (hcode, base, bsE) := hcode? | throwError "x86_step: no `(codeSeg a bs).loaded {μ}`"
+  let bs ← byteList bsE
+  unless base ≤ pc ∧ pc < base + bs.size do
+    throwError "x86_step: pc {pc} is outside the code at {base}"
+  let off := pc - base
+  -- The lemma, with its arguments.
+  let e ← Term.withSynthesize <| Term.elabTerm lem none
+  let e ← instantiateMVars e
+  let ty ← instantiateMVars (← inferType e)
+  let names ← forallTelescope ty fun xs _ => xs.mapM (·.fvarId!.getUserName)
+  let (xs, _, body) ← forallMetaTelescope ty
+  let mut orc? := none
+  for x in xs, nm in names do
+    match nm.toString with
+    | "f" => unless ← isDefEq x f do throwError "x86_step: cannot instantiate f"
+    | "pc" => unless ← isDefEq x pcE do throwError "x86_step: cannot instantiate pc"
+    | "h" => unless ← isDefEq x hcfg do throwError "x86_step: cannot instantiate h"
+    | "hpc" => unless ← isDefEq x hrip do throwError "x86_step: cannot instantiate hpc"
+    | "orc" => orc? := some x
+    | _ => pure ()
+  let some orc := orc? | throwError "x86_step: {lem} has no `orc` argument"
+  let body ← zetaReduce (← instantiateMVars body)
+  let some P := body.getAppArgs.find? (·.isLambda) | throwError "x86_step: not a `TFin` lemma"
+  -- Assign the instruction bytes from the code, and name the conjuncts.
+  let hypNames ← lambdaTelescope P fun ys pb => do
+    let f' := ys[1]!
+    let cs := conjuncts pb
+    let some (_, _, evl) := cs.getLast!.eq? | throwError "x86_step: no event list"
+    let mut l ← whnfR evl
+    let mut k := off
+    while l.isAppOfArity ``List.cons 3 do
+      let ev ← whnfR (l.getArg! 1)
+      if ev.isAppOfArity ``MemEv.read 4 &&
+          (ev.getArg! 0).getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
+        let n ← natLit (ev.getArg! 2)
+        let w ← instantiateMVars (ev.getArg! 3)
+        let v := leVal bs k n
+        if w.isMVar then
+          let wty ← whnf (← inferType w)
+          let width ← natLit (wty.getArg! 0)
+          unless ← isDefEq w (mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit width) (mkNatLit v)) do
+            throwError "x86_step: cannot assign instruction byte at {k}"
+        else if let some v' ← litVal? w then
+          unless v' == v do
+            throwError "x86_step: {lem} does not match the code at {pc}: expected {v'}, \
+              found {v} at offset {k - off}"
+        k := k + n
+      l ← whnfR (l.getArg! 2)
+    let mut out := #[]
+    let mut i := 0
+    for c in cs.dropLast do
+      i := i + 1
+      if c.isAppOfArity ``Cfg 1 then out := out.push "hcfg"
+      else if let some (_, lhs, _) := c.eq? then
+        match regName? f' lhs with
+        | some rn => out := out.push ("h" ++ rn.toLower)
+        | none => out := out.push s!"hpost{i}"
+      else out := out.push s!"hpost{i}"
+    return out
+  -- Side conditions.
+  let mut side := #[]
+  for x in xs, nm in names do
+    if x == orc then continue
+    let x ← instantiateMVars x
+    unless x.isMVar do continue
+    let m := x.mvarId!
+    let t ← instantiateMVars (← m.getType)
+    unless ← isProp t do
+      throwError "x86_step: cannot determine argument `{nm}`; supply it as `({nm} := …)`"
+    let closed := !t.hasFVar && !t.hasMVar
+    let r ← if closed then tryOn m (evalTactic (← `(tactic| decide +kernel))) else pure none
+    match r with
+    | some [] => pure ()
+    | _ =>
+      if closed then throwError "x86_step: side condition `{nm} : {t}` of {lem} is false here"
+      m.setKind .syntheticOpaque
+      m.setTag nm
+      side := side.push m
+  let app ← instantiateMVars (mkAppN e xs).headBeta
+  let lam := Lean.Expr.lam `orc (← inferType orc) (app.abstract #[orc]) .default
+  let lamS ← Term.exprToSyntax lam
+  let hripS ← Term.exprToSyntax hrip
+  let hcodeS ← Term.exprToSyntax hcode
+  -- Run the step.
+  let fName ← if f.isFVar then f.fvarId!.getUserName else pure `f
+  let fTmp := mkIdent (fName.appendAfter "'")
+  let pats ← hypNames.mapM fun s =>
+    `(Lean.Parser.Tactic.rcasesPatLo| $(mkIdent (Name.mkSimple (s ++ "'"))):ident)
+  let gs ← Tactic.run g do
+    evalTactic (← `(tactic|
+      refine safeN_cycle (not_atSyscall_of $hripS
+        (code_fetch $hcodeS (by decide +kernel) (by decide +kernel) rfl).1 (by decide +kernel))
+        $lamS ?_))
+    let rflP ← `(Lean.Parser.Tactic.rcasesPatLo| $(mkIdent `rfl):ident)
+    evalTactic (← `(tactic| rintro $fTmp:ident evs ⟨$[$pats],*, $rflP⟩))
+    evalTactic (← `(tactic| refine ⟨?μ', ?_, ?_⟩))
+  let live ← gs.filterM fun g => do
+    let t ← whnfR (← g.getType)
+    return !(← g.isAssigned) && !t.isConstOf ``Mem
+  let [gserve, gk] := live
+    | throwError "x86_step: unexpected goals after the step: {gs}"
+  let rest ← serve hcodeS gserve
+  -- The continuation: rename and simplify.
+  let gk ← gk.withContext do
+    let mut gk := gk
+    let lctx ← getLCtx
+    let pairs := (hypNames.map fun s => (Name.mkSimple (s ++ "'"), Name.mkSimple s)).push
+      (fName.appendAfter "'", fName)
+    for d in lctx do
+      if let some (_, fin) := pairs.find? (·.1 == d.userName) then
+        gk ← gk.rename d.fvarId fin
+    pure gk
+  let simpOn (g : MVarId) (locs : Array Ident) (goal : Bool) : TacticM (List MVarId) :=
+    g.withContext do
+      let oldS ← olds.mapM fun o => Term.exprToSyntax o
+      Tactic.run g do
+        evalTactic (← `(tactic| try dsimp only))
+        let lems : Array Term := oldS ++ #[← `(BitVec.reduceAdd), ← `(BitVec.reduceExtractLsb'),
+          ← `(BitVec.reduceToNat), ← `(BitVec.reduceSetWidth), ← `(BitVec.reduceAppend),
+          ← `(BitVec.xor_self), ← `(BitVec.reduceOfNat), ← `(BitVec.reduceSignExtend),
+          ← `(BitVec.shiftLeft_zero'), ← `(vector_set!_getElem!_self), ← `(vector_set!_getElem!_ne),
+          ← `(vector_set!_set!), ← `(Nat.reduceAdd), ← `(Nat.reduceMod), ← `(bv_ofNat_add_one),
+          ← `(BitVec.sub_zero)] ++
+          (← #[`ccHolds_o, `ccHolds_no, `ccHolds_b, `ccHolds_ae, `ccHolds_e, `ccHolds_ne,
+            `ccHolds_be, `ccHolds_a, `ccHolds_s, `ccHolds_ns, `ccHolds_p, `ccHolds_np,
+            `ccHolds_l, `ccHolds_ge, `ccHolds_le, `ccHolds_g].mapM fun n => `($(mkIdent n):ident))
+        if goal then
+          evalTactic (← `(tactic| simp (config := {failIfUnchanged := false}) (disch := decide) only
+            [$[$lems:term],*] at ⊢))
+        else if !locs.isEmpty then
+          let ts : Array Term := locs.map (⟨·.raw⟩)
+          evalTactic (← `(tactic| simp (config := {failIfUnchanged := false}) (disch := decide) only
+            [$[$lems:term],*] at $[$ts:term]*))
+  let gks ← gk.withContext do
+    let lctx ← getLCtx
+    let mut news : Array Ident := #[]
+    for h in hypNames.map Name.mkSimple do
+      if let some d := lctx.findFromUserName? h then
+        if !olds.contains d.toExpr then news := news.push (mkIdent h)
+    simpOn gk news false
+  let side' ← side.toList.flatMapM fun g => simpOn g #[] true
+  let rest' ← rest.flatMapM fun g => simpOn g #[] true
+  replaceMainGoal (side' ++ rest' ++ gks)
+
+end StepTac
+
+end SafeJIT.X86

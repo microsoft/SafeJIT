@@ -38,6 +38,20 @@ theorem Segment.loaded_slice {s : Segment} {μ : Mem} (h : s.loaded μ) (off : N
   simp only [codeSeg] at hi ⊢
   rw [this, hp, hbs i hi]
 
+/-- A code slice of the text segment, checked word by word in the page data
+(`decide +kernel` on `hbs` only builds the pages it touches). -/
+theorem seg1_slice {μ : Mem} (h : Image.seg1.loaded μ) (off : Nat) (bs : List Byte)
+    (hn : off + bs.length ≤ 0x101fb)
+    (hbs : ∀ i < bs.length, BitVec.ofNat 8 ((Image.s1Words ((off + i) / 4096)).getD
+      ((off + i) % 4096 / 8) 0 >>> (8 * ((off + i) % 4096 % 8))) = bs.getD i 0) :
+    (codeSeg (Image.seg1.vaddr + BitVec.ofNat 64 off) bs).loaded μ := by
+  refine Segment.loaded_slice h off bs rfl hn fun i hi => ?_
+  simp only [Image.seg1]
+  unfold Image.s1Data
+  rw [Image.paged_getD' Image.s1Page_length _ (by simp [Image.s1Pages]; omega)]
+  simp only [Image.s1Page]
+  rw [Image.mkPage_getD _ (Nat.mod_lt _ (by omega)), ← hbs i hi]
+
 /-- **Instruction fetches from code.** The `n` bytes at `x` inside the code
 load as the code's bytes there and are executable; for concrete `x` and
 code both side conditions are closed by `decide`. -/

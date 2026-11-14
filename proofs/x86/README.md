@@ -323,17 +323,30 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
     the text segment.
   - `code_fetch`: fetches from those bytes, with side conditions closed by
     `decide`.
+  - `seg1_slice`: a slice of the text segment from its page words, so
+    the kernel never evaluates the whole 66 KB segment.
   - `Mem.cstring_load`: byte loads from a C string.
+* `StepTac.lean`: the `x86_step L` tactic, the analogue of RV64's `wp_step`.
+  On a goal `SafeN n ⟨f, μ, os⟩`, it:
+  - finds `Cfg f`, `f .RIP = pc` and the `codeSeg` hypothesis;
+  - instantiates bridge lemma `L` and fills in its instruction bytes from
+    the code (other arguments can be given as `(x := e)`);
+  - closes closed side conditions by `decide` and serves the fetches;
+  - introduces the new state as `f` with hyps `hrip`, `hgpr`, `hzf`, …
+    simplified with the old register equations.
+
+  Open side conditions and data loads come back as goals before the
+  continuation.
 * `Strlen.lean`: `strlen_spec`, the first whole-function proof. Called with
   a C string at RDI, `strlen` returns to the address on the stack with
   RAX = length, RSP popped, the other GPRs unchanged, and memory unchanged.
-  - Each instruction is one `safeN_cycle` with its bridge lemma.
+  - Each instruction is one `x86_step` with its bridge lemma.
   - The loop is proved by induction on the bytes left, at a fixed step
     index.
   - The bridge lemmas only describe RIP, GPRs and flags, so the
     postcondition says nothing about the other registers (XMM, x87,
     segment registers).
-  - It checks in about 3 minutes, mostly `decide` on code fetches.
+  - It checks in about 4 seconds.
 
 ## `x86sim`: running the model
 

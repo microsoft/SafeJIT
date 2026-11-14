@@ -159,4 +159,5 @@ import SafeJITX86.BridgeX87
 import SafeJITX86.BridgeRepB
 import SafeJITX86.Logic
 import SafeJITX86.Code
+import SafeJITX86.StepTac
 import SafeJITX86.Strlen
