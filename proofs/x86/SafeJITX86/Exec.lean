@@ -12,10 +12,11 @@ import SafeJITX86.Lang
 
 /-! ## Decidable memory predicates -/
 
-namespace SafeJIT.Proc.Mem
+namespace SafeJIT.X86.MemDec
+open SafeJIT.Proc (Addr Mem Perm)
 
-
-/-- Boolean version of `Mem.can`. -/
+/-- Boolean version of `Mem.can` (`SafeJIT.Proc.Mem.canB` of the RV64 tree,
+which this tree cannot import). -/
 def canB (μ : Mem) (p : Perm → Bool) (a : Addr) (n : Nat) : Bool :=
   decide (a.toNat + n ≤ 2 ^ 64) &&
     (List.range n).all fun i => match μ (a + BitVec.ofNat 64 i) with
@@ -23,8 +24,8 @@ def canB (μ : Mem) (p : Perm → Bool) (a : Addr) (n : Nat) : Bool :=
       | none => false
 
 theorem canB_iff (μ : Mem) (p : Perm → Bool) (a : Addr) (n : Nat) :
-    μ.canB p a n = true ↔ μ.can p a n := by
-  unfold canB can
+    canB μ p a n = true ↔ μ.can p a n := by
+  unfold canB Mem.can
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range]
   apply and_congr Iff.rfl
   apply forall_congr'; intro i; apply imp_congr Iff.rfl
@@ -40,7 +41,7 @@ instance (μ : Mem) (a : Addr) (n : Nat) : Decidable (μ.writable a n) :=
 instance (μ : Mem) (a : Addr) (n : Nat) : Decidable (μ.executable a n) :=
   inferInstanceAs (Decidable (μ.can _ a n))
 
-end SafeJIT.Proc.Mem
+end SafeJIT.X86.MemDec
 
 namespace SafeJIT.X86
 

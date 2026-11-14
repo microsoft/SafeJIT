@@ -160,8 +160,13 @@ import SafeJITX86.BridgeRepB
 import SafeJITX86.Logic
 import SafeJITX86.Code
 import SafeJITX86.StepTac
-import SafeJITX86.Strlen
-import SafeJITX86.Memcpy
-import SafeJITX86.Exit
+import SafeJITX86.Sep.Ghost
+import SafeJITX86.Sep.Lang
+import SafeJITX86.Sep.Res
+import SafeJITX86.Sep.Rules
+import SafeJITX86.Sep.StepTac
+import SafeJITX86.Sep.Strlen
+import SafeJITX86.Sep.Memcpy
+import SafeJITX86.Sep.Exit
 import SafeJITX86.Bridges
 import SafeJITX86.Start

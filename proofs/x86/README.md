@@ -344,17 +344,6 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
   Lemmas with a free loaded value need it named, e.g. `x86_step (v := c)`.
   A `syscall` is not a cycle: `safeN_syscall` steps it, given that the kernel
   accepts the call and the process is safe after every return.
-* `Strlen.lean`: `strlen_spec`, the first whole-function proof. Called with
-  a C string at RDI, `strlen` returns to the address on the stack with
-  RAX = length, RSP popped, the other GPRs unchanged, and memory unchanged.
-  - Each instruction is one `x86_step`, which finds its bridge lemma.
-  - The loop is proved by induction on the bytes left, at a fixed step
-    index.
-  - The bridge lemmas only describe RIP, GPRs and flags, so the
-    postcondition says nothing about the other registers (XMM, x87,
-    segment registers).
-  - It checks in about 4 seconds.
-
 * `Bridges.lean`: imports every bridge lemma, for `x86_step`'s search.
 * `Start.lean`: `safe_of_main`, start-up from the kernel's exec state to
   `main`. It runs `_start` and `__libc_start_main` with `x86_step`, reducing
@@ -364,13 +353,39 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
   RBP = 0, and the kernel's memory with `_start`'s three stack writes.
   Unlike RISC-V, x86 `_start` calls `__libc_start_main` directly; `Init`
   already places the stack frame and strings below `Sys.userTop`.
-* `Memcpy.lean`: `memcpy_spec`, the port of RV64's. With a readable source
-  holding `bs`, a readable and writable destination not overlapping it, and
-  RDX = `bs.length`, `memcpy` returns with memory `μ.storeList dst bs`,
-  RAX = RDI, and RCX and R8 clobbered. The loop invariant is
-  `μ.storeList dst (bs.take i)`.
-* `Exit.lean`: `exit_spec`, `_Exit` is safe from any state (it calls
-  `exit_group`), with `safeN_syscall`.
+
+### Separation logic (`Sep/`)
+
+Function proofs are Iris weakest preconditions, as on RV64 (there is no
+`SafeN`-level function spec).
+
+* `Ghost.lean`: the ghost state (`X86GS`): an authoritative map of owned
+  memory cells (`↦ₘ`, `bytesQ`, `bytesAt`) and the kernel state (`osIs`).
+* `Lang.lean`: the process as an Iris language whose steps are whole
+  instructions and syscalls. `safeN_of_safeFrom` turns adequacy's
+  conclusion into `SafeN`.
+* `Res.lean`: the state interpretation and `sep_adequacy`.
+* `Rules.lean`: `codeAt a bs` (persistent code), the cycle rules `wp_step`
+  (code only), `wp_step_r` (and a data range) and `wp_step_w` (and an
+  owned range it overwrites), and `wp_exit` for `exit_group`. Each reduces
+  to a pure `StepS` obligation over every memory holding the footprint.
+* `StepTac.lean`: `xstep Hc [with Hd [writes ds']] (x := e)*` applies the
+  matching rule and discharges `StepS` with `x86_step`'s machinery
+  (`StepTac.lean` handles both `SafeN` and `StepS` goals). Data loads and
+  accesses come back as goals with hypotheses `hdat`/`hfit`.
+* `Strlen.lean`: `strlen_spec`. With `codeAt`, a C string at RDI (any
+  fraction) and the return address on the stack, `strlen` gives the
+  continuation `strlenK` the resources back with RAX = length, RSP popped,
+  the other GPRs unchanged. The loop is by induction on the bytes left.
+* `Memcpy.lean`: `memcpy_spec`. With the source (any fraction) and the
+  owned destination holding `ds`, the destination holds `bs` afterwards;
+  RAX = RDI, RCX and R8 clobbered. Ownership makes a non-overlap
+  hypothesis unnecessary. The loop invariant is `bs.take i ++ ds.drop i`.
+* `Exit.lean`: `exit_spec`. `_Exit` needs only its code and exits with the
+  low byte of RDI.
+
+The bridge lemmas only describe RIP, GPRs and flags, so specs say nothing
+about the other registers (XMM, x87, segment registers).
 
 ## `x86sim`: running the model
 

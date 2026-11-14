@@ -227,17 +227,47 @@ def pickCode (codes : Array (Lean.Expr × Nat × Lean.Expr)) (pc : Nat) (μ : Le
     if base ≤ pc ∧ pc < base + bs.size then return (h, base, bs)
   throwError "x86_step: no `codeSeg` hypothesis covers pc {pc}"
 
-/-- Run one step with lemma `lem`; returns the number of open side conditions. -/
-def stepWith (lem : Term) : TacticM Nat := do
-  let g ← getMainGoal
-  g.withContext do
-  -- The state.
-  let gty ← whnfR (← instantiateMVars (← g.getType))
+/-- The registers and memory of a goal `SafeN n ⟨f, μ, os⟩` or (in the separation
+logic, `Sep/StepTac`) `StepS f μ os Q`; whether it is the latter. -/
+def goalState (g : MVarId) : MetaM (Lean.Expr × Lean.Expr × Bool) := do
+  let gty ← instantiateMVars (← g.getType)
+  if gty.isAppOfArity `SafeJIT.X86.Sep.StepS 4 then
+    return (gty.getArg! 0, ← whnfR (gty.getArg! 1), true)
+  let gty ← whnfR gty
   unless gty.isAppOfArity ``SafeN 2 do throwError "x86_step: goal is not `SafeN n σ`"
   let σ ← whnfR (gty.getArg! 1)
   unless σ.isAppOfArity ``PState.mk 3 do throwError "x86_step: state is not `⟨f, μ, os⟩`"
-  let f := σ.getArg! 0
-  let μ ← whnfR (σ.getArg! 1)
+  return (σ.getArg! 0, ← whnfR (σ.getArg! 1), false)
+
+/-- Close a `StepS` continuation `C₁ ∧ … ∧ ?Post f'`: each `Cᵢ` by `rfl` or left as a
+goal, and `?Post` assigned the conjunction of the new facts `news`. -/
+partial def closeStepS (g : MVarId) (news : Array Lean.Expr) : TacticM (List MVarId) := do
+  let t ← whnfR (← instantiateMVars (← g.getType))
+  if t.isAppOfArity ``And 2 && !(t.getArg! 0).getAppFn.isMVar then
+    let gs ← g.apply (mkConst ``And.intro)
+    let [gl, gr] := gs | throwError "x86_step: cannot split {t}"
+    let l ← match ← tryOn gl (evalTactic (← `(tactic| rfl))) with
+      | some [] => pure []
+      | _ => pure [gl]
+    return l ++ (← closeStepS gr news)
+  g.withContext do
+  let tys ← news.mapM fun h => do instantiateMVars (← inferType h)
+  let body := if tys.isEmpty then mkConst ``True else
+    tys.pop.foldr (fun a b => mkApp2 (mkConst ``And) a b) tys.back!
+  unless ← isDefEq t body do throwError "x86_step: cannot assign the postcondition {t} := {body}"
+  let pf := if news.isEmpty then mkConst ``True.intro else
+    (news.zip tys).pop.foldr (fun (h, a) (pb, b) =>
+      (mkApp4 (mkConst ``And.intro) a b h pb, mkApp2 (mkConst ``And) a b)) (news.back!, tys.back!) |>.1
+  g.assign pf
+  return []
+
+/-- Run one step with lemma `lem`; returns the number of open side conditions and
+the names of the new facts. -/
+def stepWith (lem : Term) : TacticM (Nat × Array Name) := do
+  let g ← getMainGoal
+  g.withContext do
+  -- The state.
+  let (f, μ, sep) ← goalState g
   -- Hypotheses about it.
   let lctx ← getLCtx
   let mut hcfg? := none
@@ -353,7 +383,11 @@ def stepWith (lem : Term) : TacticM Nat := do
       `(not_atSyscall_of $hripS
         (code_fetch $hcodeS (by decide +kernel) (by decide +kernel) rfl).1 (by decide +kernel))
   let gs ← Tactic.run g do
-    evalTactic (← `(tactic| refine safeN_cycle $notSys $lamS ?_))
+    if sep then
+      let lemS := mkIdent `SafeJIT.X86.Sep.stepS_cycle
+      evalTactic (← `(tactic| refine $lemS $notSys $lamS ?_))
+    else
+      evalTactic (← `(tactic| refine safeN_cycle $notSys $lamS ?_))
     let rflP ← `(Lean.Parser.Tactic.rcasesPatLo| $(mkIdent `rfl):ident)
     evalTactic (← `(tactic| rintro $fTmp:ident evs ⟨$[$pats],*, $rflP⟩))
     evalTactic (← `(tactic| refine ⟨?μ', ?_, ?_⟩))
@@ -409,29 +443,33 @@ def stepWith (lem : Term) : TacticM Nat := do
           let ts : Array Term := locs.map (⟨·.raw⟩)
           evalTactic (← `(tactic| simp (config := {failIfUnchanged := false}) (disch := decide) only
             [$[$lems:term],*] at $[$ts:term]*))
-  let gks ← gk.withContext do
+  let newNames ← gk.withContext do
     let lctx ← getLCtx
-    let mut news : Array Ident := #[]
+    let mut news : Array Name := #[]
     for h in hypNames.map Name.mkSimple do
       if let some d := lctx.findFromUserName? h then
-        if !olds.contains d.toExpr then news := news.push (mkIdent h)
-    let gs ← simpOn gk (news ++ codeIds) false
-    gs.flatMapM fun g => simpOn g #[] true
+        if !olds.contains d.toExpr then news := news.push h
+    pure news
+  let gks ← gk.withContext do
+    let gs ← simpOn gk (newNames.map mkIdent ++ codeIds) false
+    if sep then
+      gs.flatMapM fun g => g.withContext do
+        let lctx ← getLCtx
+        let news := newNames.filterMap fun h => (lctx.findFromUserName? h).map (·.toExpr)
+        let gs ← closeStepS g news
+        gs.flatMapM fun g => simpOn g #[] true
+    else
+      gs.flatMapM fun g => simpOn g #[] true
   let side' ← side.toList.flatMapM fun g => simpOn g #[] true
   let rest' ← rest.flatMapM fun g => simpOn g #[] true
   replaceMainGoal (side' ++ rest' ++ gks)
-  return side.size
+  return (side.size, newNames)
 
 /-- The code at the `pc` of the main goal: the bytes and the offset of `pc`. -/
 def codeAtPc : TacticM (Array Nat × Nat) := do
   let g ← getMainGoal
   g.withContext do
-  let gty ← whnfR (← instantiateMVars (← g.getType))
-  unless gty.isAppOfArity ``SafeN 2 do throwError "x86_step: goal is not `SafeN n σ`"
-  let σ ← whnfR (gty.getArg! 1)
-  unless σ.isAppOfArity ``PState.mk 3 do throwError "x86_step: state is not `⟨f, μ, os⟩`"
-  let f := σ.getArg! 0
-  let μ ← whnfR (σ.getArg! 1)
+  let (f, μ, _) ← goalState g
   let mut pc? := none
   let mut codes : Array (Lean.Expr × Nat × Lean.Expr) := #[]
   for d in ← getLCtx do
@@ -486,25 +524,26 @@ def bridgeLemmas : MetaM (Array Name) := do
 
 /-- Find and run the bridge lemma for the instruction at `pc`. Among the lemmas
 that apply, one with no open side conditions is preferred. -/
-def stepAuto (args : Array Syntax) (report : Bool) : TacticM Unit := do
+def stepAuto (args : Array Syntax) (report : Bool) : TacticM (Array Name) := do
   let (bs, off) ← codeAtPc
   let cands ← (← bridgeLemmas).filterM fun c => bytesMatch c bs off
   let s0 ← saveState
-  let mut best? : Option (Nat × Name × Tactic.SavedState) := none
+  let mut best? : Option (Nat × Name × Tactic.SavedState × Array Name) := none
   for c in cands do
     let lem : Term := ⟨Syntax.mkApp (mkIdent c) (args.map (⟨·⟩))⟩
     try
-      let n ← withoutRecover <| stepWith lem
+      let (n, news) ← withoutRecover <| stepWith lem
       let s ← saveState
-      if best?.all (n < ·.1) then best? := some (n, c, s)
+      if best?.all (n < ·.1) then best? := some (n, c, s, news)
       s0.restore (restoreInfo := true)
       if n == 0 then break
     catch _ => s0.restore (restoreInfo := true)
-  let some (_, c, s) := best? |
+  let some (_, c, s, news) := best? |
     throwError "x86_step: no bridge lemma applies at offset {off} \
       (bytes {(bs.extract off (off + 8)).toList.map fun b => String.ofList (Nat.toDigits 16 b)})"
   s.restore (restoreInfo := true)
   if report then logInfo m!"x86_step {c.componentsRev.head!}"
+  return news
 
 syntax (name := x86Step) "x86_step " colGt term : tactic
 /-- `x86_step` finds the bridge lemma itself; named arguments are passed on. -/
@@ -517,10 +556,10 @@ syntax (name := x86StepAutoQ) "x86_step?" (ppSpace colGt Lean.Parser.Term.namedA
   discard <| stepWith lem
 
 @[tactic x86StepAuto] def evalX86StepAuto : Tactic := fun stx =>
-  stepAuto stx[1].getArgs false
+  discard <| stepAuto stx[1].getArgs false
 
 @[tactic x86StepAutoQ] def evalX86StepAutoQ : Tactic := fun stx =>
-  stepAuto stx[1].getArgs true
+  discard <| stepAuto stx[1].getArgs true
 
 end StepTac
 
