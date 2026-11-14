@@ -249,7 +249,7 @@ theorem jtp_mid {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 
     (hclT : Clobbers y z [1, 2, 8, 9, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 28, 29, 30, 31])
     (r0 : z 0 = 0) (r2 : z 2 = y 2 - 32#64) (r3 : z 3 = gpAddr) (r8 : z 8 = y 10)
     (r9 : z 9 = BitVec.ofNat 64 t) (r10 : z 10 = p) (r15 : z 15 = BitVec.ofNat 64 s.fix.length) :
-    ⊢ textCode -∗ □ rtRo e.pm -∗ □ Φ 1 -∗ □ fnRo e.fp e.fi -∗ ptsN (y 2 - 32#64) (.own 1) rwPerm 8 w0 -∗ ptsN (y 2 - 24#64) (.own 1) rwPerm 8 (y 9) -∗
+    ⊢ textCode -∗ □ rtRo e.pm -∗ □ Φ 1 -∗ □ gRo e -∗ ptsN (y 2 - 32#64) (.own 1) rwPerm 8 w0 -∗ ptsN (y 2 - 24#64) (.own 1) rwPerm 8 (y 9) -∗
       ptsN (y 2 - 16#64) (.own 1) rwPerm 8 (y 8) -∗ ptsN (y 2 - 8#64) (.own 1) rwPerm 8 (y 1) -∗
       slots (y 2 - 32#64 - 160#64) 20 -∗ slots (y 2 - 32#64 - BitVec.ofNat 64 (8 * (n - 4))) (n - 4 - 20) -∗
       gRx e s -∗ ptsN (e.j + 32#64) (.own 1) rwPerm 8 p -∗
@@ -337,7 +337,7 @@ theorem jtp_grow {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec
     (hclT : Clobbers y z [1, 2, 8, 9, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 28, 29, 30, 31])
     (r0 : z 0 = 0) (r2 : z 2 = y 2 - 32#64) (r3 : z 3 = gpAddr) (r8 : z 8 = y 10)
     (r9 : z 9 = BitVec.ofNat 64 t) (r10 : z 10 = p) (r11 : z 11 = BitVec.ofNat 64 (8 * nc)) :
-    ⊢ textCode -∗ □ rtRo e.pm -∗ □ Φ 1 -∗ □ fnRo e.fp e.fi -∗ ptsN (y 2 - 32#64) (.own 1) rwPerm 8 w0 -∗
+    ⊢ textCode -∗ □ rtRo e.pm -∗ □ Φ 1 -∗ □ gRo e -∗ ptsN (y 2 - 32#64) (.own 1) rwPerm 8 w0 -∗
       ptsN (y 2 - 24#64) (.own 1) rwPerm 8 (y 9) -∗
       ptsN (y 2 - 16#64) (.own 1) rwPerm 8 (y 8) -∗ ptsN (y 2 - 8#64) (.own 1) rwPerm 8 (y 1) -∗
       slots (y 2 - 32#64 - 160#64) 20 -∗ slots (y 2 - 32#64 - BitVec.ofNat 64 (8 * (n - 4))) (n - 4 - 20) -∗

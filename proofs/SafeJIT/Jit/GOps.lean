@@ -199,7 +199,7 @@ theorem w_dup {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} 
     ⊢ GSpec e Φ n &gen_dup#64 y f s (genDup (d : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
-  ihave #Hnl := fnRo_nl $$ Hfi
+  ihave #Hnl := gRo_nl $$ Hfi
   unfold genDup dupStep
   rw [exec_bind, show (d : Int) - 1 = ((d - 1 : Nat) : Int) by omega]
   ihave ⟨Hf, HW⟩ := (gW_push 4 (by omega) hn').1 $$ HW
@@ -328,7 +328,7 @@ theorem dup2_it {e : GEnv} {Φ : Byte → IP} {m : Nat} {z f : Nat → BitVec 64
   subst hb
   unfold gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
-  ihave #Hnl := fnRo_nl $$ Hfi
+  ihave #Hnl := gRo_nl $$ Hfi
   rw [← e.hfc]
   rinit z
   sl_steps Hc

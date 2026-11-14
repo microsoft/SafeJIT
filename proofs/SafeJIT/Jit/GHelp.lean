@@ -135,7 +135,7 @@ theorem w_storeStack {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
     ⊢ GSpec e Φ n &store_stack#64 y f s (storeStack rs (k : Int) t) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
-  ihave #Hnl := fnRo_nl $$ Hfi
+  ihave #Hnl := gRo_nl $$ Hfi
   rw [← e.hfc]
   ihave ⟨Hf, HW⟩ := (gW_push 4 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]

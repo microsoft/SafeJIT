@@ -130,7 +130,7 @@ theorem w_call {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64}
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
   rw [exec_genCall hk (by omega) _ _ (by omega)]
-  ihave #Hnl := fnRo_nl $$ Hfi
+  ihave #Hnl := gRo_nl $$ Hfi
   rw [← e.hfc]
   ihave ⟨Hf, HW⟩ := (gW_push 6 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
@@ -269,7 +269,7 @@ theorem w_newArray {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
   rw [exec_genNewArray hk (by omega) _ _ (by omega)]
-  ihave #Hnl := fnRo_nl $$ Hfi
+  ihave #Hnl := gRo_nl $$ Hfi
   rw [← e.hfc]
   ihave ⟨Hf, HW⟩ := (gW_push 4 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]

@@ -67,9 +67,12 @@ def gR (e : GEnv) (s : JS) : IP :=
 def gW (e : GEnv) (n : Nat) (sp : Addr) (s : JS) : IP :=
   iprop(slots (sp - BitVec.ofNat 64 (8 * n)) n ∗ gR e s)
 
+/-- The read-only data the generators read: the function and `.rodata` (jump tables). -/
+def gRo (e : GEnv) : IP := iprop(fnRo e.fp e.fi ∗ roImg e.pm)
+
 /-- The read-only context. -/
 def gP (e : GEnv) (Φ : Byte → IP) : IP :=
-  iprop(textCode ∗ □ rtRo e.pm ∗ □ Φ 1 ∗ □ fnRo e.fp e.fi)
+  iprop(textCode ∗ □ rtRo e.pm ∗ □ Φ 1 ∗ □ gRo e)
 
 instance {e : GEnv} {Φ : Byte → IP} : Persistent (gP e Φ) := by unfold gP; infer_instance
 
@@ -95,6 +98,15 @@ theorem fnRo_ms {fp : Addr} {fi : FnInfo} :
   unfold fnRo
   iintro ⟨-, -, -, Hp, -⟩
   iexact Hp
+
+theorem gRo_nl {e : GEnv} : gRo e ⊢ ptsN (e.fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 e.fi.fc.nlocals) := by
+  unfold gRo; iintro ⟨H, -⟩; iapply fnRo_nl $$ H
+
+theorem gRo_ms {e : GEnv} : gRo e ⊢ ptsN (e.fp + 24#64) .discard rwPerm 4 (BitVec.ofNat 32 e.fi.fc.maxStack) := by
+  unfold gRo; iintro ⟨H, -⟩; iapply fnRo_ms $$ H
+
+theorem gRo_img {e : GEnv} : gRo e ⊢ roImg e.pm := by
+  unfold gRo; iintro ⟨-, H⟩; iexact H
 
 theorem gW_split {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (k : Nat) (hk : k ≤ n) (hn : n < 2 ^ 60) :
     gW e n sp s ⊣⊢ slots (sp - BitVec.ofNat 64 (8 * k)) k ∗ slots (sp - BitVec.ofNat 64 (8 * n)) (n - k) ∗
@@ -229,7 +241,7 @@ theorem w_ldstack {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
     ⊢ GSpec e Φ n &load_stack#64 y f s (loadStack rd (k : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
-  ihave #Hnl := fnRo_nl $$ Hfi
+  ihave #Hnl := gRo_nl $$ Hfi
   rw [← e.hfc]
   gw_open 40 hn hn'
   iapply load_stack_bin y f e.os Φ e.pm s.buf rd k e.i.fc.nlocals e.fp (.own 1) hc.r0 hc.r3 hc.sp e.hpm
@@ -270,8 +282,8 @@ theorem w_forgetAll {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVe
     ⊢ GSpec e Φ n &forget_all#64 y f s forgetAll noRes := by
   unfold GSpec gP
   iintro #⟨Hc, -, -, #Hfi⟩ HW K
-  ihave #Hnl := fnRo_nl $$ Hfi
-  ihave #Hms := fnRo_ms $$ Hfi
+  ihave #Hnl := gRo_nl $$ Hfi
+  ihave #Hms := gRo_ms $$ Hfi
   rw [← e.hfc]
   gw_open 2 hn hn'
   iapply forget_all_bin y f e.os Φ e.i s e.fp (.own 1) hc.r0 hc.sp (by rw [hc.r10]; exact e.hj) e.hfp

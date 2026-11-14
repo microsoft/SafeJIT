@@ -90,7 +90,7 @@ theorem w_getLocal {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
     ⊢ GSpec e Φ n &gen_get_local#64 y f s (genGetLocal l (d : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
-  ihave #Hnl := fnRo_nl $$ Hfi
+  ihave #Hnl := gRo_nl $$ Hfi
   rw [← e.hfc]
   unfold genGetLocal localOff
   simp only [exec_bind, stackOff_exec, exec_modify]
