@@ -22,6 +22,7 @@ with no open side conditions; named arguments are passed on
 (`x86_step (v := x)`). `x86_step?` also reports the lemma it used.
 -/
 import SafeJITX86.Code
+import SafeJITX86.BridgeGrp3Base
 
 namespace SafeJIT.X86
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
@@ -62,6 +63,12 @@ theorem vector_replicate_getElem! {α : Type} [Inhabited α] {n : Nat} (a : α) 
     (h : i < n) : (Vector.replicate n a)[i]! = a := by
   simp [h]
 
+theorem gpr8_eq (f : Regs) (i : Nat) : gpr8 f i = (f .GPR)[i]!.setWidth 8 := rfl
+
+theorem gpr8h_eq (f : Regs) (i : Nat) : gpr8h f i = (f .GPR)[i]!.extractLsb' 8 8 := rfl
+
+theorem setWidth_setWidth_byte (c : BitVec 8) : (c.setWidth 64).setWidth 8 = c := by bv_decide
+
 theorem codeSeg_loaded_store {a : Addr} {bs : List Byte} {μ : Mem} {p : Addr} {n : Nat}
     {w : BitVec (8 * n)} (h : (codeSeg a bs).loaded μ) (hw : μ.writable p n) :
     (codeSeg a bs).loaded (μ.store p n w) := by
@@ -85,6 +92,31 @@ theorem codeSeg_loaded_serves {a : Addr} {bs : List Byte} :
   | _, [], _, hs, h => by cases hs; exact h
   | _, .read .. :: _, _, hs, h => codeSeg_loaded_serves hs.2.2 h
   | _, .write .. :: _, _, hs, h => codeSeg_loaded_serves hs.2.2 (codeSeg_loaded_store h hs.2.1)
+
+/-- **The syscall rule.** At a `syscall` in the code, the process is safe if the
+kernel accepts the call (some outcome exists) and is safe after every return. -/
+theorem safeN_syscall {n : Nat} {f : Regs} {μ : Mem} {os : SafeJIT.Proc.OS} {a pc : Addr}
+    {bs : List Byte} (hcode : (codeSeg a bs).loaded μ) (hw : a.toNat + bs.length ≤ 2 ^ 64)
+    (hrip : f .RIP = pc) (hk2 : (pc - a).toNat + 2 ≤ bs.length)
+    (hv : leBytes 2 (fun j => bs.getD ((pc - a).toNat + j) 0) = syscallInsn) (hcfg : Cfg f)
+    (hex : ∃ o, sysStep (f.gpr 0) (sysArg f) μ os o)
+    (hk : ∀ r μ' os', sysStep (f.gpr 0) (sysArg f) μ os (.ret r μ' os') → ∀ rcx r11 : BitVec 64,
+      SafeN n ⟨(f.set .GPR (sysRetGprs f r rcx r11)).set .RIP (pc + 2), μ', os'⟩) :
+    SafeN n ⟨f, μ, os⟩ := by
+  subst hrip
+  apply safeN_step
+  obtain ⟨hl, hx⟩ := code_fetch hcode hw hk2 hv
+  refine .inl ⟨⟨hx, hl⟩, ?_, ?_⟩
+  · obtain ⟨o, ho⟩ := hex
+    cases o with
+    | exit c => exact ⟨_, _, hcfg.TF, .exit c, ho, rfl, rfl⟩
+    | ret r μ' os' => exact ⟨_, _, hcfg.TF, .ret r μ' os', ho, rfl, 0, 0, rfl⟩
+  · rintro e' σ' ⟨-, o, ho, hm⟩ rfl
+    cases o with
+    | exit c => exact absurd hm.1 (by simp [Loop])
+    | ret r μ' os' =>
+      obtain ⟨-, rcx, r11, rfl⟩ := hm
+      exact hk r μ' os' ho rcx r11
 
 theorem serves_nil_self (μ : Mem) : Serves μ [] μ := rfl
 
@@ -313,11 +345,15 @@ def stepWith (lem : Term) : TacticM Nat := do
   let fTmp := mkIdent (fName.appendAfter "'")
   let pats ← hypNames.mapM fun s =>
     `(Lean.Parser.Tactic.rcasesPatLo| $(mkIdent (Name.mkSimple (s ++ "'"))):ident)
-  let gs ← Tactic.run g do
-    evalTactic (← `(tactic|
-      refine safeN_cycle (not_atSyscall_of $hripS
+  -- Not a `syscall`: by the first byte, or by the first two when it is `0F`.
+  let notSys ← if bs[off]! == 0x0f then
+      `(not_atSyscall_of2 $hripS
         (code_fetch $hcodeS (by decide +kernel) (by decide +kernel) rfl).1 (by decide +kernel))
-        $lamS ?_))
+    else
+      `(not_atSyscall_of $hripS
+        (code_fetch $hcodeS (by decide +kernel) (by decide +kernel) rfl).1 (by decide +kernel))
+  let gs ← Tactic.run g do
+    evalTactic (← `(tactic| refine safeN_cycle $notSys $lamS ?_))
     let rflP ← `(Lean.Parser.Tactic.rcasesPatLo| $(mkIdent `rfl):ident)
     evalTactic (← `(tactic| rintro $fTmp:ident evs ⟨$[$pats],*, $rflP⟩))
     evalTactic (← `(tactic| refine ⟨?μ', ?_, ?_⟩))
@@ -361,7 +397,8 @@ def stepWith (lem : Term) : TacticM Nat := do
           ← `(BitVec.xor_self), ← `(BitVec.reduceOfNat), ← `(BitVec.reduceSignExtend),
           ← `(BitVec.shiftLeft_zero'), ← `(vector_set!_getElem!_self), ← `(vector_set!_getElem!_ne),
           ← `(vector_set!_set!), ← `(vector_set_eq_set!), ← `(vector_replicate_getElem!), ← `(Nat.reduceAdd), ← `(Nat.reduceMod), ← `(bv_ofNat_add_one),
-          ← `(BitVec.sub_zero), ← `(BitVec.reduceSub)] ++
+          ← `(BitVec.sub_zero), ← `(BitVec.reduceSub), ← `(gpr8_eq), ← `(gpr8h_eq),
+          ← `(setWidth_setWidth_byte), ← `(BitVec.and_self), ← `(BitVec.or_self)] ++
           (← #[`ccHolds_o, `ccHolds_no, `ccHolds_b, `ccHolds_ae, `ccHolds_e, `ccHolds_ne,
             `ccHolds_be, `ccHolds_a, `ccHolds_s, `ccHolds_ns, `ccHolds_p, `ccHolds_np,
             `ccHolds_l, `ccHolds_ge, `ccHolds_le, `ccHolds_g].mapM fun n => `($(mkIdent n):ident))

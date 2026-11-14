@@ -341,6 +341,9 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
   (`codeSeg_loaded_serves`: code is not writable). Plain `x86_step` (or `x86_step?`, which reports its choice)
   finds `L` itself: it tries the `cycle_*` lemmas whose literal instruction
   bytes match the code, preferring one with no open side conditions.
+  Lemmas with a free loaded value need it named, e.g. `x86_step (v := c)`.
+  A `syscall` is not a cycle: `safeN_syscall` steps it, given that the kernel
+  accepts the call and the process is safe after every return.
 * `Strlen.lean`: `strlen_spec`, the first whole-function proof. Called with
   a C string at RDI, `strlen` returns to the address on the stack with
   RAX = length, RSP popped, the other GPRs unchanged, and memory unchanged.
@@ -361,6 +364,13 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
   RBP = 0, and the kernel's memory with `_start`'s three stack writes.
   Unlike RISC-V, x86 `_start` calls `__libc_start_main` directly; `Init`
   already places the stack frame and strings below `Sys.userTop`.
+* `Memcpy.lean`: `memcpy_spec`, the port of RV64's. With a readable source
+  holding `bs`, a readable and writable destination not overlapping it, and
+  RDX = `bs.length`, `memcpy` returns with memory `μ.storeList dst bs`,
+  RAX = RDI, and RCX and R8 clobbered. The loop invariant is
+  `μ.storeList dst (bs.take i)`.
+* `Exit.lean`: `exit_spec`, `_Exit` is safe from any state (it calls
+  `exit_group`), with `safeN_syscall`.
 
 ## `x86sim`: running the model
 

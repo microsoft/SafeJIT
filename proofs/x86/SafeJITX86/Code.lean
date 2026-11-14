@@ -106,6 +106,13 @@ theorem not_atSyscall_of {f : Regs} {μ : Mem} {os : SafeJIT.Proc.OS} {x : Addr}
     (hx : f .RIP = x) (hb : μ.load x 1 = some b) (hne : b ≠ 0x0f#8) : ¬ atSyscall ⟨f, μ, os⟩ :=
   not_atSyscall (σ := ⟨f, μ, os⟩) (by simpa [hx] using hb) hne
 
+/-- The two-byte check, for instructions whose first byte is `0F`. -/
+theorem not_atSyscall_of2 {f : Regs} {μ : Mem} {os : SafeJIT.Proc.OS} {x : Addr} {w : BitVec 16}
+    (hx : f .RIP = x) (hb : μ.load x 2 = some w) (hne : w ≠ syscallInsn) : ¬ atSyscall ⟨f, μ, os⟩ := by
+  rintro ⟨-, h⟩
+  simp only at h; rw [hx] at h
+  exact hne (Option.some.inj (hb.symm.trans h))
+
 @[simp] theorem vector_set!_set! {α : Type} {n : Nat} (G : Vector α n) (x y : α) (i : Nat) :
     (G.set! i x).set! i y = G.set! i y := by
   unfold Vector.set!; simp
