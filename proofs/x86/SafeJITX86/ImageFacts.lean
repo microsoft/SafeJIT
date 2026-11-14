@@ -121,9 +121,9 @@ theorem entry_toNat : entry.toNat = &_start := rfl
 
 /-- A fetch from the text: `_start` begins with `xor %ebp,%ebp` (`31 ed`). -/
 example (μ : Mem) (h : seg1.loaded μ) : μ.load entry 2 = some 0xed31 ∧ μ.executable entry 2 := by
-  have hl := Segment.load h (by decide) (off := 0x101e2) (n := 2) (by decide)
-  have hx := Segment.can h (q := Perm.x) (by decide) rfl (off := 0x101e2) (n := 2) (by decide)
-  rw [show seg1.vaddr + BitVec.ofNat 64 0x101e2 = entry from rfl] at hl hx
+  have hl := Segment.load h (by decide) (off := 0x102ba) (n := 2) (by decide)
+  have hx := Segment.can h (q := Perm.x) (by decide) rfl (off := 0x102ba) (n := 2) (by decide)
+  rw [show seg1.vaddr + BitVec.ofNat 64 0x102ba = entry from rfl] at hl hx
   refine ⟨?_, hx⟩
   rw [hl]; congr 1
   simp only [leBytes, seg1, s1Data, s1Pages, Nat.reduceAdd]

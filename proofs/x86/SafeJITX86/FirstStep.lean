@@ -21,12 +21,12 @@ open SafeJIT.X86.Image
 theorem fetch_start (μ : Mem) (h : seg1.loaded μ) :
     (μ.load entry 1 = some 0x31#8 ∧ μ.executable entry 1) ∧
     (μ.load (entry + 1) 1 = some 0xed#8 ∧ μ.executable (entry + 1) 1) := by
-  have l0 := Segment.load h (by decide) (off := 0x101e2) (n := 1) (by decide)
-  have x0 := Segment.can h (q := Perm.x) (by decide) rfl (off := 0x101e2) (n := 1) (by decide)
-  have l1 := Segment.load h (by decide) (off := 0x101e3) (n := 1) (by decide)
-  have x1 := Segment.can h (q := Perm.x) (by decide) rfl (off := 0x101e3) (n := 1) (by decide)
-  rw [show seg1.vaddr + BitVec.ofNat 64 0x101e2 = entry from rfl] at l0 x0
-  rw [show seg1.vaddr + BitVec.ofNat 64 0x101e3 = entry + 1 from rfl] at l1 x1
+  have l0 := Segment.load h (by decide) (off := 0x102ba) (n := 1) (by decide)
+  have x0 := Segment.can h (q := Perm.x) (by decide) rfl (off := 0x102ba) (n := 1) (by decide)
+  have l1 := Segment.load h (by decide) (off := 0x102bb) (n := 1) (by decide)
+  have x1 := Segment.can h (q := Perm.x) (by decide) rfl (off := 0x102bb) (n := 1) (by decide)
+  rw [show seg1.vaddr + BitVec.ofNat 64 0x102ba = entry from rfl] at l0 x0
+  rw [show seg1.vaddr + BitVec.ofNat 64 0x102bb = entry + 1 from rfl] at l1 x1
   refine ⟨⟨?_, x0⟩, ⟨?_, x1⟩⟩
   all_goals
     rw [‹μ.load _ 1 = _›]; congr 1
