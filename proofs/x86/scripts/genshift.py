@@ -4,14 +4,14 @@ OPS = {'shl': 4, 'shr': 5, 'sar': 7}
 SYM = {'shl': 'a <<< n', 'shr': 'a >>> n', 'sar': 'a.sshiftRight\' n'}
 def lemma(op, form, pre):
     w = 64 if pre == 'rexw' else 32
-    opc = 0xc1 if form == 'imm' else 0xd3
-    name = f"cycle_{op}_r{w}_{'imm8' if form == 'imm' else 'cl'}" + ("_rex" if pre == 'rex' else "")
+    opc = {'imm': 0xc1, 'cl': 0xd3, 'one': 0xd1}[form]
+    name = f"cycle_{op}_r{w}_{ {'imm': 'imm8', 'cl': 'cl', 'one': '1'}[form]}" + ("_rex" if pre == 'rex' else "")
     xs = "(x b : BitVec 8) " if pre != 'none' else "(b : BitVec 8) "
     hx = {'rexw': "(hx : x.extractLsb' 3 5 = 0b01001#5) ", 'rex': "(hx : x.extractLsb' 3 5 = 0b01000#5) ", 'none': ""}[pre]
     ib = "(i : BitVec 8) " if form == 'imm' else ""
     m = "(x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat" if pre != 'none' else "(b.extractLsb' 0 3).toNat"
     a = "(f .GPR)[m]!" if w == 64 else "gpr32 f m"
-    cnt = "i" if form == 'imm' else "((f .GPR)[1]!).setWidth 8"
+    cnt = "i" if form == 'imm' else "1#8" if form == 'one' else "((f .GPR)[1]!).setWidth 8"
     gpr = "(f .GPR).set! m v" if w == 64 else "(f .GPR).set! m (v.setWidth 64)"
     k = 1 if pre != 'none' else 0
     L = k + 2 + (1 if form == 'imm' else 0)
@@ -23,7 +23,7 @@ def lemma(op, form, pre):
     if form == 'imm':
         evs.append(f".read (.AK_ifetch ()) {off(k+2)} 1 i"); orc.append("⟨1, i⟩")
     pfx = {'rexw': 'REX.W ', 'rex': 'REX ', 'none': ''}[pre]
-    desc = f"`{pfx}{opc:02X} /{OPS[op]}{' ib' if form == 'imm' else ''}` with `mod = 11`: `{op} r/m{w}, {'imm8' if form == 'imm' else 'cl'}`"
+    desc = f"`{pfx}{opc:02X} /{OPS[op]}{' ib' if form == 'imm' else ''}` with `mod = 11`: `{op} r/m{w}, {'imm8' if form == 'imm' else '1' if form == 'one' else 'cl'}`"
     if pre == 'rex': desc += " (`REX.W = 0`, any `REX.B`)"
     elif pre == 'rexw': desc += " (any `REX.B`)"
     desc += (". The count is masked to " + ("6" if w == 64 else "5") +
@@ -52,7 +52,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
-    all_goals (try intro hn) <;> (try twalk_fold) <;> (try simp only [idx_rm, idx_rm_rex, access_mask, Nat.reduceLT, gpr32, m, a, n, v] at *) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'] at *)
+    all_goals (try intro hn) <;> (try twalk_fold) <;> (try simp only [idx_rm, idx_rm_rex, access_mask, Nat.reduceLT, gpr32, {"Functions.blend, " if form == 'one' else ""}m, a, n, v] at *) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'] at *)
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; shift_close) | shift_close
 
 """

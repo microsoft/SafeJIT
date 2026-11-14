@@ -78,3 +78,42 @@ $S "Group 3 (\`F7\`), register operand: \`not\`." not:none not:rex not:rexw > $O
 $S "8-bit \`test\` (\`84 /r\`, \`F6 /0 ib\`), register operands." test8:none test8:rex testi8:none testi8h:none > $O/BridgeTest8.lean
 python3 scripts/gencc.py setcc:none setcc:rex cmov:none cmov:rex cmov:rexw > $O/BridgeCc.lean
 python3 scripts/genmul.py imul:none imul:rex imul:rexw imul8:rexw imul32:rexw cltq:rexw cqto:rexw movi:rexw > $O/BridgeMul.lean
+
+# Coverage additions (see scripts/coverage.py).
+G="python3 scripts/genmem.py"
+SX='with indexed SIB operands `[base + index << scale + disp]`.'
+$G '`mov` loads/stores with REX and SIB without index (e.g. `[r12 + disp]`, `[rsp + disp]` with `r8`-`r15`).' load:rex:sn0 load:rex:sn8 load:rex:sn32 load:none:sn0 > $O/BridgeMemSibR1.lean
+$G '`mov` loads/stores with REX and SIB without index (e.g. `[r12 + disp]`, `[rsp + disp]` with `r8`-`r15`).' store:rex:sn0 store:rex:sn8 store:rex:sn32 store:none:sn0 > $O/BridgeMemSibR2.lean
+$G '`lea`, `movsxd` and `movzx` with SIB operands without an index.' lea:rex:sn8 lea:rex:sn32 lea:rex:d32 movsxd:rexw:sn0 movsxd:rexw:sn32 > $O/BridgeMemSibR3.lean
+$G '`movzx` loads with REX or SIB operands.' movzb:none:sn32 movzb:rex:sn8 movzw:rex:m0 > $O/BridgeMemSibR4.lean
+$G "\`mov\` loads $SX" load:rex:sx8 > $O/BridgeMemSibX7.lean
+$G "\`mov\` stores $SX" store:rex:sx8 store:rex:sx32 > $O/BridgeMemSibX8.lean
+$G "\`mov\` stores and \`lea\` $SX" store:none:sx32 lea:rexw:sx32 > $O/BridgeMemSibX9.lean
+$G "\`movzx\` byte loads $SX" movzb:none:sx8 movzb:rex:sx8 > $O/BridgeMovzxSib3.lean
+$G '`mov` of an immediate to memory (`C6`/`C7`), various modes.' sti32:rexw:rip sti32:rexw:d32 sti32:rexw:sn0 sti32:none:sn0 sti32:rex:d8 > $O/BridgeMemImm6.lean
+$G "\`mov\` of an immediate to memory (\`C6\`/\`C7\`), $SX" sti8:rex:sx8 sti32:none:sx8 > $O/BridgeMemImmX4.lean
+$G "\`mov\` of an immediate to memory (\`C6\`/\`C7\`), $SX" sti32:rexw:sx0 sti32:rexw:sx8 > $O/BridgeMemImmX5.lean
+$G 'ALU with a memory operand (`[base + disp]`, SIB without index, `[rip + disp32]`).' mi8.cmp:none:sn32 rm.cmp:none:sn8 rm.add:rexw:d8 mi8.or:rexw:sn0 mi8.add:rexw:sn0 > $O/BridgeMemAlu9.lean
+$G 'ALU with a memory operand (`[base + disp]`, SIB without index, `[rip + disp32]`).' rm.cmp:rexw:rip mi8.add:rexw:rip mr.cmp:rexw:rip rm.cmp:rex:sn32 rm.sub:rex:d8 > $O/BridgeMemAlu10.lean
+$G 'ALU with a memory operand (`[base + disp]`, SIB without index, `[rip + disp32]`).' rm.cmp:rexw:m0 mi8.cmp:rexw:d8 mr.add:rex:sn0 mr.cmp:rex:m0 mr.cmp:rexw:sn8 > $O/BridgeMemAlu11.lean
+$G 'ALU with a memory operand (`[base + disp]`, SIB without index, `[rip + disp32]`).' mr.cmp:rex:sn8 mr.and:rex:d8 bi.add:none:d32 > $O/BridgeMemAlu12.lean
+$G "ALU with a memory operand $SX" bi.or:none:sx0 bi.cmp:none:sx8 > $O/BridgeMemAluSib3.lean
+$G "ALU with a memory operand $SX" bi.cmp:rex:sx8 rm.cmp:rexw:sx0 > $O/BridgeMemAluSib4.lean
+$G "ALU with a memory operand $SX" mr.cmp:none:sx0 > $O/BridgeMemAluSib5.lean
+A="python3 scripts/genalu.py"
+$G 'Byte stores (`88 /r`) to `[base + disp]` and SIB without index.' store8:none:m0 store8:none:d8 store8:none:d32 store8:none:sn8 store8:rex:m0 store8:rex:d8 store8:rex:sn0 store8:rex:sn8 > $O/BridgeMemByte1.lean
+$G "Byte stores (\`88 /r\`) $SX" store8:none:sx0 store8:rex:sx0 > $O/BridgeMemByteX1.lean
+$G "Byte stores (\`88 /r\`) $SX" store8:none:sx8 store8:rex:sx8 > $O/BridgeMemByteX2.lean
+$G "Byte stores (\`88 /r\`) $SX" store8h:none:sx8 > $O/BridgeMemByteX3.lean
+$G "Byte ALU \`op r/m8, r8\` (\`00\`..\`38 /r\`) $SX" mr8.or:none:sx0 mr8.cmp:none:sx0 > $O/BridgeMemByteX4.lean
+$G 'Word stores (`66 89 /r`), SIB without index.' store16:p66:sn8 store16:p66.rex:sn0 store16:p66.rex:sn8 > $O/BridgeMemWord1.lean
+$G "Word stores (\`66 89 /r\`) $SX" store16:p66:sx0 store16:p66:sx8 > $O/BridgeMemWordX1.lean
+$G "Word stores (\`66 89 /r\`) $SX" store16:p66.rex:sx0 store16:p66.rex:sx8 > $O/BridgeMemWordX2.lean
+$A 'Group-1 ALU with an immediate on a byte register (`80 /n ib`), and the accumulator short forms (`3C`, `3D`, `05`).' cmp:none:80 cmp:rex:80 or:rex:80 cmp:none:3c cmp:none:3d cmp:rexw:3d add:rexw:05 > $O/BridgeAluImmByte.lean
+$A 'Group-1 ALU with an immediate on a register (`81`/`83`), further prefix variants.' cmp:rex:81 and:rex:81 or:none:81 or:rex:83 xor:none:83 > $O/BridgeAluImmRex.lean
+G="python3 scripts/genmem.py"
+$G '`movzx` with a register source.' movzb:none:rr movzbh:none:rr movzb:rex:rr movzw:none:rr movzw:rex:rr > $O/BridgeMovzxRR.lean
+S="python3 scripts/gengrp3.py"
+$S "Byte \`cmp\` (\`38 /r\`) and further \`test\` immediates (\`F6 /0 ib\` with REX, \`F7 /0 id\`), register operands." cmp8:none cmp8:rex testi8:rex testi32:none > $O/BridgeCmp8.lean
+S="python3 scripts/genshift.py"
+$S "Shift by one (\`D1 /n\`), register operand." shr:one:none shr:one:rexw > $O/BridgeShift1.lean
