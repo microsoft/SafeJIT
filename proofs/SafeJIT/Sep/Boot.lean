@@ -359,16 +359,6 @@ theorem boot_ok {μ₀ : Mem} {sp lo hi : Addr} {argv : List (List Byte)} {w : B
     exact ⟨rfl, user _ e (by omega)⟩
 
 omit G in
-theorem sepSafe_ofList {r : ARegs} {os : OS} {l : List (Addr × Cell)} (hd : NoDupKeys l)
-    (h : ∀ [G : EngineGS], ⊢ ([∗list] kv ∈ l, kv.1 ↦ₘ kv.2) -∗ osIs os -∗
-      (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗ (G.γl ↪●MAP (∅ : MemF (List Nat))) -∗
-      WP (AExpr.run r) {{ _v, iprop(True) }}) :
-    SepSafe r (PartialMap.ofList l) os := by
-  intro G
-  iintro Hm Hos Hs Hl
-  ihave Hm := (BigSepM.bigSepM_ofList (Φ := fun a c => iprop(a ↦ₘ c)) hd).1 $$ Hm
-  iapply h $$ Hm Hos Hs Hl
-
 theorem boot_nodup {μ₀ : Mem} {lo hi : Addr} (h37 : 2 ^ 37 ≤ lo.toNat) (h38 : hi.toNat ≤ 2 ^ 38) :
     NoDupKeys (bootCells μ₀ lo hi) := by
   unfold NoDupKeys bootCells
@@ -402,13 +392,15 @@ theorem boot_main {x f : Nat → BitVec 64} {os : OS} {args : List (Addr × List
     (h10 : x 10 = BitVec.signExtend 64 ((BitVec.ofNat 64 args.length).extractLsb' 0 32))
     (hav : (x 11).toNat % 8 = 0) (hab : (x 11).toNat + 8 * (args.length + 1) < 2 ^ 64)
     (hlen : args.length < 2 ^ 31) (hnd : ∀ a ∈ args.drop 1, ¬ Dbg a.2) :
-    ⊢ bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data -∗ bytesAt dBase rwPerm dataBytes -∗
+    ⊢ bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data -∗
+      cleanN &__ehdr_start#64 textSegment.data.length -∗ bytesAt dBase rwPerm dataBytes -∗
       bytesAt zBase rwPerm (List.replicate zLen 0) -∗ □ argvAt (x 11) args -∗
       (HG.γh ↪●MAP (∅ : MemF Kind)) -∗ osIs os -∗ (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗
       (G.γl ↪●MAP (∅ : MemF (List Nat))) -∗ WP (AExpr.run ⟨&main#64, x, f⟩) {{ _v, iprop(True) }} := by
   have hm := mtW_le
-  iintro #Ht Hd Hz #HA Hh Hos HSh HLn
-  ihave ⟨#Hc, #Hr⟩ := text_ro $$ Ht
+  iintro #Ht #Hk Hd Hz #HA Hh Hos HSh HLn
+  ihave ⟨#Hc, #Hr⟩ := text_ro $$ [Ht Hk]
+  · iframe Ht Hk
   ihave ⟨#Hf, #Hrt, #Hpe⟩ := ro_boot $$ Hr
   imod data_boot h1 h2 $$ Hd with ⟨Ho, Hor, Hss, Hfo, #Hmk, #Hnum, Hgl⟩
   imod bss_boot (x 2) hsp $$ Hz HSh HLn with ⟨Hcp, Hcd, Hvv, Hg, Hj, Hal, He, Hbn, Hed, Hsd, Hgb, Hs1, Hs2⟩
@@ -456,9 +448,9 @@ invalid instruction, never accesses memory outside the mappings it is allowed to
 only makes well-formed system calls — including in the code its JIT compiler generates.
 The hypothesis `hCP` is the specification of the bytecode compiler `compile_program`. -/
 theorem memory_safe_of_cp (hCP : ∀ [EngineGS] [HeapGS], ⊢ CP) : BinarySafeOn NoDbg := by
-  refine binarySafe_of_main fun n s hs σ hσ hc _ => ?_
-  obtain ⟨hpc, hx0, hra, hsp, hgp, -, argv, fs, μ₀, sp₀, lo, hi, hP, hseg, hf, -, hsane, -, hos, h10, h11,
-    hmem⟩ := hs
+  refine binarySafe_of_main fun n s hs σ hσ hc _ _ => ?_
+  obtain ⟨hpc, hx0, hra, hsp, hgp, -, argv, fs, μ₀, sp₀, lo, hi, hP, hseg, hf, -, hsane, hdirty, -, hos,
+    h10, h11, hmem⟩ := hs
   refine safeN_of_safeFrom n σ hc ?_
   have hconf : conf σ = (.run ⟨s.pc, s.x, s.f⟩, ⟨s.mem, s.os⟩) := by subst hσ; rfl
   rw [hconf]
@@ -466,17 +458,29 @@ theorem memory_safe_of_cp (hCP : ∀ [EngineGS] [HeapGS], ⊢ CP) : BinarySafeOn
   have hd := hseg dataSegment (by simp [segments])
   have hf' := hf
   obtain ⟨h37, h38, hsp16, hlsp, hsphi, -, -, -, -, hl31⟩ := hf'
-  refine sep_adequacy _ ⟨s.mem, s.os⟩ (PartialMap.ofList (bootCells μ₀ lo hi)) ?_ ?_
+  refine sep_adequacy _ ⟨s.mem, s.os⟩ (bootCells μ₀ lo hi) (boot_nodup (μ₀ := μ₀) h37 h38) ?_ ?_
+    fun {G} => ?_
   · rw [hmem]; exact boot_ok ht hd hf hsane
-  refine sepSafe_ofList (boot_nodup (μ₀ := μ₀) h37 h38) fun {G} => ?_
+  · -- only the saved return address, in the writable stack, is dirty
+    rintro ⟨x, c⟩ hm hw
+    rw [hmem, Mem.store_dirty, hdirty, Bool.or_false]
+    simp only [bootCells, List.mem_append] at hm
+    rcases hm with (hm | hm) | hm
+    · obtain ⟨i, hi, rfl, rfl⟩ := mem_cellsOf hm
+      rw [textData_length] at hi
+      have hx : (&__ehdr_start#64 + BitVec.ofNat 64 i).toNat = &__ehdr_start + i :=
+        toNat_add_ofNat (by show &__ehdr_start + i < 2 ^ 64; omega)
+      have : ¬ ((&__ehdr_start#64 + BitVec.ofNat 64 i) - (stackTop - 8)).toNat < 8 := by
+        simp only [stackTop]; bv_omega
+      simpa [Mem.inRange] using this
+    all_goals obtain ⟨i, -, -, rfl⟩ := mem_cellsOf hm; exact absurd hw (by simp [rwPerm])
   iintro Hm Hos HSh HLn
   unfold bootCells
   ihave ⟨Hm, Hs⟩ := BigSepL.bigSepL_append.1 $$ Hm
   ihave ⟨Ht, Hd⟩ := BigSepL.bigSepL_append.1 $$ Hm
-  ihave Ht := (cellsOf_sep _ _ _).1 $$ Ht
-  ihave Hd := (cellsOf_sep _ _ _).1 $$ Hd
-  ihave Hs := (cellsOf_sep _ _ _).1 $$ Hs
-  imod bytesQ_persist _ _ _ $$ Ht with #Ht
+  ihave ⟨#Ht, #Hk⟩ := cellsOf_bootR rfl _ _ $$ Ht
+  ihave Hd := cellsOf_bootW rfl _ _ $$ Hd
+  ihave Hs := cellsOf_bootW rfl _ _ $$ Hs
   imod bytesQ_persist _ _ _ $$ Hs with #Hs
   rw [dataInit_eq]
   ihave ⟨Hd, Hz⟩ := (bytesQ_append _ _ _).1 $$ Hd
@@ -492,6 +496,6 @@ theorem memory_safe_of_cp (hCP : ∀ [EngineGS] [HeapGS], ⊢ CP) : BinarySafeOn
     (fun a ha => by
       have := hP a.2 (by
         rw [List.drop_zero] at hm; rw [← hm, ← List.map_drop]; exact List.mem_map_of_mem ha)
-      exact this)) $$ Ht Hd Hz HA Hh Hos HSh HLn
+      exact this)) $$ Ht Hk Hd Hz HA Hh Hos HSh HLn
 
 end SafeJIT.Sep

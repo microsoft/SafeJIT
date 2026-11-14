@@ -144,7 +144,7 @@ def jcW (os : OS) (S fp fbp : Addr) (fb : List Byte) (s : JS) : IP :=
 abbrev jcK (x f : Nat → BitVec 64) (os : OS) (S fp fbp : Addr) (fb : List Byte) (Φ : Byte → IP)
     (pc op : Nat) (r : Nat × JS) : IP :=
   iprop(∀ y', ⌜JcP x y' S fp pc (pc + opSize op + r.1)⌝ -∗ jcW os S fp fbp fb r.2 -∗
-    WP (AExpr.run ⟨if r.2.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x86c#64, y', f⟩) {{ Φ }})
+    WP (AExpr.run ⟨if r.2.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x870#64, y', f⟩) {{ Φ }})
 
 set_option maxHeartbeats 8000000 in
 /-- A call of `LDX(j, rd, base, off)`. -/
@@ -175,10 +175,10 @@ theorem w_ldx {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
 set_option maxHeartbeats 8000000 in
 /-- The tail of most cases: go to the stub if the instruction has guards. -/
 theorem jc_tail {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fbp : Addr} {fb : List Byte} {s : JS}
-    {pc : Addr} (hpc : pc = &jit_compile+0x105c#64 ∨ pc = &jit_compile+0xab4#64 ∨ pc = &jit_compile+0x9f8#64 ∨ pc = &jit_compile+0xb10#64 ∨ pc = &jit_compile+0x7c0#64 ∨ pc = &jit_compile+0xd94#64 ∨ pc = &jit_compile+0xdb8#64 ∨ pc = &jit_compile+0xe00#64 ∨ pc = &jit_compile+0xe70#64 ∨ pc = &jit_compile+0xf14#64 ∨ pc = &jit_compile+0xf8c#64) (hy0 : y 0 = 0) (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
+    {pc : Addr} (hpc : pc = &jit_compile+0x10e0#64 ∨ pc = &jit_compile+0xab8#64 ∨ pc = &jit_compile+0x9fc#64 ∨ pc = &jit_compile+0xb14#64 ∨ pc = &jit_compile+0x7c4#64 ∨ pc = &jit_compile+0xe18#64 ∨ pc = &jit_compile+0xe3c#64 ∨ pc = &jit_compile+0xe84#64 ∨ pc = &jit_compile+0xef4#64 ∨ pc = &jit_compile+0xf98#64 ∨ pc = &jit_compile+0x1010#64) (hy0 : y 0 = 0) (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
     ⊢ textCode -∗ jcW os S fp fbp fb s -∗
       (∀ y', ⌜∀ j, j ≠ 15 → y' j = y j⌝ -∗ jcW os S fp fbp fb s -∗
-        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x86c#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x870#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨pc, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K
   unfold jcW gbW jCore jGuards
@@ -212,11 +212,11 @@ theorem jc_tail {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fbp
 set_option maxHeartbeats 8000000 in
 /-- The case tail `lw; bnez → j stub; j &jit_compile+0x364`. -/
 theorem jc_tail2 {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp fbp : Addr} {fb : List Byte} {s : JS}
-    {pc : Addr} (hpc : pc = &jit_compile+0x14cc#64 ∨ pc = &jit_compile+0x1518#64 ∨ pc = &jit_compile+0x1314#64 ∨ pc = &jit_compile+0x13b0#64) (hy0 : y 0 = 0)
+    {pc : Addr} (hpc : pc = &jit_compile+0x14d4#64 ∨ pc = &jit_compile+0x1520#64 ∨ pc = &jit_compile+0x131c#64 ∨ pc = &jit_compile+0x13b8#64) (hy0 : y 0 = 0)
     (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
     ⊢ textCode -∗ jcW os S fp fbp fb s -∗
       (∀ y', ⌜∀ j, j ≠ 15 → y' j = y j⌝ -∗ jcW os S fp fbp fb s -∗
-        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x86c#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x870#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨pc, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K
   unfold jcW gbW jCore jGuards
@@ -257,7 +257,7 @@ theorem jc_getg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Op.GET_GLOBAL (exec (genInsn pc Op.GET_GLOBAL d) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xe0c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xe90#64, y, f⟩) {{ Φ }} := by
   rw [exec_GET_GLOBAL pc d i s (by rw [hfc]; omega), hfc]
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo

@@ -18,9 +18,9 @@ theorem binarySafe_of_wp {P : List (List Byte) → Prop}
     (h : ∀ argv fs σ, P argv → Init entry segments argv fs σ → ∀ n, Wp n (AState.of σ)) :
     BinarySafeOn P :=
   safeOn_of_safeN fun argv fs σ hp hi n => by
-    obtain ⟨sp, lo, hi', hr, hs, -⟩ := id hi
+    obtain ⟨sp, lo, hi', hr, hs, -, -, -, hcl, -⟩ := id hi
     exact h argv fs σ hp hi n σ rfl (execPost_of_initRegs hr).cfg
-      (hs textSegment (by simp [segments]))
+      (hs textSegment (by simp [segments])) fun x hx => by simp [hcl x] at hx
 
 /-- A sub-range of a loaded segment is accessible with the segment's protection. -/
 theorem Segment.loaded_can {s : Segment} {μ : Mem} (h : s.loaded μ) {p : Perm → Bool}
@@ -74,7 +74,7 @@ structure MainEntry (P : List (List Byte) → Prop) (s : AState) : Prop where
   init : ∃ argv fs μ₀ sp₀ lo hi, P argv ∧
     (∀ seg ∈ segments, seg.loaded μ₀) ∧
     StackFrame μ₀ sp₀ lo hi argv ∧ lo.toNat + minStack ≤ sp₀.toNat ∧
-    μ₀.Sane ∧ (∀ a ∈ argv, 0 ∉ a) ∧ s.os = initOS fs ∧
+    μ₀.Sane ∧ (∀ a, μ₀.dirty a = false) ∧ (∀ a ∈ argv, 0 ∉ a) ∧ s.os = initOS fs ∧
     s.x 10 = BitVec.signExtend 64 ((BitVec.ofNat 64 argv.length).extractLsb' 0 32) ∧
     s.x 11 = sp₀ + 8 ∧
     s.mem = μ₀.store (stackTop - 8) 8 &_start+0x24
@@ -84,7 +84,7 @@ structure MainEntry (P : List (List Byte) → Prop) (s : AState) : Prop where
 theorem binarySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEntry P s → Wp n s) :
     BinarySafeOn P := by
   refine binarySafe_of_wp fun argv fs σ hp hi n => ?_
-  obtain ⟨sp₀, lo, hi', hr, hs, hf, hmin, hsane, hz, hos⟩ := hi
+  obtain ⟨sp₀, lo, hi', hr, hs, hf, hmin, hsane, hcl, hz, hos⟩ := hi
   have hep := execPost_of_initRegs hr
   generalize hAS : AState.of σ = s
   obtain ⟨pc, x, f, μ, os⟩ := s
@@ -107,7 +107,7 @@ theorem binarySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEnt
   all_goals rw [hx2] at *
   · rw [hl]
     refine h n _ ⟨rfl, by simp [hx0], rfl, rfl, rfl, rfl, ?_⟩
-    exact ⟨argv, fs, σ.mem, sp₀, lo, hi', hp, hs, hf, hmin, hsane, hz, hos, rfl, rfl, rfl⟩
+    exact ⟨argv, fs, σ.mem, sp₀, lo, hi', hp, hs, hf, hmin, hsane, hcl, hz, hos, rfl, rfl, rfl⟩
   · show DataAddr (dataSegment.vaddr + BitVec.ofNat 64 (&__libc_stack_top - 8 - &__DATA_BEGIN__)) 8 ∧
       σ.mem.readable (dataSegment.vaddr + BitVec.ofNat 64 (&__libc_stack_top - 8 - &__DATA_BEGIN__)) 8 ∧
       σ.mem.writable (dataSegment.vaddr + BitVec.ofNat 64 (&__libc_stack_top - 8 - &__DATA_BEGIN__)) 8

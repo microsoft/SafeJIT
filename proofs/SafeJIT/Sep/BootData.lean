@@ -71,9 +71,17 @@ theorem flat_words {p : Perm} : ∀ (l : List TWord) (a : Addr),
 
 /-- The text segment, read-only: its code and its read-only data. -/
 theorem text_ro :
-    bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data ⊢ textCode ∗ roImg rxPerm := by
+    bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data ∗
+      cleanN &__ehdr_start#64 textSegment.data.length ⊢ textCode ∗ roImg rxPerm := by
+  have hcl : ∀ k < textLen, cleanN &__ehdr_start#64 (&__rx_end - &__ehdr_start) ⊢
+      cleanN (textAddr k) 4 := fun k hk =>
+    cleanN_slice (380 + 4 * k) 4 (by
+      unfold textAddr
+      rw [show textBase = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 380 from rfl, add_ofNat_add])
+      (by rw [textLen_eq] at hk; show 380 + 4 * k + 4 ≤ &__rx_end - &__ehdr_start; omega)
+  rw [textData_length]
+  iintro ⟨#H, #Hk⟩
   simp only [textSegment, List.append_assoc]
-  iintro H
   ihave ⟨-, H⟩ := (bytesQ_append _ _ _).1 $$ H
   ihave ⟨#Ht, #Hr⟩ := (bytesQ_append _ _ _).1 $$ H
   rw [preText_length, preTextLen_eq, length_flatMap_wordBytes, text_length, textLen_eq,
@@ -85,16 +93,19 @@ theorem text_ro :
     iintro %k %hk
     have hk' : k < text.length := by rw [text_length]; exact hk
     ihave H := Hw $$ %k %(textAt k) %(by rw [List.getElem?_eq_getElem hk', text_getElem])
+    ihave #Hn := hcl k hk $$ Hk
     unfold instrAt
     iexists rxPerm
     isplitr; · ipureintro; rfl
-    rw [ptsN_eq_bytes, bytesOf_wordBytes]
-    unfold textAddr
-    rw [show textBase = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 380 from rfl]
-    rw [add_ofNat_add]
-    iexact H
+    isplitr [Hn]
+    · rw [ptsN_eq_bytes, bytesOf_wordBytes]
+      unfold textAddr
+      rw [show textBase = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 380 from rfl]
+      rw [add_ofNat_add]
+      iexact H
+    · iexact Hn
   · unfold roImg
-    rw [show (&_etext#64 : Addr) = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 15683) from rfl]
+    rw [show (&_etext#64 : Addr) = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 15685) from rfl]
     iexact Hr
 
 /-! ## Read-only data -/

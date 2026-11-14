@@ -33,6 +33,9 @@
 
 #include <stdlib.h>
 #include <sys/mman.h>
+#if defined(__riscv)
+#include <sys/cachectl.h>
+#endif
 
 bool jit_supported(void) {
 #if defined(__riscv) && __riscv_xlen == 64
@@ -848,6 +851,16 @@ static void dump(J *j, JitCode *jc) {
   }
 }
 
+/* Make the instruction cache coherent with freshly written code in [start, end). */
+static bool flush_icache(void *start, void *end) {
+#if defined(__riscv)
+  return __riscv_flush_icache(start, end, 0) == 0;
+#else
+  __builtin___clear_cache((char *)start, (char *)end);
+  return true;
+#endif
+}
+
 JitCode *jit_compile(Function *fn) {
   J j0 = {0}, *j = &j0;
   j->fn = fn;
@@ -1011,14 +1024,16 @@ JitCode *jit_compile(Function *fn) {
     void *mem = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (mem != MAP_FAILED) {
       memcpy(mem, j->buf, j->len * 4);
-      /* W^X: make it executable only after writing it. */
-      if (mprotect(mem, size, PROT_READ | PROT_EXEC) != 0) {
+      /* W^X: make it executable only after writing it, then make the instruction cache
+         coherent with the new code.  fence.i alone is not enough: the thread may migrate
+         to another hart, so ask the kernel, and give up if it refuses. */
+      if (mprotect(mem, size, PROT_READ | PROT_EXEC) != 0 ||
+          !flush_icache(mem, (char *)mem + j->len * 4)) {
         munmap(mem, size);
         mem = MAP_FAILED;
       }
     }
     if (mem != MAP_FAILED) {
-      __builtin___clear_cache((char *)mem, (char *)mem + j->len * 4);
       jc = xmalloc(sizeof(JitCode));
       jc->mem = mem;
       jc->size = size;

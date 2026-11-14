@@ -196,28 +196,36 @@ theorem clock_gettime_spec (x f : Nat → BitVec 64) (os : OS) (p : Perm) (w : B
     ipureintro
     exact ⟨by clobbers, .inr (by simp)⟩
 
-/-- `__riscv_flush_icache(start, end, flags)`. -/
-theorem flush_icache_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x 3 = gpAddr)
+/-- `__riscv_flush_icache(start, end, flags)`: on success the read-only bytes
+`bs` become coherent with the instruction cache. -/
+theorem flush_icache_spec (x f : Nat → BitVec 64) (os : OS) {dq : DFrac} {p : Perm}
+    {bs : List Byte} {a : Addr} (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hpw : p.w = false)
     (Φ : Byte → IP) :
-    ⊢ textCode -∗ osIs os -∗ errno -∗
-      (∀ x', ⌜Clobbers x x' [10, 13, 14, 15, 17] ∧ (x' 10 = -1 ∨ x' 10 = 0)⌝ -∗
+    ⊢ textCode -∗ osIs os -∗ errno -∗ bytesQ a dq p bs -∗
+      (∀ x', ⌜Clobbers x x' [10, 13, 14, 15, 17]⌝ -∗
+        ((⌜x' 10 = -1⌝ ∗ bytesQ a dq p bs) ∨
+          (⌜x' 10 = 0⌝ ∗ bytesQ a .discard p bs ∗ cleanN a bs.length)) -∗
         osIs os -∗ errno -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&__riscv_flush_icache#64, x, f⟩) {{ Φ }} := by
-  iintro #Hc Hos He K
+  iintro #Hc Hos He Hb K
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_ecall Hc as Hi htx
-  iapply (wp_sys_flush_icache htx (by sl_simp)) $$ Hi Hos
-  iintro %v %hv Hos
+  iapply (wp_sys_flush_icache htx (by sl_simp) hpw) $$ Hi Hos Hb
+  iintro %v Hr Hos
   sl_simp
   sl_step Hc
   sl_errno v
-  · iapply K $$ %_ [] Hos He
-    ipureintro
-    exact ⟨by clobbers, .inl (by simp)⟩
-  · obtain rfl := not_failed_zero hv hf
-    iapply K $$ %_ [] Hos He
-    ipureintro
-    exact ⟨by clobbers, .inr (by simp)⟩
+  · icases Hr with (⟨%hv, Hb⟩ | ⟨%hv, Hb, Hn⟩)
+    · iapply K $$ %_ [] [Hb] Hos He
+      · ipureintro; clobbers
+      · ileft; iframe Hb; ipureintro; simp
+    · subst hv; exact absurd hf (by decide)
+  · icases Hr with (⟨%hv, Hb⟩ | ⟨%hv, Hb, Hn⟩)
+    · exact absurd ((sysFailed_iff v).2 hv) hf
+    · subst hv
+      iapply K $$ %_ [] [Hb Hn] Hos He
+      · ipureintro; clobbers
+      · iright; iframe Hb Hn; ipureintro; simp
 
 /-! ## `syscall` and `__syscall_ret`
 

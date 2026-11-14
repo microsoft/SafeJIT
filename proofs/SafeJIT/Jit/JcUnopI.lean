@@ -6,7 +6,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The S_INT unop jump table at `4000fd50`, indexed by `op - 27`. -/
 def unTgt (k : Nat) : BitVec 32 :=
-  [&jit_compile+0x1750, &jit_compile+0x1700, &jit_compile+0x1690, &jit_compile+0x1620, &jit_compile+0x16a4, &jit_compile+0x16a4].getD k 0
+  [&jit_compile+0x1758, &jit_compile+0x1708, &jit_compile+0x1698, &jit_compile+0x1628, &jit_compile+0x16ac, &jit_compile+0x16ac].getD k 0
 
 theorem unTgt_img : (postText.drop 7696).take (tblB unTgt 6).length = tblB unTgt 6 := by
   decide +kernel
@@ -80,7 +80,7 @@ theorem jc_ui_top {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       jcXw S fbp fb s0 (BitVec.ofNat 64 op) -∗
       jcK x f os S fp fbp fb Φ pc op
         (0, (exec (if op = 28 then unIN k else unIA op k) i (exec (loadStack 10 (k : Int)) i s).2).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x15d0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x15d8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HI #HΦ #Hfn HG HXX K
   ihave #Hnl := fnRo_nl $$ Hfn
   ihave %hpure := fnRo_pure $$ Hfn
@@ -165,28 +165,28 @@ theorem jc_ui_top {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   all_goals have r27 : y5 27 = BitVec.ofNat 64 k := by subst hy5; simp [updX, q4 27 (by simp), h27]
   all_goals have r23 : y5 23 = BitVec.ofNat 64 (4 * k) := (by subst hy5; simp [updX, q4 27 (by simp), h27, shl2n])
   all_goals rw [← hS1]
-  · rw [show BitVec.signExtend 64 (unTgt 0) &&& 18446744073709551614#64 = &jit_compile+0x1750#64 by decide,
+  · rw [show BitVec.signExtend 64 (unTgt 0) &&& 18446744073709551614#64 = &jit_compile+0x1758#64 by decide,
       if_neg (by decide)]
     rw [exec_unIA', show A0 = 10 from rfl, hS1, hS2]
     iapply jc_ui_neg g5 (r18.trans h18) r24 r27 r23 hfc rfl hk' hn hl' hS hpm hfp kk1 kk2 kk3 $$ Hc HR HΦ Hfn HG HXX K
-  · rw [show BitVec.signExtend 64 (unTgt 1) &&& 18446744073709551614#64 = &jit_compile+0x1700#64 by decide,
+  · rw [show BitVec.signExtend 64 (unTgt 1) &&& 18446744073709551614#64 = &jit_compile+0x1708#64 by decide,
       if_pos (by decide), exec_unIN', show guardInt A0 (k : Int) = guardInt 10 (k : Int) from rfl, hS1, hS2]
     iapply jc_ui_not g5 (r18.trans h18) r24 r27 r23 hfc hk' hn (by omega) hS hpm hfp kk1 kk2 kk3 $$ Hc HR HΦ Hfn HG HXX K
-  · rw [show BitVec.signExtend 64 (unTgt 2) &&& 18446744073709551614#64 = &jit_compile+0x1690#64 by decide,
+  · rw [show BitVec.signExtend 64 (unTgt 2) &&& 18446744073709551614#64 = &jit_compile+0x1698#64 by decide,
       if_neg (by decide), exec_unIA', show A0 = 10 from rfl, hS1, hS2]
     iapply jc_ui_bnot g5 (r18.trans h18) r24 r27 r23 hfc rfl hk' hn (by omega) hS hpm hfp kk1 kk2 kk3 $$ Hc HR HΦ Hfn HG HXX K
-  · rw [show BitVec.signExtend 64 (unTgt 3) &&& 18446744073709551614#64 = &jit_compile+0x1620#64 by decide,
+  · rw [show BitVec.signExtend 64 (unTgt 3) &&& 18446744073709551614#64 = &jit_compile+0x1628#64 by decide,
       if_neg (by decide), exec_unIA', show A0 = 10 from rfl, hS1, hS2]
     iapply jc_ui_tonum g5 (r18.trans h18) r24 r27 r23 hfc rfl hk' hn (by omega) hS hpm hfp kk1 kk2 kk3 $$ Hc HR HΦ Hfn HG HXX K
-  · rw [show BitVec.signExtend 64 (unTgt 4) &&& 18446744073709551614#64 = &jit_compile+0x16a4#64 by decide,
+  · rw [show BitVec.signExtend 64 (unTgt 4) &&& 18446744073709551614#64 = &jit_compile+0x16ac#64 by decide,
       if_neg (by decide), exec_unIA', show A0 = 10 from rfl, hS1, hS2]
     iapply jc_ui_incdec g5 (r18.trans h18) r24 r27 r23 hfc (Or.inl rfl) (by subst hy5; simp [updX]) hk' hn (by omega) hS hpm hfp kk1 kk2 kk3 $$ Hc HR HΦ Hfn HG HXX K
-  · rw [show BitVec.signExtend 64 (unTgt 5) &&& 18446744073709551614#64 = &jit_compile+0x16a4#64 by decide,
+  · rw [show BitVec.signExtend 64 (unTgt 5) &&& 18446744073709551614#64 = &jit_compile+0x16ac#64 by decide,
       if_neg (by decide), exec_unIA', show A0 = 10 from rfl, hS1, hS2]
     iapply jc_ui_incdec g5 (r18.trans h18) r24 r27 r23 hfc (Or.inr rfl) (by subst hy5; simp [updX]) hk' hn (by omega) hS hpm hfp kk1 kk2 kk3 $$ Hc HR HΦ Hfn HG HXX K
 
 set_option maxHeartbeats 8000000 in
-/-- The S_BOOL unary store at `&jit_compile+0x18a0`: `store_stack(A3, k)` with type `AT_BOOL` from the spill slot. -/
+/-- The S_BOOL unary store at `&jit_compile+0x18a8`: `store_stack(A3, k)` with type `AT_BOOL` from the spill slot. -/
 theorem jc_ub_st {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -197,7 +197,7 @@ theorem jc_ub_st {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗
       jcXw S fbp fb s0 (BitVec.ofNat 64 3) -∗
       jcK x f os S fp fbp fb Φ pc op (0, (exec (storeStack A3 (k : Int) AT_BOOL) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x18a0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x18a8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   ihave ⟨Hsp, HXk⟩ := jcXw_open $$ HXX
   unfold fnRo
@@ -319,7 +319,7 @@ theorem jc_ub {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗
       jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op (0, (exec (unB k) i (exec (loadStack 10 (k : Int)) i s).2).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1870#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1878#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   ihave #Hnl := fnRo_nl $$ Hfn
   ihave %hpure := fnRo_pure $$ Hfn
@@ -371,7 +371,7 @@ theorem jc_ub {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
   rw [← hS1, exec_unB', hS1, hS2, g3.r2]
   iapply jc_put4 (i := i) (s := S2) (w := 0x154693#32) g4 hS hpm (by omega) (by simp) $$ Hc HR HΦ HG
   iintro %y5 %⟨g5, q⟩ HG
-  rw [show (&jit_compile+0x1890#64 : Addr) + 16#64 = &jit_compile+0x18a0#64 from rfl]
+  rw [show (&jit_compile+0x1898#64 : Addr) + 16#64 = &jit_compile+0x18a8#64 from rfl]
   iapply jc_ub_st (s0 := s0) g5 (by rw [q 18 (by decide) (by decide), q4 18 (by simp), h18])
     (by rw [q 27 (by decide) (by decide), q4 27 (by simp), h27]) hfc
     (by simp [exec_put]; rw [b1, a1]; exact hk) hn (by simp [exec_put]; omega) hS hpm hfp
@@ -380,7 +380,7 @@ theorem jc_ub {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
   unfold jcXw; rw [h10]; iframe H12 Hsp HPM HDE HFB
 
 set_option maxHeartbeats 8000000 in
-/-- The S_DOUBLE unary store at `&jit_compile+0x1838`: `store_stack(A3, k)` with type `AT_DOUBLE`. -/
+/-- The S_DOUBLE unary store at `&jit_compile+0x1840`: `store_stack(A3, k)` with type `AT_DOUBLE`. -/
 theorem jc_ud_st {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -390,7 +390,7 @@ theorem jc_ud_st {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     (k1 : s.pcMap = s0.pcMap) (k2 : s.deoptExit = s0.deoptExit) (k3 : s.epilogue = s0.epilogue) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op (0, (exec (storeStack 13 (k : Int) 2) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1838#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1840#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   unfold fnRo
   icases Hfn with ⟨%hwf, -, #Hnl, -, #Hcp, -, -, -, -, -, -, #Hcode, -⟩
@@ -472,7 +472,7 @@ theorem jc_ud_st {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   iapply K $$ %y' %(JcP.mk15 gz (by rw [z18]; simp) hy') HW
 
 set_option maxHeartbeats 16000000 in
-/-- The S_DOUBLE unary tail at `&jit_compile+0x17e0`: `FMV.X.D`, the NaN canonicalisation, and the store. -/
+/-- The S_DOUBLE unary tail at `&jit_compile+0x17e8`: `FMV.X.D`, the NaN canonicalisation, and the store. -/
 theorem jc_ud_cn {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -482,7 +482,7 @@ theorem jc_ud_cn {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     (k1 : s.pcMap = s0.pcMap) (k2 : s.deoptExit = s0.deoptExit) (k3 : s.epilogue = s0.epilogue) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op (0, cnS k i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0x17e0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x17e8#64, y, f⟩) {{ Φ }} := by
   have c2 : (cn2 i s).buf.length = s.buf.length + 2 ∧ (cn2 i s).stype = s.stype ∧
       (cn2 i s).pcMap = s.pcMap ∧ (cn2 i s).deoptExit = s.deoptExit ∧ (cn2 i s).epilogue = s.epilogue := by
     simp [cn2, exec_put]
@@ -492,10 +492,10 @@ theorem jc_ud_cn {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   iapply jc_put4 (i := i) (s := s) (w := 0xe20006d3#32) g hS hpm (by omega) (by simp) $$ Hc HR HΦ HG
   iintro %y1 %⟨g1, q1⟩ HG
-  rw [show (&jit_compile+0x17e0#64 : Addr) + 16#64 = &jit_compile+0x17f0#64 from rfl]
+  rw [show (&jit_compile+0x17e8#64 : Addr) + 16#64 = &jit_compile+0x17f8#64 from rfl]
   iapply jc_put4 (i := i) (w := 0x126e063#32) g1 hS hpm (by simp [exec_put]; omega) (by simp) $$ Hc HR HΦ HG
   iintro %y2 %⟨g2, q2⟩ HG
-  rw [show (&jit_compile+0x17f0#64 : Addr) + 16#64 = &jit_compile+0x1800#64 from rfl]
+  rw [show (&jit_compile+0x17f8#64 : Addr) + 16#64 = &jit_compile+0x1808#64 from rfl]
   rw [show (exec (put 0x126e063#32) i (exec (put 0xe20006d3#32) i s).2).2 = cn2 i s from rfl]
   have p2 : ∀ r, r ∉ callerSaved → r ≠ 1 → y2 r = y r := fun r a b => by rw [q2 r a b, q1 r a b]
   ihave ⟨HL, HG⟩ := gbW_len $$ HG
@@ -530,7 +530,7 @@ theorem jc_ud_cn {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     simp_all
   iapply jc_put4 (i := i) (w := 0x2469693#32) g4 hS hpm (by simp [exec_put]; omega) (by simp) $$ Hc HR HΦ HG
   iintro %y5 %⟨g5, q5⟩ HG
-  rw [show (&jit_compile+0x1818#64 : Addr) + 16#64 = &jit_compile+0x1828#64 from rfl]
+  rw [show (&jit_compile+0x1820#64 : Addr) + 16#64 = &jit_compile+0x1830#64 from rfl]
   rw [show (exec (put 0x2469693#32) i (exec (put 0x7ff86b7#32) i (cn2 i s)).2).2 = cn4 i s from rfl]
   ihave ⟨HL, HG⟩ := gbW_len $$ HG
   sl_step Hc with HL
@@ -610,7 +610,7 @@ theorem jc_ud {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗
       jcXw S fbp fb s0 (BitVec.ofNat 64 op) -∗
       jcK x f os S fp fbp fb Φ pc op (0, (exec (dUA op k) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1780#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1788#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   ihave #Hnl := fnRo_nl $$ Hfn
   ihave %hpure := fnRo_pure $$ Hfn
@@ -660,7 +660,7 @@ theorem jc_ud {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
     rw [dUOp_neg]
     iapply jc_put4 (i := i) (s := S1) (w := 0x22001053#32) g3 hS hpm (by omega) (by simp) $$ Hc HR HΦ HG
     iintro %y4 %⟨g4, q4⟩ HG
-    rw [show (&jit_compile+0x18d8#64 : Addr) + 16#64 = &jit_compile+0x18e8#64 from rfl]
+    rw [show (&jit_compile+0x18e0#64 : Addr) + 16#64 = &jit_compile+0x18f0#64 from rfl]
     sl_step Hc
     sl_regs y5 hy5
     have g5 : JcB x y5 S fp pc := by subst hy5; jcb; exact g4
@@ -702,7 +702,7 @@ theorem jc_ud {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
     rw [g4.r2]
     iapply jc_put4 (i := i) (w := 0xd20280d3#32) g5 hS hpm (by simp [exec_put]; omega) (by simp) $$ Hc HR HΦ HG
     iintro %y6 %⟨g6, q6⟩ HG
-    rw [show (&jit_compile+0x17b4#64 : Addr) + 16#64 = &jit_compile+0x17c4#64 from rfl]
+    rw [show (&jit_compile+0x17bc#64 : Addr) + 16#64 = &jit_compile+0x17cc#64 from rfl]
     have p6 : ∀ r ∈ [18, 24, 27], y6 r = y r := by
       intro r hr; rw [← p5 r hr]; simp at hr
       rcases hr with rfl | rfl | rfl <;> exact q6 _ (by decide) (by decide)
@@ -720,7 +720,7 @@ theorem jc_ud {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
       rw [dUOp_inc]
       iapply jc_put4 (i := i) (w := 0x2107053#32) g7 hS hpm (by simp [exec_put]; omega) (by simp) $$ Hc HR HΦ HG
       iintro %y8 %⟨g8, q8⟩ HG
-      rw [show (&jit_compile+0x18ec#64 : Addr) + 16#64 = &jit_compile+0x18fc#64 from rfl]
+      rw [show (&jit_compile+0x18f4#64 : Addr) + 16#64 = &jit_compile+0x1904#64 from rfl]
       sl_step Hc
       sl_regs y9 hy9
       have g9 : JcB x y9 S fp pc := by subst hy9; jcb; exact g8
@@ -740,7 +740,7 @@ theorem jc_ud {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Per
       rw [dUOp_dec op e27 e31]
       iapply jc_put4 (i := i) (w := 0xa107053#32) g7 hS hpm (by simp [exec_put]; omega) (by simp) $$ Hc HR HΦ HG
       iintro %y8 %⟨g8, q8⟩ HG
-      rw [show (&jit_compile+0x17d0#64 : Addr) + 16#64 = &jit_compile+0x17e0#64 from rfl]
+      rw [show (&jit_compile+0x17d8#64 : Addr) + 16#64 = &jit_compile+0x17e8#64 from rfl]
       have p8 : ∀ r ∈ [18, 24, 27], y8 r = y r := by
         intro r hr; rw [← p6 r hr]; simp at hr
         rcases hr with rfl | rfl | rfl <;> (rw [q8 _ (by decide) (by decide)]; subst hy7; try simp [updX])
@@ -767,7 +767,7 @@ theorem jc_utn {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op (0, if s.stype.getD k 0 = AT_INT ∨ s.stype.getD k 0 = AT_DOUBLE then s
         else (exec dNC i (exec (loadStack 10 (k : Int)) i s).2).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x147c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1484#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   ihave #Hnl := fnRo_nl $$ Hfn
   ihave %hpure := fnRo_pure $$ Hfn
@@ -919,7 +919,7 @@ theorem jc_unop {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
       jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op ((k + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1438#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1440#64, y, f⟩) {{ Φ }} := by
   rw [exec_UNOP h27o h32 hfz]
   have hs : opSize op = 1 := by
     unfold opSize opArgBytes; rw [if_neg (by omega), if_neg (by omega)]
@@ -959,7 +959,7 @@ theorem jc_unop {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   iapply SS $$ Hc Hb0 Hf0
   iintro - Hf0 %y2 %⟨hc2, hst⟩
   ihave HFB := Hfc $$ Hf0
-  have ra : y1 1 &&& 18446744073709551614#64 = &jit_compile+0x1458#64 := by subst hy1; simp [updX]
+  have ra : y1 1 &&& 18446744073709551614#64 = &jit_compile+0x1460#64 := by subst hy1; simp [updX]
   rw [ra]
   have g2 : JcB x y2 S fp pc := by
     have g1 : JcB x y1 S fp pc := by subst hy1 hy0; jcb; exact h.toJcB

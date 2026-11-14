@@ -44,7 +44,7 @@ theorem jc_new {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
       jcK x f os S fp fbp fb Φ pc Sep.Op.NEW_ARRAY (exec (genInsn pc Sep.Op.NEW_ARRAY ((k + u : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xa04#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xa08#64, y, f⟩) {{ Φ }} := by
   rw [exec_NEW_ARRAY' i s (by rw [hfc]; exact hb)]
   iintro #Hc #HR #HΦ #Hfn HW K
   unfold fnRo

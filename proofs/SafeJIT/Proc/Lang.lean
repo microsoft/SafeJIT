@@ -8,6 +8,9 @@ own address space (`Proc.Mem`) instead of the machine's TSO memory:
 * a memory access is answered iff its whole footprint is mapped with the
   right protection (X for a fetch, R for a load, W -- and R -- for a store
   or an AMO); memory is sequentially consistent (one hart, no devices);
+* a fetch also needs its footprint clean: not written since the last
+  successful `riscv_flush_icache` (`Mem.fetchable`), since the instruction
+  cache is not coherent with stores;
 * at the cycle boundary, an `ecall` at the PC is executed atomically by the
   kernel according to the syscall contract (`Proc.sysStep`), instead of the
   model's trap;
@@ -70,7 +73,7 @@ abbrev evStep (o : Outcome Register RegisterType) (σ : PState) : o.ret → PSta
   | .regWrite r v => fun _ σ' => σ' = σ.setReg r v
   | .memRead n _ req => fun v σ' =>
       σ' = σ ∧ ∃ w, σ.mem.load req.pa n = some w ∧ v = .Ok (w, none) ∧
-        (if akIfetch req.access_kind then σ.mem.executable req.pa n
+        (if akIfetch req.access_kind then σ.mem.fetchable req.pa n
          else if akExcl req.access_kind then σ.mem.readable req.pa n ∧ σ.mem.writable req.pa n
          else σ.mem.readable req.pa n)
   | .memWrite n _ req => fun v σ' =>
@@ -95,7 +98,7 @@ def ecallInsn : BitVec 32 := 0x00000073
 
 /-- The PC fetches an `ecall`. -/
 def atEcall (σ : PState) : Prop :=
-  σ.mem.executable (σ.regs .PC) 4 ∧ σ.mem.load (σ.regs .PC) 4 = some ecallInsn
+  σ.mem.fetchable (σ.regs .PC) 4 ∧ σ.mem.load (σ.regs .PC) 4 = some ecallInsn
 
 /-- Syscall argument `i` (`a0 .. a5`). -/
 def sysArg (f : Regs) : Nat → BitVec 64

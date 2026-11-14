@@ -119,7 +119,7 @@ theorem pn_err {y g : Nat → BitVec 64} {t1 : Tok}
     $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [← hv]; sl_simp; rw [h2, show x 2 - 80 - 1440 = x 2 - 1520 by bv_omega]; iexact Hs
   · rw [show v 10 = &_etext#64 + BitVec.ofNat 64 200 by rw [← hv]; sl_simp; try rfl]
-    try rw [show (1073805136#64 : BitVec 64) = &_etext#64 + BitVec.ofNat 64 200 by decide]
+    try rw [show (1073805144#64 : BitVec 64) = &_etext#64 + BitVec.ofNat 64 200 by decide]
     iexact HM
   · simp only [strsAt]; rw [v12]
     isplitl []; · iexact Hdb

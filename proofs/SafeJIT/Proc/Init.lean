@@ -185,6 +185,8 @@ def Init (entry : Addr) (segs : List Segment) (argv : List (List Byte))
     (∀ s ∈ segs, s.loaded σ.mem) ∧
     StackFrame σ.mem sp lo hi argv ∧ lo.toNat + minStack ≤ sp.toNat ∧
     σ.mem.Sane ∧
+    -- exec starts with a coherent instruction cache: nothing is stale
+    (∀ a, σ.mem.dirty a = false) ∧
     (∀ a ∈ argv, 0 ∉ a) ∧
     σ.os = initOS fs
 

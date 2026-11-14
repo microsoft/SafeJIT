@@ -185,7 +185,7 @@ theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   have hP := boTgt_cases _ hj
   generalize boTgt t.toNat = w at hP hcm ⊢
   clear hva hj htl hbad ht
-  iapply (wp_text_load 10376 (by decide) rfl (by exact (by decide : (&rt_binop+0x38#64 : BitVec 64) = textAddr 10376)) rfl
+  iapply (wp_text_load 10378 (by decide) rfl (by exact (by decide : (&rt_binop+0x38#64 : BitVec 64) = textAddr 10378)) rfl
     ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
   case ha => simp only [Instr.access]; sl_simp; with_reducible rfl
   case haa => sl_simp

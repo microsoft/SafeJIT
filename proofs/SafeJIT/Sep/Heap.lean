@@ -22,13 +22,13 @@ theorem wp_cell_user {E : CoPset} {r : ARegs} {Φ : Byte → IP} {a : Addr} {dq 
   iintro %σ %ns %obs %obs' %nt Hσ
   ihave Hσ := (show memInterp σ ⊢ memInterp σ from .rfl) $$ Hσ
   unfold memInterp
-  icases Hσ with ⟨%h, Hauth, %hok, Hos⟩
+  icases Hσ with ⟨%h, Hauth, %hok, Hos, Hcl⟩
   ihave %hh := ghost_map_lookup $$ Hauth Hc
   have hu := hok.user _ _ hh
   ispecialize H $$ %hu Hc %σ %ns %obs %obs' %nt
   iapply H
   iexists h
-  iframe Hauth Hos
+  iframe Hauth Hos Hcl
   ipureintro; exact hok
 
 /-- Owning `n ≥ 1` cells at `a` shows `a` is a user address. -/
@@ -54,16 +54,6 @@ theorem ptsN_persist {p : Perm} :
     iintro ⟨H0, Hr⟩
     imod ghost_map_elem_persist $$ H0 with H0
     imod ptsN_persist n (a + 1) dq _ $$ Hr with Hr
-    imodintro; iframe
-
-theorem bytesQ_persist {p : Perm} :
-    ∀ (bs : List Byte) (a : Addr) (dq : DFrac), ⊢ bytesQ a dq p bs ==∗ bytesQ a .discard p bs
-  | [], _, _ => by iintro _; imodintro; simp only [bytesQ]; iempintro
-  | b :: bs, a, dq => by
-    simp only [bytesQ, ptsC]
-    iintro ⟨H0, Hr⟩
-    imod ghost_map_elem_persist $$ H0 with H0
-    imod bytesQ_persist bs (a + 1) dq $$ Hr with Hr
     imodintro; iframe
 
 /-! ## The heap -/

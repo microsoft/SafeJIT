@@ -84,38 +84,45 @@ theorem code_rd0 (ws : List W) (b : Addr) (i : Nat) (w : W) (hi : ws[i]? = some 
   exact this
 
 theorem code_instrs {p : Perm} (hx : p.x = true) : ∀ (C : List W) (B : Addr),
-    bytesQ B .discard p (codeBytes C) ⊢ □ ∀ n w, ⌜C[n]? = some w⌝ → instrAt (ipc B n) w
+    bytesQ B .discard p (codeBytes C) ∗ cleanN B (codeBytes C).length ⊢
+      □ ∀ n w, ⌜C[n]? = some w⌝ → instrAt (ipc B n) w
   | [], _ => by
     iintro _; imodintro; iintro %n %w %h; simp at h
   | w :: C, B => by
     rw [show codeBytes (w :: C) = bytesOf 4 w ++ codeBytes C by simp [codeBytes]]
-    iintro H
+    iintro ⟨H, #Hk⟩
     ihave ⟨#H1, #H2⟩ := (bytesQ_append _ _ B).1 $$ H
-    rw [bytesOf_length]
-    ihave #IH := code_instrs hx C _ $$ H2
+    rw [List.length_append, bytesOf_length]
+    ihave ⟨#K1, #K2⟩ := cleanN_add 4 B _ $$ Hk
+    ihave #IH := code_instrs hx C _ $$ [H2 K2]
+    · iframe H2 K2
     imodintro; iintro %n %w' %h
     cases n with
     | zero =>
       simp at h; subst h
       unfold instrAt; iexists p
-      isplit
-      · ipureintro; exact hx
-      · rw [ptsN_eq_bytes, show ipc B 0 = B by simp]; iexact H1
+      isplitr; · ipureintro; exact hx
+      rw [show ipc B 0 = B by simp]
+      isplitr
+      · rw [ptsN_eq_bytes]; iexact H1
+      · iexact K1
     | succ n =>
       rw [show ipc B (n + 1) = ipc (B + BitVec.ofNat 64 4) n by
         simp only [ipc]; apply BitVec.eq_of_toNat_eq; simp; omega]
       iapply IH; ipureintro; simpa using h
 
-/-- Executable bytes (in user memory away from the CLINT) holding `C` are JIT code. -/
-theorem codeAt_intro {p : Perm} {B : Addr} {dq : DFrac} (hx : p.x = true) (C : List W) (rest : List Byte)
+/-- Executable bytes (in user memory away from the CLINT) holding `C`, coherent with the
+instruction cache, are JIT code. -/
+theorem codeAt_intro {p : Perm} {B : Addr} (hx : p.x = true) (C : List W) (rest : List Byte)
     (hB : B.toNat % 4 = 0) (hr : B.toNat + 4 * C.length ≤ 2 ^ 38)
     (hcl : B.toNat + 4 * C.length ≤ 0x2000000 ∨ 0x20C0000 ≤ B.toNat) :
-    bytesQ B dq p (codeBytes C ++ rest) ⊢ |==> codeAt B C := by
-  iintro H
-  ihave ⟨H, -⟩ := (bytesQ_append _ _ B).1 $$ H
-  imod bytesQ_persist _ _ _ $$ H with #H
-  ihave #Hi := code_instrs hx C B $$ H
-  imodintro
+    bytesQ B .discard p (codeBytes C ++ rest) ∗ cleanN B (codeBytes C ++ rest).length ⊢ codeAt B C := by
+  iintro ⟨H, #Hk⟩
+  ihave ⟨#H, -⟩ := (bytesQ_append _ _ B).1 $$ H
+  rw [List.length_append]
+  ihave ⟨#Hk, -⟩ := cleanN_add _ B _ $$ Hk
+  ihave #Hi := code_instrs hx C B $$ [H Hk]
+  · iframe H Hk
   unfold codeAt
   isplit
   · ipureintro; intro n hn
