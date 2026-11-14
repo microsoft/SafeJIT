@@ -317,8 +317,8 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
   all_goals try (rw [e8]; bv_omega)
   ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
   · iframe
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
@@ -356,7 +356,7 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
     %⟨hC, FKeep.trans hg hf', by simp; omega, by
       rw [show w 10 = x1 10 by rw [← hw]; sl_simp; exact e9]; intro h0
       have := hmb.2.1; rw [h0] at this; simp at this⟩ []
-    [Hs A48 T0 T1 T2 T3 T4 T5 S19 S18 S9 S8 S1] HW [Hfa Hl]
+    [Hs A48 T0 T1 T2 T3 T4 T5 S19 S18 S9 S8 S1] HW [Hfa Hl HJ0]
     [HL K0 K1 K2 K3 K4 K5 N0 N1 N2 N3 N4 N5 ND TD]
   · rw [show w 10 = x1 10 by rw [← hw]; sl_simp; exact e9]
     unfold cstrQ; isplitr
@@ -366,7 +366,7 @@ theorem ei_ok {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
     isplitl [T0 T1 T2 T3 T4 T5]
     · iexists _, _, _, _, _, _; iframe
     iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   unfold cTk; iexists o', ln', t2, tk
   iframe HL
   isplitl [K0 K1 K2 K3 K4 K5 ND]

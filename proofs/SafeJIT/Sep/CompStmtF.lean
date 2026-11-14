@@ -1399,8 +1399,8 @@ theorem st_3bcc {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} (R : SR10 x 
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (&statement_inner+0x6e8#64 &&& 18446744073709551614#64 : BitVec 64) = &statement_inner+0x6e8#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, #TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc
@@ -1435,12 +1435,12 @@ theorem st_3bcc {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} (R : SR10 x 
   sl_step Hc
   sl_regs w hw
   have hA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu eA
-  iapply K $$ %w %f' %⟨hA, hf'⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl]
+  iapply K $$ %w %f' %⟨hA, hf'⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 D0 D1 D2 D3 D4 D5 HPr]
   · iapply (st_carve (x := x) (n := n) (tb := tb) 192 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 416 - BitVec.ofNat 64 (8 * 192) = x 2 - 416 - 1536 by rfl]; iexact Hs
   · iexists _, _, _, _, _, _; iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   iapply pSt_eq.2; iframe HPr
   iapply cTk_eq.2; iexists o', ln', t2, tk
   iframe HL

@@ -222,8 +222,8 @@ theorem acc_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   all_goals try (rw [e8]; bv_omega)
   ihave C2 := ptsN_join8 _ _ $$ [C2a C2b]
   · iframe
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
@@ -256,13 +256,13 @@ theorem acc_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
     clob_fix (clob_fix (clob_fix (clob_fix (clob_fix hA (by rw [← hw]; sl_simp))
       (by rw [← hw]; sl_simp; rw [e2]; bv_omega)) (by rw [← hw]; sl_simp)) (by rw [← hw]; sl_simp))
       (by rw [← hw]; sl_simp)
-  iapply K $$ %w %f' %⟨hC, FKeep.trans hg hf'⟩ [Hs T0 T1 T2 T3 T4 T5 S18 S9 S8 S1] HW [Hfa Hl]
+  iapply K $$ %w %f' %⟨hC, FKeep.trans hg hf'⟩ [Hs T0 T1 T2 T3 T4 T5 S18 S9 S8 S1] HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply ac_frame; iframe Hs
     isplitl [T0 T1 T2 T3 T4 T5]
     · iexists _, _, _, _, _, _; iframe
     iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   unfold cTk; iexists o', ln', t2, tk
   iframe HL
   isplitl [C0 C1 C2 C3 C4 C5 ND]
@@ -529,8 +529,8 @@ theorem exp_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   all_goals try (rw [e8]; bv_omega)
   ihave C2 := ptsN_join8 _ _ $$ [C2a C2b]
   · iframe
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with S1
@@ -556,13 +556,13 @@ theorem exp_adv {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : Tok}
   have hC : Clobbers x w callerSaved :=
     clob_fix (clob_fix (clob_fix hA (by rw [← hw]; sl_simp))
       (by rw [← hw]; sl_simp; rw [e2]; bv_omega)) (by rw [← hw]; sl_simp)
-  iapply K $$ %w %f' %⟨hC, FKeep.trans hg hf'⟩ [Hs A80 A72 T0 T1 T2 T3 T4 T5 S8 S1] HW [Hfa Hl]
+  iapply K $$ %w %f' %⟨hC, FKeep.trans hg hf'⟩ [Hs A80 A72 T0 T1 T2 T3 T4 T5 S8 S1] HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply ex_frame; iframe Hs; iframe A80; iframe A72
     isplitl [T0 T1 T2 T3 T4 T5]
     · iexists _, _, _, _, _, _; iframe
     iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   unfold cTk; iexists o', ln', t2, tk
   iframe HL
   isplitl [C0 C1 C2 C3 C4 C5 ND]
@@ -762,8 +762,8 @@ spec_holds advance_spec := by
   all_goals try (rw [e8]; bv_omega)
   ihave C2 := ptsN_join8 _ _ $$ [C2a C2b]
   · iframe
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with S1
@@ -789,7 +789,7 @@ spec_holds advance_spec := by
   have hC : Clobbers x w callerSaved :=
     clob_fix (clob_fix (clob_fix hA (by rw [← hw]; sl_simp))
       (by rw [← hw]; sl_simp; rw [e2]; bv_omega)) (by rw [← hw]; sl_simp)
-  iapply K $$ %w %f' %⟨hC, hf'⟩ [Hs T0 T1 T2 T3 T4 T5 S0 S1] HW [Hfa Hl]
+  iapply K $$ %w %f' %⟨hC, hf'⟩ [Hs T0 T1 T2 T3 T4 T5 S0 S1] HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply (slots_split (a := x 2 - 1600) (b := x 2 - 64) 192 8 (by bv_omega)).2; iframe Hs
     iapply (slots_split (a := x 2 - 64) (b := x 2 - 16) 6 2 (by bv_omega)).2
@@ -800,7 +800,7 @@ spec_holds advance_spec := by
     isplitl [S0]; · iexists _; iexact S0
     isplitl [S1]; · iexists _; iexact S1
     iempintro
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   unfold cTk; iexists o', ln', t2, tk
   iframe HL
   isplitl [C0 C1 C2 C3 C4 C5 ND]

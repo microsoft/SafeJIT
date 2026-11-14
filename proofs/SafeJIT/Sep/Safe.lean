@@ -624,6 +624,8 @@ spec_link SafeJIT.Sep.st_395c
 spec_link SafeJIT.Sep.st_lb
 spec_link SafeJIT.Sep.st_3544
 spec_link SafeJIT.Sep.st_3a84
+-- TODO(dbg-args): replace by `spec_link SafeJIT.Sep.disasm_function_spec` once it is proved.
+instance [SafeJIT.Sep.EngineGS] : SafeJIT.Holds SafeJIT.Sep.disasm_function_spec.Stmt := sorry
 spec_link SafeJIT.Sep.finish_function_spec
 spec_link SafeJIT.Sep.fd_spec
 spec_link SafeJIT.Sep.sti_spec

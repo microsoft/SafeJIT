@@ -37,9 +37,11 @@ theorem FmtS.dC {t r : List Byte} {v : BitVec 64} {args : List (BitVec 64)} {ss 
   refine (show ss = [] ++ ss from rfl) ▸ FmtS.dir _ _ _ _ _ _ ?_ ?_
   · simp [DirS, h, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA, Dir.nargs, Dir.valSlot]
   simpa [h, Dir.hasArg, Dir.isInt, Dir.nargs] using hr
-/-- `cur_filename = fa` and `cur_line`. -/
+/-- `cur_filename = fa` and `cur_line`, and `to_string`'s join state at depth `0` (which
+`finish_function` needs to print the bytecode). -/
 def cpVarsF (fa : Addr) : IP :=
-  iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗ ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w)
+  iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0)
 /-- The compiler's persistent context: the runtime's, and the NUL-terminated file name `fn` at
 `fa` (`cur_filename`), and `opt.dump_bytecode = 0`. -/
 def cCtx (pm : Perm) (fa : Addr) (fn : List Byte) : IP :=
