@@ -13,7 +13,7 @@ and returns the length of its argument.
     41077b: nopl   0x0(%rax,%rax,1)
     410780: ret
 
-Each instruction is one `x86_step` with its bridge lemma; the string bytes are
+Each instruction is one `x86_step`, which finds its bridge lemma; the string bytes are
 served by `Mem.cstring_load`.  The loop is by induction on the bytes left
 (`strlen_loop`), so the spec is stated at a fixed step index.
 -/
@@ -50,7 +50,7 @@ theorem strlen_exit {f : Regs} (hcfg : Cfg f) (pc : Addr)
     (hgpr : f .GPR = G.set! 0 (BitVec.ofNat 64 s.length)) : SafeN n ⟨f, μ, os⟩ := by
   subst hsp
   rcases hpc with rfl | rfl <;>
-  · x86_step cycle_ret (v := ra)
+  · x86_step (v := ra)
     · exact hra
     · exact hrd
     exact hk f hcfg hrip hgpr
@@ -62,14 +62,14 @@ theorem strlen_iter (i : Nat) (hi : i < s.length)
     (hgpr : f .GPR = G.set! 0 (BitVec.ofNat 64 i)) : SafeN n ⟨f, μ, os⟩ := by
   subst hp
   -- add $0x1,%rax
-  x86_step cycle_add_r64_imm8
+  x86_step
   -- cmpb $0x0,(%rdi,%rax,1)
-  x86_step cycle_cmp_rm8_imm8_sx0 (v := (s ++ [0]).getD (i + 1) 0)
+  x86_step (v := (s ++ [0]).getD (i + 1) 0)
   · exact hcan (i + 1) (by omega)
   · exact (Mem.cstring_load hs (by omega)).1
   · exact (Mem.cstring_load hs (by omega)).2
   -- jne 410770
-  x86_step cycle_jcc_rel8
+  x86_step
   have hz := cstr_getD_eq_zero hs.2.2 (j := i + 1) (by omega)
   by_cases hl : i + 1 = s.length
   · rw [hz.2 hl, if_neg (by decide)] at hrip
@@ -93,21 +93,21 @@ theorem strlen_body {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410760#64) (hgp
   have hloop := strlen_loop hcode hs hcan hp hsp hra hrd hk
   subst hp
   -- xor %eax,%eax
-  x86_step cycle_xor_r32
+  x86_step
   -- cmpb $0x0,(%rdi)
-  x86_step cycle_cmp_rm8_imm8_m0 (v := (s ++ [0]).getD 0 0)
+  x86_step (v := (s ++ [0]).getD 0 0)
   · simpa using hcan 0 (by omega)
   · simpa using (Mem.cstring_load hs (i := 0) (by omega)).1
   · simpa using (Mem.cstring_load hs (i := 0) (by omega)).2
   -- je 410780
-  x86_step cycle_jcc_rel8
+  x86_step
   have hz := cstr_getD_eq_zero hs.2.2 (j := 0) (by omega)
   by_cases hl : 0 = s.length
   · rw [hz.2 hl, if_pos (by decide)] at hrip
     exact strlen_exit hcode hsp hra hrd hk hcfg _ (.inr rfl) hrip (by rw [← hl]; exact hgpr)
   rw [if_neg (by rw [beq_eq_false_iff_ne.2 (mt hz.1 hl)]; decide)] at hrip
   -- nopw 0x0(%rax,%rax,1)
-  x86_step cycle_nop_sx32_p66
+  x86_step
   exact hloop (s.length - 1) 0 (by omega) f hcfg hrip hgpr
 
 end

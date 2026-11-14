@@ -336,11 +336,13 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
     simplified with the old register equations.
 
   Open side conditions and data loads come back as goals before the
-  continuation.
+  continuation. Plain `x86_step` (or `x86_step?`, which reports its choice)
+  finds `L` itself: it tries the `cycle_*` lemmas whose literal instruction
+  bytes match the code, preferring one with no open side conditions.
 * `Strlen.lean`: `strlen_spec`, the first whole-function proof. Called with
   a C string at RDI, `strlen` returns to the address on the stack with
   RAX = length, RSP popped, the other GPRs unchanged, and memory unchanged.
-  - Each instruction is one `x86_step` with its bridge lemma.
+  - Each instruction is one `x86_step`, which finds its bridge lemma.
   - The loop is proved by induction on the bytes left, at a fixed step
     index.
   - The bridge lemmas only describe RIP, GPRs and flags, so the

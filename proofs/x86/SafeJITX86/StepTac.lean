@@ -1,5 +1,5 @@
 /-
-Symbolic execution of one instruction: `x86_step L`.
+Symbolic execution of one instruction: `x86_step` / `x86_step L`.
 
 On a goal `SafeN n ⟨f, μ, os⟩` with hypotheses `hcfg : Cfg f`,
 `hrip : f .RIP = pc` (`pc` a literal) and `hcode : (codeSeg a bs).loaded μ`
@@ -15,6 +15,11 @@ lemma `L` (possibly with named arguments for data values, e.g.
   continuation, in which `f`, `hcfg`, `hrip`, `hgpr`, `hzf`, … now describe the
   state after the instruction (the old ones are shadowed), simplified with
   the old register facts.
+
+Without `L`, `x86_step` tries the bridge lemmas (`cycle_*`) whose literal
+instruction bytes match the code, and uses one that applies, preferring one
+with no open side conditions; named arguments are passed on
+(`x86_step (v := x)`). `x86_step?` also reports the lemma it used.
 -/
 import SafeJITX86.Code
 
@@ -149,10 +154,8 @@ partial def serve (hcode : Term) (g : MVarId) : TacticM (List MVarId) := do
     else out := out ++ [g']
   return out
 
-syntax (name := x86Step) "x86_step " term : tactic
-
-@[tactic x86Step] def evalX86Step : Tactic := fun stx => do
-  let `(tactic| x86_step $lem) := stx | throwUnsupportedSyntax
+/-- Run one step with lemma `lem`; returns the number of open side conditions. -/
+def stepWith (lem : Term) : TacticM Nat := do
   let g ← getMainGoal
   g.withContext do
   -- The state.
@@ -327,6 +330,110 @@ syntax (name := x86Step) "x86_step " term : tactic
   let side' ← side.toList.flatMapM fun g => simpOn g #[] true
   let rest' ← rest.flatMapM fun g => simpOn g #[] true
   replaceMainGoal (side' ++ rest' ++ gks)
+  return side.size
+
+/-- The code at the `pc` of the main goal: the bytes and the offset of `pc`. -/
+def codeAtPc : TacticM (Array Nat × Nat) := do
+  let g ← getMainGoal
+  g.withContext do
+  let gty ← whnfR (← instantiateMVars (← g.getType))
+  unless gty.isAppOfArity ``SafeN 2 do throwError "x86_step: goal is not `SafeN n σ`"
+  let σ ← whnfR (gty.getArg! 1)
+  unless σ.isAppOfArity ``PState.mk 3 do throwError "x86_step: state is not `⟨f, μ, os⟩`"
+  let f := σ.getArg! 0
+  let μ ← whnfR (σ.getArg! 1)
+  let mut pc? := none
+  let mut code? := none
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if let some (_, l, r) := ty.eq? then
+      if regName? f l == some "RIP" then
+        if let some v ← litVal? r then pc? := some v
+    if ty.isAppOfArity ``Segment.loaded 2 && ty.getArg! 1 == μ then
+      let s ← whnfR (ty.getArg! 0)
+      if s.isAppOfArity ``codeSeg 2 then
+        if let some a ← litVal? (s.getArg! 0) then code? := some (a, s.getArg! 1)
+  let some pc := pc? | throwError "x86_step: no `{f} .RIP = <literal>` hypothesis"
+  let some (base, bsE) := code? | throwError "x86_step: no `(codeSeg a bs).loaded {μ}`"
+  let bs ← byteList bsE
+  unless base ≤ pc ∧ pc < base + bs.size do
+    throwError "x86_step: pc {pc} is outside the code at {base}"
+  return (bs, pc - base)
+
+/-- Do the literal instruction bytes of bridge lemma `c` match the code at `off`? -/
+def bytesMatch (c : Name) (bs : Array Nat) (off : Nat) : MetaM Bool :=
+  withNewMCtxDepth do
+  let ci ← getConstInfo c
+  let ty ← instantiateTypeLevelParams ci.toConstantVal (← mkFreshLevelMVarsFor ci)
+  let (_, _, body) ← forallMetaTelescope ty
+  let body ← zetaReduce (← instantiateMVars body)
+  let some P := body.getAppArgs.find? (·.isLambda) | return false
+  lambdaTelescope P fun _ pb => do
+    let some (_, _, evl) := (conjuncts pb).getLast!.eq? | return false
+    let mut l ← whnfR evl
+    let mut k := off
+    let mut any := false
+    while l.isAppOfArity ``List.cons 3 do
+      let ev ← whnfR (l.getArg! 1)
+      if ev.isAppOfArity ``MemEv.read 4 &&
+          (ev.getArg! 0).getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
+        any := true
+        let some n ← evalNat (← instantiateMVars (ev.getArg! 2)) | return false
+        if k + n > bs.size then return false
+        if let some v ← litVal? (ev.getArg! 3) then
+          unless v == leVal bs k n do return false
+        k := k + n
+      l ← whnfR (l.getArg! 2)
+    return any
+
+/-- The bridge lemmas (`cycle_*` in `SafeJIT.X86`), sorted by name. -/
+def bridgeLemmas : MetaM (Array Name) := do
+  let env ← getEnv
+  let mut out := #[]
+  for (n, ci) in env.constants.toList do
+    if let .thmInfo _ := ci then
+      if let .str (.str (.str .anonymous "SafeJIT") "X86") s := n then
+        if s.startsWith "cycle_" then out := out.push n
+  return out.qsort (·.toString < ·.toString)
+
+/-- Find and run the bridge lemma for the instruction at `pc`. Among the lemmas
+that apply, one with no open side conditions is preferred. -/
+def stepAuto (args : Array Syntax) (report : Bool) : TacticM Unit := do
+  let (bs, off) ← codeAtPc
+  let cands ← (← bridgeLemmas).filterM fun c => bytesMatch c bs off
+  let s0 ← saveState
+  let mut best? : Option (Nat × Name × Tactic.SavedState) := none
+  for c in cands do
+    let lem : Term := ⟨Syntax.mkApp (mkIdent c) (args.map (⟨·⟩))⟩
+    try
+      let n ← withoutRecover <| stepWith lem
+      let s ← saveState
+      if best?.all (n < ·.1) then best? := some (n, c, s)
+      s0.restore (restoreInfo := true)
+      if n == 0 then break
+    catch _ => s0.restore (restoreInfo := true)
+  let some (_, c, s) := best? |
+    throwError "x86_step: no bridge lemma applies at offset {off} \
+      (bytes {(bs.extract off (off + 8)).toList.map fun b => String.ofList (Nat.toDigits 16 b)})"
+  s.restore (restoreInfo := true)
+  if report then logInfo m!"x86_step {c.componentsRev.head!}"
+
+syntax (name := x86Step) "x86_step " colGt term : tactic
+/-- `x86_step` finds the bridge lemma itself; named arguments are passed on. -/
+syntax (name := x86StepAuto) "x86_step" (ppSpace colGt Lean.Parser.Term.namedArgument)* : tactic
+/-- Like `x86_step`, and reports the lemma it used. -/
+syntax (name := x86StepAutoQ) "x86_step?" (ppSpace colGt Lean.Parser.Term.namedArgument)* : tactic
+
+@[tactic x86Step] def evalX86Step : Tactic := fun stx => do
+  let `(tactic| x86_step $lem) := stx | throwUnsupportedSyntax
+  discard <| stepWith lem
+
+@[tactic x86StepAuto] def evalX86StepAuto : Tactic := fun stx =>
+  stepAuto stx[1].getArgs false
+
+@[tactic x86StepAutoQ] def evalX86StepAutoQ : Tactic := fun stx =>
+  stepAuto stx[1].getArgs true
 
 end StepTac
 
