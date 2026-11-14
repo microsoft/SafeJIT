@@ -157,3 +157,6 @@ import SafeJITX86.BridgeSseHps
 import SafeJITX86.BridgeX87Base
 import SafeJITX86.BridgeX87
 import SafeJITX86.BridgeRepB
+import SafeJITX86.Logic
+import SafeJITX86.Code
+import SafeJITX86.Strlen

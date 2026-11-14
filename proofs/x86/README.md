@@ -309,6 +309,32 @@ prints the instructions no lemma matches, grouped by encoding (`syscall` is
 handled by `Lang.lean`, not a bridge lemma). It ignores
 other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
 
+### Program logic and function proofs
+
+* `Logic.lean`: ports of the RISC-V `Theorem.lean`, `Adequacy.lean` and
+  `Logic.lean`. It defines `Safe`, `StepOK` and the step-indexed `SafeN`,
+  with adequacy (`safe_of_inv`, `safe_of_safeN`) and the step rules
+  `safeN_step` and `safeN_later`. `stepOK_cycle` turns a bridge lemma whose
+  memory events the memory serves into a step, given `¬atSyscall`
+  (`not_atSyscall`: the first byte at RIP is not `0F`).
+* `Code.lean`: helpers for function proofs:
+  - `safeN_cycle`: the per-instruction rule.
+  - `codeSeg` and `Segment.loaded_slice`: a function's bytes as a slice of
+    the text segment.
+  - `code_fetch`: fetches from those bytes, with side conditions closed by
+    `decide`.
+  - `Mem.cstring_load`: byte loads from a C string.
+* `Strlen.lean`: `strlen_spec`, the first whole-function proof. Called with
+  a C string at RDI, `strlen` returns to the address on the stack with
+  RAX = length, RSP popped, the other GPRs unchanged, and memory unchanged.
+  - Each instruction is one `safeN_cycle` with its bridge lemma.
+  - The loop is proved by induction on the bytes left, at a fixed step
+    index.
+  - The bridge lemmas only describe RIP, GPRs and flags, so the
+    postcondition says nothing about the other registers (XMM, x87,
+    segment registers).
+  - It checks in about 3 minutes, mostly `decide` on code fetches.
+
 ## `x86sim`: running the model
 
 `Sim.lean` is a test harness, not part of the trusted base. It runs a static
