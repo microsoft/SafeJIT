@@ -1,6 +1,7 @@
 /-
 `strlen`, `memcpy` and `_Exit` (`src/libc`) in the separation logic.
 -/
+import SafeJIT.Sep.Intf.Spec
 import SafeJIT.Sep.Tactic
 import SafeJIT.Sep.Sys
 import SafeJIT.Prog.Spec
@@ -65,14 +66,7 @@ theorem strlen_loop (f : Nat → BitVec 64) (dq : DFrac) (p : Perm) (hpr : p.r =
     refine ⟨Clobbers.trans (by clobbers) hx', ?_⟩
     rw [h10]; simp; bv_omega
 
-/-- `strlen(s)`: the length of the C string `s`. -/
-theorem strlen_spec (x f : Nat → BitVec 64) (dq : DFrac) (p : Perm) (hpr : p.r = true)
-    (s : List Byte) (hx0 : x 0 = 0) (Φ : Byte → IP) :
-    ⊢ textCode -∗ cstrQ (x 10) dq p s -∗
-      (cstrQ (x 10) dq p s -∗ ∀ x', ⌜Clobbers x x' [10, 14, 15] ∧
-          x' 10 = BitVec.ofNat 64 s.length⌝ -∗
-        WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&strlen#64, x, f⟩) {{ Φ }} := by
+spec_holds strlen_spec := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0, Hs⟩ K
   rcases s with _ | ⟨b, t⟩
@@ -171,16 +165,7 @@ theorem memcpy_loop (f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr : p
       ipureintro
       exact Clobbers.trans (by clobbers) (hx'.mono (by simp))
 
-/-- `memcpy(dst, src, n)`: the `n` source bytes are copied into the
-destination, which is separate from the source. -/
-theorem memcpy_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr : ps.r = true)
-    (hdr : pd.r = true) (hdw : pd.w = true) (bs ds : List Byte) (hl : bs.length = ds.length)
-    (hlen : bs.length < 2 ^ 64) (h12 : x 12 = BitVec.ofNat 64 bs.length) (hx0 : x 0 = 0)
-    (Φ : Byte → IP) :
-    ⊢ textCode -∗ bytesQ (x 11) dq ps bs -∗ bytesAt (x 10) pd ds -∗
-      (bytesQ (x 11) dq ps bs -∗ bytesAt (x 10) pd bs -∗ ∀ x', ⌜Clobbers x x' [11, 12, 14, 15]⌝ -∗
-        WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&memcpy#64, x, f⟩) {{ Φ }} := by
+spec_holds memcpy_spec := by
   iintro #Hc Hs Hd K
   sl_step Hc
   rcases bs with _ | ⟨b, bs⟩
@@ -217,9 +202,7 @@ theorem memcpy_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr :
 /-- The text index of `_Exit`'s `ecall`. -/
 abbrev exitK : Nat := (&_Exit + 0x20 - &main) / 4
 
-/-- `_Exit(code)` terminates the process with `code`. -/
-theorem exit_spec (x f : Nat → BitVec 64) (hx0 : x 0 = 0) (Φ : Byte → IP) :
-    ⊢ textCode -∗ Φ ((x 10).setWidth 8) -∗ WP (AExpr.run ⟨&_Exit#64, x, f⟩) {{ Φ }} := by
+spec_holds exit_spec := by
   iintro #Hc HΦ
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc

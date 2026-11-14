@@ -1,13 +1,20 @@
 /-
 `prop_index`, which interns property names, and `vm_init`.
 -/
-import SafeJIT.Sep.Globals
+import SafeJIT.Sep.Intf.PropIndex
+import SafeJIT.Sep.Intf.Globals
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.install_natives_spec.Stmt]
+variable [Holds SafeJIT.Sep.js_error_lit.Stmt]
+variable [Holds SafeJIT.Sep.strcmp_spec.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 variable [HG : HeapGS]
 
 /-- `propsInv` with `N` names. -/
@@ -16,12 +23,6 @@ def propsAt (N : Nat) : IP := iprop(⌜N ≤ 4096⌝ ∗ ptsN npropsA (.own 1) r
 
 omit HG in
 theorem propsInv_eq : propsInv ⊣⊢ ∃ N, propsAt N := .rfl
-
-/-- The continuation of `prop_index`: an interned property. -/
-abbrev pixK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' (i : Nat), ⌜Clobbers x x' callerSaved ∧ x' 10 = BitVec.ofNat 64 i⌝ -∗ □ propName i -∗
-    slots (x 2 - BitVec.ofNat 64 (8 * giW)) giW -∗ propsInv -∗ rtWorld -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
 
 def pixMsg : List Byte := sb "too many property names"
 
@@ -268,10 +269,8 @@ theorem pix_loop {N : Nat} :
 
 include hx0 hgp hsp hsl in
 set_option maxHeartbeats 8000000 in
-/-- `prop_index(name)` (`4000a9ac`): the index of the property `name`, interned if new. -/
-theorem prop_index_spec :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName (x 10) -∗ slots (x 2 - BitVec.ofNat 64 (8 * giW)) giW -∗ propsInv -∗
-      rtWorld -∗ pixK x f Φ -∗ WP (AExpr.run ⟨&prop_index#64, x, f⟩) {{ Φ }} := by
+
+spec_holds prop_index_spec := by
   iintro #HC #HΦ #Hn Hl HG HW K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨Hl, H0, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, H6, ⟨%w7, H7⟩⟩ := gi_open hsl $$ Hl
@@ -321,17 +320,6 @@ theorem prop_index_spec :
 
 end pi
 
-/-- `vm_stack` and `vm_stack_end` before `vm_init`. -/
-def vmVars : IP := iprop(∃ a b : BitVec 64, ptsN &vm_stack#64 (.own 1) rwPerm 8 a ∗
-  ptsN &vm_stack_end#64 (.own 1) rwPerm 8 b)
-
-/-- The interpreter's value stack: `vm_stack = p`, `vm_stack_end = p + 8 MiB`, and the block. -/
-def vmStackIs (p : Addr) : IP := iprop(ptsN &vm_stack#64 (.own 1) rwPerm 8 p ∗
-  ptsN &vm_stack_end#64 (.own 1) rwPerm 8 (p + 0x800000#64) ∗ mblock p 0x800000 (List.replicate 0x800000 0))
-
-/-- `vm_init`'s stack: its own frame and `install_natives`'. -/
-def viW : Nat := inW + 2
-
 section vminit
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
 variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
@@ -339,12 +327,8 @@ variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
 
 include hx0 hgp hsp hsl in
 set_option maxHeartbeats 8000000 in
-/-- `vm_init()`: allocate the value stack, install the natives and intern `"length"`. -/
-theorem vm_init_spec :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * viW)) viW -∗ vmVars -∗ globalsInv -∗
-      rtWorld -∗ (∀ x' p, ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - BitVec.ofNat 64 (8 * viW)) viW -∗
-        vmStackIs p -∗ globalsInv -∗ rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&vm_init#64, x, f⟩) {{ Φ }} := by
+
+spec_holds vm_init_spec := by
   iintro #HC #HΦ Hl HV HG HW K
   unfold vmVars; icases HV with ⟨%a, %b, Va, Vb⟩
   ihave #Hc := rtCtx_text $$ HC

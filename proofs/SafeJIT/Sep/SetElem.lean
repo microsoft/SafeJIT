@@ -1,33 +1,29 @@
 /-
 `rt_set_elem` (`40009c44`): `a[i] = v`.
 -/
-import SafeJIT.Sep.GetElem
+import SafeJIT.Sep.Intf.SetElem
+import SafeJIT.Sep.Intf.GetElem
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.js_error_lit.Stmt]
+variable [Holds SafeJIT.Sep.js_error_spec.Stmt]
+variable [Holds SafeJIT.Sep.oom_part.Stmt]
+variable [Holds SafeJIT.Sep.realloc_spec.Stmt]
+variable [Holds SafeJIT.Sep.to_number_spec.Stmt]
+variable [Holds SafeJIT.Sep.type_name_spec.Stmt]
 variable [HG : HeapGS]
-
-/-- `rt_set_elem`'s stack: its 6-word frame above `to_number`'s. -/
-def seW (nj : Nat) : Nat := tnW nj + 6
-
-/-- The continuation of `rt_set_elem`: it returns the stored value. -/
-abbrev seK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ x' 10 = x 12⌝ -∗
-    slots (x 2 - BitVec.ofNat 64 (8 * seW nj)) (seW nj) -∗ rtWorld -∗ joinSt nj -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 /-- The state inside `rt_set_elem`'s full frame (without the heap). -/
 abbrev seM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
   iprop(word8 (x 2 - 48) ∗ sv (x 2 - 40) (x 19) ∗ sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗
     sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1) ∗ slots (x 2 - BitVec.ofNat 64 (8 * seW nj)) (tnW nj) ∗
     joinSt nj ∗ seK x f nj Φ)
-
-/-- Registers inside `rt_set_elem`'s frame: `s3` holds the value. -/
-def SE (x y : Nat → BitVec 64) : Prop :=
-  Clobbers x y (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: callerSaved) ∧ y 2 = x 2 - 48 ∧ y 19 = x 12
 
 theorem se_open (x : Nat → BitVec 64) (nj : Nat) (hsl : 8 * seW nj ≤ (x 2).toNat) :
     slots (x 2 - BitVec.ofNat 64 (8 * seW nj)) (seW nj) ⊢
@@ -52,26 +48,6 @@ theorem se_open (x : Nat → BitVec 64) (nj : Nat) (hsl : 8 * seW nj ≤ (x 2).t
   isplitl [H4]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H4
   iexists _; iapply ptsN_mv (by bv_omega) $$ H5
 
-theorem se_close (x : Nat → BitVec 64) (nj : Nat) (hsl : 8 * seW nj ≤ (x 2).toNat) :
-    (word8 (x 2 - 48) ∗ word8 (x 2 - 40) ∗ word8 (x 2 - 32) ∗ word8 (x 2 - 24) ∗ word8 (x 2 - 16) ∗
-        word8 (x 2 - 8)) ∗ slots (x 2 - BitVec.ofNat 64 (8 * seW nj)) (tnW nj) ⊢
-      slots (x 2 - BitVec.ofNat 64 (8 * seW nj)) (seW nj) := by
-  have e := slots_split (a := x 2 - BitVec.ofNat 64 (8 * seW nj)) (tnW nj) 6 (b := x 2 - 48)
-    (by unfold seW at hsl ⊢; bv_omega)
-  rw [show tnW nj + 6 = seW nj from rfl] at e
-  iintro ⟨⟨H0, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩⟩, Hl⟩
-  iapply e.2
-  iframe Hl
-  iapply slots_succ.2; isplitl [H0]; · iexact H0
-  iapply slots_succ.2; isplitl [H1]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H1
-  iapply slots_succ.2; isplitl [H2]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H2
-  iapply slots_succ.2; isplitl [H3]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H3
-  iapply slots_succ.2; isplitl [H4]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H4
-  iapply slots_succ.2; isplitl [H5]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H5
-  simp only [slots]; iempintro
-
-/-- `"TypeError: Cannot set properties of "` -/
-def seErrPre : List Byte := sb "TypeError: Cannot set properties of "
 /-- `"RangeError: unsupported array index"` -/
 def seIdxMsg : List Byte := sb "RangeError: unsupported array index"
 /-- `"RangeError: array index too large"` -/
@@ -99,17 +75,6 @@ theorem seErr_fmt (a : Addr) (args : List (BitVec 64)) (s : List Byte) {dq : DFr
     exact ⟨ha, fun _ => h0⟩
   · simp only [hp, Dir.hasArg, Dir.isInt, Dir.nargs]
     exact FmtS.nil _
-
-omit HG in
-theorem anyBytes_succ8 {a : Addr} (k : Nat) :
-    anyBytes a (8 * (k + 1)) ⊢ word8 a ∗ anyBytes (a + 8#64) (8 * k) := by
-  iintro H
-  ihave ⟨%bs, %hl, Hb⟩ := anyBytes_open _ _ $$ H
-  ihave ⟨H1, H2⟩ := (bytesQ_split bs 8 a).1 $$ Hb
-  obtain ⟨w, hw⟩ := bytesOf_surj (n := 8) (bs := bs.take 8) (by simp; omega)
-  rw [← hw, ← ptsN_eq_bytes, show min 8 bs.length = 8 by omega]
-  isplitl [H1]; · iexists w; iexact H1
-  iapply anyBytes_of (by simp; omega) $$ H2
 
 omit HG in
 set_option maxHeartbeats 2000000 in
@@ -183,100 +148,6 @@ theorem se_dbl (g : Nat → BitVec 64) (Φ : Byte → IP) (i : Nat) (hi : i < 2 
       iapply K $$ %c' %hc'
     · iapply K $$ %(2 * c) %⟨by (try simp only [h9] at hb); bv_omega, by omega⟩
 
-omit HG in
-/-- `vs[i] := w` in an array's data block. -/
-theorem arr_set {dq : DFrac} {p : Perm} (vs : List (BitVec 64)) (rest : List Byte) (i : Nat) (d : Addr)
-    (h : i < vs.length) :
-    bytesQ d dq p (wordsBytes vs ++ rest) ⊢ ptsN (d + BitVec.ofNat 64 (8 * i)) dq p 8 vs[i] ∗
-      ∀ w, (ptsN (d + BitVec.ofNat 64 (8 * i)) dq p 8 w -∗ bytesQ d dq p (wordsBytes (vs.set i w) ++ rest)) := by
-  have hl : (wordsBytes (vs.take i)).length = 8 * i := by rw [wordsBytes_length]; simp; omega
-  have hs : ∀ w, wordsBytes (vs.set i w) =
-      wordsBytes (vs.take i) ++ bytesOf 8 w ++ wordsBytes (vs.drop (i + 1)) := by
-    intro w
-    have h' : i < (vs.set i w).length := by simpa using h
-    rw [wordsBytes_split _ i h']
-    simp [List.take_set_of_le, List.drop_set_of_lt]
-  rw [wordsBytes_split vs i h, List.append_assoc, List.append_assoc]
-  iintro H
-  ihave ⟨H1, H2⟩ := (bytesQ_append _ _ d).1 $$ H
-  ihave ⟨H2, H3⟩ := (bytesQ_append _ _ _).1 $$ H2
-  rw [hl, ← ptsN_eq_bytes]
-  iframe H2
-  iintro %w H2
-  rw [hs w, List.append_assoc, List.append_assoc]
-  iapply (bytesQ_append _ _ d).2
-  iframe H1
-  rw [hl]
-  iapply (bytesQ_append _ _ _).2
-  rw [ptsN_eq_bytes]
-  iframe H2
-  simp only [bytesOf_length]
-  iexact H3
-
-omit HG in
-theorem bytesQ_at {a b : Addr} {dq : DFrac} {p : Perm} {bs : List Byte} (h : a = b) :
-    bytesQ a dq p bs ⊢ bytesQ b dq p bs := h ▸ .rfl
-
-omit HG in
-/-- Open the free tail of an array's data block to append elements up to index `i`. -/
-theorem arr_ext_open (vs : List (BitVec 64)) (rest : List Byte) (d : Addr) (i : Nat)
-    (hi : vs.length ≤ i) (hr : 8 * (i + 1 - vs.length) ≤ rest.length) :
-    bytesAt d rwPerm (wordsBytes vs ++ rest) ⊢ bytesAt d rwPerm (wordsBytes vs) ∗
-      anyBytes (d + BitVec.ofNat 64 (8 * vs.length)) (8 * (i - vs.length)) ∗
-      word8 (d + BitVec.ofNat 64 (8 * i)) ∗
-      bytesAt (d + BitVec.ofNat 64 (8 * i) + 8#64) rwPerm (rest.drop (8 * (i - vs.length) + 8)) := by
-  have m1 : min (8 * (i - vs.length)) rest.length = 8 * (i - vs.length) := by omega
-  have m2 : min 8 (rest.drop (8 * (i - vs.length))).length = 8 := by simp; omega
-  have hd : (rest.drop (8 * (i - vs.length))).drop 8 = rest.drop (8 * (i - vs.length) + 8) := by
-    rw [List.drop_drop]
-  obtain ⟨w, hw⟩ := bytesOf_surj (n := 8) (bs := (rest.drop (8 * (i - vs.length))).take 8) (by simp; omega)
-  iintro H
-  ihave ⟨H1, H2⟩ := (bytesQ_append _ _ d).1 $$ H
-  iframe H1
-  rw [wordsBytes_length]
-  ihave ⟨H2, H3⟩ := (bytesQ_split rest (8 * (i - vs.length)) _).1 $$ H2
-  isplitl [H2]
-  · iapply anyBytes_of (by simp; omega) $$ H2
-  ihave ⟨H3, H4⟩ := (bytesQ_split _ 8 _).1 $$ H3
-  rw [m1, m2, hd, ← hw, ← ptsN_eq_bytes]
-  isplitl [H3]
-  · iexists w; iapply ptsN_mv (by bv_omega) $$ H3
-  iapply bytesQ_at (by bv_omega) $$ H4
-
-omit HG in
-/-- Close an array's data block after appending `k` `undefined`s and `w`. -/
-theorem arr_ext_close (vs : List (BitVec 64)) (R : List Byte) (d : Addr) (k : Nat) (w : BitVec 64) :
-    bytesAt d rwPerm (wordsBytes vs) ∗
-      bytesAt (d + BitVec.ofNat 64 (8 * vs.length)) rwPerm (wordsBytes (List.replicate k undefV)) ∗
-      ptsN (d + BitVec.ofNat 64 (8 * (vs.length + k))) (.own 1) rwPerm 8 w ∗
-      bytesAt (d + BitVec.ofNat 64 (8 * (vs.length + k)) + 8#64) rwPerm R ⊢
-    bytesAt d rwPerm (wordsBytes (vs ++ List.replicate k undefV ++ [w]) ++ R) := by
-  have e : wordsBytes (vs ++ List.replicate k undefV ++ [w]) ++ R =
-      wordsBytes vs ++ (wordsBytes (List.replicate k undefV) ++ (bytesOf 8 w ++ R)) := by
-    simp [wordsBytes]
-  rw [e]
-  iintro ⟨H1, H2, H3, H4⟩
-  iapply (bytesQ_append _ _ d).2
-  iframe H1
-  rw [wordsBytes_length]
-  iapply (bytesQ_append _ _ _).2
-  iframe H2
-  iapply (bytesQ_append _ _ _).2
-  simp only [bytesOf_length, wordsBytes_length, List.length_replicate]
-  rw [← ptsN_eq_bytes]
-  isplitl [H3]; · iapply ptsN_mv (by bv_omega) $$ H3
-  iapply bytesQ_at (by bv_omega) $$ H4
-
-theorem valOks_undef : ∀ k : Nat, ⊢ [∗list] v ∈ List.replicate k undefV, valOk v
-  | 0 => by iintro; simp only [List.replicate, BigSepL.bigSepL_nil]; iempintro
-  | k + 1 => by
-    iintro
-    simp only [List.replicate]
-    iapply BigSepL.bigSepL_cons.2
-    isplitl []
-    · iapply special_valOk; unfold IsSpecial undefV ptrMask; decide
-    iapply valOks_undef k
-
 theorem valOks_ext (vs : List (BitVec 64)) (k : Nat) (w : BitVec 64) :
     ([∗list] v ∈ vs, valOk v) ∗ □ valOk w ⊢ [∗list] v ∈ vs ++ List.replicate k undefV ++ [w], valOk v := by
   iintro ⟨Hvs, #Hw⟩
@@ -286,30 +157,6 @@ theorem valOks_ext (vs : List (BitVec 64)) (k : Nat) (w : BitVec 64) :
     iframe Hvs
     iapply valOks_undef k
   iexact Hw
-
-theorem valOks_set (vs : List (BitVec 64)) (i : Nat) (w : BitVec 64) (h : i < vs.length) :
-    ([∗list] v ∈ vs, valOk v) ∗ □ valOk w ⊢ [∗list] v ∈ vs.set i w, valOk v := by
-  iintro ⟨Hvs, #Hw⟩
-  ihave ⟨-, Hcl⟩ := BigSepL.bigSepL_insert_acc (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem h) $$ Hvs
-  iapply Hcl $$ Hw
-
-/-- Open the heap at the array `a`, also exposing the allocator's state. -/
-theorem rtWorld_arrA {a : Addr} :
-    ⊢ objAt a .arr -∗ rtWorld -∗ ∃ os vs, arrRaw a vs ∗ ([∗list] v ∈ vs, valOk v) ∗ osIs os ∗
-      stdStreams os ∗ errno ∗ allocInv ∗
-      (arrBody a -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ rtWorld) := by
-  iintro #Ho HW
-  unfold objAt
-  icases Ho with ⟨-, #Hty, -⟩
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
-  ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
-  ihave ⟨%vs, Hr, Hvs⟩ := (show objBody a .arr ⊢ iprop(∃ vs, arrRaw a vs ∗ [∗list] v ∈ vs, valOk v)
-    from .rfl) $$ Hb
-  iexists os, vs; iframe Hr Hvs Hos HS He HA
-  iintro Hb Hos HS He HA
-  ihave HH := Hcl $$ [Hb]
-  · unfold objBody; iexact Hb
-  unfold rtWorld; iexists os; iframe
 
 /-- Reassemble an array after appending `undefined`s up to index `i` and storing `w` there. -/
 theorem arr_ext_body {a d : Addr} {vs : List (BitVec 64)} {cap : Nat} {rest : List Byte} {i : Nat} {w : BitVec 64}
@@ -352,22 +199,6 @@ theorem se_bv14 (d u v : BitVec 64) (hu : u < v) (hv : v ≤ 99999999#64) :
     (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.signExtend 64
         (BitVec.extractLsb' 0 32 (v + 18446744073709551615#64))) - BitVec.extractLsb' 0 32 u) <<< 32#6 >>> 32#6 +
       u <<< 32#6 >>> 32#6) <<< 3#6 + (d + 8#64) = d + 8#64 * v := by bv_decide
-
-omit G HG in
-theorem se_sext (n : Nat) (h : n < 2 ^ 31) :
-    BitVec.signExtend 64 (BitVec.ofNat 32 n) = BitVec.ofNat 64 n := by
-  have e : ∀ v : BitVec 32, v < 0x80000000#32 → v.signExtend 64 = v.setWidth 64 := by intro v; bv_decide
-  rw [e _ (by bv_omega)]; apply BitVec.eq_of_toNat_eq; simp; omega
-
-omit G HG in
-theorem se_sw (n : Nat) : BitVec.extractLsb' 0 32 (BitVec.ofNat 64 n) = BitVec.ofNat 32 n := by
-  apply BitVec.eq_of_toNat_eq; simp
-
-omit G HG in
-theorem se_x8 (n : Nat) (h : n < 2 ^ 28) :
-    BitVec.ofNat 64 n <<< 32#6 >>> 29#6 = BitVec.ofNat 64 (8 * n) := by
-  apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq,
-    Nat.shiftRight_eq_div_pow]; omega
 
 section se
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
@@ -940,14 +771,8 @@ local macro "se_asm'" : tactic => `(tactic| (
   iexact K))
 
 set_option maxHeartbeats 16000000 in
-/-- `rt_set_elem(a, i, v)` (`40009c44`): for valid values, store `v` into `a[i]` if `a` is an array
-(growing it as needed) and return `v` (or exit with an error). -/
-theorem rt_set_elem_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * seW nj ≤ (x 2).toNat)
-    (hnj : nj ≤ 1000) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * seW nj)) (seW nj) -∗ rtWorld -∗ joinSt nj -∗ seK x f nj Φ -∗
-      WP (AExpr.run ⟨&rt_set_elem#64, x, f⟩) {{ Φ }} := by
+
+spec_holds rt_set_elem_spec := by
   iintro #HC #HΦ #Ha #Hi #Hw Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨⟨H0, ⟨%w1, H1⟩, H2, H3, H4, ⟨%w5, H5⟩⟩, Hl⟩ := se_open x nj hsl $$ Hl

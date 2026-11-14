@@ -1,5 +1,8 @@
-import SafeJIT.Jit.ObjOpBin
-import SafeJIT.Jit.GuardBin
+import SafeJIT.Jit.Intf.ObjOpSet
+import SafeJIT.Jit.Intf.ObjOpBin
+import SafeJIT.Jit.Intf.GuardBin
+
+set_option linter.unusedSectionVars false
 
 /-! `gen_obj_op`'s `SET_PROP` path. -/
 
@@ -9,6 +12,15 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.w_oicc.Stmt]
+variable [Holds SafeJIT.Jit.w_oldst.Stmt]
+variable [Holds SafeJIT.Jit.w_oli.Stmt]
+variable [Holds SafeJIT.Jit.w_opatch.Stmt]
+variable [Holds SafeJIT.Jit.w_oput.Stmt]
+variable [Holds SafeJIT.Jit.w_osdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 theorem gbW_ty {os : OS} {j fp : Addr} {dq : DFrac} {sp : Addr} {s : JS} (k : Nat) (hk : k < s.stype.length) :
     gbW os j fp dq sp s ⊢ ∃ ps : Addr, ⌜s.stype.getD k 0 < 256⌝ ∗ ptsN (j + 320#64) (.own 1) rwPerm 8 ps ∗
       (ps + BitVec.ofNat 64 k) ↦ₘ{.own 1} ⟨rwPerm, BitVec.ofNat 8 (s.stype.getD k 0)⟩ ∗
@@ -35,26 +47,8 @@ theorem sub2_val (k : Nat) (h : k + 2 < 2 ^ 31) :
   exact sext_ofNat (by omg)
 
 set_option maxHeartbeats 16000000 in
-/-- `40006964`: `SET_PROP`. -/
-theorem oo_set {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {fp cp : Addr} {dq : DFrac} {pc k : Nat}
-    (g : OoR x y [(9, BitVec.ofNat 64 (pc + 1)), (20, BitVec.ofNat 64 (k + 1)), (22, BitVec.ofNat 64 (k + 1)),
-      (18, x 18)])
-    (h10 : y 10 = x 10) (h12 : y 12 = BitVec.ofNat 64 (k + 2))
-    (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true) (hj : (x 10).toNat % 8 = 0) (hfp : fp.toNat % 8 = 0)
-    (hk : k + 1 < s.stype.length) (hn : i.fc.nlocals + k + 1 < 2 ^ 20) (hl : s.buf.length + 80 < 2 ^ 28)
-    (hpc : pc + 2 < 2 ^ 31) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ ptsN (fp + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗
-      □ ptsN (fp + 32#64) .discard rwPerm 8 cp -∗ □ ptsN (fp + 120#64) .discard rwPerm 8 i.ics -∗
-      □ (cp + BitVec.ofNat 64 (pc + 1)) ↦ₘ{.discard} ⟨rwPerm, i.fc.code.getD (pc + 1) 0⟩ -∗
-      □ (cp + BitVec.ofNat 64 (pc + 2)) ↦ₘ{.discard} ⟨rwPerm, i.fc.code.getD (pc + 2) 0⟩ -∗
-      ooW x os fp dq s -∗ slots (x 2 - 464) 2 -∗ slots (x 2 - 80) 2 -∗
-      ptsN (x 2 - 64) (.own 1) rwPerm 8 (x 22) -∗ ptsN (x 2 - 56) (.own 1) rwPerm 8 (x 21) -∗
-      ptsN (x 2 - 48) (.own 1) rwPerm 8 (x 20) -∗ ptsN (x 2 - 40) (.own 1) rwPerm 8 (x 19) -∗
-      slots (x 2 - 32) 1 -∗ ptsN (x 2 - 24) (.own 1) rwPerm 8 (x 9) -∗
-      ptsN (x 2 - 16) (.own 1) rwPerm 8 (x 8) -∗ ptsN (x 2 - 8) (.own 1) rwPerm 8 (x 1) -∗
-      gbK x f os fp dq (exec (genSetProp pc ((k + 2 : Nat) : Int)) i s).2 Φ -∗
-      WP (AExpr.run ⟨&gen_obj_op+0x54#64, y, f⟩) {{ Φ }} := by
+
+spec_holds oo_set := by
   iintro #Hc #HR #HΦ #Hnl #Hcp #Hics #Hb1 #Hb2 HW H2 Hm F22 F21 F20 F19 S2 F9 F8 F1 K
   rw [exec_genSetProp]; simp only []
   rw [show ((k + 2 : Nat) : Int) - 2 = (k : Int) by omega, show ((k + 2 : Nat) : Int) - 1 = ((k + 1 : Nat) : Int) by omega,

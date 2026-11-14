@@ -1,4 +1,7 @@
+import SafeJIT.Sep.Intf.NewObject
 import SafeJIT.Sep.Object
+
+set_option linter.unusedSectionVars false
 
 /-! `rt_new_object`: a fresh empty object of the root shape. -/
 
@@ -8,6 +11,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Sep.fwrite_spec.Stmt]
+variable [Holds SafeJIT.Sep.gc_add_spec.Stmt]
+variable [Holds SafeJIT.Sep.libc_exit_spec.Stmt]
+variable [Holds SafeJIT.Sep.malloc_spec.Stmt]
 set_option maxHeartbeats 4000000 in
 /-- `rt_new_object`'s out-of-memory exit (as `oom_exit`). -/
 theorem oom_exit_obj {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm}
@@ -56,18 +63,9 @@ theorem obj_blk {p : Addr} :
 section heap
 variable [HG : HeapGS]
 
-/-- The continuation of `rt_new_object`. -/
-abbrev newObjK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' p, ⌜Clobbers x x' callerSaved⌝ -∗ ⌜x' 10 = objTag ||| p⌝ -∗ objAt p .obj -∗
-    slots (x 2 - 144) 18 -∗ rtWorld -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
-
 set_option maxHeartbeats 8000000 in
-/-- `rt_new_object()` (`4000aa6c`): a new empty object of the root shape. -/
-theorem rt_new_object_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 144 ≤ (x 2).toNat) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ shapeAt rootShapeA [] -∗ slots (x 2 - 144) 18 -∗ rtWorld -∗
-      newObjK x f Φ -∗ WP (AExpr.run ⟨&rt_new_object#64, x, f⟩) {{ Φ }} := by
+
+spec_holds rt_new_object_spec := by
   unfold rtCtx rtWorld
   iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ #Hsh Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ K
   ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 144) (b := x 2 - 16) 16 2 (by bv_omega)).1 $$ Hs

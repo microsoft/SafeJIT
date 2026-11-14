@@ -3,6 +3,7 @@ The string functions of `src/libc/string.c` in separation logic.  Loops are
 proved by Löb induction over an index into the owned byte ranges.  The
 comparisons only describe safety (callers branch on the result).
 -/
+import SafeJIT.Sep.Intf.String
 import SafeJIT.Prog.Spec
 import SafeJIT.Sep.Tactic
 
@@ -11,30 +12,6 @@ open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
-
-omit G in
-theorem setWidth_byte_inj' {b c : BitVec 8} (h : b.setWidth 64 = c.setWidth 64) : b = c := by
-  bv_decide
-
-omit G in
-theorem cstr_getD_lt {s : List Byte} {i : Nat} (h0 : 0 ∉ s) (hi : i < s.length) :
-    (s ++ [0]).getD i 0 ≠ 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hi, List.getElem?_eq_getElem hi]
-  exact fun h => h0 (h ▸ List.getElem_mem hi)
-
-omit G in
-theorem cstr_getD_len (s : List Byte) : (s ++ [0]).getD s.length 0 = 0 := by
-  simp [List.getD_eq_getElem?_getD]
-
-omit G in
-/-- A NUL inside `s ++ [0]` is the terminator. -/
-theorem cstr_getD_zero {s : List Byte} {i : Nat} (h0 : 0 ∉ s) (hi : i ≤ s.length)
-    (hz : (s ++ [0]).getD i 0 = 0) : i = s.length := by
-  rcases Nat.lt_or_eq_of_le hi with h | h
-  · exact absurd hz (cstr_getD_lt h0 h)
-  · exact h
-
-abbrev cmpRegs : List Nat := [10, 11, 12, 13, 14, 15]
 
 /-! ## `strcmp`
 
@@ -107,13 +84,7 @@ theorem strcmp_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (
     iapply K $$ HA HB
     ipureintro; exact Clobbers.trans hy (by clobbers)
 
-/-- `strcmp(a, b)` reads the two C strings. -/
-theorem strcmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (hra : pa.r = true)
-    (hrb : pb.r = true) (sa sb : List Byte) (hx0 : x 0 = 0) (Φ : Byte → IP) :
-    ⊢ textCode -∗ cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
-      (cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
-        ∀ x', ⌜Clobbers x x' cmpRegs⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&strcmp#64, x, f⟩) {{ Φ }} := by
+spec_holds strcmp_spec := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0a, HA⟩ ⟨%h0b, HB⟩ K
   ihave ⟨Ha, Hw⟩ := bytesQ_read (sa ++ [0]) 0 (x 10) (by simp) $$ HA
@@ -165,10 +136,6 @@ theorem strcmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (
 4000d524: li   a0,0; ret
 ```
 -/
-
-/-- `strncmp`'s result: `0` only if the strings agree on their first `n` bytes. -/
-abbrev NcmpRes (n : Nat) (sa sb : List Byte) (r : BitVec 64) : Prop :=
-  r = 0 → min n sa.length = min n sb.length
 
 omit G in
 theorem cstr_end_of_zero {s : List Byte} {i : Nat} (h0 : 0 ∉ s) (hi : i ≤ s.length)
@@ -255,15 +222,7 @@ theorem strncmp_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) 
     generalize (sb ++ [0]).getD i 0 = b at heq ⊢
     bv_decide
 
-/-- `strncmp(a, b, n)` reads (prefixes of) the two C strings; it returns `0` only if they
-agree on their first `n` bytes. -/
-theorem strncmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (hra : pa.r = true)
-    (hrb : pb.r = true) (sa sb : List Byte) (hx0 : x 0 = 0) (Φ : Byte → IP) :
-    ⊢ textCode -∗ cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
-      (cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
-        ∀ x', ⌜Clobbers x x' cmpRegs ∧ NcmpRes (x 12).toNat sa sb (x' 10)⌝ -∗
-          WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&strncmp#64, x, f⟩) {{ Φ }} := by
+spec_holds strncmp_spec := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0a, HA⟩ ⟨%h0b, HB⟩ K
   sl_step Hc
@@ -360,14 +319,7 @@ theorem memcmp_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (
       iapply K $$ HA HB
       ipureintro; exact Clobbers.trans hy (by clobbers)
 
-/-- `memcmp(a, b, n)` reads `n` bytes of each range. -/
-theorem memcmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (hra : pa.r = true)
-    (hrb : pb.r = true) (sa sb : List Byte) (ha : (x 12).toNat ≤ sa.length)
-    (hb : (x 12).toNat ≤ sb.length) (hx0 : x 0 = 0) (Φ : Byte → IP) :
-    ⊢ textCode -∗ bytesQ (x 10) dqa pa sa -∗ bytesQ (x 11) dqb pb sb -∗
-      (bytesQ (x 10) dqa pa sa -∗ bytesQ (x 11) dqb pb sb -∗
-        ∀ x', ⌜Clobbers x x' cmpRegs⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&memcmp#64, x, f⟩) {{ Φ }} := by
+spec_holds memcmp_spec := by
   iintro #Hc HA HB K
   sl_step Hc
   sl_cases hn
@@ -397,12 +349,6 @@ theorem memcmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (
 4000d420: ret
 ```
 -/
-
-abbrev mvRegs : List Nat := [12, 13, 14, 15]
-
-omit G in
-@[simp] theorem extract_setWidth_byte (b : Byte) : BitVec.extractLsb' 0 8 (BitVec.setWidth 64 b) = b := by
-  bv_decide
 
 omit G in
 theorem mix_fwd (sb db : List Byte) (hl : sb.length = db.length) (i : Nat) (h : i < sb.length) :
@@ -637,14 +583,7 @@ theorem strcpy_loop (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr :
     iapply K $$ HS HD
     ipureintro; exact Clobbers.trans hy (by clobbers)
 
-/-- `strcpy(dst, src)`: `dst` has room for `src` and its terminator. -/
-theorem strcpy_spec (x f : Nat → BitVec 64) (dq : DFrac) (ps pd : Perm) (hsr : ps.r = true)
-    (hdr : pd.r = true) (hdw : pd.w = true) (s ds : List Byte)
-    (hl : ds.length = s.length + 1) (hx0 : x 0 = 0) (Φ : Byte → IP) :
-    ⊢ textCode -∗ cstrQ (x 11) dq ps s -∗ bytesAt (x 10) pd ds -∗
-      (cstrQ (x 11) dq ps s -∗ bytesAt (x 10) pd (s ++ [0]) -∗
-        ∀ x', ⌜Clobbers x x' mvRegs⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&strcpy#64, x, f⟩) {{ Φ }} := by
+spec_holds strcpy_spec := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0, HS⟩ HD K
   ihave ⟨Hs, Hw⟩ := bytesQ_read (s ++ [0]) 0 (x 11) (by simp) $$ HS

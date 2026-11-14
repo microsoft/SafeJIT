@@ -254,6 +254,25 @@ before it is used.
    The process is an iris-lean language whose steps are whole instructions (`Sep/Lang.lean`),
    and specs are Iris weakest preconditions in calling-convention form: the continuation
    gets the new register file, `Clobbers x x' callerSaved` and the returned resources.
+   - Proofs depend on specifications, not on other proofs (`SafeJIT/Holds.lean`), so the
+     function proofs build in parallel. Each module `X` of `Sep/` and `Jit/` that proves
+     specifications is split in two:
+     - The interface `Intf/X` states each specification with
+       `spec_theorem foo_spec … : ⊢ … -∗ WP …`, or as a proposition with
+       `spec_theorem foo_spec := ∀ …`. It also holds the definitions and lemmas that other
+       modules use.
+     - The proof module `X` imports only the interfaces of its callees. It assumes each
+       callee's statement as a section variable `[Holds bar_spec.Stmt]` and proves the
+       specification with `spec_holds foo_spec := by …`, as if it were a theorem with the
+       signature of `foo_spec`. Recursive proofs refer to themselves as `foo_spec_pf`.
+       `spec_holds` registers the proof as an instance that is parametric in the
+       callees' assumptions.
+
+     `EngineGS` (tagged `@[spec_param]`) stays a parameter of the statement `foo_spec.Stmt`;
+     every other section variable is quantified inside it. The top-level module
+     `Sep/Safe.lean` imports every proof module and closes the specifications callees first
+     with `spec_link` (`SafeJIT/HoldsLink.lean`), which keeps each instance search small.
+     No axioms are involved: a missing proof leaves an instance that can't be resolved.
    - `Sep/Rules.lean`, `Sep/Tactic.lean`: one rule per instruction class. `instrAt pc w` is a
      persistent, read-only, executable word, so the same rules fetch from `.text` and from
      JIT code. `sl_step`, `sl_cases`, `sl_regs` and `sl_simp` execute straight-line code.
@@ -351,4 +370,5 @@ before it is used.
    `binarySafe_of_main` reduces `BinarySafe` to the safety of `main`.
 8. **The main theorem**: `memory_safe : BinarySafeOn NoDbg` (`Sep/Safe.lean`) is proven,
    with no `sorry`. It combines `memory_safe_of_cp` (`Sep/Boot.lean`) with the specification of the
-   bytecode compiler, `cp_spec : ⊢ CP` (`Sep/CompProg.lean`).
+   bytecode compiler, `cp_spec : ⊢ CP` (`Sep/CompProg.lean`), once `spec_link` has closed
+   every specification.

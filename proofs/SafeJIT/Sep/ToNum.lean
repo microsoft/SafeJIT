@@ -1,10 +1,16 @@
-import SafeJIT.Sep.ToStrArr
+import SafeJIT.Sep.Intf.ToNum
+import SafeJIT.Sep.Intf.ToStrArr
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.strncmp_spec.Stmt]
+variable [Holds SafeJIT.Sep.strtod_spec.Stmt]
+variable [Holds SafeJIT.Sep.to_string_spec.Stmt]
 variable [HG : HeapGS]
 
 omit G HG in
@@ -47,15 +53,6 @@ theorem bytesQ_cstr {a : Addr} {dq : DFrac} {p : Perm} {L u rest : List Byte} {i
   iframe H3 H4
 
 /-! ## `to_number` (`40008ea0`) -/
-
-/-- `to_number`'s stack: its 6-word frame above `to_string`'s. -/
-def tnW (nj : Nat) : Nat := tsW nj + 6
-
-/-- The continuation of `to_number`. -/
-abbrev tnK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f'⌝ -∗
-    slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) -∗ rtWorld -∗ joinSt nj -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 /-- `to_number`'s frame: scratch, `end`, `s2`'s slot and the saved `s1`, `s0`, `ra`. -/
 abbrev tnF (x : Nat → BitVec 64) : IP :=
@@ -125,9 +122,6 @@ theorem tnMS_mono {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {B B' 
 def TN (x y : Nat → BitVec 64) : Prop :=
   Clobbers x y (1 :: 2 :: 8 :: 9 :: callerSaved) ∧ y 2 = x 2 - 48
 
-omit G HG in
-theorem tsW_le (nj : Nat) : tsW nj ≤ 32202 := by unfold tsW; omega
-
 omit HG in
 theorem tn_close (x : Nat → BitVec 64) (nj : Nat) (hsl : 8 * tnW nj ≤ (x 2).toNat) :
     tnF x ∗ slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tsW nj) ⊢
@@ -181,11 +175,6 @@ theorem cstr_pos {u : List Byte} (h : (u ++ [0]).getD 0 0 ≠ 0) : 0 < u.length 
   cases u with
   | nil => simp at h
   | cons => simp
-
-omit G HG in
-theorem cmp_sub (j : Nat) (hj : j ∈ cmpRegs) : j ∈ callerSaved := by
-  simp only [cmpRegs, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
-  rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 omit G HG in
 theorem and_mask47 {v : BitVec 64} (h : v.toNat < 2 ^ 47) : v &&& 18446744073709551615#64 >>> 16#6 = v := by
@@ -735,11 +724,8 @@ theorem tn_obj {y g : Nat → BitVec 64} {k : Kind} (hnj : nj ≤ 1000) (hy : Cl
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- `to_number` (`40008ea0`). -/
-theorem to_number_spec (hnj : nj ≤ 1000) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) -∗ rtWorld -∗ joinSt nj -∗ tnK x f nj Φ -∗
-      WP (AExpr.run ⟨&to_number#64, x, f⟩) {{ Φ }} := by
+
+spec_holds to_number_spec := by
   iintro #HC #HΦ #Hv Hl HW HJ K
   ihave #HN := rtCtx_num $$ HC
   ihave #Hc := rtCtx_text $$ HC

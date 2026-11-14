@@ -1,6 +1,9 @@
-import SafeJIT.Jit.JcFin
-import SafeJIT.Sep.VmCall
-import SafeJIT.Jit.Enter
+import SafeJIT.Jit.Intf.JcSpec
+import SafeJIT.Jit.Intf.JcFin
+import SafeJIT.Sep.Intf.VmCall
+import SafeJIT.Jit.Intf.Enter
+
+set_option linter.unusedSectionVars false
 
 /-! # `jit_compile`: the `JH` clause -/
 
@@ -11,6 +14,12 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 section
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Jit.jc_fin.Stmt]
+variable [Holds SafeJIT.Jit.jc_fix.Stmt]
+variable [Holds SafeJIT.Jit.jc_main.Stmt]
+variable [Holds SafeJIT.Jit.jit_enter_spec.Stmt]
+variable [Holds SafeJIT.Jit.jit_has_entry_spec.Stmt]
+variable [Holds SafeJIT.Sep.vm_call_spec.Stmt]
 theorem objAt_fnRo {p : Addr} {fi : FnInfo} : objAt p (.fn fi) ⊢ fnRo p fi := by
   unfold objAt objRo
   simp only [objRest]
@@ -96,8 +105,7 @@ theorem jh_holds : textCode ⊢ JH := by
   · imodintro; iintro %HG1 %x %f %nj %d %Φ %pm %E %ob %p %fi %a %pc %ls %st %n %Bl %rs
     iapply jit_enter_spec
 
-/-- **`vm_call` is safe**, with the verified JIT. -/
-theorem vc_holds : textCode ⊢ VC := by
+spec_holds vc_holds := by
   iintro #Hc
   ihave #HJ := jh_holds $$ Hc
   iapply vm_call_spec $$ HJ

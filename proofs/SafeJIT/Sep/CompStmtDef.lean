@@ -2,8 +2,8 @@
 Statements: the loop chain, the open jumps of `break`/`continue`, and the specification of
 `statement_inner` (`40003520`).
 -/
-import SafeJIT.Sep.CompVarDecl
-import SafeJIT.Sep.CompPatch
+import SafeJIT.Sep.Intf.CompVarDecl
+import SafeJIT.Sep.Intf.CompPatch
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -15,7 +15,7 @@ open Em
 /-! ## Pure facts about the open jumps -/
 
 omit G HG in
-theorem nodup_len_le : ∀ (N : Nat) (l : List Nat), l.Nodup → (∀ x ∈ l, x < N) → l.length ≤ N
+private theorem nodup_len_le : ∀ (N : Nat) (l : List Nat), l.Nodup → (∀ x ∈ l, x < N) → l.length ≤ N
   | 0, [], _, _ => Nat.le_refl _
   | 0, a :: _, _, hb => absurd (hb a (List.mem_cons_self ..)) (Nat.not_lt_zero _)
   | N+1, l, h, hb => by

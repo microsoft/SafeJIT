@@ -1,5 +1,8 @@
-import SafeJIT.Jit.JcOps
+import SafeJIT.Jit.Intf.IcCheckBin
+import SafeJIT.Jit.Intf.JcOps
 import SafeJIT.Jit.ObjExec
+
+set_option linter.unusedSectionVars false
 
 /-! # `gen_ic_check`: the inline-cache shape check
 
@@ -15,19 +18,6 @@ theorem addiw_m1' {n : Nat} (h : n < 2 ^ 31) (h1 : 1 ≤ n) :
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [sext_ofNat h, addiw_m1 h]; apply BitVec.eq_of_toNat_eq; simp
 
-/-- The registers in `gen_ic_check`'s body: `sp` moved down 32, `s0 = j`, `s1 = miss`. -/
-def IcI (x z : Nat → BitVec 64) (m : Addr) : Prop :=
-  Clobbers x z (1 :: 2 :: 8 :: 9 :: callerSaved) ∧ z 2 = x 2 - 32 ∧ z 8 = x 10 ∧ z 9 = m
-
-theorem IcI.upd {x z : Nat → BitVec 64} {m : Addr} (g : IcI x z m) {r : Nat} (v : BitVec 64)
-    (hr : r ∈ 1 :: callerSaved) : IcI x (updX z r v) m := by
-  obtain ⟨h, h2, h8, h9⟩ := g
-  have hr' : r ≠ 2 ∧ r ≠ 8 ∧ r ≠ 9 := by simp [callerSaved] at hr; omega
-  refine ⟨clob_upd h (by simp only [List.mem_cons] at hr ⊢; rcases hr with h | h; exact .inl h; exact .inr (.inr (.inr (.inr h)))), ?_, ?_, ?_⟩
-  · simp [updX, hr'.1.symm, h2]
-  · simp [updX, hr'.2.1.symm, h8]
-  · simp [updX, hr'.2.2.symm, h9]
-
 theorem IcI.clob {x y z : Nat → BitVec 64} {m : Addr} (g : IcI x y m) (hc : Clobbers y z callerSaved) :
     IcI x z m :=
   ⟨Clobbers.trans g.1 (hc.mono (fun j hj => by simp [hj])), by rw [hc 2 (by decide)]; exact g.2.1,
@@ -35,6 +25,10 @@ theorem IcI.clob {x y z : Nat → BitVec 64} {m : Addr} (g : IcI x y m) (hc : Cl
 
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.put_bin.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 /-- The `len` field of the code buffer. -/
 theorem jBuf_len {j : Addr} {ws : List W} :
     jBuf j ws ⊢ ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ws.length) ∗
@@ -100,10 +94,6 @@ theorem w_icput {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   iapply K $$ %z %(g.clob hz) HW
 
 set_option hygiene false in
-/-- Peel register updates off an `IcI` goal. -/
-macro "ici" : tactic => `(tactic| (repeat (apply IcI.upd <;> try decide)))
-
-set_option hygiene false in
 /-- The `jal put` of one `put` of `gen_ic_check`. -/
 macro "icjal " w:term : tactic => `(tactic| (
   sl_step Hc
@@ -116,20 +106,8 @@ set_option hygiene false in
 macro "icput " w:term : tactic => `(tactic| (sl_steps Hc; icjal $w))
 
 set_option maxHeartbeats 8000000 in
-/-- `gen_ic_check(j, miss)` (`40005da4`): emit `genIcCheck A0 A1`, storing the three miss branches
-in `miss[0..2]`; returns 3. -/
-theorem ic_check_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {ws : List W} {m : Addr}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true)
-    (hj : (x 10).toNat % 8 = 0) (h11 : x 11 = m) (hm : m.toNat % 4 = 0) (hl : ws.length + 12 < 2 ^ 28) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 224) 28 -∗ osIs os -∗ stdStreams os -∗ errno -∗
-      allocInv -∗ jBuf (x 10) ws -∗ word4 m -∗ word4 (m + 4#64) -∗ word4 (m + 8#64) -∗
-      (∀ x', ⌜Clobbers x x' callerSaved ∧ x' 10 = 3#64⌝ -∗ slots (x 2 - 224) 28 -∗ osIs os -∗
-        stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) (ws ++ icW) -∗
-        ptsN m (.own 1) rwPerm 4 (BitVec.ofNat 32 (ws.length + 2)) -∗
-        ptsN (m + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (ws.length + 7)) -∗
-        ptsN (m + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (ws.length + 10)) -∗
-        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gen_ic_check#64, x, f⟩) {{ Φ }} := by
+
+spec_holds ic_check_bin := by
   iintro #Hc #HR #HΦ Hs Hos HS He HA HJ ⟨%u0, M0⟩ ⟨%u1, M1⟩ ⟨%u2, M2⟩ K
   ihave ⟨Hs, H4⟩ := (slots_split (a := x 2 - 224) (b := x 2 - 32) 24 4 (by bv_omega)).1 $$ Hs
   ihave HW : putW os (x 10) (x 2 - 32) ws $$ [Hs Hos HS He HA HJ]
@@ -200,6 +178,5 @@ theorem ic_check_bin {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
     simp [updX, e1, e2, e8, e9, this.1, this.2]
     exact gc i (by simp [e1, e2, e8, e9, hi])
   · simp [updX, gc 0 (by decide), hx0]
-
 
 end SafeJIT.Jit

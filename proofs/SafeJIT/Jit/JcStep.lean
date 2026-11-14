@@ -1,6 +1,9 @@
-import SafeJIT.Jit.JcCase
-import SafeJIT.Jit.JcObj
-import SafeJIT.Jit.JcHead
+import SafeJIT.Jit.Intf.JcStep
+import SafeJIT.Jit.Intf.JcCase
+import SafeJIT.Jit.Intf.JcObj
+import SafeJIT.Jit.Intf.JcHead
+
+set_option linter.unusedSectionVars false
 
 /-! `jit_compile`: one iteration of the main loop (`genStep`), from the loop head back to it. -/
 
@@ -44,6 +47,11 @@ theorem genInsn_post (pc op : Nat) (d : Int) (i : JIn) (t : JS) (hw : FixW t) :
 section
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.jc_case.Stmt]
+variable [Holds SafeJIT.Jit.jc_disp.Stmt]
+variable [Holds SafeJIT.Jit.jc_head.Stmt]
+variable [Holds SafeJIT.Jit.jc_obj.Stmt]
+variable [Holds SafeJIT.Jit.jc_post.Stmt]
 theorem gbW_failed {os : OS} {j fp sp : Addr} {dq : DFrac} {s : JS} :
     gbW os j fp dq sp s ⊢ jFailed j s.failed ∗ (jFailed j true -∗ gbW os j fp dq sp { s with failed := true }) := by
   unfold gbW jCore
@@ -53,24 +61,8 @@ theorem gbW_failed {os : OS} {j fp sp : Addr} {dq : DFrac} {s : JS} :
   iframe Hs Hos HS He HA HJ HF HG HT HX Hfn
 
 set_option maxHeartbeats 8000000 in
-/-- **One iteration of the main loop**: from the loop head (`4000694c`) at `pc` with state `t`, the
-code that `genStep pc` emits is written, and control returns to the loop test with the new state. -/
-theorem jc_step {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn}
-    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc : Nat} {t : JS}
-    (h : JcH x y S fp pc) (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb)
-    (hcs : i.consts = fi.consts) (hics : i.ics = fi.icsP) (hwf : fi.fc.CodeWF) (hcn : fi.consts.length = fi.fc.nconsts)
-    (hpc : pc < fi.fc.len) (hwk : fi.fc.Walk pc) (hfbl : fi.fc.len ≤ fb.length)
-    (hpl : t.pcMap.length = fi.fc.len) (hT : TL i t) (hw : FixW t)
-    (hl : t.buf.length + 200 < 2 ^ 28) (hde : t.deoptExit < 2 ^ 28) (hep : t.epilogue < 2 ^ 28)
-    (hnx : pc + (exec (genStep pc) i t).1.1 ≤ fi.fc.len)
-    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jTbl S -∗ jS24 S -∗
-      jcW os S fp fi.fbP fb t -∗
-      (∀ y', ⌜JcH x y' S fp (pc + (exec (genStep pc) i t).1.1)⌝ -∗ jTbl S -∗ jS24 S -∗
-        jcW os S fp fi.fbP fb (exec (genStep pc) i t).2 -∗
-        WP (AExpr.run ⟨if pc + (exec (genStep pc) i t).1.1 < fi.fc.len then &jit_compile+0x288#64 else &jit_compile+0x3b0#64,
-          y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x288#64, y, f⟩) {{ Φ }} := by
+
+spec_holds jc_step := by
   iintro #Hc #HR #HI #HΦ #Hfn HT H24 HW K
   iapply jc_head (Rf := iprop(jTbl S ∗ jS24 S ∗ (∀ y', ⌜JcH x y' S fp (pc + (exec (genStep pc) i t).1.1)⌝ -∗ jTbl S -∗ jS24 S -∗
         jcW os S fp fi.fbP fb (exec (genStep pc) i t).2 -∗
@@ -147,6 +139,7 @@ theorem jc_step {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       iintro H24
       rw [← hr]
       iapply Kk $$ HT H24
+
 end
 
 end SafeJIT.Jit

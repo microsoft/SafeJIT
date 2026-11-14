@@ -1,46 +1,35 @@
 /-
 `parse_prec(c, prec)` (`40002e84`) and `object_literal(c)` (`40002ed4`): `{k: v, ...}` after its `{`.
 -/
-import SafeJIT.Sep.CompPPLoop
-import SafeJIT.Sep.CompTokIs
+import SafeJIT.Sep.Intf.CompObjLit
+import SafeJIT.Sep.Intf.CompPPLoop
+import SafeJIT.Sep.Intf.CompTokIs
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Sep.accept_spec.Stmt]
+variable [Holds SafeJIT.Sep.advance_spec.Stmt]
+variable [Holds SafeJIT.Sep.emit_op_spec.Stmt]
+variable [Holds SafeJIT.Sep.emit_prop_spec.Stmt]
+variable [Holds SafeJIT.Sep.expect_spec.Stmt]
+variable [Holds SafeJIT.Sep.memcpy_spec.Stmt]
+variable [Holds SafeJIT.Sep.prop_index_spec.Stmt]
+variable [Holds SafeJIT.Sep.prop_name_spec.Stmt]
+variable [Holds SafeJIT.Sep.strlen_spec.Stmt]
+variable [Holds SafeJIT.Sep.syntax_error_lit.Stmt]
+variable [Holds SafeJIT.Sep.tok_is_spec.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 open Em
-
-omit G HG in
-theorem nest_slt {n : Nat} (h : n < 1000) : (1000#64).slt (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-    (BitVec.signExtend 64 (BitVec.ofNat 32 n) + 1#64))) = false := by
-  have k : ∀ b : BitVec 32, b < 1000#32 → (1000#64).slt (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-      (BitVec.signExtend 64 b + 1#64))) = false := by
-    intro b; bv_decide
-  exact k _ (by rw [BitVec.lt_def]; simp; omega)
-
-/-- The continuation of `parse_prec` with `wd` words of stack. -/
-abbrev ppwK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
-    (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n wd : Nat) : IP :=
-  iprop(∀ x' f' e', ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ ExprOk e e' opn 1⌝ -∗
-    slots (x 2 - BitVec.ofNat 64 (8 * wd)) wd -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
-    pSt (x 10) src bs s e' ls -∗ nestAt (x 10) n -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `parse_prec(c, prec)` (`40002b9c`) at nesting `n ≤ 1000`: it parses an expression at
-nesting `n + 1` and emits code for it, or fails with "nesting too deep"; it needs `wd` words of
-stack, `ppW (n + 1)` for `parse_prec_inner` and its own frame. -/
-theorem pp_wrap_gen {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
-    {fn : List Byte} {src : Addr} {bs : List Byte} {s : Addr} {e : Em} {opn : List (Nat × Nat)}
-    {ls : List Loc} {n prec wd : Nat} (hwd : ppW (n + 1) + 2 ≤ wd)
-    (hE : pEnv x src bs s wd) (h11 : x 11 = BitVec.ofNat 64 prec) (hp : prec ≤ 13) (hn : n ≤ 1000)
-    (hI : e.Inv opn) :
-    ⊢ □ PPI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * wd)) wd -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
-      pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ ppwK x f Φ fa src bs s e opn ls n wd -∗
-      WP (AExpr.run ⟨&parse_prec#64, x, f⟩) {{ Φ }} := by
+
+spec_holds pp_wrap_gen := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := ppW_ge (n + 1)
   unfold PPI
@@ -106,7 +95,7 @@ theorem pp_wrap_gen {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
     simp only [ppiK]
     rw [show y 1 &&& 18446744073709551614#64 = &parse_prec+0x28#64 by rw [← hy]; sl_simp, y2, y10]
     iintro %x' %f' %e' %⟨hx', hf', hok⟩ Hs HW HG HV HP HN
-    have xA : Clobbers x x' (1 :: 2 :: 8 :: callerSaved) := cl_ext yA hx' (by decide)
+    have xA : Clobbers x x' (1 :: 2 :: 8 :: callerSaved) := pp_cl_ext yA hx' (by decide)
     have x8 : x' 8 = x 10 := by rw [hx' 8 (by decide)]; rw [← hy]; sl_simp
     have x2 : x' 2 = x 2 - 16 := by rw [hx' 2 (by decide)]; exact y2
     sl_step Hc with HN
@@ -143,7 +132,6 @@ theorem pp_wrap_gen {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
       (k := wd) 2 (by omega) (by bv_omega)).2 $$ [Hlo HF]
     · isplitl [Hlo]; iexact Hlo; iexact HF
     iapply K $$ %z %f' %e' %⟨zA, hf', hok⟩ HS HW HG HV HP HN
-
 
 /-! ## `object_literal` -/
 
@@ -547,7 +535,7 @@ theorem ol_end {v g : Nat → BitVec 64} {e' : Em} (R : OLR x v) (hg : FKeep f g
     $$ HC HΦ Hb HQ [K Hlo HG HN HX] [Hs] HW HV [HT]
   · iintro %x' %f' %⟨hx', hf'⟩ Hs HW HV HT
     rw [w1, w2, w10]
-    iapply K $$ %x' %f' %e' %⟨cl_ext hC hx' (by decide), hg.trans hf', hok⟩ [Hlo Hs] HW HG HV [HT HX] HN
+    iapply K $$ %x' %f' %e' %⟨pp_cl_ext hC hx' (by decide), hg.trans hf', hok⟩ [Hlo Hs] HW HG HV [HT HX] HN
     · iapply (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * (ppW (n + 1) + 10)))
         (b := x 2 - 1616) 202 (by omega) (by bv_omega)).2; iframe
     · iapply pSt_eq.2; iframe
@@ -585,7 +573,7 @@ theorem ol_val {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (R : OLR x v) (hg :
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w %g1 %⟨hw, hg1⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &object_literal+0xd0#64 by rw [← hy]; sl_simp]
-  have wA : Clobbers v w (1 :: callerSaved) := cl_ext yA hw (by decide)
+  have wA : Clobbers v w (1 :: callerSaved) := pp_cl_ext yA hw (by decide)
   -- `emit_op(c, OP_DUP)`
   sl_step Hc
   sl_step Hc
@@ -600,7 +588,7 @@ theorem ol_val {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (R : OLR x v) (hg :
     (by rw [show cPops 2 = 1 by decide, hok.2.2.1]; omega) $$ HC HΦ HV Hlo HW Hfs HE
   iintro %z' %⟨hz', -⟩ Hlo HW HV Hfs HE
   rw [show z 1 &&& 18446744073709551614#64 = &object_literal+0xdc#64 by rw [← hz]; sl_simp]
-  have z'A : Clobbers v z' (1 :: callerSaved) := cl_ext zA hz' (by decide)
+  have z'A : Clobbers v z' (1 :: callerSaved) := pp_cl_ext zA hz' (by decide)
   ihave ⟨%hb2, HE⟩ := emAt_ok $$ HE
   have ok2 : ExprOk e (e'.emitOpEffect 2 (cPops 2) (cPushes 2)) opn 2 := by
     rw [ee_ins] at hb2 ⊢
@@ -633,7 +621,7 @@ theorem ol_val {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (R : OLR x v) (hg :
   · iapply slots_mv (a := u 2 - BitVec.ofNat 64 (8 * (ppW (n + 1) + 2)))
       (b := x 2 - BitVec.ofNat 64 (8 * (ppW (n + 1) + 10))) (by rw [Ru.2.1]; bv_omega)
     iexact Hs
-  have xA : Clobbers v x' (1 :: callerSaved) := cl_ext uA hx' (by decide)
+  have xA : Clobbers v x' (1 :: callerSaved) := pp_cl_ext uA hx' (by decide)
   have ok4 := ok2.trans ok3
   -- `emit_prop(c, OP_SET_PROP, nm)`
   sl_step Hc
@@ -652,7 +640,7 @@ theorem ol_val {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (R : OLR x v) (hg :
     (by rw [show cPops 44 = 2 by decide, ok4.2.2.1]; omega) $$ HC HΦ Hnm HV Hlo HW Hfs HE Hic
   iintro %q' %⟨hq', -⟩ Hlo HW HV Hfs Hic HE
   rw [show q 1 &&& 18446744073709551614#64 = &object_literal+0xf8#64 by rw [← hq]; sl_simp]
-  have q'A : Clobbers v q' (1 :: callerSaved) := cl_ext qA hq' (by decide)
+  have q'A : Clobbers v q' (1 :: callerSaved) := pp_cl_ext qA hq' (by decide)
   ihave ⟨%hb4, HE⟩ := emAt_ok $$ HE
   have ok5 : ExprOk e ({ e3 with nics := e3.nics + 1 }.emitIns 44 (cPops 44) (cPushes 44)
       (Em.u16b e3.nics)) opn 2 := by
@@ -672,7 +660,7 @@ theorem ol_val {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (R : OLR x v) (hg :
     (by rw [show cPops 1 = 1 by decide, ok5.2.2.1]; omega) $$ HC HΦ HV Hlo HW Hfs HE
   iintro %r' %⟨hr', -⟩ Hlo HW HV Hfs HE
   rw [show r 1 &&& 18446744073709551614#64 = &object_literal+0x104#64 by rw [← hr]; sl_simp]
-  have r'A : Clobbers v r' (1 :: callerSaved) := cl_ext rA hr' (by decide)
+  have r'A : Clobbers v r' (1 :: callerSaved) := pp_cl_ext rA hr' (by decide)
   ihave ⟨%hb6, HE⟩ := emAt_ok $$ HE
   have ok6 : ExprOk e (({ e3 with nics := e3.nics + 1 }.emitIns 44 (cPops 44) (cPushes 44)
       (Em.u16b e3.nics)).emitOpEffect 1 (cPops 1) (cPushes 1)) opn 1 := by
@@ -694,7 +682,7 @@ theorem ol_val {v g : Nat → BitVec 64} {e' : Em} {i : Nat} (R : OLR x v) (hg :
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %t' %g2 %⟨ht', hg2⟩ Hlo HW HV HT
   rw [show t 1 &&& 18446744073709551614#64 = &object_literal+0x110#64 by rw [← ht]; sl_simp]
-  have t'A : Clobbers v t' (1 :: callerSaved) := cl_ext tA ht' (by decide)
+  have t'A : Clobbers v t' (1 :: callerSaved) := pp_cl_ext tA ht' (by decide)
   have hgg := hg.trans (hg1.trans (hf'.trans hg2))
   sl_step Hc
   sl_cases ha
@@ -759,7 +747,7 @@ theorem ol_str {v g : Nat → BitVec 64} {e' : Em} {o : Nat} {ln : BitVec 32} {t
   · iapply slots_mv (by rw [z2]; bv_omega) $$ H18
   iintro %x1 %hc1 Hm HA H18 Hos HSt He
   rw [show z 1 &&& 18446744073709551614#64 = &object_literal+0x68#64 by rw [← hz]; sl_simp; try rfl, hxs]
-  have eA : Clobbers v x1 (1 :: callerSaved) := cl_ext zA hc1 (by decide)
+  have eA : Clobbers v x1 (1 :: callerSaved) := pp_cl_ext zA hc1 (by decide)
   have e8 : x1 8 = x 10 := by rw [hc1 8 (by decide)]; rw [← hz]; sl_simp; exact R.2.2.1
   ihave Hlo := (ol_carve 18 (by omega)).2 $$ [Hlo H18]
   · iframe Hlo; iapply slots_mv (by rw [z2]; bv_omega) $$ H18
@@ -792,7 +780,7 @@ theorem ol_str {v g : Nat → BitVec 64} {e' : Em} {o : Nat} {ln : BitVec 32} {t
   rw [show w 1 &&& ~~~1#64 = &object_literal+0x78#64 by rw [← hw]; sl_simp; try rfl]
   rw [show w 10 = x1 10 by rw [← hw]; sl_simp]
   have wA : Clobbers v w (1 :: 9 :: callerSaved) := by rw [← hw]; eclobu (eA.mono (by decide))
-  have fA : Clobbers v x5 (1 :: 9 :: callerSaved) := cl_ext wA hc5 (by decide)
+  have fA : Clobbers v x5 (1 :: 9 :: callerSaved) := pp_cl_ext wA hc5 (by decide)
   have f8 : x5 8 = x 10 := by rw [hc5 8 (by decide)]; rw [← hw]; sl_simp; exact e8
   have f9 : x5 9 = x1 10 := by rw [hc5 9 (by decide)]; rw [← hw]; sl_simp
   rw [List.length_replicate]
@@ -826,7 +814,7 @@ theorem ol_str {v g : Nat → BitVec 64} {e' : Em} {o : Nat} {ln : BitVec 32} {t
   · rw [show u 10 = x1 10 by rw [← hu]; sl_simp; try exact f9]; iexact HP
   iintro - %x7 %⟨hc7, -⟩
   rw [show u 1 &&& ~~~1#64 = &object_literal+0x8c#64 by rw [← hu]; sl_simp; try rfl]
-  have gA : Clobbers v x7 (1 :: 9 :: callerSaved) := cl_ext uA hc7 (by decide)
+  have gA : Clobbers v x7 (1 :: 9 :: callerSaved) := pp_cl_ext uA hc7 (by decide)
   have g8 : x7 8 = x 10 := by rw [hc7 8 (by decide)]; rw [← hu]; sl_simp; exact f8
   have g9 : x7 9 = x1 10 := by rw [hc7 9 (by decide)]; rw [← hu]; sl_simp; exact f9
   sl_step Hc with K5a
@@ -856,7 +844,7 @@ theorem ol_str {v g : Nat → BitVec 64} {e' : Em} {o : Nat} {ln : BitVec 32} {t
     ihave Hlo := (ol_carve 178 (by omega)).2 $$ [Hlo H178]
     · iframe
     ihave HG := HGk $$ HPo
-    have sA : Clobbers v x6 (1 :: 9 :: callerSaved) := cl_ext rA hc6 (by decide)
+    have sA : Clobbers v x6 (1 :: 9 :: callerSaved) := pp_cl_ext rA hc6 (by decide)
     have Rs := olr_cl R sA (by decide)
     -- `advance(c)`
     sl_step Hc
@@ -875,7 +863,7 @@ theorem ol_str {v g : Nat → BitVec 64} {e' : Em} {o : Nat} {ln : BitVec 32} {t
     iintro %w' %g' %⟨hcw, hgw⟩ Hlo HW HV HT
     rw [show y 1 &&& 18446744073709551614#64 = &object_literal+0xb4#64 by rw [← hy]; sl_simp]
     sl_step Hc
-    have tA : Clobbers v w' (1 :: 9 :: callerSaved) := cl_ext yA hcw (by decide)
+    have tA : Clobbers v w' (1 :: 9 :: callerSaved) := pp_cl_ext yA hcw (by decide)
     iapply ol_val hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w') (g := g') (i := i)
       (olr_cl R tA (by decide)) (hg.trans hgw) hok (by rw [hcw 9 (by decide)]; exact y9)
       $$ HC HΦ Hb HPI IH HPn [Hlo HFr HW HG HV HN K] [HT HX]
@@ -922,7 +910,7 @@ theorem ol_loop :
     (by decide) (by rw [← hy]; sl_simp; rw [R.2.2.2.2.2.2.2]; rfl) $$ HC Hb Hlo H1
   iintro %w %hw Hlo H1
   rw [show y 1 &&& 18446744073709551614#64 = &object_literal+0x50#64 by rw [← hy]; sl_simp]
-  have wA : Clobbers v w (1 :: callerSaved) := cl_ext yA hw (by decide)
+  have wA : Clobbers v w (1 :: callerSaved) := pp_cl_ext yA hw (by decide)
   have Rw := olr_cl R wA (by decide)
   sl_step Hc
   sl_cases hb
@@ -954,7 +942,7 @@ theorem ol_loop :
       iframe
     iintro %q %g1 %i %⟨hq, hg1, hqi⟩ #HPn Hlo HW HPo HV HT
     rw [show u 1 &&& 18446744073709551614#64 = &object_literal+0xc0#64 by rw [← hu]; sl_simp]
-    have qA : Clobbers v q (1 :: callerSaved) := cl_ext uA hq (by decide)
+    have qA : Clobbers v q (1 :: callerSaved) := pp_cl_ext uA hq (by decide)
     sl_step Hc
     sl_regs r hr
     have rA : Clobbers v r (1 :: 9 :: callerSaved) := by rw [← hr]; eclobu (qA.mono (by decide))
@@ -977,15 +965,8 @@ theorem ol_loop :
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `object_literal(c)` (`40002ed4`) at nesting `n ≤ 1000`, after the `{`: it parses the
-properties `k: v, ...` and the closing `}`, emitting `NEW_OBJECT` and `DUP; v; SET_PROP k; POP`
-for each property; it needs `ppW (n + 1) + 10` words of stack. -/
-theorem object_literal_spec (hinv : e.Inv opn) :
-    ⊢ □ PPI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * (ppW (n + 1) + 10))) (ppW (n + 1) + 10) -∗ rtWorld -∗
-      globalsInv -∗ cpVarsF fa -∗ pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗
-      ppwK x f Φ fa src bs s e opn ls n (ppW (n + 1) + 10) -∗
-      WP (AExpr.run ⟨&object_literal#64, x, f⟩) {{ Φ }} := by
+
+spec_holds object_literal_spec := by
   have h1 := ppW_ge (n + 1)
   have h2 := ppW_le (n + 1)
   iintro #HPI #HC #HΦ #Hb HS HW HG HV HP HN K
@@ -1038,7 +1019,7 @@ theorem object_literal_spec (hinv : e.Inv opn) :
   sl_step Hc
   sl_step Hc
   sl_regs v hv
-  have vA : Clobbers x v olL := by rw [← hv]; eclobu (cl_ext yA hy' (by decide))
+  have vA : Clobbers x v olL := by rw [← hv]; eclobu (pp_cl_ext yA hy' (by decide))
   have R : OLR x v := ⟨vA, by rw [← hv]; sl_simp; rw [hy' 2 (by decide), y2],
     by rw [← hv]; sl_simp; rw [hy' 8 (by decide)]; rw [← hy]; sl_simp,
     by rw [← hv]; sl_simp; rw [hy' 22 (by decide)]; rw [← hy]; sl_simp,

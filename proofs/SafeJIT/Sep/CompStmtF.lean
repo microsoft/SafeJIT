@@ -1,5 +1,8 @@
-import SafeJIT.Sep.CompStmtE
-import SafeJIT.Sep.CompStmtD
+import SafeJIT.Sep.Intf.CompStmtF
+import SafeJIT.Sep.Intf.CompStmtE
+import SafeJIT.Sep.Intf.CompStmtD
+
+set_option linter.unusedSectionVars false
 
 /-! # `statement_inner`: the `for` statement -/
 
@@ -8,6 +11,21 @@ open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Sep.free_rt.Stmt]
+variable [Holds SafeJIT.Sep.lex_spec.Stmt]
+variable [Holds SafeJIT.Sep.memset_spec.Stmt]
+variable [Holds SafeJIT.Sep.patch_jump_spec.Stmt]
+variable [Holds SafeJIT.Sep.st_acc.Stmt]
+variable [Holds SafeJIT.Sep.st_ej.Stmt]
+variable [Holds SafeJIT.Sep.st_ejb.Stmt]
+variable [Holds SafeJIT.Sep.st_exp.Stmt]
+variable [Holds SafeJIT.Sep.st_lb.Stmt]
+variable [Holds SafeJIT.Sep.st_pop.Stmt]
+variable [Holds SafeJIT.Sep.st_pp.Stmt]
+variable [Holds SafeJIT.Sep.st_ret.Stmt]
+variable [Holds SafeJIT.Sep.st_vd.Stmt]
+variable [Holds SafeJIT.Sep.syntax_error_lit.Stmt]
+variable [Holds SafeJIT.Sep.tok_is_spec.Stmt]
 open Em
 
 /-! ## The frame with `s2`–`s11` saved -/
@@ -106,22 +124,6 @@ def cjBv : Option Nat → BitVec 64
   | none => 0xffffffffffffffff#64
   | some p => BitVec.ofNat 64 p
 
-theorem tokAt_tokW {a src : Addr} {bs : List Byte} {t : Tok} : tokAt a src bs t ⊢ tokW a := by
-  iintro H
-  ihave ⟨%ht, A0, A1, A2, A3, A4, A5, -⟩ := tokAt_eq.1 $$ H
-  iexists _, _, _, _, _, _; iframe
-
-theorem cTk_own {c src : Addr} {bs : List Byte} : cTk c src bs ⊢
-    (∃ a : BitVec 64, ptsN (c + 8#64) (.own 1) rwPerm 8 a) ∗
-    (∃ a : BitVec 32, ptsN (c + 24#64) (.own 1) rwPerm 4 a) ∗ tokW (c + 32#64) ∗ tokW (c + 80#64) := by
-  iintro H
-  ihave ⟨%o, %ln, %t1, %t2, HL, T1, T2⟩ := cTk_eq.1 $$ H
-  ihave ⟨%h, L8, L24⟩ := lxAt_eq.1 $$ HL
-  isplitl [L8]; · iexists _; iexact L8
-  isplitl [L24]; · iexists _; iexact L24
-  isplitl [T1]; · iapply tokAt_tokW $$ T1
-  iapply tokAt_tokW $$ T2
-
 omit HG in
 theorem f13_join {x : Nat → BitVec 64} (hsl : 416 ≤ (x 2).toNat) :
     tokW (x 2 - 208) ∗ tokW (x 2 - 160) ∗ slots (x 2 - 112) 1 ⊢ slots (x 2 - 208) 13 := by
@@ -174,9 +176,6 @@ theorem f20_split {x : Nat → BitVec 64} (hsl : 416 ≤ (x 2).toNat) :
   isplitl [C]; · iapply (slots_tokW _).1 $$ C
   isplitl [D]; · iapply (slots_tokW _).1 $$ D
   iapply (slots_tokW _).1 $$ E
-
-omit G HG in
-theorem sext_lo32F (a : BitVec 32) : (a.signExtend 64).extractLsb' 0 32 = a := by bv_decide
 
 omit G HG in
 theorem lcE_preM (s : Addr) (n : Nat) (h : n ≤ 1024) :
@@ -959,7 +958,6 @@ theorem st_3e1c {v g : Nat → BitVec 64} {e5 : Em} {ls : List Loc} {l : Lp} {L'
     $$ HC [Hlo Sv HW HG HV HN HTl HX K] H20 Hl H13 [HT Hfs HE Hcs Hlc] HLp
   · unfold fT; iframe
   · iapply pSt_eq.2; simp only [psRest, Em.patch_nc, Em.patch_nl, Em.patch_ni, hj.2.2.1, hj.2.2.2, jb_ni]; iframe
-
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
@@ -2283,15 +2281,8 @@ theorem st_40b4 {v g : Nat → BitVec 64} {ls : List Loc}
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `40003a84`: the `for` statement after `for`: open a scope, save `s5`–`s11`, `(`, and the
-init clause. -/
-theorem st_3a84 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (hF : FKeep f g)
-    (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L)
-    (h9 : v 9 = (0x40010000#64 : Addr)) (h18 : v 18 = (0x40010000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr))
-    (h20 : v 20 = (0x40010000#64 : Addr)) :
-    ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨&statement_inner+0x564#64, v, g⟩) {{ Φ }} := by
+
+spec_holds st_3a84 := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   have R0 := R

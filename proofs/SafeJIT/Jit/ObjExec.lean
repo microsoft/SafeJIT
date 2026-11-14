@@ -1,5 +1,7 @@
 import SafeJIT.Jit.Em
 
+set_option linter.unusedSectionVars false
+
 /-! The code `genObjOp` emits for `NEW_OBJECT`, `GET_PROP` and `SET_PROP`. -/
 
 namespace SafeJIT.Jit

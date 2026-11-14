@@ -7,7 +7,7 @@ non-wrapping ranges; this file shows they have no duplicate keys, that their
 separating conjunction is `bytesAt` of each range, and how loads from memory
 read back the bytes of a range.
 -/
-import SafeJIT.Sep.Malloc
+import SafeJIT.Sep.Intf.Malloc
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image

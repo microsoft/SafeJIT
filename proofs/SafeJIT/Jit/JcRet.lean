@@ -1,4 +1,7 @@
-import SafeJIT.Jit.JcUnopI
+import SafeJIT.Jit.Intf.JcRet
+import SafeJIT.Jit.Intf.JcUnopI
+
+set_option linter.unusedSectionVars false
 
 /-! `jit_compile`: the `RETURN` case. -/
 
@@ -20,17 +23,17 @@ theorem exec_RETURN' {pc n : Nat} (i : JIn) (s : JS) (hn : i.fc.nlocals + n < 2 
 
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.jc_tail.Stmt]
+variable [Holds SafeJIT.Jit.w_ldstack.Stmt]
+variable [Holds SafeJIT.Jit.w_patch.Stmt]
+variable [Holds SafeJIT.Jit.w_put.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
-/-- `RETURN` (`40007284`). -/
-theorem jc_ret {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc n : Nat}
-    (h : JcR x y S fp fi.codeP pc Op.RETURN (n + 1)) (hfc : i.fc = fi.fc)
-    (hn : fi.fc.nlocals + n < 2 ^ 20) (hl : s.buf.length + 20 < 2 ^ 28) (he : s.epilogue < 2 ^ 28)
-    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
-      jcK x f os S fp fbp fb Φ pc Op.RETURN (exec (genInsn pc Op.RETURN ((n + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xac4#64, y, f⟩) {{ Φ }} := by
+
+spec_holds jc_ret := by
   have hn' : i.fc.nlocals + n < 2 ^ 20 := by rw [hfc]; exact hn
   rw [exec_RETURN' i s hn']
   iintro #Hc #HR #HΦ #Hfn HW K

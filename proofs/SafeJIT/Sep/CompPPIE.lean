@@ -1,7 +1,7 @@
 /-
 `parse_prec_inner`: the code its operators emit, as `Em` steps.
 -/
-import SafeJIT.Sep.CompPPLoop
+import SafeJIT.Sep.Intf.CompPPLoop
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image

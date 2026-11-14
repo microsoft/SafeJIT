@@ -1,4 +1,4 @@
-import SafeJIT.Jit.Step
+import SafeJIT.Jit.Intf.Step
 
 /-!
 # Code facts within a step

@@ -1,13 +1,22 @@
 /-
 `parse_prec_inner`: the join into the operator loop and the unary operators.
 -/
-import SafeJIT.Sep.CompPPIScan
+import SafeJIT.Sep.Intf.CompPPIUn
+import SafeJIT.Sep.Intf.CompPPIScan
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Sep.emit_const_spec.Stmt]
+variable [Holds SafeJIT.Sep.lex_spec.Stmt]
+variable [Holds SafeJIT.Sep.mk_number_spec.Stmt]
+variable [Holds SafeJIT.Sep.pi_eoe.Stmt]
+variable [Holds SafeJIT.Sep.pi_err64.Stmt]
+variable [Holds SafeJIT.Sep.pi_lh.Stmt]
 open Em
 
 /-- The facts about the unary opcodes `27`-`30`. -/
@@ -26,19 +35,6 @@ theorem un_ok {e e1 : Em} {opn : List (Nat × Nat)} {op : Nat} (h1 : ExprOk e e1
     (fun h => absurd h f7) (fun h => h.elim (absurd · f8) (absurd · f9))
     (fun h => h.elim (absurd · f10) (absurd · f11))
 
-/-- `parse_prec_inner`'s frame after the prologue: `s2`-`s4`, `s7`-`s11` not yet saved. -/
-abbrev piF0 (x : Nat → BitVec 64) : IP :=
-  iprop(tokW (x 2 - 192) ∗ (∃ a, sv (x 2 - 144) a) ∗ (∃ a, sv (x 2 - 136) a) ∗ (∃ a, sv (x 2 - 128) a) ∗
-    (∃ a, sv (x 2 - 120) a) ∗ (∃ a, sv (x 2 - 112) a) ∗ (∃ a, sv (x 2 - 104) a) ∗
-    (∃ a, sv (x 2 - 96) a) ∗ (∃ a, sv (x 2 - 88) a) ∗ (∃ a, sv (x 2 - 80) a) ∗ (∃ a, sv (x 2 - 72) a) ∗
-    sv (x 2 - 64) (x 22) ∗ sv (x 2 - 56) (x 21) ∗ (∃ a, sv (x 2 - 48) a) ∗ (∃ a, sv (x 2 - 40) a) ∗
-    (∃ a, sv (x 2 - 32) a) ∗ sv (x 2 - 24) (x 9) ∗ sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
-
-/-- The callee-saved registers the prologue does not save are unchanged. -/
-def KeepS (x v : Nat → BitVec 64) : Prop :=
-  v 18 = x 18 ∧ v 19 = x 19 ∧ v 20 = x 20 ∧ v 23 = x 23 ∧ v 24 = x 24 ∧ v 25 = x 25 ∧ v 26 = x 26 ∧
-    v 27 = x 27
-
 section pi
 set_option linter.unusedSectionVars false
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
@@ -50,12 +46,8 @@ include hx0 hgp hsp hsl hal hals hbs hsrc hn
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `4000229c`: set up the operator loop's registers and enter it. -/
-theorem pi_229c {v g : Nat → BitVec 64} {e' : Em} (R : PIR x v) (hF : FKeep f g)
-    (h21 : v 21 = &puncts#64) (hok : ExprOk e e' opn 1) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
-      piBd x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e' ls -∗
-      WP (AExpr.run ⟨&parse_prec_inner+0x188#64, v, g⟩) {{ Φ }} := by
+
+spec_holds pi_229c := by
   iintro #HC #HΦ #Hb #HPI HB HP
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
@@ -101,7 +93,7 @@ theorem pi_2288 {v g : Nat → BitVec 64} {e2 : Em} {op : Nat} (ho : 27 ≤ op) 
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x17c#64 by rw [← hy]; sl_simp]
   iintro %z %⟨hz, -⟩ Hlo HW HV Hfs HE
   ihave ⟨%hb, HE⟩ := emAt_ok $$ HE
-  have zA : Clobbers v z (1 :: callerSaved) := cl_ext (yA.mono (by decide)) hz (by decide)
+  have zA : Clobbers v z (1 :: callerSaved) := pp_cl_ext (yA.mono (by decide)) hz (by decide)
   have z8 : z 8 = x 10 := by rw [zA 8 (by decide)]; exact R.2.2
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
@@ -126,12 +118,8 @@ theorem pi_2288 {v g : Nat → BitVec 64} {e2 : Em} {op : Nat} (ho : 27 ≤ op) 
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `40002230`: `~`: the operand at precedence `13`, then the operator. -/
-theorem pi_tilde {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : KeepS x v)
-    (hI : e.Inv opn) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF0 x -∗
-      rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x11c#64, v, g⟩) {{ Φ }} := by
+
+spec_holds pi_tilde := by
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
   obtain ⟨k18, k19, k20, k23, k24, k25, k26, k27⟩ := hK
@@ -204,7 +192,7 @@ theorem pi_tilde {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : 
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x15c#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e2 %⟨hy', hg', ok2⟩ Hlo HW HG HV HP HN
-  have xA : Clobbers v y' (1 :: callerSaved) := cl_ext yA' hy' (by decide)
+  have xA : Clobbers v y' (1 :: callerSaved) := pp_cl_ext yA' hy' (by decide)
   have x8' : y' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   have z0 : y' 0 = 0 := by rw [xA 0 (by decide)]; exact hv0
   sl_step Hc with HN
@@ -229,12 +217,8 @@ theorem pi_tilde {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : 
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `400026e8`: unary `+`: the operand at precedence `13`, then the operator. -/
-theorem pi_plus {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : KeepS x v)
-    (hI : e.Inv opn) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF0 x -∗
-      rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x5d4#64, v, g⟩) {{ Φ }} := by
+
+spec_holds pi_plus := by
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
   obtain ⟨k18, k19, k20, k23, k24, k25, k26, k27⟩ := hK
@@ -307,7 +291,7 @@ theorem pi_plus {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : K
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x614#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e2 %⟨hy', hg', ok2⟩ Hlo HW HG HV HP HN
-  have xA : Clobbers v y' (1 :: callerSaved) := cl_ext yA' hy' (by decide)
+  have xA : Clobbers v y' (1 :: callerSaved) := pp_cl_ext yA' hy' (by decide)
   have x8' : y' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   have z0 : y' 0 = 0 := by rw [xA 0 (by decide)]; exact hv0
   sl_step Hc with HN
@@ -411,7 +395,7 @@ theorem pi_negv {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : K
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x58c#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e2 %⟨hy', hg', ok2⟩ Hlo HW HG HV HP HN
-  have xA : Clobbers v y' (1 :: callerSaved) := cl_ext yA' hy' (by decide)
+  have xA : Clobbers v y' (1 :: callerSaved) := pp_cl_ext yA' hy' (by decide)
   have x8' : y' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   have z0 : y' 0 = 0 := by rw [xA 0 (by decide)]; exact hv0
   sl_step Hc with HN
@@ -437,12 +421,8 @@ theorem pi_negv {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : K
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `400025f8`: `!`: the operand at precedence `13`, then the operator. -/
-theorem pi_bang {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : KeepS x v)
-    (hI : e.Inv opn) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF0 x -∗
-      rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x4e4#64, v, g⟩) {{ Φ }} := by
+
+spec_holds pi_bang := by
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
   obtain ⟨k18, k19, k20, k23, k24, k25, k26, k27⟩ := hK
@@ -499,7 +479,7 @@ theorem pi_bang {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : K
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x524#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e2 %⟨hy', hg', ok2⟩ Hlo HW HG HV HP HN
-  have xA : Clobbers v y' (1 :: callerSaved) := cl_ext yA' hy' (by decide)
+  have xA : Clobbers v y' (1 :: callerSaved) := pp_cl_ext yA' hy' (by decide)
   have x8' : y' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   have z0 : y' 0 = 0 := by rw [xA 0 (by decide)]; exact hv0
   sl_step Hc with HN
@@ -525,13 +505,8 @@ theorem pi_bang {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : K
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 128000000 in
-/-- `40002654`: unary `-`: of a number literal, the negated constant (`40002a20`); otherwise
-`40002660`. -/
-theorem pi_minus {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : KeepS x v)
-    (hI : e.Inv opn) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF0 x -∗
-      rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x540#64, v, g⟩) {{ Φ }} := by
+
+spec_holds pi_minus := by
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
   have h1 := ppW_ge n
@@ -726,7 +701,7 @@ theorem pi_minus {v g : Nat → BitVec 64} (R : PIR x v) (hF : FKeep f g) (hK : 
   ihave Hlo : piLo x n $$ [Hlo Hs]
   · iapply (pi_carve 196 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 192 - BitVec.ofNat 64 (8 * 196) = x 2 - 192 - 1568 by rfl, ← z2]; iexact Hs
-  have z'A : Clobbers v z' (1 :: callerSaved) := cl_ext zA hz' (by decide)
+  have z'A : Clobbers v z' (1 :: callerSaved) := pp_cl_ext zA hz' (by decide)
   have z'8 : z' 8 = x 10 := (z'A 8 (by decide)).trans h8
   have z'2 : z' 2 = x 2 - 192 := (z'A 2 (by decide)).trans h2
   ihave ⟨K0, KR⟩ := (show tokAt (x 10 + 32#64) src bs t2 ⊢ iprop(ptsN (x 10 + 32#64) (.own 1) rwPerm 8

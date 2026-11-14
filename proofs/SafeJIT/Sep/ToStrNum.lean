@@ -1,11 +1,20 @@
-import SafeJIT.Sep.ToStr
-import SafeJIT.Sep.Strtod
+import SafeJIT.Sep.Intf.ToStrNum
+import SafeJIT.Sep.Intf.ToStr
+import SafeJIT.Sep.Intf.Strtod
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.atoi_spec.Stmt]
+variable [Holds SafeJIT.Sep.memcpy_spec.Stmt]
+variable [Holds SafeJIT.Sep.snprintf_spec.Stmt]
+variable [Holds SafeJIT.Sep.sprintf_spec.Stmt]
+variable [Holds SafeJIT.Sep.strtod_spec.Stmt]
+variable [Holds SafeJIT.Sep.ts_tail.Stmt]
 variable [HG : HeapGS]
 
 /-! ## The number path (`number_to_cstr`, inlined into `to_string`) -/
@@ -113,15 +122,6 @@ theorem bytes_forget {a : Addr} {p : Perm} (L : List Byte) (n : Nat) (h : L.leng
   iintro H; iexists L; isplitr
   · ipureintro; exact h
   iexact H
-
-set_option hygiene false in
-/-- Repack `nmM` from `HA`, `HB`, `HF` and `HR`. -/
-macro "nm_pack" : tactic => `(tactic| (
-  isplitl [HA HB HF]
-  · isplitl [HA]; · iexact HA
-    isplitl [HB]; · iexact HB
-    iexact HF
-  iexact HR))
 
 omit HG in
 /-- `memcpy` between two byte buffers, forgetting the contents. -/
@@ -261,16 +261,6 @@ theorem nm_addiw (i d : Nat) (h : i + d < 2 ^ 31) :
     BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 i + BitVec.ofNat 64 d)) = BitVec.ofNat 64 (i + d) := by
   rw [show BitVec.ofNat 64 i + BitVec.ofNat 64 d = BitVec.ofNat 64 (i + d) by bv_omega]
   exact sext_small _ (by simp; omega)
-
-omit HG in
-theorem rtCtx_sdRo {pm : Perm} : rtCtx pm ⊢ sdRo pm := by
-  refine rtCtx_ro.trans ?_
-  unfold roImg
-  refine (bytesQ_split postText 0xc00 _).1.trans (sep_elim_right.trans ?_)
-  rw [postText_length, Nat.min_eq_left (by decide)]
-  refine (bytesQ_split _ 8 _).1.trans (sep_elim_left.trans ?_)
-  rw [show (postText.drop 0xc00).take 8 = [73, 110, 102, 105, 110, 105, 116, 121] by decide +kernel]
-  exact .rfl
 
 omit G HG in
 theorem nm_restore (A : List Byte) (i n : Nat) : A.take i ++ (A.drop i).take n ++ A.drop (i + n) = A := by
@@ -1098,7 +1088,6 @@ theorem tn_714 {y g : Nat → BitVec 64} {A B : List Byte} (σ K P T : Nat) (hσ
   · unfold rtWorld; iexists os; iframe
   iframe
 
-
 set_option maxHeartbeats 8000000 in
 /-- The scan step at `4000866c`: read `tmp[i+1]`; on `'e'` go to `atoi`, else continue. -/
 theorem tn_66c {y g : Nat → BitVec 64} {A B : List Byte} (σ i K T E : Nat) (b : Nat → Byte) (hσ : σ ≤ 1)
@@ -1280,7 +1269,6 @@ theorem tn_620 {y g : Nat → BitVec 64} {A B : List Byte} (T E : Nat) (b : Nat 
       (by subst hz; sl_simp; rw [hy2]; bv_omega) (by subst hz; sl_simp; rw [hy2]; bv_omega)
       (by subst hz; sl_simp; try rfl) (by subst hz; sl_simp; try rfl) (by subst hz; sl_simp; try rfl) hA hB $$ HC HΦ
     nm_pack
-
 
 set_option maxHeartbeats 8000000 in
 /-- After `snprintf(tmp, 40, "%.*e", p, d)` at `4000860c`: `strtod(tmp)`, compare, and either
@@ -1481,11 +1469,8 @@ theorem nm_fin (v : BitVec 64) (h : ¬ (v &&& 9218868437227405312#64 = 921886843
   intro h'; apply h; bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- The number path's entry at `&to_string+0xcc` (a finite double `a0`): save `s3`–`s6` and `fs0`, then
-format. -/
-theorem tn_5c4 {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g)
-    (hfin : ¬ (y 10 &&& 9218868437227405312#64 = 9218868437227405312#64)) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsM x f nj Φ -∗ WP (AExpr.run ⟨&to_string+0xcc#64, y, g⟩) {{ Φ }} := by
+
+spec_holds tn_5c4 := by
   have hy2 := hy.2
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   have hW := tsW_ge nj

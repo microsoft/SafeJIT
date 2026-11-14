@@ -2,13 +2,23 @@
 **The collector** `gc` (`4000458c`): mark from the roots, drain the mark stack, sweep, and end
 the heap epoch.
 -/
+import SafeJIT.Sep.Intf.GcSpec
 import SafeJIT.Sep.GcEpoch
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.gc_drain_loop.Stmt]
+variable [Holds SafeJIT.Sep.gc_glob_loop.Stmt]
+variable [Holds SafeJIT.Sep.gc_mark_spec.Stmt]
+variable [Holds SafeJIT.Sep.gc_reg_loop.Stmt]
+variable [Holds SafeJIT.Sep.gc_stk_loop.Stmt]
+variable [Holds SafeJIT.Sep.gc_sweep.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 variable [HG : HeapGS]
 
 /-- `gc`'s frame at `x 2 - 64`, holding the saved registers. -/
@@ -48,11 +58,6 @@ theorem frame_slots {a b1 b2 b3 b4 b5 b6 b7 : Addr} {w2 w3 w4 w5 w6 w7 : BitVec 
   isplitl [H6]; · iexists _; iapply ptsN_at (by bv_omega) $$ H6
   isplitl [H7]; · iexists _; iapply ptsN_at (by bv_omega) $$ H7
   iempintro
-
-omit G HG in
-theorem cl_ext {v u w : Nat → BitVec 64} {L L' : List Nat} (h1 : Clobbers v u L) (h2 : Clobbers u w L')
-    (h : ∀ j ∈ L', j ∈ L) : Clobbers v w L :=
-  h1.trans (h2.mono h)
 
 set_option maxHeartbeats 8000000 in
 /-- `gc` from `40004658`: drain, sweep, and end the epoch. -/
@@ -328,23 +333,9 @@ theorem heapEnt_mEnt {M : MemF Kind} {L : List Addr} {p : Addr} {k : Kind} :
     iright; iexists sh, ns, vs; iframe; ipureintro; simp
   | _ => unfold mBody; iexact Hb
 
-/-- The native stack `gc` may use. -/
-def gcW : Nat := 1024
-
 set_option maxHeartbeats 16000000 in
-/-- **The collector** `gc(extra, top)`: the roots are `extra`, the values `R` on the VM stack
-from `vm_stack` up to `top`, the globals and the constants of all functions. It ends the heap
-epoch, keeping the objects of the roots. -/
-theorem gc_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {E : Addr} {ob : List Byte}
-    {R : List (BitVec 64)} (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
-    (hsl : 8 * gcW ≤ (x 2).toNat) (hR : (E - 0x800000#64).toNat + 8 * R.length = (x 11).toNat) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ □ valOk (x 10) -∗ vstk (E - 0x800000#64) R -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * gcW)) gcW -∗ rtWorld -∗ globalsInv -∗
-      (∀ (HG' : HeapGS) (x' f' : Nat → BitVec 64), ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗
-        epT HG HG' (x 10 :: R) -∗ vstk (HG := HG') (E - 0x800000#64) R -∗
-        slots (x 2 - BitVec.ofNat 64 (8 * gcW)) gcW -∗ rtWorld (HG := HG') -∗
-        globalsInv (HG := HG') -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gc#64, x, f⟩) {{ Φ }} := by
+
+spec_holds gc_spec := by
   iintro #HC #HΦ #HRo #Hv Hvs Hsl HW HGl K
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC

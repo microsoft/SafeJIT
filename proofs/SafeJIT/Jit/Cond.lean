@@ -1,4 +1,7 @@
-import SafeJIT.Jit.Ops
+import SafeJIT.Jit.Intf.Cond
+import SafeJIT.Jit.Intf.Ops
+
+set_option linter.unusedSectionVars false
 
 /-!
 # Conditional jumps and runtime helper calls in JIT code
@@ -15,48 +18,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-! ## Conditional jumps -/
 
-/-- The branch of `JMP_IF_FALSE`/`JMP_IF_TRUE` that skips the jump. -/
-def cjF (op : Nat) : Nat := if op = Op.JMP_IF_TRUE then BEQ else BNE
-
-theorem exec_CJ {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hop : op = Op.JMP_IF_FALSE ∨ op = Op.JMP_IF_TRUE)
-    (hfb : fbAt i pc ≠ 0) :
-    exec (genInsn pc op d) i s = (0, (exec (genCondJump pc op d (i.fc.u16 (pc + 1))) i s).2) := by
-  rcases hop with rfl | rfl <;>
-  simp +decide [genInsn, exec_bind, exec_read, exec_map, hfb]
-
-theorem exec_refine (k : Int) (t : Nat) (i : JIn) (s : JS) :
-    (exec (refine k t) i s).2 = { s with
-      stype := s.stype.set k.toNat t
-      ltype := (if 0 ≤ s.ssrc.getD k.toNat (-1) then s.ltype.set (s.ssrc.getD k.toNat (-1)).toNat t
-        else s.ltype) } := by
-  simp only [refine, exec_bind]
-  split <;> simp_all [exec_get, exec_modify] <;> intro h <;> omega
-
-
-theorem exec_genCJ {pc op : Nat} {d : Int} {t : Nat} {i : JIn} {s : JS}
-    (o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (d - 1)) * 8) (o2 : ((i.fc.nlocals : Int) + (d - 1)) * 8 < 2 ^ 63) :
-    exec (genCondJump pc op d t) i s =
-      if strategy i pc = S_BOOL ∨ s.stype.getD (d - 1).toNat 0 = AT_BOOL then
-        exec (guardBool A0 (d - 1) >>= fun _ => jumpToPcUnless (cjF op) A0 S3 t) i
-          { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) }
-      else if strategy i pc = S_INT then
-        exec (guardInt A0 (d - 1) >>= fun _ => jumpToPcUnless (cjF op) A0 ZERO t) i
-          { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) }
-      else
-        exec (callHelper H_TRUTHY >>= fun _ => ANDI A0 A0 0xff >>= fun _ => jumpToPcUnless (cjF op) A0 ZERO t) i
-          { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) } := by
-  simp only [genCondJump, exec_bind, exec_read, loadStack_exec,
-    exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2, stypeAt, cjF]
-  repeat' split
-  all_goals simp_all [exec_bind, exec_get]
-
-
 /-! ## Calls into the runtime -/
-
-/-- The entries of the `helpers` table of `safejit`. -/
-def helperFn (h : Nat) : BitVec 64 :=
-  [&rt_binop#64, &rt_unop#64, &rt_truthy#64, &rt_get_elem#64, &rt_set_elem#64, &rt_get_length#64,
-   &rt_new_array#64, &rt_call#64, &rt_new_object#64, &rt_get_prop#64, &rt_set_prop#64].getD h 0
 
 theorem helpers_img (h : Nat) (hh : h < 11) :
     (postText.drop (7752 + 8 * h)).take (bytesOf 8 (helperFn h)).length = bytesOf 8 (helperFn h) := by
@@ -66,6 +28,11 @@ theorem helpers_img (h : Nat) (hh : h < 11) :
 section
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 omit HG in
 theorem rtCtx_helper {pm : Perm} (h : Nat) (hh : h < 11) :
     rtCtx pm ⊢ ptsN (helpersAddr + BitVec.ofNat 64 (8 * h)) .discard pm 8 (helperFn h) := by
@@ -78,13 +45,14 @@ theorem rtCtx_helper {pm : Perm} (h : Nat) (hh : h < 11) :
 
 end
 
-
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
-
-theorem jCtx_rt : jCtx ε Φ ⊢ rtCtx ε.pm := by
-  unfold jCtx; iintro ⟨-, -, -, H, -⟩; iexact H
 
 theorem jCtx_helpers : jCtx ε Φ ⊢ ⌜ε.i.helpers = helpersAddr⌝ := by
   unfold jCtx; iintro ⟨%h, -⟩; ipureintro; exact h.2.2.2.2.1
@@ -98,13 +66,8 @@ theorem helper_ld (h : Nat) (hh : h < 11) :
   all_goals first | omega | decide
 
 open Std.Do in
-/-- `callHelper h`: load the address of the runtime function `h` and call it. -/
-theorem wp_callHelper {h : Nat} (hh : h < 11) (hr : RegsOk ε x) (hs : StW s)
-    (hc : CF ε.i q s (exec (callHelper h) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗
-      ▷ WP (AExpr.run ⟨helperFn h, updX (updX x T0 (helperFn h)) RA
-          (ipc ε.B (exec (callHelper h) ε.i s).2.buf.length), f⟩) {{ Φ }} -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+
+spec_holds wp_callHelper := by
   iintro #Hj K
   ihave #Hc := jCtx_code $$ Hj
   ihave #HC := jCtx_rt $$ Hj
@@ -132,59 +95,25 @@ theorem wp_callHelper {h : Nat} (hh : h < 11) (hr : RegsOk ε x) (hs : StW s)
 
 end
 
-
 /-! ## Guards -/
-
-theorem exec_guardBool_triv {r : Nat} {k : Int} {i : JIn} {s : JS} (h : s.stype.getD k.toNat 0 = AT_BOOL) :
-    exec (guardBool r k) i s = ((), s) := by
-  simp only [List.getD_eq_getElem?_getD] at h
-  simp [guardBool, exec_bind, exec_get, stypeAt, h]
-
-theorem guardBool_eq {r : Nat} {k : Int} {i : JIn} {s : JS} (h : s.stype.getD k.toNat 0 ≠ AT_BOOL) :
-    exec (guardBool r k) i s =
-      exec (XOR T0 r S3 >>= fun _ => SLTIU T0 T0 2 >>= fun _ => deoptIf BEQ T0 ZERO >>= fun _ =>
-        refine k AT_BOOL) i s := by
-  simp only [List.getD_eq_getElem?_getD] at h
-  simp [guardBool, exec_bind, exec_get, stypeAt, h]
-
-@[simp] theorem refine_buf (k : Int) (t : Nat) (i : JIn) (s : JS) :
-    (exec (refine k t) i s).2.buf = s.buf := by rw [exec_refine]
 
 theorem bool_iff (v : BitVec 64) :
     (v ^^^ V_FALSE < (BitVec.ofInt 12 (2 : Int)).signExtend 64) ↔ (v = V_TRUE ∨ v = V_FALSE) := by
   rw [show (BitVec.ofInt 12 (2 : Int)).signExtend 64 = 2#64 by decide]
   unfold V_TRUE V_FALSE; bv_decide
 
-theorem Ext.guards_ne {s s' : JS} (h : Ext s s') (hg : s.guards ≠ []) : s'.guards ≠ [] := by
-  intro e
-  have := h.2.1
-  simp only [snapE, e] at this
-  exact hg (List.eq_nil_of_prefix_nil this)
-
-open Std.Do in
-theorem guardBool_guards {r : Nat} {k : Int} {i : JIn} {q : Nat} {s : JS} (h : s.stype.getD k.toNat 0 ≠ AT_BOOL)
-    (hc : CF i q s (exec (guardBool r k) i s).2) : (exec (guardBool r k) i s).2.guards ≠ [] := by
-  rw [guardBool_eq h] at hc ⊢
-  simp only [exec_bind] at hc ⊢
-  generalize (exec (SLTIU T0 T0 2) i (exec (XOR T0 r S3) i s).2).2 = s2 at hc ⊢
-  rw [exec_refine]
-  by_cases h64 : s2.guards.length = 64
-  · exfalso; have := hc.1; simp [exec_refine, deoptIf, exec_bind, h64, fail] at this
-  · rw [exec_deoptIf _ _ _ _ _ h64]; simp
-
 section
 variable [G : EngineGS]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 variable {i : JIn} {q : Nat} {s : JS} {E : CoPset} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP}
 
 open Std.Do in
-/-- `guardBool r k` (for a value not known to be a boolean): deoptimize unless `x r` is one. -/
-theorem wp_guardBool {r : Nat} {k : Int} (h1 : r < 32) (hb : s.stype.getD k.toNat 0 ≠ AT_BOOL)
-    (hx0 : x 0 = 0) (h3 : x S3 = V_FALSE) (hs : StW s) (hc : CF i q s (exec (guardBool r k) i s).2) :
-    ⊢ codeAt B (compile i).buf -∗
-      ▷ (if x r = V_TRUE ∨ x r = V_FALSE then
-          WP (AExpr.run ⟨ipc B (exec (guardBool r k) i s).2.buf.length, updX x T0 1, f⟩) @ Stuckness.NotStuck; E {{ Φ }}
-         else WP (AExpr.run ⟨ipc B q, updX x T0 0, f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
-      WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+
+spec_holds wp_guardBool := by
   rw [guardBool_eq hb] at hc ⊢
   have p0 : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ XOR T0 r S3 ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := fun σ => by
     rw [XOR_eq (by decide) h1 (by decide)]; exact put_spec _ σ
@@ -224,20 +153,6 @@ theorem wp_guardBool {r : Nat} {k : Int} (h1 : r < 32) (hb : s.stype.getD k.toNa
 
 end
 
-
-/-- The checking part of `guardInt`. -/
-def gIntChk (r : Nat) (k : Int) : JM Unit := do
-  SRLI T0 r 48
-  deoptIf BNE T0 S4
-  refine k AT_INT
-
-theorem guardInt_eq {r : Nat} {k : Int} {i : JIn} {s : JS} :
-    exec (guardInt r k) i s =
-      exec (SEXT_W r r) i (if s.stype.getD k.toNat 0 = AT_INT then s else (exec (gIntChk r k) i s).2) := by
-  simp only [List.getD_eq_getElem?_getD]
-  by_cases h : s.stype[k.toNat]?.getD 0 = AT_INT <;>
-    simp [guardInt, gIntChk, exec_bind, exec_get, stypeAt, h]
-
 theorem gIntChk_guards {r : Nat} {k : Int} {i : JIn} {q : Nat} {s : JS}
     (hc : CF i q s (exec (gIntChk r k) i s).2) : (exec (gIntChk r k) i s).2.guards ≠ [] := by
   simp only [gIntChk, exec_bind] at hc ⊢
@@ -249,20 +164,16 @@ theorem gIntChk_guards {r : Nat} {k : Int} {i : JIn} {q : Nat} {s : JS}
 
 section
 variable [G : EngineGS]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 variable {i : JIn} {q : Nat} {s : JS} {E : CoPset} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP}
 
 open Std.Do in
-/-- `guardInt r k`: deoptimize unless `x r` is an int (when not statically known), then sign-extend. -/
-theorem wp_guardInt {r : Nat} {k : Int} (h1 : r < 32) (hT : r ≠ T0) (hs : StW s)
-    (hc : CF i q s (exec (guardInt r k) i s).2) :
-    ⊢ codeAt B (compile i).buf -∗
-      ▷ ((Iris.BI.BIBase.pure ((exec (guardInt r k) i s).2.guards ≠ []) -∗
-            WP (AExpr.run ⟨ipc B q, updX x T0 (x r >>> BitVec.ofInt 6 (48 : Int)), f⟩)
-              @ Stuckness.NotStuck; E {{ Φ }}) ∧
-         WP (AExpr.run ⟨ipc B (exec (guardInt r k) i s).2.buf.length,
-            updX (if s.stype.getD k.toNat 0 = AT_INT then x else updX x T0 (x r >>> BitVec.ofInt 6 (48 : Int)))
-              r ((x r).extractLsb' 0 32 |>.signExtend 64), f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
-      WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+
+spec_holds wp_guardInt := by
   rw [guardInt_eq] at hc ⊢
   iintro #Hc K
   by_cases ht : s.stype.getD k.toNat 0 = AT_INT
@@ -311,104 +222,28 @@ theorem wp_guardInt {r : Nat} {k : Int} (h1 : r < 32) (hT : r ≠ T0) (hs : StW 
 
 end
 
-
 /-! ## Refinement of the type of the popped stack top -/
-
-theorem src_refine {s s' : JS} {ls st : List (BitVec 64)} {v : BitVec 64} (hS : s'.ssrc = s.ssrc)
-    (h : SrcOk s ls (st ++ [v])) : SrcOk s' ls st := by
-  intro k hk h0
-  rw [hS] at h0 ⊢
-  exact src_pop h k hk h0
-
-theorem wit_refineS {s s' : JS} {ls st : List (BitVec 64)} {v : BitVec 64} {t : Nat}
-    (hT : s'.stype = s.stype.set st.length t) :
-    ∀ k v', st[k]? = some v' → Wit s ls (st ++ [v]) (s'.stype.getD k 0) v' ∨
-      (s'.stype.getD k 0 = t ∧ v' = v) := by
-  intro k v' h
-  have hk : k < st.length := by
-    rcases Nat.lt_or_ge k st.length with hk | hk
-    · exact hk
-    · rw [List.getElem?_eq_none hk] at h; cases h
-  left
-  rw [hT, show (s.stype.set st.length t).getD k 0 = s.stype.getD k 0 by
-    simp [List.getD_eq_getElem?_getD, (Nat.ne_of_lt hk).symm]]
-  exact wit_pop k v' h
-
-theorem wit_refineL {s s' : JS} {ls st : List (BitVec 64)} {v : BitVec 64} {t : Nat}
-    (hsrc : SrcOk s ls (st ++ [v]))
-    (hL : s'.ltype = if 0 ≤ s.ssrc.getD st.length (-1) then
-      s.ltype.set (s.ssrc.getD st.length (-1)).toNat t else s.ltype) :
-    ∀ j v', ls[j]? = some v' → Wit s ls (st ++ [v]) (s'.ltype.getD j 0) v' ∨
-      (s'.ltype.getD j 0 = t ∧ v' = v) := by
-  intro j v' h
-  rw [hL]
-  split
-  · rename_i h0
-    by_cases hj : j = (s.ssrc.getD st.length (-1)).toNat
-    · have e := hsrc st.length (by simp) h0
-      rw [List.getElem?_concat_length, ← hj, h] at e
-      cases e
-      subst hj
-      rcases getD_set_self s.ltype (s.ssrc.getD st.length (-1)).toNat t 0 with e | e <;> rw [e]
-      · right; exact ⟨rfl, rfl⟩
-      · left; left; rfl
-    · rw [show (s.ltype.set (s.ssrc.getD st.length (-1)).toNat t).getD j 0 = s.ltype.getD j 0 by
-        simp only [List.getD_eq_getElem?_getD] at hj ⊢; simp [Ne.symm hj]]
-      left; right; right; exact ⟨j, h, rfl⟩
-  · left; right; right; exact ⟨j, h, rfl⟩
 
 section
 variable [G : EngineGS] [HG : HeapGS]
 
-/-- Pop the stack top `v`, refining its static type (and that of its source local) to `t`. -/
-theorem tyOk_refine {s s' : JS} {ls st : List (BitVec 64)} {v : BitVec 64} {t : Nat}
-    (hT : s'.stype = s.stype.set st.length t)
-    (hL : s'.ltype = if 0 ≤ s.ssrc.getD st.length (-1) then
-      s.ltype.set (s.ssrc.getD st.length (-1)).toNat t else s.ltype)
-    (hS : s'.ssrc = s.ssrc) :
-    tyOk (G := G) (HG := HG) s ls (st ++ [v]) ∗ tyV t v ⊢ tyOk s' ls st := by
-  iintro ⟨#Ht, #Hv⟩
-  ihave %hsrc := tyOk_src $$ Ht
-  iapply (tyOk_mono t v (src_refine hS hsrc) (wit_refineS hT) (wit_refineL hsrc hL))
-  iframe Ht Hv
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 
 end
 
-
 /-! ## Calls of runtime helpers -/
-
-theorem RegsOk.clob {ε : JEnv} {x x' : Nat → BitVec 64} (h : RegsOk ε x) (hc : Clobbers x x' callerSaved) :
-    RegsOk ε x' := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
-  have e : ∀ j, j ∉ callerSaved → x' j = x j := hc
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun j hj hs hp => (e j hj).trans (h9 j hj hs hp)⟩ <;>
-    (rw [e _ (by simp [callerSaved, SP, S1, S2, S3, S4, S5, S6, S7])]; assumption)
-
-theorem RegsOk.ra {ε : JEnv} {x : Nat → BitVec 64} (h : RegsOk ε x) (v : BitVec 64) :
-    RegsOk ε (updX x RA v) := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
-  refine ⟨by rw [updX_ne _ _ _ _ (by decide), h0], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun k hk hs hp => ?_⟩ <;>
-    (try rw [updX_ne _ _ _ _ (by decide)]) <;> try assumption
-  rw [updX_ne _ _ _ _ (by rintro rfl; exact hs (by simp [savedRegs]))]; exact h9 k hk hs hp
-
-theorem ipc_even {B : Addr} {n m : Nat} (h : TextPC (ipc B n)) :
-    ipc B m &&& 18446744073709551614#64 = ipc B m := by
-  have h4 := h.1
-  simp only [ipc] at h4 ⊢
-  rw [show BitVec.ofNat 64 (4 * n) = 4#64 * BitVec.ofNat 64 n by
-      apply BitVec.eq_of_toNat_eq; simp [Nat.mul_mod]] at h4
-  rw [show BitVec.ofNat 64 (4 * m) = 4#64 * BitVec.ofNat 64 m by
-      apply BitVec.eq_of_toNat_eq; simp [Nat.mul_mod]]
-  generalize BitVec.ofNat 64 n = a at h4; generalize BitVec.ofNat 64 m = b
-  revert h4; bv_decide
-
-theorem callHelper_len (h : Nat) (i : JIn) (s : JS) :
-    (exec (callHelper h) i s).2.buf.length = s.buf.length + 2 := by
-  simp [callHelper, exec_bind, LD_eq _ (show T0 < 32 by decide) (show S6 < 32 by decide),
-    JALR_eq _ (show RA < 32 by decide) (show T0 < 32 by decide)]
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {q : Nat} {s : JS}
 
 /-- A call of `rt_truthy` on `A0`. -/
@@ -439,7 +274,6 @@ theorem wp_truthy (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callH
 
 end
 
-
 /-! ## The step of a conditional jump -/
 
 theorem jtu_types (F a b t : Nat) (i : JIn) (s : JS) :
@@ -452,15 +286,14 @@ theorem jtu_ext {F a b t : Nat} {i : JIn} {s : JS} (hs : StW s) : Ext s (exec (j
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
-/-- The final jump of a conditional jump: fall through (with the condition popped) or jump. -/
-theorem wp_cjTail {F a b t : Nat} {v : BitVec 64} (ha : a < 32) (hb : b < 32) (hF : BrF3 F) (hr : RegsOk ε x)
-    (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
-    (hc : CF ε.i q s (exec (jumpToPcUnless F a b t) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (jumpToPcUnless F a b t) ε.i s).2 st.length -∗ ▷ KJ ε Φ t -∗
-      tyOk s ls st -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+spec_holds wp_cjTail := by
   iintro #Hj K KJ #Ht R #HV
   ihave #Hc := jCtx_code $$ Hj
   ihave R := jRes_pop $$ R
@@ -477,51 +310,16 @@ theorem wp_cjTail {F a b t : Nat} {v : BitVec 64} (ha : a < 32) (hb : b < 32) (h
 
 end
 
-
 /-! ## Type states after guards -/
-
-theorem deoptIf_types (F a b : Nat) (i : JIn) (s : JS) :
-    (exec (deoptIf F a b) i s).2.stype = s.stype ∧ (exec (deoptIf F a b) i s).2.ssrc = s.ssrc ∧
-    (exec (deoptIf F a b) i s).2.ltype = s.ltype := by
-  by_cases h : s.guards.length = 64
-  · simp [deoptIf, exec_bind, h, fail, exec_modify]
-  · rw [exec_deoptIf _ _ _ _ _ h]; simp
-
-/-- `s'` refines the type of the stack slot `k` (and of its source local) of `s` to `t`. -/
-def Refined (s s' : JS) (k : Nat) (t : Nat) : Prop :=
-  s'.stype = s.stype.set k t ∧
-  s'.ltype = (if 0 ≤ s.ssrc.getD k (-1) then s.ltype.set (s.ssrc.getD k (-1)).toNat t else s.ltype) ∧
-  s'.ssrc = s.ssrc
-
-theorem guardBool_types {r : Nat} {k : Nat} {i : JIn} {s : JS} (h : s.stype.getD k 0 ≠ AT_BOOL) :
-    Refined s (exec (guardBool r (k : Int)) i s).2 k AT_BOOL := by
-  rw [guardBool_eq (by simpa using h)]
-  simp only [exec_bind, exec_refine, XOR, SLTIU, exec_put, Int.toNat_natCast]
-  obtain ⟨e1, e2, e3⟩ := deoptIf_types BEQ T0 ZERO i
-    { s with buf := s.buf ++ [encR 0 S3 r 4 T0 0x33] ++ [encI 2 T0 3 T0 0x13] }
-  refine ⟨?_, ?_, ?_⟩ <;> simp only [e1, e2, e3]
-
-theorem guardInt_types {r : Nat} {k : Nat} {i : JIn} {s : JS} (h : s.stype.getD k 0 ≠ AT_INT) :
-    Refined s (exec (guardInt r (k : Int)) i s).2 k AT_INT := by
-  rw [guardInt_eq, if_neg (by simpa using h)]
-  simp only [gIntChk, exec_bind, exec_refine, SEXT_W, ADDIW, SRLI, exec_put, Int.toNat_natCast]
-  obtain ⟨e1, e2, e3⟩ := deoptIf_types BNE T0 S4 i { s with buf := s.buf ++ [encI 48 r 5 T0 0x13] }
-  refine ⟨?_, ?_, ?_⟩ <;> simp only [e1, e2, e3]
-
-theorem guardInt_types_triv {r : Nat} {k : Nat} {i : JIn} {s : JS} (h : s.stype.getD k 0 = AT_INT) :
-    (exec (guardInt r (k : Int)) i s).2.stype = s.stype ∧ (exec (guardInt r (k : Int)) i s).2.ssrc = s.ssrc ∧
-    (exec (guardInt r (k : Int)) i s).2.ltype = s.ltype := by
-  rw [guardInt_eq, if_pos (by simpa using h)]
-  simp [SEXT_W, ADDIW, exec_put]
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
-
-theorem tyOk_refined {s s' : JS} {ls st : List (BitVec 64)} {v : BitVec 64} {t : Nat}
-    (h : Refined s s' st.length t) :
-    tyOk (G := G) (HG := HG) s ls (st ++ [v]) ∗ tyV t v ⊢ tyOk s' ls st :=
-  tyOk_refine h.1 h.2.1 h.2.2
 
 /-- The `S_BOOL` conditional jump after loading the condition `v` into `A0`. -/
 theorem wp_cjBool {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x) (hv : x A0 = v)
@@ -604,14 +402,13 @@ theorem wp_cjInt {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x)
 
 end
 
-
-theorem callHelper_types (h : Nat) (i : JIn) (s : JS) :
-    (exec (callHelper h) i s).2.stype = s.stype ∧ (exec (callHelper h) i s).2.ssrc = s.ssrc ∧
-    (exec (callHelper h) i s).2.ltype = s.ltype := by
-  simp [callHelper, exec_bind, LD, JALR, exec_put]
-
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 open Std.Do in
@@ -658,8 +455,6 @@ theorem wp_cjGen {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x) (h
 
 end
 
-
-
 section
 open Std.Do
 
@@ -680,6 +475,11 @@ end
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
 
 omit G HG in
@@ -687,15 +487,8 @@ theorem cjF_br (op : Nat) : BrF3 (cjF op) := by
   unfold cjF BrF3; split <;> decide
 
 open Std.Do in
-/-- `JMP_IF_FALSE t`/`JMP_IF_TRUE t` (with feedback). -/
-theorem wp_CJ {op : Nat} {v : BitVec 64} (hop : op = Op.JMP_IF_FALSE ∨ op = Op.JMP_IF_TRUE)
-    (hfb : fbAt ε.i pc ≠ 0) (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 1)) = st.length) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc op (st ++ [v]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 ls (st ++ [v]) -∗
-      KF ε Φ (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 st.length -∗
-      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+
+spec_holds wp_CJ := by
   iintro #Hj D K KJ #Ht R #HV
   ihave %hp := jCtx_frm $$ Hj
   obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp

@@ -1,18 +1,18 @@
 /-
 `gc`'s root loops: the VM stack, the globals and the constants of all functions.
 -/
-import SafeJIT.Sep.GcMark
+import SafeJIT.Sep.Intf.GcRoots
+import SafeJIT.Sep.Intf.GcMark
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.gc_mark_spec.Stmt]
 variable [HG : HeapGS]
-
-omit HG in
-theorem ptsN_at {a b : Addr} {dq : DFrac} {p : Perm} {n : Nat} {w : BitVec (8 * n)} (h : a = b) :
-    ptsN a dq p n w ⊢ ptsN b dq p n w := h ▸ .rfl
 
 /-- Value `i` on the VM stack. -/
 theorem vstk_acc : ∀ (R : List (BitVec 64)) (a : Addr) (i : Nat) (h : i < R.length),
@@ -37,18 +37,8 @@ theorem vstk_acc : ∀ (R : List (BitVec 64)) (a : Addr) (i : Nat) (h : i < R.le
     iintro Hi; iframe H Hv; iapply Hc; iexact Hi
 
 set_option maxHeartbeats 8000000 in
-/-- The VM-stack loop at `0x400045e0`: marks every value of `Rs`, which lies at `s0`. -/
-theorem gc_stk_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {Φ : Byte → IP}
-    {pm : Perm} (hok : GcOk M L FS) : ∀ (Rs : List (BitVec 64)) (y : Nat → BitVec 64) (S T : List Addr),
-    Rs ≠ [] → y 0 = 0 → y 3 = gpAddr → (y 2).toNat % 16 = 0 →
-    y 9 = y 8 + BitVec.ofNat 64 (8 * Rs.length) → (y 8).toNat + 8 * Rs.length < 2 ^ 64 → (y 8).toNat % 8 = 0 →
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ vstk (y 8) Rs -∗ slots (y 2 - 192) 24 -∗ allocW -∗
-      markSt M L S T none -∗
-      (∀ y' S' T', ⌜Clobbers y y' (1 :: 8 :: callerSaved) ∧ y' 8 = y 9 ∧ (∀ p ∈ S, p ∈ S') ∧
-          ∀ v ∈ Rs, MarkedV M S' v⌝ -∗
-        vstk (y 8) Rs -∗ slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S' T' none -∗
-        WP (AExpr.run ⟨0x40004ac4#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40004ab4#64, y, f⟩) {{ Φ }}
+
+spec_holds gc_stk_loop
   | [], _, _, _, h, _, _, _, _, _, _ => absurd rfl h
   | v :: vs, y, S, T, _, hy0, hgp, hsp, h9, hov, hal => by
     iintro #HC #HΦ Hv Hsl HA HM K
@@ -89,7 +79,7 @@ theorem gc_stk_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {
         rintro rfl; rw [BitVec.lt_def] at hlt; simp at hz9n; omega
       have h9' : z 9 = z 8 + BitVec.ofNat 64 (8 * vs.length) := by
         apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_add, hz8n, hz9n]; simp; omega
-      iapply gc_stk_loop hok vs z S1 T1 hne hz0 hz3 (by rw [hz2]; exact hsp) h9' (by omega)
+      iapply gc_stk_loop_pf hok vs z S1 T1 hne hz0 hz3 (by rw [hz2]; exact hsp) h9' (by omega)
         (by omega) $$ HC HΦ [Hvs] [Hsl] HA HM [Hp K]
       · rw [hz8]; iexact Hvs
       · rw [hz2, ← hx2]; iexact Hsl
@@ -116,48 +106,9 @@ theorem gc_stk_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {
       · iframe Hp Hvv; iexact Hvs
       · rw [← hx2]; iexact Hsl
 
-omit HG in
-theorem words_cons_iff {dq : DFrac} {p : Perm} (a : Addr) (w : BitVec 64) (ws : List (BitVec 64)) :
-    bytesQ a dq p (wordsBytes (w :: ws)) ⊣⊢ ptsN a dq p 8 w ∗ bytesQ (a + 8) dq p (wordsBytes ws) := by
-  unfold wordsBytes
-  rw [List.flatMap_cons, ptsN_eq_bytes]
-  have := bytesQ_append (a := a) (dq := dq) (p := p) (bytesOf 8 w) (ws.flatMap fun w => bytesOf 8 w)
-  rw [bytesOf_length] at this; exact this
-
-/-- Words with valid values are a `vstk`. -/
-theorem vstk_words : ∀ (a : Addr) (vs : List (BitVec 64)),
-    bytesQ a (.own 1) rwPerm (wordsBytes vs) ∗ □ ([∗list] v ∈ vs, valOk v) ⊣⊢ vstk a vs
-  | a, [] => by
-    simp only [vstk, wordsBytes, List.flatMap_nil, bytesQ_nil]
-    constructor
-    · iintro ⟨-, -⟩; iempintro
-    · iintro -; isplitl []; · iempintro
-      imodintro; iempintro
-  | a, v :: vs => by
-    simp only [vstk]
-    constructor
-    · iintro ⟨Hb, #Hv, #Hvs⟩
-      ihave ⟨Hp, Hr⟩ := (words_cons_iff a v vs).1 $$ Hb
-      iframe Hp Hv; iapply (vstk_words (a + 8) vs).1; iframe Hr Hvs
-    · iintro ⟨Hp, #Hv, Hr⟩
-      ihave ⟨Hr, #Hvs⟩ := (vstk_words (a + 8) vs).2 $$ Hr
-      isplitl [Hp Hr]
-      · iapply (words_cons_iff a v vs).2; iframe Hp Hr
-      imodintro; iframe Hv Hvs
-
 set_option maxHeartbeats 8000000 in
-/-- The globals loop at `0x40004600`: marks every value of `Rs`, which lies at `s0`. -/
-theorem gc_glob_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {Φ : Byte → IP}
-    {pm : Perm} (hok : GcOk M L FS) : ∀ (Rs : List (BitVec 64)) (y : Nat → BitVec 64) (S T : List Addr),
-    Rs ≠ [] → y 0 = 0 → y 3 = gpAddr → (y 2).toNat % 16 = 0 →
-    y 9 = y 8 + BitVec.ofNat 64 (8 * Rs.length) → (y 8).toNat + 8 * Rs.length < 2 ^ 64 → (y 8).toNat % 8 = 0 →
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ vstk (y 8) Rs -∗ slots (y 2 - 192) 24 -∗ allocW -∗
-      markSt M L S T none -∗
-      (∀ y' S' T', ⌜Clobbers y y' (1 :: 8 :: callerSaved) ∧ y' 8 = y 9 ∧ (∀ p ∈ S, p ∈ S') ∧
-          ∀ v ∈ Rs, MarkedV M S' v⌝ -∗
-        vstk (y 8) Rs -∗ slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S' T' none -∗
-        WP (AExpr.run ⟨0x40004ae4#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40004ad4#64, y, f⟩) {{ Φ }}
+
+spec_holds gc_glob_loop
   | [], _, _, _, h, _, _, _, _, _, _ => absurd rfl h
   | v :: vs, y, S, T, _, hy0, hgp, hsp, h9, hov, hal => by
     iintro #HC #HΦ Hv Hsl HA HM K
@@ -198,7 +149,7 @@ theorem gc_glob_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} 
         rintro rfl; apply hlt; apply BitVec.eq_of_toNat_eq; simp at hz9n; omega
       have h9' : z 9 = z 8 + BitVec.ofNat 64 (8 * vs.length) := by
         apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_add, hz8n, hz9n]; simp; omega
-      iapply gc_glob_loop hok vs z S1 T1 hne hz0 hz3 (by rw [hz2]; exact hsp) h9' (by omega)
+      iapply gc_glob_loop_pf hok vs z S1 T1 hne hz0 hz3 (by rw [hz2]; exact hsp) h9' (by omega)
         (by omega) $$ HC HΦ [Hvs] [Hsl] HA HM [Hp K]
       · rw [hz8]; iexact Hvs
       · rw [hz2, ← hx2]; iexact Hsl
@@ -240,13 +191,6 @@ theorem slt_small (a b : Nat) (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
     apply BitVec.eq_of_toNat_eq; simp
   rw [e, slt32 _ _ (by rw [BitVec.lt_def]; simp; omega) (by rw [BitVec.lt_def]; simp; omega)]
   simp [BitVec.lt_def]; omega
-
-omit HG in
-theorem fnReg_nil {c : Addr} : fnReg c [] ⊢ ⌜c = 0⌝ := by rw [fnReg]
-
-omit HG in
-theorem fnReg_ne {c : Addr} {g : Addr} {fs : List Addr} : fnReg c (g :: fs) ⊢ ⌜c ≠ 0⌝ := by
-  rw [fnReg]; iintro ⟨%c', %h, -⟩; ipureintro; exact h.1
 
 omit G HG in
 theorem slt0_32 (y : BitVec 32) (hy : y < 0x80000000#32) :
@@ -429,18 +373,8 @@ theorem gc_fc_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {�
     · rw [hw2]; iexact Hsl
 
 set_option maxHeartbeats 8000000 in
-/-- The loop over the function registry at `0x40004618`, from the cell `s1`, listing `FS'`. -/
-theorem gc_reg_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {Φ : Byte → IP}
-    {pm : Perm} (hok : GcOk M L FS) : ∀ (FS' : List Addr) (y : Nat → BitVec 64) (S T : List Addr),
-    FS' ≠ [] → y 0 = 0 → y 3 = gpAddr → (y 2).toNat % 16 = 0 →
-    (∀ g ∈ FS', ∃ fi, get? M g = some (.fn fi)) →
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnReg (y 9) FS' -∗ slots (y 2 - 192) 24 -∗ allocW -∗
-      markSt M L S T none -∗
-      (∀ y' S' T', ⌜Clobbers y y' (1 :: 8 :: 9 :: callerSaved) ∧ (∀ p ∈ S, p ∈ S') ∧
-          ∀ g ∈ FS', ∀ fi, get? M g = some (.fn fi) → ∀ v ∈ fi.consts, MarkedV M S' v⌝ -∗
-        slots (y 2 - 192) 24 -∗ allocW -∗ markSt M L S' T' none -∗
-        WP (AExpr.run ⟨0x40004b2c#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨0x40004aec#64, y, f⟩) {{ Φ }}
+
+spec_holds gc_reg_loop
   | [], _, _, _, h, _, _, _, _ => absurd rfl h
   | g :: fs, y, S, T, _, hy0, hgp, hsp, hfs => by
     rw [fnReg]
@@ -504,7 +438,7 @@ theorem gc_reg_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64} {
         have hv0 : v 0 = 0 := (hvc 0 (by decide)).trans hy0
         have hv3 : v 3 = gpAddr := (hvc 3 (by decide)).trans hgp
         have hv2 : v 2 = y 2 := hvc 2 (by decide)
-        iapply gc_reg_loop hok (g' :: fs') v S1 T1 (by simp) hv0 hv3 (by rw [hv2]; exact hsp)
+        iapply gc_reg_loop_pf hok (g' :: fs') v S1 T1 (by simp) hv0 hv3 (by rw [hv2]; exact hsp)
           (fun g'' h => hfs g'' (List.mem_cons_of_mem _ h)) $$ HC HΦ [] [Hsl] HA HM [K]
         · rw [hv9]; iexact Hr
         · rw [hv2]; iexact Hsl

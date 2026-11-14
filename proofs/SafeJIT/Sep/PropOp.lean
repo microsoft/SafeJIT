@@ -1,5 +1,5 @@
-import SafeJIT.Sep.PropSet
-import SafeJIT.Sep.InterpRun
+import SafeJIT.Sep.Intf.PropSet
+import SafeJIT.Sep.Intf.InterpRun
 
 /-! The property operations of the interpreter (`run_prop_op`, `40004d74`), and the loans of
 inline caches out of their functions' bodies they rely on. -/

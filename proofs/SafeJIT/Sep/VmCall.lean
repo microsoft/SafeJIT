@@ -3,14 +3,19 @@
 since the last collection, then runs `vm_call_body`. The roots are the callee, the VM stack up to
 the arguments' end and the globals.
 -/
-import SafeJIT.Sep.InterpVM
-import SafeJIT.Sep.GcSpec
+import SafeJIT.Sep.Intf.VmCall
+import SafeJIT.Sep.Intf.InterpVM
+import SafeJIT.Sep.Intf.GcSpec
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.gc_spec.Stmt]
+variable [Holds SafeJIT.Sep.vm_call_body_spec.Stmt]
 variable [HG : HeapGS]
 
 /-- `gc_count` and `gc_limit`, out of the runtime's world. -/
@@ -55,8 +60,8 @@ local macro "wclob" : tactic => `(tactic| (
   simp [updX, hj]))
 
 set_option maxHeartbeats 8000000 in
-/-- **`vm_call` meets its specification**, given the JIT's entry points. -/
-theorem vm_call_spec : ⊢ □ JH -∗ VC := by
+
+spec_holds vm_call_spec := by
   iintro #HJH
   iloeb as IH
   ihave #HB := vm_call_body_spec $$ HJH IH
