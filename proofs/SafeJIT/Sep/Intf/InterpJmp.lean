@@ -101,14 +101,18 @@ section deopt
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {E : Addr} {ob : List Byte} {p : Addr}
   {fi : FnInfo} {fr : Addr}
 
-/-- `handle_deopt(f)` (`40004484`): count the deoptimization of `f->fn`, drop its JIT code
-and reset its tiering counters, or disable the JIT for it once `opt.max_deopts` is reached. -/
-spec_theorem handle_deopt_spec (hx0 : x 0 = 0) (h10 : x 10 = fr) (hsp : (x 2).toNat % 16 = 0)
-    (hsp2 : 32 ≤ (x 2).toNat) (hfr : fr.toNat % 8 = 0) :
-    ⊢ textCode -∗ □ vmRo E ob -∗ □ objAt p (.fn fi) -∗ ptsN fr (.own 1) rwPerm 8 p -∗
-      slots (x 2 - 32) 4 -∗ rtWorld -∗
-      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ ptsN fr (.own 1) rwPerm 8 p -∗ slots (x 2 - 32) 4 -∗
-        rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+/-- `handle_deopt(f)` (`40004cac`): count the deoptimization of `f->fn`, drop its JIT code
+and reset its tiering counters, or disable the JIT for it once `opt.max_deopts` is reached.
+With `opt.trace_jit` it reports this on `stderr` (naming the opcode at the frame's `pc`); its
+stack covers its frame and `fprintf`'s. -/
+spec_theorem handle_deopt_spec {pm : Perm} {pc : Nat} (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (h10 : x 10 = fr)
+    (hsp : (x 2).toNat % 16 = 0) (hsp2 : 1360 ≤ (x 2).toNat) (hfr : fr.toNat % 8 = 0)
+    (hd : 0 ≤ fi.fc.depthAt pc) :
+    ⊢ □ rtCtx pm -∗ □ vmRo E ob -∗ □ objAt p (.fn fi) -∗ ptsN fr (.own 1) rwPerm 8 p -∗
+      ptsN (fr + 16) (.own 1) rwPerm 4 (BitVec.ofNat 32 pc) -∗ slots (x 2 - 1360) 170 -∗ rtWorld -∗
+      (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ ptsN fr (.own 1) rwPerm 8 p -∗
+        ptsN (fr + 16) (.own 1) rwPerm 4 (BitVec.ofNat 32 pc) -∗ slots (x 2 - 1360) 170 -∗
+        rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&handle_deopt#64, x, f⟩) {{ Φ }}
 
 end deopt
