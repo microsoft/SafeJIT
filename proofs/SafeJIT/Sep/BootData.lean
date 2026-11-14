@@ -6,9 +6,9 @@ The text segment becomes the persistent `textCode` and read-only data (`text_ro`
 `fopen` slot and the read-only `double` constants (`data_boot`).
 -/
 import SafeJIT.Sep.BootMem
-import SafeJIT.Jit.Dispatch
+import SafeJIT.Jit.Intf.Dispatch
 import SafeJIT.Jit.Size
-import SafeJIT.Sep.MainTail
+import SafeJIT.Sep.Intf.MainTail
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image

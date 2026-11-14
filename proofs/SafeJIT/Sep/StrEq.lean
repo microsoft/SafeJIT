@@ -1,7 +1,8 @@
 /-
 `strcmp` returns `0` only on equal strings (`main` relies on it to recognize its options).
 -/
-import SafeJIT.Sep.String
+import SafeJIT.Sep.Intf.StrEq
+import SafeJIT.Sep.Intf.String
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -98,14 +99,7 @@ theorem strcmp_eq_loop (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm
     generalize (sb ++ [0]).getD i 0 = b at heq ⊢
     bv_decide
 
-/-- `strcmp(a, b)` reads the two C strings and returns `0` only if they are equal. -/
-theorem strcmp_eq_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (hra : pa.r = true)
-    (hrb : pb.r = true) (sa sb : List Byte) (hx0 : x 0 = 0) (Φ : Byte → IP) :
-    ⊢ textCode -∗ cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
-      (cstrQ (x 10) dqa pa sa -∗ cstrQ (x 11) dqb pb sb -∗
-        ∀ x', ⌜Clobbers x x' cmpRegs ∧ (x' 10 = 0 → sa = sb)⌝ -∗
-          WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&strcmp#64, x, f⟩) {{ Φ }} := by
+spec_holds strcmp_eq_spec := by
   simp only [cstrQ]
   iintro #Hc ⟨%h0a, HA⟩ ⟨%h0b, HB⟩ K
   ihave ⟨Ha, Hw⟩ := bytesQ_read (sa ++ [0]) 0 (x 10) (by simp) $$ HA

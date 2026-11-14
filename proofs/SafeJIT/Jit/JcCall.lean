@@ -1,4 +1,7 @@
-import SafeJIT.Jit.JcFrame
+import SafeJIT.Jit.Intf.JcCall
+import SafeJIT.Jit.Intf.JcFrame
+
+set_option linter.unusedSectionVars false
 
 /-! `jit_compile`: the `CALL` case. -/
 
@@ -34,10 +37,6 @@ theorem li_small (argc : Nat) (h : argc < 256) (i : JIn) (s : JS) :
   simp only at this
   rw [this, exec_put]
 
-theorem ext32_ofNat {m : Nat} (h : m < 2 ^ 32) :
-    BitVec.extractLsb' 0 32 (BitVec.ofNat 64 m) = BitVec.ofNat 32 m := by
-  apply BitVec.eq_of_toNat_eq; simp <;> omega
-
 theorem call_off {n k a : Nat} (h : n + k + a + 1 < 2 ^ 30) :
     BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
       (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (k + a + 1) + 18446744073709551615#64))) -
@@ -70,18 +69,14 @@ theorem call_k {k a : Nat} (h : k + a + 1 < 2 ^ 30) :
 
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.jc_tail.Stmt]
+variable [Holds SafeJIT.Jit.w_li.Stmt]
+variable [Holds SafeJIT.Jit.w_put.Stmt]
+variable [Holds SafeJIT.Jit.w_sdx.Stmt]
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 32000000 in
-/-- `CALL argc` (`40007148`). -/
-theorem jc_call {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc k argc : Nat}
-    (h : JcR x y S fp fi.codeP pc Sep.Op.CALL (k + argc + 1)) (hfc : i.fc = fi.fc)
-    (hpcl : pc + 1 < fi.fc.code.length) (hb : fi.fc.byte (pc + 1) = argc)
-    (hk : k < s.stype.length) (hn : fi.fc.nlocals + k + argc + 1 < 2 ^ 20) (hl : s.buf.length + 30 < 2 ^ 28)
-    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fbp fb s -∗
-      jcK x f os S fp fbp fb Φ pc Sep.Op.CALL (exec (genInsn pc Sep.Op.CALL ((k + argc + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xb20#64, y, f⟩) {{ Φ }} := by
+
+spec_holds jc_call := by
   have ha : argc < 256 := by rw [← hb]; unfold Sep.FnCode.byte; exact (fi.fc.code.getD (pc + 1) 0).isLt
   have hn' : i.fc.nlocals + k < 2 ^ 20 := by rw [hfc]; omega
   rw [exec_CALL' i s (by rw [hfc]; exact hb)]

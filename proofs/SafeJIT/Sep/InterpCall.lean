@@ -1,13 +1,17 @@
 /-
 The interpreter's call instructions: `RETURN` and `CALL`.
 -/
-import SafeJIT.Sep.InterpBin
+import SafeJIT.Sep.Intf.InterpCall
+import SafeJIT.Sep.Intf.InterpBin
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.run_adv.Stmt]
 variable [HG : HeapGS]
 
 theorem slots_c {a b : Addr} {k : Nat} {w : BitVec (8 * 8)} (h : b = a + 8) :
@@ -30,17 +34,6 @@ theorem vcFr_close (x : Nat → BitVec 64) {p a : Addr} (hx : 160 ≤ (x 2).toNa
   sl_unsave Sv
   sl_slots H : slots (x 2 - 160) 20
   iexact H
-
-/-- The native stack handed back by `vm_call`. -/
-theorem vcStack_close (x : Nat → BitVec 64) {nj d : Nat} (hx : 8 * vcW nj d ≤ (x 2).toNat) :
-    slots (x 2 - 160) 20 ∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) ⊢
-      slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) := by
-  have hF : vcF = 20 := rfl
-  have : 20 ≤ vcW nj d := by unfold vcW vcF; omega
-  iintro ⟨H1, H2⟩
-  iapply slots_mvk rfl (show vcW nj d - vcF + 20 = vcW nj d by omega) $$ [H1 H2]
-  iapply (slots_split (b := x 2 - 160) (vcW nj d - vcF) 20 (by rw [hF]; bv_omega)).2
-  iframe
 
 omit G HG in
 theorem call_wf {fc : FnCode} {pc k : Nat} (hop : fc.byte pc = 36) (hw : fc.InstWF pc k) :
@@ -102,10 +95,6 @@ theorem call_args_al {a : Addr} {k r m : Nat} {E : Addr} (hal : a.toNat % 8 = 0)
   subst hm; bv_omega
 
 omit G HG in
-theorem call_sp {s : BitVec 64} {k : Nat} (h1 : s.toNat % 16 = 0) (h2 : 8 * k + 160 ≤ s.toNat) :
-    (s - 160).toNat % 16 = 0 ∧ 8 * k ≤ (s - 160).toNat := by bv_omega
-
-omit G HG in
 theorem ofs3 (a : Addr) (k r : Nat) :
     a + BitVec.ofNat 64 (8 * (k + 1 + r)) = a + BitVec.ofNat 64 (8 * k) + 8 + BitVec.ofNat 64 (8 * r) := by
   rw [show 8 * (k + 1 + r) = 8 * k + 8 + 8 * r by omega, BitVec.ofNat_add, BitVec.ofNat_add]
@@ -116,12 +105,8 @@ variable {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {pm : Perm}
   {ob : List Byte} {p : Addr} {fi : FnInfo} {a : Addr}
 
 set_option maxHeartbeats 16000000 in
-/-- `vm_call`'s epilogue at `40004d2c`: return `a0` to the caller, handing back the VM stack. -/
-theorem vc_ret {y g : Nat → BitVec 64} (hxf : XF x nj d) (h0 : y 0 = 0) (h3 : y 3 = gpAddr)
-    (h4 : Clobbers x y loopRegs) (h2 : y 2 = x 2 - 160) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
-    (hg : FKeep f g) :
-    ⊢ textCode -∗ □ valOk (y 10) -∗ slots (x 11) m -∗ rsFr x f nj d m Φ p a -∗
-      WP (AExpr.run ⟨&vm_call_body+0x6d8#64, y, g⟩) {{ Φ }} := by
+
+spec_holds vc_ret := by
   iintro #Hc #Hvv Hsl Hfr
   have hsl := hxf.sl
   have hsp := hxf.sp
@@ -206,15 +191,9 @@ theorem vc_ret {y g : Nat → BitVec 64} (hxf : XF x nj d) (h0 : y 0 = 0) (h3 : 
     isplitl [HJ]; · iexact HJ
     iexact HD
 
-
 set_option maxHeartbeats 16000000 in
-/-- `RETURN` (`40004d28`): return the top of the operand stack from `vm_call`. -/
-theorem op_return {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
-    (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
-    (hg : FKeep f g) (hop : fi.fc.byte pc = Op.RETURN) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
-    (hxa : x 11 = a) :
-    ⊢ rcx pm Φ E ob p fi -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call_body+0x6d4#64, y, g⟩) {{ Φ }} := by
+
+spec_holds op_return := by
   iintro #HR Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -252,12 +231,8 @@ theorem op_return {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
   rw [← hw]; sl_simp; iexact Hvv
 
 set_option maxHeartbeats 16000000 in
-/-- `CALL argc` (`40004ba8`): a nested `vm_call` on the callee and its `argc` arguments. -/
-theorem op_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
-    (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
-    (hg : FKeep f g) (hop : fi.fc.byte pc = 36) (hxa : x 11 = a) :
-    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call_body+0x554#64, y, g⟩) {{ Φ }} := by
+
+spec_holds op_call := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩

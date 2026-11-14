@@ -1,4 +1,7 @@
-import SafeJIT.Sep.CompStmtA
+import SafeJIT.Sep.Intf.CompStmtB
+import SafeJIT.Sep.Intf.CompStmtA
+
+set_option linter.unusedSectionVars false
 
 /-! # `statement_inner`: pure lemmas and the saved-register state -/
 
@@ -7,46 +10,17 @@ open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Sep.add_patch_spec.Stmt]
+variable [Holds SafeJIT.Sep.ppi_spec.Stmt]
+variable [Holds SafeJIT.Sep.st_ec.Stmt]
+variable [Holds SafeJIT.Sep.st_ej.Stmt]
+variable [Holds SafeJIT.Sep.st_ejb.Stmt]
+variable [Holds SafeJIT.Sep.st_eoe.Stmt]
+variable [Holds SafeJIT.Sep.st_pop.Stmt]
+variable [Holds SafeJIT.Sep.st_pp.Stmt]
+variable [Holds SafeJIT.Sep.st_tail.Stmt]
+variable [Holds SafeJIT.Sep.syntax_error_lit.Stmt]
 open Em
-
-omit G HG in
-/-- `emitPop_inv`, with the length bound taken from the result. -/
-theorem Em.emitPop_inv' {e : Em} {opn : List (Nat × Nat)} (hI : e.Inv opn) (hps : e.PopSafe)
-    (hsp : 1 ≤ e.sp) (hL : e.emitPop.len ≤ 65535) :
-    e.emitPop.Inv opn ∧ e.Ext e.emitPop ∧ e.emitPop.sp = e.sp - 1 := by
-  by_cases h : e.len + 1 ≤ 65535
-  · exact e.emitPop_inv hI hps hsp h
-  rcases Classical.em e.P1 with h1 | h1
-  · unfold emitPop; rw [if_pos h1]
-    obtain ⟨l, hl, h3, hb, hset, htn, hdup, hinc⟩ := h1
-    rw [hl, Int.toNat_natCast]
-    exact e.peep1_inv hI hps hl h3 hb hset htn hdup hinc
-  rcases Classical.em e.P2 with h2 | h2
-  · unfold emitPop; rw [if_neg h1, if_pos h2]
-    obtain ⟨p, hp, hl, hdup, hb, hset⟩ := h2
-    rw [hp, Int.toNat_natCast]
-    exact e.peep2_inv hI hp hl hdup hb hset
-  exfalso
-  unfold emitPop at hL; rw [if_neg h1, if_neg h2] at hL
-  simp [emitIns_eq, len] at hL; simp [len] at h; omega
-
-open Classical in
-omit G HG in
-theorem emitPop_nl (e : Em) : e.emitPop.nlocals = e.nlocals := by
-  unfold emitPop; split
-  · rfl
-  split
-  · rfl
-  exact emitIns_nl _ _ _ _ _
-
-omit G HG in
-theorem StE.refl {e : Em} {B : List (Nat × Nat)} {L : List Lp} (hI : e.Inv (B ++ chOpn L e.sp)) :
-    StE e e B L L := ⟨Ext.refl e, rfl, hI, rfl⟩
-
-omit G HG in
-theorem StE.trans {e e' e'' : Em} {B : List (Nat × Nat)} {L L' L'' : List Lp}
-    (h1 : StE e e' B L L') (h2 : StE e' e'' B L' L'') : StE e e'' B L L'' :=
-  ⟨h1.1.trans h2.1, h2.2.1.trans h1.2.1, by rw [← h1.2.1]; exact h2.2.2.1, h2.2.2.2.trans h1.2.2.2⟩
 
 omit G HG in
 theorem StE.of_expr {e e' : Em} {B : List (Nat × Nat)} {L : List Lp}
@@ -63,51 +37,6 @@ theorem StE.pop {e e1 : Em} {B : List (Nat × Nat)} {L : List Lp}
   exact ⟨X.trans X', by omega, I', rfl⟩
 
 /-! ## The state with `s2`–`s4` saved -/
-
-/-- The registers once `s2`, `s3`, `s4` are saved. -/
-def SR3 (x v : Nat → BitVec 64) : Prop :=
-  Clobbers x v (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: callerSaved) ∧ v 2 = x 2 - 416 ∧ v 8 = x 10
-
-omit G HG in
-theorem SR3.cs {x v w : Nat → BitVec 64} (h : SR3 x v) (hc : Clobbers v w callerSaved) : SR3 x w :=
-  ⟨h.1.trans (hc.mono fun j hj => by simp [hj]), (hc 2 (by decide)).trans h.2.1,
-    (hc 8 (by decide)).trans h.2.2⟩
-
-/-- `stB` with `s2`–`s4` saved. -/
-abbrev stB3 (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
-    (e : Em) (B : List (Nat × Nat)) (L : List Lp) (n : Nat) (tb : BitVec 8) : IP :=
-  iprop(stLo x n tb ∗ slots (x 2 - 416) 46 ∗ sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗
-    sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗ sv (x 2 - 16) (x 8) ∗
-    sv (x 2 - 8) (x 1) ∗ rtWorld ∗ globalsInv ∗ cpVarsF fa ∗ nestAt (x 10) n ∗ tlAt s tb ∗
-    cxX (x 10) ∗ stK x f Φ fa src bs s e B L n tb)
-
-omit HG in
-theorem st3_join {x : Nat → BitVec 64} (hsl : 416 ≤ (x 2).toNat) :
-    slots (x 2 - 416) 46 ∗ (∃ a, sv (x 2 - 48) a) ∗ (∃ a, sv (x 2 - 40) a) ∗
-      (∃ a, sv (x 2 - 32) a) ⊢ slots (x 2 - 416) 49 := by
-  iintro ⟨H, A, B, C⟩
-  iapply (slots_split (a := x 2 - 416) (b := x 2 - 48) 46 3 (by bv_omega)).2
-  iframe H
-  simp only [slots]
-  rw [show x 2 - 48 + 8 = x 2 - 40 by bv_omega, show x 2 - 40 + 8 = x 2 - 32 by bv_omega]
-  iframe
-
-omit HG in
-theorem st3_split {x : Nat → BitVec 64} (hsl : 416 ≤ (x 2).toNat) :
-    slots (x 2 - 416) 49 ⊢ slots (x 2 - 416) 46 ∗ (∃ a, sv (x 2 - 48) a) ∗
-      (∃ a, sv (x 2 - 40) a) ∗ (∃ a, sv (x 2 - 32) a) := by
-  iintro H
-  ihave ⟨H, H3⟩ := (slots_split (a := x 2 - 416) (b := x 2 - 48) 46 3 (by bv_omega)).1 $$ H
-  iframe H
-  simp only [slots]
-  rw [show x 2 - 48 + 8 = x 2 - 40 by bv_omega, show x 2 - 40 + 8 = x 2 - 32 by bv_omega]
-  ihave ⟨A, B, C, -⟩ := H3
-  iframe
-
-omit HG in
-theorem st46_err {x : Nat → BitVec 64} (hsl : 416 ≤ (x 2).toNat) :
-    slots (x 2 - 416) 46 ⊢ slots (x 2 - 416) 39 ∗ slots (x 2 - 104) 7 :=
-  (slots_split (a := x 2 - 416) (b := x 2 - 104) 39 7 (by bv_omega)).1
 
 section st3
 set_option linter.unusedSectionVars false
@@ -161,14 +90,8 @@ theorem st_378c {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `400038e8`, `40004030`, `40004138`: spill `s5`–`s11` and call `syntax_error`. -/
-theorem st_err {y g : Nat → BitVec 64} (pc : BitVec 64) (j : Nat) (str : List Byte)
-    (hc : (pc = &statement_inner+0x3c8#64 ∧ j = 372 ∧ str = cMsg "nesting too deep") ∨
-      (pc = &statement_inner+0xb10#64 ∧ j = 916 ∧ str = cMsg "break outside loop") ∨
-      (pc = &statement_inner+0xc18#64 ∧ j = 956 ∧ str = cMsg "continue outside loop"))
-    (hy2 : y 2 = x 2 - 416) (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ stLo x n tb -∗ rtWorld -∗ slots (x 2 - 104) 7 -∗
-      WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
+
+spec_holds st_err := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have h3 := ppW_ge n
@@ -222,17 +145,6 @@ end st3
 omit HG in
 theorem lpChain_nil (p : Addr) : lpChain p [] ⊣⊢ ⌜p = 0⌝ := .rfl
 
-omit HG in
-theorem lpChain_cons (p : Addr) (l : Lp) (L : List Lp) : lpChain p (l :: L) ⊣⊢
-    ⌜p = l.a ∧ p ≠ 0 ∧ p.toNat % 8 = 0 ∧ (l.ct.isSome → l.co = [])⌝ ∗
-      ∃ nx : Addr, ptsN p (.own 1) rwPerm 8 nx ∗ ptsN (p + 8#64) (.own 1) rwPerm 4 (ctBv l.ct) ∗
-        (∃ w : BitVec 32, ptsN (p + 12#64) (.own 1) rwPerm 4 w) ∗ plAt (p + 16#64) (pl32 l.br) ∗
-        plAt (p + 32#64) (pl32 l.co) ∗ lpChain nx L := .rfl
-
-omit HG in
-theorem lpAt_eq (s : Addr) (L : List Lp) : lpAt s L ⊣⊢
-    ∃ h : Addr, ptsN (s + 24672#64) (.own 1) rwPerm 8 h ∗ lpChain h L := .rfl
-
 omit G HG in
 theorem pl32_snoc (l : List Nat) (k : Nat) (hk : k < 2 ^ 32) :
     pl32 l ++ [(BitVec.ofNat 64 k).setWidth 32] = pl32 (l ++ [k]) := by
@@ -243,15 +155,6 @@ omit G HG in
 theorem ofNat_nslt {t : Nat} (h : t < 2 ^ 31) : ¬ (BitVec.ofNat 64 t).slt 0#64 = true := by
   rw [BitVec.slt_eq_decide]; simp only [decide_eq_true_eq, BitVec.toInt_zero]
   rw [BitVec.toInt_eq_toNat_of_lt (by simp; omega)]; simp; omega
-
-omit G HG in
-theorem jb_eq (e : Em) (t : Nat) : (e.jumpBack t).len = e.len + 3 ∧ (e.jumpBack t).sp = e.sp ∧
-    (e.jumpBack t).nconsts = e.nconsts ∧ (e.jumpBack t).nlocals = e.nlocals := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [Em.jumpBack, Em.emitIns_eq, Em.len, Em.u16b]
-
-omit G HG in
-@[simp] theorem jb_ni (e : Em) (t : Nat) : (e.jumpBack t).nics = e.nics := by
-  simp [Em.jumpBack, Em.emitIns_eq]
 
 section ap
 set_option linter.unusedSectionVars false
@@ -298,12 +201,8 @@ include hE hn
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
-/-- `40004160`: an expression statement `parse_prec(c, 1); emit_pop(c);`. -/
-theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 9 = (0x40010000#64 : Addr))
-    (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨&statement_inner+0xc40#64, v, g⟩) {{ Φ }} := by
+
+spec_holds st_dflt := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -518,12 +417,8 @@ theorem st_374c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
-/-- `4000373c`: after `return`: an empty `return;` / `return }` pushes `undefined`. -/
-theorem st_373c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨&statement_inner+0x21c#64, v, g⟩) {{ Φ }} := by
+
+spec_holds st_373c := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -611,12 +506,8 @@ theorem st_373c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
-/-- `40003fc0`: `break`: a forward jump joins the innermost loop's `break` list. -/
-theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨&statement_inner+0xaa0#64, v, g⟩) {{ Φ }} := by
+
+spec_holds st_3fc0 := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R
@@ -713,13 +604,8 @@ theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
-/-- `4000406c`: `continue`: a jump back to the innermost loop's `continue` target if it is
-known, otherwise a forward jump joins its `continue` list. -/
-theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨&statement_inner+0xb4c#64, v, g⟩) {{ Φ }} := by
+
+spec_holds st_406c := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   obtain ⟨hR, h2, h8⟩ := R

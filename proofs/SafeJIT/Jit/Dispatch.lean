@@ -1,7 +1,10 @@
-import SafeJIT.Jit.Call
-import SafeJIT.Jit.ArrSet
-import SafeJIT.Jit.ObjRt
-import SafeJIT.Jit.PropRt
+import SafeJIT.Jit.Intf.Dispatch
+import SafeJIT.Jit.Intf.Call
+import SafeJIT.Jit.Intf.ArrSet
+import SafeJIT.Jit.Intf.ObjRt
+import SafeJIT.Jit.Intf.PropRt
+
+set_option linter.unusedSectionVars false
 
 /-!
 # The dispatch: the code of every step of the main loop
@@ -19,11 +22,6 @@ theorem clearPcMap_ty (i : JIn) (a n : Nat) (s : JS) :
   | succ n ih =>
     simp only [clearPcMap, exec_bind, exec_setPcMap]
     exact ih (a + 1) _
-
-theorem depthAt_nonneg {m : FnCode} {pc : Nat} (h : 0 ≤ m.depthAt pc) : pc < m.len := by
-  unfold FnCode.depthAt at h; split at h
-  · assumption
-  · omega
 
 /-- The type state of the next step is that after `genInsn` (the stub does not change it). -/
 theorem traj_succ_ty {i : JIn} (hok : (compile i).failed = false) (m : Nat)
@@ -49,29 +47,6 @@ theorem traj_succ_ty {i : JIn} (hok : (compile i).failed = false) (m : Nat)
   · have e := (genStub_exec (traj i m).1 i S1 hg hsw.2 (by omega) (by omega) (by omega)).1
     exact ⟨(congrArg JS.stype e).trans rfl, (congrArg JS.ssrc e).trans rfl, (congrArg JS.ltype e).trans rfl⟩
 
-theorem getD_replicate_self {α} (n : Nat) (a : α) (k : Nat) : (List.replicate n a).getD k a = a := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_replicate]; split <;> rfl
-
-theorem genInsn_ret0 {pc op : Nat} {d : Int} {i : JIn} {s : JS}
-    (h : ¬ (isBinop op ∧ fbAt i pc ≠ 0 ∧ binFused i pc op)) : (exec (genInsn pc op d) i s).1 = 0 := by
-  unfold binFused at h
-  simp only [genInsn, exec_bind, exec_read, exec_ite, exec_pure, apply_ite Prod.fst, ite_self]
-  by_cases hb : isBinop op = true
-  · by_cases hfb : fbAt i pc = 0
-    · have : collectsFeedback op = true := by simp [collectsFeedback, hb]
-      simp [this, hfb]
-    · have h1 : opSize op = 1 := by
-        have hb' := hb
-        simp only [isBinop, Op.ADD, Op.SNE, decide_eq_true_eq] at hb'
-        simp only [opSize, opArgBytes]; split
-        · omega
-        · split <;> omega
-      have hF : ¬(isCompare op = true ∧ pc + 1 < i.fc.len ∧
-          (i.fc.byte (pc + 1) = Op.JMP_IF_FALSE ∨ i.fc.byte (pc + 1) = Op.JMP_IF_TRUE) ∧
-          i.tgts.getD (pc + 1) 0 = 0) := fun hF => h ⟨hb, hfb, hF⟩
-      rw [h1]; simp only [hF, if_false, ite_self]
-  · simp only [hb, if_false, ite_self, Bool.false_eq_true]
-
 /-- The compiler state after the code of the instruction of step `m`. -/
 def stepS (i : JIn) (m : Nat) : JS :=
   (exec (genInsn (traj i m).1 (i.fc.byte (traj i m).1) (i.fc.depthAt (traj i m).1)) i
@@ -79,28 +54,39 @@ def stepS (i : JIn) (m : Nat) : JS :=
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_BinDA.Stmt]
+variable [Holds SafeJIT.Jit.wp_BinDC.Stmt]
+variable [Holds SafeJIT.Jit.wp_BinDF.Stmt]
+variable [Holds SafeJIT.Jit.wp_BinGF.Stmt]
+variable [Holds SafeJIT.Jit.wp_BinGN.Stmt]
+variable [Holds SafeJIT.Jit.wp_BinIA.Stmt]
+variable [Holds SafeJIT.Jit.wp_BinIC.Stmt]
+variable [Holds SafeJIT.Jit.wp_BinIF.Stmt]
+variable [Holds SafeJIT.Jit.wp_CALL.Stmt]
+variable [Holds SafeJIT.Jit.wp_CJ.Stmt]
+variable [Holds SafeJIT.Jit.wp_CONST.Stmt]
+variable [Holds SafeJIT.Jit.wp_DUP.Stmt]
+variable [Holds SafeJIT.Jit.wp_DUP2.Stmt]
+variable [Holds SafeJIT.Jit.wp_GE.Stmt]
+variable [Holds SafeJIT.Jit.wp_GET_GLOBAL.Stmt]
+variable [Holds SafeJIT.Jit.wp_GET_LOCAL.Stmt]
+variable [Holds SafeJIT.Jit.wp_GL.Stmt]
+variable [Holds SafeJIT.Jit.wp_GP.Stmt]
+variable [Holds SafeJIT.Jit.wp_JMP.Stmt]
+variable [Holds SafeJIT.Jit.wp_NA.Stmt]
+variable [Holds SafeJIT.Jit.wp_NO.Stmt]
+variable [Holds SafeJIT.Jit.wp_NOFB.Stmt]
+variable [Holds SafeJIT.Jit.wp_RETURN.Stmt]
+variable [Holds SafeJIT.Jit.wp_SE.Stmt]
+variable [Holds SafeJIT.Jit.wp_SET_GLOBAL.Stmt]
+variable [Holds SafeJIT.Jit.wp_SET_LOCAL.Stmt]
+variable [Holds SafeJIT.Jit.wp_SP.Stmt]
+variable [Holds SafeJIT.Jit.wp_Un.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stub.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)}
-
-/-- The forgotten type state says nothing. -/
-theorem tyOk_fa (i : JIn) (s : JS) : ⊢ tyOk (G := G) (HG := HG) (faState i s) ls st := by
-  unfold tyOk faState
-  simp only [show AT_UNKNOWN = 0 from rfl, getD_replicate_self]
-  iintro
-  isplit
-  · ipureintro; intro k _ h; omega
-  isplit
-  · iintro !> %k %v %_
-    iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
-  · iintro !> %k %v %_
-    iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
-
-/-- At a jump target the compiler forgets all types. -/
-theorem tyOk_pre_tgt {pc : Nat} {i : JIn} {s : JS} (ht : i.tgts.getD pc 0 ≠ 0) :
-    ⊢ tyOk (G := G) (HG := HG) (preInsn pc i s) ls st := by
-  have e : (preInsn pc i s).stype = (faState i s).stype ∧ (preInsn pc i s).ssrc = (faState i s).ssrc ∧
-      (preInsn pc i s).ltype = (faState i s).ltype := by
-    simp only [preInsn, if_pos ht]; exact ⟨rfl, rfl, rfl⟩
-  exact (tyOk_fa i s).trans (tyOk_congr e.1 e.2.1 e.2.2)
 
 theorem jCtx_facts {ε : JEnv} {Φ : Byte → IP} :
     jCtx ε Φ ⊢ ⌜(compile ε.i).failed = false ∧ ε.i.fc.CodeWF ∧ ε.i.fc.TgtWF ε.i.tgts⌝ := by
@@ -184,24 +170,6 @@ theorem KJ_of {t : Nat} (ht : ε.i.tgts.getD t 0 ≠ 0) :
   unfold SS
   ihave Ht := tyOk_pre_tgt (s := (traj ε.i m).2) (ls := ls) (st := st) ht
   iapply IH $$ %x %f %ls %st %⟨by rw [hmt]; exact htl, by rw [hmt]; exact hd, hr, hf, hls⟩ Ht R HV
-
-/-- Evaluate `effect`, `opSize` etc. at a known opcode. -/
-macro "opsimp" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" loc:(Lean.Parser.Tactic.location)? : tactic => `(tactic|
-  simp +decide only [FnCode.effect, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL,
-    Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.NEG, Op.DEC, Op.JMP, Op.JMP_IF_FALSE,
-    Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH, Op.COUNT,
-    if_true, if_false, true_or, or_true, false_or, or_false, Nat.sub_zero, Nat.add_zero, forall_const, true_implies, Nat.reduceAdd, ne_eq, not_false_eq_true, and_self, $hs,*] $(loc)?)
-
-/-- The facts at the start of step `m`. -/
-structure SPre (ε : JEnv) (m : Nat) (x f : Nat → BitVec 64) (ls st : List (BitVec 64)) : Prop where
-  pc : (traj ε.i m).1 < ε.i.fc.len
-  d : ε.i.fc.depthAt (traj ε.i m).1 = st.length
-  r : RegsOk ε x
-  f : FKeep ε.f0 f
-  ls : ls.length = ε.i.fc.nlocals
-  ok : (compile ε.i).failed = false
-  wf : ε.i.fc.CodeWF
-  tg : ε.i.fc.TgtWF ε.i.tgts
 
 /-- What remains to be shown for step `m`. -/
 def SGoal (ε : JEnv) (Φ : Byte → IP) (m : Nat) (x f : Nat → BitVec 64) (ls st : List (BitVec 64)) : IP := iprop(
@@ -737,7 +705,7 @@ theorem SS_allG : ⊢ ∀ (HG1 : HeapGS) m, jCtx (HG := HG1) ε Φ -∗ SS (HG :
   iintro %HG1 %m #Hj
   iapply (SS_ind _ m (Nat.le_refl _) HG1) $$ Hj IH
 
-theorem SS_all : ⊢ jCtx ε Φ -∗ ∀ m, SS ε Φ m := by
+spec_holds SS_all := by
   iintro #Hj %m
   iapply (SS_allG (ε := ε) (Φ := Φ)) $$ %HG %m Hj
 

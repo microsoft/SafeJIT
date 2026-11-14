@@ -1,13 +1,17 @@
 /-
 `gc`'s drain loop: pop arrays off the mark stack and mark their elements.
 -/
-import SafeJIT.Sep.GcRoots
+import SafeJIT.Sep.Intf.GcDrain
+import SafeJIT.Sep.Intf.GcRoots
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.gc_mark_spec.Stmt]
 variable [HG : HeapGS]
 
 /-- Take the body of the array `a` popped off the mark stack, to scan it. -/
@@ -406,19 +410,6 @@ theorem gc_oscan_loop {M : MemF Kind} {L FS : List Addr} {f : Nat → BitVec 64}
         · exact hm' i hi h
     · rw [hw2]; iexact Hsl
 
-/-- The mark stack holding `T` in the block `d`. -/
-def mstkD (d : Addr) (T : List Addr) : IP := iprop(∃ (cap : Nat) (rest : List Byte),
-  ⌜T.length ≤ cap ∧ 0 < cap⌝ ∗ ptsN gcCapA (.own 1) rwPerm 8 (BitVec.ofNat 64 cap) ∗
-  ptsN gcNA (.own 1) rwPerm 8 (BitVec.ofNat 64 T.length) ∗ ptsN gcStkA (.own 1) rwPerm 8 d ∗
-  mblock d (8 * cap) (wordsBytes T ++ rest))
-
-omit HG in
-theorem mstk_d {T : List Addr} : mstk T ⊣⊢ ∃ d, mstkD d T := by
-  unfold mstk mstkD
-  constructor
-  · iintro ⟨%cap, %d, %rest, H⟩; iexists d, cap, rest; iexact H
-  · iintro ⟨%d, %cap, %rest, H⟩; iexists cap, d, rest; iexact H
-
 omit G HG in
 theorem sext32_eq0 (v : BitVec 32) (h : v < 0x80000000#32) (h0 : BitVec.signExtend 64 v = 0#64) :
     v = 0#32 := by
@@ -471,23 +462,6 @@ theorem mEnt_tyO {M : MemF Kind} {H : Addr → BitVec 64} {S T : List Addr} {C :
   iapply Hcl $$ [] [H0 Hb Hk]
   · imodintro; iintro %q %v %_ %_ Hq; iexact Hq
   · rw [mEnt_eq]; simp only [objMem]; iframe Hro; iframe
-
-/-- The continuation of the drain loop: everything marked is scanned. -/
-abbrev drK (M : MemF Kind) (L S0 : List Addr) (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
-  iprop(∀ y' S', ⌜Clobbers x y' (1 :: 8 :: 9 :: 20 :: callerSaved) ∧ (∀ p ∈ S0, p ∈ S')⌝ -∗
-    slots (x 2 - 192) 24 -∗ allocW -∗ (HG.γh ↪●MAP M) -∗
-    ([∗map] p ↦ k ∈ M, mEnt M (mhdr L S') S' [] none p k) -∗ mstkD (y' 10) [] -∗
-    WP (AExpr.run ⟨0x40004b9c#64, y', f⟩) {{ Φ }})
-
-/-- The drain loop's invariant at `pc`, with `s4 = 1` if `one`. -/
-abbrev drI (M : MemF Kind) (L S0 : List Addr) (x f : Nat → BitVec 64) (Φ : Byte → IP) (pc : Addr)
-    (one ne : Bool) : IP :=
-  iprop(∀ y S T, ⌜Clobbers x y (1 :: 8 :: 9 :: 20 :: callerSaved) ∧ (∀ p ∈ S0, p ∈ S) ∧
-      y 15 = BitVec.ofNat 64 T.length ∧ (∀ p ∈ T, get? M p = some .arr ∨ get? M p = some .obj) ∧ (one → y 20 = 1#64) ∧
-      (ne → T ≠ [])⌝ -∗
-    slots (x 2 - 192) 24 -∗ allocW -∗ (HG.γh ↪●MAP M) -∗
-    ([∗map] p ↦ k ∈ M, mEnt M (mhdr L S) S T none p k) -∗ mstkD (y 10) T -∗
-    WP (AExpr.run ⟨pc, y, f⟩) {{ Φ }})
 
 set_option maxHeartbeats 8000000 in
 /-- The drain loop's body at `0x40004b3c`: pop the array `a` off the mark stack and scan it, then
@@ -767,11 +741,8 @@ theorem gc_drain_head {M : MemF Kind} {L FS S0 : List Addr} {x f : Nat → BitVe
     · unfold mstkD mblock; iexists cap, rest; iframe; ipureintro; exact ⟨hc, hdm⟩
 
 set_option maxHeartbeats 8000000 in
-/-- The drain loop, entered at `0x40004b34`: pop arrays off the mark stack and scan them. -/
-theorem gc_drain_loop {M : MemF Kind} {L FS S0 : List Addr} {x f : Nat → BitVec 64}
-    {Φ : Byte → IP} {pm : Perm} (hok : GcOk M L FS) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
-    (hsp : (x 2).toNat % 16 = 0) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ drK M L S0 x f Φ -∗ drI M L S0 x f Φ 0x40004b34#64 false false := by
+
+spec_holds gc_drain_loop := by
   iintro #HC #HΦ K
   ihave #Hc := rtCtx_text $$ HC
   iintro %y %S %T %⟨hy, hS, h15, hT, -, -⟩ Hsl HA Hauth Hm Hstk

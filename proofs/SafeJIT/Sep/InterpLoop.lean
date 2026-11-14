@@ -1,16 +1,38 @@
 /-
 The interpreter's dispatch at `40004834` and its loop.
 -/
-import SafeJIT.Sep.InterpJmp
-import SafeJIT.Sep.InterpArr
-import SafeJIT.Sep.InterpElem
-import SafeJIT.Sep.InterpProp
+import SafeJIT.Sep.Intf.InterpLoop
+import SafeJIT.Sep.Intf.InterpJmp
+import SafeJIT.Sep.Intf.InterpArr
+import SafeJIT.Sep.Intf.InterpElem
+import SafeJIT.Sep.Intf.InterpProp
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.op_bin.Stmt]
+variable [Holds SafeJIT.Sep.op_call.Stmt]
+variable [Holds SafeJIT.Sep.op_const.Stmt]
+variable [Holds SafeJIT.Sep.op_dup.Stmt]
+variable [Holds SafeJIT.Sep.op_dup2.Stmt]
+variable [Holds SafeJIT.Sep.op_get_global.Stmt]
+variable [Holds SafeJIT.Sep.op_get_local.Stmt]
+variable [Holds SafeJIT.Sep.op_getelem.Stmt]
+variable [Holds SafeJIT.Sep.op_getlen.Stmt]
+variable [Holds SafeJIT.Sep.op_jif.Stmt]
+variable [Holds SafeJIT.Sep.op_jmp.Stmt]
+variable [Holds SafeJIT.Sep.op_newarr.Stmt]
+variable [Holds SafeJIT.Sep.op_pop.Stmt]
+variable [Holds SafeJIT.Sep.op_prop.Stmt]
+variable [Holds SafeJIT.Sep.op_return.Stmt]
+variable [Holds SafeJIT.Sep.op_set_global.Stmt]
+variable [Holds SafeJIT.Sep.op_set_local.Stmt]
+variable [Holds SafeJIT.Sep.op_setelem.Stmt]
+variable [Holds SafeJIT.Sep.op_unop.Stmt]
 variable [HG : HeapGS]
 
 /-- `vm_call`'s dispatch table at `4000fac8`, indexed by opcode. -/
@@ -29,14 +51,6 @@ theorem dispTbl_img : (postText.drop 7044).take (tblB dispTbl 42).length = tblB 
 section run
 variable {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {pm : Perm} {E : Addr}
   {ob : List Byte} {p : Addr} {fi : FnInfo} {a : Addr}
-
-theorem rsRes_intro {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
-    (h : ls.length = fi.fc.nlocals ∧ fi.fc.depthAt pc = st.length ∧ st.length ≤ fi.fc.maxStack ∧
-      ls.length + st.length + n = m) :
-    vstk a (ls ++ st) ∗ slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) n ∗
-      rsFr x f nj d m Φ p a ⊢ rsRes x f nj d m Φ p fi a pc ls st n := by
-  unfold rsRes; iintro H; isplitr; · ipureintro; exact h
-  iexact H
 
 omit G HG in
 theorem disp_byte {b : Byte} (h : b.toNat < 42) :
@@ -233,9 +247,7 @@ theorem run_step {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
     (by simp (config := {decide := true}) only [updX, ite_false, ite_true]; rw [disp_ofNat]; rfl) hop $$ HR IH Hs
   exact disp_shl _ (fi.fc.code.getD pc 0).isLt _
 
-/-- The interpreter loop, by Löb induction over its back edges. -/
-theorem run_loop (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
-    (hxa : x 11 = a) : rcx pm Φ E ob p fi ⊢ runLoop x f nj d m Φ p fi a := by
+spec_holds run_loop := by
   iintro #HR
   iloeb as IH
   iapply runLoop_intro

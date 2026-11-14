@@ -253,7 +253,6 @@ theorem popSafe_nincdec (h : ∀ l : Nat, e.lastOp = l →
 
 end Em
 
-
 /-! ## List and bit-vector helpers -/
 
 namespace CompEm

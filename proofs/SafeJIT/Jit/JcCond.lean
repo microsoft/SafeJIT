@@ -1,4 +1,7 @@
-import SafeJIT.Jit.JcSet
+import SafeJIT.Jit.Intf.JcCond
+import SafeJIT.Jit.Intf.JcSet
+
+set_option linter.unusedSectionVars false
 
 /-!
 # `jit_compile`: `JMP_IF_FALSE` / `JMP_IF_TRUE`
@@ -37,6 +40,16 @@ theorem bv64 {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
 
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.jc_tail.Stmt]
+variable [Holds SafeJIT.Jit.strategy_spec.Stmt]
+variable [Holds SafeJIT.Jit.w_gbool.Stmt]
+variable [Holds SafeJIT.Jit.w_gint.Stmt]
+variable [Holds SafeJIT.Jit.w_jtp.Stmt]
+variable [Holds SafeJIT.Jit.w_ldstack.Stmt]
+variable [Holds SafeJIT.Jit.w_put.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
 /-- The tail of the conditional jumps (`40007128`): emit the branch word `a1` and the jump. -/
@@ -138,18 +151,8 @@ theorem cj_bool {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in
-/-- `JMP_IF_FALSE` / `JMP_IF_TRUE` (`4000706c`). -/
-theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
-    (h : JcR x y S fp fi.codeP pc op (k + 1)) (hop : op = Op.JMP_IF_FALSE ∨ op = Op.JMP_IF_TRUE)
-    (hfc : i.fc = fi.fc) (hfb : i.fb = fb)
-    (hpcl : pc + 2 < fi.fc.code.length) (hpfb : pc < fb.length) (hfz : fbAt i pc ≠ 0)
-    (hk : k < s.stype.length) (hn : fi.fc.nlocals + k + 1 < 2 ^ 20) (hl : s.buf.length + 16 < 2 ^ 28)
-    (hF : s.fix.length + 1 < 2 ^ 28) (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
-      (∃ w : BitVec 64, ptsN (S + 24#64) (.own 1) rwPerm 8 w) -∗
-      jcK24 x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op ((k + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0x930#64, y, f⟩) {{ Φ }} := by
+
+spec_holds jc_cjump := by
   have o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (((k + 1 : Nat) : Int) - 1)) * 8 := by rw [hfc]; omega
   have o2 : ((i.fc.nlocals : Int) + (((k + 1 : Nat) : Int) - 1)) * 8 < 2 ^ 63 := by rw [hfc]; omega
   rw [exec_CJ hop hfz, exec_genCJ o1 o2, hfc, show ((k + 1 : Nat) : Int) - 1 = (k : Int) by omega,

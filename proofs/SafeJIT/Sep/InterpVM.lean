@@ -2,13 +2,19 @@
 `vm_call`'s entry (`40004654`): the tag and type dispatch, the native tail call, and the proof of
 `VC` from `JH` by Löb induction.
 -/
-import SafeJIT.Sep.InterpVC
+import SafeJIT.Sep.Intf.InterpVM
+import SafeJIT.Sep.Intf.InterpVC
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.nativeFns_spec.Stmt]
+variable [Holds SafeJIT.Sep.vc_fn.Stmt]
+variable [Holds SafeJIT.Sep.vc_tyerr.Stmt]
 variable [HG : HeapGS]
 
 omit HG in
@@ -151,8 +157,8 @@ local macro "vclob" : tactic => `(tactic| (
   simp [updX, hj]))
 
 set_option maxHeartbeats 16000000 in
-/-- **`vm_call_body` meets its specification**, given the JIT's entry points and `vm_call`'s. -/
-theorem vm_call_body_spec : ⊢ □ JH -∗ □ ▷ VC -∗ VCB := by
+
+spec_holds vm_call_body_spec := by
   iintro #HJH #IH
   unfold VCB
   imodintro

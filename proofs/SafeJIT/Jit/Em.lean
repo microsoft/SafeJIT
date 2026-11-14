@@ -1,5 +1,7 @@
 import SafeJIT.Jit.Cd
 
+set_option linter.unusedSectionVars false
+
 /-!
 # Emitters as weakest-precondition rules
 
@@ -63,6 +65,9 @@ theorem CFx.mono {i : JIn} {q : Nat} {s s' : JS} {X Y : List Nat} (h : CFx i q s
   ⟨h.1, fun k h1 h2 hy => h.2 k h1 h2 (fun hx => hy (hXY k hx))⟩
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 
 /-- A single instruction that only writes an integer register. -/
 theorem wp_e_reg {i : JIn} {q : Nat} {s : JS} {e : JM Unit} {ins : Instr} {rd : Nat} {v : BitVec 64}

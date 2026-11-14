@@ -2,7 +2,10 @@
 `parse_prec_inner` (`40002114`): the prologue and the unary-operator dispatch, and its
 specification `PPI` by Löb induction.
 -/
-import SafeJIT.Sep.CompPPIAsg
+import SafeJIT.Sep.Intf.CompPPIEntry
+import SafeJIT.Sep.Intf.CompPPIAsg
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -19,6 +22,12 @@ theorem keepS_cl {x v w : Nat → BitVec 64} (h : KeepS x v) (hc : Clobbers v w 
 
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Sep.accept_spec.Stmt]
+variable [Holds SafeJIT.Sep.pi_2184'.Stmt]
+variable [Holds SafeJIT.Sep.pi_bang.Stmt]
+variable [Holds SafeJIT.Sep.pi_minus.Stmt]
+variable [Holds SafeJIT.Sep.pi_plus.Stmt]
+variable [Holds SafeJIT.Sep.pi_tilde.Stmt]
 section pi
 set_option linter.unusedSectionVars false
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
@@ -207,8 +216,7 @@ theorem ppi_step : (▷ PPI : IP) ⊢ PPI := by
     %⟨⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc⟩, -, -, hn, hI⟩ #HC #HΦ #Hb HS HW HG HV HP HN K
   iapply ppi_body hx0 hgp hsp hsl hal hals hbs hsrc hn hI $$ IH HC HΦ Hb HS HW HG HV HP HN K
 
-/-- `parse_prec_inner` meets its specification. -/
-theorem ppi_spec : ⊢ (PPI : IP) := by
+spec_holds ppi_spec := by
   iloeb as IH
   iapply ppi_step
   iexact IH

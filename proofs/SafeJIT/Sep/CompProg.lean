@@ -1,5 +1,8 @@
-import SafeJIT.Sep.CompStmtG
-import SafeJIT.Sep.MainTail
+import SafeJIT.Sep.Intf.CompProg
+import SafeJIT.Sep.Intf.CompStmtG
+import SafeJIT.Sep.Intf.MainTail
+
+set_option linter.unusedSectionVars false
 
 /-! # `compile_program`: the top-level compiler entry -/
 
@@ -9,6 +12,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Sep.finish_function_spec.Stmt]
+variable [Holds SafeJIT.Sep.lex_spec.Stmt]
+variable [Holds SafeJIT.Sep.memset_spec.Stmt]
+variable [Holds SafeJIT.Sep.sti_spec.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 /-! ## The source: its NUL-free prefix -/
 
 omit G HG in
@@ -794,7 +802,7 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
     rw [w2, show x 2 - 24992 - 144 = x 2 - 24992 - BitVec.ofNat 64 (8 * 18) by rfl]; iexact Hs
   rw [show w 1 &&& 18446744073709551614#64 = &compile_program+0x98#64 by rw [← hw]; sl_simp, hxs]
   have xA : Clobbers v x1 cpL := by
-    refine cl_ext ?_ hc1 (by decide); rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v cpL)
+    refine pp_cl_ext ?_ hc1 (by decide); rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v cpL)
   have x2' : x1 2 = x 2 - 24992 := by rw [hc1 2 (by decide)]; exact w2
   unfold mblock
   icases Hm with ⟨%hmb, -, -, HB⟩
@@ -816,8 +824,8 @@ theorem cp_4298 {v g : Nat → BitVec 64} (R : CR x v) (hF : FKeep f g) (h20 : v
     List.length_replicate, show r 10 = x1 10 by rw [← hr]; sl_simp]
   ihave ⟨Q8, Q16, QZ⟩ := fn_zero (x1 10) $$ HB
   have rA : Clobbers v r1 cpL := by
-    refine cl_ext (L' := [11, 14, 15]) ?_ hr1 (by decide)
-    refine cl_ext (L' := cpL) xA ?_ (fun _ h => h)
+    refine pp_cl_ext (L' := [11, 14, 15]) ?_ hr1 (by decide)
+    refine pp_cl_ext (L' := cpL) xA ?_ (fun _ h => h)
     rw [← hr]; eclobu (fun _ _ => rfl : Clobbers x1 x1 cpL)
   have r2 : r1 2 = x 2 - 24992 := by rw [hr1 2 (by decide), ← hr]; sl_simp; exact x2'
   have r0 : r1 0 = 0 := by rw [rA 0 (by decide)]; exact hv0
@@ -895,8 +903,8 @@ end cp
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `compile_program(src, fname)` (`40004208`). -/
-theorem cp_spec : ⊢ CP (G := G) (HG := HG) := by
+
+spec_holds cp_spec := by
   unfold CP
   iintro !> %x %f %Φ %pm %ob %bs0 %fname
     %⟨hx0, hgp, hsp, hsl, hob, hob14, hbs0, hfn, h11, hs1, hs20⟩ #HR #HΦ #Ho #Hf Hsrc HV Hs HW HG K

@@ -1,4 +1,7 @@
-import SafeJIT.Jit.JcLen
+import SafeJIT.Jit.Intf.JcElem
+import SafeJIT.Jit.Intf.JcLen
+
+set_option linter.unusedSectionVars false
 
 /-!
 # `jit_compile`: `GET_ELEM`
@@ -8,7 +11,6 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-def geP1 (s : JS) : JS := { s with buf := s.buf ++ [0x456283#32] ++ [0x2059593#32] ++ [0x205d593#32] }
 def geP2 (s : JS) : JS :=
   { s with buf := s.buf ++ [0x1053283#32] ++ [0x359593#32] ++ [0xb282b3#32] ++ [0x2b683#32] }
 
@@ -36,26 +38,16 @@ theorem exec_geG (k : Nat) (i : JIn) (s : JS) :
   rw [e2, e3]
   simp [exec_put]
 
-theorem ldx_len (rd b : Nat) (off : Int) (h1 : -2 ^ 31 ≤ off) (h2 : off < 2 ^ 31) :
-    (ldxCode rd b off).length ≤ 4 := by
-  have := liCode_short T6 off h1 h2
-  unfold ldxCode; split <;> simp <;> omega
-
-theorem guardInt_keep' (r k : Nat) (i : JIn) (s : JS) :
-    (exec (guardInt r k) i s).2.stype.length = s.stype.length ∧
-    (exec (guardInt r k) i s).2.buf.length ≤ s.buf.length + 3 := by
-  by_cases h : s.stype.getD k 0 = AT_INT
-  · rw [exec_guardInt_triv' _ _ _ _ h]; simp
-  · rw [exec_guardInt' _ _ _ _ h]; unfold giRes refineRes deoptRes refineTy
-    split <;> simp <;> omega
-
-theorem deoptIf_keep' (f3 a b : Nat) (i : JIn) (s : JS) :
-    (exec (deoptIf f3 a b) i s).2.stype.length = s.stype.length ∧
-    (exec (deoptIf f3 a b) i s).2.buf.length ≤ s.buf.length + 1 := by
-  rw [exec_deoptIf']; unfold deoptRes; split <;> simp
-
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.jc_tail.Stmt]
+variable [Holds SafeJIT.Jit.strategy_spec.Stmt]
+variable [Holds SafeJIT.Jit.w_deopt.Stmt]
+variable [Holds SafeJIT.Jit.w_garr.Stmt]
+variable [Holds SafeJIT.Jit.w_gint.Stmt]
+variable [Holds SafeJIT.Jit.w_ldstack.Stmt]
+variable [Holds SafeJIT.Jit.w_put.Stmt]
+variable [Holds SafeJIT.Jit.w_sdx.Stmt]
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
 /-- The tail of `GET_ELEM` (`400075c8`): store the result, type `AT_UNKNOWN`. -/
@@ -131,16 +123,8 @@ theorem ge_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in
-/-- `GET_ELEM` (`400074c0`). -/
-theorem jc_gelem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc k : Nat}
-    (h : JcR x y S fp fi.codeP pc Sep.Op.GET_ELEM (k + 2)) (hfc : i.fc = fi.fc) (hfb : i.fb = fb)
-    (hpcl : pc < fi.fc.len) (hpfb : pc < fb.length) (hfz : fbAt i pc ≠ 0)
-    (hk : k + 1 < s.stype.length) (hn : fi.fc.nlocals + k + 2 < 2 ^ 20) (hl : s.buf.length + 60 < 2 ^ 28)
-    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
-      jcK x f os S fp fi.fbP fb Φ pc Sep.Op.GET_ELEM (exec (genInsn pc Sep.Op.GET_ELEM ((k + 2 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xcec#64, y, f⟩) {{ Φ }} := by
+
+spec_holds jc_gelem := by
   have hn59 : i.fc.nlocals + k + 2 < 2 ^ 59 := by rw [hfc]; omega
   rw [exec_GE hfz, exec_genGetElem (k := k) (by push_cast; rfl) hn59, hfc]
   iintro #Hc #HR #HΦ #Hfn HW K
@@ -567,4 +551,3 @@ theorem jc_gelem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   · unfold gbW jCore; iframe Hs Hos HS He HA HJ HF HG HT HX HFP
   · simp only; rw [d1, k6, k1]; iexact HPM
   · simp only; rw [d2, d3, k7, k8, k2, k3]; iexact HDE
-

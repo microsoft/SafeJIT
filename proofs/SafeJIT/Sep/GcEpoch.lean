@@ -2,7 +2,7 @@
 The end of a collection: the swept heap moves to a fresh ghost map that only holds the marked
 collectible objects and the immortal ones.
 -/
-import SafeJIT.Sep.GcSweep
+import SafeJIT.Sep.Intf.GcSweep
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image

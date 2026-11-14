@@ -7,10 +7,13 @@ needs: the text segment becomes the persistent `textCode` and read-only data
 static stack, and the initial stack frame becomes the persistent `argvAt`.
 `memory_safe_of_cp` chains this with `sep_adequacy` and the start-up code.
 -/
+import SafeJIT.Sep.Intf.Boot
 import SafeJIT.Sep.BootData
 import SafeJIT.Prog.Start
-import SafeJIT.Jit.JcSpec
-import SafeJIT.Sep.MainSpec
+import SafeJIT.Jit.Intf.JcSpec
+import SafeJIT.Sep.Intf.MainSpec
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -18,8 +21,9 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.vc_holds.Stmt]
+variable [Holds SafeJIT.Sep.main_spec.Stmt]
 /-! ## `.bss` -/
-
 
 theorem zcarve (s i n e : Nat) (b : Addr) (hb : zBase + BitVec.ofNat 64 i = b)
     (hs : s ≤ i) (he : i + n = e) (h : e ≤ zLen) :
@@ -397,9 +401,6 @@ theorem boot_nodup {μ₀ : Mem} {lo hi : Addr} (h37 : 2 ^ 37 ≤ lo.toNat) (h47
 section main
 variable [HG : HeapGS]
 
-/-- No debugging option is given. -/
-def NoDbg (argv : List (List Byte)) : Prop := ∀ a ∈ argv.drop 1, ¬ Dbg a
-
 theorem boot_main {x f : Nat → BitVec 64} {os : OS} {args : List (Addr × List Byte)} (hCP : ⊢ CP)
     (h1 : OutFd os 1) (h2 : OutFd os 2) (hx0 : x 0 = 0) (hra : x 1 = &__libc_start_main+0x10#64)
     (hsp : x 2 = stackTop - 32) (hgp : x 3 = gpAddr)
@@ -455,13 +456,10 @@ end main
 
 /-! ## The top-level theorem -/
 
+variable [∀ G : EngineGS, Holds (@SafeJIT.Jit.vc_holds.Stmt G)] [∀ G : EngineGS, Holds (@SafeJIT.Sep.main_spec.Stmt G)] in
 omit G in
-/-- **Memory safety of `safejit`.**  Started on any arguments without the debugging options
-and on any file system, the `safejit` executable never gets stuck: it never executes an
-invalid instruction, never accesses memory outside the mappings it is allowed to access, and
-only makes well-formed system calls — including in the code its JIT compiler generates.
-The hypothesis `hCP` is the specification of the bytecode compiler `compile_program`. -/
-theorem memory_safe_of_cp (hCP : ∀ [EngineGS] [HeapGS], ⊢ CP) : BinarySafeOn NoDbg := by
+
+spec_holds memory_safe_of_cp := by
   refine binarySafe_of_main fun n s hs σ hσ hc _ _ => ?_
   obtain ⟨hpc, hx0, hra, hsp, hgp, -, argv, fs, μ₀, sp₀, lo, hi, hP, hseg, hf, h47, hsane, hdirty, -, hos,
     h10, h11, hmem⟩ := hs

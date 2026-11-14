@@ -1,4 +1,7 @@
-import SafeJIT.Jit.JcPro
+import SafeJIT.Jit.Intf.JcEntry
+import SafeJIT.Jit.Intf.JcPro
+
+set_option linter.unusedSectionVars false
 
 /-! `jit_compile`: from the entry to the main loop (frame, `memset` of `struct J`, the allocations,
 `forget_all` and the prologue). -/
@@ -18,6 +21,10 @@ theorem codeBytes_zeros (n : Nat) : codeBytes (List.replicate n 0) = List.replic
 section
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.jc_body.Stmt]
+variable [Holds SafeJIT.Jit.w_forgetAll.Stmt]
+variable [Holds SafeJIT.Sep.memset_spec.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 theorem zsplit (a b : Addr) (m k : Nat) (hb : b = a + BitVec.ofNat 64 m) :
     bytesAt a rwPerm (List.replicate (m + k) 0) ⊢
       bytesAt a rwPerm (List.replicate m 0) ∗ bytesAt b rwPerm (List.replicate k 0) :=
@@ -97,10 +104,6 @@ theorem jz_split (j : Addr) :
   · unfold jFailed; simp only [Bool.false_eq_true, if_false]; iexact H344
   iapply anyBytes_of (ws := List.replicate 7 0) (by simp); iexact H
 
-/-- The registers `jit_compile` saves in its frame (`S` is its stack pointer, `x` the entry
-registers), as read off its prologue. -/
-def jcSv (S : Addr) (x : Nat → BitVec 64) : IP := savedAt S x (frameSaves &jit_compile)
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
 /-- `400066c4`–`4000670c`: the frame and the register saves, up to the call of `memset`. -/
@@ -124,30 +127,6 @@ theorem jc_save {x f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr}
   iapply K $$ %_ %⟨by simp [updX]; exact hx0, by simp [updX]; bv_omega, by simp [updX]; exact h10,
     by simp [updX]; bv_omega, by simp [updX], by simp [updX], by simp [updX],
     fun j a1 a2 a8 a10 a11 a12 => by simp [updX, a1, a2, a8, a10, a11, a12]⟩ Sv H0 H32 H384
-
-theorem fnRo_bnd {fp : Addr} {fi : FnInfo} :
-    fnRo fp fi ⊢ ⌜1 ≤ fi.fc.len ∧ fi.fc.len ≤ 65535 ∧ fi.fc.nlocals ≤ 65535 ∧ 1 ≤ fi.fc.maxStack ∧
-      fi.fc.maxStack ≤ 30001⌝ := by
-  unfold fnRo
-  iintro ⟨%h, -⟩
-  ipureintro
-  obtain ⟨⟨h0, h1, h2, h3, -, -⟩, -, -, -, -, -, -, -, h8, -⟩ := h
-  refine ⟨?_, h1, h2, h8, h3⟩
-  rcases Nat.lt_or_ge fi.fc.len 1 with c | c
-  · simp [FnCode.depthAt, show fi.fc.len = 0 by omega] at h0
-  · exact c
-
-theorem xm_sz {n : Nat} (h1 : 1 ≤ n) (h2 : n < 2 ^ 31) :
-    xmSize (BitVec.signExtend 64 (BitVec.ofNat 32 n) <<< 2#6) = 4 * n ∧
-    xmSize (BitVec.signExtend 64 (BitVec.ofNat 32 n)) = n := by
-  rw [sext_ofNat h2]
-  constructor
-  · have : BitVec.ofNat 64 n <<< 2#6 = BitVec.ofNat 64 (4 * n) := by
-      apply BitVec.eq_of_toNat_eq; simp [Nat.shiftLeft_eq]; omega
-    rw [this]; unfold xmSize
-    rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; omega
-  · unfold xmSize
-    rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; omega
 
 set_option maxHeartbeats 16000000 in
 /-- `40006750`–`40006764`: the allocation of `ltype` and the call of `forget_all`. -/
@@ -417,23 +396,7 @@ theorem jc_entry {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   · iapply slots_mv (a := x 2 - 960) (by bv_omega); iexact HX12
   · iexact H0
 
-/-- `jit_compile` from entry up to the start of the exit sequence (0x6a78). -/
-theorem jc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {fp : Addr}
-    {fi : FnInfo} {fb : List Byte}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 960 ≤ (x 2).toNat)
-    (h10 : x 10 = fp) (hfp : fp.toNat % 16 = 0) (hpm : pm.r = true)
-    (hh : i.helpers = helpersAddr) (hg : i.globals = globalsAddr)
-    (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb) (hcs : i.consts = fi.consts) (hics : i.ics = fi.icsP)
-    (hfbl : fi.fc.len ≤ fb.length) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ slots (x 2 - 960) 120 -∗ osIs os -∗
-      stdStreams os -∗ errno -∗ allocInv -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
-      (∀ y, ⌜JcE x y (x 2 - 496) fp⌝ -∗ jcSv (x 2 - 496) x -∗
-        (∃ w : BitVec 64, ptsN (x 2 - 496 + 8) (.own 1) rwPerm 8 w) -∗
-        (∃ w : BitVec 64, ptsN (x 2 - 496 + 16) (.own 1) rwPerm 8 w) -∗ jS24 (x 2 - 496) -∗
-        slots (x 2 - 496 + 384) 1 -∗ anyBytes (x 2 - 496 + 32 + 345#64) 7 -∗
-        jcW os (x 2 - 496) fp fi.fbP fb (loopEnd i) -∗
-        WP (AExpr.run ⟨&jit_compile+0x3b0#64, y, f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile#64, x, f⟩) {{ Φ }} := by
+spec_holds jc_main := by
   iintro #Hc #HR #HI #HΦ #Hfn Hs Hos HS He HA Hfb K
   iapply jc_entry hx0 hgp hsp hsl h10 hfp hpm hfc $$ Hc HR HΦ Hfn Hs Hos HS He HA Hfb
   iintro %y %g Hsv H8 H16 H24 H384 HJr HW

@@ -1,4 +1,7 @@
-import SafeJIT.Sep.Vfprintf
+import SafeJIT.Sep.Intf.Perror
+import SafeJIT.Sep.Intf.Vfprintf
+
+set_option linter.unusedSectionVars false
 
 /-! # Separation-logic `perror`
 
@@ -12,13 +15,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Sep.flush_buf_spec.Stmt]
+variable [Holds SafeJIT.Sep.fprintf_spec.Stmt]
+variable [Holds SafeJIT.Sep.stdio_write_spec.Stmt]
+variable [Holds SafeJIT.Sep.strlen_spec.Stmt]
 set_option linter.unusedSectionVars false
-
-def perrA : List Byte := [0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x3a#8, 0x20#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x55#8, 0x6e#8, 0x6b#8, 0x6e#8, 0x6f#8, 0x77#8, 0x6e#8, 0x20#8, 0x65#8, 0x72#8, 0x72#8, 0x6f#8, 0x72#8, 0x20#8, 0x25#8, 0x64#8, 0x0a#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x4e#8, 0x6f#8, 0x20#8, 0x73#8, 0x75#8, 0x63#8, 0x68#8, 0x20#8, 0x66#8, 0x69#8, 0x6c#8, 0x65#8, 0x20#8, 0x6f#8, 0x72#8, 0x20#8, 0x64#8, 0x69#8, 0x72#8, 0x65#8, 0x63#8, 0x74#8, 0x6f#8, 0x72#8, 0x79#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x49#8, 0x6e#8, 0x74#8, 0x65#8, 0x72#8, 0x72#8, 0x75#8, 0x70#8, 0x74#8, 0x65#8, 0x64#8, 0x20#8, 0x73#8, 0x79#8, 0x73#8, 0x74#8, 0x65#8, 0x6d#8, 0x20#8, 0x63#8, 0x61#8, 0x6c#8, 0x6c#8, 0x00#8, 0x49#8, 0x6e#8, 0x70#8, 0x75#8, 0x74#8, 0x2f#8, 0x6f#8, 0x75#8, 0x74#8, 0x70#8, 0x75#8, 0x74#8, 0x20#8, 0x65#8, 0x72#8, 0x72#8, 0x6f#8, 0x72#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x42#8, 0x61#8, 0x64#8, 0x20#8, 0x66#8, 0x69#8, 0x6c#8, 0x65#8, 0x20#8, 0x64#8, 0x65#8, 0x73#8, 0x63#8, 0x72#8, 0x69#8, 0x70#8, 0x74#8, 0x6f#8, 0x72#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x52#8, 0x65#8, 0x73#8, 0x6f#8, 0x75#8, 0x72#8, 0x63#8, 0x65#8, 0x20#8, 0x74#8, 0x65#8, 0x6d#8, 0x70#8, 0x6f#8, 0x72#8, 0x61#8, 0x72#8, 0x69#8, 0x6c#8, 0x79#8, 0x20#8, 0x75#8, 0x6e#8, 0x61#8, 0x76#8, 0x61#8, 0x69#8, 0x6c#8, 0x61#8, 0x62#8, 0x6c#8, 0x65#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x43#8, 0x61#8, 0x6e#8, 0x6e#8, 0x6f#8, 0x74#8, 0x20#8, 0x61#8, 0x6c#8, 0x6c#8, 0x6f#8, 0x63#8, 0x61#8, 0x74#8, 0x65#8, 0x20#8, 0x6d#8, 0x65#8, 0x6d#8, 0x6f#8, 0x72#8, 0x79#8, 0x00#8, 0x00#8, 0x50#8, 0x65#8, 0x72#8, 0x6d#8, 0x69#8, 0x73#8, 0x73#8, 0x69#8, 0x6f#8, 0x6e#8, 0x20#8, 0x64#8, 0x65#8, 0x6e#8, 0x69#8, 0x65#8, 0x64#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x4e#8, 0x6f#8, 0x74#8, 0x20#8, 0x61#8, 0x20#8, 0x64#8, 0x69#8, 0x72#8, 0x65#8, 0x63#8, 0x74#8, 0x6f#8, 0x72#8, 0x79#8, 0x00#8, 0x49#8, 0x73#8, 0x20#8, 0x61#8, 0x20#8, 0x64#8, 0x69#8, 0x72#8, 0x65#8, 0x63#8, 0x74#8, 0x6f#8, 0x72#8, 0x79#8, 0x00#8, 0x00#8, 0x49#8, 0x6e#8, 0x76#8, 0x61#8, 0x6c#8, 0x69#8, 0x64#8, 0x20#8, 0x61#8, 0x72#8, 0x67#8, 0x75#8, 0x6d#8, 0x65#8, 0x6e#8, 0x74#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x54#8, 0x6f#8, 0x6f#8, 0x20#8, 0x6d#8, 0x61#8, 0x6e#8, 0x79#8, 0x20#8, 0x6f#8, 0x70#8, 0x65#8, 0x6e#8, 0x20#8, 0x66#8, 0x69#8, 0x6c#8, 0x65#8, 0x73#8, 0x20#8, 0x69#8, 0x6e#8, 0x20#8, 0x73#8, 0x79#8, 0x73#8, 0x74#8, 0x65#8, 0x6d#8, 0x00#8, 0x00#8, 0x00#8, 0x54#8, 0x6f#8, 0x6f#8, 0x20#8, 0x6d#8, 0x61#8, 0x6e#8, 0x79#8, 0x20#8, 0x6f#8, 0x70#8, 0x65#8, 0x6e#8, 0x20#8, 0x66#8, 0x69#8, 0x6c#8, 0x65#8, 0x73#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x4e#8, 0x75#8, 0x6d#8, 0x65#8, 0x72#8, 0x69#8, 0x63#8, 0x61#8, 0x6c#8, 0x20#8, 0x72#8, 0x65#8, 0x73#8, 0x75#8, 0x6c#8, 0x74#8, 0x20#8, 0x6f#8, 0x75#8, 0x74#8, 0x20#8, 0x6f#8, 0x66#8, 0x20#8, 0x72#8, 0x61#8, 0x6e#8, 0x67#8, 0x65#8, 0x00#8, 0x00#8, 0x00#8, 0x46#8, 0x69#8, 0x6c#8, 0x65#8, 0x20#8, 0x6e#8, 0x61#8, 0x6d#8, 0x65#8, 0x20#8, 0x74#8, 0x6f#8, 0x6f#8, 0x20#8, 0x6c#8, 0x6f#8, 0x6e#8, 0x67#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x54#8, 0x6f#8, 0x6f#8, 0x20#8, 0x6d#8, 0x61#8, 0x6e#8, 0x79#8, 0x20#8, 0x6c#8, 0x65#8, 0x76#8, 0x65#8, 0x6c#8, 0x73#8, 0x20#8, 0x6f#8, 0x66#8, 0x20#8, 0x73#8, 0x79#8, 0x6d#8, 0x62#8, 0x6f#8, 0x6c#8, 0x69#8, 0x63#8, 0x20#8, 0x6c#8, 0x69#8, 0x6e#8, 0x6b#8, 0x73#8, 0x00#8, 0x00#8, 0x00#8]
-
-
-/-- `.rodata` at `&rodata+0x26c4` (320 bytes): `CSWTCH.28`, which holds absolute addresses. -/
-def perrB : List Byte := (postText.drop 0x26c4).take 320
 
 /-- The NUL-terminated string at offset `i` of `perrA`. -/
 def strA (i : Nat) : List Byte := (perrA.drop i).takeWhile (· ≠ 0)
@@ -42,15 +43,6 @@ theorem perr_strs : StrAOk 4 ∧ StrAOk 12 ∧ StrAOk 28 ∧
     strA 12 = [85, 110, 107, 110, 111, 119, 110, 32, 101, 114, 114, 111, 114, 32, 37, 100, 10] ∧
     strA 4 = [58, 32] ∧ strA 28 = [10] := by decide +kernel
 
-omit G in
-theorem FmtS.lits {t : List Byte} {args : List (BitVec 64)} {ss : List StrR} {m : Nat} :
-    ∀ l : List Byte, 37 ∉ l → FmtS t args ss m → FmtS (l ++ t) args ss (l.length + m)
-  | [], _, h => by simpa using h
-  | c :: l, hl, h => by
-    rw [List.cons_append, List.length_cons, Nat.add_right_comm]
-    exact FmtS.lit _ _ _ _ _ (fun e => hl (e ▸ List.mem_cons_self ..))
-      (FmtS.lits l (fun e => hl (List.mem_cons_of_mem _ e)) h)
-
 theorem unk_fmtS (a : List (BitVec 64)) (h : 1 ≤ a.length) :
     ∃ mr, FmtS (strA 12) a [] mr ∧ mr ≤ 41 := by
   rw [perr_strs.2.2.2.1,
@@ -60,10 +52,6 @@ theorem unk_fmtS (a : List (BitVec 64)) (h : 1 ≤ a.length) :
   have hd := FmtS.dir [100, 10] a [] [] 26 _ ?_ (FmtS.lit 10 [] _ [] 0 (by decide) (FmtS.nil _))
   · exact ⟨_, FmtS.lits _ (by decide) hd, by decide⟩
   · simp [DirS, parseDir, pw, pflags, pnum, pprec, plen, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA, Dir.nargs, intMax, h]
-
-/-- `perror`'s read-only data: the message strings and `CSWTCH.28`. -/
-abbrev perrRo (pm : Perm) : IP :=
-  iprop(bytesQ &rodata+0x14d4#64 .discard pm perrA ∗ bytesQ &rodata+0x26c4#64 .discard pm perrB)
 
 set_option maxRecDepth 100000 in
 theorem perr_cstr {pm : Perm} {i : Nat} (h : StrAOk i) :
@@ -94,22 +82,12 @@ section perk
 variable (x f : Nat → BitVec 64) (os : OS) (pe : Addr) (dqe dqs : DFrac) (ps : Perm) (s : List Byte)
   (Φ : Byte → IP)
 
-/-- What `perror` keeps unchanged: `stderr`, `errno`, the prefix string and `__fmt`'s statics. -/
-abbrev pRest : IP :=
-  iprop(ptsN &stderr#64 dqe rwPerm 8 pe ∗ errno ∗ cstrQ (x 10) dqs ps s ∗ bnAt eBn ∗ anyBytes eDig 780)
-
 /-- `perror`'s frame: two free slots, then the saved `s2`, `s1`, `s0` and `ra`. -/
 abbrev pFrame : IP :=
   iprop(word8 (x 2 - 48) ∗ word8 (x 2 - 48 + 8) ∗ ptsN (x 2 - 48 + 8 + 8) (.own 1) rwPerm 8 (x 18) ∗
     ptsN (x 2 - 48 + 8 + 8 + 8) (.own 1) rwPerm 8 (x 9) ∗
     ptsN (x 2 - 48 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (x 8) ∗
     ptsN (x 2 - 48 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (x 1))
-
-/-- The continuation of `perror`. -/
-abbrev perK : IP :=
-  iprop(∀ os' x' f', ⌜Clobbers x x' callerSaved ∧ FAg f f' ∧ SameFds os os'⌝ -∗
-    slots (x 2 - 1376) 172 -∗ osIs os' -∗ (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗
-    pRest x pe dqe dqs ps s -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 /-- `perror`'s state between its prologue and epilogue. -/
 abbrev pMid (os' : OS) : IP :=
@@ -137,11 +115,6 @@ theorem perr_slots {x : Nat → BitVec 64} (_h : 1376 ≤ (x 2).toNat) :
 section pp
 variable {x f : Nat → BitVec 64} {os : OS} {pe : Addr} {dqe dqs : DFrac} {ps : Perm} {s : List Byte}
   {Φ : Byte → IP}
-
-/-- `perror`'s registers between its prologue and epilogue. -/
-def PRegs (x y : Nat → BitVec 64) : Prop :=
-  Clobbers x y (1 :: 2 :: 8 :: 18 :: callerSaved) ∧ y 2 = x 2 - 48 ∧ 1376 ≤ (x 2).toNat ∧
-    (x 2).toNat % 16 = 0 ∧ x 0 = 0
 
 /-- `perror`'s plain return (`4000d364`). -/
 theorem perr_ret {y g : Nat → BitVec 64} {os' : OS} (hy : PRegs x y) (hg : FAg f g) (hs : SameFds os os') :
@@ -191,46 +164,11 @@ theorem perr_flush {y g : Nat → BitVec 64} {os' : OS} (hy : PRegs x y) (hg : F
   · iexists fd, u, af, 0; iframe HF; ipureintro; exact hout
 
 omit G in
-theorem PRegs.of {x y y' : Nat → BitVec 64} (hP : PRegs x y) (h : Clobbers y y' (1 :: 8 :: 18 :: callerSaved)) :
-    PRegs x y' := by
-  obtain ⟨hy, hy2, hsl, hsp, hx0⟩ := hP
-  refine ⟨hy.trans (h.mono fun j hj => by
-    simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj ⊢; omega), ?_, hsl, hsp, hx0⟩
-  rw [h 2 (by decide), hy2]
-
-omit G in
 theorem SameFds.symm {a b : OS} (h : SameFds a b) : SameFds b a := ⟨h.1.symm, h.2.symm⟩
 
 omit G in
 theorem FAg.trans {f g h : Nat → BitVec 64} (h1 : FAg f g) (h2 : FAg g h) : FAg f h :=
   fun r hr => (h2 r hr).trans (h1 r hr)
-
-set_option hygiene false in
-/-- Reassemble `pFrame` from `H0` … `H5`. -/
-macro "pframe_close" : tactic => `(tactic| (
-  isplitl [H0]; · first | iexact H0 | (iexists _; iexact H0)
-  isplitl [H1]; · first | iexact H1 | (iexists _; iexact H1)
-  isplitl [H2]; · iexact H2
-  isplitl [H3]; · iexact H3
-  isplitl [H4]; · iexact H4
-  iexact H5))
-
-set_option hygiene false in
-/-- Reassemble `pMid` from `HS`, the frame (`HP` or `H0` … `H5`), `Hos`, the file (`HFl`, or opened as
-`hfp`, `Hfd`, …), `Hpe`, `Her`, `Hstr`, `Hbn`, `Hd` and `K`, given `hout2`. -/
-macro "pmid_close" : tactic => `(tactic| (
-  isplitl [HS]; · iapply slots_mv (by bv_omega) $$ HS
-  first | (isplitl [HP]; · iexact HP) | (isplitl [H0 H1 H2 H3 H4 H5]; · pframe_close)
-  isplitl [Hos]; · iexact Hos
-  first
-    | (isplitl [HFl]; · iexists _, _, _, _; isplitr; (· ipureintro; exact hout2); iexact HFl)
-    | (isplitl [Hfd Hu Haf Herr Hpos Hbuf]
-       · iexists fd', u', af', pos'; isplitr; · ipureintro; exact hout2
-         file_close)
-  isplitl [Hpe Her Hstr Hbn Hd]
-  · isplitl [Hpe]; · iexact Hpe
-    iframe Her Hstr Hbn Hd
-  iexact K))
 
 theorem cstrQ_bytes {a : Addr} {dq : DFrac} {p : Perm} {s : List Byte} :
     cstrQ a dq p s ⊢ bytesQ a dq p (s ++ [0]) := by
@@ -311,10 +249,6 @@ theorem StrAOk.len {i : Nat} (h : StrAOk i) : (BitVec.ofNat 64 (strA i).length).
 
 theorem cstrQ_str {a : Addr} {dq : DFrac} {p : Perm} {s : List Byte} : cstrQ a dq p s ⊢ bytesQ a dq p s := by
   unfold cstrQ; iintro ⟨-, H⟩; ihave ⟨H, -⟩ := (bytesQ_append s [0] a).1 $$ H; iexact H
-
-/-- The `"\n"` at `&"Unknown error %d\n"+0x10`. -/
-theorem bytesQ_mv {a b : Addr} {dq : DFrac} {p : Perm} {bs : List Byte} (h : a = b) :
-    bytesQ a dq p bs ⊢ bytesQ b dq p bs := h ▸ .rfl
 
 theorem perr_nl {pm : Perm} : bytesQ &rodata+0x14d4#64 .discard pm perrA ⊢ bytesQ &"Unknown error %d\n"+0x10#64 .discard pm [10] := by
   iintro H
@@ -537,13 +471,8 @@ theorem slots_six (a : Addr) : slots a 6 ⊢ word8 a ∗ word8 (a + 8) ∗ word8
   simp only [slots]; iintro ⟨H0, H1, H2, H3, H4, H5, -⟩; iframe H0 H1 H2 H3 H4 H5
 
 set_option maxHeartbeats 4000000 in
-/-- `perror(s)` (`4000d290`): write `"s: <message>\n"` (just `"<message>\n"` if `s` is empty) to `stderr`. -/
-theorem perror_spec (hx0 : x 0 = 0) (hsl : 1376 ≤ (x 2).toNat) (hsp : (x 2).toNat % 16 = 0)
-    (hgp : x 3 = gpAddr) (hpe : pe ≠ 0) (hps : ps.r = true) (hsn : s.length < 2 ^ 64) (pm : Perm)
-    (hpm : pm.r = true) :
-    ⊢ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ slots (x 2 - 1376) 172 -∗ osIs os -∗
-      (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest x pe dqe dqs ps s -∗
-      perK x f os pe dqe dqs ps s Φ -∗ WP (AExpr.run ⟨&perror#64, x, f⟩) {{ Φ }} := by
+
+spec_holds perror_spec := by
   iintro #Hc #HF #HR HS Hos HFl ⟨Hpe, Her, Hstr, Hbn, Hd⟩ K
   ihave ⟨Hs, H6⟩ := (perr_slots hsl).2 $$ HS
   ihave ⟨H0, H1, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩⟩ := slots_six _ $$ H6

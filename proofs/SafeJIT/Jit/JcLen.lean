@@ -1,5 +1,8 @@
-import SafeJIT.Jit.GuardArrBin
-import SafeJIT.Jit.JcUnopI
+import SafeJIT.Jit.Intf.JcLen
+import SafeJIT.Jit.Intf.GuardArrBin
+import SafeJIT.Jit.Intf.JcUnopI
+
+set_option linter.unusedSectionVars false
 
 /-! `jit_compile`: the `GET_LENGTH` case. -/
 
@@ -12,17 +15,6 @@ theorem guardArray_fix (k : Nat) (i : JIn) (s : JS) : (exec (guardArray A0 k) i 
   unfold gaFin gaT gaTagS gaM deoptRes refineRes
   repeat' split
   all_goals rfl
-
-theorem guardArray_keep (k : Nat) (i : JIn) (s : JS) :
-    (exec (guardArray A0 k) i s).2.pcMap = s.pcMap ∧ (exec (guardArray A0 k) i s).2.deoptExit = s.deoptExit ∧
-    (exec (guardArray A0 k) i s).2.epilogue = s.epilogue ∧
-    (exec (guardArray A0 k) i s).2.stype.length = s.stype.length ∧
-    (exec (guardArray A0 k) i s).2.buf.length ≤ s.buf.length + 8 := by
-  rw [exec_guardArray']
-  unfold gaFin gaT gaTagS gaM deoptRes refineRes refineTy
-  repeat' split
-  all_goals simp
-  all_goals omega
 
 /-- The four instructions of `GET_LENGTH` after the array guard. -/
 def glP (s : JS) : JS :=
@@ -49,17 +41,15 @@ theorem exec_glG (k : Nat) (i : JIn) (s : JS) :
 
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.guard_array_bin.Stmt]
+variable [Holds SafeJIT.Jit.jc_tail2.Stmt]
+variable [Holds SafeJIT.Jit.strategy_spec.Stmt]
+variable [Holds SafeJIT.Jit.w_ldstack.Stmt]
+variable [Holds SafeJIT.Jit.w_put.Stmt]
+variable [Holds SafeJIT.Jit.w_sdx.Stmt]
 set_option maxHeartbeats 8000000 in
-/-- A call of `guard_array(j, k)` from the body. -/
-theorem w_garr {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {j fp : Addr} {dq : DFrac} {k : Nat} {P : Addr}
-    (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hsp : (y 2).toNat % 16 = 0) (hpm : pm.r = true)
-    (hj : j.toNat % 8 = 0) (h10 : y 10 = j) (h11 : y 11 = BitVec.ofNat 64 k) (hk : k < s.stype.length)
-    (h1 : y 1 = P) (hP : P &&& 18446744073709551614#64 = P) (hl : s.buf.length + 8 < 2 ^ 28) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os j fp dq (y 2) s -∗
-      (∀ y', ⌜Clobbers y y' callerSaved⌝ -∗ gbW os j fp dq (y 2) (exec (guardArray A0 k) i s).2 -∗
-        WP (AExpr.run ⟨P, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&guard_array#64, y, f⟩) {{ Φ }} := by
+
+spec_holds w_garr := by
   iintro #Hc #HR #HΦ HW K
   unfold gbW
   icases HW with ⟨Hs, Hos, HS, He, HA, HJ, HX, Hfn⟩
@@ -78,16 +68,8 @@ theorem w_garr {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 32000000 in
-/-- `GET_LENGTH` (`400072e0`). -/
-theorem jc_glen {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc k : Nat}
-    (h : JcR x y S fp fi.codeP pc Sep.Op.GET_LENGTH (k + 1)) (hfc : i.fc = fi.fc) (hfb : i.fb = fb)
-    (hpcl : pc < fi.fc.len) (hpfb : pc < fb.length) (hfz : fbAt i pc ≠ 0)
-    (hk : k < s.stype.length) (hn : fi.fc.nlocals + k + 1 < 2 ^ 20) (hl : s.buf.length + 40 < 2 ^ 28)
-    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
-      jcK x f os S fp fi.fbP fb Φ pc Sep.Op.GET_LENGTH (exec (genInsn pc Sep.Op.GET_LENGTH ((k + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xba8#64, y, f⟩) {{ Φ }} := by
+
+spec_holds jc_glen := by
   have hn59 : i.fc.nlocals + k + 1 < 2 ^ 59 := by rw [hfc]; omega
   rw [exec_GL hfz, exec_genGetLength (k := k) (by push_cast; rfl) hn59, hfc]
   iintro #Hc #HR #HΦ #Hfn HW K

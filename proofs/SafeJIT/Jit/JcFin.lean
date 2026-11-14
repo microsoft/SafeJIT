@@ -1,5 +1,8 @@
-import SafeJIT.Jit.JcExit
-import SafeJIT.Jit.JcEntry
+import SafeJIT.Jit.Intf.JcFin
+import SafeJIT.Jit.Intf.JcExit
+import SafeJIT.Jit.Intf.JcEntry
+
+set_option linter.unusedSectionVars false
 
 /-! `jit_compile`: from the fixups to the return (`mmap`, the `struct JitCode`, the frees). -/
 
@@ -10,6 +13,16 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 section
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.flush_icache_spec.Stmt]
+variable [Holds SafeJIT.Sep.free_any.Stmt]
+variable [Holds SafeJIT.Sep.memcpy_spec.Stmt]
+variable [Holds SafeJIT.Sep.mmap_spec.Stmt]
+variable [Holds SafeJIT.Sep.mprotect_spec.Stmt]
+variable [Holds SafeJIT.Sep.munmap_spec.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 theorem pts_any {a : Addr} {n : Nat} {w : BitVec (8 * n)} : ptsN a (.own 1) rwPerm n w ⊢ anyBytes a n := by
   rw [ptsN_eq_bytes]; exact anyBytes_of (bytesOf_length _ _)
 
@@ -60,8 +73,6 @@ theorem jJ_slots {j fp : Addr} {ws : List W} {P : List Int} {F : List (Nat × Na
   icases H with ⟨%bs, %hbs, H⟩
   iapply bytes_slots 44 j bs (by simp at hbs; omega) $$ H
 
-
-
 theorem zpts (a : Addr) (n : Nat) :
     bytesAt a rwPerm (List.replicate n 0) ⊢ ∃ w : BitVec (8 * n), ptsN a (.own 1) rwPerm n w := by
   obtain ⟨w, hw⟩ := bytesOf_surj (n := n) (bs := List.replicate n 0) (by simp)
@@ -106,6 +117,16 @@ theorem offs_getD (P : List Int) {k t : Nat} (h : t < k) : (offs P k).getD t 0 =
 section
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Sep.flush_icache_spec.Stmt]
+variable [Holds SafeJIT.Sep.free_any.Stmt]
+variable [Holds SafeJIT.Sep.memcpy_spec.Stmt]
+variable [Holds SafeJIT.Sep.mmap_spec.Stmt]
+variable [Holds SafeJIT.Sep.mprotect_spec.Stmt]
+variable [Holds SafeJIT.Sep.munmap_spec.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
 /-- `40006f3c`–`40006fa8`: the frees, the restores, the return of `s6`. -/
@@ -248,7 +269,6 @@ theorem jc_frees {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {w1 
   iapply K $$ %z %⟨hcl, h10⟩ Sv H1 H2 H3 H4 H5 H6 HA
   all_goals (rw [hE.r2]; try bv_omega)
 
-
 /-- `40006f2c`–`40006f38`: the failure path sets `s6` to `NULL` (with `opt.trace_jit` off). -/
 theorem jc_nil {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} (hE : JcE x y S fp) :
     ⊢ textCode -∗ □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
@@ -261,7 +281,6 @@ theorem jc_nil {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} (hE 
   rw [if_neg (by rw [hE.r0]; simp)]
   sl_step Hc
   iapply K $$ %_ %⟨by jce hE, by simp [updX, hE.r0]⟩
-
 
 /-- `40006bc4`–`40006bf4`: `opt.trace_jit` and `opt.dump_jit` are off. -/
 theorem jc_opt {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} (hE : JcE x y S fp) :
@@ -280,8 +299,6 @@ theorem jc_opt {x y f : Nat → BitVec 64} {Φ : Byte → IP} {S fp : Addr} (hE 
   rw [if_pos (by rw [hE.r0]; simp)]
   iapply K $$ %_ %⟨by jce hE, by simp [updX]⟩
 
-
-
 omit G in
 theorem pg_bv {n : Nat} (h : n < 2 ^ 28) :
     (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
@@ -296,7 +313,6 @@ theorem pg_bv {n : Nat} (h : n < 2 ^ 28) :
   rw [e]; apply BitVec.eq_of_toNat_eq
   simp [pageUp, pageSize, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
   omega
-
 
 omit G in
 theorem sl4_bv {n : Nat} (h : n < 2 ^ 28) :
@@ -497,8 +513,6 @@ theorem jc_map {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp b 
   all_goals first | (simp only [g6.r2]; bv_omega) | (simp only [g2.r2]; bv_omega) |
     (simp only [hE.r2]; bv_omega) | bv_omega
 
-
-
 omit G in
 theorem sext_ofInt {v : Int} (h1 : -2 ^ 31 ≤ v) (h2 : v < 2 ^ 31) :
     BitVec.signExtend 64 (BitVec.ofInt 32 v) = BitVec.ofInt 64 v := by
@@ -523,7 +537,6 @@ theorem offW_pos {v : Int} (h : 0 ≤ v) (h2 : v < 2 ^ 28) :
 omit G in
 theorem offW_neg {v : Int} (h : v < 0) : BitVec.extractLsb' 0 32 (0#64 + 18446744073709551615#64) = offW v := by
   unfold offW; rw [if_neg (by omega)]; decide
-
 
 omit G in
 theorem inc_bv {k : Nat} (h : k + 1 < 2 ^ 31) :
@@ -620,7 +633,6 @@ theorem jc_offs {x f : Nat → BitVec 64} {Φ : Byte → IP} {S fp pm tab : Addr
         iapply K $$ %z %⟨by subst hz; jce hE, by rw [← hz]; simp [updX]⟩ Hpm
         rw [show k + 1 = n by omega]; simp; iexact Htab
   termination_by k _ _ _ _ _ _ => n - k
-
 
 set_option maxHeartbeats 16000000 in
 /-- `40006b5c`–`40006bc0`: allocate the `JitCode` and its `pc_map`, and fill the latter. -/
@@ -725,7 +737,6 @@ theorem jc_tab {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Pe
   · simp [updX]; rw [← m18]; iexact Hj0
   · rw [show y1 10 + 16#64 = y1 10 + 8#64 + 8#64 by bv_omega]; iexact Hj16
 
-
 omit G in
 theorem genFixups_len (fs : List (Nat × Nat)) (i : JIn) (s : JS) :
     (exec (genFixups fs) i s).2.buf.length = s.buf.length := by
@@ -746,7 +757,6 @@ theorem compile_buf_pos (i : JIn) : 0 < (compile i).buf.length := by
     show startState i = _; exact startState_pro i
   rw [e] at h
   simp [proState, proCode_eq] at h; omega
-
 
 theorem jJ_raw {j : Addr} {de ep t : Nat} {gs : List Nat} {fl : Bool} :
     (∃ w : BitVec (8 * 8), ptsN j (.own 1) rwPerm 8 w) ∗ (∃ w : BitVec (8 * 8), ptsN (j + 8#64) (.own 1) rwPerm 8 w) ∗
@@ -816,7 +826,6 @@ theorem jc_frame {S : Addr} {x : Nat → BitVec 64} :
   ihave H := any_app (a := S - 464) (b := S + 392) 856 104 (by bv_omega) $$ [H T]; · iframe H T
   iapply any_slots (k := 120) $$ H
 
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
 /-- `40006f3c` to the return: free the buffers and reassemble the frame. -/
@@ -862,8 +871,6 @@ theorem jc_out {x y f : Nat → BitVec 64} {Φ : Byte → IP} {fp : Addr} {de ep
   isplitl [H360]; · iexists w5; iapply ptsN_mv (by bv_omega) $$ H360
   iexists w6; iapply ptsN_mv (by bv_omega) $$ H368
 
-
-
 theorem ex_ptsF {a : Addr} {dq : DFrac} {p : Perm} {w : BitVec 64} :
     ptsN a dq p 8 w ∗ freeable w ⊢ ∃ w : BitVec (8 * 8), ptsN a dq p 8 w ∗ freeable w := by
   iintro ⟨H, F⟩; iexists w; isplitl [H]; iexact H; iexact F
@@ -874,22 +881,8 @@ theorem ex_pts {a : Addr} {dq : DFrac} {p : Perm} {n : Nat} {w : BitVec (8 * n)}
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 32000000 in
-/-- `40006ad4` to the return of `jit_compile`: map and protect the code, build the `JitCode`. -/
-theorem jc_fin {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr : Perm} {i : JIn} {fi : FnInfo}
-    {fp : Addr} {fb : List Byte} (p : Addr)
-    (hE : JcE x y (x 2 - 496) fp) (hsp : (x 2).toNat % 16 = 0) (hsl : 960 ≤ (x 2).toNat)
-    (hfp : fp.toNat % 16 = 0) (hpr : pr.r = true) (hw : i.fc.CodeWF) (hfc : i.fc = fi.fc)
-    (hji : (compile i).failed = false → 4 * (compile i).buf.length < 2 ^ 31 → jitIn fi i) :
-    ⊢ textCode -∗ □ rtRo pr -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
-      □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗ jcSv (x 2 - 496) x -∗
-      (∃ w : BitVec 64, ptsN (x 2 - 496 + 8) (.own 1) rwPerm 8 w) -∗
-      (∃ w : BitVec 64, ptsN (x 2 - 496 + 16) (.own 1) rwPerm 8 w) -∗ jS24 (x 2 - 496) -∗
-      slots (x 2 - 496 + 384) 1 -∗ anyBytes (x 2 - 496 + 32 + 345#64) 7 -∗
-      jcW os (x 2 - 496) fp fi.fbP fb (compile i) -∗
-      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 960) 120 -∗ osIs os -∗
-        stdStreams os -∗ errno -∗ allocInv -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
-        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x40c#64, y, f⟩) {{ Φ }} := by
+
+spec_holds jc_fin := by
   iintro #Hc #HR #HΦ #Hfn #O12 #O13 Hsv H8 H16 H24 H384 HJr HW K
   ihave %hb := fnRo_bnd $$ Hfn
   obtain ⟨b1, b2, -, -, -⟩ := hb

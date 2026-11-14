@@ -1,6 +1,9 @@
+import SafeJIT.Sep.Intf.CompStmtE
 import SafeJIT.Sep.BootMem
-import SafeJIT.Sep.Memset
-import SafeJIT.Sep.CompStmtC
+import SafeJIT.Sep.Intf.Memset
+import SafeJIT.Sep.Intf.CompStmtC
+
+set_option linter.unusedSectionVars false
 
 /-! # `statement_inner`: `loop_body` and the `while` statement -/
 
@@ -9,13 +12,16 @@ open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Sep.free_rt.Stmt]
+variable [Holds SafeJIT.Sep.memset_spec.Stmt]
+variable [Holds SafeJIT.Sep.patch_jump_spec.Stmt]
+variable [Holds SafeJIT.Sep.st_ej.Stmt]
+variable [Holds SafeJIT.Sep.st_ejb.Stmt]
+variable [Holds SafeJIT.Sep.st_exp.Stmt]
+variable [Holds SafeJIT.Sep.st_pp.Stmt]
+variable [Holds SafeJIT.Sep.st_ret.Stmt]
+variable [Holds SafeJIT.Sep.syntax_error_lit.Stmt]
 open Em
-
-/-- A `Loop`'s fields at `p` (off the chain). -/
-def lpS (p : Addr) (l : Lp) : IP :=
-  iprop((∃ nx : Addr, ptsN p (.own 1) rwPerm 8 nx) ∗ ptsN (p + 8#64) (.own 1) rwPerm 4 (ctBv l.ct) ∗
-    (∃ w : BitVec 32, ptsN (p + 12#64) (.own 1) rwPerm 4 w) ∗ plAt (p + 16#64) (pl32 l.br) ∗
-    plAt (p + 32#64) (pl32 l.co))
 
 section lb
 set_option linter.unusedSectionVars false
@@ -27,20 +33,8 @@ include hE hn hy2 hy0 hy3
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
-/-- `loop_body(c, loop)` (`40004178`): push the loop, compile the body at nesting `n + 1`, pop
-the loop. -/
-theorem st_lb {lp : Addr} (hp0 : lp ≠ 0) (hp8 : lp.toNat % 8 = 0) {e1 : Em} {B1 : List (Nat × Nat)} {L1 : List Lp} {ls : List Loc} {ct : Option Nat}
-    (hy10 : y 10 = x 10) (hy11 : y 11 = lp)
-    (hI : e1.Inv (B1 ++ chOpn L1 e1.sp)) (hC : ChCt e1 (⟨lp, ct, [], []⟩ :: L1)) :
-    ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ stLo x n tb -∗
-      rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ pSt (x 10) src bs s e1 ls -∗ nestAt (x 10) n -∗
-      tlAt s tb -∗ lpAt s L1 -∗ cxX (x 10) -∗ lpS (lp) ⟨lp, ct, [], []⟩ -∗
-      (∀ w g' e2 ls' l' L2, ⌜Clobbers y w callerSaved ∧ FKeep g g' ∧
-          StE e1 e2 B1 (⟨lp, ct, [], []⟩ :: L1) (l' :: L2) ∧ (l'.ct.isSome → l'.co = [])⌝ -∗
-        stLo x n tb -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ pSt (x 10) src bs s e2 ls' -∗
-        nestAt (x 10) n -∗ tlAt s tb -∗ lpAt s L2 -∗ cxX (x 10) -∗ lpS (lp) l' -∗
-        WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, w, g'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&loop_body#64, y, g⟩) {{ Φ }} := by
+
+spec_holds st_lb := by
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE
   have h1 := stW_ge n tb
   have hle := stW_le n tb
@@ -209,70 +203,9 @@ theorem st_lb {lp : Addr} (hp0 : lp ≠ 0) (hp8 : lp.toNat % 8 = 0) {e1 : Em} {B
 
 end lb
 
-
 /-! ## Reading a patch list -/
 
-omit G HG in
-theorem intsBytes_split (ps : List (BitVec 32)) (i : Nat) (h : i < ps.length) :
-    intsBytes ps = intsBytes (ps.take i) ++ bytesOf 4 (ps[i]) ++ intsBytes (ps.drop (i + 1)) := by
-  have e := List.take_append_drop i ps
-  rw [List.drop_eq_getElem_cons h] at e
-  conv => lhs; rw [← e]
-  simp only [intsBytes, List.flatMap_append, List.flatMap_cons, List.append_assoc]
-
-omit G HG in
-theorem bytesOf4_inj {a b : BitVec 32} (h : bytesOf 4 a = bytesOf 4 b) : a = b := by
-  simp only [bytesOf, List.cons.injEq] at h
-  obtain ⟨h0, h1, h2, h3, -⟩ := h
-  bv_decide
-
-omit HG in
-/-- Entry `i` of a growable buffer of `int`s. -/
-theorem gbuf_getI {p : Addr} {cap : Nat} {ps : List (BitVec 32)} (i : Nat) (h : i < ps.length)
-    (hc : 4 * ps.length ≤ cap) :
-    gbuf p cap (intsBytes ps) ⊢ ⌜(p + BitVec.ofNat 64 (4 * i)).toNat = p.toNat + 4 * i ∧ p.toNat % 16 = 0⌝ ∗
-      ptsN (p + BitVec.ofNat 64 (4 * i)) (.own 1) rwPerm 4 ps[i] ∗
-      (ptsN (p + BitVec.ofNat 64 (4 * i)) (.own 1) rwPerm 4 ps[i] -∗ gbuf p cap (intsBytes ps)) := by
-  have hl : (intsBytes ps).length = 4 * ps.length := intsBytes_length ps
-  iintro H
-  ihave ⟨%w, %⟨h1, h16, hw⟩, Hw, K⟩ := gbuf_set (4 * i) 4 (by omega) (by omega) (by omega) $$ H
-  have hA : (intsBytes (ps.take i)).length = 4 * i := by rw [intsBytes_length]; simp; omega
-  have hwi : w = ps[i] := by
-    apply bytesOf4_inj
-    rw [hw, intsBytes_split ps i h, List.append_assoc, List.drop_append_of_le_length (by omega),
-      List.drop_of_length_le (by rw [hA]; exact Nat.le_refl _), List.nil_append,
-      List.take_append_of_le_length (by simp), List.take_of_length_le (by simp)]
-  subst hwi
-  isplitr; · ipureintro; exact ⟨h1, h16⟩
-  iframe Hw
-  iintro Hw
-  ihave Hg := K $$ %_ Hw
-  have e : ∀ (l : List Byte) k, l.take k ++ (l.drop k).take 4 ++ l.drop (k + 4) = l := by
-    intro l k
-    rw [List.append_assoc, show l.drop (k + 4) = (l.drop k).drop 4 by rw [List.drop_drop]; try omega,
-      List.take_append_drop, List.take_append_drop]
-  rw [hw, e]
-  iexact Hg
-
-
 /-! ## The `break` patching loop of `while` -/
-
-omit G HG in
-theorem sh2 {i : Nat} (h : i < 2 ^ 60) : BitVec.ofNat 64 i <<< 2#6 = BitVec.ofNat 64 (4 * i) := by
-  apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
-
-omit G HG in
-theorem addw1' {m : Nat} (h : m < 2 ^ 30) :
-    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 m + 1#64)) = BitVec.ofNat 64 (m + 1) := by
-  have k : ∀ b : BitVec 64, b < 1073741824#64 →
-      BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (b + 1#64)) = b + 1#64 := by
-    intro b; bv_decide
-  rw [k _ (by rw [BitVec.lt_def]; simp; omega)]
-  apply BitVec.eq_of_toNat_eq; simp; try omega
-
-omit G HG in
-theorem ofNat_add1 {m : Nat} : BitVec.ofNat 64 m + 1#64 = BitVec.ofNat 64 (m + 1) := by
-  apply BitVec.eq_of_toNat_eq; simp
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -393,86 +326,7 @@ theorem st_39fc {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {c s
     iapply K $$ %z %(e.patch pbs[i]) %⟨zc, hX, rfl, by simpa using hI', rfl, rfl, rfl⟩ Hfs [HE] Hpb Hn HB
     unfold emAt bufAt; iexact HE
 
-
 /-! ## The `Loop` struct of `while` in the frame -/
-
-omit HG in
-theorem plAt_nil (a : Addr) :
-    ptsN a (.own 1) rwPerm 8 0 ∗ ptsN (a + 8#64) (.own 1) rwPerm 4 0 ∗ ptsN (a + 12#64) (.own 1) rwPerm 4 0 ⊢
-      plAt a [] := by
-  unfold plAt gbuf
-  iintro ⟨A, B, C⟩
-  iexists 0, 0
-  isplitr; · ipureintro; exact ⟨Nat.le_refl _, by decide⟩
-  iframe A; iframe B; iframe C
-  iexists []
-  isplitr; · ipureintro; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
-  ileft; ipureintro; exact ⟨rfl, rfl⟩
-
-omit HG in
-/-- The zeroed `Loop` at `p`. -/
-theorem lp_zero (p : Addr) :
-    bytesAt p rwPerm (List.replicate 48 0) ⊢ ptsN p (.own 1) rwPerm 8 0 ∗
-      ptsN (p + 8#64) (.own 1) rwPerm 4 0 ∗ ptsN (p + 12#64) (.own 1) rwPerm 4 0 ∗
-      plAt (p + 16#64) [] ∗ plAt (p + 32#64) [] := by
-  iintro H
-  ihave ⟨H0, H⟩ := (zeros_split (dq := .own 1) (p := rwPerm) (a := p) (b := p + 8#64) 48 8 (by omega) rfl).1 $$ H
-  ihave ⟨H1, H⟩ := (zeros_split (dq := .own 1) (p := rwPerm) (a := p + 8#64) (b := p + 12#64) 40 4 (by omega) (by bv_omega)).1 $$ H
-  ihave ⟨H2, H⟩ := (zeros_split (dq := .own 1) (p := rwPerm) (a := p + 12#64) (b := p + 16#64) 36 4 (by omega) (by bv_omega)).1 $$ H
-  ihave ⟨H3, H⟩ := (zeros_split (dq := .own 1) (p := rwPerm) (a := p + 16#64) (b := p + 24#64) 32 8 (by omega) (by bv_omega)).1 $$ H
-  ihave ⟨H4, H⟩ := (zeros_split (dq := .own 1) (p := rwPerm) (a := p + 24#64) (b := p + 28#64) 24 4 (by omega) (by bv_omega)).1 $$ H
-  ihave ⟨H5, H⟩ := (zeros_split (dq := .own 1) (p := rwPerm) (a := p + 28#64) (b := p + 32#64) 20 4 (by omega) (by bv_omega)).1 $$ H
-  ihave ⟨H6, H⟩ := (zeros_split (dq := .own 1) (p := rwPerm) (a := p + 32#64) (b := p + 40#64) 16 8 (by omega) (by bv_omega)).1 $$ H
-  ihave ⟨H7, H8⟩ := (zeros_split (dq := .own 1) (p := rwPerm) (a := p + 40#64) (b := p + 44#64) 8 4 (by omega) (by bv_omega)).1 $$ H
-  ihave H0 := zeros_ptsN 8 $$ H0
-  ihave H1 := zeros_ptsN 4 $$ H1
-  ihave H2 := zeros_ptsN 4 $$ H2
-  ihave H3 := zeros_ptsN 8 $$ H3
-  ihave H4 := zeros_ptsN 4 $$ H4
-  ihave H5 := zeros_ptsN 4 $$ H5
-  ihave H6 := zeros_ptsN 8 $$ H6
-  ihave H7 := zeros_ptsN 4 $$ H7
-  ihave H8 := zeros_ptsN 4 $$ H8
-  iframe H0; iframe H1; iframe H2
-  isplitl [H3 H4 H5]
-  · iapply plAt_nil
-    rw [show p + 16#64 + 8#64 = p + 24#64 by bv_omega, show p + 16#64 + 12#64 = p + 28#64 by bv_omega]
-    iframe
-  · iapply plAt_nil
-    rw [show p + 32#64 + 8#64 = p + 40#64 by bv_omega, show p + 32#64 + 12#64 = p + 44#64 by bv_omega]
-    iframe
-
-/-- A loop record whose patch lists are gone. -/
-abbrev lpRaw (p : Addr) (l : Lp) (p1 p2 : Addr) (n1 c1 n2 c2 : BitVec 32) : IP :=
-  iprop((∃ nx : Addr, ptsN p (.own 1) rwPerm 8 nx) ∗ ptsN (p + 8#64) (.own 1) rwPerm 4 (ctBv l.ct) ∗
-    (∃ w : BitVec 32, ptsN (p + 12#64) (.own 1) rwPerm 4 w) ∗
-    ptsN (p + 16#64) (.own 1) rwPerm 8 p1 ∗ ptsN (p + 16#64 + 8#64) (.own 1) rwPerm 4 n1 ∗
-    ptsN (p + 16#64 + 12#64) (.own 1) rwPerm 4 c1 ∗
-    ptsN (p + 32#64) (.own 1) rwPerm 8 p2 ∗ ptsN (p + 32#64 + 8#64) (.own 1) rwPerm 4 n2 ∗
-    ptsN (p + 32#64 + 12#64) (.own 1) rwPerm 4 c2)
-
-omit HG in
-theorem lpRaw_slots (p : Addr) (l : Lp) (p1 p2 : Addr) (n1 c1 n2 c2 : BitVec 32) :
-    lpRaw p l p1 p2 n1 c1 n2 c2 ⊢ slots p 6 := by
-  iintro ⟨⟨%nx, A⟩, B, ⟨%w, C⟩, D1, D2, D3, E1, E2, E3⟩
-  simp only [slots]
-  isplitl [A]; · iexists _; iexact A
-  isplitl [B C]
-  · iexists _; iapply ptsN_4_4
-    rw [show p + 8 = p + 8#64 by rfl, show p + 8#64 + 4 = p + 12#64 by bv_omega]; iframe
-  isplitl [D1]
-  · iexists _; rw [show p + 8 + 8 = p + 16#64 by bv_omega]; iexact D1
-  isplitl [D2 D3]
-  · iexists _; iapply ptsN_4_4
-    rw [show p + 8 + 8 + 8 = p + 16#64 + 8#64 by bv_omega,
-      show p + 16#64 + 8#64 + 4 = p + 16#64 + 12#64 by bv_omega]; iframe
-  isplitl [E1]
-  · iexists _; rw [show p + 8 + 8 + 8 + 8 = p + 32#64 by bv_omega]; iexact E1
-  isplitl [E2 E3]
-  · iexists _; iapply ptsN_4_4
-    rw [show p + 8 + 8 + 8 + 8 + 8 = p + 32#64 + 8#64 by bv_omega,
-      show p + 32#64 + 8#64 + 4 = p + 32#64 + 12#64 by bv_omega]; iframe
-  iempintro
 
 omit HG in
 /-- A `Loop` off the chain back to stack slots. -/
@@ -483,7 +337,6 @@ theorem lpS_slots (p : Addr) (l : Lp) : lpS p l ⊢ slots p 6 := by
   isplitl [A]; · iexact A
   iframe B; isplitl [C]; · iexact C
   iframe D1 D2 D3 E1 E2 E3
-
 
 omit HG in
 theorem slots_46 {x : Nat → BitVec 64} (hsl : 416 ≤ (x 2).toNat) :
@@ -501,47 +354,6 @@ theorem slots_46' {x : Nat → BitVec 64} (hsl : 416 ≤ (x 2).toNat) :
   ihave ⟨A, H⟩ := (slots_split (a := x 2 - 416) (b := x 2 - 160) 32 14 (by bv_omega)).1 $$ H
   ihave ⟨B, C⟩ := (slots_split (a := x 2 - 160) (b := x 2 - 112) 6 8 (by bv_omega)).1 $$ H
   iframe
-
-omit G HG in
-theorem lp_hd_ct {l l' : Lp} {L L' : List Lp} (h : (l' :: L').map Lp.hd = (l :: L).map Lp.hd) :
-    l'.ct = l.ct ∧ L'.map Lp.hd = L.map Lp.hd := by
-  simp only [List.map_cons, List.cons.injEq] at h
-  exact ⟨congrArg Prod.snd h.1, h.2⟩
-
-omit HG in
-/-- `fs->barrier = fs->len`. -/
-theorem emAt_label {s : Addr} {e : Em} :
-    emAt s e ⊢ ⌜e.len < 0x10000⌝ ∗ ptsN (s + 24#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 e.len) ∗
-      (∃ b, ptsN (s + 24688#64) (.own 1) rwPerm 4 b) ∗
-      (ptsN (s + 24#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 e.len) -∗
-        ptsN (s + 24688#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 e.len) -∗ emAt s e.label) := by
-  unfold emAt bufAt Em.len
-  iintro ⟨%hb, ⟨%pc, %pd, %pt, %cap, %hinv, Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt⟩, H1, H2, H3, H4, H5, H6⟩
-  isplitr
-  · ipureintro; omega
-  isplitl [Hlen]; · iexact Hlen
-  isplitl [H6]; · iexists _; iexact H6
-  iintro Hlen H6
-  dsimp only [Em.label, Em.len]
-  isplitr; · ipureintro; exact ⟨hb.1, hb.2.1, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2.1, hb.2.2.2.2.2.1, by omega⟩
-  isplitl [Hpc Hlen Hcap Hpd Hptr Bc Bd Bt]
-  · iexists pc, pd, pt, cap; isplitr; · ipureintro; exact hinv
-    iframe
-  iframe H1 H2 H4 H5 H6
-  iapply ptsN_cong rfl (by rfl) $$ H3
-
-omit G HG in
-theorem ext32_ofNat (n : Nat) : (BitVec.ofNat 64 n).extractLsb' 0 32 = BitVec.ofNat 32 n := by
-  apply BitVec.eq_of_toNat_eq; simp
-
-omit G HG in
-@[simp] theorem Em.label_sp (e : Em) : e.label.sp = e.sp := rfl
-omit G HG in
-@[simp] theorem Em.label_nc (e : Em) : e.label.nconsts = e.nconsts := rfl
-omit G HG in
-@[simp] theorem Em.label_nl (e : Em) : e.label.nlocals = e.nlocals := rfl
-omit G HG in
-@[simp] theorem Em.label_ni (e : Em) : e.label.nics = e.nics := rfl
 
 section wh
 set_option linter.unusedSectionVars false
@@ -584,7 +396,6 @@ theorem st_3a60 {v g : Nat → BitVec 64} {e' : Em} {ls' : List Loc} {L' : List 
   · iframe H46; iframe
   iapply st_ret hE hn (v := w) R' hF hok $$ Hc [Hlo H49 S9 S8 S1 HW HG HV HN HTl HX K] HP HLp
   unfold stB; iframe
-
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
@@ -822,12 +633,8 @@ theorem st_39bc {v g : Nat → BitVec 64} {e3 : Em} {ls : List Loc} {p : Nat}
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
-/-- `4000395c`: `while (cond) stmt`. -/
-theorem st_395c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
-    ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
-      WP (AExpr.run ⟨&statement_inner+0x43c#64, v, g⟩) {{ Φ }} := by
+
+spec_holds st_395c := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   have R0 := R

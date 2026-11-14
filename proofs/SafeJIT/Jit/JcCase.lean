@@ -1,7 +1,10 @@
-import SafeJIT.Jit.JcDisp
-import SafeJIT.Jit.JcCond
-import SafeJIT.Jit.JcNew
-import SafeJIT.Jit.JcRet
+import SafeJIT.Jit.Intf.JcCase
+import SafeJIT.Jit.Intf.JcDisp
+import SafeJIT.Jit.Intf.JcCond
+import SafeJIT.Jit.Intf.JcNew
+import SafeJIT.Jit.Intf.JcRet
+
+set_option linter.unusedSectionVars false
 
 /-! `jit_compile`: the per-opcode cases of the main loop, combined. -/
 
@@ -23,6 +26,23 @@ theorem jcJT_ar : ∀ op < 42, 8 ≤ op → op ≤ 32 → (jcJT op).setWidth 64 
 section
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Jit.jc_binop.Stmt]
+variable [Holds SafeJIT.Jit.jc_call.Stmt]
+variable [Holds SafeJIT.Jit.jc_cjump.Stmt]
+variable [Holds SafeJIT.Jit.jc_const.Stmt]
+variable [Holds SafeJIT.Jit.jc_dup.Stmt]
+variable [Holds SafeJIT.Jit.jc_dup2.Stmt]
+variable [Holds SafeJIT.Jit.jc_gelem.Stmt]
+variable [Holds SafeJIT.Jit.jc_getg.Stmt]
+variable [Holds SafeJIT.Jit.jc_getl.Stmt]
+variable [Holds SafeJIT.Jit.jc_glen.Stmt]
+variable [Holds SafeJIT.Jit.jc_jmp.Stmt]
+variable [Holds SafeJIT.Jit.jc_new.Stmt]
+variable [Holds SafeJIT.Jit.jc_ret.Stmt]
+variable [Holds SafeJIT.Jit.jc_selem.Stmt]
+variable [Holds SafeJIT.Jit.jc_setg.Stmt]
+variable [Holds SafeJIT.Jit.jc_setl.Stmt]
+variable [Holds SafeJIT.Jit.jc_unop.Stmt]
 set_option maxHeartbeats 4000000 in
 /-- `4000792c` for a unary operator: on to `40006e68`. -/
 theorem jc_un792 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
@@ -54,24 +74,9 @@ theorem jc_un792 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     iapply jc_unop gA hfc hfb hpcl hpfb hop h27o h32 hfz hk hn hl hw hg hS hpm hfp $$ Hc HR HI HΦ Hfn HW K
   · exfalso; rw [h.r28, h.r0, addiw_sub op 8 (by omega) (by omega) _ (by decide)] at c; bv_omega
 
-/-- The resource of the slot `24(sp)`. -/
-abbrev jS24 (S : Addr) : IP := iprop(∃ w : BitVec 64, ptsN (S + 24#64) (.own 1) rwPerm 8 w)
-
 set_option maxHeartbeats 16000000 in
-/-- The case of the instruction `op` at `pc` (at depth `d`), entered via the jump table. -/
-theorem jc_case {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc op d : Nat}
-    (h : JcR x y S fp fi.codeP pc op d) (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts) (hfb : i.fb = fb)
-    (hcs : i.consts = fi.consts) (hwf : fi.fc.CodeWF) (hcn : fi.consts.length = fi.fc.nconsts)
-    (hdp : fi.fc.depthAt pc = d) (hW : fi.fc.Walk pc) (hpcl : pc < fi.fc.len) (hpfb : pc < fb.length)
-    (hop : fi.fc.byte pc = op) (h42 : op < 42) (hfz : ¬(collectsFeedback op ∧ fbAt i pc = 0))
-    (hst : s.stype.length = fi.fc.maxStack) (hlt : s.ltype.length = max fi.fc.nlocals 1)
-    (hl : s.buf.length + 64 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) (hw : FixW s) (hg : s.guards = [])
-    (hpl : s.pcMap.length = fi.fc.len) (he : s.epilogue < 2 ^ 28)
-    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗ jS24 S -∗
-      (jS24 S -∗ jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s)) -∗
-      WP (AExpr.run ⟨(jcJT op).setWidth 64, y, f⟩) {{ Φ }} := by
+
+spec_holds jc_case := by
   have hi : fi.fc.InstWF pc d := by
     have := hwf.2.2.2.2.2 pc (by omega); rwa [hdp, Int.toNat_natCast] at this
   have hnl := hwf.2.2.1

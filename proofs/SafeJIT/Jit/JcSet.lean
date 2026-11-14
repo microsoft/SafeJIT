@@ -1,4 +1,7 @@
-import SafeJIT.Jit.JcElem
+import SafeJIT.Jit.Intf.JcSet
+import SafeJIT.Jit.Intf.JcElem
+
+set_option linter.unusedSectionVars false
 
 /-!
 # `jit_compile`: `SET_ELEM`
@@ -45,16 +48,17 @@ theorem addiw_m3 {n : Nat} (h : n + 3 < 2 ^ 31) :
     apply BitVec.eq_of_toNat_eq; simp
   rw [e, e2, sext_ofNat (by omega)]
 
-theorem shl2_nat (k : Nat) : BitVec.ofNat 64 k <<< 2 = BitVec.ofNat 64 (4 * k) := by
-  apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
-  rw [Nat.mul_comm, Nat.mul_mod]
-
 variable [G : EngineGS]
 
-/-- The continuation of `SET_ELEM`, which also gets back the spill slot at `S + 24`. -/
-abbrev jcK24 (x f : Nat → BitVec 64) (os : OS) (S fp fbp : Addr) (fb : List Byte) (Φ : Byte → IP)
-    (pc op : Nat) (r : Nat × JS) : IP :=
-  iprop((∃ w : BitVec 64, ptsN (S + 24#64) (.own 1) rwPerm 8 w) -∗ jcK x f os S fp fbp fb Φ pc op r)
+variable [Holds SafeJIT.Jit.jc_tail.Stmt]
+variable [Holds SafeJIT.Jit.jc_tail2.Stmt]
+variable [Holds SafeJIT.Jit.strategy_spec.Stmt]
+variable [Holds SafeJIT.Jit.w_deopt.Stmt]
+variable [Holds SafeJIT.Jit.w_garr.Stmt]
+variable [Holds SafeJIT.Jit.w_gint.Stmt]
+variable [Holds SafeJIT.Jit.w_ldstack.Stmt]
+variable [Holds SafeJIT.Jit.w_put.Stmt]
+variable [Holds SafeJIT.Jit.w_sdx.Stmt]
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
@@ -135,7 +139,6 @@ theorem se_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
   have z18' : z 18 = BitVec.ofNat 64 (pc + opSize Op.SET_ELEM) := by subst hz; simp [updX, z18]
   iapply K $$ [HE4] %y' %(JcP.mk15 gz (by rw [z18']; simp) hy') HW
   iexact HE4
-
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
@@ -218,17 +221,8 @@ theorem se_tailA {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in
-/-- `SET_ELEM` (`40007364`). -/
-theorem jc_selem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc k : Nat}
-    (h : JcR x y S fp fi.codeP pc Sep.Op.SET_ELEM (k + 3)) (hfc : i.fc = fi.fc) (hfb : i.fb = fb)
-    (hpcl : pc < fi.fc.len) (hpfb : pc < fb.length) (hfz : fbAt i pc ≠ 0)
-    (hk : k + 2 < s.stype.length) (hn : fi.fc.nlocals + k + 3 < 2 ^ 20) (hl : s.buf.length + 64 < 2 ^ 28)
-    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
-      (∃ w : BitVec 64, ptsN (S + 24#64) (.own 1) rwPerm 8 w) -∗
-      jcK24 x f os S fp fi.fbP fb Φ pc Sep.Op.SET_ELEM (exec (genInsn pc Sep.Op.SET_ELEM ((k + 3 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xc2c#64, y, f⟩) {{ Φ }} := by
+
+spec_holds jc_selem := by
   have hn59 : i.fc.nlocals + k + 3 < 2 ^ 59 := by rw [hfc]; omega
   rw [exec_SE hfz, exec_genSetElem (k := k) (by push_cast; rfl) hn59, hfc]
   rw [show (k : Int) + 1 = ((k + 1 : Nat) : Int) by push_cast; rfl,
@@ -705,4 +699,3 @@ theorem jc_selem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   · iexists _; iexact Hsp
   · simp only; rw [d1, k6, k1]; iexact HPM
   · simp only; rw [d2, d3, k7, k8, k2, k3]; iexact HDE
-

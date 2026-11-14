@@ -1,26 +1,26 @@
 /-
 `rt_binop` (`400093ec`): the prologue and the jump table over the operators.
 -/
-import SafeJIT.Sep.BinopD
-import SafeJIT.Sep.BinopI
+import SafeJIT.Sep.Intf.BinopT
+import SafeJIT.Sep.Intf.BinopD
+import SafeJIT.Sep.Intf.BinopI
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.bo_add.Stmt]
+variable [Holds SafeJIT.Sep.bo_arith.Stmt]
+variable [Holds SafeJIT.Sep.bo_cmp.Stmt]
+variable [Holds SafeJIT.Sep.bo_eq.Stmt]
+variable [Holds SafeJIT.Sep.bo_iop.Stmt]
+variable [Holds SafeJIT.Sep.bo_mod.Stmt]
+variable [Holds SafeJIT.Sep.bo_ushr.Stmt]
+variable [Holds SafeJIT.Sep.js_error_spec.Stmt]
 variable [HG : HeapGS]
-
-omit HG in
-/-- Bytes at offset `j` of the read-only data. -/
-theorem roImg_bytes {pm : Perm} (j : Nat) (s : List Byte)
-    (h : (postText.drop j).take s.length = s) (hj : j ≤ postTextLen) :
-    roImg pm ⊢ bytesQ (&_etext#64 + BitVec.ofNat 64 j) .discard pm s := by
-  unfold roImg
-  refine (bytesQ_split postText j _).1.trans (sep_elim_right.trans ?_)
-  rw [postText_length, Nat.min_eq_left hj]
-  refine (bytesQ_split _ s.length _).1.trans (sep_elim_left.trans ?_)
-  rw [h]
 
 /-- `rt_binop`'s jump table at `4000fe20`, indexed by `op - 8`. -/
 def boTgtL : List (BitVec 32) :=
@@ -47,17 +47,10 @@ theorem boTgt_cases : ∀ j < 19, let p := BitVec.signExtend 64 (boTgt j) &&& 18
     (p = &rt_binop+0xc0#64 ∨ p = &rt_binop+0x37c#64 ∨ p = &rt_binop+0x398#64 ∨ p = &rt_binop+0x2e8#64) := by
   decide +kernel
 
-/-- The jump table's targets for the comparisons. -/
-def CmpT (p : BitVec 64) : Prop :=
-  p = &rt_binop+0x48#64 ∨ p = &rt_binop+0xc0#64 ∨ p = &rt_binop+0x37c#64 ∨ p = &rt_binop+0x398#64 ∨ p = &rt_binop+0x2e8#64
-
 omit G HG in
 theorem boTgt_cmp : ∀ j, 11 ≤ j → j < 19 → CmpT (BitVec.signExtend 64 (boTgt j) &&& 18446744073709551614#64) := by
   intro j h1 h2
   rcases j with _|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|j <;> first | omega | (unfold CmpT; decide)
-
-/-- What `rt_binop(op, …)` returns besides a valid value: a boolean for the comparisons. -/
-def boP (o r : BitVec 64) : Prop := 19 ≤ o.toNat ∧ o.toNat ≤ 26 → isBoolV r
 
 omit G HG in
 theorem boT_addr (t : BitVec 32) (h : t ≤ 18#32) :
@@ -107,13 +100,8 @@ local macro "bo_weak" : tactic => `(tactic| (
     first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))) $$ K))
 
 set_option maxHeartbeats 16000000 in
-/-- `rt_binop(op, a, b)`: for valid values `a` and `b`, return a valid value (or exit). -/
-theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * boW nj ≤ (x 2).toNat)
-    (hnj : nj ≤ 1000) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (boW nj) -∗ rtWorld -∗ joinSt nj -∗ boK x f nj Φ (boP (x 10)) -∗
-      WP (AExpr.run ⟨&rt_binop#64, x, f⟩) {{ Φ }} := by
+
+spec_holds rt_binop_spec := by
   iintro #HC #HΦ #Ha #Hb Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨⟨HU, H1, HS, ⟨%w7, H7⟩, ⟨%w8, H8⟩, ⟨%w9, H9⟩⟩, Hl⟩ := bo_open x nj hsl $$ Hl

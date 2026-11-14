@@ -1,4 +1,7 @@
-import SafeJIT.Jit.ObjRt
+import SafeJIT.Jit.Intf.PropRt
+import SafeJIT.Jit.Intf.ObjRt
+
+set_option linter.unusedSectionVars false
 
 /-!
 # JIT code for `GET_PROP` and `SET_PROP`
@@ -10,7 +13,6 @@ open SafeJIT.Proc SafeJIT.Sep
 def gpW : List W := [0x3055293#32, 0x3a0313#32, 73568867#32, 0x1051293#32, 0x102d293#32, 0x2e303#32,
   0x400693#32, 47388771#32, 0x82b303#32, 0x5b683#32, 47387235#32, 0x85b683#32, 433763#32, 0x145e683#32,
   0x102b283#32, 0x369693#32, 0xd282b3#32, 0x2b503#32, 12583023#32, 0x48b3283#32, 0x280e7#32]
-
 
 theorem exec_gp (pc : Nat) (d : Int) (i : JIn) (s : JS)
     (o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (d - 1)) * 8) (o2 : ((i.fc.nlocals : Int) + (d - 1)) * 8 < 2 ^ 63) :
@@ -61,7 +63,6 @@ theorem exec_sp (pc : Nat) (d : Int) (i : JIn) (s : JS)
     List.set_append_right _ _ (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
   simp (config := {decide := true}) [patchW, patchOk, retB, retJ, encB, encJ, spW]
 
-
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std SafeJIT.Image
 
 theorem exec_callHelper (h : Nat) (i : JIn) (s : JS) :
@@ -89,6 +90,15 @@ theorem CF.ofSeg {i : JIn} {q : Nat} {s : JS} {ws : List W} (hs : StW s)
 
 section
 variable [G : EngineGS]
+variable [Holds SafeJIT.Jit.wp_ld1.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_rtCallG.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.rt_get_prop_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_set_prop_spec.Stmt]
 variable {E : CoPset} {B : Addr} {C : List W} {n : Nat} {x f : Nat → BitVec 64} {Φ : Byte → IP}
 
 theorem wp_jit_slli {rd a : Nat} {sh : BitVec 6}
@@ -139,6 +149,15 @@ end
 section
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Jit.wp_ld1.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_rtCallG.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.rt_get_prop_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_set_prop_spec.Stmt]
 omit G HG in
 theorem kind_code4 {k : Kind} (h : k.code = 4#32) : k = .obj := by
   cases k <;> simp_all [Kind.code] <;> exact absurd h (by decide)
@@ -163,6 +182,15 @@ end
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_ld1.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_rtCallG.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.rt_get_prop_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_set_prop_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 omit G HG in
@@ -206,23 +234,6 @@ theorem wp_gpMiss {L nm : Nat} {v a : BitVec 64} {s0 : JS} (hr : RegsOk ε x) (h
   rw [callHelper_len, hl0]
   iapply K $$ %x' %hr' [] Hi Hl HW HJ
   imodintro; rw [show x' A0 = x' 10 from rfl]; iexact Hv'
-
-
-set_option hygiene false in
-/-- The `GET_PROP` miss after opening the object. -/
-macro "gp_miss" : tactic => `(tactic| (
-  ihave HW := Hcl $$ [Hcap Hsh Hdp Hm]
-  · iexists sh, ns, vs; isplitl [Hcap Hsh Hdp Hm]
-    · iexists cap, d, rest; iframe; ipureintro; exact hc
-    isplit
-    · iexact Hsa
-    · iexact Hvs
-  icases K with ⟨K, -⟩
-  iapply K $$ %_ %(fun j h1 h2 h3 => by simp [updX, h1, h2, h3]) [Hi0 Hi1 Hi2 Hi3] HW
-  unfold icCell; iexists w0, w1, w3; iframe; iexact Hok))
-
-set_option hygiene false in
-macro "gpc " k:num : tactic => `(tactic| (rw [hS $k (by decide)]; first | decide | (simp only [Int.natCast_add, Int.add_sub_add_left]; decide)))
 
 /-- The inline part of `GET_PROP` (`gpW`, from `L`): the cache hit loads the property into `a0`
 and jumps to `L + 21`; anything else goes to the call at `L + 19`. -/
@@ -382,6 +393,15 @@ end
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_ld1.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_rtCallG.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.rt_get_prop_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_set_prop_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 theorem jCtx_obj : jCtx ε Φ ⊢ ⌜ε.i.ics = ε.fi.icsP ∧ ε.i.fc = ε.fi.fc⌝ ∗ objAt ε.p (.fn ε.fi) := by
@@ -394,14 +414,7 @@ theorem gpW_split : gpW = gpW.take 19 ++
     [(Instr.ld (rg T0) (rg S6) (BitVec.ofInt 12 ((H_GET_PROP * 8 : Nat) : Int))).encode,
      (Instr.jalr (rg RA) (rg T0) (BitVec.ofInt 12 0)).encode] := by decide
 
-/-- `GET_PROP` on the stack `st ++ [v]`. -/
-theorem wp_GP {pc : Nat} {v : BitVec 64} (hop : ε.i.fc.byte pc = 43) (hd : 0 ≤ ε.i.fc.depthAt pc)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc 43 (st ++ [v]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc 43 (st ++ [v]).length) ε.i s).2 (st.length + 1) -∗
-      tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+spec_holds wp_GP := by
   iintro #Hj K #Ht R HV
   ihave %hp := jCtx_frm $$ Hj
   obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
@@ -500,12 +513,17 @@ theorem wp_GP {pc : Nat} {v : BitVec 64} (hop : ε.i.fc.byte pc = 43) (hd : 0 �
 
 end
 
-set_option hygiene false in
-macro "spc " k:num : tactic => `(tactic| (rw [hS $k (by decide)]; first | decide | (simp only [Int.natCast_add, Int.add_sub_add_left]; decide)))
-
-
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_ld1.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_rtCallG.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.rt_get_prop_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_set_prop_spec.Stmt]
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP}
 
 omit HG in
@@ -520,19 +538,6 @@ theorem wp_jit_sd' {E : CoPset} {B : Addr} {C : List W} {n : Nat} {rs base : Nat
       ▷ (ptsN a (.own 1) p 8 u -∗ WP (AExpr.run ⟨ipc B (n + 1), x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst hu; exact wp_jit_sd hC hrs hb ha hal hpr hpw
-
-set_option hygiene false in
-/-- The `SET_PROP` miss after opening the object. -/
-macro "sp_miss" : tactic => `(tactic| (
-  ihave HW := Hcl $$ [Hcap Hsh Hdp Hm]
-  · iexists sh, ns, vs; isplitl [Hcap Hsh Hdp Hm]
-    · iexists cap, d, rest; iframe; ipureintro; exact hc
-    isplit
-    · iexact Hsa
-    · iexact Hvs
-  icases K with ⟨K, -⟩
-  iapply K $$ %_ %(fun j h1 h2 h3 => by simp [updX, h1, h2, h3]) [Hi0 Hi1 Hi2 Hi3] HW
-  unfold icCell; iexists w0, w1, w3; iframe; iexact Hok))
 
 /-- The inline part of `SET_PROP` (`spW`, from `L`): the cache hit stores the value `w` (in `a2`)
 into the object, moves the object along the cached transition, puts `w` into `a0` and jumps to
@@ -736,6 +741,15 @@ end
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_ld1.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_rtCallG.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.rt_get_prop_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_set_prop_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 omit G HG in
@@ -786,14 +800,7 @@ theorem wp_spMiss {L nm : Nat} {v a w : BitVec 64} {s0 : JS} (hr : RegsOk ε x) 
   rw [callHelper_len, hl0]
   iapply K $$ %x' %⟨hr', he⟩ Hi Hl HW HS HJ
 
-/-- `SET_PROP` on the stack `st ++ [o, w]`. -/
-theorem wp_SP {pc : Nat} {o w : BitVec 64} (hop : ε.i.fc.byte pc = 44) (hd : 0 ≤ ε.i.fc.depthAt pc)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc 44 (st ++ [o, w]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc 44 (st ++ [o, w]).length) ε.i s).2 (st.length + 1) -∗
-      tyOk s ls (st ++ [o, w]) -∗ jRes ε Φ ls (st ++ [o, w]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+spec_holds wp_SP := by
   iintro #Hj K #Ht R HV
   ihave %hp := jCtx_frm $$ Hj
   obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp

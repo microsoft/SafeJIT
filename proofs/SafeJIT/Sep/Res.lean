@@ -10,6 +10,7 @@ Separation-logic resources for the instruction-level language.
 `sep_adequacy` turns an Iris WP for a configuration into `SafeFrom`.
 -/
 import SafeJIT.Sep.Lang
+import SafeJIT.Holds
 import SafeJIT.Sep.Kind
 import Iris.ProgramLogic.Adequacy
 import Iris.Instances.Lib.GhostMap
@@ -120,7 +121,6 @@ instance engineIrisGS : IrisGS_gen .hasLC AExpr EngineS where
   numLatersPerStep _ := 0
   forkPost _ := iprop(True)
   stateInterp_mono _ _ _ _ := fupd_intro
-
 
 /-! ## Clean addresses -/
 
@@ -276,3 +276,10 @@ theorem sep_adequacy (r : ARegs) (m : AMem) (l : List (Addr × Cell)) (hnd : NoD
   · iapply H $$ Hpts Hos2 Hs Hl
 
 end SafeJIT.Sep
+
+attribute [spec_param] SafeJIT.Sep.EngineGS
+
+/-- Makes `bv_decide` declare `Iris.Stuckness.enumToBitVec` here, once, rather than in each
+proof module that needs it (they are all imported together by `SafeJIT.Sep.Safe`). -/
+theorem SafeJIT.Sep.stuckness_bv (s : Iris.Stuckness) (h : s = .NotStuck) : s = .NotStuck := by
+  bv_decide

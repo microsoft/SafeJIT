@@ -1,4 +1,4 @@
-import SafeJIT.Sep.CompFin
+import SafeJIT.Sep.Intf.CompFin
 
 /-! # `function_declaration`: a fresh `FnState` and `Function` -/
 

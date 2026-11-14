@@ -1,14 +1,20 @@
 /-
 `rt_binop`'s relational handlers (`<`, `<=`, `>`, `>=`).
 -/
-import SafeJIT.Sep.BinopE
-import SafeJIT.Sep.BinopA
+import SafeJIT.Sep.Intf.BinopC
+import SafeJIT.Sep.Intf.BinopE
+import SafeJIT.Sep.Intf.BinopA
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.bo_ret.Stmt]
+variable [Holds SafeJIT.Sep.memcmp_spec.Stmt]
+variable [Holds SafeJIT.Sep.to_number_spec.Stmt]
 variable [HG : HeapGS]
 
 omit G HG in
@@ -17,20 +23,6 @@ theorem sext_toNat {a : Nat} (ha : a < 2 ^ 31) : ((BitVec.ofNat 32 a).signExtend
     rw [BitVec.signExtend_eq_setWidth_of_msb_false (by
       rw [BitVec.msb_eq_decide]; simp; omega)]; simp; have := v.isLt; omega
   rw [this _ (by simp; omega)]; simp; omega
-
-theorem valOk_open (v : BitVec 64) : valOk v ⊢
-    ⌜IsNum v⌝ ∨ ⌜IsSpecial v⌝ ∨ ∃ k, ⌜v >>> 48 = 0xFFFC#64⌝ ∗ objAt (v &&& ptrMask) k := .rfl
-
-set_option hygiene false in
-/-- At `400094c0`: close via `bo_ret` with a boolean in `a0`. -/
-macro "bo_cret" : tactic => `(tactic| (
-  sl_regs v hv
-  iapply bo_ret hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hyA, by subst hv; sl_simp; exact hy2⟩ hg
-    (P := isBoolV) (by subst hv; sl_simp; try simp only [hy0]
-                       unfold isBoolV; decide) $$ Hc [] Hm
-  iapply special_valOk; subst hv; sl_simp
-  try simp only [hy0]
-  unfold IsSpecial ptrMask; decide))
 
 set_option hygiene false in
 /-- At `40009478`/`400094a0` after restoring `fs0`: close via `bo_ctail`. -/
@@ -181,11 +173,8 @@ theorem bo_cnum {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg 
   bo_cfin
 
 set_option maxHeartbeats 16000000 in
-/-- `<`, `<=`, `>`, `>=`: strings compare by `memcmp`, everything else numerically. -/
-theorem bo_cmp {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
-    (h9 : y 9 = x 12) (h10 : y 10 = x 11) (h11 : y 11 = x 11) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ isBoolV -∗
-      WP (AExpr.run ⟨&rt_binop+0x48#64, y, g⟩) {{ Φ }} := by
+
+spec_holds bo_cmp := by
   iintro #HC #HΦ #Ha #Hb Hm
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2

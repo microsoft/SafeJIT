@@ -1,18 +1,14 @@
-import SafeJIT.Jit.JcLoop
-import SafeJIT.Jit.JcSet
+import SafeJIT.Jit.Intf.JcDisp
+import SafeJIT.Jit.Intf.JcLoop
+import SafeJIT.Jit.Intf.JcSet
+
+set_option linter.unusedSectionVars false
 
 /-! `jit_compile`: the dispatch on the opcode (`400069bc`), including the feedback deopt (`400069f4`). -/
 
 namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
-
-/-- The jump table of `jit_compile`'s `switch (op)` (both copies, at `4000fc00` and `4000fca8`). -/
-def jcJT (k : Nat) : BitVec 32 :=
-  ([&jit_compile+0x10ec#32, &jit_compile+0x364#32, &jit_compile+0x108c#32, &jit_compile+0x101c#32, &jit_compile+0xfa4#32, &jit_compile+0xf00#32, &jit_compile+0xe90#32,
-    &jit_compile+0xe48#32] ++ List.replicate 25 &jit_compile+0x1154#32 ++
-   [&jit_compile+0xe24#32, &jit_compile+0x930#32, &jit_compile+0x930#32, &jit_compile+0xb20#32, &jit_compile+0xac4#32, &jit_compile+0xa08#32, &jit_compile+0xcec#32,
-    &jit_compile+0xc2c#32, &jit_compile+0xba8#32]).getD k 0
 
 theorem jcJT_img1 : (postText.drop 7360).take (tblB jcJT 42).length = tblB jcJT 42 := by
   decide +kernel
@@ -46,9 +42,10 @@ theorem exec_genInsn_fb0 {pc op : Nat} {d : Int} {i : JIn} {s : JS}
 section
 variable [G : EngineGS]
 
-/-- The jump-table slots `8(sp)`, `16(sp)` of `jit_compile`. -/
-def jTbl (S : Addr) : IP :=
-  iprop(ptsN (S + 8) (.own 1) rwPerm 8 &rodata+0x1cc0#64 ∗ ptsN (S + 16) (.own 1) rwPerm 8 &rodata+0x1d68#64)
+variable [Holds SafeJIT.Jit.w_put.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 
 theorem gbW_set1 {os : OS} {j fp sp : Addr} {dq : DFrac} {s : JS} (hg : s.guards = []) :
     gbW os j fp dq sp s ⊢ ptsN (j + 312#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 0) ∗
@@ -107,20 +104,8 @@ theorem gbW_g0w {os : OS} {j fp sp : Addr} {dq : DFrac} {s : JS} {g : Nat} (hg :
   rw [List.length_singleton, List.take_one, List.head?_eq_getElem?, List.getElem?_set_self (by omega)]; simp
 
 set_option maxHeartbeats 16000000 in
-/-- `400069bc`: the dispatch on `op` via the jump tables; ops collecting feedback without any feedback
-deopt unconditionally (`400069f4`). -/
-theorem jc_disp {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
-    {S fp : Addr} {fb : List Byte} {fi : FnInfo} {pc op d : Nat} {Rf : IP}
-    (h : JcA x y S fp fi.codeP pc op d) (hfc : i.fc = fi.fc) (hfb : i.fb = fb) (hop : fi.fc.byte pc = op)
-    (hop42 : op < 42) (hpfb : pc < fb.length) (hg : s.guards = []) (hl : s.buf.length + 1 < 2 ^ 28)
-    (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
-    ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jTbl S -∗ Rf -∗ jcW os S fp fi.fbP fb s -∗
-      (jTbl S -∗ Rf -∗ jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s)) -∗
-      (⌜¬(collectsFeedback op ∧ fbAt i pc = 0)⌝ -∗ ∀ y', ⌜JcR x y' S fp fi.codeP pc op d⌝ -∗ jTbl S -∗ Rf -∗
-        jcW os S fp fi.fbP fb s -∗
-        (jTbl S -∗ Rf -∗ jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s)) -∗
-        WP (AExpr.run ⟨(jcJT op).setWidth 64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x2f8#64, y, f⟩) {{ Φ }} := by
+
+spec_holds jc_disp := by
   iintro #Hc #HR #HI #HΦ #Hfn HT HRf HW K Kc
   sl_step Hc
   sl_step Hc

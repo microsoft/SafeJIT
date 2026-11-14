@@ -1,4 +1,7 @@
-import SafeJIT.Jit.Arith
+import SafeJIT.Jit.Intf.IntOps
+import SafeJIT.Jit.Intf.Arith
+
+set_option linter.unusedSectionVars false
 
 /-!
 # JIT code for binary operators with the `S_INT` strategy
@@ -11,85 +14,11 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-open Std.Do in
-theorem intT_spec (k : Int) (σ : Snap) :
-    ⦃fun _ s => ⌜Pre σ s⌝⦄ (boxInt A3 >>= fun _ => storeStack A3 k AT_INT) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ :=
-  Std.Do.Triple.bind _ _ (boxInt_spec A3 σ) (fun _ => storeStack_spec A3 k AT_INT σ)
-
-
-
-open Std.Do in
-theorem CF.bindK {α β} {i : JIn} {q : Nat} {s : JS} {a : JM α} {b : JM β}
-    (ha : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ a ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄)
-    (hb : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ b ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄)
-    (hs : StW s) (hc : CF i q s (exec (a >>= fun _ => b) i s).2) :
-    CF i q s (exec a i s).2 ∧ CF i q (exec a i s).2 (exec b i (exec a i s).2).2 :=
-  CF.bind (f := fun _ => b) ha (fun σ => hb σ) hs hc
-
 /-! ## Static types along the `S_INT` paths -/
 
-/-- `s'` only refines static types of `s` to `AT_INT` (which carries no information). -/
-def IntRef (s s' : JS) : Prop :=
-  s'.ssrc = s.ssrc ∧ (∀ k, s'.stype.getD k 0 = s.stype.getD k 0 ∨ s'.stype.getD k 0 = AT_INT) ∧
-    (∀ j, s'.ltype.getD j 0 = s.ltype.getD j 0 ∨ s'.ltype.getD j 0 = AT_INT)
-
-theorem IntRef.trans {s1 s2 s3 : JS} (h1 : IntRef s1 s2) (h2 : IntRef s2 s3) : IntRef s1 s3 := by
-  refine ⟨h2.1.trans h1.1, fun k => ?_, fun j => ?_⟩
-  · rcases h2.2.1 k with e | e <;> rw [e]
-    · exact h1.2.1 k
-    · exact .inr rfl
-  · rcases h2.2.2 j with e | e <;> rw [e]
-    · exact h1.2.2 j
-    · exact .inr rfl
-
-theorem IntRef.ofEq {s s' : JS} (h1 : s'.stype = s.stype) (h2 : s'.ssrc = s.ssrc) (h3 : s'.ltype = s.ltype) :
-    IntRef s s' :=
-  ⟨h2, fun k => .inl (by rw [h1]), fun j => .inl (by rw [h3])⟩
-
-theorem getD_set_int (l : List Nat) (k k' : Nat) :
-    (l.set k' AT_INT).getD k 0 = l.getD k 0 ∨ (l.set k' AT_INT).getD k 0 = AT_INT := by
-  by_cases h : k' = k
-  · subst h
-    by_cases hk : k' < l.length
-    · right; simp [List.getD_eq_getElem?_getD, hk]
-    · left; simp [List.getD_eq_getElem?_getD, hk]
-  · left; simp [List.getD_eq_getElem?_getD, h]
-
-theorem IntRef.ofRefined {s s' : JS} {k : Nat} (h : Refined s s' k AT_INT) : IntRef s s' := by
-  refine ⟨h.2.2, fun k' => by rw [h.1]; exact getD_set_int _ _ _, fun j => ?_⟩
-  rw [h.2.1]; split
-  · exact getD_set_int _ _ _
-  · exact .inl rfl
-
-theorem guardInt_int (r k : Nat) (i : JIn) (s : JS) : IntRef s (exec (guardInt r (k : Int)) i s).2 := by
-  by_cases hb : s.stype.getD k 0 = AT_INT
-  · obtain ⟨e1, e2, e3⟩ := guardInt_types_triv (r := r) (i := i) hb
-    exact IntRef.ofEq e1 e2 e3
-  · exact IntRef.ofRefined (guardInt_types hb)
-
-/-- `m` leaves the static types alone. -/
-def TyK {α} (m : JM α) : Prop :=
-  ∀ i s, (exec m i s).2.stype = s.stype ∧ (exec m i s).2.ssrc = s.ssrc ∧ (exec m i s).2.ltype = s.ltype
-
-theorem TyK.bind {α β} {m : JM α} {f : α → JM β} (h1 : TyK m) (h2 : ∀ a, TyK (f a)) : TyK (m >>= f) := by
-  intro i s
-  simp only [exec_bind]
-  obtain ⟨a1, a2, a3⟩ := h1 i s
-  obtain ⟨b1, b2, b3⟩ := h2 (exec m i s).1 i (exec m i s).2
-  exact ⟨b1.trans a1, b2.trans a2, b3.trans a3⟩
-
-theorem tyK_put (w : W) : TyK (put w) := by intro i s; simp
-theorem tyK_pure : TyK (pure () : JM Unit) := by intro i s; simp
 theorem tyK_deoptIf (F a b : Nat) : TyK (deoptIf F a b) := fun i s => deoptIf_types F a b i s
 theorem tyK_branchFwd (F a b : Nat) : TyK (branchFwd F a b) := by intro i s; simp [exec_branchFwd]
 theorem tyK_patchHere (g : Nat) : TyK (patchHere g) := by intro i s; simp [exec_patchHere, exec_patchTo]
-
-theorem deoptIf_stype (F a b : Nat) (i : JIn) (s : JS) : (exec (deoptIf F a b) i s).2.stype = s.stype :=
-  (deoptIf_types F a b i s).1
-theorem deoptIf_ssrc (F a b : Nat) (i : JIn) (s : JS) : (exec (deoptIf F a b) i s).2.ssrc = s.ssrc :=
-  (deoptIf_types F a b i s).2.1
-theorem deoptIf_ltype (F a b : Nat) (i : JIn) (s : JS) : (exec (deoptIf F a b) i s).2.ltype = s.ltype :=
-  (deoptIf_types F a b i s).2.2
 
 theorem tyK_genIntArith (op : Nat) : TyK (genIntArith op) := by
   intro i s
@@ -113,13 +42,6 @@ def cmpB (r f3 a b : Nat) : JM Unit :=
   if f3 = BLT then SLT r a b
   else if f3 = BGE then SLT r a b >>= fun _ => XORI r r 1
   else XOR r a b >>= fun _ => if f3 = BEQ then SLTIU r r 1 else SLTU r ZERO r
-
-open Std.Do in
-/-- Sequencing of `Pre`-preserving computations (use with `@` to avoid unfolding concrete triples). -/
-theorem jm_bind_spec {α β} (a : JM α) (b : JM β) (ha : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ a ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄)
-    (hb : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ b ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄) (σ : Snap) :
-    ⦃fun _ s => ⌜Pre σ s⌝⦄ (a >>= fun _ => b) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ :=
-  Std.Do.Triple.bind _ _ (ha σ) (fun _ => hb σ)
 
 open Std.Do in
 theorem intG_spec' (op k : Nat) (σ : Snap) : ⦃fun _ s => ⌜Pre σ s⌝⦄ intG op k ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
@@ -157,10 +79,6 @@ theorem exec_cmpB {r f3 a b : Nat} (hr : r < 32) (ha : a < 32) (hb : b < 32) (i 
   repeat' split
   all_goals simp [exec_bind, SLT_eq hr ha hb, XORI_eq 1 hr hr, XOR_eq hr ha hb, SLTIU_eq 1 hr hr,
     SLTU_eq hr (show ZERO < 32 by decide) hr]
-
-theorem exec_boxBool {r : Nat} (h : r < 32) (i : JIn) (s : JS) :
-    exec (boxBool r) i s = ((), { s with buf := s.buf ++ [(Instr.or (rg r) (rg r) (rg S3)).encode] }) := by
-  simp [boxBool, OR_eq h h (show S3 < 32 by decide)]
 
 open Std.Do in
 theorem cmpB_spec {r f3 a b : Nat} (hr : r < 32) (ha : a < 32) (hb : b < 32) (σ : Snap) :
@@ -275,18 +193,6 @@ theorem exec_genBinopIA {pc op k : Nat} {d : Int} {br : Option (Nat × Nat)} {i 
       (by omega) (by omega)]
   simp [intA, intG, exec_bind]
 
-/-- The words of `boxInt r`. -/
-def boxWr (r : Nat) : List W :=
-  [(Instr.slli (rg r) (rg r) (BitVec.ofInt 6 32)).encode, (Instr.srli (rg r) (rg r) (BitVec.ofInt 6 32)).encode,
-    (Instr.or (rg r) (rg r) (rg S2)).encode]
-
-theorem exec_boxInt {r : Nat} (h : r < 32) (i : JIn) (s : JS) :
-    exec (boxInt r) i s = ((), { s with buf := s.buf ++ boxWr r }) := by
-  simp [boxInt, exec_bind, boxWr,
-    SLLI_eq h h (show (0 : Int) ≤ 32 ∧ (32 : Int) < 64 by decide),
-    SRLI_eq h h (show (0 : Int) ≤ 32 ∧ (32 : Int) < 64 by decide),
-    OR_eq h h (show S2 < 32 by decide)]
-
 theorem intRef_intG (op k : Nat) (i : JIn) (s : JS) : IntRef s (exec (intG op k) i s).2 := by
   simp only [intG, exec_bind]
   have h2 := guardInt_int A1 (k + 1) i (exec (guardInt A0 (k : Int)) i s).2
@@ -295,64 +201,16 @@ theorem intRef_intG (op k : Nat) (i : JIn) (s : JS) : IntRef s (exec (intG op k)
     (exec (guardInt A1 ((k : Int) + 1)) i (exec (guardInt A0 (k : Int)) i s).2).2
   exact ((guardInt_int A0 k i s).trans h2).trans (IntRef.ofEq t1 t2 t3)
 
-theorem fkeep_trans {f g h : Nat → BitVec 64} (a : FKeep f g) (b : FKeep g h) : FKeep f h :=
-  fun r hr => (b r hr).trans (a r hr)
-
 section
 variable [G : EngineGS]
 
-open Std.Do in
-/-- `m` emits scratch code: it only clobbers caller-saved registers, and either deoptimizes (after
-having emitted a guard) or falls through to its end. -/
-def ScrSeg (m : JM Unit) : Prop :=
-  (∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ m ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄) ∧
-  ∀ {ε : JEnv} {Φ : Byte → IP} {q : Nat} {s : JS} {x f : Nat → BitVec 64},
-    StW s → CF ε.i q s (exec m ε.i s).2 → RegsOk ε x →
-    ⊢ codeAt ε.B (compile ε.i).buf -∗
-      ((∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ∧ FKeep f f' ∧ (exec m ε.i s).2.guards ≠ []) -∗
-          WP (AExpr.run ⟨ipc ε.B q, x', f'⟩) {{ Φ }}) ∧
-       (∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ∧ FKeep f f') -∗
-          WP (AExpr.run ⟨ipc ε.B (exec m ε.i s).2.buf.length, x', f'⟩) {{ Φ }})) -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
-
-theorem ScrSeg.bind {m1 m2 : JM Unit} (h1 : ScrSeg m1) (h2 : ScrSeg m2) : ScrSeg (m1 >>= fun _ => m2) := by
-  refine ⟨fun σ => Std.Do.Triple.bind m1 (fun _ => m2) (h1.1 σ) (fun _ => h2.1 σ), ?_⟩
-  intro ε Φ q s x f hs hc hr
-  obtain ⟨c0, c1⟩ := CF.bind (f := fun _ => m2) h1.1 h2.1 hs hc
-  have hs1 := (ext_exec h1.1 ε.i hs).sw
-  simp only [exec_bind] at c1 ⊢
-  iintro #Hc K
-  iapply (h1.2 hs c0 hr) $$ Hc
-  isplit
-  · iintro %x' %f' %⟨hr', hf', hg⟩
-    icases K with ⟨K, -⟩
-    iapply K $$ %x' %f' %⟨hr', hf', Ext.guards_ne (ext_exec h2.1 ε.i hs1) hg⟩
-  · iintro %x' %f' %⟨hr', hf'⟩
-    iapply (h2.2 (f := f') hs1 c1 hr') $$ Hc
-    isplit
-    · iintro %x'' %f'' %⟨a, b, c⟩
-      icases K with ⟨K, -⟩
-      iapply K $$ %x'' %f'' %⟨a, fkeep_trans hf' b, c⟩
-    · iintro %x'' %f'' %⟨a, b⟩
-      icases K with ⟨-, K⟩
-      iapply K $$ %x'' %f'' %⟨a, fkeep_trans hf' b⟩
-
-open Std.Do in
-/-- A single instruction writing the caller-saved register `rd`. -/
-theorem ScrSeg.instr {m : JM Unit} {rd : Nat} (hrd : rd ∈ callerSaved)
-    (hsp : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ m ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄) (g : (Nat → BitVec 64) → BitVec 64)
-    (hw : ∀ {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP},
-      StW s → CF i q s (exec m i s).2 →
-      ⊢ codeAt B (compile i).buf -∗
-        ▷ WP (AExpr.run ⟨ipc B (exec m i s).2.buf.length, updX x rd (g x), f⟩) {{ Φ }} -∗
-        WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) {{ Φ }}) : ScrSeg m := by
-  refine ⟨hsp, ?_⟩
-  intro ε Φ q s x f hs hc hr
-  iintro #Hc K
-  iapply (hw hs hc) $$ Hc
-  iintro !>
-  icases K with ⟨-, K⟩
-  iapply K $$ %_ %_ %⟨hr.upd hrd _, (fun _ _ => rfl)⟩
+variable [Holds SafeJIT.Jit.wp_cjTail.Stmt]
+variable [Holds SafeJIT.Jit.wp_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 
 theorem ScrSeg.rr {X : Nat → Nat → Nat → JM Unit} {op : BitVec 64 → BitVec 64 → BitVec 64} {rd a b : Nat}
     (hR : RRule (G := G) X op) (hrd : rd ∈ callerSaved) (h1 : rd < 32) (h2 : a < 32) (h3 : b < 32)
@@ -360,13 +218,7 @@ theorem ScrSeg.rr {X : Nat → Nat → Nat → JM Unit} {op : BitVec 64 → BitV
   ScrSeg.instr hrd (fun σ => by rw [he]; exact put_spec _ σ) (fun x => op (x a) (x b))
     (fun hs hc => hR h1 h2 h3 hs hc)
 
-theorem ScrSeg.ir {X : Nat → Nat → Int → JM Unit} {op : BitVec 64 → Int → BitVec 64} {rd a : Nat} {imm : Int}
-    (hR : IRule (G := G) X op) (hrd : rd ∈ callerSaved) (h1 : rd < 32) (h2 : a < 32)
-    {w : W} (he : X rd a imm = put w) : ScrSeg (X rd a imm) :=
-  ScrSeg.instr hrd (fun σ => by rw [he]; exact put_spec _ σ) (fun x => op (x a) imm)
-    (fun hs hc => hR h1 h2 hs hc)
-
-theorem ScrSeg.deoptIf {f3 a b : Nat} (hf : BrF3 f3) (h1 : a < 32) (h2 : b < 32) : ScrSeg (deoptIf f3 a b) := by
+spec_holds ScrSeg.deoptIf := by
   refine ⟨fun σ => deoptIf_spec _ _ _ σ, ?_⟩
   intro ε Φ q s x f hs hc hr
   iintro #Hc K
@@ -421,8 +273,7 @@ theorem scr_ADD {rd a b : Nat} (hrd : rd ∈ callerSaved) (h1 : rd < 32) (h2 : a
   intro i q s B x f Φ hs hc
   exact wp_ADD (E := ⊤) h1 h2 h3 hs hc
 
-theorem scr_SUB {rd a b : Nat} (hrd : rd ∈ callerSaved) (h1 : rd < 32) (h2 : a < 32) (h3 : b < 32) :
-    ScrSeg (SafeJIT.Jit.SUB rd a b) := by
+spec_holds scr_SUB := by
   refine ScrSeg.instr hrd (fun σ => by rw [SUB_eq h1 h2 h3]; exact put_spec _ σ)
     (fun x => ((· - ·)) (x a) (x b)) ?_
   intro i q s B x f Φ hs hc
@@ -519,18 +370,9 @@ theorem scr_SRAW {rd a b : Nat} (hrd : rd ∈ callerSaved) (h1 : rd < 32) (h2 : 
   intro i q s B x f Φ hs hc
   exact wp_SRAW (E := ⊤) h1 h2 h3 hs hc
 
-theorem scr_SEXT_W {rd a : Nat} (hrd : rd ∈ callerSaved) (h1 : rd < 32) (h2 : a < 32) :
-    ScrSeg (SEXT_W rd a) :=
+spec_holds scr_SEXT_W :=
   ScrSeg.instr (m := SEXT_W rd a) hrd (fun σ => by rw [SEXT_W_eq h1 h2]; exact put_spec _ σ)
     (fun x => (x a).extractLsb' 0 32 |>.signExtend 64) (fun hs hc => wp_SEXT_W (E := ⊤) h1 h2 hs hc)
-
-theorem scr_pure : ScrSeg (pure () : JM Unit) := by
-  refine ⟨fun σ => by mvcgen, ?_⟩
-  intro ε Φ q s x f hs hc hr
-  iintro #Hc K
-  icases K with ⟨-, K⟩
-  simp only [exec_pure]
-  iapply K $$ %x %f %⟨hr, (fun _ _ => rfl)⟩
 
 theorem ScrSeg.fwdk {f3 a b : Nat} {body rest : JM Unit} (hf : BrF3 f3) (h1 : a < 32) (h2 : b < 32)
     (hb : ScrSeg body) (hr : ScrSeg rest) :
@@ -548,11 +390,8 @@ theorem StW.patch {p t : Nat} {i : JIn} {s : JS} (h : StW s) : StW (exec (patchT
   simp only [StW, FixW, patchTo_fix, patchTo_len, patchTo_guards]; exact h
 
 open Std.Do in
-/-- An if-then-else: `g ← branchFwd f3 a b; m1; j ← jumpFwd; patchHere g; m2; patchHere j`. -/
-theorem ScrSeg.ite {f3 a b : Nat} {m1 m2 : JM Unit} (hf : BrF3 f3) (h1 : a < 32) (h2 : b < 32)
-    (hb1 : ScrSeg m1) (hb2 : ScrSeg m2) :
-    ScrSeg (branchFwd f3 a b >>= fun g => m1 >>= fun _ => jumpFwd >>= fun j => patchHere g >>= fun _ =>
-      m2 >>= fun _ => patchHere j) := by
+
+spec_holds ScrSeg.ite := by
   refine ⟨fun σ => ?_, ?_⟩
   · have hb1' := hb1.1
     have hb2' := hb2.1
@@ -659,8 +498,7 @@ theorem ScrSeg.ite {f3 a b : Nat} {m1 m2 : JM Unit} (hf : BrF3 f3) (h1 : a < 32)
       iapply K $$ %x' %f' %hr'
 
 open Std.Do in
-theorem scr_guardInt {r : Nat} {k : Int} (hrc : r ∈ callerSaved) (h1 : r < 32) (hT : r ≠ T0) :
-    ScrSeg (guardInt r k) := by
+spec_holds scr_guardInt := by
   refine ⟨fun σ => guardInt_spec _ _ σ, ?_⟩
   intro ε Φ q s x f hs hc hr
   iintro #Hc K
@@ -676,6 +514,7 @@ theorem scr_guardInt {r : Nat} {k : Int} (hrc : r ∈ callerSaved) (h1 : r < 32)
     · exact hr.upd hrc _
     · exact (hr.upd (show T0 ∈ callerSaved by decide) _).upd hrc _
 
+set_option maxHeartbeats 1000000 in
 theorem scr_genIntArith (op : Nat) : ScrSeg (genIntArith op) := by
   have dI : ∀ {f3 a b : Nat}, BrF3 f3 → a < 32 → b < 32 → ScrSeg (deoptIf f3 a b) :=
     fun hf h1 h2 => ScrSeg.deoptIf hf h1 h2
@@ -731,12 +570,7 @@ open Std.Do in
 theorem intG_spec (op k : Nat) (σ : Snap) : ⦃fun _ s => ⌜Pre σ s⌝⦄ intG op k ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ :=
   (scr_intG op k).1 σ
 
-theorem wp_boxWr {r : Nat} (hr : r < 32) (h0 : r ≠ 0) (hS : r ≠ S2) {i : JIn} {E : CoPset} {B : Addr} {n : Nat}
-    {x f : Nat → BitVec 64} {Φ : Byte → IP} (hC : Seg (compile i).buf n (boxWr r)) :
-    ⊢ codeAt B (compile i).buf -∗
-      ▷ WP (AExpr.run ⟨ipc B (n + 3), updX x r (((x r <<< 32) >>> 32) ||| x S2), f⟩)
-        @ Stuckness.NotStuck; E {{ Φ }} -∗
-      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+spec_holds wp_boxWr := by
   have h1 := Seg.cons.1 hC
   have h2 := Seg.cons.1 h1.2
   have c1 : Seg (compile i).buf n [(Instr.slli (rg r) (rg r) (BitVec.ofInt 6 32)).encode] :=
@@ -832,33 +666,8 @@ theorem wp_cmpB {r f3 a b : Nat} (hr : r < 32) (h0 : r ≠ 0) (ha : a < 32) (hb 
     rw [updX_updX_same]
     iapply K $$ %_ %(by (try dsimp only); split <;> simp)
 
-theorem boxBool_special {v : BitVec 64} (h : v = 0#64 ∨ v = 1#64) : IsSpecial (v ||| V_FALSE) := by
-  rcases h with rfl | rfl <;> (unfold IsSpecial V_FALSE ptrMask; decide)
-
-theorem boxBool_tf {v : BitVec 64} (h : v = 0#64 ∨ v = 1#64) : v ||| V_FALSE = V_TRUE ∨ v ||| V_FALSE = V_FALSE := by
-  rcases h with rfl | rfl <;> decide
-
-theorem boxInt_isNum (v : BitVec 64) : IsNum (((v <<< 32) >>> 32) ||| INT_BOX) := by
-  right; unfold INT_BOX; bv_decide
-
 section
 variable [HG : HeapGS]
-
-theorem tyOk_int {s s' : JS} {ls st : List (BitVec 64)} (h : IntRef s s') :
-    tyOk (G := G) (HG := HG) s ls st ⊢ tyOk s' ls st := by
-  unfold tyOk
-  iintro ⟨%hs, #Hst, #Hls⟩
-  isplitl []
-  · ipureintro; rw [h.1]; exact hs
-  isplitl []
-  · imodintro; iintro %k %v %hk
-    rcases h.2.1 k with e | e <;> rw [e]
-    · iapply Hst $$ %k %v %hk
-    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
-  · imodintro; iintro %j %v %hj
-    rcases h.2.2 j with e | e <;> rw [e]
-    · iapply Hls $$ %j %v %hj
-    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
 
 end
 
@@ -866,17 +675,7 @@ section
 variable [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
-/-- Load the operands `a` (stack slot `k`) and `b` (slot `k + 1`) into `A0`, `A1`. -/
-theorem wp_ld2 {n : Nat} {a b : BitVec 64} (hr : RegsOk ε x)
-    (hls : ls.length = ε.i.fc.nlocals) (hN : ls.length + st.length + 2 < 2 ^ 59)
-    (hC : Seg (compile ε.i).buf n (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++
-      ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8))) :
-    ⊢ jCtx ε Φ -∗ jRes ε Φ ls (st ++ [a, b]) -∗
-      ▷ (∀ x', ⌜RegsOk ε x' ∧ x' A0 = a ∧ x' A1 = b⌝ -∗
-        jRes ε Φ ls (st ++ [a, b]) -∗ □ valOk a -∗ □ valOk b -∗
-        WP (AExpr.run ⟨ipc ε.B (n + (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).length +
-          (ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8)).length), x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }} := by
+spec_holds wp_ld2 := by
   iintro #Hj R K
   obtain ⟨c2, c3⟩ := Seg.append.1 hC
   ihave %hp := jCtx_frm $$ Hj
@@ -957,7 +756,6 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f
       iapply tyOk_pop $$ Ht
     · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
 
-
 /-- The `S_INT` comparison path (no fused branch) after loading the operands. -/
 theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
@@ -1035,16 +833,7 @@ theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f
     · rw [hv']
       iapply (tyV_triv (by decide) (fun _ => boxBool_tf hv))
 
-/-- A comparison with the `S_INT` strategy that is not fused with a following branch. -/
-theorem wp_BinIC {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
-    (h1 : strategy ε.i pc = S_INT) (hcp : isCompare op = true) (hn : ¬ binFused ε.i pc op)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1) -∗
-      tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+spec_holds wp_BinIC := by
   rw [exec_BinN hb hfb hn] at hc ⊢
   iintro #Hj D K #Ht R HV
   ihave %hp := jCtx_frm $$ Hj
@@ -1068,9 +857,6 @@ theorem wp_BinIC {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt �
   iapply (wp_cmpN hr' hf hls hms hs1 c1) $$ Hj D K [] R HV
   iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
   iexact Ht
-
-theorem KD_pcMap (p : List Int) (s' : JS) (ls st : List (BitVec 64)) :
-    KD ε Φ q { s' with pcMap := p } ls st = KD ε Φ q s' ls st := rfl
 
 /-- The `S_INT` comparison path fused with a conditional jump, after loading the operands. -/
 theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
@@ -1105,17 +891,7 @@ theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x
     iapply tyOk_pop
     iapply tyOk_pop $$ Ht
 
-/-- A comparison with the `S_INT` strategy, fused with the following conditional jump. -/
-theorem wp_BinIF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
-    (hu : binFused ε.i pc op) (h1 : strategy ε.i pc = S_INT)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 2)) = st.length) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 st.length -∗
-      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 2)) -∗
-      tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+spec_holds wp_BinIF := by
   have hcp : isCompare op = true := hu.1
   rw [exec_BinF hb hfb hu] at hc ⊢
   rw [KF_pcMap, KD_pcMap]
@@ -1148,16 +924,7 @@ theorem wp_BinIF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt �
   iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
   iexact Ht
 
-/-- A non-comparison binary operator with the `S_INT` strategy: guarded inline integer arithmetic. -/
-theorem wp_BinIA {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
-    (h1 : strategy ε.i pc = S_INT) (hnc : isCompare op = false)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1) -∗
-      tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+spec_holds wp_BinIA := by
   have hn : ¬ binFused ε.i pc op := fun h => by have := h.1; simp [hnc] at this
   rw [exec_BinN hb hfb hn] at hc ⊢
   iintro #Hj D K #Ht R HV

@@ -12,6 +12,7 @@ ported from the step-indexed `Wp` proofs (`Prog/Spec.lean`).
 The loop owns only the bytes it has yet to write; the written prefix is
 framed out and returned through the continuation.
 -/
+import SafeJIT.Sep.Intf.Memset
 import SafeJIT.Sep.Tactic
 import SafeJIT.Prog.Spec
 
@@ -56,12 +57,7 @@ theorem memset_loop (f : Nat → BitVec 64) (p : Perm) (hpr : p.r = true) (hpw :
       simp only [List.length_cons, List.replicate_succ, bytesAt, bytesQ]
       iframe Hb Hr
 
-theorem memset_spec (x f : Nat → BitVec 64) (p : Perm) (hpr : p.r = true) (hpw : p.w = true)
-    (bs : List Byte) (hlen : bs.length = (x 12).toNat) (hx0 : x 0 = 0) (Φ : Byte → IP) :
-    ⊢ textCode -∗ bytesAt (x 10) p bs -∗
-      (bytesAt (x 10) p (List.replicate bs.length ((x 11).extractLsb' 0 8)) -∗
-        ∀ x', ⌜Clobbers x x' [11, 14, 15]⌝ -∗ WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&memset#64, x, f⟩) {{ Φ }} := by
+spec_holds memset_spec := by
   iintro #Hc Hb K
   sl_step Hc
   sl_step Hc
