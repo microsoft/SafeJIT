@@ -34,6 +34,8 @@ structure GEnv where
   hpm : pm.r = true
   hj : j.toNat % 8 = 0
   hfp : fp.toNat % 8 = 0
+  hfb : fbp = fi.fbP
+  hfbl : i.fb.length = fi.fc.len
 
 /-- The register facts at the entry of every generator. -/
 structure GC (e : GEnv) (y : Nat → BitVec 64) : Prop where
