@@ -35,6 +35,7 @@ import SafeJIT.Jit.JcDisp
 import SafeJIT.Jit.JcElem
 import SafeJIT.Jit.JcEntry
 import SafeJIT.Jit.JcExit
+import SafeJIT.Jit.JcDbg
 import SafeJIT.Jit.JcFin
 import SafeJIT.Jit.JcFrame
 import SafeJIT.Jit.JcHead
@@ -487,6 +488,12 @@ spec_link SafeJIT.Jit.jc_loop
 spec_link SafeJIT.Jit.jc_body
 spec_link SafeJIT.Jit.jc_main
 spec_link SafeJIT.Jit.jc_fix
+-- TODO(dbg-args): placeholders until the proofs of `rv_disasm_spec` / `disasm_insn_spec` are merged;
+-- replace them by `spec_link SafeJIT.Sep.rv_disasm_spec` / `spec_link SafeJIT.Sep.disasm_insn_spec`.
+instance tmpRv [G : SafeJIT.Sep.EngineGS] : SafeJIT.Holds SafeJIT.Sep.rv_disasm_spec.Stmt := sorry
+instance tmpDi [G : SafeJIT.Sep.EngineGS] : SafeJIT.Holds SafeJIT.Sep.disasm_insn_spec.Stmt := sorry
+spec_link SafeJIT.Jit.jc_fail
+spec_link SafeJIT.Jit.jc_dbg
 spec_link SafeJIT.Jit.jc_fin
 spec_link SafeJIT.Sep.op_call
 spec_link SafeJIT.Sep.op_return
