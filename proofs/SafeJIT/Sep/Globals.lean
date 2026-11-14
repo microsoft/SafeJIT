@@ -768,7 +768,7 @@ theorem in_iter {z : Nat → BitVec 64} {j : Nat} (hst : InSt x j z) (hj : j < 6
     ptsN (x1 10) (.own 1) rwPerm 4 Kind.nat.code by rw [h20]; exact .rfl) $$ Ht
   iapply wp_ptsN_user $$ Ht
   iintro %hu Ht
-  have hp : (x1 10).toNat % 16 = 0 ∧ 16 ≤ (x1 10).toNat ∧ (x1 10).toNat < 2 ^ 38 :=
+  have hp : (x1 10).toNat % 16 = 0 ∧ 16 ≤ (x1 10).toNat ∧ (x1 10).toNat < 2 ^ 47 :=
     ⟨hb.1, hb.2.1, by simpa [UserAddr, Sys.userTop] using hu.1⟩
   imod ptsN_persist 8 _ _ _ $$ Hn with #Hn
   imod ptsN_persist 8 _ _ _ $$ Hf with #Hf

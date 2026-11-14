@@ -51,7 +51,7 @@ theorem vc_go {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n
   ihave ⟨-, -, -, -, #F32, #F80⟩ := fn_cells $$ Ho
   ihave HL := run_loop (f := f) hfx hxf hx0 hx3 hxa $$ HR
   have hk : ls.length + st.length < 2 ^ 60 := by
-    have := hfx.top; have := hfx.E38; have := hs.2.2.2; omega
+    have := hfx.top; have := hfx.E47; have := hs.2.2.2; omega
   sl_step Hc with F32
   try any_goals (rw [h23]; bv_omega)
   sl_step Hc with F80
@@ -1024,7 +1024,7 @@ theorem vc_args {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n c : Nat}
   have hnl : fi.fc.nlocals < 2 ^ 16 := by have := hwf.2.2.1; omega
   have hfits := hfx.fits
   have htop := hfx.top
-  have hE := hfx.E38
+  have hE := hfx.E47
   have hal := hfx.al
   ihave ⟨Hv, Hsl⟩ := vstk_args (b := a) vs c n hcv $$ [Hv Hsl]
   · iframe
@@ -1097,7 +1097,7 @@ theorem vc_args {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n c : Nat}
 
 omit HG in
 theorem vmRo_E {E : Addr} {ob : List Byte} :
-    vmRo E ob ⊢ ⌜E.toNat ≤ 2 ^ 38⌝ ∗ ptsN vmEndA .discard rwPerm 8 E := by
+    vmRo E ob ⊢ ⌜E.toNat ≤ 2 ^ 47⌝ ∗ ptsN vmEndA .discard rwPerm 8 E := by
   unfold vmRo; iintro ⟨%h, H, -⟩; iframe H; ipureintro; exact h.2.2.2.1
 
 set_option maxHeartbeats 4000000 in

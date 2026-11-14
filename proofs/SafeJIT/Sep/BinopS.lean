@@ -33,7 +33,7 @@ theorem clob_cs {x y : Nat → BitVec 64} (h : Clobbers x y callerSaved) :
     (List.mem_cons_of_mem _ hj))))
 
 theorem objAt_str_open {p : Addr} {cs : List Byte} : objAt p (.str cs) ⊢
-    ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ ∗ ⌜cs.length ≤ maxStrLen⌝ := by
+    ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47⌝ ∗ ⌜cs.length ≤ maxStrLen⌝ := by
   unfold objAt objRo
   iintro ⟨%hp, -, %hl⟩
   isplitr; · ipureintro; exact hp
@@ -315,7 +315,7 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   · iframe
   iapply wp_ptsN_user (n := 3) $$ Ht
   iintro %hu Ht
-  have hp : (x3 10).toNat % 16 = 0 ∧ 16 ≤ (x3 10).toNat ∧ (x3 10).toNat < 2 ^ 38 := by
+  have hp : (x3 10).toNat % 16 = 0 ∧ 16 ≤ (x3 10).toNat ∧ (x3 10).toNat < 2 ^ 47 := by
     refine ⟨hmb.1, hmb.2.1, ?_⟩
     simpa [UserAddr, Sys.userTop] using hu.1
   ihave Ht := (show ptsN (x3 10) (.own 1) rwPerm (3+1) 0#32 ⊢

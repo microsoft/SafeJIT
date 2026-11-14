@@ -72,7 +72,7 @@ theorem se_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       (∃ w : BitVec 64, ptsN (S + 24#64) (.own 1) rwPerm 8 w) -∗ slots (S - 464) 12 -∗ jPcMap (S + 32) s.pcMap -∗
       jDE (S + 32) s.deoptExit s.epilogue -∗ bytesQ fbp (.own 1) rwPerm fb -∗
       jcK24 x f os S fp fbp fb Φ pc Sep.Op.SET_ELEM (0, (exec (storeStack rd (k : Int) t) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0xcd4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xcd8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HG HK4 HE4 H12 HPM HDE HFB K
   sl_step Hc
   sl_regs y1 hy1
@@ -153,7 +153,7 @@ theorem se_tailA {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       (∃ w : BitVec 64, ptsN S (.own 1) rwPerm 8 w) -∗ slots (S - 464) 12 -∗ jPcMap (S + 32) s.pcMap -∗
       jDE (S + 32) s.deoptExit s.epilogue -∗ bytesQ fbp (.own 1) rwPerm fb -∗
       jcK24 x f os S fp fbp fb Φ pc Sep.Op.SET_ELEM (0, (exec (storeStack rd (k : Int) t) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x12f0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x12f8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HG HK4 HE4 H12 HPM HDE HFB K
   sl_step Hc
   sl_regs y1 hy1
@@ -228,7 +228,7 @@ theorem jc_selem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
       (∃ w : BitVec 64, ptsN (S + 24#64) (.own 1) rwPerm 8 w) -∗
       jcK24 x f os S fp fi.fbP fb Φ pc Sep.Op.SET_ELEM (exec (genInsn pc Sep.Op.SET_ELEM ((k + 3 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xc28#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xc2c#64, y, f⟩) {{ Φ }} := by
   have hn59 : i.fc.nlocals + k + 3 < 2 ^ 59 := by rw [hfc]; omega
   rw [exec_SE hfz, exec_genSetElem (k := k) (by push_cast; rfl) hn59, hfc]
   rw [show (k : Int) + 1 = ((k + 1 : Nat) : Int) by push_cast; rfl,
@@ -359,7 +359,7 @@ theorem jc_selem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   iapply SS $$ Hc Hb0 Hf0
   iintro - Hf0 %y8 %⟨hc8, hst⟩
   ihave HFB := Hfc $$ Hf0
-  have ra : y7 1 &&& 18446744073709551614#64 = &jit_compile+0xc88#64 := by subst hy7; simp [updX]
+  have ra : y7 1 &&& 18446744073709551614#64 = &jit_compile+0xc8c#64 := by subst hy7; simp [updX]
   rw [ra]
   have g8 : JcB x y8 S fp pc := by
     have g7 : JcB x y7 S fp pc := by subst hy7; jcb; exact g6

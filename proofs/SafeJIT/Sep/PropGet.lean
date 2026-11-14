@@ -23,12 +23,12 @@ theorem shapeAt_agree {s : Addr} {ns ns' : List Nat} : ⊢ shapeAt s ns -∗ sha
 
 /-- A C string in memory is shorter than the user address space. -/
 theorem wp_cstr_len {r : ARegs} {Φ : Byte → IP} {a : Addr} {dq : DFrac} {p : Perm} {s : List Byte} :
-    ⊢ bytesQ a dq p (s ++ [0]) -∗ (⌜s.length < 2 ^ 38⌝ -∗ bytesQ a dq p (s ++ [0]) -∗
+    ⊢ bytesQ a dq p (s ++ [0]) -∗ (⌜s.length < 2 ^ 47⌝ -∗ bytesQ a dq p (s ++ [0]) -∗
       WP (AExpr.run r) {{ Φ }}) -∗ WP (AExpr.run r) {{ Φ }} := by
   iintro Hb K
-  by_cases hl : s.length < 2 ^ 38
+  by_cases hl : s.length < 2 ^ 47
   · iapply K $$ %hl Hb
-  · have hi : 2 ^ 38 - a.toNat < (s ++ [0]).length := by simp; omega
+  · have hi : 2 ^ 47 - a.toNat < (s ++ [0]).length := by simp; omega
     ihave ⟨-, Hc, -⟩ := (bytesQ_get _ _ a hi).1 $$ Hb
     iapply wp_cell_user $$ Hc
     iintro %hu -
@@ -36,7 +36,7 @@ theorem wp_cstr_len {r : ARegs} {Φ : Byte → IP} {a : Addr} {dq : DFrac} {p : 
     obtain ⟨hu, -⟩ := hu
     have ha := a.isLt
     simp only [Sys.userTop, BitVec.toNat_add, BitVec.toNat_ofNat] at hu
-    rw [Nat.mod_eq_of_lt (a := 2 ^ 38 - a.toNat) (by omega), Nat.mod_eq_of_lt (by omega)] at hu
+    rw [Nat.mod_eq_of_lt (a := 2 ^ 47 - a.toNat) (by omega), Nat.mod_eq_of_lt (by omega)] at hu
     omega
 
 omit G in
@@ -152,7 +152,7 @@ theorem gp_err {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {n : Nat
   have hv0 : v 0 = 0 := by subst hv; sl_simp; try exact h0
   have hv3 : v 3 = gpAddr := by subst hv; sl_simp; exact h3
   have hv2 : v 2 = x 2 - 32 := by subst hv; sl_simp; exact h2
-  have hv10 : v 10 = 1073808256#64 := by subst hv; sl_simp
+  have hv10 : v 10 = 1073808456#64 := by subst hv; sl_simp
   have hv11 : v 11 = x' 10 := by subst hv; sl_simp
   have hv12 : v 12 = nm := by subst hv; sl_simp
   ihave ⟨%h0t, Htb⟩ := (show cstrQ nm .discard pn t ⊢ iprop(⌜0 ∉ t⌝ ∗ bytesQ nm .discard pn (t ++ [0]))

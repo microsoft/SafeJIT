@@ -509,7 +509,7 @@ theorem se_tail {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
     (h10 : y 10 = d) (hli : vs.length ≤ i) (hic : i < cap) (hi : i ≤ 99999999) (hcap : cap < 2 ^ 28)
     (hr : (wordsBytes vs ++ rest).length = 8 * cap)
     (hdm : d.toNat % 16 = 0 ∧ 16 ≤ d.toNat ∧ d.toNat + 8 * cap < 2 ^ 64)
-    (ha : a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 38) :
+    (ha : a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 47) :
     ⊢ textCode -∗ □ valOk (x 12) -∗ ptsN (a + 4#64) (.own 1) rwPerm 4 lw -∗
       ptsN (a + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ anyBytes (a + 12#64) 4 -∗
       ptsN (a + 16#64) (.own 1) rwPerm 8 d -∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) -∗
@@ -555,7 +555,7 @@ theorem se_fill {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
     (hi : i ≤ 99999999) (hcap : cap < 2 ^ 28)
     (hr : (wordsBytes vs ++ rest).length = 8 * cap)
     (hdm : d.toNat % 16 = 0 ∧ 16 ≤ d.toNat ∧ d.toNat + 8 * cap < 2 ^ 64)
-    (ha : a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 38) :
+    (ha : a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 47) :
     ⊢ textCode -∗ □ valOk (x 12) -∗ ptsN (a + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 vs.length) -∗
       ptsN (a + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ anyBytes (a + 12#64) 4 -∗
       ptsN (a + 16#64) (.own 1) rwPerm 8 d -∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) -∗
@@ -609,7 +609,7 @@ theorem se_grow {y g : Nat → BitVec 64} {a d : Addr} {vs : List (BitVec 64)} {
     (h10 : y 10 = d) (h18 : y 18 = BitVec.ofNat 64 cap) (hli : vs.length ≤ i) (hci : cap ≤ i) (hc0 : 0 < cap)
     (hi : i ≤ 99999999) (hr : (wordsBytes vs ++ rest).length = 8 * cap)
     (hdm : d.toNat % 16 = 0 ∧ 16 ≤ d.toNat ∧ d.toNat + 8 * cap < 2 ^ 64)
-    (ha : a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 38) :
+    (ha : a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 47) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 12) -∗ ptsN (a + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 vs.length) -∗
       ptsN (a + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ anyBytes (a + 12#64) 4 -∗
       ptsN (a + 16#64) (.own 1) rwPerm 8 d -∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) -∗
@@ -727,7 +727,7 @@ theorem se_idx {y g : Nat → BitVec 64} {a : Addr} (hy : SE x y) (hg : FKeep f 
       WP (AExpr.run ⟨&rt_set_elem+0xdc#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hw #Ha HW HM
   ihave #Hc := rtCtx_text $$ HC
-  ihave %ha := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 38⌝) from by
+  ihave %ha := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 47⌝) from by
     unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ha
   ihave ⟨%os, %vs, Hraw, Hvs, Hos, HS, He, HA, Hcl⟩ := rtWorld_arrA $$ Ha HW
   unfold arrRaw

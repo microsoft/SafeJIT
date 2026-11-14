@@ -44,7 +44,7 @@ def _root_.SafeJIT.Proc.AState.regs (s : AState) : ARegs := ⟨s.pc, s.x, s.f⟩
 
 /-- The process fetches the word `w` at `pc`. -/
 def Fetch (μ : Mem) (pc : Addr) (w : BitVec 32) : Prop :=
-  TextPC pc ∧ μ.executable pc 4 ∧ μ.load pc 4 = some w
+  TextPC pc ∧ μ.fetchable pc 4 ∧ μ.load pc 4 = some w
 
 /-- One instruction or syscall. -/
 inductive AStep : AExpr → AMem → AExpr → AMem → Prop where

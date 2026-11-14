@@ -60,7 +60,7 @@ variable [G : EngineGS]
 variable {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP}
 
 theorem wp_arrIdx {p dd : Addr} {n : Nat} (hn : n < 2 ^ 28) (hp : x A0 = p)
-    (hal : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) (hs : StW s) (hc : CF i q s (exec arrIdx i s).2) :
+    (hal : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47) (hs : StW s) (hc : CF i q s (exec arrIdx i s).2) :
     ⊢ codeAt B (compile i).buf -∗ ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗
       ptsN (p + 16#64) (.own 1) rwPerm 8 dd -∗
       (ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗ ptsN (p + 16#64) (.own 1) rwPerm 8 dd -∗

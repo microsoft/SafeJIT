@@ -58,8 +58,12 @@ theorem getD_flatMap_wordBytes (l : List TWord) (k i : Nat) (hk : k < l.length) 
       rw [show 4 * (k + 1) + i - 4 = 4 * k + i by omega]
       exact ih k (by simp at hk; omega)
 
+/-- Every byte written since the last instruction-cache flush is still writable:
+then no read-only byte is stale in the instruction cache. -/
+def DirtyW (μ : Mem) : Prop := ∀ x, μ.dirty x = true → ∃ c, μ x = some c ∧ c.perm.w = true
+
 /-- Four bytes with an executable protection, holding the encoding of `w`, load as `w`. -/
-theorem load_word (μ : Mem) (a : Addr) (w : BitVec 32) (p : Perm) (hx : p.x = true)
+theorem load_word' (μ : Mem) (a : Addr) (w : BitVec 32) (p : Perm) (hx : p.x = true)
     (hwrap : a.toNat + 4 ≤ 2 ^ 64)
     (h : ∀ i < 4, μ (a + BitVec.ofNat 64 i) = some ⟨p, (wordBytes w).getD i 0⟩) :
     μ.load a 4 = some w ∧ μ.executable a 4 := by
@@ -75,6 +79,18 @@ theorem load_word (μ : Mem) (a : Addr) (w : BitVec 32) (p : Perm) (hx : p.x = t
   congr 1
   bv_decide
 
+/-- Four bytes with an executable, read-only protection, holding the encoding of
+`w`, load as `w` and can be fetched. -/
+theorem load_word (μ : Mem) (a : Addr) (w : BitVec 32) (p : Perm) (hx : p.x = true)
+    (hpw : p.w = false) (hdw : DirtyW μ) (hwrap : a.toNat + 4 ≤ 2 ^ 64)
+    (h : ∀ i < 4, μ (a + BitVec.ofNat 64 i) = some ⟨p, (wordBytes w).getD i 0⟩) :
+    μ.load a 4 = some w ∧ μ.fetchable a 4 := by
+  refine ⟨(load_word' μ a w p hx hwrap h).1, (load_word' μ a w p hx hwrap h).2, fun i hi => ?_⟩
+  cases hd : μ.dirty (a + BitVec.ofNat 64 i)
+  · rfl
+  · obtain ⟨c, hc, hcw⟩ := hdw _ hd
+    rw [h i hi] at hc; cases hc; simp_all
+
 theorem textBase_toNat : textBase.toNat = &main := rfl
 theorem vaddr0_toNat : (&__ehdr_start : Addr).toNat = &__ehdr_start := rfl
 
@@ -83,13 +99,14 @@ theorem vaddr0_toNat : (&__ehdr_start : Addr).toNat = &__ehdr_start := rfl
 def textAddr (k : Nat) : Addr := textBase + BitVec.ofNat 64 (4 * k)
 
 /-- **Fetching from `.text`.** In a memory where the image is loaded, text word `k`
-is executable and holds `(textAt k).encode`. -/
-theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (k : Nat) (hk' : k < textLen) :
-    μ.load (textAddr k) 4 = some (textAt k).encode ∧ μ.executable (textAddr k) 4 := by
+can be fetched and holds `(textAt k).encode`. -/
+theorem text_fetch (μ : Mem) (hs : textSegment.loaded μ) (hdw : DirtyW μ) (k : Nat)
+    (hk' : k < textLen) :
+    μ.load (textAddr k) 4 = some (textAt k).encode ∧ μ.fetchable (textAddr k) 4 := by
   have hk : k < text.length := by rw [text_length]; exact hk'
   rw [← text_getElem k hk]
   rw [textLen_eq] at hk'
-  apply load_word _ _ _ ⟨true, false, true⟩ rfl
+  apply load_word _ _ _ ⟨true, false, true⟩ rfl rfl hdw
   · simp only [textAddr, textBase_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   · intro i hi
     have hp := preTextLen_eq
@@ -122,20 +139,20 @@ theorem textAddr_textPC (k : Nat) (hk : k < textLen) : TextPC (textAddr k) := by
 /-- **The rule for a text instruction.** In a `Cfg` state at text word `k`, with the
 text segment loaded and `textAt k = .insn i`, one cycle takes the step `i.Sem`. -/
 theorem stepOK_text {Inv : PState → Prop} (σ : PState) (hc : Cfg σ.regs)
-    (ht : textSegment.loaded σ.mem) (k : Nat) (hk : k < textLen)
+    (ht : textSegment.loaded σ.mem) (hdw : DirtyW σ.mem) (k : Nat) (hk : k < textLen)
     (hpc : σ.regs .PC = textAddr k) (i : Instr) (hi : textAt k = .insn i)
     (hpre : i.Pre σ.regs σ.mem)
     (hinv : ∀ σ', Cfg σ'.regs → σ'.os = σ.os → i.Sem σ.regs σ.mem σ'.regs σ'.mem → Inv σ') :
     StepOK Inv σ := by
-  obtain ⟨hf, hx⟩ := text_fetch σ.mem ht k hk
+  obtain ⟨hf, hx⟩ := text_fetch σ.mem ht hdw k hk
   rw [hi] at hf
   rw [← hpc] at hf hx
   exact stepOK_instr i σ hc (hpc ▸ textAddr_textPC k hk) hf hx hpre hinv
 
 /-- Text word `k` is an `ecall`: the process is at a syscall. -/
-theorem atEcall_text (σ : PState) (ht : textSegment.loaded σ.mem) (k : Nat) (hk : k < textLen)
+theorem atEcall_text (σ : PState) (ht : textSegment.loaded σ.mem) (hdw : DirtyW σ.mem) (k : Nat) (hk : k < textLen)
     (hpc : σ.regs .PC = textAddr k) (hi : textAt k = .ecall) : atEcall σ := by
-  obtain ⟨hf, hx⟩ := text_fetch σ.mem ht k hk
+  obtain ⟨hf, hx⟩ := text_fetch σ.mem ht hdw k hk
   rw [hi] at hf
   exact ⟨hpc ▸ hx, hpc ▸ hf⟩
 

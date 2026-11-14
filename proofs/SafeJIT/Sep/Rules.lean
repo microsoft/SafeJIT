@@ -63,20 +63,23 @@ instance ptsN_persistent {p : Perm} : ∀ {n a w}, Persistent (ptsN a (.discard)
     have := @ptsN_persistent p n (a + 1) (w.extractLsb' 8 (8 * n))
     simp only [ptsN, ptsC]; infer_instance
 
-/-- The executable word `w` at `pc`, owned read-only. -/
+/-- The executable word `w` at `pc`, owned read-only and coherent with the
+instruction cache. -/
 def instrAt (pc : Addr) (w : BitVec 32) : IP :=
-  iprop(∃ p : Perm, ⌜p.x = true⌝ ∗ ptsN pc .discard p 4 w)
+  iprop(∃ p : Perm, ⌜p.x = true⌝ ∗ ptsN pc .discard p 4 w ∗ cleanN pc 4)
 
 instance {pc w} : Persistent (instrAt pc w) := by
   simp only [instrAt]; infer_instance
 
 theorem instrAt_fetch {h : MemF Cell} {μ : Mem} {pc : Addr} {w : BitVec 32} (htx : TextPC pc)
-    (hok : MemOK h μ) : ⊢ (G.γm ↪●MAP h) -∗ instrAt pc w -∗ ⌜Fetch μ pc w⌝ := by
+    (hok : MemOK h μ) :
+    ⊢ (G.γm ↪●MAP h) -∗ cleanI h μ -∗ instrAt pc w -∗ ⌜Fetch μ pc w⌝ := by
   unfold instrAt
-  iintro Hauth ⟨%p, %hpx, Hpts⟩
+  iintro Hauth Hcl ⟨%p, %hpx, Hpts, #Hn⟩
   ihave %hh := ptsN_lookup 4 pc w (by decide) $$ Hauth Hpts
+  ihave %hc := cleanI_clean 4 pc $$ Hcl Hn
   ipureintro
-  exact ⟨htx, hh.can hok (by decide) (by decide) Perm.x hpx, hh.load hok (by decide)⟩
+  exact ⟨htx, ⟨hh.can hok (by decide) (by decide) Perm.x hpx, hc⟩, hh.load hok (by decide)⟩
 
 /-! ## Instruction rules -/
 
@@ -89,8 +92,8 @@ theorem wp_none {E : CoPset} {i : Instr} {r : ARegs} {Φ : Byte → IP}
   iintro #Hi H
   iapply wp_run
   simp only [memInterp]
-  iintro %m ⟨%h, Hauth, %hok, Hos⟩
-  ihave %hf := instrAt_fetch htx hok $$ Hauth Hi
+  iintro %m ⟨%h, Hauth, %hok, Hos, Hcl⟩
+  ihave %hf := instrAt_fetch htx hok $$ Hauth Hcl Hi
   have hpre := (i.access_none hi m 0).1
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
@@ -101,10 +104,10 @@ theorem wp_none {E : CoPset} {i : Instr} {r : ARegs} {Φ : Byte → IP}
   obtain ⟨-, hmem, hos⟩ := i.access_none hi m fl
   imod Hclose with -
   imodintro
-  isplitl [Hauth Hos]
+  isplitl [Hauth Hos Hcl]
   · iexists h
     rw [hmem, hos]
-    iframe Hauth Hos
+    iframe Hauth Hos Hcl
     ipureintro; exact hok
   · iapply H
 
@@ -122,8 +125,8 @@ theorem wp_load {E : CoPset} {i : Instr} {r : ARegs} {a : Addr} {n : Nat} {dq : 
   iintro #Hi Hpts H
   iapply wp_run
   simp only [memInterp]
-  iintro %m ⟨%h, Hauth, %hok, Hos⟩
-  ihave %hf := instrAt_fetch htx hok $$ Hauth Hi
+  iintro %m ⟨%h, Hauth, %hok, Hos, Hcl⟩
+  ihave %hf := instrAt_fetch htx hok $$ Hauth Hcl Hi
   ihave %hh := ptsN_lookup n a w (by omega) $$ Hauth Hpts
   have hld := hh.load hok (by omega)
   have hpre := (i.access_load hi m 0).1 (dataAddr_of_user hn hal (hh.user hok hn0)) ⟨w, hld⟩
@@ -137,10 +140,10 @@ theorem wp_load {E : CoPset} {i : Instr} {r : ARegs} {a : Addr} {n : Nat} {dq : 
   obtain ⟨-, hmem, hos⟩ := i.access_load hi m fl
   imod Hclose with -
   imodintro
-  isplitl [Hauth Hos]
+  isplitl [Hauth Hos Hcl]
   · iexists h
     rw [hmem, hos]
-    iframe Hauth Hos
+    iframe Hauth Hos Hcl
     ipureintro; exact hok
   · iapply H $$ Hpts %fl %m %hld
 
@@ -158,8 +161,8 @@ theorem wp_store {E : CoPset} {i : Instr} {r : ARegs} {a : Addr} {n : Nat} {p : 
   iintro #Hi Hpts H
   iapply wp_run
   simp only [memInterp]
-  iintro %m ⟨%h, Hauth, %hok, Hos⟩
-  ihave %hf := instrAt_fetch htx hok $$ Hauth Hi
+  iintro %m ⟨%h, Hauth, %hok, Hos, Hcl⟩
+  ihave %hf := instrAt_fetch htx hok $$ Hauth Hcl Hi
   ihave %hh := ptsN_lookup n a w (by omega) $$ Hauth Hpts
   have hpre := (i.access_store hi m 0).1 (dataAddr_of_user hn hal (hh.user hok hn0))
     (hh.can hok hn0 hn8 Perm.r hpr) (hh.can hok hn0 hn8 Perm.w hpw)
@@ -175,9 +178,10 @@ theorem wp_store {E : CoPset} {i : Instr} {r : ARegs} {a : Addr} {n : Nat} {p : 
   imodintro
   rw [hnext]
   simp only [AState.regs]
-  isplitl [Hauth Hos]
+  ihave Hcl := cleanI_store (μ := m.mem) hh hpw hh' $$ Hcl
+  isplitl [Hauth Hos Hcl]
   · iexists h'
-    iframe Hauth Hos
+    iframe Hauth Hos Hcl
     ipureintro; exact memOK_store hok hh hh'
   · iapply H $$ Hpts
 

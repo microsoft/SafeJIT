@@ -402,7 +402,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     rw [hr10, hr11, List.length_replicate]; exact .rfl) $$ HB
   iapply wp_ptsN_user (n := 3) $$ P0
   iintro %hpu P0
-  have hp38 : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38 :=
+  have hp47 : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47 :=
     ⟨hp.1, hp.2, by simpa [UserAddr, Sys.userTop] using hpu.1⟩
   -- the code is well-formed
   have hl : e2.lastOp = ((e1.len : Nat) : Int) := by rw [he2]; rfl
@@ -468,7 +468,7 @@ theorem finish_function_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : 
     iapply (slots_split (a := x 2 - 192) (b := w 2 - 144) 2 18 (by rw [w2]; bv_omega)).2
     iframe Hs2 H18
   iapply gc_add_fn_spec (x := g) (f := f) (os := os) (Φ := Φ) (pm := pm) (fi := ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10, ip, ns⟩)
-    g0 g3 (by rw [g2]; bv_omega) hpm g10 hp38 $$ Hc HRo HΦ Hg Hos HSt He HA HH HP0 HRest HBody
+    g0 g3 (by rw [g2]; bv_omega) hpm g10 hp47 $$ Hc HRo HΦ Hg Hos HSt He HA HH HP0 HRest HBody
   iintro %x2 %hc2 Hg Hos HSt He HA HH #Ho
   rw [show g 1 &&& 18446744073709551614#64 = &finish_function+0xc0#64 by rw [← hg]; sl_simp]
   have b0 : x2 0 = 0 := by rw [hc2 0 (by decide), g0]

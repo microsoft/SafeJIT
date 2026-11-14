@@ -45,7 +45,19 @@ from an initial state of the program is *not stuck*. The process language
   every FP register is 8 bits wide.
 * **The process abstraction** (`Proc/Lang.lean`, `Proc/Init.lean`): one U-mode hart with
   `satp = Bare` over a byte-addressed address space with per-page RWX protection;
-  sequentially consistent memory; no signals; no interrupts. The model's PMA table
+  sequentially consistent memory; no signals; no interrupts.
+  **Instruction cache.** Sail executes `fence.i` as a no-op (`sail_barrier`) and leaves
+  I-cache coherence to the memory model. On SMP Linux, `fence.i` alone is not enough
+  anyway, because the thread may migrate to another hart. So `Proc.Mem` tracks *dirty*
+  bytes: every store marks the bytes it writes. An instruction fetch (`.AK_ifetch`, and
+  the `ecall` the process layer decodes) of a dirty byte has no step, so the process is
+  stuck. Only a `riscv_flush_icache` that returns 0 clears the dirty bits (`Mem.flushICache`).
+  The initial image is clean.
+  **Address-space size.** Linux on Sv57 can hand out addresses up to 2^56: `mmap` falls back
+  above `DEFAULT_MAP_WINDOW = 2^47` once the low window is full, and before Linux 6.6 the
+  stack sat just below `TASK_SIZE`. So the kernel may place the stack and `mmap` results
+  anywhere below `Sys.taskTop = 2^56`. The program only relies on memory below
+  `Sys.userTop = 2^47`, which fits the 48-bit pointer mask. The model's PMA table
   (`userPMA`) is main memory below 2^56, except for the model's CLINT at
   `[0x2000000, 0x20C0000)`. The model's configuration check requires that hole, so the
   process must never map anything there (`Mem.Sane`, the `mmap` contract). `safejit` is
@@ -53,9 +65,14 @@ from an initial state of the program is *not stuck*. The process language
 * **The syscall contract** (`Proc/Syscall.lean`): `read`, `write`, `openat`, `close`,
   `lseek`, `mmap` (anonymous only), `mprotect`, `munmap`, `clock_gettime`,
   `riscv_flush_icache`, `exit_group`. Every call except `exit_group` may fail with any errno.
+  A successful `mmap` returns fresh pages below 2^56. `munmap` of page-aligned memory may
+  succeed even if some of the pages are not mapped, as on Linux.
+  A failed `riscv_flush_icache` leaves the instruction cache stale, so code that ignores the
+  result cannot be proved safe.
 * **The exec writes** (`execWrites` in `Proc/Init.lean`): the register state Linux sets up.
-  The initial stack (`StackFrame`) lies in `[2^37, 2^38)`, as Linux places it below
-  `STACK_TOP = 2^38` with at most 1 GiB of randomization.
+  The initial stack (`StackFrame`) lies in `[2^37, 2^56)`. Linux places it below
+  `STACK_TOP`, which is 2^38, 2^47, or (on Sv57 before Linux 6.6) up to 2^56, with at
+  most 1 GiB of randomization.
 * **The ELF dump** of the binary into Lean (to come).
 
 Floating point is *not* trusted. The model's softfloat operations are opaque functions,
@@ -70,6 +87,20 @@ before it is used.
   arrays, lexer out-of-bounds reads, length overflows, unchecked `realloc`/`mprotect`.
   See the "Limits and errors" section of [`src/README.md`](../src/README.md). `make robustness` exercises
   them.
+* **Checked instruction-cache flush (found by the proof).** Sail treats `fence.i` as a
+  no-op, which left I-cache coherence unmodeled. When we added it to the process model
+  (bytes written since the last successful `riscv_flush_icache` cannot be fetched), the
+  `jit_compile` proof no longer went through: `jit.c` called `__builtin___clear_cache` and
+  ignored whether the flush succeeded, so a failed flush could run stale instructions.
+  `jit_compile` now calls `__riscv_flush_icache` and checks its result. If the flush fails,
+  it unmaps the code and the compilation fails.
+* **Addresses checked against 2^47 (found by the proof).** The model used to assume
+  that all memory lies below 2^38, but Linux uses 2^47 on Sv48. On Sv57 it can also go
+  above 2^47, both for the stack (before Linux 6.6) and for `mmap` once the low window is
+  exhausted, which would break the 48-bit NaN-boxed pointers. The libc now checks this.
+  `__libc_start` exits with status 127 if the initial stack or any `argv` string is at or
+  above 2^47. The `mmap` wrapper unmaps a mapping that reaches above 2^47 and fails with
+  `ENOMEM`, so `malloc` and `jit_compile` fail cleanly instead.
 * **Bytecode metadata by construction.** The compiler records each instruction's stack depth
   and jump-target flag as it emits, instead of running a separate analysis. The proof splits
   into a bytecode well-formedness predicate, which the compiler is proved to establish
@@ -103,9 +134,17 @@ before it is used.
      `Q`. The `twalk` tactic proves `TFin` goals for a whole `cycle` at a symbolic pc and
      symbolic addresses. It does this one effect at a time: branch conditions are decided
      by a discharger (`twalk_disch`: `decide`, then `bv_decide`, then `bv_omega`), and
-     closed subterms are folded by kernel `whnf`. The rewrite lemmas are the simp sets
+     closed subterms are folded by kernel `whnf`. Each condition first gets one cached
+     `twalk_norm` simp pass. If that fails, the discharger runs with only the hypotheses
+     that mention the condition's free variables, and falls back to the full context.
+     The rewrite lemmas are the simp sets
      `twalk_simp` and `twalk_rw` (`Proc/WalkSimp.lean`, `Proc/WalkLemmas.lean`).
-     A cycle takes 5–25 s to walk. Trust: `bv_decide` adds `Lean.ofReduceBool` axioms, as in xv6iris.
+     The two main-memory PMA regions are merged into one rewrite
+     (`matching_pma_region_userPMA_main`), so a bridge lemma walks its cycle once
+     rather than once per region of the pc and data address.
+     A cycle takes 5–25 s to walk. Trust: each `bv_decide` call adds an auxiliary axiom
+     (`_native.bv_decide.ax…`) for the compiled run of its verified LRAT checker, as in
+     xv6iris. No proof uses `native_decide`.
      Matches on symbolic bit-vector discriminants (the decoder) are normalised by
      simprocs that select instruction fields by width (`extractAppend`, `setWidthSame`,
      `updateSubrangeFull`). `set_option twalk.trace true` logs every step and condition
@@ -152,6 +191,7 @@ before it is used.
      Results are the model's opaque softfloat functions (`riscv_f64Add 0#3 a b`, …). The
      `fp_leaf` tactic closes the leaves.
    * `Proc/BridgeFence.lean`: `fence.i`, which the model executes as a silent barrier.
+     The process layer does not rely on it for I-cache coherence (see the trusted base).
    * Every lemma holds for any oracle `orc`. None of them assumes anything about
      `nextPC`, because the model sets `nextPC := PC + 4` before it executes the
      instruction, so the lemmas also apply after a syscall, which only advances `PC`.
@@ -301,7 +341,11 @@ before it is used.
    code preserves the frame and value invariants (`Jit/Inv.lean` and the per-opcode files). That theorem is built from per-opcode
    template lemmas, soundness of the abstract slot/local types used for guard elimination,
    and correctness of the deopt/OSR exits, which store pc and depth consistently with the
-   interpreter. `mprotect` to R+X and `riscv_flush_icache` make the code fetchable.
+   interpreter. `mprotect` to R+X and a *successful* `riscv_flush_icache` make the code
+   fetchable. In the separation logic, a persistent `cleanAt a` token (`Sep/Res.lean`)
+   records that byte `a` is read-only and clean. `instrAt` requires it, and only the flush
+   rule (`wp_sys_flush_icache`) or boot hands it out. `jit_compile` unmaps the code and
+   fails if the flush fails.
    `jh_holds` (`Jit/JcSpec.lean`) packages this as the `JH` clause the interpreter assumes.
 7. **Adequacy**: `safe_of_safeN` and its instantiation `binarySafe_of_wp` (done);
    `binarySafe_of_main` reduces `BinarySafe` to the safety of `main`.

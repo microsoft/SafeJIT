@@ -247,28 +247,58 @@ partial def resolveFpr (f i : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr) := do
 
 /-! ## The discharger -/
 
+/-- Clear the propositional hypotheses irrelevant to `p`.  The discharger's
+tactics (`simp … at *`, `bv_decide`, `simp_all`) work on every hypothesis, and
+most of the context (the `Cfg` facts) is irrelevant to a given condition.
+A hypothesis is relevant if it shares a free variable with `p`, except that a
+register fact `f r = v` (`f` a variable, `r` closed) is relevant only if `f r`
+itself occurs in `p`: otherwise every `Cfg` fact would be kept as soon as `p`
+mentions the register file. -/
+def focusOn (g : MVarId) (p : Lean.Expr) : MetaM MVarId := g.withContext do
+  let p ← instantiateMVars p
+  let vs := (collectFVars {} p).fvarSet
+  let mut drop := #[]
+  for ld in (← getLCtx) do
+    if ld.isImplementationDetail then continue
+    unless ← isProp ld.type do continue
+    let t ← instantiateMVars ld.type
+    let keep := match t.eq? with
+      | some (_, l, _) =>
+        if l.getAppFn.isFVar && l.getAppNumArgs > 0 && l.getAppArgs.all (!·.hasFVar) then
+          (p.find? (· == l)).isSome
+        else t.hasAnyFVar (vs.contains ·)
+      | none => t.hasAnyFVar (vs.contains ·)
+    unless keep do drop := drop.push ld.fvarId
+  g.tryClearMany drop
+
 /-- A simp discharger running `disch`; unlike `tacticToDischarge` it fails (rather
 than admitting the goal) when `disch` does not close it, and drops any messages. -/
-def strictDischarge (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) : TacticM Simp.Discharge := do
+def strictDischarge (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (focus : Bool) :
+    TacticM Simp.Discharge := do
   let ctx ← readThe Term.Context
   let st ← getThe Term.State
   return fun e => do
     let mvar ← mkFreshExprSyntheticOpaqueMVar e `simp.discharger
     let msgs ← Core.getMessageLog
+    let t0 ← IO.monoMsNow
     let runTac? : TermElabM (Option Lean.Expr) :=
       try
         Term.withoutModifyingElabMetaStateWithInfo <| Term.withoutErrToSorry do
-          let gs ← Tactic.run mvar.mvarId! (Tactic.withoutRecover (evalTactic disch))
+          let g ← if focus then focusOn mvar.mvarId! e else pure mvar.mvarId!
+          let gs ← Tactic.run g (Tactic.withoutRecover (evalTactic disch))
           let pf ← instantiateMVars mvar
           if gs.isEmpty && !pf.hasSorry && !pf.hasExprMVar then return some pf
           return none
       catch _ => return none
     let (r, _) ← liftM (m := MetaM) <| Term.TermElabM.run runTac? ctx st
     Core.setMessageLog msgs
+    if twalk.trace.get (← getOptions) then
+      traceLine s!"[twalk side] {r.isSome} {(← IO.monoMsNow) - t0}ms: {← ppExpr e}"
     return r
 
 /-- Rewrite `e` with the conditional `twalk_rw` lemmas, side conditions by the
-discharger. -/
+discharger: first with the relevant hypotheses only (`focusOn`), then, if no
+lemma applied, with all of them. -/
 def simpRw (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (e : Lean.Expr) :
     TacticM Simp.Result := do
   let saved ← getGoals
@@ -276,17 +306,21 @@ def simpRw (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (e : Le
   try
     let stx ← `(tactic| simp only [twalk_rw])
     let { ctx, simprocs, .. } ← mkSimpContext stx (eraseLocal := false)
-    let d ← strictDischarge disch
-    return (← simp e ctx simprocs (some d)).1
+    let r := (← simp e ctx simprocs (some (← strictDischarge disch true))).1
+    if r.expr != e then return r
+    return (← simp e ctx simprocs (some (← strictDischarge disch false))).1
   finally
     setGoals saved
 
-/-- Prove `p` with the discharger, or fail. -/
-def discharge (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (p : Lean.Expr) : TacticM (Option Lean.Expr) := do
+/-- Prove `p` with the discharger, or fail.  With `focus`, only the hypotheses
+that share a variable with `p` are visible. -/
+def discharge (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (p : Lean.Expr) (focus := false) :
+    TacticM (Option Lean.Expr) := do
   let m ← mkFreshExprSyntheticOpaqueMVar p
   let s ← saveState
   try
-    let gs ← Tactic.run m.mvarId! (Tactic.withoutRecover (evalTactic disch))
+    let g ← if focus then focusOn m.mvarId! p else pure m.mvarId!
+    let gs ← Tactic.run g (Tactic.withoutRecover (evalTactic disch))
     let pf ← instantiateMVars m
     -- `done`-like tactics admit goals and abort; never accept such a proof
     if gs.isEmpty && !pf.hasSorry && !pf.hasMVar then return some pf
@@ -382,22 +416,54 @@ def simpNorm (wc : WCache) (e : Lean.Expr) (rounds : Nat := 4) : TacticM Simp.Re
   wc.memo.modify (·.insert e r)
   return r
 
+/-- Decide `c` from the condition alone: normalise it with the walk's cached
+`twalk_norm` context (`simpNorm`) and, if that leaves a closed proposition,
+evaluate it.  One pass serves both polarities, and neither the simp set nor
+the hypotheses are re-processed. -/
+def decideFast (wc : WCache) (c : Lean.Expr) : TacticM (Option (Bool × Lean.Expr)) := do
+  let r ← simpNorm wc c
+  let e := r.expr
+  let eqPf ← match r.proof? with
+    | some p => pure p
+    | none => mkEqRefl c
+  if e.isConstOf ``True then return some (true, ← mkAppM ``of_eq_true #[eqPf])
+  if e.isConstOf ``False then return some (false, ← mkAppM ``of_eq_false #[eqPf])
+  if e.hasFVar || e.hasMVar then return none
+  let inst ← try synthInstance (mkApp (mkConst ``Decidable) e) catch _ => return none
+  match ← decideClosed e inst with
+  | some true =>
+    return some (true, ← mkAppM ``Eq.mpr #[eqPf, ← mkDecideProof e])
+  | some false =>
+    let hn ← mkDecideProof (mkNot e)
+    return some (false, ← mkAppM ``mt #[← mkAppM ``Eq.mp #[eqPf], hn])
+  | none => return none
+
 /-- Decide condition `c` with the discharger: `(true, h : c)` or `(false, h : ¬c)`.
 With `diagnose`, failure is an error explaining both attempts. -/
-def decideCond (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (c : Lean.Expr) (diagnose := true) :
+def decideCond (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (c : Lean.Expr) (diagnose := true) :
     TacticM (Option (Bool × Lean.Expr)) := do
   let c' ← foldClosed c
   if twalk.trace.get (← getOptions) then
     traceLine s!"[twalk cond] {← ppExpr c'}"
-  -- cheap normalisation first, on both polarities: most decoder conditions
-  -- reduce to `True`/`False` without a decision procedure
-  let cheap ← `(tacticSeq| (try twalk_fold) <;> twalk_norm <;> (try twalk_fold) <;> (try decide) <;> fail)
   let tr (s : String) : TacticM Unit := do
     if twalk.trace.get (← getOptions) then traceLine s!"[twalk cond] => {s}"
-  if let some h ← discharge cheap c' then tr "true"; return some (true, ← mkExpectedTypeHint h c)
-  if let some h ← discharge cheap (mkNot c') then tr "false"; return some (false, ← mkExpectedTypeHint h (mkNot c))
-  if let some h ← discharge disch c' then tr "true"; return some (true, ← mkExpectedTypeHint h c)
-  if let some h ← discharge disch (mkNot c') then tr "false"; return some (false, ← mkExpectedTypeHint h (mkNot c))
+  if let some (b, h) ← decideFast wc c' then
+    tr s!"{b} (fast)"
+    return some (b, ← mkExpectedTypeHint h (if b then c else mkNot c))
+  -- cheap normalisation, on both polarities, with the hypotheses in scope
+  let cheap ← `(tacticSeq| (try twalk_fold) <;> twalk_norm <;> (try twalk_fold) <;> (try decide) <;> fail)
+  -- first with the relevant hypotheses only, then with all of them
+  for focus in [true, false] do
+    let tag := if focus then " (focused)" else ""
+    for (tac, name) in [(cheap, "cheap"), (disch, "disch")] do
+      for b in [true, false] do
+        let p := if b then c' else mkNot c'
+        let t0 ← IO.monoMsNow
+        let r ← discharge tac p focus
+        tr s!"  {name} {b}{tag}: {r.isSome} {(← IO.monoMsNow) - t0}ms"
+        if let some h := r then
+          tr s!"{b}{tag}"
+          return some (b, ← mkExpectedTypeHint h (if b then c else mkNot c))
   tr "undecided"
   unless diagnose do return none
   let diag (p : Lean.Expr) : TacticM MessageData := do
@@ -474,14 +540,17 @@ def normFields (wc : WCache) (g : MVarId) : TacticM MVarId := g.withContext do
   visit tgt
   let mut g := g
   let tr := twalk.trace.get (← getOptions)
+  let t0 ← IO.monoMsNow
+  let mut nrw := 0
   for c in (← cands.get) do
     let r ← simpNorm wc c
     if r.expr == c then continue
     let some h := r.proof? | continue
-    try g ← rewriteGoal g h
+    try g ← rewriteGoal g h; nrw := nrw + 1
     catch ex =>
       if tr then traceLine s!"[twalk fields] rewrite failed: {← ex.toMessageData.toString}"
-  if tr then traceLine s!"[twalk fields] {(← cands.get).size} candidates"
+  if tr then
+    traceLine s!"[twalk fields] {(← cands.get).size} candidates, {nrw} rewritten, {(← IO.monoMsNow) - t0}ms"
   return g
 
 /-- Normalise a split hypothesis; `none` if it turned out to be `False`. -/
@@ -547,7 +616,7 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
       let lem := if e.isAppOf ``ite then (if b then ``if_pos else ``if_neg)
         else (if b then ``dif_pos else ``dif_neg)
       rewriteGoal g (← mkAppOptM lem #[c, a[2]!, h, a[0]!, a[3]!, a[4]!])
-    match ← decideCond disch c (diagnose := !split) with
+    match ← decideCond wc disch c (diagnose := !split) with
     | some (true, h) => useDecided wc g c h (mk true)
     | some (false, h) => return [← mk false g h]
     | none => splitOn wc g c (mk true) (mk false)
@@ -557,10 +626,11 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
       let mk (b : Bool) (g : MVarId) (h : Lean.Expr) : MetaM MVarId := do
         rewriteGoal g (← if b then mkAppOptM ``decide_eq_true #[c, d.getArg! 1, h]
           else mkAppOptM ``decide_eq_false #[c, d.getArg! 1, h])
-      match ← decideCond disch c (diagnose := !split) with
+      match ← decideCond wc disch c (diagnose := !split) with
       | some (b, h) => return [← mk b g h]
       | none => splitOn wc g c (mk true) (mk false)
     else if !(← whnfR (← inferType d)).isConstOf ``Bool then
+      if twalk.trace.get (← getOptions) then traceLine s!"[twalk disc] {← ppExpr d}"
       let rn ← simpNorm wc d
       if rn.expr != d then
         if let some h := rn.proof? then return [← rewriteGoal g h]
@@ -571,9 +641,14 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
       | none => return [← rewriteGoal g (← mkEqRefl r.expr)]  -- unreachable in practice
     else
       let tt ← mkEq d (mkConst ``Bool.true)
-      if let some h ← discharge disch tt then return [← rewriteGoal g h]
+      match ← decideFast wc tt with
+      | some (true, h) => return [← rewriteGoal g h]
+      | some (false, h) => return [← rewriteGoal g (← mkAppM ``eq_false_of_ne_true #[h])]
+      | none => pure ()
       let ff ← mkEq d (mkConst ``Bool.false)
-      if let some h ← discharge disch ff then return [← rewriteGoal g h]
+      for focus in [true, false] do
+        if let some h ← discharge disch tt focus then return [← rewriteGoal g h]
+        if let some h ← discharge disch ff focus then return [← rewriteGoal g h]
       unless split do throwError "twalk: cannot decide Bool{indentExpr d}"
       splitOn wc g tt (fun g h => rewriteGoal g h)
         (fun g h => do rewriteGoal g (← mkAppM ``eq_false_of_ne_true #[h]))

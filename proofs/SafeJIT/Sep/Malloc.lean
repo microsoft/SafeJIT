@@ -845,7 +845,7 @@ theorem m_bump (x y f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP) (hy0 : y
   iapply (m_carve x _ f Φ v 67108864 c ?_ ?_ ?_ ?_ hsp hn ?_ ?_ ?_ hva' (by omega) (by omega))
     $$ Hc Hcur Hm H1 H2 H3 H4 H5
   · simp [updX, hgp]
-  · iterate 17 refine clob_set ?_ (by decide)
+  · iterate 20 refine clob_set ?_ (by decide)
     exact hcl
   · simp [updX, h2]
   · simp [updX, h8]
@@ -908,7 +908,7 @@ theorem m_huge (x y f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP) (hy0 : y
     rw [if_pos (by decide)]
     iapply (m_fail x _ f Φ ?_ ?_ ?_ hsp) $$ Hc H3 H4 H5
     · simp [updX, hy0]
-    · iterate 17 (first | refine clob_set ?_ (by decide) | skip)
+    · iterate 20 (first | refine clob_set ?_ (by decide) | skip)
       exact hcl
     · simp [updX, h2]
     iintro %x'' %⟨hc, h0⟩ H3 H4 H5
@@ -929,7 +929,7 @@ theorem m_huge (x y f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP) (hy0 : y
     rw [if_neg (by simp)]
     iapply (m_fail x _ f Φ ?_ ?_ ?_ hsp) $$ Hc H3 H4 H5
     · simp [updX, hy0]
-    · iterate 19 (first | refine clob_set ?_ (by decide) | skip)
+    · iterate 22 (first | refine clob_set ?_ (by decide) | skip)
       exact hcl
     · simp [updX, h2]
     iintro %x'' %⟨hc, h0⟩ H3 H4 H5
@@ -941,15 +941,16 @@ theorem m_huge (x y f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP) (hy0 : y
   all_goals try bv_omega
   sl_step Hc
   generalize hY : updX (updX (updX (updX (updX (updX (updX (updX (updX (updX (updX (updX (updX
-    (updX (updX (updX (updX (updX (updX (updX y 15 67108864#64) 9 (y 11 + 16#64)) 15 4111#64) 11
-    (y 11 + 4111#64)) 10 18446744073709547520#64) 15 0) 11 a1) 14 18446744073709551615#64) 13 34#64)
-    12 3#64) 10 0) 1 &malloc+0x11c#64) 10 v) 14 (x' 14)) 15 (x' 15)) 17 (x' 17)) 15
+    (updX (updX (updX (updX (updX (updX (updX (updX (updX (updX y 15 67108864#64) 9 (y 11 + 16#64))
+    15 4111#64) 11 (y 11 + 4111#64)) 10 18446744073709547520#64) 15 0) 11 a1) 14
+    18446744073709551615#64) 13 34#64) 12 3#64) 10 0) 1 &malloc+0x11c#64) 10 v) 12 (x' 12)) 13
+    (x' 13)) 14 (x' 14)) 15 (x' 15)) 16 (x' 16)) 17 (x' 17)) 15
     18446744073709551615#64) 14 v) 9 (x 9)) 14 (v + 16#64) = Y
   have hclY : Clobbers x Y (1 :: 2 :: 8 :: callerSaved) := by
     refine clob_drop (rs := 1 :: 2 :: 8 :: 9 :: callerSaved) 9 ?_ (by rw [← hY]; simp [updX]) (by decide)
     rw [← hY]
     refine clob_set (clob_restore ?_ rfl) (by decide)
-    iterate 18 refine clob_set ?_ (by decide)
+    iterate 21 refine clob_set ?_ (by decide)
     exact hcl
   iapply (m_exit x Y f Φ 0 v hclY (by rw [← hY]; simp [updX, h2]) (by rw [← hY]; simp [updX, h8])
     hsp (by rw [← hY]; simp [updX]) (by omega)) $$ Hc Hh H4 H5

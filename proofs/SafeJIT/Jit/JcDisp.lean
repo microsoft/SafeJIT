@@ -9,10 +9,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The jump table of `jit_compile`'s `switch (op)` (both copies, at `4000fc00` and `4000fca8`). -/
 def jcJT (k : Nat) : BitVec 32 :=
-  ([&jit_compile+0x1068#32, &jit_compile+0x364#32, &jit_compile+0x1008#32, &jit_compile+0xf98#32, &jit_compile+0xf20#32, &jit_compile+0xe7c#32, &jit_compile+0xe0c#32,
-    &jit_compile+0xdc4#32] ++ List.replicate 25 &jit_compile+0x10d0#32 ++
-   [&jit_compile+0xda0#32, &jit_compile+0x92c#32, &jit_compile+0x92c#32, &jit_compile+0xb1c#32, &jit_compile+0xac0#32, &jit_compile+0xa04#32, &jit_compile+0xce8#32,
-    &jit_compile+0xc28#32, &jit_compile+0xba4#32]).getD k 0
+  ([&jit_compile+0x10ec#32, &jit_compile+0x364#32, &jit_compile+0x108c#32, &jit_compile+0x101c#32, &jit_compile+0xfa4#32, &jit_compile+0xf00#32, &jit_compile+0xe90#32,
+    &jit_compile+0xe48#32] ++ List.replicate 25 &jit_compile+0x1154#32 ++
+   [&jit_compile+0xe24#32, &jit_compile+0x930#32, &jit_compile+0x930#32, &jit_compile+0xb20#32, &jit_compile+0xac4#32, &jit_compile+0xa08#32, &jit_compile+0xcec#32,
+    &jit_compile+0xc2c#32, &jit_compile+0xba8#32]).getD k 0
 
 theorem jcJT_img1 : (postText.drop 7360).take (tblB jcJT 42).length = tblB jcJT 42 := by
   decide +kernel

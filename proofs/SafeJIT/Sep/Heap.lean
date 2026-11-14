@@ -22,13 +22,13 @@ theorem wp_cell_user {E : CoPset} {r : ARegs} {Φ : Byte → IP} {a : Addr} {dq 
   iintro %σ %ns %obs %obs' %nt Hσ
   ihave Hσ := (show memInterp σ ⊢ memInterp σ from .rfl) $$ Hσ
   unfold memInterp
-  icases Hσ with ⟨%h, Hauth, %hok, Hos⟩
+  icases Hσ with ⟨%h, Hauth, %hok, Hos, Hcl⟩
   ihave %hh := ghost_map_lookup $$ Hauth Hc
   have hu := hok.user _ _ hh
   ispecialize H $$ %hu Hc %σ %ns %obs %obs' %nt
   iapply H
   iexists h
-  iframe Hauth Hos
+  iframe Hauth Hos Hcl
   ipureintro; exact hok
 
 /-- Owning `n ≥ 1` cells at `a` shows `a` is a user address. -/
@@ -54,16 +54,6 @@ theorem ptsN_persist {p : Perm} :
     iintro ⟨H0, Hr⟩
     imod ghost_map_elem_persist $$ H0 with H0
     imod ptsN_persist n (a + 1) dq _ $$ Hr with Hr
-    imodintro; iframe
-
-theorem bytesQ_persist {p : Perm} :
-    ∀ (bs : List Byte) (a : Addr) (dq : DFrac), ⊢ bytesQ a dq p bs ==∗ bytesQ a .discard p bs
-  | [], _, _ => by iintro _; imodintro; simp only [bytesQ]; iempintro
-  | b :: bs, a, dq => by
-    simp only [bytesQ, ptsC]
-    iintro ⟨H0, Hr⟩
-    imod ghost_map_elem_persist $$ H0 with H0
-    imod bytesQ_persist bs (a + 1) dq $$ Hr with Hr
     imodintro; iframe
 
 /-! ## The heap -/
@@ -260,7 +250,7 @@ def objMem (p : Addr) (q : Qp) : Kind → IP
 
 /-- A live object of kind `k` at `p` (persistent). -/
 def objAt (p : Addr) (k : Kind) : IP :=
-  iprop(⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ ∗ tyIs p k ∗ objRo p k)
+  iprop(⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47⌝ ∗ tyIs p k ∗ objRo p k)
 
 /-- A valid value: a number, a special constant or a pointer to a live object. -/
 def valOk (v : BitVec 64) : IP :=
@@ -409,7 +399,7 @@ function. -/
 def GcOk (M : MemF Kind) (L FS : List Addr) : Prop :=
   L.Nodup ∧ (∀ p, p ∈ L ↔ ∃ k, get? M p = some k ∧ k.Coll) ∧
     (∀ p fi, get? M p = some (.fn fi) → p ∈ FS) ∧ (∀ p ∈ FS, ∃ fi, get? M p = some (.fn fi)) ∧
-    ∀ p ∈ L, p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38
+    ∀ p ∈ L, p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47
 
 /-- The collector's state between collections: `gc_objs` heads the list `L`, `gc_fns` the
 registry of `FS`, and its other globals. -/
@@ -711,7 +701,7 @@ theorem GcOk.nat {M : MemF Kind} {L FS : List Addr} {p : Addr} (h : GcOk M L FS)
 omit G HG in
 /-- A new collectible object, added to the front of `L`. -/
 theorem GcOk.coll {M : MemF Kind} {L FS : List Addr} {p : Addr} {k : Kind} (h : GcOk M L FS)
-    (hf : get? M p = none) (hk : k.Coll) (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) :
+    (hf : get? M p = none) (hk : k.Coll) (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47) :
     GcOk (insert M p k) (p :: L) FS := by
   have hpL := (h.fresh hf).1
   refine ⟨List.nodup_cons.2 ⟨hpL, h.1⟩, fun q => ?_, fun q fi hq => ?_, fun q hq => ?_, fun q hq => ?_⟩
@@ -753,7 +743,7 @@ theorem GcOk.fn {M : MemF Kind} {L FS : List Addr} {p : Addr} {fi : FnInfo} (h :
 
 /-- Allocate a native from its type word and fields: they become read-only. -/
 theorem heap_alloc_nat {LS : List Addr} {p : Addr}
-    (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) :
+    (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47) :
     ⊢ heapL LS -∗ ptsN p (.own 1) rwPerm 4 Kind.nat.code -∗ objRest p .nat ==∗
       heapL LS ∗ objAt p .nat := by
   unfold heapL gcSt
@@ -809,7 +799,7 @@ set_option maxHeartbeats 4000000 in
 /-- `gc_add(o)`: add the fresh collectible object `o`, its fields initialized, to the heap. -/
 theorem gc_add_spec {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP} {k : Kind} (hk : k.Coll)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr)
-    (hp : (x 10).toNat % 16 = 0 ∧ 16 ≤ (x 10).toNat ∧ (x 10).toNat < 2 ^ 38) :
+    (hp : (x 10).toNat % 16 = 0 ∧ 16 ≤ (x 10).toNat ∧ (x 10).toNat < 2 ^ 47) :
     ⊢ textCode -∗ heapL LS -∗ ptsN (x 10) (.own 1) rwPerm 4 k.code -∗ objRest (x 10) k -∗
       objBody (x 10) k -∗ newBlk (x 10) k -∗
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ heapL LS -∗ objAt (x 10) k -∗
@@ -860,7 +850,7 @@ set_option maxHeartbeats 8000000 in
 registry `gc_fns` (a fresh `{fn, next}` cell, never freed). -/
 theorem gc_add_fn_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {fi : FnInfo}
     {p : Addr} (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hpm : pm.r = true)
-    (h10 : x 10 = p) (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) :
+    (h10 : x 10 = p) (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 160) 20 -∗ osIs os -∗ stdStreams os -∗ errno -∗
       allocInv -∗ heapInv -∗ ptsN p (.own 1) rwPerm 4 (Kind.fn fi).code -∗ objRest p (.fn fi) -∗
       objBody p (.fn fi) -∗
@@ -1036,7 +1026,7 @@ theorem objAt_str_len {p : Addr} {cs : List Byte} : objAt p (.str cs) ⊢ ⌜cs.
   unfold objAt objRo; iintro ⟨-, -, %h⟩; ipureintro; exact h
 
 theorem objAt_pure {p : Addr} {k : Kind} :
-    objAt p k ⊢ ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ := by
+    objAt p k ⊢ ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47⌝ := by
   unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h
 
 /-! ## The runtime's context and world -/
@@ -1190,7 +1180,7 @@ theorem objAt_valOk {p : Addr} {k : Kind} : objAt p k ⊢ valOk (objTag ||| p) :
   icases H with ⟨%hp, #Ht, #Hr⟩
   unfold valOk
   iright; iright; iexists k
-  have hp' : p < 274877906944#64 := by bv_omega
+  have hp' : p < 140737488355328#64 := by bv_omega
   rw [show (objTag ||| p) &&& ptrMask = p by simp only [objTag, ptrMask]; bv_decide]
   isplitr
   · ipureintro; simp only [objTag]; bv_decide
@@ -1336,7 +1326,7 @@ theorem str_new_specL {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → 
     · iframe
     iapply wp_ptsN_user (n := 3) $$ Ht
     iintro %hu Ht
-    have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38 := by
+    have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 47 := by
       refine ⟨hmb.1, hmb.2.1, ?_⟩
       simpa [UserAddr, Sys.userTop] using hu.1
     ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢
@@ -1508,7 +1498,7 @@ theorem str_value_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Per
     · iframe
     iapply wp_ptsN_user (n := 3) $$ Ht
     iintro %hu Ht
-    have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38 := by
+    have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 47 := by
       refine ⟨hmb.1, hmb.2.1, ?_⟩
       simpa [UserAddr, Sys.userTop] using hu.1
     ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢

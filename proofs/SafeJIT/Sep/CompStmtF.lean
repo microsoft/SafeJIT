@@ -2287,7 +2287,7 @@ set_option maxHeartbeats 64000000 in
 init clause. -/
 theorem st_3a84 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (hF : FKeep f g)
     (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L)
-    (h9 : v 9 = (0x40010000#64 : Addr)) (h18 : v 18 = (0x4000f000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr))
+    (h9 : v 9 = (0x40010000#64 : Addr)) (h18 : v 18 = (0x40010000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr))
     (h20 : v 20 = (0x40010000#64 : Addr)) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗

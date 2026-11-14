@@ -48,7 +48,7 @@ theorem cj_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os (S + 32#64) fp (.own 1) S s -∗ jcX S fbp fb s -∗
       ptsN (S + 24#64) (.own 1) rwPerm 8 (BitVec.ofNat 64 t) -∗
       jcK24 x f os S fp fbp fb Φ pc op (0, (exec (jumpToPc t) i { s with buf := s.buf ++ [w] }).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x9e4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x9e8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HG HXX S24 K
   sl_step Hc
   sl_step Hc
@@ -103,7 +103,7 @@ theorem cj_bool {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       jcK24 x f os S fp fbp fb Φ pc op (0, (exec (jumpToPc t) i
         { (exec (guardBool A0 (k : Int)) i s).2 with
           buf := (exec (guardBool A0 (k : Int)) i s).2.buf ++ [encB 8 S3 A0 (cjF op)] }).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x14dc#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x14e4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HG HXX S24 K
   sl_step Hc
   sl_step Hc
@@ -149,7 +149,7 @@ theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
       (∃ w : BitVec 64, ptsN (S + 24#64) (.own 1) rwPerm 8 w) -∗
       jcK24 x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op ((k + 1 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0x92c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x930#64, y, f⟩) {{ Φ }} := by
   have o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (((k + 1 : Nat) : Int) - 1)) * 8 := by rw [hfc]; omega
   have o2 : ((i.fc.nlocals : Int) + (((k + 1 : Nat) : Int) - 1)) * 8 < 2 ^ 63 := by rw [hfc]; omega
   rw [exec_CJ hop hfz, exec_genCJ o1 o2, hfc, show ((k + 1 : Nat) : Int) - 1 = (k : Int) by omega,
@@ -201,7 +201,7 @@ theorem jc_cjump {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   iapply SS $$ Hc Hb0 Hf0
   iintro - Hf0 %y8 %⟨hc8, hst⟩
   ihave HFB := Hfc $$ Hf0
-  have ra : y7 1 &&& 18446744073709551614#64 = &jit_compile+0x95c#64 := by subst hy7; simp [updX]
+  have ra : y7 1 &&& 18446744073709551614#64 = &jit_compile+0x960#64 := by subst hy7; simp [updX]
   rw [ra]
   have g8 := g7.clob hc8
   have q8 : y8 24 = BitVec.ofNat 64 k ∧ y8 18 = BitVec.ofNat 64 (pc + opSize op) := by

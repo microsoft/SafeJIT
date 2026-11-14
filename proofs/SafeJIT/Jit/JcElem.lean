@@ -70,7 +70,7 @@ theorem ge_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       ptsN S (.own 1) rwPerm 8 (BitVec.ofNat 64 (4 * k)) -∗ slots (S - 464) 12 -∗ jPcMap (S + 32) s.pcMap -∗
       jDE (S + 32) s.deoptExit s.epilogue -∗ bytesQ fbp (.own 1) rwPerm fb -∗
       jcK x f os S fp fbp fb Φ pc Sep.Op.GET_ELEM (0, (exec (storeStack rd (k : Int) AT_UNKNOWN) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0xd70#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xdf4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ HG Hsl H12 HPM HDE HFB K
   sl_step Hc
   sl_regs y1 hy1
@@ -140,7 +140,7 @@ theorem jc_gelem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
       jcK x f os S fp fi.fbP fb Φ pc Sep.Op.GET_ELEM (exec (genInsn pc Sep.Op.GET_ELEM ((k + 2 : Nat) : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0xce8#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0xcec#64, y, f⟩) {{ Φ }} := by
   have hn59 : i.fc.nlocals + k + 2 < 2 ^ 59 := by rw [hfc]; omega
   rw [exec_GE hfz, exec_genGetElem (k := k) (by push_cast; rfl) hn59, hfc]
   iintro #Hc #HR #HΦ #Hfn HW K
@@ -220,7 +220,7 @@ theorem jc_gelem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   iapply SS $$ Hc Hb0 Hf0
   iintro - Hf0 %y6 %⟨hc6, hst⟩
   ihave HFB := Hfc $$ Hf0
-  have ra : y5 1 &&& 18446744073709551614#64 = &jit_compile+0xd24#64 := by subst hy5; simp [updX]
+  have ra : y5 1 &&& 18446744073709551614#64 = &jit_compile+0xd28#64 := by subst hy5; simp [updX]
   rw [ra]
   have g6 : JcB x y6 S fp pc := by
     have g5 : JcB x y5 S fp pc := by subst hy5; jcb; exact g4
@@ -240,7 +240,6 @@ theorem jc_gelem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   all_goals try (rw [g6.r2]; done)
   sl_step Hc
   sl_cases c
-  rotate_left
   · have n : strategy i pc ≠ S_ARRAY := by
       intro h1; apply c; rw [hst, h1, g6.r0]; rfl
     rw [if_neg n, exec_geG]
@@ -288,6 +287,7 @@ theorem jc_gelem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     sl_step Hc
     sl_step Hc with Hnl
     all_goals try (simp [updX]; done)
+    sl_step Hc
     sl_step Hc
     sl_step Hc
     sl_step Hc
@@ -548,7 +548,6 @@ theorem jc_gelem {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   sl_step Hc
   sl_step Hc with Hnl
   all_goals try (simp [updX]; done)
-  sl_step Hc
   sl_step Hc
   sl_step Hc
   sl_step Hc
