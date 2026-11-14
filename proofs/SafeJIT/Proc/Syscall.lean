@@ -143,9 +143,12 @@ def sysStep (nr : BitVec 64) (a : Nat → BitVec 64) (μ : Mem) (os : OS) (o : S
   else if nr.toNat = nr_clock_gettime then
     μ.writable (a 1) 16 ∧
     (fail ∨ ∃ w : BitVec 128, o = .ret 0 (μ.store (a 1) 16 w) os)
-  -- riscv_flush_icache: a no-op for one hart (the model has no icache).
+  -- riscv_flush_icache(start, end, flags): on success Linux flushes the
+  -- instruction cache of every hart the process may run on (the range is
+  -- ignored), so written code becomes fetchable.  On failure nothing is
+  -- flushed: `fail` keeps the dirty bits.
   else if nr.toNat = nr_riscv_flush_icache then
-    fail ∨ o = .ret 0 μ os
+    fail ∨ o = .ret 0 μ.flushICache os
   else False
 
 end SafeJIT.Proc

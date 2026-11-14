@@ -49,12 +49,16 @@ instance (μ : Mem) (a : Addr) (n : Nat) : Decidable (μ.writable a n) :=
   inferInstanceAs (Decidable (μ.can _ a n))
 instance (μ : Mem) (a : Addr) (n : Nat) : Decidable (μ.executable a n) :=
   inferInstanceAs (Decidable (μ.can _ a n))
+instance (μ : Mem) (a : Addr) (n : Nat) : Decidable (μ.clean a n) :=
+  inferInstanceAs (Decidable (∀ i < n, _))
+instance (μ : Mem) (a : Addr) (n : Nat) : Decidable (μ.fetchable a n) :=
+  inferInstanceAs (Decidable (_ ∧ _))
 
 end Mem
 
 /-- The protection an access of kind `ak` needs on its footprint. -/
 def accessOk (μ : Mem) (ak : AK) (a : Addr) (n : Nat) : Prop :=
-  if akIfetch ak then μ.executable a n
+  if akIfetch ak then μ.fetchable a n
   else if akExcl ak then μ.readable a n ∧ μ.writable a n
   else μ.readable a n
 

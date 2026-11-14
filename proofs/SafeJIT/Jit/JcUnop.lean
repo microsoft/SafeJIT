@@ -38,7 +38,7 @@ theorem fnRo_nl {fp : Addr} {fi : FnInfo} :
   iexact Hp
 
 set_option maxHeartbeats 8000000 in
-/-- The common tail of the generic unary path at `&jit_compile+0x1588`: `store_stack(A0, k)` with type `t`. -/
+/-- The common tail of the generic unary path at `&jit_compile+0x1590`: `store_stack(A0, k)` with type `t`. -/
 theorem jc_un_st {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k t : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -49,7 +49,7 @@ theorem jc_un_st {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     (k1 : s.pcMap = s0.pcMap) (k2 : s.deoptExit = s0.deoptExit) (k3 : s.epilogue = s0.epilogue) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op (0, (exec (storeStack 10 (k : Int) t) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1588#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1590#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   unfold fnRo
   icases Hfn with ⟨%hwf, -, #Hnl, -, #Hcp, -, -, -, -, -, -, #Hcode, -⟩
@@ -132,7 +132,7 @@ theorem jc_un_st {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   iapply K $$ %y' %(JcP.mk15 gz (by rw [z18]; simp) hy') HW
 
 set_option maxHeartbeats 8000000 in
-/-- The S_INT unary store at `&jit_compile+0x1660`: `store_stack(A3, k)` with type `t` (loaded by `li a4`). -/
+/-- The S_INT unary store at `&jit_compile+0x1668`: `store_stack(A3, k)` with type `t` (loaded by `li a4`). -/
 theorem jc_ui_st13 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k t : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -143,7 +143,7 @@ theorem jc_ui_st13 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
     (k1 : s.pcMap = s0.pcMap) (k2 : s.deoptExit = s0.deoptExit) (k3 : s.epilogue = s0.epilogue) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op (0, (exec (storeStack A3 (k : Int) t) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1660#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1668#64, y, f⟩) {{ Φ }} := by
   subst ht
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   unfold fnRo
@@ -225,7 +225,7 @@ theorem jc_ui_st13 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
   iapply K $$ %y' %(JcP.mk15 gz (by rw [z18]; simp) hy') HW
 
 set_option maxHeartbeats 8000000 in
-/-- The unary `NOT` store at `&jit_compile+0x1720`: `store_stack(A3, k)` with type `AT_BOOL`. -/
+/-- The unary `NOT` store at `&jit_compile+0x1728`: `store_stack(A3, k)` with type `AT_BOOL`. -/
 theorem jc_ui_st13n {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k t : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -236,7 +236,7 @@ theorem jc_ui_st13n {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
     (k1 : s.pcMap = s0.pcMap) (k2 : s.deoptExit = s0.deoptExit) (k3 : s.epilogue = s0.epilogue) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op (0, (exec (storeStack A3 (k : Int) t) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1720#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1728#64, y, f⟩) {{ Φ }} := by
   subst ht
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   unfold fnRo
@@ -329,7 +329,7 @@ set_option maxHeartbeats 8000000 in
 theorem jc_put4 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s : JS}
     {S fp : Addr} {pc : Nat} {P : Addr} {w : W}
     (g : JcB x y S fp pc) (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hl : s.buf.length + 1 < 2 ^ 28)
-    (hw : (P = &jit_compile+0x1620#64 ∧ w = 0x50693#32) ∨ (P = &jit_compile+0x1690#64 ∧ w = 0xfff54693#32) ∨ (P = &jit_compile+0x1700#64 ∧ w = 0x153693#32) ∨ (P = &jit_compile+0x1710#64 ∧ w = 0x136e6b3#32) ∨ (P = &jit_compile+0x1764#64 ∧ w = 0x40a00633#32) ∨ (P = &jit_compile+0x17b4#64 ∧ w = 0xd20280d3#32) ∨ (P = &jit_compile+0x17d0#64 ∧ w = 0xa107053#32) ∨ (P = &jit_compile+0x17e0#64 ∧ w = 0xe20006d3#32) ∨ (P = &jit_compile+0x17f0#64 ∧ w = 0x126e063#32) ∨ (P = &jit_compile+0x1818#64 ∧ w = 0x2469693#32) ∨ (P = &jit_compile+0x1890#64 ∧ w = 0x154693#32) ∨ (P = &jit_compile+0x18d8#64 ∧ w = 0x22001053#32) ∨ (P = &jit_compile+0x18ec#64 ∧ w = 0x2107053#32)) :
+    (hw : (P = &jit_compile+0x1628#64 ∧ w = 0x50693#32) ∨ (P = &jit_compile+0x1698#64 ∧ w = 0xfff54693#32) ∨ (P = &jit_compile+0x1708#64 ∧ w = 0x153693#32) ∨ (P = &jit_compile+0x1718#64 ∧ w = 0x136e6b3#32) ∨ (P = &jit_compile+0x176c#64 ∧ w = 0x40a00633#32) ∨ (P = &jit_compile+0x17bc#64 ∧ w = 0xd20280d3#32) ∨ (P = &jit_compile+0x17d8#64 ∧ w = 0xa107053#32) ∨ (P = &jit_compile+0x17e8#64 ∧ w = 0xe20006d3#32) ∨ (P = &jit_compile+0x17f8#64 ∧ w = 0x126e063#32) ∨ (P = &jit_compile+0x1820#64 ∧ w = 0x2469693#32) ∨ (P = &jit_compile+0x1898#64 ∧ w = 0x154693#32) ∨ (P = &jit_compile+0x18e0#64 ∧ w = 0x22001053#32) ∨ (P = &jit_compile+0x18f4#64 ∧ w = 0x2107053#32)) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ gbW os (S + 32) fp (.own 1) S s -∗
       (∀ y', ⌜JcB x y' S fp pc ∧ ∀ r, r ∉ callerSaved → r ≠ 1 → y' r = y r⌝ -∗
         gbW os (S + 32) fp (.own 1) S (exec (put w) i s).2 -∗
@@ -359,7 +359,7 @@ theorem jc_put4 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
-/-- The S_INT unary tail at `&jit_compile+0x1630`: `boxInt A3; store_stack(A3, k)` with type `AT_INT`. -/
+/-- The S_INT unary tail at `&jit_compile+0x1638`: `boxInt A3; store_stack(A3, k)` with type `AT_INT`. -/
 theorem jc_ui_box {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -370,7 +370,7 @@ theorem jc_ui_box {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     (k1 : s.pcMap = s0.pcMap) (k2 : s.deoptExit = s0.deoptExit) (k3 : s.epilogue = s0.epilogue) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op (0, (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1630#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1638#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   rw [exec_boxInt_st]
   sl_step Hc
@@ -469,7 +469,7 @@ theorem jc_un_gen {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       jcK x f os S fp fi.fbP fb Φ pc op (0, (exec (storeStack 10 (k : Int) (if op = 28 then 3 else 0)) i
         (exec (put 0x280e7#32) i (exec (put 0x8b3283#32) i
           (exec (loadStack 11 (k : Int)) i (exec (LI 10 (op : Int)) i s).2).2).2).2).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1530#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1538#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HW K
   ihave #Hnl := fnRo_nl $$ Hfn
   ihave %hpure := fnRo_pure $$ Hfn
@@ -652,7 +652,7 @@ section
 variable [G : EngineGS]
 
 set_option maxHeartbeats 8000000 in
-/-- The S_INT `NOT` case at `&jit_compile+0x1700`: `SLTIU A3 A0 1; boxBool A3; store_stack(A3, k)`. -/
+/-- The S_INT `NOT` case at `&jit_compile+0x1708`: `SLTIU A3 A0 1; boxBool A3; store_stack(A3, k)`. -/
 theorem jc_ui_not {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -664,7 +664,7 @@ theorem jc_ui_not {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op
         (0, (exec (SLTIU A3 A0 1 >>= fun _ => boxBool A3 >>= fun _ => storeStack A3 (k : Int) AT_BOOL) i s).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1700#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1708#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   rw [exec_unN_st]
   iapply jc_put4 (i := i) (s := s) (w := 0x153693#32) g hS hpm (by omega) (by simp) $$ Hc HR HΦ HG
@@ -672,7 +672,7 @@ theorem jc_ui_not {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   iapply jc_put4 (i := i) (w := 0x136e6b3#32) g1 hS hpm (by simp [exec_put]; omega) (by simp) $$ Hc HR HΦ HG
   iintro %y2 %⟨g2, q2⟩ HG
   have q : ∀ r, r ∉ callerSaved → r ≠ 1 → y2 r = y r := fun r a b => (q2 r a b).trans (q1 r a b)
-  rw [show (&jit_compile+0x1700#64 : Addr) + 16#64 + 16#64 = &jit_compile+0x1720#64 from rfl]
+  rw [show (&jit_compile+0x1708#64 : Addr) + 16#64 + 16#64 = &jit_compile+0x1728#64 from rfl]
   iapply jc_ui_st13n (t := 3) g2 (by rw [q 18 (by decide) (by decide), h18])
     (by rw [q 24 (by decide) (by decide), h24]) (by rw [q 27 (by decide) (by decide), h27])
     (by rw [q 23 (by decide) (by decide), h23]) rfl hfc (by simp [exec_put]; exact hk) hn
@@ -680,7 +680,7 @@ theorem jc_ui_not {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     (by simp [exec_put, k3]) $$ Hc HR HΦ Hfn HG HXX K
 
 set_option maxHeartbeats 8000000 in
-/-- The S_INT `TONUM` case at `&jit_compile+0x1620`. -/
+/-- The S_INT `TONUM` case at `&jit_compile+0x1628`. -/
 theorem jc_ui_tonum {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -692,13 +692,13 @@ theorem jc_ui_tonum {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op
         (0, (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i (exec (unIArith op) i s).2).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1620#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1628#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   subst hop
   rw [exec_unI_tonum]
   iapply jc_put4 (i := i) (s := s) (w := 0x50693#32) g hS hpm (by omega) (by simp) $$ Hc HR HΦ HG
   iintro %y1 %⟨g1, q⟩ HG
-  rw [show (&jit_compile+0x1620#64 : Addr) + 16#64 = &jit_compile+0x1630#64 from rfl]
+  rw [show (&jit_compile+0x1628#64 : Addr) + 16#64 = &jit_compile+0x1638#64 from rfl]
   iapply jc_ui_box g1 (by rw [q 18 (by decide) (by decide), h18])
     (by rw [q 24 (by decide) (by decide), h24]) (by rw [q 27 (by decide) (by decide), h27])
     (by rw [q 23 (by decide) (by decide), h23]) hfc (by simp [exec_put]; exact hk) hn
@@ -706,7 +706,7 @@ theorem jc_ui_tonum {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
     (by simp [exec_put, k3]) $$ Hc HR HΦ Hfn HG HXX K
 
 set_option maxHeartbeats 8000000 in
-/-- The S_INT `BNOT` case at `&jit_compile+0x1690`. -/
+/-- The S_INT `BNOT` case at `&jit_compile+0x1698`. -/
 theorem jc_ui_bnot {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -718,13 +718,13 @@ theorem jc_ui_bnot {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op
         (0, (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i (exec (unIArith op) i s).2).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1690#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1698#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   subst hop
   rw [exec_unI_bnot]
   iapply jc_put4 (i := i) (s := s) (w := 0xfff54693#32) g hS hpm (by omega) (by simp) $$ Hc HR HΦ HG
   iintro %y1 %⟨g1, q⟩ HG
-  rw [show (&jit_compile+0x1690#64 : Addr) + 16#64 = &jit_compile+0x16a0#64 from rfl]
+  rw [show (&jit_compile+0x1698#64 : Addr) + 16#64 = &jit_compile+0x16a8#64 from rfl]
   sl_step Hc
   iapply jc_ui_box g1 (by rw [q 18 (by decide) (by decide), h18])
     (by rw [q 24 (by decide) (by decide), h24]) (by rw [q 27 (by decide) (by decide), h27])
@@ -733,7 +733,7 @@ theorem jc_ui_bnot {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm 
     (by simp [exec_put, k3]) $$ Hc HR HΦ Hfn HG HXX K
 
 set_option maxHeartbeats 8000000 in
-/-- The S_INT `NEG` case at `&jit_compile+0x1750`. -/
+/-- The S_INT `NEG` case at `&jit_compile+0x1758`. -/
 theorem jc_ui_neg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -745,7 +745,7 @@ theorem jc_ui_neg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op
         (0, (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i (exec (unIArith op) i s).2).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1750#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x1758#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   subst hop
   rw [exec_unI_neg]
@@ -773,7 +773,7 @@ theorem jc_ui_neg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   generalize (exec (deoptIf 0 10 0) i s).2 = s1 at l1 l1' m1 m2 m3
   iapply jc_put4 (i := i) (s := s1) (w := 0x40a00633#32) g2 hS hpm (by omega) (by simp) $$ Hc HR HΦ HG
   iintro %y3 %⟨g3, q3⟩ HG
-  rw [show (&jit_compile+0x1764#64 : Addr) + 16#64 = &jit_compile+0x1774#64 from rfl]
+  rw [show (&jit_compile+0x176c#64 : Addr) + 16#64 = &jit_compile+0x177c#64 from rfl]
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -834,7 +834,7 @@ theorem jc_ui_neg {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     (by rw [p3, n5, m3, k3]) $$ Hc HR HΦ Hfn HG HXX K
 
 set_option maxHeartbeats 8000000 in
-/-- The S_INT `INC`/`DEC` tail at `&jit_compile+0x16e0`: `put w; deopt_if(BNE, A2, A3); j box`. -/
+/-- The S_INT `INC`/`DEC` tail at `&jit_compile+0x16e8`: `put w; deopt_if(BNE, A2, A3); j box`. -/
 theorem jc_ui_d64 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat} {w : W}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -847,7 +847,7 @@ theorem jc_ui_d64 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       jcK x f os S fp fbp fb Φ pc op
         (0, (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i
           (exec (deoptIf 1 12 13) i (exec (put w) i s).2).2).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x16e0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x16e8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   sl_step Hc
   sl_step Hc
@@ -900,7 +900,7 @@ theorem jc_ui_d64 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
     (by rw [p3, n5, k3]) $$ Hc HR HΦ Hfn HG HXX K
 
 set_option maxHeartbeats 8000000 in
-/-- The S_INT `INC`/`DEC` code at `&jit_compile+0x16cc`: `put w1; put w2` (w2 spilled across the call). -/
+/-- The S_INT `INC`/`DEC` code at `&jit_compile+0x16d4`: `put w1; put w2` (w2 spilled across the call). -/
 theorem jc_ui_d50 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat} {w1 w2 : W}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -913,7 +913,7 @@ theorem jc_ui_d50 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
       jcK x f os S fp fbp fb Φ pc op
         (0, (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i
           (exec (deoptIf 1 12 13) i (exec (put w2) i (exec (put w1) i s).2).2).2).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x16cc#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x16d4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   unfold jcX
   icases HXX with ⟨H12, ⟨%w, Hsp⟩, HPM, HDE, HFB⟩
@@ -948,7 +948,7 @@ theorem jc_ui_d50 {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm :
   unfold jcX; iframe H12 HPM HDE HFB; iexists _; iexact Hsp
 
 set_option maxHeartbeats 8000000 in
-/-- The S_INT `INC`/`DEC` case at `&jit_compile+0x16a4`. -/
+/-- The S_INT `INC`/`DEC` case at `&jit_compile+0x16ac`. -/
 theorem jc_ui_incdec {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {i : JIn} {s s0 : JS}
     {S fp fbp : Addr} {fb : List Byte} {fi : FnInfo} {pc op k : Nat}
     (g : JcB x y S fp pc) (h18 : y 18 = BitVec.ofNat 64 (pc + opSize op))
@@ -960,7 +960,7 @@ theorem jc_ui_incdec {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {p
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ gbW os (S + 32) fp (.own 1) S s -∗ jcX S fbp fb s0 -∗
       jcK x f os S fp fbp fb Φ pc op
         (0, (exec (boxInt A3 >>= fun _ => storeStack A3 (k : Int) AT_INT) i (exec (unIArith op) i s).2).2) -∗
-      WP (AExpr.run ⟨&jit_compile+0x16a4#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x16ac#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn HG HXX K
   sl_step Hc
   sl_step Hc

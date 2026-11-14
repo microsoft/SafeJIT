@@ -4,7 +4,9 @@ import SafeJIT.Proc.Bridge
 # ISA bridge: `fence.i`
 
 The model executes `fence.i` as a silent `sail_barrier`, so it only advances
-the PC. The binary contains one `fence.i`.
+the PC. The binary contains one `fence.i`. I-cache coherence is instead enforced by the
+process layer: `Proc.Mem` marks stored bytes dirty, fetching a dirty byte is stuck, and
+only a successful `riscv_flush_icache` syscall cleans memory (`Mem.flushICache`).
 -/
 
 namespace SafeJIT.Proc

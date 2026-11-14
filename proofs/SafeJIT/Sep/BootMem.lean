@@ -189,6 +189,30 @@ theorem cellsOf_sep : ∀ (a : Addr) (p : Perm) (bs : List Byte),
     simp only [cellsOf, bytesQ]
     exact BigSepL.bigSepL_cons.trans (sep_congr .rfl (cellsOf_sep (a + 1) p bs))
 
+/-- The initial resources of writable cells: owned bytes. -/
+theorem cellsOf_bootW {p : Perm} (hw : p.w = true) : ∀ (a : Addr) (bs : List Byte),
+    ([∗list] kv ∈ cellsOf a p bs, bootCell kv.1 kv.2) ⊢ bytesAt a p bs
+  | _, [] => .rfl
+  | a, b :: bs => by
+    simp only [cellsOf, bytesQ]
+    refine BigSepL.bigSepL_cons.1.trans (sep_mono ?_ (cellsOf_bootW hw (a + 1) bs))
+    dsimp only [bootCell]; rw [if_pos hw]
+
+/-- The initial resources of read-only cells: persistent bytes, coherent with the
+instruction cache. -/
+theorem cellsOf_bootR {p : Perm} (hw : p.w = false) : ∀ (a : Addr) (bs : List Byte),
+    ([∗list] kv ∈ cellsOf a p bs, bootCell kv.1 kv.2) ⊢ bytesQ a .discard p bs ∗ cleanN a bs.length
+  | _, [] => BigSepL.bigSepL_nil.1.trans sep_emp.2
+  | a, b :: bs => by
+    simp only [cellsOf, bytesQ, List.length_cons, cleanN]
+    refine BigSepL.bigSepL_cons.1.trans ?_
+    have h0 : bootCell (G := G) a ⟨p, b⟩ ⊢ a ↦ₘ{.discard} ⟨p, b⟩ ∗ cleanAt a := by
+      unfold bootCell; rw [if_neg (by simp [hw])]
+    iintro ⟨H0, Hr⟩
+    ihave ⟨#H0, #Ht⟩ := h0 $$ H0
+    ihave ⟨#Hb, #Hc⟩ := cellsOf_bootR hw (a + 1) bs $$ Hr
+    iframe H0 Ht Hb Hc
+
 /-- Cut the slice `[i, i + n)` out of a range, dropping the bytes before it. -/
 theorem bytesQ_carve {dq : DFrac} {p : Perm} {a b : Addr} {bs piece : List Byte} (i n : Nat)
     (hb : b = a + BitVec.ofNat 64 i) (hp : (bs.drop i).take n = piece) (h : i + n ≤ bs.length) :

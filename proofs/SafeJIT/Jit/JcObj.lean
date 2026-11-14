@@ -39,8 +39,8 @@ theorem jc_tail_obj {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {S fp
     (hy0 : y 0 = 0) (hy2 : y 2 = S) (hS : S.toNat % 16 = 0) :
     ⊢ textCode -∗ jcW os S fp fbp fb s -∗
       (∀ y', ⌜∀ j, j ≠ 15 → y' j = y j⌝ -∗ jcW os S fp fbp fb s -∗
-        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x86c#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x7c0#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if s.guards.length = 0 then &jit_compile+0x364#64 else &jit_compile+0x870#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0x7c4#64, y, f⟩) {{ Φ }} := by
   iintro #Hc HW K
   unfold jcW gbW jCore jGuards
   icases HW with ⟨⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, ⟨%vs, %hg, Hg, Hn, Ht⟩, HT⟩, HX, Hfn⟩, HXX⟩
@@ -79,7 +79,7 @@ theorem jc_obj {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
     (hS : S.toNat % 16 = 0) (hpm : pm.r = true) (hfp : fp.toNat % 16 = 0) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ roImg pm -∗ □ Φ 1 -∗ □ fnRo fp fi -∗ jcW os S fp fi.fbP fb s -∗
       jcK x f os S fp fi.fbP fb Φ pc op (exec (genInsn pc op (d : Int)) i s) -∗
-      WP (AExpr.run ⟨&jit_compile+0x7a0#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&jit_compile+0x7a4#64, y, f⟩) {{ Φ }} := by
   rw [exec_OBJ h42 h44]
   obtain ⟨wf1, wf2, wf3, wf4, wf5⟩ := obj_wf hwf hdp (by omega) (by omega)
   have hlen : fi.fc.len = fi.fc.code.length := rfl
@@ -137,7 +137,7 @@ theorem jc_obj {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   generalize eS' : (exec (genObjOp pc (d : Int)) i s).2 = s' at hk1 hk2 hk3 ⊢
   iintro Hfp %y2 %hc Hs Hos HS He HA HC HX
   have g2 := g1.clob hc
-  rw [show y1 1 &&& 18446744073709551614#64 = &jit_compile+0x7c0#64 by subst hy1; simp [updX]]
+  rw [show y1 1 &&& 18446744073709551614#64 = &jit_compile+0x7c4#64 by subst hy1; simp [updX]]
   rw [e2, show S - BitVec.ofNat 64 (8 * 58) = S - 464 by bv_omega]
   ihave ⟨Hx, Hs⟩ := (slots_split (a := S - 464) (b := S - 368) 12 46 (by bv_omega)).1 $$ Hs
   iapply jc_tail_obj (y := y2) (S := S) (fp := fp) (fbp := fi.fbP) (fb := fb) (s := s') g2.r0 g2.r2 hS $$ Hc [-K]

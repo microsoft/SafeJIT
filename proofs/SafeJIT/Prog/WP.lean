@@ -2,7 +2,8 @@
 Weakest preconditions on the `safejit` image.
 
 `Wp n s` says that every process state whose architectural state is `s` (in a
-`Cfg` configuration, with `.text` loaded) runs safely for `n` more steps.
+`Cfg` configuration, with `.text` loaded and only writable bytes stale in the
+instruction cache) runs safely for `n` more steps.
 `wp_insn` executes the text instruction at `s.pc` with `Instr.next`, and
 `wp_ecall` performs a syscall under the contract; together they turn proofs
 about the binary into symbolic execution over `AState`.
@@ -15,10 +16,10 @@ open SafeJIT.Proc
 
 /-- Every state with architectural state `s` runs safely for `n` steps. -/
 def Wp (n : Nat) (s : AState) : Prop :=
-  ∀ σ, AState.of σ = s → Cfg σ.regs → textSegment.loaded σ.mem → SafeN n σ
+  ∀ σ, AState.of σ = s → Cfg σ.regs → textSegment.loaded σ.mem → DirtyW σ.mem → SafeN n σ
 
 theorem Wp.mono {m n : Nat} {s : AState} (h : m ≤ n) (hw : Wp n s) : Wp m s :=
-  fun σ hs hc ht => (hw σ hs hc ht).mono h
+  fun σ hs hc ht hd => (hw σ hs hc ht hd).mono h
 
 theorem textSegment_perm_w : textSegment.perm.w = false := rfl
 
@@ -29,29 +30,57 @@ theorem loaded_sem (i : Instr) {r r' : Regs} {μ μ' : Mem} (ht : textSegment.lo
   · exact ht
   · exact Segment.loaded_store textSegment_perm_w ht w hw
 
+/-- A permitted store keeps every dirty byte writable. -/
+theorem dirtyW_store {μ : Mem} {a : Addr} {n : Nat} (w : BitVec (8 * n)) (hw : μ.writable a n)
+    (hd : DirtyW μ) : DirtyW (μ.store a n w) := by
+  intro x hx
+  dsimp only [Mem.store] at hx ⊢
+  by_cases hr : Mem.inRange a n x = true
+  · rw [if_pos hr]
+    obtain ⟨-, hall⟩ := hw
+    have hi : (x - a).toNat < n := by simpa [Mem.inRange] using hr
+    obtain ⟨c, hc, hcw⟩ := hall _ hi
+    have e : a + BitVec.ofNat 64 (x - a).toNat = x := by
+      rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; bv_omega
+    rw [e] at hc
+    rw [hc]; exact ⟨_, rfl, hcw⟩
+  · rw [if_neg hr]
+    simp only [Bool.not_eq_true] at hr
+    simp only [hr, Bool.false_or] at hx
+    exact hd x hx
+
+/-- Only writable bytes stay stale across an instruction. -/
+theorem dirtyW_sem (i : Instr) {r r' : Regs} {μ μ' : Mem} (hd : DirtyW μ)
+    (hp : i.Pre r μ) (h : i.Sem r μ r' μ') : DirtyW μ' := by
+  rcases i.sem_mem r μ r' μ' hp h with rfl | ⟨a, n, w, hw, rfl⟩
+  · exact hd
+  · exact dirtyW_store w hw hd
+
 theorem stepOK_insn {Inv : PState → Prop} {s : AState} (k : Nat) (hk : k < textLen)
     (hpc : s.pc = textAddr k) (i : Instr) (hi : textAt k = .insn i) (hpre : i.PreA s)
-    (h : ∀ fl, ∀ σ', AState.of σ' = i.next s fl → Cfg σ'.regs → textSegment.loaded σ'.mem → Inv σ')
-    (σ : PState) (hs : AState.of σ = s) (hc : Cfg σ.regs) (ht : textSegment.loaded σ.mem) :
+    (h : ∀ fl, ∀ σ', AState.of σ' = i.next s fl → Cfg σ'.regs → textSegment.loaded σ'.mem →
+      DirtyW σ'.mem → Inv σ')
+    (σ : PState) (hs : AState.of σ = s) (hc : Cfg σ.regs) (ht : textSegment.loaded σ.mem)
+    (hd : DirtyW σ.mem) :
     StepOK Inv σ := by
   subst hs
   have hp := i.preA_of σ hpre
-  refine stepOK_text σ hc ht k hk hpc i hi hp fun σ' hc' hos hsem => ?_
+  refine stepOK_text σ hc ht hd k hk hpc i hi hp fun σ' hc' hos hsem => ?_
   obtain ⟨fl, hn⟩ := i.sem_next σ σ'.regs σ'.mem hsem
-  refine h fl σ' ?_ hc' (loaded_sem i ht hp hsem)
+  refine h fl σ' ?_ hc' (loaded_sem i ht hp hsem) (dirtyW_sem i hd hp hsem)
   rw [hn, ← hos]; rfl
 
 /-- **The instruction rule.** -/
 theorem wp_insn {n : Nat} {s : AState} (k : Nat) (hk : k < textLen) (hpc : s.pc = textAddr k)
     (i : Instr) (hi : textAt k = .insn i) (hpre : i.PreA s) (h : ∀ fl, Wp n (i.next s fl)) :
-    Wp n s := fun σ hs hc ht =>
-  safeN_step (stepOK_insn k hk hpc i hi hpre (fun fl σ' h1 h2 h3 => h fl σ' h1 h2 h3) σ hs hc ht)
+    Wp n s := fun σ hs hc ht hd =>
+  safeN_step (stepOK_insn k hk hpc i hi hpre (fun fl σ' h1 h2 h3 h4 => h fl σ' h1 h2 h3 h4) σ hs hc ht hd)
 
 /-- **The instruction rule with a step index**, for back edges (Löb induction). -/
 theorem wp_insn_later {n : Nat} {s : AState} (k : Nat) (hk : k < textLen)
     (hpc : s.pc = textAddr k) (i : Instr) (hi : textAt k = .insn i) (hpre : i.PreA s)
-    (h : ∀ fl, Wp n (i.next s fl)) : Wp (n + 1) s := fun σ hs hc ht =>
-  safeN_later (stepOK_insn k hk hpc i hi hpre (fun fl σ' h1 h2 h3 => h fl σ' h1 h2 h3) σ hs hc ht)
+    (h : ∀ fl, Wp n (i.next s fl)) : Wp (n + 1) s := fun σ hs hc ht hd =>
+  safeN_later (stepOK_insn k hk hpc i hi hpre (fun fl σ' h1 h2 h3 h4 => h fl σ' h1 h2 h3 h4) σ hs hc ht hd)
 
 /-! ## Syscalls -/
 
@@ -96,17 +125,18 @@ theorem of_syscall (σ : PState) (r : BitVec 64) (μ : Mem) (os : OS) :
   · rw [fpr_set_notFpr _ _ _ (by decide), fpr_set_notFpr _ _ _ (by decide)]
 
 /-- **The syscall rule.** At an `ecall`, the contract must permit the syscall;
-then every returning outcome must keep `.text` loaded and continue safely
+then every returning outcome must keep `.text` loaded and only writable bytes
+stale in the instruction cache, and continue safely
 after the `ecall`.  (Exiting is always safe.) -/
 theorem wp_ecall {n : Nat} {s : AState} (k : Nat) (hk : k < textLen) (hpc : s.pc = textAddr k)
     (hi : textAt k = .ecall) (hok : ∃ o, sysStep (s.x 17) (sysArgA s) s.mem s.os o)
     (h : ∀ r μ os, sysStep (s.x 17) (sysArgA s) s.mem s.os (.ret r μ os) →
-      textSegment.loaded μ ∧ Wp n ⟨s.pc + 4, updX s.x 10 r, s.f, μ, os⟩) :
+      textSegment.loaded μ ∧ DirtyW μ ∧ Wp n ⟨s.pc + 4, updX s.x 10 r, s.f, μ, os⟩) :
     Wp n s := by
-  intro σ hs hc ht
+  intro σ hs hc ht hd
   subst hs
   have hx17 : σ.regs .x17 = (AState.of σ).x 17 := rfl
-  refine safeN_step (.inl ⟨atEcall_text σ ht k hk hpc hi, ?_, ?_⟩)
+  refine safeN_step (.inl ⟨atEcall_text σ ht hd k hk hpc hi, ?_, ?_⟩)
   · obtain ⟨o, ho⟩ := hok
     rw [← hx17, ← sysArg_of] at ho
     cases o with
@@ -118,7 +148,7 @@ theorem wp_ecall {n : Nat} {s : AState} (k : Nat) (hk : k < textLen) (hpc : s.pc
     | ret r μ os =>
       obtain ⟨-, rfl⟩ := ho'
       rw [hx17, sysArg_of] at ho
-      obtain ⟨hl, hw⟩ := h r μ os ho
-      exact hw _ (of_syscall σ r μ os) (cfg_syscall hc _ _) hl
+      obtain ⟨hl, hdw, hw⟩ := h r μ os ho
+      exact hw _ (of_syscall σ r μ os) (cfg_syscall hc _ _) hl hdw
 
 end SafeJIT.Image

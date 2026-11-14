@@ -159,4 +159,94 @@ theorem ptsN_update {h : MemF Cell} {p : Perm} :
             ((inRange_succ hn).1 h).elim hx (fun h => hr h.2)
           rw [if_neg hr, if_neg hr', if_neg he]
 
+/-! ## Clean addresses -/
+
+/-- Clean tokens for the `n` addresses from `a`. -/
+def cleanN (a : Addr) : Nat → IP
+  | 0 => iprop(emp)
+  | n + 1 => iprop(cleanAt a ∗ cleanN (a + 1) n)
+
+instance cleanN_persistent : ∀ {n a}, Persistent (cleanN a n)
+  | 0, _ => by simp only [cleanN]; infer_instance
+  | n + 1, a => by
+    have := @cleanN_persistent n (a + 1)
+    simp only [cleanN]; infer_instance
+
+theorem cleanN_lookup {K : MemF Unit} : ∀ (n : Nat) (a : Addr),
+    ⊢ (G.γk ↪●MAP K) -∗ cleanN a n -∗ ⌜∀ i < n, get? K (a + BitVec.ofNat 64 i) = some ()⌝
+  | 0, a => by iintro _ _; ipureintro; intro i hi; omega
+  | n + 1, a => by
+    simp only [cleanN, cleanAt]
+    iintro HK ⟨#H0, #Hr⟩
+    ihave %h0 := ghost_map_lookup $$ HK H0
+    ihave %h1 := cleanN_lookup n (a + 1) $$ HK Hr
+    ipureintro
+    intro i hi
+    cases i with
+    | zero => simpa using h0
+    | succ i =>
+      have := h1 i (by omega)
+      rwa [show a + 1 + BitVec.ofNat 64 i = a + BitVec.ofNat 64 (i + 1) by
+        apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega] at this
+
+/-- Clean tokens show that memory is coherent with the instruction cache. -/
+theorem cleanI_clean {h : MemF Cell} {μ : Mem} (n : Nat) (a : Addr) :
+    ⊢ cleanI h μ -∗ cleanN a n -∗ ⌜μ.clean a n⌝ := by
+  unfold cleanI cleanK
+  iintro ⟨%K, HK, -, %hK⟩ #Hn
+  ihave %hk := cleanN_lookup n a $$ HK Hn
+  ipureintro
+  intro i hi
+  obtain ⟨c, -, -, hd⟩ := hK _ (hk i hi)
+  exact hd
+
+omit G in
+theorem cleanK_pure {K : MemF Unit} {h h' : MemF Cell} {μ μ' : Mem}
+    (H : ∀ a c, get? K a = some () → get? h a = some c → c.perm.w = false → μ.dirty a = false →
+      get? h' a = some c ∧ μ'.dirty a = false)
+    (hK : ∀ a, get? K a = some () → ∃ c, get? h a = some c ∧ c.perm.w = false ∧ μ.dirty a = false) :
+    ∀ a, get? K a = some () → ∃ c, get? h' a = some c ∧ c.perm.w = false ∧ μ'.dirty a = false := by
+  intro a ha
+  obtain ⟨c, hc, hw, hd⟩ := hK a ha
+  obtain ⟨hc', hd'⟩ := H a c ha hc hw hd
+  exact ⟨c, hc', hw, hd'⟩
+
+/-- A change of memory that keeps every clean read-only cell keeps the clean set. -/
+theorem cleanI_mono {h h' : MemF Cell} {μ μ' : Mem}
+    (H : ∀ a c, get? h a = some c → c.perm.w = false → μ.dirty a = false →
+      get? h' a = some c ∧ μ'.dirty a = false) : cleanI h μ ⊢ cleanI h' μ' := by
+  unfold cleanI cleanK
+  iintro ⟨%K, HK, Hm, %hK⟩
+  iexists K
+  iframe HK Hm
+  ipureintro
+  exact cleanK_pure (fun a c _ => H a c) hK
+
+omit G in
+/-- Writing `n` writable bytes at `a` keeps clean read-only cells. -/
+theorem write_keeps {h h' : MemF Cell} {μ μ' : Mem} {a : Addr} {n : Nat}
+    (hw : ∀ x c, Mem.inRange a n x = true → get? h x = some c → c.perm.w = true)
+    (hh : ∀ x, Mem.inRange a n x = false → get? h' x = get? h x)
+    (hd : ∀ x, Mem.inRange a n x = false → μ'.dirty x = μ.dirty x) :
+    ∀ x c, get? h x = some c → c.perm.w = false → μ.dirty x = false →
+      get? h' x = some c ∧ μ'.dirty x = false := by
+  intro x c hc hcw hcd
+  have hr : Mem.inRange a n x = false := by
+    cases hr : Mem.inRange a n x
+    · rfl
+    · rw [hw x c hr hc] at hcw; cases hcw
+  exact ⟨(hh x hr).trans hc, (hd x hr).trans hcd⟩
+
+/-- A store of `n` owned, writable bytes keeps the clean set. -/
+theorem cleanI_store {h h' : MemF Cell} {μ : Mem} {a : Addr} {p : Perm} {n : Nat}
+    {w w' : BitVec (8 * n)} (hh : HasN h a p n w) (hpw : p.w = true)
+    (hh' : ∀ x, get? h' x = if Mem.inRange a n x then
+        some ⟨p, w'.extractLsb' (8 * (x - a).toNat) 8⟩ else get? h x) :
+    cleanI h μ ⊢ cleanI h' (μ.store a n w') := by
+  refine cleanI_mono (write_keeps (a := a) (n := n) (fun x c hx hc => ?_) (fun x hx => ?_)
+    (fun x hx => ?_))
+  · rw [hh x hx] at hc; cases hc; exact hpw
+  · rw [hh', hx]; rfl
+  · simp [hx]
+
 end SafeJIT.Sep

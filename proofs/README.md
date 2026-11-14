@@ -45,7 +45,14 @@ from an initial state of the program is *not stuck*. The process language
   every FP register is 8 bits wide.
 * **The process abstraction** (`Proc/Lang.lean`, `Proc/Init.lean`): one U-mode hart with
   `satp = Bare` over a byte-addressed address space with per-page RWX protection;
-  sequentially consistent memory; no signals; no interrupts. The model's PMA table
+  sequentially consistent memory; no signals; no interrupts.
+  **Instruction cache.** Sail executes `fence.i` as a no-op (`sail_barrier`) and leaves
+  I-cache coherence to the memory model. On SMP Linux, `fence.i` alone is not enough
+  anyway, because the thread may migrate to another hart. So `Proc.Mem` tracks *dirty*
+  bytes: every store marks the bytes it writes. An instruction fetch (`.AK_ifetch`, and
+  the `ecall` the process layer decodes) of a dirty byte has no step, so the process is
+  stuck. Only a `riscv_flush_icache` that returns 0 clears the dirty bits (`Mem.flushICache`).
+  The initial image is clean. The model's PMA table
   (`userPMA`) is main memory below 2^56, except for the model's CLINT at
   `[0x2000000, 0x20C0000)`. The model's configuration check requires that hole, so the
   process must never map anything there (`Mem.Sane`, the `mmap` contract). `safejit` is
@@ -53,6 +60,8 @@ from an initial state of the program is *not stuck*. The process language
 * **The syscall contract** (`Proc/Syscall.lean`): `read`, `write`, `openat`, `close`,
   `lseek`, `mmap` (anonymous only), `mprotect`, `munmap`, `clock_gettime`,
   `riscv_flush_icache`, `exit_group`. Every call except `exit_group` may fail with any errno.
+  A failed `riscv_flush_icache` leaves the instruction cache stale, so code that ignores the
+  result cannot be proved safe.
 * **The exec writes** (`execWrites` in `Proc/Init.lean`): the register state Linux sets up.
   The initial stack (`StackFrame`) lies in `[2^37, 2^38)`, as Linux places it below
   `STACK_TOP = 2^38` with at most 1 GiB of randomization.
@@ -70,6 +79,13 @@ before it is used.
   arrays, lexer out-of-bounds reads, length overflows, unchecked `realloc`/`mprotect`.
   See the "Limits and errors" section of [`src/README.md`](../src/README.md). `make robustness` exercises
   them.
+* **Checked instruction-cache flush (found by the proof).** Sail treats `fence.i` as a
+  no-op, which left I-cache coherence unmodeled. When we added it to the process model
+  (bytes written since the last successful `riscv_flush_icache` cannot be fetched), the
+  `jit_compile` proof no longer went through: `jit.c` called `__builtin___clear_cache` and
+  ignored whether the flush succeeded, so a failed flush could run stale instructions.
+  `jit_compile` now calls `__riscv_flush_icache` and checks its result. If the flush fails,
+  it unmaps the code and the compilation fails.
 * **Bytecode metadata by construction.** The compiler records each instruction's stack depth
   and jump-target flag as it emits, instead of running a separate analysis. The proof splits
   into a bytecode well-formedness predicate, which the compiler is proved to establish
@@ -152,6 +168,7 @@ before it is used.
      Results are the model's opaque softfloat functions (`riscv_f64Add 0#3 a b`, …). The
      `fp_leaf` tactic closes the leaves.
    * `Proc/BridgeFence.lean`: `fence.i`, which the model executes as a silent barrier.
+     The process layer does not rely on it for I-cache coherence (see the trusted base).
    * Every lemma holds for any oracle `orc`. None of them assumes anything about
      `nextPC`, because the model sets `nextPC := PC + 4` before it executes the
      instruction, so the lemmas also apply after a syscall, which only advances `PC`.
@@ -301,7 +318,11 @@ before it is used.
    code preserves the frame and value invariants (`Jit/Inv.lean` and the per-opcode files). That theorem is built from per-opcode
    template lemmas, soundness of the abstract slot/local types used for guard elimination,
    and correctness of the deopt/OSR exits, which store pc and depth consistently with the
-   interpreter. `mprotect` to R+X and `riscv_flush_icache` make the code fetchable.
+   interpreter. `mprotect` to R+X and a *successful* `riscv_flush_icache` make the code
+   fetchable. In the separation logic, a persistent `cleanAt a` token (`Sep/Res.lean`)
+   records that byte `a` is read-only and clean. `instrAt` requires it, and only the flush
+   rule (`wp_sys_flush_icache`) or boot hands it out. `jit_compile` unmaps the code and
+   fails if the flush fails.
    `jh_holds` (`Jit/JcSpec.lean`) packages this as the `JH` clause the interpreter assumes.
 7. **Adequacy**: `safe_of_safeN` and its instantiation `binarySafe_of_wp` (done);
    `binarySafe_of_main` reduces `BinarySafe` to the safety of `main`.

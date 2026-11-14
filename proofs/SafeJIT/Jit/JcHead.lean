@@ -116,8 +116,8 @@ theorem pcm_loop4 {f : Nat → BitVec 64} {Φ : Byte → IP} (p : Addr) (e : Nat
       ⊢ textCode -∗ bytesAt p rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
         (∀ y', ⌜∀ r, r ≠ 15 → y' r = y r⌝ -∗
           bytesAt p rwPerm (codeBytes ((clrL (j + 1) (m + 1) P).map (BitVec.ofInt 32))) -∗
-          WP (AExpr.run ⟨&jit_compile+0x764#64, y', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&jit_compile+0x758#64, y, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨&jit_compile+0x768#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&jit_compile+0x75c#64, y, f⟩) {{ Φ }} := by
   intro m
   induction m with
   | zero =>
@@ -171,7 +171,7 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
           {{ Φ }}) -∗
       (⌜0 ≤ fi.fc.depthAt pc⌝ -∗ ∀ y', ⌜JcA x y' S fp fi.codeP pc (fi.fc.byte pc) (fi.fc.depthAt pc).toNat⌝ -∗ Rf -∗
         jcW os S fp fi.fbP fb (preInsn pc i t) -∗
-        WP (AExpr.run ⟨if ¬ y' 22 < y' 23 then &jit_compile+0x2f8#64 else &jit_compile+0x7a0#64, y', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨if ¬ y' 22 < y' 23 then &jit_compile+0x2f8#64 else &jit_compile+0x7a4#64, y', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x288#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HI #Hfn HW HRf K1 K2
   ihave %hpure := fnRo_pure $$ Hfn
@@ -375,7 +375,7 @@ theorem jc_head {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : P
       all_goals try (simp [updX, e2]; done)
       sl_step Hc
       sl_regs y2 hy2
-      iapply w_forgetAll (i := i) (s := { t with pcMap := t.pcMap.set pc (-1) }) (j := S + 32) (P := &jit_compile+0x778#64) (os := os) (dq := .own 1)
+      iapply w_forgetAll (i := i) (s := { t with pcMap := t.pcMap.set pc (-1) }) (j := S + 32) (P := &jit_compile+0x77c#64) (os := os) (dq := .own 1)
         (by subst hy2; simp [updX, e0]) (by subst hy2; simp [updX, e2]; bv_omega) (by bv_omega) (by bv_omega)
         (by subst hy2; simp [updX, e2]) (by subst hy2; simp [updX]) (by decide) hfc hT
         $$ Hc Hfn [HG]
