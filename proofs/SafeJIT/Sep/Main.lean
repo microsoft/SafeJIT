@@ -73,7 +73,7 @@ theorem usF_fmt (a b c : BitVec 64) (args : List (BitVec 64)) (s : List Byte) {p
 
 /-- `argv[0]` as `usage` prints it: `NULL`, or a short C string. -/
 def argv0 (a : Addr) (pa : Perm) (s : List Byte) : IP :=
-  iprop(⌜a = 0 ∧ s = []⌝ ∨ (⌜a ≠ 0 ∧ s.length < 2 ^ 38⌝ ∗ cstrQ a .discard pa s))
+  iprop(⌜a = 0 ∧ s = []⌝ ∨ (⌜a ≠ 0 ∧ s.length < 2 ^ 47⌝ ∗ cstrQ a .discard pa s))
 
 instance {a pa s} : Persistent (argv0 (G := G) a pa s) := by unfold argv0; infer_instance
 
@@ -82,7 +82,7 @@ theorem usLens : usPre.length = 7 ∧ usA.length = 130 ∧ usB.length = 76 ∧ u
   decide +kernel
 
 theorem argv0_strs {a : Addr} {pa : Perm} {s : List Byte} :
-    argv0 a pa s ⊢ strsAt (usStr a pa s) ∗ ⌜0 ∉ s⌝ ∗ ⌜s.length < 2 ^ 38⌝ := by
+    argv0 a pa s ⊢ strsAt (usStr a pa s) ∗ ⌜0 ∉ s⌝ ∗ ⌜s.length < 2 ^ 47⌝ := by
   unfold argv0 usStr cstrQ
   iintro (%⟨h, hs⟩ | ⟨%⟨h, hl⟩, ⟨%h0, H⟩⟩)
   · rw [if_pos h]; simp only [strsAt]; isplitl []; · iempintro
@@ -188,7 +188,7 @@ def Dbg (s : List Byte) : Prop := s = sTr ∨ s = sDj ∨ s = sDb
 /-- The `argv` array at `a`: pointers to the given strings, then `NULL`. -/
 def argvAt : Addr → List (Addr × List Byte) → IP
   | a, [] => ptsN a .discard rwPerm 8 0#64
-  | a, e :: t => iprop(ptsN a .discard rwPerm 8 e.1 ∗ ⌜e.1 ≠ 0 ∧ e.2.length < 2 ^ 38⌝ ∗
+  | a, e :: t => iprop(ptsN a .discard rwPerm 8 e.1 ∗ ⌜e.1 ≠ 0 ∧ e.2.length < 2 ^ 47⌝ ∗
       cstrQ e.1 .discard rwPerm e.2 ∗ argvAt (a + 8) t)
 
 instance {a l} : Persistent (argvAt (G := G) a l) := by
@@ -207,7 +207,7 @@ theorem argvHd_open {a : Addr} :
 
 /-- The script argument found so far (`s8`): none, or a C string. -/
 def fileArg (a : Addr) : IP :=
-  iprop(⌜a = 0⌝ ∨ ∃ s : List Byte, ⌜a ≠ 0 ∧ s.length < 2 ^ 38⌝ ∗ cstrQ a .discard rwPerm s)
+  iprop(⌜a = 0⌝ ∨ ∃ s : List Byte, ⌜a ≠ 0 ∧ s.length < 2 ^ 47⌝ ∗ cstrQ a .discard rwPerm s)
 
 instance {a} : Persistent (fileArg (G := G) a) := by unfold fileArg; infer_instance
 
@@ -330,7 +330,7 @@ abbrev miP (t : List (Addr × List Byte)) (s0 : Addr) (e : Addr × List Byte) : 
 
 section iter
 variable {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byte} {m : Nat}
-  (hb : s0.toNat + 8 * (m + 1) < 2 ^ 64) (he : e.1 ≠ 0 ∧ e.2.length < 2 ^ 38)
+  (hb : s0.toNat + 8 * (m + 1) < 2 ^ 64) (he : e.1 ≠ 0 ∧ e.2.length < 2 ^ 47)
   (hn : 0 < m → ∀ y', MLSt sp av y' → y' 8 = s0 + 8 → y' 18 = s0 + BitVec.ofNat 64 (8 * (m + 1)) →
     ⊢ mlAt (argvAt (s0 + 8) t) sp av f Φ pm &main+0x90#64 y') (hnd : ¬ Dbg e.2)
 
@@ -578,7 +578,7 @@ theorem mi_thr {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
 end iter
 
 theorem argvAt_cons {a : Addr} {e : Addr × List Byte} {t : List (Addr × List Byte)} :
-    argvAt a (e :: t) ⊢ ptsN a .discard rwPerm 8 e.1 ∗ ⌜e.1 ≠ 0 ∧ e.2.length < 2 ^ 38⌝ ∗
+    argvAt a (e :: t) ⊢ ptsN a .discard rwPerm 8 e.1 ∗ ⌜e.1 ≠ 0 ∧ e.2.length < 2 ^ 47⌝ ∗
       cstrQ e.1 .discard rwPerm e.2 ∗ argvAt (a + 8) t := .rfl
 
 include hsp hsl hav in

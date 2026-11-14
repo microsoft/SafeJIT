@@ -77,7 +77,7 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1440 ≤ (x 2).toNat)
     (hpm : pm.r = true) (hpf : pf.r = true) (h0 : 0 ∉ fs) (hfs : fs.length < 2 ^ 64)
     (hV : ∃ mr, FmtS fs [x 11, x 12, x 13, x 14, x 15, x 16, x 17] ss mr ∧ mr < 2 ^ 64)
-    (hfa : fa ≠ 0) (hfn0 : 0 ∉ fn) (hfn : fn.length < 2 ^ 38) :
+    (hfa : fa ≠ 0) (hfn0 : 0 ∉ fn) (hfn : fn.length < 2 ^ 47) :
     ⊢ textCode -∗ □ fmtRo pm -∗ □ roImg pm -∗ □ bytesQ fa .discard rwPerm (fn ++ [0]) -∗
       cpVarsF fa -∗ slots (x 2 - 1440) 180 -∗ osIs os -∗ stdStreams os -∗
       bytesQ (x 10) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ Φ 1 -∗
@@ -202,7 +202,7 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
 /-- The compiler's persistent context: the runtime's, and the NUL-terminated file name `fn` at
 `fa` (`cur_filename`), and `opt.dump_bytecode = 0`. -/
 def cCtx (pm : Perm) (fa : Addr) (fn : List Byte) : IP :=
-  iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 38⌝ ∗ bytesQ fa .discard rwPerm (fn ++ [0]) ∗
+  iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 47⌝ ∗ bytesQ fa .discard rwPerm (fn ++ [0]) ∗
     ptsN &opt+0xe#64 .discard rwPerm 1 0#8)
 
 instance {pm fa fn} : Persistent (cCtx pm fa fn) := by unfold cCtx rtCtx roImg; infer_instance

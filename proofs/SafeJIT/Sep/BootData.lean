@@ -18,10 +18,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 abbrev rxPerm : Perm := ⟨true, false, true⟩
 
 abbrev zBase : Addr := &cur_line#64
-/-- The zero bytes of `.bss` up to `stackTop - 8`. -/
-abbrev zLen : Nat := &__libc_stack_top - 8 - &cur_line
+/-- The zero bytes of `.bss` below the top 32 bytes, where `__libc_start` and
+`__libc_start_main` save their return addresses. -/
+abbrev zLen : Nat := &__libc_stack_top - 32 - &cur_line
 
-/-- The initial bytes of the data segment up to `stackTop - 8`. -/
+/-- The initial bytes of the data segment below `stackTop - 32`. -/
 def dataInit : List Byte := dataBytes ++ List.replicate zLen 0
 
 theorem flatMap8_length : ∀ ws : List Nat,
@@ -33,7 +34,7 @@ theorem dataBytes_length : dataBytes.length = dataBytesLen := by
   rw [dataBytes, u64Bytes, List.length_take, flatMap8_length,
     show dataBytesWords.length = dataBytesWordsLen by decide +kernel]; rfl
 
-theorem dataInit_length : dataInit.length = &__libc_stack_top - 8 - &op_names := by
+theorem dataInit_length : dataInit.length = &__libc_stack_top - 32 - &op_names := by
   rw [dataInit, List.length_append, List.length_replicate, dataBytes_length]; rfl
 
 theorem textData_length : textSegment.data.length = &__rx_end - &__ehdr_start := by
@@ -105,7 +106,7 @@ theorem text_ro :
       iexact H
     · iexact Hn
   · unfold roImg
-    rw [show (&_etext#64 : Addr) = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 15685) from rfl]
+    rw [show (&_etext#64 : Addr) = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 15733) from rfl]
     iexact Hr
 
 /-! ## Read-only data -/

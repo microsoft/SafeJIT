@@ -134,7 +134,7 @@ variable [HG : HeapGS]
 /-- The continuation of `array_new`: the new array's raw parts, not yet in the heap. -/
 abbrev arrNK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗
-    ⌜(x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38⌝ -∗
+    ⌜(x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 47⌝ -∗
     ptsN (x' 10) (.own 1) rwPerm 4 1#32 -∗
     arrRaw (x' 10) (List.replicate (x 10).toNat undefV) -∗ newBlk (x' 10) .arr -∗ slots (x 2 - 160) 20 -∗
     rtWorld -∗

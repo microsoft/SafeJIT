@@ -191,7 +191,7 @@ theorem ge_arr {y g : Nat → BitVec 64} (hy : GE x y) (hg : FKeep f g) :
       (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * acap)) ∗
       mpad d (8 * acap) ∗ bytesAt d rwPerm (wordsBytes vs ++ rest)) from .rfl) $$ Hdm
   ihave %hap := (show objAt (y 8) .arr ⊢ iprop(⌜(y 8).toNat % 16 = 0 ∧ 16 ≤ (y 8).toNat ∧
-    (y 8).toNat < 2 ^ 38⌝) from by unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ha
+    (y 8).toNat < 2 ^ 47⌝) from by unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ha
   sl_step Hc
   sl_step Hc
   sl_cases hb

@@ -72,7 +72,7 @@ theorem vc_nat {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
   ihave ⟨%fp, %hfp, #HF⟩ := (show objAt p .nat ⊢ ∃ fp : Addr, ⌜fp ∈ nativeFns⌝ ∗
       ptsN (p + 16#64) .discard rwPerm 8 fp by
     unfold objAt; simp only [objRo, objRest]; iintro ⟨-, -, -, -, H⟩; iexact H) $$ Ho
-  ihave %hpa := (show objAt p .nat ⊢ ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ by
+  ihave %hpa := (show objAt p .nat ⊢ ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47⌝ by
     unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ho
   sl_step Hc with HF
   try any_goals (rw [h23]; bv_omega)
@@ -192,7 +192,7 @@ theorem vm_call_body_spec : ⊢ □ JH -∗ □ ▷ VC -∗ VCB := by
   sl_step Hc
   ihave %hpa := (show objAt (x 10 &&& ptrMask) k ⊢
       ⌜(x 10 &&& ptrMask).toNat % 16 = 0 ∧ 16 ≤ (x 10 &&& ptrMask).toNat ∧
-        (x 10 &&& ptrMask).toNat < 2 ^ 38⌝ by
+        (x 10 &&& ptrMask).toNat < 2 ^ 47⌝ by
     unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ho
   sl_step Hc with HT
   try any_goals (unfold ptrMask; bv_decide)

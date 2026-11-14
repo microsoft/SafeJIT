@@ -188,8 +188,8 @@ theorem cmp_sub (j : Nat) (hj : j ∈ cmpRegs) : j ∈ callerSaved := by
   rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 omit G HG in
-theorem and_mask38 {v : BitVec 64} (h : v.toNat < 2 ^ 38) : v &&& 18446744073709551615#64 >>> 16#6 = v := by
-  have : v >>> 38 = 0 := by bv_omega
+theorem and_mask47 {v : BitVec 64} (h : v.toNat < 2 ^ 47) : v &&& 18446744073709551615#64 >>> 16#6 = v := by
+  have : v >>> 47 = 0 := by bv_omega
   revert this; bv_decide
 
 omit G HG in
@@ -706,7 +706,7 @@ theorem tn_obj {y g : Nat → BitVec 64} {k : Kind} (hnj : nj ≤ 1000) (hy : Cl
   have hx2 : x' 2 = x 2 - 48 := by rw [hc 2 (by decide)]; exact hz2
   ihave %hp' := objAt_pure $$ Hs
   ihave ⟨%dq', Ht', Hret'⟩ := rtWorld_ty $$ HW Hs
-  have hand := and_mask38 hp'.2.2
+  have hand := and_mask47 hp'.2.2
   sl_step Hc
   rw [hx9, hand]
   sl_step Hc with Ht'

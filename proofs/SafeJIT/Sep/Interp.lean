@@ -33,7 +33,7 @@ def cdIs (d : Nat) : IP := ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d)
 /-- The interpreter's read-only globals: `vm_stack_end = E`, the options `opt`, whose
 bytes are `ob`, and `vm_stack = E - 8 MiB`. For now `opt.trace_jit` and `opt.dump_jit` are off. -/
 def vmRo (E : Addr) (ob : List Byte) : IP := iprop(
-  ⌜ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ E.toNat % 8 = 0 ∧ E.toNat ≤ 2 ^ 38 ∧ ob.getD 13 0 = 0⌝ ∗
+  ⌜ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ E.toNat % 8 = 0 ∧ E.toNat ≤ 2 ^ 47 ∧ ob.getD 13 0 = 0⌝ ∗
   ptsN vmEndA .discard rwPerm 8 E ∗ bytesQ optA .discard rwPerm ob ∗
   ptsN &vm_stack#64 .discard rwPerm 8 (E - 0x800000#64))
 
