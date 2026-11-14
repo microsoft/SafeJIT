@@ -132,7 +132,7 @@ theorem mt_perr :
   have hz2 : z 2 = y 2 := by rw [← hz]; sl_simp
   have hz0 : z 0 = 0 := by rw [← hz]; sl_simp; try exact hx0
   have hz10 : z 10 = a := by rw [← hz]; sl_simp; exact h24
-  iapply perror_spec (x := z) (pe := pe) (s := fn) (dqe := .own 1) (dqs := .discard) hz0 (by rw [hz2]; exact hsl) (by rw [hz2]; exact hsp)
+  iapply perror_spec (x := z) (pe := pe) (s := fn) (dqe := .discard) (dqs := .discard) hz0 (by rw [hz2]; exact hsl) (by rw [hz2]; exact hsp)
     (by rw [← hz]; sl_simp; exact hgp) hpe (ps := rwPerm) rfl (by omega) pm hpm
     $$ Hc HF HP [Hs] Hos [HFe] [Hpe He Hbn Hd]
   · rw [hz2]; iexact Hs

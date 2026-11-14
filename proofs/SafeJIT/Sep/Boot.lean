@@ -201,7 +201,7 @@ theorem bss_boot (S : Addr) (hS : S = stackTop - 32) :
     iexists [], List.replicate 4096 0, List.replicate 4096 0
     isplitl []; · ipureintro; simp only [List.length_nil, List.length_replicate, Nat.zero_add, _root_.and_self]
     isplitl [Hgc]; · iapply zeros_ptsN 4 $$ Hgc
-    rw [List.nil_append, wordsBytes_zero]
+    rw [List.nil_append, List.map_replicate, wordsBytes_zero]
     isplitl [Hgn]; · iexact Hgn
     isplitl [Hgv]; · iexact Hgv
     isplitl []; · imodintro; first | iempintro | (iapply BigSepL.bigSepL_nil.2; iempintro)
@@ -417,7 +417,7 @@ theorem boot_main {x f : Nat → BitVec 64} {os : OS} {args : List (Addr × List
   ihave ⟨#Hc, #Hr⟩ := text_ro $$ [Ht Hk]
   · iframe Ht Hk
   ihave ⟨#Hf, #Hrt, #Hpe⟩ := ro_boot $$ Hr
-  imod data_boot h1 h2 $$ Hd with ⟨Ho, Hor, Hss, Hfo, #Hmk, #Hnum, Hgl⟩
+  imod data_boot h1 h2 $$ Hd with ⟨Ho, Hor, Hss, Hfo, #Hmk, #Hnum, #Hdbg, Hgl⟩
   imod bss_boot (x 2) hsp $$ Hz HSh HLn with ⟨Hcp, Hcd, Hvv, Hg, Hj, Hal, He, Hbn, Hed, Hsd, Hgb, Hs1, Hs2⟩
   ihave #HV := Jit.vc_holds $$ Hc
   ihave #HP := hCP
@@ -428,7 +428,8 @@ theorem boot_main {x f : Nat → BitVec 64} {os : OS} {args : List (Addr × List
     isplitl []; · iexact Hf
     isplitl []; · iexact Hrt
     isplitl []; · isplitl []; · iexact Hmk
-                  iexact Hnum
+                  isplitl []; · iexact Hnum
+                  iexact Hdbg
     iexact Hr
   icases HC with #HC
   ihave HΦ : □ (∀ _b : Byte, iprop(True : IP)) $$ []

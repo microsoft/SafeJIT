@@ -340,6 +340,33 @@ theorem rtWorld_out : rtWorld ⊢ ∃ os po fo uo ao qo, osIs os ∗ ptsN &stdou
   iapply rtWorld_open.2; iexists os'; iframe
   iexists po, pe, fo, uo, ao, fe, ue, ae, q', qe; iframe
   ipureintro; exact ⟨ho.of_same hs, he.of_same hs, hpo, hpe⟩
+/-- `stderr`'s pointer, which never changes. -/
+theorem rtWorld_errP : rtWorld ⊢ ∃ pe : Addr, ptsN &stderr#64 .discard rwPerm 8 pe ∗ rtWorld := by
+  iintro HW
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
+  icases HS with ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, #Hpe, HFo, HFe, %hs⟩
+  iexists pe; iframe Hpe
+  iapply rtWorld_open.2; iexists os; iframe
+  iexists po, pe, fo, uo, ao, fe, ue, ae, qo, qe; iframe; iframe Hpe; ipureintro; exact hs
+/-- `stderr` (whose pointer is `pe`) out of the world, with `printf`'s scratch, and the wand
+putting them back after writes. -/
+theorem rtWorld_err {pe : Addr} : ⊢ ptsN &stderr#64 .discard rwPerm 8 pe -∗ rtWorld -∗
+    ∃ os fe ue ae qe, osIs os ∗ fileAt pe fe ue ae qe ∗ ⌜OutFd os fe ∧ pe ≠ 0⌝ ∗ bnAt eBn ∗
+      anyBytes eDig 780 ∗
+      (∀ os' q', ⌜SameFds os os'⌝ -∗ osIs os' -∗ fileAt pe fe ue ae q' -∗ bnAt eBn -∗
+        anyBytes eDig 780 -∗ rtWorld) := by
+  iintro #Hp HW
+  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
+  icases HS with ⟨%po, %pe', %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, #Hpe, HFo, HFe, %⟨ho, he, hpo, hpe⟩⟩
+  ihave %e := (ptsN_agree (p := rwPerm) (dq1 := .discard) (dq2 := .discard) 8 &stderr#64 pe pe') $$ [$Hp $Hpe]
+  subst e
+  iexists os, fe, ue, ae, qe
+  iframe Hos HFe Hbn Hd
+  isplitr; · ipureintro; exact ⟨he, hpe⟩
+  iintro %os' %q' %hs Hos HFe Hbn Hd
+  iapply rtWorld_open.2; iexists os'; iframe
+  iexists po, pe, fo, uo, ao, fe, ue, ae, qo, q'; iframe; iframe Hp
+  ipureintro; exact ⟨ho.of_same hs, he.of_same hs, hpo, hpe⟩
 /-- `rtWorld_out`, also reading the string `p`. -/
 theorem rtWorld_out_str {p : Addr} {cs : List Byte} :
     ⊢ rtWorld -∗ objAt p (.str cs) -∗ ∃ os po fo uo ao qo dq, osIs os ∗ ptsN &stdout#64 (.own 1) rwPerm 8 po ∗

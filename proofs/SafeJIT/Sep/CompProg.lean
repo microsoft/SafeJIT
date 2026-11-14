@@ -931,7 +931,7 @@ spec_holds cp_spec := by
   ihave #HC : cCtx pm (x 11) fname $$ []
   · unfold cCtx; iframe HR Hf
     isplitr; · ipureintro; exact ⟨h11, hf0, hfn⟩
-    rw [hob14, show optA + BitVec.ofNat 64 14 = &opt+0xe#64 by rfl]; iexact Ho14
+    iexists _; rw [show optA + BitVec.ofNat 64 14 = &opt+0xe#64 by rfl]; iexact Ho14
   -- the frame
   ihave ⟨Hlo, Hfr⟩ := (cp_split hsl).1 $$ Hs
   ihave ⟨H0, H1, U, H3, H4, T32, T80, S128, S136, FS, H10⟩ := (cp_frame hX).1 $$ Hfr

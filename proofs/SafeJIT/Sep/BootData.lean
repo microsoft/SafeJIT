@@ -294,10 +294,12 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
     bytesAt dBase rwPerm dataBytes ⊢ |==> (optSt ∗ optRest ∗ stdStreams os ∗ fileAt fopenSlot 0 0 0 0 ∗
-      mkRo rwPerm ∗ numRo ∗ word8 gcLimitA) := by
+      mkRo rwPerm ∗ numRo ∗ dbgRo ∗ word8 gcLimitA) := by
   iintro H
   ihave H := carve0 $$ H
-  ihave ⟨Ho, H⟩ := dsym 0 16 optA (optOb 1 200 8) (by decide)
+  ihave ⟨Hdb, H⟩ := dsym 0 360 dBase (dataBytes.take 360) (by decide) (by simp) (by decide) $$ H
+  imod bytesQ_persist _ _ _ $$ Hdb with #Hdb
+  ihave ⟨Ho, H⟩ := dsym _ 16 optA (optOb 1 200 8) (by decide)
     (by decide +kernel) (by decide) $$ H
   ihave ⟨Hh1, H⟩ := dsym _ 24 &files+0x1018#64 (fileHdr 1 1 0) (by decide)
     (by decide +kernel) (by decide) $$ H
@@ -341,14 +343,15 @@ theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
   imod ptsN_persist _ _ _ _ $$ W9 with #W9
   imod ptsN_persist _ _ _ _ $$ W10 with #W10
   imod ptsN_persist _ _ _ _ $$ W11 with #W11
+  imod ptsN_persist _ _ _ _ $$ Wpe with #Wpe
   imodintro
   ihave ⟨Hos, Hor⟩ := opt_split $$ Ho
   isplitl [Hos]; · iexact Hos
   isplitl [Hor]; · iexact Hor
-  isplitl [Wpe Wpo Hh1 Hb1 Hh2 Hb2]
+  isplitl [Wpo Hh1 Hb1 Hh2 Hb2]
   · iexists &files+0x1018#64, &files+0x2030#64, 1, 1, 0, 2, 1, 1, 0, 0
     isplitl [Wpo]; · iexact Wpo
-    isplitl [Wpe]; · iexact Wpe
+    isplitl []; · iexact Wpe
     isplitl [Hh1 Hb1]; · iapply file_boot (by decide); isplitl [Hh1]; · iexact Hh1
                          iexact Hb1
     isplitl [Hh2 Hb2]; · iapply file_boot (by decide); isplitl [Hh2]; · iexact Hh2
@@ -370,6 +373,7 @@ theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
     isplitl []; · iapply roWord_of; iexact W9
     isplitl []; · iapply roWord_of; iexact W10
     iapply roWord_of; iexact W11
+  isplitl []; · unfold dbgRo; iexact Hdb
   iexists _; iexact Wgl
 
 end SafeJIT.Sep

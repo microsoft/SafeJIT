@@ -98,7 +98,7 @@ theorem gbuf_ics {p : Addr} {cap : Nat} {ns : List Nat} :
 
 omit HG in
 theorem cCtx_dump {pm : Perm} {fa : Addr} {fn : List Byte} :
-    cCtx pm fa fn ⊢ ptsN &opt+0xe#64 .discard rwPerm 1 0#8 := by
+    cCtx pm fa fn ⊢ ∃ b : Byte, ptsN &opt+0xe#64 .discard rwPerm 1 b := by
   unfold cCtx; iintro ⟨-, -, -, H⟩; iexact H
 
 set_option maxRecDepth 200000 in
