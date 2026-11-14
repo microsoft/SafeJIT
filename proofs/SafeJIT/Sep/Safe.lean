@@ -125,6 +125,7 @@ import SafeJIT.Sep.CompStmtPP
 import SafeJIT.Sep.CompTok
 import SafeJIT.Sep.CompTokIs
 import SafeJIT.Sep.CompVarDecl
+import SafeJIT.Sep.Disasm
 import SafeJIT.Sep.Eq
 import SafeJIT.Sep.Fmt
 import SafeJIT.Sep.FmtE
@@ -284,6 +285,9 @@ spec_link SafeJIT.Sep.strtod_spec
 spec_link SafeJIT.Sep.tn_5c4
 spec_link SafeJIT.Sep.ts_entry
 spec_link SafeJIT.Sep.to_string_spec
+spec_link SafeJIT.Sep.print_value_spec
+spec_link SafeJIT.Sep.disasm_insn_spec
+spec_link SafeJIT.Sep.disasm_function_spec
 spec_link SafeJIT.Sep.to_number_spec
 spec_link SafeJIT.Sep.to_int32_spec
 spec_link SafeJIT.Sep.bo_int
