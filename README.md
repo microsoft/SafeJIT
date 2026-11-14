@@ -71,10 +71,10 @@ reduce the damage. A proof can remove the bug class.
 ## What is proved
 
 ```lean
-theorem memory_safe : BinarySafeOn NoDbg  -- proofs/SafeJIT/Sep/Safe.lean
+theorem memory_safe : BinarySafe  -- proofs/SafeJIT/Sep/Safe.lean
 ```
 
-For **every** command line (without the three debugging flags `--trace-jit`, `--dump-jit` and
+For **every** command line (including the debugging flags `--trace-jit`, `--dump-jit` and
 `--dump-bytecode`) and **every** file system, the statically linked RV64 ELF binary `safejit`,
 executed instruction by instruction on the official
 [Sail RISC-V model](https://github.com/riscv/sail-riscv), never gets stuck. It never executes an

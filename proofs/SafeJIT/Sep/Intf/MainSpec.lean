@@ -19,7 +19,7 @@ spec_theorem main_spec {x f : Nat → BitVec 64} {pm : Perm} {args : List (Addr 
     (hsl : 8 * mtW + 112 ≤ (x 2).toNat) (hgp : x 3 = gpAddr)
     (h10 : x 10 = BitVec.signExtend 64 ((BitVec.ofNat 64 args.length).extractLsb' 0 32))
     (hav : (x 11).toNat % 8 = 0) (hab : (x 11).toNat + 8 * (args.length + 1) < 2 ^ 64)
-    (hlen : args.length < 2 ^ 31) (hnd : ∀ a ∈ args.drop 1, ¬ Dbg a.2) :
+    (hlen : args.length < 2 ^ 31) :
     ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗ □ argvAt (x 11) args -∗
       optSt -∗ optRest -∗ vmVars -∗ fileAt fopenSlot fd0 0 af0 pos0 -∗ rtWorld -∗ globalsInv -∗
       cpVars -∗ joinSt 0 -∗ cdIs 0 -∗ slots (x 2 - 112 - BitVec.ofNat 64 (8 * mtW)) mtW -∗

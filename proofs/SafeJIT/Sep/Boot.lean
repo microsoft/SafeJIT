@@ -406,7 +406,7 @@ theorem boot_main {x f : Nat → BitVec 64} {os : OS} {args : List (Addr × List
     (hsp : x 2 = stackTop - 32) (hgp : x 3 = gpAddr)
     (h10 : x 10 = BitVec.signExtend 64 ((BitVec.ofNat 64 args.length).extractLsb' 0 32))
     (hav : (x 11).toNat % 8 = 0) (hab : (x 11).toNat + 8 * (args.length + 1) < 2 ^ 64)
-    (hlen : args.length < 2 ^ 31) (hnd : ∀ a ∈ args.drop 1, ¬ Dbg a.2) :
+    (hlen : args.length < 2 ^ 31) :
     ⊢ bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data -∗
       cleanN &__ehdr_start#64 textSegment.data.length -∗ bytesAt dBase rwPerm dataBytes -∗
       bytesAt zBase rwPerm (List.replicate zLen 0) -∗ □ argvAt (x 11) args -∗
@@ -451,7 +451,7 @@ theorem boot_main {x f : Nat → BitVec 64} {os : OS} {args : List (Addr × List
     iexact Hsd
   iapply (main_spec (Φ := fun _ => iprop(True)) (pm := rxPerm) (args := args) (fd0 := 0) (af0 := 0)
     (pos0 := 0) hx0 hra (by rw [hsp]; decide) (by rw [hsp]; unfold mtW at hm ⊢; bv_omega) hgp h10 hav hab
-    hlen hnd) $$ HV HP HC HΦ Hpe HA Ho Hor Hvv Hfo HW Hg Hcp Hj Hcd Hs1 Hs2
+    hlen) $$ HV HP HC HΦ Hpe HA Ho Hor Hvv Hfo HW Hg Hcp Hj Hcd Hs1 Hs2
 
 end main
 
@@ -461,8 +461,9 @@ variable [∀ G : EngineGS, Holds (@SafeJIT.Jit.vc_holds.Stmt G)] [∀ G : Engin
 omit G in
 
 spec_holds memory_safe_of_cp := by
+  suffices h : BinarySafeOn fun _ => True from fun argv fs σ hi => h argv fs σ trivial hi
   refine binarySafe_of_main fun n s hs σ hσ hc _ _ => ?_
-  obtain ⟨hpc, hx0, hra, hsp, hgp, -, argv, fs, μ₀, sp₀, lo, hi, hP, hseg, hf, h47, hsane, hdirty, -, hos,
+  obtain ⟨hpc, hx0, hra, hsp, hgp, -, argv, fs, μ₀, sp₀, lo, hi, -, hseg, hf, h47, hsane, hdirty, -, hos,
     h10, h11, hmem⟩ := hs
   refine safeN_of_safeFrom n σ hc ?_
   have hconf : conf σ = (.run ⟨s.pc, s.x, s.f⟩, ⟨s.mem, s.os⟩) := by subst hσ; rfl
@@ -504,10 +505,6 @@ spec_holds memory_safe_of_cp := by
   rw [hpc, show sp₀ + BitVec.ofNat 64 (8 * (0 + 1)) = s.x 11 by rw [h11]; rfl]
   iapply (boot_main (HG := HG) (x := s.x) (f := s.f) (os := s.os) (args := args) hCP
     (by rw [hos]; exact ⟨1, rfl⟩) (by rw [hos]; exact ⟨2, rfl⟩) hx0 hra hsp hgp
-    (by rw [h10, hlen]) (by rw [h11]; bv_omega) (by rw [h11, hlen]; bv_omega) (by omega)
-    (fun a ha => by
-      have := hP a.2 (by
-        rw [List.drop_zero] at hm; rw [← hm, ← List.map_drop]; exact List.mem_map_of_mem ha)
-      exact this)) $$ Ht Hk Hd Hz HA Hh Hos HSh HLn
+    (by rw [h10, hlen]) (by rw [h11]; bv_omega) (by rw [h11, hlen]; bv_omega) (by omega)) $$ Ht Hk Hd Hz HA Hh Hos HSh HLn
 
 end SafeJIT.Sep

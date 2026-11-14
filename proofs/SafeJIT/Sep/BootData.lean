@@ -229,23 +229,29 @@ theorem file_boot {fp : Addr} {fd u af : BitVec 32} (h : fp.toNat % 8 = 0 ∧ fp
   iapply zeros_any $$ Hb
 
 theorem opt_split :
-    bytesAt optA rwPerm (optOb 1 200 8) ⊢ optSt ∗ optRest := by
+    bytesAt optA rwPerm (optOb 1 200 8 0 0 0) ⊢ optSt ∗ optRest := by
   unfold optOb optSt optRest
   iintro H
   ihave ⟨H1, H⟩ := (bytesQ_append _ _ _).1 $$ H
   ihave ⟨H2, H⟩ := (bytesQ_append _ _ _).1 $$ H
   ihave ⟨H3, H⟩ := (bytesQ_append _ _ _).1 $$ H
-  ihave ⟨H4, H5⟩ := (bytesQ_append _ _ _).1 $$ H
+  ihave ⟨H4, H⟩ := (bytesQ_append _ _ _).1 $$ H
+  ihave ⟨H5, H⟩ := (bytesQ_append _ _ _).1 $$ H
+  ihave ⟨H6, H⟩ := (bytesQ_append _ _ _).1 $$ H
+  ihave ⟨H7, H8⟩ := (bytesQ_append _ _ _).1 $$ H
   simp only [bytesOf_length, List.length_cons, List.length_nil, add_ofNat_add, Nat.reduceAdd, optA,
     BitVec.ofNat_eq_ofNat, BitVec.reduceAdd]
-  isplitl [H1 H3 H4]
-  · iexists 1, 200, 8
+  isplitl [H1 H3 H4 H5 H6 H7]
+  · iexists 1, 200, 8, 0, 0, 0
     simp only [ptsN_eq_bytes]
     isplitl [H1]; · iexact H1
     isplitl [H3]; · iexact H3
-    iexact H4
+    isplitl [H4]; · iexact H4
+    isplitl [H5]; · iexact H5
+    isplitl [H6]; · iexact H6
+    iexact H7
   · isplitl [H2]; · iexact H2
-    iexact H5
+    iexact H8
 
 /-- `[a, a + 8 * (k + 1))` holding words. -/
 theorem words_cons {dq : DFrac} {p : Perm} (a b : Addr) (w : BitVec 64) (ws : List (BitVec 64)) (hb : a + 8 = b) :
@@ -299,7 +305,7 @@ theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
   ihave H := carve0 $$ H
   ihave ⟨Hdb, H⟩ := dsym 0 360 dBase (dataBytes.take 360) (by decide) (by simp) (by decide) $$ H
   imod bytesQ_persist _ _ _ $$ Hdb with #Hdb
-  ihave ⟨Ho, H⟩ := dsym _ 16 optA (optOb 1 200 8) (by decide)
+  ihave ⟨Ho, H⟩ := dsym _ 16 optA (optOb 1 200 8 0 0 0) (by decide)
     (by decide +kernel) (by decide) $$ H
   ihave ⟨Hh1, H⟩ := dsym _ 24 &files+0x1018#64 (fileHdr 1 1 0) (by decide)
     (by decide +kernel) (by decide) $$ H

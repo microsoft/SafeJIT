@@ -368,7 +368,8 @@ before it is used.
    `jh_holds` (`Jit/JcSpec.lean`) packages this as the `JH` clause the interpreter assumes.
 7. **Adequacy**: `safe_of_safeN` and its instantiation `binarySafe_of_wp` (done);
    `binarySafe_of_main` reduces `BinarySafe` to the safety of `main`.
-8. **The main theorem**: `memory_safe : BinarySafeOn NoDbg` (`Sep/Safe.lean`) is proven,
+8. **The main theorem**: `memory_safe : BinarySafe` (`Sep/Safe.lean`), for all command-line
+   arguments including the debugging options `--trace-jit`, `--dump-jit` and `--dump-bytecode`, is proven,
    with no `sorry`. It combines `memory_safe_of_cp` (`Sep/Boot.lean`) with the specification of the
    bytecode compiler, `cp_spec : ⊢ CP` (`Sep/CompProg.lean`), once `spec_link` has closed
    every specification.
