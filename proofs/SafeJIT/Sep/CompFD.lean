@@ -141,9 +141,16 @@ omit G HG in
 theorem fd_stW {n : Nat} {tb : BitVec 8} (htb : tb ≠ 0) (hn1 : n < 1000) :
     stW (n + 1) 0 + 3544 ≤ stW n tb := by
   unfold stW ppW
-  have h1 : (if tb = 0#8 then 0 else 3400) = 3400 := if_neg htb
-  have h2 : (if (0 : BitVec 8) = 0#8 then 0 else 3400) = 0 := if_pos rfl
+  have h1 : (if tb = 0#8 then 0 else 35400) = 35400 := if_neg htb
+  have h2 : (if (0 : BitVec 8) = 0#8 then 0 else 35400) = 0 := if_pos rfl
   rw [h1, h2]; omega
+
+omit G HG in
+/-- At the top level there is room for `finish_function` below the frame. -/
+theorem fd_ffW {n : Nat} {tb : BitVec 8} (htb : tb ≠ 0) : ffW + 3108 ≤ stW n tb := by
+  unfold stW ffW
+  have h1 : (if tb = 0#8 then 0 else 35400) = 35400 := if_neg htb
+  rw [h1]; omega
 
 /-- Bumping a fresh function's parameter count. -/
 theorem fnFresh_np (p nm : Addr) (k : Nat) : fnFresh p nm k ⊢
@@ -410,21 +417,22 @@ theorem fd_33d4 {v g : Nat → BitVec 64} {p nm : Addr} {ig np : Nat} {e' : Em} 
   have u18 : u 18 = BitVec.ofNat 64 ig := by rw [← hu]; sl_simp; exact w18
   have u10 : u 10 = x 10 := by rw [← hu]; sl_simp; exact Rw.2.2
   have u2 : u 2 = x 2 - 24864 := Ru.2.1
-  ihave ⟨Hlo, Hs⟩ := (fd_carve (x := x) (n := n) (tb := tb) 200 (by omega) hsl).1 $$ Hlo
+  have hfw := fd_ffW (n := n) htb
+  ihave ⟨Hlo, Hs⟩ := (fd_carve (x := x) (n := n) (tb := tb) ffW hfw hsl).1 $$ Hlo
   iapply finish_function_spec (x := u) (f := g') (s := x 2 - 24792) (np := np) (Ru.r0 hx0)
-    (Ru.r3 hgp) (by rw [u2]; bv_omega) (by rw [u2]; unfold ffW; bv_omega) (by rw [u10]; exact hal)
-    (by bv_omega) hI' hcs hnp $$ HC HΦ HV [Hs] HW [Hfs] Hp HE Hcs Hl Hfn
-    [HB Hlo H6 HT HTl HLp Hpad HG HN HX]
-  · rw [u2]; unfold ffW; iexact Hs
+    (Ru.r3 hgp) (by rw [u2]; bv_omega) (by rw [u2]; bv_omega) (by rw [u10]; exact hal)
+    (by bv_omega) hI' hcs hnp $$ HC HΦ HV [Hs] HW HG [Hfs] Hp HE Hcs Hl Hfn
+    [HB Hlo H6 HT HTl HLp Hpad HN HX]
+  · rw [u2]; iexact Hs
   · rw [u10]; iexact Hfs
-  iintro %x' %⟨hc', hx10⟩ #Hv Hs HW HV Hfs Hp Hl Hsh
+  iintro %x' %g2 %⟨hc', hg2, hx10⟩ #Hv Hs HW HG HV Hfs Hp Hl Hsh
   rw [show u 1 &&& 18446744073709551614#64 = &function_declaration+0x1f4#64 by rw [← hu]; sl_simp]
   have Rx := Ru.cs hc'
-  iapply fd_33ec hE hn htb (v := x') (g := g') Rx (hF.trans (hg.trans FKeep.rfl')) (by
+  iapply fd_33ec hE hn htb (v := x') (g := g2) Rx (hF.trans (hg.trans hg2)) (by
     rw [hc' 18 (by decide)]; exact u18) hig hx10 hI $$ Hc Hv HB [Hlo Hs] H6 HT [Hfs] Hp Hl Hsh
     HTl HLp Hpad HW HG HV HN HX
-  · iapply (fd_carve (x := x) (n := n) (tb := tb) 200 (by omega) hsl).2; iframe Hlo
-    rw [u2] at *; unfold ffW at *; iexact Hs
+  · iapply (fd_carve (x := x) (n := n) (tb := tb) ffW hfw hsl).2; iframe Hlo
+    rw [u2] at *; iexact Hs
   · rw [u10]; iexact Hfs
 
 set_option maxRecDepth 200000 in
@@ -791,8 +799,8 @@ theorem fd_349c {v g : Nat → BitVec 64} {s' : Addr} {e3 : Em} {ls3 : List Loc}
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (&function_declaration+0x2e0#64 &&& 18446744073709551614#64 : BitVec 64) = &function_declaration+0x2e0#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, #TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e9]; bv_omega)
   sl_step Hc
@@ -827,12 +835,12 @@ theorem fd_349c {v g : Nat → BitVec 64} {s' : Addr} {e3 : Em} {ls3 : List Loc}
   sl_step Hc
   sl_regs w hw
   have hA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu eA
-  iapply K $$ %w %f' %⟨hA, hf'⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl]
+  iapply K $$ %w %f' %⟨hA, hf'⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 D0 D1 D2 D3 D4 D5 HPr]
   · iapply (fd_carve (x := x) (n := n) (tb := tb) 192 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 24864 - BitVec.ofNat 64 (8 * 192) = x 2 - 24864 - 1536 by rfl]; iexact Hs
   · iexists _, _, _, _, _, _; iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   iapply pSt_eq.2; iframe HPr
   iapply cTk_eq.2; iexists o', ln', t2, tk
   iframe HL

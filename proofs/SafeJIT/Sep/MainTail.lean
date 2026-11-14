@@ -476,7 +476,7 @@ theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List B
   ihave ⟨Hs, Hcs⟩ := (mt_top hsl cpW (by unfold mtW; omega)).1 $$ Hs
   unfold CP
   iapply HP $$ %q %f %Φ %pm %ob %bs' %fn %_ HC HΦ1 HO [] [HB H1] Hcp [Hcs]
-    [Hos HSt He HA HH Hbn Hd Hsd] HG
+    [Hos HSt He HA HH Hbn Hd Hsd] HG HJ
   · refine ⟨hq0, hq3, by rw [hq2]; exact hsp, by rw [hq2]; unfold mtW at hsl; omega, hob,
       by rw [hbl]; simp; omega, hfn, by rw [hq11]; exact ha, by rw [hq10]; simp only [List.length_replicate] at hmb; omega,
       by rw [hq10, hbl]; simp only [List.length_replicate] at hmb ⊢; omega⟩
@@ -488,7 +488,7 @@ theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List B
     iexact H1
   · iapply slots_mv (by rw [hq2]) $$ Hcs
   · iapply (rtW_close (os := os2)); unfold rtW; iframe
-  iintro %x4 %f4 %⟨hc4, -⟩ #Hv Hcs HW HG
+  iintro %x4 %f4 %⟨hc4, -⟩ #Hv Hcs HW HG HJ
   rw [show q 1 &&& 18446744073709551614#64 = &main+0x18c#64 by rw [← hq]; sl_simp]
   ihave Hs := (mt_top hsl cpW (by unfold mtW; omega)).2 $$ [Hs Hcs]
   · iframe Hs; iapply slots_mv (by rw [hq2]) $$ Hcs

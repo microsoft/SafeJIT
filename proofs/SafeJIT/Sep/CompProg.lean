@@ -313,7 +313,7 @@ theorem cp_whole {X c : Addr} (hX : 24992 ≤ X.toNat) (hc : c = X - 24904) :
 /-- `compile_program`'s continuation (from `CP`). -/
 abbrev cpK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (objTag ||| x' 10) -∗
-    slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW -∗ rtWorld -∗ globalsInv -∗
+    slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW -∗ rtWorld -∗ globalsInv -∗ joinSt 0 -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 /-- The frame of `compile_program` that its body leaves alone: the saved registers, the
@@ -366,15 +366,15 @@ theorem cp_exit {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   have uA : Clobbers x u cpL := by rw [← hu]; eclobu hR
   have u2 : u 2 = x 2 - 24992 := by rw [← hu]; sl_simp; exact h2
   have u10 : u 10 = x 2 - 24904 := by rw [← hu]; sl_simp; rw [h2]; bv_omega
-  ihave ⟨Hlo, Hs⟩ := (cp_carve (x := x) 200 (by unfold cpW; omega) hsl).1 $$ Hlo
+  ihave ⟨Hlo, Hs⟩ := (cp_carve (x := x) ffW (by unfold cpW ffW; omega) hsl).1 $$ Hlo
   iapply finish_function_spec (x := u) (f := g) (s := x 2 - 24760) (np := 0)
     (by rw [uA 0 (by decide)]; exact hx0) (by rw [uA 3 (by decide)]; exact hgp)
     (by rw [u2]; bv_omega) (by rw [u2]; unfold ffW; unfold cpW at hsl; bv_omega)
-    (by rw [u10]; bv_omega) (by bv_omega) hI hcs (Nat.zero_le _) $$ HC HΦ HV [Hs] HW [Hfs] Fp HE
-    Hcs Hlc Hfn [R48 R40 R32 R24 R16 R8 P0 P8 P16 P24 U H28 H140 F0 Hpad Hlo K H6 HTl HLp HX HG HN HT]
-  · rw [u2]; unfold ffW; iexact Hs
+    (by rw [u10]; bv_omega) (by bv_omega) hI hcs (Nat.zero_le _) $$ HC HΦ HV [Hs] HW HG [Hfs] Fp HE
+    Hcs Hlc Hfn [R48 R40 R32 R24 R16 R8 P0 P8 P16 P24 U H28 H140 F0 Hpad Hlo K H6 HTl HLp HX HN HT]
+  · rw [u2]; iexact Hs
   · rw [u10]; iexact Hfs
-  iintro %x' %⟨hc', hx10⟩ #Hv Hs HW HV Hfs Hp Hl Hsh
+  iintro %x' %g2 %⟨hc', hg2, hx10⟩ #Hv Hs HW HG HV Hfs Hp Hl Hsh
   rw [show u 1 &&& 18446744073709551614#64 = &compile_program+0x248#64 by rw [← hu]; sl_simp]
   have x'2 : x' 2 = x 2 - 24992 := by rw [hc' 2 (by decide)]; exact u2
   have x'A : Clobbers x x' cpL := uA.trans (hc'.mono fun j hj => by unfold cpL; simp [hj])
@@ -403,8 +403,8 @@ theorem cp_exit {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   have w10 : w 10 = p := by rw [← hw]; sl_simp; exact hx10
   ihave HS := fs_fin $$ [F0 Hp Hsh Hl HTl HLp Hpad]
   · iframe
-  ihave Hlo := (cp_carve (x := x) 200 (by unfold cpW; omega) hsl).2 $$ [Hlo Hs]
-  · iframe Hlo; rw [u2] at *; unfold ffW at *; iexact Hs
+  ihave Hlo := (cp_carve (x := x) ffW (by unfold cpW ffW; omega) hsl).2 $$ [Hlo Hs]
+  · iframe Hlo; rw [u2] at *; iexact Hs
   ihave ⟨⟨%a8, L8⟩, ⟨%a24, L24⟩, T32, T80⟩ := cTk_own $$ HT
   ihave ⟨⟨%c0, X0⟩, ⟨%c16, X16⟩⟩ := (show cxX (x 2 - 24904) ⊢ iprop((∃ a : Addr,
     ptsN (x 2 - 24904) (.own 1) rwPerm 8 a) ∗ ∃ b : Addr, ptsN (x 2 - 24904 + 16#64) (.own 1) rwPerm 8 b)
@@ -437,7 +437,9 @@ theorem cp_exit {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
     iexists _; iexact R8
   ihave Hs := (cp_split hsl).2 $$ [Hlo Hw]
   · iframe
-  iapply K $$ %w %g %⟨hC, hF⟩ [Hv] Hs HW HG
+  ihave ⟨-, -, HJ⟩ := (show cpVarsF (x 11) ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 (x 11) ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
+  iapply K $$ %w %g2 %⟨hC, hF.trans hg2⟩ [Hv] Hs HW HG HJ
   rw [w10]; iexact Hv
 
 set_option maxRecDepth 200000 in
@@ -655,8 +657,8 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
   rw [show (&compile_program+0x1a0#64 &&& 18446744073709551614#64 : BitVec 64) = &compile_program+0x1a0#64 by decide]
   have Ry := Rw.cs hc''
   ihave ⟨%htk2, N0, N1, N2, N3, N4, N5, ND⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF (x 11) ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 (x 11) ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF (x 11) ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 (x 11) ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   ihave ⟨C2a, C2b⟩ := cs_split8 _ _ $$ C2
   ihave ⟨C0a, C0b⟩ := cs_split8 _ _ $$ C0
   sl_step Hc with P0
@@ -709,8 +711,8 @@ theorem cp_4334 {v g : Nat → BitVec 64} {p : Addr} {e : Em} {ls : List Loc} (R
       iapply tokAt_eq.2; isplitr; · ipureintro; exact htk2
       iframe
     iexact F128
-  ihave HV : cpVarsF (x 11) $$ [Hfa Hl]
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  ihave HV : cpVarsF (x 11) $$ [Hfa Hl HJ0]
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   ihave H6 : tokW (x 2 - 24960) $$ [N0 N1 N2 N3 N4 N5]
   · iexists _, _, _, _, _, _; iframe
   have hF' := (hF.trans hf').trans hf''
@@ -907,7 +909,7 @@ set_option maxHeartbeats 64000000 in
 spec_holds cp_spec := by
   unfold CP
   iintro !> %x %f %Φ %pm %ob %bs0 %fname
-    %⟨hx0, hgp, hsp, hsl, hob, hbs0, hfn, h11, hs1, hs20⟩ #HR #HΦ #Ho #Hf Hsrc HV Hs HW HG K
+    %⟨hx0, hgp, hsp, hsl, hob, hbs0, hfn, h11, hs1, hs20⟩ #HR #HΦ #Ho #Hf Hsrc HV Hs HW HG HJ0 K
   have hX : 24992 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   have hX2 : 16000000 ≤ (x 2).toNat := by unfold cpW at hsl; omega
   ihave #Hc := rtCtx_code $$ HR
@@ -1071,8 +1073,8 @@ spec_holds cp_spec := by
   · unfold lxAt; isplitr; · ipureintro; omega
     isplitl [C1]; · iapply ptsN_cong rfl (by rw [s18]; bv_omega) $$ C1
     iapply ptsN_cong rfl (by rw [s0]; rfl) $$ D0
-  ihave HV : cpVarsF (x 11) $$ [HVa HVb]
-  · unfold cpVarsF; iframe HVb; iapply ptsN_cong rfl s9 $$ HVa
+  ihave HV : cpVarsF (x 11) $$ [HVa HVb HJ0]
+  · unfold cpVarsF; iframe HVb HJ0; iapply ptsN_cong rfl s9 $$ HVa
   ihave H28 : ∃ w : BitVec 32, ptsN (x 2 - 24904 + 28#64) (.own 1) rwPerm 4 w $$ [H28]
   · iexists _; iexact H28
   ihave H140 : ∃ w : BitVec 32, ptsN (x 2 - 24904 + 140#64) (.own 1) rwPerm 4 w $$ [H140]

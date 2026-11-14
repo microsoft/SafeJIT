@@ -634,7 +634,7 @@ theorem ret_val {k pc : Nat} {s : BitVec 64} (hk : k ≤ 2) (hpc : pc ≤ 65535)
   rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2) with rfl | rfl | rfl <;> simp only [Nat.reduceAdd] <;> bv_decide
 
 omit G HG in
-theorem shl3_byte (b : Byte) : BitVec.setWidth 64 b <<< 3#6 = BitVec.ofNat 64 (8 * b.toNat) := by
+theorem di_shl3_byte (b : Byte) : BitVec.setWidth 64 b <<< 3#6 = BitVec.ofNat 64 (8 * b.toNat) := by
   apply BitVec.eq_of_toNat_eq; have := b.isLt
   simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
 
@@ -919,7 +919,7 @@ spec_holds disasm_insn_spec := by
   sl_step Hc
   sl_step Hc
   rotate_left
-  · rw [shl3_byte]; rfl
+  · rw [di_shl3_byte]; rfl
   sl_regs y hy
   iapply fp_err (x := y) (fs := fA) (dqf := .discard) (pf := pm) (by subst hy; sl_simp; try exact hx0)
     (by subst hy; sl_simp; bv_omega) (by subst hy; sl_simp; bv_omega) hpm (by decide) (by decide)
