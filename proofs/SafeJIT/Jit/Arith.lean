@@ -117,9 +117,6 @@ def binTail (op : Nat) (d : Int) : Option (Nat × Nat) → JM Unit
   | some (nop, t) => jumpToPcUnless (if nop = Sep.Op.JMP_IF_TRUE then BEQ else BNE) A0 S3 t
   | none => storeStack A0 (d - 2) (if isCompare op then AT_BOOL else AT_UNKNOWN)
 
-theorem callHelper_virt (h : Nat) (i : JIn) (s : JS) : (exec (callHelper h) i s).2.virt = s.virt := by
-  simp [callHelper, exec_bind, exec_spillLocals, LD, JALR, exec_put]
-
 theorem exec_genBinopG {pc op : Nat} {d : Int} {br : Option (Nat × Nat)} {i : JIn} {s : JS} (hv : s.virt = false)
     (h1 : strategy i pc ≠ S_INT) (h2 : strategy i pc ≠ S_DOUBLE) (hop : op < 2 ^ 32)
     (o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (d - 2)) * 8) (o2 : ((i.fc.nlocals : Int) + (d - 2)) * 8 < 2 ^ 63)

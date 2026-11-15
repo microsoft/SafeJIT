@@ -81,6 +81,8 @@ open Std.Do
 
 end
 
+theorem callHelper_virt (h : Nat) (i : JIn) (s : JS) : (exec (callHelper h) i s).2.virt = s.virt := by
+  simp [callHelper, exec_bind, exec_spillLocals, LD, JALR, exec_put]
 theorem exec_storeStackM {rs : Nat} (h1 : rs < 32) (k : Int) (t : Nat) {i : JIn} {s : JS} (hv : s.virt = false)
     (o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + k) * 8) (o2 : ((i.fc.nlocals : Int) + k) * 8 < 2 ^ 63) :
     exec (storeStack rs k t) i s = ((), { s with
