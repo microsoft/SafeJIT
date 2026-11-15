@@ -123,8 +123,6 @@ abbrev memcpyLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (bs ds : List B
 
 theorem memcpy_iter (hlen : Gr[2]!.toNat = bs.length) (hdl : ds.length = bs.length)
     (hsp : Gr[4]! = sp) (hpr : pm.r = true) (hpd : pd.r = true ∧ pd.w = true) (hpr' : pm'.r = true)
-    (hcan : ∀ i < bs.length, Canonical (Gr[6]! + BitVec.ofNat 64 i) ∧
-      Canonical (Gr[7]! + BitVec.ofNat 64 i))
     (i : Nat) (hi : i < bs.length)
     (hnext : i + 1 < bs.length → memcpyLoop E Φ sp ra bs ds dq dq' pm pd pm' Gr (i + 1)) :
     memcpyLoop E Φ sp ra bs ds dq dq' pm pd pm' Gr i := by
@@ -133,12 +131,12 @@ theorem memcpy_iter (hlen : Gr[2]!.toNat = bs.length) (hdl : ds.length = bs.leng
   iintro #Hc Hs Hd Hr HK
   -- movzbl (%rsi,%rcx,1),%r8d
   xstep Hc with Hs (v := bs.getD i 0)
-  · exact (hcan i hi).1
+  · exact (huser i hi).canonical
   · exact hdat.load1 hi
   · exact hdat.readable hfit hpr hi
   -- mov %r8b,(%rax,%rcx,1)
   xstep Hc with Hd writes (bs.take (i + 1) ++ ds.drop (i + 1))
-  · exact (hcan i hi).2
+  · exact (huser i (by simp; omega)).canonical
   · exact hdat.readable hfit hpd.1 (by simp; omega)
   · exact hdat.writable hfit hpd.2 (by simp; omega)
   · exact writes_store1 (by simp; omega) _
@@ -162,18 +160,16 @@ theorem memcpy_iter (hlen : Gr[2]!.toNat = bs.length) (hdl : ds.length = bs.leng
     iapply (hnext (by omega) f hcfg hrip _ hgpr) $$ Hc Hs Hd Hr HK
 
 theorem memcpy_loop (hlen : Gr[2]!.toNat = bs.length) (hdl : ds.length = bs.length)
-    (hsp : Gr[4]! = sp) (hpr : pm.r = true) (hpd : pd.r = true ∧ pd.w = true) (hpr' : pm'.r = true)
-    (hcan : ∀ i < bs.length, Canonical (Gr[6]! + BitVec.ofNat 64 i) ∧
-      Canonical (Gr[7]! + BitVec.ofNat 64 i)) :
+    (hsp : Gr[4]! = sp) (hpr : pm.r = true) (hpd : pd.r = true ∧ pd.w = true) (hpr' : pm'.r = true) :
     ∀ k i, i + k + 1 = bs.length → memcpyLoop E Φ sp ra bs ds dq dq' pm pd pm' Gr i := by
   intro k
   induction k with
   | zero =>
     intro i hi
-    exact memcpy_iter hlen hdl hsp hpr hpd hpr' hcan i (by omega) fun h => absurd h (by omega)
+    exact memcpy_iter hlen hdl hsp hpr hpd hpr' i (by omega) fun h => absurd h (by omega)
   | succ k ih =>
     intro i hi
-    exact memcpy_iter hlen hdl hsp hpr hpd hpr' hcan i (by omega) fun _ => ih (i + 1) (by omega)
+    exact memcpy_iter hlen hdl hsp hpr hpd hpr' i (by omega) fun _ => ih (i + 1) (by omega)
 
 end
 
@@ -185,16 +181,14 @@ general-purpose registers unchanged. -/
 theorem memcpy_spec {E : CoPset} {Φ : Byte → IP} {bs ds : List Byte} {ra : Addr} {dq dq' : DFrac}
     {pm pd pm' : Perm} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410660#64)
     (hlen : (f .GPR)[2]!.toNat = bs.length) (hdl : ds.length = bs.length)
-    (hpr : pm.r = true) (hpd : pd.r = true ∧ pd.w = true) (hpr' : pm'.r = true)
-    (hcan : ∀ i < bs.length, Canonical ((f .GPR)[6]! + BitVec.ofNat 64 i) ∧
-      Canonical ((f .GPR)[7]! + BitVec.ofNat 64 i)) :
+    (hpr : pm.r = true) (hpd : pd.r = true ∧ pd.w = true) (hpr' : pm'.r = true) :
     ⊢ codeAt 0x410660#64 memcpyCode -∗ bytesQ (f .GPR)[6]! dq pm bs -∗
       bytesAt (f .GPR)[7]! pd ds -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       memcpyK E Φ (f .GPR)[4]! ra bs dq dq' pm pd pm' (f .GPR) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = Gr at *
   have hloop := memcpy_loop (E := E) (Φ := Φ) (ra := ra) (dq := dq) (dq' := dq')
-    hlen hdl (rfl : Gr[4]! = _) hpr hpd hpr' hcan
+    hlen hdl (rfl : Gr[4]! = _) hpr hpd hpr'
   have hlt : bs.length < 2 ^ 64 := hlen ▸ Gr[2]!.isLt
   iintro #Hc Hs Hd Hr HK
   -- mov %rdi,%rax; test %rdx,%rdx; je 410682

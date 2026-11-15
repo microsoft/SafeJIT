@@ -387,6 +387,8 @@ Function proofs are Iris weakest preconditions, as on RV64 (there is no
   fraction) and the return address on the stack, `strlen` gives the
   continuation `strlenK` the resources back with RAX = length, RSP popped,
   the other GPRs unchanged. The loop is by induction on the bytes left.
+  Addresses are canonical because user addresses (`UserAddr`, from the
+  state interpretation) are, so neither spec takes a `Canonical` hypothesis.
 * `Memcpy.lean`: `memcpy_spec`. With the source (any fraction) and the
   owned destination holding `ds`, the destination holds `bs` afterwards;
   RAX = RDI, RCX and R8 clobbered. Ownership makes a non-overlap
@@ -398,6 +400,16 @@ Function proofs are Iris weakest preconditions, as on RV64 (there is no
   gets RAX = `-1` (errno set) or the fresh pages, RSP popped and RBX, RBP,
   RSI, R9, R12–R15 unchanged. `x86_step` decides the `Canonical` side
   condition of RIP-relative accesses (instance in `Bridges.lean`).
+* `Malloc.lean`: `size_class_spec`. `MallocReuse.lean`, `MallocBump.lean`,
+  `MallocMain.lean`: `malloc_spec`, with continuation `mallocK`: RAX = `0` or a
+  zero-filled `mblock`, RSP popped, RBX, RBP and R12–R15 unchanged (`MRet`).
+  It reuses a block from its size class's free list, carves one off the current
+  chunk, maps a new chunk, or maps a huge block directly.
+* `Free.lean`: `free_spec` (also `free(NULL)`). `Calloc.lean`: `calloc_spec`
+  (`malloc(n * m)`, or `0` on overflow). `Realloc.lean`: `realloc_spec`, which
+  returns `0` or `p` (keeping the old block) or a grown block holding the old
+  bytes followed by zeros (freeing the old one). Its stack use is
+  `slots (rsp - 64) 8`.
 * `Exit.lean`: `exit_spec`. `_Exit` needs only its code and exits with the
   low byte of RDI.
 * `Boot.lean`: `safe_of_mainSep`. The binary is `Safe` given `MainSepSpec`:

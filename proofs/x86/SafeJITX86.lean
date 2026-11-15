@@ -174,5 +174,12 @@ import SafeJIT.Sep.Model.Heap
 import SafeJIT.Sep.Model.Errno
 import SafeJITX86.Sep.Sys
 import SafeJITX86.Sep.LibcSys
+import SafeJITX86.Sep.Malloc
+import SafeJITX86.Sep.MallocReuse
+import SafeJITX86.Sep.MallocBump
+import SafeJITX86.Sep.MallocMain
+import SafeJITX86.Sep.Free
+import SafeJITX86.Sep.Calloc
+import SafeJITX86.Sep.Realloc
 import SafeJITX86.Bridges
 import SafeJITX86.Start
