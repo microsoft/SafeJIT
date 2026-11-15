@@ -50,6 +50,10 @@ spec_theorem wp_arrIdx {p dd : Addr} {n : Nat} (hn : n < 2 ^ 28) (hp : x A0 = p)
 
 end
 
+theorem preg_nA1 (k : Nat) : preg k ≠ A1 := fun h => absurd (h ▸ preg_mem k) (by decide)
+
+theorem preg_nA2 (k : Nat) : preg k ≠ A2 := fun h => absurd (h ▸ preg_mem k) (by decide)
+
 theorem pk_arrIdx : PK arrIdx := by unfold arrIdx aiD LWU SLLI SRLI LD ADD; pk_tac
 theorem pk_LD (rd b : Nat) (o : Int) : PK (LD rd b o) := by unfold LD; pk_tac
 

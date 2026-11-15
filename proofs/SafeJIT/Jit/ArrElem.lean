@@ -262,8 +262,6 @@ variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
 variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
-theorem preg_nA1 (k : Nat) : preg k ≠ A1 := fun h => absurd (h ▸ preg_mem k) (by decide)
-
 /-- The `S_ARRAY` path of `GET_ELEM` after loading the operands into `A0`, `A1`. -/
 theorem wp_geA {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
