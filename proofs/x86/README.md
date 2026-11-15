@@ -383,6 +383,12 @@ Function proofs are Iris weakest preconditions, as on RV64 (there is no
   hypothesis unnecessary. The loop invariant is `bs.take i ++ ds.drop i`.
 * `Exit.lean`: `exit_spec`. `_Exit` needs only its code and exits with the
   low byte of RDI.
+* `Boot.lean`: `safe_of_mainSep`. The binary is `Safe` given `MainSepSpec`:
+  from `main`'s entry, with the image's segments (seg0 and seg2 read-only,
+  seg1 as `codeAt`, seg3 owned with the start-up code's three stack words),
+  the persistent `argv` array (`argvAt`) and the initial kernel state,
+  `main` runs safely. This covers the return into `__libc_start_main` and
+  `exit`, since `main` owns all of the text and its return-address slot.
 
 The bridge lemmas only describe RIP, GPRs and flags, so specs say nothing
 about the other registers (XMM, x87, segment registers).

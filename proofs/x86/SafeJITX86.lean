@@ -168,5 +168,6 @@ import SafeJITX86.Sep.StepTac
 import SafeJITX86.Sep.Strlen
 import SafeJITX86.Sep.Memcpy
 import SafeJITX86.Sep.Exit
+import SafeJITX86.Sep.Boot
 import SafeJITX86.Bridges
 import SafeJITX86.Start
