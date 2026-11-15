@@ -30,35 +30,6 @@ theorem tyK_genIntArith (op : Nat) : TyK (genIntArith op) := by
     deoptIf_stype, deoptIf_ssrc, deoptIf_ltype, exec_pure]
   all_goals simp
 
-theorem pk_put (w : W) : PK (put w) := by intro i s; simp
-theorem pk_pure {α} (a : α) : PK (pure a : JM α) := by intro i s; simp
-theorem pk_get : PK (get : JM JS) := by intro i s; simp
-theorem pk_fail : PK fail := by intro i s; simp [fail]
-theorem pk_ite {α} {c : Prop} [Decidable c] {a b : JM α} (ha : PK a) (hb : PK b) : PK (if c then a else b) := by
-  split <;> assumption
-theorem pk_deoptIf (F a b : Nat) : PK (deoptIf F a b) := by
-  intro i s; unfold deoptIf; simp only [exec_bind, exec_get]; split <;> simp [fail, branchFwd, exec_bind, exec_modify]
-theorem pk_refine (k : Int) (t : Nat) : PK (refine k t) := by
-  intro i s; unfold refine; simp only [exec_bind, exec_get, exec_modify]; split <;> simp
-theorem pk_branchFwd (F a b : Nat) : PK (branchFwd F a b) := by intro i s; simp [exec_branchFwd]
-theorem pk_patchHere (g : Nat) : PK (patchHere g) := by
-  intro i s; simp only [patchHere, patchTo, exec_bind, exec_get]
-  repeat' split
-  all_goals simp [fail, exec_bind, exec_modify]
-macro "pk_tac" : tactic => `(tactic| repeat (first
-  | with_reducible exact pk_put _
-  | with_reducible exact pk_pure _
-  | with_reducible exact pk_get
-  | with_reducible exact pk_deoptIf _ _ _
-  | with_reducible exact pk_refine _ _
-  | with_reducible exact pk_branchFwd _ _ _
-  | with_reducible exact pk_patchHere _
-  | with_reducible exact pk_fail
-  | (with_reducible apply PK.bind; rotate_left; intro _; rotate_left)
-  | with_reducible apply pk_ite
-  | dsimp only))
-theorem pk_guardInt (r : Nat) (k : Int) : PK (guardInt r k) := by
-  unfold guardInt stypeAt SEXT_W ADDIW SRLI; pk_tac
 theorem pk_genIntArith (op : Nat) : PK (genIntArith op) := by
   unfold genIntArith
   simp only [SafeJIT.Jit.ADD, SafeJIT.Jit.SUB, SafeJIT.Jit.MUL,
@@ -740,9 +711,6 @@ spec_holds wp_ld2 := by
       h2 j (fun e => absurd (e ▸ hj) (by decide)) (fun e => absurd (e ▸ hj) (by decide))]
   iapply K $$ %x2 %⟨⟨hr1.fetch (by decide) h4, hp⟩, by rw [h4 _ (by decide) (by decide), h1], h3⟩ R Ha Hb
 
-theorem ite_min (a b : Nat) : (if (a : Int) < (b : Int) then a else b) = min a b := by
-  split <;> omega
-theorem nA3 (k : Nat) : preg k ≠ A3 := fun h => absurd (h ▸ preg_mem k) (by decide)
 
 /-- The `S_INT` arithmetic path after loading the operands. -/
 theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)

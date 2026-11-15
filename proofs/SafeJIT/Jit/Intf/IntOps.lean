@@ -81,6 +81,62 @@ theorem PK.bind {α β} {m : JM α} {f : α → JM β} (h1 : PK m) (h2 : ∀ a, 
   obtain ⟨a1, a2, a3, a4⟩ := h1 i s
   obtain ⟨b1, b2, b3, b4⟩ := h2 (exec m i s).1 i (exec m i s).2
   exact ⟨b1.trans a1, b2.trans a2, b3.trans a3, b4.trans a4⟩
+theorem pk_put (w : W) : PK (put w) := by intro i s; simp
+theorem pk_pure {α} (a : α) : PK (pure a : JM α) := by intro i s; simp
+theorem pk_get : PK (get : JM JS) := by intro i s; simp
+theorem pk_fail : PK fail := by intro i s; simp [fail]
+theorem pk_ite {α} {c : Prop} [Decidable c] {a b : JM α} (ha : PK a) (hb : PK b) : PK (if c then a else b) := by
+  split <;> assumption
+theorem pk_deoptIf (F a b : Nat) : PK (deoptIf F a b) := by
+  intro i s; unfold deoptIf; simp only [exec_bind, exec_get]; split <;> simp [fail, branchFwd, exec_bind, exec_modify]
+theorem pk_refine (k : Int) (t : Nat) : PK (refine k t) := by
+  intro i s; unfold refine; simp only [exec_bind, exec_get, exec_modify]; split <;> simp
+theorem pk_branchFwd (F a b : Nat) : PK (branchFwd F a b) := by intro i s; simp [exec_branchFwd]
+theorem pk_jumpFwd : PK jumpFwd := by intro i s; simp [exec_jumpFwd]
+theorem pk_patchHere (g : Nat) : PK (patchHere g) := by
+  intro i s; simp only [patchHere, patchTo, exec_bind, exec_get]
+  repeat' split
+  all_goals simp [fail, exec_bind, exec_modify]
+theorem pk_read : PK (read : JM JIn) := by intro i s; simp [exec_read]
+theorem pk_LI (rd : Nat) (v : Int) : PK (LI rd v) := by
+  induction v using LI.induct with
+  | case1 v h => rw [LI, if_pos h]; exact pk_put _
+  | case2 v h1 h2 => rw [LI, if_neg h1, if_pos h2]; exact PK.bind (pk_put _) fun _ => pk_ite (pk_put _) (pk_pure _)
+  | case3 v h1 h2 ih =>
+    rw [LI, if_neg h1, if_neg h2]
+    exact PK.bind ih fun _ => PK.bind (pk_put _) fun _ => pk_ite (pk_put _) (pk_pure _)
+theorem pk_LDX (rd b : Nat) (off : Int) : PK (LDX rd b off) := by
+  unfold LDX; split
+  · exact pk_put _
+  · exact PK.bind (pk_LI _ _) fun _ => PK.bind (pk_put _) fun _ => pk_put _
+set_option hygiene false in
+macro "pk_tac" : tactic => `(tactic| repeat' (first
+  | with_reducible exact pk_put _
+  | with_reducible exact pk_pure _
+  | with_reducible exact pk_get
+  | with_reducible exact pk_deoptIf _ _ _
+  | with_reducible exact pk_refine _ _
+  | with_reducible exact pk_branchFwd _ _ _
+  | with_reducible exact pk_jumpFwd
+  | with_reducible exact pk_patchHere _
+  | with_reducible exact pk_fail
+  | with_reducible exact pk_read
+  | with_reducible exact pk_LI _ _
+  | with_reducible exact pk_LDX _ _ _
+  | with_reducible exact pk_loadStack _ _
+  | assumption
+  | (with_reducible apply PK.bind; rotate_left; intro _; rotate_left)
+  | with_reducible apply pk_ite
+  | dsimp only))
+theorem pk_loadStack' (rd : Nat) (k : Int) : PK (loadStack rd k) := by
+  unfold loadStack loadLocal loadConst stackOff ADDI boxInt SLLI SRLI OR
+  pk_tac
+theorem pk_loadStack (rd : Nat) (k : Int) : PK (loadStack rd k) := pk_loadStack' rd k
+theorem pk_guardInt (r : Nat) (k : Int) : PK (guardInt r k) := by
+  unfold guardInt stypeAt SEXT_W ADDIW SRLI; pk_tac
+theorem ite_min (a b : Nat) : (if (a : Int) < (b : Int) then a else b) = min a b := by
+  split <;> omega
+theorem nA3 (k : Nat) : preg k ≠ A3 := fun h => absurd (h ▸ preg_mem k) (by decide)
 theorem tyK_pure : TyK (pure () : JM Unit) := by intro i s; simp
 theorem deoptIf_stype (F a b : Nat) (i : JIn) (s : JS) : (exec (deoptIf F a b) i s).2.stype = s.stype :=
   (deoptIf_types F a b i s).1
