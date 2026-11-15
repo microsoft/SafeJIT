@@ -66,6 +66,11 @@ theorem guardArray_types_triv {r : Nat} {k : Nat} {i : JIn} {s : JS} (h : s.styp
     (exec (guardArray r (k : Int)) i s).2.ltype = s.ltype := by
   rw [guardArray_eq, if_pos (by simpa using h)]
   simp [gaMask, SLLI, SRLI, exec_bind, exec_put]
+theorem preg_nT01 (k : Nat) : preg k ≠ T0 ∧ preg k ≠ T1 :=
+  ⟨fun h => absurd (h ▸ preg_mem k) (by decide), fun h => absurd (h ▸ preg_mem k) (by decide)⟩
+
+theorem pk_LWU (rd b : Nat) (o : Int) : PK (LWU rd b o) := by unfold LWU; pk_tac
+
 theorem pk_guardArray (r : Nat) (k : Int) : PK (guardArray r k) := by
   unfold guardArray stypeAt SRLI ADDI SLLI LWU; pk_tac
 

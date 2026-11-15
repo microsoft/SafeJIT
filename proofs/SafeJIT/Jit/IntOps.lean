@@ -135,9 +135,6 @@ theorem intRef_g2 (k : Nat) (i : JIn) (s : JS) : IntRef s (exec (g2 k) i s).2 :=
   push_cast at h2
   exact (guardInt_int A0 k i s).trans h2
 
-@[simp] theorem lsW_buf {nl : Nat} {s : JS} {b : List W} {rd : Nat} {k : Int} :
-    lsW nl { s with buf := b } rd k = lsW nl s rd k := rfl
-
 theorem exec_genBinopICN {pc op k : Nat} {d : Int} {i : JIn} {s : JS}
     (h1 : strategy i pc = S_INT) (hcp : isCompare op = true) (hd : d = (k : Int) + 2)
     (hn : i.fc.nlocals + k + 2 < 2 ^ 40) :
@@ -863,11 +860,6 @@ theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep �
       iapply tyOk_pop $$ Ht
     · rw [hv']
       iapply (tyV_triv (by decide) (fun _ => boxBool_tf hv))
-
-theorem lsW_len2 (s : JS) (k : Nat) :
-    ({ s with buf := s.buf ++ (lsW ε.i.fc.nlocals s A0 k ++ lsW ε.i.fc.nlocals s A1 ((k : Int) + 1)) } : JS).buf.length =
-      s.buf.length + (lsW ε.i.fc.nlocals s A0 k).length + (lsW ε.i.fc.nlocals s A1 ((k : Int) + 1)).length := by
-  simp; omega
 
 spec_holds wp_BinIC := by
   rw [exec_BinN hb hfb hn] at hc ⊢

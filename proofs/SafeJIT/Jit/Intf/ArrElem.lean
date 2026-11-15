@@ -50,6 +50,9 @@ spec_theorem wp_arrIdx {p dd : Addr} {n : Nat} (hn : n < 2 ^ 28) (hp : x A0 = p)
 
 end
 
+theorem pk_arrIdx : PK arrIdx := by unfold arrIdx aiD LWU SLLI SRLI LD ADD; pk_tac
+theorem pk_LD (rd b : Nat) (o : Int) : PK (LD rd b o) := by unfold LD; pk_tac
+
 theorem ne_T0A1 {j : Nat} (h : j ∉ callerSaved) : j ≠ T0 ∧ j ≠ A1 :=
   ⟨fun e => h (e ▸ by decide), fun e => h (e ▸ by decide)⟩
 /-! ## `GET_ELEM` -/
@@ -63,17 +66,15 @@ theorem exec_GE {pc : Nat} {d : Int} {i : JIn} {s : JS} (hfb : fbAt i pc ≠ 0) 
     exec (genInsn pc Sep.Op.GET_ELEM d) i s = (0, (exec (genGetElem pc d) i s).2) := by
   simp_all +decide [genInsn, exec_bind, exec_read, exec_map]
 theorem exec_genGetElem {pc k : Nat} {d : Int} {i : JIn} {s : JS} (hd : d = (k : Int) + 2)
-    (hn : i.fc.nlocals + k + 2 < 2 ^ 59) :
+    (hn : i.fc.nlocals + k + 2 < 2 ^ 40) :
     exec (genGetElem pc d) i s = exec (if strategy i pc = S_ARRAY then geA k ((k : Int) + 1) else geG k) i
-      { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + k) * 8) ++
-          ldxCode A1 S1 (((i.fc.nlocals : Int) + ((k : Int) + 1)) * 8) } := by
+      { s with buf := s.buf ++ lsW i.fc.nlocals s A0 k ++ lsW i.fc.nlocals s A1 ((k : Int) + 1) } := by
   subst hd
   have e1 : (k : Int) + 2 - 2 = k := by omega
   have e2 : (k : Int) + 2 - 1 = (k : Int) + 1 := by omega
-  simp only [genGetElem, exec_bind, exec_read, e1, e2, loadStack_exec,
-    exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + k) * 8) (by omega) (by omega),
-    exec_LDX (show A1 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + ((k : Int) + 1)) * 8)
-      (by omega) (by omega)]
+  simp only [genGetElem, exec_bind, exec_read, e1, e2,
+    exec_loadStack (show A0 < 32 by decide) i (show SmallS i (k : Int) by unfold SmallS; omega),
+    exec_loadStack (show A1 < 32 by decide) i (show SmallS i ((k : Int) + 1) by unfold SmallS; omega), lsW_buf]
   by_cases h : strategy i pc = S_ARRAY
   · simp [h, geA, geI, geT, geL, arrIdx, aiD, exec_bind]
   · simp [h, geG, exec_bind]
@@ -106,13 +107,22 @@ section
 variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
-/-- `GET_ELEM`, whatever the strategy. -/
-spec_theorem wp_GE {pc : Nat} {a b : BitVec 64} (hfb : fbAt ε.i pc ≠ 0)
+/-- `GET_ELEM` with the `S_ARRAY` strategy (on the virtual stack). -/
+spec_theorem wp_GE {pc : Nat} {a b : BitVec 64} (hfb : fbAt ε.i pc ≠ 0) (hA : strategy ε.i pc = S_ARRAY)
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s) (hV : VOk ε.i s (st.length + 2))
+    (hc : CF ε.i q s (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2 s ls (st ++ [a, b]) -∗
+      KFP ε Φ (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2 (st.length + 1) -∗
+      tyOk s ls (st ++ [a, b]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a, b]) -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+
+/-- `GET_ELEM` compiled to a call of `rt_get_elem`. -/
+spec_theorem wp_GEG {pc : Nat} {a b : BitVec 64} (hfb : fbAt ε.i pc ≠ 0) (hA : strategy ε.i pc ≠ S_ARRAY)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hvf : s.virt = false)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2 (st.length + 1) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2 (st.length + 1) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 

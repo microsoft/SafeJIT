@@ -416,11 +416,6 @@ variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
 variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
-theorem preg_nT01 (k : Nat) : preg k ≠ T0 ∧ preg k ≠ T1 :=
-  ⟨fun h => absurd (h ▸ preg_mem k) (by decide), fun h => absurd (h ▸ preg_mem k) (by decide)⟩
-
-theorem pk_LWU (rd b : Nat) (o : Int) : PK (LWU rd b o) := by unfold LWU; pk_tac
-
 /-- The `S_ARRAY` path of `GET_LENGTH` after loading the operand into `A0`. -/
 theorem wp_glA (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)

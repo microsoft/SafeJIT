@@ -175,6 +175,14 @@ theorem exec_loadStack {rd : Nat} (h : rd < 32) {k : Int} (i : JIn) (hk : SmallS
   · exact exec_loadLocal h hl _ _
   · exact exec_loadConst h _ _ _
 
+@[simp] theorem lsW_buf {nl : Nat} {s : JS} {b : List W} {rd : Nat} {k : Int} :
+    lsW nl { s with buf := b } rd k = lsW nl s rd k := rfl
+
+theorem lsW_len2 {nl : Nat} (s : JS) (k : Nat) :
+    ({ s with buf := s.buf ++ (lsW nl s A0 k ++ lsW nl s A1 ((k : Int) + 1)) } : JS).buf.length =
+      s.buf.length + (lsW nl s A0 k).length + (lsW nl s A1 ((k : Int) + 1)).length := by
+  simp; omega
+
 theorem lsW_nv {nl : Nat} {s : JS} (h : s.virt = false) (rd : Nat) (k : Int) :
     lsW nl s rd k = ldxCode rd S1 ((nl + k) * 8) := by
   simp [lsW, h]
