@@ -43,7 +43,7 @@ def cpVarsF (fa : Addr) : IP :=
   iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
     (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0)
 /-- The compiler's persistent context: the runtime's, and the NUL-terminated file name `fn` at
-`fa` (`cur_filename`), and `opt.dump_bytecode = 0`. -/
+`fa` (`cur_filename`), and read access to `opt.dump_bytecode` (any value). -/
 def cCtx (pm : Perm) (fa : Addr) (fn : List Byte) : IP :=
   iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 47⌝ ∗ bytesQ fa .discard rwPerm (fn ++ [0]) ∗
     ∃ b : Byte, ptsN &opt+0xe#64 .discard rwPerm 1 b)

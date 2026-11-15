@@ -222,3 +222,4 @@ import SafeJIT.Sep.PropGet
 import SafeJIT.Sep.PropSet
 import SafeJIT.Sep.PropOp
 import SafeJIT.Sep.Disasm
+import SafeJIT.Sep.RvDisasm

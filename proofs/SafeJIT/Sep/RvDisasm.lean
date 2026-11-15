@@ -1,0 +1,1160 @@
+import SafeJIT.Holds
+import SafeJIT.Sep.Intf.Disasm
+import SafeJIT.Sep.Intf.Snprintf
+import SafeJIT.Sep.Intf.CompErr
+import SafeJIT.Sep.Intf.BinopT
+import SafeJIT.Sep.Intf.BinopS
+
+/-! The proof of `rv_disasm_spec`: `rv_disasm` (`src/rvdisasm.c`) prints an instruction word. -/
+
+namespace SafeJIT.Sep
+open SafeJIT.Proc SafeJIT.Image
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+variable [G : EngineGS] [HG : HeapGS]
+
+set_option linter.unusedSectionVars false
+
+/-! ## Strings in `.rodata` -/
+
+/-- The offset of `a` in `.rodata`. -/
+def roOff (a : BitVec 64) : Nat := (a - &_etext#64).toNat
+/-- The C string at `a` in `.rodata`. -/
+def roS (a : BitVec 64) : List Byte := (postText.drop (roOff a)).takeWhile (· ≠ 0)
+/-- `a` points to a NUL-terminated string in `.rodata`. -/
+def RoF (a : BitVec 64) : Prop :=
+  roOff a ≤ postTextLen ∧ (postText.drop (roOff a)).take ((roS a).length + 1) = roS a ++ [0]
+instance (a : BitVec 64) : Decidable (RoF a) := by unfold RoF; infer_instance
+/-- `a` points to a short string in `.rodata` (a `%s` argument). -/
+def RoA (a : BitVec 64) : Prop := RoF a ∧ a ≠ 0 ∧ (roS a).length ≤ 16
+instance (a : BitVec 64) : Decidable (RoA a) := by unfold RoA; infer_instance
+
+theorem roS_nz (a : BitVec 64) : 0 ∉ roS a := nz_takeWhile _
+
+theorem roImg_roS {pm : Perm} {a : BitVec 64} (h : RoF a) :
+    roImg pm ⊢ bytesQ a .discard pm (roS a ++ [0]) := by
+  have e : &_etext#64 + BitVec.ofNat 64 (roOff a) = a := by
+    unfold roOff; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; bv_omega
+  have := roImg_str (pm := pm) _ _ h.2 h.1; rw [e] at this; exact this
+
+/-- The `.rodata` string at `a`, as read by `%s`. -/
+def roR (pm : Perm) (a : BitVec 64) : StrR := ⟨a, .discard, pm, roS a⟩
+
+/-! ## A checker for the formats -/
+
+/-- The format `fs` with argument kinds `ks` (`true`: a `%s` of at most 16 bytes, `false`: an
+integer) emits at most the result. -/
+def chk : Nat → List Byte → List Bool → Option Nat
+  | _, [], ks => if ks = [] then some 0 else none
+  | 0, _ :: _, _ => none
+  | n + 1, c :: t, ks =>
+    if c = 37 then
+      if (parseDir t).wstar = false ∧ (parseDir t).prec = none ∧ (parseDir t).wlit < 64 then
+        match ks with
+        | [] => none
+        | k :: ks' =>
+          if k then
+            (if (parseDir t).conv = 115 then (chk n (parseDir t).rest ks').map (max (parseDir t).wlit 16 + ·)
+             else none)
+          else if (parseDir t).isInt then (chk n (parseDir t).rest ks').map (max (parseDir t).wlit 26 + ·)
+          else none
+      else none
+    else (chk n t ks).map (· + 1)
+
+/-- The `%s` argument `v` reads the string `s`. -/
+def SOk (v : BitVec 64) (s : StrR) : Prop :=
+  s.a = v ∧ v ≠ 0 ∧ s.p.r = true ∧ 0 ∉ s.bs ∧ s.bs.length ≤ 16
+/-- The arguments `as` and strings `ss` fit the kinds `ks`. -/
+def AOk : List Bool → List (BitVec 64) → List StrR → Prop
+  | [], _, _ => True
+  | k :: ks, a :: xs, s :: ss => (k = true → SOk a s) ∧ AOk ks xs ss
+  | _ :: _, _, _ => False
+/-- The strings of the `%s` arguments. -/
+def sel : List Bool → List StrR → List StrR
+  | k :: ks, s :: ss => if k then s :: sel ks ss else sel ks ss
+  | _, _ => []
+
+theorem chk_ok : ∀ (n : Nat) (fs : List Byte) (ks : List Bool) (m : Nat) (args : List (BitVec 64))
+    (strs : List StrR), chk n fs ks = some m → AOk ks args strs → FmtS fs args (sel ks strs) m
+  | _, [], ks, m, args, strs, h, _ => by
+    unfold chk at h; split at h
+    · subst ks; cases h; exact FmtS.nil _
+    · cases h
+  | 0, _ :: _, _, _, _, _, h, _ => by cases h
+  | n + 1, c :: t, ks, m, args, strs, h, ha => by
+    unfold chk at h
+    split at h
+    · next hc =>
+      subst hc
+      split at h
+      · next hd =>
+        obtain ⟨hw, hp, hwl⟩ := hd
+        split at h
+        · cases h
+        · next k ks' =>
+          match args, strs, ha with
+          | a :: xs, s :: ss, ⟨hk, ha'⟩ =>
+          have hwA : (parseDir t).widthA (a :: xs) = BitVec.ofNat 64 (parseDir t).wlit := by
+            simp [Dir.widthA, hw]
+          have hwN : (BitVec.ofNat 64 (parseDir t).wlit).toNat = (parseDir t).wlit := by
+            simp; omega
+          have hpA : (parseDir t).precVA (a :: xs) = 0xffffffff#32 := by simp [Dir.precVA, hp]
+          have hn : (parseDir t).nargs = 1 ∧ (parseDir t).valSlot = 0 := by
+            constructor
+            · simp only [Dir.nargs, hw, hp]
+              split at h
+              · split at h
+                · next h115 => simp [Dir.hasArg, h115]
+                · cases h
+              · split at h
+                · next hi => simp [Dir.hasArg, hi]
+                · cases h
+            · simp [Dir.valSlot, hw, hp]
+          split at h
+          · next hkt =>
+            split at h
+            · next h115 =>
+              obtain ⟨m', hm', rfl⟩ := Option.map_eq_some_iff.1 h
+              obtain ⟨hsa, ha0, hsp, hs0, hsl⟩ := hk hkt
+              have := FmtS.dir t (a :: xs) [s] (sel ks' ss) (max (parseDir t).wlit 16) m' ?_
+                (by rw [hn.1]; exact chk_ok n _ ks' m' xs ss hm' ha')
+              · simpa [sel, hkt] using this
+              · refine ⟨by simp [hn.1], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+                · intro hi; simp [Dir.isInt, h115] at hi
+                · intro h99; rw [h115] at h99; cases h99
+                · intro _; refine ⟨fun h0 => absurd (by simpa [hn.2] using h0) ha0, fun _ => ⟨s, rfl, ?_, hsp, hs0, ?_⟩⟩
+                  · simp [hn.2, hsa]
+                  · rw [hwA, hwN]; omega
+                · intro h; exact absurd h115 h
+                · intro h; rw [h115] at h; simp at h
+                · intro h; rw [h115] at h; cases h
+                · intro h; simp [Dir.hasArg, h115] at h
+            · cases h
+          · next hkt =>
+            split at h
+            · next hi =>
+              obtain ⟨m', hm', rfl⟩ := Option.map_eq_some_iff.1 h
+              have hns : (parseDir t).conv ≠ 115 := by
+                intro e; simp [Dir.isInt, e] at hi
+              have := FmtS.dir t (a :: xs) [] (sel ks' ss) (max (parseDir t).wlit 26) m' ?_
+                (by rw [hn.1]; exact chk_ok n _ ks' m' xs ss hm' ha')
+              · simpa [sel, hkt] using this
+              · refine ⟨by simp [hn.1], ?_, ?_, ?_, fun _ => rfl, ?_, ?_, ?_⟩
+                · intro _; rw [hwA, hpA]; simp [intMax, hwN]
+                · intro h99; simp [Dir.isInt, h99] at hi
+                · intro h; exact absurd h hns
+                · intro h; rcases h with h | h <;> simp [Dir.isInt, h] at hi
+                · intro h; simp [Dir.isInt, h] at hi
+                · intro h; simp [Dir.hasArg, hi] at h
+            · cases h
+      · cases h
+    · next hc =>
+      obtain ⟨m', hm', rfl⟩ := Option.map_eq_some_iff.1 h
+      exact FmtS.lit _ _ _ _ _ hc (chk_ok n t ks m' args strs hm' ha)
+
+instance rvRoImgPersistent {pm : Perm} : Persistent (roImg pm) := by unfold roImg; infer_instance
+
+/-- The `%s` arguments (`true` in `ks`) point to short strings in `.rodata`. -/
+def RoAs : List Bool → List (BitVec 64) → Prop
+  | [], _ => True
+  | k :: ks, a :: xs => (k = true → RoA a) ∧ RoAs ks xs
+  | _ :: _, [] => False
+
+theorem RoAs.aok {pm : Perm} (hpm : pm.r = true) :
+    ∀ {ks : List Bool} {args : List (BitVec 64)}, RoAs ks args → AOk ks args (args.map (roR pm))
+  | [], _, _ => trivial
+  | k :: ks, a :: xs, ⟨h1, h2⟩ => ⟨fun hk => by
+      obtain ⟨-, h0, hl⟩ := h1 hk
+      exact ⟨rfl, h0, hpm, roS_nz a, hl⟩, RoAs.aok hpm h2⟩
+
+theorem RoAs.strs {pm : Perm} :
+    ∀ {ks : List Bool} {args : List (BitVec 64)}, RoAs ks args →
+      roImg pm ⊢ strsAt (sel ks (args.map (roR pm)))
+  | [], _, _ => by iintro -; simp only [sel, strsAt]; iempintro
+  | k :: ks, a :: xs, ⟨h1, h2⟩ => by
+    iintro #H
+    simp only [List.map_cons, sel]
+    split
+    · next hk =>
+      simp only [strsAt, roR]
+      isplitl []
+      · iapply (roImg_roS (h1 hk).1); iexact H
+      · iapply (RoAs.strs h2); iexact H
+    · iapply (RoAs.strs h2); iexact H
+
+/-! ## `rv_disasm`'s tables -/
+
+/-- The string pointers `xr`, `b`, `l`, `s`, the `addi`… names, `mext`, `alu` and `fr` at `&xr`. -/
+def rvTbl : List (BitVec 64) :=
+  [0x40010ac8, 0x40010ad0, 0x40010ad8, 0x40010ae0, 0x40010ae8, 0x40010af0, 0x40010af8, 0x40010b00,
+   0x40010b08, 0x40010b10, 0x40010b18, 0x40010b20, 0x40010b28, 0x40010b30, 0x40010b38, 0x40010b40,
+   0x40010b48, 0x40010b50, 0x40010b58, 0x40010b60, 0x40010b68, 0x40010b70, 0x40010b78, 0x40010b80,
+   0x40010b88, 0x40010b90, 0x40010b98, 0x40010ba0, 0x40010ba8, 0x40010bb0, 0x40010bb8, 0x40010bc0,
+   0x40010998, 0x400109a0, 0x4000fa00, 0x4000fa00, 0x400109a8, 0x400109b0, 0x400109b8, 0x400109c0,
+   0x40010960, 0x40010968, 0x40010970, 0x40010978, 0x40010980, 0x40010988, 0x40010990, 0x4000fa00,
+   0x40010940, 0x40010948, 0x40010950, 0x40010958, 0x4000fa00, 0x4000fa00, 0x4000fa00, 0x4000fa00,
+   0x400108b8, 0x400105f0, 0x400105e8, 0x400105f8, 0x400108c0, 0x40010900, 0x40010908, 0x40010910,
+   0x40010918, 0x40010920, 0x40010928, 0x40010930, 0x40010938, 0x400108c8, 0x400108d0, 0x400108d8,
+   0x400108e0, 0x400108e8, 0x400108f0, 0x40010c90, 0x400108f8, 0x400109c8, 0x400109d0, 0x400109d8,
+   0x400109e0, 0x400109e8, 0x400109f0, 0x400109f8, 0x40010a00, 0x40010a08, 0x40010a10, 0x40010a18,
+   0x40010a20, 0x40010a28, 0x40010a30, 0x40010a38, 0x40010a40, 0x40010a48, 0x40010a50, 0x40010a58,
+   0x40010a60, 0x40010a68, 0x40010a70, 0x40010a78, 0x40010a80, 0x40010a88, 0x40010a90, 0x40010a98,
+   0x40010aa0, 0x40010aa8, 0x40010ab0, 0x40010ab8, 0x40010ac0]
+/-- `rvTbl[k]`, as a function of the address `a = &xr + 8k`. -/
+def rvAt (a : BitVec 64) : BitVec 64 := rvTbl.getD ((a - 0x40011840#64).toNat / 8) 0
+
+theorem rvTbl_img : (postText.drop 8432).take (wordsBytes rvTbl).length = wordsBytes rvTbl := by
+  decide +kernel
+theorem rvTbl_ok : ∀ k < 109, RoA (rvTbl.getD k 0) := by decide +kernel
+theorem rvTbl_length : rvTbl.length = 109 := rfl
+
+theorem rvAt_ok (a : BitVec 64) (h : a - 0x40011840#64 < 872#64) : RoA (rvAt a) := by
+  apply rvTbl_ok; bv_omega
+
+theorem rvAt_pts {pm : Perm} (a : BitVec 64) (h : a - 0x40011840#64 < 872#64)
+    (h8 : (a - 0x40011840#64) &&& 7#64 = 0#64) :
+    roImg pm ⊢ ptsN a .discard pm 8 (rvAt a) := by
+  iintro #HI
+  ihave HT := roImg_bytes (pm := pm) 8432 _ rvTbl_img (by decide) $$ HI
+  have hk' : (a - 0x40011840#64).toNat / 8 < 109 := by bv_omega
+  have hk : (a - 0x40011840#64).toNat / 8 < rvTbl.length := rvTbl_length ▸ hk'
+  ihave ⟨Hw, -⟩ := args_elem rvTbl _ _ hk $$ HT
+  have e : &_etext#64 + BitVec.ofNat 64 8432 + BitVec.ofNat 64 (8 * ((a - 0x40011840#64).toNat / 8)) = a := by
+    have : (a - 0x40011840#64).toNat % 8 = 0 := by
+      have h := congrArg BitVec.toNat h8
+      rw [BitVec.toNat_and, show (7#64).toNat = 2 ^ 3 - 1 from rfl,
+        Nat.and_two_pow_sub_one_eq_mod] at h
+      simpa using h
+    show 0x4000f750#64 + _ + _ = a
+    bv_omega
+  unfold rvAt
+  rw [e, show rvTbl.getD ((a - 0x40011840#64).toNat / 8) 0 = rvTbl[(a - 0x40011840#64).toNat / 8] by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; rfl]
+  iexact Hw
+
+/-- The jump table of `switch (opc)` (`opc - 3`). -/
+def jt1L : List (BitVec 32) :=
+  [0x4000b7f8, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
+   0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
+   0x4000b9a0, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b980, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
+   0x4000b93c, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
+   0x4000b8fc, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
+   0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
+   0x4000b7b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b770, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
+   0x4000b858]
+def jt1 (k : Nat) : BitVec 32 := jt1L.getD k 0
+/-- The jump table of `switch (f7)` (for `opc = 0x53`). -/
+def jt2L : List (BitVec 32) :=
+  [0x4000b6b4, 0x4000bcfc, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000bcc0, 0x4000b6b4, 0x4000b6b4,
+   0x4000b6b4, 0x4000bc84, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000bc48, 0x4000b6b4, 0x4000b6b4,
+   0x4000b6b4, 0x4000bd38]
+def jt2 (k : Nat) : BitVec 32 := jt2L.getD k 0
+theorem jt1_img : (postText.drop 8128).take (tblB jt1 57).length = tblB jt1 57 := by decide +kernel
+theorem jt2_img : (postText.drop 8356).take (tblB jt2 18).length = tblB jt2 18 := by decide +kernel
+theorem jt1_def : ∀ k < 57, k ∉ [0, 16, 20, 24, 32, 48, 52, 56] → jt1 k = 0x4000b6b4#32 := by decide
+theorem jt2_def : ∀ k < 18, k ∉ [1, 5, 9, 13, 17] → jt2 k = 0x4000b6b4#32 := by decide
+
+/-! ## Calling `fprintf` -/
+
+section fp
+variable [Holds SafeJIT.Sep.fprintf_spec.Stmt]
+variable {x f : Nat → BitVec 64} {os : OS} {fd u af : BitVec 32} {pos : Nat} {Φ : Byte → IP}
+
+/-- `fprintf(o, fmt, …)` with a format `fmt` in `.rodata` that `chk` accepts. -/
+theorem rv_fpG {y : Nat → BitVec 64} {pm : Perm} (ks : List Bool) (strs : List StrR)
+    (hx0 : y 0 = 0) (hsp : (y 2).toNat % 16 = 0) (hsl : 1328 ≤ (y 2).toNat) (hpm : pm.r = true)
+    (hfp : y 10 ≠ 0) (hout : OutFd os fd) (hf : RoF (y 11)) (hk : (chk 64 (roS (y 11)) ks).getD (2 ^ 64) < 2 ^ 64)
+    (ha : AOk ks (regArgs y) strs) :
+    ⊢ □ rtCtx pm -∗ slots (y 2 - 1328) 166 -∗ osIs os -∗ fileAt (y 10) fd u af pos -∗
+      strsAt (sel ks strs) -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
+      (∀ os' x' f', ⌜Clobbers y x' callerSaved ∧ FAg f f' ∧ SameFds os os'⌝ -∗
+        slots (y 2 - 1328) 166 -∗ osIs os' -∗
+        (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt (y 10) fd u af pos) -∗ strsAt (sel ks strs) -∗
+        bnAt eBn -∗ anyBytes eDig 780 -∗
+        WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&fprintf#64, y, f⟩) {{ Φ }} := by
+  iintro #HC Hs Hos HF HS Hbn Hd HK
+  ihave #Hc := rtCtx_text $$ HC
+  unfold rtCtx
+  icases HC with ⟨-, -, #HFm, -, -, #HI⟩
+  ihave HM := roImg_roS (pm := pm) hf $$ HI
+  obtain ⟨m, hm, hmb⟩ : ∃ m, chk 64 (roS (y 11)) ks = some m ∧ m < 2 ^ 64 := by
+    revert hk; cases chk 64 (roS (y 11)) ks <;> simp
+  have hV := chk_ok _ _ _ _ _ _ hm ha
+  have hl : (roS (y 11)).length < 2 ^ 64 := by
+    have : (roS (y 11)).length ≤ postText.length := by
+      unfold roS; exact Nat.le_trans (List.takeWhile_sublist _).length_le (by simp)
+    rw [postText_length] at this; have := postTextLen_lt; omega
+  iapply (fprintf_spec (m := m) (dqf := .discard) (pf := pm) (fs := roS (y 11)) (ss := sel ks strs) hx0 hsp
+    hpm (roS_nz _) (by omega) hl pm hpm ⟨m, hV, Nat.le_refl _⟩ hfp hout hsl) $$ Hc HFm Hs Hos HF HM HS Hbn Hd
+  iintro %os' %x' %f' %hc Hs Hos HF -
+  iapply HK $$ %os' %x' %f' %hc Hs Hos HF
+
+/-- A tail call of `fprintf` from `rv_disasm` (whose frame is popped), printing `.rodata`
+strings. -/
+theorem rv_tail {y : Nat → BitVec 64} {pm : Perm} (ks : List Bool) (hc : Clobbers x y callerSaved)
+    (hx0 : y 0 = 0) (h10 : y 10 = x 10) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * rvW ≤ (x 2).toNat)
+    (hpm : pm.r = true) (hfp : x 10 ≠ 0) (hout : OutFd os fd) (hf : RoF (y 11))
+    (hk : (chk 64 (roS (y 11)) ks).getD (2 ^ 64) < 2 ^ 64) (ha : RoAs ks (regArgs y)) :
+    ⊢ □ rtCtx pm -∗ slots (x 2 - BitVec.ofNat 64 (8 * rvW)) rvW -∗ osIs os -∗
+      fileAt (x 10) fd u af pos -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ rvK x f os Φ -∗
+      WP (AExpr.run ⟨&fprintf#64, y, f⟩) {{ Φ }} := by
+  iintro #HC Hs Hos HF Hbn Hd HK
+  have h1 : y 1 = x 1 := hc 1 (by decide)
+  have h2 : y 2 = x 2 := hc 2 (by decide)
+  unfold rvW at hsl ⊢
+  ihave ⟨Hlo, Hs⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * 180)) (b := y 2 - 1328) 14 166
+    (by rw [h2]; bv_omega)).1 $$ Hs
+  ihave #HI := (show rtCtx pm ⊢ roImg pm by unfold rtCtx; iintro ⟨-, -, -, -, -, H⟩; iexact H) $$ HC
+  ihave HS := (RoAs.strs (pm := pm) ha) $$ HI
+  rw [← h10] at hfp ⊢
+  iapply (rv_fpG ks _ hx0 (by rw [h2]; exact hsp) (by rw [h2]; omega) hpm hfp hout hf hk (RoAs.aok hpm ha))
+    $$ HC Hs Hos HF HS Hbn Hd
+  iintro %os' %x' %f' %⟨hc', hf', hs'⟩ Hs Hos HF -
+  rw [h1]
+  iapply HK $$ %os' %x' %f' %⟨hc.trans hc', hf', hs'⟩ [Hs Hlo] Hos [HF]
+  · unfold rvW
+    iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * 180)) (b := y 2 - 1328) 14 166
+      (by rw [h2]; bv_omega)).2
+    isplitl [Hlo]; · iexact Hlo
+    iexact Hs
+  · rw [h10]; iexact HF
+end fp
+
+/-! ## Calling `fwrite` -/
+
+section fw
+variable {x f : Nat → BitVec 64} {os : OS} {fd u af : BitVec 32} {pos : Nat} {Φ : Byte → IP}
+variable [Holds SafeJIT.Sep.fwrite_spec.Stmt]
+
+/-- The tail call `fwrite("ret", 1, 3, o)` from `rv_disasm` (whose frame is popped). -/
+theorem rv_fw {y : Nat → BitVec 64} {pm : Perm} (hc : Clobbers x y callerSaved)
+    (hx0 : y 0 = 0) (h13 : y 13 = x 10) (h10 : y 10 = 0x400106c0#64) (h11 : y 11 = 1#64)
+    (h12 : y 12 = 3#64) (hsp : (x 2).toNat % 16 = 0)
+    (hpm : pm.r = true) (hout : OutFd os fd) :
+    ⊢ □ rtCtx pm -∗ slots (x 2 - 1440) 180 -∗ osIs os -∗
+      fileAt (x 10) fd u af pos -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ rvK x f os Φ -∗
+      WP (AExpr.run ⟨&fwrite#64, y, f⟩) {{ Φ }} := by
+  iintro #HC Hs Hos HF Hbn Hd HK
+  have h1 : y 1 = x 1 := hc 1 (by decide)
+  have h2 : y 2 = x 2 := hc 2 (by decide)
+  ihave ⟨Hlo, Hs⟩ := (slots_split (a := x 2 - 1440) (b := x 2 - 128) 164 16 (by bv_omega)).1 $$ Hs
+  ihave #Hc := rtCtx_text $$ HC
+  ihave #HI := (show rtCtx pm ⊢ roImg pm by unfold rtCtx; iintro ⟨-, -, -, -, -, H⟩; iexact H) $$ HC
+  have hf : RoF (y 10) := by rw [h10]; decide +kernel
+  ihave HB := roImg_roS (pm := pm) hf $$ HI
+  ihave ⟨HB, -⟩ := (bytesQ_append _ _ _).1 $$ HB
+  iapply (fwrite_spec (bs := roS (y 10)) (fd := fd) (dq := .discard) (p := pm) (Φ := Φ) hx0
+    (by rw [h2]; exact hsp) hout (by rw [h10, h11, h12]; decide +kernel) hpm) $$ Hc [Hs] Hos [HF] HB [Hlo HK Hbn Hd]
+  · rw [h2]; iexact Hs
+  · rw [h13]; iexact HF
+  iintro %os' %x' %pos' %⟨hc', hs'⟩ Hs Hos HF -
+  rw [h1]
+  iapply HK $$ %os' %x' %f %⟨hc.trans hc', fun _ _ => rfl, hs'⟩ [Hs Hlo] Hos [HF] Hbn Hd
+  · unfold rvW
+    iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * 180)) (b := x 2 - 128) 164 16 (by bv_omega)).2
+    isplitl [Hlo]; · iexact Hlo
+    rw [h2]; iexact Hs
+  · iexists fd, u, af, pos'
+    rw [h13]; isplitr; · ipureintro; exact hout
+    iexact HF
+end fw
+
+/-! ## Symbolic execution of `rv_disasm` -/
+
+/-- `y` with the registers `rs` taken from `x'`. -/
+def updMany (y x' : Nat → BitVec 64) : List Nat → Nat → BitVec 64
+  | [] => y
+  | r :: rs => updX (updMany y x' rs) r (x' r)
+
+theorem updMany_apply {y x' : Nat → BitVec 64} :
+    ∀ (rs : List Nat) (j : Nat), updMany y x' rs j = if j ∈ rs ∧ j ≠ 0 then x' j else y j
+  | [], j => by simp [updMany]
+  | r :: rs, j => by
+    simp only [updMany, updX, updMany_apply rs j, List.mem_cons]
+    by_cases h : j = r <;> simp_all
+
+/-- After a call, the registers are the caller's with the caller-saved ones replaced. -/
+theorem clob_regs {y x' : Nat → BitVec 64} (h : Clobbers y x' callerSaved) :
+    x' = updMany y x' callerSaved := by
+  funext j; rw [updMany_apply]
+  by_cases hj : j ∈ callerSaved
+  · rw [if_pos ⟨hj, by intro e; subst e; simp [callerSaved] at hj⟩]
+  · rw [if_neg (fun h => hj h.1)]; exact h j hj
+
+theorem ptsN_cut {dq : DFrac} {p : Perm} (n m : Nat) (a : Addr) (w : BitVec (8 * (n + m))) :
+    ptsN a dq p (n + m) w ⊢ ∃ (u : BitVec (8 * n)) (v : BitVec (8 * m)),
+      ptsN a dq p n u ∗ ptsN (a + BitVec.ofNat 64 n) dq p m v := by
+  rw [ptsN_eq_bytes]
+  obtain ⟨u, hu⟩ := bytesOf_surj (n := n) (bs := (bytesOf (n + m) w).take n) (by simp)
+  obtain ⟨v, hv⟩ := bytesOf_surj (n := m) (bs := (bytesOf (n + m) w).drop n) (by simp)
+  refine (bytesQ_split _ n a).1.trans ?_
+  iintro ⟨H1, H2⟩
+  iexists u, v
+  rw [ptsN_eq_bytes, ptsN_eq_bytes, hu, hv]
+  simp only [bytesOf_length, Nat.min_eq_left (Nat.le_add_right n m)]
+  isplitl [H1]; · iexact H1
+  iexact H2
+
+theorem ptsN_join {dq : DFrac} {p : Perm} (n m : Nat) (a : Addr) (u : BitVec (8 * n)) (v : BitVec (8 * m)) :
+    ptsN a dq p n u ∗ ptsN (a + BitVec.ofNat 64 n) dq p m v ⊢ ∃ w : BitVec (8 * (n + m)),
+      ⌜bytesOf (n + m) w = bytesOf n u ++ bytesOf m v⌝ ∗ ptsN a dq p (n + m) w := by
+  obtain ⟨w, hw⟩ := bytesOf_surj (n := n + m) (bs := bytesOf n u ++ bytesOf m v) (by simp)
+  iintro H; iexists w; isplitr; · ipureintro; exact hw
+  rw [ptsN_eq_bytes (n + m) a w, hw, ptsN_eq_bytes n a u, ptsN_eq_bytes m _ v]
+  iapply (bytesQ_append _ _ a).2
+  simp only [bytesOf_length]; iexact H
+
+theorem slots_bytes : ∀ (k : Nat) (a : Addr),
+    slots a k ⊢ ∃ ws, ⌜ws.length = 8 * k⌝ ∗ bytesAt a rwPerm ws
+  | 0, a => by iintro -; iexists []; isplitr; · ipureintro; rfl
+               simp only [bytesAt, bytesQ_nil]; iempintro
+  | k + 1, a => by
+    simp only [slots]
+    iintro ⟨⟨%w, H1⟩, H2⟩
+    ihave ⟨%ws, %hl, H2⟩ := slots_bytes k (a + 8) $$ H2
+    iexists bytesOf 8 w ++ ws
+    isplitr; · ipureintro; simp [hl]; omega
+    iapply (bytesQ_append _ _ a).2
+    rw [ptsN_eq_bytes]
+    isplitl [H1]; · iexact H1
+    simp only [bytesOf_length]; iexact H2
+
+theorem split_nul : ∀ ws : List Byte, 0 ∈ ws →
+    ws = ws.takeWhile (· ≠ 0) ++ [0] ++ (ws.dropWhile (· ≠ 0)).tail
+  | [], h => absurd h List.not_mem_nil
+  | b :: t, h => by
+    by_cases hb : b = 0
+    · subst hb; simp
+    · have ht : 0 ∈ t := by
+        rcases List.mem_cons.1 h with h | h
+        · exact absurd h.symm hb
+        · exact h
+      simp only [List.takeWhile_cons, List.dropWhile_cons, ne_eq, hb, not_false_eq_true,
+        decide_true, ↓reduceIte, List.cons_append, List.cons.injEq, true_and]
+      exact split_nul t ht
+
+/-- The C string at the start of a buffer `ws` holding a NUL. -/
+theorem buf_str {dq : DFrac} {p : Perm} (a : Addr) (ws : List Byte) (h0 : 0 ∈ ws) :
+    bytesQ a dq p ws ⊣⊢ bytesQ a dq p (ws.takeWhile (· ≠ 0) ++ [0]) ∗
+      bytesQ (a + BitVec.ofNat 64 ((ws.takeWhile (· ≠ 0)).length + 1)) dq p
+        (ws.dropWhile (· ≠ 0)).tail := by
+  have e := split_nul ws h0
+  conv => lhs; rw [e]
+  refine (bytesQ_append _ _ a).trans ?_
+  simp only [List.length_append, List.length_singleton]; exact .rfl
+
+theorem OutFd.of_same' {os os' : OS} {fd : BitVec 32} (h : OutFd os' fd) (hs : SameFds os os') :
+    OutFd os fd := by
+  obtain ⟨s, hs'⟩ := h; exact ⟨s, hs.1 ▸ hs'⟩
+
+/-- The 16-byte name buffer, holding a C string. -/
+def rvBufAt (a : Addr) : IP := iprop(∃ ws, ⌜ws.length = 16 ∧ 0 ∈ ws⌝ ∗ bytesAt a rwPerm ws)
+
+theorem buf_slots (a : Addr) : rvBufAt a ⊢ slots a 2 := by
+  unfold rvBufAt; iintro ⟨%ws, %⟨hl, -⟩, H⟩
+  iapply (bytes_slots 2 a ws hl); iexact H
+
+theorem mem_of_getD {ws : List Byte} {i : Nat} (hi : i < ws.length) (h : ws.getD i 0 = 0) :
+    (0 : Byte) ∈ ws := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some] at h
+  rw [← h]; exact List.getElem_mem hi
+
+/-- The name buffer after `sw c, 0(a)`. -/
+theorem buf_w4 {a b4 b8 : Addr} (c v : BitVec (8 * 4)) (w : BitVec (8 * 8))
+    (h : (0 : Byte) ∈ bytesOf 4 c ++ bytesOf 4 v) (h4 : b4 = a + 4) (h8 : b8 = a + 8) :
+    ptsN a (.own 1) rwPerm 4 c ∗ ptsN b4 (.own 1) rwPerm 4 v ∗ ptsN b8 (.own 1) rwPerm 8 w ⊢ rvBufAt a := by
+  subst h4 h8
+  iintro ⟨H1, H2, H3⟩
+  unfold rvBufAt
+  iexists bytesOf 4 c ++ bytesOf 4 v ++ bytesOf 8 w
+  isplitr; · ipureintro; simp only [List.length_append, bytesOf_length, List.mem_append] at h ⊢; exact ⟨trivial, Or.inl h⟩
+  iapply (bytesQ_append _ _ a).2
+  rw [ptsN_eq_bytes] at *
+  simp only [List.length_append, bytesOf_length]
+  isplitl [H1 H2]
+  · iapply (bytesQ_append _ _ a).2
+    simp only [bytesOf_length]
+    isplitl [H1]; · rw [← ptsN_eq_bytes]; iexact H1
+    rw [← ptsN_eq_bytes]; iexact H2
+  · rw [← ptsN_eq_bytes, show a + BitVec.ofNat 64 (4 + 4) = a + 8 by rfl]; iexact H3
+
+/-- The name buffer after `sw c, 0(a)` and `sb d, 4(a)`. -/
+theorem buf_w41 {a b4 b5 b8 : Addr} (c : BitVec (8 * 4)) (d : BitVec (8 * 1)) (v : BitVec (8 * 3))
+    (w : BitVec (8 * 8)) (h : (0 : Byte) ∈ bytesOf 1 d) (h4 : b4 = a + 4) (h5 : b5 = a + 4 + BitVec.ofNat 64 1)
+    (h8 : b8 = a + 8) :
+    ptsN a (.own 1) rwPerm 4 c ∗ ptsN b4 (.own 1) rwPerm 1 d ∗ ptsN b5 (.own 1) rwPerm 3 v ∗
+      ptsN b8 (.own 1) rwPerm 8 w ⊢ rvBufAt a := by
+  subst h4 h5 h8
+  iintro ⟨H1, H2, H3, H4⟩
+  ihave ⟨%u, %hu, Hu⟩ := ptsN_join 1 3 (a + 4) d v $$ [H2 H3]
+  · isplitl [H2]; · iexact H2
+    iexact H3
+  have h' : (0 : Byte) ∈ bytesOf 4 c ++ bytesOf 4 u := by
+    rw [show bytesOf 4 u = bytesOf (1 + 3) u from rfl, hu]; simp only [List.mem_append]; exact Or.inr (Or.inl h)
+  iapply (buf_w4 c u w h' rfl rfl)
+  isplitl [H1]; · iexact H1
+  isplitl [Hu]; · iexact Hu
+  iexact H4
+
+/-- A word in `.rodata`. -/
+theorem ro_pts {pm : Perm} (a : BitVec 64) (n : Nat) (v : BitVec (8 * n))
+    (h : (postText.drop (roOff a)).take n = bytesOf n v) (hj : roOff a ≤ postTextLen) :
+    roImg pm ⊢ ptsN a .discard pm n v := by
+  have e : &_etext#64 + BitVec.ofNat 64 (roOff a) = a := by
+    unfold roOff; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; bv_omega
+  rw [ptsN_eq_bytes, ← e]
+  exact roImg_bytes _ _ (by rw [bytesOf_length]; exact h) hj
+
+section fpn
+variable [Holds SafeJIT.Sep.fprintf_spec.Stmt]
+variable {f : Nat → BitVec 64} {os os0 : OS} {fd u af : BitVec 32} {pos : Nat} {Φ : Byte → IP}
+
+/-- A (non-tail) call of `fprintf` printing `.rodata` strings. -/
+theorem rv_fpN {y : Nat → BitVec 64} {pm : Perm} (ks : List Bool) (sB o : Addr)
+    (hsB : sB = y 2 - 1328) (ho : y 10 = o) (hx0 : y 0 = 0) (hsp : (y 2).toNat % 16 = 0) (hsl : 1328 ≤ (y 2).toNat) (hpm : pm.r = true)
+    (hfp : y 10 ≠ 0) (hs0 : SameFds os0 os) (hout : OutFd os0 fd) (hf : RoF (y 11))
+    (hk : (chk 64 (roS (y 11)) ks).getD (2 ^ 64) < 2 ^ 64) (ha : RoAs ks (regArgs y)) :
+    ⊢ □ rtCtx pm -∗ slots sB 166 -∗ osIs os -∗ fileAt o fd u af pos -∗
+      bnAt eBn -∗ anyBytes eDig 780 -∗
+      (∀ os' x' f', ⌜Clobbers y x' callerSaved ∧ FAg f f' ∧ SameFds os0 os'⌝ -∗
+        slots sB 166 -∗ osIs os' -∗
+        (∃ fd u af pos, ⌜OutFd os0 fd⌝ ∗ fileAt o fd u af pos) -∗
+        bnAt eBn -∗ anyBytes eDig 780 -∗
+        WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&fprintf#64, y, f⟩) {{ Φ }} := by
+  subst hsB ho
+  iintro #HC Hs Hos HF Hbn Hd HK
+  ihave #HI := (show rtCtx pm ⊢ roImg pm by unfold rtCtx; iintro ⟨-, -, -, -, -, H⟩; iexact H) $$ HC
+  ihave HS := (RoAs.strs (pm := pm) ha) $$ HI
+  iapply (rv_fpG ks _ hx0 hsp hsl hpm hfp (hout.of_same hs0) hf hk (RoAs.aok hpm ha))
+    $$ HC Hs Hos HF HS Hbn Hd
+  iintro %os' %x' %f' %⟨hc', hf', hs'⟩ Hs Hos HF -
+  iapply HK $$ %os' %x' %f' %⟨hc', hf', hs0.trans hs'⟩ Hs Hos [HF]
+  icases HF with ⟨%fd', %u', %af', %pos', %ho, HF⟩
+  iexists fd', u', af', pos'; isplitr; · ipureintro; exact ho.of_same' hs0
+  iexact HF
+
+/-- A (non-tail) call of `fprintf` printing the name buffer at `y 12` and `.rodata` strings. -/
+theorem rv_fpB {y : Nat → BitVec 64} {pm : Perm} (ks : List Bool) (sB o b : Addr)
+    (hsB : sB = y 2 - 1328) (ho : y 10 = o) (hb : y 12 = b) (hx0 : y 0 = 0) (hsp : (y 2).toNat % 16 = 0) (hsl : 1328 ≤ (y 2).toNat) (hpm : pm.r = true)
+    (hfp : y 10 ≠ 0) (hs0 : SameFds os0 os) (hout : OutFd os0 fd) (hf : RoF (y 11))
+    (hk : (chk 64 (roS (y 11)) (true :: ks)).getD (2 ^ 64) < 2 ^ 64) (h12 : y 12 ≠ 0)
+    (ha : RoAs ks (regArgs y).tail) :
+    ⊢ □ rtCtx pm -∗ slots sB 166 -∗ osIs os -∗ fileAt o fd u af pos -∗
+      rvBufAt b -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
+      (∀ os' x' f', ⌜Clobbers y x' callerSaved ∧ FAg f f' ∧ SameFds os0 os'⌝ -∗
+        slots sB 166 -∗ osIs os' -∗
+        (∃ fd u af pos, ⌜OutFd os0 fd⌝ ∗ fileAt o fd u af pos) -∗ slots b 2 -∗
+        bnAt eBn -∗ anyBytes eDig 780 -∗
+        WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&fprintf#64, y, f⟩) {{ Φ }} := by
+  subst hsB ho hb
+  iintro #HC Hs Hos HF HB Hbn Hd HK
+  ihave #HI := (show rtCtx pm ⊢ roImg pm by unfold rtCtx; iintro ⟨-, -, -, -, -, H⟩; iexact H) $$ HC
+  unfold rvBufAt
+  icases HB with ⟨%ws, %⟨hl, h0⟩, HB⟩
+  ihave ⟨HB, HR⟩ := (buf_str (y 12) ws h0).1 $$ HB
+  ihave HS := (RoAs.strs (pm := pm) ha) $$ HI
+  have hal : AOk (true :: ks) (regArgs y)
+      (⟨y 12, .own 1, rwPerm, ws.takeWhile (· ≠ 0)⟩ :: ((regArgs y).tail.map (roR pm))) :=
+    ⟨fun _ => ⟨rfl, h12, rfl, nz_takeWhile _, by
+      have := (List.takeWhile_sublist (fun b : Byte => decide (b ≠ 0)) (l := ws)).length_le
+      show (ws.takeWhile (· ≠ 0)).length ≤ 16; omega⟩,
+      RoAs.aok hpm ha⟩
+  iapply (rv_fpG (true :: ks) _ hx0 hsp hsl hpm hfp (hout.of_same hs0) hf hk hal)
+    $$ HC Hs Hos HF [HB HS] Hbn Hd [HK HR]
+  · simp only [sel, if_true, strsAt]; isplitl [HB]; · iexact HB
+    iexact HS
+  iintro %os' %x' %f' %⟨hc', hf', hs'⟩ Hs Hos HF HS
+  simp only [sel, if_true, strsAt]
+  icases HS with ⟨HB, -⟩
+  iapply HK $$ %os' %x' %f' %⟨hc', hf', hs0.trans hs'⟩ Hs Hos [HF] [HB HR]
+  · icases HF with ⟨%fd', %u', %af', %pos', %ho, HF⟩
+    iexists fd', u', af', pos'; isplitr; · ipureintro; exact ho.of_same' hs0
+    iexact HF
+  · iapply (bytes_slots 2 (y 12) ws hl)
+    iapply (buf_str (y 12) ws h0).2
+    isplitl [HB]; · iexact HB
+    iexact HR
+end fpn
+
+section snp
+variable [Holds SafeJIT.Sep.snprintf_spec.Stmt]
+variable {f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
+
+/-- `snprintf(buf, 16, fmt, …)` into the name buffer, with `.rodata` strings. -/
+theorem rv_snp {y : Nat → BitVec 64} {pm : Perm} (ks : List Bool) (sB b : Addr)
+    (hsB : sB = y 2 - 1328) (hb : y 10 = b) (hx0 : y 0 = 0) (hsp : (y 2).toNat % 16 = 0) (hsl : 1328 ≤ (y 2).toNat) (hpm : pm.r = true)
+    (h11 : y 11 = 16#64) (hf : RoF (y 12))
+    (hk : (chk 64 (roS (y 12)) ks).getD (2 ^ 64) < 2 ^ 32) (ha : RoAs ks (snArgs y)) :
+    ⊢ □ rtCtx pm -∗ slots sB 166 -∗ osIs os -∗ slots b 2 -∗
+      bnAt eBn -∗ anyBytes eDig 780 -∗
+      (∀ os' x' f', ⌜Clobbers y x' callerSaved ∧ FAg f f' ∧ SameFds os os'⌝ -∗
+        slots sB 166 -∗ osIs os' -∗ rvBufAt b -∗
+        bnAt eBn -∗ anyBytes eDig 780 -∗
+        WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&snprintf#64, y, f⟩) {{ Φ }} := by
+  subst hsB hb
+  iintro #HC Hs Hos HB Hbn Hd HK
+  ihave #Hc := rtCtx_text $$ HC
+  unfold rtCtx
+  icases HC with ⟨-, -, #HFm, -, -, #HI⟩
+  ihave HM := roImg_roS (pm := pm) hf $$ HI
+  ihave HS := (RoAs.strs (pm := pm) ha) $$ HI
+  ihave ⟨%ws0, %hl0, HB⟩ := slots_bytes 2 (y 10) $$ HB
+  obtain ⟨m, hm, hmb⟩ : ∃ m, chk 64 (roS (y 12)) ks = some m ∧ m < 2 ^ 32 := by
+    revert hk; cases chk 64 (roS (y 12)) ks <;> simp
+  have hV := chk_ok _ _ _ _ _ _ hm (RoAs.aok hpm ha)
+  have hl : (roS (y 12)).length < 2 ^ 64 := by
+    have : (roS (y 12)).length ≤ postText.length := by
+      unfold roS; exact Nat.le_trans (List.takeWhile_sublist _).length_le (by simp)
+    rw [postText_length] at this; have := postTextLen_lt; omega
+  iapply (snprintf_spec (m := m) (dqf := .discard) (pf := pm) (fs := roS (y 12)) hx0 hsp
+    hpm (roS_nz _) hl pm hpm ⟨m, hV, Nat.le_refl _⟩ (by rw [h11]; decide)
+    (by rw [h11]; simp; omega) hsl (ws0 := ws0) (by rw [h11, hl0]; rfl))
+    $$ Hc HFm Hs Hos HB HM HS Hbn Hd
+  iintro %os' %x' %f' %out %ws %⟨hc', hf', hs', -, -, ⟨hl, -, hz⟩, -⟩ Hs Hos HB - - Hbn Hd
+  rw [h11] at hl hz
+  iapply HK $$ %os' %x' %f' %⟨hc', hf', hs'⟩ Hs Hos [HB] Hbn Hd
+  unfold rvBufAt
+  iexists ws; isplitr
+  · ipureintro
+    refine ⟨hl, mem_of_getD ?_ hz⟩
+    rw [hl]; simp; omega
+  iexact HB
+end snp
+
+/-- Returning from `rv_disasm`. -/
+theorem rv_pk {os : OS} {o : Addr} {fd u af : BitVec 32} {pos : Nat} (h : OutFd os fd) :
+    fileAt o fd u af pos ⊢ ∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt o fd u af pos := by
+  iintro H
+  iexists fd, u, af, pos
+  isplitr; · ipureintro; exact h
+  iexact H
+
+theorem rv_ret {x z f f' : Nat → BitVec 64} {os os' : OS} {Φ : Byte → IP}
+    (hc : Clobbers x z callerSaved) (hfa : FAg f f') (hs : SameFds os os') :
+    ⊢ rvK x f os Φ -∗ slots (x 2 - 1440) 180 -∗ osIs os' -∗
+      (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt (x 10) fd u af pos) -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
+      WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, z, f'⟩) {{ Φ }} := by
+  unfold rvK rvW
+  iintro HK Hs Hos HF Hbn Hd
+  iapply HK $$ %os' %z %f' %⟨hc, hfa, hs⟩ Hs Hos HF Hbn Hd
+
+theorem jt_pts {pm : Perm} (g : Nat → BitVec 32) (n off : Nat)
+    (img : (postText.drop off).take (tblB g n).length = tblB g n) (hoff : off ≤ postTextLen)
+    (a : BitVec 64) (h : (a - (&_etext#64 + BitVec.ofNat 64 off)).toNat / 4 < n)
+    (h4 : (a - (&_etext#64 + BitVec.ofNat 64 off)) &&& 3#64 = 0#64) :
+    roImg pm ⊢ ptsN a .discard pm 4 (g ((a - (&_etext#64 + BitVec.ofNat 64 off)).toNat / 4)) := by
+  iintro #HI
+  ihave HT := roImg_bytes (pm := pm) off _ img hoff $$ HI
+  have : (a - (&_etext#64 + BitVec.ofNat 64 off)).toNat % 4 = 0 := by
+    have h := congrArg BitVec.toNat h4
+    rw [BitVec.toNat_and, show (3#64).toNat = 2 ^ 2 - 1 from rfl,
+      Nat.and_two_pow_sub_one_eq_mod] at h
+    simpa using h
+  ihave ⟨Hw, -⟩ := tbl_rd g n _ h _ a (by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+    generalize hB : &_etext#64 + BitVec.ofNat 64 off = B at *
+    have e : 4 * ((a - B).toNat / 4) = (a - B).toNat := by omega
+    rw [e, Nat.mod_eq_of_lt (a - B).isLt, ← BitVec.toNat_add, show B + (a - B) = a by bv_omega]) $$ HT
+  iexact Hw
+
+theorem toNat_mod_of_and {a : BitVec 64} (k : Nat) (h : a &&& BitVec.ofNat 64 (2 ^ k - 1) = 0#64) (hk : k < 64) :
+    a.toNat % 2 ^ k = 0 := by
+  have h := congrArg BitVec.toNat h
+  rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by
+    have : 2 ^ k ≤ 2 ^ 64 := Nat.pow_le_pow_right (by decide) (by omega)
+    omega), Nat.and_two_pow_sub_one_eq_mod] at h
+  simpa using h
+
+theorem jt_bnd {d : BitVec 64} {n : Nat} (h : d < BitVec.ofNat 64 (4 * n)) (hn : 4 * n < 2 ^ 64) :
+    d.toNat / 4 < n := by
+  have := BitVec.lt_def.1 h; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn] at this; omega
+
+theorem jt_eq {d : BitVec 64} (h4 : d &&& 3#64 = 0#64) {k : Nat} (h : d.toNat / 4 = k) :
+    d = BitVec.ofNat 64 (4 * k) := by
+  have := toNat_mod_of_and 2 h4 (by decide)
+  apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat]; have := d.isLt; omega
+
+/-- The jump tables: pc of the `lw`, table, length, offset, image lemma, default lemma, cases. -/
+def rvJts : List (Nat × Lean.Name × Nat × Nat × Lean.Name × Lean.Name × List (Nat × Nat)) :=
+  [(0x4000b5f0, ``jt1, 57, 8128, ``jt1_img, ``jt1_def,
+     [(0, 0x4000b7f8), (16, 0x4000b9a0), (20, 0x4000b980), (24, 0x4000b93c), (32, 0x4000b8fc),
+      (48, 0x4000b7b4), (52, 0x4000b770), (56, 0x4000b858)]),
+   (0x4000ba28, ``jt2, 18, 8356, ``jt2_img, ``jt2_def,
+     [(1, 0x4000bcfc), (5, 0x4000bcc0), (9, 0x4000bc84), (13, 0x4000bc48), (17, 0x4000bd38)])]
+
+macro "rv_side" : tactic => `(tactic| first
+  | with_reducible assumption
+  | bv_decide
+  | (apply toNat_mod_of_and 3 _ (by decide); bv_decide)
+  | (apply toNat_mod_of_and 2 _ (by decide); bv_decide)
+  | (apply toNat_mod_of_and 1 _ (by decide); bv_decide))
+
+open Lean Meta Elab Tactic in
+/-- `sl_step` for a load from a jump table (rewriting with `rw`, not `simp`, whose proof the
+kernel struggles with). -/
+elab "rv_lw " hc:ident " with " hp:ident : tactic => do
+    let pc ← slGoalPc (← getMainGoal)
+    let some k := pcIndex? pc | throwError "sl_step: {pc} is not in .text"
+    let kS := Syntax.mkNumLit (toString k)
+    let pcS := Syntax.mkNumLit (toString pc)
+    let hpc ← `(term| (by exact (by decide : ($pcS : BitVec 64) = textAddr $kS)))
+    slRule (← `(tactic|
+        iapply (wp_text_load $kS (by decide) rfl $hpc rfl ?ha ?haa ?hn ?hal (by first | assumption | rfl)) $$ $hc:ident $hp:ident))
+    evalTactic (← `(tactic| iintro !> $hp:ident %fl %m %hld))
+    evalTactic (← `(tactic| sl_simp))
+    evalTactic (← `(tactic| sl_simp at hld))
+    evalTactic (← `(tactic| rw [hld, Option.getD_some]))
+    evalTactic (← `(tactic| sl_simp))
+
+def rvFmts : List (Nat × List Bool) :=
+  [(0x40010670, [true, false]), (0x40010688, [true, false]), (0x400106a0, [false]),
+   (0x400106b0, [true, false]), (0x400106c8, [false, true]), (0x400106d8, [true, false, true]),
+   (0x400106f0, [true, true, false]), (0x40010700, [true, true, true, false]),
+   (0x40010718, [true, true, false, true]), (0x40010728, [true, false]), (0x40010738, [true, true]),
+   (0x40010748, [true, true, false]), (0x40010760, [true, true, true, false]),
+   (0x40010778, [true, true]), (0x40010788, [true, true]), (0x40010798, [true, true, true, false]),
+   (0x400107a8, [true, true]), (0x400107b8, [true, true, false]), (0x400107d0, [true, true]),
+   (0x400107e0, [true, true]), (0x400107f0, [true, true, true, true]), (0x40010800, [true]),
+   (0x40010808, [true, true, true]), (0x40010820, [true, true, true]), (0x40010830, [true]),
+   (0x40010838, [true, true, true]), (0x40010850, [true, true, true]), (0x40010868, [true, true]),
+   (0x40010878, [true, true]), (0x40010888, [true, true]), (0x40010898, [true, true]),
+   (0x400108a8, [false])]
+
+open Lean Meta Elab Tactic in
+/-- The address of the Iris hypothesis `nm` (a points-to or block), as syntax. -/
+def rvHypAddr (nm : Lean.Name) : TacticM Term := withMainContext do
+  let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← (← getMainGoal).getType))
+    | throwError "rvHypAddr: not an Iris goal"
+  for (n, _, ty) in irisHyps ig.hyps do
+    if n == nm then
+      let some pc ← classifyHyp ty | throwError "rvHypAddr: {nm} is not a points-to"
+      return ← Term.exprToSyntax pc.addr
+  throwError "rvHypAddr: no {nm}"
+
+open Lean Meta Elab Tactic in
+def rvHypVal (nm : Lean.Name) : TacticM Term := withMainContext do
+  let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← (← getMainGoal).getType))
+    | throwError "rvHypVal: not an Iris goal"
+  for (n, _, ty) in irisHyps ig.hyps do
+    if n == nm then
+      return ← Term.exprToSyntax (← instantiateMVars ty).consumeMData.appArg!
+  throwError "rvHypVal: no {nm}"
+
+open Lean Meta Elab Tactic in
+def rvHasHyp (nm : Lean.Name) : TacticM Bool := withMainContext do
+  let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← (← getMainGoal).getType))
+    | return false
+  return (irisHyps ig.hyps).any (·.1 == nm)
+
+/-- Words read from `.rodata` by `rv_disasm`: address, size, value. -/
+def rvRo : List (Nat × Nat × Nat) :=
+  [(0x40010620, 4, 0x77627573), (0x40010624, 1, 0), (0x40010628, 4, 0x77617273), (0x4001062c, 1, 0)]
+
+theorem buf_w4c {a b4 b8 : Addr} (c v : BitVec (8 * 4)) (w : BitVec (8 * 8))
+    (h : (0 : Byte) ∈ bytesOf 4 c ++ bytesOf 4 v) (h4 : b4 = a + 4) (h8 : b8 = a + 8) :
+    ptsN a (.own 1) rwPerm 4 c ⊢ ptsN b4 (.own 1) rwPerm 4 v -∗ ptsN b8 (.own 1) rwPerm 8 w -∗ rvBufAt a := by
+  iintro H1 H2 H3
+  iapply (buf_w4 c v w h h4 h8)
+  isplitl [H1]; · iexact H1
+  isplitl [H2]; · iexact H2
+  iexact H3
+
+theorem buf_w41c {a b4 b5 b8 : Addr} (c : BitVec (8 * 4)) (d : BitVec (8 * 1)) (v : BitVec (8 * 3))
+    (w : BitVec (8 * 8)) (h : (0 : Byte) ∈ bytesOf 1 d) (h4 : b4 = a + 4) (h5 : b5 = a + 4 + BitVec.ofNat 64 1)
+    (h8 : b8 = a + 8) :
+    ptsN a (.own 1) rwPerm 4 c ⊢ ptsN b4 (.own 1) rwPerm 1 d -∗ ptsN b5 (.own 1) rwPerm 3 v -∗
+      ptsN b8 (.own 1) rwPerm 8 w -∗ rvBufAt a := by
+  iintro H1 H2 H3 H4
+  iapply (buf_w41 c d v w h h4 h5 h8)
+  isplitl [H1]; · iexact H1
+  isplitl [H2]; · iexact H2
+  isplitl [H3]; · iexact H3
+  iexact H4
+
+theorem rv_tail' [Holds SafeJIT.Sep.fprintf_spec.Stmt] {x f : Nat → BitVec 64} {os : OS} {fd u af : BitVec 32} {pos : Nat} {Φ : Byte → IP}
+    {y : Nat → BitVec 64} {pm : Perm} (ks : List Bool) (hc : Clobbers x y callerSaved)
+    (hx0 : y 0 = 0) (h10 : y 10 = x 10) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * 180 ≤ (x 2).toNat)
+    (hpm : pm.r = true) (hfp : x 10 ≠ 0) (hout : OutFd os fd) (hf : RoF (y 11))
+    (hk : (chk 64 (roS (y 11)) ks).getD (2 ^ 64) < 2 ^ 64) (ha : RoAs ks (regArgs y)) :
+    ⊢ □ rtCtx pm -∗ slots (x 2 - 1440) 180 -∗ osIs os -∗
+      fileAt (x 10) fd u af pos -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ rvK x f os Φ -∗
+      WP (AExpr.run ⟨&fprintf#64, y, f⟩) {{ Φ }} := rv_tail ks hc hx0 h10 hsp hsl hpm hfp hout hf hk ha
+
+theorem clob_us {x y : Nat → BitVec 64} {rs : List Nat} {r : Nat} {v : BitVec 64}
+    (hm : r ≠ 0 ∧ r ∈ rs) (hcl : Clobbers x y (r :: rs)) : Clobbers x (updX y r v) rs := by
+  intro j hj; simp only [updX]; split
+  · next e => exact absurd (e.1 ▸ hm.2) hj
+  · next e => exact hcl j (by simp only [List.mem_cons, not_or]; exact ⟨fun h => e ⟨h, h ▸ hm.1⟩, hj⟩)
+theorem clob_ur {x y : Nat → BitVec 64} {rs : List Nat} {r : Nat} {v : BitVec 64}
+    (hr : r ≠ 0) (h : v = x r) (hcl : Clobbers x y (r :: rs)) : Clobbers x (updX y r v) rs := by
+  intro j hj; simp only [updX]; split
+  · next e => rw [e.1, h]
+  · next e => exact hcl j (by simp only [List.mem_cons, not_or]; exact ⟨fun h => e ⟨h, h ▸ hr⟩, hj⟩)
+theorem clob_base {x : Nat → BitVec 64} {rs : List Nat} : Clobbers x x rs := fun _ _ => rfl
+
+macro "rv_clob" : tactic => `(tactic| repeat (first
+  | exact clob_base
+  | (refine clob_us ?_ ?_; (next => decide))
+  | (refine clob_ur ?_ ?_ ?_; (next => decide); (next => first | with_reducible rfl | bv_omega))))
+
+macro "rv_roas" : tactic => `(tactic| (
+  repeat' constructor
+  all_goals intro hk
+  all_goals first | exact (Bool.false_ne_true hk).elim | exact rvAt_ok _ (by assumption) | exact rvAt_ok _ (by bv_decide) | decide +kernel))
+
+set_option hygiene false in
+macro "rv_tailk " ks:term : tactic => `(tactic| (
+  sl_slots Hs : slots (x 2 - 1440) 180
+  sl_regs y hy
+  have hcl : Clobbers x y callerSaved := by rw [← hy]; rv_clob
+  have hy0 : y 0 = 0 := by rw [← hy]; sl_simp; try exact hx0
+  have hy10 : y 10 = x 10 := by rw [← hy]; sl_simp
+  have hyf : RoF (y 11) := by rw [← hy]; sl_simp; decide +kernel
+  have hyk : (chk 64 (roS (y 11)) $ks).getD (2 ^ 64) < 2 ^ 64 := by rw [← hy]; sl_simp; decide +kernel
+  have hya : RoAs $ks (regArgs y) := by
+    rw [← hy]; clear hy hcl hy0 hy10 hyf hyk; simp only [RoAs, regArgs]; sl_simp
+    rv_roas
+  iapply (rv_tail' (pm := pm) $ks (y := y) hcl hy0 hy10 hsp hsl hpm hfp hout hyf hyk hya) $$ HC Hs Hos HF Hbn Hd HK))
+
+open Lean Meta Elab Tactic in
+elab "rv_fin" : tactic => withMainContext do
+  let g ← getMainGoal
+  let e ← instantiateMVars (← regVal (← slGoalRegs g) 11)
+  let some ⟨_, v⟩ ← getBitVecValue? e | throwError "rv_fin: format not a literal: {e}"
+  let some ks := rvFmts.lookup v.toNat | throwError "rv_fin: unknown format {v}"
+  let ksS ← `([$(ks.toArray.map (fun b => (if b then mkIdent ``true else mkIdent ``false : Term))),*])
+  evalTactic (← `(tactic| rv_tailk $ksS))
+
+open Lean Meta Elab Tactic in
+/-- Run `k`; report if it logged errors. -/
+def rvCtx (msg : MessageData) (k : TacticM Unit) : TacticM Unit := do
+  let n := (← Core.getMessageLog).toList.filter (·.severity == .error) |>.length
+  tryCatchRuntimeEx k fun ex => do
+    logWarning m!"rv: exception in {msg}: {ex.toMessageData}"
+    throw ex
+  let n' := (← Core.getMessageLog).toList.filter (·.severity == .error) |>.length
+  if n' > n then logWarning m!"rv: errors in {msg}"
+
+open Lean Meta Elab Tactic in
+/-- Prove the main goal by `t` inside an auxiliary theorem (keeps the proof term shallow). -/
+def rvAux (t : TacticM Unit) : TacticM Unit := withCurrHeartbeats do
+  let g ← getMainGoal
+  let pc0 ← try pure m!"{← slGoalPcExpr g}" catch _ => pure m!"?"
+  let gs ← g.withContext do
+    let ty ← instantiateMVars (← g.getType)
+    let m ← mkFreshExprSyntheticOpaqueMVar ty
+    setGoals [m.mvarId!]
+    t
+    let rest ← getGoals
+    unless rest.isEmpty do
+      logError m!"rv_aux: {rest.length} goals left"
+      for r in rest do r.admit
+    let v ← instantiateMVars m
+    if v.hasMVar then
+      let ms ← getMVars v
+      logWarning m!"rv_aux: value has mvars {ms.map (mkMVar ·)} : {← ms.mapM fun m => do instantiateMVars (← m.getType)}"
+    let r ← Closure.mkValueTypeClosure ty v true
+    tryCatchRuntimeEx (do
+        let nm ← mkAuxLemma (cache := false) r.levelParams.toList r.type r.value
+        let c := mkAppN (mkConst nm r.levelArgs.toList) r.exprArgs
+        g.assign c) fun ex => do
+      logError m!"rv_aux at {pc0}: {ex.toMessageData}"
+      g.admit
+    pure []
+  setGoals gs
+
+open Lean Elab Tactic in
+elab "rv_aux " t:tacticSeq : tactic => rvAux (evalTactic t)
+
+open Lean Meta Elab Tactic in
+/-- Clear all propositional hypotheses except the given ones. -/
+elab "rv_only " ids:ident* : tactic => withMainContext do
+  let keep := ids.map (·.getId)
+  let mut g ← getMainGoal
+  for d in (← getLCtx).getFVarIds.reverse do
+    let some ld := (← g.getDecl).lctx.find? d | continue
+    if ld.isImplementationDetail || keep.contains ld.userName then continue
+    unless ← Meta.isProp ld.type do continue
+    try g ← g.clear d catch _ => pure ()
+  replaceMainGoal [g]
+
+set_option hygiene false in
+macro "rv_eq" : tactic => `(tactic| (rw [← hY]; (try sl_simp) <;> first | with_reducible assumption | (rv_only hsp hsl hx0; bv_omega) | decide +kernel))
+set_option hygiene false in
+macro "rv_ha" : tactic => `(tactic| (rw [← hY]; simp only [RoAs, regArgs, snArgs, List.tail_cons]; sl_simp; rv_roas))
+set_option hygiene false in
+macro "rv_retk" : tactic => `(tactic| (
+  try ihave HF := rv_pk hout $$ HF
+  sl_slots Hs : slots (x 2 - 1440) 180
+  sl_regs Z hZ
+  iapply (rv_ret (z := Z) (by rw [← hZ]; rv_clob) hFA hSF) $$ HK Hs Hos HF Hbn Hd))
+
+set_option hygiene false in
+macro "rv_fwk" : tactic => `(tactic| (
+  sl_slots Hs : slots (x 2 - 1440) 180
+  sl_regs y hy
+  iapply (rv_fw (pm := pm) (y := y) (x := x) (by rw [← hy]; rv_clob) (by rw [← hy]; sl_simp; try exact hx0)
+    (by rw [← hy]; sl_simp) (by rw [← hy]; sl_simp) (by rw [← hy]; sl_simp) (by rw [← hy]; sl_simp)
+    hsp hpm hout) $$ HC Hs Hos HF Hbn Hd HK))
+
+/-- The formats of `snprintf` calls. -/
+def rvSnFmts : List (Nat × List Bool) := [(0x40010830, [true]), (0x40010800, [true])]
+
+open Lean Meta Elab Tactic in
+/-- Run a step; close its side goals with `rv_side`. -/
+def rvStep (t : TSyntax `tactic) : TacticM Unit := do
+  evalTactic t
+  let mut wp := none
+  for g' in ← getGoals do
+    if (← instantiateMVars (← g'.getType)).consumeMData.isAppOfArity ``Iris.ProofMode.Entails' 4 then
+      wp := some g'
+    else
+      setGoals [g']
+      try evalTactic (← `(tactic| rv_side))
+      catch _ => throwError "rv_step: side goal {g'}"
+  let some w := wp | throwError "rv_step: no WP goal"
+  setGoals [w]
+
+open Lean Meta Elab Tactic in
+/-- The `sw`/`sb` into the name buffer at `sp`. -/
+def rvStore (hc : Ident) (pc : Nat) : TacticM Unit := withMainContext do
+  let regs ← slGoalRegs (← getMainGoal)
+  let (at?, o) ← linAddr (← regVal regs 2)
+  let find (d : Int) : TacticM Lean.Name := do
+    let some nm ← slFindAt (at?, o + d) 8 | throwError "rv_store: no word at sp+{d} ({pc})"
+    return nm
+  if pc == 0x4000b890 then
+    evalTacticStr "ihave ⟨%u1, %v1, Hb4, Hb5⟩ := ptsN_cut 1 3 _ _ $$ Hb4"
+    rvStep (← `(tactic| sl_step $hc with $(mkIdent `Hb4)))
+    let n8 ← find 8
+    let a ← rvHypAddr `Hb0
+    let b4 ← rvHypAddr `Hb4
+    let b5 ← rvHypAddr `Hb5
+    let b8 ← rvHypAddr n8
+    let d ← rvHypVal `Hb4
+    evalTactic (← `(tactic| ihave $(mkIdent `Hbuf):ident := (buf_w41c (a := $a) (b4 := $b4) (b5 := $b5) (b8 := $b8) _ $d _ _
+      (by decide +kernel) (by bv_omega) (by bv_omega) (by bv_omega)) $$ $(mkIdent `Hb0):ident $(mkIdent `Hb4):ident $(mkIdent `Hb5):ident $(mkIdent n8):ident))
+  else
+    let n0 ← find 0
+    evalTacticStr s!"ihave ⟨%u0, %v0, Hb0, Hb4⟩ := ptsN_cut 4 4 _ _ $$ {n0}"
+    rvStep (← `(tactic| sl_step $hc with $(mkIdent `Hb0)))
+    unless pc == 0x4000b888 do
+      let n8 ← find 8
+      let a ← rvHypAddr `Hb0
+      let b4 ← rvHypAddr `Hb4
+      let b8 ← rvHypAddr n8
+      let c ← rvHypVal `Hb0
+      evalTactic (← `(tactic| ihave $(mkIdent `Hbuf):ident := (buf_w4c (a := $a) (b4 := $b4) (b8 := $b8) $c _ _
+        (by simp only [List.mem_append]; exact Or.inl (by decide +kernel)) (by bv_omega) (by bv_omega)) $$ $(mkIdent `Hb0):ident $(mkIdent `Hb4):ident $(mkIdent n8):ident))
+
+def rvKs (ks : List Bool) : String := "[" ++ ", ".intercalate (ks.map toString) ++ "]"
+
+open Lean Meta Elab Tactic in
+/-- A non-tail call of `snprintf` or `fprintf`. -/
+def rvCall (pc : Nat) : TacticM Unit := withMainContext do
+  let regs ← slGoalRegs (← getMainGoal)
+  let fmtR := if pc == 0x4000d9a0 then 12 else 11
+  let e ← instantiateMVars (← regVal regs fmtR)
+  let some ⟨_, v⟩ ← getBitVecValue? e | throwError "rv_call: format not a literal: {e}"
+  if pc == 0x4000d9a0 then
+    let some ks := rvSnFmts.lookup v.toNat | throwError "rv_call: unknown snprintf format {v}"
+    evalTacticStr "sl_slots Hb : slots (x 2 - 96) 2"
+    evalTacticStr "sl_regs Y hY"
+    evalTacticStr s!"iapply (rv_snp (y := Y) (pm := pm) {rvKs ks} (x 2 - 1424) (x 2 - 96) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) hpm (by rv_eq) (by rv_eq) (by rv_eq) (by rv_ha)) $$ HC Hs Hos Hb Hbn Hd"
+    evalTacticStr "iintro %os2 %x2 %f2 %⟨hc2, hf2, hs2⟩ Hs Hos Hbuf Hbn Hd"
+    evalTacticStr "have hFA : FAg f f2 := fun r hr => (hf2 r hr).trans (hFA r hr)"
+    evalTacticStr "have hSF := SameFds.trans hSF hs2"
+  else
+    let some ks := rvFmts.lookup v.toNat | throwError "rv_call: unknown format {v}"
+    if v.toNat == 0x400107f0 then
+      evalTacticStr "sl_regs Y hY"
+      evalTacticStr s!"iapply (rv_fpB (y := Y) (pm := pm) {rvKs ks.tail} (x 2 - 1424) (x 10) (x 2 - 96) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) hpm (by rv_eq) hSF hout (by rv_eq) (by rv_eq) (by rv_eq) (by rv_ha)) $$ HC Hs Hos HF Hbuf Hbn Hd"
+      evalTacticStr "iintro %os2 %x2 %f2 %⟨hc2, hf2, hs2⟩ Hs Hos HF Hbx Hbn Hd"
+    else
+      if ← rvHasHyp `Hbuf then evalTacticStr "ihave Hbx := buf_slots _ $$ Hbuf"
+      evalTacticStr "sl_regs Y hY"
+      evalTacticStr s!"iapply (rv_fpN (y := Y) (pm := pm) {rvKs ks} (x 2 - 1424) (x 10) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) hpm (by rv_eq) hSF hout (by rv_eq) (by rv_eq) (by rv_ha)) $$ HC Hs Hos HF Hbn Hd"
+      evalTacticStr "iintro %os2 %x2 %f2 %⟨hc2, hf2, hs2⟩ Hs Hos HF Hbn Hd"
+    evalTacticStr "have hFA : FAg f f2 := fun r hr => (hf2 r hr).trans (hFA r hr)"
+    evalTacticStr "have hSF := hs2"
+  evalTacticStr "subst hY"
+  evalTacticStr "rw [clob_regs hc2]"
+  evalTacticStr "simp only [callerSaved, updMany]"
+  evalTacticStr "sl_simp"
+
+open Lean Meta Elab Tactic in
+/-- Symbolically execute `rv_disasm` from the goal's pc: steps, case splits on branches, reads
+the string tables; stops at calls, computed jumps and accesses it cannot resolve. -/
+partial def rvGo (hc hi : Ident) (one : Bool := false) (jtStop : Bool := false) (nc : Bool := false) (cnt : Nat := 0) : TacticM Unit := do
+  let g ← getMainGoal
+  let pc ← slGoalPcExpr g
+  if pc.isAppOfArity ``ite 5 then
+    evalTactic (← `(tactic| sl_cases))
+    let gs ← getGoals
+    let gs := if one then gs.take 1 else gs
+    let mut out := #[]
+    for g' in gs do
+      setGoals [g']
+      if (← instantiateMVars (← g'.getType)).consumeMData.isAppOfArity ``Iris.ProofMode.Entails' 4 then
+        if jtStop || nc || one then rvGo hc hi one jtStop nc
+        else rvAux (rvGo hc hi one jtStop nc)
+      out := out ++ (← getGoals)
+    setGoals out.toList
+    return
+  let some ⟨_, v⟩ ← getBitVecValue? pc | do
+    if jtStop || nc then return
+    try rvAux (rvCtx m!"ret" (evalTactic (← `(tactic| rv_retk)))) catch ex => logError m!"rv_go: ret: {ex.toMessageData}"
+  let pcN := v.toNat
+  if pcN == 0x4000e4cc then
+    if jtStop || nc then return
+    try rvAux (rvCtx m!"fwrite" (evalTactic (← `(tactic| rv_fwk)))) catch ex => logError m!"rv_go: fwrite: {ex.toMessageData}"
+    return
+  if pcN == 0x4000e210 || pcN == 0x4000d9a0 then
+    let ra ← instantiateMVars (← regVal (← slGoalRegs g) 1)
+    if jtStop || nc then return
+    unless (← getBitVecValue? ra).isSome do
+      try rvAux (rvCtx m!"tail" (evalTactic (← `(tactic| rv_fin)))) catch ex => logError m!"rv_go: tail: {ex.toMessageData}"
+      return
+    rvCtx m!"call {pcN}" (rvCall pcN)
+    rvAux (rvGo hc hi one jtStop nc)
+    return
+  if pcN == 0x4000b7d8 || pcN == 0x4000be78 || pcN == 0x4000b888 || pcN == 0x4000b890 then
+    rvCtx m!"store {pcN}" (rvStore hc pcN)
+    rvGo hc hi one jtStop nc
+    return
+  let some k := pcIndex? pcN | return
+  let .insn i := textAt k | return
+  if let some (_, tb, n, off, img, df, cs) := rvJts.find? (·.1 == pcN) then
+    let some (rs, o, _) := i.memArg? | return
+    let e ← regVal (← slGoalRegs g) rs
+    let eS ← Term.exprToSyntax e
+    let oS := Syntax.mkNumLit (toString o.toNat)
+    let aS ← if o == 0 then pure eS else `($eS + ($oS : BitVec 64))
+    let nS := Syntax.mkNumLit (toString n)
+    let offS := Syntax.mkNumLit (toString off)
+    let tbI := mkIdent tb
+    let ht := mkIdent `Ht
+    let h4 := mkIdent `h4
+    let hJn := mkIdent `hJn
+    let hJ := mkIdent `hJ
+    let J := mkIdent `J
+    let run (msg : String) (t : TSyntax `tactic) : TacticM Unit := do
+      pure ()
+      try evalTactic t catch ex => throwError "rv_go jt {msg} at {aS}: {ex.toMessageData}"
+    run "pts" (← `(tactic| ihave $ht:ident := (jt_pts $tbI $nS $offS $(mkIdent img) (by decide) $aS (jt_bnd (by bv_decide) (by decide)) (by bv_decide)) $$ $hi:ident))
+    run "h4" (← `(tactic| have $h4 : ($aS - (&_etext#64 + BitVec.ofNat 64 $offS)) &&& 3#64 = 0#64 := by bv_decide))
+    run "hJn" (← `(tactic| have $hJn : (($aS - (&_etext#64 + BitVec.ofNat 64 $offS)).toNat / 4) < $nS := jt_bnd (by bv_decide) (by decide)))
+    run "gen" (← `(tactic| generalize $hJ:ident : (($aS - (&_etext#64 + BitVec.ofNat 64 $offS)).toNat / 4) = $J at $hJn:ident ⊢))
+    run "aln" (← `(tactic| have $(mkIdent `hal) : ($aS).toNat % 4 = 0 := toNat_mod_of_and 2 (by bv_decide) (by decide)))
+    run "genA" (← `(tactic| generalize $(mkIdent `hA) : $aS = $(mkIdent `A) at $(mkIdent `hal):ident ⊢))
+    run "step" (← `(tactic| rv_lw $hc with $ht))
+    evalTacticStr "iclear Ht"
+    let mut out := #[]
+    for (j, t) in cs do
+      let jS := Syntax.mkNumLit (toString j)
+      let tS := Syntax.mkNumLit (toString t)
+      evalTactic (← `(tactic| by_cases $(mkIdent `hj) : $J = $jS))
+      let [gp, gn] ← getGoals | throwError "rv_go: jt split"
+      setGoals [gp]
+      run "case" (← `(tactic| (subst $(mkIdent `hj); have $hJ := jt_eq $h4 $hJ; clear $hJn; rw [show $tbI $jS = ($tS : BitVec 32) by decide +kernel])))
+      unless jtStop do rvCtx m!"jt {pcN} case {j}" (rvAux (rvGo hc hi one jtStop nc))
+      out := out ++ (← getGoals)
+      setGoals [gn]
+    run "dflt" (← `(tactic| (rw [$(mkIdent df):ident $J $hJn (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)]; clear $hJ $h4 $hJn)))
+    unless jtStop do rvCtx m!"jt {pcN} default" (rvAux (rvGo hc hi one jtStop nc))
+    setGoals (out.toList ++ (← getGoals))
+    return
+  if i.accessKind != 0 then
+    let s ← saveState
+    let found ← (do Pure.pure (← slFindPts i).isSome) <|> (Pure.pure false : TacticM Bool)
+    s.restore
+    if found then
+      rvCtx m!"step {pcN}" (evalTactic (← `(tactic| sl_step $hc)))
+    else
+      let some (rs, off, n) := i.memArg? | return
+      let e ← regVal (← slGoalRegs g) rs
+      if let some ⟨_, av⟩ ← getBitVecValue? (← instantiateMVars e) then
+        let a := (av.toNat + off.toNat) % 2 ^ 64
+        if let some (n', w) := rvRo.lookup a then
+          if i.accessKind == 1 && n == n' then
+            evalTacticStr s!"ihave Ht := (ro_pts (pm := pm) ({a} : BitVec 64) {n'} ({w} : BitVec (8 * {n'})) (by decide +kernel) (by decide)) $$ HI"
+            rvStep (← `(tactic| sl_step $hc with $(mkIdent `Ht)))
+            evalTacticStr "iclear Ht"
+            rvGo hc hi one jtStop nc
+            return
+      unless i.accessKind == 1 && n == 8 do return
+      let eS ← Term.exprToSyntax e
+      let offS := Syntax.mkNumLit (toString off.toNat)
+      let aS ← if off == 0 then pure eS else `($eS + ($offS : BitVec 64))
+      try rvCtx m!"tbl {pcN}" <| evalTactic (← `(tactic| (
+          have $(mkIdent `hb):ident : $aS - 0x40011840#64 < 872#64 := by bv_decide
+          have $(mkIdent `hb8):ident : ($aS - 0x40011840#64) &&& 7#64 = 0#64 := by bv_decide
+          have $(mkIdent `hal):ident : ($aS).toNat % 8 = 0 := toNat_mod_of_and 3 (by bv_decide) (by decide)
+          generalize $(mkIdent `hA):ident : $aS = $(mkIdent `A) at $(mkIdent `hb):ident $(mkIdent `hb8):ident $(mkIdent `hal):ident ⊢
+          ihave Ht := (rvAt_pts (pm := _) $(mkIdent `A) $(mkIdent `hb) $(mkIdent `hb8)) $$ $hi:ident)))
+      catch _ => throwError "rv_go: table bounds at {pcN}: {e}" 
+      rvAux do
+        rvCtx m!"step {pcN}" (evalTactic (← `(tactic| sl_step $hc with Ht)))
+        evalTactic (← `(tactic| iclear Ht))
+        let gs ← getGoals
+        let mut wp := none
+        for g' in gs do
+          if (← instantiateMVars (← g'.getType)).consumeMData.isAppOfArity ``Iris.ProofMode.Entails' 4 then
+            wp := some g'
+          else
+            setGoals [g']
+            evalTactic (← `(tactic| rv_side))
+        let some w := wp | throwError "rv_go: no WP goal"
+        setGoals [w]
+        rvAux (rvGo hc hi one jtStop nc 0)
+      return
+  else
+    rvCtx m!"step {pcN}" (evalTactic (← `(tactic| sl_step $hc)))
+  let gs ← getGoals
+  let mut wp := none
+  for g' in gs do
+    if (← instantiateMVars (← g'.getType)).consumeMData.isAppOfArity ``Iris.ProofMode.Entails' 4 then
+      wp := some g'
+    else
+      setGoals [g']
+      try rvCtx m!"side {pcN}: {g'}" (evalTactic (← `(tactic| rv_side)))
+      catch _ => throwError "rv_go: side goal at {pcN}: {g'}"
+
+  let some w := wp | throwError "rv_go: no WP goal"
+  setGoals [w]
+  if cnt ≥ 6 && !(one || jtStop || nc) then rvAux (rvGo hc hi one jtStop nc 0)
+  else rvGo hc hi one jtStop nc (cnt + 1)
+
+elab "rv_go " hc:ident hi:ident : tactic => rvGo hc hi
+
+section main
+variable [Holds SafeJIT.Sep.fprintf_spec.Stmt] [Holds SafeJIT.Sep.snprintf_spec.Stmt]
+  [Holds SafeJIT.Sep.fwrite_spec.Stmt]
+
+/- `Elab.async false`: the auxiliary theorems of `rv_aux` are kernel-checked synchronously, so
+their failures are reported where they occur. -/
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 100000 in
+set_option Elab.async false in
+spec_holds rv_disasm_spec := by
+  iintro #HC Hs Hos HF Hbn Hd HK
+  ihave #Hc := rtCtx_text $$ HC
+  ihave #HI := (show rtCtx pm ⊢ roImg pm by unfold rtCtx; iintro ⟨-, -, -, -, -, H⟩; iexact H) $$ HC
+  unfold rvW at hsl ⊢
+  ihave ⟨Hs, Hfr⟩ := (slots_split (a := x 2 - 1440) (b := x 2 - 96) 168 12 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hlo, Hs⟩ := (slots_split (a := x 2 - 1440) (b := x 2 - 1424) 2 166 (by bv_omega)).1 $$ Hs
+  have hFA : FAg f f := fun _ _ => rfl
+  have hSF := SameFds.refl os
+  iterate 27 sl_step Hc
+  sl_cases h1
+  · rv_go Hc HI
+  rv_go Hc HI
+
+end main
+
+end SafeJIT.Sep
