@@ -229,7 +229,7 @@ before it is used.
        it. `spillsIn lo hi` collects the spills of a code range, for shrink-wrapped
        prologues (`vm_call`'s `vcSv`/`vcSaved`). Address matching uses local equations
        such as `h2 : y 2 = x 2 - 160`. Examples: `main_save`/`main_epi`
-       (`Sep/MainSpec.lean`), `jc_save`/`jc_frees`/`jc_frame` (`Jit/JcEntry`, `Jit/JcFin`),
+       (`Sep/MainSpec.lean`), `gjc_main`/`gjc_fin` (`Jit/GJcE`, `Jit/GJc`),
        `vc_ret`, `vcFr_close` and `vc_deopt` (`Sep/InterpCall`, `Sep/InterpVC`).
        `wordsAt S sv` owns the same slots with any contents (`vm_call`'s not-yet-filled
        `vcSu`, `fmt_e`'s late spills `eLateL`); `sl_words` builds it. `global_index`,
