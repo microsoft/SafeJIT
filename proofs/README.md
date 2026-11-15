@@ -302,6 +302,12 @@ before it is used.
      `Sep/BootMem.lean` (the initial cells, `memBytes`). Their RV64 counterparts are
      `Sep/Res.lean` (`MemOK`, the state interpretation and adequacy), `Sep/Points.lean`
      (`ptsN` against `MemOK`) and `Sep/BootCells.lean`.
+   - Shared models of runtime data structures live in `Sep/Model/` (so far
+     `Sep/Model/Malloc.lean`: size classes, `allocInv`, `mblock`). They refer to globals
+     only through the class `Sep/Layout.lean` (`Layout.cur`, `end_`, `bins`); each target
+     provides an instance from its symbol table (`Sep/LayoutRV.lean` here). Tactics such
+     as `bv_omega` do not unfold instance fields, so RV64 proofs rewrite with lemmas like
+     `binsAddr_rv : binsAddr = &bins#64` first.
    - libc and the runtime: `malloc` and friends, string functions, `strtod`, the
      `printf` family, stdio, `to_string`, the bignum formatter, `js_error` and the binary and
      unary operators (`Sep/Malloc.lean` through `Sep/UnOp.lean`).

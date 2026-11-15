@@ -326,6 +326,7 @@ theorem m_reuse (x y f : Nat → BitVec 64) (Φ : Byte → IP) (p nx : Addr)
   sl_step Hc
   sl_step Hc with Hbk
   all_goals try (rw [h13, h12]; bv_omega)
+  all_goals try (rw [binsAddr_rv]; bv_omega)
   have hcl1 : Clobbers x (updX (updX (updX y 15 nx) 13 (y 13 + y 12)) 10
       (y 14 + 18446744073709551600#64)) (1 :: 2 :: 8 :: callerSaved) :=
     Clobbers.trans hcl (by unfold callerSaved; clobbers)
@@ -597,6 +598,7 @@ theorem m_bump (x y f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP) (hy0 : y
   rw [if_neg hv0, ofProt_rw]
   sl_step Hc; sl_step Hc
   sl_step Hc with Hend
+  all_goals try (rw [hgp]; decide)
   sl_step Hc
   iclear Har
   iapply (m_carve x _ f Φ v 67108864 c ?_ ?_ ?_ ?_ hsp hn ?_ ?_ ?_ hva' (by omega) (by omega))
