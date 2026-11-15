@@ -166,6 +166,10 @@ import SafeJITX86.Sep.Rules
 import SafeJITX86.Sep.StepTac
 import SafeJITX86.Sep.Strlen
 import SafeJITX86.Sep.Memcpy
+import SafeJITX86.Sep.Memset
+import SafeJITX86.Sep.Memcmp
+import SafeJITX86.Sep.Strcmp
+import SafeJITX86.Sep.Strncmp
 import SafeJITX86.Sep.Exit
 import SafeJITX86.Sep.Boot
 import SafeJITX86.Sep.Layout

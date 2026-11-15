@@ -393,6 +393,10 @@ Function proofs are Iris weakest preconditions, as on RV64 (there is no
   owned destination holding `ds`, the destination holds `bs` afterwards;
   RAX = RDI, RCX and R8 clobbered. Ownership makes a non-overlap
   hypothesis unnecessary. The loop invariant is `bs.take i ++ ds.drop i`.
+* `Memset.lean`: `memset_spec` (the owned destination holds `n` copies of
+  the low byte of RSI). `Memcmp.lean`: `memcmp_spec`; `Strcmp.lean`:
+  `strcmp_spec`; `Strncmp.lean`: `strncmp_spec`. The comparisons return RAX
+  zero only if the (first `n`) bytes agree, as in the RV64 specs.
 * `Sys.lean`: `wp_sys_mmap`, the anonymous `mmap` syscall. On success the
   kernel's fresh zero pages come back as an owned `bytesAt` (`MmapOk`:
   page-aligned, below `Sys.userTop`); on failure RAX is an error code.
