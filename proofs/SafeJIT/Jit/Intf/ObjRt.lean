@@ -52,7 +52,7 @@ theorem jResM_frameRtG {W : Nat} (hW : W ≤ jeW - 14 + vcW ε.nj (ε.d + 1)) :
 /-- `NEW_OBJECT` on the stack `st`. -/
 spec_theorem wp_NO {pc : Nat} (hop : ε.i.fc.byte pc = 42)
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms1 : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
+    (hms1 : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s) (hvf : s.virt = false)
     (hc : CF ε.i q s (exec (genInsn pc 42 st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc 42 st.length) ε.i s).2 (st.length + 1) -∗
       tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗

@@ -179,7 +179,10 @@ spec_holds wp_NA := by
   obtain ⟨e1, e2, e3⟩ := callHelper_types H_NEW_ARRAY ε.i SC
   simp only [exec_bind]
   generalize hS4 : (exec (callHelper H_NEW_ARRAY) ε.i SC).2 = SD at s4 c4 e1 e2 e3 ⊢
-  rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c4 ⊢
+  have hvD : SD.virt = false := by
+    rw [← hS4, callHelper_virt, ← hS3, (pk_LI _ _ ε.i _).2.2.2, ← hS2,
+      ((show PK (ADD A0 S1 T0) from pk_put _) ε.i _).2.2.2, ← hS1, (pk_LI _ _ ε.i _).2.2.2, hvf]
+  rw [exec_storeStackM (show A0 < 32 by decide) _ _ hvD (by omega) (by omega)] at c4 ⊢
   -- the address and length of the elements
   iapply (wp_LI (rd := T0) (v := off) (by decide) (by decide) o1 o2 hr.1 hs c0) $$ Hc
   rw [hS1]; iintro !>

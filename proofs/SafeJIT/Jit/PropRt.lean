@@ -11,7 +11,7 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep
 
 
-theorem exec_gp (pc : Nat) (d : Int) (i : JIn) (s : JS)
+theorem exec_gp (pc : Nat) (d : Int) (i : JIn) (s : JS) (hv : s.virt = false)
     (o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (d - 1)) * 8) (o2 : ((i.fc.nlocals : Int) + (d - 1)) * 8 < 2 ^ 63) :
     (exec (genGetProp pc d) i s).2 = { s with
       buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) ++ liCode A1 (icAddr i pc) ++
@@ -21,9 +21,9 @@ theorem exec_gp (pc : Nat) (d : Int) (i : JIn) (s : JS)
   have hl2 : icAddr i pc < 2 ^ 63 := by unfold icAddr; have := @BitVec.toInt_lt 64 (i.ics + BitVec.ofNat 64 (IC_SIZE * i.fc.u16 (pc + 1))); omega
   have hn := nlr_le i
   rw [exec_genGetProp]
-  simp only [loadStack_exec, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2,
+  simp only [loadStack_exec, hv, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2,
     exec_LI (show A1 < 32 by decide) _ hl1 hl2, exec_put, exec_patchTo,
-    exec_storeStack (show A0 < 32 by decide) _ _ o1 o2]
+    hv]
   generalize s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) ++ liCode A1 (icAddr i pc) = P
   generalize nlr i = n at hn ⊢
   have hp : ∀ a b : Nat, poff (P.length + a) (P.length + b) = ((b : Int) - a) * 4 := by
@@ -34,11 +34,13 @@ theorem exec_gp (pc : Nat) (d : Int) (i : JIn) (s : JS)
     List.set_append_right _ _ (Nat.le_add_right _ _),
     Nat.add_sub_cancel_left]
   simp (config := {decide := true}) [patchW, patchOk, retB, encB, gpW, gpH, retJ_111]
+  rw [exec_storeStackM (show A0 < 32 by decide) _ _ (by simp [hv]) o1 o2]
+  simp
   intro h; unfold NLREG at hn; omega
 
 
 
-theorem exec_sp (pc : Nat) (d : Int) (i : JIn) (s : JS)
+theorem exec_sp (pc : Nat) (d : Int) (i : JIn) (s : JS) (hv : s.virt = false)
     (o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (d - 2)) * 8) (o2 : ((i.fc.nlocals : Int) + (d - 2)) * 8 < 2 ^ 63)
     (o3 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (d - 1)) * 8) (o4 : ((i.fc.nlocals : Int) + (d - 1)) * 8 < 2 ^ 63) :
     (exec (genSetProp pc d) i s).2 = { s with
@@ -51,10 +53,10 @@ theorem exec_sp (pc : Nat) (d : Int) (i : JIn) (s : JS)
   have hl2 : icAddr i pc < 2 ^ 63 := by unfold icAddr; have := @BitVec.toInt_lt 64 (i.ics + BitVec.ofNat 64 (IC_SIZE * i.fc.u16 (pc + 1))); omega
   have hn := nlr_le i
   rw [exec_genSetProp]
-  simp only [loadStack_exec, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2,
+  simp only [loadStack_exec, hv, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2,
     exec_LDX (show A2 < 32 by decide) (show S1 < 32 by decide) _ o3 o4,
     exec_LI (show A1 < 32 by decide) _ hl1 hl2, exec_put, exec_patchTo,
-    exec_storeStack (show A0 < 32 by decide) _ _ o1 o2]
+    hv]
   generalize s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 2)) * 8) ++ liCode A1 (icAddr i pc) ++
     ldxCode A2 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) = P
   generalize nlr i = n at hn ⊢
@@ -65,6 +67,8 @@ theorem exec_sp (pc : Nat) (d : Int) (i : JIn) (s : JS)
   simp only [icW, List.append_assoc, List.cons_append, List.nil_append, hp, hp2,
     List.set_append_right _ _ (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
   simp (config := {decide := true}) [patchW, patchOk, retB, encB, spW, spH, retJ_111]
+  rw [exec_storeStackM (show A0 < 32 by decide) _ _ (by simp [hv]) o1 o2]
+  simp
   intro h; unfold NLREG at hn; omega
 
 theorem gpW_split (n : Nat) : gpW n = (gpH ++ [encJ (((3 + n : Nat) : Int) * 4) 0]) ++ (spillCode 0 n ++
@@ -468,7 +472,7 @@ spec_holds wp_GP := by
   simp only [List.length_append, List.length_singleton] at hc ⊢
   have o1 : -2 ^ 63 ≤ ((ε.i.fc.nlocals : Int) + (((st.length + 1 : Nat) : Int) - 1)) * 8 := by omega
   have o2 : ((ε.i.fc.nlocals : Int) + (((st.length + 1 : Nat) : Int) - 1)) * 8 < 2 ^ 63 := by omega
-  rw [exec_gp pc _ ε.i s o1 o2] at hc ⊢
+  rw [exec_gp pc _ ε.i s hvf o1 o2] at hc ⊢
   have e1 : ((ε.i.fc.nlocals : Int) + (((st.length + 1 : Nat) : Int) - 1)) * 8 =
       ((ε.i.fc.nlocals : Int) + st.length) * 8 := by omega
   rw [e1] at hc ⊢
@@ -479,8 +483,16 @@ spec_holds wp_GP := by
   have hl1 : -2 ^ 63 ≤ icAddr ε.i pc := by unfold icAddr; have := @BitVec.le_toInt 64 (ε.i.ics + BitVec.ofNat 64 (IC_SIZE * ε.i.fc.u16 (pc + 1))); omega
   have hl2 : icAddr ε.i pc < 2 ^ 63 := by unfold icAddr; have := @BitVec.toInt_lt 64 (ε.i.ics + BitVec.ofNat 64 (IC_SIZE * ε.i.fc.u16 (pc + 1))); omega
   ihave ⟨%hlen, R⟩ := jRes_len $$ R
-  iapply (wp_ld1 (n := s.buf.length) hr hls (by simp at hlen; omega) hC1) $$ Hj R
-  iintro !> %x1 %⟨hr1, hx1⟩ R #Hv
+  have hja : ε.i.fc.nlocals + st.length < (ls ++ (st ++ [v])).length := by simp; omega
+  have hva : (ls ++ (st ++ [v]))[ε.i.fc.nlocals + st.length] = v := by
+    rw [List.getElem_append_right (by omega)]; simp [hls]
+  iapply (wp_ldF (ls := ls) (st := st ++ [v]) (j := ε.i.fc.nlocals + st.length) (show A0 < 32 by decide)
+    hC1 hr (by push_cast; rfl) hja (by omega)) $$ Hj R
+  rw [hva]
+  iintro !> R #Hv
+  have hr1 := (hr.scr S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).upd (j := A0) (by decide) v
+  generalize hx1' : updX (scr x S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) A0 v = x1 at hr1 ⊢
+  have hx1 : x1 A0 = v := by rw [← hx1']; simp [updX, A0]
   iapply (wp_li (show A1 < 32 by decide) (by decide) (icAddr ε.i pc) hl1 hl2 hC2 hr1.1) $$ Hc
   inext
   have hr2 := hr1.upd (show A1 ∈ callerSaved by decide) (BitVec.ofInt 64 (icAddr ε.i pc))
@@ -887,7 +899,7 @@ spec_holds wp_SP := by
   have o2 : ((ε.i.fc.nlocals : Int) + (((st.length + (0 + 1 + 1) : Nat) : Int) - 2)) * 8 < 2 ^ 63 := by omega
   have o3 : -2 ^ 63 ≤ ((ε.i.fc.nlocals : Int) + (((st.length + (0 + 1 + 1) : Nat) : Int) - 1)) * 8 := by omega
   have o4 : ((ε.i.fc.nlocals : Int) + (((st.length + (0 + 1 + 1) : Nat) : Int) - 1)) * 8 < 2 ^ 63 := by omega
-  rw [exec_sp pc _ ε.i s o1 o2 o3 o4] at hc ⊢
+  rw [exec_sp pc _ ε.i s hvf o1 o2 o3 o4] at hc ⊢
   have e1 : ((ε.i.fc.nlocals : Int) + (((st.length + (0 + 1 + 1) : Nat) : Int) - 2)) * 8 =
       ((ε.i.fc.nlocals : Int) + st.length) * 8 := by omega
   have e2 : ((ε.i.fc.nlocals : Int) + (((st.length + (0 + 1 + 1) : Nat) : Int) - 1)) * 8 =

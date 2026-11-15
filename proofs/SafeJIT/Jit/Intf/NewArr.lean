@@ -86,7 +86,7 @@ theorem tyOk_drop {s : JS} {ls : List (BitVec 64)} : ∀ {st : List (BitVec 64)}
 /-- `NEW_ARRAY n` on the stack `st ++ es` with `es.length = n`. -/
 spec_theorem wp_NA {pc : Nat} {es : List (BitVec 64)} (hu : ε.i.fc.u16 (pc + 1) = es.length)
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + es.length ≤ ε.i.fc.maxStack) (hms1 : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
+    (hms : st.length + es.length ≤ ε.i.fc.maxStack) (hms1 : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s) (hvf : s.virt = false)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.NEW_ARRAY (st ++ es).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Sep.Op.NEW_ARRAY (st ++ es).length) ε.i s).2 (st.length + 1) -∗
       tyOk s ls (st ++ es) -∗ jRes ε Φ ls (st ++ es) -∗ ▷ VC -∗

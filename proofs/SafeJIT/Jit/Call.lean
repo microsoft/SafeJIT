@@ -264,7 +264,10 @@ spec_holds wp_CALL := by
   obtain ⟨e1, e2, e3⟩ := callHelper_types H_CALL ε.i SC
   simp only [exec_bind]
   generalize hS4 : (exec (callHelper H_CALL) ε.i SC).2 = SD at s4 c4 e1 e2 e3 ⊢
-  rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c4 ⊢
+  have hvD : SD.virt = false := by
+    rw [← hS4, callHelper_virt, ← hS3, (pk_LI _ _ ε.i _).2.2.2, ← hS2, (pk_LI _ _ ε.i _).2.2.2, ← hS1,
+      ((show PK (ADDI A0 S5 0) from pk_put _) ε.i s).2.2.2, hvf]
+  rw [exec_storeStackM (show A0 < 32 by decide) _ _ hvD (by omega) (by omega)] at c4 ⊢
   -- the arguments
   iapply (wp_ADDI (rd := A0) (a := S5) (imm := 0) (by decide) (by decide) hs c0) $$ Hc
   rw [hS1]; iintro !>

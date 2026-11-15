@@ -73,7 +73,8 @@ spec_holds wp_NO := by
   obtain ⟨e1, e2, e3⟩ := callHelper_types H_NEW_OBJECT ε.i s
   simp only [exec_bind]
   generalize hS4 : (exec (callHelper H_NEW_OBJECT) ε.i s).2 = SD at s4 c4 e1 e2 e3 ⊢
-  rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c4 ⊢
+  have hvD : SD.virt = false := by rw [← hS4, callHelper_virt, hvf]
+  rw [exec_storeStackM (show A0 < 32 by decide) _ _ hvD (by omega) (by omega)] at c4 ⊢
   ihave ⟨#Hsh, R⟩ := jRes_root $$ R
   iapply (wp_rtCallG (W := 18) (Q := iprop(□ shapeAt rootShapeA []))
     (Q2 := fun x' => iprop(∃ p, ⌜x' 10 = objTag ||| p⌝ ∗ objAt p .obj))

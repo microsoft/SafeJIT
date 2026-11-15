@@ -77,7 +77,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 /-- `GET_PROP` on the stack `st ++ [v]`. -/
 spec_theorem wp_GP {pc : Nat} {v : BitVec 64} (hop : ε.i.fc.byte pc = 43) (hd : 0 ≤ ε.i.fc.depthAt pc)
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
+    (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s) (hvf : s.virt = false)
     (hc : CF ε.i q s (exec (genInsn pc 43 (st ++ [v]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc 43 (st ++ [v]).length) ε.i s).2 (st.length + 1) -∗
       tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
@@ -112,7 +112,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 /-- `SET_PROP` on the stack `st ++ [o, w]`. -/
 spec_theorem wp_SP {pc : Nat} {o w : BitVec 64} (hop : ε.i.fc.byte pc = 44) (hd : 0 ≤ ε.i.fc.depthAt pc)
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
+    (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s) (hvf : s.virt = false)
     (hc : CF ε.i q s (exec (genInsn pc 44 (st ++ [o, w]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc 44 (st ++ [o, w]).length) ε.i s).2 (st.length + 1) -∗
       tyOk s ls (st ++ [o, w]) -∗ jRes ε Φ ls (st ++ [o, w]) -∗ ▷ VC -∗
