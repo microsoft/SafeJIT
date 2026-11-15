@@ -81,12 +81,12 @@ open Std.Do
 
 end
 
-theorem exec_storeStack {rs : Nat} (h1 : rs < 32) (k : Int) (t : Nat) {i : JIn} {s : JS}
+theorem exec_storeStackM {rs : Nat} (h1 : rs < 32) (k : Int) (t : Nat) {i : JIn} {s : JS} (hv : s.virt = false)
     (o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + k) * 8) (o2 : ((i.fc.nlocals : Int) + k) * 8 < 2 ^ 63) :
     exec (storeStack rs k t) i s = ((), { s with
       buf := s.buf ++ sdxCode rs S1 (((i.fc.nlocals : Int) + k) * 8),
       stype := s.stype.set k.toNat t, ssrc := s.ssrc.set k.toNat (-1) }) := by
-  simp [storeStack, exec_bind, stackOff_exec, exec_SDX h1 (show S1 < 32 by decide) _ o1 o2, exec_modify]
+  simp [storeStack, exec_bind, stackOff_exec, hv, exec_SDX h1 (show S1 < 32 by decide) _ o1 o2, exec_modify]
 section
 variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
@@ -95,7 +95,7 @@ theorem KF_pcMap (p : List Int) (n : Nat) : KF ε Φ { s with pcMap := p } n = K
 /-- A binary operator compiled to a call of `rt_binop` (no feedback-based strategy). -/
 spec_theorem wp_BinGN {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
     (hn : ¬ binFused ε.i pc op) (h1 : strategy ε.i pc ≠ S_INT) (h2 : strategy ε.i pc ≠ S_DOUBLE)
-    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hvf : s.virt = false)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1) -∗
@@ -105,7 +105,7 @@ spec_theorem wp_BinGN {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
 /-- A comparison compiled to a call of `rt_binop`, fused with the following conditional jump. -/
 spec_theorem wp_BinGF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
     (hu : binFused ε.i pc op) (h1 : strategy ε.i pc ≠ S_INT) (h2 : strategy ε.i pc ≠ S_DOUBLE)
-    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hvf : s.virt = false)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 2)) = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 st.length -∗
@@ -116,7 +116,7 @@ spec_theorem wp_BinGF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
 /-- A unary operator compiled to a call of `rt_unop` (no feedback-based strategy). -/
 spec_theorem wp_UnG {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : strategy ε.i pc ≠ S_INT) (h2 : strategy ε.i pc ≠ S_BOOL) (h3 : strategy ε.i pc ≠ S_DOUBLE)
-    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hvf : s.virt = false)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) -∗

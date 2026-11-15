@@ -38,6 +38,7 @@ theorem preg_cs (k : Nat) : preg k ∈ callerSaved :=
 theorem preg_nT6 (k : Nat) : preg k ≠ T6 := fun h => absurd (h ▸ preg_mem k) (by decide)
 theorem preg_nT0 (k : Nat) : preg k ≠ T0 := fun h => absurd (h ▸ preg_mem k) (by decide)
 theorem preg_nS2 (k : Nat) : preg k ≠ S2 := fun h => absurd (h ▸ preg_mem k) (by decide)
+theorem preg_nA0 (k : Nat) : preg k ≠ A0 := fun h => absurd (h ▸ preg_mem k) (by decide)
 theorem preg_ne0 (k : Nat) : preg k ≠ 0 := fun h => absurd (h ▸ preg_mem k) (by decide)
 /-- Different slots of a window of `NPOOL` have different registers. -/
 theorem preg_ne {k j : Nat} (h : k < j) (h' : j < k + NPOOL) : preg k ≠ preg j := by

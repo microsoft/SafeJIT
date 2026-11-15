@@ -33,20 +33,18 @@ theorem exec_refine (k : Int) (t : Nat) (i : JIn) (s : JS) :
         else s.ltype) } := by
   simp only [refine, exec_bind]
   split <;> simp_all [exec_get, exec_modify] <;> intro h <;> omega
-theorem exec_genCJ {pc op : Nat} {d : Int} {t : Nat} {i : JIn} {s : JS}
-    (o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (d - 1)) * 8) (o2 : ((i.fc.nlocals : Int) + (d - 1)) * 8 < 2 ^ 63) :
+theorem exec_genCJ {pc op : Nat} {d : Int} {t : Nat} {i : JIn} {s : JS} (hk : SmallS i (d - 1)) :
     exec (genCondJump pc op d t) i s =
       if strategy i pc = S_BOOL ∨ s.stype.getD (d - 1).toNat 0 = AT_BOOL then
         exec (guardBool A0 (d - 1) >>= fun _ => jumpToPcUnless (cjF op) A0 S3 t) i
-          { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) }
+          { s with buf := s.buf ++ lsW i.fc.nlocals s A0 (d - 1) }
       else if strategy i pc = S_INT then
         exec (guardInt A0 (d - 1) >>= fun _ => jumpToPcUnless (cjF op) A0 ZERO t) i
-          { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) }
+          { s with buf := s.buf ++ lsW i.fc.nlocals s A0 (d - 1) }
       else
         exec (callHelper H_TRUTHY >>= fun _ => ANDI A0 A0 0xff >>= fun _ => jumpToPcUnless (cjF op) A0 ZERO t) i
-          { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) } := by
-  simp only [genCondJump, exec_bind, exec_read, loadStack_exec,
-    exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2, stypeAt, cjF]
+          { s with buf := s.buf ++ lsW i.fc.nlocals s A0 (d - 1) } := by
+  simp only [genCondJump, exec_bind, exec_read, exec_loadStack (show A0 < 32 by decide) i hk, stypeAt, cjF]
   repeat' split
   all_goals simp_all [exec_bind, exec_get]
 /-! ## Calls into the runtime -/
@@ -259,11 +257,11 @@ variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- The final jump of a conditional jump: fall through (with the condition popped) or jump. -/
-spec_theorem wp_cjTail {F a b t : Nat} {v : BitVec 64} (ha : a < 32) (hb : b < 32) (hF : BrF3 F) (hr : RegsOk ε x ls)
+spec_theorem wp_cjTail {F a b t : Nat} (ha : a < 32) (hb : b < 32) (hF : BrF3 F) (hr : RegsOk ε x ls)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (jumpToPcUnless F a b t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (jumpToPcUnless F a b t) ε.i s).2 st.length -∗ ▷ KJ ε Φ t -∗
-      tyOk s ls st -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
+      tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end
@@ -329,14 +327,19 @@ variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
 
 open Std.Do in
-/-- `JMP_IF_FALSE t`/`JMP_IF_TRUE t` (with feedback). -/
+/-- `JMP_IF_FALSE t`/`JMP_IF_TRUE t` (with feedback). The condition may be pending (only if the
+instruction is compiled virtually, i.e. with a fast strategy); the rest of the stack is not. -/
 spec_theorem wp_CJ {op : Nat} {v : BitVec 64} (hop : op = Op.JMP_IF_FALSE ∨ op = Op.JMP_IF_TRUE)
     (hfb : fbAt ε.i pc ≠ 0) (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 1)) = st.length) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
+    (hpb : st.length ≤ s.pb) (hvf : s.virt = false → st.length + 1 ≤ s.pb)
+    (hvs : s.virt = true → strategy ε.i pc = S_BOOL ∨ strategy ε.i pc = S_INT ∨
+      s.stype.getD st.length 0 = AT_BOOL)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [v]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 ls (st ++ [v]) -∗
+    ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 s ls (st ++ [v]) -∗
       KF ε Φ (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 st.length -∗
-      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
+      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ tyOk s ls (st ++ [v]) -∗
+      jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [v]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end
