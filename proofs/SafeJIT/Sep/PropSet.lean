@@ -343,7 +343,7 @@ theorem sp_err {y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {n : Nat
       propNamesA + BitVec.ofNat 64 (8 * n) := by
     have e : BitVec.setWidth 64 (BitVec.ofNat 32 n) = BitVec.ofNat 64 n := by
       apply BitVec.eq_of_toNat_eq; simp; omega
-    rw [e, shl3]
+    rw [e, shl3]; rfl
   sl_step Hc with Hn
   sl_step Hc
   sl_step Hc

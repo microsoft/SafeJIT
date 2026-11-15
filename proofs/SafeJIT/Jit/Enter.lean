@@ -97,7 +97,7 @@ omit HG in
 
 spec_holds jit_has_entry_spec := by
   iintro #Hc HJ K
-  unfold jitCode
+  rw [jitCode_rv]
   icases HJ with ⟨%i, %mem, %pmA, %⟨hi, hj, hpm⟩, #Hm, #Hp, -, #Hmap⟩
   have ha : pmA + BitVec.ofNat 64 (4 * pc) = pmA + x 11 <<< 2#6 := by
     rw [hpc]; congr 1; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
@@ -131,7 +131,7 @@ spec_holds jit_enter_spec := by
   obtain ⟨hx0, hx3, hsp, hk, hnj, hdd, hx12, hal, hfr, hE, hN, hB⟩ := hc
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpr := rtCtx_pm $$ HC
-  unfold jitCode
+  rw [jitCode_rv]
   icases HJ with ⟨%i, %mem, %pmA, %⟨hi, hj, hpm⟩, #Hm, #Hp, #Hcode, #Hmap⟩
   obtain ⟨hfc, hcs, htg, hhl, hgl, hics, hok, hbl⟩ := hi
   unfold frameAt

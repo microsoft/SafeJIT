@@ -986,7 +986,7 @@ spec_holds jc_fin := by
       · isplitl [Hsa]; iexact Hsa; iexact Hs18
       iapply jc_out (fl := false) (fun a => iprop(jitOk p fi a)) g3 hsp $$ Hc [] Hsv Hs12 Hsl Hw H8 H16 H24 H384 Hfn0 Hb8 Hb16
         Hb20 Hp24 Hf32 Hf40 Hf44 HDE HGd H320 H328 H336 [HF] HJr HA
-      · rw [h33, h22]; unfold jitOk; iright; unfold jitCode; iexists i, mem, tab
+      · rw [h33, h22]; unfold jitOk; iright; rw [jitCode_rv]; iexists i, mem, tab
         isplit
         · ipureintro; exact ⟨hji hfl (by omega), hj8, ht4⟩
         isplit; · iexact Hj

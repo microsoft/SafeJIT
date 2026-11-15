@@ -364,8 +364,11 @@ Function proofs are Iris weakest preconditions, as on RV64 (there is no
   `SafeJIT.Sep.Bytes` (`bytesQ`, `bytesAt`, `cstrQ`) and
   `SafeJIT.Sep.BootMem` (initial cells, `memBytes`).
 * Shared runtime models (`SafeJIT.Sep.Model.Malloc`: size classes,
-  `allocInv`, `mblock`) are instantiated through `Sep/Layout.lean`, the
-  `Layout` instance built from the x86 symbol addresses.
+  `allocInv`, `mblock`; `SafeJIT.Sep.Model.Heap`: shapes, objects and the
+  heap invariant `heapL`) are instantiated through `Sep/Layout.lean`, the
+  `Layout` instance built from the x86 symbol addresses. The heap model also
+  needs a `JitModel` instance, which awaits a model of the x86 JIT
+  (`src/x86_64/jit.c`).
 * `Lang.lean`: the process as an Iris language whose steps are whole
   instructions and syscalls. `safeN_of_safeFrom` turns adequacy's
   conclusion into `SafeN`.

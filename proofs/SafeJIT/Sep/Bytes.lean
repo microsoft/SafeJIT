@@ -55,6 +55,11 @@ theorem add_ofNat_add (a : Addr) (i n : Nat) :
 
 variable [G : EngineGS]
 
+/-- An owned, writable 4-byte cell. -/
+abbrev word4 (a : Addr) : IP := iprop(∃ w : BitVec (8 * 4), ptsN a (.own 1) rwPerm 4 w)
+/-- An owned, writable 8-byte cell. -/
+abbrev word8 (a : Addr) : IP := iprop(∃ w : BitVec (8 * 8), ptsN a (.own 1) rwPerm 8 w)
+
 /-- Ownership (with fraction `dq`) of the bytes `bs` at `a`. -/
 def bytesQ (a : Addr) (dq : DFrac) (p : Perm) : List Byte → IP
   | [] => iprop(emp)

@@ -57,12 +57,6 @@ theorem wp_run {E : CoPset} {r : ARegs} {Φ : Byte → IP} :
 
 /-! ## Code -/
 
-instance ptsN_persistent {p : Perm} : ∀ {n a w}, Persistent (ptsN a (.discard) p n w)
-  | 0, _, _ => by simp only [ptsN]; infer_instance
-  | n + 1, a, w => by
-    have := @ptsN_persistent p n (a + 1) (w.extractLsb' 8 (8 * n))
-    simp only [ptsN, ptsC]; infer_instance
-
 /-- The executable word `w` at `pc`, owned read-only and coherent with the
 instruction cache. -/
 def instrAt (pc : Addr) (w : BitVec 32) : IP :=

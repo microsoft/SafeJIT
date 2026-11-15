@@ -297,7 +297,7 @@ spec_holds prop_index_spec := by
     sl_regs z hz
     iapply pix_new hx0 hgp hsp hsl (z := z) (N := N)
       (by subst hz; eclobu (fun j _ => rfl)) (by subst hz; sl_simp; bv_omega) (by subst hz; sl_simp)
-      (by subst hz; sl_simp) (by subst hz; sl_simp) (by omega)
+      (by subst hz; sl_simp) (by subst hz; sl_simp <;> rfl) (by omega)
       $$ HC Hn Hl H0 H6 Sv [Hcnt HG] HW K
     · unfold propsAt; isplitl []
       · ipureintro; exact hN
@@ -312,7 +312,7 @@ spec_holds prop_index_spec := by
     sl_regs z hz
     iapply pix_loop hx0 hgp hsp hsl (N := N) (N - 1) 0 z (by omega)
       ⟨by subst hz; eclobu (fun j _ => rfl), by subst hz; sl_simp; bv_omega, by subst hz; sl_simp; rfl,
-        by subst hz; sl_simp; rfl, by subst hz; sl_simp, by subst hz; sl_simp, by subst hz; sl_simp⟩
+        by subst hz; sl_simp; rfl, by subst hz; sl_simp, by subst hz; sl_simp, by subst hz; sl_simp <;> rfl⟩
       $$ HC HΦ Hn Hl H0 H6 Sv [Hcnt HG] HW K
     · unfold propsAt; isplitl []
       · ipureintro; exact hN

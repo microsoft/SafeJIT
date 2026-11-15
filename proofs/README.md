@@ -302,12 +302,16 @@ before it is used.
      `Sep/BootMem.lean` (the initial cells, `memBytes`). Their RV64 counterparts are
      `Sep/Res.lean` (`MemOK`, the state interpretation and adequacy), `Sep/Points.lean`
      (`ptsN` against `MemOK`) and `Sep/BootCells.lean`.
-   - Shared models of runtime data structures live in `Sep/Model/` (so far
-     `Sep/Model/Malloc.lean`: size classes, `allocInv`, `mblock`). They refer to globals
-     only through the class `Sep/Layout.lean` (`Layout.cur`, `end_`, `bins`); each target
-     provides an instance from its symbol table (`Sep/LayoutRV.lean` here). Tactics such
-     as `bv_omega` do not unfold instance fields, so RV64 proofs rewrite with lemmas like
-     `binsAddr_rv : binsAddr = &bins#64` first.
+   - Shared models of runtime data structures live in `Sep/Model/`:
+     `Sep/Model/Malloc.lean` (size classes, `allocInv`, `mblock`) and `Sep/Model/Heap.lean`
+     (shapes, objects, the collector's state and `heapL`/`heapInv`, with their ghost-state
+     lemmas). They refer to globals only through the class `Sep/Layout.lean` (`malloc`'s,
+     the shapes', the collector's and the natives' addresses), and to JIT code only through
+     the class `JitModel` (`Sep/Model/Heap.lean`). Each target provides instances:
+     `Sep/LayoutRV.lean` and `rvJit` (`Sep/Intf/Heap.lean`, from `Jit.compile`) here.
+     `LayoutRV` tags `Layout.cur = &cur#64` and friends `@[simp, bitvec_to_nat]`, so
+     `simp` and `bv_omega` see numerals; reducible `rfl` (as in `rw` and `sl_simp`) does
+     not, and needs an explicit `rfl`. Proofs about JIT code rewrite with `jitCode_rv`.
    - libc and the runtime: `malloc` and friends, string functions, `strtod`, the
      `printf` family, stdio, `to_string`, the bignum formatter, `js_error` and the binary and
      unary operators (`Sep/Malloc.lean` through `Sep/UnOp.lean`).

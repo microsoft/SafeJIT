@@ -13,5 +13,24 @@ class Layout where
   cur : Addr
   end_ : Addr
   bins : Addr
+  /-- `vm_prop_names`, `nprops` and `root_shape` -/
+  propNames : Addr
+  nprops : Addr
+  rootShape : Addr
+  /-- the collector's globals -/
+  gcObjs : Addr
+  gcFns : Addr
+  gcCount : Addr
+  gcLimit : Addr
+  gcStk : Addr
+  gcN : Addr
+  gcCap : Addr
+  /-- the entry points of the natives -/
+  natPrint : Addr
+  natSqrt : Addr
+  natFloor : Addr
+  natArray : Addr
+  natPush : Addr
+  natClock : Addr
 
 end SafeJIT.Sep

@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Perror
+import SafeJIT.Sep.Model.Heap
 
 /-! The interface of `SafeJIT.Sep.Runtime`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -71,8 +72,6 @@ spec_theorem xrealloc_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - 160) 20 -∗ osIs os -∗ stdStreams os -∗ errno -∗
       allocInv -∗ oldBlk (x 10) bs -∗ xrK x f os bs Φ -∗ WP (AExpr.run ⟨&xrealloc#64, x, f⟩) {{ Φ }}
 
-/-- `v` is a NaN-boxed number: a double below the tag space or a tagged int32. -/
-def IsNum (v : BitVec 64) : Prop := v < 0xFFF9000000000000#64 ∨ v >>> 48 = 0xFFF9#64
 /-- The callee-saved FP registers `fs0..fs11` are preserved. -/
 def FKeep (f f' : Nat → BitVec 64) : Prop := ∀ r, (r = 8 ∨ r = 9 ∨ (18 ≤ r ∧ r ≤ 27)) → f' r = f r
 /-- `mk_number`'s int32 range bounds `-2^31` and `2^31 - 1`. -/

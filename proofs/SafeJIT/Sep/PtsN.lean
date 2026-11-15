@@ -61,6 +61,21 @@ def ptsN (a : Addr) (dq : DFrac) (p : Perm) : (n : Nat) → BitVec (8 * n) → I
   | 0, _ => iprop(emp)
   | n + 1, w => iprop(a ↦ₘ{dq} ⟨p, w.extractLsb' 0 8⟩ ∗ ptsN (a + 1) dq p n (w.extractLsb' 8 (8 * n)))
 
+instance ptsN_persistent {p : Perm} : ∀ {n a w}, Persistent (ptsN a (.discard) p n w)
+  | 0, _, _ => by simp only [ptsN]; infer_instance
+  | n + 1, a, w => by
+    have := @ptsN_persistent p n (a + 1) (w.extractLsb' 8 (8 * n))
+    simp only [ptsN, ptsC]; infer_instance
+theorem ptsN_persist {p : Perm} :
+    ∀ (n : Nat) (a : Addr) (dq : DFrac) (w : BitVec (8 * n)),
+    ⊢ ptsN a dq p n w ==∗ ptsN a .discard p n w
+  | 0, _, _, _ => by iintro _; imodintro; simp only [ptsN]; iempintro
+  | n + 1, a, dq, w => by
+    simp only [ptsN, ptsC]
+    iintro ⟨H0, Hr⟩
+    imod ghost_map_elem_persist $$ H0 with H0
+    imod ptsN_persist n (a + 1) dq _ $$ Hr with Hr
+    imodintro; iframe
 theorem ptsN_lookup {h : MemF Cell} {dq : DFrac} {p : Perm} :
     ∀ (n : Nat) (a : Addr) (w : BitVec (8 * n)), n < 2 ^ 64 →
     ⊢ (G.γm ↪●MAP h) -∗ ptsN a dq p n w -∗ ⌜HasN h a p n w⌝

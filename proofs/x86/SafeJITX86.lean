@@ -170,5 +170,6 @@ import SafeJITX86.Sep.Exit
 import SafeJITX86.Sep.Boot
 import SafeJITX86.Sep.Layout
 import SafeJIT.Sep.Model.Malloc
+import SafeJIT.Sep.Model.Heap
 import SafeJITX86.Bridges
 import SafeJITX86.Start
