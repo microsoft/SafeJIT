@@ -506,7 +506,7 @@ def flushN : Nat → Nat → JM Unit
 /-- Flush the pending slots below `n`. -/
 def flushBelow (n : Int) : JM Unit := do
   let pb := (← get).pb
-  flushN pb (n - pb).toNat
+  flushN pb (min (n - pb).toNat NPOOL)
   if (pb : Int) < n then modify fun s => { s with pb := n.toNat }
 
 def refine (k : Int) (t : Nat) : JM Unit := do
@@ -1027,7 +1027,7 @@ def genInsn (pc op : Nat) (d : Int) : JM Nat := do
     modify fun s => { s with stype := s.stype.set d.toNat (s.ltype.getD u16 0),
                              ssrc := s.ssrc.set d.toNat u16 }
   else if op = Sep.Op.SET_LOCAL then
-    convLocal u16 (← get).pb (d - 1 - (← get).pb).toNat
+    convLocal u16 (← get).pb (min (d - 1 - (← get).pb).toNat NPOOL)
     if u16 < NLREG then loadStack (locReg u16) (d - 1)
     else
       loadStack T0 (d - 1)
@@ -1126,7 +1126,7 @@ def genStub (guardPc : Nat) : JM Unit := do
     let over ← jumpFwd
     patchAll (← get).guards
     let s ← get
-    stubN s.spb ((← read).fc.depthAt guardPc - s.spb).toNat
+    stubN s.spb (min ((← read).fc.depthAt guardPc - s.spb).toNat NPOOL)
     LI T0 guardPc
     LI T1 ((← read).fc.depthAt guardPc)
     jumpBack (← get).deoptExit
@@ -1143,7 +1143,7 @@ def genBody (pc op : Nat) (d : Int) : JM Nat := do
   let keep := if keep > (NPOOL - 2 : Nat) then ((NPOOL - 2 : Nat) : Int) else keep
   flushBelow (d - keep)
   modify fun s => { s with spb := s.pb }
-  snapN (← get).pb (d - (← get).pb).toNat
+  snapN (← get).pb (min (d - (← get).pb).toNat NPOOL)
   let extra ← genInsn pc op d
   if !(← get).virt then modify fun s => { s with pb := INT_MAX }
   let next := pc + opSize op + extra

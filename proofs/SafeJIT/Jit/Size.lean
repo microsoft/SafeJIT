@@ -60,7 +60,7 @@ theorem depthAt_abs (m : Sep.FnCode) (pc : Nat) : (m.depthAt pc).natAbs ≤ 2 ^ 
   · decide
 
 macro "grows_side" : tactic =>
-  `(tactic| first | assumption | omega | (simp only [SafeJIT.Sep.FnCode.u16, SafeJIT.Sep.FnCode.byte, localOff] at *; omega) | (simp only [List.length_cons, TAG_INT] at *; omega) | (apply Nat.lt_of_le_of_lt (depthAt_abs _ _); decide) | (apply Int.lt_of_le_of_lt (Int.ofNat_le.mpr (depthAt_abs _ _)); decide))
+  `(tactic| first | assumption | omega | (simp only [SafeJIT.Sep.FnCode.u16, SafeJIT.Sep.FnCode.byte, localOff] at *; omega) | (simp only [List.length_cons, TAG_INT] at *; omega) | (apply Nat.lt_of_le_of_lt (depthAt_abs _ _); decide) | (apply Int.lt_of_le_of_lt (Int.ofNat_le.mpr (depthAt_abs _ _)); decide) | ((repeat' split) <;> omega))
 
 syntax "grows" (" [" term,* "]")? : tactic
 macro_rules
@@ -167,10 +167,60 @@ theorem stackOff_bind {β} {k : Int} {f : Int → JM β} {b : Nat}
   rw [exec_bind]
   exact (h _ (by simp only [stackOff, exec_bind, exec_read, exec_pure]; omega)).le i _ hi⟩
 
-theorem loadStack_grows (r : Nat) (k : Int) (hk : SmallK k) : Grows (loadStack r k) 13 := by
-  unfold loadStack; grows_le [stackOff_bind, LDX_grows]
+theorem LI_bv {w : Nat} (r : Nat) (v : BitVec w) (hw : w ≤ 64) : Grows (LI r v.toInt) 11 :=
+  LI_grows r _ (by
+    have h1 := v.toInt_lt; have h2 := v.le_toInt
+    have : 2 ^ (w - 1) ≤ 2 ^ 66 := Nat.pow_le_pow_right (by decide) (by omega)
+    have : (2 : Int) ^ (w - 1) ≤ 2 ^ 66 := by exact_mod_cast this
+    omega)
+
+theorem boxInt_grows (r : Nat) : Grows (boxInt r) 3 := by unfold boxInt; unfold_emit; grows_le
+theorem loadLocal_grows (r : Nat) (l : Int) (hl : l.natAbs ≤ 2 ^ 40) : Grows (loadLocal r l) 13 := by
+  unfold loadLocal; unfold_emit; grows_le [LDX_grows]
+theorem loadLocal_bv (r : Nat) (a : BitVec 64) : Grows (loadLocal r (a.setWidth 32).toInt) 13 :=
+  loadLocal_grows r _ (by have := (a.setWidth 32).toInt_lt; have := (a.setWidth 32).le_toInt; omega)
+theorem loadConst_grows (r : Nat) (v : BitVec 64) : Grows (loadConst r v) 14 := by
+  unfold loadConst
+  grows_le [boxInt_grows, LI_bv]
+theorem loadStack_grows (r : Nat) (k : Int) (hk : SmallK k) : Grows (loadStack r k) 14 := by
+  unfold loadStack; unfold_emit; grows_le [stackOff_bind, LDX_grows, loadLocal_bv, loadConst_grows]
+theorem setPending_grows (k : Int) (t : Nat) (a : BitVec 64) : Grows (setPending k t a) 0 := by
+  unfold setPending; grows_le
 theorem storeStack_grows (r : Nat) (k : Int) (t : Nat) (hk : SmallK k) : Grows (storeStack r k t) 13 := by
-  unfold storeStack; grows_le [stackOff_bind, SDX_grows]
+  unfold storeStack setPending; unfold_emit; grows_le [stackOff_bind, SDX_grows]
+theorem materialize_grows (k : Int) (t : Nat) (a : BitVec 64) (hk : SmallK k) :
+    Grows (materialize k t a) 27 := by
+  unfold materialize; grows_le [stackOff_bind, SDX_grows, loadLocal_bv, loadConst_grows]
+theorem flushN_grows : ∀ (k c : Nat), k + c ≤ 2 ^ 20 → Grows (flushN k c) (27 * c)
+  | _, 0, _ => by unfold flushN; grows_le
+  | k, c + 1, h => by
+    unfold flushN
+    grows_le [materialize_grows, flushN_grows (k + 1) c (by omega)]
+theorem flushBelow_grows (n : Int) (hn : n ≤ 2 ^ 16) : Grows (flushBelow n) 216 := ⟨fun i s hi => by
+  simp only [flushBelow, exec_bind, exec_get, exec_ite, exec_modify, exec_pure]
+  have : (exec (flushN s.pb (min (n - s.pb).toNat NPOOL)) i s).2.buf.length ≤ s.buf.length + 216 := by
+    by_cases h : (s.pb : Int) < n
+    · have := (flushN_grows s.pb (min (n - s.pb).toNat NPOOL) (by simp only [NPOOL]; omega)).le i s hi
+      simp only [NPOOL] at this ⊢; omega
+    · rw [show min (n - s.pb).toNat NPOOL = 0 by omega]; simp [flushN]
+  split <;> simpa using this⟩
+theorem flushBelow_depth (m : Sep.FnCode) (pc : Nat) : Grows (flushBelow (m.depthAt pc)) 216 :=
+  flushBelow_grows _ (by have := depthAt_abs m pc; omega)
+theorem stubN_grows : ∀ (k c : Nat), k + c ≤ 2 ^ 20 → Grows (stubN k c) (27 * c)
+  | _, 0, _ => by unfold stubN; grows_le
+  | k, c + 1, h => by
+    unfold stubN
+    grows_le [materialize_grows, stubN_grows (k + 1) c (by omega)]
+theorem snapN_grows : ∀ (k c : Nat), Grows (snapN k c) 0
+  | _, 0 => by unfold snapN; grows_le
+  | k, c + 1 => by unfold snapN; grows_le [snapN_grows (k + 1) c]
+theorem convLocal_grows (l : Nat) (hl : l < 2 ^ 20) : ∀ (k c : Nat), Grows (convLocal l k c) (13 * c)
+  | _, 0 => by unfold convLocal; grows_le
+  | k, c + 1 => by
+    unfold convLocal
+    grows_le [loadLocal_grows, convLocal_grows l hl (k + 1) c]
+theorem convLocal_min (l : Nat) (hl : l < 2 ^ 20) (k n : Nat) : Grows (convLocal l k (min n NPOOL)) 104 :=
+  (convLocal_grows l hl k _).mono (by simp only [NPOOL]; omega)
 theorem stypeAt_grows (k : Int) : Grows (stypeAt k) 0 := by unfold stypeAt; grows_le
 theorem refine_grows (k : Int) (t : Nat) : Grows (refine k t) 0 := by unfold refine; grows_le
 theorem forgetAll_grows : Grows forgetAll 0 := by unfold forgetAll; grows_le
@@ -186,15 +236,7 @@ theorem loadDouble_grows (r : Nat) (k : Int) (hk : SmallK k) : Grows (loadDouble
     patchHere_grows]
 theorem canonNan_grows (r : Nat) : Grows (canonNan r) 3 := by
   unfold canonNan; unfold_emit; grows_le [branchFwd_grows, patchHere_grows]
-theorem boxInt_grows (r : Nat) : Grows (boxInt r) 3 := by unfold boxInt; unfold_emit; grows_le
 theorem boxBool_grows (r : Nat) : Grows (boxBool r) 1 := by unfold boxBool; unfold_emit; grows_le
-
-theorem LI_bv {w : Nat} (r : Nat) (v : BitVec w) (hw : w ≤ 64) : Grows (LI r v.toInt) 11 :=
-  LI_grows r _ (by
-    have h1 := v.toInt_lt; have h2 := v.le_toInt
-    have : 2 ^ (w - 1) ≤ 2 ^ 66 := Nat.pow_le_pow_right (by decide) (by omega)
-    have : (2 : Int) ^ (w - 1) ≤ 2 ^ 66 := by exact_mod_cast this
-    omega)
 
 theorem LI_depth (r : Nat) (m : Sep.FnCode) (pc : Nat) : Grows (LI r (m.depthAt pc)) 11 :=
   LI_grows r _ (by have := depthAt_abs m pc; omega)
@@ -273,9 +315,9 @@ theorem genObjOp_grows (pc : Nat) (d : Int) (hd : d.natAbs < 2 ^ 16) :
 
 set_option maxHeartbeats 2000000 in
 theorem genInsn_grows (pc op : Nat) (d : Int) (hop : op < 256) (hd : d.natAbs < 2 ^ 16) :
-    Grows (genInsn pc op d) 100 := by
+    Grows (genInsn pc op d) 200 := by
   unfold genInsn; unfold_emit
-  grows_le [LI_bv, loadStack_grows, storeStack_grows, stackOff_bind, LDX_grows, SDX_grows, boxInt_grows,
+  grows_le [LI_bv, convLocal_min, setPending_grows, loadStack_grows, storeStack_grows, stackOff_bind, LDX_grows, SDX_grows, boxInt_grows,
     deoptIf_grows, jumpToPc_grows, genCondJump_grows, callHelper_grows, jumpBack_grows, genGetElem_grows,
     genSetElem_grows, genGetLength_grows, genObjOp_grows, genBinop_grows, genUnop_grows, setPcMap_grows]
 
@@ -283,14 +325,47 @@ theorem clearPcMap_grows (a : Nat) : ∀ n, Grows (clearPcMap a n) 0
   | 0 => by unfold clearPcMap; grows_le
   | n + 1 => by unfold clearPcMap; grows_le [setPcMap_grows, clearPcMap_grows (a + 1) n]
 
-theorem genStub_grows (pc : Nat) (hp : pc < 2 ^ 20) : Grows (genStub pc) 30 := by
-  unfold genStub; grows_le [jumpFwd_grows, patchAll_grows, LI_depth, jumpBack_grows, patchHere_grows]
+theorem genStub_grows (pc : Nat) (hp : pc < 2 ^ 20) : Grows (genStub pc) 240 := ⟨fun i s hi => by
+  unfold genStub
+  simp only [exec_bind, exec_get, exec_read, exec_ite, exec_pure]
+  split
+  rotate_left
+  · simp
+  · have h1 := jumpFwd_grows.le i s hi
+    generalize exec jumpFwd i s = r1 at h1
+    have h2 := (patchAll_grows r1.2.guards).le i r1.2 hi
+    generalize exec (patchAll r1.2.guards) i r1.2 = r2 at h2
+    have h3 : (exec (stubN r2.2.spb (min (i.fc.depthAt pc - r2.2.spb).toNat NPOOL)) i r2.2).2.buf.length
+        ≤ r2.2.buf.length + 216 := by
+      by_cases h : (r2.2.spb : Int) < i.fc.depthAt pc
+      · have := depthAt_abs i.fc pc
+        have := (stubN_grows r2.2.spb (min (i.fc.depthAt pc - r2.2.spb).toNat NPOOL)
+          (by simp only [NPOOL]; omega)).le i r2.2 hi
+        simp only [NPOOL] at this ⊢; omega
+      · rw [show min (i.fc.depthAt pc - r2.2.spb).toNat NPOOL = 0 by omega]; simp [stubN]
+    generalize exec (stubN _ _) i r2.2 = r3 at h3
+    have h4 := (LI_grows T0 pc (by omega)).le i r3.2 hi
+    generalize exec (LI T0 pc) i r3.2 = r4 at h4
+    have h5 := (LI_depth T1 i.fc pc).le i r4.2 hi
+    generalize exec (LI T1 _) i r4.2 = r5 at h5
+    have h6 := (jumpBack_grows r5.2.deoptExit).le i r5.2 hi
+    generalize exec (jumpBack _) i r5.2 = r6 at h6
+    have h7 := (patchHere_grows r1.1).le i r6.2 hi
+    omega⟩
 
-theorem genStep_grows (pc : Nat) (hp : pc < 2 ^ 20) : Grows (genStep pc) 140 := by
+theorem virtKeep_grows (pc op : Nat) (d : Int) : Grows (virtKeep pc op d) 0 := by
+  unfold virtKeep; grows_le [stypeAt_grows]
+
+theorem genBody_grows (pc op : Nat) (d : Int) (hp : pc < 2 ^ 20) (hop : op < 256)
+    (hd : d.natAbs < 2 ^ 16) : Grows (genBody pc op d) 872 := by
+  unfold genBody
+  grows_le [virtKeep_grows, flushBelow_depth, flushBelow_grows, snapN_grows, genInsn_grows, genStub_grows]
+
+theorem genStep_grows (pc : Nat) (hp : pc < 2 ^ 20) : Grows (genStep pc) 900 := by
   unfold genStep
-  grows_le [setPcMap_grows, clearPcMap_grows, forgetAll_grows, genInsn_grows, genStub_grows]
+  grows_le [setPcMap_grows, clearPcMap_grows, forgetAll_grows, genBody_grows]
 
-theorem genFrom_grows (L : Nat) (hL : L ≤ 2 ^ 20) : ∀ n pc, L - pc = n → Grows (genFrom L pc) (140 * n)
+theorem genFrom_grows (L : Nat) (hL : L ≤ 2 ^ 20) : ∀ n pc, L - pc = n → Grows (genFrom L pc) (900 * n)
   | n, pc, hn => by
     rw [genFrom]
     by_cases h : pc < L
@@ -320,7 +395,7 @@ theorem genFixups_grows : ∀ fs : List (Nat × Nat), Grows (genFixups fs) 0
   | f :: fs => by unfold genFixups; grows_le [patchTo_grows, genFixups_grows fs]
 
 theorem compile_size (i : JIn) (hn : i.fc.nlocals ≤ 65535) (hL : i.fc.len ≤ 2 ^ 20) :
-    (compile i).buf.length ≤ 100 + 140 * i.fc.len := by
+    (compile i).buf.length ≤ 100 + 900 * i.fc.len := by
   have e : compile i = (exec compileM i (initState i)).2 := rfl
   rw [e]; unfold compileM; simp only [exec_bind, exec_read, exec_get]
   have h1 := forgetAll_grows.le i (initState i) hn

@@ -378,9 +378,11 @@ static GEN void materialize(J *j, int k, int kind, int64_t arg) {
   else load_const(j, T1, (Value)arg);
   SDX(j, r, R_SLOTS, stack_off(j, k));
 }
-/* Flush the pending slots below n. */
+/* Flush the pending slots below n (there are at most NPOOL). */
 static GEN void flush_below(J *j, int n) {
-  for (int k = j->pb; k < n; k++) materialize(j, k, j->pkind[k], j->parg[k]);
+  int c = n - j->pb;
+  if (c > NPOOL) c = NPOOL;
+  for (int i = 0; i < c; i++) materialize(j, j->pb + i, j->pkind[j->pb + i], j->parg[j->pb + i]);
   if (j->pb < n) j->pb = n;
 }
 
@@ -987,11 +989,15 @@ static GEN void gen_get_local(J *j, int l, int d) {
 
 static GEN void gen_set_local(J *j, int l, int d) {
   /* pending copies of the old value of l get their own register */
-  for (int k = j->pb; k < d - 1; k++)
+  int c = d - 1 - j->pb;
+  if (c > NPOOL) c = NPOOL;
+  for (int i = 0; i < c; i++) {
+    int k = j->pb + i;
     if (j->pkind[k] == P_LOCAL && j->parg[k] == l) {
       load_local(j, preg(k), l);
       j->pkind[k] = P_REG;
     }
+  }
   if (l < NLREG) load_stack(j, loc_regs[l], d - 1);
   else {
     load_stack(j, T0, d - 1);
@@ -1096,8 +1102,9 @@ static GEN void gen_stub(J *j, int guard_pc) {
   if (!j->nguards) return;
   int over = jump_fwd(j);
   for (int i = 0; i < j->nguards; i++) patch_here(j, j->guards[i]);
-  for (int k = j->spb; k < j->fn->depth[guard_pc]; k++)
-    materialize(j, k, j->spk[k - j->spb], j->spa[k - j->spb]);
+  int c = j->fn->depth[guard_pc] - j->spb;
+  if (c > NPOOL) c = NPOOL;
+  for (int i = 0; i < c; i++) materialize(j, j->spb + i, j->spk[i], j->spa[i]);
   LI(j, T0, guard_pc);
   LI(j, T1, j->fn->depth[guard_pc]);
   jump_back(j, j->deopt_exit);
@@ -1158,9 +1165,11 @@ static GEN int gen_step(J *j, int pc) {
   if (keep > NPOOL - 2) keep = NPOOL - 2; /* the op pushes at most 2 */
   flush_below(j, d - keep);
   j->spb = j->pb;
-  for (int k = j->pb; k < d; k++) {
-    j->spk[k - j->pb] = j->pkind[k];
-    j->spa[k - j->pb] = j->parg[k];
+  int c = d - j->pb;
+  if (c > NPOOL) c = NPOOL;
+  for (int i = 0; i < c; i++) {
+    j->spk[i] = j->pkind[j->pb + i];
+    j->spa[i] = j->parg[j->pb + i];
   }
   size += gen_insn(j, pc, op, d);
   if (!j->virt) j->pb = INT_MAX; /* the op left nothing pending */

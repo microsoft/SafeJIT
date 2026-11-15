@@ -87,16 +87,6 @@ theorem jm_bind_spec {α β} (a : JM α) (b : JM β) (ha : ∀ σ, ⦃fun _ s =>
 theorem exec_boxBool {r : Nat} (h : r < 32) (i : JIn) (s : JS) :
     exec (boxBool r) i s = ((), { s with buf := s.buf ++ [(Instr.or (rg r) (rg r) (rg S3)).encode] }) := by
   simp [boxBool, OR_eq h h (show S3 < 32 by decide)]
-/-- The words of `boxInt r`. -/
-def boxWr (r : Nat) : List W :=
-  [(Instr.slli (rg r) (rg r) (BitVec.ofInt 6 32)).encode, (Instr.srli (rg r) (rg r) (BitVec.ofInt 6 32)).encode,
-    (Instr.or (rg r) (rg r) (rg S2)).encode]
-theorem exec_boxInt {r : Nat} (h : r < 32) (i : JIn) (s : JS) :
-    exec (boxInt r) i s = ((), { s with buf := s.buf ++ boxWr r }) := by
-  simp [boxInt, exec_bind, boxWr,
-    SLLI_eq h h (show (0 : Int) ≤ 32 ∧ (32 : Int) < 64 by decide),
-    SRLI_eq h h (show (0 : Int) ≤ 32 ∧ (32 : Int) < 64 by decide),
-    OR_eq h h (show S2 < 32 by decide)]
 theorem fkeep_trans {f g h : Nat → BitVec 64} (a : FKeep f g) (b : FKeep g h) : FKeep f h :=
   fun r hr => (b r hr).trans (a r hr)
 section

@@ -408,8 +408,6 @@ theorem StW.app {s s' : JS} (hs : StW s) (hb : s.buf <+: s'.buf) (hf : s'.fix = 
     (hg : s'.guards = s.guards) : StW s' :=
   ⟨⟨fun f h => Nat.lt_of_lt_of_le (hs.1.1 f (hf ▸ h)) hb.length_le, hf ▸ hs.1.2.1, by simp⟩,
     fun g h => Nat.lt_of_lt_of_le (hs.2 g (hg ▸ h)) hb.length_le⟩
-theorem stackOff_exec (k : Int) (i : JIn) (s : JS) :
-    exec (stackOff k) i s = (((i.fc.nlocals : Int) + k) * 8, s) := rfl
 /-! ## Type facts of pushes -/
 
 theorem wit_push {s s' : JS} {ls st : List (BitVec 64)} {v : BitVec 64} {t : Nat}
