@@ -31,6 +31,7 @@
  */
 #include "js.h"
 
+#include <limits.h>
 #include <stdlib.h>
 #include <sys/mman.h>
 #if defined(__riscv)
@@ -203,7 +204,7 @@ static void LI(J *j, int rd, int64_t v) {
 }
 
 /* Loads/stores with offsets that may not fit in 12 bits. */
-static void LDX(J *j, int rd, int base, int off) {
+static GEN void LDX(J *j, int rd, int base, int off) {
   if (off >= -2048 && off < 2048) {
     LD(j, rd, base, off);
   } else {
@@ -212,7 +213,7 @@ static void LDX(J *j, int rd, int base, int off) {
     LD(j, rd, T6, 0);
   }
 }
-static void SDX(J *j, int rs, int base, int off) {
+static GEN void SDX(J *j, int rs, int base, int off) {
   if (off >= -2048 && off < 2048) {
     SD(j, rs, base, off);
   } else {
@@ -362,9 +363,8 @@ static GEN void store_stack(J *j, int rs, int k, int type) {
   if (j->virt) {
     ADDI(j, preg(k), rs, 0);
     set_pending(j, k, P_REG, 0);
-  } else { /* nothing is pending */
+  } else { /* nothing is pending (gen_step resets pb after the op) */
     SDX(j, rs, R_SLOTS, stack_off(j, k));
-    if (j->pb <= k) j->pb = k + 1;
   }
   j->stype[k] = (uint8_t)type;
   j->ssrc[k] = -1;
@@ -1145,13 +1145,13 @@ static GEN int gen_step(J *j, int pc) {
     for (int i = 1; i < size; i++) j->pc_map[pc + i] = -1;
     return size;
   }
+  j->nguards = 0;
   if (j->pb > d) j->pb = d;
-  if (fn->is_target[pc]) { /* control-flow merge point */
-    flush_below(j, d);
+  if (fn->is_target[pc]) { /* control-flow merge point: the code before it flushed */
+    j->pb = d;
     forget_all(j);
   }
   j->pc_map[pc] = j->len;
-  j->nguards = 0;
   int keep = virt_keep(j, pc, op, d);
   j->virt = keep >= 0;
   if (keep < 0) keep = 0;
@@ -1163,6 +1163,9 @@ static GEN int gen_step(J *j, int pc) {
     j->spa[k - j->pb] = j->parg[k];
   }
   size += gen_insn(j, pc, op, d);
+  if (!j->virt) j->pb = INT_MAX; /* the op left nothing pending */
+  int next = pc + size;
+  if (next < fn->code_len && fn->is_target[next]) flush_below(j, fn->depth[next]);
   gen_stub(j, pc);
   for (int i = pc + 1; i < pc + size; i++) j->pc_map[i] = -1;
   return size;

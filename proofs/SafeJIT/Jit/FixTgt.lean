@@ -89,10 +89,45 @@ theorem fillLocals_spec : ⦃fun i s => ⌜FT c i s⌝⦄ fillLocals ⦃⇓ _ i 
 attribute [local spec] spillLocals_spec fillLocals_spec
 theorem callHelper_spec (h) : ⦃fun i s => ⌜FT c i s⌝⦄ (callHelper h) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   mvcgen [callHelper] <;> tl
+theorem loadLocal_spec (r l) : ⦃fun i s => ⌜FT c i s⌝⦄ (loadLocal r l) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [loadLocal] <;> tl
+theorem boxInt_spec (r) : ⦃fun i s => ⌜FT c i s⌝⦄ (boxInt r) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by mvcgen [boxInt] <;> tl
+attribute [local spec] loadLocal_spec boxInt_spec
+theorem loadConst_spec (r v) : ⦃fun i s => ⌜FT c i s⌝⦄ (loadConst r v) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [loadConst] <;> tl
+attribute [local spec] loadConst_spec
 theorem loadStack_spec (r k) : ⦃fun i s => ⌜FT c i s⌝⦄ (loadStack r k) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   mvcgen [loadStack] <;> tl
+theorem setPending_spec (k t a) : ⦃fun i s => ⌜FT c i s⌝⦄ (setPending k t a) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [setPending] <;> tl
+attribute [local spec] setPending_spec
 theorem storeStack_spec (r k t) : ⦃fun i s => ⌜FT c i s⌝⦄ (storeStack r k t) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   mvcgen [storeStack] <;> tl
+theorem materialize_spec (k t a) : ⦃fun i s => ⌜FT c i s⌝⦄ (materialize k t a) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [materialize] <;> tl
+attribute [local spec] materialize_spec
+theorem flushN_spec (k n) : ⦃fun i s => ⌜FT c i s⌝⦄ (flushN k n) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [flushN] <;> tl
+  | succ n ih => mvcgen [flushN, ih] <;> tl
+attribute [local spec] flushN_spec
+theorem flushBelow_spec (n) : ⦃fun i s => ⌜FT c i s⌝⦄ (flushBelow n) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [flushBelow] <;> tl
+theorem convLocal_spec (l k n) : ⦃fun i s => ⌜FT c i s⌝⦄ (convLocal l k n) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [convLocal] <;> tl
+  | succ n ih => mvcgen [convLocal, ih] <;> tl
+theorem stubN_spec (k n) : ⦃fun i s => ⌜FT c i s⌝⦄ (stubN k n) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [stubN] <;> tl
+  | succ n ih => mvcgen [stubN, ih] <;> tl
+theorem snapN_spec (k n) : ⦃fun i s => ⌜FT c i s⌝⦄ (snapN k n) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [snapN] <;> tl
+  | succ n ih => mvcgen [snapN, ih] <;> tl
+theorem virtKeep_spec (pc op d) : ⦃fun i s => ⌜FT c i s⌝⦄ (virtKeep pc op d) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [virtKeep] <;> tl
+attribute [local spec] flushBelow_spec convLocal_spec stubN_spec snapN_spec virtKeep_spec
 theorem refine_spec (k t) : ⦃fun i s => ⌜FT c i s⌝⦄ (refine k t) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   mvcgen [refine] <;> tl
 theorem forgetAll_spec : ⦃fun i s => ⌜FT c i s⌝⦄ forgetAll ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
@@ -108,9 +143,8 @@ theorem guardArray_spec (r k) : ⦃fun i s => ⌜FT c i s⌝⦄ (guardArray r k)
 theorem loadDouble_spec (r k) : ⦃fun i s => ⌜FT c i s⌝⦄ (loadDouble r k) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   mvcgen [loadDouble] <;> tl
 theorem canonNan_spec (r) : ⦃fun i s => ⌜FT c i s⌝⦄ (canonNan r) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by mvcgen [canonNan] <;> tl
-theorem boxInt_spec (r) : ⦃fun i s => ⌜FT c i s⌝⦄ (boxInt r) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by mvcgen [boxInt] <;> tl
 theorem boxBool_spec (r) : ⦃fun i s => ⌜FT c i s⌝⦄ (boxBool r) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by mvcgen [boxBool] <;> tl
-attribute [local spec] guardInt_spec guardBool_spec guardArray_spec loadDouble_spec canonNan_spec boxInt_spec
+attribute [local spec] guardInt_spec guardBool_spec guardArray_spec loadDouble_spec canonNan_spec
   boxBool_spec
 theorem genIntArith_spec (op) : ⦃fun i s => ⌜FT c i s⌝⦄ (genIntArith op) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   mvcgen [genIntArith] <;> tl
@@ -192,7 +226,7 @@ theorem genInsn_spec (i0 : JIn) (hw : i0.fc.CodeWF) (pc op d) :
 theorem genStep_spec (i0 : JIn) (hw : i0.fc.CodeWF) (pc) :
     ⦃fun i s => ⌜FT i0 i s⌝⦄ (genStep pc) ⦃⇓ _ i s => ⌜FT i0 i s⌝⦄ := by
   have hs := genInsn_spec i0 hw
-  mvcgen [genStep, hs] <;> tl
+  mvcgen [genStep, genBody, hs] <;> tl
 
 theorem saveRegs_spec (k rs) : ⦃fun i s => ⌜FT c i s⌝⦄ (saveRegs k rs) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   induction rs generalizing k with

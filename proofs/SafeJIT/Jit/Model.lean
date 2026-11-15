@@ -452,6 +452,8 @@ def P_REG := 1
 def P_LOCAL := 2
 def P_CONST := 3
 def NPOOL := 8
+/-- `INT_MAX`: `pb` after an op that left nothing pending -/
+def INT_MAX : Nat := 2 ^ 31 - 1
 def pool : List Nat := [A4, A5, A6, A7, T2, T3, T4, T5]
 /-- The register of pending slot `k`. -/
 def preg (k : Nat) : Nat := pool.getD (k % NPOOL) 0
@@ -482,9 +484,7 @@ def storeStack (rs : Nat) (k : Int) (t : Nat) : JM Unit := do
   if (← get).virt then
     ADDI (preg k.toNat) rs 0
     setPending k P_REG 0
-  else
-    SDX rs S1 (← stackOff k)
-    modify fun s => { s with pb := if (s.pb : Int) ≤ k then (k + 1).toNat else s.pb }
+  else SDX rs S1 (← stackOff k)
   modify fun s => { s with stype := s.stype.set k.toNat t, ssrc := s.ssrc.set k.toNat (-1) }
 
 /-- Write the pending slot `k` (of the given kind) to the frame. -/
@@ -1132,6 +1132,25 @@ def genStub (guardPc : Nat) : JM Unit := do
     jumpBack (← get).deoptExit
     patchHere over
 
+/-- The code of the reachable instruction at `pc` (after its `pc_map` entry is set): the flush
+of the slots it can't take pending, the op, the flush before a following merge point and the
+deopt stub. Returns the extra bytecode bytes consumed (by a fused jump). -/
+def genBody (pc op : Nat) (d : Int) : JM Nat := do
+  let fc := (← read).fc
+  let keep ← virtKeep pc op d
+  modify fun s => { s with virt := decide (0 ≤ keep) }
+  let keep := if keep < 0 then 0 else keep
+  let keep := if keep > (NPOOL - 2 : Nat) then ((NPOOL - 2 : Nat) : Int) else keep
+  flushBelow (d - keep)
+  modify fun s => { s with spb := s.pb }
+  snapN (← get).pb (d - (← get).pb).toNat
+  let extra ← genInsn pc op d
+  if !(← get).virt then modify fun s => { s with pb := INT_MAX }
+  let next := pc + opSize op + extra
+  if next < fc.len ∧ (← read).tgts.getD next 0 ≠ 0 then flushBelow (fc.depthAt next)
+  genStub pc
+  return extra
+
 /-- One iteration of the main loop: the code of the instruction at `pc` (if reachable).
 Returns the number of bytecode bytes consumed. -/
 def genStep (pc : Nat) : JM {k : Nat // 0 < k} := do
@@ -1143,21 +1162,13 @@ def genStep (pc : Nat) : JM {k : Nat // 0 < k} := do
     clearPcMap (pc + 1) (opSize op - 1)
     return ⟨opSize op, by simp only [opSize]; omega⟩
   else
+    modify fun s => { s with guards := [] }
     if d < (← get).pb then modify fun s => { s with pb := d.toNat }
     if (← read).tgts.getD pc 0 ≠ 0 then
-      flushBelow d
+      modify fun s => { s with pb := d.toNat }
       forgetAll
     setPcMap pc (← len)
-    modify fun s => { s with guards := [] }
-    let keep ← virtKeep pc op d
-    modify fun s => { s with virt := decide (0 ≤ keep) }
-    let keep := if keep < 0 then 0 else keep
-    let keep := if keep > (NPOOL - 2 : Nat) then ((NPOOL - 2 : Nat) : Int) else keep
-    flushBelow (d - keep)
-    modify fun s => { s with spb := s.pb }
-    snapN (← get).pb (d - (← get).pb).toNat
-    let extra ← genInsn pc op d
-    genStub pc
+    let extra ← genBody pc op d
     clearPcMap (pc + 1) (opSize op + extra - 1)
     return ⟨opSize op + extra, by simp only [opSize]; omega⟩
 

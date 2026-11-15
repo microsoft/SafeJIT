@@ -218,6 +218,42 @@ theorem Pfx.setPcMap {σ : Snap} {s : JS} {j : Nat} {v : Int} (hp : Pfx σ s) (h
   mvcgen [fillLocals, nlreg] <;> simp_all
 @[spec] theorem callHelper_spec (h σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (callHelper h) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [callHelper] <;> simp_all
+@[spec] theorem boxInt_spec (r σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (boxInt r) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [boxInt] <;> simp_all
+@[spec] theorem loadLocal_spec (r l σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (loadLocal r l) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [loadLocal] <;> simp_all
+@[spec] theorem loadConst_spec (r v σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (loadConst r v) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [loadConst] <;> simp_all
+@[spec] theorem setPending_spec (k t a σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (setPending k t a) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [setPending] <;> simp_all; all_goals simp_all [Pre, Pfx]
+@[spec] theorem materialize_spec (k t a σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (materialize k t a) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [materialize] <;> simp_all
+@[spec] theorem flushN_spec (k n σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (flushN k n) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [flushN] <;> simp_all
+  | succ n ih => mvcgen [flushN, ih] <;> simp_all
+@[spec] theorem flushBelow_spec (n σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (flushBelow n) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [flushBelow] <;> simp_all; all_goals simp_all [Pre, Pfx]
+@[spec] theorem convLocal_spec (l k n σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (convLocal l k n) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [convLocal] <;> simp_all
+  | succ n ih => mvcgen [convLocal, ih] <;> simp_all; all_goals simp_all [Pre, Pfx]
+@[spec] theorem stubN_spec (k n σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (stubN k n) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [stubN] <;> simp_all
+  | succ n ih => mvcgen [stubN, ih] <;> simp_all
+@[spec] theorem snapN_spec (k n σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (snapN k n) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [snapN] <;> simp_all
+  | succ n ih => mvcgen [snapN, ih] <;> simp_all; all_goals simp_all [Pre, Pfx]
+@[spec] theorem virtKeep_spec (pc op d σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (virtKeep pc op d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [virtKeep, stypeAt] <;> simp_all
 @[spec] theorem loadStack_spec (r k σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (loadStack r k) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [loadStack] <;> simp_all
 @[spec] theorem storeStack_spec (r k t σ) :
@@ -236,8 +272,6 @@ theorem Pfx.setPcMap {σ : Snap} {s : JS} {j : Nat} {v : Int} (hp : Pfx σ s) (h
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (loadDouble r k) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [loadDouble] <;> simp_all
 @[spec] theorem canonNan_spec (r σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (canonNan r) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [canonNan] <;> simp_all
-@[spec] theorem boxInt_spec (r σ) :
-    ⦃fun _ s => ⌜Pre σ s⌝⦄ (boxInt r) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [boxInt] <;> simp_all
 @[spec] theorem boxBool_spec (r σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (boxBool r) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [boxBool] <;> simp_all
 @[spec] theorem genIntArith_spec (op σ) :
@@ -307,9 +341,13 @@ set_option maxRecDepth 10000 in
     · omega
     · exact Pfx.setPcMap ‹_› h
 
-@[spec] theorem forgetAll_spec (σ) :
-    ⦃fun _ s => ⌜Pfx σ s⌝⦄ forgetAll ⦃⇓ _ _ s => ⌜Pfx σ s⌝⦄ := by
-  mvcgen [forgetAll] <;> simp_all [Pfx]
+@[spec] theorem forgetAll_pre (σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ forgetAll ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [forgetAll] <;> simp_all [Pre, Pfx]
+
+@[spec] theorem genBody_spec (pc op d σ) (h : σ.P.length ≤ pc + 1) (hG : σ.G = []) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (genBody pc op d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [genBody] <;> simp_all +zetaDelta [Pre, Pfx]
 
 /-- One step of the main loop leaves the state so far alone (whatever the pending guards). -/
 theorem genStep_spec' (pc σ) (h : σ.P.length ≤ pc) (hG : σ.G = []) :
