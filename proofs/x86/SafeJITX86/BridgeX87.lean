@@ -116,7 +116,7 @@ theorem cycle_fldl_sn8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     | refine ⟨?_, ?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
       · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
       · simp only [BitVec.addInt]; bv_decide
-      all_goals (try simp only [ea]) <;> first | x87_close | (trace_state; sorry)
+      all_goals (try simp only [ea]) <;> x87_close
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -146,7 +146,7 @@ theorem cycle_fstpl_sn8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc
     | refine ⟨?_, ?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
       · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
       · simp only [BitVec.addInt]; bv_decide
-      all_goals (try simp only [ea]) <;> first | x87_close | (trace_state; sorry)
+      all_goals (try simp only [ea]) <;> x87_close
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -176,6 +176,6 @@ theorem cycle_fldl_rip (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     | refine ⟨?_, ?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
       · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
       · simp only [BitVec.addInt]; bv_decide
-      all_goals (try simp only [ea]) <;> first | x87_close | (trace_state; sorry)
+      all_goals (try simp only [ea]) <;> x87_close
 
 end SafeJIT.X86
