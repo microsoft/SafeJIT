@@ -2,27 +2,23 @@
 The interpreter's property instructions `NEW_OBJECT`, `GET_PROP` and `SET_PROP`: the dispatch
 sends opcodes above `41` to `40005a54`, which calls `run_prop_op` (`40004d74`).
 -/
+import SafeJIT.Sep.Intf.InterpProp
 import SafeJIT.Sep.PropOp
-import SafeJIT.Sep.NewObject
-import SafeJIT.Sep.InterpElem
+import SafeJIT.Sep.Intf.NewObject
+import SafeJIT.Sep.Intf.InterpElem
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.rt_get_prop_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_new_object_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_set_prop_spec.Stmt]
+variable [Holds SafeJIT.Sep.run_adv.Stmt]
 variable [HG : HeapGS]
-
-/-- The inline-cache fields of a live function. -/
-theorem objAt_ics {p : Addr} {fi : FnInfo} :
-    objAt p (.fn fi) ⊢ ⌜fi.ics.length < 2 ^ 16 ∧ fi.icsP.toNat % 8 = 0 ∧
-      ∀ pc, 0 ≤ fi.fc.depthAt pc → (fi.fc.byte pc = Op.GET_PROP ∨ fi.fc.byte pc = Op.SET_PROP) →
-        fi.fc.u16 (pc + 1) < fi.ics.length⌝ ∗
-      ptsN (p + 120#64) .discard rwPerm 8 fi.icsP ∗ □ ([∗list] n ∈ fi.ics, propName n) := by
-  unfold objAt objRo objRest fnIcRo
-  iintro ⟨-, -, -, -, -, %h, H120, -, #Hp⟩
-  isplitr; · ipureintro; exact h
-  iframe H120; iexact Hp
 
 /-- The code pointer of a live function. -/
 theorem objAt_code {p : Addr} {fi : FnInfo} :
@@ -31,48 +27,12 @@ theorem objAt_code {p : Addr} {fi : FnInfo} :
   iintro ⟨-, -, -, -, ⟨-, -, -, -, H32, -⟩, -⟩
   iexact H32
 
-theorem globalsInv_ic : globalsInv ⊢ shapesInv ∗ icLoans ∗ (shapesInv -∗ icLoans -∗ globalsInv) := by
-  unfold globalsInv globalsAt
-  iintro ⟨%ns, %rest, %vals, %h, H1, H2, H3, #H4, #H5, H6, H7, H8⟩
-  iframe H7 H8
-  iintro H7 H8
-  iexists ns, rest, vals
-  iframe; isplitr; · ipureintro; exact h
-  isplit <;> iassumption
-
-theorem shapesInv_root : shapesInv ⊢ □ shapeAt rootShapeA [] ∗ shapesInv := by
-  unfold shapesInv
-  iintro ⟨#Hr, H⟩
-  isplitl []
-  · imodintro; iexact Hr
-  iframe H; iexact Hr
-
 section wf
 omit G HG
 
 theorem nob_wf {fc : FnCode} {pc k : Nat} (hop : fc.byte pc = 42) (hw : fc.InstWF pc k) :
     opSize (fc.byte pc) = 1 ∧ fc.depthAt (pc + 1) = ((k + 1 : Nat) : Int) ∧ k + 1 ≤ fc.maxStack ∧
       pc + 1 ≤ fc.len := by
-  simp only [FnCode.InstWF, FnCode.effect, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2,
-    Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE,
-    Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH,
-    Op.NEW_OBJECT, Op.GET_PROP, Op.SET_PROP, Op.COUNT] at hw ⊢
-  obtain ⟨-, h2, h3, -, h5, -, -, -, -, -, h11, -⟩ := hw
-  simp only [hop] at h2 h3 h5 h11 ⊢; simp at h2 h3 h5 h11 ⊢; omega
-
-theorem gp_wf {fc : FnCode} {pc k : Nat} (hop : fc.byte pc = 43) (hw : fc.InstWF pc k) :
-    opSize (fc.byte pc) = 3 ∧ 1 ≤ k ∧ fc.depthAt (pc + 3) = (k : Int) ∧ k ≤ fc.maxStack ∧
-      pc + 3 ≤ fc.len := by
-  simp only [FnCode.InstWF, FnCode.effect, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2,
-    Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE,
-    Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH,
-    Op.NEW_OBJECT, Op.GET_PROP, Op.SET_PROP, Op.COUNT] at hw ⊢
-  obtain ⟨-, h2, h3, h4, h5, -, -, -, -, -, h11, -⟩ := hw
-  simp only [hop] at h2 h3 h5 h11 ⊢; simp at h2 h3 h5 h11 ⊢; omega
-
-theorem sp_wf {fc : FnCode} {pc k : Nat} (hop : fc.byte pc = 44) (hw : fc.InstWF pc k) :
-    opSize (fc.byte pc) = 3 ∧ 2 ≤ k ∧ fc.depthAt (pc + 3) = ((k - 1 : Nat) : Int) ∧
-      pc + 3 ≤ fc.len := by
   simp only [FnCode.InstWF, FnCode.effect, opSize, opArgBytes, Op.CONST, Op.POP, Op.DUP, Op.DUP2,
     Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL, Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE,
     Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH,
@@ -89,10 +49,6 @@ theorem lr_of_cs5 {j : Nat} (h : j ∈ 21 :: 1 :: 2 :: 8 :: 9 :: callerSaved) : 
   exact mem_lr (by omega) (by omega)
 
 end wf
-
-/-- `sl_step`, after deciding the branch conditions on constants. -/
-macro "sl_stepi " h:ident : tactic =>
-  `(tactic| ((try simp (config := {decide := true}) only [ite_true, ite_false]); sl_step $h))
 
 section run
 variable {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {pm : Perm} {E : Addr}
@@ -162,7 +118,7 @@ theorem ip_new {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   have hfit := hfx.fits
   have hal := hfx.al
   have htop := hfx.top
-  have hE := hfx.E38
+  have hE := hfx.E47
   have hcb : fi.fc.code.getD pc 0 = 42#8 := BitVec.eq_of_toNat_eq hop
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -291,7 +247,7 @@ theorem ip_get {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   have hfit := hfx.fits
   have hal := hfx.al
   have htop := hfx.top
-  have hE := hfx.E38
+  have hE := hfx.E47
   have hcb : fi.fc.code.getD pc 0 = 43#8 := BitVec.eq_of_toNat_eq hop
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -442,7 +398,7 @@ theorem ip_set {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   have hfit := hfx.fits
   have hal := hfx.al
   have htop := hfx.top
-  have hE := hfx.E38
+  have hE := hfx.E47
   have hcb : fi.fc.code.getD pc 0 = 44#8 := BitVec.eq_of_toNat_eq hop
   ihave ⟨#HC, #HΦ, #HRo, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -584,12 +540,8 @@ theorem ip_set {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
 
 set_option maxHeartbeats 4000000 in
-/-- The property instructions, at `40005a54`. -/
-theorem op_prop {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
-    (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
-    (hg : FKeep f g) (hop : 42 ≤ fi.fc.byte pc) (hop' : fi.fc.byte pc < 45) :
-    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call_body+0xa80#64, y, g⟩) {{ Φ }} := by
+
+spec_holds op_prop := by
   rcases (by omega : fi.fc.byte pc = 42 ∨ fi.fc.byte pc = 43 ∨ fi.fc.byte pc = 44) with h | h | h
   · exact ip_new hfx hxf hds hg h
   · exact ip_get hfx hxf hds hg h

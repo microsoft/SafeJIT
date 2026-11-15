@@ -1,4 +1,5 @@
 safejit
+safejit-x86_64
 safejit-host
 build/
 tests/libc/obj/

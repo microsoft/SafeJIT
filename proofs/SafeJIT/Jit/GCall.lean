@@ -124,7 +124,7 @@ theorem addw_nat {a b : Nat} (h : a + b < 2 ^ 31) :
 theorem ofNat_ofInt (a : Nat) : BitVec.ofNat 64 a = BitVec.ofInt 64 (a : Int) := by
   rw [BitVec.ofInt_natCast]
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 set_option maxHeartbeats 16000000 in
 theorem w_call {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {argc d : Nat}

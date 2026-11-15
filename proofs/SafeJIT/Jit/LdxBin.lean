@@ -1,4 +1,7 @@
-import SafeJIT.Jit.LiBin
+import SafeJIT.Jit.Intf.LdxBin
+import SafeJIT.Jit.Intf.LiBin
+
+set_option linter.unusedSectionVars false
 
 /-! Binary specs of the `LDX`/`SDX` emitters: loads and stores with arbitrary 32-bit offsets. -/
 
@@ -27,26 +30,6 @@ theorem ldx_word (V : BitVec 64) (rd base : Nat) (hrd : rd < 32) (hb : base < 32
   have : BitVec.ofNat 64 base < 32#64 := by apply BitVec.lt_def.2; simp; omega
   generalize BitVec.ofNat 64 rd = R at *
   generalize BitVec.ofNat 64 base = B at *
-  bv_decide
-
-theorem add_word (base : Nat) (hb : base < 32) :
-    BitVec.setWidth 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-      (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 base) <<< 20#5) ||| 1019827#64))) =
-      encR 0 base T6 0 T6 51 := by
-  unfold encR
-  rw [ofNat32_of_lt hb, show T6 = 31 from rfl]
-  have : BitVec.ofNat 64 base < 32#64 := by apply BitVec.lt_def.2; simp; omega
-  generalize BitVec.ofNat 64 base = B at *
-  bv_decide
-
-theorem ld0_word (rd : Nat) (hrd : rd < 32) :
-    BitVec.setWidth 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-      (1028099#64 ||| BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 rd) <<< 7#5)))) =
-      encI 0 T6 3 rd 3 := by
-  unfold encI
-  rw [ofNat32_of_lt hrd, show T6 = 31 from rfl]
-  have : BitVec.ofNat 64 rd < 32#64 := by apply BitVec.lt_def.2; simp; omega
-  generalize BitVec.ofNat 64 rd = R at *
   bv_decide
 
 theorem sdx_word (V : BitVec 64) (rd base : Nat) (hrd : rd < 32) (hb : base < 32) :
@@ -78,35 +61,11 @@ theorem sd0_word (rd : Nat) (hrd : rd < 32) :
 
 variable [G : EngineGS]
 
-theorem ldx_open (a : Addr) : slots (a - BitVec.ofNat 64 (8 * 40)) 40 ⊣⊢
-    slots (a - BitVec.ofNat 64 (8 * 40)) 16 ∗ slots (a - 192) 24 :=
-  slots_split 16 24 (by bv_omega)
-
-theorem ldx_close (a : Addr) {w0 w1 w2 w3 : BitVec 64} :
-    slots (a - BitVec.ofNat 64 (8 * 40)) 36 ∗ ptsN (a - 32) (.own 1) rwPerm 8 w0 ∗
-      ptsN (a - 32 + 8) (.own 1) rwPerm 8 w1 ∗ ptsN (a - 32 + 8 + 8) (.own 1) rwPerm 8 w2 ∗
-      ptsN (a - 32 + 8 + 8 + 8) (.own 1) rwPerm 8 w3 ⊢
-    slots (a - BitVec.ofNat 64 (8 * 40)) 16 ∗ slots (a - 192) 24 := by
-  refine .trans ?_ (ldx_open a).1
-  iintro ⟨Hs, F0, F1, F2, F3⟩
-  iapply (slots_split (b := a - 32) 36 4 (by bv_omega)).2
-  iframe Hs
-  iapply slots_succ.2; isplitl [F0]; · iexists _; iexact F0
-  iapply slots_succ.2; isplitl [F1]; · iexists _; iexact F1
-  iapply slots_succ.2; isplitl [F2]; · iexists _; iexact F2
-  iapply slots_succ.2; isplitl [F3]; · iexists _; iexact F3
-  simp only [slots]; iempintro
-
-def LDXSpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP) (pm : Perm) (ws : List W)
-  (rd base : Nat) (off : Int), x 0 = 0 → x 3 = gpAddr → (x 2).toNat % 16 = 0 → pm.r = true → (x 10).toNat % 8 = 0 →
-  rd < 32 → base < 32 → x 11 = BitVec.ofNat 64 rd → x 12 = BitVec.ofNat 64 base → x 13 = BitVec.ofInt 64 off →
-  -2 ^ 31 ≤ off → off < 2 ^ 31 → ws.length + 7 < 2 ^ 28 →
-  ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * 40)) 40 -∗ osIs os -∗
-    stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) ws -∗
-    emK x f os 40 7 ws (LDX rd base off) Φ -∗ WP (AExpr.run ⟨&LDX#64, x, f⟩) {{ Φ }}
+variable [Holds SafeJIT.Jit.li_bin.Stmt]
+variable [Holds SafeJIT.Jit.put_bin.Stmt]
 
 set_option maxHeartbeats 8000000 in
-theorem ldx_bin : LDXSpec := by
+spec_holds ldx_bin := by
   intro x f os Φ pm ws rd base off hx0 hgp hsp hpm hj hrd hbase h11 h12 h13 ho1 ho2 hl
   iintro #Hc #HR #HΦ Hs Hos HS He HA HJ K
   ihave ⟨Hs, H4⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * 40)) (b := x 2 - 32) 36 4
@@ -306,16 +265,8 @@ theorem ldx_bin : LDXSpec := by
     · rw [e2]; iapply (ldx_open (x 2)).2; iframe Hs16; iexact Hsl
     rw [e10, ← hw]; iexact HJ
 
-def SDXSpec : Prop := ∀ (x f : Nat → BitVec 64) (os : OS) (Φ : Byte → IP) (pm : Perm) (ws : List W)
-  (rd base : Nat) (off : Int), x 0 = 0 → x 3 = gpAddr → (x 2).toNat % 16 = 0 → pm.r = true → (x 10).toNat % 8 = 0 →
-  rd < 32 → base < 32 → x 11 = BitVec.ofNat 64 rd → x 12 = BitVec.ofNat 64 base → x 13 = BitVec.ofInt 64 off →
-  -2 ^ 31 ≤ off → off < 2 ^ 31 → ws.length + 7 < 2 ^ 28 →
-  ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ slots (x 2 - BitVec.ofNat 64 (8 * 40)) 40 -∗ osIs os -∗
-    stdStreams os -∗ errno -∗ allocInv -∗ jBuf (x 10) ws -∗
-    emK x f os 40 7 ws (SDX rd base off) Φ -∗ WP (AExpr.run ⟨&SDX#64, x, f⟩) {{ Φ }}
-
 set_option maxHeartbeats 8000000 in
-theorem sdx_bin : SDXSpec := by
+spec_holds sdx_bin := by
   intro x f os Φ pm ws rd base off hx0 hgp hsp hpm hj hrd hbase h11 h12 h13 ho1 ho2 hl
   iintro #Hc #HR #HΦ Hs Hos HS He HA HJ K
   ihave ⟨Hs, H4⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * 40)) (b := x 2 - 32) 36 4

@@ -81,7 +81,6 @@ macro_rules
   | `(tactic| grows_le [$ts,*]) =>
     `(tactic| (apply Grows.mono; (· grows [$ts,*]); all_goals (first | grows_side | decide)))
 
-
 theorem LD_grows (a b : Nat) (o : Int) : Grows (LD a b o) 1 := by unfold LD; grows
 
 theorem patchTo_grows (a t : Nat) : Grows (patchTo a t) 0 := by

@@ -4,7 +4,7 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 omit G in
 theorem tyInv_getLocal {st : List Nat} {ss : List Int} {lt : List Nat} {l d : Nat} (h : tyInv st ss lt)

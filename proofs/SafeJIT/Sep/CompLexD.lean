@@ -1,7 +1,10 @@
 /-
 `lex`'s dispatch on the first byte of a token, the whitespace/comment loop and the prologue.
 -/
-import SafeJIT.Sep.CompLexS
+import SafeJIT.Sep.Intf.CompLexD
+import SafeJIT.Sep.Intf.CompLexS
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -9,26 +12,12 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
-/-- A `Token`'s six words, contents unknown. -/
-abbrev tokW (a : Addr) : IP :=
-  iprop(∃ v0 v1 v2 v3 v4 v5 : BitVec 64, ptsN a (.own 1) rwPerm 8 v0 ∗ ptsN (a + 8#64) (.own 1) rwPerm 8 v1 ∗
-    ptsN (a + 16#64) (.own 1) rwPerm 8 v2 ∗ ptsN (a + 24#64) (.own 1) rwPerm 8 v3 ∗
-    ptsN (a + 32#64) (.own 1) rwPerm 8 v4 ∗ ptsN (a + 40#64) (.own 1) rwPerm 8 v5)
-
-/-- The constants `lex`'s blank/comment loop keeps in `a7, t1, a2, a6, a3`. -/
-def LxC (y : Nat → BitVec 64) : Prop :=
-  y 17 = 32#64 ∧ y 6 = 4#64 ∧ y 12 = 10#64 ∧ y 16 = 47#64 ∧ y 13 = 42#64
-
-omit G HG in
-theorem LxC.upd {y : Nat → BitVec 64} (h : LxC y) {r : Nat} (hr : r ∉ [17, 6, 12, 16, 13])
-    (v : BitVec 64) : LxC (updX y r v) := by
-  obtain ⟨a, b, c, d, e⟩ := h
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [updX] <;> split <;> first | omega | assumption
-
-/-- Prove `LxC (updX (updX y ..) ..)` from `LxC y` for writes to other registers. -/
-macro "lxc" h:term : tactic => `(tactic| repeat' (first | exact $h |
-  refine LxC.upd ?_ (by decide) _))
+variable [Holds SafeJIT.Sep.lex_hex.Stmt]
+variable [Holds SafeJIT.Sep.lex_ident.Stmt]
+variable [Holds SafeJIT.Sep.lex_num.Stmt]
+variable [Holds SafeJIT.Sep.lex_punct.Stmt]
+variable [Holds SafeJIT.Sep.lex_ret.Stmt]
+variable [Holds SafeJIT.Sep.lex_str.Stmt]
 
 /-- What the blank/comment loop passes through untouched. -/
 abbrev lxW (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) : IP :=
@@ -597,11 +586,8 @@ theorem lex_hd :
     (by rw [← hw]; sl_simp; exact h19) ho $$ HC HΦ Hb K HF HT HV HW HL
 
 set_option maxHeartbeats 16000000 in
-/-- `4000055c`: `lex(t, l)` — lex the next token of `src + o` into `t`. -/
-theorem lex_spec {o : Nat} {ln : BitVec 32} :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ lexK x f Φ fa src bs -∗
-      slots (x 2 - 1536) 192 -∗ tokW (x 10) -∗ cpVarsF fa -∗ rtWorld -∗ lxAt (x 11) src bs o ln -∗
-      WP (AExpr.run ⟨&lex#64, x, f⟩) {{ Φ }} := by
+
+spec_holds lex_spec := by
   iintro #HC #HΦ #Hb K Hs HT HV HW HL
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR

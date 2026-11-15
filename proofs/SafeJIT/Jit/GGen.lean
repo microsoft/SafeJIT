@@ -16,7 +16,7 @@ def genGetGlobal (g : Nat) (d : Int) : JM Unit := do
   LDX T0 S7 (g * 8)
   storeStack T0 d AT_UNKNOWN
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 set_option maxHeartbeats 8000000 in
 theorem w_getGlobal {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {g d : Nat}

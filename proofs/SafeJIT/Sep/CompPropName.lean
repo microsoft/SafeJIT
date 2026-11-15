@@ -1,8 +1,11 @@
 /-
 `prop_name` (`40000fd8`): a property name after `.`, interned by `prop_index`.
 -/
-import SafeJIT.Sep.CompIdent
-import SafeJIT.Sep.PropIndex
+import SafeJIT.Sep.Intf.CompPropName
+import SafeJIT.Sep.Intf.CompIdent
+import SafeJIT.Sep.Intf.PropIndex
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -10,6 +13,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Sep.lex_spec.Stmt]
+variable [Holds SafeJIT.Sep.memcpy_spec.Stmt]
+variable [Holds SafeJIT.Sep.prop_index_spec.Stmt]
+variable [Holds SafeJIT.Sep.syntax_error_spec.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 def pnA : List Byte := cMsg "expected property name but got '"
 /-- The format at `4000f180`: `"expected property name but got '%.*s'"`. -/
 def pnF : List Byte := pnA ++ 37 :: 46 :: 42 :: 115 :: [39]
@@ -27,12 +35,6 @@ theorem pnF_fmt (n b : BitVec 64) (args : List (BitVec 64)) (t : List Byte) (hb 
       (r := [39]) rfl hb rfl rfl h0' <| FmtS.lit _ _ _ _ _ (by decide) (FmtS.nil _)
   refine ⟨_, h, ?_⟩
   simp [pnA, cMsg]; omega
-
-/-- The continuation of `prop_name(c)`: the interned property `i`. -/
-abbrev pnK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) : IP :=
-  iprop(∀ x' f' (i : Nat), ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ x' 10 = BitVec.ofNat 64 i⌝ -∗
-    □ propName i -∗ slots (x 2 - 1616) 202 -∗ rtWorld -∗ propsInv -∗ cpVarsF fa -∗
-    cTk (x 10) src bs -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 omit HG in
 theorem pn_unframe (s : Addr) : slots (s - 1616) 202 ⊢
@@ -375,12 +377,8 @@ theorem pn_ok {y : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
   iframe
 
 set_option maxHeartbeats 16000000 in
-/-- `prop_name(c)` at `40000fd8`: on an identifier, its interned property index; otherwise a
-syntax error. -/
-theorem prop_name_spec :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ pnK x f Φ fa src bs -∗
-      slots (x 2 - 1616) 202 -∗ rtWorld -∗ propsInv -∗ cpVarsF fa -∗ cTk (x 10) src bs -∗
-      WP (AExpr.run ⟨&prop_name#64, x, f⟩) {{ Φ }} := by
+
+spec_holds prop_name_spec := by
   iintro #HC #HΦ #Hb K Hsl HW HPo HV HT
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR

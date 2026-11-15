@@ -9,6 +9,11 @@
 long __syscall(long n, long a0, long a1, long a2, long a3, long a4, long a5);
 long __syscall_ret(long r); /* -errno -> errno, -1 */
 
+/* Every address safejit uses lies below 2^47: NaN-boxing (js.h) keeps 48-bit pointers, and the
+   proofs' memory model needs this bound.  Linux may map memory up to 2^56 on Sv57, so mmap and
+   the start-up code check it. */
+#define __USER_TOP ((uintptr_t)1 << 47)
+
 /* Unsigned big integers: little-endian 32-bit limbs, d[0..n) valid,
    n == 0 or d[n-1] != 0. 128 limbs = 4096 bits (max needed ~3850). */
 #define BN_LIMBS 128

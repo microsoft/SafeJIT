@@ -6,7 +6,7 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 omit G in
 theorem boxBool_word {r : Nat} (hr : r < 32) :
@@ -173,7 +173,7 @@ theorem spl1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64} {
           slt_ofNat (show e.fi.fc.nlocals < 2 ^ 31 by omega) (show 5 < 2 ^ 31 by omega),
           slt_ofNat (show 5 < 2 ^ 31 by omega) (show e.fi.fc.nlocals < 2 ^ 31 by omega),
           decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not] at hb))
-    | (sl_pc_notin 1073795372 1073795456; sl_step Hc))
+    | (sl_pc_notin 1073795568 1073795652; sl_step Hc))
   all_goals
     sl_regs z2 hz2
     rcarry hz2
@@ -395,7 +395,7 @@ theorem fl1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64} {s
           slt_ofNat (show e.fi.fc.nlocals < 2 ^ 31 by omega) (show 5 < 2 ^ 31 by omega),
           slt_ofNat (show 5 < 2 ^ 31 by omega) (show e.fi.fc.nlocals < 2 ^ 31 by omega),
           decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not] at hb))
-    | (sl_pc_notin 1073794576 1073794640; sl_step Hc))
+    | (sl_pc_notin 1073794772 1073794836; sl_step Hc))
   all_goals
     sl_regs z2 hz2
     rcarry hz2

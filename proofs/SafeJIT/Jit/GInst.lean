@@ -52,7 +52,7 @@ theorem ic_sext_ofInt {v : Int} (h1 : -2 ^ 31 ≤ v) (h2 : v < 2 ^ 31) :
   rw [BitVec.toInt_signExtend_of_le (by omega), BitVec.toInt_ofInt, BitVec.toInt_ofInt,
     Int.bmod_eq_of_le_mul_two (by omega) (by omega), Int.bmod_eq_of_le_mul_two (by omega) (by omega)]
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 theorem ic_xm_sz {n : Nat} (h1 : 1 ≤ n) (h2 : n < 2 ^ 31) :
     xmSize (BitVec.signExtend 64 (BitVec.ofNat 32 n) <<< 2#6) = 4 * n := by
@@ -88,38 +88,44 @@ theorem ic_code_ptsQ {p : Perm} : ∀ (ws : List W) (b : Addr),
       iapply IH; ipureintro; simp at h; omega
 
 theorem ic_code_instrs {p : Perm} (hx : p.x = true) : ∀ (C : List W) (B : Addr),
-    bytesQ B .discard p (codeBytes C) ⊢ □ ∀ n w, ⌜C[n]? = some w⌝ → instrAt (ipc B n) w
+    bytesQ B .discard p (codeBytes C) ∗ cleanN B (codeBytes C).length ⊢
+      □ ∀ n w, ⌜C[n]? = some w⌝ → instrAt (ipc B n) w
   | [], _ => by
     iintro _; imodintro; iintro %n %w %h; simp at h
   | w :: C, B => by
     rw [show codeBytes (w :: C) = bytesOf 4 w ++ codeBytes C by simp [codeBytes]]
-    iintro H
+    iintro ⟨H, #Hk⟩
     ihave ⟨#H1, #H2⟩ := (bytesQ_append _ _ B).1 $$ H
-    rw [bytesOf_length]
-    ihave #IH := ic_code_instrs hx C _ $$ H2
+    rw [List.length_append, bytesOf_length]
+    ihave ⟨#K1, #K2⟩ := cleanN_add 4 B _ $$ Hk
+    ihave #IH := ic_code_instrs hx C _ $$ [H2 K2]
+    · iframe H2 K2
     imodintro; iintro %n %w' %h
     cases n with
     | zero =>
       simp at h; subst h
       unfold instrAt; iexists p
-      isplit
-      · ipureintro; exact hx
-      · rw [ptsN_eq_bytes, show ipc B 0 = B by simp]; iexact H1
+      isplitr; · ipureintro; exact hx
+      rw [show ipc B 0 = B by simp]
+      isplitr
+      · rw [ptsN_eq_bytes]; iexact H1
+      · iexact K1
     | succ n =>
       rw [show ipc B (n + 1) = ipc (B + BitVec.ofNat 64 4) n by
         simp only [ipc]; apply BitVec.eq_of_toNat_eq; simp; omega]
       iapply IH; ipureintro; simpa using h
-
-/-- Executable bytes (in user memory away from the CLINT) holding `C` are JIT code. -/
-theorem ic_codeAt_intro {p : Perm} {B : Addr} {dq : DFrac} (hx : p.x = true) (C : List W) (rest : List Byte)
-    (hB : B.toNat % 4 = 0) (hr : B.toNat + 4 * C.length ≤ 2 ^ 38)
+/-- Executable bytes (in user memory away from the CLINT) holding `C`, coherent with the
+instruction cache, are JIT code. -/
+theorem ic_codeAt_intro {p : Perm} {B : Addr} (hx : p.x = true) (C : List W) (rest : List Byte)
+    (hB : B.toNat % 4 = 0) (hr : B.toNat + 4 * C.length ≤ 2 ^ 47)
     (hcl : B.toNat + 4 * C.length ≤ 0x2000000 ∨ 0x20C0000 ≤ B.toNat) :
-    bytesQ B dq p (codeBytes C ++ rest) ⊢ |==> codeAt B C := by
-  iintro H
-  ihave ⟨H, -⟩ := (bytesQ_append _ _ B).1 $$ H
-  imod bytesQ_persist _ _ _ $$ H with #H
-  ihave #Hi := ic_code_instrs hx C B $$ H
-  imodintro
+    bytesQ B .discard p (codeBytes C ++ rest) ∗ cleanN B (codeBytes C ++ rest).length ⊢ codeAt B C := by
+  iintro ⟨H, #Hk⟩
+  ihave ⟨#H, -⟩ := (bytesQ_append _ _ B).1 $$ H
+  rw [List.length_append]
+  ihave ⟨#Hk, -⟩ := cleanN_add _ B _ $$ Hk
+  ihave #Hi := ic_code_instrs hx C B $$ [H Hk]
+  · iframe H Hk
   unfold codeAt
   isplit
   · ipureintro; intro n hn
@@ -147,22 +153,22 @@ theorem ic_off_pos {v : Int} (h : 0 ≤ v) (h2 : v < 2 ^ 28) :
   simp [Nat.shiftLeft_eq]; omega
 
 /-- The registers the `pc_map` loop writes. -/
-def icL : List Nat := [8, 11, 12, 13, 14, 15]
+def icL : List Nat := [9, 11, 12, 13, 14, 15]
 
 set_option maxHeartbeats 16000000 in
-/-- `install_code+0xe8`: the loop filling the `pc_map` of the `JitCode`. -/
+/-- `install_code+0xec`: the loop filling the `pc_map` of the `JitCode`. -/
 theorem ic_offs {f : Nat → BitVec 64} {Φ : Byte → IP} {fp pm tab : Addr} {P : List Int} {n : Nat}
     (hP : P.length = n) (hn : n < 2 ^ 28) (hv : ∀ v ∈ P, -2 ^ 31 ≤ v ∧ v < 2 ^ 28)
     (hpm : pm.toNat % 4 = 0) (htab : tab.toNat % 4 = 0) (hfp : fp.toNat % 4 = 0) :
-    ∀ (k : Nat) (x : Nat → BitVec 64), k < n → x 0 = 0 → x 16 = fp →
-      x 14 = pm + BitVec.ofNat 64 (4 * k) → x 8 = BitVec.ofNat 64 k → x 15 = tab + BitVec.ofNat 64 (4 * k) →
+    ∀ (k : Nat) (x : Nat → BitVec 64), k < n → x 0 = 0 → x 10 = fp →
+      x 14 = pm + BitVec.ofNat 64 (4 * k) → x 9 = BitVec.ofNat 64 k → x 15 = tab + BitVec.ofNat 64 (4 * k) →
       ⊢ textCode -∗ □ ptsN (fp + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 n) -∗
         bytesAt pm rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
         bytesAt tab rwPerm (codeBytes (icOffs P k) ++ List.replicate (4 * (n - k)) 0) -∗
         (∀ x', ⌜Clobbers x x' icL⌝ -∗ bytesAt pm rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
-          bytesAt tab rwPerm (codeBytes (icOffs P n)) -∗ WP (AExpr.run ⟨&install_code+0x114#64, x', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&install_code+0xe8#64, x, f⟩) {{ Φ }}
-  | k, x, hk, x0, x16, x14, x8, x15 => by
+          bytesAt tab rwPerm (codeBytes (icOffs P n)) -∗ WP (AExpr.run ⟨&install_code+0x118#64, x', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&install_code+0xec#64, x, f⟩) {{ Φ }}
+  | k, x, hk, x0, xfp, x14, xk, x15 => by
     iintro #Hc #Hn Hpm Htab K
     have hkP : k < P.length := by omega
     have hg : P.getD k (-1) = P[k] := by simp [List.getD_eq_getElem?_getD, hkP]
@@ -185,11 +191,11 @@ theorem ic_offs {f : Nat → BitVec 64} {Φ : Byte → IP} {fp pm tab : Addr} {P
       all_goals try (simp [updX, x15, icOffs_length]; done)
       ihave Hn1 := Hn
       sl_step Hc with Hn1
-      all_goals try (simp [updX, x16]; done)
-      all_goals try (simp [updX, x16]; bv_omega)
+      all_goals try (simp [updX, xfp]; done)
+      all_goals try (simp [updX, xfp]; bv_omega)
       sl_steps Hc
       sl_step Hc
-      rw [x8, addiw1 k (by omega), sext_ofNat (show n < 2 ^ 31 by omega), slt_ofNat64 (a := k + 1) (b := n) (by omega) (by omega)]
+      rw [xk, addiw1 k (by omega), sext_ofNat (show n < 2 ^ 31 by omega), slt_ofNat64 (a := k + 1) (b := n) (by omega) (by omega)]
       ihave Htab := Htb $$ Ho
       ihave Hpm := Hpb $$ Hw
       rw [show (4294967295#32 : BitVec 32) = icOff (P.getD k (-1)) by
@@ -201,7 +207,7 @@ theorem ic_offs {f : Nat → BitVec 64} {Φ : Byte → IP} {fp pm tab : Addr} {P
       have hcz : Clobbers x z icL := Clobbers.mono hclT (by decide)
       by_cases hk1 : k + 1 < n
       · rw [if_pos (by simp [hk1])]
-        iapply ic_offs (f := f) (Φ := Φ) hP hn hv hpm htab hfp (k + 1) z hk1 x0 x16 (by rw [x14]; bv_omega) (by rw [x8])
+        iapply ic_offs (f := f) (Φ := Φ) hP hn hv hpm htab hfp (k + 1) z hk1 x0 xfp (by rw [x14]; bv_omega) (by rw [xk])
           (by rw [x15]; bv_omega) $$ Hc Hn Hpm Htab
         iintro %y' %hc'
         iapply K $$ %y' %(Clobbers.trans hcz hc')
@@ -214,11 +220,11 @@ theorem ic_offs {f : Nat → BitVec 64} {Φ : Byte → IP} {fp pm tab : Addr} {P
       all_goals try (simp [updX, x15, icOffs_length]; done)
       ihave Hn1 := Hn
       sl_step Hc with Hn1
-      all_goals try (simp [updX, x16]; done)
-      all_goals try (simp [updX, x16]; bv_omega)
+      all_goals try (simp [updX, xfp]; done)
+      all_goals try (simp [updX, xfp]; bv_omega)
       sl_steps Hc
       sl_step Hc
-      rw [x8, addiw1 k (by omega), sext_ofNat (show n < 2 ^ 31 by omega), slt_ofNat64 (a := k + 1) (b := n) (by omega) (by omega)]
+      rw [xk, addiw1 k (by omega), sext_ofNat (show n < 2 ^ 31 by omega), slt_ofNat64 (a := k + 1) (b := n) (by omega) (by omega)]
       ihave Htab := Htb $$ Ho
       ihave Hpm := Hpb $$ Hw
       rw [ic_off_pos (by omega) hvk.2,
@@ -229,7 +235,7 @@ theorem ic_offs {f : Nat → BitVec 64} {Φ : Byte → IP} {fp pm tab : Addr} {P
       have hcz : Clobbers x z icL := Clobbers.mono hclT (by decide)
       by_cases hk1 : k + 1 < n
       · rw [if_pos (by simp [hk1])]
-        iapply ic_offs (f := f) (Φ := Φ) hP hn hv hpm htab hfp (k + 1) z hk1 x0 x16 (by rw [x14]; bv_omega) (by rw [x8])
+        iapply ic_offs (f := f) (Φ := Φ) hP hn hv hpm htab hfp (k + 1) z hk1 x0 xfp (by rw [x14]; bv_omega) (by rw [xk])
           (by rw [x15]; bv_omega) $$ Hc Hn Hpm Htab
         iintro %y' %hc'
         iapply K $$ %y' %(Clobbers.trans hcz hc')
@@ -294,7 +300,7 @@ theorem w_installCode {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr
   sl_step Hc
   sl_regs z1 hz1
   rcarry hz1
-  rw [ic_pg hC2] at r11 r9
+  rw [ic_pg hC2] at r11 r8
   have hpg : 4096 ≤ pageUp (4 * C.length) ∧ 4 * C.length ≤ pageUp (4 * C.length) ∧
       pageUp (4 * C.length) < 2 ^ 31 ∧ pageUp (4 * C.length) % 4096 = 0 := by
     simp only [pageUp, pageSize]; omega
@@ -304,8 +310,8 @@ theorem w_installCode {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr
     pageUp_of_aligned (by simp only [pageSize]; exact hpg.2.2.2)] at hv
   rw [r12, ofProt_rw]
   rcarry hcl2
-  have s8 : z2 8 = y 8 := hclT 8 (by decide)
-  have s19 : z2 19 = y 19 := hclT 19 (by decide)
+  have s9 : z2 9 = y 9 := hclT 9 (by decide)
+  have s18 : z2 18 = y 18 := hclT 18 (by decide)
   simp only [BitVec.reduceNot, BitVec.reduceAnd]
   sl_step Hc
   sl_step Hc
@@ -321,7 +327,7 @@ theorem w_installCode {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr
     iapply K $$ %z3 %hret [] [Hs F0 F1 F2 F3 F4 F5] Hos HS He HA J0 J8 J16 J24 Hb Hpm
     · unfold icRes; ileft; ipureintro; rfacts
     · iapply ic_slots; iframe
-  have hvL : v.toNat % 4096 = 0 ∧ v.toNat + L ≤ 2 ^ 38 ∧
+  have hvL : v.toNat % 4096 = 0 ∧ v.toNat + L ≤ 2 ^ 47 ∧
       (v.toNat + L ≤ 0x2000000 ∨ 0x20C0000 ≤ v.toNat) := by
     obtain ⟨h1, h2, h3⟩ := hok
     simp [Sys.pageAligned, pageSize, Sys.userTop, Mem.clintBase, Mem.clintSize] at h1 h2 h3
@@ -367,7 +373,6 @@ theorem w_installCode {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr
   rcarry hcl6
   simp only [BitVec.reduceNot, BitVec.reduceAnd]
   sl_step Hc
-  sl_step Hc
   rcases h6 with ⟨h6, rfl⟩ | ⟨h6, rfl⟩
   · rw [if_pos (by rw [h6]; decide)]
     sl_steps Hc
@@ -394,16 +399,48 @@ theorem w_installCode {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr
     · unfold icRes; ileft; ipureintro; rfacts
     · iapply ic_slots; iframe
   rw [if_neg (by rw [h6]; decide)]
-  imod ic_codeAt_intro (p := Perm.ofProt 5#64) (by decide) C _ (by omega) (by omega) (by omega) $$ Hm with #Hcode
   sl_steps Hc
   all_goals try bv_omega
   sl_step Hc
   sl_regs z7 hz7
   rcarry hz7
-  iapply flush_icache_spec z7 f os hx0 hgp Φ $$ Hc Hos He
-  iintro %z8 %⟨hcl8, -⟩ Hos He
+  iapply flush_icache_spec z7 f os hx0 hgp (by decide) Φ $$ Hc Hos He Hm
+  iintro %z8 %hcl8 Hr Hos He
   rcarry hcl8
   simp only [BitVec.reduceNot, BitVec.reduceAnd]
+  sl_step Hc
+  sl_step Hc
+  icases Hr with (⟨%h8, Hm⟩ | ⟨%h8, #Hm, #Hk⟩)
+  · -- the kernel did not flush the instruction cache: give the code up
+    rw [if_pos (by rfacts <;> (try rw [h8]) <;> decide)]
+    sl_steps Hc
+    sl_step Hc
+    sl_regs z9 hz9
+    rcarry hz9
+    have e9 : z9 10 = v := by rfacts
+    ihave Hm := bytesAt_mv (b := z9 10) e9.symm $$ Hm
+    have hlen9 : (codeBytes C ++ List.replicate (pageUp (4 * C.length) - 4 * C.length) 0).length = (z9 11).toNat := by
+      rw [r11, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; simp [codeBytes_length]; omega
+    iapply munmap_spec z9 f os _ _ hx0 hgp
+      (by rw [e9]; simp [Sys.pageAligned, pageSize]; exact hvL.1) hlen9
+      (by simp [codeBytes_length, pageSize]; rw [show 4 * C.length + (pageUp (4 * C.length) - 4 * C.length) =
+        pageUp (4 * C.length) by omega]; exact hpg.2.2.2) Φ $$ Hc Hos He Hm
+    iintro %bs' %z10 %⟨hcl10, -⟩ - Hos He
+    rcarry hcl10
+    simp only [BitVec.reduceNot, BitVec.reduceAnd]
+    sl_steps Hc
+    all_goals try bv_omega
+    sl_step Hc
+    sl_regs z11 hz11
+    rcarry hz11
+    have hret : Clobbers y z11 callerSaved := by rret
+    iapply K $$ %z11 %hret [] [Hs F0 F1 F2 F3 F4 F5] Hos HS He HA J0 J8 J16 J24 Hb Hpm
+    · unfold icRes; ileft; ipureintro; rfacts
+    · iapply ic_slots; iframe
+  rw [if_neg (by rfacts <;> (try rw [h8]) <;> decide)]
+  ihave #Hcode := ic_codeAt_intro (p := Perm.ofProt 5#64) (B := v) (by decide) C
+    (List.replicate (pageUp (4 * C.length) - 4 * C.length) 0) (by omega) (by omega) (by omega) $$ [Hm Hk]
+  · iframe Hm Hk
   sl_step Hc
   sl_step Hc
   sl_regs z9 hz9
@@ -413,7 +450,7 @@ theorem w_installCode {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr
   · iapply slots_mv (by rw [r2]; try bv_omega) $$ Hs
   unfold xmK
   iintro %z10 %hc10 Hj HA Hs Hos HS He
-  have e10 : xmSize (z9 10) = 32 := by rw [r10]; rfl
+  have e10 : xmSize (z9 10) = 32 := by rfacts; rfl
   rw [e10]
   rcarry hc10
   ihave ⟨%hm, -, -, Hj⟩ := mblock_eq.1 $$ Hj
@@ -472,8 +509,8 @@ theorem w_installCode {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr
   sl_regs z15 hz15
   rcarry hz15
   have hret : Clobbers y z15 callerSaved := by rret
-  have e19 : z10 19 = v := by rfacts
-  rw [e19]
+  have e18 : z10 18 = v := by rfacts
+  rw [e18]
   imod ptsN_persist _ _ _ _ $$ Hj0 with #Hj0
   imod ptsN_persist _ _ _ _ $$ Hj16 with #Hj16
   imod bytesQ_persist _ _ _ $$ Ht with #Ht

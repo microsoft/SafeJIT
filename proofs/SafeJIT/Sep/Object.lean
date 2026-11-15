@@ -1,4 +1,4 @@
-import SafeJIT.Sep.Array
+import SafeJIT.Sep.Intf.Array
 
 /-! Reading objects: array elements and object slots, and facts about shapes. -/
 

@@ -6,7 +6,7 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 set_option maxHeartbeats 8000000 in
 /-- `LI(j, rd, v)` for any 64-bit `v`. -/

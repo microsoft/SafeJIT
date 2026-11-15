@@ -1,31 +1,27 @@
 /-
 `rt_unop` (`400099c0`): `-`, `!`, `~`, `+`, `++`, `--` on a value.
 -/
-import SafeJIT.Sep.BinopT
+import SafeJIT.Sep.Intf.UnOp
+import SafeJIT.Sep.Intf.BinopT
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.js_error_spec.Stmt]
+variable [Holds SafeJIT.Sep.mk_number_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
+variable [Holds SafeJIT.Sep.to_int32_spec.Stmt]
+variable [Holds SafeJIT.Sep.to_number_spec.Stmt]
 variable [HG : HeapGS]
-
-/-- `rt_unop`'s stack: its 2-word frame above `to_int32`'s. -/
-def uoW (nj : Nat) : Nat := t32W nj + 2
-
-/-- The continuation of `rt_unop`: a valid value in `a0`, of which `P` holds. -/
-abbrev uoK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 64 → Prop := fun _ => True) : IP :=
-  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗ ⌜P (x' 10)⌝ -∗
-    slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) -∗ rtWorld -∗ joinSt nj -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 theorem uoK_mono {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {P Q : BitVec 64 → Prop}
     (h : ∀ r, Q r → P r) : uoK x f nj Φ P ⊢ uoK x f nj Φ Q := by
   iintro K %x' %f' %hc #Hv %hq
   iapply K $$ %x' %f' %hc Hv %(h _ hq)
-
-/-- `rt_unop`'s result predicate: `!` returns a boolean. -/
-def uoP (o r : BitVec 64) : Prop := o.toNat = 28 → isBoolV r
 
 /-- The state inside `rt_unop`'s frame. -/
 abbrev uoM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 64 → Prop := fun _ => True) : IP :=
@@ -48,34 +44,6 @@ theorem uo_open (x : Nat → BitVec 64) (nj : Nat) (hsl : 8 * uoW nj ≤ (x 2).t
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
   iframe H0
   iexists _; iapply ptsN_mv (by bv_omega) $$ H1
-
-theorem uo_close (x : Nat → BitVec 64) (nj : Nat) (hsl : 8 * uoW nj ≤ (x 2).toNat) {c : BitVec 64} :
-    (word8 (x 2 - 16) ∗ sv (x 2 - 8) c) ∗ slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (t32W nj) ⊢
-      slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) := by
-  have e := slots_split (a := x 2 - BitVec.ofNat 64 (8 * uoW nj)) (t32W nj) 2 (b := x 2 - 16)
-    (by unfold uoW at hsl ⊢; bv_omega)
-  rw [show t32W nj + 2 = uoW nj from rfl] at e
-  iintro ⟨⟨H0, H1⟩, Hl⟩
-  iapply e.2
-  iframe Hl
-  iapply slots_succ.2; iframe H0
-  iapply slots_succ.2; isplitl [H1]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H1
-  simp only [slots]; iempintro
-
-omit HG in
-/-- Split `rt_unop`'s callee area into 4 low words and `to_number`'s stack. -/
-theorem uo_lo (x : Nat → BitVec 64) (nj : Nat) (hsl : 8 * uoW nj ≤ (x 2).toNat) :
-    slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (t32W nj) ⊣⊢
-      slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) 4 ∗
-      slots (x 2 - 16 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) := by
-  have := tsW_ge nj
-  rw [show t32W nj = 4 + tnW nj by unfold t32W; omega]
-  exact slots_split 4 (tnW nj) (by unfold uoW t32W tnW at hsl ⊢; bv_omega)
-
-omit G HG in
-theorem FKeep.updk {f g : Nat → BitVec 64} (h : FKeep f g) (k : Nat) (hk : k = 10 ∨ k = 14 ∨ k = 15)
-    (v : BitVec 64) : FKeep f (updF g k v) := by
-  intro r hr; simp only [updF]; rw [if_neg (by omega)]; exact h r hr
 
 section uo
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
@@ -101,29 +69,6 @@ theorem uo_mk {z g : Nat → BitVec 64} {c : BitVec 64} (hz : Clobbers x z calle
   · ipureintro; trivial
   iapply uo_close x nj hsl
   iframe Hl H0 H1
-
-set_option hygiene false in
-/-- `jal to_number` on `a0`, continuing after the call with registers `x1`. -/
-macro "uo_tn" : tactic => `(tactic| (
-  ihave ⟨Hlo, Hl⟩ := (uo_lo x nj hsl).1 $$ Hl
-  sl_step Hc
-  sl_regs z hz
-  have hz0 : z 0 = 0 := by subst hz; sl_simp; exact (hyA 0 (by decide)).trans hx0
-  have hz3 : z 3 = gpAddr := by subst hz; sl_simp; exact (hyA 3 (by decide)).trans hgp
-  have hz2 : z 2 = x 2 - 16 := by subst hz; sl_simp; exact hy2
-  have hz10 : z 10 = x 11 := by subst hz; sl_simp; exact h10
-  have hzA : Clobbers x z (1 :: 2 :: callerSaved) := by subst hz; eclobu hyA
-  iapply to_number_spec (x := z) (pm := pm) hz0 hz3 (by rw [hz2]; bv_omega)
-    (by rw [hz2]; unfold uoW t32W at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [H0 H1 Hlo K]
-  · rw [hz10]; iexact Ha
-  · iapply slots_mv (by rw [hz2]) $$ Hl
-  iintro %x1 %f1 %⟨hc1, hf1⟩ Hl HW HJ
-  sl_ret hz
-  have hx1A : Clobbers x x1 (1 :: 2 :: callerSaved) := hzA.trans (hc1.mono fun j hj =>
-    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))
-  have hx12 : x1 2 = x 2 - 16 := by rw [hc1 2 (by decide)]; exact hz2
-  ihave Hl := (uo_lo x nj hsl).2 $$ [Hlo Hl]
-  · iframe Hlo; iapply slots_mv (by rw [hz2]) $$ Hl))
 
 set_option hygiene false in
 /-- At `j mk_number` (after `ld ra; …; addi sp`), close via `uo_mk`. -/
@@ -208,21 +153,6 @@ theorem uo_not {y g : Nat → BitVec 64} (hy : UO x y) (hg : FKeep f g) (h10 : y
   iapply uo_close x nj hsl
   iframe Hl H0
   iapply ptsN_mv (by bv_omega) $$ H1
-
-set_option hygiene false in
-/-- At `40009a70`: `~a0`, boxed as an `int32`, and return. -/
-macro "uo_bn_fin" hxA:ident hf:term : tactic => `(tactic| (
-  sl_step Hc with H1
-  iterate 8 sl_step Hc
-  sl_regs v hv
-  iapply K $$ %v %_ [] [] [] [H0 H1 Hl] HW HJ
-  · ipureintro; exact ⟨by subst hv; restore_clob $hxA, $hf⟩
-  · iapply isNum_valOk
-    subst hv; sl_simp; unfold IsNum; right; bv_decide
-  · ipureintro; trivial
-  iapply uo_close x nj hsl
-  iframe Hl H0
-  iapply ptsN_mv (by bv_omega) $$ H1))
 
 set_option maxHeartbeats 8000000 in
 /-- `~`: an `int32` directly, anything else through `to_int32`. -/
@@ -318,14 +248,8 @@ local macro "uo_asm" : tactic => `(tactic| (
   iexact K))
 
 set_option maxHeartbeats 16000000 in
-/-- `rt_unop(op, a)`: for a valid value `a`, return a valid value (or exit). -/
-theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * uoW nj ≤ (x 2).toNat)
-    (hnj : nj ≤ 1000) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) -∗ rtWorld -∗ joinSt nj -∗
-      uoK x f nj Φ (uoP (x 10)) -∗
-      WP (AExpr.run ⟨&rt_unop#64, x, f⟩) {{ Φ }} := by
+
+spec_holds rt_unop_spec := by
   iintro #HC #HΦ #Ha Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨⟨H0, ⟨%w1, H1⟩⟩, Hl⟩ := uo_open x nj hsl $$ Hl

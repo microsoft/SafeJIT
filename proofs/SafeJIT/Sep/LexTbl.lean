@@ -1,9 +1,9 @@
 /-
 `lex`'s punctuator table `puncts` (`4000f5d8`): 48 strings and a `NULL`.
 -/
-import SafeJIT.Sep.BinopT
-import SafeJIT.Sep.CompState
-import SafeJIT.Sep.Main
+import SafeJIT.Sep.Intf.BinopT
+import SafeJIT.Sep.Intf.CompState
+import SafeJIT.Sep.Intf.Main
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image

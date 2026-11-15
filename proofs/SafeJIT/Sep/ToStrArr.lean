@@ -1,10 +1,24 @@
-import SafeJIT.Sep.ToStrEnt
+import SafeJIT.Sep.Intf.ToStrArr
+import SafeJIT.Sep.Intf.ToStrEnt
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.free_rt.Stmt]
+variable [Holds SafeJIT.Sep.gc_add_spec.Stmt]
+variable [Holds SafeJIT.Sep.js_error_lit.Stmt]
+variable [Holds SafeJIT.Sep.malloc_spec.Stmt]
+variable [Holds SafeJIT.Sep.memcpy_spec.Stmt]
+variable [Holds SafeJIT.Sep.oom_part.Stmt]
+variable [Holds SafeJIT.Sep.realloc_spec.Stmt]
+variable [Holds SafeJIT.Sep.str_new_spec.Stmt]
+variable [Holds SafeJIT.Sep.ts_c04.Stmt]
+variable [Holds SafeJIT.Sep.ts_entry.Stmt]
+variable [Holds SafeJIT.Sep.ts_ret.Stmt]
 variable [HG : HeapGS]
 
 /-! ## `to_string`'s array join -/
@@ -56,23 +70,6 @@ theorem sx_dec {nj : Nat} (h : nj < 1000) :
   generalize BitVec.ofNat 64 nj = v at *
   bv_decide
 
-/-- Open the heap at the array `a`, inside the runtime's world. -/
-theorem rtWorld_arr {a : Addr} :
-    ⊢ objAt a .arr -∗ rtWorld -∗ ∃ vs, arrRaw a vs ∗ ([∗list] v ∈ vs, valOk v) ∗ (arrBody a -∗ rtWorld) := by
-  iintro #Ho HW
-  unfold objAt
-  icases Ho with ⟨-, #Hty, -⟩
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗
-    errno ∗ allocInv ∗ heapInv ∗ bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld) from .rfl) $$ HW
-  ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
-  ihave ⟨%vs, Hr, Hvs⟩ := (show objBody a .arr ⊢ iprop(∃ vs, arrRaw a vs ∗ [∗list] v ∈ vs, valOk v)
-    from .rfl) $$ Hb
-  iexists vs; iframe Hr Hvs
-  iintro Hb
-  ihave HH := Hcl $$ [Hb]
-  · unfold objBody; iexact Hb
-  unfold rtWorld; iexists os; iframe
-
 /-- The join loop's resources at `400089ec`, with the array `a` opened. -/
 abbrev ajLI (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (a b : Addr) (cap i : Nat) : IP :=
   iprop(ajB x ∗ ajR x f nj Φ ∗ joinSt (nj + 1) ∗ (∃ bs, mblock b cap bs) ∗
@@ -89,31 +86,6 @@ def ajNx (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (pm : Perm) (a 
   ∀ (y g : Nat → BitVec 64) (b : Addr) (cap pos : Nat), LR x y a b cap pos i → FAgS f g →
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt a .arr -∗ ajLI x f nj Φ a b cap i -∗
       WP (AExpr.run ⟨&to_string+0x5b0#64, y, g⟩) {{ Φ }}
-
-omit HG in
-/-- Carve `n` bytes at offset `i` out of a range, to be replaced by any `n` bytes. -/
-theorem bytesQ_mid {dq : DFrac} {p : Perm} (bs : List Byte) (i n : Nat) (a : Addr)
-    (h : i + n ≤ bs.length) :
-    bytesQ a dq p bs ⊢ bytesQ (a + BitVec.ofNat 64 i) dq p ((bs.drop i).take n) ∗
-      ∀ ds, ⌜ds.length = n⌝ -∗ bytesQ (a + BitVec.ofNat 64 i) dq p ds -∗
-        bytesQ a dq p (bs.take i ++ ds ++ bs.drop (i + n)) := by
-  iintro H
-  ihave ⟨H1, H2⟩ := (bytesQ_split bs i a).1 $$ H
-  ihave ⟨H2, H3⟩ := (bytesQ_split (bs.drop i) n _).1 $$ H2
-  rw [show min i bs.length = i by omega]
-  iframe H2
-  iintro %ds %hds H
-  iapply (bytesQ_append _ _ a).2
-  isplitl [H1 H]
-  · iapply (bytesQ_append _ _ a).2
-    iframe H1
-    rw [List.length_take, show min i bs.length = i by omega]
-    iexact H
-  · rw [List.drop_drop, List.length_append, List.length_take, hds, show min i bs.length = i by omega]
-    simp only [List.length_drop, show min n (bs.length - i) = n by omega]
-    rw [show a + BitVec.ofNat 64 i + BitVec.ofNat 64 n = a + BitVec.ofNat 64 (i + n) by
-      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
-    iexact H3
 
 omit G HG in
 theorem sx32 {n : Nat} (h : n < 2 ^ 31) : BitVec.signExtend 64 (BitVec.ofNat 32 n) = BitVec.ofNat 64 n := by
@@ -187,13 +159,6 @@ theorem ajR_top (k : Nat) (hk : k ≤ 170) {x f : Nat → BitVec 64} {nj : Nat} 
   isplitl [HS3]; · iexact HS3
   isplitl [Hl]; · iexact Hl
   iexact K
-
-/-- `to_string`'s specification at join depth `nj`. -/
-def tsSpec (nj : Nat) (pm : Perm) : Prop :=
-  ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP), x 0 = 0 → x 3 = gpAddr → (x 2).toNat % 16 = 0 →
-    8 * tsW nj ≤ (x 2).toNat →
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ slots (x 2 - BitVec.ofNat 64 (8 * tsW nj)) (tsW nj) -∗
-      rtWorld -∗ joinSt nj -∗ tsK x f nj Φ -∗ WP (AExpr.run ⟨&to_string#64, x, f⟩) {{ Φ }}
 
 /-- All of the stack below the frame, for the recursive call. -/
 theorem ajR_all {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} (hnj : nj < 1000) :
@@ -393,7 +358,7 @@ theorem aj_a88 {y g : Nat → BitVec 64} {a b s : Addr} {cap pos i : Nat} {cs bs
   iintro #HC #HΦ #Ha #Hs HB HR HW HJ Hm
   ihave #Hc := rtCtx_text $$ HC
   ihave %hcs := objAt_str_len $$ Hs
-  ihave ⟨%hap, -⟩ := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 38⌝ ∗ True)
+  ihave ⟨%hap, -⟩ := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 47⌝ ∗ True)
     from by unfold objAt; iintro ⟨%h, -⟩; isplitr; · ipureintro; exact h
             · ipureintro; trivial) $$ Ha
   ihave %hps := objAt_pure $$ Hs
@@ -778,7 +743,7 @@ theorem aj_aec {y g : Nat → BitVec 64} {a b : Addr} {cap pos i : Nat} {bs : Li
       bytesQ (x' 10 + 8#64) (.own 1) rwPerm ([] ++ [0]) from by rw [ptsN_eq_bytes]; exact .rfl) $$ H1
   iapply wp_ptsN_user (n := 3) $$ Ht
   iintro %hu Ht
-  have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38 := by
+  have hp : (x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 47 := by
     refine ⟨hmb.1, hmb.2.1, ?_⟩
     simpa [UserAddr, Sys.userTop] using hu.1
   ihave Ht := (show ptsN (x' 10) (.own 1) rwPerm (3+1) 0#32 ⊢
@@ -849,7 +814,7 @@ theorem aj_step {a : Addr} {i : Nat} (REC : tsSpec (nj + 1) pm) (hnj : nj < 1000
   have hy3 : y 3 = gpAddr := (hy 3 (by decide)).trans hgp
   iintro #HC #HΦ #Ha ⟨HB, HR, HJ, ⟨%bs, Hm⟩, %vs, %hiv, Hraw, #Hvs, Hcl⟩
   ihave #Hc := rtCtx_text $$ HC
-  ihave ⟨%hap, -⟩ := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 38⌝ ∗ True)
+  ihave ⟨%hap, -⟩ := (show objAt a .arr ⊢ iprop(⌜a.toNat % 16 = 0 ∧ 16 ≤ a.toNat ∧ a.toNat < 2 ^ 47⌝ ∗ True)
     from by unfold objAt; iintro ⟨%h, -⟩; isplitr; · ipureintro; exact h
             · ipureintro; trivial) $$ Ha
   rw [← h8] at hap
@@ -1165,7 +1130,7 @@ theorem ts_980 {y g : Nat → BitVec 64} {a : Addr} (REC : tsSpec (nj + 1) pm) (
   icases Hres with (%hm | Hm)
   · exact absurd hm hz
   ihave ⟨%vs, Hr, #Hvs, Hcl⟩ := rtWorld_arr $$ Ha HW
-  ihave ⟨%hap, -⟩ := (show objAt (y 8) .arr ⊢ iprop(⌜(y 8).toNat % 16 = 0 ∧ 16 ≤ (y 8).toNat ∧ (y 8).toNat < 2 ^ 38⌝ ∗ True)
+  ihave ⟨%hap, -⟩ := (show objAt (y 8) .arr ⊢ iprop(⌜(y 8).toNat % 16 = 0 ∧ 16 ≤ (y 8).toNat ∧ (y 8).toNat < 2 ^ 47⌝ ∗ True)
     from by unfold objAt; iintro ⟨%h, -⟩; isplitr; · ipureintro; exact h
             · ipureintro; trivial) $$ Ha
   unfold arrRaw
@@ -1396,8 +1361,7 @@ theorem ts_step {nj : Nat} {pm : Perm} (REC : nj < 1000 → tsSpec (nj + 1) pm) 
   fun _ _ _ hx0 hgp hsp hsl =>
     ts_entry hx0 hgp hsp hsl (fun hy hg h8 => ts_arr hx0 hgp hsp hsl REC hy hg h8)
 
-/-- `to_string` (`400084c8`) at every join depth. -/
-theorem to_string_spec {pm : Perm} (nj : Nat) (hnj : nj ≤ 1000) : tsSpec nj pm := by
+spec_holds to_string_spec := by
   generalize hk : 1000 - nj = k
   induction k generalizing nj with
   | zero => exact ts_step fun h => by omega

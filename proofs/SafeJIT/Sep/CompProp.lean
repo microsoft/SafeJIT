@@ -1,7 +1,10 @@
 /-
 `emit_prop` (`40000e54`): a property access with a fresh inline cache.
 -/
-import SafeJIT.Sep.CompConst
+import SafeJIT.Sep.Intf.CompProp
+import SafeJIT.Sep.Intf.CompConst
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -9,51 +12,18 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
-/-- The registers `emit_prop` keeps (all callee-saved ones but `ra`, `sp`, `s0`–`s4`). -/
-def EpP (x v : Nat → BitVec 64) : Prop :=
-  ∀ k, k ∉ callerSaved → k ∉ [1, 2, 8, 9, 18, 19, 20] → v k = x k
-
-omit G HG in
-theorem epP_upd {x v : Nat → BitVec 64} {j : Nat} {w : BitVec 64} (h : EpP x v)
-    (hj : j ∈ [1, 2, 8, 9, 18, 19, 20] ∨ j ∈ callerSaved) : EpP x (updX v j w) := by
-  intro k hk hl
-  have : k ≠ j := by
-    rintro rfl; rcases hj with hj | hj
-    · exact hl hj
-    · exact hk hj
-  simp only [updX, this, _root_.false_and, if_false]
-  exact h k hk hl
+variable [Holds SafeJIT.Sep.emit_byte_em.Stmt]
+variable [Holds SafeJIT.Sep.emit_op_spec.Stmt]
+variable [Holds SafeJIT.Sep.syntax_error_lit.Stmt]
+variable [Holds SafeJIT.Sep.xrealloc_gbuf.Stmt]
 
 omit G HG in
 theorem epP_clob {x v v' : Nat → BitVec 64} (h : EpP x v) (hc : Clobbers v v' callerSaved) : EpP x v' :=
   fun k hk hl => (hc k hk).trans (h k hk hl)
 
-macro "ep_tac" : tactic => `(tactic| ((repeat (refine epP_upd ?_ (by decide))); first | assumption | exact fun _ _ _ => rfl))
-
-/-- `EpP` while `s5` is in use. -/
-def EpQ (x v : Nat → BitVec 64) : Prop :=
-  ∀ k, k ∉ callerSaved → k ∉ [1, 2, 8, 9, 18, 19, 20, 21] → v k = x k
-
-omit G HG in
-theorem epQ_upd {x v : Nat → BitVec 64} {j : Nat} {w : BitVec 64} (h : EpQ x v)
-    (hj : j ∈ [1, 2, 8, 9, 18, 19, 20, 21] ∨ j ∈ callerSaved) : EpQ x (updX v j w) := by
-  intro k hk hl
-  have : k ≠ j := by
-    rintro rfl; rcases hj with hj | hj
-    · exact hl hj
-    · exact hk hj
-  simp only [updX, this, _root_.false_and, if_false]
-  exact h k hk hl
-
 omit G HG in
 theorem epQ_clob {x v v' : Nat → BitVec 64} (h : EpQ x v) (hc : Clobbers v v' callerSaved) : EpQ x v' :=
   fun k hk hl => (hc k hk).trans (h k hk hl)
-
-omit G HG in
-theorem epQ_of {x v : Nat → BitVec 64} (h : EpP x v) : EpQ x v :=
-  fun k hk hl => h k hk (by simp at hl ⊢; omega)
-
-macro "eq_tac" : tactic => `(tactic| ((repeat (refine epQ_upd ?_ (by decide))); first | assumption | exact epQ_of ‹_›))
 
 /-- The frame of `emit_prop` (`s5`, `s4`, `s3`, `s2`, `s1`, `s0`, `ra` saved at `8`–`56`). -/
 abbrev epFr (x : Nat → BitVec 64) (w0 w1 : BitVec (8 * 8)) : IP :=
@@ -139,14 +109,6 @@ theorem icsBytes_length (ns : List Nat) : (icsBytes ns).length = 24 * ns.length 
 omit G HG in
 theorem icsBytes_snoc (ns : List Nat) (n : Nat) : icsBytes (ns ++ [n]) = icsBytes ns ++ icBytes n := by
   simp [icsBytes]
-
-/-- The continuation of `emit_prop(c, op, nm)` on the emitter `e`. -/
-abbrev epropK (x f : Nat → BitVec 64) (fa s : Addr) (e : Em) (op : Nat) (Φ : Byte → IP) : IP :=
-  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ ⌜e.sp - cPops op + cPushes op ≤ 30000⌝ -∗
-    slots (x 2 - 1584) 198 -∗ rtWorld -∗ cpVarsF fa -∗ ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗
-    icTab s (e.nics + 1) -∗
-    emAt s ({ e with nics := e.nics + 1 }.emitIns op (cPops op) (cPushes op) (Em.u16b e.nics)) -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
@@ -489,17 +451,8 @@ theorem ics_img : (postText.drop 152).take ((cMsg "too many property accesses in
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `emit_prop(c, op, nm)` (`40000e54`): `op` with a fresh inline cache for the property `nm`; a syntax
-error if the function already has `65535` of them. -/
-theorem emit_prop_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
-    {fn : List Byte} {s : Addr} {e : Em} {nm op : Nat}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1584 ≤ (x 2).toNat)
-    (hc : (x 10).toNat % 8 = 0) (hal : s.toNat % 8 = 0)
-    (h11 : x 11 = BitVec.ofNat 64 op) (h12 : x 12 = BitVec.ofNat 64 nm) (hop : op < 256)
-    (hpo : cPops op ≤ e.sp) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ propName nm -∗ cpVarsF fa -∗ slots (x 2 - 1584) 198 -∗ rtWorld -∗
-      ptsN (x 10 + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ icTab s e.nics -∗ epropK x f fa s e op Φ -∗
-      WP (AExpr.run ⟨&emit_prop#64, x, f⟩) {{ Φ }} := by
+
+spec_holds emit_prop_spec := by
   iintro #HC #HΦ #Hnm HV Hs HW Hfs HE Hic K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR

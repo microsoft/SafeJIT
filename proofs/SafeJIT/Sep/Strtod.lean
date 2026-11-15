@@ -1,4 +1,7 @@
-import SafeJIT.Sep.StrtodTail
+import SafeJIT.Sep.Intf.Strtod
+import SafeJIT.Sep.Intf.StrtodTail
+
+set_option linter.unusedSectionVars false
 
 /-! # `strtod` in separation logic: front end (whitespace, sign, `"Infinity"`, hex prefix,
 decimal mantissa, exponent, trailing-zero strip) and the top-level spec. -/
@@ -9,6 +12,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
+variable [Holds SafeJIT.Sep.sd_hex_loop.Stmt]
+variable [Holds SafeJIT.Sep.sd_main.Stmt]
+variable [Holds SafeJIT.Sep.sd_md.Stmt]
+variable [Holds SafeJIT.Sep.sd_none.Stmt]
 set_option linter.unusedSectionVars false
 
 section sdp
@@ -120,22 +127,6 @@ theorem sd_sx_dec {nd : Nat} (h1 : nd ≠ 0) (h : nd ≤ 800) :
   have : v ≤ 800#64 := by bv_omega
   bv_decide
 
-omit G hx0 hgp hsp in
-theorem sd_sx_inc {nd : Nat} (h : nd ≤ 800) :
-    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 nd + 1#64)) = BitVec.ofNat 64 (nd + 1) := by
-  have hv : (BitVec.ofNat 64 nd).toNat = nd := by simp; omega
-  have : (BitVec.ofNat 64 (nd + 1)).toNat = nd + 1 := by simp; omega
-  have e : BitVec.ofNat 64 (nd + 1) = BitVec.ofNat 64 nd + 1#64 := by bv_omega
-  rw [e]
-  generalize BitVec.ofNat 64 nd = v at hv
-  have : v ≤ 800#64 := by bv_omega
-  bv_decide
-
-set_option hygiene false in
-/-- From phase 1 to phase 2 after straight-line code. -/
-macro "s2_up" hy:ident : tactic => `(tactic|
-  exact ⟨(($hy).1.mono (by decide)).trans (by unfold callerSaved; clobbers), by sl_simp; exact ($hy).2⟩)
-
 set_option maxHeartbeats 4000000 in
 /-- `d968`: no digits, or save `s5`, `s1`, `s2` and convert the `nd` collected digits. -/
 theorem sd_d968 {y g : Nat → BitVec 64} {ds : List Byte} {nd : Nat} (hy : S1 x y) (hg : FAgS f g)
@@ -233,20 +224,6 @@ theorem sd_d960 {y g : Nat → BitVec 64} {ds : List Byte} {nd i : Nat} (hg : FA
       end_val
     iexact HO
   iexact K
-
-set_option hygiene false in
-/-- `sdE` survives straight-line scratch code. -/
-macro "sde_up" he:ident : tactic => `(tactic|
-  exact ⟨⟨($he).1.1.trans (by unfold callerSaved; clobbers), by sl_simp; try exact ($he).1.2⟩,
-    by sl_simp; try exact ($he).2.1, by sl_simp; try exact ($he).2.2.1, ($he).2.2.2.1, ($he).2.2.2.2⟩)
-
-set_option hygiene false in
-macro "sdm1_close" : tactic => `(tactic| (
-  isplitl [HF]; · iexact HF
-  isplitl [HS HE HO]; · isplitl [HS]; · iexact HS
-                        isplitl [HE]; · iexact HE
-                        iexact HO
-  iexact K))
 
 set_option maxHeartbeats 4000000 in
 /-- `d940`: load the next exponent character; loop on a digit. -/
@@ -355,12 +332,6 @@ theorem sd_exp {y g : Nat → BitVec 64} {ds : List Byte} {nd i : Nat} (hr : ps.
   iapply sd_exp_first hx0 hgp hsp hr hg hl (str := str) (j := i + 1) (by sde_up he) (by omega) (by sl_simp; rw [h15]; bv_omega)
     (by sl_simp; try rfl) hi (by sl_simp; try exact h15) $$ Hc [HF HS HE HO K]
   sdm1_close
-
-set_option hygiene false in
-/-- Re-establish `sdD` after scratch code: try the obvious closers on each field. -/
-macro "sdd_up" hy:ident : tactic => `(tactic| (
-  refine ⟨⟨⟨($hy).1.trans (by unfold callerSaved; clobbers), ?_⟩, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    (try sl_simp) <;> first | assumption | exact ($hy).2 | omega | (rw [h15]; bv_omega) | rfl | (rw [h13]; exact sd_sx_inc hnd) | (simp; done) | skip))
 
 set_option maxHeartbeats 4000000 in
 /-- `d864`: a `.` at index `i`. -/
@@ -506,10 +477,6 @@ theorem sd_d808 {y g : Nat → BitVec 64} {ds : List Byte} {i : Nat} (hr : ps.r 
   · ipureintro
     refine ⟨by sdd_up hy, by sl_simp; try rfl⟩
   sdm1_close
-
-set_option hygiene false in
-macro "s1_up" hy:ident : tactic => `(tactic|
-  exact ⟨($hy).1.trans (by unfold callerSaved; clobbers), by sl_simp; try exact ($hy).2⟩)
 
 set_option maxHeartbeats 4000000 in
 /-- `d7c8`: `"Infinity"` matched. -/
@@ -730,11 +697,8 @@ theorem sd_ws {g : Nat → BitVec 64} {ds : List Byte} {pm : Perm} (hr : ps.r = 
   sdm1_close
 
 set_option maxHeartbeats 4000000 in
-/-- `strtod(s, end)` (`4000d758`) is safe: it only touches its footprint and returns to its caller. -/
-theorem strtod_spec {ds : List Byte} {pm : Perm} (hr : ps.r = true) (hpm : pm.r = true)
-    (hl : ds.length = 801) :
-    ⊢ textCode -∗ □ sdRo pm -∗ slots (x 2 - 112) 14 -∗ sdOutW x dq ps str ds -∗ sdK x f dq ps str Φ -∗
-      WP (AExpr.run ⟨&strtod#64, x, f⟩) {{ Φ }} := by
+
+spec_holds strtod_spec := by
   iintro #Hc #HR Hs HO K
   ihave ⟨Hl, H0, H1, H2, H3, H4, H5, H6, H7⟩ := sd_open x $$ Hs
   icases H7 with ⟨%w7, H7⟩

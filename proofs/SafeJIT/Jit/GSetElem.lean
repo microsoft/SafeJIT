@@ -82,15 +82,15 @@ theorem seS_facts (s : JS) : (seS s).stype = s.stype ∧ (seS s).buf.length ≤ 
   unfold seS deoptRes
   split <;> simp <;> omega
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
--- The shared `store_stack` tail call at 0x4000da94, from state `$st`.
+-- The shared `store_stack` tail call at 0x4000db58, from state `$st`.
 set_option hygiene false in
 local macro "se_tail " rs:term ", " st:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073798688; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073798688
+  repeat (sl_pc_notin 1073798884; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073798884
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret

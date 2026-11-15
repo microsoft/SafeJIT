@@ -49,7 +49,7 @@ theorem setWidth_ofNat8 {a : Nat} (h : a < 256) : BitVec.setWidth 64 (BitVec.ofN
 
 theorem putsS_zero (s : JS) (ws : List W) : putsS s ws 0 = s := by simp [putsS]
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 -- A `patch_to(j, L + o, L + 21)` call from state `$st`.
 set_option hygiene false in

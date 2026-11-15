@@ -62,7 +62,7 @@ theorem bi_idx2 {t : Nat} (ht : t < 7) :
   rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6) with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 set_option hygiene false in
 macro "bi_cmp " LN:term "," LS:term "," pcv:term : tactic => `(tactic| (
@@ -112,7 +112,7 @@ theorem bi_disp {e : GEnv} {Φ : Byte → IP} {n d op : Nat} {br : Option (Nat �
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d - 2 < T.stype.length) (hl : T.buf.length + 34 < 2 ^ 28)
     (hF : T.fix.length + 1 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (biBody op ((d - 2 : Nat) : Int) br) e.i T).2)
-    (hpc : pc = 1073802332#64) :
+    (hpc : pc = 1073802528#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   subst hpc
   unfold biTail gP
@@ -129,7 +129,7 @@ theorem bi_disp {e : GEnv} {Φ : Byte → IP} {n d op : Nat} {br : Option (Nat �
     by_cases hB : op = 26
     · subst hB
       rw [if_pos ((bi_rngB_bv _ hop').2 (by decide))]
-      bi_cmp bi_neN, bi_neS, 1073803204#64
+      bi_cmp bi_neN, bi_neS, 1073803400#64
     · rw [if_neg (fun h => (bi_rngB_bv _ hop').1 h ((bi_rng_nat hop (by decide) (by decide)).2 ⟨hA.1, by omega⟩))]
       obtain ⟨t, ht, rfl⟩ : ∃ t, t < 7 ∧ op = t + 19 := ⟨op - 19, by omega, by omega⟩
       ihave HI := gRo_img $$ Hfi
@@ -144,26 +144,26 @@ theorem bi_disp {e : GEnv} {Φ : Byte → IP} {n d op : Nat} {br : Option (Nat �
       sl_step Hc with Ht
       rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6) with h | h | h | h | h | h | h <;> subst h
       ·
-        bi_jmp (biTgt2 0), 1073803176#64
-        bi_cmp bi_ltN, bi_ltS, 1073803176#64
+        bi_jmp (biTgt2 0), 1073803372#64
+        bi_cmp bi_ltN, bi_ltS, 1073803372#64
       ·
-        bi_jmp (biTgt2 1), 1073803136#64
-        bi_cmp bi_leN, bi_leS, 1073803136#64
+        bi_jmp (biTgt2 1), 1073803332#64
+        bi_cmp bi_leN, bi_leS, 1073803332#64
       ·
-        bi_jmp (biTgt2 2), 1073803120#64
-        bi_cmp bi_gtN, bi_gtS, 1073803120#64
+        bi_jmp (biTgt2 2), 1073803316#64
+        bi_cmp bi_gtN, bi_gtS, 1073803316#64
       ·
-        bi_jmp (biTgt2 3), 1073803104#64
-        bi_cmp bi_geN, bi_geS, 1073803104#64
+        bi_jmp (biTgt2 3), 1073803300#64
+        bi_cmp bi_geN, bi_geS, 1073803300#64
       ·
-        bi_jmp (biTgt2 4), 1073802696#64
-        bi_cmp bi_eqN, bi_eqS, 1073802696#64
+        bi_jmp (biTgt2 4), 1073802892#64
+        bi_cmp bi_eqN, bi_eqS, 1073802892#64
       ·
-        bi_jmp (biTgt2 5), 1073803204#64
-        bi_cmp bi_neN, bi_neS, 1073803204#64
+        bi_jmp (biTgt2 5), 1073803400#64
+        bi_cmp bi_neN, bi_neS, 1073803400#64
       ·
-        bi_jmp (biTgt2 6), 1073802696#64
-        bi_cmp bi_eqN, bi_eqS, 1073802696#64
+        bi_jmp (biTgt2 6), 1073802892#64
+        bi_cmp bi_eqN, bi_eqS, 1073802892#64
   · rw [if_neg (fun h => h ((bi_rngA_bv _ hop').2 (fun h' => hA ((bi_rng_nat hop (by decide) (by decide)).1 h'))))]
     sl_steps Hc
     sl_step Hc
@@ -183,43 +183,43 @@ theorem bi_disp {e : GEnv} {Φ : Byte → IP} {n d op : Nat} {br : Option (Nat �
       sl_step Hc with Ht
       rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6 ∨ t = 7 ∨ t = 8 ∨ t = 9 ∨ t = 10) with h | h | h | h | h | h | h | h | h | h | h <;> subst h
       ·
-        bi_jmp (biTgt1 0), 1073802660#64
-        bi_ar8 bi_add, 1073802660#64
+        bi_jmp (biTgt1 0), 1073802856#64
+        bi_ar8 bi_add, 1073802856#64
       ·
-        bi_jmp (biTgt1 1), 1073802660#64
-        bi_ar8 bi_sub, 1073802660#64
+        bi_jmp (biTgt1 1), 1073802856#64
+        bi_ar8 bi_sub, 1073802856#64
       ·
-        bi_jmp (biTgt1 2), 1073802752#64
-        bi_ar bi_mul, 1073802752#64
+        bi_jmp (biTgt1 2), 1073802948#64
+        bi_ar bi_mul, 1073802948#64
       ·
-        bi_jmp (biTgt1 3), 1073802392#64
-        bi_ar bi_div, 1073802392#64
+        bi_jmp (biTgt1 3), 1073802588#64
+        bi_ar bi_div, 1073802588#64
       ·
-        bi_jmp (biTgt1 4), 1073802884#64
-        bi_ar bi_mod, 1073802884#64
+        bi_jmp (biTgt1 4), 1073803080#64
+        bi_ar bi_mod, 1073803080#64
       ·
-        bi_jmp (biTgt1 5), 1073802964#64
-        bi_ar bi_band, 1073802964#64
+        bi_jmp (biTgt1 5), 1073803160#64
+        bi_ar bi_band, 1073803160#64
       ·
-        bi_jmp (biTgt1 6), 1073802984#64
-        bi_ar bi_bor, 1073802984#64
+        bi_jmp (biTgt1 6), 1073803180#64
+        bi_ar bi_bor, 1073803180#64
       ·
-        bi_jmp (biTgt1 7), 1073803004#64
-        bi_ar bi_bxor, 1073803004#64
+        bi_jmp (biTgt1 7), 1073803200#64
+        bi_ar bi_bxor, 1073803200#64
       ·
-        bi_jmp (biTgt1 8), 1073803024#64
-        bi_ar bi_shl, 1073803024#64
+        bi_jmp (biTgt1 8), 1073803220#64
+        bi_ar bi_shl, 1073803220#64
       ·
-        bi_jmp (biTgt1 9), 1073803044#64
-        bi_ar bi_shr, 1073803044#64
+        bi_jmp (biTgt1 9), 1073803240#64
+        bi_ar bi_shr, 1073803240#64
       ·
-        bi_jmp (biTgt1 10), 1073803064#64
-        bi_ar bi_ushr, 1073803064#64
+        bi_jmp (biTgt1 10), 1073803260#64
+        bi_ar bi_ushr, 1073803260#64
     · rw [if_pos ((bi_rngC_bv _ hop').2 (fun h' => hB ((bi_rng_nat hop (by decide) (by decide)).1 h')))]
       sl_regs q hq
       rcarry hq
       bi_seg_tail (bi_intTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q) (f := f) (s := s) (T := T)
-        (m := m) (w0 := w0) (pc := 1073802560#64) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd (by omega) (by omega)
+        (m := m) (w0 := w0) (pc := 1073802756#64) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd (by omega) (by omega)
         (by rw [hm]; exact biBody_dflt _ _ _ _ _ (by omega)) rfl)
 
 set_option maxRecDepth 20000 in
@@ -320,7 +320,7 @@ theorem w_binopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
       biS4 d e.i s from rfl) $$ HW
   bi_seg_tail (bi_disp (e := e) (Φ := Φ) (n := n) (d := d) (op := op) (br := br) (y := y) (z := y4) (f := f) (s := s)
     (T := biS4 d e.i s) (m := genBinopInt op ((d - 2 : Nat) : Int) ((d - 1 : Nat) : Int) br) (w0 := w0)
-    (pc := 1073802332#64) hn hn' hsp0 (by unfold bdL; rret) r0 r3 r2 r8 r18 r19 r20 r21 hop hbr hd (by rw [hSt]; omega) (by omega)
+    (pc := 1073802528#64) hn hn' hsp0 (by unfold bdL; rret) r0 r3 r2 r8 r18 r19 r20 r21 hop hbr hd (by rw [hSt]; omega) (by omega)
     (by rw [hSf]; exact hF) (genBinopInt_exec op d br e.i s) rfl)
 
 end SafeJIT.Jit

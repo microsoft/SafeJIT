@@ -1,13 +1,20 @@
 /-
 `parse_prec_inner`: the binary operator scan and the operator loop head.
 -/
-import SafeJIT.Sep.CompPPIOp
+import SafeJIT.Sep.Intf.CompPPIScan
+import SafeJIT.Sep.Intf.CompPPIOp
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Sep.pi_2344.Stmt]
+variable [Holds SafeJIT.Sep.pi_ret.Stmt]
+variable [Holds SafeJIT.Sep.strlen_spec.Stmt]
+variable [Holds SafeJIT.Sep.strncmp_spec.Stmt]
 open Em
 
 /-- The registers of the binary operator scan at `400022c0`, at operator `i`. -/
@@ -209,10 +216,8 @@ theorem pi_scan {g : Nat → BitVec 64} {e' : Em} :
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `400022b0`: the operator loop head (Löb induction over binary operators). -/
-theorem pi_lh :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
-      piLH x f Φ fa src bs s e opn ls n := by
+
+spec_holds pi_lh := by
   iintro #HC #HΦ #Hb #HPI
   iloeb as IH
   iintro %v %g %e' %hL HB HP

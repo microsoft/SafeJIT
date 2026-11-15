@@ -1,8 +1,11 @@
 /-
 `main` after the option loop (`40000264`): read the script, compile it and run it.
 -/
-import SafeJIT.Sep.Main
+import SafeJIT.Sep.Intf.MainTail
+import SafeJIT.Sep.Intf.Main
 import SafeJIT.Sep.Interp
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -10,6 +13,18 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Sep.fclose_spec.Stmt]
+variable [Holds SafeJIT.Sep.fflush_spec.Stmt]
+variable [Holds SafeJIT.Sep.fopen_spec.Stmt]
+variable [Holds SafeJIT.Sep.fprintf_spec.Stmt]
+variable [Holds SafeJIT.Sep.fread_spec.Stmt]
+variable [Holds SafeJIT.Sep.fseek_spec.Stmt]
+variable [Holds SafeJIT.Sep.ftell_spec.Stmt]
+variable [Holds SafeJIT.Sep.libc_exit_spec.Stmt]
+variable [Holds SafeJIT.Sep.perror_spec.Stmt]
+variable [Holds SafeJIT.Sep.usage_spec.Stmt]
+variable [Holds SafeJIT.Sep.vm_init_spec.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 /-! ## Error exits -/
 
 /-- `": not a regular file or too large\n"` -/
@@ -49,7 +64,7 @@ theorem stdStreams_only {os os' : OS} {fd : BitVec 32} (h : OnlyFd os os' fd) (h
 section err
 variable {y f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {a : Addr} {fn : List Byte}
   (hx0 : y 0 = 0) (hgp : y 3 = gpAddr) (hsp : (y 2).toNat % 16 = 0) (hsl : 1376 ≤ (y 2).toNat)
-  (hpm : pm.r = true) (h24 : y 24 = a) (ha : a ≠ 0) (hfn : fn.length < 2 ^ 38)
+  (hpm : pm.r = true) (h24 : y 24 = a) (ha : a ≠ 0) (hfn : fn.length < 2 ^ 47)
 
 include hx0 hgp hsp hsl hpm h24 ha hfn in
 set_option maxHeartbeats 8000000 in
@@ -143,27 +158,6 @@ end err
 
 /-! ## The bytecode compiler -/
 
-/-- `cur_filename` and `cur_line`, used only by the compiler. -/
-def cpVars : IP := iprop(word8 &cur_filename#64 ∗ ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w)
-
-/-- The native stack `compile_program` may use (a bound its proof establishes). -/
-def cpW : Nat := 2000000
-
-/-- The specification of `compile_program(src, fname)` (`40004208`) (proven as `cp_spec`): given the
-NUL-terminated source `bs` (which it may keep), it returns a value it is safe to call (or exits
-on a syntax error). -/
-def CP : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm : Perm) (ob bs fname : List Byte),
-  ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * cpW ≤ (x 2).toNat ∧ ob.length = 16 ∧
-    ob.getD 14 0 = 0 ∧ bs.length ≤ 2 ^ 30 ∧ fname.length < 2 ^ 38 ∧ x 11 ≠ 0 ∧ 0 < (x 10).toNat ∧
-    (x 10).toNat + bs.length < 2 ^ 64⌝ -∗
-  □ rtCtx pm -∗ □ Φ 1 -∗ □ bytesQ optA .discard rwPerm ob -∗ □ cstrQ (x 11) .discard rwPerm fname -∗
-  bytesAt (x 10) rwPerm (bs ++ [0]) -∗ cpVars -∗ slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW -∗
-  rtWorld -∗ globalsInv -∗
-  (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (objTag ||| x' 10) -∗
-    slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW -∗ rtWorld -∗ globalsInv -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
-  WP (AExpr.run ⟨&compile_program#64, x, f⟩) {{ Φ }})
-
 instance : Persistent (CP (G := G) (HG := HG)) := by unfold CP; infer_instance
 
 omit HG in
@@ -181,7 +175,7 @@ theorem zeros_slots_last (p : Addr) {n : Nat} (k : Nat) (h : n = 8 * k + 8) :
 
 omit HG in
 /-- Turn the fresh VM stack into what `vm_call` needs: `vm_stack_end` read-only, the stack as
-free words, and `vm_stack_end ≤ 2^38`. -/
+free words, and `vm_stack_end ≤ 2^47`. -/
 theorem mt_stack {r : ARegs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
     (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0) :
     ⊢ vmStackIs p -∗ □ bytesQ optA .discard rwPerm ob -∗
@@ -194,7 +188,7 @@ theorem mt_stack {r : ARegs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
   ihave ⟨HB, ⟨%w, HL⟩⟩ := zeros_slots_last p 0xfffff (by omega) $$ HB
   iapply wp_ptsN_user (n := 7) $$ HL
   iintro %hu HL
-  have hu' : (p + BitVec.ofNat 64 (8 * 0xfffff)).toNat < 2 ^ 38 := hu.1
+  have hu' : (p + BitVec.ofNat 64 (8 * 0xfffff)).toNat < 2 ^ 47 := hu.1
   imod ptsN_persist 8 _ _ _ $$ HE with #HE
   imod ptsN_persist 8 _ _ _ $$ Hp with #Hp
   iapply K $$ %(p + 0x800000#64) %_ [] Hp [HB HL]
@@ -225,21 +219,6 @@ theorem rtW_close {os : OS} : rtW os ⊢ rtWorld := by
 
 /-! ## The tail of `main` -/
 
-/-- The native stack `main` needs below its frame after the option loop. -/
-def mtW : Nat := 172 + viW + cpW + vcW 0 0
-
-/-- The return of `main`'s tail into the epilogue (`40000328`). -/
-abbrev mtK (sp : Addr) (Φ : Byte → IP) : IP :=
-  iprop(∀ (HG' : HeapGS) x' f', ⌜x' 0 = 0 ∧ x' 2 = sp ∧ x' 3 = gpAddr⌝ -∗
-    slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtWorld (HG := HG') -∗ WP (AExpr.run ⟨&main+0x1ac#64, x', f'⟩) {{ Φ }})
-
-/-- `opt`'s padding and debugging flags, all zero. -/
-def optRest : IP := iprop(bytesAt &opt+0x1#64 rwPerm [0, 0, 0] ∗ bytesAt &opt+0xc#64 rwPerm [0, 0, 0, 0])
-
-/-- The bytes of `opt`. -/
-def optOb (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) : List Byte :=
-  bytesOf 1 b ++ ([0, 0, 0] ++ (bytesOf 4 thr ++ (bytesOf 4 md ++ [0, 0, 0, 0])))
-
 omit G in
 theorem optOb_ok (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) :
     (optOb b thr md).length = 16 ∧ (optOb b thr md).getD 12 0 = 0 ∧ (optOb b thr md).getD 13 0 = 0 ∧
@@ -265,12 +244,6 @@ theorem opt_bytes {b : BitVec (8 * 1)} {thr md : BitVec (8 * 4)} :
 
 section tail
 variable {sp : Addr} {Φ : Byte → IP} (hsp : sp.toNat % 16 = 0) (hsl : 8 * mtW ≤ sp.toNat)
-
-include hsl in
-omit HG in
-theorem mt_top (k : Nat) (hk : k ≤ mtW) : slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW ⊣⊢
-    slots (sp - BitVec.ofNat 64 (8 * mtW)) (mtW - k) ∗ slots (sp - BitVec.ofNat 64 (8 * k)) k :=
-  slots_split_top k hk (by bv_omega)
 
 include hsp hsl in
 set_option maxHeartbeats 4000000 in
@@ -356,7 +329,7 @@ theorem mt_call {x f : Nat → BitVec 64} {pm : Perm} {p E : Addr} {ob : List By
 include hsp hsl in
 /-- `mt_big` from the tail's state. -/
 theorem mt_bigT {y f : Nat → BitVec 64} {pm : Perm} {fn : List Byte} {os : OS}
-    (hy0 : y 0 = 0) (hy2 : y 2 = sp) (hy3 : y 3 = gpAddr) (ha : y 24 ≠ 0) (hfn : fn.length < 2 ^ 38) :
+    (hy0 : y 0 = 0) (hy2 : y 2 = sp) (hy3 : y 3 = gpAddr) (ha : y 24 ≠ 0) (hfn : fn.length < 2 ^ 47) :
     ⊢ □ rtCtx pm -∗ □ cstrQ (y 24) .discard rwPerm fn -∗ □ Φ 1 -∗
       slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtW os -∗
       WP (AExpr.run ⟨&main+0x290#64, y, f⟩) {{ Φ }} := by
@@ -372,7 +345,7 @@ theorem mt_bigT {y f : Nat → BitVec 64} {pm : Perm} {fn : List Byte} {os : OS}
 include hsp hsl in
 /-- `mt_perr` from the tail's state. -/
 theorem mt_perrT {y f : Nat → BitVec 64} {pm : Perm} {fn : List Byte} {os : OS}
-    (hy0 : y 0 = 0) (hy2 : y 2 = sp) (hy3 : y 3 = gpAddr) (hfn : fn.length < 2 ^ 38) :
+    (hy0 : y 0 = 0) (hy2 : y 2 = sp) (hy3 : y 3 = gpAddr) (hfn : fn.length < 2 ^ 47) :
     ⊢ □ rtCtx pm -∗ □ perrRo pm -∗ □ cstrQ (y 24) .discard rwPerm fn -∗ □ Φ 1 -∗
       slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtW os -∗
       WP (AExpr.run ⟨&main+0x2ac#64, y, f⟩) {{ Φ }} := by
@@ -391,7 +364,7 @@ set_option maxHeartbeats 16000000 in
 theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List Byte} {os : OS}
     {fd u af : BitVec 32}
     (hx0 : x 0 = 0) (hx2 : x 2 = sp) (hgp : x 3 = gpAddr) (hn : (x 8).toNat ≤ &__ehdr_start)
-    (hfn : fn.length < 2 ^ 38) (ha : x 24 ≠ 0)
+    (hfn : fn.length < 2 ^ 47) (ha : x 24 ≠ 0)
     (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0 ∧ ob.getD 14 0 = 0)
     (hfd : FileFd os fd) :
     ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗
@@ -522,7 +495,7 @@ set_option maxHeartbeats 16000000 in
 /-- `vm_init()`, then open the script and find its size (`40000278`). -/
 theorem mt_open {x f : Nat → BitVec 64} {pm : Perm} {ob fn : List Byte} {fd0 af0 : BitVec 32}
     {pos0 : Nat} (hx0 : x 0 = 0) (hx2 : x 2 = sp) (hgp : x 3 = gpAddr) (ha : x 24 ≠ 0)
-    (hfn : fn.length < 2 ^ 38)
+    (hfn : fn.length < 2 ^ 47)
     (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0 ∧ ob.getD 14 0 = 0) :
     ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗
       □ cstrQ (x 24) .discard rwPerm fn -∗ □ bytesQ optA .discard rwPerm ob -∗ vmVars -∗
@@ -697,13 +670,8 @@ theorem mt_open {x f : Nat → BitVec 64} {pm : Perm} {ob fn : List Byte} {fd0 a
 
 include hsp hsl in
 set_option maxHeartbeats 16000000 in
-/-- After the option loop (`40000264`): `usage` without a script, else open it. -/
-theorem mt_entry {y f : Nat → BitVec 64} {pm : Perm} {av : Addr} {fd0 af0 : BitVec 32} {pos0 : Nat}
-    (hav : av.toNat % 8 = 0) (hst : MLSt sp av y) :
-    ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗ □ argvHd av -∗ □ fileArg (y 24) -∗
-      optSt -∗ optRest -∗ vmVars -∗ fileAt fopenSlot fd0 0 af0 pos0 -∗ rtWorld -∗ globalsInv -∗ cpVars -∗
-      joinSt 0 -∗ cdIs 0 -∗ slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ mtK sp Φ -∗
-      WP (AExpr.run ⟨&main+0xe8#64, y, f⟩) {{ Φ }} := by
+
+spec_holds mt_entry := by
   unfold fileArg
   iintro #HV #HP #HC #HΦ #HE #HH #HF Ho Hr Hvv Hfo HW HG Hcp HJ Hcd Hs K
   ihave #Hc := rtCtx_text $$ HC

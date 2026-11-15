@@ -6,7 +6,7 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 /-- Read `len` of `struct J`. -/
 theorem jBuf_len (j : Addr) (ws : List W) :

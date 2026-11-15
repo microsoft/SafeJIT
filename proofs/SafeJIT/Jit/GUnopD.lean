@@ -73,7 +73,7 @@ elab "sl_pc_is " n:num : tactic => do
   let pc ← SafeJIT.Sep.slGoalPc (← getMainGoal)
   unless pc = n.getNat do throwError "sl_pc_is: pc {pc}"
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 theorem gspec_exec {α} {e : GEnv} {Φ : Byte → IP} {n : Nat} {a : Addr} {y f : Nat → BitVec 64} {s : JS}
     {m m' : JM α} {r : α → BitVec 64 → Prop} (h : exec m e.i s = exec m' e.i s)
@@ -102,16 +102,16 @@ local macro "un_fin " P:term ", " pf:term ", " L:term ", " w:term : tactic => `(
 
 set_option hygiene false in
 local macro "un_leaf" : tactic => `(tactic| first
-  | (sl_pc_is 1073800240; un_fin strategy e.i pc = 1, (strat_of_bv (hv := by decide)), unDisp_int,
+  | (sl_pc_is 1073800436; un_fin strategy e.i pc = 1, (strat_of_bv (hv := by decide)), unDisp_int,
       (w_unopInt (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) hop hd1 hd hds (by omega)))
-  | (sl_pc_is 1073800136; un_fin strategy e.i pc = 3, (strat_of_bv (hv := by decide)), unDisp_bool,
+  | (sl_pc_is 1073800332; un_fin strategy e.i pc = 3, (strat_of_bv (hv := by decide)), unDisp_bool,
       (w_unopBool (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (d := d) (by omega) hn' hc
         (by first | assumption | rfacts) hd1 hd hds (by omega)))
-  | (sl_pc_is 1073801620; un_fin strategy e.i pc = 2, (strat_of_bv (hv := by decide)), unDisp_dbl,
+  | (sl_pc_is 1073801816; un_fin strategy e.i pc = 2, (strat_of_bv (hv := by decide)), unDisp_dbl,
       (w_unopDouble (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) hop hd1 hd hds (by omega)))
-  | (sl_pc_is 1073797920; un_fin strategy e.i pc ≠ 1 ∧ strategy e.i pc ≠ 2 ∧ strategy e.i pc ≠ 3,
+  | (sl_pc_is 1073798116; un_fin strategy e.i pc ≠ 1 ∧ strategy e.i pc ≠ 2 ∧ strategy e.i pc ≠ 3,
       strat_gen_bv, unDisp_gen, (w_unopGeneric (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d)
           (by omega) hn' hc (by first | assumption | rfacts) (by first | assumption | rfacts) hop hd1 hd hds (by omega))))
 

@@ -5,8 +5,11 @@
 interpreter) and of the bytecode compiler (`CP`).  It assumes that none of the debugging
 options `--trace-jit`, `--dump-jit` and `--dump-bytecode` is given (`NoDbg`).
 -/
-import SafeJIT.Sep.StrEq
-import SafeJIT.Sep.BinopS
+import SafeJIT.Sep.Intf.Main
+import SafeJIT.Sep.Intf.StrEq
+import SafeJIT.Sep.Intf.BinopS
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -14,6 +17,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Sep.atoi_spec.Stmt]
+variable [Holds SafeJIT.Sep.fprintf_spec.Stmt]
+variable [Holds SafeJIT.Sep.libc_exit_spec.Stmt]
+variable [Holds SafeJIT.Sep.strcmp_eq_spec.Stmt]
+variable [Holds SafeJIT.Sep.strncmp_spec.Stmt]
 /-! ## `usage` -/
 
 /-- `"usage: "` -/
@@ -71,10 +79,6 @@ theorem usF_fmt (a b c : BitVec 64) (args : List (BitVec 64)) (s : List Byte) {p
   simp only [hd2, Dir.hasArg, Dir.isInt, Dir.nargs]
   exact FmtS.lits usC (by decide +kernel) (FmtS.nil _)
 
-/-- `argv[0]` as `usage` prints it: `NULL`, or a short C string. -/
-def argv0 (a : Addr) (pa : Perm) (s : List Byte) : IP :=
-  iprop(⌜a = 0 ∧ s = []⌝ ∨ (⌜a ≠ 0 ∧ s.length < 2 ^ 38⌝ ∗ cstrQ a .discard pa s))
-
 instance {a pa s} : Persistent (argv0 (G := G) a pa s) := by unfold argv0; infer_instance
 
 set_option maxRecDepth 100000 in
@@ -82,7 +86,7 @@ theorem usLens : usPre.length = 7 ∧ usA.length = 130 ∧ usB.length = 76 ∧ u
   decide +kernel
 
 theorem argv0_strs {a : Addr} {pa : Perm} {s : List Byte} :
-    argv0 a pa s ⊢ strsAt (usStr a pa s) ∗ ⌜0 ∉ s⌝ ∗ ⌜s.length < 2 ^ 38⌝ := by
+    argv0 a pa s ⊢ strsAt (usStr a pa s) ∗ ⌜0 ∉ s⌝ ∗ ⌜s.length < 2 ^ 47⌝ := by
   unfold argv0 usStr cstrQ
   iintro (%⟨h, hs⟩ | ⟨%⟨h, hl⟩, ⟨%h0, H⟩⟩)
   · rw [if_pos h]; simp only [strsAt]; isplitl []; · iempintro
@@ -93,14 +97,8 @@ theorem argv0_strs {a : Addr} {pa : Perm} {s : List Byte} :
     ipureintro; exact ⟨h0, hl⟩
 
 set_option maxHeartbeats 8000000 in
-/-- `usage(argv0)` (`40007fc0`): print the usage text to `stderr` and `exit(2)`. -/
-theorem usage_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pa : Perm} {s : List Byte}
-    {dq dq' : DFrac} {thr md : BitVec 32}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1344 ≤ (x 2).toNat)
-    (hpm : pm.r = true) (hpa : pa.r = true) :
-    ⊢ textCode -∗ □ fmtRo pm -∗ □ roImg pm -∗ □ argv0 (x 10) pa s -∗ slots (x 2 - 1344) 168 -∗
-      ptsN &opt+0x4#64 dq rwPerm 4 thr -∗ ptsN &opt+0x8#64 dq' rwPerm 4 md -∗ rtWorld -∗ Φ 2 -∗
-      WP (AExpr.run ⟨&usage#64, x, f⟩) {{ Φ }} := by
+
+spec_holds usage_spec := by
   iintro #Hc #HF #HI #HA Hs Ht Hm HW HΦ
   ihave ⟨%os, Hos, ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩,
     -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
@@ -161,85 +159,18 @@ theorem usage_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pa : Perm} {
 def sNoJit : List Byte := sb "--no-jit"
 def sThr : List Byte := sb "--jit-threshold="
 def sMd : List Byte := sb "--max-deopts="
-def sTr : List Byte := sb "--trace-jit"
-def sDj : List Byte := sb "--dump-jit"
-def sDb : List Byte := sb "--dump-bytecode"
-
-theorem ro_cstr {pm : Perm} (j : Nat) (s : List Byte) (a : Addr) (ha : &_etext#64 + BitVec.ofNat 64 j = a)
-    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ postTextLen) (h0 : 0 ∉ s) :
-    roImg pm ⊢ cstrQ a .discard pm s := by
-  unfold cstrQ; iintro H; isplitr; · ipureintro; exact h0
-  rw [← ha]; iapply roImg_str j s h hj; iexact H
-
-theorem cstr_drop {a : Addr} {p : Perm} {s : List Byte} (k : Nat) (hk : k ≤ s.length) :
-    cstrQ a .discard p s ⊢ bytesQ (a + BitVec.ofNat 64 k) .discard p (s.drop k ++ [0]) := by
-  unfold cstrQ; iintro ⟨-, H⟩
-  ihave ⟨-, H⟩ := (bytesQ_split (s ++ [0]) k a).1 $$ H
-  rw [List.drop_append_of_le_length hk, Nat.min_eq_left (by simp; omega)]; iexact H
 
 theorem rtWorld_errno : rtWorld ⊢ errno ∗ (errno -∗ rtWorld) := by
   iintro HW
   ihave ⟨%os, Hos, HS, He, Ha, Hh, Hb, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
   iframe He; iintro He; iapply rtWorld_open.2; iexists os; iframe
 
-/-- The debugging options, which `main_spec` excludes. -/
-def Dbg (s : List Byte) : Prop := s = sTr ∨ s = sDj ∨ s = sDb
-
-/-- The `argv` array at `a`: pointers to the given strings, then `NULL`. -/
-def argvAt : Addr → List (Addr × List Byte) → IP
-  | a, [] => ptsN a .discard rwPerm 8 0#64
-  | a, e :: t => iprop(ptsN a .discard rwPerm 8 e.1 ∗ ⌜e.1 ≠ 0 ∧ e.2.length < 2 ^ 38⌝ ∗
-      cstrQ e.1 .discard rwPerm e.2 ∗ argvAt (a + 8) t)
-
-instance {a l} : Persistent (argvAt (G := G) a l) := by
-  induction l generalizing a with
-  | nil => simp only [argvAt]; infer_instance
-  | cons e t ih => simp only [argvAt]; infer_instance
-
-/-- `argv[0]` (for `usage`). -/
-def argvHd (a : Addr) : IP := iprop(∃ (p : Addr) (s : List Byte), ptsN a .discard rwPerm 8 p ∗ argv0 p rwPerm s)
-
 instance {a} : Persistent (argvHd (G := G) a) := by unfold argvHd; infer_instance
-
-theorem argvHd_open {a : Addr} :
-    argvHd a ⊢ ∃ (p : Addr) (s : List Byte), ptsN a .discard rwPerm 8 p ∗ argv0 p rwPerm s := by
-  unfold argvHd; exact .rfl
-
-/-- The script argument found so far (`s8`): none, or a C string. -/
-def fileArg (a : Addr) : IP :=
-  iprop(⌜a = 0⌝ ∨ ∃ s : List Byte, ⌜a ≠ 0 ∧ s.length < 2 ^ 38⌝ ∗ cstrQ a .discard rwPerm s)
 
 instance {a} : Persistent (fileArg (G := G) a) := by unfold fileArg; infer_instance
 
-/-- The options `main` writes: `opt.jit`, `opt.jit_threshold` and `opt.max_deopts`. -/
-def optSt : IP := iprop(∃ (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)),
-  ptsN &opt#64 (.own 1) rwPerm 1 b ∗ ptsN &opt+0x4#64 (.own 1) rwPerm 4 thr ∗
-  ptsN &opt+0x8#64 (.own 1) rwPerm 4 md)
-
-theorem optSt_open : optSt ⊢ ∃ (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)),
-    ptsN &opt#64 (.own 1) rwPerm 1 b ∗ ptsN &opt+0x4#64 (.own 1) rwPerm 4 thr ∗
-    ptsN &opt+0x8#64 (.own 1) rwPerm 4 md := by unfold optSt; exact .rfl
-
-/-- Read-only context of the option loop. -/
-def mCtx (pm : Perm) (Φ : Byte → IP) : IP :=
-  iprop(⌜pm.r = true⌝ ∗ textCode ∗ fmtRo pm ∗ roImg pm ∗ Φ 2)
-
 theorem mCtx_open {pm : Perm} {Φ : Byte → IP} :
     mCtx pm Φ ⊢ ⌜pm.r = true⌝ ∗ textCode ∗ fmtRo pm ∗ roImg pm ∗ Φ 2 := by unfold mCtx; exact .rfl
-
-/-- The registers `main`'s option loop keeps. -/
-structure MLSt (sp av : Addr) (y : Nat → BitVec 64) : Prop where
-  x0 : y 0 = 0
-  gp : y 3 = gpAddr
-  sp : y 2 = sp
-  s3 : y 19 = &opt#64
-  s4 : y 20 = (0x40019000#64 : Addr)
-  s5 : y 21 = (0x40019000#64 : Addr)
-  s6 : y 22 = (0x40019000#64 : Addr)
-  s7 : y 23 = (0x40019000#64 : Addr)
-  s9 : y 25 = 1#64
-  s10 : y 26 = av
-  s11 : y 27 = (0x40019000#64 : Addr)
 
 omit G in
 theorem MLSt.clob {sp av : Addr} {y z : Nat → BitVec 64} {rs : List Nat} (h : MLSt sp av y)
@@ -251,17 +182,6 @@ theorem MLSt.clob {sp av : Addr} {y z : Nat → BitVec 64} {rs : List Nat} (h : 
     (hc 22 (hrs 22 (by simp))).trans h.s6, (hc 23 (hrs 23 (by simp))).trans h.s7,
     (hc 25 (hrs 25 (by simp))).trans h.s9, (hc 26 (hrs 26 (by simp))).trans h.s10,
     (hc 27 (hrs 27 (by simp))).trans h.s11⟩
-
-/-- The exit of the option loop (`40000264`). -/
-abbrev mlK (sp av : Addr) (f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
-  iprop(∀ y, ⌜MLSt sp av y⌝ -∗ □ fileArg (y 24) -∗ slots (sp - 1344) 168 -∗ optSt -∗ rtWorld -∗
-    WP (AExpr.run ⟨&main+0xe8#64, y, f⟩) {{ Φ }})
-
-/-- A point of the option loop, with the persistent `P` (the rest of `argv`). -/
-abbrev mlAt (P : IP) (sp av : Addr) (f : Nat → BitVec 64) (Φ : Byte → IP) (pm : Perm) (pc : BitVec 64)
-    (y : Nat → BitVec 64) : IP :=
-  iprop(□ P -∗ □ mCtx pm Φ -∗ □ argvHd av -∗ □ fileArg (y 24) -∗ slots (sp - 1344) 168 -∗ optSt -∗
-    rtWorld -∗ mlK sp av f Φ -∗ WP (AExpr.run ⟨pc, y, f⟩) {{ Φ }})
 
 section mloop
 variable {sp av : Addr} {f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
@@ -330,7 +250,7 @@ abbrev miP (t : List (Addr × List Byte)) (s0 : Addr) (e : Addr × List Byte) : 
 
 section iter
 variable {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byte} {m : Nat}
-  (hb : s0.toNat + 8 * (m + 1) < 2 ^ 64) (he : e.1 ≠ 0 ∧ e.2.length < 2 ^ 38)
+  (hb : s0.toNat + 8 * (m + 1) < 2 ^ 64) (he : e.1 ≠ 0 ∧ e.2.length < 2 ^ 47)
   (hn : 0 < m → ∀ y', MLSt sp av y' → y' 8 = s0 + 8 → y' 18 = s0 + BitVec.ofNat 64 (8 * (m + 1)) →
     ⊢ mlAt (argvAt (s0 + 8) t) sp av f Φ pm &main+0x90#64 y') (hnd : ¬ Dbg e.2)
 
@@ -577,10 +497,6 @@ theorem mi_thr {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
 
 end iter
 
-theorem argvAt_cons {a : Addr} {e : Addr × List Byte} {t : List (Addr × List Byte)} :
-    argvAt a (e :: t) ⊢ ptsN a .discard rwPerm 8 e.1 ∗ ⌜e.1 ≠ 0 ∧ e.2.length < 2 ^ 38⌝ ∗
-      cstrQ e.1 .discard rwPerm e.2 ∗ argvAt (a + 8) t := .rfl
-
 include hsp hsl hav in
 /-- One iteration: `s1 = *s0; if (!strcmp(s1, "--no-jit")) opt.jit = 0; else …` (`4000020c`). -/
 theorem ml_iter {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byte} {m : Nat}
@@ -622,12 +538,8 @@ theorem ml_iter {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byt
     · rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
 
 include hsp hsl hav in
-/-- The option loop over `argv[1..]`. -/
-theorem ml_loop (t : List (Addr × List Byte)) {s0 : Addr} {e : Addr × List Byte}
-    {y : Nat → BitVec 64} (hnd : ∀ x ∈ e :: t, ¬ Dbg x.2) (hal : s0.toNat % 8 = 0)
-    (hb : s0.toNat + 8 * (t.length + 1) < 2 ^ 64)
-    (hst : MLSt sp av y) (h8 : y 8 = s0) (h18 : y 18 = s0 + BitVec.ofNat 64 (8 * (t.length + 1))) :
-    ⊢ mlAt (argvAt s0 (e :: t)) sp av f Φ pm &main+0x90#64 y := by
+
+spec_holds ml_loop := by
   induction t generalizing s0 e y with
   | nil => exact ml_iter hsp hsl hav hal hb (fun h => absurd h (by decide)) (hnd e (by simp)) hst h8 h18
   | cons e' t ih =>

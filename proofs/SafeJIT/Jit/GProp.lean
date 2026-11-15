@@ -57,7 +57,7 @@ theorem ic_bv' (ics : BitVec 64) (fc : FnCode) (j : Nat) :
   congr 1
   apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, IC_SIZE]; omega
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 theorem miss_open' {a b c e : Addr} (hb : b = a + 4) (hc : c = a + 8) (he : e = a + 12) :
     slots a 2 ⊢ word4 a ∗ word4 b ∗ word4 c ∗ word4 e := by
@@ -279,8 +279,8 @@ theorem w_getProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   all_goals try (rfacts; bv_omega)
   simp only [r19, show (3#64 : BitVec 64) <<< 2#6 = 12#64 from rfl]
   ihave M3 := ptsN_mv (b := 28#64 + yd 2 + 18446744073709551600#64) (by rw [r2]; bv_omega) $$ M3
-  iapply (wp_text_store 14269 (by decide) rfl
-    (by exact (by decide : (&gen_get_prop+0xc8#64 : BitVec 64) = textAddr 14269)) rfl
+  iapply (wp_text_store 14318 (by decide) rfl
+    (by exact (by decide : (&gen_get_prop+0xc8#64 : BitVec 64) = textAddr 14318)) rfl
     ?ha ?haa (by decide) ?hal rfl rfl) $$ Hc M3
   case ha => simp only [Instr.access]; sl_simp; rfl
   case haa => bv_omega

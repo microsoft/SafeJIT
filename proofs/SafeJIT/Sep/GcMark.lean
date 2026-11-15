@@ -1,21 +1,19 @@
 /-
 `gc_mark(v)` (`40004938`): mark the object of `v`, pushing a newly marked array on the mark stack.
 -/
+import SafeJIT.Sep.Intf.GcMark
 import SafeJIT.Sep.GcInv
-import SafeJIT.Sep.SetElem
+import SafeJIT.Sep.Intf.SetElem
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.xrealloc_spec.Stmt]
 variable [HG : HeapGS]
-
-/-- The continuation of `gc_mark`. -/
-abbrev gmK (M : MemF Kind) (L S : List Addr) (C : Option Addr) (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' S' T', ⌜Clobbers x x' callerSaved ∧ (∀ p ∈ S, p ∈ S') ∧ MarkedV M S' (x 10)⌝ -∗
-    slots (x 2 - 192) 24 -∗ allocW -∗ markSt M L S' T' C -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
 
 set_option hygiene false in
 /-- `Clobbers x w callerSaved` for the `updX` chain `hw` over `x`. -/
@@ -104,11 +102,7 @@ theorem gc_mark_push {x z f : Nat → BitVec 64} {Φ : Byte → IP} {T : List Ad
     iexact H
 
 set_option maxHeartbeats 8000000 in
-theorem gc_mark_spec {M : MemF Kind} {L FS S T : List Addr} {C : Option Addr}
-    {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} (hok : GcOk M L FS)
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ slots (x 2 - 192) 24 -∗ allocW -∗
-      markSt M L S T C -∗ gmK M L S C x f Φ -∗ WP (AExpr.run ⟨&gc_mark#64, x, f⟩) {{ Φ }} := by
+spec_holds gc_mark_spec := by
   iintro #HC #HΦ #Hv Hsl HA HM K
   ihave #Hc := rtCtx_text $$ HC
   sl_step Hc

@@ -60,7 +60,7 @@ theorem gGenStub_keep (pc : Nat) (i : JIn) (t : JS) (hw : StW t) :
 /-- The result of `gen_step`: the number of bytecode bytes consumed. -/
 def stepRes (k : {k : Nat // 0 < k}) (v : BitVec 64) : Prop := v = BitVec.ofNat 64 k.1
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 theorem gCode_upd0 (ws : List W) (b : Addr) (i : Nat) (hi : i < ws.length) :
     bytesAt b rwPerm (codeBytes ws) ⊢

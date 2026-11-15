@@ -61,7 +61,7 @@ theorem strat_gen2_bv {i : JIn} {pc : Nat} {o b : BitVec 8} (ho : i.fc.byte pc =
   rw [← strategy_bv i pc o b ho hb] at h
   refine ⟨fun e => h.1 ?_, fun e => h.2 ?_⟩ <;> rw [e] <;> rfl
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 set_option hygiene false in
 local macro "bn_fin " P:term ", " pf:term ", " L:term ", " w:term : tactic => `(tactic| (
@@ -78,15 +78,15 @@ local macro "bn_fin " P:term ", " pf:term ", " L:term ", " w:term : tactic => `(
 
 set_option hygiene false in
 local macro "bn_leaf" : tactic => `(tactic| first
-  | (sl_pc_is 1073802212; bn_fin strategy e.i pc = 1, (strat_of_bv (hv := by decide)), biDisp_int,
+  | (sl_pc_is 1073802408; bn_fin strategy e.i pc = 1, (strat_of_bv (hv := by decide)), biDisp_int,
       (w_binopInt (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (br := br) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) (by first | assumption | rfacts)
         (by first | assumption | rfacts) hop hbr hd2 hd hds hl hF))
-  | (sl_pc_is 1073801004; bn_fin strategy e.i pc = 2, (strat_of_bv (hv := by decide)), biDisp_dbl,
+  | (sl_pc_is 1073801200; bn_fin strategy e.i pc = 2, (strat_of_bv (hv := by decide)), biDisp_dbl,
       (w_binopDouble (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (br := br) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) (by first | assumption | rfacts)
         (by first | assumption | rfacts) hop hbr hd2 hd hds hl hF))
-  | (sl_pc_is 1073803412; bn_fin strategy e.i pc ≠ 1 ∧ strategy e.i pc ≠ 2, strat_gen2_bv, biDisp_gen,
+  | (sl_pc_is 1073803608; bn_fin strategy e.i pc ≠ 1 ∧ strategy e.i pc ≠ 2, strat_gen2_bv, biDisp_gen,
       (w_binopGeneric (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (br := br) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) (by first | assumption | rfacts)
         (by first | assumption | rfacts) hop hbr hd2 hd hds (by omega) hF)))

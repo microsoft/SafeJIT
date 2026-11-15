@@ -64,15 +64,15 @@ theorem geS_facts (s : JS) : (geS s).stype = s.stype ∧ (geS s).buf.length ≤ 
   unfold geS deoptRes
   split <;> simp <;> omega
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
--- The shared `store_stack` tail call at 0x4000da94, from state `$st`.
+-- The shared `store_stack` tail call at 0x4000db58, from state `$st`.
 set_option hygiene false in
 local macro "ge_tail " rs:term ", " st:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073798312; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073798312
+  repeat (sl_pc_notin 1073798508; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073798508
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret

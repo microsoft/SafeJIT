@@ -11,6 +11,7 @@ Names come from the ELF symbol table (functions and objects), the allocated sect
 anonymous string literals of `.rodata`, which are named by their contents.
 
 Usage: python3 tools/elf2syms.py ../safejit  (from proofs/)
+       python3 tools/elf2syms.py ../safejit-x86_64   (writes x86/SafeJITX86/Symbols.lean)
        python3 tools/elf2syms.py ../safejit --rewrite FILE...   (replace literal addresses)
 """
 import re, struct, sys
@@ -38,7 +39,10 @@ def load(path):
         ty = info & 0xf
         if n and not n.startswith('$') and ty in (0, 1, 2) and shndx != 0:
             syms.append((n, value, size, info >> 4))
-    return b, segs, secs, syms
+    machine = struct.unpack_from('<H', b, 0x12)[0]
+    return b, segs, secs, syms, machine
+
+SECTIONS = ('text', 'rodata', 'eh_frame', 'data', 'sdata', 'sbss', 'bss')
 
 def lean_name(n):
     return n if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', n) else None
@@ -50,7 +54,7 @@ def ident(n):
     return f'«{n}»' if n in KEYWORDS else n
 
 def build(elf):
-    b, segs, secs, raw = load(elf)
+    b, segs, secs, raw, _ = load(elf)
     # Strip GCC clone suffixes (`.isra.0`, `.constprop.0`, `.part.0`, `.1`) when unambiguous.
     def base(n):
         return re.sub(r'(\.(isra|constprop|part|cold))?(\.\d+)+$', '', n)
@@ -66,10 +70,12 @@ def build(elf):
         table[m] = (v, z if z else None)
     rx = [s for s in segs if s[4] & 1][0]
     text = secs['.text']
-    synth = {'__ehdr_start': (rx[0], None), '_etext': (text[3] + text[5], None),
-             '__rx_end': (rx[0] + rx[1], None),
-             'global_pointer': ([v for n, v, *_ in raw if n == '__global_pointer$'][0], None)}
-    for s in ['.text', '.rodata', '.eh_frame', '.data', '.sdata', '.sbss', '.bss']:
+    synth = {'__ehdr_start': (min(s[0] for s in segs), None), '_etext': (text[3] + text[5], None),
+             '__rx_end': (rx[0] + rx[1], None)}
+    gp = [v for n, v, *_ in raw if n == '__global_pointer$']
+    if gp:
+        synth['global_pointer'] = (gp[0], None)
+    for s in ['.' + n for n in SECTIONS if '.' + n in secs]:
         synth[s[1:]] = (secs[s][3], secs[s][5])
     for k, v in synth.items():
         assert k not in table, k
@@ -141,8 +147,8 @@ private def hex (n : Nat) : String := "0x" ++ String.mk (Nat.toDigits 16 n)
 end SafeJIT.Sym
 '''
 
-def write(table, strs, out):
-    L = [HEADER]
+def write(table, strs, out, ns='SafeJIT.Sym'):
+    L = [HEADER.replace('SafeJIT.Sym', ns).replace('The `safejit` ELF', f'The `{ELF}` ELF')]
     L.append('/-- The symbols: name, address, size (`none` for markers). -/')
     L.append('def symbols : List (String × Nat × Option Nat) := [')
     items = sorted(table.items(), key=lambda kv: (kv[1][0], kv[0]))
@@ -152,7 +158,7 @@ def write(table, strs, out):
     L.append('/-- The anonymous `.rodata` strings: contents, address. -/')
     L.append('def strings : List (String × Nat) := [')
     L.append(',\n'.join(f'  ({lean_str(s)}, {a:#x})' for s, a in sorted(strs.items(), key=lambda kv: kv[1])) + ']')
-    L.append(FOOTER)
+    L.append(FOOTER.replace('SafeJIT.Sym', ns))
     open(out, 'w').write('\n'.join(L))
 
 # Preferred names when several symbols share an address.
@@ -161,7 +167,7 @@ PREFER = ['__libc_stack_top', '__libc_stack', 'cur_line', 'op_names', 'vm_global
 def ref(table, strs, a):
     """The `&...` form for address `a` (without width), or None."""
     starts = [n for n, (v, z) in table.items() if v == a and n not in
-              ('text', 'rodata', 'eh_frame', 'data', 'sdata', 'sbss', 'bss')]
+              SECTIONS]
     if starts:
         starts.sort(key=lambda n: (PREFER.index(n) if n in PREFER else len(PREFER),
                                    table[n][1] is None, n))
@@ -172,7 +178,7 @@ def ref(table, strs, a):
     inside = [(a - v, n) for n, (v, z) in table.items() if z and v < a <= v + z]
     if inside:
         # innermost: a named symbol over a section
-        off, n = min(inside, key=lambda t: (t[1] in ('text', 'rodata', 'eh_frame', 'data', 'sdata', 'sbss', 'bss'), t[0]))
+        off, n = min(inside, key=lambda t: (t[1] in SECTIONS, t[0]))
         return f'&{ident(n)}+{off:#x}'
     return None
 
@@ -195,10 +201,17 @@ def rewrite(table, strs, files):
         if new != src:
             open(f, 'w').write(new)
 
+ELF = 'safejit'
+
 if __name__ == '__main__':
-    table, strs = build(sys.argv[1] if len(sys.argv) > 1 else '../safejit')
+    elf = sys.argv[1] if len(sys.argv) > 1 else '../safejit'
+    table, strs = build(elf)
     if len(sys.argv) > 2 and sys.argv[2] == '--rewrite':
         rewrite(table, strs, sys.argv[3:])
+    elif load(elf)[4] == 62:  # EM_X86_64
+        ELF = 'safejit-x86_64'
+        write(table, strs, 'x86/SafeJITX86/Symbols.lean', 'SafeJIT.X86.Sym')
     else:
         write(table, strs, 'SafeJIT/Symbols.lean')
+    if len(sys.argv) <= 2:
         print(f'{len(table)} symbols, {len(strs)} strings')

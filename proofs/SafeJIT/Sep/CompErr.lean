@@ -1,7 +1,10 @@
 /-
 The compiler's error exit, `syntax_error` (`400004e8`).
 -/
-import SafeJIT.Sep.BinopS
+import SafeJIT.Sep.Intf.CompErr
+import SafeJIT.Sep.Intf.BinopS
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -9,6 +12,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Sep.fprintf_spec.Stmt]
+variable [Holds SafeJIT.Sep.fputc_spec.Stmt]
+variable [Holds SafeJIT.Sep.libc_exit_spec.Stmt]
+variable [Holds SafeJIT.Sep.vfprintf_spec.Stmt]
 /-- `" SyntaxError: "` -/
 def seB : List Byte := sb " SyntaxError: "
 def seT2 : List Byte := 58 :: seB
@@ -23,26 +30,6 @@ theorem seF_img : (postText.drop 0).take (seF.length + 1) = seF ++ [0] := by
 /-! ### Directives with a known parse -/
 
 omit G HG in
-theorem FmtS.dS {t r : List Byte} {a : BitVec 64} {args : List (BitVec 64)} {s : StrR} {ss : List StrR}
-    {m : Nat} (h : parseDir t = ⟨false, 0, none, 0, 115, r⟩) (ha : a ≠ 0) (hsa : s.a = a)
-    (hp : s.p.r = true) (h0 : 0 ∉ s.bs) (hr : FmtS r args ss m) :
-    FmtS (37 :: t) (a :: args) (s :: ss) (s.bs.length + m) := by
-  refine (show s :: ss = [s] ++ ss from rfl) ▸ FmtS.dir _ _ _ _ _ _ ?_ ?_
-  · simp [DirS, h, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA, Dir.nargs, Dir.valSlot]
-    refine ⟨fun h => absurd h ha, fun _ => ?_⟩; simp_all
-  simpa [h, Dir.hasArg, Dir.isInt, Dir.nargs] using hr
-
-omit G HG in
-theorem FmtS.dPS {t r : List Byte} {n a : BitVec 64} {args : List (BitVec 64)} {s : StrR}
-    {ss : List StrR} {m : Nat} (h : parseDir t = ⟨false, 0, some none, 0, 115, r⟩) (ha : a ≠ 0)
-    (hsa : s.a = a) (hp : s.p.r = true) (h0 : 0 ∉ s.bs) (hr : FmtS r args ss m) :
-    FmtS (37 :: t) (n :: a :: args) (s :: ss) (s.bs.length + m) := by
-  refine (show s :: ss = [s] ++ ss from rfl) ▸ FmtS.dir _ _ _ _ _ _ ?_ ?_
-  · simp [DirS, h, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA, Dir.nargs, Dir.valSlot]
-    refine ⟨fun h => absurd h ha, fun _ => ?_⟩; simp_all
-  simpa [h, Dir.hasArg, Dir.isInt, Dir.nargs] using hr
-
-omit G HG in
 theorem FmtS.dD {t r : List Byte} {v : BitVec 64} {args : List (BitVec 64)} {ss : List StrR}
     {m : Nat} (h : parseDir t = ⟨false, 0, none, 0, 100, r⟩) (hr : FmtS r args ss m) :
     FmtS (37 :: t) (v :: args) ss (26 + m) := by
@@ -51,22 +38,10 @@ theorem FmtS.dD {t r : List Byte} {v : BitVec 64} {args : List (BitVec 64)} {ss 
   simpa [h, Dir.hasArg, Dir.isInt, Dir.nargs] using hr
 
 omit G HG in
-theorem FmtS.dC {t r : List Byte} {v : BitVec 64} {args : List (BitVec 64)} {ss : List StrR}
-    {m : Nat} (h : parseDir t = ⟨false, 0, none, 0, 99, r⟩) (hr : FmtS r args ss m) :
-    FmtS (37 :: t) (v :: args) ss (1 + m) := by
-  refine (show ss = [] ++ ss from rfl) ▸ FmtS.dir _ _ _ _ _ _ ?_ ?_
-  · simp [DirS, h, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA, Dir.nargs, Dir.valSlot]
-  simpa [h, Dir.hasArg, Dir.isInt, Dir.nargs] using hr
-
-omit G HG in
 theorem seF_fmt (a l : BitVec 64) (args : List (BitVec 64)) (s : List Byte) (ha : a ≠ 0) (h0 : 0 ∉ s) :
     FmtS seF (a :: l :: args) [⟨a, .discard, rwPerm, s⟩] (s.length + (1 + (26 + (seT2.length + 0)))) :=
   FmtS.dS (r := seT1) rfl ha rfl rfl h0 <| FmtS.lit _ _ _ _ _ (by decide) <|
     FmtS.dD (r := seT2) rfl <| FmtS.lits seT2 (by decide +kernel) (FmtS.nil _)
-
-/-- `cur_filename = fa` and `cur_line`. -/
-def cpVarsF (fa : Addr) : IP :=
-  iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗ ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w)
 
 omit HG in
 set_option maxHeartbeats 8000000 in
@@ -77,7 +52,7 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1440 ≤ (x 2).toNat)
     (hpm : pm.r = true) (hpf : pf.r = true) (h0 : 0 ∉ fs) (hfs : fs.length < 2 ^ 64)
     (hV : ∃ mr, FmtS fs [x 11, x 12, x 13, x 14, x 15, x 16, x 17] ss mr ∧ mr < 2 ^ 64)
-    (hfa : fa ≠ 0) (hfn0 : 0 ∉ fn) (hfn : fn.length < 2 ^ 38) :
+    (hfa : fa ≠ 0) (hfn0 : 0 ∉ fn) (hfn : fn.length < 2 ^ 47) :
     ⊢ textCode -∗ □ fmtRo pm -∗ □ roImg pm -∗ □ bytesQ fa .discard rwPerm (fn ++ [0]) -∗
       cpVarsF fa -∗ slots (x 2 - 1440) 180 -∗ osIs os -∗ stdStreams os -∗
       bytesQ (x 10) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ Φ 1 -∗
@@ -198,29 +173,9 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
     ipureintro; exact ⟨ho.of_same hs, (hfd.of_same (hs3.trans hs4)), hpo, hpe⟩
   · sl_simp; (try rw [h40]); iexact HΦ
 
-
-/-- The compiler's persistent context: the runtime's, and the NUL-terminated file name `fn` at
-`fa` (`cur_filename`), and `opt.dump_bytecode = 0`. -/
-def cCtx (pm : Perm) (fa : Addr) (fn : List Byte) : IP :=
-  iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 38⌝ ∗ bytesQ fa .discard rwPerm (fn ++ [0]) ∗
-    ptsN &opt+0xe#64 .discard rwPerm 1 0#8)
-
-instance {pm fa fn} : Persistent (cCtx pm fa fn) := by unfold cCtx rtCtx roImg; infer_instance
-
-omit HG in
-theorem cCtx_rt {pm : Perm} {fa : Addr} {fn : List Byte} : cCtx pm fa fn ⊢ rtCtx pm := by
-  unfold cCtx; iintro ⟨H, -⟩; iexact H
-
 set_option maxHeartbeats 4000000 in
-/-- `syntax_error(fmt, ...)` over the runtime's world. -/
-theorem syntax_error_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pf : Perm} {dqf : DFrac}
-    {fs : List Byte} {ss : List StrR} {fa : Addr} {fn : List Byte}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1440 ≤ (x 2).toNat)
-    (hpf : pf.r = true) (h0 : 0 ∉ fs) (hfs : fs.length < 2 ^ 64)
-    (hV : ∃ mr, FmtS fs [x 11, x 12, x 13, x 14, x 15, x 16, x 17] ss mr ∧ mr < 2 ^ 64) :
-    ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots (x 2 - 1440) 180 -∗ rtWorld -∗
-      bytesQ (x 10) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ Φ 1 -∗
-      WP (AExpr.run ⟨&syntax_error#64, x, f⟩) {{ Φ }} := by
+
+spec_holds syntax_error_spec := by
   iintro #HC HV Hs HW HB HSs HΦ
   unfold cCtx rtCtx
   icases HC with ⟨⟨%hpm, Hc, HF, -, -, HI⟩, %⟨hfa, hfn0, hfn⟩, HN, -⟩
@@ -229,15 +184,8 @@ theorem syntax_error_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pf : 
     $$ Hc HF HI HN HV Hs Hos HS HB HSs Hbn Hd HΦ
 
 set_option maxHeartbeats 4000000 in
-/-- `syntax_error(msg)` with a literal message `s` at offset `j` of the read-only data. -/
-theorem syntax_error_lit {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr}
-    {fn : List Byte} (j : Nat) (s : List Byte)
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1440 ≤ (x 2).toNat)
-    (h10 : x 10 = &_etext#64 + BitVec.ofNat 64 j)
-    (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ postTextLen) (h0 : 0 ∉ s)
-    (h37 : 37 ∉ s) (hs : s.length < 2 ^ 64) :
-    ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots (x 2 - 1440) 180 -∗ rtWorld -∗ Φ 1 -∗
-      WP (AExpr.run ⟨&syntax_error#64, x, f⟩) {{ Φ }} := by
+
+spec_holds syntax_error_lit := by
   iintro #HC HV Hs HW HΦ
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx

@@ -2,14 +2,37 @@
 `primary_postfix`'s identifier atoms (`40001f64`): the keyword scan, the `function` check,
 local resolution and the global fallback.
 -/
-import SafeJIT.Sep.CompPPLoop
-import SafeJIT.Sep.CompObjLit
+import SafeJIT.Sep.Intf.CompPPId
+import SafeJIT.Sep.Intf.CompPPLoop
+import SafeJIT.Sep.Intf.CompObjLit
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Sep.global_index_spec.Stmt]
+variable [Holds SafeJIT.Sep.memcpy_spec.Stmt]
+variable [Holds SafeJIT.Sep.object_literal_spec.Stmt]
+variable [Holds SafeJIT.Sep.pp_acc.Stmt]
+variable [Holds SafeJIT.Sep.pp_adv1ffc.Stmt]
+variable [Holds SafeJIT.Sep.pp_arr.Stmt]
+variable [Holds SafeJIT.Sep.pp_false.Stmt]
+variable [Holds SafeJIT.Sep.pp_join.Stmt]
+variable [Holds SafeJIT.Sep.pp_none.Stmt]
+variable [Holds SafeJIT.Sep.pp_null.Stmt]
+variable [Holds SafeJIT.Sep.pp_num.Stmt]
+variable [Holds SafeJIT.Sep.pp_paren.Stmt]
+variable [Holds SafeJIT.Sep.pp_se_lit.Stmt]
+variable [Holds SafeJIT.Sep.pp_se_un.Stmt]
+variable [Holds SafeJIT.Sep.pp_str.Stmt]
+variable [Holds SafeJIT.Sep.pp_true.Stmt]
+variable [Holds SafeJIT.Sep.pp_undef.Stmt]
+variable [Holds SafeJIT.Sep.strlen_spec.Stmt]
+variable [Holds SafeJIT.Sep.strncmp_spec.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 open Em
 
 omit G HG in
@@ -711,7 +734,7 @@ theorem pp_obj828 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : F
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x838#64 by rw [← hy]; sl_simp]
-  have wA : Clobbers v w0 (1 :: callerSaved) := cl_ext (yA.mono (by decide)) hw0 (by decide)
+  have wA : Clobbers v w0 (1 :: callerSaved) := pp_cl_ext (yA.mono (by decide)) hw0 (by decide)
   sl_step Hc
   sl_cases e0
   · -- the object literal `{k: v, ...}`
@@ -736,7 +759,7 @@ theorem pp_obj828 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : F
       rw [← hy]; sl_simp]
     iintro %x' %f' %e' %⟨hx', hf', hok⟩ Hs HW HG HV HP HN
     sl_step Hc
-    have xA : Clobbers v x' (1 :: callerSaved) := cl_ext yA hx' (by decide)
+    have xA : Clobbers v x' (1 :: callerSaved) := pp_cl_ext yA hx' (by decide)
     iapply pp_none hx0 hgp hsp hsl hal hals hbs hsrc hn (v := x') (g := f') (ppr_cl R xA (by decide))
       (hF.keep (hg2.trans hf')) hok $$ HC HΦ Hb HPI [Hs HFr HW HG HV HN K] HP
     simp only [ppBd]; iframe
@@ -771,7 +794,7 @@ theorem pp_d1e8c {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x76c#64 by rw [← hy]; sl_simp]
-  have wA : Clobbers v w0 (1 :: callerSaved) := cl_ext (yA.mono (by decide)) hw0 (by decide)
+  have wA : Clobbers v w0 (1 :: callerSaved) := pp_cl_ext (yA.mono (by decide)) hw0 (by decide)
   sl_step Hc
   sl_step Hc
   sl_cases e0
@@ -814,7 +837,7 @@ theorem pp_d1e08 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x6f4#64 by rw [← hy]; sl_simp]
-  have wA : Clobbers v w0 (1 :: callerSaved) := cl_ext (yA.mono (by decide)) hw0 (by decide)
+  have wA : Clobbers v w0 (1 :: callerSaved) := pp_cl_ext (yA.mono (by decide)) hw0 (by decide)
   sl_step Hc
   sl_cases e0
   · iapply pp_d1e8c hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w0) (g := g2) (ppr_cl R wA (by decide)) (hF.keep hg2) hinv
@@ -851,7 +874,7 @@ theorem pp_d1df4 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x6e0#64 by rw [← hy]; sl_simp]
-  have wA : Clobbers v w0 (1 :: callerSaved) := cl_ext (yA.mono (by decide)) hw0 (by decide)
+  have wA : Clobbers v w0 (1 :: callerSaved) := pp_cl_ext (yA.mono (by decide)) hw0 (by decide)
   sl_step Hc
   sl_cases e0
   · iapply pp_undef hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w0) (g := g2) (ppr_cl R wA (by decide)) (hF.keep hg2) hinv
@@ -888,7 +911,7 @@ theorem pp_d1810 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x11c#64 by rw [← hy]; sl_simp]
-  have wA : Clobbers v w0 (1 :: callerSaved) := cl_ext (yA.mono (by decide)) hw0 (by decide)
+  have wA : Clobbers v w0 (1 :: callerSaved) := pp_cl_ext (yA.mono (by decide)) hw0 (by decide)
   sl_step Hc
   sl_cases e0
   · iapply pp_d1df4 hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w0) (g := g2) (ppr_cl R wA (by decide)) (hF.keep hg2) hinv
@@ -925,7 +948,7 @@ theorem pp_d17fc {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x108#64 by rw [← hy]; sl_simp]
-  have wA : Clobbers v w0 (1 :: callerSaved) := cl_ext (yA.mono (by decide)) hw0 (by decide)
+  have wA : Clobbers v w0 (1 :: callerSaved) := pp_cl_ext (yA.mono (by decide)) hw0 (by decide)
   sl_step Hc
   sl_cases e0
   · iapply pp_false hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w0) (g := g2) (ppr_cl R wA (by decide)) (hF.keep hg2) hinv
@@ -961,7 +984,7 @@ theorem pp_d1770 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
     $$ HC HΦ Hb Hlo HW HV HT
   iintro %w0 %g2 %⟨hw0, hg2⟩ Hlo HW HV HT
   rw [show y 1 &&& 18446744073709551614#64 = &primary_postfix+0x68#64 by rw [← hy]; sl_simp]
-  have wA : Clobbers v w0 (1 :: callerSaved) := cl_ext (yA.mono (by decide)) hw0 (by decide)
+  have wA : Clobbers v w0 (1 :: callerSaved) := pp_cl_ext (yA.mono (by decide)) hw0 (by decide)
   sl_step Hc
   sl_cases e0
   · iapply pp_d17fc hx0 hgp hsp hsl hal hals hbs hsrc hn (v := w0) (g := g2) (ppr_cl R wA (by decide)) (hF.keep hg2) hinv
@@ -976,13 +999,8 @@ theorem pp_d1770 {v g : Nat → BitVec 64} {off ln : Nat} (R : PPR x v) (hF : FB
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `primary_postfix(c)` (`40001718`): parse a primary expression with its postfix operators
-and emit code for it, returning the lvalue it denotes. -/
-theorem pp_spec (hinv : e.Inv opn) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * (ppW n - 24))) (ppW n - 24) -∗ rtWorld -∗ globalsInv -∗
-      cpVarsF fa -∗ pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ ppK x f Φ fa src bs s e opn ls n -∗
-      WP (AExpr.run ⟨&primary_postfix#64, x, f⟩) {{ Φ }} := by
+
+spec_holds pp_spec := by
   have h1 := ppW_ge n
   have h2 := ppW_le n
   iintro #HC #HΦ #Hb #HPI HS HW HG HV HP HN K

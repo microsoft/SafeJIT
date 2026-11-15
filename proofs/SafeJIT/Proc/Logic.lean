@@ -102,7 +102,7 @@ namespace Mem
 theorem store_of_not_w (μ : Mem) (a : Addr) (n : Nat) (w : BitVec (8 * n)) (x : Addr)
     (hw : μ.writable a n) (c : Cell) (hx : μ x = some c) (hc : c.perm.w = false) :
     μ.store a n w x = some c := by
-  unfold store
+  dsimp only [store]
   split
   · next hr =>
     exfalso

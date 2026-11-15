@@ -4,7 +4,7 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in

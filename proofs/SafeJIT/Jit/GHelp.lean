@@ -12,7 +12,7 @@ theorem zextb_ofNat {t : Nat} (ht : t < 256) :
     apply BitVec.eq_of_toNat_eq; simp; omega
   rw [e]; generalize BitVec.ofNat 8 t = b; bv_decide
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 set_option maxHeartbeats 8000000 in
 /-- `refine(j, k, t)`. -/
@@ -110,7 +110,7 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 omit G in
 theorem ext8_ofNat {t : Nat} (ht : t < 256) : BitVec.extractLsb' 0 8 (BitVec.ofNat 64 t) = BitVec.ofNat 8 t := by

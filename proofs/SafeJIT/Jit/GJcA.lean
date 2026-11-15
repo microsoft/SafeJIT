@@ -150,7 +150,7 @@ theorem xm_sz {n : Nat} (h1 : 1 ≤ n) (h2 : n < 2 ^ 31) :
     rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; omega
 
 section
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 theorem fnRo_bnd {fp : Addr} {fi : FnInfo} :
     fnRo fp fi ⊢ ⌜1 ≤ fi.fc.len ∧ fi.fc.len ≤ 65535 ∧ fi.fc.nlocals ≤ 65535 ∧ 1 ≤ fi.fc.maxStack ∧
@@ -220,8 +220,8 @@ theorem gjc_iter {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
   sl_step Hc
   rw [h10, y8, gSext_add (by omega), sext_ofNat (by omega), slt_ofNat64 (by omega) (by omega),
     Nat.add_comm k pc,
-    show (if decide (pc + k < e.fi.fc.len) = true then (1073805484#64 : BitVec 64) else 1073805508#64) =
-      (if pc + k < e.fi.fc.len then 1073805484#64 else 1073805508#64) by
+    show (if decide (pc + k < e.fi.fc.len) = true then (1073805680#64 : BitVec 64) else 1073805704#64) =
+      (if pc + k < e.fi.fc.len then 1073805680#64 else 1073805704#64) by
         by_cases hc : pc + k < e.fi.fc.len <;> simp [hc]]
   sl_regs z2 hz2
   rcarry hz2
@@ -305,8 +305,8 @@ theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
   rcarry hz
   have hfc := e.hfc
   by_cases h0 : 0 < e.fi.fc.len
-  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073805508#64 : BitVec 64) else 1073805484#64) =
-      1073805484#64 by simp [h0]]
+  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073805704#64 : BitVec 64) else 1073805680#64) =
+      1073805680#64 by simp [h0]]
     have := gjc_loop_aux (Φ := Φ) (f := f) hn hn' hj hS hcs hti hics hwf.1 hWW e.fi.fc.len 0 z
       (by simp only [traj]; omega) (by simp only [traj]; omega) (by rfacts) (by rfacts) (by rfacts)
       (by rfacts) (by rw [r8]; rfl) hclT
@@ -315,8 +315,8 @@ theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
     · unfold gP; iframe Hc HR HΦ Hfi
     iintro %y' %⟨z0, z3, z2, z9, -, zc⟩ HW
     iapply K $$ %y' %⟨z0, z3, z2, z9, zc⟩ HW
-  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073805508#64 : BitVec 64) else 1073805484#64) =
-      1073805508#64 by simp [h0]]
+  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073805704#64 : BitVec 64) else 1073805680#64) =
+      1073805704#64 by simp [h0]]
     have hle := traj_end e.i 0 (by rw [hfc]; simp only [traj]; omega)
     simp only [traj] at hle
     rw [hle]

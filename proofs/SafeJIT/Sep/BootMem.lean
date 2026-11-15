@@ -5,12 +5,13 @@ Start-up, generic part: the initial ghost heap of memory cells.
 cells `h0` of `sep_adequacy` are `ofList` of the cells of a few disjoint,
 non-wrapping ranges; this file shows they have no duplicate keys, that their
 separating conjunction is `bytesAt` of each range, and how loads from memory
-read back the bytes of a range.
+read back the bytes of a range.  Architecture-neutral; the RV64 `bootCell`
+facts are in `Sep/BootCells`.
 -/
-import SafeJIT.Sep.Malloc
+import SafeJIT.Sep.Slots
 
 namespace SafeJIT.Sep
-open SafeJIT.Proc SafeJIT.Image
+open SafeJIT.Proc
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The cells of the bytes `bs` at `a`, with protection `p`. -/
@@ -40,6 +41,10 @@ theorem cellsOf_key {a : Addr} {p : Perm} {bs : List Byte} {x : Addr} {c : Cell}
 theorem mem_keys {L : List (Addr × Cell)} {x : Addr} (h : x ∈ L.map (·.1)) : ∃ c, (x, c) ∈ L := by
   obtain ⟨⟨y, c⟩, hm, rfl⟩ := List.mem_map.1 h
   exact ⟨c, hm⟩
+
+theorem toNat_add_ofNat {a : Addr} {i : Nat} (h : a.toNat + i < 2 ^ 64) :
+    (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
 
 theorem toNat_add_one {a : Addr} (h : a.toNat + 1 < 2 ^ 64) : (a + 1).toNat = a.toNat + 1 := by
   have h1 : (1 : Addr).toNat = 1 := rfl
@@ -97,10 +102,6 @@ theorem get?_ofList_mem {L : List (Addr × Cell)} {x : Addr} {c : Cell}
     rcases h with ⟨rfl, rfl⟩ | ⟨-, h⟩
     · exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ (ih h)
-
-theorem memOK_ofList {L : List (Addr × Cell)} {μ : Mem}
-    (h : ∀ x c, (x, c) ∈ L → μ x = some c ∧ UserAddr x) : MemOK (PartialMap.ofList L) μ :=
-  ⟨fun _ _ hg => (h _ _ (get?_ofList_mem hg)).1, fun _ _ hg => (h _ _ (get?_ofList_mem hg)).2⟩
 
 /-! ## Loads read the bytes of memory -/
 
@@ -160,11 +161,12 @@ theorem memBytes_getD {μ : Mem} {lo : Addr} {n i : Nat} (hi : i < n) :
     (memBytes μ lo n).getD i 0 = ((μ (lo + BitVec.ofNat 64 i)).map Cell.val).getD 0 := by
   simp [memBytes, List.getD_eq_getElem?_getD, hi]
 
-/-- Bytes loaded from inside `[lo, lo + n)` are a slice of `memBytes`. -/
-theorem memBytes_slice {μ : Mem} {lo a : Addr} {n k : Nat} {s : List Byte}
-    (hs : μ.loadList a k = some s) (hlo : lo.toNat ≤ a.toNat) (hhi : a.toNat + k ≤ lo.toNat + n) :
+/-- Bytes read from inside `[lo, lo + n)` are a slice of `memBytes`. -/
+theorem memBytes_slice_of {μ : Mem} {lo a : Addr} {n k : Nat} {s : List Byte}
+    (hl : s.length = k)
+    (hg : ∀ j < k, ∃ c : Cell, μ (a + BitVec.ofNat 64 j) = some c ∧ c.val = s.getD j 0)
+    (hlo : lo.toNat ≤ a.toNat) (hhi : a.toNat + k ≤ lo.toNat + n) :
     s = ((memBytes μ lo n).drop (a.toNat - lo.toNat)).take k := by
-  obtain ⟨hl, hg⟩ := loadList_get hs
   apply List.ext_getElem
   · simp [memBytes_length]; omega
   intro j h1 h2
@@ -179,6 +181,43 @@ theorem memBytes_slice {μ : Mem} {lo a : Addr} {n k : Nat} {s : List Byte}
   simp only [Option.getD_some, Option.map_some] at this hv
   simp only [List.getElem_take, List.getElem_drop]
   exact hv.symm.trans this.symm
+
+/-- Bytes loaded from inside `[lo, lo + n)` are a slice of `memBytes`. -/
+theorem memBytes_slice {μ : Mem} {lo a : Addr} {n k : Nat} {s : List Byte}
+    (hs : μ.loadList a k = some s) (hlo : lo.toNat ≤ a.toNat) (hhi : a.toNat + k ≤ lo.toNat + n) :
+    s = ((memBytes μ lo n).drop (a.toNat - lo.toNat)).take k :=
+  let ⟨hl, hg⟩ := loadList_get hs
+  memBytes_slice_of hl hg hlo hhi
+
+/-- A load reads the bytes of its value. -/
+theorem load_get {μ : Mem} : ∀ {n : Nat} {a : Addr} {w : BitVec (8 * n)}, μ.load a n = some w →
+    ∀ i < n, ∃ c : Cell, μ (a + BitVec.ofNat 64 i) = some c ∧ c.val = w.extractLsb' (8 * i) 8
+  | 0, _, _, _, i, hi => absurd hi (by omega)
+  | n + 1, a, w, h, i, hi => by
+    simp only [Mem.load, Option.bind_eq_bind] at h
+    cases hc : μ a with
+    | none => simp [hc] at h
+    | some c =>
+      simp only [hc, Option.bind_some] at h
+      generalize hr : μ.load (a + 1) n = o at h
+      cases o with
+      | none => simp at h
+      | some r =>
+        simp only [hr, Option.bind_some, Option.pure_def, Option.some.injEq] at h
+        subst h
+        cases i with
+        | zero =>
+          refine ⟨c, by simpa using hc, ?_⟩
+          apply BitVec.eq_of_getLsbD_eq; intro j hj
+          simp [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, hj]
+        | succ i =>
+          obtain ⟨c', h1, h2⟩ := load_get hr i (by omega)
+          refine ⟨c', ?_, ?_⟩
+          · rw [← h1]; congr 1; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
+          · rw [h2]; apply BitVec.eq_of_getLsbD_eq; intro j hj
+            simp [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, hj,
+              show 8 * i + j < 8 * n by omega, show ¬ 8 * (i + 1) + j < 8 by omega,
+              show 8 * (i + 1) + j - 8 = 8 * i + j by omega]
 
 variable [G : EngineGS]
 

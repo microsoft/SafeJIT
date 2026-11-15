@@ -13,7 +13,7 @@ theorem cycle_fsgnjx_d (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) 
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
   obtain ⟨fl, hfl⟩ := hfcsr
   obtain ⟨hal, hpcr⟩ := htx
-  rcases hpcr with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ <;> (
+  (
     twalk
     fp_leaf rd)
 

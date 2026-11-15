@@ -39,7 +39,7 @@ theorem ga_facts (r k : Nat) (i : JIn) (s : JS) :
 
 theorem lwu_len : LWU A3 A0 AR_LEN = put 0x456683#32 := rfl
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 theorem slots4_close' {a : Addr} {w0 w1 w2 w3 : BitVec 64} :
     ptsN a (.own 1) rwPerm 8 w0 ∗ ptsN (a + 8) (.own 1) rwPerm 8 w1 ∗ ptsN (a + 8 + 8) (.own 1) rwPerm 8 w2 ∗

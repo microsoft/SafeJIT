@@ -65,6 +65,126 @@ theorem bytesQ_lookup {h : MemF Cell} {dq : DFrac} {p : Perm} :
     ipureintro
     exact HasB.cons h0 h1
 
+theorem ptsC_ne {a b : Addr} {dq : DFrac} {c d : Cell} :
+    ⊢ (a ↦ₘ c) -∗ (b ↦ₘ{dq} d) -∗ ⌜a ≠ b⌝ := by
+  unfold ptsC; exact ghost_map_elem_ne _ _ _ _ _ _
+
+/-! ## Clean addresses and owned bytes -/
+
+/-- Owned bytes are not in the clean set (whose cells are read-only). -/
+theorem cleanK_excl {K : MemF Unit} {p : Perm} :
+    ∀ (bs : List Byte) (a : Addr),
+    ⊢ ([∗map] x ↦ _u ∈ K, (∃ c, x ↦ₘ{.discard} c) ∗ cleanAt x) -∗ bytesAt a p bs -∗
+      bytesAt a p bs ∗ ⌜∀ i < bs.length, get? K (a + BitVec.ofNat 64 i) = none⌝
+  | [], a => by
+    iintro _ H
+    iframe H
+    ipureintro; intro i hi; simp at hi
+  | b :: bs, a => by
+    simp only [bytesQ_cons]
+    iintro #Hm ⟨H0, Hr⟩
+    ihave ⟨Hr, %hr⟩ := cleanK_excl bs (a + 1) $$ Hm Hr
+    cases hk : get? K a with
+    | some u =>
+      ihave ⟨⟨%c, Hc⟩, -⟩ := BigSepM.bigSepM_lookup hk $$ Hm
+      ihave %hne := ptsC_ne $$ H0 Hc
+      exact (hne rfl).elim
+    | none =>
+      iframe H0 Hr
+      ipureintro
+      intro i hi
+      cases i with
+      | zero => simpa using hk
+      | succ i =>
+        have := hr i (by simp at hi; omega)
+        rwa [add_one_ofNat] at this
+
+/-- **Framing the clean set around owned bytes**: whatever happens to the owned
+bytes `bs`, the clean set survives a change that keeps the other read-only
+clean cells. -/
+theorem cleanI_frame {h : MemF Cell} {μ : Mem} {p : Perm} (bs : List Byte) (a : Addr) :
+    ⊢ cleanI h μ -∗ bytesAt a p bs -∗ bytesAt a p bs ∗ ∀ (h' : MemF Cell) (μ' : Mem),
+      ⌜∀ x c, (∀ i < bs.length, x ≠ a + BitVec.ofNat 64 i) → get? h x = some c →
+        c.perm.w = false → μ.dirty x = false → get? h' x = some c ∧ μ'.dirty x = false⌝ -∗
+      cleanI h' μ' := by
+  unfold cleanI cleanK
+  iintro ⟨%K, HK, #Hm, %hK⟩ Hb
+  ihave ⟨Hb, %hn⟩ := cleanK_excl bs a $$ Hm Hb
+  iframe Hb
+  iintro %h' %μ' %H
+  iexists K
+  iframe HK Hm
+  ipureintro
+  intro x hx
+  obtain ⟨c, hc, hw, hd⟩ := hK x hx
+  obtain ⟨hc', hd'⟩ := H x c (fun i hi he => by subst he; rw [hn i hi] at hx; cases hx) hc hw hd
+  exact ⟨c, hc', hw, hd'⟩
+
+omit G in
+theorem not_inRange {a x : Addr} {n : Nat} (hn : n ≤ 2 ^ 64)
+    (H : ∀ i < n, x ≠ a + BitVec.ofNat 64 i) : Mem.inRange a n x = false := by
+  cases hr : Mem.inRange a n x
+  · rfl
+  · simp only [Mem.inRange, decide_eq_true_eq] at hr
+    exact (H _ hr (by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; bv_omega)).elim
+
+/-- A write inside owned, writable bytes keeps the clean set. -/
+theorem HasB.cleanI {h h' : MemF Cell} {μ μ' : Mem} {a : Addr} {p : Perm} {bs : List Byte}
+    (hh : HasB h a p bs) (hpw : p.w = true)
+    (hh' : ∀ x, Mem.inRange a bs.length x = false → get? h' x = get? h x)
+    (hd : ∀ x, Mem.inRange a bs.length x = false → μ'.dirty x = μ.dirty x) :
+    cleanI h μ ⊢ cleanI h' μ' :=
+  cleanI_mono (write_keeps (fun x c hx hc => by
+    have hi : (x - a).toNat < bs.length := by simpa [Mem.inRange] using hx
+    have e : a + BitVec.ofNat 64 (x - a).toNat = x := by
+      rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; bv_omega
+    have := hh _ hi
+    rw [e, hc] at this; cases this; exact hpw) hh' hd)
+
+/-- Read-only bytes that are clean in memory join the clean set. -/
+theorem cleanI_addB {h : MemF Cell} {μ : Mem} {p : Perm} (hpw : p.w = false) :
+    ∀ (bs : List Byte) (a : Addr), HasB h a p bs →
+    (∀ i < bs.length, μ.dirty (a + BitVec.ofNat 64 i) = false) →
+    ⊢ cleanI h μ -∗ bytesQ a .discard p bs ==∗ cleanI h μ ∗ cleanN a bs.length
+  | [], _, _, _ => by
+    iintro Hc _
+    imodintro
+    iframe Hc
+    simp only [List.length_nil, cleanN]; iempintro
+  | b :: bs, a, hh, hd => by
+    simp only [bytesQ_cons, List.length_cons, cleanN]
+    iintro Hc ⟨#H0, #Hr⟩
+    imod cleanI_add (c := ⟨p, b⟩) (by
+        have h0 := hh 0 (by simp)
+        rw [show a + BitVec.ofNat 64 0 = a by simp] at h0; exact h0) hpw (by simpa using hd 0 (by simp)) $$ Hc H0
+      with ⟨Hc, #Ht⟩
+    imod cleanI_addB hpw bs (a + 1) (fun i hi => by
+        have := hh (i + 1) (by simp; omega); rw [add_one_ofNat]; simpa using this)
+      (fun i hi => by rw [add_one_ofNat]; exact hd (i + 1) (by simp; omega)) $$ Hc Hr
+      with ⟨Hc, #Hn⟩
+    imodintro
+    iframe Hc Ht Hn
+
+theorem cleanN_add : ∀ (m : Nat) (a : Addr) (n : Nat),
+    cleanN a (m + n) ⊢ cleanN a m ∗ cleanN (a + BitVec.ofNat 64 m) n
+  | 0, a, n => by
+    simp only [Nat.zero_add, cleanN, BitVec.ofNat_eq_ofNat, BitVec.add_zero]
+    exact emp_sep.2
+  | m + 1, a, n => by
+    rw [show m + 1 + n = (m + n) + 1 by omega]
+    simp only [cleanN]
+    iintro ⟨#H0, #Hr⟩
+    ihave ⟨#H1, #H2⟩ := cleanN_add m (a + 1) n $$ Hr
+    rw [add_one_ofNat]
+    iframe H0 H1 H2
+
+theorem cleanN_slice {a b : Addr} {n : Nat} (i m : Nat) (hb : b = a + BitVec.ofNat 64 i)
+    (h : i + m ≤ n) : cleanN a n ⊢ cleanN b m := by
+  subst hb
+  obtain ⟨k, rfl⟩ : ∃ k, n = i + m + k := ⟨n - (i + m), by omega⟩
+  rw [Nat.add_assoc]
+  exact (cleanN_add i a (m + k)).trans (sep_elim_right.trans ((cleanN_add m _ k).trans sep_elim_left))
+
 /-! ## Generic rules -/
 
 omit G in
@@ -94,18 +214,19 @@ theorem fetch_ecall_ne {μ : Mem} {pc : Addr} {i : Instr} (h1 : Fetch μ pc ecal
 theorem wp_ecall_ret {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC r.pc)
     (hnx : ¬ ((r.x 17).toNat = Sys.nr_exit_group ∨ (r.x 17).toNat = Sys.nr_exit)) :
     ⊢ instrAt r.pc ecallInsn -∗
-      (∀ h μ os, (G.γm ↪●MAP h) -∗ ⌜MemOK h μ⌝ -∗ (G.γo ↪VAR{.own (1 : Qp).half} os) ==∗
+      (∀ h μ os, (G.γm ↪●MAP h) -∗ ⌜MemOK h μ⌝ -∗ (G.γo ↪VAR{.own (1 : Qp).half} os) -∗
+        cleanI h μ ==∗
         ⌜∃ o, sysStep (r.x 17) (sysArgs r) μ os o⌝ ∗
         ∀ v μ' os', ⌜sysStep (r.x 17) (sysArgs r) μ os (.ret v μ' os')⌝ ==∗
           ∃ h', (G.γm ↪●MAP h') ∗ ⌜MemOK h' μ'⌝ ∗ (G.γo ↪VAR{.own (1 : Qp).half} os') ∗
-            WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+            cleanI h' μ' ∗ WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hi H
   iapply wp_run
   simp only [memInterp]
-  iintro %m ⟨%h, Hauth, %hok, Hos⟩
-  ihave %hf := instrAt_fetch htx hok $$ Hauth Hi
-  imod H $$ %h %m.mem %m.os Hauth %hok Hos with ⟨%hprog, H⟩
+  iintro %m ⟨%h, Hauth, %hok, Hos, Hcl⟩
+  ihave %hf := instrAt_fetch htx hok $$ Hauth Hcl Hi
+  imod H $$ %h %m.mem %m.os Hauth %hok Hos Hcl with ⟨%hprog, H⟩
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   isplitr
@@ -121,12 +242,12 @@ theorem wp_ecall_ret {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC r
   | sysExit c _ ho => exact absurd (sysStep_exit ho) hnx
   | sysRet v μ' os' _ ho =>
     rw [sysArgA_st] at ho
-    imod H $$ %v %μ' %os' %ho with ⟨%h', Hauth, %hok', Hos, Hwp⟩
+    imod H $$ %v %μ' %os' %ho with ⟨%h', Hauth, %hok', Hos, Hcl, Hwp⟩
     imod Hclose with -
     imodintro
-    isplitl [Hauth Hos]
+    isplitl [Hauth Hos Hcl]
     · iexists h'
-      iframe Hauth Hos
+      iframe Hauth Hos Hcl
       ipureintro; exact hok'
     · iexact Hwp
 
@@ -138,8 +259,8 @@ theorem wp_ecall_exit {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC 
   iintro #Hi HΦ
   iapply wp_run
   simp only [memInterp]
-  iintro %m ⟨%h, Hauth, %hok, Hos⟩
-  ihave %hf := instrAt_fetch htx hok $$ Hauth Hi
+  iintro %m ⟨%h, Hauth, %hok, Hos, Hcl⟩
+  ihave %hf := instrAt_fetch htx hok $$ Hauth Hcl Hi
   have hst : ∀ o, sysStep (r.x 17) (sysArgA (r.st m)) m.mem m.os o ↔ o = .exit ((r.x 10).setWidth 8) := by
     intro o; rw [sysArgA_st]; unfold sysStep; rw [if_pos hx]; rfl
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -154,9 +275,9 @@ theorem wp_ecall_exit {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC 
     cases (hst _).1 ho
     imod Hclose with -
     imodintro
-    isplitl [Hauth Hos]
+    isplitl [Hauth Hos Hcl]
     · iexists h
-      iframe Hauth Hos
+      iframe Hauth Hos Hcl
       ipureintro; exact hok
     · iapply wp_value' (Expr := AExpr) $$ HΦ
 
@@ -183,7 +304,7 @@ theorem wp_ecall_os {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {R : I
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hi Hos HR K
   iapply wp_ecall_ret htx hnx $$ Hi
-  iintro %h %μ %os0 Hauth %hok Hos0
+  iintro %h %μ %os0 Hauth %hok Hos0 Hcl
   ihave %he := osIs_agree $$ Hos0 Hos
   subst he
   ihave %hm := hR h $$ Hauth HR
@@ -196,7 +317,7 @@ theorem wp_ecall_os {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {R : I
   imod ghost_var_update_halves os' $$ Hos0 Hos with ⟨Hos0, Hos⟩
   imodintro
   iexists h
-  iframe Hauth Hos0
+  iframe Hauth Hos0 Hcl
   isplitr
   · ipureintro; exact hok
   · iapply K $$ %v %os' %hp Hos HR
@@ -212,6 +333,20 @@ theorem HasB.noWrap {h : MemF Cell} {μ : Mem} {a : Addr} {p : Perm} {bs : List 
     simp only [BitVec.add_zero] at ha
     refine Classical.byContradiction fun hc => ?_
     have hi : Sys.userTop - a.toNat < bs.length := by simp [Sys.userTop] at ha ⊢; omega
+    have := (hh.user hok hi).1
+    have ht : (a + BitVec.ofNat 64 (Sys.userTop - a.toNat)).toNat = Sys.userTop := by
+      simp [BitVec.toNat_add, Sys.userTop] at ha ⊢; omega
+    omega
+
+omit G in
+theorem HasB.below {h : MemF Cell} {μ : Mem} {a : Addr} {p : Perm} {bs : List Byte}
+    (hh : HasB h a p bs) (hok : MemOK h μ) : bs.length ≤ Sys.userTop := by
+  rcases Nat.eq_zero_or_pos bs.length with h0 | h0
+  · simp [h0, Sys.userTop]
+  · have ha := (hh.user hok (i := 0) h0).1
+    simp only [BitVec.add_zero] at ha
+    refine Classical.byContradiction fun hc => ?_
+    have hi : Sys.userTop - a.toNat < bs.length := by simp [Sys.userTop] at ha hc ⊢; omega
     have := (hh.user hok hi).1
     have ht : (a + BitVec.ofNat 64 (Sys.userTop - a.toNat)).toNat = Sys.userTop := by
       simp [BitVec.toNat_add, Sys.userTop] at ha ⊢; omega
@@ -307,27 +442,53 @@ theorem wp_sys_close {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx 
   · exact ⟨rfl, .inl ⟨he, rfl⟩⟩
   · exact ⟨rfl, .inr ⟨rfl, rfl⟩⟩
 
-theorem wp_sys_flush_icache {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx : TextPC r.pc)
-    (hnr : r.x 17 = 259#64) :
-    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗
-      (∀ v, ⌜Sys.isErr v ∨ v = 0⌝ -∗ osIs os -∗
+/-- **`riscv_flush_icache`.** On success, the read-only bytes `bs` become
+coherent with the instruction cache (and are persisted); on failure they stay
+as they were. -/
+theorem wp_sys_flush_icache {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {dq : DFrac}
+    {p : Perm} {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (hnr : r.x 17 = 259#64)
+    (hpw : p.w = false) :
+    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesQ a dq p bs -∗
+      (∀ v, ((⌜Sys.isErr v⌝ ∗ bytesQ a dq p bs) ∨
+          (⌜v = 0⌝ ∗ bytesQ a .discard p bs ∗ cleanN a bs.length)) -∗ osIs os -∗
         WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
-      ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨ o = .ret 0 μ os) := by
+      ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨ o = .ret 0 μ.flushICache os) := by
     intro μ o; rw [hnr]; unfold sysStep
     repeat rw [if_neg (by decide)]
     rw [if_pos (by decide)]
-  iintro #Hi Hos K
-  iapply wp_ecall_os0 (fun v os' => (Sys.isErr v ∨ v = 0) ∧ os' = os) htx (by rw [hnr]; decide)
-    (fun μ => ⟨_, (hst μ _).2 (.inr rfl)⟩) ?_ $$ Hi Hos
-  · intro μ v μ' os' ho
-    rcases (hst μ _).1 ho with ⟨v', he, ho⟩ | ho <;> cases ho
-    · exact ⟨rfl, .inl he, rfl⟩
-    · exact ⟨rfl, .inr rfl, rfl⟩
-  · iintro %v %os' %⟨hv, he⟩ Hos
-    subst he
-    iapply K $$ %v %hv Hos
+  iintro #Hi Hos Hb K
+  iapply wp_ecall_ret htx (by rw [hnr]; decide) $$ Hi
+  iintro %h %μ %os0 Hauth %hok Hos0 Hcl
+  ihave %he := osIs_agree $$ Hos0 Hos
+  subst he
+  imodintro
+  isplitr
+  · ipureintro; exact ⟨_, (hst μ _).2 (.inr rfl)⟩
+  iintro %v %μ' %os' %hs
+  rcases (hst μ _).1 hs with ⟨v', he, ho⟩ | ho <;> cases ho
+  · imodintro
+    iexists h
+    iframe Hauth Hos0 Hcl
+    isplitr
+    · ipureintro; exact hok
+    · iapply K $$ %v [Hb] Hos
+      ileft; iframe Hb; ipureintro; exact he
+  · ihave %hh := bytesQ_lookup _ _ $$ Hauth Hb
+    imod bytesQ_persist bs a dq $$ Hb with #Hb
+    ihave Hcl := cleanI_mono (h' := h) (μ' := μ.flushICache) (fun x c hc _ _ => ⟨hc, rfl⟩) $$ Hcl
+    imod cleanI_addB hpw bs a hh (fun _ _ => rfl) $$ Hcl Hb with ⟨Hcl, #Hn⟩
+    imodintro
+    iexists h
+    iframe Hauth Hos0 Hcl
+    isplitr
+    · ipureintro; exact ⟨hok.sub, hok.user⟩
+    · iapply K $$ %0 [] Hos
+      iright
+      isplitr
+      · ipureintro; rfl
+      · iframe Hb Hn
 
 /-! ## `lseek` -/
 
@@ -575,7 +736,7 @@ theorem memOK_storeList {h h' : MemF Cell} {μ : Mem} {a : Addr} {p : Perm} {bs 
     MemOK h' (μ.storeList a data) where
   sub x c hx := by
     rw [hh'] at hx
-    simp only [Mem.storeList]
+    simp only [Mem.storeList_apply]
     split at hx
     · rename_i hr
       obtain ⟨i, hi, rfl⟩ := (inRange_iff (by have := hh.noWrap hok; omega)).1 hr
@@ -646,7 +807,7 @@ theorem wp_sys_read {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {f : F
     rw [if_pos (by decide)]; rfl
   iintro #Hi Hos Hb K
   iapply wp_ecall_ret htx (by rw [hnr]; decide) $$ Hi
-  iintro %h %μ %os0 Hauth %hok Hos0
+  iintro %h %μ %os0 Hauth %hok Hos0 Hcl
   ihave %he := osIs_agree $$ Hos0 Hos
   subst he
   ihave %hh := bytesQ_lookup _ _ $$ Hauth Hb
@@ -669,9 +830,15 @@ theorem wp_sys_read {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {f : F
   imod (bytesQ_update (p' := p) bs (data ++ bs.drop data.length) (r.x 11) (by simp; omega)
     (by have := hh.noWrap hok; have := (r.x 11).isLt; omega)) $$ Hauth Hb
     with ⟨%h', Hauth, Hb, %hh'⟩
+  ihave Hcl := hh.cleanI (h' := h') (μ' := μ.storeList (r.x 11) data) hpw
+    (fun x hx => by rw [hh', hx]; rfl)
+    (fun x hx => by
+      have : Mem.inRange (r.x 11) data.length x = false := by
+        simp only [Mem.inRange, decide_eq_false_iff_not, Nat.not_lt] at hx ⊢; omega
+      simp [this]) $$ Hcl
   imodintro
   iexists h'
-  iframe Hauth Hos0
+  iframe Hauth Hos0 Hcl
   isplitr
   · ipureintro; exact memOK_storeList hok hh (by omega) hh'
   · iapply K $$ %v %data %os' %hres Hos Hb
@@ -693,7 +860,7 @@ theorem wp_sys_clock_gettime {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : O
     rw [if_pos (by decide)]; rfl
   iintro #Hi Hos Hb K
   iapply wp_ecall_ret htx (by rw [hnr]; decide) $$ Hi
-  iintro %h %μ %os0 Hauth %hok Hos0
+  iintro %h %μ %os0 Hauth %hok Hos0 Hcl
   ihave %he := osIs_agree $$ Hos0 Hos
   subst he
   ihave %hh := ptsN_lookup 16 _ _ (by decide) $$ Hauth Hb
@@ -712,15 +879,16 @@ theorem wp_sys_clock_gettime {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : O
   rcases ((hst μ _).1 hs).2 with ⟨v', he, ho⟩ | ⟨w', ho⟩ <;> cases ho
   · imodintro
     iexists h
-    iframe Hauth Hos0
+    iframe Hauth Hos0 Hcl
     isplitr
     · ipureintro; exact hok
     · have hv : Sys.isErr v ∨ v = 0 := .inl he
       iapply K $$ %v %w %hv Hos Hb
   · imod (ptsN_update 16 (r.x 11) w w' (by decide)) $$ Hauth Hb with ⟨%h', Hauth, Hb, %hh'⟩
+    ihave Hcl := cleanI_store (μ := μ) hh hpw hh' $$ Hcl
     imodintro
     iexists h'
-    iframe Hauth Hos0
+    iframe Hauth Hos0 Hcl
     isplitr
     · ipureintro; exact memOK_store hok hh hh'
     · have hv : Sys.isErr (0 : BitVec 64) ∨ (0 : BitVec 64) = 0 := .inr rfl
@@ -740,11 +908,27 @@ def MmapOk (v : Addr) (L : Nat) : Prop :=
   Sys.pageAligned v ∧ v.toNat + L ≤ Sys.userTop ∧
   (v.toNat + L ≤ Mem.clintBase ∨ Mem.clintBase + Mem.clintSize ≤ v.toNat)
 
+/-- A successful kernel `mmap` of `N` bytes at `v`: page-aligned, below `TASK_SIZE`
+and away from the CLINT.  It may reach above `Sys.userTop`. -/
+def MmapK (v : Addr) (N : Nat) : Prop :=
+  Sys.pageAligned v ∧ v.toNat + N ≤ Sys.taskTop ∧
+  (v.toNat + N ≤ Mem.clintBase ∨ Mem.clintBase + Mem.clintSize ≤ v.toNat)
+
+/-- The part of `N` bytes at `v` below `Sys.userTop`, the part the proof may own. -/
+def lowLen (v : Addr) (N : Nat) : Nat := min N (Sys.userTop - v.toNat)
+
+omit G in
+theorem inRange_mono {a x : Addr} {m n : Nat} (h : m ≤ n) (hr : Mem.inRange a m x = true) :
+    Mem.inRange a n x = true := by
+  simp only [Mem.inRange, decide_eq_true_eq] at *; omega
+
+/-- `mmap`: the proof gets the fresh bytes below `Sys.userTop`. -/
 theorem wp_sys_mmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx : TextPC r.pc)
     (hnr : r.x 17 = 222#64) (ha : r.x 10 = 0) (hlen : 0 < (r.x 11).toNat)
     (hfl : (r.x 13).toNat = Sys.MAP_PRIVATE_ANON) (hfd : r.x 14 = -1) (hof : r.x 15 = 0) :
     ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗
-      (∀ v L, ⌜(Sys.isErr v ∧ L = 0) ∨ (MmapOk v L ∧ L = pageUp (r.x 11).toNat)⌝ -∗
+      (∀ v L, ⌜(Sys.isErr v ∧ L = 0) ∨
+          (MmapK v (pageUp (r.x 11).toNat) ∧ L = lowLen v (pageUp (r.x 11).toNat))⌝ -∗
         bytesAt v (Perm.ofProt (r.x 12)) (List.replicate L 0) -∗ osIs os -∗
         WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -752,7 +936,7 @@ theorem wp_sys_mmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx :
       (r.x 10 = 0 ∧ 0 < (r.x 11).toNat ∧ (r.x 13).toNat = Sys.MAP_PRIVATE_ANON ∧ r.x 14 = -1 ∧
         r.x 15 = 0 ∧
       ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨ ∃ base : Addr, Sys.pageAligned base ∧
-        base.toNat + pageUp (r.x 11).toNat ≤ Sys.userTop ∧ μ.free base (pageUp (r.x 11).toNat) ∧
+        base.toNat + pageUp (r.x 11).toNat ≤ Sys.taskTop ∧ μ.free base (pageUp (r.x 11).toNat) ∧
         (base.toNat + pageUp (r.x 11).toNat ≤ Mem.clintBase ∨
           Mem.clintBase + Mem.clintSize ≤ base.toNat) ∧
         o = .ret base (μ.mapZero base (pageUp (r.x 11).toNat) (Perm.ofProt (r.x 12))) os)) := by
@@ -761,7 +945,7 @@ theorem wp_sys_mmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx :
     rw [if_pos (by decide)]; rfl
   iintro #Hi Hos K
   iapply wp_ecall_ret htx (by rw [hnr]; decide) $$ Hi
-  iintro %h %μ %os0 Hauth %hok Hos0
+  iintro %h %μ %os0 Hauth %hok Hos0 Hcl
   ihave %he := osIs_agree $$ Hos0 Hos
   subst he
   imodintro
@@ -773,47 +957,70 @@ theorem wp_sys_mmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} (htx :
       ⟨base, hal, htop, hfree, hcl, ho⟩ <;> cases ho
   · imodintro
     iexists h
-    iframe Hauth Hos0
+    iframe Hauth Hos0 Hcl
     isplitr
     · ipureintro; exact hok
-    · have hv : (Sys.isErr v ∧ 0 = 0) ∨ (MmapOk v 0 ∧ 0 = pageUp (r.x 11).toNat) := .inl ⟨he, rfl⟩
+    · have hv : (Sys.isErr v ∧ 0 = 0) ∨
+          (MmapK v (pageUp (r.x 11).toNat) ∧ 0 = lowLen v (pageUp (r.x 11).toNat)) := .inl ⟨he, rfl⟩
       iapply K $$ %v %0 %hv
       · simp only [List.replicate, bytesQ_nil]; iempintro
       · iexact Hos
-  · have hL : pageUp (r.x 11).toNat < 2 ^ 64 := by simp [Sys.userTop] at htop; omega
-    imod (bytes_alloc (Perm.ofProt (r.x 12)) _ v (fun x hx => by
+  · have hle : lowLen v (pageUp (r.x 11).toNat) ≤ pageUp (r.x 11).toNat := Nat.min_le_left _ _
+    have hL : lowLen v (pageUp (r.x 11).toNat) < 2 ^ 64 := by
+      simp [Sys.taskTop] at htop; omega
+    imod (bytes_alloc (Perm.ofProt (r.x 12)) (lowLen v (pageUp (r.x 11).toNat)) v (fun x hx => by
         cases hc : get? h x with
         | none => rfl
-        | some c => have := hok.sub _ _ hc; rw [Mem.mem_free_none hfree hx] at this; cases this)
+        | some c =>
+          have := hok.sub _ _ hc; rw [Mem.mem_free_none hfree (inRange_mono hle hx)] at this; cases this)
       hL) $$ Hauth with ⟨%h', Hauth, Hb, %hh'⟩
+    ihave Hcl := cleanI_mono (h' := h')
+      (μ' := μ.mapZero v (pageUp (r.x 11).toNat) (Perm.ofProt (r.x 12))) (fun x c hc _ hd => by
+        refine ⟨?_, hd⟩
+        rw [hh' x]
+        split
+        · rename_i hr
+          have := hok.sub _ _ hc
+          rw [Mem.mem_free_none hfree (inRange_mono hle hr)] at this; cases this
+        · exact hc) $$ Hcl
     imodintro
     iexists h'
-    iframe Hauth Hos0
+    iframe Hauth Hos0 Hcl
     isplitr
     · ipureintro
       refine ⟨fun x c hx => ?_, fun x c hx => ?_⟩
       · rw [hh'] at hx
-        simp only [Mem.mapZero]
+        simp only [Mem.mapZero_apply]
         split at hx
-        · rename_i hr; rw [if_pos hr]; exact hx
-        · rename_i hr; rw [if_neg hr]; exact hok.sub _ _ hx
+        · rename_i hr; rw [if_pos (inRange_mono hle hr)]; exact hx
+        · rename_i hr
+          have hs := hok.sub _ _ hx
+          rw [if_neg]; · exact hs
+          intro hr'; rw [Mem.mem_free_none hfree hr'] at hs; cases hs
       · rw [hh'] at hx
         split at hx
         · rename_i hr
           obtain ⟨i, hi, rfl⟩ := (inRange_iff (by omega)).1 hr
-          simp only [UserAddr, Mem.inClint, Sys.userTop, Mem.clintBase, Mem.clintSize] at htop hcl ⊢
+          simp only [lowLen] at hi
+          simp only [UserAddr, Mem.inClint, Sys.userTop, Sys.taskTop, Mem.clintBase,
+            Mem.clintSize] at htop hcl hi ⊢
           have : (v + BitVec.ofNat 64 i).toNat = v.toNat + i := by
             simp [BitVec.toNat_add]; omega
           rw [this]; omega
         · exact hok.user _ _ hx
-    · have hv : (Sys.isErr v ∧ pageUp (r.x 11).toNat = 0) ∨
-          (MmapOk v (pageUp (r.x 11).toNat) ∧ pageUp (r.x 11).toNat = pageUp (r.x 11).toNat) :=
+    · have hv : (Sys.isErr v ∧ lowLen v (pageUp (r.x 11).toNat) = 0) ∨
+          (MmapK v (pageUp (r.x 11).toNat) ∧
+            lowLen v (pageUp (r.x 11).toNat) = lowLen v (pageUp (r.x 11).toNat)) :=
         .inr ⟨⟨hal, htop, hcl⟩, rfl⟩
       iapply K $$ %v %_ %hv Hb Hos
 
-theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
-    {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 10 = a) (hnr : r.x 17 = 215#64) (hal : Sys.pageAligned (r.x 10))
-    (hlen : bs.length = (r.x 11).toNat) (hpg : bs.length % pageSize = 0) :
+/-- `munmap(a, n)` of owned bytes `bs` at `a`: all of the `pageUp n` bytes, or
+those below `Sys.userTop` (the rest nobody owns). -/
+theorem wp_sys_munmap_low {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
+    {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 10 = a) (hnr : r.x 17 = 215#64)
+    (hal : Sys.pageAligned (r.x 10))
+    (hlen : bs.length = pageUp (r.x 11).toNat ∨
+      (bs.length = lowLen a (pageUp (r.x 11).toNat) ∧ a.toNat + pageUp (r.x 11).toNat ≤ 2 ^ 64)) :
     ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesAt a p bs -∗
       (∀ v bs', ⌜(Sys.isErr v ∧ bs' = bs) ∨ (v = 0 ∧ bs' = [])⌝ -∗
         bytesAt a p bs' -∗ osIs os -∗
@@ -821,7 +1028,7 @@ theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p :
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst ha
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
-      (Sys.pageAligned (r.x 10) ∧ μ.mapped (r.x 10) (r.x 11).toNat ∧
+      (Sys.pageAligned (r.x 10) ∧ ((215#64).toNat = Sys.nr_munmap ∨ μ.mapped (r.x 10) (r.x 11).toNat) ∧
       ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨
         ((215#64).toNat = Sys.nr_mprotect ∧
           o = .ret 0 (μ.protect (r.x 10) (pageUp (r.x 11).toNat) (Perm.ofProt (r.x 12))) os) ∨
@@ -831,41 +1038,73 @@ theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p :
     rw [if_pos (by decide)]; rfl
   iintro #Hi Hos Hb K
   iapply wp_ecall_ret htx (by rw [hnr]; decide) $$ Hi
-  iintro %h %μ %os0 Hauth %hok Hos0
+  iintro %h %μ %os0 Hauth %hok Hos0 Hcl
   ihave %he := osIs_agree $$ Hos0 Hos
   subst he
   ihave %hh := bytesQ_lookup _ _ $$ Hauth Hb
-  have hm : μ.mapped (r.x 10) (r.x 11).toNat := by
-    rw [← hlen]; exact hh.can hok (hh.noWrap hok) _ rfl
   imodintro
   isplitr
-  · ipureintro; exact ⟨_, (hst μ _).2 ⟨hal, hm, .inl ⟨_, isErr_neg_one, rfl⟩⟩⟩
+  · ipureintro; exact ⟨_, (hst μ _).2 ⟨hal, .inl (by decide), .inl ⟨_, isErr_neg_one, rfl⟩⟩⟩
   iintro %v %μ' %os' %hs
   rcases ((hst μ _).1 hs).2.2 with ⟨v', he, ho⟩ | ⟨hc, -⟩ | ⟨-, ho⟩
   · cases ho
     imodintro
     iexists h
-    iframe Hauth Hos0
+    iframe Hauth Hos0 Hcl
     isplitr
     · ipureintro; exact hok
     · have hv : (Sys.isErr v ∧ bs = bs) ∨ (v = 0 ∧ bs = []) := .inl ⟨he, rfl⟩
       iapply K $$ %v %bs %hv Hb Hos
   · exact absurd hc (by decide)
   · cases ho
-    rw [← hlen, pageUp_of_aligned hpg]
-    imod (bytes_free bs (r.x 10) (by have := hh.noWrap hok; have := (r.x 10).isLt; omega)) $$
+    have hw := hh.noWrap hok
+    -- the unmapped range does not wrap, and owns nothing beyond `bs`
+    have hN : (r.x 10).toNat + pageUp (r.x 11).toNat ≤ 2 ^ 64 := by
+      rcases hlen with h1 | ⟨-, h2⟩
+      · rw [← h1]; omega
+      · exact h2
+    have hbeyond : ∀ x c, get? h x = some c → Mem.inRange (r.x 10) (pageUp (r.x 11).toNat) x = true →
+        Mem.inRange (r.x 10) bs.length x = true := by
+      intro x c hx hr
+      rcases hlen with h1 | ⟨h1, -⟩
+      · rw [h1]; exact hr
+      · have hu := (hok.user _ _ hx).1
+        simp only [Mem.inRange, decide_eq_true_eq, lowLen, Sys.userTop] at hr hu h1 ⊢
+        rw [h1]
+        refine Nat.lt_min.2 ⟨hr, ?_⟩
+        have hxl := x.isLt
+        have hal' := (r.x 10).isLt
+        by_cases hxa : (r.x 10).toNat ≤ x.toNat
+        · have e : (x - r.x 10).toNat = x.toNat - (r.x 10).toNat := by rw [BitVec.toNat_sub]; omega
+          rw [e] at hr ⊢; omega
+        · exfalso
+          have e : (x - r.x 10).toNat = 2 ^ 64 - (r.x 10).toNat + x.toNat := by
+            rw [BitVec.toNat_sub]; omega
+          rw [e] at hr; omega
+    ihave ⟨Hb, Hcl⟩ := cleanI_frame bs (r.x 10) $$ Hcl Hb
+    have hbl := hh.below hok
+    imod (bytes_free bs (r.x 10) (by simp only [Sys.userTop] at hbl; omega)) $$
       Hauth Hb with ⟨%h', Hauth, %hh'⟩
+    ihave Hcl := Hcl $$ %h' %(μ.unmap (r.x 10) (pageUp (r.x 11).toNat)) %(fun x c hn hc _ hd => by
+      have hn' := not_inRange (by omega) hn
+      have hr : Mem.inRange (r.x 10) (pageUp (r.x 11).toNat) x = false := by
+        cases hr : Mem.inRange (r.x 10) (pageUp (r.x 11).toNat) x
+        · rfl
+        · rw [hbeyond x c hc hr] at hn'; cases hn'
+      rw [hh' x, hn']; exact ⟨hc, hd⟩)
     imodintro
     iexists h'
-    iframe Hauth Hos0
+    iframe Hauth Hos0 Hcl
     isplitr
     · ipureintro
       refine ⟨fun x c hx => ?_, fun x c hx => ?_⟩
       · rw [hh'] at hx
-        simp only [Mem.unmap]
+        simp only [Mem.unmap_apply]
         split at hx
         · cases hx
-        · rename_i hr; rw [if_neg hr]; exact hok.sub _ _ hx
+        · rename_i hr
+          rw [if_neg]; · exact hok.sub _ _ hx
+          intro hr'; exact hr (hbeyond x c hx hr')
       · rw [hh'] at hx
         split at hx
         · cases hx
@@ -875,6 +1114,16 @@ theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p :
       iapply K $$ %0 %([] : List Byte) %hv
       · simp only [bytesQ_nil]; iempintro
       · iexact Hos
+
+theorem wp_sys_munmap {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
+    {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 10 = a) (hnr : r.x 17 = 215#64) (hal : Sys.pageAligned (r.x 10))
+    (hlen : bs.length = (r.x 11).toNat) (hpg : bs.length % pageSize = 0) :
+    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesAt a p bs -∗
+      (∀ v bs', ⌜(Sys.isErr v ∧ bs' = bs) ∨ (v = 0 ∧ bs' = [])⌝ -∗
+        bytesAt a p bs' -∗ osIs os -∗
+        WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} :=
+  wp_sys_munmap_low htx ha hnr hal (.inl (by rw [← hlen, pageUp_of_aligned hpg]))
 
 theorem wp_sys_mprotect {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p : Perm}
     {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 10 = a) (hnr : r.x 17 = 226#64) (hal : Sys.pageAligned (r.x 10))
@@ -886,7 +1135,7 @@ theorem wp_sys_mprotect {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst ha
   have hst : ∀ μ o, sysStep (r.x 17) (sysArgs r) μ os o ↔
-      (Sys.pageAligned (r.x 10) ∧ μ.mapped (r.x 10) (r.x 11).toNat ∧
+      (Sys.pageAligned (r.x 10) ∧ ((226#64).toNat = Sys.nr_munmap ∨ μ.mapped (r.x 10) (r.x 11).toNat) ∧
       ((∃ v, Sys.isErr v ∧ o = .ret v μ os) ∨
         ((226#64).toNat = Sys.nr_mprotect ∧
           o = .ret 0 (μ.protect (r.x 10) (pageUp (r.x 11).toNat) (Perm.ofProt (r.x 12))) os) ∨
@@ -896,7 +1145,7 @@ theorem wp_sys_mprotect {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p
     rw [if_pos (by decide)]; rfl
   iintro #Hi Hos Hb K
   iapply wp_ecall_ret htx (by rw [hnr]; decide) $$ Hi
-  iintro %h %μ %os0 Hauth %hok Hos0
+  iintro %h %μ %os0 Hauth %hok Hos0 Hcl
   ihave %he := osIs_agree $$ Hos0 Hos
   subst he
   ihave %hh := bytesQ_lookup _ _ $$ Hauth Hb
@@ -904,13 +1153,13 @@ theorem wp_sys_mprotect {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p
     rw [← hlen]; exact hh.can hok (hh.noWrap hok) _ rfl
   imodintro
   isplitr
-  · ipureintro; exact ⟨_, (hst μ _).2 ⟨hal, hm, .inl ⟨_, isErr_neg_one, rfl⟩⟩⟩
+  · ipureintro; exact ⟨_, (hst μ _).2 ⟨hal, .inr hm, .inl ⟨_, isErr_neg_one, rfl⟩⟩⟩
   iintro %v %μ' %os' %hs
   rcases ((hst μ _).1 hs).2.2 with ⟨v', he, ho⟩ | ⟨-, ho⟩ | ⟨hc, -⟩
   · cases ho
     imodintro
     iexists h
-    iframe Hauth Hos0
+    iframe Hauth Hos0 Hcl
     isplitr
     · ipureintro; exact hok
     · have hv : (Sys.isErr v ∧ p = p) ∨ (v = 0 ∧ p = Perm.ofProt (r.x 12)) := .inl ⟨he, rfl⟩
@@ -918,16 +1167,20 @@ theorem wp_sys_mprotect {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {p
   · cases ho
     rw [← hlen, pageUp_of_aligned hpg]
     have hw := hh.noWrap hok
+    ihave ⟨Hb, Hcl⟩ := cleanI_frame bs (r.x 10) $$ Hcl Hb
     imod (bytesQ_update (p' := Perm.ofProt (r.x 12)) bs bs (r.x 10) rfl
       (by have := (r.x 10).isLt; omega)) $$ Hauth Hb with ⟨%h', Hauth, Hb, %hh'⟩
+    ihave Hcl := Hcl $$ %h' %(μ.protect (r.x 10) bs.length (Perm.ofProt (r.x 12)))
+      %(fun x c hn hc _ hd => by
+        rw [hh' x, not_inRange (by omega) hn]; exact ⟨hc, hd⟩)
     imodintro
     iexists h'
-    iframe Hauth Hos0
+    iframe Hauth Hos0 Hcl
     isplitr
     · ipureintro
       refine ⟨fun x c hx => ?_, fun x c hx => ?_⟩
       · rw [hh'] at hx
-        simp only [Mem.protect]
+        simp only [Mem.protect_apply]
         split at hx
         · rename_i hr
           rw [if_pos hr]

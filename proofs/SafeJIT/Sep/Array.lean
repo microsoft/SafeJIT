@@ -1,4 +1,7 @@
-import SafeJIT.Sep.Heap
+import SafeJIT.Sep.Intf.Array
+import SafeJIT.Sep.Intf.Heap
+
+set_option linter.unusedSectionVars false
 
 /-! Arrays in separation logic: `array_new` (`400080dc`) and `rt_new_array` (`40009f48`). -/
 
@@ -8,12 +11,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-def undefV : BitVec 64 := 0xFFFA000000000003#64
-
-omit G in
-theorem wordsBytes_replicate_succ (k : Nat) (v : BitVec 64) :
-    wordsBytes (List.replicate (k + 1) v) = bytesOf 8 v ++ wordsBytes (List.replicate k v) := by
-  simp [wordsBytes, List.replicate_succ]
+variable [Holds SafeJIT.Sep.gc_add_spec.Stmt]
+variable [Holds SafeJIT.Sep.malloc_spec.Stmt]
+variable [Holds SafeJIT.Sep.memcpy_spec.Stmt]
+variable [Holds SafeJIT.Sep.oom_exit.Stmt]
 
 theorem zeros_succ8 {a : Addr} (k : Nat) :
     bytesAt a rwPerm (List.replicate (8 * (k + 1)) 0) ⊢
@@ -22,13 +23,6 @@ theorem zeros_succ8 {a : Addr} (k : Nat) :
   refine (bytesQ_append _ _ _).1.trans (sep_mono ?_ ?_)
   · rw [ptsN_eq_bytes]; exact .rfl
   · simp only [List.length_replicate]; exact .rfl
-
-theorem words_step {a : Addr} {v : BitVec 64} (k : Nat) :
-    ptsN a (.own 1) rwPerm 8 v ∗ bytesAt (a + 8#64) rwPerm (wordsBytes (List.replicate k v)) ⊢
-      bytesAt a rwPerm (wordsBytes (List.replicate (k + 1) v)) := by
-  rw [wordsBytes_replicate_succ, ptsN_eq_bytes]
-  refine .trans ?_ (bytesQ_append _ _ _).2
-  simp only [bytesOf_length]; exact .rfl
 
 set_option maxHeartbeats 2000000 in
 /-- The `undefined`-fill loop of `array_new` (`40008144`). -/
@@ -94,9 +88,6 @@ theorem arr_blk {p : Addr} :
   · rw [ptsN_eq_bytes]; simp only [bytesOf_length, List.length_replicate]
     rw [show p + 4#64 + 4#64 + 4#64 + BitVec.ofNat 64 4 = p + 16#64 by bv_omega]
 
-theorem ptsN_cast {a b : Addr} {dq : DFrac} {p : Perm} {n : Nat} {w w' : BitVec (8 * n)}
-    (ha : a = b) (hw : w = w') : ptsN a dq p n w ⊢ ptsN b dq p n w' := ha ▸ hw ▸ .rfl
-
 theorem arr_frame (a : Addr) (w0 w1 w2 w3 : BitVec (8 * 8)) (_h : 160 ≤ a.toNat) :
     slots (a - 160) 10 ∗ slots (a - 80) 6 ∗ ptsN (a - 32) (.own 1) rwPerm 8 w0 ∗
       ptsN (a - 32 + 8) (.own 1) rwPerm 8 w1 ∗ ptsN (a - 32 + 8 + 8) (.own 1) rwPerm 8 w2 ∗
@@ -112,14 +103,6 @@ theorem arr_frame (a : Addr) (w0 w1 w2 w3 : BitVec (8 * 8)) (_h : 160 ≤ a.toNa
   simp only [slots]; iempintro
 
 omit G in
-theorem wordsBytes_length : ∀ vs : List (BitVec 64), (wordsBytes vs).length = 8 * vs.length
-  | [] => rfl
-  | v :: vs => by
-    have := wordsBytes_length vs
-    simp only [wordsBytes, List.flatMap_cons, List.length_append, bytesOf_length] at *
-    rw [this]; simp; omega
-
-omit G in
 theorem shl32_shr29 (x : BitVec 64) (h : x.toNat ≤ 100000000) :
     x <<< 32#6 >>> 29#6 = BitVec.ofNat 64 (8 * x.toNat) := by
   apply BitVec.eq_of_toNat_eq
@@ -131,22 +114,9 @@ theorem shl32_shr29 (x : BitVec 64) (h : x.toNat ≤ 100000000) :
 section heap
 variable [HG : HeapGS]
 
-/-- The continuation of `array_new`: the new array's raw parts, not yet in the heap. -/
-abbrev arrNK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
-  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗
-    ⌜(x' 10).toNat % 16 = 0 ∧ 16 ≤ (x' 10).toNat ∧ (x' 10).toNat < 2 ^ 38⌝ -∗
-    ptsN (x' 10) (.own 1) rwPerm 4 1#32 -∗
-    arrRaw (x' 10) (List.replicate (x 10).toNat undefV) -∗ newBlk (x' 10) .arr -∗ slots (x 2 - 160) 20 -∗
-    rtWorld -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
-
 set_option maxHeartbeats 4000000 in
-/-- `array_new(len)` (`400080dc`): a fresh array of `len` `undefined`s. -/
-theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 160 ≤ (x 2).toNat)
-    (hlen : (x 10).toNat ≤ 100000000) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (x 2 - 160) 20 -∗ rtWorld -∗ arrNK x f Φ -∗
-      WP (AExpr.run ⟨&array_new#64, x, f⟩) {{ Φ }} := by
+
+spec_holds array_new_spec := by
   unfold rtCtx rtWorld
   iintro #⟨%hpm, Hc, HF, HR, -, HI⟩ #HΦ Hs ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ K
   ihave ⟨Hs, Hf⟩ := (slots_split (a := x 2 - 160) (b := x 2 - 32) 16 4 (by bv_omega)).1 $$ Hs
@@ -353,27 +323,9 @@ theorem array_new_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
     iapply slots_mv (by rw [h2]; bv_omega) $$ H6
   · unfold rtWorld; iexists os; iframe
 
-theorem rtCtx_text {pm : Perm} : rtCtx pm ⊢ textCode := by
-  unfold rtCtx; iintro ⟨_, H, -⟩; iexact H
-
-theorem rtCtx_pm {pm : Perm} : rtCtx pm ⊢ ⌜pm.r = true⌝ := by
-  unfold rtCtx; iintro ⟨H, -⟩; iexact H
-
-/-- The continuation of `rt_new_array`. -/
-abbrev newArrK (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (vs : List (BitVec 64)) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' p, ⌜Clobbers x x' callerSaved⌝ -∗ ⌜x' 10 = objTag ||| p⌝ -∗ objAt p .arr -∗
-    bytesQ (x 10) dq ps (wordsBytes vs) -∗ slots (x 2 - 192) 24 -∗ rtWorld -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
-
 set_option maxHeartbeats 4000000 in
-/-- `rt_new_array(elems, n)` (`40009f48`): a new array holding the `n` valid values at `elems`. -/
-theorem rt_new_array_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm ps : Perm} {dq : DFrac}
-    {vs : List (BitVec 64)}
-    (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 192 ≤ (x 2).toNat)
-    (hps : ps.r = true) (hN : vs.length ≤ 100000000) (hn : x 11 = BitVec.ofNat 64 vs.length) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ([∗list] v ∈ vs, valOk v) -∗ slots (x 2 - 192) 24 -∗ rtWorld -∗
-      bytesQ (x 10) dq ps (wordsBytes vs) -∗ newArrK x f dq ps vs Φ -∗
-      WP (AExpr.run ⟨&rt_new_array#64, x, f⟩) {{ Φ }} := by
+
+spec_holds rt_new_array_spec := by
   iintro #HC #HΦ #Hv Hs HW Hb K
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC

@@ -134,9 +134,7 @@ theorem Pre.put {σ : Snap} {s : JS} {w : W} (h : Pre σ s) : Pre σ { s with bu
   have h := ‹Pre σ _›
   refine ⟨h.put, ?_, ?_⟩ <;> simp +zetaDelta [h.1.1.length_le]
 
-
 attribute [spec] ADD SUB SLT SLTU XOR OR AND MUL DIV REM ADDW SUBW SLLW SRLW SRAW ADDI SLTIU XORI ANDI SLLI SRLI ADDIW LD LWU SD SW LUI JALR SEXT_W FADD_D FSUB_D FMUL_D FDIV_D FNEG_D FLE_D FLT_D FEQ_D FCVT_D_W FMV_X_D FMV_D_X len stackOff stypeAt
-
 
 theorem Pfx.setPcMap {σ : Snap} {s : JS} {j : Nat} {v : Int} (hp : Pfx σ s) (h : σ.P.length ≤ j) :
     Pfx σ { s with pcMap := s.pcMap.set j v } :=

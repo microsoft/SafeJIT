@@ -124,7 +124,7 @@ theorem setl_a2' (pq : BitVec 64) (n : Nat) (h1 : 0 < n) (hN : n < 2 ^ 28) :
   apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
 
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 /-- Read/write element `k` of an `int32` `mblock`. -/
 theorem mb32_rw' (p : Addr) (l : List Int) (k : Nat) (hk : k < l.length) :

@@ -68,7 +68,7 @@ theorem gSv_cnt : ∀ k, k < 13 → BitVec.signExtend 64 (BitVec.extractLsb' 0 3
 def proT : List Nat := [1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 23, 28, 29, 30, 31]
 def proS : List Nat := [1, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 23, 28, 29, 30, 31]
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 /-- `deopt_exit` (`k = 48`) or `epilogue` (`k = 52`) of `struct J`, next to the buffer length. -/
 theorem gW_setDe {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :

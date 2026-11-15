@@ -164,7 +164,7 @@ theorem gi_fbm : ∀ op < 42, ((455#64 <<< 33#6) + 18446744073709551360#64) >>>
 /-- The result of `gen_insn`: the size of a fused conditional jump. -/
 def insnRes (k : Nat) (v : BitVec 64) : Prop := v = BitVec.ofNat 64 k
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 theorem gRo_tgts {e : GEnv} : gRo e ⊢ ptsN (e.fp + 72#64) .discard rwPerm 8 e.fi.tgtP ∗
     bytesQ e.fi.tgtP .discard rwPerm e.fi.tgts := by
@@ -237,7 +237,7 @@ theorem gi_epi {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 6
       gW e (n - 8) (y 2 - 64#64) s' -∗
       (∀ y', ⌜Clobbers y y' callerSaved ∧ insnRes (exec m e.i s).1 (y' 10)⌝ -∗ gW e n (y 2) (exec m e.i s).2 -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨1073804216#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨1073804412#64, x, f⟩) {{ Φ }} := by
   rw [hm]
   unfold gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ Hs F4 F5 F6 F7 HW K

@@ -1,4 +1,7 @@
+import SafeJIT.Sep.Intf.CompFD
 import SafeJIT.Sep.CompFs
+
+set_option linter.unusedSectionVars false
 
 /-! # `function_declaration(c)` (`400031f8`)
 
@@ -11,6 +14,15 @@ open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Sep.declare_local_spec.Stmt]
+variable [Holds SafeJIT.Sep.expect_ident_spec.Stmt]
+variable [Holds SafeJIT.Sep.expect_spec.Stmt]
+variable [Holds SafeJIT.Sep.finish_function_spec.Stmt]
+variable [Holds SafeJIT.Sep.global_index_spec.Stmt]
+variable [Holds SafeJIT.Sep.lex_spec.Stmt]
+variable [Holds SafeJIT.Sep.memset_spec.Stmt]
+variable [Holds SafeJIT.Sep.syntax_error_lit.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
 open Em
 
 omit G HG in
@@ -113,16 +125,6 @@ theorem fd_sv9 (a : Addr) : slots a 9 ⊣⊢ (∃ w, sv a w) ∗ (∃ w, sv (a +
   constructor
   · iintro ⟨A, B, C, D, E, F, G, H, I, -⟩; iframe
   · iintro ⟨A, B, C, D, E, F, G, H, I⟩; iframe
-
-omit HG in
-theorem fd_s1 {a : Addr} {w : BitVec (8 * 8)} : ptsN a (.own 1) rwPerm 8 w ⊢ slots a 1 := by
-  iintro H; iapply slots_succ.2; isplitl [H]
-  · iexists _; iexact H
-  · iempintro
-
-omit HG in
-theorem fd_s1e {a : Addr} : slots a 1 ⊢ ∃ w : BitVec (8 * 8), ptsN a (.own 1) rwPerm 8 w := by
-  iintro H; ihave ⟨H, -⟩ := slots_succ.1 $$ H; iexact H
 
 omit G HG in
 theorem fd_gaddr {ig : Nat} (h : ig < 4096) :
@@ -887,7 +889,7 @@ theorem fd_3314 {v g : Nat → BitVec 64} {p nm : Addr} {ig k : Nat} {ls' : List
   ihave Hlo : fdLo x n tb $$ [Hlo Hs]
   · iapply (fd_carve (x := x) (n := n) (tb := tb) 204 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 24864 - BitVec.ofNat 64 (8 * 204) = x 2 - 24864 - 1632 by rfl]; iexact Hs
-  have y'A : Clobbers v y' (1 :: callerSaved) := cl_ext yA hy' (by decide)
+  have y'A : Clobbers v y' (1 :: callerSaved) := pp_cl_ext yA hy' (by decide)
   have y'8 : y' 8 = x 10 := by rw [y'A 8 (by decide)]; exact h8
   sl_step Hc
   sl_step Hc
@@ -910,7 +912,7 @@ theorem fd_3314 {v g : Nat → BitVec 64} {p nm : Addr} {ig k : Nat} {ls' : List
   · iapply (fd_carve (x := x) (n := n) (tb := tb) 186 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 24864 - BitVec.ofNat 64 (8 * 186) = x 2 - 24864 - 1488 by rfl, ← u2]; iexact Hs
   rw [show u 1 &&& 18446744073709551614#64 = &function_declaration+0x130#64 by rw [← hu]; sl_simp]
-  have zA : Clobbers v z (1 :: callerSaved) := cl_ext uA hz (by decide)
+  have zA : Clobbers v z (1 :: callerSaved) := pp_cl_ext uA hz (by decide)
   have Rz : FR x z := R.cs1 zA
   have z9 : z 9 = x 2 - 24864 + 208#64 := by rw [zA 9 (by decide)]; exact h9
   have z18 : z 18 = BitVec.ofNat 64 ig := by rw [zA 18 (by decide)]; exact h18
@@ -1152,7 +1154,7 @@ theorem fd_3270 {v g : Nat → BitVec 64} {nm : Addr} {sn : List Byte} {ig : Nat
     rw [w2, show x 2 - 24864 - 144 = x 2 - 24864 - BitVec.ofNat 64 (8 * 18) by rfl]; iexact Hs
   rw [show w 1 &&& 18446744073709551614#64 = &function_declaration+0x8c#64 by rw [← hw]; sl_simp, hxs]
   have xA : Clobbers v x1 (1 :: 23 :: callerSaved) := by
-    refine cl_ext ?_ hc1 (by decide); rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: 23 :: callerSaved))
+    refine pp_cl_ext ?_ hc1 (by decide); rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v (1 :: 23 :: callerSaved))
   have x2' : x1 2 = x 2 - 24864 := by rw [xA 2 (by decide)]; exact h2
   unfold mblock
   icases Hm with ⟨%hmb, -, -, HB⟩
@@ -1172,8 +1174,8 @@ theorem fd_3270 {v g : Nat → BitVec 64} {nm : Addr} {sn : List Byte} {ig : Nat
     show r 10 = x1 10 by rw [← hr]; sl_simp]
   ihave ⟨Q8, Q16, QZ⟩ := fn_zero (x1 10) $$ HB
   have rA : Clobbers v r1 (1 :: 11 :: 12 :: 14 :: 15 :: 23 :: callerSaved) := by
-    refine cl_ext ?_ hr1 (by decide)
-    refine cl_ext (L' := 1 :: 23 :: callerSaved) (xA.mono (by decide)) ?_ (by decide)
+    refine pp_cl_ext ?_ hr1 (by decide)
+    refine pp_cl_ext (L' := 1 :: 23 :: callerSaved) (xA.mono (by decide)) ?_ (by decide)
     rw [← hr]; eclobu (fun _ _ => rfl : Clobbers x1 x1 (1 :: 23 :: callerSaved))
   have r2 : r1 2 = x 2 - 24864 := by rw [rA 2 (by decide)]; exact h2
   have r8 : r1 8 = x 10 := by rw [rA 8 (by decide)]; exact h8
@@ -1283,7 +1285,7 @@ theorem fd_3244 {v g : Nat → BitVec 64} (hv : Clobbers x v fdL) (hF : FKeep f 
   ihave Hlo : fdLo x n tb $$ [Hlo Hs]
   · iapply (fd_carve (x := x) (n := n) (tb := tb) 204 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 24864 - BitVec.ofNat 64 (8 * 204) = x 2 - 24864 - 1632 by rfl]; iexact Hs
-  have y'A : Clobbers v y' (1 :: 8 :: 19 :: callerSaved) := cl_ext yA hy' (by decide)
+  have y'A : Clobbers v y' (1 :: 8 :: 19 :: callerSaved) := pp_cl_ext yA hy' (by decide)
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -1306,7 +1308,7 @@ theorem fd_3244 {v g : Nat → BitVec 64} (hv : Clobbers x v fdL) (hF : FKeep f 
   ihave Hlo : fdLo x n tb $$ [Hlo Hs]
   · iapply (fd_carve (x := x) (n := n) (tb := tb) 178 (by omega) hsl).2; iframe Hlo
     rw [← z2]; unfold giW; iexact Hs
-  have z'A : Clobbers v z' (1 :: 8 :: 19 :: 20 :: callerSaved) := cl_ext zA hz' (by decide)
+  have z'A : Clobbers v z' (1 :: 8 :: 19 :: 20 :: callerSaved) := pp_cl_ext zA hz' (by decide)
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -1333,7 +1335,7 @@ theorem fd_3244 {v g : Nat → BitVec 64} (hv : Clobbers x v fdL) (hF : FKeep f 
   rw [show r 1 &&& ~~~1#64 = &function_declaration+0x78#64 by rw [← hr]; sl_simp,
     show (r 11).extractLsb' 0 8 = 0 by rw [← hr]; sl_simp; (try rw [z'0]); rfl, hbz, r10]
   have rA : Clobbers z' r1 [1, 10, 11, 12, 14, 15, 18] := by
-    refine cl_ext ?_ hr1 (by decide)
+    refine pp_cl_ext ?_ hr1 (by decide)
     rw [← hr]; eclobu (fun _ _ => rfl : Clobbers z' z' [1, 10, 11, 12, 14, 15, 18])
   have r1A : Clobbers v r1 fdL :=
     (z'A.mono (by decide) : Clobbers v z' fdL).trans (rA.mono (by decide))
@@ -1358,14 +1360,8 @@ include hE hn
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `function_declaration(c)` (`400031f8`), tail-called by `statement_inner` with its
-precondition. -/
-theorem fd_spec (hI : e.Inv (B ++ chOpn L e.sp)) :
-    ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * stW n tb)) (stW n tb) -∗ rtWorld -∗ globalsInv -∗
-      cpVarsF fa -∗ pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ tlAt s tb -∗ lpAt s L -∗
-      cxX (x 10) -∗ stK x f Φ fa src bs s e B L n tb -∗
-      WP (AExpr.run ⟨&function_declaration#64, x, f⟩) {{ Φ }} := by
+
+spec_holds fd_spec := by
   have hE' := hE
   obtain ⟨hx0, hgp, hsp, hsl, hal, hals, hbs, hsrc1, hsrc2⟩ := hE'
   have h1 := stW_ge n tb

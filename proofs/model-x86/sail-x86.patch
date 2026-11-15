@@ -1,0 +1,960 @@
+diff --git a/model/fetch_execute.sail b/model/fetch_execute.sail
+index 655c91c..5b8dc8d 100644
+--- a/model/fetch_execute.sail
++++ b/model/fetch_execute.sail
+@@ -12,8 +12,8 @@
+ // fault (instruction breakpoint).  Without an IDT it is reported like any
+ // fault, with that RIP.
+ val raise_debug_exception : (qword, bits(4)) -> unit
+-function raise_debug_exception(status, open) = {
+-  DR6 = (DR6 & 0xFFFFFFFFFFFFFFF0) | status | zero_extend((undefined : bits(4)) & open);
++function raise_debug_exception(status, open_bps) = {
++  DR6 = (DR6 & 0xFFFFFFFFFFFFFFF0) | status | zero_extend((undefined : bits(4)) & open_bps);
+   if system_mode then {
+     try {
+       deliver_exception(EXN_DB, 0x00000000, EV_Exception)
+@@ -49,6 +49,80 @@ function insn_breakpoint_matches(lin, enabled) = {
+   hits
+ }
+ 
++// The try blocks of step, in functions of their own: Sail's Lean backend
++// mistypes a try inside a function with early returns.
++val deliver_external_int : exception_vector -> unit
++function deliver_external_int(vec) =
++  try {
++    deliver_exception(vec, 0x00000000, EV_ExternalInt)
++  } catch {
++    Fault(vec2, err2) => {
++      fault_pending = true;
++      fault_vector = vec2;
++      fault_error_code = err2
++    },
++    VMExit(reason, qual) => {
++      complete_vm_exit(reason, qual)
++    },
++  }
++
++// Executes one instruction. 0: executed, 1: faulted, 2: event handled, step
++// finished.
++val step_execute : (qword, qword) -> range(0, 2)
++function step_execute(saved_rsp, saved_rflags) =
++  try {
++    // VME faults before the instruction when a virtual interrupt is
++    // both enabled and pending (SDM Vol.3B §23.3.2), even at IOPL 3.
++    if cur_mode == Virtual8086Mode & CR4[0] == bitone &
++       VIF == bitone & VIP == bitone then raise_GP0();
++    // Decode and execute one instruction
++    decode_execute();
++    0
++  } catch {
++    Fault(vec, err) => {
++      GPR[RSP] = saved_rsp;
++      write_rflags(saved_rflags);
++      VIF = saved_rflags[19];
++      VIP = saved_rflags[20];
++      if system_mode then {
++        // In system mode, deliver faults through the IDT.
++        try {
++          deliver_exception(vec, err, EV_Exception)
++          // RIP already set to handler by deliver_exception; skip normal advance
++        } catch {
++          // deliver_exception itself faulted — double/triple fault
++          Fault(vec2, err2) => {
++            fault_pending = true;
++            fault_vector = vec2;
++            fault_error_code = err2
++          },
++          VMExit(_, _) => (),
++        };
++        2
++      } else {
++        // RF as the pushed RFLAGS image would carry it (see
++        // deliver_exception): 1 for a fault-class exception, but the
++        // current value, cleared at the start of the instruction, for a
++        // software interrupt whatever its vector (SDM Vol.3B §20.3.1.1).
++        // INT n, INT3, INTO and INT1 set sw_return_rip before raising.
++        match sw_return_rip {
++          Some(_) => sw_return_rip = None(),
++          None()  => if is_fault_class(vec) then RF = 0b1,
++        };
++        fault_pending = true;
++        fault_vector = vec;
++        fault_error_code = err;
++        1
++      }
++    },
++    // VMX: VM exit from VMX non-root operation.
++    // Save guest state, load host state, record exit info.
++    VMExit(reason, qual) => {
++      complete_vm_exit(reason, qual);
++      2
++    },
++  }
++
+ // Decode and execute one instruction.
+ // Sets fault_pending/fault_vector/fault_error_code on exception.
+ val step : unit -> unit
+@@ -90,21 +164,8 @@ function step() = {
+         complete_vm_exit(VMEXIT_EXTERNAL_INT, zero_extend(to_bits(32, vec)));
+         return ()
+       };
+-      try {
+-        deliver_exception(vec, 0x00000000, EV_ExternalInt);
+-        return ()
+-      } catch {
+-        Fault(vec2, err2) => {
+-          fault_pending = true;
+-          fault_vector = vec2;
+-          fault_error_code = err2;
+-          return ()
+-        },
+-        VMExit(reason, qual) => {
+-          complete_vm_exit(reason, qual);
+-          return ()
+-        },
+-      }
++      deliver_external_int(vec);
++      return ()
+     }
+   };
+ 
+@@ -148,60 +209,9 @@ function step() = {
+   // (POPF, IRET) is not trapped, the one that clears it still is.
+   let tf_at_start : bool = TF == 0b1;
+ 
+-  let faulted : bool =
+-    try {
+-      // VME faults before the instruction when a virtual interrupt is
+-      // both enabled and pending (SDM Vol.3B §23.3.2), even at IOPL 3.
+-      if cur_mode == Virtual8086Mode & CR4[0] == bitone &
+-         VIF == bitone & VIP == bitone then raise_GP0();
+-      // Decode and execute one instruction
+-      decode_execute();
+-      false
+-    } catch {
+-      Fault(vec, err) => {
+-        GPR[RSP] = saved_rsp;
+-        write_rflags(saved_rflags);
+-        VIF = saved_rflags[19];
+-        VIP = saved_rflags[20];
+-        if system_mode then {
+-          // In system mode, deliver faults through the IDT.
+-          try {
+-            deliver_exception(vec, err, EV_Exception);
+-            // RIP already set to handler by deliver_exception; skip normal advance
+-            return ()
+-          } catch {
+-            // deliver_exception itself faulted — double/triple fault
+-            Fault(vec2, err2) => {
+-              fault_pending = true;
+-              fault_vector = vec2;
+-              fault_error_code = err2;
+-              return ()
+-            },
+-            VMExit(_, _) => return (),
+-          }
+-        } else {
+-          // RF as the pushed RFLAGS image would carry it (see
+-          // deliver_exception): 1 for a fault-class exception, but the
+-          // current value, cleared at the start of the instruction, for a
+-          // software interrupt whatever its vector (SDM Vol.3B §20.3.1.1).
+-          // INT n, INT3, INTO and INT1 set sw_return_rip before raising.
+-          match sw_return_rip {
+-            Some(_) => sw_return_rip = None(),
+-            None()  => if is_fault_class(vec) then RF = 0b1,
+-          };
+-          fault_pending = true;
+-          fault_vector = vec;
+-          fault_error_code = err;
+-          true
+-        }
+-      },
+-      // VMX: VM exit from VMX non-root operation.
+-      // Save guest state, load host state, record exit info.
+-      VMExit(reason, qual) => {
+-        complete_vm_exit(reason, qual);
+-        return ()
+-      },
+-    };
++  let step_res = step_execute(saved_rsp, saved_rflags);
++  if step_res == 2 then return ();
++  let faulted : bool = step_res == 1;
+ 
+   // Advance RIP unless we faulted or halted.
+   // Control-flow instructions set next_rip to the branch target;
+@@ -225,7 +235,7 @@ function step() = {
+   if ~(faulted) & system_state == SysRunning & ss_shadow != 2 then {
+     let bs : qword = if tf_at_start & ~(event_delivered) then 0x0000000000004000 else zeros();
+     let status : qword = bs | zero_extend(pending_dbp);
+-    let open : bits(4) = (if bs != zeros() then 0xF else open_dbp) & ~(pending_dbp);
++    let open_bps : bits(4) = (if bs != zeros() then 0xF else open_dbp) & ~(pending_dbp);
+     if status != zeros() then {
+       // RF in the image of a trap after a non-final iteration of a repeated
+       // string instruction is undefined.  The SDM pushes 1: "For any
+@@ -236,7 +246,7 @@ function step() = {
+       // the processor clears RFLAGS.RF to 0 in the rFLAGS image" (Vol.2
+       // §8.2.2 p.250).
+       if rep_trap_rf then RF = undefined;
+-      raise_debug_exception(status, open)
++      raise_debug_exception(status, open_bps)
+     }
+   };
+ 
+diff --git a/model/insn_dispatch.sail b/model/insn_dispatch.sail
+index ff1cf24..eb078ae 100644
+--- a/model/insn_dispatch.sail
++++ b/model/insn_dispatch.sail
+@@ -264,7 +264,7 @@ enum RepPrefix = { REP_none, REP_rep, REP_repe, REP_repne }
+ enum StringOp = { STR_movs, STR_stos, STR_lods, STR_cmps, STR_scas, STR_ins, STR_outs }
+ 
+ val exec_rep : (RepPrefix, StringOp, operand_size, address_size, Prefixes) -> unit
+-function exec_rep(prefix, op, os, asz, pfx) = {
++function exec_rep(rep, op, os, asz, pfx) = {
+   while v(asz, RCX) != zeros() do {
+     match op {
+       STR_movs => exec_movs(os, asz, pfx),
+@@ -276,8 +276,8 @@ function exec_rep(prefix, op, os, asz, pfx) = {
+       STR_outs => exec_outs(os, asz, pfx),
+     };
+     v(RCX) = v(asz, RCX) - 1;
+-    if prefix == REP_repe  & ZF == 0b0 then return ();
+-    if prefix == REP_repne & ZF == 0b1 then return ();
++    if rep == REP_repe  & ZF == 0b0 then return ();
++    if rep == REP_repne & ZF == 0b1 then return ();
+     // A data breakpoint hit by this iteration, or single-step, is reported
+     // after the iteration: the instruction resumes for the remaining count
+     // (RIP back at its first byte; SDM Vol.3B §20.3.1.1, §20.3.1.2).  A
+@@ -2141,7 +2141,8 @@ function decode_execute() = {
+       // Address size selects CX (16), ECX (32), or RCX (64).
+       227 => {
+         let rel : qword = sign_extend(fetch(1));
+-        let count_reg = v(get_address_size(pfx), RCX);
++        let asz = get_address_size(pfx);
++        let count_reg = v(asz, RCX);
+         if count_reg == zeros() then {
+           let os = opsize_forced64(pfx);
+           next_rip = Some(zero_extend((decode_pos + rel)[(os - 1) .. 0]))
+diff --git a/model/insn_simd.sail b/model/insn_simd.sail
+index 2021f7e..ebfdddb 100644
+--- a/model/insn_simd.sail
++++ b/model/insn_simd.sail
+@@ -116,7 +116,9 @@ val packed_horiz : forall 'ew, 'ew in {16, 32, 64}.
+ // Most ops work at eb in {8,16,32,64}; lane ops (PB_Pshufb etc.) work at eb=128.
+ val packed_elem_op : forall 'eb, 'eb in {8, 16, 32, 64, 128}.
+   (PackedBinOp, bits('eb), bits('eb)) -> bits('eb)
+-function packed_elem_op(op, a, b) = match op {
++val packed_elem_op_base : forall 'eb, 'eb in {8, 16, 32, 64, 128}.
++  (PackedBinOp, bits('eb), bits('eb)) -> bits('eb)
++function packed_elem_op_base(op, a, b) = match op {
+   PB_Add      => a + b,
+   PB_Sub      => a - b,
+   PB_SatAddS  => { assert('eb <= 64); sat_add_s(a, b) },
+@@ -164,6 +166,17 @@ function packed_elem_op(op, a, b) = match op {
+   PB_Pmuldq       => { assert('eb == 64);  to_bits_truncate(signed(a[31..0]) * signed(b[31..0])) },
+   PB_Psadbw       => { assert('eb == 64);  psadbw(a, b) },
+   PB_Pshufb       => { assert('eb == 128); pshufb(a, b) },
++  // ADDSUBPS: even dwords use SUB, odd dwords use ADD
++  PB_FAddSubS     => { assert('eb == 128); fp_add(a[127..96], b[127..96]) @ fp_sub(a[95..64], b[95..64]) @
++                                             fp_add(a[63..32], b[63..32]) @ fp_sub(a[31..0], b[31..0]) },
++  // ADDSUBPD: low qword uses SUB, high qword uses ADD
++  PB_FAddSubD     => { assert('eb == 128); fp_add(a[127..64], b[127..64]) @ fp_sub(a[63..0], b[63..0]) },
++  _ => { assert(false, "packed_elem_op_base: horizontal op"); zeros() },
++}
++
++// The horizontal ops apply packed_horiz, whose elements use the other ops
++// (packed_elem_op_base): split so that the recursion is visibly structural.
++function packed_elem_op(op, a, b) = match op {
+   PB_HorizAddW    => { assert('eb == 128); packed_horiz(PB_Add, 16, b)     @ packed_horiz(PB_Add, 16, a) },
+   PB_HorizAddD    => { assert('eb == 128); packed_horiz(PB_Add, 32, b)     @ packed_horiz(PB_Add, 32, a) },
+   PB_HorizSatAddW => { assert('eb == 128); packed_horiz(PB_SatAddS, 16, b) @ packed_horiz(PB_SatAddS, 16, a) },
+@@ -174,11 +187,7 @@ function packed_elem_op(op, a, b) = match op {
+   PB_HorizFAddD   => { assert('eb == 128); packed_horiz(PB_FAdd, 64, b) @ packed_horiz(PB_FAdd, 64, a) },
+   PB_HorizFSubS   => { assert('eb == 128); packed_horiz(PB_FSub, 32, b) @ packed_horiz(PB_FSub, 32, a) },
+   PB_HorizFSubD   => { assert('eb == 128); packed_horiz(PB_FSub, 64, b) @ packed_horiz(PB_FSub, 64, a) },
+-  // ADDSUBPS: even dwords use SUB, odd dwords use ADD
+-  PB_FAddSubS     => { assert('eb == 128); fp_add(a[127..96], b[127..96]) @ fp_sub(a[95..64], b[95..64]) @
+-                                             fp_add(a[63..32], b[63..32]) @ fp_sub(a[31..0], b[31..0]) },
+-  // ADDSUBPD: low qword uses SUB, high qword uses ADD
+-  PB_FAddSubD     => { assert('eb == 128); fp_add(a[127..64], b[127..64]) @ fp_sub(a[63..0], b[63..0]) },
++  _ => packed_elem_op_base(op, a, b),
+ }
+ 
+ // Reduce adjacent ew-bit element pairs within a 128-bit vector, producing 64 bits.
+@@ -187,7 +196,7 @@ function packed_horiz(op, ew, src) = {
+   foreach (i from 0 to (64 / ew - 1)) {
+     let s = i * 2 * ew;
+     let d = i * ew;
+-    r[(d + ew - 1)..d] = packed_elem_op(op, src[(s + ew - 1)..s], src[(s + 2 * ew - 1)..(s + ew)]);
++    r[(d + ew - 1)..d] = packed_elem_op_base(op, src[(s + ew - 1)..s], src[(s + 2 * ew - 1)..(s + ew)]);
+   };
+   r
+ }
+diff --git a/model/interrupts.sail b/model/interrupts.sail
+index 702be98..51301e0 100644
+--- a/model/interrupts.sail
++++ b/model/interrupts.sail
+@@ -521,8 +521,13 @@ function deliver_exception_inner(vec, err_code, kind) = {
+ // If delivery itself faults, the fault is caught and re-entered through
+ // this function, which applies the escalation rules before retrying.
+ // Triple fault throws Fault(EXN_MC, 0) as an unrecoverable signal.
+-val deliver_exception : (exception_vector, dword, EventKind) -> unit
+-function deliver_exception(vec, err_code, kind) = {
++// Nested delivery recurses with one unit of fuel less (a termination measure
++// for Lean); running out is a model failure, like the C emulator's stack.
++// (Flags rather than early returns: Sail's Lean backend mistypes a try in a
++// function with early returns.)
++val deliver_exception_fuel : (nat, exception_vector, dword, EventKind) -> unit
++termination_measure deliver_exception_fuel(fuel, _, _, _) = fuel
++function deliver_exception_fuel(fuel, vec, err_code, kind) = {
+   // Single-step bookkeeping (fetch_execute.sail): an event delivered during
+   // an instruction means no single-step trap after it, and delivery ends
+   // the STI and MOV SS/POP SS shadows (SDM Vol.3A §7.8.1, §7.8.3).
+@@ -561,7 +566,7 @@ function deliver_exception(vec, err_code, kind) = {
+   let second_class = classify_exception(vec);
+ 
+   // === Double-fault escalation (SDM Vol.3 Table 7-5) ===
+-  if exception_depth >= 2 then {
++  let escalated : bool = if exception_depth >= 2 then {
+     // Currently delivering #DF
+     match second_class {
+       EC_Benign => (),  // Handle serially: deliver benign exception normally
+@@ -570,7 +575,8 @@ function deliver_exception(vec, err_code, kind) = {
+         exception_depth = 0;
+         throw Fault(EXN_MC, 0x00000000)
+       },
+-    }
++    };
++    false
+   } else if exception_depth == 1 then {
+     // Currently delivering another exception — check escalation
+     let escalate : bool = match delivering_exc_class {
+@@ -581,30 +587,40 @@ function deliver_exception(vec, err_code, kind) = {
+     if escalate then {
+       // Escalate to #DF
+       exception_depth = 2;
+-      deliver_exception(EXN_DF, 0x00000000, EV_Exception);
+-      return ()
+-    };
+-    // Handle serially: update class for further nesting checks
+-    delivering_exc_class = second_class;
+-  };
++      if fuel > 0 then deliver_exception_fuel(fuel - 1, EXN_DF, 0x00000000, EV_Exception)
++        else assert(false, "deliver_exception: nesting too deep");
++      true
++    } else {
++      // Handle serially: update class for further nesting checks
++      delivering_exc_class = second_class;
++      false
++    }
++  } else false;
++  if ~(escalated) then {
+ 
+-  // Set nesting state for the duration of this delivery
+-  if exception_depth == 0 then {
+-    exception_depth = 1;
+-    delivering_exc_class = second_class;
+-  };
++    // Set nesting state for the duration of this delivery
++    if exception_depth == 0 then {
++      exception_depth = 1;
++      delivering_exc_class = second_class;
++    };
+ 
+-  // Attempt delivery — catch faults and re-enter with escalation
+-  try {
+-    deliver_exception_inner(vec, err_code, kind)
+-  } catch {
+-    Fault(vec2, err2) => {
+-      // Fault during delivery — re-enter with escalation logic (always an exception)
+-      deliver_exception(vec2, err2, EV_Exception);
+-      return ()
+-    }
+-  };
++    // Attempt delivery — catch faults and re-enter with escalation
++    let delivered : bool = try {
++      deliver_exception_inner(vec, err_code, kind);
++      true
++    } catch {
++      Fault(vec2, err2) => {
++        // Fault during delivery — re-enter with escalation logic (always an exception)
++        if fuel > 0 then deliver_exception_fuel(fuel - 1, vec2, err2, EV_Exception)
++        else assert(false, "deliver_exception: nesting too deep");
++        false
++      }
++    };
+ 
+-  // Successful delivery — reset nesting
+-  exception_depth = 0;
++    // Successful delivery — reset nesting
++    if delivered then exception_depth = 0
++  }
+ }
++
++val deliver_exception : (exception_vector, dword, EventKind) -> unit
++function deliver_exception(vec, err_code, kind) = deliver_exception_fuel(64, vec, err_code, kind)
+diff --git a/model/mem.sail b/model/mem.sail
+index f83a79f..70505cc 100644
+--- a/model/mem.sail
++++ b/model/mem.sail
+@@ -637,6 +637,19 @@ function validate_privilege_stack(sel, level) = {
+   desc
+ }
+ 
++// The writes of write_legacy_frame (a separate function: Lean 4.32's `do`
++// elaborator fails on the loops inline in its `try`).
++val write_legacy_frame_at : (qword, range(0, 280), vector(35, dword), range(1, 35), {16, 32}) -> unit
++function write_legacy_frame_at(addr, size, frame, count, width) = {
++  foreach (i from 0 to size - 1) {
++    let _ = translate_addr(addr + to_bits(64, i), PT_Write);
++    ()
++  };
++  foreach (i from 0 to count - 1) {
++    write_mem_linear(width, addr + to_bits(64, i * (width / 8)), frame[i][width - 1 .. 0])
++  }
++}
++
+ // Write a checked legacy transfer frame without changing segment registers.
+ // The complete destination range is validated before the first write.
+ val write_legacy_frame : (SegDescCache, qword, vector(35, dword), range(1, 35), {16, 32}, cpl_t, dword) -> qword
+@@ -651,15 +664,8 @@ function write_legacy_frame(desc, sp, frame, count, width, level, err) = {
+   let addr = desc.seg_base + to_bits(64, bottom);
+   let old_cpl = cur_cpl;
+   cur_cpl = level;
+-  try {
+-    foreach (i from 0 to size - 1) {
+-      let _ = translate_addr(addr + to_bits(64, i), PT_Write);
+-      ()
+-    };
+-    foreach (i from 0 to count - 1) {
+-      write_mem_linear(width, addr + to_bits(64, i * (width / 8)), frame[i][width - 1 .. 0])
+-    }
+-  } catch { e => { cur_cpl = old_cpl; throw e } };
++  try write_legacy_frame_at(addr, size, frame, count, width)
++  catch { e => { cur_cpl = old_cpl; throw e } };
+   cur_cpl = old_cpl;
+   to_bits(64, bottom)
+ }
+diff --git a/model/prelude.sail b/model/prelude.sail
+index 5389994..2ba4b6e 100644
+--- a/model/prelude.sail
++++ b/model/prelude.sail
+@@ -23,21 +23,21 @@ overload operator & = {and_vec}
+ overload operator | = {or_vec}
+ overload operator ^ = {xor_vec}
+ 
+-val sub_vec = pure {c: "sub_bits", cpp: "sub_bits", _: "sub_vec"} : forall 'n. (bits('n), bits('n)) -> bits('n)
+-val sub_vec_int = pure {c: "sub_bits_int", cpp: "sub_bits_int", _: "sub_vec_int"} : forall 'n. (bits('n), int) -> bits('n)
++val sub_vec = pure {c: "sub_bits", cpp: "sub_bits", lean: "_lean_sub", _: "sub_vec"} : forall 'n. (bits('n), bits('n)) -> bits('n)
++val sub_vec_int = pure {c: "sub_bits_int", cpp: "sub_bits_int", lean: "BitVec.subInt", _: "sub_vec_int"} : forall 'n. (bits('n), int) -> bits('n)
+ overload operator - = {sub_vec, sub_vec_int}
+ overload operator * = {mult_atom, mult_int}
+ 
+-val quot_positive_round_zero = pure {interpreter: "quot_round_zero", lem: "hardware_quot", c: "tdiv_int", cpp: "tdiv_int"}
++val quot_positive_round_zero = pure {interpreter: "quot_round_zero", lem: "hardware_quot", c: "tdiv_int", cpp: "tdiv_int", lean: "Int.tdiv"}
+   : forall 'n 'm, 'n >= 0 & 'm > 0. (int('n), int('m)) -> int(div('n, 'm))
+ 
+-val rem_positive_round_zero = pure {interpreter: "rem_round_zero", lem: "hardware_mod", c: "tmod_int", cpp: "tmod_int"}
++val rem_positive_round_zero = pure {interpreter: "rem_round_zero", lem: "hardware_mod", c: "tmod_int", cpp: "tmod_int", lean: "Int.tmod"}
+   : forall 'n 'm, 'n >= 0 & 'm > 0. (int('n), int('m)) -> int(mod('n, 'm))
+ 
+-val quot_round_zero = pure {interpreter: "quot_round_zero", lem: "hardware_quot", c: "tdiv_int", cpp: "tdiv_int"}
++val quot_round_zero = pure {interpreter: "quot_round_zero", lem: "hardware_quot", c: "tdiv_int", cpp: "tdiv_int", lean: "Int.tdiv"}
+   : forall 'm, 'm != 0. (int, int('m)) -> int
+ 
+-val rem_round_zero = pure {interpreter: "rem_round_zero", lem: "hardware_mod", c: "tmod_int", cpp: "tmod_int"}
++val rem_round_zero = pure {interpreter: "rem_round_zero", lem: "hardware_mod", c: "tmod_int", cpp: "tmod_int", lean: "Int.tmod"}
+   : forall 'm, 'm != 0. (int, int('m)) -> int
+ 
+ overload operator / = {quot_positive_round_zero}
+diff --git a/model/regs.sail b/model/regs.sail
+index c2704c8..a508920 100644
+--- a/model/regs.sail
++++ b/model/regs.sail
+@@ -319,9 +319,9 @@ function x87_set_sw(sw) = {
+ // bit is 0, the value the other manual's rule then gives is open as well.
+ // The defaults are those of the processor the CPUID identifies
+ // ("GenuineIntel"); the KVM harness sets each from its host.
+-register has_fdp_excptn_only : bool = true
+-register has_fcs_fds_deprecation : bool = true
+-register has_rstr_fp_err_ptrs : bool = false
++let has_fdp_excptn_only : bool = true
++let has_fcs_fds_deprecation : bool = true
++let has_rstr_fp_err_ptrs : bool = false
+ 
+ // The FCS or FDS that FNSTENV, FNSAVE, FXSAVE and XSAVE write: "If
+ // CPUID.07H.00H:EBX[13] = 1, the processor deprecates FCS and FDS; it
+@@ -723,34 +723,34 @@ let XCR0_TILECFG   : int = 17
+ let XCR0_TILEDATA  : int = 18
+ 
+ // CPUID feature flag registers (concrete booleans, set at init)
+-register has_sse3      : bool  // CPUID.01H:ECX[0]
+-register has_ssse3     : bool  // CPUID.01H:ECX[9]
+-register has_sse4_1    : bool  // CPUID.01H:ECX[19]
+-register has_sse4_2    : bool  // CPUID.01H:ECX[20]
+-register has_cx16      : bool  // CPUID.01H:ECX[13] — CMPXCHG16B
+-register has_popcnt    : bool
+-register has_lzcnt     : bool
+-register has_bmi1      : bool
+-register has_bmi2      : bool
+-register has_fma       : bool
+-register has_aesni     : bool
+-register has_pclmulqdq : bool
+-register has_vpclmulqdq : bool // CPUID.07H:ECX[10] — VEX.256 and EVEX VPCLMULQDQ
+-register has_vaes      : bool  // CPUID.07H:ECX[9] — VEX.256 and EVEX VAESENC/VAESENCLAST/VAESDEC/VAESDECLAST
+-register has_gfni      : bool  // CPUID.07H:ECX[8] — GF2P8AFFINEQB/GF2P8AFFINEINVQB/GF2P8MULB in every encoding
+-register has_avx_vnni  : bool  // CPUID.(07H,1):EAX[4] — VEX VPDPBUSD/VPDPBUSDS/VPDPWSSD/VPDPWSSDS
+-register has_f16c      : bool
+-register has_movbe     : bool
+-register has_adx       : bool
+-register has_sha       : bool
+-register has_rdrand    : bool
+-register has_rdseed    : bool
+-register has_rdpid     : bool  // CPUID.07H:ECX[22] — RDPID (F3 0F C7 /7)
+-register has_crc32     : bool
+-register has_movdiri   : bool
+-register has_movdir64b : bool
+-register has_enqcmd    : bool  // CPUID.07H:ECX[29] — ENQCMD, ENQCMDS and IA32_PASID
+-register has_xsave     : bool  // XSAVE/XRSTOR, XSETBV/XGETBV, XCR0 (CPUID.01H:ECX[26])
++let has_sse3      : bool = false  // CPUID.01H:ECX[0]
++let has_ssse3     : bool = false  // CPUID.01H:ECX[9]
++let has_sse4_1    : bool = false  // CPUID.01H:ECX[19]
++let has_sse4_2    : bool = false  // CPUID.01H:ECX[20]
++let has_cx16      : bool = false  // CPUID.01H:ECX[13] — CMPXCHG16B
++let has_popcnt    : bool = false
++let has_lzcnt     : bool = false
++let has_bmi1      : bool = false
++let has_bmi2      : bool = false
++let has_fma       : bool = false
++let has_aesni     : bool = false
++let has_pclmulqdq : bool = false
++let has_vpclmulqdq : bool = false // CPUID.07H:ECX[10] — VEX.256 and EVEX VPCLMULQDQ
++let has_vaes      : bool = false  // CPUID.07H:ECX[9] — VEX.256 and EVEX VAESENC/VAESENCLAST/VAESDEC/VAESDECLAST
++let has_gfni      : bool = false  // CPUID.07H:ECX[8] — GF2P8AFFINEQB/GF2P8AFFINEINVQB/GF2P8MULB in every encoding
++let has_avx_vnni  : bool = false  // CPUID.(07H,1):EAX[4] — VEX VPDPBUSD/VPDPBUSDS/VPDPWSSD/VPDPWSSDS
++let has_f16c      : bool = false
++let has_movbe     : bool = false
++let has_adx       : bool = false
++let has_sha       : bool = false
++let has_rdrand    : bool = false
++let has_rdseed    : bool = false
++let has_rdpid     : bool = false  // CPUID.07H:ECX[22] — RDPID (F3 0F C7 /7)
++let has_crc32     : bool = false
++let has_movdiri   : bool = false
++let has_movdir64b : bool = false
++let has_enqcmd    : bool = false  // CPUID.07H:ECX[29] — ENQCMD, ENQCMDS and IA32_PASID
++let has_xsave     : bool = false  // XSAVE/XRSTOR, XSETBV/XGETBV, XCR0 (CPUID.01H:ECX[26])
+ // The AVX-512 extensions, each its own CPUID bit (SDM Vol.1 Tables 21-19
+ // to 21-22, pp. 21-27 to 21-30), which the model reports in leaf 7 and
+ // whose instructions are #UD without it ("If any corresponding CPUID
+@@ -759,20 +759,20 @@ register has_xsave     : bool  // XSAVE/XRSTOR, XSETBV/XGETBV, XCR0 (CPUID.01H:E
+ // of the opmask instructions).  evex_extension in insn_evex_forms.sail
+ // gives each EVEX form its extension; AVX512VL adds the 128- and 256-bit
+ // forms of the instructions that have a 512-bit form.
+-register has_avx512f      : bool  // CPUID.07H:EBX[16]
+-register has_avx512dq     : bool  // CPUID.07H:EBX[17]
+-register has_avx512_ifma  : bool  // CPUID.07H:EBX[21]
+-register has_avx512pf     : bool  // CPUID.07H:EBX[26] — VGATHERPF*, VSCATTERPF* (Xeon Phi)
+-register has_avx512er     : bool  // CPUID.07H:EBX[27] — VEXP2*, VRCP28*, VRSQRT28* (Xeon Phi)
+-register has_avx512cd     : bool  // CPUID.07H:EBX[28]
+-register has_avx512bw     : bool  // CPUID.07H:EBX[30]
+-register has_avx512vl     : bool  // CPUID.07H:EBX[31]
+-register has_avx512_vbmi  : bool  // CPUID.07H:ECX[1]
+-register has_avx512_vbmi2 : bool  // CPUID.07H:ECX[6]
+-register has_avx512_vnni  : bool  // CPUID.07H:ECX[11] — EVEX VPDPBUSD/VPDPBUSDS/VPDPWSSD/VPDPWSSDS
+-register has_avx512_bitalg : bool // CPUID.07H:ECX[12]
+-register has_avx512_vpopcntdq : bool // CPUID.07H:ECX[14]
+-register has_avx512_vp2intersect : bool // CPUID.07H:EDX[8]
++let has_avx512f      : bool = false  // CPUID.07H:EBX[16]
++let has_avx512dq     : bool = false  // CPUID.07H:EBX[17]
++let has_avx512_ifma  : bool = false  // CPUID.07H:EBX[21]
++let has_avx512pf     : bool = false  // CPUID.07H:EBX[26] — VGATHERPF*, VSCATTERPF* (Xeon Phi)
++let has_avx512er     : bool = false  // CPUID.07H:EBX[27] — VEXP2*, VRCP28*, VRSQRT28* (Xeon Phi)
++let has_avx512cd     : bool = false  // CPUID.07H:EBX[28]
++let has_avx512bw     : bool = false  // CPUID.07H:EBX[30]
++let has_avx512vl     : bool = false  // CPUID.07H:EBX[31]
++let has_avx512_vbmi  : bool = false  // CPUID.07H:ECX[1]
++let has_avx512_vbmi2 : bool = false  // CPUID.07H:ECX[6]
++let has_avx512_vnni  : bool = false  // CPUID.07H:ECX[11] — EVEX VPDPBUSD/VPDPBUSDS/VPDPWSSD/VPDPWSSDS
++let has_avx512_bitalg : bool = false // CPUID.07H:ECX[12]
++let has_avx512_vpopcntdq : bool = false // CPUID.07H:ECX[14]
++let has_avx512_vp2intersect : bool = false // CPUID.07H:EDX[8]
+ // The XSAVE extensions of CPUID.(0DH,1):EAX (SDM Vol.1 §13.2 p.13-3,
+ // Table 21-35): "If EAX[0] = 0, execution of XSAVEOPT causes an
+ // invalid-opcode exception (#UD)"; EAX[1], "the compacted format", XSAVEC
+@@ -781,38 +781,38 @@ register has_avx512_vp2intersect : bool // CPUID.07H:EDX[8]
+ // using RDMSR or WRMSR causes a general-protection exception (#GP)"
+ // without it); EAX[4], extended feature disable (§13.14: IA32_XFD and
+ // IA32_XFD_ERR).
+-register has_xsaveopt  : bool
+-register has_xsavec    : bool
+-register has_xgetbv1   : bool
+-register has_xsaves    : bool
+-register has_xfd       : bool
+-register has_avx512_fp16 : bool  // CPUID.07H:EDX[23] — AVX512-FP16 (EVEX maps 5 and 6, and 0F3A forms)
+-register has_avx512_bf16  : bool  // CPUID.(07H,1):EAX[5]
+-register has_la57      : bool  // CPUID.07H:ECX[16] — 5-Level Paging
+-register has_vmx       : bool  // CPUID.01H:ECX[5] — VMX support
+-register has_amx_tile  : bool  // CPUID.07H:EDX[24] — AMX tile architecture (LDTILECFG, TILELOADD, ...)
+-register has_amx_int8  : bool  // CPUID.07H:EDX[25] — TDPBSSD/TDPBSUD/TDPBUSD/TDPBUUD
+-register has_amx_bf16  : bool  // CPUID.07H:EDX[22] — TDPBF16PS
+-register has_prefetchw : bool  // CPUID.80000001H:ECX[8] — PREFETCHW (0F 0D /1; a NOP either way)
+-register has_cldemote  : bool  // CPUID.07H:ECX[25] — CLDEMOTE (0F 1C /0; a NOP either way)
+-register has_waitpkg   : bool  // CPUID.07H:ECX[5] — TPAUSE, UMONITOR, UMWAIT and IA32_UMWAIT_CONTROL
++let has_xsaveopt  : bool = false
++let has_xsavec    : bool = false
++let has_xgetbv1   : bool = false
++let has_xsaves    : bool = false
++let has_xfd       : bool = false
++let has_avx512_fp16 : bool = false  // CPUID.07H:EDX[23] — AVX512-FP16 (EVEX maps 5 and 6, and 0F3A forms)
++let has_avx512_bf16  : bool = false  // CPUID.(07H,1):EAX[5]
++let has_la57      : bool = false  // CPUID.07H:ECX[16] — 5-Level Paging
++let has_vmx       : bool = false  // CPUID.01H:ECX[5] — VMX support
++let has_amx_tile  : bool = false  // CPUID.07H:EDX[24] — AMX tile architecture (LDTILECFG, TILELOADD, ...)
++let has_amx_int8  : bool = false  // CPUID.07H:EDX[25] — TDPBSSD/TDPBSUD/TDPBUSD/TDPBUUD
++let has_amx_bf16  : bool = false  // CPUID.07H:EDX[22] — TDPBF16PS
++let has_prefetchw : bool = false  // CPUID.80000001H:ECX[8] — PREFETCHW (0F 0D /1; a NOP either way)
++let has_cldemote  : bool = false  // CPUID.07H:ECX[25] — CLDEMOTE (0F 1C /0; a NOP either way)
++let has_waitpkg   : bool = false  // CPUID.07H:ECX[5] — TPAUSE, UMONITOR, UMWAIT and IA32_UMWAIT_CONTROL
+ // SMAP (CPUID.07H:EBX[20]): CLAC and STAC are #UD without it (SDM Vol.2A
+ // CLAC, Vol.2B STAC; APM Vol.3 CLAC, STAC).  The model has the
+ // instructions but not CR4.SMAP's access checks, so no profile sets it;
+ // the KVM harness gives it the guest's value.
+-register has_smap      : bool
++let has_smap      : bool = false
+ // PTWRITE (F3 0F AE /4) is #UD unless CPUID.(14H,0):EBX[4] = 1 (SDM Vol.2B
+ // PTWRITE), a leaf of Intel PT, which CPUID.07H:EBX[25] reports (SDM
+ // §36.3.1).  The model has no processor trace (no IA32_RTIT_* MSRs), so
+ // no profile sets it; the KVM harness gives it the host's value, as the
+ // guest executes PTWRITE natively.
+-register has_ptwrite   : bool
++let has_ptwrite   : bool = false
+ // AMD SSE4A (EXTRQ, INSERTQ, MOVNTSS, MOVNTSD) is #UD unless CPUID
+ // Fn8000_0001_ECX[SSE4A] (bit 6) = 1 (AMD APM Vol.4 EXTRQ, INSERTQ,
+ // MOVNTSD, MOVNTSS).  The profiles describe the "GenuineIntel" processor
+ // the CPUID presents, so none sets it; the KVM harness gives it the
+ // host's value.
+-register has_sse4a     : bool
++let has_sse4a     : bool = false
+ // AMD Misaligned SSE mode, CPUID Fn8000_0001_ECX[MisAlignSse] (bit 7;
+ // APM Vol.3 Appendix E p.649): MXCSR.MM (bit 17) then exists and masks the
+ // #GP of a misaligned legacy SSE memory operand (check_sse_src_alignment
+@@ -820,7 +820,7 @@ register has_sse4a     : bool
+ // corresponding MXCSR_MASK bit (17) is 1", so a machine with it reports
+ // that bit in MXCSR_MASK as well.  No enable_features_* profile sets it;
+ // the KVM harness sets it, and MXCSR_MASK, from the host.
+-register has_misalignsse : bool
++let has_misalignsse : bool = false
+ 
+ // MXCSR_MASK, the value FXSAVE and XSAVE store at bytes 31:28 of the
+ // legacy region: "All bits set to 0 in the MXCSR_MASK value indicate
+@@ -942,6 +942,12 @@ function avx512_enabled() =
+ // =========================================================================
+ 
+ // x86-64-v1: Baseline 64-bit (SSE2 only, no extensions)
++//
++// juicy: the processor is pinned to this profile.  The CPUID feature flags above
++// are constants (all false) rather than registers, so the decoder's feature
++// checks evaluate away; enable_features_v1 sets the remaining configuration
++// (CR0/CR4, XCR0, MXCSR_MASK, the XSAVE layout), and the v2/v3/v4/all profiles
++// are removed.
+ val enable_features_v1 : unit -> unit
+ function enable_features_v1() = {
+   // CR0: clear EM, set MP
+@@ -950,67 +956,7 @@ function enable_features_v1() = {
+   CR4 = CR4 | 0x0000000000000600;
+   XCR0_SUPPORTED = 0x0000000000000003;  // x87 + SSE
+   XCR0 = 0x0000000000000003;
+-  // All CPUID features off
+-  has_sse3 = false;
+-  has_ssse3 = false;
+-  has_sse4_1 = false;
+-  has_sse4_2 = false;
+-  has_cx16 = false;
+-  has_popcnt = false;
+-  has_lzcnt = false;
+-  has_bmi1 = false;
+-  has_bmi2 = false;
+-  has_fma = false;
+-  has_aesni = false;
+-  has_pclmulqdq = false;
+-  has_vpclmulqdq = false;
+-  has_vaes = false;
+-  has_gfni = false;
+-  has_avx_vnni = false;
+-  has_f16c = false;
+-  has_movbe = false;
+-  has_adx = false;
+-  has_sha = false;
+-  has_rdrand = false;
+-  has_rdseed = false;
+-  has_rdpid = false;
+-  has_crc32 = false;
+-  has_movdiri = false;
+-  has_movdir64b = false;
+-  has_enqcmd = false;
+-  has_xsave = false;
+-  has_avx512f = false;
+-  has_avx512dq = false;
+-  has_avx512_ifma = false;
+-  has_avx512pf = false;
+-  has_avx512er = false;
+-  has_avx512cd = false;
+-  has_avx512bw = false;
+-  has_avx512vl = false;
+-  has_avx512_vbmi = false;
+-  has_avx512_vbmi2 = false;
+-  has_avx512_vnni = false;
+-  has_avx512_bitalg = false;
+-  has_avx512_vpopcntdq = false;
+-  has_avx512_vp2intersect = false;
+-  has_xsaveopt = false;
+-  has_xsavec = false;
+-  has_xgetbv1 = false;
+-  has_xsaves = false;
+-  has_xfd = false;
+-  has_avx512_fp16 = false;
+-  has_avx512_bf16 = false;
+-  has_vmx = false;
+-  has_la57 = false;
+-  has_amx_tile = false;
+-  has_amx_int8 = false;
+-  has_amx_bf16 = false;
+-  has_prefetchw = false;
+-  has_cldemote = false;
+-  has_ptwrite = false;
+-  has_sse4a = false;
+-  has_misalignsse = false;
+-  has_waitpkg = false;
++  // All CPUID features off (the has_* constants)
+   MXCSR_MASK = 0x0000FFFF;
+   // No extended state component: x87 and SSE are in the legacy region.
+   foreach (i from 0 to 18) {
+@@ -1018,107 +964,6 @@ function enable_features_v1() = {
+   }
+ }
+ 
+-// x86-64-v2: Nehalem+ (SSE4.2, POPCNT, CMPXCHG16B)
+-val enable_features_v2 : unit -> unit
+-function enable_features_v2() = {
+-  enable_features_v1();
+-  has_sse3 = true;
+-  has_ssse3 = true;
+-  has_sse4_1 = true;
+-  has_sse4_2 = true;
+-  has_cx16 = true;
+-  has_xsave = true;
+-  has_xsaveopt = true;
+-  has_xsavec = true;
+-  has_xgetbv1 = true;
+-  has_xsaves = true;
+-  has_popcnt = true;
+-  has_crc32 = true;
+-  has_pclmulqdq = true;
+-  has_vmx = true
+-}
+-
+-// x86-64-v3: Haswell+ (AVX2, FMA, BMI1/2, MOVBE, F16C)
+-val enable_features_v3 : unit -> unit
+-function enable_features_v3() = {
+-  enable_features_v2();
+-  CR4 = CR4 | 0x0000000000040000;  // OSXSAVE
+-  XCR0_SUPPORTED = 0x0000000000000007;  // x87 + SSE + AVX
+-  XCR0 = 0x0000000000000007;
+-  // The extended region starts right after the 64-byte header.
+-  set_xsave_component(2, 256, 576, false);
+-  has_bmi1 = true;
+-  has_bmi2 = true;
+-  has_fma = true;
+-  has_lzcnt = true;
+-  has_f16c = true;
+-  has_movbe = true;
+-  has_rdrand = true;
+-  has_aesni = true;
+-  has_adx = true;
+-  has_prefetchw = true  // Broadwell and later
+-}
+-
+-// x86-64-v4 and everything above it that the model implements: AVX-512
+-// (F/CD/BW/DQ/VL, IFMA, VBMI, VBMI2, VNNI, BITALG, VPOPCNTDQ,
+-// VP2INTERSECT, FP16, BF16), SHA, RDSEED, GFNI, VAES, VPCLMULQDQ, AVX-VNNI
+-val enable_features_v4 : unit -> unit
+-function enable_features_v4() = {
+-  enable_features_v3();
+-  XCR0_SUPPORTED = 0x00000000000000E7;  // + opmask + ZMM_Hi256 + Hi16_ZMM
+-  XCR0 = 0x00000000000000E7;
+-  // The places of the MPX components 3 and 4 (960 and 1024, 64 bytes
+-  // each) stay unused.
+-  set_xsave_component(5, 64, 1088, false);
+-  set_xsave_component(6, 512, 1152, false);
+-  set_xsave_component(7, 1024, 1664, false);
+-  has_avx512f = true;
+-  has_avx512dq = true;
+-  has_avx512_ifma = true;
+-  has_avx512cd = true;
+-  has_avx512bw = true;
+-  has_avx512vl = true;
+-  has_avx512_vbmi = true;
+-  has_avx512_vbmi2 = true;
+-  has_avx512_vnni = true;
+-  has_avx512_bitalg = true;
+-  has_avx512_vpopcntdq = true;
+-  has_avx512_vp2intersect = true;
+-  has_avx512_fp16 = true;
+-  has_avx512_bf16 = true;
+-  has_rdseed = true;
+-  has_rdpid = true;
+-  has_sha = true;
+-  has_vpclmulqdq = true;
+-  has_vaes = true;
+-  has_gfni = true;
+-  has_avx_vnni = true
+-}
+-
+-// Everything the model implements: x86-64-v4 plus Intel AMX (AMX-TILE,
+-// AMX-INT8, AMX-BF16), whose tile state XCR0 bits 17 and 18 enable, and
+-// AVX512ER and AVX512PF, the extensions of the Xeon Phi processors only
+-// (SDM Vol.1 Table 21-19).
+-val enable_features_all : unit -> unit
+-function enable_features_all() = {
+-  enable_features_v4();
+-  XCR0_SUPPORTED = XCR0_SUPPORTED | 0x0000000000060000;  // + TILECFG + TILEDATA
+-  XCR0 = XCR0 | 0x0000000000060000;
+-  has_avx512er = true;
+-  has_avx512pf = true;
+-  // After the PKRU component (9, 2688, 8 bytes), each 64-byte aligned in
+-  // the compacted format.
+-  set_xsave_component(17, 64, 2752, true);
+-  set_xsave_component(18, 8192, 2816, true);
+-  has_xfd = true;
+-  has_amx_tile = true;
+-  has_amx_int8 = true;
+-  has_amx_bf16 = true;
+-  has_cldemote = true;
+-  has_waitpkg = true;
+-  has_enqcmd = true
+-}
+-
+ // =========================================================================
+ // System mode flag
+ //
+diff --git a/model/vm86.sail b/model/vm86.sail
+index 048741a..538c800 100644
+--- a/model/vm86.sail
++++ b/model/vm86.sail
+@@ -114,8 +114,8 @@ function redirect_vm86_interrupt(vec, return_ip) = {
+       let target : dword = read_mem_implicit(to_bits(64, vec * 4));
+       let bottom : word = v(16, RSP) - 6;
+       check_seg_limit(SS, zero_extend(bottom), 6);
+-      var flags : word = read_rflags()[15..0];
+-      if IOPL != 0b11 then { flags[9] = VIF; flags[13..12] = 0b11 };
++      let flags0 : word = read_rflags()[15..0];
++      let flags : word = if IOPL != 0b11 then [flags0 with 9 = VIF, 13..12 = 0b11] else flags0;
+       push(flags);
+       push(read_segreg(CS));
+       push(return_ip[15..0]);
+diff --git a/model/vmx.sail b/model/vmx.sail
+index c727105..0eaa254 100644
+--- a/model/vmx.sail
++++ b/model/vmx.sail
+@@ -469,6 +469,49 @@ function encode_seg_access(seg) = {
+   | (zero_extend(SegCache[seg].seg_g) << 15)
+ }
+ 
++// The MSR-store loop of complete_vm_exit, in a function of its own: Lean
++// 4.32's `do` elaborator fails on it inline.
++val vm_exit_msr_store : unit -> unit
++function vm_exit_msr_store() = {
++  var msr_off : qword = zeros();
++  var msr_rem : dword = vmcs.exit_msr_store_count;
++  while unsigned(msr_rem) > 0 do {
++    let entry_addr : qword = vmcs.exit_msr_store_addr + msr_off;
++    let msr_idx : dword = phys_read(entry_addr);
++    let msr_val : qword = match msr_idx {
++      0xC0000080 => EFER,
++      0xC0000100 => SegCache[FS].seg_base,
++      0xC0000101 => SegCache[GS].seg_base,
++      0xC0000102 => KERNEL_GS_BASE,
++      _ => __rdmsr(msr_idx),
++    };
++    phys_write(64, entry_addr + 8, msr_val);
++    msr_off = msr_off + 16;
++    msr_rem = msr_rem - 1
++  }
++}
++
++// Likewise the MSR-load loop.
++val vm_exit_msr_load : unit -> unit
++function vm_exit_msr_load() = {
++  var msr_off : qword = zeros();
++  var msr_rem : dword = vmcs.exit_msr_load_count;
++  while unsigned(msr_rem) > 0 do {
++    let entry_addr : qword = vmcs.exit_msr_load_addr + msr_off;
++    let msr_idx : dword = phys_read(entry_addr);
++    let msr_val : qword = phys_read(entry_addr + 8);
++    match msr_idx {
++      0xC0000080 => EFER = msr_val,
++      0xC0000100 => SegCache[FS].seg_base = msr_val,
++      0xC0000101 => SegCache[GS].seg_base = msr_val,
++      0xC0000102 => KERNEL_GS_BASE = msr_val,
++      _ => __wrmsr(msr_idx, msr_val),
++    };
++    msr_off = msr_off + 16;
++    msr_rem = msr_rem - 1
++  }
++}
++
+ val complete_vm_exit : (dword, qword) -> unit
+ function complete_vm_exit(reason, qual) = {
+   // --- Save guest state to VMCS ---
+@@ -537,24 +580,7 @@ function complete_vm_exit(reason, qual) = {
+ 
+   // --- VM-exit MSR store (SDM §28.4.2) ---
+   // Save guest MSRs listed in the MSR-store area.
+-  if unsigned(vmcs.exit_msr_store_count) > 0 then {
+-    var msr_off : qword = zeros();
+-    var msr_rem : dword = vmcs.exit_msr_store_count;
+-    while unsigned(msr_rem) > 0 do {
+-      let entry_addr : qword = vmcs.exit_msr_store_addr + msr_off;
+-      let msr_idx : dword = phys_read(entry_addr);
+-      let msr_val : qword = match msr_idx {
+-        0xC0000080 => EFER,
+-        0xC0000100 => SegCache[FS].seg_base,
+-        0xC0000101 => SegCache[GS].seg_base,
+-        0xC0000102 => KERNEL_GS_BASE,
+-        _ => __rdmsr(msr_idx),
+-      };
+-      phys_write(64, entry_addr + 8, msr_val);
+-      msr_off = msr_off + 16;
+-      msr_rem = msr_rem - 1
+-    }
+-  };
++  if unsigned(vmcs.exit_msr_store_count) > 0 then vm_exit_msr_store();
+ 
+   // --- Load host state from VMCS ---
+   CR0 = vmcs.host_cr0;
+@@ -616,24 +642,7 @@ function complete_vm_exit(reason, qual) = {
+ 
+   // --- VM-exit MSR load (SDM §28.5.4) ---
+   // Load host MSRs from the MSR-load area.
+-  if unsigned(vmcs.exit_msr_load_count) > 0 then {
+-    var msr_off : qword = zeros();
+-    var msr_rem : dword = vmcs.exit_msr_load_count;
+-    while unsigned(msr_rem) > 0 do {
+-      let entry_addr : qword = vmcs.exit_msr_load_addr + msr_off;
+-      let msr_idx : dword = phys_read(entry_addr);
+-      let msr_val : qword = phys_read(entry_addr + 8);
+-      match msr_idx {
+-        0xC0000080 => EFER = msr_val,
+-        0xC0000100 => SegCache[FS].seg_base = msr_val,
+-        0xC0000101 => SegCache[GS].seg_base = msr_val,
+-        0xC0000102 => KERNEL_GS_BASE = msr_val,
+-        _ => __wrmsr(msr_idx, msr_val),
+-      };
+-      msr_off = msr_off + 16;
+-      msr_rem = msr_rem - 1
+-    }
+-  };
++  if unsigned(vmcs.exit_msr_load_count) > 0 then vm_exit_msr_load();
+ 
+   // --- Return to VMX root operation ---
+   in_vmx_non_root = false;

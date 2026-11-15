@@ -1,2 +1,5 @@
 .sail-riscv/
 model/Lean_RV64D/
+.sail-x86/
+model-x86/Lean_X86/
+x86/.lake/

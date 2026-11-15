@@ -6,7 +6,7 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 /-- Read `stype[k]` from the generator state. -/
 theorem gW_ty {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (k : Nat) (hk : k < s.stype.length) :

@@ -3,7 +3,8 @@ The fixed-size big integers of `src/libc/bignum.c` in separation logic.  A `bn`
 owns 128 little-endian 32-bit limbs (512 bytes) and the limb count `n ≤ 128` at
 offset 512.  Only memory safety is specified: the limb values are arbitrary.
 -/
-import SafeJIT.Sep.Stdio
+import SafeJIT.Sep.Intf.Bignum
+import SafeJIT.Sep.Intf.Stdio
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -12,12 +13,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
 set_option linter.unusedSectionVars false
-
-/-- A well-formed `bn` at `a`. -/
-abbrev bnAt (a : Addr) : IP :=
-  iprop(⌜a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64⌝ ∗
-    (∃ ds : List Byte, ⌜ds.length = 512⌝ ∗ bytesAt a rwPerm ds) ∗
-    ∃ k : BitVec (8 * 4), ⌜k.toNat ≤ 128⌝ ∗ ptsN (a + 512) (.own 1) rwPerm 4 k)
 
 /-- Limb `i` of the limb bytes `ds`. -/
 def limb (ds : List Byte) (i : Nat) (h : 4 * i + 4 ≤ ds.length) : BitVec (8 * 4) :=
@@ -59,12 +54,6 @@ theorem limbs_pack {a : Addr} {ds : List Byte} (h : ds.length = 512) :
   iintro H; iexists ds; isplitr; · ipureintro; exact h
   iexact H
 
-theorem cnt_pack {a : Addr} {k : BitVec (8 * 4)} (h : k.toNat ≤ 128) :
-    ptsN a (.own 1) rwPerm 4 k ⊢ ∃ k : BitVec (8 * 4), ⌜k.toNat ≤ 128⌝ ∗ ptsN a (.own 1) rwPerm 4 k := by
-  iintro H; iexists k; isplitr; · ipureintro; exact h
-  iexact H
-
-
 /-- Packed limbs of a `bn` at `a`. -/
 abbrev limbs (a : Addr) : IP := iprop(∃ ds : List Byte, ⌜ds.length = 512⌝ ∗ bytesAt a rwPerm ds)
 
@@ -85,14 +74,6 @@ theorem limbs_acc {a : Addr} (i : Nat) (hi : i < 128) :
   iexact HD
 
 omit G in
-theorem sext32_le128 {k : BitVec 32} (h : k.toNat ≤ 128) :
-    BitVec.signExtend 64 k = BitVec.ofNat 64 k.toNat := by
-  have : k ≤ 128#32 := by rw [BitVec.le_def]; simpa using h
-  have e : BitVec.ofNat 64 k.toNat = k.setWidth 64 := by
-    apply BitVec.eq_of_toNat_eq; simp
-  rw [e]; bv_decide
-
-omit G in
 theorem decw_le128 {j : Nat} (hj : j + 1 ≤ 128) :
     BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (j + 1) + 18446744073709551615#64)) =
       BitVec.ofNat 64 j := by
@@ -109,24 +90,10 @@ theorem incw_le128 {j : Nat} (hj : j + 1 ≤ 128) :
     intro w; bv_decide
   rw [key _ (by rw [BitVec.le_def]; simp; omega)]; bv_omega
 
-/-- The continuation of a `bn` routine on `a`. -/
-abbrev bnK (x f : Nat → BitVec 64) (a : Addr) (Φ : Byte → IP) : IP :=
-  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ bnAt a -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
-
-set_option hygiene false in
-/-- Reassemble `bnAt` from `ha`, `HD` (limbs) and `HN` (count). -/
-macro "bn_close" : tactic => `(tactic| (
-  try unfold bnAt
-  isplitr; · ipureintro; exact ha
-  isplitl [HD]; · first | iexact HD | (iexists _; isplitr; (· ipureintro; simp [*]); iexact HD)
-  iapply cnt_pack (by first | assumption | decide | (split <;> decide) | (simp; omega) | bv_decide) $$ HN))
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-/-- `__bn_set(a, v)` (`4000abd4`). -/
-theorem bn_set_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_set#64, x, f⟩) {{ Φ }} := by
+
+spec_holds bn_set_spec := by
   iintro #Hc ⟨%ha, ⟨%ds, %hl, HD⟩, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc
   sl_step Hc
@@ -311,9 +278,8 @@ end muladd
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-/-- `__bn_muladd(a, m, add)` (`4000abf8`): `a = a*m + add`, or `-1` on overflow. -/
-theorem bn_muladd_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_muladd#64, x, f⟩) {{ Φ }} := by
+
+spec_holds bn_muladd_spec := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc
   rw [sext32_le128 hk]
@@ -361,11 +327,6 @@ theorem bn_muladd_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 =
 
 section mulpow
 variable (x f : Nat → BitVec 64) (Φ : Byte → IP)
-
-/-- The return continuation of `__bn_mulpow`. -/
-abbrev mpK : IP :=
-  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - 48) 6 -∗ bnAt (x 10) -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
 
 /-- The registers inside `__bn_mulpow`. -/
 def mpRegs (y : Nat → BitVec 64) : Prop :=
@@ -482,10 +443,8 @@ theorem mp_loop :
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-/-- `__bn_mulpow(a, base, k)` (`4000acc0`): `a *= base^k`, or `-1` on overflow. -/
-theorem bn_mulpow_spec :
-    ⊢ textCode -∗ slots (x 2 - 48) 6 -∗ bnAt (x 10) -∗ mpK x f Φ -∗
-      WP (AExpr.run ⟨&__bn_mulpow#64, x, f⟩) {{ Φ }} := by
+
+spec_holds bn_mulpow_spec := by
   iintro #Hc Hs HB K
   simp only [slots]
   icases Hs with ⟨⟨%w0, H0⟩, ⟨%w1, H1⟩, ⟨%w2, H2⟩, ⟨%w3, H3⟩, ⟨%w4, H4⟩, ⟨%w5, H5⟩, -⟩
@@ -783,13 +742,6 @@ theorem sextw_ofNat {p : Nat} (h : p ≤ 1000) :
   generalize BitVec.ofNat 64 p = w at h' ⊢
   bv_decide
 
-omit G in
-theorem slt_ofNat {c p : Nat} (hc : c < 2 ^ 63) (h : p ≤ 1000) :
-    BitVec.slt (BitVec.ofNat 64 c) (BitVec.ofNat 64 p) = decide (c < p) := by
-  simp only [BitVec.slt, BitVec.toInt, BitVec.toNat_ofNat]
-  rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  by_cases h0 : c < p <;> simp [h0] <;> omega
-
 /-- `__bn_shl`'s limb shift as computed by `srliw a7,a1,5`. -/
 abbrev shlS (x : Nat → BitVec 64) : BitVec 64 := BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (x 11) >>> 5#5)
 
@@ -847,9 +799,8 @@ theorem shl_adb4 (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shl(a, s)` (`4000ad94`): `a <<= s`, or `-1` on overflow. -/
-theorem bn_shl_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_shl#64, x, f⟩) {{ Φ }} := by
+
+spec_holds bn_shl_spec := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc
   rw [sext32_le128 hk]
@@ -925,7 +876,6 @@ theorem bn_shl_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
   ipureintro
   refine ⟨by unfold callerSaved; clobbers, ?_⟩
   sl_simp; simp only [true_and]; exact ⟨hn1, hk⟩
-
 
 section divsmall
 variable (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
@@ -1025,9 +975,8 @@ end divsmall
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-/-- `__bn_divsmall(a, d)` (`4000af34`): `a /= d`, returning the remainder. -/
-theorem bn_divsmall_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_divsmall#64, x, f⟩) {{ Φ }} := by
+
+spec_holds bn_divsmall_spec := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc
   rw [sext32_le128 hk]
@@ -1051,11 +1000,6 @@ theorem bn_divsmall_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0
   sl_simp
   refine ⟨trivial, by rw [Nat.sub_add_cancel hk1], ?_, trivial, trivial, by omega, hk⟩
   bv_omega
-
-/-- Continuation for a routine that preserves two (separate) bignums `a` and `b`. -/
-abbrev bn2K (x f : Nat → BitVec 64) (a b : Addr) (Φ : Byte → IP) : IP :=
-  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ bnAt a -∗ bnAt b -∗
-    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
 
 omit G in
 theorem cmp_a2 {k : BitVec 32} (h : k.toNat ≤ 128) (h1 : 1 ≤ k.toNat) :
@@ -1147,10 +1091,8 @@ end cmp
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-/-- `__bn_cmp(a, b)` (`4000afc0`): three-way comparison of two separate bignums. -/
-theorem bn_cmp_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnAt (x 11) -∗ bn2K x f (x 10) (x 11) Φ -∗
-      WP (AExpr.run ⟨&__bn_cmp#64, x, f⟩) {{ Φ }} := by
+
+spec_holds bn_cmp_spec := by
   iintro #Hc ⟨%ha, HDa, ⟨%ka, %hka, HNa⟩⟩ ⟨%hb, HDb, ⟨%kb, %hkb, HNb⟩⟩ K
   sl_step Hc
   sl_step Hc
@@ -1204,7 +1146,6 @@ theorem bn_cmp_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0)
         isplitl [HDb]; · iexact HDb
         iapply cnt_pack hkb $$ HNb
 
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 /-- `__bn_bitlen`'s register-only bit-count loop (`4000b0d8`). -/
@@ -1237,9 +1178,8 @@ theorem bl_loop (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-/-- `__bn_bitlen(a)` (`4000b0b0`): the bit length of `a`. -/
-theorem bn_bitlen_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_bitlen#64, x, f⟩) {{ Φ }} := by
+
+spec_holds bn_bitlen_spec := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc
   rw [sext32_le128 hk]
@@ -1425,9 +1365,8 @@ end shr1
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shr1(a)` (`4000aec4`): `a >>= 1`. -/
-theorem bn_shr1_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_shr1#64, x, f⟩) {{ Φ }} := by
+
+spec_holds bn_shr1_spec := by
   iintro #Hc ⟨%ha, HD, ⟨%k, %hk, HN⟩⟩ K
   sl_step Hc
   rw [sext32_le128 hk]
@@ -1562,10 +1501,8 @@ end sub
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-/-- `__bn_sub(a, b)` (`4000b034`): `a -= b` for separate bignums. -/
-theorem bn_sub_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
-    ⊢ textCode -∗ bnAt (x 10) -∗ bnAt (x 11) -∗ bn2K x f (x 10) (x 11) Φ -∗
-      WP (AExpr.run ⟨&__bn_sub#64, x, f⟩) {{ Φ }} := by
+
+spec_holds bn_sub_spec := by
   iintro #Hc ⟨%ha, HDa, ⟨%ka, %hka, HNa⟩⟩ ⟨%hb, HDb, ⟨%kb, %hkb, HNb⟩⟩ K
   sl_step Hc
   rw [sext32_le128 hka]

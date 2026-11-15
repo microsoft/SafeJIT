@@ -2,13 +2,19 @@
 The interpreter's element instructions `GET_ELEM` and `SET_ELEM`, with their inline fast paths
 for arrays.
 -/
-import SafeJIT.Sep.InterpBin
+import SafeJIT.Sep.Intf.InterpElem
+import SafeJIT.Sep.Intf.InterpBin
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.rt_get_elem_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_set_elem_spec.Stmt]
+variable [Holds SafeJIT.Sep.run_adv.Stmt]
 variable [HG : HeapGS]
 
 /-- Open the heap at two objects of different kinds at once. -/
@@ -326,12 +332,8 @@ theorem ge_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     ge_go
 
 set_option maxHeartbeats 16000000 in
-/-- `GET_ELEM` (`40004cb0`). -/
-theorem op_getelem {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
-    (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
-    (hg : FKeep f g) (hop : fi.fc.byte pc = 39) :
-    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call_body+0x65c#64, y, g⟩) {{ Φ }} := by
+
+spec_holds op_getelem := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -388,7 +390,6 @@ theorem op_getelem {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64
   sl_cases hq
   · iapply ge_fast hfx hxf hb hg (by first | exact hq | bv_decide) $$ HR IH Hs
   · iapply ge_slow hfx hxf hb hg $$ HR IH Hs
-
 
 omit G HG in
 theorem se_wf {fc : FnCode} {pc k : Nat} (hop : fc.byte pc = 40) (hw : fc.InstWF pc k) :
@@ -718,12 +719,8 @@ theorem sx_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     sx_go
 
 set_option maxHeartbeats 16000000 in
-/-- `SET_ELEM` (`40004c60`). -/
-theorem op_setelem {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
-    (hfx : Fix fi a E m) (hxf : XF x nj d) (hds : DS x y fi p a pc (ls.length + st.length))
-    (hg : FKeep f g) (hop : fi.fc.byte pc = 40) :
-    ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
-      WP (AExpr.run ⟨&vm_call_body+0x60c#64, y, g⟩) {{ Φ }} := by
+
+spec_holds op_setelem := by
   iintro #HR IH Hs
   unfold rsRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩

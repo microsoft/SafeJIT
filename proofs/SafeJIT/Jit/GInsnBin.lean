@@ -9,7 +9,7 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 theorem gi_cfb : ∀ o < 33, 8 ≤ o → collectsFeedback o = true := by decide
 

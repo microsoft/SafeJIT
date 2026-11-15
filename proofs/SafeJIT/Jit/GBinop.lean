@@ -50,7 +50,7 @@ theorem cmp_bv {op : Nat} (hop : op < 256) :
   generalize BitVec.ofNat 64 op = x at *
   bv_decide
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 
 

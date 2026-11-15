@@ -22,7 +22,7 @@ theorem icS_len (s : JS) {k : Nat} (hk : k ≤ 11) : (icS s k).buf.length = s.bu
 theorem icS_put (s : JS) (k : Nat) (i : JIn) (hk : k < icW.length) :
     (exec (put icW[k]) i (icS s k)).2 = icS s (k + 1) := by
   rw [exec_put]; simp [icS, List.take_add_one]
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 -- `put(j, icW[k])` from state `icS s k`.
 set_option hygiene false in

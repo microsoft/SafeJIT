@@ -1,62 +1,29 @@
 /-
 The natives: `fn(args, argc)` with `argc` valid values at `args`.
 -/
-import SafeJIT.Sep.SetElem
+import SafeJIT.Sep.Intf.Natives
+import SafeJIT.Sep.Intf.SetElem
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.array_new_spec.Stmt]
+variable [Holds SafeJIT.Sep.clock_gettime_spec.Stmt]
+variable [Holds SafeJIT.Sep.floor_spec.Stmt]
+variable [Holds SafeJIT.Sep.fputc_spec.Stmt]
+variable [Holds SafeJIT.Sep.fwrite_spec.Stmt]
+variable [Holds SafeJIT.Sep.gc_add_spec.Stmt]
+variable [Holds SafeJIT.Sep.js_error_lit.Stmt]
+variable [Holds SafeJIT.Sep.mk_number_spec.Stmt]
+variable [Holds SafeJIT.Sep.rt_set_elem_spec.Stmt]
+variable [Holds SafeJIT.Sep.sqrt_spec.Stmt]
+variable [Holds SafeJIT.Sep.to_number_spec.Stmt]
+variable [Holds SafeJIT.Sep.to_string_spec.Stmt]
 variable [HG : HeapGS]
-
-/-- The continuation of a native called with the values `vs` at `x 10`, using `W` stack words. -/
-abbrev natK (x f : Nat → BitVec 64) (nj : Nat) (dq : DFrac) (ps : Perm) (vs : List (BitVec 64)) (W : Nat)
-    (Φ : Byte → IP) : IP :=
-  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗
-    bytesQ (x 10) dq ps (wordsBytes vs) -∗ slots (x 2 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗
-    joinSt nj -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
-
-/-- Argument `i` of a native. -/
-theorem args_elem {dq : DFrac} {p : Perm} (vs : List (BitVec 64)) (i : Nat) (a : Addr) (h : i < vs.length) :
-    bytesQ a dq p (wordsBytes vs) ⊢ ptsN (a + BitVec.ofNat 64 (8 * i)) dq p 8 vs[i] ∗
-      (ptsN (a + BitVec.ofNat 64 (8 * i)) dq p 8 vs[i] -∗ bytesQ a dq p (wordsBytes vs)) := by
-  have e := arr_elem (dq := dq) (p := p) vs [] i a h
-  simp only [List.append_nil] at e
-  exact e
-
-/-- The length field of a live array, with the rest of the world. -/
-theorem rtWorld_arrLen {a : Addr} :
-    ⊢ objAt a .arr -∗ rtWorld -∗ ∃ n : Nat, ⌜n < 2 ^ 28⌝ ∗ ptsN (a + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) ∗
-      (ptsN (a + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗ rtWorld) := by
-  iintro #Ho HW
-  ihave ⟨%os, %vs, Hr, Hvs, Hos, HS, He, HA, Hcl⟩ := rtWorld_arrA $$ Ho HW
-  unfold arrRaw
-  icases Hr with ⟨%cap, %d, %rest, %hc, Hlen, Hr⟩
-  iexists vs.length
-  isplitr; · ipureintro; omega
-  iframe Hlen
-  iintro Hlen
-  iapply Hcl $$ [Hlen Hr Hvs] Hos HS He HA
-  unfold arrBody arrRaw
-  iexists vs; iframe Hvs
-  iexists cap, d, rest; iframe
-  ipureintro; exact hc
-
-theorem num_valOk {v : BitVec 64} (h : IsNum v) : ⊢ valOk v := by
-  unfold valOk; ileft; ipureintro; exact h
-
-theorem int_valOk {v : BitVec 64} (h : v >>> 48 = 0xFFF9#64) : ⊢ valOk v := by
-  unfold valOk; ileft; ipureintro; exact Or.inr h
-
-omit G HG in
-theorem mkInt_tag (n : BitVec 32) : (BitVec.setWidth 64 n ||| 18446744073709551609#64 <<< 48#6) >>> 48 = 0xFFF9#64 := by
-  bv_decide
-
-omit G HG in
-theorem mkInt_tag0 (n : BitVec 32) :
-    (BitVec.setWidth 64 n ||| (0 + 18446744073709551609#64) <<< 48#6) >>> 48 = 0xFFF9#64 := by
-  bv_decide
 
 /-- `"TypeError: push: not an array"` -/
 def pushMsg : List Byte := sb "TypeError: push: not an array"
@@ -64,9 +31,6 @@ def pushMsg : List Byte := sb "TypeError: push: not an array"
 omit G HG in
 theorem push_img : (postText.drop 3216).take (pushMsg.length + 1) = pushMsg ++ [0] := by
   decide +kernel
-
-/-- `nat_push`'s stack: its 2-word frame above `rt_set_elem`'s. -/
-def pushW (nj : Nat) : Nat := seW nj + 2
 
 section push
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
@@ -100,19 +64,6 @@ theorem push_err {y g : Nat → BitVec 64} (hyA : Clobbers x y (1 :: 2 :: 8 :: c
     $$ Hc HF HR [Hl] Hos HS [HM] Hbn Hd HΦ
   · subst hv; sl_simp; rw [hy2]; iexact Hl
   · subst hv; sl_simp; iexact HM
-
-omit hx0 hgp hsp in
-theorem push_close : slots (x 2 - BitVec.ofNat 64 (8 * pushW nj)) (seW nj) ∗ word8 (x 2 - 16) ∗ word8 (x 2 - 8) ⊢
-    slots (x 2 - BitVec.ofNat 64 (8 * pushW nj)) (pushW nj) := by
-  iintro ⟨Hl, ⟨%w0, H0⟩, ⟨%w1, H1⟩⟩
-  iapply (show slots (x 2 - BitVec.ofNat 64 (8 * pushW nj)) (seW nj + 2) ⊢
-    slots (x 2 - BitVec.ofNat 64 (8 * pushW nj)) (pushW nj) from .rfl)
-  iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * pushW nj)) (b := x 2 - 16) (seW nj) 2
-    (by unfold pushW at hsl ⊢; bv_omega)).2
-  iframe Hl
-  iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0
-  iapply slots_succ.2; isplitl [H1]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H1
-  simp only [slots]; iempintro
 
 end push
 
@@ -252,9 +203,6 @@ theorem nat_push_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {p
   sl_step Hc
   push_call
 
-/-- `nat_floor`'s and `nat_sqrt`'s stack: a 2-word frame above `to_number`'s. -/
-def flW (nj : Nat) : Nat := tnW nj + 2
-
 section fl
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm} {dq : DFrac} {ps : Perm}
   {vs : List (BitVec 64)}
@@ -274,20 +222,6 @@ theorem fl_open : slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (flW nj) ⊢
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hf
   iframe Hl H0
   iexists _; iapply ptsN_mv (by bv_omega) $$ H1
-
-include hsl in
-omit hx0 hgp hsp in
-theorem fl_close : slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (tnW nj) ∗ word8 (x 2 - 16) ∗ word8 (x 2 - 8) ⊢
-    slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (flW nj) := by
-  iintro ⟨Hl, ⟨%w0, H0⟩, ⟨%w1, H1⟩⟩
-  iapply (show slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (tnW nj + 2) ⊢
-    slots (x 2 - BitVec.ofNat 64 (8 * flW nj)) (flW nj) from .rfl)
-  iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * flW nj)) (b := x 2 - 16) (tnW nj) 2
-    (by unfold flW at hsl ⊢; bv_omega)).2
-  iframe Hl
-  iapply slots_succ.2; isplitl [H0]; · iexists _; iexact H0
-  iapply slots_succ.2; isplitl [H1]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H1
-  simp only [slots]; iempintro
 
 end fl
 
@@ -595,9 +529,6 @@ local macro "na_new" : tactic => `(tactic| (
     iexists _; iexact H1
   · iapply rtWorld_open.2; iexists os; iframe))
 
-theorem objTag_or0 (p : BitVec 64) : p ||| (0 + 18446744073709551615#64) <<< 50#6 = objTag ||| p := by
-  simp only [objTag]; bv_decide
-
 theorem na_len0 {n : Nat} (h0 : (!BitVec.slt 0 (BitVec.ofNat 64 n)) = true) (hN : n < 2 ^ 31) :
     n = 0 := by
   have h1 : BitVec.ofNat 64 n < 2147483648#64 := by bv_omega
@@ -727,7 +658,6 @@ theorem nat_array_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
   ihave Hl := slots_mv (b := x 2 - BitVec.ofNat 64 (8 * flW nj)) (by rw [hy2]; unfold flW; bv_omega) $$ Hl
   na_chk
 
-
 omit G HG in
 theorem bytesOf_16 (w : BitVec 128) :
     bytesOf 16 w = bytesOf 8 (w.extractLsb' 0 64) ++ bytesOf 8 (w.extractLsb' 64 64) := by
@@ -748,9 +678,6 @@ theorem ptsN_8_8 {a : Addr} {dq : DFrac} {p : Perm} (w0 w1 : BitVec 64) :
   refine .trans ?_ (ptsN_16_split (w1 ++ w0)).2
   rw [show (w1 ++ w0).extractLsb' 0 64 = w0 by bv_decide,
     show (w1 ++ w0).extractLsb' 64 64 = w1 by bv_decide]
-
-/-- `nat_clock`'s stack: its 4-word frame. -/
-def clkW : Nat := 4
 
 set_option maxHeartbeats 4000000 in
 /-- `nat_clock(args, argc)` (`400083e0`): milliseconds of `CLOCK_MONOTONIC`, a number. -/
@@ -832,55 +759,6 @@ theorem nat_clock_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {
     isplitl [H1]; · iexists _; iapply ptsN_mv (by rw [hx'2]) $$ H1
     iframe H2
     iexists _; iapply ptsN_mv (by bv_omega) $$ H3
-
-/-- `stdout` out of the world, with the wand putting it back after writes. -/
-theorem rtWorld_out : rtWorld ⊢ ∃ os po fo uo ao qo, osIs os ∗ ptsN &stdout#64 (.own 1) rwPerm 8 po ∗
-    fileAt po fo uo ao qo ∗ ⌜OutFd os fo⌝ ∗
-    (∀ os' q', ⌜SameFds os os'⌝ -∗ osIs os' -∗ ptsN &stdout#64 (.own 1) rwPerm 8 po -∗
-      fileAt po fo uo ao q' -∗ rtWorld) := by
-  iintro HW
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
-  icases HS with ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %⟨ho, he, hpo, hpe⟩⟩
-  iexists os, po, fo, uo, ao, qo
-  iframe Hos Hpo HFo
-  isplitr; · ipureintro; exact ho
-  iintro %os' %q' %hs Hos Hpo HFo
-  iapply rtWorld_open.2; iexists os'; iframe
-  iexists po, pe, fo, uo, ao, fe, ue, ae, q', qe; iframe
-  ipureintro; exact ⟨ho.of_same hs, he.of_same hs, hpo, hpe⟩
-
-/-- `rtWorld_out`, also reading the string `p`. -/
-theorem rtWorld_out_str {p : Addr} {cs : List Byte} :
-    ⊢ rtWorld -∗ objAt p (.str cs) -∗ ∃ os po fo uo ao qo dq, osIs os ∗ ptsN &stdout#64 (.own 1) rwPerm 8 po ∗
-      fileAt po fo uo ao qo ∗ ⌜OutFd os fo⌝ ∗ ptsN p dq rwPerm 4 0 ∗
-      ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) ∗ bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) ∗
-      (∀ os' q', ⌜SameFds os os'⌝ -∗ osIs os' -∗ ptsN &stdout#64 (.own 1) rwPerm 8 po -∗
-        fileAt po fo uo ao q' -∗ ptsN p dq rwPerm 4 0 -∗
-        ptsN (p + 4#64) dq rwPerm 4 (BitVec.ofNat 32 cs.length) -∗ bytesQ (p + 8#64) dq rwPerm (cs ++ [0]) -∗
-        rtWorld) := by
-  iintro HW #Ho
-  ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
-  ihave ⟨%dq, Ht, Hl, Hb, Hret⟩ := heap_str $$ HH Ho
-  icases HS with ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %⟨ho, he, hpo, hpe⟩⟩
-  iexists os, po, fo, uo, ao, qo, dq
-  iframe Hos Hpo HFo Ht Hl Hb
-  isplitr; · ipureintro; exact ho
-  iintro %os' %q' %hs Hos Hpo HFo Ht Hl Hb
-  ihave HH := Hret $$ Ht Hl Hb
-  iapply rtWorld_open.2; iexists os'; iframe
-  iexists po, pe, fo, uo, ao, fe, ue, ae, q', qe; iframe
-  ipureintro; exact ⟨ho.of_same hs, he.of_same hs, hpo, hpe⟩
-
-/-- `nat_print`'s stack: its 6-word frame above `to_string`'s. -/
-def prW (nj : Nat) : Nat := tsW nj + 6
-
-omit G in
-theorem addiw_succ {i : Nat} (h : i + 1 < 2 ^ 31) :
-    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 i + 1#64)) = BitVec.ofNat 64 (i + 1) := by
-  have key : ∀ w : BitVec 64, w < 2147483647#64 →
-      BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (w + 1#64)) = w + 1#64 := by
-    intro w; bv_decide
-  rw [key _ (by rw [BitVec.lt_def]; simp; omega)]; bv_omega
 
 section pr
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm} {dq : DFrac} {ps : Perm}
@@ -995,12 +873,6 @@ theorem pr_tail {z g : Nat → BitVec 64} (hzA : Clobbers x z (1 :: 2 :: callerS
     iframe H0 H2 H3 H4
     isplitl [H1]; · iexists _; iexact H1
     iexists _; iexact H5
-
-omit G HG in
-theorem pr_cs {a b : Nat → BitVec 64} (h : Clobbers a b callerSaved) :
-    Clobbers a b (1 :: 2 :: 8 :: 9 :: 18 :: 20 :: callerSaved) :=
-  h.mono fun _ hj => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))))
 
 set_option hygiene false in
 /-- `40008cb0`: `fwrite(s->chars, 1, s->len, stdout)`, `s2++`, `s1 += 8`, up to the `bne`. -/
@@ -1231,35 +1103,6 @@ end pr
 
 /-! ## A uniform specification of the natives -/
 
-/-- A stack frame large enough for every native. -/
-def natW (nj : Nat) : Nat := pushW nj + flW nj + prW nj + clkW
-
-/-- The function pointer `fp` behaves as a native: called with the values `vs` at `x 10`,
-it returns a valid value to `x 1`, keeping the callee-saved registers. -/
-def NatSpec (fp : Addr) : Prop :=
-  ∀ {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm ps : Perm} {dq : DFrac} {vs : List (BitVec 64)},
-    x 0 = 0 → x 3 = gpAddr → (x 2).toNat % 16 = 0 → 8 * natW nj ≤ (x 2).toNat →
-    nj ≤ 1000 → vs.length < 2 ^ 31 → x 11 = BitVec.ofNat 64 vs.length →
-    (x 10).toNat % 8 = 0 → ps.r = true →
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ([∗list] v ∈ vs, valOk v) -∗ bytesQ (x 10) dq ps (wordsBytes vs) -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * natW nj)) (natW nj) -∗ rtWorld -∗ joinSt nj -∗
-      natK x f nj dq ps vs (natW nj) Φ -∗
-      WP (AExpr.run ⟨fp, x, f⟩) {{ Φ }}
-
-/-- A native using `W ≤ V` stack words runs in a frame of `V` words. -/
-theorem nat_frame {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {ps : Perm} {dq : DFrac}
-    {vs : List (BitVec 64)} {W V : Nat} (hWV : W ≤ V) (hsl : 8 * V ≤ (x 2).toNat) :
-    ⊢ slots (x 2 - BitVec.ofNat 64 (8 * V)) V -∗ natK x f nj dq ps vs V Φ -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * W)) W ∗ natK x f nj dq ps vs W Φ := by
-  have e := slots_split_top W hWV (k := V) (a := x 2 - BitVec.ofNat 64 (8 * V))
-    (b := x 2 - BitVec.ofNat 64 (8 * W)) (by bv_omega)
-  iintro Hl K
-  ihave ⟨Hlo, Hl⟩ := e.1 $$ Hl
-  iframe Hl
-  iintro %x' %f' %h #Hv Hb Hl HW HJ
-  iapply K $$ %x' %f' %h Hv Hb [Hlo Hl] HW HJ
-  iapply e.2; iframe
-
 set_option hygiene false in
 local macro "ns_pre" W:term:max : tactic => `(tactic| (
   intro x f nj Φ pm ps dq vs hx0 hgp hsp hsl hnj hN hn ha hps
@@ -1286,8 +1129,7 @@ theorem clock_ns : NatSpec &nat_clock#64 := by
   ns_pre clkW
   iapply nat_clock_spec hx0 hgp hsp hsl' $$ HC Hb Hl HW HJ K
 
-/-- Every native function pointer meets `NatSpec`. -/
-theorem nativeFns_spec {fp : Addr} (h : fp ∈ nativeFns) : NatSpec fp := by
+spec_holds nativeFns_spec := by
   simp only [nativeFns, List.mem_cons, List.mem_nil_iff, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl
   · exact print_ns

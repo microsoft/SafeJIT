@@ -1,4 +1,7 @@
-import SafeJIT.Jit.ArrOps
+import SafeJIT.Jit.Intf.ArrElem
+import SafeJIT.Jit.Intf.ArrOps
+
+set_option linter.unusedSectionVars false
 
 /-!
 # JIT code for `GET_ELEM` and `SET_ELEM`
@@ -12,13 +15,6 @@ open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-! ## The element address -/
-
-def aiD : JM Unit := LD T0 A0 AR_DATA >>= fun _ => SLLI A1 A1 3 >>= fun _ => ADD T0 T0 A1
-
-/-- The bounds check and the address of element `A1` of the array `A0` (untagged), into `T0`. -/
-def arrIdx : JM Unit :=
-  LWU T0 A0 AR_LEN >>= fun _ => SLLI A1 A1 32 >>= fun _ => SRLI A1 A1 32 >>= fun _ =>
-    deoptIf BGEU A1 T0 >>= fun _ => aiD
 
 section
 open Std.Do
@@ -39,8 +35,6 @@ theorem ai_q2 : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ (SRLI A1 A1 32 >>= fun _
       ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := fun σ => by unfold aiD; mvcgen
 theorem ai_q1 : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ (SLLI A1 A1 32 >>= fun _ => SRLI A1 A1 32 >>= fun _ =>
       deoptIf BGEU A1 T0 >>= fun _ => aiD) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := fun σ => by unfold aiD; mvcgen
-theorem arrIdx_spec (σ : Snap) : ⦃fun _ s => ⌜Pre σ s⌝⦄ arrIdx ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
-  unfold arrIdx aiD; mvcgen
 end
 
 theorem lo32_lt (y : BitVec 64) : (y <<< BitVec.ofInt 6 (32:Int) >>> BitVec.ofInt 6 (32:Int)).toNat < 2^32 := by
@@ -49,26 +43,20 @@ theorem lo32_lt (y : BitVec 64) : (y <<< BitVec.ofInt 6 (32:Int) >>> BitVec.ofIn
   simp
   omega
 
-theorem shl3_ofNat (u : BitVec 64) : u <<< BitVec.ofInt 6 (3:Int) = BitVec.ofNat 64 (8 * u.toNat) := by
-  rw [show BitVec.ofInt 6 (3:Int) = 3#6 by decide]
-  apply BitVec.eq_of_toNat_eq
-  simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
-  omega
-
 section
 variable [G : EngineGS]
+variable [Holds SafeJIT.Jit.wp_guardArray.Stmt]
+variable [Holds SafeJIT.Jit.wp_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.wp_ld2.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_rtCall.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.rt_get_elem_spec.Stmt]
 variable {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP}
 
-theorem wp_arrIdx {p dd : Addr} {n : Nat} (hn : n < 2 ^ 28) (hp : x A0 = p)
-    (hal : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38) (hs : StW s) (hc : CF i q s (exec arrIdx i s).2) :
-    ⊢ codeAt B (compile i).buf -∗ ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗
-      ptsN (p + 16#64) (.own 1) rwPerm 8 dd -∗
-      (ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗ ptsN (p + 16#64) (.own 1) rwPerm 8 dd -∗
-        ((∀ y, ⌜(exec arrIdx i s).2.guards ≠ [] ∧ ∀ r, r ≠ T0 → r ≠ A1 → y r = x r⌝ -∗
-            WP (AExpr.run ⟨ipc B q, y, f⟩) {{ Φ }}) ∧
-         (∀ y (j : Nat), ⌜j < n ∧ y T0 = dd + BitVec.ofNat 64 (8 * j) ∧ ∀ r, r ≠ T0 → r ≠ A1 → y r = x r⌝ -∗
-            WP (AExpr.run ⟨ipc B (exec arrIdx i s).2.buf.length, y, f⟩) {{ Φ }}))) -∗
-      WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) {{ Φ }} := by
+spec_holds wp_arrIdx := by
   unfold arrIdx at hc ⊢
   obtain ⟨c0, c1⟩ := CF.bindK ai_p0 ai_q1 hs hc
   have s1 := (ext_exec ai_p0 i hs).sw
@@ -135,44 +123,7 @@ theorem wp_arrIdx {p dd : Addr} {n : Nat} (hn : n < 2 ^ 28) (hp : x A0 = p)
 
 end
 
-theorem RegsOk.agree {ε : JEnv} {x y : Nat → BitVec 64} {ls : List (BitVec 64)} (h : RegsOk ε x ls)
-    (hy : ∀ j, j ∉ callerSaved → y j = x j) : RegsOk ε y ls := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hl⟩ := h
-  refine ⟨by rw [hy 0 (by decide), h0], by rw [hy SP (by decide), h1], by rw [hy S1 (by decide), h2],
-    by rw [hy S2 (by decide), h3], by rw [hy S3 (by decide), h4], by rw [hy S4 (by decide), h5],
-    by rw [hy S5 (by decide), h6], by rw [hy S6 (by decide), h7], by rw [hy S7 (by decide), h8],
-    fun k hk h2 h3 => by rw [hy k hk]; exact h9 k hk h2 h3, hl.agree hy⟩
-
-theorem ne_T0A1 {j : Nat} (h : j ∉ callerSaved) : j ≠ T0 ∧ j ≠ A1 :=
-  ⟨fun e => h (e ▸ by decide), fun e => h (e ▸ by decide)⟩
-
 /-! ## `GET_ELEM` -/
-
-def geG (k : Int) : JM Unit := callHelper H_GET_ELEM >>= fun _ => storeStack A0 k AT_UNKNOWN
-def geL (k : Int) : JM Unit := LD A3 T0 0 >>= fun _ => storeStack A3 k AT_UNKNOWN
-def geT (k : Int) : JM Unit := arrIdx >>= fun _ => geL k
-def geI (ka ki : Int) : JM Unit := guardInt A1 ki >>= fun _ => geT ka
-def geA (ka ki : Int) : JM Unit := guardArray A0 ka >>= fun _ => geI ka ki
-
-theorem exec_GE {pc : Nat} {d : Int} {i : JIn} {s : JS} (hfb : fbAt i pc ≠ 0) :
-    exec (genInsn pc Sep.Op.GET_ELEM d) i s = (0, (exec (genGetElem pc d) i s).2) := by
-  simp_all +decide [genInsn, exec_bind, exec_read, exec_map]
-
-theorem exec_genGetElem {pc k : Nat} {d : Int} {i : JIn} {s : JS} (hd : d = (k : Int) + 2)
-    (hn : i.fc.nlocals + k + 2 < 2 ^ 59) :
-    exec (genGetElem pc d) i s = exec (if strategy i pc = S_ARRAY then geA k ((k : Int) + 1) else geG k) i
-      { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + k) * 8) ++
-          ldxCode A1 S1 (((i.fc.nlocals : Int) + ((k : Int) + 1)) * 8) } := by
-  subst hd
-  have e1 : (k : Int) + 2 - 2 = k := by omega
-  have e2 : (k : Int) + 2 - 1 = (k : Int) + 1 := by omega
-  simp only [genGetElem, exec_bind, exec_read, e1, e2, loadStack_exec,
-    exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + k) * 8) (by omega) (by omega),
-    exec_LDX (show A1 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + ((k : Int) + 1)) * 8)
-      (by omega) (by omega)]
-  by_cases h : strategy i pc = S_ARRAY
-  · simp [h, geA, geI, geT, geL, arrIdx, aiD, exec_bind]
-  · simp [h, geG, exec_bind]
 
 section
 open Std.Do
@@ -192,6 +143,15 @@ end
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_guardArray.Stmt]
+variable [Holds SafeJIT.Jit.wp_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.wp_ld2.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_rtCall.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.rt_get_elem_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 omit G HG in
@@ -267,24 +227,14 @@ theorem geI_ext (ka ki : Int) (i : JIn) {s : JS} (h : StW s) : Ext s (exec (geI 
   ext_exec (geI_spec ka ki) i h
 theorem geT_ext (k : Int) (i : JIn) {s : JS} (h : StW s) : Ext s (exec (geT k) i s).2 := ext_exec (geT_spec k) i h
 theorem geL_ext (k : Int) (i : JIn) {s : JS} (h : StW s) : Ext s (exec (geL k) i s).2 := ext_exec (geL_spec k) i h
-theorem gA_ext (k : Int) (i : JIn) {s : JS} (h : StW s) : Ext s (exec (guardArray A0 k) i s).2 :=
-  ext_exec (fun σ => guardArray_spec A0 k σ) i h
-theorem gI_ext (k : Int) (i : JIn) {s : JS} (h : StW s) : Ext s (exec (guardInt A1 k) i s).2 :=
-  ext_exec (fun σ => guardInt_spec A1 k σ) i h
 theorem ld_ext (rd b : Nat) (o : Int) (i : JIn) {s : JS} (h : StW s) : Ext s (exec (LD rd b o) i s).2 :=
   ext_exec (ld_spec rd b o) i h
-theorem arrIdx_ext (i : JIn) {s : JS} (h : StW s) : Ext s (exec arrIdx i s).2 := ext_exec arrIdx_spec i h
 
 theorem geL_cf {k : Int} {i : JIn} {q : Nat} {s : JS} (hs : StW s) (hc : CF i q s (exec (geL k) i s).2) :
     CF i q s (exec (LD A3 T0 0) i s).2 ∧
       CF i q (exec (LD A3 T0 0) i s).2 (exec (storeStack A3 k AT_UNKNOWN) i (exec (LD A3 T0 0) i s).2).2 := by
   unfold geL at hc
   exact CF.bindK (ld_spec A3 T0 0) (fun σ => storeStack_spec A3 k AT_UNKNOWN σ) hs hc
-
-theorem arrIdx_types (i : JIn) (s : JS) :
-    (exec arrIdx i s).2.stype = s.stype ∧ (exec arrIdx i s).2.ssrc = s.ssrc ∧ (exec arrIdx i s).2.ltype = s.ltype := by
-  simp [arrIdx, aiD, exec_bind, LWU, SLLI, SRLI, LD, ADD, exec_put, (deoptIf_types _ _ _ _ _).1,
-    (deoptIf_types _ _ _ _ _).2.1, (deoptIf_types _ _ _ _ _).2.2]
 
 theorem ty_LD (a b : Nat) (c : Int) (i : JIn) (s : JS) :
     (exec (LD a b c) i s).2.stype = s.stype ∧
@@ -293,6 +243,15 @@ theorem ty_LD (a b : Nat) (c : Int) (i : JIn) (s : JS) :
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_guardArray.Stmt]
+variable [Holds SafeJIT.Jit.wp_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.wp_ld2.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_rtCall.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.rt_get_elem_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- The `S_ARRAY` path of `GET_ELEM` after loading the operands into `A0`, `A1`. -/
@@ -436,6 +395,15 @@ end
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_guardArray.Stmt]
+variable [Holds SafeJIT.Jit.wp_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.wp_ld2.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_rtCall.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.rt_get_elem_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 omit G HG in
@@ -446,15 +414,7 @@ omit G HG in
 theorem geG_ext (k : Int) (i : JIn) {s : JS} (h : StW s) : Ext s (exec (geG k) i s).2 :=
   ext_exec (geG_spec k) i h
 
-/-- `GET_ELEM`, whatever the strategy. -/
-theorem wp_GE {pc : Nat} {a b : BitVec 64} (hfb : fbAt ε.i pc ≠ 0)
-    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2 (st.length + 1) -∗
-      tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+spec_holds wp_GE := by
   iintro #Hj D K #Ht R HV
   ihave %hp := jCtx_frm $$ Hj
   obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp

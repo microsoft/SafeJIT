@@ -4,7 +4,10 @@
 `main_spec` reduces the safety of `main` to the specifications of the runtime (`VC`) and of
 the bytecode compiler (`CP`), for an `argv` without debugging options.
 -/
-import SafeJIT.Sep.MainTail
+import SafeJIT.Sep.Intf.MainSpec
+import SafeJIT.Sep.Intf.MainTail
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -12,6 +15,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Sep.libc_exit_spec.Stmt]
+variable [Holds SafeJIT.Sep.ml_loop.Stmt]
+variable [Holds SafeJIT.Sep.mt_entry.Stmt]
+variable [Holds SafeJIT.Sep.usage_spec.Stmt]
 /-- The registers `main` saves in its frame (`S` is its stack pointer, `x` the entry
 registers), as read off its prologue. -/
 def mainSv (S : Addr) (x : Nat → BitVec 64) : IP := savedAt S x (frameSaves &main)
@@ -94,7 +101,6 @@ theorem main_usage {z f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {S a
   · rw [show w 10 = p by subst hw; sl_simp]; iexact H0
   · iapply slots_mv (by rw [hw2]) $$ Hs
 
-
 omit G HG in
 theorem se_small (v : BitVec 64) (h : v < 0x80000000#64) :
     BitVec.signExtend 64 (BitVec.extractLsb' 0 32 v) = v := by bv_decide
@@ -113,17 +119,7 @@ theorem argc_off (v : BitVec 64) (h : v < 0x80000000#64) (h2 : 2#64 ≤ v) :
 section spec
 variable {Φ : Byte → IP}
 
-/-- `main` (`4000017c`). -/
-theorem main_spec {x f : Nat → BitVec 64} {pm : Perm} {args : List (Addr × List Byte)} {fd0 af0 : BitVec 32}
-    {pos0 : Nat} (hx0 : x 0 = 0) (hra : x 1 = &__libc_start_main+0x10#64) (hsp : (x 2).toNat % 16 = 0)
-    (hsl : 8 * mtW + 112 ≤ (x 2).toNat) (hgp : x 3 = gpAddr)
-    (h10 : x 10 = BitVec.signExtend 64 ((BitVec.ofNat 64 args.length).extractLsb' 0 32))
-    (hav : (x 11).toNat % 8 = 0) (hab : (x 11).toNat + 8 * (args.length + 1) < 2 ^ 64)
-    (hlen : args.length < 2 ^ 31) (hnd : ∀ a ∈ args.drop 1, ¬ Dbg a.2) :
-    ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗ □ argvAt (x 11) args -∗
-      optSt -∗ optRest -∗ vmVars -∗ fileAt fopenSlot fd0 0 af0 pos0 -∗ rtWorld -∗ globalsInv -∗
-      cpVars -∗ joinSt 0 -∗ cdIs 0 -∗ slots (x 2 - 112 - BitVec.ofNat 64 (8 * mtW)) mtW -∗
-      slots (x 2 - 112) 14 -∗ WP (AExpr.run ⟨&main#64, x, f⟩) {{ Φ }} := by
+spec_holds main_spec := by
   have hS : 8 * mtW ≤ (x 2 - 112).toNat := by unfold mtW at hsl ⊢; bv_omega
   have hS16 : (x 2 - 112).toNat % 16 = 0 := by unfold mtW at hsl; bv_omega
   have hn31 : BitVec.ofNat 64 args.length < 0x80000000#64 := by rw [BitVec.lt_def]; simp; omega

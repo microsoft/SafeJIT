@@ -1,13 +1,24 @@
 /-
 `rt_binop`'s `+` on strings: concatenation.
 -/
-import SafeJIT.Sep.BinopE
+import SafeJIT.Sep.Intf.BinopS
+import SafeJIT.Sep.Intf.BinopE
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.bo_ret.Stmt]
+variable [Holds SafeJIT.Sep.fwrite_spec.Stmt]
+variable [Holds SafeJIT.Sep.gc_add_spec.Stmt]
+variable [Holds SafeJIT.Sep.js_error_lit.Stmt]
+variable [Holds SafeJIT.Sep.libc_exit_spec.Stmt]
+variable [Holds SafeJIT.Sep.malloc_spec.Stmt]
+variable [Holds SafeJIT.Sep.memcpy_spec.Stmt]
+variable [Holds SafeJIT.Sep.to_string_spec.Stmt]
 variable [HG : HeapGS]
 
 omit HG in
@@ -31,25 +42,6 @@ theorem clob_cs {x y : Nat → BitVec 64} (h : Clobbers x y callerSaved) :
     Clobbers x y (18 :: 19 :: 20 :: 21 :: 1 :: 2 :: 8 :: 9 :: callerSaved) :=
   clob_ext (h.mono fun j hj => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
     (List.mem_cons_of_mem _ hj))))
-
-theorem objAt_str_open {p : Addr} {cs : List Byte} : objAt p (.str cs) ⊢
-    ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ ∗ ⌜cs.length ≤ maxStrLen⌝ := by
-  unfold objAt objRo
-  iintro ⟨%hp, -, %hl⟩
-  isplitr; · ipureintro; exact hp
-  ipureintro; exact hl
-
-omit HG in
-theorem rtCtx_open {pm : Perm} : rtCtx pm ⊢ ⌜pm.r = true⌝ ∗ fmtRo pm ∗ rtRo pm ∗ roImg pm := by
-  unfold rtCtx
-  iintro ⟨%h, -, #HF, #HR, -, HI⟩
-  isplitr; · ipureintro; exact h
-  isplitl []; · iexact HF
-  isplitl []; · iexact HR
-  iexact HI
-
-theorem rtWorld_open : rtWorld ⊣⊢ ∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ heapInv ∗
-    bnAt eBn ∗ anyBytes eDig 780 ∗ sdWorld := .rfl
 
 omit HG in
 set_option maxHeartbeats 4000000 in
@@ -93,11 +85,8 @@ variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
 include hx0 hgp hsp hsl
 
 set_option maxHeartbeats 16000000 in
-/-- String concatenation: `to_string` both sides, then a fresh string with both contents. -/
-theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
-    (h9 : y 9 = x 12) (h10 : y 10 = x 11) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
-      WP (AExpr.run ⟨&rt_binop+0x454#64, y, g⟩) {{ Φ }} := by
+
+spec_holds bo_cat := by
   iintro #HC #HΦ #Ha #Hb ⟨⟨HU, ⟨%w0, H1⟩, ⟨⟨%w1, HS1⟩, ⟨%w2, HS2⟩, ⟨%w3, HS3⟩, ⟨%w4, HS4⟩⟩, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   have hy2 := hy.2
@@ -315,7 +304,7 @@ theorem bo_cat {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg :
   · iframe
   iapply wp_ptsN_user (n := 3) $$ Ht
   iintro %hu Ht
-  have hp : (x3 10).toNat % 16 = 0 ∧ 16 ≤ (x3 10).toNat ∧ (x3 10).toNat < 2 ^ 38 := by
+  have hp : (x3 10).toNat % 16 = 0 ∧ 16 ≤ (x3 10).toNat ∧ (x3 10).toNat < 2 ^ 47 := by
     refine ⟨hmb.1, hmb.2.1, ?_⟩
     simpa [UserAddr, Sys.userTop] using hu.1
   ihave Ht := (show ptsN (x3 10) (.own 1) rwPerm (3+1) 0#32 ⊢

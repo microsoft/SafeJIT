@@ -8,7 +8,7 @@ open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 section
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 theorem zsplit (a b : Addr) (m k : Nat) (hb : b = a + BitVec.ofNat 64 m) :
     bytesAt a rwPerm (List.replicate (m + k) 0) ⊢

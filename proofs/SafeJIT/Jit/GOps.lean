@@ -56,7 +56,7 @@ theorem sdx_len' (rd b : Nat) (off : Int) (h1 : -2 ^ 31 ≤ off) (h2 : off < 2 ^
   have := liCode_short T6 off h1 h2
   unfold sdxCode; split <;> simp <;> omega
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 omit G in
 theorem tyInv_copy {st : List Nat} {ss : List Int} {lt : List Nat} {a b : Nat} (h : tyInv st ss lt)

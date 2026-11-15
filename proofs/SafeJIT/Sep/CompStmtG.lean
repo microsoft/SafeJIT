@@ -1,4 +1,7 @@
-import SafeJIT.Sep.CompFD
+import SafeJIT.Sep.Intf.CompStmtG
+import SafeJIT.Sep.Intf.CompFD
+
+set_option linter.unusedSectionVars false
 
 /-! # `statement_inner`: the keyword dispatcher -/
 
@@ -8,6 +11,19 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Sep.fd_spec.Stmt]
+variable [Holds SafeJIT.Sep.st_3544.Stmt]
+variable [Holds SafeJIT.Sep.st_373c.Stmt]
+variable [Holds SafeJIT.Sep.st_37b8.Stmt]
+variable [Holds SafeJIT.Sep.st_395c.Stmt]
+variable [Holds SafeJIT.Sep.st_3a84.Stmt]
+variable [Holds SafeJIT.Sep.st_3fc0.Stmt]
+variable [Holds SafeJIT.Sep.st_406c.Stmt]
+variable [Holds SafeJIT.Sep.st_acc.Stmt]
+variable [Holds SafeJIT.Sep.st_dflt.Stmt]
+variable [Holds SafeJIT.Sep.st_ret.Stmt]
+variable [Holds SafeJIT.Sep.st_tail.Stmt]
+variable [Holds SafeJIT.Sep.st_vd.Stmt]
 theorem stK_cs {x z f g : Nat → BitVec 64} {Φ : Byte → IP} {fa src : Addr} {bs : List Byte}
     {s : Addr} {e : Em} {B : List (Nat × Nat)} {L : List Lp} {n : Nat} {tb : BitVec 8}
     (hc : Clobbers x z callerSaved) (h10 : z 10 = x 10) (hF : FKeep f g) :
@@ -85,7 +101,6 @@ theorem st_4058 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     · unfold stB3; iframe
     · iapply pSt_eq.2; iframe
 
-
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `3fac`: `accept(c, "break")`. -/
@@ -128,7 +143,6 @@ theorem st_3fac {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT HP] HLp
     · unfold stB3; iframe
     · iapply pSt_eq.2; iframe
-
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -180,7 +194,6 @@ theorem st_3a70 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     · unfold stB3; iframe
     · iapply pSt_eq.2; iframe
 
-
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `3948`: `accept(c, "while")`. -/
@@ -231,7 +244,6 @@ theorem st_3948 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
     · unfold stB3; iframe
     · iapply pSt_eq.2; iframe
 
-
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 /-- `37a4`: `accept(c, "if")`. -/
@@ -281,7 +293,6 @@ theorem st_37a4 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
       [Hlo H46 S20 S19 S18 S9 S8 S1 HW HG HV HN HTl HX K] [HT HP] HLp
     · unfold stB3; iframe
     · iapply pSt_eq.2; iframe
-
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -743,8 +754,8 @@ theorem st_entry {ls : List Loc} (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L
 end sg
 
 set_option maxRecDepth 200000 in
-/-- `statement_inner` meets its specification. -/
-theorem sti_spec : ⊢ STI (G := G) (HG := HG) := by
+
+spec_holds sti_spec := by
   iloeb as IH
   unfold STI
   iintro !> %x %f %Φ %pm %fa %fn %src %bs %s %e %B %L %ls %n %tb %⟨hE, hn, hI, hC⟩ #HC #HΦ #Hb Hs

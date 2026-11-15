@@ -1,8 +1,11 @@
 /-
 `lex`'s punctuator path (`40000884`): try the table `puncts` in order with `strncmp`.
 -/
-import SafeJIT.Sep.CompLex
+import SafeJIT.Sep.Intf.CompLexP
+import SafeJIT.Sep.Intf.CompLex
 import SafeJIT.Sep.LexTbl
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -10,25 +13,15 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
-/-- The registers the punctuator loop may change: also `s5`–`s7`. -/
-def lxClobP : List Nat := 21 :: 22 :: 23 :: lxClob
-
-def LxQ (x y : Nat → BitVec 64) : Prop :=
-  Clobbers x y lxClobP ∧ y 2 = x 2 - 96 ∧ y 8 = x 11 ∧ y 9 = x 10
+variable [Holds SafeJIT.Sep.lex_fin.Stmt]
+variable [Holds SafeJIT.Sep.strlen_spec.Stmt]
+variable [Holds SafeJIT.Sep.strncmp_spec.Stmt]
+variable [Holds SafeJIT.Sep.syntax_error_spec.Stmt]
 
 omit G HG in
 theorem LxR.toQ {x y : Nat → BitVec 64} (h : LxR x y) : LxQ x y :=
   ⟨h.1.mono fun j hj => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)),
     h.2⟩
-
-omit G HG in
-theorem LxQ.upd {x y : Nat → BitVec 64} (h : LxQ x y) {r : Nat} (hr : r ∈ lxClobP) (r2 : r ≠ 2)
-    (r8 : r ≠ 8) (r9 : r ≠ 9) (v : BitVec 64) : LxQ x (updX y r v) := by
-  obtain ⟨hc, h2, h8, h9⟩ := h
-  refine ⟨fun j hj => ?_, ?_, ?_, ?_⟩
-  · have : j ≠ r := fun e => hj (e ▸ hr)
-    simp only [updX, this, _root_.false_and, if_false]; exact hc j hj
-  all_goals simp only [updX]; split <;> first | omega | assumption
 
 omit G HG in
 theorem LxQ.call {x y x' : Nat → BitVec 64} {l : List Nat} (hy : LxQ x y) (hc : Clobbers y x' l)
@@ -52,25 +45,11 @@ theorem LxQ.toR {x y : Nat → BitVec 64} (h : LxQ x y) (h21 : y 21 = x 21) (h22
   by_cases c : j = 23; · subst c; exact h23
   exact h.1 j (by simp only [lxClobP, List.mem_cons, a, b, c, false_or]; exact hj)
 
-macro "lxq" h:term : tactic => `(tactic| repeat' (first | exact $h |
-  refine LxQ.upd ?_ (by decide) (by decide) (by decide) (by decide) _))
-
 /-- `lex`'s frame with `s5`–`s7` saved. -/
 abbrev lxFrP (x : Nat → BitVec 64) : IP :=
   iprop(slots (x 2 - 1536) 180 ∗ slots (x 2 - 96) 3 ∗ sv (x 2 - 72) (x 23) ∗ sv (x 2 - 64) (x 22) ∗
     sv (x 2 - 56) (x 21) ∗ sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗
     sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗ sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
-
-omit HG in
-theorem lx_s6 (s : Addr) : slots (s - 96) 6 ⊢
-    slots (s - 96) 3 ∗ (∃ w, sv (s - 72) w) ∗ (∃ w, sv (s - 64) w) ∗ ∃ w, sv (s - 56) w := by
-  iintro H
-  ihave ⟨H3, H⟩ := (slots_split (a := s - 96) (b := s - 72) 3 3 (by bv_omega)).1 $$ H
-  ihave ⟨A, H⟩ := slots_succ.1 $$ H
-  ihave ⟨B, H⟩ := slots_succ.1 $$ H
-  ihave ⟨C, -⟩ := slots_succ.1 $$ H
-  rw [show s - 72 + 8 = s - 64 by bv_omega, show s - 64 + 8 = s - 56 by bv_omega]
-  iframe
 
 omit HG in
 theorem lx_s6' (s : Addr) (a b c : BitVec 64) :
@@ -84,14 +63,6 @@ theorem lx_s6' (s : Addr) (a b c : BitVec 64) :
   isplitl [B]; · iexists _; iexact B
   isplitl [C]; · iexists _; iexact C
   iempintro
-
-omit HG in
-theorem cstr_dropQ {a : Addr} {p : Perm} {s : List Byte} (k : Nat) (hk : k ≤ s.length) :
-    cstrQ a .discard p s ⊢ cstrQ (a + BitVec.ofNat 64 k) .discard p (s.drop k) := by
-  unfold cstrQ; iintro ⟨%h0, H⟩; isplitr
-  · ipureintro; exact fun h => h0 (List.mem_of_mem_drop h)
-  ihave ⟨-, H⟩ := (bytesQ_split (s ++ [0]) k a).1 $$ H
-  rw [List.drop_append_of_le_length hk, Nat.min_eq_left (by simp; omega)]; iexact H
 
 section lexp
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
@@ -267,12 +238,8 @@ theorem lex_pcl {o : Nat} {ln : BitVec 32} (ho : o ≤ bs.length) :
 
 include hx0 hgp hsp hsl hal hal11 hbs in
 set_option maxHeartbeats 8000000 in
-/-- `40000884`: a punctuator at `src + o`. -/
-theorem lex_punct {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
-    (hy : LxR x y) (hg : FAgS f g) (h18 : y 18 = src + BitVec.ofNat 64 o)
-    (h19 : y 19 = ln.signExtend 64) (ho : o ≤ bs.length) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ lxP x f Φ fa src bs -∗
-      lxAt (x 11) src bs o ln -∗ WP (AExpr.run ⟨&lex+0x328#64, y, g⟩) {{ Φ }} := by
+
+spec_holds lex_punct := by
   have h2 := hy.2.1
   have hy0 : y 0 = 0 := (hy.1 0 (by decide)).trans hx0
   iintro #HC #HΦ #Hb ⟨K, ⟨Hs, H6, S20, S19, S18, S9, S8, S1⟩, HT, HV, HW⟩ HL

@@ -1,4 +1,5 @@
 import SafeJIT.Jit.JState
+import SafeJIT.Jit.GDeps
 import SafeJIT.Jit.ForgetAllBin
 import SafeJIT.Jit.JtpBin
 import SafeJIT.Jit.LoadStackBin
@@ -50,7 +51,7 @@ theorem GC.clob {e : GEnv} {y y' : Nat → BitVec 64} (h : GC e y) (hc : Clobber
   ⟨by rw [hc 0 (by decide)]; exact h.r0, by rw [hc 3 (by decide)]; exact h.r3,
    by rw [hc 2 (by decide)]; exact h.sp, h10⟩
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 /-- `pc_map` of the `struct J` at `j`. -/
 def jPcMap (j : Addr) (P : List Int) : IP := iprop(∃ p : Addr, ptsN (j + 24#64) (.own 1) rwPerm 8 p ∗

@@ -7,7 +7,7 @@ open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 section
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 /-- The continuation of `jit_compile` (`S` its stack pointer, `n` the slots below its frame). -/
 abbrev jcK (e : GEnv) (Φ : Byte → IP) (x f : Nat → BitVec 64) (p S : Addr) (n : Nat) : IP :=
@@ -380,7 +380,7 @@ theorem gjc_fin {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 
       · exact absurd (hr ▸ hz0) h0
       have hsz := compile_size_lt e.i (by rw [hfc]; omega) (by rw [hfc]; omega)
       ihave #RR : jitOk p e.fi r $$ []
-      · unfold jitOk jitCode; iright; iexists e.i, mem, tab
+      · unfold jitOk; iright; rw [jitCode_rv]; iexists e.i, mem, tab
         isplitr; · ipureintro; exact ⟨hji hfl hsz, hr ▸ hm8, ht4⟩
         isplitr; · rw [← hr]; iexact Hj
         isplitr; · rw [← hr]; iexact Htab

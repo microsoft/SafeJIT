@@ -1,10 +1,27 @@
-import SafeJIT.Sep.ToStrNum
+import SafeJIT.Sep.Intf.ToStrEnt
+import SafeJIT.Sep.Intf.ToStrNum
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.snprintf_spec.Stmt]
+variable [Holds SafeJIT.Sep.tn_5c4.Stmt]
+variable [Holds SafeJIT.Sep.ts_false.Stmt]
+variable [Holds SafeJIT.Sep.ts_inf.Stmt]
+variable [Holds SafeJIT.Sep.ts_int.Stmt]
+variable [Holds SafeJIT.Sep.ts_named.Stmt]
+variable [Holds SafeJIT.Sep.ts_nan.Stmt]
+variable [Holds SafeJIT.Sep.ts_ninf.Stmt]
+variable [Holds SafeJIT.Sep.ts_null.Stmt]
+variable [Holds SafeJIT.Sep.ts_ret.Stmt]
+variable [Holds SafeJIT.Sep.ts_tail.Stmt]
+variable [Holds SafeJIT.Sep.ts_true.Stmt]
+variable [Holds SafeJIT.Sep.ts_undef.Stmt]
+variable [Holds SafeJIT.Sep.ts_zero.Stmt]
 variable [HG : HeapGS]
 
 /-! ## `to_string`'s dispatch -/
@@ -24,8 +41,6 @@ theorem ts_not_special {v : BitVec 64} (h3 : ¬v = 18446744073709551613#64 <<< 4
 
 omit G HG in
 theorem ts_t5 (v : BitVec 64) : v <<< 16#6 >>> 16#6 = v &&& ptrMask := by unfold ptrMask; bv_decide
-
-macro "pcd" : tactic => `(tactic| (first | rw [if_pos (by decide)] | rw [if_neg (by decide)] | rw [if_pos trivial]))
 
 section ent
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
@@ -112,13 +127,8 @@ theorem ts_obj {y g : Nat → BitVec 64} (hy : TS x y) (hg : FAgS f g) (hp8 : (y
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- `to_string` (`400084c8`), given its array case (`40008550`). -/
-theorem ts_entry
-    (harr : ∀ {y g : Nat → BitVec 64}, TS x y → FAgS f g → y 8 = x 10 &&& ptrMask →
-      ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ objAt (y 8) .arr -∗ tsM x f nj Φ -∗
-        WP (AExpr.run ⟨&to_string+0x220#64, y, g⟩) {{ Φ }}) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ slots (x 2 - BitVec.ofNat 64 (8 * tsW nj)) (tsW nj) -∗
-      rtWorld -∗ joinSt nj -∗ tsK x f nj Φ -∗ WP (AExpr.run ⟨&to_string#64, x, f⟩) {{ Φ }} := by
+
+spec_holds ts_entry := by
   have hW := tsW_ge nj
   iintro #HC #HΦ #Hv Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
@@ -205,7 +215,7 @@ theorem ts_entry
   have t5 : z 10 <<< 16#6 >>> 16#6 = x 10 &&& ptrMask := by rw [hz10]; exact ts_t5 _
   ihave #Ho2 := (.rfl : objAt (x 10 &&& ptrMask) k ⊢ objAt (x 10 &&& ptrMask) k) $$ Ho
   ihave ⟨%hp, #Hty, #Hr⟩ := (show objAt (x 10 &&& ptrMask) k ⊢ iprop(⌜(x 10 &&& ptrMask).toNat % 16 = 0 ∧
-    16 ≤ (x 10 &&& ptrMask).toNat ∧ (x 10 &&& ptrMask).toNat < 2 ^ 38⌝ ∗ tyIs (x 10 &&& ptrMask) k ∗
+    16 ≤ (x 10 &&& ptrMask).toNat ∧ (x 10 &&& ptrMask).toNat < 2 ^ 47⌝ ∗ tyIs (x 10 &&& ptrMask) k ∗
     objRo (x 10 &&& ptrMask) k) from .rfl) $$ Ho
   icases HM with ⟨HF, Hl, HW, HJ, K⟩
   ihave ⟨%dq, Ht, Hret⟩ := rtWorld_ty $$ HW Ho2

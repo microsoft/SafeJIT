@@ -42,7 +42,7 @@ theorem gcNext_mem : ∀ (L : List Addr) (p : Addr), gcNext L p = 0 ∨ gcNext L
       · exact .inr (List.mem_cons_of_mem _ h)
 
 /-- The next object is aligned, so the mark bit is free. -/
-theorem gcNext_bit0 {L : List Addr} (hL : ∀ p ∈ L, p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38)
+theorem gcNext_bit0 {L : List Addr} (hL : ∀ p ∈ L, p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47)
     (p : Addr) : gcNext L p &&& 1#64 = 0#64 := by
   rcases gcNext_mem L p with h | h
   · rw [h]; rfl
@@ -50,14 +50,14 @@ theorem gcNext_bit0 {L : List Addr} (hL : ∀ p ∈ L, p.toNat % 16 = 0 ∧ 16 �
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_and]; simp; omega
 
-theorem mhdr_bit0 {L S : List Addr} (hL : ∀ p ∈ L, p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38)
+theorem mhdr_bit0 {L S : List Addr} (hL : ∀ p ∈ L, p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47)
     (p : Addr) : mhdr L S p &&& 1#64 = if p ∈ S then 1#64 else 0#64 := by
   have h := gcNext_bit0 hL p
   unfold mhdr
   generalize gcNext L p = g at *
   split <;> bv_decide
 
-theorem mhdr_clear {L S : List Addr} (hL : ∀ p ∈ L, p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38)
+theorem mhdr_clear {L S : List Addr} (hL : ∀ p ∈ L, p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47)
     (p : Addr) : mhdr L S p &&& 18446744073709551614#64 = gcNext L p := by
   have h := gcNext_bit0 hL p
   unfold mhdr

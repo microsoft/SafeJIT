@@ -150,11 +150,13 @@ def Segment.loaded (s : Segment) (μ : Mem) : Prop :=
 C strings, and the terminating `NULL`, all inside the read-write stack
 `[lo, hi)`.  Linux copies the strings onto the stack too, above the frame.
 On riscv64 Linux places the stack just below
-`STACK_TOP = DEFAULT_MAP_WINDOW = 2^38`, randomised by at most 1 GiB
-(`STACK_RND_MASK`), so `[lo, hi)` lies in `[2^37, 2^38)`, far above the
-image.  Linux limits `argc` to `MAX_ARG_STRINGS < 2^31`. -/
+`STACK_TOP`, randomised by at most 1 GiB (`STACK_RND_MASK`).  `STACK_TOP` is
+`DEFAULT_MAP_WINDOW` (`2^38` on Sv39, `2^47` on Sv48/Sv57) since Linux 6.6 and
+`TASK_SIZE` (up to `2^56` on Sv57) before, so `[lo, hi)` lies in
+`[2^37, 2^56)`, far above the image; the program checks that what it uses lies
+below `Sys.userTop`.  Linux limits `argc` to `MAX_ARG_STRINGS < 2^31`. -/
 def StackFrame (μ : Mem) (sp lo hi : Addr) (argv : List (List Byte)) : Prop :=
-  2 ^ 37 ≤ lo.toNat ∧ hi.toNat ≤ 2 ^ 38 ∧
+  2 ^ 37 ≤ lo.toNat ∧ hi.toNat ≤ Sys.taskTop ∧
   sp.toNat % 16 = 0 ∧ lo.toNat ≤ sp.toNat ∧ sp.toNat + 8 * (argv.length + 2) ≤ hi.toNat ∧
   (∀ x : Addr, lo.toNat ≤ x.toNat → x.toNat < hi.toNat →
       ∃ v, μ x = some ⟨⟨true, true, false⟩, v⟩) ∧
@@ -164,11 +166,6 @@ def StackFrame (μ : Mem) (sp lo hi : Addr) (argv : List (List Byte)) : Prop :=
       lo.toNat ≤ p.toNat ∧ p.toNat + argv[i].length + 1 ≤ hi.toNat) ∧
   μ.load (sp + BitVec.ofNat 64 (8 * (argv.length + 1))) 8 = some 0 ∧
   argv.length < 2 ^ 31
-
-/-- Minimum stack Linux guarantees below the initial frame (the default
-`RLIMIT_STACK` is 8 MiB; safejit's own `_start` switches to a static stack, so
-it needs only a little of it). -/
-def minStack : Nat := 64 * 1024
 
 /-- The initial kernel state for file system `fs`. -/
 def initOS (fs : List Byte → Option (List Byte)) : OS where
@@ -183,8 +180,10 @@ def Init (entry : Addr) (segs : List Segment) (argv : List (List Byte))
     (fs : List Byte → Option (List Byte)) (σ : PState) : Prop :=
   ∃ sp lo hi, InitRegs entry sp σ.regs ∧
     (∀ s ∈ segs, s.loaded σ.mem) ∧
-    StackFrame σ.mem sp lo hi argv ∧ lo.toNat + minStack ≤ sp.toNat ∧
+    StackFrame σ.mem sp lo hi argv ∧
     σ.mem.Sane ∧
+    -- exec starts with a coherent instruction cache: nothing is stale
+    (∀ a, σ.mem.dirty a = false) ∧
     (∀ a ∈ argv, 0 ∉ a) ∧
     σ.os = initOS fs
 

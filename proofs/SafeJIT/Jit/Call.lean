@@ -1,5 +1,8 @@
-import SafeJIT.Jit.NewArr
-import SafeJIT.Jit.ArrElem
+import SafeJIT.Jit.Intf.Call
+import SafeJIT.Jit.Intf.NewArr
+import SafeJIT.Jit.Intf.ArrElem
+
+set_option linter.unusedSectionVars false
 
 /-!
 # JIT code for `CALL`
@@ -11,6 +14,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Jit.wp_callHelper.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_pushF.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 set_option maxHeartbeats 4000000 in
 /-- `rt_call(f, slot, argc)` (`400050e4`): load the callee `f->slots[slot]` and tail-call
 `vm_call(callee, &f->slots[slot + 1], argc)`. -/
@@ -52,17 +60,6 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-def caS (k : Int) : JM Unit := callHelper H_CALL >>= fun _ => storeStack A0 k AT_UNKNOWN
-def caC (argc : Nat) (k : Int) : JM Unit := LI A2 argc >>= fun _ => caS k
-def caB (n : Int) (argc : Nat) (k : Int) : JM Unit := LI A1 n >>= fun _ => caC argc k
-def caA (n : Int) (argc : Nat) (k : Int) : JM Unit := ADDI A0 S5 0 >>= fun _ => caB n argc k
-
-theorem exec_CALL {pc : Nat} {d : Int} {i : JIn} {s : JS} :
-    exec (genInsn pc Sep.Op.CALL d) i s =
-      (0, (exec (caA ((i.fc.nlocals : Int) + (d - 1 - i.fc.byte (pc + 1))) (i.fc.byte (pc + 1))
-        (d - 1 - i.fc.byte (pc + 1))) i s).2) := by
-  simp +decide [genInsn, exec_bind, exec_read, exec_map, caA, caB, caC, caS]
-
 section
 open Std.Do
 theorem addi_spec (a b : Nat) (c : Int) (σ : Snap) : ⦃fun _ s => ⌜Pre σ s⌝⦄ ADDI a b c ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
@@ -100,6 +97,11 @@ theorem caS_cf {k : Int} {i : JIn} {q : Nat} {s : JS} (hs : StW s)
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_callHelper.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_pushF.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 theorem jCtx_call : jCtx ε Φ ⊢ ⌜ε.fr.toNat % 8 = 0 ∧ ε.d < 20000 ∧ ε.a.toNat + 8 * ε.N = ε.E.toNat⌝ ∗
@@ -226,15 +228,7 @@ theorem wp_rtCallF {h W : Nat} {Q : IP} {Q2 : (Nat → BitVec 64) → IP} (hh : 
 omit G HG in
 theorem vcW_le : vcW ε.nj (ε.d + 1) ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by omega
 
-/-- `CALL argc` on the stack `st ++ c :: args` with `args.length = argc`. -/
-theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.fc.byte (pc + 1) = args.length)
-    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + 1 + args.length ≤ ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc Sep.Op.CALL (st ++ c :: args).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ (∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗
-        KF (HG := HG1) ε Φ (exec (genInsn pc Sep.Op.CALL (st ++ c :: args).length) ε.i s).2 (st.length + 1)) -∗
-      tyOk s ls (st ++ c :: args) -∗ jRes ε Φ ls (st ++ c :: args) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+spec_holds wp_CALL := by
   iintro #Hj K #Ht R #HV
   ihave %hp := jCtx_frm $$ Hj
   obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp

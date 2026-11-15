@@ -65,15 +65,15 @@ theorem exec_cj_pre {i : JIn} {s : JS} {k : Nat} (hk : i.fc.nlocals + k < 2 ^ 20
   have := (ls_facts (rd := A0) i s (by decide) hk).1
   simp only [exec_bind, stypeAt, exec_get, exec_pure, Int.toNat_natCast, this]
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 -- From the shared epilogue to the `jump_to_pc_unless` tail call, in state `s2`.
 set_option hygiene false in
 local macro "cj_tail " rs2:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073802160; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073802160
+  repeat (sl_pc_notin 1073802356; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073802356
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret

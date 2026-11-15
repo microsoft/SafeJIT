@@ -25,7 +25,7 @@ theorem gi_const' {pc : Nat} {d : Int} {i : JIn} {s : JS} {v : BitVec 64}
     exec (genInsn pc 0 d) i s = (0, (exec (genConst v d) i s).2) := by
   rw [gi_const, h]
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 set_option hygiene false in
 /-- Open a target lemma: the context, and the facts of `InstWF`. -/

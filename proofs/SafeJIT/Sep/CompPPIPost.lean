@@ -1,8 +1,11 @@
 /-
 `parse_prec_inner`: prefix and postfix `++`/`--`.
 -/
-import SafeJIT.Sep.CompPPIUn
+import SafeJIT.Sep.Intf.CompPPIPost
+import SafeJIT.Sep.Intf.CompPPIUn
 import SafeJIT.Sep.CompIncOk
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -10,68 +13,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 open Em
 
-theorem LvOk.nl {r : BitVec 64} {e e' : Em} {kd : BitVec 32} {i : Nat} (h : LvOk r e kd i)
-    (hn : e'.nlocals = e.nlocals) : LvOk r e' kd i := by
-  obtain ⟨a, b, c, d, l, g⟩ := h
-  exact ⟨a, b, c, d, fun k => hn ▸ l k, g⟩
-
-/-- `load_lv` on top of `k` further slots. -/
-theorem lvLoad_okK {e0 e : Em} {opn : List (Nat × Nat)} {kd : BitVec 32} {i k : Nat}
-    (h : ExprOk e0 e opn (k + lvW kd)) (hlv : LvC e kd i)
-    (hm : (lvLoad e kd i).maxSp ≤ 30000) (hL : (lvLoad e kd i).len ≤ 65535) :
-    ExprOk e0 (lvLoad e kd i) opn (k + 1) := by
-  obtain ⟨hi, hk, hl, hg⟩ := hlv
-  obtain ⟨u1, u2, -, -⟩ := eff_u16 i
-  have hu := u16l_u16b i (by omega)
-  rcases hk with q | q | q | q | q <;> subst q
-  · simpa [lvLoad, lvW] using h
-  · simp only [lvLoad, if_true] at hm hL ⊢
-    have := ins_ok h (by decide) (by decide) rfl u1 (Nat.zero_le _) hm hL (by nop)
-      (fun _ => by rw [hu]; exact hl rfl) (by nop)
-    simpa [lvW] using this
-  · simp only [lvLoad, show ((2#32 : BitVec 32) = 1#32) = False by decide, if_false, if_true] at hm hL ⊢
-    have := ins_ok h (by decide) (by decide) rfl u2 (Nat.zero_le _) hm hL (by nop) (by nop)
-      (fun _ => by rw [hu]; exact hg rfl)
-    simpa [lvW] using this
-  · simp only [lvLoad, show ((3#32 : BitVec 32) = 1#32) = False by decide,
-      show ((3#32 : BitVec 32) = 2#32) = False by decide, if_false, if_true] at hm hL ⊢
-    have := ins_ok h (by decide) (by decide) rfl (by decide) (by simp [lvW]) hm hL (by nop) (by nop)
-      (by nop)
-    simpa [lvW] using this
-  · have h' : ExprOk e0 e opn (k + 1) := by simpa [lvW] using h
-    exact lvLoad4_ok h' (by omega) hm hL
-
-/-- `DUP2` (`emit_op_effect(c, 3, 2, 4)`). -/
-theorem dup2_ok {e0 e : Em} {opn : List (Nat × Nat)} {k : Nat} (h : ExprOk e0 e opn k) (hk : 2 ≤ k)
-    (hm : (e.emitOpEffect 3 2 4).maxSp ≤ 30000) (hL : (e.emitOpEffect 3 2 4).len ≤ 65535) :
-    ExprOk e0 (e.emitOpEffect 3 2 4) opn (k + 2) := by
-  have := ins_ok (args := []) h (op := 3) (by decide) (by decide) (by decide) (by decide) hk hm hL
-    (by nop) (by nop) (by nop)
-  rw [show k - 2 + 4 = k + 2 by omega] at this; exact this
-
-/-- A binary operator on top of `k ≥ 2` slots. -/
-theorem binK_ok {e0 e : Em} {opn : List (Nat × Nat)} {k op : Nat} (h : ExprOk e0 e opn k) (hk : 2 ≤ k)
-    (ho : 8 ≤ op) (ho' : op ≤ 26)
-    (hm : (e.emitOpEffect op 2 1).maxSp ≤ 30000) (hL : (e.emitOpEffect op 2 1).len ≤ 65535) :
-    ExprOk e0 (e.emitOpEffect op 2 1) opn (k - 1) := by
-  obtain ⟨f1, f2, f3, f4, -, -, f7, f8, f9, f10, f11⟩ := bin_eff ⟨op, by omega⟩ ho
-  have := ins_ok (args := []) h f2 f3 f4.symm f1 hk hm hL
-    (fun h => absurd h f7) (fun h => h.elim (absurd · f8) (absurd · f9))
-    (fun h => h.elim (absurd · f10) (absurd · f11))
-  rw [show k - 2 + 1 = k - 1 by omega] at this; exact this
-
 variable [G : EngineGS] [HG : HeapGS]
 
-/-- `parse_prec_inner`'s frame at `400021a8`: `s2`-`s4`, `s7`, `s8` saved, `s9`-`s11` not yet. -/
-abbrev piF1 (x : Nat → BitVec 64) : IP :=
-  iprop(tokW (x 2 - 192) ∗ (∃ a, sv (x 2 - 144) a) ∗ (∃ a, sv (x 2 - 136) a) ∗ (∃ a, sv (x 2 - 128) a) ∗
-    (∃ a, sv (x 2 - 120) a) ∗ (∃ a, sv (x 2 - 112) a) ∗ (∃ a, sv (x 2 - 104) a) ∗
-    (∃ a, sv (x 2 - 96) a) ∗ (∃ a, sv (x 2 - 88) a) ∗ sv (x 2 - 80) (x 24) ∗ sv (x 2 - 72) (x 23) ∗
-    sv (x 2 - 64) (x 22) ∗ sv (x 2 - 56) (x 21) ∗ sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗
-    sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗ sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
-
-/-- The callee-saved registers not yet saved at `400021a8`. -/
-def KeepS1 (x v : Nat → BitVec 64) : Prop := v 25 = x 25 ∧ v 26 = x 26 ∧ v 27 = x 27
+variable [Holds SafeJIT.Sep.pi_229c.Stmt]
+variable [Holds SafeJIT.Sep.pi_adv287c.Stmt]
+variable [Holds SafeJIT.Sep.pi_adv2988.Stmt]
+variable [Holds SafeJIT.Sep.pi_inc.Stmt]
+variable [Holds SafeJIT.Sep.pi_pp.Stmt]
+variable [Holds SafeJIT.Sep.store_lv_spec.Stmt]
 
 /-- `piFr` with the lvalue `r` spilled at `56(sp)`. -/
 abbrev piFrL (x : Nat → BitVec 64) (r : BitVec 64) : IP :=
@@ -80,22 +29,6 @@ abbrev piFrL (x : Nat → BitVec 64) (r : BitVec 64) : IP :=
     sv (x 2 - 88) (x 25) ∗ sv (x 2 - 80) (x 24) ∗ sv (x 2 - 72) (x 23) ∗ sv (x 2 - 64) (x 22) ∗
     sv (x 2 - 56) (x 21) ∗ sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗ sv (x 2 - 32) (x 18) ∗
     sv (x 2 - 24) (x 9) ∗ sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
-
-/-- `piF1` with the lvalue `r` spilled at `56(sp)`. -/
-abbrev piF2 (x : Nat → BitVec 64) (r : BitVec 64) : IP :=
-  iprop(tokW (x 2 - 192) ∗ (∃ a, sv (x 2 - 144) a) ∗ sv (x 2 - 136) r ∗ (∃ a, sv (x 2 - 128) a) ∗
-    (∃ a, sv (x 2 - 120) a) ∗ (∃ a, sv (x 2 - 112) a) ∗ (∃ a, sv (x 2 - 104) a) ∗
-    (∃ a, sv (x 2 - 96) a) ∗ (∃ a, sv (x 2 - 88) a) ∗ sv (x 2 - 80) (x 24) ∗ sv (x 2 - 72) (x 23) ∗
-    sv (x 2 - 64) (x 22) ∗ sv (x 2 - 56) (x 21) ∗ sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗
-    sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗ sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
-
-/-- `piF1` with the lvalue `r` spilled at `48(sp)`. -/
-abbrev piF3 (x : Nat → BitVec 64) (r : BitVec 64) : IP :=
-  iprop(tokW (x 2 - 192) ∗ sv (x 2 - 144) r ∗ (∃ a, sv (x 2 - 136) a) ∗ (∃ a, sv (x 2 - 128) a) ∗
-    (∃ a, sv (x 2 - 120) a) ∗ (∃ a, sv (x 2 - 112) a) ∗ (∃ a, sv (x 2 - 104) a) ∗
-    (∃ a, sv (x 2 - 96) a) ∗ (∃ a, sv (x 2 - 88) a) ∗ sv (x 2 - 80) (x 24) ∗ sv (x 2 - 72) (x 23) ∗
-    sv (x 2 - 64) (x 22) ∗ sv (x 2 - 56) (x 21) ∗ sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗
-    sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗ sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
 
 section pi
 set_option linter.unusedSectionVars false
@@ -139,7 +72,7 @@ theorem pi_287c {v g : Nat → BitVec 64} {b : Nat} (R : PIR x v) (hF : FKeep f 
   · iapply pSt_eq.2; iframe
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x7ec#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e2 %kd %i %⟨hy', hg', ok2, hlv⟩ #HPN Hlo HW HG HV HP HN
-  have xA : Clobbers v y' (1 :: callerSaved) := cl_ext yA hy' (by decide)
+  have xA : Clobbers v y' (1 :: callerSaved) := pp_cl_ext yA hy' (by decide)
   have x8 : y' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   have x2 : y' 2 = x 2 - 192 := by rw [xA 2 (by decide)]; exact R.2.1
   sl_step Hc
@@ -168,7 +101,7 @@ theorem pi_287c {v g : Nat → BitVec 64} {b : Nat} (R : PIR x v) (hF : FKeep f 
   iintro %z' %⟨hz', hk0, hB⟩ Hlo HW HV Hfs HE Hcs
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have okF := incr_ok ok2 ⟨li16, lk4, ll, lg⟩ hk0 hb hB hbd.2 hbd.1
-  have uA : Clobbers v z' (1 :: 21 :: callerSaved) := cl_ext zA hz' (by decide)
+  have uA : Clobbers v z' (1 :: 21 :: callerSaved) := pp_cl_ext zA hz' (by decide)
   have u8 : z' 8 = x 10 := by rw [uA 8 (by decide)]; exact R.2.2
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
@@ -307,16 +240,8 @@ theorem pi_2844 {v g : Nat → BitVec 64}
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `40002184`: save `s2`-`s4`, `s7`, `s8`; a punctuator may be a prefix `++` / `--`. -/
-theorem pi_2184 {v g : Nat → BitVec 64}
-    (H21 : ∀ v g, PIR x v → FKeep f g → KeepS1 x v → v 9 = 0 →
-      ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF1 x -∗
-        rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-        pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x94#64, v, g⟩) {{ Φ }})
-    (R : PIR x v) (hF : FKeep f g) (hK : KeepS x v) (h9 : v 9 = 0) (hI : e.Inv opn) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF0 x -∗
-      rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x70#64, v, g⟩) {{ Φ }} := by
+
+spec_holds pi_2184 := by
   have h8 := R.2.2
   obtain ⟨k18, k19, k20, k23, k24, k25, k26, k27⟩ := hK
   iintro #HC #HΦ #Hb #HPI Hlo ⟨H6, A0, A1, A2, A3, A4, S27, S26, S25,
@@ -409,7 +334,7 @@ theorem pi_2988 {v g : Nat → BitVec 64} {b : Nat} {e2 : Em} {kd : BitVec 32} {
   iintro %z' %⟨hz', hk0, hB⟩ Hlo HW HV Hfs HE Hcs
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have okF := incr_ok ok2 ⟨li16, lk4, ll, lg⟩ hk0 hb hB hbd.2 hbd.1
-  have uA : Clobbers v z' (1 :: 21 :: callerSaved) := cl_ext zA hz' (by decide)
+  have uA : Clobbers v z' (1 :: 21 :: callerSaved) := pp_cl_ext zA hz' (by decide)
   have u8 : z' 8 = x 10 := by rw [uA 8 (by decide)]; exact R.2.2
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
@@ -550,18 +475,8 @@ theorem pi_2950 {v g : Nat → BitVec 64} {e2 : Em} {kd : BitVec 32} {i : Nat} {
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `400021a8`: parse a primary with `primary_postfix`, spill the lvalue; a postfix `++` / `--` may
-follow. -/
-theorem pi_21a8 {v g : Nat → BitVec 64}
-    (H21 : ∀ v g e2 kd i r, PIR x v → FKeep f g → KeepS1 x v → ExprOk e e2 opn (lvW kd) →
-      LvOk r e2 kd i →
-      ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ □ lvPN kd i -∗ piF2 x r -∗
-        rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-        pSt (x 10) src bs s e2 ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0xb0#64, v, g⟩) {{ Φ }})
-    (R : PIR x v) (hF : FKeep f g) (hK : KeepS1 x v) (h9 : v 9 = 0) (hI : e.Inv opn) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF1 x -∗
-      rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x94#64, v, g⟩) {{ Φ }} := by
+
+spec_holds pi_21a8 := by
   have hv0 := R.r0 hx0
   have hv3 := R.r3 hgp
   iintro #HC #HΦ #Hb #HPI Hlo ⟨H6, A0, ⟨%a1, A1⟩, A2, A3, A4, S27, S26, S25, S24, S23, S22, S21, S20,
@@ -578,7 +493,7 @@ theorem pi_21a8 {v g : Nat → BitVec 64}
     $$ HC HΦ Hb HPI Hlo HW HG HV HP HN [-]
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x9c#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e2 %kd %i %⟨hy', hg', ok2, hlv⟩ #HPN Hlo HW HG HV HP HN
-  have xA : Clobbers v y' (1 :: callerSaved) := cl_ext (yA.mono (by decide)) hy' (by decide)
+  have xA : Clobbers v y' (1 :: callerSaved) := pp_cl_ext (yA.mono (by decide)) hy' (by decide)
   have x8 : y' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   have x2 : y' 2 = x 2 - 192 := by rw [xA 2 (by decide)]; exact R.2.1
   ihave ⟨HT, HX⟩ := pSt_eq.1 $$ HP
@@ -618,13 +533,8 @@ theorem pi_21a8 {v g : Nat → BitVec 64}
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
-/-- `4000280c`: restore the registers and tail-call `store_lv` on the lvalue spilled at `48(sp)`. -/
-theorem pi_280c {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {r : BitVec 64}
-    (R : PIR x v) (hF : FKeep f g) (hK : KeepS1 x v) (hok : ExprOk e e3 opn (lvW kd + 1))
-    (hlv : LvOk r e3 kd i) (k0 : kd ≠ 0#32) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ piLo x n -∗ □ lvPN kd i -∗ piF3 x r -∗ rtWorld -∗ globalsInv -∗ cpVarsF fa -∗
-      nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗ pSt (x 10) src bs s e3 ls -∗
-      WP (AExpr.run ⟨&parse_prec_inner+0x700#64, v, g⟩) {{ Φ }} := by
+
+spec_holds pi_280c := by
   obtain ⟨hR, h2, h8⟩ := R
   have hv0 : v 0 = 0 := (hR 0 (by decide)).trans hx0
   have hv3 : v 3 = gpAddr := (hR 3 (by decide)).trans hgp

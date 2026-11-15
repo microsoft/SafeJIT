@@ -5,10 +5,10 @@ The text segment becomes the persistent `textCode` and read-only data (`text_ro`
 `ro_boot`); the initialized data segment is carved into `opt`, the standard streams, the
 `fopen` slot and the read-only `double` constants (`data_boot`).
 -/
-import SafeJIT.Sep.BootMem
-import SafeJIT.Jit.Dispatch
+import SafeJIT.Sep.BootCells
+import SafeJIT.Jit.Intf.Dispatch
 import SafeJIT.Jit.Size
-import SafeJIT.Sep.MainTail
+import SafeJIT.Sep.Intf.MainTail
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -18,10 +18,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 abbrev rxPerm : Perm := ⟨true, false, true⟩
 
 abbrev zBase : Addr := &cur_line#64
-/-- The zero bytes of `.bss` up to `stackTop - 8`. -/
-abbrev zLen : Nat := &__libc_stack_top - 8 - &cur_line
+/-- The zero bytes of `.bss` below the top 32 bytes, where `__libc_start` and
+`__libc_start_main` save their return addresses. -/
+abbrev zLen : Nat := &__libc_stack_top - 32 - &cur_line
 
-/-- The initial bytes of the data segment up to `stackTop - 8`. -/
+/-- The initial bytes of the data segment below `stackTop - 32`. -/
 def dataInit : List Byte := dataBytes ++ List.replicate zLen 0
 
 theorem flatMap8_length : ∀ ws : List Nat,
@@ -33,7 +34,7 @@ theorem dataBytes_length : dataBytes.length = dataBytesLen := by
   rw [dataBytes, u64Bytes, List.length_take, flatMap8_length,
     show dataBytesWords.length = dataBytesWordsLen by decide +kernel]; rfl
 
-theorem dataInit_length : dataInit.length = &__libc_stack_top - 8 - &op_names := by
+theorem dataInit_length : dataInit.length = &__libc_stack_top - 32 - &op_names := by
   rw [dataInit, List.length_append, List.length_replicate, dataBytes_length]; rfl
 
 theorem textData_length : textSegment.data.length = &__rx_end - &__ehdr_start := by
@@ -71,9 +72,17 @@ theorem flat_words {p : Perm} : ∀ (l : List TWord) (a : Addr),
 
 /-- The text segment, read-only: its code and its read-only data. -/
 theorem text_ro :
-    bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data ⊢ textCode ∗ roImg rxPerm := by
+    bytesQ &__ehdr_start#64 .discard rxPerm textSegment.data ∗
+      cleanN &__ehdr_start#64 textSegment.data.length ⊢ textCode ∗ roImg rxPerm := by
+  have hcl : ∀ k < textLen, cleanN &__ehdr_start#64 (&__rx_end - &__ehdr_start) ⊢
+      cleanN (textAddr k) 4 := fun k hk =>
+    cleanN_slice (380 + 4 * k) 4 (by
+      unfold textAddr
+      rw [show textBase = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 380 from rfl, add_ofNat_add])
+      (by rw [textLen_eq] at hk; show 380 + 4 * k + 4 ≤ &__rx_end - &__ehdr_start; omega)
+  rw [textData_length]
+  iintro ⟨#H, #Hk⟩
   simp only [textSegment, List.append_assoc]
-  iintro H
   ihave ⟨-, H⟩ := (bytesQ_append _ _ _).1 $$ H
   ihave ⟨#Ht, #Hr⟩ := (bytesQ_append _ _ _).1 $$ H
   rw [preText_length, preTextLen_eq, length_flatMap_wordBytes, text_length, textLen_eq,
@@ -85,14 +94,17 @@ theorem text_ro :
     iintro %k %hk
     have hk' : k < text.length := by rw [text_length]; exact hk
     ihave H := Hw $$ %k %(textAt k) %(by rw [List.getElem?_eq_getElem hk', text_getElem])
+    ihave #Hn := hcl k hk $$ Hk
     unfold instrAt
     iexists rxPerm
     isplitr; · ipureintro; rfl
-    rw [ptsN_eq_bytes, bytesOf_wordBytes]
-    unfold textAddr
-    rw [show textBase = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 380 from rfl]
-    rw [add_ofNat_add]
-    iexact H
+    isplitr [Hn]
+    · rw [ptsN_eq_bytes, bytesOf_wordBytes]
+      unfold textAddr
+      rw [show textBase = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 380 from rfl]
+      rw [add_ofNat_add]
+      iexact H
+    · iexact Hn
   · unfold roImg
     rw [show (&_etext#64 : Addr) = (&__ehdr_start#64 : Addr) + BitVec.ofNat 64 (380 + 4 * 24481) from rfl]
     iexact Hr

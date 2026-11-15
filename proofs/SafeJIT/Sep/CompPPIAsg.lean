@@ -1,7 +1,10 @@
 /-
 `parse_prec_inner`: assignments `lv = e` and `lv op= e`.
 -/
-import SafeJIT.Sep.CompPPIPost
+import SafeJIT.Sep.Intf.CompPPIAsg
+import SafeJIT.Sep.Intf.CompPPIPost
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -32,6 +35,17 @@ def ASI (v0 v : Nat → BitVec 64) (i : Nat) : Prop :=
 
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Sep.pi_2184.Stmt]
+variable [Holds SafeJIT.Sep.pi_21a8.Stmt]
+variable [Holds SafeJIT.Sep.pi_229c.Stmt]
+variable [Holds SafeJIT.Sep.pi_280c.Stmt]
+variable [Holds SafeJIT.Sep.pi_adv2744.Stmt]
+variable [Holds SafeJIT.Sep.pi_eoe.Stmt]
+variable [Holds SafeJIT.Sep.pi_eop.Stmt]
+variable [Holds SafeJIT.Sep.pi_err64.Stmt]
+variable [Holds SafeJIT.Sep.pi_lvl.Stmt]
+variable [Holds SafeJIT.Sep.strlen_spec.Stmt]
+variable [Holds SafeJIT.Sep.strncmp_spec.Stmt]
 section pi
 set_option linter.unusedSectionVars false
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
@@ -110,7 +124,7 @@ theorem pi_2920 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x834#64 by rw [← hy]; sl_simp]
   iintro %y' %g' %e4 %⟨hy', hg', ok2⟩ Hlo HW HG HV HP HN
-  have xA : Clobbers v y' (1 :: callerSaved) := cl_ext yA' hy' (by decide)
+  have xA : Clobbers v y' (1 :: callerSaved) := pp_cl_ext yA' hy' (by decide)
   have x8' : y' 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   sl_step Hc with HN
   all_goals try (rw [x8']; try bv_omega)
@@ -169,7 +183,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   iintro %y1 %hy1 Hlo HW HV Hfs HE Hcs
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have okL := lvLoad_okK (k := lvW kd) hok ⟨li16, lk4, ll, lg⟩ hbd.2 hbd.1
-  have xA : Clobbers v y1 (1 :: callerSaved) := cl_ext yA' hy1 (by decide)
+  have xA : Clobbers v y1 (1 :: callerSaved) := pp_cl_ext yA' hy1 (by decide)
   have x8 : y1 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   have x0 : y1 0 = 0 := by rw [xA 0 (by decide)]; exact hv0
   sl_step Hc with HN
@@ -208,7 +222,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   · simp only [nestAt]; rw [← nest_inc hn1]; iexact HN
   rw [show y2 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x6e8#64 by rw [← hy2]; sl_simp]
   iintro %y' %g' %e4 %⟨hy', hg', ok2⟩ Hlo HW HG HV HP HN
-  have xB : Clobbers v y' (1 :: callerSaved) := cl_ext yB hy' (by decide)
+  have xB : Clobbers v y' (1 :: callerSaved) := pp_cl_ext yB hy' (by decide)
   have x8' : y' 8 = x 10 := by rw [xB 8 (by decide)]; exact R.2.2
   sl_step Hc with HN
   all_goals try (rw [x8']; try bv_omega)
@@ -239,7 +253,7 @@ theorem pi_27c8 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have okB := binK_ok ok3 (by omega) ho ho' hbd.2 hbd.1
   rw [show lvW kd + 1 + 1 - 1 = lvW kd + 1 by omega] at okB
-  have uA : Clobbers v z' (1 :: callerSaved) := cl_ext zA hz' (by decide)
+  have uA : Clobbers v z' (1 :: callerSaved) := pp_cl_ext zA hz' (by decide)
   iapply pi_280c hx0 hgp hsp hsl hal hals hbs hsrc hn (v := z') (g := g') (pir_cl R uA (by decide))
     (hF.trans hg') ⟨by rw [uA 25 (by decide)]; exact hK.1, by rw [uA 26 (by decide)]; exact hK.2.1,
      by rw [uA 27 (by decide)]; exact hK.2.2⟩ okB
@@ -287,7 +301,7 @@ theorem pi_2ae4 {v g : Nat → BitVec 64} {e3 : Em} {i : Nat} {r : BitVec 64} {o
   iintro %y1 %⟨hy1, -⟩ Hlo HW HV Hfs HE
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have okD := dup2_ok hok (by omega) hbd.2 hbd.1
-  have xA : Clobbers v y1 (1 :: callerSaved) := cl_ext yA' hy1 (by decide)
+  have xA : Clobbers v y1 (1 :: callerSaved) := pp_cl_ext yA' hy1 (by decide)
   sl_step Hc
   sl_regs z hz
   have zA : Clobbers v z (1 :: callerSaved) := by rw [← hz]; eclobu xA
@@ -341,7 +355,7 @@ theorem pi_2db4 {v g : Nat → BitVec 64} {e3 : Em} {i : Nat} {r : BitVec 64} {o
     have := ins_ok (args := []) hok (op := 2) (by decide) (by decide) (by decide) (by decide) (by omega)
       hbd.2 hbd.1 (by nop) (by nop) (by nop)
     exact this
-  have xA : Clobbers v y1 (1 :: callerSaved) := cl_ext yA' hy1 (by decide)
+  have xA : Clobbers v y1 (1 :: callerSaved) := pp_cl_ext yA' hy1 (by decide)
   sl_step Hc
   sl_regs z hz
   have zA : Clobbers v z (1 :: callerSaved) := by rw [← hz]; eclobu xA
@@ -493,7 +507,7 @@ theorem pi_2210 {v g : Nat → BitVec 64} {e3 : Em} {kd : BitVec 32} {i : Nat} {
   iintro %y1 %hy1 Hlo HW HV Hfs HE Hcs
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE
   have okL := lvLoad_ok hok ⟨li16, lk4, ll, lg⟩ hbd.2 hbd.1
-  have xA : Clobbers v y1 (1 :: callerSaved) := cl_ext yA' hy1 (by decide)
+  have xA : Clobbers v y1 (1 :: callerSaved) := pp_cl_ext yA' hy1 (by decide)
   have x8 : y1 8 = x 10 := by rw [xA 8 (by decide)]; exact R.2.2
   ihave ⟨%o, %ln, %t1, %t2, HL, H1, H2⟩ := cTk_eq.1 $$ HT
   ihave ⟨%ht1, K0, K1, K2, K3, K4, K5, KD⟩ := tokAt_eq.1 $$ H1
@@ -598,7 +612,7 @@ theorem asg_f4 {v : Nat → BitVec 64} {i : Nat} (A : ASI v0 v i)
     sl_regs w hw
     have wA : Clobbers v w [9, 18] := by
       rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v [9, 18])
-    iapply IH hi1 w ⟨cl_ext hA wA (by decide), hi1, by rw [← hw]; sl_simp,
+    iapply IH hi1 w ⟨pp_cl_ext hA wA (by decide), hi1, by rw [← hw]; sl_simp,
       by rw [← hw]; sl_simp; rw [h9]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega,
       by rw [wA 24 (by decide)]; exact hs8⟩ $$ HC Hb HP HS
   have hi1 : i + 1 = 12 := by
@@ -608,7 +622,7 @@ theorem asg_f4 {v : Nat → BitVec 64} {i : Nat} (A : ASI v0 v i)
   sl_regs w hw
   have wA : Clobbers v w [9, 18] := by
     rw [← hw]; eclobu (fun _ _ => rfl : Clobbers v v [9, 18])
-  iapply H w (cl_ext hA wA (by decide)) (by rw [wA 24 (by decide)]; exact hs8) $$ HC Hb HP HS
+  iapply H w (pp_cl_ext hA wA (by decide)) (by rw [wA 24 (by decide)]; exact hs8) $$ HC Hb HP HS
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
@@ -623,7 +637,7 @@ theorem asg_f0 {v : Nat → BitVec 64} {i : Nat} (A : ASI v0 v i)
   have hv0 : v 0 = 0 := by rw [hA 0 (by decide)]; exact h0
   have hv8 : v 8 = x 10 := by rw [hA 8 (by decide)]; exact h8
   have ac (w : Nat → BitVec 64) (hw : Clobbers v w (1 :: callerSaved)) : ASI v0 w i :=
-    ⟨cl_ext hA hw (by decide), hi, by rw [hw 18 (by decide)]; exact h18,
+    ⟨pp_cl_ext hA hw (by decide), hi, by rw [hw 18 (by decide)]; exact h18,
       by rw [hw 9 (by decide)]; exact h9, by rw [hw 24 (by decide)]; exact hs8⟩
   iintro #HC #Hb HQ HP
   ihave #HR := cCtx_rt $$ HC
@@ -696,7 +710,7 @@ theorem asg_f0 {v : Nat → BitVec 64} {i : Nat} (A : ASI v0 v i)
   sl_step Hc
   sl_regs w hw
   have wA : Clobbers v w (1 :: 24 :: callerSaved) := by rw [← hw]; eclobu (yA.mono (by decide))
-  iapply H4 w ⟨cl_ext hA wA (by decide), hi, by rw [wA 18 (by decide)]; exact h18,
+  iapply H4 w ⟨pp_cl_ext hA wA (by decide), hi, by rw [wA 18 (by decide)]; exact h18,
       by rw [wA 9 (by decide)]; exact h9, by rw [← hw]; sl_simp; exact s8_aop i hi⟩
     $$ HC Hb HQ [HL K0 K1 K2 K3 K4 K5 KD H2 HX]
   iapply pSt_eq.2; iframe HX
@@ -815,11 +829,7 @@ theorem pi_21a8' {v g : Nat → BitVec 64}
     (fun _ _ _ _ _ _ R hF hK ok lv => pi_21c4 hx0 hgp hsp hsl hal hals hbs hsrc hn R hF hK ok lv)
     R hF hK h9 hI
 
-theorem pi_2184' {v g : Nat → BitVec 64}
-    (R : PIR x v) (hF : FKeep f g) (hK : KeepS x v) (h9 : v 9 = 0) (hI : e.Inv opn) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ □ PPI -∗ piLo x n -∗ piF0 x -∗
-      rtWorld -∗ globalsInv -∗ cpVarsF fa -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
-      pSt (x 10) src bs s e ls -∗ WP (AExpr.run ⟨&parse_prec_inner+0x70#64, v, g⟩) {{ Φ }} :=
+spec_holds pi_2184' :=
   pi_2184 hx0 hgp hsp hsl hal hals hbs hsrc hn
     (fun _ _ R hF hK h9 => pi_21a8' hx0 hgp hsp hsl hal hals hbs hsrc hn R hF hK h9 hI)
     R hF hK h9 hI

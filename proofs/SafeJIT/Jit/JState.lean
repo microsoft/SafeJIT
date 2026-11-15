@@ -1,4 +1,4 @@
-import SafeJIT.Jit.DeoptBin
+import SafeJIT.Jit.Intf.DeoptBin
 
 /-! The type-tracking arrays `stype`/`ssrc`/`ltype` of `struct J`, and the parts of `struct J` the emitters touch. -/
 

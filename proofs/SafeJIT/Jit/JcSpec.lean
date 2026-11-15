@@ -1,6 +1,9 @@
+import SafeJIT.Jit.Intf.JcSpec
 import SafeJIT.Jit.GJcE
-import SafeJIT.Sep.VmCall
-import SafeJIT.Jit.Enter
+import SafeJIT.Sep.Intf.VmCall
+import SafeJIT.Jit.Intf.Enter
+
+set_option linter.unusedSectionVars false
 
 /-! # `jit_compile`: the `JH` clause -/
 
@@ -11,6 +14,40 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 section
 variable [G : EngineGS] [HG : HeapGS]
 
+variable [Holds SafeJIT.Jit.jit_enter_spec.Stmt]
+variable [Holds SafeJIT.Jit.jit_has_entry_spec.Stmt]
+variable [Holds SafeJIT.Sep.vm_call_spec.Stmt]
+variable [Holds SafeJIT.Jit.ScrSeg.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSeg.ite.Stmt]
+variable [Holds SafeJIT.Jit.forget_all_bin.Stmt]
+variable [Holds SafeJIT.Jit.ldx_bin.Stmt]
+variable [Holds SafeJIT.Jit.li_bin.Stmt]
+variable [Holds SafeJIT.Jit.load_stack_bin.Stmt]
+variable [Holds SafeJIT.Jit.patch_bin.Stmt]
+variable [Holds SafeJIT.Jit.put_bin.Stmt]
+variable [Holds SafeJIT.Jit.scr_SEXT_W.Stmt]
+variable [Holds SafeJIT.Jit.sdx_bin.Stmt]
+variable [Holds SafeJIT.Jit.strategy_spec.Stmt]
+variable [Holds SafeJIT.Jit.wp_cjTail.Stmt]
+variable [Holds SafeJIT.Jit.wp_epi.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Sep.bo_ret.Stmt]
+variable [Holds SafeJIT.Sep.flush_icache_spec.Stmt]
+variable [Holds SafeJIT.Sep.free_any.Stmt]
+variable [Holds SafeJIT.Sep.loose_eq_spec.Stmt]
+variable [Holds SafeJIT.Sep.memcpy_spec.Stmt]
+variable [Holds SafeJIT.Sep.memset_spec.Stmt]
+variable [Holds SafeJIT.Sep.mmap_spec.Stmt]
+variable [Holds SafeJIT.Sep.mprotect_spec.Stmt]
+variable [Holds SafeJIT.Sep.munmap_spec.Stmt]
+variable [Holds SafeJIT.Sep.strict_eq_spec.Stmt]
+variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
+variable [Holds SafeJIT.Sep.xrealloc_spec.Stmt]
+attribute [local instance] GDeps.of
 theorem objAt_fnRo {p : Addr} {fi : FnInfo} : objAt p (.fn fi) ⊢ fnRo p fi := by
   unfold objAt objRo
   simp only [objRest]
@@ -91,8 +128,7 @@ theorem jh_holds : textCode ⊢ JH := by
   · imodintro; iintro %HG1 %x %f %nj %d %Φ %pm %E %ob %p %fi %a %pc %ls %st %n %Bl %rs
     iapply jit_enter_spec
 
-/-- **`vm_call` is safe**, with the verified JIT. -/
-theorem vc_holds : textCode ⊢ VC := by
+spec_holds vc_holds := by
   iintro #Hc
   ihave #HJ := jh_holds $$ Hc
   iapply vm_call_spec $$ HJ

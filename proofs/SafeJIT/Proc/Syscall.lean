@@ -63,8 +63,16 @@ def SEEK_SET : Nat := 0
 def SEEK_CUR : Nat := 1
 def SEEK_END : Nat := 2
 
-/-- Highest user address (exclusive) Linux hands out on Sv39. -/
-def userTop : Nat := 2 ^ 38
+/-- Highest user address (exclusive) the kernel may hand out: `TASK_SIZE` on
+Sv57 is `2^56`.  Linux keeps hint-less `mmap` and the stack below `2^47` while
+that window has room (`DEFAULT_MAP_WINDOW`), but `arch_get_mmap_end` is
+`TASK_SIZE`, so an exhausted window spills above it. -/
+def taskTop : Nat := 2 ^ 56
+
+/-- The address bound the program itself enforces: its libc rejects (and
+unmaps) `mmap` results reaching above `2^47` and checks the start-up stack
+against it, so every byte it uses has a 48-bit address (`PTR_MASK`). -/
+def userTop : Nat := 2 ^ 47
 
 def pageAligned (a : BitVec 64) : Bool := a.toNat % pageSize == 0
 
@@ -127,12 +135,13 @@ def sysStep (nr : BitVec 64) (a : Nat → BitVec 64) (μ : Mem) (os : OS) (o : S
     a 0 = 0 ∧ 0 < (a 1).toNat ∧ (a 3).toNat = MAP_PRIVATE_ANON ∧ a 4 = -1 ∧ a 5 = 0 ∧
     (fail ∨ ∃ base : Addr, pageAligned base ∧
         let len := ((a 1).toNat + pageSize - 1) / pageSize * pageSize
-        base.toNat + len ≤ userTop ∧ μ.free base len ∧
+        base.toNat + len ≤ taskTop ∧ μ.free base len ∧
         (base.toNat + len ≤ Mem.clintBase ∨ Mem.clintBase + Mem.clintSize ≤ base.toNat) ∧
         o = .ret base (μ.mapZero base len (Perm.ofProt (a 2))) os)
-  -- mprotect/munmap of whole mapped pages.
+  -- mprotect of whole mapped pages; munmap of whole pages (Linux also
+  -- succeeds on unmapped ones).
   else if nr.toNat = nr_mprotect ∨ nr.toNat = nr_munmap then
-    pageAligned (a 0) ∧ μ.mapped (a 0) (a 1).toNat ∧
+    pageAligned (a 0) ∧ (nr.toNat = nr_munmap ∨ μ.mapped (a 0) (a 1).toNat) ∧
     (fail ∨
       (nr.toNat = nr_mprotect ∧
         o = .ret 0 (μ.protect (a 0) (((a 1).toNat + pageSize - 1) / pageSize * pageSize)
@@ -143,9 +152,12 @@ def sysStep (nr : BitVec 64) (a : Nat → BitVec 64) (μ : Mem) (os : OS) (o : S
   else if nr.toNat = nr_clock_gettime then
     μ.writable (a 1) 16 ∧
     (fail ∨ ∃ w : BitVec 128, o = .ret 0 (μ.store (a 1) 16 w) os)
-  -- riscv_flush_icache: a no-op for one hart (the model has no icache).
+  -- riscv_flush_icache(start, end, flags): on success Linux flushes the
+  -- instruction cache of every hart the process may run on (the range is
+  -- ignored), so written code becomes fetchable.  On failure nothing is
+  -- flushed: `fail` keeps the dirty bits.
   else if nr.toNat = nr_riscv_flush_icache then
-    fail ∨ o = .ret 0 μ os
+    fail ∨ o = .ret 0 μ.flushICache os
   else False
 
 end SafeJIT.Proc

@@ -1,7 +1,7 @@
 /-
 The code `increment` and `store_lv` emit keeps the emitter invariant (`ExprOk`).
 -/
-import SafeJIT.Sep.CompPPLoop
+import SafeJIT.Sep.Intf.CompPPLoop
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image

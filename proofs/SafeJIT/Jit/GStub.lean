@@ -94,7 +94,7 @@ theorem exec_genStub (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ []) :
 /-- The registers `gen_stub`'s patch loop may change. -/
 def stubL : List Nat := [1, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 28, 29, 30, 31]
 
-variable [G : EngineGS]
+variable [G : EngineGS] [GDeps]
 
 theorem gHalfs_elem {dq : DFrac} {p : Perm} (hs : List (BitVec 16)) (k : Nat) (a : Addr) (h : k < hs.length) :
     bytesQ a dq p (halfsBytes hs) ⊢ ptsN (a + BitVec.ofNat 64 (2 * k)) dq p 2 hs[k] := by

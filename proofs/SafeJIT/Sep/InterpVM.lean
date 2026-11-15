@@ -2,13 +2,19 @@
 `vm_call`'s entry (`40004654`): the tag and type dispatch, the native tail call, and the proof of
 `VC` from `JH` by Löb induction.
 -/
-import SafeJIT.Sep.InterpVC
+import SafeJIT.Sep.Intf.InterpVM
+import SafeJIT.Sep.Intf.InterpVC
+
+set_option linter.unusedSectionVars false
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+variable [Holds SafeJIT.Sep.nativeFns_spec.Stmt]
+variable [Holds SafeJIT.Sep.vc_fn.Stmt]
+variable [Holds SafeJIT.Sep.vc_tyerr.Stmt]
 variable [HG : HeapGS]
 
 omit HG in
@@ -72,7 +78,7 @@ theorem vc_nat {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
   ihave ⟨%fp, %hfp, #HF⟩ := (show objAt p .nat ⊢ ∃ fp : Addr, ⌜fp ∈ nativeFns⌝ ∗
       ptsN (p + 16#64) .discard rwPerm 8 fp by
     unfold objAt; simp only [objRo, objRest]; iintro ⟨-, -, -, -, H⟩; iexact H) $$ Ho
-  ihave %hpa := (show objAt p .nat ⊢ ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 38⌝ by
+  ihave %hpa := (show objAt p .nat ⊢ ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47⌝ by
     unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ho
   sl_step Hc with HF
   try any_goals (rw [h23]; bv_omega)
@@ -151,8 +157,8 @@ local macro "vclob" : tactic => `(tactic| (
   simp [updX, hj]))
 
 set_option maxHeartbeats 16000000 in
-/-- **`vm_call_body` meets its specification**, given the JIT's entry points and `vm_call`'s. -/
-theorem vm_call_body_spec : ⊢ □ JH -∗ □ ▷ VC -∗ VCB := by
+
+spec_holds vm_call_body_spec := by
   iintro #HJH #IH
   unfold VCB
   imodintro
@@ -192,7 +198,7 @@ theorem vm_call_body_spec : ⊢ □ JH -∗ □ ▷ VC -∗ VCB := by
   sl_step Hc
   ihave %hpa := (show objAt (x 10 &&& ptrMask) k ⊢
       ⌜(x 10 &&& ptrMask).toNat % 16 = 0 ∧ 16 ≤ (x 10 &&& ptrMask).toNat ∧
-        (x 10 &&& ptrMask).toNat < 2 ^ 38⌝ by
+        (x 10 &&& ptrMask).toNat < 2 ^ 47⌝ by
     unfold objAt; iintro ⟨%h, -⟩; ipureintro; exact h) $$ Ho
   sl_step Hc with HT
   try any_goals (unfold ptrMask; bv_decide)

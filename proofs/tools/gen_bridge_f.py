@@ -10,7 +10,7 @@ HDR = "import SafeJIT.Proc.Bridge\nnamespace SafeJIT.Proc\nopen Sail LeanRV64D L
 PRE = '''  obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
   obtain ⟨fl, hfl⟩ := hfcsr
-  obtain ⟨hal, hlo, hhi⟩ := htx
+  obtain ⟨hal, hpcr⟩ := htx
 '''
 def lemma(name, args, word, post_regs, evs_extra="", inputs="", extra_hyp="", leaf="fp_leaf rd",
           pre=None):
@@ -23,7 +23,7 @@ theorem cycle_{name} (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (h
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
         {post_regs}) orc
       [⟨4, {w}⟩{inputs}] f cycle := by
-{pre}{"  obtain ⟨hdal, ⟨hdlo, hdhi⟩ | ⟨hdlo, hdhi⟩⟩ := hda" + chr(10) + "  all_goals (twalk; " + leaf + ")" if "hda" in extra_hyp else "  twalk" + chr(10) + "  " + leaf}
+{pre}{"  obtain ⟨hdal, hdr⟩ := hda" + chr(10) + "  all_goals (twalk; " + leaf + ")" if "hda" in extra_hyp else "  twalk" + chr(10) + "  " + leaf}
 '''
 def fpost(v): return f"(∀ j, gpr f' j = gpr f j) ∧ ∀ j, fpr f' j = fpr (setFpr f rd.toNat ({v})) j"
 def gpost(v): return f"(∀ j, gpr f' j = gpr (setGpr f rd.toNat ({v})) j) ∧ ∀ j, fpr f' j = fpr f j"
