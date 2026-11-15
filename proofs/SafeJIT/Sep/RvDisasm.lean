@@ -725,6 +725,41 @@ def rvFmts : List (Nat × List Bool) :=
    (0x40010878, [true, true]), (0x40010888, [true, true]), (0x40010898, [true, true]),
    (0x400108a8, [false])]
 
+/-- The formats of `snprintf` calls. -/
+def rvSnFmts : List (Nat × List Bool) := [(0x40010830, [true]), (0x40010800, [true])]
+
+/-- The format `p.1` with argument kinds `p.2` is a `.rodata` string emitting fewer than `b` bytes. -/
+def RvFmtOk (b : Nat) (p : Nat × List Bool) : Prop :=
+  RoF (BitVec.ofNat 64 p.1) ∧ (chk 64 (roS (BitVec.ofNat 64 p.1)) p.2).getD (2 ^ 64) < b
+instance (b : Nat) (p : Nat × List Bool) : Decidable (RvFmtOk b p) := by unfold RvFmtOk; infer_instance
+
+/- Checked once here (the kernel evaluates `postText`), not at each call. -/
+theorem rvFmts_ok : ∀ i < rvFmts.length, RvFmtOk (2 ^ 64) (rvFmts.getD i (0, [])) := by
+  decide +kernel
+theorem rvSnFmts_ok : ∀ i < rvSnFmts.length, RvFmtOk (2 ^ 32) (rvSnFmts.getD i (0, [])) := by
+  decide +kernel
+
+open Lean Meta Elab Tactic in
+/-- Close `RoF a` or the `chk` bound of a format `a` (a literal) of `rvFmts` or `rvSnFmts`. -/
+elab "rv_fmt" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let some e := t.find? (fun e => e.isAppOfArity ``RoF 1 || e.isAppOfArity ``roS 1)
+    | throwError "rv_fmt: no format"
+  let some ⟨_, v⟩ ← getBitVecValue? e.appArg! | throwError "rv_fmt: not a literal: {e}"
+  let mut tacs : Array (TSyntax `tactic) := #[]
+  if let some i := rvFmts.findIdx? (·.1 == v.toNat) then
+    let iS := Syntax.mkNumLit (toString i)
+    tacs := tacs.push (← `(tactic| exact (rvFmts_ok $iS (by decide)).1))
+    tacs := tacs.push (← `(tactic| exact (rvFmts_ok $iS (by decide)).2))
+  if let some i := rvSnFmts.findIdx? (·.1 == v.toNat) then
+    let iS := Syntax.mkNumLit (toString i)
+    tacs := tacs.push (← `(tactic| exact (rvSnFmts_ok $iS (by decide)).1))
+    tacs := tacs.push (← `(tactic| exact (rvSnFmts_ok $iS (by decide)).2))
+  for tac in tacs do
+    let s ← saveState
+    try evalTactic tac; return catch _ => s.restore
+  throwError "rv_fmt: cannot close {t}"
+
 open Lean Meta Elab Tactic in
 /-- The address of the Iris hypothesis `nm` (a points-to or block), as syntax. -/
 def rvHypAddr (nm : Lean.Name) : TacticM Term := withMainContext do
@@ -807,15 +842,81 @@ macro "rv_roas" : tactic => `(tactic| (
   all_goals intro hk
   all_goals first | exact (Bool.false_ne_true hk).elim | exact rvAt_ok _ (by assumption) | exact rvAt_ok _ (by bv_decide) | decide +kernel))
 
+open Lean Meta Elab Tactic in
+/-- Clear all propositional hypotheses except the given ones. -/
+elab "rv_only " ids:ident* : tactic => withMainContext do
+  let keep := ids.map (·.getId)
+  let mut g ← getMainGoal
+  for d in (← getLCtx).getFVarIds.reverse do
+    let some ld := (← g.getDecl).lctx.find? d | continue
+    if ld.isImplementationDetail || keep.contains ld.userName then continue
+    unless ← Meta.isProp ld.type do continue
+    try g ← g.clear d catch _ => pure ()
+  replaceMainGoal [g]
+
+open Lean Meta Elab Tactic in
+/-- `rv_slots H : slots a k`: like `sl_slots`, but the address side goals are proved by
+`bv_omega` without the propositional hypotheses (much faster in large contexts). Gather the words and blocks covering `[a, a + 8k)` into `H`. -/
+elab "rv_slots " h:ident " : " t:term : tactic => withMainContext do
+  let e ← instantiateMVars (← Term.elabTerm t none)
+  unless e.isAppOf ``slots do throwError "rv_slots: expected `slots a k`"
+  let args := e.getAppArgs
+  let a := args[args.size - 2]!
+  let some k := (← whnfD args[args.size - 1]!).nat? <|> args[args.size - 1]!.nat?
+    | throwError "rv_slots: the slot count must be a literal"
+  let aS ← Term.exprToSyntax a
+  if k == 0 then
+    evalTactic (← `(tactic| ihave $h:ident := slots_zero (a := $aS)))
+    return
+  let g ← getMainGoal
+  let some ig := Iris.ProofMode.parseIrisGoal? (← instantiateMVars (← g.getType)) | throwError "rv_slots: not an Iris goal"
+  let la ← linAddr a
+  let mut cands : Array (Nat × Nat × Name × Piece) := #[]
+  for (nm, pers, ty) in irisHyps ig.hyps do
+    if pers then continue
+    let some pc ← classifyHyp ty | continue
+    let some d ← linDiff (← linAddr pc.addr) la | continue
+    let len := match pc with | .word _ n _ => if n == 8 then 1 else 0 | .block _ k => k
+    if len == 0 || d % 8 != 0 || d + 8 * len > 8 * k then continue
+    cands := cands.push (d / 8, len, nm, pc)
+  -- Cover `[0, k)` from the left, preferring the longest piece at each position.
+  let mut pos := 0
+  let mut chosen : Array (Nat × Name × Piece) := #[]
+  while pos < k do
+    let here := cands.filter (·.1 == pos)
+    let some best := here.foldl (fun b c => match b with
+      | some b => if c.2.1 > b.2.1 then some c else some b | none => some c) none
+      | throwError "rv_slots: nothing covers slot {pos} of {e}"
+    chosen := chosen.push (best.2.1, best.2.2.1, best.2.2.2)
+    pos := pos + best.2.1
+  for (_, nm, pc) in chosen do
+    if let .word _ _ known := pc then
+      let n := mkIdent nm
+      if known then evalTactic (← `(tactic| ihave $n:ident := slots_of_ptsN $$ $n:ident))
+      else evalTactic (← `(tactic| ihave $n:ident := slots_of_word $$ $n:ident))
+  let (c0, n0, p0) := chosen[0]!
+  let acc := mkIdent n0
+  let a0 ← Term.exprToSyntax p0.addr
+  let mut cnt := c0
+  for (c, nm, pc) in chosen.toList.drop 1 do
+    let ai ← Term.exprToSyntax pc.addr
+    evalTactic (← `(tactic| ihave $acc:ident :=
+      (slots_cat (a := $a0) (b := $ai) $(Syntax.mkNumLit (toString cnt)) $(Syntax.mkNumLit (toString c))
+        (by first | (rv_only; bv_omega) | bv_omega)) $$ $acc:ident $(mkIdent nm):ident))
+    cnt := cnt + c
+  evalTactic (← `(tactic| ihave $h:ident :=
+    (slots_mvk (a := $a0) (b := $aS) (k := $(Syntax.mkNumLit (toString cnt))) (k' := $(Syntax.mkNumLit (toString k)))
+      (by first | (rv_only; bv_omega) | bv_omega) rfl) $$ $acc:ident))
+
 set_option hygiene false in
 macro "rv_tailk " ks:term : tactic => `(tactic| (
-  sl_slots Hs : slots (x 2 - 1440) 180
+  rv_slots Hs : slots (x 2 - 1440) 180
   sl_regs y hy
   have hcl : Clobbers x y callerSaved := by rw [← hy]; rv_clob
   have hy0 : y 0 = 0 := by rw [← hy]; sl_simp; try exact hx0
   have hy10 : y 10 = x 10 := by rw [← hy]; sl_simp
-  have hyf : RoF (y 11) := by rw [← hy]; sl_simp; decide +kernel
-  have hyk : (chk 64 (roS (y 11)) $ks).getD (2 ^ 64) < 2 ^ 64 := by rw [← hy]; sl_simp; decide +kernel
+  have hyf : RoF (y 11) := by rw [← hy]; sl_simp; rv_fmt
+  have hyk : (chk 64 (roS (y 11)) $ks).getD (2 ^ 64) < 2 ^ 64 := by rw [← hy]; sl_simp; rv_fmt
   have hya : RoAs $ks (regArgs y) := by
     rw [← hy]; clear hy hcl hy0 hy10 hyf hyk; simp only [RoAs, regArgs]; sl_simp
     rv_roas
@@ -868,42 +969,166 @@ def rvAux (t : TacticM Unit) : TacticM Unit := withCurrHeartbeats do
     pure []
   setGoals gs
 
+/-- Whether `rv_go` proves branches in parallel tasks (`rvFork`). -/
+def rvForkOn : Bool := true
+
+/-- A branch proved in a parallel task by `rvFork`: the auxiliary theorem `name : type`, and the
+declarations of the task (kernel-checked in its environment, the theorem last), its messages and
+its own forked branches. -/
+inductive RvFut where
+  | mk (name : Lean.Name) (levelParams : List Lean.Name) (type : Lean.Expr)
+      (task : Task (Array Lean.Declaration × Lean.MessageLog × Array RvFut))
+
+abbrev RvFuts := IO.Ref (Array RvFut)
+
+open Lean in
+/-- Convert a kernel constant back into a declaration. -/
+def rvDeclOf : ConstantInfo → Option Declaration
+  | .thmInfo v => some (.thmDecl v)
+  | .defnInfo v => some (.defnDecl v)
+  | .axiomInfo v => some (.axiomDecl v)
+  | .opaqueInfo v => some (.opaqueDecl v)
+  | _ => none
+
+open Lean in
+/-- The constants of `k` not in `k0` and not in `skip`, in dependency order. -/
+partial def rvNewConsts (k0 k : Kernel.Environment) (skip : NameSet) : Array ConstantInfo := Id.run do
+  let new : NameMap ConstantInfo := k.constants.foldStage2 (fun (acc : NameMap ConstantInfo) n ci =>
+    if k0.constants.contains n || skip.contains n then acc else acc.insert n ci) {}
+  let rec visit (n : Name) (st : NameSet × Array ConstantInfo) : NameSet × Array ConstantInfo :=
+    if st.1.contains n then st else
+    match new.find? n with
+    | none => st
+    | some ci =>
+      let st := (st.1.insert n, st.2)
+      let st := ci.getUsedConstantsAsSet.foldl (fun st m => visit m st) st
+      (st.1, st.2.push ci)
+  let (_, out) := new.foldl (fun st n _ => visit n st) ({}, #[])
+  return out
+
+open Lean in
+/-- A theorem proved by `sorry` (for failed branches). -/
+def rvSorryThm (name : Name) (lps : List Name) (type : Lean.Expr) : Declaration :=
+  .thmDecl { name, levelParams := lps, type, value := mkApp2 (mkConst ``sorryAx [.zero]) type (toExpr true) }
+
+open Lean Meta Elab Tactic in
+/-- Like `rvAux`, but `t` runs in a parallel task. The task elaborates the branch and kernel-checks
+the auxiliary theorem (over the whole local context) in its own copy of the environment, with axioms
+standing in for the theorems of its own forked branches; it never waits for other tasks. `rvJoin`
+adds the declarations of all tasks to the environment. -/
+def rvFork (fs : RvFuts) (t : RvFuts → TacticM Unit) : TacticM Unit := do
+  unless rvForkOn do return ← rvAux (t fs)
+  let g ← getMainGoal
+  let ok ← g.withContext do
+    let ty ← instantiateMVars (← g.getType)
+    if ty.hasMVar then return none
+    let lctx ← getLCtx
+    if lctx.any (fun d => !d.isImplementationDetail && d.isLet) then return none
+    let fvars := lctx.foldl (init := #[]) fun acc d => if d.isImplementationDetail then acc else acc.push d.toExpr
+    let type ← instantiateMVars (← mkForallFVars fvars ty)
+    if type.hasMVar then return none
+    return some (ty, fvars, type)
+  let some (ty, fvars, type) := ok | return ← rvAux (t fs)
+  let lps := (collectLevelParams {} type).params.toList
+  -- Forked theorems are not in the environment until `rvJoin`, so `mkAuxDeclName` alone repeats.
+  let base ← mkAuxDeclName `_rv
+  let taken := (← fs.get).map fun (.mk n _ _ _) => n
+  let mut i := taken.size
+  while (← getEnv).contains (base ++ Name.mkSimple s!"f{i}") || taken.contains (base ++ Name.mkSimple s!"f{i}") do
+    i := i + 1
+  let name := base ++ Name.mkSimple s!"f{i}"
+  g.assign (mkAppN (mkConst name (lps.map .param)) fvars)
+  replaceMainGoal []
+  let act : Unit → BaseIO (Array Declaration × MessageLog × Array RvFut) ←
+      g.withContext <| Term.withDeclName name do
+    let termCtx ← readThe Term.Context
+    let termSt := { (← getThe Term.State) with syntheticMVars := {}, pendingMVars := [] }
+    let metaCtx ← readThe Meta.Context
+    let metaSt ← getThe Meta.State
+    let coreCtx := { (← readThe Core.Context) with
+      options := Elab.async.set (← getOptions) false }
+    let coreSt := { (← getThe Core.State) with
+      messages := {}, traceState := {}, snapshotTasks := #[] }
+    return fun (_ : Unit) => do
+      let fs' ← IO.mkRef #[]
+      let job : TermElabM (Array Declaration) := withCurrHeartbeats do
+        let k0 := (← getEnv).toKernelEnv
+        let res ← tryCatchRuntimeEx (do
+            let m ← mkFreshExprSyntheticOpaqueMVar ty
+            let rest ← Tactic.run m.mvarId! (t fs')
+            unless rest.isEmpty do throwError "rv_fork: {rest.length} goals left"
+            let v ← instantiateMVars m
+            let v ← instantiateMVars (← mkLambdaFVars fvars v)
+            if v.hasMVar then throwError "rv_fork: the proof has metavariables"
+            pure (some v))
+          fun ex => do logException ex; pure none
+        let mut skip : NameSet := {}
+        let mut decls := #[]
+        if let some value := res then
+          for .mk n ls ty _ in ← fs'.get do
+            skip := skip.insert n
+            addDecl (.axiomDecl { name := n, levelParams := ls, type := ty, isUnsafe := false })
+          try
+            addDecl (.thmDecl { name, levelParams := lps, type, value })
+          catch ex => logException ex
+        let k := (← getEnv).toKernelEnv
+        for ci in rvNewConsts k0 k (skip.insert name) do
+          match rvDeclOf ci with
+          | some d => decls := decls.push d
+          | none => logError m!"rv_fork: cannot export {ci.name}"
+        let thm := match k.find? name with
+          | some (.thmInfo v) => Declaration.thmDecl v
+          | _ => rvSorryThm name lps type
+        return decls.push thm
+      let r ← (((job.run termCtx termSt).run metaCtx metaSt).run coreCtx coreSt).toBaseIO
+      let subs ← fs'.get
+      match r with
+      | .ok (((decls, _), _), st) => return (decls, st.messages, subs)
+      | .error ex =>
+        let thm := rvSorryThm name lps type
+        let msg ← MessageData.toString m!"rv_fork: {name} failed: {ex.toMessageData}"
+        return (#[thm], MessageLog.empty.add { fileName := "", pos := ⟨0, 0⟩, data := msg, severity := .error }, subs)
+  let task ← BaseIO.asTask (act ())
+  fs.modify (·.push (.mk name lps type task))
+
+open Lean Meta Elab Tactic in
+/-- Wait for the forked branches and add their (already kernel-checked) declarations. -/
+partial def rvJoin (fs : Array RvFut) : TacticM Unit := do
+  for .mk _ _ _ task in fs do
+    let (decls, msgs, subs) ← IO.wait task
+    modifyThe Core.State fun s => { s with messages := s.messages ++ msgs }
+    let add (d : Declaration) : TacticM Unit := do
+      if d.getNames.any (← getEnv).contains then return
+      match (← getEnv).addDeclCore 0 d none (doCheck := false) with
+      | .ok env => setEnv env
+      | .error ex => throwKernelException ex
+    for d in decls.pop do add d
+    rvJoin subs
+    if let some d := decls.back? then add d
+
 open Lean Elab Tactic in
 elab "rv_aux " t:tacticSeq : tactic => rvAux (evalTactic t)
 
-open Lean Meta Elab Tactic in
-/-- Clear all propositional hypotheses except the given ones. -/
-elab "rv_only " ids:ident* : tactic => withMainContext do
-  let keep := ids.map (·.getId)
-  let mut g ← getMainGoal
-  for d in (← getLCtx).getFVarIds.reverse do
-    let some ld := (← g.getDecl).lctx.find? d | continue
-    if ld.isImplementationDetail || keep.contains ld.userName then continue
-    unless ← Meta.isProp ld.type do continue
-    try g ← g.clear d catch _ => pure ()
-  replaceMainGoal [g]
 
 set_option hygiene false in
-macro "rv_eq" : tactic => `(tactic| (rw [← hY]; (try sl_simp) <;> first | with_reducible assumption | (rv_only hsp hsl hx0; bv_omega) | decide +kernel))
+macro "rv_eq" : tactic => `(tactic| (rw [← hY]; (try sl_simp) <;> first | with_reducible assumption | rv_fmt | (rv_only hsp hsl hx0; bv_omega) | decide +kernel))
 set_option hygiene false in
 macro "rv_ha" : tactic => `(tactic| (rw [← hY]; simp only [RoAs, regArgs, snArgs, List.tail_cons]; sl_simp; rv_roas))
 set_option hygiene false in
 macro "rv_retk" : tactic => `(tactic| (
   try ihave HF := rv_pk hout $$ HF
-  sl_slots Hs : slots (x 2 - 1440) 180
+  rv_slots Hs : slots (x 2 - 1440) 180
   sl_regs Z hZ
   iapply (rv_ret (z := Z) (by rw [← hZ]; rv_clob) hFA hSF) $$ HK Hs Hos HF Hbn Hd))
 
 set_option hygiene false in
 macro "rv_fwk" : tactic => `(tactic| (
-  sl_slots Hs : slots (x 2 - 1440) 180
+  rv_slots Hs : slots (x 2 - 1440) 180
   sl_regs y hy
   iapply (rv_fw (pm := pm) (y := y) (x := x) (by rw [← hy]; rv_clob) (by rw [← hy]; sl_simp; try exact hx0)
     (by rw [← hy]; sl_simp) (by rw [← hy]; sl_simp) (by rw [← hy]; sl_simp) (by rw [← hy]; sl_simp)
     hsp hpm hout) $$ HC Hs Hos HF Hbn Hd HK))
 
-/-- The formats of `snprintf` calls. -/
-def rvSnFmts : List (Nat × List Bool) := [(0x40010830, [true]), (0x40010800, [true])]
 
 open Lean Meta Elab Tactic in
 /-- Run a step; close its side goals with `rv_side`. -/
@@ -963,7 +1188,7 @@ def rvCall (pc : Nat) : TacticM Unit := withMainContext do
   let some ⟨_, v⟩ ← getBitVecValue? e | throwError "rv_call: format not a literal: {e}"
   if pc == 0x4000d9a0 then
     let some ks := rvSnFmts.lookup v.toNat | throwError "rv_call: unknown snprintf format {v}"
-    evalTacticStr "sl_slots Hb : slots (x 2 - 96) 2"
+    evalTacticStr "rv_slots Hb : slots (x 2 - 96) 2"
     evalTacticStr "sl_regs Y hY"
     evalTacticStr s!"iapply (rv_snp (y := Y) (pm := pm) {rvKs ks} (x 2 - 1424) (x 2 - 96) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) hpm (by rv_eq) (by rv_eq) (by rv_eq) (by rv_ha)) $$ HC Hs Hos Hb Hbn Hd"
     evalTacticStr "iintro %os2 %x2 %f2 %⟨hc2, hf2, hs2⟩ Hs Hos Hbuf Hbn Hd"
@@ -990,7 +1215,7 @@ def rvCall (pc : Nat) : TacticM Unit := withMainContext do
 open Lean Meta Elab Tactic in
 /-- Symbolically execute `rv_disasm` from the goal's pc: steps, case splits on branches, reads
 the string tables; stops at calls, computed jumps and accesses it cannot resolve. -/
-partial def rvGo (hc hi : Ident) (one : Bool := false) (jtStop : Bool := false) (nc : Bool := false) (cnt : Nat := 0) : TacticM Unit := do
+partial def rvGo (fs : RvFuts) (hc hi : Ident) (one : Bool := false) (jtStop : Bool := false) (nc : Bool := false) (cnt : Nat := 0) : TacticM Unit := do
   let g ← getMainGoal
   let pc ← slGoalPcExpr g
   if pc.isAppOfArity ``ite 5 then
@@ -1001,31 +1226,31 @@ partial def rvGo (hc hi : Ident) (one : Bool := false) (jtStop : Bool := false) 
     for g' in gs do
       setGoals [g']
       if (← instantiateMVars (← g'.getType)).consumeMData.isAppOfArity ``Iris.ProofMode.Entails' 4 then
-        if jtStop || nc || one then rvGo hc hi one jtStop nc
-        else rvAux (rvGo hc hi one jtStop nc)
+        if jtStop || nc || one then rvGo fs hc hi one jtStop nc
+        else rvFork fs fun fs => (rvGo fs hc hi one jtStop nc)
       out := out ++ (← getGoals)
     setGoals out.toList
     return
   let some ⟨_, v⟩ ← getBitVecValue? pc | do
     if jtStop || nc then return
-    try rvAux (rvCtx m!"ret" (evalTactic (← `(tactic| rv_retk)))) catch ex => logError m!"rv_go: ret: {ex.toMessageData}"
+    try (rvFork fs fun _ => do rvCtx m!"ret" (evalTactic (← `(tactic| rv_retk)))) catch ex => logError m!"rv_go: ret: {ex.toMessageData}"
   let pcN := v.toNat
   if pcN == 0x4000e4cc then
     if jtStop || nc then return
-    try rvAux (rvCtx m!"fwrite" (evalTactic (← `(tactic| rv_fwk)))) catch ex => logError m!"rv_go: fwrite: {ex.toMessageData}"
+    try (rvFork fs fun _ => do rvCtx m!"fwrite" (evalTactic (← `(tactic| rv_fwk)))) catch ex => logError m!"rv_go: fwrite: {ex.toMessageData}"
     return
   if pcN == 0x4000e210 || pcN == 0x4000d9a0 then
     let ra ← instantiateMVars (← regVal (← slGoalRegs g) 1)
     if jtStop || nc then return
     unless (← getBitVecValue? ra).isSome do
-      try rvAux (rvCtx m!"tail" (evalTactic (← `(tactic| rv_fin)))) catch ex => logError m!"rv_go: tail: {ex.toMessageData}"
+      try (rvFork fs fun _ => do rvCtx m!"tail" (evalTactic (← `(tactic| rv_fin)))) catch ex => logError m!"rv_go: tail: {ex.toMessageData}"
       return
     rvCtx m!"call {pcN}" (rvCall pcN)
-    rvAux (rvGo hc hi one jtStop nc)
+    rvFork fs fun fs => (rvGo fs hc hi one jtStop nc)
     return
   if pcN == 0x4000b7d8 || pcN == 0x4000be78 || pcN == 0x4000b888 || pcN == 0x4000b890 then
     rvCtx m!"store {pcN}" (rvStore hc pcN)
-    rvGo hc hi one jtStop nc
+    rvGo fs hc hi one jtStop nc
     return
   let some k := pcIndex? pcN | return
   let .insn i := textAt k | return
@@ -1062,11 +1287,11 @@ partial def rvGo (hc hi : Ident) (one : Bool := false) (jtStop : Bool := false) 
       let [gp, gn] ← getGoals | throwError "rv_go: jt split"
       setGoals [gp]
       run "case" (← `(tactic| (subst $(mkIdent `hj); have $hJ := jt_eq $h4 $hJ; clear $hJn; rw [show $tbI $jS = ($tS : BitVec 32) by decide +kernel])))
-      unless jtStop do rvCtx m!"jt {pcN} case {j}" (rvAux (rvGo hc hi one jtStop nc))
+      unless jtStop do rvCtx m!"jt {pcN} case {j}" (rvFork fs fun fs => (rvGo fs hc hi one jtStop nc))
       out := out ++ (← getGoals)
       setGoals [gn]
     run "dflt" (← `(tactic| (rw [$(mkIdent df):ident $J $hJn (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)]; clear $hJ $h4 $hJn)))
-    unless jtStop do rvCtx m!"jt {pcN} default" (rvAux (rvGo hc hi one jtStop nc))
+    unless jtStop do rvCtx m!"jt {pcN} default" (rvFork fs fun fs => (rvGo fs hc hi one jtStop nc))
     setGoals (out.toList ++ (← getGoals))
     return
   if i.accessKind != 0 then
@@ -1085,20 +1310,21 @@ partial def rvGo (hc hi : Ident) (one : Bool := false) (jtStop : Bool := false) 
             evalTacticStr s!"ihave Ht := (ro_pts (pm := pm) ({a} : BitVec 64) {n'} ({w} : BitVec (8 * {n'})) (by decide +kernel) (by decide)) $$ HI"
             rvStep (← `(tactic| sl_step $hc with $(mkIdent `Ht)))
             evalTacticStr "iclear Ht"
-            rvGo hc hi one jtStop nc
+            rvGo fs hc hi one jtStop nc
             return
       unless i.accessKind == 1 && n == 8 do return
       let eS ← Term.exprToSyntax e
       let offS := Syntax.mkNumLit (toString off.toNat)
       let aS ← if off == 0 then pure eS else `($eS + ($offS : BitVec 64))
       try rvCtx m!"tbl {pcN}" <| evalTactic (← `(tactic| (
-          have $(mkIdent `hb):ident : $aS - 0x40011840#64 < 872#64 := by bv_decide
-          have $(mkIdent `hb8):ident : ($aS - 0x40011840#64) &&& 7#64 = 0#64 := by bv_decide
-          have $(mkIdent `hal):ident : ($aS).toNat % 8 = 0 := toNat_mod_of_and 3 (by bv_decide) (by decide)
+          have ⟨$(mkIdent `hb):ident, $(mkIdent `hb8):ident, hal0⟩ : $aS - 0x40011840#64 < 872#64 ∧
+              ($aS - 0x40011840#64) &&& 7#64 = 0#64 ∧ $aS &&& BitVec.ofNat 64 (2 ^ 3 - 1) = 0#64 := by bv_decide
+          have $(mkIdent `hal):ident : ($aS).toNat % 8 = 0 := toNat_mod_of_and 3 hal0 (by decide)
+          clear hal0
           generalize $(mkIdent `hA):ident : $aS = $(mkIdent `A) at $(mkIdent `hb):ident $(mkIdent `hb8):ident $(mkIdent `hal):ident ⊢
           ihave Ht := (rvAt_pts (pm := _) $(mkIdent `A) $(mkIdent `hb) $(mkIdent `hb8)) $$ $hi:ident)))
       catch _ => throwError "rv_go: table bounds at {pcN}: {e}" 
-      rvAux do
+      rvFork fs fun fs => do
         rvCtx m!"step {pcN}" (evalTactic (← `(tactic| sl_step $hc with Ht)))
         evalTactic (← `(tactic| iclear Ht))
         let gs ← getGoals
@@ -1111,7 +1337,7 @@ partial def rvGo (hc hi : Ident) (one : Bool := false) (jtStop : Bool := false) 
             evalTactic (← `(tactic| rv_side))
         let some w := wp | throwError "rv_go: no WP goal"
         setGoals [w]
-        rvAux (rvGo hc hi one jtStop nc 0)
+        rvFork fs fun fs => (rvGo fs hc hi one jtStop nc 0)
       return
   else
     rvCtx m!"step {pcN}" (evalTactic (← `(tactic| sl_step $hc)))
@@ -1127,17 +1353,20 @@ partial def rvGo (hc hi : Ident) (one : Bool := false) (jtStop : Bool := false) 
 
   let some w := wp | throwError "rv_go: no WP goal"
   setGoals [w]
-  if cnt ≥ 6 && !(one || jtStop || nc) then rvAux (rvGo hc hi one jtStop nc 0)
-  else rvGo hc hi one jtStop nc (cnt + 1)
+  if cnt ≥ 6 && !(one || jtStop || nc) then rvFork fs fun fs => (rvGo fs hc hi one jtStop nc 0)
+  else rvGo fs hc hi one jtStop nc (cnt + 1)
 
-elab "rv_go " hc:ident hi:ident : tactic => rvGo hc hi
+elab "rv_go " hc:ident hi:ident : tactic => do
+  let fs ← IO.mkRef #[]
+  rvGo fs hc hi
+  rvJoin (← fs.get)
 
 section main
 variable [Holds SafeJIT.Sep.fprintf_spec.Stmt] [Holds SafeJIT.Sep.snprintf_spec.Stmt]
   [Holds SafeJIT.Sep.fwrite_spec.Stmt]
 
-/- `Elab.async false`: the auxiliary theorems of `rv_aux` are kernel-checked synchronously, so
-their failures are reported where they occur. -/
+/- `Elab.async false`: auxiliary declarations are kernel-checked synchronously, so failures are
+reported where they occur. `rv_go` proves the branches in parallel tasks (`rvFork`). -/
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 100000 in
 set_option Elab.async false in
