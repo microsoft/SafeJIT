@@ -2,6 +2,8 @@ import SafeJIT.Holds
 import SafeJIT.Prog.Spec
 import SafeJIT.Sep.Sys
 import SafeJIT.Sep.Tactic
+import SafeJIT.Sep.Model.Errno
+import SafeJIT.Sep.LayoutRV
 
 /-! The interface of `SafeJIT.Sep.LibcSys`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -15,8 +17,6 @@ variable [G : EngineGS]
 /-- The global pointer `gp` of the image. -/
 abbrev gpAddr : Addr := &global_pointer#64
 abbrev errnoAddr : Addr := &errno#64
-/-- Ownership of `errno`. -/
-def errno : IP := iprop(∃ w : BitVec (8 * 4), ptsN errnoAddr (.own 1) rwPerm 4 w)
 /-- `__syscall_ret` reports a kernel error `r ∈ [-4095, -1]`. -/
 def sysFailed (r : BitVec 64) : Prop := r + 4095#64 ≤ 4094#64
 instance (r : BitVec 64) : Decidable (sysFailed r) := by unfold sysFailed; infer_instance

@@ -171,5 +171,8 @@ import SafeJITX86.Sep.Boot
 import SafeJITX86.Sep.Layout
 import SafeJIT.Sep.Model.Malloc
 import SafeJIT.Sep.Model.Heap
+import SafeJIT.Sep.Model.Errno
+import SafeJITX86.Sep.Sys
+import SafeJITX86.Sep.LibcSys
 import SafeJITX86.Bridges
 import SafeJITX86.Start

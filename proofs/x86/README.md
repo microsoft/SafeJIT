@@ -365,7 +365,8 @@ Function proofs are Iris weakest preconditions, as on RV64 (there is no
   `SafeJIT.Sep.BootMem` (initial cells, `memBytes`).
 * Shared runtime models (`SafeJIT.Sep.Model.Malloc`: size classes,
   `allocInv`, `mblock`; `SafeJIT.Sep.Model.Heap`: shapes, objects and the
-  heap invariant `heapL`) are instantiated through `Sep/Layout.lean`, the
+  heap invariant `heapL`; `SafeJIT.Sep.Model.Errno`: `errno`) are
+  instantiated through `Sep/Layout.lean`, the
   `Layout` instance built from the x86 symbol addresses. The heap model also
   needs a `JitModel` instance, which awaits a model of the x86 JIT
   (`src/x86_64/jit.c`).
@@ -375,7 +376,8 @@ Function proofs are Iris weakest preconditions, as on RV64 (there is no
 * `Res.lean`: the state interpretation and `sep_adequacy`.
 * `Rules.lean`: `codeAt a bs` (persistent code), the cycle rules `wp_step`
   (code only), `wp_step_r` (and a data range) and `wp_step_w` (and an
-  owned range it overwrites), and `wp_exit` for `exit_group`. Each reduces
+  owned range it overwrites), `wp_exit` for `exit_group` and
+  `wp_syscall_ret` for syscalls that return. Each reduces
   to a pure `StepS` obligation over every memory holding the footprint.
 * `StepTac.lean`: `xstep Hc [with Hd [writes ds']] (x := e)*` applies the
   matching rule and discharges `StepS` with `x86_step`'s machinery
@@ -389,6 +391,13 @@ Function proofs are Iris weakest preconditions, as on RV64 (there is no
   owned destination holding `ds`, the destination holds `bs` afterwards;
   RAX = RDI, RCX and R8 clobbered. Ownership makes a non-overlap
   hypothesis unnecessary. The loop invariant is `bs.take i ++ ds.drop i`.
+* `Sys.lean`: `wp_sys_mmap`, the anonymous `mmap` syscall. On success the
+  kernel's fresh zero pages come back as an owned `bytesAt` (`MmapOk`:
+  page-aligned, below `Sys.userTop`); on failure RAX is an error code.
+* `LibcSys.lean`: `mmap_spec`, the libc wrapper. The continuation `mmapK`
+  gets RAX = `-1` (errno set) or the fresh pages, RSP popped and RBX, RBP,
+  RSI, R9, R12–R15 unchanged. `x86_step` decides the `Canonical` side
+  condition of RIP-relative accesses (instance in `Bridges.lean`).
 * `Exit.lean`: `exit_spec`. `_Exit` needs only its code and exits with the
   low byte of RDI.
 * `Boot.lean`: `safe_of_mainSep`. The binary is `Safe` given `MainSepSpec`:

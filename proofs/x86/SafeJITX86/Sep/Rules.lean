@@ -326,6 +326,48 @@ theorem wp_syscall_exit {E : CoPset} {f : Regs} (ks : List Chunk) {c : Byte} {Φ
       ipureintro; exact hok
     · iapply wp_value' (Expr := AExpr) $$ HΦ
 
+/-- **A `syscall` that returns.**  The caller updates the ghost state for each
+possible kernel outcome; RCX and R11 are clobbered arbitrarily. -/
+theorem wp_syscall_ret {E : CoPset} {f : Regs} (ks : List Chunk) {Φ : Byte → IP}
+    (hS : ∀ μ os, (∀ k ∈ ks, k.Holds μ) → atSyscall ⟨f, μ, os⟩) (htf : f .TF = 0)
+    (hnx : ∀ μ os c, ¬ sysStep (f.gpr 0) (sysArg f) μ os (.exit c)) :
+    ⊢ chunks ks -∗
+      (∀ h μ os, (G.γm ↪●MAP h) -∗ ⌜MemOK h μ⌝ -∗ (G.γo ↪VAR{.own (1 : Qp).half} os) ==∗
+        ⌜∃ o, sysStep (f.gpr 0) (sysArg f) μ os o⌝ ∗
+        ∀ r μ' os', ⌜sysStep (f.gpr 0) (sysArg f) μ os (.ret r μ' os')⌝ ==∗
+          ∃ h', (G.γm ↪●MAP h') ∗ ⌜MemOK h' μ'⌝ ∗ (G.γo ↪VAR{.own (1 : Qp).half} os') ∗
+            ∀ rcx r11, WP (AExpr.run ((f.set .GPR (sysRetGprs f r rcx r11)).set .RIP (f .RIP + 2)))
+              @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro Hk H
+  iapply wp_run
+  simp only [memInterp]
+  iintro %m ⟨%h, Hauth, %hok, Hos⟩
+  ihave %hks := chunks_lookup hok ks $$ Hauth Hk
+  have ha := hS m.mem m.os hks
+  imod H $$ %h %m.mem %m.os Hauth %hok Hos with ⟨%hprog, H⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  isplitr
+  · ipureintro
+    obtain ⟨o, ho⟩ := hprog
+    cases o with
+    | exit c => exact absurd ho (hnx _ _ c)
+    | ret v μ os => exact ⟨_, _, AStep.sysRet v 0 0 μ os ha htf ho⟩
+  iintro !> %e' %m' %hs
+  cases hs with
+  | cycle _ _ hns _ _ => exact (hns ha).elim
+  | sysExit c _ _ ho => exact absurd ho (hnx _ _ c)
+  | sysRet v rcx r11 μ' os' _ _ ho =>
+    imod H $$ %v %μ' %os' %ho with ⟨%h', Hauth, %hok', Hos, Hwp⟩
+    imod Hclose with -
+    imodintro
+    isplitl [Hauth Hos]
+    · iexists h'
+      iframe Hauth Hos
+      ipureintro; exact hok'
+    · iapply Hwp
+
 /-! ## Code-relative rules
 
 Code is owned read-only (`codeAt`, persistent); `Holds` of the code is
