@@ -1,4 +1,7 @@
 import SafeJITX86.Sep.MallocBump
+
+set_option linter.unusedSectionVars false
+
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
@@ -7,6 +10,9 @@ open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
+
+variable [SafeJIT.Holds SafeJIT.X86.Sep.size_class_spec.Stmt]
+variable [SafeJIT.Holds SafeJIT.X86.Sep.mmap_spec.Stmt]
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
@@ -139,14 +145,7 @@ theorem big_shift_x86 {k : Nat} (h1 : 64 < k) (h2 : k ≤ 94) :
   rwa [show k - 65 + 65 = k by omega] at this
 
 set_option maxHeartbeats 8000000 in
-/-- `malloc(n)` (`0x40f7f0`). -/
-theorem malloc_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {ra : Addr} {dq' : DFrac}
-    {pm' : Perm} (hcfg : Cfg f) (hrip : f .RIP = 0x40f7f0#64) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ codeAt 0x40f7a0#64 sizeClassCode -∗
-      codeAt 0x411080#64 mmapCode -∗ allocInv -∗ osIs os -∗ errno -∗
-      slots ((f .GPR)[4]! - 32) 4 -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
-      mallocK E Φ (f .GPR)[4]! ra (f .GPR)[7]!.toNat os dq' pm' (f .GPR) -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+spec_holds malloc_spec := by
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp
   generalize hN : Gr[7]!.toNat = n

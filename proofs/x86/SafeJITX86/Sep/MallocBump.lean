@@ -1,4 +1,7 @@
 import SafeJITX86.Sep.MallocReuse
+
+set_option linter.unusedSectionVars false
+
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
@@ -10,6 +13,8 @@ theorem curAddr_x86 : (curAddr : Addr) = 0x43cb00#64 := rfl
 theorem endAddr_x86 : (endAddr : Addr) = 0x43caf8#64 := rfl
 
 variable [G : EngineGS]
+
+variable [SafeJIT.Holds SafeJIT.X86.Sep.mmap_spec.Stmt]
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}

@@ -23,10 +23,9 @@ over the shared model `SafeJIT.Sep.Model.Malloc`.
     40f7d9: nopl   0x0(%rax)
     40f7e0: ret
 -/
+import SafeJITX86.Sep.Intf.Malloc
 import SafeJITX86.Sep.StepTac
-import SafeJITX86.Sep.Layout
 import SafeJITX86.Bridges
-import SafeJIT.Sep.Model.Malloc
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -34,13 +33,6 @@ open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
-
-def sizeClassCode : List Byte :=
-  [0x48, 0x81, 0xff, 0x00, 0x04, 0x00, 0x00, 0x76, 0x27, 0xb8, 0x41, 0x00, 0x00, 0x00, 0xba, 0x00,
-   0x08, 0x00, 0x00, 0x48, 0x81, 0xff, 0x00, 0x08, 0x00, 0x00, 0x76, 0x24, 0x0f, 0x1f, 0x40, 0x00,
-   0x48, 0x01, 0xd2, 0x48, 0x83, 0xc0, 0x01, 0x48, 0x39, 0xfa, 0x72, 0xf4, 0xc3, 0x0f, 0x1f, 0x00,
-   0x48, 0x8d, 0x47, 0x0f, 0x48, 0xc1, 0xe8, 0x04, 0xc3, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
-   0xc3]
 
 theorem vector_set!_020 {α : Type} {n : Nat} (v : Vector α n) (a b c : α) :
     ((v.set! 0 a).set! 2 b).set! 0 c = (v.set! 0 c).set! 2 b := by
@@ -61,14 +53,6 @@ theorem vector_set!_self_get {α : Type} [Inhabited α] {n : Nat} (v : Vector α
   · simp [e2]
 
 variable [G : EngineGS]
-
-/-- `size_class_out`'s continuation: at `ra` with RAX = `n`'s class, RDX clobbered,
-RSP popped and the other general-purpose registers unchanged. -/
-abbrev sizeClassK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (n : Nat) (dq' : DFrac)
-    (pm' : Perm) (Gr : Vector (BitVec 64) 16) : IP :=
-  iprop(∀ f' rdx, ⌜Cfg f' ∧ f' .RIP = ra ∧
-      f' .GPR = ((Gr.set! 0 (BitVec.ofNat 64 (mclass n))).set! 2 rdx).set! 4 (sp + 8)⌝ -∗
-    bytesQ sp dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
@@ -128,14 +112,7 @@ decreasing_by omega
 
 end
 
-/-- **`size_class_out(n)`.** With `n ≤ 2^40` in RDI and the return address on the
-stack, returns `mclass n` in RAX (RDX clobbered, RSP popped). -/
-theorem size_class_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40f7a0#64) (hn : (f .GPR)[7]!.toNat ≤ 2 ^ 40)
-    (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40f7a0#64 sizeClassCode -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
-      sizeClassK E Φ (f .GPR)[4]! ra (f .GPR)[7]!.toNat dq' pm' (f .GPR) -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+spec_holds size_class_spec := by
   generalize hG : f .GPR = Gr at *
   generalize hN : Gr[7]!.toNat = n at hn ⊢
   have hdi : Gr[7]! = BitVec.ofNat 64 n := by rw [← hN]; simp

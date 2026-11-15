@@ -18,7 +18,8 @@ The loop is by induction on the bytes left (`memcpy_loop`); after `i` iterations
 destination holds `bs.take i ++ ds.drop i`.  The source and destination do not
 overlap since the destination is owned.
 -/
-import SafeJITX86.Sep.StepTac
+import SafeJITX86.Sep.Intf.Memcpy
+import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges
 
 namespace SafeJIT.X86.Sep
@@ -27,11 +28,6 @@ open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
-
-def memcpyCode : List Byte :=
-  [0x48, 0x89, 0xf8, 0x48, 0x85, 0xd2, 0x74, 0x1a, 0x31, 0xc9, 0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00,
-   0x44, 0x0f, 0xb6, 0x04, 0x0e, 0x44, 0x88, 0x04, 0x08, 0x48, 0x83, 0xc1, 0x01, 0x48, 0x39, 0xca,
-   0x75, 0xee, 0xc3]
 
 theorem vector_set!_18 {α : Type} {n : Nat} (v : Vector α n) (r a b c : α) :
     (((v.set! 8 r).set! 1 a).set! 8 b).set! 1 c = (v.set! 8 b).set! 1 c := by
@@ -50,19 +46,6 @@ theorem vector_set!_1_same {α : Type} [Inhabited α] (v : Vector α 16) (a : α
   by_cases e : j = 1
   · subst e; simp
   · by_cases e0 : 0 = j <;> simp [e0, Ne.symm e]
-
-theorem ofBool_sub_eq_zero {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
-    (BitVec.ofBool (BitVec.ofNat 64 a - BitVec.ofNat 64 b == 0) = 0#1) ↔ a ≠ b := by
-  by_cases h : a = b
-  · subst h; simp
-  · have : BitVec.ofNat 64 a - BitVec.ofNat 64 b ≠ 0 := by
-      intro e; apply h
-      have := congrArg BitVec.toNat e
-      simp [BitVec.toNat_sub, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at this
-      omega
-    simp only [h, ne_eq, not_false_eq_true, iff_true]
-    rw [show (BitVec.ofNat 64 a - BitVec.ofNat 64 b == 0) = false from beq_eq_false_iff_ne.2 this]
-    rfl
 
 /-- The destination after copying byte `i`. -/
 theorem take_drop_set {bs ds : List Byte} {i : Nat} (hl : ds.length = bs.length) (hi : i < bs.length) :
@@ -89,15 +72,6 @@ variable [G : EngineGS]
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {bs ds : List Byte} {dq dq' : DFrac}
   {pm pd pm' : Perm} {Gr : Vector (BitVec 64) 16}
-
-/-- `memcpy`'s continuation: at `ra` with the destination holding `bs`, RAX = RDI,
-RSP popped, RCX and R8 clobbered. -/
-abbrev memcpyK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (bs : List Byte) (dq dq' : DFrac)
-    (pm pd pm' : Perm) (Gr : Vector (BitVec 64) 16) : IP :=
-  iprop(∀ f', ⌜Cfg f' ∧ f' .RIP = ra ∧ ∃ r1 r8 : BitVec 64,
-      f' .GPR = ((((Gr.set! 0 Gr[7]!).set! 8 r8).set! 1 r1).set! 4 (sp + 8))⌝ -∗
-    bytesQ Gr[6]! dq pm bs -∗ bytesAt Gr[7]! pd bs -∗ bytesQ sp dq' pm' (qword ra) -∗
-    WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
 theorem memcpy_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
     (hrip : f .RIP = 0x410682#64) (r1 r8 : BitVec 64)
@@ -173,19 +147,7 @@ theorem memcpy_loop (hlen : Gr[2]!.toNat = bs.length) (hdl : ds.length = bs.leng
 
 end
 
-/-- **`memcpy`.** Called with destination RDI (owned, readable and writable, holding
-`ds`), source RSI (holding `bs`, any fraction, readable), length RDX = `bs.length`, and
-the return address `ra` on the stack, `memcpy` returns to `ra` with the destination
-holding `bs`, RAX = RDI, RSP popped, RCX and R8 clobbered, and the other
-general-purpose registers unchanged. -/
-theorem memcpy_spec {E : CoPset} {Φ : Byte → IP} {bs ds : List Byte} {ra : Addr} {dq dq' : DFrac}
-    {pm pd pm' : Perm} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410660#64)
-    (hlen : (f .GPR)[2]!.toNat = bs.length) (hdl : ds.length = bs.length)
-    (hpr : pm.r = true) (hpd : pd.r = true ∧ pd.w = true) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x410660#64 memcpyCode -∗ bytesQ (f .GPR)[6]! dq pm bs -∗
-      bytesAt (f .GPR)[7]! pd ds -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
-      memcpyK E Φ (f .GPR)[4]! ra bs dq dq' pm pd pm' (f .GPR) -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+spec_holds memcpy_spec := by
   generalize hG : f .GPR = Gr at *
   have hloop := memcpy_loop (E := E) (Φ := Φ) (ra := ra) (dq := dq) (dq' := dq')
     hlen hdl (rfl : Gr[4]! = _) hpr hpd hpr'

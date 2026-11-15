@@ -31,11 +31,9 @@ The syscall wrappers of `src/libc/syscall.c` in the x86 separation logic.
     4110da: mov    %edi,errno
     4110e0: jmp    4110cc
 -/
-import SafeJITX86.Sep.Sys
-import SafeJITX86.Sep.StepTac
-import SafeJITX86.Sep.Layout
+import SafeJITX86.Sep.Intf.LibcSys
+import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges
-import SafeJIT.Sep.Model.Errno
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -56,42 +54,7 @@ theorem sysArg_4 (f : Regs) : sysArg f 4 = (f .GPR)[8]! := by simp [sysArg, Regs
 theorem sysArg_5 (f : Regs) : sysArg f 5 = (f .GPR)[9]! := by simp [sysArg, Regs.gpr]; rfl
 theorem gpr_0 (f : Regs) : f.gpr 0 = (f .GPR)[0]! := by simp [Regs.gpr]
 
-/-! ## Whole-word stores -/
-
-theorem bytesOf_getD : ∀ (n : Nat) (w : BitVec (8 * n)) (i : Nat), i < n →
-    (bytesOf n w).getD i 0 = w.extractLsb' (8 * i) 8
-  | 0, _, _, h => absurd h (Nat.not_lt_zero _)
-  | n + 1, w, 0, _ => by simp [bytesOf]
-  | n + 1, w, i + 1, h => by
-    simp only [bytesOf, List.getD_cons_succ]
-    rw [bytesOf_getD n _ i (by omega)]
-    apply BitVec.eq_of_getLsbD_eq; intro j hj
-    rw [show 8 * (i + 1) = 8 + 8 * i by omega]
-    simp [BitVec.getLsbD_extractLsb', show 8 * i + j < 8 * n by omega, Nat.add_assoc]
-
 variable [G : EngineGS]
-
-omit G in
-theorem writes_store {μ : Mem} {a : Addr} {n : Nat} (w : BitVec (8 * n)) :
-    Writes a n μ (μ.store a n w) := by
-  intro x hx
-  rw [Mem.store_apply, if_neg]
-  simp only [Mem.inRange, decide_eq_true_eq]
-  intro hl
-  apply hx _ hl
-  apply BitVec.eq_of_toNat_eq
-  simp [BitVec.toNat_add, BitVec.toNat_sub]
-  omega
-
-omit G in
-theorem Holds.store {μ : Mem} {a : Addr} {p : Perm} {bs : List Byte} (h : Holds μ a p bs)
-    {n : Nat} (hl : bs.length = n) (hn : n < 2 ^ 64) (w : BitVec (8 * n)) :
-    Holds (μ.store a n w) a p (bytesOf n w) := by
-  intro j hj
-  rw [bytesOf_length] at hj
-  rw [Mem.store_apply, if_pos (by simp [Mem.inRange, Mem.sub_add_ofNat a (show j < 2 ^ 64 by omega), hj]),
-    h j (by omega), Mem.sub_add_ofNat a (show j < 2 ^ 64 by omega), bytesOf_getD n w j hj]
-  rfl
 
 /-! ## `errno` -/
 
@@ -102,39 +65,7 @@ theorem errno_open : errno ⊢ ∃ w : BitVec (8 * 4), bytesAt 0x43d284#64 rwPer
 
 /-! ## `mmap` -/
 
-def mmapCode : List Byte :=
-  [0x48, 0x63, 0xd2, 0xb8, 0x09, 0x00, 0x00, 0x00, 0x4c, 0x63, 0xd1, 0x4d, 0x63, 0xc0, 0x0f, 0x05,
-   0x48, 0x89, 0xc7, 0x48, 0x3d, 0x01, 0xf0, 0xff, 0xff, 0x73, 0x3d, 0x48, 0xb9, 0x00, 0x00, 0x00,
-   0x00, 0x00, 0x80, 0x00, 0x00, 0x48, 0x8d, 0x14, 0x30, 0x48, 0x39, 0xd1, 0x72, 0x02, 0xc3, 0x90,
-   0xb8, 0x0b, 0x00, 0x00, 0x00, 0x31, 0xd2, 0x45, 0x31, 0xd2, 0x45, 0x31, 0xc0, 0x45, 0x31, 0xc9,
-   0x0f, 0x05, 0xc7, 0x05, 0xb8, 0xc1, 0x02, 0x00, 0x0c, 0x00, 0x00, 0x00, 0x48, 0xc7, 0xc0, 0xff,
-   0xff, 0xff, 0xff, 0xc3, 0x0f, 0x1f, 0x40, 0x00, 0xf7, 0xdf, 0x89, 0x3d, 0xa4, 0xc1, 0x02, 0x00,
-   0xeb, 0xea]
-
-/-- The callee-saved registers, and `rsi`/`r9`, which `mmap` leaves alone. -/
-def mmapKept : List Nat := [3, 5, 6, 9, 12, 13, 14, 15]
-
-/-- `mmap`'s continuation: at `ra` with RSP popped and RAX = `v`, either `-1` or
-fresh zero pages. -/
-abbrev mmapK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (len : Nat) (p : Perm) (os : OS)
-    (dq' : DFrac) (pm' : Perm) (Gr : Vector (BitVec 64) 16) : IP :=
-  iprop(∀ f' v L, ⌜Cfg f' ∧ f' .RIP = ra ∧ (f' .GPR)[0]! = v ∧ (f' .GPR)[4]! = sp + 8 ∧
-      (∀ i ∈ mmapKept, (f' .GPR)[i]! = Gr[i]!) ∧
-      ((v = -1 ∧ L = 0) ∨ (MmapOk v L ∧ L = pageUp len))⌝ -∗
-    bytesAt v p (List.replicate L 0) -∗ osIs os -∗ errno -∗ bytesQ sp dq' pm' (qword ra) -∗
-    WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
-
-/-- **`mmap(NULL, len, prot, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0)`.** -/
-theorem mmap_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {sp ra : Addr} {dq' : DFrac}
-    {pm' : Perm} (hcfg : Cfg f) (hrip : f .RIP = 0x411080#64) (hsp : (f .GPR)[4]! = sp)
-    (ha : (f .GPR)[7]! = 0) (hlen : 0 < (f .GPR)[6]!.toNat)
-    (hfl : ((f .GPR)[1]!.setWidth 32).signExtend 64 = 0x22#64)
-    (hfd : ((f .GPR)[8]!.setWidth 32).signExtend 64 = -1) (h9 : (f .GPR)[9]! = 0)
-    (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x411080#64 mmapCode -∗ osIs os -∗ errno -∗ bytesQ sp dq' pm' (qword ra) -∗
-      mmapK E Φ sp ra (f .GPR)[6]!.toNat
-        (Perm.ofProt (((f .GPR)[2]!.setWidth 32).signExtend 64)) os dq' pm' (f .GPR) -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+spec_holds mmap_spec := by
   generalize hG : f .GPR = Gr at *
   subst hsp
   iintro #Hc Hos He Hr HK

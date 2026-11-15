@@ -359,6 +359,14 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
 Function proofs are Iris weakest preconditions, as on RV64 (there is no
 `SafeN`-level function spec).
 
+As on RV64 (`SafeJIT/Holds.lean`), proofs depend on specifications, not on
+other proofs. `Intf/X.lean` states the specifications of module `X` with
+`spec_theorem`, together with the code bytes, continuations and lemmas callers
+use. `X` imports only its callees' interfaces, assumes their statements as
+`[SafeJIT.Holds foo_spec.Stmt]` and proves its own with `spec_holds`.
+`Lemmas.lean` holds helpers shared by the proofs (`vset_ext`, `mside`), and
+`Libc.lean` closes the specifications callees first with `spec_link`.
+
 * The ghost state and byte ranges are shared with RV64:
   `SafeJIT.Sep.Ghost` (`EngineGS`, `↦ₘ`, `osIs`), `SafeJIT.Sep.PtsN`,
   `SafeJIT.Sep.Bytes` (`bytesQ`, `bytesAt`, `cstrQ`) and

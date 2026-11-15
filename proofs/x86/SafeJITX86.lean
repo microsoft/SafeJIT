@@ -164,6 +164,7 @@ import SafeJITX86.Sep.Lang
 import SafeJITX86.Sep.Res
 import SafeJITX86.Sep.Rules
 import SafeJITX86.Sep.StepTac
+import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Sep.Strlen
 import SafeJITX86.Sep.Memcpy
 import SafeJITX86.Sep.Memset
@@ -187,3 +188,4 @@ import SafeJITX86.Sep.Calloc
 import SafeJITX86.Sep.Realloc
 import SafeJITX86.Bridges
 import SafeJITX86.Start
+import SafeJITX86.Sep.Libc
