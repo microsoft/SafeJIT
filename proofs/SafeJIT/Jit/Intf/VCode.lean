@@ -35,6 +35,9 @@ theorem preg_mem (k : Nat) : preg k ∈ pool := by
   rcases j with _ | _ | _ | _ | _ | _ | _ | _ | j <;> simp [pool] <;> omega
 theorem preg_cs (k : Nat) : preg k ∈ callerSaved :=
   (by decide : ∀ r ∈ pool, r ∈ callerSaved) _ (preg_mem k)
+theorem preg_nT6 (k : Nat) : preg k ≠ T6 := fun h => absurd (h ▸ preg_mem k) (by decide)
+theorem preg_nT0 (k : Nat) : preg k ≠ T0 := fun h => absurd (h ▸ preg_mem k) (by decide)
+theorem preg_nS2 (k : Nat) : preg k ≠ S2 := fun h => absurd (h ▸ preg_mem k) (by decide)
 theorem preg_ne0 (k : Nat) : preg k ≠ 0 := fun h => absurd (h ▸ preg_mem k) (by decide)
 /-- Different slots of a window of `NPOOL` have different registers. -/
 theorem preg_ne {k j : Nat} (h : k < j) (h' : j < k + NPOOL) : preg k ≠ preg j := by
@@ -210,6 +213,34 @@ def convW (l : Nat) (pa : List (BitVec 64)) : List Nat → Nat → Nat → List 
 def convK (l : Nat) (pa : List (BitVec 64)) : List Nat → Nat → Nat → List Nat
   | pk, _, 0 => pk
   | pk, k, c + 1 => convK l pa (if IsLoc l pk pa k then pk.set k P_REG else pk) (k + 1) c
+
+theorem convK_getD_lt {l : Nat} {pa : List (BitVec 64)} : ∀ (c : Nat) (pk : List Nat) (k j : Nat), j < k →
+    (convK l pa pk k c).getD j 0 = pk.getD j 0
+  | 0, _, _, _, _ => rfl
+  | c + 1, pk, k, j, h => by
+    simp only [convK]; rw [convK_getD_lt c _ (k + 1) j (by omega)]
+    split
+    · simp [List.getD_eq_getElem?_getD, List.getElem?_set_ne (show k ≠ j by omega)]
+    · rfl
+/-- After `convLocal l k c`, no slot in `[k, k + c)` is a pending copy of `l`. -/
+theorem convK_noLoc {l : Nat} {pa : List (BitVec 64)} : ∀ (c : Nat) (pk : List Nat) (k j : Nat), k ≤ j →
+    j < k + c → ¬ IsLoc l (convK l pa pk k c) pa j
+  | 0, _, _, _, h1, h2 => by omega
+  | c + 1, pk, k, j, h1, h2 => by
+    simp only [convK]
+    by_cases e : j = k
+    · subst e
+      intro hL
+      have := hL.1
+      rw [convK_getD_lt c _ (j + 1) j (by omega)] at this
+      by_cases hk : IsLoc l pk pa j
+      · rw [if_pos hk] at this
+        by_cases hj : j < pk.length
+        · simp [List.getD_eq_getElem?_getD, List.getElem?_set_self hj, P_REG, P_LOCAL] at this
+        · have h := hk.1
+          simp [List.getD_eq_getElem?_getD, List.getElem?_eq_none (show pk.length ≤ j by omega), P_LOCAL] at h
+      · rw [if_neg hk] at this; exact hk ⟨this, hL.2⟩
+    · exact convK_noLoc c _ (k + 1) j (by omega) (by omega)
 
 theorem exec_convLocal {l : Nat} (hl : l < 2 ^ 40) (i : JIn) (k c : Nat) (s : JS) :
     exec (convLocal l k c) i s = ((), { s with

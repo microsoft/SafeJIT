@@ -594,6 +594,11 @@ theorem RegsOk.agree {ε : JEnv} {x y : Nat → BitVec 64} {ls : List (BitVec 64
     by rw [hy S5 (by decide), h6], by rw [hy S6 (by decide), h7], by rw [hy S7 (by decide), h8],
     fun k hk h2 h3 => by rw [hy k hk]; exact h9 k hk h2 h3, hl.agree hy⟩
 
+/-- Only `r` and the scratch `t6` changed. -/
+theorem RegsOk.fetch {ε : JEnv} {x y : Nat → BitVec 64} {ls : List (BitVec 64)} (h : RegsOk ε x ls) {r : Nat}
+    (hc : r ∈ callerSaved) (hy : ∀ j, j ≠ r → j ≠ T6 → y j = x j) : RegsOk ε y ls :=
+  h.agree (fun j hj => hy j (fun e => hj (e ▸ hc)) (fun e => hj (e ▸ (by decide))))
+
 /-- The value of the materialized constant `a`. -/
 def cval (a : BitVec 64) : BitVec 64 :=
   if a >>> 48 = 0xFFF9#64 then ((a <<< 32) >>> 32) ||| INT_BOX else a
@@ -608,12 +613,13 @@ def PendAt (pk : List Nat) (pa : List (BitVec 64)) (pb : Nat) (x : Nat → BitVe
     (pk.getD k 0 = P_LOCAL → (pa.getD k 0).toNat < ls.length ∧ (pa.getD k 0).toNat < 2 ^ 16)
 
 theorem PendAt.agree {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat} {x y : Nat → BitVec 64}
-    {ls st : List (BitVec 64)} (h : PendAt pk pa pb x ls st) (hy : ∀ r ∈ pool, y r = x r) :
+    {ls st : List (BitVec 64)} (h : PendAt pk pa pb x ls st)
+    (hy : ∀ k, pb ≤ k → k < st.length → y (preg k) = x (preg k)) :
     PendAt pk pa pb y ls st := by
   refine ⟨h.1, fun k h1 h2 => ⟨?_, (h.2 k h1 h2).2⟩⟩
   rw [(h.2 k h1 h2).1]; unfold pval
   split
-  · rw [hy _ (preg_mem k)]
+  · rw [hy k h1 h2]
   · rfl
 theorem PendAt.nil {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat} {x : Nat → BitVec 64}
     {ls st : List (BitVec 64)} (h : st.length ≤ pb) : PendAt pk pa pb x ls st :=
@@ -632,7 +638,7 @@ def jResP (ε : JEnv) (Φ : Byte → IP) (pk : List Nat) (pa : List (BitVec 64))
 variable {ε : JEnv} {Φ : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat}
   {x : Nat → BitVec 64} {ls st : List (BitVec 64)}
 
-theorem jResP_agree {y : Nat → BitVec 64} (hy : ∀ r ∈ pool, y r = x r) :
+theorem jResP_agree {y : Nat → BitVec 64} (hy : ∀ k, pb ≤ k → k < st.length → y (preg k) = x (preg k)) :
     jResP ε Φ pk pa pb x ls st ⊢ jResP ε Φ pk pa pb y ls st := by
   unfold jResP
   iintro ⟨%h, R, #Hv⟩
@@ -705,14 +711,16 @@ theorem jResP_pop {v : BitVec 64} : jResP ε Φ pk pa pb x ls (st ++ [v]) ⊢ jR
 
 /-- Push a pending slot of kind `K` (argument `a`) with value `v`, where the registers `x'` keep
 those of the pending slots. -/
-theorem jResP_push {x' : Nat → BitVec 64} {K : Nat} {a v : BitVec 64}
-    (hx : ∀ k, pb ≤ k → k < st.length → x' (preg k) = x (preg k))
-    (hval : pval x' ls st.length K a = v)
+theorem jResP_push {x' : Nat → BitVec 64} {K d pb' : Nat} {a v : BitVec 64} (hd : st.length = d)
+    (hpb : pb' = min d pb)
+    (hx : ∀ k, pb ≤ k → k < d → x' (preg k) = x (preg k))
+    (hval : pval x' ls d K a = v)
     (hloc : K = P_LOCAL → a.toNat < ls.length ∧ a.toNat < 2 ^ 16)
-    (hb : st.length + 1 ≤ min st.length pb + NPOOL)
-    (hk : st.length < pk.length) (ha : st.length < pa.length) :
+    (hb : d + 1 ≤ pb' + NPOOL)
+    (hk : d < pk.length) (ha : d < pa.length) :
     jResP ε Φ pk pa pb x ls st ∗ □ valOk v ⊢
-      jResP ε Φ (pk.set st.length K) (pa.set st.length a) (min st.length pb) x' ls (st ++ [v]) := by
+      jResP ε Φ (pk.set d K) (pa.set d a) pb' x' ls (st ++ [v]) := by
+  subst hd hpb
   unfold jResP
   iintro ⟨⟨%h, R, #Hv⟩, #Hw⟩
   isplitr
@@ -747,7 +755,6 @@ theorem jResP_push {x' : Nat → BitVec 64} {K : Nat} {a v : BitVec 64}
   · have hk' : k < st.length := by omega
     rw [List.getElem?_append_left hk'] at h2
     iapply Hv $$ %k %w %⟨by omega, h2⟩
-
 end
 
 theorem PendAt.conv {pk : List Nat} {pa : List (BitVec 64)} {pb l k : Nat} {x x1 : Nat → BitVec 64}
@@ -772,6 +779,22 @@ theorem PendAt.conv {pk : List Nat} {pa : List (BitVec 64)} {pb l k : Nat} {x x1
     split
     · rw [hx j h1 h2 e]
     · rfl
+
+/-- Writing local `u` keeps the pending slots that do not copy it. -/
+theorem PendAt.setL {pk : List Nat} {pa : List (BitVec 64)} {pb u : Nat} {x : Nat → BitVec 64}
+    {ls st : List (BitVec 64)} (h : PendAt pk pa pb x ls st)
+    (hn : ∀ k, pb ≤ k → k < st.length → ¬ IsLoc u pk pa k) (w : BitVec 64) :
+    PendAt pk pa pb x (ls.set u w) st := by
+  refine ⟨h.1, fun k h1 h2 => ⟨?_, by simpa using (h.2 k h1 h2).2⟩⟩
+  rw [(h.2 k h1 h2).1]; unfold pval
+  by_cases hR : pk.getD k 0 = P_REG
+  · rw [if_pos hR, if_pos hR]
+  rw [if_neg hR, if_neg hR]
+  by_cases hL : pk.getD k 0 = P_LOCAL
+  · rw [if_pos hL, if_pos hL]
+    have hne : (pa.getD k 0).toNat ≠ u := fun e => hn k h1 h2 ⟨hL, by rw [← e]; simp⟩
+    rw [getD_set_ne' (Ne.symm hne)]
+  · rw [if_neg hL, if_neg hL]
 
 section
 variable [G : EngineGS] [HG : HeapGS]
@@ -841,7 +864,7 @@ spec_theorem wp_boxWr {r : Nat} (hr : r < 32) (h0 : r ≠ 0) (hS : r ≠ S2) {i 
 /-- Give the pending copies of local `l` among the `c` slots from `k` on their own register. -/
 spec_theorem wp_convLocal {pk : List Nat} {pa : List (BitVec 64)} {pb l k c : Nat}
     (hC : Seg (compile ε.i).buf n (convW l pa pk k c)) (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals)
-    (hl : l < ls.length) (hkb : pb ≤ k) (hkc : k + c ≤ st.length) :
+    (hl : l < ls.length) (hkb : pb ≤ k) (hkc : c = 0 ∨ k + c ≤ st.length) :
     ⊢ jCtx ε Φ -∗ jResP ε Φ pk pa pb x ls st -∗
       (∀ x' : Nat → BitVec 64, ⌜∀ j, j ∉ pool → j ≠ T6 → x' j = x j⌝ -∗
           jResP ε Φ (convK l pa pk k c) pa pb x' ls st -∗

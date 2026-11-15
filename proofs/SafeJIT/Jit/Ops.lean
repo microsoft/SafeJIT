@@ -437,7 +437,7 @@ spec_holds wp_pushV := by
   iapply (wp_mvW (preg_lt st.length) h1 hC) $$ Hc
   inext
   ihave R := jResP_push (ε := ε) (Φ := Φ) (pk := pk) (pa := pa) (pb := pb) (x := x) (ls := ls) (st := st)
-    (x' := updX x (preg st.length) (x rs)) (K := P_REG) (a := 0) (v := x rs)
+    (x' := updX x (preg st.length) (x rs)) (K := P_REG) (a := 0) (v := x rs) rfl rfl
     (fun k h1 h2 => updX_ne _ _ _ _ (preg_ne h2 (by omega)))
     (by simp [pval, updX_same _ _ _ (preg_ne0 _)]) (by intro h; cases h)
     (by simp only [NPOOL] at hb ⊢; omega) hk ha $$ [R Hv]
@@ -479,6 +479,7 @@ spec_holds wp_convLocal := by
     iintro #Hj R K
     iapply K $$ %x %(fun _ _ _ => rfl) R
   | succ c ih =>
+    replace hkc := hkc.resolve_left (Nat.succ_ne_zero c)
     simp only [convW, convK] at hC ⊢
     by_cases hL : IsLoc l pk pa k
     · simp only [if_pos hL] at hC ⊢
@@ -499,12 +500,12 @@ spec_holds wp_convLocal := by
       rw [List.length_append, ← Nat.add_assoc]
       ihave R := jResP_close hP' $$ [R Hv]
       · iframe R; iexact Hv
-      iapply (ih c2 hr1 (by omega) (by omega)) $$ Hj R
+      iapply (ih c2 hr1 (by omega) (.inr (by omega))) $$ Hj R
       iintro %x' %hx' R
       iapply K $$ %x' %(fun j a b => (hx' j a b).trans (e2 j (fun h => a (h ▸ preg_mem k)) b)) R
     · simp only [if_neg hL, List.nil_append] at hC ⊢
       iintro #Hj R K
-      iapply (ih hC hr (by omega) (by omega)) $$ Hj R K
+      iapply (ih hC hr (by omega) (.inr (by omega))) $$ Hj R K
 
 spec_holds wp_fetch := by
   have hkn : ((k : Int)).toNat = k := Int.toNat_natCast k
@@ -604,6 +605,307 @@ spec_holds wp_fetch := by
     inext
     iapply K $$ %_ %⟨by rw [updX_same _ _ _ h0, hv]; exact cval_other hi,
       fun j e1 e2 => updX_ne _ _ _ _ e1⟩ R Hok
+
+end
+
+/-! ### The virtual instructions -/
+
+section
+variable [G : EngineGS] [HG : HeapGS]
+
+variable [Holds SafeJIT.Jit.wp_epi.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_boxWr.Stmt]
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
+
+spec_holds wp_DUP := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  have hw := hV.pb
+  rw [hn, exec_DUP pc n ε.i s (by omega)] at hc ⊢
+  unfold KFP; dsimp only; simp only [List.length_append, List.length_singleton]
+  have hC := CF.app' hs (ws := lsW ε.i.fc.nlocals s (preg (n + 1)) n) (by rfl) (by rfl) (by rfl) hc
+  iapply (wp_fetch (s := s) (k := n) (preg_lt _) (preg_ne0 _) (preg_nS2 _) hC hr hls (by omega) (by omega)
+    (.inr hV.virt)) $$ Hj R
+  iintro !> %x1 %⟨e1, e2⟩ R #Hok
+  have hr1 : RegsOk ε x1 ls := hr.fetch (preg_cs _) e2
+  ihave R := jResP_push (ε := ε) (Φ := Φ) (st := st) (pk := s.pkind) (pa := s.parg) (pb := s.pb) (x := x) (ls := ls)
+    (x' := x1) (K := P_REG) (a := 0) (v := st[n]) hn rfl
+    (fun k h1 h2 => e2 _ (preg_ne h2 (by simp only [NPOOL]; omega)) (preg_nT6 k))
+    (by unfold pval; rw [if_pos rfl, e1]) (by intro h; cases h) (by simp only [NPOOL]; omega)
+    (by have := hV.pk; omega) (by have := hV.pa; omega) $$ [R Hok]
+  · iframe R; iexact Hok
+  have hsn : st[n]? = some st[n] := List.getElem?_eq_getElem _
+  ihave %hsrc := tyOk_src $$ Ht
+  ihave #Hty := tyOk_getS (ls := ls) hsn $$ Ht
+  iapply K $$ %x1 %f %ls %(st ++ [st[n]]) %⟨hr1, hf, hls, by simp [hn]⟩ [] R HV
+  iapply (tyOk_mono (s := s) (s.stype.getD n 0) st[n]
+    (src_push (s := s) (r := s.ssrc.getD n (-1)) (by simp [hn])
+      (fun h0 => by rw [← hsrc n (by omega) h0]; exact hsn) hsrc)
+    (wit_push (s := s) (by simp [hn])) (fun j' v h => .inl (wit_keepL (by rfl) j' v h)))
+  iframe Ht Hty
+
+spec_holds wp_DUP2 := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  have hw := hV.pb
+  rw [hn, exec_DUP2 pc n ε.i s (by omega)] at hc ⊢
+  rw [show ((n : Int) + 1) = ((n + 1 : Nat) : Int) by push_cast; rfl] at hc ⊢
+  unfold KFP; dsimp only; simp only [List.length_append, List.length_singleton]
+  have hC := CF.app' hs (ws := lsW ε.i.fc.nlocals s (preg (n + 2)) n ++
+    lsW ε.i.fc.nlocals s (preg (n + 3)) ((n + 1 : Nat) : Int)) (by simp) (by rfl) (by rfl) hc
+  obtain ⟨c1, c2⟩ := Seg.append.1 hC
+  iapply (wp_fetch (s := s) (k := n) (preg_lt _) (preg_ne0 _) (preg_nS2 _) c1 hr hls (by omega) (by omega)
+    (.inr hV.virt)) $$ Hj R
+  iintro !> %x1 %⟨e1, e2⟩ R #Ha
+  have hr1 : RegsOk ε x1 ls := hr.fetch (preg_cs _) e2
+  ihave R := jResP_agree (st := st) (x := x) (y := x1)
+    (fun k h1 h2 => e2 _ (preg_ne (by omega) (by simp only [NPOOL]; omega)) (preg_nT6 k)) $$ R
+  iapply (wp_fetch (s := s) (k := n + 1) (preg_lt _) (preg_ne0 _) (preg_nS2 _)
+    c2 hr1 hls (by omega) (by omega) (.inr hV.virt)) $$ Hj R
+  iintro !> %x2 %⟨e3, e4⟩ R #Hb
+  have hr2 : RegsOk ε x2 ls := hr1.fetch (preg_cs _) e4
+  ihave R := jResP_agree (st := st) (x := x1) (y := x2)
+    (fun k h1 h2 => e4 _ (preg_ne (by omega) (by simp only [NPOOL]; omega)) (preg_nT6 k)) $$ R
+  have e5 : x2 (preg (n + 2)) = st[n] := by
+    rw [e4 _ (preg_ne (by omega) (by simp only [NPOOL]; omega)) (preg_nT6 _), e1]
+  ihave R := jResP_push (ε := ε) (Φ := Φ) (st := st) (pk := s.pkind) (pa := s.parg) (pb := s.pb) (x := x2) (ls := ls)
+    (x' := x2) (K := P_REG) (a := 0) (v := st[n]) hn rfl (fun _ _ _ => rfl)
+    (by unfold pval; rw [if_pos rfl, e5]) (by intro h; cases h) (by simp only [NPOOL]; omega)
+    (by have := hV.pk; omega) (by have := hV.pa; omega) $$ [R Ha]
+  · iframe R; iexact Ha
+  ihave R := jResP_push (ε := ε) (Φ := Φ) (st := st ++ [st[n]]) (pk := s.pkind.set (n + 2) P_REG) (pa := s.parg.set (n + 2) 0)
+    (pb := min (n + 2) s.pb) (x := x2) (ls := ls)
+    (x' := x2) (K := P_REG) (a := 0) (v := st[n + 1]) (d := n + 3)
+    (pb' := min (n + 2) s.pb) (by simp [hn]) (by omega) (fun _ _ _ => rfl)
+    (by unfold pval; rw [if_pos rfl, e3]) (by intro h; cases h) (by simp only [NPOOL]; omega)
+    (by have := hV.pk; simp; omega) (by have := hV.pa; simp; omega) $$ [R Hb]
+  · iframe R; iexact Hb
+  have hsa : st[n]? = some st[n] := List.getElem?_eq_getElem _
+  have hsb : (st ++ [st[n]])[n + 1]? = some st[n + 1] := by
+    rw [List.getElem?_append_left (by omega)]; exact List.getElem?_eq_getElem _
+  ihave #Ht1 := tyOk_dup (s := s) (s' := { s with stype := s.stype.set (n + 2) (s.stype.getD n 0), ssrc := s.ssrc.set (n + 2) (s.ssrc.getD n (-1)) }) (ls := ls) hsa (by simp [hn]) (by simp [hn]) rfl $$ Ht
+  iapply K $$ %x2 %f %ls %(st ++ [st[n]] ++ [st[n + 1]]) %⟨hr2, hf, hls, by simp [hn]⟩ [] R HV
+  iapply (tyOk_dup (k := n + 1) hsb
+    (by simp [hn, List.getD_eq_getElem?_getD, List.getElem?_set])
+    (by simp [hn, List.getD_eq_getElem?_getD, List.getElem?_set]) (by rfl)) $$ Ht1
+
+spec_holds wp_GET_LOCAL := by
+  rw [exec_GET_LOCAL]
+  have hj16 := u16_lt ε.i.fc (pc + 1)
+  generalize ε.i.fc.u16 (pc + 1) = j at hj hj16 ⊢
+  iintro #Hj K #Ht R HV
+  have hw := hV.pb
+  ihave ⟨%hP, R⟩ := jResP_pend $$ R
+  ihave ⟨R, Hv⟩ := jResP_open $$ R
+  ihave ⟨R, #Hl⟩ := jRes_valL $$ R
+  ihave R := jResP_close hP $$ [R Hv]
+  · iframe R; iexact Hv
+  have hlj : ls[j]? = some ls[j] := List.getElem?_eq_getElem hj
+  ihave #Hok : □ valOk ls[j] $$ [Hl]
+  · imodintro; iapply Hl $$ %j %_ %hlj
+  have hjn : (BitVec.ofNat 64 j).toNat = j := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  ihave R := jResP_push (ε := ε) (Φ := Φ) (st := st) (pk := s.pkind) (pa := s.parg) (pb := s.pb) (x := x) (ls := ls)
+    (x' := x) (K := P_LOCAL) (a := BitVec.ofNat 64 j) (v := ls[j]) rfl rfl
+    (fun _ _ _ => rfl)
+    (by unfold pval; rw [if_neg (by decide), if_pos rfl, hjn]; simp [List.getD_eq_getElem?_getD, hlj])
+    (fun _ => by rw [hjn]; exact ⟨hj, hj16⟩) (by simp only [NPOOL]; omega)
+    (by have := hV.pk; omega) (by have := hV.pa; omega) $$ [R Hok]
+  · iframe R; iexact Hok
+  ihave %hsrc := tyOk_src $$ Ht
+  ihave #Hty := tyOk_getL (st := st) hlj $$ Ht
+  unfold KFP
+  iapply K $$ %x %f %ls %(st ++ [ls[j]]) %⟨hr, hf, hls, by simp⟩ [] R HV
+  iapply (tyOk_mono (s := s) (s.ltype.getD j 0) ls[j]
+    (src_push (s := s) (r := (j : Int)) (by rfl) (fun _ => by simpa using hlj) hsrc)
+    (wit_push (s := s) (by rfl)) (fun j' v h => .inl (wit_keepL (by rfl) j' v h)))
+  iframe Ht Hty
+
+spec_holds wp_CONST := by
+  rw [exec_CONST]
+  obtain ⟨v, hv⟩ : ∃ v, ε.i.consts.getD (ε.i.fc.u16 (pc + 1)) 0 = v := ⟨_, rfl⟩
+  rw [hv]
+  iintro #Hj K #Ht R HV
+  have hw := hV.pb
+  ihave ⟨%hP, R⟩ := jResP_pend $$ R
+  ihave ⟨R, Hv⟩ := jResP_open $$ R
+  ihave ⟨R, #Hk⟩ := jRes_const hu hv $$ Hj R
+  ihave R := jResP_close hP $$ [R Hv]
+  · iframe R; iexact Hv
+  ihave #Hok : □ valOk (cval v) $$ [Hk]
+  · unfold cval; split
+    · imodintro; unfold valOk; ileft; ipureintro; exact isNum_box _
+    · iexact Hk
+  ihave R := jResP_push (ε := ε) (Φ := Φ) (st := st) (pk := s.pkind) (pa := s.parg) (pb := s.pb) (x := x) (ls := ls)
+    (x' := x) (K := P_CONST) (a := v) (v := cval v) rfl rfl (fun _ _ _ => rfl)
+    (by unfold pval; rw [if_neg (by decide), if_neg (by decide)]) (by intro h; cases h)
+    (by simp only [NPOOL]; omega) (by have := hV.pk; omega) (by have := hV.pa; omega) $$ [R Hok]
+  · iframe R; iexact Hok
+  unfold KFP
+  iapply K $$ %x %f %ls %(st ++ [cval v]) %⟨hr, hf, hls, by simp⟩ [] R HV
+  iapply (tyOk_pushT (by rfl) (by rfl) (by rfl))
+  isplit
+  · iexact Ht
+  unfold constTy cval
+  by_cases hi : v >>> 48 = 0xFFF9#64
+  · rw [if_pos hi, if_pos hi]; iapply tyV_triv (by decide) (fun h => absurd h (by decide))
+  · rw [if_neg hi, if_neg hi]; iapply tyV_triv (constTy_arr v) (constTy_bool v)
+
+spec_holds wp_GET_GLOBAL := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  have hw := hV.pb
+  rw [exec_GET_GLOBAL pc st.length ε.i s (by omega) hV.virt] at hc ⊢
+  unfold KFP; dsimp only; simp only [List.length_append, List.length_singleton]
+  have hC := CF.app' hs (ws := ldxCode T0 S7 ((ε.i.fc.u16 (pc + 1) : Int) * 8) ++ [wMV (preg st.length) T0])
+    (by simp) (by rfl) (by rfl) hc
+  obtain ⟨c1, c2⟩ := Seg.append.1 hC
+  ihave ⟨%hP, R⟩ := jResP_pend $$ R
+  ihave ⟨R, Hv⟩ := jResP_open $$ R
+  iapply (wp_ldG (ls := ls) (st := st.take s.pb) (show T0 < 32 by decide) c1 hr rfl hg) $$ Hj R
+  iintro !> %v R #Hw
+  generalize hx1 : updX (scr x S7 ((ε.i.fc.u16 (pc + 1) : Int) * 8)) T0 v = x1
+  have e1 : x1 T0 = v := by rw [← hx1, updX_same _ _ _ (by decide)]
+  have e2 : ∀ j, j ≠ T0 → j ≠ T6 → x1 j = x j := fun j a b => by rw [← hx1, updX_ne _ _ _ _ a, scr_ne b]
+  have hr1 : RegsOk ε x1 ls := hr.fetch (by decide) e2
+  ihave R := jResP_close (hP.agree (fun k _ _ => e2 _ (preg_nT0 k) (preg_nT6 k))) $$ [R Hv]
+  · iframe R; iexact Hv
+  rw [← e1]
+  iapply (wp_pushV (show T0 < 32 by decide) c2 (by simp only [NPOOL]; omega) (by have := hV.pk; omega)
+    (by have := hV.pa; omega)) $$ Hj R Hw
+  iintro !> R
+  have hr2 : RegsOk ε (updX x1 (preg st.length) (x1 T0)) ls := hr1.upd (preg_cs _) _
+  iapply K $$ %_ %f %ls %(st ++ [x1 T0]) %⟨hr2, hf, hls, by simp⟩ [] R HV
+  iapply (tyOk_pushU (by rfl) (by rfl) (by rfl)) $$ Ht
+
+spec_holds wp_SET_GLOBAL := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  rw [List.length_append, List.length_singleton, exec_SET_GLOBAL pc st.length ε.i s (by omega)] at hc ⊢
+  unfold KFP; dsimp only; simp only [List.length_append, List.length_singleton]
+  have hC := CF.app' hs (ws := lsW ε.i.fc.nlocals s T0 st.length ++ sdxCode T0 S7 ((ε.i.fc.u16 (pc + 1) : Int) * 8))
+    (by simp) (by rfl) (by rfl) hc
+  obtain ⟨c1, c2⟩ := Seg.append.1 hC
+  iapply (wp_fetch (s := s) (st := st ++ [v]) (k := st.length) (show T0 < 32 by decide) (by decide) (by decide)
+    c1 hr hls (by simp) (by omega) (.inr hV.virt)) $$ Hj R
+  iintro !> %x1 %⟨e1, e2⟩ R #Hv
+  have hv1 : x1 T0 = v := by rw [e1]; simp
+  have hr1 : RegsOk ε x1 ls := hr.fetch (by decide) e2
+  ihave R := jResP_pop $$ R
+  ihave R := jResP_agree (st := st) (x := x) (y := x1) (fun k _ _ => e2 _ (preg_nT0 k) (preg_nT6 k)) $$ R
+  ihave ⟨%hP, R⟩ := jResP_pend $$ R
+  ihave ⟨R, Hw⟩ := jResP_open $$ R
+  ihave #Hv : □ valOk (x1 T0) $$ [Hv]
+  · rw [hv1]; simp; iexact Hv
+  iapply (wp_stG (ls := ls) (st := st.take s.pb) (show T0 < 32 by decide) (by decide) c2 hr1 rfl hg) $$ Hj R Hv
+  iintro !> R
+  ihave R := jResP_close (hP.agree (fun k _ _ => scr_ne (preg_nT6 k))) $$ [R Hw]
+  · iframe R; iexact Hw
+  iapply K $$ %_ %f %ls %st %⟨hr1.scr _ _, hf, hls, rfl⟩ [] R HV
+  iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
+  iapply tyOk_pop $$ Ht
+
+theorem pool_cs : ∀ j ∈ pool, j ∈ callerSaved := by decide
+
+spec_holds wp_SET_LOCAL := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  have hw := hV.pb
+  rw [List.length_append, List.length_singleton, exec_SET_LOCAL pc st.length ε.i s (by omega)] at hc ⊢
+  have hu16 := u16_lt ε.i.fc (pc + 1)
+  generalize ε.i.fc.u16 (pc + 1) = u at hu hc hu16 ⊢
+  ihave ⟨%hP, R⟩ := jResP_pend $$ R
+  have hb8 : st.length + 1 ≤ s.pb + NPOOL := by have := hP.1; simpa using this
+  have hgv : (st ++ [v])[st.length]'(by simp) = v := by simp
+  have hnl : ∀ k, s.pb ≤ k → k < st.length →
+      ¬ IsLoc u (convK u s.parg s.pkind s.pb (min (st.length - s.pb) NPOOL)) s.parg k :=
+    fun k h1 h2 => convK_noLoc _ _ _ _ h1 (by simp only [NPOOL] at *; omega)
+  have hr0 : ∀ {y : Nat → BitVec 64}, (∀ j, j ∉ pool → j ≠ T6 → y j = x j) → RegsOk ε y ls :=
+    fun hy => hr.agree (fun j hj => hy j (fun h => hj (pool_cs j h)) (fun h => hj (h ▸ (by decide))))
+  by_cases hl : u < NLREG
+  · simp only [hl, if_true] at hc ⊢
+    unfold KFP; dsimp only [convS]; simp only [List.length_append]
+    have hC := CF.app' hs (ws := convW u s.parg s.pkind s.pb (min (st.length - s.pb) NPOOL) ++
+      lsW ε.i.fc.nlocals (convS u st.length s) (locReg u) st.length) (by simp [convS]) (by rfl) (by rfl) hc
+    obtain ⟨c1, c2⟩ := Seg.append.1 hC
+    have hl0 : locReg u ≠ 0 ∧ locReg u ≠ S2 := by
+      rcases locReg_cases hl with e | e | e | e | e <;> rw [e] <;> decide
+    iapply (wp_convLocal (k := s.pb) c1 hr hls hu (Nat.le_refl _)
+      (by simp only [NPOOL] at *; simp; omega)) $$ Hj R
+    iintro %x1 %e1 R
+    have hr1 : RegsOk ε x1 ls := hr0 e1
+    ihave R : jResP ε Φ (convS u st.length s).pkind (convS u st.length s).parg (convS u st.length s).pb x1 ls
+      (st ++ [v]) $$ [R]
+    · dsimp only [convS]; iexact R
+    iapply (wp_fetch (s := convS u st.length s) (st := st ++ [v]) (k := st.length) (locReg_lt u) hl0.1 hl0.2 c2 hr1 hls
+      (by simp) (by omega) (.inr hV.virt)) $$ Hj R
+    iintro !> %x2 %⟨e2, e3⟩ R #Hv
+    ihave #Hv : □ valOk v $$ [Hv]
+    · rw [hgv] at e2 ⊢; iexact Hv
+    rw [hgv] at e2
+    ihave R := jResP_pop $$ R
+    ihave ⟨%hP1, R⟩ := jResP_pend $$ R
+    ihave ⟨R, Hw⟩ := jResP_open $$ R
+    ihave R := jRes_setR (u := u) hl v $$ [R Hv]
+    · iframe R; iexact Hv
+    have hr2 : RegsOk ε x2 (ls.set u v) := (hr1.setR hl v).agree fun j hj => by
+      by_cases e : j = locReg u
+      · subst e; rw [updX_same _ _ _ hl0.1, e2]
+      · rw [updX_ne _ _ _ _ e, e3 j e (fun h => hj (h ▸ (by decide)))]
+    have hP2 := (hP1.setL hnl v).agree (y := x2)
+      (fun k _ _ => e3 _ (fun h => locReg_nc hl (h ▸ preg_cs k)) (preg_nT6 k))
+    ihave R := jResP_close hP2 $$ [R Hw]
+    · iframe R; iexact Hw
+    ihave %hsrc := tyOk_src $$ Ht
+    dsimp only [convS]
+    iapply K $$ %x2 %f %(ls.set u v) %st %⟨hr2, hf, by simp [hls], rfl⟩ [] R HV
+    iapply (tyOk_mono0 (s := s) (ls := ls) (st := st ++ [v]) (src_setL (by rfl) hsrc)
+      (by exact fun k v h => wit_pop k v h) (wit_setL (by rfl))) $$ Ht
+  · simp only [hl, if_false] at hc ⊢
+    unfold KFP; dsimp only [convS]; simp only [List.length_append, ← Nat.add_assoc]
+    have hC := CF.app' hs (ws := convW u s.parg s.pkind s.pb (min (st.length - s.pb) NPOOL) ++
+      (lsW ε.i.fc.nlocals (convS u st.length s) T0 st.length ++ sdxCode T0 S1 (localOff u)))
+      (by simp [convS]) (by rfl) (by rfl) hc
+    obtain ⟨c1, c23⟩ := Seg.append.1 hC
+    obtain ⟨c2, c3⟩ := Seg.append.1 c23
+    iapply (wp_convLocal (k := s.pb) c1 hr hls hu (Nat.le_refl _)
+      (by simp only [NPOOL] at *; simp; omega)) $$ Hj R
+    iintro %x1 %e1 R
+    have hr1 : RegsOk ε x1 ls := hr0 e1
+    ihave R : jResP ε Φ (convS u st.length s).pkind (convS u st.length s).parg (convS u st.length s).pb x1 ls
+      (st ++ [v]) $$ [R]
+    · dsimp only [convS]; iexact R
+    iapply (wp_fetch (s := convS u st.length s) (st := st ++ [v]) (k := st.length) (show T0 < 32 by decide)
+      (by decide) (by decide) c2 hr1 hls (by simp) (by omega) (.inr hV.virt)) $$ Hj R
+    iintro !> %x2 %⟨e2, e3⟩ R #Hv
+    ihave #Hv : □ valOk (x2 T0) $$ [Hv]
+    · rw [e2]; iexact Hv
+    rw [hgv] at e2
+    have hr2 : RegsOk ε x2 ls := hr1.fetch (by decide) e3
+    ihave R := jResP_pop $$ R
+    ihave ⟨%hP1, R⟩ := jResP_pend $$ R
+    ihave ⟨R, Hw⟩ := jResP_open $$ R
+    iapply (wp_stF (ls := ls) (st := st.take (convS u st.length s).pb) (j := u) (show T0 < 32 by decide) (by decide) c3 hr2
+      (by simp only [localOff]) (by simp; omega) (by omega) (ls' := ls.set u (x2 T0)) (st' := st.take (convS u st.length s).pb)
+      ⟨by rw [List.set_append_left _ _ hu], by simp⟩) $$ Hj R Hv
+    iintro !> R
+    rw [e2]
+    have hP2 := (hP1.setL hnl v).agree (y := scr x2 S1 (localOff u))
+      (fun k _ _ => by rw [scr_ne (preg_nT6 k)]; exact e3 _ (preg_nT0 k) (preg_nT6 k))
+    ihave R := jResP_close hP2 $$ [R Hw]
+    · iframe R; iexact Hw
+    ihave %hsrc := tyOk_src $$ Ht
+    dsimp only [convS]
+    iapply K $$ %_ %f %(ls.set u v) %st %⟨(hr2.scr _ _).setM (by omega) v, hf, by simp [hls], rfl⟩ [] R HV
+    iapply (tyOk_mono0 (s := s) (ls := ls) (st := st ++ [v]) (src_setL (by rfl) hsrc)
+      (by exact fun k v h => wit_pop k v h) (wit_setL (by rfl))) $$ Ht
 
 end
 
