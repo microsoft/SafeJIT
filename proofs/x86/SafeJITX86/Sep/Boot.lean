@@ -18,153 +18,22 @@ The start-up code itself is run by `safe_of_main` (`Start.lean`); the
 initial owned cells are the segments and the kernel's stack (`bootCells`).
 -/
 import SafeJITX86.Sep.Res
+import SafeJIT.Sep.BootMem
 import SafeJITX86.Sep.Rules
 import SafeJITX86.Start
 
 namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS Cell)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-! ## Cells of byte ranges -/
-
-/-- The cells of the bytes `bs` at `a`, with protection `p`. -/
-def cellsOf (a : Addr) (p : Perm) : List Byte → List (Addr × Cell)
-  | [] => []
-  | b :: bs => (a, ⟨p, b⟩) :: cellsOf (a + 1) p bs
-
-theorem toNat_add_ofNat {a : Addr} {i : Nat} (h : a.toNat + i < 2 ^ 64) :
-    (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
-  simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-
-theorem mem_cellsOf : ∀ {a : Addr} {p : Perm} {bs : List Byte} {x : Addr} {c : Cell},
-    (x, c) ∈ cellsOf a p bs → ∃ i < bs.length, x = a + BitVec.ofNat 64 i ∧ c = ⟨p, bs.getD i 0⟩
-  | _, _, [], _, _, h => by simp [cellsOf] at h
-  | a, p, b :: bs, x, c, h => by
-    simp only [cellsOf, List.mem_cons, Prod.mk.injEq] at h
-    rcases h with ⟨rfl, rfl⟩ | h
-    · exact ⟨0, by simp, by simp, by simp⟩
-    · obtain ⟨i, hi, rfl, rfl⟩ := mem_cellsOf h
-      refine ⟨i + 1, by simp; omega, ?_, by simp⟩
-      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
-
-theorem cellsOf_key {a : Addr} {p : Perm} {bs : List Byte} {x : Addr} {c : Cell}
-    (h : (x, c) ∈ cellsOf a p bs) (hw : a.toNat + bs.length ≤ 2 ^ 64) :
-    a.toNat ≤ x.toNat ∧ x.toNat < a.toNat + bs.length := by
-  obtain ⟨i, hi, rfl, -⟩ := mem_cellsOf h
-  have : (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-  omega
-
-theorem mem_keys {L : List (Addr × Cell)} {x : Addr} (h : x ∈ L.map (·.1)) : ∃ c, (x, c) ∈ L := by
-  obtain ⟨⟨y, c⟩, hm, rfl⟩ := List.mem_map.1 h
-  exact ⟨c, hm⟩
-
-theorem toNat_add_one {a : Addr} (h : a.toNat + 1 < 2 ^ 64) : (a + 1).toNat = a.toNat + 1 := by
-  have h1 : (1 : Addr).toNat = 1 := rfl
-  rw [BitVec.toNat_add, h1]; omega
-
-theorem cellsOf_nodup : ∀ (a : Addr) (p : Perm) (bs : List Byte), a.toNat + bs.length ≤ 2 ^ 64 →
-    ((cellsOf a p bs).map (·.1)).Nodup
-  | _, _, [], _ => by simp [cellsOf]
-  | a, p, [b], hw => by simp [cellsOf]
-  | a, p, b :: b' :: bs', hw => by
-    generalize hbs : b' :: bs' = bs at hw ⊢
-    have hb : bs.length ≥ 1 := by subst hbs; simp
-    simp only [cellsOf, List.map_cons, List.nodup_cons]
-    have hw' : (a + 1).toNat + bs.length ≤ 2 ^ 64 := by
-      simp only [List.length_cons] at hw
-      rw [toNat_add_one (by omega)]; omega
-    refine ⟨fun hm => ?_, cellsOf_nodup (a + 1) p bs hw'⟩
-    obtain ⟨c, hc⟩ := mem_keys hm
-    have := cellsOf_key hc hw'
-    simp only [List.length_cons] at hw
-    rw [toNat_add_one (by omega)] at this
-    omega
-
-/-- Cells of disjoint ranges have distinct keys. -/
-theorem cellsOf_nodup_append {L : List (Addr × Cell)} {a : Addr} {p : Perm} {bs : List Byte}
-    (hL : (L.map (·.1)).Nodup) (hw : a.toNat + bs.length ≤ 2 ^ 64)
-    (hd : ∀ x c, (x, c) ∈ L → x.toNat < a.toNat ∨ a.toNat + bs.length ≤ x.toNat) :
-    ((L ++ cellsOf a p bs).map (·.1)).Nodup := by
-  rw [List.map_append, List.nodup_append]
-  refine ⟨hL, cellsOf_nodup a p bs hw, fun x hx y hy hxy => ?_⟩
-  subst hxy
-  obtain ⟨c, hc⟩ := mem_keys hx
-  obtain ⟨c', hc'⟩ := mem_keys hy
-  have := cellsOf_key hc' hw
-  rcases hd x c hc with h | h <;> omega
-
-theorem get?_ofList_mem {L : List (Addr × Cell)} {x : Addr} {c : Cell}
-    (h : get? (PartialMap.ofList (M := MemF) L) x = some c) : (x, c) ∈ L := by
-  induction L with
-  | nil => simp [PartialMap.ofList, get?_empty] at h
-  | cons kv L ih =>
-    obtain ⟨k, v⟩ := kv
-    rw [LawfulPartialMap.ofList_cons, LawfulPartialMap.get?_insert_some_iff] at h
-    rcases h with ⟨rfl, rfl⟩ | ⟨-, h⟩
-    · exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (ih h)
+attribute [local simp] memBytes_length
 
 theorem memOK_ofList {L : List (Addr × Cell)} {μ : Mem}
     (h : ∀ x c, (x, c) ∈ L → μ x = some c ∧ UserAddr x) : MemOK (PartialMap.ofList L) μ :=
   ⟨fun _ _ hg => (h _ _ (get?_ofList_mem hg)).1, fun _ _ hg => (h _ _ (get?_ofList_mem hg)).2⟩
-
-/-! ## Loads read the bytes of memory -/
-
-theorem loadList_get {μ : Mem} : ∀ {n : Nat} {a : Addr} {s : List Byte}, μ.loadList a n = some s →
-    s.length = n ∧ ∀ j < n, ∃ c : Cell, μ (a + BitVec.ofNat 64 j) = some c ∧ c.val = s.getD j 0
-  | 0, a, s, h => by simp [Mem.loadList] at h; subst h; simp
-  | n + 1, a, s, h => by
-    simp only [Mem.loadList, Option.bind_eq_bind, Option.pure_def] at h
-    cases h0 : μ a with
-    | none => simp [h0] at h
-    | some c =>
-      cases h1 : μ.loadList (a + 1) n with
-      | none => simp only [h0, h1, Option.bind_some, Option.bind_none] at h; cases h
-      | some r =>
-        simp only [h0, h1, Option.bind_some, Option.some.injEq] at h
-        subst h
-        obtain ⟨hl, hr⟩ := loadList_get h1
-        refine ⟨by simp [hl], fun j hj => ?_⟩
-        cases j with
-        | zero => exact ⟨c, by simpa using h0, rfl⟩
-        | succ j =>
-          obtain ⟨c', hc', hv⟩ := hr j (by omega)
-          refine ⟨c', ?_, by simpa using hv⟩
-          rw [← hc']; congr 1
-          apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
-
-/-- A load reads the bytes of its value. -/
-theorem load_get {μ : Mem} : ∀ {n : Nat} {a : Addr} {w : BitVec (8 * n)}, μ.load a n = some w →
-    ∀ i < n, ∃ c : Cell, μ (a + BitVec.ofNat 64 i) = some c ∧ c.val = w.extractLsb' (8 * i) 8
-  | 0, _, _, _, i, hi => absurd hi (by omega)
-  | n + 1, a, w, h, i, hi => by
-    simp only [Mem.load, Option.bind_eq_bind] at h
-    cases hc : μ a with
-    | none => simp [hc] at h
-    | some c =>
-      simp only [hc, Option.bind_some] at h
-      generalize hr : μ.load (a + 1) n = o at h
-      cases o with
-      | none => simp at h
-      | some r =>
-        simp only [hr, Option.bind_some, Option.pure_def, Option.some.injEq] at h
-        subst h
-        cases i with
-        | zero =>
-          refine ⟨c, by simpa using hc, ?_⟩
-          apply BitVec.eq_of_getLsbD_eq; intro j hj
-          simp [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, hj]
-        | succ i =>
-          obtain ⟨c', h1, h2⟩ := load_get hr i (by omega)
-          refine ⟨c', ?_, ?_⟩
-          · rw [← h1]; congr 1; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
-          · rw [h2]; apply BitVec.eq_of_getLsbD_eq; intro j hj
-            simp [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, hj,
-              show 8 * i + j < 8 * n by omega, show ¬ 8 * (i + 1) + j < 8 by omega,
-              show 8 * (i + 1) + j - 8 = 8 * i + j by omega]
 
 theorem qword_getD (w : BitVec 64) {j : Nat} (hj : j < 8) :
     (qword w).getD j 0 = w.extractLsb' (8 * j) 8 := by
@@ -175,38 +44,6 @@ theorem load8_get {μ : Mem} {a : Addr} {w : BitVec 64} (h : μ.load a 8 = some 
     ∀ j < 8, ∃ c : Cell, μ (a + BitVec.ofNat 64 j) = some c ∧ c.val = (qword w).getD j 0 := by
   intro j hj
   rw [qword_getD _ hj]; exact load_get h j hj
-
-/-- The bytes `[lo, lo + n)` of memory (`0` where unmapped). -/
-def memBytes (μ : Mem) (lo : Addr) (n : Nat) : List Byte :=
-  (List.range n).map fun i => ((μ (lo + BitVec.ofNat 64 i)).map Cell.val).getD 0
-
-@[simp] theorem memBytes_length (μ : Mem) (lo : Addr) (n : Nat) : (memBytes μ lo n).length = n := by
-  simp [memBytes]
-
-theorem memBytes_getD {μ : Mem} {lo : Addr} {n i : Nat} (hi : i < n) :
-    (memBytes μ lo n).getD i 0 = ((μ (lo + BitVec.ofNat 64 i)).map Cell.val).getD 0 := by
-  simp [memBytes, List.getD_eq_getElem?_getD, hi]
-
-/-- Bytes read from inside `[lo, lo + n)` are a slice of `memBytes`. -/
-theorem memBytes_slice {μ : Mem} {lo a : Addr} {n k : Nat} {s : List Byte}
-    (hl : s.length = k)
-    (hg : ∀ j < k, ∃ c : Cell, μ (a + BitVec.ofNat 64 j) = some c ∧ c.val = s.getD j 0)
-    (hlo : lo.toNat ≤ a.toNat) (hhi : a.toNat + k ≤ lo.toNat + n) :
-    s = ((memBytes μ lo n).drop (a.toNat - lo.toNat)).take k := by
-  apply List.ext_getElem
-  · simp [memBytes_length]; omega
-  intro j h1 h2
-  obtain ⟨c, hc, hv⟩ := hg j (by omega)
-  have e : lo + BitVec.ofNat 64 (a.toNat - lo.toNat + j) = a + BitVec.ofNat 64 j := by
-    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
-  have := memBytes_getD (μ := μ) (lo := lo) (n := n) (i := a.toNat - lo.toNat + j) (by omega)
-  rw [e, hc] at this
-  have h3 : a.toNat - lo.toNat + j < (memBytes μ lo n).length := by simp [memBytes_length]; omega
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h3] at this
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h1] at hv
-  simp only [Option.getD_some, Option.map_some] at this hv
-  simp only [List.getElem_take, List.getElem_drop]
-  exact hv.symm.trans this.symm
 
 /-! ## The image -/
 
@@ -406,44 +243,7 @@ theorem boot_nodup {μ₀ : Mem} {lo hi : Addr} (h46 : 2 ^ 46 ≤ lo.toNat) (hhi
 
 /-! ## Byte ranges -/
 
-variable [G : X86GS]
-
-theorem bytesQ_append {dq : DFrac} {p : Perm} :
-    ∀ (bs cs : List Byte) (a : Addr),
-    bytesQ a dq p (bs ++ cs) ⊣⊢ bytesQ a dq p bs ∗ bytesQ (a + BitVec.ofNat 64 bs.length) dq p cs
-  | [], cs, a => by simp only [List.nil_append, bytesQ, List.length_nil, BitVec.add_zero]; exact emp_sep.symm
-  | b :: bs, cs, a => by
-    simp only [List.cons_append, bytesQ, List.length_cons]
-    rw [show a + BitVec.ofNat 64 (bs.length + 1) = a + 1 + BitVec.ofNat 64 bs.length by
-      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega]
-    exact (sep_congr .rfl (bytesQ_append bs cs (a + 1))).trans sep_assoc.symm
-
-theorem bytesQ_split {dq : DFrac} {p : Perm} (bs : List Byte) (i : Nat) (a : Addr) :
-    bytesQ a dq p bs ⊣⊢
-      bytesQ a dq p (bs.take i) ∗ bytesQ (a + BitVec.ofNat 64 (min i bs.length)) dq p (bs.drop i) := by
-  conv => lhs; rw [← List.take_append_drop i bs]
-  rw [← List.length_take]
-  exact bytesQ_append _ _ a
-
-/-- A persistent range contains each of its slices. -/
-theorem bytesQ_slice {p : Perm} {a b : Addr} {bs piece : List Byte} (i : Nat)
-    (hb : b = a + BitVec.ofNat 64 i) (hp : (bs.drop i).take piece.length = piece)
-    (h : i + piece.length ≤ bs.length) :
-    bytesQ a .discard p bs ⊢ bytesQ b .discard p piece := by
-  subst hb; rw [← hp]; generalize piece.length = k at h ⊢
-  refine (bytesQ_split bs i a).1.trans (sep_elim_right.trans ?_)
-  rw [Nat.min_eq_left (by omega)]
-  exact (bytesQ_split _ k _).1.trans sep_elim_left
-
-theorem bytesQ_persist {p : Perm} :
-    ∀ (bs : List Byte) (a : Addr) (dq : DFrac), ⊢ bytesQ a dq p bs ==∗ bytesQ a .discard p bs
-  | [], _, _ => by iintro _; imodintro; simp only [bytesQ]; iempintro
-  | b :: bs, a, dq => by
-    simp only [bytesQ]
-    iintro ⟨H0, Hr⟩
-    imod ptsC_persist $$ H0 with H0
-    imod bytesQ_persist bs (a + 1) dq $$ Hr with Hr
-    imodintro; iframe
+variable [G : EngineGS]
 
 theorem cellsOf_bootW {p : Perm} (hw : p.w = true) : ∀ (a : Addr) (bs : List Byte),
     ([∗list] kv ∈ cellsOf a p bs, bootCell kv.1 kv.2) ⊢ bytesAt a p bs
@@ -463,15 +263,11 @@ theorem cellsOf_bootR {p : Perm} (hw : p.w = false) : ∀ (a : Addr) (bs : List 
 
 /-! ## `argv` -/
 
-/-- The C string `s` at `a`, persistent. -/
-def cstrQ (a : Addr) (p : Perm) (s : List Byte) : IP :=
-  iprop(⌜0 ∉ s⌝ ∗ bytesQ a .discard p (s ++ [0]))
-
 /-- The `argv` array at `a`: pointers to the given strings, then `NULL`. -/
 def argvAt : Addr → List (Addr × List Byte) → IP
   | a, [] => bytesQ a .discard stackPerm (qword 0)
   | a, e :: t => iprop(bytesQ a .discard stackPerm (qword e.1) ∗ ⌜e.1 ≠ 0⌝ ∗
-      cstrQ e.1 stackPerm e.2 ∗ argvAt (a + 8) t)
+      cstrQ e.1 .discard stackPerm e.2 ∗ argvAt (a + 8) t)
 
 instance {a l} : Persistent (argvAt (G := G) a l) := by
   induction l generalizing a with
@@ -486,7 +282,7 @@ theorem stack_slice {μ : Mem} {lo x : Addr} {L k : Nat} {s : List Byte} {p : Pe
     bytesQ lo .discard p (memBytes μ lo L) ⊢ bytesQ x .discard p s := by
   refine bytesQ_slice (x.toNat - lo.toNat) ?_ ?_ (by rw [memBytes_length]; omega)
   · apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-  · rw [hl]; exact (memBytes_slice hl hg hlo hhi).symm
+  · rw [hl]; exact (memBytes_slice_of hl hg hlo hhi).symm
 
 theorem argv_from {μ : Mem} {sp lo hi : Addr} {argv : List (List Byte)}
     (hf : StackFrame μ sp lo hi argv) :
@@ -554,7 +350,7 @@ omit G in
 `argv` array and the initial kernel state, `main` (and everything it returns
 to) runs safely. -/
 def MainSepSpec : Prop :=
-  ∀ [G : X86GS] (f : Regs) (args : List (Addr × List Byte)) (argv : Addr) (fs : List Byte → Option (List Byte)),
+  ∀ [G : EngineGS] (f : Regs) (args : List (Addr × List Byte)) (argv : Addr) (fs : List Byte → Option (List Byte)),
     MainRegs f args.length argv →
     ⊢ bytesQ Image.seg0.vaddr .discard Image.seg0.perm (segBytes Image.seg0) -∗
       codeAt Image.seg1.vaddr (segBytes Image.seg1) -∗

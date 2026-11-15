@@ -22,6 +22,7 @@ import SafeJITX86.Sep.StepTac
 import SafeJITX86.Bridges
 
 namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
@@ -83,7 +84,7 @@ theorem take_drop_set {bs ds : List Byte} {i : Nat} (hl : ds.length = bs.length)
         simp only [List.getElem_drop, List.length_take]
         congr 1; omega
 
-variable [G : X86GS]
+variable [G : EngineGS]
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {bs ds : List Byte} {dq dq' : DFrac}

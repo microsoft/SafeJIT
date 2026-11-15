@@ -14,6 +14,7 @@ import SafeJITX86.Code
 import Iris.ProgramLogic.Lifting
 
 namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Byte Mem OS Cell Perm SysOutcome)
 open SafeJIT.X86
@@ -84,7 +85,7 @@ theorem ofNat_ne_zero {i : Nat} (h0 : 0 < i) (h : i < 2 ^ 64) :
   have := congrArg BitVec.toNat he
   simp at this; omega
 
-variable [G : X86GS]
+variable [G : EngineGS]
 
 /-! ## Ghost lookup and update of byte ranges -/
 

@@ -359,8 +359,10 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
 Function proofs are Iris weakest preconditions, as on RV64 (there is no
 `SafeN`-level function spec).
 
-* `Ghost.lean`: the ghost state (`X86GS`): an authoritative map of owned
-  memory cells (`↦ₘ`, `bytesQ`, `bytesAt`) and the kernel state (`osIs`).
+* The ghost state and byte ranges are shared with RV64:
+  `SafeJIT.Sep.Ghost` (`EngineGS`, `↦ₘ`, `osIs`), `SafeJIT.Sep.PtsN`,
+  `SafeJIT.Sep.Bytes` (`bytesQ`, `bytesAt`, `cstrQ`) and
+  `SafeJIT.Sep.BootMem` (initial cells, `memBytes`).
 * `Lang.lean`: the process as an Iris language whose steps are whole
   instructions and syscalls. `safeN_of_safeFrom` turns adequacy's
   conclusion into `SafeN`.

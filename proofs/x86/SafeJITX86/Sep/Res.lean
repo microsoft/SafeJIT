@@ -1,16 +1,19 @@
 /-
 Separation-logic resources for the x86 instruction-level language.
 
-The ghost state is in `Sep/Ghost`.  The state interpretation differs from RV64's: x86 has no CLINT to avoid,
-and its instruction fetches are coherent with stores, so there is no
-clean-address bookkeeping.
+The ghost state (`EngineGS`) and byte ranges are shared with RV64
+(`SafeJIT.Sep.Ghost`/`Bytes`).  The state interpretation differs from RV64's:
+x86 has no CLINT to avoid, and its instruction fetches are coherent with
+stores, so there is no clean-address bookkeeping (the engine's ghost maps
+start empty).
 
 `sep_adequacy` turns an Iris WP for a configuration into `SafeFrom`.
 -/
 import SafeJITX86.Sep.Lang
-import SafeJITX86.Sep.Ghost
+import SafeJIT.Sep.Bytes
 
 namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
 open SafeJIT.Proc (Addr Byte Mem OS Cell Perm)
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
@@ -22,13 +25,13 @@ structure MemOK (h : MemF Cell) (μ : Mem) : Prop where
   sub : ∀ a c, get? h a = some c → μ a = some c
   user : ∀ a c, get? h a = some c → UserAddr a
 
-variable [G : X86GS]
+variable [G : EngineGS]
 
 /-- The state interpretation. -/
 def memInterp (m : AMem) : IP :=
   iprop(∃ h, (G.γm ↪●MAP h) ∗ ⌜MemOK h m.mem⌝ ∗ (G.γo ↪VAR{.own (1 : Qp).half} m.os))
 
-instance x86IrisGS : IrisGS_gen .hasLC AExpr X86S where
+instance x86IrisGS : IrisGS_gen .hasLC AExpr EngineS where
   stateInterp m _ _ _ := memInterp m
   numLatersPerStep _ := 0
   forkPost _ := iprop(True)
@@ -70,7 +73,7 @@ theorem boot_cells : ∀ (l : List (Addr × Cell)),
 /-- The proof obligation for a configuration: from the cells in `l` (see
 `bootCell`) and ownership of the kernel state, the process runs safely. -/
 abbrev SepSafe (f : Regs) (l : List (Addr × Cell)) (os : OS) : Prop :=
-  ∀ [G : X86GS], ⊢ ([∗list] kv ∈ l, bootCell kv.1 kv.2) -∗ osIs os -∗
+  ∀ [G : EngineGS], ⊢ ([∗list] kv ∈ l, bootCell kv.1 kv.2) -∗ osIs os -∗
     WP (AExpr.run f) {{ _v, iprop(True) }}
 
 omit G in
@@ -79,15 +82,18 @@ theorem sep_adequacy (f : Regs) (m : AMem) (l : List (Addr × Cell)) (hnd : NoDu
     (hok : MemOK (PartialMap.ofList l) m.mem) (Hwp : SepSafe f l m.os) :
     SafeFrom (.run f, m) := by
   intro t σ hr e he
-  refine (wp_adequacy (GF := X86S) .NotStuck (AExpr.run f) m (fun _ => True) ?_).adequate_not_stuck
+  refine (wp_adequacy (GF := EngineS) .NotStuck (AExpr.run f) m (fun _ => True) ?_).adequate_not_stuck
     t σ e rfl hr he
   intro inv κs
-  imod (ghost_map_alloc (GF := X86S) (H := MemF) (PartialMap.ofList l : MemF Cell))
+  imod (ghost_map_alloc (GF := EngineS) (H := MemF) (PartialMap.ofList l : MemF Cell))
     with ⟨%γm, Hauth, Hpts⟩
-  imod (ghost_var_alloc (GF := X86S) m.os) with ⟨%γo, Hos⟩
-  ihave ⟨Hos1, Hos2⟩ := (ghost_var_split (GF := X86S) γo m.os (1 : Qp).half (1 : Qp).half) $$ [Hos]
+  imod (ghost_var_alloc (GF := EngineS) m.os) with ⟨%γo, Hos⟩
+  ihave ⟨Hos1, Hos2⟩ := (ghost_var_split (GF := EngineS) γo m.os (1 : Qp).half (1 : Qp).half) $$ [Hos]
   · rw [Qp.half_add_half]; iexact Hos
-  letI G : X86GS := ⟨γm, γo⟩
+  imod (ghost_map_alloc_empty (GF := EngineS) (K := Addr) (V := List Nat) (H := MemF)) with ⟨%γs, -⟩
+  imod (ghost_map_alloc_empty (GF := EngineS) (K := Addr) (V := List Nat) (H := MemF)) with ⟨%γl, -⟩
+  imod (ghost_map_alloc_empty (GF := EngineS) (K := Addr) (V := Unit) (H := MemF)) with ⟨%γk, -⟩
+  letI G : EngineGS := ⟨γm, γo, γs, γl, γk⟩
   have H := @Hwp G
   have hl : ([∗map] k ↦ v ∈ (PartialMap.ofList l : MemF Cell), γm ↪◯MAP[k] v) ⊢
       [∗list] kv ∈ l, kv.1 ↦ₘ kv.2 :=

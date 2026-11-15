@@ -5,7 +5,7 @@ The text segment becomes the persistent `textCode` and read-only data (`text_ro`
 `ro_boot`); the initialized data segment is carved into `opt`, the standard streams, the
 `fopen` slot and the read-only `double` constants (`data_boot`).
 -/
-import SafeJIT.Sep.BootMem
+import SafeJIT.Sep.BootCells
 import SafeJIT.Jit.Intf.Dispatch
 import SafeJIT.Jit.Size
 import SafeJIT.Sep.Intf.MainTail

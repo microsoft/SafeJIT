@@ -241,11 +241,6 @@ end heap
 
 /-! ## The initial stack -/
 
-omit G in
-theorem toNat_add_ofNat {a : Addr} {i : Nat} (h : a.toNat + i < 2 ^ 64) :
-    (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
-  simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-
 /-- A persistent memory range contains everything loaded from inside it. -/
 theorem stack_slice {μ : Mem} {lo x : Addr} {L k : Nat} {s : List Byte} {p : Perm}
     (hs : μ.loadList x k = some s) (hlo : lo.toNat ≤ x.toNat) (hhi : x.toNat + k ≤ lo.toNat + L) :

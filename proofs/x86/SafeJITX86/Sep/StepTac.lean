@@ -22,6 +22,7 @@ import SafeJITX86.StepTac
 import SafeJITX86.Sep.Rules
 
 namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Byte Mem OS)
 open SafeJIT.X86

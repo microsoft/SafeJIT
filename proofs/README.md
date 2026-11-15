@@ -296,6 +296,12 @@ before it is used.
        (`giSaved`, `inSaved`, `eSaved`).
    - `Sep/Points.lean`, `Sep/Bytes.lean`, `Sep/Slots.lean`: multi-byte points-to `ptsN`,
      byte strings and stack `slots`.
+   - Architecture-neutral modules, shared with the x86 development (`x86/`), import neither
+     Sail model: `Sep/Ghost.lean` (the ghost state `EngineGS`, `↦ₘ`, `osIs`, `cleanAt`),
+     `Sep/PtsN.lean` (`ptsN`, `cleanN`), `Sep/Bytes.lean`, `Sep/Slots.lean` and
+     `Sep/BootMem.lean` (the initial cells, `memBytes`). Their RV64 counterparts are
+     `Sep/Res.lean` (`MemOK`, the state interpretation and adequacy), `Sep/Points.lean`
+     (`ptsN` against `MemOK`) and `Sep/BootCells.lean`.
    - libc and the runtime: `malloc` and friends, string functions, `strtod`, the
      `printf` family, stdio, `to_string`, the bignum formatter, `js_error` and the binary and
      unary operators (`Sep/Malloc.lean` through `Sep/UnOp.lean`).
@@ -361,7 +367,7 @@ before it is used.
    template lemmas, soundness of the abstract slot/local types used for guard elimination,
    and correctness of the deopt/OSR exits, which store pc and depth consistently with the
    interpreter. `mprotect` to R+X and a *successful* `riscv_flush_icache` make the code
-   fetchable. In the separation logic, a persistent `cleanAt a` token (`Sep/Res.lean`)
+   fetchable. In the separation logic, a persistent `cleanAt a` token (`Sep/Ghost.lean`)
    records that byte `a` is read-only and clean. `instrAt` requires it, and only the flush
    rule (`wp_sys_flush_icache`) or boot hands it out. `jit_compile` unmaps the code and
    fails if the flush fails.

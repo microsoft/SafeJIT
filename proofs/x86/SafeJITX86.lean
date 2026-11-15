@@ -160,7 +160,6 @@ import SafeJITX86.BridgeRepB
 import SafeJITX86.Logic
 import SafeJITX86.Code
 import SafeJITX86.StepTac
-import SafeJITX86.Sep.Ghost
 import SafeJITX86.Sep.Lang
 import SafeJITX86.Sep.Res
 import SafeJITX86.Sep.Rules
