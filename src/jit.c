@@ -47,7 +47,7 @@ bool jit_supported(void) {
  * ==================================================================== */
 enum {
   ZERO = 0, RA = 1, SP = 2, T0 = 5, T1 = 6, T2 = 7, S1 = 9, A0 = 10, A1, A2, A3, A4, A5,
-  S2 = 18, S3, S4, S5, S6, S7, T6 = 31,
+  S0 = 8, S2 = 18, S3, S4, S5, S6, S7, S8, S9, S10, S11, T6 = 31,
 };
 enum { FT0 = 0, FT1 = 1 };
 enum { BEQ = 0, BNE = 1, BLT = 4, BGE = 5, BLTU = 6, BGEU = 7 };
@@ -279,7 +279,21 @@ static void *const helpers[] = {
     [H_NEW_OBJECT] = (void *)rt_new_object, [H_GET_PROP] = (void *)rt_get_prop,
     [H_SET_PROP] = (void *)rt_set_prop,
 };
+/* The first NLREG locals live in the callee-saved registers loc_regs. Their
+ * frame slots are stale except right after spill_locals, which runs before
+ * every helper call (helpers may collect garbage or inspect the frame) and at
+ * the deopt exit. */
+#define NLREG 5
+static const int loc_regs[NLREG] = {S0, S8, S9, S10, S11};
+static int nlreg(J *j) { return j->fn->nlocals < NLREG ? j->fn->nlocals : NLREG; }
+static GEN void spill_locals(J *j) {
+  for (int l = 0; l < nlreg(j); l++) SD(j, loc_regs[l], R_SLOTS, l * 8);
+}
+static GEN void fill_locals(J *j) {
+  for (int l = 0; l < nlreg(j); l++) LD(j, loc_regs[l], R_SLOTS, l * 8);
+}
 static GEN void call_helper(J *j, int h) {
+  spill_locals(j);
   LD(j, T0, R_HELPERS, h * 8);
   JALR(j, RA, T0, 0);
 }
@@ -809,9 +823,9 @@ static GEN void gen_get_length(J *j, int pc, int d) {
  * and jumps straight to native_target, which is pc 0 for a normal call or
  * a loop header for OSR. */
 static GEN void gen_prologue(J *j) {
-  static const int saved[] = {RA, S1, S2, S3, S4, S5, S6, S7};
-  ADDI(j, SP, SP, -64);
-  for (int i = 0; i < 8; i++) SD(j, saved[i], SP, i * 8);
+  static const int saved[] = {RA, S1, S2, S3, S4, S5, S6, S7, S0, S8, S9, S10, S11};
+  ADDI(j, SP, SP, -112);
+  for (int i = 0; i < 13; i++) SD(j, saved[i], SP, i * 8);
   ADDI(j, R_FRAME, A0, 0);
   LD(j, R_SLOTS, A0, offsetof(Frame, slots));
   LI(j, R_INTBOX, (int64_t)INT_BOX);
@@ -819,16 +833,18 @@ static GEN void gen_prologue(J *j) {
   LI(j, R_INTTAG, TAG_INT);
   LI(j, R_HELPERS, (int64_t)(uintptr_t)helpers);
   LI(j, R_GLOBALS, (int64_t)(uintptr_t)vm_globals);
+  fill_locals(j);
   JALR(j, ZERO, A1, 0);
 
   /* deopt_exit: t0 = bytecode pc, t1 = stack depth */
   j->deopt_exit = j->len;
+  spill_locals(j);
   SW(j, T0, R_FRAME, offsetof(Frame, pc));
   SW(j, T1, R_FRAME, offsetof(Frame, sp));
   ADDI(j, A0, ZERO, 1);
   j->epilogue = j->len;
-  for (int i = 0; i < 8; i++) LD(j, saved[i], SP, i * 8);
-  ADDI(j, SP, SP, 64);
+  for (int i = 0; i < 13; i++) LD(j, saved[i], SP, i * 8);
+  ADDI(j, SP, SP, 112);
   JALR(j, ZERO, RA, 0);
 }
 
@@ -902,15 +918,21 @@ static GEN void gen_dup2(J *j, int d) {
 }
 
 static GEN void gen_get_local(J *j, int l, int d) {
-  LDX(j, T0, R_SLOTS, local_off(l));
-  SDX(j, T0, R_SLOTS, stack_off(j, d));
+  if (l < NLREG) SDX(j, loc_regs[l], R_SLOTS, stack_off(j, d));
+  else {
+    LDX(j, T0, R_SLOTS, local_off(l));
+    SDX(j, T0, R_SLOTS, stack_off(j, d));
+  }
   j->stype[d] = j->ltype[l];
   j->ssrc[d] = l;
 }
 
 static GEN void gen_set_local(J *j, int l, int d) {
-  load_stack(j, T0, d - 1);
-  SDX(j, T0, R_SLOTS, local_off(l));
+  if (l < NLREG) load_stack(j, loc_regs[l], d - 1);
+  else {
+    load_stack(j, T0, d - 1);
+    SDX(j, T0, R_SLOTS, local_off(l));
+  }
   for (int k = 0; k < d - 1; k++)
     if (j->ssrc[k] == l) j->ssrc[k] = -1;
   j->ltype[l] = j->stype[d - 1];
