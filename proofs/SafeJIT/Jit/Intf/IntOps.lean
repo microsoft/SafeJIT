@@ -173,12 +173,6 @@ open Std.Do in
 spec_theorem scr_guardInt {r : Nat} {k : Int} (hrc : r ∈ callerSaved) (h1 : r < 32) (hT : r ≠ T0) :
     ScrSeg (guardInt r k)
 
-spec_theorem wp_boxWr {r : Nat} (hr : r < 32) (h0 : r ≠ 0) (hS : r ≠ S2) {i : JIn} {E : CoPset} {B : Addr} {n : Nat}
-    {x f : Nat → BitVec 64} {Φ : Byte → IP} (hC : Seg (compile i).buf n (boxWr r)) :
-    ⊢ codeAt B (compile i).buf -∗
-      ▷ WP (AExpr.run ⟨ipc B (n + 3), updX x r (((x r <<< 32) >>> 32) ||| x S2), f⟩)
-        @ Stuckness.NotStuck; E {{ Φ }} -∗
-      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}
 
 theorem boxBool_special {v : BitVec 64} (h : v = 0#64 ∨ v = 1#64) : IsSpecial (v ||| V_FALSE) := by
   rcases h with rfl | rfl <;> (unfold IsSpecial V_FALSE ptrMask; decide)

@@ -528,33 +528,6 @@ theorem jCtx_frm {ε : JEnv} {Φ : Byte → IP} :
   exact ⟨hfc ▸ hN, ha, hE ▸ ε.E.isLt, hg, hfc' ▸ hwf.2.2.1, hfc' ▸ hwf.2.2.2.1⟩
 theorem ofInt_off (n : Nat) : BitVec.ofInt 64 ((n : Int) * 8) = BitVec.ofNat 64 (8 * n) := by
   rw [show (n : Int) * 8 = ((8 * n : Nat) : Int) by push_cast; omega, BitVec.ofInt_natCast]
-omit G HG in
-theorem exec_GET_LOCAL_R (pc d : Nat) (i : JIn) (s : JS) (hl : i.fc.u16 (pc+1) < NLREG)
-    (o3 : -2^63 ≤ ((i.fc.nlocals : Int) + d) * 8) (o4 : ((i.fc.nlocals : Int) + d) * 8 < 2^63) :
-    exec (genInsn pc Op.GET_LOCAL d) i s = (0, { s with
-      buf := s.buf ++ sdxCode (locReg (i.fc.u16 (pc+1))) S1 (((i.fc.nlocals : Int) + d) * 8),
-      stype := s.stype.set d (s.ltype.getD (i.fc.u16 (pc+1)) 0), ssrc := s.ssrc.set d (i.fc.u16 (pc+1)) }) := by
-  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, hl,
-    exec_SDX (locReg_lt _) (show S1 < 32 by decide) _ o3 o4]
-
-omit G HG in
-theorem exec_GET_LOCAL (pc d : Nat) (i : JIn) (s : JS) (hl : NLREG ≤ i.fc.u16 (pc+1)) (o1 : -2^63 ≤ localOff (i.fc.u16 (pc+1)))
-    (o2 : localOff (i.fc.u16 (pc+1)) < 2^63)
-    (o3 : -2^63 ≤ ((i.fc.nlocals : Int) + d) * 8) (o4 : ((i.fc.nlocals : Int) + d) * 8 < 2^63) :
-    exec (genInsn pc Op.GET_LOCAL d) i s = (0, { s with
-      buf := s.buf ++ ldxCode T0 S1 (localOff (i.fc.u16 (pc+1))) ++ sdxCode T0 S1 (((i.fc.nlocals : Int) + d) * 8),
-      stype := s.stype.set d (s.ltype.getD (i.fc.u16 (pc+1)) 0), ssrc := s.ssrc.set d (i.fc.u16 (pc+1)) }) := by
-  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, Nat.not_lt.2 hl,
-    exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2,
-    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) _ o3 o4]
-
-spec_theorem wp_GET_LOCAL {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)}
-    {pc q : Nat} {s : JS} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hj : ε.i.fc.u16 (pc + 1) < ls.length) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc Op.GET_LOCAL st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.GET_LOCAL st.length) ε.i s).2 (st.length + 1) -∗
-      tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
-
 end
 
 /-! ## Generic frame and global accesses -/
@@ -607,13 +580,303 @@ end
 
 /-! ## The code of the simple instructions -/
 
-theorem loadStack_exec (rd : Nat) (k : Int) (i : JIn) (s : JS) :
+/-! ## The virtual operand stack -/
+
+theorem loadStack_exec (rd : Nat) (k : Int) (i : JIn) (s : JS) (hv : s.virt = false) :
     exec (loadStack rd k) i s = exec (LDX rd S1 (((i.fc.nlocals : Int) + k) * 8)) i s := by
-  simp [loadStack, exec_bind, stackOff_exec]
+  simp [loadStack, exec_bind, stackOff_exec, hv]
+
+theorem RegsOk.agree {ε : JEnv} {x y : Nat → BitVec 64} {ls : List (BitVec 64)} (h : RegsOk ε x ls)
+    (hy : ∀ j, j ∉ callerSaved → y j = x j) : RegsOk ε y ls := by
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hl⟩ := h
+  refine ⟨by rw [hy 0 (by decide), h0], by rw [hy SP (by decide), h1], by rw [hy S1 (by decide), h2],
+    by rw [hy S2 (by decide), h3], by rw [hy S3 (by decide), h4], by rw [hy S4 (by decide), h5],
+    by rw [hy S5 (by decide), h6], by rw [hy S6 (by decide), h7], by rw [hy S7 (by decide), h8],
+    fun k hk h2 h3 => by rw [hy k hk]; exact h9 k hk h2 h3, hl.agree hy⟩
+
+/-- The value of the materialized constant `a`. -/
+def cval (a : BitVec 64) : BitVec 64 :=
+  if a >>> 48 = 0xFFF9#64 then ((a <<< 32) >>> 32) ||| INT_BOX else a
+/-- The value of the pending slot `k` of the given kind. -/
+def pval (x : Nat → BitVec 64) (ls : List (BitVec 64)) (k kind : Nat) (a : BitVec 64) : BitVec 64 :=
+  if kind = P_REG then x (preg k) else if kind = P_LOCAL then ls.getD a.toNat 0 else cval a
+/-- The slots `[pb, st.length)` of the stack `st` are pending, as `pk`/`pa` say. -/
+def PendAt (pk : List Nat) (pa : List (BitVec 64)) (pb : Nat) (x : Nat → BitVec 64)
+    (ls st : List (BitVec 64)) : Prop :=
+  st.length ≤ pb + NPOOL ∧ ∀ k, pb ≤ k → k < st.length →
+    st[k]? = some (pval x ls k (pk.getD k 0) (pa.getD k 0)) ∧
+    (pk.getD k 0 = P_LOCAL → (pa.getD k 0).toNat < ls.length ∧ (pa.getD k 0).toNat < 2 ^ 16)
+
+theorem PendAt.agree {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat} {x y : Nat → BitVec 64}
+    {ls st : List (BitVec 64)} (h : PendAt pk pa pb x ls st) (hy : ∀ r ∈ pool, y r = x r) :
+    PendAt pk pa pb y ls st := by
+  refine ⟨h.1, fun k h1 h2 => ⟨?_, (h.2 k h1 h2).2⟩⟩
+  rw [(h.2 k h1 h2).1]; unfold pval
+  split
+  · rw [hy _ (preg_mem k)]
+  · rfl
+theorem PendAt.nil {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat} {x : Nat → BitVec 64}
+    {ls st : List (BitVec 64)} (h : st.length ≤ pb) : PendAt pk pa pb x ls st :=
+  ⟨by omega, fun k h1 h2 => by omega⟩
+
+section
+variable [G : EngineGS] [HG : HeapGS]
+
+/-- The resources of running JIT code with the locals `ls` and the stack `st` whose slots
+`[pb, st.length)` are pending: the frame holds the others. -/
+def jResP (ε : JEnv) (Φ : Byte → IP) (pk : List Nat) (pa : List (BitVec 64)) (pb : Nat)
+    (x : Nat → BitVec 64) (ls st : List (BitVec 64)) : IP := iprop(
+  ⌜PendAt pk pa pb x ls st⌝ ∗ jRes ε Φ ls (st.take pb) ∗
+    □ (∀ (k : Nat) (v : BitVec 64), ⌜pb ≤ k ∧ st[k]? = some v⌝ → valOk v))
+
+variable {ε : JEnv} {Φ : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat}
+  {x : Nat → BitVec 64} {ls st : List (BitVec 64)}
+
+theorem jResP_agree {y : Nat → BitVec 64} (hy : ∀ r ∈ pool, y r = x r) :
+    jResP ε Φ pk pa pb x ls st ⊢ jResP ε Φ pk pa pb y ls st := by
+  unfold jResP
+  iintro ⟨%h, R, #Hv⟩
+  isplitr; · ipureintro; exact h.agree hy
+  iframe R; iexact Hv
+/-- Nothing pending. -/
+theorem jResP_of (h : st.length ≤ pb) : jRes ε Φ ls st ⊢ jResP ε Φ pk pa pb x ls st := by
+  unfold jResP
+  iintro R
+  isplitr; · ipureintro; exact PendAt.nil h
+  rw [List.take_of_length_le h]; iframe R
+  imodintro; iintro %k %v %hk; exfalso
+  have := (List.getElem?_eq_some_iff.1 hk.2).1; omega
+theorem jResP_to (h : st.length ≤ pb) : jResP ε Φ pk pa pb x ls st ⊢ jRes ε Φ ls st := by
+  unfold jResP
+  iintro ⟨-, R, -⟩
+  rw [List.take_of_length_le h]; iexact R
+theorem jResP_pend : jResP ε Φ pk pa pb x ls st ⊢ ⌜PendAt pk pa pb x ls st⌝ ∗ jResP ε Φ pk pa pb x ls st := by
+  unfold jResP; iintro ⟨%h, R, #Hv⟩
+  isplitr; · ipureintro; exact h
+  isplitr; · ipureintro; exact h
+  iframe R; iexact Hv
+theorem jResP_val {k : Nat} (h1 : pb ≤ k) (h2 : k < st.length) :
+    jResP ε Φ pk pa pb x ls st ⊢ jResP ε Φ pk pa pb x ls st ∗ □ valOk st[k] := by
+  unfold jResP; iintro ⟨%h, R, #Hv⟩
+  isplitl [R]
+  · isplitr; · ipureintro; exact h
+    iframe R; iexact Hv
+  iapply Hv $$ %k %st[k] %⟨h1, List.getElem?_eq_getElem h2⟩
+
+/-- The frame part of `jResP`. -/
+def jValP (pb : Nat) (st : List (BitVec 64)) : IP :=
+  iprop(□ (∀ (k : Nat) (v : BitVec 64), ⌜pb ≤ k ∧ st[k]? = some v⌝ → valOk v))
+theorem jResP_open : jResP ε Φ pk pa pb x ls st ⊢ jRes ε Φ ls (st.take pb) ∗ jValP pb st := by
+  unfold jResP jValP; iintro ⟨-, R, #Hv⟩; iframe R; iexact Hv
+theorem jResP_close {pk' : List Nat} {pa' : List (BitVec 64)} {x' : Nat → BitVec 64}
+    (h : PendAt pk' pa' pb x' ls st) :
+    jRes ε Φ ls (st.take pb) ∗ jValP pb st ⊢ jResP ε Φ pk' pa' pb x' ls st := by
+  unfold jResP jValP; iintro ⟨R, #Hv⟩
+  isplitr; · ipureintro; exact h
+  iframe R; iexact Hv
+
+omit G HG in
+theorem getD_set_ne' {α : Type} {l : List α} {k j : Nat} {a d : α} (h : j ≠ k) :
+    (l.set j a).getD k d = l.getD k d := by
+  simp [List.getD_eq_getElem?_getD, List.getElem?_set_ne h]
+omit G HG in
+theorem getD_set_self' {α : Type} {l : List α} {j : Nat} {a d : α} (h : j < l.length) :
+    (l.set j a).getD j d = a := by
+  simp [List.getD_eq_getElem?_getD, List.getElem?_set_self h]
+
+/-- Pop a slot. -/
+theorem jResP_pop {v : BitVec 64} : jResP ε Φ pk pa pb x ls (st ++ [v]) ⊢ jResP ε Φ pk pa pb x ls st := by
+  unfold jResP
+  iintro ⟨%h, R, #Hv⟩
+  isplitr
+  · ipureintro
+    refine ⟨by have := h.1; simp at this; omega, fun k h1 h2 => ?_⟩
+    have := h.2 k h1 (by simp; omega)
+    rwa [List.getElem?_append_left h2] at this
+  isplitl [R]
+  · by_cases hp : pb ≤ st.length
+    · rw [List.take_append_of_le_length hp]; iexact R
+    · rw [List.take_of_length_le (show (st ++ [v]).length ≤ pb by simp; omega)] at *
+      rw [List.take_of_length_le (show st.length ≤ pb by omega)]
+      iapply jRes_pop $$ R
+  imodintro; iintro %k %w %⟨h1, h2⟩
+  have hk : k < st.length := (List.getElem?_eq_some_iff.1 h2).1
+  iapply Hv $$ %k %w %⟨h1, by rw [List.getElem?_append_left hk]; exact h2⟩
+
+/-- Push a pending slot of kind `K` (argument `a`) with value `v`, where the registers `x'` keep
+those of the pending slots. -/
+theorem jResP_push {x' : Nat → BitVec 64} {K : Nat} {a v : BitVec 64}
+    (hx : ∀ k, pb ≤ k → k < st.length → x' (preg k) = x (preg k))
+    (hval : pval x' ls st.length K a = v)
+    (hloc : K = P_LOCAL → a.toNat < ls.length ∧ a.toNat < 2 ^ 16)
+    (hb : st.length + 1 ≤ min st.length pb + NPOOL)
+    (hk : st.length < pk.length) (ha : st.length < pa.length) :
+    jResP ε Φ pk pa pb x ls st ∗ □ valOk v ⊢
+      jResP ε Φ (pk.set st.length K) (pa.set st.length a) (min st.length pb) x' ls (st ++ [v]) := by
+  unfold jResP
+  iintro ⟨⟨%h, R, #Hv⟩, #Hw⟩
+  isplitr
+  · ipureintro
+    refine ⟨by simp; omega, fun k h1 h2 => ?_⟩
+    simp only [List.length_append, List.length_singleton] at h2
+    by_cases e : k = st.length
+    · subst e
+      rw [getD_set_self' hk, getD_set_self' ha, List.getElem?_append_right (Nat.le_refl _)]
+      simp only [Nat.sub_self, List.getElem?_cons_zero]
+      exact ⟨by rw [hval], hloc⟩
+    · have hk' : k < st.length := by omega
+      have hpk : pb ≤ k := by omega
+      rw [getD_set_ne' (Ne.symm e), getD_set_ne' (Ne.symm e), List.getElem?_append_left hk']
+      refine ⟨?_, (h.2 k hpk hk').2⟩
+      rw [(h.2 k hpk hk').1]; unfold pval
+      split
+      · rw [hx k hpk hk']
+      · rfl
+  isplitl [R]
+  · by_cases hp : pb ≤ st.length
+    · rw [Nat.min_eq_right hp, List.take_append_of_le_length hp]; iexact R
+    · rw [Nat.min_eq_left (by omega), List.take_append_of_le_length (Nat.le_refl _), List.take_length,
+        List.take_of_length_le (show st.length ≤ pb by omega)]
+      iexact R
+  imodintro; iintro %k %w %⟨h1, h2⟩
+  have hk2 : k < st.length + 1 := by have := (List.getElem?_eq_some_iff.1 h2).1; simpa using this
+  by_cases e : k = st.length
+  · subst e
+    rw [List.getElem?_append_right (Nat.le_refl _)] at h2
+    simp at h2; subst h2; iexact Hw
+  · have hk' : k < st.length := by omega
+    rw [List.getElem?_append_left hk'] at h2
+    iapply Hv $$ %k %w %⟨by omega, h2⟩
+
+end
+
+theorem PendAt.conv {pk : List Nat} {pa : List (BitVec 64)} {pb l k : Nat} {x x1 : Nat → BitVec 64}
+    {ls st : List (BitVec 64)} (h : PendAt pk pa pb x ls st) (hL : IsLoc l pk pa k) (hl : l < 2 ^ 64)
+    (hx : ∀ j, pb ≤ j → j < st.length → j ≠ k → x1 (preg j) = x (preg j)) (hv : x1 (preg k) = ls.getD l 0) :
+    PendAt (pk.set k P_REG) pa pb x1 ls st := by
+  refine ⟨h.1, fun j h1 h2 => ?_⟩
+  by_cases e : j = k
+  · subst e
+    have hkl : j < pk.length := by
+      apply Classical.byContradiction; intro hc
+      have := hL.1
+      simp [List.getD_eq_getElem?_getD, List.getElem?_eq_none (show pk.length ≤ j by omega), P_LOCAL] at this
+    rw [getD_set_self' hkl]
+    refine ⟨?_, fun h => absurd h (by decide)⟩
+    rw [(h.2 j h1 h2).1]; unfold pval
+    rw [if_neg (by rw [hL.1]; decide), if_pos hL.1, if_pos rfl, hv, hL.2, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt hl]
+  · rw [getD_set_ne' (Ne.symm e)]
+    refine ⟨?_, (h.2 j h1 h2).2⟩
+    rw [(h.2 j h1 h2).1]; unfold pval
+    split
+    · rw [hx j h1 h2 e]
+    · rfl
+
+section
+variable [G : EngineGS] [HG : HeapGS]
+variable {ε : JEnv} {Φ : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat}
+  {x : Nat → BitVec 64} {ls st : List (BitVec 64)}
+
+/-- Turn the pending copy `k` of local `l` into a register slot. -/
+theorem jResP_conv {l k : Nat} {x1 : Nat → BitVec 64} (hP : PendAt pk pa pb x ls st) (hL : IsLoc l pk pa k)
+    (hl : l < 2 ^ 64) (hx : ∀ j, pb ≤ j → j < st.length → j ≠ k → x1 (preg j) = x (preg j))
+    (hv : x1 (preg k) = ls.getD l 0) :
+    jResP ε Φ pk pa pb x ls st ⊢ jResP ε Φ (pk.set k P_REG) pa pb x1 ls st := by
+  unfold jResP
+  iintro ⟨-, R, #Hv⟩
+  isplitr; · ipureintro; exact hP.conv hL hl hx hv
+  iframe R; iexact Hv
+
+end
+
+/-- The pending-stack facts at the start `s` of a virtual instruction with `d` stack entries. -/
+structure VOk (i : JIn) (s : JS) (d : Nat) : Prop where
+  virt : s.virt = true
+  pb : d ≤ s.pb + 6
+  pk : i.fc.maxStack ≤ s.pkind.length
+  pa : i.fc.maxStack ≤ s.parg.length
+
+theorem setWidth32_toInt {a : BitVec 64} (h : a.toNat < 2 ^ 16) : (a.setWidth 32).toInt = a.toNat := by
+  rw [BitVec.toInt_eq_toNat_of_lt (by simp [BitVec.toNat_setWidth]; omega)]
+  simp [BitVec.toNat_setWidth]; omega
+theorem cval_int {a : BitVec 64} (h : a >>> 48 = 0xFFF9#64) :
+    ((BitVec.ofInt 64 (a.setWidth 32).toInt <<< 32) >>> 32) ||| INT_BOX = cval a := by
+  unfold cval; rw [if_pos h]
+  have e : (BitVec.signExtend 64 (a.setWidth 32) <<< 32) >>> 32 = (a <<< 32) >>> 32 := by bv_decide
+  rw [← e]; rfl
+theorem cval_other {a : BitVec 64} (h : ¬ a >>> 48 = 0xFFF9#64) : BitVec.ofInt 64 a.toInt = cval a := by
+  unfold cval; rw [if_neg h, BitVec.ofInt_toInt]
+
+/-- Falling through to the end `s` of a virtual instruction's code with `n` stack entries. -/
+def KFP [G : EngineGS] [HG : HeapGS] (ε : JEnv) (Φ : Byte → IP) (s : JS) (n : Nat) : IP := iprop(
+  ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
+    ⌜RegsOk ε x ls ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ st.length = n⌝ -∗
+    tyOk s ls st -∗ jResP ε Φ s.pkind s.parg s.pb x ls st -∗ ▷ VC -∗
+    WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }})
+/-- The deopt stub `q` of a virtual instruction starting in the state `p` (whose code ends in `s`). -/
+def KDP [G : EngineGS] [HG : HeapGS] (ε : JEnv) (Φ : Byte → IP) (q : Nat) (s p : JS)
+    (ls st : List (BitVec 64)) : IP := iprop(
+  ⌜s.guards ≠ []⌝ -∗ ∀ (x f : Nat → BitVec 64), ⌜RegsOk ε x ls ∧ FKeep ε.f0 f⌝ -∗
+    jResP ε Φ p.pkind p.parg p.pb x ls st -∗ WP (AExpr.run ⟨ipc ε.B q, x, f⟩) {{ Φ }})
+
+section
+variable [G : EngineGS] [HG : HeapGS]
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {n : Nat}
+
+/-- `addi rd, a, 0`. -/
+spec_theorem wp_mvW {rd a : Nat} (h1 : rd < 32) (h2 : a < 32) {i : JIn} {E : CoPset} {B : Addr}
+    {Ψ : Byte → IP} (hC : Seg (compile i).buf n [wMV rd a]) :
+    ⊢ codeAt B (compile i).buf -∗
+      ▷ WP (AExpr.run ⟨ipc B (n + 1), updX x rd (x a), f⟩) @ Stuckness.NotStuck; E {{ Ψ }} -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Ψ }}
+
+spec_theorem wp_boxWr {r : Nat} (hr : r < 32) (h0 : r ≠ 0) (hS : r ≠ S2) {i : JIn} {E : CoPset} {B : Addr} {n : Nat}
+    {x f : Nat → BitVec 64} {Φ : Byte → IP} (hC : Seg (compile i).buf n (boxWr r)) :
+    ⊢ codeAt B (compile i).buf -∗
+      ▷ WP (AExpr.run ⟨ipc B (n + 3), updX x r (((x r <<< 32) >>> 32) ||| x S2), f⟩)
+        @ Stuckness.NotStuck; E {{ Φ }} -∗
+      WP (AExpr.run ⟨ipc B n, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}
+
+/-- Give the pending copies of local `l` among the `c` slots from `k` on their own register. -/
+spec_theorem wp_convLocal {pk : List Nat} {pa : List (BitVec 64)} {pb l k c : Nat}
+    (hC : Seg (compile ε.i).buf n (convW l pa pk k c)) (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals)
+    (hl : l < ls.length) (hkb : pb ≤ k) (hkc : k + c ≤ st.length) :
+    ⊢ jCtx ε Φ -∗ jResP ε Φ pk pa pb x ls st -∗
+      (∀ x' : Nat → BitVec 64, ⌜∀ j, j ∉ pool → j ≠ T6 → x' j = x j⌝ -∗
+          jResP ε Φ (convK l pa pk k c) pa pb x' ls st -∗
+          WP (AExpr.run ⟨ipc ε.B (n + (convW l pa pk k c).length), x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }}
+
+/-- Load the stack slot `k` (in the frame or pending) into `rd` (`t6` is scratch). -/
+spec_theorem wp_fetch {s : JS} {rd k : Nat} (h1 : rd < 32) (h0 : rd ≠ 0) (h2 : rd ≠ S2)
+    (hC : Seg (compile ε.i).buf n (lsW ε.i.fc.nlocals s rd k)) (hr : RegsOk ε x ls)
+    (hls : ls.length = ε.i.fc.nlocals) (hk : k < st.length) (hks : k < 2 ^ 40) (hv : k < s.pb ∨ s.virt = true) :
+    ⊢ jCtx ε Φ -∗ jResP ε Φ s.pkind s.parg s.pb x ls st -∗
+      ▷ (∀ x' : Nat → BitVec 64, ⌜x' rd = st[k] ∧ ∀ j, j ≠ rd → j ≠ T6 → x' j = x j⌝ -∗
+          jResP ε Φ s.pkind s.parg s.pb x ls st -∗ □ valOk st[k] -∗
+          WP (AExpr.run ⟨ipc ε.B (n + (lsW ε.i.fc.nlocals s rd k).length), x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }}
+
+/-- Push the value of `rs` as a pending register slot. -/
+spec_theorem wp_pushV {pk : List Nat} {pa : List (BitVec 64)} {pb rs : Nat} (h1 : rs < 32)
+    (hC : Seg (compile ε.i).buf n [wMV (preg st.length) rs]) (hb : st.length < pb + NPOOL)
+    (hk : st.length < pk.length) (ha : st.length < pa.length) :
+    ⊢ jCtx ε Φ -∗ jResP ε Φ pk pa pb x ls st -∗ □ valOk (x rs) -∗
+      ▷ (jResP ε Φ (pk.set st.length P_REG) (pa.set st.length 0) (min st.length pb) (updX x (preg st.length) (x rs)) ls
+          (st ++ [x rs]) -∗
+        WP (AExpr.run ⟨ipc ε.B (n + 1), updX x (preg st.length) (x rs), f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }}
+
+end
+
 theorem u16_lt (m : FnCode) (j : Nat) : m.u16 j < 65536 := by
   have h1 : m.byte j < 256 := by unfold FnCode.byte; exact (m.code.getD j 0).isLt
   have h2 : m.byte (j + 1) < 256 := by unfold FnCode.byte; exact (m.code.getD (j + 1) 0).isLt
   unfold FnCode.u16; omega
+
+/-! ## The code of the simple instructions -/
+
 section
 variable (pc n : Nat) (i : JIn) (s : JS)
 
@@ -621,73 +884,95 @@ theorem exec_POP : exec (genInsn pc Op.POP n) i s = (0, s) := by
   simp +decide [genInsn, exec_bind, exec_map]
 theorem exec_DUP (hn : i.fc.nlocals + n < 2 ^ 40) :
     exec (genInsn pc Op.DUP (n + 1 : Nat)) i s = (0, { s with
-      buf := s.buf ++ ldxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8) ++
-        sdxCode T0 S1 (((i.fc.nlocals : Int) + (n + 1)) * 8),
+      buf := s.buf ++ lsW i.fc.nlocals s (preg (n + 1)) n,
+      pb := min (n + 1) s.pb, pkind := s.pkind.set (n + 1) P_REG, parg := s.parg.set (n + 1) 0,
       stype := s.stype.set (n + 1) (s.stype.getD n 0), ssrc := s.ssrc.set (n + 1) (s.ssrc.getD n (-1)) }) := by
-  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, loadStack_exec,
-    exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
-      (by omega) (by omega),
-    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + (n + 1)) * 8)
-      (by omega) (by omega)]
-theorem exec_DUP2 (hn : i.fc.nlocals + n < 2 ^ 40) :
+  simp +decide [genInsn, exec_bind, exec_map, exec_loadStack (preg_lt _) i (show SmallS i (n : Int) by unfold SmallS; omega),
+    setPending, exec_modify]
+  split <;> omega
+theorem exec_DUP2 (hn : i.fc.nlocals + n + 1 < 2 ^ 40) :
     exec (genInsn pc Op.DUP2 (n + 2 : Nat)) i s = (0, { s with
-      buf := s.buf ++ ldxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8) ++
-        sdxCode T0 S1 (((i.fc.nlocals : Int) + (n + 2)) * 8) ++
-        ldxCode T0 S1 (((i.fc.nlocals : Int) + (n + 1)) * 8) ++
-        sdxCode T0 S1 (((i.fc.nlocals : Int) + (n + 2 + 1)) * 8),
+      buf := s.buf ++ lsW i.fc.nlocals s (preg (n + 2)) n ++ lsW i.fc.nlocals s (preg (n + 3)) (n + 1),
+      pb := min (n + 2) s.pb,
+      pkind := (s.pkind.set (n + 2) P_REG).set (n + 3) P_REG,
+      parg := (s.parg.set (n + 2) 0).set (n + 3) 0,
       stype := (s.stype.set (n + 2) (s.stype.getD n 0)).set (n + 3) (s.stype.getD (n + 1) 0),
       ssrc := (s.ssrc.set (n + 2) (s.ssrc.getD n (-1))).set (n + 3) (s.ssrc.getD (n + 1) (-1)) }) := by
-  have e1 : ((n : Int) + 2).toNat = n + 2 := by omega
-  have e2 : ((n : Int) + 2 + 1).toNat = n + 3 := by omega
-  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, loadStack_exec,
-    show (n : Int) + 2 - 1 = n + 1 by omega, e1, e2, List.getElem?_set_ne (show n + 2 ≠ n + 1 by omega),
-    exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
-      (by omega) (by omega),
-    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + (n + 2)) * 8)
-      (by omega) (by omega),
-    exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + (n + 1)) * 8)
-      (by omega) (by omega),
-    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + (n + 2 + 1)) * 8)
+  have e1 : ((n : Int) + 2).toNat = n + 2 := by
+    rw [show (n : Int) + 2 = ((n + 2 : Nat) : Int) by omega, Int.toNat_natCast]
+  have e2 : ((n : Int) + 2 + 1).toNat = n + 3 := by
+    rw [show (n : Int) + 2 + 1 = ((n + 3 : Nat) : Int) by omega, Int.toNat_natCast]
+  simp +decide [genInsn, exec_bind, exec_map]
+  simp only [e1, e2, show (n : Int) + 2 - 1 = n + 1 by omega,
+    exec_loadStack (preg_lt (n + 2)) i (show SmallS i (n : Int) by unfold SmallS; omega),
+    exec_loadStack (preg_lt (n + 3)) i (show SmallS i ((n : Int) + 1) by unfold SmallS; omega), setPending, exec_modify]
+  simp only [List.append_assoc, exec_modify, _root_.true_and, _root_.and_true, show n + 2 - 1 = n + 1 by omega,
+    List.getElem?_set_ne (show n + 2 ≠ n + 1 by omega)]
+  refine ⟨?_, ?_⟩
+  · congr 2
+    exact lsW_congr (by dsimp only; split <;> omega) (by rfl)
+      (by simp [List.getD_eq_getElem?_getD, List.getElem?_set_ne (show n + 2 ≠ n + 1 by omega)])
+      (by simp [List.getD_eq_getElem?_getD, List.getElem?_set_ne (show n + 2 ≠ n + 1 by omega)])
+  · by_cases h : (n : Int) + 2 < s.pb
+    · rw [if_pos h, if_neg (by push_cast; omega)]; omega
+    · rw [if_neg h, if_neg (by omega)]; omega
+theorem exec_GET_LOCAL :
+    exec (genInsn pc Op.GET_LOCAL n) i s = (0, { s with
+      pb := min n s.pb, pkind := s.pkind.set n P_LOCAL, parg := s.parg.set n (BitVec.ofNat 64 (i.fc.u16 (pc + 1))),
+      stype := s.stype.set n (s.ltype.getD (i.fc.u16 (pc + 1)) 0), ssrc := s.ssrc.set n (i.fc.u16 (pc + 1)) }) := by
+  simp +decide [genInsn, exec_bind, exec_map, setPending, exec_modify]
+  split <;> omega
+/-- The static type of the constant `v`. -/
+def constTy (v : BitVec 64) : Nat :=
+  if v >>> 48 = 0xFFF9#64 then AT_INT else if v >>> 48 < 0xFFF9#64 then AT_DOUBLE
+  else if v = V_TRUE ∨ v = V_FALSE then AT_BOOL else AT_UNKNOWN
+theorem exec_CONST :
+    exec (genInsn pc Op.CONST n) i s = (0, { s with
+      pb := min n s.pb, pkind := s.pkind.set n P_CONST, parg := s.parg.set n (i.consts.getD (i.fc.u16 (pc + 1)) 0),
+      stype := s.stype.set n (constTy (i.consts.getD (i.fc.u16 (pc + 1)) 0)), ssrc := s.ssrc.set n (-1) }) := by
+  simp +decide [genInsn, exec_bind, exec_map, setPending, exec_modify, constTy]
+  split <;> omega
+theorem exec_GET_GLOBAL (hn : i.fc.nlocals + n < 2 ^ 40) (hv : s.virt = true) :
+    exec (genInsn pc Op.GET_GLOBAL n) i s = (0, { s with
+      buf := s.buf ++ ldxCode T0 S7 ((i.fc.u16 (pc + 1) : Int) * 8) ++ [wMV (preg n) T0],
+      pb := min n s.pb, pkind := s.pkind.set n P_REG, parg := s.parg.set n 0,
+      stype := s.stype.set n AT_UNKNOWN, ssrc := s.ssrc.set n (-1) }) := by
+  have := u16_lt i.fc (pc + 1)
+  simp +decide [genInsn, exec_bind, exec_map, exec_storeStack (show T0 < 32 by decide) i
+      (show SmallS i (n : Int) by unfold SmallS; omega), hv, ssW,
+    exec_LDX (show T0 < 32 by decide) (show S7 < 32 by decide) ((i.fc.u16 (pc + 1) : Int) * 8)
       (by omega) (by omega)]
+  split <;> omega
+theorem exec_SET_GLOBAL (hn : i.fc.nlocals + n < 2 ^ 40) :
+    exec (genInsn pc Op.SET_GLOBAL (n + 1 : Nat)) i s = (0, { s with
+      buf := s.buf ++ lsW i.fc.nlocals s T0 n ++ sdxCode T0 S7 ((i.fc.u16 (pc + 1) : Int) * 8) }) := by
+  have := u16_lt i.fc (pc + 1)
+  simp +decide [genInsn, exec_bind, exec_map, exec_loadStack (show T0 < 32 by decide) i (show SmallS i (n : Int) by unfold SmallS; omega),
+    exec_SDX (show T0 < 32 by decide) (show S7 < 32 by decide) ((i.fc.u16 (pc + 1) : Int) * 8)
+      (by omega) (by omega)]
+/-- The state after converting the pending copies of local `l` below `n`. -/
+def convS (l n : Nat) (s : JS) : JS :=
+  { s with
+    buf := s.buf ++ convW l s.parg s.pkind s.pb (min (n - s.pb) NPOOL),
+    pkind := convK l s.parg s.pkind s.pb (min (n - s.pb) NPOOL) }
 theorem exec_SET_LOCAL (hn : i.fc.nlocals + n < 2 ^ 40) :
-    exec (genInsn pc Op.SET_LOCAL (n + 1 : Nat)) i s = (0, { s with
-      buf := s.buf ++ (if i.fc.u16 (pc + 1) < NLREG then
-          ldxCode (locReg (i.fc.u16 (pc + 1))) S1 (((i.fc.nlocals : Int) + n) * 8)
-        else ldxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8) ++ sdxCode T0 S1 (localOff (i.fc.u16 (pc + 1)))),
+    exec (genInsn pc Op.SET_LOCAL (n + 1 : Nat)) i s = (0, { convS (i.fc.u16 (pc + 1)) n s with
+      buf := (convS (i.fc.u16 (pc + 1)) n s).buf ++ (if i.fc.u16 (pc + 1) < NLREG then
+          lsW i.fc.nlocals (convS (i.fc.u16 (pc + 1)) n s) (locReg (i.fc.u16 (pc + 1))) n
+        else lsW i.fc.nlocals (convS (i.fc.u16 (pc + 1)) n s) T0 n ++ sdxCode T0 S1 (localOff (i.fc.u16 (pc + 1)))),
       ssrc := (List.range s.ssrc.length).map fun k =>
         if k < n ∧ s.ssrc.getD k (-1) = (i.fc.u16 (pc + 1) : Int) then -1 else s.ssrc.getD k (-1),
       ltype := s.ltype.set (i.fc.u16 (pc + 1)) (s.stype.getD n 0) }) := by
   have := u16_lt i.fc (pc + 1)
+  have ec : ((n : Int) + 1 - 1 - (s.pb : Int)).toNat = n - s.pb := by omega
   by_cases hl : i.fc.u16 (pc + 1) < NLREG
-  · simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, loadStack_exec, hl,
-      exec_LDX (locReg_lt _) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
-        (by omega) (by omega)]
-  · simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, loadStack_exec, hl,
-      exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
-        (by omega) (by omega),
+  · simp +decide [genInsn, exec_bind, exec_map, hl, ec, exec_convLocal (show i.fc.u16 (pc + 1) < 2 ^ 40 by omega),
+      exec_loadStack (locReg_lt _) i (show SmallS i (n : Int) by unfold SmallS; omega), convS]
+  · simp +decide [genInsn, exec_bind, exec_map, hl, ec, exec_convLocal (show i.fc.u16 (pc + 1) < 2 ^ 40 by omega),
+      exec_loadStack (show T0 < 32 by decide) i (show SmallS i (n : Int) by unfold SmallS; omega), convS,
       exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (localOff (i.fc.u16 (pc + 1)))
         (by unfold localOff; omega) (by unfold localOff; omega)]
-theorem exec_GET_GLOBAL (hn : i.fc.nlocals + n < 2 ^ 40) :
-    exec (genInsn pc Op.GET_GLOBAL n) i s = (0, { s with
-      buf := s.buf ++ ldxCode T0 S7 ((i.fc.u16 (pc + 1) : Int) * 8) ++
-        sdxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8),
-      stype := s.stype.set n AT_UNKNOWN, ssrc := s.ssrc.set n (-1) }) := by
-  have := u16_lt i.fc (pc + 1)
-  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, storeStack,
-    exec_LDX (show T0 < 32 by decide) (show S7 < 32 by decide) ((i.fc.u16 (pc + 1) : Int) * 8)
-      (by omega) (by omega),
-    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
-      (by omega) (by omega)]
-theorem exec_SET_GLOBAL (hn : i.fc.nlocals + n < 2 ^ 40) :
-    exec (genInsn pc Op.SET_GLOBAL (n + 1 : Nat)) i s = (0, { s with
-      buf := s.buf ++ ldxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8) ++
-        sdxCode T0 S7 ((i.fc.u16 (pc + 1) : Int) * 8) }) := by
-  have := u16_lt i.fc (pc + 1)
-  simp +decide [genInsn, exec_bind, exec_map, stackOff_exec, loadStack_exec,
-    exec_LDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
-      (by omega) (by omega),
-    exec_SDX (show T0 < 32 by decide) (show S7 < 32 by decide) ((i.fc.u16 (pc + 1) : Int) * 8)
-      (by omega) (by omega)]
+
 end
 
 /-! ## Straight-line instructions -/
@@ -716,57 +1001,10 @@ theorem tyOk_pop {s : JS} {ls st : List (BitVec 64)} {v : BitVec 64} :
   iapply (tyOk_mono0 (src_pop hsrc) wit_pop (wit_keepL rfl)) $$ Ht
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
 
-theorem wp_POP {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.POP (st ++ [v]).length) ε.i s).2 st.length -∗
-      tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
-  iintro #Hj K #Ht R HV
-  rw [exec_POP]
-  ihave R := jRes_pop $$ R
-  ihave #Ht := tyOk_pop $$ Ht
-  unfold KF
-  iapply K $$ %x %f %ls %st %⟨hr, hf, hls, rfl⟩ Ht R HV
-spec_theorem wp_DUP {n : Nat} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hn : st.length = n + 1) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc Op.DUP st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.DUP st.length) ε.i s).2 (st.length + 1) -∗
-      tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
-
 theorem tyOk_congr {s s' : JS} {ls st : List (BitVec 64)} (hT : s'.stype = s.stype)
     (hS : s'.ssrc = s.ssrc) (hL : s'.ltype = s.ltype) :
     tyOk (G := G) (HG := HG) s ls st ⊢ tyOk s' ls st := by
   unfold tyOk; rw [hT, hS, hL]
-spec_theorem wp_DUP2 {n : Nat} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hn : st.length = n + 2) (hms : st.length + 1 < ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc Op.DUP2 st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.DUP2 st.length) ε.i s).2 (st.length + 2) -∗
-      tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
-
-spec_theorem wp_GET_GLOBAL (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hg : ε.i.fc.u16 (pc + 1) < 4096) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc Op.GET_GLOBAL st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.GET_GLOBAL st.length) ε.i s).2 (st.length + 1) -∗
-      tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
-
-spec_theorem wp_SET_GLOBAL {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hg : ε.i.fc.u16 (pc + 1) < 4096) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc Op.SET_GLOBAL (st ++ [v]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.SET_GLOBAL (st ++ [v]).length) ε.i s).2 st.length -∗
-      tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
-
-end
-
-section
-variable [G : EngineGS] [HG : HeapGS]
-variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
-
-spec_theorem wp_SET_LOCAL {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hu : ε.i.fc.u16 (pc + 1) < ls.length) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc Op.SET_LOCAL (st ++ [v]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.SET_LOCAL (st ++ [v]).length) ε.i s).2 st.length -∗
-      tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
-      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end
 
@@ -774,7 +1012,7 @@ end
 
 /-- A compiler state whose code is the first `n` words of `C`. -/
 def jsAt (C : List W) (n : Nat) : JS :=
-  ⟨C.take n, [], [], 0, 0, [], 0, [], [], [], false⟩
+  ⟨C.take n, [], [], 0, 0, [], 0, [], [], [], false, false, 0, [], [], 0, [], []⟩
 theorem jsAt_stw (C : List W) (n : Nat) : StW (jsAt C n) :=
   ⟨⟨fun _ h => by simp [jsAt] at h, by simp [jsAt], by simp [jsAt]⟩, fun _ h => by simp [jsAt] at h⟩
 theorem jsAt_cf {i : JIn} {q n : Nat} {ws : List W} (hC : Seg (compile i).buf n ws)
@@ -820,46 +1058,6 @@ end
 def boxW : List W :=
   [(Instr.slli (rg T0) (rg T0) (BitVec.ofInt 6 32)).encode, (Instr.srli (rg T0) (rg T0) (BitVec.ofInt 6 32)).encode,
     (Instr.or (rg T0) (rg T0) (rg S2)).encode]
-section
-variable (pc n : Nat) (i : JIn) (s : JS)
-
-theorem exec_CONST_int {v : BitVec 64} (hv : i.consts.getD (i.fc.u16 (pc + 1)) 0 = v)
-    (hn : i.fc.nlocals + n < 2 ^ 40) (h : v >>> 48 = 0xFFF9#64) :
-    exec (genInsn pc Op.CONST n) i s = (0, { s with
-      buf := s.buf ++ liCode T0 (v.setWidth 32).toInt ++ boxW ++ sdxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8),
-      stype := s.stype.set n AT_INT, ssrc := s.ssrc.set n (-1) }) := by
-  have r := BitVec.toInt_lt (x := v.setWidth 32)
-  have r' := BitVec.le_toInt (x := v.setWidth 32)
-  simp only [genInsn, exec_bind, exec_read, hv]
-  simp +decide only [h, if_true, if_false]
-  rw [if_neg (by simp)]
-  simp only [exec_bind, exec_LI (show T0 < 32 by decide) (v.setWidth 32).toInt (by omega) (by omega), boxInt,
-    SLLI_eq (show T0 < 32 by decide) (show T0 < 32 by decide) (show (0 : Int) ≤ 32 ∧ (32 : Int) < 64 by decide),
-    SRLI_eq (show T0 < 32 by decide) (show T0 < 32 by decide) (show (0 : Int) ≤ 32 ∧ (32 : Int) < 64 by decide),
-    OR_eq (show T0 < 32 by decide) (show T0 < 32 by decide) (show S2 < 32 by decide), exec_put,
-    storeStack, stackOff_exec, exec_modify, exec_pure,
-    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
-      (by omega) (by omega)]
-  simp [boxW]
-theorem exec_CONST_other {v : BitVec 64} (hv : i.consts.getD (i.fc.u16 (pc + 1)) 0 = v)
-    (hn : i.fc.nlocals + n < 2 ^ 40) (h : ¬ v >>> 48 = 0xFFF9#64) :
-    exec (genInsn pc Op.CONST n) i s = (0, { s with
-      buf := s.buf ++ liCode T0 v.toInt ++ sdxCode T0 S1 (((i.fc.nlocals : Int) + n) * 8),
-      stype := s.stype.set n (if v >>> 48 < 0xFFF9#64 then AT_DOUBLE
-        else if v = V_TRUE ∨ v = V_FALSE then AT_BOOL else AT_UNKNOWN),
-      ssrc := s.ssrc.set n (-1) }) := by
-  have r := BitVec.toInt_lt (x := v)
-  have r' := BitVec.le_toInt (x := v)
-  simp only [genInsn, exec_bind, exec_read, hv]
-  simp +decide only [h, if_true, if_false]
-  rw [if_neg (by simp)]
-  simp only [exec_bind, exec_LI (show T0 < 32 by decide) v.toInt (by omega) (by omega),
-    storeStack, stackOff_exec, exec_modify, exec_pure,
-    exec_SDX (show T0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
-      (by omega) (by omega)]
-  simp
-end
-
 /-! ### CONST -/
 
 section
@@ -887,11 +1085,69 @@ theorem tyOk_pushT {s s' : JS} {ls st : List (BitVec 64)} {w : BitVec 64} {t : N
   isplit
   · iexact Ht
   · iexact Hw
+
+
+/-! ### The virtual instructions -/
+
+theorem wp_POP {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) :
+    ⊢ jCtx ε Φ -∗ KFP ε Φ (exec (genInsn pc Op.POP (st ++ [v]).length) ε.i s).2 st.length -∗
+      tyOk s ls (st ++ [v]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [v]) -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  iintro #Hj K #Ht R HV
+  rw [exec_POP]
+  ihave R := jResP_pop $$ R
+  ihave #Ht := tyOk_pop $$ Ht
+  unfold KFP
+  iapply K $$ %x %f %ls %st %⟨hr, hf, hls, rfl⟩ Ht R HV
+
+spec_theorem wp_DUP {n : Nat} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hn : st.length = n + 1) (hms : st.length < ε.i.fc.maxStack) (hs : StW s) (hV : VOk ε.i s st.length)
+    (hc : CF ε.i q s (exec (genInsn pc Op.DUP st.length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KFP ε Φ (exec (genInsn pc Op.DUP st.length) ε.i s).2 (st.length + 1) -∗
+      tyOk s ls st -∗ jResP ε Φ s.pkind s.parg s.pb x ls st -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+
+spec_theorem wp_DUP2 {n : Nat} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hn : st.length = n + 2) (hms : st.length + 1 < ε.i.fc.maxStack) (hs : StW s) (hV : VOk ε.i s st.length)
+    (hc : CF ε.i q s (exec (genInsn pc Op.DUP2 st.length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KFP ε Φ (exec (genInsn pc Op.DUP2 st.length) ε.i s).2 (st.length + 2) -∗
+      tyOk s ls st -∗ jResP ε Φ s.pkind s.parg s.pb x ls st -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+
+spec_theorem wp_GET_LOCAL (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hj : ε.i.fc.u16 (pc + 1) < ls.length) (hms : st.length < ε.i.fc.maxStack) (hV : VOk ε.i s st.length) :
+    ⊢ jCtx ε Φ -∗ KFP ε Φ (exec (genInsn pc Op.GET_LOCAL st.length) ε.i s).2 (st.length + 1) -∗
+      tyOk s ls st -∗ jResP ε Φ s.pkind s.parg s.pb x ls st -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+
 spec_theorem wp_CONST (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hu : ε.i.fc.u16 (pc + 1) < ε.i.fc.nconsts) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (genInsn pc Op.CONST st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.CONST st.length) ε.i s).2 (st.length + 1) -∗
-      tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+    (hu : ε.i.fc.u16 (pc + 1) < ε.i.fc.nconsts) (hms : st.length < ε.i.fc.maxStack) (hV : VOk ε.i s st.length) :
+    ⊢ jCtx ε Φ -∗ KFP ε Φ (exec (genInsn pc Op.CONST st.length) ε.i s).2 (st.length + 1) -∗
+      tyOk s ls st -∗ jResP ε Φ s.pkind s.parg s.pb x ls st -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+
+spec_theorem wp_GET_GLOBAL (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hg : ε.i.fc.u16 (pc + 1) < 4096) (hms : st.length < ε.i.fc.maxStack) (hs : StW s) (hV : VOk ε.i s st.length)
+    (hc : CF ε.i q s (exec (genInsn pc Op.GET_GLOBAL st.length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KFP ε Φ (exec (genInsn pc Op.GET_GLOBAL st.length) ε.i s).2 (st.length + 1) -∗
+      tyOk s ls st -∗ jResP ε Φ s.pkind s.parg s.pb x ls st -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+
+spec_theorem wp_SET_GLOBAL {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
+    (hls : ls.length = ε.i.fc.nlocals) (hg : ε.i.fc.u16 (pc + 1) < 4096) (hms : st.length < ε.i.fc.maxStack)
+    (hs : StW s) (hV : VOk ε.i s (st ++ [v]).length)
+    (hc : CF ε.i q s (exec (genInsn pc Op.SET_GLOBAL (st ++ [v]).length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KFP ε Φ (exec (genInsn pc Op.SET_GLOBAL (st ++ [v]).length) ε.i s).2 st.length -∗
+      tyOk s ls (st ++ [v]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [v]) -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+
+spec_theorem wp_SET_LOCAL {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
+    (hls : ls.length = ε.i.fc.nlocals) (hu : ε.i.fc.u16 (pc + 1) < ls.length) (hms : st.length < ε.i.fc.maxStack)
+    (hs : StW s) (hV : VOk ε.i s (st ++ [v]).length)
+    (hc : CF ε.i q s (exec (genInsn pc Op.SET_LOCAL (st ++ [v]).length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KFP ε Φ (exec (genInsn pc Op.SET_LOCAL (st ++ [v]).length) ε.i s).2 st.length -∗
+      tyOk s ls (st ++ [v]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [v]) -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end
 
@@ -935,10 +1191,10 @@ end
 def retW : List W :=
   [(Instr.sd (rg S5) (rg A0) ((BitVec.ofInt 12 24).extractLsb' 5 7) ((BitVec.ofInt 12 24).extractLsb' 0 5)).encode,
    (Instr.addi (rg A0) (rg ZERO) (BitVec.ofInt 12 0)).encode]
-theorem exec_RETURN {pc n : Nat} (i : JIn) (s : JS) (hn : i.fc.nlocals + n < 2 ^ 40) :
+theorem exec_RETURN {pc n : Nat} (i : JIn) (s : JS) (hn : i.fc.nlocals + n < 2 ^ 40) (hv : s.virt = false) :
     exec (genInsn pc Op.RETURN (n + 1 : Nat)) i s = (0, (exec (jumpBack s.epilogue) i
       { s with buf := s.buf ++ (ldxCode A0 S1 (((i.fc.nlocals : Int) + n) * 8) ++ retW) }).2) := by
-  simp +decide [genInsn, exec_bind, exec_map, loadStack_exec,
+  simp +decide [genInsn, exec_bind, exec_map, loadStack_exec _ _ _ _ hv,
     exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + n) * 8)
       (by omega) (by omega),
     SD_eq (24 : Int) (show A0 < 32 by decide) (show S5 < 32 by decide),
@@ -949,6 +1205,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 
 /-- `RETURN`: store the result into the frame and leave through the epilogue. -/
 spec_theorem wp_RETURN {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hvf : s.virt = false)
     (hms : st.length < ε.i.fc.maxStack) (hs : StW s) (hep : s.epilogue = epiOff ε.i)
     (hc : CF ε.i q s (exec (genInsn pc Op.RETURN (st ++ [v]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls (st ++ [v]) -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}

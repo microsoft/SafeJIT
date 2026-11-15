@@ -13,7 +13,9 @@ them. Every step of the main loop preserves this (they are only ever `set`).
 namespace SafeJIT.Jit
 
 def TL (i : JIn) (s : JS) : Prop :=
-  s.stype.length = i.fc.maxStack ∧ s.ssrc.length = i.fc.maxStack ∧ s.ltype.length = max i.fc.nlocals 1
+  s.stype.length = i.fc.maxStack ∧ s.ssrc.length = i.fc.maxStack ∧ s.ltype.length = max i.fc.nlocals 1 ∧
+  s.pkind.length = max i.fc.maxStack 1 ∧ s.parg.length = max i.fc.maxStack 1 ∧
+  s.spk.length = NPOOL ∧ s.spa.length = NPOOL
 
 attribute [local spec] ADD SUB SLT SLTU XOR OR AND MUL DIV REM ADDW SUBW SLLW SRLW SRAW ADDI SLTIU XORI ANDI
   SLLI SRLI ADDIW LD LWU SD SW LUI JALR SEXT_W FADD_D FSUB_D FMUL_D FDIV_D FNEG_D FLE_D FLT_D FEQ_D FCVT_D_W

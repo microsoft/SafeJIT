@@ -50,13 +50,6 @@ spec_theorem wp_arrIdx {p dd : Addr} {n : Nat} (hn : n < 2 ^ 28) (hp : x A0 = p)
 
 end
 
-theorem RegsOk.agree {ε : JEnv} {x y : Nat → BitVec 64} {ls : List (BitVec 64)} (h : RegsOk ε x ls)
-    (hy : ∀ j, j ∉ callerSaved → y j = x j) : RegsOk ε y ls := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hl⟩ := h
-  refine ⟨by rw [hy 0 (by decide), h0], by rw [hy SP (by decide), h1], by rw [hy S1 (by decide), h2],
-    by rw [hy S2 (by decide), h3], by rw [hy S3 (by decide), h4], by rw [hy S4 (by decide), h5],
-    by rw [hy S5 (by decide), h6], by rw [hy S6 (by decide), h7], by rw [hy S7 (by decide), h8],
-    fun k hk h2 h3 => by rw [hy k hk]; exact h9 k hk h2 h3, hl.agree hy⟩
 theorem ne_T0A1 {j : Nat} (h : j ∉ callerSaved) : j ≠ T0 ∧ j ≠ A1 :=
   ⟨fun e => h (e ▸ by decide), fun e => h (e ▸ by decide)⟩
 /-! ## `GET_ELEM` -/

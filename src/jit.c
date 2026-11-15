@@ -349,7 +349,8 @@ static GEN void load_const(J *j, int rd, Value v) {
   }
 }
 static GEN void load_stack(J *j, int rd, int k) {
-  if (k < j->pb) LDX(j, rd, R_SLOTS, stack_off(j, k));
+  /* without virt, every slot of the op is in the frame */
+  if (k < j->pb || !j->virt) LDX(j, rd, R_SLOTS, stack_off(j, k));
   else if (j->pkind[k] == P_REG) ADDI(j, rd, preg(k), 0);
   else if (j->pkind[k] == P_LOCAL) load_local(j, rd, (int)j->parg[k]);
   else load_const(j, rd, (Value)j->parg[k]);

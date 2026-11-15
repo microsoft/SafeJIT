@@ -28,6 +28,30 @@ theorem preg_lt (k : Nat) : preg k < 32 := by
   generalize k % 8 = j at this
   rcases j with _ | _ | _ | _ | _ | _ | _ | _ | j <;> simp [A4, A5, A6, A7, T2, T3, T4, T5] <;> omega
 
+theorem preg_mem (k : Nat) : preg k ∈ pool := by
+  unfold preg NPOOL
+  have : k % 8 < 8 := Nat.mod_lt _ (by decide)
+  generalize k % 8 = j at this
+  rcases j with _ | _ | _ | _ | _ | _ | _ | _ | j <;> simp [pool] <;> omega
+theorem preg_cs (k : Nat) : preg k ∈ callerSaved :=
+  (by decide : ∀ r ∈ pool, r ∈ callerSaved) _ (preg_mem k)
+theorem preg_ne0 (k : Nat) : preg k ≠ 0 := fun h => absurd (h ▸ preg_mem k) (by decide)
+/-- Different slots of a window of `NPOOL` have different registers. -/
+theorem preg_ne {k j : Nat} (h : k < j) (h' : j < k + NPOOL) : preg k ≠ preg j := by
+  unfold preg NPOOL at *
+  intro e
+  have hk : k % 8 < 8 := Nat.mod_lt _ (by decide)
+  have hj : j % 8 < 8 := Nat.mod_lt _ (by decide)
+  have : k % 8 ≠ j % 8 := by omega
+  revert e this
+  generalize k % 8 = a at hk; generalize j % 8 = b at hj
+  rcases a with _ | _ | _ | _ | _ | _ | _ | _ | a <;> rcases b with _ | _ | _ | _ | _ | _ | _ | _ | b <;>
+    simp [pool, A4, A5, A6, A7, T2, T3, T4, T5] <;> omega
+theorem preg_ne' {k j : Nat} (h : k ≠ j) (h1 : k < j + NPOOL) (h2 : j < k + NPOOL) : preg k ≠ preg j := by
+  rcases Nat.lt_or_gt_of_ne h with c | c
+  · exact preg_ne c h2
+  · exact fun e => preg_ne c h1 e.symm
+
 theorem stackOff_exec (k : Int) (i : JIn) (s : JS) :
     exec (stackOff k) i s = (((i.fc.nlocals : Int) + k) * 8, s) := rfl
 
@@ -123,5 +147,84 @@ theorem exec_flushN (i : JIn) (k c : Nat) (hk : i.fc.nlocals + k + c < 2 ^ 40) (
     simp only
     rw [ih (k + 1) (by omega)]
     simp [List.append_assoc]
+
+/-- The words of `loadStack rd k` in the state `s`. -/
+def lsW (nl : Nat) (s : JS) (rd : Nat) (k : Int) : List W :=
+  if k < s.pb ∨ s.virt = false then ldxCode rd S1 ((nl + k) * 8)
+  else if s.pkind.getD k.toNat 0 = P_REG then [wMV rd (preg k.toNat)]
+  else if s.pkind.getD k.toNat 0 = P_LOCAL then lLocW rd ((s.parg.getD k.toNat 0).setWidth 32).toInt
+  else lConstW rd (s.parg.getD k.toNat 0)
+
+theorem exec_loadStack {rd : Nat} (h : rd < 32) {k : Int} (i : JIn) (hk : SmallS i k) (s : JS) :
+    exec (loadStack rd k) i s = ((), { s with buf := s.buf ++ lsW i.fc.nlocals s rd k }) := by
+  have hl : SmallL ((s.parg.getD k.toNat 0).setWidth 32).toInt := by
+    have h1 := ((s.parg.getD k.toNat 0).setWidth 32).toInt_lt
+    have h2 := ((s.parg.getD k.toNat 0).setWidth 32).le_toInt
+    simp only [Nat.reduceSub] at h1 h2; unfold SmallL; omega
+  unfold loadStack lsW
+  simp only [exec_bind, exec_get]
+  split
+  · rw [exec_bind, stackOff_exec]; exact exec_LDX h (by decide) _ (by omega) (by omega) _ _
+  split
+  · simp [ADDI_eq 0 h (preg_lt _)]; rfl
+  split
+  · exact exec_loadLocal h hl _ _
+  · exact exec_loadConst h _ _ _
+
+theorem lsW_nv {nl : Nat} {s : JS} (h : s.virt = false) (rd : Nat) (k : Int) :
+    lsW nl s rd k = ldxCode rd S1 ((nl + k) * 8) := by
+  simp [lsW, h]
+
+/-- The words of `storeStack rs k` (with `virt` as given). -/
+def ssW (nl : Nat) (virt : Bool) (rs : Nat) (k : Int) : List W :=
+  if virt then [wMV (preg k.toNat) rs] else sdxCode rs S1 ((nl + k) * 8)
+
+theorem exec_storeStack {rs : Nat} (h : rs < 32) {k : Int} (i : JIn) (hk : SmallS i k) (t : Nat) (s : JS) :
+    exec (storeStack rs k t) i s = ((), { s with
+      buf := (s.buf ++ ssW i.fc.nlocals s.virt rs k),
+      pkind := (if s.virt then s.pkind.set k.toNat P_REG else s.pkind),
+      parg := (if s.virt then s.parg.set k.toNat 0 else s.parg),
+      pb := (if s.virt ∧ k < s.pb then k.toNat else s.pb),
+      stype := s.stype.set k.toNat t, ssrc := s.ssrc.set k.toNat (-1) }) := by
+  unfold storeStack ssW
+  cases hv : s.virt
+  · simp [exec_bind, exec_get, hv, stackOff_exec, exec_modify,
+      exec_SDX h (show S1 < 32 by decide) (((i.fc.nlocals : Int) + k) * 8) (by omega) (by omega)]
+  · simp [exec_bind, exec_get, hv, setPending, exec_modify, ADDI_eq 0 (preg_lt k.toNat) h]
+    rfl
+
+theorem lsW_congr {nl : Nat} {s s' : JS} {rd : Nat} {k : Int} (hb : k < s'.pb ↔ k < s.pb)
+    (hv : s'.virt = s.virt) (hk : s'.pkind.getD k.toNat 0 = s.pkind.getD k.toNat 0)
+    (ha : s'.parg.getD k.toNat 0 = s.parg.getD k.toNat 0) : lsW nl s' rd k = lsW nl s rd k := by
+  unfold lsW; rw [hv, hk, ha]; simp only [hb]
+
+/-- Whether slot `k` is a pending copy of local `l`. -/
+abbrev IsLoc (l : Nat) (pk : List Nat) (pa : List (BitVec 64)) (k : Nat) : Prop :=
+  pk.getD k 0 = P_LOCAL ∧ pa.getD k 0 = BitVec.ofNat 64 l
+/-- The words of `convLocal l k c`. -/
+def convW (l : Nat) (pa : List (BitVec 64)) : List Nat → Nat → Nat → List W
+  | _, _, 0 => []
+  | pk, k, c + 1 => (if IsLoc l pk pa k then lLocW (preg k) l else []) ++
+      convW l pa (if IsLoc l pk pa k then pk.set k P_REG else pk) (k + 1) c
+/-- The pending kinds after `convLocal l k c`. -/
+def convK (l : Nat) (pa : List (BitVec 64)) : List Nat → Nat → Nat → List Nat
+  | pk, _, 0 => pk
+  | pk, k, c + 1 => convK l pa (if IsLoc l pk pa k then pk.set k P_REG else pk) (k + 1) c
+
+theorem exec_convLocal {l : Nat} (hl : l < 2 ^ 40) (i : JIn) (k c : Nat) (s : JS) :
+    exec (convLocal l k c) i s = ((), { s with
+      buf := s.buf ++ convW l s.parg s.pkind k c, pkind := convK l s.parg s.pkind k c }) := by
+  induction c generalizing k s with
+  | zero => simp [convLocal, convW, convK]
+  | succ c ih =>
+    simp only [convLocal, convW, convK, exec_bind, exec_get]
+    by_cases h : IsLoc l s.pkind s.parg k
+    · rw [if_pos h, if_pos h, if_pos h]
+      simp only [exec_bind, exec_loadLocal (preg_lt k) (show SmallL (l : Int) by unfold SmallL; omega),
+        exec_modify]
+      rw [ih]; simp [List.append_assoc]
+    · rw [if_neg h, if_neg h, if_neg h]
+      try simp only [exec_pure]
+      rw [ih]; simp
 
 end SafeJIT.Jit

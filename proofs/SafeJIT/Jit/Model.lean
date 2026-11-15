@@ -469,7 +469,7 @@ def loadConst (rd : Nat) (v : BitVec 64) : JM Unit :=
 
 def loadStack (rd : Nat) (k : Int) : JM Unit := do
   let s ← get
-  if k < s.pb then LDX rd S1 (← stackOff k)
+  if k < s.pb ∨ s.virt = false then LDX rd S1 (← stackOff k)
   else if s.pkind.getD k.toNat 0 = P_REG then ADDI rd (preg k.toNat) 0
   else if s.pkind.getD k.toNat 0 = P_LOCAL then loadLocal rd ((s.parg.getD k.toNat 0).setWidth 32).toInt
   else loadConst rd (s.parg.getD k.toNat 0)
