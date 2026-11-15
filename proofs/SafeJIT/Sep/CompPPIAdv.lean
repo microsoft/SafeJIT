@@ -484,7 +484,7 @@ spec_holds pi_adv2988 := by
   have x1 : w 11 = b56 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
   have x2 : w 12 = v 9 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
   have x3 : w 13 = 0 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
-  have x4 : w 21 = (0x40011000#64 : Addr) := by rw [← hw]; sl_simp
+  have x4 : w 21 = (0x40019000#64 : Addr) := by rw [← hw]; sl_simp
   iapply K $$ %w %f' %⟨hA, hf', x0, x1, x2, x3, x4⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] S56 HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply (pi_carve 192 (by omega) hsl).2; iframe Hlo

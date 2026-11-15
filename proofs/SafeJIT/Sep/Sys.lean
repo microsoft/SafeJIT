@@ -65,16 +65,6 @@ theorem bytesQ_lookup {h : MemF Cell} {dq : DFrac} {p : Perm} :
     ipureintro
     exact HasB.cons h0 h1
 
-theorem bytesQ_persist {p : Perm} :
-    ∀ (bs : List Byte) (a : Addr) (dq : DFrac), ⊢ bytesQ a dq p bs ==∗ bytesQ a .discard p bs
-  | [], _, _ => by iintro _; imodintro; simp only [bytesQ]; iempintro
-  | b :: bs, a, dq => by
-    simp only [bytesQ, ptsC]
-    iintro ⟨H0, Hr⟩
-    imod ghost_map_elem_persist $$ H0 with H0
-    imod bytesQ_persist bs (a + 1) dq $$ Hr with Hr
-    imodintro; iframe
-
 theorem ptsC_ne {a b : Addr} {dq : DFrac} {c d : Cell} :
     ⊢ (a ↦ₘ c) -∗ (b ↦ₘ{dq} d) -∗ ⌜a ≠ b⌝ := by
   unfold ptsC; exact ghost_map_elem_ne _ _ _ _ _ _

@@ -145,7 +145,7 @@ theorem fP_img : (postText.drop 832).take (fP.length + 1) = fP ++ [0] := by deci
 omit G HG in
 theorem fH_img : (postText.drop 848).take (fH.length + 1) = fH ++ [0] := by decide +kernel
 omit G HG in
-theorem fD_img : (postText.drop 4104).take (fD.length + 1) = fD ++ [0] := by decide +kernel
+theorem fD_img : (postText.drop 3824).take (fD.length + 1) = fD ++ [0] := by decide +kernel
 
 /-- A `%s` argument: `NULL` (printed as `(null)`) or a C string. -/
 def SArg (a : Addr) (ss : List StrR) (l : Nat) : Prop :=
@@ -714,7 +714,7 @@ theorem di_dflt {x w f : Nat → BitVec 64} {pc : Nat} {Φ : Byte → IP} {pm : 
     have hsz' : pc + 3 ≤ fi.fc.len := by unfold opSize at hsz; omega
     ihave #Hb1 := code_cell (i := pc + 1) (by omega) $$ Ho
     ihave #Hb2 := code_cell (i := pc + 1 + 1) (by omega) $$ Ho
-    ihave HfD := roImg_str (pm := pm) 4104 fD fD_img (by decide) $$ HI
+    ihave HfD := roImg_str (pm := pm) 3824 fD fD_img (by decide) $$ HI
     sl_step Hc with Hb2
     sl_step Hc with Hb1
     sl_step Hc
@@ -954,7 +954,7 @@ spec_holds disasm_insn_spec := by
     have hpc2 : pc + 2 ≤ fi.fc.len := by
       have := hsz; rw [hop'] at this; simpa [opSize, opArgBytes] using this
     ihave #Hb1 := code_cell (i := pc + 1) (by omega) $$ Ho
-    ihave HfD := roImg_str (pm := pm) 4104 fD fD_img (by decide) $$ HI
+    ihave HfD := roImg_str (pm := pm) 3824 fD fD_img (by decide) $$ HI
     sl_step Hc with Hb1
     sl_step Hc
     sl_step Hc
@@ -1057,7 +1057,7 @@ spec_holds disasm_insn_spec := by
         sl_step Hc
         sl_step Hc
         sl_step Hc with Hpa
-        case haa => rw [shl3_32 (by omega)]
+        case haa => rw [shl3_32 (by omega)]; try rfl
         sl_step Hc
         sl_step Hc
         ihave ⟨HW, Hil⟩ := Hicl $$ Hic

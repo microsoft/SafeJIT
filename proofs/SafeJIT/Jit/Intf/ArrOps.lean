@@ -90,17 +90,17 @@ theorem deoptIf_guards' {F a b : Nat} {i : JIn} {q : Nat} {s : JS}
   · rw [exec_deoptIf _ _ _ _ _ hg]; simp
 section
 variable [G : EngineGS] [HG : HeapGS]
-variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {q : Nat} {s : JS}
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {q : Nat} {s : JS} {ls st : List (BitVec 64)}
 
 /-- `guardArray r k`: deoptimize unless `x r` is an array (when not statically known), and strip
 its tag. -/
 spec_theorem wp_guardArray {r : Nat} {k : Int} (h1 : r < 32) (hrc : r ∈ callerSaved) (hr0 : r ≠ 0)
-    (hT0 : r ≠ T0) (hT1 : r ≠ T1) (hr : RegsOk ε x) (hs : StW s)
+    (hT0 : r ≠ T0) (hT1 : r ≠ T1) (hr : RegsOk ε x ls) (hs : StW s)
     (hc : CF ε.i q s (exec (guardArray r k) ε.i s).2) :
     ⊢ codeAt ε.B (compile ε.i).buf -∗ □ valOk (x r) -∗ □ tyV (s.stype.getD k.toNat 0) (x r) -∗ rtWorld -∗
-      ((∀ x', ⌜RegsOk ε x' ∧ (exec (guardArray r k) ε.i s).2.guards ≠ []⌝ -∗ rtWorld -∗
+      ((∀ x', ⌜RegsOk ε x' ls ∧ (exec (guardArray r k) ε.i s).2.guards ≠ []⌝ -∗ rtWorld -∗
           WP (AExpr.run ⟨ipc ε.B q, x', f⟩) {{ Φ }}) ∧
-       (∀ x', ⌜RegsOk ε x' ∧ x' r = x r &&& ptrMask ∧ ∀ j, j ≠ r → j ≠ T0 → j ≠ T1 → x' j = x j⌝ -∗
+       (∀ x', ⌜RegsOk ε x' ls ∧ x' r = x r &&& ptrMask ∧ ∀ j, j ≠ r → j ≠ T0 → j ≠ T1 → x' j = x j⌝ -∗
           □ arrV (x r) -∗ rtWorld -∗
           WP (AExpr.run ⟨ipc ε.B (exec (guardArray r k) ε.i s).2.buf.length, x', f⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
@@ -168,7 +168,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 
 /-- `GET_LENGTH`, whatever the strategy. -/
 spec_theorem wp_GL {pc : Nat} {a : BitVec 64} (hfb : fbAt ε.i pc ≠ 0)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗

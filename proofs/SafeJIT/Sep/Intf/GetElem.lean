@@ -31,7 +31,7 @@ def geErrT : List Byte := geErrMid ++ 37 :: 115 :: geErrPost
 /-- The format string at `4000ec98`. -/
 def geErrF : List Byte := geErrPre ++ 37 :: 115 :: geErrT
 omit G HG in
-theorem geErr_img : (postText.drop 3320).take (geErrF.length + 1) = geErrF ++ [0] := by
+theorem geErr_img : (postText.drop 3040).take (geErrF.length + 1) = geErrF ++ [0] := by
   decide +kernel
 omit G HG in
 /-- The C string at the start of a NUL-terminated byte list. -/

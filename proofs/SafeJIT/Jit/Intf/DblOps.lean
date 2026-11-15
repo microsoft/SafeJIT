@@ -49,14 +49,14 @@ open Std.Do in
 theorem ScrSeg.gen {m : JM Unit}
     (hsp : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ m ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄)
     (F : (Nat → BitVec 64) → (Nat → BitVec 64) → (Nat → BitVec 64) × (Nat → BitVec 64))
-    (hF : ∀ {ε : JEnv} {x f : Nat → BitVec 64}, RegsOk ε x → RegsOk ε (F x f).1 ∧ FKeep f (F x f).2)
+    (hF : ∀ {ε : JEnv} {x f : Nat → BitVec 64} {ls : List (BitVec 64)}, RegsOk ε x ls → RegsOk ε (F x f).1 ls ∧ FKeep f (F x f).2)
     (hw : ∀ {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP},
       StW s → CF i q s (exec m i s).2 →
       ⊢ codeAt B (compile i).buf -∗
         ▷ WP (AExpr.run ⟨ipc B (exec m i s).2.buf.length, (F x f).1, (F x f).2⟩) {{ Φ }} -∗
         WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) {{ Φ }}) : ScrSeg m := by
   refine ⟨hsp, ?_⟩
-  intro ε Φ q s x f hs hc hr
+  intro ε Φ q s x f ls hs hc hr
   iintro #Hc K
   iapply (hw hs hc) $$ Hc
   iintro !>
@@ -104,11 +104,11 @@ def ScrR (ls st : List (BitVec 64)) (m : JM Unit) : Prop :=
   (∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ m ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄) ∧
   ∀ {ε : JEnv} {Φ : Byte → IP} {q : Nat} {s : JS} {x f : Nat → BitVec 64},
     ls.length = ε.i.fc.nlocals → st.length ≤ ε.i.fc.maxStack →
-    StW s → CF ε.i q s (exec m ε.i s).2 → RegsOk ε x →
+    StW s → CF ε.i q s (exec m ε.i s).2 → RegsOk ε x ls →
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗
-      ((∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ∧ FKeep f f' ∧ (exec m ε.i s).2.guards ≠ []) -∗
+      ((∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ls ∧ FKeep f f' ∧ (exec m ε.i s).2.guards ≠ []) -∗
           jRes ε Φ ls st -∗ WP (AExpr.run ⟨ipc ε.B q, x', f'⟩) {{ Φ }}) ∧
-       (∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ∧ FKeep f f') -∗
+       (∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ls ∧ FKeep f f') -∗
           jRes ε Φ ls st -∗ WP (AExpr.run ⟨ipc ε.B (exec m ε.i s).2.buf.length, x', f'⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 theorem ScrSeg.toR {m : JM Unit} (h : ScrSeg m) (ls st : List (BitVec 64)) : ScrR ls st m := by
@@ -200,7 +200,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 /-- An arithmetic binary operator with the `S_DOUBLE` strategy. -/
 spec_theorem wp_BinDA {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : strategy ε.i pc = S_DOUBLE) (ha : isDArith op)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗
@@ -211,7 +211,7 @@ spec_theorem wp_BinDA {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
 /-- A comparison with the `S_DOUBLE` strategy that is not fused with a following branch. -/
 spec_theorem wp_BinDC {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : strategy ε.i pc = S_DOUBLE) (ha : ¬ isDArith op) (hn : ¬ binFused ε.i pc op)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗
@@ -222,7 +222,7 @@ spec_theorem wp_BinDC {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
 /-- A comparison with the `S_DOUBLE` strategy, fused with the following conditional jump. -/
 spec_theorem wp_BinDF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
     (hu : binFused ε.i pc op) (h1 : strategy ε.i pc = S_DOUBLE)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 2)) = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗

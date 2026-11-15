@@ -67,12 +67,13 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 theorem jCtx_rt : jCtx ε Φ ⊢ rtCtx ε.pm := by
   unfold jCtx; iintro ⟨-, -, -, H, -⟩; iexact H
 open Std.Do in
-/-- `callHelper h`: load the address of the runtime function `h` and call it. -/
-spec_theorem wp_callHelper {h : Nat} (hh : h < 11) (hr : RegsOk ε x) (hs : StW s)
-    (hc : CF ε.i q s (exec (callHelper h) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗
-      ▷ WP (AExpr.run ⟨helperFn h, updX (updX x T0 (helperFn h)) RA
-          (ipc ε.B (exec (callHelper h) ε.i s).2.buf.length), f⟩) {{ Φ }} -∗
+/-- `callHelper h`: spill the register locals, load the address of the runtime function `h`
+and call it. -/
+spec_theorem wp_callHelper {h : Nat} (hh : h < 11) (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals)
+    (hs : StW s) (hc : CF ε.i q s (exec (callHelper h) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗
+      ▷ (jResM ε Φ ls st -∗ WP (AExpr.run ⟨helperFn h, updX (updX x T0 (helperFn h)) RA
+          (ipc ε.B (exec (callHelper h) ε.i s).2.buf.length), f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end
@@ -212,18 +213,23 @@ end
 
 /-! ## Calls of runtime helpers -/
 
-theorem RegsOk.clob {ε : JEnv} {x x' : Nat → BitVec 64} (h : RegsOk ε x) (hc : Clobbers x x' callerSaved) :
-    RegsOk ε x' := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+section
+variable [G : EngineGS] [HG : HeapGS]
+
+theorem RegsOk.clob {ε : JEnv} {x x' : Nat → BitVec 64} {ls : List (BitVec 64)} (h : RegsOk ε x ls) (hc : Clobbers x x' callerSaved) :
+    RegsOk ε x' ls := by
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hl⟩ := h
   have e : ∀ j, j ∉ callerSaved → x' j = x j := hc
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun j hj hs hp => (e j hj).trans (h9 j hj hs hp)⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun j hj hs hp => (e j hj).trans (h9 j hj hs hp), hl.agree e⟩ <;>
     (rw [e _ (by simp [callerSaved, SP, S1, S2, S3, S4, S5, S6, S7])]; assumption)
-theorem RegsOk.ra {ε : JEnv} {x : Nat → BitVec 64} (h : RegsOk ε x) (v : BitVec 64) :
-    RegsOk ε (updX x RA v) := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
-  refine ⟨by rw [updX_ne _ _ _ _ (by decide), h0], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun k hk hs hp => ?_⟩ <;>
+theorem RegsOk.ra {ε : JEnv} {x : Nat → BitVec 64} {ls : List (BitVec 64)} (h : RegsOk ε x ls) (v : BitVec 64) :
+    RegsOk ε (updX x RA v) ls := by
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hl⟩ := h
+  refine ⟨by rw [updX_ne _ _ _ _ (by decide), h0], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun k hk hs hp => ?_,
+    hl.agree' fun j hj => updX_ne _ _ _ _ (by rcases locReg_cases hj with e | e | e | e | e <;> rw [e] <;> decide)⟩ <;>
     (try rw [updX_ne _ _ _ _ (by decide)]) <;> try assumption
   rw [updX_ne _ _ _ _ (by rintro rfl; exact hs (by simp [savedRegs]))]; exact h9 k hk hs hp
+end
 theorem ipc_even {B : Addr} {n m : Nat} (h : TextPC (ipc B n)) :
     ipc B m &&& 18446744073709551614#64 = ipc B m := by
   have h4 := h.1
@@ -235,9 +241,11 @@ theorem ipc_even {B : Addr} {n m : Nat} (h : TextPC (ipc B n)) :
   generalize BitVec.ofNat 64 n = a at h4; generalize BitVec.ofNat 64 m = b
   revert h4; bv_decide
 theorem callHelper_len (h : Nat) (i : JIn) (s : JS) :
-    (exec (callHelper h) i s).2.buf.length = s.buf.length + 2 := by
-  simp [callHelper, exec_bind, LD_eq _ (show T0 < 32 by decide) (show S6 < 32 by decide),
+    (exec (callHelper h) i s).2.buf.length = s.buf.length + nlr i + 2 := by
+  simp [callHelper, exec_bind, exec_spillLocals, LD_eq _ (show T0 < 32 by decide) (show S6 < 32 by decide),
     JALR_eq _ (show RA < 32 by decide) (show T0 < 32 by decide)]
+  omega
+
 section
 variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {q : Nat} {s : JS}
@@ -251,7 +259,7 @@ variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- The final jump of a conditional jump: fall through (with the condition popped) or jump. -/
-spec_theorem wp_cjTail {F a b t : Nat} {v : BitVec 64} (ha : a < 32) (hb : b < 32) (hF : BrF3 F) (hr : RegsOk ε x)
+spec_theorem wp_cjTail {F a b t : Nat} {v : BitVec 64} (ha : a < 32) (hb : b < 32) (hF : BrF3 F) (hr : RegsOk ε x ls)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (jumpToPcUnless F a b t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (jumpToPcUnless F a b t) ε.i s).2 st.length -∗ ▷ KJ ε Φ t -∗
@@ -304,7 +312,7 @@ end
 theorem callHelper_types (h : Nat) (i : JIn) (s : JS) :
     (exec (callHelper h) i s).2.stype = s.stype ∧ (exec (callHelper h) i s).2.ssrc = s.ssrc ∧
     (exec (callHelper h) i s).2.ltype = s.ltype := by
-  simp [callHelper, exec_bind, LD, JALR, exec_put]
+  simp [callHelper, exec_bind, exec_spillLocals, LD, JALR, exec_put]
 section
 variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
@@ -323,7 +331,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 open Std.Do in
 /-- `JMP_IF_FALSE t`/`JMP_IF_TRUE t` (with feedback). -/
 spec_theorem wp_CJ {op : Nat} {v : BitVec 64} (hop : op = Op.JMP_IF_FALSE ∨ op = Op.JMP_IF_TRUE)
-    (hfb : fbAt ε.i pc ≠ 0) (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hfb : fbAt ε.i pc ≠ 0) (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 1)) = st.length) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [v]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 ls (st ++ [v]) -∗

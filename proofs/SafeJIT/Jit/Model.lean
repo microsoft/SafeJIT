@@ -77,6 +77,16 @@ def S5 := 21
 def S6 := 22
 /-- `vm_globals` -/
 def S7 := 23
+def S0 := 8
+def S8 := 24
+def S9 := 25
+def S10 := 26
+def S11 := 27
+
+/-- The first `NLREG` locals live in these callee-saved registers. -/
+def NLREG := 5
+def locRegs : List Nat := [S0, S8, S9, S10, S11]
+def locReg (l : Nat) : Nat := locRegs.getD l 0
 
 def BEQ := 0
 def BNE := 1
@@ -383,7 +393,24 @@ def deoptIf (f3 rs1 rs2 : Nat) : JM Unit := do
     let g ← branchFwd f3 rs1 rs2
     modify fun s => { s with guards := s.guards ++ [g], nguardsTotal := s.nguardsTotal + 1 }
 
+/-- The number of register locals of the function. -/
+def nlreg : JM Nat := return min (← read).fc.nlocals NLREG
+
+/-- `sd R(l), 8l(s1)` for the `n` register locals from `l` on. -/
+def spillN : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | l, n + 1 => do SD (locReg l) S1 (l * 8); spillN (l + 1) n
+
+/-- `ld R(l), 8l(s1)` for the `n` register locals from `l` on. -/
+def fillN : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | l, n + 1 => do LD (locReg l) S1 (l * 8); fillN (l + 1) n
+
+def spillLocals : JM Unit := do spillN 0 (← nlreg)
+def fillLocals : JM Unit := do fillN 0 (← nlreg)
+
 def callHelper (h : Nat) : JM Unit := do
+  spillLocals
   LD T0 S6 (h * 8)
   JALR RA T0 0
 
@@ -830,7 +857,7 @@ def genGetLength (pc : Nat) (d : Int) : JM Unit := do
     storeStack A3 k AT_INT
 
 /-- The registers the prologue saves, in order. -/
-def savedRegs : List Nat := [RA, S1, S2, S3, S4, S5, S6, S7]
+def savedRegs : List Nat := [RA, S1, S2, S3, S4, S5, S6, S7, S0, S8, S9, S10, S11]
 
 /-- `sd r, 8i(sp)` for the registers `rs` from slot `i` on. -/
 def saveRegs : Nat → List Nat → JM Unit
@@ -844,7 +871,7 @@ def restoreRegs : Nat → List Nat → JM Unit
 
 /-- Prologue (the entry point), deopt exit and epilogue. -/
 def genPrologue : JM Unit := do
-  ADDI SP SP (-64)
+  ADDI SP SP (-112)
   saveRegs 0 savedRegs
   ADDI S5 A0 0
   LD S1 A0 F_SLOTS
@@ -853,16 +880,18 @@ def genPrologue : JM Unit := do
   LI S4 TAG_INT
   LI S6 (← read).helpers.toInt
   LI S7 (← read).globals.toInt
+  fillLocals
   JALR ZERO A1 0
   let de ← len
   modify fun s => { s with deoptExit := de }
+  spillLocals
   SW T0 S5 F_PC
   SW T1 S5 F_SP
   ADDI A0 ZERO 1
   let ep ← len
   modify fun s => { s with epilogue := ep }
   restoreRegs 0 savedRegs
-  ADDI SP SP 64
+  ADDI SP SP 112
   JALR ZERO RA 0
 
 /-! ## The main loop -/
@@ -911,13 +940,17 @@ def genInsn (pc op : Nat) (d : Int) : JM Nat := do
       stype := s.stype.set (d + 1).toNat (s.stype.getD (d - 1).toNat 0),
       ssrc := s.ssrc.set (d + 1).toNat (s.ssrc.getD (d - 1).toNat (-1)) }
   else if op = Sep.Op.GET_LOCAL then
-    LDX T0 S1 (localOff u16)
-    SDX T0 S1 (← stackOff d)
+    if u16 < NLREG then SDX (locReg u16) S1 (← stackOff d)
+    else
+      LDX T0 S1 (localOff u16)
+      SDX T0 S1 (← stackOff d)
     modify fun s => { s with stype := s.stype.set d.toNat (s.ltype.getD u16 0),
                              ssrc := s.ssrc.set d.toNat u16 }
   else if op = Sep.Op.SET_LOCAL then
-    loadStack T0 (d - 1)
-    SDX T0 S1 (localOff u16)
+    if u16 < NLREG then loadStack (locReg u16) (d - 1)
+    else
+      loadStack T0 (d - 1)
+      SDX T0 S1 (localOff u16)
     modify fun s => { s with
       ssrc := (List.range s.ssrc.length).map fun (k : Nat) =>
         if (k : Int) < d - 1 ∧ s.ssrc.getD k (-1) = (u16 : Int) then -1 else s.ssrc.getD k (-1)

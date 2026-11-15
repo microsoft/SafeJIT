@@ -140,7 +140,24 @@ theorem jumpToPcUnless_grows (f a b t : Nat) : Grows (jumpToPcUnless f a b t) 2 
   unfold jumpToPcUnless; grows_le [jumpToPc_grows]
 theorem deoptIf_grows (f a b : Nat) : Grows (deoptIf f a b) 1 := by
   unfold deoptIf; grows_le [branchFwd_grows]
-theorem callHelper_grows (h : Nat) : Grows (callHelper h) 2 := by unfold callHelper; unfold_emit; grows_le
+theorem spillN_grows : ∀ l n, Grows (spillN l n) n
+  | _, 0 => by unfold spillN; grows_le
+  | l, n + 1 => by unfold spillN; unfold_emit; grows_le [spillN_grows (l + 1) n]
+theorem fillN_grows : ∀ l n, Grows (fillN l n) n
+  | _, 0 => by unfold fillN; grows_le
+  | l, n + 1 => by unfold fillN; unfold_emit; grows_le [fillN_grows (l + 1) n]
+theorem spillLocals_grows : Grows spillLocals 5 := ⟨fun i s hi => by
+  simp only [spillLocals, nlreg, exec_bind, exec_read, exec_pure]
+  have := (spillN_grows 0 (min i.fc.nlocals NLREG)).le i s hi
+  have : min i.fc.nlocals NLREG ≤ 5 := Nat.min_le_right _ _
+  omega⟩
+theorem fillLocals_grows : Grows fillLocals 5 := ⟨fun i s hi => by
+  simp only [fillLocals, nlreg, exec_bind, exec_read, exec_pure]
+  have := (fillN_grows 0 (min i.fc.nlocals NLREG)).le i s hi
+  have : min i.fc.nlocals NLREG ≤ 5 := Nat.min_le_right _ _
+  omega⟩
+theorem callHelper_grows (h : Nat) : Grows (callHelper h) 7 := by
+  unfold callHelper; unfold_emit; grows_le [spillLocals_grows]
 
 /-- A small stack slot index. -/
 abbrev SmallK (k : Int) : Prop := k.natAbs < 2 ^ 20
@@ -239,7 +256,7 @@ theorem genGetProp_grows (pc : Nat) (d : Int) (hd : d.natAbs < 2 ^ 16) :
   grows_le [LI_icAddr_bind, loadStack_grows, storeStack_grows, genIcCheck_grows, branchFwd_grows, jumpFwd_grows,
     patchAll_grows, patchHere_grows, callHelper_grows]
 
-theorem setPropTail_grows (ms : List Nat) : Grows (setPropTail ms) 15 := by
+theorem setPropTail_grows (ms : List Nat) : Grows (setPropTail ms) 20 := by
   unfold setPropTail setPropHit; unfold_emit
   grows_le [branchFwd_grows, jumpFwd_grows, patchAll_grows, patchHere_grows, callHelper_grows]
 
@@ -296,7 +313,7 @@ theorem restoreRegs_grows : ∀ i (rs : List Nat), Grows (restoreRegs i rs) rs.l
 
 theorem genPrologue_grows : Grows genPrologue 100 := by
   unfold genPrologue; unfold_emit
-  grows_le [saveRegs_grows, restoreRegs_grows, LI_bv]
+  grows_le [saveRegs_grows, restoreRegs_grows, LI_bv, spillLocals_grows, fillLocals_grows]
 
 theorem genFixups_grows : ∀ fs : List (Nat × Nat), Grows (genFixups fs) 0
   | [] => by unfold genFixups; grows_le

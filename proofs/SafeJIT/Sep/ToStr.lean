@@ -455,7 +455,7 @@ spec_holds ts_int := by
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HFm := rtCtx_fmt $$ HC
-  ihave #Hd := (rtCtx_ro.trans ((roImg_str 0x1008 [37, 100] (by decide +kernel) (by decide)).trans
+  ihave #Hd := (rtCtx_ro.trans ((roImg_str 0xef0 [37, 100] (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"slli    %s, %s, %d"+0x10#64 .discard pm ([37, 100] ++ [0]) from .rfl))) $$ HC
   ihave ⟨%bs, %hl, ⟨HF0, Hb, HF2⟩, HSv, Hl, HW, HJ, K⟩ := tsM_open $$ H
   rw [show tsW nj - 32 = tsW nj - 32 - 166 + 166 by omega]
@@ -546,7 +546,7 @@ set_option maxHeartbeats 4000000 in
 spec_holds ts_nan := by
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
-  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xbe8 [78, 97, 78] (by decide +kernel) (by decide)).trans
+  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xad0 [78, 97, 78] (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"NaN"#64 .discard pm ([78, 97, 78] ++ [0]) from .rfl))) $$ HC
   iterate 2 sl_step Hc
   sl_regs z hz
@@ -559,7 +559,7 @@ set_option maxHeartbeats 4000000 in
 spec_holds ts_inf := by
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
-  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xc00 [73, 110, 102, 105, 110, 105, 116, 121] (by decide +kernel) (by decide)).trans
+  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xae8 [73, 110, 102, 105, 110, 105, 116, 121] (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"Infinity"#64 .discard pm ([73, 110, 102, 105, 110, 105, 116, 121] ++ [0]) from .rfl))) $$ HC
   iterate 3 sl_step Hc
   sl_regs z hz
@@ -572,7 +572,7 @@ set_option maxHeartbeats 4000000 in
 spec_holds ts_ninf := by
   iintro #HC #HΦ H
   ihave #Hc := rtCtx_text $$ HC
-  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xbf0 [45, 73, 110, 102, 105, 110, 105, 116, 121] (by decide +kernel) (by decide)).trans
+  ihave #Hs := (rtCtx_ro.trans ((roImg_str 0xad8 [45, 73, 110, 102, 105, 110, 105, 116, 121] (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"-Infinity"#64 .discard pm ([45, 73, 110, 102, 105, 110, 105, 116, 121] ++ [0]) from .rfl))) $$ HC
   iterate 3 sl_step Hc
   sl_regs z hz
@@ -592,9 +592,9 @@ spec_holds ts_named := by
   ihave #HFm := rtCtx_fmt $$ HC
   ihave #Hf : bytesQ fa .discard pm (fnPre ++ 37 :: 115 :: 40 :: q ++ [0]) $$ [HC]
   · rcases hk with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩
-    · iapply (rtCtx_ro.trans ((roImg_str 0xc50 (fnPre ++ 37 :: 115 :: 40 :: fnQ) (by decide +kernel)
+    · iapply (rtCtx_ro.trans ((roImg_str 0xb38 (fnPre ++ 37 :: 115 :: 40 :: fnQ) (by decide +kernel)
         (by decide)).trans (show _ ⊢ bytesQ &"function %s() { [bytecode] }"#64 .discard pm _ from .rfl))) $$ HC
-    · iapply (rtCtx_ro.trans ((roImg_str 0xc20 (fnPre ++ 37 :: 115 :: 40 :: natQ) (by decide +kernel)
+    · iapply (rtCtx_ro.trans ((roImg_str 0xb08 (fnPre ++ 37 :: 115 :: 40 :: natQ) (by decide +kernel)
         (by decide)).trans (show _ ⊢ bytesQ &"function %s() { [native code] }"#64 .discard pm _ from .rfl))) $$ HC
   have hq0 : 0 ∉ fnPre ++ 37 :: 115 :: 40 :: q ∧ 37 ∉ q ∧ q.length < 64 := by
     rcases hk with ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ <;> decide

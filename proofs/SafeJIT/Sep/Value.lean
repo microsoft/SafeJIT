@@ -35,7 +35,7 @@ def lenErrPost : List Byte := sb " (reading 'length')"
 
 theorem lenErr_ro {pm : Perm} :
     rtCtx pm ⊢ bytesQ &"TypeError: Cannot read properties of %s (reading 'length')"#64 .discard pm (lenErrPre ++ 37 :: 115 :: lenErrPost ++ [0]) :=
-  rtCtx_ro.trans (roImg_str 0xdc8 _ (by decide +kernel) (by decide))
+  rtCtx_ro.trans (roImg_str 0xcb0 _ (by decide +kernel) (by decide))
 
 omit G in
 theorem lenErr_fmt (a : Addr) (args : List (BitVec 64)) (s : List Byte) {dq : DFrac} {pm : Perm}
@@ -71,7 +71,7 @@ spec_holds type_name_spec := by
     have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
     iapply K $$ %y %hcz [] HW
     subst hy
-    iapply tyName_ro 0xc70 "number" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+    iapply tyName_ro 0xb58 "number" (by sl_simp <;> decide) (by decide +kernel) $$ HC
   · have hc : x 10 = 0xFFFA000000000000#64 ∨ x 10 = 0xFFFA000000000001#64 ∨
         x 10 = 0xFFFA000000000002#64 ∨ x 10 = 0xFFFA000000000003#64 := by
       obtain ⟨h1, h2⟩ := hs
@@ -85,14 +85,14 @@ spec_holds type_name_spec := by
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0xc78 "boolean" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0xb60 "boolean" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · repeat (first | sl_step Hc | rw [if_neg (by simp only [h]; decide)] |
         rw [if_pos (by simp only [h]; decide)])
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0xc78 "boolean" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0xb60 "boolean" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · repeat (first | sl_step Hc | rw [if_neg (by simp only [h]; decide)] |
         rw [if_pos (by simp only [h]; decide)])
       sl_regs y hy
@@ -131,20 +131,20 @@ spec_holds type_name_spec := by
       ihave HW := Hret $$ Ht
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0xc80 "string" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0xb68 "string" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     · sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
       ihave HW := Hret $$ Ht
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0xdc0 "array" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0xca8 "array" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     rotate_right
     · sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers
       ihave HW := Hret $$ Ht
       iapply K $$ %y %hcz [] HW
       subst hy
-      iapply tyName_ro 0xc88 "object" (by sl_simp <;> decide) (by decide +kernel) $$ HC
+      iapply tyName_ro 0xb70 "object" (by sl_simp <;> decide) (by decide +kernel) $$ HC
     all_goals
       sl_regs y hy
       have hcz : Clobbers x y callerSaved := by subst hy; unfold callerSaved; clobbers

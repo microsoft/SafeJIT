@@ -13,10 +13,6 @@ variable [G : EngineGS]
 
 set_option linter.unusedSectionVars false
 
-/-- An owned, writable 4-byte cell. -/
-abbrev word4 (a : Addr) : IP := iprop(∃ w : BitVec (8 * 4), ptsN a (.own 1) rwPerm 4 w)
-/-- An owned, writable 8-byte cell. -/
-abbrev word8 (a : Addr) : IP := iprop(∃ w : BitVec (8 * 8), ptsN a (.own 1) rwPerm 8 w)
 /-- The optional `char **end` out-pointer. -/
 abbrev endOut (e : Addr) : IP := iprop(⌜e = 0⌝ ∨ (⌜e.toNat % 8 = 0⌝ ∗ word8 e))
 /-- `*end = s + k` for some `k ≤ n` (or no `end`). -/

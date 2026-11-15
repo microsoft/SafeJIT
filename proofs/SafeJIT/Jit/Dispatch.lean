@@ -514,7 +514,7 @@ theorem SG_CJ {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c :
 
 omit G HG in
 theorem preInsn_epilogue (i : JIn) (m : Nat) :
-    (preInsn (traj i m).1 i (traj i m).2).epilogue = (proCode i).length + 3 := by
+    (preInsn (traj i m).1 i (traj i m).2).epilogue = epiOff i := by
   have h := (traj_exits i m).2
   rw [startState_eq] at h
   simp only [preInsn]; split <;> simpa [faState] using h

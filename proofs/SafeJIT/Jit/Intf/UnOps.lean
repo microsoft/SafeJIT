@@ -62,11 +62,11 @@ variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- Load the operand (stack slot `st.length`) into `A0`. -/
-spec_theorem wp_ld1 {n : Nat} {a : BitVec 64} (hr : RegsOk ε x)
+spec_theorem wp_ld1 {n : Nat} {a : BitVec 64} (hr : RegsOk ε x ls)
     (hls : ls.length = ε.i.fc.nlocals) (hN : ls.length + st.length + 1 < 2 ^ 59)
     (hC : Seg (compile ε.i).buf n (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8))) :
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls (st ++ [a]) -∗
-      ▷ (∀ x', ⌜RegsOk ε x' ∧ x' A0 = a⌝ -∗ jRes ε Φ ls (st ++ [a]) -∗ □ valOk a -∗
+      ▷ (∀ x', ⌜RegsOk ε x' ls ∧ x' A0 = a⌝ -∗ jRes ε Φ ls (st ++ [a]) -∗ □ valOk a -∗
         WP (AExpr.run ⟨ipc ε.B (n + (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).length), x', f⟩)
           {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }}
@@ -147,7 +147,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 
 /-- Any unary operator, whatever the strategy. -/
 spec_theorem wp_Un {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32) (hfb : fbAt ε.i pc ≠ 0)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗

@@ -141,11 +141,11 @@ allocation.
 | Myreen, [POPL 2010](https://doi.org/10.1145/1706299.1706313) | JIT for a small bytecode language | x86 machine code | functional correctness | no |
 | Jitk, [OSDI 2014](https://www.usenix.org/conference/osdi14/technical-sessions/presentation/wang_xi) | classic BPF JIT | Coq + CompCert, extracted | functional correctness | no |
 | Jitterbug, [OSDI 2020](https://www.usenix.org/conference/osdi20/presentation/nelson) | Linux eBPF JITs, per instruction | Rosette model of the C | functional correctness | no |
-| CertrBPF, [CAV 2022](https://doi.org/10.1007/978-3-031-13188-2_1); Agni, [CAV 2023](https://doi.org/10.1007/978-3-031-37709-9_12) | eBPF VM for RIOT; Linux eBPF verifier range analysis | Coq/C; SMT | correctness, isolation; soundness | no |
+| CertrBPF, [CAV 2022](https://doi.org/10.1007/978-3-031-13188-2_15); Agni, [CAV 2023](https://doi.org/10.1007/978-3-031-37709-9_12) | eBPF VM for RIOT; Linux eBPF verifier range analysis | Coq/C; SMT | correctness, isolation; soundness | no |
 | Flückiger et al., [POPL 2018](https://doi.org/10.1145/3158137) | speculative optimizations in an IR (sourir) | IR | semantic preservation | yes |
-| CoreJIT, [POPL 2021](https://doi.org/10.1145/3434327); Barrière et al., [POPL 2023](https://doi.org/10.1145/3571207) | JIT with speculation and deopt, native back end via CompCert | Coq model | semantic preservation | yes |
+| CoreJIT, [POPL 2021](https://doi.org/10.1145/3434327); Barrière et al., [POPL 2023](https://doi.org/10.1145/3571202) | JIT with speculation and deopt, native back end via CompCert | Coq model | semantic preservation | yes |
 | VeRA, [PLDI 2020](https://doi.org/10.1145/3385412.3385968) | Firefox JIT range analysis | C++ pass, SMT | soundness of one analysis | – |
-| VeriWasm, [NDSS 2021](https://www.ndss-symposium.org/ndss-paper/sfi-safety-for-native-compiled-webassembly/); vWasm, [USENIX Sec 2022](https://www.usenix.org/conference/usenixsecurity22/presentation/bosamiya); Crocus, [ASPLOS 2024](https://doi.org/10.1145/3617232.3624862) | Wasm AOT output; Wasm compiler; Cranelift lowering rules | x86 binary check; F*; SMT | sandbox safety; safety; rule correctness | no |
+| VeriWasm, [NDSS 2021](https://www.ndss-symposium.org/ndss-paper/%d0%b4%d0%be%d0%b2%d0%b5%d1%80%d1%8f%d0%b9-%d0%bd%d0%be-%d0%bf%d1%80%d0%be%d0%b2%d0%b5%d1%80%d1%8f%d0%b9-sfi-safety-for-native-compiled-wasm/); vWasm, [USENIX Sec 2022](https://www.usenix.org/conference/usenixsecurity22/presentation/bosamiya); Crocus, [ASPLOS 2024](https://doi.org/10.1145/3617232.3624862) | Wasm AOT output; Wasm compiler; Cranelift lowering rules | x86 binary check; F*; SMT | sandbox safety; safety; rule correctness | no |
 | CakeML, [POPL 2014](https://doi.org/10.1145/2535838.2535841) / [JFP 2019](https://doi.org/10.1017/S0956796818000229) | ML compiler and runtime | machine code | functional correctness | no (AOT) |
 | Islaris, [PLDI 2022](https://doi.org/10.1145/3519939.3523434) | machine-code fragments | Sail Arm/RISC-V | functional correctness | – |
 | xv6iris, [arXiv 2026](https://arxiv.org/abs/2609.04043) | the xv6 kernel and user programs | RISC-V binary, Sail | functional correctness | – |
@@ -259,7 +259,10 @@ already done. Our assessment of the current proof:
    updates the cache. The shape transitions on a store are proven in `Sep/PropSet.lean`.
 2. **Register allocation with deopt metadata**, together with type facts across loops and
    bounds-check elimination. Verified guard elimination across back-edges is the class of
-   bugs behind CVE-2019-8518.
+   bugs behind CVE-2019-8518. *In progress:* the first five locals now live in callee-saved
+   registers (`s0`, `s8`–`s11`). The prologue loads them, and helper calls and the deopt exit
+   spill them back to the frame (`spillCode`/`fillCode` in `Jit/Prologue.lean`), so the frame
+   is still complete whenever anyone else can observe it.
 3. **JIT-code reclamation** (see above), together with collectable functions (closures).
 4. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
    of immediate practical relevance to the Linux kernel.
@@ -280,6 +283,7 @@ sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
 make && make test
 qemu-riscv64 ./safejit bench/mandel.js
 proofs/tools/setup.sh && (cd proofs && lake build)   # check the proof (long)
+make ARCH=x86_64 test                                # unverified native x86-64 build
 ```
 
 ## Contributing

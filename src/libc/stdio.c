@@ -6,12 +6,8 @@
 #include <string.h>
 
 #include "internal.h"
+#include "sysnr.h"
 
-#define SYS_openat 56
-#define SYS_close 57
-#define SYS_lseek 62
-#define SYS_read 63
-#define SYS_write 64
 #define AT_FDCWD (-100)
 #define O_RDONLY 0
 #define MAXFILES 8

@@ -29,30 +29,6 @@ variable [Holds SafeJIT.Sep.rt_binop_spec.Stmt]
 variable [Holds SafeJIT.Sep.rt_unop_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
-/-- Borrow `W` words of native stack below `sp`, the runtime's world and the join state. -/
-theorem jRes_rt {W : Nat} (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1)) :
-    jRes ε Φ ls st ⊢ slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) W ∗ rtWorld ∗ joinSt ε.nj ∗
-      (slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗ joinSt ε.nj -∗ jRes ε Φ ls st) := by
-  unfold jRes jStk
-  iintro ⟨%hN, Hw, Hs, F0, F8, F16, F24, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, HK⟩
-  generalize hM : jeW - 8 + vcW ε.nj (ε.d + 1) = M at hW ⊢
-  have e : M = (M - W) + W := by omega
-  rw [e]
-  ihave ⟨Hs1, Hs2⟩ := (slots_split (b := ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) (M - W) W (by
-    rw [show 8 * (M - W + W) = 8 * (M - W) + 8 * W by omega, BitVec.ofNat_add]; bv_omega)).1 $$ Hs
-  iframe
-  iintro Hs2 HW HJ
-  isplitl []; · ipureintro; exact hN
-  iframe
-  isplitl [Hs1 Hs2]
-  · iapply (slots_split (b := ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) (M - W) W (by
-      rw [show 8 * (M - W + W) = 8 * (M - W) + 8 * W by omega, BitVec.ofNat_add]; bv_omega)).2
-    iframe
-  isplitl [HW]; · iexact HW
-  isplitl [HG]; · iexact HG
-  isplitl [HJ]; · iexact HJ
-  iexact HD
-
 spec_holds wp_rtCall := by
   iintro #Hj #HQ R K
   ihave #Hc := jCtx_code $$ Hj
@@ -64,14 +40,14 @@ spec_holds wp_rtCall := by
     (hc.2 s.buf.length (Nat.le_refl _) (by rw [callHelper_len]; omega)).1
   ihave %ht : ⌜TextPC (ipc ε.B s.buf.length)⌝ $$ [Hc]
   · unfold codeAt; icases Hc with ⟨%h, -⟩; ipureintro; exact h _ hlt
-  ihave ⟨Hl, HW, HJ, Hb⟩ := jRes_rt hW $$ R
-  iapply (wp_callHelper hh hr hs hc) $$ Hj
-  iintro !>
+  iapply (wp_callHelper hh hr hls hs hc) $$ Hj R
+  iintro !> R
+  ihave ⟨Hl, HW, HJ, Hb⟩ := jResM_rt hW $$ R
   generalize hy : updX (updX x T0 (helperFn h)) RA (ipc ε.B (exec (callHelper h) ε.i s).2.buf.length) = y
-  have hr1 : RegsOk ε y := hy ▸ (hr.upd (by decide) _).ra _
-  have hy2 : y 2 = ε.x0 SP - 64 := hr1.2.1
+  have hr1 : RegsOk ε y ls := hy ▸ (hr.upd (by decide) _).ra _
+  have hy2 : y 2 = ε.x0 SP - 112 := hr1.2.1
   have hy3 : y 3 = gpAddr := by
-    rw [← hgp]; exact hr1.2.2.2.2.2.2.2.2.2 3 (by decide) (by decide) (by decide)
+    rw [← hgp]; exact hr1.2.2.2.2.2.2.2.2.2.1 3 (by decide) (by decide) (by decide)
   have hyx : ∀ j, j ≠ T0 → j ≠ RA → y j = x j := fun j h1 h2 => by
     rw [← hy, updX_ne _ _ _ _ h2, updX_ne _ _ _ _ h1]
   have hjeW : jeW = 64 := rfl
@@ -86,21 +62,22 @@ spec_holds wp_rtCall := by
   rw [e1, ipc_even ht]
   iapply K $$ %x' %f' %⟨hr1.clob hcl, hfk, hP⟩ []
   · rw [show x' A0 = x' 10 from rfl]; imodintro; iexact Hv
+  iapply jRes_ofM
   iapply Hb $$ [Hl] HW HJ
   rw [hy2]; iexact Hl
 
 omit G HG in
-theorem boW_le : boW ε.nj ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem boW_le : boW ε.nj ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
 omit G HG in
-theorem uoW_le : uoW ε.nj ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem uoW_le : uoW ε.nj ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
 /-- `rt_binop(a0 = op, a1, a2)`. -/
-theorem wp_binopH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_BINOP) ε.i s).2) :
+theorem wp_binopH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_BINOP) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ □ valOk (x A1) -∗ □ valOk (x A2) -∗ jRes ε Φ ls st -∗
-      ▷ (∀ x' f', ⌜RegsOk ε x' ∧ FKeep f f' ∧ boP (x A0) (x' A0)⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
+      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FKeep f f' ∧ boP (x A0) (x' A0)⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_BINOP) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha #Hb R K
@@ -111,15 +88,15 @@ theorem wp_binopH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callH
       iapply (rt_binop_spec (pm := ε.pm) h0 h3 h16 hsl hnj) $$ HC HΦ [] [] Hl HW HJ K
       · rw [h11, show x A1 = x 11 from rfl]; imodintro; iexact Ha
       · rw [h12, show x A2 = x 12 from rfl]; imodintro; iexact Hb)
-    hr hs hc) $$ Hj [] R K
+    hr hls hs hc) $$ Hj [] R K
   isplitl []
   · iexact Ha
   · iexact Hb
 
 /-- `rt_unop(a0 = op, a1)`. -/
-theorem wp_unopH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_UNOP) ε.i s).2) :
+theorem wp_unopH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_UNOP) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ □ valOk (x A1) -∗ jRes ε Φ ls st -∗
-      ▷ (∀ x' f', ⌜RegsOk ε x' ∧ FKeep f f' ∧ uoP (x A0) (x' A0)⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
+      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FKeep f f' ∧ uoP (x A0) (x' A0)⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_UNOP) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha R K
@@ -129,7 +106,7 @@ theorem wp_unopH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHe
       rw [show helperFn H_UNOP = &rt_unop#64 by decide, show x A0 = y 10 from h10.symm]
       iapply (rt_unop_spec (pm := ε.pm) h0 h3 h16 hsl hnj) $$ HC HΦ [] Hl HW HJ K
       rw [h11, show x A1 = x 11 from rfl]; imodintro; iexact Ha)
-    hr hs hc) $$ Hj Ha R K
+    hr hls hs hc) $$ Hj Ha R K
 
 end
 
@@ -211,7 +188,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 
 open Std.Do in
 /-- The generic binary operator (calling `rt_binop`) after loading its arguments. -/
-theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op < 2 ^ 32) (hr : RegsOk ε x)
+theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op < 2 ^ 32) (hr : RegsOk ε x ls)
     (h0 : x A0 = BitVec.ofInt 64 (op : Int)) (h1 : x A1 = a) (h2 : x A2 = b)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (callHelper H_BINOP >>= fun _ => binTail op ((st ++ [a, b]).length : Int) none) ε.i s).2) :
@@ -234,7 +211,7 @@ theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op < 2 ^ 32) (hr : Reg
   simp only [binTail, hk] at c1 ⊢
   rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c1 ⊢
   have hC := CF.app' s1 (ws := sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c1
-  iapply (wp_binopH (x := x) (ls := ls) (st := st ++ [a, b]) hr hs c0) $$ Hj [] [] R
+  iapply (wp_binopH (x := x) (ls := ls) (st := st ++ [a, b]) hr hls hs c0) $$ Hj [] [] R
   · rw [h1]; iexact Ha
   · rw [h2]; iexact Hb
   iintro !> %x' %f' %⟨hr', hfk, hP⟩ #Hr R
@@ -262,7 +239,7 @@ theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op < 2 ^ 32) (hr : Reg
 
 open Std.Do in
 /-- The generic comparison fused with a conditional jump, after loading its arguments. -/
-theorem wp_binGenSome {op nop t : Nat} {a b : BitVec 64} (hr : RegsOk ε x)
+theorem wp_binGenSome {op nop t : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls)
     (h1 : x A1 = a) (h2 : x A2 = b) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (callHelper H_BINOP >>= fun _ => binTail op ((st ++ [a, b]).length : Int) (some (nop, t))) ε.i s).2) :
@@ -280,7 +257,7 @@ theorem wp_binGenSome {op nop t : Nat} {a b : BitVec 64} (hr : RegsOk ε x)
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (callHelper H_BINOP) ε.i s).2 = s2 := ⟨_, rfl⟩
   rw [hs2] at c1 s1 e1 e2 e3
   simp only [binTail] at c1 ⊢
-  iapply (wp_binopH (x := x) (ls := ls) (st := st ++ [a, b]) hr hs c0) $$ Hj [] [] R
+  iapply (wp_binopH (x := x) (ls := ls) (st := st ++ [a, b]) hr hls hs c0) $$ Hj [] [] R
   · rw [h1]; iexact Ha
   · rw [h2]; iexact Hb
   iintro !> %x' %f' %⟨hr', hfk, -⟩ #Hr R
@@ -294,12 +271,12 @@ theorem wp_binGenSome {op nop t : Nat} {a b : BitVec 64} (hr : RegsOk ε x)
   iapply tyOk_pop $$ Ht
 
 /-- Load `op` and the operands `a` (stack slot `k`) and `b` (slot `k + 1`) into `A0`–`A2`. -/
-theorem wp_binArgs {op n : Nat} {a b : BitVec 64} (hop : op < 2 ^ 32) (hr : RegsOk ε x)
+theorem wp_binArgs {op n : Nat} {a b : BitVec 64} (hop : op < 2 ^ 32) (hr : RegsOk ε x ls)
     (hls : ls.length = ε.i.fc.nlocals) (hN : ls.length + st.length + 2 < 2 ^ 59)
     (hC : Seg (compile ε.i).buf n (liCode A0 op ++ ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++
       ldxCode A2 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8))) :
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls (st ++ [a, b]) -∗
-      ▷ (∀ x', ⌜RegsOk ε x' ∧ x' A0 = BitVec.ofInt 64 (op : Int) ∧ x' A1 = a ∧ x' A2 = b⌝ -∗
+      ▷ (∀ x', ⌜RegsOk ε x' ls ∧ x' A0 = BitVec.ofInt 64 (op : Int) ∧ x' A1 = a ∧ x' A2 = b⌝ -∗
         jRes ε Φ ls (st ++ [a, b]) -∗ □ valOk a -∗ □ valOk b -∗
         WP (AExpr.run ⟨ipc ε.B (n + (liCode A0 op).length + (ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).length +
           (ldxCode A2 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8)).length), x', f⟩) {{ Φ }}) -∗
@@ -336,10 +313,10 @@ theorem wp_binArgs {op n : Nat} {a b : BitVec 64} (hop : op < 2 ^ 32) (hr : Regs
 /-- Peel the argument loads off the generic `genBinop` path. -/
 theorem wp_genBinopG {pc op : Nat} {br : Option (Nat × Nat)} {a b : BitVec 64}
     (h1 : strategy ε.i pc ≠ S_INT) (h2 : strategy ε.i pc ≠ S_DOUBLE) (hop : op < 2 ^ 32)
-    (hr : RegsOk ε x) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
+    (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genBinop pc op (st ++ [a, b]).length br) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls (st ++ [a, b]) -∗ tyOk s ls (st ++ [a, b]) -∗
-      (∀ x' (s' : JS), ⌜RegsOk ε x' ∧ x' A0 = BitVec.ofInt 64 (op : Int) ∧ x' A1 = a ∧ x' A2 = b ∧ StW s' ∧
+      (∀ x' (s' : JS), ⌜RegsOk ε x' ls ∧ x' A0 = BitVec.ofInt 64 (op : Int) ∧ x' A1 = a ∧ x' A2 = b ∧ StW s' ∧
           CF ε.i q s' (exec (callHelper H_BINOP >>= fun _ => binTail op ((st ++ [a, b]).length : Int) br) ε.i s').2 ∧
           (exec (callHelper H_BINOP >>= fun _ => binTail op ((st ++ [a, b]).length : Int) br) ε.i s').2 =
             (exec (genBinop pc op (st ++ [a, b]).length br) ε.i s).2⌝ -∗
@@ -443,7 +420,7 @@ spec_holds wp_UnG := by
   rw [hs2] at c3 s2w e1 e2 e3
   rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c3 ⊢
   have hC2 := CF.app' s2w (ws := sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c3
-  iapply (wp_unopH (x := x2) (ls := ls) (st := st ++ [a]) hr2 hs1 c2) $$ Hj [] R
+  iapply (wp_unopH (x := x2) (ls := ls) (st := st ++ [a]) hr2 hls hs1 c2) $$ Hj [] R
   · rw [hx1]; iexact Ha
   iintro !> %x' %f' %⟨hr', hfk, hP⟩ #Hr R
   rw [hs2]

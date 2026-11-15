@@ -141,7 +141,7 @@ variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {f
 include hE hn
 
 /-- `40004160`: an expression statement `parse_prec(c, 1); emit_pop(c);`. -/
-spec_theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 9 = (0x40010000#64 : Addr))
+spec_theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9 : v 9 = (0x40018000#64 : Addr))
     (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
@@ -149,14 +149,14 @@ spec_theorem st_dflt {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (h9
 
 /-- `4000373c`: after `return`: an empty `return;` / `return }` pushes `undefined`. -/
 spec_theorem st_373c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
+    (h9 : v 9 = (0x40018000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0x21c#64, v, g⟩) {{ Φ }}
 
 /-- `40003fc0`: `break`: a forward jump joins the innermost loop's `break` list. -/
 spec_theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
+    (h9 : v 9 = (0x40018000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0xaa0#64, v, g⟩) {{ Φ }}
@@ -164,7 +164,7 @@ spec_theorem st_3fc0 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
 /-- `4000406c`: `continue`: a jump back to the innermost loop's `continue` target if it is
 known, otherwise a forward jump joins its `continue` list. -/
 spec_theorem st_406c {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v)
-    (h9 : v 9 = (0x40010000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
+    (h9 : v 9 = (0x40018000#64 : Addr)) (hF : FKeep f g) (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0xb4c#64, v, g⟩) {{ Φ }}

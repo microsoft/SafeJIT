@@ -220,7 +220,7 @@ theorem ScrSeg.rr {X : Nat → Nat → Nat → JM Unit} {op : BitVec 64 → BitV
 
 spec_holds ScrSeg.deoptIf := by
   refine ⟨fun σ => deoptIf_spec _ _ _ σ, ?_⟩
-  intro ε Φ q s x f hs hc hr
+  intro ε Φ q s x f ls hs hc hr
   iintro #Hc K
   iapply (wp_deoptIf h1 h2 hf hs hc) $$ Hc
   iintro !>
@@ -241,7 +241,7 @@ theorem ScrSeg.fwd {f3 a b : Nat} {body : JM Unit} (hf : BrF3 f3) (h1 : a < 32) 
   · have hb1 := hb.1
     mvcgen [hb1]
     all_goals (intros; simp_all)
-  intro ε Φ q s x f hs hc hr
+  intro ε Φ q s x f ls hs hc hr
   simp only [exec_bind, exec_branchFwd, exec_patchHere] at hc ⊢
   generalize hs1 : ({ s with buf := s.buf ++ [encB 0 b a f3] } : JS) = s1 at hc ⊢
   have w1 : StW s1 := by subst hs1; exact StW.app hs (by simp) rfl rfl
@@ -398,7 +398,7 @@ spec_holds ScrSeg.ite := by
     mvcgen [hb1', hb2']
     all_goals (intros; simp_all)
     all_goals omega
-  intro ε Φ q s x f hs hc hr
+  intro ε Φ q s x f ls hs hc hr
   simp only [exec_bind, exec_branchFwd, exec_jumpFwd, exec_patchHere] at hc ⊢
   generalize hs1 : ({ s with buf := s.buf ++ [encB 0 b a f3] } : JS) = s1 at hc ⊢
   have w1 : StW s1 := by subst hs1; exact StW.app hs (by simp) rfl rfl
@@ -500,7 +500,7 @@ spec_holds ScrSeg.ite := by
 open Std.Do in
 spec_holds scr_guardInt := by
   refine ⟨fun σ => guardInt_spec _ _ σ, ?_⟩
-  intro ε Φ q s x f hs hc hr
+  intro ε Φ q s x f ls hs hc hr
   iintro #Hc K
   iapply (wp_guardInt (x := x) (f := f) h1 hT hs hc) $$ Hc
   iintro !>
@@ -699,7 +699,7 @@ spec_holds wp_ld2 := by
   all_goals (simp only [updX, scr, A0, A1, S1, T6]; repeat' split) <;> simp_all
 
 /-- The `S_INT` arithmetic path after loading the operands. -/
-theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
+theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (intA op st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (intA op st.length) ε.i s).2 ls (st ++ [a, b]) -∗
@@ -757,7 +757,7 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f
     · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
 
 /-- The `S_INT` comparison path (no fused branch) after loading the operands. -/
-theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
+theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (cmpN op st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (cmpN op st.length) ε.i s).2 ls (st ++ [a, b]) -∗
@@ -859,7 +859,7 @@ spec_holds wp_BinIC := by
   iexact Ht
 
 /-- The `S_INT` comparison path fused with a conditional jump, after loading the operands. -/
-theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
+theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (cmpF st.length F op t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (cmpF st.length F op t) ε.i s).2 ls (st ++ [a, b]) -∗

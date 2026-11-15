@@ -21,7 +21,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 /-! ## Calls into the runtime -/
 
 theorem helpers_img (h : Nat) (hh : h < 11) :
-    (postText.drop (7752 + 8 * h)).take (bytesOf 8 (helperFn h)).length = bytesOf 8 (helperFn h) := by
+    (postText.drop (9944 + 8 * h)).take (bytesOf 8 (helperFn h)).length = bytesOf 8 (helperFn h) := by
   rcases h with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | h
   all_goals first | omega | decide +kernel
 
@@ -36,12 +36,12 @@ variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 omit HG in
 theorem rtCtx_helper {pm : Perm} (h : Nat) (hh : h < 11) :
     rtCtx pm ⊢ ptsN (helpersAddr + BitVec.ofNat 64 (8 * h)) .discard pm 8 (helperFn h) := by
-  have e : (&_etext#64 + BitVec.ofNat 64 (7752 + 8 * h)) = helpersAddr + BitVec.ofNat 64 (8 * h) := by
+  have e : (&_etext#64 + BitVec.ofNat 64 (9944 + 8 * h)) = helpersAddr + BitVec.ofNat 64 (8 * h) := by
     apply BitVec.eq_of_toNat_eq; simp [helpersAddr, BitVec.toNat_add]; omega
   rw [ptsN_eq_bytes, ← e]
   iintro #HC
   ihave ⟨-, -, -, HI⟩ := rtCtx_open $$ HC
-  iapply (roImg_bytes (pm := pm) (7752 + 8 * h) _ (helpers_img h hh) (by unfold postTextLen; omega)) $$ HI
+  iapply (roImg_bytes (pm := pm) (9944 + 8 * h) _ (helpers_img h hh) (by unfold postTextLen; omega)) $$ HI
 
 end
 
@@ -68,16 +68,34 @@ theorem helper_ld (h : Nat) (hh : h < 11) :
 open Std.Do in
 
 spec_holds wp_callHelper := by
-  iintro #Hj K
+  iintro #Hj R K
   ihave #Hc := jCtx_code $$ Hj
   ihave #HC := jCtx_rt $$ Hj
   ihave %hpm := rtCtx_pm $$ HC
   ihave %hh8 := jCtx_helpers $$ Hj
   ihave #Hp := rtCtx_helper (pm := ε.pm) h hh $$ HC
   obtain ⟨ha, hal, hj⟩ := helper_ld h hh
-  have e : callHelper h = (LD T0 S6 ((h * 8 : Nat) : Int) >>= fun _ => JALR RA T0 0) := by
+  have e : callHelper h = (spillLocals >>= fun _ => LD T0 S6 ((h * 8 : Nat) : Int) >>= fun _ => JALR RA T0 0) := by
     simp [callHelper]
   rw [e] at hc ⊢
+  have sp : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ (LD T0 S6 ((h * 8 : Nat) : Int) >>= fun _ => JALR RA T0 0)
+      ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := fun σ => by
+    rw [LD_eq _ (by decide) (by decide), JALR_eq _ (by decide) (by decide)]; mvcgen
+  obtain ⟨cs, hc⟩ := CF.bind (f := fun _ => LD T0 S6 ((h * 8 : Nat) : Int) >>= fun _ => JALR RA T0 0)
+    (fun σ => spillLocals_spec σ) (fun σ => sp σ) hs hc
+  have hs' := (ext_exec (fun σ => spillLocals_spec σ) ε.i hs).sw
+  have hC := CF.app' hs (ws := spillCode 0 (nlr ε.i)) (by rw [exec_spillLocals]) (by rw [exec_spillLocals])
+    (by rw [exec_spillLocals]) cs
+  have hlen : (exec spillLocals ε.i s).2.buf.length = s.buf.length + nlr ε.i := by
+    rw [exec_spillLocals]; simp
+  ihave H := (wp_spill (f := f) hr hls hC) $$ Hj R
+  iapply H
+  iintro R
+  rw [← hlen, exec_bind]
+  generalize (exec spillLocals ε.i s).1 = u at hc ⊢
+  generalize (exec spillLocals ε.i s).2 = s at hc hs' ⊢
+  clear hs
+  have hs := hs'
   have s0 : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ LD T0 S6 ((h * 8 : Nat) : Int) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := fun σ => by
     rw [LD_eq _ (by decide) (by decide)]; exact put_spec _ σ
   have s1 : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ JALR RA T0 0 ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := fun σ => by
@@ -91,7 +109,7 @@ spec_holds wp_callHelper := by
     (ext_exec s0 ε.i hs).sw c1) $$ Hc
   iintro !>
   rw [updX_same _ _ _ (by decide), hj]
-  iexact K
+  iapply K $$ R
 
 end
 
@@ -244,33 +262,37 @@ variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
 variable [Holds SafeJIT.Jit.wp_li.Stmt]
 variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
-variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {q : Nat} {s : JS}
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- A call of `rt_truthy` on `A0`. -/
-theorem wp_truthy (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_TRUTHY) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ □ valOk (x A0) -∗ rtWorld -∗
-      ▷ (∀ x' f', ⌜RegsOk ε x' ∧ FAgS f f' ∧ (x' A0 = 0 ∨ x' A0 = 1)⌝ -∗ rtWorld -∗
+theorem wp_truthy (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs : StW s)
+    (hc : CF ε.i q s (exec (callHelper H_TRUTHY) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ □ valOk (x A0) -∗ jRes ε Φ ls st -∗
+      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FAgS f f' ∧ (x' A0 = 0 ∨ x' A0 = 1)⌝ -∗ jRes ε Φ ls st -∗
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_TRUTHY) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
-  iintro #Hj #Hv HW K
+  iintro #Hj #Hv R K
   ihave #Hc := jCtx_code $$ Hj
   ihave #HC := jCtx_rt $$ Hj
   have hlt : s.buf.length < (compile ε.i).buf.length :=
     (hc.2 s.buf.length (Nat.le_refl _) (by rw [callHelper_len]; omega)).1
   ihave %ht : ⌜TextPC (ipc ε.B s.buf.length)⌝ $$ [Hc]
   · unfold codeAt; icases Hc with ⟨%h, -⟩; ipureintro; exact h _ hlt
-  iapply (wp_callHelper (show H_TRUTHY < 11 by decide) hr hs hc) $$ Hj
-  iintro !>
+  iapply (wp_callHelper (show H_TRUTHY < 11 by decide) hr hls hs hc) $$ Hj R
+  iintro !> R
+  ihave ⟨HW, HclW⟩ := jResM_world $$ R
   have hr1 : RegsOk ε (updX (updX x T0 (helperFn H_TRUTHY)) RA
-      (ipc ε.B (exec (callHelper H_TRUTHY) ε.i s).2.buf.length)) := (hr.upd (by decide) _).ra _
+      (ipc ε.B (exec (callHelper H_TRUTHY) ε.i s).2.buf.length)) ls := (hr.upd (by decide) _).ra _
   rw [show helperFn H_TRUTHY = &rt_truthy#64 by decide] at hr1 ⊢
   iapply (rt_truthy_spec hr1.1) $$ HC [] HW
   · rw [updX_ne _ _ _ _ (by decide), updX_ne _ _ _ _ (by decide), show x 10 = x A0 from rfl]; imodintro; iexact Hv
   iintro %x' %f' %⟨hcl, hfa, h01⟩ HW
   have e1 : ∀ (y : Nat → BitVec 64) v, updX y RA v 1 = v := fun y v => updX_same _ _ _ (by decide)
   rw [e1, ipc_even ht]
-  iapply K $$ [] HW
-  ipureintro; exact ⟨hr1.clob hcl, hfa, h01⟩
+  ihave R := HclW $$ HW
+  iapply K $$ [] [R]
+  · ipureintro; exact ⟨hr1.clob hcl, hfa, h01⟩
+  · iapply jRes_ofM $$ R
 
 end
 
@@ -322,7 +344,7 @@ variable [Holds SafeJIT.Sep.rt_truthy_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- The `S_BOOL` conditional jump after loading the condition `v` into `A0`. -/
-theorem wp_cjBool {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x) (hv : x A0 = v)
+theorem wp_cjBool {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x ls) (hv : x A0 = v)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (guardBool A0 (st.length : Int) >>= fun _ => jumpToPcUnless F A0 S3 t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗
@@ -361,7 +383,7 @@ theorem wp_cjBool {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x) (
         %⟨hr.upd (show T0 ∈ callerSaved by decide) 0, hf⟩ R
 
 /-- The `S_INT` conditional jump after loading the condition `v` into `A0`. -/
-theorem wp_cjInt {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x)
+theorem wp_cjInt {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x ls)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (guardInt A0 (st.length : Int) >>= fun _ => jumpToPcUnless F A0 ZERO t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗
@@ -385,7 +407,7 @@ theorem wp_cjInt {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x)
     iapply D $$ %(Ext.guards_ne (jtu_ext hsg) hg) %_ %f %⟨hr.upd (show T0 ∈ callerSaved by decide) _, hf⟩ R
   · have hr1 : RegsOk ε (updX (if s.stype.getD (st.length : Int).toNat 0 = AT_INT then x
         else updX x T0 (x A0 >>> BitVec.ofInt 6 (48 : Int))) A0
-          ((x A0).extractLsb' 0 32 |>.signExtend 64)) := by
+          ((x A0).extractLsb' 0 32 |>.signExtend 64)) ls := by
       split
       · exact hr.upd (by decide) _
       · exact (hr.upd (show T0 ∈ callerSaved by decide) _).upd (by decide) _
@@ -413,7 +435,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 
 open Std.Do in
 /-- The generic conditional jump (calling `rt_truthy`) after loading the condition into `A0`. -/
-theorem wp_cjGen {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x) (hv : x A0 = v)
+theorem wp_cjGen {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x ls) (hv : x A0 = v)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (callHelper H_TRUTHY >>= fun _ => ANDI A0 A0 0xff >>= fun _ =>
       jumpToPcUnless F A0 ZERO t) ε.i s).2) :
@@ -437,10 +459,8 @@ theorem wp_cjGen {F t : Nat} {v : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x) (h
   simp only [exec_bind]
   iintro #Hj K KJ #Ht R #Hv #HV
   ihave #Hc := jCtx_code $$ Hj
-  ihave ⟨HW, HclW⟩ := jRes_world $$ R
-  iapply (wp_truthy hr hs c0) $$ Hj Hv HW
-  iintro !> %x' %f' %⟨hr', hfa, -⟩ HW
-  ihave R := HclW $$ HW
+  iapply (wp_truthy hr hls hs c0) $$ Hj Hv R
+  iintro !> %x' %f' %⟨hr', hfa, -⟩ R
   iapply (wp_ANDI (show A0 < 32 by decide) (show A0 < 32 by decide) s1 c1) $$ Hc
   iintro !>
   obtain ⟨e1, e2, e3⟩ := callHelper_types H_TRUTHY ε.i s
@@ -511,7 +531,7 @@ spec_holds wp_CJ := by
     rw [List.getElem_append_right (by omega)]; simp [hls]
   have ld : Seg (compile ε.i).buf s.buf.length L →
       (⊢ jCtx ε Φ -∗ jRes ε Φ ls (st ++ [v]) -∗
-        ▷ (∀ x', Iris.BI.BIBase.pure (RegsOk ε x' ∧ x' A0 = v) -∗ jRes ε Φ ls (st ++ [v]) -∗ □ valOk v -∗
+        ▷ (∀ x', Iris.BI.BIBase.pure (RegsOk ε x' ls ∧ x' A0 = v) -∗ jRes ε Φ ls (st ++ [v]) -∗ □ valOk v -∗
           WP (AExpr.run ⟨ipc ε.B ({ s with buf := s.buf ++ L } : JS).buf.length, x', f⟩) {{ Φ }}) -∗
         WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}) := by
     intro hC

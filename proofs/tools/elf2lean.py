@@ -119,17 +119,19 @@ def u64Bytes (ws : List Nat) (n : Nat) : List Byte :=
     w('')
     nchunks = (len(words) + CHUNK - 1) // CHUNK
 
-    def tree(lo, hi, leaf, ind, scale=1):
-        if hi - lo == 1:
+    def tree(lo, hi, leaf, ind, scale=1, vals=None):
+        # A run of equal words (the nop padding at the end of `.text`) is a single leaf.
+        if hi - lo == 1 or (vals is not None and len(set(vals[lo:hi])) == 1):
             return leaf(lo)
         mid = (lo + hi) // 2
         pad = '  ' * ind
-        return (f'if k < {mid * scale} then\n{pad}  {tree(lo, mid, leaf, ind + 1, scale)}\n'
-                f'{pad}else\n{pad}  {tree(mid, hi, leaf, ind + 1, scale)}')
+        return (f'if k < {mid * scale} then\n{pad}  {tree(lo, mid, leaf, ind + 1, scale, vals)}\n'
+                f'{pad}else\n{pad}  {tree(mid, hi, leaf, ind + 1, scale, vals)}')
     for c in range(nchunks):
         ws = words[c * CHUNK:(c + 1) * CHUNK]
-        w(f'def textAt{c} (k : Nat) : TWord :=')
-        w('  ' + tree(0, len(ws), lambda i: ws[i], 1))
+        uniform = len(set(ws)) == 1
+        w(f'def textAt{c} ({"_" if uniform else "k"} : Nat) : TWord :=')
+        w('  ' + tree(0, len(ws), lambda i: ws[i], 1, 1, ws))
         w('')
     w('''/-- The word at index `k` of `.text`: a balanced search tree, so that `textAt k`
 reduces in a few steps for a literal `k` (indexing a long list literal does not). -/''')

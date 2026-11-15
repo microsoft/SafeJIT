@@ -276,7 +276,7 @@ spec_holds str_new_specL := by
   · sl_step Hc
     sl_step Hc
     sl_step Hc
-    ihave HM := roImg_str (pm := pm) 3008 strLenMsg (by decide +kernel) (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 2728 strLenMsg (by decide +kernel) (by decide) $$ HI
     iapply js_error_lit (fs := strLenMsg) (by sl_simp; try exact hx0) (by sl_simp; try exact hgp)
       (by sl_simp; bv_omega) (by sl_simp; bv_omega) hpm hpm (by decide) (by decide) (by decide)
       $$ Hc HF HR [Hs] Hos HS [HM] Hbn Hd HΦ
@@ -432,7 +432,7 @@ spec_holds str_value_spec := by
   · sl_step Hc
     sl_step Hc
     sl_step Hc
-    ihave HM := roImg_str (pm := pm) 3008 strLenMsg (by decide +kernel) (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 2728 strLenMsg (by decide +kernel) (by decide) $$ HI
     iapply js_error_lit (fs := strLenMsg) (by sl_simp; try exact hx0) (by sl_simp; try exact hgp)
       (by sl_simp; bv_omega) (by sl_simp; bv_omega) hpm hpm (by decide) (by decide) (by decide)
       $$ Hc HF HR [Hs] Hos HS [HM] Hbn Hd HΦ

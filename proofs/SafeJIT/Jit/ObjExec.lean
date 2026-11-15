@@ -27,10 +27,10 @@ theorem exec_genGetProp (pc : Nat) (d : Int) (i : JIn) (s : JS) :
         (exec (put 0x102b283#32) i (exec (put 0x145e683#32) i s4).2).2).2).2).2).2
       let s6 := (exec (patchTo (L + 12) (L + 19)) i (exec (patchTo (L + 10) (L + 19)) i
         (exec (patchTo (L + 7) (L + 19)) i (exec (patchTo (L + 2) (L + 19)) i s5).2).2).2).2
-      let s7 := (exec (put 0x280e7#32) i (exec (put 0x48b3283#32) i s6).2).2
-      (exec (storeStack A0 (d - 1) AT_UNKNOWN) i (exec (patchTo (L + 18) (L + 21)) i s7).2).2 := by
+      let s7 := (exec (put 0x280e7#32) i (exec (put 0x48b3283#32) i { s6 with buf := s6.buf ++ spillCode 0 (nlr i) }).2).2
+      (exec (storeStack A0 (d - 1) AT_UNKNOWN) i (exec (patchTo (L + 18) (L + 19 + (nlr i + 2))) i s7).2).2 := by
   simp only [genGetProp, exec_bind, exec_read, exec_genIcCheck, exec_branchFwd, exec_jumpFwd, patchAll,
-    exec_patchHere, exec_pure, callHelper, LD, LWU, SLLI, ADD, JALR, exec_put, patchTo_len, List.length_append,
+    exec_patchHere, exec_pure, callHelper, exec_spillLocals, spillCode_length, LD, LWU, SLLI, ADD, JALR, exec_put, patchTo_len, List.length_append,
     List.cons_append, List.nil_append, List.append_assoc, List.length_cons, List.length_nil, icW]
   rfl
 
@@ -45,11 +45,11 @@ theorem exec_genSetProp (pc : Nat) (d : Int) (i : JIn) (s : JS) :
         (exec (patchTo (L + 17) (L + 19)) i (exec (put 0xd2b423#32) i s4).2).2).2).2
       let s6 := (exec (patchTo (L + 10) (L + 21)) i
         (exec (patchTo (L + 7) (L + 21)) i (exec (patchTo (L + 2) (L + 21)) i s5).2).2).2
-      let s7 := (exec (put 0x280e7#32) i (exec (put 0x50b3283#32) i s6).2).2
-      (exec (storeStack A0 (d - 2) (s.stype.getD (d - 1).toNat 0)) i (exec (patchTo (L + 20) (L + 23)) i s7).2).2 := by
+      let s7 := (exec (put 0x280e7#32) i (exec (put 0x50b3283#32) i { s6 with buf := s6.buf ++ spillCode 0 (nlr i) }).2).2
+      (exec (storeStack A0 (d - 2) (s.stype.getD (d - 1).toNat 0)) i (exec (patchTo (L + 20) (L + 21 + (nlr i + 2))) i s7).2).2 := by
   simp only [genSetProp, setPropHead, setPropTail, setPropHit, stypeAt, exec_bind, exec_read, exec_get,
     exec_genIcCheck, exec_branchFwd, exec_jumpFwd, patchAll,
-    exec_patchHere, exec_pure, callHelper, LD, LWU, SLLI, ADD, SD, ADDI, JALR, exec_put, patchTo_len, List.length_append,
+    exec_patchHere, exec_pure, callHelper, exec_spillLocals, spillCode_length, LD, LWU, SLLI, ADD, SD, ADDI, JALR, exec_put, patchTo_len, List.length_append,
     List.cons_append, List.nil_append, List.append_assoc, List.length_cons, List.length_nil, icW]
   rfl
 

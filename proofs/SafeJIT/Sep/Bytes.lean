@@ -6,10 +6,10 @@ protection `p`; `bytesAt` is the full-ownership case.  A word `ptsN a dq p n w`
 is exactly `bytesQ a dq p (bytesOf n w)`, so a word can be cut out of a byte
 range (`bytes_word`) and put back.
 -/
-import SafeJIT.Sep.Points
+import SafeJIT.Sep.PtsN
 
 namespace SafeJIT.Sep
-open SafeJIT.Proc SafeJIT.Image
+open SafeJIT.Proc
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The read-write protection of data, stack and heap memory. -/
@@ -54,6 +54,11 @@ theorem add_ofNat_add (a : Addr) (i n : Nat) :
   apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
 
 variable [G : EngineGS]
+
+/-- An owned, writable 4-byte cell. -/
+abbrev word4 (a : Addr) : IP := iprop(∃ w : BitVec (8 * 4), ptsN a (.own 1) rwPerm 4 w)
+/-- An owned, writable 8-byte cell. -/
+abbrev word8 (a : Addr) : IP := iprop(∃ w : BitVec (8 * 8), ptsN a (.own 1) rwPerm 8 w)
 
 /-- Ownership (with fraction `dq`) of the bytes `bs` at `a`. -/
 def bytesQ (a : Addr) (dq : DFrac) (p : Perm) : List Byte → IP
@@ -197,5 +202,15 @@ theorem bytesQ_write {dq : DFrac} {p : Perm} (bs : List Byte) (i : Nat) (a : Add
   rw [List.take_set_of_le (Nat.le_refl _), List.drop_set_of_lt (Nat.lt_succ_self _),
     show (bs.set i b).getD i 0 = b by simp [List.getD_eq_getElem?_getD, h]]
   iframe H1 Hb H2
+
+theorem bytesQ_persist {p : Perm} :
+    ∀ (bs : List Byte) (a : Addr) (dq : DFrac), ⊢ bytesQ a dq p bs ==∗ bytesQ a .discard p bs
+  | [], _, _ => by iintro _; imodintro; simp only [bytesQ]; iempintro
+  | b :: bs, a, dq => by
+    simp only [bytesQ]
+    iintro ⟨H0, Hr⟩
+    imod ptsC_persist $$ H0 with H0
+    imod bytesQ_persist bs (a + 1) dq $$ Hr with Hr
+    imodintro; iframe
 
 end SafeJIT.Sep

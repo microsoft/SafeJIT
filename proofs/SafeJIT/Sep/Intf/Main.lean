@@ -77,13 +77,13 @@ structure MLSt (sp av : Addr) (y : Nat → BitVec 64) : Prop where
   gp : y 3 = gpAddr
   sp : y 2 = sp
   s3 : y 19 = &opt#64
-  s4 : y 20 = (0x40010000#64 : Addr)
-  s5 : y 21 = (0x40010000#64 : Addr)
-  s6 : y 22 = (0x40010000#64 : Addr)
-  s7 : y 23 = (0x40010000#64 : Addr)
+  s4 : y 20 = (0x40019000#64 : Addr)
+  s5 : y 21 = (0x40019000#64 : Addr)
+  s6 : y 22 = (0x40019000#64 : Addr)
+  s7 : y 23 = (0x40019000#64 : Addr)
   s9 : y 25 = 1#64
   s10 : y 26 = av
-  s11 : y 27 = (0x40010000#64 : Addr)
+  s11 : y 27 = (0x40019000#64 : Addr)
 /-- The exit of the option loop (`40000264`). -/
 abbrev mlK (sp av : Addr) (f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ y, ⌜MLSt sp av y⌝ -∗ □ fileArg (y 24) -∗ slots (sp - 1344) 168 -∗ optSt -∗ rtWorld -∗

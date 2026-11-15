@@ -27,7 +27,7 @@ theorem propsInv_eq : propsInv ⊣⊢ ∃ N, propsAt N := .rfl
 def pixMsg : List Byte := sb "too many property names"
 
 omit G HG in
-theorem pix_img : (postText.drop 3592).take (pixMsg.length + 1) = pixMsg ++ [0] := by decide +kernel
+theorem pix_img : (postText.drop 3312).take (pixMsg.length + 1) = pixMsg ++ [0] := by decide +kernel
 
 section pi
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
@@ -139,7 +139,7 @@ theorem pix_miss {z : Nat → BitVec 64} {N : Nat}
   sl_cases hfull
   · ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
     ihave ⟨%os, Hos, HSt, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
-    ihave HM := roImg_str (pm := pm) 3592 _ pix_img (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 3312 _ pix_img (by decide) $$ HI
     iterate 3 sl_step Hc
     sl_regs v hv
     iapply js_error_lit (x := v) (fs := pixMsg) (by subst hv; sl_simp; try exact hz0)
@@ -297,7 +297,7 @@ spec_holds prop_index_spec := by
     sl_regs z hz
     iapply pix_new hx0 hgp hsp hsl (z := z) (N := N)
       (by subst hz; eclobu (fun j _ => rfl)) (by subst hz; sl_simp; bv_omega) (by subst hz; sl_simp)
-      (by subst hz; sl_simp) (by subst hz; sl_simp) (by omega)
+      (by subst hz; sl_simp) (by subst hz; sl_simp <;> rfl) (by omega)
       $$ HC Hn Hl H0 H6 Sv [Hcnt HG] HW K
     · unfold propsAt; isplitl []
       · ipureintro; exact hN
@@ -312,7 +312,7 @@ spec_holds prop_index_spec := by
     sl_regs z hz
     iapply pix_loop hx0 hgp hsp hsl (N := N) (N - 1) 0 z (by omega)
       ⟨by subst hz; eclobu (fun j _ => rfl), by subst hz; sl_simp; bv_omega, by subst hz; sl_simp; rfl,
-        by subst hz; sl_simp; rfl, by subst hz; sl_simp, by subst hz; sl_simp, by subst hz; sl_simp⟩
+        by subst hz; sl_simp; rfl, by subst hz; sl_simp, by subst hz; sl_simp, by subst hz; sl_simp <;> rfl⟩
       $$ HC HΦ Hn Hl H0 H6 Sv [Hcnt HG] HW K
     · unfold propsAt; isplitl []
       · ipureintro; exact hN

@@ -107,17 +107,17 @@ open Std.Do in
 having emitted a guard) or falls through to its end. -/
 def ScrSeg (m : JM Unit) : Prop :=
   (∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ m ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄) ∧
-  ∀ {ε : JEnv} {Φ : Byte → IP} {q : Nat} {s : JS} {x f : Nat → BitVec 64},
-    StW s → CF ε.i q s (exec m ε.i s).2 → RegsOk ε x →
+  ∀ {ε : JEnv} {Φ : Byte → IP} {q : Nat} {s : JS} {x f : Nat → BitVec 64} {ls : List (BitVec 64)},
+    StW s → CF ε.i q s (exec m ε.i s).2 → RegsOk ε x ls →
     ⊢ codeAt ε.B (compile ε.i).buf -∗
-      ((∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ∧ FKeep f f' ∧ (exec m ε.i s).2.guards ≠ []) -∗
+      ((∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ls ∧ FKeep f f' ∧ (exec m ε.i s).2.guards ≠ []) -∗
           WP (AExpr.run ⟨ipc ε.B q, x', f'⟩) {{ Φ }}) ∧
-       (∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ∧ FKeep f f') -∗
+       (∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ls ∧ FKeep f f') -∗
           WP (AExpr.run ⟨ipc ε.B (exec m ε.i s).2.buf.length, x', f'⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 theorem ScrSeg.bind {m1 m2 : JM Unit} (h1 : ScrSeg m1) (h2 : ScrSeg m2) : ScrSeg (m1 >>= fun _ => m2) := by
   refine ⟨fun σ => Std.Do.Triple.bind m1 (fun _ => m2) (h1.1 σ) (fun _ => h2.1 σ), ?_⟩
-  intro ε Φ q s x f hs hc hr
+  intro ε Φ q s x f ls hs hc hr
   obtain ⟨c0, c1⟩ := CF.bind (f := fun _ => m2) h1.1 h2.1 hs hc
   have hs1 := (ext_exec h1.1 ε.i hs).sw
   simp only [exec_bind] at c1 ⊢
@@ -146,7 +146,7 @@ theorem ScrSeg.instr {m : JM Unit} {rd : Nat} (hrd : rd ∈ callerSaved)
         ▷ WP (AExpr.run ⟨ipc B (exec m i s).2.buf.length, updX x rd (g x), f⟩) {{ Φ }} -∗
         WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) {{ Φ }}) : ScrSeg m := by
   refine ⟨hsp, ?_⟩
-  intro ε Φ q s x f hs hc hr
+  intro ε Φ q s x f ls hs hc hr
   iintro #Hc K
   iapply (hw hs hc) $$ Hc
   iintro !>
@@ -167,7 +167,7 @@ spec_theorem scr_SEXT_W {rd a : Nat} (hrd : rd ∈ callerSaved) (h1 : rd < 32) (
 
 theorem scr_pure : ScrSeg (pure () : JM Unit) := by
   refine ⟨fun σ => by mvcgen, ?_⟩
-  intro ε Φ q s x f hs hc hr
+  intro ε Φ q s x f ls hs hc hr
   iintro #Hc K
   icases K with ⟨-, K⟩
   simp only [exec_pure]
@@ -221,12 +221,12 @@ variable [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- Load the operands `a` (stack slot `k`) and `b` (slot `k + 1`) into `A0`, `A1`. -/
-spec_theorem wp_ld2 {n : Nat} {a b : BitVec 64} (hr : RegsOk ε x)
+spec_theorem wp_ld2 {n : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls)
     (hls : ls.length = ε.i.fc.nlocals) (hN : ls.length + st.length + 2 < 2 ^ 59)
     (hC : Seg (compile ε.i).buf n (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++
       ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8))) :
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls (st ++ [a, b]) -∗
-      ▷ (∀ x', ⌜RegsOk ε x' ∧ x' A0 = a ∧ x' A1 = b⌝ -∗
+      ▷ (∀ x', ⌜RegsOk ε x' ls ∧ x' A0 = a ∧ x' A1 = b⌝ -∗
         jRes ε Φ ls (st ++ [a, b]) -∗ □ valOk a -∗ □ valOk b -∗
         WP (AExpr.run ⟨ipc ε.B (n + (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).length +
           (ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8)).length), x', f⟩) {{ Φ }}) -∗
@@ -235,7 +235,7 @@ spec_theorem wp_ld2 {n : Nat} {a b : BitVec 64} (hr : RegsOk ε x)
 /-- A comparison with the `S_INT` strategy that is not fused with a following branch. -/
 spec_theorem wp_BinIC {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : strategy ε.i pc = S_INT) (hcp : isCompare op = true) (hn : ¬ binFused ε.i pc op)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗
@@ -248,7 +248,7 @@ theorem KD_pcMap (p : List Int) (s' : JS) (ls st : List (BitVec 64)) :
 /-- A comparison with the `S_INT` strategy, fused with the following conditional jump. -/
 spec_theorem wp_BinIF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
     (hu : binFused ε.i pc op) (h1 : strategy ε.i pc = S_INT)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 2)) = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗
@@ -260,7 +260,7 @@ spec_theorem wp_BinIF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
 /-- A non-comparison binary operator with the `S_INT` strategy: guarded inline integer arithmetic. -/
 spec_theorem wp_BinIA {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : strategy ε.i pc = S_INT) (hnc : isCompare op = false)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗

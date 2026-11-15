@@ -73,7 +73,7 @@ macro "opsimp" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" loc:(Lean.Parser.Tactic
 structure SPre (ε : JEnv) (m : Nat) (x f : Nat → BitVec 64) (ls st : List (BitVec 64)) : Prop where
   pc : (traj ε.i m).1 < ε.i.fc.len
   d : ε.i.fc.depthAt (traj ε.i m).1 = st.length
-  r : RegsOk ε x
+  r : RegsOk ε x ls
   f : FKeep ε.f0 f
   ls : ls.length = ε.i.fc.nlocals
   ok : (compile ε.i).failed = false

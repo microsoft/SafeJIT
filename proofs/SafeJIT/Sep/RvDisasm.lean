@@ -186,73 +186,73 @@ theorem RoAs.strs {pm : Perm} :
 
 /-- The string pointers `xr`, `b`, `l`, `s`, the `addi`… names, `mext`, `alu` and `fr` at `&xr`. -/
 def rvTbl : List (BitVec 64) :=
-  [0x40010ac8, 0x40010ad0, 0x40010ad8, 0x40010ae0, 0x40010ae8, 0x40010af0, 0x40010af8, 0x40010b00,
-   0x40010b08, 0x40010b10, 0x40010b18, 0x40010b20, 0x40010b28, 0x40010b30, 0x40010b38, 0x40010b40,
-   0x40010b48, 0x40010b50, 0x40010b58, 0x40010b60, 0x40010b68, 0x40010b70, 0x40010b78, 0x40010b80,
-   0x40010b88, 0x40010b90, 0x40010b98, 0x40010ba0, 0x40010ba8, 0x40010bb0, 0x40010bb8, 0x40010bc0,
-   0x40010998, 0x400109a0, 0x4000fa00, 0x4000fa00, 0x400109a8, 0x400109b0, 0x400109b8, 0x400109c0,
-   0x40010960, 0x40010968, 0x40010970, 0x40010978, 0x40010980, 0x40010988, 0x40010990, 0x4000fa00,
-   0x40010940, 0x40010948, 0x40010950, 0x40010958, 0x4000fa00, 0x4000fa00, 0x4000fa00, 0x4000fa00,
-   0x400108b8, 0x400105f0, 0x400105e8, 0x400105f8, 0x400108c0, 0x40010900, 0x40010908, 0x40010910,
-   0x40010918, 0x40010920, 0x40010928, 0x40010930, 0x40010938, 0x400108c8, 0x400108d0, 0x400108d8,
-   0x400108e0, 0x400108e8, 0x400108f0, 0x40010c90, 0x400108f8, 0x400109c8, 0x400109d0, 0x400109d8,
-   0x400109e0, 0x400109e8, 0x400109f0, 0x400109f8, 0x40010a00, 0x40010a08, 0x40010a10, 0x40010a18,
-   0x40010a20, 0x40010a28, 0x40010a30, 0x40010a38, 0x40010a40, 0x40010a48, 0x40010a50, 0x40010a58,
-   0x40010a60, 0x40010a68, 0x40010a70, 0x40010a78, 0x40010a80, 0x40010a88, 0x40010a90, 0x40010a98,
-   0x40010aa0, 0x40010aa8, 0x40010ab0, 0x40010ab8, 0x40010ac0]
+  [0x40019260, 0x40019268, 0x40019270, 0x40019278, 0x40019280, 0x40019288, 0x40019290, 0x40019298,
+   0x400192a0, 0x400192a8, 0x400192b0, 0x400192b8, 0x400192c0, 0x400192c8, 0x400192d0, 0x400192d8,
+   0x400192e0, 0x400192e8, 0x400192f0, 0x400192f8, 0x40019300, 0x40019308, 0x40019310, 0x40019318,
+   0x40019320, 0x40019328, 0x40019330, 0x40019338, 0x40019340, 0x40019348, 0x40019350, 0x40019358,
+   0x40019130, 0x40019138, 0x400182b0, 0x400182b0, 0x40019140, 0x40019148, 0x40019150, 0x40019158,
+   0x400190f8, 0x40019100, 0x40019108, 0x40019110, 0x40019118, 0x40019120, 0x40019128, 0x400182b0,
+   0x400190d8, 0x400190e0, 0x400190e8, 0x400190f0, 0x400182b0, 0x400182b0, 0x400182b0, 0x400182b0,
+   0x40019050, 0x40018d88, 0x40018d80, 0x40018d90, 0x40019058, 0x40019098, 0x400190a0, 0x400190a8,
+   0x400190b0, 0x400190b8, 0x400190c0, 0x400190c8, 0x400190d0, 0x40019060, 0x40019068, 0x40019070,
+   0x40019078, 0x40019080, 0x40019088, 0x40019428, 0x40019090, 0x40019160, 0x40019168, 0x40019170,
+   0x40019178, 0x40019180, 0x40019188, 0x40019190, 0x40019198, 0x400191a0, 0x400191a8, 0x400191b0,
+   0x400191b8, 0x400191c0, 0x400191c8, 0x400191d0, 0x400191d8, 0x400191e0, 0x400191e8, 0x400191f0,
+   0x400191f8, 0x40019200, 0x40019208, 0x40019210, 0x40019218, 0x40019220, 0x40019228, 0x40019230,
+   0x40019238, 0x40019240, 0x40019248, 0x40019250, 0x40019258]
 /-- `rvTbl[k]`, as a function of the address `a = &xr + 8k`. -/
-def rvAt (a : BitVec 64) : BitVec 64 := rvTbl.getD ((a - 0x40011840#64).toNat / 8) 0
+def rvAt (a : BitVec 64) : BitVec 64 := rvTbl.getD ((a - 0x40019e70#64).toNat / 8) 0
 
-theorem rvTbl_img : (postText.drop 8432).take (wordsBytes rvTbl).length = wordsBytes rvTbl := by
+theorem rvTbl_img : (postText.drop 7792).take (wordsBytes rvTbl).length = wordsBytes rvTbl := by
   decide +kernel
 theorem rvTbl_ok : ∀ k < 109, RoA (rvTbl.getD k 0) := by decide +kernel
 theorem rvTbl_length : rvTbl.length = 109 := rfl
 
-theorem rvAt_ok (a : BitVec 64) (h : a - 0x40011840#64 < 872#64) : RoA (rvAt a) := by
+theorem rvAt_ok (a : BitVec 64) (h : a - 0x40019e70#64 < 872#64) : RoA (rvAt a) := by
   apply rvTbl_ok; bv_omega
 
-theorem rvAt_pts {pm : Perm} (a : BitVec 64) (h : a - 0x40011840#64 < 872#64)
-    (h8 : (a - 0x40011840#64) &&& 7#64 = 0#64) :
+theorem rvAt_pts {pm : Perm} (a : BitVec 64) (h : a - 0x40019e70#64 < 872#64)
+    (h8 : (a - 0x40019e70#64) &&& 7#64 = 0#64) :
     roImg pm ⊢ ptsN a .discard pm 8 (rvAt a) := by
   iintro #HI
-  ihave HT := roImg_bytes (pm := pm) 8432 _ rvTbl_img (by decide) $$ HI
-  have hk' : (a - 0x40011840#64).toNat / 8 < 109 := by bv_omega
-  have hk : (a - 0x40011840#64).toNat / 8 < rvTbl.length := rvTbl_length ▸ hk'
+  ihave HT := roImg_bytes (pm := pm) 7792 _ rvTbl_img (by decide) $$ HI
+  have hk' : (a - 0x40019e70#64).toNat / 8 < 109 := by bv_omega
+  have hk : (a - 0x40019e70#64).toNat / 8 < rvTbl.length := rvTbl_length ▸ hk'
   ihave ⟨Hw, -⟩ := args_elem rvTbl _ _ hk $$ HT
-  have e : &_etext#64 + BitVec.ofNat 64 8432 + BitVec.ofNat 64 (8 * ((a - 0x40011840#64).toNat / 8)) = a := by
-    have : (a - 0x40011840#64).toNat % 8 = 0 := by
+  have e : &_etext#64 + BitVec.ofNat 64 7792 + BitVec.ofNat 64 (8 * ((a - 0x40019e70#64).toNat / 8)) = a := by
+    have : (a - 0x40019e70#64).toNat % 8 = 0 := by
       have h := congrArg BitVec.toNat h8
       rw [BitVec.toNat_and, show (7#64).toNat = 2 ^ 3 - 1 from rfl,
         Nat.and_two_pow_sub_one_eq_mod] at h
       simpa using h
-    show 0x4000f750#64 + _ + _ = a
+    show 0x40018000#64 + _ + _ = a
     bv_omega
   unfold rvAt
-  rw [e, show rvTbl.getD ((a - 0x40011840#64).toNat / 8) 0 = rvTbl[(a - 0x40011840#64).toNat / 8] by
+  rw [e, show rvTbl.getD ((a - 0x40019e70#64).toNat / 8) 0 = rvTbl[(a - 0x40019e70#64).toNat / 8] by
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; rfl]
   iexact Hw
 
 /-- The jump table of `switch (opc)` (`opc - 3`). -/
 def jt1L : List (BitVec 32) :=
-  [0x4000b7f8, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
-   0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
-   0x4000b9a0, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b980, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
-   0x4000b93c, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
-   0x4000b8fc, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
-   0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
-   0x4000b7b4, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000b770, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4,
-   0x4000b858]
+  [0x4000834c, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208,
+   0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208,
+   0x400084f4, 0x40008208, 0x40008208, 0x40008208, 0x400084d4, 0x40008208, 0x40008208, 0x40008208,
+   0x40008490, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208,
+   0x40008450, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208,
+   0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208, 0x40008208,
+   0x40008308, 0x40008208, 0x40008208, 0x40008208, 0x400082c4, 0x40008208, 0x40008208, 0x40008208,
+   0x400083ac]
 def jt1 (k : Nat) : BitVec 32 := jt1L.getD k 0
 /-- The jump table of `switch (f7)` (for `opc = 0x53`). -/
 def jt2L : List (BitVec 32) :=
-  [0x4000b6b4, 0x4000bcfc, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000bcc0, 0x4000b6b4, 0x4000b6b4,
-   0x4000b6b4, 0x4000bc84, 0x4000b6b4, 0x4000b6b4, 0x4000b6b4, 0x4000bc48, 0x4000b6b4, 0x4000b6b4,
-   0x4000b6b4, 0x4000bd38]
+  [0x40008208, 0x40008850, 0x40008208, 0x40008208, 0x40008208, 0x40008814, 0x40008208, 0x40008208,
+   0x40008208, 0x400087d8, 0x40008208, 0x40008208, 0x40008208, 0x4000879c, 0x40008208, 0x40008208,
+   0x40008208, 0x4000888c]
 def jt2 (k : Nat) : BitVec 32 := jt2L.getD k 0
-theorem jt1_img : (postText.drop 8128).take (tblB jt1 57).length = tblB jt1 57 := by decide +kernel
-theorem jt2_img : (postText.drop 8356).take (tblB jt2 18).length = tblB jt2 18 := by decide +kernel
-theorem jt1_def : ∀ k < 57, k ∉ [0, 16, 20, 24, 32, 48, 52, 56] → jt1 k = 0x4000b6b4#32 := by decide
-theorem jt2_def : ∀ k < 18, k ∉ [1, 5, 9, 13, 17] → jt2 k = 0x4000b6b4#32 := by decide
+theorem jt1_img : (postText.drop 7488).take (tblB jt1 57).length = tblB jt1 57 := by decide +kernel
+theorem jt2_img : (postText.drop 7716).take (tblB jt2 18).length = tblB jt2 18 := by decide +kernel
+theorem jt1_def : ∀ k < 57, k ∉ [0, 16, 20, 24, 32, 48, 52, 56] → jt1 k = 0x40008208#32 := by decide
+theorem jt2_def : ∀ k < 18, k ∉ [1, 5, 9, 13, 17] → jt2 k = 0x40008208#32 := by decide
 
 /-! ## Calling `fprintf` -/
 
@@ -329,7 +329,7 @@ variable [Holds SafeJIT.Sep.fwrite_spec.Stmt]
 
 /-- The tail call `fwrite("ret", 1, 3, o)` from `rv_disasm` (whose frame is popped). -/
 theorem rv_fw {y : Nat → BitVec 64} {pm : Perm} (hc : Clobbers x y callerSaved)
-    (hx0 : y 0 = 0) (h13 : y 13 = x 10) (h10 : y 10 = 0x400106c0#64) (h11 : y 11 = 1#64)
+    (hx0 : y 0 = 0) (h13 : y 13 = x 10) (h10 : y 10 = 0x40018e58#64) (h11 : y 11 = 1#64)
     (h12 : y 12 = 3#64) (hsp : (x 2).toNat % 16 = 0)
     (hpm : pm.r = true) (hout : OutFd os fd) :
     ⊢ □ rtCtx pm -∗ slots (x 2 - 1440) 180 -∗ osIs os -∗
@@ -681,11 +681,11 @@ theorem jt_eq {d : BitVec 64} (h4 : d &&& 3#64 = 0#64) {k : Nat} (h : d.toNat / 
 
 /-- The jump tables: pc of the `lw`, table, length, offset, image lemma, default lemma, cases. -/
 def rvJts : List (Nat × Lean.Name × Nat × Nat × Lean.Name × Lean.Name × List (Nat × Nat)) :=
-  [(0x4000b5f0, ``jt1, 57, 8128, ``jt1_img, ``jt1_def,
-     [(0, 0x4000b7f8), (16, 0x4000b9a0), (20, 0x4000b980), (24, 0x4000b93c), (32, 0x4000b8fc),
-      (48, 0x4000b7b4), (52, 0x4000b770), (56, 0x4000b858)]),
-   (0x4000ba28, ``jt2, 18, 8356, ``jt2_img, ``jt2_def,
-     [(1, 0x4000bcfc), (5, 0x4000bcc0), (9, 0x4000bc84), (13, 0x4000bc48), (17, 0x4000bd38)])]
+  [(0x40008144, ``jt1, 57, 7488, ``jt1_img, ``jt1_def,
+     [(0, 0x4000834c), (16, 0x400084f4), (20, 0x400084d4), (24, 0x40008490), (32, 0x40008450),
+      (48, 0x40008308), (52, 0x400082c4), (56, 0x400083ac)]),
+   (0x4000857c, ``jt2, 18, 7716, ``jt2_img, ``jt2_def,
+     [(1, 0x40008850), (5, 0x40008814), (9, 0x400087d8), (13, 0x4000879c), (17, 0x4000888c)])]
 
 macro "rv_side" : tactic => `(tactic| first
   | with_reducible assumption
@@ -712,21 +712,21 @@ elab "rv_lw " hc:ident " with " hp:ident : tactic => do
     evalTactic (← `(tactic| sl_simp))
 
 def rvFmts : List (Nat × List Bool) :=
-  [(0x40010670, [true, false]), (0x40010688, [true, false]), (0x400106a0, [false]),
-   (0x400106b0, [true, false]), (0x400106c8, [false, true]), (0x400106d8, [true, false, true]),
-   (0x400106f0, [true, true, false]), (0x40010700, [true, true, true, false]),
-   (0x40010718, [true, true, false, true]), (0x40010728, [true, false]), (0x40010738, [true, true]),
-   (0x40010748, [true, true, false]), (0x40010760, [true, true, true, false]),
-   (0x40010778, [true, true]), (0x40010788, [true, true]), (0x40010798, [true, true, true, false]),
-   (0x400107a8, [true, true]), (0x400107b8, [true, true, false]), (0x400107d0, [true, true]),
-   (0x400107e0, [true, true]), (0x400107f0, [true, true, true, true]), (0x40010800, [true]),
-   (0x40010808, [true, true, true]), (0x40010820, [true, true, true]), (0x40010830, [true]),
-   (0x40010838, [true, true, true]), (0x40010850, [true, true, true]), (0x40010868, [true, true]),
-   (0x40010878, [true, true]), (0x40010888, [true, true]), (0x40010898, [true, true]),
-   (0x400108a8, [false])]
+  [(0x40018e08, [true, false]), (0x40018e20, [true, false]), (0x40018e38, [false]),
+   (0x40018e48, [true, false]), (0x40018e60, [false, true]), (0x40018e70, [true, false, true]),
+   (0x40018e88, [true, true, false]), (0x40018e98, [true, true, true, false]),
+   (0x40018eb0, [true, true, false, true]), (0x40018ec0, [true, false]), (0x40018ed0, [true, true]),
+   (0x40018ee0, [true, true, false]), (0x40018ef8, [true, true, true, false]),
+   (0x40018f10, [true, true]), (0x40018f20, [true, true]), (0x40018f30, [true, true, true, false]),
+   (0x40018f40, [true, true]), (0x40018f50, [true, true, false]), (0x40018f68, [true, true]),
+   (0x40018f78, [true, true]), (0x40018f88, [true, true, true, true]), (0x40018f98, [true]),
+   (0x40018fa0, [true, true, true]), (0x40018fb8, [true, true, true]), (0x40018fc8, [true]),
+   (0x40018fd0, [true, true, true]), (0x40018fe8, [true, true, true]), (0x40019000, [true, true]),
+   (0x40019010, [true, true]), (0x40019020, [true, true]), (0x40019030, [true, true]),
+   (0x40019040, [false])]
 
 /-- The formats of `snprintf` calls. -/
-def rvSnFmts : List (Nat × List Bool) := [(0x40010830, [true]), (0x40010800, [true])]
+def rvSnFmts : List (Nat × List Bool) := [(0x40018fc8, [true]), (0x40018f98, [true])]
 
 /-- The format `p.1` with argument kinds `p.2` is a `.rodata` string emitting fewer than `b` bytes. -/
 def RvFmtOk (b : Nat) (p : Nat × List Bool) : Prop :=
@@ -788,7 +788,7 @@ def rvHasHyp (nm : Lean.Name) : TacticM Bool := withMainContext do
 
 /-- Words read from `.rodata` by `rv_disasm`: address, size, value. -/
 def rvRo : List (Nat × Nat × Nat) :=
-  [(0x40010620, 4, 0x77627573), (0x40010624, 1, 0), (0x40010628, 4, 0x77617273), (0x4001062c, 1, 0)]
+  [(0x40018db8, 4, 0x77627573), (0x40018dbc, 1, 0), (0x40018dc0, 4, 0x77617273), (0x40018dc4, 1, 0)]
 
 theorem buf_w4c {a b4 b8 : Addr} (c v : BitVec (8 * 4)) (w : BitVec (8 * 8))
     (h : (0 : Byte) ∈ bytesOf 4 c ++ bytesOf 4 v) (h4 : b4 = a + 4) (h8 : b8 = a + 8) :
@@ -1153,7 +1153,7 @@ def rvStore (hc : Ident) (pc : Nat) : TacticM Unit := withMainContext do
   let find (d : Int) : TacticM Lean.Name := do
     let some nm ← slFindAt (at?, o + d) 8 | throwError "rv_store: no word at sp+{d} ({pc})"
     return nm
-  if pc == 0x4000b890 then
+  if pc == 0x400083e4 then
     evalTacticStr "ihave ⟨%u1, %v1, Hb4, Hb5⟩ := ptsN_cut 1 3 _ _ $$ Hb4"
     rvStep (← `(tactic| sl_step $hc with $(mkIdent `Hb4)))
     let n8 ← find 8
@@ -1168,7 +1168,7 @@ def rvStore (hc : Ident) (pc : Nat) : TacticM Unit := withMainContext do
     let n0 ← find 0
     evalTacticStr s!"ihave ⟨%u0, %v0, Hb0, Hb4⟩ := ptsN_cut 4 4 _ _ $$ {n0}"
     rvStep (← `(tactic| sl_step $hc with $(mkIdent `Hb0)))
-    unless pc == 0x4000b888 do
+    unless pc == 0x400083dc do
       let n8 ← find 8
       let a ← rvHypAddr `Hb0
       let b4 ← rvHypAddr `Hb4
@@ -1183,10 +1183,10 @@ open Lean Meta Elab Tactic in
 /-- A non-tail call of `snprintf` or `fprintf`. -/
 def rvCall (pc : Nat) : TacticM Unit := withMainContext do
   let regs ← slGoalRegs (← getMainGoal)
-  let fmtR := if pc == 0x4000d9a0 then 12 else 11
+  let fmtR := if pc == 0x4000a4f4 then 12 else 11
   let e ← instantiateMVars (← regVal regs fmtR)
   let some ⟨_, v⟩ ← getBitVecValue? e | throwError "rv_call: format not a literal: {e}"
-  if pc == 0x4000d9a0 then
+  if pc == 0x4000a4f4 then
     let some ks := rvSnFmts.lookup v.toNat | throwError "rv_call: unknown snprintf format {v}"
     evalTacticStr "rv_slots Hb : slots (x 2 - 96) 2"
     evalTacticStr "sl_regs Y hY"
@@ -1196,7 +1196,7 @@ def rvCall (pc : Nat) : TacticM Unit := withMainContext do
     evalTacticStr "have hSF := SameFds.trans hSF hs2"
   else
     let some ks := rvFmts.lookup v.toNat | throwError "rv_call: unknown format {v}"
-    if v.toNat == 0x400107f0 then
+    if v.toNat == 0x40018f88 then
       evalTacticStr "sl_regs Y hY"
       evalTacticStr s!"iapply (rv_fpB (y := Y) (pm := pm) {rvKs ks.tail} (x 2 - 1424) (x 10) (x 2 - 96) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) (by rv_eq) hpm (by rv_eq) hSF hout (by rv_eq) (by rv_eq) (by rv_eq) (by rv_ha)) $$ HC Hs Hos HF Hbuf Hbn Hd"
       evalTacticStr "iintro %os2 %x2 %f2 %⟨hc2, hf2, hs2⟩ Hs Hos HF Hbx Hbn Hd"
@@ -1235,11 +1235,11 @@ partial def rvGo (fs : RvFuts) (hc hi : Ident) (one : Bool := false) (jtStop : B
     if jtStop || nc then return
     try (rvFork fs fun _ => do rvCtx m!"ret" (evalTactic (← `(tactic| rv_retk)))) catch ex => logError m!"rv_go: ret: {ex.toMessageData}"
   let pcN := v.toNat
-  if pcN == 0x4000e4cc then
+  if pcN == 0x4000b020 then
     if jtStop || nc then return
     try (rvFork fs fun _ => do rvCtx m!"fwrite" (evalTactic (← `(tactic| rv_fwk)))) catch ex => logError m!"rv_go: fwrite: {ex.toMessageData}"
     return
-  if pcN == 0x4000e210 || pcN == 0x4000d9a0 then
+  if pcN == 0x4000ad64 || pcN == 0x4000a4f4 then
     let ra ← instantiateMVars (← regVal (← slGoalRegs g) 1)
     if jtStop || nc then return
     unless (← getBitVecValue? ra).isSome do
@@ -1248,7 +1248,7 @@ partial def rvGo (fs : RvFuts) (hc hi : Ident) (one : Bool := false) (jtStop : B
     rvCtx m!"call {pcN}" (rvCall pcN)
     rvFork fs fun fs => (rvGo fs hc hi one jtStop nc)
     return
-  if pcN == 0x4000b7d8 || pcN == 0x4000be78 || pcN == 0x4000b888 || pcN == 0x4000b890 then
+  if pcN == 0x4000832c || pcN == 0x400089cc || pcN == 0x400083dc || pcN == 0x400083e4 then
     rvCtx m!"store {pcN}" (rvStore hc pcN)
     rvGo fs hc hi one jtStop nc
     return
@@ -1317,8 +1317,8 @@ partial def rvGo (fs : RvFuts) (hc hi : Ident) (one : Bool := false) (jtStop : B
       let offS := Syntax.mkNumLit (toString off.toNat)
       let aS ← if off == 0 then pure eS else `($eS + ($offS : BitVec 64))
       try rvCtx m!"tbl {pcN}" <| evalTactic (← `(tactic| (
-          have ⟨$(mkIdent `hb):ident, $(mkIdent `hb8):ident, hal0⟩ : $aS - 0x40011840#64 < 872#64 ∧
-              ($aS - 0x40011840#64) &&& 7#64 = 0#64 ∧ $aS &&& BitVec.ofNat 64 (2 ^ 3 - 1) = 0#64 := by bv_decide
+          have ⟨$(mkIdent `hb):ident, $(mkIdent `hb8):ident, hal0⟩ : $aS - 0x40019e70#64 < 872#64 ∧
+              ($aS - 0x40019e70#64) &&& 7#64 = 0#64 ∧ $aS &&& BitVec.ofNat 64 (2 ^ 3 - 1) = 0#64 := by bv_decide
           have $(mkIdent `hal):ident : ($aS).toNat % 8 = 0 := toNat_mod_of_and 3 hal0 (by decide)
           clear hal0
           generalize $(mkIdent `hA):ident : $aS = $(mkIdent `A) at $(mkIdent `hb):ident $(mkIdent `hb8):ident $(mkIdent `hal):ident ⊢

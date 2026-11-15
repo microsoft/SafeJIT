@@ -288,7 +288,7 @@ before it is used.
        it. `spillsIn lo hi` collects the spills of a code range, for shrink-wrapped
        prologues (`vm_call`'s `vcSv`/`vcSaved`). Address matching uses local equations
        such as `h2 : y 2 = x 2 - 160`. Examples: `main_save`/`main_epi`
-       (`Sep/MainSpec.lean`), `jc_save`/`jc_frees`/`jc_frame` (`Jit/JcEntry`, `Jit/JcFin`),
+       (`Sep/MainSpec.lean`), `gjc_main`/`gjc_fin` (`Jit/GJcE`, `Jit/GJc`),
        `vc_ret`, `vcFr_close` and `vc_deopt` (`Sep/InterpCall`, `Sep/InterpVC`).
        `wordsAt S sv` owns the same slots with any contents (`vm_call`'s not-yet-filled
        `vcSu`, `fmt_e`'s late spills `eLateL`); `sl_words` builds it. `global_index`,
@@ -296,6 +296,22 @@ before it is used.
        (`giSaved`, `inSaved`, `eSaved`).
    - `Sep/Points.lean`, `Sep/Bytes.lean`, `Sep/Slots.lean`: multi-byte points-to `ptsN`,
      byte strings and stack `slots`.
+   - Architecture-neutral modules, shared with the x86 development (`x86/`), import neither
+     Sail model: `Sep/Ghost.lean` (the ghost state `EngineGS`, `↦ₘ`, `osIs`, `cleanAt`),
+     `Sep/PtsN.lean` (`ptsN`, `cleanN`), `Sep/Bytes.lean`, `Sep/Slots.lean` and
+     `Sep/BootMem.lean` (the initial cells, `memBytes`). Their RV64 counterparts are
+     `Sep/Res.lean` (`MemOK`, the state interpretation and adequacy), `Sep/Points.lean`
+     (`ptsN` against `MemOK`) and `Sep/BootCells.lean`.
+   - Shared models of runtime data structures live in `Sep/Model/`:
+     `Sep/Model/Malloc.lean` (size classes, `allocInv`, `mblock`) and `Sep/Model/Heap.lean`
+     (shapes, objects, the collector's state and `heapL`/`heapInv`, with their ghost-state
+     lemmas). They refer to globals only through the class `Sep/Layout.lean` (`malloc`'s,
+     the shapes', the collector's and the natives' addresses), and to JIT code only through
+     the class `JitModel` (`Sep/Model/Heap.lean`). Each target provides instances:
+     `Sep/LayoutRV.lean` and `rvJit` (`Sep/Intf/Heap.lean`, from `Jit.compile`) here.
+     `LayoutRV` tags `Layout.cur = &cur#64` and friends `@[simp, bitvec_to_nat]`, so
+     `simp` and `bv_omega` see numerals; reducible `rfl` (as in `rw` and `sl_simp`) does
+     not, and needs an explicit `rfl`. Proofs about JIT code rewrite with `jitCode_rv`.
    - libc and the runtime: `malloc` and friends, string functions, `strtod`, the
      `printf` family, stdio, `to_string`, the bignum formatter, `js_error` and the binary and
      unary operators (`Sep/Malloc.lean` through `Sep/UnOp.lean`).
@@ -361,7 +377,7 @@ before it is used.
    template lemmas, soundness of the abstract slot/local types used for guard elimination,
    and correctness of the deopt/OSR exits, which store pc and depth consistently with the
    interpreter. `mprotect` to R+X and a *successful* `riscv_flush_icache` make the code
-   fetchable. In the separation logic, a persistent `cleanAt a` token (`Sep/Res.lean`)
+   fetchable. In the separation logic, a persistent `cleanAt a` token (`Sep/Ghost.lean`)
    records that byte `a` is read-only and clean. `instrAt` requires it, and only the flush
    rule (`wp_sys_flush_icache`) or boot hands it out. `jit_compile` unmaps the code and
    fails if the flush fails.

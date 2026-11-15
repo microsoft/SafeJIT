@@ -33,7 +33,7 @@ def tbA : List Byte := sb ": not a regular file or too large\n"
 def tbF : List Byte := 37 :: 115 :: tbA
 
 omit G HG in
-theorem tbF_img : (postText.drop 2936).take (tbF.length + 1) = tbF ++ [0] := by
+theorem tbF_img : (postText.drop 2656).take (tbF.length + 1) = tbF ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -78,14 +78,14 @@ theorem mt_big :
   obtain ⟨ho, he, hpo, hpe⟩ := hout
   ihave ⟨%h0s, HB⟩ := (show cstrQ a .discard rwPerm fn ⊢ ⌜0 ∉ fn⌝ ∗ bytesQ a .discard rwPerm (fn ++ [0])
     from by unfold cstrQ; exact .rfl) $$ HS
-  ihave HM := roImg_str (pm := pm) 2936 _ tbF_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 2656 _ tbF_img (by decide) $$ HI
   ihave ⟨-, Hs⟩ := (slots_split (a := y 2 - 1376) (b := y 2 - 1328) 6 166 (by bv_omega)).1 $$ Hs
   sl_step Hc with Hpe
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs z hz
   have hz2 : z 2 = y 2 := by rw [← hz]; sl_simp
   have hz0 : z 0 = 0 := by rw [← hz]; sl_simp; try exact hx0
-  have hz11 : z 11 = &rodata+0xb78#64 := by rw [← hz]; sl_simp
+  have hz11 : z 11 = &rodata+0xa60#64 := by rw [← hz]; sl_simp
   have hz10 : z 10 = pe := by rw [← hz]; sl_simp
   iapply fprintf_spec (x := z) (fs := tbF) (ss := [⟨a, .discard, rwPerm, fn⟩])
     (m := max fn.length 6 + (tbA.length + 0))
@@ -531,9 +531,9 @@ theorem mt_open {x f : Nat → BitVec 64} {pm : Perm} {ob fn : List Byte} {fd0 a
     rw [hc1 j hj, ← hz]; simp [updX, h1]
   -- fopen(path, "rb")
   ihave ⟨%os, Hos, HSt, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
-  ihave #Hr := ro_cstr (pm := pm) 5328 [114] &"r"#64 rfl (by decide +kernel) (by decide)
+  ihave #Hr := ro_cstr (pm := pm) 5048 [114] &"r"#64 rfl (by decide +kernel) (by decide)
     (by decide) $$ HI
-  ihave #Hrb := ro_cstr (pm := pm) 2928 [114, 98] &"rb"#64 rfl (by decide +kernel) (by decide)
+  ihave #Hrb := ro_cstr (pm := pm) 2648 [114, 98] &"rb"#64 rfl (by decide +kernel) (by decide)
     (by decide) $$ HI
   ihave ⟨Hs, H6⟩ := (mt_top hsl 6 (by unfold mtW; omega)).1 $$ Hs
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc

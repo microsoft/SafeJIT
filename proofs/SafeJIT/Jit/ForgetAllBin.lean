@@ -1,6 +1,6 @@
 import SafeJIT.Jit.Intf.ForgetAllBin
 import SafeJIT.Sep.Intf.Memset
-import SafeJIT.Jit.Intf.GuardBin
+import SafeJIT.Jit.JState
 
 set_option linter.unusedSectionVars false
 

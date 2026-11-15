@@ -130,7 +130,7 @@ variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- The `S_INT` arithmetic path after loading the operand. -/
-theorem wp_unIA {op : Nat} {a : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
+theorem wp_unIA {op : Nat} {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unIA op st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (unIA op st.length) ε.i s).2 ls (st ++ [a]) -∗
@@ -185,7 +185,7 @@ theorem wp_unIA {op : Nat} {a : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 
     · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
 
 /-- The `S_INT` logical negation after loading the operand. -/
-theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
+theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unIN st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (unIN st.length) ε.i s).2 ls (st ++ [a]) -∗
@@ -276,7 +276,7 @@ spec_holds wp_ld1 := by
 /-- A unary operator with the `S_INT` strategy. -/
 theorem wp_UnI {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : strategy ε.i pc = S_INT)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗
@@ -363,7 +363,7 @@ theorem tyV_bool {v : BitVec 64} : tyV (G := G) (HG := HG) AT_BOOL v ⊢ ⌜v = 
   unfold tyV; iintro ⟨-, %h⟩; ipureintro; exact h rfl
 
 /-- `XORI A3 A0 1; storeStack A3 k AT_BOOL` for a boolean in `A0`. -/
-theorem wp_unBT {a : BitVec 64} (hr : RegsOk ε x) (hv : x A0 = a) (hb : a = V_TRUE ∨ a = V_FALSE)
+theorem wp_unBT {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hb : a = V_TRUE ∨ a = V_FALSE)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unBT st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (unBT st.length) ε.i s).2 (st.length + 1) -∗
@@ -407,7 +407,7 @@ theorem wp_unBT {a : BitVec 64} (hr : RegsOk ε x) (hv : x A0 = a) (hb : a = V_T
   · rw [hw]; iapply (tyV_triv (by decide) (fun _ => hb'))
 
 /-- The `S_BOOL` negation after loading the operand into `A0`. -/
-theorem wp_unB {a : BitVec 64} (hr : RegsOk ε x) (hv : x A0 = a) (hf : FKeep ε.f0 f)
+theorem wp_unB {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unB st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (unB st.length) ε.i s).2 ls (st ++ [a]) -∗
@@ -448,7 +448,7 @@ theorem wp_unB {a : BitVec 64} (hr : RegsOk ε x) (hv : x A0 = a) (hf : FKeep ε
 /-- A unary operator with the `S_BOOL` strategy. -/
 theorem wp_UnB {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : strategy ε.i pc = S_BOOL)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗
@@ -612,7 +612,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 /-- A unary arithmetic operator (not `TONUM`) with the `S_DOUBLE` strategy. -/
 theorem wp_UnDA {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : strategy ε.i pc = S_DOUBLE) (hT : op ≠ Op.TONUM)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗
@@ -677,7 +677,7 @@ theorem wp_UnDA {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32
 /-- `TONUM` with the `S_DOUBLE` strategy: at most a check that the operand is a number. -/
 theorem wp_UnDN {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : strategy ε.i pc = S_DOUBLE) (hT : op = Op.TONUM)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗
