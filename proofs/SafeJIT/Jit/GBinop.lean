@@ -52,22 +52,6 @@ theorem cmp_bv {op : Nat} (hop : op < 256) :
 
 variable [G : EngineGS]
 
-theorem slots8_close {a : Addr} {w0 w1 w2 w3 w4 w5 w6 w7 : BitVec 64} :
-    ptsN a (.own 1) rwPerm 8 w0 ∗ ptsN (a + 8) (.own 1) rwPerm 8 w1 ∗ ptsN (a + 8 + 8) (.own 1) rwPerm 8 w2 ∗
-      ptsN (a + 8 + 8 + 8) (.own 1) rwPerm 8 w3 ∗ ptsN (a + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w4 ∗
-      ptsN (a + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w5 ∗
-      ptsN (a + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w6 ∗
-      ptsN (a + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w7 ⊢ slots a 8 := by
-  iintro ⟨F0, F1, F2, F3, F4, F5, F6, F7⟩
-  iapply slots_succ.2; isplitl [F0]; · iexists _; iexact F0
-  iapply slots_succ.2; isplitl [F1]; · iexists _; iexact F1
-  iapply slots_succ.2; isplitl [F2]; · iexists _; iexact F2
-  iapply slots_succ.2; isplitl [F3]; · iexists _; iexact F3
-  iapply slots_succ.2; isplitl [F4]; · iexists _; iexact F4
-  iapply slots_succ.2; isplitl [F5]; · iexists _; iexact F5
-  iapply slots_succ.2; isplitl [F6]; · iexists _; iexact F6
-  iapply slots_succ.2; isplitl [F7]; · iexists _; iexact F7
-  simp only [slots]; iempintro
 
 
 set_option maxHeartbeats 32000000 in
@@ -191,10 +175,10 @@ theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bi
         (f3 := if o = Sep.Op.JMP_IF_TRUE then BEQ else BNE) (s := { s with
           buf := (s.buf ++ liCode A0 (op : Int) ++
             ldxCode A1 S1 (((e.i.fc.nlocals : Int) + ((d - 2 : Nat) : Int)) * 8) ++
-            ldxCode A2 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++ chW H_BINOP) })
+            ldxCode A2 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++ chW e.i H_BINOP) })
         (by omega) hn' hc5 r11 (by rw [r12]; rfl) (by rw [r13]; rfl) (by rw [r14]; rfl)
         (by split <;> decide) (by decide) (by decide)
-        (by simp only [chW, List.length_append, List.length_cons, List.length_nil]; omega) (by simp only; omega)
+        (by have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega) (by simp only; omega)
       unfold GSpec gP at hs
       sl_step Hc
       iapply hs $$ [] [HW F0 F1 F2 F3 F4 F5 F6 F7]
@@ -253,9 +237,9 @@ theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bi
           (t := if isCompare op then AT_BOOL else AT_UNKNOWN) (s := { s with
             buf := (s.buf ++ liCode A0 (op : Int) ++
               ldxCode A1 S1 (((e.i.fc.nlocals : Int) + ((d - 2 : Nat) : Int)) * 8) ++
-              ldxCode A2 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++ chW H_BINOP) })
+              ldxCode A2 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++ chW e.i H_BINOP) })
           (by omega) hn' hc5 (by rw [r11]; rfl) (by rw [r12]) r13 (by decide) (by omega) (by simp only; omega)
-          (by split <;> decide) (by simp only [chW, List.length_append, List.length_cons, List.length_nil]; omega)
+          (by split <;> decide) (by have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega)
         unfold GSpec gP at hs
         sl_step Hc
         iapply hs $$ [] [HW F0 F1 F2 F3 F4 F5 F6 F7]

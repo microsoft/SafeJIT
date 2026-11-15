@@ -28,7 +28,7 @@ def gpP (L : Nat) (i : JIn) (S : JS) : JS :=
 
 def gpRest (i : JIn) (d : Int) (s2 : JS) : JS :=
       let L := s2.buf.length
-      (exec (storeStack A0 (d - 1) AT_UNKNOWN) i (exec (patchTo (L + 18) (L + 21)) i
+      (exec (storeStack A0 (d - 1) AT_UNKNOWN) i (exec (patchTo (L + 18) (L + 19 + (nlr i + 2))) i
         (exec (callHelper H_GET_PROP) i (gpP L i (putsS { s2 with buf := s2.buf ++ icW } gprW 8))).2).2).2
 
 theorem genGP_eq (pc : Nat) (d : Int) (i : JIn) (s : JS) :
@@ -279,8 +279,8 @@ theorem w_getProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   all_goals try (rfacts; bv_omega)
   simp only [r19, show (3#64 : BitVec 64) <<< 2#6 = 12#64 from rfl]
   ihave M3 := ptsN_mv (b := 28#64 + yd 2 + 18446744073709551600#64) (by rw [r2]; bv_omega) $$ M3
-  iapply (wp_text_store 14143 (by decide) rfl
-    (by exact (by decide : (&gen_get_prop+0xc8#64 : BitVec 64) = textAddr 14143)) rfl
+  iapply (wp_text_store 14269 (by decide) rfl
+    (by exact (by decide : (&gen_get_prop+0xc8#64 : BitVec 64) = textAddr 14269)) rfl
     ?ha ?haa (by decide) ?hal rfl rfl) $$ Hc M3
   case ha => simp only [Instr.access]; sl_simp; rfl
   case haa => bv_omega
@@ -360,9 +360,10 @@ theorem w_getProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   iintro %yh %⟨hcl, -⟩ HW
   rcarry hcl
   clear hch
+  have hnlr : nlr e.i ≤ 5 := nlr_le e.i
   have hCL : (exec (callHelper H_GET_PROP) e.i (gpP s2.buf.length e.i
-      (putsS ({ s2 with buf := s2.buf ++ icW } : JS) gprW 8))).2.buf.length = s2.buf.length + 21 := by
-    rw [callHelper_len]; simp only [gpP, patchTo_len]; rw [putsS_len _ gprW (by decide), hS3]
+      (putsS ({ s2 with buf := s2.buf ++ icW } : JS) gprW 8))).2.buf.length = s2.buf.length + 19 + (nlr e.i + 2) := by
+    rw [callHelper_len]; simp only [gpP, patchTo_len]; rw [putsS_len _ gprW (by decide), hS3]; omega
   ihave ⟨Hlen, HWk⟩ := gW_len $$ HW
   rw [hCL]
   have hj := e.hj
@@ -376,7 +377,7 @@ theorem w_getProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   have hpa := w_patch (e := e) (Φ := Φ) (n := n - 10) (y := zq) (f := f)
     (s := (exec (callHelper H_GET_PROP) e.i (gpP s2.buf.length e.i
       (putsS ({ s2 with buf := s2.buf ++ icW } : JS) gprW 8))).2)
-    (at_ := s2.buf.length + 18) (t := s2.buf.length + 21) (by omega)
+    (at_ := s2.buf.length + 18) (t := s2.buf.length + 19 + (nlr e.i + 2)) (by omega)
     ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by rfacts <;> rfl)
     (by rw [r12]; exact (sext_ofNat (by omega)).trans (congrArg (BitVec.ofNat 64) (by omega)))
@@ -394,7 +395,7 @@ theorem w_getProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   sl_regs zt hzt
   rcarry hzt
   have hs := w_storeStack (e := e) (Φ := Φ) (n := n - 10) (y := zt) (f := f) (rs := A0) (k := d - 1)
-    (t := AT_UNKNOWN) (s := (exec (patchTo (s2.buf.length + 18) (s2.buf.length + 21)) e.i
+    (t := AT_UNKNOWN) (s := (exec (patchTo (s2.buf.length + 18) (s2.buf.length + 19 + (nlr e.i + 2))) e.i
       (exec (callHelper H_GET_PROP) e.i (gpP s2.buf.length e.i
         (putsS ({ s2 with buf := s2.buf ++ icW } : JS) gprW 8))).2).2)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩

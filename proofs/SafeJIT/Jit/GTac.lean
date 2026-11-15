@@ -14,6 +14,12 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Lean Meta Elab Tactic
 
+open Lean Elab Tactic Meta in
+elab "sl_pc_notin " ns:num* : tactic => do
+  let pc ← SafeJIT.Sep.slGoalPc (← Lean.Elab.Tactic.getMainGoal)
+  if ns.any (·.getNat = pc) then throwError "sl_pc_notin: pc {pc}"
+
+
 theorem clob_refl (x : Nat → BitVec 64) : Clobbers x x [] := fun _ _ => rfl
 
 theorem clob_close {x z : Nat → BitVec 64} {L rs : List Nat} (h : Clobbers x z L)

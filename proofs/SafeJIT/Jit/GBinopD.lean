@@ -171,7 +171,7 @@ theorem bd_boxTail {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → Bi
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 8) -∗
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 1) -∗
       gW e (n - 8) (y 2 + 18446744073709551552#64) T -∗
-      WP (AExpr.run ⟨1073800844#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨1073801348#64, z, f⟩) {{ Φ }} := by
   unfold gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ K F0 F1 F2 F3 F4 F5 F6 F7 HW
   unfold bdL at hclT
@@ -238,7 +238,7 @@ theorem bd_jtpuTail {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → Bit
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 8) -∗
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 1) -∗
       gW e (n - 8) (y 2 + 18446744073709551552#64) T -∗
-      WP (AExpr.run ⟨1073800956#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨1073801460#64, z, f⟩) {{ Φ }} := by
   unfold gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ K F0 F1 F2 F3 F4 F5 F6 F7 HW
   unfold bdL at hclT
@@ -357,7 +357,7 @@ macro "bd_prune" : tactic => `(tactic| (
 
 set_option hygiene false in
 macro "bd_walk" : tactic => `(tactic| (
-    repeat' (sl_pc_notin 1073791636 1073800844 1073800956; sl_step Hc; try (sl_cases; all_goals try bd_prune))
+    repeat' (sl_pc_notin 1073791636 1073801348 1073801460; sl_step Hc; try (sl_cases; all_goals try bd_prune))
     all_goals try bv_omega))
 
 set_option hygiene false in

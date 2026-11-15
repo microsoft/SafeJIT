@@ -71,8 +71,8 @@ set_option hygiene false in
 local macro "ge_tail " rs:term ", " st:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073797808; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073797808
+  repeat (sl_pc_notin 1073798312; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073798312
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret
@@ -306,11 +306,11 @@ theorem w_getElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   iintro %yc %⟨hcl, -⟩ HW
   rcarry hcl
   ihave HW := gW_congr rfl (congrArg Prod.snd (exec_callHelper' H_GET_ELEM e.i s1)) $$ HW
-  have hT : ({ s1 with buf := s1.buf ++ chW H_GET_ELEM } : JS).stype.length = s.stype.length := by
+  have hT : ({ s1 with buf := s1.buf ++ chW e.i H_GET_ELEM } : JS).stype.length = s.stype.length := by
     show s1.stype.length = _; rw [hL2t]
-  have hB : ({ s1 with buf := s1.buf ++ chW H_GET_ELEM } : JS).buf.length ≤ s.buf.length + 36 := by
-    simp only [chW, List.length_append, List.length_cons, List.length_nil]; omega
-  generalize ({ s1 with buf := s1.buf ++ chW H_GET_ELEM } : JS) = sT at hT hB ⊢
+  have hB : ({ s1 with buf := s1.buf ++ chW e.i H_GET_ELEM } : JS).buf.length ≤ s.buf.length + 36 := by
+    have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega
+  generalize ({ s1 with buf := s1.buf ++ chW e.i H_GET_ELEM } : JS) = sT at hT hB ⊢
   ge_tail A0, sT
 
 end SafeJIT.Jit

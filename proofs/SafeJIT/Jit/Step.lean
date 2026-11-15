@@ -152,13 +152,14 @@ theorem genStub_exec (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ [])
     · rw [getD_set_ne (by omega), getD_app_r (by omega), show s.buf.length + (k + 1) - PB.length = k by omega]
       rfl
 
-theorem RegsOk.upd {ε : JEnv} {x : Nat → BitVec 64} (h : RegsOk ε x) {j : Nat} (hj : j ∈ callerSaved)
-    (v : BitVec 64) : RegsOk ε (updX x j v) := by
+theorem RegsOk.upd {ε : JEnv} {x : Nat → BitVec 64} {ls : List (BitVec 64)} (h : RegsOk ε x ls) {j : Nat} (hj : j ∈ callerSaved)
+    (v : BitVec 64) : RegsOk ε (updX x j v) ls := by
   have hj' : j ≠ 0 ∧ j ≠ SP ∧ j ≠ S1 ∧ j ≠ S2 ∧ j ≠ S3 ∧ j ≠ S4 ∧ j ≠ S5 ∧ j ≠ S6 ∧ j ≠ S7 := by
     simp only [callerSaved, List.mem_cons, List.not_mem_nil, or_false] at hj
     simp only [SP, S1, S2, S3, S4, S5, S6, S7]; omega
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
-  refine ⟨by rw [updX_ne _ _ _ _ (Ne.symm hj'.1), h0], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun k hk _ _ => ?_⟩ <;>
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hl⟩ := h
+  refine ⟨by rw [updX_ne _ _ _ _ (Ne.symm hj'.1), h0], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun k hk _ _ => ?_,
+    hl.agree fun k hk => updX_ne _ _ _ _ (by rintro rfl; exact hk hj)⟩ <;>
     (try rw [updX_ne _ _ _ _ (by omega)]) <;> try assumption
   rw [updX_ne _ _ _ _ (by rintro rfl; exact hk hj)]; exact h9 k hk ‹_› ‹_›
 
@@ -188,7 +189,7 @@ theorem jCtx_pure {ε : JEnv} {Φ : Byte → IP} :
 
 /-- **The deopt stub** `LI T0 pc; LI T1 d; j deoptExit` deoptimizes at `pc`. -/
 theorem wp_stub {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)}
-    {pc q : Nat} (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hpc : pc < ε.i.fc.len)
+    {pc q : Nat} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hpc : pc < ε.i.fc.len)
     (hd : ε.i.fc.depthAt pc = st.length) (hls : ls.length = ε.i.fc.nlocals)
     (hC : Seg (compile ε.i).buf q (liCode T0 pc ++ liCode T1 (ε.i.fc.depthAt pc) ++
       [encJ (poff (q + (liCode T0 pc).length + (liCode T1 (ε.i.fc.depthAt pc)).length)

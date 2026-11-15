@@ -84,13 +84,13 @@ variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- Load the operands `a`, `b`, `c` (stack slots `k`, `k + 1`, `k + 2`) into `A0`, `A1`, `A2`. -/
-theorem wp_ld3 {n : Nat} {a b c : BitVec 64} (hr : RegsOk ε x)
+theorem wp_ld3 {n : Nat} {a b c : BitVec 64} (hr : RegsOk ε x ls)
     (hls : ls.length = ε.i.fc.nlocals) (hN : ls.length + st.length + 3 < 2 ^ 59)
     (hC : Seg (compile ε.i).buf n (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++
       ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8) ++
       ldxCode A2 S1 (((ε.i.fc.nlocals : Int) + (st.length + 2)) * 8))) :
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls (st ++ [a, b, c]) -∗
-      ▷ (∀ x', ⌜RegsOk ε x' ∧ x' A0 = a ∧ x' A1 = b ∧ x' A2 = c⌝ -∗
+      ▷ (∀ x', ⌜RegsOk ε x' ls ∧ x' A0 = a ∧ x' A1 = b ∧ x' A2 = c⌝ -∗
         jRes ε Φ ls (st ++ [a, b, c]) -∗ □ valOk a -∗ □ valOk b -∗ □ valOk c -∗
         WP (AExpr.run ⟨ipc ε.B (n + (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).length +
           (ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8)).length +
@@ -129,13 +129,13 @@ theorem wp_ld3 {n : Nat} {a b c : BitVec 64} (hr : RegsOk ε x)
   all_goals (simp only [updX, scr, A0, A1, A2, S1, T6]; repeat' split) <;> simp_all
 
 omit G HG in
-theorem seW_le : seW ε.nj ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem seW_le : seW ε.nj ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
 /-- `rt_set_elem(a0, a1, a2)`, which returns `a2`. -/
-theorem wp_setElemH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_SET_ELEM) ε.i s).2) :
+theorem wp_setElemH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_SET_ELEM) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ □ valOk (x A0) -∗ □ valOk (x A1) -∗ □ valOk (x A2) -∗ jRes ε Φ ls st -∗
-      ▷ (∀ x' f', ⌜RegsOk ε x' ∧ FKeep f f' ∧ x' A0 = x A2⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
+      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FKeep f f' ∧ x' A0 = x A2⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_SET_ELEM) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha #Hb #Hc R K
@@ -152,13 +152,13 @@ theorem wp_setElemH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (cal
       have he' : x' 10 = x A2 := by rw [he, h12]; rfl
       iapply K $$ %x' %f' %⟨hcl, hfk⟩ [] %he' Hl HW HJ
       rw [he']; imodintro; iexact Hc)
-    hr hs hc) $$ Hj [] R K
+    hr hls hs hc) $$ Hj [] R K
   isplitl []; · iexact Ha
   isplitl []; · iexact Hb
   iexact Hc
 
 /-- The generic path of `SET_ELEM` after loading the operands into `A0`, `A1`, `A2`. -/
-theorem wp_seG {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x) (hva : x A0 = a) (hvb : x A1 = b) (hvv : x A2 = v)
+theorem wp_seG {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 = a) (hvb : x A1 = b) (hvv : x A2 = v)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 3 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (seG (st.length : Int) t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (seG (st.length : Int) t) ε.i s).2 (st.length + 1) -∗ □ valOk a -∗ □ valOk b -∗
@@ -177,7 +177,7 @@ theorem wp_seG {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x) (hva : x A0 = a)
   rw [hs2] at c3 s2w e1 e2 e3
   rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c3 ⊢
   have hC2 := CF.app' s2w (ws := sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c3
-  iapply (wp_setElemH (x := x) (ls := ls) (st := st ++ [a, b, v]) hr hs c2) $$ Hj [] [] [] R
+  iapply (wp_setElemH (x := x) (ls := ls) (st := st ++ [a, b, v]) hr hls hs c2) $$ Hj [] [] [] R
   · rw [hva]; iexact Ha
   · rw [hvb]; iexact Hb
   · rw [hvv]; iexact Hv
@@ -203,7 +203,7 @@ theorem wp_seG {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x) (hva : x A0 = a)
   · rw [hx']; iexact Htv
 
 /-- The `S_ARRAY` path of `SET_ELEM` after loading the operands into `A0`, `A1`, `A2`. -/
-theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x) (hva : x A0 = a) (hvv : x A2 = v)
+theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 = a) (hvv : x A2 = v)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 3 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (seA (st.length : Int) ((st.length : Int) + 1) t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (seA (st.length : Int) ((st.length : Int) + 1) t) ε.i s).2 ls (st ++ [a, b, v]) -∗
@@ -277,7 +277,7 @@ theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x) (hva : x A0 = a)
     rw [← hx2, updX_ne _ _ _ _ h2]; split
     · rfl
     · rw [updX_ne _ _ _ _ h1]
-  have hr2 : RegsOk ε x2 := hr1.agree (fun j hj => hx2 j (ne_T0A1 hj).1 (ne_T0A1 hj).2)
+  have hr2 : RegsOk ε x2 ls := hr1.agree (fun j hj => hx2 j (ne_T0A1 hj).1 (ne_T0A1 hj).2)
   have hx2A0 : x2 A0 = x A0 &&& ptrMask := by rw [hx2 A0 (by decide) (by decide), hx1]
   have hx2A2 : x2 A2 = v := by
     rw [hx2 A2 (by decide) (by decide), hx1o A2 (by decide) (by decide) (by decide), hvv]
@@ -301,7 +301,7 @@ theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x) (hva : x A0 = a)
     unfold KD
     iapply D $$ %(hg3.guards_ne hg) %y %f %⟨hr2.agree (fun j hj => hy j (ne_T0A1 hj).1 (ne_T0A1 hj).2), hf⟩ R
   iintro %y %j %⟨hj, hyT, hy⟩
-  have hry : RegsOk ε y := hr2.agree (fun j hj => hy j (ne_T0A1 hj).1 (ne_T0A1 hj).2)
+  have hry : RegsOk ε y ls := hr2.agree (fun j hj => hy j (ne_T0A1 hj).1 (ne_T0A1 hj).2)
   have hyA2 : y A2 = v := by rw [hy A2 (by decide) (by decide), hx2A2]
   ihave ⟨%hdm, Hdh, Hdp, Hdb⟩ := (show mblock dd (8 * acap) (wordsBytes vs ++ rest) ⊢
     iprop(⌜dd.toNat % 16 = 0 ∧ 16 ≤ dd.toNat ∧ dd.toNat + 8 * acap < 2 ^ 64 ∧
@@ -352,7 +352,7 @@ theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x) (hva : x A0 = a)
 
 /-- `SET_ELEM`, whatever the strategy. -/
 theorem wp_SE {pc : Nat} {a b v : BitVec 64} (hfb : fbAt ε.i pc ≠ 0)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 3 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.SET_ELEM (st ++ [a, b, v]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc Sep.Op.SET_ELEM (st ++ [a, b, v]).length) ε.i s).2 ls (st ++ [a, b, v]) -∗

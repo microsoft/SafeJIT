@@ -22,20 +22,20 @@ variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- `jRes_frameRt` that also borrows the globals' invariant. -/
-theorem jRes_frameRtG {W : Nat} (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1)) :
-    jRes ε Φ ls st ⊢ ⌜ls.length + st.length ≤ ε.N⌝ ∗ vstk ε.a (ls ++ st) ∗
+theorem jResM_frameRtG {W : Nat} (hW : W ≤ jeW - 14 + vcW ε.nj (ε.d + 1)) :
+    jResM ε Φ ls st ⊢ ⌜ls.length + st.length ≤ ε.N⌝ ∗ vstk ε.a (ls ++ st) ∗
       slots (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (ε.N - (ls.length + st.length)) ∗
-      slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) W ∗ rtWorld ∗ globalsInv ∗ joinSt ε.nj ∗
+      slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) W ∗ rtWorld ∗ globalsInv ∗ joinSt ε.nj ∗
       (∀ ls' st', ⌜ls'.length + st'.length ≤ ε.N⌝ -∗ vstk ε.a (ls' ++ st') -∗
         slots (ε.a + BitVec.ofNat 64 (8 * (ls'.length + st'.length))) (ε.N - (ls'.length + st'.length)) -∗
-        slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗ globalsInv -∗ joinSt ε.nj -∗
-        jRes ε Φ ls' st') := by
-  unfold jRes jStk
+        slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗ globalsInv -∗ joinSt ε.nj -∗
+        jResM ε Φ ls' st') := by
+  unfold jResM jStk
   iintro ⟨%hN, Hw, Hs, F0, F8, F16, F24, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, HK⟩
-  generalize hM : jeW - 8 + vcW ε.nj (ε.d + 1) = M at hW ⊢
+  generalize hM : jeW - 14 + vcW ε.nj (ε.d + 1) = M at hW ⊢
   have e : M = (M - W) + W := by omega
   rw [e]
-  ihave ⟨Hs1, Hs2⟩ := (slots_split (b := ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) (M - W) W (by
+  ihave ⟨Hs1, Hs2⟩ := (slots_split (b := ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) (M - W) W (by
     rw [show 8 * (M - W + W) = 8 * (M - W) + 8 * W by omega, BitVec.ofNat_add]; bv_omega)).1 $$ Hs
   isplitl []; · ipureintro; exact hN
   iframe Hv Hsl Hs2 HW HG HJ
@@ -43,7 +43,7 @@ theorem jRes_frameRtG {W : Nat} (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1)) :
   isplitl []; · ipureintro; exact h'
   iframe
   isplitl [Hs1 Hs2]
-  · iapply (slots_split (b := ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) (M - W) W (by
+  · iapply (slots_split (b := ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) (M - W) W (by
       rw [show 8 * (M - W + W) = 8 * (M - W) + 8 * W by omega, BitVec.ofNat_add]; bv_omega)).2
     iframe
   isplitl [HW]; · iexact HW
@@ -52,8 +52,8 @@ theorem jRes_frameRtG {W : Nat} (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1)) :
   iexact HD
 
 /-- The root shape, out of the globals' invariant in `jRes`. -/
-theorem jRes_root : jRes ε Φ ls st ⊢ □ shapeAt rootShapeA [] ∗ jRes ε Φ ls st := by
-  unfold jRes
+theorem jResM_root : jResM ε Φ ls st ⊢ □ shapeAt rootShapeA [] ∗ jResM ε Φ ls st := by
+  unfold jResM
   iintro ⟨%hN, Hw, Hs, F0, F8, F16, F24, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, HK⟩
   ihave ⟨HS, HL, Hcl⟩ := globalsInv_ic $$ HG
   ihave ⟨#Hr, HS⟩ := shapesInv_root $$ HS
@@ -66,13 +66,24 @@ theorem jRes_root : jRes ε Φ ls st ⊢ □ shapeAt rootShapeA [] ∗ jRes ε �
   isplitl [HJ]; · iexact HJ
   iexact HD
 
+theorem jRes_root : jRes ε Φ ls st ⊢ □ shapeAt rootShapeA [] ∗ jRes ε Φ ls st := by
+  unfold jRes
+  iintro ⟨%lm, %hl, R, #Hl⟩
+  ihave ⟨#Hr, R⟩ := jResM_root $$ R
+  isplitl []; · iexact Hr
+  iexists lm
+  iframe R
+  isplitr
+  · ipureintro; exact hl
+  iexact Hl
+
 omit G HG in
-theorem noW_le : 18 ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem noW_le : 18 ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
 /-- `NEW_OBJECT` on the stack `st`. -/
 theorem wp_NO {pc : Nat} (hop : ε.i.fc.byte pc = 42)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms1 : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc 42 st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc 42 st.length) ε.i s).2 (st.length + 1) -∗
@@ -92,7 +103,6 @@ theorem wp_NO {pc : Nat} (hop : ε.i.fc.byte pc = 42)
   generalize hS4 : (exec (callHelper H_NEW_OBJECT) ε.i s).2 = SD at s4 c4 e1 e2 e3 ⊢
   rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c4 ⊢
   ihave ⟨#Hsh, R⟩ := jRes_root $$ R
-  ihave ⟨%hN, Hv, Hsl, Hl, HW, HJ, Hcl⟩ := jRes_frameRt noW_le $$ R
   iapply (wp_rtCallG (W := 18) (Q := iprop(□ shapeAt rootShapeA []))
     (Q2 := fun x' => iprop(∃ p, ⌜x' 10 = objTag ||| p⌝ ∗ objAt p .obj))
     (show H_NEW_OBJECT < 11 by decide) noW_le
@@ -105,10 +115,16 @@ theorem wp_NO {pc : Nat} (hop : ε.i.fc.byte pc = 42)
       iapply K $$ %x' %hcl [Hob] [Hl] HW
       · iexists p; iframe; ipureintro; exact hp
       iexact Hl)
-    hr hs c3) $$ Hj Hsh Hl HW HJ
+    hr hls hs c3) $$ Hj R
+  iintro !> R
+  imodintro
+  ihave ⟨Hl, HW, HJ, Hcl⟩ := jResM_rt noW_le $$ R
+  isplitl []; · iexact Hsh
+  iframe Hl HW HJ
   rw [hS4]
-  iintro !> %x' %hr' ⟨%p, %hp, #Hob⟩ Hl HW HJ
-  ihave R := Hcl $$ %ls %st %hN Hv Hsl Hl HW HJ
+  iintro %x' %hr' ⟨%p, %hp, #Hob⟩ Hl HW HJ
+  ihave R := Hcl $$ Hl HW HJ
+  ihave R := jRes_ofM $$ R
   have hC := CF.app' s4 (ws := sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c4
   iapply (wp_pushF (ls := ls) (st := st) (rs := A0) (show A0 < 32 by decide) (by decide) hC hr'
     (by rw [hls]; push_cast; rfl) (by omega) (by omega)) $$ Hj R []

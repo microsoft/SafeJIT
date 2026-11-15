@@ -196,7 +196,7 @@ theorem ty_setl (j : Addr) {st : List Nat} {ss : List Int} {lt : List Nat} (k l 
   rw [map8_set]; iexact Hlb
 
 set_option maxHeartbeats 8000000 in
-/-- The `ssrc` clearing loop of `gen_set_local` (`+0x70`), from index `k` to `n`. -/
+/-- The `ssrc` clearing loop of `gen_set_local` (`+0x74`), from index `k` to `n`. -/
 theorem setl_loop' {f : Nat → BitVec 64} {Φ : Byte → IP} {pq : Addr} {u n : Nat} (hu : u < 2 ^ 28) :
     ∀ (m : Nat) (x : Nat → BitVec 64) (l : List Int) (k : Nat), k + m = n → 0 < m → n ≤ l.length →
     (∀ v ∈ l, -1 ≤ v ∧ v < 2 ^ 28) → x 0 = 0 → x 12 = 18446744073709551615#64 →
@@ -205,8 +205,8 @@ theorem setl_loop' {f : Nat → BitVec 64} {Φ : Byte → IP} {pq : Addr} {u n :
     ⊢ textCode -∗ mblock pq (4 * l.length) (codeBytes (l.map (BitVec.ofInt 32))) -∗
       (∀ y, ⌜Clobbers x y [13, 14, 15]⌝ -∗
         mblock pq (4 * l.length) (codeBytes ((clrS l u k n).map (BitVec.ofInt 32))) -∗
-        WP (AExpr.run ⟨&gen_set_local+0x84#64, y, f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gen_set_local+0x70#64, x, f⟩) {{ Φ }}
+        WP (AExpr.run ⟨&gen_set_local+0x88#64, y, f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&gen_set_local+0x74#64, x, f⟩) {{ Φ }}
   | 0, _, _, _, _, hm, _, _, _, _, _, _, _, _, _ => absurd hm (by omega)
   | m + 1, x, l, k, hk, _, hn, hl, hx0, h12, h8, h14, h15, h11, hN => by
     iintro #Hc Mq K
@@ -266,31 +266,46 @@ theorem setl_loop' {f : Nat → BitVec 64} {Φ : Byte → IP} {pq : Addr} {u n :
 
 /-- `gen_set_local(j, l, d)`. -/
 def genSetLocal (l : Nat) (d : Int) : JM Unit := do
-  loadStack T0 (d - 1)
-  SDX T0 S1 (localOff l)
+  if l < NLREG then loadStack (locReg l) (d - 1)
+  else
+    loadStack T0 (d - 1)
+    SDX T0 S1 (localOff l)
   modify fun s => { s with
     ssrc := (List.range s.ssrc.length).map fun (k : Nat) =>
       if (k : Int) < d - 1 ∧ s.ssrc.getD k (-1) = (l : Int) then -1 else s.ssrc.getD k (-1)
     ltype := s.ltype.set l (s.stype.getD (d - 1).toNat 0) }
 
+/-- The code `gen_set_local(j, l, k + 1)` emits. -/
+def setlCode (i : JIn) (l k : Nat) : List W :=
+  if l < NLREG then ldxCode (locReg l) S1 (((i.fc.nlocals : Int) + k) * 8)
+  else ldxCode T0 S1 (((i.fc.nlocals : Int) + k) * 8) ++ sdxCode T0 S1 ((l : Int) * 8)
+
 /-- The state after `gen_set_local(j, l, k + 1)`. -/
 def setlSt (i : JIn) (l k : Nat) (s : JS) : JS :=
   { s with
-    buf := s.buf ++ ldxCode T0 S1 (((i.fc.nlocals : Int) + k) * 8) ++ sdxCode T0 S1 ((l : Int) * 8)
+    buf := s.buf ++ setlCode i l k
     ssrc := clrS s.ssrc l 0 k
     ltype := s.ltype.set l (s.stype.getD k 0) }
 
 theorem exec_setLocal {i : JIn} {s : JS} {l d : Nat} (hd1 : 1 ≤ d) (hd : i.fc.nlocals + d < 2 ^ 20)
     (hl : l < 2 ^ 20) : exec (genSetLocal l (d : Int)) i s = ((), setlSt i l (d - 1) s) := by
-  simp only [genSetLocal, localOff, exec_bind, loadStack_exec, exec_modify]
-  rw [exec_LDX (by decide) (by decide) _ (by omega) (by omega)]
-  dsimp only
-  rw [exec_SDX (by decide) (by decide) _ (by omega) (by omega)]
-  simp only [setlSt, clrS_eq, Prod.mk.injEq, true_and]
-  rw [show (d : Int) - 1 = ((d - 1 : Nat) : Int) by omega, Int.toNat_natCast]
-  congr 2
-  funext k
-  simp only [Int.ofNat_lt]
+  by_cases hL : l < NLREG
+  · simp only [genSetLocal, hL, if_true, exec_bind, loadStack_exec, exec_modify]
+    rw [exec_LDX (locReg_lt l) (by decide) _ (by omega) (by omega)]
+    simp only [setlSt, setlCode, hL, if_true, clrS_eq, Prod.mk.injEq, true_and]
+    rw [show (d : Int) - 1 = ((d - 1 : Nat) : Int) by omega, Int.toNat_natCast]
+    congr 2
+    funext k
+    simp only [Int.ofNat_lt]
+  · simp only [genSetLocal, hL, if_false, localOff, exec_bind, loadStack_exec, exec_modify]
+    rw [exec_LDX (by decide) (by decide) _ (by omega) (by omega)]
+    dsimp only
+    rw [exec_SDX (by decide) (by decide) _ (by omega) (by omega)]
+    simp only [setlSt, setlCode, hL, if_false, clrS_eq, Prod.mk.injEq, true_and, List.append_assoc]
+    rw [show (d : Int) - 1 = ((d - 1 : Nat) : Int) by omega, Int.toNat_natCast]
+    congr 2
+    funext k
+    simp only [Int.ofNat_lt]
 
 set_option maxHeartbeats 16000000 in
 theorem w_setLocal {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {l d : Nat}
@@ -303,6 +318,7 @@ theorem w_setLocal {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   rw [exec_setLocal hd1 hd (by omega)]
   have hlx := ldx_len' T0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega)
   have hsx := sdx_len' T0 S1 ((l : Int) * 8) (by omega) (by omega)
+  have hpmr := e.hpm
   ihave ⟨Hf, HW⟩ := (gW_push 6 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -316,99 +332,137 @@ theorem w_setLocal {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   sl_steps Hc
   all_goals try bv_omega
   sl_step Hc
-  sl_regs z hz
-  rcarry hz
-  replace h12 : z 12 = BitVec.ofNat 64 (d - 1) := by
-    rw [h12, show d = d - 1 + 1 by omega]; exact sext_pred (by omega)
-  replace r19 : z 19 = BitVec.ofNat 64 (d - 1) := by
-    rw [r19, show d = d - 1 + 1 by omega]; exact sext_pred (by omega)
-  have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z) (f := f) (s := s) (rd := T0) (k := d - 1)
-    (by omega) (by omega) hc (by assumption) h12 (by decide) (by omega) (by omega)
-  unfold GSpec gP at hp
-  iapply hp $$ [] [HW]
-  · iframe Hc HR HΦ Hfi
-  · iapply gW_congr (by rw [r2]; bv_omega) rfl $$ HW
-  iintro %y1 %⟨hcl, -⟩ HW
-  rcarry hcl
-  ihave HW := gW_congr (s' := { s with
-      buf := s.buf ++ ldxCode T0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) })
-    rfl (by rw [loadStack_exec, exec_LDX (by decide) (by decide) _ (by omega) (by omega)]) $$ HW
-  sl_steps Hc
-  sl_step Hc
-  sl_regs z2 hz2
-  rcarry hz2
-  rw [ls_e2 (by omega), show BitVec.ofNat 64 (8 * l) = BitVec.ofInt 64 ((l : Int) * 8) by
-    rw [show ((l : Int) * 8) = ((8 * l : Nat) : Int) by push_cast; omega, BitVec.ofInt_natCast]] at r13
-  have hc2 : GC e z2 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-  have hsd := w_sdx (e := e) (Φ := Φ) (n := n - 6) (y := z2) (f := f)
-    (s := { s with buf := s.buf ++ ldxCode T0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) })
-    (rd := T0) (base := S1) (off := (l : Int) * 8) (by omega) (by omega) hc2 (by assumption) (by assumption)
-    r13 (by decide) (by decide) (by omega) (by omega) (by simp only [List.length_append]; omega)
-  unfold GSpec gP at hsd
-  iapply hsd $$ [] [HW]
-  · iframe Hc HR HΦ Hfi
-  · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
-  iintro %y2 %⟨hcl, -⟩ HW
-  rcarry hcl
-  ihave HW := gW_congr (s' := { s with
-      buf := s.buf ++ ldxCode T0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++
-        sdxCode T0 S1 ((l : Int) * 8) })
-    rfl (by rw [exec_SDX (by decide) (by decide) _ (by omega) (by omega)]) $$ HW
-  ihave ⟨Hs, HG⟩ := gW_open $$ HW
-  unfold gR jCore
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
-  dsimp only at *
-  ihave ⟨%ps, %pq, %pl, %b0, %⟨hss, hlb, hsl⟩, Hps, Hpq, Hpl, Mq, Ha, Hb, Hcl⟩ :=
-    ty_setl (e.j) (d - 1) l (by omega) hll $$ HT
-  sl_step Hc
-  rw [r19]
-  by_cases hd0 : d - 1 = 0
-  case' pos =>
-    rw [if_pos ((slt_n' _ (by omega)).2 hd0)]
-    ihave Mq : mblock pq (4 * s.ssrc.length) (codeBytes ((clrS s.ssrc l 0 (d - 1)).map (BitVec.ofInt 32))) $$ [Mq]
-    · rw [hd0, clrS_done]; iexact Mq
-  case' neg =>
-    rw [if_neg (fun h => hd0 ((slt_n' _ (by omega)).1 h))]
-    sl_step Hc with Hpq
-    all_goals try (have := e.hj; first | bv_omega | (rfacts; bv_omega))
+  sl_cases hb
+  all_goals rw [h11, hc.r0, show (0 : BitVec 64) + 4#64 = BitVec.ofNat 64 4 from rfl,
+    slt_ofNat (by omega) (show l < 2 ^ 31 by omega)] at hb
+  all_goals simp only [decide_eq_true_eq] at hb
+  focus
+    -- a slot local
+    have hL : ¬l < NLREG := by unfold NLREG; omega
     sl_steps Hc
     sl_step Hc
-    sl_regs z3 hz3
-    rcarry hz3
-    iapply setl_loop' (f := f) (Φ := Φ) (pq := pq) (u := l) (n := d - 1) hlb (d - 1) z3 s.ssrc 0
-      (by omega) (by omega) (by omega) hss (by assumption) (by rfacts)
-      (by assumption) (by rfacts; try simp) (by rfacts; try rfl)
-      (by rfacts; have ha := setl_a2' pq (d - 1) (by omega) (by omega); rwa [show d - 1 + 1 = d by omega] at ha)
-      (by omega) $$ Hc Mq
-    iintro %z4 %hz4 Mq
-    rcarry hz4
+    sl_regs z hz
+    rcarry hz
+    replace h12 : z 12 = BitVec.ofNat 64 (d - 1) := by
+      rw [h12, show d = d - 1 + 1 by omega]; exact sext_pred (by omega)
+    replace r19 : z 19 = BitVec.ofNat 64 (d - 1) := by
+      rw [r19, show d = d - 1 + 1 by omega]; exact sext_pred (by omega)
+    have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z) (f := f) (s := s) (rd := T0) (k := d - 1)
+      (by omega) (by omega) hc (by assumption) h12 (by decide) (by omega) (by omega)
+    unfold GSpec gP at hp
+    iapply hp $$ [] [HW]
+    · iframe Hc HR HΦ Hfi
+    · iapply gW_congr (by rw [r2]; bv_omega) rfl $$ HW
+    iintro %y1 %⟨hcl, -⟩ HW
+    rcarry hcl
+    ihave HW := gW_congr (s' := { s with buf := s.buf ++ ldxCode T0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) })
+      rfl (by rw [loadStack_exec, exec_LDX (by decide) (by decide) _ (by omega) (by omega)]) $$ HW
+    sl_steps Hc
+    sl_step Hc
+    sl_regs z2 hz2
+    rcarry hz2
+    rw [ls_e2 (by omega), show BitVec.ofNat 64 (8 * l) = BitVec.ofInt 64 ((l : Int) * 8) by
+      rw [show ((l : Int) * 8) = ((8 * l : Nat) : Int) by push_cast; omega, BitVec.ofInt_natCast]] at r13
+    have hc2 : GC e z2 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
+    have hsd := w_sdx (e := e) (Φ := Φ) (n := n - 6) (y := z2) (f := f)
+      (s := { s with buf := s.buf ++ ldxCode T0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) })
+      (rd := T0) (base := S1) (off := (l : Int) * 8) (by omega) (by omega) hc2 (by assumption) (by assumption)
+      r13 (by decide) (by decide) (by omega) (by omega) (by simp only [List.length_append]; omega)
+    unfold GSpec gP at hsd
+    iapply hsd $$ [] [HW]
+    · iframe Hc HR HΦ Hfi
+    · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
+    iintro %y2 %⟨hcl, -⟩ HW
+    rcarry hcl
+    ihave HW := gW_congr (s' := { s with buf := s.buf ++ setlCode e.i l (d - 1) })
+      rfl (by rw [exec_SDX (by decide) (by decide) _ (by omega) (by omega)]; simp [setlCode, hL]) $$ HW
+    sl_step Hc
+  rotate_left
+  focus
+    -- a register local
+    have hL : l < NLREG := by unfold NLREG; omega
+    ihave HI := gRo_img $$ Hfi
+    ihave HT := roImg_bytes (pm := e.pm) 9864 _ gLrTbl_img (by decide) $$ HI
+    ihave ⟨#Ht, -⟩ := tbl_rd _ 5 l (by omega) (&_etext#64 + BitVec.ofNat 64 9864)
+      (&loc_regs#64 + BitVec.ofNat 64 (4 * l)) (by bv_omega) $$ HT
+    sl_steps Hc
+    sl_step Hc with Ht
+    all_goals try (rw [h11, shl2]; done)
+    sl_steps Hc
+    sl_step Hc
+    sl_regs z hz
+    rcarry hz
+    replace h12 : z 12 = BitVec.ofNat 64 (d - 1) := by
+      rw [h12, show d = d - 1 + 1 by omega]; exact sext_pred (by omega)
+    replace r19 : z 19 = BitVec.ofNat 64 (d - 1) := by
+      rw [r19, show d = d - 1 + 1 by omega]; exact sext_pred (by omega)
+    rw [lr_sext l (by omega)] at h11
+    have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z) (f := f) (s := s) (rd := locReg l) (k := d - 1)
+      (by omega) (by omega) hc (by assumption) h12 (locReg_lt l) (by omega) (by omega)
+    unfold GSpec gP at hp
+    iapply hp $$ [] [HW]
+    · iframe Hc HR HΦ Hfi
+    · iapply gW_congr (by rw [r2]; bv_omega) rfl $$ HW
+    iintro %y1 %⟨hcl, -⟩ HW
+    rcarry hcl
+    ihave HW := gW_congr (s' := { s with buf := s.buf ++ setlCode e.i l (d - 1) })
+      rfl (by rw [loadStack_exec, exec_LDX (locReg_lt l) (by decide) _ (by omega) (by omega)]; simp [setlCode, hL]) $$ HW
   all_goals
-    sl_step Hc with Hps
-    all_goals try (have := e.hj; first | bv_omega | (rfacts; bv_omega))
-    sl_step Hc with Hpl
-    all_goals try (have := e.hj; first | bv_omega | (rfacts; bv_omega))
-    sl_steps Hc
-    sl_step Hc with Ha
-    all_goals try (rfacts; bv_omega)
-    sl_steps Hc
-    sl_step Hc with Hb
-    all_goals try (rfacts; bv_omega)
-    sl_steps Hc
-    all_goals try bv_omega
-    sl_regs z5 hz5
-    rcarry hz5
+    ihave ⟨Hs, HG⟩ := gW_open $$ HW
+    unfold gR jCore
+    icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
+    dsimp only at *
+    ihave ⟨%ps, %pq, %pl, %b0, %⟨hss, hlb, hsl⟩, Hps, Hpq, Hpl, Mq, Ha, Hb, Hcl⟩ :=
+      ty_setl (e.j) (d - 1) l (by omega) hll $$ HT
     sl_step Hc
-    rw [r1]
-    iapply K $$ %z5 %⟨by rret, trivial⟩
-    ihave HT := Hcl $$ %(d - 1) Mq Ha Hb Hps Hpq Hpl
-    iapply (gW_push 6 (by omega) hn').2
-    rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
-    isplitl [F0 F1 F2 F3 F4 F5]
-    · iapply slots6_close (a := y 2 - 48#64); iframe F0 F1 F2 F3 F4 F5
-    iapply gW_close
-    unfold gR jCore setlSt
-    dsimp only
-    iframe Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
-    iapply slots_mv (by bv_omega) $$ Hs
+    rw [r19]
+    by_cases hd0 : d - 1 = 0
+    case' pos =>
+      rw [if_pos ((slt_n' _ (by omega)).2 hd0)]
+      ihave Mq : mblock pq (4 * s.ssrc.length) (codeBytes ((clrS s.ssrc l 0 (d - 1)).map (BitVec.ofInt 32))) $$ [Mq]
+      · rw [hd0, clrS_done]; iexact Mq
+    case' neg =>
+      rw [if_neg (fun h => hd0 ((slt_n' _ (by omega)).1 h))]
+      sl_step Hc with Hpq
+      all_goals try (have := e.hj; first | bv_omega | (rfacts; bv_omega))
+      sl_steps Hc
+      sl_step Hc
+      sl_regs z3 hz3
+      rcarry hz3
+      iapply setl_loop' (f := f) (Φ := Φ) (pq := pq) (u := l) (n := d - 1) hlb (d - 1) z3 s.ssrc 0
+        (by omega) (by omega) (by omega) hss (by assumption) (by rfacts)
+        (by assumption) (by rfacts; try simp) (by rfacts; try rfl)
+        (by rfacts; have ha := setl_a2' pq (d - 1) (by omega) (by omega); rwa [show d - 1 + 1 = d by omega] at ha)
+        (by omega) $$ Hc Mq
+      iintro %z4 %hz4 Mq
+      rcarry hz4
+    all_goals
+      sl_step Hc with Hps
+      all_goals try (have := e.hj; first | bv_omega | (rfacts; bv_omega))
+      sl_step Hc with Hpl
+      all_goals try (have := e.hj; first | bv_omega | (rfacts; bv_omega))
+      sl_steps Hc
+      sl_step Hc with Ha
+      all_goals try (rfacts; bv_omega)
+      sl_steps Hc
+      sl_step Hc with Hb
+      all_goals try (rfacts; bv_omega)
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_regs z5 hz5
+      rcarry hz5
+      sl_step Hc
+      rw [r1]
+      iapply K $$ %z5 %⟨by rret, trivial⟩
+      ihave HT := Hcl $$ %(d - 1) Mq Ha Hb Hps Hpq Hpl
+      iapply (gW_push 6 (by omega) hn').2
+      rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
+      isplitl [F0 F1 F2 F3 F4 F5]
+      · iapply slots6_close (a := y 2 - 48#64); iframe F0 F1 F2 F3 F4 F5
+      iapply gW_close
+      unfold gR jCore setlSt
+      dsimp only
+      iframe Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
+      iapply slots_mv (by bv_omega) $$ Hs
 
 end SafeJIT.Jit

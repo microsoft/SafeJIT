@@ -261,7 +261,7 @@ theorem gaTy_guards {r : Nat} {k : Int} {i : JIn} {q : Nat} {s : JS} (hs : StW s
 
 section
 variable [G : EngineGS] [HG : HeapGS]
-variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {q : Nat} {s : JS}
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 theorem arrV_of {v : BitVec 64} {kd : Kind} (ht : v >>> 48 = 0xFFFC#64) (hk : kd = .arr) :
     objAt (v &&& ptrMask) kd ⊢ arrV (G := G) (HG := HG) v := by
@@ -271,12 +271,12 @@ theorem arrV_of {v : BitVec 64} {kd : Kind} (ht : v >>> 48 = 0xFFFC#64) (hk : kd
 /-- `guardArray r k`: deoptimize unless `x r` is an array (when not statically known), and strip
 its tag. -/
 theorem wp_guardArray {r : Nat} {k : Int} (h1 : r < 32) (hrc : r ∈ callerSaved) (hr0 : r ≠ 0)
-    (hT0 : r ≠ T0) (hT1 : r ≠ T1) (hr : RegsOk ε x) (hs : StW s)
+    (hT0 : r ≠ T0) (hT1 : r ≠ T1) (hr : RegsOk ε x ls) (hs : StW s)
     (hc : CF ε.i q s (exec (guardArray r k) ε.i s).2) :
     ⊢ codeAt ε.B (compile ε.i).buf -∗ □ valOk (x r) -∗ □ tyV (s.stype.getD k.toNat 0) (x r) -∗ rtWorld -∗
-      ((∀ x', ⌜RegsOk ε x' ∧ (exec (guardArray r k) ε.i s).2.guards ≠ []⌝ -∗ rtWorld -∗
+      ((∀ x', ⌜RegsOk ε x' ls ∧ (exec (guardArray r k) ε.i s).2.guards ≠ []⌝ -∗ rtWorld -∗
           WP (AExpr.run ⟨ipc ε.B q, x', f⟩) {{ Φ }}) ∧
-       (∀ x', ⌜RegsOk ε x' ∧ x' r = x r &&& ptrMask ∧ ∀ j, j ≠ r → j ≠ T0 → j ≠ T1 → x' j = x j⌝ -∗
+       (∀ x', ⌜RegsOk ε x' ls ∧ x' r = x r &&& ptrMask ∧ ∀ j, j ≠ r → j ≠ T0 → j ≠ T1 → x' j = x j⌝ -∗
           □ arrV (x r) -∗ rtWorld -∗
           WP (AExpr.run ⟨ipc ε.B (exec (guardArray r k) ε.i s).2.buf.length, x', f⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
@@ -297,7 +297,7 @@ theorem wp_guardArray {r : Nat} {k : Int} (h1 : r < 32) (hrc : r ∈ callerSaved
   obtain ⟨c1, c2⟩ := CF.bindK (gaMask_spec r) (gaTy_spec r k) s1 c1
   have s2 := (ext_exec (gaMask_spec r) ε.i s1).sw
   simp only [exec_bind]
-  have hr1 : RegsOk ε (gaTagX x r) := (hr.upd (show T0 ∈ callerSaved by decide) _).upd (show T1 ∈ callerSaved by decide) _
+  have hr1 : RegsOk ε (gaTagX x r) ls := (hr.upd (show T0 ∈ callerSaved by decide) _).upd (show T1 ∈ callerSaved by decide) _
   have e1 : gaTagX x r r = x r := by unfold gaTagX; rw [updX_ne _ _ _ _ hT1, updX_ne _ _ _ _ hT0]
   iapply (wp_gaTag (f := f) (Φ := Φ) h1 hr.2.2.2.2.2.1 hs c0) $$ Hc
   iintro !>
@@ -311,14 +311,14 @@ theorem wp_guardArray {r : Nat} {k : Int} (h1 : r < 32) (hrc : r ∈ callerSaved
     · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
     · exfalso; obtain ⟨h, -⟩ := hsp; rw [htg] at h; exact absurd h (by decide)
     generalize hx2 : updX (gaTagX x r) r (x r &&& ptrMask) = x2
-    have hr2 : RegsOk ε x2 := hx2 ▸ hr1.upd hrc _
+    have hr2 : RegsOk ε x2 ls := hx2 ▸ hr1.upd hrc _
     have e2 : x2 r = x r &&& ptrMask := by rw [← hx2]; exact updX_same _ _ _ hr0
     ihave ⟨%dq, Hp, Hret⟩ := rtWorld_ty $$ HW Hob
     iapply (wp_gaTy (x := x2) (f := f) (k := k) h1 hr2.1 e2 s2 c2) $$ Hc Hob Hp
     iintro Hp
     ihave HW := Hret $$ Hp
     iintro !>
-    have hr3 : RegsOk ε (gaTyX x2 kd) :=
+    have hr3 : RegsOk ε (gaTyX x2 kd) ls :=
       (hr2.upd (show T0 ∈ callerSaved by decide) _).upd (show T1 ∈ callerSaved by decide) _
     by_cases hk : kd = .arr
     · rw [if_pos hk]
@@ -376,13 +376,13 @@ variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 omit G HG in
-theorem glW_le : 172 ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem glW_le : 172 ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
 /-- `rt_get_length(a0)`. -/
-theorem wp_getLengthH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_GET_LENGTH) ε.i s).2) :
+theorem wp_getLengthH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_GET_LENGTH) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ □ valOk (x A0) -∗ jRes ε Φ ls st -∗
-      ▷ (∀ x' f', ⌜RegsOk ε x' ∧ FKeep f f' ∧ True⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
+      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FKeep f f' ∧ True⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_GET_LENGTH) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha R K
@@ -394,10 +394,10 @@ theorem wp_getLengthH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (c
       · rw [h10, show x 10 = x A0 from rfl]; imodintro; iexact Ha
       iintro %x' %hcl #Hv Hl HW
       iapply K $$ %x' %g %⟨hcl, fun _ _ => rfl⟩ Hv %trivial Hl HW HJ)
-    hr hs hc) $$ Hj Ha R K
+    hr hls hs hc) $$ Hj Ha R K
 
 /-- The generic path of `GET_LENGTH` after loading the operand into `A0`. -/
-theorem wp_glG {a : BitVec 64} (hr : RegsOk ε x) (hv : x A0 = a) (hf : FKeep ε.f0 f)
+theorem wp_glG {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (glG (st.length : Int)) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (glG (st.length : Int)) ε.i s).2 (st.length + 1) -∗ □ valOk a -∗
@@ -416,7 +416,7 @@ theorem wp_glG {a : BitVec 64} (hr : RegsOk ε x) (hv : x A0 = a) (hf : FKeep ε
   rw [hs2] at c3 s2w e1 e2 e3
   rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c3 ⊢
   have hC2 := CF.app' s2w (ws := sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c3
-  iapply (wp_getLengthH (x := x) (ls := ls) (st := st ++ [a]) hr hs c2) $$ Hj [] R
+  iapply (wp_getLengthH (x := x) (ls := ls) (st := st ++ [a]) hr hls hs c2) $$ Hj [] R
   · rw [hv]; iexact Ha
   iintro !> %x' %f' %⟨hr', hfk, -⟩ #Hr R
   rw [hs2]
@@ -473,7 +473,7 @@ theorem tyOk_guardArray {r : Nat} {i : JIn} {v : BitVec 64} :
     iapply tyV_arr $$ Ha
 
 /-- The `S_ARRAY` path of `GET_LENGTH` after loading the operand into `A0`. -/
-theorem wp_glA (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
+theorem wp_glA (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (glA (st.length : Int)) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (glA (st.length : Int)) ε.i s).2 ls (st ++ [x A0]) -∗
@@ -565,7 +565,7 @@ theorem glA_ext (k : Int) (i : JIn) {s : JS} (h : StW s) : Ext s (exec (glA k) i
 
 /-- `GET_LENGTH`, whatever the strategy. -/
 theorem wp_GL {pc : Nat} {a : BitVec 64} (hfb : fbAt ε.i pc ≠ 0)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗

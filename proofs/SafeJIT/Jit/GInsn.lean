@@ -36,9 +36,11 @@ theorem gi_dup2 : exec (genInsn pc 3 d) i s = (0, (exec (genDup2 d) i s).2) := b
 
 theorem gi_getl : exec (genInsn pc 4 d) i s = (0, (exec (genGetLocal (i.fc.u16 (pc + 1)) d) i s).2) := by
   simp +decide [genInsn, genGetLocal, exec_bind, exec_read, exec_map, -exec_put]
+  split <;> rfl
 
 theorem gi_setl : exec (genInsn pc 5 d) i s = (0, (exec (genSetLocal (i.fc.u16 (pc + 1)) d) i s).2) := by
   simp +decide [genInsn, genSetLocal, exec_bind, exec_read, exec_map, -exec_put]
+  split <;> rfl
 
 theorem gi_getg : exec (genInsn pc 6 d) i s = (0, (exec (genGetGlobal (i.fc.u16 (pc + 1)) d) i s).2) := by
   simp +decide [genInsn, genGetGlobal, exec_bind, exec_read, exec_map, -exec_put]
@@ -235,7 +237,7 @@ theorem gi_epi {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 6
       gW e (n - 8) (y 2 - 64#64) s' -∗
       (∀ y', ⌜Clobbers y y' callerSaved ∧ insnRes (exec m e.i s).1 (y' 10)⌝ -∗ gW e n (y 2) (exec m e.i s).2 -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨1073803712#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨1073804216#64, x, f⟩) {{ Φ }} := by
   rw [hm]
   unfold gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ Hs F4 F5 F6 F7 HW K

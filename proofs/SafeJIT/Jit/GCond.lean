@@ -72,8 +72,8 @@ set_option hygiene false in
 local macro "cj_tail " rs2:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073801656; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073801656
+  repeat (sl_pc_notin 1073802160; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073802160
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret
@@ -128,7 +128,7 @@ theorem w_condJump {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
     (h12 : y 12 = BitVec.ofNat 64 op) (h13 : y 13 = BitVec.ofNat 64 d) (h14 : y 14 = BitVec.ofNat 64 t)
     (hpc : pc < e.fi.fc.len) (hop : op < 256) (ht : t < 2 ^ 16) (hd1 : 1 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 16 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
+    (hl : s.buf.length + 21 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_cond_jump#64 y f s (genCondJump pc op (d : Int) t) noRes := by
   rw [genCJ_eq hd1]
   have ho : e.i.fc.byte pc = (e.fi.fc.code.getD pc 0).toNat := by rw [e.hfc]; rfl
@@ -273,9 +273,9 @@ theorem w_condJump {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   sl_step Hc
   sl_regs zp hzp
   rcarry hzp
-  have hpt := w_put (e := e) (Φ := Φ) (n := n - 6) (y := zp) (f := f) (s := { s1 with buf := s1.buf ++ chW H_TRUTHY })
+  have hpt := w_put (e := e) (Φ := Φ) (n := n - 6) (y := zp) (f := f) (s := { s1 with buf := s1.buf ++ chW e.i H_TRUTHY })
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by simp only [chW, List.length_append, List.length_cons, List.length_nil]; omega)
+    (by have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega)
   rw [show (zp 11).setWidth 32 = 0x0ff57513#32 by rfacts; rfl] at hpt
   unfold GSpec gP at hpt
   iapply hpt $$ [] [HW]
@@ -284,9 +284,9 @@ theorem w_condJump {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   iintro %yd %⟨hcl, -⟩ HW
   rcarry hcl
   rw [exec_put]
-  generalize hs2 : { s1 with buf := s1.buf ++ chW H_TRUTHY ++ [0x0ff57513#32] } = s2
-  have hGl : s2.buf.length ≤ s1.buf.length + 3 := by
-    subst hs2; simp only [chW, List.length_append, List.length_cons, List.length_nil]; omega
+  generalize hs2 : { s1 with buf := s1.buf ++ chW e.i H_TRUTHY ++ [0x0ff57513#32] } = s2
+  have hGl : s2.buf.length ≤ s1.buf.length + 8 := by
+    subst hs2; have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega
   have hGf : s2.fix = s.fix := by subst hs2; exact hL1f
   cj_tail ZERO
 

@@ -16,29 +16,34 @@ def genCall (argc : Nat) (d : Int) : JM Unit := do
   storeStack A0 k AT_UNKNOWN
 
 /-- The code `call_helper(j, h)` emits. -/
-def chW (h : Nat) : List W :=
-  [(Instr.ld (rg T0) (rg S6) (BitVec.ofInt 12 ((h * 8 : Nat) : Int))).encode,
+def chW (i : JIn) (h : Nat) : List W :=
+  spillCode 0 (nlr i) ++ [(Instr.ld (rg T0) (rg S6) (BitVec.ofInt 12 ((h * 8 : Nat) : Int))).encode,
    (Instr.jalr (rg RA) (rg T0) (BitVec.ofInt 12 0)).encode]
 
 theorem exec_callHelper' (h : Nat) (i : JIn) (s : JS) :
-    exec (callHelper h) i s = ((), { s with buf := s.buf ++ chW h }) := by
-  simp [callHelper, chW, exec_bind, LD_eq _ (show T0 < 32 by decide) (show S6 < 32 by decide),
+    exec (callHelper h) i s = ((), { s with buf := s.buf ++ chW i h }) := by
+  simp [callHelper, chW, exec_bind, exec_spillLocals, LD_eq _ (show T0 < 32 by decide) (show S6 < 32 by decide),
     JALR_eq _ (show RA < 32 by decide) (show T0 < 32 by decide)]
 
-/-- The code `gen_call` emits before `store_stack`. -/
-def callW (nl argc k : Nat) : List W :=
-  [encI 0 S5 0 A0 0x13] ++ liCode A1 ((nl : Int) + k) ++ liCode A2 argc ++ chW H_CALL
+theorem chW_len (i : JIn) (h : Nat) : (chW i h).length ≤ 7 := by
+  have := nlr_le i
+  simp only [chW, List.length_append, spillCode_length, List.length_cons, List.length_nil, NLREG] at *; omega
 
-theorem callW_len {nl argc k : Nat} (h : nl + k < 2 ^ 30) (ha : argc < 2 ^ 30) :
-    (callW nl argc k).length ≤ 7 := by
-  have := liCode_short A1 ((nl : Int) + k) (by omega) (by omega)
+/-- The code `gen_call` emits before `store_stack`. -/
+def callW (i : JIn) (argc k : Nat) : List W :=
+  [encI 0 S5 0 A0 0x13] ++ liCode A1 ((i.fc.nlocals : Int) + k) ++ liCode A2 argc ++ chW i H_CALL
+
+theorem callW_len {i : JIn} {argc k : Nat} (h : i.fc.nlocals + k < 2 ^ 30) (ha : argc < 2 ^ 30) :
+    (callW i argc k).length ≤ 12 := by
+  have := chW_len i H_CALL
+  have := liCode_short A1 ((i.fc.nlocals : Int) + k) (by omega) (by omega)
   have := liCode_short A2 (argc : Int) (by omega) (by omega)
-  simp only [callW, chW, List.length_append, List.length_singleton, List.length_cons, List.length_nil]; omega
+  simp only [callW, List.length_append, List.length_singleton, List.length_cons, List.length_nil]; omega
 
 theorem exec_genCall {argc d : Nat} (hk : argc + 1 ≤ d) (hd : d < 2 ^ 30) (i : JIn) (s : JS)
     (hnl : i.fc.nlocals < 2 ^ 30) :
     exec (genCall argc (d : Int)) i s = exec (storeStack A0 ((d - 1 - argc : Nat) : Int) AT_UNKNOWN) i
-      { s with buf := s.buf ++ callW i.fc.nlocals argc (d - 1 - argc) } := by
+      { s with buf := s.buf ++ callW i argc (d - 1 - argc) } := by
   have e : (d : Int) - 1 - argc = ((d - 1 - argc : Nat) : Int) := by omega
   simp only [genCall, exec_bind, ADDI, exec_put, exec_read, e,
     exec_LI (show A1 < 32 by decide) ((i.fc.nlocals : Int) + ((d - 1 - argc : Nat) : Int)) (by omega) (by omega),
@@ -56,19 +61,20 @@ def genNewArray (m : Nat) (d : Int) : JM Unit := do
   storeStack A0 k AT_UNKNOWN
 
 /-- The code `gen_new_array` emits before `store_stack`. -/
-def newArrW (nl m k : Nat) : List W :=
-  liCode T0 (((nl : Int) + k) * 8) ++ [encR 0 T0 S1 0 A0 0x33] ++ liCode A1 m ++ chW H_NEW_ARRAY
+def newArrW (i : JIn) (m k : Nat) : List W :=
+  liCode T0 (((i.fc.nlocals : Int) + k) * 8) ++ [encR 0 T0 S1 0 A0 0x33] ++ liCode A1 m ++ chW i H_NEW_ARRAY
 
-theorem newArrW_len {nl m k : Nat} (h : nl + k < 2 ^ 20) (hm : m < 2 ^ 30) :
-    (newArrW nl m k).length ≤ 7 := by
-  have := liCode_short T0 (((nl : Int) + k) * 8) (by omega) (by omega)
+theorem newArrW_len {i : JIn} {m k : Nat} (h : i.fc.nlocals + k < 2 ^ 20) (hm : m < 2 ^ 30) :
+    (newArrW i m k).length ≤ 12 := by
+  have := chW_len i H_NEW_ARRAY
+  have := liCode_short T0 (((i.fc.nlocals : Int) + k) * 8) (by omega) (by omega)
   have := liCode_short A1 (m : Int) (by omega) (by omega)
-  simp only [newArrW, chW, List.length_append, List.length_singleton, List.length_cons, List.length_nil]; omega
+  simp only [newArrW, List.length_append, List.length_singleton, List.length_cons, List.length_nil]; omega
 
 theorem exec_genNewArray {m d : Nat} (hk : m ≤ d) (hd : d < 2 ^ 20) (i : JIn) (s : JS)
     (hnl : i.fc.nlocals < 2 ^ 20) :
     exec (genNewArray m (d : Int)) i s = exec (storeStack A0 ((d - m : Nat) : Int) AT_UNKNOWN) i
-      { s with buf := s.buf ++ newArrW i.fc.nlocals m (d - m) } := by
+      { s with buf := s.buf ++ newArrW i m (d - m) } := by
   have e : (d : Int) - m = ((d - m : Nat) : Int) := by omega
   simp only [genNewArray, stackOff, exec_bind, ADD, exec_put, exec_read, exec_pure, e,
     exec_LI (show T0 < 32 by decide) (((i.fc.nlocals : Int) + ((d - m : Nat) : Int)) * 8) (by omega) (by omega),
@@ -125,7 +131,7 @@ theorem w_call {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64}
     (hn : 44 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 argc)
     (h12 : y 12 = BitVec.ofNat 64 d) (hk : argc + 1 ≤ d) (ha : argc < 256)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d - 1 - argc < s.stype.length)
-    (hl : s.buf.length + 16 < 2 ^ 28) :
+    (hl : s.buf.length + 21 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_call#64 y f s (genCall argc (d : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
@@ -235,9 +241,9 @@ theorem w_call {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64}
   have hret : Clobbers y z5 callerSaved := by rret
   have hs := w_storeStack (e := e) (Φ := Φ) (n := n) (y := z5) (f := f) (rs := A0) (k := d - 1 - argc)
     (t := AT_UNKNOWN)
-    (s := { s with buf := s.buf ++ callW e.i.fc.nlocals argc (d - 1 - argc) }) hn hn' hc5 (by rfacts; try rfl)
+    (s := { s with buf := s.buf ++ callW e.i argc (d - 1 - argc) }) hn hn' hc5 (by rfacts; try rfl)
     (by assumption) (by rfacts; try rfl) (by decide) (by omega) hds (by decide)
-    (by have := callW_len (nl := e.i.fc.nlocals) (argc := argc) (k := d - 1 - argc) (by omega) (by omega)
+    (by have := callW_len (i := e.i) (argc := argc) (k := d - 1 - argc) (by omega) (by omega)
         simp only [List.length_append]; omega)
   unfold GSpec gP at hs
   sl_step Hc
@@ -264,7 +270,7 @@ set_option maxHeartbeats 16000000 in
 theorem w_newArray {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {m d : Nat}
     (hn : 44 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 m)
     (h12 : y 12 = BitVec.ofNat 64 d) (hk : m ≤ d) (hd : e.i.fc.nlocals + d < 2 ^ 20)
-    (hds : d - m < s.stype.length) (hl : s.buf.length + 16 < 2 ^ 28) :
+    (hds : d - m < s.stype.length) (hl : s.buf.length + 21 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_new_array#64 y f s (genNewArray m (d : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
@@ -375,9 +381,9 @@ theorem w_newArray {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   have hret : Clobbers y z5 callerSaved := by rret
   have hs := w_storeStack (e := e) (Φ := Φ) (n := n) (y := z5) (f := f) (rs := A0) (k := d - m)
     (t := AT_UNKNOWN)
-    (s := { s with buf := s.buf ++ newArrW e.i.fc.nlocals m (d - m) }) hn hn' hc5 (by rfacts; try rfl)
+    (s := { s with buf := s.buf ++ newArrW e.i m (d - m) }) hn hn' hc5 (by rfacts; try rfl)
     (by assumption) (by rfacts; try rfl) (by decide) (by omega) hds (by decide)
-    (by have := newArrW_len (nl := e.i.fc.nlocals) (m := m) (k := d - m) (by omega) (by omega)
+    (by have := newArrW_len (i := e.i) (m := m) (k := d - m) (by omega) (by omega)
         simp only [List.length_append]; omega)
   unfold GSpec gP at hs
   sl_step Hc
@@ -401,7 +407,7 @@ theorem w_newArray {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
 set_option maxHeartbeats 16000000 in
 theorem w_return {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {d : Nat}
     (hn : 44 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 d) (hd1 : 1 ≤ d)
-    (hd : e.i.fc.nlocals + d < 2 ^ 20) (hep : s.epilogue < 2 ^ 28) (hl : s.buf.length + 16 < 2 ^ 28) :
+    (hd : e.i.fc.nlocals + d < 2 ^ 20) (hep : s.epilogue < 2 ^ 28) (hl : s.buf.length + 21 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_return#64 y f s (genReturn (d : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K

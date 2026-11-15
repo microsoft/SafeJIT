@@ -58,6 +58,20 @@ theorem jumpToPcUnless_spec (f a b t) :
     ⦃fun i s => ⌜TL i s⌝⦄ (jumpToPcUnless f a b t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [jumpToPcUnless] <;> tl
 theorem deoptIf_spec (f a b) : ⦃fun i s => ⌜TL i s⌝⦄ (deoptIf f a b) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [deoptIf] <;> tl
+theorem spillN_spec (l n) : ⦃fun i s => ⌜TL i s⌝⦄ (spillN l n) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [spillN] <;> tl
+  | succ n ih => mvcgen [spillN, ih] <;> tl
+theorem fillN_spec (l n) : ⦃fun i s => ⌜TL i s⌝⦄ (fillN l n) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [fillN] <;> tl
+  | succ n ih => mvcgen [fillN, ih] <;> tl
+attribute [local spec] spillN_spec fillN_spec
+theorem spillLocals_spec : ⦃fun i s => ⌜TL i s⌝⦄ spillLocals ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [spillLocals, nlreg] <;> tl
+theorem fillLocals_spec : ⦃fun i s => ⌜TL i s⌝⦄ fillLocals ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [fillLocals, nlreg] <;> tl
+attribute [local spec] spillLocals_spec fillLocals_spec
 theorem callHelper_spec (h) : ⦃fun i s => ⌜TL i s⌝⦄ (callHelper h) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [callHelper] <;> tl
 theorem loadStack_spec (r k) : ⦃fun i s => ⌜TL i s⌝⦄ (loadStack r k) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by

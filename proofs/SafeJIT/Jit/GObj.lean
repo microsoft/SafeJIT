@@ -20,6 +20,7 @@ theorem w_objOp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64
     (hl : s.buf.length + 64 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_obj_op#64 y f s (genObjOp pc (d : Int)) noRes := by
   have ho : e.i.fc.byte pc = (e.fi.fc.code.getD pc 0).toNat := by rw [e.hfc]; rfl
+  have hnlr : nlr e.i ≤ 5 := nlr_le e.i
   unfold GSpec gP
   rw [exec_genObjOp]
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K

@@ -9,7 +9,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 /-- The `saved` table of `gen_prologue` (the registers it saves). -/
 def gSvTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (savedRegs.getD k 0)
 
-theorem gSvTbl_img : (postText.drop 9864).take (tblB gSvTbl 8).length = tblB gSvTbl 8 := by
+theorem gSvTbl_img : (postText.drop 9888).take (tblB gSvTbl 13).length = tblB gSvTbl 13 := by
   decide +kernel
 
 /-- The first `k` words of `saveCode 0 savedRegs`. -/
@@ -17,8 +17,8 @@ def gSvW (k : Nat) : List W := (List.range k).map fun k => wSD (savedRegs.getD k
 /-- The first `k` words of `restoreCode 0 savedRegs`. -/
 def gRsW (k : Nat) : List W := (List.range k).map fun k => wLD (savedRegs.getD k 0) SP (k * 8)
 
-theorem gSvW_8 : gSvW 8 = saveCode 0 savedRegs := by decide
-theorem gRsW_8 : gRsW 8 = restoreCode 0 savedRegs := by decide
+theorem gSvW_13 : gSvW 13 = saveCode 0 savedRegs := by decide
+theorem gRsW_13 : gRsW 13 = restoreCode 0 savedRegs := by decide
 
 theorem gSvW_succ (k : Nat) : gSvW (k + 1) = gSvW k ++ [wSD (savedRegs.getD k 0) SP (k * 8)] := by
   simp [gSvW, List.range_succ]
@@ -27,8 +27,8 @@ theorem gRsW_succ (k : Nat) : gRsW (k + 1) = gRsW k ++ [wLD (savedRegs.getD k 0)
 
 /-- The state after `genPrologue`. -/
 def gProState (i : JIn) (s : JS) : JS :=
-  { s with buf := s.buf ++ (proCode i ++ deoptCode ++ epiCode), deoptExit := s.buf.length + (proCode i).length,
-           epilogue := s.buf.length + (proCode i).length + 3 }
+  { s with buf := s.buf ++ (proCode i ++ deoptCode i ++ epiCode), deoptExit := s.buf.length + (proCode i).length,
+           epilogue := s.buf.length + (proCode i).length + (nlr i + 3) }
 
 theorem genPrologue_exec (i : JIn) (s : JS) : exec genPrologue i s = ((), gProState i s) := by
   have hs : ∀ r ∈ savedRegs, r < 32 := by decide
@@ -44,14 +44,14 @@ theorem genPrologue_exec (i : JIn) (s : JS) : exec genPrologue i s = ((), gProSt
     SW_eq _ (show T1 < 32 by decide) (show S5 < 32 by decide),
     JALR_eq _ (show ZERO < 32 by decide) (show A1 < 32 by decide),
     JALR_eq _ (show ZERO < 32 by decide) (show RA < 32 by decide),
-    exec_put, exec_saveRegs _ _ hs, exec_restoreRegs _ _ hs,
+    exec_put, exec_fillLocals, exec_spillLocals, exec_saveRegs _ _ hs, exec_restoreRegs _ _ hs,
     exec_LI (show S2 < 32 by decide) _ r1.1 r1.2, exec_LI (show S3 < 32 by decide) _ r2.1 r2.2,
     exec_LI (show S4 < 32 by decide) TAG_INT (by decide) (by decide),
     exec_LI (show S6 < 32 by decide) _ r3.1 r3.2, exec_LI (show S7 < 32 by decide) _ r4.1 r4.2]
-  simp [gProState, proCode, deoptCode, epiCode]
+  simp [gProState, proCode, proCode0, deoptCode, epiCode]
   exact ⟨by decide, by omega⟩
 
-theorem gSv_word : ∀ k, k < 8 → BitVec.setWidth 32 (BitVec.signExtend 64
+theorem gSv_word : ∀ k, k < 13 → BitVec.setWidth 32 (BitVec.signExtend 64
       (BitVec.extractLsb' 0 32
         (BitVec.signExtend 64
                 (BitVec.extractLsb' 0 32
@@ -61,11 +61,11 @@ theorem gSv_word : ∀ k, k < 8 → BitVec.setWidth 32 (BitVec.signExtend 64
             BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (8 * k)) <<< 7#5) &&& 3968#64 |||
           77859#64))) = wSD (savedRegs.getD k 0) SP (k * 8) := by decide +kernel
 
-theorem gSv_cnt : ∀ k, k < 8 → BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (8 * k) + 8#64)) =
+theorem gSv_cnt : ∀ k, k < 13 → BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (8 * k) + 8#64)) =
     BitVec.ofNat 64 (8 * (k + 1)) := by decide +kernel
 
 /-- The registers the prologue loops may change. -/
-def proT : List Nat := [1, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 23, 28, 29, 30, 31]
+def proT : List Nat := [1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 23, 28, 29, 30, 31]
 def proS : List Nat := [1, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 23, 28, 29, 30, 31]
 
 variable [G : EngineGS]
@@ -108,24 +108,24 @@ theorem gW_setEp {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
 set_option maxHeartbeats 16000000 in
 /-- An iteration of the loop at `gen_prologue+0x60`, emitting `sd r, 8k(sp)`. -/
 theorem pro_save1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64} {s : JS} {k : Nat}
-    (hk : k < 8) (hN : 24 ≤ N) (hN' : N < 2 ^ 60)
-    (x0 : x 0 = 0) (x3 : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (x9 : x 9 = e.j)
+    (hk : k < 13) (hN : 24 ≤ N) (hN' : N < 2 ^ 60)
+    (x0 : x 0 = 0) (x3 : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (x18 : x 18 = e.j)
     (x8 : x 8 = BitVec.ofNat 64 (8 * k)) (x23 : x 23 = &saved#64 + BitVec.ofNat 64 (4 * k))
-    (x20 : x 20 = 0xf80#64) (x19 : x 19 = 0x13023#64) (x21 : x 21 = 64#64)
+    (x20 : x 20 = 0xf80#64) (x19 : x 19 = 0x13023#64) (x21 : x 21 = 104#64)
     (hl : s.buf.length + 1 < 2 ^ 28) :
     ⊢ gP e Φ -∗ gW e N (x 2) s -∗
       (∀ x', ⌜Clobbers x x' proS ∧ x' 8 = BitVec.ofNat 64 (8 * (k + 1)) ∧
           x' 23 = &saved#64 + BitVec.ofNat 64 (4 * (k + 1))⌝ -∗
         gW e N (x 2) { s with buf := s.buf ++ [wSD (savedRegs.getD k 0) SP (k * 8)] } -∗
-        WP (AExpr.run ⟨if k + 1 < 8 then &gen_prologue+0x60#64 else &gen_prologue+0x9c#64, x', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨if k + 1 < 13 then &gen_prologue+0x60#64 else &gen_prologue+0x9c#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&gen_prologue+0x60#64, x, f⟩) {{ Φ }} := by
   iintro #HP HW K
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
   ihave HI := gRo_img $$ Hfi
-  ihave HT := roImg_bytes (pm := e.pm) 9864 _ gSvTbl_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := e.pm) 9888 _ gSvTbl_img (by decide) $$ HI
   have hpmr := e.hpm
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 8 k hk (&_etext#64 + BitVec.ofNat 64 9864)
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 13 k hk (&_etext#64 + BitVec.ofNat 64 9888)
     (&saved#64 + BitVec.ofNat 64 (4 * k)) (by bv_omega) $$ HT
   rinit x
   sl_step Hc with Ht
@@ -150,9 +150,9 @@ theorem pro_save1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 
   sl_step Hc
   sl_step Hc
   have eif : (if ¬y1 8 = y1 21 then (&gen_prologue+0x60#64 : BitVec 64) else &gen_prologue+0x9c#64) =
-      (if k + 1 < 8 then &gen_prologue+0x60#64 else &gen_prologue+0x9c#64) := by
+      (if k + 1 < 13 then &gen_prologue+0x60#64 else &gen_prologue+0x9c#64) := by
     rw [e8, x21]
-    by_cases hk1 : k + 1 < 8
+    by_cases hk1 : k + 1 < 13
     · rw [if_pos hk1, if_pos (by bv_omega)]
     · rw [if_neg hk1, if_neg (by simp only [Decidable.not_not]; bv_omega)]
   rw [eif]
@@ -165,71 +165,71 @@ theorem pro_save1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 
 set_option maxHeartbeats 8000000 in
 /-- The loop at `gen_prologue+0x60` from register `k`. -/
 theorem pro_save {e : GEnv} {Φ : Byte → IP} {N : Nat} {f : Nat → BitVec 64} {s0 : JS}
-    (hN : 24 ≤ N) (hN' : N < 2 ^ 60) (hl : s0.buf.length + 8 < 2 ^ 28) :
-    ∀ (m k : Nat) (x : Nat → BitVec 64), k + m = 8 → 0 < m →
-    x 0 = 0 → x 3 = gpAddr → (x 2).toNat % 16 = 0 → x 9 = e.j →
+    (hN : 24 ≤ N) (hN' : N < 2 ^ 60) (hl : s0.buf.length + 13 < 2 ^ 28) :
+    ∀ (m k : Nat) (x : Nat → BitVec 64), k + m = 13 → 0 < m →
+    x 0 = 0 → x 3 = gpAddr → (x 2).toNat % 16 = 0 → x 18 = e.j →
     x 8 = BitVec.ofNat 64 (8 * k) → x 23 = &saved#64 + BitVec.ofNat 64 (4 * k) →
-    x 20 = 0xf80#64 → x 19 = 0x13023#64 → x 21 = 64#64 →
+    x 20 = 0xf80#64 → x 19 = 0x13023#64 → x 21 = 104#64 →
     ⊢ gP e Φ -∗ gW e N (x 2) { s0 with buf := s0.buf ++ gSvW k } -∗
-      (∀ x', ⌜Clobbers x x' proS⌝ -∗ gW e N (x 2) { s0 with buf := s0.buf ++ gSvW 8 } -∗
+      (∀ x', ⌜Clobbers x x' proS⌝ -∗ gW e N (x 2) { s0 with buf := s0.buf ++ gSvW 13 } -∗
         WP (AExpr.run ⟨&gen_prologue+0x9c#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&gen_prologue+0x60#64, x, f⟩) {{ Φ }} := by
   intro m
   induction m with
   | zero => intro k x _ h; omega
   | succ m ih =>
-  intro k x hk _ x0 x3 hsp x9 x8 x23 x20 x19 x21
+  intro k x hk _ x0 x3 hsp x18 x8 x23 x20 x19 x21
   iintro #HP HW K
-  iapply pro_save1 (k := k) (by omega) hN hN' x0 x3 hsp x9 x8 x23 x20 x19 x21
+  iapply pro_save1 (k := k) (by omega) hN hN' x0 x3 hsp x18 x8 x23 x20 x19 x21
     (by simp [gSvW]; omega) $$ HP HW
   iintro %x' %⟨hc, h8, h23⟩ HW
   have hs' : { { s0 with buf := s0.buf ++ gSvW k } with buf := s0.buf ++ gSvW k ++ [wSD (savedRegs.getD k 0) SP (k * 8)] } =
       { s0 with buf := s0.buf ++ gSvW (k + 1) } := by simp [gSvW_succ]
   rw [hs']
   have e2 : x' 2 = x 2 := hc 2 (by decide)
-  by_cases hk1 : k + 1 < 8
+  by_cases hk1 : k + 1 < 13
   · rw [if_pos hk1]
     iapply ih (k + 1) x' (by omega) (by omega) (by rw [hc 0 (by decide)]; exact x0)
-      (by rw [hc 3 (by decide)]; exact x3) (by rw [e2]; exact hsp) (by rw [hc 9 (by decide)]; exact x9) h8 h23
+      (by rw [hc 3 (by decide)]; exact x3) (by rw [e2]; exact hsp) (by rw [hc 18 (by decide)]; exact x18) h8 h23
       (by rw [hc 20 (by decide)]; exact x20) (by rw [hc 19 (by decide)]; exact x19)
       (by rw [hc 21 (by decide)]; exact x21) $$ HP [HW]
     · rw [e2]; iexact HW
     iintro %x'' %hc' HW
     rw [e2]
     iapply K $$ %x'' %(fun r hr => (hc' r hr).trans (hc r hr)) HW
-  · rw [if_neg hk1, show k + 1 = 8 by omega]
+  · rw [if_neg hk1, show k + 1 = 13 by omega]
     iapply K $$ %x' %hc HW
 
-theorem gRs_word : ∀ k, k < 8 → BitVec.setWidth 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+theorem gRs_word : ∀ k, k < 13 → BitVec.setWidth 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
     (BitVec.ofNat 64 (k * 8388608) ||| BitVec.signExtend 64 (BitVec.extractLsb' 0 32
       (BitVec.signExtend 64 (gSvTbl k)) <<< 7#5) ||| 77827#64))) = wLD (savedRegs.getD k 0) SP (k * 8) := by
   decide +kernel
 
-theorem gRs_cnt : ∀ k, k < 8 → BitVec.signExtend 64 (8388608#32 +
+theorem gRs_cnt : ∀ k, k < 13 → BitVec.signExtend 64 (8388608#32 +
     BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (k * 8388608))) = BitVec.ofNat 64 ((k + 1) * 8388608) := by
   decide +kernel
 
 set_option maxHeartbeats 16000000 in
-/-- An iteration of the loop at `gen_prologue+0x180`, emitting `ld r, 8k(sp)`. -/
+/-- An iteration of the loop at `gen_prologue+0x190`, emitting `ld r, 8k(sp)`. -/
 theorem pro_rest1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64} {s : JS} {k : Nat}
-    (hk : k < 8) (hN : 24 ≤ N) (hN' : N < 2 ^ 60)
-    (x0 : x 0 = 0) (x3 : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (x9 : x 9 = e.j)
-    (x18 : x 18 = &saved#64 + BitVec.ofNat 64 (4 * k)) (x8 : x 8 = BitVec.ofNat 64 (k * 0x800000))
-    (x19 : x 19 = 0x13003#64) (x20 : x 20 = 0x4000000#64) (x21 : x 21 = 0x800000#64)
+    (hk : k < 13) (hN : 24 ≤ N) (hN' : N < 2 ^ 60)
+    (x0 : x 0 = 0) (x3 : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (x18 : x 18 = e.j)
+    (x9 : x 9 = &saved#64 + BitVec.ofNat 64 (4 * k)) (x8 : x 8 = BitVec.ofNat 64 (k * 0x800000))
+    (x19 : x 19 = 0x13003#64) (x20 : x 20 = 0x800000#64) (x21 : x 21 = &saved#64 + 52#64)
     (hl : s.buf.length + 1 < 2 ^ 28) :
     ⊢ gP e Φ -∗ gW e N (x 2) s -∗
       (∀ x', ⌜Clobbers x x' proT ∧ x' 8 = BitVec.ofNat 64 ((k + 1) * 0x800000) ∧
-          x' 18 = &saved#64 + BitVec.ofNat 64 (4 * (k + 1))⌝ -∗
+          x' 9 = &saved#64 + BitVec.ofNat 64 (4 * (k + 1))⌝ -∗
         gW e N (x 2) { s with buf := s.buf ++ [wLD (savedRegs.getD k 0) SP (k * 8)] } -∗
-        WP (AExpr.run ⟨if k + 1 < 8 then &gen_prologue+0x180#64 else &gen_prologue+0x1a8#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gen_prologue+0x180#64, x, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if k + 1 < 13 then &gen_prologue+0x190#64 else &gen_prologue+0x1b8#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&gen_prologue+0x190#64, x, f⟩) {{ Φ }} := by
   iintro #HP HW K
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
   ihave HI := gRo_img $$ Hfi
-  ihave HT := roImg_bytes (pm := e.pm) 9864 _ gSvTbl_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := e.pm) 9888 _ gSvTbl_img (by decide) $$ HI
   have hpmr := e.hpm
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 8 k hk (&_etext#64 + BitVec.ofNat 64 9864)
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 13 k hk (&_etext#64 + BitVec.ofNat 64 9888)
     (&saved#64 + BitVec.ofNat 64 (4 * k)) (by bv_omega) $$ HT
   rinit x
   sl_step Hc with Ht
@@ -250,12 +250,14 @@ theorem pro_rest1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 
   iintro %y1 %⟨hcl, -⟩ HW
   clear hp
   rcarry hcl
-  have e8 : y1 8 = BitVec.ofNat 64 ((k + 1) * 0x800000) := by rw [x8]; exact gRs_cnt k hk
   sl_step Hc
-  have eif : (if ¬y1 8 = y1 20 then (&gen_prologue+0x180#64 : BitVec 64) else &gen_prologue+0x1a8#64) =
-      (if k + 1 < 8 then &gen_prologue+0x180#64 else &gen_prologue+0x1a8#64) := by
-    rw [e8, x20]
-    by_cases hk1 : k + 1 < 8
+  sl_regs z1 hz1
+  rcarry hz1
+  sl_step Hc
+  have eif : (if ¬z1 21 = z1 9 then (&gen_prologue+0x190#64 : BitVec 64) else &gen_prologue+0x1b8#64) =
+      (if k + 1 < 13 then &gen_prologue+0x190#64 else &gen_prologue+0x1b8#64) := by
+    rfacts
+    by_cases hk1 : k + 1 < 13
     · rw [if_pos hk1, if_pos (by bv_omega)]
     · rw [if_neg hk1, if_neg (by simp only [Decidable.not_not]; bv_omega)]
   rw [eif]
@@ -266,41 +268,41 @@ theorem pro_rest1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 
   iexact HW
 
 set_option maxHeartbeats 8000000 in
-/-- The loop at `gen_prologue+0x180` from register `k`. -/
+/-- The loop at `gen_prologue+0x190` from register `k`. -/
 theorem pro_rest {e : GEnv} {Φ : Byte → IP} {N : Nat} {f : Nat → BitVec 64} {s0 : JS}
-    (hN : 24 ≤ N) (hN' : N < 2 ^ 60) (hl : s0.buf.length + 8 < 2 ^ 28) :
-    ∀ (m k : Nat) (x : Nat → BitVec 64), k + m = 8 → 0 < m →
-    x 0 = 0 → x 3 = gpAddr → (x 2).toNat % 16 = 0 → x 9 = e.j →
-    x 18 = &saved#64 + BitVec.ofNat 64 (4 * k) → x 8 = BitVec.ofNat 64 (k * 0x800000) →
-    x 19 = 0x13003#64 → x 20 = 0x4000000#64 → x 21 = 0x800000#64 →
+    (hN : 24 ≤ N) (hN' : N < 2 ^ 60) (hl : s0.buf.length + 13 < 2 ^ 28) :
+    ∀ (m k : Nat) (x : Nat → BitVec 64), k + m = 13 → 0 < m →
+    x 0 = 0 → x 3 = gpAddr → (x 2).toNat % 16 = 0 → x 18 = e.j →
+    x 9 = &saved#64 + BitVec.ofNat 64 (4 * k) → x 8 = BitVec.ofNat 64 (k * 0x800000) →
+    x 19 = 0x13003#64 → x 20 = 0x800000#64 → x 21 = &saved#64 + 52#64 →
     ⊢ gP e Φ -∗ gW e N (x 2) { s0 with buf := s0.buf ++ gRsW k } -∗
-      (∀ x', ⌜Clobbers x x' proT⌝ -∗ gW e N (x 2) { s0 with buf := s0.buf ++ gRsW 8 } -∗
-        WP (AExpr.run ⟨&gen_prologue+0x1a8#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gen_prologue+0x180#64, x, f⟩) {{ Φ }} := by
+      (∀ x', ⌜Clobbers x x' proT⌝ -∗ gW e N (x 2) { s0 with buf := s0.buf ++ gRsW 13 } -∗
+        WP (AExpr.run ⟨&gen_prologue+0x1b8#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&gen_prologue+0x190#64, x, f⟩) {{ Φ }} := by
   intro m
   induction m with
   | zero => intro k x _ h; omega
   | succ m ih =>
-  intro k x hk _ x0 x3 hsp x9 x18 x8 x19 x20 x21
+  intro k x hk _ x0 x3 hsp x18 x9 x8 x19 x20 x21
   iintro #HP HW K
-  iapply pro_rest1 (k := k) (by omega) hN hN' x0 x3 hsp x9 x18 x8 x19 x20 x21
+  iapply pro_rest1 (k := k) (by omega) hN hN' x0 x3 hsp x18 x9 x8 x19 x20 x21
     (by simp [gRsW]; omega) $$ HP HW
-  iintro %x' %⟨hc, h8, h18⟩ HW
+  iintro %x' %⟨hc, h8, h9⟩ HW
   have hs' : { { s0 with buf := s0.buf ++ gRsW k } with buf := s0.buf ++ gRsW k ++ [wLD (savedRegs.getD k 0) SP (k * 8)] } =
       { s0 with buf := s0.buf ++ gRsW (k + 1) } := by simp [gRsW_succ]
   rw [hs']
   have e2 : x' 2 = x 2 := hc 2 (by decide)
-  by_cases hk1 : k + 1 < 8
+  by_cases hk1 : k + 1 < 13
   · rw [if_pos hk1]
     iapply ih (k + 1) x' (by omega) (by omega) (by rw [hc 0 (by decide)]; exact x0)
-      (by rw [hc 3 (by decide)]; exact x3) (by rw [e2]; exact hsp) (by rw [hc 9 (by decide)]; exact x9) h18 h8
+      (by rw [hc 3 (by decide)]; exact x3) (by rw [e2]; exact hsp) (by rw [hc 18 (by decide)]; exact x18) h9 h8
       (by rw [hc 19 (by decide)]; exact x19) (by rw [hc 20 (by decide)]; exact x20)
       (by rw [hc 21 (by decide)]; exact x21) $$ HP [HW]
     · rw [e2]; iexact HW
     iintro %x'' %hc' HW
     rw [e2]
     iapply K $$ %x'' %(fun r hr => (hc' r hr).trans (hc r hr)) HW
-  · rw [if_neg hk1, show k + 1 = 8 by omega]
+  · rw [if_neg hk1, show k + 1 = 13 by omega]
     iapply K $$ %x' %hc HW
 
 theorem g_put {e : GEnv} {Φ : Byte → IP} {N : Nat} {z f : Nat → BitVec 64} {s : JS} {sp : Addr} {w : W}
@@ -335,25 +337,55 @@ theorem g_li {e : GEnv} {Φ : Byte → IP} {N : Nat} {z f : Nat → BitVec 64} {
   iintro %y' %⟨hcl, -⟩ HW
   iapply K $$ %y' %hcl HW
 
+theorem g_fill {e : GEnv} {Φ : Byte → IP} {N : Nat} {z f : Nat → BitVec 64} {s : JS} {sp : Addr}
+    (hN : 30 ≤ N) (hN' : N < 2 ^ 60) (hc : GC e z) (hsp : z 2 = sp) :
+    ⊢ gW e N sp s -∗ ⌜s.buf.length + 5 < 2 ^ 28⌝ -∗ gP e Φ -∗
+      (∀ y', ⌜Clobbers z y' callerSaved⌝ -∗ gW e N sp { s with buf := s.buf ++ fillCode 0 (nlr e.i) } -∗
+        WP (AExpr.run ⟨z 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&fill_locals#64, z, f⟩) {{ Φ }} := by
+  have hp := w_fillLocals (e := e) (Φ := Φ) (n := N) (y := z) (f := f) (s := s) hN hN' hc
+  iintro HW %hl #HP K
+  specialize hp hl
+  unfold GSpec at hp
+  rw [hsp, exec_fillLocals] at hp
+  iapply hp $$ HP HW
+  iintro %y' %⟨hcl, -⟩ HW
+  iapply K $$ %y' %hcl HW
+
+theorem g_spill {e : GEnv} {Φ : Byte → IP} {N : Nat} {z f : Nat → BitVec 64} {s : JS} {sp : Addr}
+    (hN : 32 ≤ N) (hN' : N < 2 ^ 60) (hc : GC e z) (hsp : z 2 = sp) :
+    ⊢ gW e N sp s -∗ ⌜s.buf.length + 5 < 2 ^ 28⌝ -∗ gP e Φ -∗
+      (∀ y', ⌜Clobbers z y' callerSaved⌝ -∗ gW e N sp { s with buf := s.buf ++ spillCode 0 (nlr e.i) } -∗
+        WP (AExpr.run ⟨z 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&spill_locals#64, z, f⟩) {{ Φ }} := by
+  have hp := w_spillLocals (e := e) (Φ := Φ) (n := N) (y := z) (f := f) (s := s) hN hN' hc
+  iintro HW %hl #HP K
+  specialize hp hl
+  unfold GSpec at hp
+  rw [hsp, exec_spillLocals] at hp
+  iapply hp $$ HP HW
+  iintro %y' %⟨hcl, -⟩ HW
+  iapply K $$ %y' %hcl HW
+
 theorem gpw_1 : wADDI S5 A0 0 = 0x50a93#32 := by decide
 theorem gpw_2 : wLD S1 A0 F_SLOTS = 0x853483#32 := by decide
 theorem gpw_3 : wJALR ZERO A1 0 = 0x58067#32 := by decide
 theorem gpw_4 : wSW T0 S5 F_PC = 0x5aa823#32 := by decide
 theorem gpw_5 : wSW T1 S5 F_SP = 0x6aaa23#32 := by decide
 theorem gpw_6 : wADDI A0 ZERO 1 = 0x100513#32 := by decide
-theorem gpw_0 : wADDI SP SP (-64) = 0xfc010113#32 := by decide
-theorem gpw_7 : wADDI SP SP 64 = 0x4010113#32 := by decide
+theorem gpw_0 : wADDI SP SP (-112) = 0xf9010113#32 := by decide
+theorem gpw_7 : wADDI SP SP 112 = 0x7010113#32 := by decide
 theorem gpw_8 : wJALR ZERO RA 0 = 0x8067#32 := by decide
 
 /-- The code between the two loops, before the deopt exit. -/
 def gMidCode (i : JIn) : List W :=
   [wADDI S5 A0 0, wLD S1 A0 F_SLOTS] ++
     liCode S2 INT_BOX.toInt ++ liCode S3 V_FALSE.toInt ++ liCode S4 TAG_INT ++
-    liCode S6 i.helpers.toInt ++ liCode S7 i.globals.toInt ++ [wJALR ZERO A1 0]
+    liCode S6 i.helpers.toInt ++ liCode S7 i.globals.toInt ++ fillCode 0 (nlr i) ++ [wJALR ZERO A1 0]
 
 def gMidState (i : JIn) (s : JS) : JS :=
-  { s with buf := s.buf ++ gMidCode i ++ deoptCode, deoptExit := s.buf.length + (gMidCode i).length,
-           epilogue := s.buf.length + (gMidCode i).length + 3 }
+  { s with buf := s.buf ++ gMidCode i ++ deoptCode i, deoptExit := s.buf.length + (gMidCode i).length,
+           epilogue := s.buf.length + (gMidCode i).length + (nlr i + 3) }
 
 def proM : List Nat := [5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 28, 29, 30, 31, 1, 8, 19, 20, 21]
 
@@ -375,22 +407,24 @@ theorem ptsN_val {a : Addr} {dq : DFrac} {p : Perm} {n : Nat} {w w' : BitVec (8 
     ptsN a dq p n w ⊢ ptsN a dq p n w' := h ▸ .rfl
 
 set_option maxHeartbeats 16000000 in
-/-- The deopt exit and the setup of the restore loop, from `gen_prologue+0x12c`. -/
+/-- The deopt exit and the setup of the restore loop, from `gen_prologue+0x134`. -/
 theorem pro_de {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64} {t : JS} {sp : Addr}
     (hN : 48 ≤ N) (hN' : N < 2 ^ 60)
-    (x0 : x 0 = 0) (x3 : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (x9 : x 9 = e.j) (hspe : x 2 = sp) :
-    ⊢ gW e N sp t -∗ ⌜t.buf.length + 3 < 2 ^ 28⌝ -∗ gP e Φ -∗
-      (∀ x', ⌜Clobbers x x' proM ∧ x' 8 = 0 ∧ x' 19 = 0x13003#64 ∧ x' 20 = 0x4000000#64 ∧
-          x' 21 = 0x800000#64⌝ -∗
-        gW e N sp { t with buf := t.buf ++ deoptCode, deoptExit := t.buf.length, epilogue := t.buf.length + 3 } -∗
-        WP (AExpr.run ⟨&gen_prologue+0x180#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gen_prologue+0x12c#64, x, f⟩) {{ Φ }} := by
+    (x0 : x 0 = 0) (x3 : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (x18 : x 18 = e.j)
+    (x9 : x 9 = &saved#64) (hspe : x 2 = sp) :
+    ⊢ gW e N sp t -∗ ⌜t.buf.length + 8 < 2 ^ 28⌝ -∗ gP e Φ -∗
+      (∀ x', ⌜Clobbers x x' proM ∧ x' 8 = 0 ∧ x' 19 = 0x13003#64 ∧ x' 20 = 0x800000#64 ∧
+          x' 21 = &saved#64 + 52#64⌝ -∗
+        gW e N sp { t with buf := t.buf ++ deoptCode e.i, deoptExit := t.buf.length, epilogue := t.buf.length + (nlr e.i + 3) } -∗
+        WP (AExpr.run ⟨&gen_prologue+0x190#64, x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&gen_prologue+0x134#64, x, f⟩) {{ Φ }} := by
   subst hspe
   iintro HW %hl #HP K
   unfold gP
   icases HP with ⟨#Hc, #HR, #HΦ, #Hfi⟩
   have hpmr := e.hpm
   have hj := e.hj
+  have hnlr : nlr e.i ≤ 5 := nlr_le e.i
   rinit x
   ihave ⟨H16, H48, Hb⟩ := gW_setDe $$ HW
   sl_step Hc with H16
@@ -401,6 +435,15 @@ theorem pro_de {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64}
   all_goals try ((try rfacts); bv_omega)
   ihave H48 := (ptsN_val (ex_sext32 _)) $$ H48
   ihave HW := Hb $$ %t.buf.length H16 H48
+  sl_step Hc
+  sl_regs z0 hz0
+  rcarry hz0
+  iapply g_spill (by omega) (by omega) ⟨by assumption, by assumption, by rw [hclT 2 (by decide)]; exact hsp,
+      by assumption⟩ (hclT 2 (by decide)) $$ HW %(by dsimp only; omega) []
+  · unfold gP; iframe Hc HR HΦ Hfi
+  iintro %y0 %hcl HW
+  rcarry hcl
+  have := spillCode_length 0 (nlr e.i)
   sl_steps Hc
   sl_step Hc
   sl_regs z1 hz1
@@ -435,25 +478,26 @@ theorem pro_de {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64}
   sl_regs z4 hz4
   rcarry hz4
   iapply K $$ %z4 %⟨by unfold proM; rret, by rfacts, by rfacts, by rfacts, by rfacts⟩
-  iapply gW_congr (by rfl) (by simp [deoptCode]) $$ HW
+  iapply gW_congr (by rfl) (by simp [deoptCode]; try omega) $$ HW
 
 set_option maxHeartbeats 32000000 in
 /-- From `gen_prologue+0x9c` to the restore loop. -/
 theorem pro_mid {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64} {s : JS}
     (hN : 48 ≤ N) (hN' : N < 2 ^ 60)
-    (x0 : x 0 = 0) (x3 : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (x9 : x 9 = e.j)
-    (x18 : x 18 = &saved#64) (x22 : x 22 = &saved#64)
+    (x0 : x 0 = 0) (x3 : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (x18 : x 18 = e.j)
+    (x22 : x 22 = &loc_regs#64) (x9 : x 9 = &saved#64)
     (hh : e.i.helpers = helpersAddr) (hg : e.i.globals = globalsAddr)
-    (hl : s.buf.length + 70 < 2 ^ 28) :
+    (hl : s.buf.length + 80 < 2 ^ 28) :
     ⊢ gP e Φ -∗ gW e N (x 2) s -∗
-      (∀ x', ⌜Clobbers x x' proM ∧ x' 8 = 0 ∧ x' 19 = 0x13003#64 ∧ x' 20 = 0x4000000#64 ∧
-          x' 21 = 0x800000#64⌝ -∗
+      (∀ x', ⌜Clobbers x x' proM ∧ x' 8 = 0 ∧ x' 19 = 0x13003#64 ∧ x' 20 = 0x800000#64 ∧
+          x' 21 = &saved#64 + 52#64⌝ -∗
         gW e N (x 2) (gMidState e.i s) -∗
-        WP (AExpr.run ⟨&gen_prologue+0x180#64, x', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&gen_prologue+0x190#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&gen_prologue+0x9c#64, x, f⟩) {{ Φ }} := by
   iintro #HP HW K
   unfold gP
   icases HP with ⟨#Hc, #HR, #HΦ, #Hfi⟩
+  have hnlr : nlr e.i ≤ 5 := nlr_le e.i
   rinit x
   sl_steps Hc
   sl_step Hc
@@ -513,18 +557,29 @@ theorem pro_mid {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64
   sl_step Hc
   sl_regs z7 hz7
   rcarry hz7
-  pput wJALR ZERO A1 0, gpw_3
+  iapply g_fill (by omega) (by omega) ⟨by assumption, by assumption, by rw [hclT 2 (by decide)]; exact hsp,
+      by assumption⟩ (hclT 2 (by decide))
+    $$ HW %(by simp only [List.length_append, List.length_cons, List.length_nil]; omega) []
+  · unfold gP; iframe Hc HR HΦ Hfi
   iintro %y8 %hcl HW
   rcarry hcl
+  sl_steps Hc
+  sl_step Hc
+  sl_regs z8 hz8
+  rcarry hz8
+  have := fillCode_length 0 (nlr e.i)
+  pput wJALR ZERO A1 0, gpw_3
+  iintro %y9 %hcl HW
+  rcarry hcl
   ihave Hd := pro_de (f := f) hN hN' (by assumption) (by assumption) (by rw [hclT 2 (by decide)]; exact hsp)
-    (by assumption) (hclT 2 (by decide)) $$ HW
-  iapply Hd $$ %(by simp only [List.length_append, List.length_cons, List.length_nil]; omega) []
+    (by assumption) (by assumption) (hclT 2 (by decide)) $$ HW
+  iapply Hd $$ %(by simp only [List.length_append, List.length_cons, List.length_nil, fillCode_length]; omega) []
   · unfold gP; iframe Hc HR HΦ Hfi
   iintro %x' %⟨hc, h8, h19, h20, h21⟩ HW
   have htag : (65529#64 : BitVec 64).toInt = TAG_INT := by decide
   have hcl' : Clobbers x x' proM := fun r hr => (hc r hr).trans ((hclT.mono (rs' := proM) (by decide)) r hr)
   iapply K $$ %x' %⟨hcl', h8, h19, h20, h21⟩
-  iapply gW_congr rfl (by simp [gMidState, gMidCode, htag]) $$ HW
+  iapply gW_congr rfl (by simp [gMidState, gMidCode, htag]; try omega) $$ HW
 
 set_option maxHeartbeats 64000000 in
 set_option hygiene false in
@@ -559,7 +614,7 @@ set_option maxHeartbeats 64000000 in
 theorem w_prologue {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS}
     (hn : 58 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y)
     (hh : e.i.helpers = helpersAddr) (hg : e.i.globals = globalsAddr)
-    (hl : s.buf.length + 100 < 2 ^ 28) :
+    (hl : s.buf.length + 130 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_prologue#64 y f s genPrologue noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ HW K
@@ -586,59 +641,60 @@ theorem w_prologue {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   sl_step Hc
   sl_regs z hz
   rcarry hz
-  qput wADDI SP SP (-64), gpw_0
+  qput wADDI SP SP (-112), gpw_0
   iintro %y1 %hcl HW
   rcarry hcl
   sl_steps Hc
   sl_regs z1 hz1
   rcarry hz1
   have hsp1 : (z1 2).toNat % 16 = 0 := by rw [r2]; bv_omega
-  iapply pro_save (e := e) (Φ := Φ) (N := n - 10) (f := f) (s0 := { s with buf := s.buf ++ [wADDI SP SP (-64)] })
-    (by omega) (by omega) (by simp; omega) 8 0 z1 rfl (by omega) hr0 hr3 hsp1 r9 (by rw [r8]; rfl)
+  iapply pro_save (e := e) (Φ := Φ) (N := n - 10) (f := f) (s0 := { s with buf := s.buf ++ [wADDI SP SP (-112)] })
+    (by omega) (by omega) (by simp; omega) 13 0 z1 rfl (by omega) hr0 hr3 hsp1 r18 (by rw [r8]; rfl)
     (by rw [r23]; rfl) r20 r19 r21 $$ [] [HW]
   · unfold gP; iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rw [r2]; bv_omega) (by simp [gSvW]) $$ HW
   iintro %x2 %hc2 HW
   rcarry hc2
   have hsp2 : (x2 2).toNat % 16 = 0 := by rw [r2]; bv_omega
-  iapply pro_mid (N := n - 10) (s := { s with buf := s.buf ++ [wADDI SP SP (-64)] ++ gSvW 8 }) (by omega) (by omega) hr0 hr3 hsp2 r9 r18 r22 hh hg
+  iapply pro_mid (N := n - 10) (s := { s with buf := s.buf ++ [wADDI SP SP (-112)] ++ gSvW 13 }) (by omega) (by omega) hr0 hr3 hsp2 r18 (by rw [r22]; try rfl) (by rw [r9]; try rfl) hh hg
     (by simp [gSvW]; omega) $$ [] [HW]
   · unfold gP; iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rw [r2]; try bv_omega) rfl $$ HW
   iintro %x3 %⟨hc3, h8, h19, h20, h21⟩ HW
   rcarry hc3
   have hsp3 : (x3 2).toNat % 16 = 0 := by rw [r2]; bv_omega
-  have hMl : (gMidState e.i { s with buf := s.buf ++ [wADDI SP SP (-64)] ++ gSvW 8 }).buf.length + 20 < 2 ^ 28 := by
+  have hMl : (gMidState e.i { s with buf := s.buf ++ [wADDI SP SP (-112)] ++ gSvW 13 }).buf.length + 20 < 2 ^ 28 := by
     have h4 : (0xfff9#64 : BitVec 64).toInt = TAG_INT := by decide
     have := liCode_le64 S2 (by decide) INT_BOX e.i s
     have := liCode_le64 S3 (by decide) V_FALSE e.i s; have h5 := liCode_le64 S4 (by decide) 0xfff9#64 e.i s
     have := liCode_le64 S6 (by decide) e.i.helpers e.i s; have := liCode_le64 S7 (by decide) e.i.globals e.i s
     rw [h4] at h5
+    have : nlr e.i ≤ 5 := nlr_le e.i
     simp [gMidState, gMidCode, gSvW, deoptCode]; omega
-  iapply pro_rest (N := n - 10) (s0 := gMidState e.i { s with buf := s.buf ++ [wADDI SP SP (-64)] ++ gSvW 8 })
+  iapply pro_rest (N := n - 10) (s0 := gMidState e.i { s with buf := s.buf ++ [wADDI SP SP (-112)] ++ gSvW 13 })
     (by omega) (by omega)
     (by omega)
-    8 0 x3 rfl (by omega) hr0 hr3 hsp3 r9 (by rw [r18]; rfl) (by rw [h8]; rfl) h19 h20 h21 $$ [] [HW]
+    13 0 x3 rfl (by omega) hr0 hr3 hsp3 r18 (by rw [r9]; rfl) (by rw [h8]; rfl) h19 h20 h21 $$ [] [HW]
   · unfold gP; iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rw [r2]; try bv_omega) (by simp [gRsW]) $$ HW
   iintro %x4 %hc4 HW
   rcarry hc4
-  have hR8 : (gRsW 8).length = 8 := by decide
-  generalize hM : gMidState e.i { s with buf := s.buf ++ [wADDI SP SP (-64)] ++ gSvW 8 } = M at hMl ⊢
+  have hR8 : (gRsW 13).length = 13 := by decide
+  generalize hM : gMidState e.i { s with buf := s.buf ++ [wADDI SP SP (-112)] ++ gSvW 13 } = M at hMl ⊢
   sl_steps Hc
   sl_step Hc
   sl_regs z5 hz5
   rcarry hz5
   have hc : GC e z5 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
   ihave HW := gW_congr (sp' := y 2 - 80#64) (by bv_omega) rfl $$ HW
-  qput wADDI SP SP 64, gpw_7
+  qput wADDI SP SP 112, gpw_7
   iintro %y5 %hcl HW
   rcarry hcl
   sl_step Hc with F8
   all_goals try bv_omega
   sl_step Hc with F9
   all_goals try bv_omega
-  sl_step Hc with F6
+  sl_step Hc with F7
   all_goals try bv_omega
   sl_step Hc with F5
   all_goals try bv_omega
@@ -651,7 +707,7 @@ theorem w_prologue {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   sl_step Hc with F1
   all_goals try bv_omega
   sl_step Hc
-  sl_step Hc with F7
+  sl_step Hc with F6
   all_goals try bv_omega
   sl_steps Hc
   all_goals try bv_omega
@@ -661,7 +717,7 @@ theorem w_prologue {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   have hc6 : GC e z6 := ⟨by assumption, by assumption, by rw [r2]; bv_omega, by assumption⟩
   have hret : Clobbers y z6 callerSaved := by rret
   iapply g_put (w := wJALR ZERO RA 0) (sp := y 2) (N := n)
-    (s := { M with buf := M.buf ++ gRsW 8 ++ [wADDI SP SP 64] }) (by omega) hn' hc6
+    (s := { M with buf := M.buf ++ gRsW 13 ++ [wADDI SP SP 112] }) (by omega) hn' hc6
     (by rw [r2]; bv_omega) (by rw [r11, gpw_8]; rfl) $$ [HW F0 F1 F2 F3 F4 F5 F6 F7 F8 F9]
   · iapply (gW_push 10 (by omega) hn').2
     rw [show BitVec.ofNat 64 (8 * 10) = 80#64 from rfl]
@@ -676,6 +732,6 @@ theorem w_prologue {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   iapply K $$ %y6 %⟨hret.trans hcl6, trivial⟩
   subst hM
   iapply gW_congr rfl (by
-    simp [gProState, proCode, gMidState, gMidCode, epiCode, deoptCode, gSvW_8, gRsW_8]; omega) $$ HW
+    simp [gProState, proCode, proCode0, gMidState, gMidCode, epiCode, deoptCode, gSvW_13, gRsW_13]; try omega) $$ HW
 
 end SafeJIT.Jit

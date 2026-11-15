@@ -37,7 +37,7 @@ set_option maxHeartbeats 64000000 in
 /-- `gen_insn` from `4000f16c`: the jump table, for `op ≤ 41` with feedback (if needed). -/
 theorem gi_disp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 64} {s : JS} {pc op d : Nat}
     (h : GiH e n y x s pc op d) (x14 : x 14 = BitVec.ofNat 64 (4 * op)) :
-    ⊢ giWP e Φ n y x f s pc op d 1073803628#64 := by
+    ⊢ giWP e Φ n y x f s pc op d 1073804132#64 := by
   have h' := h
   gi_open
   ihave HI := gRo_img $$ Hfi

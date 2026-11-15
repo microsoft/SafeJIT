@@ -231,10 +231,10 @@ theorem w_getLength {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVe
   iintro %yc %⟨hcl, -⟩ HW
   rcarry hcl
   rw [exec_callHelper']
-  generalize hs2 : { s1 with buf := s1.buf ++ chW H_GET_LENGTH } = s2
+  generalize hs2 : { s1 with buf := s1.buf ++ chW e.i H_GET_LENGTH } = s2
   have hT : s2.stype.length = s.stype.length := by subst hs2; show s1.stype.length = _; rw [hL1t]
   have hB : s2.buf.length ≤ s.buf.length + 16 := by
-    subst hs2; simp only [chW, List.length_append, List.length_cons, List.length_nil]; omega
+    subst hs2; have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega
   gl_tail A0, AT_UNKNOWN, s2
 
 end SafeJIT.Jit

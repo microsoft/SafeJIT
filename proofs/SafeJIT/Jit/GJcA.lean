@@ -72,7 +72,7 @@ theorem traj_bounds {i : JIn} (hwf : i.fc.CodeWF) (n : Nat) :
   obtain ⟨e1, e2⟩ := traj_exits i n
   have hb : (startState i).deoptExit + 3 ≤ (traj i 0).2.buf.length + 3 ∧
       (startState i).epilogue ≤ (traj i 0).2.buf.length + 3 := by
-    simp only [traj]; rw [startState_eq]; simp
+    simp only [traj]; rw [startState_eq]; simp [epiOff, deoptCode_length]; omega
   omega
 
 theorem traj_succ_pair (i : JIn) (n : Nat) (h : (traj i n).1 < i.fc.len) :
@@ -126,7 +126,7 @@ theorem compile_buf_pos (i : JIn) : 0 < (compile i).buf.length := by
   have h := compile_len i 0
   have e : (traj i 0).2 = startState i := rfl
   rw [e, startState_eq] at h
-  have : 0 < deoptCode.length := by decide
+  have : 0 < (deoptCode i).length := by simp [deoptCode]
   simp at h; omega
 
 theorem codeBytes_zeros (n : Nat) : codeBytes (List.replicate n 0) = List.replicate (4 * n) 0 := by
@@ -220,8 +220,8 @@ theorem gjc_iter {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
   sl_step Hc
   rw [h10, y8, gSext_add (by omega), sext_ofNat (by omega), slt_ofNat64 (by omega) (by omega),
     Nat.add_comm k pc,
-    show (if decide (pc + k < e.fi.fc.len) = true then (1073804980#64 : BitVec 64) else 1073805004#64) =
-      (if pc + k < e.fi.fc.len then 1073804980#64 else 1073805004#64) by
+    show (if decide (pc + k < e.fi.fc.len) = true then (1073805484#64 : BitVec 64) else 1073805508#64) =
+      (if pc + k < e.fi.fc.len then 1073805484#64 else 1073805508#64) by
         by_cases hc : pc + k < e.fi.fc.len <;> simp [hc]]
   sl_regs z2 hz2
   rcarry hz2
@@ -305,8 +305,8 @@ theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
   rcarry hz
   have hfc := e.hfc
   by_cases h0 : 0 < e.fi.fc.len
-  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073805004#64 : BitVec 64) else 1073804980#64) =
-      1073804980#64 by simp [h0]]
+  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073805508#64 : BitVec 64) else 1073805484#64) =
+      1073805484#64 by simp [h0]]
     have := gjc_loop_aux (Φ := Φ) (f := f) hn hn' hj hS hcs hti hics hwf.1 hWW e.fi.fc.len 0 z
       (by simp only [traj]; omega) (by simp only [traj]; omega) (by rfacts) (by rfacts) (by rfacts)
       (by rfacts) (by rw [r8]; rfl) hclT
@@ -315,8 +315,8 @@ theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
     · unfold gP; iframe Hc HR HΦ Hfi
     iintro %y' %⟨z0, z3, z2, z9, -, zc⟩ HW
     iapply K $$ %y' %⟨z0, z3, z2, z9, zc⟩ HW
-  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073805004#64 : BitVec 64) else 1073804980#64) =
-      1073805004#64 by simp [h0]]
+  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073805508#64 : BitVec 64) else 1073805484#64) =
+      1073805508#64 by simp [h0]]
     have hle := traj_end e.i 0 (by rw [hfc]; simp only [traj]; omega)
     simp only [traj] at hle
     rw [hle]

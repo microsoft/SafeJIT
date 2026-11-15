@@ -128,9 +128,10 @@ abbrev jcIn (fi : FnInfo) (fb : List Byte) : JIn :=
 
 /-- The generator environment of `jit_compile` (`struct J` at `S + 32`). -/
 def jcEnv (os : OS) (pm : Perm) (fi : FnInfo) (fb : List Byte) (S p : Addr) (hpm : pm.r = true)
-    (hS : S.toNat % 16 = 0) (hfp : p.toNat % 8 = 0) (hfb : fb.length = fi.fc.len) : GEnv :=
+    (hS : S.toNat % 16 = 0) (hfp : p.toNat % 8 = 0) (hfb : fb.length = fi.fc.len)
+    (hnl : fi.fc.nlocals ≤ 65535) : GEnv :=
   { os := os, pm := pm, fi := fi, i := jcIn fi fb, j := S + 32#64, fp := p, fbp := fi.fbP,
-    hfc := rfl, hpm := hpm, hj := by bv_omega, hfp := hfp, hfb := rfl, hfbl := hfb }
+    hfc := rfl, hpm := hpm, hj := by bv_omega, hfp := hfp, hfb := rfl, hfbl := hfb, hnl := hnl }
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in
@@ -187,7 +188,7 @@ theorem gjc_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   · iframe HT0 HT1; iexists _; iframe HJ336 Hm
   ihave Hlo := (slots_split (a := S - 592#64) (b := S - 144#64) 56 18 (by bv_omega)).2 $$ [Hlo Hx18]
   · iframe Hlo Hx18
-  let e := jcEnv os pm fi fb S p hpm hS hfp hfb
+  let e := jcEnv os pm fi fb S p hpm hS hfp hfb b3
   have hc : GC e v2 := ⟨hx0, hgp, by rw [r2']; exact hS, by rw [r10]; rfl⟩
   ihave HW : gW e 74 S (initState e.i) $$ [Hlo Hos HS He HA HJb HJF HJg HT HJf HJ0 HPc HJde Hfb]
   · unfold gW gR jCore initState

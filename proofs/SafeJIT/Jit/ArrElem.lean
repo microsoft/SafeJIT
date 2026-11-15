@@ -135,13 +135,13 @@ theorem wp_arrIdx {p dd : Addr} {n : Nat} (hn : n < 2 ^ 28) (hp : x A0 = p)
 
 end
 
-theorem RegsOk.agree {ε : JEnv} {x y : Nat → BitVec 64} (h : RegsOk ε x)
-    (hy : ∀ j, j ∉ callerSaved → y j = x j) : RegsOk ε y := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+theorem RegsOk.agree {ε : JEnv} {x y : Nat → BitVec 64} {ls : List (BitVec 64)} (h : RegsOk ε x ls)
+    (hy : ∀ j, j ∉ callerSaved → y j = x j) : RegsOk ε y ls := by
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hl⟩ := h
   refine ⟨by rw [hy 0 (by decide), h0], by rw [hy SP (by decide), h1], by rw [hy S1 (by decide), h2],
     by rw [hy S2 (by decide), h3], by rw [hy S3 (by decide), h4], by rw [hy S4 (by decide), h5],
     by rw [hy S5 (by decide), h6], by rw [hy S6 (by decide), h7], by rw [hy S7 (by decide), h8],
-    fun k hk h2 h3 => by rw [hy k hk]; exact h9 k hk h2 h3⟩
+    fun k hk h2 h3 => by rw [hy k hk]; exact h9 k hk h2 h3, hl.agree hy⟩
 
 theorem ne_T0A1 {j : Nat} (h : j ∉ callerSaved) : j ≠ T0 ∧ j ≠ A1 :=
   ⟨fun e => h (e ▸ by decide), fun e => h (e ▸ by decide)⟩
@@ -195,13 +195,13 @@ variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 omit G HG in
-theorem geW_le : geW ε.nj ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem geW_le : geW ε.nj ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
 /-- `rt_get_elem(a0, a1)`. -/
-theorem wp_getElemH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_GET_ELEM) ε.i s).2) :
+theorem wp_getElemH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_GET_ELEM) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ □ valOk (x A0) -∗ □ valOk (x A1) -∗ jRes ε Φ ls st -∗
-      ▷ (∀ x' f', ⌜RegsOk ε x' ∧ FKeep f f' ∧ True⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
+      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FKeep f f' ∧ True⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_GET_ELEM) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha #Hb R K
@@ -215,13 +215,13 @@ theorem wp_getElemH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (cal
       · rw [h11, show x 11 = x A1 from rfl]; imodintro; iexact Hb
       iintro %x' %f' %hcl #Hv Hl HW HJ
       iapply K $$ %x' %f' %hcl Hv %trivial Hl HW HJ)
-    hr hs hc) $$ Hj [] R K
+    hr hls hs hc) $$ Hj [] R K
   isplitl []
   · iexact Ha
   · iexact Hb
 
 /-- The generic path of `GET_ELEM` after loading the operands into `A0`, `A1`. -/
-theorem wp_geG {a b : BitVec 64} (hr : RegsOk ε x) (hva : x A0 = a) (hvb : x A1 = b) (hf : FKeep ε.f0 f)
+theorem wp_geG {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hvb : x A1 = b) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (geG (st.length : Int)) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (geG (st.length : Int)) ε.i s).2 (st.length + 1) -∗ □ valOk a -∗ □ valOk b -∗
@@ -240,7 +240,7 @@ theorem wp_geG {a b : BitVec 64} (hr : RegsOk ε x) (hva : x A0 = a) (hvb : x A1
   rw [hs2] at c3 s2w e1 e2 e3
   rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c3 ⊢
   have hC2 := CF.app' s2w (ws := sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c3
-  iapply (wp_getElemH (x := x) (ls := ls) (st := st ++ [a, b]) hr hs c2) $$ Hj [] [] R
+  iapply (wp_getElemH (x := x) (ls := ls) (st := st ++ [a, b]) hr hls hs c2) $$ Hj [] [] R
   · rw [hva]; iexact Ha
   · rw [hvb]; iexact Hb
   iintro !> %x' %f' %⟨hr', hfk, -⟩ #Hr R
@@ -296,7 +296,7 @@ variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- The `S_ARRAY` path of `GET_ELEM` after loading the operands into `A0`, `A1`. -/
-theorem wp_geA {a b : BitVec 64} (hr : RegsOk ε x) (hva : x A0 = a) (hf : FKeep ε.f0 f)
+theorem wp_geA {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (geA (st.length : Int) ((st.length : Int) + 1)) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (geA (st.length : Int) ((st.length : Int) + 1)) ε.i s).2 ls (st ++ [a, b]) -∗
@@ -370,7 +370,7 @@ theorem wp_geA {a b : BitVec 64} (hr : RegsOk ε x) (hva : x A0 = a) (hf : FKeep
     rw [← hx2, updX_ne _ _ _ _ h2]; split
     · rfl
     · rw [updX_ne _ _ _ _ h1]
-  have hr2 : RegsOk ε x2 := hr1.agree (fun j hj => hx2 j (ne_T0A1 hj).1 (ne_T0A1 hj).2)
+  have hr2 : RegsOk ε x2 ls := hr1.agree (fun j hj => hx2 j (ne_T0A1 hj).1 (ne_T0A1 hj).2)
   have hx2A0 : x2 A0 = x A0 &&& ptrMask := by rw [hx2 A0 (by decide) (by decide), hx1]
   -- the array
   unfold arrV
@@ -392,7 +392,7 @@ theorem wp_geA {a b : BitVec 64} (hr : RegsOk ε x) (hva : x A0 = a) (hf : FKeep
     unfold KD
     iapply D $$ %(hg3.guards_ne hg) %y %f %⟨hr2.agree (fun j hj => hy j (ne_T0A1 hj).1 (ne_T0A1 hj).2), hf⟩ R
   iintro %y %j %⟨hj, hyT, hy⟩
-  have hry : RegsOk ε y := hr2.agree (fun j hj => hy j (ne_T0A1 hj).1 (ne_T0A1 hj).2)
+  have hry : RegsOk ε y ls := hr2.agree (fun j hj => hy j (ne_T0A1 hj).1 (ne_T0A1 hj).2)
   ihave ⟨%hdm, Hdh, Hdp, Hdb⟩ := (show mblock dd (8 * acap) (wordsBytes vs ++ rest) ⊢
     iprop(⌜dd.toNat % 16 = 0 ∧ 16 ≤ dd.toNat ∧ dd.toNat + 8 * acap < 2 ^ 64 ∧
       (wordsBytes vs ++ rest).length = 8 * acap⌝ ∗
@@ -414,7 +414,7 @@ theorem wp_geA {a b : BitVec 64} (hr : RegsOk ε x) (hva : x A0 = a) (hf : FKeep
   ihave R := Hcl $$ HW
   ihave R := jRes_pop $$ R
   have hC := CF.app' s4 (ws := sdxCode A3 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c4
-  have hr4 : RegsOk ε (updX y A3 vs[j]) := hry.upd (by decide) _
+  have hr4 : RegsOk ε (updX y A3 vs[j]) ls := hry.upd (by decide) _
   have hv4 : updX y A3 vs[j] A3 = vs[j] := by simp [updX, A3]
   iapply (wp_stF (ls := ls) (st := st ++ [a]) (j := ε.i.fc.nlocals + st.length) (show A3 < 32 by decide)
     (by decide) hC hr4 (by push_cast; rfl) (by simp; omega) (by omega) (ls' := ls)
@@ -448,7 +448,7 @@ theorem geG_ext (k : Int) (i : JIn) {s : JS} (h : StW s) : Ext s (exec (geG k) i
 
 /-- `GET_ELEM`, whatever the strategy. -/
 theorem wp_GE {pc : Nat} {a b : BitVec 64} (hfb : fbAt ε.i pc ≠ 0)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc Sep.Op.GET_ELEM (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗

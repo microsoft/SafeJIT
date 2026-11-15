@@ -36,6 +36,7 @@ structure GEnv where
   hfp : fp.toNat % 8 = 0
   hfb : fbp = fi.fbP
   hfbl : i.fb.length = fi.fc.len
+  hnl : fi.fc.nlocals ≤ 65535
 
 /-- The register facts at the entry of every generator. -/
 structure GC (e : GEnv) (y : Nat → BitVec 64) : Prop where

@@ -73,6 +73,20 @@ theorem jumpToPcUnless_spec (f a b t) :
   mvcgen [jumpToPcUnless] <;> tl
 theorem deoptIf_spec (f a b) : ⦃fun i s => ⌜FT c i s⌝⦄ (deoptIf f a b) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   mvcgen [deoptIf] <;> tl
+theorem spillN_spec (l n) : ⦃fun i s => ⌜FT c i s⌝⦄ (spillN l n) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [spillN] <;> tl
+  | succ n ih => mvcgen [spillN, ih] <;> tl
+theorem fillN_spec (l n) : ⦃fun i s => ⌜FT c i s⌝⦄ (fillN l n) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [fillN] <;> tl
+  | succ n ih => mvcgen [fillN, ih] <;> tl
+attribute [local spec] spillN_spec fillN_spec
+theorem spillLocals_spec : ⦃fun i s => ⌜FT c i s⌝⦄ spillLocals ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [spillLocals, nlreg] <;> tl
+theorem fillLocals_spec : ⦃fun i s => ⌜FT c i s⌝⦄ fillLocals ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
+  mvcgen [fillLocals, nlreg] <;> tl
+attribute [local spec] spillLocals_spec fillLocals_spec
 theorem callHelper_spec (h) : ⦃fun i s => ⌜FT c i s⌝⦄ (callHelper h) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
   mvcgen [callHelper] <;> tl
 theorem loadStack_spec (r k) : ⦃fun i s => ⌜FT c i s⌝⦄ (loadStack r k) ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
@@ -190,7 +204,8 @@ theorem restoreRegs_spec (k rs) : ⦃fun i s => ⌜FT c i s⌝⦄ (restoreRegs k
   | cons r rs ih => mvcgen [restoreRegs, ih] <;> tl
 attribute [local spec] saveRegs_spec restoreRegs_spec
 theorem genPrologue_spec : ⦃fun i s => ⌜FT c i s⌝⦄ genPrologue ⦃⇓ _ i s => ⌜FT c i s⌝⦄ := by
-  mvcgen [genPrologue] <;> tl
+  unfold genPrologue; generalize savedRegs = R
+  mvcgen <;> tl
 end FT
 
 end SafeJIT.Jit

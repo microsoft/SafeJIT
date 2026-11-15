@@ -20,7 +20,7 @@ def spP (L : Nat) (i : JIn) (S : JS) : JS :=
 
 def spRest (i : JIn) (d : Int) (t : Nat) (s2 : JS) : JS :=
   let L := s2.buf.length
-  (exec (storeStack A0 (d - 2) t) i (exec (patchTo (L + 20) (L + 23)) i
+  (exec (storeStack A0 (d - 2) t) i (exec (patchTo (L + 20) (L + 21 + (nlr i + 2))) i
     (exec (callHelper H_SET_PROP) i (spP L i (putsS (exec (patchTo (L + 17) (L + 19)) i
       (putsS { s2 with buf := s2.buf ++ icW } spWa 8)).2 spW2 2))).2).2).2
 
@@ -379,8 +379,9 @@ theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   iintro %yh %⟨hcl, -⟩ HW
   rcarry hcl
   clear hch
-  have hCL : (exec (callHelper H_SET_PROP) e.i (spP s2.buf.length e.i (putsS (exec (patchTo (s2.buf.length + 17) (s2.buf.length + 19)) e.i (putsS ({ s2 with buf := s2.buf ++ icW } : JS) spWa 8)).2 spW2 2))).2.buf.length = s2.buf.length + 23 := by
-    rw [callHelper_len]; simp only [spP, patchTo_len]; rw [putsS_len _ spW2 (by decide), hS9]
+  have hnlr : nlr e.i ≤ 5 := nlr_le e.i
+  have hCL : (exec (callHelper H_SET_PROP) e.i (spP s2.buf.length e.i (putsS (exec (patchTo (s2.buf.length + 17) (s2.buf.length + 19)) e.i (putsS ({ s2 with buf := s2.buf ++ icW } : JS) spWa 8)).2 spW2 2))).2.buf.length = s2.buf.length + 21 + (nlr e.i + 2) := by
+    rw [callHelper_len]; simp only [spP, patchTo_len]; rw [putsS_len _ spW2 (by decide), hS9]; omega
   ihave ⟨Hlen, HWk⟩ := gW_len $$ HW
   rw [hCL]
   have hj := e.hj
@@ -393,7 +394,7 @@ theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   rcarry hzq
   have hpa := w_patch (e := e) (Φ := Φ) (n := n - 10) (y := zq) (f := f)
     (s := (exec (callHelper H_SET_PROP) e.i (spP s2.buf.length e.i (putsS (exec (patchTo (s2.buf.length + 17) (s2.buf.length + 19)) e.i (putsS ({ s2 with buf := s2.buf ++ icW } : JS) spWa 8)).2 spW2 2))).2)
-    (at_ := s2.buf.length + 20) (t := s2.buf.length + 23) (by omega)
+    (at_ := s2.buf.length + 20) (t := s2.buf.length + 21 + (nlr e.i + 2)) (by omega)
     ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by rfacts <;> (try rw [addiw_m1_64 (by omega) (by omega)]) <;> (first | rfl | (congr 1; omega)))
     (by rw [r12]; exact (sext_ofNat (by omega)).trans (congrArg (BitVec.ofNat 64) (by omega)))
@@ -411,7 +412,7 @@ theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   sl_regs zt hzt
   rcarry hzt
   have hs := w_storeStack (e := e) (Φ := Φ) (n := n - 10) (y := zt) (f := f) (rs := A0) (k := d - 2)
-    (t := s.stype.getD (d - 1) 0) (s := (exec (patchTo (s2.buf.length + 20) (s2.buf.length + 23)) e.i (exec (callHelper H_SET_PROP) e.i (spP s2.buf.length e.i (putsS (exec (patchTo (s2.buf.length + 17) (s2.buf.length + 19)) e.i (putsS ({ s2 with buf := s2.buf ++ icW } : JS) spWa 8)).2 spW2 2))).2).2)
+    (t := s.stype.getD (d - 1) 0) (s := (exec (patchTo (s2.buf.length + 20) (s2.buf.length + 21 + (nlr e.i + 2))) e.i (exec (callHelper H_SET_PROP) e.i (spP s2.buf.length e.i (putsS (exec (patchTo (s2.buf.length + 17) (s2.buf.length + 19)) e.i (putsS ({ s2 with buf := s2.buf ++ icW } : JS) spWa 8)).2 spW2 2))).2).2)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by rfacts <;> rfl) (by rfacts <;> rfl) (by rfacts <;> rfl) (by decide) (by omega)
     (by simp only [patchTo_stype', exec_callHelper', spP, putsS, hs2t]; omega) hty

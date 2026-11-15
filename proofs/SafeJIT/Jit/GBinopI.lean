@@ -154,7 +154,7 @@ theorem bi_boolTail {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → B
     (hclT : Clobbers y z bdL) (r0 : z 0 = 0) (r3 : z 3 = gpAddr) (r2 : z 2 = y 2 + 18446744073709551552#64)
     (r8 : z 8 = e.j) (r20 : z 20 = BitVec.ofNat 64 (d - 2)) (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 9 < 2 ^ 28)
-    (hm : (exec m e.i s).2 = (exec (biBoolTl ((d - 2 : Nat) : Int)) e.i T).2) (hpc : pc = 1073802228#64) :
+    (hm : (exec m e.i s).2 = (exec (biBoolTl ((d - 2 : Nat) : Int)) e.i T).2) (hpc : pc = 1073802732#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   subst hpc
   unfold biTail gP
@@ -212,7 +212,7 @@ theorem bi_intTail {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → Bi
     (hclT : Clobbers y z bdL) (r0 : z 0 = 0) (r3 : z 3 = gpAddr) (r2 : z 2 = y 2 + 18446744073709551552#64)
     (r8 : z 8 = e.j) (r20 : z 20 = BitVec.ofNat 64 (d - 2)) (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 11 < 2 ^ 28)
-    (hm : (exec m e.i s).2 = (exec (biIntTl ((d - 2 : Nat) : Int)) e.i T).2) (hpc : pc = 1073802056#64) :
+    (hm : (exec m e.i s).2 = (exec (biIntTl ((d - 2 : Nat) : Int)) e.i T).2) (hpc : pc = 1073802560#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   subst hpc
   unfold biTail gP
@@ -271,7 +271,7 @@ theorem bi_jtpuTail {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → Bit
     (hf3 : f3 < 8) (hx : x < 32) (hy : yv < 32) (ho : o < 256)
     (hl : T.buf.length + 2 < 2 ^ 28) (hF : T.fix.length + 1 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (jumpToPcUnless (if o = Sep.Op.JMP_IF_TRUE then f3 ^^^ 1 else f3) x yv t) e.i T).2)
-    (hpc : pc = 1073802752#64) :
+    (hpc : pc = 1073803256#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   subst hpc
   unfold biTail gP
@@ -327,7 +327,7 @@ theorem bi_dne {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
     (r8 : z 8 = e.j) (r20 : z 20 = BitVec.ofNat 64 (d - 2)) (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 12 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do deoptIf BNE A2 A3; biIntTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802036#64) :
+    (hpc : pc = 1073802540#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   sl_steps Hc
@@ -344,7 +344,7 @@ theorem bi_dne {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
   iintro %q' %⟨hcl, -⟩ HW
   rcarry hcl
   have ⟨hDt, hDl⟩ := dl_facts BNE A2 A3 e.i T
-  bi_seg_tail (bi_intTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073802056#64)
+  bi_seg_tail (bi_intTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073802560#64)
     (T := (exec (deoptIf BNE A2 A3) e.i T).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by rw [hDt]; exact hds) (by omega) (by rw [hm]; simp only [exec_bind]) rfl)
 
@@ -358,7 +358,7 @@ theorem bi_pdne {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVe
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 13 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do put w; deoptIf BNE A2 A3; biIntTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802028#64) :
+    (hpc : pc = 1073802532#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   sl_steps Hc
@@ -375,7 +375,7 @@ theorem bi_pdne {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVe
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %q' %⟨hcl, -⟩ HW
   rcarry hcl
-  bi_seg_tail (bi_dne (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073802036#64)
+  bi_seg_tail (bi_dne (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073802540#64)
     (T := (exec (put w) e.i T).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by simp only [exec_put]; exact hds) (by simp only [exec_put, List.length_append, List.length_singleton]; omega)
     (by rw [hm]; simp only [exec_bind]) rfl)
@@ -390,7 +390,7 @@ theorem bi_pbool {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitV
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 10 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do put w; biBoolTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802220#64) :
+    (hpc : pc = 1073802724#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   sl_steps Hc
@@ -407,7 +407,7 @@ theorem bi_pbool {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitV
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %q' %⟨hcl, -⟩ HW
   rcarry hcl
-  bi_seg_tail (bi_boolTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073802228#64)
+  bi_seg_tail (bi_boolTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073802732#64)
     (T := (exec (put w) e.i T).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by simp only [exec_put]; exact hds) (by simp only [exec_put, List.length_append, List.length_singleton]; omega)
     (by rw [hm]; simp only [exec_bind]) rfl)
@@ -422,7 +422,7 @@ theorem bi_pxbool {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → Bit
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 11 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do put w; XORI A3 A3 1; biBoolTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802644#64) :
+    (hpc : pc = 1073803148#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   sl_steps Hc
@@ -462,7 +462,7 @@ theorem bi_pxbool {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → Bit
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_boolTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802228#64)
+  bi_seg_tail (bi_boolTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802732#64)
     (T := (exec (XORI A3 A3 1) e.i (exec (put w) e.i T).2).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by simp only [XORI, exec_put]; exact hds) (by simp only [XORI, exec_put, List.length_append, List.length_singleton]; omega)
     (by rw [hm]; simp only [exec_bind]) rfl)
@@ -479,7 +479,7 @@ theorem bi_patch {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitV
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 12 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do deoptIf BLT r ZERO; patchHere nz; biIntTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802356#64) :
+    (hpc : pc = 1073802860#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   sl_step Hc
@@ -521,7 +521,7 @@ theorem bi_patch {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitV
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_intTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802056#64)
+  bi_seg_tail (bi_intTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802560#64)
     (T := (exec (patchTo nz T1.buf.length) e.i T1).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by simp only [exec_patchTo]; rw [hDt]; exact hds) (by rw [patchTo_len]; omega)
     (by rw [hm, ← hT1]; simp only [exec_bind, exec_patchHere]) rfl)

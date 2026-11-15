@@ -196,7 +196,7 @@ macro "opsimp" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" loc:(Lean.Parser.Tactic
 structure SPre (ε : JEnv) (m : Nat) (x f : Nat → BitVec 64) (ls st : List (BitVec 64)) : Prop where
   pc : (traj ε.i m).1 < ε.i.fc.len
   d : ε.i.fc.depthAt (traj ε.i m).1 = st.length
-  r : RegsOk ε x
+  r : RegsOk ε x ls
   f : FKeep ε.f0 f
   ls : ls.length = ε.i.fc.nlocals
   ok : (compile ε.i).failed = false
@@ -546,7 +546,7 @@ theorem SG_CJ {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c :
 
 omit G HG in
 theorem preInsn_epilogue (i : JIn) (m : Nat) :
-    (preInsn (traj i m).1 i (traj i m).2).epilogue = (proCode i).length + 3 := by
+    (preInsn (traj i m).1 i (traj i m).2).epilogue = epiOff i := by
   have h := (traj_exits i m).2
   rw [startState_eq] at h
   simp only [preInsn]; split <;> simpa [faState] using h

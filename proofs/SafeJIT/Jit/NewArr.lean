@@ -79,19 +79,21 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 /-- A call of the runtime helper `h` whose specification takes the (not necessarily persistent)
 resources `Q` and returns `Q2`, using `W` words of native stack and the world. -/
 theorem wp_rtCallG {h W : Nat} {Q : IP} {Q2 : (Nat → BitVec 64) → IP} (hh : h < 11)
-    (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1))
+    (hW : W ≤ jeW - 14 + vcW ε.nj (ε.d + 1))
     (hspec : ∀ y, y 0 = 0 → y 3 = gpAddr → (y 2).toNat % 16 = 0 → 8 * W ≤ (y 2).toNat →
       y 10 = x 10 → y 11 = x 11 → y 12 = x 12 →
       ⊢ □ rtCtx ε.pm -∗ □ Φ 1 -∗ Q -∗ slots (y 2 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗
         (∀ x', ⌜Clobbers y x' callerSaved⌝ -∗ Q2 x' -∗ slots (y 2 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗
           WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
         WP (AExpr.run ⟨helperFn h, y, f⟩) {{ Φ }})
-    (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHelper h) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ Q -∗ slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗ joinSt ε.nj -∗
-      ▷ (∀ x', ⌜RegsOk ε x'⌝ -∗ Q2 x' -∗ slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗
-        joinSt ε.nj -∗ WP (AExpr.run ⟨ipc ε.B (exec (callHelper h) ε.i s).2.buf.length, x', f⟩) {{ Φ }}) -∗
+    (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs : StW s)
+    (hc : CF ε.i q s (exec (callHelper h) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗
+      ▷ (jResM ε Φ ls st ==∗ Q ∗ slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) W ∗ rtWorld ∗ joinSt ε.nj ∗
+        (∀ x', ⌜RegsOk ε x' ls⌝ -∗ Q2 x' -∗ slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗
+          joinSt ε.nj -∗ WP (AExpr.run ⟨ipc ε.B (exec (callHelper h) ε.i s).2.buf.length, x', f⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
-  iintro #Hj HQ Hl HW HJ K
+  iintro #Hj R K
   ihave #Hc := jCtx_code $$ Hj
   ihave #HC := jCtx_rt $$ Hj
   ihave #HΦ := jCtx_Φ1 $$ Hj
@@ -101,13 +103,14 @@ theorem wp_rtCallG {h W : Nat} {Q : IP} {Q2 : (Nat → BitVec 64) → IP} (hh : 
     (hc.2 s.buf.length (Nat.le_refl _) (by rw [callHelper_len]; omega)).1
   ihave %ht : ⌜TextPC (ipc ε.B s.buf.length)⌝ $$ [Hc]
   · unfold codeAt; icases Hc with ⟨%h, -⟩; ipureintro; exact h _ hlt
-  iapply (wp_callHelper hh hr hs hc) $$ Hj
-  iintro !>
+  iapply (wp_callHelper hh hr hls hs hc) $$ Hj R
+  iintro !> R
+  imod K $$ R with ⟨HQ, Hl, HW, HJ, K⟩
   generalize hy : updX (updX x T0 (helperFn h)) RA (ipc ε.B (exec (callHelper h) ε.i s).2.buf.length) = y
-  have hr1 : RegsOk ε y := hy ▸ (hr.upd (by decide) _).ra _
-  have hy2 : y 2 = ε.x0 SP - 64 := hr1.2.1
+  have hr1 : RegsOk ε y ls := hy ▸ (hr.upd (by decide) _).ra _
+  have hy2 : y 2 = ε.x0 SP - 112 := hr1.2.1
   have hy3 : y 3 = gpAddr := by
-    rw [← hgp]; exact hr1.2.2.2.2.2.2.2.2.2 3 (by decide) (by decide) (by decide)
+    rw [← hgp]; exact hr1.2.2.2.2.2.2.2.2.2.1 3 (by decide) (by decide) (by decide)
   have hyx : ∀ j, j ≠ T0 → j ≠ RA → y j = x j := fun j h1 h2 => by
     rw [← hy, updX_ne _ _ _ _ h2, updX_ne _ _ _ _ h1]
   have hjeW : jeW = 64 := rfl
@@ -124,20 +127,20 @@ theorem wp_rtCallG {h W : Nat} {Q : IP} {Q2 : (Nat → BitVec 64) → IP} (hh : 
   rw [hy2]; iexact Hl
 
 /-- `jRes_frame` that also borrows `W` words of native stack, the world and the join state. -/
-theorem jRes_frameRt {W : Nat} (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1)) :
-    jRes ε Φ ls st ⊢ ⌜ls.length + st.length ≤ ε.N⌝ ∗ vstk ε.a (ls ++ st) ∗
+theorem jResM_frameRt {W : Nat} (hW : W ≤ jeW - 14 + vcW ε.nj (ε.d + 1)) :
+    jResM ε Φ ls st ⊢ ⌜ls.length + st.length ≤ ε.N⌝ ∗ vstk ε.a (ls ++ st) ∗
       slots (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (ε.N - (ls.length + st.length)) ∗
-      slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) W ∗ rtWorld ∗ joinSt ε.nj ∗
+      slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) W ∗ rtWorld ∗ joinSt ε.nj ∗
       (∀ ls' st', ⌜ls'.length + st'.length ≤ ε.N⌝ -∗ vstk ε.a (ls' ++ st') -∗
         slots (ε.a + BitVec.ofNat 64 (8 * (ls'.length + st'.length))) (ε.N - (ls'.length + st'.length)) -∗
-        slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗ joinSt ε.nj -∗
-        jRes ε Φ ls' st') := by
-  unfold jRes jStk
+        slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗ joinSt ε.nj -∗
+        jResM ε Φ ls' st') := by
+  unfold jResM jStk
   iintro ⟨%hN, Hw, Hs, F0, F8, F16, F24, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, HK⟩
-  generalize hM : jeW - 8 + vcW ε.nj (ε.d + 1) = M at hW ⊢
+  generalize hM : jeW - 14 + vcW ε.nj (ε.d + 1) = M at hW ⊢
   have e : M = (M - W) + W := by omega
   rw [e]
-  ihave ⟨Hs1, Hs2⟩ := (slots_split (b := ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) (M - W) W (by
+  ihave ⟨Hs1, Hs2⟩ := (slots_split (b := ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) (M - W) W (by
     rw [show 8 * (M - W + W) = 8 * (M - W) + 8 * W by omega, BitVec.ofNat_add]; bv_omega)).1 $$ Hs
   isplitl []; · ipureintro; exact hN
   iframe Hv Hsl Hs2 HW HJ
@@ -145,7 +148,7 @@ theorem jRes_frameRt {W : Nat} (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1)) :
   isplitl []; · ipureintro; exact h'
   iframe
   isplitl [Hs1 Hs2]
-  · iapply (slots_split (b := ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) (M - W) W (by
+  · iapply (slots_split (b := ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) (M - W) W (by
       rw [show 8 * (M - W + W) = 8 * (M - W) + 8 * W by omega, BitVec.ofNat_add]; bv_omega)).2
     iframe
   isplitl [HW]; · iexact HW
@@ -155,14 +158,14 @@ theorem jRes_frameRt {W : Nat} (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1)) :
 
 /-- Take the top entries `es` of the operand stack as bytes, and borrow native stack, world and join
 state for a runtime call. -/
-theorem jRes_rtD {W : Nat} (hW : W ≤ jeW - 8 + vcW ε.nj (ε.d + 1)) {es : List (BitVec 64)} :
-    jRes ε Φ ls (st ++ es) ⊢ □ ([∗list] v ∈ es, valOk v) ∗
+theorem jResM_rtD {W : Nat} (hW : W ≤ jeW - 14 + vcW ε.nj (ε.d + 1)) {es : List (BitVec 64)} :
+    jResM ε Φ ls (st ++ es) ⊢ □ ([∗list] v ∈ es, valOk v) ∗
       bytesQ (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm (wordsBytes es) ∗
-      slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) W ∗ rtWorld ∗ joinSt ε.nj ∗
+      slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) W ∗ rtWorld ∗ joinSt ε.nj ∗
       (bytesQ (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm (wordsBytes es) -∗
-        slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗ joinSt ε.nj -∗ jRes ε Φ ls st) := by
+        slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗ joinSt ε.nj -∗ jResM ε Φ ls st) := by
   iintro R
-  ihave ⟨%hN, Hv, Hsl, Hl, HW, HJ, Hcl⟩ := jRes_frameRt hW $$ R
+  ihave ⟨%hN, Hv, Hsl, Hl, HW, HJ, Hcl⟩ := jResM_frameRt hW $$ R
   rw [← List.append_assoc]
   ihave ⟨Hv, He⟩ := (vstk_split (ls ++ st) es (b := ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length)))
     (by simp)).1 $$ Hv
@@ -189,12 +192,12 @@ theorem tyOk_drop {s : JS} {ls : List (BitVec 64)} : ∀ {st : List (BitVec 64)}
     exact (tyOk_drop es).trans tyOk_pop
 
 omit G HG in
-theorem naW_le : 24 ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem naW_le : 24 ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
 /-- `NEW_ARRAY n` on the stack `st ++ es` with `es.length = n`. -/
 theorem wp_NA {pc : Nat} {es : List (BitVec 64)} (hu : ε.i.fc.u16 (pc + 1) = es.length)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + es.length ≤ ε.i.fc.maxStack) (hms1 : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.NEW_ARRAY (st ++ es).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Sep.Op.NEW_ARRAY (st ++ es).length) ε.i s).2 (st.length + 1) -∗
@@ -250,13 +253,12 @@ theorem wp_NA {pc : Nat} {es : List (BitVec 64)} (hu : ε.i.fc.u16 (pc + 1) = es
   generalize hx3 : updX (updX (updX x T0 (BitVec.ofInt 64 off)) A0
     (updX x T0 (BitVec.ofInt 64 off) S1 + updX x T0 (BitVec.ofInt 64 off) T0)) A1
     (BitVec.ofInt 64 (es.length : Int)) = x3
-  have hr3 : RegsOk ε x3 := hx3 ▸ hr2.upd (j := A1) (by decide) _
+  have hr3 : RegsOk ε x3 ls := hx3 ▸ hr2.upd (j := A1) (by decide) _
   have hx3A0 : x3 10 = ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length)) := by
     rw [← hx3, ← hoff, ← hr.2.2.1]; simp [updX, A0, A1, T0, S1]
   have hx3A1 : x3 11 = BitVec.ofNat 64 es.length := by
     rw [← hx3]; simp [updX, A1]
   -- the call
-  ihave ⟨#Hes, Hb, Hl, HW, HJ, Hcl⟩ := jRes_rtD naW_le $$ R
   iapply (wp_rtCallG (W := 24) (Q := iprop(□ ([∗list] v ∈ es, valOk v) ∗
       bytesQ (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm (wordsBytes es)))
     (Q2 := fun x' => iprop(∃ p, ⌜x' 10 = objTag ||| p⌝ ∗ objAt p .arr ∗
@@ -273,11 +275,16 @@ theorem wp_NA {pc : Nat} {es : List (BitVec 64)} (hu : ε.i.fc.u16 (pc + 1) = es
       iapply K $$ %x' %hcl [Hob Hb] [Hl] HW
       · iexists p; rw [h10, hx3A0]; iframe; ipureintro; exact hp
       iexact Hl)
-    hr3 s3 c3) $$ Hj [Hb] Hl HW HJ
-  · iframe; iexact Hes
+    hr3 hls s3 c3) $$ Hj R
+  iintro !> R
+  imodintro
+  ihave ⟨#Hes, Hb, Hl, HW, HJ, Hcl⟩ := jResM_rtD naW_le $$ R
+  isplitl [Hb]; · iframe; iexact Hes
+  iframe Hl HW HJ
   rw [hS4]
-  iintro !> %x' %hr' ⟨%p, %hp, #Hob, Hb⟩ Hl HW HJ
+  iintro %x' %hr' ⟨%p, %hp, #Hob, Hb⟩ Hl HW HJ
   ihave R := Hcl $$ Hb Hl HW HJ
+  ihave R := jRes_ofM $$ R
   have hC := CF.app' s4 (ws := sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c4
   iapply (wp_pushF (ls := ls) (st := st) (rs := A0) (show A0 < 32 by decide) (by decide) hC hr'
     (by rw [hls]; push_cast; rfl) (by omega) (by omega)) $$ Hj R []

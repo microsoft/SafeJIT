@@ -355,7 +355,7 @@ theorem w_unopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
     (hn : 48 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
     (h12 : y 12 = BitVec.ofNat 64 d) (hop : op < 256) (hd1 : 1 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 15 < 2 ^ 28) :
+    (hl : s.buf.length + 20 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_unop_generic#64 y f s (genUnopGeneric op ((d - 1 : Nat) : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ HW K
@@ -443,9 +443,9 @@ theorem w_unopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
     have hs := w_storeStack (e := e) (Φ := Φ) (n := n) (y := z5) (f := f) (rs := A0) (k := d - 1)
       (t := if op = Op.NOT then AT_BOOL else AT_UNKNOWN) (s := { s with
         buf := s.buf ++ liCode A0 (op : Int) ++ ldxCode A1 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++
-          chW H_UNOP })
+          chW e.i H_UNOP })
       (by omega) hn' hc5 (by rw [r11]; rfl) (by rw [r12]) r13 (by decide) (by omega) (by simp only; omega)
-      (by split <;> decide) (by simp only [chW, List.length_append, List.length_cons, List.length_nil]; omega)
+      (by split <;> decide) (by have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega)
     unfold GSpec gP at hs
     sl_step Hc
     iapply hs $$ [] [HW F0 F1 F2 F3]
@@ -610,7 +610,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have hN : ¬op = Op.NOT := by unfold Op.NOT; omega
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 0) &&& 18446744073709551614#64 = 1073799980#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 0) &&& 18446744073709551614#64 = 1073800484#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       sl_regs q1 hq1
@@ -677,7 +677,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have hN : ¬op = Op.NOT := by unfold Op.NOT; omega
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 2) &&& 18446744073709551614#64 = 1073800092#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 2) &&& 18446744073709551614#64 = 1073800596#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       sl_regs q1 hq1
@@ -701,7 +701,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have hN : ¬op = Op.NOT := by unfold Op.NOT; omega
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 3) &&& 18446744073709551614#64 = 1073800112#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 3) &&& 18446744073709551614#64 = 1073800616#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       sl_regs q1 hq1
@@ -726,7 +726,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have r19 : z3 19 = y 19 := hclT 19 (by decide)
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 4) &&& 18446744073709551614#64 = 1073799840#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 4) &&& 18446744073709551614#64 = 1073800344#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       rw [r18, if_neg (by decide)]
@@ -781,7 +781,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have r19 : z3 19 = y 19 := hclT 19 (by decide)
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 5) &&& 18446744073709551614#64 = 1073799840#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 5) &&& 18446744073709551614#64 = 1073800344#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       rw [r18, if_pos (by decide)]
@@ -835,7 +835,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have hN : op = Op.NOT := hto
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 1) &&& 18446744073709551614#64 = 1073800056#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 1) &&& 18446744073709551614#64 = 1073800560#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       sl_regs z4 hz4

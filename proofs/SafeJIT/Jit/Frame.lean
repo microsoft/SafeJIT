@@ -202,6 +202,22 @@ theorem Pfx.setPcMap {σ : Snap} {s : JS} {j : Nat} {v : Int} (hp : Pfx σ s) (h
     rcases hg with hg | rfl
     · exact h1.1.2.2.2 g hg
     · exact h1.2.2
+@[spec] theorem spillN_spec (l n σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (spillN l n) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [spillN] <;> simp_all
+  | succ n ih => mvcgen [spillN, ih] <;> simp_all
+@[spec] theorem spillLocals_spec (σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ spillLocals ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [spillLocals, nlreg] <;> simp_all
+@[spec] theorem fillN_spec (l n σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (fillN l n) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [fillN] <;> simp_all
+  | succ n ih => mvcgen [fillN, ih] <;> simp_all
+@[spec] theorem fillLocals_spec (σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ fillLocals ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [fillLocals, nlreg] <;> simp_all
 @[spec] theorem callHelper_spec (h σ) :
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (callHelper h) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by mvcgen [callHelper] <;> simp_all
 @[spec] theorem loadStack_spec (r k σ) :

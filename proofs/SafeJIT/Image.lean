@@ -496,7 +496,7 @@ def textAt0 (k : Nat) : TWord :=
               if k < 156 then
                 if k < 154 then
                   if k < 153 then
-                    .insn (.jal 0x1#5 0x0#1 0x11e#10 0x0#1 0xf#8)
+                    .insn (.jal 0x1#5 0x0#1 0x21a#10 0x0#1 0xf#8)
                   else
                     .insn (.bne 0xa#5 0x0#5 0x1#1 0x34#6 0xc#4 0x1#1)
                 else
@@ -15319,7 +15319,7 @@ def textAt9 (k : Nat) : TWord :=
                     .insn (.addi 0xb#5 0x2#5 0x10#12)
                 else
                   if k < 487 then
-                    .insn (.jal 0x1#5 0x0#1 0x8c#10 0x1#1 0xa#8)
+                    .insn (.jal 0x1#5 0x0#1 0x188#10 0x1#1 0xa#8)
                   else
                     .insn (.bne 0xa#5 0x0#5 0x0#1 0x2#6 0x0#4 0x0#1)
             else
@@ -15811,7 +15811,7 @@ def textAt10 (k : Nat) : TWord :=
                   if k < 137 then
                     .insn (.addi 0xa#5 0x17#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x0#1 0x140#10 0x0#1 0xa#8)
+                    .insn (.jal 0x1#5 0x0#1 0x23c#10 0x0#1 0xa#8)
                 else
                   if k < 139 then
                     .insn (.sd 0x17#5 0xa#5 0x3#7 0x8#5)
@@ -16181,7 +16181,7 @@ def textAt10 (k : Nat) : TWord :=
               else
                 if k < 262 then
                   if k < 261 then
-                    .insn (.jal 0x1#5 0x0#1 0x242#10 0x0#1 0xa#8)
+                    .insn (.jal 0x1#5 0x0#1 0x33e#10 0x0#1 0xa#8)
                   else
                     .insn (.ld 0xd#5 0x2#5 0x0#12)
                 else
@@ -16230,7 +16230,7 @@ def textAt10 (k : Nat) : TWord :=
                   if k < 277 then
                     .insn (.addi 0xb#5 0x2#5 0x10#12)
                   else
-                    .insn (.jal 0x1#5 0x0#1 0x22e#10 0x0#1 0xa#8)
+                    .insn (.jal 0x1#5 0x0#1 0x32a#10 0x0#1 0xa#8)
                 else
                   if k < 279 then
                     .insn (.bne 0xa#5 0x0#5 0x0#1 0x13#6 0xc#4 0x0#1)
@@ -16444,7 +16444,7 @@ def textAt10 (k : Nat) : TWord :=
                   if k < 349 then
                     .insn (.sd 0x2#5 0xd#5 0x0#7 0x0#5)
                   else
-                    .insn (.jal 0x1#5 0x0#1 0x398#10 0x1#1 0x9#8)
+                    .insn (.jal 0x1#5 0x0#1 0x94#10 0x0#1 0xa#8)
                 else
                   if k < 351 then
                     .insn (.sd 0x17#5 0xa#5 0x3#7 0x8#5)
@@ -37468,9 +37468,9 @@ def textAt24 (k : Nat) : TWord :=
                     .insn (.jal 0x0#5 0x1#1 0x390#10 0x1#1 0xff#8)
                 else
                   if k < 191 then
-                    .insn (.lui 0xf#5 0xb3#20)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                   else
-                    .insn (.addi 0xf#5 0xf#5 0x283#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
       else
         if k < 224 then
           if k < 208 then
@@ -37478,190 +37478,190 @@ def textAt24 (k : Nat) : TWord :=
               if k < 196 then
                 if k < 194 then
                   if k < 193 then
-                    .insn (.slliw 0xb#5 0xb#5 0x17#5)
+                    .insn (.lw 0x9#5 0xa#5 0x138#12)
                   else
-                    .insn (.or 0xb#5 0xb#5 0xf#5)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                 else
                   if k < 195 then
-                    .insn (.addi 0x2#5 0x2#5 0xff0#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x40#12)
               else
                 if k < 198 then
                   if k < 197 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x0#5)
-                  else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x8#5)
-                else
-                  if k < 199 then
                     .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2fe#10 0x1#1 0xff#8)
+                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x3#6 0x2#4 0x0#1)
+                else
+                  if k < 199 then
+                    .insn (.slliw 0xd#5 0xd#5 0x14#5)
+                  else
+                    .insn (.slliw 0xb#5 0xb#5 0xc#5)
             else
               if k < 204 then
                 if k < 202 then
                   if k < 201 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.or 0xb#5 0xd#5 0xb#5)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x0#12)
+                    .insn (.slliw 0xc#5 0xc#5 0xf#5)
                 else
                   if k < 203 then
-                    .insn (.ld 0x1#5 0x2#5 0x8#12)
+                    .insn (.or 0xb#5 0xb#5 0xc#5)
                   else
-                    .insn (.lui 0xb#5 0x28#20)
+                    .insn (.addiw 0xf#5 0x9#5 0x1#12)
               else
                 if k < 206 then
                   if k < 205 then
-                    .insn (.addi 0xb#5 0xb#5 0xe7#12)
+                    .insn (.ori 0xb#5 0xb#5 0x63#12 (by decide))
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x10#12)
+                    .insn (.sw 0xa#5 0xf#5 0x9#7 0x18#5)
                 else
                   if k < 207 then
-                    .insn (.jal 0x0#5 0x1#1 0x2f0#10 0x1#1 0xff#8)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2ee#10 0x1#1 0xff#8)
           else
             if k < 216 then
               if k < 212 then
                 if k < 210 then
                   if k < 209 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.lw 0xe#5 0x8#5 0x10#12)
                   else
-                    .insn (.lw 0x9#5 0xa#5 0x138#12)
+                    .insn (.lw 0xf#5 0x8#5 0x13c#12)
                 else
                   if k < 211 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.addi 0x9#5 0x9#5 0xc#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.slli 0x9#5 0x9#5 0x2#6)
               else
                 if k < 214 then
                   if k < 213 then
-                    .insn (.addi 0xf#5 0x0#5 0x40#12)
+                    .insn (.add 0x9#5 0x8#5 0x9#5)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addiw 0xe#5 0xe#5 0xfff#12)
                 else
                   if k < 215 then
-                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x3#6 0x2#4 0x0#1)
+                    .insn (.sw 0x9#5 0xe#5 0x0#7 0x8#5)
                   else
-                    .insn (.slliw 0xd#5 0xd#5 0x14#5)
+                    .insn (.addiw 0xf#5 0xf#5 0x1#12)
             else
               if k < 220 then
                 if k < 218 then
                   if k < 217 then
-                    .insn (.slliw 0xb#5 0xb#5 0xc#5)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.or 0xb#5 0xd#5 0xb#5)
+                    .insn (.sw 0x8#5 0xf#5 0x9#7 0x1c#5)
                 else
                   if k < 219 then
-                    .insn (.slliw 0xc#5 0xc#5 0xf#5)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.or 0xb#5 0xb#5 0xc#5)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
               else
                 if k < 222 then
                   if k < 221 then
-                    .insn (.addiw 0xf#5 0x9#5 0x1#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.ori 0xb#5 0xb#5 0x63#12 (by decide))
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                 else
                   if k < 223 then
-                    .insn (.sw 0xa#5 0xf#5 0x9#7 0x18#5)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
         else
           if k < 240 then
             if k < 232 then
               if k < 228 then
                 if k < 226 then
                   if k < 225 then
-                    .insn (.jal 0x1#5 0x1#1 0x2cc#10 0x1#1 0xff#8)
+                    .insn (.addi 0xf#5 0x0#5 0x1#12)
                   else
-                    .insn (.lw 0xe#5 0x8#5 0x10#12)
+                    .insn (.sb 0xa#5 0xf#5 0xa#7 0x18#5)
                 else
                   if k < 227 then
-                    .insn (.lw 0xf#5 0x8#5 0x13c#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0x9#5 0x9#5 0xc#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
               else
                 if k < 230 then
                   if k < 229 then
-                    .insn (.slli 0x9#5 0x9#5 0x2#6)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.add 0x9#5 0x8#5 0x9#5)
+                    .insn (.ld 0xf#5 0xa#5 0x140#12)
                 else
                   if k < 231 then
-                    .insn (.addiw 0xe#5 0xe#5 0xfff#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                   else
-                    .insn (.sw 0x9#5 0xe#5 0x0#7 0x8#5)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
             else
               if k < 236 then
                 if k < 234 then
                   if k < 233 then
-                    .insn (.addiw 0xf#5 0xf#5 0x1#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                 else
                   if k < 235 then
-                    .insn (.sw 0x8#5 0xf#5 0x9#7 0x1c#5)
+                    .insn (.add 0xf#5 0xf#5 0xc#5)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
               else
                 if k < 238 then
                   if k < 237 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.lbu 0xe#5 0xf#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.addi 0xf#5 0x0#5 0x1#12)
                 else
                   if k < 239 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addi 0x8#5 0xb#5 0x0#12)
           else
             if k < 248 then
               if k < 244 then
                 if k < 242 then
                   if k < 241 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.slliw 0x13#5 0xb#5 0xf#5)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x1#12)
+                    .insn (.beq 0xe#5 0xf#5 0x0#1 0x2#6 0x4#4 0x0#1)
                 else
                   if k < 243 then
-                    .insn (.sb 0xa#5 0xf#5 0xa#7 0x18#5)
+                    .insn (.lui 0xb#5 0x3005#20)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.addi 0xb#5 0xb#5 0x293#12)
               else
                 if k < 246 then
                   if k < 245 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.or 0xb#5 0xb#5 0x13#5)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                 else
                   if k < 247 then
-                    .insn (.ld 0xf#5 0xa#5 0x140#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.addi 0x12#5 0xc#5 0x0#12)
             else
               if k < 252 then
                 if k < 250 then
                   if k < 249 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.jal 0x1#5 0x1#1 0x29c#10 0x1#1 0xff#8)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.addi 0xd#5 0x0#5 0x14#12)
                 else
                   if k < 251 then
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.addi 0xc#5 0x0#5 0x5#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0xc#5)
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
               else
                 if k < 254 then
                   if k < 253 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.lbu 0xe#5 0xf#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x382#10 0x1#1 0xff#8)
                 else
                   if k < 255 then
-                    .insn (.addi 0xf#5 0x0#5 0x1#12)
+                    .insn (.addi 0xb#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0x1#12)
   else
     if k < 384 then
       if k < 320 then
@@ -37671,190 +37671,190 @@ def textAt24 (k : Nat) : TWord :=
               if k < 260 then
                 if k < 258 then
                   if k < 257 then
-                    .insn (.addi 0x8#5 0xb#5 0x0#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.slliw 0x13#5 0xb#5 0xf#5)
+                    .insn (.jal 0x1#5 0x1#1 0x232#10 0x1#1 0xff#8)
                 else
                   if k < 259 then
-                    .insn (.beq 0xe#5 0xf#5 0x0#1 0x2#6 0x4#4 0x0#1)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                   else
-                    .insn (.lui 0xb#5 0x3005#20)
+                    .insn (.slliw 0xb#5 0x8#5 0x7#5)
               else
                 if k < 262 then
                   if k < 261 then
-                    .insn (.addi 0xb#5 0xb#5 0x293#12)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x13#5)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                 else
                   if k < 263 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.or 0xb#5 0xb#5 0x13#5)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
             else
               if k < 268 then
                 if k < 266 then
                   if k < 265 then
-                    .insn (.addi 0x12#5 0xc#5 0x0#12)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x27a#10 0x1#1 0xff#8)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                 else
                   if k < 267 then
-                    .insn (.addi 0xd#5 0x0#5 0x14#12)
+                    .insn (.ori 0xb#5 0xb#5 0x1b#12 (by decide))
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x5#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
               else
                 if k < 270 then
                   if k < 269 then
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x272#10 0x1#1 0xff#8)
                 else
                   if k < 271 then
-                    .insn (.jal 0x1#5 0x1#1 0x382#10 0x1#1 0xff#8)
+                    .insn (.ld 0xf#5 0xa#5 0x140#12)
                   else
-                    .insn (.addi 0xb#5 0x12#5 0x0#12)
+                    .insn (.add 0xf#5 0xf#5 0xc#5)
           else
             if k < 280 then
               if k < 276 then
                 if k < 274 then
                   if k < 273 then
-                    .insn (.addi 0xc#5 0x0#5 0x1#12)
+                    .insn (.lbu 0xe#5 0xf#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x3#12)
                 else
                   if k < 275 then
-                    .insn (.jal 0x1#5 0x1#1 0x210#10 0x1#1 0xff#8)
+                    .insn (.beq 0xe#5 0xf#5 0x0#1 0x3#6 0xc#4 0x0#1)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.lui 0xf#5 0x1304#20)
               else
                 if k < 278 then
                   if k < 277 then
-                    .insn (.slliw 0xb#5 0x8#5 0x7#5)
+                    .insn (.addi 0xf#5 0xf#5 0x2b3#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.slliw 0xb#5 0xb#5 0xf#5)
                 else
                   if k < 279 then
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.or 0xb#5 0xb#5 0xf#5)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x13#5)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
             else
               if k < 284 then
                 if k < 282 then
                   if k < 281 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                 else
                   if k < 283 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                   else
-                    .insn (.ori 0xb#5 0xb#5 0x1b#12 (by decide))
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
               else
                 if k < 286 then
                   if k < 285 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.addi 0x9#5 0xc#5 0x0#12)
                 else
                   if k < 287 then
-                    .insn (.jal 0x0#5 0x1#1 0x250#10 0x1#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x250#10 0x1#1 0xff#8)
                   else
-                    .insn (.ld 0xf#5 0xa#5 0x140#12)
+                    .insn (.lui 0xb#5 0x22b#20)
         else
           if k < 304 then
             if k < 296 then
               if k < 292 then
                 if k < 290 then
                   if k < 289 then
-                    .insn (.add 0xf#5 0xf#5 0xc#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.lbu 0xe#5 0xf#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x293#12)
                 else
                   if k < 291 then
-                    .insn (.addi 0xf#5 0x0#5 0x3#12)
+                    .insn (.jal 0x1#5 0x1#1 0x248#10 0x1#1 0xff#8)
                   else
-                    .insn (.beq 0xe#5 0xf#5 0x0#1 0x3#6 0xc#4 0x0#1)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 294 then
                   if k < 293 then
-                    .insn (.lui 0xf#5 0x1304#20)
+                    .insn (.addi 0xc#5 0x0#5 0x5#12)
                   else
-                    .insn (.addi 0xf#5 0xf#5 0x2b3#12)
+                    .insn (.addi 0xb#5 0x0#5 0x0#12)
                 else
                   if k < 295 then
-                    .insn (.slliw 0xb#5 0xb#5 0xf#5)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                   else
-                    .insn (.or 0xb#5 0xb#5 0xf#5)
+                    .insn (.jal 0x1#5 0x1#1 0x32e#10 0x1#1 0xff#8)
             else
               if k < 300 then
                 if k < 298 then
                   if k < 297 then
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                 else
                   if k < 299 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
               else
                 if k < 302 then
                   if k < 301 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0x3#12)
                 else
                   if k < 303 then
-                    .insn (.addi 0x9#5 0xc#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x22e#10 0x1#1 0xff#8)
+                    .insn (.jal 0x0#5 0x1#1 0x1d6#10 0x1#1 0xff#8)
           else
             if k < 312 then
               if k < 308 then
                 if k < 306 then
                   if k < 305 then
-                    .insn (.lui 0xb#5 0x22b#20)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                 else
                   if k < 307 then
-                    .insn (.addi 0xb#5 0xb#5 0x293#12)
+                    .insn (.lui 0xf#5 0x3005#20)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x226#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
               else
                 if k < 310 then
                   if k < 309 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xf#5 0xf#5 0x293#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x5#12)
+                    .insn (.slliw 0x13#5 0xb#5 0xf#5)
                 else
                   if k < 311 then
-                    .insn (.addi 0xb#5 0x0#5 0x0#12)
+                    .insn (.or 0xf#5 0xf#5 0x13#5)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.addiw 0xb#5 0xf#5 0x0#12)
             else
               if k < 316 then
                 if k < 314 then
                   if k < 313 then
-                    .insn (.jal 0x1#5 0x1#1 0x32e#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                 else
                   if k < 315 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
               else
                 if k < 318 then
                   if k < 317 then
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0x9#5 0xc#5 0x0#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                 else
                   if k < 319 then
-                    .insn (.addi 0xc#5 0x0#5 0x3#12)
+                    .insn (.addi 0x12#5 0xd#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.jal 0x1#5 0x1#1 0x20e#10 0x1#1 0xff#8)
       else
         if k < 352 then
           if k < 336 then
@@ -37862,48 +37862,48 @@ def textAt24 (k : Nat) : TWord :=
               if k < 324 then
                 if k < 322 then
                   if k < 321 then
-                    .insn (.jal 0x0#5 0x1#1 0x1b4#10 0x1#1 0xff#8)
+                    .insn (.lui 0xb#5 0x3a0#20)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 323 then
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x313#12)
                   else
-                    .insn (.lui 0xf#5 0x3005#20)
+                    .insn (.jal 0x1#5 0x1#1 0x206#10 0x1#1 0xff#8)
               else
                 if k < 326 then
                   if k < 325 then
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.lui 0xb#5 0x629#20)
                   else
-                    .insn (.addi 0xf#5 0xf#5 0x293#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 327 then
-                    .insn (.slliw 0x13#5 0xb#5 0xf#5)
+                    .insn (.addi 0xb#5 0xb#5 0x63#12)
                   else
-                    .insn (.or 0xf#5 0xf#5 0x13#5)
+                    .insn (.jal 0x1#5 0x1#1 0x1fe#10 0x1#1 0xff#8)
             else
               if k < 332 then
                 if k < 330 then
                   if k < 329 then
-                    .insn (.addiw 0xb#5 0xf#5 0x0#12)
+                    .insn (.lw 0xe#5 0x8#5 0x10#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.lui 0xf#5 0x1001#20)
                 else
                   if k < 331 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.addi 0xf#5 0xf#5 0x293#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.addiw 0xe#5 0xe#5 0xfff#12)
               else
                 if k < 334 then
                   if k < 333 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.or 0xb#5 0xf#5 0x13#5)
                   else
-                    .insn (.addi 0x9#5 0xc#5 0x0#12)
+                    .insn (.sw 0x12#5 0xe#5 0x0#7 0x0#5)
                 else
                   if k < 335 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0x12#5 0xd#5 0x0#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
           else
             if k < 344 then
               if k < 340 then
@@ -37911,141 +37911,141 @@ def textAt24 (k : Nat) : TWord :=
                   if k < 337 then
                     .insn (.jal 0x1#5 0x1#1 0x1ec#10 0x1#1 0xff#8)
                   else
-                    .insn (.lui 0xb#5 0x3a0#20)
+                    .insn (.lui 0xb#5 0x102d#20)
                 else
                   if k < 339 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x313#12)
+                    .insn (.addi 0xb#5 0xb#5 0x293#12)
               else
                 if k < 342 then
                   if k < 341 then
                     .insn (.jal 0x1#5 0x1#1 0x1e4#10 0x1#1 0xff#8)
                   else
-                    .insn (.lui 0xb#5 0x629#20)
+                    .insn (.lui 0xb#5 0x2e#20)
                 else
                   if k < 343 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x63#12)
+                    .insn (.addi 0xb#5 0xb#5 0x303#12)
             else
               if k < 348 then
                 if k < 346 then
                   if k < 345 then
                     .insn (.jal 0x1#5 0x1#1 0x1dc#10 0x1#1 0xff#8)
                   else
-                    .insn (.lw 0xe#5 0x8#5 0x10#12)
+                    .insn (.lui 0xb#5 0x400#20)
                 else
                   if k < 347 then
-                    .insn (.lui 0xf#5 0x1001#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0xf#5 0x293#12)
+                    .insn (.addi 0xb#5 0xb#5 0x693#12)
               else
                 if k < 350 then
                   if k < 349 then
-                    .insn (.addiw 0xe#5 0xe#5 0xfff#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1d4#10 0x1#1 0xff#8)
                   else
-                    .insn (.or 0xb#5 0xf#5 0x13#5)
+                    .insn (.lui 0xb#5 0xd31#20)
                 else
                   if k < 351 then
-                    .insn (.sw 0x12#5 0xe#5 0x0#7 0x0#5)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.addi 0xb#5 0xb#5 0x63#12)
         else
           if k < 368 then
             if k < 360 then
               if k < 356 then
                 if k < 354 then
                   if k < 353 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1cc#10 0x1#1 0xff#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1ca#10 0x1#1 0xff#8)
+                    .insn (.lw 0xf#5 0x8#5 0x10#12)
                 else
                   if k < 355 then
-                    .insn (.lui 0xb#5 0x102d#20)
+                    .insn (.lui 0xb#5 0x82b#20)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 358 then
                   if k < 357 then
-                    .insn (.addi 0xb#5 0xb#5 0x293#12)
+                    .insn (.addiw 0xf#5 0xf#5 0xfff#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1c2#10 0x1#1 0xff#8)
+                    .insn (.sw 0x12#5 0xf#5 0x0#7 0x4#5)
                 else
                   if k < 359 then
-                    .insn (.lui 0xb#5 0x2e#20)
+                    .insn (.addi 0xb#5 0xb#5 0x303#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1be#10 0x1#1 0xff#8)
             else
               if k < 364 then
                 if k < 362 then
                   if k < 361 then
-                    .insn (.addi 0xb#5 0xb#5 0x303#12)
+                    .insn (.lui 0xf#5 0x3#20)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1ba#10 0x1#1 0xff#8)
+                    .insn (.slliw 0xc#5 0x9#5 0xf#5)
                 else
                   if k < 363 then
-                    .insn (.lui 0xb#5 0x400#20)
+                    .insn (.addi 0xf#5 0xf#5 0x683#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.or 0xb#5 0xc#5 0xf#5)
               else
                 if k < 366 then
                   if k < 365 then
-                    .insn (.addi 0xb#5 0xb#5 0x693#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1b2#10 0x1#1 0xff#8)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                 else
                   if k < 367 then
-                    .insn (.lui 0xb#5 0xd31#20)
+                    .insn (.jal 0x1#5 0x1#1 0x1b0#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0xb#5 0xd31#20)
           else
             if k < 376 then
               if k < 372 then
                 if k < 370 then
                   if k < 369 then
-                    .insn (.addi 0xb#5 0xb#5 0x63#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1aa#10 0x1#1 0xff#8)
+                    .insn (.addi 0xb#5 0xb#5 0x63#12)
                 else
                   if k < 371 then
-                    .insn (.lw 0xf#5 0x8#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1a8#10 0x1#1 0xff#8)
                   else
-                    .insn (.lui 0xb#5 0x82b#20)
+                    .insn (.lw 0xf#5 0x8#5 0x10#12)
               else
                 if k < 374 then
                   if k < 373 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                   else
-                    .insn (.addiw 0xf#5 0xf#5 0xfff#12)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                 else
                   if k < 375 then
-                    .insn (.sw 0x12#5 0xf#5 0x0#7 0x4#5)
+                    .insn (.addiw 0xf#5 0xf#5 0xfff#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x303#12)
+                    .insn (.sw 0x12#5 0xf#5 0x0#7 0x8#5)
             else
               if k < 380 then
                 if k < 378 then
                   if k < 377 then
-                    .insn (.jal 0x1#5 0x1#1 0x19c#10 0x1#1 0xff#8)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.lui 0xf#5 0x3#20)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                 else
                   if k < 379 then
-                    .insn (.slliw 0xc#5 0x9#5 0xf#5)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0xf#5 0xf#5 0x683#12)
+                    .insn (.addi 0xa#5 0x0#5 0x3#12)
               else
                 if k < 382 then
                   if k < 381 then
-                    .insn (.or 0xb#5 0xc#5 0xf#5)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                 else
                   if k < 383 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.lw 0xf#5 0xa#5 0x28#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x18e#10 0x1#1 0xff#8)
+                    .insn (.lw 0xe#5 0xa#5 0x2c#12)
     else
       if k < 448 then
         if k < 416 then
@@ -38054,190 +38054,190 @@ def textAt24 (k : Nat) : TWord :=
               if k < 388 then
                 if k < 386 then
                   if k < 385 then
-                    .insn (.lui 0xb#5 0xd31#20)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                 else
                   if k < 387 then
-                    .insn (.addi 0xb#5 0xb#5 0x63#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x186#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
               else
                 if k < 390 then
                   if k < 389 then
-                    .insn (.lw 0xf#5 0x8#5 0x10#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.addi 0x9#5 0xb#5 0x0#12)
                 else
                   if k < 391 then
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.ld 0xa#5 0xa#5 0x20#12)
                   else
-                    .insn (.addiw 0xf#5 0xf#5 0xfff#12)
+                    .insn (.beq 0xf#5 0xe#5 0x0#1 0x1#6 0xe#4 0x0#1)
             else
               if k < 396 then
                 if k < 394 then
                   if k < 393 then
-                    .insn (.sw 0x12#5 0xf#5 0x0#7 0x8#5)
+                    .insn (.lw 0xe#5 0x8#5 0x10#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.slli 0xd#5 0xf#5 0x3#6)
                 else
                   if k < 395 then
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.add 0xa#5 0xa#5 0xd#5)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.sw 0xa#5 0xe#5 0x0#7 0x0#5)
               else
                 if k < 398 then
                   if k < 397 then
-                    .insn (.addi 0xa#5 0x0#5 0x3#12)
+                    .insn (.addiw 0xf#5 0xf#5 0x1#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.sw 0x8#5 0xf#5 0x1#7 0x8#5)
                 else
                   if k < 399 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.sw 0xa#5 0x9#5 0x0#7 0x4#5)
                   else
-                    .insn (.lw 0xf#5 0xa#5 0x28#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
           else
             if k < 408 then
               if k < 404 then
                 if k < 402 then
                   if k < 401 then
-                    .insn (.lw 0xe#5 0xa#5 0x2c#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                 else
                   if k < 403 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
               else
                 if k < 406 then
                   if k < 405 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x162#10 0x1#1 0xff#8)
                 else
                   if k < 407 then
-                    .insn (.addi 0x9#5 0xb#5 0x0#12)
+                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x1#6 0x0#4 0x0#1)
                   else
-                    .insn (.ld 0xa#5 0xa#5 0x20#12)
+                    .insn (.addi 0xb#5 0x0#5 0x200#12)
             else
               if k < 412 then
                 if k < 410 then
                   if k < 409 then
-                    .insn (.beq 0xf#5 0xe#5 0x0#1 0x1#6 0xe#4 0x0#1)
+                    .insn (.addi 0xf#5 0x0#5 0x40#12)
                   else
-                    .insn (.lw 0xe#5 0x8#5 0x10#12)
+                    .insn (.sw 0x8#5 0xf#5 0x1#7 0xc#5)
                 else
                   if k < 411 then
-                    .insn (.slli 0xd#5 0xf#5 0x3#6)
+                    .insn (.jal 0x1#5 0x1#1 0x30c#10 0x0#1 0xf9#8)
                   else
-                    .insn (.add 0xa#5 0xa#5 0xd#5)
+                    .insn (.lw 0xf#5 0x8#5 0x28#12)
               else
                 if k < 414 then
                   if k < 413 then
-                    .insn (.sw 0xa#5 0xe#5 0x0#7 0x0#5)
+                    .insn (.sd 0x8#5 0xa#5 0x1#7 0x0#5)
                   else
-                    .insn (.addiw 0xf#5 0xf#5 0x1#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3d6#10 0x1#1 0xff#8)
                 else
                   if k < 415 then
-                    .insn (.sw 0x8#5 0xf#5 0x1#7 0x8#5)
+                    .insn (.slliw 0xf#5 0xf#5 0x1#5)
                   else
-                    .insn (.sw 0xa#5 0x9#5 0x0#7 0x4#5)
+                    .insn (.slli 0xb#5 0xf#5 0x3#6)
         else
           if k < 432 then
             if k < 424 then
               if k < 420 then
                 if k < 418 then
                   if k < 417 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3f2#10 0x1#1 0xff#8)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.slliw 0xb#5 0xb#5 0xc#5)
                 else
                   if k < 419 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.slliw 0xd#5 0xd#5 0x14#5)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.or 0xd#5 0xd#5 0xb#5)
               else
                 if k < 422 then
                   if k < 421 then
-                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
+                    .insn (.slliw 0xc#5 0xc#5 0xf#5)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.or 0xd#5 0xd#5 0xc#5)
                 else
                   if k < 423 then
-                    .insn (.jal 0x0#5 0x1#1 0x140#10 0x1#1 0xff#8)
+                    .insn (.ori 0xd#5 0xd#5 0x463#12 (by decide))
                   else
-                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x1#6 0x0#4 0x0#1)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
             else
               if k < 428 then
                 if k < 426 then
                   if k < 425 then
-                    .insn (.addi 0xb#5 0x0#5 0x200#12)
+                    .insn (.addiw 0xb#5 0xd#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x40#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                 else
                   if k < 427 then
-                    .insn (.sw 0x8#5 0xf#5 0x1#7 0xc#5)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2ea#10 0x0#1 0xf9#8)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
               else
                 if k < 430 then
                   if k < 429 then
-                    .insn (.lw 0xf#5 0x8#5 0x28#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.sd 0x8#5 0xa#5 0x1#7 0x0#5)
+                    .insn (.addi 0x9#5 0xe#5 0x0#12)
                 else
                   if k < 431 then
-                    .insn (.jal 0x0#5 0x1#1 0x3d6#10 0x1#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x130#10 0x1#1 0xff#8)
                   else
-                    .insn (.slliw 0xf#5 0xf#5 0x1#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
           else
             if k < 440 then
               if k < 436 then
                 if k < 434 then
                   if k < 433 then
-                    .insn (.slli 0xb#5 0xf#5 0x3#6)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x3f2#10 0x1#1 0xff#8)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                 else
                   if k < 435 then
-                    .insn (.slliw 0xb#5 0xb#5 0xc#5)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                   else
-                    .insn (.slliw 0xd#5 0xd#5 0x14#5)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
               else
                 if k < 438 then
                   if k < 437 then
-                    .insn (.or 0xd#5 0xd#5 0xb#5)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.slliw 0xc#5 0xc#5 0xf#5)
+                    .insn (.jal 0x0#5 0x1#1 0x392#10 0x1#1 0xff#8)
                 else
                   if k < 439 then
-                    .insn (.or 0xd#5 0xd#5 0xc#5)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                   else
-                    .insn (.ori 0xd#5 0xd#5 0x463#12 (by decide))
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
             else
               if k < 444 then
                 if k < 442 then
                   if k < 441 then
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.lw 0x9#5 0xa#5 0x10#12)
                   else
-                    .insn (.addiw 0xb#5 0xd#5 0x0#12)
+                    .insn (.lui 0xf#5 0x1#20)
                 else
                   if k < 443 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.addiw 0xf#5 0xf#5 0xfff#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.slliw 0x9#5 0x9#5 0x2#5)
               else
                 if k < 446 then
                   if k < 445 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addw 0x9#5 0x9#5 0xf#5)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.lui 0xf#5 0xfffff#20)
                 else
                   if k < 447 then
-                    .insn (.addi 0x9#5 0xe#5 0x0#12)
+                    .insn (.and 0x9#5 0x9#5 0xf#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x10e#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
       else
         if k < 480 then
           if k < 464 then
@@ -38245,190 +38245,190 @@ def textAt24 (k : Nat) : TWord :=
               if k < 452 then
                 if k < 450 then
                   if k < 449 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x0#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0x12#5 0xa#5 0x0#12)
                 else
                   if k < 451 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addi 0xe#5 0x0#5 0xfff#12)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x22#12)
               else
                 if k < 454 then
                   if k < 453 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.addi 0xc#5 0x0#5 0x3#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 455 then
-                    .insn (.jal 0x0#5 0x1#1 0x392#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
             else
               if k < 460 then
                 if k < 458 then
                   if k < 457 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
                   else
-                    .insn (.lw 0x9#5 0xa#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3aa#10 0x0#1 0xff#8)
                 else
                   if k < 459 then
-                    .insn (.lui 0xf#5 0x1#20)
+                    .insn (.addi 0xf#5 0x0#5 0xfff#12)
                   else
-                    .insn (.addiw 0xf#5 0xf#5 0xfff#12)
+                    .insn (.beq 0xa#5 0xf#5 0x0#1 0x7#6 0xc#4 0x0#1)
               else
                 if k < 462 then
                   if k < 461 then
-                    .insn (.slliw 0x9#5 0x9#5 0x2#5)
+                    .insn (.lw 0xc#5 0x12#5 0x10#12)
                   else
-                    .insn (.addw 0x9#5 0x9#5 0xf#5)
+                    .insn (.ld 0xb#5 0x12#5 0x8#12)
                 else
                   if k < 463 then
-                    .insn (.lui 0xf#5 0xfffff#20)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                   else
-                    .insn (.and 0x9#5 0x9#5 0xf#5)
+                    .insn (.slliw 0xc#5 0xc#5 0x2#5)
           else
             if k < 472 then
               if k < 468 then
                 if k < 466 then
                   if k < 465 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x0#12)
+                    .insn (.addi 0x13#5 0xa#5 0x0#12)
                 else
                   if k < 467 then
-                    .insn (.addi 0x12#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x22e#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addi 0xe#5 0x0#5 0xfff#12)
+                    .insn (.addi 0xc#5 0x0#5 0x5#12)
               else
                 if k < 470 then
                   if k < 469 then
-                    .insn (.addi 0xd#5 0x0#5 0x22#12)
-                  else
-                    .insn (.addi 0xc#5 0x0#5 0x3#12)
-                else
-                  if k < 471 then
                     .insn (.addi 0xb#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.addi 0xa#5 0x13#5 0x0#12)
+                else
+                  if k < 471 then
+                    .insn (.jal 0x1#5 0x1#1 0x3ce#10 0x0#1 0xff#8)
+                  else
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
             else
               if k < 476 then
                 if k < 474 then
                   if k < 473 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.bne 0xa#5 0x0#5 0x0#1 0x5#6 0x8#4 0x0#1)
                   else
-                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
+                    .insn (.lw 0xb#5 0x12#5 0x10#12)
                 else
                   if k < 475 then
-                    .insn (.jal 0x1#5 0x1#1 0x388#10 0x0#1 0xff#8)
+                    .insn (.addi 0xc#5 0x0#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0xfff#12)
+                    .insn (.addi 0xa#5 0x13#5 0x0#12)
               else
                 if k < 478 then
                   if k < 477 then
-                    .insn (.beq 0xa#5 0xf#5 0x0#1 0x7#6 0xc#4 0x0#1)
+                    .insn (.slliw 0xb#5 0xb#5 0x2#5)
                   else
-                    .insn (.lw 0xc#5 0x12#5 0x10#12)
+                    .insn (.add 0xb#5 0x13#5 0xb#5)
                 else
                   if k < 479 then
-                    .insn (.ld 0xb#5 0x12#5 0x8#12)
+                    .insn (.jal 0x1#5 0x1#1 0x4#10 0x1#1 0xff#8)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.addi 0xa#5 0x0#5 0x20#12)
         else
           if k < 496 then
             if k < 488 then
               if k < 484 then
                 if k < 482 then
                   if k < 481 then
-                    .insn (.slliw 0xc#5 0xc#5 0x2#5)
+                    .insn (.jal 0x1#5 0x1#1 0x25e#10 0x0#1 0xf9#8)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.ld 0xe#5 0x12#5 0x0#12)
                 else
                   if k < 483 then
-                    .insn (.addi 0x13#5 0xa#5 0x0#12)
+                    .insn (.lw 0xf#5 0x12#5 0x10#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x20c#10 0x1#1 0xfe#8)
+                    .insn (.addi 0x14#5 0xa#5 0x0#12)
               else
                 if k < 486 then
                   if k < 485 then
-                    .insn (.addi 0xc#5 0x0#5 0x5#12)
+                    .insn (.lw 0xa#5 0xe#5 0x28#12)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.sw 0x14#5 0xf#5 0x0#7 0x18#5)
                 else
                   if k < 487 then
-                    .insn (.addi 0xa#5 0x13#5 0x0#12)
+                    .insn (.sd 0x14#5 0x13#5 0x0#7 0x0#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3ac#10 0x0#1 0xff#8)
+                    .insn (.sd 0x14#5 0x9#5 0x0#7 0x8#5)
             else
               if k < 492 then
                 if k < 490 then
                   if k < 489 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.slli 0xa#5 0xa#5 0x2#6)
                   else
-                    .insn (.bne 0xa#5 0x0#5 0x0#1 0x5#6 0x8#4 0x0#1)
+                    .insn (.jal 0x1#5 0x1#1 0x24c#10 0x0#1 0xf9#8)
                 else
                   if k < 491 then
-                    .insn (.lw 0xb#5 0x12#5 0x10#12)
+                    .insn (.ld 0x10#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x0#12)
+                    .insn (.sd 0x14#5 0xa#5 0x0#7 0x10#5)
               else
                 if k < 494 then
                   if k < 493 then
-                    .insn (.addi 0xa#5 0x13#5 0x0#12)
+                    .insn (.addi 0xf#5 0xa#5 0x0#12)
                   else
-                    .insn (.slliw 0xb#5 0xb#5 0x2#5)
+                    .insn (.lw 0xe#5 0x10#5 0x28#12)
                 else
                   if k < 495 then
-                    .insn (.add 0xb#5 0x13#5 0xb#5)
+                    .insn (.bge 0x0#5 0xe#5 0x0#1 0x1#6 0xa#4 0x0#1)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3e2#10 0x0#1 0xff#8)
+                    .insn (.ld 0xe#5 0x12#5 0x18#12)
           else
             if k < 504 then
               if k < 500 then
                 if k < 498 then
                   if k < 497 then
-                    .insn (.addi 0xa#5 0x0#5 0x20#12)
+                    .insn (.lw 0xd#5 0xe#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x23c#10 0x0#1 0xf9#8)
+                    .insn (.addiw 0x8#5 0x8#5 0x1#12)
                 else
                   if k < 499 then
-                    .insn (.ld 0xe#5 0x12#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0xfff#12)
                   else
-                    .insn (.lw 0xf#5 0x12#5 0x10#12)
+                    .insn (.slliw 0xb#5 0xd#5 0x2#5)
               else
                 if k < 502 then
                   if k < 501 then
-                    .insn (.addi 0x14#5 0xa#5 0x0#12)
+                    .insn (.blt 0xd#5 0x0#5 0x0#1 0x0#6 0x4#4 0x0#1)
                   else
-                    .insn (.lw 0xa#5 0xe#5 0x28#12)
+                    .insn (.addiw 0xc#5 0xb#5 0x0#12)
                 else
                   if k < 503 then
-                    .insn (.sw 0x14#5 0xf#5 0x0#7 0x18#5)
+                    .insn (.sw 0xf#5 0xc#5 0x0#7 0x0#5)
                   else
-                    .insn (.sd 0x14#5 0x13#5 0x0#7 0x0#5)
+                    .insn (.lw 0xd#5 0x10#5 0x28#12)
             else
               if k < 508 then
                 if k < 506 then
                   if k < 505 then
-                    .insn (.sd 0x14#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.addi 0xe#5 0xe#5 0x4#12)
                   else
-                    .insn (.slli 0xa#5 0xa#5 0x2#6)
+                    .insn (.addi 0xf#5 0xf#5 0x4#12)
                 else
                   if k < 507 then
-                    .insn (.jal 0x1#5 0x1#1 0x22a#10 0x0#1 0xf9#8)
+                    .insn (.blt 0x8#5 0xd#5 0x1#1 0x3e#6 0xc#4 0x1#1)
                   else
-                    .insn (.ld 0x10#5 0x12#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
               else
                 if k < 510 then
                   if k < 509 then
-                    .insn (.sd 0x14#5 0xa#5 0x0#7 0x10#5)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                   else
-                    .insn (.addi 0xf#5 0xa#5 0x0#12)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                 else
                   if k < 511 then
-                    .insn (.lw 0xe#5 0x10#5 0x28#12)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.bge 0x0#5 0xe#5 0x0#1 0x1#6 0xa#4 0x0#1)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
 
 def textAt25 (k : Nat) : TWord :=
   if k < 256 then
@@ -38440,190 +38440,190 @@ def textAt25 (k : Nat) : TWord :=
               if k < 4 then
                 if k < 2 then
                   if k < 1 then
-                    .insn (.ld 0xe#5 0x12#5 0x18#12)
+                    .insn (.addi 0xa#5 0x14#5 0x0#12)
                   else
-                    .insn (.lw 0xd#5 0xe#5 0x0#12)
+                    .insn (.ld 0x14#5 0x2#5 0x0#12)
                 else
                   if k < 3 then
-                    .insn (.addiw 0x8#5 0x8#5 0x1#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xfff#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
               else
                 if k < 6 then
                   if k < 5 then
-                    .insn (.slliw 0xb#5 0xd#5 0x2#5)
+                    .insn (.addi 0xa#5 0x13#5 0x0#12)
                   else
-                    .insn (.blt 0xd#5 0x0#5 0x0#1 0x0#6 0x4#4 0x0#1)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 7 then
-                    .insn (.addiw 0xc#5 0xb#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x34a#10 0x0#1 0xff#8)
                   else
-                    .insn (.sw 0xf#5 0xc#5 0x0#7 0x0#5)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
             else
               if k < 12 then
                 if k < 10 then
                   if k < 9 then
-                    .insn (.lw 0xd#5 0x10#5 0x28#12)
-                  else
-                    .insn (.addi 0xe#5 0xe#5 0x4#12)
-                else
-                  if k < 11 then
-                    .insn (.addi 0xf#5 0xf#5 0x4#12)
-                  else
-                    .insn (.blt 0x8#5 0xd#5 0x1#1 0x3e#6 0xc#4 0x1#1)
-              else
-                if k < 14 then
-                  if k < 13 then
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
                     .insn (.ld 0x1#5 0x2#5 0x28#12)
                 else
-                  if k < 15 then
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                  if k < 11 then
+                    .insn (.addi 0x14#5 0x0#5 0x0#12)
                   else
                     .insn (.ld 0x9#5 0x2#5 0x18#12)
+              else
+                if k < 14 then
+                  if k < 13 then
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                  else
+                    .insn (.addi 0xa#5 0x14#5 0x0#12)
+                else
+                  if k < 15 then
+                    .insn (.ld 0x14#5 0x2#5 0x0#12)
+                  else
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
           else
             if k < 24 then
               if k < 20 then
                 if k < 18 then
                   if k < 17 then
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x14#5 0x0#12)
+                    .insn (.lui 0xf#5 0x1#20)
                 else
                   if k < 19 then
-                    .insn (.ld 0x14#5 0x2#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.addiw 0xf#5 0xf#5 0x800#12)
               else
                 if k < 22 then
                   if k < 21 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                   else
-                    .insn (.addi 0xa#5 0x13#5 0x0#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
                 else
                   if k < 23 then
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x328#10 0x0#1 0xff#8)
+                    .insn (.addw 0xf#5 0xf#5 0xd#5)
             else
               if k < 28 then
                 if k < 26 then
                   if k < 25 then
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.lui 0x10#5 0x1#20)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.slliw 0x12#5 0xb#5 0x7#5)
                 else
                   if k < 27 then
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.addi 0x8#5 0xc#5 0x0#12)
                   else
-                    .insn (.addi 0x14#5 0x0#5 0x0#12)
+                    .insn (.bgeu 0xf#5 0x10#5 0x0#1 0x1#6 0xe#4 0x0#1)
               else
                 if k < 30 then
                   if k < 29 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.addiw 0xe#5 0xd#5 0x0#12)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.slliw 0xb#5 0xe#5 0x14#5)
                 else
                   if k < 31 then
-                    .insn (.addi 0xa#5 0x14#5 0x0#12)
+                    .insn (.or 0xb#5 0xb#5 0x12#5)
                   else
-                    .insn (.ld 0x14#5 0x2#5 0x0#12)
+                    .insn (.slliw 0x8#5 0xc#5 0xf#5)
         else
           if k < 48 then
             if k < 40 then
               if k < 36 then
                 if k < 34 then
                   if k < 33 then
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.or 0xb#5 0xb#5 0x8#5)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.lui 0xf#5 0x3#20)
                 else
                   if k < 35 then
-                    .insn (.lui 0xf#5 0x1#20)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
               else
                 if k < 38 then
                   if k < 37 then
-                    .insn (.addiw 0xf#5 0xf#5 0x800#12)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.addi 0xf#5 0xf#5 0x3#12)
                 else
                   if k < 39 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
+                    .insn (.or 0xb#5 0xb#5 0xf#5)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
             else
               if k < 44 then
                 if k < 42 then
                   if k < 41 then
-                    .insn (.addw 0xf#5 0xf#5 0xd#5)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.lui 0x10#5 0x1#20)
+                    .insn (.jal 0x0#5 0x1#1 0x3a#10 0x1#1 0xff#8)
                 else
                   if k < 43 then
-                    .insn (.slliw 0x12#5 0xb#5 0x7#5)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                   else
-                    .insn (.addi 0x8#5 0xc#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x1f#12)
               else
                 if k < 46 then
                   if k < 45 then
-                    .insn (.bgeu 0xf#5 0x10#5 0x0#1 0x1#6 0xe#4 0x0#1)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.addiw 0xe#5 0xd#5 0x0#12)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
                 else
                   if k < 47 then
-                    .insn (.slliw 0xb#5 0xe#5 0x14#5)
+                    .insn (.jal 0x1#5 0x1#1 0x6e#10 0x1#1 0xff#8)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x12#5)
+                    .insn (.lui 0xf#5 0xf9#20)
           else
             if k < 56 then
               if k < 52 then
                 if k < 50 then
                   if k < 49 then
-                    .insn (.slliw 0x8#5 0xc#5 0xf#5)
+                    .insn (.slliw 0x8#5 0x8#5 0x14#5)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x8#5)
+                    .insn (.addi 0xf#5 0xf#5 0xfb3#12)
                 else
                   if k < 51 then
-                    .insn (.lui 0xf#5 0x3#20)
+                    .insn (.or 0xb#5 0x8#5 0xf#5)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
               else
                 if k < 54 then
                   if k < 53 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x22#10 0x1#1 0xff#8)
                 else
                   if k < 55 then
-                    .insn (.addi 0xf#5 0xf#5 0x3#12)
+                    .insn (.lui 0xb#5 0xfb#20)
                   else
-                    .insn (.or 0xb#5 0xb#5 0xf#5)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
             else
               if k < 60 then
                 if k < 58 then
                   if k < 57 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x3#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                 else
                   if k < 59 then
-                    .insn (.jal 0x0#5 0x1#1 0x18#10 0x1#1 0xff#8)
+                    .insn (.or 0xb#5 0xb#5 0x12#5)
                   else
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
               else
                 if k < 62 then
                   if k < 61 then
-                    .insn (.addi 0xb#5 0x0#5 0x1f#12)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                 else
                   if k < 63 then
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x4c#10 0x1#1 0xff#8)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
       else
         if k < 96 then
           if k < 80 then
@@ -38631,190 +38631,190 @@ def textAt25 (k : Nat) : TWord :=
               if k < 68 then
                 if k < 66 then
                   if k < 65 then
-                    .insn (.lui 0xf#5 0xf9#20)
+                    .insn (.jal 0x0#5 0x1#1 0xc#10 0x1#1 0xff#8)
                   else
-                    .insn (.slliw 0x8#5 0x8#5 0x14#5)
+                    .insn (.ld 0x10#5 0xa#5 0x8#12)
                 else
                   if k < 67 then
-                    .insn (.addi 0xf#5 0xf#5 0xfb3#12)
+                    .insn (.slli 0xf#5 0xb#5 0x2#6)
                   else
-                    .insn (.or 0xb#5 0x8#5 0xf#5)
+                    .insn (.add 0x10#5 0x10#5 0xf#5)
               else
                 if k < 70 then
                   if k < 69 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.lw 0xe#5 0x10#5 0x0#12)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.subw 0xf#5 0xc#5 0xb#5)
                 else
                   if k < 71 then
-                    .insn (.jal 0x1#5 0x1#1 0x0#10 0x1#1 0xff#8)
+                    .insn (.slliw 0xd#5 0xf#5 0x2#5)
                   else
-                    .insn (.lui 0xb#5 0xfb#20)
+                    .insn (.andi 0xb#5 0xe#5 0x7f#12)
             else
               if k < 76 then
                 if k < 74 then
                   if k < 73 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0xc#5 0x0#5 0x63#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x3#12)
+                    .insn (.addi 0xf#5 0xd#5 0x0#12)
                 else
                   if k < 75 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.beq 0xb#5 0xc#5 0x0#1 0x3#6 0x8#4 0x0#1)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x12#5)
+                    .insn (.lui 0xc#5 0x100#20)
               else
                 if k < 78 then
                   if k < 77 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addw 0xc#5 0xc#5 0xd#5)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.lui 0xb#5 0x200#20)
                 else
                   if k < 79 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.bgeu 0xc#5 0xb#5 0x0#1 0x2#6 0xa#4 0x0#1)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.lui 0xc#5 0xff#20)
           else
             if k < 88 then
               if k < 84 then
                 if k < 82 then
                   if k < 81 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.slli 0xe#5 0xe#5 0x34#6)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x3ea#10 0x0#1 0xff#8)
+                    .insn (.and 0xd#5 0xd#5 0xc#5)
                 else
                   if k < 83 then
-                    .insn (.ld 0x10#5 0xa#5 0x8#12)
+                    .insn (.sraiw 0xb#5 0xf#5 0x14#5)
                   else
-                    .insn (.slli 0xf#5 0xb#5 0x2#6)
+                    .insn (.srli 0xe#5 0xe#5 0x34#6)
               else
                 if k < 86 then
                   if k < 85 then
-                    .insn (.add 0x10#5 0x10#5 0xf#5)
+                    .insn (.or 0xe#5 0xe#5 0xd#5)
                   else
-                    .insn (.lw 0xe#5 0x10#5 0x0#12)
+                    .insn (.slliw 0xb#5 0xb#5 0x1f#5)
                 else
                   if k < 87 then
-                    .insn (.subw 0xf#5 0xc#5 0xb#5)
+                    .insn (.sraiw 0xd#5 0xf#5 0xb#5)
                   else
-                    .insn (.slliw 0xd#5 0xf#5 0x2#5)
+                    .insn (.slliw 0xc#5 0xf#5 0x14#5)
             else
               if k < 92 then
                 if k < 90 then
                   if k < 89 then
-                    .insn (.andi 0xb#5 0xe#5 0x7f#12)
+                    .insn (.or 0xf#5 0xe#5 0xb#5)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x63#12)
+                    .insn (.lui 0xe#5 0x7fe00#20)
                 else
                   if k < 91 then
-                    .insn (.addi 0xf#5 0xd#5 0x0#12)
+                    .insn (.and 0xc#5 0xc#5 0xe#5)
                   else
-                    .insn (.beq 0xb#5 0xc#5 0x0#1 0x3#6 0x8#4 0x0#1)
+                    .insn (.slliw 0xe#5 0xd#5 0x14#5)
               else
                 if k < 94 then
                   if k < 93 then
-                    .insn (.lui 0xc#5 0x100#20)
+                    .insn (.lui 0xd#5 0x100#20)
                   else
-                    .insn (.addw 0xc#5 0xc#5 0xd#5)
+                    .insn (.or 0xf#5 0xf#5 0xc#5)
                 else
                   if k < 95 then
-                    .insn (.lui 0xb#5 0x200#20)
+                    .insn (.and 0xe#5 0xe#5 0xd#5)
                   else
-                    .insn (.bgeu 0xc#5 0xb#5 0x0#1 0x2#6 0xa#4 0x0#1)
+                    .insn (.or 0xf#5 0xf#5 0xe#5)
         else
           if k < 112 then
             if k < 104 then
               if k < 100 then
                 if k < 98 then
                   if k < 97 then
-                    .insn (.lui 0xc#5 0xff#20)
+                    .insn (.addiw 0xf#5 0xf#5 0x0#12)
                   else
-                    .insn (.slli 0xe#5 0xe#5 0x34#6)
+                    .insn (.sw 0x10#5 0xf#5 0x0#7 0x0#5)
                 else
                   if k < 99 then
-                    .insn (.and 0xd#5 0xd#5 0xc#5)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.sraiw 0xb#5 0xf#5 0x14#5)
+                    .insn (.addi 0xc#5 0x0#5 0x1#12)
               else
                 if k < 102 then
                   if k < 101 then
-                    .insn (.srli 0xe#5 0xe#5 0x34#6)
+                    .insn (.sb 0xa#5 0xc#5 0xa#7 0x18#5)
                   else
-                    .insn (.or 0xe#5 0xe#5 0xd#5)
+                    .insn (.jal 0x0#5 0x1#1 0x3d4#10 0x1#1 0xff#8)
                 else
                   if k < 103 then
-                    .insn (.slliw 0xb#5 0xb#5 0x1f#5)
+                    .insn (.lui 0xd#5 0x1#20)
                   else
-                    .insn (.sraiw 0xd#5 0xf#5 0xb#5)
+                    .insn (.addw 0xd#5 0xd#5 0xf#5)
             else
               if k < 108 then
                 if k < 106 then
                   if k < 105 then
-                    .insn (.slliw 0xc#5 0xf#5 0x14#5)
+                    .insn (.lui 0xc#5 0x2#20)
                   else
-                    .insn (.or 0xf#5 0xe#5 0xb#5)
+                    .insn (.bltu 0xd#5 0xc#5 0x0#1 0x0#6 0x6#4 0x0#1)
                 else
                   if k < 107 then
-                    .insn (.lui 0xe#5 0x7fe00#20)
+                    .insn (.addi 0xd#5 0x0#5 0x1#12)
                   else
-                    .insn (.and 0xc#5 0xc#5 0xe#5)
+                    .insn (.sb 0xa#5 0xd#5 0xa#7 0x18#5)
               else
                 if k < 110 then
                   if k < 109 then
-                    .insn (.slliw 0xe#5 0xd#5 0x14#5)
+                    .insn (.lui 0xb#5 0x1fff#20)
                   else
-                    .insn (.lui 0xd#5 0x100#20)
+                    .insn (.sraiw 0xd#5 0xf#5 0xc#5)
                 else
                   if k < 111 then
-                    .insn (.or 0xf#5 0xf#5 0xc#5)
+                    .insn (.addi 0xb#5 0xb#5 0x7f#12)
                   else
-                    .insn (.and 0xe#5 0xe#5 0xd#5)
+                    .insn (.sraiw 0xc#5 0xf#5 0x5#5)
           else
             if k < 120 then
               if k < 116 then
                 if k < 114 then
                   if k < 113 then
-                    .insn (.or 0xf#5 0xf#5 0xe#5)
+                    .insn (.slliw 0xd#5 0xd#5 0x1f#5)
                   else
-                    .insn (.addiw 0xf#5 0xf#5 0x0#12)
+                    .insn (.and 0xe#5 0xe#5 0xb#5)
                 else
                   if k < 115 then
-                    .insn (.sw 0x10#5 0xf#5 0x0#7 0x0#5)
+                    .insn (.or 0xe#5 0xe#5 0xd#5)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.slliw 0xc#5 0xc#5 0x19#5)
               else
                 if k < 118 then
                   if k < 117 then
-                    .insn (.addi 0xc#5 0x0#5 0x1#12)
+                    .insn (.lui 0xd#5 0x7e000#20)
                   else
-                    .insn (.sb 0xa#5 0xc#5 0xa#7 0x18#5)
+                    .insn (.lui 0xa#5 0x1#20)
                 else
                   if k < 119 then
-                    .insn (.jal 0x0#5 0x1#1 0x3d4#10 0x1#1 0xff#8)
+                    .insn (.and 0xc#5 0xc#5 0xd#5)
                   else
-                    .insn (.lui 0xd#5 0x1#20)
+                    .insn (.slliw 0xb#5 0xf#5 0x7#5)
             else
               if k < 124 then
                 if k < 122 then
                   if k < 121 then
-                    .insn (.addw 0xd#5 0xd#5 0xf#5)
+                    .insn (.sraiw 0xd#5 0xf#5 0xb#5)
                   else
-                    .insn (.lui 0xc#5 0x2#20)
+                    .insn (.addi 0xa#5 0xa#5 0xf00#12)
                 else
                   if k < 123 then
-                    .insn (.bltu 0xd#5 0xc#5 0x0#1 0x0#6 0x6#4 0x0#1)
+                    .insn (.or 0xf#5 0xe#5 0xc#5)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x1#12)
+                    .insn (.and 0xc#5 0xb#5 0xa#5)
               else
                 if k < 126 then
                   if k < 125 then
-                    .insn (.sb 0xa#5 0xd#5 0xa#7 0x18#5)
+                    .insn (.slliw 0xe#5 0xd#5 0x7#5)
                   else
-                    .insn (.lui 0xb#5 0x1fff#20)
+                    .insn (.or 0xf#5 0xf#5 0xc#5)
                 else
                   if k < 127 then
-                    .insn (.sraiw 0xd#5 0xf#5 0xc#5)
+                    .insn (.andi 0xe#5 0xe#5 0xff#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x7f#12)
+                    .insn (.or 0xf#5 0xf#5 0xe#5)
     else
       if k < 192 then
         if k < 160 then
@@ -38823,187 +38823,190 @@ def textAt25 (k : Nat) : TWord :=
               if k < 132 then
                 if k < 130 then
                   if k < 129 then
-                    .insn (.sraiw 0xc#5 0xf#5 0x5#5)
+                    .insn (.addiw 0xf#5 0xf#5 0x0#12)
                   else
-                    .insn (.slliw 0xd#5 0xd#5 0x1f#5)
+                    .insn (.sw 0x10#5 0xf#5 0x0#7 0x0#5)
                 else
                   if k < 131 then
-                    .insn (.and 0xe#5 0xe#5 0xb#5)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.or 0xe#5 0xe#5 0xd#5)
+                    .insn (.lw 0xe#5 0xa#5 0x28#12)
               else
                 if k < 134 then
                   if k < 133 then
-                    .insn (.slliw 0xc#5 0xc#5 0x19#5)
+                    .insn (.bge 0x0#5 0xe#5 0x0#1 0x4#6 0xc#4 0x0#1)
                   else
-                    .insn (.lui 0xd#5 0x7e000#20)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                 else
                   if k < 135 then
-                    .insn (.lui 0xa#5 0x1#20)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                   else
-                    .insn (.and 0xc#5 0xc#5 0xd#5)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
             else
               if k < 140 then
                 if k < 138 then
                   if k < 137 then
-                    .insn (.slliw 0xb#5 0xf#5 0x7#5)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                   else
-                    .insn (.sraiw 0xd#5 0xf#5 0xb#5)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                 else
                   if k < 139 then
-                    .insn (.addi 0xa#5 0xa#5 0xf00#12)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
                   else
-                    .insn (.or 0xf#5 0xe#5 0xc#5)
+                    .insn (.ld 0x13#5 0xa#5 0x18#12)
               else
                 if k < 142 then
                   if k < 141 then
-                    .insn (.and 0xc#5 0xb#5 0xa#5)
+                    .insn (.ld 0x8#5 0xa#5 0x20#12)
                   else
-                    .insn (.slliw 0xe#5 0xd#5 0x7#5)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                 else
                   if k < 143 then
-                    .insn (.or 0xf#5 0xf#5 0xc#5)
+                    .insn (.addi 0x12#5 0xa#5 0x0#12)
                   else
-                    .insn (.andi 0xe#5 0xe#5 0xff#12)
+                    .insn (.addi 0x9#5 0x0#5 0x0#12)
           else
             if k < 152 then
               if k < 148 then
                 if k < 146 then
                   if k < 145 then
-                    .insn (.or 0xf#5 0xf#5 0xe#5)
+                    .insn (.addi 0x14#5 0x0#5 0x1#12)
                   else
-                    .insn (.addiw 0xf#5 0xf#5 0x0#12)
+                    .insn (.jal 0x0#5 0x0#1 0xa#10 0x0#1 0x0#8)
                 else
                   if k < 147 then
-                    .insn (.sw 0x10#5 0xf#5 0x0#7 0x0#5)
+                    .insn (.sb 0x12#5 0x14#5 0xa#7 0x18#5)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addiw 0x9#5 0x9#5 0x1#12)
               else
                 if k < 150 then
                   if k < 149 then
-                    .insn (.lw 0xe#5 0xa#5 0x28#12)
+                    .insn (.addi 0x8#5 0x8#5 0x8#12)
                   else
-                    .insn (.bge 0x0#5 0xe#5 0x0#1 0x4#6 0xc#4 0x0#1)
+                    .insn (.bge 0x9#5 0xe#5 0x0#1 0x1#6 0xa#4 0x0#1)
                 else
                   if k < 151 then
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.lw 0xf#5 0x8#5 0x4#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
             else
               if k < 156 then
                 if k < 154 then
                   if k < 153 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.slli 0xf#5 0xf#5 0x2#6)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.add 0xf#5 0x13#5 0xf#5)
                 else
                   if k < 155 then
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.lw 0xc#5 0xf#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
+                    .insn (.blt 0xc#5 0x0#5 0x1#1 0x3e#6 0xe#4 0x1#1)
               else
                 if k < 158 then
                   if k < 157 then
-                    .insn (.ld 0x13#5 0xa#5 0x18#12)
+                    .insn (.lw 0xb#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0x8#5 0xa#5 0x20#12)
+                    .insn (.addiw 0x9#5 0x9#5 0x1#12)
                 else
                   if k < 159 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.addi 0x8#5 0x8#5 0x8#12)
                   else
-                    .insn (.addi 0x12#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x344#10 0x1#1 0xff#8)
         else
           if k < 176 then
             if k < 168 then
               if k < 164 then
                 if k < 162 then
                   if k < 161 then
-                    .insn (.addi 0x9#5 0x0#5 0x0#12)
+                    .insn (.lw 0xe#5 0x12#5 0x28#12)
                   else
-                    .insn (.addi 0x14#5 0x0#5 0x1#12)
+                    .insn (.blt 0x9#5 0xe#5 0x1#1 0x3e#6 0xa#4 0x1#1)
                 else
                   if k < 163 then
-                    .insn (.jal 0x0#5 0x0#1 0xa#10 0x0#1 0x0#8)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                   else
-                    .insn (.sb 0x12#5 0x14#5 0xa#7 0x18#5)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
               else
                 if k < 166 then
                   if k < 165 then
-                    .insn (.addiw 0x9#5 0x9#5 0x1#12)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0x8#5 0x8#5 0x8#12)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                 else
                   if k < 167 then
-                    .insn (.bge 0x9#5 0xe#5 0x0#1 0x1#6 0xa#4 0x0#1)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
-                    .insn (.lw 0xf#5 0x8#5 0x4#12)
+                    .insn (.ld 0x14#5 0x2#5 0x0#12)
             else
               if k < 172 then
                 if k < 170 then
                   if k < 169 then
-                    .insn (.addi 0xa#5 0x12#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.slli 0xf#5 0xf#5 0x2#6)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                 else
                   if k < 171 then
-                    .insn (.add 0xf#5 0x13#5 0xf#5)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.lw 0xc#5 0xf#5 0x0#12)
+                    .insn (.lw 0xf#5 0xa#5 0x138#12)
               else
                 if k < 174 then
                   if k < 173 then
-                    .insn (.blt 0xc#5 0x0#5 0x1#1 0x3e#6 0xe#4 0x1#1)
+                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x0#6 0x4#4 0x0#1)
                   else
-                    .insn (.lw 0xb#5 0x8#5 0x0#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                 else
                   if k < 175 then
-                    .insn (.addiw 0x9#5 0x9#5 0x1#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                   else
-                    .insn (.addi 0x8#5 0x8#5 0x8#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
           else
             if k < 184 then
               if k < 180 then
                 if k < 178 then
                   if k < 177 then
-                    .insn (.jal 0x1#5 0x1#1 0x344#10 0x1#1 0xff#8)
+                    .insn (.addi 0x13#5 0xb#5 0x0#12)
                   else
-                    .insn (.lw 0xe#5 0x12#5 0x28#12)
+                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
                 else
                   if k < 179 then
-                    .insn (.blt 0x9#5 0xe#5 0x1#1 0x3e#6 0xa#4 0x1#1)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
               else
                 if k < 182 then
                   if k < 181 then
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                 else
                   if k < 183 then
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.jal 0x1#5 0x1#1 0x31e#10 0x0#1 0xff#8)
             else
               if k < 188 then
                 if k < 186 then
                   if k < 185 then
-                    .insn (.ld 0x14#5 0x2#5 0x0#12)
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.lw 0xf#5 0x8#5 0x138#12)
                 else
-                  .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                  if k < 187 then
+                    .insn (.addiw 0x14#5 0xc#5 0xfff#12)
+                  else
+                    .insn (.bge 0x0#5 0xf#5 0x0#1 0x1#6 0xc#4 0x0#1)
               else
                 if k < 190 then
                   if k < 189 then
-                    .insn (.lw 0xf#5 0xa#5 0x138#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                   else
-                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x0#6 0x4#4 0x0#1)
+                    .insn (.addi 0x9#5 0x0#5 0x0#12)
                 else
                   if k < 191 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addi 0x12#5 0x8#5 0x38#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.jal 0x0#5 0x0#1 0x4#10 0x0#1 0x0#8)
       else
         if k < 224 then
           if k < 208 then
@@ -39011,190 +39014,190 @@ def textAt25 (k : Nat) : TWord :=
               if k < 196 then
                 if k < 194 then
                   if k < 193 then
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
                   else
-                    .insn (.addi 0x13#5 0xb#5 0x0#12)
+                    .insn (.lw 0xb#5 0x12#5 0x0#12)
                 else
                   if k < 195 then
-                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.addiw 0x9#5 0x9#5 0x1#12)
               else
                 if k < 198 then
                   if k < 197 then
-                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
+                    .insn (.jal 0x1#5 0x1#1 0x2fa#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.lw 0xf#5 0x8#5 0x138#12)
                 else
                   if k < 199 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.addi 0x12#5 0x12#5 0x4#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.blt 0x9#5 0xf#5 0x1#1 0x3f#6 0x2#4 0x1#1)
             else
               if k < 204 then
                 if k < 202 then
                   if k < 201 then
-                    .insn (.jal 0x1#5 0x1#1 0x2fc#10 0x0#1 0xff#8)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                   else
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
                 else
                   if k < 203 then
-                    .insn (.lw 0xf#5 0x8#5 0x138#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addiw 0x14#5 0xc#5 0xfff#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
               else
                 if k < 206 then
                   if k < 205 then
-                    .insn (.bge 0x0#5 0xf#5 0x0#1 0x1#6 0xc#4 0x0#1)
+                    .insn (.jal 0x1#5 0x1#1 0x332#10 0x0#1 0xff#8)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.ld 0xf#5 0x8#5 0x0#12)
                 else
                   if k < 207 then
-                    .insn (.addi 0x9#5 0x0#5 0x0#12)
+                    .insn (.slli 0x13#5 0x13#5 0x1#6)
                   else
-                    .insn (.addi 0x12#5 0x8#5 0x38#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
           else
             if k < 216 then
               if k < 212 then
                 if k < 210 then
                   if k < 209 then
-                    .insn (.jal 0x0#5 0x0#1 0x4#10 0x0#1 0x0#8)
+                    .insn (.ld 0xf#5 0xf#5 0x40#12)
                   else
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
+                    .insn (.addi 0xb#5 0x0#5 0x6#12)
                 else
                   if k < 211 then
-                    .insn (.lw 0xb#5 0x12#5 0x0#12)
+                    .insn (.add 0xf#5 0xf#5 0x13#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lh 0xc#5 0xf#5 0x0#12)
               else
                 if k < 214 then
                   if k < 213 then
-                    .insn (.addiw 0x9#5 0x9#5 0x1#12)
+                    .insn (.jal 0x1#5 0x1#1 0x322#10 0x0#1 0xff#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2fa#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 215 then
-                    .insn (.lw 0xf#5 0x8#5 0x138#12)
+                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
                   else
-                    .insn (.addi 0x12#5 0x12#5 0x4#12)
+                    .insn (.lw 0x9#5 0x8#5 0x30#12)
             else
               if k < 220 then
                 if k < 218 then
                   if k < 217 then
-                    .insn (.blt 0x9#5 0xf#5 0x1#1 0x3f#6 0x2#4 0x1#1)
+                    .insn (.jal 0x1#5 0x1#1 0x2dc#10 0x0#1 0xff#8)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.lw 0xb#5 0x8#5 0x10#12)
                 else
                   if k < 219 then
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 222 then
                   if k < 221 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.addiw 0xb#5 0xb#5 0xfff#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x310#10 0x0#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x2c8#10 0x1#1 0xff#8)
                 else
                   if k < 223 then
-                    .insn (.ld 0xf#5 0x8#5 0x0#12)
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
                   else
-                    .insn (.slli 0x13#5 0x13#5 0x1#6)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
         else
           if k < 240 then
             if k < 232 then
               if k < 228 then
                 if k < 226 then
                   if k < 225 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
-                    .insn (.ld 0xf#5 0xf#5 0x40#12)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                 else
                   if k < 227 then
-                    .insn (.addi 0xb#5 0x0#5 0x6#12)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x13#5)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
               else
                 if k < 230 then
                   if k < 229 then
-                    .insn (.lh 0xc#5 0xf#5 0x0#12)
+                    .insn (.addi 0xb#5 0x14#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x300#10 0x0#1 0xff#8)
+                    .insn (.ld 0x14#5 0x2#5 0x0#12)
                 else
                   if k < 231 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
+                    .insn (.jal 0x0#5 0x1#1 0x2b4#10 0x1#1 0xff#8)
             else
               if k < 236 then
                 if k < 234 then
                   if k < 233 then
-                    .insn (.lw 0x9#5 0x8#5 0x30#12)
+                    .insn (.add 0xb#5 0xb#5 0xc#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2ba#10 0x0#1 0xff#8)
+                    .insn (.lbu 0xe#5 0xb#5 0x0#12)
                 else
                   if k < 235 then
-                    .insn (.lw 0xb#5 0x8#5 0x10#12)
+                    .insn (.add 0xf#5 0xa#5 0xc#5)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addiw 0xa#5 0xe#5 0x0#12)
               else
                 if k < 238 then
                   if k < 237 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.beq 0xe#5 0x0#5 0x0#1 0x4#6 0x8#4 0x0#1)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0xfff#12)
+                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
                 else
                   if k < 239 then
-                    .insn (.jal 0x1#5 0x1#1 0x2c8#10 0x1#1 0xff#8)
+                    .insn (.addi 0xd#5 0x0#5 0x23#12)
                   else
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
+                    .insn (.bgeu 0xd#5 0xf#5 0x0#1 0x1#6 0x2#4 0x0#1)
           else
             if k < 248 then
               if k < 244 then
                 if k < 242 then
                   if k < 241 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addiw 0xf#5 0xf#5 0xfd9#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.andi 0xf#5 0xf#5 0xff#12)
                 else
                   if k < 243 then
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.addi 0xe#5 0x0#5 0x2#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.bltu 0xe#5 0xf#5 0x0#1 0x3#6 0x4#4 0x0#1)
               else
                 if k < 246 then
                   if k < 245 then
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.addi 0xa#5 0xa#5 0xff8#12)
                   else
-                    .insn (.addi 0xb#5 0x14#5 0x0#12)
+                    .insn (.sltiu 0xa#5 0xa#5 0x1#12)
                 else
                   if k < 247 then
-                    .insn (.ld 0x14#5 0x2#5 0x0#12)
+                    .insn (.slli 0xa#5 0xa#5 0x2#6)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
             else
               if k < 252 then
                 if k < 250 then
                   if k < 249 then
-                    .insn (.jal 0x0#5 0x1#1 0x2b4#10 0x1#1 0xff#8)
+                    .insn (.addi 0xd#5 0x0#5 0x21#12)
                   else
-                    .insn (.add 0xb#5 0xb#5 0xc#5)
+                    .insn (.bltu 0xd#5 0xf#5 0x0#1 0x2#6 0x4#4 0x0#1)
                 else
                   if k < 251 then
-                    .insn (.lbu 0xe#5 0xb#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x1c#12)
                   else
-                    .insn (.add 0xf#5 0xa#5 0xc#5)
+                    .insn (.beq 0xf#5 0xd#5 0x0#1 0x2#6 0x0#4 0x0#1)
               else
                 if k < 254 then
                   if k < 253 then
-                    .insn (.addiw 0xa#5 0xe#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x1#12)
                   else
-                    .insn (.beq 0xe#5 0x0#5 0x0#1 0x4#6 0x8#4 0x0#1)
+                    .insn (.beq 0xa#5 0xd#5 0x0#1 0x2#6 0xc#4 0x0#1)
                 else
                   if k < 255 then
-                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
+                    .insn (.addiw 0xe#5 0xe#5 0xfff#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x23#12)
+                    .insn (.addi 0xd#5 0x0#5 0x2#12)
   else
     if k < 384 then
       if k < 320 then
@@ -39204,190 +39207,187 @@ def textAt25 (k : Nat) : TWord :=
               if k < 260 then
                 if k < 258 then
                   if k < 257 then
-                    .insn (.bgeu 0xd#5 0xf#5 0x0#1 0x1#6 0x2#4 0x0#1)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.addiw 0xf#5 0xf#5 0xfd9#12)
+                    .insn (.bltu 0xd#5 0xe#5 0x0#1 0x2#6 0x4#4 0x0#1)
                 else
                   if k < 259 then
-                    .insn (.andi 0xf#5 0xf#5 0xff#12)
+                    .insn (.addi 0xe#5 0x0#5 0x20#12)
                   else
-                    .insn (.addi 0xe#5 0x0#5 0x2#12)
+                    .insn (.bltu 0xe#5 0xf#5 0x0#1 0x2#6 0x0#4 0x0#1)
               else
                 if k < 262 then
                   if k < 261 then
-                    .insn (.bltu 0xe#5 0xf#5 0x0#1 0x3#6 0x4#4 0x0#1)
+                    .insn (.lui 0xa#5 0x1d00#20)
                   else
-                    .insn (.addi 0xa#5 0xa#5 0xff8#12)
+                    .insn (.addi 0xa#5 0xa#5 0x80f#12)
                 else
                   if k < 263 then
-                    .insn (.sltiu 0xa#5 0xa#5 0x1#12)
+                    .insn (.slli 0xa#5 0xa#5 0x8#6)
                   else
-                    .insn (.slli 0xa#5 0xa#5 0x2#6)
+                    .insn (.srl 0xa#5 0xa#5 0xf#5)
             else
               if k < 268 then
                 if k < 266 then
                   if k < 265 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.slli 0xa#5 0xa#5 0x1#6)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x21#12)
+                    .insn (.andi 0xa#5 0xa#5 0x2#12)
                 else
                   if k < 267 then
-                    .insn (.bltu 0xd#5 0xf#5 0x0#1 0x2#6 0x4#4 0x0#1)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x1c#12)
+                    .insn (.addi 0xf#5 0x0#5 0x4#12)
               else
                 if k < 270 then
                   if k < 269 then
-                    .insn (.beq 0xf#5 0xd#5 0x0#1 0x2#6 0x0#4 0x0#1)
+                    .insn (.beq 0xa#5 0xf#5 0x0#1 0x0#6 0xc#4 0x0#1)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x1#12)
+                    .insn (.addi 0xa#5 0xa#5 0xfff#12)
                 else
                   if k < 271 then
-                    .insn (.beq 0xa#5 0xd#5 0x0#1 0x2#6 0xc#4 0x0#1)
+                    .insn (.sltiu 0xa#5 0xa#5 0x1#12)
                   else
-                    .insn (.addiw 0xe#5 0xe#5 0xfff#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
           else
             if k < 280 then
               if k < 276 then
                 if k < 274 then
                   if k < 273 then
-                    .insn (.addi 0xd#5 0x0#5 0x2#12)
+                    .insn (.addi 0xa#5 0x0#5 0x5#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                 else
                   if k < 275 then
-                    .insn (.bltu 0xd#5 0xe#5 0x0#1 0x2#6 0x4#4 0x0#1)
+                    .insn (.addi 0xa#5 0x0#5 0x3#12)
                   else
-                    .insn (.addi 0xe#5 0x0#5 0x20#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
               else
                 if k < 278 then
                   if k < 277 then
-                    .insn (.bltu 0xe#5 0xf#5 0x0#1 0x2#6 0x0#4 0x0#1)
+                    .insn (.ld 0xf#5 0xa#5 0x0#12)
                   else
-                    .insn (.lui 0xa#5 0x1d00#20)
+                    .insn (.lw 0xf#5 0xf#5 0x14#12)
                 else
                   if k < 279 then
-                    .insn (.addi 0xa#5 0xa#5 0x80f#12)
+                    .insn (.bge 0x0#5 0xf#5 0x0#1 0x4#6 0xe#4 0x0#1)
                   else
-                    .insn (.slli 0xa#5 0xa#5 0x8#6)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
             else
               if k < 284 then
                 if k < 282 then
                   if k < 281 then
-                    .insn (.srl 0xa#5 0xa#5 0xf#5)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
                   else
-                    .insn (.slli 0xa#5 0xa#5 0x1#6)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                 else
                   if k < 283 then
-                    .insn (.andi 0xa#5 0xa#5 0x2#12)
+                    .insn (.lui 0x9#5 0x4001a#20)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.lui 0x13#5 0x4b#20)
               else
                 if k < 286 then
                   if k < 285 then
-                    .insn (.addi 0xf#5 0x0#5 0x4#12)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                   else
-                    .insn (.beq 0xa#5 0xf#5 0x0#1 0x0#6 0xc#4 0x0#1)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                 else
                   if k < 287 then
-                    .insn (.addi 0xa#5 0xa#5 0xfff#12)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
                   else
-                    .insn (.sltiu 0xa#5 0xa#5 0x1#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
         else
           if k < 304 then
             if k < 296 then
               if k < 292 then
                 if k < 290 then
                   if k < 289 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addi 0x12#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x5#12)
+                    .insn (.addi 0x9#5 0x9#5 0x688#12)
                 else
                   if k < 291 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addi 0x8#5 0x0#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x3#12)
+                    .insn (.addi 0x13#5 0x13#5 0x3#12)
               else
                 if k < 294 then
                   if k < 293 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addi 0x14#5 0x0#5 0x5#12)
                   else
-                    .insn (.slliw 0xf#5 0xb#5 0xf#5)
+                    .insn (.lw 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 295 then
-                    .insn (.lui 0xe#5 0x1306#20)
+                    .insn (.slliw 0xf#5 0x8#5 0x17#5)
                   else
-                    .insn (.slliw 0xb#5 0xb#5 0x7#5)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
             else
               if k < 300 then
                 if k < 298 then
                   if k < 297 then
-                    .insn (.or 0xb#5 0xf#5 0xb#5)
+                    .insn (.slliw 0xb#5 0xb#5 0x7#5)
                   else
-                    .insn (.addi 0xe#5 0xe#5 0x33#12)
+                    .insn (.or 0xb#5 0xb#5 0xf#5)
                 else
                   if k < 299 then
-                    .insn (.or 0xb#5 0xb#5 0xe#5)
+                    .insn (.or 0xb#5 0xb#5 0x13#5)
                   else
                     .insn (.addiw 0xb#5 0xb#5 0x0#12)
               else
                 if k < 302 then
                   if k < 301 then
-                    .insn (.jal 0x0#5 0x1#1 0x234#10 0x0#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x234#10 0x0#1 0xff#8)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfb0#12)
+                    .insn (.ld 0xf#5 0x12#5 0x0#12)
                 else
                   if k < 303 then
-                    .insn (.lui 0xb#5 0xfc010#20)
+                    .insn (.addiw 0x8#5 0x8#5 0x1#12)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x1#7 0x8#5)
+                    .insn (.addi 0x9#5 0x9#5 0x4#12)
           else
             if k < 312 then
               if k < 308 then
                 if k < 306 then
                   if k < 305 then
-                    .insn (.sd 0x2#5 0x14#5 0x1#7 0x0#5)
+                    .insn (.lw 0xe#5 0xf#5 0x14#12)
                   else
-                    .insn (.sd 0x2#5 0x17#5 0x0#7 0x8#5)
+                    .insn (.addiw 0xf#5 0xe#5 0x0#12)
                 else
                   if k < 307 then
-                    .insn (.addi 0xb#5 0xb#5 0x113#12)
+                    .insn (.bge 0x14#5 0xe#5 0x0#1 0x0#6 0x4#4 0x0#1)
                   else
-                    .insn (.lui 0x17#5 0x4001a#20)
+                    .insn (.addi 0xf#5 0x0#5 0x5#12)
               else
                 if k < 310 then
                   if k < 309 then
-                    .insn (.lui 0x14#5 0x1#20)
+                    .insn (.blt 0x8#5 0xf#5 0x1#1 0x3e#6 0x2#4 0x1#1)
                   else
-                    .insn (.lui 0x13#5 0x13#20)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                 else
                   if k < 311 then
-                    .insn (.sd 0x2#5 0x8#5 0x2#7 0x0#5)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x18#5)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
             else
               if k < 316 then
                 if k < 314 then
                   if k < 313 then
-                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x10#5)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                   else
-                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x18#5)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                 else
                   if k < 315 then
-                    .insn (.sd 0x2#5 0x16#5 0x0#7 0x10#5)
+                    .insn (.ld 0x14#5 0x2#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x2#7 0x8#5)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
               else
                 if k < 318 then
-                  if k < 317 then
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
-                  else
-                    .insn (.addi 0x12#5 0x17#5 0x688#12)
+                  .insn (.jalr 0x0#5 0x1#5 0x0#12)
                 else
                   if k < 319 then
-                    .insn (.addi 0x16#5 0x17#5 0x688#12)
+                    .insn (.slliw 0xf#5 0xb#5 0xf#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x20e#10 0x0#1 0xff#8)
+                    .insn (.lui 0xe#5 0x1306#20)
       else
         if k < 352 then
           if k < 336 then
@@ -39395,190 +39395,190 @@ def textAt25 (k : Nat) : TWord :=
               if k < 324 then
                 if k < 322 then
                   if k < 321 then
-                    .insn (.addi 0x17#5 0x17#5 0x688#12)
+                    .insn (.slliw 0xb#5 0xb#5 0x7#5)
                   else
-                    .insn (.addi 0x8#5 0x0#5 0x0#12)
+                    .insn (.or 0xb#5 0xf#5 0xb#5)
                 else
                   if k < 323 then
-                    .insn (.addi 0x14#5 0x14#5 0xf80#12)
+                    .insn (.addi 0xe#5 0xe#5 0x33#12)
                   else
-                    .insn (.addi 0x13#5 0x13#5 0x23#12)
+                    .insn (.or 0xb#5 0xb#5 0xe#5)
               else
                 if k < 326 then
                   if k < 325 then
-                    .insn (.addi 0x15#5 0x0#5 0x40#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.lw 0xe#5 0x17#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x202#10 0x0#1 0xff#8)
                 else
                   if k < 327 then
-                    .insn (.sraiw 0xb#5 0x8#5 0x5#5)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                   else
-                    .insn (.slliw 0xf#5 0x8#5 0x7#5)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
             else
               if k < 332 then
                 if k < 330 then
                   if k < 329 then
-                    .insn (.slliw 0xe#5 0xe#5 0x14#5)
+                    .insn (.addi 0x8#5 0xb#5 0x0#12)
                   else
-                    .insn (.slliw 0xb#5 0xb#5 0x19#5)
+                    .insn (.lui 0xb#5 0x1206#20)
                 else
                   if k < 331 then
-                    .insn (.or 0xb#5 0xb#5 0xe#5)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                   else
-                    .insn (.and 0xf#5 0xf#5 0x14#5)
+                    .insn (.addi 0xb#5 0xb#5 0x63#12)
               else
                 if k < 334 then
                   if k < 333 then
-                    .insn (.or 0xb#5 0xb#5 0xf#5)
+                    .insn (.slliw 0x13#5 0x8#5 0xf#5)
                   else
                     .insn (.or 0xb#5 0xb#5 0x13#5)
                 else
                   if k < 335 then
                     .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
           else
             if k < 344 then
               if k < 340 then
                 if k < 338 then
                   if k < 337 then
-                    .insn (.addiw 0x8#5 0x8#5 0x8#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1ea#10 0x0#1 0xff#8)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                 else
                   if k < 339 then
-                    .insn (.addi 0x17#5 0x17#5 0x4#12)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
                   else
-                    .insn (.bne 0x8#5 0x15#5 0x1#1 0x3e#6 0x4#4 0x1#1)
+                    .insn (.jal 0x1#5 0x1#1 0x1e6#10 0x0#1 0xff#8)
               else
                 if k < 342 then
                   if k < 341 then
-                    .insn (.lui 0xb#5 0x51#20)
+                    .insn (.lui 0xb#5 0x7ff8#20)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0xa93#12)
+                    .insn (.slliw 0x8#5 0x8#5 0x7#5)
                 else
                   if k < 343 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x37#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1de#10 0x0#1 0xff#8)
+                    .insn (.or 0xb#5 0xb#5 0x8#5)
             else
               if k < 348 then
                 if k < 346 then
                   if k < 345 then
-                    .insn (.lui 0xb#5 0x853#20)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x483#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                 else
                   if k < 347 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.lw 0x12#5 0x9#5 0x10#12)
                   else
                     .insn (.jal 0x1#5 0x1#1 0x1d6#10 0x0#1 0xff#8)
               else
                 if k < 350 then
                   if k < 349 then
-                    .insn (.addi 0xc#5 0x0#5 0xff9#12)
+                    .insn (.lui 0xf#5 0x2401#20)
                   else
-                    .insn (.slli 0xc#5 0xc#5 0x30#6)
+                    .insn (.or 0x8#5 0x8#5 0x13#5)
                 else
                   if k < 351 then
-                    .insn (.addi 0xb#5 0x0#5 0x12#12)
+                    .insn (.addi 0xf#5 0xf#5 0x13#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.or 0xb#5 0x8#5 0xf#5)
         else
           if k < 368 then
             if k < 360 then
               if k < 356 then
                 if k < 354 then
                   if k < 353 then
-                    .insn (.jal 0x1#5 0x1#1 0x20a#10 0x0#1 0xff#8)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xffd#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                 else
                   if k < 355 then
-                    .insn (.slli 0xc#5 0xc#5 0x31#6)
+                    .insn (.jal 0x1#5 0x1#1 0x1c8#10 0x0#1 0xff#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x13#12)
+                    .insn (.addiw 0x12#5 0x12#5 0xfff#12)
               else
                 if k < 358 then
                   if k < 357 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x200#10 0x0#1 0xff#8)
+                    .insn (.lw 0xc#5 0x9#5 0x10#12)
                 else
                   if k < 359 then
-                    .insn (.lui 0xc#5 0x10#20)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                   else
-                    .insn (.addi 0xc#5 0xc#5 0xff9#12)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
             else
               if k < 364 then
                 if k < 362 then
                   if k < 361 then
-                    .insn (.addi 0xb#5 0x0#5 0x14#12)
+                    .insn (.addi 0xb#5 0x12#5 0x0#12)
                   else
                     .insn (.addi 0xa#5 0x9#5 0x0#12)
                 else
                   if k < 363 then
-                    .insn (.jal 0x1#5 0x1#1 0x1f6#10 0x0#1 0xff#8)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                   else
-                    .insn (.addi 0xc#5 0x16#5 0x20#12)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
               else
                 if k < 366 then
                   if k < 365 then
-                    .insn (.addi 0xb#5 0x0#5 0x16#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x1a8#10 0x1#1 0xff#8)
                 else
                   if k < 367 then
-                    .insn (.jal 0x1#5 0x1#1 0x1ee#10 0x0#1 0xff#8)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                   else
-                    .insn (.lui 0xc#5 0x40033#20)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
           else
             if k < 376 then
               if k < 372 then
                 if k < 370 then
                   if k < 369 then
-                    .insn (.addi 0xc#5 0xc#5 0x380#12)
+                    .insn (.slliw 0x8#5 0xb#5 0xf#5)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x17#12)
+                    .insn (.slliw 0xb#5 0xb#5 0x7#5)
                 else
                   if k < 371 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.or 0x8#5 0x8#5 0xb#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1e4#10 0x0#1 0xff#8)
+                    .insn (.lui 0xb#5 0x2001#20)
               else
                 if k < 374 then
                   if k < 373 then
-                    .insn (.lui 0xb#5 0x58#20)
+                    .insn (.addiw 0x8#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x67#12)
+                    .insn (.addi 0xb#5 0xb#5 0x13#12)
                 else
                   if k < 375 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.or 0xb#5 0x8#5 0xb#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x19e#10 0x0#1 0xff#8)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
             else
               if k < 380 then
                 if k < 378 then
                   if k < 377 then
-                    .insn (.lw 0xf#5 0x9#5 0x10#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.lui 0xb#5 0x5ab#20)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
                 else
                   if k < 379 then
-                    .insn (.addi 0xb#5 0xb#5 0x823#12)
+                    .insn (.jal 0x1#5 0x1#1 0x198#10 0x0#1 0xff#8)
                   else
-                    .insn (.sw 0x9#5 0xf#5 0x1#7 0x10#5)
+                    .insn (.lui 0xb#5 0x2005#20)
               else
                 if k < 382 then
                   if k < 381 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x13#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x192#10 0x0#1 0xff#8)
+                    .insn (.or 0xb#5 0x8#5 0xb#5)
                 else
                   if k < 383 then
-                    .insn (.lui 0xb#5 0x6ab#20)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0xa23#12)
+                    .insn (.jal 0x1#5 0x1#1 0x18e#10 0x0#1 0xff#8)
     else
       if k < 448 then
         if k < 416 then
@@ -39587,190 +39587,190 @@ def textAt25 (k : Nat) : TWord :=
               if k < 388 then
                 if k < 386 then
                   if k < 385 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.lui 0xb#5 0x1206#20)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x18a#10 0x0#1 0xff#8)
+                    .insn (.addi 0xb#5 0xb#5 0x33#12)
                 else
                   if k < 387 then
-                    .insn (.lui 0xb#5 0x100#20)
+                    .insn (.or 0xb#5 0x8#5 0xb#5)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x513#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
               else
                 if k < 390 then
                   if k < 389 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x182#10 0x0#1 0xff#8)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                 else
                   if k < 391 then
-                    .insn (.lw 0xf#5 0x9#5 0x10#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.lui 0x13#5 0x13#20)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
             else
               if k < 396 then
                 if k < 394 then
                   if k < 393 then
-                    .insn (.addi 0x8#5 0x0#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x17c#10 0x0#1 0xff#8)
                   else
-                    .insn (.sw 0x9#5 0xf#5 0x1#7 0x14#5)
+                    .insn (.ld 0xf#5 0xa#5 0x140#12)
                 else
                   if k < 395 then
-                    .insn (.addi 0x13#5 0x13#5 0x3#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                   else
-                    .insn (.lui 0x15#5 0x800#20)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
               else
                 if k < 398 then
                   if k < 397 then
-                    .insn (.lui 0x14#5 0x4000#20)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
                   else
-                    .insn (.lw 0xb#5 0x12#5 0x0#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                 else
                   if k < 399 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                   else
-                    .insn (.addi 0x12#5 0x12#5 0x4#12)
+                    .insn (.add 0xf#5 0xf#5 0xc#5)
           else
             if k < 408 then
               if k < 404 then
                 if k < 402 then
                   if k < 401 then
-                    .insn (.slliw 0xb#5 0xb#5 0x7#5)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                   else
-                    .insn (.or 0xb#5 0x8#5 0xb#5)
+                    .insn (.lbu 0xe#5 0xf#5 0x0#12)
                 else
                   if k < 403 then
-                    .insn (.or 0xb#5 0xb#5 0x13#5)
+                    .insn (.addi 0xf#5 0x0#5 0x4#12)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
               else
                 if k < 406 then
                   if k < 405 then
-                    .insn (.addw 0x8#5 0x15#5 0x8#5)
+                    .insn (.addi 0x12#5 0xc#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x162#10 0x0#1 0xff#8)
+                    .insn (.addi 0x8#5 0xb#5 0x0#12)
                 else
                   if k < 407 then
-                    .insn (.bne 0x8#5 0x14#5 0x1#1 0x3e#6 0xe#4 0x1#1)
+                    .insn (.slliw 0x13#5 0xb#5 0xf#5)
                   else
-                    .insn (.lui 0xb#5 0x4010#20)
+                    .insn (.beq 0xe#5 0xf#5 0x0#1 0x1#6 0xe#4 0x0#1)
             else
               if k < 412 then
                 if k < 410 then
                   if k < 409 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.lui 0xb#5 0x3005#20)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x113#12)
+                    .insn (.addi 0xb#5 0xb#5 0x293#12)
                 else
                   if k < 411 then
-                    .insn (.jal 0x1#5 0x1#1 0x158#10 0x0#1 0xff#8)
+                    .insn (.or 0xb#5 0xb#5 0x13#5)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x40#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
               else
                 if k < 414 then
                   if k < 413 then
-                    .insn (.ld 0x1#5 0x2#5 0x48#12)
+                    .insn (.jal 0x1#5 0x1#1 0x154#10 0x0#1 0xff#8)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x30#12)
+                    .insn (.lui 0xb#5 0x3a0#20)
                 else
                   if k < 415 then
-                    .insn (.ld 0x13#5 0x2#5 0x28#12)
+                    .insn (.addi 0xb#5 0xb#5 0x313#12)
                   else
-                    .insn (.ld 0x14#5 0x2#5 0x20#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
         else
           if k < 432 then
             if k < 424 then
               if k < 420 then
                 if k < 418 then
                   if k < 417 then
-                    .insn (.ld 0x15#5 0x2#5 0x18#12)
+                    .insn (.jal 0x1#5 0x1#1 0x14c#10 0x0#1 0xff#8)
                   else
-                    .insn (.ld 0x16#5 0x2#5 0x10#12)
+                    .insn (.addi 0xd#5 0x0#5 0x6#12)
                 else
                   if k < 419 then
-                    .insn (.ld 0x17#5 0x2#5 0x8#12)
+                    .insn (.addi 0xc#5 0x0#5 0x5#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
               else
                 if k < 422 then
                   if k < 421 then
-                    .insn (.ld 0x9#5 0x2#5 0x38#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0x8#20)
+                    .insn (.jal 0x1#5 0x1#1 0x232#10 0x0#1 0xff#8)
                 else
                   if k < 423 then
-                    .insn (.addi 0xb#5 0xb#5 0x67#12)
+                    .insn (.slliw 0x8#5 0x8#5 0x7#5)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x50#12)
+                    .insn (.or 0x8#5 0x8#5 0x13#5)
             else
               if k < 428 then
                 if k < 426 then
                   if k < 425 then
-                    .insn (.jal 0x0#5 0x1#1 0x13c#10 0x0#1 0xff#8)
+                    .insn (.lui 0xb#5 0x1001#20)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.addiw 0x8#5 0x8#5 0x0#12)
                 else
                   if k < 427 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.addi 0xb#5 0xb#5 0x13#12)
                   else
-                    .insn (.addi 0x8#5 0xb#5 0x0#12)
+                    .insn (.or 0xb#5 0x8#5 0xb#5)
               else
                 if k < 430 then
                   if k < 429 then
-                    .insn (.lui 0xb#5 0x1206#20)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.jal 0x1#5 0x1#1 0x132#10 0x0#1 0xff#8)
                 else
                   if k < 431 then
-                    .insn (.addi 0xb#5 0xb#5 0x63#12)
+                    .insn (.lui 0xb#5 0x1005#20)
                   else
-                    .insn (.slliw 0x13#5 0x8#5 0xf#5)
+                    .insn (.addi 0xb#5 0xb#5 0x13#12)
           else
             if k < 440 then
               if k < 436 then
                 if k < 434 then
                   if k < 433 then
-                    .insn (.or 0xb#5 0xb#5 0x13#5)
+                    .insn (.or 0xb#5 0x8#5 0xb#5)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                 else
                   if k < 435 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.jal 0x1#5 0x1#1 0x128#10 0x0#1 0xff#8)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.ld 0xf#5 0x9#5 0x140#12)
               else
                 if k < 438 then
                   if k < 437 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.addi 0xe#5 0x0#5 0x4#12)
                   else
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
+                    .insn (.add 0xf#5 0xf#5 0x12#5)
                 else
                   if k < 439 then
-                    .insn (.jal 0x1#5 0x1#1 0x120#10 0x0#1 0xff#8)
+                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0x7ff8#20)
+                    .insn (.bne 0xf#5 0xe#5 0x0#1 0x1#6 0x0#4 0x0#1)
             else
               if k < 444 then
                 if k < 442 then
                   if k < 441 then
-                    .insn (.slliw 0x8#5 0x8#5 0x7#5)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x37#12)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                 else
                   if k < 443 then
-                    .insn (.or 0xb#5 0xb#5 0x8#5)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
               else
                 if k < 446 then
                   if k < 445 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
-                    .insn (.lw 0x12#5 0x9#5 0x10#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                 else
                   if k < 447 then
-                    .insn (.jal 0x1#5 0x1#1 0x110#10 0x0#1 0xff#8)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.lui 0xf#5 0x2401#20)
+                    .insn (.lui 0xb#5 0x6#20)
       else
         if k < 480 then
           if k < 464 then
@@ -39778,190 +39778,190 @@ def textAt25 (k : Nat) : TWord :=
               if k < 452 then
                 if k < 450 then
                   if k < 449 then
-                    .insn (.or 0x8#5 0x8#5 0x13#5)
+                    .insn (.addi 0xb#5 0xb#5 0x283#12)
                   else
-                    .insn (.addi 0xf#5 0xf#5 0x13#12)
+                    .insn (.or 0xb#5 0xb#5 0x13#5)
                 else
                   if k < 451 then
-                    .insn (.or 0xb#5 0x8#5 0xf#5)
-                  else
                     .insn (.addi 0xa#5 0x9#5 0x0#12)
+                  else
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
               else
                 if k < 454 then
                   if k < 453 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x104#10 0x0#1 0xff#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x102#10 0x0#1 0xff#8)
+                    .insn (.lui 0xb#5 0x100#20)
                 else
                   if k < 455 then
-                    .insn (.addiw 0x12#5 0x12#5 0xfff#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.addi 0xb#5 0xb#5 0x313#12)
             else
               if k < 460 then
                 if k < 458 then
                   if k < 457 then
-                    .insn (.lw 0xc#5 0x9#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0xfc#10 0x0#1 0xff#8)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                 else
                   if k < 459 then
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.addi 0xc#5 0x0#5 0x5#12)
                   else
-                    .insn (.addi 0xb#5 0x12#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
               else
                 if k < 462 then
                   if k < 461 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x6#12)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1e2#10 0x0#1 0xff#8)
                 else
                   if k < 463 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
           else
             if k < 472 then
               if k < 468 then
                 if k < 466 then
                   if k < 465 then
-                    .insn (.jal 0x0#5 0x1#1 0x104#10 0x1#1 0xff#8)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.addi 0xb#5 0x12#5 0x0#12)
                 else
                   if k < 467 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.slliw 0x8#5 0xb#5 0xf#5)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
               else
                 if k < 470 then
                   if k < 469 then
-                    .insn (.slliw 0xb#5 0xb#5 0x7#5)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.or 0x8#5 0x8#5 0xb#5)
+                    .insn (.addi 0xc#5 0x0#5 0x4#12)
                 else
                   if k < 471 then
-                    .insn (.lui 0xb#5 0x2001#20)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.addiw 0x8#5 0x8#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x86#10 0x0#1 0xff#8)
             else
               if k < 476 then
                 if k < 474 then
                   if k < 473 then
-                    .insn (.addi 0xb#5 0xb#5 0x13#12)
+                    .insn (.ld 0xf#5 0xa#5 0x0#12)
                   else
-                    .insn (.or 0xb#5 0x8#5 0xb#5)
+                    .insn (.lw 0xf#5 0xf#5 0x14#12)
                 else
                   if k < 475 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.bge 0x0#5 0xf#5 0x0#1 0x6#6 0x0#4 0x0#1)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
               else
                 if k < 478 then
                   if k < 477 then
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xd2#10 0x0#1 0xff#8)
+                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
                 else
                   if k < 479 then
-                    .insn (.lui 0xb#5 0x2005#20)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x13#12)
+                    .insn (.lui 0x12#5 0x1#20)
         else
           if k < 496 then
             if k < 488 then
               if k < 484 then
                 if k < 482 then
                   if k < 481 then
-                    .insn (.or 0xb#5 0x8#5 0xb#5)
+                    .insn (.lui 0x9#5 0x4b#20)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.lui 0x14#5 0x4001a#20)
                 else
                   if k < 483 then
-                    .insn (.jal 0x1#5 0x1#1 0xc8#10 0x0#1 0xff#8)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
                   else
-                    .insn (.lui 0xb#5 0x1206#20)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
               else
                 if k < 486 then
                   if k < 485 then
-                    .insn (.addi 0xb#5 0xb#5 0x33#12)
+                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x8#5)
                   else
-                    .insn (.or 0xb#5 0x8#5 0xb#5)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
                 else
                   if k < 487 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0x15#5 0xa#5 0x0#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addi 0x14#5 0x14#5 0x688#12)
             else
               if k < 492 then
                 if k < 490 then
                   if k < 489 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addi 0x8#5 0x0#5 0x0#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.addi 0x12#5 0x12#5 0xf80#12)
                 else
                   if k < 491 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.addi 0x9#5 0x9#5 0x23#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0xb6#10 0x0#1 0xff#8)
+                    .insn (.addi 0x13#5 0x0#5 0x5#12)
               else
                 if k < 494 then
                   if k < 493 then
-                    .insn (.lui 0xf#5 0x1#20)
+                    .insn (.lw 0xe#5 0x14#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.slliw 0xb#5 0x8#5 0xa#5)
                 else
                   if k < 495 then
-                    .insn (.addiw 0xf#5 0xf#5 0x800#12)
+                    .insn (.slliw 0xf#5 0x8#5 0x3#5)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.slliw 0xe#5 0xe#5 0x14#5)
           else
             if k < 504 then
               if k < 500 then
                 if k < 498 then
                   if k < 497 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
+                    .insn (.and 0xb#5 0xb#5 0x12#5)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.sraiw 0xf#5 0xf#5 0x5#5)
                 else
                   if k < 499 then
-                    .insn (.addw 0xe#5 0xf#5 0xd#5)
+                    .insn (.or 0xb#5 0xb#5 0xe#5)
                   else
-                    .insn (.lui 0x10#5 0x1#20)
+                    .insn (.slliw 0xf#5 0xf#5 0x19#5)
               else
                 if k < 502 then
                   if k < 501 then
-                    .insn (.slliw 0x12#5 0xb#5 0x14#5)
+                    .insn (.or 0xb#5 0xb#5 0xf#5)
                   else
-                    .insn (.addi 0x8#5 0xc#5 0x0#12)
+                    .insn (.or 0xb#5 0xb#5 0x9#5)
                 else
                   if k < 503 then
-                    .insn (.bgeu 0xe#5 0x10#5 0x0#1 0x2#6 0xa#4 0x0#1)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.addiw 0xf#5 0xd#5 0x0#12)
+                    .insn (.addi 0xa#5 0x15#5 0x0#12)
             else
               if k < 508 then
                 if k < 506 then
                   if k < 505 then
-                    .insn (.lui 0xe#5 0x1#20)
+                    .insn (.jal 0x1#5 0x1#1 0x9c#10 0x0#1 0xff#8)
                   else
-                    .insn (.slliw 0xb#5 0xf#5 0x7#5)
+                    .insn (.ld 0xf#5 0x15#5 0x0#12)
                 else
                   if k < 507 then
-                    .insn (.addi 0xe#5 0xe#5 0xf80#12)
+                    .insn (.addiw 0x8#5 0x8#5 0x1#12)
                   else
-                    .insn (.and 0xb#5 0xb#5 0xe#5)
+                    .insn (.addi 0x14#5 0x14#5 0x4#12)
               else
                 if k < 510 then
                   if k < 509 then
-                    .insn (.or 0xb#5 0xb#5 0x12#5)
+                    .insn (.lw 0xe#5 0xf#5 0x14#12)
                   else
-                    .insn (.slliw 0x8#5 0xc#5 0xf#5)
+                    .insn (.addiw 0xf#5 0xe#5 0x0#12)
                 else
                   if k < 511 then
-                    .insn (.sraiw 0xd#5 0xd#5 0x5#5)
+                    .insn (.bge 0x13#5 0xe#5 0x0#1 0x0#6 0x4#4 0x0#1)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x8#5)
+                    .insn (.addi 0xf#5 0x0#5 0x5#12)
 
 def textAt26 (k : Nat) : TWord :=
   if k < 256 then
@@ -39973,190 +39973,190 @@ def textAt26 (k : Nat) : TWord :=
               if k < 4 then
                 if k < 2 then
                   if k < 1 then
-                    .insn (.slliw 0xd#5 0xd#5 0x19#5)
+                    .insn (.blt 0x8#5 0xf#5 0x1#1 0x3d#6 0x8#4 0x1#1)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.ld 0x1#5 0x2#5 0x38#12)
                 else
                   if k < 3 then
-                    .insn (.lui 0xf#5 0x3#20)
+                    .insn (.ld 0x8#5 0x2#5 0x30#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.ld 0x9#5 0x2#5 0x28#12)
               else
                 if k < 6 then
                   if k < 5 then
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.ld 0x12#5 0x2#5 0x20#12)
                   else
-                    .insn (.or 0xb#5 0xb#5 0xd#5)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
                 else
                   if k < 7 then
-                    .insn (.addi 0xf#5 0xf#5 0x23#12)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
                   else
-                    .insn (.or 0xb#5 0xb#5 0xf#5)
+                    .insn (.ld 0x15#5 0x2#5 0x8#12)
             else
               if k < 12 then
                 if k < 10 then
                   if k < 9 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x40#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                 else
                   if k < 11 then
-                    .insn (.jal 0x0#5 0x1#1 0x78#10 0x0#1 0xff#8)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
               else
                 if k < 14 then
                   if k < 13 then
-                    .insn (.addi 0xb#5 0x0#5 0x1f#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                 else
                   if k < 15 then
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xac#10 0x0#1 0xff#8)
+                    .insn (.addi 0x8#5 0xb#5 0x0#12)
           else
             if k < 24 then
               if k < 20 then
                 if k < 18 then
                   if k < 17 then
-                    .insn (.lui 0xf#5 0xf9#20)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
                   else
-                    .insn (.slliw 0x8#5 0x8#5 0x14#5)
+                    .insn (.jal 0x1#5 0x1#1 0x38e#10 0x1#1 0xff#8)
                 else
                   if k < 19 then
-                    .insn (.addi 0xf#5 0xf#5 0xfb3#12)
+                    .insn (.lui 0xf#5 0xb3#20)
                   else
-                    .insn (.or 0xb#5 0x8#5 0xf#5)
+                    .insn (.slliw 0xb#5 0x8#5 0x17#5)
               else
                 if k < 22 then
                   if k < 21 then
+                    .insn (.addi 0xf#5 0xf#5 0x283#12)
+                  else
+                    .insn (.or 0xb#5 0xb#5 0xf#5)
+                else
+                  if k < 23 then
                     .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
                     .insn (.addiw 0xb#5 0xb#5 0x0#12)
-                else
-                  if k < 23 then
-                    .insn (.jal 0x1#5 0x1#1 0x60#10 0x0#1 0xff#8)
-                  else
-                    .insn (.lui 0xb#5 0xfb#20)
             else
               if k < 28 then
                 if k < 26 then
                   if k < 25 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0x5c#10 0x0#1 0xff#8)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x23#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                 else
                   if k < 27 then
                     .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x12#5)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
               else
                 if k < 30 then
                   if k < 29 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
-                  else
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
-                else
-                  if k < 31 then
                     .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.lui 0xb#5 0x28#20)
+                else
+                  if k < 31 then
+                    .insn (.addi 0xb#5 0xb#5 0xe7#12)
+                  else
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
         else
           if k < 48 then
             if k < 40 then
               if k < 36 then
                 if k < 34 then
                   if k < 33 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.jal 0x0#5 0x1#1 0x4c#10 0x0#1 0xff#8)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x4a#10 0x0#1 0xff#8)
+                    .insn (.addi 0x2#5 0x2#5 0xfb0#12)
                 else
                   if k < 35 then
-                    .insn (.ld 0xf#5 0xa#5 0x0#12)
+                    .insn (.sd 0x2#5 0x16#5 0x0#7 0x10#5)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.lui 0x16#5 0x4001a#20)
               else
                 if k < 38 then
                   if k < 37 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.lui 0xb#5 0xf9010#20)
                   else
-                    .insn (.lw 0xf#5 0xf#5 0x14#12)
+                    .insn (.addi 0x16#5 0x16#5 0x688#12)
                 else
                   if k < 39 then
-                    .insn (.addi 0x9#5 0xc#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x18#5)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
+                    .insn (.sd 0x2#5 0x13#5 0x1#7 0x8#5)
             else
               if k < 44 then
                 if k < 42 then
                   if k < 41 then
-                    .insn (.addi 0x12#5 0xd#5 0x0#12)
+                    .insn (.sd 0x2#5 0x14#5 0x1#7 0x0#5)
                   else
-                    .insn (.addw 0xd#5 0xf#5 0x9#5)
+                    .insn (.addi 0xb#5 0xb#5 0x113#12)
                 else
                   if k < 43 then
-                    .insn (.addi 0xc#5 0x0#5 0x9#12)
+                    .insn (.addi 0x9#5 0x16#5 0x18#12)
                   else
-                    .insn (.slliw 0xd#5 0xd#5 0x3#5)
+                    .insn (.lui 0x14#5 0x1#20)
               else
                 if k < 46 then
                   if k < 45 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.lui 0x13#5 0x13#20)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.sd 0x2#5 0x8#5 0x2#7 0x0#5)
                 else
                   if k < 47 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x10#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x37a#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x18#5)
           else
             if k < 56 then
               if k < 52 then
                 if k < 50 then
                   if k < 49 then
-                    .insn (.ld 0xf#5 0x8#5 0x140#12)
+                    .insn (.sd 0x2#5 0x17#5 0x0#7 0x8#5)
                   else
-                    .insn (.slli 0xe#5 0x9#5 0x2#6)
+                    .insn (.sd 0x2#5 0x1#5 0x2#7 0x8#5)
                 else
                   if k < 51 then
-                    .insn (.add 0xf#5 0xf#5 0x9#5)
+                    .insn (.addi 0x12#5 0xa#5 0x0#12)
                   else
-                    .insn (.sb 0xf#5 0x12#5 0x0#7 0x0#5)
+                    .insn (.addi 0x17#5 0x9#5 0x0#12)
               else
                 if k < 54 then
                   if k < 53 then
-                    .insn (.ld 0xf#5 0x8#5 0x148#12)
+                    .insn (.jal 0x1#5 0x1#1 0x24#10 0x0#1 0xff#8)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addi 0x8#5 0x0#5 0x0#12)
                 else
                   if k < 55 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0x14#5 0x14#5 0xf80#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0xe#5)
+                    .insn (.addi 0x13#5 0x13#5 0x23#12)
             else
               if k < 60 then
                 if k < 58 then
                   if k < 57 then
-                    .insn (.addi 0xe#5 0x0#5 0xfff#12)
+                    .insn (.addi 0x15#5 0x0#5 0x68#12)
                   else
-                    .insn (.sw 0xf#5 0xe#5 0x0#7 0x0#5)
+                    .insn (.lw 0xe#5 0x17#5 0x0#12)
                 else
                   if k < 59 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.sraiw 0xb#5 0x8#5 0x5#5)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.slliw 0xf#5 0x8#5 0x7#5)
               else
                 if k < 62 then
                   if k < 61 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.slliw 0xe#5 0xe#5 0x14#5)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.slliw 0xb#5 0xb#5 0x19#5)
                 else
                   if k < 63 then
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.or 0xb#5 0xb#5 0xe#5)
                   else
-                    .insn (.lui 0xf#5 0x10#20)
+                    .insn (.and 0xf#5 0xf#5 0x14#5)
       else
         if k < 96 then
           if k < 80 then
@@ -40164,190 +40164,190 @@ def textAt26 (k : Nat) : TWord :=
               if k < 68 then
                 if k < 66 then
                   if k < 65 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.or 0xb#5 0xb#5 0xf#5)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.or 0xb#5 0xb#5 0x13#5)
                 else
                   if k < 67 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
               else
                 if k < 70 then
                   if k < 69 then
-                    .insn (.srli 0xe#5 0xb#5 0x30#6)
+                    .insn (.addiw 0x8#5 0x8#5 0x8#12)
                   else
-                    .insn (.addi 0xf#5 0xf#5 0xff9#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2#10 0x0#1 0xff#8)
                 else
                   if k < 71 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0x17#5 0x17#5 0x4#12)
                   else
-                    .insn (.addi 0x9#5 0xc#5 0x0#12)
+                    .insn (.bne 0x8#5 0x15#5 0x1#1 0x3e#6 0x4#4 0x1#1)
             else
               if k < 76 then
                 if k < 74 then
                   if k < 73 then
-                    .insn (.beq 0xe#5 0xf#5 0x0#1 0x3#6 0x6#4 0x0#1)
+                    .insn (.lui 0xb#5 0x51#20)
                   else
-                    .insn (.lui 0xf#5 0x10#20)
+                    .insn (.addi 0xb#5 0xb#5 0xa93#12)
                 else
                   if k < 75 then
-                    .insn (.addi 0xf#5 0xf#5 0xff8#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0x12#5 0x0#5 0x2#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3f6#10 0x1#1 0xfe#8)
               else
                 if k < 78 then
                   if k < 77 then
-                    .insn (.bltu 0xf#5 0xe#5 0x0#1 0x1#6 0xe#4 0x0#1)
+                    .insn (.lui 0xb#5 0x853#20)
                   else
-                    .insn (.addi 0xc#5 0xb#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x483#12)
                 else
                   if k < 79 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3ee#10 0x1#1 0xfe#8)
           else
             if k < 88 then
               if k < 84 then
                 if k < 82 then
                   if k < 81 then
-                    .insn (.jal 0x1#5 0x1#1 0x2a#10 0x0#1 0xff#8)
+                    .insn (.addi 0xc#5 0x0#5 0xff9#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.slli 0xc#5 0xc#5 0x30#6)
                 else
                   if k < 83 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0xb#5 0x0#5 0x12#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
               else
                 if k < 86 then
                   if k < 85 then
-                    .insn (.addi 0xd#5 0x12#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x22#10 0x0#1 0xff#8)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0xffd#12)
                 else
                   if k < 87 then
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.slli 0xc#5 0xc#5 0x31#6)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.addi 0xb#5 0x0#5 0x13#12)
             else
               if k < 92 then
                 if k < 90 then
                   if k < 89 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.jal 0x1#5 0x1#1 0x18#10 0x0#1 0xff#8)
                 else
                   if k < 91 then
-                    .insn (.jal 0x0#5 0x1#1 0x390#10 0x1#1 0xff#8)
+                    .insn (.lui 0xc#5 0x10#20)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x3#12)
+                    .insn (.addi 0xc#5 0xc#5 0xff9#12)
               else
                 if k < 94 then
                   if k < 93 then
-                    .insn (.slli 0xf#5 0xf#5 0x31#6)
+                    .insn (.addi 0xb#5 0x0#5 0x14#12)
                   else
-                    .insn (.add 0xf#5 0xb#5 0xf#5)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                 else
                   if k < 95 then
-                    .insn (.addi 0xe#5 0x0#5 0x1#12)
+                    .insn (.jal 0x1#5 0x1#1 0xe#10 0x0#1 0xff#8)
                   else
-                    .insn (.addi 0x12#5 0x0#5 0x0#12)
+                    .insn (.addi 0xc#5 0x16#5 0x50#12)
         else
           if k < 112 then
             if k < 104 then
               if k < 100 then
                 if k < 98 then
                   if k < 97 then
-                    .insn (.bltu 0xe#5 0xf#5 0x1#1 0x3d#6 0xa#4 0x1#1)
+                    .insn (.addi 0xb#5 0x0#5 0x16#12)
                   else
-                    .insn (.addi 0x12#5 0x0#5 0x3#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                 else
                   if k < 99 then
-                    .insn (.jal 0x0#5 0x1#1 0x3d6#10 0x1#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x6#10 0x0#1 0xff#8)
                   else
-                    .insn (.addiw 0xc#5 0xb#5 0x0#12)
+                    .insn (.lui 0xc#5 0x40033#20)
               else
                 if k < 102 then
                   if k < 101 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.addi 0xc#5 0xc#5 0x380#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x0#10 0x0#1 0xff#8)
+                    .insn (.addi 0xb#5 0x0#5 0x17#12)
                 else
                   if k < 103 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3fc#10 0x1#1 0xfe#8)
             else
               if k < 108 then
                 if k < 106 then
                   if k < 105 then
-                    .insn (.jal 0x1#5 0x1#1 0x2d2#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0x12#5 0x0#5 0x1#12)
+                    .insn (.jal 0x1#5 0x1#1 0x156#10 0x1#1 0xff#8)
                 else
                   if k < 107 then
-                    .insn (.jal 0x0#5 0x1#1 0x3ce#10 0x1#1 0xff#8)
+                    .insn (.lui 0xb#5 0x58#20)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x67#12)
               else
                 if k < 110 then
                   if k < 109 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3b2#10 0x1#1 0xfe#8)
                 else
                   if k < 111 then
-                    .insn (.lui 0xb#5 0xa8#20)
+                    .insn (.lw 0xf#5 0x12#5 0x10#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x513#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
           else
             if k < 120 then
               if k < 116 then
                 if k < 114 then
                   if k < 113 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.lui 0x13#5 0x13#20)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.sw 0x12#5 0xf#5 0x1#7 0x10#5)
                 else
                   if k < 115 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.jal 0x1#5 0x1#1 0x2cc#10 0x1#1 0xff#8)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.lui 0xb#5 0x5ab#20)
               else
                 if k < 118 then
                   if k < 117 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x823#12)
                   else
-                    .insn (.addiw 0x9#5 0xc#5 0xfff#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                 else
                   if k < 119 then
                     .insn (.jal 0x1#5 0x1#1 0x3a0#10 0x1#1 0xfe#8)
                   else
-                    .insn (.ld 0xf#5 0x8#5 0x0#12)
+                    .insn (.lui 0xb#5 0x6ab#20)
             else
               if k < 124 then
                 if k < 122 then
                   if k < 121 then
-                    .insn (.subw 0x13#5 0x9#5 0x12#5)
+                    .insn (.addi 0xb#5 0xb#5 0xa23#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                 else
                   if k < 123 then
-                    .insn (.lw 0xc#5 0xf#5 0x14#12)
+                    .insn (.jal 0x1#5 0x1#1 0x398#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.lui 0xb#5 0x100#20)
               else
                 if k < 126 then
                   if k < 125 then
-                    .insn (.addw 0xc#5 0x13#5 0xc#5)
+                    .insn (.addi 0xb#5 0xb#5 0x513#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3d0#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                 else
                   if k < 127 then
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x390#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lw 0xf#5 0x12#5 0x10#12)
     else
       if k < 192 then
         if k < 160 then
@@ -40356,190 +40356,190 @@ def textAt26 (k : Nat) : TWord :=
               if k < 132 then
                 if k < 130 then
                   if k < 129 then
-                    .insn (.addi 0xb#5 0x0#5 0xc#12)
+                    .insn (.addi 0x15#5 0x9#5 0x34#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3c8#10 0x1#1 0xfe#8)
+                    .insn (.addi 0x8#5 0x0#5 0x0#12)
                 else
                   if k < 131 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sw 0x12#5 0xf#5 0x1#7 0x14#5)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x7#12)
+                    .insn (.addi 0x13#5 0x13#5 0x3#12)
               else
                 if k < 134 then
                   if k < 133 then
-                    .insn (.jal 0x1#5 0x1#1 0x74#10 0x0#1 0xff#8)
+                    .insn (.lui 0x14#5 0x800#20)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lw 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 135 then
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.addi 0x9#5 0x9#5 0x4#12)
             else
               if k < 140 then
                 if k < 138 then
                   if k < 137 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.slliw 0xb#5 0xb#5 0x7#5)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.or 0xb#5 0x8#5 0xb#5)
                 else
                   if k < 139 then
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.or 0xb#5 0xb#5 0x13#5)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
               else
                 if k < 142 then
                   if k < 141 then
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x374#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addw 0x8#5 0x14#5 0x8#5)
                 else
                   if k < 143 then
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.bne 0x15#5 0x9#5 0x1#1 0x3e#6 0xe#4 0x1#1)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x326#10 0x1#1 0xff#8)
+                    .insn (.lui 0xb#5 0x7010#20)
           else
             if k < 152 then
               if k < 148 then
                 if k < 146 then
                   if k < 145 then
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.addi 0xb#5 0xb#5 0x113#12)
                 else
                   if k < 147 then
-                    .insn (.slliw 0xd#5 0xb#5 0x3#5)
+                    .insn (.jal 0x1#5 0x1#1 0x368#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addi 0x9#5 0xc#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x40#12)
               else
                 if k < 150 then
                   if k < 149 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.ld 0x1#5 0x2#5 0x48#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x17#12)
+                    .insn (.ld 0x9#5 0x2#5 0x38#12)
                 else
                   if k < 151 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.ld 0x13#5 0x2#5 0x28#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.ld 0x14#5 0x2#5 0x20#12)
             else
               if k < 156 then
                 if k < 154 then
                   if k < 153 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.ld 0x15#5 0x2#5 0x18#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x312#10 0x0#1 0xff#8)
+                    .insn (.ld 0x16#5 0x2#5 0x10#12)
                 else
                   if k < 155 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x17#5 0x2#5 0x8#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
               else
                 if k < 158 then
                   if k < 157 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.ld 0x12#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.lui 0xb#5 0x8#20)
                 else
                   if k < 159 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.addi 0xb#5 0xb#5 0x67#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x50#12)
         else
           if k < 176 then
             if k < 168 then
               if k < 164 then
                 if k < 162 then
                   if k < 161 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.jal 0x0#5 0x1#1 0x34c#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.lui 0xf#5 0x1#20)
                 else
                   if k < 163 then
-                    .insn (.jal 0x0#5 0x1#1 0x300#10 0x1#1 0xff#8)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                   else
-                    .insn (.ld 0xf#5 0xa#5 0x0#12)
+                    .insn (.addiw 0xf#5 0xf#5 0x800#12)
               else
                 if k < 166 then
                   if k < 165 then
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
                 else
                   if k < 167 then
-                    .insn (.lw 0xe#5 0xf#5 0x14#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.subw 0x9#5 0xc#5 0xb#5)
+                    .insn (.addw 0xe#5 0xf#5 0xd#5)
             else
               if k < 172 then
                 if k < 170 then
                   if k < 169 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
+                    .insn (.lui 0x10#5 0x1#20)
                   else
-                    .insn (.addw 0xc#5 0x9#5 0xe#5)
+                    .insn (.slliw 0x12#5 0xb#5 0x14#5)
                 else
                   if k < 171 then
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.addi 0x8#5 0xc#5 0x0#12)
                   else
-                    .insn (.slliw 0xc#5 0xc#5 0x3#5)
+                    .insn (.bgeu 0xe#5 0x10#5 0x0#1 0x2#6 0xa#4 0x0#1)
               else
                 if k < 174 then
                   if k < 173 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.addiw 0xf#5 0xd#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.lui 0xe#5 0x1#20)
                 else
                   if k < 175 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.slliw 0xb#5 0xf#5 0x7#5)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0xe#5 0xe#5 0xf80#12)
           else
             if k < 184 then
               if k < 180 then
                 if k < 178 then
                   if k < 177 then
-                    .insn (.jal 0x1#5 0x1#1 0x36a#10 0x1#1 0xfe#8)
+                    .insn (.and 0xb#5 0xb#5 0xe#5)
                   else
-                    .insn (.lui 0xb#5 0x548#20)
+                    .insn (.or 0xb#5 0xb#5 0x12#5)
                 else
                   if k < 179 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.slliw 0x8#5 0xc#5 0xf#5)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x533#12)
+                    .insn (.sraiw 0xd#5 0xd#5 0x5#5)
               else
                 if k < 182 then
                   if k < 181 then
-                    .insn (.jal 0x1#5 0x1#1 0x324#10 0x1#1 0xfe#8)
+                    .insn (.or 0xb#5 0xb#5 0x8#5)
                   else
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.slliw 0xd#5 0xd#5 0x19#5)
                 else
                   if k < 183 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.lui 0xf#5 0x3#20)
             else
               if k < 188 then
                 if k < 186 then
                   if k < 185 then
-                    .insn (.jal 0x1#5 0x1#1 0x35a#10 0x1#1 0xfe#8)
-                  else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
-                else
-                  if k < 187 then
-                    .insn (.addi 0xb#5 0x0#5 0x6#12)
-                  else
-                    .insn (.jal 0x1#5 0x1#1 0x6#10 0x0#1 0xff#8)
-              else
-                if k < 190 then
-                  if k < 189 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
-                  else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
-                else
-                  if k < 191 then
                     .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
                     .insn (.ld 0x12#5 0x2#5 0x0#12)
+                else
+                  if k < 187 then
+                    .insn (.or 0xb#5 0xb#5 0xd#5)
+                  else
+                    .insn (.addi 0xf#5 0xf#5 0x23#12)
+              else
+                if k < 190 then
+                  if k < 189 then
+                    .insn (.or 0xb#5 0xb#5 0xf#5)
+                  else
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                else
+                  if k < 191 then
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                  else
+                    .insn (.jal 0x0#5 0x1#1 0x30e#10 0x1#1 0xfe#8)
       else
         if k < 224 then
           if k < 208 then
@@ -40547,190 +40547,190 @@ def textAt26 (k : Nat) : TWord :=
               if k < 196 then
                 if k < 194 then
                   if k < 193 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.addi 0xb#5 0x0#5 0x1f#12)
                 else
                   if k < 195 then
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
               else
                 if k < 198 then
                   if k < 197 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.jal 0x1#5 0x1#1 0x342#10 0x1#1 0xfe#8)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x2ba#10 0x1#1 0xff#8)
+                    .insn (.lui 0xf#5 0xf9#20)
                 else
                   if k < 199 then
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.slliw 0x8#5 0x8#5 0x14#5)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.addi 0xf#5 0xf#5 0xfb3#12)
             else
               if k < 204 then
                 if k < 202 then
                   if k < 201 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
+                    .insn (.or 0xb#5 0x8#5 0xf#5)
                   else
-                    .insn (.addi 0x9#5 0xb#5 0x0#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                 else
                   if k < 203 then
-                    .insn (.addi 0x12#5 0xc#5 0x0#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.slliw 0xd#5 0xb#5 0x3#5)
+                    .insn (.jal 0x1#5 0x1#1 0x2f6#10 0x1#1 0xfe#8)
               else
                 if k < 206 then
                   if k < 205 then
-                    .insn (.addi 0xc#5 0x0#5 0x9#12)
+                    .insn (.lui 0xb#5 0xfb#20)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                 else
                   if k < 207 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addi 0xb#5 0xb#5 0x23#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
           else
             if k < 216 then
               if k < 212 then
                 if k < 210 then
                   if k < 209 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.or 0xb#5 0xb#5 0x12#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2a2#10 0x0#1 0xff#8)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                 else
                   if k < 211 then
-                    .insn (.ld 0xf#5 0x8#5 0x0#12)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
               else
                 if k < 214 then
                   if k < 213 then
-                    .insn (.addi 0xc#5 0x0#5 0x9#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.lw 0xd#5 0xf#5 0x14#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                 else
                   if k < 215 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.jal 0x0#5 0x1#1 0x2e0#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addw 0xd#5 0xd#5 0x12#5)
+                    .insn (.ld 0xf#5 0xa#5 0x0#12)
             else
               if k < 220 then
                 if k < 218 then
                   if k < 217 then
-                    .insn (.slliw 0xd#5 0xd#5 0x3#5)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x226#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                 else
                   if k < 219 then
-                    .insn (.ld 0xe#5 0x8#5 0x150#12)
+                    .insn (.lw 0xf#5 0xf#5 0x14#12)
                   else
-                    .insn (.ld 0xf#5 0x8#5 0x140#12)
+                    .insn (.addi 0x9#5 0xc#5 0x0#12)
               else
                 if k < 222 then
                   if k < 221 then
-                    .insn (.slli 0xd#5 0x12#5 0x2#6)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
                   else
-                    .insn (.add 0xe#5 0xe#5 0x9#5)
+                    .insn (.addi 0x12#5 0xd#5 0x0#12)
                 else
                   if k < 223 then
-                    .insn (.lbu 0xe#5 0xe#5 0x0#12)
+                    .insn (.addw 0xd#5 0xf#5 0x9#5)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x12#5)
+                    .insn (.addi 0xc#5 0x0#5 0x9#12)
         else
           if k < 240 then
             if k < 232 then
               if k < 228 then
                 if k < 226 then
                   if k < 225 then
-                    .insn (.sb 0xf#5 0xe#5 0x0#7 0x0#5)
+                    .insn (.slliw 0xd#5 0xd#5 0x3#5)
                   else
-                    .insn (.ld 0xf#5 0x8#5 0x148#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                 else
                   if k < 227 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
               else
                 if k < 230 then
                   if k < 229 then
-                    .insn (.add 0xf#5 0xf#5 0xd#5)
+                    .insn (.jal 0x1#5 0x1#1 0x37a#10 0x1#1 0xff#8)
                   else
-                    .insn (.sw 0xf#5 0x9#5 0x0#7 0x0#5)
+                    .insn (.ld 0xf#5 0x8#5 0x140#12)
                 else
                   if k < 231 then
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.slli 0xe#5 0x9#5 0x2#6)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.add 0xf#5 0xf#5 0x9#5)
             else
               if k < 236 then
                 if k < 234 then
                   if k < 233 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.sb 0xf#5 0x12#5 0x0#7 0x0#5)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.ld 0xf#5 0x8#5 0x148#12)
                 else
                   if k < 235 then
-                    .insn (.ld 0xf#5 0xa#5 0x140#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
               else
                 if k < 238 then
                   if k < 237 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.add 0xf#5 0xf#5 0xe#5)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.addi 0xe#5 0x0#5 0xfff#12)
                 else
                   if k < 239 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.sw 0xf#5 0xe#5 0x0#7 0x0#5)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
           else
             if k < 248 then
               if k < 244 then
                 if k < 242 then
                   if k < 241 then
-                    .insn (.add 0xf#5 0xf#5 0xc#5)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                 else
                   if k < 243 then
-                    .insn (.lbu 0xe#5 0xf#5 0x0#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x4#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
               else
                 if k < 246 then
                   if k < 245 then
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
+                    .insn (.lui 0xf#5 0x10#20)
                   else
-                    .insn (.addi 0x12#5 0xc#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                 else
                   if k < 247 then
-                    .insn (.addi 0x8#5 0xb#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.slliw 0x13#5 0xb#5 0xf#5)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
             else
               if k < 252 then
                 if k < 250 then
                   if k < 249 then
-                    .insn (.beq 0xe#5 0xf#5 0x0#1 0x1#6 0xe#4 0x0#1)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
                   else
-                    .insn (.lui 0xb#5 0x3005#20)
+                    .insn (.srli 0xe#5 0xb#5 0x30#6)
                 else
                   if k < 251 then
-                    .insn (.addi 0xb#5 0xb#5 0x293#12)
+                    .insn (.addi 0xf#5 0xf#5 0xff9#12)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x13#5)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
               else
                 if k < 254 then
                   if k < 253 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0x9#5 0xc#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x292#10 0x1#1 0xfe#8)
+                    .insn (.beq 0xe#5 0xf#5 0x0#1 0x3#6 0x6#4 0x0#1)
                 else
                   if k < 255 then
-                    .insn (.lui 0xb#5 0x3a0#20)
+                    .insn (.lui 0xf#5 0x10#20)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x313#12)
+                    .insn (.addi 0xf#5 0xf#5 0xff8#12)
   else
     if k < 384 then
       if k < 320 then
@@ -40740,190 +40740,190 @@ def textAt26 (k : Nat) : TWord :=
               if k < 260 then
                 if k < 258 then
                   if k < 257 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addi 0x12#5 0x0#5 0x2#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x28a#10 0x1#1 0xfe#8)
+                    .insn (.bltu 0xf#5 0xe#5 0x0#1 0x1#6 0xe#4 0x0#1)
                 else
                   if k < 259 then
-                    .insn (.addi 0xd#5 0x0#5 0x6#12)
+                    .insn (.addi 0xc#5 0xb#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x5#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 262 then
                   if k < 261 then
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2c0#10 0x1#1 0xfe#8)
                 else
                   if k < 263 then
-                    .insn (.jal 0x1#5 0x1#1 0x392#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.slliw 0x8#5 0x8#5 0x7#5)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
             else
               if k < 268 then
                 if k < 266 then
                   if k < 265 then
-                    .insn (.or 0x8#5 0x8#5 0x13#5)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.lui 0xb#5 0x1001#20)
+                    .insn (.addi 0xd#5 0x12#5 0x0#12)
                 else
                   if k < 267 then
-                    .insn (.addiw 0x8#5 0x8#5 0x0#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x13#12)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
               else
                 if k < 270 then
                   if k < 269 then
-                    .insn (.or 0xb#5 0x8#5 0xb#5)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                 else
                   if k < 271 then
-                    .insn (.jal 0x1#5 0x1#1 0x270#10 0x1#1 0xfe#8)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.lui 0xb#5 0x1005#20)
+                    .insn (.jal 0x0#5 0x1#1 0x390#10 0x1#1 0xff#8)
           else
             if k < 280 then
               if k < 276 then
                 if k < 274 then
                   if k < 273 then
-                    .insn (.addi 0xb#5 0xb#5 0x13#12)
+                    .insn (.addi 0xf#5 0x0#5 0x3#12)
                   else
-                    .insn (.or 0xb#5 0x8#5 0xb#5)
+                    .insn (.slli 0xf#5 0xf#5 0x31#6)
                 else
                   if k < 275 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.add 0xf#5 0xb#5 0xf#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x266#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xe#5 0x0#5 0x1#12)
               else
                 if k < 278 then
                   if k < 277 then
-                    .insn (.ld 0xf#5 0x9#5 0x140#12)
+                    .insn (.addi 0x12#5 0x0#5 0x0#12)
                   else
-                    .insn (.addi 0xe#5 0x0#5 0x4#12)
+                    .insn (.bltu 0xe#5 0xf#5 0x1#1 0x3d#6 0xa#4 0x1#1)
                 else
                   if k < 279 then
-                    .insn (.add 0xf#5 0xf#5 0x12#5)
+                    .insn (.addi 0x12#5 0x0#5 0x3#12)
                   else
-                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3d6#10 0x1#1 0xff#8)
             else
               if k < 284 then
                 if k < 282 then
                   if k < 281 then
-                    .insn (.bne 0xf#5 0xe#5 0x0#1 0x1#6 0x0#4 0x0#1)
+                    .insn (.addiw 0xc#5 0xb#5 0x0#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                 else
                   if k < 283 then
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.jal 0x1#5 0x1#1 0x296#10 0x1#1 0xfe#8)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
               else
                 if k < 286 then
                   if k < 285 then
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.jal 0x1#5 0x1#1 0xa2#10 0x1#1 0xff#8)
                 else
                   if k < 287 then
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.addi 0x12#5 0x0#5 0x1#12)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3ce#10 0x1#1 0xff#8)
         else
           if k < 304 then
             if k < 296 then
               if k < 292 then
                 if k < 290 then
                   if k < 289 then
-                    .insn (.lui 0xb#5 0x6#20)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x283#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                 else
                   if k < 291 then
-                    .insn (.or 0xb#5 0xb#5 0x13#5)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.lui 0xb#5 0xa8#20)
               else
                 if k < 294 then
                   if k < 293 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x513#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x242#10 0x1#1 0xfe#8)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                 else
                   if k < 295 then
-                    .insn (.lui 0xb#5 0x100#20)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
             else
               if k < 300 then
                 if k < 298 then
                   if k < 297 then
-                    .insn (.addi 0xb#5 0xb#5 0x313#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x23a#10 0x1#1 0xfe#8)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                 else
                   if k < 299 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addiw 0x9#5 0xc#5 0xfff#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x5#12)
+                    .insn (.jal 0x1#5 0x1#1 0x236#10 0x1#1 0xfe#8)
               else
                 if k < 302 then
                   if k < 301 then
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.ld 0xf#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x6#12)
+                    .insn (.subw 0x13#5 0x9#5 0x12#5)
                 else
                   if k < 303 then
-                    .insn (.jal 0x1#5 0x1#1 0x342#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.lw 0xc#5 0xf#5 0x14#12)
           else
             if k < 312 then
               if k < 308 then
                 if k < 306 then
                   if k < 305 then
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.addw 0xc#5 0x13#5 0xc#5)
                 else
                   if k < 307 then
-                    .insn (.addi 0xb#5 0x12#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x266#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
               else
                 if k < 310 then
                   if k < 309 then
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.addi 0xb#5 0x0#5 0xc#12)
                 else
                   if k < 311 then
-                    .insn (.addi 0xc#5 0x0#5 0x4#12)
+                    .insn (.jal 0x1#5 0x1#1 0x25e#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 316 then
                 if k < 314 then
                   if k < 313 then
-                    .insn (.jal 0x0#5 0x1#1 0x1c4#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0x7#12)
                   else
-                    .insn (.ld 0xf#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1a4#10 0x1#1 0xff#8)
                 else
                   if k < 315 then
-                    .insn (.lui 0xe#5 0x1#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
               else
                 if k < 318 then
                   if k < 317 then
-                    .insn (.lw 0xf#5 0xf#5 0x14#12)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                   else
-                    .insn (.addiw 0xe#5 0xe#5 0x800#12)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                 else
                   if k < 319 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                   else
-                    .insn (.addw 0xf#5 0xf#5 0xc#5)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
       else
         if k < 352 then
           if k < 336 then
@@ -40931,190 +40931,190 @@ def textAt26 (k : Nat) : TWord :=
               if k < 324 then
                 if k < 322 then
                   if k < 321 then
-                    .insn (.slliw 0xc#5 0xf#5 0x3#5)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                 else
                   if k < 323 then
-                    .insn (.addw 0xe#5 0xc#5 0xe#5)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.lui 0xd#5 0x1#20)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
               else
                 if k < 326 then
                   if k < 325 then
-                    .insn (.slliw 0x9#5 0xb#5 0x7#5)
+                    .insn (.jal 0x0#5 0x1#1 0x326#10 0x1#1 0xff#8)
                   else
-                    .insn (.bgeu 0xe#5 0xd#5 0x0#1 0x1#6 0x6#4 0x0#1)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                 else
                   if k < 327 then
-                    .insn (.slliw 0xb#5 0xf#5 0x17#5)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.lui 0xf#5 0x4b#20)
+                    .insn (.slliw 0xd#5 0xb#5 0x3#5)
             else
               if k < 332 then
                 if k < 330 then
                   if k < 329 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addi 0x9#5 0xc#5 0x0#12)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x9#5)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                 else
                   if k < 331 then
-                    .insn (.addi 0xf#5 0xf#5 0x3#12)
+                    .insn (.addi 0xc#5 0x0#5 0x17#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
               else
                 if k < 334 then
                   if k < 333 then
-                    .insn (.or 0xb#5 0xb#5 0xf#5)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                 else
                   if k < 335 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.jal 0x1#5 0x1#1 0x186#10 0x0#1 0xff#8)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x1ee#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
           else
             if k < 344 then
               if k < 340 then
                 if k < 338 then
                   if k < 337 then
-                    .insn (.addi 0xb#5 0x0#5 0x1f#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                 else
                   if k < 339 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x224#10 0x1#1 0xfe#8)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
               else
                 if k < 342 then
                   if k < 341 then
-                    .insn (.lui 0xb#5 0x9f9#20)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                 else
                   if k < 343 then
-                    .insn (.addi 0xb#5 0xb#5 0xfb3#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1de#10 0x1#1 0xfe#8)
+                    .insn (.jal 0x0#5 0x1#1 0x300#10 0x1#1 0xff#8)
             else
               if k < 348 then
                 if k < 346 then
                   if k < 345 then
-                    .insn (.lui 0xb#5 0xfb#20)
+                    .insn (.ld 0xf#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x3#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                 else
                   if k < 347 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.lw 0xe#5 0xf#5 0x14#12)
               else
                 if k < 350 then
                   if k < 349 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.subw 0x9#5 0xc#5 0xb#5)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x9#5)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
                 else
                   if k < 351 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.addw 0xc#5 0x9#5 0xe#5)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
         else
           if k < 368 then
             if k < 360 then
               if k < 356 then
                 if k < 354 then
                   if k < 353 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.slliw 0xc#5 0xc#5 0x3#5)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x1ca#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                 else
                   if k < 355 then
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
               else
                 if k < 358 then
                   if k < 357 then
-                    .insn (.addiw 0xc#5 0xb#5 0xfff#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0x9#5 0xb#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x200#10 0x1#1 0xfe#8)
                 else
                   if k < 359 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.lui 0xb#5 0x548#20)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 364 then
                 if k < 362 then
                   if k < 361 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.addi 0xb#5 0xb#5 0x533#12)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1ba#10 0x1#1 0xfe#8)
                 else
                   if k < 363 then
-                    .insn (.jal 0x1#5 0x1#1 0x39e#10 0x1#1 0xff#8)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
                   else
-                    .insn (.ld 0xf#5 0x8#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 366 then
                   if k < 365 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x9#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1f0#10 0x1#1 0xfe#8)
                 else
                   if k < 367 then
-                    .insn (.lw 0xd#5 0xf#5 0x14#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.addi 0xb#5 0x0#5 0x6#12)
           else
             if k < 376 then
               if k < 372 then
                 if k < 370 then
                   if k < 369 then
-                    .insn (.addw 0xd#5 0xd#5 0x9#5)
+                    .insn (.jal 0x1#5 0x1#1 0x136#10 0x1#1 0xff#8)
                   else
-                    .insn (.slliw 0xd#5 0xd#5 0x3#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 371 then
-                    .insn (.jal 0x1#5 0x1#1 0xf4#10 0x1#1 0xff#8)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.ld 0xf#5 0x8#5 0x140#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
               else
                 if k < 374 then
                   if k < 373 then
-                    .insn (.slli 0xe#5 0x9#5 0x2#6)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x9#5)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                 else
                   if k < 375 then
-                    .insn (.lbu 0xd#5 0xf#5 0xfff#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.sb 0xf#5 0xd#5 0x0#7 0x0#5)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
             else
               if k < 380 then
                 if k < 378 then
                   if k < 377 then
-                    .insn (.ld 0xf#5 0x8#5 0x148#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                 else
                   if k < 379 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.jal 0x0#5 0x1#1 0x2ba#10 0x1#1 0xff#8)
                   else
-                    .insn (.add 0xf#5 0xf#5 0xe#5)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
               else
                 if k < 382 then
                   if k < 381 then
-                    .insn (.lw 0xe#5 0xf#5 0xffc#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                 else
                   if k < 383 then
-                    .insn (.sw 0xf#5 0xe#5 0x0#7 0x0#5)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
     else
       if k < 448 then
         if k < 416 then
@@ -41123,190 +41123,190 @@ def textAt26 (k : Nat) : TWord :=
               if k < 388 then
                 if k < 386 then
                   if k < 385 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x4#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.addi 0x9#5 0xb#5 0x0#12)
                 else
                   if k < 387 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.addi 0x12#5 0xc#5 0x0#12)
               else
                 if k < 390 then
                   if k < 389 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.blt 0xf#5 0xb#5 0x0#1 0x3#6 0x8#4 0x0#1)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.ld 0xf#5 0xa#5 0x0#12)
                 else
                   if k < 391 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.slli 0xe#5 0xb#5 0x2#6)
                   else
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.lw 0xd#5 0xf#5 0x14#12)
             else
               if k < 396 then
                 if k < 394 then
                   if k < 393 then
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
+                    .insn (.lui 0xf#5 0x4001a#20)
                   else
-                    .insn (.addiw 0x8#5 0xb#5 0xffe#12)
+                    .insn (.addi 0xf#5 0xf#5 0x688#12)
                 else
                   if k < 395 then
-                    .insn (.addiw 0x13#5 0xb#5 0x0#12)
+                    .insn (.add 0xf#5 0xf#5 0xe#5)
                   else
-                    .insn (.addi 0xc#5 0x8#5 0x0#12)
+                    .insn (.lw 0xb#5 0xf#5 0x0#12)
               else
                 if k < 398 then
                   if k < 397 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.addw 0xd#5 0xd#5 0xc#5)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.slliw 0xd#5 0xd#5 0x3#5)
                 else
                   if k < 399 then
-                    .insn (.jal 0x1#5 0x1#1 0x356#10 0x1#1 0xff#8)
+                    .insn (.addi 0xc#5 0x0#5 0x9#12)
                   else
-                    .insn (.ld 0xf#5 0x9#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x224#10 0x1#1 0xff#8)
           else
             if k < 408 then
               if k < 404 then
                 if k < 402 then
                   if k < 401 then
-                    .insn (.addiw 0xd#5 0x8#5 0x2#12)
+                    .insn (.ld 0xe#5 0x8#5 0x150#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x9#12)
+                    .insn (.ld 0xf#5 0x8#5 0x140#12)
                 else
                   if k < 403 then
-                    .insn (.lw 0xf#5 0xf#5 0x14#12)
+                    .insn (.slli 0xd#5 0x12#5 0x2#6)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.add 0xe#5 0xe#5 0x9#5)
               else
                 if k < 406 then
                   if k < 405 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.lbu 0xe#5 0xe#5 0x0#12)
                   else
-                    .insn (.addw 0xd#5 0xd#5 0xf#5)
+                    .insn (.add 0xf#5 0xf#5 0x12#5)
                 else
                   if k < 407 then
-                    .insn (.slliw 0xd#5 0xd#5 0x3#5)
+                    .insn (.sb 0xf#5 0xe#5 0x0#7 0x0#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xaa#10 0x1#1 0xff#8)
+                    .insn (.ld 0xf#5 0x8#5 0x148#12)
             else
               if k < 412 then
                 if k < 410 then
                   if k < 409 then
-                    .insn (.ld 0xf#5 0x9#5 0x140#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.slli 0xe#5 0x12#5 0x2#6)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                 else
                   if k < 411 then
-                    .insn (.addiw 0x8#5 0x8#5 0x1#12)
+                    .insn (.add 0xf#5 0xf#5 0xd#5)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x12#5)
+                    .insn (.sw 0xf#5 0x9#5 0x0#7 0x0#5)
               else
                 if k < 414 then
                   if k < 413 then
-                    .insn (.lbu 0xd#5 0xf#5 0xffe#12)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
                   else
-                    .insn (.addi 0x12#5 0x12#5 0x1#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                 else
                   if k < 415 then
-                    .insn (.sb 0xf#5 0xd#5 0x0#7 0x0#5)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.ld 0xf#5 0x9#5 0x148#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
         else
           if k < 432 then
             if k < 424 then
               if k < 420 then
                 if k < 418 then
                   if k < 417 then
-                    .insn (.add 0xf#5 0xf#5 0xe#5)
+                    .insn (.slliw 0xd#5 0xb#5 0x3#5)
                   else
-                    .insn (.lw 0xe#5 0xf#5 0xff8#12)
+                    .insn (.addi 0xc#5 0x0#5 0x9#12)
                 else
                   if k < 419 then
-                    .insn (.sw 0xf#5 0xe#5 0x0#7 0x0#5)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                   else
-                    .insn (.bne 0x8#5 0x13#5 0x1#1 0x3d#6 0x0#4 0x1#1)
+                    .insn (.jal 0x1#5 0x1#1 0xdc#10 0x0#1 0xff#8)
               else
                 if k < 422 then
                   if k < 421 then
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.ld 0xf#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.addi 0xc#5 0x0#5 0x9#12)
                 else
                   if k < 423 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.lw 0xd#5 0xf#5 0x14#12)
             else
               if k < 428 then
                 if k < 426 then
                   if k < 425 then
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.addw 0xd#5 0xd#5 0x12#5)
                 else
                   if k < 427 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.slliw 0xd#5 0xd#5 0x3#5)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1ec#10 0x1#1 0xff#8)
               else
                 if k < 430 then
                   if k < 429 then
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.jal 0x0#5 0x1#1 0x3c8#10 0x1#1 0xff#8)
                   else
-                    .insn (.addiw 0x13#5 0xc#5 0xfff#12)
+                    .insn (.ld 0xf#5 0xa#5 0x0#12)
                 else
                   if k < 431 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.lui 0xe#5 0x1#20)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
           else
             if k < 440 then
               if k < 436 then
                 if k < 434 then
                   if k < 433 then
-                    .insn (.addi 0x8#5 0xb#5 0x0#12)
+                    .insn (.lw 0xf#5 0xf#5 0x14#12)
                   else
-                    .insn (.addi 0x12#5 0xc#5 0x0#12)
+                    .insn (.addiw 0xe#5 0xe#5 0x800#12)
                 else
                   if k < 435 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.addw 0xf#5 0xf#5 0xc#5)
               else
                 if k < 438 then
                   if k < 437 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.slliw 0xc#5 0xf#5 0x3#5)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                 else
                   if k < 439 then
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
+                    .insn (.addw 0xe#5 0xc#5 0xe#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x304#10 0x1#1 0xff#8)
+                    .insn (.lui 0xd#5 0x1#20)
             else
               if k < 444 then
                 if k < 442 then
                   if k < 441 then
-                    .insn (.slliw 0xd#5 0x8#5 0x3#5)
+                    .insn (.slliw 0x9#5 0xb#5 0x7#5)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x9#12)
+                    .insn (.bgeu 0xe#5 0xd#5 0x0#1 0x1#6 0x6#4 0x0#1)
                 else
                   if k < 443 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.slliw 0xb#5 0xf#5 0x17#5)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.lui 0xf#5 0x4b#20)
               else
                 if k < 446 then
                   if k < 445 then
-                    .insn (.jal 0x1#5 0x1#1 0x60#10 0x1#1 0xff#8)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.bge 0x0#5 0x13#5 0x0#1 0x1#6 0xe#4 0x0#1)
+                    .insn (.or 0xb#5 0xb#5 0x9#5)
                 else
                   if k < 447 then
-                    .insn (.ld 0xe#5 0x9#5 0x148#12)
+                    .insn (.addi 0xf#5 0xf#5 0x3#12)
                   else
-                    .insn (.addiw 0xb#5 0x12#5 0xffe#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
       else
         if k < 480 then
           if k < 464 then
@@ -41314,190 +41314,190 @@ def textAt26 (k : Nat) : TWord :=
               if k < 452 then
                 if k < 450 then
                   if k < 449 then
-                    .insn (.slli 0xf#5 0xb#5 0x20#6)
+                    .insn (.or 0xb#5 0xb#5 0xf#5)
                   else
-                    .insn (.srli 0xb#5 0xf#5 0x1e#6)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                 else
                   if k < 451 then
-                    .insn (.addi 0xf#5 0xe#5 0x4#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.add 0xb#5 0xb#5 0xf#5)
+                    .insn (.jal 0x0#5 0x1#1 0x106#10 0x1#1 0xfe#8)
               else
                 if k < 454 then
                   if k < 453 then
-                    .insn (.addi 0xc#5 0x0#5 0xfff#12)
+                    .insn (.addi 0xb#5 0x0#5 0x1f#12)
                   else
-                    .insn (.jal 0x0#5 0x0#1 0x4#10 0x0#1 0x0#8)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                 else
                   if k < 455 then
-                    .insn (.addi 0xf#5 0xf#5 0x4#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.lw 0xd#5 0xe#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x13c#10 0x1#1 0xfe#8)
             else
               if k < 460 then
                 if k < 458 then
                   if k < 457 then
-                    .insn (.bne 0xd#5 0x8#5 0x0#1 0x0#6 0x4#4 0x0#1)
+                    .insn (.lui 0xb#5 0x9f9#20)
                   else
-                    .insn (.sw 0xe#5 0xc#5 0x0#7 0x0#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 459 then
-                    .insn (.addi 0xe#5 0xf#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0xfb3#12)
                   else
-                    .insn (.bne 0xf#5 0xb#5 0x1#1 0x3f#6 0x6#4 0x1#1)
+                    .insn (.jal 0x1#5 0x1#1 0xf6#10 0x1#1 0xfe#8)
               else
                 if k < 462 then
                   if k < 461 then
-                    .insn (.ld 0xe#5 0x9#5 0x140#12)
+                    .insn (.lui 0xb#5 0xfb#20)
                   else
-                    .insn (.ld 0xf#5 0x9#5 0x150#12)
+                    .insn (.addi 0xb#5 0xb#5 0x3#12)
                 else
                   if k < 463 then
-                    .insn (.add 0xe#5 0xe#5 0x12#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.lbu 0xe#5 0xe#5 0xfff#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
           else
             if k < 472 then
               if k < 468 then
                 if k < 466 then
                   if k < 465 then
-                    .insn (.add 0xf#5 0xf#5 0x8#5)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.sb 0xf#5 0xe#5 0x0#7 0x0#5)
+                    .insn (.or 0xb#5 0xb#5 0x9#5)
                 else
                   if k < 467 then
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
               else
                 if k < 470 then
                   if k < 469 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.jal 0x0#5 0x1#1 0xe2#10 0x1#1 0xfe#8)
                 else
                   if k < 471 then
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
             else
               if k < 476 then
                 if k < 474 then
                   if k < 473 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addiw 0xc#5 0xb#5 0xfff#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.addi 0x9#5 0xb#5 0x0#12)
                 else
                   if k < 475 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                   else
-                    .insn (.addiw 0xc#5 0xc#5 0xfff#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
               else
                 if k < 478 then
                   if k < 477 then
-                    .insn (.addi 0x8#5 0xb#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                 else
                   if k < 479 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.jal 0x1#5 0x1#1 0x39e#10 0x1#1 0xff#8)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.ld 0xf#5 0x8#5 0x0#12)
         else
           if k < 496 then
             if k < 488 then
               if k < 484 then
                 if k < 482 then
                   if k < 481 then
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2b0#10 0x1#1 0xff#8)
+                    .insn (.addi 0xc#5 0x0#5 0x9#12)
                 else
                   if k < 483 then
-                    .insn (.slliw 0xd#5 0x8#5 0x3#5)
+                    .insn (.lw 0xd#5 0xf#5 0x14#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
               else
                 if k < 486 then
                   if k < 485 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addw 0xd#5 0xd#5 0x9#5)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.slliw 0xd#5 0xd#5 0x3#5)
                 else
                   if k < 487 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.jal 0x1#5 0x1#1 0x176#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x17#12)
+                    .insn (.ld 0xf#5 0x8#5 0x140#12)
             else
               if k < 492 then
                 if k < 490 then
                   if k < 489 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.slli 0xe#5 0x9#5 0x2#6)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.add 0xf#5 0xf#5 0x9#5)
                 else
                   if k < 491 then
-                    .insn (.jal 0x0#5 0x1#1 0x4#10 0x1#1 0xff#8)
+                    .insn (.lbu 0xd#5 0xf#5 0xfff#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.sb 0xf#5 0xd#5 0x0#7 0x0#5)
               else
                 if k < 494 then
                   if k < 493 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.ld 0xf#5 0x8#5 0x148#12)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                 else
                   if k < 495 then
-                    .insn (.addi 0x9#5 0xc#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.add 0xf#5 0xf#5 0xe#5)
           else
             if k < 504 then
               if k < 500 then
                 if k < 498 then
                   if k < 497 then
-                    .insn (.addi 0xc#5 0xb#5 0x0#12)
+                    .insn (.lw 0xe#5 0xf#5 0xffc#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                 else
                   if k < 499 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.sw 0xf#5 0xe#5 0x0#7 0x0#5)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
               else
                 if k < 502 then
                   if k < 501 then
-                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                 else
                   if k < 503 then
-                    .insn (.jal 0x1#5 0x1#1 0xde#10 0x1#1 0xfe#8)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
             else
               if k < 508 then
                 if k < 506 then
                   if k < 505 then
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                 else
                   if k < 507 then
-                    .insn (.jal 0x1#5 0x1#1 0x27e#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
               else
                 if k < 510 then
                   if k < 509 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x182#10 0x1#1 0xfe#8)
+                    .insn (.addiw 0x8#5 0xb#5 0xffe#12)
                 else
                   if k < 511 then
-                    .insn (.addi 0xf#5 0x0#5 0x1c#12)
+                    .insn (.addiw 0x13#5 0xb#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x3#12)
+                    .insn (.addi 0xc#5 0x8#5 0x0#12)
 
 def textAt27 (k : Nat) : TWord :=
   if k < 256 then
@@ -41509,190 +41509,190 @@ def textAt27 (k : Nat) : TWord :=
               if k < 4 then
                 if k < 2 then
                   if k < 1 then
-                    .insn (.beq 0x12#5 0xf#5 0x0#1 0x0#6 0x4#4 0x0#1)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                 else
                   if k < 3 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x356#10 0x1#1 0xff#8)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.ld 0xf#5 0x9#5 0x0#12)
               else
                 if k < 6 then
                   if k < 5 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addiw 0xd#5 0x8#5 0x2#12)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0x9#12)
                 else
                   if k < 7 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.lw 0xf#5 0xf#5 0x14#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
             else
               if k < 12 then
                 if k < 10 then
                   if k < 9 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.addw 0xd#5 0xd#5 0xf#5)
                 else
                   if k < 11 then
-                    .insn (.jal 0x0#5 0x1#1 0x30#10 0x1#1 0xff#8)
+                    .insn (.slliw 0xd#5 0xd#5 0x3#5)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x12c#10 0x1#1 0xff#8)
               else
                 if k < 14 then
                   if k < 13 then
-                    .insn (.addiw 0xc#5 0xb#5 0xfff#12)
+                    .insn (.ld 0xf#5 0x9#5 0x140#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.slli 0xe#5 0x12#5 0x2#6)
                 else
                   if k < 15 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addiw 0x8#5 0x8#5 0x1#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.add 0xf#5 0xf#5 0x12#5)
           else
             if k < 24 then
               if k < 20 then
                 if k < 18 then
                   if k < 17 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.lbu 0xd#5 0xf#5 0xffe#12)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0x12#5 0x12#5 0x1#12)
                 else
                   if k < 19 then
-                    .insn (.jal 0x1#5 0x1#1 0x24e#10 0x1#1 0xff#8)
+                    .insn (.sb 0xf#5 0xd#5 0x0#7 0x0#5)
                   else
-                    .insn (.lui 0xb#5 0xaac#20)
+                    .insn (.ld 0xf#5 0x9#5 0x148#12)
               else
                 if k < 22 then
                   if k < 21 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.add 0xf#5 0xf#5 0xe#5)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0xc23#12)
+                    .insn (.lw 0xe#5 0xf#5 0xff8#12)
                 else
                   if k < 23 then
-                    .insn (.jal 0x1#5 0x1#1 0x60#10 0x1#1 0xfe#8)
+                    .insn (.sw 0xf#5 0xe#5 0x0#7 0x0#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.bne 0x8#5 0x13#5 0x1#1 0x3d#6 0x0#4 0x1#1)
             else
               if k < 28 then
                 if k < 26 then
                   if k < 25 then
-                    .insn (.addi 0xb#5 0x0#5 0x513#12)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x5a#10 0x1#1 0xfe#8)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                 else
                   if k < 27 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.lw 0x9#5 0x8#5 0x34#12)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
               else
                 if k < 30 then
                   if k < 29 then
-                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x52#10 0x1#1 0xfe#8)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                 else
                   if k < 31 then
-                    .insn (.lw 0xb#5 0x8#5 0x10#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
         else
           if k < 48 then
             if k < 40 then
               if k < 36 then
                 if k < 34 then
                   if k < 33 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
                 else
                   if k < 35 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
               else
                 if k < 38 then
                   if k < 37 then
-                    .insn (.addiw 0xb#5 0xb#5 0xfff#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.addi 0xf#5 0x0#5 0x4#12)
                 else
                   if k < 39 then
-                    .insn (.jal 0x0#5 0x1#1 0x58#10 0x0#1 0xff#8)
+                    .insn (.addi 0x12#5 0xc#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.addi 0x8#5 0xb#5 0x0#12)
             else
               if k < 44 then
                 if k < 42 then
                   if k < 41 then
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
                   else
-                    .insn (.addiw 0x13#5 0xc#5 0xffe#12)
+                    .insn (.addiw 0x13#5 0xc#5 0xfff#12)
                 else
                   if k < 43 then
-                    .insn (.addi 0xf#5 0xc#5 0x0#12)
+                    .insn (.blt 0xf#5 0xb#5 0x0#1 0x4#6 0x8#4 0x0#1)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.lui 0xf#5 0x4001a#20)
               else
                 if k < 46 then
                   if k < 45 then
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.slli 0xe#5 0xb#5 0x2#6)
                   else
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.addi 0xf#5 0xf#5 0x688#12)
                 else
                   if k < 47 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.add 0xf#5 0xf#5 0xe#5)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.lw 0xb#5 0xf#5 0x0#12)
           else
             if k < 56 then
               if k < 52 then
                 if k < 50 then
                   if k < 49 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.jal 0x1#5 0x1#1 0x2f8#10 0x1#1 0xff#8)
                 else
                   if k < 51 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.bge 0x0#5 0x13#5 0x0#1 0x1#6 0xe#4 0x0#1)
                   else
-                    .insn (.addiw 0x9#5 0xf#5 0xfff#12)
+                    .insn (.ld 0xe#5 0x9#5 0x148#12)
               else
                 if k < 54 then
                   if k < 53 then
-                    .insn (.jal 0x1#5 0x1#1 0x20a#10 0x1#1 0xff#8)
+                    .insn (.addiw 0xb#5 0x12#5 0xffe#12)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.slli 0xf#5 0xb#5 0x20#6)
                 else
                   if k < 55 then
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.srli 0xb#5 0xf#5 0x1e#6)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xf#5 0xe#5 0x4#12)
             else
               if k < 60 then
                 if k < 58 then
                   if k < 57 then
-                    .insn (.jal 0x1#5 0x1#1 0x202#10 0x1#1 0xff#8)
+                    .insn (.add 0xb#5 0xb#5 0xf#5)
                   else
-                    .insn (.ld 0xf#5 0x8#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0xfff#12)
                 else
                   if k < 59 then
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.jal 0x0#5 0x0#1 0x4#10 0x0#1 0x0#8)
                   else
-                    .insn (.ld 0xb#5 0xf#5 0x50#12)
+                    .insn (.addi 0xf#5 0xf#5 0x4#12)
               else
                 if k < 62 then
                   if k < 61 then
-                    .insn (.ld 0xa#5 0xf#5 0x20#12)
+                    .insn (.lw 0xd#5 0xe#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x178#10 0x0#1 0xff#8)
+                    .insn (.bne 0xd#5 0x8#5 0x0#1 0x0#6 0x4#4 0x0#1)
                 else
                   if k < 63 then
-                    .insn (.addi 0xf#5 0x0#5 0x4#12)
+                    .insn (.sw 0xe#5 0xc#5 0x0#7 0x0#5)
                   else
-                    .insn (.beq 0xa#5 0xf#5 0x0#1 0x1#6 0xe#4 0x0#1)
+                    .insn (.addi 0xe#5 0xf#5 0x0#12)
       else
         if k < 96 then
           if k < 80 then
@@ -41700,30 +41700,30 @@ def textAt27 (k : Nat) : TWord :=
               if k < 68 then
                 if k < 66 then
                   if k < 65 then
-                    .insn (.addi 0xb#5 0x0#5 0x3#12)
+                    .insn (.bne 0xf#5 0xb#5 0x1#1 0x3f#6 0x6#4 0x1#1)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0xe#5 0x9#5 0x140#12)
                 else
                   if k < 67 then
-                    .insn (.jal 0x1#5 0x1#1 0xf8#10 0x1#1 0xfe#8)
+                    .insn (.ld 0xf#5 0x9#5 0x150#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.add 0xe#5 0xe#5 0x12#5)
               else
                 if k < 70 then
                   if k < 69 then
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.lbu 0xe#5 0xe#5 0xfff#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.add 0xf#5 0xf#5 0x8#5)
                 else
                   if k < 71 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sb 0xf#5 0xe#5 0x0#7 0x0#5)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
             else
               if k < 76 then
                 if k < 74 then
                   if k < 73 then
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
                     .insn (.ld 0x9#5 0x2#5 0x18#12)
                 else
@@ -41736,154 +41736,154 @@ def textAt27 (k : Nat) : TWord :=
                   if k < 77 then
                     .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x3aa#10 0x0#1 0xff#8)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                 else
                   if k < 79 then
                     .insn (.addi 0xc#5 0x13#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
           else
             if k < 88 then
               if k < 84 then
                 if k < 82 then
                   if k < 81 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2ba#10 0x1#1 0xff#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x132#10 0x1#1 0xff#8)
+                    .insn (.slliw 0xd#5 0x8#5 0x3#5)
                 else
                   if k < 83 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0x9#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
               else
                 if k < 86 then
                   if k < 85 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x142#10 0x1#1 0xfe#8)
+                    .insn (.jal 0x1#5 0x1#1 0x98#10 0x1#1 0xff#8)
                 else
                   if k < 87 then
-                    .insn (.lui 0xb#5 0x456#20)
+                    .insn (.jal 0x0#5 0x1#1 0x3b8#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x283#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
             else
               if k < 92 then
                 if k < 90 then
                   if k < 89 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3da#10 0x0#1 0xfe#8)
+                    .insn (.addiw 0xc#5 0xc#5 0xfff#12)
                 else
                   if k < 91 then
-                    .insn (.lui 0xb#5 0x2059#20)
+                    .insn (.addi 0x8#5 0xb#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x593#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
               else
                 if k < 94 then
                   if k < 93 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3d2#10 0x0#1 0xfe#8)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                 else
                   if k < 95 then
-                    .insn (.lui 0xb#5 0x205d#20)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x593#12)
+                    .insn (.jal 0x1#5 0x1#1 0x29c#10 0x1#1 0xff#8)
         else
           if k < 112 then
             if k < 104 then
               if k < 100 then
                 if k < 98 then
                   if k < 97 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.slliw 0xd#5 0x8#5 0x3#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3ca#10 0x0#1 0xfe#8)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                 else
                   if k < 99 then
-                    .insn (.addi 0xd#5 0x0#5 0x5#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xb#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
               else
                 if k < 102 then
                   if k < 101 then
-                    .insn (.addi 0xb#5 0x0#5 0x7#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0x17#12)
                 else
                   if k < 103 then
-                    .insn (.jal 0x1#5 0x1#1 0xd2#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                   else
-                    .insn (.lui 0xb#5 0x1053#20)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
             else
               if k < 108 then
                 if k < 106 then
                   if k < 105 then
-                    .insn (.addi 0xb#5 0xb#5 0x283#12)
+                    .insn (.jal 0x0#5 0x1#1 0x72#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                 else
                   if k < 107 then
-                    .insn (.jal 0x1#5 0x1#1 0x3b8#10 0x0#1 0xfe#8)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.lui 0xb#5 0x359#20)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
               else
                 if k < 110 then
                   if k < 109 then
-                    .insn (.addi 0xb#5 0xb#5 0x593#12)
+                    .insn (.addi 0x9#5 0xc#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
                 else
                   if k < 111 then
-                    .insn (.jal 0x1#5 0x1#1 0x3b0#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xc#5 0xb#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0xb28#20)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
           else
             if k < 120 then
               if k < 116 then
                 if k < 114 then
                   if k < 113 then
-                    .insn (.addi 0xb#5 0xb#5 0x2b3#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                 else
                   if k < 115 then
-                    .insn (.jal 0x1#5 0x1#1 0x3a8#10 0x0#1 0xfe#8)
+                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
                   else
-                    .insn (.lui 0xb#5 0x2b#20)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
               else
                 if k < 118 then
                   if k < 117 then
-                    .insn (.addi 0xb#5 0xb#5 0x683#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3e2#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                 else
                   if k < 119 then
-                    .insn (.jal 0x1#5 0x1#1 0x3a0#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 124 then
                 if k < 122 then
                   if k < 121 then
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x26a#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
                 else
                   if k < 123 then
-                    .insn (.jal 0x0#5 0x1#1 0x398#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x320#10 0x0#1 0xff#8)
               else
                 if k < 126 then
                   if k < 125 then
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.addi 0xf#5 0x0#5 0x1c#12)
                   else
-                    .insn (.addiw 0x13#5 0xc#5 0xffd#12)
+                    .insn (.addi 0xd#5 0x0#5 0x3#12)
                 else
                   if k < 127 then
-                    .insn (.addi 0xf#5 0xc#5 0x0#12)
+                    .insn (.beq 0x12#5 0xf#5 0x0#1 0x0#6 0x4#4 0x0#1)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
     else
       if k < 192 then
         if k < 160 then
@@ -41892,190 +41892,190 @@ def textAt27 (k : Nat) : TWord :=
               if k < 132 then
                 if k < 130 then
                   if k < 129 then
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                 else
                   if k < 131 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
               else
                 if k < 134 then
                   if k < 133 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                 else
                   if k < 135 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.addiw 0x9#5 0xf#5 0xfff#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
             else
               if k < 140 then
                 if k < 138 then
                   if k < 137 then
-                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
+                    .insn (.jal 0x0#5 0x1#1 0x9e#10 0x1#1 0xff#8)
                   else
-                    .insn (.addiw 0x14#5 0xf#5 0xffe#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                 else
                   if k < 139 then
-                    .insn (.jal 0x1#5 0x1#1 0x15e#10 0x1#1 0xff#8)
+                    .insn (.addiw 0xc#5 0xb#5 0xfff#12)
                   else
-                    .insn (.addi 0xc#5 0x14#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
               else
                 if k < 142 then
                   if k < 141 then
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                 else
                   if k < 143 then
-                    .insn (.jal 0x1#5 0x1#1 0x156#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
           else
             if k < 152 then
               if k < 148 then
                 if k < 146 then
                   if k < 145 then
-                    .insn (.addi 0xb#5 0x0#5 0xc#12)
+                    .insn (.jal 0x1#5 0x1#1 0x23a#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0xb#5 0xaac#20)
                 else
                   if k < 147 then
-                    .insn (.jal 0x1#5 0x1#1 0x14e#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0xe#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0xc23#12)
               else
                 if k < 150 then
                   if k < 149 then
-                    .insn (.ld 0xf#5 0x8#5 0x140#12)
+                    .insn (.jal 0x1#5 0x1#1 0x364#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 151 then
-                    .insn (.ld 0xb#5 0xe#5 0x50#12)
+                    .insn (.addi 0xb#5 0x0#5 0x513#12)
                   else
-                    .insn (.ld 0xa#5 0xe#5 0x20#12)
+                    .insn (.jal 0x1#5 0x1#1 0x35e#10 0x0#1 0xfe#8)
             else
               if k < 156 then
                 if k < 154 then
                   if k < 153 then
-                    .insn (.add 0xf#5 0xf#5 0x9#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.lbu 0x9#5 0xf#5 0x0#12)
+                    .insn (.lw 0x9#5 0x8#5 0x34#12)
                 else
                   if k < 155 then
-                    .insn (.jal 0x1#5 0x1#1 0xbe#10 0x0#1 0xff#8)
+                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x4#12)
+                    .insn (.jal 0x1#5 0x1#1 0x356#10 0x0#1 0xfe#8)
               else
                 if k < 158 then
                   if k < 157 then
-                    .insn (.beq 0xa#5 0xf#5 0x0#1 0x2#6 0x0#4 0x0#1)
+                    .insn (.lw 0xb#5 0x8#5 0x10#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x4#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 159 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3e#10 0x1#1 0xfe#8)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
         else
           if k < 176 then
             if k < 168 then
               if k < 164 then
                 if k < 162 then
                   if k < 161 then
-                    .insn (.addi 0xd#5 0x9#5 0x0#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                 else
                   if k < 163 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addiw 0xb#5 0xb#5 0xfff#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
               else
                 if k < 166 then
                   if k < 165 then
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.jal 0x0#5 0x1#1 0x33a#10 0x1#1 0xfe#8)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                 else
                   if k < 167 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.addiw 0x13#5 0xc#5 0xffe#12)
             else
               if k < 172 then
                 if k < 170 then
                   if k < 169 then
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.addi 0xf#5 0xc#5 0x0#12)
                   else
-                    .insn (.ld 0x14#5 0x2#5 0x0#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                 else
                   if k < 171 then
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x2ee#10 0x0#1 0xff#8)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
               else
                 if k < 174 then
                   if k < 173 then
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
-                  else
                     .insn (.addi 0xb#5 0x0#5 0xa#12)
+                  else
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                 else
                   if k < 175 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x76#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
           else
             if k < 184 then
               if k < 180 then
                 if k < 178 then
                   if k < 177 then
-                    .insn (.addi 0xc#5 0x14#5 0x0#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.addiw 0x9#5 0xf#5 0xfff#12)
                 else
                   if k < 179 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1f6#10 0x1#1 0xff#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x86#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
               else
                 if k < 182 then
                   if k < 181 then
-                    .insn (.lui 0xb#5 0x456#20)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x283#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 183 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1ee#10 0x1#1 0xff#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x31e#10 0x0#1 0xfe#8)
+                    .insn (.ld 0xf#5 0x8#5 0x0#12)
             else
               if k < 188 then
                 if k < 186 then
                   if k < 185 then
-                    .insn (.lui 0xb#5 0x2059#20)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x593#12)
+                    .insn (.ld 0xb#5 0xf#5 0x50#12)
                 else
                   if k < 187 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0xa#5 0xf#5 0x20#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x316#10 0x0#1 0xfe#8)
+                    .insn (.jal 0x1#5 0x1#1 0x5a#10 0x0#1 0xff#8)
               else
                 if k < 190 then
                   if k < 189 then
-                    .insn (.lui 0xb#5 0x205d#20)
+                    .insn (.addi 0xf#5 0x0#5 0x4#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x593#12)
+                    .insn (.beq 0xa#5 0xf#5 0x0#1 0x1#6 0xe#4 0x0#1)
                 else
                   if k < 191 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x3#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x30e#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
       else
         if k < 224 then
           if k < 208 then
@@ -42083,190 +42083,190 @@ def textAt27 (k : Nat) : TWord :=
               if k < 196 then
                 if k < 194 then
                   if k < 193 then
-                    .insn (.addi 0xd#5 0x0#5 0x5#12)
+                    .insn (.jal 0x1#5 0x1#1 0x296#10 0x0#1 0xff#8)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xb#12)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                 else
                   if k < 195 then
-                    .insn (.addi 0xb#5 0x0#5 0x7#12)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
               else
                 if k < 198 then
                   if k < 197 then
-                    .insn (.jal 0x1#5 0x1#1 0x16#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0x1053#20)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                 else
                   if k < 199 then
-                    .insn (.addi 0xb#5 0xb#5 0x283#12)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
             else
               if k < 204 then
                 if k < 202 then
                   if k < 201 then
-                    .insn (.jal 0x1#5 0x1#1 0x2fc#10 0x0#1 0xfe#8)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                   else
-                    .insn (.lui 0xb#5 0x359#20)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                 else
                   if k < 203 then
-                    .insn (.addi 0xb#5 0xb#5 0x593#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x18#10 0x1#1 0xff#8)
               else
                 if k < 206 then
                   if k < 205 then
-                    .insn (.jal 0x1#5 0x1#1 0x2f4#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0xb28#20)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                 else
                   if k < 207 then
-                    .insn (.addi 0xb#5 0xb#5 0x2b3#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x174#10 0x0#1 0xff#8)
           else
             if k < 216 then
               if k < 212 then
                 if k < 210 then
                   if k < 209 then
-                    .insn (.jal 0x1#5 0x1#1 0x2ec#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0xc2b#20)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                 else
                   if k < 211 then
-                    .insn (.addi 0xb#5 0xb#5 0x23#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x24#10 0x1#1 0xfe#8)
               else
                 if k < 214 then
                   if k < 213 then
-                    .insn (.jal 0x1#5 0x1#1 0x2e4#10 0x0#1 0xfe#8)
+                    .insn (.lui 0xb#5 0x456#20)
                   else
-                    .insn (.addi 0xd#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x283#12)
                 else
                   if k < 215 then
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xc#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2de#10 0x0#1 0xfe#8)
             else
               if k < 220 then
                 if k < 218 then
                   if k < 217 then
-                    .insn (.jal 0x0#5 0x1#1 0x396#10 0x1#1 0xff#8)
+                    .insn (.lui 0xb#5 0x2059#20)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x593#12)
                 else
                   if k < 219 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addiw 0x9#5 0xc#5 0xfff#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2d6#10 0x0#1 0xfe#8)
               else
                 if k < 222 then
                   if k < 221 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
+                    .insn (.lui 0xb#5 0x205d#20)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x593#12)
                 else
                   if k < 223 then
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2ce#10 0x0#1 0xfe#8)
         else
           if k < 240 then
             if k < 232 then
               if k < 228 then
                 if k < 226 then
                   if k < 225 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addi 0xd#5 0x0#5 0x5#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.addi 0xc#5 0x0#5 0xb#12)
                 else
                   if k < 227 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x7#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xac#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 230 then
                   if k < 229 then
-                    .insn (.ld 0xf#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3b4#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.lui 0xb#5 0x1053#20)
                 else
                   if k < 231 then
-                    .insn (.ld 0xb#5 0xf#5 0x50#12)
+                    .insn (.addi 0xb#5 0xb#5 0x283#12)
                   else
-                    .insn (.ld 0xa#5 0xf#5 0x20#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 236 then
                 if k < 234 then
                   if k < 233 then
-                    .insn (.jal 0x1#5 0x1#1 0x22#10 0x0#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x2bc#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x4#12)
+                    .insn (.lui 0xb#5 0x359#20)
                 else
                   if k < 235 then
-                    .insn (.beq 0xa#5 0xf#5 0x0#1 0x1#6 0xc#4 0x0#1)
+                    .insn (.addi 0xb#5 0xb#5 0x593#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 238 then
                   if k < 237 then
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2b4#10 0x0#1 0xfe#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3a2#10 0x0#1 0xfe#8)
+                    .insn (.lui 0xb#5 0xb28#20)
                 else
                   if k < 239 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x2b3#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
           else
             if k < 248 then
               if k < 244 then
                 if k < 242 then
                   if k < 241 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2ac#10 0x0#1 0xfe#8)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.lui 0xb#5 0x2b#20)
                 else
                   if k < 243 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x683#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 246 then
                   if k < 245 then
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2a4#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                 else
                   if k < 247 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x256#10 0x0#1 0xff#8)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
             else
               if k < 252 then
                 if k < 250 then
                   if k < 249 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x398#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                 else
                   if k < 251 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3de#10 0x0#1 0xff#8)
+                    .insn (.addiw 0x13#5 0xc#5 0xffd#12)
               else
                 if k < 254 then
                   if k < 253 then
-                    .insn (.lui 0xb#5 0x456#20)
+                    .insn (.addi 0xf#5 0xc#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                 else
                   if k < 255 then
-                    .insn (.addi 0xb#5 0xb#5 0x683#12)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x28e#10 0x0#1 0xfe#8)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
   else
     if k < 384 then
       if k < 320 then
@@ -42276,130 +42276,130 @@ def textAt27 (k : Nat) : TWord :=
               if k < 260 then
                 if k < 258 then
                   if k < 257 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                 else
                   if k < 259 then
-                    .insn (.jal 0x1#5 0x1#1 0x19e#10 0x0#1 0xff#8)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
               else
                 if k < 262 then
                   if k < 261 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addiw 0x9#5 0xf#5 0xfff#12)
                 else
                   if k < 263 then
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addiw 0x14#5 0xf#5 0xffe#12)
             else
               if k < 268 then
                 if k < 266 then
                   if k < 265 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.jal 0x1#5 0x1#1 0x14a#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x1#12)
+                    .insn (.addi 0xc#5 0x14#5 0x0#12)
                 else
                   if k < 267 then
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 270 then
                   if k < 269 then
-                    .insn (.jal 0x0#5 0x1#1 0x22c#10 0x0#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x142#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfb0#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                 else
                   if k < 271 then
-                    .insn (.sd 0x2#5 0x14#5 0x1#7 0x0#5)
+                    .insn (.addi 0xb#5 0x0#5 0xc#12)
                   else
-                    .insn (.addiw 0x14#5 0xc#5 0xfff#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
           else
             if k < 280 then
               if k < 276 then
                 if k < 274 then
                   if k < 273 then
-                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x18#5)
+                    .insn (.jal 0x1#5 0x1#1 0x13a#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xc#5 0x14#5 0x0#12)
+                    .insn (.ld 0xe#5 0x8#5 0x0#12)
                 else
                   if k < 275 then
-                    .insn (.addi 0x9#5 0xb#5 0x0#12)
+                    .insn (.ld 0xf#5 0x8#5 0x140#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
               else
                 if k < 278 then
                   if k < 277 then
-                    .insn (.sd 0x2#5 0x1#5 0x2#7 0x8#5)
+                    .insn (.ld 0xb#5 0xe#5 0x50#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x2#7 0x0#5)
+                    .insn (.ld 0xa#5 0xe#5 0x20#12)
                 else
                   if k < 279 then
-                    .insn (.sd 0x2#5 0x13#5 0x1#7 0x8#5)
+                    .insn (.add 0xf#5 0xf#5 0x9#5)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.lbu 0x9#5 0xf#5 0x0#12)
             else
               if k < 284 then
                 if k < 282 then
                   if k < 281 then
-                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x18#5)
+                    .insn (.jal 0x1#5 0x1#1 0x3a0#10 0x1#1 0xfe#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x40#10 0x1#1 0xff#8)
+                    .insn (.addi 0xf#5 0x0#5 0x4#12)
                 else
                   if k < 283 then
-                    .insn (.ld 0xf#5 0x8#5 0x0#12)
+                    .insn (.beq 0xa#5 0xf#5 0x0#1 0x2#6 0x0#4 0x0#1)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.addi 0xb#5 0x0#5 0x4#12)
               else
                 if k < 286 then
                   if k < 285 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0xe#5 0xf#5 0x20#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1dc#10 0x0#1 0xff#8)
                 else
                   if k < 287 then
-                    .insn (.ld 0xc#5 0xf#5 0x78#12)
+                    .insn (.addi 0xd#5 0x9#5 0x0#12)
                   else
-                    .insn (.add 0xe#5 0xe#5 0x9#5)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
         else
           if k < 304 then
             if k < 296 then
               if k < 292 then
                 if k < 290 then
                   if k < 289 then
-                    .insn (.lbu 0xf#5 0xe#5 0x2#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.lbu 0xe#5 0xe#5 0x1#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 291 then
-                    .insn (.slli 0xf#5 0xf#5 0x8#6)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
-                    .insn (.or 0xf#5 0xf#5 0xe#5)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
               else
                 if k < 294 then
                   if k < 293 then
-                    .insn (.slli 0xe#5 0xf#5 0x1#6)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.add 0xf#5 0xe#5 0xf#5)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                 else
                   if k < 295 then
-                    .insn (.slli 0xf#5 0xf#5 0x3#6)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
-                    .insn (.add 0xc#5 0xc#5 0xf#5)
+                    .insn (.ld 0x14#5 0x2#5 0x0#12)
             else
               if k < 300 then
                 if k < 298 then
                   if k < 297 then
-                    .insn (.jal 0x1#5 0x1#1 0x27a#10 0x0#1 0xfe#8)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xb#12)
+                    .insn (.jal 0x0#5 0x1#1 0x35c#10 0x0#1 0xff#8)
                 else
                   if k < 299 then
-                    .insn (.addi 0xd#5 0x2#5 0x0#12)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
                   else
                     .insn (.addi 0xb#5 0x0#5 0xa#12)
               else
@@ -42407,59 +42407,59 @@ def textAt27 (k : Nat) : TWord :=
                   if k < 301 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2a#10 0x1#1 0xfe#8)
+                    .insn (.jal 0x1#5 0x1#1 0xb8#10 0x0#1 0xff#8)
                 else
                   if k < 303 then
-                    .insn (.lui 0xb#5 0x85b#20)
+                    .insn (.addi 0xc#5 0x14#5 0x0#12)
                   else
-                    .insn (.addi 0x13#5 0xa#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
           else
             if k < 312 then
               if k < 308 then
                 if k < 306 then
                   if k < 305 then
-                    .insn (.addi 0xb#5 0xb#5 0x683#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x368#10 0x0#1 0xfe#8)
                 else
                   if k < 307 then
-                    .insn (.jal 0x1#5 0x1#1 0x228#10 0x0#1 0xfe#8)
+                    .insn (.lui 0xb#5 0x456#20)
                   else
-                    .insn (.lui 0xb#5 0x69#20)
+                    .insn (.addi 0xb#5 0xb#5 0x283#12)
               else
                 if k < 310 then
                   if k < 309 then
-                    .insn (.addi 0xb#5 0xb#5 0x63#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x222#10 0x0#1 0xfe#8)
                 else
                   if k < 311 then
-                    .insn (.jal 0x1#5 0x1#1 0x220#10 0x0#1 0xfe#8)
+                    .insn (.lui 0xb#5 0x2059#20)
                   else
-                    .insn (.lw 0xe#5 0x8#5 0x10#12)
+                    .insn (.addi 0xb#5 0xb#5 0x593#12)
             else
               if k < 316 then
                 if k < 314 then
                   if k < 313 then
-                    .insn (.slli 0xf#5 0x13#5 0x2#6)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0x145e#20)
+                    .insn (.jal 0x1#5 0x1#1 0x21a#10 0x0#1 0xfe#8)
                 else
                   if k < 315 then
-                    .insn (.addi 0xf#5 0xf#5 0x10#12)
+                    .insn (.lui 0xb#5 0x205d#20)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x2#5)
+                    .insn (.addi 0xb#5 0xb#5 0x593#12)
               else
                 if k < 318 then
                   if k < 317 then
-                    .insn (.addiw 0xe#5 0xe#5 0xfff#12)
-                  else
-                    .insn (.addi 0xb#5 0xb#5 0x683#12)
-                else
-                  if k < 319 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.sw 0xf#5 0xe#5 0x7f#7 0x10#5)
+                    .insn (.jal 0x1#5 0x1#1 0x212#10 0x0#1 0xfe#8)
+                else
+                  if k < 319 then
+                    .insn (.addi 0xd#5 0x0#5 0x5#12)
+                  else
+                    .insn (.addi 0xc#5 0x0#5 0xb#12)
       else
         if k < 352 then
           if k < 336 then
@@ -42467,190 +42467,190 @@ def textAt27 (k : Nat) : TWord :=
               if k < 324 then
                 if k < 322 then
                   if k < 321 then
-                    .insn (.jal 0x1#5 0x1#1 0x20c#10 0x0#1 0xfe#8)
-                  else
-                    .insn (.lui 0xb#5 0x102b#20)
-                else
-                  if k < 323 then
-                    .insn (.addi 0xb#5 0xb#5 0x283#12)
+                    .insn (.addi 0xb#5 0x0#5 0x7#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                else
+                  if k < 323 then
+                    .insn (.jal 0x1#5 0x1#1 0x2f8#10 0x0#1 0xfe#8)
+                  else
+                    .insn (.lui 0xb#5 0x1053#20)
               else
                 if k < 326 then
                   if k < 325 then
-                    .insn (.jal 0x1#5 0x1#1 0x204#10 0x0#1 0xfe#8)
-                  else
-                    .insn (.lui 0xb#5 0x369#20)
-                else
-                  if k < 327 then
-                    .insn (.addi 0xb#5 0xb#5 0x693#12)
+                    .insn (.addi 0xb#5 0xb#5 0x283#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                else
+                  if k < 327 then
+                    .insn (.jal 0x1#5 0x1#1 0x200#10 0x0#1 0xfe#8)
+                  else
+                    .insn (.lui 0xb#5 0x359#20)
             else
               if k < 332 then
                 if k < 330 then
                   if k < 329 then
-                    .insn (.jal 0x1#5 0x1#1 0x1fc#10 0x0#1 0xfe#8)
-                  else
-                    .insn (.lui 0xb#5 0xd28#20)
-                else
-                  if k < 331 then
-                    .insn (.addi 0xb#5 0xb#5 0x2b3#12)
+                    .insn (.addi 0xb#5 0xb#5 0x593#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                else
+                  if k < 331 then
+                    .insn (.jal 0x1#5 0x1#1 0x1f8#10 0x0#1 0xfe#8)
+                  else
+                    .insn (.lui 0xb#5 0xb28#20)
               else
                 if k < 334 then
                   if k < 333 then
-                    .insn (.jal 0x1#5 0x1#1 0x1f4#10 0x0#1 0xfe#8)
-                  else
-                    .insn (.lui 0xb#5 0x2b#20)
-                else
-                  if k < 335 then
-                    .insn (.addi 0xb#5 0xb#5 0x503#12)
+                    .insn (.addi 0xb#5 0xb#5 0x2b3#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                else
+                  if k < 335 then
+                    .insn (.jal 0x1#5 0x1#1 0x1f0#10 0x0#1 0xfe#8)
+                  else
+                    .insn (.lui 0xb#5 0xc2b#20)
           else
             if k < 344 then
               if k < 340 then
                 if k < 338 then
                   if k < 337 then
-                    .insn (.jal 0x1#5 0x1#1 0x1ec#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0xb#5 0x23#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 339 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1e8#10 0x0#1 0xfe#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1e6#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xd#5 0x9#5 0x0#12)
               else
                 if k < 342 then
                   if k < 341 then
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
                   else
-                    .insn (.addiw 0x15#5 0xc#5 0xfff#12)
+                    .insn (.addi 0xb#5 0x0#5 0xc#12)
                 else
                   if k < 343 then
-                    .insn (.blt 0x13#5 0x0#5 0x0#1 0x2#6 0x4#4 0x0#1)
+                    .insn (.jal 0x0#5 0x1#1 0x396#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0x9#5 0x2#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
             else
               if k < 348 then
                 if k < 346 then
                   if k < 345 then
-                    .insn (.lw 0xb#5 0x9#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x10#5)
+                    .insn (.addiw 0x9#5 0xc#5 0xfff#12)
                 else
                   if k < 347 then
-                    .insn (.addi 0x12#5 0x0#5 0x0#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
               else
                 if k < 350 then
                   if k < 349 then
-                    .insn (.addiw 0x12#5 0x12#5 0x1#12)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1ea#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                 else
                   if k < 351 then
-                    .insn (.addi 0x9#5 0x9#5 0x4#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.blt 0x13#5 0x12#5 0x0#1 0x1#6 0x0#4 0x0#1)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
         else
           if k < 368 then
             if k < 360 then
               if k < 356 then
                 if k < 354 then
                   if k < 353 then
-                    .insn (.lw 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0x98#10 0x1#1 0xff#8)
                 else
                   if k < 355 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0xf#5 0x8#5 0x0#12)
                   else
-                    .insn (.addiw 0x12#5 0x12#5 0x1#12)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
               else
                 if k < 358 then
                   if k < 357 then
-                    .insn (.jal 0x1#5 0x1#1 0x1dc#10 0x1#1 0xfe#8)
+                    .insn (.ld 0xb#5 0xf#5 0x50#12)
                   else
-                    .insn (.addi 0x9#5 0x9#5 0x4#12)
+                    .insn (.ld 0xa#5 0xf#5 0x20#12)
                 else
                   if k < 359 then
-                    .insn (.bge 0x13#5 0x12#5 0x1#1 0x3f#6 0x4#4 0x1#1)
+                    .insn (.jal 0x1#5 0x1#1 0x304#10 0x1#1 0xfe#8)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x30#12)
+                    .insn (.addi 0xf#5 0x0#5 0x4#12)
             else
               if k < 364 then
                 if k < 362 then
                   if k < 361 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.beq 0xa#5 0xf#5 0x0#1 0x1#6 0xc#4 0x0#1)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x9#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 363 then
-                    .insn (.jal 0x1#5 0x1#1 0x2a8#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                   else
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0x140#10 0x0#1 0xff#8)
               else
                 if k < 366 then
                   if k < 365 then
-                    .insn (.addi 0xb#5 0x15#5 0x0#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                 else
                   if k < 367 then
-                    .insn (.jal 0x1#5 0x1#1 0x1c8#10 0x1#1 0xfe#8)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0xc#5 0x14#5 0x0#12)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
           else
             if k < 376 then
               if k < 372 then
                 if k < 370 then
                   if k < 369 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                 else
                   if k < 371 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x15e#10 0x0#1 0xff#8)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
               else
                 if k < 374 then
                   if k < 373 then
-                    .insn (.ld 0x1#5 0x2#5 0x48#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x40#12)
+                    .insn (.jal 0x0#5 0x1#1 0x2c4#10 0x0#1 0xff#8)
                 else
                   if k < 375 then
-                    .insn (.ld 0x9#5 0x2#5 0x38#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x28#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 380 then
                 if k < 378 then
                   if k < 377 then
-                    .insn (.ld 0x14#5 0x2#5 0x20#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.ld 0x15#5 0x2#5 0x18#12)
+                    .insn (.jal 0x1#5 0x1#1 0x20#10 0x0#1 0xff#8)
                 else
                   if k < 379 then
-                    .insn (.addi 0x2#5 0x2#5 0x50#12)
+                    .insn (.lui 0xb#5 0x456#20)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 382 then
                   if k < 381 then
-                    .insn (.ld 0xf#5 0xa#5 0x140#12)
+                    .insn (.addi 0xb#5 0xb#5 0x683#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfb0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x192#10 0x0#1 0xfe#8)
                 else
                   if k < 383 then
-                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x18#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x1#7 0x8#5)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
     else
       if k < 448 then
         if k < 416 then
@@ -42659,190 +42659,190 @@ def textAt27 (k : Nat) : TWord :=
               if k < 388 then
                 if k < 386 then
                   if k < 385 then
-                    .insn (.addiw 0x9#5 0xc#5 0xfff#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3dc#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addiw 0x13#5 0xc#5 0xffe#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 387 then
-                    .insn (.sd 0x2#5 0x1#5 0x2#7 0x8#5)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x9#5)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
               else
                 if k < 390 then
                   if k < 389 then
-                    .insn (.sd 0x2#5 0x8#5 0x2#7 0x0#5)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x10#5)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                 else
                   if k < 391 then
-                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x18#5)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x1#12)
             else
               if k < 396 then
                 if k < 394 then
                   if k < 393 then
-                    .insn (.sd 0x2#5 0x14#5 0x1#7 0x0#5)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                   else
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                 else
                   if k < 395 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.jal 0x0#5 0x1#1 0x29a#10 0x0#1 0xff#8)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfb0#12)
               else
                 if k < 398 then
                   if k < 397 then
-                    .insn (.lbu 0x14#5 0xf#5 0x0#12)
+                    .insn (.sd 0x2#5 0x14#5 0x1#7 0x0#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x358#10 0x0#1 0xff#8)
+                    .insn (.addiw 0x14#5 0xc#5 0xfff#12)
                 else
                   if k < 399 then
-                    .insn (.ld 0xf#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x18#5)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.addi 0xc#5 0x14#5 0x0#12)
           else
             if k < 408 then
               if k < 404 then
                 if k < 402 then
                   if k < 401 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x9#5 0xb#5 0x0#12)
                   else
-                    .insn (.ld 0xe#5 0xf#5 0x20#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                 else
                   if k < 403 then
-                    .insn (.ld 0xc#5 0xf#5 0x78#12)
+                    .insn (.sd 0x2#5 0x1#5 0x2#7 0x8#5)
                   else
-                    .insn (.add 0xe#5 0xe#5 0x12#5)
+                    .insn (.sd 0x2#5 0x8#5 0x2#7 0x0#5)
               else
                 if k < 406 then
                   if k < 405 then
-                    .insn (.lbu 0xf#5 0xe#5 0x2#12)
+                    .insn (.sd 0x2#5 0x13#5 0x1#7 0x8#5)
                   else
-                    .insn (.lbu 0xe#5 0xe#5 0x1#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                 else
                   if k < 407 then
-                    .insn (.slli 0xf#5 0xf#5 0x8#6)
+                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x18#5)
                   else
-                    .insn (.or 0xf#5 0xf#5 0xe#5)
+                    .insn (.jal 0x1#5 0x1#1 0x2c#10 0x1#1 0xff#8)
             else
               if k < 412 then
                 if k < 410 then
                   if k < 409 then
-                    .insn (.slli 0xe#5 0xf#5 0x1#6)
+                    .insn (.ld 0xf#5 0x8#5 0x0#12)
                   else
-                    .insn (.add 0xf#5 0xe#5 0xf#5)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                 else
                   if k < 411 then
-                    .insn (.slli 0xf#5 0xf#5 0x3#6)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.add 0xc#5 0xc#5 0xf#5)
+                    .insn (.ld 0xe#5 0xf#5 0x20#12)
               else
                 if k < 414 then
                   if k < 413 then
-                    .insn (.jal 0x1#5 0x1#1 0x192#10 0x0#1 0xfe#8)
+                    .insn (.ld 0xc#5 0xf#5 0x78#12)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.add 0xe#5 0xe#5 0x9#5)
                 else
                   if k < 415 then
-                    .insn (.addi 0xb#5 0x0#5 0xc#12)
+                    .insn (.lbu 0xf#5 0xe#5 0x2#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lbu 0xe#5 0xe#5 0x1#12)
         else
           if k < 432 then
             if k < 424 then
               if k < 420 then
                 if k < 418 then
                   if k < 417 then
-                    .insn (.jal 0x1#5 0x1#1 0x332#10 0x0#1 0xff#8)
+                    .insn (.slli 0xf#5 0xf#5 0x8#6)
                   else
-                    .insn (.addi 0xd#5 0x2#5 0x0#12)
+                    .insn (.or 0xf#5 0xf#5 0xe#5)
                 else
                   if k < 419 then
-                    .insn (.addi 0xc#5 0x0#5 0xb#12)
+                    .insn (.slli 0xe#5 0xf#5 0x1#6)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.add 0xf#5 0xe#5 0xf#5)
               else
                 if k < 422 then
                   if k < 421 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.slli 0xf#5 0xf#5 0x3#6)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x33a#10 0x0#1 0xfe#8)
+                    .insn (.add 0xc#5 0xc#5 0xf#5)
                 else
                   if k < 423 then
-                    .insn (.lui 0xb#5 0x145e#20)
+                    .insn (.jal 0x1#5 0x1#1 0x17e#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x683#12)
+                    .insn (.addi 0xc#5 0x0#5 0xb#12)
             else
               if k < 428 then
                 if k < 426 then
                   if k < 425 then
-                    .insn (.addi 0x12#5 0xa#5 0x0#12)
+                    .insn (.addi 0xd#5 0x2#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                 else
                   if k < 427 then
-                    .insn (.jal 0x1#5 0x1#1 0x138#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0x102b#20)
+                    .insn (.jal 0x1#5 0x1#1 0x30c#10 0x0#1 0xfe#8)
               else
                 if k < 430 then
                   if k < 429 then
-                    .insn (.addi 0xb#5 0xb#5 0x303#12)
+                    .insn (.lui 0xb#5 0x85b#20)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x13#5 0xa#5 0x0#12)
                 else
                   if k < 431 then
-                    .insn (.jal 0x1#5 0x1#1 0x130#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0xb#5 0x683#12)
                   else
-                    .insn (.lui 0xb#5 0x369#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
           else
             if k < 440 then
               if k < 436 then
                 if k < 434 then
                   if k < 433 then
-                    .insn (.addi 0xb#5 0xb#5 0x693#12)
+                    .insn (.jal 0x1#5 0x1#1 0x12c#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0xb#5 0x69#20)
                 else
                   if k < 435 then
-                    .insn (.jal 0x1#5 0x1#1 0x128#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0xb#5 0x63#12)
                   else
-                    .insn (.lui 0xb#5 0xd30#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 438 then
                   if k < 437 then
-                    .insn (.addi 0xb#5 0xb#5 0x333#12)
+                    .insn (.jal 0x1#5 0x1#1 0x124#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lw 0xe#5 0x8#5 0x10#12)
                 else
                   if k < 439 then
-                    .insn (.jal 0x1#5 0x1#1 0x120#10 0x0#1 0xfe#8)
+                    .insn (.slli 0xf#5 0x13#5 0x2#6)
                   else
-                    .insn (.lui 0xb#5 0xc33#20)
+                    .insn (.lui 0xb#5 0x145e#20)
             else
               if k < 444 then
                 if k < 442 then
                   if k < 441 then
-                    .insn (.addi 0xb#5 0xb#5 0x23#12)
+                    .insn (.addi 0xf#5 0xf#5 0x10#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.add 0xf#5 0xf#5 0x2#5)
                 else
                   if k < 443 then
-                    .insn (.jal 0x1#5 0x1#1 0x118#10 0x0#1 0xfe#8)
+                    .insn (.addiw 0xe#5 0xe#5 0xfff#12)
                   else
-                    .insn (.lui 0xb#5 0x85b#20)
+                    .insn (.addi 0xb#5 0xb#5 0x683#12)
               else
                 if k < 446 then
                   if k < 445 then
-                    .insn (.addi 0xb#5 0xb#5 0x683#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.sw 0xf#5 0xe#5 0x7f#7 0x10#5)
                 else
                   if k < 447 then
                     .insn (.jal 0x1#5 0x1#1 0x110#10 0x0#1 0xfe#8)
                   else
-                    .insn (.lui 0xb#5 0x68#20)
+                    .insn (.lui 0xb#5 0x102b#20)
       else
         if k < 480 then
           if k < 464 then
@@ -42850,160 +42850,160 @@ def textAt27 (k : Nat) : TWord :=
               if k < 452 then
                 if k < 450 then
                   if k < 449 then
-                    .insn (.addi 0xb#5 0xb#5 0x63#12)
+                    .insn (.addi 0xb#5 0xb#5 0x283#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 451 then
                     .insn (.jal 0x1#5 0x1#1 0x108#10 0x0#1 0xfe#8)
                   else
-                    .insn (.lui 0xb#5 0xd2b#20)
+                    .insn (.lui 0xb#5 0x369#20)
               else
                 if k < 454 then
                   if k < 453 then
-                    .insn (.lw 0x9#5 0x8#5 0x10#12)
+                    .insn (.addi 0xb#5 0xb#5 0x693#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x423#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 455 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x100#10 0x0#1 0xfe#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xfe#10 0x0#1 0xfe#8)
+                    .insn (.lui 0xb#5 0xd28#20)
             else
               if k < 460 then
                 if k < 458 then
                   if k < 457 then
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
-                  else
-                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
-                else
-                  if k < 459 then
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x2b3#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                else
+                  if k < 459 then
+                    .insn (.jal 0x1#5 0x1#1 0xf8#10 0x0#1 0xfe#8)
+                  else
+                    .insn (.lui 0xb#5 0x2b#20)
               else
                 if k < 462 then
                   if k < 461 then
-                    .insn (.jal 0x1#5 0x1#1 0x10c#10 0x1#1 0xfe#8)
-                  else
-                    .insn (.lui 0xb#5 0x60#20)
-                else
-                  if k < 463 then
-                    .insn (.addi 0xb#5 0xb#5 0x513#12)
+                    .insn (.addi 0xb#5 0xb#5 0x503#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                else
+                  if k < 463 then
+                    .insn (.jal 0x1#5 0x1#1 0xf0#10 0x0#1 0xfe#8)
+                  else
+                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
           else
             if k < 472 then
               if k < 468 then
                 if k < 466 then
                   if k < 465 then
-                    .insn (.jal 0x1#5 0x1#1 0xec#10 0x0#1 0xfe#8)
-                  else
-                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
-                else
-                  if k < 467 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xe6#10 0x0#1 0xfe#8)
-              else
-                if k < 470 then
-                  if k < 469 then
+                    .insn (.jal 0x1#5 0x1#1 0xea#10 0x0#1 0xfe#8)
+                else
+                  if k < 467 then
                     .insn (.lw 0xc#5 0x8#5 0x10#12)
                   else
                     .insn (.addiw 0x15#5 0xc#5 0xfff#12)
-                else
-                  if k < 471 then
-                    .insn (.bge 0x0#5 0x12#5 0x0#1 0x1#6 0xe#4 0x0#1)
+              else
+                if k < 470 then
+                  if k < 469 then
+                    .insn (.blt 0x13#5 0x0#5 0x0#1 0x2#6 0x4#4 0x0#1)
                   else
                     .insn (.addi 0x9#5 0x2#5 0x0#12)
+                else
+                  if k < 471 then
+                    .insn (.lw 0xb#5 0x9#5 0x0#12)
+                  else
+                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x10#5)
             else
               if k < 476 then
                 if k < 474 then
                   if k < 473 then
-                    .insn (.lw 0xb#5 0x9#5 0x0#12)
-                  else
-                    .insn (.slli 0x12#5 0x12#5 0x2#6)
-                else
-                  if k < 475 then
-                    .insn (.add 0x12#5 0x9#5 0x12#5)
+                    .insn (.addi 0x12#5 0x0#5 0x0#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                else
+                  if k < 475 then
+                    .insn (.addiw 0x12#5 0x12#5 0x1#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0xcc#10 0x1#1 0xfe#8)
               else
                 if k < 478 then
                   if k < 477 then
                     .insn (.addi 0x9#5 0x9#5 0x4#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xea#10 0x1#1 0xfe#8)
+                    .insn (.blt 0x13#5 0x12#5 0x0#1 0x1#6 0x0#4 0x0#1)
                 else
                   if k < 479 then
-                    .insn (.beq 0x9#5 0x12#5 0x0#1 0x0#6 0xe#4 0x0#1)
-                  else
                     .insn (.lw 0xb#5 0x9#5 0x0#12)
+                  else
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
         else
           if k < 496 then
             if k < 488 then
               if k < 484 then
                 if k < 482 then
                   if k < 481 then
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.addiw 0x12#5 0x12#5 0x1#12)
                 else
                   if k < 483 then
-                    .insn (.addi 0x9#5 0x9#5 0x4#12)
+                    .insn (.jal 0x1#5 0x1#1 0xbe#10 0x1#1 0xfe#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xde#10 0x1#1 0xfe#8)
+                    .insn (.addi 0x9#5 0x9#5 0x4#12)
               else
                 if k < 486 then
                   if k < 485 then
-                    .insn (.bne 0x9#5 0x12#5 0x1#1 0x3f#6 0x6#4 0x1#1)
+                    .insn (.bge 0x13#5 0x12#5 0x1#1 0x3f#6 0x4#4 0x1#1)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x12#5 0x2#5 0x30#12)
                 else
                   if k < 487 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1ae#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0x9#12)
             else
               if k < 492 then
                 if k < 490 then
                   if k < 489 then
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0x46#10 0x0#1 0xff#8)
                   else
-                    .insn (.addi 0xb#5 0x15#5 0x0#12)
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
                 else
                   if k < 491 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x15#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xce#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 494 then
                   if k < 493 then
-                    .insn (.addi 0xd#5 0x14#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0xaa#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addi 0xc#5 0x13#5 0x0#12)
+                    .insn (.addi 0xc#5 0x14#5 0x0#12)
                 else
                   if k < 495 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
           else
             if k < 504 then
               if k < 500 then
                 if k < 498 then
                   if k < 497 then
-                    .insn (.jal 0x1#5 0x1#1 0x64#10 0x0#1 0xff#8)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x48#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1cc#10 0x0#1 0xff#8)
                 else
                   if k < 499 then
-                    .insn (.ld 0x8#5 0x2#5 0x40#12)
+                    .insn (.ld 0x1#5 0x2#5 0x48#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x38#12)
+                    .insn (.ld 0x8#5 0x2#5 0x40#12)
               else
                 if k < 502 then
                   if k < 501 then
-                    .insn (.ld 0x12#5 0x2#5 0x30#12)
+                    .insn (.ld 0x9#5 0x2#5 0x38#12)
                   else
                     .insn (.ld 0x13#5 0x2#5 0x28#12)
                 else
@@ -43020,20 +43020,20 @@ def textAt27 (k : Nat) : TWord :=
                     .insn (.jalr 0x0#5 0x1#5 0x0#12)
                 else
                   if k < 507 then
-                    .insn (.ld 0xf#5 0xa#5 0x0#12)
+                    .insn (.ld 0xf#5 0xa#5 0x140#12)
                   else
-                    .insn (.addi 0xe#5 0x0#5 0x2a#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfb0#12)
               else
                 if k < 510 then
                   if k < 509 then
-                    .insn (.ld 0xf#5 0xf#5 0x20#12)
+                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x18#5)
                   else
-                    .insn (.add 0xf#5 0xf#5 0xb#5)
+                    .insn (.sd 0x2#5 0x13#5 0x1#7 0x8#5)
                 else
                   if k < 511 then
-                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
+                    .insn (.addiw 0x9#5 0xc#5 0xfff#12)
                   else
-                    .insn (.beq 0xf#5 0xe#5 0x0#1 0x0#6 0xa#4 0x0#1)
+                    .insn (.addiw 0x13#5 0xc#5 0xffe#12)
 
 def textAt28 (k : Nat) : TWord :=
   if k < 256 then
@@ -43045,190 +43045,190 @@ def textAt28 (k : Nat) : TWord :=
               if k < 4 then
                 if k < 2 then
                   if k < 1 then
-                    .insn (.addi 0xe#5 0x0#5 0x2b#12)
+                    .insn (.sd 0x2#5 0x1#5 0x2#7 0x8#5)
                   else
-                    .insn (.beq 0xf#5 0xe#5 0x0#1 0x0#6 0x4#4 0x0#1)
+                    .insn (.add 0xf#5 0xf#5 0x9#5)
                 else
                   if k < 3 then
-                    .insn (.jal 0x0#5 0x1#1 0x2f4#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x8#5 0x2#7 0x0#5)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x214#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x10#5)
               else
                 if k < 6 then
                   if k < 5 then
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x18#5)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x8#12)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
                 else
                   if k < 7 then
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.sd 0x2#5 0x14#5 0x1#7 0x0#5)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
             else
               if k < 12 then
                 if k < 10 then
                   if k < 9 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
                     .insn (.addi 0x8#5 0xa#5 0x0#12)
                 else
                   if k < 11 then
-                    .insn (.addi 0x9#5 0xc#5 0x0#12)
+                    .insn (.lbu 0x14#5 0xf#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x166#10 0x0#1 0xfe#8)
+                    .insn (.jal 0x1#5 0x1#1 0x344#10 0x0#1 0xff#8)
               else
                 if k < 14 then
                   if k < 13 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0xf#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                 else
                   if k < 15 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.ld 0xe#5 0xf#5 0x20#12)
           else
             if k < 24 then
               if k < 20 then
                 if k < 18 then
                   if k < 17 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.ld 0xc#5 0xf#5 0x78#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.add 0xe#5 0xe#5 0x12#5)
                 else
                   if k < 19 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.lbu 0xf#5 0xe#5 0x2#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.lbu 0xe#5 0xe#5 0x1#12)
               else
                 if k < 22 then
                   if k < 21 then
-                    .insn (.jal 0x0#5 0x1#1 0x1c#10 0x0#1 0xff#8)
+                    .insn (.slli 0xf#5 0xf#5 0x8#6)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.or 0xf#5 0xf#5 0xe#5)
                 else
                   if k < 23 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.slli 0xe#5 0xf#5 0x1#6)
                   else
-                    .insn (.addiw 0x9#5 0xb#5 0xfff#12)
+                    .insn (.add 0xf#5 0xe#5 0xf#5)
             else
               if k < 28 then
                 if k < 26 then
                   if k < 25 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.slli 0xf#5 0xf#5 0x3#6)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.add 0xc#5 0xc#5 0xf#5)
                 else
                   if k < 27 then
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.jal 0x1#5 0x1#1 0x96#10 0x0#1 0xfe#8)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
               else
                 if k < 30 then
                   if k < 29 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
-                  else
-                    .insn (.jal 0x1#5 0x1#1 0x238#10 0x0#1 0xff#8)
-                else
-                  if k < 31 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xc#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                else
+                  if k < 31 then
+                    .insn (.jal 0x1#5 0x1#1 0x31e#10 0x0#1 0xff#8)
+                  else
+                    .insn (.addi 0xd#5 0x2#5 0x0#12)
         else
           if k < 48 then
             if k < 40 then
               if k < 36 then
                 if k < 34 then
                   if k < 33 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xc#5 0x0#5 0xb#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1fc#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                 else
                   if k < 35 then
-                    .insn (.lui 0xb#5 0x154#20)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x21c#10 0x0#1 0xfe#8)
               else
                 if k < 38 then
                   if k < 37 then
-                    .insn (.addi 0xb#5 0xb#5 0x693#12)
+                    .insn (.lui 0xb#5 0x145e#20)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x42#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0xb#5 0x683#12)
                 else
                   if k < 39 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x12#5 0xa#5 0x0#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 44 then
                 if k < 42 then
                   if k < 41 then
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3c#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.lui 0xb#5 0x102b#20)
                 else
                   if k < 43 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.addi 0xb#5 0xb#5 0x303#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x3#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 46 then
                   if k < 45 then
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.jal 0x1#5 0x1#1 0x34#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.lui 0xb#5 0x369#20)
                 else
                   if k < 47 then
-                    .insn (.jal 0x0#5 0x1#1 0x3e8#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xb#5 0xb#5 0x693#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
           else
             if k < 56 then
               if k < 52 then
                 if k < 50 then
                   if k < 49 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.jal 0x1#5 0x1#1 0x2c#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addiw 0x9#5 0xc#5 0xfff#12)
+                    .insn (.lui 0xb#5 0xd30#20)
                 else
                   if k < 51 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.addi 0xb#5 0xb#5 0x333#12)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 54 then
                   if k < 53 then
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x24#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.lui 0xb#5 0xc33#20)
                 else
                   if k < 55 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.addi 0xb#5 0xb#5 0x23#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 60 then
                 if k < 58 then
                   if k < 57 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1c#10 0x0#1 0xfe#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x200#10 0x0#1 0xff#8)
+                    .insn (.lui 0xb#5 0x85b#20)
                 else
                   if k < 59 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x683#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 62 then
                   if k < 61 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x14#10 0x0#1 0xfe#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x172#10 0x0#1 0xfe#8)
+                    .insn (.lui 0xb#5 0x68#20)
                 else
                   if k < 63 then
-                    .insn (.addiw 0xf#5 0x12#5 0xfe5#12)
+                    .insn (.addi 0xb#5 0xb#5 0x63#12)
                   else
-                    .insn (.addiw 0xd#5 0xf#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
       else
         if k < 96 then
           if k < 80 then
@@ -43236,190 +43236,190 @@ def textAt28 (k : Nat) : TWord :=
               if k < 68 then
                 if k < 66 then
                   if k < 65 then
-                    .insn (.addi 0xe#5 0x0#5 0x5#12)
+                    .insn (.jal 0x1#5 0x1#1 0xc#10 0x0#1 0xfe#8)
                   else
-                    .insn (.bltu 0xe#5 0xd#5 0x0#1 0x3#6 0xc#4 0x0#1)
+                    .insn (.lui 0xb#5 0xd2b#20)
                 else
                   if k < 67 then
-                    .insn (.slli 0xe#5 0xf#5 0x20#6)
+                    .insn (.lw 0x9#5 0x8#5 0x10#12)
                   else
-                    .insn (.srli 0xf#5 0xe#5 0x1e#6)
+                    .insn (.addi 0xb#5 0xb#5 0x423#12)
               else
                 if k < 70 then
                   if k < 69 then
-                    .insn (.lui 0xe#5 0x4001a#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xe#5 0xe#5 0x580#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2#10 0x0#1 0xfe#8)
                 else
                   if k < 71 then
-                    .insn (.add 0xf#5 0xf#5 0xe#5)
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
                   else
-                    .insn (.lw 0xf#5 0xf#5 0x0#12)
+                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
             else
               if k < 76 then
                 if k < 74 then
                   if k < 73 then
-                    .insn (.jalr 0x0#5 0xf#5 0x0#12)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 75 then
-                    .insn (.lui 0xb#5 0xfff50#20)
+                    .insn (.jal 0x1#5 0x1#1 0x3ee#10 0x0#1 0xfe#8)
                   else
-                    .insn (.lui 0x13#5 0xfff50#20)
+                    .insn (.lui 0xb#5 0x60#20)
               else
                 if k < 78 then
                   if k < 77 then
-                    .insn (.addi 0xf#5 0x0#5 0x1f#12)
+                    .insn (.addi 0xb#5 0xb#5 0x513#12)
                   else
-                    .insn (.addi 0x13#5 0x13#5 0x69b#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 79 then
-                    .insn (.addi 0xb#5 0xb#5 0x613#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3f0#10 0x1#1 0xfd#8)
                   else
-                    .insn (.bne 0x12#5 0xf#5 0x0#1 0x0#6 0xa#4 0x0#1)
+                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
           else
             if k < 88 then
               if k < 84 then
                 if k < 82 then
                   if k < 81 then
-                    .insn (.lui 0x13#5 0x150#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0x150#20)
+                    .insn (.jal 0x1#5 0x1#1 0x3ea#10 0x1#1 0xfd#8)
                 else
                   if k < 83 then
-                    .insn (.addi 0x13#5 0x13#5 0x69b#12)
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x613#12)
+                    .insn (.addiw 0x15#5 0xc#5 0xfff#12)
               else
                 if k < 86 then
                   if k < 85 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.bge 0x0#5 0x12#5 0x0#1 0x1#6 0xe#4 0x0#1)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3e2#10 0x1#1 0xfd#8)
+                    .insn (.addi 0x9#5 0x2#5 0x0#12)
                 else
                   if k < 87 then
-                    .insn (.addi 0xb#5 0x13#5 0x0#12)
+                    .insn (.lw 0xb#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.slli 0x12#5 0x12#5 0x2#6)
             else
               if k < 92 then
                 if k < 90 then
                   if k < 89 then
-                    .insn (.jal 0x1#5 0x1#1 0x3dc#10 0x1#1 0xfd#8)
+                    .insn (.add 0x12#5 0x9#5 0x12#5)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0xd#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 91 then
-                    .insn (.addi 0xc#5 0x0#5 0xc#12)
+                    .insn (.addi 0x9#5 0x9#5 0x4#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3cc#10 0x0#1 0xfe#8)
               else
                 if k < 94 then
                   if k < 93 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.beq 0x9#5 0x12#5 0x0#1 0x0#6 0xe#4 0x0#1)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xe4#10 0x0#1 0xfe#8)
+                    .insn (.lw 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 95 then
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
         else
           if k < 112 then
             if k < 104 then
               if k < 100 then
                 if k < 98 then
                   if k < 97 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x9#5 0x9#5 0x4#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2e0#10 0x1#1 0xfe#8)
+                    .insn (.jal 0x1#5 0x1#1 0x3c0#10 0x0#1 0xfe#8)
                 else
                   if k < 99 then
-                    .insn (.addi 0xd#5 0x0#5 0x1#12)
+                    .insn (.bne 0x9#5 0x12#5 0x1#1 0x3f#6 0x6#4 0x1#1)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 102 then
                   if k < 101 then
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.jal 0x1#5 0x1#1 0x34c#10 0x1#1 0xfe#8)
                 else
                   if k < 103 then
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
                   else
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0x15#5 0x0#12)
             else
               if k < 108 then
                 if k < 106 then
                   if k < 105 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3b0#10 0x0#1 0xfe#8)
                 else
                   if k < 107 then
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.addi 0xd#5 0x14#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x36e#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xc#5 0x13#5 0x0#12)
               else
                 if k < 110 then
                   if k < 109 then
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
-                  else
-                    .insn (.addi 0xc#5 0x0#5 0xa#12)
-                else
-                  if k < 111 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                else
+                  if k < 111 then
+                    .insn (.jal 0x1#5 0x1#1 0xd2#10 0x0#1 0xff#8)
+                  else
+                    .insn (.ld 0x1#5 0x2#5 0x48#12)
           else
             if k < 120 then
               if k < 116 then
                 if k < 114 then
                   if k < 113 then
-                    .insn (.jal 0x1#5 0x1#1 0xbe#10 0x0#1 0xfe#8)
+                    .insn (.ld 0x8#5 0x2#5 0x40#12)
                   else
-                    .insn (.lui 0xb#5 0x40a00#20)
+                    .insn (.ld 0x9#5 0x2#5 0x38#12)
                 else
                   if k < 115 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x12#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x633#12)
+                    .insn (.ld 0x13#5 0x2#5 0x28#12)
               else
                 if k < 118 then
                   if k < 117 then
-                    .insn (.jal 0x1#5 0x1#1 0x3a4#10 0x1#1 0xfd#8)
+                    .insn (.ld 0x14#5 0x2#5 0x20#12)
                   else
-                    .insn (.lui 0xb#5 0x60#20)
+                    .insn (.ld 0x15#5 0x2#5 0x18#12)
                 else
                   if k < 119 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x50#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x69b#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
             else
               if k < 124 then
                 if k < 122 then
                   if k < 121 then
-                    .insn (.jal 0x1#5 0x1#1 0x39c#10 0x1#1 0xfd#8)
+                    .insn (.ld 0xf#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0xd#12)
+                    .insn (.addi 0xe#5 0x0#5 0x2a#12)
                 else
                   if k < 123 then
-                    .insn (.addi 0xc#5 0x0#5 0xc#12)
+                    .insn (.ld 0xf#5 0xf#5 0x20#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.add 0xf#5 0xf#5 0xb#5)
               else
                 if k < 126 then
                   if k < 125 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xa4#10 0x0#1 0xfe#8)
+                    .insn (.beq 0xf#5 0xe#5 0x0#1 0x0#6 0xa#4 0x0#1)
                 else
                   if k < 127 then
-                    .insn (.jal 0x0#5 0x1#1 0x3c2#10 0x1#1 0xff#8)
+                    .insn (.addi 0xe#5 0x0#5 0x2b#12)
                   else
-                    .insn (.lui 0xb#5 0x153#20)
+                    .insn (.beq 0xf#5 0xe#5 0x0#1 0x0#6 0x4#4 0x0#1)
     else
       if k < 192 then
         if k < 160 then
@@ -43428,190 +43428,190 @@ def textAt28 (k : Nat) : TWord :=
               if k < 132 then
                 if k < 130 then
                   if k < 129 then
-                    .insn (.addi 0xb#5 0xb#5 0x693#12)
+                    .insn (.jal 0x0#5 0x1#1 0x2f4#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x214#10 0x1#1 0xff#8)
                 else
                   if k < 131 then
-                    .insn (.jal 0x1#5 0x1#1 0x388#10 0x1#1 0xfd#8)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.addi 0xb#5 0x0#5 0x8#12)
               else
                 if k < 134 then
                   if k < 133 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x140#10 0x1#1 0xfe#8)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                 else
                   if k < 135 then
-                    .insn (.addi 0xd#5 0x0#5 0x3#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x3b8#10 0x1#1 0xff#8)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
             else
               if k < 140 then
                 if k < 138 then
                   if k < 137 then
-                    .insn (.lui 0xb#5 0xfff54#20)
+                    .insn (.addi 0x9#5 0xc#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x693#12)
+                    .insn (.jal 0x1#5 0x1#1 0x304#10 0x1#1 0xfe#8)
                 else
                   if k < 139 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x376#10 0x1#1 0xfd#8)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
               else
                 if k < 142 then
                   if k < 141 then
-                    .insn (.jal 0x0#5 0x1#1 0x3a6#10 0x1#1 0xff#8)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.lui 0xb#5 0x50#20)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                 else
                   if k < 143 then
-                    .insn (.addi 0xb#5 0xb#5 0x693#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
           else
             if k < 152 then
               if k < 148 then
                 if k < 146 then
                   if k < 145 then
-                    .insn (.jal 0x1#5 0x1#1 0x36c#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x39c#10 0x1#1 0xff#8)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                 else
                   if k < 147 then
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x8a#10 0x0#1 0xff#8)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
               else
                 if k < 150 then
                   if k < 149 then
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x6#12)
+                    .insn (.addiw 0x9#5 0xb#5 0xfff#12)
                 else
                   if k < 151 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
             else
               if k < 156 then
                 if k < 154 then
                   if k < 153 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                   else
-                    .insn (.addi 0x9#5 0xc#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
                 else
                   if k < 155 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x13c#10 0x0#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x224#10 0x0#1 0xff#8)
               else
                 if k < 158 then
                   if k < 157 then
-                    .insn (.ld 0xf#5 0x8#5 0x140#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x1#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 159 then
-                    .insn (.slliw 0x12#5 0x12#5 0x7#5)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.add 0xc#5 0xf#5 0x9#5)
+                    .insn (.jal 0x1#5 0x1#1 0xde#10 0x0#1 0xfe#8)
         else
           if k < 176 then
             if k < 168 then
               if k < 164 then
                 if k < 162 then
                   if k < 161 then
-                    .insn (.lbu 0xe#5 0xc#5 0x0#12)
+                    .insn (.lui 0xb#5 0x154#20)
                   else
-                    .insn (.beq 0xe#5 0xd#5 0x0#1 0x7#6 0xc#4 0x0#1)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 163 then
-                    .insn (.lui 0xf#5 0xf2030#20)
+                    .insn (.addi 0xb#5 0xb#5 0x693#12)
                   else
-                    .insn (.addi 0xf#5 0xf#5 0x53#12)
+                    .insn (.jal 0x1#5 0x1#1 0x346#10 0x1#1 0xfd#8)
               else
                 if k < 166 then
                   if k < 165 then
-                    .insn (.or 0xf#5 0xf#5 0x12#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x2#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                 else
                   if k < 167 then
-                    .insn (.addiw 0x9#5 0xf#5 0x0#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                   else
-                    .insn (.beq 0xe#5 0xd#5 0x0#1 0x6#6 0x0#4 0x0#1)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
             else
               if k < 172 then
                 if k < 170 then
                   if k < 169 then
-                    .insn (.lui 0xb#5 0x3035#20)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x3#12)
                 else
                   if k < 171 then
-                    .insn (.addi 0xb#5 0xb#5 0x293#12)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
               else
                 if k < 174 then
                   if k < 173 then
-                    .insn (.jal 0x1#5 0x1#1 0x334#10 0x1#1 0xfd#8)
+                    .insn (.jal 0x0#5 0x1#1 0x56#10 0x0#1 0xff#8)
                   else
-                    .insn (.lui 0xb#5 0x1429#20)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                 else
                   if k < 175 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x63#12)
+                    .insn (.addiw 0x9#5 0xc#5 0xfff#12)
           else
             if k < 184 then
               if k < 180 then
                 if k < 178 then
                   if k < 177 then
-                    .insn (.jal 0x1#5 0x1#1 0x32c#10 0x1#1 0xfd#8)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                   else
-                    .insn (.lui 0xb#5 0x30#20)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                 else
                   if k < 179 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x31b#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
               else
                 if k < 182 then
                   if k < 181 then
-                    .insn (.lw 0x13#5 0x8#5 0x10#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x322#10 0x1#1 0xfd#8)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                 else
                   if k < 183 then
-                    .insn (.lui 0xb#5 0xd2030#20)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x53#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1ec#10 0x0#1 0xff#8)
             else
               if k < 188 then
                 if k < 186 then
                   if k < 185 then
-                    .insn (.or 0xb#5 0xb#5 0x12#5)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                 else
                   if k < 187 then
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x316#10 0x1#1 0xfd#8)
+                    .insn (.jal 0x1#5 0x1#1 0x54#10 0x0#1 0xfe#8)
               else
                 if k < 190 then
                   if k < 189 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addiw 0xf#5 0x12#5 0xfe5#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
+                    .insn (.addiw 0xd#5 0xf#5 0x0#12)
                 else
                   if k < 191 then
-                    .insn (.jal 0x1#5 0x1#1 0x310#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xe#5 0x0#5 0x5#12)
                   else
-                    .insn (.lw 0x12#5 0x8#5 0x10#12)
+                    .insn (.bltu 0xe#5 0xd#5 0x0#1 0x3#6 0xc#4 0x0#1)
       else
         if k < 224 then
           if k < 208 then
@@ -43619,190 +43619,190 @@ def textAt28 (k : Nat) : TWord :=
               if k < 196 then
                 if k < 194 then
                   if k < 193 then
-                    .insn (.addiw 0x13#5 0x13#5 0xfff#12)
+                    .insn (.slli 0xe#5 0xf#5 0x20#6)
                   else
-                    .insn (.addi 0xb#5 0x13#5 0x0#12)
+                    .insn (.srli 0xf#5 0xe#5 0x1e#6)
                 else
                   if k < 195 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0xe#5 0x4001a#20)
                   else
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.addi 0xe#5 0xe#5 0x580#12)
               else
                 if k < 198 then
                   if k < 197 then
-                    .insn (.jal 0x1#5 0x1#1 0x31c#10 0x0#1 0xfe#8)
+                    .insn (.add 0xf#5 0xf#5 0xe#5)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x5#12)
+                    .insn (.lw 0xf#5 0xf#5 0x0#12)
                 else
                   if k < 199 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jalr 0x0#5 0xf#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x14#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
             else
               if k < 204 then
                 if k < 202 then
                   if k < 201 then
-                    .insn (.addi 0xb#5 0x0#5 0x7#12)
+                    .insn (.lui 0xb#5 0xfff50#20)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xc#10 0x0#1 0xfe#8)
+                    .insn (.lui 0x13#5 0xfff50#20)
                 else
                   if k < 203 then
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x1f#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x13#5 0x13#5 0x69b#12)
               else
                 if k < 206 then
                   if k < 205 then
-                    .insn (.jal 0x1#5 0x1#1 0x2f4#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xb#5 0xb#5 0x613#12)
                   else
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
+                    .insn (.bne 0x12#5 0xf#5 0x0#1 0x0#6 0xa#4 0x0#1)
                 else
                   if k < 207 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0x13#5 0x150#20)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.lui 0xb#5 0x150#20)
           else
             if k < 216 then
               if k < 212 then
                 if k < 210 then
                   if k < 209 then
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.addi 0x13#5 0x13#5 0x69b#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.addi 0xb#5 0xb#5 0x613#12)
                 else
                   if k < 211 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addiw 0xb#5 0x12#5 0xfff#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2e6#10 0x1#1 0xfd#8)
               else
                 if k < 214 then
                   if k < 213 then
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
-                  else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
-                else
-                  if k < 215 then
-                    .insn (.jal 0x0#5 0x1#1 0x2f8#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x13#5 0x0#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                else
+                  if k < 215 then
+                    .insn (.jal 0x1#5 0x1#1 0x2e0#10 0x1#1 0xfd#8)
+                  else
+                    .insn (.addi 0xd#5 0x0#5 0xd#12)
             else
               if k < 220 then
                 if k < 218 then
                   if k < 217 then
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.addi 0xc#5 0x0#5 0xc#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
                 else
                   if k < 219 then
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3c6#10 0x1#1 0xfd#8)
               else
                 if k < 222 then
                   if k < 221 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                 else
                   if k < 223 then
-                    .insn (.jal 0x0#5 0x1#1 0x2d0#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0x30#20)
+                    .insn (.jal 0x1#5 0x1#1 0x11e#10 0x1#1 0xfe#8)
         else
           if k < 240 then
             if k < 232 then
               if k < 228 then
                 if k < 226 then
                   if k < 225 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x1#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x31b#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 227 then
-                    .insn (.jal 0x1#5 0x1#1 0x2c8#10 0x1#1 0xfd#8)
-                  else
-                    .insn (.lui 0xb#5 0xd2030#20)
-              else
-                if k < 230 then
-                  if k < 229 then
-                    .insn (.addi 0xb#5 0xb#5 0x53#12)
-                  else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
-                else
-                  if k < 231 then
                     .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
                     .insn (.ld 0x1#5 0x2#5 0x28#12)
+              else
+                if k < 230 then
+                  if k < 229 then
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                  else
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                else
+                  if k < 231 then
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                  else
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
             else
               if k < 236 then
                 if k < 234 then
                   if k < 233 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.or 0xb#5 0xb#5 0x12#5)
+                    .insn (.jal 0x0#5 0x1#1 0x3dc#10 0x1#1 0xfe#8)
                 else
                   if k < 235 then
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                   else
-                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0xa#12)
               else
                 if k < 238 then
                   if k < 237 then
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x2b2#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xb#5 0x0#5 0x0#12)
                 else
                   if k < 239 then
-                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3a0#10 0x1#1 0xfd#8)
                   else
-                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x8#5)
+                    .insn (.lui 0xb#5 0x40a00#20)
           else
             if k < 248 then
               if k < 244 then
                 if k < 242 then
                   if k < 241 then
-                    .insn (.addiw 0x15#5 0xc#5 0xffe#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
+                    .insn (.addi 0xb#5 0xb#5 0x633#12)
                 else
                   if k < 243 then
-                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
+                    .insn (.jal 0x1#5 0x1#1 0x2a8#10 0x1#1 0xfd#8)
                   else
-                    .insn (.addi 0x9#5 0xb#5 0x0#12)
+                    .insn (.lui 0xb#5 0x60#20)
               else
                 if k < 246 then
                   if k < 245 then
-                    .insn (.addi 0x12#5 0xc#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x69b#12)
                 else
                   if k < 247 then
-                    .insn (.addi 0xc#5 0x15#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2a0#10 0x1#1 0xfd#8)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
+                    .insn (.addi 0xd#5 0x0#5 0xd#12)
             else
               if k < 252 then
                 if k < 250 then
                   if k < 249 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
+                    .insn (.addi 0xc#5 0x0#5 0xc#12)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
                 else
                   if k < 251 then
-                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x386#10 0x1#1 0xfd#8)
               else
                 if k < 254 then
                   if k < 253 then
-                    .insn (.addi 0x14#5 0xd#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3c2#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0x13#5 0xe#5 0x0#12)
+                    .insn (.lui 0xb#5 0x153#20)
                 else
                   if k < 255 then
-                    .insn (.jal 0x1#5 0x1#1 0x328#10 0x1#1 0xff#8)
+                    .insn (.addi 0xb#5 0xb#5 0x693#12)
                   else
-                    .insn (.addiw 0xc#5 0x12#5 0xfff#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
   else
     if k < 384 then
       if k < 320 then
@@ -43812,190 +43812,190 @@ def textAt28 (k : Nat) : TWord :=
               if k < 260 then
                 if k < 258 then
                   if k < 257 then
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.jal 0x1#5 0x1#1 0x28c#10 0x1#1 0xfd#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                 else
                   if k < 259 then
-                    .insn (.jal 0x1#5 0x1#1 0x320#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0xa#12)
+                    .insn (.jal 0x1#5 0x1#1 0x76#10 0x1#1 0xfe#8)
               else
                 if k < 262 then
                   if k < 261 then
-                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x4#6 0xe#4 0x0#1)
+                    .insn (.addi 0xd#5 0x0#5 0x3#12)
                   else
-                    .insn (.blt 0xf#5 0x9#5 0x0#1 0x1#6 0x8#4 0x0#1)
+                    .insn (.jal 0x0#5 0x1#1 0x3b8#10 0x1#1 0xff#8)
                 else
                   if k < 263 then
-                    .insn (.addi 0xf#5 0x0#5 0x8#12)
+                    .insn (.lui 0xb#5 0xfff54#20)
                   else
-                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x5#6 0x2#4 0x0#1)
+                    .insn (.addi 0xb#5 0xb#5 0x693#12)
             else
               if k < 268 then
                 if k < 266 then
                   if k < 265 then
-                    .insn (.addi 0x12#5 0x14#5 0xfdd#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x9#12)
+                    .insn (.jal 0x1#5 0x1#1 0x27a#10 0x1#1 0xfd#8)
                 else
                   if k < 267 then
-                    .insn (.sltiu 0x12#5 0x12#5 0x1#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3a6#10 0x1#1 0xff#8)
                   else
-                    .insn (.bne 0x9#5 0xf#5 0x0#1 0x9#6 0xe#4 0x0#1)
+                    .insn (.lui 0xb#5 0x50#20)
               else
                 if k < 270 then
                   if k < 269 then
-                    .insn (.lui 0xb#5 0xa107#20)
+                    .insn (.addi 0xb#5 0xb#5 0x693#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x53#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 271 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x270#10 0x1#1 0xfd#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x26e#10 0x1#1 0xfd#8)
+                    .insn (.jal 0x0#5 0x1#1 0x39c#10 0x1#1 0xff#8)
           else
             if k < 280 then
               if k < 276 then
                 if k < 274 then
                   if k < 273 then
-                    .insn (.jal 0x0#5 0x0#1 0xe#10 0x0#1 0x0#8)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0xb#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                 else
                   if k < 275 then
-                    .insn (.bne 0x9#5 0xf#5 0x0#1 0x4#6 0x6#4 0x0#1)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0x1a107#20)
+                    .insn (.addi 0xb#5 0x0#5 0x6#12)
               else
                 if k < 278 then
                   if k < 277 then
-                    .insn (.addi 0xb#5 0xb#5 0x53#12)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
                 else
                   if k < 279 then
-                    .insn (.jal 0x1#5 0x1#1 0x260#10 0x1#1 0xfd#8)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0xe2000#20)
+                    .insn (.addi 0x9#5 0xc#5 0x0#12)
             else
               if k < 284 then
                 if k < 282 then
                   if k < 281 then
-                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x128#10 0x0#1 0xff#8)
                 else
                   if k < 283 then
-                    .insn (.jal 0x1#5 0x1#1 0x258#10 0x1#1 0xfd#8)
+                    .insn (.ld 0xf#5 0x8#5 0x140#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.addi 0xd#5 0x0#5 0x1#12)
               else
                 if k < 286 then
                   if k < 285 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.slliw 0x12#5 0x12#5 0x7#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x118#10 0x1#1 0xfe#8)
+                    .insn (.add 0xc#5 0xf#5 0x9#5)
                 else
                   if k < 287 then
-                    .insn (.addi 0xd#5 0x0#5 0x2#12)
+                    .insn (.lbu 0xe#5 0xc#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.beq 0xe#5 0xd#5 0x0#1 0x7#6 0xc#4 0x0#1)
         else
           if k < 304 then
             if k < 296 then
               if k < 292 then
                 if k < 290 then
                   if k < 289 then
-                    .insn (.ld 0x8#5 0x2#5 0x30#12)
+                    .insn (.lui 0xf#5 0xf2030#20)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x38#12)
+                    .insn (.addi 0xf#5 0xf#5 0x53#12)
                 else
                   if k < 291 then
-                    .insn (.ld 0x9#5 0x2#5 0x28#12)
+                    .insn (.or 0xf#5 0xf#5 0x12#5)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x20#12)
+                    .insn (.addi 0xd#5 0x0#5 0x2#12)
               else
                 if k < 294 then
                   if k < 293 then
-                    .insn (.ld 0x13#5 0x2#5 0x18#12)
+                    .insn (.addiw 0x9#5 0xf#5 0x0#12)
                   else
-                    .insn (.ld 0x14#5 0x2#5 0x10#12)
+                    .insn (.beq 0xe#5 0xd#5 0x0#1 0x6#6 0x0#4 0x0#1)
                 else
                   if k < 295 then
-                    .insn (.addi 0xc#5 0x15#5 0x0#12)
+                    .insn (.lui 0xb#5 0x3035#20)
                   else
-                    .insn (.ld 0x15#5 0x2#5 0x8#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 300 then
                 if k < 298 then
                   if k < 297 then
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.addi 0xb#5 0xb#5 0x293#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x40#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                 else
                   if k < 299 then
-                    .insn (.jal 0x0#5 0x1#1 0x1f0#10 0x1#1 0xfe#8)
+                    .insn (.jal 0x1#5 0x1#1 0x238#10 0x1#1 0xfd#8)
                   else
-                    .insn (.lui 0xb#5 0x12107#20)
+                    .insn (.lui 0xb#5 0x1429#20)
               else
                 if k < 302 then
                   if k < 301 then
-                    .insn (.addi 0xb#5 0xb#5 0x53#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.addi 0xb#5 0xb#5 0x63#12)
                 else
                   if k < 303 then
                     .insn (.jal 0x1#5 0x1#1 0x230#10 0x1#1 0xfd#8)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x3d0#10 0x1#1 0xff#8)
+                    .insn (.lui 0xb#5 0x30#20)
           else
             if k < 312 then
               if k < 308 then
                 if k < 306 then
                   if k < 305 then
-                    .insn (.lui 0xb#5 0x2107#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x53#12)
+                    .insn (.addi 0xb#5 0xb#5 0x31b#12)
                 else
                   if k < 307 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lw 0x13#5 0x8#5 0x10#12)
                   else
                     .insn (.jal 0x1#5 0x1#1 0x226#10 0x1#1 0xfd#8)
               else
                 if k < 310 then
                   if k < 309 then
-                    .insn (.jal 0x0#5 0x1#1 0x3c6#10 0x1#1 0xff#8)
+                    .insn (.lui 0xb#5 0xd2030#20)
                   else
-                    .insn (.sd 0x2#5 0x16#5 0x0#7 0x0#5)
+                    .insn (.addi 0xb#5 0xb#5 0x53#12)
                 else
                   if k < 311 then
-                    .insn (.addi 0xf#5 0x0#5 0x18#12)
+                    .insn (.or 0xb#5 0xb#5 0x12#5)
                   else
-                    .insn (.addi 0x16#5 0x14#5 0xfdd#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 316 then
                 if k < 314 then
                   if k < 313 then
-                    .insn (.sltiu 0x12#5 0x16#5 0x1#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                   else
-                    .insn (.bne 0x9#5 0xf#5 0x0#1 0x2#6 0x0#4 0x0#1)
+                    .insn (.jal 0x1#5 0x1#1 0x21a#10 0x1#1 0xfd#8)
                 else
                   if k < 315 then
-                    .insn (.lui 0xb#5 0xa2102#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
+                    .insn (.addi 0xb#5 0x0#5 0x6f#12)
               else
                 if k < 318 then
                   if k < 317 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x214#10 0x1#1 0xfd#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x212#10 0x1#1 0xfd#8)
+                    .insn (.lw 0x12#5 0x8#5 0x10#12)
                 else
                   if k < 319 then
-                    .insn (.bge 0x14#5 0x0#5 0x0#1 0x7#6 0x4#4 0x0#1)
+                    .insn (.addiw 0x13#5 0x13#5 0xfff#12)
                   else
-                    .insn (.lui 0xb#5 0x16c#20)
+                    .insn (.addi 0xb#5 0x13#5 0x0#12)
       else
         if k < 352 then
           if k < 336 then
@@ -44003,190 +44003,190 @@ def textAt28 (k : Nat) : TWord :=
               if k < 324 then
                 if k < 322 then
                   if k < 321 then
-                    .insn (.addi 0xb#5 0xb#5 0x693#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
                 else
                   if k < 323 then
-                    .insn (.jal 0x1#5 0x1#1 0x208#10 0x1#1 0xfd#8)
+                    .insn (.jal 0x1#5 0x1#1 0x1fe#10 0x0#1 0xfe#8)
                   else
-                    .insn (.ld 0x16#5 0x2#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0x5#12)
               else
                 if k < 326 then
                   if k < 325 then
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.addi 0xd#5 0x0#5 0x14#12)
                 else
                   if k < 327 then
-                    .insn (.jal 0x1#5 0x1#1 0x3be#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0x7#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x3#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2ee#10 0x1#1 0xfd#8)
             else
               if k < 332 then
                 if k < 330 then
                   if k < 329 then
-                    .insn (.jal 0x0#5 0x1#1 0x3ae#10 0x1#1 0xff#8)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x1a#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 331 then
-                    .insn (.beq 0x9#5 0xf#5 0x1#1 0x3e#6 0x0#4 0x1#1)
+                    .insn (.jal 0x1#5 0x1#1 0x1f8#10 0x1#1 0xfd#8)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x15#12)
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
               else
                 if k < 334 then
                   if k < 333 then
-                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x5#6 0xc#4 0x0#1)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.blt 0xf#5 0x9#5 0x0#1 0x4#6 0x2#4 0x0#1)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                 else
                   if k < 335 then
-                    .insn (.addi 0xf#5 0x0#5 0x13#12)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
                   else
-                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x6#6 0x4#4 0x0#1)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
           else
             if k < 344 then
               if k < 340 then
                 if k < 338 then
                   if k < 337 then
-                    .insn (.addi 0xf#5 0x0#5 0x14#12)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.bne 0x9#5 0xf#5 0x0#1 0x1#6 0x0#4 0x0#1)
+                    .insn (.addiw 0xb#5 0x12#5 0xfff#12)
                 else
                   if k < 339 then
-                    .insn (.lui 0xb#5 0xa2100#20)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
               else
                 if k < 342 then
                   if k < 341 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x1da#10 0x0#1 0xfe#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1e2#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 343 then
-                    .insn (.bge 0x14#5 0x0#5 0x0#1 0x3#6 0xe#4 0x0#1)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
-                    .insn (.ld 0x16#5 0x2#5 0x0#12)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
             else
               if k < 348 then
                 if k < 346 then
                   if k < 345 then
-                    .insn (.jal 0x0#5 0x1#1 0x3d8#10 0x1#1 0xff#8)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                   else
-                    .insn (.ld 0x16#5 0x2#5 0x0#12)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 347 then
-                    .insn (.lui 0xb#5 0xa2102#20)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
               else
                 if k < 350 then
                   if k < 349 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x1d4#10 0x1#1 0xfd#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1d2#10 0x1#1 0xfd#8)
+                    .insn (.lui 0xb#5 0x30#20)
                 else
                   if k < 351 then
-                    .insn (.blt 0x14#5 0x0#5 0x1#1 0x3c#6 0xc#4 0x1#1)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.xori 0x12#5 0x12#5 0x1#12)
+                    .insn (.addi 0xb#5 0xb#5 0x31b#12)
         else
           if k < 368 then
             if k < 360 then
               if k < 356 then
                 if k < 354 then
                   if k < 353 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1cc#10 0x1#1 0xfd#8)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x30#12)
+                    .insn (.lui 0xb#5 0xd2030#20)
                 else
                   if k < 355 then
-                    .insn (.ld 0x1#5 0x2#5 0x38#12)
+                    .insn (.addi 0xb#5 0xb#5 0x53#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x28#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 358 then
                   if k < 357 then
-                    .insn (.ld 0x14#5 0x2#5 0x10#12)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
-                    .insn (.ld 0x15#5 0x2#5 0x8#12)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                 else
                   if k < 359 then
-                    .insn (.addi 0xe#5 0x13#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0xb#5 0x12#5 0x0#12)
+                    .insn (.or 0xb#5 0xb#5 0x12#5)
             else
               if k < 364 then
                 if k < 362 then
                   if k < 361 then
-                    .insn (.ld 0x13#5 0x2#5 0x18#12)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x20#12)
+                    .insn (.addiw 0xb#5 0xb#5 0x0#12)
                 else
                   if k < 363 then
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xd#12)
+                    .insn (.jal 0x0#5 0x1#1 0x1b6#10 0x1#1 0xfd#8)
               else
                 if k < 366 then
                   if k < 365 then
-                    .insn (.addi 0x2#5 0x2#5 0x40#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x8a#10 0x0#1 0xfe#8)
+                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x8#5)
                 else
                   if k < 367 then
-                    .insn (.addi 0xf#5 0x0#5 0x16#12)
+                    .insn (.addiw 0x15#5 0xc#5 0xffe#12)
                   else
-                    .insn (.bne 0x9#5 0xf#5 0x1#1 0x3d#6 0x4#4 0x1#1)
+                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
           else
             if k < 376 then
               if k < 372 then
                 if k < 370 then
                   if k < 369 then
-                    .insn (.lui 0xb#5 0xa2008#20)
+                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
+                    .insn (.addi 0x9#5 0xb#5 0x0#12)
                 else
                   if k < 371 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x12#5 0xc#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1a6#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xb#5 0x0#5 0x0#12)
               else
                 if k < 374 then
                   if k < 373 then
-                    .insn (.blt 0x14#5 0x0#5 0x1#1 0x3c#6 0x6#4 0x1#1)
+                    .insn (.addi 0xc#5 0x15#5 0x0#12)
                   else
-                    .insn (.sltu 0x12#5 0x0#5 0x16#5)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
                 else
                   if k < 375 then
-                    .insn (.ld 0x16#5 0x2#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x3d2#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
             else
               if k < 380 then
                 if k < 378 then
                   if k < 377 then
-                    .insn (.ld 0x16#5 0x2#5 0x0#12)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x3ce#10 0x1#1 0xff#8)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                 else
                   if k < 379 then
-                    .insn (.lui 0xb#5 0xa2009#20)
+                    .insn (.addi 0x14#5 0xd#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
+                    .insn (.addi 0x13#5 0xe#5 0x0#12)
               else
                 if k < 382 then
                   if k < 381 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x328#10 0x1#1 0xff#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x192#10 0x1#1 0xfd#8)
+                    .insn (.addiw 0xc#5 0x12#5 0xfff#12)
                 else
                   if k < 383 then
-                    .insn (.bge 0x14#5 0x0#5 0x1#1 0x3e#6 0xe#4 0x1#1)
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
                   else
-                    .insn (.ld 0x16#5 0x2#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
     else
       if k < 448 then
         if k < 416 then
@@ -44195,188 +44195,188 @@ def textAt28 (k : Nat) : TWord :=
               if k < 388 then
                 if k < 386 then
                   if k < 385 then
-                    .insn (.jal 0x0#5 0x1#1 0x388#10 0x1#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x320#10 0x1#1 0xff#8)
                   else
-                    .insn (.lui 0xb#5 0xa2101#20)
+                    .insn (.addi 0xf#5 0x0#5 0xa#12)
                 else
                   if k < 387 then
-                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
+                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x4#6 0xe#4 0x0#1)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.blt 0xf#5 0x9#5 0x0#1 0x1#6 0x8#4 0x0#1)
               else
                 if k < 390 then
                   if k < 389 then
-                    .insn (.jal 0x1#5 0x1#1 0x184#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xf#5 0x0#5 0x8#12)
                   else
-                    .insn (.bge 0x14#5 0x0#5 0x1#1 0x3e#6 0x0#4 0x1#1)
+                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x5#6 0x2#4 0x0#1)
                 else
                   if k < 391 then
-                    .insn (.ld 0x16#5 0x2#5 0x0#12)
+                    .insn (.addi 0x12#5 0x14#5 0xfdd#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x37a#10 0x1#1 0xff#8)
+                    .insn (.addi 0xf#5 0x0#5 0x9#12)
             else
               if k < 396 then
                 if k < 394 then
                   if k < 393 then
-                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
+                    .insn (.sltiu 0x12#5 0x12#5 0x1#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
+                    .insn (.bne 0x9#5 0xf#5 0x0#1 0x9#6 0xe#4 0x0#1)
                 else
                   if k < 395 then
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
+                    .insn (.lui 0xb#5 0xa107#20)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
+                    .insn (.addi 0xb#5 0xb#5 0x53#12)
               else
                 if k < 398 then
                   if k < 397 then
-                    .insn (.addi 0xf#5 0x0#5 0x1e#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x172#10 0x1#1 0xfd#8)
                 else
                   if k < 399 then
-                    .insn (.addiw 0x12#5 0xc#5 0xfff#12)
+                    .insn (.jal 0x0#5 0x0#1 0xe#10 0x0#1 0x0#8)
                   else
-                    .insn (.bne 0xb#5 0xf#5 0x0#1 0x3#6 0xa#4 0x0#1)
+                    .insn (.addi 0xf#5 0x0#5 0xb#12)
           else
             if k < 408 then
               if k < 404 then
                 if k < 402 then
                   if k < 401 then
-                    .insn (.ld 0xf#5 0xa#5 0x140#12)
+                    .insn (.bne 0x9#5 0xf#5 0x0#1 0x4#6 0x6#4 0x0#1)
                   else
-                    .insn (.addi 0xe#5 0x0#5 0x1#12)
+                    .insn (.lui 0xb#5 0x1a107#20)
                 else
                   if k < 403 then
-                    .insn (.add 0xf#5 0xf#5 0x12#5)
+                    .insn (.addi 0xb#5 0xb#5 0x53#12)
                   else
-                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 406 then
                   if k < 405 then
-                    .insn (.addiw 0xf#5 0xf#5 0xfff#12)
+                    .insn (.jal 0x1#5 0x1#1 0x164#10 0x1#1 0xfd#8)
                   else
-                    .insn (.andi 0xf#5 0xf#5 0xff#12)
+                    .insn (.lui 0xb#5 0xe2000#20)
                 else
                   if k < 407 then
-                    .insn (.bltu 0xe#5 0xf#5 0x0#1 0x0#6 0xc#4 0x0#1)
+                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 412 then
                 if k < 410 then
                   if k < 409 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0x15c#10 0x1#1 0xfd#8)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                 else
                   if k < 411 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x356#10 0x0#1 0xfe#8)
               else
                 if k < 414 then
                   if k < 413 then
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x2#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 415 then
-                    .insn (.jal 0x1#5 0x1#1 0x336#10 0x1#1 0xfe#8)
+                    .insn (.ld 0x8#5 0x2#5 0x30#12)
                   else
-                    .insn (.lui 0xb#5 0x3055#20)
+                    .insn (.ld 0x1#5 0x2#5 0x38#12)
         else
           if k < 432 then
             if k < 424 then
               if k < 420 then
                 if k < 418 then
                   if k < 417 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x28#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x293#12)
+                    .insn (.ld 0x12#5 0x2#5 0x20#12)
                 else
                   if k < 419 then
-                    .insn (.jal 0x1#5 0x1#1 0x148#10 0x1#1 0xfd#8)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
               else
                 if k < 422 then
                   if k < 421 then
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0xc#5 0x15#5 0x0#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.ld 0x15#5 0x2#5 0x8#12)
                 else
                   if k < 423 then
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x5#12)
+                    .insn (.addi 0x2#5 0x2#5 0x40#12)
             else
               if k < 428 then
                 if k < 426 then
                   if k < 425 then
-                    .insn (.addi 0xc#5 0x0#5 0x14#12)
+                    .insn (.jal 0x0#5 0x1#1 0x25e#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x6#12)
+                    .insn (.lui 0xb#5 0x12107#20)
                 else
                   if k < 427 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.addi 0xb#5 0xb#5 0x53#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x248#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 430 then
                   if k < 429 then
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
+                    .insn (.jal 0x1#5 0x1#1 0x134#10 0x1#1 0xfd#8)
                   else
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3d0#10 0x1#1 0xff#8)
                 else
                   if k < 431 then
-                    .insn (.addi 0x9#5 0xb#5 0x0#12)
+                    .insn (.lui 0xb#5 0x2107#20)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x53#12)
           else
             if k < 440 then
               if k < 436 then
                 if k < 434 then
                   if k < 433 then
-                    .insn (.jal 0x1#5 0x1#1 0x1c4#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x1b#12)
+                    .insn (.jal 0x1#5 0x1#1 0x12a#10 0x1#1 0xfd#8)
                 else
                   if k < 435 then
-                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x4#6 0x0#4 0x0#1)
+                    .insn (.jal 0x0#5 0x1#1 0x3c6#10 0x1#1 0xff#8)
                   else
-                    .insn (.lui 0xb#5 0x100#20)
+                    .insn (.sd 0x2#5 0x16#5 0x0#7 0x0#5)
               else
                 if k < 438 then
                   if k < 437 then
-                    .insn (.addi 0xb#5 0xb#5 0x293#12)
+                    .insn (.addi 0xf#5 0x0#5 0x18#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x16#5 0x14#5 0xfdd#12)
                 else
                   if k < 439 then
-                    .insn (.jal 0x1#5 0x1#1 0x120#10 0x1#1 0xfd#8)
+                    .insn (.sltiu 0x12#5 0x16#5 0x1#12)
                   else
-                    .insn (.lui 0xb#5 0xd2028#20)
+                    .insn (.bne 0x9#5 0xf#5 0x0#1 0x2#6 0x0#4 0x0#1)
             else
               if k < 444 then
                 if k < 442 then
                   if k < 441 then
-                    .insn (.addi 0xb#5 0xb#5 0xd3#12)
+                    .insn (.lui 0xb#5 0xa2102#20)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
                 else
                   if k < 443 then
-                    .insn (.jal 0x1#5 0x1#1 0x118#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x1f#12)
+                    .insn (.jal 0x1#5 0x1#1 0x116#10 0x1#1 0xfd#8)
               else
                 if k < 446 then
                   if k < 445 then
-                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x3#6 0x6#4 0x0#1)
+                    .insn (.bge 0x14#5 0x0#5 0x0#1 0x7#6 0x4#4 0x0#1)
                   else
-                    .insn (.lui 0xb#5 0xa107#20)
+                    .insn (.lui 0xb#5 0x16c#20)
                 else
                   if k < 447 then
-                    .insn (.addi 0xb#5 0xb#5 0x53#12)
+                    .insn (.addi 0xb#5 0xb#5 0x693#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
       else
@@ -44388,141 +44388,141 @@ def textAt28 (k : Nat) : TWord :=
                   if k < 449 then
                     .insn (.jal 0x1#5 0x1#1 0x10c#10 0x1#1 0xfd#8)
                   else
-                    .insn (.lui 0xb#5 0xe2000#20)
+                    .insn (.ld 0x16#5 0x2#5 0x0#12)
                 else
                   if k < 451 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 454 then
                   if k < 453 then
-                    .insn (.jal 0x1#5 0x1#1 0x104#10 0x1#1 0xfd#8)
+                    .insn (.jal 0x1#5 0x1#1 0x2f4#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x3#12)
                 else
                   if k < 455 then
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3ae#10 0x1#1 0xff#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3c4#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xf#5 0x0#5 0x1a#12)
             else
               if k < 460 then
                 if k < 458 then
                   if k < 457 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.beq 0x9#5 0xf#5 0x1#1 0x3e#6 0x0#4 0x1#1)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x10#12)
+                    .insn (.addi 0xf#5 0x0#5 0x15#12)
                 else
                   if k < 459 then
-                    .insn (.ld 0x9#5 0x2#5 0x8#12)
+                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x5#6 0xc#4 0x0#1)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x18#12)
+                    .insn (.blt 0xf#5 0x9#5 0x0#1 0x4#6 0x2#4 0x0#1)
               else
                 if k < 462 then
                   if k < 461 then
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x13#12)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x0#12)
+                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x6#6 0x4#4 0x0#1)
                 else
                   if k < 463 then
-                    .insn (.addi 0xd#5 0x0#5 0x2#12)
+                    .insn (.addi 0xf#5 0x0#5 0x14#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.bne 0x9#5 0xf#5 0x0#1 0x1#6 0x0#4 0x0#1)
           else
             if k < 472 then
               if k < 468 then
                 if k < 466 then
                   if k < 465 then
-                    .insn (.addi 0x2#5 0x2#5 0x20#12)
+                    .insn (.lui 0xb#5 0xa2100#20)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0xa2#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
                 else
                   if k < 467 then
-                    .insn (.lui 0xb#5 0x22001#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x53#12)
+                    .insn (.jal 0x1#5 0x1#1 0xe6#10 0x1#1 0xfd#8)
               else
                 if k < 470 then
                   if k < 469 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.bge 0x14#5 0x0#5 0x0#1 0x3#6 0xe#4 0x0#1)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xe2#10 0x1#1 0xfd#8)
+                    .insn (.ld 0x16#5 0x2#5 0x0#12)
                 else
                   if k < 471 then
-                    .insn (.jal 0x0#5 0x1#1 0x3d6#10 0x1#1 0xff#8)
+                    .insn (.jal 0x0#5 0x1#1 0x3d8#10 0x1#1 0xff#8)
                   else
-                    .insn (.lui 0xb#5 0x2107#20)
+                    .insn (.ld 0x16#5 0x2#5 0x0#12)
             else
               if k < 476 then
                 if k < 474 then
                   if k < 473 then
-                    .insn (.addi 0xb#5 0xb#5 0x53#12)
+                    .insn (.lui 0xb#5 0xa2102#20)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
                 else
                   if k < 475 then
-                    .insn (.jal 0x1#5 0x1#1 0xd8#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x3cc#10 0x1#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0xd6#10 0x1#1 0xfd#8)
               else
                 if k < 478 then
                   if k < 477 then
-                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
+                    .insn (.blt 0x14#5 0x0#5 0x1#1 0x3c#6 0xc#4 0x1#1)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
+                    .insn (.xori 0x12#5 0x12#5 0x1#12)
                 else
                   if k < 479 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0xa#5 0xa#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x30#12)
         else
           if k < 496 then
             if k < 488 then
               if k < 484 then
                 if k < 482 then
                   if k < 481 then
-                    .insn (.addi 0x10#5 0xb#5 0x0#12)
+                    .insn (.ld 0x1#5 0x2#5 0x38#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
+                    .insn (.ld 0x9#5 0x2#5 0x28#12)
                 else
                   if k < 483 then
-                    .insn (.ld 0xb#5 0xa#5 0x50#12)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
                   else
-                    .insn (.ld 0xa#5 0xa#5 0x20#12)
+                    .insn (.ld 0x15#5 0x2#5 0x8#12)
               else
                 if k < 486 then
                   if k < 485 then
-                    .insn (.addi 0x9#5 0xc#5 0x0#12)
+                    .insn (.addi 0xe#5 0x13#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x10#5 0x0#12)
+                    .insn (.addi 0xb#5 0x12#5 0x0#12)
                 else
                   if k < 487 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
                   else
-                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
+                    .insn (.ld 0x12#5 0x2#5 0x20#12)
             else
               if k < 492 then
                 if k < 490 then
                   if k < 489 then
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                   else
-                    .insn (.addiw 0x12#5 0xd#5 0xfff#12)
+                    .insn (.addi 0xc#5 0x0#5 0xd#12)
                 else
                   if k < 491 then
-                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
+                    .insn (.addi 0x2#5 0x2#5 0x40#12)
                   else
-                    .insn (.addi 0x14#5 0xe#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x36c#10 0x1#1 0xfd#8)
               else
                 if k < 494 then
                   if k < 493 then
-                    .insn (.jal 0x1#5 0x1#1 0x21a#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xf#5 0x0#5 0x16#12)
                   else
-                    .insn (.addi 0x13#5 0xa#5 0x0#12)
+                    .insn (.bne 0x9#5 0xf#5 0x1#1 0x3d#6 0x4#4 0x1#1)
                 else
                   if k < 495 then
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.lui 0xb#5 0xa2008#20)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
           else
             if k < 504 then
               if k < 500 then
@@ -44530,46 +44530,46 @@ def textAt28 (k : Nat) : TWord :=
                   if k < 497 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x290#10 0x1#1 0xfe#8)
+                    .insn (.jal 0x1#5 0x1#1 0xaa#10 0x1#1 0xfd#8)
                 else
                   if k < 499 then
-                    .insn (.addi 0xf#5 0x9#5 0xfdd#12)
+                    .insn (.blt 0x14#5 0x0#5 0x1#1 0x3c#6 0x6#4 0x1#1)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x3#12)
+                    .insn (.sltu 0x12#5 0x0#5 0x16#5)
               else
                 if k < 502 then
                   if k < 501 then
-                    .insn (.sltu 0x9#5 0x0#5 0xf#5)
+                    .insn (.ld 0x16#5 0x2#5 0x0#12)
                   else
-                    .insn (.beq 0x13#5 0xd#5 0x0#1 0x3#6 0x6#4 0x0#1)
+                    .insn (.jal 0x0#5 0x1#1 0x3d2#10 0x1#1 0xff#8)
                 else
                   if k < 503 then
-                    .insn (.ld 0xf#5 0x8#5 0x140#12)
+                    .insn (.ld 0x16#5 0x2#5 0x0#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x12#5)
+                    .insn (.jal 0x0#5 0x1#1 0x3ce#10 0x1#1 0xff#8)
             else
               if k < 508 then
                 if k < 506 then
                   if k < 505 then
-                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
+                    .insn (.lui 0xb#5 0xa2009#20)
                   else
-                    .insn (.beq 0xf#5 0xd#5 0x0#1 0x2#6 0xe#4 0x0#1)
+                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
                 else
                   if k < 507 then
-                    .insn (.addi 0xf#5 0x0#5 0x1#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.beq 0x13#5 0xf#5 0x0#1 0x3#6 0x8#4 0x0#1)
+                    .insn (.jal 0x1#5 0x1#1 0x96#10 0x1#1 0xfd#8)
               else
                 if k < 510 then
                   if k < 509 then
-                    .insn (.addi 0xb#5 0x0#5 0x2#12)
+                    .insn (.bge 0x14#5 0x0#5 0x1#1 0x3e#6 0xe#4 0x1#1)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x16#5 0x2#5 0x0#12)
                 else
                   if k < 511 then
-                    .insn (.jal 0x1#5 0x1#1 0x180#10 0x1#1 0xfd#8)
+                    .insn (.jal 0x0#5 0x1#1 0x388#10 0x1#1 0xff#8)
                   else
-                    .insn (.lui 0xb#5 0xff57#20)
+                    .insn (.lui 0xb#5 0xa2101#20)
 
 def textAt29 (k : Nat) : TWord :=
   if k < 256 then
@@ -44581,190 +44581,190 @@ def textAt29 (k : Nat) : TWord :=
               if k < 4 then
                 if k < 2 then
                   if k < 1 then
-                    .insn (.addi 0xb#5 0xb#5 0x513#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 3 then
                     .insn (.jal 0x1#5 0x1#1 0x88#10 0x1#1 0xfd#8)
                   else
-                    .insn (.addi 0xe#5 0x14#5 0x0#12)
+                    .insn (.bge 0x14#5 0x0#5 0x1#1 0x3e#6 0x0#4 0x1#1)
               else
                 if k < 6 then
                   if k < 5 then
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.ld 0x16#5 0x2#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x37a#10 0x1#1 0xff#8)
                 else
                   if k < 7 then
-                    .insn (.ld 0x8#5 0x2#5 0x20#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfe0#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x28#12)
+                    .insn (.sd 0x2#5 0x8#5 0x0#7 0x10#5)
             else
               if k < 12 then
                 if k < 10 then
                   if k < 9 then
-                    .insn (.ld 0x12#5 0x2#5 0x10#12)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x0#5)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x8#12)
+                    .insn (.sd 0x2#5 0x1#5 0x0#7 0x18#5)
                 else
                   if k < 11 then
-                    .insn (.ld 0x14#5 0x2#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x1e#12)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
               else
                 if k < 14 then
                   if k < 13 then
-                    .insn (.ld 0x9#5 0x2#5 0x18#12)
+                    .insn (.addiw 0x12#5 0xc#5 0xfff#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xa#12)
+                    .insn (.bne 0xb#5 0xf#5 0x0#1 0x3#6 0xa#4 0x0#1)
                 else
                   if k < 15 then
-                    .insn (.addi 0x2#5 0x2#5 0x30#12)
+                    .insn (.ld 0xf#5 0xa#5 0x140#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x346#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xe#5 0x0#5 0x1#12)
           else
             if k < 24 then
               if k < 20 then
                 if k < 18 then
                   if k < 17 then
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.add 0xf#5 0xf#5 0x12#5)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
                 else
                   if k < 19 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addiw 0xf#5 0xf#5 0xfff#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x218#10 0x1#1 0xfd#8)
+                    .insn (.andi 0xf#5 0xf#5 0xff#12)
               else
                 if k < 22 then
                   if k < 21 then
-                    .insn (.addi 0xe#5 0x14#5 0x0#12)
+                    .insn (.bltu 0xe#5 0xf#5 0x0#1 0x0#6 0xc#4 0x0#1)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x13#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                 else
                   if k < 23 then
-                    .insn (.jal 0x0#5 0x1#1 0x3de#10 0x1#1 0xff#8)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.addi 0xc#5 0x12#5 0x0#12)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
             else
               if k < 28 then
                 if k < 26 then
                   if k < 25 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                 else
                   if k < 27 then
-                    .insn (.jal 0x1#5 0x1#1 0x1b8#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x3d0#10 0x1#1 0xff#8)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
               else
                 if k < 30 then
                   if k < 29 then
-                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x322#10 0x1#1 0xfe#8)
                   else
-                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
+                    .insn (.lui 0xb#5 0x3055#20)
                 else
                   if k < 31 then
-                    .insn (.addiw 0x14#5 0xc#5 0xffe#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
+                    .insn (.addi 0xb#5 0xb#5 0x293#12)
         else
           if k < 48 then
             if k < 40 then
               if k < 36 then
                 if k < 34 then
                   if k < 33 then
-                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
+                    .insn (.jal 0x1#5 0x1#1 0x4c#10 0x1#1 0xfd#8)
                   else
-                    .insn (.addi 0x9#5 0xc#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 35 then
-                    .insn (.addi 0x12#5 0xb#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
                   else
-                    .insn (.addi 0xc#5 0x14#5 0x0#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
               else
                 if k < 38 then
                   if k < 37 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
+                    .insn (.addi 0xd#5 0x0#5 0x5#12)
                 else
                   if k < 39 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
+                    .insn (.addi 0xc#5 0x0#5 0x14#12)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
+                    .insn (.addi 0xb#5 0x0#5 0x6#12)
             else
               if k < 44 then
                 if k < 42 then
                   if k < 41 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.addi 0x13#5 0xd#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x12a#10 0x1#1 0xfd#8)
                 else
                   if k < 43 then
-                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x8#5)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x8#5)
                   else
-                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
               else
                 if k < 46 then
                   if k < 45 then
-                    .insn (.addi 0x15#5 0xe#5 0x0#12)
+                    .insn (.addi 0x9#5 0xb#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x218#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0x0#12)
                 else
                   if k < 47 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1c4#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.addi 0xf#5 0x0#5 0x1b#12)
           else
             if k < 56 then
               if k < 52 then
                 if k < 50 then
                   if k < 49 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x4#6 0x0#4 0x0#1)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x210#10 0x1#1 0xfe#8)
+                    .insn (.lui 0xb#5 0x100#20)
                 else
                   if k < 51 then
-                    .insn (.addi 0xc#5 0x14#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x293#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 54 then
                   if k < 53 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x24#10 0x1#1 0xfd#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x182#10 0x1#1 0xfd#8)
+                    .insn (.lui 0xb#5 0xd2028#20)
                 else
                   if k < 55 then
-                    .insn (.addi 0xc#5 0x9#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0xd3#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 60 then
                 if k < 58 then
                   if k < 57 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1c#10 0x1#1 0xfd#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x17a#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xf#5 0x0#5 0x1f#12)
                 else
                   if k < 59 then
-                    .insn (.addiw 0xf#5 0x12#5 0xfed#12)
+                    .insn (.beq 0x9#5 0xf#5 0x0#1 0x3#6 0x6#4 0x0#1)
                   else
-                    .insn (.addiw 0xd#5 0xf#5 0x0#12)
+                    .insn (.lui 0xb#5 0xa107#20)
               else
                 if k < 62 then
                   if k < 61 then
-                    .insn (.addi 0xe#5 0x0#5 0x7#12)
+                    .insn (.addi 0xb#5 0xb#5 0x53#12)
                   else
-                    .insn (.bgeu 0xe#5 0xd#5 0x0#1 0x8#6 0xc#4 0x0#1)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 63 then
-                    .insn (.addiw 0xf#5 0x12#5 0xff8#12)
+                    .insn (.jal 0x1#5 0x1#1 0x10#10 0x1#1 0xfd#8)
                   else
-                    .insn (.addiw 0xd#5 0xf#5 0x0#12)
+                    .insn (.lui 0xb#5 0xe2000#20)
       else
         if k < 96 then
           if k < 80 then
@@ -44772,190 +44772,190 @@ def textAt29 (k : Nat) : TWord :=
               if k < 68 then
                 if k < 66 then
                   if k < 65 then
-                    .insn (.addi 0xe#5 0x0#5 0xa#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.bltu 0xe#5 0xd#5 0x0#1 0x6#6 0x4#4 0x0#1)
+                    .insn (.addi 0xb#5 0xb#5 0x6d3#12)
                 else
                   if k < 67 then
-                    .insn (.slli 0xe#5 0xf#5 0x20#6)
+                    .insn (.jal 0x1#5 0x1#1 0x8#10 0x1#1 0xfd#8)
                   else
-                    .insn (.srli 0xf#5 0xe#5 0x1e#6)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 70 then
                   if k < 69 then
-                    .insn (.lui 0xe#5 0x4001a#20)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                   else
-                    .insn (.addi 0xe#5 0xe#5 0x598#12)
+                    .insn (.jal 0x1#5 0x1#1 0x202#10 0x0#1 0xfe#8)
                 else
                   if k < 71 then
-                    .insn (.add 0xf#5 0xf#5 0xe#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.lw 0xf#5 0xf#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x10#12)
             else
               if k < 76 then
                 if k < 74 then
                   if k < 73 then
-                    .insn (.jalr 0x0#5 0xf#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.ld 0x1#5 0x2#5 0x18#12)
                 else
                   if k < 75 then
-                    .insn (.addi 0xc#5 0x0#5 0xb#12)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x0#12)
+                    .insn (.ld 0x12#5 0x2#5 0x0#12)
               else
                 if k < 78 then
                   if k < 77 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x2#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x104#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                 else
                   if k < 79 then
-                    .insn (.lui 0xb#5 0x2b56#20)
+                    .insn (.addi 0x2#5 0x2#5 0x20#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x633#12)
+                    .insn (.jal 0x0#5 0x1#1 0x110#10 0x1#1 0xfe#8)
           else
             if k < 88 then
               if k < 84 then
                 if k < 82 then
                   if k < 81 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0xb#5 0x22001#20)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3ea#10 0x0#1 0xfd#8)
+                    .insn (.addi 0xb#5 0xb#5 0x53#12)
                 else
                   if k < 83 then
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xc#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3e6#10 0x0#1 0xfd#8)
               else
                 if k < 86 then
                   if k < 85 then
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3d6#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0xb#5 0x2107#20)
                 else
                   if k < 87 then
-                    .insn (.jal 0x1#5 0x1#1 0xf2#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xb#5 0xb#5 0x53#12)
                   else
-                    .insn (.lui 0xb#5 0x51#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 92 then
                 if k < 90 then
                   if k < 89 then
-                    .insn (.addi 0xb#5 0xb#5 0x63#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3dc#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3cc#10 0x1#1 0xff#8)
                 else
                   if k < 91 then
-                    .insn (.jal 0x1#5 0x1#1 0x3d8#10 0x0#1 0xfd#8)
+                    .insn (.addi 0x2#5 0x2#5 0xfd0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x0#5)
               else
                 if k < 94 then
                   if k < 93 then
-                    .insn (.lw 0x9#5 0x8#5 0x10#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xb#12)
+                    .insn (.ld 0xa#5 0xa#5 0x0#12)
                 else
                   if k < 95 then
-                    .insn (.addi 0xb#5 0x0#5 0x4#12)
+                    .insn (.addi 0x10#5 0xb#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x0#7 0x18#5)
         else
           if k < 112 then
             if k < 104 then
               if k < 100 then
                 if k < 98 then
                   if k < 97 then
-                    .insn (.jal 0x1#5 0x1#1 0xde#10 0x1#1 0xfd#8)
+                    .insn (.ld 0xb#5 0xa#5 0x50#12)
                   else
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
+                    .insn (.ld 0xa#5 0xa#5 0x20#12)
                 else
                   if k < 99 then
-                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
+                    .insn (.addi 0x9#5 0xc#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0xc#5 0x10#5 0x0#12)
               else
                 if k < 102 then
                   if k < 101 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x8#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3da#10 0x1#1 0xfd#8)
+                    .insn (.sd 0x2#5 0x12#5 0x0#7 0x10#5)
                 else
                   if k < 103 then
-                    .insn (.lui 0xb#5 0x2b54#20)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x8#5)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x633#12)
+                    .insn (.addiw 0x12#5 0xd#5 0xfff#12)
             else
               if k < 108 then
                 if k < 106 then
                   if k < 105 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x0#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3ba#10 0x0#1 0xfd#8)
+                    .insn (.addi 0x14#5 0xe#5 0x0#12)
                 else
                   if k < 107 then
-                    .insn (.lui 0xb#5 0x60#20)
+                    .insn (.jal 0x1#5 0x1#1 0xfc#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x69b#12)
+                    .insn (.addi 0x13#5 0xa#5 0x0#12)
               else
                 if k < 110 then
                   if k < 109 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3b2#10 0x0#1 0xfd#8)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                 else
                   if k < 111 then
-                    .insn (.addi 0xd#5 0x0#5 0xd#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xc#12)
+                    .insn (.jal 0x1#5 0x1#1 0x27c#10 0x1#1 0xfe#8)
           else
             if k < 120 then
               if k < 116 then
                 if k < 114 then
                   if k < 113 then
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.addi 0xf#5 0x9#5 0xfdd#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x3#12)
                 else
                   if k < 115 then
-                    .insn (.jal 0x1#5 0x1#1 0xba#10 0x1#1 0xfd#8)
+                    .insn (.sltu 0x9#5 0x0#5 0xf#5)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.beq 0x13#5 0xd#5 0x0#1 0x3#6 0x6#4 0x0#1)
               else
                 if k < 118 then
                   if k < 117 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0xf#5 0x8#5 0x140#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2b8#10 0x0#1 0xfe#8)
+                    .insn (.add 0xf#5 0xf#5 0x12#5)
                 else
                   if k < 119 then
-                    .insn (.addi 0xd#5 0x0#5 0x1#12)
+                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.beq 0xf#5 0xd#5 0x0#1 0x2#6 0xe#4 0x0#1)
             else
               if k < 124 then
                 if k < 122 then
                   if k < 121 then
-                    .insn (.ld 0x8#5 0x2#5 0x30#12)
+                    .insn (.addi 0xf#5 0x0#5 0x1#12)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x38#12)
+                    .insn (.beq 0x13#5 0xf#5 0x0#1 0x3#6 0x8#4 0x0#1)
                 else
                   if k < 123 then
-                    .insn (.ld 0x9#5 0x2#5 0x28#12)
+                    .insn (.addi 0xb#5 0x0#5 0x2#12)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x20#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 126 then
                   if k < 125 then
-                    .insn (.ld 0x13#5 0x2#5 0x18#12)
+                    .insn (.jal 0x1#5 0x1#1 0x31e#10 0x0#1 0xfe#8)
                   else
-                    .insn (.ld 0x15#5 0x2#5 0x8#12)
+                    .insn (.lui 0xb#5 0xff57#20)
                 else
                   if k < 127 then
-                    .insn (.addi 0xc#5 0x14#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x513#12)
                   else
-                    .insn (.ld 0x14#5 0x2#5 0x10#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
     else
       if k < 192 then
         if k < 160 then
@@ -44964,48 +44964,48 @@ def textAt29 (k : Nat) : TWord :=
               if k < 132 then
                 if k < 130 then
                   if k < 129 then
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.jal 0x1#5 0x1#1 0x38c#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x40#12)
+                    .insn (.addi 0xe#5 0x14#5 0x0#12)
                 else
                   if k < 131 then
-                    .insn (.jal 0x0#5 0x1#1 0x340#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                   else
-                    .insn (.addi 0xe#5 0x0#5 0x6#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 134 then
                   if k < 133 then
-                    .insn (.bltu 0xe#5 0xd#5 0x0#1 0x12#6 0x0#4 0x0#1)
+                    .insn (.ld 0x8#5 0x2#5 0x20#12)
                   else
-                    .insn (.slli 0xe#5 0xf#5 0x20#6)
+                    .insn (.ld 0x1#5 0x2#5 0x28#12)
                 else
                   if k < 135 then
-                    .insn (.srli 0xf#5 0xe#5 0x1e#6)
+                    .insn (.ld 0x12#5 0x2#5 0x10#12)
                   else
-                    .insn (.lui 0xe#5 0x4001a#20)
+                    .insn (.ld 0x13#5 0x2#5 0x8#12)
             else
               if k < 140 then
                 if k < 138 then
                   if k < 137 then
-                    .insn (.addi 0xe#5 0xe#5 0x5c4#12)
+                    .insn (.ld 0x14#5 0x2#5 0x0#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0xe#5)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 139 then
-                    .insn (.lw 0xf#5 0xf#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x18#12)
                   else
-                    .insn (.jalr 0x0#5 0xf#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0xa#12)
               else
                 if k < 142 then
                   if k < 141 then
-                    .insn (.addi 0xf#5 0x0#5 0x8#12)
+                    .insn (.addi 0x2#5 0x2#5 0x30#12)
                   else
-                    .insn (.beq 0x12#5 0xf#5 0x0#1 0x16#6 0x4#4 0x0#1)
+                    .insn (.jal 0x0#5 0x1#1 0x228#10 0x1#1 0xfd#8)
                 else
                   if k < 143 then
-                    .insn (.lui 0xb#5 0x40b50#20)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x633#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
           else
             if k < 152 then
               if k < 148 then
@@ -45013,141 +45013,141 @@ def textAt29 (k : Nat) : TWord :=
                   if k < 145 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x36a#10 0x0#1 0xfd#8)
+                    .insn (.jal 0x1#5 0x1#1 0xfa#10 0x1#1 0xfd#8)
                 else
                   if k < 147 then
-                    .insn (.lui 0xb#5 0x40b50#20)
+                    .insn (.addi 0xe#5 0x14#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6bb#12)
+                    .insn (.addi 0xd#5 0x0#5 0x13#12)
               else
                 if k < 150 then
                   if k < 149 then
-                    .insn (.jal 0x0#5 0x1#1 0x3b0#10 0x1#1 0xff#8)
+                    .insn (.jal 0x0#5 0x1#1 0x3de#10 0x1#1 0xff#8)
                   else
-                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x13#6 0xc#4 0x0#1)
+                    .insn (.addi 0xc#5 0x12#5 0x0#12)
                 else
                   if k < 151 then
-                    .insn (.lui 0xb#5 0xb54#20)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 156 then
                 if k < 154 then
                   if k < 153 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x9a#10 0x1#1 0xfd#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x35a#10 0x0#1 0xfd#8)
+                    .insn (.jal 0x0#5 0x1#1 0x3d0#10 0x1#1 0xff#8)
                 else
                   if k < 155 then
-                    .insn (.lui 0xb#5 0x16b#20)
+                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x693#12)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
               else
                 if k < 158 then
                   if k < 157 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addiw 0x14#5 0xc#5 0xffe#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x352#10 0x0#1 0xfd#8)
+                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
                 else
                   if k < 159 then
-                    .insn (.addi 0xb#5 0x0#5 0xd#12)
+                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x9#5 0xc#5 0x0#12)
         else
           if k < 176 then
             if k < 168 then
               if k < 164 then
                 if k < 162 then
                   if k < 161 then
-                    .insn (.jal 0x1#5 0x1#1 0x10a#10 0x0#1 0xfe#8)
+                    .insn (.addi 0x12#5 0xb#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x3#12)
+                    .insn (.addi 0xc#5 0x14#5 0x0#12)
                 else
                   if k < 163 then
-                    .insn (.jal 0x0#5 0x1#1 0x3aa#10 0x1#1 0xff#8)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.lui 0xb#5 0x2b50#20)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
               else
                 if k < 166 then
                   if k < 165 then
-                    .insn (.addi 0xb#5 0xb#5 0x633#12)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
                 else
                   if k < 167 then
-                    .insn (.jal 0x1#5 0x1#1 0x340#10 0x0#1 0xfd#8)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0x60#20)
+                    .insn (.addi 0x13#5 0xd#5 0x0#12)
             else
               if k < 172 then
                 if k < 170 then
                   if k < 169 then
-                    .insn (.addi 0xb#5 0xb#5 0x69b#12)
+                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x8#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
                 else
                   if k < 171 then
-                    .insn (.jal 0x1#5 0x1#1 0x338#10 0x0#1 0xfd#8)
+                    .insn (.addi 0x15#5 0xe#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0xd#12)
+                    .insn (.jal 0x1#5 0x1#1 0x204#10 0x1#1 0xfe#8)
               else
                 if k < 174 then
                   if k < 173 then
-                    .insn (.addi 0xc#5 0x0#5 0xc#12)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                 else
                   if k < 175 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x40#10 0x1#1 0xfd#8)
+                    .insn (.jal 0x1#5 0x1#1 0x1fc#10 0x1#1 0xfe#8)
           else
             if k < 184 then
               if k < 180 then
                 if k < 178 then
                   if k < 177 then
-                    .insn (.lui 0xb#5 0x69#20)
+                    .insn (.addi 0xc#5 0x14#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x63#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                 else
                   if k < 179 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x326#10 0x0#1 0xfd#8)
+                    .insn (.jal 0x1#5 0x1#1 0x64#10 0x1#1 0xfd#8)
               else
                 if k < 182 then
                   if k < 181 then
-                    .insn (.lui 0xb#5 0xb56#20)
+                    .insn (.addi 0xc#5 0x9#5 0x0#12)
                   else
-                    .insn (.lw 0x9#5 0x8#5 0x10#12)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                 else
                   if k < 183 then
-                    .insn (.addi 0xb#5 0xb#5 0x2b3#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x5c#10 0x1#1 0xfd#8)
             else
               if k < 188 then
                 if k < 186 then
                   if k < 185 then
-                    .insn (.jal 0x1#5 0x1#1 0x31c#10 0x0#1 0xfd#8)
+                    .insn (.addiw 0xf#5 0x12#5 0xfed#12)
                   else
-                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
+                    .insn (.addiw 0xd#5 0xf#5 0x0#12)
                 else
                   if k < 187 then
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.addi 0xe#5 0x0#5 0x7#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x5#12)
+                    .insn (.bgeu 0xe#5 0xd#5 0x0#1 0x8#6 0xc#4 0x0#1)
               else
                 if k < 190 then
                   if k < 189 then
-                    .insn (.addi 0xb#5 0x0#5 0x4#12)
+                    .insn (.addiw 0xf#5 0x12#5 0xff8#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addiw 0xd#5 0xf#5 0x0#12)
                 else
                   if k < 191 then
-                    .insn (.jal 0x1#5 0x1#1 0x22#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xe#5 0x0#5 0xa#12)
                   else
-                    .insn (.lw 0xc#5 0x8#5 0x10#12)
+                    .insn (.bltu 0xe#5 0xd#5 0x0#1 0x6#6 0x4#4 0x0#1)
       else
         if k < 224 then
           if k < 208 then
@@ -45155,190 +45155,190 @@ def textAt29 (k : Nat) : TWord :=
               if k < 196 then
                 if k < 194 then
                   if k < 193 then
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.slli 0xe#5 0xf#5 0x20#6)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.srli 0xf#5 0xe#5 0x1e#6)
                 else
                   if k < 195 then
-                    .insn (.jal 0x1#5 0x1#1 0x320#10 0x1#1 0xfd#8)
+                    .insn (.lui 0xe#5 0x4001a#20)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x360#10 0x1#1 0xff#8)
+                    .insn (.addi 0xe#5 0xe#5 0x598#12)
               else
                 if k < 198 then
                   if k < 197 then
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.add 0xf#5 0xf#5 0xe#5)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xb#12)
+                    .insn (.lw 0xf#5 0xf#5 0x0#12)
                 else
                   if k < 199 then
-                    .insn (.addi 0xb#5 0x0#5 0x0#12)
+                    .insn (.jalr 0x0#5 0xf#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
             else
               if k < 204 then
                 if k < 202 then
                   if k < 201 then
-                    .insn (.jal 0x1#5 0x1#1 0xe#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xc#5 0x0#5 0xb#12)
                   else
-                    .insn (.lui 0xb#5 0x2b56#20)
+                    .insn (.addi 0xb#5 0x0#5 0x0#12)
                 else
                   if k < 203 then
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x3e6#10 0x0#1 0xfd#8)
               else
                 if k < 206 then
                   if k < 205 then
-                    .insn (.jal 0x1#5 0x1#1 0x2f4#10 0x0#1 0xfd#8)
+                    .insn (.lui 0xb#5 0x2b56#20)
                   else
-                    .insn (.lui 0xb#5 0x69#20)
+                    .insn (.addi 0xb#5 0xb#5 0x633#12)
                 else
                   if k < 207 then
-                    .insn (.addi 0xb#5 0xb#5 0x63#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x2ee#10 0x0#1 0xfd#8)
           else
             if k < 216 then
               if k < 212 then
                 if k < 210 then
                   if k < 209 then
-                    .insn (.jal 0x1#5 0x1#1 0x2ec#10 0x0#1 0xfd#8)
-                  else
-                    .insn (.lw 0x9#5 0x8#5 0x10#12)
-                else
-                  if k < 211 then
                     .insn (.addi 0xd#5 0x0#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xa#12)
+                    .insn (.addi 0xc#5 0x0#5 0xc#12)
+                else
+                  if k < 211 then
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                  else
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 214 then
                   if k < 213 then
-                    .insn (.addi 0xb#5 0x0#5 0x4#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3d4#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0xb#5 0x51#20)
                 else
                   if k < 215 then
-                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
+                    .insn (.addi 0xb#5 0xb#5 0x63#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x3ce#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 220 then
                 if k < 218 then
                   if k < 217 then
-                    .insn (.lui 0xb#5 0xb57#20)
+                    .insn (.jal 0x1#5 0x1#1 0x2dc#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                 else
                   if k < 219 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lw 0x9#5 0x8#5 0x10#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2d6#10 0x0#1 0xfd#8)
+                    .insn (.addi 0xc#5 0x0#5 0xb#12)
               else
                 if k < 222 then
                   if k < 221 then
-                    .insn (.jal 0x0#5 0x1#1 0x32e#10 0x1#1 0xff#8)
-                  else
-                    .insn (.lui 0xb#5 0xb56#20)
-                else
-                  if k < 223 then
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
+                    .insn (.addi 0xb#5 0x0#5 0x4#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                else
+                  if k < 223 then
+                    .insn (.jal 0x1#5 0x1#1 0x3c0#10 0x0#1 0xfd#8)
+                  else
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
         else
           if k < 240 then
             if k < 232 then
               if k < 228 then
                 if k < 226 then
                   if k < 225 then
-                    .insn (.jal 0x1#5 0x1#1 0x2cc#10 0x0#1 0xfd#8)
+                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x324#10 0x1#1 0xff#8)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 227 then
-                    .insn (.lui 0xb#5 0xb54#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2bc#10 0x1#1 0xfd#8)
               else
                 if k < 230 then
                   if k < 229 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0xb#5 0x2b54#20)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2c2#10 0x0#1 0xfd#8)
+                    .insn (.addi 0xb#5 0xb#5 0x633#12)
                 else
                   if k < 231 then
-                    .insn (.jal 0x0#5 0x1#1 0x31a#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0xb51#20)
+                    .insn (.jal 0x1#5 0x1#1 0x2be#10 0x0#1 0xfd#8)
             else
               if k < 236 then
                 if k < 234 then
                   if k < 233 then
-                    .insn (.addi 0xb#5 0xb#5 0x6bb#12)
+                    .insn (.lui 0xb#5 0x60#20)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x69b#12)
                 else
                   if k < 235 then
-                    .insn (.jal 0x1#5 0x1#1 0x2b8#10 0x0#1 0xfd#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x310#10 0x1#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x2b6#10 0x0#1 0xfd#8)
               else
                 if k < 238 then
                   if k < 237 then
-                    .insn (.lui 0xb#5 0x40b55#20)
+                    .insn (.addi 0xd#5 0x0#5 0xd#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6bb#12)
+                    .insn (.addi 0xc#5 0x0#5 0xc#12)
                 else
                   if k < 239 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2ae#10 0x0#1 0xfd#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
           else
             if k < 248 then
               if k < 244 then
                 if k < 242 then
                   if k < 241 then
-                    .insn (.jal 0x0#5 0x1#1 0x306#10 0x1#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x39c#10 0x0#1 0xfd#8)
                   else
-                    .insn (.lui 0xb#5 0xb55#20)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                 else
                   if k < 243 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6bb#12)
+                    .insn (.jal 0x1#5 0x1#1 0xf6#10 0x0#1 0xfe#8)
               else
                 if k < 246 then
                   if k < 245 then
-                    .insn (.jal 0x1#5 0x1#1 0x2a4#10 0x0#1 0xfd#8)
+                    .insn (.addi 0xd#5 0x0#5 0x1#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 247 then
-                    .insn (.addi 0xc#5 0x0#5 0xd#12)
+                    .insn (.ld 0x8#5 0x2#5 0x30#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x4#12)
+                    .insn (.ld 0x1#5 0x2#5 0x38#12)
             else
               if k < 252 then
                 if k < 250 then
                   if k < 249 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x28#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3ac#10 0x0#1 0xfd#8)
+                    .insn (.ld 0x12#5 0x2#5 0x20#12)
                 else
                   if k < 251 then
-                    .insn (.jal 0x0#5 0x1#1 0x2f2#10 0x1#1 0xff#8)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
                   else
-                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x6#6 0x8#4 0x0#1)
+                    .insn (.ld 0x15#5 0x2#5 0x8#12)
               else
                 if k < 254 then
                   if k < 253 then
-                    .insn (.lui 0xb#5 0xb52#20)
+                    .insn (.addi 0xc#5 0x14#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
                 else
                   if k < 255 then
-                    .insn (.jal 0x0#5 0x0#1 0x10#10 0x0#1 0x0#8)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                   else
-                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x3#6 0xe#4 0x0#1)
+                    .insn (.addi 0x2#5 0x2#5 0x40#12)
   else
     if k < 384 then
       if k < 320 then
@@ -45348,190 +45348,190 @@ def textAt29 (k : Nat) : TWord :=
               if k < 260 then
                 if k < 258 then
                   if k < 257 then
-                    .insn (.lui 0xb#5 0xa5a#20)
+                    .insn (.jal 0x0#5 0x1#1 0x3ae#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
+                    .insn (.addi 0xe#5 0x0#5 0x6#12)
                 else
                   if k < 259 then
-                    .insn (.jal 0x0#5 0x1#1 0x334#10 0x1#1 0xff#8)
+                    .insn (.bltu 0xe#5 0xd#5 0x0#1 0x12#6 0x0#4 0x0#1)
                   else
-                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x6#6 0x8#4 0x0#1)
+                    .insn (.slli 0xe#5 0xf#5 0x20#6)
               else
                 if k < 262 then
                   if k < 261 then
-                    .insn (.lui 0xb#5 0xa5a#20)
+                    .insn (.srli 0xf#5 0xe#5 0x1e#6)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
+                    .insn (.lui 0xe#5 0x4001a#20)
                 else
                   if k < 263 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xe#5 0xe#5 0x5c4#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x27e#10 0x0#1 0xfd#8)
+                    .insn (.add 0xf#5 0xf#5 0xe#5)
             else
               if k < 268 then
                 if k < 266 then
                   if k < 265 then
-                    .insn (.lui 0xb#5 0x16c#20)
+                    .insn (.lw 0xf#5 0xf#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x693#12)
+                    .insn (.jalr 0x0#5 0xf#5 0x0#12)
                 else
                   if k < 267 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x8#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x276#10 0x0#1 0xfd#8)
+                    .insn (.beq 0x12#5 0xf#5 0x0#1 0x16#6 0x4#4 0x0#1)
               else
                 if k < 270 then
                   if k < 269 then
-                    .insn (.jal 0x0#5 0x1#1 0x324#10 0x1#1 0xff#8)
+                    .insn (.lui 0xb#5 0x40b50#20)
                   else
-                    .insn (.lui 0xb#5 0xb52#20)
+                    .insn (.addi 0xb#5 0xb#5 0x633#12)
                 else
                   if k < 271 then
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.blt 0x13#5 0x0#5 0x1#1 0x31#6 0xa#4 0x1#1)
+                    .insn (.jal 0x1#5 0x1#1 0x26e#10 0x0#1 0xfd#8)
           else
             if k < 280 then
               if k < 276 then
                 if k < 274 then
                   if k < 273 then
-                    .insn (.addi 0xb#5 0x0#5 0x4#12)
+                    .insn (.lui 0xb#5 0x40b50#20)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xa#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6bb#12)
                 else
                   if k < 275 then
-                    .insn (.addi 0xd#5 0x0#5 0xb#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3b0#10 0x1#1 0xff#8)
                   else
-                    .insn (.jal 0x0#5 0x0#1 0x1c#10 0x0#1 0x0#8)
+                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x13#6 0xc#4 0x0#1)
               else
                 if k < 278 then
                   if k < 277 then
-                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x4#6 0xe#4 0x0#1)
-                  else
                     .insn (.lui 0xb#5 0xb54#20)
+                  else
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
                 else
                   if k < 279 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
+                    .insn (.jal 0x1#5 0x1#1 0x25e#10 0x0#1 0xfd#8)
             else
               if k < 284 then
                 if k < 282 then
                   if k < 281 then
-                    .insn (.jal 0x1#5 0x1#1 0x25c#10 0x0#1 0xfd#8)
+                    .insn (.lui 0xb#5 0x16b#20)
                   else
-                    .insn (.lui 0xb#5 0xd03#20)
+                    .insn (.addi 0xb#5 0xb#5 0x693#12)
                 else
                   if k < 283 then
-                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x256#10 0x0#1 0xfd#8)
               else
                 if k < 286 then
                   if k < 285 then
-                    .insn (.jal 0x1#5 0x1#1 0x254#10 0x0#1 0xfd#8)
+                    .insn (.addi 0xb#5 0x0#5 0xd#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x302#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 287 then
-                    .insn (.addi 0xb#5 0x0#5 0x4#12)
+                    .insn (.jal 0x1#5 0x1#1 0x40#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xb#12)
+                    .insn (.addi 0xd#5 0x0#5 0x3#12)
         else
           if k < 304 then
             if k < 296 then
               if k < 292 then
                 if k < 290 then
                   if k < 289 then
-                    .insn (.addi 0xd#5 0x0#5 0xa#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3aa#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0x13#5 0x13#5 0xfdd#12)
+                    .insn (.lui 0xb#5 0x2b50#20)
                 else
                   if k < 291 then
-                    .insn (.sltiu 0x13#5 0x13#5 0x1#12)
+                    .insn (.addi 0xb#5 0xb#5 0x633#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 294 then
                   if k < 293 then
-                    .insn (.ld 0x8#5 0x2#5 0x30#12)
+                    .insn (.jal 0x1#5 0x1#1 0x244#10 0x0#1 0xfd#8)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x38#12)
+                    .insn (.lui 0xb#5 0x60#20)
                 else
                   if k < 295 then
-                    .insn (.ld 0x9#5 0x2#5 0x28#12)
+                    .insn (.addi 0xb#5 0xb#5 0x69b#12)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x20#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 300 then
                 if k < 298 then
                   if k < 297 then
-                    .insn (.ld 0x14#5 0x2#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0x23c#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0xe#5 0x15#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0xd#12)
                 else
                   if k < 299 then
-                    .insn (.xor 0xb#5 0x13#5 0xb#5)
+                    .insn (.addi 0xc#5 0x0#5 0xc#12)
                   else
-                    .insn (.ld 0x15#5 0x2#5 0x8#12)
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
               else
                 if k < 302 then
                   if k < 301 then
-                    .insn (.ld 0x13#5 0x2#5 0x18#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x40#12)
+                    .insn (.jal 0x1#5 0x1#1 0x322#10 0x0#1 0xfd#8)
                 else
                   if k < 303 then
-                    .insn (.jal 0x0#5 0x1#1 0x108#10 0x1#1 0xfd#8)
+                    .insn (.lui 0xb#5 0x69#20)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.addi 0xb#5 0xb#5 0x63#12)
           else
             if k < 312 then
               if k < 308 then
                 if k < 306 then
                   if k < 305 then
-                    .insn (.addi 0xc#5 0x0#5 0xa#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0xb#12)
+                    .insn (.jal 0x1#5 0x1#1 0x22a#10 0x0#1 0xfd#8)
                 else
                   if k < 307 then
-                    .insn (.jal 0x0#5 0x1#1 0x3de#10 0x1#1 0xff#8)
+                    .insn (.lui 0xb#5 0xb56#20)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x0#12)
+                    .insn (.lw 0x9#5 0x8#5 0x10#12)
               else
                 if k < 310 then
                   if k < 309 then
-                    .insn (.addi 0xc#5 0x0#5 0xa#12)
+                    .insn (.addi 0xb#5 0xb#5 0x2b3#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0xb#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 311 then
-                    .insn (.jal 0x0#5 0x1#1 0x3d6#10 0x1#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x220#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x5#12)
+                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
             else
               if k < 316 then
                 if k < 314 then
                   if k < 313 then
-                    .insn (.addi 0xc#5 0x0#5 0xb#12)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0xa#12)
+                    .insn (.addi 0xc#5 0x0#5 0x5#12)
                 else
                   if k < 315 then
-                    .insn (.jal 0x0#5 0x1#1 0x3ce#10 0x1#1 0xff#8)
+                    .insn (.addi 0xb#5 0x0#5 0x4#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 318 then
                   if k < 317 then
-                    .insn (.addi 0xc#5 0x0#5 0xa#12)
+                    .insn (.jal 0x1#5 0x1#1 0x304#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0xb#12)
+                    .insn (.lw 0xc#5 0x8#5 0x10#12)
                 else
                   if k < 319 then
-                    .insn (.jal 0x0#5 0x1#1 0x3c6#10 0x1#1 0xff#8)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0xb50#20)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
       else
         if k < 352 then
           if k < 336 then
@@ -45539,190 +45539,190 @@ def textAt29 (k : Nat) : TWord :=
               if k < 324 then
                 if k < 322 then
                   if k < 321 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x202#10 0x1#1 0xfd#8)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x633#12)
+                    .insn (.jal 0x0#5 0x1#1 0x360#10 0x1#1 0xff#8)
                 else
                   if k < 323 then
-                    .insn (.jal 0x1#5 0x1#1 0x208#10 0x0#1 0xfd#8)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                   else
-                    .insn (.lui 0xb#5 0xb50#20)
+                    .insn (.addi 0xc#5 0x0#5 0xb#12)
               else
                 if k < 326 then
                   if k < 325 then
-                    .insn (.addi 0xb#5 0xb#5 0x6bb#12)
+                    .insn (.addi 0xb#5 0x0#5 0x0#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 327 then
-                    .insn (.jal 0x1#5 0x1#1 0x200#10 0x0#1 0xfd#8)
+                    .insn (.jal 0x1#5 0x1#1 0x2f0#10 0x0#1 0xfd#8)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x24e#10 0x1#1 0xff#8)
+                    .insn (.lui 0xb#5 0x2b56#20)
             else
               if k < 332 then
                 if k < 330 then
                   if k < 329 then
-                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
                   else
-                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 331 then
-                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
+                    .insn (.jal 0x1#5 0x1#1 0x1f8#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0x9#5 0xb#5 0x0#12)
+                    .insn (.lui 0xb#5 0x69#20)
               else
                 if k < 334 then
                   if k < 333 then
-                    .insn (.addi 0x12#5 0xc#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x63#12)
                   else
-                    .insn (.addi 0xc#5 0xb#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 335 then
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1f0#10 0x0#1 0xfd#8)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
+                    .insn (.lw 0x9#5 0x8#5 0x10#12)
           else
             if k < 344 then
               if k < 340 then
                 if k < 338 then
                   if k < 337 then
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
+                    .insn (.addi 0xc#5 0x0#5 0xa#12)
                 else
                   if k < 339 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x4#12)
                   else
-                    .insn (.addi 0x13#5 0xd#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 342 then
                   if k < 341 then
-                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
+                    .insn (.addiw 0x9#5 0x9#5 0xfff#12)
                   else
-                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x8#5)
+                    .insn (.jal 0x0#5 0x1#1 0x3ce#10 0x1#1 0xff#8)
                 else
                   if k < 343 then
-                    .insn (.addi 0x14#5 0xe#5 0x0#12)
+                    .insn (.lui 0xb#5 0xb57#20)
                   else
-                    .insn (.addiw 0x15#5 0x12#5 0xffe#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
             else
               if k < 348 then
                 if k < 346 then
                   if k < 345 then
-                    .insn (.jal 0x1#5 0x1#1 0x21a#10 0x0#1 0xfd#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x15#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1da#10 0x0#1 0xfd#8)
                 else
                   if k < 347 then
-                    .insn (.addi 0xb#5 0x0#5 0xb#12)
+                    .insn (.jal 0x0#5 0x1#1 0x32e#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0xb#5 0xb56#20)
               else
                 if k < 350 then
                   if k < 349 then
-                    .insn (.jal 0x1#5 0x1#1 0x3ba#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xc#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 351 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1d0#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addiw 0xc#5 0x12#5 0xfff#12)
+                    .insn (.jal 0x0#5 0x1#1 0x324#10 0x1#1 0xff#8)
         else
           if k < 368 then
             if k < 360 then
               if k < 356 then
                 if k < 354 then
                   if k < 353 then
-                    .insn (.jal 0x1#5 0x1#1 0x3b2#10 0x0#1 0xfe#8)
+                    .insn (.lui 0xb#5 0xb54#20)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
                 else
                   if k < 355 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2b6#10 0x0#1 0xfd#8)
+                    .insn (.jal 0x1#5 0x1#1 0x1c6#10 0x0#1 0xfd#8)
               else
                 if k < 358 then
                   if k < 357 then
-                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x2#6 0x4#4 0x0#1)
+                    .insn (.jal 0x0#5 0x1#1 0x31a#10 0x1#1 0xff#8)
                   else
-                    .insn (.addiw 0x9#5 0x9#5 0xfed#12)
+                    .insn (.lui 0xb#5 0xb51#20)
                 else
                   if k < 359 then
-                    .insn (.addi 0xf#5 0x0#5 0x7#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6bb#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 364 then
                 if k < 362 then
                   if k < 361 then
-                    .insn (.bltu 0xf#5 0x9#5 0x0#1 0x0#6 0x4#4 0x0#1)
+                    .insn (.jal 0x1#5 0x1#1 0x1bc#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x3#12)
+                    .insn (.jal 0x0#5 0x1#1 0x310#10 0x1#1 0xff#8)
                 else
                   if k < 363 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.lui 0xb#5 0x40b55#20)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x30#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6bb#12)
               else
                 if k < 366 then
                   if k < 365 then
-                    .insn (.ld 0x1#5 0x2#5 0x38#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x28#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1b2#10 0x0#1 0xfd#8)
                 else
                   if k < 367 then
-                    .insn (.ld 0x12#5 0x2#5 0x20#12)
+                    .insn (.jal 0x0#5 0x1#1 0x306#10 0x1#1 0xff#8)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x18#12)
+                    .insn (.lui 0xb#5 0xb55#20)
           else
             if k < 376 then
               if k < 372 then
                 if k < 370 then
                   if k < 369 then
-                    .insn (.ld 0x14#5 0x2#5 0x10#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x15#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6bb#12)
                 else
                   if k < 371 then
-                    .insn (.ld 0x15#5 0x2#5 0x8#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1a8#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0xa#12)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
               else
                 if k < 374 then
                   if k < 373 then
-                    .insn (.addi 0x2#5 0x2#5 0x40#12)
+                    .insn (.addi 0xc#5 0x0#5 0xd#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x15a#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xb#5 0x0#5 0x4#12)
                 else
                   if k < 375 then
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x30#12)
+                    .insn (.jal 0x1#5 0x1#1 0x28e#10 0x0#1 0xfd#8)
             else
               if k < 380 then
                 if k < 378 then
                   if k < 377 then
-                    .insn (.ld 0x1#5 0x2#5 0x38#12)
+                    .insn (.jal 0x0#5 0x1#1 0x2f2#10 0x1#1 0xff#8)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x28#12)
+                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x6#6 0x8#4 0x0#1)
                 else
                   if k < 379 then
-                    .insn (.ld 0x12#5 0x2#5 0x20#12)
+                    .insn (.lui 0xb#5 0xb52#20)
                   else
-                    .insn (.ld 0x15#5 0x2#5 0x8#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
               else
                 if k < 382 then
                   if k < 381 then
-                    .insn (.addi 0xb#5 0x13#5 0xfdd#12)
+                    .insn (.jal 0x0#5 0x0#1 0x10#10 0x0#1 0x0#8)
                   else
-                    .insn (.addi 0xe#5 0x14#5 0x0#12)
+                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x3#6 0xe#4 0x0#1)
                 else
                   if k < 383 then
-                    .insn (.ld 0x13#5 0x2#5 0x18#12)
+                    .insn (.lui 0xb#5 0xa5a#20)
                   else
-                    .insn (.ld 0x14#5 0x2#5 0x10#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
     else
       if k < 448 then
         if k < 416 then
@@ -45731,190 +45731,190 @@ def textAt29 (k : Nat) : TWord :=
               if k < 388 then
                 if k < 386 then
                   if k < 385 then
-                    .insn (.addi 0xd#5 0x0#5 0x13#12)
+                    .insn (.jal 0x0#5 0x1#1 0x334#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0xa#12)
+                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x6#6 0x8#4 0x0#1)
                 else
                   if k < 387 then
-                    .insn (.sltu 0xb#5 0x0#5 0xb#5)
+                    .insn (.lui 0xb#5 0xa5a#20)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x40#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
               else
                 if k < 390 then
                   if k < 389 then
-                    .insn (.jal 0x0#5 0x1#1 0x5c#10 0x1#1 0xfd#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0x10#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x182#10 0x0#1 0xfd#8)
                 else
                   if k < 391 then
-                    .insn (.addi 0xe#5 0xa#5 0x0#12)
+                    .insn (.lui 0xb#5 0x16c#20)
                   else
-                    .insn (.ld 0x11#5 0x10#5 0x50#12)
+                    .insn (.addi 0xb#5 0xb#5 0x693#12)
             else
               if k < 396 then
                 if k < 394 then
                   if k < 393 then
-                    .insn (.ld 0x10#5 0x10#5 0x20#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.add 0x11#5 0x11#5 0xb#5)
+                    .insn (.jal 0x1#5 0x1#1 0x17a#10 0x0#1 0xfd#8)
                 else
                   if k < 395 then
-                    .insn (.lbu 0x11#5 0x11#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x324#10 0x1#1 0xff#8)
                   else
-                    .insn (.add 0x10#5 0x10#5 0xb#5)
+                    .insn (.lui 0xb#5 0xb52#20)
               else
                 if k < 398 then
                   if k < 397 then
-                    .insn (.lbu 0xf#5 0x10#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
                   else
-                    .insn (.addi 0xb#5 0xc#5 0x0#12)
+                    .insn (.blt 0x13#5 0x0#5 0x1#1 0x31#6 0xa#4 0x1#1)
                 else
                   if k < 399 then
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x4#12)
                   else
-                    .insn (.addiw 0xd#5 0x11#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0xa#12)
           else
             if k < 408 then
               if k < 404 then
                 if k < 402 then
                   if k < 401 then
-                    .insn (.beq 0x11#5 0x0#5 0x0#1 0x0#6 0xe#4 0x0#1)
+                    .insn (.addi 0xd#5 0x0#5 0xb#12)
                   else
-                    .insn (.addi 0x10#5 0x0#5 0x23#12)
+                    .insn (.jal 0x0#5 0x0#1 0x1c#10 0x0#1 0x0#8)
                 else
                   if k < 403 then
-                    .insn (.bgeu 0x10#5 0xf#5 0x0#1 0x0#6 0xe#4 0x0#1)
+                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x4#6 0xe#4 0x0#1)
                   else
-                    .insn (.addiw 0xf#5 0xf#5 0xfd9#12)
+                    .insn (.lui 0xb#5 0xb54#20)
               else
                 if k < 406 then
                   if k < 405 then
-                    .insn (.andi 0xf#5 0xf#5 0xff#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x2#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
                 else
                   if k < 407 then
-                    .insn (.bltu 0xa#5 0xf#5 0x0#1 0x2#6 0xe#4 0x0#1)
+                    .insn (.jal 0x1#5 0x1#1 0x160#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0xa#5 0xe#5 0x0#12)
+                    .insn (.lui 0xb#5 0xd03#20)
             else
               if k < 412 then
                 if k < 410 then
                   if k < 409 then
-                    .insn (.jal 0x0#5 0x1#1 0xa6#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xb#5 0xb#5 0x6b3#12)
                   else
-                    .insn (.addi 0x10#5 0x0#5 0x21#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 411 then
-                    .insn (.bltu 0x10#5 0xf#5 0x0#1 0x2#6 0x2#4 0x0#1)
+                    .insn (.jal 0x1#5 0x1#1 0x158#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0x10#5 0x0#5 0x1c#12)
+                    .insn (.jal 0x0#5 0x1#1 0x302#10 0x1#1 0xff#8)
               else
                 if k < 414 then
                   if k < 413 then
-                    .insn (.beq 0xf#5 0x10#5 0x0#1 0x1#6 0xe#4 0x0#1)
+                    .insn (.addi 0xb#5 0x0#5 0x4#12)
                   else
-                    .insn (.addi 0x10#5 0x0#5 0x1#12)
+                    .insn (.addi 0xc#5 0x0#5 0xb#12)
                 else
                   if k < 415 then
-                    .insn (.beq 0xd#5 0x10#5 0x0#1 0x2#6 0x2#4 0x0#1)
+                    .insn (.addi 0xd#5 0x0#5 0xa#12)
                   else
-                    .insn (.addiw 0x11#5 0x11#5 0xfff#12)
+                    .insn (.addi 0x13#5 0x13#5 0xfdd#12)
         else
           if k < 432 then
             if k < 424 then
               if k < 420 then
                 if k < 418 then
                   if k < 417 then
-                    .insn (.addi 0xd#5 0x0#5 0x2#12)
+                    .insn (.sltiu 0x13#5 0x13#5 0x1#12)
                   else
-                    .insn (.bltu 0xd#5 0x11#5 0x1#1 0x3e#6 0xc#4 0x1#1)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 419 then
-                    .insn (.addi 0xd#5 0x0#5 0x20#12)
+                    .insn (.ld 0x8#5 0x2#5 0x30#12)
                   else
-                    .insn (.bltu 0xd#5 0xf#5 0x1#1 0x3e#6 0x8#4 0x1#1)
+                    .insn (.ld 0x1#5 0x2#5 0x38#12)
               else
                 if k < 422 then
                   if k < 421 then
-                    .insn (.lui 0xd#5 0x1d00#20)
+                    .insn (.ld 0x9#5 0x2#5 0x28#12)
                   else
-                    .insn (.addi 0xd#5 0xd#5 0x80f#12)
+                    .insn (.ld 0x12#5 0x2#5 0x20#12)
                 else
                   if k < 423 then
-                    .insn (.slli 0xd#5 0xd#5 0x8#6)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
                   else
-                    .insn (.srl 0xd#5 0xd#5 0xf#5)
+                    .insn (.addi 0xe#5 0x15#5 0x0#12)
             else
               if k < 428 then
                 if k < 426 then
                   if k < 425 then
-                    .insn (.andi 0xd#5 0xd#5 0x1#12)
+                    .insn (.xor 0xb#5 0x13#5 0xb#5)
                   else
-                    .insn (.beq 0xd#5 0x0#5 0x1#1 0x3d#6 0xc#4 0x1#1)
+                    .insn (.ld 0x15#5 0x2#5 0x8#12)
                 else
                   if k < 427 then
-                    .insn (.jal 0x0#5 0x1#1 0x3bc#10 0x0#1 0xff#8)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x4#12)
+                    .insn (.addi 0x2#5 0x2#5 0x40#12)
               else
                 if k < 430 then
                   if k < 429 then
-                    .insn (.beq 0xd#5 0xf#5 0x0#1 0x0#6 0xa#4 0x0#1)
+                    .insn (.jal 0x0#5 0x1#1 0x3ea#10 0x0#1 0xfd#8)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x1#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                 else
                   if k < 431 then
-                    .insn (.bne 0xd#5 0xf#5 0x1#1 0x3d#6 0x2#4 0x1#1)
+                    .insn (.addi 0xc#5 0x0#5 0xa#12)
                   else
-                    .insn (.addi 0xa#5 0xe#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0xb#12)
           else
             if k < 440 then
               if k < 436 then
                 if k < 434 then
                   if k < 433 then
-                    .insn (.jal 0x0#5 0x1#1 0xfe#10 0x0#1 0xff#8)
+                    .insn (.jal 0x0#5 0x1#1 0x3de#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xb#5 0xc#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x0#12)
                 else
                   if k < 435 then
-                    .insn (.addi 0xa#5 0xe#5 0x0#12)
+                    .insn (.addi 0xc#5 0x0#5 0xa#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0xc4#10 0x0#1 0xff#8)
+                    .insn (.addi 0xd#5 0x0#5 0xb#12)
               else
                 if k < 438 then
                   if k < 437 then
-                    .insn (.ld 0x11#5 0xa#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3d6#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0x10#5 0xa#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x5#12)
                 else
                   if k < 439 then
-                    .insn (.ld 0x6#5 0x11#5 0x50#12)
+                    .insn (.addi 0xc#5 0x0#5 0xb#12)
                   else
-                    .insn (.ld 0x11#5 0x11#5 0x20#12)
+                    .insn (.addi 0xd#5 0x0#5 0xa#12)
             else
               if k < 444 then
                 if k < 442 then
                   if k < 441 then
-                    .insn (.add 0x6#5 0x6#5 0xb#5)
+                    .insn (.jal 0x0#5 0x1#1 0x3ce#10 0x1#1 0xff#8)
                   else
-                    .insn (.lbu 0x6#5 0x6#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
                 else
                   if k < 443 then
-                    .insn (.add 0x11#5 0x11#5 0xb#5)
+                    .insn (.addi 0xc#5 0x0#5 0xa#12)
                   else
-                    .insn (.lbu 0x11#5 0x11#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0xb#12)
               else
                 if k < 446 then
                   if k < 445 then
-                    .insn (.addi 0xb#5 0xc#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3c6#10 0x1#1 0xff#8)
                   else
-                    .insn (.addiw 0x1c#5 0x6#5 0x0#12)
+                    .insn (.lui 0xb#5 0xb50#20)
                 else
                   if k < 447 then
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0xe#5 0x0#12)
+                    .insn (.addi 0xb#5 0xb#5 0x633#12)
       else
         if k < 480 then
           if k < 464 then
@@ -45922,190 +45922,190 @@ def textAt29 (k : Nat) : TWord :=
               if k < 452 then
                 if k < 450 then
                   if k < 449 then
-                    .insn (.addi 0xe#5 0xf#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x10c#10 0x0#1 0xfd#8)
                   else
-                    .insn (.beq 0x6#5 0x0#5 0x0#1 0x0#6 0xe#4 0x0#1)
+                    .insn (.lui 0xb#5 0xb50#20)
                 else
                   if k < 451 then
-                    .insn (.addi 0xf#5 0x0#5 0x23#12)
+                    .insn (.addi 0xb#5 0xb#5 0x6bb#12)
                   else
-                    .insn (.bgeu 0xf#5 0x11#5 0x0#1 0x0#6 0xe#4 0x0#1)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 454 then
                   if k < 453 then
-                    .insn (.addiw 0x11#5 0x11#5 0xfd9#12)
+                    .insn (.jal 0x1#5 0x1#1 0x104#10 0x0#1 0xfd#8)
                   else
-                    .insn (.andi 0x11#5 0x11#5 0xff#12)
+                    .insn (.jal 0x0#5 0x1#1 0x24e#10 0x1#1 0xff#8)
                 else
                   if k < 455 then
-                    .insn (.addi 0xf#5 0x0#5 0x2#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
                   else
-                    .insn (.bltu 0xf#5 0x11#5 0x0#1 0x2#6 0xa#4 0x0#1)
+                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
             else
               if k < 460 then
                 if k < 458 then
                   if k < 457 then
-                    .insn (.addi 0xa#5 0x10#5 0x0#12)
+                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x2fe#10 0x1#1 0xff#8)
+                    .insn (.addi 0x9#5 0xb#5 0x0#12)
                 else
                   if k < 459 then
-                    .insn (.addi 0xf#5 0x0#5 0x21#12)
+                    .insn (.addi 0x12#5 0xc#5 0x0#12)
                   else
-                    .insn (.bltu 0xf#5 0x11#5 0x0#1 0x2#6 0x2#4 0x0#1)
+                    .insn (.addi 0xc#5 0xb#5 0x0#12)
               else
                 if k < 462 then
                   if k < 461 then
-                    .insn (.addi 0xf#5 0x0#5 0x1c#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                   else
-                    .insn (.beq 0x11#5 0xf#5 0x0#1 0x1#6 0xe#4 0x0#1)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
                 else
                   if k < 463 then
-                    .insn (.addi 0xf#5 0x0#5 0x1#12)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
                   else
-                    .insn (.beq 0x1c#5 0xf#5 0x0#1 0x1#6 0xe#4 0x0#1)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
           else
             if k < 472 then
               if k < 468 then
                 if k < 466 then
                   if k < 465 then
-                    .insn (.addiw 0x6#5 0x6#5 0xfff#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x2#12)
+                    .insn (.addi 0x13#5 0xd#5 0x0#12)
                 else
                   if k < 467 then
-                    .insn (.bltu 0xf#5 0x6#5 0x1#1 0x3e#6 0xc#4 0x1#1)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x20#12)
+                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x8#5)
               else
                 if k < 470 then
                   if k < 469 then
-                    .insn (.bltu 0xf#5 0x11#5 0x1#1 0x3e#6 0x8#4 0x1#1)
+                    .insn (.addi 0x14#5 0xe#5 0x0#12)
                   else
-                    .insn (.lui 0xf#5 0x1d00#20)
+                    .insn (.addiw 0x15#5 0x12#5 0xffe#12)
                 else
                   if k < 471 then
-                    .insn (.addi 0xf#5 0xf#5 0x80f#12)
+                    .insn (.jal 0x1#5 0x1#1 0x11e#10 0x0#1 0xfd#8)
                   else
-                    .insn (.slli 0xf#5 0xf#5 0x8#6)
+                    .insn (.addi 0xc#5 0x15#5 0x0#12)
             else
               if k < 476 then
                 if k < 474 then
                   if k < 473 then
-                    .insn (.srl 0xf#5 0xf#5 0x11#5)
+                    .insn (.addi 0xb#5 0x0#5 0xb#12)
                   else
-                    .insn (.andi 0xf#5 0xf#5 0x1#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 475 then
-                    .insn (.beq 0xf#5 0x0#5 0x1#1 0x3d#6 0xc#4 0x1#1)
+                    .insn (.jal 0x1#5 0x1#1 0x3a6#10 0x0#1 0xfe#8)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x226#10 0x0#1 0xff#8)
+                    .insn (.addi 0xb#5 0x0#5 0xc#12)
               else
                 if k < 478 then
                   if k < 477 then
-                    .insn (.addi 0xf#5 0x0#5 0x1#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.bne 0x1c#5 0xf#5 0x1#1 0x3d#6 0x6#4 0x1#1)
+                    .insn (.addiw 0xc#5 0x12#5 0xfff#12)
                 else
                   if k < 479 then
-                    .insn (.addi 0xa#5 0x10#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x39e#10 0x0#1 0xfe#8)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x7a#10 0x1#1 0xff#8)
+                    .insn (.addi 0xb#5 0x0#5 0x0#12)
         else
           if k < 496 then
             if k < 488 then
               if k < 484 then
                 if k < 482 then
                   if k < 481 then
-                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0x10#5 0xc#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x54#10 0x0#1 0xfe#8)
                 else
                   if k < 483 then
-                    .insn (.lui 0xf#5 0x4001a#20)
+                    .insn (.bge 0x13#5 0x0#5 0x0#1 0x2#6 0x4#4 0x0#1)
                   else
-                    .insn (.ld 0xc#5 0xa#5 0x0#12)
+                    .insn (.addiw 0x9#5 0x9#5 0xfed#12)
               else
                 if k < 486 then
                   if k < 485 then
-                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
+                    .insn (.addi 0xf#5 0x0#5 0x7#12)
                   else
-                    .insn (.slli 0xe#5 0x10#5 0x2#6)
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
                 else
                   if k < 487 then
-                    .insn (.addi 0x12#5 0xf#5 0xad0#12)
+                    .insn (.bltu 0xf#5 0x9#5 0x0#1 0x0#6 0x4#4 0x0#1)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
+                    .insn (.addi 0xd#5 0x0#5 0x3#12)
             else
               if k < 492 then
                 if k < 490 then
                   if k < 489 then
-                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.add 0x11#5 0x12#5 0xe#5)
+                    .insn (.ld 0x8#5 0x2#5 0x30#12)
                 else
                   if k < 491 then
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
+                    .insn (.ld 0x1#5 0x2#5 0x38#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x29#12)
+                    .insn (.ld 0x9#5 0x2#5 0x28#12)
               else
                 if k < 494 then
                   if k < 493 then
-                    .insn (.lw 0x1c#5 0x11#5 0x0#12)
+                    .insn (.ld 0x12#5 0x2#5 0x20#12)
                   else
-                    .insn (.ld 0x6#5 0xc#5 0x20#12)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
                 else
                   if k < 495 then
-                    .insn (.addi 0x8#5 0xa#5 0x0#12)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
                   else
-                    .insn (.addi 0x9#5 0xb#5 0x0#12)
+                    .insn (.addi 0xc#5 0x15#5 0x0#12)
           else
             if k < 504 then
               if k < 500 then
                 if k < 498 then
                   if k < 497 then
-                    .insn (.bltu 0xf#5 0x10#5 0x0#1 0x2#6 0xa#4 0x0#1)
+                    .insn (.ld 0x15#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x1c7#12)
+                    .insn (.addi 0xb#5 0x0#5 0xa#12)
                 else
                   if k < 499 then
-                    .insn (.slli 0xf#5 0xf#5 0x21#6)
+                    .insn (.addi 0x2#5 0x2#5 0x40#12)
                   else
-                    .insn (.addiw 0x11#5 0x10#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x1c8#10 0x0#1 0xfe#8)
               else
                 if k < 502 then
                   if k < 501 then
-                    .insn (.addi 0xf#5 0xf#5 0xf00#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.srl 0xf#5 0xf#5 0x11#5)
+                    .insn (.ld 0x8#5 0x2#5 0x30#12)
                 else
                   if k < 503 then
-                    .insn (.andi 0xf#5 0xf#5 0x1#12)
+                    .insn (.ld 0x1#5 0x2#5 0x38#12)
                   else
-                    .insn (.beq 0xf#5 0x0#5 0x0#1 0x0#6 0xa#4 0x0#1)
+                    .insn (.ld 0x9#5 0x2#5 0x28#12)
             else
               if k < 508 then
                 if k < 506 then
                   if k < 505 then
-                    .insn (.ld 0xf#5 0xc#5 0x50#12)
+                    .insn (.ld 0x12#5 0x2#5 0x20#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0xb#5)
+                    .insn (.ld 0x15#5 0x2#5 0x8#12)
                 else
                   if k < 507 then
-                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
+                    .insn (.addi 0xb#5 0x13#5 0xfdd#12)
                   else
-                    .insn (.beq 0xf#5 0x0#5 0x0#1 0x2#6 0x2#4 0x0#1)
+                    .insn (.addi 0xe#5 0x14#5 0x0#12)
               else
                 if k < 510 then
                   if k < 509 then
-                    .insn (.addi 0xf#5 0x9#5 0x1#12)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x29#12)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
                 else
                   if k < 511 then
-                    .insn (.add 0xf#5 0x6#5 0xf#5)
+                    .insn (.addi 0xd#5 0x0#5 0x13#12)
                   else
-                    .insn (.bltu 0xb#5 0x10#5 0x0#1 0x3#6 0x0#4 0x0#1)
+                    .insn (.addi 0xc#5 0x0#5 0xa#12)
 
 def textAt30 (k : Nat) : TWord :=
   if k < 256 then
@@ -46117,190 +46117,190 @@ def textAt30 (k : Nat) : TWord :=
               if k < 4 then
                 if k < 2 then
                   if k < 1 then
-                    .insn (.lui 0xa#5 0x4001a#20)
+                    .insn (.sltu 0xb#5 0x0#5 0xb#5)
                   else
-                    .insn (.addi 0xa#5 0xa#5 0x5e0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x40#12)
                 else
                   if k < 3 then
-                    .insn (.add 0xe#5 0xa#5 0xe#5)
+                    .insn (.jal 0x0#5 0x1#1 0x33e#10 0x0#1 0xfd#8)
                   else
-                    .insn (.lw 0xe#5 0xe#5 0x0#12)
+                    .insn (.ld 0x10#5 0xa#5 0x0#12)
               else
                 if k < 6 then
                   if k < 5 then
-                    .insn (.jalr 0x0#5 0xe#5 0x0#12)
+                    .insn (.addi 0xe#5 0xa#5 0x0#12)
                   else
-                    .insn (.addiw 0xf#5 0x10#5 0xfd6#12)
+                    .insn (.ld 0x11#5 0x10#5 0x50#12)
                 else
                   if k < 7 then
-                    .insn (.addi 0xe#5 0x0#5 0x2#12)
+                    .insn (.ld 0x10#5 0x10#5 0x20#12)
                   else
-                    .insn (.bltu 0xe#5 0xf#5 0x0#1 0x7#6 0x8#4 0x0#1)
+                    .insn (.add 0x11#5 0x11#5 0xb#5)
             else
               if k < 12 then
                 if k < 10 then
                   if k < 9 then
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.lbu 0x11#5 0x11#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3e2#10 0x1#1 0xfe#8)
+                    .insn (.add 0x10#5 0x10#5 0xb#5)
                 else
                   if k < 11 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.lbu 0xf#5 0x10#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x0#1 0xc#10 0x0#1 0x0#8)
+                    .insn (.addi 0xb#5 0xc#5 0x0#12)
               else
                 if k < 14 then
                   if k < 13 then
-                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x0#5 0x0#12)
+                    .insn (.addiw 0xd#5 0x11#5 0x0#12)
                 else
                   if k < 15 then
-                    .insn (.addi 0xb#5 0x0#5 0x0#12)
+                    .insn (.beq 0x11#5 0x0#5 0x0#1 0x0#6 0xe#4 0x0#1)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x180#10 0x0#1 0xfd#8)
+                    .insn (.addi 0x10#5 0x0#5 0x23#12)
           else
             if k < 24 then
               if k < 20 then
                 if k < 18 then
                   if k < 17 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.bgeu 0x10#5 0xf#5 0x0#1 0x0#6 0xe#4 0x0#1)
                   else
-                    .insn (.ld 0x1#5 0x2#5 0x38#12)
+                    .insn (.addiw 0xf#5 0xf#5 0xfd9#12)
                 else
                   if k < 19 then
-                    .insn (.ld 0x8#5 0x2#5 0x30#12)
+                    .insn (.andi 0xf#5 0xf#5 0xff#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x28#12)
+                    .insn (.addi 0xa#5 0x0#5 0x2#12)
               else
                 if k < 22 then
                   if k < 21 then
-                    .insn (.ld 0x12#5 0x2#5 0x20#12)
+                    .insn (.bltu 0xa#5 0xf#5 0x0#1 0x2#6 0xe#4 0x0#1)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x40#12)
+                    .insn (.addi 0xa#5 0xe#5 0x0#12)
                 else
                   if k < 23 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0xa6#10 0x1#1 0xfe#8)
                   else
-                    .insn (.addiw 0xf#5 0x11#5 0xff8#12)
+                    .insn (.addi 0x10#5 0x0#5 0x21#12)
             else
               if k < 28 then
                 if k < 26 then
                   if k < 25 then
-                    .insn (.addi 0xe#5 0x0#5 0x12#12)
+                    .insn (.bltu 0x10#5 0xf#5 0x0#1 0x2#6 0x2#4 0x0#1)
                   else
-                    .insn (.bltu 0xe#5 0xf#5 0x0#1 0x5#6 0x4#4 0x0#1)
+                    .insn (.addi 0x10#5 0x0#5 0x1c#12)
                 else
                   if k < 27 then
-                    .insn (.lw 0xf#5 0xc#5 0x28#12)
+                    .insn (.beq 0xf#5 0x10#5 0x0#1 0x1#6 0xe#4 0x0#1)
                   else
-                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
+                    .insn (.addi 0x10#5 0x0#5 0x1#12)
               else
                 if k < 30 then
                   if k < 29 then
-                    .insn (.addiw 0x14#5 0x1c#5 0x1#12)
+                    .insn (.beq 0xd#5 0x10#5 0x0#1 0x2#6 0x2#4 0x0#1)
                   else
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
+                    .insn (.addiw 0x11#5 0x11#5 0xfff#12)
                 else
                   if k < 31 then
-                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x8#5)
+                    .insn (.addi 0xd#5 0x0#5 0x2#12)
                   else
-                    .insn (.addw 0x13#5 0x9#5 0x14#5)
+                    .insn (.bltu 0xd#5 0x11#5 0x1#1 0x3e#6 0xc#4 0x1#1)
         else
           if k < 48 then
             if k < 40 then
               if k < 36 then
                 if k < 34 then
                   if k < 33 then
-                    .insn (.addi 0x15#5 0x13#5 0x0#12)
+                    .insn (.addi 0xd#5 0x0#5 0x20#12)
                   else
-                    .insn (.bge 0x13#5 0xf#5 0x0#1 0x1#6 0xa#4 0x0#1)
+                    .insn (.bltu 0xd#5 0xf#5 0x1#1 0x3e#6 0x8#4 0x1#1)
                 else
                   if k < 35 then
-                    .insn (.addiw 0x11#5 0x11#5 0xfed#12)
+                    .insn (.lui 0xd#5 0x1d00#20)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x7#12)
+                    .insn (.addi 0xd#5 0xd#5 0x80f#12)
               else
                 if k < 38 then
                   if k < 37 then
-                    .insn (.bltu 0xf#5 0x11#5 0x0#1 0x1#6 0x4#4 0x0#1)
+                    .insn (.slli 0xd#5 0xd#5 0x8#6)
                   else
-                    .insn (.add 0x6#5 0x6#5 0x13#5)
+                    .insn (.srl 0xd#5 0xd#5 0xf#5)
                 else
                   if k < 39 then
-                    .insn (.lbu 0xe#5 0x6#5 0x0#12)
+                    .insn (.andi 0xd#5 0xd#5 0x1#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x1#12)
+                    .insn (.beq 0xd#5 0x0#5 0x1#1 0x3d#6 0xc#4 0x1#1)
             else
               if k < 44 then
                 if k < 42 then
                   if k < 41 then
-                    .insn (.addiw 0xb#5 0xe#5 0xfde#12)
+                    .insn (.jal 0x0#5 0x1#1 0x3bc#10 0x0#1 0xff#8)
                   else
-                    .insn (.bltu 0xf#5 0xb#5 0x0#1 0x0#6 0xa#4 0x0#1)
+                    .insn (.addi 0xf#5 0x0#5 0x4#12)
                 else
                   if k < 43 then
-                    .insn (.ld 0xf#5 0xc#5 0x48#12)
+                    .insn (.beq 0xd#5 0xf#5 0x0#1 0x0#6 0xa#4 0x0#1)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x13#5)
+                    .insn (.addi 0xf#5 0x0#5 0x1#12)
               else
                 if k < 46 then
                   if k < 45 then
-                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
+                    .insn (.bne 0xd#5 0xf#5 0x1#1 0x3d#6 0x2#4 0x1#1)
                   else
-                    .insn (.beq 0xf#5 0x0#5 0x0#1 0x10#6 0xa#4 0x0#1)
+                    .insn (.addi 0xa#5 0xe#5 0x0#12)
                 else
                   if k < 47 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0xfe#10 0x0#1 0xff#8)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x0#12)
+                    .insn (.addi 0xb#5 0xc#5 0x0#12)
           else
             if k < 56 then
               if k < 52 then
                 if k < 50 then
                   if k < 49 then
-                    .insn (.addi 0xe#5 0x0#5 0xfff#12)
+                    .insn (.addi 0xa#5 0xe#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x10#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0xc4#10 0x0#1 0xff#8)
                 else
                   if k < 51 then
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.ld 0x11#5 0xa#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x302#10 0x1#1 0xff#8)
+                    .insn (.addi 0x10#5 0xa#5 0x0#12)
               else
                 if k < 54 then
                   if k < 53 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.ld 0x6#5 0x11#5 0x50#12)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x18#12)
+                    .insn (.ld 0x11#5 0x11#5 0x20#12)
                 else
                   if k < 55 then
-                    .insn (.ld 0x14#5 0x2#5 0x10#12)
+                    .insn (.add 0x6#5 0x6#5 0xb#5)
                   else
-                    .insn (.ld 0x15#5 0x2#5 0x8#12)
+                    .insn (.lbu 0x6#5 0x6#5 0x0#12)
             else
               if k < 60 then
                 if k < 58 then
                   if k < 57 then
-                    .insn (.jal 0x0#5 0x1#1 0x3b2#10 0x1#1 0xff#8)
+                    .insn (.add 0x11#5 0x11#5 0xb#5)
                   else
-                    .insn (.lbu 0xc#5 0xf#5 0x1#12)
+                    .insn (.lbu 0x11#5 0x11#5 0x0#12)
                 else
                   if k < 59 then
-                    .insn (.lbu 0xe#5 0xf#5 0x0#12)
+                    .insn (.addi 0xb#5 0xc#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addiw 0x1c#5 0x6#5 0x0#12)
               else
                 if k < 62 then
                   if k < 61 then
-                    .insn (.slli 0xc#5 0xc#5 0x8#6)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                   else
-                    .insn (.or 0xe#5 0xc#5 0xe#5)
+                    .insn (.addi 0xd#5 0xe#5 0x0#12)
                 else
                   if k < 63 then
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0xe#5 0xf#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0x10#5 0x0#12)
+                    .insn (.beq 0x6#5 0x0#5 0x0#1 0x0#6 0xe#4 0x0#1)
       else
         if k < 96 then
           if k < 80 then
@@ -46308,190 +46308,190 @@ def textAt30 (k : Nat) : TWord :=
               if k < 68 then
                 if k < 66 then
                   if k < 65 then
-                    .insn (.jal 0x1#5 0x1#1 0x338#10 0x0#1 0xff#8)
+                    .insn (.addi 0xf#5 0x0#5 0x23#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.bgeu 0xf#5 0x11#5 0x0#1 0x0#6 0xe#4 0x0#1)
                 else
                   if k < 67 then
-                    .insn (.jal 0x0#5 0x1#1 0x39e#10 0x1#1 0xff#8)
+                    .insn (.addiw 0x11#5 0x11#5 0xfd9#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.andi 0x11#5 0x11#5 0xff#12)
               else
                 if k < 70 then
                   if k < 69 then
-                    .insn (.addi 0xc#5 0x10#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x2#12)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.bltu 0xf#5 0x11#5 0x0#1 0x2#6 0xa#4 0x0#1)
                 else
                   if k < 71 then
-                    .insn (.jal 0x1#5 0x1#1 0x27e#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x10#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x2fe#10 0x1#1 0xff#8)
             else
               if k < 76 then
                 if k < 74 then
                   if k < 73 then
-                    .insn (.jal 0x0#5 0x1#1 0x392#10 0x1#1 0xff#8)
+                    .insn (.addi 0xf#5 0x0#5 0x21#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.bltu 0xf#5 0x11#5 0x0#1 0x2#6 0x2#4 0x0#1)
                 else
                   if k < 75 then
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x1c#12)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.beq 0x11#5 0xf#5 0x0#1 0x1#6 0xe#4 0x0#1)
               else
                 if k < 78 then
                   if k < 77 then
-                    .insn (.jal 0x1#5 0x1#1 0x11a#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xf#5 0x0#5 0x1#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.beq 0x1c#5 0xf#5 0x0#1 0x1#6 0xe#4 0x0#1)
                 else
                   if k < 79 then
-                    .insn (.jal 0x0#5 0x1#1 0x386#10 0x1#1 0xff#8)
+                    .insn (.addiw 0x6#5 0x6#5 0xfff#12)
                   else
-                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
+                    .insn (.addi 0xf#5 0x0#5 0x2#12)
           else
             if k < 88 then
               if k < 84 then
                 if k < 82 then
                   if k < 81 then
-                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
+                    .insn (.bltu 0xf#5 0x6#5 0x1#1 0x3e#6 0xc#4 0x1#1)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x20#12)
                 else
                   if k < 83 then
-                    .insn (.slli 0xe#5 0xe#5 0x8#6)
+                    .insn (.bltu 0xf#5 0x11#5 0x1#1 0x3e#6 0x8#4 0x1#1)
                   else
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.lui 0xf#5 0x1d00#20)
               else
                 if k < 86 then
                   if k < 85 then
-                    .insn (.or 0xb#5 0xe#5 0xb#5)
+                    .insn (.addi 0xf#5 0xf#5 0x80f#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2ac#10 0x0#1 0xfe#8)
+                    .insn (.slli 0xf#5 0xf#5 0x8#6)
                 else
                   if k < 87 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.srl 0xf#5 0xf#5 0x11#5)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x374#10 0x1#1 0xff#8)
+                    .insn (.andi 0xf#5 0xf#5 0x1#12)
             else
               if k < 92 then
                 if k < 90 then
                   if k < 89 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.beq 0xf#5 0x0#5 0x1#1 0x3d#6 0xc#4 0x1#1)
                   else
-                    .insn (.addi 0xb#5 0xd#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x226#10 0x0#1 0xff#8)
                 else
                   if k < 91 then
-                    .insn (.jal 0x1#5 0x1#1 0x24e#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xf#5 0x0#5 0x1#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.bne 0x1c#5 0xf#5 0x1#1 0x3d#6 0x6#4 0x1#1)
               else
                 if k < 94 then
                   if k < 93 then
-                    .insn (.jal 0x0#5 0x1#1 0x36a#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x10#5 0x0#12)
                   else
-                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
+                    .insn (.jal 0x0#5 0x1#1 0x7a#10 0x1#1 0xff#8)
                 else
                   if k < 95 then
-                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x10#5 0xc#5 0x0#12)
         else
           if k < 112 then
             if k < 104 then
               if k < 100 then
                 if k < 98 then
                   if k < 97 then
-                    .insn (.slli 0xe#5 0xe#5 0x8#6)
+                    .insn (.lui 0xf#5 0x4001a#20)
                   else
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.ld 0xc#5 0xa#5 0x0#12)
                 else
                   if k < 99 then
-                    .insn (.or 0xb#5 0xe#5 0xb#5)
+                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0xc6#10 0x0#1 0xfe#8)
+                    .insn (.slli 0xe#5 0x10#5 0x2#6)
               else
                 if k < 102 then
                   if k < 101 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.addi 0x12#5 0xf#5 0xad0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x358#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
                 else
                   if k < 103 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
                   else
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.add 0x11#5 0x12#5 0xe#5)
             else
               if k < 108 then
                 if k < 106 then
                   if k < 105 then
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x37c#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xf#5 0x0#5 0x29#12)
                 else
                   if k < 107 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.lw 0x1c#5 0x11#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x34c#10 0x1#1 0xff#8)
+                    .insn (.ld 0x6#5 0xc#5 0x20#12)
               else
                 if k < 110 then
                   if k < 109 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x8#5 0xa#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.addi 0x9#5 0xb#5 0x0#12)
                 else
                   if k < 111 then
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.bltu 0xf#5 0x10#5 0x0#1 0x2#6 0xa#4 0x0#1)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x18#10 0x1#1 0xfe#8)
+                    .insn (.addi 0xf#5 0x0#5 0x1c7#12)
           else
             if k < 120 then
               if k < 116 then
                 if k < 114 then
                   if k < 113 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.slli 0xf#5 0xf#5 0x21#6)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x340#10 0x1#1 0xff#8)
+                    .insn (.addiw 0x11#5 0x10#5 0x0#12)
                 else
                   if k < 115 then
-                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
+                    .insn (.addi 0xf#5 0xf#5 0xf00#12)
                   else
-                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
+                    .insn (.srl 0xf#5 0xf#5 0x11#5)
               else
                 if k < 118 then
                   if k < 117 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.andi 0xf#5 0xf#5 0x1#12)
                   else
-                    .insn (.slli 0xe#5 0xe#5 0x8#6)
+                    .insn (.beq 0xf#5 0x0#5 0x0#1 0x0#6 0xa#4 0x0#1)
                 else
                   if k < 119 then
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.ld 0xf#5 0xc#5 0x50#12)
                   else
-                    .insn (.or 0xb#5 0xe#5 0xb#5)
+                    .insn (.add 0xf#5 0xf#5 0xb#5)
             else
               if k < 124 then
                 if k < 122 then
                   if k < 121 then
-                    .insn (.jal 0x1#5 0x1#1 0x30#10 0x0#1 0xfe#8)
+                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.beq 0xf#5 0x0#5 0x0#1 0x2#6 0x2#4 0x0#1)
                 else
                   if k < 123 then
-                    .insn (.jal 0x0#5 0x1#1 0x32e#10 0x1#1 0xff#8)
+                    .insn (.addi 0xf#5 0x9#5 0x1#12)
                   else
-                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
+                    .insn (.addi 0xb#5 0x0#5 0x29#12)
               else
                 if k < 126 then
                   if k < 125 then
-                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
+                    .insn (.add 0xf#5 0x6#5 0xf#5)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.bltu 0xb#5 0x10#5 0x0#1 0x3#6 0x0#4 0x0#1)
                 else
                   if k < 127 then
-                    .insn (.slli 0xe#5 0xe#5 0x8#6)
+                    .insn (.lui 0xa#5 0x4001a#20)
                   else
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.addi 0xa#5 0xa#5 0x5e0#12)
     else
       if k < 192 then
         if k < 160 then
@@ -46500,190 +46500,190 @@ def textAt30 (k : Nat) : TWord :=
               if k < 132 then
                 if k < 130 then
                   if k < 129 then
-                    .insn (.or 0xb#5 0xe#5 0xb#5)
+                    .insn (.add 0xe#5 0xa#5 0xe#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2b0#10 0x0#1 0xfe#8)
+                    .insn (.lw 0xe#5 0xe#5 0x0#12)
                 else
                   if k < 131 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.jalr 0x0#5 0xe#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x31c#10 0x1#1 0xff#8)
+                    .insn (.addiw 0xf#5 0x10#5 0xfd6#12)
               else
                 if k < 134 then
                   if k < 133 then
-                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
+                    .insn (.addi 0xe#5 0x0#5 0x2#12)
                   else
-                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
+                    .insn (.bltu 0xe#5 0xf#5 0x0#1 0x7#6 0x8#4 0x0#1)
                 else
                   if k < 135 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                   else
-                    .insn (.slli 0xe#5 0xe#5 0x8#6)
+                    .insn (.jal 0x1#5 0x1#1 0x3e2#10 0x1#1 0xfe#8)
             else
               if k < 140 then
                 if k < 138 then
                   if k < 137 then
-                    .insn (.or 0xb#5 0xe#5 0xb#5)
-                  else
-                    .insn (.jal 0x1#5 0x1#1 0x20c#10 0x0#1 0xfd#8)
-                else
-                  if k < 139 then
                     .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x30c#10 0x1#1 0xff#8)
+                    .insn (.jal 0x0#5 0x0#1 0xc#10 0x0#1 0x0#8)
+                else
+                  if k < 139 then
+                    .insn (.addi 0xd#5 0x0#5 0x0#12)
+                  else
+                    .insn (.addi 0xc#5 0x0#5 0x0#12)
               else
                 if k < 142 then
                   if k < 141 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0xb#5 0x0#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0xd#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x62#10 0x0#1 0xfd#8)
                 else
                   if k < 143 then
-                    .insn (.jal 0x1#5 0x1#1 0x2fa#10 0x0#1 0xfe#8)
-                  else
                     .insn (.addi 0xa#5 0x0#5 0x0#12)
+                  else
+                    .insn (.ld 0x1#5 0x2#5 0x38#12)
           else
             if k < 152 then
               if k < 148 then
                 if k < 146 then
                   if k < 145 then
-                    .insn (.jal 0x0#5 0x1#1 0x302#10 0x1#1 0xff#8)
+                    .insn (.ld 0x8#5 0x2#5 0x30#12)
                   else
-                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
+                    .insn (.ld 0x9#5 0x2#5 0x28#12)
                 else
                   if k < 147 then
-                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
+                    .insn (.ld 0x12#5 0x2#5 0x20#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.addi 0x2#5 0x2#5 0x40#12)
               else
                 if k < 150 then
                   if k < 149 then
-                    .insn (.slli 0xe#5 0xe#5 0x8#6)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.addiw 0xf#5 0x11#5 0xff8#12)
                 else
                   if k < 151 then
-                    .insn (.or 0xb#5 0xe#5 0xb#5)
+                    .insn (.addi 0xe#5 0x0#5 0x12#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x18#10 0x0#1 0xfe#8)
+                    .insn (.bltu 0xe#5 0xf#5 0x0#1 0x5#6 0x4#4 0x0#1)
             else
               if k < 156 then
                 if k < 154 then
                   if k < 153 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.lw 0xf#5 0xc#5 0x28#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x2f0#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
                 else
                   if k < 155 then
-                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
+                    .insn (.addiw 0x14#5 0x1c#5 0x1#12)
                   else
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
               else
                 if k < 158 then
                   if k < 157 then
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.sd 0x2#5 0x15#5 0x0#7 0x8#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x39c#10 0x1#1 0xfd#8)
+                    .insn (.addw 0x13#5 0x9#5 0x14#5)
                 else
                   if k < 159 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.addi 0x15#5 0x13#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x2e4#10 0x1#1 0xff#8)
+                    .insn (.bge 0x13#5 0xf#5 0x0#1 0x1#6 0xa#4 0x0#1)
         else
           if k < 176 then
             if k < 168 then
               if k < 164 then
                 if k < 162 then
                   if k < 161 then
-                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
+                    .insn (.addiw 0x11#5 0x11#5 0xfed#12)
                   else
-                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
+                    .insn (.addi 0xf#5 0x0#5 0x7#12)
                 else
                   if k < 163 then
-                    .insn (.ld 0xc#5 0xc#5 0x30#12)
+                    .insn (.bltu 0xf#5 0x11#5 0x0#1 0x1#6 0x4#4 0x0#1)
                   else
-                    .insn (.slli 0xf#5 0xe#5 0x8#6)
+                    .insn (.add 0x6#5 0x6#5 0x13#5)
               else
                 if k < 166 then
                   if k < 165 then
-                    .insn (.or 0xf#5 0xf#5 0xb#5)
+                    .insn (.lbu 0xe#5 0x6#5 0x0#12)
                   else
-                    .insn (.slli 0xf#5 0xf#5 0x3#6)
+                    .insn (.addi 0xf#5 0x0#5 0x1#12)
                 else
                   if k < 167 then
-                    .insn (.add 0xf#5 0xc#5 0xf#5)
+                    .insn (.addiw 0xb#5 0xe#5 0xfde#12)
                   else
-                    .insn (.ld 0xb#5 0xf#5 0x0#12)
+                    .insn (.bltu 0xf#5 0xb#5 0x0#1 0x0#6 0xa#4 0x0#1)
             else
               if k < 172 then
                 if k < 170 then
                   if k < 169 then
-                    .insn (.addi 0xa#5 0x8#5 0x0#12)
+                    .insn (.ld 0xf#5 0xc#5 0x48#12)
                   else
-                    .insn (.addi 0xc#5 0xd#5 0x0#12)
+                    .insn (.add 0xf#5 0xf#5 0x13#5)
                 else
                   if k < 171 then
-                    .insn (.jal 0x1#5 0x1#1 0x328#10 0x1#1 0xfd#8)
+                    .insn (.lbu 0xf#5 0xf#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.beq 0xf#5 0x0#5 0x0#1 0x10#6 0xa#4 0x0#1)
               else
                 if k < 174 then
                   if k < 173 then
-                    .insn (.jal 0x0#5 0x1#1 0x2ca#10 0x1#1 0xff#8)
-                  else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
+                  else
+                    .insn (.addi 0xf#5 0x0#5 0x0#12)
                 else
                   if k < 175 then
-                    .insn (.addi 0xb#5 0xd#5 0x0#12)
+                    .insn (.addi 0xe#5 0x0#5 0xfff#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x166#10 0x0#1 0xfe#8)
+                    .insn (.addi 0xc#5 0x10#5 0x0#12)
           else
             if k < 184 then
               if k < 180 then
                 if k < 178 then
                   if k < 177 then
-                    .insn (.addi 0xa#5 0x0#5 0x0#12)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x2c0#10 0x1#1 0xff#8)
+                    .insn (.jal 0x1#5 0x1#1 0x302#10 0x1#1 0xff#8)
                 else
                   if k < 179 then
-                    .insn (.sd 0x2#5 0x16#5 0x0#7 0x0#5)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.lbu 0xf#5 0x6#5 0x2#12)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
               else
                 if k < 182 then
                   if k < 181 then
-                    .insn (.lbu 0xc#5 0x6#5 0x1#12)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
                   else
-                    .insn (.addiw 0x16#5 0xe#5 0x0#12)
+                    .insn (.ld 0x15#5 0x2#5 0x8#12)
                 else
                   if k < 183 then
-                    .insn (.slli 0xf#5 0xf#5 0x8#6)
+                    .insn (.jal 0x0#5 0x1#1 0x3b2#10 0x1#1 0xff#8)
                   else
-                    .insn (.or 0xf#5 0xf#5 0xc#5)
+                    .insn (.lbu 0xc#5 0xf#5 0x1#12)
             else
               if k < 188 then
                 if k < 186 then
                   if k < 185 then
-                    .insn (.addi 0xe#5 0x16#5 0x0#12)
+                    .insn (.lbu 0xe#5 0xf#5 0x0#12)
                   else
                     .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 187 then
-                    .insn (.addi 0xc#5 0x10#5 0x0#12)
+                    .insn (.slli 0xc#5 0xc#5 0x8#6)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.or 0xe#5 0xc#5 0xe#5)
               else
                 if k < 190 then
                   if k < 189 then
-                    .insn (.jal 0x1#5 0x1#1 0x1f0#10 0x1#1 0xff#8)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                   else
-                    .insn (.slli 0xe#5 0x16#5 0x2#6)
+                    .insn (.addi 0xc#5 0x10#5 0x0#12)
                 else
                   if k < 191 then
-                    .insn (.add 0xf#5 0x12#5 0xe#5)
+                    .insn (.jal 0x1#5 0x1#1 0x338#10 0x0#1 0xff#8)
                   else
-                    .insn (.lw 0xa#5 0xf#5 0x0#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
       else
         if k < 224 then
           if k < 208 then
@@ -46691,190 +46691,190 @@ def textAt30 (k : Nat) : TWord :=
               if k < 196 then
                 if k < 194 then
                   if k < 193 then
-                    .insn (.ld 0xf#5 0x8#5 0x18#12)
+                    .insn (.jal 0x0#5 0x1#1 0x39e#10 0x1#1 0xff#8)
                   else
-                    .insn (.slli 0x13#5 0x13#5 0x2#6)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 195 then
-                    .insn (.addiw 0xa#5 0xa#5 0x1#12)
+                    .insn (.addi 0xc#5 0x10#5 0x0#12)
                   else
-                    .insn (.addw 0xa#5 0xa#5 0x15#5)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
               else
                 if k < 198 then
                   if k < 197 then
-                    .insn (.add 0xf#5 0xf#5 0x13#5)
+                    .insn (.jal 0x1#5 0x1#1 0x27e#10 0x1#1 0xff#8)
                   else
-                    .insn (.subw 0xa#5 0xa#5 0x9#5)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                 else
                   if k < 199 then
-                    .insn (.addi 0xe#5 0x0#5 0xfff#12)
+                    .insn (.jal 0x0#5 0x1#1 0x392#10 0x1#1 0xff#8)
                   else
-                    .insn (.subw 0xa#5 0xa#5 0x14#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 204 then
                 if k < 202 then
                   if k < 201 then
-                    .insn (.ld 0x13#5 0x2#5 0x18#12)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                   else
-                    .insn (.ld 0x14#5 0x2#5 0x10#12)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 203 then
-                    .insn (.ld 0x15#5 0x2#5 0x8#12)
+                    .insn (.jal 0x1#5 0x1#1 0x11a#10 0x1#1 0xfe#8)
                   else
-                    .insn (.ld 0x16#5 0x2#5 0x0#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
               else
                 if k < 206 then
                   if k < 205 then
-                    .insn (.sw 0xf#5 0xe#5 0x0#7 0x0#5)
+                    .insn (.jal 0x0#5 0x1#1 0x386#10 0x1#1 0xff#8)
                   else
-                    .insn (.jal 0x0#5 0x1#1 0x288#10 0x1#1 0xff#8)
+                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
                 else
                   if k < 207 then
-                    .insn (.ld 0x10#5 0xa#5 0x0#12)
+                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
           else
             if k < 216 then
               if k < 212 then
                 if k < 210 then
                   if k < 209 then
-                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
+                    .insn (.slli 0xe#5 0xe#5 0x8#6)
                   else
-                    .insn (.ld 0xf#5 0x10#5 0x20#12)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                 else
                   if k < 211 then
-                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
+                    .insn (.or 0xb#5 0xe#5 0xb#5)
                   else
-                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
+                    .insn (.jal 0x1#5 0x1#1 0x298#10 0x0#1 0xfe#8)
               else
                 if k < 214 then
                   if k < 213 then
-                    .insn (.add 0xf#5 0xf#5 0xb#5)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
+                    .insn (.jal 0x0#5 0x1#1 0x374#10 0x1#1 0xff#8)
                 else
                   if k < 215 then
-                    .insn (.lbu 0xc#5 0xf#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.ld 0xd#5 0x10#5 0x40#12)
+                    .insn (.addi 0xb#5 0xd#5 0x0#12)
             else
               if k < 220 then
                 if k < 218 then
                   if k < 217 then
-                    .insn (.lui 0xf#5 0x4001a#20)
+                    .insn (.jal 0x1#5 0x1#1 0x23a#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0x9#5 0xb#5 0x0#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                 else
                   if k < 219 then
-                    .insn (.addi 0xf#5 0xf#5 0xad0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x36a#10 0x1#1 0xff#8)
                   else
-                    .insn (.slli 0xb#5 0xc#5 0x2#6)
+                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
               else
                 if k < 222 then
                   if k < 221 then
-                    .insn (.ld 0xe#5 0xa#5 0x18#12)
+                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0xb#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 223 then
-                    .insn (.slli 0x11#5 0x9#5 0x1#6)
+                    .insn (.slli 0xe#5 0xe#5 0x8#6)
                   else
-                    .insn (.lw 0xb#5 0xf#5 0x0#12)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
         else
           if k < 240 then
             if k < 232 then
               if k < 228 then
                 if k < 226 then
                   if k < 225 then
-                    .insn (.add 0xf#5 0xd#5 0x11#5)
+                    .insn (.or 0xb#5 0xe#5 0xb#5)
                   else
-                    .insn (.lh 0xd#5 0xf#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x134#10 0x0#1 0xfe#8)
                 else
                   if k < 227 then
-                    .insn (.slli 0x13#5 0x9#5 0x2#6)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.add 0xf#5 0xe#5 0x13#5)
+                    .insn (.jal 0x0#5 0x1#1 0x358#10 0x1#1 0xff#8)
               else
                 if k < 230 then
                   if k < 229 then
-                    .insn (.addi 0x11#5 0x0#5 0xfff#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.sw 0xf#5 0x11#5 0x0#7 0x0#5)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                 else
                   if k < 231 then
-                    .insn (.addiw 0x14#5 0xb#5 0x1#12)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                   else
-                    .insn (.blt 0xd#5 0x0#5 0x0#1 0x6#6 0x0#4 0x0#1)
+                    .insn (.jal 0x1#5 0x1#1 0x37c#10 0x0#1 0xfe#8)
             else
               if k < 236 then
                 if k < 234 then
                   if k < 233 then
-                    .insn (.ld 0xe#5 0x10#5 0x48#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
+                    .insn (.jal 0x0#5 0x1#1 0x34c#10 0x1#1 0xff#8)
                 else
                   if k < 235 then
-                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.add 0xe#5 0xe#5 0x9#5)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
               else
                 if k < 238 then
                   if k < 237 then
-                    .insn (.lbu 0xe#5 0xe#5 0x0#12)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                   else
-                    .insn (.addi 0x12#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x18#10 0x1#1 0xfe#8)
                 else
                   if k < 239 then
-                    .insn (.addi 0x8#5 0x14#5 0x0#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.bne 0xe#5 0x0#5 0x0#1 0x4#6 0x0#4 0x0#1)
+                    .insn (.jal 0x0#5 0x1#1 0x340#10 0x1#1 0xff#8)
           else
             if k < 248 then
               if k < 244 then
                 if k < 242 then
                   if k < 241 then
-                    .insn (.lw 0xe#5 0x12#5 0x10#12)
+                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
                 else
                   if k < 243 then
-                    .insn (.addi 0xa#5 0x12#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.sw 0xf#5 0xe#5 0x0#7 0x0#5)
+                    .insn (.slli 0xe#5 0xe#5 0x8#6)
               else
                 if k < 246 then
                   if k < 245 then
-                    .insn (.sw 0x12#5 0x0#5 0x9#7 0x18#5)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x1d6#10 0x1#1 0xff#8)
+                    .insn (.or 0xb#5 0xe#5 0xb#5)
                 else
                   if k < 247 then
-                    .insn (.addw 0x14#5 0x8#5 0xa#5)
+                    .insn (.jal 0x1#5 0x1#1 0x9e#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
             else
               if k < 252 then
                 if k < 250 then
                   if k < 249 then
-                    .insn (.addi 0xa#5 0x12#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x32e#10 0x1#1 0xff#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x386#10 0x0#1 0xfd#8)
+                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
                 else
                   if k < 251 then
-                    .insn (.addi 0xf#5 0x0#5 0x1#12)
+                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
                   else
-                    .insn (.addiw 0xe#5 0x9#5 0x1#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 254 then
                   if k < 253 then
-                    .insn (.addw 0xb#5 0x14#5 0x9#5)
+                    .insn (.slli 0xe#5 0xe#5 0x8#6)
                   else
-                    .insn (.bge 0xf#5 0x14#5 0x0#1 0x1#6 0x2#4 0x0#1)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                 else
                   if k < 255 then
-                    .insn (.ld 0xf#5 0x12#5 0x18#12)
+                    .insn (.or 0xb#5 0xe#5 0xb#5)
                   else
-                    .insn (.addi 0x13#5 0x13#5 0x4#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2b0#10 0x0#1 0xfe#8)
   else
     if k < 384 then
       if k < 320 then
@@ -46884,190 +46884,190 @@ def textAt30 (k : Nat) : TWord :=
               if k < 260 then
                 if k < 258 then
                   if k < 257 then
-                    .insn (.addi 0xd#5 0x0#5 0xfff#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x13#5)
+                    .insn (.jal 0x0#5 0x1#1 0x31c#10 0x1#1 0xff#8)
                 else
                   if k < 259 then
-                    .insn (.sw 0xf#5 0xd#5 0x0#7 0x0#5)
+                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
                   else
-                    .insn (.addiw 0xe#5 0xe#5 0x1#12)
+                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
               else
                 if k < 262 then
                   if k < 261 then
-                    .insn (.addi 0xf#5 0xf#5 0x4#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.blt 0xe#5 0xb#5 0x1#1 0x3f#6 0xa#4 0x1#1)
+                    .insn (.slli 0xe#5 0xe#5 0x8#6)
                 else
                   if k < 263 then
-                    .insn (.ld 0x8#5 0x2#5 0x30#12)
+                    .insn (.or 0xb#5 0xe#5 0xb#5)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x20#12)
+                    .insn (.jal 0x1#5 0x1#1 0xee#10 0x0#1 0xfd#8)
             else
               if k < 268 then
                 if k < 266 then
                   if k < 265 then
-                    .insn (.ld 0x1#5 0x2#5 0x38#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x28#12)
+                    .insn (.jal 0x0#5 0x1#1 0x30c#10 0x1#1 0xff#8)
                 else
                   if k < 267 then
-                    .insn (.ld 0x13#5 0x2#5 0x18#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x14#5 0x0#12)
+                    .insn (.addi 0xb#5 0xd#5 0x0#12)
               else
                 if k < 270 then
                   if k < 269 then
-                    .insn (.ld 0x14#5 0x2#5 0x10#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2fa#10 0x0#1 0xfe#8)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x40#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                 else
                   if k < 271 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.jal 0x0#5 0x1#1 0x302#10 0x1#1 0xff#8)
                   else
-                    .insn (.sd 0x2#5 0xd#5 0x0#7 0x8#5)
+                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
           else
             if k < 280 then
               if k < 276 then
                 if k < 274 then
                   if k < 273 then
-                    .insn (.sd 0x2#5 0xc#5 0x0#7 0x0#5)
+                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x22c#10 0x1#1 0xfc#8)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 275 then
-                    .insn (.ld 0xf#5 0x12#5 0x18#12)
+                    .insn (.slli 0xe#5 0xe#5 0x8#6)
                   else
-                    .insn (.ld 0xd#5 0x2#5 0x8#12)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
               else
                 if k < 278 then
                   if k < 277 then
-                    .insn (.ld 0xc#5 0x2#5 0x0#12)
+                    .insn (.or 0xb#5 0xe#5 0xb#5)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x13#5)
+                    .insn (.jal 0x1#5 0x1#1 0x86#10 0x0#1 0xfe#8)
                 else
                   if k < 279 then
-                    .insn (.jal 0x0#5 0x1#1 0x3b4#10 0x1#1 0xff#8)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x1#12)
+                    .insn (.jal 0x0#5 0x1#1 0x2f0#10 0x1#1 0xff#8)
             else
               if k < 284 then
                 if k < 282 then
                   if k < 281 then
-                    .insn (.bge 0xd#5 0x14#5 0x1#1 0x3e#6 0x0#4 0x1#1)
+                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
                   else
-                    .insn (.add 0xb#5 0xb#5 0x9#5)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                 else
                   if k < 283 then
-                    .insn (.slli 0xb#5 0xb#5 0x2#6)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
                   else
-                    .insn (.add 0xe#5 0xe#5 0xb#5)
+                    .insn (.jal 0x1#5 0x1#1 0xa#10 0x0#1 0xfe#8)
               else
                 if k < 286 then
                   if k < 285 then
-                    .insn (.addi 0xd#5 0x0#5 0xfff#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.sw 0xf#5 0xd#5 0x0#7 0x4#5)
+                    .insn (.jal 0x0#5 0x1#1 0x2e4#10 0x1#1 0xff#8)
                 else
                   if k < 287 then
-                    .insn (.addi 0xf#5 0xf#5 0x4#12)
+                    .insn (.lbu 0xe#5 0xf#5 0x1#12)
                   else
-                    .insn (.bne 0xf#5 0xe#5 0x1#1 0x3f#6 0xc#4 0x1#1)
+                    .insn (.lbu 0xb#5 0xf#5 0x0#12)
         else
           if k < 304 then
             if k < 296 then
               if k < 292 then
                 if k < 290 then
                   if k < 289 then
-                    .insn (.ld 0x1#5 0x2#5 0x38#12)
+                    .insn (.ld 0xc#5 0xc#5 0x30#12)
                   else
-                    .insn (.ld 0x9#5 0x2#5 0x28#12)
+                    .insn (.slli 0xf#5 0xe#5 0x8#6)
                 else
                   if k < 291 then
-                    .insn (.ld 0x13#5 0x2#5 0x18#12)
+                    .insn (.or 0xf#5 0xf#5 0xb#5)
                   else
-                    .insn (.addi 0xa#5 0x14#5 0x0#12)
+                    .insn (.slli 0xf#5 0xf#5 0x3#6)
               else
                 if k < 294 then
                   if k < 293 then
-                    .insn (.ld 0x14#5 0x2#5 0x10#12)
+                    .insn (.add 0xf#5 0xc#5 0xf#5)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x40#12)
+                    .insn (.ld 0xb#5 0xf#5 0x0#12)
                 else
                   if k < 295 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x1#12)
+                    .insn (.addi 0xc#5 0xd#5 0x0#12)
             else
               if k < 300 then
                 if k < 298 then
                   if k < 297 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x396#10 0x1#1 0xfd#8)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0xe10#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                 else
                   if k < 299 then
-                    .insn (.addi 0xc#5 0x0#5 0x160#12)
+                    .insn (.jal 0x0#5 0x1#1 0x2ca#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
               else
                 if k < 302 then
                   if k < 301 then
-                    .insn (.sd 0x2#5 0x9#5 0xe#7 0x18#5)
+                    .insn (.addi 0xb#5 0xd#5 0x0#12)
                   else
-                    .insn (.addi 0x9#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x152#10 0x0#1 0xfe#8)
                 else
                   if k < 303 then
-                    .insn (.addi 0xa#5 0x2#5 0x20#12)
+                    .insn (.addi 0xa#5 0x0#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x1#5 0xf#7 0x8#5)
+                    .insn (.jal 0x0#5 0x1#1 0x2c0#10 0x1#1 0xff#8)
           else
             if k < 312 then
               if k < 308 then
                 if k < 306 then
                   if k < 305 then
-                    .insn (.sd 0x2#5 0x8#5 0xf#7 0x0#5)
+                    .insn (.sd 0x2#5 0x16#5 0x0#7 0x0#5)
                   else
-                    .insn (.sd 0x2#5 0x16#5 0xd#7 0x10#5)
+                    .insn (.lbu 0xf#5 0x6#5 0x2#12)
                 else
                   if k < 307 then
-                    .insn (.jal 0x1#5 0x1#1 0x3a6#10 0x1#1 0xfb#8)
+                    .insn (.lbu 0xc#5 0x6#5 0x1#12)
                   else
-                    .insn (.lw 0xa#5 0x9#5 0x28#12)
+                    .insn (.addiw 0x16#5 0xe#5 0x0#12)
               else
                 if k < 310 then
                   if k < 309 then
-                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x0#5)
+                    .insn (.slli 0xf#5 0xf#5 0x8#6)
                   else
-                    .insn (.slli 0xa#5 0xa#5 0x2#6)
+                    .insn (.or 0xf#5 0xf#5 0xc#5)
                 else
                   if k < 311 then
-                    .insn (.jal 0x1#5 0x1#1 0x3b2#10 0x0#1 0xf6#8)
+                    .insn (.addi 0xe#5 0x16#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0xa#5 0x0#12)
+                    .insn (.addi 0xa#5 0x8#5 0x0#12)
             else
               if k < 316 then
                 if k < 314 then
                   if k < 313 then
-                    .insn (.lw 0xa#5 0x9#5 0x18#12)
+                    .insn (.addi 0xc#5 0x10#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0xf#5 0x1#7 0x18#5)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 315 then
-                    .insn (.jal 0x1#5 0x1#1 0x3aa#10 0x0#1 0xf6#8)
+                    .insn (.jal 0x1#5 0x1#1 0x1f0#10 0x1#1 0xff#8)
                   else
-                    .insn (.lw 0xf#5 0x9#5 0x18#12)
+                    .insn (.slli 0xe#5 0x16#5 0x2#6)
               else
                 if k < 318 then
                   if k < 317 then
-                    .insn (.sd 0x2#5 0xa#5 0xb#7 0x0#5)
+                    .insn (.add 0xf#5 0x12#5 0xe#5)
                   else
-                    .insn (.slli 0xa#5 0xf#5 0x2#6)
+                    .insn (.lw 0xa#5 0xf#5 0x0#12)
                 else
                   if k < 319 then
-                    .insn (.jal 0x1#5 0x1#1 0x3a2#10 0x0#1 0xf6#8)
+                    .insn (.ld 0xf#5 0x8#5 0x18#12)
                   else
-                    .insn (.lw 0xf#5 0x9#5 0x14#12)
+                    .insn (.slli 0x13#5 0x13#5 0x2#6)
       else
         if k < 352 then
           if k < 336 then
@@ -47075,190 +47075,190 @@ def textAt30 (k : Nat) : TWord :=
               if k < 324 then
                 if k < 322 then
                   if k < 321 then
-                    .insn (.sd 0x2#5 0xa#5 0xb#7 0x8#5)
+                    .insn (.addiw 0xa#5 0xa#5 0x1#12)
                   else
-                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x0#6 0x4#4 0x0#1)
+                    .insn (.addw 0xa#5 0xa#5 0x15#5)
                 else
                   if k < 323 then
-                    .insn (.addi 0xf#5 0x0#5 0x1#12)
+                    .insn (.add 0xf#5 0xf#5 0x13#5)
                   else
-                    .insn (.addi 0xa#5 0xf#5 0x0#12)
+                    .insn (.subw 0xa#5 0xa#5 0x9#5)
               else
                 if k < 326 then
                   if k < 325 then
-                    .insn (.jal 0x1#5 0x1#1 0x396#10 0x0#1 0xf6#8)
+                    .insn (.addi 0xe#5 0x0#5 0xfff#12)
                   else
-                    .insn (.addi 0xf#5 0xa#5 0x0#12)
+                    .insn (.subw 0xa#5 0xa#5 0x14#5)
                 else
                   if k < 327 then
-                    .insn (.addi 0xa#5 0x2#5 0x20#12)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
                   else
-                    .insn (.sd 0x2#5 0xf#5 0xb#7 0x10#5)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
             else
               if k < 332 then
                 if k < 330 then
                   if k < 329 then
-                    .insn (.jal 0x1#5 0x1#1 0x1be#10 0x1#1 0xfc#8)
+                    .insn (.ld 0x15#5 0x2#5 0x8#12)
                   else
-                    .insn (.addi 0xa#5 0x2#5 0x20#12)
+                    .insn (.ld 0x16#5 0x2#5 0x0#12)
                 else
                   if k < 331 then
-                    .insn (.jal 0x1#5 0x1#1 0x3c6#10 0x0#1 0xfd#8)
+                    .insn (.sw 0xf#5 0xe#5 0x0#7 0x0#5)
                   else
-                    .insn (.lw 0xf#5 0x9#5 0x28#12)
+                    .insn (.jal 0x0#5 0x1#1 0x288#10 0x1#1 0xff#8)
               else
                 if k < 334 then
                   if k < 333 then
-                    .insn (.addi 0x8#5 0x0#5 0x0#12)
+                    .insn (.ld 0x10#5 0xa#5 0x0#12)
                   else
-                    .insn (.bge 0x0#5 0xf#5 0x0#1 0x0#6 0xe#4 0x0#1)
+                    .insn (.addi 0x2#5 0x2#5 0xfc0#12)
                 else
                   if k < 335 then
-                    .insn (.addi 0xb#5 0x8#5 0x0#12)
+                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x8#5)
                   else
-                    .insn (.addi 0xa#5 0x2#5 0x20#12)
+                    .insn (.ld 0xf#5 0x10#5 0x20#12)
           else
             if k < 344 then
               if k < 340 then
                 if k < 338 then
                   if k < 337 then
-                    .insn (.jal 0x1#5 0x1#1 0x2fc#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x13#5 0x0#7 0x18#5)
                   else
-                    .insn (.lw 0xf#5 0x9#5 0x28#12)
+                    .insn (.sd 0x2#5 0x14#5 0x0#7 0x10#5)
                 else
                   if k < 339 then
-                    .insn (.addw 0x8#5 0xa#5 0x8#5)
+                    .insn (.add 0xf#5 0xf#5 0xb#5)
                   else
-                    .insn (.blt 0x8#5 0xf#5 0x1#1 0x3f#6 0x6#4 0x1#1)
+                    .insn (.sd 0x2#5 0x1#5 0x1#7 0x18#5)
               else
                 if k < 342 then
                   if k < 341 then
-                    .insn (.addi 0xa#5 0x2#5 0x20#12)
+                    .insn (.lbu 0xc#5 0xf#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x27e#10 0x0#1 0xfd#8)
+                    .insn (.ld 0xd#5 0x10#5 0x40#12)
                 else
                   if k < 343 then
-                    .insn (.lbu 0xf#5 0x2#5 0x178#12)
+                    .insn (.lui 0xf#5 0x4001a#20)
                   else
-                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x17#6 0xc#4 0x0#1)
+                    .insn (.addi 0x9#5 0xb#5 0x0#12)
             else
               if k < 348 then
                 if k < 346 then
                   if k < 345 then
-                    .insn (.addi 0xa#5 0x2#5 0x20#12)
+                    .insn (.addi 0xf#5 0xf#5 0xad0#12)
                   else
-                    .insn (.lui 0x8#5 0x40020#20)
+                    .insn (.slli 0xb#5 0xc#5 0x2#6)
                 else
                   if k < 347 then
-                    .insn (.jal 0x1#5 0x1#1 0xda#10 0x0#1 0xfd#8)
+                    .insn (.ld 0xe#5 0xa#5 0x18#12)
                   else
-                    .insn (.addi 0x8#5 0x8#5 0x168#12)
+                    .insn (.add 0xf#5 0xf#5 0xb#5)
               else
                 if k < 350 then
                   if k < 349 then
-                    .insn (.lbu 0xf#5 0x8#5 0xc#12)
+                    .insn (.slli 0x11#5 0x9#5 0x1#6)
                   else
-                    .insn (.addi 0x16#5 0xa#5 0x0#12)
+                    .insn (.lw 0xb#5 0xf#5 0x0#12)
                 else
                   if k < 351 then
-                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x2#6 0xe#4 0x0#1)
+                    .insn (.add 0xf#5 0xd#5 0x11#5)
                   else
-                    .insn (.beq 0xa#5 0x0#5 0x0#1 0x17#6 0xc#4 0x0#1)
+                    .insn (.lh 0xd#5 0xf#5 0x0#12)
         else
           if k < 368 then
             if k < 360 then
               if k < 356 then
                 if k < 354 then
                   if k < 353 then
-                    .insn (.lbu 0xf#5 0x8#5 0xd#12)
+                    .insn (.slli 0x13#5 0x9#5 0x2#6)
                   else
-                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x3#6 0xe#4 0x0#1)
+                    .insn (.add 0xf#5 0xe#5 0x13#5)
                 else
                   if k < 355 then
-                    .insn (.ld 0xa#5 0x2#5 0x38#12)
+                    .insn (.addi 0x11#5 0x0#5 0xfff#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x8a#10 0x0#1 0xfb#8)
+                    .insn (.sw 0xf#5 0x11#5 0x0#7 0x0#5)
               else
                 if k < 358 then
                   if k < 357 then
-                    .insn (.ld 0xa#5 0x2#5 0x28#12)
+                    .insn (.addiw 0x14#5 0xb#5 0x1#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x86#10 0x0#1 0xfb#8)
+                    .insn (.blt 0xd#5 0x0#5 0x0#1 0x6#6 0x0#4 0x0#1)
                 else
                   if k < 359 then
-                    .insn (.ld 0xa#5 0x2#5 0x40#12)
+                    .insn (.ld 0xe#5 0x10#5 0x48#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x82#10 0x0#1 0xfb#8)
+                    .insn (.sd 0x2#5 0x8#5 0x1#7 0x10#5)
             else
               if k < 364 then
                 if k < 362 then
                   if k < 361 then
-                    .insn (.ld 0xa#5 0x2#5 0x160#12)
+                    .insn (.sd 0x2#5 0x12#5 0x1#7 0x0#5)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x7e#10 0x0#1 0xfb#8)
+                    .insn (.add 0xe#5 0xe#5 0x9#5)
                 else
                   if k < 363 then
-                    .insn (.ld 0xa#5 0x2#5 0x168#12)
+                    .insn (.lbu 0xe#5 0xe#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x7a#10 0x0#1 0xfb#8)
+                    .insn (.addi 0x12#5 0xa#5 0x0#12)
               else
                 if k < 366 then
                   if k < 365 then
-                    .insn (.ld 0xa#5 0x2#5 0x170#12)
+                    .insn (.addi 0x8#5 0x14#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x76#10 0x0#1 0xfb#8)
+                    .insn (.bne 0xe#5 0x0#5 0x0#1 0x4#6 0x0#4 0x0#1)
                 else
                   if k < 367 then
-                    .insn (.ld 0x1#5 0x2#5 0x1e8#12)
+                    .insn (.lw 0xe#5 0x12#5 0x10#12)
                   else
-                    .insn (.ld 0x8#5 0x2#5 0x1e0#12)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
           else
             if k < 376 then
               if k < 372 then
                 if k < 370 then
                   if k < 369 then
-                    .insn (.ld 0x9#5 0x2#5 0x1d8#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                   else
-                    .insn (.addi 0xa#5 0x16#5 0x0#12)
+                    .insn (.sw 0xf#5 0xe#5 0x0#7 0x0#5)
                 else
                   if k < 371 then
-                    .insn (.ld 0x16#5 0x2#5 0x1b0#12)
+                    .insn (.sw 0x12#5 0x0#5 0x9#7 0x18#5)
                   else
-                    .insn (.addi 0x2#5 0x2#5 0x1f0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1d6#10 0x1#1 0xff#8)
               else
                 if k < 374 then
                   if k < 373 then
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.addw 0x14#5 0x8#5 0xa#5)
                   else
-                    .insn (.ld 0xa#5 0x3#5 0x868#12)
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
                 else
                   if k < 375 then
-                    .insn (.ld 0xc#5 0x9#5 0x8#12)
+                    .insn (.addi 0xa#5 0x12#5 0x0#12)
                   else
-                    .insn (.beq 0x16#5 0x0#5 0x0#1 0x14#6 0x4#4 0x0#1)
+                    .insn (.jal 0x1#5 0x1#1 0x268#10 0x0#1 0xfd#8)
             else
               if k < 380 then
                 if k < 378 then
                   if k < 377 then
-                    .insn (.lw 0xf#5 0x2#5 0x15c#12)
+                    .insn (.addi 0xf#5 0x0#5 0x1#12)
                   else
-                    .insn (.lw 0xe#5 0x2#5 0x30#12)
+                    .insn (.addiw 0xe#5 0x9#5 0x1#12)
                 else
                   if k < 379 then
-                    .insn (.lw 0xd#5 0x9#5 0x28#12)
+                    .insn (.addw 0xb#5 0x14#5 0x9#5)
                   else
-                    .insn (.lui 0xb#5 0x40019#20)
+                    .insn (.bge 0xf#5 0x14#5 0x0#1 0x1#6 0x2#4 0x0#1)
               else
                 if k < 382 then
                   if k < 381 then
-                    .insn (.addi 0xb#5 0xb#5 0x570#12)
+                    .insn (.ld 0xf#5 0x12#5 0x18#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2fa#10 0x0#1 0xfb#8)
+                    .insn (.addi 0x13#5 0x13#5 0x4#12)
                 else
                   if k < 383 then
-                    .insn (.lbu 0xf#5 0x8#5 0xd#12)
+                    .insn (.addi 0xd#5 0x0#5 0xfff#12)
                   else
-                    .insn (.beq 0xf#5 0x0#5 0x1#1 0x3c#6 0x6#4 0x1#1)
+                    .insn (.add 0xf#5 0xf#5 0x13#5)
     else
       if k < 448 then
         if k < 416 then
@@ -47267,190 +47267,190 @@ def textAt30 (k : Nat) : TWord :=
               if k < 388 then
                 if k < 386 then
                   if k < 385 then
-                    .insn (.sd 0x2#5 0x15#5 0xd#7 0x18#5)
+                    .insn (.sw 0xf#5 0xd#5 0x0#7 0x0#5)
                   else
-                    .insn (.ld 0x15#5 0x2#5 0x20#12)
+                    .insn (.addiw 0xe#5 0xe#5 0x1#12)
                 else
                   if k < 387 then
-                    .insn (.ld 0x9#5 0x3#5 0x868#12)
+                    .insn (.addi 0xf#5 0xf#5 0x4#12)
                   else
-                    .insn (.lw 0xe#5 0x2#5 0x15c#12)
+                    .insn (.blt 0xe#5 0xb#5 0x1#1 0x3f#6 0xa#4 0x1#1)
               else
                 if k < 390 then
                   if k < 389 then
-                    .insn (.ld 0xf#5 0x16#5 0x0#12)
+                    .insn (.ld 0x8#5 0x2#5 0x30#12)
                   else
-                    .insn (.lw 0xd#5 0x2#5 0x30#12)
+                    .insn (.ld 0x12#5 0x2#5 0x20#12)
                 else
                   if k < 391 then
-                    .insn (.ld 0xc#5 0x15#5 0x8#12)
+                    .insn (.ld 0x1#5 0x2#5 0x38#12)
                   else
-                    .insn (.lui 0xb#5 0x40019#20)
+                    .insn (.ld 0x9#5 0x2#5 0x28#12)
             else
               if k < 396 then
                 if k < 394 then
                   if k < 393 then
-                    .insn (.addi 0xb#5 0xb#5 0x5d8#12)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.addi 0xa#5 0x14#5 0x0#12)
                 else
                   if k < 395 then
-                    .insn (.sd 0x2#5 0x13#5 0xe#7 0x8#5)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
                   else
-                    .insn (.sd 0x2#5 0x14#5 0xe#7 0x0#5)
+                    .insn (.addi 0x2#5 0x2#5 0x40#12)
               else
                 if k < 398 then
                   if k < 397 then
-                    .insn (.sd 0x2#5 0xf#5 0x0#7 0x10#5)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2da#10 0x0#1 0xfb#8)
+                    .insn (.sd 0x2#5 0xd#5 0x0#7 0x8#5)
                 else
                   if k < 399 then
-                    .insn (.lw 0xf#5 0x15#5 0x28#12)
+                    .insn (.sd 0x2#5 0xc#5 0x0#7 0x0#5)
                   else
-                    .insn (.addi 0x13#5 0x0#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x130#10 0x1#1 0xfc#8)
           else
             if k < 408 then
               if k < 404 then
                 if k < 402 then
                   if k < 401 then
-                    .insn (.addi 0x8#5 0x0#5 0x0#12)
+                    .insn (.ld 0xf#5 0x12#5 0x18#12)
                   else
-                    .insn (.addi 0x14#5 0x0#5 0x0#12)
+                    .insn (.ld 0xd#5 0x2#5 0x8#12)
                 else
                   if k < 403 then
-                    .insn (.blt 0xf#5 0x0#5 0x0#1 0x11#6 0xe#4 0x0#1)
+                    .insn (.ld 0xc#5 0x2#5 0x0#12)
                   else
-                    .insn (.sd 0x2#5 0x18#5 0xd#7 0x0#5)
+                    .insn (.add 0xf#5 0xf#5 0x13#5)
               else
                 if k < 406 then
                   if k < 405 then
-                    .insn (.lui 0x18#5 0x4001a#20)
+                    .insn (.jal 0x0#5 0x1#1 0x3b4#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xe#5 0x18#5 0x688#12)
+                    .insn (.addi 0xd#5 0x0#5 0x1#12)
                 else
                   if k < 407 then
-                    .insn (.sd 0x2#5 0x1a#5 0xc#7 0x10#5)
+                    .insn (.bge 0xd#5 0x14#5 0x1#1 0x3e#6 0x0#4 0x1#1)
                   else
-                    .insn (.lui 0x1a#5 0x40019#20)
+                    .insn (.add 0xb#5 0xb#5 0x9#5)
             else
               if k < 412 then
                 if k < 410 then
                   if k < 409 then
-                    .insn (.sd 0x2#5 0x17#5 0xd#7 0x8#5)
+                    .insn (.slli 0xb#5 0xb#5 0x2#6)
                   else
-                    .insn (.sd 0x2#5 0xe#5 0x0#7 0x8#5)
+                    .insn (.add 0xe#5 0xe#5 0xb#5)
                 else
                   if k < 411 then
-                    .insn (.lui 0x17#5 0x40018#20)
+                    .insn (.addi 0xd#5 0x0#5 0xfff#12)
                   else
-                    .insn (.addi 0xe#5 0x1a#5 0x618#12)
+                    .insn (.sw 0xf#5 0xd#5 0x0#7 0x4#5)
               else
                 if k < 414 then
                   if k < 413 then
-                    .insn (.sd 0x2#5 0x12#5 0xe#7 0x10#5)
+                    .insn (.addi 0xf#5 0xf#5 0x4#12)
                   else
-                    .insn (.sd 0x2#5 0x19#5 0xc#7 0x18#5)
+                    .insn (.bne 0xf#5 0xe#5 0x1#1 0x3f#6 0xc#4 0x1#1)
                 else
                   if k < 415 then
-                    .insn (.sd 0x2#5 0x1b#5 0xc#7 0x8#5)
+                    .insn (.ld 0x1#5 0x2#5 0x38#12)
                   else
-                    .insn (.addi 0x17#5 0x17#5 0x218#12)
+                    .insn (.ld 0x9#5 0x2#5 0x28#12)
         else
           if k < 432 then
             if k < 424 then
               if k < 420 then
                 if k < 418 then
                   if k < 417 then
-                    .insn (.sd 0x2#5 0xe#5 0x0#7 0x18#5)
+                    .insn (.ld 0x13#5 0x2#5 0x18#12)
                   else
-                    .insn (.bge 0x14#5 0xf#5 0x0#1 0xf#6 0xc#4 0x0#1)
+                    .insn (.addi 0xa#5 0x14#5 0x0#12)
                 else
                   if k < 419 then
-                    .insn (.ld 0xe#5 0x2#5 0x38#12)
+                    .insn (.ld 0x14#5 0x2#5 0x10#12)
                   else
-                    .insn (.slli 0xd#5 0x13#5 0x2#6)
+                    .insn (.addi 0x2#5 0x2#5 0x40#12)
               else
                 if k < 422 then
                   if k < 421 then
-                    .insn (.add 0xe#5 0xe#5 0xd#5)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.lw 0x12#5 0xe#5 0x0#12)
+                    .insn (.addi 0xa#5 0x0#5 0x1#12)
                 else
                   if k < 423 then
-                    .insn (.blt 0x12#5 0x0#5 0x0#1 0xc#6 0x4#4 0x0#1)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.bge 0x8#5 0x12#5 0x0#1 0x2#6 0xc#4 0x0#1)
+                    .insn (.addi 0x2#5 0x2#5 0xe10#12)
             else
               if k < 428 then
                 if k < 426 then
                   if k < 425 then
-                    .insn (.ld 0xe#5 0x2#5 0x10#12)
+                    .insn (.addi 0xc#5 0x0#5 0x160#12)
                   else
-                    .insn (.slli 0xf#5 0x8#5 0x2#6)
+                    .insn (.addi 0xb#5 0x0#5 0x0#12)
                 else
                   if k < 427 then
-                    .insn (.lui 0x1b#5 0x40019#20)
+                    .insn (.sd 0x2#5 0x9#5 0xe#7 0x18#5)
                   else
-                    .insn (.add 0x18#5 0xe#5 0xf#5)
+                    .insn (.addi 0x9#5 0xa#5 0x0#12)
               else
                 if k < 430 then
                   if k < 429 then
-                    .insn (.lw 0xd#5 0x18#5 0x0#12)
+                    .insn (.addi 0xa#5 0x2#5 0x20#12)
                   else
-                    .insn (.slliw 0xc#5 0x8#5 0x2#5)
+                    .insn (.sd 0x2#5 0x1#5 0xf#7 0x8#5)
                 else
                   if k < 431 then
-                    .insn (.addi 0xb#5 0x1b#5 0x608#12)
+                    .insn (.sd 0x2#5 0x8#5 0xf#7 0x0#5)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.sd 0x2#5 0x16#5 0xd#7 0x10#5)
           else
             if k < 440 then
               if k < 436 then
                 if k < 434 then
                   if k < 433 then
-                    .insn (.jal 0x1#5 0x1#1 0x294#10 0x0#1 0xfb#8)
+                    .insn (.jal 0x1#5 0x1#1 0x2aa#10 0x1#1 0xfb#8)
                   else
-                    .insn (.lw 0xb#5 0x18#5 0x0#12)
+                    .insn (.lw 0xa#5 0x9#5 0x28#12)
                 else
                   if k < 435 then
-                    .insn (.slli 0xc#5 0x8#5 0x2#6)
+                    .insn (.sd 0x2#5 0x9#5 0x1#7 0x0#5)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.slli 0xa#5 0xa#5 0x2#6)
               else
                 if k < 438 then
                   if k < 437 then
-                    .insn (.jal 0x1#5 0x1#1 0x30#10 0x1#1 0xf8#8)
+                    .insn (.jal 0x1#5 0x1#1 0x2b6#10 0x0#1 0xf6#8)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0xf#5 0xa#5 0x0#12)
                 else
                   if k < 439 then
-                    .insn (.addi 0xa#5 0x0#5 0xa#12)
+                    .insn (.lw 0xa#5 0x9#5 0x18#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x2ca#10 0x0#1 0xfb#8)
+                    .insn (.sd 0x2#5 0xf#5 0x1#7 0x18#5)
             else
               if k < 444 then
                 if k < 442 then
                   if k < 441 then
-                    .insn (.addi 0x8#5 0x8#5 0x1#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2ae#10 0x0#1 0xf6#8)
                   else
-                    .insn (.addiw 0xe#5 0x8#5 0x0#12)
+                    .insn (.lw 0xf#5 0x9#5 0x18#12)
                 else
                   if k < 443 then
-                    .insn (.addi 0x18#5 0x18#5 0x4#12)
+                    .insn (.sd 0x2#5 0xa#5 0xb#7 0x0#5)
                   else
-                    .insn (.blt 0xe#5 0x12#5 0x1#1 0x3e#6 0x2#4 0x1#1)
+                    .insn (.slli 0xa#5 0xf#5 0x2#6)
               else
                 if k < 446 then
                   if k < 445 then
-                    .insn (.lw 0xf#5 0x15#5 0x28#12)
+                    .insn (.jal 0x1#5 0x1#1 0x2a6#10 0x0#1 0xf6#8)
                   else
-                    .insn (.beq 0xf#5 0x14#5 0x0#1 0x9#6 0xc#4 0x0#1)
+                    .insn (.lw 0xf#5 0x9#5 0x14#12)
                 else
                   if k < 447 then
-                    .insn (.lui 0xa#5 0x40019#20)
+                    .insn (.sd 0x2#5 0xa#5 0xb#7 0x8#5)
                   else
-                    .insn (.addi 0xd#5 0x9#5 0x0#12)
+                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x0#6 0x4#4 0x0#1)
       else
         if k < 480 then
           if k < 464 then
@@ -47458,190 +47458,190 @@ def textAt30 (k : Nat) : TWord :=
               if k < 452 then
                 if k < 450 then
                   if k < 449 then
-                    .insn (.addi 0xc#5 0x0#5 0x3#12)
+                    .insn (.addi 0xf#5 0x0#5 0x1#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.addi 0xa#5 0xf#5 0x0#12)
                 else
                   if k < 451 then
-                    .insn (.addi 0xa#5 0xa#5 0x620#12)
+                    .insn (.jal 0x1#5 0x1#1 0x29a#10 0x0#1 0xf6#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3cc#10 0x0#1 0xfb#8)
+                    .insn (.addi 0xf#5 0xa#5 0x0#12)
               else
                 if k < 454 then
                   if k < 453 then
-                    .insn (.addi 0xc#5 0x14#5 0x0#12)
+                    .insn (.addi 0xa#5 0x2#5 0x20#12)
                   else
-                    .insn (.addi 0xb#5 0x15#5 0x0#12)
+                    .insn (.sd 0x2#5 0xf#5 0xb#7 0x10#5)
                 else
                   if k < 455 then
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0xc2#10 0x1#1 0xfc#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x136#10 0x1#1 0xf3#8)
+                    .insn (.addi 0xa#5 0x2#5 0x20#12)
             else
               if k < 460 then
                 if k < 458 then
                   if k < 457 then
-                    .insn (.ld 0xf#5 0x15#5 0x20#12)
+                    .insn (.jal 0x1#5 0x1#1 0xb2#10 0x1#1 0xfd#8)
                   else
-                    .insn (.addi 0xd#5 0x0#5 0x29#12)
+                    .insn (.lw 0xf#5 0x9#5 0x28#12)
                 else
                   if k < 459 then
-                    .insn (.add 0xf#5 0xf#5 0x13#5)
+                    .insn (.addi 0x8#5 0x0#5 0x0#12)
                   else
-                    .insn (.lbu 0xe#5 0xf#5 0x0#12)
+                    .insn (.bge 0x0#5 0xf#5 0x0#1 0x0#6 0xe#4 0x0#1)
               else
                 if k < 462 then
                   if k < 461 then
-                    .insn (.bltu 0xd#5 0xe#5 0x0#1 0x6#6 0xe#4 0x0#1)
+                    .insn (.addi 0xb#5 0x8#5 0x0#12)
                   else
-                    .insn (.addi 0xf#5 0x0#5 0x1c7#12)
+                    .insn (.addi 0xa#5 0x2#5 0x20#12)
                 else
                   if k < 463 then
-                    .insn (.slli 0xf#5 0xf#5 0x21#6)
+                    .insn (.jal 0x1#5 0x1#1 0x2fc#10 0x1#1 0xff#8)
                   else
-                    .insn (.addi 0xf#5 0xf#5 0xf00#12)
+                    .insn (.lw 0xf#5 0x9#5 0x28#12)
           else
             if k < 472 then
               if k < 468 then
                 if k < 466 then
                   if k < 465 then
-                    .insn (.srl 0xf#5 0xf#5 0xe#5)
+                    .insn (.addw 0x8#5 0xa#5 0x8#5)
                   else
-                    .insn (.andi 0xe#5 0xf#5 0x1#12)
+                    .insn (.blt 0x8#5 0xf#5 0x1#1 0x3f#6 0x6#4 0x1#1)
                 else
                   if k < 467 then
-                    .insn (.sd 0x2#5 0xe#5 0x0#7 0x0#5)
+                    .insn (.addi 0xa#5 0x2#5 0x20#12)
                   else
-                    .insn (.beq 0xe#5 0x0#5 0x0#1 0x6#6 0x0#4 0x0#1)
+                    .insn (.jal 0x1#5 0x1#1 0x160#10 0x0#1 0xfd#8)
               else
                 if k < 470 then
                   if k < 469 then
-                    .insn (.lui 0xa#5 0x40019#20)
+                    .insn (.lbu 0xf#5 0x2#5 0x178#12)
                   else
-                    .insn (.addi 0xd#5 0x9#5 0x0#12)
+                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x17#6 0xc#4 0x0#1)
                 else
                   if k < 471 then
-                    .insn (.addi 0xc#5 0x0#5 0xc#12)
+                    .insn (.addi 0xa#5 0x2#5 0x20#12)
                   else
-                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                    .insn (.lui 0x8#5 0x40020#20)
             else
               if k < 476 then
                 if k < 474 then
                   if k < 473 then
-                    .insn (.addi 0xa#5 0xa#5 0x628#12)
+                    .insn (.jal 0x1#5 0x1#1 0x3bc#10 0x1#1 0xfc#8)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x3a0#10 0x0#1 0xfb#8)
+                    .insn (.addi 0x8#5 0x8#5 0x168#12)
                 else
                   if k < 475 then
-                    .insn (.ld 0xf#5 0x15#5 0x50#12)
+                    .insn (.lbu 0xf#5 0x8#5 0xc#12)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.addi 0x16#5 0xa#5 0x0#12)
               else
                 if k < 478 then
                   if k < 477 then
-                    .insn (.addi 0xa#5 0x0#5 0x7b#12)
+                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x2#6 0xe#4 0x0#1)
                   else
-                    .insn (.add 0xf#5 0xf#5 0x13#5)
+                    .insn (.beq 0xa#5 0x0#5 0x0#1 0x17#6 0xc#4 0x0#1)
                 else
                   if k < 479 then
-                    .insn (.lbu 0x8#5 0xf#5 0x0#12)
+                    .insn (.lbu 0xf#5 0x8#5 0xd#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x27a#10 0x0#1 0xfb#8)
+                    .insn (.bne 0xf#5 0x0#5 0x0#1 0x3#6 0xe#4 0x0#1)
         else
           if k < 496 then
             if k < 488 then
               if k < 484 then
                 if k < 482 then
                   if k < 481 then
-                    .insn (.ld 0xf#5 0x2#5 0x8#12)
+                    .insn (.ld 0xa#5 0x2#5 0x38#12)
                   else
-                    .insn (.ld 0xe#5 0x2#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x38e#10 0x1#1 0xfa#8)
                 else
                   if k < 483 then
-                    .insn (.addi 0x1b#5 0x0#5 0x0#12)
+                    .insn (.ld 0xa#5 0x2#5 0x28#12)
                   else
-                    .insn (.addi 0x18#5 0xf#5 0x78#12)
+                    .insn (.jal 0x1#5 0x1#1 0x38a#10 0x1#1 0xfa#8)
               else
                 if k < 486 then
                   if k < 485 then
-                    .insn (.lui 0x19#5 0x40019#20)
+                    .insn (.ld 0xa#5 0x2#5 0x40#12)
                   else
-                    .insn (.addi 0x1a#5 0x0#5 0x5#12)
+                    .insn (.jal 0x1#5 0x1#1 0x386#10 0x1#1 0xfa#8)
                 else
                   if k < 487 then
-                    .insn (.sraw 0xf#5 0x8#5 0x1b#5)
+                    .insn (.ld 0xa#5 0x2#5 0x160#12)
                   else
-                    .insn (.andi 0xf#5 0xf#5 0x1#12)
+                    .insn (.jal 0x1#5 0x1#1 0x382#10 0x1#1 0xfa#8)
             else
               if k < 492 then
                 if k < 490 then
                   if k < 489 then
-                    .insn (.addi 0xb#5 0x19#5 0x638#12)
+                    .insn (.ld 0xa#5 0x2#5 0x168#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x37e#10 0x1#1 0xfa#8)
                 else
                   if k < 491 then
-                    .insn (.beq 0xf#5 0x0#5 0x0#1 0x0#6 0xe#4 0x0#1)
+                    .insn (.ld 0xa#5 0x2#5 0x170#12)
                   else
-                    .insn (.addi 0xc#5 0x17#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x37a#10 0x1#1 0xfa#8)
               else
                 if k < 494 then
                   if k < 493 then
-                    .insn (.beq 0xe#5 0x0#5 0x0#1 0x0#6 0x4#4 0x0#1)
+                    .insn (.ld 0x1#5 0x2#5 0x1e8#12)
                   else
-                    .insn (.ld 0xc#5 0x2#5 0x18#12)
+                    .insn (.ld 0x8#5 0x2#5 0x1e0#12)
                 else
                   if k < 495 then
-                    .insn (.ld 0xd#5 0x18#5 0x0#12)
+                    .insn (.ld 0x9#5 0x2#5 0x1d8#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x216#10 0x0#1 0xfb#8)
+                    .insn (.addi 0xa#5 0x16#5 0x0#12)
           else
             if k < 504 then
               if k < 500 then
                 if k < 498 then
                   if k < 497 then
-                    .insn (.addi 0xe#5 0x0#5 0x0#12)
+                    .insn (.ld 0x16#5 0x2#5 0x1b0#12)
                   else
-                    .insn (.addiw 0x1b#5 0x1b#5 0x1#12)
+                    .insn (.addi 0x2#5 0x2#5 0x1f0#12)
                 else
                   if k < 499 then
-                    .insn (.addi 0x18#5 0x18#5 0x8#12)
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
                   else
-                    .insn (.bne 0x1b#5 0x1a#5 0x1#1 0x3e#6 0x6#4 0x1#1)
+                    .insn (.ld 0xa#5 0x3#5 0x868#12)
               else
                 if k < 502 then
                   if k < 501 then
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.ld 0xc#5 0x9#5 0x8#12)
                   else
-                    .insn (.addi 0xa#5 0x0#5 0x7d#12)
+                    .insn (.beq 0x16#5 0x0#5 0x0#1 0x14#6 0x4#4 0x0#1)
                 else
                   if k < 503 then
-                    .insn (.jal 0x1#5 0x1#1 0x24c#10 0x0#1 0xfb#8)
+                    .insn (.lw 0xf#5 0x2#5 0x15c#12)
                   else
-                    .insn (.ld 0xb#5 0x15#5 0x50#12)
+                    .insn (.lw 0xe#5 0x2#5 0x30#12)
             else
               if k < 508 then
                 if k < 506 then
                   if k < 505 then
-                    .insn (.ld 0xa#5 0x15#5 0x20#12)
-                  else
-                    .insn (.addi 0xc#5 0x14#5 0x0#12)
-                else
-                  if k < 507 then
-                    .insn (.jal 0x1#5 0x1#1 0x1fe#10 0x0#1 0xfd#8)
-                  else
-                    .insn (.ld 0xe#5 0x2#5 0x8#12)
-              else
-                if k < 510 then
-                  if k < 509 then
-                    .insn (.slli 0xf#5 0xa#5 0x3#6)
+                    .insn (.lw 0xd#5 0x9#5 0x28#12)
                   else
                     .insn (.lui 0xb#5 0x40019#20)
                 else
-                  if k < 511 then
-                    .insn (.add 0xf#5 0xe#5 0xf#5)
+                  if k < 507 then
+                    .insn (.addi 0xb#5 0xb#5 0x570#12)
                   else
-                    .insn (.ld 0xc#5 0xf#5 0xa0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1fe#10 0x0#1 0xfb#8)
+              else
+                if k < 510 then
+                  if k < 509 then
+                    .insn (.lbu 0xf#5 0x8#5 0xd#12)
+                  else
+                    .insn (.beq 0xf#5 0x0#5 0x1#1 0x3c#6 0x6#4 0x1#1)
+                else
+                  if k < 511 then
+                    .insn (.sd 0x2#5 0x15#5 0xd#7 0x18#5)
+                  else
+                    .insn (.ld 0x15#5 0x2#5 0x20#12)
 
 def textAt31 (k : Nat) : TWord :=
   if k < 256 then
@@ -47653,164 +47653,542 @@ def textAt31 (k : Nat) : TWord :=
               if k < 4 then
                 if k < 2 then
                   if k < 1 then
-                    .insn (.addi 0xb#5 0xb#5 0x640#12)
+                    .insn (.ld 0x9#5 0x3#5 0x868#12)
                   else
-                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                    .insn (.lw 0xe#5 0x2#5 0x15c#12)
                 else
                   if k < 3 then
-                    .insn (.jal 0x1#5 0x1#1 0x1f0#10 0x0#1 0xfb#8)
+                    .insn (.ld 0xf#5 0x16#5 0x0#12)
                   else
-                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                    .insn (.lw 0xd#5 0x2#5 0x30#12)
               else
                 if k < 6 then
                   if k < 5 then
-                    .insn (.addi 0xa#5 0x0#5 0xa#12)
+                    .insn (.ld 0xc#5 0x15#5 0x8#12)
                   else
-                    .insn (.jal 0x1#5 0x1#1 0x22e#10 0x0#1 0xfb#8)
+                    .insn (.lui 0xb#5 0x40019#20)
                 else
                   if k < 7 then
-                    .insn (.lw 0xf#5 0x15#5 0x28#12)
+                    .insn (.addi 0xb#5 0xb#5 0x5d8#12)
                   else
-                    .insn (.addi 0x8#5 0x12#5 0x0#12)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
             else
               if k < 12 then
                 if k < 10 then
                   if k < 9 then
-                    .insn (.addi 0x13#5 0x13#5 0x1#12)
+                    .insn (.sd 0x2#5 0x13#5 0xe#7 0x8#5)
                   else
-                    .insn (.addiw 0x14#5 0x13#5 0x0#12)
+                    .insn (.sd 0x2#5 0x14#5 0xe#7 0x0#5)
                 else
                   if k < 11 then
-                    .insn (.bge 0xf#5 0x14#5 0x1#1 0x32#6 0xe#4 0x1#1)
+                    .insn (.sd 0x2#5 0xf#5 0x0#7 0x10#5)
                   else
-                    .insn (.ld 0x12#5 0x2#5 0x1d0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x1de#10 0x0#1 0xfb#8)
               else
                 if k < 14 then
                   if k < 13 then
-                    .insn (.ld 0x13#5 0x2#5 0x1c8#12)
+                    .insn (.lw 0xf#5 0x15#5 0x28#12)
                   else
-                    .insn (.ld 0x14#5 0x2#5 0x1c0#12)
+                    .insn (.addi 0x13#5 0x0#5 0x0#12)
                 else
                   if k < 15 then
-                    .insn (.ld 0x15#5 0x2#5 0x1b8#12)
+                    .insn (.addi 0x8#5 0x0#5 0x0#12)
                   else
-                    .insn (.ld 0x17#5 0x2#5 0x1a8#12)
+                    .insn (.addi 0x14#5 0x0#5 0x0#12)
           else
             if k < 24 then
               if k < 20 then
                 if k < 18 then
                   if k < 17 then
-                    .insn (.ld 0x18#5 0x2#5 0x1a0#12)
+                    .insn (.blt 0xf#5 0x0#5 0x0#1 0x11#6 0xe#4 0x0#1)
                   else
-                    .insn (.ld 0x19#5 0x2#5 0x198#12)
+                    .insn (.sd 0x2#5 0x18#5 0xd#7 0x0#5)
                 else
                   if k < 19 then
-                    .insn (.ld 0x1a#5 0x2#5 0x190#12)
+                    .insn (.lui 0x18#5 0x4001a#20)
                   else
-                    .insn (.ld 0x1b#5 0x2#5 0x188#12)
+                    .insn (.addi 0xe#5 0x18#5 0x688#12)
               else
                 if k < 22 then
                   if k < 21 then
-                    .insn (.jal 0x0#5 0x1#1 0x29c#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0x1a#5 0xc#7 0x10#5)
                   else
-                    .insn (.lui 0xf#5 0x40020#20)
+                    .insn (.lui 0x1a#5 0x40019#20)
                 else
                   if k < 23 then
-                    .insn (.lbu 0xf#5 0xf#5 0x174#12)
+                    .insn (.sd 0x2#5 0x17#5 0xd#7 0x8#5)
                   else
-                    .insn (.beq 0xf#5 0x0#5 0x0#1 0x0#6 0xc#4 0x0#1)
+                    .insn (.sd 0x2#5 0xe#5 0x0#7 0x8#5)
             else
               if k < 28 then
                 if k < 26 then
                   if k < 25 then
-                    .insn (.ld 0xc#5 0x9#5 0x8#12)
+                    .insn (.lui 0x17#5 0x40018#20)
                   else
-                    .insn (.ld 0xa#5 0x3#5 0x868#12)
+                    .insn (.addi 0xe#5 0x1a#5 0x618#12)
                 else
                   if k < 27 then
-                    .insn (.lui 0xb#5 0x40019#20)
+                    .insn (.sd 0x2#5 0x12#5 0xe#7 0x10#5)
                   else
-                    .insn (.addi 0xb#5 0xb#5 0x5b8#12)
+                    .insn (.sd 0x2#5 0x19#5 0xc#7 0x18#5)
               else
                 if k < 30 then
                   if k < 29 then
-                    .insn (.jal 0x1#5 0x1#1 0x1bc#10 0x0#1 0xfb#8)
+                    .insn (.sd 0x2#5 0x1b#5 0xc#7 0x8#5)
                   else
-                    .insn (.addi 0x16#5 0x0#5 0x0#12)
+                    .insn (.addi 0x17#5 0x17#5 0x218#12)
                 else
                   if k < 31 then
-                    .insn (.jal 0x0#5 0x1#1 0x288#10 0x1#1 0xff#8)
+                    .insn (.sd 0x2#5 0xe#5 0x0#7 0x18#5)
                   else
-                    .insn (.lw 0x12#5 0x2#5 0x30#12)
+                    .insn (.bge 0x14#5 0xf#5 0x0#1 0xf#6 0xc#4 0x0#1)
         else
           if k < 48 then
             if k < 40 then
               if k < 36 then
                 if k < 34 then
                   if k < 33 then
-                    .insn (.jal 0x0#5 0x1#1 0x30e#10 0x1#1 0xff#8)
+                    .insn (.ld 0xe#5 0x2#5 0x38#12)
                   else
-                    .insn (.ld 0x13#5 0x2#5 0x1c8#12)
+                    .insn (.slli 0xd#5 0x13#5 0x2#6)
                 else
                   if k < 35 then
-                    .insn (.ld 0x14#5 0x2#5 0x1c0#12)
+                    .insn (.add 0xe#5 0xe#5 0xd#5)
                   else
-                    .insn (.ld 0x15#5 0x2#5 0x1b8#12)
+                    .insn (.lw 0x12#5 0xe#5 0x0#12)
               else
                 if k < 38 then
                   if k < 37 then
-                    .insn (.jal 0x0#5 0x1#1 0x27c#10 0x1#1 0xff#8)
+                    .insn (.blt 0x12#5 0x0#5 0x0#1 0xc#6 0x4#4 0x0#1)
                   else
-                    .insn (.ld 0xf#5 0xa#5 0x10#12)
+                    .insn (.bge 0x8#5 0x12#5 0x0#1 0x2#6 0xc#4 0x0#1)
                 else
                   if k < 39 then
-                    .insn (.slli 0xb#5 0xb#5 0x2#6)
+                    .insn (.ld 0xe#5 0x2#5 0x10#12)
                   else
-                    .insn (.add 0xf#5 0xf#5 0xb#5)
+                    .insn (.slli 0xf#5 0x8#5 0x2#6)
             else
               if k < 44 then
                 if k < 42 then
                   if k < 41 then
-                    .insn (.lw 0xa#5 0xf#5 0x0#12)
+                    .insn (.lui 0x1b#5 0x40019#20)
                   else
-                    .insn (.xori 0xa#5 0xa#5 0xfff#12)
+                    .insn (.add 0x18#5 0xe#5 0xf#5)
                 else
                   if k < 43 then
-                    .insn (.srliw 0xa#5 0xa#5 0x1f#5)
+                    .insn (.lw 0xd#5 0x18#5 0x0#12)
                   else
-                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                    .insn (.slliw 0xc#5 0x8#5 0x2#5)
               else
                 if k < 46 then
                   if k < 45 then
-                    .insn (.ld 0xf#5 0xa#5 0x10#12)
+                    .insn (.addi 0xb#5 0x1b#5 0x608#12)
                   else
-                    .insn (.slli 0xc#5 0xc#5 0x2#6)
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
                 else
                   if k < 47 then
-                    .insn (.ld 0xe#5 0xa#5 0x0#12)
+                    .insn (.jal 0x1#5 0x1#1 0x198#10 0x0#1 0xfb#8)
                   else
-                    .insn (.add 0xf#5 0xf#5 0xc#5)
+                    .insn (.lw 0xb#5 0x18#5 0x0#12)
           else
             if k < 56 then
               if k < 52 then
                 if k < 50 then
                   if k < 49 then
+                    .insn (.slli 0xc#5 0x8#5 0x2#6)
+                  else
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                else
+                  if k < 51 then
+                    .insn (.jal 0x1#5 0x1#1 0x334#10 0x0#1 0xf8#8)
+                  else
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+              else
+                if k < 54 then
+                  if k < 53 then
+                    .insn (.addi 0xa#5 0x0#5 0xa#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x1ce#10 0x0#1 0xfb#8)
+                else
+                  if k < 55 then
+                    .insn (.addi 0x8#5 0x8#5 0x1#12)
+                  else
+                    .insn (.addiw 0xe#5 0x8#5 0x0#12)
+            else
+              if k < 60 then
+                if k < 58 then
+                  if k < 57 then
+                    .insn (.addi 0x18#5 0x18#5 0x4#12)
+                  else
+                    .insn (.blt 0xe#5 0x12#5 0x1#1 0x3e#6 0x2#4 0x1#1)
+                else
+                  if k < 59 then
+                    .insn (.lw 0xf#5 0x15#5 0x28#12)
+                  else
+                    .insn (.beq 0xf#5 0x14#5 0x0#1 0x9#6 0xc#4 0x0#1)
+              else
+                if k < 62 then
+                  if k < 61 then
+                    .insn (.lui 0xa#5 0x40019#20)
+                  else
+                    .insn (.addi 0xd#5 0x9#5 0x0#12)
+                else
+                  if k < 63 then
+                    .insn (.addi 0xc#5 0x0#5 0x3#12)
+                  else
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+      else
+        if k < 96 then
+          if k < 80 then
+            if k < 72 then
+              if k < 68 then
+                if k < 66 then
+                  if k < 65 then
+                    .insn (.addi 0xa#5 0xa#5 0x620#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x2d0#10 0x0#1 0xfb#8)
+                else
+                  if k < 67 then
+                    .insn (.addi 0xc#5 0x14#5 0x0#12)
+                  else
+                    .insn (.addi 0xb#5 0x15#5 0x0#12)
+              else
+                if k < 70 then
+                  if k < 69 then
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x3a#10 0x1#1 0xf3#8)
+                else
+                  if k < 71 then
+                    .insn (.ld 0xf#5 0x15#5 0x20#12)
+                  else
+                    .insn (.addi 0xd#5 0x0#5 0x29#12)
+            else
+              if k < 76 then
+                if k < 74 then
+                  if k < 73 then
+                    .insn (.add 0xf#5 0xf#5 0x13#5)
+                  else
+                    .insn (.lbu 0xe#5 0xf#5 0x0#12)
+                else
+                  if k < 75 then
+                    .insn (.bltu 0xd#5 0xe#5 0x0#1 0x6#6 0xe#4 0x0#1)
+                  else
+                    .insn (.addi 0xf#5 0x0#5 0x1c7#12)
+              else
+                if k < 78 then
+                  if k < 77 then
+                    .insn (.slli 0xf#5 0xf#5 0x21#6)
+                  else
+                    .insn (.addi 0xf#5 0xf#5 0xf00#12)
+                else
+                  if k < 79 then
+                    .insn (.srl 0xf#5 0xf#5 0xe#5)
+                  else
+                    .insn (.andi 0xe#5 0xf#5 0x1#12)
+          else
+            if k < 88 then
+              if k < 84 then
+                if k < 82 then
+                  if k < 81 then
+                    .insn (.sd 0x2#5 0xe#5 0x0#7 0x0#5)
+                  else
+                    .insn (.beq 0xe#5 0x0#5 0x0#1 0x6#6 0x0#4 0x0#1)
+                else
+                  if k < 83 then
+                    .insn (.lui 0xa#5 0x40019#20)
+                  else
+                    .insn (.addi 0xd#5 0x9#5 0x0#12)
+              else
+                if k < 86 then
+                  if k < 85 then
+                    .insn (.addi 0xc#5 0x0#5 0xc#12)
+                  else
+                    .insn (.addi 0xb#5 0x0#5 0x1#12)
+                else
+                  if k < 87 then
+                    .insn (.addi 0xa#5 0xa#5 0x628#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x2a4#10 0x0#1 0xfb#8)
+            else
+              if k < 92 then
+                if k < 90 then
+                  if k < 89 then
+                    .insn (.ld 0xf#5 0x15#5 0x50#12)
+                  else
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                else
+                  if k < 91 then
+                    .insn (.addi 0xa#5 0x0#5 0x7b#12)
+                  else
+                    .insn (.add 0xf#5 0xf#5 0x13#5)
+              else
+                if k < 94 then
+                  if k < 93 then
+                    .insn (.lbu 0x8#5 0xf#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x17e#10 0x0#1 0xfb#8)
+                else
+                  if k < 95 then
+                    .insn (.ld 0xf#5 0x2#5 0x8#12)
+                  else
+                    .insn (.ld 0xe#5 0x2#5 0x0#12)
+        else
+          if k < 112 then
+            if k < 104 then
+              if k < 100 then
+                if k < 98 then
+                  if k < 97 then
+                    .insn (.addi 0x1b#5 0x0#5 0x0#12)
+                  else
+                    .insn (.addi 0x18#5 0xf#5 0xa8#12)
+                else
+                  if k < 99 then
+                    .insn (.lui 0x19#5 0x40019#20)
+                  else
+                    .insn (.addi 0x1a#5 0x0#5 0x5#12)
+              else
+                if k < 102 then
+                  if k < 101 then
+                    .insn (.sraw 0xf#5 0x8#5 0x1b#5)
+                  else
+                    .insn (.andi 0xf#5 0xf#5 0x1#12)
+                else
+                  if k < 103 then
+                    .insn (.addi 0xb#5 0x19#5 0x638#12)
+                  else
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+            else
+              if k < 108 then
+                if k < 106 then
+                  if k < 105 then
+                    .insn (.beq 0xf#5 0x0#5 0x0#1 0x0#6 0xe#4 0x0#1)
+                  else
+                    .insn (.addi 0xc#5 0x17#5 0x0#12)
+                else
+                  if k < 107 then
+                    .insn (.beq 0xe#5 0x0#5 0x0#1 0x0#6 0x4#4 0x0#1)
+                  else
+                    .insn (.ld 0xc#5 0x2#5 0x18#12)
+              else
+                if k < 110 then
+                  if k < 109 then
+                    .insn (.ld 0xd#5 0x18#5 0x0#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x11a#10 0x0#1 0xfb#8)
+                else
+                  if k < 111 then
+                    .insn (.addi 0xe#5 0x0#5 0x0#12)
+                  else
+                    .insn (.addiw 0x1b#5 0x1b#5 0x1#12)
+          else
+            if k < 120 then
+              if k < 116 then
+                if k < 114 then
+                  if k < 113 then
+                    .insn (.addi 0x18#5 0x18#5 0x8#12)
+                  else
+                    .insn (.bne 0x1b#5 0x1a#5 0x1#1 0x3e#6 0x6#4 0x1#1)
+                else
+                  if k < 115 then
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                  else
+                    .insn (.addi 0xa#5 0x0#5 0x7d#12)
+              else
+                if k < 118 then
+                  if k < 117 then
+                    .insn (.jal 0x1#5 0x1#1 0x150#10 0x0#1 0xfb#8)
+                  else
+                    .insn (.ld 0xb#5 0x15#5 0x50#12)
+                else
+                  if k < 119 then
+                    .insn (.ld 0xa#5 0x15#5 0x20#12)
+                  else
+                    .insn (.addi 0xc#5 0x14#5 0x0#12)
+            else
+              if k < 124 then
+                if k < 122 then
+                  if k < 121 then
+                    .insn (.jal 0x1#5 0x1#1 0xe0#10 0x0#1 0xfd#8)
+                  else
+                    .insn (.ld 0xe#5 0x2#5 0x8#12)
+                else
+                  if k < 123 then
+                    .insn (.slli 0xf#5 0xa#5 0x3#6)
+                  else
+                    .insn (.lui 0xb#5 0x40019#20)
+              else
+                if k < 126 then
+                  if k < 125 then
+                    .insn (.add 0xf#5 0xe#5 0xf#5)
+                  else
+                    .insn (.ld 0xc#5 0xf#5 0xd0#12)
+                else
+                  if k < 127 then
+                    .insn (.addi 0xb#5 0xb#5 0x640#12)
+                  else
+                    .insn (.addi 0xa#5 0x9#5 0x0#12)
+    else
+      if k < 192 then
+        if k < 160 then
+          if k < 144 then
+            if k < 136 then
+              if k < 132 then
+                if k < 130 then
+                  if k < 129 then
+                    .insn (.jal 0x1#5 0x1#1 0xf4#10 0x0#1 0xfb#8)
+                  else
+                    .insn (.addi 0xb#5 0x9#5 0x0#12)
+                else
+                  if k < 131 then
+                    .insn (.addi 0xa#5 0x0#5 0xa#12)
+                  else
+                    .insn (.jal 0x1#5 0x1#1 0x132#10 0x0#1 0xfb#8)
+              else
+                if k < 134 then
+                  if k < 133 then
+                    .insn (.lw 0xf#5 0x15#5 0x28#12)
+                  else
+                    .insn (.addi 0x8#5 0x12#5 0x0#12)
+                else
+                  if k < 135 then
+                    .insn (.addi 0x13#5 0x13#5 0x1#12)
+                  else
+                    .insn (.addiw 0x14#5 0x13#5 0x0#12)
+            else
+              if k < 140 then
+                if k < 138 then
+                  if k < 137 then
+                    .insn (.bge 0xf#5 0x14#5 0x1#1 0x32#6 0xe#4 0x1#1)
+                  else
+                    .insn (.ld 0x12#5 0x2#5 0x1d0#12)
+                else
+                  if k < 139 then
+                    .insn (.ld 0x13#5 0x2#5 0x1c8#12)
+                  else
+                    .insn (.ld 0x14#5 0x2#5 0x1c0#12)
+              else
+                if k < 142 then
+                  if k < 141 then
+                    .insn (.ld 0x15#5 0x2#5 0x1b8#12)
+                  else
+                    .insn (.ld 0x17#5 0x2#5 0x1a8#12)
+                else
+                  if k < 143 then
+                    .insn (.ld 0x18#5 0x2#5 0x1a0#12)
+                  else
+                    .insn (.ld 0x19#5 0x2#5 0x198#12)
+          else
+            if k < 152 then
+              if k < 148 then
+                if k < 146 then
+                  if k < 145 then
+                    .insn (.ld 0x1a#5 0x2#5 0x190#12)
+                  else
+                    .insn (.ld 0x1b#5 0x2#5 0x188#12)
+                else
+                  if k < 147 then
+                    .insn (.jal 0x0#5 0x1#1 0x29c#10 0x1#1 0xff#8)
+                  else
+                    .insn (.lui 0xf#5 0x40020#20)
+              else
+                if k < 150 then
+                  if k < 149 then
+                    .insn (.lbu 0xf#5 0xf#5 0x174#12)
+                  else
+                    .insn (.beq 0xf#5 0x0#5 0x0#1 0x0#6 0xc#4 0x0#1)
+                else
+                  if k < 151 then
+                    .insn (.ld 0xc#5 0x9#5 0x8#12)
+                  else
+                    .insn (.ld 0xa#5 0x3#5 0x868#12)
+            else
+              if k < 156 then
+                if k < 154 then
+                  if k < 153 then
+                    .insn (.lui 0xb#5 0x40019#20)
+                  else
+                    .insn (.addi 0xb#5 0xb#5 0x5b8#12)
+                else
+                  if k < 155 then
+                    .insn (.jal 0x1#5 0x1#1 0xc0#10 0x0#1 0xfb#8)
+                  else
+                    .insn (.addi 0x16#5 0x0#5 0x0#12)
+              else
+                if k < 158 then
+                  if k < 157 then
+                    .insn (.jal 0x0#5 0x1#1 0x288#10 0x1#1 0xff#8)
+                  else
+                    .insn (.lw 0x12#5 0x2#5 0x30#12)
+                else
+                  if k < 159 then
+                    .insn (.jal 0x0#5 0x1#1 0x30e#10 0x1#1 0xff#8)
+                  else
+                    .insn (.ld 0x13#5 0x2#5 0x1c8#12)
+        else
+          if k < 176 then
+            if k < 168 then
+              if k < 164 then
+                if k < 162 then
+                  if k < 161 then
+                    .insn (.ld 0x14#5 0x2#5 0x1c0#12)
+                  else
+                    .insn (.ld 0x15#5 0x2#5 0x1b8#12)
+                else
+                  if k < 163 then
+                    .insn (.jal 0x0#5 0x1#1 0x27c#10 0x1#1 0xff#8)
+                  else
+                    .insn (.ld 0xf#5 0xa#5 0x10#12)
+              else
+                if k < 166 then
+                  if k < 165 then
+                    .insn (.slli 0xb#5 0xb#5 0x2#6)
+                  else
+                    .insn (.add 0xf#5 0xf#5 0xb#5)
+                else
+                  if k < 167 then
+                    .insn (.lw 0xa#5 0xf#5 0x0#12)
+                  else
+                    .insn (.xori 0xa#5 0xa#5 0xfff#12)
+            else
+              if k < 172 then
+                if k < 170 then
+                  if k < 169 then
+                    .insn (.srliw 0xa#5 0xa#5 0x1f#5)
+                  else
+                    .insn (.jalr 0x0#5 0x1#5 0x0#12)
+                else
+                  if k < 171 then
+                    .insn (.ld 0xf#5 0xa#5 0x10#12)
+                  else
+                    .insn (.slli 0xc#5 0xc#5 0x2#6)
+              else
+                if k < 174 then
+                  if k < 173 then
+                    .insn (.ld 0xe#5 0xa#5 0x0#12)
+                  else
+                    .insn (.add 0xf#5 0xf#5 0xc#5)
+                else
+                  if k < 175 then
                     .insn (.lw 0xf#5 0xf#5 0x0#12)
                   else
                     .insn (.addi 0xa#5 0xb#5 0x0#12)
-                else
-                  if k < 51 then
+          else
+            if k < 184 then
+              if k < 180 then
+                if k < 178 then
+                  if k < 177 then
                     .insn (.add 0xb#5 0xe#5 0xf#5)
                   else
                     .insn (.jalr 0x0#5 0xe#5 0x0#12)
+                else
+                  .insn (.addi 0x0#5 0x0#5 0x0#12)
               else
                 .insn (.addi 0x0#5 0x0#5 0x0#12)
             else
               .insn (.addi 0x0#5 0x0#5 0x0#12)
       else
         .insn (.addi 0x0#5 0x0#5 0x0#12)
-    else
-      .insn (.addi 0x0#5 0x0#5 0x0#12)
   else
     .insn (.addi 0x0#5 0x0#5 0x0#12)
 
@@ -48015,12 +48393,12 @@ def textLen : Nat := 24481
 def preTextLen : Nat := 380
 
 def preTextW0 : List Nat := [
-  0x10102464c457f, 0x0, 0x100f30002, 0x4000c1b8, 0x40, 0x7eee0, 0x38004000000004, 0x15001600400005,
+  0x10102464c457f, 0x0, 0x100f30002, 0x4000c1b8, 0x40, 0x7f720, 0x38004000000004, 0x15001600400005,
   0x470000003, 0x2932d, 0x0, 0x0, 0x4e, 0x0, 0x1, 0x500000001,
-  0x0, 0x40000000, 0x40000000, 0x1d410, 0x1d410, 0x1000, 0x600000001, 0x1e000,
+  0x0, 0x40000000, 0x40000000, 0x1d4b0, 0x1d4b0, 0x1000, 0x600000001, 0x1e000,
   0x40020000, 0x40020000, 0xb300, 0x4026230, 0x1000, 0x400000004, 0x158, 0x40000158,
   0x40000158, 0x24, 0x24, 0x4, 0x66474e551, 0x0, 0x0, 0x0,
-  0x0, 0x0, 0x10, 0x1400000004, 0x554e4700000003, 0xbf09b60eb35daf, 0x114c7148f904d70f, 0xf14d77a]
+  0x0, 0x0, 0x10, 0x1400000004, 0x554e4700000003, 0x8236fc6ae4c975fb, 0x493b6590a099146f, 0xe1ce8892]
 def preTextWords : List Nat :=
   preTextW0
 def preText : List Byte := u64Bytes preTextWords 380
@@ -48185,208 +48563,210 @@ def postTextW9 : List Nat := [
   0x0, 0x0, 0x0, 0x400194a0, 0x400194b0, 0x400194c0, 0x400194d8, 0x400194f8,
   0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
   0x0, 0x40019510, 0x0, 0x40019530, 0x0, 0x0, 0x0, 0x40019548,
-  0x4000e3784000e32c, 0x4000e3b04000e39c, 0x4000e2a04000e2a0, 0x4000ebac4000ebac, 0x4000eaa04000ec08, 0x4000ecdc4000ec8c, 0x4000ed044000ecf0, 0x4000ed2c4000ed18,
-  0x4000edb04000ed40, 0x4000ed784000ed88, 0x4000ebd04000ed68, 0x4000ebd04000edcc, 0x4000f1a44000f3fc, 0x4000f2dc4000f430, 0x4000f2b84000f2f0, 0x4000f3684000f344,
-  0x4000f1d84000f1d8, 0x4000f1d84000f1d8, 0x4000f1d84000f1d8, 0x4000f1d84000f1d8, 0x4000f1d84000f1d8, 0x4000f1d84000f1d8, 0x4000f1d84000f1d8, 0x4000f1d84000f1d8,
-  0x4000f1d84000f1d8, 0x4000f1d84000f1d8, 0x4000f1d84000f1d8, 0x4000f1d84000f1d8, 0x4000f38c4000f1d8, 0x4000f2604000f260, 0x4000f3ac4000f3e4, 0x4000f3144000f3c0,
-  0x4000f2a04000f32c, 0x900000001, 0x1300000012, 0x1500000014, 0x1700000016, 0x40006ec0, 0x400074b0, 0x40006e04,
-  0x400075ac, 0x40007734, 0x400079b8, 0x40007a78, 0x40005a6c, 0x40007b9c, 0x40007c2c, 0x40007d38,
-  0x40019648, 0x40019650, 0x40019658, 0x40019660, 0x40019668, 0x40019670, 0x40019648, 0x40019678,
-  0x40019658, 0x40018ca8, 0x40019680, 0x10, 0x1017c0100527a03, 0x1000020d1b, 0xfffe5cc400000018, 0x44,
-  0x2c00000024, 0x6cfffe5cf4, 0x50048844200e5c00, 0xc844c16c02810689, 0xe44c944, 0x540000001c, 0x74fffe5d38, 0x4c14884c700e4400,
-  0x1281601689, 0x740000005c, 0x468fffe5d8c, 0x58089244600e4400, 0x2810a9306890488, 0xc844c10a64020c94, 0xc948d444d344d244, 0x28c030b44000e44]
+  0x4000e5704000e524, 0x4000e5a84000e594, 0x4000e4984000e498, 0x4000eda44000eda4, 0x4000ec984000ee00, 0x4000eed44000ee84, 0x4000eefc4000eee8, 0x4000ef244000ef10,
+  0x4000efa84000ef38, 0x4000ef704000ef80, 0x4000edc84000ef60, 0x4000edc84000efc4, 0x4000f39c4000f5f4, 0x4000f4d44000f628, 0x4000f4b04000f4e8, 0x4000f5604000f53c,
+  0x4000f3d04000f3d0, 0x4000f3d04000f3d0, 0x4000f3d04000f3d0, 0x4000f3d04000f3d0, 0x4000f3d04000f3d0, 0x4000f3d04000f3d0, 0x4000f3d04000f3d0, 0x4000f3d04000f3d0,
+  0x4000f3d04000f3d0, 0x4000f3d04000f3d0, 0x4000f3d04000f3d0, 0x4000f3d04000f3d0, 0x4000f5844000f3d0, 0x4000f4584000f458, 0x4000f5a44000f5dc, 0x4000f50c4000f5b8,
+  0x4000f4984000f524, 0x1800000008, 0x1a00000019, 0x1b, 0x900000001, 0x1300000012, 0x1500000014, 0x1700000016,
+  0x1800000008, 0x1a00000019, 0x1b, 0x40006ec0, 0x400074b0, 0x40006e04, 0x400075ac, 0x40007734,
+  0x400079b8, 0x40007a78, 0x40005a6c, 0x40007b9c, 0x40007c2c, 0x40007d38, 0x40019648, 0x40019650,
+  0x40019658, 0x40019660, 0x40019668, 0x40019670, 0x40019648, 0x40019678, 0x40019658, 0x40018ca8,
+  0x40019680, 0x10, 0x1017c0100527a03, 0x1000020d1b, 0xfffe5c9400000018, 0x44, 0x2c00000024, 0x6cfffe5cc4,
+  0x50048844200e5c00, 0xc844c16c02810689, 0xe44c944, 0x540000001c, 0x74fffe5d08, 0x4c14884c700e4400, 0x1281601689, 0x740000005c]
 def postTextW10 : List Nat := [
-  0x212971096500e95, 0x8002d744d644d548, 0xd550129710960e95, 0x9710960e957cd7d6, 0xd7d6d54412, 0xd400000020, 0x94fffe6194, 0x60048844400e4400,
-  0x48c858c148020281, 0x280000000e, 0xfffe6204000000f8, 0x200e4c0000000088, 0x8108920689048850, 0xc950c844c10a6002, 0xb44000e44d244, 0x12400000034,
-  0xbcfffe6260, 0x60068944300e4400, 0xa93089204880281, 0xc848c10a4c020c94, 0xd348d444d244c95c, 0xb44000e44, 0x15c00000024, 0xe4fffe62e4,
-  0x88028150200e4800, 0x44c10a5402068904, 0xb44000e44c944c8, 0x18400000030, 0xc4fffe63a0, 0x48048844300e4400, 0x810a930689640892, 0x44c844c10a6c0202,
-  0xe44d344d244c9, 0x1000000b44, 0xfffe6430000001b8, 0xc8, 0x1cc0000001c, 0x48fffe64e4, 0x88028148100e4400, 0xe4cc844c16804,
-  0x1ec00000040, 0x118fffe650c, 0x50089244400e4400, 0x93068902815c0488, 0x48c80a6c020c940a, 0x44c144d444c944d3, 0x95440b44000e48d2, 0xd5540b44d50a680e,
-  0x24000e954c, 0xfffe65e000000230, 0x200e44000000006c, 0x689028154048848, 0x44c944c844c13c02, 0x240000000e, 0xfffe662400000258, 0x500e4800000000f4,
-  0x20689028104884c, 0x44c94cc854c10aa4, 0x300b44000e, 0xfffe66f000000280, 0x300e440000000104, 0x8920689580a9344, 0xc80a580204880281, 0xd344d244c944c148,
-  0xb44000e48, 0x2b40000002c, 0x140fffe67c0, 0x81048854600e4800, 0x30a930892068902, 0x44d248c854c100f4, 0xe44c948d3, 0x2e400000044,
-  0x1ccfffe68d0, 0x48089244300e4400, 0x2814c06894c0488, 0xc80a5cd3500a934c, 0xe50d244c944c144, 0xa8020a93480b4400, 0xc944c844c10a48d3, 0xb44000e44d244,
-  0x32c00000040, 0x11cfffe6a54, 0x81089250500e4800, 0xe44d248c10a4c02, 0x894c0488440b4400, 0xc944c144c80a5c06, 0x20b44000e44d248, 0xd248c94cc854c174,
-  0x4000000e44, 0xfffe6b2c00000370, 0x300e5000000000fc, 0x689500281048848, 0xc944c148c80a4802, 0x54c9600b44000e48, 0xe54000e48c144c8, 0x689440488028130,
-  0x6894cc94c, 0x3b400000020, 0xe4fffe6be4, 0x81048848500e4800, 0xe48c858c1b00202, 0x6000000000, 0xfffe6ca4000003d8, 0x300e5000000000e8,
-  0x6894c0281048848, 0x48c944c148c83802, 0x880281300e44000e, 0xe50c144c85004, 0x8904880281300e44, 0x44c844c144c94406, 0x880281300e44000e, 0xc8c1000e50068904,
-  0x4880281300e50c9, 0xe48c144c848, 0x43c00000060, 0x184fffe6d28, 0x88028154400e4400, 0x20a930892068904, 0x44c944c148c80a4c, 0xb44000e44d344d2,
-  0xc944c144c80a4802, 0x44000e44d344d244, 0x44c144c80a40020b, 0xe44d348d244c9, 0x44c844c10a640b44, 0xe44d344d244c9, 0x4800000b44, 0xfffe6e48000004a0]
+  0x468fffe5d5c, 0x58089244600e4400, 0x2810a9306890488, 0xc844c10a64020c94, 0xc948d444d344d244, 0x28c030b44000e44, 0x212971096500e95, 0x8002d744d644d548,
+  0xd550129710960e95, 0x9710960e957cd7d6, 0xd7d6d54412, 0xd400000020, 0x94fffe6164, 0x60048844400e4400, 0x48c858c148020281, 0x280000000e,
+  0xfffe61d4000000f8, 0x200e4c0000000088, 0x8108920689048850, 0xc950c844c10a6002, 0xb44000e44d244, 0x12400000034, 0xbcfffe6230, 0x60068944300e4400,
+  0xa93089204880281, 0xc848c10a4c020c94, 0xd348d444d244c95c, 0xb44000e44, 0x15c00000024, 0xe4fffe62b4, 0x88028150200e4800, 0x44c10a5402068904,
+  0xb44000e44c944c8, 0x18400000030, 0xc4fffe6370, 0x48048844300e4400, 0x810a930689640892, 0x44c844c10a6c0202, 0xe44d344d244c9, 0x1000000b44,
+  0xfffe6400000001b8, 0xc8, 0x1cc0000001c, 0x48fffe64b4, 0x88028148100e4400, 0xe4cc844c16804, 0x1ec00000040, 0x118fffe64dc,
+  0x50089244400e4400, 0x93068902815c0488, 0x48c80a6c020c940a, 0x44c144d444c944d3, 0x95440b44000e48d2, 0xd5540b44d50a680e, 0x24000e954c, 0xfffe65b000000230,
+  0x200e44000000006c, 0x689028154048848, 0x44c944c844c13c02, 0x240000000e, 0xfffe65f400000258, 0x500e4800000000f4, 0x20689028104884c, 0x44c94cc854c10aa4,
+  0x300b44000e, 0xfffe66c000000280, 0x300e440000000104, 0x8920689580a9344, 0xc80a580204880281, 0xd344d244c944c148, 0xb44000e48, 0x2b40000002c,
+  0x140fffe6790, 0x81048854600e4800, 0x30a930892068902, 0x44d248c854c100f4, 0xe44c948d3, 0x2e400000044, 0x1ccfffe68a0, 0x48089244300e4400,
+  0x2814c06894c0488, 0xc80a5cd3500a934c, 0xe50d244c944c144, 0xa8020a93480b4400, 0xc944c844c10a48d3, 0xb44000e44d244, 0x32c00000040, 0x11cfffe6a24,
+  0x81089250500e4800, 0xe44d248c10a4c02, 0x894c0488440b4400, 0xc944c144c80a5c06, 0x20b44000e44d248, 0xd248c94cc854c174, 0x4000000e44, 0xfffe6afc00000370,
+  0x300e5000000000fc, 0x689500281048848, 0xc944c148c80a4802, 0x54c9600b44000e48, 0xe54000e48c144c8, 0x689440488028130, 0x6894cc94c, 0x3b400000020,
+  0xe4fffe6bb4, 0x81048848500e4800, 0xe48c858c1b00202, 0x6000000000, 0xfffe6c74000003d8, 0x300e5000000000e8, 0x6894c0281048848, 0x48c944c148c83802,
+  0x880281300e44000e, 0xe50c144c85004, 0x8904880281300e44, 0x44c844c144c94406, 0x880281300e44000e, 0xc8c1000e50068904, 0x4880281300e50c9, 0xe48c144c848,
+  0x43c00000060, 0x184fffe6cf8, 0x88028154400e4400, 0x20a930892068904, 0x44c944c148c80a4c, 0xb44000e44d344d2, 0xc944c144c80a4802, 0x44000e44d344d244]
 def postTextW11 : List Nat := [
-  0xa00e440000000998, 0x9204886c06894401, 0xa80e950c940a9308, 0x9812971096028116, 0x44c844c10a900214, 0x44d544d444d344c9, 0x48e844d844d744d6, 0xb44000e44d2,
-  0x4ec00000154, 0xaa8fffe7794, 0x10964401c00e4400, 0x950689028104885c, 0x940a9308926c020e, 0x998002149812970c, 0xd3d24c1a9b189a16, 0x927cdbdad9d8d7d4,
-  0x9812970c940a9308, 0x21a9b189a169914, 0x44d244c844c10a6c, 0x44d844d744d444d3, 0x44c944db44da44d9, 0xb44000e44d644d5, 0xd8d7d4d3d202e803, 0x9308920a70dbdad9,
-  0x99149812970c940a, 0x20b6c1a9b189a16, 0x970c940a93089248, 0x9b189a1699149812, 0xd3d26cdbdad9601a, 0xa9308927cd8d7d4, 0x1699149812970c94, 0xdbdad9601a9b189a,
-  0xd344d248c80ad802, 0xc144d844d744d444, 0xe44d644d544c944, 0x189a1699780b4400, 0x70dbdad9a4021a9b, 0x1ea87cd8d7d4d3d2, 0x12970c940a930892, 0x1a9b189a16991498,
-  0x78dbdad948e88002, 0x98021a9b189a1699, 0x9a16995002dbdad9, 0xd7d4d3d2441a9b18, 0x93089260dbdad9d8, 0x99149812970c940a, 0x1ea84c1a9b189a16, 0x990a60e8dbdad944,
-  0x4c0b441a9b189a16, 0x441a9b189a16990a, 0x1a9b189a1699500b, 0x64400000020, 0x50fffe80e4, 0x81048848100e4800, 0xe44c84cc10a6002, 0x38000b4400,
-  0xfffe811000000668, 0x400e440000000148, 0xa93089260048848, 0x28110960e950c94, 0xc144c800f0030689, 0xd444d344d244c944, 0xe4cd644d544, 0x6a400000048,
-  0x2e8fffe821c, 0xe954401900e4400, 0x940a930892048870, 0x991498129710960c, 0xaa4020689028116, 0x44d244c944c844c1, 0x44d644d544d444d3, 0xe44d944d844d7,
-  0x4c00000b44, 0xfffe84b8000006f0, 0x300e4800000001fc, 0x810a930892068958, 0x20c944802048802, 0xd244c848c144d4c0, 0x44000e44c948d344, 0x68904880281300e,
-  0xa600c940a930892, 0x9460d444020b44d4, 0x2800d4640c, 0xfffe866400000740, 0x200e4400000000a4, 0x281089254068954, 0xc144c85002048854, 0xe44d244c944,
-  0x76c00000030, 0x108fffe86dc, 0x88028150200e4c00, 0x48c10ab402068904, 0xb44000e44c944c8, 0xe44c944c848c150, 0x4800000000, 0xfffe87b0000007a0,
-  0xa00e480000000328, 0xc2a00e7406894402, 0x9308920488028101, 0x9710960e950c940a, 0x2a00e0a02000312, 0xd244c944c844c144, 0xd644d544d444d344, 0xb44000e44d744,
-  0x7ec00000158, 0xc58fffe8a8c, 0x4885003a00e4800, 0x9308927406890281, 0xa44d344d2c0020a, 0xe44c944c844c1, 0x4cd2640892580b44, 0xe44c944c144c8,
-  0x488028103a00e44, 0x580a934408920689, 0xd344d254d4580c94, 0x5c0c940a93089248, 0xd444d344d244c80a, 0x44000e44c944c144, 0x44d344d20a68020b, 0x44c80124030b4cd4,
-  0x44c144d444d344d2, 0x3a00e44000e44c9, 0x892068904880281, 0x950a640c94440a93, 0x991498129710960e, 0x30b441a9b189a16, 0xd444d344d20a0154, 0x10960e9554020b44]
+  0x44c144c80a40020b, 0xe44d348d244c9, 0x44c844c10a640b44, 0xe44d344d244c9, 0x4800000b44, 0xfffe6e18000004a0, 0xa00e440000000998, 0x9204886c06894401,
+  0xa80e950c940a9308, 0x9812971096028116, 0x44c844c10a900214, 0x44d544d444d344c9, 0x48e844d844d744d6, 0xb44000e44d2, 0x4ec00000154, 0xaa8fffe7764,
+  0x10964401c00e4400, 0x950689028104885c, 0x940a9308926c020e, 0x998002149812970c, 0xd3d24c1a9b189a16, 0x927cdbdad9d8d7d4, 0x9812970c940a9308, 0x21a9b189a169914,
+  0x44d244c844c10a6c, 0x44d844d744d444d3, 0x44c944db44da44d9, 0xb44000e44d644d5, 0xd8d7d4d3d202e803, 0x9308920a70dbdad9, 0x99149812970c940a, 0x20b6c1a9b189a16,
+  0x970c940a93089248, 0x9b189a1699149812, 0xd3d26cdbdad9601a, 0xa9308927cd8d7d4, 0x1699149812970c94, 0xdbdad9601a9b189a, 0xd344d248c80ad802, 0xc144d844d744d444,
+  0xe44d644d544c944, 0x189a1699780b4400, 0x70dbdad9a4021a9b, 0x1ea87cd8d7d4d3d2, 0x12970c940a930892, 0x1a9b189a16991498, 0x78dbdad948e88002, 0x98021a9b189a1699,
+  0x9a16995002dbdad9, 0xd7d4d3d2441a9b18, 0x93089260dbdad9d8, 0x99149812970c940a, 0x1ea84c1a9b189a16, 0x990a60e8dbdad944, 0x4c0b441a9b189a16, 0x441a9b189a16990a,
+  0x1a9b189a1699500b, 0x64400000020, 0x50fffe80b4, 0x81048848100e4800, 0xe44c84cc10a6002, 0x38000b4400, 0xfffe80e000000668, 0x400e440000000148,
+  0xa93089260048848, 0x28110960e950c94, 0xc144c800f0030689, 0xd444d344d244c944, 0xe4cd644d544, 0x6a400000048, 0x2e8fffe81ec, 0xe954401900e4400,
+  0x940a930892048870, 0x991498129710960c, 0xaa4020689028116, 0x44d244c944c844c1, 0x44d644d544d444d3, 0xe44d944d844d7, 0x4c00000b44, 0xfffe8488000006f0,
+  0x300e4800000001fc, 0x810a930892068958, 0x20c944802048802, 0xd244c848c144d4c0, 0x44000e44c948d344, 0x68904880281300e, 0xa600c940a930892, 0x9460d444020b44d4,
+  0x2800d4640c, 0xfffe863400000740, 0x200e4400000000a4, 0x281089254068954, 0xc144c85002048854, 0xe44d244c944, 0x76c00000030, 0x108fffe86ac,
+  0x88028150200e4c00, 0x48c10ab402068904, 0xb44000e44c944c8, 0xe44c944c848c150, 0x4800000000, 0xfffe8780000007a0, 0xa00e480000000328, 0xc2a00e7406894402,
+  0x9308920488028101, 0x9710960e950c940a, 0x2a00e0a02000312, 0xd244c944c844c144, 0xd644d544d444d344, 0xb44000e44d744, 0x7ec00000158, 0xc58fffe8a5c,
+  0x4885003a00e4800, 0x9308927406890281, 0xa44d344d2c0020a, 0xe44c944c844c1, 0x4cd2640892580b44, 0xe44c944c144c8, 0x488028103a00e44, 0x580a934408920689,
+  0xd344d254d4580c94, 0x5c0c940a93089248, 0xd444d344d244c80a, 0x44000e44c944c144, 0x44d344d20a68020b, 0x44c80124030b4cd4, 0x44c144d444d344d2, 0x3a00e44000e44c9]
 def postTextW12 : List Nat := [
-  0x189a169914981297, 0x44d20a04b4031a9b, 0x44d644d544d444d3, 0x44da44d944d844d7, 0xd8d7d6d54c0b44db, 0x960e955802dbdad9, 0x9a16991498129710, 0xd8d7d6d56c1a9b18,
-  0x960e950a64dbdad9, 0x9a16991498129710, 0x953c020b441a9b18, 0x991498129710960e, 0xd56c021a9b189a16, 0x9564dbdad9d8d7d6, 0x991498129710960e, 0xd6d5541a9b189a16,
-  0xe9564dbdad9d8d7, 0x1699149812971096, 0xd7d6d5441a9b189a, 0x2cdbdad9d8, 0xfffe958800000948, 0x200e480000000090, 0x48802815c089244, 0xc844c10a40020689,
-  0x44000e44d244c94c, 0x400000000b, 0xfffe95e800000978, 0xa00e44000000027c, 0xc3a00e600c944803, 0x9206890488028101, 0xe0a0224030a9308, 0xc944c844c14403a0,
-  0xe44d444d344d244, 0xb4400, 0x9bc00000040, 0xd4fffe9820, 0x50048848200e5400, 0x6008920689680281, 0xc844c10a4cc944d2, 0x689600b44000e44,
-  0xc9c8c1000e440892, 0x4880281200e44d2, 0x1008920689, 0xfffe98b000000a00, 0x1c, 0xa1400000020, 0x38fffe98b8, 0x4c048844100e4400,
-  0xe4cc848c14c0281, 0x5800000000, 0xfffe98cc00000a38, 0x400e44000000024c, 0x8150089254048844, 0xc944c0a93068902, 0x210960e95011803, 0xc844c150d644d540,
-  0xd444d344d244c94c, 0x281400e44000e44, 0xa93089206890488, 0x380210960e950c94, 0xd6d5, 0xa9400000030, 0xc8fffe9abc, 0x48048844200e4400,
-  0xc10a700281540689, 0x44000e44c944c844, 0xc944c144c848020b, 0x2400000e50, 0xfffe9b5000000ac8, 0x200e4800000000dc, 0x20689028104884c, 0xe44c948c844c1b4,
-  0x4c00000000, 0xfffe9c0400000af0, 0x400e4400000000dc, 0x93500892440e9544, 0x6895002810c940a, 0xb44c80a74048848, 0xd344d244c178c84c, 0xe44c948d544d444,
-  0x4880281400e4400, 0xc940a9308920689, 0x1800000e95, 0xfffe9c9000000b40, 0x100e440000000038, 0xe4cc15c028148, 0xb5c0000002c, 0x70fffe9cac,
-  0x8904884c300e4c00, 0xc144c80a54028106, 0x580b44000e44c948, 0xe44c948c148c8, 0xb8c000000c4, 0xa98fffe9cec, 0x2815801a00e4400, 0x44c10a6c12970689,
-  0xb44000e48c948d7, 0xa936808920e9560, 0xd244c10ab4021096, 0xc944d644d544d344, 0x640b44000e44d744, 0x169914980c940488, 0xc80214031a9b189a, 0xa4402dbdad9d8d4,
-  0x169914980c940488, 0x885c0b441a9b189a, 0x9a169914980c9404, 0xc80a02c8031a9b18, 0xda44d944d848d444, 0xc802f8030b48db44, 0x68dbdad9d8d6d4d3, 0x10960c940a930488,
-  0x1a9b189a16991498, 0xd8d6d5d4d3d2c844, 0x892048868dbdad9, 0x10960e950c940a93, 0x1a9b189a16991498, 0xc5400000014, 0x1cfffea6bc, 0x0,
-  0xc6c00000014, 0x34fffea6c0, 0x28148100e6000, 0xc8400000054, 0x2bcfffe4d9c, 0x81189a74700e4400, 0x9308920689048802, 0x9710960e950c940a]
+  0x892068904880281, 0x950a640c94440a93, 0x991498129710960e, 0x30b441a9b189a16, 0xd444d344d20a0154, 0x10960e9554020b44, 0x189a169914981297, 0x44d20a04b4031a9b,
+  0x44d644d544d444d3, 0x44da44d944d844d7, 0xd8d7d6d54c0b44db, 0x960e955802dbdad9, 0x9a16991498129710, 0xd8d7d6d56c1a9b18, 0x960e950a64dbdad9, 0x9a16991498129710,
+  0x953c020b441a9b18, 0x991498129710960e, 0xd56c021a9b189a16, 0x9564dbdad9d8d7d6, 0x991498129710960e, 0xd6d5541a9b189a16, 0xe9564dbdad9d8d7, 0x1699149812971096,
+  0xd7d6d5441a9b189a, 0x2cdbdad9d8, 0xfffe955800000948, 0x200e480000000090, 0x48802815c089244, 0xc844c10a40020689, 0x44000e44d244c94c, 0x400000000b,
+  0xfffe95b800000978, 0xa00e44000000027c, 0xc3a00e600c944803, 0x9206890488028101, 0xe0a0224030a9308, 0xc944c844c14403a0, 0xe44d444d344d244, 0xb4400,
+  0x9bc00000040, 0xd4fffe97f0, 0x50048848200e5400, 0x6008920689680281, 0xc844c10a4cc944d2, 0x689600b44000e44, 0xc9c8c1000e440892, 0x4880281200e44d2,
+  0x1008920689, 0xfffe988000000a00, 0x1c, 0xa1400000020, 0x38fffe9888, 0x4c048844100e4400, 0xe4cc848c14c0281, 0x5800000000,
+  0xfffe989c00000a38, 0x400e44000000024c, 0x8150089254048844, 0xc944c0a93068902, 0x210960e95011803, 0xc844c150d644d540, 0xd444d344d244c94c, 0x281400e44000e44,
+  0xa93089206890488, 0x380210960e950c94, 0xd6d5, 0xa9400000030, 0xc8fffe9a8c, 0x48048844200e4400, 0xc10a700281540689, 0x44000e44c944c844,
+  0xc944c144c848020b, 0x2400000e50, 0xfffe9b2000000ac8, 0x200e4800000000dc, 0x20689028104884c, 0xe44c948c844c1b4, 0x4c00000000, 0xfffe9bd400000af0,
+  0x400e4400000000dc, 0x93500892440e9544, 0x6895002810c940a, 0xb44c80a74048848, 0xd344d244c178c84c, 0xe44c948d544d444, 0x4880281400e4400, 0xc940a9308920689,
+  0x1800000e95, 0xfffe9c6000000b40, 0x100e440000000038, 0xe4cc15c028148, 0xb5c0000002c, 0x70fffe9c7c, 0x8904884c300e4c00, 0xc144c80a54028106,
+  0x580b44000e44c948, 0xe44c948c148c8, 0xb8c000000c4, 0xa98fffe9cbc, 0x2815801a00e4400, 0x44c10a6c12970689, 0xb44000e48c948d7, 0xa936808920e9560,
+  0xd244c10ab4021096, 0xc944d644d544d344, 0x640b44000e44d744, 0x169914980c940488, 0xc80214031a9b189a, 0xa4402dbdad9d8d4, 0x169914980c940488, 0x885c0b441a9b189a,
+  0x9a169914980c9404, 0xc80a02c8031a9b18, 0xda44d944d848d444, 0xc802f8030b48db44, 0x68dbdad9d8d6d4d3, 0x10960c940a930488, 0x1a9b189a16991498, 0xd8d6d5d4d3d2c844,
+  0x892048868dbdad9, 0x10960e950c940a93, 0x1a9b189a16991498, 0xc5400000014, 0x1cfffea68c, 0x0, 0xc6c00000014, 0x34fffea690]
 def postTextW13 : List Nat := [
-  0x31a9b1699149812, 0xc944c844c10a0178, 0xd544d444d344d244, 0xd944d844d744d644, 0x44000e48db44da44, 0xb, 0xcdc0000001c, 0xc0fffea684,
-  0x28150100e9c0200, 0xe48c148, 0xcfc00000014, 0x28fffea724, 0x28150100e4c00, 0xd140000004c, 0xf0fffea734, 0x4c089244200e4400,
-  0x488500689580281, 0x48d244c144c83c02, 0x81200e44000e44c9, 0x488580892068902, 0xc948d248c144c860, 0x281200e44000e44, 0x6890488480892, 0xd6400000018,
-  0x7cfffea7d4, 0x68168944700e4400, 0x2814881281, 0xfffea83400000d80, 0x200e4400000000a8, 0x9206890488028154, 0x44c848c10a4c0208, 0xb44000e44d244c9,
-  0xdac0000001c, 0x44fffea8b0, 0x54028144100e4400, 0xb44000e44c10a, 0xdcc0000001c, 0x28fffea8d4, 0x54028144100e4400, 0xb44000e44c10a,
-  0xdec00000010, 0x8cfffea8dc, 0x1800000000, 0xfffea95400000e00, 0x200e440000000040, 0xe5cc14c02814c, 0xe1c00000028, 0xb0fffea978,
-  0x88028154200e4400, 0xa54020892068904, 0x44d244c944c848c1, 0x1740b44000e, 0xfffea9fc00000e48, 0x800e440000000798, 0x689048802815c02, 0xa931ea8b4020892,
-  0x210960e950c945c, 0x6402e8d6d5d4d39c, 0xd244c944c848c10a, 0x189a5c0b44000e44, 0xc944c144da44c874, 0x800e44000e50d244, 0x9206890488028102, 0x960e950c940a9308,
-  0xd5d4d38c021ea810, 0x950c940a935ce8d6, 0xd380021ea810960e, 0xe844d644d544d444, 0x960e950c940a935c, 0xd6d5d4d35c1ea810, 0x950c940a938002e8, 0xd348021ea810960e,
-  0x940a934ce8d6d5d4, 0x21ea810960e950c, 0xe8189ad6d5d4d37c, 0x541a9b0e950c9478, 0x16995414984c1297, 0x44d3b40210960a93, 0x64d944d844d744d6, 0x44db44da44d544d4,
-  0x10960e950c940a93, 0x189a169914981297, 0xd7d6d5d4d3601a9b, 0x50189a4cdbdad9d8, 0x10960e950c940a93, 0x14981297481ea8da, 0x44e81a9b189a1699, 0xd7d6d5d4d3441ea8,
-  0xa9364e8dbdad9d8, 0x129710960e950c94, 0x1a9b189a16991498, 0xa84c0b4c1ea80a58, 0xd8d7d6d5d4d3441e, 0x940a930a60e8dbd9, 0x98129710960e950c, 0x6c0b441a9b169914,
-  0x10960e950c940a93, 0x1a9b169914981297, 0x3000001ea8, 0xfffeb01c00000fc0, 0x300e4400000000ac, 0x6894802810a9348, 0x20c940892048854, 0xd444d244c944c850,
-  0xe48d34cc150, 0xff400000044, 0xecfffeb094, 0x50089244200e4400, 0x5c02814806890488, 0xd248c944c148c80a, 0xc10a700b44000e4c, 0xe44d244c944c844,
-  0x44c144c86c0b4400, 0xe48d248c9, 0x103c00000010, 0xc0fffeb138, 0x4800000000, 0xfffeb1e400001050, 0xe440200000001dc, 0x5406894804884430,
-  0x2d2600892480281, 0xe44c944c844c1ac, 0x4880281300e5800, 0xc9c8c1000e640689, 0x8904880281300e48, 0xc9c8c1000e440206, 0x109c00000030, 0x88fffeb374]
+  0x28148100e6000, 0xc8400000054, 0x2bcfffe4d6c, 0x81189a74700e4400, 0x9308920689048802, 0x9710960e950c940a, 0x31a9b1699149812, 0xc944c844c10a0178,
+  0xd544d444d344d244, 0xd944d844d744d644, 0x44000e48db44da44, 0xb, 0xcdc0000001c, 0xc0fffea654, 0x28150100e9c0200, 0xe48c148,
+  0xcfc00000014, 0x28fffea6f4, 0x28150100e4c00, 0xd140000004c, 0xf0fffea704, 0x4c089244200e4400, 0x488500689580281, 0x48d244c144c83c02,
+  0x81200e44000e44c9, 0x488580892068902, 0xc948d248c144c860, 0x281200e44000e44, 0x6890488480892, 0xd6400000018, 0x7cfffea7a4, 0x68168944700e4400,
+  0x2814881281, 0xfffea80400000d80, 0x200e4400000000a8, 0x9206890488028154, 0x44c848c10a4c0208, 0xb44000e44d244c9, 0xdac0000001c, 0x44fffea880,
+  0x54028144100e4400, 0xb44000e44c10a, 0xdcc0000001c, 0x28fffea8a4, 0x54028144100e4400, 0xb44000e44c10a, 0xdec00000010, 0x8cfffea8ac,
+  0x1800000000, 0xfffea92400000e00, 0x200e440000000040, 0xe5cc14c02814c, 0xe1c00000028, 0xb0fffea948, 0x88028154200e4400, 0xa54020892068904,
+  0x44d244c944c848c1, 0x1740b44000e, 0xfffea9cc00000e48, 0x800e440000000798, 0x689048802815c02, 0xa931ea8b4020892, 0x210960e950c945c, 0x6402e8d6d5d4d39c,
+  0xd244c944c848c10a, 0x189a5c0b44000e44, 0xc944c144da44c874, 0x800e44000e50d244, 0x9206890488028102, 0x960e950c940a9308, 0xd5d4d38c021ea810, 0x950c940a935ce8d6,
+  0xd380021ea810960e, 0xe844d644d544d444, 0x960e950c940a935c, 0xd6d5d4d35c1ea810, 0x950c940a938002e8, 0xd348021ea810960e, 0x940a934ce8d6d5d4, 0x21ea810960e950c,
+  0xe8189ad6d5d4d37c, 0x541a9b0e950c9478, 0x16995414984c1297, 0x44d3b40210960a93, 0x64d944d844d744d6, 0x44db44da44d544d4, 0x10960e950c940a93, 0x189a169914981297,
+  0xd7d6d5d4d3601a9b, 0x50189a4cdbdad9d8, 0x10960e950c940a93, 0x14981297481ea8da, 0x44e81a9b189a1699, 0xd7d6d5d4d3441ea8, 0xa9364e8dbdad9d8, 0x129710960e950c94,
+  0x1a9b189a16991498, 0xa84c0b4c1ea80a58, 0xd8d7d6d5d4d3441e, 0x940a930a60e8dbd9, 0x98129710960e950c, 0x6c0b441a9b169914, 0x10960e950c940a93, 0x1a9b169914981297,
+  0x3000001ea8, 0xfffeafec00000fc0, 0x300e4400000000ac, 0x6894802810a9348, 0x20c940892048854, 0xd444d244c944c850, 0xe48d34cc150, 0xff400000044,
+  0xecfffeb064, 0x50089244200e4400, 0x5c02814806890488, 0xd248c944c148c80a, 0xc10a700b44000e4c, 0xe44d244c944c844, 0x44c144c86c0b4400, 0xe48d248c9,
+  0x103c00000010, 0xc0fffeb108, 0x4800000000, 0xfffeb1b400001050, 0xe440200000001dc, 0x5406894804884430, 0x2d2600892480281, 0xe44c944c844c1ac]
 def postTextW14 : List Nat := [
-  0x68028144200e4400, 0x440b44000e48c10a, 0xe44c148e86406a8, 0x6a80281200e4400, 0x300000e848, 0xfffeb3c8000010d0, 0x200e6800000000d4, 0x6a8580281048858,
-  0xe48c844c144e858, 0x4880281200e5800, 0xe44c144c870, 0x110400000020, 0xa4fffeb468, 0x88028148100e4400, 0x44c848c10a5c0204, 0x200b44000e,
-  0xfffeb4e800001128, 0x100e440000000044, 0xe44c10a54028144, 0xe44c1580b4400, 0x114c0000001c, 0x54fffeb508, 0x6c028144100e4400, 0xb44000e44c10a,
-  0x116c00000010, 0xbcfffeb53c, 0xa400000000, 0xfffeb5e400001180, 0x500e4400000005f0, 0x206890281048858, 0xa5002e86c12a840, 0xe44c944c844c1,
-  0x44e85812a8440b44, 0xe44c944c144c80a, 0xe86012a8440b4400, 0xc954c844c10a4402, 0x17c030b44000e48, 0x5812a848e85812a8, 0x7002e85812a848e8, 0x924002d23c020892,
-  0x20e950c940a9308, 0xd544d444d344d2a0, 0x929402e84412a848, 0xa80e950c940a9308, 0xd244e8d5d4d34412, 0x950c940a93089244, 0x4c0b4c12a80a580e, 0x44000012a8,
-  0xfffebb2c00001228, 0x100e4400000000fc, 0x48c10a3802028148, 0x48c10a4c0b44000e, 0x48c10a480b44000e, 0x54c10a480b44000e, 0x5cc10a580b44000e, 0x44c10a480b44000e,
-  0x200b44000e, 0xfffebbe000001270, 0x100e440000000188, 0xc10a78028104884c, 0xb44000e44c844, 0x129400000050, 0x1f0fffebd44, 0x810a9354300e4400,
-  0xe44d348c10a6402, 0xa540488480b4400, 0xe44d348c144c8, 0x208920689540b44, 0x44c950c144c80a60, 0xb44000e44d348d2, 0x4884cd2c9c8a802, 0x2008920689,
-  0xfffebee0000012e8, 0x100e440000000094, 0xc170020488028148, 0xe50c844, 0x130c00000014, 0xc0fffebf50, 0x28144100ea80200, 0x132400000028,
-  0x64fffebff8, 0x54089244200e4400, 0xc170068904880281, 0xe44d244c944c848, 0x4c00000000, 0xfffec03000001350, 0x400e4400000000c0, 0x93500892440e9544,
-  0x6895002810c940a, 0xb44c80a74048848, 0xd344d244c15cc84c, 0xe44c948d544d444, 0x4880281400e4400, 0xc940a9308920689, 0x2000000e95, 0xfffec0a0000013a0,
-  0x100e440000000090, 0xa5002048802814c, 0xb44000e44c848c1, 0x13c400000014, 0x10cfffec10c, 0x28148200ed40200, 0x13dc00000080, 0x2b0fffec200,
-  0x810a9354400e4400, 0xe48d344c10a6402, 0xa540689480b4400, 0xe48d344c944c1, 0x4884c0c95480b44, 0xc844c90a7c020892, 0xa5c0b48d544d244, 0x44d244c958c144c8,
-  0xb44000e48d344d5, 0x44c944c144c80a44, 0xe48d344d544d2, 0x44c944c80a640b44, 0xc888020b44d544d2, 0x689048850d5d2c9, 0x380c950892, 0xfffec42c00001460,
-  0x400e4400000000c4, 0xa93089250068944, 0x8802810e950c9458, 0x44c844c10a540204, 0x44d444d344d244c9, 0xb44000e44d5, 0x149c00000194, 0xb6cfffec4b4]
+  0x4880281300e5800, 0xc9c8c1000e640689, 0x8904880281300e48, 0xc9c8c1000e440206, 0x109c00000030, 0x88fffeb344, 0x68028144200e4400, 0x440b44000e48c10a,
+  0xe44c148e86406a8, 0x6a80281200e4400, 0x300000e848, 0xfffeb398000010d0, 0x200e6800000000d4, 0x6a8580281048858, 0xe48c844c144e858, 0x4880281200e5800,
+  0xe44c144c870, 0x110400000020, 0xa4fffeb438, 0x88028148100e4400, 0x44c848c10a5c0204, 0x200b44000e, 0xfffeb4b800001128, 0x100e440000000044,
+  0xe44c10a54028144, 0xe44c1580b4400, 0x114c0000001c, 0x54fffeb4d8, 0x6c028144100e4400, 0xb44000e44c10a, 0x116c00000010, 0xbcfffeb50c,
+  0xa400000000, 0xfffeb5b400001180, 0x500e4400000005f0, 0x206890281048858, 0xa5002e86c12a840, 0xe44c944c844c1, 0x44e85812a8440b44, 0xe44c944c144c80a,
+  0xe86012a8440b4400, 0xc954c844c10a4402, 0x17c030b44000e48, 0x5812a848e85812a8, 0x7002e85812a848e8, 0x924002d23c020892, 0x20e950c940a9308, 0xd544d444d344d2a0,
+  0x929402e84412a848, 0xa80e950c940a9308, 0xd244e8d5d4d34412, 0x950c940a93089244, 0x4c0b4c12a80a580e, 0x44000012a8, 0xfffebafc00001228, 0x100e4400000000fc,
+  0x48c10a3802028148, 0x48c10a4c0b44000e, 0x48c10a480b44000e, 0x54c10a480b44000e, 0x5cc10a580b44000e, 0x44c10a480b44000e, 0x200b44000e, 0xfffebbb000001270,
+  0x100e440000000188, 0xc10a78028104884c, 0xb44000e44c844, 0x129400000050, 0x1f0fffebd14, 0x810a9354300e4400, 0xe44d348c10a6402, 0xa540488480b4400,
+  0xe44d348c144c8, 0x208920689540b44, 0x44c950c144c80a60, 0xb44000e44d348d2, 0x4884cd2c9c8a802, 0x2008920689, 0xfffebeb0000012e8, 0x100e440000000094,
+  0xc170020488028148, 0xe50c844, 0x130c00000014, 0xc0fffebf20, 0x28144100ea80200, 0x132400000028, 0x64fffebfc8, 0x54089244200e4400,
+  0xc170068904880281, 0xe44d244c944c848, 0x4c00000000, 0xfffec00000001350, 0x400e4400000000c0, 0x93500892440e9544, 0x6895002810c940a, 0xb44c80a74048848,
+  0xd344d244c15cc84c, 0xe44c948d544d444, 0x4880281400e4400, 0xc940a9308920689, 0x2000000e95, 0xfffec070000013a0, 0x100e440000000090, 0xa5002048802814c,
+  0xb44000e44c848c1, 0x13c400000014, 0x10cfffec0dc, 0x28148200ed40200, 0x13dc00000080, 0x2b0fffec1d0, 0x810a9354400e4400, 0xe48d344c10a6402,
+  0xa540689480b4400, 0xe48d344c944c1, 0x4884c0c95480b44, 0xc844c90a7c020892, 0xa5c0b48d544d244, 0x44d244c958c144c8, 0xb44000e48d344d5, 0x44c944c144c80a44,
+  0xe48d344d544d2, 0x44c944c80a640b44, 0xc888020b44d544d2, 0x689048850d5d2c9, 0x380c950892, 0xfffec3fc00001460, 0x400e4400000000c4, 0xa93089250068944]
 def postTextW15 : List Nat := [
-  0x89048868600e4400, 0x950c940a93089206, 0xc80ad40202817c0e, 0xd344d244c944c144, 0x44000e44d544d444, 0xc944c144c80a440b, 0xd348d544d444d244, 0xa68020b44000e50,
-  0x44d244c944c144c8, 0xe44d544d444d3, 0x44c144c80a600b44, 0x48d544d444d244c9, 0x974c0b44000e44d3, 0xa74d8d778149812, 0x44d244c944c144c8, 0xe4cd348d544d4,
-  0x2149812974c0b44, 0xd844d744c844c170, 0xd444d344d244c944, 0x600e44000e44d544, 0x892068904880281, 0xe8020e950c940a93, 0xd244c944c144c80a, 0xe44d348d544d444,
-  0x48c80a48020b4400, 0x44d444d244c944c1, 0xb44000e50d34cd5, 0x44c944c144c80a44, 0x50d544d444d344d2, 0x12975c020b44000e, 0xd64c021096581498, 0xc144c80a68d8d778,
-  0xd544d444d244c944, 0x540b44000e44d348, 0x44d244c944c144c8, 0xe44d544d444d3, 0x8904880281600e44, 0x950c940a93089206, 0x541498129710960e, 0x1297f402d8d744d6,
-  0xc14cc80a6cd75002, 0xd444d344d244c944, 0x20b44000e58d544, 0xd7a002149812977c, 0x44c144c80a5802d8, 0x44d444d344d244c9, 0xc8020b44000e58d5, 0x5812976cd7501297,
-  0xd7, 0x163400000010, 0x24fffece88, 0x1000000000, 0xfffece9800001648, 0xc8, 0x165c00000044, 0xd4fffecf4c,
-  0x93048858300e4400, 0x92068902810c940a, 0x44c844c10a400208, 0x48d444d344d244c9, 0x44c80a5c0b44000e, 0x48d444d244c944c1, 0xb44000e48d3, 0x16a400000010,
-  0x130fffecfd8, 0x1000000000, 0xfffed0f4000016b8, 0x70, 0x16cc00000010, 0x8cfffed150, 0x1000000000, 0xfffed1c8000016e0,
-  0x74, 0x16f400000010, 0x7cfffed228, 0x1000000000, 0xfffed29000001708, 0x4c, 0x171c00000014, 0x120fffed2c8,
-  0x0, 0x173400000030, 0xa0fffed3d0, 0x50048844200e4400, 0x44c10a5c02810689, 0xb44000e44c944c8, 0x44c944c844c14c02, 0x540000000e,
-  0xfffed43c00001768, 0x900e440000000268, 0x740488480a934401, 0x1498129710960892, 0x6890281189a1699, 0xc10ab8020e950c94, 0xd344d244c944c844, 0xd744d644d544d444,
-  0xe44da44d944d844, 0x44021a9b6c0b4400, 0x1c000000db, 0xfffed64c000017c0, 0x300e4400000000b8, 0x44c10a8402028144, 0xd40b44000e, 0xfffed6e4000017e0,
-  0xb00e4400000007bc, 0x5c0c944c12974407, 0x8168169914980e95, 0x9206895804884802, 0x189a6810960a9308, 0xdb44da0120031a9b, 0xc944c144c80ac002, 0xd444d644d344d244,
-  0xd944d844d744d544, 0x9a48020b44000e44, 0xd2c9c8a0021a9b18, 0xd444c154dbdad6d3, 0xd848d544d74cd944, 0x8107b00e44000e54, 0x9308920689048802, 0x9710960e950c940a,
-  0x189a501699149812, 0xd3d2c9c87c021a9b, 0x689048850dbdad6, 0xe80310960a930892, 0x9a68da4402189a01, 0x2db44da441a9b18, 0xc9c8681a9b189a80, 0x48858dbdad6d3d2]
+  0x8802810e950c9458, 0x44c844c10a540204, 0x44d444d344d244c9, 0xb44000e44d5, 0x149c00000194, 0xb6cfffec484, 0x89048868600e4400, 0x950c940a93089206,
+  0xc80ad40202817c0e, 0xd344d244c944c144, 0x44000e44d544d444, 0xc944c144c80a440b, 0xd348d544d444d244, 0xa68020b44000e50, 0x44d244c944c144c8, 0xe44d544d444d3,
+  0x44c144c80a600b44, 0x48d544d444d244c9, 0x974c0b44000e44d3, 0xa74d8d778149812, 0x44d244c944c144c8, 0xe4cd348d544d4, 0x2149812974c0b44, 0xd844d744c844c170,
+  0xd444d344d244c944, 0x600e44000e44d544, 0x892068904880281, 0xe8020e950c940a93, 0xd244c944c144c80a, 0xe44d348d544d444, 0x48c80a48020b4400, 0x44d444d244c944c1,
+  0xb44000e50d34cd5, 0x44c944c144c80a44, 0x50d544d444d344d2, 0x12975c020b44000e, 0xd64c021096581498, 0xc144c80a68d8d778, 0xd544d444d244c944, 0x540b44000e44d348,
+  0x44d244c944c144c8, 0xe44d544d444d3, 0x8904880281600e44, 0x950c940a93089206, 0x541498129710960e, 0x1297f402d8d744d6, 0xc14cc80a6cd75002, 0xd444d344d244c944,
+  0x20b44000e58d544, 0xd7a002149812977c, 0x44c144c80a5802d8, 0x44d444d344d244c9, 0xc8020b44000e58d5, 0x5812976cd7501297, 0xd7, 0x163400000010,
+  0x24fffece58, 0x1000000000, 0xfffece6800001648, 0xc8, 0x165c00000044, 0xd4fffecf1c, 0x93048858300e4400, 0x92068902810c940a,
+  0x44c844c10a400208, 0x48d444d344d244c9, 0x44c80a5c0b44000e, 0x48d444d244c944c1, 0xb44000e48d3, 0x16a400000010, 0x130fffecfa8, 0x1000000000,
+  0xfffed0c4000016b8, 0x70, 0x16cc00000010, 0x8cfffed120, 0x1000000000, 0xfffed198000016e0, 0x74, 0x16f400000010,
+  0x7cfffed1f8, 0x1000000000, 0xfffed26000001708, 0x4c, 0x171c00000014, 0x120fffed298, 0x0, 0x173400000030,
+  0xa0fffed3a0, 0x50048844200e4400, 0x44c10a5c02810689, 0xb44000e44c944c8, 0x44c944c844c14c02, 0x540000000e, 0xfffed40c00001768, 0x900e440000000268,
+  0x740488480a934401, 0x1498129710960892, 0x6890281189a1699, 0xc10ab8020e950c94, 0xd344d244c944c844, 0xd744d644d544d444, 0xe44da44d944d844, 0x44021a9b6c0b4400,
+  0x1c000000db, 0xfffed61c000017c0, 0x300e4400000000b8, 0x44c10a8402028144, 0xd40b44000e, 0xfffed6b4000017e0, 0xb00e4400000007bc, 0x5c0c944c12974407,
+  0x8168169914980e95, 0x9206895804884802, 0x189a6810960a9308, 0xdb44da0120031a9b, 0xc944c144c80ac002, 0xd444d644d344d244, 0xd944d844d744d544, 0x9a48020b44000e44,
+  0xd2c9c8a0021a9b18, 0xd444c154dbdad6d3, 0xd848d544d74cd944, 0x8107b00e44000e54, 0x9308920689048802, 0x9710960e950c940a, 0x189a501699149812, 0xd3d2c9c87c021a9b]
 def postTextW16 : List Nat := [
-  0x10960a9308920689, 0x701a9b189a, 0xfffeddc8000018b8, 0x800e4c0000000694, 0x9206896c14984401, 0x960e950c940a9308, 0x9904880281129710, 0x44c844c10a640216,
-  0x44d444d344d244c9, 0x44d844d744d644d5, 0xb8030b44000e44d9, 0xd3d2c9c8c1000e04, 0xe44d9d8d7d6d5d4, 0x689048802810180, 0xe950c940a930892, 0x1699149812971096,
-  0x192c00000028, 0x84fffee3e8, 0x89048848400e4400, 0xc10a400202815806, 0x44000e44c944c844, 0x280000000b, 0xfffee44000001958, 0x800e44000000009c,
-  0x815c128910884801, 0x44c844c10a54020e, 0xb44000e44c9, 0x198400000024, 0x94fffee4b0, 0x10884c01800e4400, 0xc158020e815c1289, 0xe44c944c844,
-  0x19ac00000010, 0x3cfffee51c, 0x5400000000, 0xfffee544000019c0, 0x300e5000000001a0, 0x689780281048848, 0xd244d3640a930892, 0x48c844c10a4cc944,
-  0x68950020b44000e, 0x48c944c844c14802, 0x880281300e4c000e, 0x20a930892068904, 0xa93089248d3d23c, 0x10d344d248, 0xfffee68c00001a18, 0x1c,
-  0x1a2c00000010, 0x74fffee694, 0x4800000000, 0xfffee6f400001a40, 0x200e440000000094, 0x892500281048848, 0xc844c10a4c068948, 0x44000e44c948d244,
-  0x48d244c844c1640b, 0x81200e44000e44c9, 0x44c144c844048802, 0xe, 0x1a8c00000010, 0x8fffee73c, 0x1000000000, 0xfffee73000001aa0,
-  0x64, 0x1ab400000010, 0x6cfffee780, 0x1000000000, 0xfffee7d800001ac8, 0x15c, 0x1adc00000030, 0xa8fffee920,
-  0x81068948300e4800, 0xa93089204885802, 0x44d244c860020c94, 0x44c948c144d444d3, 0x2c0000000e, 0xfffee99400001b10, 0x300e4800000000a0, 0x9308920689048858,
-  0xc844c1640202810a, 0xe44d344d244c944, 0x2800000000, 0xfffeea0400001b40, 0x100e440000000054, 0xc150048848028144, 0x100e44000e4cc844, 0xe48c1540281,
-  0x1b6c00000024, 0x70fffeea2c, 0x4c048844300e4400, 0xc844c10a3c020281, 0xb44000e44, 0x1b9400000018, 0x3cfffeea74, 0x600e8150500e4400,
-  0x18000e44c1, 0xfffeea9400001bb0, 0x600e48000000004c, 0xe44c16012815c, 0x1bcc00000028, 0x68fffeeac4, 0x4c068944300e4400, 0xc10a600281500488,
-  0x44000e44c944c844, 0x280000000b, 0xfffeeb0000001bf8, 0x300e440000000068, 0x815004884c068944, 0xc944c844c10a6002, 0xb44000e44, 0x1c2400000028,
-  0x68fffeeb3c, 0x4c068944300e4400, 0xc10a600281500488, 0x44000e44c944c844, 0x2c0000000b, 0xfffeeb7800001c50, 0x200e44000000007c, 0x6c0689048802814c,
-  0xe48c948c844c10a, 0x48c844c1500b4400, 0x2c000e48c9, 0xfffeebc400001c80, 0x200e440000000080, 0x814c089244048844, 0x44c10a4002068902, 0xe48d244c948c8]
+  0x689048850dbdad6, 0xe80310960a930892, 0x9a68da4402189a01, 0x2db44da441a9b18, 0xc9c8681a9b189a80, 0x48858dbdad6d3d2, 0x10960a9308920689, 0x701a9b189a,
+  0xfffedd98000018b8, 0x800e4c0000000694, 0x9206896c14984401, 0x960e950c940a9308, 0x9904880281129710, 0x44c844c10a640216, 0x44d444d344d244c9, 0x44d844d744d644d5,
+  0xb8030b44000e44d9, 0xd3d2c9c8c1000e04, 0xe44d9d8d7d6d5d4, 0x689048802810180, 0xe950c940a930892, 0x1699149812971096, 0x192c00000028, 0x84fffee3b8,
+  0x89048848400e4400, 0xc10a400202815806, 0x44000e44c944c844, 0x280000000b, 0xfffee41000001958, 0x800e44000000009c, 0x815c128910884801, 0x44c844c10a54020e,
+  0xb44000e44c9, 0x198400000024, 0x94fffee480, 0x10884c01800e4400, 0xc158020e815c1289, 0xe44c944c844, 0x19ac00000010, 0x3cfffee4ec,
+  0x5400000000, 0xfffee514000019c0, 0x300e5000000001a0, 0x689780281048848, 0xd244d3640a930892, 0x48c844c10a4cc944, 0x68950020b44000e, 0x48c944c844c14802,
+  0x880281300e4c000e, 0x20a930892068904, 0xa93089248d3d23c, 0x10d344d248, 0xfffee65c00001a18, 0x1c, 0x1a2c00000010, 0x74fffee664,
+  0x4800000000, 0xfffee6c400001a40, 0x200e440000000094, 0x892500281048848, 0xc844c10a4c068948, 0x44000e44c948d244, 0x48d244c844c1640b, 0x81200e44000e44c9,
+  0x44c144c844048802, 0xe, 0x1a8c00000010, 0x8fffee70c, 0x1000000000, 0xfffee70000001aa0, 0x64, 0x1ab400000010,
+  0x6cfffee750, 0x1000000000, 0xfffee7a800001ac8, 0x15c, 0x1adc00000030, 0xa8fffee8f0, 0x81068948300e4800, 0xa93089204885802,
+  0x44d244c860020c94, 0x44c948c144d444d3, 0x2c0000000e, 0xfffee96400001b10, 0x300e4800000000a0, 0x9308920689048858, 0xc844c1640202810a, 0xe44d344d244c944,
+  0x2800000000, 0xfffee9d400001b40, 0x100e440000000054, 0xc150048848028144, 0x100e44000e4cc844, 0xe48c1540281, 0x1b6c00000024, 0x70fffee9fc,
+  0x4c048844300e4400, 0xc844c10a3c020281, 0xb44000e44, 0x1b9400000018, 0x3cfffeea44, 0x600e8150500e4400, 0x18000e44c1, 0xfffeea6400001bb0,
+  0x600e48000000004c, 0xe44c16012815c, 0x1bcc00000028, 0x68fffeea94, 0x4c068944300e4400, 0xc10a600281500488, 0x44000e44c944c844, 0x280000000b,
+  0xfffeead000001bf8, 0x300e440000000068, 0x815004884c068944, 0xc944c844c10a6002, 0xb44000e44, 0x1c2400000028, 0x68fffeeb0c, 0x4c068944300e4400,
+  0xc10a600281500488, 0x44000e44c944c844, 0x2c0000000b, 0xfffeeb4800001c50, 0x200e44000000007c, 0x6c0689048802814c, 0xe48c948c844c10a, 0x48c844c1500b4400]
 def postTextW17 : List Nat := [
-  0x3800000b44, 0xfffeec1400001cb0, 0x200e48000000008c, 0x689600281048848, 0x44c944c848c10a5c, 0xc144c9440b44000e, 0x200e4c000e48c844, 0x68904880281,
-  0x1cec00000054, 0xf4fffeec64, 0x81068948400e4400, 0xc940a9308925c02, 0x210960e9504886c, 0xd444d344d244c850, 0xc948c144d644d544, 0x281400e44000e44,
-  0xa93089206890488, 0xc85810960e950c94, 0xd444d344d244d6d5, 0x1d4400000040, 0x128fffeed00, 0x50048844300e4400, 0x6895802814c0892, 0x4cd344c90a6c0a93,
-  0xa5cd344c94c020b, 0xe44d244c844c1, 0x440a930689640b44, 0x2000d344c9, 0xfffeede400001d88, 0x100e440000000074, 0xa54020488028148, 0xb44000e44c844c1,
-  0x1dac00000028, 0x68fffeee34, 0x88028150200e4400, 0xc138020892068904, 0xe48d244c948c844, 0x2000000000, 0xfffeee7000001dd8, 0x100e480000000058,
-  0xa5802815c048848, 0xb44000e44c844c1, 0x1dfc00000054, 0x124fffeeea4, 0x92068950300e4400, 0x9340020488028108, 0xc144c84cd33c020a, 0x44000e44d244c944,
-  0x68904880281300e, 0xa64d3440a930892, 0x44d244c944c844c1, 0x700a93440b44000e, 0xd3, 0x1e5400000010, 0x24fffeef70, 0x1000000000,
-  0xfffeef8000001e68, 0x4c, 0x1e7c00000010, 0x20fffeefb8, 0x1000000000, 0xfffeefc400001e90, 0x3c, 0x1ea400000010,
-  0x28fffeefec, 0x1000000000, 0xfffef00000001eb8, 0x4c, 0x1ecc00000010, 0x38fffef038, 0x1000000000, 0xfffef05c00001ee0,
-  0x3c, 0x1ef400000010, 0x1f0fffef084, 0xb400000000, 0xfffef26000001f08, 0x400e4400000005ac, 0xa7c020a93028154, 0xb44000e44d344c1,
-  0xe44d344c10a8402, 0x890e95f0020b4400, 0x88540c9478089206, 0x44c8012403109604, 0x44d444d244c944c1, 0xe44d344d644d5, 0x20a930281400e44, 0x20e9508920689c4,
-  0x4810960c94048840, 0x44d244c954d6d4c8, 0xe4cd344c144d5, 0x540a930281400e44, 0xc94089206890488, 0xd6d4c86810960e95, 0x89048870d5d2c958, 0x960e950c94089206,
-  0xd6d5d4d2c9c84810, 0x480e950892068950, 0x1800d5d2c9, 0xfffef75400001fc0, 0x200e440000000038, 0xe44c15c028150, 0x1fdc00000034, 0x74fffef770,
-  0x54048844200e4400, 0x44c844c10a540281, 0x44c10a4c0b44000e, 0xc1440b44000e48c8, 0xe4cc848, 0x201400000034, 0x88fffef7ac, 0x5c048844200e4400,
-  0x48c844c10a540281, 0x44c10a500b44000e, 0xa440b44000e44c8, 0xb44000e50c844c1, 0x204c00000010, 0x24fffef7fc, 0x1000000000, 0xfffef80c00002060,
-  0x2c, 0x207400000010, 0x34fffef824, 0x1000000000, 0xfffef84400002088, 0x48, 0x209c00000010, 0x44fffef878]
+  0x2c000e48c9, 0xfffeeb9400001c80, 0x200e440000000080, 0x814c089244048844, 0x44c10a4002068902, 0xe48d244c948c8, 0x3800000b44, 0xfffeebe400001cb0,
+  0x200e48000000008c, 0x689600281048848, 0x44c944c848c10a5c, 0xc144c9440b44000e, 0x200e4c000e48c844, 0x68904880281, 0x1cec00000054, 0xf4fffeec34,
+  0x81068948400e4400, 0xc940a9308925c02, 0x210960e9504886c, 0xd444d344d244c850, 0xc948c144d644d544, 0x281400e44000e44, 0xa93089206890488, 0xc85810960e950c94,
+  0xd444d344d244d6d5, 0x1d4400000040, 0x128fffeecd0, 0x50048844300e4400, 0x6895802814c0892, 0x4cd344c90a6c0a93, 0xa5cd344c94c020b, 0xe44d244c844c1,
+  0x440a930689640b44, 0x2000d344c9, 0xfffeedb400001d88, 0x100e440000000074, 0xa54020488028148, 0xb44000e44c844c1, 0x1dac00000028, 0x68fffeee04,
+  0x88028150200e4400, 0xc138020892068904, 0xe48d244c948c844, 0x2000000000, 0xfffeee4000001dd8, 0x100e480000000058, 0xa5802815c048848, 0xb44000e44c844c1,
+  0x1dfc00000054, 0x124fffeee74, 0x92068950300e4400, 0x9340020488028108, 0xc144c84cd33c020a, 0x44000e44d244c944, 0x68904880281300e, 0xa64d3440a930892,
+  0x44d244c944c844c1, 0x700a93440b44000e, 0xd3, 0x1e5400000010, 0x24fffeef40, 0x1000000000, 0xfffeef5000001e68, 0x4c,
+  0x1e7c00000010, 0x20fffeef88, 0x1000000000, 0xfffeef9400001e90, 0x3c, 0x1ea400000010, 0x28fffeefbc, 0x1000000000,
+  0xfffeefd000001eb8, 0x4c, 0x1ecc00000010, 0x38fffef008, 0x1000000000, 0xfffef02c00001ee0, 0x3c, 0x1ef400000010,
+  0x1f0fffef054, 0xb400000000, 0xfffef23000001f08, 0x400e4400000005ac, 0xa7c020a93028154, 0xb44000e44d344c1, 0xe44d344c10a8402, 0x890e95f0020b4400,
+  0x88540c9478089206, 0x44c8012403109604, 0x44d444d244c944c1, 0xe44d344d644d5, 0x20a930281400e44, 0x20e9508920689c4, 0x4810960c94048840, 0x44d244c954d6d4c8,
+  0xe4cd344c144d5, 0x540a930281400e44, 0xc94089206890488, 0xd6d4c86810960e95, 0x89048870d5d2c958, 0x960e950c94089206, 0xd6d5d4d2c9c84810, 0x480e950892068950,
+  0x1800d5d2c9, 0xfffef72400001fc0, 0x200e440000000038, 0xe44c15c028150, 0x1fdc00000034, 0x74fffef740, 0x54048844200e4400, 0x44c844c10a540281,
+  0x44c10a4c0b44000e, 0xc1440b44000e48c8, 0xe4cc848, 0x201400000034, 0x88fffef77c, 0x5c048844200e4400, 0x48c844c10a540281, 0x44c10a500b44000e,
+  0xa440b44000e44c8, 0xb44000e50c844c1, 0x204c00000010, 0x24fffef7cc, 0x1000000000, 0xfffef7dc00002060, 0x2c, 0x207400000010]
 def postTextW18 : List Nat := [
-  0x1000000000, 0xfffef8a8000020b0, 0x48, 0x20c400000010, 0x48fffef8dc, 0x1000000000, 0xfffef910000020d8, 0x28,
-  0x20ec00000018, 0x20fffef924, 0x4c048844100e4400, 0x1400000281, 0xfffef92800002108, 0x100e440000000018, 0x1800028148, 0xfffef92800002120,
-  0x100e440000000014, 0x28148, 0x213c00000010, 0x34fffef94c, 0x2000000000, 0xfffef96c00002150, 0x100e48000000007c, 0x5002028150048848,
-  0xe44c844c1, 0x217400000024, 0x7cfffef9c4, 0x8904884c200e4c00, 0xc844c10a5c028106, 0xb44000e44c950, 0x219c0000006c, 0x164fffefa18,
-  0x810c9458300e4800, 0x9306896008924c02, 0x44c854020488540a, 0x44d344d244c944c1, 0x81300e44000e44d4, 0x9308920689048802, 0x44c950c84c0c940a, 0x44d444c144d344d2,
-  0x940281300e44000e, 0xe4cd448c1480c, 0x9206890281300e44, 0x488780c940a9308, 0x220c0000001c, 0x44fffefb0c, 0x8104884c100e5400, 0xe4cc144c85002,
-  0x222c00000030, 0x9cfffefb30, 0x4c068944200e4400, 0xc10a580202810488, 0x44000e44c944c848, 0x44c94cc844c1440b, 0x2c0000000e, 0xfffefb9800002260,
-  0x300e4800000000a4, 0x810a93068904885c, 0xc848d27008926402, 0xe4cc944d34cc144, 0x2400000000, 0xfffefc0c00002290, 0x200e68000000008c, 0x206890488028150,
-  0xe48c948c144c838, 0x2c00000000, 0xfffefc70000022b8, 0x300e440000000134, 0x4880281580a934c, 0xdc0308924c0689, 0x44d244c94cc844c1, 0x24000e48d3,
-  0xfffefd74000022e8, 0x200e4c000000008c, 0x740281068904884c, 0xe48c944c144c80a, 0x20000b4400, 0xfffefdd800002310, 0x200e5c0000000054, 0x5402810689048850,
-  0xe44c948c144c8, 0x233400000044, 0x16cfffefe08, 0x64068944300e4400, 0x600c940281600892, 0xc80aac020a930488, 0xd244c944d344c144, 0x500b44000e44d448,
-  0x44c948c144d344c8, 0xe44d448d2, 0x237c00000034, 0xc0fffeff2c, 0x92048858200e4800, 0xc144c80a68028108, 0x4c0b44000e50d244, 0xd24cc148c86c0689,
-  0xe48c944, 0x23b400000010, 0x108fffeffb4, 0x3000000000, 0xffff00a8000023c8, 0x300e4c00000000a0, 0x9308920689048854, 0x540202814c0c940a,
-  0x44d244c944c844c1, 0xe44d444d3, 0x23fc00000030, 0xf4ffff0114, 0x500a9344300e5000, 0x8902814c0c940488, 0x6002d27008925806, 0x48d344c944c144c8,
-  0x10000e44d4, 0xffff01d400002430, 0xb0, 0x244400000010, 0x20ffff0270, 0x3c00000000, 0xffff027c00002458, 0x500e4400000001f0,
-  0x6412970c940a9354, 0xe95089206890488, 0xc801800302811096, 0xd444d344d244c144, 0xc948d744d644d544, 0x2c00000e4c, 0xffff042c00002498, 0x300e4400000000a0]
+  0x34fffef7f4, 0x1000000000, 0xfffef81400002088, 0x48, 0x209c00000010, 0x44fffef848, 0x1000000000, 0xfffef878000020b0,
+  0x48, 0x20c400000010, 0x48fffef8ac, 0x1000000000, 0xfffef8e0000020d8, 0x28, 0x20ec00000018, 0x20fffef8f4,
+  0x4c048844100e4400, 0x1400000281, 0xfffef8f800002108, 0x100e440000000018, 0x1800028148, 0xfffef8f800002120, 0x100e440000000014, 0x28148,
+  0x213c00000010, 0x34fffef91c, 0x2000000000, 0xfffef93c00002150, 0x100e48000000007c, 0x5002028150048848, 0xe44c844c1, 0x217400000024,
+  0x7cfffef994, 0x8904884c200e4c00, 0xc844c10a5c028106, 0xb44000e44c950, 0x219c0000006c, 0x164fffef9e8, 0x810c9458300e4800, 0x9306896008924c02,
+  0x44c854020488540a, 0x44d344d244c944c1, 0x81300e44000e44d4, 0x9308920689048802, 0x44c950c84c0c940a, 0x44d444c144d344d2, 0x940281300e44000e, 0xe4cd448c1480c,
+  0x9206890281300e44, 0x488780c940a9308, 0x220c00000030, 0x9cfffefadc, 0x4c068944200e4400, 0xc10a580202810488, 0x44000e44c944c848, 0x44c94cc844c1440b,
+  0x2c0000000e, 0xfffefb4400002240, 0x300e4800000000a4, 0x810a93068904885c, 0xc848d27008926402, 0xe4cc944d34cc144, 0x2400000000, 0xfffefbb800002270,
+  0x200e68000000008c, 0x206890488028150, 0xe48c948c144c838, 0x2c00000000, 0xfffefc1c00002298, 0x300e440000000134, 0x4880281580a934c, 0xdc0308924c0689,
+  0x44d244c94cc844c1, 0x24000e48d3, 0xfffefd20000022c8, 0x200e4c000000008c, 0x740281068904884c, 0xe48c944c144c80a, 0x20000b4400, 0xfffefd84000022f0,
+  0x200e5c0000000054, 0x5402810689048850, 0xe44c948c144c8, 0x231400000044, 0x16cfffefdb4, 0x64068944300e4400, 0x600c940281600892, 0xc80aac020a930488,
+  0xd244c944d344c144, 0x500b44000e44d448, 0x44c948c144d344c8, 0xe44d448d2, 0x235c00000034, 0xc0fffefed8, 0x92048858200e4800, 0xc144c80a68028108,
+  0x4c0b44000e50d244, 0xd24cc148c86c0689, 0xe48c944, 0x239400000010, 0x108fffeff60, 0x3000000000, 0xffff0054000023a8, 0x300e4c00000000a0,
+  0x9308920689048854, 0x540202814c0c940a, 0x44d244c944c844c1, 0xe44d444d3, 0x23dc00000030, 0xf4ffff00c0, 0x500a9344300e5000, 0x8902814c0c940488,
+  0x6002d27008925806, 0x48d344c944c144c8, 0x10000e44d4, 0xffff018000002410, 0xb0, 0x242400000030, 0xa8ffff021c, 0x93068948300e5000,
+  0xc9408920488580a, 0x44c844c158020281, 0x44d444d344d244c9, 0x100000000e, 0xffff029000002458, 0x20, 0x246c0000002c, 0xa0ffff029c]
 def postTextW19 : List Nat := [
-  0x81580a9350048844, 0xc84c020892068902, 0xc944d24cd344c148, 0x2400000e44, 0xffff049c000024c8, 0x200e44000000006c, 0x689028164048844, 0xe44c948c144c86c,
-  0x3400000000, 0xffff04e0000024f0, 0x200e4800000000d8, 0x7802810892048858, 0xe54d244c148c80a, 0xc86c06894c0b4400, 0xe48c944d24cc148, 0x2800000000,
-  0xffff058000002528, 0x200e480000000070, 0x8858089248068948, 0x50c844c160028104, 0xe44d244c9, 0x255400000028, 0xb4ffff05c4, 0x89048854200e4400,
-  0xa3c020892028106, 0x48c944d24cc144c8, 0x2c0b44000e, 0xffff064c00002580, 0x300e440000000094, 0x48802815c089244, 0x44c84c020a930689, 0x4cd348d244c944c1,
-  0x240000000e, 0xffff06b0000025b0, 0x200e44000000004c, 0x281048854068948, 0xe4cc948c144c850, 0x2800000000, 0xffff06d4000025d8, 0x200e48000000008c,
-  0x815408924c068948, 0xc144c83c02048802, 0xe4cc948d244, 0x260400000028, 0x90ffff0734, 0x92068948200e4400, 0x4c02048802815c08, 0x44c944d24cc844c1,
-  0x3c0000000e, 0xffff079800002630, 0x300e48000000013c, 0x9308920689048858, 0x44c10aa00202810a, 0x44d344d244c944c8, 0x44c840020b44000e, 0x48c944d24cd344c1,
-  0x2c0000000e, 0xffff089400002670, 0x200e4c00000000a4, 0xc10a540281068960, 0x480b44000e4cc94c, 0xc948c144c8680488, 0x2400000e48, 0xffff0908000026a0,
-  0x200e44000000007c, 0x488028150068948, 0x48c94cc844c14402, 0x2c0000000e, 0xffff095c000026c8, 0x300e4400000000a8, 0x9308920689048854, 0xc844c1780202810a,
-  0xe44d344d244c944, 0x2c00000000, 0xffff09d4000026f8, 0x300e4400000000b8, 0x89204884c0a9344, 0xc174020281068958, 0xd344d244c944c844, 0x2400000e44,
-  0xffff0a5c00002728, 0x200e440000000048, 0x281068950048848, 0xe4cc948c144c850, 0x2800000000, 0xffff0a7c00002750, 0x200e440000000080, 0x281580892068948,
-  0x44c144c840020488, 0xe48c948d2, 0x277c00000024, 0x70ffff0ad0, 0x88028154200e4400, 0xc144c84002068904, 0xe48c948, 0x27a400000030,
-  0x150ffff0b18, 0x500a9344300e4400, 0x8904880281540892, 0x44c144c80a580206, 0xe44d344d244c9, 0x3400000b44, 0xffff0c34000027d8, 0x300e440000000178,
-  0x81540892500a9344, 0xc944c0689048802, 0xc944c144c80a7002, 0xe44d444d344d244, 0x38000b4400, 0xffff0d7400002810, 0x200e4400000000d0, 0x815008924c068944,
-  0x44c80a3802048802, 0xe4cc948d244c1, 0x44c144c834020b44, 0xe4cc948d2, 0x284c00000038, 0x1bcffff0e08, 0x4c0c9444500e4400, 0x9304880281540689,
-  0x920104030e95480a, 0x44c13402d2380208, 0x44d444d344c944c8, 0x34000e44d5, 0xffff0f8800002888, 0x500e4800000001f8, 0x2815c0a93068948, 0x94480e9508920488]
+  0x50048844300e4400, 0x9206890281580a93, 0xd344c148c84c0208, 0xe44c944d24c, 0x249c00000024, 0x6cffff030c, 0x64048844200e4400, 0xc144c86c06890281,
+  0xe44c948, 0x24c40000003c, 0x13cffff0350, 0x89048858300e4800, 0x202810a93089206, 0x44c944c844c10aa0, 0xb44000e44d344d2, 0x4cd344c144c84002,
+  0xe48c944d2, 0x250400000034, 0xccffff044c, 0x9206894c400e5000, 0xa9304885c0c9408, 0x44c1700202810e95, 0x44d344d244c944c8, 0xe44d544d4,
+  0x253c00000020, 0x58ffff04e0, 0x8802814c200e4400, 0x48c144c86c068904, 0x3c000e4cc9, 0xffff051400002560, 0x500e440000000200, 0xa9306895c109644,
+  0x9508920488600c94, 0x18803028112970e, 0x44d344c944c144c8, 0x48d744d644d544d4, 0x34000e4cd2, 0xffff06d4000025a0, 0x200e4800000000d8, 0x7802810892048858,
+  0xe54d244c148c80a, 0xc86c06894c0b4400, 0xe48c944d24cc148, 0x2800000000, 0xffff0774000025d8, 0x200e480000000070, 0x8858089248068948, 0x50c844c160028104,
+  0xe44d244c9, 0x260400000028, 0xb4ffff07b8, 0x89048854200e4400, 0xa3c020892028106, 0x48c944d24cc144c8, 0x2c0b44000e, 0xffff084000002630,
+  0x300e440000000094, 0x48802815c089244, 0x44c84c020a930689, 0x4cd348d244c944c1, 0x240000000e, 0xffff08a400002660, 0x200e44000000004c, 0x281048854068948,
+  0xe4cc948c144c850, 0x2800000000, 0xffff08c800002688, 0x200e48000000008c, 0x815408924c068948, 0xc144c83c02048802, 0xe4cc948d244, 0x26b400000028,
+  0xc8ffff0928, 0x89048850200e4400, 0xa64020281089206, 0x44c944d24cc844c1, 0x2c0b44000e, 0xffff09c4000026e0, 0x200e4c00000000a4, 0xc10a540281068960,
+  0x480b44000e4cc94c, 0xc948c144c8680488, 0x2400000e48, 0xffff0a3800002710, 0x200e44000000007c, 0x488028150068948, 0x48c94cc844c14402, 0x2c0000000e,
+  0xffff0a8c00002738, 0x300e4400000000a8, 0x9308920689048854, 0xc844c1780202810a, 0xe44d344d244c944, 0x2c00000000, 0xffff0b0400002768, 0x300e4400000000e0,
+  0x9308920689048854, 0x44c10a8c0202810a, 0x44d344d244c944c8, 0x240b44000e, 0xffff0bb400002798, 0x200e440000000048, 0x281068950048848, 0xe4cc948c144c850,
+  0x2800000000, 0xffff0bd4000027c0, 0x200e440000000080, 0x281580892068948, 0x44c144c840020488, 0xe48c948d2, 0x27ec00000024, 0x70ffff0c28,
+  0x88028154200e4400, 0xc144c84002068904, 0xe48c948, 0x281400000030, 0x150ffff0c70, 0x500a9344300e4400, 0x8904880281540892, 0x44c144c80a580206,
+  0xe44d344d244c9, 0x3400000b44, 0xffff0d8c00002848, 0x300e440000000178, 0x81540892500a9344, 0xc944c0689048802, 0xc944c144c80a7002, 0xe44d444d344d244]
 def postTextW20 : List Nat := [
-  0x44c844c101a4030c, 0x44d444d344d244c9, 0x20000e44d5, 0xffff1148000028c0, 0x200e6c000000006c, 0x5402810689048850, 0xe4cc948c144c8, 0x28e400000024,
-  0x68ffff1190, 0x54068944200e4400, 0xc144c87004880281, 0xe4cc948, 0x290c00000030, 0x18cffff11d0, 0x4c068944300e4400, 0x204880281500892,
-  0xa58d354020a9348, 0x48c948d244c144c8, 0x540b44000e, 0xffff132800002940, 0x300e440000000170, 0x689048850089244, 0x20a93440202814c, 0xc944c144d344c890,
-  0x300e44000e44d248, 0x892068904880281, 0x48d244c144c80a48, 0xc8600b44000e44c9, 0xe48d248c944c144, 0x7c00000000, 0xffff144000002998, 0x400e440000000268,
-  0x89206894c0e9544, 0x940a930488028160, 0x44c144c80a98020c, 0x48d444d344d244c9, 0x966c0b44000e48d5, 0x2109654d6380210, 0x60d6440b44d60a3c, 0x44d444c944c144c8,
-  0xe4cd244d34cd5, 0x8904880281400e44, 0x950c940a93089206, 0xb44d60a6410960e, 0xd60a580b44d60a44, 0x44d6580b44, 0xffff162800002a18, 0x200e440000000150,
-  0x6c02810892048850, 0xe44d244c844c10a, 0xc144c80a640b4400, 0x440b44000e50d244, 0xc944c80a74020689, 0x44000e4cd248c144, 0x340000000b, 0xffff173000002a60,
-  0x300e440000000100, 0x8154068958048844, 0xc94480a93089202, 0xd244c144c80a7002, 0xe48c948d444d344, 0x50000b4400, 0xffff17f800002a98, 0x400e4400000004b0,
-  0x89206894c0c9444, 0x4c0a93048802815c, 0x44c80a0138030e95, 0x44d344d244c944c1, 0xb44000e48d448d5, 0x44c144c80a028803, 0x44d54cd444d244c9, 0xb44000e44d3,
-  0x2aec00000048, 0xf4ffff1c54, 0x92068948400e4400, 0xa93048802815c08, 0xa58020e950c9450, 0x44d244c944c144c8, 0xe48d548d444d3, 0xc944c144c8480b44,
-  0xd444d34cd544d244, 0x1000000e50, 0xffff1cfc00002b38, 0xbc, 0x2b4c00000010, 0xb0ffff1da4, 0x5000000000, 0xffff1e4000002b60,
-  0x400e4400000003b8, 0x689048860089254, 0xc844c10a90020281, 0x44000e44d244c944, 0x950a934c0c94540b, 0xd544d444d35c020e, 0x950c940a9301e803, 0x44d358021096440e,
-  0xd644d544d4, 0x2bb40000004c, 0x164ffff21a4, 0x93068964400e4800, 0x88480202810c940a, 0xd244c87002089204, 0xd448d344c944c144, 0x281400e44000e44,
-  0xa93089206890488, 0x44c168d2c8600c94, 0xe44d448d344c9, 0x2c0400000010, 0x8ffff22b8, 0x7800000000, 0xffff22ac00002c18, 0xf00e4400000003f0,
-  0x8802815406894c03, 0xc10a00f403109604, 0xe44d648c944c844, 0x93700e95700b4400, 0x9a4c14985c0c940a, 0x9908925412974c18, 0x44d201b4031a9b16, 0x44d744d544d444d3,
-  0x6cdb44da44d944d8, 0xe950c940a930892, 0x189a169914981297, 0xdad9d8d7d2481a9b, 0xd544d444d344db, 0x2c9400000010, 0x1cffff2620, 0x1000000000]
+  0x38000b4400, 0xffff0ecc00002880, 0x200e4400000000d0, 0x815008924c068944, 0x44c80a3802048802, 0xe4cc948d244c1, 0x44c144c834020b44, 0xe4cc948d2,
+  0x28bc00000038, 0x1bcffff0f60, 0x4c0c9444500e4400, 0x9304880281540689, 0x920104030e95480a, 0x44c13402d2380208, 0x44d444d344c944c8, 0x34000e44d5,
+  0xffff10e0000028f8, 0x500e4800000001f8, 0x2815c0a93068948, 0x94480e9508920488, 0x44c844c101a4030c, 0x44d444d344d244c9, 0x20000e44d5, 0xffff12a000002930,
+  0x200e6c000000006c, 0x5402810689048850, 0xe4cc948c144c8, 0x295400000024, 0x68ffff12e8, 0x54068944200e4400, 0xc144c87004880281, 0xe4cc948,
+  0x297c00000030, 0x18cffff1328, 0x4c068944300e4400, 0x204880281500892, 0xa58d354020a9348, 0x48c948d244c144c8, 0x540b44000e, 0xffff1480000029b0,
+  0x300e440000000170, 0x689048850089244, 0x20a93440202814c, 0xc944c144d344c890, 0x300e44000e44d248, 0x892068904880281, 0x48d244c144c80a48, 0xc8600b44000e44c9,
+  0xe48d248c944c144, 0x7c00000000, 0xffff159800002a08, 0x400e440000000268, 0x89206894c0e9544, 0x940a930488028160, 0x44c144c80a98020c, 0x48d444d344d244c9,
+  0x966c0b44000e48d5, 0x2109654d6380210, 0x60d6440b44d60a3c, 0x44d444c944c144c8, 0xe4cd244d34cd5, 0x8904880281400e44, 0x950c940a93089206, 0xb44d60a6410960e,
+  0xd60a580b44d60a44, 0x44d6580b44, 0xffff178000002a88, 0x200e440000000150, 0x6c02810892048850, 0xe44d244c844c10a, 0xc144c80a640b4400, 0x440b44000e50d244,
+  0xc944c80a74020689, 0x44000e4cd248c144, 0x340000000b, 0xffff188800002ad0, 0x300e440000000100, 0x8154068958048844, 0xc94480a93089202, 0xd244c144c80a7002,
+  0xe48c948d444d344, 0x50000b4400, 0xffff195000002b08, 0x400e4400000004b0, 0x89206894c0c9444, 0x4c0a93048802815c, 0x44c80a0138030e95, 0x44d344d244c944c1,
+  0xb44000e48d448d5, 0x44c144c80a028803, 0x44d54cd444d244c9, 0xb44000e44d3, 0x2b5c00000048, 0xf4ffff1dac, 0x92068948400e4400, 0xa93048802815c08,
+  0xa58020e950c9450, 0x44d244c944c144c8, 0xe48d548d444d3, 0xc944c144c8480b44, 0xd444d34cd544d244, 0x1000000e50, 0xffff1e5400002ba8, 0xbc,
+  0x2bbc00000010, 0xb0ffff1efc, 0x5000000000, 0xffff1f9800002bd0, 0x400e4400000003b8, 0x689048860089254, 0xc844c10a90020281, 0x44000e44d244c944,
+  0x950a934c0c94540b, 0xd544d444d35c020e, 0x950c940a9301e803, 0x44d358021096440e, 0xd644d544d4, 0x2c240000004c, 0x164ffff22fc, 0x93068964400e4800,
+  0x88480202810c940a, 0xd244c87002089204, 0xd448d344c944c144, 0x281400e44000e44, 0xa93089206890488, 0x44c168d2c8600c94, 0xe44d448d344c9, 0x2c7400000010]
 def postTextW21 : List Nat := [
-  0xffff262800002ca8, 0x20]
+  0x8ffff2410, 0x7800000000, 0xffff240400002c88, 0xf00e4400000003f0, 0x8802815406894c03, 0xc10a00f403109604, 0xe44d648c944c844, 0x93700e95700b4400,
+  0x9a4c14985c0c940a, 0x9908925412974c18, 0x44d201b4031a9b16, 0x44d744d544d444d3, 0x6cdb44da44d944d8, 0xe950c940a930892, 0x189a169914981297, 0xdad9d8d7d2481a9b,
+  0xd544d444d344db, 0x2d0400000010, 0x1cffff2778, 0x1000000000, 0xffff278000002d18, 0x20]
 def postTextWords : List Nat :=
   postTextW0 ++ postTextW1 ++ postTextW2 ++ postTextW3 ++ postTextW4 ++ postTextW5 ++ postTextW6 ++ postTextW7 ++ postTextW8 ++ postTextW9 ++ postTextW10 ++ postTextW11 ++ postTextW12 ++ postTextW13 ++ postTextW14 ++ postTextW15 ++ postTextW16 ++ postTextW17 ++ postTextW18 ++ postTextW19 ++ postTextW20 ++ postTextW21
-def postText : List Byte := u64Bytes postTextWords 21520
+def postText : List Byte := u64Bytes postTextWords 21680
 
 def dataBytesW0 : List Nat := [
   0x40018560, 0x40018568, 0x40018570, 0x40018578, 0x40018580, 0x40018590, 0x400185a0, 0x400185b0,
@@ -49156,7 +49536,7 @@ def dataBytes : List Byte := u64Bytes dataBytesWords 45824
 
 /-- The R+X segment: headers, `.text`, `.rodata`, `.eh_frame`. -/
 def textSegment : Segment :=
-  { vaddr := 0x40000000, memsz := 0x1d410, perm := ⟨true, false, true⟩,
+  { vaddr := 0x40000000, memsz := 0x1d4b0, perm := ⟨true, false, true⟩,
     data := preText ++ text.flatMap (fun t => wordBytes t.encode) ++ postText }
 
 /-- The R+W segment: `.data`, `.sdata`, `.sbss`, `.bss`. -/
@@ -49167,10 +49547,10 @@ def dataSegment : Segment :=
 /-! Sizes, as equations so that proofs need not repeat the numbers. -/
 theorem textLen_eq : textLen = 24481 := rfl
 theorem preTextLen_eq : preTextLen = 380 := rfl
-def postTextLen : Nat := 21520
+def postTextLen : Nat := 21680
 def dataBytesLen : Nat := 45824
 def dataBytesWordsLen : Nat := 5728
-theorem textMemsz_eq : textSegment.memsz = 0x1d410 := rfl
+theorem textMemsz_eq : textSegment.memsz = 0x1d4b0 := rfl
 theorem dataMemsz_eq : dataSegment.memsz = 0x4026230 := rfl
 
 /-- The load segments. -/

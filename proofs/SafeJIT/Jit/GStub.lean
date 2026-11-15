@@ -164,19 +164,6 @@ theorem gW_guard {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (k : Nat) (hk : k < s
   iframe Hg Hn Ht
   ipureintro; exact ⟨h64, hvl, htk⟩
 
-/-- The function pointer `j->fn`. -/
-theorem gW_fn {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
-    gW e n sp s ⊢ ptsN e.j (.own 1) rwPerm 8 e.fp ∗ (ptsN e.j (.own 1) rwPerm 8 e.fp -∗ gW e n sp s) := by
-  iintro HW
-  ihave ⟨Hs, HG⟩ := gW_open $$ HW
-  unfold gR
-  icases HG with ⟨Hos, HS, He, HA, HC, HF, HX, HM, HD, HB⟩
-  iframe HX
-  iintro HX
-  iapply gW_close
-  unfold gR
-  iframe Hs Hos HS He HA HC HF HX HM HD HB
-
 /-- `deopt_exit`. -/
 theorem gW_de {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
     gW e n sp s ⊢ ptsN (e.j + 48#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.deoptExit) ∗

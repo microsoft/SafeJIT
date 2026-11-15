@@ -259,7 +259,10 @@ already done. Our assessment of the current proof:
    updates the cache. The shape transitions on a store are proven in `Sep/PropSet.lean`.
 2. **Register allocation with deopt metadata**, together with type facts across loops and
    bounds-check elimination. Verified guard elimination across back-edges is the class of
-   bugs behind CVE-2019-8518.
+   bugs behind CVE-2019-8518. *In progress:* the first five locals now live in callee-saved
+   registers (`s0`, `s8`–`s11`). The prologue loads them, and helper calls and the deopt exit
+   spill them back to the frame (`spillCode`/`fillCode` in `Jit/Prologue.lean`), so the frame
+   is still complete whenever anyone else can observe it.
 3. **JIT-code reclamation** (see above), together with collectable functions (closures).
 4. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
    of immediate practical relevance to the Linux kernel.

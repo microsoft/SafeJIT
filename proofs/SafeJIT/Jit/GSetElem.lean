@@ -89,8 +89,8 @@ set_option hygiene false in
 local macro "se_tail " rs:term ", " st:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073798184; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073798184
+  repeat (sl_pc_notin 1073798688; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073798688
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret
@@ -344,10 +344,10 @@ theorem w_setElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   iintro %yc %⟨hcl, -⟩ HW
   rcarry hcl
   ihave HW := gW_congr rfl (congrArg Prod.snd (exec_callHelper' H_SET_ELEM e.i s2)) $$ HW
-  have hT : ({ s2 with buf := s2.buf ++ chW H_SET_ELEM } : JS).stype.length = s.stype.length := by
+  have hT : ({ s2 with buf := s2.buf ++ chW e.i H_SET_ELEM } : JS).stype.length = s.stype.length := by
     show s2.stype.length = _; rw [hL3t]
-  have hB : ({ s2 with buf := s2.buf ++ chW H_SET_ELEM } : JS).buf.length ≤ s.buf.length + 44 := by
-    simp only [chW, List.length_append, List.length_cons, List.length_nil]; omega
-  generalize ({ s2 with buf := s2.buf ++ chW H_SET_ELEM } : JS) = sT at hT hB ⊢
+  have hB : ({ s2 with buf := s2.buf ++ chW e.i H_SET_ELEM } : JS).buf.length ≤ s.buf.length + 44 := by
+    have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega
+  generalize ({ s2 with buf := s2.buf ++ chW e.i H_SET_ELEM } : JS) = sT at hT hB ⊢
   se_tail A0, sT
 end SafeJIT.Jit

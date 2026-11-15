@@ -19,13 +19,13 @@ theorem bi_ltN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 20 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do SLT A3 A0 A1; biBoolTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802672#64) :
+    (hpc : pc = 1073803176#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_pbool (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802220#64)
+  bi_seg_tail (bi_pbool (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802724#64)
     (T := T) (m := m) (w0 := w0) (w := encR 0 A1 A0 2 A3 0x33) hn hn' hsp0 hclT r0 r3 r2 r8 r20 r11
     (by decide) hd (by first | exact hds | (simp only [exec_put, XOR]; exact hds)) (by bi_len)
     (by rw [hm]; simp only [exec_bind]; rfl) rfl)
@@ -39,7 +39,7 @@ theorem bi_gtN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 20 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do SLT A3 A1 A0; biBoolTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802616#64) :
+    (hpc : pc = 1073803120#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -47,7 +47,7 @@ theorem bi_gtN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_pbool (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802220#64)
+  bi_seg_tail (bi_pbool (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802724#64)
     (T := T) (m := m) (w0 := w0) (w := encR 0 A0 A1 2 A3 0x33) hn hn' hsp0 hclT r0 r3 r2 r8 r20 r11
     (by decide) hd (by first | exact hds | (simp only [exec_put, XOR]; exact hds)) (by bi_len)
     (by rw [hm]; simp only [exec_bind]; rfl) rfl)
@@ -61,7 +61,7 @@ theorem bi_leN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 20 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do SLT A3 A1 A0; XORI A3 A3 1; biBoolTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802632#64) :
+    (hpc : pc = 1073803136#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -69,7 +69,7 @@ theorem bi_leN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_pxbool (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802644#64)
+  bi_seg_tail (bi_pxbool (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073803148#64)
     (T := T) (m := m) (w0 := w0) (w := encR 0 A0 A1 2 A3 0x33) hn hn' hsp0 hclT r0 r3 r2 r8 r20 r11
     (by decide) hd hds (by bi_len)
     (by rw [hm]; simp only [exec_bind]; rfl) rfl)
@@ -83,7 +83,7 @@ theorem bi_geN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 20 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do SLT A3 A0 A1; XORI A3 A3 1; biBoolTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802600#64) :
+    (hpc : pc = 1073803104#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -91,7 +91,7 @@ theorem bi_geN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_pxbool (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802644#64)
+  bi_seg_tail (bi_pxbool (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073803148#64)
     (T := T) (m := m) (w0 := w0) (w := encR 0 A1 A0 2 A3 0x33) hn hn' hsp0 hclT r0 r3 r2 r8 r20 r11
     (by decide) hd hds (by bi_len)
     (by rw [hm]; simp only [exec_bind]; rfl) rfl)
@@ -105,7 +105,7 @@ theorem bi_eqN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 20 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do XOR A3 A0 A1; SLTIU A3 A3 1; biBoolTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802192#64) :
+    (hpc : pc = 1073802696#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -114,7 +114,7 @@ theorem bi_eqN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_pbool (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802220#64)
+  bi_seg_tail (bi_pbool (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802724#64)
     (T := (exec (XOR A3 A0 A1) e.i T).2) (m := m) (w0 := w0) (w := encI 1 A3 3 A3 0x13) hn hn' hsp0 hclT r0 r3 r2 r8 r20 r11
     (by decide) hd (by first | exact hds | (simp only [exec_put, XOR]; exact hds)) (by bi_len)
     (by rw [hm]; simp only [exec_bind]; rfl) rfl)
@@ -128,7 +128,7 @@ theorem bi_neN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 20 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do XOR A3 A0 A1; SLTU A3 ZERO A3; biBoolTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802700#64) :
+    (hpc : pc = 1073803204#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -138,7 +138,7 @@ theorem bi_neN {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_boolTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802228#64)
+  bi_seg_tail (bi_boolTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802732#64)
     (T := (exec (SLTU A3 ZERO A3) e.i (exec (XOR A3 A0 A1) e.i T).2).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by simp only [XOR, SLTU, exec_put]; exact hds) (by bi_len)
     (by rw [hm]; simp only [exec_bind]) rfl)
@@ -151,7 +151,7 @@ theorem bi_ltS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
     (r8 : z 8 = e.j) (r19 : z 19 = BitVec.ofNat 64 o) (r21 : z 21 = BitVec.ofNat 64 t) (ho : o < 256)
     (hl : T.buf.length + 2 < 2 ^ 28) (hF : T.fix.length + 1 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (jumpToPcUnless (if o = Sep.Op.JMP_IF_TRUE then BLT ^^^ 1 else BLT) A0 A1 t) e.i T).2)
-    (hpc : pc = 1073802672#64) :
+    (hpc : pc = 1073803176#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -159,7 +159,7 @@ theorem bi_ltS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802752#64)
+  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073803256#64)
     (T := T) (m := m) (w0 := w0) (f3 := BLT) (x := A0) (yv := A1) (o := o) (t := t) hn hn' hsp0 hclT r0 r3 r2 r8
     (by rw [r11]; rfl) (by rw [r12]; rfl) (by rw [r13]; rfl) r19 r21 (by decide) (by decide) (by decide) ho hl hF hm rfl)
 
@@ -171,7 +171,7 @@ theorem bi_leS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
     (r8 : z 8 = e.j) (r19 : z 19 = BitVec.ofNat 64 o) (r21 : z 21 = BitVec.ofNat 64 t) (ho : o < 256)
     (hl : T.buf.length + 2 < 2 ^ 28) (hF : T.fix.length + 1 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (jumpToPcUnless (if o = Sep.Op.JMP_IF_TRUE then BGE ^^^ 1 else BGE) A1 A0 t) e.i T).2)
-    (hpc : pc = 1073802632#64) :
+    (hpc : pc = 1073803136#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -179,7 +179,7 @@ theorem bi_leS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802752#64)
+  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073803256#64)
     (T := T) (m := m) (w0 := w0) (f3 := BGE) (x := A1) (yv := A0) (o := o) (t := t) hn hn' hsp0 hclT r0 r3 r2 r8
     (by rw [r11]; rfl) (by rw [r12]; rfl) (by rw [r13]; rfl) r19 r21 (by decide) (by decide) (by decide) ho hl hF hm rfl)
 
@@ -191,7 +191,7 @@ theorem bi_gtS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
     (r8 : z 8 = e.j) (r19 : z 19 = BitVec.ofNat 64 o) (r21 : z 21 = BitVec.ofNat 64 t) (ho : o < 256)
     (hl : T.buf.length + 2 < 2 ^ 28) (hF : T.fix.length + 1 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (jumpToPcUnless (if o = Sep.Op.JMP_IF_TRUE then BLT ^^^ 1 else BLT) A1 A0 t) e.i T).2)
-    (hpc : pc = 1073802616#64) :
+    (hpc : pc = 1073803120#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -200,7 +200,7 @@ theorem bi_gtS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802752#64)
+  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073803256#64)
     (T := T) (m := m) (w0 := w0) (f3 := BLT) (x := A1) (yv := A0) (o := o) (t := t) hn hn' hsp0 hclT r0 r3 r2 r8
     (by rw [r11]; rfl) (by rw [r12]; rfl) (by rw [r13]; rfl) r19 r21 (by decide) (by decide) (by decide) ho hl hF hm rfl)
 
@@ -212,7 +212,7 @@ theorem bi_geS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
     (r8 : z 8 = e.j) (r19 : z 19 = BitVec.ofNat 64 o) (r21 : z 21 = BitVec.ofNat 64 t) (ho : o < 256)
     (hl : T.buf.length + 2 < 2 ^ 28) (hF : T.fix.length + 1 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (jumpToPcUnless (if o = Sep.Op.JMP_IF_TRUE then BGE ^^^ 1 else BGE) A0 A1 t) e.i T).2)
-    (hpc : pc = 1073802600#64) :
+    (hpc : pc = 1073803104#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -220,7 +220,7 @@ theorem bi_geS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802752#64)
+  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073803256#64)
     (T := T) (m := m) (w0 := w0) (f3 := BGE) (x := A0) (yv := A1) (o := o) (t := t) hn hn' hsp0 hclT r0 r3 r2 r8
     (by rw [r11]; rfl) (by rw [r12]; rfl) (by rw [r13]; rfl) r19 r21 (by decide) (by decide) (by decide) ho hl hF hm rfl)
 
@@ -232,7 +232,7 @@ theorem bi_eqS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
     (r8 : z 8 = e.j) (r19 : z 19 = BitVec.ofNat 64 o) (r21 : z 21 = BitVec.ofNat 64 t) (ho : o < 256)
     (hl : T.buf.length + 2 < 2 ^ 28) (hF : T.fix.length + 1 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (jumpToPcUnless (if o = Sep.Op.JMP_IF_TRUE then BEQ ^^^ 1 else BEQ) A0 A1 t) e.i T).2)
-    (hpc : pc = 1073802192#64) :
+    (hpc : pc = 1073802696#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -240,7 +240,7 @@ theorem bi_eqS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802752#64)
+  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073803256#64)
     (T := T) (m := m) (w0 := w0) (f3 := BEQ) (x := A0) (yv := A1) (o := o) (t := t) hn hn' hsp0 hclT r0 r3 r2 r8
     (by rw [r11]; rfl) (by rw [r12]; rfl) (by rw [r13]; rfl) r19 r21 (by decide) (by decide) (by decide) ho hl hF hm rfl)
 
@@ -252,7 +252,7 @@ theorem bi_neS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
     (r8 : z 8 = e.j) (r19 : z 19 = BitVec.ofNat 64 o) (r21 : z 21 = BitVec.ofNat 64 t) (ho : o < 256)
     (hl : T.buf.length + 2 < 2 ^ 28) (hF : T.fix.length + 1 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (jumpToPcUnless (if o = Sep.Op.JMP_IF_TRUE then BNE ^^^ 1 else BNE) A0 A1 t) e.i T).2)
-    (hpc : pc = 1073802700#64) :
+    (hpc : pc = 1073803204#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   bi_br
@@ -260,7 +260,7 @@ theorem bi_neS {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 6
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802752#64)
+  bi_seg_tail (bi_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q3) (f := f) (s := s) (pc := 1073803256#64)
     (T := T) (m := m) (w0 := w0) (f3 := BNE) (x := A0) (yv := A1) (o := o) (t := t) hn hn' hsp0 hclT r0 r3 r2 r8
     (by rw [r11]; rfl) (by rw [r12]; rfl) (by rw [r13]; rfl) r19 r21 (by decide) (by decide) (by decide) ho hl hF hm rfl)
 
