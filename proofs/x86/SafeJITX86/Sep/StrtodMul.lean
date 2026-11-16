@@ -25,6 +25,18 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.make_double_spec.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.bn_shr1_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.bn_bitlen_spec.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.bn_cmp_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.bn_sub_spec.Stmt]
 
+/-- `bn_muladd_spec` without the register facts in its postcondition. -/
+theorem sd_muladd_weak {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = &__bn_muladd#64) (hpr' : pm'.r = true) :
+    ⊢ textCode -∗ bnAt (f .GPR)[7]! -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
+      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(bnAt (f .GPR)[7]!)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have M := bn_muladd_spec (E := E) (Φ := Φ) (ra := ra) (dq' := dq') hcfg hrip hpr'
+  iintro #Ht HA Hr K
+  iapply M $$ Ht HA Hr
+  iintro %f2 %hx ⟨HA, -⟩ Hr
+  iapply K $$ %f2 %hx HA Hr
+
 set_option maxHeartbeats 8000000 in
 /-- `0x410cfd`: `den = 1`. -/
 theorem sd_cfd (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410cfd#64)
@@ -72,7 +84,7 @@ theorem sd_mul_iter (hpr' : pm'.r = true) {ds : List Byte} (hl : ds.length = 801
   · rw [h12]; exact hdat.readable hfit rfl (by omega)
   xstep Hc; xstep Hc; xstep Hc
   iapply (sd_call iprop(bnAt 0x43cd40#64) hcfg _ 0x40de00#64 (by simp [sdCalls]) hrip (by sd_r)
-    (sdc_bn1 bn_muladd_spec (by sd_r) _)) $$ Hc Ht Hs HN
+    (sdc_bn1 sd_muladd_weak (by sd_r) _)) $$ Hc Ht Hs HN
   iintro %f2 %⟨hc2, hr2, h42, hk2⟩ Hs HN
   have g15 : (f2 .GPR)[15]! = Gr[15]! := by rw [hk2 15 (by decide)]; sd_r
   have g12 : (f2 .GPR)[12]! = 0x43cf60#64 + BitVec.ofNat 64 (j + 1) := by
