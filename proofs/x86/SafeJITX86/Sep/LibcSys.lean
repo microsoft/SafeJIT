@@ -192,4 +192,359 @@ spec_holds mmap_spec := by
     iapply HK $$ %f1 %v %(pageUp Gr[6]!.toNat)
       %⟨hcfg, hrip, h0, h4', hk, .inr ⟨⟨hal, hv⟩, rfl⟩⟩ Hb Hos He Hr
 
+/-! ## `munmap`, `mprotect`, `clock_gettime` -/
+
+omit G in
+/-- The wrappers' `lea 0xfff(%rax),%rdx; cmp $0xffe,%rdx; jbe` error test. -/
+theorem jbe_isErr (v : BitVec 64) :
+    (BitVec.ofBool ((v + 4095#64).usubOverflow 4094#64) = 1#1 ∨
+      BitVec.ofBool (v + 4095#64 - 4094#64 == 0) = 1#1) ↔ Proc.Sys.isErr v := by
+  rw [← sysFailed_iff]; unfold sysFailed; bv_decide
+
+def munmapCode : List Byte :=
+  [0xb8, 0x0b, 0x00, 0x00, 0x00, 0x31, 0xd2, 0x45, 0x31, 0xd2, 0x45, 0x31, 0xc0, 0x45, 0x31, 0xc9,
+   0x0f, 0x05, 0x48, 0x8d, 0x90, 0xff, 0x0f, 0x00, 0x00, 0x48, 0x81, 0xfa, 0xfe, 0x0f, 0x00, 0x00,
+   0x76, 0x06, 0xc3, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0xf7, 0xd8, 0x89, 0x05, 0x64, 0xc1, 0x02, 0x00,
+   0xb8, 0xff, 0xff, 0xff, 0xff, 0xc3]
+
+theorem munmap_code : textCode ⊢ codeAt 0x4110f0#64 munmapCode := textCode_code (by decide +kernel)
+
+set_option maxHeartbeats 4000000 in
+spec_holds munmap_spec := by
+  replace hrip : f .RIP = 0x4110f0#64 := hrip
+  generalize hG : f .GPR = Gr at *
+  iintro #Ht Hos He Hb Hr HK
+  ihave #Hc := munmap_code $$ Ht
+  xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
+  try simp (disch := decide) only [gpr32, *, vector_set!_getElem!_ne] at hgpr
+  iapply (wp_sys_munmap (os := os) ?hcall hcfg.TF ?hnr ?hd ?hal ?hlen hpg) $$ Hc Hos Hb
+  case hcall =>
+    intro μ os hcode
+    have := code_fetch hcode (by decide) (x := 0x411100#64) (n := 2) (v := syscallInsn)
+      (by decide) (by decide +kernel)
+    simp only [atSyscall, hrip]
+    exact ⟨this.2, this.1⟩
+  all_goals try (simp (disch := decide) only [sysArg_0, sysArg_1,
+    gpr_0, hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self])
+  all_goals try (first | decide | (simp; done) | exact hlen | exact hal)
+  iintro %v %ds' %rcx %r11 %hv Hb Hos
+  have hcfg' := (hcfg.set_gpr (sysRetGprs f v rcx r11)).set_rip (f .RIP + 2)
+  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x411102#64 := by
+    simp only [Regs.set_same, hrip]; rfl
+  have hgpr' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .GPR =
+      ((((((((Gr.set! 0 11#64).set! 2 0#64).set! 10 0#64).set! 8 0#64).set! 9 0#64).set! 0 v).set! 1 rcx).set! 11 r11) := by
+    simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, sysRetGprs, hgpr,
+      vector_set_eq_set!]
+  generalize (f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2) = f1 at hcfg' hrip' hgpr' ⊢
+  clear hcfg hrip hgpr hzf hsf hpf hcf hof
+  revert hcfg' hrip' hgpr'; intro hcfg hrip hgpr
+  xstep Hc; xstep Hc; xstep Hc
+  rcases hv with ⟨he, rfl⟩ | ⟨rfl, rfl⟩
+  · rw [if_pos ((jbe_isErr v).2 he)] at hrip
+    ihave He := errno_open $$ He
+    icases He with ⟨%w, He⟩
+    xstep Hc
+    have hw : gpr32 f1 0 = -(v.setWidth 32) := by
+      simp (disch := decide) only [gpr32, *, vector_set!_getElem!_self, vector_set!_getElem!_ne]
+      bv_decide
+    xstep Hc with He writes (bytesOf 4 (-(v.setWidth 32)))
+    · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp)
+    · simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp)
+    · exact writes_store _
+    · rw [hw]; exact hdat.store (n := 4) (by simp) (by decide) _
+    ihave He := errno_intro $$ He
+    xstep Hc
+    xstep Hc with Hr (v := ra)
+    · simpa (disch := decide) only [hgpr, vector_set!_getElem!_ne] using hdat.load8 hfit
+    · simpa (disch := decide) [hgpr, vector_set!_getElem!_ne] using
+        hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
+    iapply HK $$ %f1 %⟨hcfg, hrip, ?_, ?_⟩ [Hb Hos He] Hr
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    · intro i hi; rw [hgpr]
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne]
+    iexists ds'
+    isplitl []
+    · ipureintro; left; constructor
+      · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+      · rfl
+    iframe Hb Hos He
+  · rw [if_neg (by decide)] at hrip
+    xstep Hc with Hr (v := ra)
+    · simpa (disch := decide) only [hgpr, vector_set!_getElem!_ne] using hdat.load8 hfit
+    · simpa (disch := decide) [hgpr, vector_set!_getElem!_ne] using
+        hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
+    iapply HK $$ %f1 %⟨hcfg, hrip, ?_, ?_⟩ [Hb Hos He] Hr
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    · intro i hi; rw [hgpr]
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne]
+    iexists []
+    isplitl []
+    · ipureintro; right; constructor
+      · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+      · rfl
+    iframe Hb Hos He
+
+def mprotectCode : List Byte :=
+  [0x48, 0x63, 0xd2, 0xb8, 0x0a, 0x00, 0x00, 0x00, 0x45, 0x31, 0xd2, 0x45, 0x31, 0xc0, 0x45, 0x31,
+   0xc9, 0x0f, 0x05, 0x48, 0x8d, 0x90, 0xff, 0x0f, 0x00, 0x00, 0x48, 0x81, 0xfa, 0xfe, 0x0f, 0x00,
+   0x00, 0x76, 0x05, 0xc3, 0x0f, 0x1f, 0x40, 0x00, 0xf7, 0xd8, 0x89, 0x05, 0x24, 0xc1, 0x02, 0x00,
+   0xb8, 0xff, 0xff, 0xff, 0xff, 0xc3]
+
+theorem mprotect_code : textCode ⊢ codeAt 0x411130#64 mprotectCode := textCode_code (by decide +kernel)
+
+set_option maxHeartbeats 4000000 in
+spec_holds mprotect_spec := by
+  replace hrip : f .RIP = 0x411130#64 := hrip
+  generalize hG : f .GPR = Gr at *
+  iintro #Ht Hos He Hb Hr HK
+  ihave #Hc := mprotect_code $$ Ht
+  xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
+  try simp (disch := decide) only [gpr32, *] at hgpr
+  iapply (wp_sys_mprotect (os := os) ?hcall hcfg.TF ?hnr ?hd ?hal ?hlen hpg) $$ Hc Hos Hb
+  case hcall =>
+    intro μ os hcode
+    have := code_fetch hcode (by decide) (x := 0x411141#64) (n := 2) (v := syscallInsn)
+      (by decide) (by decide +kernel)
+    simp only [atSyscall, hrip]
+    exact ⟨this.2, this.1⟩
+  all_goals try (simp (disch := decide) only [sysArg_0, sysArg_1, sysArg_2,
+    gpr_0, hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self])
+  all_goals try (first | decide | (simp; done) | exact hlen | exact hal)
+  iintro %v %p' %rcx %r11 %hv Hb Hos
+  have hcfg' := (hcfg.set_gpr (sysRetGprs f v rcx r11)).set_rip (f .RIP + 2)
+  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x411143#64 := by
+    simp only [Regs.set_same, hrip]; rfl
+  have hgpr' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .GPR =
+      ((((((((Gr.set! 2 ((Gr[2]!.setWidth 32).signExtend 64)).set! 0 10#64).set! 10 0#64).set! 8 0#64).set! 9 0#64).set! 0 v).set! 1 rcx).set! 11 r11) := by
+    simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, sysRetGprs, hgpr,
+      vector_set_eq_set!]
+  generalize (f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2) = f1 at hcfg' hrip' hgpr' ⊢
+  clear hcfg hrip hgpr hzf hsf hpf hcf hof
+  revert hcfg' hrip' hgpr'; intro hcfg hrip hgpr
+  xstep Hc; xstep Hc; xstep Hc
+  rcases hv with ⟨he, rfl⟩ | ⟨rfl, rfl⟩
+  · rw [if_pos ((jbe_isErr v).2 he)] at hrip
+    ihave He := errno_open $$ He
+    icases He with ⟨%w, He⟩
+    xstep Hc
+    have hw : gpr32 f1 0 = -(v.setWidth 32) := by
+      simp (disch := decide) only [gpr32, *, vector_set!_getElem!_self, vector_set!_getElem!_ne]
+      bv_decide
+    xstep Hc with He writes (bytesOf 4 (-(v.setWidth 32)))
+    · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp)
+    · simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp)
+    · exact writes_store _
+    · rw [hw]; exact hdat.store (n := 4) (by simp) (by decide) _
+    ihave He := errno_intro $$ He
+    xstep Hc
+    xstep Hc with Hr (v := ra)
+    · simpa (disch := decide) only [hgpr, vector_set!_getElem!_ne] using hdat.load8 hfit
+    · simpa (disch := decide) [hgpr, vector_set!_getElem!_ne] using
+        hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
+    iapply HK $$ %f1 %⟨hcfg, hrip, ?_, ?_⟩ [Hb Hos He] Hr
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    · intro i hi; rw [hgpr]
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne]
+    iexists p'
+    isplitl []
+    · ipureintro; left; constructor
+      · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+      · rfl
+    iframe Hb Hos He
+  · rw [if_neg (by decide)] at hrip
+    xstep Hc with Hr (v := ra)
+    · simpa (disch := decide) only [hgpr, vector_set!_getElem!_ne] using hdat.load8 hfit
+    · simpa (disch := decide) [hgpr, vector_set!_getElem!_ne] using
+        hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
+    iapply HK $$ %f1 %⟨hcfg, hrip, ?_, ?_⟩ [Hb Hos He] Hr
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    · intro i hi; rw [hgpr]
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne]
+    iexists _
+    isplitl []
+    · ipureintro; right; constructor
+      · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+      · rfl
+    iframe Hb Hos He
+
+def clock_gettimeCode : List Byte :=
+  [0x48, 0x63, 0xff, 0xb8, 0xe4, 0x00, 0x00, 0x00, 0x31, 0xd2, 0x45, 0x31, 0xd2, 0x45, 0x31, 0xc0,
+   0x45, 0x31, 0xc9, 0x0f, 0x05, 0x48, 0x8d, 0x90, 0xff, 0x0f, 0x00, 0x00, 0x48, 0x81, 0xfa, 0xfe,
+   0x0f, 0x00, 0x00, 0x76, 0x0b, 0xc3, 0x66, 0x2e, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00,
+   0xf7, 0xd8, 0x89, 0x05, 0xdc, 0xc0, 0x02, 0x00, 0xb8, 0xff, 0xff, 0xff, 0xff, 0xc3]
+
+theorem clock_gettime_code : textCode ⊢ codeAt 0x411170#64 clock_gettimeCode := textCode_code (by decide +kernel)
+
+set_option maxHeartbeats 4000000 in
+spec_holds clock_gettime_spec := by
+  replace hrip : f .RIP = 0x411170#64 := hrip
+  generalize hG : f .GPR = Gr at *
+  iintro #Ht Hos He Hb Hr HK
+  ihave #Hc := clock_gettime_code $$ Ht
+  xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
+  try simp (disch := decide) only [gpr32, *] at hgpr
+  iapply (wp_sys_clock_gettime (os := os) ?hcall hcfg.TF ?hnr ?hd hpw) $$ Hc Hos Hb
+  case hcall =>
+    intro μ os hcode
+    have := code_fetch hcode (by decide) (x := 0x411183#64) (n := 2) (v := syscallInsn)
+      (by decide) (by decide +kernel)
+    simp only [atSyscall, hrip]
+    exact ⟨this.2, this.1⟩
+  all_goals try (simp (disch := decide) only [sysArg_1,
+    gpr_0, hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self])
+  all_goals try (first | decide | (simp; done) | exact hlen | exact hal)
+  iintro %v %w' %rcx %r11 %hv Hos Hb
+  have hcfg' := (hcfg.set_gpr (sysRetGprs f v rcx r11)).set_rip (f .RIP + 2)
+  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x411185#64 := by
+    simp only [Regs.set_same, hrip]; rfl
+  have hgpr' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .GPR =
+      (((((((((Gr.set! 7 ((Gr[7]!.setWidth 32).signExtend 64)).set! 0 228#64).set! 2 0#64).set! 10 0#64).set! 8 0#64).set! 9 0#64).set! 0 v).set! 1 rcx).set! 11 r11) := by
+    simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, sysRetGprs, hgpr,
+      vector_set_eq_set!]
+  generalize (f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2) = f1 at hcfg' hrip' hgpr' ⊢
+  clear hcfg hrip hgpr hzf hsf hpf hcf hof
+  revert hcfg' hrip' hgpr'; intro hcfg hrip hgpr
+  xstep Hc; xstep Hc; xstep Hc
+  rcases hv with he | rfl
+  · rw [if_pos ((jbe_isErr v).2 he)] at hrip
+    ihave He := errno_open $$ He
+    icases He with ⟨%w, He⟩
+    xstep Hc
+    have hw : gpr32 f1 0 = -(v.setWidth 32) := by
+      simp (disch := decide) only [gpr32, *, vector_set!_getElem!_self, vector_set!_getElem!_ne]
+      bv_decide
+    xstep Hc with He writes (bytesOf 4 (-(v.setWidth 32)))
+    · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp)
+    · simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp)
+    · exact writes_store _
+    · rw [hw]; exact hdat.store (n := 4) (by simp) (by decide) _
+    ihave He := errno_intro $$ He
+    xstep Hc
+    xstep Hc with Hr (v := ra)
+    · simpa (disch := decide) only [hgpr, vector_set!_getElem!_ne] using hdat.load8 hfit
+    · simpa (disch := decide) [hgpr, vector_set!_getElem!_ne] using
+        hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
+    iapply HK $$ %f1 %⟨hcfg, hrip, ?_, ?_⟩ [Hb Hos He] Hr
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    · intro i hi; rw [hgpr]
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne]
+    iexists w'
+    isplitl []
+    · ipureintro; left
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+    iframe Hb Hos He
+  · rw [if_neg (by decide)] at hrip
+    xstep Hc with Hr (v := ra)
+    · simpa (disch := decide) only [hgpr, vector_set!_getElem!_ne] using hdat.load8 hfit
+    · simpa (disch := decide) [hgpr, vector_set!_getElem!_ne] using
+        hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
+    iapply HK $$ %f1 %⟨hcfg, hrip, ?_, ?_⟩ [Hb Hos He] Hr
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    · intro i hi; rw [hgpr]
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne]
+    iexists w'
+    isplitl []
+    · ipureintro; right
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    iframe Hb Hos He
+
+/-! ## `__syscall_ret` and `__syscall` -/
+
+def syscallRetCode : List Byte :=
+  [0x48, 0x89, 0xf8, 0x48, 0x81, 0xff, 0x01, 0xf0, 0xff, 0xff, 0x73, 0x04, 0xc3, 0x0f, 0x1f, 0x00,
+   0xf7, 0xd8, 0x89, 0x05, 0x0c, 0xc2, 0x02, 0x00, 0x48, 0xc7, 0xc0, 0xff, 0xff, 0xff, 0xff, 0xc3]
+
+theorem syscallRet_code : textCode ⊢ codeAt 0x411060#64 syscallRetCode :=
+  textCode_code (by decide +kernel)
+
+set_option maxHeartbeats 4000000 in
+spec_holds syscall_ret_spec := by
+  replace hrip : f .RIP = 0x411060#64 := hrip
+  generalize hG : f .GPR = Gr at *
+  iintro #Ht He Hr HK
+  ihave #Hc := syscallRet_code $$ Ht
+  xstep Hc; xstep Hc; xstep Hc
+  have hf : sysFailed Gr[7]! ↔ BitVec.ofBool (Gr[7]!.usubOverflow 18446744073709547521#64) = 0#1 := by
+    unfold sysFailed; bv_decide
+  by_cases h : sysFailed Gr[7]!
+  · rw [if_pos (hf.1 h)] at hrip
+    ihave He := errno_open $$ He
+    icases He with ⟨%w, He⟩
+    xstep Hc
+    have hw : gpr32 f 0 = -(Gr[7]!.setWidth 32) := by
+      simp (disch := decide) only [gpr32, *, vector_set!_getElem!_self]
+      bv_decide
+    xstep Hc with He writes (bytesOf 4 (-(Gr[7]!.setWidth 32)))
+    · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp)
+    · simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp)
+    · exact writes_store _
+    · rw [hw]; exact hdat.store (n := 4) (by simp) (by decide) _
+    ihave He := errno_intro $$ He
+    xstep Hc
+    xstep Hc with Hr (v := ra)
+    · simpa (disch := decide) only [hgpr, vector_set!_getElem!_ne] using hdat.load8 hfit
+    · simpa (disch := decide) [hgpr, vector_set!_getElem!_ne] using
+        hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
+    iapply HK $$ %f %⟨hcfg, hrip, ?_, ?_⟩ [He] Hr
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    · intro i hi; rw [hgpr]
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne]
+    isplitl []
+    · ipureintro
+      rw [hgpr, sysRetVal, if_pos h]
+      simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+    iexact He
+  · rw [if_neg (fun h' => h (hf.2 h'))] at hrip
+    xstep Hc with Hr (v := ra)
+    · simpa (disch := decide) only [hgpr, vector_set!_getElem!_ne] using hdat.load8 hfit
+    · simpa (disch := decide) [hgpr, vector_set!_getElem!_ne] using
+        hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
+    iapply HK $$ %f %⟨hcfg, hrip, ?_, ?_⟩ [He] Hr
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    · intro i hi; rw [hgpr]
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne]
+    isplitl []
+    · ipureintro
+      rw [hgpr, sysRetVal, if_neg h]
+      simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    iexact He
+
+def syscallCode : List Byte :=
+  [0x48, 0x89, 0xf8, 0x4d, 0x89, 0xc2, 0x48, 0x89, 0xf7, 0x4d, 0x89, 0xc8, 0x48, 0x89, 0xd6, 0x4c,
+   0x8b, 0x4c, 0x24, 0x08, 0x48, 0x89, 0xca, 0x0f, 0x05, 0xc3]
+
+theorem syscall_code : textCode ⊢ codeAt 0x411040#64 syscallCode := textCode_code (by decide +kernel)
+
+set_option maxHeartbeats 4000000 in
+spec_holds syscall_spec := by
+  replace hrip : f .RIP = 0x411040#64 := hrip
+  generalize hG : f .GPR = Gr at *
+  iintro #Ht Ha HK
+  ihave #Hc := syscall_code $$ Ht
+  rw [ptsN_eq_bytes, bytesOf_qword]
+  xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
+  xstep Hc with Ha (v := a6)
+  · simpa using (huser 0 (by simp [qword])).canonical
+  · simpa using hdat.load8 hfit
+  · simpa using hdat.readable hfit hpr (n := 8) (off := 0) (by simp [qword])
+  xstep Hc
+  iapply HK $$ %f %⟨hcfg, hrip, ?_⟩ Ha
+  rw [hgpr, syscallRegs]; vset_ext
+
 end SafeJIT.X86.Sep
