@@ -106,7 +106,7 @@ theorem cycle_rep_movs_b (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
         Functions.RDI ((f .GPR)[Functions.RDI]! + BitVec.ofNat 64 (1 * ((f .GPR)[Functions.RCX]!).toNat)))
         Functions.RCX 0#64 ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 0xf3#8, .read (.AK_ifetch ()) (pc + 1) 1 0xa4#8] ++
+      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0xf3#8, .read (.AK_ifetch ()) (pc + 1) 1 0xa4#8] ++
         movsEvs (f .GPR)[Functions.RSI]! (f .GPR)[Functions.RDI]! 1 v
           ((f .GPR)[Functions.RCX]!).toNat)
       orc ([⟨1, 0xf3#8⟩, ⟨1, 0xa4#8⟩] ++ movsAns 1 v ((f .GPR)[Functions.RCX]!).toNat) f cycle := by
@@ -128,7 +128,7 @@ theorem cycle_rep_movs_b (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
     twalk
     all_goals
       simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-      refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
+      refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
       · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
       · (try twalk_fold) <;> first | rfl | mem_close
       · rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.sub_self]

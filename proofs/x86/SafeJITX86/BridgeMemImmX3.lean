@@ -18,7 +18,7 @@ theorem cycle_store_imm8_sx8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 5 ∧
       f' .GPR = f .GPR ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 0xc6#8, .read (.AK_ifetch ()) (pc + 1) 1 b, .read (.AK_ifetch ()) (pc + 2) 1 s, .read (.AK_ifetch ()) (pc + 3) 1 d, .read (.AK_ifetch ()) (pc + 4) 1 i, .write ea 1 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0xc6#8, .read (.AK_ifetch ()) (pc + 1) 1 b, .read (.AK_ifetch ()) (pc + 2) 1 s, .read (.AK_ifetch ()) (pc + 3) 1 d, .read (.AK_ifetch ()) (pc + 4) 1 i, .write ea 1 i]) orc
       [⟨1, 0xc6#8⟩, ⟨1, b⟩, ⟨1, s⟩, ⟨1, d⟩, ⟨1, i⟩] f cycle := by
   intro m ix ea
   unfold TextPC at htx
@@ -28,7 +28,7 @@ theorem cycle_store_imm8_sx8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
   rcases hsc with hsc | hsc | hsc | hsc <;> twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
+    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, m, ix, ea])

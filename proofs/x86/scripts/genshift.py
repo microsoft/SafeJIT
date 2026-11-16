@@ -41,7 +41,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
       f' .GPR = {gpr} ∧
       (n ≠ 0 → f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
         f' .PF = Functions.compute_PF (v.setWidth 8)) ∧
-      evs = [{', '.join(evs)}]) orc
+      f' .ZMM = f .ZMM ∧ evs = [{', '.join(evs)}]) orc
       [{', '.join(orc)}] f cycle := by
   intro m a n v
   unfold TextPC at htx
@@ -49,7 +49,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
   twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try intro hn) <;> (try twalk_fold) <;> (try simp only [idx_rm, idx_rm_rex, access_mask, Nat.reduceLT, gpr32, {"Functions.blend, " if form == 'one' else ""}m, a, n, v] at *) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'] at *)

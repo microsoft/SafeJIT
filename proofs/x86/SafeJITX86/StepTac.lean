@@ -14,7 +14,11 @@ lemma `L` (possibly with named arguments for data values, e.g.
   data accesses are left as goals, in that order, followed by the
   continuation, in which `f`, `hcfg`, `hrip`, `hgpr`, `hzf`, … now describe the
   state after the instruction (the old ones are shadowed), simplified with
-  the old register facts.
+  the old register facts.  Every bridge lemma states the vector register file
+  (`f' .ZMM = f .ZMM` for the integer instructions), so `hzmm` is carried
+  along: from `hzmm : f .ZMM = Z` it is again `hzmm : f .ZMM = Z` after the
+  step, and without one it relates the new `f .ZMM` to the old (`f✝ .ZMM`),
+  and from then on to that state.
 
 Without `L`, `x86_step` tries the bridge lemmas (`cycle_*`) whose literal
 instruction bytes match the code, and uses one that applies, preferring one
