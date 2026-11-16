@@ -152,6 +152,24 @@ macro "wside" he:term : tactic => `(tactic| first
   | (rw [$he:term]; exact writes_store _)
   | (rw [$he:term]; exact hdat.store (by simp) (by decide) _))
 
+omit G in
+theorem writes_store_at {μ : Mem} {a b : Addr} {n m : Nat} (w : BitVec (8 * n)) (h : a = b)
+    (hm : m = n) : Writes b m μ (μ.store a n w) := by subst h hm; exact writes_store w
+
+omit G in
+theorem holds_store_at {μ : Mem} {a b : Addr} {p : Perm} {bs : List Byte} {n : Nat}
+    (hd : Holds μ b p bs) (hl : bs.length = n) (hn : n < 2 ^ 64) (w : BitVec (8 * n)) (h : a = b) :
+    Holds (μ.store a n w) b p (bytesOf n w) := h ▸ hd.store hl hn w
+
+set_option hygiene false in
+/-- The side goals of an 8-byte push to an owned stack word at `b` (`he : a = _`). -/
+macro "pside" he:term : tactic => `(tactic| first
+  | exact canonical_at (user_canonical0 (by simp) huser) (by (try rw [$he:term]) <;> bv_omega)
+  | exact readable_at (hdat.readable8' hfit rfl) (by (try rw [$he:term]) <;> bv_omega)
+  | exact writable_at (hdat.writable8 hfit rfl) (by (try rw [$he:term]) <;> bv_omega)
+  | exact writes_store_at _ (by (try rw [$he:term]) <;> bv_omega) (by simp)
+  | exact holds_store_at hdat (by simp) (by decide) _ (by (try rw [$he:term]) <;> bv_omega))
+
 set_option hygiene false in
 /-- `wside` for an 8-byte store. -/
 macro "wside8" he:term : tactic => `(tactic| first
@@ -404,7 +422,7 @@ theorem p_cmp (hpr' : pm'.r = true) (k : Nat) (hk : k ≤ str.length)
 set_option hygiene false in
 /-- A register the last steps did not write. -/
 macro "kept" h:term : tactic => `(tactic| (
-  rw [hgpr]; (try simp (disch := decide) only [vector_set!_getElem!_ne]); exact $h))
+  rw [hgpr] <;> (try simp (disch := decide) only [vector_set!_getElem!_ne]) <;> exact $h))
 
 set_option hygiene false in
 /-- A branch condition that a NUL character cannot satisfy. -/
@@ -795,4 +813,5 @@ theorem p_wsloop (hpr' : pm'.r = true) (hr : ps.r = true) :
   | succ n ih => intro j hj; exact p_ws hpr' hr j (fun _ => ih (j + 1) (by omega))
 
 end
+
 end SafeJIT.X86.Sep
