@@ -1,5 +1,5 @@
 import SafeJIT.Holds
-import SafeJITX86.Sep.Rules
+import SafeJITX86.Sep.Text
 
 /-! The interface of `SafeJITX86.Sep.Memset`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -10,14 +10,6 @@ open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
-
-/-- The bytes of `memset`, `0x4106d0`–`0x410712`. -/
-def memsetCode : List Byte :=
-  [0x48, 0x89, 0xf8, 0x48, 0x89, 0xf9, 0x48, 0x8d, 0x3c, 0x3a, 0x41, 0x89, 0xf0, 0x48, 0x85, 0xd2,
-   0x74, 0x2e, 0x48, 0x89, 0xfa, 0x48, 0x29, 0xc2, 0x83, 0xe2, 0x01, 0x74, 0x13, 0x48, 0x8d, 0x48,
-   0x01, 0x40, 0x88, 0x30, 0x48, 0x39, 0xf9, 0x74, 0x18, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
-   0x44, 0x88, 0x01, 0x48, 0x83, 0xc1, 0x02, 0x44, 0x88, 0x41, 0xff, 0x48, 0x39, 0xf9, 0x75, 0xf0,
-   0xc3, 0xc3]
 
 variable [G : EngineGS]
 
@@ -36,10 +28,10 @@ abbrev memsetK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (n : Nat) (dq' : D
 copies of the fill byte, RAX = RDI, RSP popped, RCX, RDX, RDI and R8 clobbered, and the
 other general-purpose registers unchanged. -/
 spec_theorem memset_spec {E : CoPset} {Φ : Byte → IP} {bs : List Byte} {ra : Addr} {dq' : DFrac}
-    {pd pm' : Perm} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4106d0#64)
+    {pd pm' : Perm} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = &memset#64)
     (hlen : (f .GPR)[2]!.toNat = bs.length) (hpd : pd.r = true ∧ pd.w = true)
     (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x4106d0#64 memsetCode -∗ bytesAt (f .GPR)[7]! pd bs -∗
+    ⊢ textCode -∗ bytesAt (f .GPR)[7]! pd bs -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       memsetK E Φ (f .GPR)[4]! ra bs.length dq' pd pm' (f .GPR) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}

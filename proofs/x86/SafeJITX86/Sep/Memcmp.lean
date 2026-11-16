@@ -30,7 +30,16 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
+/-- The bytes of `memcmp`, `0x410720`–`0x410753`. -/
+def memcmpCode : List Byte :=
+  [0x48, 0x85, 0xd2, 0x74, 0x2b, 0x31, 0xc0, 0xeb, 0x10, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
+   0x48, 0x83, 0xc0, 0x01, 0x48, 0x39, 0xc2, 0x74, 0x17, 0x0f, 0xb6, 0x0c, 0x06, 0x38, 0x0c, 0x07,
+   0x74, 0xee, 0x19, 0xc0, 0x83, 0xc8, 0x01, 0xc3, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00,
+   0x31, 0xc0, 0xc3]
+
 variable [G : EngineGS]
+
+theorem memcmp_code : textCode ⊢ codeAt 0x410720#64 memcmpCode := textCode_code (by decide +kernel)
 
 omit G in
 theorem take_succ_eq' {sa sb : List Byte} {i : Nat} (ha : i < sa.length) (hb : i < sb.length)
@@ -129,10 +138,12 @@ theorem memcmp_loop (hn : Gr[2]!.toNat = n) (ha : n ≤ sa.length) (hb : n ≤ s
 end
 
 spec_holds memcmp_spec := by
+  replace hrip : f .RIP = 0x410720#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := memcmp_loop (E := E) (Φ := Φ) (ra := ra) (dqa := dqa) (dqb := dqb) (dq' := dq')
     (rfl : Gr[2]!.toNat = _) ha hb (rfl : Gr[4]! = _) hra hrb hpr'
-  iintro #Hc Ha Hb Hr HK
+  iintro #Ht Ha Hb Hr HK
+  ihave #Hc := memcmp_code $$ Ht
   -- test %rdx,%rdx; je 410750
   xstep Hc
   xstep Hc

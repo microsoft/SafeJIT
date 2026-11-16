@@ -14,7 +14,17 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
+def reallocCode : List Byte :=
+  [0x48, 0x85, 0xff, 0x74, 0x4b, 0x41, 0x54, 0x55, 0x48, 0x89, 0xfd, 0x53, 0x4c, 0x8b, 0x67, 0xf0,
+   0x48, 0x89, 0xfb, 0x49, 0x39, 0xf4, 0x72, 0x08, 0x48, 0x89, 0xe8, 0x5b, 0x5d, 0x41, 0x5c, 0xc3,
+   0x48, 0x89, 0xf7, 0xe8, 0x98, 0xfd, 0xff, 0xff, 0x48, 0x89, 0xc5, 0x48, 0x85, 0xc0, 0x74, 0xe8,
+   0x4c, 0x89, 0xe2, 0x48, 0x89, 0xde, 0x48, 0x89, 0xc7, 0xe8, 0xf2, 0x0b, 0x00, 0x00, 0x48, 0x89,
+   0xdf, 0xe8, 0x5a, 0xff, 0xff, 0xff, 0x48, 0x89, 0xe8, 0x5b, 0x5d, 0x41, 0x5c, 0xc3, 0x66, 0x90,
+   0x48, 0x89, 0xf7, 0xe9, 0x68, 0xfd, 0xff, 0xff]
+
 variable [G : EngineGS]
+
+theorem realloc_code : textCode ⊢ codeAt 0x40fa30#64 reallocCode := textCode_code (by decide +kernel)
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.malloc_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.memcpy_spec.Stmt]
@@ -119,16 +129,14 @@ theorem r_grow (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os
     (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = p) (h5 : (f .GPR)[5]! = p)
     (h6 : (f .GPR)[6]! = BitVec.ofNat 64 n) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 bs.length)
     (hr : ∀ i ∈ [13, 14, 15], (f .GPR)[i]! = Gr[i]!) (hlt : bs.length < n) (hn : n < 2 ^ 64) :
-    ⊢ codeAt 0x40fa30#64 reallocCode -∗ codeAt 0x40f7f0#64 mallocCode -∗
-      codeAt 0x40f7a0#64 sizeClassCode -∗ codeAt 0x411080#64 mmapCode -∗
-      codeAt 0x410660#64 memcpyCode -∗ codeAt 0x40f9d0#64 freeCode -∗
+    ⊢ codeAt 0x40fa30#64 reallocCode -∗ textCode -∗
       allocInv -∗ osIs os -∗ errno -∗ slots (sp - 64) 4 -∗ slots (sp - 32) 1 -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗ bytesQ sp dq' pm' (qword ra) -∗
       mblock p bs.length bs -∗ reallocK E Φ sp ra p n bs os dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
-  iintro #Hc #Hm #Hz #Hy #Hmc #Hf HA Hos He Hs Hs1 Hb Hc' Hd Hr Hold K
+  iintro #Hc #Ht HA Hos He Hs Hs1 Hb Hc' Hd Hr Hold K
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ Hs1
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
   xstep Hc
@@ -156,7 +164,7 @@ theorem r_grow (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os
   have M := malloc_spec (E := E) (Φ := Φ) (os := os) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     hcfg hrip rfl
   rw [h4c, h7c, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn, show sp - 32 - 32 = sp - 64 by bv_omega] at M
-  iapply M $$ Hm Hz Hy HA Hos He Hs H0
+  iapply M $$ Ht HA Hos He Hs H0
   iintro %f2 %v %⟨hcfg2, hrip2, h02, h42, hk2⟩ Hv HA Hs Hos He H0
   ihave Hs := slots_mv (b := sp - 64) (by bv_omega) $$ Hs
   subst hra1
@@ -235,7 +243,7 @@ theorem r_grow (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os
     (ra := ra2) (dq := .own 1) (dq' := .own 1) (pm := rwPerm) (pd := rwPerm) (pm' := rwPerm)
     hcfg hrip m2 (by simp) rfl ⟨rfl, rfl⟩ rfl
   rw [m4, m6, m7] at M
-  iapply M $$ Hmc Hd Hd1 H0
+  iapply M $$ Ht Hd Hd1 H0
   iintro %f3 %⟨hcfg3, hrip3, r1, r8, hg3⟩ Hd Hd1 H0
   subst hra2
   rw [m6, m7]
@@ -275,7 +283,7 @@ theorem r_grow (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os
   have F := free_spec (E := E) (Φ := Φ) (ra := ra3) (dq' := .own 1) (pm' := rwPerm) (n := bs.length)
     (bs := bs) rfl hcfg hrip
   rw [n7, n4] at F
-  iapply F $$ Hf HA [Hh Ha Hd] H0
+  iapply F $$ Ht HA [Hh Ha Hd] H0
   · iright; iapply mblock_eq.2; iframe Hh Ha Hd; ipureintro; exact hb
   iintro %f4 %⟨hcfg4, hrip4, h44, hk4⟩ HA H0
   subst hra3
@@ -308,13 +316,15 @@ theorem r_grow (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os
 
 set_option maxHeartbeats 16000000 in
 spec_holds realloc_spec := by
+  replace hrip : f .RIP = 0x40fa30#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp
   generalize hp : Gr[7]! = p
   generalize hN : Gr[6]!.toNat = n
   have hdi : Gr[6]! = BitVec.ofNat 64 n := by rw [← hN]; simp
   have hn64 : n < 2 ^ 64 := by rw [← hN]; exact BitVec.isLt _
-  iintro #Hc #Hm #Hz #Hy #Hmc #Hf HA Hos He Hs Hr Hold K
+  iintro #Ht HA Hos He Hs Hr Hold K
+  ihave #Hc := realloc_code $$ Ht
   xstep Hc; xstep Hc
   by_cases hp0 : p = 0
   · subst hp0
@@ -338,7 +348,7 @@ spec_holds realloc_spec := by
       rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
         simp (disch := decide) only [vector_set!_getElem!_ne]
     rw [m4, m7, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn64] at M
-    iapply M $$ Hm Hz Hy HA Hos He Hs Hr
+    iapply M $$ Ht HA Hos He Hs Hr
     iintro %f' %v %hret Hv HA Hs Hos He Hr
     iapply K $$ %f' %v %(MRet_mono hret mk) [Hv] HA [Hl Hs] Hos He Hr
     · icases Hv with (%h | H)
@@ -437,7 +447,7 @@ spec_holds realloc_spec := by
   · rw [if_pos (by simp [BitVec.usubOverflow, Nat.mod_eq_of_lt hlen, Nat.mod_eq_of_lt hn64, hlt])]
       at hrip
     ihave H4 := slots_of_word $$ H4
-    iapply (r_grow hpr' hcfg hrip r4 r3 r5 r6 r12 rr hlt hn64) $$ Hc Hm Hz Hy Hmc Hf HA Hos He Hs H4
+    iapply (r_grow hpr' hcfg hrip r4 r3 r5 r6 r12 rr hlt hn64) $$ Hc Ht HA Hos He Hs H4
       H5 H6 H7 Hr Hold K
   rw [if_neg (by simp [BitVec.usubOverflow, Nat.mod_eq_of_lt hlen, Nat.mod_eq_of_lt hn64, hlt])]
     at hrip

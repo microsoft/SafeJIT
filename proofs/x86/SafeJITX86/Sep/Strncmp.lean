@@ -33,7 +33,16 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
+/-- The bytes of `strncmp`, `0x4107d0`–`0x41080b`. -/
+def strncmpCode : List Byte :=
+  [0x48, 0x85, 0xd2, 0x74, 0x33, 0x31, 0xc0, 0xeb, 0x14, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
+   0x84, 0xc9, 0x74, 0x24, 0x48, 0x83, 0xc0, 0x01, 0x48, 0x39, 0xc2, 0x74, 0x1b, 0x0f, 0xb6, 0x0c,
+   0x07, 0x44, 0x0f, 0xb6, 0x04, 0x06, 0x44, 0x38, 0xc1, 0x74, 0xe5, 0x0f, 0xb6, 0xc1, 0x44, 0x29,
+   0xc0, 0xc3, 0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0x31, 0xc0, 0xc3]
+
 variable [G : EngineGS]
+
+theorem strncmp_code : textCode ⊢ codeAt 0x4107d0#64 strncmpCode := textCode_code (by decide +kernel)
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {sa sb : List Byte} {dqa dqb dq' : DFrac}
@@ -157,10 +166,12 @@ theorem strncmp_loop (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hn : G
 end
 
 spec_holds strncmp_spec := by
+  replace hrip : f .RIP = 0x4107d0#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := strncmp_loop (E := E) (Φ := Φ) (ra := ra) (dqa := dqa) (dqb := dqb) (dq' := dq')
     h0a h0b hn (rfl : Gr[4]! = _) hra hrb hpr'
-  iintro #Hc Ha Hb Hr HK
+  iintro #Ht Ha Hb Hr HK
+  ihave #Hc := strncmp_code $$ Ht
   -- test %rdx,%rdx; je 410808
   xstep Hc
   xstep Hc

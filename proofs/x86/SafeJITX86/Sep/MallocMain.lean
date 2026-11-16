@@ -23,7 +23,7 @@ theorem m_huge (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n 
     (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x40f8d9#64)
     (hfr : MFr Gr sp (f .GPR)) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 (mcap n))
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (mcap n + 16)) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 n) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ codeAt 0x411080#64 mmapCode -∗ allocInv -∗
+    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ textCode -∗ allocInv -∗
       osIs os -∗ errno -∗
       slots (sp - 32) 2 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -146,12 +146,14 @@ theorem big_shift_x86 {k : Nat} (h1 : 64 < k) (h2 : k ≤ 94) :
 
 set_option maxHeartbeats 8000000 in
 spec_holds malloc_spec := by
+  replace hrip : f .RIP = 0x40f7f0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp
   generalize hN : Gr[7]!.toNat = n
   have hdi : Gr[7]! = BitVec.ofNat 64 n := by rw [← hN]; simp
   have hn64 : n < 2 ^ 64 := by rw [← hN]; exact BitVec.isLt _
-  iintro #Hc #Hz #Hm HA Hos He Hs Hr K
+  iintro #Ht HA Hos He Hs Hr K
+  ihave #Hc := malloc_code $$ Ht
   xstep Hc; xstep Hc; xstep Hc
   by_cases hbig : 2 ^ 40 < n
   · have hu : (1099511627776#64).usubOverflow Gr[7]! = true := by
@@ -213,7 +215,7 @@ spec_holds malloc_spec := by
   have hsc := size_class_spec (E := E) (Φ := Φ) (ra := ra') (dq' := .own 1) hcfg hrip
     (by rw [h7c]; simp; omega) (pm' := rwPerm) rfl
   rw [h4c, h7c, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn64] at hsc
-  iapply hsc $$ Hz H0
+  iapply hsc $$ Ht H0
   iintro %f2 %rdx %⟨hcfg2, hrip2, hg2⟩ H0
   subst hra'
   have hfr2 : MFr Gr sp (f2 .GPR) := by
@@ -283,7 +285,7 @@ spec_holds malloc_spec := by
       subst hh
       rw [if_pos (by decide)] at hrip
       iapply (m_bump hpr' hn hcfg hrip hfr3 h53 h33 (by simp only [mcap, ccap, if_pos hsm]; omega))
-        $$ Hc Hm HAr [HBw Hbin] Hos He Hs H3 H5 Hr K
+        $$ Hc Ht HAr [HBw Hbin] Hos He Hs H3 H5 Hr K
       iapply HBw; iexists 0, []; iframe Hbin; simp only [freeL]; ipureintro; trivial
     simp only [freeL]
     icases Hfl with ⟨%⟨rfl, hp⟩, %nx, Hh, H8, Hz, Hfl⟩
@@ -351,11 +353,11 @@ spec_holds malloc_spec := by
         (BitVec.ofBool ((x + 16#64).usubOverflow 67108864#64) = 1#1 ∨
           BitVec.ofBool (x + 16#64 - 67108864#64 == 0) = 1#1) := by intro x; bv_decide
     rw [if_pos (hbe _ (by rw [h63]; bv_omega))] at hrip
-    iapply (m_bump hpr' hn hcfg hrip hfr4 h54 h34 hch) $$ Hc Hm HAr HB Hos He Hs H3 H5 Hr K
+    iapply (m_bump hpr' hn hcfg hrip hfr4 h54 h34 hch) $$ Hc Ht HAr HB Hos He Hs H3 H5 Hr K
   have hbe : ∀ x : BitVec 64, 67108848#64 < x → x ≤ 1099511627776#64 →
       ¬(BitVec.ofBool ((x + 16#64).usubOverflow 67108864#64) = 1#1 ∨
         BitVec.ofBool (x + 16#64 - 67108864#64 == 0) = 1#1) := by intro x; bv_decide
   rw [if_neg (hbe _ (by rw [h63]; bv_omega) (by rw [h63]; bv_omega))] at hrip
-  iapply (m_huge hpr' hn hcfg hrip hfr4 h64 h54 h34) $$ Hc Hm [HAr HB] Hos He Hs H3 H5 Hr K
+  iapply (m_huge hpr' hn hcfg hrip hfr4 h64 h54 h34) $$ Hc Ht [HAr HB] Hos He Hs H3 H5 Hr K
   unfold allocInv; iframe HAr; iexact HB
 end SafeJIT.X86.Sep

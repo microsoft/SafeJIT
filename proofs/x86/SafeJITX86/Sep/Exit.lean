@@ -25,11 +25,19 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
+def exitCode : List Byte :=
+  [0x48, 0x63, 0xff, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0xb8, 0xe7, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x31,
+   0xd2, 0x45, 0x31, 0xd2, 0x45, 0x31, 0xc0, 0x45, 0x31, 0xc9, 0x0f, 0x05, 0xeb, 0xea]
+
 variable [G : EngineGS]
 
+theorem exit_code : textCode ⊢ codeAt 0x4111b0#64 exitCode := textCode_code (by decide +kernel)
+
 spec_holds exit_spec := by
+  replace hrip : f .RIP = 0x4111b0#64 := hrip
   generalize hG : f .GPR = Gr at *
-  iintro #Hc HΦ
+  iintro #Ht HΦ
+  ihave #Hc := exit_code $$ Ht
   xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
   have h0 : f.gpr 0 = 0xe7#64 := by simp [Regs.gpr, hgpr]
   have hc : (sysArg f 0).setWidth 8 = Gr[7]!.setWidth 8 := by

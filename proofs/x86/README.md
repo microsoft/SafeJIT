@@ -361,8 +361,7 @@ Function proofs are Iris weakest preconditions, as on RV64 (there is no
 
 As on RV64 (`SafeJIT/Holds.lean`), proofs depend on specifications, not on
 other proofs. `Intf/X.lean` states the specifications of module `X` with
-`spec_theorem`, together with the code bytes, continuations and lemmas callers
-use. `X` imports only its callees' interfaces, assumes their statements as
+`spec_theorem`, together with the continuations and lemmas callers use. `X` imports only its callees' interfaces, assumes their statements as
 `[SafeJIT.Holds foo_spec.Stmt]` and proves its own with `spec_holds`.
 `Lemmas.lean` holds helpers shared by the proofs (`vset_ext`, `mside`), and
 `Libc.lean` closes the specifications callees first with `spec_link`.
@@ -387,11 +386,16 @@ use. `X` imports only its callees' interfaces, assumes their statements as
   owned range it overwrites), `wp_exit` for `exit_group` and
   `wp_syscall_ret` for syscalls that return. Each reduces
   to a pure `StepS` obligation over every memory holding the footprint.
+* `Text.lean`: `textCode`, read-only ownership of `.text` (seg1), as on RV64.
+  Specifications take `textCode` and start at `&f#64`. Each proof cuts its own
+  code out of it (`textCode_code`, checked against the image's pages by
+  `decide +kernel`) and calls other functions by passing `textCode` on, so a
+  spec does not list the code of what it calls.
 * `StepTac.lean`: `xstep Hc [with Hd [writes ds']] (x := e)*` applies the
   matching rule and discharges `StepS` with `x86_step`'s machinery
   (`StepTac.lean` handles both `SafeN` and `StepS` goals). Data loads and
   accesses come back as goals with hypotheses `hdat`/`hfit`.
-* `Strlen.lean`: `strlen_spec`. With `codeAt`, a C string at RDI (any
+* `Strlen.lean`: `strlen_spec`. With `textCode`, a C string at RDI (any
   fraction) and the return address on the stack, `strlen` gives the
   continuation `strlenK` the resources back with RAX = length, RSP popped,
   the other GPRs unchanged. The loop is by induction on the bytes left.
@@ -422,11 +426,11 @@ use. `X` imports only its callees' interfaces, assumes their statements as
   returns `0` or `p` (keeping the old block) or a grown block holding the old
   bytes followed by zeros (freeing the old one). Its stack use is
   `slots (rsp - 64) 8`.
-* `Exit.lean`: `exit_spec`. `_Exit` needs only its code and exits with the
+* `Exit.lean`: `exit_spec`. `_Exit` needs only `textCode` and exits with the
   low byte of RDI.
 * `Boot.lean`: `safe_of_mainSep`. The binary is `Safe` given `MainSepSpec`:
   from `main`'s entry, with the image's segments (seg0 and seg2 read-only,
-  seg1 as `codeAt`, seg3 owned with the start-up code's three stack words),
+  seg1 as `textCode`, seg3 owned with the start-up code's three stack words),
   the persistent `argv` array (`argvAt`) and the initial kernel state,
   `main` runs safely. This covers the return into `__libc_start_main` and
   `exit`, since `main` owns all of the text and its return-address slot.

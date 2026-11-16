@@ -31,7 +31,13 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
+def strlenCode : List Byte :=
+  [0x31, 0xc0, 0x80, 0x3f, 0x00, 0x74, 0x19, 0x66, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00,
+   0x48, 0x83, 0xc0, 0x01, 0x80, 0x3c, 0x07, 0x00, 0x75, 0xf6, 0xc3, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0xc3]
+
 variable [G : EngineGS]
+
+theorem strlen_code : textCode ⊢ codeAt 0x410760#64 strlenCode := textCode_code (by decide +kernel)
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {p sp ra : Addr} {s : List Byte} {dq dq' : DFrac}
@@ -96,10 +102,12 @@ theorem strlen_loop (hp : Gr[7]! = p) (hsp : Gr[4]! = sp) (h0 : (0 : Byte) ∉ s
 end
 
 spec_holds strlen_spec := by
+  replace hrip : f .RIP = 0x410760#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := strlen_loop (E := E) (Φ := Φ) (ra := ra) (dq := dq) (dq' := dq')
     (rfl : Gr[7]! = _) (rfl : Gr[4]! = _) h0 hpr hpr'
-  iintro #Hc Hs Hr HK
+  iintro #Ht Hs Hr HK
+  ihave #Hc := strlen_code $$ Ht
   -- xor %eax,%eax
   xstep Hc
   -- cmpb $0x0,(%rdi)

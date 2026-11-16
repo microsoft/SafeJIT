@@ -163,6 +163,7 @@ import SafeJITX86.StepTac
 import SafeJITX86.Sep.Lang
 import SafeJITX86.Sep.Res
 import SafeJITX86.Sep.Rules
+import SafeJITX86.Sep.Text
 import SafeJITX86.Sep.StepTac
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Sep.Strlen

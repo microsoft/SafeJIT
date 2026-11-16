@@ -6,7 +6,7 @@ weakest precondition for `main` from the state in which `__libc_start_main`
 calls it (`MainEntry`), given the resources the image provides:
 
 * the ELF headers and read-only data (`seg0`, `seg2`) and the text (`seg1`,
-  as `codeAt`), all persistent;
+  as `textCode`), all persistent;
 * the data segment (`seg3`: `.data`, `.bss` and the static stack), owned, with
   `_start`'s and `__libc_start_main`'s three stack words at its top
   (`seg3Main`); `main`'s return address is the lowest of them;
@@ -19,7 +19,7 @@ initial owned cells are the segments and the kernel's stack (`bootCells`).
 -/
 import SafeJITX86.Sep.Res
 import SafeJIT.Sep.BootMem
-import SafeJITX86.Sep.Rules
+import SafeJITX86.Sep.Text
 import SafeJITX86.Start
 
 namespace SafeJIT.X86.Sep
@@ -46,15 +46,6 @@ theorem load8_get {μ : Mem} {a : Addr} {w : BitVec 64} (h : μ.load a 8 = some 
   rw [qword_getD _ hj]; exact load_get h j hj
 
 /-! ## The image -/
-
-/-- The bytes of a loaded segment (its data, zero-filled to `memsz`). -/
-def segBytes (s : Segment) : List Byte := (List.range s.memsz).map fun i => s.data.getD i 0
-
-@[simp] theorem segBytes_length (s : Segment) : (segBytes s).length = s.memsz := by simp [segBytes]
-
-theorem segBytes_getD {s : Segment} {i : Nat} (h : i < s.memsz) :
-    (segBytes s).getD i 0 = s.data.getD i 0 := by
-  simp [segBytes, List.getD_eq_getElem?_getD, h]
 
 /-- The memory in which `main` starts: the kernel's, with `_start`'s return
 address, `__libc_start_main`'s saved RAX and `main`'s return address pushed on
@@ -353,7 +344,7 @@ def MainSepSpec : Prop :=
   ∀ [G : EngineGS] (f : Regs) (args : List (Addr × List Byte)) (argv : Addr) (fs : List Byte → Option (List Byte)),
     MainRegs f args.length argv →
     ⊢ bytesQ Image.seg0.vaddr .discard Image.seg0.perm (segBytes Image.seg0) -∗
-      codeAt Image.seg1.vaddr (segBytes Image.seg1) -∗
+      textCode -∗
       bytesQ Image.seg2.vaddr .discard Image.seg2.perm (segBytes Image.seg2) -∗
       bytesAt Image.seg3.vaddr Image.seg3.perm seg3Main -∗
       argvAt argv args -∗ osIs (initOS fs) -∗
@@ -410,7 +401,10 @@ theorem safe_of_mainSep (hmain : MainSepSpec) : Safe Image.entry Image.segments 
   iintro Hm Hos
   ihave H := boot_split $$ Hm
   rw [hos]
-  iapply (boot_wp hf fun args hlen => hmain σ.regs args _ fs
-    ⟨hcfg, hrip, hrsp, hrbp, by rw [h7, hlen], by rw [h6]; rfl, by omega⟩) $$ H Hos
+  iapply (boot_wp hf fun args hlen => by
+    have h := hmain σ.regs args _ fs
+      ⟨hcfg, hrip, hrsp, hrbp, by rw [h7, hlen], by rw [h6], by omega⟩
+    unfold textCode at h
+    exact h) $$ H Hos
 
 end SafeJIT.X86.Sep

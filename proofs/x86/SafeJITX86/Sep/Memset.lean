@@ -57,7 +57,17 @@ theorem and_one_beq_zero (w : BitVec 64) :
   · intro h; rw [h]; rfl
   · intro h; exact BitVec.eq_of_toNat_eq (by rw [h]; rfl)
 
+/-- The bytes of `memset`, `0x4106d0`–`0x410712`. -/
+def memsetCode : List Byte :=
+  [0x48, 0x89, 0xf8, 0x48, 0x89, 0xf9, 0x48, 0x8d, 0x3c, 0x3a, 0x41, 0x89, 0xf0, 0x48, 0x85, 0xd2,
+   0x74, 0x2e, 0x48, 0x89, 0xfa, 0x48, 0x29, 0xc2, 0x83, 0xe2, 0x01, 0x74, 0x13, 0x48, 0x8d, 0x48,
+   0x01, 0x40, 0x88, 0x30, 0x48, 0x39, 0xf9, 0x74, 0x18, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
+   0x44, 0x88, 0x01, 0x48, 0x83, 0xc1, 0x02, 0x44, 0x88, 0x41, 0xff, 0x48, 0x39, 0xf9, 0x75, 0xf0,
+   0xc3, 0xc3]
+
 variable [G : EngineGS]
+
+theorem memset_code : textCode ⊢ codeAt 0x4106d0#64 memsetCode := textCode_code (by decide +kernel)
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {bs : List Byte} {dq' : DFrac}
@@ -167,11 +177,13 @@ end
 
 set_option maxHeartbeats 4000000 in
 spec_holds memset_spec := by
+  replace hrip : f .RIP = 0x4106d0#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := memset_loop (E := E) (Φ := Φ) (ra := ra) (dq' := dq')
     hlen (rfl : Gr[4]! = _) hpd hpr'
   have hlt : bs.length < 2 ^ 64 := hlen ▸ Gr[2]!.isLt
-  iintro #Hc Hd Hr HK
+  iintro #Ht Hd Hr HK
+  ihave #Hc := memset_code $$ Ht
   -- mov %rdi,%rax; mov %rdi,%rcx; lea (%rdx,%rdi,1),%rdi; mov %esi,%r8d
   xstep Hc; xstep Hc; xstep Hc
   have e3 := hgpr

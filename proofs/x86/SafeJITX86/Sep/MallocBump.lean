@@ -97,7 +97,7 @@ theorem m_chunk (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n
     (hfr : MFr Gr sp (f .GPR))
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (mcap n + 16)) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 n)
     (hsm : mcap n + 16 ≤ 67108864) (hce : c.toNat ≤ e.toNat ∧ c.toNat % 16 = 0) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ codeAt 0x411080#64 mmapCode -∗
+    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ textCode -∗
       ptsN curAddr (.own 1) rwPerm 8 c -∗ ptsN endAddr (.own 1) rwPerm 8 e -∗
       bytesAt c rwPerm (List.replicate (e.toNat - c.toNat) 0) -∗
       binsFrom 0 95 -∗ osIs os -∗ errno -∗
@@ -205,7 +205,7 @@ theorem m_bump (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n 
     (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x40f920#64) (hfr : MFr Gr sp (f .GPR))
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (mcap n + 16)) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 n)
     (hsm : mcap n + 16 ≤ 67108864) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ codeAt 0x411080#64 mmapCode -∗ arenaInv -∗
+    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ textCode -∗ arenaInv -∗
       binsFrom 0 95 -∗ osIs os -∗ errno -∗
       slots (sp - 32) 2 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗ bytesQ sp dq' pm' (qword ra) -∗

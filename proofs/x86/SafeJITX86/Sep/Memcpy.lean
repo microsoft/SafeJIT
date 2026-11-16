@@ -67,7 +67,14 @@ theorem take_drop_set {bs ds : List Byte} {i : Nat} (hl : ds.length = bs.length)
         simp only [List.getElem_drop, List.length_take]
         congr 1; omega
 
+def memcpyCode : List Byte :=
+  [0x48, 0x89, 0xf8, 0x48, 0x85, 0xd2, 0x74, 0x1a, 0x31, 0xc9, 0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00,
+   0x44, 0x0f, 0xb6, 0x04, 0x0e, 0x44, 0x88, 0x04, 0x08, 0x48, 0x83, 0xc1, 0x01, 0x48, 0x39, 0xca,
+   0x75, 0xee, 0xc3]
+
 variable [G : EngineGS]
+
+theorem memcpy_code : textCode ⊢ codeAt 0x410660#64 memcpyCode := textCode_code (by decide +kernel)
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {bs ds : List Byte} {dq dq' : DFrac}
@@ -148,11 +155,13 @@ theorem memcpy_loop (hlen : Gr[2]!.toNat = bs.length) (hdl : ds.length = bs.leng
 end
 
 spec_holds memcpy_spec := by
+  replace hrip : f .RIP = 0x410660#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := memcpy_loop (E := E) (Φ := Φ) (ra := ra) (dq := dq) (dq' := dq')
     hlen hdl (rfl : Gr[4]! = _) hpr hpd hpr'
   have hlt : bs.length < 2 ^ 64 := hlen ▸ Gr[2]!.isLt
-  iintro #Hc Hs Hd Hr HK
+  iintro #Ht Hs Hd Hr HK
+  ihave #Hc := memcpy_code $$ Ht
   -- mov %rdi,%rax; test %rdx,%rdx; je 410682
   xstep Hc
   xstep Hc
