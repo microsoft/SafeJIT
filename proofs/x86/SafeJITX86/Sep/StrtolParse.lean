@@ -1,0 +1,346 @@
+/-
+`parse_int` (at `0x410850`, `src/libc/strtod.c`) in the separation logic: it reads a
+C string and writes `*neg`, `*ovf`, `*end` (when `end` is non-null) and `errno`;
+only safety is specified.  Arguments: RDI = s, RSI = end, EDX = base, RCX = neg,
+R8 = max, R9 = ovf.
+-/
+import SafeJITX86.Sep.Intf.Strtol
+import SafeJITX86.Sep.Lemmas
+import SafeJITX86.Bridges
+
+set_option linter.unusedSectionVars false
+
+namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
+open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open SafeJIT.Proc (Addr Mem Byte Perm OS)
+open SafeJIT.X86
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+/-- The bytes of `parse_int`, `0x410850`–`0x4109d8`. -/
+def parseIntCode : List Byte :=
+  [0x49, 0x89, 0xfa, 0x89, 0xd7, 0x41, 0x54, 0x49, 0x89, 0xf3, 0x41, 0x0f, 0xb6, 0x02, 0x55, 0x4c,
+   0x89, 0xd6, 0x53, 0x89, 0xc2, 0x83, 0xe8, 0x09, 0x83, 0xf8, 0x04, 0x77, 0x15, 0x0f, 0x1f, 0x00,
+   0x0f, 0xb6, 0x46, 0x01, 0x48, 0x83, 0xc6, 0x01, 0x89, 0xc2, 0x83, 0xe8, 0x09, 0x83, 0xf8, 0x04,
+   0x76, 0xee, 0x80, 0xfa, 0x20, 0x74, 0xe9, 0xc7, 0x01, 0x00, 0x00, 0x00, 0x00, 0x41, 0xc7, 0x01,
+   0x00, 0x00, 0x00, 0x00, 0x0f, 0xb6, 0x06, 0x8d, 0x50, 0xd5, 0x81, 0xe2, 0xfd, 0x00, 0x00, 0x00,
+   0x75, 0x0e, 0x48, 0x83, 0xc6, 0x01, 0x3c, 0x2d, 0x0f, 0x94, 0xc0, 0x0f, 0xb6, 0xc0, 0x89, 0x01,
+   0xf7, 0xc7, 0xef, 0xff, 0xff, 0xff, 0x75, 0x78, 0x80, 0x3e, 0x30, 0x0f, 0x84, 0xcf, 0x00, 0x00,
+   0x00, 0x83, 0xff, 0x01, 0x19, 0xff, 0x83, 0xe7, 0xfa, 0x83, 0xc7, 0x10, 0x48, 0x89, 0xf3, 0x31,
+   0xed, 0x4c, 0x63, 0xe7, 0xeb, 0x15, 0x66, 0x2e, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00,
+   0x41, 0xc7, 0x01, 0x01, 0x00, 0x00, 0x00, 0x48, 0x83, 0xc3, 0x01, 0x0f, 0xbe, 0x13, 0x8d, 0x42,
+   0xd0, 0x83, 0xf8, 0x09, 0x76, 0x17, 0x8d, 0x42, 0x9f, 0x83, 0xf8, 0x19, 0x0f, 0x86, 0x86, 0x00,
+   0x00, 0x00, 0x8d, 0x42, 0xbf, 0x83, 0xf8, 0x19, 0x77, 0x4e, 0x8d, 0x42, 0xc9, 0x39, 0xf8, 0x7d,
+   0x47, 0x48, 0x63, 0xc8, 0x4c, 0x89, 0xc0, 0x31, 0xd2, 0x48, 0x29, 0xc8, 0x49, 0xf7, 0xf4, 0x48,
+   0x39, 0xe8, 0x72, 0xbc, 0x49, 0x0f, 0xaf, 0xec, 0x48, 0x01, 0xcd, 0xeb, 0xba, 0x0f, 0x1f, 0x00,
+   0x8d, 0x47, 0xfe, 0x83, 0xf8, 0x22, 0x76, 0x94, 0xc7, 0x05, 0x42, 0xc9, 0x02, 0x00, 0x16, 0x00,
+   0x00, 0x00, 0x4d, 0x85, 0xdb, 0x74, 0x03, 0x4d, 0x89, 0x13, 0x31, 0xed, 0x48, 0x89, 0xe8, 0x5b,
+   0x5d, 0x41, 0x5c, 0xc3, 0x0f, 0x1f, 0x40, 0x00, 0x4d, 0x85, 0xdb, 0x74, 0x0a, 0x48, 0x39, 0xf3,
+   0x49, 0x0f, 0x44, 0xda, 0x49, 0x89, 0x1b, 0x41, 0x8b, 0x01, 0x85, 0xc0, 0x74, 0xde, 0xc7, 0x05,
+   0x0c, 0xc9, 0x02, 0x00, 0x22, 0x00, 0x00, 0x00, 0x4c, 0x89, 0xc5, 0x5b, 0x48, 0x89, 0xe8, 0x5d,
+   0x41, 0x5c, 0xc3, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0x8d, 0x42, 0xa9, 0xeb, 0x80, 0x0f, 0x1f, 0x00,
+   0x0f, 0xb6, 0x46, 0x01, 0x83, 0xe0, 0xdf, 0x3c, 0x58, 0x75, 0x2d, 0x0f, 0xb6, 0x46, 0x02, 0x83,
+   0xe8, 0x30, 0x3c, 0x36, 0x77, 0x22, 0x48, 0xba, 0xff, 0x03, 0x7e, 0x00, 0x00, 0x00, 0x7e, 0x00,
+   0x48, 0x0f, 0xa3, 0xc2, 0x73, 0x12, 0x48, 0x83, 0xc6, 0x02, 0xbf, 0x10, 0x00, 0x00, 0x00, 0xe9,
+   0x08, 0xff, 0xff, 0xff, 0x0f, 0x1f, 0x40, 0x00, 0x83, 0xff, 0x01, 0x19, 0xff, 0x83, 0xe7, 0xf8,
+   0x83, 0xc7, 0x10, 0xe9, 0xf4, 0xfe, 0xff, 0xff]
+
+variable [G : EngineGS]
+
+theorem parse_int_code : textCode ⊢ codeAt 0x410850#64 parseIntCode := textCode_code (by decide +kernel)
+
+/-- The registers `parse_int` keeps after its prologue, relative to the entry registers `G0`. -/
+structure PInv (G0 G : Vector (BitVec 64) 16) : Prop where
+  h4 : G[4]! = G0[4]! - 24
+  h9 : G[9]! = G0[9]!
+  h10 : G[10]! = G0[7]!
+  h11 : G[11]! = G0[6]!
+  h13 : G[13]! = G0[13]!
+  h14 : G[14]! = G0[14]!
+  h15 : G[15]! = G0[15]!
+
+theorem PInv.set {G0 G : Vector (BitVec 64) 16} {i : Nat} {v : BitVec 64} (h : PInv G0 G)
+    (hi : i ∈ [0, 1, 2, 3, 5, 6, 7, 8, 12] := by decide) : PInv G0 (G.set! i v) := by
+  simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+  constructor <;>
+  · rw [vector_set!_getElem!_ne _ _ _ _ (by omega)]
+    first | exact h.h4 | exact h.h9 | exact h.h10 | exact h.h11 | exact h.h13 | exact h.h14 | exact h.h15
+
+set_option hygiene false in
+/-- Prove `PInv G0 (f .GPR)` from `hgpr` and `hP` after steps writing other registers. -/
+macro "pinv" hP:term : tactic => `(tactic| (
+  rw [hgpr]; repeat (first | exact $hP | refine PInv.set ?_)))
+
+theorem load_at {μ : Mem} {a b : Addr} {n : Nat} {w : BitVec (8 * n)} (h : a = b)
+    (hl : μ.load b n = some w) : μ.load a n = some w := h ▸ hl
+
+theorem readable_at {μ : Mem} {a b : Addr} {n : Nat} (hl : μ.readable b n) (h : a = b) :
+    μ.readable a n := h ▸ hl
+
+theorem writable_at {μ : Mem} {a b : Addr} {n : Nat} (hl : μ.writable b n) (h : a = b) :
+    μ.writable a n := h ▸ hl
+
+omit G in
+theorem Holds.readable8 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec 64} (h : Holds μ a p (qword w))
+    (hw : a.toNat + (qword w).length < 2 ^ 64) (hq : p.r = true) : μ.readable a 8 := by
+  simpa using h.readable hw hq (n := 8) (off := 0) (by simp [qword])
+
+theorem st_errno_intro {w : BitVec (8 * 4)} : bytesAt 0x43d284#64 rwPerm (bytesOf 4 w) ⊢ errno := by
+  unfold errno; iintro H; iexists w; rw [ptsN_eq_bytes]; iexact H
+theorem st_errno_open : errno ⊢ ∃ w : BitVec (8 * 4), bytesAt 0x43d284#64 rwPerm (bytesOf 4 w) := by
+  unfold errno; iintro ⟨%w, H⟩; iexists w; rw [ptsN_eq_bytes]; iexact H
+
+omit G in
+theorem ofBool_eq_one {b : Bool} : BitVec.ofBool b = 1#1 ↔ b = true := by cases b <;> decide
+
+theorem st_endIn_at {e s : Addr} {n k : Nat} {v : BitVec (8 * 8)} (hal : e.toNat % 8 = 0) (hk : k ≤ n)
+    (hv : v = s + BitVec.ofNat 64 k) : bytesAt e rwPerm (bytesOf 8 v) ⊢ endIn e s n := by
+  iintro H; iright; isplitr; · ipureintro; exact hal
+  iexists k; isplitr; · ipureintro; exact hk
+  rw [ptsN_eq_bytes, ← hv]; iexact H
+
+theorem canonical_at {a b : Addr} (hl : Canonical b) (h : a = b) : Canonical a := h ▸ hl
+
+omit G in
+theorem leBytes_bytesOf4 (w : BitVec 32) : leBytes 4 (fun j => (bytesOf 4 w).getD (0 + j) 0) = w := by
+  simp [bytesOf, leBytes]
+  bv_decide
+
+omit G in
+theorem Holds.load4 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec 32} (h : Holds μ a p (bytesOf 4 w))
+    (hw : a.toNat + (bytesOf 4 w).length < 2 ^ 64) : μ.load a 4 = some w := by
+  have := h.load hw (n := 4) (off := 0) (by simp)
+  simp only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] at this
+  exact this.trans (congrArg some (leBytes_bytesOf4 w))
+
+omit G in
+theorem Holds.readable4 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec 32} (h : Holds μ a p (bytesOf 4 w))
+    (hw : a.toNat + (bytesOf 4 w).length < 2 ^ 64) (hq : p.r = true) : μ.readable a 4 := by
+  simpa using h.readable hw hq (n := 4) (off := 0) (by simp)
+
+omit G in
+theorem Holds.writable4 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec 32} (h : Holds μ a p (bytesOf 4 w))
+    (hw : a.toNat + (bytesOf 4 w).length < 2 ^ 64) (hq : p.w = true) : μ.writable a 4 := by
+  simpa using h.writable hw hq (n := 4) (off := 0) (by simp)
+
+omit G in
+theorem Holds.writable8 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec (8 * 8)}
+    (h : Holds μ a p (bytesOf 8 w)) (hw : a.toNat + (bytesOf 8 w).length < 2 ^ 64) (hq : p.w = true) :
+    μ.writable a 8 := by
+  simpa using h.writable hw hq (n := 8) (off := 0) (by simp)
+
+omit G in
+theorem Holds.readable8' {μ : Mem} {a : Addr} {p : Perm} {w : BitVec (8 * 8)}
+    (h : Holds μ a p (bytesOf 8 w)) (hw : a.toNat + (bytesOf 8 w).length < 2 ^ 64) (hq : p.r = true) :
+    μ.readable a 8 := by
+  simpa using h.readable hw hq (n := 8) (off := 0) (by simp)
+
+theorem user_canonical0 {a : Addr} {n : Nat} (hn : 0 < n)
+    (h : ∀ i, i < n → UserAddr (a + BitVec.ofNat 64 i)) : Canonical a := by
+  simpa using (h 0 hn).canonical
+
+set_option hygiene false in
+/-- The side goals of a 4- or 8-byte access to an owned word at `b` (`he : a = b`, solved
+by `rw` and `bv_omega`). -/
+macro "wside" he:term : tactic => `(tactic| first
+  | exact canonical_at (user_canonical0 (by simp) huser) (by rw [$he:term] <;> bv_omega)
+  | exact load_at (by rw [$he:term] <;> bv_omega) (hdat.load4 hfit)
+  | exact readable_at (hdat.readable4 hfit rfl) (by rw [$he:term] <;> bv_omega)
+  | exact writable_at (hdat.writable4 hfit rfl) (by rw [$he:term] <;> bv_omega)
+  | exact writes_store _
+  | exact hdat.store (by simp) (by decide) _
+  | (rw [$he:term]; exact writes_store _)
+  | (rw [$he:term]; exact hdat.store (by simp) (by decide) _))
+
+set_option hygiene false in
+/-- `wside` for an 8-byte store. -/
+macro "wside8" he:term : tactic => `(tactic| first
+  | exact canonical_at (user_canonical0 (by simp) huser) (by rw [$he:term] <;> bv_omega)
+  | exact readable_at (hdat.readable8' hfit rfl) (by rw [$he:term] <;> bv_omega)
+  | exact writable_at (hdat.writable8 hfit rfl) (by rw [$he:term] <;> bv_omega)
+  | exact writes_store _
+  | exact hdat.store (by simp) (by decide) _
+  | (rw [$he:term]; exact writes_store _)
+  | (rw [$he:term]; exact hdat.store (by simp) (by decide) _))
+
+set_option hygiene false in
+/-- The side goals of an 8-byte stack load at an address `b + off`, with `he : b = _`. -/
+macro "sload" he:term : tactic => `(tactic| first
+  | exact load_at (by rw [$he:term] <;> bv_omega) (hdat.load8 hfit)
+  | exact readable_at (hdat.readable8 hfit rfl) (by rw [$he:term] <;> bv_omega)
+  | exact readable_at (hdat.readable8 hfit hpr') (by rw [$he:term] <;> bv_omega))
+
+theorem p_slot_of_qword {a : Addr} {w : BitVec 64} : ⊢ bytesAt a rwPerm (qword w) -∗ slots a 1 := by
+  iintro H
+  rw [← bytesOf_qword]
+  ihave H := ptsN_of_bytes $$ H
+  iapply slots_of_ptsN $$ H
+
+/-- Reassemble three stack words as `slots a 3`. -/
+theorem p_slots3 {a b c : Addr} {u v w : BitVec 64} (hb : b = a + 8) (hc : c = a + 16) :
+    ⊢ bytesAt a rwPerm (qword u) -∗ bytesAt b rwPerm (qword v) -∗ bytesAt c rwPerm (qword w) -∗
+      slots a 3 := by
+  iintro Ha Hb Hc
+  ihave Ha := p_slot_of_qword $$ Ha
+  ihave Hb := p_slot_of_qword $$ Hb
+  ihave Hc := p_slot_of_qword $$ Hc
+  ihave H := slots_cat 1 1 (by rw [hb]; rfl) $$ Ha Hb
+  iapply (slots_cat 2 1 (by rw [hc]; rfl)) $$ H Hc
+
+section
+variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
+  {dq : DFrac} {ps : Perm} {str : List Byte} {G0 : Vector (BitVec 64) 16}
+
+/-- What `parse_int` gives back on return. -/
+abbrev pQ (dq : DFrac) (ps : Perm) (str : List Byte) (G0 : Vector (BitVec 64) 16) : IP :=
+  iprop(errno ∗ endIn G0[6]! G0[7]! str.length ∗ word4 G0[1]! ∗ word4 G0[9]! ∗
+    bytesQ G0[7]! dq ps (str ++ [0]))
+
+/-- `parse_int`'s frame: the saved RBX, RBP, R12, the return address and the continuation. -/
+abbrev pFrame (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm) (dq : DFrac)
+    (ps : Perm) (str : List Byte) (G0 : Vector (BitVec 64) 16) : IP :=
+  iprop(ptsN (G0[4]! - 24) (.own 1) rwPerm 8 G0[3]! ∗ ptsN (G0[4]! - 16) (.own 1) rwPerm 8 G0[5]! ∗
+    ptsN (G0[4]! - 8) (.own 1) rwPerm 8 G0[12]! ∗ bytesQ G0[4]! dq' pm' (qword ra) ∗
+    retK E Φ G0[4]! ra dq' pm' G0 (fun _ => iprop(slots (G0[4]! - 24) 3 ∗ pQ dq ps str G0)))
+
+set_option maxHeartbeats 4000000 in
+/-- The epilogues at `0x41094c` and `0x41097b`: restore RBX, RBP, R12 and return. -/
+theorem p_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
+    (hrip : f .RIP = 0x41094c#64 ∨ f .RIP = 0x41097b#64) (hP : PInv G0 (f .GPR)) :
+    ⊢ codeAt 0x410850#64 parseIntCode -∗ pFrame E Φ ra dq' pm' dq ps str G0 -∗
+      pQ dq ps str G0 -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc ⟨Hb, Hp, H12, Hr, K⟩ HQ
+  simp only [ptsN_eq_bytes, bytesOf_qword]
+  have h4 := hP.h4
+  generalize hG : f .GPR = Gr at *
+  have g4 : Gr[4]! = G0[4]! - 24 := h4
+  rcases hrip with hrip | hrip
+  · xstep Hc
+    xstep Hc with Hb (v := G0[3]!)
+    all_goals try sload g4
+    xstep Hc with Hp (v := G0[5]!)
+    all_goals try sload g4
+    xstep Hc with H12 (v := G0[12]!)
+    all_goals try sload g4
+    xstep Hc with Hr (v := ra)
+    all_goals try sload g4
+    iapply K $$ %f %⟨hcfg, hrip, ?_, ?_⟩ [Hb Hp H12 HQ] Hr
+    · rw [hgpr, vector_set!_getElem!_self _ _ _ (by decide), g4]; bv_omega
+    · simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false]
+      rintro i (rfl | rfl | rfl | rfl | rfl | rfl) <;> rw [hgpr] <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+      · exact hP.h13
+      · exact hP.h14
+      · exact hP.h15
+    · isplitl [Hb Hp H12]
+      · iapply (p_slots3 (by bv_omega) (by bv_omega)) $$ Hb Hp H12
+      · iexact HQ
+  · xstep Hc with Hb (v := G0[3]!)
+    all_goals try sload g4
+    xstep Hc
+    xstep Hc with Hp (v := G0[5]!)
+    all_goals try sload g4
+    xstep Hc with H12 (v := G0[12]!)
+    all_goals try sload g4
+    xstep Hc with Hr (v := ra)
+    all_goals try sload g4
+    iapply K $$ %f %⟨hcfg, hrip, ?_, ?_⟩ [Hb Hp H12 HQ] Hr
+    · rw [hgpr, vector_set!_getElem!_self _ _ _ (by decide), g4]; bv_omega
+    · simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false]
+      rintro i (rfl | rfl | rfl | rfl | rfl | rfl) <;> rw [hgpr] <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+      · exact hP.h13
+      · exact hP.h14
+      · exact hP.h15
+    · isplitl [Hb Hp H12]
+      · iapply (p_slots3 (by bv_omega) (by bv_omega)) $$ Hb Hp H12
+      · iexact HQ
+
+
+/-- The resources of `parse_int`'s body. -/
+abbrev pBody (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm) (dq : DFrac)
+    (ps : Perm) (str : List Byte) (G0 : Vector (BitVec 64) 16) (f : Regs) : IP :=
+  iprop(codeAt 0x410850#64 parseIntCode -∗ bytesQ G0[7]! dq ps (str ++ [0]) -∗ word4 G0[1]! -∗
+    word4 G0[9]! -∗ endOut G0[6]! -∗ errno -∗ pFrame E Φ ra dq' pm' dq ps str G0 -∗
+    WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
+
+set_option maxHeartbeats 4000000 in
+/-- `0x410967`: report overflow through `errno`, return. -/
+theorem p_ovf (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410967#64)
+    (hP : PInv G0 (f .GPR)) :
+    ⊢ codeAt 0x410850#64 parseIntCode -∗ pFrame E Φ ra dq' pm' dq ps str G0 -∗
+      bytesQ G0[7]! dq ps (str ++ [0]) -∗ word4 G0[1]! -∗ word4 G0[9]! -∗
+      endIn G0[6]! G0[7]! str.length -∗ errno -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc HF HS Hn ⟨%w, Ho⟩ HE Herr
+  rw [ptsN_eq_bytes]
+  generalize hG : f .GPR = Gr at *
+  have h9 := hP.h9
+  xstep Hc with Ho (v := w)
+  all_goals try wside h9
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · iapply p_exit hpr' hcfg (.inl hrip) (by pinv hP) $$ Hc HF
+    isplitl [Herr]; · iexact Herr
+    isplitl [HE]; · iexact HE
+    isplitl [Hn]; · iexact Hn
+    isplitl [Ho]
+    · iexists w; rw [ptsN_eq_bytes]; iexact Ho
+    · iexact HS
+  · ihave He := st_errno_open $$ Herr
+    icases He with ⟨%e, He⟩
+    xstep Hc with He writes (bytesOf 4 0x22#32)
+    · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp)
+    · simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp)
+    · exact writes_store _
+    · exact hdat.store (n := 4) (by simp) (by decide) _
+    ihave He := st_errno_intro $$ He
+    xstep Hc
+    iapply p_exit hpr' hcfg (.inr hrip) (by pinv hP) $$ Hc HF
+    isplitl [He]; · iexact He
+    isplitl [HE]; · iexact HE
+    isplitl [Hn]; · iexact Hn
+    isplitl [Ho]
+    · iexists w; rw [ptsN_eq_bytes]; iexact Ho
+    · iexact HS
+
+set_option maxHeartbeats 4000000 in
+/-- `0x410958`: store `*end` (if non-null), report overflow through `errno`, return. -/
+theorem p_end (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410958#64)
+    (hP : PInv G0 (f .GPR)) (k : Nat) (hk : k ≤ str.length)
+    (h3 : (f .GPR)[3]! = G0[7]! + BitVec.ofNat 64 k) :
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  have h11 := hP.h11
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · rename_i hz
+    have he : G0[6]! = 0 := by rw [← h11]; simpa [ofBool_eq_one] using hz
+    iapply p_ovf hpr' hcfg hrip (by pinv hP) $$ Hc HF HS Hn Ho [HE] Herr
+    ileft; ipureintro; exact he
+  · rename_i hz
+    have hne : G0[6]! ≠ 0 := by rw [← h11]; simpa [ofBool_eq_one] using hz
+    icases HE with (%h0 | ⟨%hal, %w, HW⟩)
+    · exact absurd h0 hne
+    rw [ptsN_eq_bytes]
+    xstep Hc
+    xstep Hc
+    have e1 := hgpr
+    generalize hG1 : f .GPR = G1 at *
+    have g6 : G1[11]! = G0[6]! := by
+      rw [e1, vector_set!_getElem!_ne _ _ _ _ (by decide)]; exact h11
+    xstep Hc with HW writes (bytesOf 8 G1[3]!)
+    all_goals try wside8 g6
+    ihave HE := st_endIn_at (s := G0[7]!) (n := str.length)
+      (k := if BitVec.ofBool (Gr[3]! - Gr[6]! == 0) = 1#1 then 0 else k) hal
+      (by split <;> omega) (by
+        rw [e1, vector_set!_getElem!_self _ _ _ (by decide)]
+        split
+        · rw [hP.h10]; simp
+        · exact h3) $$ HW
+    iapply p_ovf hpr' hcfg hrip (by rw [hgpr, e1]; exact hP.set) $$ Hc HF HS Hn Ho HE Herr
+
+end
+end SafeJIT.X86.Sep
