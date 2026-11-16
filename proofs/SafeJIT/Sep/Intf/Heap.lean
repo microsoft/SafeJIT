@@ -4,6 +4,7 @@ import SafeJIT.Jit.Code
 import SafeJIT.Sep.Intf.StrtodTail
 import SafeJIT.Sep.Model.Heap
 import SafeJIT.Sep.LayoutRV
+import SafeJIT.Sep.Model.HeapExt
 
 /-! The interface of `SafeJIT.Sep.Heap`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -73,9 +74,6 @@ theorem jitCode_rv {p : Addr} {fi : FnInfo} {j : Addr} : jitCode p fi j = iprop(
 section heap
 variable [HG : HeapGS]
 
-/-- The `malloc` header and padding of the fresh block of a collectible object, for `gc_add`. -/
-abbrev newBlk (p : Addr) (k : Kind) : IP :=
-  iprop(ptsN (p - 16) (.own 1) rwPerm 8 (BitVec.ofNat _ k.bsz) ∗ mpad p k.bsz)
 /-- `gc_add(o)`: add the fresh collectible object `o`, its fields initialized, to the heap. -/
 spec_theorem gc_add_spec {LS : List Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP} {k : Kind} (hk : k.Coll)
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr)

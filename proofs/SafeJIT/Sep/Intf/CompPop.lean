@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.CompOps
+import SafeJIT.Sep.Model.CompPop
 
 /-! The interface of `SafeJIT.Sep.CompPop`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -20,42 +21,6 @@ the source, `R`, ends up as `R.drop k ++ R.drop n`. -/
 
 /-! ## The opened emitter state -/
 
-/-- `emAt` with the buffer pointers and capacity fixed, without its pure part. -/
-def emAtU (s : Addr) (e : Em) (pc pd pt : Addr) (cap : Nat) : IP :=
-  iprop(ptsN (s + 16#64) (.own 1) rwPerm 8 pc ∗ ptsN (s + 24#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 e.code.length) ∗
-    ptsN (s + 28#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ ptsN (s + 32#64) (.own 1) rwPerm 8 pd ∗
-    ptsN (s + 40#64) (.own 1) rwPerm 8 pt ∗
-    gbuf pc cap e.code ∗ gbuf pd (2 * cap) (halfsBytes e.depth) ∗ gbuf pt cap e.tgt ∗
-    ptsN (s + 48#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 e.sp) ∗
-    ptsN (s + 52#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 e.maxSp) ∗
-    ptsN (s + 56#64) (.own 1) rwPerm 1 (if e.pt then 1#8 else 0#8) ∗
-    ptsN (s + 24680#64) (.own 1) rwPerm 4 (BitVec.ofInt 32 e.lastOp) ∗
-    ptsN (s + 24684#64) (.own 1) rwPerm 4 (BitVec.ofInt 32 e.prevOp) ∗
-    ptsN (s + 24688#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 e.barrier))
-/-- The pure part of `emAt`. -/
-def emOk (e : Em) (cap : Nat) : Prop :=
-  (e.sp ≤ 30000 ∧ e.maxSp ≤ 30000 ∧ -1 ≤ e.lastOp ∧ e.lastOp < 2 ^ 16 ∧ -1 ≤ e.prevOp ∧
-      e.prevOp < 2 ^ 16 ∧ e.barrier < 2 ^ 16) ∧
-  (e.code.length ≤ cap ∧ cap < 2 ^ 17 ∧ e.code.length ≤ 0xffff ∧ e.depth.length = e.code.length ∧
-    e.tgt.length = e.code.length)
-omit HG in
-theorem emAt_open {s : Addr} {e : Em} :
-    emAt s e ⊢ ∃ pc pd pt cap, ⌜emOk e cap⌝ ∗ emAtU s e pc pd pt cap := by
-  unfold emAt bufAt emAtU
-  iintro ⟨%hb, ⟨%pc, %pd, %pt, %cap, %hinv, Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt⟩, H1, H2, H3, H4, H5, H6⟩
-  iexists pc, pd, pt, cap
-  isplitr; · ipureintro; exact ⟨hb, hinv⟩
-  iframe
-omit HG in
-theorem emAt_close {s : Addr} {e : Em} {pc pd pt : Addr} {cap : Nat} (h : emOk e cap) :
-    emAtU s e pc pd pt cap ⊢ emAt s e := by
-  unfold emAt bufAt emAtU
-  iintro ⟨Hpc, Hlen, Hcap, Hpd, Hptr, Bc, Bd, Bt, H1, H2, H3, H4, H5, H6⟩
-  isplitr; · ipureintro; exact h.1
-  isplitl [Hpc Hlen Hcap Hpd Hptr Bc Bd Bt]
-  · iexists pc, pd, pt, cap; isplitr; · ipureintro; exact h.2
-    iframe
-  iframe
 omit G HG in
 theorem pr_upd {x v : Nat → BitVec 64} {j : Nat} {w : BitVec 64}
     (h : ∀ k, k ∉ callerSaved → k ≠ 1 → k ≠ 2 → k ≠ 8 → k ≠ 9 → k ≠ 18 → v k = x k)
@@ -68,11 +33,6 @@ theorem pr_upd {x v : Nat → BitVec 64} {j : Nat} {w : BitVec 64}
     · exact hk hj
   simp only [updX, this, _root_.false_and, if_false]
   exact h k hk a1 a2 a8 a9 a18
-open Classical in
-omit G HG in
-theorem emitPop_p2 {e : Em} {p : Nat} (h1 : ¬ e.P1) (h2 : e.P2) (hp : e.prevOp = p) :
-    e.emitPop = e.peep2 p := by
-  unfold Em.emitPop; rw [if_neg h1, if_pos h2, hp]; rfl
 omit G HG in
 theorem pr_upd19 {x v : Nat → BitVec 64} {j : Nat} {w : BitVec 64}
     (h : ∀ k, k ∉ callerSaved → k ≠ 1 → k ≠ 2 → k ≠ 8 → k ≠ 9 → k ≠ 18 → k ≠ 19 → v k = x k)

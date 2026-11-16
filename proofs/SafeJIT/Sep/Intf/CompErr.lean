@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.BinopS
+import SafeJIT.Sep.Model.CompErr
 
 /-! The interface of `SafeJIT.Sep.CompErr`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -12,31 +13,6 @@ variable [G : EngineGS] [HG : HeapGS]
 
 /-! ### Directives with a known parse -/
 
-omit G HG in
-theorem FmtS.dS {t r : List Byte} {a : BitVec 64} {args : List (BitVec 64)} {s : StrR} {ss : List StrR}
-    {m : Nat} (h : parseDir t = ⟨false, 0, none, 0, 115, r⟩) (ha : a ≠ 0) (hsa : s.a = a)
-    (hp : s.p.r = true) (h0 : 0 ∉ s.bs) (hr : FmtS r args ss m) :
-    FmtS (37 :: t) (a :: args) (s :: ss) (s.bs.length + m) := by
-  refine (show s :: ss = [s] ++ ss from rfl) ▸ FmtS.dir _ _ _ _ _ _ ?_ ?_
-  · simp [DirS, h, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA, Dir.nargs, Dir.valSlot]
-    refine ⟨fun h => absurd h ha, fun _ => ?_⟩; simp_all
-  simpa [h, Dir.hasArg, Dir.isInt, Dir.nargs] using hr
-omit G HG in
-theorem FmtS.dPS {t r : List Byte} {n a : BitVec 64} {args : List (BitVec 64)} {s : StrR}
-    {ss : List StrR} {m : Nat} (h : parseDir t = ⟨false, 0, some none, 0, 115, r⟩) (ha : a ≠ 0)
-    (hsa : s.a = a) (hp : s.p.r = true) (h0 : 0 ∉ s.bs) (hr : FmtS r args ss m) :
-    FmtS (37 :: t) (n :: a :: args) (s :: ss) (s.bs.length + m) := by
-  refine (show s :: ss = [s] ++ ss from rfl) ▸ FmtS.dir _ _ _ _ _ _ ?_ ?_
-  · simp [DirS, h, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA, Dir.nargs, Dir.valSlot]
-    refine ⟨fun h => absurd h ha, fun _ => ?_⟩; simp_all
-  simpa [h, Dir.hasArg, Dir.isInt, Dir.nargs] using hr
-omit G HG in
-theorem FmtS.dC {t r : List Byte} {v : BitVec 64} {args : List (BitVec 64)} {ss : List StrR}
-    {m : Nat} (h : parseDir t = ⟨false, 0, none, 0, 99, r⟩) (hr : FmtS r args ss m) :
-    FmtS (37 :: t) (v :: args) ss (1 + m) := by
-  refine (show ss = [] ++ ss from rfl) ▸ FmtS.dir _ _ _ _ _ _ ?_ ?_
-  · simp [DirS, h, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA, Dir.nargs, Dir.valSlot]
-  simpa [h, Dir.hasArg, Dir.isInt, Dir.nargs] using hr
 /-- `cur_filename = fa` and `cur_line`. -/
 def cpVarsF (fa : Addr) : IP :=
   iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗ ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w)

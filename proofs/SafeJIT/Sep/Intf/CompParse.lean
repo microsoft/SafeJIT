@@ -4,6 +4,7 @@ import SafeJIT.Sep.Intf.CompConst
 import SafeJIT.Sep.Intf.CompLocals
 import SafeJIT.Sep.Intf.Globals
 import SafeJIT.Sep.Intf.CompTok
+import SafeJIT.Sep.Model.CompParse
 
 /-! The interface of `SafeJIT.Sep.CompParse`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -15,25 +16,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [HG : HeapGS]
 open Em
 
-/-- The expression parser's state at the compiler `c`: the tokens, `c->fs = s`, and the
-`FnState` at `s` with the emitter `e`, its constants, and the locals `ls` (`e.nlocals` slots). -/
-def pSt (c src : Addr) (bs : List Byte) (s : Addr) (e : Em) (ls : List Loc) : IP :=
-  iprop(cTk c src bs ∗ ptsN (c + 128#64) (.own 1) rwPerm 8 s ∗ emAt s e ∗
-    (∃ cs, ⌜e.nconsts = cs.length⌝ ∗ csAt s cs e.nics) ∗ lcAt s ls e.nlocals)
-/-- `c->nesting = n`. -/
-abbrev nestAt (c : Addr) (n : Nat) : IP := ptsN (c + 136#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n)
-/-- The native stack (in words) `parse_prec_inner` needs at nesting `n`: a `parse_prec_inner`
-frame (`24` words), a `primary_postfix` frame (`20` words), and the `object_literal` and
-`parse_prec` frames (`10` words) per level up to `1000`, and room for the leaves. -/
-def ppW (n : Nat) : Nat := 54 * (1001 - n) + 260
 /-- The facts every parser function assumes about its environment. -/
 def pEnv (x : Nat → BitVec 64) (src : Addr) (bs : List Byte) (s : Addr) (w : Nat) : Prop :=
   x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * w ≤ (x 2).toNat ∧ (x 10).toNat % 8 = 0 ∧
     s.toNat % 8 = 0 ∧ bs.length ≤ 2 ^ 30 ∧ 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64
-/-- What an expression leaves: `e'` extends `e`, keeps the invariant with the open jumps `opn`,
-and has `k` more values on the stack; `emit_pop`'s first peephole is safe unless `k = 0`. -/
-def ExprOk (e e' : Em) (opn : List (Nat × Nat)) (k : Nat) : Prop :=
-  e.Ext e' ∧ e'.Inv opn ∧ e'.sp = e.sp + k ∧ e'.nlocals = e.nlocals ∧ e.PS e'
 /-- The continuation of `parse_prec_inner`. -/
 abbrev ppiK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
     (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n : Nat) : IP :=
@@ -52,13 +38,6 @@ def PPI : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm :
   pSt (x 10) src bs s e ls -∗ nestAt (x 10) n -∗ ppiK x f Φ fa src bs s e opn ls n -∗
   WP (AExpr.run ⟨&parse_prec_inner#64, x, f⟩) {{ Φ }})
 instance : Persistent (PPI (G := G) (HG := HG)) := by unfold PPI; infer_instance
-/-- The stack effect of loading an lvalue of kind `kd`. -/
-def lvW (kd : BitVec 32) : Nat := if kd = 0#32 then 1 else if kd = 3#32 then 2 else if kd = 4#32 then 1 else 0
-/-- The lvalue `primary_postfix` returns in `a0`: kind `kd` and index `i`, valid for `e`. -/
-def LvOk (r : BitVec 64) (e : Em) (kd : BitVec 32) (i : Nat) : Prop :=
-  r.extractLsb' 0 32 = kd ∧ r.extractLsb' 32 32 = BitVec.ofNat 32 i ∧ i < 2 ^ 16 ∧
-    (kd = 0#32 ∨ kd = 1#32 ∨ kd = 2#32 ∨ kd = 3#32 ∨ kd = 4#32) ∧ (kd = 1#32 → i < e.nlocals) ∧
-    (kd = 2#32 → i < 4096)
 /-- The continuation of `primary_postfix`. -/
 abbrev ppK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
     (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n : Nat) : IP :=
@@ -67,18 +46,12 @@ abbrev ppK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : Li
     slots (x 2 - BitVec.ofNat 64 (8 * (ppW n - 24))) (ppW n - 24) -∗ rtWorld -∗ globalsInv -∗
     cpVarsF fa -∗ pSt (x 10) src bs s e' ls -∗ nestAt (x 10) n -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
-omit G HG in
-theorem ppW_succ {n : Nat} (h : n ≤ 1000) : ppW (n + 1) + 54 = ppW n := by unfold ppW; omega
-omit G HG in
-theorem ppW_ge (n : Nat) : 260 ≤ ppW n := by unfold ppW; omega
 /-! ## `primary_postfix`'s body -/
 
 /-- The registers `primary_postfix` changes: `ra`, `sp`, `s0`-`s8` and the caller-saved ones. -/
 abbrev ppL : List Nat := 1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: 21 :: 22 :: 23 :: 24 :: callerSaved
 /-- `primary_postfix`'s body registers: `sp` is lowered by its frame and `s0 = c`. -/
 def PPR (x v : Nat → BitVec 64) : Prop := Clobbers x v ppL ∧ v 2 = x 2 - 160 ∧ v 8 = x 10
-/-- The callee-saved FP registers but `fs0` are kept. -/
-def FB (f g : Nat → BitVec 64) : Prop := ∀ r, (r = 9 ∨ (18 ≤ r ∧ r ≤ 27)) → g r = f r
 omit G HG in
 theorem ppr_upd {x v : Nat → BitVec 64} {j : Nat} {w : BitVec 64} (h : PPR x v) (hj : j ∈ ppL)
     (h2 : j ≠ 2) (h8 : j ≠ 8) : PPR x (updX v j w) := by
@@ -102,9 +75,6 @@ macro "pp_tac" : tactic => `(tactic| (repeat (refine ppr_upd ?_ (by decide) (by 
     | assumption
     | exact ppr_clob (by assumption) (by assumption))
 omit G HG in
-theorem FB.keep {f g g' : Nat → BitVec 64} (h : FB f g) (h' : FKeep g g') : FB f g' :=
-  fun r hr => (h' r (by omega)).trans (h r hr)
-omit G HG in
 theorem FB.upd {f g : Nat → BitVec 64} (h : FB f g) {j : Nat} (hj : j = 8 ∨ j = 10) (w : BitVec 64) :
     FB f (updF g j w) := fun r hr => by simp only [updF]; rw [if_neg (by omega)]; exact h r hr
 omit G HG in
@@ -119,36 +89,9 @@ abbrev ppFr (x f : Nat → BitVec 64) : IP :=
     sv (x 2 - 80) (x 24) ∗ sv (x 2 - 72) (x 23) ∗ sv (x 2 - 64) (x 22) ∗ sv (x 2 - 56) (x 21) ∗
     sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗ sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗
     sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
-omit HG in
-theorem pp_unframe (s : Addr) : slots (s - 160) 20 ⊢
-    tokW (s - 160) ∗ (∃ a, sv (s - 112) a) ∗ slots (s - 104) 2 ∗ (∃ a, sv (s - 88) a) ∗
-      (∃ a, sv (s - 80) a) ∗ (∃ a, sv (s - 72) a) ∗ (∃ a, sv (s - 64) a) ∗ (∃ a, sv (s - 56) a) ∗
-      (∃ a, sv (s - 48) a) ∗ (∃ a, sv (s - 40) a) ∗ (∃ a, sv (s - 32) a) ∗ (∃ a, sv (s - 24) a) ∗
-      (∃ a, sv (s - 16) a) ∗ (∃ a, sv (s - 8) a) := by
-  iintro H
-  ihave ⟨H6, H⟩ := (slots_split (a := s - 160) (b := s - 112) 6 14 (by bv_omega)).1 $$ H
-  ihave H6 := (slots_tokW _).1 $$ H6
-  iframe H6
-  ihave ⟨H1, H⟩ := (slots_split (a := s - 112) (b := s - 104) 1 13 (by bv_omega)).1 $$ H
-  ihave ⟨H2, H⟩ := (slots_split (a := s - 104) (b := s - 88) 2 11 (by bv_omega)).1 $$ H
-  ihave ⟨H3, H⟩ := (slots_split (a := s - 88) (b := s - 80) 1 10 (by bv_omega)).1 $$ H
-  ihave ⟨H4, H⟩ := (slots_split (a := s - 80) (b := s - 72) 1 9 (by bv_omega)).1 $$ H
-  iframe H2
-  simp only [slots]
-  rw [show s - 72 + 8 = s - 64 by bv_omega, show s - 64 + 8 = s - 56 by bv_omega,
-    show s - 56 + 8 = s - 48 by bv_omega, show s - 48 + 8 = s - 40 by bv_omega,
-    show s - 40 + 8 = s - 32 by bv_omega, show s - 32 + 8 = s - 24 by bv_omega,
-    show s - 24 + 8 = s - 16 by bv_omega, show s - 16 + 8 = s - 8 by bv_omega]
-  ihave ⟨H1, -⟩ := H1
-  ihave ⟨H3, -⟩ := H3
-  ihave ⟨H4, -⟩ := H4
-  ihave ⟨A0, A1, A2, A3, A4, A5, A6, A7, A8, -⟩ := H
-  iframe
 /-- The stack below `primary_postfix`'s frame. -/
 abbrev ppLo (x : Nat → BitVec 64) (n : Nat) : IP :=
   slots (x 2 - BitVec.ofNat 64 (8 * (ppW n - 24))) (ppW n - 44)
-omit G HG in
-theorem ppW_le (n : Nat) : ppW n ≤ 54 * 1001 + 260 := by unfold ppW; omega
 omit HG in
 /-- Carve `k` words for a callee off the top of the stack below the frame. -/
 theorem pp_carve {x : Nat → BitVec 64} {n : Nat} (k : Nat) (hk : k ≤ 216)

@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.GcEpoch
+import SafeJIT.Sep.Model.GcSpec
 
 /-! The interface of `SafeJIT.Sep.GcSpec`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -15,8 +16,6 @@ omit G HG in
 theorem cl_ext {v u w : Nat → BitVec 64} {L L' : List Nat} (h1 : Clobbers v u L) (h2 : Clobbers u w L')
     (h : ∀ j ∈ L', j ∈ L) : Clobbers v w L :=
   h1.trans (h2.mono h)
-/-- The native stack `gc` may use. -/
-def gcW : Nat := 1024
 /-- **The collector** `gc(extra, top)`: the roots are `extra`, the values `R` on the VM stack
 from `vm_stack` up to `top`, the globals and the constants of all functions. It ends the heap
 epoch, keeping the objects of the roots. -/

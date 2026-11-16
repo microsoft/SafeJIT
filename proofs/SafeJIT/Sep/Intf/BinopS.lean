@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.BinopE
+import SafeJIT.Sep.Model.BinopS
 
 /-! The interface of `SafeJIT.Sep.BinopS`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -11,12 +12,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 variable [HG : HeapGS]
 
-theorem objAt_str_open {p : Addr} {cs : List Byte} : objAt p (.str cs) ⊢
-    ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47⌝ ∗ ⌜cs.length ≤ maxStrLen⌝ := by
-  unfold objAt objRo
-  iintro ⟨%hp, -, %hl⟩
-  isplitr; · ipureintro; exact hp
-  ipureintro; exact hl
 omit HG in
 theorem rtCtx_open {pm : Perm} : rtCtx pm ⊢ ⌜pm.r = true⌝ ∗ fmtRo pm ∗ rtRo pm ∗ roImg pm := by
   unfold rtCtx

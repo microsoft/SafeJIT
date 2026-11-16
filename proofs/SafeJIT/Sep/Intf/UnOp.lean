@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.BinopT
+import SafeJIT.Sep.Model.UnOp
 
 /-! The interface of `SafeJIT.Sep.UnOp`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -11,15 +12,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 variable [HG : HeapGS]
 
-/-- `rt_unop`'s stack: its 2-word frame above `to_int32`'s. -/
-def uoW (nj : Nat) : Nat := t32W nj + 2
 /-- The continuation of `rt_unop`: a valid value in `a0`, of which `P` holds. -/
 abbrev uoK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 64 → Prop := fun _ => True) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗ ⌜P (x' 10)⌝ -∗
     slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) -∗ rtWorld -∗ joinSt nj -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
-/-- `rt_unop`'s result predicate: `!` returns a boolean. -/
-def uoP (o r : BitVec 64) : Prop := o.toNat = 28 → isBoolV r
 theorem uo_close (x : Nat → BitVec 64) (nj : Nat) (hsl : 8 * uoW nj ≤ (x 2).toNat) {c : BitVec 64} :
     (word8 (x 2 - 16) ∗ sv (x 2 - 8) c) ∗ slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (t32W nj) ⊢
       slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) := by

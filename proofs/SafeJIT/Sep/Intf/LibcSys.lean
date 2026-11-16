@@ -4,6 +4,7 @@ import SafeJIT.Sep.Sys
 import SafeJIT.Sep.Tactic
 import SafeJIT.Sep.Model.Errno
 import SafeJIT.Sep.LayoutRV
+import SafeJIT.Sep.Model.LibcSys
 
 /-! The interface of `SafeJIT.Sep.LibcSys`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -17,17 +18,6 @@ variable [G : EngineGS]
 /-- The global pointer `gp` of the image. -/
 abbrev gpAddr : Addr := &global_pointer#64
 abbrev errnoAddr : Addr := &errno#64
-/-- `__syscall_ret` reports a kernel error `r ∈ [-4095, -1]`. -/
-def sysFailed (r : BitVec 64) : Prop := r + 4095#64 ≤ 4094#64
-instance (r : BitVec 64) : Decidable (sysFailed r) := by unfold sysFailed; infer_instance
-/-- The result of `__syscall_ret r`. -/
-def sysRetVal (r : BitVec 64) : BitVec 64 := if sysFailed r then -1 else r
-omit G in
-theorem sysFailed_iff (r : BitVec 64) : sysFailed r ↔ Sys.isErr r := by
-  unfold sysFailed Sys.isErr
-  constructor
-  · intro h; exact ⟨(0 - r).toNat, by bv_omega, by bv_omega, by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; bv_decide⟩
-  · rintro ⟨e, h1, h2, rfl⟩; bv_omega
 theorem errno_intro {w : BitVec (8 * 4)} : ptsN errnoAddr (.own 1) rwPerm 4 w ⊢ errno := by
   unfold errno; iintro H; iexists w; iexact H
 theorem errno_open : errno ⊢ ∃ w : BitVec (8 * 4), ptsN errnoAddr (.own 1) rwPerm 4 w := by

@@ -1,0 +1,40 @@
+import SafeJIT.Holds
+import SafeJIT.Proc.Mem
+import SafeJIT.Proc.MemFacts
+import SafeJIT.Proc.Syscall
+import SafeJIT.Sep.BootMem
+import SafeJIT.Sep.Bytecode
+import SafeJIT.Sep.Bytes
+import SafeJIT.Sep.Ghost
+import SafeJIT.Sep.Kind
+import SafeJIT.Sep.Layout
+import SafeJIT.Sep.Model.Errno
+import SafeJIT.Sep.Model.Heap
+import SafeJIT.Sep.Model.MainTail
+import SafeJIT.Sep.Model.Malloc
+import SafeJIT.Sep.PtsN
+import SafeJIT.Sep.Slots
+
+/-! Architecture-neutral definitions and lemmas of `SafeJIT.Sep.Intf.Boot`, shared
+with the x86 development. -/
+
+namespace SafeJIT.Sep
+open SafeJIT.Proc
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+variable [G : EngineGS]
+variable [LY : Layout] [J : JitModel]
+
+set_option linter.unusedSectionVars false
+
+open SafeJIT.Proc
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+section
+variable [HG : HeapGS]
+omit LY J in
+/-- No debugging option is given. -/
+def NoDbg (argv : List (List Byte)) : Prop := ∀ a ∈ argv.drop 1, ¬ Dbg a
+end
+
+
+end SafeJIT.Sep

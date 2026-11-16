@@ -187,6 +187,11 @@ import SafeJITX86.Sep.MallocMain
 import SafeJITX86.Sep.Free
 import SafeJITX86.Sep.Calloc
 import SafeJITX86.Sep.Realloc
+import SafeJITX86.Sep.Call
+import SafeJITX86.Sep.Intf.Bignum
+import SafeJITX86.Sep.Intf.Math
+import SafeJITX86.Sep.Intf.Strtol
+import SafeJITX86.Sep.Intf.Stdio
 import SafeJITX86.Bridges
 import SafeJITX86.Start
 import SafeJITX86.Sep.Libc

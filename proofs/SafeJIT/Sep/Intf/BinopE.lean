@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.BinopF
 import SafeJIT.Sep.Intf.Eq
+import SafeJIT.Sep.Model.BinopE
 
 /-! The interface of `SafeJIT.Sep.BinopE`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -12,17 +13,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 variable [HG : HeapGS]
 
-omit HG in
-theorem slots_split_top {a b : Addr} {k : Nat} (j : Nat) (hj : j ≤ k)
-    (hb : b = a + BitVec.ofNat 64 (8 * (k - j))) : slots a k ⊣⊢ slots a (k - j) ∗ slots b j := by
-  have h := slots_split (a := a) (b := b) (k - j) j hb
-  rwa [Nat.sub_add_cancel hj] at h
-omit G HG in
-theorem addr_split96 (x2 : BitVec 64) (t : Nat) (ht : 2 ≤ t) (hsl : 8 * (t + 10) ≤ x2.toNat) :
-    x2 - 80 - 16 = x2 - BitVec.ofNat 64 (8 * (t + 10)) + BitVec.ofNat 64 (8 * (t - 2)) := by
-  bv_omega
-theorem special_valOk {v : BitVec 64} (h : IsSpecial v) : ⊢ valOk v := by
-  unfold valOk; iright; ileft; ipureintro; exact h
 set_option hygiene false in
 /-- At `400094c0` (possibly after one `j`): close via `bo_ret` with a boolean in `a0`. -/
 macro "bo_bfin" : tactic => `(tactic| (

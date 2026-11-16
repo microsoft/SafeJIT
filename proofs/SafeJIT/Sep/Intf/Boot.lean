@@ -3,6 +3,7 @@ import SafeJIT.Sep.BootData
 import SafeJIT.Prog.Start
 import SafeJIT.Jit.Intf.JcSpec
 import SafeJIT.Sep.Intf.MainSpec
+import SafeJIT.Sep.Model.Boot
 
 /-! The interface of `SafeJIT.Sep.Boot`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -29,8 +30,6 @@ end heap
 section main
 variable [HG : HeapGS]
 
-/-- No debugging option is given. -/
-def NoDbg (argv : List (List Byte)) : Prop := ∀ a ∈ argv.drop 1, ¬ Dbg a
 end main
 
 /-! ## The top-level theorem -/

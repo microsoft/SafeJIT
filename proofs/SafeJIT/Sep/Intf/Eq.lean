@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.ToNum
+import SafeJIT.Sep.Model.Eq
 
 /-! The interface of `SafeJIT.Sep.Eq`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -13,11 +14,6 @@ variable [HG : HeapGS]
 
 /-! ## `strict_eq` (`40007ff4`) and `loose_eq` (`40009104`) -/
 
-omit G HG in
-theorem sext_zext {b : Nat} (hb : b < 2 ^ 31) :
-    (BitVec.ofNat 32 b).signExtend 64 <<< 32#6 >>> 32#6 = BitVec.ofNat 64 b := by
-  have : ∀ v : BitVec 32, v.signExtend 64 <<< 32#6 >>> 32#6 = v.setWidth 64 := fun v => by bv_decide
-  rw [this]; apply BitVec.eq_of_toNat_eq; simp; omega
 /-- The continuation of a comparison returning `0` or `1`. -/
 abbrev eqK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧ (x' 10 = 0 ∨ x' 10 = 1)⌝ -∗
@@ -35,8 +31,6 @@ spec_theorem strict_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : P
     ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗ slots (x 2 - 16) 2 -∗ rtWorld -∗ eqK x f Φ -∗
       WP (AExpr.run ⟨&strict_eq#64, x, f⟩) {{ Φ }}
 
-/-- `loose_eq`'s stack: its 4-word frame above `to_number`'s. -/
-def leW (nj : Nat) : Nat := tnW nj + 4
 /-- The continuation of `loose_eq`. -/
 abbrev leK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧ (x' 10 = 0 ∨ x' 10 = 1)⌝ -∗

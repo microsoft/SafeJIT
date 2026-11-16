@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.CompLex
 import SafeJIT.Sep.LexTbl
+import SafeJIT.Sep.Model.CompLexP
 
 /-! The interface of `SafeJIT.Sep.CompLexP`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -25,23 +26,6 @@ theorem LxQ.upd {x y : Nat → BitVec 64} (h : LxQ x y) {r : Nat} (hr : r ∈ lx
   all_goals simp only [updX]; split <;> first | omega | assumption
 macro "lxq" h:term : tactic => `(tactic| repeat' (first | exact $h |
   refine LxQ.upd ?_ (by decide) (by decide) (by decide) (by decide) _))
-omit HG in
-theorem lx_s6 (s : Addr) : slots (s - 96) 6 ⊢
-    slots (s - 96) 3 ∗ (∃ w, sv (s - 72) w) ∗ (∃ w, sv (s - 64) w) ∗ ∃ w, sv (s - 56) w := by
-  iintro H
-  ihave ⟨H3, H⟩ := (slots_split (a := s - 96) (b := s - 72) 3 3 (by bv_omega)).1 $$ H
-  ihave ⟨A, H⟩ := slots_succ.1 $$ H
-  ihave ⟨B, H⟩ := slots_succ.1 $$ H
-  ihave ⟨C, -⟩ := slots_succ.1 $$ H
-  rw [show s - 72 + 8 = s - 64 by bv_omega, show s - 64 + 8 = s - 56 by bv_omega]
-  iframe
-omit HG in
-theorem cstr_dropQ {a : Addr} {p : Perm} {s : List Byte} (k : Nat) (hk : k ≤ s.length) :
-    cstrQ a .discard p s ⊢ cstrQ (a + BitVec.ofNat 64 k) .discard p (s.drop k) := by
-  unfold cstrQ; iintro ⟨%h0, H⟩; isplitr
-  · ipureintro; exact fun h => h0 (List.mem_of_mem_drop h)
-  ihave ⟨-, H⟩ := (bytesQ_split (s ++ [0]) k a).1 $$ H
-  rw [List.drop_append_of_le_length hk, Nat.min_eq_left (by simp; omega)]; iexact H
 section lexp
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
   {src : Addr} {bs : List Byte}

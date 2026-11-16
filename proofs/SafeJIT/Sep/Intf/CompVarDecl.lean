@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.CompPPIEntry
+import SafeJIT.Sep.Model.CompVarDecl
 
 /-! The interface of `SafeJIT.Sep.CompVarDecl`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -11,10 +12,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [HG : HeapGS]
 open Em
 
-/-- What a statement leaves: `e'` extends `e`, keeps the invariant and the stack depth. -/
-def StOk (e e' : Em) (opn : List (Nat × Nat)) : Prop := e.Ext e' ∧ e'.Inv opn ∧ e'.sp = e.sp
-/-- `fs->toplevel` of the `FnState` at `s`. -/
-abbrev tlAt (s : Addr) (b : BitVec 8) : IP := iprop(ptsN (s + 24668#64) (.own 1) rwPerm 1 b)
 /-- The continuation of `var_declaration`. -/
 abbrev vdK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
     (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n : Nat) (tb : BitVec 8) : IP :=

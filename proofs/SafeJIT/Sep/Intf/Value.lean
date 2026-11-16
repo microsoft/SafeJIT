@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Object
+import SafeJIT.Sep.Model.Value
 
 /-! The interface of `SafeJIT.Sep.Value`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -10,12 +11,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-/-- The bytes of an ASCII string. -/
-def sb (s : String) : List Byte := s.toList.map fun ch => BitVec.ofNat 8 ch.toNat
-/-- A name `type_name` returns: a constant C string without `%`. -/
-def tyName (pm : Perm) (a : Addr) : IP :=
-  iprop(∃ s, ⌜a ≠ 0 ∧ 37 ∉ s ∧ s.length < 2 ^ 32⌝ ∗ cstrQ a .discard pm s)
-instance {pm a} : Persistent (tyName pm a) := by unfold tyName; infer_instance
 theorem rtCtx_ro {pm : Perm} : rtCtx pm ⊢ roImg pm := by
   unfold rtCtx; iintro ⟨-, -, -, -, -, H⟩; iexact H
 theorem rtCtx_fmt {pm : Perm} : rtCtx pm ⊢ fmtRo pm := by

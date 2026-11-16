@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.CompState
 import SafeJIT.Sep.Intf.Main
+import SafeJIT.Sep.Model.CompLex
 
 /-! The interface of `SafeJIT.Sep.CompLex`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -11,44 +12,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
-/-- A token: its `kind`, its text `src[off, off + len)`, `line`, `num`, and for string literals the
-decoded bytes `sb` (NUL-terminated, kept forever) at `str`. -/
-structure Tok where
-  kind : BitVec 32
-  off : Nat
-  len : Nat
-  line : BitVec 32
-  num : BitVec 64
-  str : Addr
-  sb : List Byte
-/-- The `Token` (six words) at `a`, over the source `bs` at `src`. -/
-def tokAt (a src : Addr) (bs : List Byte) (t : Tok) : IP :=
-  iprop(⌜t.off + t.len ≤ bs.length ∧ t.sb.length ≤ bs.length⌝ ∗
-    ptsN a (.own 1) rwPerm 8 (t.kind.setWidth 64) ∗
-    ptsN (a + 8#64) (.own 1) rwPerm 8 (src + BitVec.ofNat 64 t.off) ∗
-    ptsN (a + 16#64) (.own 1) rwPerm 8
-      ((BitVec.ofNat 32 t.len).setWidth 64 ||| t.line.setWidth 64 <<< 32#6) ∗
-    ptsN (a + 24#64) (.own 1) rwPerm 8 t.num ∗
-    ptsN (a + 32#64) (.own 1) rwPerm 8 t.str ∗
-    ptsN (a + 40#64) (.own 1) rwPerm 8 ((BitVec.ofNat 32 t.sb.length).setWidth 64) ∗
-    (⌜t.kind ≠ 2#32⌝ ∨ □ bytesQ t.str .discard rwPerm (t.sb ++ [0])))
-/-- The lexer at `l`: its position `p = src + o` and `line`. -/
-def lxAt (l src : Addr) (bs : List Byte) (o : Nat) (ln : BitVec 32) : IP :=
-  iprop(⌜o ≤ bs.length⌝ ∗ ptsN (l + 8#64) (.own 1) rwPerm 8 (src + BitVec.ofNat 64 o) ∗
-    ptsN (l + 24#64) (.own 1) rwPerm 4 ln)
-theorem tokAt_eq {a src : Addr} {bs : List Byte} {t : Tok} : tokAt a src bs t ⊣⊢
-    ⌜t.off + t.len ≤ bs.length ∧ t.sb.length ≤ bs.length⌝ ∗
-    ptsN a (.own 1) rwPerm 8 (t.kind.setWidth 64) ∗
-    ptsN (a + 8#64) (.own 1) rwPerm 8 (src + BitVec.ofNat 64 t.off) ∗
-    ptsN (a + 16#64) (.own 1) rwPerm 8
-      ((BitVec.ofNat 32 t.len).setWidth 64 ||| t.line.setWidth 64 <<< 32#6) ∗
-    ptsN (a + 24#64) (.own 1) rwPerm 8 t.num ∗
-    ptsN (a + 32#64) (.own 1) rwPerm 8 t.str ∗
-    ptsN (a + 40#64) (.own 1) rwPerm 8 ((BitVec.ofNat 32 t.sb.length).setWidth 64) ∗
-    (⌜t.kind ≠ 2#32⌝ ∨ □ bytesQ t.str .discard rwPerm (t.sb ++ [0])) := .rfl
-theorem lxAt_eq {l src : Addr} {bs : List Byte} {o : Nat} {ln : BitVec 32} : lxAt l src bs o ln ⊣⊢
-    ⌜o ≤ bs.length⌝ ∗ ptsN (l + 8#64) (.own 1) rwPerm 8 (src + BitVec.ofNat 64 o) ∗
-      ptsN (l + 24#64) (.own 1) rwPerm 4 ln := .rfl
 /-- The continuation of `lex(t, l)` (`a0 = t`, `a1 = l`). -/
 abbrev lexK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) : IP :=
   iprop(∀ x' f' o ln tk, ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ x' 10 = x 10⌝ -∗
@@ -58,11 +21,6 @@ abbrev lexK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : L
 abbrev lxFr (x : Nat → BitVec 64) : IP :=
   iprop(slots (x 2 - 1536) 180 ∗ slots (x 2 - 96) 6 ∗ sv (x 2 - 48) (x 20) ∗ sv (x 2 - 40) (x 19) ∗
     sv (x 2 - 32) (x 18) ∗ sv (x 2 - 24) (x 9) ∗ sv (x 2 - 16) (x 8) ∗ sv (x 2 - 8) (x 1))
-/-- A zeroed token. -/
-abbrev tokZ (a : Addr) : IP :=
-  iprop(ptsN a (.own 1) rwPerm 8 0#64 ∗ ptsN (a + 8#64) (.own 1) rwPerm 8 0#64 ∗
-    ptsN (a + 16#64) (.own 1) rwPerm 8 0#64 ∗ ptsN (a + 24#64) (.own 1) rwPerm 8 0#64 ∗
-    ptsN (a + 32#64) (.own 1) rwPerm 8 0#64 ∗ ptsN (a + 40#64) (.own 1) rwPerm 8 0#64)
 /-- What `lex`'s inner blocks pass through: the continuation, the frame, the zeroed token,
 `cur_filename`/`cur_line` and the runtime world. -/
 abbrev lxP (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) : IP :=
@@ -92,12 +50,6 @@ theorem LxR.call {x y z x' : Nat → BitVec 64} (hy : LxR x y) (hz : Clobbers y 
 /-- Prove `LxR x (updX (updX y ..) ..)` from `LxR x y` for writes to clobberable registers. -/
 macro "lxr" h:term : tactic => `(tactic| repeat' (first | exact $h |
   refine LxR.upd ?_ (by decide) (by decide) (by decide) (by decide) _))
-omit G HG in
-theorem lb_lt {bs : List Byte} {j : Nat} (hj : j ≤ bs.length) (h : (bs ++ [0]).getD j 0 ≠ 0) :
-    j < bs.length := by
-  rcases Nat.lt_or_eq_of_le hj with h' | h'
-  · exact h'
-  · subst h'; exact absurd (cstr_getD_len bs) h
 section lex
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}
   {src : Addr} {bs : List Byte}

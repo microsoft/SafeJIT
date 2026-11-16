@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.ToNum
+import SafeJIT.Sep.Model.Binop
 
 /-! The interface of `SafeJIT.Sep.Binop`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -11,8 +12,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 variable [HG : HeapGS]
 
-/-- Float registers agree except the argument/scratch registers `fa0`, `fa1`, `fa4`, `fa5`. -/
-def FAg4 (f g : Nat → BitVec 64) : Prop := ∀ r, r ≠ 10 → r ≠ 11 → r ≠ 14 → r ≠ 15 → g r = f r
 omit G in
 theorem math_sub : ∀ j, j ∈ mathRegs → j ∈ callerSaved := by
   intro j hj
@@ -27,8 +26,6 @@ macro "fag4_tac" hf:ident : tactic => `(tactic| (
   · simp [updF, a, b, c, d, h8]; try exact $hf r a c d))
 /-! ## `to_int32.part.0` (`4000907c`) -/
 
-/-- `to_int32`'s stack: its 4-word frame above `to_number`'s. -/
-def t32W (nj : Nat) : Nat := tnW nj + 4
 /-- The continuation of `to_int32`: some `int32` in `a0`. -/
 abbrev t32K (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAg4 f f'⌝ -∗

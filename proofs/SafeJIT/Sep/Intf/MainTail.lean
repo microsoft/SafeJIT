@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Main
 import SafeJIT.Sep.Interp
+import SafeJIT.Sep.Model.MainTail
 
 /-! The interface of `SafeJIT.Sep.MainTail`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -24,8 +25,6 @@ end err
 
 /-- `cur_filename` and `cur_line`, used only by the compiler. -/
 def cpVars : IP := iprop(word8 &cur_filename#64 ∗ ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w)
-/-- The native stack `compile_program` may use (a bound its proof establishes). -/
-def cpW : Nat := 2000000
 /-- The specification of `compile_program(src, fname)` (`40004208`) (proven as `cp_spec`): given the
 NUL-terminated source `bs` (which it may keep), it returns a value it is safe to call (or exits
 on a syntax error). -/
@@ -50,9 +49,6 @@ abbrev mtK (sp : Addr) (Φ : Byte → IP) : IP :=
     slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtWorld (HG := HG') -∗ WP (AExpr.run ⟨&main+0x1ac#64, x', f'⟩) {{ Φ }})
 /-- `opt`'s padding and debugging flags, all zero. -/
 def optRest : IP := iprop(bytesAt &opt+0x1#64 rwPerm [0, 0, 0] ∗ bytesAt &opt+0xc#64 rwPerm [0, 0, 0, 0])
-/-- The bytes of `opt`. -/
-def optOb (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) : List Byte :=
-  bytesOf 1 b ++ ([0, 0, 0] ++ (bytesOf 4 thr ++ (bytesOf 4 md ++ [0, 0, 0, 0])))
 section tail
 variable {sp : Addr} {Φ : Byte → IP} (hsp : sp.toNat % 16 = 0) (hsl : 8 * mtW ≤ sp.toNat)
 

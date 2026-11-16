@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Math
 import SafeJIT.Sep.Intf.Printf
+import SafeJIT.Sep.Model.StrtodTail
 
 /-! The interface of `SafeJIT.Sep.StrtodTail`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -27,8 +28,6 @@ abbrev sdDig : Addr := &dig#64
 abbrev sdNum : Addr := &num#64
 /-- `static bn den`. -/
 abbrev sdDen : Addr := &den#64
-/-- FP registers that agree except `fa0`, `fa4`, `fa5`. -/
-def FAgS (f f' : Nat → BitVec 64) : Prop := ∀ r, r ≠ 10 → r ≠ 14 → r ≠ 15 → f' r = f r
 omit G in
 theorem FAgS.upd {f g : Nat → BitVec 64} (h : FAgS f g) (k : Nat) (hk : k = 10 ∨ k = 14 ∨ k = 15)
     (v : BitVec 64) : FAgS f (updF g k v) := fun j h1 h2 h3 => by
@@ -39,8 +38,6 @@ theorem FAgS.updF {f g : Nat → BitVec 64} (h : FAgS f g) (r : BitVec 64) : FAg
   fun j h1 h2 h3 => by simp [h1]; exact h j h1 h2 h3
 /-- `strtod`'s read-only data: `"Infinity"`. -/
 abbrev sdRo (pm : Perm) : IP := bytesQ &"Infinity"#64 .discard pm [73, 110, 102, 105, 110, 105, 116, 121]
-/-- A saved 8-byte slot. -/
-abbrev sv (a : Addr) (v : BitVec 64) : IP := ptsN a (.own 1) rwPerm 8 v
 section sdk
 variable (x f : Nat → BitVec 64) (dq : DFrac) (ps : Perm) (str : List Byte) (Φ : Byte → IP)
 

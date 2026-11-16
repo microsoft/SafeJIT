@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.InterpRun
+import SafeJIT.Sep.Model.InterpBin
 
 /-! The interface of `SafeJIT.Sep.InterpBin`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -53,26 +54,6 @@ theorem rsFr_call {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (
   isplitl [HW]; · iexact HW
   isplitl [HG]; · iexact HG
   iframe
-/-- The operands on top of the VM stack are valid. -/
-theorem vstk_ops {a : Addr} {vs : List (BitVec 64)} {va vb : BitVec 64} :
-    vstk a (vs ++ [va, vb]) ⊢ vstk a (vs ++ [va, vb]) ∗ □ valOk va ∗ □ valOk vb := by
-  rw [show vs ++ [va, vb] = vs ++ [va] ++ [vb] by simp]
-  iintro H
-  ihave ⟨H, Hb, #Hvb⟩ := vstk_pop (a := a) (b := a + BitVec.ofNat 64 (8 * (vs.length + 1))) (by simp) $$ H
-  ihave ⟨H, Ha, #Hva⟩ := vstk_pop (a := a) (b := a + BitVec.ofNat 64 (8 * vs.length)) rfl $$ H
-  isplitl [H Ha Hb]
-  · iapply vstk_push (a := a) (b := a + BitVec.ofNat 64 (8 * (vs.length + 1))) (by simp)
-    iframe Hb Hvb
-    iapply vstk_push (a := a) rfl
-    iframe; iexact Hva
-  isplitr
-  · imodintro; iexact Hva
-  · imodintro; iexact Hvb
-omit G HG in
-theorem pop2 {st : List (BitVec 64)} (h : 2 ≤ st.length) : ∃ s va vb, st = s ++ [va, vb] := by
-  obtain ⟨s1, vb, rfl⟩ := pop1 (by omega : 1 ≤ st.length)
-  obtain ⟨s, va, rfl⟩ := pop1 (by simp at h; omega : 1 ≤ s1.length)
-  exact ⟨s, va, vb, by simp⟩
 set_option hygiene false in
 /-- Continue with the handler part `L`, which takes a `BH` for the current registers. -/
 macro "bin_go " L:ident : tactic => `(tactic| (

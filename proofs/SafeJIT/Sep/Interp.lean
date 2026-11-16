@@ -5,6 +5,7 @@ JIT's entry points (`jit_compile`, `jit_has_entry`, `jit_enter`). JIT code calls
 `vm_call` (through `rt_call`), so `jit_enter`'s specification may assume `▷ VC`.
 -/
 import SafeJIT.Sep.Epoch
+import SafeJIT.Sep.Model.Interp
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -22,11 +23,6 @@ abbrev vmEndA : Addr := &vm_stack_end#64
 /-- `opt`. -/
 abbrev optA : Addr := &opt#64
 
-/-- Valid values on the VM stack. -/
-def vstk : Addr → List (BitVec 64) → IP
-  | _, [] => emp
-  | a, v :: vs => iprop(ptsN a (.own 1) rwPerm 8 v ∗ □ valOk v ∗ vstk (a + 8) vs)
-
 /-- `call_depth = d`. -/
 def cdIs (d : Nat) : IP := ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d)
 
@@ -41,13 +37,6 @@ instance {E ob} : Persistent (vmRo E ob) := by unfold vmRo; infer_instance
 
 /-- The deepest native stack `jit_compile` may use. -/
 def jcW : Nat := 4096
-/-- The native stack an activation of JIT code may use between `jit_enter` and its calls back
-into `vm_call`. -/
-def jeW : Nat := 64
-/-- `vm_call`'s frame. -/
-def vcF : Nat := 20
-/-- The native stack used per level of `call_depth`. -/
-def vcL : Nat := vcF + jeW
 /-- Enough native stack for any runtime function the interpreter calls. -/
 def vcR (nj : Nat) : Nat := natW nj + boW nj + uoW nj + geW nj + seW nj + 172 + 24 + jcW
 /-- The native stack `vm_call` needs at `call_depth = d`. -/
@@ -107,19 +96,6 @@ theorem vcKR_mk {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : By
   iframe Hl
   iapply vcK_epoch (HG := HG) (HG1 := HG1) (fun _ h => h) $$ T HK
 
-/-- The values `vs` at `a` in a later epoch, if all objects survive. -/
-theorem vstk_epAll {HG' : HeapGS} : ∀ (vs : List (BitVec 64)) (a : Addr),
-    epAll HG HG' ⊢ vstk (HG := HG) a vs -∗ vstk (HG := HG') a vs
-  | [], _ => by simp only [vstk]; iintro - H; iexact H
-  | v :: vs, a => by
-    simp only [vstk]
-    iintro #T ⟨H, #Hv, Hs⟩
-    iframe H
-    isplitr
-    · ihave #Hv' := epAll_valOk (HG := HG) (HG' := HG') $$ T Hv
-      iexact Hv'
-    iapply vstk_epAll (HG' := HG') vs (a + 8) $$ T Hs
-
 /-- **End the heap epoch**, keeping the objects of the roots `R` at `B`. For now nothing is freed. -/
 theorem vm_epoch {B : Addr} {R : List (BitVec 64)} {nj d : Nat} :
     ⊢ vstk B R -∗ vmWorld nj d ==∗ ∃ HG' : HeapGS,
@@ -136,17 +112,6 @@ theorem vm_epoch {B : Addr} {R : List (BitVec 64)} {nj d : Nat} :
     · unfold rtWorld; iexists os; iframe
     iframe
   iapply epAll_epT (HG := HG) (HG' := HG') $$ T
-
-/-- The frame of an interpreted call (`struct Frame` at `fr`) and its VM stack: the function
-`p`, its locals `ls` and operand stack `st` at `a`, followed by `n` free words, and the saved
-`pc`. The `sp` field is the operand stack depth. -/
-def frameAt (fr : Addr) (p : Addr) (fi : FnInfo) (a : Addr) (pc : Nat) (ls st : List (BitVec 64))
-    (n : Nat) : IP := iprop(
-  ⌜ls.length = fi.fc.nlocals ∧ fi.fc.depthAt pc = st.length ∧ st.length ≤ fi.fc.maxStack⌝ ∗
-  ptsN fr (.own 1) rwPerm 8 p ∗ ptsN (fr + 8) (.own 1) rwPerm 8 a ∗
-  ptsN (fr + 16) (.own 1) rwPerm 4 (BitVec.ofNat 32 pc) ∗
-  ptsN (fr + 20) (.own 1) rwPerm 4 (BitVec.ofNat 32 st.length) ∗
-  anyBytes (fr + 24) 8 ∗ vstk a (ls ++ st) ∗ slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) n)
 
 end
 

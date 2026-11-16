@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.CompPPLoop
 import SafeJIT.Sep.Intf.CompTokIs
+import SafeJIT.Sep.Model.CompObjLit
 
 /-! The interface of `SafeJIT.Sep.CompObjLit`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -12,13 +13,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [HG : HeapGS]
 open Em
 
-omit G HG in
-theorem nest_slt {n : Nat} (h : n < 1000) : (1000#64).slt (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-    (BitVec.signExtend 64 (BitVec.ofNat 32 n) + 1#64))) = false := by
-  have k : ∀ b : BitVec 32, b < 1000#32 → (1000#64).slt (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
-      (BitVec.signExtend 64 b + 1#64))) = false := by
-    intro b; bv_decide
-  exact k _ (by rw [BitVec.lt_def]; simp; omega)
 /-- The continuation of `parse_prec` with `wd` words of stack. -/
 abbrev ppwK (x f : Nat → BitVec 64) (Φ : Byte → IP) (fa src : Addr) (bs : List Byte) (s : Addr)
     (e : Em) (opn : List (Nat × Nat)) (ls : List Loc) (n wd : Nat) : IP :=

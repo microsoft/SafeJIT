@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Value
 import SafeJIT.Sep.Intf.Snprintf
+import SafeJIT.Sep.Model.ToStr
 
 /-! The interface of `SafeJIT.Sep.ToStr`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -19,10 +20,6 @@ abbrev joinA : Addr := &joining#64
 /-- `njoining = nj` and the `joining` stack. -/
 def joinSt (nj : Nat) : IP :=
   iprop(⌜nj ≤ 1000⌝ ∗ ptsN njA (.own 1) rwPerm 4 (BitVec.ofNat 32 nj) ∗ slots joinA 1000)
-/-- The stack words `to_string` needs at join depth `nj`. -/
-def tsW (nj : Nat) : Nat := 202 + 32 * (1000 - nj)
-omit G HG in
-theorem tsW_ge (nj : Nat) : 202 ≤ tsW nj := by unfold tsW; omega
 /-- The continuation of `to_string`. -/
 abbrev tsK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f' cs, ⌜Clobbers x x' callerSaved ∧ FAgS f f'⌝ -∗ objAt (x' 10) (.str cs) -∗
@@ -39,20 +36,6 @@ abbrev tsM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
 /-- Registers inside `to_string`. -/
 def TS (x y : Nat → BitVec 64) : Prop :=
   Clobbers x y (1 :: 2 :: 8 :: 9 :: 18 :: callerSaved) ∧ y 2 = x 2 - 256
-omit HG in
-/-- Take one word out of `slots`, with a wand to put it back. -/
-theorem slot_at {a b : Addr} (i k : Nat) (hi : i < k) (hb : b = a + BitVec.ofNat 64 (8 * i)) :
-    slots a k ⊢ word8 b ∗ (word8 b -∗ slots a k) := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = i + (j + 1) := ⟨k - i - 1, by omega⟩
-  iintro H
-  ihave ⟨H1, H2⟩ := (slots_split (a := a) (b := b) i (j + 1) hb).1 $$ H
-  ihave ⟨Hw, H2⟩ := slots_succ.1 $$ H2
-  iframe Hw
-  iintro Hw
-  iapply (slots_split (a := a) (b := b) i (j + 1) hb).2
-  iframe H1
-  iapply slots_succ.2
-  iframe
 /-- `40008c04`: `to_string`'s out-of-memory exit. -/
 spec_theorem ts_c04 {y g : Nat → BitVec 64} {os : OS} {pm : Perm} {Φ : Byte → IP}
     (hy0 : y 0 = 0) (hy3 : y 3 = gpAddr) (hsp : (y 2).toNat % 16 = 0) (hpm : pm.r = true)
@@ -67,33 +50,11 @@ macro "ts_st" i:num : tactic => `(tactic| (
   sl_step Hc with Hw
   ihave HF := HF $$ [Hw]
   · iexists _; iexact Hw))
-omit G HG in
-theorem nul_split : ∀ (ws : List Byte), (∃ i, i < ws.length ∧ ws.getD i 0 = 0) →
-    ∃ s r, 0 ∉ s ∧ ws = s ++ 0 :: r
-  | [], ⟨i, hi, _⟩ => absurd hi (by simp)
-  | b :: ws, ⟨i, hi, h⟩ => by
-    by_cases hb : b = 0
-    · exact ⟨[], ws, by simp, by simp [hb]⟩
-    · cases i with
-      | zero => simp at h; exact absurd h hb
-      | succ i =>
-        obtain ⟨s, r, h0, rfl⟩ := nul_split ws ⟨i, by simpa using hi, by simpa using h⟩
-        exact ⟨b :: s, r, by simp only [List.mem_cons, not_or]; exact ⟨fun e => hb e.symm, h0⟩, rfl⟩
 omit HG in
 theorem stdStreams_same {os os' : OS} (h : SameFds os os') : stdStreams os ⊢ stdStreams os' := by
   iintro ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %⟨ho, he, hnz⟩⟩
   iexists po, pe, fo, uo, ao, fe, ue, ae, qo, qe
   iframe; ipureintro; exact ⟨ho.of_same h, he.of_same h, hnz⟩
-omit G HG in
-theorem fmt_d (a : List (BitVec 64)) (h : 1 ≤ a.length) : ∃ mr, FmtS [37, 100] a [] mr ∧ mr ≤ 64 := by
-  have hd := FmtS.dir [100] a [] [] 26 0 ?_ (FmtS.nil _)
-  · exact ⟨_, hd, by decide⟩
-  · simp [DirS, parseDir, pw, pflags, pnum, pprec, plen, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA,
-      Dir.nargs, intMax, h]
-/-- The rest of `"function %s() { [bytecode] }"` after `%s(`. -/
-def fnQ : List Byte := [41, 32, 123, 32, 91, 98, 121, 116, 101, 99, 111, 100, 101, 93, 32, 125]
-/-- The rest of `"function %s() { [native code] }"` after `%s(`. -/
-def natQ : List Byte := [41, 32, 123, 32, 91, 110, 97, 116, 105, 118, 101, 32, 99, 111, 100, 101, 93, 32, 125]
 section ts
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * tsW nj ≤ (x 2).toNat)

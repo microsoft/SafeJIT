@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Vfprintf
+import SafeJIT.Sep.Model.Snprintf
 
 /-! The interface of `SafeJIT.Sep.Snprintf`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -20,12 +21,6 @@ set_option linter.unusedSectionVars false
 
 /-- The register arguments of `snprintf(buf, cap, fmt, …)`. -/
 abbrev snArgs (x : Nat → BitVec 64) : List (BitVec 64) := [x 13, x 14, x 15, x 16, x 17]
-/-- `buf` (`ws`) after `snprintf(buf, cap, …)` formatted `out`: its first `cap - 1` bytes, then NUL. -/
-def SnOut (cap : Nat) (out ws : List Byte) : Prop :=
-  ws.length = cap ∧ (∀ j, j < out.length → j < cap - 1 → ws.getD j 0 = out.getD j 0) ∧
-    ws.getD (min out.length (cap - 1)) 0 = 0
-/-- What the `printf` family returns after emitting `n` bytes. -/
-def pfRet (n : Nat) : BitVec 64 := if 0x7fffffff < n then 0xffffffffffffffff#64 else BitVec.ofNat 64 n
 section snk
 variable (x f : Nat → BitVec 64) (os : OS) (m : Nat) (dqf : DFrac) (pf : Perm) (fs : List Byte)
   (ss : List StrR) (Φ : Byte → IP)
