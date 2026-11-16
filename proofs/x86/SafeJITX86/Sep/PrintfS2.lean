@@ -93,7 +93,7 @@ set_option maxHeartbeats 8000000 in
 theorem f_s22d {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
     (hIH : fIH P i) (hne : (parseDir (P.fs.drop (i + 1))).conv ≠ 101)
-    {a : Addr} {dq : DFrac} {p : Perm} {bs : List Byte} {Q : IP} (hbl : bs.length < 2 ^ 63)
+    {a : Addr} {dq : DFrac} {p : Perm} {bs : List Byte} {Q : IP}
     (h0s : (0 : Byte) ∉ bs) (hbb : max ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k)).toNat bs.length ≤ b)
     (hp : p.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x40f22d#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
