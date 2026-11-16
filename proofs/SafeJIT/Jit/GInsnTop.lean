@@ -142,7 +142,7 @@ theorem w_insn {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64}
   ihave ⟨⟨%w7, F7⟩, -⟩ := slots_succ.1 $$ Hf
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR
-  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB, %hTL⟩
   rinit y
   have hsp0 := hc.sp
   have r0y : y 0 = 0 := hc.r0

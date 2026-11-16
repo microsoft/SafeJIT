@@ -11,13 +11,13 @@ variable [G : EngineGS] [GDeps]
 set_option maxHeartbeats 32000000 in
 /-- `gen_obj_op(j, pc, d)`. -/
 theorem w_objOp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc d : Nat}
-    (hn : 58 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
+    (hn : 66 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (h12 : y 12 = BitVec.ofNat 64 d) (hpc : pc < e.fi.fc.len)
     (hpc2 : e.i.fc.byte pc ≠ 42 → pc + 2 < e.fi.fc.len)
     (hd1 : e.i.fc.byte pc = 43 → 1 ≤ d) (hd2 : e.i.fc.byte pc ≠ 42 → e.i.fc.byte pc ≠ 43 → 2 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
     (hk42 : e.i.fc.byte pc = 42 → d < s.stype.length) (hics : e.i.ics = e.fi.icsP)
-    (hl : s.buf.length + 64 < 2 ^ 28) :
+    (hl : s.buf.length + 90 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_obj_op#64 y f s (genObjOp pc (d : Int)) noRes := by
   have ho : e.i.fc.byte pc = (e.fi.fc.code.getD pc 0).toNat := by rw [e.hfc]; rfl
   have hnlr : nlr e.i ≤ 5 := nlr_le e.i
@@ -112,7 +112,7 @@ theorem w_objOp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64
       have hret : Clobbers y z callerSaved := by rret
       have hc : GC e z := ⟨by assumption, by assumption, by rw [hclT 2 (by decide)]; exact hsp0, by assumption⟩
       iapply gspec_tail hret (hclT 1 (by decide)) (hclT 2 (by decide))
-        (w_getProp (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (pc := pc) (d := d) hn hn' hc (by first | assumption | rfacts) (by first | assumption | rfacts) (hpc2 (by omega)) (hd1 hb) hd hds hics (by omega)) $$ [] [HW] K
+        (w_getProp (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (pc := pc) (d := d) (by omega) hn' hc (by first | assumption | rfacts) (by first | assumption | rfacts) (hpc2 (by omega)) (hd1 hb) hd hds hics (by omega)) $$ [] [HW] K
       · unfold gP; iframe Hc HR HΦ Hfi
       · iexact HW
     · have hb42 : e.i.fc.byte pc ≠ 42 := by rw [ho]; bv_omega
@@ -124,7 +124,7 @@ theorem w_objOp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64
       have hret : Clobbers y z callerSaved := by rret
       have hc : GC e z := ⟨by assumption, by assumption, by rw [hclT 2 (by decide)]; exact hsp0, by assumption⟩
       iapply gspec_tail hret (hclT 1 (by decide)) (hclT 2 (by decide))
-        (w_setProp (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (pc := pc) (d := d) hn hn' hc
+        (w_setProp (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (pc := pc) (d := d) (by omega) hn' hc
           (by first | assumption | rfacts) (by first | assumption | rfacts) (hpc2 hb42) (hd2 hb42 hb43) hd hds hics
           (by omega)) $$ [] [HW] K
       · unfold gP; iframe Hc HR HΦ Hfi

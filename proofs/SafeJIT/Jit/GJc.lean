@@ -249,7 +249,7 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in
 /-- `jit_compile+0xac` to the return. -/
 theorem gjc_fin {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 64} {S p : Addr}
-    (hn : 74 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
+    (hn : 88 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
     (hSx : S = x 2 - 496#64) (hsl : 8 * n ≤ S.toNat)
     (y0 : y 0 = 0) (y3 : y 3 = gpAddr) (y2 : y 2 = S) (y9 : y 9 = e.fp) (hclT : Clobbers x y jcL)
     (hwf : e.fi.fc.CodeWF)

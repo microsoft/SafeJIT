@@ -23,7 +23,7 @@ variable {pc : Nat} {d : Int} {i : JIn} {s : JS}
 
 theorem gi_const : exec (genInsn pc 0 d) i s = (0, (exec (genConst (i.consts.getD (i.fc.u16 (pc + 1)) 0) d) i s).2) := by
   simp +decide [genInsn, genConst, constTy, exec_bind, exec_read, exec_map, -exec_put]
-  split <;> rfl
+  try (split <;> rfl)
 
 theorem gi_pop : exec (genInsn pc 1 d) i s = (0, s) := by
   simp +decide [genInsn, exec_bind, exec_read, exec_map]
@@ -36,7 +36,7 @@ theorem gi_dup2 : exec (genInsn pc 3 d) i s = (0, (exec (genDup2 d) i s).2) := b
 
 theorem gi_getl : exec (genInsn pc 4 d) i s = (0, (exec (genGetLocal (i.fc.u16 (pc + 1)) d) i s).2) := by
   simp +decide [genInsn, genGetLocal, exec_bind, exec_read, exec_map, -exec_put]
-  split <;> rfl
+  try (split <;> rfl)
 
 theorem gi_setl : exec (genInsn pc 5 d) i s = (0, (exec (genSetLocal (i.fc.u16 (pc + 1)) d) i s).2) := by
   simp +decide [genInsn, genSetLocal, exec_bind, exec_read, exec_map, -exec_put]
@@ -286,7 +286,7 @@ macro "gi_eff" : tactic => `(tactic| simp [FnCode.effect, hop, Op.CONST, Op.POP,
 set_option hygiene false in
 macro "gi_hw" : tactic => `(tactic| (
   ihave HW : gW e (n - 8) (y 2 - 64#64) s $$ [Hs Hos HS He HA HJC HF HX HM HD HB]
-  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB
+  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB; ipureintro; exact hTL
   ihave Hs4 : slots (y 2 - 64#64) 4 $$ [F0 F1 F2 F3]
   · iapply slots4_close'; iframe F0 F1 F2 F3))
 

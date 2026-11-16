@@ -431,7 +431,7 @@ set_option maxHeartbeats 16000000 in
 then clear the operand bytes. `t` is the state after the optional `forget_all`, with `pc_map` opened. -/
 theorem step_main {e : GEnv} {Φ : Byte → IP} {n : Nat} {f y x : Nat → BitVec 64} {s t : JS}
     {pc op d : Nat} {w0 w1 p : BitVec 64}
-    (hn : 74 ≤ n) (hn' : n < 2 ^ 60) (hsp : (y 2).toNat % 16 = 0) (hT : Clobbers y x stepT)
+    (hn : 88 ≤ n) (hn' : n < 2 ^ 60) (hsp : (y 2).toNat % 16 = 0) (hT : Clobbers y x stepT)
     (x0 : x 0 = 0) (x3 : x 3 = gpAddr) (x2 : x 2 = y 2 - 64#64)
     (x9 : x 9 = BitVec.ofNat 64 pc) (x18 : x 18 = e.j) (x19 : x 19 = BitVec.ofNat 64 (4 * pc))
     (x8 : x 8 = BitVec.ofNat 64 (opSize op)) (x12 : x 12 = BitVec.ofNat 64 op)
@@ -549,7 +549,7 @@ theorem step_main {e : GEnv} {Φ : Byte → IP} {n : Nat} {f y x : Nat → BitVe
 set_option maxHeartbeats 32000000 in
 /-- **`gen_step`**: one iteration of the main loop of `jit_compile`. -/
 theorem w_step {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc : Nat}
-    (hn : 74 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
+    (hn : 88 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (hpc : pc < e.fi.fc.len) (hop : e.fi.fc.byte pc < Op.COUNT)
     (hnx : pc + (exec (genStep pc) e.i s).1.1 ≤ e.fi.fc.len)
     (hcs : e.i.consts = e.fi.consts) (hti : e.i.tgts = e.fi.tgts) (hics : e.i.ics = e.fi.icsP)

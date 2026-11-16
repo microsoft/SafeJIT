@@ -284,7 +284,7 @@ theorem gi_tBin {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 
     isplitl [HX]; · iexact HX
     isplitl [Hpp Hm]; · iexists p; iframe Hpp; rw [List.length_set]; iexact Hm
     isplitl [HD]; · iexact HD
-    iexact HB
+    icases HB with ⟨HB, %hTL⟩; iframe HB; ipureintro; exact hTL
   have hcl2 : Clobbers y zr giCl := by rret' giCl
   have hx2 : zr 2 = y 2 - 64#64 := by rfacts <;> bv_omega
   have hx10 : insnRes (1 + opArgBytes (e.i.fc.byte (pc + 1))) (zr 10) := by

@@ -162,7 +162,7 @@ abbrev jcL : List Nat := [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 2
 set_option maxHeartbeats 8000000 in
 /-- One iteration of the main loop of `jit_compile` (`+0x94`). -/
 theorem gjc_iter {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 64} {S : Addr} {s : JS}
-    {pc : Nat} (hn : 74 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
+    {pc : Nat} (hn : 88 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
     (y0 : y 0 = 0) (y3 : y 3 = gpAddr) (y2 : y 2 = S) (y9 : y 9 = e.fp) (y8 : y 8 = BitVec.ofNat 64 pc)
     (hclT : Clobbers x y jcL)
     (hpc : pc < e.fi.fc.len) (hop : e.fi.fc.byte pc < Op.COUNT)
@@ -214,7 +214,7 @@ theorem gjc_iter {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
 
 set_option maxHeartbeats 4000000 in
 theorem gjc_loop_aux {e : GEnv} {Φ : Byte → IP} {n : Nat} {x f : Nat → BitVec 64} {S : Addr}
-    (hn : 74 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
+    (hn : 88 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
     (hcs : e.i.consts = e.fi.consts) (hti : e.i.tgts = e.fi.tgts) (hics : e.i.ics = e.fi.icsP)
     (hwf : e.fi.fc.CodeWF) (hWW : e.fi.fc.WalkWF) (k : Nat) :
     ∀ m y, e.fi.fc.len - (traj e.i m).1 ≤ k → (traj e.i m).1 < e.fi.fc.len →
@@ -264,7 +264,7 @@ theorem gjc_loop_aux {e : GEnv} {Φ : Byte → IP} {n : Nat} {x f : Nat → BitV
 set_option maxHeartbeats 4000000 in
 /-- **The main loop** of `jit_compile` (`+0x88`), to the loop exit with `loopEnd`. -/
 theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 64} {S : Addr}
-    (hn : 74 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
+    (hn : 88 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
     (hcs : e.i.consts = e.fi.consts) (hti : e.i.tgts = e.fi.tgts) (hics : e.i.ics = e.fi.icsP)
     (hWW : e.fi.fc.WalkWF)
     (y0 : y 0 = 0) (y3 : y 3 = gpAddr) (y2 : y 2 = S) (y9 : y 9 = e.fp)

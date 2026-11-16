@@ -138,13 +138,13 @@ set_option maxHeartbeats 64000000 in
 /-- `jit_compile` from `+0x68` (the allocation of `ltype`) to the return. -/
 theorem gjc_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {fi : FnInfo} {fb : List Byte}
     {p S : Addr} (hx0 : y 0 = 0) (hgp : y 3 = gpAddr) (r2' : y 2 = S) (r9 : y 9 = p)
-    (hclT : Clobbers x y jcL) (hSx : S = x 2 - 496#64) (hS : S.toNat % 16 = 0) (hSl : 592 ≤ S.toNat)
+    (hclT : Clobbers x y jcL) (hSx : S = x 2 - 496#64) (hS : S.toNat % 16 = 0) (hSl : 704 ≤ S.toNat)
     (hfp : p.toNat % 8 = 0) (hpm : pm.r = true) (hfb : fb.length = fi.fc.len)
     (hww : fi.fc.CodeWF ∧ fi.fc.WalkWF) (b3 : fi.fc.nlocals ≤ 65535) (b5 : fi.fc.maxStack ≤ 30001)
     (h15 : xmSize (y 15) = max fi.fc.nlocals 1) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ □ roImg pm -∗
       □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗ □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
-      slots (S - 592#64) 74 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
+      slots (S - 704#64) 88 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
       bytesQ fi.fbP (.own 1) rwPerm fb -∗
       slots S 4 -∗ slots (S + 384#64) 6 -∗ slots (S + 440#64) 4 -∗
       ptsN (S + 432#64) (.own 1) rwPerm 8 (x 22) -∗ ptsN (S + 472#64) (.own 1) rwPerm 8 (x 9) -∗
@@ -157,13 +157,13 @@ theorem gjc_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       (∃ a : Addr, ptsN (S + 32#64 + 328#64) (.own 1) rwPerm 8 a ∗
         mblock a (4 * fi.fc.maxStack) (List.replicate (4 * fi.fc.maxStack) 0)) -∗
       ptsN (S + 32#64 + 336#64) (.own 1) rwPerm 8 0 -∗
-      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 1088#64) 136 -∗ osIs os -∗
+      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 1200#64) 150 -∗ osIs os -∗
         stdStreams os -∗ errno -∗ allocInv -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x68#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn #HI #O12 #O13 Hlo Hos HS He HA Hfb Fs0 Fs384 Fs440 F432 F472 F480 F488
     HJ0 HJb HJf HJde HJg HJF HJr HPc HT0 HT1 HJ336 K
-  ihave ⟨Hlo, Hx18⟩ := (slots_split (a := S - 592#64) (b := S - 144#64) 56 18 (by bv_omega)).1 $$ Hlo
+  ihave ⟨Hlo, Hx18⟩ := (slots_split (a := S - 704#64) (b := S - 144#64) 70 18 (by bv_omega)).1 $$ Hlo
   sl_step Hc
   sl_step Hc
   sl_regs v1 hv1
@@ -186,17 +186,17 @@ theorem gjc_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   ihave HT := jTypes_init' (j := S + 32#64) (ms := fi.fc.maxStack) (nl := fi.fc.nlocals) (by omega) (by omega)
     $$ [HT0 HT1 HJ336 Hm]
   · iframe HT0 HT1; iexists _; iframe HJ336 Hm
-  ihave Hlo := (slots_split (a := S - 592#64) (b := S - 144#64) 56 18 (by bv_omega)).2 $$ [Hlo Hx18]
+  ihave Hlo := (slots_split (a := S - 704#64) (b := S - 144#64) 70 18 (by bv_omega)).2 $$ [Hlo Hx18]
   · iframe Hlo Hx18
   let e := jcEnv os pm fi fb S p hpm hS hfp hfb b3
   have hc : GC e v2 := ⟨hx0, hgp, by rw [r2']; exact hS, by rw [r10]; rfl⟩
-  ihave HW : gW e 74 S (initState e.i) $$ [Hlo Hos HS He HA HJb HJF HJg HT HJf HJ0 HPc HJde Hfb]
+  ihave HW : gW e 88 S (initState e.i) $$ [Hlo Hos HS He HA HJb HJF HJg HT HJf HJ0 HPc HJde Hfb]
   · unfold gW gR jCore initState
     dsimp only [e, jcEnv, jcIn]
     iframe Hlo Hos HS He HA HJb HJF HJg HT HJf HJ0 HPc HJde Hfb
   ihave #HP : gP e Φ $$ []
   · unfold gP gRo; dsimp only [e, jcEnv]; iframe Hc HR HΦ Hfn HI
-  have W := w_forgetAll (e := e) (Φ := Φ) (n := 74) (y := v2) (f := f) (s := initState e.i) (by omega)
+  have W := w_forgetAll (e := e) (Φ := Φ) (n := 88) (y := v2) (f := f) (s := initState e.i) (by omega)
     (by omega) hc (by simp [TL, initState, e, jcEnv])
   unfold GSpec at W
   iapply W $$ [] [HW]
@@ -212,7 +212,7 @@ theorem gjc_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   sl_regs v4 hv4
   rcarry hv4
   have hc4 : GC e v4 := ⟨hx0, hgp, by rw [r2']; exact hS, by rw [r10]; rfl⟩
-  have W := w_prologue (e := e) (Φ := Φ) (n := 74) (y := v4) (f := f) (s := faState e.i (initState e.i))
+  have W := w_prologue (e := e) (Φ := Φ) (n := 88) (y := v4) (f := f) (s := faState e.i (initState e.i))
     (by omega) (by omega) hc4 rfl rfl (by simp [faState, initState])
   unfold GSpec at W
   iapply W $$ [] [HW]
@@ -222,11 +222,11 @@ theorem gjc_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
   rw [r1, r2']
   rcarry hcl5
   try simp only [BitVec.reduceAnd]
-  iapply gjc_loop (e := e) (Φ := Φ) (n := 74) (x := x) (y := y5) (f := f) (S := S) (by omega) (by omega) rfl hS
+  iapply gjc_loop (e := e) (Φ := Φ) (n := 88) (x := x) (y := y5) (f := f) (S := S) (by omega) (by omega) rfl hS
     rfl rfl rfl hww.2 hx0 hgp r2' r9 hclT $$ HP [HW]
   · unfold startState; iexact HW
   iintro %y6 %⟨y60, y63, y62, y69, hcl6⟩ HW
-  have Wf := gjc_fin (e := e) (Φ := Φ) (n := 74) (x := x) (y := y6) (f := f) (S := S) (p := p) (by omega) (by omega)
+  have Wf := gjc_fin (e := e) (Φ := Φ) (n := 88) (x := x) (y := y6) (f := f) (S := S) (p := p) (by omega) (by omega)
     rfl hS hSx (by omega) y60 y63 y62 y69 hcl6 hww.1 (fun a b => ⟨rfl, rfl, rfl, rfl, rfl, rfl, a, b⟩)
   simp only [BitVec.reduceAdd] at Wf
   iapply Wf $$ HP O12 O13 HW Fs0 [HJr] Fs384 F432 Fs440 F472 F480 F488
@@ -241,13 +241,13 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in
 /-- `jit_compile(fn)`. -/
 theorem gjc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {fi : FnInfo} {fb : List Byte}
-    {p : Addr} (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1088 ≤ (x 2).toNat)
+    {p : Addr} (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1200 ≤ (x 2).toNat)
     (h10 : x 10 = p) (hfp : p.toNat % 8 = 0) (hpm : pm.r = true) (hfb : fb.length = fi.fc.len) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ □ roImg pm -∗
       □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗ □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
-      slots (x 2 - 1088#64) 136 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
+      slots (x 2 - 1200#64) 150 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
       bytesQ fi.fbP (.own 1) rwPerm fb -∗
-      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 1088#64) 136 -∗ osIs os -∗
+      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 1200#64) 150 -∗ osIs os -∗
         stdStreams os -∗ errno -∗ allocInv -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile#64, x, f⟩) {{ Φ }} := by
@@ -257,8 +257,8 @@ theorem gjc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   ihave %hww := fnRo_ww $$ Hfn
   obtain ⟨S, hSx⟩ : ∃ S, S = x 2 - 496#64 := ⟨_, rfl⟩
   have hS : S.toNat % 16 = 0 := by rw [hSx]; bv_omega
-  have hSl : 592 ≤ S.toNat := by rw [hSx]; bv_omega
-  ihave ⟨Hlo, Hs⟩ := (slots_split (a := x 2 - 1088#64) (b := S) 74 62 (by rw [hSx]; bv_omega)).1 $$ Hs
+  have hSl : 704 ≤ S.toNat := by rw [hSx]; bv_omega
+  ihave ⟨Hlo, Hs⟩ := (slots_split (a := x 2 - 1200#64) (b := S) 88 62 (by rw [hSx]; bv_omega)).1 $$ Hs
   ihave ⟨Fs0, Hs⟩ := (slots_split (a := S) (b := S + 32#64) 4 58 (by bv_omega)).1 $$ Hs
   ihave ⟨HJs, Hs⟩ := (slots_split (a := S + 32#64) (b := S + 384#64) 44 14 (by bv_omega)).1 $$ Hs
   ihave ⟨Fs384, Hs⟩ := (slots_split (a := S + 384#64) (b := S + 432#64) 6 8 (by bv_omega)).1 $$ Hs
@@ -293,7 +293,7 @@ theorem gjc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   ihave #Hl := fnRo_len $$ Hfn
   ihave #Hm := fnRo_ms $$ Hfn
   ihave #Hn := fnRo_nl $$ Hfn
-  ihave ⟨Hlo, Hx18⟩ := (slots_split (a := x 2 - 1088#64) (b := S - 144#64) 56 18 (by rw [hSx]; bv_omega)).1 $$ Hlo
+  ihave ⟨Hlo, Hx18⟩ := (slots_split (a := x 2 - 1200#64) (b := S - 144#64) 70 18 (by rw [hSx]; bv_omega)).1 $$ Hlo
   sl_step Hc with Hl
   all_goals try (rfacts; done)
   sl_step Hc with HJ0
@@ -355,7 +355,7 @@ theorem gjc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   ihave HT1 : (∃ a : Addr, ptsN (S + 32#64 + 328#64) (.own 1) rwPerm 8 a ∗
       mblock a (4 * fi.fc.maxStack) (List.replicate (4 * fi.fc.maxStack) 0)) $$ [HJ328 Hm3]
   · iexists _; iframe HJ328 Hm3
-  ihave Hlo := (slots_split (a := S - 592#64) (b := S - 144#64) 56 18 (by bv_omega)).2 $$ [Hlo Hx18]
+  ihave Hlo := (slots_split (a := S - 704#64) (b := S - 144#64) 70 18 (by bv_omega)).2 $$ [Hlo Hx18]
   · iframe Hx18; iapply slots_mv (by rw [hSx]; bv_omega) $$ Hlo
   have hnl := sext_ofNat (a := fi.fc.nlocals) (by omega)
   rw [hnl]
