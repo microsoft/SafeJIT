@@ -642,4 +642,195 @@ theorem padC_all {o : Addr} {G0 : Vector (BitVec 64) 16} {V : BitVec 128} {c : B
 
 end fd
 
+/-- `field`'s spilled registers and unused slots between its prologue and epilogue (RSP `sp - 136`). -/
+abbrev fdFr (sp : Addr) (Gr : Vector (BitVec 64) 16) : IP :=
+  iprop(word8 (sp - 136) ∗ ptsN (sp - 128) (.own 1) rwPerm 8 Gr[6]! ∗ ptsN (sp - 104) (.own 1) rwPerm 8 Gr[1]! ∗
+    ptsN (sp - 96) (.own 1) rwPerm 8 Gr[9]! ∗ word8 (sp - 56) ∗
+    ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! ∗ ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! ∗
+    ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! ∗ ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! ∗
+    ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! ∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[15]!)
+
+/-- The caller's resources that `field` hands back. -/
+abbrev fdU (sp : Addr) (Gr : Vector (BitVec 64) 16) (left zero : BitVec 32) (width : BitVec 64)
+    (dqp : DFrac) (pp : Perm) (pre : List Byte) (dqb : DFrac) (pb : Perm) (body : List Byte)
+    (dqn : DFrac) (pn : Perm) : IP :=
+  iprop(specAt Gr[6]! left zero width ∗ bytesQ Gr[2]! dqp pp pre ∗ bytesQ Gr[9]! dqb pb body ∗
+    ptsN (sp + 8) dqn pn 8 (BitVec.ofNat 64 body.length))
+
+/-- `field`'s return continuation. -/
+abbrev fdK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
+    (Gr : Vector (BitVec 64) 16) (os : OS) (acc : List Byte) (r : Nat) (left zero : BitVec 32)
+    (width : BitVec 64) (dqp : DFrac) (pp : Perm) (pre : List Byte) (zeros : Nat) (dqb : DFrac) (pb : Perm)
+    (body : List Byte) (dqn : DFrac) (pn : Perm) : IP :=
+  retK E Φ sp ra dq' pm' Gr (fun _ => iprop(∃ os', ⌜SameFds os os'⌝ ∗
+    slots (sp - 256) 32 ∗ osIs os' ∗
+    sinkAt os' Gr[7]! (acc ++ fieldOut left zero width pre zeros body)
+      (r - (fieldOut left zero width pre zeros body).length) ∗
+    specAt Gr[6]! left zero width ∗ bytesQ Gr[2]! dqp pp pre ∗
+    bytesQ Gr[9]! dqb pb body ∗ ptsN (sp + 8) dqn pn 8 (BitVec.ofNat 64 body.length)))
+
+theorem fd_close {sp : Addr} {Gr : Vector (BitVec 64) 16} :
+    fdFr sp Gr ∗ slots (sp - 256) 14 ∗ word8 (sp - 144) ∗ slots (sp - 120) 2 ∗ slots (sp - 88) 4 ⊢
+      slots (sp - 256) 32 := by
+  iintro ⟨⟨H136, H128, H104, H96, H56, Hp3, Hp5, Hp12, Hp13, Hp14, Hp15⟩, Hs, H144, H120, Hbuf⟩
+  ihave H144 := slots_of_word $$ H144
+  ihave H136 := slots_of_word $$ H136
+  ihave H128 := slots_of_ptsN $$ H128
+  ihave H104 := slots_of_ptsN $$ H104
+  ihave H96 := slots_of_ptsN $$ H96
+  ihave H56 := slots_of_word $$ H56
+  ihave Hp3 := slots_of_ptsN $$ Hp3
+  ihave Hp5 := slots_of_ptsN $$ Hp5
+  ihave Hp12 := slots_of_ptsN $$ Hp12
+  ihave Hp13 := slots_of_ptsN $$ Hp13
+  ihave Hp14 := slots_of_ptsN $$ Hp14
+  ihave Hp15 := slots_of_ptsN $$ Hp15
+  ihave Hs := slots_cat 14 1 (by bv_omega) $$ Hs H144
+  ihave Hs := slots_cat 15 1 (by bv_omega) $$ Hs H136
+  ihave Hs := slots_cat 16 1 (by bv_omega) $$ Hs H128
+  ihave Hs := slots_cat 17 2 (by bv_omega) $$ Hs H120
+  ihave Hs := slots_cat 19 1 (by bv_omega) $$ Hs H104
+  ihave Hs := slots_cat 20 1 (by bv_omega) $$ Hs H96
+  ihave Hs := slots_cat 21 4 (by bv_omega) $$ Hs Hbuf
+  ihave Hs := slots_cat 25 1 (by bv_omega) $$ Hs H56
+  ihave Hs := slots_cat 26 1 (by bv_omega) $$ Hs Hp3
+  ihave Hs := slots_cat 27 1 (by bv_omega) $$ Hs Hp5
+  ihave Hs := slots_cat 28 1 (by bv_omega) $$ Hs Hp12
+  ihave Hs := slots_cat 29 1 (by bv_omega) $$ Hs Hp13
+  ihave Hs := slots_cat 30 1 (by bv_omega) $$ Hs Hp14
+  ihave Hs := slots_cat 31 1 (by bv_omega) $$ Hs Hp15
+  iexact Hs
+
+/-- 16 spaces. -/
+def spc16 : BitVec 128 := 0x20202020202020202020202020202020#128
+/-- 16 `'0'`s. -/
+def zer16 : BitVec 128 := 0x30303030303030303030303030303030#128
+
+theorem spc16_bytes : bytesOf 16 spc16 = List.replicate 16 32 := by decide
+theorem zer16_bytes : bytesOf 16 zer16 = List.replicate 16 48 := by decide
+theorem spc16_le : (leBytes 16 fun j => (List.replicate 16 (32 : Byte)).getD j 0) = spc16 := by decide
+theorem zer16_le : (leBytes 16 fun j => (List.replicate 16 (48 : Byte)).getD j 0) = zer16 := by decide
+
+theorem fd_anyBytes_open (a : Addr) (n : Nat) :
+    anyBytes a n ⊢ ∃ bs : List Byte, ⌜bs.length = n⌝ ∗ bytesAt a rwPerm bs := by
+  unfold anyBytes; exact .rfl
+
+set_option maxHeartbeats 4000000 in
+/-- `movaps %xmm0, 0x30(%rsp); movaps %xmm0, 0x40(%rsp)`: fill `field`'s pad buffer. -/
+theorem fd_fill {E : CoPset} {Φ : Byte → IP} {sp : Addr} {V : BitVec 128} {c : Byte}
+    (hV : bytesOf 16 V = List.replicate 16 c) {pc : Addr}
+    (hpc : pc = 0x40e4fa#64 ∨ pc = 0x40e582#64 ∨ pc = 0x40e5bf#64 ∨ pc = 0x40e607#64)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = pc) (h4 : (f .GPR)[4]! = sp - 136) (hal : sp.toNat % 16 = 8)
+    (hx : ((f .ZMM)[0]!).extractLsb' 0 128 = V) :
+    ⊢ codeAt 0x40e480#64 fieldCode -∗ slots (sp - 88) 4 -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = pc + 10 ∧ f' .GPR = f .GPR ∧ f' .ZMM = f .ZMM⌝ -∗
+        bytesAt (sp - 88) rwPerm (List.replicate 32 c) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc Hs K
+  ihave ⟨H1, H2⟩ := (slots_split (b := sp - 72) 2 2 (by bv_omega)).1 $$ Hs
+  ihave H1 := slots_any 2 _ $$ H1
+  ihave H2 := slots_any 2 _ $$ H2
+  ihave ⟨%b1, %hb1, H1⟩ := fd_anyBytes_open _ _ $$ H1
+  ihave ⟨%b2, %hb2, H2⟩ := fd_anyBytes_open _ _ $$ H2
+  generalize hZ : f .ZMM = Z at *
+  generalize hG : f .GPR = G0 at *
+  rcases hpc with rfl | rfl | rfl | rfl
+  all_goals
+    xstep Hc with H1 writes (bytesOf 16 V)
+    all_goals try rw [hx]
+    all_goals try rw [h4, show sp - 136 + 48#64 = sp - 88 by bv_omega]
+    · apply BitVec.eq_of_toNat_eq; simp [BitVec.extractLsb'_toNat]; omega
+    · simpa using (huser 0 (by simp [hb1])).canonical
+    · simpa using hdat.readable hfit rfl (n := 16) (off := 0) (by simp [hb1])
+    · simpa using hdat.writable hfit rfl (n := 16) (off := 0) (by simp [hb1])
+    · simpa [hb1] using writes_store (μ := μ) (a := sp - 88) (n := 16) V
+    · exact hdat.store hb1 (by decide) V
+    · simp [hb1]
+    xstep Hc with H2 writes (bytesOf 16 V)
+    all_goals try rw [hx]
+    all_goals try rw [h4, show sp - 136 + 64#64 = sp - 72 by bv_omega]
+    · apply BitVec.eq_of_toNat_eq; simp [BitVec.extractLsb'_toNat]; omega
+    · simpa using (huser 0 (by simp [hb2])).canonical
+    · simpa using hdat.readable hfit rfl (n := 16) (off := 0) (by simp [hb2])
+    · simpa using hdat.writable hfit rfl (n := 16) (off := 0) (by simp [hb2])
+    · simpa [hb2] using writes_store (μ := μ) (a := sp - 72) (n := 16) V
+    · exact hdat.store hb2 (by decide) V
+    · simp [hb2]
+    rw [hV]
+    ihave Hb := (bytesAt_rep_add (sp - 88) c 16 16).2 $$ [H1 H2]
+    · isplitl [H1]; · iexact H1
+      rw [show sp - 88 + BitVec.ofNat 64 16 = sp - 72 by bv_omega]; iexact H2
+    iapply K $$ %f %⟨hcfg, by rw [hrip]; rfl, by rw [hgpr], by rw [hzmm]⟩ Hb
+
+section fdm
+variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm} {Gr : Vector (BitVec 64) 16}
+  {os : OS} {acc : List Byte} {r : Nat} {left zero : BitVec 32} {width : BitVec 64}
+  {dqp : DFrac} {pp : Perm} {pre : List Byte} {zeros : Nat} {dqb : DFrac} {pb : Perm} {body : List Byte}
+  {dqn : DFrac} {pn : Perm}
+
+set_option maxHeartbeats 4000000 in
+/-- `field`'s epilogue (at `0x40e550` and `0x40e5f8`). -/
+theorem fd_epi (hpr' : pm'.r = true) {os1 : OS} (hs : SameFds os os1) {f : Regs} (hcfg : Cfg f)
+    (hrip : f .RIP = 0x40e550#64 ∨ f .RIP = 0x40e5f8#64) (h4 : (f .GPR)[4]! = sp - 136) :
+    ⊢ codeAt 0x40e480#64 fieldCode -∗ fdFr sp Gr -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
+      slots (sp - 120) 2 -∗ slots (sp - 88) 4 -∗ osIs os1 -∗
+      sinkAt os1 Gr[7]! (acc ++ fieldOut left zero width pre zeros body)
+        (r - (fieldOut left zero width pre zeros body).length) -∗
+      fdU sp Gr left zero width dqp pp pre dqb pb body dqn pn -∗ bytesQ sp dq' pm' (qword ra) -∗
+      fdK E Φ sp ra dq' pm' Gr os acc r left zero width dqp pp pre zeros dqb pb body dqn pn -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  generalize hG : f .GPR = G0 at *
+  iintro #Hc ⟨H136, H128, H104, H96, H56, Hp3, Hp5, Hp12, Hp13, Hp14, Hp15⟩ Hs Hra H120 Hbuf Hos Hk HU Hr K
+  rw [ptsN_eq_bytes 8 (sp - 48) Gr[3]!, ptsN_eq_bytes 8 (sp - 40) Gr[5]!, ptsN_eq_bytes 8 (sp - 32) Gr[12]!,
+    ptsN_eq_bytes 8 (sp - 24) Gr[13]!, ptsN_eq_bytes 8 (sp - 16) Gr[14]!, ptsN_eq_bytes 8 (sp - 8) Gr[15]!]
+  rcases hrip with hrip | hrip
+  all_goals
+    xstep Hc
+    xstep Hc with Hp3 (v := Gr[3]!)
+    all_goals try (rw [h4, show (sp - 136 + 88#64 : BitVec 64) = sp - 48 by bv_omega])
+    all_goals try mside
+    xstep Hc with Hp5 (v := Gr[5]!)
+    all_goals try (rw [h4, show (sp - 136 + 88#64 + 8 : BitVec 64) = sp - 40 by bv_omega])
+    all_goals try mside
+    xstep Hc with Hp12 (v := Gr[12]!)
+    all_goals try (rw [h4, show (sp - 136 + 88#64 + 8 + 8 : BitVec 64) = sp - 32 by bv_omega])
+    all_goals try mside
+    xstep Hc with Hp13 (v := Gr[13]!)
+    all_goals try (rw [h4, show (sp - 136 + 88#64 + 8 + 8 + 8 : BitVec 64) = sp - 24 by bv_omega])
+    all_goals try mside
+    xstep Hc with Hp14 (v := Gr[14]!)
+    all_goals try (rw [h4, show (sp - 136 + 88#64 + 8 + 8 + 8 + 8 : BitVec 64) = sp - 16 by bv_omega])
+    all_goals try mside
+    xstep Hc with Hp15 (v := Gr[15]!)
+    all_goals try (rw [h4, show (sp - 136 + 88#64 + 8 + 8 + 8 + 8 + 8 : BitVec 64) = sp - 8 by bv_omega])
+    all_goals try mside
+    xstep Hc with Hr (v := ra)
+    all_goals try (rw [h4, show (sp - 136 + 88#64 + 8 + 8 + 8 + 8 + 8 + 8 : BitVec 64) = sp by bv_omega])
+    all_goals try exact hdat.load8 hfit
+    all_goals try (simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword]))
+    ihave Hp3 := ptsN_of_bytes $$ Hp3
+    ihave Hp5 := ptsN_of_bytes $$ Hp5
+    ihave Hp12 := ptsN_of_bytes $$ Hp12
+    ihave Hp13 := ptsN_of_bytes $$ Hp13
+    ihave Hp14 := ptsN_of_bytes $$ Hp14
+    ihave Hp15 := ptsN_of_bytes $$ Hp15
+    ihave Hs := fd_close (sp := sp) (Gr := Gr) $$ [H136 H128 H104 H96 H56 Hp3 Hp5 Hp12 Hp13 Hp14 Hp15 Hs Hra H120 Hbuf]
+    · isplitl [H136 H128 H104 H96 H56 Hp3 Hp5 Hp12 Hp13 Hp14 Hp15]
+      · unfold fdFr; iframe
+      iframe
+    have hx : XRet Gr sp ra f := by
+      refine ⟨hcfg, hrip, ?_, fun i hi => ?_⟩
+      · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+        rw [h4]; bv_omega
+      · rw [hgpr]
+        simp only [calleeSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
+        rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+          simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    iapply K $$ %f %hx [Hs Hos Hk HU] Hr
+    iexists os1
+    isplitr; · ipureintro; exact hs
+    iframe
+
+end fdm
+
 end SafeJIT.X86.Sep
