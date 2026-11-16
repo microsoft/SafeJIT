@@ -12,6 +12,7 @@ import SafeJIT.Sep.Model.GcRoots
 import SafeJIT.Sep.Model.BinopE
 
 set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep

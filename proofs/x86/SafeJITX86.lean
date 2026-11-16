@@ -322,3 +322,8 @@ import SafeJITX86.Sep.BinopStr
 import SafeJITX86.Sep.BinopCat
 import SafeJITX86.Sep.BinopAdd
 import SafeJITX86.Sep.Binop
+import SafeJITX86.Sep.Intf.Natives
+import SafeJITX86.Sep.Intf.JitEntry
+import SafeJITX86.Sep.Intf.VmCall
+import SafeJITX86.Sep.Intf.InterpVM
+import SafeJITX86.Sep.VmCall
