@@ -314,6 +314,130 @@ theorem fi_call {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {Gr : Vector (BitVe
   · ipureintro; exact ⟨hs, hfo'⟩
   iframe
 
+set_option maxHeartbeats 4000000 in
+/-- `fmt_int` from `0x40e6ca`: the zero count from the precision. -/
+theorem fi_tail {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {Gr : Vector (BitVec 64) 16} {os : OS}
+    {acc : List Byte} {r : Nat} {left zero : BitVec 32} {width : BitVec 64} {prec : BitVec 32}
+    {f : Regs} {n k : Nat} {bs : List Byte}
+    (hpr' : pm'.r = true) (hpm : pm.r = true) (hal : sp.toNat % 16 = 8) (hr : intMax width prec ≤ r)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40e6ca#64) (hn : n ≤ 24) (hbl : bs.length = 24) (hk : k ≤ 1)
+    (h4 : (f .GPR)[4]! = sp - 56) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 n)
+    (h2 : (f .GPR)[2]! = BitVec.ofNat 64 (24 - n))
+    (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 k)
+    (h10 : (f .GPR)[10]! = Gr[7]!) (h11 : (f .GPR)[11]! = Gr[6]!)
+    (hS : ∀ j ∈ [12, 13, 14, 15], (f .GPR)[j]! = Gr[j]!) :
+    ⊢ textCode -∗ codeAt 0x40e660#64 fmtIntCode -∗ □ bytesQ &"--"+0x1#64 .discard pm [45] -∗ □ padRo pm -∗
+      slots (sp - 336) 32 -∗ word8 (sp - 80) -∗ word8 (sp - 72) -∗ word8 (sp - 64) -∗
+      bytesAt (sp - 56) rwPerm bs -∗ slots (sp - 32) 2 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗
+      ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗ osIs os -∗ sinkAt os Gr[7]! acc r -∗
+      specAt Gr[6]! left zero width -∗ ptsN (Gr[6]! + 16) (.own 1) rwPerm 4 prec -∗
+      bytesQ sp dq' pm' (qword ra) -∗
+      retK E Φ sp ra dq' pm' Gr (fun _ => fiPost sp Gr os acc r left width prec) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  generalize hG : f .GPR = G1 at *
+  iintro #Ht #Hc #Hm #Hro Hs H80 H72 H64 Hb H32 H16 H8 Hos Hk ⟨Hl, Hz, Hwd⟩ Hp Hr K
+  rw [ptsN_eq_bytes 4 (Gr[6]! + 16) _]
+  xstep Hc with Hp (v := prec)
+  all_goals try rw [h11]
+  · simpa using (huser 0 (by simp [bytesOf])).canonical
+  · exact hdat.loadW hfit
+  · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf])
+  have hp0 : gpr32 f 0 = prec := by
+    unfold gpr32; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    generalize prec = x; bv_decide
+  have g : ∀ j, j ≠ 0 → (f .GPR)[j]! = G1[j]! := by
+    intro j hj; rw [hgpr]; simp only [vector_set!_getElem!_ne _ _ _ _ (Ne.symm hj)]
+  have g0 : (f .GPR)[0]! = BitVec.signExtend 64 prec := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+  clear hgpr
+  generalize hG2 : f .GPR = G2 at *
+  xstep Hc
+  xstep Hc
+  rw [hp0] at hrip
+  by_cases hneg : prec.msb = true
+  · rw [hneg, if_pos (by decide)] at hrip
+    xstep Hc
+    xstep Hc
+    have x8 : gprAt f 8 = 0 := by
+      unfold gprAt; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rfl
+    xstep Hc
+    xstep Hc
+    rw [x8] at hgpr
+    have y : ∀ j, j ≠ 0 → j ≠ 8 → (f .GPR)[j]! = G1[j]! := fun j h0 h8 => by
+      rw [hgpr]; simp only [vector_set!_getElem!_ne _ _ _ _ (Ne.symm h8)]; exact g j h0
+    have y8 : (f .GPR)[8]! = BitVec.ofNat 64 (if n = 0 then 1 else 0) := by
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+      rw [g 6 (by decide), h6]
+      by_cases h0 : n = 0
+      · subst h0; decide
+      · have : BitVec.ofNat 64 n ≠ 0 := by
+          intro h; have := congrArg BitVec.toNat h; simp at this; omega
+        rw [show (BitVec.ofNat 64 n == 0) = false by simpa using this, if_neg h0]; decide
+    ihave Hp := ptsN_of_bytes $$ Hp
+    iapply (fi_call (zeros := if n = 0 then 1 else 0) (zero' := zero) hpr' hpm hal hr hcfg hrip hn hbl hk
+      (by split <;> omega) (by rw [y 4 (by decide) (by decide), h4]) (by rw [y 6 (by decide) (by decide), h6])
+      (by rw [y 2 (by decide) (by decide), h2]) y8 (by rw [y 1 (by decide) (by decide), h1])
+      (by rw [y 10 (by decide) (by decide), h10]) (by rw [y 11 (by decide) (by decide), h11])
+      (fun j hj => by
+        simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+        rw [y j (by omega) (by omega)]; exact hS j (by simp only [List.mem_cons, List.not_mem_nil, _root_.or_false]; omega)))
+      $$ Ht Hc Hm Hro Hs H80 H72 H64 Hb H32 H16 H8 Hos Hk [Hl Hz Hwd] Hp Hr K
+    isplitl [Hl]
+    · iexact Hl
+    isplitl [Hz]
+    · iexact Hz
+    · iexact Hwd
+  · rw [Bool.not_eq_true] at hneg; rw [hneg, if_neg (by decide)] at hrip
+    xstep Hc
+    rw [ptsN_eq_bytes 4 (Gr[6]! + 4) _]
+    xstep Hc with Hz writes (bytesOf 4 (0 : BitVec 32))
+    all_goals try rw [g 11 (by decide), h11]
+    · simpa using (huser 0 (by simp [bytesOf])).canonical
+    · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp)
+    · simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp)
+    · exact writes_store _
+    · exact hdat.store (n := 4) (by simp) (by decide) _
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    have hsx : G2[0]! = BitVec.setWidth 64 prec := by
+      rw [g0]; revert hneg; generalize prec = x; intro hneg; bv_decide
+    have hti : prec.toInt = prec.toNat := BitVec.toInt_eq_toNat_of_msb hneg
+    have y : ∀ j, j ≠ 0 → j ≠ 8 → (f .GPR)[j]! = G1[j]! := fun j h0 h8 => by
+      rw [hgpr]; simp only [vector_set!_getElem!_ne _ _ _ _ (Ne.symm h8), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h0)]
+      exact g j h0
+    have y8 : (f .GPR)[8]! = BitVec.ofNat 64 (prec.toNat - n) := by
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+      rw [hsx, g 6 (by decide), h6]
+      have hpl := prec.isLt
+      by_cases hlt : n < prec.toNat
+      · have hc : (BitVec.ofNat 64 n).usubOverflow (BitVec.setWidth 64 prec) = true := by
+          simp only [BitVec.usubOverflow, BitVec.toNat_ofNat, BitVec.toNat_setWidth, decide_eq_true_eq]
+          omega
+        rw [hc, if_neg (by decide)]
+        apply BitVec.eq_of_toNat_eq
+        simp only [BitVec.toNat_sub, BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
+      · have hc : (BitVec.ofNat 64 n).usubOverflow (BitVec.setWidth 64 prec) = false := by
+          simp only [BitVec.usubOverflow, BitVec.toNat_ofNat, BitVec.toNat_setWidth, decide_eq_false_iff_not]
+          omega
+        rw [hc, if_pos (by decide), Nat.sub_eq_zero_of_le (by omega)]
+    ihave Hp := ptsN_of_bytes $$ Hp
+    ihave Hz := ptsN_of_bytes $$ Hz
+    iapply (fi_call (zeros := prec.toNat - n) (zero' := 0) hpr' hpm hal hr hcfg hrip hn hbl hk
+      (by rw [hti]; simp; omega) (by rw [y 4 (by decide) (by decide), h4]) (by rw [y 6 (by decide) (by decide), h6])
+      (by rw [y 2 (by decide) (by decide), h2]) y8 (by rw [y 1 (by decide) (by decide), h1])
+      (by rw [y 10 (by decide) (by decide), h10]) (by rw [y 11 (by decide) (by decide), h11])
+      (fun j hj => by
+        simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
+        rw [y j (by omega) (by omega)]; exact hS j (by simp only [List.mem_cons, List.not_mem_nil, _root_.or_false]; omega)))
+      $$ Ht Hc Hm Hro Hs H80 H72 H64 Hb H32 H16 H8 Hos Hk [Hl Hz Hwd] Hp Hr K
+    isplitl [Hl]
+    · iexact Hl
+    isplitl [Hz]
+    · iexact Hz
+    · iexact Hwd
+
 end
 
 end SafeJIT.X86.Sep
