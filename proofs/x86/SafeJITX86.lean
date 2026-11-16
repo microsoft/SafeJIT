@@ -193,6 +193,10 @@ import SafeJITX86.Sep.Intf.Math
 import SafeJITX86.Sep.Intf.Strtol
 import SafeJITX86.Sep.Intf.Stdio
 import SafeJITX86.Sep.Math
+import SafeJITX86.Sep.LeafPtsN
+import SafeJITX86.Sep.CompPatchJump
+import SafeJITX86.Sep.CompTokIs
+import SafeJITX86.Sep.Intf.Eq
 import SafeJITX86.Bridges
 import SafeJITX86.Start
 import SafeJITX86.Sep.Libc
