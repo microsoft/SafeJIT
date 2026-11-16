@@ -161,6 +161,82 @@ theorem sd_a78 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : d
   · iapply (sd_a81 hpr' hr hl hi f hcfg hrip (by sd_q h0) (by sd_q h7)
       (by sd_q h8) (by sd_q h4) (by sd_q h15)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
 
+theorem sd_ro_nz : ∀ d, d < 8 → ([73, 110, 102, 105, 110, 105, 116, 121] : List Byte).getD d 0 ≠ 0 := by
+  decide
+
+/-- The `"infinity"` compare loop at `0x410a38`, `rdx = d`. -/
+abbrev sdInfL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
+    (Gr : Vector (BitVec 64) 16) (s e : Addr) (dq : DFrac) (ps pm : Perm) (str : List Byte)
+    (ds : List Byte) (i d : Nat) : Prop :=
+  ∀ f : Regs, Cfg f → f .RIP = 0x410a38#64 →
+    (f .GPR)[0]! = s + BitVec.ofNat 64 i → (f .GPR)[2]! = BitVec.ofNat 64 d →
+    (f .GPR)[7]! = s → (f .GPR)[8]! = e →
+    (f .GPR)[4]! = sp - 40 → (f .GPR)[15]! = Gr[15]! →
+    ⊢ □ sdRo pm -∗ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+      sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+      bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
+      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
+      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
+
+set_option maxHeartbeats 16000000 in
+set_option maxRecDepth 20000 in
+theorem sd_inf (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r = true)
+    {ds : List Byte} (hl : ds.length = 801) {i : Nat} (hi : i ≤ str.length) :
+    ∀ d, d < 8 → i + d ≤ str.length → sdInfL E Φ sp ra dq' pm' Gr s e dq ps pm str ds i d
+  | d, hd, hid => by
+    intro f hcfg hrip h0 h2 h7 h8 h4 h15
+    generalize hG : f .GPR = G0 at *
+    iintro #HR #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
+    have ha : G0[2]! + 0x412408#64 = &"-Infinity"+0x1#64 + BitVec.ofNat 64 d := by
+      rw [h2, BitVec.add_comm]
+    xstep Hc with HR (v := ([73, 110, 102, 105, 110, 105, 116, 121] : List Byte).getD d 0)
+    all_goals try rw [ha]
+    · exact (huser d (by simp; omega)).canonical
+    · exact hdat.load1 (by simp; omega)
+    · exact hdat.readable hfit hpm (by simp; omega)
+    have ha2 : G0[0]! + G0[2]! = s + BitVec.ofNat 64 (i + d) := by
+      rw [h0, h2]; exact sd_adv s i d
+    xstep Hc with HS (v := (str ++ [0]).getD (i + d) 0)
+    all_goals try rw [ha2]
+    · exact (huser (i + d) (by simp; omega)).canonical
+    · exact hdat.load1 (by simp; omega)
+    · exact hdat.readable hfit hr (by simp; omega)
+    xstep Hc
+    split at hrip
+    · iapply (sd_a78 hpr' hr hl hi f hcfg hrip (by sd_q h0) (by sd_q h7)
+        (by sd_q h8) (by sd_q h4) (by sd_q h15)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+    rename_i h
+    have heq : (str ++ [0]).getD (i + d) 0 =
+        ([73, 110, 102, 105, 110, 105, 116, 121] : List Byte).getD d 0 := by
+      apply Classical.byContradiction; intro hne; apply h
+      rw [beq_eq_false_iff_ne.2 (fun h' => hne (by bv_omega))]; rfl
+    have hid' := sd_nz hid (heq ▸ sd_ro_nz d hd)
+    xstep Hc; xstep Hc; xstep Hc
+    split at hrip
+    · rename_i h3
+      rw [h2] at h3
+      by_cases hd7 : d + 1 = 8
+      · obtain rfl : d = 7 := by omega
+        exfalso; revert h3; decide
+      iapply (sd_inf hpr' hr hpm hl hi (d + 1) (by omega) (by omega) f hcfg hrip
+        (by sd_q h0) (by sd_r; rw [h2]; apply BitVec.eq_of_toNat_eq; simp <;> omega)
+        (by sd_q h7) (by sd_q h8) (by sd_q h4) (by sd_q h15)) $$
+        [] Hc Ht HF Hs Hr HS HE Hd He HN HM K
+      unfold sdRo; first | iexact HR | (imodintro; iexact HR)
+    · rename_i h3
+      rw [h2] at h3
+      by_cases hd7 : d + 1 = 8
+      · iapply (sd_a4e hpr' hl hcfg hrip (i := i) (by omega) (by sd_q h0) (by sd_q h8)
+          (by sd_q h4) (by sd_q h15)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+      · exfalso
+        have : BitVec.ofNat 64 d + 1#64 - 8#64 = 0 := by
+          apply Classical.byContradiction; intro hne; apply h3
+          rw [beq_eq_false_iff_ne.2 hne]; rfl
+        bv_omega
+  termination_by d => 8 - d
+  decreasing_by all_goals omega
+
 end
 
 end SafeJIT.X86.Sep
