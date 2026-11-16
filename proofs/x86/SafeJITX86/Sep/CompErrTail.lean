@@ -163,7 +163,7 @@ theorem xse_vaAt (sp : Addr) (R : List (BitVec 64)) (hR : R.length = 22) :
     bytesQ (sp - 208) (.own 1) rwPerm (bytesOf 4 8#32) ∗ bytesQ (sp - 204) (.own 1) rwPerm (bytesOf 4 48#32) ∗
       bytesQ (sp - 200) (.own 1) rwPerm (bytesOf 8 (sp + 8)) ∗
       bytesQ (sp - 192) (.own 1) rwPerm (bytesOf 8 (sp - 184)) ∗ argsAt (sp - 184) (.own 1) rwPerm R ⊢
-    vaAt (sp - 208) (sp - 184) (sp + 8) ⟨8, 48, 0⟩ (.own 1) rwPerm R [] := by
+    vaAt (sp - 208) (sp - 184) (sp + 8) ⟨8, 48, 0⟩ (.own 1) rwPerm (.own 1) rwPerm R [] := by
   unfold vaAt
   iintro ⟨H1, H2, H3, H4, HR⟩
   isplitr; · ipureintro; simp [hR]
@@ -250,7 +250,7 @@ theorem se_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : OS}
   all_goals try (rw [a5])
   all_goals try (subst hra1; mside)
   have k4 : (f .GPR)[4]! = sp - 224 := by
-    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, a5]
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a5]
   have k7 : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have k6 : (f .GPR)[6]! = 0x412000#64 := by
@@ -295,7 +295,7 @@ theorem se_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : OS}
   all_goals try (rw [a6])
   all_goals try (subst hra2; mside)
   have k4 : (f .GPR)[4]! = sp - 224 := by
-    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, a6]
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a6]
   have k7 : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have k6 : (f .GPR)[6]! = Gr[3]! := by
@@ -305,10 +305,10 @@ theorem se_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : OS}
     bv_omega
   obtain ⟨mr, hF, hmr⟩ := hV
   have M := vfprintf_spec (E := E) (Φ := Φ) (os := os1) (fd := fd1) (u := u1) (af := af1) (pos := pos1)
-    (m := mr) (dqf := dqf) (pf := pf) (fs := fs) (dqa := .own 1) (pa := rwPerm) (rsa := sp - 184)
+    (m := mr) (dqf := dqf) (pf := pf) (fs := fs) (dqr := .own 1) (pr := rwPerm) (dqa := .own 1) (pa := rwPerm) (rsa := sp - 184)
     (ov := sp + 8) (c := ⟨8, 48, 0⟩) (R := R) (O := []) (args := args) (ss := ss) (pm := pm)
     (ra := ra2) (dq' := .own 1) (pm' := rwPerm)
-    hcfg hrip rfl (by rw [k4]; bv_omega) hpfr rfl h0 hmr hfs hpm hva ⟨mr, hF, Nat.le_refl _⟩
+    hcfg hrip rfl (by rw [k4]; bv_omega) hpfr rfl rfl h0 hmr hfs hpm hva ⟨mr, hF, Nat.le_refl _⟩
     (by rw [k7]; exact hpe0) (let ⟨c, h⟩ := hout1; ⟨c, by rw [hs1.1]; exact h⟩) (by rw [k4]; bv_omega)
   rw [k4, k7, k6, k2, show sp - 224 - 1328 = sp - 1552 by bv_omega] at M
   clear hgpr
@@ -334,7 +334,7 @@ theorem se_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : OS}
   all_goals try (rw [a7])
   all_goals try (subst hra3; mside)
   have k4 : (f .GPR)[4]! = sp - 224 := by
-    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, a7]
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a7]
   have k6 : (f .GPR)[6]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have hos12 := hs1.trans hs2
@@ -360,7 +360,7 @@ theorem se_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : OS}
   all_goals try (rw [a8])
   all_goals try (subst hra4; mside)
   have k4 : (f .GPR)[4]! = sp - 224 := by
-    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, a8]
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a8]
   have k7 : (f .GPR)[7]!.setWidth 8 = 1#8 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rfl
