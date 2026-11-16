@@ -308,3 +308,4 @@ import SafeJITX86.Sep.CompJump
 import SafeJITX86.Sep.CompPatch
 import SafeJITX86.Sep.CompConst
 import SafeJITX86.Sep.CompLocals
+import SafeJITX86.Sep.CompProp
