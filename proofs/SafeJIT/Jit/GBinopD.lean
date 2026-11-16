@@ -41,10 +41,15 @@ def genBinopDouble (op : Nat) (ka kb : Int) (branch : Option (Nat × Nat)) : JM 
 def bdS2 (d : Nat) (i : JIn) (s : JS) : JS :=
   (exec (loadDouble FT1 ((d - 1 : Nat) : Int)) i (exec (loadDouble FT0 ((d - 2 : Nat) : Int)) i s).2).2
 
-theorem bdS2_facts {d : Nat} (i : JIn) (s : JS) (hd : i.fc.nlocals + d < 2 ^ 20) :
-    (bdS2 d i s).stype = s.stype ∧ (bdS2 d i s).buf.length ≤ s.buf.length + 32 := by
-  have ⟨h1, h2⟩ := ldd_facts FT0 (d - 2) i s (by omega)
+theorem pk_loc {α} {m : JM α} (h : PK m) (i : JIn) (s : JS) (hl : PLocOk s) : PLocOk (exec m i s).2 := by
+  obtain ⟨h1, h2, -, -⟩ := h i s; unfold PLocOk; rw [h1, h2]; exact hl
+
+theorem bdS2_facts [EngineGS] [GDeps] {d : Nat} (i : JIn) (s : JS) (hd : i.fc.nlocals + d < 2 ^ 20)
+    (hloc : PLocOk s) :
+    (bdS2 d i s).stype = s.stype ∧ (bdS2 d i s).buf.length ≤ s.buf.length + 46 := by
+  have ⟨h1, h2⟩ := ldd_facts FT0 (d - 2) i s (by omega) hloc
   have ⟨h3, h4⟩ := ldd_facts FT1 (d - 1) i (exec (loadDouble FT0 ((d - 2 : Nat) : Int)) i s).2 (by omega)
+    (pk_loc (pk_loadDouble _ _) i s hloc)
   unfold bdS2; exact ⟨h3.trans h1, by omega⟩
 
 theorem bdArith_facts (op : Nat) (i : JIn) (s : JS) :
@@ -125,7 +130,7 @@ macro "bd_atail" : tactic => `(tactic| (
         (exec (bdArith op) e.i (bdS2 d e.i s)).2).2).2.stype = s.stype := by
       rw [(tyK_canonNan e.i _).1]; simp only [exec_put]; rw [hAt, hSt]
     have hWl : (exec (canonNan A3) e.i (exec (put (encR 0x71 0 FT0 0 A3 0x53)) e.i
-        (exec (bdArith op) e.i (bdS2 d e.i s)).2).2).2.buf.length ≤ s.buf.length + 37 := by
+        (exec (bdArith op) e.i (bdS2 d e.i s)).2).2).2.buf.length ≤ s.buf.length + 51 := by
       rw [exec_canonNan, patchTo_len]; simp only [exec_put, List.length_append, List.length_singleton]; omega
     have hs := w_storeStack (e := e) (Φ := Φ) (n := n) (y := z7) (f := f) (rs := A3) (k := d - 2)
       (t := AT_DOUBLE) (s := (exec (canonNan A3) e.i (exec (put (encR 0x71 0 FT0 0 A3 0x53)) e.i
@@ -171,7 +176,7 @@ theorem bd_boxTail {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → Bi
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 8) -∗
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 1) -∗
       gW e (n - 8) (y 2 + 18446744073709551552#64) T -∗
-      WP (AExpr.run ⟨1073801544#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨1073803052#64, z, f⟩) {{ Φ }} := by
   unfold gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ K F0 F1 F2 F3 F4 F5 F6 F7 HW
   unfold bdL at hclT
@@ -238,7 +243,7 @@ theorem bd_jtpuTail {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → Bit
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 8) -∗
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 1) -∗
       gW e (n - 8) (y 2 + 18446744073709551552#64) T -∗
-      WP (AExpr.run ⟨1073801656#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨1073803164#64, z, f⟩) {{ Φ }} := by
   unfold gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ K F0 F1 F2 F3 F4 F5 F6 F7 HW
   unfold bdL at hclT
@@ -277,7 +282,7 @@ theorem bdCmp_facts (op : Nat) (i : JIn) (s : JS) :
   all_goals simp [FLT_D, FLE_D, FEQ_D, exec_put]
 
 omit G in
-theorem ldd_fix (fr k : Nat) (i : JIn) (s : JS) (hn : i.fc.nlocals + k < 2 ^ 59) :
+theorem ldd_fix (fr k : Nat) (i : JIn) (s : JS) (hn : i.fc.nlocals + k < 2 ^ 40) :
     (exec (loadDouble fr (k : Int)) i s).2.fix = s.fix := by
   rw [exec_loadDouble fr k i s hn]
   generalize s.stype.getD k 0 = t
@@ -302,6 +307,7 @@ set_option hygiene false in
 macro "bd_prefix" : tactic => `(tactic| (
     unfold GSpec gP
     iintro #⟨Hc, HR, HΦ, Hfi⟩ HW K
+    ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
     ihave ⟨Hf, HW⟩ := (gW_push 8 (by omega) hn').1 $$ HW
     rw [show BitVec.ofNat 64 (8 * 8) = 64#64 from rfl]
     ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -329,7 +335,7 @@ macro "bd_prefix" : tactic => `(tactic| (
     · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
     iintro %y1 %⟨hcl, -⟩ HW
     rcarry hcl
-    have ⟨hL1t, hL1l⟩ := ldd_facts FT0 (d - 2) e.i s (by omega)
+    have ⟨hL1t, hL1l⟩ := ldd_facts FT0 (d - 2) e.i s (by omega) hloc
     sl_steps Hc
     sl_step Hc
     sl_regs z2 hz2
@@ -346,7 +352,8 @@ macro "bd_prefix" : tactic => `(tactic| (
     iintro %y2 %⟨hcl, -⟩ HW
     rcarry hcl
     have ⟨hL2t, hL2l⟩ := ldd_facts FT1 (d - 1) e.i (exec (loadDouble FT0 ((d - 2 : Nat) : Int)) e.i s).2 (by omega)
-    have ⟨hSt, hSl⟩ := bdS2_facts (d := d) e.i s (by omega)
+      (pk_loc (pk_loadDouble _ _) e.i s hloc)
+    have ⟨hSt, hSl⟩ := bdS2_facts (d := d) e.i s (by omega) hloc
     have h22 : y2 22 = y 22 := hclT 22 (by decide)))
 
 set_option hygiene false in
@@ -357,7 +364,7 @@ macro "bd_prune" : tactic => `(tactic| (
 
 set_option hygiene false in
 macro "bd_walk" : tactic => `(tactic| (
-    repeat' (sl_pc_notin 1073791828 1073801544 1073801656; sl_step Hc; try (sl_cases; all_goals try bd_prune))
+    repeat' (sl_pc_notin 1073792064 1073803052 1073803164; sl_step Hc; try (sl_cases; all_goals try bd_prune))
     all_goals try bv_omega))
 
 set_option hygiene false in
@@ -413,7 +420,7 @@ macro "bd_box " T:term : tactic => `(tactic| (
     sl_regs q9 hq9
     rcarry hq9
     iapply (bd_boxTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q9) (f := f) (s := s) (T := $T)
-      (m := genBinopDouble op ((d - 2 : Nat) : Int) ((d - 1 : Nat) : Int) none) hn hn' hsp0 (by unfold bdL; rret)
+      (m := genBinopDouble op ((d - 2 : Nat) : Int) ((d - 1 : Nat) : Int) none) (by omega) hn' hsp0 (by unfold bdL; rret)
       (by assumption) (by assumption) (by assumption) (by assumption) (by assumption) hd
       (by simp only [XORI, exec_put, hCt, hSt]; omega)
       (by simp only [XORI, exec_put, List.length_append, List.length_singleton, hCl]; omega)
@@ -428,7 +435,7 @@ macro "bd_jt" : tactic => `(tactic| (
     iapply (bd_jtpuTail (e := e) (Φ := Φ) (n := n) (y := y) (z := q9) (f := f) (s := s)
       (T := (exec (bdCmp op) e.i (bdS2 d e.i s)).2) (t := t)
       (f3 := if decide (o = Sep.Op.JMP_IF_TRUE) ≠ decide (op = Op.NE ∨ op = Sep.Op.SNE) then BEQ else BNE)
-      (m := genBinopDouble op ((d - 2 : Nat) : Int) ((d - 1 : Nat) : Int) (some (o, t))) hn hn' hsp0
+      (m := genBinopDouble op ((d - 2 : Nat) : Int) ((d - 1 : Nat) : Int) (some (o, t))) (by omega) hn' hsp0
       (by unfold bdL; rret) (by assumption) (by assumption) (by assumption) (by assumption)
       (by rw [r18]; (first | rw [decide_eq_true hX] | rw [decide_eq_false hX]); bd_f3) (by assumption) (by split <;> decide)
       (by simp only [hCl]; omega) (by rw [bdCmp_fix, bdS2_fix _ _ hd]; omega)

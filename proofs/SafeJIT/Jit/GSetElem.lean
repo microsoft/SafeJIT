@@ -89,8 +89,8 @@ set_option hygiene false in
 local macro "se_tail " rs:term ", " st:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073798884; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073798884
+  repeat (sl_pc_notin 1073799224; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073799224
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret
@@ -143,7 +143,7 @@ local macro "se_ld " rd:term ", " k:term ", " st:term : tactic => `(tactic| (
   rcarry hzl
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := zl) (f := f) (s := $st) (rd := $rd) (k := $k)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by rfacts; try rfl) (by rfacts) (by decide) (by omega) (by omega)
+    (by rfacts; try rfl) (by rfacts) (by decide) (by omega) (by (try simp only); omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
@@ -153,10 +153,10 @@ local macro "se_ld " rd:term ", " k:term ", " st:term : tactic => `(tactic| (
 
 set_option maxHeartbeats 32000000 in
 theorem w_setElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc d : Nat}
-    (hn : 48 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
+    (hn : 58 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (h12 : y 12 = BitVec.ofNat 64 d) (hpc : pc < e.fi.fc.len) (hd3 : 3 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 56 < 2 ^ 28) :
+    (hl : s.buf.length + 86 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_set_elem#64 y f s (genSetElem pc (d : Int)) noRes := by
   rw [genSE_eq hd3]
   have ho : e.i.fc.byte pc = (e.fi.fc.code.getD pc 0).toNat := by rw [e.hfc]; rfl
@@ -164,6 +164,7 @@ theorem w_setElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   unfold GSpec gP
   rw [exec_bind, exec_bind, exec_bind]
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 6 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (6 * 8) = 48#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -184,20 +185,22 @@ theorem w_setElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   replace r9 : z 9 = BitVec.ofNat 64 (d - 1) := by rw [r9]; exact sext_pred' (by omega) (by omega)
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z) (f := f) (s := s) (rd := A0) (k := d - 3)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by assumption) (by rw [h12]; exact sext_sub3 (by omega) (by omega)) (by decide) (by omega) (by omega)
+    (by assumption) (by rw [h12]; exact sext_sub3 (by omega) (by omega)) (by decide) (by omega) (by (try simp only); omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %y1 %⟨hcl, -⟩ HW
   rcarry hcl
-  have ⟨hL1t, hL1l⟩ := ls_facts (rd := A0) (k := d - 3) e.i s (by decide) (by omega)
-  generalize (exec (loadStack A0 ((d - 3 : Nat) : Int)) e.i s).2 = s0 at hL1t hL1l ⊢
+  have ⟨hL1t, hL1l⟩ := ls_facts (rd := A0) (k := d - 3) e.i s (by decide) (by omega) hloc
+  have hloc0 := ls_loc (rd := A0) (k := ((d - 3 : Nat) : Int)) (by decide) e.i (by unfold SmallS; omega) s hloc
+  generalize (exec (loadStack A0 ((d - 3 : Nat) : Int)) e.i s).2 = s0 at hL1t hL1l hloc0 ⊢
   se_ld A1, d - 2, s0
-  have ⟨hL2t, hL2l⟩ := ls_facts (rd := A1) (k := d - 2) e.i s0 (by decide) (by omega)
-  generalize (exec (loadStack A1 ((d - 2 : Nat) : Int)) e.i s0).2 = s1 at hL2t hL2l ⊢
+  have ⟨hL2t, hL2l⟩ := ls_facts (rd := A1) (k := d - 2) e.i s0 (by decide) (by omega) hloc0
+  have hloc1 := ls_loc (rd := A1) (k := ((d - 2 : Nat) : Int)) (by decide) e.i (by unfold SmallS; omega) s0 hloc0
+  generalize (exec (loadStack A1 ((d - 2 : Nat) : Int)) e.i s0).2 = s1 at hL2t hL2l hloc1 ⊢
   se_ld A2, d - 1, s1
-  have ⟨hL3t, hL3l⟩ := ls_facts (rd := A2) (k := d - 1) e.i s1 (by decide) (by omega)
+  have ⟨hL3t, hL3l⟩ := ls_facts (rd := A2) (k := d - 1) e.i s1 (by decide) (by omega) hloc1
   generalize (exec (loadStack A2 ((d - 1 : Nat) : Int)) e.i s1).2 = s2 at hL3t hL3l ⊢
   rw [hL1t] at hL2t; rw [hL2t] at hL3t
   rw [exec_stypeAt_bind, exec_bind, exec_read]

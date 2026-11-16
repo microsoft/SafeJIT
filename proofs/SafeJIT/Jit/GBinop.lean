@@ -57,15 +57,16 @@ variable [G : EngineGS] [GDeps]
 set_option maxHeartbeats 32000000 in
 theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {op d : Nat}
     {br : Option (Nat × Nat)}
-    (hn : 48 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
+    (hn : 60 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
     (h12 : y 12 = BitVec.ofNat 64 d) (h13 : y 13 = brOpV br) (h14 : y 14 = brTgV br)
     (hop : op < 256) (hbr : brOk br) (hd2 : 2 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 24 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
+    (hl : s.buf.length + 38 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_binop_generic#64 y f s
       (genBinopGeneric op ((d - 2 : Nat) : Int) ((d - 1 : Nat) : Int) br) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ HW K
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 8 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 8) = 64#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -102,15 +103,15 @@ theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bi
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 8) (y := z2) (f := f)
     (s := { s with buf := s.buf ++ liCode A0 (op : Int) }) (rd := A1) (k := d - 2)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by assumption) (by assumption) (by decide) (by omega) (by simp only [List.length_append]; omega)
+    (by assumption) (by assumption) (by decide) (by omega) (by (try simp only); omega) (by simp only [List.length_append]; omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %y2 %⟨hcl, -⟩ HW
   rcarry hcl
-  rw [loadStack_exec, exec_LDX (by decide) (by decide) _ (by omega) (by omega)]
-  have hlx := ldx_len' A1 S1 (((e.i.fc.nlocals : Int) + ((d - 2 : Nat) : Int)) * 8) (by omega) (by omega)
+  rw [exec_loadStack (by decide) _ (by unfold SmallS; omega), lsW_buf]
+  have hlx := lsW_len (nl := e.i.fc.nlocals) (s := s) (rd := A1) (k := d - 2) (by decide) (by omega) e.i hloc
   sl_steps Hc
   sl_step Hc
   sl_regs z3 hz3
@@ -118,31 +119,31 @@ theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bi
   replace r12 : z3 12 = BitVec.ofNat 64 (d - 1) := by rw [r12]; exact sext_pred' (by omega) (by omega)
   have hp2 := w_ldstack (e := e) (Φ := Φ) (n := n - 8) (y := z3) (f := f)
     (s := { s with buf := (s.buf ++ liCode A0 (op : Int) ++
-      ldxCode A1 S1 (((e.i.fc.nlocals : Int) + ((d - 2 : Nat) : Int)) * 8)) }) (rd := A2) (k := d - 1)
+      lsW e.i.fc.nlocals s A1 ((d - 2 : Nat) : Int)) }) (rd := A2) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by assumption) (by assumption) (by decide) (by omega) (by simp only [List.length_append]; omega)
+    (by assumption) (by assumption) (by decide) (by omega) (by (try simp only); omega) (by simp only [List.length_append]; omega)
   unfold GSpec gP at hp2
   iapply hp2 $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %y3 %⟨hcl, -⟩ HW
   rcarry hcl
-  rw [loadStack_exec, exec_LDX (by decide) (by decide) _ (by omega) (by omega)]
-  have hlx2 := ldx_len' A2 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega)
+  rw [exec_loadStack (by decide) _ (by unfold SmallS; omega), lsW_buf]
+  have hlx2 := lsW_len (nl := e.i.fc.nlocals) (s := s) (rd := A2) (k := d - 1) (by decide) (by omega) e.i hloc
   sl_steps Hc
   sl_step Hc
   sl_regs z4 hz4
   rcarry hz4
   have hch := w_callHelper (e := e) (Φ := Φ) (n := n - 8) (y := z4) (f := f) (h := H_BINOP)
     (s := { s with
-      buf := (s.buf ++ liCode A0 (op : Int) ++ ldxCode A1 S1 (((e.i.fc.nlocals : Int) + ((d - 2 : Nat) : Int)) * 8) ++
-        ldxCode A2 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8)) })
+      buf := (s.buf ++ liCode A0 (op : Int) ++ lsW e.i.fc.nlocals s A1 ((d - 2 : Nat) : Int) ++
+        lsW e.i.fc.nlocals s A2 ((d - 1 : Nat) : Int)) })
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by assumption) (by decide) (by simp only [List.length_append]; omega)
   unfold GSpec gP at hch
   iapply hch $$ [] [HW]
   · iframe Hc HR HΦ Hfi
-  · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
+  · iapply gW_congr (by rfacts; try bv_omega) (by simp only [lsW_buf]) $$ HW
   iintro %y4 %⟨hcl, -⟩ HW
   rcarry hcl
   rw [exec_callHelper']
@@ -174,8 +175,8 @@ theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bi
       have hs := w_jtpu (e := e) (Φ := Φ) (n := n) (y := z5) (f := f) (rs1 := A0) (rs2 := S3) (t := t)
         (f3 := if o = Sep.Op.JMP_IF_TRUE then BEQ else BNE) (s := { s with
           buf := (s.buf ++ liCode A0 (op : Int) ++
-            ldxCode A1 S1 (((e.i.fc.nlocals : Int) + ((d - 2 : Nat) : Int)) * 8) ++
-            ldxCode A2 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++ chW e.i H_BINOP) })
+            lsW e.i.fc.nlocals s A1 ((d - 2 : Nat) : Int) ++
+            lsW e.i.fc.nlocals s A2 ((d - 1 : Nat) : Int) ++ chW e.i H_BINOP) })
         (by omega) hn' hc5 r11 (by rw [r12]; rfl) (by rw [r13]; rfl) (by rw [r14]; rfl)
         (by split <;> decide) (by decide) (by decide)
         (by have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega) (by simp only; omega)
@@ -196,10 +197,8 @@ theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bi
       iapply K $$ %y5 %⟨hret.trans hcl5, trivial⟩
       iapply gW_congr (by rfacts; try bv_omega) (by
         simp only [genBinopGeneric, exec_bind, exec_LI (show A0 < 32 by decide) (op : Int) (by omega) (by omega),
-          loadStack_exec, exec_LDX (show A1 < 32 by decide) (show S1 < 32 by decide)
-            (((e.i.fc.nlocals : Int) + ((d - 2 : Nat) : Int)) * 8) (by omega) (by omega),
-          exec_LDX (show A2 < 32 by decide) (show S1 < 32 by decide)
-            (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega),
+          exec_loadStack (show A1 < 32 by decide) e.i (show SmallS e.i ((d - 2 : Nat) : Int) by unfold SmallS; omega), lsW_buf,
+          exec_loadStack (show A2 < 32 by decide) e.i (show SmallS e.i ((d - 1 : Nat) : Int) by unfold SmallS; omega), lsW_buf,
           exec_callHelper']) $$ HW
   · cases br with
     | some ot =>
@@ -236,8 +235,8 @@ theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bi
         have hs := w_storeStack (e := e) (Φ := Φ) (n := n) (y := z5) (f := f) (rs := A0) (k := d - 2)
           (t := if isCompare op then AT_BOOL else AT_UNKNOWN) (s := { s with
             buf := (s.buf ++ liCode A0 (op : Int) ++
-              ldxCode A1 S1 (((e.i.fc.nlocals : Int) + ((d - 2 : Nat) : Int)) * 8) ++
-              ldxCode A2 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++ chW e.i H_BINOP) })
+              lsW e.i.fc.nlocals s A1 ((d - 2 : Nat) : Int) ++
+              lsW e.i.fc.nlocals s A2 ((d - 1 : Nat) : Int) ++ chW e.i H_BINOP) })
           (by omega) hn' hc5 (by rw [r11]; rfl) (by rw [r12]) r13 (by decide) (by omega) (by simp only; omega)
           (by split <;> decide) (by have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega)
         unfold GSpec gP at hs
@@ -257,10 +256,8 @@ theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bi
         iapply K $$ %y5 %⟨hret.trans hcl5, trivial⟩
         iapply gW_congr (by rfacts; try bv_omega) (by
           simp only [genBinopGeneric, exec_bind, exec_LI (show A0 < 32 by decide) (op : Int) (by omega) (by omega),
-            loadStack_exec, exec_LDX (show A1 < 32 by decide) (show S1 < 32 by decide)
-              (((e.i.fc.nlocals : Int) + ((d - 2 : Nat) : Int)) * 8) (by omega) (by omega),
-            exec_LDX (show A2 < 32 by decide) (show S1 < 32 by decide)
-              (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega),
+            exec_loadStack (show A1 < 32 by decide) e.i (show SmallS e.i ((d - 2 : Nat) : Int) by unfold SmallS; omega), lsW_buf,
+            exec_loadStack (show A2 < 32 by decide) e.i (show SmallS e.i ((d - 1 : Nat) : Int) by unfold SmallS; omega), lsW_buf,
             exec_callHelper']) $$ HW
 
 end SafeJIT.Jit

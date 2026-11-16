@@ -145,16 +145,17 @@ local macro "gp_put " k:num : tactic => `(tactic| (
 
 set_option maxHeartbeats 64000000 in
 theorem w_getProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc d : Nat}
-    (hn : 58 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
+    (hn : 62 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (h12 : y 12 = BitVec.ofNat 64 d) (hpc : pc + 2 < e.fi.fc.len) (hd1 : 1 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length) (hics : e.i.ics = e.fi.icsP)
-    (hl : s.buf.length + 64 < 2 ^ 28) :
+    (hl : s.buf.length + 74 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_get_prop#64 y f s (genGetProp pc (d : Int)) noRes := by
   unfold GSpec gP
   rw [genGP_eq]
   dsimp only
   rw [show (d : Int) - 1 = ((d - 1 : Nat) : Int) by omega]
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 10 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 10) = 80#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -177,14 +178,14 @@ theorem w_getProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   replace r20 : z 20 = BitVec.ofNat 64 (d - 1) := by rw [r20]; exact sext_pred' hd1 (by omega)
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 10) (y := z) (f := f) (s := s) (rd := A0) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by assumption) (by rfacts; exact sext_pred' hd1 (by omega)) (by decide) (by omega) (by omega)
+    (by assumption) (by rfacts; exact sext_pred' hd1 (by omega)) (by decide) (by omega) (by (try simp only); omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %y1 %⟨hcl, -⟩ HW
   rcarry hcl
-  have ⟨hL1t, hL1l⟩ := ls_facts (rd := A0) (k := d - 1) e.i s (by decide) (by omega)
+  have ⟨hL1t, hL1l⟩ := ls_facts (rd := A0) (k := d - 1) e.i s (by decide) (by omega) hloc
   generalize (exec (loadStack A0 ((d - 1 : Nat) : Int)) e.i s).2 = s1 at hL1t hL1l ⊢
   ihave #⟨Hcp, Hcb⟩ := gRo_code $$ Hfi
   ihave #Hics := gRo_ics $$ Hfi
@@ -192,7 +193,7 @@ theorem w_getProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   ihave ⟨Hb2, Wb2⟩ := bytesQ_read _ (pc + 2) e.fi.codeP (by unfold FnCode.len at hpc; omega) $$ Hcb
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR
-  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB, %hTL⟩
   have hj := e.hj
   rw [← hc.r10] at hj
   sl_step Hc with HX
@@ -217,7 +218,7 @@ theorem w_getProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   rcarry hzl
   iclear Hb1 Wb1 Hb2 Wb2
   ihave HW : gW e (n - 10) (y 2 + 18446744073709551536#64) s1 $$ [Hs Hos HS He HA HJC HF HX HM HD HB]
-  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB
+  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB; ipureintro; exact hTL
   have e12 : zl 12 = e.i.ics + BitVec.ofNat 64 (IC_SIZE * e.i.fc.u16 (pc + 1)) := by
     rw [r12, hics, e.hfc]; exact ic_bv' e.fi.icsP e.fi.fc pc
   rw [show icAddr e.i pc = (zl 12).toInt by rw [e12]; rfl]

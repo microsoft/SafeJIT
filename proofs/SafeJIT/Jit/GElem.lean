@@ -71,8 +71,8 @@ set_option hygiene false in
 local macro "ge_tail " rs:term ", " st:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073798508; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073798508
+  repeat (sl_pc_notin 1073798848; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073798848
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret
@@ -118,10 +118,10 @@ local macro "ge_put " w:term ", " st:term : tactic => `(tactic| (
 
 set_option maxHeartbeats 32000000 in
 theorem w_getElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc d : Nat}
-    (hn : 48 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
+    (hn : 58 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (h12 : y 12 = BitVec.ofNat 64 d) (hpc : pc < e.fi.fc.len) (hd2 : 2 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 48 < 2 ^ 28) :
+    (hl : s.buf.length + 68 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_get_elem#64 y f s (genGetElem pc (d : Int)) noRes := by
   rw [genGE_eq hd2]
   have ho : e.i.fc.byte pc = (e.fi.fc.code.getD pc 0).toNat := by rw [e.hfc]; rfl
@@ -129,6 +129,7 @@ theorem w_getElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   unfold GSpec gP
   rw [exec_bind, exec_bind, exec_bind, exec_read]
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 6 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (6 * 8) = 48#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -148,29 +149,30 @@ theorem w_getElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   replace r9 : z 9 = BitVec.ofNat 64 (d - 1) := by rw [r9]; exact sext_pred' (by omega) (by omega)
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z) (f := f) (s := s) (rd := A0) (k := d - 2)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by assumption) (by rw [h12]; exact sext_sub2 (by omega) (by omega)) (by decide) (by omega) (by omega)
+    (by assumption) (by rw [h12]; exact sext_sub2 (by omega) (by omega)) (by decide) (by omega) (by (try simp only); omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %y1 %⟨hcl, -⟩ HW
   rcarry hcl
-  have ⟨hL1t, hL1l⟩ := ls_facts (rd := A0) (k := d - 2) e.i s (by decide) (by omega)
-  generalize (exec (loadStack A0 ((d - 2 : Nat) : Int)) e.i s).2 = s0 at hL1t hL1l ⊢
+  have ⟨hL1t, hL1l⟩ := ls_facts (rd := A0) (k := d - 2) e.i s (by decide) (by omega) hloc
+  have hloc0 := ls_loc (rd := A0) (k := ((d - 2 : Nat) : Int)) (by decide) e.i (by unfold SmallS; omega) s hloc
+  generalize (exec (loadStack A0 ((d - 2 : Nat) : Int)) e.i s).2 = s0 at hL1t hL1l hloc0 ⊢
   sl_steps Hc
   sl_step Hc
   sl_regs z0 hz0
   rcarry hz0
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z0) (f := f) (s := s0) (rd := A1) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by rfacts; try rfl) (by rfacts) (by decide) (by omega) (by omega)
+    (by rfacts; try rfl) (by rfacts) (by decide) (by omega) (by (try simp only); omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %y1 %⟨hcl, -⟩ HW
   rcarry hcl
-  have ⟨hL2t, hL2l⟩ := ls_facts (rd := A1) (k := d - 1) e.i s0 (by decide) (by omega)
+  have ⟨hL2t, hL2l⟩ := ls_facts (rd := A1) (k := d - 1) e.i s0 (by decide) (by omega) hloc0
   generalize (exec (loadStack A1 ((d - 1 : Nat) : Int)) e.i s0).2 = s1 at hL2t hL2l ⊢
   rw [hL1t] at hL2t
   ihave #Hfb := gRo_fb $$ Hfi
@@ -179,7 +181,7 @@ theorem w_getElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   ihave ⟨Ha, Wa⟩ := bytesQ_read _ pc e.fi.codeP (by unfold FnCode.len at hpc; omega) $$ Hcb
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR
-  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB, %hTL⟩
   ihave ⟨Hb, Wb⟩ := bytesQ_read _ pc e.fbp (by omega) $$ HB
   have hj := e.hj
   rw [← hc.r10] at hj
@@ -206,7 +208,7 @@ theorem w_getElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   ihave HB := Wb $$ Hb
   iclear Ha Wa
   ihave HW : gW e (n - 6) (y 2 + 18446744073709551568#64) s1 $$ [Hs Hos HS He HA HJC HF HX HM HD HB]
-  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB
+  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB; ipureintro; exact hTL
   have hsl := strategy_le e.i pc
   generalize strategy e.i pc = st at *
   sl_steps Hc

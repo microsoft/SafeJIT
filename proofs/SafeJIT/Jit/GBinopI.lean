@@ -26,11 +26,17 @@ theorem gi_fix (r k : Nat) (i : JIn) (s : JS) : (exec (guardInt r (k : Int)) i s
   · simp [SEXT_W, ADDIW, exec_put]
   · simp only [SEXT_W, ADDIW, exec_put, exec_gIntChk, refineRes, deoptRes]; split <;> rfl
 
-theorem biS4_facts {d : Nat} (i : JIn) (s : JS) (hd : i.fc.nlocals + d < 2 ^ 20) :
-    (biS4 d i s).stype.length = s.stype.length ∧ (biS4 d i s).buf.length ≤ s.buf.length + 14 ∧
+theorem ls_loc {rd : Nat} {k : Int} (hrd : rd < 32) (i : JIn) (hk : SmallS i k) (s : JS) (h : PLocOk s) :
+    PLocOk (exec (loadStack rd k) i s).2 := by
+  rw [exec_loadStack hrd i hk]; exact h
+
+theorem biS4_facts [EngineGS] [GDeps] {d : Nat} (i : JIn) (s : JS) (hd : i.fc.nlocals + d < 2 ^ 20)
+    (hloc : PLocOk s) :
+    (biS4 d i s).stype.length = s.stype.length ∧ (biS4 d i s).buf.length ≤ s.buf.length + 28 ∧
       (biS4 d i s).fix = s.fix := by
-  have ⟨a1, a2⟩ := ls_facts (rd := A0) (k := d - 2) i s (by decide) (by omega)
+  have ⟨a1, a2⟩ := ls_facts (rd := A0) (k := d - 2) i s (by decide) (by omega) hloc
   have ⟨b1, b2⟩ := ls_facts (rd := A1) (k := d - 1) i (exec (loadStack A0 ((d - 2 : Nat) : Int)) i s).2 (by decide) (by omega)
+    (ls_loc (by decide) i (by unfold SmallS; omega) s hloc)
   have ⟨c1, c2⟩ := gi_facts' A0 (d - 2) i
     (exec (loadStack A1 ((d - 1 : Nat) : Int)) i (exec (loadStack A0 ((d - 2 : Nat) : Int)) i s).2).2
   have ⟨d1, d2⟩ := gi_facts' A1 (d - 1) i (exec (guardInt A0 ((d - 2 : Nat) : Int)) i
@@ -38,8 +44,8 @@ theorem biS4_facts {d : Nat} (i : JIn) (s : JS) (hd : i.fc.nlocals + d < 2 ^ 20)
   refine ⟨?_, ?_, ?_⟩
   · unfold biS4; rw [d1, c1, b1, a1]
   · unfold biS4; omega
-  · unfold biS4; rw [gi_fix, gi_fix, loadStack_exec, loadStack_exec,
-      exec_LDX (by decide) (by decide) _ (by omega) (by omega), exec_LDX (by decide) (by decide) _ (by omega) (by omega)]
+  · unfold biS4; rw [gi_fix, gi_fix, exec_loadStack (by decide) i (by unfold SmallS; omega),
+      exec_loadStack (by decide) i (by unfold SmallS; omega)]
 
 theorem xor1_lt8 {f : Nat} (h : f < 8) : f ^^^ 1 < 8 := by
   rcases (by omega : f = 0 ∨ f = 1 ∨ f = 2 ∨ f = 3 ∨ f = 4 ∨ f = 5 ∨ f = 6 ∨ f = 7) with
@@ -154,7 +160,7 @@ theorem bi_boolTail {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → B
     (hclT : Clobbers y z bdL) (r0 : z 0 = 0) (r3 : z 3 = gpAddr) (r2 : z 2 = y 2 + 18446744073709551552#64)
     (r8 : z 8 = e.j) (r20 : z 20 = BitVec.ofNat 64 (d - 2)) (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 9 < 2 ^ 28)
-    (hm : (exec m e.i s).2 = (exec (biBoolTl ((d - 2 : Nat) : Int)) e.i T).2) (hpc : pc = 1073802928#64) :
+    (hm : (exec m e.i s).2 = (exec (biBoolTl ((d - 2 : Nat) : Int)) e.i T).2) (hpc : pc = 1073802028#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   subst hpc
   unfold biTail gP
@@ -212,7 +218,7 @@ theorem bi_intTail {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → Bi
     (hclT : Clobbers y z bdL) (r0 : z 0 = 0) (r3 : z 3 = gpAddr) (r2 : z 2 = y 2 + 18446744073709551552#64)
     (r8 : z 8 = e.j) (r20 : z 20 = BitVec.ofNat 64 (d - 2)) (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 11 < 2 ^ 28)
-    (hm : (exec m e.i s).2 = (exec (biIntTl ((d - 2 : Nat) : Int)) e.i T).2) (hpc : pc = 1073802756#64) :
+    (hm : (exec m e.i s).2 = (exec (biIntTl ((d - 2 : Nat) : Int)) e.i T).2) (hpc : pc = 1073801856#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   subst hpc
   unfold biTail gP
@@ -271,7 +277,7 @@ theorem bi_jtpuTail {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → Bit
     (hf3 : f3 < 8) (hx : x < 32) (hy : yv < 32) (ho : o < 256)
     (hl : T.buf.length + 2 < 2 ^ 28) (hF : T.fix.length + 1 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (jumpToPcUnless (if o = Sep.Op.JMP_IF_TRUE then f3 ^^^ 1 else f3) x yv t) e.i T).2)
-    (hpc : pc = 1073803452#64) :
+    (hpc : pc = 1073802552#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   subst hpc
   unfold biTail gP
@@ -327,7 +333,7 @@ theorem bi_dne {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
     (r8 : z 8 = e.j) (r20 : z 20 = BitVec.ofNat 64 (d - 2)) (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 12 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do deoptIf BNE A2 A3; biIntTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802736#64) :
+    (hpc : pc = 1073801836#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   sl_steps Hc
@@ -344,8 +350,8 @@ theorem bi_dne {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVec
   iintro %q' %⟨hcl, -⟩ HW
   rcarry hcl
   have ⟨hDt, hDl⟩ := dl_facts BNE A2 A3 e.i T
-  bi_seg_tail (bi_intTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073802756#64)
-    (T := (exec (deoptIf BNE A2 A3) e.i T).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
+  bi_seg_tail (bi_intTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073801856#64)
+    (T := (exec (deoptIf BNE A2 A3) e.i T).2) (m := m) (w0 := w0) (by omega) hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by rw [hDt]; exact hds) (by omega) (by rw [hm]; simp only [exec_bind]) rfl)
 
 set_option maxRecDepth 20000 in
@@ -358,7 +364,7 @@ theorem bi_pdne {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVe
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 13 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do put w; deoptIf BNE A2 A3; biIntTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802728#64) :
+    (hpc : pc = 1073801828#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   sl_steps Hc
@@ -375,8 +381,8 @@ theorem bi_pdne {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitVe
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %q' %⟨hcl, -⟩ HW
   rcarry hcl
-  bi_seg_tail (bi_dne (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073802736#64)
-    (T := (exec (put w) e.i T).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
+  bi_seg_tail (bi_dne (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073801836#64)
+    (T := (exec (put w) e.i T).2) (m := m) (w0 := w0) (by omega) hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by simp only [exec_put]; exact hds) (by simp only [exec_put, List.length_append, List.length_singleton]; omega)
     (by rw [hm]; simp only [exec_bind]) rfl)
 
@@ -390,7 +396,7 @@ theorem bi_pbool {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitV
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 10 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do put w; biBoolTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073802920#64) :
+    (hpc : pc = 1073802020#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   sl_steps Hc
@@ -407,8 +413,8 @@ theorem bi_pbool {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitV
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %q' %⟨hcl, -⟩ HW
   rcarry hcl
-  bi_seg_tail (bi_boolTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073802928#64)
-    (T := (exec (put w) e.i T).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
+  bi_seg_tail (bi_boolTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q') (f := f) (s := s) (pc := 1073802028#64)
+    (T := (exec (put w) e.i T).2) (m := m) (w0 := w0) (by omega) hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by simp only [exec_put]; exact hds) (by simp only [exec_put, List.length_append, List.length_singleton]; omega)
     (by rw [hm]; simp only [exec_bind]) rfl)
 
@@ -422,7 +428,7 @@ theorem bi_pxbool {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → Bit
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 11 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do put w; XORI A3 A3 1; biBoolTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073803344#64) :
+    (hpc : pc = 1073802444#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   sl_steps Hc
@@ -462,8 +468,8 @@ theorem bi_pxbool {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → Bit
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_boolTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802928#64)
-    (T := (exec (XORI A3 A3 1) e.i (exec (put w) e.i T).2).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
+  bi_seg_tail (bi_boolTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802028#64)
+    (T := (exec (XORI A3 A3 1) e.i (exec (put w) e.i T).2).2) (m := m) (w0 := w0) (by omega) hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by simp only [XORI, exec_put]; exact hds) (by simp only [XORI, exec_put, List.length_append, List.length_singleton]; omega)
     (by rw [hm]; simp only [exec_bind]) rfl)
 
@@ -479,7 +485,7 @@ theorem bi_patch {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitV
     (hd : e.i.fc.nlocals + d < 2 ^ 20)
     (hds : d - 2 < T.stype.length) (hl : T.buf.length + 12 < 2 ^ 28)
     (hm : (exec m e.i s).2 = (exec (do deoptIf BLT r ZERO; patchHere nz; biIntTl ((d - 2 : Nat) : Int)) e.i T).2)
-    (hpc : pc = 1073803056#64) :
+    (hpc : pc = 1073802156#64) :
     ⊢ biTail e Φ n y z f s m w0 T pc := by
   bi_seg_open
   sl_step Hc
@@ -521,8 +527,8 @@ theorem bi_patch {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → BitV
   sl_step Hc
   sl_regs q3 hq3
   rcarry hq3
-  bi_seg_tail (bi_intTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073802756#64)
-    (T := (exec (patchTo nz T1.buf.length) e.i T1).2) (m := m) (w0 := w0) hn hn' hsp0 hclT r0 r3 r2 r8 r20 hd
+  bi_seg_tail (bi_intTail (e := e) (Φ := Φ) (n := n) (d := d) (y := y) (z := q3) (f := f) (s := s) (pc := 1073801856#64)
+    (T := (exec (patchTo nz T1.buf.length) e.i T1).2) (m := m) (w0 := w0) (by omega) hn' hsp0 hclT r0 r3 r2 r8 r20 hd
     (by simp only [exec_patchTo]; rw [hDt]; exact hds) (by rw [patchTo_len]; omega)
     (by rw [hm, ← hT1]; simp only [exec_bind, exec_patchHere]) rfl)
 

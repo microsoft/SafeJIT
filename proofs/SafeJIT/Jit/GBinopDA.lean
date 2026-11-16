@@ -11,16 +11,17 @@ set_option maxHeartbeats 32000000 in
 /-- `gen_binop_double` for the arithmetic operators. -/
 theorem w_bdArith {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {op d : Nat}
     {br : Option (Nat × Nat)}
-    (hn : 54 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
+    (hn : 66 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
     (h12 : y 12 = BitVec.ofNat 64 d) (h13 : y 13 = brOpV br) (h14 : y 14 = brTgV br)
     (hop : op < 256) (hbr : brOk br) (hd2 : 2 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 48 < 2 ^ 28)
+    (hl : s.buf.length + 62 < 2 ^ 28)
     (hA : op = Sep.Op.ADD ∨ op = Op.SUB ∨ op = Op.MUL ∨ op = Op.DIV) :
     ⊢ GSpec e Φ n &gen_binop_double#64 y f s
       (genBinopDouble op ((d - 2 : Nat) : Int) ((d - 1 : Nat) : Int) br) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ HW K
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 8 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 8) = 64#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -48,7 +49,7 @@ theorem w_bdArith {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %y1 %⟨hcl, -⟩ HW
   rcarry hcl
-  have ⟨hL1t, hL1l⟩ := ldd_facts FT0 (d - 2) e.i s (by omega)
+  have ⟨hL1t, hL1l⟩ := ldd_facts FT0 (d - 2) e.i s (by omega) hloc
   sl_steps Hc
   sl_step Hc
   sl_regs z2 hz2
@@ -65,7 +66,8 @@ theorem w_bdArith {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   iintro %y2 %⟨hcl, -⟩ HW
   rcarry hcl
   have ⟨hL2t, hL2l⟩ := ldd_facts FT1 (d - 1) e.i (exec (loadDouble FT0 ((d - 2 : Nat) : Int)) e.i s).2 (by omega)
-  have ⟨hSt, hSl⟩ := bdS2_facts (d := d) e.i s (by omega)
+      (pk_loc (pk_loadDouble _ _) e.i s hloc)
+  have ⟨hSt, hSl⟩ := bdS2_facts (d := d) e.i s (by omega) hloc
   have hA' := hA
   rcases hA with h | h | h | h
   case inl =>

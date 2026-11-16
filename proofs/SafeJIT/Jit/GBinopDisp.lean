@@ -78,15 +78,15 @@ local macro "bn_fin " P:term ", " pf:term ", " L:term ", " w:term : tactic => `(
 
 set_option hygiene false in
 local macro "bn_leaf" : tactic => `(tactic| first
-  | (sl_pc_is 1073802408; bn_fin strategy e.i pc = 1, (strat_of_bv (hv := by decide)), biDisp_int,
+  | (sl_pc_is 1073801508; bn_fin strategy e.i pc = 1, (strat_of_bv (hv := by decide)), biDisp_int,
       (w_binopInt (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (br := br) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) (by first | assumption | rfacts)
         (by first | assumption | rfacts) hop hbr hd2 hd hds hl hF))
-  | (sl_pc_is 1073801200; bn_fin strategy e.i pc = 2, (strat_of_bv (hv := by decide)), biDisp_dbl,
+  | (sl_pc_is 1073802708; bn_fin strategy e.i pc = 2, (strat_of_bv (hv := by decide)), biDisp_dbl,
       (w_binopDouble (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (br := br) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) (by first | assumption | rfacts)
         (by first | assumption | rfacts) hop hbr hd2 hd hds hl hF))
-  | (sl_pc_is 1073803608; bn_fin strategy e.i pc ≠ 1 ∧ strategy e.i pc ≠ 2, strat_gen2_bv, biDisp_gen,
+  | (sl_pc_is 1073803324; bn_fin strategy e.i pc ≠ 1 ∧ strategy e.i pc ≠ 2, strat_gen2_bv, biDisp_gen,
       (w_binopGeneric (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (br := br) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) (by first | assumption | rfacts)
         (by first | assumption | rfacts) hop hbr hd2 hd hds (by omega) hF)))
@@ -95,11 +95,11 @@ set_option maxHeartbeats 32000000 in
 /-- `gen_binop(j, pc, op, d, branch_op, branch_target)`: dispatch on the feedback strategy. -/
 theorem w_binop {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc op d : Nat}
     {br : Option (Nat × Nat)}
-    (hn : 54 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
+    (hn : 66 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (h12 : y 12 = BitVec.ofNat 64 op) (h13 : y 13 = BitVec.ofNat 64 d) (h14 : y 14 = brOpV br)
     (h15 : y 15 = brTgV br) (hpc : pc < e.fi.fc.len)
     (hop : op < 256) (hbr : brOk br) (hd2 : 2 ≤ d) (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 48 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
+    (hl : s.buf.length + 62 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_binop#64 y f s (genBinop pc op (d : Int) br) noRes := by
   rw [genBinop_disp hd2]
   have ho : e.i.fc.byte pc = (e.fi.fc.code.getD pc 0).toNat := by rw [e.hfc]; rfl
@@ -113,7 +113,7 @@ theorem w_binop {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64
   ihave ⟨Ha, Wa⟩ := bytesQ_read _ pc e.fi.codeP (by unfold FnCode.len at hpc; omega) $$ Hcb
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR
-  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB, %hTL⟩
   ihave ⟨Hb, Wb⟩ := bytesQ_read _ pc e.fbp (by omega) $$ HB
   rinit y
   have hsp0 := hc.sp
@@ -138,7 +138,7 @@ theorem w_binop {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64
   ihave HB := Wb $$ Hb
   iclear Ha Wa
   ihave HW : gW e n (y 2) s $$ [Hs Hos HS He HA HJC HF HX HM HD HB]
-  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB
+  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB; ipureintro; exact hTL
   generalize e.i.fb.getD pc 0 = b at *
   generalize e.fi.fc.code.getD pc 0 = o at *
   repeat' (first | sl_cases | bn_leaf | sl_step Hc)

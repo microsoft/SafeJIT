@@ -102,25 +102,25 @@ local macro "un_fin " P:term ", " pf:term ", " L:term ", " w:term : tactic => `(
 
 set_option hygiene false in
 local macro "un_leaf" : tactic => `(tactic| first
-  | (sl_pc_is 1073800436; un_fin strategy e.i pc = 1, (strat_of_bv (hv := by decide)), unDisp_int,
+  | (sl_pc_is 1073800776; un_fin strategy e.i pc = 1, (strat_of_bv (hv := by decide)), unDisp_int,
       (w_unopInt (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) hop hd1 hd hds (by omega)))
-  | (sl_pc_is 1073800332; un_fin strategy e.i pc = 3, (strat_of_bv (hv := by decide)), unDisp_bool,
+  | (sl_pc_is 1073800672; un_fin strategy e.i pc = 3, (strat_of_bv (hv := by decide)), unDisp_bool,
       (w_unopBool (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (d := d) (by omega) hn' hc
         (by first | assumption | rfacts) hd1 hd hds (by omega)))
-  | (sl_pc_is 1073801816; un_fin strategy e.i pc = 2, (strat_of_bv (hv := by decide)), unDisp_dbl,
+  | (sl_pc_is 1073801172; un_fin strategy e.i pc = 2, (strat_of_bv (hv := by decide)), unDisp_dbl,
       (w_unopDouble (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) hop hd1 hd hds (by omega)))
-  | (sl_pc_is 1073798116; un_fin strategy e.i pc ≠ 1 ∧ strategy e.i pc ≠ 2 ∧ strategy e.i pc ≠ 3,
+  | (sl_pc_is 1073798568; un_fin strategy e.i pc ≠ 1 ∧ strategy e.i pc ≠ 2 ∧ strategy e.i pc ≠ 3,
       strat_gen_bv, unDisp_gen, (w_unopGeneric (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d)
           (by omega) hn' hc (by first | assumption | rfacts) (by first | assumption | rfacts) hop hd1 hd hds (by omega))))
 
 set_option maxHeartbeats 32000000 in
 theorem w_unop {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc op d : Nat}
-    (hn : 50 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
+    (hn : 62 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (h12 : y 12 = BitVec.ofNat 64 op) (h13 : y 13 = BitVec.ofNat 64 d) (hpc : pc < e.fi.fc.len)
     (hop : op < 256) (hd1 : 1 ≤ d) (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 30 < 2 ^ 28) :
+    (hl : s.buf.length + 37 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_unop#64 y f s (genUnop pc op (d : Int)) noRes := by
   rw [genUnop_eq hd1]
   have ho : e.i.fc.byte pc = (e.fi.fc.code.getD pc 0).toNat := by rw [e.hfc]; rfl
@@ -134,7 +134,7 @@ theorem w_unop {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64}
   ihave ⟨Ha, Wa⟩ := bytesQ_read _ pc e.fi.codeP (by unfold FnCode.len at hpc; omega) $$ Hcb
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR
-  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB, %hTL⟩
   ihave ⟨Hb, Wb⟩ := bytesQ_read _ pc e.fbp (by omega) $$ HB
   rinit y
   have hsp0 := hc.sp
@@ -159,7 +159,7 @@ theorem w_unop {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64}
   ihave HB := Wb $$ Hb
   iclear Ha Wa
   ihave HW : gW e n (y 2) s $$ [Hs Hos HS He HA HJC HF HX HM HD HB]
-  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB
+  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB; ipureintro; exact hTL
   generalize e.i.fb.getD pc 0 = b at *
   generalize e.fi.fc.code.getD pc 0 = o at *
   repeat' (first | sl_cases | un_leaf | sl_step Hc)

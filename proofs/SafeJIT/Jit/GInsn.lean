@@ -237,7 +237,7 @@ theorem gi_epi {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 6
       gW e (n - 8) (y 2 - 64#64) s' -∗
       (∀ y', ⌜Clobbers y y' callerSaved ∧ insnRes (exec m e.i s).1 (y' 10)⌝ -∗ gW e n (y 2) (exec m e.i s).2 -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨1073804412#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨1073805352#64, x, f⟩) {{ Φ }} := by
   rw [hm]
   unfold gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ Hs F4 F5 F6 F7 HW K

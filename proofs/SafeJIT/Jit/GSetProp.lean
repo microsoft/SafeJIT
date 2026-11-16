@@ -119,10 +119,10 @@ local macro "sp_put " S:term ", " W:term ", " k:num : tactic => `(tactic| (
 
 set_option maxHeartbeats 64000000 in
 theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc d : Nat}
-    (hn : 58 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
+    (hn : 62 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (h12 : y 12 = BitVec.ofNat 64 d) (hpc : pc + 2 < e.fi.fc.len) (hd2 : 2 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length) (hics : e.i.ics = e.fi.icsP)
-    (hl : s.buf.length + 64 < 2 ^ 28) :
+    (hl : s.buf.length + 84 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_set_prop#64 y f s (genSetProp pc (d : Int)) noRes := by
   unfold GSpec gP
   rw [genSP_eq]
@@ -130,6 +130,7 @@ theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   rw [show (d : Int) - 2 = ((d - 2 : Nat) : Int) by omega, show (d : Int) - 1 = ((d - 1 : Nat) : Int) by omega,
     show ((d - 1 : Nat) : Int).toNat = d - 1 by omega]
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 10 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 10) = 80#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -166,7 +167,7 @@ theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   rcarry hz
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 10) (y := z) (f := f) (s := s) (rd := A0) (k := d - 2)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by rfacts <;> rfl) (by rfacts <;> rfl) (by decide) (by omega) (by omega)
+    (by rfacts <;> rfl) (by rfacts <;> rfl) (by decide) (by omega) (by (try simp only); omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
@@ -176,16 +177,17 @@ theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   rw [setWidth_ofNat8 hty] at r20
   rcarry hcl
   have hk2 : e.i.fc.nlocals + (d - 2) < 2 ^ 20 := Nat.lt_of_le_of_lt (Nat.add_le_add_left (Nat.sub_le d 2) _) hd
-  have hLf := ls_facts (rd := A0) (k := d - 2) e.i s (by decide) hk2
+  have hLf := ls_facts (rd := A0) (k := d - 2) e.i s (by decide) hk2 hloc
   obtain ⟨hL1t, hL1l⟩ := hLf
-  generalize (exec (loadStack A0 ((d - 2 : Nat) : Int)) e.i s).2 = s1 at hL1t hL1l ⊢
+  have hloc1 := ls_loc (rd := A0) (k := ((d - 2 : Nat) : Int)) (by decide) e.i (by unfold SmallS; omega) s hloc
+  generalize (exec (loadStack A0 ((d - 2 : Nat) : Int)) e.i s).2 = s1 at hL1t hL1l hloc1 ⊢
   ihave #⟨Hcp, Hcb⟩ := gRo_code $$ Hfi
   ihave #Hics := gRo_ics $$ Hfi
   ihave ⟨Hb1, Wb1⟩ := bytesQ_read _ (pc + 1) e.fi.codeP (by unfold FnCode.len at hpc; omega) $$ Hcb
   ihave ⟨Hb2, Wb2⟩ := bytesQ_read _ (pc + 2) e.fi.codeP (by unfold FnCode.len at hpc; omega) $$ Hcb
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR
-  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB, %hTL⟩
   have hj := e.hj
   rw [← hc.r10] at hj
   sl_step Hc with HX
@@ -210,7 +212,7 @@ theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   rcarry hzl
   iclear Hb1 Wb1 Hb2 Wb2
   ihave HW : gW e (n - 10) (y 2 + 18446744073709551536#64) s1 $$ [Hs Hos HS He HA HJC HF HX HM HD HB]
-  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB
+  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB; ipureintro; exact hTL
   have e12 : zl 12 = e.i.ics + BitVec.ofNat 64 (IC_SIZE * e.i.fc.u16 (pc + 1)) := by
     rw [r12, hics, e.hfc]; exact ic_bv' e.fi.icsP e.fi.fc pc
   rw [show icAddr e.i pc = (zl 12).toInt by rw [e12]; rfl]
@@ -242,7 +244,7 @@ theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
     (s := ({ s1 with buf := s1.buf ++ lc } : JS)) (rd := A2) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by rfacts <;> rfl) (by rfacts <;> rfl) (by decide) (by omega)
-    (by simp only [List.length_append]; omega)
+    (by (try simp only); omega) (by simp only [List.length_append]; omega)
   unfold GSpec gP at hp2
   iapply hp2 $$ [] [HW]
   · iframe Hc HR HΦ Hfi
@@ -251,9 +253,9 @@ theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   rcarry hcl
   clear hp2
   have ⟨hL2t, hL2l⟩ := ls_facts (rd := A2) (k := d - 1) e.i ({ s1 with buf := s1.buf ++ lc } : JS)
-    (by decide) (by omega)
+    (by decide) (by omega) hloc1
   have hs2l : (exec (loadStack A2 ((d - 1 : Nat) : Int)) e.i ({ s1 with buf := s1.buf ++ lc } : JS)).2.buf.length
-      ≤ s1.buf.length + 15 := by simp only [List.length_append] at hL2l; omega
+      ≤ s1.buf.length + 25 := by simp only [List.length_append] at hL2l; omega
   have hs2t : (exec (loadStack A2 ((d - 1 : Nat) : Int)) e.i ({ s1 with buf := s1.buf ++ lc } : JS)).2.stype
       = s.stype := hL2t.trans hL1t
   clear hL2t hL2l

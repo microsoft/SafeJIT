@@ -14,11 +14,15 @@ def genUnopBool (k : Int) : JM Unit := do
   XORI A3 A0 1
   storeStack A3 k AT_BOOL
 
-theorem ls_facts {rd k : Nat} (i : JIn) (s : JS) (hrd : rd < 32) (hk : i.fc.nlocals + k < 2 ^ 20) :
+/-- The pending local arguments of `s` are small (as `gW_loc` provides). -/
+def PLocOk (s : JS) : Prop := ∀ j, s.pkind.getD j 0 = P_LOCAL → (s.parg.getD j 0).toNat < 2 ^ 16
+
+theorem ls_facts [EngineGS] [GDeps] {rd k : Nat} (i : JIn) (s : JS) (hrd : rd < 32) (hk : i.fc.nlocals + k < 2 ^ 20)
+    (hloc : PLocOk s) :
     (exec (loadStack rd (k : Int)) i s).2.stype = s.stype ∧
-      (exec (loadStack rd (k : Int)) i s).2.buf.length ≤ s.buf.length + 4 := by
-  rw [loadStack_exec, exec_LDX hrd (by decide : S1 < 32) _ (by omega) (by omega)]
-  have := ldx_len' rd S1 (((i.fc.nlocals : Int) + k) * 8) (by omega) (by omega)
+      (exec (loadStack rd (k : Int)) i s).2.buf.length ≤ s.buf.length + 11 := by
+  rw [exec_loadStack hrd i (by unfold SmallS; omega)]
+  have := lsW_len (nl := i.fc.nlocals) (s := s) hrd hk i hloc
   exact ⟨rfl, by simp only [List.length_append]; omega⟩
 
 theorem gb_facts (r k : Nat) (i : JIn) (s : JS) :
@@ -146,14 +150,15 @@ theorem unIntPre_facts (op : Nat) (i : JIn) (s : JS) :
 
 def uiS2 (d : Nat) (i : JIn) (s : JS) : JS :=
   (exec (guardInt A0 ((d - 1 : Nat) : Int)) i
-    { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) }).2
+    { s with buf := s.buf ++ lsW i.fc.nlocals s A0 ((d - 1 : Nat) : Int) }).2
 
-theorem uiS2_facts {d : Nat} (i : JIn) (s : JS) (hd1 : 1 ≤ d) (hd : i.fc.nlocals + d < 2 ^ 20) :
-    (uiS2 d i s).stype.length = s.stype.length ∧ (uiS2 d i s).buf.length ≤ s.buf.length + 7 := by
+theorem uiS2_facts [EngineGS] [GDeps] {d : Nat} (i : JIn) (s : JS) (hd1 : 1 ≤ d) (hd : i.fc.nlocals + d < 2 ^ 20)
+    (hloc : PLocOk s) :
+    (uiS2 d i s).stype.length = s.stype.length ∧ (uiS2 d i s).buf.length ≤ s.buf.length + 14 := by
   unfold uiS2
   have ⟨a1, a2⟩ := gi_facts' A0 (d - 1) i
-    { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) }
-  have := ldx_len' A0 S1 (((i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega)
+    { s with buf := s.buf ++ lsW i.fc.nlocals s A0 ((d - 1 : Nat) : Int) }
+  have := lsW_len (nl := i.fc.nlocals) (s := s) (rd := A0) (k := d - 1) (by decide) (by omega) i hloc
   simp only [List.length_append] at a2
   exact ⟨a1, by omega⟩
 
@@ -168,8 +173,8 @@ theorem exec_genUnopInt {op d : Nat} (i : JIn) (s : JS) (hd1 : 1 ≤ d) (hd : i.
     exec (genUnopInt op ((d - 1 : Nat) : Int)) i s =
       exec (storeStack A3 ((d - 1 : Nat) : Int) (if op = Op.NOT then AT_BOOL else AT_INT)) i
         (exec (unIntPre op) i (uiS2 d i s)).2 := by
-  simp only [genUnopInt, exec_bind, loadStack_exec, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide)
-    (((i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega)]
+  simp only [genUnopInt, exec_bind, exec_loadStack (show A0 < 32 by decide) i
+    (show SmallS i ((d - 1 : Nat) : Int) by unfold SmallS; omega)]
   rfl
 
 def udArith (op : Nat) : JM Unit :=
@@ -219,12 +224,12 @@ theorem ud_rng {t : Nat} (h : t < 256) :
     · intro e; subst e; rfl
   rw [h1, h2]; rfl
 
-theorem ldd_facts (fr k : Nat) (i : JIn) (s : JS) (hk : i.fc.nlocals + k < 2 ^ 20) :
+theorem ldd_facts [EngineGS] [GDeps] (fr k : Nat) (i : JIn) (s : JS) (hk : i.fc.nlocals + k < 2 ^ 20) (hloc : PLocOk s) :
     (exec (loadDouble fr (k : Int)) i s).2.stype = s.stype ∧
-      (exec (loadDouble fr (k : Int)) i s).2.buf.length ≤ s.buf.length + 16 := by
+      (exec (loadDouble fr (k : Int)) i s).2.buf.length ≤ s.buf.length + 23 := by
   refine ⟨(tyK_loadDouble fr k i s (by omega)).1, ?_⟩
   rw [exec_loadDouble fr k i s (by omega)]
-  have := ldx_len' T1 S1 (((i.fc.nlocals : Int) + k) * 8) (by omega) (by omega)
+  have := lsW_len (nl := i.fc.nlocals) (s := s) (rd := T1) (k := k) (by decide) hk i hloc
   generalize s.stype.getD k 0 = t
   by_cases hA : t = AT_INT
   · unfold ldRest; rw [if_pos hA]; simp [exec_bind, SEXT_W, ADDIW, FCVT_D_W, exec_put]; omega
@@ -232,7 +237,7 @@ theorem ldd_facts (fr k : Nat) (i : JIn) (s : JS) (hk : i.fc.nlocals + k < 2 ^ 2
   · unfold ldRest; rw [if_neg hA, if_pos hB]; simp [FMV_D_X, exec_put]; omega
   rw [exec_ldRest_gen fr t i _ hA hB, patchTo_len]
   unfold ldS8
-  have := deoptRes_buf_len 7 5 20 (exec (patchTo (s.buf.length + (ldxCode T1 S1 (((i.fc.nlocals : Int) + k) * 8)).length + 1) (s.buf.length + (ldxCode T1 S1 (((i.fc.nlocals : Int) + k) * 8)).length + 5)) i (ldS5 fr { s with buf := s.buf ++ ldxCode T1 S1 (((i.fc.nlocals : Int) + k) * 8) })).2
+  have := deoptRes_buf_len 7 5 20 (exec (patchTo (s.buf.length + (lsW i.fc.nlocals s T1 k).length + 1) (s.buf.length + (lsW i.fc.nlocals s T1 k).length + 5)) i (ldS5 fr { s with buf := s.buf ++ lsW i.fc.nlocals s T1 k })).2
   simp only [patchTo_len, ldS5, List.length_append, List.length_singleton] at this ⊢
   omega
 
@@ -256,12 +261,13 @@ variable [G : EngineGS] [GDeps]
 
 set_option maxHeartbeats 16000000 in
 theorem w_unopBool {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {d : Nat}
-    (hn : 48 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 d) (hd1 : 1 ≤ d)
+    (hn : 56 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 d) (hd1 : 1 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 15 < 2 ^ 28) :
+    (hl : s.buf.length + 22 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_unop_bool#64 y f s (genUnopBool ((d - 1 : Nat) : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ HW K
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 4 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -279,14 +285,14 @@ theorem w_unopBool {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   replace r9 : z 9 = BitVec.ofNat 64 (d - 1) := by rw [r9]; exact sext_pred' hd1 (by omega)
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 4) (y := z) (f := f) (s := s) (rd := A0) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by assumption) r12 (by decide) (by omega) (by omega)
+    (by assumption) r12 (by decide) (by omega) (by omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rw [r2]; bv_omega) rfl $$ HW
   iintro %y1 %⟨hcl, -⟩ HW
   rcarry hcl
-  have ⟨hs1, hl1⟩ := ls_facts (rd := A0) (k := d - 1) e.i s (by decide) (by omega)
+  have ⟨hs1, hl1⟩ := ls_facts (rd := A0) (k := d - 1) e.i s (by decide) (by omega) hloc
   sl_steps Hc
   sl_step Hc
   sl_regs z2 hz2
@@ -323,7 +329,7 @@ theorem w_unopBool {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   rcarry hz5
   have hc5 : GC e z5 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
   have hret : Clobbers y z5 callerSaved := by rret
-  have ⟨hs1, hl1⟩ := ls_facts (rd := A0) (k := d - 1) e.i s (by decide) (by omega)
+  have ⟨hs1, hl1⟩ := ls_facts (rd := A0) (k := d - 1) e.i s (by decide) (by omega) hloc
   have ⟨hs2, hl2⟩ := gb_facts A0 (d - 1) e.i (exec (loadStack A0 ((d - 1 : Nat) : Int)) e.i s).2
   have hs := w_storeStack (e := e) (Φ := Φ) (n := n) (y := z5) (f := f) (rs := A3) (k := d - 1)
     (t := AT_BOOL) (s := (exec (put (encI 1 A0 4 A3 0x13)) e.i
@@ -352,13 +358,14 @@ theorem w_unopBool {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
 
 set_option maxHeartbeats 16000000 in
 theorem w_unopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {op d : Nat}
-    (hn : 48 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
+    (hn : 56 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
     (h12 : y 12 = BitVec.ofNat 64 d) (hop : op < 256) (hd1 : 1 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 20 < 2 ^ 28) :
+    (hl : s.buf.length + 27 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_unop_generic#64 y f s (genUnopGeneric op ((d - 1 : Nat) : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ HW K
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 4 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -391,22 +398,22 @@ theorem w_unopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 4) (y := z2) (f := f)
     (s := { s with buf := s.buf ++ liCode A0 (op : Int) }) (rd := A1) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by assumption) (by assumption) (by decide) (by omega) (by simp only [List.length_append]; omega)
+    (by assumption) (by assumption) (by decide) (by omega) (by simp only; omega) (by simp only [List.length_append]; omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %y2 %⟨hcl, -⟩ HW
   rcarry hcl
-  rw [loadStack_exec, exec_LDX (by decide) (by decide) _ (by omega) (by omega)]
-  have hlx := ldx_len' A1 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega)
+  rw [exec_loadStack (by decide) _ (by unfold SmallS; omega), lsW_buf]
+  have hlx := lsW_len (nl := e.i.fc.nlocals) (s := s) (rd := A1) (k := d - 1) (by decide) (by omega) e.i hloc
   sl_steps Hc
   sl_step Hc
   sl_regs z3 hz3
   rcarry hz3
   have hch := w_callHelper (e := e) (Φ := Φ) (n := n - 4) (y := z3) (f := f) (h := H_UNOP)
     (s := { s with
-      buf := s.buf ++ liCode A0 (op : Int) ++ ldxCode A1 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) })
+      buf := s.buf ++ liCode A0 (op : Int) ++ lsW e.i.fc.nlocals s A1 ((d - 1 : Nat) : Int) })
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by assumption) (by decide) (by simp only [List.length_append]; omega)
   unfold GSpec gP at hch
@@ -442,7 +449,7 @@ theorem w_unopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
     have hret : Clobbers y z5 callerSaved := by rret
     have hs := w_storeStack (e := e) (Φ := Φ) (n := n) (y := z5) (f := f) (rs := A0) (k := d - 1)
       (t := if op = Op.NOT then AT_BOOL else AT_UNKNOWN) (s := { s with
-        buf := s.buf ++ liCode A0 (op : Int) ++ ldxCode A1 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++
+        buf := s.buf ++ liCode A0 (op : Int) ++ lsW e.i.fc.nlocals s A1 ((d - 1 : Nat) : Int) ++
           chW e.i H_UNOP })
       (by omega) hn' hc5 (by rw [r11]; rfl) (by rw [r12]) r13 (by decide) (by omega) (by simp only; omega)
       (by split <;> decide) (by have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega)
@@ -465,8 +472,7 @@ theorem w_unopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
     iapply K $$ %y5 %⟨hret.trans hcl5, trivial⟩
     iapply gW_congr (by rfacts; try bv_omega) (by
       simp only [genUnopGeneric, exec_bind, exec_LI (show A0 < 32 by decide) (op : Int) (by omega) (by omega),
-        loadStack_exec, exec_LDX (show A1 < 32 by decide) (show S1 < 32 by decide)
-          (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega),
+        exec_loadStack (show A1 < 32 by decide) e.i (show SmallS e.i ((d - 1 : Nat) : Int) by unfold SmallS; omega), lsW_buf,
         exec_callHelper']) $$ HW
 
 set_option hygiene false in
@@ -525,13 +531,14 @@ local macro "ui_boxint" : tactic => `(tactic| (
 
 set_option maxHeartbeats 32000000 in
 theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {op d : Nat}
-    (hn : 46 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
+    (hn : 58 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
     (h12 : y 12 = BitVec.ofNat 64 d) (hop : op < 256) (hd1 : 1 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 22 < 2 ^ 28) :
+    (hl : s.buf.length + 29 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_unop_int#64 y f s (genUnopInt op ((d - 1 : Nat) : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 6 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -551,22 +558,21 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   replace r9 : z 9 = BitVec.ofNat 64 (d - 1) := by rw [r9]; exact sext_pred' hd1 (by omega)
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z) (f := f) (s := s) (rd := A0) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by assumption) h12 (by decide) (by omega) (by omega)
+    (by assumption) h12 (by decide) (by omega) (by omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rw [r2]; bv_omega) rfl $$ HW
   iintro %y1 %⟨hcl, -⟩ HW
   rcarry hcl
-  rw [loadStack_exec, exec_LDX (by decide) (by decide) (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8)
-    (by omega) (by omega)]
-  have hlx := ldx_len' A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega)
+  rw [exec_loadStack (by decide) _ (by unfold SmallS; omega), lsW_buf]
+  have hlx := lsW_len (nl := e.i.fc.nlocals) (s := s) (rd := A0) (k := d - 1) (by decide) (by omega) e.i hloc
   sl_steps Hc
   sl_step Hc
   sl_regs z2 hz2
   rcarry hz2
   have hg := w_guardInt (e := e) (Φ := Φ) (n := n - 6) (y := z2) (f := f)
-    (s := { s with buf := s.buf ++ ldxCode A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) })
+    (s := { s with buf := s.buf ++ lsW e.i.fc.nlocals s A0 ((d - 1 : Nat) : Int) })
     (r := A0) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by assumption) (by assumption) (by decide) (by simp only; omega) (by simp only [List.length_append]; omega)
@@ -577,11 +583,11 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   iintro %y2 %⟨hcl, -⟩ HW
   rcarry hcl
   have hS2 : (exec (guardInt A0 ((d - 1 : Nat) : Int)) e.i
-      { s with buf := s.buf ++ ldxCode A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) }).2
+      { s with buf := s.buf ++ lsW e.i.fc.nlocals s A0 ((d - 1 : Nat) : Int) }).2
       = uiS2 d e.i s := rfl
   ihave HW := gW_congr rfl hS2 $$ HW
   clear hS2
-  have ⟨hS2t, hS2l⟩ := uiS2_facts e.i s hd1 hd
+  have ⟨hS2t, hS2l⟩ := uiS2_facts e.i s hd1 hd hloc
   sl_steps Hc
   sl_step Hc
   rw [r18]
@@ -610,7 +616,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have hN : ¬op = Op.NOT := by unfold Op.NOT; omega
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 0) &&& 18446744073709551614#64 = 1073800680#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 0) &&& 18446744073709551614#64 = 1073801020#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       sl_regs q1 hq1
@@ -677,7 +683,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have hN : ¬op = Op.NOT := by unfold Op.NOT; omega
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 2) &&& 18446744073709551614#64 = 1073800792#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 2) &&& 18446744073709551614#64 = 1073801132#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       sl_regs q1 hq1
@@ -701,7 +707,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have hN : ¬op = Op.NOT := by unfold Op.NOT; omega
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 3) &&& 18446744073709551614#64 = 1073800812#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 3) &&& 18446744073709551614#64 = 1073801152#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       sl_regs q1 hq1
@@ -726,7 +732,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have r19 : z3 19 = y 19 := hclT 19 (by decide)
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 4) &&& 18446744073709551614#64 = 1073800540#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 4) &&& 18446744073709551614#64 = 1073800880#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       rw [r18, if_neg (by decide)]
@@ -781,7 +787,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have r19 : z3 19 = y 19 := hclT 19 (by decide)
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 5) &&& 18446744073709551614#64 = 1073800540#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 5) &&& 18446744073709551614#64 = 1073800880#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       rw [r18, if_pos (by decide)]
@@ -835,7 +841,7 @@ theorem w_unopInt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
       have hN : op = Op.NOT := hto
       sl_steps Hc
       sl_step Hc
-      rw [show BitVec.signExtend 64 (unTgt 1) &&& 18446744073709551614#64 = 1073800756#64 by decide +kernel]
+      rw [show BitVec.signExtend 64 (unTgt 1) &&& 18446744073709551614#64 = 1073801096#64 by decide +kernel]
       sl_steps Hc
       sl_step Hc
       sl_regs z4 hz4
@@ -881,7 +887,7 @@ local macro "ud_tail" : tactic => `(tactic| (
     sl_regs q4 hq4
     rcarry hq4
     have hp := w_put (e := e) (Φ := Φ) (n := n - 4) (y := q4) (f := f) (s := (exec (udArith op) e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2)
-      (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega)).2; have := (uda_facts op e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2; omega)
+      (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega) hloc).2; have := (uda_facts op e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2; omega)
     unfold GSpec gP at hp
     have e11 : (q4 11).setWidth 32 = encR 0x71 0 FT0 0 A3 0x53 := by first | (rw [r11]; decide) | (rw [h11]; decide)
     rw [e11] at hp
@@ -898,7 +904,7 @@ local macro "ud_tail" : tactic => `(tactic| (
     have hp := w_canonNan (e := e) (Φ := Φ) (n := n - 4) (y := q5) (f := f) (s := (exec (put (encR 0x71 0 FT0 0 A3 0x53)) e.i (exec (udArith op) e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2).2) (r := A3)
       (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
       (by first | (rw [r11] <;> rfl) | (rw [h11] <;> rfl)) (by decide)
-      (by have := (ldd_facts FT0 (d - 1) e.i s (by omega)).2; have := (uda_facts op e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2; simp only [exec_put, List.length_append, List.length_singleton]; omega)
+      (by have := (ldd_facts FT0 (d - 1) e.i s (by omega) hloc).2; have := (uda_facts op e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2; simp only [exec_put, List.length_append, List.length_singleton]; omega)
     unfold GSpec gP at hp
     iapply hp $$ [] [HW]
     · iframe Hc HR HΦ Hfi
@@ -911,11 +917,11 @@ local macro "ud_tail" : tactic => `(tactic| (
     rcarry hz7
     have hc5 : GC e z7 := ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     have hret : Clobbers y z7 callerSaved := by rret
-    have ⟨hLt, hLl⟩ := ldd_facts FT0 (d - 1) e.i s (by omega)
+    have ⟨hLt, hLl⟩ := ldd_facts FT0 (d - 1) e.i s (by omega) hloc
     have ⟨hUt, hUl⟩ := uda_facts op e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2
     have hWt : (exec (canonNan A3) e.i (exec (put (encR 0x71 0 FT0 0 A3 0x53)) e.i (exec (udArith op) e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2).2).2.stype = s.stype := by
       rw [(tyK_canonNan e.i _).1]; simp only [exec_put]; rw [hUt, hLt]
-    have hWl : (exec (canonNan A3) e.i (exec (put (encR 0x71 0 FT0 0 A3 0x53)) e.i (exec (udArith op) e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2).2).2.buf.length ≤ s.buf.length + 23 := by
+    have hWl : (exec (canonNan A3) e.i (exec (put (encR 0x71 0 FT0 0 A3 0x53)) e.i (exec (udArith op) e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2).2).2.buf.length ≤ s.buf.length + 30 := by
       rw [exec_canonNan, patchTo_len]; simp only [exec_put, List.length_append, List.length_singleton]; omega
     have hs := w_storeStack (e := e) (Φ := Φ) (n := n) (y := z7) (f := f) (rs := A3) (k := d - 1)
       (t := AT_DOUBLE) (s := (exec (canonNan A3) e.i (exec (put (encR 0x71 0 FT0 0 A3 0x53)) e.i (exec (udArith op) e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2).2).2)
@@ -942,13 +948,14 @@ local macro "ud_tail" : tactic => `(tactic| (
 
 set_option maxHeartbeats 32000000 in
 theorem w_unopDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {op d : Nat}
-    (hn : 50 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
+    (hn : 62 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
     (h12 : y 12 = BitVec.ofNat 64 d) (hop : op < 256) (hd1 : 1 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 30 < 2 ^ 28) :
+    (hl : s.buf.length + 37 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_unop_double#64 y f s (genUnopDouble op ((d - 1 : Nat) : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 4 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -1007,22 +1014,21 @@ theorem w_unopDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
       rcarry hz2
       have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 4) (y := z2) (f := f) (s := s) (rd := A0) (k := d - 1)
         (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-        (by assumption) (by first | exact h12 | exact r12) (by decide) (by omega) (by omega)
+        (by assumption) (by first | exact h12 | exact r12) (by decide) (by omega) (by omega) (by omega)
       unfold GSpec gP at hp
       iapply hp $$ [] [HW]
       · iframe Hc HR HΦ Hfi
       · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
       iintro %y1 %⟨hcl, -⟩ HW
       rcarry hcl
-      rw [loadStack_exec, exec_LDX (by decide) (by decide) (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8)
-        (by omega) (by omega)]
-      have hlx := ldx_len' A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega)
+      rw [exec_loadStack (by decide) _ (by unfold SmallS; omega), lsW_buf]
+      have hlx := lsW_len (nl := e.i.fc.nlocals) (s := s) (rd := A0) (k := d - 1) (by decide) (by omega) e.i hloc
       sl_steps Hc
       sl_step Hc
       sl_regs z3 hz3
       rcarry hz3
       have hp := w_put (e := e) (Φ := Φ) (n := n - 4) (y := z3) (f := f)
-        (s := { s with buf := s.buf ++ ldxCode A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) })
+        (s := { s with buf := s.buf ++ lsW e.i.fc.nlocals s A0 ((d - 1 : Nat) : Int) })
         (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
         (by simp only [List.length_append]; omega)
       unfold GSpec gP at hp
@@ -1042,7 +1048,7 @@ theorem w_unopDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
       have hret : Clobbers y z5 callerSaved := by rret
       have hs := w_deopt (e := e) (Φ := Φ) (n := n) (y := z5) (f := f)
         (s := (exec (put (encI 48 A0 5 T0 0x13)) e.i
-          { s with buf := s.buf ++ ldxCode A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) }).2)
+          { s with buf := s.buf ++ lsW e.i.fc.nlocals s A0 ((d - 1 : Nat) : Int) }).2)
         (f3 := BLTU) (rs1 := S4) (rs2 := T0) (by omega) hn' hc5
         (by rw [r11] <;> rfl) (by rw [r12] <;> rfl) (by rw [r13] <;> rfl) (by decide) (by decide) (by decide)
         (by simp only [exec_put, List.length_append, List.length_singleton]; omega)
@@ -1065,8 +1071,7 @@ theorem w_unopDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
       iapply K $$ %y5 %⟨hret.trans hcl5, trivial⟩
       iapply gW_congr (by rfacts; try bv_omega) (by
         simp only [genUnopDouble, if_pos hT, exec_bind, stypeAt, exec_get, Int.toNat_natCast, exec_pure, if_neg hty,
-          loadStack_exec, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide)
-            (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega)]
+          exec_loadStack (show A0 < 32 by decide) e.i (show SmallS e.i ((d - 1 : Nat) : Int) by unfold SmallS; omega), lsW_buf]
         rfl) $$ HW
   case' neg =>
     rw [← hclT 11 (by decide), h11, if_pos (fun h => hT ((ud_op30 hop).1 h))]
@@ -1095,7 +1100,7 @@ theorem w_unopDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
       sl_regs q1 hq1
       rcarry hq1
       have hp := w_put (e := e) (Φ := Φ) (n := n - 4) (y := q1) (f := f) (s := (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2)
-        (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega)).2; omega)
+        (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega) hloc).2; omega)
       unfold GSpec gP at hp
       have e11 : (q1 11).setWidth 32 = encR 0x11 FT0 FT0 1 FT0 0x53 := by first | (rw [r11]; decide) | (rw [h11]; decide)
       rw [e11] at hp
@@ -1119,7 +1124,7 @@ theorem w_unopDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
       sl_regs q1 hq1
       rcarry hq1
       have hp := w_put (e := e) (Φ := Φ) (n := n - 4) (y := q1) (f := f) (s := (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2)
-        (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega)).2; omega)
+        (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega) hloc).2; omega)
       unfold GSpec gP at hp
       have e11 : (q1 11).setWidth 32 = encI 1 ZERO 0 T0 0x13 := by first | (rw [r11]; decide) | (rw [h11]; decide)
       rw [e11] at hp
@@ -1134,7 +1139,7 @@ theorem w_unopDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
       sl_regs q2 hq2
       rcarry hq2
       have hp := w_put (e := e) (Φ := Φ) (n := n - 4) (y := q2) (f := f) (s := (exec (put (encI 1 ZERO 0 T0 0x13)) e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2)
-        (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega)).2; simp only [exec_put, List.length_append, List.length_singleton]; omega)
+        (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega) hloc).2; simp only [exec_put, List.length_append, List.length_singleton]; omega)
       unfold GSpec gP at hp
       have e11 : (q2 11).setWidth 32 = encR 0x69 0 T0 0 FT1 0x53 := by first | (rw [r11]; decide) | (rw [h11]; decide)
       rw [e11] at hp
@@ -1155,7 +1160,7 @@ theorem w_unopDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
         sl_regs q3 hq3
         rcarry hq3
         have hp := w_put (e := e) (Φ := Φ) (n := n - 4) (y := q3) (f := f) (s := (exec (put (encR 0x69 0 T0 0 FT1 0x53)) e.i (exec (put (encI 1 ZERO 0 T0 0x13)) e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2).2)
-          (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega)).2; simp only [exec_put, List.length_append, List.length_singleton]; omega)
+          (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega) hloc).2; simp only [exec_put, List.length_append, List.length_singleton]; omega)
         unfold GSpec gP at hp
         have e11 : (q3 11).setWidth 32 = encR 0x01 FT1 FT0 7 FT0 0x53 := by first | (rw [r11]; decide) | (rw [h11]; decide)
         rw [e11] at hp
@@ -1179,7 +1184,7 @@ theorem w_unopDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
         sl_regs q3 hq3
         rcarry hq3
         have hp := w_put (e := e) (Φ := Φ) (n := n - 4) (y := q3) (f := f) (s := (exec (put (encR 0x69 0 T0 0 FT1 0x53)) e.i (exec (put (encI 1 ZERO 0 T0 0x13)) e.i (exec (loadDouble FT0 ((d - 1 : Nat) : Int)) e.i s).2).2).2)
-          (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega)).2; simp only [exec_put, List.length_append, List.length_singleton]; omega)
+          (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ (by have := (ldd_facts FT0 (d - 1) e.i s (by omega) hloc).2; simp only [exec_put, List.length_append, List.length_singleton]; omega)
         unfold GSpec gP at hp
         have e11 : (q3 11).setWidth 32 = encR 0x05 FT1 FT0 7 FT0 0x53 := by first | (rw [r11]; decide) | (rw [h11]; decide)
         rw [e11] at hp

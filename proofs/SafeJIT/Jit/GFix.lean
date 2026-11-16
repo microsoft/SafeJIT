@@ -156,8 +156,8 @@ theorem fx_step1 {e : GEnv} {Φ : Byte → IP} {f x : Nat → BitVec 64} {fxP pm
     sl_step Hc
     sl_step Hc
     rw [x9, addiw1 k (by omega), x14, slt_ofNat64 (by omega) (by omega), x20,
-      show (if (!decide (k + 1 < F.length)) = true then (1073794248#64 : BitVec 64) else 1073794200#64) =
-        (if k + 1 < F.length then 1073794200#64 else 1073794248#64) by
+      show (if (!decide (k + 1 < F.length)) = true then (1073794548#64 : BitVec 64) else 1073794500#64) =
+        (if k + 1 < F.length then 1073794500#64 else 1073794548#64) by
           by_cases hc : k + 1 < F.length <;> simp [hc]]
     sl_regs z hz
     rcarry hz
@@ -196,8 +196,8 @@ theorem fx_step1 {e : GEnv} {Φ : Byte → IP} {f x : Nat → BitVec 64} {fxP pm
     sl_step Hc
     rw [addiw1 k (by omega)] at x9
     rw [x9, sext_ofNat (by omega), slt_ofNat64 (by omega) (by omega),
-      show (if decide (k + 1 < F.length) = true then (1073794200#64 : BitVec 64) else 1073794248#64) =
-        (if k + 1 < F.length then 1073794200#64 else 1073794248#64) by
+      show (if decide (k + 1 < F.length) = true then (1073794500#64 : BitVec 64) else 1073794548#64) =
+        (if k + 1 < F.length then 1073794500#64 else 1073794548#64) by
           by_cases hc : k + 1 < F.length <;> simp [hc]]
     sl_regs z hz
     rcarry hz

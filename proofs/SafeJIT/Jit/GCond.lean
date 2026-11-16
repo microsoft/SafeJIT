@@ -55,14 +55,15 @@ theorem gb_fix (r k : Nat) (i : JIn) (s : JS) : (exec (guardBool r (k : Int)) i 
 
 theorem ls_fix {rd k : Nat} (i : JIn) (s : JS) (hrd : rd < 32) (hk : i.fc.nlocals + k < 2 ^ 20) :
     (exec (loadStack rd (k : Int)) i s).2.fix = s.fix := by
-  rw [loadStack_exec, exec_LDX hrd (by decide : S1 < 32) _ (by omega) (by omega)]
+  rw [exec_loadStack hrd i (by unfold SmallS; omega)]
 
 theorem andi_ff : ANDI A0 A0 0xff = put 0x0ff57513#32 := rfl
 
 theorem exec_cj_pre {i : JIn} {s : JS} {k : Nat} (hk : i.fc.nlocals + k < 2 ^ 20) (m : Nat → JM Unit) :
     exec (do loadStack A0 (k : Int); let ty ← stypeAt (k : Int); m ty) i s =
       exec (m (s.stype.getD k 0)) i (exec (loadStack A0 (k : Int)) i s).2 := by
-  have := (ls_facts (rd := A0) i s (by decide) hk).1
+  have : (exec (loadStack A0 (k : Int)) i s).2.stype = s.stype := by
+    rw [exec_loadStack (by decide) i (by unfold SmallS; omega)]
   simp only [exec_bind, stypeAt, exec_get, exec_pure, Int.toNat_natCast, this]
 
 variable [G : EngineGS] [GDeps]
@@ -72,8 +73,8 @@ set_option hygiene false in
 local macro "cj_tail " rs2:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073802356; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073802356
+  repeat (sl_pc_notin 1073797192; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073797192
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret
@@ -124,11 +125,11 @@ local macro "cj_bool" : tactic => `(tactic| (
 
 set_option maxHeartbeats 32000000 in
 theorem w_condJump {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc op d t : Nat}
-    (hn : 48 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
+    (hn : 58 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (h12 : y 12 = BitVec.ofNat 64 op) (h13 : y 13 = BitVec.ofNat 64 d) (h14 : y 14 = BitVec.ofNat 64 t)
     (hpc : pc < e.fi.fc.len) (hop : op < 256) (ht : t < 2 ^ 16) (hd1 : 1 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
-    (hl : s.buf.length + 21 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
+    (hl : s.buf.length + 31 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_cond_jump#64 y f s (genCondJump pc op (d : Int) t) noRes := by
   rw [genCJ_eq hd1]
   have ho : e.i.fc.byte pc = (e.fi.fc.code.getD pc 0).toNat := by rw [e.hfc]; rfl
@@ -150,7 +151,7 @@ theorem w_condJump {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   ihave ⟨Ha, Wa⟩ := bytesQ_read _ pc e.fi.codeP (by unfold FnCode.len at hpc; omega) $$ Hcb
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR
-  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, HM, HD, HB, %hTL⟩
   ihave ⟨Hb, Wb⟩ := bytesQ_read _ pc e.fbp (by omega) $$ HB
   rinit y
   have hsp0 := hc.sp
@@ -184,7 +185,8 @@ theorem w_condJump {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   ihave HB := Wb $$ Hb
   iclear Ha Wa
   ihave HW : gW e (n - 6) (y 2 - 48#64) s $$ [Hs Hos HS He HA HJC HF HX HM HD HB]
-  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB
+  · unfold gW gR; iframe Hs Hos HS He HA HJC HF HX HM HD HB; ipureintro; exact hTL
+  ihave ⟨%hloc, HW⟩ := gW_loc $$ HW
   have hsl := strategy_le e.i pc
   generalize strategy e.i pc = st at *
   sl_steps Hc
@@ -193,14 +195,14 @@ theorem w_condJump {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   rcarry hz2
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z2) (f := f) (s := s) (rd := A0) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by assumption) (by assumption) (by decide) (by omega) (by omega)
+    (by assumption) (by assumption) (by decide) (by omega) (by omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
   iintro %y1 %⟨hcl, -⟩ HW
   rcarry hcl
-  have ⟨hL1t, hL1l⟩ := ls_facts (rd := A0) (k := d - 1) e.i s (by decide) (by omega)
+  have ⟨hL1t, hL1l⟩ := ls_facts (rd := A0) (k := d - 1) e.i s (by decide) (by omega) hloc
   have hL1f := ls_fix (rd := A0) (k := d - 1) e.i s (by decide) (by omega)
   generalize (exec (loadStack A0 ((d - 1 : Nat) : Int)) e.i s).2 = s1 at hL1t hL1l hL1f ⊢
   rw [← hL1t]
