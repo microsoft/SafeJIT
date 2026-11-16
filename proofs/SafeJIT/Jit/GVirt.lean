@@ -387,4 +387,205 @@ theorem w_ldstack {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
           · iapply gW_close; unfold gR jCore; rw [← hj0, hv]
             iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB; ipureintro; exact hTL
 
+theorem ldxCode_len {rd b : Nat} {off : Int} (h1 : -2 ^ 31 ≤ off) (h2 : off < 2 ^ 31) :
+    (ldxCode rd b off).length ≤ 4 := by
+  unfold ldxCode; split
+  · simp
+  · have := liCode_short T6 off h1 h2; simp; omega
+
+theorem lConstW_len {rd : Nat} (hrd : rd < 32) (v : BitVec 64) (i : JIn) (s : JS) :
+    (lConstW rd v).length ≤ 11 := by
+  unfold lConstW; split
+  · have := liCode_short rd (v.setWidth 32).toInt (BitVec.le_toInt _) (BitVec.toInt_lt)
+    simp only [List.length_append, boxWr, List.length_cons, List.length_nil]; omega
+  · exact liCode_le64 rd hrd v i s
+
+set_option hygiene false in
+/-- The common tail of `materialize`: `SDX(j, r, S1, stack_off(j, k))`, from the frame. -/
+macro "mat_tail " r:term:max st:term:max hr:term:max hb:term:max : tactic => `(tactic|
+  (ihave HW := gW_congr (sp' := y 2 - 32#64) (by bv_omega) rfl $$ HW
+   ihave ⟨Hs, HG⟩ := gW_open $$ HW
+   unfold gR
+   icases HG with ⟨Hos, HS, He, HA, HJc, HF, HX, HM, HD, HB, %hTL⟩
+   sl_step Hc with HX
+   all_goals try (have := e.hj; (try rfacts); bv_omega)
+   sl_steps Hc
+   all_goals try ((try rfacts); bv_omega)
+   sl_step Hc with Hnl
+   all_goals try (have := e.hfp; (try rfacts); bv_omega)
+   sl_steps Hc
+   all_goals try ((try rfacts); bv_omega)
+   sl_step Hc
+   sl_regs zt hzt
+   rcarry hzt
+   have hret : Clobbers y zt callerSaved := by rret
+   iapply gspec_tail hret (by rfacts) (by rfacts; bv_omega)
+     (w_sdx (e := e) (Φ := Φ) (n := n) (f := f) (s := $st) (rd := $r) (base := S1)
+       (off := ((e.i.fc.nlocals : Int) + k) * 8) (by omega) hn'
+       (by first | assumption | exact ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩) (by rfacts <;> rfl) (by rfacts; rfl)
+       (by rfacts; exact stk_off hk) $hr (by decide) (by omega) (by omega) $hb)
+     $$ [] [Hs Hos HS He HA HJc HF HM HD HB HX F0 F1 F2 F3] K
+   · unfold gP; iframe Hc HR HΦ Hfi
+   · iapply (gW_push 4 (by omega) hn').2
+     rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]
+     isplitl [F0 F1 F2 F3]
+     · iapply slots4_close (a := y 2); iframe F0
+       isplitl [F1]; · iapply ptsN_mv (by bv_omega) $$ F1
+       isplitl [F2]; · iapply ptsN_mv (by bv_omega) $$ F2
+       iapply ptsN_mv (by bv_omega) $$ F3
+     · iapply gW_close; unfold gR
+       iframe Hs Hos HS He HA HJc HF HM HD HB HX; ipureintro; exact hTL))
+
+set_option maxHeartbeats 16000000 in
+/-- `materialize(j, k, kind, a)`. -/
+theorem w_materialize {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {k kind : Nat}
+    {a : BitVec 64} (hn : 56 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 k)
+    (h12 : y 12 = BitVec.ofNat 64 kind) (h13 : y 13 = a) (hkd : kind < 256)
+    (hloc : kind = P_LOCAL → a.toNat < 2 ^ 16) (hk : e.i.fc.nlocals + k < 2 ^ 20)
+    (hl : s.buf.length + 21 < 2 ^ 28) :
+    ⊢ GSpec e Φ n &materialize#64 y f s (materialize (k : Int) kind a) noRes := by
+  unfold GSpec gP
+  iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
+  ihave #Hnl := gRo_nl $$ Hfi
+  ihave #HI := gRo_img $$ Hfi
+  ihave HPT := roImg_bytes (pm := e.pm) 10600 _ gPoolTbl_img (by decide) $$ HI
+  ihave ⟨#Hpt, -⟩ := tbl_rd _ 8 (k % 8) (by omega) (&_etext#64 + BitVec.ofNat 64 10600)
+      (&_etext#64 + BitVec.ofNat 64 10600 + BitVec.ofNat 64 (4 * (k % 8))) rfl $$ HPT
+  ihave #HLT := roImg_bytes (pm := e.pm) 10576 _ gLrTbl_img (by decide) $$ HI
+  rw [← e.hfc]
+  ihave ⟨Hf, HW⟩ := (gW_push 4 (by omega) hn').1 $$ HW
+  rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]
+  ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w1, F1⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w2, F2⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w3, F3⟩, -⟩ := slots_succ.1 $$ Hf
+  rinit y
+  have hsp0 := hc.sp
+  have r0 : y 0 = 0 := hc.r0
+  have hpmr := e.hpm
+  sl_steps Hc
+  all_goals try bv_omega
+  sl_step Hc
+  sl_cases hk1
+  · rw [h12] at hk1
+    have hk1' : kind = P_REG := by
+      have := congrArg BitVec.toNat hk1; simp only [BitVec.toNat_ofNat] at this; unfold P_REG; omega
+    sl_steps Hc
+    all_goals try bv_omega
+    sl_regs z hz
+    rcarry hz
+    rw [mod8_bv (by omega)] at r15
+    sl_step Hc with Hpt
+    all_goals try (rw [r15]; bv_omega)
+    all_goals try exact e.hpm
+    sl_step Hc
+    sl_regs z1 hz1
+    rcarry hz1
+    rw [gPoolTbl_preg, sext_ofNat (by have := preg_lt k; omega)] at h11
+    rw [show exec (materialize (k : Int) kind a) e.i s =
+        exec (SDX (preg k) S1 (((e.i.fc.nlocals : Int) + k) * 8)) e.i s by
+      rw [exec_materialize _ (by unfold SmallS; omega), exec_SDX (preg_lt _) (by decide) _ (by omega) (by omega),
+        matW, if_pos hk1', Int.toNat_natCast]]
+    mat_tail (preg k) s (preg_lt k) (by omega)
+  · rw [h12] at hk1
+    have hk1' : kind ≠ P_REG := by intro h; apply hk1; rw [h]; rfl
+    sl_steps Hc
+    sl_step Hc
+    sl_cases hk2
+    · rw [h12] at hk2
+      have hk2' : kind ≠ P_LOCAL := by intro h; apply hk2; rw [h]; rfl
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_regs z1 hz1
+      rcarry hz1
+      have hlc := w_loadConst (e := e) (Φ := Φ) (n := n - 4) (y := z1) (f := f) (s := s) (rd := T1)
+        (by omega) (by omega) hc (by rfacts; rfl) (by decide) (by omega)
+      unfold GSpec gP at hlc
+      rw [show z1 12 = a by rfacts] at hlc
+      iapply hlc $$ [] [HW]
+      · iframe Hc HR HΦ Hfi
+      · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
+      iintro %y1 %⟨hcl, -⟩ HW
+      rcarry hcl
+      rw [exec_loadConst (by decide)]
+      sl_steps Hc
+      all_goals try bv_omega
+      sl_step Hc
+      sl_regs z2 hz2
+      rcarry hz2
+      have hl1 := lConstW_len (rd := T1) (by decide) a e.i s
+      rw [show exec (materialize (k : Int) kind a) e.i s =
+          exec (SDX T1 S1 (((e.i.fc.nlocals : Int) + k) * 8)) e.i { s with buf := s.buf ++ lConstW T1 a } by
+        rw [exec_materialize _ (by unfold SmallS; omega),
+          exec_SDX (by decide) (by decide) _ (by omega) (by omega), matW, if_neg hk1',
+          if_neg (fun h => hk2' h.1), if_neg hk2']
+        simp]
+      mat_tail T1 { s with buf := s.buf ++ lConstW T1 a } (by decide)
+        (by simp only [List.length_append]; omega)
+    · rw [h12] at hk2
+      have hk2' : kind = P_LOCAL := by
+        have := congrArg BitVec.toNat (Decidable.not_not.1 hk2); simp only [BitVec.toNat_ofNat] at this; unfold P_LOCAL; omega
+      obtain ⟨l, hl16, rfl⟩ : ∃ l, l < 2 ^ 16 ∧ a = BitVec.ofNat 64 l :=
+        ⟨a.toNat, hloc hk2', by simp⟩
+      have hti : (BitVec.ofNat 64 l).toInt = l := by
+        rw [BitVec.toInt_eq_toNat_of_lt (by simp; omega)]; simp; omega
+      sl_steps Hc
+      sl_step Hc
+      sl_cases hk3
+      all_goals rw [h13, show (4#64 : BitVec 64) = BitVec.ofNat 64 4 from rfl, slt_ofNat (by omega) (by omega)] at hk3
+      · have hl5 : ¬ (l : Int) < NLREG := by unfold NLREG; simp at hk3; omega
+        sl_steps Hc
+        all_goals try bv_omega
+        sl_step Hc
+        sl_regs z1 hz1
+        rcarry hz1
+        have hldx := w_ldx (e := e) (Φ := Φ) (n := n - 4) (y := z1) (f := f) (s := s) (rd := T1) (base := S1)
+          (off := localOff l) (by omega) (by omega) hc (by rfacts; rfl) (by rfacts; rfl)
+          (by rfacts; rw [ls_e2 (by omega)]; unfold localOff
+              rw [show (l : Int) * 8 = ((8 * l : Nat) : Int) by omega, BitVec.ofInt_natCast])
+          (by decide) (by decide) (by unfold localOff; omega) (by unfold localOff; omega) (by omega)
+        unfold GSpec gP at hldx
+        iapply hldx $$ [] [HW]
+        · iframe Hc HR HΦ Hfi
+        · iapply gW_congr (by rfacts; try bv_omega) rfl $$ HW
+        iintro %y1 %⟨hcl, -⟩ HW
+        rcarry hcl
+        rw [exec_LDX (by decide) (by decide) _ (by unfold localOff; omega) (by unfold localOff; omega)]
+        sl_steps Hc
+        all_goals try bv_omega
+        sl_step Hc
+        sl_regs z2 hz2
+        rcarry hz2
+        have hl1 := ldxCode_len (rd := T1) (b := S1) (off := localOff l) (by unfold localOff; omega)
+          (by unfold localOff; omega)
+        rw [show exec (materialize (k : Int) kind (BitVec.ofNat 64 l)) e.i s =
+            exec (SDX T1 S1 (((e.i.fc.nlocals : Int) + k) * 8)) e.i
+              { s with buf := s.buf ++ ldxCode T1 S1 (localOff l) } by
+          rw [exec_materialize _ (by unfold SmallS; omega),
+            exec_SDX (by decide) (by decide) _ (by omega) (by omega), matW, if_neg hk1',
+            if_neg (fun h => hl5 (by rw [← hti]; exact h.2)), if_pos hk2', setw_small (by simp; omega), lLocW,
+            BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show l < 2 ^ 64 by omega), if_neg hl5]
+          simp]
+        mat_tail T1 { s with buf := s.buf ++ ldxCode T1 S1 (localOff l) } (by decide)
+          (by simp only [List.length_append]; omega)
+      · have hl5 : l < 5 := by simp at hk3; omega
+        ihave ⟨#Ht, -⟩ := tbl_rd _ 5 l hl5 (1073850704#64)
+          (&loc_regs#64 + BitVec.ofNat 64 (4 * l)) (by bv_omega) $$ HLT
+        sl_steps Hc
+        sl_step Hc with Ht
+        all_goals try (rw [h13, shl2]; done)
+        all_goals try (rw [h13, shl2]; bv_omega)
+        all_goals try exact e.hpm
+        sl_regs z1 hz1
+        rcarry hz1
+        rw [show gLrTbl l = BitVec.ofNat 32 (locReg l) from rfl,
+          sext_ofNat (by have := locReg_lt l; omega)] at h11
+        rw [show exec (materialize (k : Int) kind (BitVec.ofNat 64 l)) e.i s =
+            exec (SDX (locReg l) S1 (((e.i.fc.nlocals : Int) + k) * 8)) e.i s by
+          rw [exec_materialize _ (by unfold SmallS; omega),
+            exec_SDX (locReg_lt _) (by decide) _ (by omega) (by omega), matW, if_neg hk1',
+            if_pos ⟨hk2', by rw [hti]; unfold NLREG; omega⟩, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]]
+        mat_tail (locReg l) s (locReg_lt l) (by omega)
+
 end SafeJIT.Jit
