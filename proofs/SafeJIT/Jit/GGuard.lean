@@ -1,4 +1,4 @@
-import SafeJIT.Jit.GSmall
+import SafeJIT.Jit.GVirt
 
 /-! # Type guards: `guard_int`, `guard_bool`, `guard_array`, `load_double` -/
 
@@ -28,19 +28,6 @@ theorem gW_ty {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (k : Nat) (hk : k < s.st
   unfold gR jCore
   iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
   ipureintro; exact hTL
-
-theorem slots6_close {a : Addr} {w0 w1 w2 w3 w4 w5 : BitVec 64} :
-    ptsN a (.own 1) rwPerm 8 w0 ∗ ptsN (a + 8) (.own 1) rwPerm 8 w1 ∗ ptsN (a + 8 + 8) (.own 1) rwPerm 8 w2 ∗
-      ptsN (a + 8 + 8 + 8) (.own 1) rwPerm 8 w3 ∗ ptsN (a + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w4 ∗
-      ptsN (a + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w5 ⊢ slots a 6 := by
-  iintro ⟨F0, F1, F2, F3, F4, F5⟩
-  iapply slots_succ.2; isplitl [F0]; · iexists _; iexact F0
-  iapply slots_succ.2; isplitl [F1]; · iexists _; iexact F1
-  iapply slots_succ.2; isplitl [F2]; · iexists _; iexact F2
-  iapply slots_succ.2; isplitl [F3]; · iexists _; iexact F3
-  iapply slots_succ.2; isplitl [F4]; · iexists _; iexact F4
-  iapply slots_succ.2; isplitl [F5]; · iexists _; iexact F5
-  simp only [slots]; iempintro
 
 omit G in
 theorem sextw_word {r : Nat} (hr : r < 32) :
@@ -711,9 +698,9 @@ theorem deoptRes_buf_len_ge (f3 a b : Nat) (s : JS) :
 
 set_option maxHeartbeats 32000000 in
 theorem w_loadDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {fr k : Nat}
-    (hn : 46 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 fr)
+    (hn : 58 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 fr)
     (h12 : y 12 = BitVec.ofNat 64 k) (hfr : fr < 32) (hk : k < s.stype.length)
-    (hkl : e.i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 16 < 2 ^ 28) :
+    (hkl : e.i.fc.nlocals + k < 2 ^ 20) (hl : s.buf.length + 24 < 2 ^ 28) :
     ⊢ GSpec e Φ n &load_double#64 y f s (loadDouble fr (k : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ HW K
@@ -733,18 +720,18 @@ theorem w_loadDouble {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitV
   sl_step Hc
   sl_regs z hz
   rcarry hz
+  ihave ⟨%hlx, HW⟩ := gW_lsW (rd := T1) (k := k) (by decide) hkl $$ HW
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z) (f := f) (s := s) (rd := T1) (k := k)
-    (by omega) (by omega) hc h11 h12 (by decide) hkl (by omega)
+    (by omega) (by omega) hc h11 h12 (by decide) hkl hk (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
   · iapply gW_congr (by rw [r2]; bv_omega) rfl $$ HW
   iintro %y1 %⟨hcl, -⟩ HW
-  rw [loadStack_exec, exec_LDX (show T1 < 32 by decide) (show S1 < 32 by decide) _ (by omega) (by omega)]
-  have hlx := ldx_len' T1 S1 (((e.i.fc.nlocals : Int) + k) * 8) (by omega) (by omega)
-  generalize hs1 : ({ s with buf := s.buf ++ ldxCode T1 S1 (((e.i.fc.nlocals : Int) + k) * 8) } : JS) = s1
+  rw [exec_loadStack (show T1 < 32 by decide) _ (by unfold SmallS; omega)]
+  generalize hs1 : ({ s with buf := s.buf ++ lsW e.i.fc.nlocals s T1 k } : JS) = s1
   have hst : s1.stype = s.stype := by rw [← hs1]
-  have hl1 : s1.buf.length ≤ s.buf.length + 4 := by rw [← hs1]; simp; omega
+  have hl1 : s1.buf.length ≤ s.buf.length + 11 := by rw [← hs1]; simp; omega
   rcarry hcl
   have hs3 : y1 19 = y 19 ∧ True := ⟨hclT 19 (by decide), trivial⟩
   ihave ⟨%ps, %ht, Hps, Hk, HWk⟩ := gW_ty (s := s1) k (by rw [hst]; exact hk) $$ HW

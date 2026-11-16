@@ -400,6 +400,46 @@ theorem lConstW_len {rd : Nat} (hrd : rd < 32) (v : BitVec 64) (i : JIn) (s : JS
     simp only [List.length_append, boxWr, List.length_cons, List.length_nil]; omega
   · exact liCode_le64 rd hrd v i s
 
+theorem lsW_len {nl rd k : Nat} {s : JS} (hrd : rd < 32) (hk : nl + k < 2 ^ 20) (i : JIn)
+    (hloc : ∀ j, s.pkind.getD j 0 = P_LOCAL → (s.parg.getD j 0).toNat < 2 ^ 16) :
+    (lsW nl s rd k).length ≤ 11 := by
+  unfold lsW
+  split
+  · exact Nat.le_trans (ldxCode_len (by omega) (by omega)) (by omega)
+  split
+  · simp
+  split
+  · rename_i h
+    rw [Int.toNat_natCast] at h
+    have hl := hloc k h
+    rw [Int.toNat_natCast, setw_small hl]; unfold lLocW; split
+    · simp
+    · exact Nat.le_trans (ldxCode_len (by unfold localOff; omega) (by unfold localOff; omega)) (by omega)
+  · exact lConstW_len hrd _ i s
+
+/-- The pending local arguments of the generator state are small. -/
+theorem gW_loc {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
+    gW e n sp s ⊢ ⌜∀ j, s.pkind.getD j 0 = P_LOCAL → (s.parg.getD j 0).toNat < 2 ^ 16⌝ ∗ gW e n sp s := by
+  iintro HW
+  ihave ⟨Hs, HG⟩ := gW_open $$ HW
+  unfold gR jCore
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
+  ihave ⟨%hv, HV⟩ := jVirt_inv $$ HV
+  isplitr; · ipureintro; exact hv.2.2.2.2.2.2.2.2.1
+  iapply gW_close
+  unfold gR jCore
+  iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
+  ipureintro; exact hTL
+
+/-- `lsW` is short, read off the generator state. -/
+theorem gW_lsW {e : GEnv} {n : Nat} {sp : Addr} {s : JS} {rd k : Nat} (hrd : rd < 32)
+    (hk : e.i.fc.nlocals + k < 2 ^ 20) :
+    gW e n sp s ⊢ ⌜(lsW e.i.fc.nlocals s rd k).length ≤ 11⌝ ∗ gW e n sp s := by
+  iintro HW
+  ihave ⟨%h, HW⟩ := gW_loc $$ HW
+  isplitr; · ipureintro; exact lsW_len hrd hk e.i h
+  iexact HW
+
 set_option hygiene false in
 /-- The common tail of `materialize`: `SDX(j, r, S1, stack_off(j, k))`, from the frame. -/
 macro "mat_tail " r:term:max st:term:max hr:term:max hb:term:max : tactic => `(tactic|
