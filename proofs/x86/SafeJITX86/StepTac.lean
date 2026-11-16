@@ -317,12 +317,18 @@ def stepWith (lem : Term) : TacticM (Nat × Array Name) := do
     let some (_, _, evl) := cs.getLast!.eq? | throwError "x86_step: no event list"
     let mut l ← whnfR evl
     let mut k := off
+    let mut prev? : Option (Lean.Expr × Nat) := none
     while l.isAppOfArity ``List.cons 3 do
       let ev ← whnfR (l.getArg! 1)
       if ev.isAppOfArity ``MemEv.read 4 &&
           (ev.getArg! 0).getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
         let n ← natLit (ev.getArg! 2)
         let w ← instantiateMVars (ev.getArg! 3)
+        -- A re-fetch of the previous address (SSE bridges read the ModRM byte twice).
+        let a ← instantiateMVars (ev.getArg! 1)
+        if let some (pa, pk) := prev? then
+          if a == pa then k := pk
+        prev? := some (a, k)
         let v := leVal bs k n
         if w.isMVar then
           let wty ← whnf (← inferType w)
@@ -498,6 +504,7 @@ def bytesMatch (c : Name) (bs : Array Nat) (off : Nat) : MetaM Bool :=
     let some (_, _, evl) := (conjuncts pb).getLast!.eq? | return false
     let mut l ← whnfR evl
     let mut k := off
+    let mut prev? : Option (Lean.Expr × Nat) := none
     let mut any := false
     while l.isAppOfArity ``List.cons 3 do
       let ev ← whnfR (l.getArg! 1)
@@ -505,6 +512,10 @@ def bytesMatch (c : Name) (bs : Array Nat) (off : Nat) : MetaM Bool :=
           (ev.getArg! 0).getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
         any := true
         let some n ← evalNat (← instantiateMVars (ev.getArg! 2)) | return false
+        let a ← instantiateMVars (ev.getArg! 1)
+        if let some (pa, pk) := prev? then
+          if a == pa then k := pk
+        prev? := some (a, k)
         if k + n > bs.size then return false
         if let some v ← litVal? (ev.getArg! 3) then
           unless v == leVal bs k n do return false
