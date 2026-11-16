@@ -155,6 +155,7 @@ import SafeJIT.Jit.Prologue
 import SafeJIT.Jit.Inv
 import SafeJIT.Jit.Step
 import SafeJIT.Jit.Cd
+import SafeJIT.Jit.StepSt
 import SafeJIT.Jit.Em
 import SafeJIT.Jit.Ops
 import SafeJIT.Jit.Cond

@@ -1,56 +1,59 @@
 import SafeJIT.Jit.Intf.Dispatch
-import SafeJIT.Jit.Intf.Call
-import SafeJIT.Jit.Intf.ArrSet
-import SafeJIT.Jit.Intf.ObjRt
-import SafeJIT.Jit.Intf.PropRt
+import SafeJIT.Jit.StepSt
 
 set_option linter.unusedSectionVars false
 
 /-!
 # The dispatch: the code of every step of the main loop
+
+The code of step `m` is the flush of the pending slots the op can't take (`St.fw1`), the op's code
+(from `St.sP` to `St.S1`), the flush before a following merge point (`St.fw3`) and the deopt stub.
 -/
 
 namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-theorem clearPcMap_ty (i : JIn) (a n : Nat) (s : JS) :
-    let s' := (exec (clearPcMap a n) i s).2
-    s'.stype = s.stype ∧ s'.ssrc = s.ssrc ∧ s'.ltype = s.ltype := by
-  induction n generalizing a s with
-  | zero => exact ⟨rfl, rfl, rfl⟩
-  | succ n ih =>
-    simp only [clearPcMap, exec_bind, exec_setPcMap]
-    exact ih (a + 1) _
+section VK
+variable {i : JIn} {sty : List Nat} {pc op : Nat} {d : Int}
 
-/-- The type state of the next step is that after `genInsn` (the stub does not change it). -/
-theorem traj_succ_ty {i : JIn} (hok : (compile i).failed = false) (m : Nat)
-    (hpc : (traj i m).1 < i.fc.len) (hpc32 : (traj i m).1 < 2 ^ 31)
-    (hd : ¬i.fc.depthAt (traj i m).1 < 0) :
-    let S1 := (exec (genInsn (traj i m).1 (i.fc.byte (traj i m).1) (i.fc.depthAt (traj i m).1)) i
-      (preInsn (traj i m).1 i (traj i m).2)).2
-    (traj i (m + 1)).2.stype = S1.stype ∧ (traj i (m + 1)).2.ssrc = S1.ssrc ∧
-      (traj i (m + 1)).2.ltype = S1.ltype := by
-  intro S1
-  have hsw := (step_code hok m hpc hpc32 hd).2.1.sw
-  have hdb := depthAt_lt i.fc (traj i m).1
-  simp only [traj, if_pos hpc, genStep_exec, if_neg hd]
-  obtain ⟨c1, c2, c3⟩ := clearPcMap_ty i (traj i m).1.succ
-    (SafeJIT.Sep.opSize (i.fc.byte (traj i m).1) + (postStub (traj i m).1 i (traj i m).2).1 - 1)
-    (postStub (traj i m).1 i (traj i m).2).2
-  rw [Nat.succ_eq_add_one] at c1 c2 c3
-  rw [c1, c2, c3]
-  show (exec (genStub _) i S1).2.stype = _ ∧ (exec (genStub _) i S1).2.ssrc = _ ∧
-    (exec (genStub _) i S1).2.ltype = _
-  by_cases hg : S1.guards = []
-  · rw [genStub_nil _ _ _ hg]; exact ⟨rfl, rfl, rfl⟩
-  · have e := (genStub_exec (traj i m).1 i S1 hg hsw.2 (by omega) (by omega) (by omega)).1
-    exact ⟨(congrArg JS.stype e).trans rfl, (congrArg JS.ssrc e).trans rfl, (congrArg JS.ltype e).trans rfl⟩
+macro "vkcf" : tactic => `(tactic| (simp only [collectsFeedback, isBinop, Op.ADD, Op.SNE, Op.NEG, Op.DEC,
+  Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH, Op.JMP, Op.CALL, Op.RETURN, Op.NEW_ARRAY, decide_eq_true_eq, Bool.or_eq_true,
+  Bool.decide_or, Bool.decide_and, Bool.and_eq_true, decide_eq_true_eq] at *; omega))
+macro "vkop" : tactic => `(tactic| (simp only [Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL,
+  Op.GET_GLOBAL, Op.SET_GLOBAL, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.GET_ELEM, Op.SET_ELEM, Op.GET_LENGTH,
+  Op.JMP, Op.CALL, Op.RETURN, Op.NEW_ARRAY, isBinop, Op.ADD, Op.SNE, decide_eq_true_eq, Bool.and_eq_true] at *; omega))
 
-/-- The compiler state after the code of the instruction of step `m`. -/
-def stepS (i : JIn) (m : Nat) : JS :=
-  (exec (genInsn (traj i m).1 (i.fc.byte (traj i m).1) (i.fc.depthAt (traj i m).1)) i
-    (preInsn (traj i m).1 i (traj i m).2)).2
+instance (i : JIn) (pc op : Nat) : Decidable (binFused i pc op) := by unfold binFused; infer_instance
+
+theorem vkF_nofb (h : collectsFeedback op ∧ fbAt i pc = 0) : vkF i sty pc op d = -1 := by
+  unfold vkF; rw [if_pos h]
+theorem vkF_simple (h : op ≤ 7) : vkF i sty pc op d = d := by
+  unfold vkF; rw [if_neg (fun h' => by have := h'.1; revert this; vkcf), if_pos (by vkop)]
+theorem vkF_cj (h : op = Op.JMP_IF_FALSE ∨ op = Op.JMP_IF_TRUE) (hfb : fbAt i pc ≠ 0) :
+    vkF i sty pc op d = if strategy i pc = S_BOOL ∨ strategy i pc = S_INT ∨ sty.getD (d - 1).toNat 0 = AT_BOOL
+      then 1 else -1 := by
+  unfold vkF; rw [if_neg (fun h' => hfb h'.2), if_neg (by vkop), if_pos h]
+theorem vkF_arr (h : op = Op.GET_ELEM ∨ op = Op.SET_ELEM ∨ op = Op.GET_LENGTH) (hfb : fbAt i pc ≠ 0) :
+    vkF i sty pc op d = if strategy i pc = S_ARRAY then d else -1 := by
+  unfold vkF; rw [if_neg (fun h' => hfb h'.2), if_neg (by vkop), if_neg (by vkop), if_pos h]
+theorem vkF_m1 (h : op = Op.JMP ∨ op = Op.CALL ∨ op = Op.RETURN ∨ op = Op.NEW_ARRAY ∨ (42 ≤ op ∧ op ≤ 44)) :
+    vkF i sty pc op d = -1 := by
+  unfold vkF; rw [if_neg (fun h' => by have := h'.1; revert this; vkcf), if_neg (by vkop), if_neg (by vkop),
+    if_neg (by vkop), if_pos h]
+theorem vkF_bin (h1 : 8 ≤ op) (h2 : op ≤ 26) (hfb : fbAt i pc ≠ 0) :
+    vkF i sty pc op d = if strategy i pc ≠ S_INT ∧ strategy i pc ≠ S_DOUBLE then -1
+      else if binFused i pc op then 2 else d := by
+  have e : opSize op = 1 := by unfold opSize opArgBytes; rw [if_neg (by omega), if_neg (by omega)]
+  unfold vkF binFused; rw [e, if_neg (fun h' => hfb h'.2), if_neg (by vkop), if_neg (by vkop), if_neg (by vkop),
+    if_neg (by vkop), if_pos (by vkop)]
+  rfl
+theorem vkF_un (h1 : 27 ≤ op) (h2 : op ≤ 32) (hfb : fbAt i pc ≠ 0) :
+    vkF i sty pc op d = if strategy i pc = S_INT ∨ strategy i pc = S_BOOL ∨ strategy i pc = S_DOUBLE then d
+      else -1 := by
+  unfold vkF; rw [if_neg (fun h' => hfb h'.2), if_neg (by vkop), if_neg (by vkop), if_neg (by vkop),
+    if_neg (by vkop), if_neg (by vkop)]
+end VK
 
 section
 variable [G : EngineGS] [HG : HeapGS]
@@ -68,9 +71,11 @@ variable [Holds SafeJIT.Jit.wp_CONST.Stmt]
 variable [Holds SafeJIT.Jit.wp_DUP.Stmt]
 variable [Holds SafeJIT.Jit.wp_DUP2.Stmt]
 variable [Holds SafeJIT.Jit.wp_GE.Stmt]
+variable [Holds SafeJIT.Jit.wp_GEG.Stmt]
 variable [Holds SafeJIT.Jit.wp_GET_GLOBAL.Stmt]
 variable [Holds SafeJIT.Jit.wp_GET_LOCAL.Stmt]
 variable [Holds SafeJIT.Jit.wp_GL.Stmt]
+variable [Holds SafeJIT.Jit.wp_GLG.Stmt]
 variable [Holds SafeJIT.Jit.wp_GP.Stmt]
 variable [Holds SafeJIT.Jit.wp_JMP.Stmt]
 variable [Holds SafeJIT.Jit.wp_NA.Stmt]
@@ -78,10 +83,13 @@ variable [Holds SafeJIT.Jit.wp_NO.Stmt]
 variable [Holds SafeJIT.Jit.wp_NOFB.Stmt]
 variable [Holds SafeJIT.Jit.wp_RETURN.Stmt]
 variable [Holds SafeJIT.Jit.wp_SE.Stmt]
+variable [Holds SafeJIT.Jit.wp_SEG.Stmt]
 variable [Holds SafeJIT.Jit.wp_SET_GLOBAL.Stmt]
 variable [Holds SafeJIT.Jit.wp_SET_LOCAL.Stmt]
 variable [Holds SafeJIT.Jit.wp_SP.Stmt]
 variable [Holds SafeJIT.Jit.wp_Un.Stmt]
+variable [Holds SafeJIT.Jit.wp_UnG.Stmt]
+variable [Holds SafeJIT.Jit.wp_flushBelow.Stmt]
 variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
 variable [Holds SafeJIT.Jit.wp_li.Stmt]
 variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
@@ -98,59 +106,171 @@ theorem jCtx_facts {ε : JEnv} {Φ : Byte → IP} :
 omit G HG in
 theorem CodeWF.pc32 {m : FnCode} (h : m.CodeWF) {pc : Nat} (hpc : pc < m.len) : pc < 2 ^ 31 := by
   have := h.2.1; omega
+omit G HG in
+theorem cwf_nl {m : FnCode} (h : m.CodeWF) : m.nlocals < 2 ^ 20 := by
+  have := h.2.2.1; omega
+omit G HG in
+theorem cwf_ms {m : FnCode} (h : m.CodeWF) {pc n : Nat} (hd : m.depthAt pc = n) : n ≤ m.maxStack := by
+  have := (h.2.2.2.2.2 pc (by omega)).2.2.2.1
+  rw [hd, Int.toNat_natCast] at this; exact this
 
-/-- The deopt stub of step `m`. -/
-theorem KD_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len)
+/-- Change the pending base of `jResP` when nothing (else) is pending. -/
+theorem jResP_re {pk pk' : List Nat} {pa pa' : List (BitVec 64)} {P P' : Nat} {x : Nat → BitVec 64}
+    (hk : pk = pk') (ha : pa = pa') (h : P = P' ∨ (st.length ≤ P ∧ st.length ≤ P')) :
+    jResP ε Φ pk pa P x ls st ⊢ jResP ε Φ pk' pa' P' x ls st := by
+  subst hk ha
+  rcases h with rfl | ⟨h1, h2⟩
+  · iintro R; iexact R
+  · exact (jResP_to h1).trans (jResP_of h2)
+
+theorem KD_of_KDP {q : Nat} {s p : JS} (h : st.length ≤ p.pb) : KDP ε Φ q s p ls st ⊢ KD ε Φ q s ls st := by
+  unfold KDP KD
+  iintro K %hg %x %f %hr R
+  ihave R := jResP_of (pk := p.pkind) (pa := p.parg) (x := x) h $$ R
+  iapply K $$ %hg %x %f %hr R
+
+/-- The deopt stub of step `m`: it materializes the slots pending at the op's start. -/
+theorem KDP_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len)
     (hd : ε.i.fc.depthAt (traj ε.i m).1 = st.length) (hls : ls.length = ε.i.fc.nlocals) :
-    ⊢ jCtx ε Φ -∗ KD ε Φ ((stepS ε.i m).buf.length + 1) (stepS ε.i m) ls st := by
+    ⊢ jCtx ε Φ -∗ KDP ε Φ ((St.S3 ε.i m).buf.length + 1) (St.S1 ε.i m) (St.sP ε.i m) ls st := by
   iintro #Hj
   ihave %hp := jCtx_facts $$ Hj
   obtain ⟨hok, hwf, -⟩ := hp
   have hd' : ¬ ε.i.fc.depthAt (traj ε.i m).1 < 0 := by omega
-  obtain ⟨-, -, -, -, -, hG⟩ := step_code hok m hpc (CodeWF.pc32 hwf hpc) hd'
-  unfold KD
+  obtain ⟨-, -, -, -, -, -, -, -, hG, -⟩ := step_code hok hwf m hpc hd'
+  unfold KDP
   iintro %hg %x %f %⟨hr, hf⟩ R
-  obtain ⟨hN, -, -, ho1, ho2, hseg⟩ := hG hg
+  obtain ⟨hN, ho1, ho2, -, -, hseg⟩ := hG hg
+  rw [St.stub_eq ε.i m (cwf_nl hwf)] at hN hseg
+  generalize eF : flushW ε.i.fc.nlocals (St.sP ε.i m).pkind (St.sP ε.i m).parg (St.sP ε.i m).pb
+    (min (ε.i.fc.depthAt (traj ε.i m).1 - (St.sP ε.i m).pb).toNat NPOOL) = FW at hN hseg
   have hC := (Seg.cons.1 hseg).2
-  rw [show (traj ε.i (m + 1)).2.buf.length - 1 = (stepS ε.i m).buf.length + 1 +
-    (liCode T0 (traj ε.i m).1).length + (liCode T1 (ε.i.fc.depthAt (traj ε.i m).1)).length by
-      unfold stepS; omega] at ho1 ho2 hC
-  unfold stepS
-  iapply (wp_stub hr hf hpc hd hls hC ho1 ho2) $$ Hj R
+  simp only [List.append_eq] at hC
+  rw [List.append_assoc, List.append_assoc, Seg.append, ← List.append_assoc] at hC
+  obtain ⟨hF, hC⟩ := hC
+  simp only [List.length_append, List.length_cons, List.length_nil] at hN
+  rw [show (traj ε.i (m + 1)).2.buf.length - 1 = (St.S3 ε.i m).buf.length + 1 + FW.length +
+    (liCode T0 (traj ε.i m).1).length + (liCode T1 (ε.i.fc.depthAt (traj ε.i m).1)).length by omega]
+    at ho1 ho2 hC
+  subst eF
+  iapply (wp_flushBelow hF hr hls (by omega) (cwf_ms hwf hd)) $$ Hj R
+  iintro %x' %hx' R
+  ihave R := jResP_to (by split <;> omega) $$ R
+  have hr' : RegsOk ε x' ls := hr.agree (fun j hj => hx' j (by rintro rfl; exact hj (by decide))
+    (by rintro rfl; exact hj (by decide)))
+  iapply (wp_stub hr' hf hpc hd hls hC ho1 ho2) $$ Hj R
 
-/-- Falling through to the next step `m + 1`. -/
-theorem KF_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1)
+/-- The code after the merge-point flush falls through to step `m + 1`. -/
+theorem KS3_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1)
     (n : Nat) (hn : ε.i.fc.depthAt (traj ε.i (m + 1)).1 = n) :
-    ⊢ jCtx ε Φ -∗ SS ε Φ (m + 1) -∗ KF ε Φ (stepS ε.i m) n := by
-  iintro #Hj #HS
+    ⊢ jCtx ε Φ -∗ SS ε Φ (m + 1) -∗ ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
+      ⌜RegsOk ε x ls ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ st.length = n⌝ -∗
+      tyOk (St.S1 ε.i m) ls st -∗
+      jResP ε Φ (St.S1 ε.i m).pkind (St.S1 ε.i m).parg (St.S3 ε.i m).pb x ls st -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B (St.S3 ε.i m).buf.length, x, f⟩) {{ Φ }} := by
+  iintro #Hj #HS %x %f %ls %st %⟨hr, hf, hls, hst⟩ #Ht R HV
   ihave %hp := jCtx_facts $$ Hj
   obtain ⟨hok, hwf, -⟩ := hp
   have hd' : ¬ ε.i.fc.depthAt (traj ε.i m).1 < 0 := by omega
-  obtain ⟨-, -, -, -, hN0, hG⟩ := step_code hok m hpc (CodeWF.pc32 hwf hpc) hd'
-  obtain ⟨t1, t2, t3⟩ := traj_succ_ty hok m hpc (CodeWF.pc32 hwf hpc) hd'
+  obtain ⟨-, -, -, -, -, -, -, hN0, hG, hs3⟩ := step_code hok hwf m hpc hd'
+  obtain ⟨t1, t2, t3, t4, t5, t6, t7⟩ := traj_succ_st hwf m hpc hd' hs3
   have hpc' : (traj ε.i (m + 1)).1 < ε.i.fc.len := depthAt_nonneg (by omega)
-  unfold KF
-  iintro %x %f %ls %st %⟨hr, hf, hls, hst⟩ #Ht R HV
   ihave #Ht' : tyOk (preInsn (traj ε.i (m + 1)).1 ε.i (traj ε.i (m + 1)).2) ls st $$ []
   · by_cases htg : ε.i.tgts.getD (traj ε.i (m + 1)).1 0 ≠ 0
     · iapply (tyOk_pre_tgt htg)
-    · have e : (preInsn (traj ε.i (m + 1)).1 ε.i (traj ε.i (m + 1)).2).stype = (stepS ε.i m).stype ∧
-          (preInsn (traj ε.i (m + 1)).1 ε.i (traj ε.i (m + 1)).2).ssrc = (stepS ε.i m).ssrc ∧
-          (preInsn (traj ε.i (m + 1)).1 ε.i (traj ε.i (m + 1)).2).ltype = (stepS ε.i m).ltype := by
-        simp only [preInsn, if_neg htg]; exact ⟨t1, t2, t3⟩
-      iapply (tyOk_congr e.1 e.2.1 e.2.2) $$ Ht
+    · obtain ⟨e1, e2, e3⟩ := preInsn_ty _ ε.i _ htg
+      iapply (tyOk_congr (by rw [e1, t5]) (by rw [e2, t6]) (by rw [e3, t7])) $$ Ht
+  have hR : (St.S3 ε.i m).pb = (preInsn (traj ε.i (m + 1)).1 ε.i (traj ε.i (m + 1)).2).pb ∨
+      (st.length ≤ (St.S3 ε.i m).pb ∧
+        st.length ≤ (preInsn (traj ε.i (m + 1)).1 ε.i (traj ε.i (m + 1)).2).pb) := by
+    rw [preInsn_pb, t4]
+    by_cases htg : ε.i.tgts.getD (traj ε.i (m + 1)).1 0 ≠ 0
+    · right; rw [if_pos htg]
+      have hc : St.cnd ε.i m := ⟨t1 ▸ hpc', t1 ▸ htg⟩
+      have hn' := hn; rw [t1] at hn'
+      rw [St.S3_pb ε.i m (cwf_nl hwf), if_pos hc]
+      refine ⟨?_, by omega⟩
+      split <;> omega
+    · rw [if_neg htg]; split
+      · right; omega
+      · left; rfl
+  obtain ⟨p1, p2⟩ := preInsn_pk (traj ε.i (m + 1)).1 ε.i (traj ε.i (m + 1)).2
+  ihave R := jResP_re (p1.trans t2).symm (p2.trans t3).symm hR $$ R
   unfold SS
-  by_cases hg : (stepS ε.i m).guards = []
-  · rw [show (stepS ε.i m).buf.length = (traj ε.i (m + 1)).2.buf.length from hN0 hg]
+  by_cases hg : (St.S1 ε.i m).guards = []
+  · rw [hN0 hg]
     iapply HS $$ %x %f %ls %st %⟨hpc', by omega, hr, hf, hls⟩ Ht' R HV
-  · obtain ⟨hN, hl0, hl1, -, -, hseg⟩ := hG hg
+  · obtain ⟨-, -, -, ho3, ho4, hseg⟩ := hG hg
     have h0 := (Seg.cons.1 hseg).1
     ihave #Hc := jCtx_code $$ Hj
-    unfold stepS
-    iapply (wp_encJ h0 (by rw [patchOk_encJ]; simp only [poff, decide_eq_true_eq]; omega)) $$ Hc
+    iapply (wp_encJ h0 (by rw [patchOk_encJ]; exact decide_eq_true ⟨ho3, ho4⟩)) $$ Hc
     iintro !>
     iapply HS $$ %x %f %ls %st %⟨hpc', by omega, hr, hf, hls⟩ Ht' R
     inext; iexact HV
+
+/-- The code after the op falls through to step `m + 1`. -/
+theorem KS_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1)
+    (n : Nat) (hn : ε.i.fc.depthAt (traj ε.i (m + 1)).1 = n) :
+    ⊢ jCtx ε Φ -∗ SS ε Φ (m + 1) -∗ ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
+      ⌜RegsOk ε x ls ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ st.length = n⌝ -∗
+      tyOk (St.S1 ε.i m) ls st -∗
+      jResP ε Φ (St.S1 ε.i m).pkind (St.S1 ε.i m).parg (St.S2 ε.i m).pb x ls st -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B (St.S1 ε.i m).buf.length, x, f⟩) {{ Φ }} := by
+  iintro #Hj #HS %x %f %ls %st %⟨hr, hf, hls, hst⟩ #Ht R HV
+  ihave %hp := jCtx_facts $$ Hj
+  obtain ⟨hok, hwf, -⟩ := hp
+  have hd' : ¬ ε.i.fc.depthAt (traj ε.i m).1 < 0 := by omega
+  obtain ⟨-, -, -, -, -, -, h7, -, -, hs3⟩ := step_code hok hwf m hpc hd'
+  have t1 := (traj_succ_st hwf m hpc hd' hs3).1
+  obtain ⟨-, -, -, -, -, -, -, f8⟩ := St.S3_fields ε.i m (cwf_nl hwf)
+  have hS3pb := St.S3_pb ε.i m (cwf_nl hwf)
+  have hK := KS3_step (Φ := Φ) m hpc hd0 n hn
+  by_cases hc : St.cnd ε.i m
+  · have hF := h7 hc
+    unfold St.fw3 at hF
+    have e1 : (St.S3 ε.i m).buf.length = (St.S1 ε.i m).buf.length + (St.fw3 ε.i m).length := by
+      rw [f8, if_pos hc, List.length_append]
+    unfold St.fw3 at e1
+    rw [e1, hS3pb, if_pos hc] at hK
+    rw [t1] at hn
+    iapply (wp_flushBelow hF hr hls (by omega) (hst ▸ cwf_ms hwf hn)) $$ Hj R
+    iintro %x' %hx' R
+    have hr' : RegsOk ε x' ls := hr.agree (fun j hj => hx' j (by rintro rfl; exact hj (by decide))
+      (by rintro rfl; exact hj (by decide)))
+    iapply hK $$ Hj HS %x' %f %ls %st %⟨hr', hf, hls, hst⟩ Ht R HV
+  · rw [f8, if_neg hc, hS3pb, if_neg hc] at hK
+    iapply hK $$ Hj HS %x %f %ls %st %⟨hr, hf, hls, hst⟩ Ht R HV
+
+/-- Falling through to the next step `m + 1` from a non-virtual op (or one that keeps the pending
+base). -/
+theorem KF_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1)
+    (n : Nat) (hn : ε.i.fc.depthAt (traj ε.i (m + 1)).1 = n)
+    (hv : (St.S1 ε.i m).virt = true → n ≤ (St.S1 ε.i m).pb) :
+    ⊢ jCtx ε Φ -∗ SS ε Φ (m + 1) -∗ KF ε Φ (St.S1 ε.i m) n := by
+  iintro #Hj #HS
+  have hK := KS_step (Φ := Φ) m hpc hd0 n hn
+  unfold KF
+  iintro %x %f %ls %st %⟨hr, hf, hls, hst⟩ #Ht R HV
+  have hP : st.length ≤ (St.S2 ε.i m).pb := by
+    rw [St.S2_pb]
+    cases e : (St.S1 ε.i m).virt
+    · have := depthAt_lt ε.i.fc (traj ε.i (m + 1)).1
+      simp only [if_true]; unfold INT_MAX; omega
+    · simp only [Bool.true_eq_false, if_false]; have := hv e; omega
+  ihave R := jResP_of (pk := (St.S1 ε.i m).pkind) (pa := (St.S1 ε.i m).parg) (x := x) hP $$ R
+  iapply hK $$ Hj HS %x %f %ls %st %⟨hr, hf, hls, hst⟩ Ht R HV
+
+/-- Falling through to the next step `m + 1` from a virtual op. -/
+theorem KFP_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1)
+    (n : Nat) (hn : ε.i.fc.depthAt (traj ε.i (m + 1)).1 = n) (hv : (St.S1 ε.i m).virt = true) :
+    ⊢ jCtx ε Φ -∗ SS ε Φ (m + 1) -∗ KFP ε Φ (St.S1 ε.i m) n := by
+  iintro #Hj #HS
+  have hK := KS_step (Φ := Φ) m hpc hd0 n hn
+  have e : (St.S2 ε.i m).pb = (St.S1 ε.i m).pb := by rw [St.S2_pb, hv]; rfl
+  rw [e] at hK
+  unfold KFP
+  iintro %x %f %ls %st %⟨hr, hf, hls, hst⟩ #Ht R HV
+  iapply hK $$ Hj HS %x %f %ls %st %⟨hr, hf, hls, hst⟩ Ht R HV
 
 /-- A jump target (marked by `tgts`) is the code of some step, with no type facts. -/
 theorem KJ_of {t : Nat} (ht : ε.i.tgts.getD t 0 ≠ 0) :
@@ -165,50 +285,71 @@ theorem KJ_of {t : Nat} (ht : ε.i.tgts.getD t 0 ≠ 0) :
   have hl : lab ε.i t = (traj ε.i m).2.buf.length := by
     show ((loopEnd ε.i).pcMap.getD t (-1)).toNat = _; rw [hgv, hvl]; simp
   rw [hl]
-  rw [← hmt] at ht
+  rw [← hmt] at ht hd
   ispecialize IH $$ %m
   unfold SS
   ihave Ht := tyOk_pre_tgt (s := (traj ε.i m).2) (ls := ls) (st := st) ht
-  iapply IH $$ %x %f %ls %st %⟨by rw [hmt]; exact htl, by rw [hmt]; exact hd, hr, hf, hls⟩ Ht R HV
+  ihave R := jResP_of (pk := (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2).pkind)
+    (pa := (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2).parg) (x := x)
+    (show st.length ≤ (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2).pb by rw [preInsn_pb_tgt ht]; omega) $$ R
+  iapply IH $$ %x %f %ls %st %⟨by rw [hmt]; exact htl, hd, hr, hf, hls⟩ Ht R HV
 
-/-- What remains to be shown for step `m`. -/
+/-- What remains to be shown for step `m`, from the start of the op's code. -/
 def SGoal (ε : JEnv) (Φ : Byte → IP) (m : Nat) (x f : Nat → BitVec 64) (ls st : List (BitVec 64)) : IP := iprop(
   jCtx ε Φ -∗ □ ▷ (∀ m', SS ε Φ m') -∗
-  □ (∀ n : Nat, ⌜ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (n : Int)⌝ -∗
-    ∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ KF (HG := HG1) ε Φ (stepS ε.i m) n) -∗
-  tyOk (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2) ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗
-  WP (AExpr.run ⟨ipc ε.B (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2).buf.length, x, f⟩) {{ Φ }})
+  □ (∀ n : Nat, ⌜ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (n : Int) ∧
+      ((St.S1 ε.i m).virt = true → n ≤ (St.S1 ε.i m).pb)⌝ -∗
+    ∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ KF (HG := HG1) ε Φ (St.S1 ε.i m) n) -∗
+  □ (∀ n : Nat, ⌜ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (n : Int) ∧ (St.S1 ε.i m).virt = true⌝ -∗
+    KFP ε Φ (St.S1 ε.i m) n) -∗
+  tyOk (St.sP ε.i m) ls st -∗ jResP ε Φ (St.sP ε.i m).pkind (St.sP ε.i m).parg (St.sP ε.i m).pb x ls st -∗
+  ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B (St.sP ε.i m).buf.length, x, f⟩) {{ Φ }})
 
 omit G HG in
 theorem SPre.setup {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c : Nat}
     (hop : ε.i.fc.byte (traj ε.i m).1 = c) :
-    StW (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2) ∧
-    CF ε.i ((exec (genInsn (traj ε.i m).1 c st.length) ε.i (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2)).2.buf.length + 1)
-      (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2)
-      (exec (genInsn (traj ε.i m).1 c st.length) ε.i (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2)).2 ∧
-    stepS ε.i m = (exec (genInsn (traj ε.i m).1 c st.length) ε.i (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2)).2 ∧
+    StW (St.sP ε.i m) ∧
+    CF ε.i ((St.S3 ε.i m).buf.length + 1) (St.sP ε.i m)
+      (exec (genInsn (traj ε.i m).1 c st.length) ε.i (St.sP ε.i m)).2 ∧
+    St.S1 ε.i m = (exec (genInsn (traj ε.i m).1 c st.length) ε.i (St.sP ε.i m)).2 ∧
     (traj ε.i (m + 1)).1 = (traj ε.i m).1 + opSize c +
-      (exec (genInsn (traj ε.i m).1 c st.length) ε.i (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2)).1 ∧
-    ε.i.fc.InstWF (traj ε.i m).1 st.length := by
+      (exec (genInsn (traj ε.i m).1 c st.length) ε.i (St.sP ε.i m)).1 ∧
+    ε.i.fc.InstWF (traj ε.i m).1 st.length ∧
+    ((St.sP ε.i m).virt = true → VOk ε.i (St.sP ε.i m) st.length) ∧
+    (St.sP ε.i m).virt = decide (0 ≤ St.keep ε.i m) ∧
+    (st.length : Int) - keepC (St.keep ε.i m) ≤ (St.sP ε.i m).pb ∧
+    St.keep ε.i m = vkF ε.i (St.sP ε.i m).stype (traj ε.i m).1 c st.length ∧
+    (St.S1 ε.i m).virt = (St.sP ε.i m).virt := by
   have hd' : ¬ ε.i.fc.depthAt (traj ε.i m).1 < 0 := by have := P.d; omega
-  obtain ⟨hs, -, hc, -, -, -⟩ := step_code P.ok m P.pc (CodeWF.pc32 P.wf P.pc) hd'
-  have hn := (traj_succ_eq ε.i m P.pc hd').2.2.2
+  have hnl := (cwf_nl P.wf)
+  obtain ⟨-, -, -, hs, -, hc, -, -, -, hs3⟩ := step_code P.ok P.wf m P.pc hd'
+  have hn := (traj_succ_st P.wf m P.pc hd' hs3).1
   have hw := P.wf.2.2.2.2.2 (traj ε.i m).1 (by have := P.d; omega)
-  simp only [postStub] at hn
-  rw [P.d, hop] at hc hn
   rw [P.d, Int.toNat_natCast] at hw
-  refine ⟨hs, hc, by unfold stepS; rw [P.d, hop], hn, hw⟩
+  have eS : St.S1 ε.i m = (exec (genInsn (traj ε.i m).1 c st.length) ε.i (St.sP ε.i m)).2 := by
+    unfold St.S1 St.ins; rw [hop, P.d]
+  obtain ⟨e1, e2, -, e4, e5, e6, -, -, -, -, -⟩ := St.sP_fields ε.i m hnl
+  have hb := St.pb1_ge ε.i m
+  have hkc := keepC_le (St.keep ε.i m)
+  rw [P.d] at hb
+  obtain ⟨-, -, -, tk, ta, -, -⟩ := St.TL_sP ε.i m hnl
+  refine ⟨hs, eS ▸ hc, eS, ?_, hw, fun hv => ⟨hv, by rw [e2]; omega, by rw [tk]; omega, by rw [ta]; omega⟩,
+    e1, by rw [e2]; exact hb, ?_, (St.S1_snap ε.i m).1⟩
+  · rw [hn]; unfold St.nx St.ins; rw [hop, P.d]
+  · rw [St.keep_eq, e6, hop, P.d]
 
 theorem SG_CONST {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.CONST) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, -, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, -, -, hms, -, hu, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.CONST, Op.ADD])] at en
   opsimp [hop] at hms hu hnx en
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en]; exact hnx) %HG Hj
-  iapply (wp_CONST P.r P.f P.ls hu (by omega) hs hc) $$ Hj K Ht R HV
+  rw [vkF_simple (by decide)] at hk
+  have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+  unfold SGoal; rw [eS] at hv1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HKP $$ %(st.length + 1) %⟨by rw [en]; exact hnx, hv1.trans hvt⟩
+  iapply (wp_CONST P.r P.f P.ls hu (by omega) (hV hvt)) $$ Hj K Ht R HV
 
 omit G HG in
 theorem split_last {α} (l : List α) (n : Nat) (h : n ≤ l.length) :
@@ -223,85 +364,99 @@ theorem split1 {α} {l : List α} (h : 1 ≤ l.length) : ∃ a v, l = a ++ [v] :
 
 theorem SG_POP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.POP) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, -, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, -, hms, -, -, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.POP, Op.ADD])] at en
   opsimp [hop] at hp hms hnx en
+  rw [vkF_simple (by decide)] at hk
+  have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
   obtain ⟨st, v, rfl⟩ := split1 hp
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %st.length %(by rw [en, hnx]; try simp) %HG Hj
+  unfold SGoal; rw [eS] at hv1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HKP $$ %st.length %⟨by rw [en, hnx]; try simp, hv1.trans hvt⟩
   iapply (wp_POP P.r P.f P.ls) $$ Hj K Ht R HV
 
 theorem SG_DUP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.DUP) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, -, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, -, hms, -, -, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.DUP, Op.ADD])] at en
   opsimp [hop] at hp hms hnx en
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
-  iapply (wp_DUP (n := st.length - 1) P.r P.f P.ls (by omega) (by omega) hs hc) $$ Hj K Ht R HV
+  rw [vkF_simple (by decide)] at hk
+  have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+  unfold SGoal; rw [eS] at hv1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HKP $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, hv1.trans hvt⟩
+  iapply (wp_DUP (n := st.length - 1) P.r P.f P.ls (by omega) (by omega) hs (hV hvt) hc) $$ Hj K Ht R HV
 
 theorem SG_DUP2 {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.DUP2) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, -, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, -, hms, -, -, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.DUP2, Op.ADD])] at en
   opsimp [hop] at hp hms hnx en
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 2) %(by rw [en, hnx]; try omega) %HG Hj
-  iapply (wp_DUP2 (n := st.length - 2) P.r P.f P.ls (by omega) (by omega) hs hc) $$ Hj K Ht R HV
+  rw [vkF_simple (by decide)] at hk
+  have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+  unfold SGoal; rw [eS] at hv1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HKP $$ %(st.length + 2) %⟨by rw [en, hnx]; try omega, hv1.trans hvt⟩
+  iapply (wp_DUP2 (n := st.length - 2) P.r P.f P.ls (by omega) (by omega) hs (hV hvt) hc) $$ Hj K Ht R HV
 
 theorem SG_GET_LOCAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.GET_LOCAL) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, -, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, -, hms, -, -, hu, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.GET_LOCAL, Op.ADD])] at en
   opsimp [hop] at hp hms hu hnx en
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
-  iapply (wp_GET_LOCAL P.r P.f P.ls (by rw [P.ls]; exact hu) (by omega) hs hc) $$ Hj K Ht R HV
+  rw [vkF_simple (by decide)] at hk
+  have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+  unfold SGoal; rw [eS] at hv1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HKP $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, hv1.trans hvt⟩
+  iapply (wp_GET_LOCAL P.r P.f P.ls (by rw [P.ls]; exact hu) (by omega) (hV hvt)) $$ Hj K Ht R HV
 
 theorem SG_SET_LOCAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.SET_LOCAL) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, -, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, hms, -, -, hu, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.SET_LOCAL, Op.ADD])] at en
   opsimp [hop] at hp hm0 hms hu hnx en
+  rw [vkF_simple (by decide)] at hk
+  have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
   obtain ⟨st, v, rfl⟩ := split1 hp
   simp only [List.length_append, List.length_singleton] at hm0
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %st.length %(by rw [en, hnx]; try simp) %HG Hj
-  iapply (wp_SET_LOCAL P.r P.f P.ls (by rw [P.ls]; exact hu) (by omega) hs hc) $$ Hj K Ht R HV
+  unfold SGoal; rw [eS] at hv1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HKP $$ %st.length %⟨by rw [en, hnx]; try simp, hv1.trans hvt⟩
+  iapply (wp_SET_LOCAL P.r P.f P.ls (by rw [P.ls]; exact hu) (by omega) hs (hV hvt) hc) $$ Hj K Ht R HV
 
 theorem SG_GET_GLOBAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.GET_GLOBAL) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, -, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, -, hms, -, -, -, hu, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.GET_GLOBAL, Op.ADD])] at en
   opsimp [hop] at hp hms hu hnx en
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
-  iapply (wp_GET_GLOBAL P.r P.f P.ls hu (by omega) hs hc) $$ Hj K Ht R HV
+  rw [vkF_simple (by decide)] at hk
+  have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+  unfold SGoal; rw [eS] at hv1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HKP $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, hv1.trans hvt⟩
+  iapply (wp_GET_GLOBAL P.r P.f P.ls hu (by omega) hs (hV hvt) hc) $$ Hj K Ht R HV
 
 theorem SG_SET_GLOBAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.SET_GLOBAL) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, -, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, hms, -, -, -, hu, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.SET_GLOBAL, Op.ADD])] at en
   opsimp [hop] at hp hm0 hms hu hnx en
+  rw [vkF_simple (by decide)] at hk
+  have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
   obtain ⟨st, v, rfl⟩ := split1 hp
   simp only [List.length_append, List.length_singleton] at hm0
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %st.length %(by rw [en, hnx]; try simp) %HG Hj
-  iapply (wp_SET_GLOBAL P.r P.f P.ls hu (by omega) hs hc) $$ Hj K Ht R HV
+  unfold SGoal; rw [eS] at hv1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HKP $$ %st.length %⟨by rw [en, hnx]; try simp, hv1.trans hvt⟩
+  iapply (wp_SET_GLOBAL P.r P.f P.ls hu (by omega) hs (hV hvt) hc) $$ Hj K Ht R HV
 
 omit G HG in
 theorem split2 {α} {l : List α} (h : 2 ≤ l.length) : ∃ r a b, l = r ++ [a, b] := by
@@ -338,139 +493,216 @@ omit G HG in
 theorem opSize_1 {c : Nat} (h1 : 8 ≤ c) (h2 : c ≤ 32) : opSize c = 1 := by
   unfold opSize opArgBytes; rw [if_neg (by omega), if_neg (by omega)]
 
+/-- Facts at a non-virtual op (`virtKeep` is `-1`). -/
+theorem m1_facts {m : Nat} (hk : St.keep ε.i m = -1) {d : Nat}
+    (hvk : (St.sP ε.i m).virt = decide (0 ≤ St.keep ε.i m))
+    (hpb : (d : Int) - keepC (St.keep ε.i m) ≤ (St.sP ε.i m).pb)
+    (hv1 : (St.S1 ε.i m).virt = (St.sP ε.i m).virt) :
+    (St.sP ε.i m).virt = false ∧ d ≤ (St.sP ε.i m).pb ∧ (St.S1 ε.i m).virt = false := by
+  rw [hk] at hvk hpb
+  rw [keepC_neg (by decide)] at hpb
+  have : (St.sP ε.i m).virt = false := by rw [hvk]; decide
+  exact ⟨this, by omega, hv1.trans this⟩
+
 theorem SG_NOFB {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c : Nat}
     (hop : ε.i.fc.byte (traj ε.i m).1 = c) (h : collectsFeedback c ∧ fbAt ε.i (traj ε.i m).1 = 0) :
     ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, -, -⟩ := P.setup hop
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  obtain ⟨hs, hc, eS, -, -, -, hvk, hpb, hk, hv1⟩ := P.setup hop
+  rw [vkF_nofb h] at hk
+  obtain ⟨-, hP, -⟩ := m1_facts hk hvk hpb hv1
+  have hD := KDP_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
   unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
+  iintro #Hj #IH #HK #HKP #Ht R HV
   ihave D := hD $$ Hj
+  ihave D := KD_of_KDP hP $$ D
+  ihave R := jResP_to hP $$ R
   iapply (wp_NOFB h P.r P.f hs hc) $$ Hj D R
 
 theorem SG_Un {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c : Nat}
     (hop : ε.i.fc.byte (traj ε.i m).1 = c) (h1 : 27 ≤ c) (h2 : c ≤ 32) (hfb : fbAt ε.i (traj ε.i m).1 ≠ 0) :
     ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, -, -, -, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.ADD, Op.SNE]; omega)] at en
   have he := effect_un (m := ε.i.fc) (pc := (traj ε.i m).1) (by omega) (by omega)
   simp only [he, hop, opSize_1 (by omega : 8 ≤ c) h2] at hp hnx en
   have hnx := hnx ⟨by simp [Op.JMP]; omega, by simp [Op.RETURN]; omega⟩
+  rw [vkF_un h1 h2 hfb] at hk
   obtain ⟨st, a, rfl⟩ := split1 hp
   simp only [List.length_append, List.length_singleton] at hm0 hnx
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
-  iapply (wp_Un h1 h2 hfb P.r P.f P.ls hm0 hs hc) $$ Hj D K Ht R HV
+  have hD := KDP_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  by_cases hS : strategy ε.i (traj ε.i m).1 = S_INT ∨ strategy ε.i (traj ε.i m).1 = S_BOOL ∨
+      strategy ε.i (traj ε.i m).1 = S_DOUBLE
+  · rw [if_pos hS] at hk
+    have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+    unfold SGoal; rw [eS] at hv1 ⊢
+    iintro #Hj #IH #HK #HKP #Ht R HV
+    ihave D := hD $$ Hj
+    ihave K := HKP $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, hv1.trans hvt⟩
+    iapply (wp_Un h1 h2 hfb hS P.r P.f P.ls hm0 hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
+  · rw [if_neg hS] at hk
+    obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
+    unfold SGoal; rw [eS] at hvf1 ⊢
+    iintro #Hj #IH #HK #HKP #Ht R HV
+    ihave K := HK $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, fun h => by rw [hvf1] at h; cases h⟩ %HG Hj
+    ihave R := jResP_to hP $$ R
+    iapply (wp_UnG h1 h2 hfb (fun h => hS (.inl h)) (fun h => hS (.inr (.inl h))) (fun h => hS (.inr (.inr h)))
+      P.r P.f P.ls hvf hm0 hs hc) $$ Hj K Ht R HV
 
 theorem SG_GL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.GET_LENGTH) (hfb : fbAt ε.i (traj ε.i m).1 ≠ 0) :
     ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, -, -, -, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.ADD, Op.SNE, Op.GET_LENGTH])] at en
   opsimp [hop] at hp hnx en
+  rw [vkF_arr (by simp) hfb] at hk
   obtain ⟨st, a, rfl⟩ := split1 hp
   simp only [List.length_append, List.length_singleton] at hm0 hnx
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
-  iapply (wp_GL hfb P.r P.f P.ls hm0 hs hc) $$ Hj D K Ht R HV
+  have hD := KDP_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  by_cases hA : strategy ε.i (traj ε.i m).1 = S_ARRAY
+  · rw [if_pos hA] at hk
+    have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+    unfold SGoal; rw [eS] at hv1 ⊢
+    iintro #Hj #IH #HK #HKP #Ht R HV
+    ihave D := hD $$ Hj
+    ihave K := HKP $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, hv1.trans hvt⟩
+    iapply (wp_GL hfb hA P.r P.f P.ls hm0 hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
+  · rw [if_neg hA] at hk
+    obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
+    unfold SGoal; rw [eS] at hvf1 ⊢
+    iintro #Hj #IH #HK #HKP #Ht R HV
+    ihave K := HK $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, fun h => by rw [hvf1] at h; cases h⟩ %HG Hj
+    ihave R := jResP_to hP $$ R
+    iapply (wp_GLG hfb hA P.r P.f P.ls hvf hm0 hs hc) $$ Hj K Ht R HV
 
 theorem SG_GE {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.GET_ELEM) (hfb : fbAt ε.i (traj ε.i m).1 ≠ 0) :
     ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, -, -, -, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.ADD, Op.SNE, Op.GET_ELEM])] at en
   opsimp [hop] at hp hnx en
+  rw [vkF_arr (by simp) hfb] at hk
   obtain ⟨st, a, b, rfl⟩ := split2 hp
   simp only [List.length_append, List.length_cons, List.length_nil] at hm0 hnx
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
-  iapply (wp_GE hfb P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
+  have hD := KDP_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  by_cases hA : strategy ε.i (traj ε.i m).1 = S_ARRAY
+  · rw [if_pos hA] at hk
+    have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+    unfold SGoal; rw [eS] at hv1 ⊢
+    iintro #Hj #IH #HK #HKP #Ht R HV
+    ihave D := hD $$ Hj
+    ihave K := HKP $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, hv1.trans hvt⟩
+    iapply (wp_GE hfb hA P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
+  · rw [if_neg hA] at hk
+    obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
+    unfold SGoal; rw [eS] at hvf1 ⊢
+    iintro #Hj #IH #HK #HKP #Ht R HV
+    ihave K := HK $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, fun h => by rw [hvf1] at h; cases h⟩ %HG Hj
+    ihave R := jResP_to hP $$ R
+    iapply (wp_GEG hfb hA P.r P.f P.ls hvf (by omega) hs hc) $$ Hj K Ht R HV
 
 theorem SG_SE {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.SET_ELEM) (hfb : fbAt ε.i (traj ε.i m).1 ≠ 0) :
     ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, -, -, -, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.ADD, Op.SNE, Op.SET_ELEM])] at en
   opsimp [hop] at hp hnx en
+  rw [vkF_arr (by simp) hfb] at hk
   obtain ⟨st, a, b, v, rfl⟩ := split3 hp
   simp only [List.length_append, List.length_cons, List.length_nil] at hm0 hnx
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
-  iapply (wp_SE hfb P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
+  have hD := KDP_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  by_cases hA : strategy ε.i (traj ε.i m).1 = S_ARRAY
+  · rw [if_pos hA] at hk
+    have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+    unfold SGoal; rw [eS] at hv1 ⊢
+    iintro #Hj #IH #HK #HKP #Ht R HV
+    ihave D := hD $$ Hj
+    ihave K := HKP $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, hv1.trans hvt⟩
+    iapply (wp_SE hfb hA P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
+  · rw [if_neg hA] at hk
+    obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
+    unfold SGoal; rw [eS] at hvf1 ⊢
+    iintro #Hj #IH #HK #HKP #Ht R HV
+    ihave K := HK $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, fun h => by rw [hvf1] at h; cases h⟩ %HG Hj
+    ihave R := jResP_to hP $$ R
+    iapply (wp_SEG hfb hA P.r P.f P.ls hvf (by omega) hs hc) $$ Hj K Ht R HV
 
 theorem SG_NA {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.NEW_ARRAY) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, -, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, hms, -, -, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.ADD, Op.SNE, Op.NEW_ARRAY])] at en
   opsimp [hop] at hp hms hnx en
+  rw [vkF_m1 (by simp)] at hk
+  obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
   obtain ⟨st, es, rfl, hes⟩ := split_last st _ hp
   simp only [List.length_append, hes] at hm0 hms hnx
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
-  iapply (wp_NA hes.symm P.r P.f P.ls (by omega) (by omega) hs hc) $$ Hj K Ht R HV
+  unfold SGoal; rw [eS] at hvf1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HK $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, fun h => by rw [hvf1] at h; cases h⟩ %HG Hj
+  ihave R := jResP_to hP $$ R
+  iapply (wp_NA hes.symm P.r P.f P.ls (by omega) (by omega) hs hvf hc) $$ Hj K Ht R HV
 
 theorem SG_NO {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = 42) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, -, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, -, -, hms, -, -, -, -, -, hnx, -⟩ := hw
   rw [exec_OBJ (show 42 ≤ 42 by decide) (show 42 ≤ 44 by decide)] at en
   opsimp [hop] at hms hnx en
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
-  iapply (wp_NO hop P.r P.f P.ls (by omega) hs hc) $$ Hj K Ht R HV
+  rw [vkF_m1 (by simp)] at hk
+  obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
+  unfold SGoal; rw [eS] at hvf1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HK $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, fun h => by rw [hvf1] at h; cases h⟩ %HG Hj
+  ihave R := jResP_to hP $$ R
+  iapply (wp_NO hop P.r P.f P.ls (by omega) hs hvf hc) $$ Hj K Ht R HV
 
 theorem SG_GP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = 43) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, -, hvk, hpb, hk, hv1⟩ := P.setup hop
   have hd : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1 := by rw [P.d]; omega
   obtain ⟨-, hp, hnx, hms, -⟩ := gp_wf hop hw
   rw [exec_OBJ (show 42 ≤ 43 by decide) (show 43 ≤ 44 by decide)] at en
+  rw [vkF_m1 (by simp)] at hk
+  obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
   obtain ⟨st, v, rfl⟩ := split1 hp
   simp only [List.length_append, List.length_singleton] at hms hnx
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en]; simpa [opSize, opArgBytes] using hnx) %HG Hj
-  iapply (wp_GP hop hd P.r P.f P.ls hms hs hc) $$ Hj K Ht R HV
+  unfold SGoal; rw [eS] at hvf1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HK $$ %(st.length + 1)
+    %⟨by rw [en]; simpa [opSize, opArgBytes] using hnx, fun h => by rw [hvf1] at h; cases h⟩ %HG Hj
+  ihave R := jResP_to hP $$ R
+  iapply (wp_GP hop hd P.r P.f P.ls hms hs hvf hc) $$ Hj K Ht R HV
 
 theorem SG_SP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = 44) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, -, hvk, hpb, hk, hv1⟩ := P.setup hop
   have hd : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1 := by rw [P.d]; omega
   have hms : st.length ≤ ε.i.fc.maxStack := hw.2.2.2.1
   obtain ⟨-, hp, hnx, -⟩ := sp_wf hop hw
   rw [exec_OBJ (show 42 ≤ 44 by decide) (show 44 ≤ 44 by decide)] at en
+  rw [vkF_m1 (by simp)] at hk
+  obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
   obtain ⟨st, o, w, rfl⟩ := split2 hp
   simp only [List.length_append, List.length_cons, List.length_nil] at hms hnx
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en]; simpa [opSize, opArgBytes] using hnx) %HG Hj
-  iapply (wp_SP hop hd P.r P.f P.ls hms hs hc) $$ Hj K Ht R HV
+  unfold SGoal; rw [eS] at hvf1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HK $$ %(st.length + 1)
+    %⟨by rw [en]; simpa [opSize, opArgBytes] using hnx, fun h => by rw [hvf1] at h; cases h⟩ %HG Hj
+  ihave R := jResP_to hP $$ R
+  iapply (wp_SP hop hd P.r P.f P.ls hms hs hvf hc) $$ Hj K Ht R HV
 
 theorem SG_CALL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.CALL) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, -, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, hms, -, -, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (by simp [isBinop, Op.ADD, Op.SNE, Op.CALL])] at en
   opsimp [hop] at hp hms hnx en
+  rw [vkF_m1 (by simp)] at hk
+  obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
   obtain ⟨st, b, rfl, hb⟩ := split_last st _ hp
   obtain ⟨c, args, rfl⟩ : ∃ c args, b = c :: args := by
     cases b with
@@ -478,121 +710,197 @@ theorem SG_CALL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     | cons c args => exact ⟨c, args, rfl⟩
   simp only [List.length_cons, Nat.add_right_cancel_iff] at hb
   simp only [List.length_append, List.length_cons, hb] at hm0 hms hnx
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega)
-  iapply (wp_CALL hb.symm P.r P.f P.ls (by omega) hs hc) $$ Hj K Ht R HV
+  unfold SGoal; rw [eS] at hvf1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave K := HK $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, fun h => by rw [hvf1] at h; cases h⟩
+  ihave R := jResP_to hP $$ R
+  iapply (wp_CALL hb.symm P.r P.f P.ls (by omega) hs hvf hc) $$ Hj K Ht R HV
 
 theorem SG_JMP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.JMP) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, -, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, -, -, -, -, -, -, -, hj, -, -⟩ := hw
   opsimp [hop] at hj
+  rw [vkF_m1 (by simp)] at hk
+  obtain ⟨-, hP, -⟩ := m1_facts hk hvk hpb hv1
   have ht := P.tg _ (by rw [P.d]; omega) (Or.inl hop)
   unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
+  iintro #Hj #IH #HK #HKP #Ht R HV
   ihave J := KJ_of ht $$ IH
+  ihave R := jResP_to hP $$ R
   iapply (wp_JMP P.r P.f P.ls (by rw [hj]; try simp) hc) $$ Hj J R HV
+
+theorem effect_cj {m : FnCode} {pc : Nat}
+    (h : m.byte pc = Op.JMP_IF_FALSE ∨ m.byte pc = Op.JMP_IF_TRUE) : m.effect pc = (1, 0) := by
+  unfold FnCode.effect
+  rcases h with h | h <;> simp [h, Op.CONST, Op.POP, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL,
+    Op.SET_GLOBAL, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE]
 
 theorem SG_CJ {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c : Nat}
     (hop : ε.i.fc.byte (traj ε.i m).1 = c) (hc' : c = Op.JMP_IF_FALSE ∨ c = Op.JMP_IF_TRUE)
     (hfb : fbAt ε.i (traj ε.i m).1 ≠ 0) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, -, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, -, -, -, -, -, hj, hnx, -⟩ := hw
   rw [genInsn_ret0 (by rcases hc' with rfl | rfl <;> simp [isBinop, Op.ADD, Op.SNE, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE])] at en
-  have ht := P.tg _ (by rw [P.d]; omega) (Or.inr (hop ▸ hc'))
-  rcases hc' with rfl | rfl <;> opsimp [hop] at hp hj hnx en <;>
-  · obtain ⟨st, v, rfl⟩ := split1 hp
-    simp only [List.length_append, List.length_singleton] at hm0 hnx hj
-    have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
-    unfold SGoal; rw [eS]
-    iintro #Hj #IH #HK #Ht R HV
-    ihave D := hD $$ Hj
-    ihave K := HK $$ %st.length %(by rw [en, hnx]; try omega) %HG Hj
-    ihave J := KJ_of ht $$ IH
-    iapply (wp_CJ (by simp) hfb P.r P.f P.ls (by rw [hj]; try omega) (by omega) hs hc) $$ Hj D K J Ht R HV
+  have hop' : ε.i.fc.byte (traj ε.i m).1 = Op.JMP_IF_FALSE ∨ ε.i.fc.byte (traj ε.i m).1 = Op.JMP_IF_TRUE := by
+    rw [hop]; exact hc'
+  have ht := P.tg _ (by rw [P.d]; omega) (Or.inr hop')
+  have hj := hj (Or.inr hop')
+  have hnx := hnx (by rw [hop]; rcases hc' with rfl | rfl <;> decide)
+  have h3 : opSize c = 3 := by rcases hc' with rfl | rfl <;> decide
+  rw [effect_cj hop'] at hp hj hnx
+  simp only at hp hj hnx
+  simp only [hop, h3] at hnx en
+  rw [vkF_cj hc' hfb] at hk
+  have hk1 : keepC (St.keep ε.i m) ≤ 1 := by
+    rw [hk]; split
+    · rw [keepC_of (by decide) (by decide)]; decide
+    · rw [keepC_neg (by decide)]; decide
+  have hS1 := St.S1_pb ε.i m (b := st.length - 1) (by omega) (Or.inr hop')
+  rw [eS] at hS1 hv1
+  obtain ⟨st, v, rfl⟩ := split1 hp
+  simp only [List.length_append, List.length_singleton] at hm0 hnx hj hpb hk
+  have hl : (st ++ [v]).length = st.length + 1 := by simp
+  have hvf : (St.sP ε.i m).virt = false → st.length + 1 ≤ (St.sP ε.i m).pb := by
+    intro h; rw [hvk, hk] at h; split at h
+    · simp at h
+    · rw [hk, if_neg (by assumption), keepC_neg (by decide)] at hpb; omega
+  have hvs : (St.sP ε.i m).virt = true → strategy ε.i (traj ε.i m).1 = S_BOOL ∨
+      strategy ε.i (traj ε.i m).1 = S_INT ∨ (St.sP ε.i m).stype.getD st.length 0 = AT_BOOL := by
+    intro h; rw [hvk, hk] at h; split at h
+    · rename_i h'; rwa [show ((st.length + 1 : Nat) : Int) - 1 = (st.length : Int) by omega,
+        Int.toNat_natCast] at h'
+    · simp at h
+  have hD := KDP_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  unfold SGoal; rw [eS]
+  iintro #Hj #IH #HK #HKP #Ht R HV
+  ihave D := hD $$ Hj
+  ihave K := HK $$ %st.length %⟨by rw [en, hnx]; try omega, fun _ => by omega⟩ %HG Hj
+  ihave J := KJ_of ht $$ IH
+  iapply (wp_CJ hc' hfb P.r P.f P.ls (by rw [hj]; try omega) (by omega) hs (by omega) hvf hvs hc)
+    $$ Hj D K J Ht R HV
 
 omit G HG in
 theorem preInsn_epilogue (i : JIn) (m : Nat) :
     (preInsn (traj i m).1 i (traj i m).2).epilogue = epiOff i := by
   have h := (traj_exits i m).2
   rw [startState_eq] at h
-  simp only [preInsn]; split <;> simpa [faState] using h
+  simp only [preInsn]; repeat' split
+  all_goals simpa [faState] using h
 
 theorem SG_RETURN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.RETURN) : ⊢ SGoal ε Φ m x f ls st := by
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, -, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, -, -, -, -, -, -, -, -⟩ := hw
   opsimp [hop] at hp
+  rw [vkF_m1 (by simp)] at hk
+  obtain ⟨hvf, hP, -⟩ := m1_facts hk hvk hpb hv1
   obtain ⟨st, v, rfl⟩ := split1 hp
   simp only [List.length_append, List.length_singleton] at hm0
+  have hep : (St.sP ε.i m).epilogue = epiOff ε.i := by
+    rw [← preInsn_epilogue ε.i m]
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, -⟩ := St.sP_fields ε.i m (cwf_nl P.wf)
+    rw [St.sP_eq ε.i m (cwf_nl P.wf)]; rfl
   unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
+  iintro #Hj #IH #HK #HKP #Ht R HV
   iclear HV
-  iapply (wp_RETURN P.r P.f P.ls (by omega) hs (preInsn_epilogue _ _) hc) $$ Hj R
+  ihave R := jResP_to hP $$ R
+  iapply (wp_RETURN P.r P.f P.ls hvf (by omega) hs hep hc) $$ Hj R
 
 theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c : Nat}
     (hop : ε.i.fc.byte (traj ε.i m).1 = c) (h1 : 8 ≤ c) (h2 : c ≤ 26) (hfb : fbAt ε.i (traj ε.i m).1 ≠ 0)
     (hn : ¬ binFused ε.i (traj ε.i m).1 c) : ⊢ SGoal ε Φ m x f ls st := by
   have hb : isBinop c := by simp [isBinop, Op.ADD, Op.SNE]; omega
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, -, -, -, -, -, -, hnx, -⟩ := hw
   rw [genInsn_ret0 (fun h => hn h.2.2)] at en
   have he := effect_bin (m := ε.i.fc) (pc := (traj ε.i m).1) (by omega) (by omega)
   simp only [he, hop, opSize_1 (by omega : 8 ≤ c) (by omega)] at hp hnx en
   have hnx := hnx ⟨by simp [Op.JMP]; omega, by simp [Op.RETURN]; omega⟩
+  rw [vkF_bin h1 h2 hfb, if_neg hn] at hk
   obtain ⟨st, a, b, rfl⟩ := split2 hp
   simp only [List.length_append, List.length_cons, List.length_nil] at hm0 hnx
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
-  unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
+  have hD := KDP_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  by_cases hG : strategy ε.i (traj ε.i m).1 ≠ S_INT ∧ strategy ε.i (traj ε.i m).1 ≠ S_DOUBLE
+  · rw [if_pos hG] at hk
+    obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
+    unfold SGoal; rw [eS] at hvf1 ⊢
+    iintro #Hj #IH #HK #HKP #Ht R HV
+    ihave K := HK $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, fun h => by rw [hvf1] at h; cases h⟩ %HG Hj
+    ihave R := jResP_to hP $$ R
+    iapply (wp_BinGN hb hfb hn hG.1 hG.2 P.r P.f P.ls hvf (by omega) hs hc) $$ Hj K Ht R HV
+  rw [if_neg hG] at hk
+  have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+  unfold SGoal; rw [eS] at hv1 ⊢
+  iintro #Hj #IH #HK #HKP #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HKP $$ %(st.length + 1) %⟨by rw [en, hnx]; try omega, hv1.trans hvt⟩
   by_cases hI : strategy ε.i (traj ε.i m).1 = S_INT
   · cases hcp : isCompare c
-    · iapply (wp_BinIA hb hfb hI hcp P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
-    · iapply (wp_BinIC hb hfb hI hcp hn P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
-  by_cases hD2 : strategy ε.i (traj ε.i m).1 = S_DOUBLE
-  · by_cases hA : isDArith c
-    · iapply (wp_BinDA hb hfb hD2 hA P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
-    · iapply (wp_BinDC hb hfb hD2 hA hn P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
-  iclear D
-  iapply (wp_BinGN hb hfb hn hI hD2 P.r P.f P.ls (by omega) hs hc) $$ Hj K Ht R HV
+    · iapply (wp_BinIA hb hfb hI hcp P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
+    · iapply (wp_BinIC hb hfb hI hcp hn P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
+  have hD2 : strategy ε.i (traj ε.i m).1 = S_DOUBLE := by
+    apply Classical.byContradiction; intro h; exact hG ⟨hI, h⟩
+  by_cases hA : isDArith c
+  · iapply (wp_BinDA hb hfb hD2 hA P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
+  · iapply (wp_BinDC hb hfb hD2 hA hn P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
 
 theorem SG_BinF {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c : Nat}
     (hop : ε.i.fc.byte (traj ε.i m).1 = c) (h1 : 8 ≤ c) (h2 : c ≤ 26) (hfb : fbAt ε.i (traj ε.i m).1 ≠ 0)
     (hu : binFused ε.i (traj ε.i m).1 c) : ⊢ SGoal ε Φ m x f ls st := by
   have hb : isBinop c := by simp [isBinop, Op.ADD, Op.SNE]; omega
-  obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
+  obtain ⟨hs, hc, eS, en, hw, hV, hvk, hpb, hk, hv1⟩ := P.setup hop
   obtain ⟨-, -, hp, hm0, -, -, -, -, -, -, hnx, -⟩ := hw
   rw [exec_BinF hb hfb hu] at en
   have he := effect_bin (m := ε.i.fc) (pc := (traj ε.i m).1) (by omega) (by omega)
   simp only [he, hop, opSize_1 (by omega : 8 ≤ c) (by omega)] at hp hnx en
   have hnx := hnx ⟨by simp [Op.JMP]; omega, by simp [Op.RETURN]; omega⟩
+  rw [vkF_bin h1 h2 hfb, if_pos hu] at hk
   obtain ⟨-, hl1, hj1, -⟩ := id hu
   have hw1 := P.wf.2.2.2.2.2 ((traj ε.i m).1 + 1) (by rw [hnx]; omega)
   rw [hnx] at hw1
   obtain ⟨-, -, -, -, -, -, -, -, -, hj, hnx1, -⟩ := hw1
   have ht := P.tg ((traj ε.i m).1 + 1) (by rw [hnx]; omega) (Or.inr hj1)
+  have hS1 := St.S1_pb ε.i m (b := st.length - 2) (by
+      have : keepC 2 = 2 := keepC_of (by decide) (by decide)
+      by_cases hG : strategy ε.i (traj ε.i m).1 ≠ S_INT ∧ strategy ε.i (traj ε.i m).1 ≠ S_DOUBLE
+      · rw [if_pos hG] at hk; rw [hk, keepC_neg (by decide)] at hpb; omega
+      · rw [if_neg hG] at hk; rw [hk, this] at hpb; omega)
+    (Or.inl ⟨hop ▸ hb, by rw [P.d]; omega⟩)
+  rw [eS] at hS1
   obtain ⟨st, a, b, rfl⟩ := split2 hp
   simp only [List.length_append, List.length_cons, List.length_nil] at hm0 hnx hj hnx1
-  have hk : ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (st.length : Int) ∧
+  have hl : (st ++ [a, b]).length = st.length + 2 := by simp
+  have hk' : ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (st.length : Int) ∧
       ε.i.fc.depthAt (ε.i.fc.u16 ((traj ε.i m).1 + 2)) = (st.length : Int) := by
     have e1 : ((↑(st.length + 2 - 2 + 1) : Int).toNat - 1) = st.length := by omega
     rcases hj1 with h | h <;> opsimp [h] at hj hnx1 en <;> rw [e1] at hj hnx1 <;>
       exact ⟨by rw [en]; exact hnx1, hj⟩
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  have hD := KDP_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  by_cases hG : strategy ε.i (traj ε.i m).1 ≠ S_INT ∧ strategy ε.i (traj ε.i m).1 ≠ S_DOUBLE
+  · rw [if_pos hG] at hk
+    obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
+    unfold SGoal; rw [eS] at hvf1 ⊢
+    iintro #Hj #IH #HK #HKP #Ht R HV
+    ihave K := HK $$ %st.length %⟨hk'.1, fun h => by rw [hvf1] at h; cases h⟩ %HG Hj
+    ihave J := KJ_of ht $$ IH
+    ihave R := jResP_to hP $$ R
+    iapply (wp_BinGF hb hfb hu hG.1 hG.2 P.r P.f P.ls hvf (by omega) hk'.2 hs hc) $$ Hj K J Ht R HV
+  rw [if_neg hG] at hk
+  have hvt : (St.sP ε.i m).virt = true := by rw [hvk, hk]; simp only [decide_eq_true_eq]; omega
+  have hpb2 : st.length ≤ (St.sP ε.i m).pb := by
+    rw [hk, keepC_of (by decide) (by decide)] at hpb
+    simp only [List.length_append, List.length_cons, List.length_nil] at hpb; omega
   unfold SGoal; rw [eS]
-  iintro #Hj #IH #HK #Ht R HV
+  iintro #Hj #IH #HK #HKP #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %st.length %hk.1 %HG Hj
+  ihave K := HK $$ %st.length %⟨hk'.1, fun _ => by omega⟩ %HG Hj
   ihave J := KJ_of ht $$ IH
   by_cases hI : strategy ε.i (traj ε.i m).1 = S_INT
-  · iapply (wp_BinIF hb hfb hu hI P.r P.f P.ls (by omega) hk.2 hs hc) $$ Hj D K J Ht R HV
-  by_cases hD2 : strategy ε.i (traj ε.i m).1 = S_DOUBLE
-  · iapply (wp_BinDF hb hfb hu hD2 P.r P.f P.ls (by omega) hk.2 hs hc) $$ Hj D K J Ht R HV
-  iclear D
-  iapply (wp_BinGF hb hfb hu hI hD2 P.r P.f P.ls (by omega) hk.2 hs hc) $$ Hj K J Ht R HV
+  · iapply (wp_BinIF hb hfb hu hI P.r P.f P.ls (by omega) hk'.2 hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hpb2 hc) $$ Hj D K J Ht R HV
+  have hD2 : strategy ε.i (traj ε.i m).1 = S_DOUBLE := by
+    apply Classical.byContradiction; intro h; exact hG ⟨hI, h⟩
+  iapply (wp_BinDF hb hfb hu hD2 P.r P.f P.ls (by omega) hk'.2 hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hpb2 hc) $$ Hj D K J Ht R HV
 
 /-- The dispatch over the opcode. -/
 theorem SG_all {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) : ⊢ SGoal ε Φ m x f ls st := by
@@ -643,11 +951,20 @@ theorem SG_all {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) : �
 
 theorem HK_of {m : Nat} (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1) :
     ⊢ □ (∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ SS (HG := HG1) ε Φ (m + 1)) -∗
-      □ (∀ n : Nat, ⌜ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (n : Int)⌝ -∗
-        ∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ KF (HG := HG1) ε Φ (stepS ε.i m) n) := by
-  iintro #HS !> %n %hn %HG1 #Hj1
+      □ (∀ n : Nat, ⌜ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (n : Int) ∧
+          ((St.S1 ε.i m).virt = true → n ≤ (St.S1 ε.i m).pb)⌝ -∗
+        ∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ KF (HG := HG1) ε Φ (St.S1 ε.i m) n) := by
+  iintro #HS !> %n %⟨hn, hv⟩ %HG1 #Hj1
   ihave #HS1 := HS $$ %HG1 Hj1
-  iapply (KF_step (HG := HG1) m hpc hd0 n hn) $$ Hj1 HS1
+  iapply (KF_step (HG := HG1) m hpc hd0 n hn hv) $$ Hj1 HS1
+
+theorem HKP_of {m : Nat} (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1) :
+    ⊢ jCtx ε Φ -∗ □ (∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ SS (HG := HG1) ε Φ (m + 1)) -∗
+      □ (∀ n : Nat, ⌜ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (n : Int) ∧ (St.S1 ε.i m).virt = true⌝ -∗
+        KFP ε Φ (St.S1 ε.i m) n) := by
+  iintro #Hj #HS !> %n %⟨hn, hv⟩
+  ihave #HS1 := HS $$ %HG Hj
+  iapply (KFP_step m hpc hd0 n hn hv) $$ Hj HS1
 
 /-- One step of the main loop, given the next in any heap epoch. -/
 theorem SS_step (m : Nat) : ⊢ jCtx ε Φ -∗ □ ▷ (∀ m', SS ε Φ m') -∗
@@ -660,15 +977,30 @@ theorem SS_step (m : Nat) : ⊢ jCtx ε Φ -∗ □ ▷ (∀ m', SS ε Φ m') -�
     iintro !> %x %f %ls %st %⟨hpc, hd, -⟩
     exact absurd ⟨hpc, by omega⟩ hp
   ihave #HK := HK_of (Φ := Φ) hp.1 hp.2 $$ HS
+  ihave #HKP := HKP_of (Φ := Φ) hp.1 hp.2 $$ Hj HS
   unfold SS
+  rw [show preInsn (traj ε.i m).1 ε.i (traj ε.i m).2 = St.s0 ε.i m from rfl]
   iintro !> %x %f %ls %st %⟨hpc, hd, hr, hf, hls⟩ #Ht R HV
-  have P : SPre ε m x f ls st := ⟨hpc, hd, hr, hf, hls, hok, hwf, htg⟩
   have hd' : ¬ ε.i.fc.depthAt (traj ε.i m).1 < 0 := by omega
-  have hbl := (step_code hok m hpc (CodeWF.pc32 hwf hpc) hd').2.2.2.1
+  obtain ⟨-, hbl, hF1, -⟩ := step_code hok hwf m hpc hd'
   rw [← hbl]
+  obtain ⟨-, e2, -, e4, e5, e6, e7, e8, e9, -, -⟩ := St.sP_fields ε.i m (cwf_nl hwf)
+  have hpos : (St.s0 ε.i m).buf.length + (St.fw1 ε.i m).length = (St.sP ε.i m).buf.length := by
+    rw [e9, List.length_append]
+  have hpb : St.pb1 ε.i m = (St.sP ε.i m).pb := e2.symm
+  unfold St.fw1 at hF1 hpos
+  unfold St.pb1 at hpb
+  have := St.keepC_nonneg (St.keep ε.i m)
+  iapply (wp_flushBelow hF1 hr hls (by omega) (cwf_ms hwf hd)) $$ Hj R
+  iintro %x' %hx' R
+  rw [hpos, hpb, ← e4, ← e5]
+  have hr' : RegsOk ε x' ls := hr.agree (fun j hj => hx' j (by rintro rfl; exact hj (by decide))
+    (by rintro rfl; exact hj (by decide)))
+  have P : SPre ε m x' f ls st := ⟨hpc, hd, hr', hf, hls, hok, hwf, htg⟩
+  ihave #Ht2 := tyOk_congr e6 e7 e8 $$ Ht
   have hG := SG_all (Φ := Φ) P
   unfold SGoal SS at hG
-  iapply hG $$ Hj IH HK Ht R HV
+  iapply hG $$ Hj IH HK HKP Ht2 R HV
 
 omit HG in
 theorem SS_ind (k : Nat) : ∀ m, ε.i.fc.len - (traj ε.i m).1 ≤ k → ∀ HG0 : HeapGS,

@@ -343,7 +343,8 @@ theorem step_code {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.CodeW
       -(2 ^ 20) ≤ poff (N - 1) (proCode i).length ∧ poff (N - 1) (proCode i).length < 2 ^ 20 ∧
       -(2 ^ 20) ≤ poff S3.buf.length N ∧ poff S3.buf.length N < 2 ^ 20 ∧
       Seg (compile i).buf S3.buf.length
-        (encJ (poff S3.buf.length N) ZERO :: l0 ++ l1 ++ [encJ (poff (N - 1) (proCode i).length) ZERO])) := by
+        (encJ (poff S3.buf.length N) ZERO :: l0 ++ l1 ++ [encJ (poff (N - 1) (proCode i).length) ZERO])) ∧
+    StW S3 := by
   intro pc s0 sP S1 S3 N l0 l1
   have hnl : i.fc.nlocals < 2 ^ 20 := by have := hwf.2.2.1; omega
   have hp' : pc < 2 ^ 31 := by have := hwf.2.1; omega
@@ -441,7 +442,7 @@ theorem step_code {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.CodeW
   obtain ⟨hc3, hN0, hG⟩ := hCF
   obtain ⟨hcS1, hc13⟩ := CF.split (Nat.le_trans hP0.len he.len) he3 hc3
   obtain ⟨hc0P, hcP1⟩ := CF.split hP0.len he hcS1
-  refine ⟨hs0, by rw [hb0], ?_, hsP, he, hcP1, fun hc => ?_, hN0, hG⟩
+  refine ⟨hs0, by rw [hb0], ?_, hsP, he, hcP1, fun hc => ?_, hN0, hG, hs3⟩
   · exact CF.app' hs0 (by show (St.sP i m).buf = _; rw [eP]) (by show (St.sP i m).fix = _; rw [eP])
       (by show (St.sP i m).guards = _; rw [eP]) hc0P
   · refine CF.app' hs1 (by rw [f8, if_pos hc]) f1 f2 hc13
