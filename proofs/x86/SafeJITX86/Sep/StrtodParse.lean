@@ -254,6 +254,112 @@ theorem sd_c40 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : d
   termination_by j => str.length - j
   decreasing_by omega
 
+set_option maxHeartbeats 8000000 in
+/-- `0x410c29`: the first exponent digit at `rdi = s + j` (the mantissa ends at `s + i`). -/
+theorem sd_c29 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : ds.length = 801)
+    {nd : Nat} (hnd : nd ≤ 800) (hd0 : 0 < nd → ds.getD 0 0 ≠ 0) {i j : Nat}
+    (hi : i ≤ str.length) (hj : j ≤ str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410c29#64)
+    (h0 : (f .GPR)[0]! = s + BitVec.ofNat 64 i) (h7 : (f .GPR)[7]! = s + BitVec.ofNat 64 j)
+    (h2 : (f .GPR)[2]! = ((str ++ [0]).getD j 0).setWidth 64)
+    (h8 : (f .GPR)[8]! = e) (h1 : (f .GPR)[1]! = BitVec.ofNat 64 nd)
+    (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
+    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+      sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+      bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
+      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
+      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  generalize hG : f .GPR = G0 at *
+  iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
+  xstep Hc
+  have k6 : gpr32 f 6 = ((str ++ [0]).getD j 0).setWidth 32 := by
+    simp only [gpr32]; sd_r; rw [h2]; simp
+  xstep Hc
+  rw [k6] at hgpr
+  have k6' : gpr32 f 6 = ((str ++ [0]).getD j 0).setWidth 32 - 48#32 := by
+    simp only [gpr32]; sd_r; simp
+  xstep Hc
+  rw [k6'] at hzf hcf
+  xstep Hc
+  split at hrip
+  · iapply (sd_c7d hpr' hl hnd hd0 hcfg hrip (k := i) hi
+      (by sd_r; exact h0) (by sd_r; exact h8) (by sd_r; exact h1)
+      (by sd_r) (by sd_r)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+  · rename_i h
+    have hc : (str ++ [0]).getD j 0 ≠ 0 := by
+      intro hz; rw [hz] at h; revert h; decide
+    xstep Hc; xstep Hc
+    iapply (sd_c40 hpr' hr hl hnd hd0 j (sd_nz hj hc) f hcfg hrip
+      (by sd_r; exact h7) (by sd_r; exact h8) (by sd_r; exact h1)
+      (by sd_r) (by sd_r)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+
+set_option maxHeartbeats 8000000 in
+/-- `0x410c07`: after the mantissa (ending at `s + i`, with the next character in EDX), an
+optional exponent. -/
+theorem sd_c07 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : ds.length = 801)
+    {nd : Nat} (hnd : nd ≤ 800) (hd0 : 0 < nd → ds.getD 0 0 ≠ 0) {i : Nat}
+    (hi : i ≤ str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410c07#64)
+    (h0 : (f .GPR)[0]! = s + BitVec.ofNat 64 i)
+    (h2 : (f .GPR)[2]! = ((str ++ [0]).getD i 0).setWidth 64)
+    (h8 : (f .GPR)[8]! = e) (h1 : (f .GPR)[1]! = BitVec.ofNat 64 nd)
+    (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
+    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+      sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+      bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
+      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
+      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have k2 : gpr32 f 2 = ((str ++ [0]).getD i 0).setWidth 32 := by
+    simp only [gpr32]; rw [h2]; simp
+  generalize hG : f .GPR = G0 at *
+  iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
+  xstep Hc
+  rw [k2] at hgpr
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · iapply (sd_c7d hpr' hl hnd hd0 hcfg hrip (k := i) hi
+      (by sd_r; exact h0) (by sd_r; exact h8) (by sd_r; exact h1)
+      (by sd_r) (by sd_r)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+  rename_i h
+  have hc : (str ++ [0]).getD i 0 ≠ 0 := by
+    intro hz; rw [hz] at h; revert h; decide
+  have hi' := sd_nz hi hc
+  have ha1 : G0[0]! + 1#64 = s + BitVec.ofNat 64 (i + 1) := by rw [h0]; exact sd_adv s i 1
+  have ha2 : G0[0]! + 2#64 = s + BitVec.ofNat 64 (i + 2) := by rw [h0]; exact sd_adv s i 2
+  xstep Hc with HS (v := (str ++ [0]).getD (i + 1) 0)
+  all_goals try rw [ha1]
+  · exact (huser (i + 1) (by simp; omega)).canonical
+  · exact hdat.load1 (by simp; omega)
+  · exact hdat.readable hfit hr (by simp; omega)
+  xstep Hc
+  have k6 : gpr32 f 6 = ((str ++ [0]).getD (i + 1) 0).setWidth 32 - 43#32 := by
+    simp only [gpr32]; sd_r; bv_omega
+  xstep Hc
+  rw [k6] at hzf
+  xstep Hc
+  split at hrip
+  · rename_i h'
+    have hc1 : (str ++ [0]).getD (i + 1) 0 ≠ 0 := by
+      intro hz; rw [hz] at h'; revert h'; decide
+    have hi'' := sd_nz hi' hc1
+    xstep Hc; xstep Hc; xstep Hc
+    xstep Hc with HS (v := (str ++ [0]).getD (i + 2) 0)
+    all_goals try rw [ha2]
+    · exact (huser (i + 2) (by simp; omega)).canonical
+    · exact hdat.load1 (by simp; omega)
+    · exact hdat.readable hfit hr (by simp; omega)
+    xstep Hc; xstep Hc
+    iapply (sd_c29 hpr' hr hl hnd hd0 (i := i) (j := i + 2) (by omega) (by omega) hcfg hrip
+      (by sd_r; exact h0) (by sd_r; rw [ha2]) (by sd_r) (by sd_r; exact h8) (by sd_r; exact h1)
+      (by sd_r) (by sd_r)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+  · xstep Hc; xstep Hc
+    iapply (sd_c29 hpr' hr hl hnd hd0 (i := i) (j := i + 1) (by omega) (by omega) hcfg hrip
+      (by sd_r; exact h0) (by sd_r; rw [ha1]) (by sd_r) (by sd_r; exact h8) (by sd_r; exact h1)
+      (by sd_r) (by sd_r)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+
 end
 
 end SafeJIT.X86.Sep
