@@ -187,7 +187,7 @@ abbrev peFr (sp : Addr) (Gr : Vector (BitVec 64) 16) : IP :=
 def PR (sp : Addr) (Gr : Vector (BitVec 64) 16) (G : Vector (BitVec 64) 16) : Prop :=
   G[4]! = sp - 24 ∧ ∀ i ∈ [12, 13, 14, 15], G[i]! = Gr[i]!
 
-theorem peFr_close {sp : Addr} {Gr : Vector (BitVec 64) 16} (hsl : 1592 ≤ sp.toNat) :
+theorem peFr_close {sp : Addr} {Gr : Vector (BitVec 64) 16} (_hsl : 1592 ≤ sp.toNat) :
     peFr sp Gr ⊢ slots (sp - 1584) 198 := by
   iintro ⟨Hs, H0, H1, H2, H3⟩
   ihave H0 := slots_of_word $$ H0
@@ -453,7 +453,7 @@ theorem perr_chk2 (hpr' : pm'.r = true) (hsl : 1592 ≤ sp.toNat) {os' : OS} (hs
       $$ Hc Ht Hfr Hos HF HR Hr K
 
 /-- A call to `__stdio_write(stderr, p, n)` from `perror` (RSP = `sp - 32` after the push). -/
-theorem perr_sw (hsl : 1592 ≤ sp.toNat) {os' : OS} (hs : SameFds os os') {fd u af : BitVec 32}
+theorem perr_sw (_hsl : 1592 ≤ sp.toNat) {os' : OS} (hs : SameFds os os') {fd u af : BitVec 32}
     {pos : Nat} (hout : OutFd os fd) {dq : DFrac} {p : Perm} {bs : List Byte} {ra1 : Addr}
     {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40fdf0#64) (h4 : (f .GPR)[4]! = sp - 32)
     (h7 : (f .GPR)[7]! = pe) (hlen : bs.length = (f .GPR)[2]!.toNat) :
@@ -511,7 +511,7 @@ theorem perr_nl (hpr' : pm'.r = true) (hsl : 1592 ≤ sp.toNat) {os' : OS} (hs :
     rw [hgpr]
     simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl <;>
-      simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self] <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;>
       exact hcs _ (by simp)
   ihave H0 : bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) $$ [H0]
   · rw [← bytesOf_qword]; iexact H0
@@ -575,7 +575,7 @@ theorem perr_unk (hpr' : pm'.r = true) (hsl : 1592 ≤ sp.toNat) (hal : sp.toNat
     rw [hgpr]
     simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl <;>
-      simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self] <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;>
       exact hcs _ (by simp)
   have hout' : OutFd os' fd := by obtain ⟨c, h⟩ := hout; exact ⟨c, by rw [hs.1]; exact h⟩
   have M := fprintf_spec (E := E) (Φ := Φ) (os := os') (fd := fd) (u := u) (af := af) (pos := pos)
@@ -656,7 +656,7 @@ theorem perr_msg2 (hpr' : pm'.r = true) (hsl : 1592 ≤ sp.toNat) {os' : OS} (hs
     rw [hgpr]
     simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl <;>
-      simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self] <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;>
       exact hcs _ (by simp)
   ihave H0 : bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) $$ [H0]
   · rw [← bytesOf_qword]; iexact H0
@@ -764,13 +764,13 @@ theorem perr_msg (hpr' : pm'.r = true) (hsl : 1592 ≤ sp.toNat) (hal : sp.toNat
   have k7 : (f .GPR)[7]! = w := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact r3
   have k3 : (f .GPR)[3]! = w := by
-    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact r3
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact r3
   have kcs : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]! := by
     intro i hi
     rw [hgpr]
     simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl <;>
-      simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self] <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;>
       exact hp2.2 _ (by simp)
   ihave H0 : bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) $$ [H0]
   · rw [← bytesOf_qword]; iexact H0
@@ -797,4 +797,302 @@ theorem perr_msg (hpr' : pm'.r = true) (hsl : 1592 ≤ sp.toNat) (hal : sp.toNat
   isplitl [H1]; · iexact H1
   isplitl [H2]; · iexact H2
   iexact H3
+set_option maxHeartbeats 4000000 in
+/-- `perror` writes `": "` after the prefix (`0x410637`), then the message. -/
+theorem perr_colon (hpr' : pm'.r = true) (hsl : 1592 ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
+    (hpe : pe ≠ 0) {pm : Perm} (hpm : pm.r = true) {os' : OS} (hs : SameFds os os')
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410637#64) (hp : PR sp Gr (f .GPR)) :
+    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
+      (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
+      bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  obtain ⟨h4, hcs⟩ := hp
+  generalize hG : f .GPR = G0 at *
+  iintro #Hc #Ht #Hfm #Hro ⟨Hs, H0, H1, H2, H3⟩ Hos ⟨%fd, %u, %af, %pos, %hout, HF⟩ ⟨He, Herr, Hstr, Hbn, Hd⟩ Hr K
+  xstep Hc; xstep Hc
+  rw [ptsN_eq_bytes 8 _ pe]
+  xstep Hc with He (v := pe)
+  all_goals try (rw [bytesOf_qword] at hdat; exact hdat.load8 hfit)
+  all_goals try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [bytesOf]))
+  rw [← ptsN_eq_bytes 8 _ pe]
+  ihave ⟨%w0, H0⟩ := H0
+  rw [ptsN_eq_bytes 8 (sp - 32) w0]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41064d#64 := ⟨_, rfl⟩
+  xstep Hc with H0 writes (bytesOf 8 ra1)
+  all_goals try rw [h4, show sp - 24 - 8 = sp - 32 by bv_omega]
+  all_goals try (subst hra1; mside)
+  have k4 : (f .GPR)[4]! = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [h4]; bv_omega
+  have k7 : (f .GPR)[7]! = pe := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have k2 : (f .GPR)[2]! = 2#64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have k6 : (f .GPR)[6]! = 0x412012#64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have kcs : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    rw [hgpr]
+    simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;>
+      exact hcs _ (by simp)
+  ihave H0 : bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) $$ [H0]
+  · rw [← bytesOf_qword]; iexact H0
+  iapply (perr_sw (bs := [58, 32]) (dq := .discard) (p := pm) hsl hs hout hcfg hrip k4 k7 (by rw [k2]; rfl))
+    $$ Ht Hs H0 Hos HF []
+  · rw [k6]; icases Hro with ⟨-, -, -, Hcl, -⟩; iexact Hcl
+  iintro %f' %os'' %pos' %hx %hs2 Hs H0 Hos HF -
+  clear hcfg hrip
+  obtain ⟨hcfg, hrip, h4', hcs'⟩ := hx
+  rw [hra1] at hrip
+  have hp' : PR sp Gr (f' .GPR) := by
+    refine ⟨by rw [h4']; bv_omega, fun i hi => ?_⟩
+    have hi' := hi
+    simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi'
+    rw [hcs' i (by rcases hi' with rfl | rfl | rfl | rfl <;> decide), kcs i hi]
+  xstep Hc
+  iapply (perr_msg hpr' hsl hal hpe hpm hs2 hcfg hrip (by rw [hgpr]; exact hp'))
+    $$ Hc Ht Hfm Hro [Hs H0 H1 H2 H3] Hos [HF] [He Herr Hstr Hbn Hd] Hr K
+  · isplitl [Hs]; · iexact Hs
+    isplitl [H0]; · iexact H0
+    isplitl [H1]; · iexact H1
+    isplitl [H2]; · iexact H2
+    iexact H3
+  · iexists fd, u, af, pos'; isplitr; · ipureintro; exact hout
+    iexact HF
+  · isplitl [He]; · iexact He
+    isplitl [Herr]; · iexact Herr
+    isplitl [Hstr]; · iexact Hstr
+    isplitl [Hbn]; · iexact Hbn
+    iexact Hd
+
+set_option maxHeartbeats 4000000 in
+/-- `perror` writes the prefix `s` (after `strlen`, `0x410625`). -/
+theorem perr_pre (hpr' : pm'.r = true) (hsl : 1592 ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
+    (hpe : pe ≠ 0) {pm : Perm} (hpm : pm.r = true) (hsn : s.length < 2 ^ 64) {os' : OS} (hs : SameFds os os')
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410625#64) (hp : PR sp Gr (f .GPR))
+    (h3 : (f .GPR)[3]! = Gr[7]!) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 s.length) :
+    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
+      (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
+      bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  obtain ⟨h4, hcs⟩ := hp
+  generalize hG : f .GPR = G0 at *
+  iintro #Hc #Ht #Hfm #Hro ⟨Hs, H0, H1, H2, H3⟩ Hos ⟨%fd, %u, %af, %pos, %hout, HF⟩
+    ⟨He, Herr, Hstr, Hbn, Hd⟩ Hr K
+  unfold cstrQ
+  icases Hstr with ⟨%h0s, Hstr⟩
+  ihave ⟨Hstr, Hz⟩ := (bytesQ_append s [0] _).1 $$ Hstr
+  rw [ptsN_eq_bytes 8 _ pe]
+  xstep Hc with He (v := pe)
+  all_goals try (rw [bytesOf_qword] at hdat; exact hdat.load8 hfit)
+  all_goals try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [bytesOf]))
+  rw [← ptsN_eq_bytes 8 _ pe]
+  xstep Hc; xstep Hc
+  ihave ⟨%w0, H0⟩ := H0
+  rw [ptsN_eq_bytes 8 (sp - 32) w0]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410637#64 := ⟨_, rfl⟩
+  xstep Hc with H0 writes (bytesOf 8 ra1)
+  all_goals try rw [h4, show sp - 24 - 8 = sp - 32 by bv_omega]
+  all_goals try (subst hra1; mside)
+  have k4 : (f .GPR)[4]! = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [h4]; bv_omega
+  have k7 : (f .GPR)[7]! = pe := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have k2 : (f .GPR)[2]! = BitVec.ofNat 64 s.length := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h0
+  have k6 : (f .GPR)[6]! = Gr[7]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h3
+  have kcs : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    rw [hgpr]
+    simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;>
+      exact hcs _ (by simp)
+  ihave H0 : bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) $$ [H0]
+  · rw [← bytesOf_qword]; iexact H0
+  iapply (perr_sw (bs := s) (dq := dqs) (p := ps) hsl hs hout hcfg hrip k4 k7
+    (by rw [k2, BitVec.toNat_ofNat]; omega)) $$ Ht Hs H0 Hos HF [Hstr]
+  · rw [k6]; iexact Hstr
+  iintro %f' %os'' %pos' %hx %hs2 Hs H0 Hos HF Hstr
+  obtain ⟨hc', hr', h4', hcs'⟩ := hx
+  rw [hra1] at hr'
+  have hp' : PR sp Gr (f' .GPR) := by
+    refine ⟨by rw [h4']; bv_omega, fun i hi => ?_⟩
+    have hi' := hi
+    simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi'
+    rw [hcs' i (by rcases hi' with rfl | rfl | rfl | rfl <;> decide), kcs i hi]
+  iapply (perr_colon hpr' hsl hal hpe hpm hs2 hc' hr' hp')
+    $$ Hc Ht Hfm Hro [Hs H0 H1 H2 H3] Hos [HF] [He Herr Hstr Hz Hbn Hd] Hr K
+  · isplitl [Hs]; · iexact Hs
+    isplitl [H0]; · iexact H0
+    isplitl [H1]; · iexact H1
+    isplitl [H2]; · iexact H2
+    iexact H3
+  · iexists fd, u, af, pos'; isplitr; · ipureintro; exact hout
+    iexact HF
+  · isplitl [He]; · iexact He
+    isplitl [Herr]; · iexact Herr
+    isplitl [Hstr Hz]
+    · unfold cstrQ
+      isplitr; · ipureintro; exact h0s
+      iapply (bytesQ_append s [0] _).2
+      isplitl [Hstr]; · rw [← k6]; iexact Hstr
+      iexact Hz
+    isplitl [Hbn]; · iexact Hbn
+    iexact Hd
+
 end pe
+
+theorem pe_slots4 {sp : Addr} :
+    slots (sp - 32) 4 ⊢ word8 (sp - 32) ∗ word8 (sp - 24) ∗ word8 (sp - 16) ∗ word8 (sp - 8) := by
+  simp only [slots]
+  rw [show sp - 32 + 8 = sp - 24 by bv_omega, show sp - 24 + 8 = sp - 16 by bv_omega,
+    show sp - 16 + 8 = sp - 8 by bv_omega]
+  iintro ⟨H0, H1, H2, H3, -⟩
+  isplitl [H0]; · iexact H0
+  isplitl [H1]; · iexact H1
+  isplitl [H2]; · iexact H2
+  iexact H3
+
+theorem pe_errno_open : errno ⊢ ∃ w : BitVec (8 * 4), bytesAt 0x43d284#64 rwPerm (bytesOf 4 w) := by
+  unfold errno; iintro ⟨%w, H⟩; iexists w; rw [ptsN_eq_bytes]; iexact H
+
+theorem pe_errno_intro {w : BitVec (8 * 4)} : bytesAt 0x43d284#64 rwPerm (bytesOf 4 w) ⊢ errno := by
+  unfold errno; iintro H; iexists w; rw [ptsN_eq_bytes]; iexact H
+
+set_option maxHeartbeats 4000000 in
+spec_holds perror_spec := by
+  replace hrip : f .RIP = 0x410570#64 := hrip
+  generalize hGr : f .GPR = Gr at *
+  generalize hsp : Gr[4]! = sp at *
+  iintro #Ht #Hfm #Hro Hs Hos HF HR Hr K
+  ihave #Hc := perr_code $$ Ht
+  ihave ⟨Hs, H4⟩ := (slots_split (a := sp - 1584) (b := sp - 32) 194 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨H0, H1, H2, H3⟩ := pe_slots4 $$ H4
+  ihave ⟨%w3, H3⟩ := H3
+  rw [ptsN_eq_bytes 8 (sp - 8) w3]
+  xstep Hc with H3 writes (bytesOf 8 Gr[5]!)
+  all_goals try rw [hsp]
+  all_goals try mside
+  ihave H3 := ptsN_of_bytes $$ H3
+  ihave ⟨%w2, H2⟩ := H2
+  rw [ptsN_eq_bytes 8 (sp - 16) w2]
+  xstep Hc with H2 writes (bytesOf 8 Gr[3]!)
+  all_goals try rw [hsp, show sp - 8 - 8 = sp - 16 by bv_omega]
+  all_goals try mside
+  ihave H2 := ptsN_of_bytes $$ H2
+  xstep Hc
+  icases HR with ⟨He, Herr, Hstr, Hbn, Hd⟩
+  ihave Herr := pe_errno_open $$ Herr
+  icases Herr with ⟨%we, Herr⟩
+  xstep Hc with Herr (v := we)
+  all_goals try exact perr_load4 hdat hfit
+  all_goals try (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf]))
+  ihave Herr := pe_errno_intro $$ Herr
+  xstep Hc; xstep Hc
+  have hpr : PR sp Gr (f .GPR) := by
+    refine ⟨?_, fun i hi => ?_⟩
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+      rw [hsp]; bv_omega
+    · rw [hgpr]; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl <;> simp (disch := decide) only [vector_set!_getElem!_ne]
+  have h7 : (f .GPR)[7]! = Gr[7]! := by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]
+  ihave Hfr : peFr sp Gr $$ [Hs H0 H1 H2 H3]
+  · isplitl [Hs]; · iexact Hs
+    isplitl [H0]; · iexact H0
+    isplitl [H1]; · iexact H1
+    isplitl [H2]; · iexact H2
+    iexact H3
+  by_cases hs0 : Gr[7]! = 0
+  · rw [if_pos (by rw [hs0]; decide)] at hrip
+    iapply (perr_msg hpr' hsl hal hpe hpm (SameFds.refl os) hcfg hrip hpr)
+      $$ Hc Ht Hfm Hro Hfr Hos HF [He Herr Hstr Hbn Hd] Hr K
+    isplitl [He]; · iexact He
+    isplitl [Herr]; · iexact Herr
+    isplitl [Hstr]; · iexact Hstr
+    isplitl [Hbn]; · iexact Hbn
+    iexact Hd
+  rw [if_neg (by revert hs0; bv_decide)] at hrip
+  unfold cstrQ
+  icases Hstr with ⟨%h0s, Hstr⟩
+  xstep Hc with Hstr (v := (s ++ [0]).getD 0 0)
+  all_goals try rw [h7]
+  all_goals try (simpa using (huser 0 (by simp)).canonical)
+  all_goals try (simpa using hdat.load1 (i := 0) (by simp))
+  all_goals try (simpa using hdat.readable hfit hps (n := 1) (off := 0) (by simp))
+  xstep Hc; xstep Hc
+  have hz := cstr_getD_eq_zero h0s (j := 0) (by omega)
+  have hpr2 : PR sp Gr (f .GPR) := by
+    refine ⟨?_, fun i hi => ?_⟩
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+      rw [hsp]; bv_omega
+    · rw [hgpr]; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl <;> simp (disch := decide) only [vector_set!_getElem!_ne]
+  by_cases hl : 0 = s.length
+  · rw [hz.2 hl, if_neg (by decide)] at hrip
+    iapply (perr_msg hpr' hsl hal hpe hpm (SameFds.refl os) hcfg hrip hpr2)
+      $$ Hc Ht Hfm Hro Hfr Hos HF [He Herr Hstr Hbn Hd] Hr K
+    isplitl [He]; · iexact He
+    isplitl [Herr]; · iexact Herr
+    isplitl [Hstr]
+    · unfold cstrQ; isplitr; · ipureintro; exact h0s
+      iexact Hstr
+    isplitl [Hbn]; · iexact Hbn
+    iexact Hd
+  rw [if_pos (by rw [beq_eq_false_iff_ne.2 (mt hz.1 hl)]; decide)] at hrip
+  icases Hfr with ⟨Hs, H0, H1, H2, H3⟩
+  have h4 := hpr2.1
+  ihave ⟨%w0, H0⟩ := H0
+  rw [ptsN_eq_bytes 8 (sp - 32) w0]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410625#64 := ⟨_, rfl⟩
+  xstep Hc with H0 writes (bytesOf 8 ra1)
+  all_goals try rw [hsp, show sp - 8 - 8 - 8#64 - 8 = sp - 32 by bv_omega]
+  all_goals try (subst hra1; mside)
+  have k4 : (f .GPR)[4]! = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    rw [hsp]; bv_omega
+  have k7 : (f .GPR)[7]! = Gr[7]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]
+  have k3 : (f .GPR)[3]! = Gr[7]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have kcs : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    rw [hgpr]
+    simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  ihave H0 : bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) $$ [H0]
+  · rw [← bytesOf_qword]; iexact H0
+  have M := strlen_spec (E := E) (Φ := Φ) (s := s) (ra := ra1) (dq := dqs) (dq' := .own 1)
+    (pm := ps) (pm' := rwPerm) hcfg (by rw [hrip]; try rfl) h0s hps rfl
+  rw [k4, k7] at M
+  iapply M $$ Ht Hstr H0
+  iintro %f' %⟨hc', hr', hg'⟩ Hstr H0
+  rw [hra1] at hr'
+  have hp' : PR sp Gr (f' .GPR) := by
+    refine ⟨by rw [hg']; simp (disch := decide) only [vector_set!_getElem!_self]; bv_omega, fun i hi => ?_⟩
+    rw [← kcs i hi, hg']
+    simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have g3 : (f' .GPR)[3]! = Gr[7]! := by
+    rw [hg']; simp (disch := decide) only [vector_set!_getElem!_ne]; exact k3
+  have g0 : (f' .GPR)[0]! = BitVec.ofNat 64 s.length := by
+    rw [hg']; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  iapply (perr_pre hpr' hsl hal hpe hpm hsn (SameFds.refl os) hc' hr' hp' g3 g0)
+    $$ Hc Ht Hfm Hro [Hs H0 H1 H2 H3] Hos HF [He Herr Hstr Hbn Hd] Hr K
+  · isplitl [Hs]; · iexact Hs
+    isplitl [H0]; · iexists ra1; rw [ptsN_eq_bytes, bytesOf_qword]; iexact H0
+    isplitl [H1]; · iexact H1
+    isplitl [H2]; · iexact H2
+    iexact H3
+  isplitl [He]; · iexact He
+  isplitl [Herr]; · iexact Herr
+  isplitl [Hstr]
+  · unfold cstrQ; isplitr; · ipureintro; exact h0s
+    iexact Hstr
+  isplitl [Hbn]; · iexact Hbn
+  iexact Hd
+
