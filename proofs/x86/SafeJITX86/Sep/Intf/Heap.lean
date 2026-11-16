@@ -201,7 +201,7 @@ holding the `len` bytes at `s`.  It may call `js_error`, hence the ABI stack ali
 spec_theorem str_new_specL {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {LS : List Addr} {pm ps : Perm} {dq : DFrac} {bs : List Byte} (hcfg : Cfg f)
     (hrip : f .RIP = &str_new#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1584 ≤ (f .GPR)[4]!.toNat)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1592 ≤ (f .GPR)[4]!.toNat)
     (hps : ps.r = true) (hlen : bs.length = (f .GPR)[6]!.toNat) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 1584) 198 -∗ rtWorldL LS -∗
       bytesQ (f .GPR)[7]! dq ps bs -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
@@ -213,7 +213,7 @@ spec_theorem str_new_specL {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DF
 spec_theorem str_new_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm ps : Perm} {dq : DFrac} {bs : List Byte} (hcfg : Cfg f)
     (hrip : f .RIP = &str_new#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1584 ≤ (f .GPR)[4]!.toNat)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1592 ≤ (f .GPR)[4]!.toNat)
     (hps : ps.r = true) (hlen : bs.length = (f .GPR)[6]!.toNat) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 1584) 198 -∗ rtWorld -∗
       bytesQ (f .GPR)[7]! dq ps bs -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
@@ -225,7 +225,7 @@ spec_theorem str_new_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFr
 spec_theorem str_value_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm ps : Perm} {dq : DFrac} {bs : List Byte} (hcfg : Cfg f)
     (hrip : f .RIP = &str_value#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1584 ≤ (f .GPR)[4]!.toNat)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1592 ≤ (f .GPR)[4]!.toNat)
     (hps : ps.r = true) (hlen : bs.length = (f .GPR)[6]!.toNat) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 1584) 198 -∗ rtWorld -∗
       bytesQ (f .GPR)[7]! dq ps bs -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
