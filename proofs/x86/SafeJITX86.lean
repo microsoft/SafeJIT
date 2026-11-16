@@ -232,6 +232,13 @@ import SafeJITX86.Sep.FmtInt
 import SafeJITX86.Sep.VfprintfFprintf
 import SafeJITX86.Sep.Snprintf
 import SafeJITX86.Sep.SnprintfSprintf
+import SafeJITX86.Sep.Intf.Gc
+import SafeJITX86.Sep.GcMark
+import SafeJITX86.Sep.GcLemmas
+import SafeJITX86.Sep.GcRoots
+import SafeJITX86.Sep.GcDrain
+import SafeJITX86.Sep.GcSweep
+import SafeJITX86.Sep.Gc
 import SafeJITX86.Sep.Fmt
 import SafeJITX86.Sep.Vfprintf
 import SafeJITX86.Sep.Perror
