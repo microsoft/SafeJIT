@@ -324,9 +324,10 @@ theorem tn_870 [SafeJIT.Holds memcpy_spec.Stmt] {E : CoPset} {Φ : Byte → IP} 
     unfold nmS; iframe
   rw [if_neg (mt hc.1 hK2)] at hrip
   xstep Hc
-  iapply tn_887 (ra := ra) (dq' := dq') (Gr := Gr) (B := bput B σ 1 (leBytes 1 fun j => L.getD (16 + j) 0)) (σ + 1) hpr' hsl hal hcfg hrip
+  iapply tn_887 (ra := ra) (dq' := dq') (Gr := Gr) (B := bput B σ 1 (leBytes 1 fun j => L.getD (16 + j) 0))
+    (σ + 1) hpr' hsl hal hcfg hrip
     (by rfact [h4]) (by rfact [h5]) (by rfact [h12]) (by omega) hL (by simp only [bput_len, hB]; omega) $$ HC HΦ
-  sorry
+  unfold nmS; iframe
 
 end heap
 end SafeJIT.X86.Sep
