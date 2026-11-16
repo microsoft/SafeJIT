@@ -13,8 +13,49 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
+set_option hygiene false in
+/-- The side conditions of a 4-byte access to owned bytes. -/
+macro "mside4" : tactic => `(tactic| first
+  | (simpa using (huser 0 (by simp [bytesOf])).canonical)
+  | exact hdat.load4 hfit
+  | (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf]))
+  | (simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp [bytesOf]))
+  | exact writes_store _
+  | exact hdat.store (n := 4) (by simp) (by decide) _)
+
+set_option hygiene false in
+/-- `FR` of `f .GPR` after `xstep`s that only set scratch registers. -/
+macro "xfr" : tactic => `(tactic| (rw [hgpr]; repeat (first | exact hF | refine FR.set ?_ _ _ (by decide))))
+
 variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.out_spec.Stmt]
+
+/-- Peek at `gp_offset`. -/
+theorem va_peek_gp {ap rsa ov : Addr} {c : VaCur} {dqr : DFrac} {pr : Perm} {dqa : DFrac} {pa : Perm}
+    {R O : List (BitVec 64)} :
+    vaAt ap rsa ov c dqr pr dqa pa R O ⊢ ptsN ap (.own 1) rwPerm 4 (BitVec.ofNat _ c.gp) ∗
+      (ptsN ap (.own 1) rwPerm 4 (BitVec.ofNat _ c.gp) -∗ vaAt ap rsa ov c dqr pr dqa pa R O) := by
+  unfold vaAt
+  iintro ⟨%hv, Hg, H⟩
+  isplitl [Hg]; · iexact Hg
+  iintro Hg
+  isplitr; · ipureintro; exact hv
+  isplitl [Hg]; · iexact Hg
+  iexact H
+
+/-- Peek at `fp_offset`. -/
+theorem va_peek_fp {ap rsa ov : Addr} {c : VaCur} {dqr : DFrac} {pr : Perm} {dqa : DFrac} {pa : Perm}
+    {R O : List (BitVec 64)} :
+    vaAt ap rsa ov c dqr pr dqa pa R O ⊢ ptsN (ap + 4) (.own 1) rwPerm 4 (BitVec.ofNat _ c.fp) ∗
+      (ptsN (ap + 4) (.own 1) rwPerm 4 (BitVec.ofNat _ c.fp) -∗ vaAt ap rsa ov c dqr pr dqa pa R O) := by
+  unfold vaAt
+  iintro ⟨%hv, Hg, Hf, H⟩
+  isplitl [Hf]; · iexact Hf
+  iintro Hf
+  isplitr; · ipureintro; exact hv
+  isplitl [Hg]; · iexact Hg
+  isplitl [Hf]; · iexact Hf
+  iexact H
 
 /-- The cursor after the `*` arguments of the directive at `i`. -/
 abbrev cStar (P : FP) (i : Nat) (c : VaCur) : VaCur :=

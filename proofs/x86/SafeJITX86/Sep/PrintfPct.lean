@@ -13,10 +13,6 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-set_option hygiene false in
-/-- `FR` of `f .GPR` after `xstep`s that only set scratch registers. -/
-macro "xfr" : tactic => `(tactic| (rw [hgpr]; repeat (first | exact hF | refine FR.set ?_ _ _ (by decide))))
-
 variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.out_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.stdio_write_spec.Stmt]
