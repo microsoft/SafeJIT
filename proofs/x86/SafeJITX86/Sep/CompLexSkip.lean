@@ -638,6 +638,194 @@ theorem lx_cmt (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
     try simp (disch := decide) only [hgpr, Functions.RAX, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     bv_decide
 
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 8000000 in
+/-- `0x40146e`: step over the blank at `src + o`. -/
+theorem lx_ws_adv (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40146e#64)
+    (hP : LInv G0 (f .GPR)) {o : Nat} {ln : BitVec 32} (hol : o < bs.length)
+    (h5 : (f .GPR)[5]! = src + BitVec.ofNat 64 o) (h13 : gpr32 f 13 = ln)
+    (hW : (bs ++ [0]).getD (o + 1) 0 ≠ 0 → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401460#64 (o + 1))
+    (hQ : LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401485#64 (o + 1)) :
+    ⊢ lxBody E Φ ra dq' pm' pm fa fn src bs G0 f o ln := by
+  iintro #Hc #HC #HΦ #Hsrc HF HT HV HW HL
+  generalize hG : f .GPR = Gr at *
+  simp only [gpr32, hG] at h13
+  have h12 := hP.h12
+  have ha : Gr[5]! + 1#64 = src + BitVec.ofNat 64 (o + 1) := by rw [h5, lx_addN]
+  xstep Hc
+  iunfold lxAt at HL
+  icases HL with ⟨%hkl, Hpos, Hln⟩
+  rw [ptsN_eq_bytes 8 (G0[6]! + 8#64)]
+  xstep Hc with Hpos writes (bytesOf 8 (src + BitVec.ofNat 64 (o + 1)))
+  all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_self]; rw [ha]; wside8 h12)
+  all_goals try (rw [ha]; wside8 h12)
+  all_goals try wside8 h12
+  ihave Hpos := ptsN_of_bytes $$ Hpos
+  ihave Hs := lx_cstr $$ Hsrc
+  xstep Hc with Hs (v := (bs ++ [0]).getD (o + 1) 0)
+  all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_self, BitVec.add_zero]; rw [ha])
+  all_goals try rw [BitVec.add_zero, ha]
+  all_goals try rw [ha]
+  all_goals try exact (huser (o + 1) (by simp; omega)).canonical
+  all_goals try exact hdat.load1 (by simp; omega)
+  all_goals try exact hdat.readable hfit rfl (by simp; omega)
+  iclear Hs
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  have g3 : BitVec.setWidth 8 (f .GPR)[3]! = (bs ++ [0]).getD (o + 1) 0 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, e1, e2, gpr32]
+    bv_decide
+  have g5 : (f .GPR)[5]! = src + BitVec.ofNat 64 (o + 1) := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, e1, e2, gpr32]
+    exact ha
+  have g13 : BitVec.setWidth 32 (f .GPR)[13]! = ln := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, e1, e2, gpr32]
+    exact h13
+  have g2 : (f .GPR)[2]! = BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.setWidth 64 ((bs ++ [0]).getD (o + 1) 0)) - 9#32) := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, e1, e2, gpr32]
+    bv_decide
+  have gP : LInv G0 (f .GPR) := by linv hP
+  clear hgpr e1 e2
+  generalize hF : f .GPR = Fr at *
+  ihave HL : lxAt G0[6]! src bs (o + 1) ln $$ [Hpos Hln]
+  · iunfold lxAt; isplitr [Hpos Hln]
+    · ipureintro; omega
+    isplitl [Hpos]
+    · iexact Hpos
+    · iexact Hln
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · rename_i hb
+    iapply hW ?_ f ln hcfg hrip (by linv gP) (by omega) (by kept g3) (by kept g5)
+      (by simp only [gpr32]; kept g13) $$ Hc HC HΦ Hsrc HF HT HV HW HL
+    revert hb
+    simp (disch := decide) only [gpr32, hF, g2]
+    bv_decide
+  · iapply hQ f ln hcfg hrip (by linv gP) (by omega) (by kept g3) (by kept g5)
+      (by simp only [gpr32]; kept g13) $$ Hc HC HΦ Hsrc HF HT HV HW HL
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 8000000 in
+/-- `0x401460`: the blank at `src + o`, counting newlines. -/
+theorem lx_ws (hpr' : pm'.r = true) {o : Nat} (hc0 : (bs ++ [0]).getD o 0 ≠ 0)
+    (hW : (bs ++ [0]).getD (o + 1) 0 ≠ 0 → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401460#64 (o + 1))
+    (hQ : LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401485#64 (o + 1)) :
+    LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401460#64 o := by
+  intro f ln hcfg hrip hP hol h3 h5 h13
+  have hlt : o < bs.length := lb_lt hol hc0
+  iintro #Hc #HC #HΦ #Hsrc HF HT HV HW HL
+  generalize hG : f .GPR = Gr at *
+  simp only [gpr32, hG] at h13
+  have h12 := hP.h12
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · iapply lx_ws_adv hpr' hcfg hrip (by linv hP) hlt (by kept h5) (by simp only [gpr32]; kept h13)
+      hW hQ $$ Hc HC HΦ Hsrc HF HT HV HW HL
+  have g13 : gpr32 f 13 = ln := by simp only [gpr32]; kept h13
+  xstep Hc
+  have e1 := hgpr
+  rw [g13] at e1
+  iunfold lxAt at HL
+  icases HL with ⟨%hkl, Hpos, Hln⟩
+  rw [ptsN_eq_bytes 4 (G0[6]! + 24#64)]
+  xstep Hc with Hln writes (bytesOf 4 (ln + 1))
+  all_goals try (simp (disch := decide) only [gpr32, e1, vector_set!_getElem!_self]; rw [lx_sw32, h13]; wside h12)
+  all_goals try wside h12
+  all_goals try (simp (disch := decide) only [gpr32, e1, vector_set!_getElem!_self]
+                 rw [h12, lx_sw32]; exact hdat.store (by simp) (by decide) _)
+  ihave Hln := ptsN_of_bytes $$ Hln
+  iapply lx_ws_adv (ln := ln + 1) hpr' hcfg hrip (by linv hP) hlt (by kept h5)
+    (by simp (disch := decide) only [gpr32, hgpr, e1, vector_set!_getElem!_self, lx_sw32]
+        simp only [gpr32] at g13; rw [g13]; rfl)
+    hW hQ $$ Hc HC HΦ Hsrc HF HT HV HW
+  iunfold lxAt; isplitr [Hpos Hln]
+  · ipureintro; omega
+  isplitl [Hpos]
+  · iexact Hpos
+  · iexact Hln
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 8000000 in
+/-- `0x401485`: more blanks, a comment, or the start of a token. -/
+theorem lx_p (hpr' : pm'.r = true) {o : Nat}
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hW : (bs ++ [0]).getD o 0 ≠ 0 → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401460#64 o)
+    (hT : ∀ k, o < k → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401450#64 k) :
+    LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401485#64 o := by
+  intro f ln hcfg hrip hP hol h3 h5 h13
+  iintro #Hc #HC #HΦ #Hsrc HF HT HV HW HL
+  generalize hG : f .GPR = Gr at *
+  simp only [gpr32, hG] at h13
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · rename_i hb
+    iapply hW ?_ f ln hcfg hrip (by linv hP) hol (by kept h3) (by kept h5)
+      (by simp only [gpr32]; kept h13) $$ Hc HC HΦ Hsrc HF HT HV HW HL
+    rw [← h3]; revert hb; bv_decide
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · rename_i hb
+    have hs : (bs ++ [0]).getD o 0 = 0x2f#8 := by rw [← h3]; revert hb; bv_decide
+    iapply lx_cmt hpr' hcfg hrip (by linv hP) hal hsl hbs (lb_lt hol (by rw [hs]; decide)) hs
+      (by kept h5) (by simp only [gpr32]; kept h13) hT $$ Hc HC HΦ Hsrc HF HT HV HW HL
+  · iapply lx_pe hpr' hcfg hrip (by linv hP) hal hsl hbs hol (by kept h3) (by kept h5)
+      (by simp only [gpr32]; kept h13) $$ Hc HC HΦ Hsrc HF HT HV HW HL
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 8000000 in
+/-- `0x401450`: blank or not. -/
+theorem lx_top (hpr' : pm'.r = true) {o : Nat}
+    (hW : (bs ++ [0]).getD o 0 ≠ 0 → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401460#64 o)
+    (hQ : LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401485#64 o) :
+    LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401450#64 o := by
+  intro f ln hcfg hrip hP hol h3 h5 h13
+  iintro #Hc #HC #HΦ #Hsrc HF HT HV HW HL
+  generalize hG : f .GPR = Gr at *
+  simp only [gpr32, hG] at h13
+  xstep Hc
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · iapply hQ f ln hcfg hrip (by linv hP) hol (by kept h3) (by kept h5)
+      (by simp only [gpr32]; kept h13) $$ Hc HC HΦ Hsrc HF HT HV HW HL
+  · rename_i hb
+    xstep Hc
+    iapply hW ?_ f ln hcfg hrip (by linv hP) hol (by kept h3) (by kept h5)
+      (by simp only [gpr32]; kept h13) $$ Hc HC HΦ Hsrc HF HT HV HW HL
+    rw [← h3]; revert hb
+    simp (disch := decide) only [gpr32, hgpr, e2, e1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    bv_decide
+
+/-- Every state of the blank and comment skipping, by induction on the bytes left. -/
+theorem lx_all (hpr' : pm'.r = true)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30) :
+    ∀ d o, bs.length + 1 ≤ o + d →
+      ((bs ++ [0]).getD o 0 ≠ 0 → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401460#64 o) ∧
+      LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401485#64 o ∧
+      LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401450#64 o := by
+  intro d
+  induction d with
+  | zero =>
+    intro o ho
+    refine ⟨fun _ f _ _ _ _ hol => ?_, fun f _ _ _ _ hol => ?_, fun f _ _ _ _ hol => ?_⟩ <;> omega
+  | succ d ih =>
+    intro o ho
+    have hT : ∀ k, o < k → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401450#64 k :=
+      fun k hk => (ih k (by omega)).2.2
+    have hW : (bs ++ [0]).getD o 0 ≠ 0 → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401460#64 o :=
+      fun hc0 => lx_ws hpr' hc0 (ih (o + 1) (by omega)).1 (ih (o + 1) (by omega)).2.1
+    have hQ := lx_p hpr' hal hsl hbs hW hT
+    exact ⟨hW, hQ, lx_top hpr' hW hQ⟩
+
 end
 
 end SafeJIT.X86.Sep
