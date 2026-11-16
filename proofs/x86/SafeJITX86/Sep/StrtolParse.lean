@@ -69,7 +69,7 @@ theorem PInv.set {G0 G : Vector (BitVec 64) 16} {i : Nat} {v : BitVec 64} (h : P
 set_option hygiene false in
 /-- Prove `PInv G0 (f .GPR)` from `hgpr` and `hP` after steps writing other registers. -/
 macro "pinv" hP:term : tactic => `(tactic| (
-  rw [hgpr]; repeat (first | exact $hP | refine PInv.set ?_)))
+  rw [hgpr]; repeat (first | refine PInv.set ?_ | exact $hP)))
 
 theorem load_at {μ : Mem} {a b : Addr} {n : Nat} {w : BitVec (8 * n)} (h : a = b)
     (hl : μ.load b n = some w) : μ.load a n = some w := h ▸ hl
@@ -341,6 +341,191 @@ theorem p_end (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0
         · rw [hP.h10]; simp
         · exact h3) $$ HW
     iapply p_ovf hpr' hcfg hrip (by rw [hgpr, e1]; exact hP.set) $$ Hc HF HS Hn Ho HE Herr
+
+/-- The digit loop's invariant at `0x4108eb` (RBX = `s + k`). -/
+def pLoopAt (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm) (dq : DFrac)
+    (ps : Perm) (str : List Byte) (G0 : Vector (BitVec 64) 16) (k : Nat) : Prop :=
+  ∀ f : Regs, Cfg f → f .RIP = 0x4108eb#64 → PInv G0 (f .GPR) →
+    (f .GPR)[3]! = G0[7]! + BitVec.ofNat 64 k → (f .GPR)[12]! ≠ 0 →
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f
+
+omit G in
+theorem getD_len_zero (str : List Byte) : (str ++ [0]).getD str.length 0 = 0 := by simp
+
+set_option maxHeartbeats 4000000 in
+/-- `0x41090d`: compare the digit with the base; accumulate it (or flag overflow), next. -/
+theorem p_cmp (hpr' : pm'.r = true) (k : Nat) (hk : k ≤ str.length)
+    (hb : (str ++ [0]).getD k 0 ≠ 0)
+    (hnext : k + 1 ≤ str.length → pLoopAt E Φ ra dq' pm' dq ps str G0 (k + 1))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x41090d#64) (hP : PInv G0 (f .GPR))
+    (h3 : (f .GPR)[3]! = G0[7]! + BitVec.ofNat 64 k) (h12 : (f .GPR)[12]! ≠ 0) :
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
+  have hk' : k + 1 ≤ str.length := by
+    rcases Nat.lt_or_eq_of_le hk with h | h
+    · omega
+    · subst h; exact absurd (getD_len_zero str) hb
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · iapply p_end hpr' hcfg hrip (by pinv hP) k hk (by rw [hgpr]; exact h3) $$ Hc HS Hn Ho HE Herr HF
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  all_goals try (first | exact h12 | (have := h12; bv_omega))
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · icases Ho with ⟨%w, Ho⟩
+    rw [ptsN_eq_bytes]
+    have h9 := hP.h9
+    xstep Hc with Ho writes (bytesOf 4 1#32)
+    all_goals try wside h9
+    xstep Hc
+    iapply hnext hk' f hcfg hrip (by pinv hP) ?_ ?_ $$ Hc HS Hn [Ho] HE Herr HF
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+      rw [h3]; bv_omega
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]
+      exact h12
+    · iexists 1#32; rw [ptsN_eq_bytes]; iexact Ho
+  · xstep Hc
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    iapply hnext hk' f hcfg hrip (by pinv hP) ?_ ?_ $$ Hc HS Hn Ho HE Herr HF
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+      rw [h3]; bv_omega
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]
+      exact h12
+
+set_option hygiene false in
+/-- A register the last steps did not write. -/
+macro "kept" h:term : tactic => `(tactic| (
+  rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact $h))
+
+set_option hygiene false in
+/-- A branch condition that a NUL character cannot satisfy. -/
+macro "nzb" h:ident : tactic => `(tactic| (
+  simp (disch := decide) only [gpr32, e1, vector_set!_getElem!_self, vector_set!_getElem!_ne] at $h:ident
+  revert $h:ident; decide))
+
+set_option maxHeartbeats 4000000 in
+/-- `0x4108eb`: load the next character and classify it as a digit. -/
+theorem p_dig (hpr' : pm'.r = true) (hr : ps.r = true) (k : Nat) (hk : k ≤ str.length)
+    (hnext : k + 1 ≤ str.length → pLoopAt E Φ ra dq' pm' dq ps str G0 (k + 1)) :
+    pLoopAt E Φ ra dq' pm' dq ps str G0 k := by
+  intro f hcfg hrip hP h3 h12
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  xstep Hc with HS (v := (str ++ [0]).getD k 0)
+  all_goals try rw [h3]
+  · exact (huser k (by simp; omega)).canonical
+  · exact hdat.load1 (by simp; omega)
+  · exact hdat.readable hfit hr (by simp; omega)
+  generalize hv : (str ++ [0]).getD k 0 = b at *
+  xstep Hc
+  have e1 := hgpr
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · rename_i hc
+    iapply p_cmp hpr' k hk (by rw [hv]; rintro rfl; nzb hc) hnext hcfg hrip (by pinv hP)
+      (by kept h3) (by kept h12) $$ Hc HS Hn Ho HE Herr HF
+  xstep Hc
+  have e1 := hgpr
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · rename_i hc
+    xstep Hc
+    xstep Hc
+    iapply p_cmp hpr' k hk (by rw [hv]; rintro rfl; nzb hc) hnext hcfg hrip (by pinv hP)
+      (by kept h3) (by kept h12) $$ Hc HS Hn Ho HE Herr HF
+  xstep Hc
+  have e1 := hgpr
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · iapply p_end hpr' hcfg hrip (by pinv hP) k hk (by kept h3) $$ Hc HS Hn Ho HE Herr HF
+  rename_i hc
+  xstep Hc
+  iapply p_cmp hpr' k hk (by rw [hv]; rintro rfl; nzb hc) hnext hcfg hrip (by pinv hP)
+    (by kept h3) (by kept h12) $$ Hc HS Hn Ho HE Herr HF
+
+theorem p_loop (hpr' : pm'.r = true) (hr : ps.r = true) :
+    ∀ n k, k + n = str.length → pLoopAt E Φ ra dq' pm' dq ps str G0 k := by
+  intro n
+  induction n with
+  | zero => intro k hk; exact p_dig hpr' hr k (by omega) (fun h => absurd h (by omega))
+  | succ n ih => intro k hk; exact p_dig hpr' hr k (by omega) (fun _ => ih (k + 1) (by omega))
+
+set_option maxHeartbeats 4000000 in
+/-- `0x4108cc`: start the digit loop at RSI = `s + j`, with a nonzero base in EDI. -/
+theorem p_init (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4108cc#64) (hP : PInv G0 (f .GPR))
+    (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) (hd : (f .GPR)[7]!.setWidth 32 ≠ 0) :
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  xstep Hc
+  xstep Hc
+  have e1 := hgpr
+  xstep Hc
+  xstep Hc
+  iapply p_loop hpr' hr (str.length - j) j (by omega) f hcfg hrip (by pinv hP) ?_ ?_
+    $$ Hc HS Hn Ho HE Herr HF
+  · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    exact h6
+  · rw [hgpr]; simp (disch := decide) only [gpr32, e1, vector_set!_getElem!_ne,
+      vector_set!_getElem!_self]
+    revert hd; generalize Gr[7]! = x; bv_decide
+
+set_option maxHeartbeats 4000000 in
+/-- `0x410938`: an invalid base; `errno = EINVAL`, `*end = s`, return 0. -/
+theorem p_einval (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410938#64)
+    (hP : PInv G0 (f .GPR)) : ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  have h11 := hP.h11
+  ihave He := st_errno_open $$ Herr
+  icases He with ⟨%e, He⟩
+  xstep Hc with He writes (bytesOf 4 0x16#32)
+  · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp)
+  · simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp)
+  · exact writes_store _
+  · exact hdat.store (n := 4) (by simp) (by decide) _
+  ihave He := st_errno_intro $$ He
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · rename_i hz
+    have he : G0[6]! = 0 := by rw [← h11]; simpa [ofBool_eq_one] using hz
+    xstep Hc
+    iapply p_exit hpr' hcfg (.inl hrip) (by pinv hP) $$ Hc HF
+    isplitl [He]; · iexact He
+    isplitl [HE]; · ileft; ipureintro; exact he
+    isplitl [Hn]; · iexact Hn
+    isplitl [Ho]; · iexact Ho
+    iexact HS
+  · rename_i hz
+    have hne : G0[6]! ≠ 0 := by rw [← h11]; simpa [ofBool_eq_one] using hz
+    icases HE with (%h0 | ⟨%hal, %w, HW⟩)
+    · exact absurd h0 hne
+    rw [ptsN_eq_bytes]
+    xstep Hc with HW writes (bytesOf 8 Gr[10]!)
+    all_goals try wside8 h11
+    ihave HE := st_endIn_at (s := G0[7]!) (n := str.length) (k := 0) hal (Nat.zero_le _)
+      (by rw [hP.h10]; simp) $$ HW
+    xstep Hc
+    iapply p_exit hpr' hcfg (.inl hrip) (by pinv hP) $$ Hc HF
+    isplitl [He]; · iexact He
+    isplitl [HE]; · iexact HE
+    isplitl [Hn]; · iexact Hn
+    isplitl [Ho]; · iexact Ho
+    iexact HS
 
 end
 end SafeJIT.X86.Sep
