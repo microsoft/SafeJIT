@@ -274,6 +274,16 @@ abbrev lxBody (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : P
     lxFr E Φ ra dq' pm' fa src bs G0 -∗ tokW G0[7]! -∗ cpVarsF fa -∗ rtWorld -∗
     lxAt G0[6]! src bs o ln -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
 
+/-- Take the scratch words and the callees' stack out of `lex`'s frame. -/
+theorem lx_fr_open : lxFr E Φ ra dq' pm' fa src bs G0 ⊢ slots (G0[4]! - 1872) 223 ∗
+    slots (G0[4]! - 88) 5 ∗
+    (slots (G0[4]! - 1872) 223 -∗ slots (G0[4]! - 88) 5 -∗ lxFr E Φ ra dq' pm' fa src bs G0) := by
+  iintro ⟨Hb, Hp, H12, H13, H14, H15, Hs5, Hs, Hr, K⟩
+  iframe Hs Hs5
+  iintro Hs Hs5
+  unfold lxFr
+  iframe Hb Hp H12 H13 H14 H15 Hs5 Hs Hr K
+
 set_option maxHeartbeats 8000000 in
 /-- `0x4014aa`: store the token `tk` (kind EDX, length EAX, start RBP, line R13D, `str` RSI,
 `slen` ECX, `num` XMM0) to `t` and return `t`. -/
