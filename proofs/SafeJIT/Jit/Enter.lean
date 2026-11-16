@@ -88,7 +88,7 @@ theorem tyOk_pre0 (i : JIn) {ls st : List (BitVec 64)} :
   · have e : (preInsn 0 i (startState i)).stype = (faState i (initState i)).stype ∧
         (preInsn 0 i (startState i)).ssrc = (faState i (initState i)).ssrc ∧
         (preInsn 0 i (startState i)).ltype = (faState i (initState i)).ltype := by
-      simp only [preInsn, if_neg ht, startState_eq]; simp
+      refine ⟨?_, ?_, ?_⟩ <;> (simp only [preInsn, if_neg ht, startState_eq]; split <;> rfl)
     exact (tyOk_fa i _).trans (tyOk_congr e.1 e.2.1 e.2.2)
 
 /-! ## `jit_has_entry` -/
@@ -301,6 +301,11 @@ spec_holds jit_enter_spec := by
   ihave Hs := (show slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW + vcW nj (d + 1) - 14) ⊢
     slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW - 14 + vcW nj (d + 1)) by rw [hc8]) $$ Hs
   have hn1 : (~~~1#64 : BitVec 64) = 18446744073709551614#64 := by decide
+  ihave %hob := objAt_fn $$ Ho
+  have hpb : st.length ≤ (preInsn (traj i m).1 i (traj i m).2).pb := by
+    by_cases h0 : pc = 0
+    · have h := hob.1.1; rw [hm1, h0, hfc, h] at hP2; omega
+    · rw [preInsn_pb_tgt (by rw [hm1]; exact hv.2.resolve_left h0)]; omega
   unfold SS
   iapply HSm $$ %x' %f %ls %st %⟨hP1, hP2, hRO, fun _ _ => rfl, hP3⟩ [] [Hw Hpad Hs F0 F8 F16 F20 F24 Hv Hsl HW K HL] [HV]
   · by_cases h0 : pc = 0
@@ -308,7 +313,7 @@ spec_holds jit_enter_spec := by
       have e : preInsn (traj i 0).1 i (traj i 0).2 = preInsn 0 i (startState i) := rfl
       simp only [ε]; rw [e]; iapply tyOk_pre0
     · iapply tyOk_pre_tgt; rw [hm1]; exact hv.2.resolve_left h0
-  · iapply jRes_ofM; unfold jResM; simp only [ε]
+  · iapply (jResP_of hpb); iapply jRes_ofM; unfold jResM; simp only [ε]
     isplitr; · ipureintro; omega
     isplitl [Hw Hpad]
     · unfold savedW; isplitl [Hw]; · iexact Hw

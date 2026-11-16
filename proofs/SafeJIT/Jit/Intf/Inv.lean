@@ -266,15 +266,6 @@ theorem jRes_ofM {ε : JEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} : jRe
   isplitl [R]; · iexact R
   iexact Hok
 
-/-- The specification of the code of step `m` of the main loop (at a reachable instruction). -/
-def SS (ε : JEnv) (Φ : Byte → IP) (m : Nat) : IP := iprop(
-  □ ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
-    ⌜(traj ε.i m).1 < ε.i.fc.len ∧ ε.i.fc.depthAt (traj ε.i m).1 = st.length ∧ RegsOk ε x ls ∧
-      FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals⌝ -∗
-    tyOk (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2) ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗
-    WP (AExpr.run ⟨ipc ε.B (traj ε.i m).2.buf.length, x, f⟩) {{ Φ }})
-
-instance {ε Φ m} : Persistent (SS (G := G) (HG := HG) ε Φ m) := by unfold SS; infer_instance
 /-! ## Leaving JIT code -/
 
 /-- The JIT code's native stack and saved registers, as `jit_enter`'s caller gave them. -/
