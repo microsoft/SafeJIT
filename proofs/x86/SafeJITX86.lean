@@ -226,6 +226,12 @@ import SafeJITX86.Sep.StrtodDec
 import SafeJITX86.Sep.StrtodHex
 import SafeJITX86.Sep.StrtodHead
 import SafeJITX86.Sep.Strtod
+import SafeJITX86.Sep.FmtField
+import SafeJITX86.Sep.FmtFieldMain
+import SafeJITX86.Sep.FmtInt
+import SafeJITX86.Sep.VfprintfFprintf
+import SafeJITX86.Sep.Snprintf
+import SafeJITX86.Sep.SnprintfSprintf
 import SafeJITX86.Sep.Fmt
 import SafeJITX86.Sep.Vfprintf
 import SafeJITX86.Sep.Perror
