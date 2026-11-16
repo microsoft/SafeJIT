@@ -90,17 +90,17 @@ def genReturn (d : Int) : JM Unit := do
   jumpBack (← get).epilogue
 
 /-- The code `gen_return` emits before patching its jump. -/
-def rtnW (nl k : Nat) : List W :=
-  ldxCode A0 S1 (((nl : Int) + k) * 8) ++ [encS F_RET A0 S5 3 0x23, encI 0 ZERO 0 A0 0x13, encJ 0 ZERO]
+def rtnW (nl : Nat) (s : JS) (k : Nat) : List W :=
+  lsW nl s A0 (k : Int) ++ [encS F_RET A0 S5 3 0x23, encI 0 ZERO 0 A0 0x13, encJ 0 ZERO]
 
 theorem exec_genReturn {d : Nat} (hd1 : 1 ≤ d) (hd : d < 2 ^ 20) (i : JIn) (s : JS)
-    (hnl : i.fc.nlocals < 2 ^ 20) :
-    exec (genReturn (d : Int)) i s = exec (patchTo (s.buf.length + (rtnW i.fc.nlocals (d - 1)).length - 1)
-      s.epilogue) i { s with buf := s.buf ++ rtnW i.fc.nlocals (d - 1) } := by
+    (hnl : i.fc.nlocals + d < 2 ^ 20) :
+    exec (genReturn (d : Int)) i s = exec (patchTo (s.buf.length + (rtnW i.fc.nlocals s (d - 1)).length - 1)
+      s.epilogue) i { s with buf := s.buf ++ rtnW i.fc.nlocals s (d - 1) } := by
   have e : (d : Int) - 1 = ((d - 1 : Nat) : Int) := by omega
-  simp only [genReturn, loadStack_exec, exec_bind, SD, ADDI, jumpBack, exec_put, exec_get, len, e, exec_pure,
-    exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8)
-      (by omega) (by omega), rtnW, List.append_assoc, List.length_append, List.cons_append, List.nil_append,
+  have hk : SmallS i ((d - 1 : Nat) : Int) := by unfold SmallS; omega
+  simp only [genReturn, exec_bind, SD, ADDI, jumpBack, exec_put, exec_get, len, e, exec_pure,
+    exec_loadStack (show A0 < 32 by decide) i hk, rtnW, List.append_assoc, List.length_append, List.cons_append, List.nil_append,
     List.length_cons, List.length_nil]
 
 theorem sext_pred' {d : Nat} (h1 : 1 ≤ d) (h : d < 2 ^ 28) :
@@ -406,13 +406,13 @@ theorem w_newArray {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
 
 set_option maxHeartbeats 16000000 in
 theorem w_return {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {d : Nat}
-    (hn : 44 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 d) (hd1 : 1 ≤ d)
-    (hd : e.i.fc.nlocals + d < 2 ^ 20) (hep : s.epilogue < 2 ^ 28) (hl : s.buf.length + 21 < 2 ^ 28) :
+    (hn : 56 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 d) (hd1 : 1 ≤ d)
+    (hds : d ≤ s.stype.length) (hd : e.i.fc.nlocals + d < 2 ^ 20) (hep : s.epilogue < 2 ^ 28) (hl : s.buf.length + 21 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_return#64 y f s (genReturn (d : Int)) noRes := by
   unfold GSpec gP
   iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
   rw [exec_genReturn hd1 (by omega) _ _ (by omega)]
-  have hlx := ldx_len' A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) (by omega) (by omega)
+  ihave ⟨%hlx, HW⟩ := gW_lsW (rd := A0) (k := d - 1) (by decide) (by omega) $$ HW
   ihave ⟨Hf, HW⟩ := (gW_push 4 (by omega) hn').1 $$ HW
   rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]
   ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -428,7 +428,7 @@ theorem w_return {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 6
   rcarry hz
   have h12 : z 12 = BitVec.ofNat 64 (d - 1) := by rw [r12, sext_pred' hd1 (by omega)]
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 4) (y := z) (f := f) (s := s) (rd := A0) (k := d - 1)
-    (by omega) (by omega) hc (by assumption) h12 (by decide) (by omega) (by omega)
+    (by omega) (by omega) hc (by assumption) h12 (by decide) (by omega) (by omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
@@ -436,14 +436,14 @@ theorem w_return {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 6
   iintro %y1 %⟨hcl, -⟩ HW
   rcarry hcl
   ihave HW := gW_congr (s' := { s with
-      buf := s.buf ++ ldxCode A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) })
-    rfl (by rw [loadStack_exec, exec_LDX (by decide) (by decide) _ (by omega) (by omega)]) $$ HW
+      buf := s.buf ++ lsW e.i.fc.nlocals s A0 ((d - 1 : Nat) : Int) })
+    rfl (by rw [exec_loadStack (by decide) _ (by unfold SmallS; omega)]) $$ HW
   sl_steps Hc
   sl_step Hc
   sl_regs z2 hz2
   rcarry hz2
   have hp1 := w_put (e := e) (Φ := Φ) (n := n - 4) (y := z2) (f := f)
-    (s := { s with buf := s.buf ++ ldxCode A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) })
+    (s := { s with buf := s.buf ++ lsW e.i.fc.nlocals s A0 ((d - 1 : Nat) : Int) })
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by simp only [List.length_append]; omega)
   unfold GSpec gP at hp1
@@ -460,7 +460,7 @@ theorem w_return {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 6
   rcarry hz3
   have hp2 := w_put (e := e) (Φ := Φ) (n := n - 4) (y := z3) (f := f)
     (s := { s with
-      buf := s.buf ++ ldxCode A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++
+      buf := s.buf ++ lsW e.i.fc.nlocals s A0 ((d - 1 : Nat) : Int) ++
         [encS F_RET A0 S5 3 0x23] })
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by simp only [List.length_append, List.length_singleton]; omega)
@@ -483,7 +483,7 @@ theorem w_return {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 6
   rcarry hz4
   have hp3 := w_put (e := e) (Φ := Φ) (n := n - 4) (y := z4) (f := f)
     (s := { s with
-      buf := s.buf ++ ldxCode A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++
+      buf := s.buf ++ lsW e.i.fc.nlocals s A0 ((d - 1 : Nat) : Int) ++
         [encS F_RET A0 S5 3 0x23] ++ [encI 0 ZERO 0 A0 0x13] })
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by simp only [List.length_append, List.length_singleton]; omega)
@@ -507,23 +507,23 @@ theorem w_return {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 6
   all_goals try bv_omega
   sl_regs z5 hz5
   rcarry hz5
-  have hb : s.buf ++ ldxCode A0 S1 (((e.i.fc.nlocals : Int) + ((d - 1 : Nat) : Int)) * 8) ++
+  have hb : s.buf ++ lsW e.i.fc.nlocals s A0 ((d - 1 : Nat) : Int) ++
       [encS F_RET A0 S5 3 0x23] ++ [encI 0 ZERO 0 A0 0x13] ++ [encJ 0 ZERO] =
-      s.buf ++ rtnW e.i.fc.nlocals (d - 1) := by
+      s.buf ++ rtnW e.i.fc.nlocals s (d - 1) := by
     simp only [rtnW, List.append_assoc, List.cons_append, List.nil_append]
-  have hrl : (rtnW e.i.fc.nlocals (d - 1)).length ≤ 7 := by
+  have hrl : (rtnW e.i.fc.nlocals s (d - 1)).length ≤ 14 := by
     simp only [rtnW, List.length_append, List.length_cons, List.length_nil]; omega
-  have hrl1 : 1 ≤ (rtnW e.i.fc.nlocals (d - 1)).length := by
+  have hrl1 : 1 ≤ (rtnW e.i.fc.nlocals s (d - 1)).length := by
     simp only [rtnW, List.length_append, List.length_cons, List.length_nil]; omega
   rw [hb] at r11
   rw [hb]
-  replace r11 : z5 11 = BitVec.ofNat 64 (s.buf.length + (rtnW e.i.fc.nlocals (d - 1)).length - 1) := by
+  replace r11 : z5 11 = BitVec.ofNat 64 (s.buf.length + (rtnW e.i.fc.nlocals s (d - 1)).length - 1) := by
     rw [r11, List.length_append, sext_ofNat (by omega), sext_pred' (by omega) (by omega)]
   replace r12 : z5 12 = BitVec.ofNat 64 s.epilogue := by rw [r12, sext_ofNat (by omega)]
   sl_step Hc
   have hret : Clobbers y z5 callerSaved := by rret
   have hpt := w_patch (e := e) (Φ := Φ) (n := n) (y := z5) (f := f)
-    (s := { s with buf := s.buf ++ rtnW e.i.fc.nlocals (d - 1) }) hn'
+    (s := { s with buf := s.buf ++ rtnW e.i.fc.nlocals s (d - 1) }) hn'
     ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ r11 r12
     (by simp only [List.length_append]; omega) hep
   ihave HJ := HJk $$ Hlen
