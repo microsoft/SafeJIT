@@ -359,8 +359,6 @@ theorem lx_hex (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
       isplitl [Hpos]
       · iexact Hpos
       · iexact Hln
-  trace_state
-  all_goals sorry
 
 end
 
