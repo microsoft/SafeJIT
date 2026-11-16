@@ -153,7 +153,7 @@ def lxPnAt (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
-theorem lx_pc_cmp' (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o : Nat} {pw : Addr}
+theorem lx_pc_cmp' (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o i : Nat} {pw : Addr}
     {ps : List Byte} (hro : RoHas pw (ps ++ [0])) (hp0 : 0 ∉ ps) {f : Regs} {ln : BitVec 32}
     (hnext : lxPnAt E Φ ra dq' pm' pm fa fn src bs G0 o (i + 1))
     (hcfg : Cfg f) (hrip : f .RIP = 0x401690#64) (hP : LInv G0 (f .GPR))
