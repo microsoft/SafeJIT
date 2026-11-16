@@ -40,16 +40,14 @@ theorem se_iter (hn : b.toNat + 8 * n < 2 ^ 64) (h1 : Gr[1]! = b + BitVec.ofNat 
   ihave ⟨⟨%w0, H0⟩, Hz⟩ := anyBytes_succ8 _ $$ Hz
   ihave ⟨⟨%w1, H1⟩, Hz⟩ := anyBytes_succ8 _ $$ Hz
   rw [ptsN_eq_bytes 8 (b + BitVec.ofNat 64 (8 * j)) w0, ptsN_eq_bytes 8 _ w1]
-  xstep Hc with H0 writes (bytesOf 8 undefV)
+  xstep Hc with H0 writes (bytesOf 8 Gr[2]!)
   all_goals try mside
-  all_goals try (rw [h2]; mside)
   xstep Hc
   have ha : b + BitVec.ofNat 64 (8 * j) + 16#64 + 18446744073709551608#64 =
       b + BitVec.ofNat 64 (8 * j) + 8#64 := by bv_decide
-  xstep Hc with H1 writes (bytesOf 8 undefV)
+  xstep Hc with H1 writes (bytesOf 8 Gr[2]!)
   all_goals try rw [ha]
   all_goals try mside
-  all_goals try (rw [h2]; mside)
   xstep Hc
   xstep Hc
   have hc : b + BitVec.ofNat 64 (8 * j) + 16#64 = b + BitVec.ofNat 64 (8 * (j + 2)) := by
@@ -62,6 +60,7 @@ theorem se_iter (hn : b.toNat + 8 * n < 2 ^ 64) (h1 : Gr[1]! = b + BitVec.ofNat 
     bv_omega
   rw [hc] at hrip hgpr
   rw [hd] at hrip
+  rw [h2]
   ihave Hw := words_snoc j $$ [Hw H0]
   · iframe
   ihave Hw := words_snoc (j + 1) $$ [Hw H1]
@@ -92,4 +91,5 @@ theorem se_loop (hn : b.toNat + 8 * n < 2 ^ 64) (h1 : Gr[1]! = b + BitVec.ofNat 
     exact se_iter hn h1 h2 j (by omega) fun _ => ih (j + 2) (by omega)
 
 end
+
 end SafeJIT.X86.Sep
