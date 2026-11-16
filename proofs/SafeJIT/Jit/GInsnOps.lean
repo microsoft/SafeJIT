@@ -97,7 +97,7 @@ theorem gi_tRet {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 
   dsimp only at hpop hdm'
   sl_steps Hc
   gi_leaf (w_return (e := e) (Φ := Φ) (n := n - 8) (y := z) (f := f) (s := s) (d := d) (by omega) (by omega)
-    gi_gc (by rfacts) hpop (by rw [hfc]; omega) hep (by omega)), (gi_ret (s := s) (d := (d : Int)))
+    gi_gc (by rfacts) hpop (by omega) (by rw [hfc]; omega) hep (by omega)), (gi_ret (s := s) (d := (d : Int)))
 
 set_option maxHeartbeats 16000000 in
 theorem gi_tGetElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 64} {s : JS} {pc d : Nat}
@@ -201,7 +201,7 @@ theorem gi_tSetG {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec
   sl_steps Hc
   gi_leaf (w_setGlobal (e := e) (Φ := Φ) (n := n - 8) (y := z) (f := f) (s := s) (g := e.i.fc.u16 (pc + 1))
     (d := d) (by omega) (by omega) gi_gc (by rfacts; rw [hfc, ← u16_bv]) (by rfacts) (u16_lt _ _) hpop
-    (by rw [hfc]; omega) (by omega)),
+    (by omega) (by rw [hfc]; omega) (by omega)),
     (gi_setg (s := s) (d := (d : Int)))
 
 set_option maxHeartbeats 16000000 in
@@ -289,8 +289,8 @@ theorem gi_tConst {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVe
   sl_step Hc with Hk
   all_goals try ((try rfacts); rw [u16_bv e.fi.fc (pc + 1), shl3_nat])
   sl_steps Hc
-  gi_leaf (w_const (e := e) (Φ := Φ) (n := n - 8) (y := z) (f := f) (s := s) (d := d) (by omega) (by omega)
-    gi_gc (by rfacts) (by rw [hfc]; omega) (by omega) (by omega)),
+  gi_leaf (w_const (e := e) (Φ := Φ) (n := n - 8) (y := z) (f := f) (s := s) (d := d) (by omega)
+    gi_gc (by rfacts) (by rw [hfc]; omega) (by omega)),
     (gi_const' (pc := pc) (s := s) (d := (d : Int)) (v := e.fi.consts[e.fi.fc.u16 (pc + 1)])
       (by rw [hcs, hfc]; simp [List.getD_eq_getElem?_getD, hk]))
 

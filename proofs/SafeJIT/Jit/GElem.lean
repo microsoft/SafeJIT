@@ -165,7 +165,7 @@ theorem w_getElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   rcarry hz0
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := z0) (f := f) (s := s0) (rd := A1) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by rfacts; try rfl) (by rfacts) (by decide) (by omega) (by (try simp only); omega) (by omega)
+    (by rfacts; try rfl) (by rfacts) (by decide) (by omega) (by rw [hL1t]; omega) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
@@ -289,7 +289,7 @@ theorem w_getElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
     generalize { s4 with buf := s4.buf ++ [0x1053283#32] ++ [0x359593#32] ++ [0xb282b3#32] ++
         [0x2b683#32] } = sT at hSt hSl ⊢
     have hT : sT.stype.length = s.stype.length := by rw [hSt, hIt, hGt, hL2t]
-    have hB : sT.buf.length ≤ s.buf.length + 36 := by omega
+    have hB : sT.buf.length ≤ s.buf.length + 56 := by omega
     ge_tail A3, sT
   have hst4 : st ≠ 4 := fun h => c (by (try simp only [updX]); (try simp); (try rw [hst]); (try rw [h]); (try rfl))
   unfold geTail; simp only [S_ARRAY]
@@ -310,7 +310,7 @@ theorem w_getElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   ihave HW := gW_congr rfl (congrArg Prod.snd (exec_callHelper' H_GET_ELEM e.i s1)) $$ HW
   have hT : ({ s1 with buf := s1.buf ++ chW e.i H_GET_ELEM } : JS).stype.length = s.stype.length := by
     show s1.stype.length = _; rw [hL2t]
-  have hB : ({ s1 with buf := s1.buf ++ chW e.i H_GET_ELEM } : JS).buf.length ≤ s.buf.length + 36 := by
+  have hB : ({ s1 with buf := s1.buf ++ chW e.i H_GET_ELEM } : JS).buf.length ≤ s.buf.length + 56 := by
     have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega
   generalize ({ s1 with buf := s1.buf ++ chW e.i H_GET_ELEM } : JS) = sT at hT hB ⊢
   ge_tail A0, sT

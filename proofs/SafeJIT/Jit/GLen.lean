@@ -212,7 +212,7 @@ theorem w_getLength {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVe
     generalize hs3 : { { s2 with buf := s2.buf ++ [0x456683#32] } with
       buf := { s2 with buf := s2.buf ++ [0x456683#32] }.buf ++ bxW A3 } = s3
     have hT : s3.stype.length = s.stype.length := by subst hs3; show s2.stype.length = _; rw [hGt, hL1t]
-    have hB : s3.buf.length ≤ s.buf.length + 16 := by
+    have hB : s3.buf.length ≤ s.buf.length + 26 := by
       subst hs3; simp only [bxW, List.length_append, List.length_cons, List.length_nil]; omega
     gl_tail A3, AT_INT, s3
   have hst4 : st ≠ 4 := fun h => c (by (try simp only [updX]); (try simp); (try rw [hst]); (try rw [h]); (try rfl))
@@ -234,7 +234,7 @@ theorem w_getLength {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVe
   rw [exec_callHelper']
   generalize hs2 : { s1 with buf := s1.buf ++ chW e.i H_GET_LENGTH } = s2
   have hT : s2.stype.length = s.stype.length := by subst hs2; show s1.stype.length = _; rw [hL1t]
-  have hB : s2.buf.length ≤ s.buf.length + 16 := by
+  have hB : s2.buf.length ≤ s.buf.length + 26 := by
     subst hs2; have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega
   gl_tail A0, AT_UNKNOWN, s2
 

@@ -341,7 +341,7 @@ macro "gi_leaf' " w:term ", " L:term : tactic => `(tactic| (
 
 /-- The pure context of `gen_insn` after its prologue, at register file `x`, for `op ≤ 41`. -/
 structure GiH (e : GEnv) (n : Nat) (y x : Nat → BitVec 64) (s : JS) (pc op d : Nat) : Prop where
-  hn : 66 ≤ n
+  hn : 80 ≤ n
   hn' : n < 2 ^ 60
   hc : GC e y
   hcl : Clobbers y x giCl
@@ -369,7 +369,7 @@ structure GiH (e : GEnv) (n : Nat) (y x : Nat → BitVec 64) (s : JS) (pc op d :
   hics : e.i.ics = e.fi.icsP
   hst : s.stype.length = e.fi.fc.maxStack
   hlt : s.ltype.length = max e.fi.fc.nlocals 1
-  hl : s.buf.length + 64 < 2 ^ 28
+  hl : s.buf.length + 100 < 2 ^ 28
   hF : s.fix.length + 1 < 2 ^ 28
   hep : s.epilogue < 2 ^ 28
   hw : FixW s

@@ -244,7 +244,7 @@ theorem w_setProp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
     (s := ({ s1 with buf := s1.buf ++ lc } : JS)) (rd := A2) (k := d - 1)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by rfacts <;> rfl) (by rfacts <;> rfl) (by decide) (by omega)
-    (by (try simp only); omega) (by simp only [List.length_append]; omega)
+    (by (try simp only); rw [hL1t]; omega) (by simp only [List.length_append]; omega)
   unfold GSpec gP at hp2
   iapply hp2 $$ [] [HW]
   · iframe Hc HR HΦ Hfi

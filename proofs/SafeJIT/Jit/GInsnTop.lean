@@ -106,13 +106,13 @@ local macro "gi_call_disp" : tactic => `(tactic| (
 set_option maxHeartbeats 64000000 in
 /-- `gen_insn(j, pc, op, d)`. -/
 theorem w_insn {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc op d : Nat}
-    (hn : 66 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
+    (hn : 80 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (h12 : y 12 = BitVec.ofNat 64 op) (h13 : y 13 = BitVec.ofNat 64 d)
     (hop : e.fi.fc.byte pc = op) (hpc : pc < e.fi.fc.len) (hi : e.fi.fc.InstWF pc d)
     (hnl : e.fi.fc.nlocals ≤ 65535) (hms : e.fi.fc.maxStack ≤ 30001)
     (hcs : e.i.consts = e.fi.consts) (hti : e.i.tgts = e.fi.tgts) (hics : e.i.ics = e.fi.icsP)
     (hst : s.stype.length = e.fi.fc.maxStack) (hlt : s.ltype.length = max e.fi.fc.nlocals 1)
-    (hl : s.buf.length + 64 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) (hep : s.epilogue < 2 ^ 28)
+    (hl : s.buf.length + 100 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) (hep : s.epilogue < 2 ^ 28)
     (hw : FixW s) (hg : s.guards = []) (hpl : s.pcMap.length = e.fi.fc.len) :
     ⊢ GSpec e Φ n &gen_insn#64 y f s (genInsn pc op (d : Int)) insnRes := by
   have hfc := e.hfc

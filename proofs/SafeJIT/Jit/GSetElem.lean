@@ -143,7 +143,7 @@ local macro "se_ld " rd:term ", " k:term ", " st:term : tactic => `(tactic| (
   rcarry hzl
   have hp := w_ldstack (e := e) (Φ := Φ) (n := n - 6) (y := zl) (f := f) (s := $st) (rd := $rd) (k := $k)
     (by omega) (by omega) ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
-    (by rfacts; try rfl) (by rfacts) (by decide) (by omega) (by (try simp only); omega) (by omega)
+    (by rfacts; try rfl) (by rfacts) (by decide) (by omega) (by first | omega | (rw [hL1t]; omega) | (rw [hL2t, hL1t]; omega)) (by omega)
   unfold GSpec gP at hp
   iapply hp $$ [] [HW]
   · iframe Hc HR HΦ Hfi
@@ -246,7 +246,7 @@ theorem w_setElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   iclear Ha Wa
   ihave HW : gW e (n - 6) (y 2 + 18446744073709551568#64) s2 $$
       [Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB]
-  · unfold gW gR jCore; iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
+  · unfold gW gR jCore; iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB; ipureintro; exact hTL
   have hsl := strategy_le e.i pc
   generalize strategy e.i pc = st at *
   generalize s2.stype.getD (d - 1) 0 = vt at *
@@ -328,7 +328,7 @@ theorem w_setElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
     generalize { s4 with buf := s4.buf ++ [0x1053283#32] ++ [0x359593#32] ++ [0xb282b3#32] ++
         [0xc2b023#32] } = sT at hSt hSl ⊢
     have hT : sT.stype.length = s.stype.length := by rw [hSt, hIt, hGt, hL3t]
-    have hB : sT.buf.length ≤ s.buf.length + 44 := by omega
+    have hB : sT.buf.length ≤ s.buf.length + 74 := by omega
     se_tail A2, sT
   have hst4 : st ≠ 4 := fun h => c (by (try simp only [updX]); (try simp); (try rw [hst]); (try rw [h]); (try rfl))
   unfold seTail; simp only [S_ARRAY]
@@ -349,7 +349,7 @@ theorem w_setElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   ihave HW := gW_congr rfl (congrArg Prod.snd (exec_callHelper' H_SET_ELEM e.i s2)) $$ HW
   have hT : ({ s2 with buf := s2.buf ++ chW e.i H_SET_ELEM } : JS).stype.length = s.stype.length := by
     show s2.stype.length = _; rw [hL3t]
-  have hB : ({ s2 with buf := s2.buf ++ chW e.i H_SET_ELEM } : JS).buf.length ≤ s.buf.length + 44 := by
+  have hB : ({ s2 with buf := s2.buf ++ chW e.i H_SET_ELEM } : JS).buf.length ≤ s.buf.length + 74 := by
     have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega
   generalize ({ s2 with buf := s2.buf ++ chW e.i H_SET_ELEM } : JS) = sT at hT hB ⊢
   se_tail A0, sT
