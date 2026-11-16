@@ -121,6 +121,45 @@ set_option hygiene false in
 macro "linv" hP:term : tactic => `(tactic| (
   rw [hgpr]; repeat (first | refine LInv.set ?_ | exact $hP)))
 
+theorem lx_sub32 {src : Addr} {o j : Nat} (h : o ≤ j) :
+    (src + BitVec.ofNat 64 j).setWidth 32 - (src + BitVec.ofNat 64 o).setWidth 32 =
+      BitVec.ofNat 32 (j - o) := by
+  have e : src + BitVec.ofNat 64 j = (src + BitVec.ofNat 64 o) + BitVec.ofNat 64 (j - o) := by
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2; omega
+  rw [e]
+  generalize src + BitVec.ofNat 64 o = a
+  have : ∀ x : BitVec 64, (a + x).setWidth 32 - a.setWidth 32 = x.setWidth 32 := by
+    intro x; bv_decide
+  rw [this]
+  simp
+
+omit G in
+theorem lx_leBytes8 (w : BitVec (8 * 8)) : leBytes 8 (fun j => (bytesOf 8 w).getD j 0) = w := by
+  have key : ∀ w : BitVec 64, leBytes 8 (fun j => (bytesOf 8 w).getD j 0) = w := by
+    intro w; simp [bytesOf, leBytes]; bv_decide
+  exact key w
+
+omit G in
+theorem Holds.lxLoad8 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec (8 * 8)} (h : Holds μ a p (bytesOf 8 w))
+    (hw : a.toNat + (bytesOf 8 w).length < 2 ^ 64) : μ.load a 8 = some w := by
+  have := h.load hw (n := 8) (off := 0) (by simp)
+  simp only [BitVec.ofNat_eq_ofNat, BitVec.add_zero, Nat.zero_add] at this
+  exact this.trans (congrArg some (lx_leBytes8 w))
+
+theorem lx_addN {a : Addr} {j k : Nat} :
+    a + BitVec.ofNat 64 j + BitVec.ofNat 64 k = a + BitVec.ofNat 64 (j + k) := by
+  rw [BitVec.add_assoc, BitVec.ofNat_add]
+
+theorem lx_sw32 (x : BitVec 32) : (x.setWidth 64).setWidth 32 = x := by bv_decide
+
+/-- `pxor %xmm0, %xmm0` zeroes XMM0's low quadword. -/
+theorem lx_zmm0 (z : BitVec 512) : BitVec.extractLsb' 0 64 (setXmm z 0#128) = 0#64 := by
+  simp [setXmm]; bv_decide
+
+theorem lx_cstr {a : Addr} {dq : DFrac} {p : Perm} {s : List Byte} :
+    cstrQ a dq p s ⊢ bytesQ a dq p (s ++ [0]) := by
+  unfold cstrQ; iintro ⟨-, H⟩; iexact H
+
 /-- An 8-byte cell as two 4-byte cells. -/
 theorem lx_split8 {a : Addr} {v : BitVec (8 * 8)} :
     ptsN a (.own 1) rwPerm 8 v ⊢ word4 a ∗ word4 (a + 4) := by
