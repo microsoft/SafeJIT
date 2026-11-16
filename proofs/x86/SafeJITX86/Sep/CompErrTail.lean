@@ -179,7 +179,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.libc_exit_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
 /-- From `0x4013af`, with the register save area `R` filled in: the three calls and `exit`. -/
-theorem se_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : OS} {pm pf : Perm}
+theorem serr_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : OS} {pm pf : Perm}
     {dqf : DFrac} {fs : List Byte} {args R : List (BitVec 64)} {ss : List StrR} {fa : Addr}
     {fn : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = 0x4013af#64) (h4 : (f .GPR)[4]! = sp - 216)
