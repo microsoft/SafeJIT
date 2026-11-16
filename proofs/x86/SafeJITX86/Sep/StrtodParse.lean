@@ -16,6 +16,21 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
 omit G in
+theorem sd_adv (s : Addr) (i d : Nat) :
+    s + BitVec.ofNat 64 i + BitVec.ofNat 64 d = s + BitVec.ofNat 64 (i + d) := by
+  rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+
+omit G in
+theorem sd_getD_len {str : List Byte} : (str ++ [0]).getD str.length 0 = 0 := by simp
+
+omit G in
+theorem sd_nz {str : List Byte} {i : Nat} (hi : i ≤ str.length) (h : (str ++ [0]).getD i 0 ≠ 0) :
+    i < str.length := by
+  rcases Nat.lt_or_eq_of_le hi with h' | h'
+  · exact h'
+  · subst h'; exact absurd sd_getD_len h
+
+omit G in
 theorem sd_ofBool_beq_eq {w : Nat} {b c : BitVec w} (h : BitVec.ofBool (b == c) = 1#1) : b = c :=
   Classical.byContradiction fun hbc => sd_ofBool_beq_ne hbc h
 
@@ -163,6 +178,81 @@ theorem sd_c7d (hpr' : pm'.r = true) {ds : List Byte} (hl : ds.length = 801) {nd
   iintro %f' %⟨hc', hr', hg'⟩ HE
   iapply (sd_c85 hpr' hl hnd hd0 hc' (by rw [hr']; rfl) (by rw [hg']; exact h1)
     (by rw [hg']; exact h4) (by rw [hg']; exact h15)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+
+/-- The exponent digit loop (`0x410c40` and `0x410c58`), at `rdi = s + j`. -/
+abbrev sdExpL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
+    (Gr : Vector (BitVec 64) 16) (s e : Addr) (dq : DFrac) (ps : Perm) (str : List Byte)
+    (ds : List Byte) (nd : Nat) (pc : Addr) (j : Nat) : Prop :=
+  ∀ f : Regs, Cfg f → f .RIP = pc →
+    (f .GPR)[7]! = s + BitVec.ofNat 64 j → (f .GPR)[8]! = e →
+    (f .GPR)[1]! = BitVec.ofNat 64 nd →
+    (f .GPR)[4]! = sp - 40 → (f .GPR)[15]! = Gr[15]! →
+    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+      sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+      bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
+      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
+      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
+
+set_option maxHeartbeats 8000000 in
+theorem sd_c58 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : ds.length = 801)
+    {nd : Nat} (hnd : nd ≤ 800) (hd0 : 0 < nd → ds.getD 0 0 ≠ 0) {j : Nat} (hj : j < str.length)
+    (IH : j + 1 < str.length → sdExpL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x410c40#64 (j + 1)) :
+    sdExpL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x410c58#64 j := by
+  intro f hcfg hrip h7 h8 h1 h4 h15
+  generalize hG : f .GPR = G0 at *
+  iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
+  have ha : G0[7]! + 1#64 = s + BitVec.ofNat 64 (j + 1) := by rw [h7]; exact sd_adv s j 1
+  xstep Hc with HS (v := (str ++ [0]).getD (j + 1) 0)
+  all_goals try rw [ha]
+  · exact (huser (j + 1) (by simp; omega)).canonical
+  · exact hdat.load1 (by simp; omega)
+  · exact hdat.readable hfit hr (by simp; omega)
+  xstep Hc
+  have ka : gpr32 f 0 = ((str ++ [0]).getD (j + 1) 0).setWidth 32 := by
+    simp only [gpr32]; sd_r; simp
+  xstep Hc
+  rw [ka] at hgpr
+  have ka' : gpr32 f 0 = ((str ++ [0]).getD (j + 1) 0).setWidth 32 := by
+    simp only [gpr32]; sd_r; simp
+  xstep Hc
+  rw [ka'] at hgpr
+  have kb : gpr32 f 0 = ((str ++ [0]).getD (j + 1) 0).setWidth 32 - 48#32 := by
+    simp only [gpr32]; sd_r; simp
+  xstep Hc
+  rw [kb] at hzf hcf
+  xstep Hc
+  split at hrip
+  · rename_i h
+    have hc : (str ++ [0]).getD (j + 1) 0 ≠ 0 := by
+      intro hz; rw [hz] at h; revert h; decide
+    iapply (IH (sd_nz (by omega) hc) f hcfg hrip
+      (by sd_r; rw [h7]; exact sd_adv s j 1) (by sd_r; exact h8) (by sd_r; exact h1)
+      (by sd_r) (by sd_r)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+  · xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
+    iapply (sd_c7d hpr' hl hnd hd0 hcfg hrip (k := j + 1) (by omega)
+      (by sd_r; rw [h7]; exact sd_adv s j 1) (by sd_r; exact h8) (by sd_r; exact h1)
+      (by sd_r) (by sd_r)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+
+set_option maxHeartbeats 8000000 in
+theorem sd_c40 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : ds.length = 801)
+    {nd : Nat} (hnd : nd ≤ 800) (hd0 : 0 < nd → ds.getD 0 0 ≠ 0) :
+    ∀ j, j < str.length → sdExpL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x410c40#64 j
+  | j, hj => by
+    intro f hcfg hrip h7 h8 h1 h4 h15
+    have IH := fun h => sd_c40 hpr' hr hl hnd hd0 (j + 1) h
+    generalize hG : f .GPR = G0 at *
+    iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
+    xstep Hc; xstep Hc
+    split at hrip
+    · iapply (sd_c58 hpr' hr hl hnd hd0 hj IH f hcfg hrip (by rw [hgpr]; exact h7)
+        (by rw [hgpr]; exact h8) (by rw [hgpr]; exact h1) (by rw [hgpr]; exact h4)
+        (by rw [hgpr]; exact h15)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+    · xstep Hc; xstep Hc; xstep Hc; xstep Hc
+      iapply (sd_c58 hpr' hr hl hnd hd0 hj IH f hcfg hrip (by sd_r; exact h7) (by sd_r; exact h8)
+        (by sd_r; exact h1) (by sd_r) (by sd_r)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
+  termination_by j => str.length - j
+  decreasing_by omega
 
 end
 
