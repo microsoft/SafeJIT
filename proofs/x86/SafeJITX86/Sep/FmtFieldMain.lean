@@ -199,6 +199,77 @@ theorem fd_T (hpr' : pm'.r = true) (hpm : pm.r = true) (hpb : pb.r = true) (hpn 
         iexact Hk
       · unfold fdU specAt; rw [ptsN_eq_bytes 8 (sp + 8) (BitVec.ofNat 64 body.length)]; iframe
 
+/-- What `field` has emitted before the leading zeros. -/
+abbrev fdPfx0 (left zero : BitVec 32) (width : BitVec 64) (pre : List Byte) (zeros : Nat) (body : List Byte) :
+    List Byte :=
+  padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32 ++ pre ++
+    padIf (left = 0 ∧ zero ≠ 0) (fieldFill width pre zeros body) 48
+
+set_option maxHeartbeats 4000000 in
+/-- `field` from `0x40e4fa`: emit the leading zeros, then the body and right padding. -/
+theorem fd_B (hpr' : pm'.r = true) (hpm : pm.r = true) (hpb : pb.r = true) (hpn : pn.r = true)
+    (hal : sp.toNat % 16 = 8) (hn : pre.length + zeros + body.length < 2 ^ 64)
+    (hw : fieldFill width pre zeros body < 2 ^ 64)
+    (hr : (fieldOut left zero width pre zeros body).length ≤ r)
+    {os1 : OS} (hs : SameFds os os1) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e4fa#64)
+    (h4 : (f .GPR)[4]! = sp - 136) (h3 : (f .GPR)[3]! = Gr[7]!)
+    (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (fieldFill width pre zeros body))
+    (h13 : (f .GPR)[13]! = BitVec.ofNat 64 zeros) (hx : ((f .ZMM)[0]!).extractLsb' 0 128 = zer16) :
+    ⊢ codeAt 0x40e480#64 fieldCode -∗ textCode -∗ □ padRo pm -∗ fdFr sp Gr -∗ slots (sp - 256) 14 -∗
+      word8 (sp - 144) -∗ slots (sp - 120) 2 -∗ slots (sp - 88) 4 -∗ osIs os1 -∗
+      sinkAt os1 Gr[7]! (acc ++ fdPfx0 left zero width pre zeros body)
+        (r - (fdPfx0 left zero width pre zeros body).length) -∗
+      fdU sp Gr left zero width dqp pp pre dqb pb body dqn pn -∗ bytesQ sp dq' pm' (qword ra) -∗
+      fdK E Φ sp ra dq' pm' Gr os acc r left zero width dqp pp pre zeros dqb pb body dqn pn -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #Ht #Hro HF Hs Hra H120 Hbuf Hos Hk HU Hr K
+  iapply (fd_fill (E := E) (Φ := Φ) zer16_bytes (pc := 0x40e4fa#64) (.inl rfl) hcfg hrip h4 hal hx) $$ Hc Hbuf
+  iintro %f1 %⟨hcfg2, hrip2, hgpr2, -⟩ Hbuf
+  simp only [BitVec.reduceAdd] at hrip2
+  generalize hG : f .GPR = G0 at *
+  clear hx
+  have hL : (fieldOut left zero width pre zeros body).length =
+      (fdPfx0 left zero width pre zeros body).length + zeros + body.length +
+        (padIf (left ≠ 0) (fieldFill width pre zeros body) 32).length := by
+    simp only [fieldOut, fdPfx0, List.length_append, List.length_replicate]
+  xstep Hc
+  xstep Hc
+  by_cases hz : zeros = 0
+  · rw [h13, hz, if_pos (by decide)] at hrip
+    ihave Hbuf := bytes_slots 4 _ _ (by simp) $$ Hbuf
+    iapply (fd_T (E := E) (Φ := Φ) (Gr := Gr) (os := os) (acc := acc) (r := r) (left := left) (zero := zero)
+      (width := width) (pre := pre) (zeros := zeros) (body := body) (dqp := dqp) (pp := pp) (dqb := dqb)
+      (pb := pb) (dqn := dqn) (pn := pn) (ra := ra) (dq' := dq') (pm := pm) hpr' hpm hpb hpn hal hn hw hr hs
+      hcfg hrip (by rw [hgpr, h4]) (by rw [hgpr, h3]) (by rw [hgpr, h5]))
+      $$ Hc Ht Hro HF Hs Hra H120 Hbuf Hos [Hk] HU Hr K
+    simp only [fdPfx, hz, List.replicate_zero, List.append_nil]
+    iexact Hk
+  · have hne : BitVec.ofNat 64 zeros ≠ 0 := by
+      intro h; apply hz; have := congrArg BitVec.toNat h; simp at this; omega
+    have hne' : (BitVec.ofNat 64 zeros == 0) = false := by simpa using hne
+    rw [if_neg (by rw [h13, hne']; decide)] at hrip
+    xstep Hc
+    xstep Hc
+    have hP := padB_all (E := E) (Φ := Φ) (sp := sp) (o := Gr[7]!) (G0 := G0) (c := 48)
+      (zeros / 32 + 1) zeros (by omega) (by omega) (by omega)
+      os1 (acc ++ fdPfx0 left zero width pre zeros body)
+      (r - (fdPfx0 left zero width pre zeros body).length) f1 (by omega) hcfg hrip
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h4)
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h3)
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [h4]; bv_omega)
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h13)
+      (by intro j hj; simp at hj; subst hj; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne])
+    iapply hP $$ Hc Ht Hs Hra Hbuf Hos Hk
+    iintro %f4 %os4 %⟨hcfg4, hrip4, h44, h43, -, h4S, hs4⟩ Hs Hra Hbuf Hos Hk
+    ihave Hbuf := bytes_slots 4 _ _ (by simp) $$ Hbuf
+    iapply (fd_T (E := E) (Φ := Φ) (Gr := Gr) (os := os) (acc := acc) (r := r) (left := left) (zero := zero)
+      (width := width) (pre := pre) (zeros := zeros) (body := body) (dqp := dqp) (pp := pp) (dqb := dqb)
+      (pb := pb) (dqn := dqn) (pn := pn) (ra := ra) (dq' := dq') (pm := pm) hpr' hpm hpb hpn hal hn hw hr
+      (hs.trans hs4) hcfg4 hrip4 h44 h43 (by rw [h4S 5 (by simp), h5]))
+      $$ Hc Ht Hro HF Hs Hra H120 Hbuf Hos [Hk] HU Hr K
+    simp only [fdPfx, List.append_assoc, List.length_append, List.length_replicate, Nat.sub_sub, Nat.add_assoc]
+    iexact Hk
+
 end fdm
 
 end SafeJIT.X86.Sep
