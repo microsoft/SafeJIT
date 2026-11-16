@@ -29,21 +29,21 @@ def RsaOk (f : Regs) (gi : Nat) (R : List (BitVec 64)) : Prop :=
 /-- `vfprintf(f, fmt, ap)`: `__fmt` into a stream sink on `f`, flushing it if unbuffered. -/
 spec_theorem vfprintf_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {fd u af : BitVec 32} {pos m : Nat} {dqf : DFrac} {pf : Perm} {fs : List Byte}
-    {dqa : DFrac} {pa : Perm} {rsa ov : Addr} {c : VaCur} {R O args : List (BitVec 64)} {ss : List StrR}
+    {dqr : DFrac} {pr : Perm} {dqa : DFrac} {pa : Perm} {rsa ov : Addr} {c : VaCur} {R O args : List (BitVec 64)} {ss : List StrR}
     {pm : Perm}
     (hcfg : Cfg f) (hrip : f .RIP = &vfprintf#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hpf : pf.r = true) (hpa : pa.r = true) (h0 : 0 ∉ fs)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hpf : pf.r = true) (hprr : pr.r = true) (hpa : pa.r = true) (h0 : 0 ∉ fs)
     (hm : m < 2 ^ 64) (hfs : fs.length < 2 ^ 64) (hpm : pm.r = true)
     (hva : VaF R O fs c args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr ≤ m) (hfp : (f .GPR)[7]! ≠ 0)
     (hout : OutFd os fd) (hsl : 1336 ≤ (f .GPR)[4]!.toNat) :
     ⊢ textCode -∗ □ fmtRo pm -∗ slots ((f .GPR)[4]! - 1328) 166 -∗ osIs os -∗
       fileAt (f .GPR)[7]! fd u af pos -∗ bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗
-      vaAt (f .GPR)[2]! rsa ov c dqa pa R O -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
+      vaAt (f .GPR)[2]! rsa ov c dqr pr dqa pa R O -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ os' c', ⌜SameFds os os'⌝ ∗
         slots ((f .GPR)[4]! - 1328) 166 ∗ osIs os' ∗
         (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt (f .GPR)[7]! fd u af pos) ∗
-        bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) ∗ vaAt (f .GPR)[2]! rsa ov c' dqa pa R O ∗ strsAt ss ∗
+        bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) ∗ vaAt (f .GPR)[2]! rsa ov c' dqr pr dqa pa R O ∗ strsAt ss ∗
         bnAt eBn ∗ anyBytes eDig 780)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 

@@ -161,7 +161,7 @@ theorem fileAt_close {fp : Addr} {fd u af : BitVec 32} {pos : Nat} :
 set_option maxHeartbeats 4000000 in
 /-- `vfprintf` from `0x40fecd` on: the checks, the epilogue and the return to the caller. -/
 theorem vf_join (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {os os' : OS} {fd u af : BitVec 32}
-    {pos : Nat} {dqf : DFrac} {pf : Perm} {fs : List Byte} {dqa : DFrac} {pa : Perm} {rsa ov : Addr}
+    {pos : Nat} {dqf : DFrac} {pf : Perm} {fs : List Byte} {dqr : DFrac} {pr : Perm} {dqa : DFrac} {pa : Perm} {rsa ov : Addr}
     {c' : VaCur} {R O : List (BitVec 64)} {ss : List StrR} {len : BitVec 64}
     (hs : SameFds os os') (hout : OutFd os fd) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40fecd#64)
     (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = Gr[7]!)
@@ -170,12 +170,12 @@ theorem vf_join (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {os os' : OS}
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[7]! -∗ word8 (sp - 32) -∗ word8 (sp - 24) -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 len -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[3]! -∗ osIs os' -∗
       fileAt Gr[7]! fd u af pos -∗
-      bytesQ Gr[6]! dqf pf (fs ++ [0]) -∗ vaAt Gr[2]! rsa ov c' dqa pa R O -∗ strsAt ss -∗
+      bytesQ Gr[6]! dqf pf (fs ++ [0]) -∗ vaAt Gr[2]! rsa ov c' dqr pr dqa pa R O -∗ strsAt ss -∗
       bnAt eBn -∗ anyBytes eDig 780 -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(∃ os' c', ⌜SameFds os os'⌝ ∗
         slots (sp - 1328) 166 ∗ osIs os' ∗
         (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt Gr[7]! fd u af pos) ∗
-        bytesQ Gr[6]! dqf pf (fs ++ [0]) ∗ vaAt Gr[2]! rsa ov c' dqa pa R O ∗ strsAt ss ∗
+        bytesQ Gr[6]! dqf pf (fs ++ [0]) ∗ vaAt Gr[2]! rsa ov c' dqr pr dqa pa R O ∗ strsAt ss ∗
         bnAt eBn ∗ anyBytes eDig 780)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs H0 H1 H2 H3 Hl H5 Hos HF HB HA HSs Hbn Hd Hr K
@@ -280,9 +280,9 @@ spec_holds vfprintf_spec := by
     simp only [vector_set!_getElem!_ne _ _ _ _ j4.symm, vector_set!_getElem!_ne _ _ _ _ j7.symm]
   have hal' : (f .GPR)[4]!.toNat % 16 = 8 := by rw [k4]; bv_omega
   have M := fmt_spec (E := E) (Φ := Φ) (os := os) (acc := List.replicate (V.extractLsb' 64 64).toNat 0)
-    (r := m) (m := m) (dqf := dqf) (pf := pf) (fs := fs) (dqa := dqa) (pa := pa) (rsa := rsa) (ov := ov)
+    (r := m) (m := m) (dqf := dqf) (pf := pf) (fs := fs) (dqr := dqr) (pr := pr) (dqa := dqa) (pa := pa) (rsa := rsa) (ov := ov)
     (c := c) (R := R) (O := O) (args := args) (ss := ss) (pm := pm) (ra := ra1) (dq' := .own 1)
-    (pm' := rwPerm) hcfg hrip rfl hal' ‹pf.r = true› ‹pa.r = true› h0 (Nat.le_refl _) hm hfs hpm hva hV
+    (pm' := rwPerm) hcfg hrip rfl hal' ‹pf.r = true› ‹pr.r = true› ‹pa.r = true› h0 (Nat.le_refl _) hm hfs hpm hva hV
   rw [k4, k7, k 6 (by decide) (by decide), k 2 (by decide) (by decide), g 6 (by decide) (by decide),
     g 2 (by decide) (by decide)] at M
   ihave Hs := slots_mv (b := sp - 48 - 1280) (by bv_omega) $$ Hs

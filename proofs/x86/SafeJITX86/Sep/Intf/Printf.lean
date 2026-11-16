@@ -62,13 +62,14 @@ inductive VaF (R O : List (BitVec 64)) : List Byte → VaCur → List (BitVec 64
       VaF R O (parseDir t).rest c' (args.drop (parseDir t).nargs) → VaF R O (37 :: t) c args
 
 /-- A `va_list` at `ap` with cursor `c`, register save area `rsa` holding the 22 words `R`
-and overflow area `ov` holding `O`. -/
-def vaAt (ap rsa ov : Addr) (c : VaCur) (dq : DFrac) (p : Perm) (R O : List (BitVec 64)) : IP :=
+(owned with `dqr`/`pr`) and overflow area `ov` holding `O` (owned with `dq`/`p`). -/
+def vaAt (ap rsa ov : Addr) (c : VaCur) (dqr : DFrac) (pr : Perm) (dq : DFrac) (p : Perm)
+    (R O : List (BitVec 64)) : IP :=
   iprop(⌜c.gp % 8 = 0 ∧ c.gp ≤ 48 ∧ c.fp % 16 = 0 ∧ 48 ≤ c.fp ∧ c.fp ≤ 176 ∧ R.length = 22 ∧
       c.k ≤ O.length⌝ ∗
     ptsN ap (.own 1) rwPerm 4 (BitVec.ofNat _ c.gp) ∗ ptsN (ap + 4) (.own 1) rwPerm 4 (BitVec.ofNat _ c.fp) ∗
     ptsN (ap + 8) (.own 1) rwPerm 8 (ov + BitVec.ofNat 64 (8 * c.k)) ∗ ptsN (ap + 8 + 8) (.own 1) rwPerm 8 rsa ∗
-    argsAt rsa dq p R ∗ argsAt ov dq p O)
+    argsAt rsa dqr pr R ∗ argsAt ov dq p O)
 
 /-! ## Read-only data -/
 
@@ -98,20 +99,20 @@ abbrev fmtRo (pm : Perm) : IP :=
 reaches a lowercase `%e` of a finite double). -/
 spec_theorem fmt_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {acc : List Byte} {r m : Nat} {dqf : DFrac} {pf : Perm} {fs : List Byte}
-    {dqa : DFrac} {pa : Perm} {rsa ov : Addr} {c : VaCur} {R O args : List (BitVec 64)} {ss : List StrR}
+    {dqr : DFrac} {pr : Perm} {dqa : DFrac} {pa : Perm} {rsa ov : Addr} {c : VaCur} {R O args : List (BitVec 64)} {ss : List StrR}
     {pm : Perm}
     (hcfg : Cfg f) (hrip : f .RIP = &__fmt#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hpf : pf.r = true) (hpa : pa.r = true) (h0 : 0 ∉ fs)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hpf : pf.r = true) (hprr : pr.r = true) (hpa : pa.r = true) (h0 : 0 ∉ fs)
     (hmr : m ≤ r) (hr64 : r < 2 ^ 64) (hfs : fs.length < 2 ^ 64) (hpm : pm.r = true)
     (hva : VaF R O fs c args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr ≤ m) :
     ⊢ textCode -∗ □ fmtRo pm -∗ slots ((f .GPR)[4]! - 1280) 160 -∗ osIs os -∗
       sinkAt os (f .GPR)[7]! acc r -∗ bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗
-      vaAt (f .GPR)[2]! rsa ov c dqa pa R O -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
+      vaAt (f .GPR)[2]! rsa ov c dqr pr dqa pa R O -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ os' out c',
         ⌜SameFds os os' ∧ out.length ≤ m ∧ (EObA fs args → (101#8 : Byte) ∈ out)⌝ ∗
         slots ((f .GPR)[4]! - 1280) 160 ∗ osIs os' ∗ sinkAt os' (f .GPR)[7]! (acc ++ out) (r - out.length) ∗
-        bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) ∗ vaAt (f .GPR)[2]! rsa ov c' dqa pa R O ∗ strsAt ss ∗
+        bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) ∗ vaAt (f .GPR)[2]! rsa ov c' dqr pr dqa pa R O ∗ strsAt ss ∗
         bnAt eBn ∗ anyBytes eDig 780)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
