@@ -1,5 +1,6 @@
 import SafeJITX86.Sep.Intf.Globals
 import SafeJITX86.Sep.HeapLemmas
+import SafeJITX86.Sep.JsError
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges
 
@@ -289,7 +290,7 @@ theorem gi_miss {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     ihave #Hm := gi_msg $$ HC
     unfold rtWorld
     icases HW with ⟨%os, Hos, HSt, -, -, -, Hb, Hd, -⟩
-    have M := js_error_lit (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+    have M := js_error_lit' (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
       (os := os) (pf := pm) (dqf := .discard) (fs := sb "too many globals") hcfg hrip rfl
     rw [h4c, h7c, show sp - 48 - 1552 = sp - 1600 by bv_omega] at M
     ihave %hpm := rtCtx_pm $$ HC

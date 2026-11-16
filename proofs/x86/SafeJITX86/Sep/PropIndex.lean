@@ -214,7 +214,7 @@ theorem pi_miss {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     ihave #Hm := pi_msg $$ HC
     unfold rtWorld
     icases HW with ⟨%os, Hos, HSt, -, -, -, Hb, Hd, -⟩
-    have M := js_error_lit (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+    have M := js_error_lit' (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
       (os := os) (pf := pm) (dqf := .discard) (fs := sb "too many property names") hcfg hrip rfl
     rw [h4c, h7c, show sp - 48 - 1552 = sp - 1600 by bv_omega] at M
     ihave %hpm := rtCtx_pm $$ HC

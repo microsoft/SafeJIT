@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJITX86.Sep.Intf.ToInt32
-import SafeJITX86.Sep.Intf.JsError
+import SafeJITX86.Sep.Intf.Runtime
+import SafeJITX86.Sep.Intf.Heap
 import SafeJITX86.Sep.Intf.Value
 import SafeJIT.Sep.Model.UnOp
 

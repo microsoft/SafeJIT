@@ -4,6 +4,7 @@
 -/
 import SafeJITX86.Sep.Intf.UnOp
 import SafeJITX86.Sep.LeafPtsN
+import SafeJITX86.Sep.JsError
 import SafeJITX86.Bridges
 import SafeJIT.Sep.Model.BinopE
 import SafeJIT.Sep.Model.Perror
@@ -526,7 +527,7 @@ spec_holds rt_unop_spec := by
     unfold rtWorld
     icases HW with ⟨%os, Hos, HSt, -, -, -, Hb, Hd, -⟩
     ihave %hpm := rtCtx_pm $$ HC
-    have M := js_error_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+    have M := js_error_spec' (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
       (os := os) (pf := pm) (po := pm) (dqf := .discard) (dqo := .discard) (fs := badUnFs) (O := [])
       (ss := []) (args := [(f .GPR)[6]!]) hcfg hrip rfl
       (by rw [h4c]; bv_omega) (by rw [h4c]; unfold uoWx t32Wx tnWx tsWx at hsl; bv_omega) hpm hpm
