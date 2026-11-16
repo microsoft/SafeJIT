@@ -1,6 +1,6 @@
 import SafeJIT.Jit.GObj
 import SafeJIT.Jit.GGetL
-import SafeJIT.Jit.GSetL
+import SafeJIT.Jit.GSetLMain
 import SafeJIT.Jit.GGen
 import SafeJIT.Jit.GCond
 import SafeJIT.Jit.GLen

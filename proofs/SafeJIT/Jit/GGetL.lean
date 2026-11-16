@@ -110,6 +110,7 @@ theorem w_getLocal {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   sl_steps Hc
   sl_step Hc with Hk
   all_goals try (rfacts; done)
+  try rw [show BitVec.extractLsb' 0 8 (y 0 + 2#64) = 2#8 by rw [hc.r0]; rfl]
   sl_step Hc with Hppa
   all_goals try (have := e.hj; (try rfacts); bv_omega)
   sl_step Hc with Hpb
