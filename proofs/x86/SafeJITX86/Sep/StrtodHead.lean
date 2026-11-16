@@ -237,6 +237,126 @@ theorem sd_inf (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r 
   termination_by d => 8 - d
   decreasing_by all_goals omega
 
+/-- The whitespace/sign parser at `pc` with `rax = s + i`. -/
+abbrev sdWsL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
+    (Gr : Vector (BitVec 64) 16) (s e : Addr) (dq : DFrac) (ps pm : Perm) (str : List Byte)
+    (ds : List Byte) (pc : Addr) (i : Nat) : Prop :=
+  ∀ f : Regs, Cfg f → f .RIP = pc →
+    (f .GPR)[0]! = s + BitVec.ofNat 64 i → (f .GPR)[7]! = s → (f .GPR)[8]! = e →
+    (f .GPR)[4]! = sp - 40 → (f .GPR)[15]! = Gr[15]! →
+    ⊢ □ sdRo pm -∗ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+      sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+      bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
+      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
+      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
+
+set_option maxHeartbeats 8000000 in
+/-- `0x410a30`: start the `"infinity"` compare. -/
+theorem sd_a30 (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r = true)
+    {ds : List Byte} (hl : ds.length = 801) {i : Nat} (hi : i ≤ str.length) :
+    sdWsL E Φ sp ra dq' pm' Gr s e dq ps pm str ds 0x410a30#64 i := by
+  intro f hcfg hrip h0 h7 h8 h4 h15
+  generalize hG : f .GPR = G0 at *
+  iintro #HR #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
+  xstep Hc; xstep Hc
+  iapply (sd_inf hpr' hr hpm hl hi 0 (by omega) (by omega) f hcfg hrip
+    (by sd_q h0) (by sd_r) (by sd_q h7) (by sd_q h8) (by sd_q h4) (by sd_q h15)) $$
+    [] Hc Ht HF Hs Hr HS HE Hd He HN HM K
+  iexact HR
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 20000 in
+/-- `0x410a12`: `' '` and the sign; `rcx` holds the current character. -/
+theorem sd_a12 (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r = true)
+    {ds : List Byte} (hl : ds.length = 801) {i : Nat} (hi : i ≤ str.length)
+    (IH : i < str.length → sdWsL E Φ sp ra dq' pm' Gr s e dq ps pm str ds 0x410a00#64 i)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410a12#64)
+    (h0 : (f .GPR)[0]! = s + BitVec.ofNat 64 i) (h7 : (f .GPR)[7]! = s) (h8 : (f .GPR)[8]! = e)
+    (h1 : (f .GPR)[1]! = BitVec.setWidth 64 ((str ++ [0]).getD i 0))
+    (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
+    ⊢ □ sdRo pm -∗ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+      sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+      bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
+      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
+      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  generalize hG : f .GPR = G0 at *
+  iintro #HR #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
+  xstep Hc; xstep Hc
+  split at hrip
+  · rename_i h
+    have hc : (str ++ [0]).getD i 0 ≠ 0 := by
+      intro hz; rw [h1, hz] at h; revert h; decide
+    iapply (IH (sd_nz hi hc) f hcfg hrip (by sd_q h0) (by sd_q h7)
+      (by sd_q h8) (by sd_q h4) (by sd_q h15)) $$ [] Hc Ht HF Hs Hr HS HE Hd He HN HM K
+    iexact HR
+  xstep Hc
+  rw [h1] at hgpr
+  xstep Hc
+  have k2 : gpr32 f 2 = BitVec.setWidth 32
+      (BitVec.setWidth 64 ((str ++ [0]).getD i 0) + 18446744073709551573#64) := by
+    simp only [gpr32]; sd_r; bv_omega
+  xstep Hc; xstep Hc
+  split at hrip
+  · iapply (sd_a30 hpr' hr hpm hl hi f hcfg hrip (by sd_q h0) (by sd_q h7)
+      (by sd_q h8) (by sd_q h4) (by sd_q h15)) $$ [] Hc Ht HF Hs Hr HS HE Hd He HN HM K
+    iexact HR
+  rename_i h
+  rw [k2] at h
+  have hc : (str ++ [0]).getD i 0 ≠ 0 := by
+    intro hz; rw [hz] at h; revert h; decide
+  xstep Hc; xstep Hc; xstep Hc; xstep Hc
+  iapply (sd_a30 hpr' hr hpm hl (sd_nz hi hc) f hcfg hrip
+    (by sd_r; rw [h0]; exact sd_adv s i 1) (by sd_q h7)
+    (by sd_q h8) (by sd_q h4) (by sd_q h15)) $$ [] Hc Ht HF Hs Hr HS HE Hd He HN HM K
+  iexact HR
+
+set_option maxHeartbeats 16000000 in
+set_option maxRecDepth 20000 in
+/-- The whitespace loop at `0x410a00`, after a whitespace character at `i`. -/
+theorem sd_a00 (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r = true)
+    {ds : List Byte} (hl : ds.length = 801) :
+    ∀ i, i < str.length → sdWsL E Φ sp ra dq' pm' Gr s e dq ps pm str ds 0x410a00#64 i
+  | i, hi => by
+    intro f hcfg hrip h0 h7 h8 h4 h15
+    generalize hG : f .GPR = G0 at *
+    iintro #HR #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
+    have ha1 : G0[0]! + 1#64 = s + BitVec.ofNat 64 (i + 1) := by rw [h0]; exact sd_adv s i 1
+    xstep Hc with HS (v := (str ++ [0]).getD (i + 1) 0)
+    all_goals try rw [ha1]
+    · exact (huser (i + 1) (by simp; omega)).canonical
+    · exact hdat.load1 (by simp; omega)
+    · exact hdat.readable hfit hr (by simp; omega)
+    xstep Hc
+    have k2 : gpr32 f 2 = ((str ++ [0]).getD (i + 1) 0).setWidth 32 := by
+      simp only [gpr32]; sd_r; simp
+    xstep Hc
+    rw [k2] at hgpr
+    have k2' : gpr32 f 2 = ((str ++ [0]).getD (i + 1) 0).setWidth 32 := by
+      simp only [gpr32]; sd_r; simp
+    xstep Hc
+    rw [k2'] at hgpr
+    have k2'' : gpr32 f 2 = ((str ++ [0]).getD (i + 1) 0).setWidth 32 - 9#32 := by
+      simp only [gpr32]; sd_r; simp
+    xstep Hc; xstep Hc
+    split at hrip
+    · rename_i h
+      rw [k2''] at h
+      have hc : (str ++ [0]).getD (i + 1) 0 ≠ 0 := by
+        intro hz; rw [hz] at h; revert h; decide
+      iapply (sd_a00 hpr' hr hpm hl (i + 1) (sd_nz hi hc) f hcfg hrip
+        (by sd_r; rw [h0]; exact sd_adv s i 1) (by sd_q h7)
+        (by sd_q h8) (by sd_q h4) (by sd_q h15)) $$ [] Hc Ht HF Hs Hr HS HE Hd He HN HM K
+      iexact HR
+    · iapply (sd_a12 hpr' hr hpm hl (i := i + 1) hi (fun h => sd_a00 hpr' hr hpm hl (i + 1) h)
+        hcfg hrip (by sd_r; rw [h0]; exact sd_adv s i 1) (by sd_q h7)
+        (by sd_q h8) (by sd_r; bv_omega) (by sd_q h4) (by sd_q h15)) $$
+        [] Hc Ht HF Hs Hr HS HE Hd He HN HM K
+      iexact HR
+  termination_by i => str.length - i
+  decreasing_by all_goals omega
+
 end
 
 end SafeJIT.X86.Sep
