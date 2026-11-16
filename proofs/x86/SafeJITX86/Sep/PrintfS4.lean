@@ -124,4 +124,131 @@ theorem f_sldo {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : Va
     isplitl [Hva]; · iexact Hva
     iexact Hkp
 
+set_option maxHeartbeats 8000000 in
+/-- `0x40f206`: fetch the `%s` argument from the `va_list`. -/
+theorem f_sf {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
+    {b m' : Nat} {os' : OS} {f : Regs}
+    (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40f206#64) (hF : FR P (f .GPR))
+    (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
+    (hcv : (parseDir (P.fs.drop (i + 1))).conv = 115)
+    (h2 : (f .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (cStar P i c).gp) :
+    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+      fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
+  obtain ⟨hval, hc'⟩ := hD.va.val (s_hasArg hcv)
+  have hkm := hD.va.kmid.2 (s_hasArg hcv)
+  rw [s_ndbl hcv] at hval hc' hkm
+  generalize hG : f .GPR = G1 at *
+  have h4 := hF.s
+  have hpa : G1[4]! + 32#64 = P.sp - 72 + 16 := s_paddr _ _ h4
+  iintro #Ht #Hc #HR HB ⟨⟨Hsp, Hpv, Hj, H88, H80, H48, H40⟩, Hs, Hos, HK, Hva, Hkp⟩
+  generalize hc0 : cStar P i c = c0 at *
+  have hc0' : (vaTake P.R P.O (List.replicate (parseDir (P.fs.drop (i + 1))).valSlot false) c).2 = c0 := hc0
+  rw [hc0'] at hval hc' hkm
+  ihave ⟨%hvp, Hva⟩ := va_pure $$ Hva
+  have g2 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; rw [hG]; exact h2
+  xstep Hc; xstep Hc
+  rw [g2] at hrip
+  by_cases hgp : c0.gp < 48
+  · simp only [vaNext_gp hgp] at hval hc' hkm
+    have key : ∀ x : BitVec 32, x ≤ 47#32 →
+        ¬(BitVec.ofBool (x.usubOverflow 47#32) = 0#1 ∧ BitVec.ofBool (x - 47#32 == 0) = 0#1) := by
+      intro x; bv_decide
+    rw [if_neg (key _ (gp_le _ hgp rfl))] at hrip
+    ihave ⟨%-, Hg, Hr, Hw⟩ := va_gp hgp $$ Hva
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; rw [hgpr]; exact h2
+    xstep Hc
+    rw [a1] at hgpr
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; xreg; exact h2
+    xstep Hc
+    rw [a1] at hgpr
+    rw [ptsN_eq_bytes 8 (P.ap + 8 + 8)]
+    xstep Hc with Hr (v := P.rsa)
+    all_goals try rw [hF.a, show P.ap + 16#64 = P.ap + 8 + 8 by bv_omega]
+    all_goals try mside
+    rw [ptsN_eq_bytes 4 (P.sp - 72 + 16)]
+    xstep Hc with Hpv (v := (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k))
+    all_goals try rw [hpa]
+    all_goals try mside4
+    rw [ptsN_eq_bytes 4 P.ap]
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp + 8#32 := by unfold gpr32; xreg; simp
+    xstep Hc with Hg writes (bytesOf 4 (BitVec.ofNat 32 (c0.gp + 8)))
+    all_goals try rw [hF.a]
+    all_goals try rw [a1, ofNat32_add8]
+    all_goals try mside4
+    ihave Hg := ptsN_of_bytes $$ Hg
+    rw [← ptsN_eq_bytes 4 (P.sp - 72 + 16)]
+    ihave ⟨Hx, Hw⟩ := Hw $$ Hg Hr
+    have T := f_sldg hP hD hos hIH hcv hcfg hrip (by xfr') (by xreg; exact h13) (by xreg; simp)
+      (a := P.rsa + BitVec.ofNat 64 c0.gp) (dq := P.dqr) (p := P.pr) (v := P.R.getD (c0.gp / 8) 0)
+      (by xreg; exact rsa_gp _ _ hgp) hP.prr (by first | exact hval | exact hval.symm)
+    rw [← hc'] at T
+    iapply T $$ Ht Hc HR HB
+    isplitl [Hsp Hpv Hj H88 H80 H48 H40]
+    · isplitl [Hsp]; · iexact Hsp
+      isplitl [Hpv]; · iexact Hpv
+      iframe Hj H88 H80 H48 H40
+    isplitl [Hs]; · iexact Hs
+    isplitl [Hos]; · iexact Hos
+    isplitl [HK]; · iexact HK
+    isplitl [Hx]; · iexact Hx
+    isplitl [Hw]; · iexact Hw
+    iexact Hkp
+  · have hgp' : c0.gp = 48 := by omega
+    simp only [vaNext_gov hgp] at hval hc' hkm
+    have hk : c0.k < P.O.length := by omega
+    rw [hgp', if_pos (by decide)] at hrip
+    ihave ⟨Ho, Hw⟩ := va_ov hk $$ Hva
+    rw [ptsN_eq_bytes 8 (P.ap + 8)]
+    xstep Hc with Ho (v := P.ov + BitVec.ofNat 64 (8 * c0.k))
+    all_goals try rw [hF.a, show P.ap + 8#64 = P.ap + 8 by bv_omega]
+    all_goals try mside
+    rw [ptsN_eq_bytes 4 (P.sp - 72 + 16)]
+    xstep Hc with Hpv (v := (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k))
+    all_goals try rw [hpa]
+    all_goals try mside4
+    xstep Hc
+    xstep Hc with Ho writes (bytesOf 8 (P.ov + BitVec.ofNat 64 (8 * c0.k) + 8))
+    all_goals try rw [hF.a, show P.ap + 8#64 = P.ap + 8 by bv_omega]
+    all_goals try mside
+    ihave Ho := ptsN_of_bytes $$ Ho
+    rw [← ptsN_eq_bytes 4 (P.sp - 72 + 16)]
+    ihave ⟨Hx, Hw⟩ := Hw $$ Ho
+    have T := f_sldo hP hD hos hIH hcv hcfg hrip (by xfr') (by xreg; exact h13) (by xreg; simp)
+      (a := P.ov + BitVec.ofNat 64 (8 * c0.k)) (dq := P.dqa) (p := P.pa) (v := P.O.getD c0.k 0) (by xreg) hP.pa
+      (by first | exact hval | exact hval.symm)
+    rw [← hc'] at T
+    iapply T $$ Ht Hc HR HB
+    isplitl [Hsp Hpv Hj H88 H80 H48 H40]
+    · isplitl [Hsp]; · iexact Hsp
+      isplitl [Hpv]; · iexact Hpv
+      iframe Hj H88 H80 H48 H40
+    isplitl [Hs]; · iexact Hs
+    isplitl [Hos]; · iexact Hos
+    isplitl [HK]; · iexact HK
+    isplitl [Hx]; · iexact Hx
+    isplitl [Hw]; · iexact Hw
+    iexact Hkp
+
+set_option maxHeartbeats 8000000 in
+/-- `%s`. -/
+theorem f_str {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x40f202#64 (· = 115) := by
+  intro k js out c c' s1 ss' b m' os' f hD hos hcfg hrip hF h7 h13 h0 hcv
+  generalize hG : f .GPR = G1 at *
+  iintro #Ht #Hc #HR HB ⟨Hfr, Hs, Hos, HK, Hva, Hkp⟩
+  ihave ⟨Hg, Hb⟩ := va_peek_gp $$ Hva
+  rw [ptsN_eq_bytes 4 P.ap]
+  xstep Hc with Hg (v := BitVec.ofNat 32 (cStar P i c).gp)
+  all_goals try rw [hF.a]
+  all_goals try mside4
+  ihave Hva := Hb $$ Hg
+  ihave Hr : fDirRes P i k out c os' $$ [Hfr Hs Hos HK Hva Hkp]
+  · isplitl [Hfr]; · iexact Hfr
+    isplitl [Hs]; · iexact Hs
+    isplitl [Hos]; · iexact Hos
+    isplitl [HK]; · iexact HK
+    isplitl [Hva]; · iexact Hva
+    iexact Hkp
+  iapply (f_sf hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hcv (by xreg; simp)) $$ Ht Hc HR HB Hr
+
 end SafeJIT.X86.Sep
