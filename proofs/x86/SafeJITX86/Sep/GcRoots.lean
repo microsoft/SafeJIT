@@ -544,6 +544,112 @@ theorem gc_reg_loop (hok : GcOk M L FS) : ∀ (FS' : List Addr) (c : Addr),
         iapply K $$ %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, fun p h => hS2 p (hS1 p h),
           hK S2 hS2 (fun v hv => (hm1 v hv).mono hS2) hm2⟩ Hs Hw HA HM
 
+theorem gc_vm_stack : (&vm_stack#64 : Addr) = 0x422308#64 := rfl
+
+set_option maxHeartbeats 4000000 in
+/-- Marking the globals and the functions' constants, from `0x404fc1` to `0x405028`. -/
+theorem gc_roots_g {vals : List (BitVec 64)} {c : Addr} (hok : GcOk M L FS)
+    (hvl : vals.length = 4096) :
+    ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnReg c FS -∗
+      ∀ f S T, ⌜Cfg f ∧ f .RIP = 0x404fc1#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15⌝ -∗
+      vstk &vm_globals#64 vals -∗ ptsN gcFnsA (.own 1) rwPerm 8 c -∗
+      slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S T none -∗
+      (∀ f' S' T', ⌜Cfg f' ∧ f' .RIP = 0x405028#64 ∧ (f' .GPR)[4]! = sp - 40 ∧
+          (f' .GPR)[15]! = g15 ∧ (∀ p ∈ S, p ∈ S') ∧ (∀ v ∈ vals, MarkedV M S' v) ∧
+          ∀ g ∈ FS, ∀ fi, get? M g = some (.fn fi) → ∀ v ∈ fi.consts, MarkedV M S' v⌝ -∗
+        vstk &vm_globals#64 vals -∗ ptsN gcFnsA (.own 1) rwPerm 8 c -∗
+        slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S' T' none -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HC #HΦ #Hr %f %S %T %⟨hcfg, hrip, h4, h15⟩ Hv Hfa Hs Hw HA HM K
+  generalize hG : f .GPR = G0 at *
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  iapply gc_glb_loop (sp := sp) (g15 := g15) hok hvl 4095 0 (by omega) $$ Hc HC HΦ %f %S %T
+    %⟨hcfg, hrip, by gcfact, by gcfact, by gcfact, by gcfact⟩ Hv Hs Hw HA HM
+  iintro %f1 %S1 %T1 %⟨hc1, hr1, h41, h151, hS1, hm1⟩ Hv Hs Hw HA HM
+  have hv1 : ∀ v ∈ vals, MarkedV M S1 v := fun v hv => by
+    obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hv
+    exact hm1 j hj (Nat.zero_le _)
+  clear hgpr hrip
+  generalize hG1 : f1 .GPR = G1 at *
+  rw [ptsN_eq_bytes 8 gcFnsA c]
+  xstep Hc with Hfa (v := c)
+  · rw [bytesOf_qword] at hdat hfit; exact hdat.load8 hfit
+  · have h := hdat.readable hfit rfl (n := 8) (off := 0) (by simp [bytesOf]); simp at h; exact h
+  xstep Hc
+  xstep Hc
+  by_cases hz : c = 0
+  · rw [if_pos (by simp [hz])] at hrip
+    cases FS with
+    | cons g fs => icases fnReg_ne $$ Hr with %h; exact absurd hz h
+    | nil =>
+      iapply K $$ %f %S1 %T1 %⟨hcfg, hrip, by gcfact, by gcfact, hS1, hv1, by simp⟩ Hv Hfa Hs Hw HA HM
+  · rw [if_neg (by rw [show (c == 0) = false from beq_eq_false_iff_ne.2 hz]; decide)] at hrip
+    cases FS with
+    | nil => icases fnReg_nil $$ Hr with %h; exact absurd h hz
+    | cons g fs =>
+      xstep Hc
+      iapply gc_reg_loop (sp := sp) (g15 := g15) hok (g :: fs) c hok.2.2.2.1 (by simp) $$ Hc HC HΦ Hr
+        %f %S1 %T1 %⟨hcfg, hrip, by gcfact, by gcfact, by gcfact⟩ Hs Hw HA HM
+      iintro %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, hS2, hm2⟩ Hs Hw HA HM
+      iapply K $$ %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, fun p h => hS2 p (hS1 p h),
+        fun v hv => (hv1 v hv).mono hS2, hm2⟩ Hv Hfa Hs Hw HA HM
+
+set_option maxHeartbeats 4000000 in
+/-- The root scan, from `0x404f9d` (after the initial `gc_mark`) to `0x405028`. -/
+theorem gc_roots {B c : Addr} {R vals : List (BitVec 64)} (hok : GcOk M L FS)
+    (hvl : vals.length = 4096) :
+    ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnReg c FS -∗
+      □ ptsN &vm_stack#64 .discard rwPerm 8 B -∗
+      ∀ f S T, ⌜Cfg f ∧ f .RIP = 0x404f9d#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15 ∧
+          ((f .GPR)[5]!).toNat = B.toNat + 8 * R.length⌝ -∗
+      vstk B R -∗ vstk &vm_globals#64 vals -∗ ptsN gcFnsA (.own 1) rwPerm 8 c -∗
+      slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S T none -∗
+      (∀ f' S' T', ⌜Cfg f' ∧ f' .RIP = 0x405028#64 ∧ (f' .GPR)[4]! = sp - 40 ∧
+          (f' .GPR)[15]! = g15 ∧ (∀ p ∈ S, p ∈ S') ∧ (∀ v ∈ R, MarkedV M S' v) ∧
+          (∀ v ∈ vals, MarkedV M S' v) ∧
+          ∀ g ∈ FS, ∀ fi, get? M g = some (.fn fi) → ∀ v ∈ fi.consts, MarkedV M S' v⌝ -∗
+        vstk B R -∗ vstk &vm_globals#64 vals -∗ ptsN gcFnsA (.own 1) rwPerm 8 c -∗
+        slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S' T' none -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HC #HΦ #Hr #Hvs %f %S %T %⟨hcfg, hrip, h4, h15, h5⟩ Hv Hg Hfa Hs Hw HA HM K
+  generalize hG : f .GPR = G0 at *
+  have hR : B.toNat + 8 * R.length < 2 ^ 64 := by rw [← h5]; exact BitVec.isLt _
+  have h5' : G0[5]! = B + BitVec.ofNat 64 (8 * R.length) := by
+    apply BitVec.eq_of_toNat_eq; rw [h5]; simp; omega
+  rw [ptsN_eq_bytes 8 &vm_stack#64 B]
+  xstep Hc with Hvs (v := B)
+  all_goals try simp only [gc_vm_stack] at hdat hfit huser ⊢
+  · rw [bytesOf_qword] at hdat hfit; exact hdat.load8 hfit
+  · have h := hdat.readable hfit rfl (n := 8) (off := 0) (by simp [bytesOf]); simp at h; exact h
+  xstep Hc
+  xstep Hc
+  rcases (Classical.em (R = [])) with rfl | hne
+  · have hov : BitVec.usubOverflow B G0[5]! = false := by
+      simp only [BitVec.usubOverflow, h5]; simp
+    rw [hov, if_pos (by decide)] at hrip
+    iapply gc_roots_g (sp := sp) (g15 := g15) hok hvl $$ Hc HC HΦ Hr %f %S %T
+      %⟨hcfg, hrip, by gcfact, by gcfact⟩ Hg Hfa Hs Hw HA HM
+    iintro %f1 %S1 %T1 %⟨hc1, hr1, h41, h151, hS1, hv1, hf1⟩ Hg Hfa Hs Hw HA HM
+    iapply K $$ %f1 %S1 %T1 %⟨hc1, hr1, h41, h151, hS1, by simp, hv1, hf1⟩ Hv Hg Hfa Hs Hw HA HM
+  · have hl : 0 < R.length := List.length_pos_iff.2 hne
+    have hov : BitVec.usubOverflow B G0[5]! = true := by
+      simp only [BitVec.usubOverflow, h5]; simp; omega
+    rw [hov, if_neg (by decide)] at hrip
+    xstep Hc
+    iapply gc_stk_loop (sp := sp) (g15 := g15) hok hR (R.length - 1) 0 (by omega) $$ Hc HC HΦ
+      %f %S %T %⟨hcfg, hrip, by gcfact, by gcfact, by gcfact, by gcfact⟩ Hv Hs Hw HA HM
+    iintro %f1 %S1 %T1 %⟨hc1, hr1, h41, h151, hS1, hm1⟩ Hv Hs Hw HA HM
+    iapply gc_roots_g (sp := sp) (g15 := g15) hok hvl $$ Hc HC HΦ Hr %f1 %S1 %T1
+      %⟨hc1, hr1, h41, h151⟩ Hg Hfa Hs Hw HA HM
+    iintro %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, hS2, hv2, hf2⟩ Hg Hfa Hs Hw HA HM
+    iapply K $$ %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, fun p h => hS2 p (hS1 p h), fun v hv => by
+        obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hv
+        exact (hm1 j hj (Nat.zero_le _)).mono hS2, hv2, hf2⟩ Hv Hg Hfa Hs Hw HA HM
+
 end
 
 end SafeJIT.X86.Sep
