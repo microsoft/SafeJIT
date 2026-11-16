@@ -278,3 +278,14 @@ import SafeJITX86.Bridges
 import SafeJITX86.Start
 import SafeJITX86.Sep.Libc
 import SafeJITX86.Sep.JsErrorProof
+import SafeJITX86.Sep.Intf.CompLex
+import SafeJITX86.Sep.Intf.CompTok
+import SafeJITX86.Sep.CompLexBase
+import SafeJITX86.Sep.CompLexId
+import SafeJITX86.Sep.CompLexNum
+import SafeJITX86.Sep.CompLexPunct
+import SafeJITX86.Sep.CompLexStr
+import SafeJITX86.Sep.CompLexSkip
+import SafeJITX86.Sep.CompLex
+import SafeJITX86.Sep.CompTok
+import SafeJITX86.Sep.CompTokE
