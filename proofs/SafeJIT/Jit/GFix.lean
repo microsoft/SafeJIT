@@ -291,7 +291,8 @@ theorem w_applyFixups {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
     · unfold jFix; iexists fxP; iexists cap; iexists rest; iframe Hp Hcap Hob
       isplitr; · ipureintro; exact hfl
       iexact Hn
-    · unfold jPcMap; iexists pmP; iframe Hpp Hpm
+    · unfold jPcMap; isplitl [Hpp Hpm]; · iexists pmP; iframe Hpp Hpm
+      ipureintro; exact hTL
   · have hne : s.fix ≠ [] := by
       intro h; apply c; rw [h]; decide
     have hl0 : 0 < s.fix.length := List.length_pos_iff.2 hne
@@ -375,6 +376,7 @@ theorem w_applyFixups {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
     · unfold jFix oldBlk mblock; iexists fxP; iexists cap; iexists rest; iframe Hp Hcap Hn
       isplitr; · ipureintro; exact hfl
       iright; iframe Hm1 Hm2 Hfx; ipureintro; exact hm
-    · unfold jPcMap mblock; iexists pmP; iframe Hpp Hq1 Hq2 Hpm; ipureintro; exact hq
+    · unfold jPcMap mblock; isplitl [Hpp Hq1 Hq2 Hpm]; · iexists pmP; iframe Hpp Hq1 Hq2 Hpm; ipureintro; exact hq
+      ipureintro; exact hTL
 
 end SafeJIT.Jit

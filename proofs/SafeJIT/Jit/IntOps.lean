@@ -579,6 +579,14 @@ open Std.Do in
 theorem intG_spec (op k : Nat) (σ : Snap) : ⦃fun _ s => ⌜Pre σ s⌝⦄ intG op k ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ :=
   (scr_intG op k).1 σ
 
+end
+
+section
+variable [G : EngineGS]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+
 spec_holds wp_boxWr := by
   have h1 := Seg.cons.1 hC
   have h2 := Seg.cons.1 h1.2
@@ -611,6 +619,20 @@ spec_holds wp_boxWr := by
     funext j; by_cases hj : j = r <;> simp [updX, hj, h0, Ne.symm hS] <;> rfl
   simp only [e, List.length_singleton, show n + 1 + 1 + 1 = n + 3 by omega]
   iexact H
+end
+
+section
+variable [G : EngineGS]
+
+variable [Holds SafeJIT.Jit.wp_cjTail.Stmt]
+variable [Holds SafeJIT.Jit.wp_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_stF.Stmt]
+variable [Holds SafeJIT.Jit.wp_fetch.Stmt]
+variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
 
 open Std.Do in
 /-- `cmpB` leaves `0` or `1` in `r`. -/

@@ -263,6 +263,10 @@ already done. Our assessment of the current proof:
    registers (`s0`, `s8`–`s11`). The prologue loads them, and helper calls and the deopt exit
    spill them back to the frame (`spillCode`/`fillCode` in `Jit/Prologue.lean`), so the frame
    is still complete whenever anyone else can observe it.
+   The operand stack is virtual as well: the top stack slots may stay *pending* in a register,
+   a local or a constant (`jResP` in `Jit/Ops.lean`) and are flushed to the frame before
+   merge points, helper calls and exits; each op's deopt stub materializes the slots that
+   were pending at its start. This is also proven end to end.
 3. **JIT-code reclamation** (see above), together with collectable functions (closures).
 4. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
    of immediate practical relevance to the Linux kernel.

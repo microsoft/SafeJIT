@@ -86,7 +86,7 @@ theorem gW_setDe {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   ihave HJ := HJk $$ Hlen
   iapply gW_close
   unfold gR jCore jDE
-  iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HE HB
+  iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HE HB; ipureintro; exact hTL
 
 theorem gW_setEp {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
     gW e n sp s ⊢ ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) ∗
@@ -103,7 +103,7 @@ theorem gW_setEp {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   ihave HJ := HJk $$ Hlen
   iapply gW_close
   unfold gR jCore jDE
-  iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HE HB
+  iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HE HB; ipureintro; exact hTL
 
 set_option maxHeartbeats 16000000 in
 /-- An iteration of the loop at `gen_prologue+0x60`, emitting `sd r, 8k(sp)`. -/
@@ -588,27 +588,6 @@ local macro "qput " w:term ", " pw:term : tactic => `(tactic| (
     (by rw [r11, $pw:term]; rfl) $$ HW
     %(by (try simp only [List.length_append, List.length_cons, List.length_nil]); omega) []
   · unfold gP; iframe Hc HR HΦ Hfi))
-
-theorem slots10_close {a : Addr} {w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 : BitVec 64} :
-    ptsN a (.own 1) rwPerm 8 w0 ∗ ptsN (a + 8) (.own 1) rwPerm 8 w1 ∗ ptsN (a + 8 + 8) (.own 1) rwPerm 8 w2 ∗
-      ptsN (a + 8 + 8 + 8) (.own 1) rwPerm 8 w3 ∗ ptsN (a + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w4 ∗
-      ptsN (a + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w5 ∗
-      ptsN (a + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w6 ∗
-      ptsN (a + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w7 ∗
-      ptsN (a + 8 + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w8 ∗
-      ptsN (a + 8 + 8 + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 w9 ⊢ slots a 10 := by
-  iintro ⟨F0, F1, F2, F3, F4, F5, F6, F7, F8, F9⟩
-  iapply slots_succ.2; isplitl [F0]; · iexists _; iexact F0
-  iapply slots_succ.2; isplitl [F1]; · iexists _; iexact F1
-  iapply slots_succ.2; isplitl [F2]; · iexists _; iexact F2
-  iapply slots_succ.2; isplitl [F3]; · iexists _; iexact F3
-  iapply slots_succ.2; isplitl [F4]; · iexists _; iexact F4
-  iapply slots_succ.2; isplitl [F5]; · iexists _; iexact F5
-  iapply slots_succ.2; isplitl [F6]; · iexists _; iexact F6
-  iapply slots_succ.2; isplitl [F7]; · iexists _; iexact F7
-  iapply slots_succ.2; isplitl [F8]; · iexists _; iexact F8
-  iapply slots_succ.2; isplitl [F9]; · iexists _; iexact F9
-  simp only [slots]; iempintro
 
 set_option maxHeartbeats 64000000 in
 theorem w_prologue {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS}

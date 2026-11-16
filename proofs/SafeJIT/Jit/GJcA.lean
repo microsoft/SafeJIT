@@ -1,5 +1,6 @@
 import SafeJIT.Jit.GInst
 import SafeJIT.Jit.FixLoop
+import SafeJIT.Jit.GStepM
 
 /-! # `jit_compile`: the trajectory lemmas and the main loop -/
 
@@ -14,7 +15,7 @@ theorem genStep_size (pc : Nat) (i : JIn) (t : JS) :
       (exec (genStep pc) i t).1.1 = 1 + opSize (i.fc.byte (pc + 1))) := by
   rw [genStep_exec]; split
   · left; rfl
-  · simp only [postStub]
+  · simp only [postStub, genBody_split]
     by_cases hc : isBinop (i.fc.byte pc) ∧ fbAt i pc ≠ 0 ∧ binFused i pc (i.fc.byte pc)
     · obtain ⟨hb, hf, hbf⟩ := hc
       have hb' := hb; simp [isBinop, Op.ADD, Op.SNE] at hb'
@@ -48,7 +49,7 @@ theorem traj_walk {i : JIn} (hW : i.fc.WalkWF) (n : Nat) (h : (traj i n).1 < i.f
     · rw [if_neg hc] at h ⊢; exact ih h
 
 theorem traj_bounds {i : JIn} (hwf : i.fc.CodeWF) (n : Nat) :
-    (traj i n).2.buf.length + 200 < 2 ^ 28 ∧ (traj i n).2.deoptExit < 2 ^ 28 ∧
+    (traj i n).2.buf.length + 1300 < 2 ^ 28 ∧ (traj i n).2.deoptExit < 2 ^ 28 ∧
       (traj i n).2.epilogue < 2 ^ 28 := by
   have h1 := compile_len i n
   have h0 := compile_len i 0
@@ -160,23 +161,23 @@ theorem fnRo_len {fp : Addr} {fi : FnInfo} :
 abbrev jcL : List Nat := [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 28, 29, 30, 31]
 
 set_option maxHeartbeats 8000000 in
-/-- One iteration of the main loop of `jit_compile` (`+0x94`). -/
+/-- One iteration of the main loop of `jit_compile` (`+0xf4`). -/
 theorem gjc_iter {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 64} {S : Addr} {s : JS}
-    {pc : Nat} (hn : 88 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
+    {pc : Nat} (hn : 90 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
     (y0 : y 0 = 0) (y3 : y 3 = gpAddr) (y2 : y 2 = S) (y9 : y 9 = e.fp) (y8 : y 8 = BitVec.ofNat 64 pc)
     (hclT : Clobbers x y jcL)
     (hpc : pc < e.fi.fc.len) (hop : e.fi.fc.byte pc < Op.COUNT)
     (hnx : pc + (exec (genStep pc) e.i s).1.1 ≤ e.fi.fc.len)
     (hcs : e.i.consts = e.fi.consts) (hti : e.i.tgts = e.fi.tgts) (hics : e.i.ics = e.fi.icsP)
     (hTL : TL e.i s) (hw : FixW s) (hpl : s.pcMap.length = e.fi.fc.len)
-    (hl : s.buf.length + 200 < 2 ^ 28) (hde : s.deoptExit < 2 ^ 28) (hep : s.epilogue < 2 ^ 28) :
+    (hl : s.buf.length + 1300 < 2 ^ 28) (hde : s.deoptExit < 2 ^ 28) (hep : s.epilogue < 2 ^ 28) :
     ⊢ gP e Φ -∗ gW e n S s -∗
       (∀ y', ⌜y' 0 = 0 ∧ y' 3 = gpAddr ∧ y' 2 = S ∧ y' 9 = e.fp ∧
           y' 8 = BitVec.ofNat 64 (pc + (exec (genStep pc) e.i s).1.1) ∧ Clobbers x y' jcL⌝ -∗
         gW e n S (exec (genStep pc) e.i s).2 -∗
-        WP (AExpr.run ⟨if pc + (exec (genStep pc) e.i s).1.1 < e.fi.fc.len then &jit_compile+0x94#64
-          else &jit_compile+0xac#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x94#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if pc + (exec (genStep pc) e.i s).1.1 < e.fi.fc.len then &jit_compile+0xf4#64
+          else &jit_compile+0x10c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0xf4#64, y, f⟩) {{ Φ }} := by
   iintro #HP HW K
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
@@ -205,8 +206,8 @@ theorem gjc_iter {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
   sl_step Hc
   rw [h10, y8, gSext_add (by omega), sext_ofNat (by omega), slt_ofNat64 (by omega) (by omega),
     Nat.add_comm k pc,
-    show (if decide (pc + k < e.fi.fc.len) = true then (1073805680#64 : BitVec 64) else 1073805704#64) =
-      (if pc + k < e.fi.fc.len then 1073805680#64 else 1073805704#64) by
+    show (if decide (pc + k < e.fi.fc.len) = true then (1073807680#64 : BitVec 64) else 1073807704#64) =
+      (if pc + k < e.fi.fc.len then 1073807680#64 else 1073807704#64) by
         by_cases hc : pc + k < e.fi.fc.len <;> simp [hc]]
   sl_regs z2 hz2
   rcarry hz2
@@ -214,7 +215,7 @@ theorem gjc_iter {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
 
 set_option maxHeartbeats 4000000 in
 theorem gjc_loop_aux {e : GEnv} {Φ : Byte → IP} {n : Nat} {x f : Nat → BitVec 64} {S : Addr}
-    (hn : 88 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
+    (hn : 90 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
     (hcs : e.i.consts = e.fi.consts) (hti : e.i.tgts = e.fi.tgts) (hics : e.i.ics = e.fi.icsP)
     (hwf : e.fi.fc.CodeWF) (hWW : e.fi.fc.WalkWF) (k : Nat) :
     ∀ m y, e.fi.fc.len - (traj e.i m).1 ≤ k → (traj e.i m).1 < e.fi.fc.len →
@@ -223,8 +224,8 @@ theorem gjc_loop_aux {e : GEnv} {Φ : Byte → IP} {n : Nat} {x f : Nat → BitV
     ⊢ gP e Φ -∗ gW e n S (traj e.i m).2 -∗
       (∀ y', ⌜y' 0 = 0 ∧ y' 3 = gpAddr ∧ y' 2 = S ∧ y' 9 = e.fp ∧
           y' 8 = BitVec.ofNat 64 e.fi.fc.len ∧ Clobbers x y' jcL⌝ -∗
-        gW e n S (loopEnd e.i) -∗ WP (AExpr.run ⟨&jit_compile+0xac#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x94#64, y, f⟩) {{ Φ }} := by
+        gW e n S (loopEnd e.i) -∗ WP (AExpr.run ⟨&jit_compile+0x10c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0xf4#64, y, f⟩) {{ Φ }} := by
   have hfc := e.hfc
   have hWW' : e.i.fc.WalkWF := hfc ▸ hWW
   have hwf' : e.i.fc.CodeWF := hfc ▸ hwf
@@ -262,17 +263,17 @@ theorem gjc_loop_aux {e : GEnv} {Φ : Byte → IP} {n : Nat} {x f : Nat → BitV
       iapply K $$ %y' %⟨z0, z3, z2, z9, z8, zc⟩ HW
 
 set_option maxHeartbeats 4000000 in
-/-- **The main loop** of `jit_compile` (`+0x88`), to the loop exit with `loopEnd`. -/
+/-- **The main loop** of `jit_compile` (`+0xe8`), to the loop exit with `loopEnd`. -/
 theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 64} {S : Addr}
-    (hn : 88 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
+    (hn : 90 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
     (hcs : e.i.consts = e.fi.consts) (hti : e.i.tgts = e.fi.tgts) (hics : e.i.ics = e.fi.icsP)
     (hWW : e.fi.fc.WalkWF)
     (y0 : y 0 = 0) (y3 : y 3 = gpAddr) (y2 : y 2 = S) (y9 : y 9 = e.fp)
     (hclT : Clobbers x y jcL) :
     ⊢ gP e Φ -∗ gW e n S (startState e.i) -∗
       (∀ y', ⌜y' 0 = 0 ∧ y' 3 = gpAddr ∧ y' 2 = S ∧ y' 9 = e.fp ∧ Clobbers x y' jcL⌝ -∗
-        gW e n S (loopEnd e.i) -∗ WP (AExpr.run ⟨&jit_compile+0xac#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x88#64, y, f⟩) {{ Φ }} := by
+        gW e n S (loopEnd e.i) -∗ WP (AExpr.run ⟨&jit_compile+0x10c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&jit_compile+0xe8#64, y, f⟩) {{ Φ }} := by
   iintro #HP HW K
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
@@ -290,8 +291,8 @@ theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
   rcarry hz
   have hfc := e.hfc
   by_cases h0 : 0 < e.fi.fc.len
-  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073805704#64 : BitVec 64) else 1073805680#64) =
-      1073805680#64 by simp [h0]]
+  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073807704#64 : BitVec 64) else 1073807680#64) =
+      1073807680#64 by simp [h0]]
     have := gjc_loop_aux (Φ := Φ) (f := f) hn hn' hj hS hcs hti hics hwf.1 hWW e.fi.fc.len 0 z
       (by simp only [traj]; omega) (by simp only [traj]; omega) (by rfacts) (by rfacts) (by rfacts)
       (by rfacts) (by rw [r8]; rfl) hclT
@@ -300,8 +301,8 @@ theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
     · unfold gP; iframe Hc HR HΦ Hfi
     iintro %y' %⟨z0, z3, z2, z9, -, zc⟩ HW
     iapply K $$ %y' %⟨z0, z3, z2, z9, zc⟩ HW
-  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073805704#64 : BitVec 64) else 1073805680#64) =
-      1073805704#64 by simp [h0]]
+  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073807704#64 : BitVec 64) else 1073807680#64) =
+      1073807704#64 by simp [h0]]
     have hle := traj_end e.i 0 (by rw [hfc]; simp only [traj]; omega)
     simp only [traj] at hle
     rw [hle]

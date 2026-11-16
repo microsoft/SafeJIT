@@ -97,8 +97,8 @@ theorem jit_compile_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
   ihave ⟨%os, Hos, HS, He, HA, Hb, Hcl⟩ := rtWorld_fnOs $$ Ho HW
   unfold fnBody
   icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hjp, Hjo, Hn, #Hcs⟩
-  have hsl' : 1200 ≤ (x 2).toNat := by unfold Sep.jcW at hsl; omega
-  ihave ⟨Hlow, Hs⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * Sep.jcW)) (b := x 2 - 1200) 150
+  have hsl' : 1360 ≤ (x 2).toNat := by unfold Sep.jcW at hsl; omega
+  ihave ⟨Hlow, Hs⟩ := (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * Sep.jcW)) (b := x 2 - 1360) 170
     (by unfold Sep.jcW; omega) (by unfold Sep.jcW; bv_omega)).1 $$ Hs
   have hfp : p.toNat % 8 = 0 := by
     have : p.toNat % 16 = 0 := by first | exact hp.1 | (rw [h10] at hp; exact hp.1)
@@ -106,7 +106,7 @@ theorem jit_compile_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP}
   iapply gjc_main (fb := fb) hx0 hgp hsp hsl' h10 hfp hpm (by omega) $$ Hc HR HΦ Hfn HI O12 O13 Hs Hos HS He HA Hfb
   iintro %x' %hc HR' Hs Hos HS He HA Hfb
   iapply K $$ %x' %f %⟨hc, fun _ _ => rfl⟩ HR' [Hlow Hs] [Hos HS He HA Hfb Hca Hlo Hde Hjp Hjo Hn Hcl] Hg Hj
-  · iapply (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * Sep.jcW)) (b := x 2 - 1200) 150
+  · iapply (slots_split_top (a := x 2 - BitVec.ofNat 64 (8 * Sep.jcW)) (b := x 2 - 1360) 170
       (by unfold Sep.jcW; omega) (by unfold Sep.jcW; bv_omega)).2
     iframe Hlow Hs
   · iapply Hcl $$ Hos HS He HA
