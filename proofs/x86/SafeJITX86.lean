@@ -198,6 +198,8 @@ import SafeJITX86.Sep.CompPatchJump
 import SafeJITX86.Sep.CompTokIs
 import SafeJITX86.Sep.Intf.Eq
 import SafeJITX86.Sep.Eq
+import SafeJITX86.Sep.StrtolEntry
+import SafeJITX86.Sep.Strtol
 import SafeJITX86.Sep.Fmt
 import SafeJITX86.Sep.Vfprintf
 import SafeJITX86.Sep.Perror
