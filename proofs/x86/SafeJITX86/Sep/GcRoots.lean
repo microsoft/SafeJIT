@@ -230,6 +230,320 @@ theorem gc_glb_iter {vals : List (BitVec 64)} {i : Nat} (hok : GcOk M L FS)
   · obtain rfl : i = 4095 := by omega
     rw [if_neg h]; rfl
 
+theorem gcx_shl3 (i : Nat) : BitVec.ofNat 64 i <<< 3#2 = BitVec.ofNat 64 (8 * i) := by
+  apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
+
+theorem gcx_jg (a b : BitVec 32) (ha : a < 0x80000000#32) (hb : b < 0x80000000#32) :
+    (BitVec.ofBool (a - b == 0) = 0#1 ∧ BitVec.ofBool (a - b).msb = BitVec.ofBool (a.ssubOverflow b)) ↔
+      b < a := by
+  bv_decide
+
+theorem gcx_jle0 (a : BitVec 32) (ha : a < 0x80000000#32) :
+    (BitVec.ofBool (a == 0) = 1#1 ∨ BitVec.ofBool a.msb ≠ 0) ↔ a = 0 := by
+  bv_decide
+
+theorem gcx_markSt_fn {S T : List Addr} {C : Option Addr} {p : Addr} {fi : FnInfo}
+    (hk : get? M p = some (.fn fi)) :
+    markSt M L S T C ⊢ □ (fnRo p fi ∗ [∗list] v ∈ fi.consts, valOk v) ∗ markSt M L S T C := by
+  unfold markSt
+  iintro ⟨Ha, Hm, %hT, Hst⟩
+  ihave ⟨#Hfc, Hm⟩ := gcx_mEnt_fn hk $$ Hm
+  isplitl []
+  · iexact Hfc
+  iframe; ipureintro; exact hT
+
+/-- The globals loop of `gc` from value `i` (`0x404fd0`) to its exit `0x404fe1`. -/
+theorem gc_glb_loop {vals : List (BitVec 64)} (hok : GcOk M L FS) (hvl : vals.length = 4096) :
+    ∀ n i, i + n + 1 = vals.length →
+    ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+      ∀ f S T, ⌜Cfg f ∧ f .RIP = 0x404fd0#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15 ∧
+          (f .GPR)[3]! = &vm_globals#64 + BitVec.ofNat 64 (8 * i) ∧
+          (f .GPR)[5]! = 0x432320#64⌝ -∗
+      vstk &vm_globals#64 vals -∗ slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗
+      markSt M L S T none -∗
+      (∀ f' S' T', ⌜Cfg f' ∧ f' .RIP = 0x404fe1#64 ∧ (f' .GPR)[4]! = sp - 40 ∧
+          (f' .GPR)[15]! = g15 ∧ (∀ p ∈ S, p ∈ S') ∧
+          ∀ j (h : j < vals.length), i ≤ j → MarkedV M S' vals[j]⌝ -∗
+        vstk &vm_globals#64 vals -∗ slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗
+        markSt M L S' T' none -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  intro n
+  induction n with
+  | zero =>
+    intro i hi
+    iintro Hc #HC #HΦ %f %S %T %hf Hv Hs Hw HA HM K
+    iapply gc_glb_iter (i := i) hok hvl (by omega) $$ Hc HC HΦ %f %S %T %hf Hv Hs Hw HA HM
+    iintro %f' %S' %T' %⟨hc, hr, h4, h15, -, -, hS, hm⟩ Hv Hs Hw HA HM
+    rw [if_neg (by omega)] at hr
+    iapply K $$ %f' %S' %T' %⟨hc, hr, h4, h15, hS, fun j h hj => by
+      obtain rfl : j = i := by omega
+      exact hm⟩ Hv Hs Hw HA HM
+  | succ n ih =>
+    intro i hi
+    iintro #Hc #HC #HΦ %f %S %T %hf Hv Hs Hw HA HM K
+    iapply gc_glb_iter (i := i) hok hvl (by omega) $$ Hc HC HΦ %f %S %T %hf Hv Hs Hw HA HM
+    iintro %f' %S' %T' %⟨hc, hr, h4, h15, h3, h5, hS, hm⟩ Hv Hs Hw HA HM
+    rw [if_pos (by omega)] at hr
+    iapply ih (i + 1) (by omega) $$ Hc HC HΦ %f' %S' %T' %⟨hc, hr, h4, h15, h3, h5⟩ Hv Hs Hw HA HM
+    iintro %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, hS2, hm2⟩ Hv Hs Hw HA HM
+    iapply K $$ %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, fun p hp => hS2 p (hS p hp), fun j h hj => by
+      by_cases e : j = i
+      · subst e; exact hm.mono hS2
+      · exact hm2 j h (by omega)⟩ Hv Hs Hw HA HM
+
+set_option maxHeartbeats 4000000 in
+/-- One iteration of the loop over the constants of the function `g` (`0x405000`), whose
+registry cell is `c`. -/
+theorem gc_fc_iter {g c : Addr} {fi : FnInfo} {i : Nat} (hok : GcOk M L FS)
+    (hi : i < fi.consts.length) :
+    ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo g fi -∗
+      □ ([∗list] v ∈ fi.consts, valOk v) -∗ □ ptsN c .discard rwPerm 8 g -∗
+      ∀ f S T, ⌜Cfg f ∧ f .RIP = 0x405000#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15 ∧
+          (f .GPR)[0]! = g ∧ (f .GPR)[3]! = BitVec.ofNat 64 i ∧ (f .GPR)[5]! = c⌝ -∗
+      slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S T none -∗
+      (∀ f' S' T', ⌜Cfg f' ∧
+          f' .RIP = (if i + 1 < fi.consts.length then 0x405000#64 else 0x40501a#64) ∧
+          (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[15]! = g15 ∧ (f' .GPR)[0]! = g ∧
+          (f' .GPR)[3]! = BitVec.ofNat 64 (i + 1) ∧ (f' .GPR)[5]! = c ∧ (∀ p ∈ S, p ∈ S') ∧
+          MarkedV M S' fi.consts[i]⌝ -∗
+        slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S' T' none -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HC #HΦ #Hf #Hcs #Hc9 %f %S %T %⟨hcfg, hrip, h4, h15, h0, h3, h5⟩ Hs Hw HA HM K
+  unfold fnRo
+  icases Hf with ⟨%hf, -, -, -, -, -, #H48, #H56, -, -, -, -, #Hcb, -, -⟩
+  have he := arr_elem (dq := .discard) (p := rwPerm) (rest := []) fi.consts i fi.constsP hi
+  rw [List.append_nil] at he
+  ihave ⟨#He, -⟩ := he $$ Hcb
+  generalize hG : f .GPR = G0 at *
+  rw [ptsN_eq_bytes 8 _ fi.constsP]
+  xstep Hc with H48 (v := fi.constsP)
+  all_goals try rw [h0]
+  · simpa using (huser 0 (by simp [bytesOf])).canonical
+  · rw [bytesOf_qword] at hdat hfit; exact hdat.load8 hfit
+  · simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [bytesOf])
+  rw [ptsN_eq_bytes 8 _ fi.consts[i]]
+  xstep Hc with He (v := fi.consts[i])
+  all_goals try rw [h3, gcx_shl3]
+  · simpa using (huser 0 (by simp [bytesOf])).canonical
+  · rw [bytesOf_qword] at hdat hfit; exact hdat.load8 hfit
+  · simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [bytesOf])
+  xstep Hc
+  have hs48 : (f .GPR)[4]! - 8 = sp - 48 := by gcfact
+  icases Hw with ⟨%w, Hw⟩
+  rw [ptsN_eq_bytes 8 (sp - 48) w]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x405011#64 := ⟨_, rfl⟩
+  xstep Hc with Hw writes (bytesOf 8 ra1)
+  all_goals try (rw [hs48])
+  all_goals try (rw [show G0[4]! - 8 = sp - 48 by rw [h4]; bv_omega])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  iapply gc_mark_call hok hcfg hrip (by gcfact) $$ HC HΦ [] Hs HA HM Hw
+  · rw [show (f .GPR)[7]! = fi.consts[i] by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]]
+    iapply (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hi)) $$ Hcs
+  iintro %f2 %S2 %T2 %⟨hcfg2, hrip2, h42, hk2, hS2, hm2⟩ Hs HA HM Hw
+  subst hra1
+  have g3 : (f2 .GPR)[3]! = BitVec.ofNat 64 (i + 1) := by
+    rw [hk2 3 (by decide), hgpr]
+    simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h3]
+    apply BitVec.eq_of_toNat_eq; simp
+  have g5 : (f2 .GPR)[5]! = c := by
+    rw [hk2 5 (by decide), hgpr]
+    simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h5]
+  have k15 : (f2 .GPR)[15]! = g15 := by
+    rw [hk2 15 (by decide), hgpr]
+    simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h15]
+  have g7 : (f .GPR)[7]! = fi.consts[i] := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  rw [g7] at hm2
+  clear hgpr hrip hk2
+  generalize hG2 : f2 .GPR = G2 at *
+  rw [ptsN_eq_bytes 8 c g]
+  xstep Hc with Hc9 (v := g)
+  all_goals try rw [g5, BitVec.add_zero]
+  · simpa using (huser 0 (by simp [bytesOf])).canonical
+  · rw [bytesOf_qword] at hdat hfit; exact hdat.load8 hfit
+  · simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [bytesOf])
+  have g32 : gpr32 f 3 = BitVec.ofNat 32 (i + 1) := by
+    rw [gpr32, hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [g3]
+    apply BitVec.eq_of_toNat_eq; simp <;> omega
+  rw [ptsN_eq_bytes 4 _ (BitVec.ofNat 32 fi.fc.nconsts)]
+  xstep Hc with H56 (v := BitVec.ofNat 32 fi.fc.nconsts)
+  · simpa using (huser 0 (by simp [bytesOf])).canonical
+  · exact hdat.load4 hfit
+  · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf])
+  xstep Hc
+  iapply K $$ %f %S2 %T2 %⟨hcfg, ?_, by gcfact, by gcfact, by gcfact, by gcfact, by gcfact, hS2, hm2⟩ Hs Hw HA HM
+  rw [hrip, g32]
+  have hn := hf.2.2.1
+  have hn' := hf.2.2.2.2.2.2.2.2.2
+  have key : BitVec.ofNat 32 (i + 1) < BitVec.ofNat 32 fi.fc.nconsts ↔ i + 1 < fi.consts.length := by
+    rw [BitVec.lt_def]; simp; rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
+  have hc := (gcx_jg _ _ (by rw [BitVec.lt_def]; simp; omega) (by rw [BitVec.lt_def]; simp; omega)).trans key
+  by_cases h : i + 1 < fi.consts.length
+  · rw [if_pos h, if_pos (hc.2 h)]
+  · rw [if_neg h, if_neg (mt hc.1 h)]
+
+/-- The loop over the constants of `g` from constant `i` (`0x405000`) to its exit `0x40501a`. -/
+theorem gc_fc_loop {g c : Addr} {fi : FnInfo} (hok : GcOk M L FS) :
+    ∀ k i, i + k + 1 = fi.consts.length →
+    ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo g fi -∗
+      □ ([∗list] v ∈ fi.consts, valOk v) -∗ □ ptsN c .discard rwPerm 8 g -∗
+      ∀ f S T, ⌜Cfg f ∧ f .RIP = 0x405000#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15 ∧
+          (f .GPR)[0]! = g ∧ (f .GPR)[3]! = BitVec.ofNat 64 i ∧ (f .GPR)[5]! = c⌝ -∗
+      slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S T none -∗
+      (∀ f' S' T', ⌜Cfg f' ∧ f' .RIP = 0x40501a#64 ∧ (f' .GPR)[4]! = sp - 40 ∧
+          (f' .GPR)[15]! = g15 ∧ (f' .GPR)[5]! = c ∧ (∀ p ∈ S, p ∈ S') ∧
+          ∀ j (h : j < fi.consts.length), i ≤ j → MarkedV M S' fi.consts[j]⌝ -∗
+        slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S' T' none -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  intro k
+  induction k with
+  | zero =>
+    intro i hi
+    iintro Hc #HC #HΦ #Hf #Hcs #Hcg %f %S %T %hf Hs Hw HA HM K
+    iapply gc_fc_iter (i := i) hok (by omega) $$ Hc HC HΦ Hf Hcs Hcg %f %S %T %hf Hs Hw HA HM
+    iintro %f' %S' %T' %⟨hc, hr, h4, h15, -, -, h5, hS, hm⟩ Hs Hw HA HM
+    rw [if_neg (by omega)] at hr
+    iapply K $$ %f' %S' %T' %⟨hc, hr, h4, h15, h5, hS, fun j h hj => by
+      obtain rfl : j = i := by omega
+      exact hm⟩ Hs Hw HA HM
+  | succ n ih =>
+    intro i hi
+    iintro #Hc #HC #HΦ #Hf #Hcs #Hcg %f %S %T %hf Hs Hw HA HM K
+    iapply gc_fc_iter (i := i) hok (by omega) $$ Hc HC HΦ Hf Hcs Hcg %f %S %T %hf Hs Hw HA HM
+    iintro %f' %S' %T' %⟨hc, hr, h4, h15, h0, h3, h5, hS, hm⟩ Hs Hw HA HM
+    rw [if_pos (by omega)] at hr
+    iapply ih (i + 1) (by omega) $$ Hc HC HΦ Hf Hcs Hcg %f' %S' %T' %⟨hc, hr, h4, h15, h0, h3, h5⟩
+      Hs Hw HA HM
+    iintro %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, h52, hS2, hm2⟩ Hs Hw HA HM
+    iapply K $$ %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, h52, fun p hp => hS2 p (hS p hp), fun j h hj => by
+      by_cases e : j = i
+      · subst e; exact hm.mono hS2
+      · exact hm2 j h (by omega)⟩ Hs Hw HA HM
+
+set_option maxHeartbeats 4000000 in
+/-- Marking the constants of the function `g` of the registry cell `c` (`0x404ff0`), up to
+`0x40501a`. -/
+theorem gc_reg_head {g c : Addr} {fi : FnInfo} (hok : GcOk M L FS) :
+    ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo g fi -∗
+      □ ([∗list] v ∈ fi.consts, valOk v) -∗ □ ptsN c .discard rwPerm 8 g -∗
+      ∀ f S T, ⌜Cfg f ∧ f .RIP = 0x404ff0#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15 ∧
+          (f .GPR)[5]! = c⌝ -∗
+      slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S T none -∗
+      (∀ f' S' T', ⌜Cfg f' ∧ f' .RIP = 0x40501a#64 ∧ (f' .GPR)[4]! = sp - 40 ∧
+          (f' .GPR)[15]! = g15 ∧ (f' .GPR)[5]! = c ∧ (∀ p ∈ S, p ∈ S') ∧
+          ∀ v ∈ fi.consts, MarkedV M S' v⌝ -∗
+        slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S' T' none -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HC #HΦ #Hf #Hcs #Hcg %f %S %T %⟨hcfg, hrip, h4, h15, h5⟩ Hs Hw HA HM K
+  ihave #Hfk := Hf
+  unfold fnRo
+  icases Hf with ⟨%hf, -, -, -, -, -, -, #H56, -, -, -, -, -, -, -⟩
+  have hn := hf.2.2.1
+  have hn' := hf.2.2.2.2.2.2.2.2.2
+  generalize hG : f .GPR = G0 at *
+  rw [ptsN_eq_bytes 8 c g]
+  xstep Hc with Hcg (v := g)
+  all_goals try rw [h5, BitVec.add_zero]
+  · simpa using (huser 0 (by simp [bytesOf])).canonical
+  · rw [bytesOf_qword] at hdat hfit; exact hdat.load8 hfit
+  · simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [bytesOf])
+  xstep Hc
+  rw [ptsN_eq_bytes 4 _ (BitVec.ofNat 32 fi.fc.nconsts)]
+  xstep Hc with H56 (v := BitVec.ofNat 32 fi.fc.nconsts)
+  · simpa using (huser 0 (by simp [bytesOf])).canonical
+  · exact hdat.load4 hfit
+  · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf])
+  have g6 : gpr32 f 6 = BitVec.ofNat 32 fi.fc.nconsts := by
+    rw [gpr32, hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    apply BitVec.eq_of_toNat_eq; simp <;> omega
+  xstep Hc
+  xstep Hc
+  rw [g6] at hrip
+  have key : BitVec.ofNat 32 fi.fc.nconsts = 0 ↔ fi.consts.length = 0 := by
+    rw [← BitVec.toNat_inj]; simp only [BitVec.toNat_ofNat]
+    rw [show (BitVec.toNat (0 : BitVec 32)) = 0 from rfl]; constructor <;> intro <;> omega
+  have hc := (gcx_jle0 _ (by rw [BitVec.lt_def]; simp; omega)).trans key
+  by_cases h0 : fi.consts.length = 0
+  · rw [if_pos (hc.2 h0)] at hrip
+    iapply K $$ %f %S %T %⟨hcfg, hrip, by gcfact, by gcfact, by gcfact, fun p h => h, by
+      intro v hv; rw [List.eq_nil_of_length_eq_zero h0] at hv; simp at hv⟩ Hs Hw HA HM
+  · rw [if_neg (mt hc.1 h0)] at hrip
+    xstep Hc
+    iapply gc_fc_loop (g := g) (c := c) (fi := fi) (sp := sp) (g15 := g15) hok (fi.consts.length - 1) 0 (by omega) $$ Hc HC HΦ [] Hcs [] %f %S %T
+      %⟨hcfg, hrip, by gcfact, by gcfact, by gcfact, by gcfact, by gcfact⟩ Hs Hw HA HM
+    · unfold fnRo; rw [ptsN_eq_bytes 4 (g + 56#64)]; iexact Hfk
+    · rw [← ptsN_eq_bytes]; iexact Hcg
+    iintro %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, h52, hS2, hm2⟩ Hs Hw HA HM
+    iapply K $$ %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, h52, hS2, fun v hv => by
+      obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hv
+      exact hm2 j hj (Nat.zero_le _)⟩ Hs Hw HA HM
+
+/-- The loop over the function registry from the cell `c` (`0x404ff0`) to `0x405028`. -/
+theorem gc_reg_loop (hok : GcOk M L FS) : ∀ (FS' : List Addr) (c : Addr),
+    (∀ g ∈ FS', ∃ fi, get? M g = some (.fn fi)) → FS' ≠ [] →
+    ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnReg c FS' -∗
+      ∀ f S T, ⌜Cfg f ∧ f .RIP = 0x404ff0#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15 ∧
+          (f .GPR)[5]! = c⌝ -∗
+      slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S T none -∗
+      (∀ f' S' T', ⌜Cfg f' ∧ f' .RIP = 0x405028#64 ∧ (f' .GPR)[4]! = sp - 40 ∧
+          (f' .GPR)[15]! = g15 ∧ (∀ p ∈ S, p ∈ S') ∧
+          ∀ g ∈ FS', ∀ fi, get? M g = some (.fn fi) → ∀ v ∈ fi.consts, MarkedV M S' v⌝ -∗
+        slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ markSt M L S' T' none -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  intro FS'
+  induction FS' with
+  | nil => intro c _ h; exact absurd rfl h
+  | cons g fs ih =>
+    intro c hfs _
+    iintro #Hc #HC #HΦ #Hr %f %S %T %⟨hcfg, hrip, h4, h15, h5⟩ Hs Hw HA HM K
+    obtain ⟨fi, hk⟩ := hfs g (by simp)
+    rw [fnReg]
+    icases Hr with ⟨%c', %hc, #Hcg, #Hc8, #Hr'⟩
+    ihave ⟨#Hfc, HM⟩ := gcx_markSt_fn hk $$ HM
+    icases Hfc with ⟨#Hf, #Hcs⟩
+    iapply gc_reg_head (g := g) (c := c) hok $$ Hc HC HΦ Hf Hcs Hcg %f %S %T
+      %⟨hcfg, hrip, h4, h15, h5⟩ Hs Hw HA HM
+    iintro %f1 %S1 %T1 %⟨hc1, hr1, h41, h151, h51, hS1, hm1⟩ Hs Hw HA HM
+    generalize hG : f1 .GPR = G1 at *
+    rw [ptsN_eq_bytes 8 _ c']
+    xstep Hc with Hc8 (v := c')
+    all_goals try rw [h51]
+    · simpa using (huser 0 (by simp [bytesOf])).canonical
+    · rw [bytesOf_qword] at hdat hfit; exact hdat.load8 hfit
+    · simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [bytesOf])
+    xstep Hc
+    xstep Hc
+    have hK : ∀ S2, (∀ p ∈ S1, p ∈ S2) → (∀ v ∈ fi.consts, MarkedV M S2 v) →
+        (∀ g' ∈ fs, ∀ fi, get? M g' = some (.fn fi) → ∀ v ∈ fi.consts, MarkedV M S2 v) →
+        ∀ g' ∈ g :: fs, ∀ fi, get? M g' = some (.fn fi) → ∀ v ∈ fi.consts, MarkedV M S2 v := by
+      intro S2 _ hm hfs g' hg' fi' hk' v hv
+      rcases List.mem_cons.1 hg' with rfl | hg'
+      · rw [hk] at hk'; cases hk'; exact hm v hv
+      · exact hfs g' hg' fi' hk' v hv
+    by_cases hz : c' = 0
+    · rw [if_neg (by simp [hz])] at hrip
+      cases fs with
+      | cons g' fs' => icases fnReg_ne $$ Hr' with %h; exact absurd hz h
+      | nil =>
+        xstep Hc
+        iapply K $$ %f %S1 %T1 %⟨hcfg, hrip, by gcfact, by gcfact, fun p h => hS1 p h,
+          hK S1 (fun p h => h) hm1 (by simp)⟩ Hs Hw HA HM
+    · rw [if_pos (by rw [show (c' == 0) = false from beq_eq_false_iff_ne.2 hz]; rfl)] at hrip
+      cases fs with
+      | nil => icases fnReg_nil $$ Hr' with %h; exact absurd h hz
+      | cons g' fs' =>
+        iapply ih c' (fun g h => hfs g (List.mem_cons_of_mem _ h)) (by simp) $$ Hc HC HΦ Hr' %f %S1
+          %T1 %⟨hcfg, hrip, by gcfact, by gcfact, by gcfact⟩ Hs Hw HA HM
+        iintro %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, hS2, hm2⟩ Hs Hw HA HM
+        iapply K $$ %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, fun p h => hS2 p (hS1 p h),
+          hK S2 hS2 (fun v hv => (hm1 v hv).mono hS2) hm2⟩ Hs Hw HA HM
+
 end
 
 end SafeJIT.X86.Sep
