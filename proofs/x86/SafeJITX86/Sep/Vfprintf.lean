@@ -255,6 +255,7 @@ spec_holds vfprintf_spec := by
   ihave H34 := (bytesQ_append (bytesOf 8 w3) (bytesOf 8 w4) (sp - 24)).2 $$ [H3 H4]
   · isplitl [H3]; · iexact H3
     rw [bytesOf_length, show sp - 24 + BitVec.ofNat 64 8 = sp - 16 by bv_omega]; iexact H4
+  clear hzmm
   obtain ⟨V, hVz⟩ : ∃ V : BitVec 128, V = ((f .ZMM)[0]!).extractLsb' 0 128 := ⟨_, rfl⟩
   xstep Hc with H34 writes (bytesOf 16 V) (b := (0 : BitVec 8) + (0x44 : BitVec 8))
     (s := (0 : BitVec 8) + (0x24 : BitVec 8)) (d := (0 : BitVec 8) + (0x10 : BitVec 8))
