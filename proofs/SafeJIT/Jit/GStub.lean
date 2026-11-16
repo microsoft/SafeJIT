@@ -74,22 +74,44 @@ theorem gAddiw_p1 {n : Nat} (h : n + 1 < 2 ^ 31) :
     rw [BitVec.lt_def]; simp; omega
   rw [e]; generalize BitVec.ofNat 64 (n + 1) = v at hv ⊢; bv_decide
 
+/-- The state of `gen_stub` after the patch loop. -/
+def stS1 (i : JIn) (s : JS) : JS :=
+  (exec (patchAll s.guards) i { s with buf := s.buf ++ [encJ 0 ZERO] }).2
+
+/-- The number of slots the stub materializes. -/
+def stC (pc : Nat) (i : JIn) (s : JS) : Nat := min (i.fc.depthAt pc - s.spb).toNat NPOOL
+
+/-- The state of `gen_stub` after the materialize loop. -/
+def stSm (pc : Nat) (i : JIn) (s : JS) : JS :=
+  { stS1 i s with
+    buf := (stS1 i s).buf ++ stubW i.fc.nlocals (stS1 i s).spb (stS1 i s).spk (stS1 i s).spa (stS1 i s).spb
+      (stC pc i (stS1 i s)) }
+
 /-- The state of `gen_stub` after the two `LI`s. -/
 def stS2 (pc : Nat) (i : JIn) (s : JS) : JS :=
-  (exec (LI T1 (i.fc.depthAt pc)) i (exec (LI T0 (pc : Int)) i
-    (exec (patchAll s.guards) i { s with buf := s.buf ++ [encJ 0 ZERO] }).2).2).2
+  (exec (LI T1 (i.fc.depthAt pc)) i (exec (LI T0 (pc : Int)) i (stSm pc i s)).2).2
 
 /-- The state of `gen_stub` after the jump back to the deopt exit. -/
 def stS3 (pc : Nat) (i : JIn) (s : JS) : JS :=
   (exec (patchTo (stS2 pc i s).buf.length (stS2 pc i s).deoptExit) i
     { stS2 pc i s with buf := (stS2 pc i s).buf ++ [encJ 0 ZERO] }).2
 
-theorem exec_genStub (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ []) :
+theorem stS1_v (i : JIn) (s : JS) :
+    (stS1 i s).spb = s.spb ∧ (stS1 i s).spk = s.spk ∧ (stS1 i s).spa = s.spa := by
+  have h0 := (patchAll_exec s.guards i { s with buf := s.buf ++ [encJ 0 ZERO] }).1
+  unfold stS1; rw [h0]; exact ⟨rfl, rfl, rfl⟩
+
+theorem exec_genStub (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ []) (hnl : i.fc.nlocals < 2 ^ 20) :
     exec (genStub pc) i s = exec (patchTo s.buf.length (stS3 pc i s).buf.length) i (stS3 pc i s) := by
   have : s.guards.length ≠ 0 := by simpa using hg
-  simp only [genStub, stS3, stS2, exec_bind, exec_get, exec_read, exec_jumpFwd, exec_jumpBack, exec_patchHere,
+  have hv := stS1_v i s
+  have hdl := depthAt_lt i.fc pc
+  simp only [genStub, exec_bind, exec_get, exec_read, exec_jumpFwd, exec_jumpBack, exec_patchHere,
     ne_eq, this, not_false_eq_true, if_true, exec_put, List.length_append, List.length_cons, List.length_nil,
     Nat.add_sub_cancel]
+  have e1 : (exec (patchAll s.guards) i { s with buf := s.buf ++ [encJ 0 ZERO] }).2 = stS1 i s := rfl
+  rw [e1, exec_stubN i _ _ (fun h => by simp only [NPOOL] at h ⊢; rw [hv.1] at h ⊢; omega)]
+  rfl
 
 /-- The registers `gen_stub`'s patch loop may change. -/
 def stubL : List Nat := [1, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 28, 29, 30, 31]
@@ -130,9 +152,11 @@ theorem gW_ng {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   iapply gW_close
   unfold gR jCore jGuards
   iframe Hs Hos HS He HA HJ HFl HT HV HF HX HM HD HB
-  iexists vs
-  iframe Hg Hn Ht
-  ipureintro; exact hg
+  isplitl [Hg Hn Ht]
+  · iexists vs
+    iframe Hg Hn Ht
+    ipureintro; exact hg
+  · ipureintro; exact hTL
 
 /-- The guard `k`. -/
 theorem gW_guard {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (k : Nat) (hk : k < s.guards.length) :
@@ -160,9 +184,11 @@ theorem gW_guard {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (k : Nat) (hk : k < s
   iapply gW_close
   unfold gR jCore jGuards
   iframe Hs Hos HS He HA HJ HFl HT HV HF HX HM HD HB
-  iexists vs
-  iframe Hg Hn Ht
-  ipureintro; exact ⟨h64, hvl, htk⟩
+  isplitl [Hg Hn Ht]
+  · iexists vs
+    iframe Hg Hn Ht
+    ipureintro; exact ⟨h64, hvl, htk⟩
+  · ipureintro; exact hTL
 
 /-- `deopt_exit`. -/
 theorem gW_de {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
@@ -171,15 +197,16 @@ theorem gW_de {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   iintro HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jDE
-  icases HG with ⟨Hos, HS, He, HA, HC, HF, HX, HM, ⟨Hde, Hep⟩, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, HC, HF, HX, HM, ⟨Hde, Hep⟩, HB, %hTL⟩
   iframe Hde
   iintro Hde
   iapply gW_close
   unfold gR jDE
   iframe Hs Hos HS He HA HC HF HX HM Hde Hep HB
+  ipureintro; exact hTL
 
 set_option maxHeartbeats 16000000 in
-/-- The guard-patching loop of `gen_stub` (`+0x58`), from guard `k`. -/
+/-- The guard-patching loop of `gen_stub` (`+0x60`), from guard `k`. -/
 theorem stub_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {f : Nat → BitVec 64} {gs : List Nat} {L : Nat}
     {sp : Addr} (hn' : n < 2 ^ 60) (hgs : ∀ g ∈ gs, g < L) (hL : L < 2 ^ 28) (hsp : sp.toNat % 16 = 0) :
     ∀ (m k : Nat) (x : Nat → BitVec 64) (t : JS), k + m + 1 = gs.length →
@@ -188,8 +215,8 @@ theorem stub_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {f : Nat → BitVec 64
       t.buf.length = L →
       ⊢ gP e Φ -∗ gW e n sp t -∗
         (∀ x', ⌜Clobbers x x' stubL⌝ -∗ gW e n sp (exec (patchAll (gs.drop k)) e.i t).2 -∗
-          WP (AExpr.run ⟨&gen_stub+0x74#64, x', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&gen_stub+0x58#64, x, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨&gen_stub+0x7c#64, x', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&gen_stub+0x60#64, x, f⟩) {{ Φ }} := by
   intro m
   induction m using Nat.strongRecOn with
   | _ m ih =>
@@ -256,295 +283,151 @@ theorem stub_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {f : Nat → BitVec 64
     simp only [patchAll, exec_pure]
     iexact HW
 
-/-- The registers `gen_stub` has changed before its final restores. -/
-def stubT : List Nat := [1, 8, 11, 19, 2, 15, 5, 6, 7, 10, 12, 13, 14, 16, 17, 28, 29, 30, 31, 18, 9, 20]
+omit [GDeps] in
+/-- The snapshot fields `gen_stub` reads, for slot `k`. -/
+theorem jVirt_snap (j : Addr) {v : Bool} {pb spb : Nat} {pk spk : List Nat} {pa spa : List (BitVec 64)}
+    (k : Nat) (hk : k < 8) :
+    jVirt j v pb pk pa spb spk spa ⊢ ⌜vInv pb pk pa spb spk spa⌝ ∗
+      ptsN (j + 368#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 spb) ∗
+      (j + 372#64 + BitVec.ofNat 64 k) ↦ₘ{.own 1} ⟨rwPerm, BitVec.ofNat 8 (spk.getD k 0)⟩ ∗
+      ptsN (j + 384#64 + BitVec.ofNat 64 (8 * k)) (.own 1) rwPerm 8 (spa.getD k 0) ∗
+      (ptsN (j + 368#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 spb) -∗
+        (j + 372#64 + BitVec.ofNat 64 k) ↦ₘ{.own 1} ⟨rwPerm, BitVec.ofNat 8 (spk.getD k 0)⟩ -∗
+        ptsN (j + 384#64 + BitVec.ofNat 64 (8 * k)) (.own 1) rwPerm 8 (spa.getD k 0) -∗
+        jVirt j v pb pk pa spb spk spa) := by
+  unfold jVirt
+  iintro ⟨%ppk, %ppa, %hv, Hvb, Hpb, Hpk, Hpa, K, A, Hsb, Kb, Ab⟩
+  have hk1 : k < spk.length := by rw [hv.2.2.1]; exact hk
+  have hka : k < spa.length := by rw [hv.2.2.2.1]; exact hk
+  have hg : spa[k] = spa.getD k 0 := by simp [List.getD_eq_getElem?_getD, hka]
+  have hg' : spk.getD k 0 = spk[k] := by simp [List.getD_eq_getElem?_getD, hk1]
+  ihave ⟨Hk, Kw⟩ := bytes8_upd spk k (j + 372#64) hk1 $$ Kb
+  ihave ⟨Ha, Aw⟩ := words_upd spa k (j + 384#64) hka $$ Ab
+  isplitr; · ipureintro; exact hv
+  rw [← hg]
+  iframe Hsb Hk Ha
+  iintro Hsb Hk Ha
+  ihave Kb := Kw $$ %(spk.getD k 0) Hk
+  ihave Ab := Aw $$ %(spa[k]) Ha
+  rw [hg', List.set_getElem_self, List.set_getElem_self]
+  iexists ppk; iexists ppa
+  isplitr; · ipureintro; exact hv
+  iframe Hvb Hpb Hpk Hpa K A Hsb Kb Ab
+
+omit G in
+theorem stubW_snoc (nl spb : Nat) (spk : List Nat) (spa : List (BitVec 64)) (k i : Nat) :
+    stubW nl spb spk spa k (i + 1) =
+      stubW nl spb spk spa k i ++
+        matW nl ((k + i : Nat) : Int) (spk.getD (k + i - spb) 0) (spa.getD (k + i - spb) 0) := by
+  induction i generalizing k with
+  | zero => simp [stubW]
+  | succ i ih =>
+    rw [stubW, ih (k + 1), stubW]
+    simp only [List.append_assoc, show k + 1 + i = k + (i + 1) by omega]
+
+/-- The registers the materialize loop of `gen_stub` changes. -/
+def matL : List Nat := [1, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 28, 29, 30, 31]
+
+/-- The state after materializing `i` snapshot slots. -/
+abbrev stM (nl : Nat) (t : JS) (i : Nat) : JS := { t with buf := t.buf ++ stubW nl t.spb t.spk t.spa t.spb i }
 
 set_option maxHeartbeats 16000000 in
-/-- The epilogue of `gen_stub` (`+0xcc`): restore and tail-call `patch_to`. -/
-theorem stub_fin {e : GEnv} {Φ : Byte → IP} {n : Nat} {f y x : Nat → BitVec 64} {t : JS} {L0 : Nat}
-    {w2 : BitVec 64}
-    (hn : 6 ≤ n) (hn' : n < 2 ^ 60) (hsp : (y 2).toNat % 16 = 0) (hT : Clobbers y x stubT)
-    (x0 : x 0 = 0) (x3 : x 3 = gpAddr) (x8 : x 8 = e.j) (x2 : x 2 = y 2 + 18446744073709551568#64)
-    (x20 : x 20 = BitVec.ofNat 64 L0) (x18 : x 18 = y 18) (hL0 : L0 < t.buf.length)
-    (hl : t.buf.length < 2 ^ 28) :
-    ⊢ gP e Φ -∗ gW e (n - 6) (y 2 + 18446744073709551568#64) t -∗
-      ptsN (y 2 - 48#64) (.own 1) rwPerm 8 (y 20) -∗ ptsN (y 2 - 48#64 + 8) (.own 1) rwPerm 8 (y 19) -∗
-      ptsN (y 2 - 48#64 + 8 + 8) (.own 1) rwPerm 8 w2 -∗
-      ptsN (y 2 - 48#64 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 9) -∗
-      ptsN (y 2 - 48#64 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 8) -∗
-      ptsN (y 2 - 48#64 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 1) -∗
-      (∀ y', ⌜Clobbers y y' callerSaved ∧ noRes (exec (patchTo L0 t.buf.length) e.i t).1 (y' 10)⌝ -∗
-        gW e n (y 2) (exec (patchTo L0 t.buf.length) e.i t).2 -∗
-        WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gen_stub+0xcc#64, x, f⟩) {{ Φ }} := by
-  iintro #HP HW F0 F1 F2 F3 F4 F5 K
-  unfold gP
-  icases HP with ⟨Hc, HR, HΦ, Hfi⟩
-  unfold stubT at hT
-  have hclT := hT
-  clear hT
-  ihave ⟨Hl, HW⟩ := gW_len $$ HW
-  sl_step Hc with Hl
-  all_goals try ((try rfacts); have := e.hj; bv_omega)
-  ispecialize HW $$ Hl
-  sl_step Hc
-  sl_step Hc with F4
-  all_goals try ((try rfacts); bv_omega)
-  sl_step Hc with F5
-  all_goals try ((try rfacts); bv_omega)
-  sl_step Hc with F3
-  all_goals try ((try rfacts); bv_omega)
-  sl_step Hc with F1
-  all_goals try ((try rfacts); bv_omega)
-  sl_step Hc
-  sl_step Hc with F0
-  all_goals try ((try rfacts); bv_omega)
-  sl_step Hc
-  sl_step Hc
-  sl_regs z hz
-  rcarry hz
-  rw [sext_ofNat (by omega)] at r12
-  have hc2 : GC e z := ⟨x0, x3, by rw [x2]; bv_omega, r10⟩
-  have hret : Clobbers y z callerSaved := by rret
-  iapply gspec_tail hret r1 (by rw [x2]; bv_omega)
-    (w_patch (e := e) (Φ := Φ) (n := n) (f := f) (s := t) hn' hc2 r11 r12 hL0 hl) $$ [] [HW F0 F1 F2 F3 F4 F5] K
-  · unfold gP; iframe Hc HR HΦ Hfi
-  · iapply (gW_push 6 (by omega) hn').2
-    rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
-    isplitl [F0 F1 F2 F3 F4 F5]
-    · iapply slots6_close; iframe F0 F1 F2 F3 F4 F5
-    · iapply gW_congr (by bv_omega) rfl $$ HW
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 8000 in
-/-- `gen_stub(j, pc)`. -/
-theorem w_stub {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc : Nat}
-    (hn : 36 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
-    (hpc : pc < e.fi.fc.len) (hgs : ∀ g ∈ s.guards, g < s.buf.length) (hl : s.buf.length + 7 < 2 ^ 28)
-    (hde : s.deoptExit < 2 ^ 28) :
-    ⊢ GSpec e Φ n &gen_stub#64 y f s (genStub pc) noRes := by
-  unfold GSpec
+/-- The materialize loop of `gen_stub` (`+0xc4`), at iteration `i` of `c`. -/
+theorem mat_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {f : Nat → BitVec 64} {sp : Addr} {t : JS} {c : Nat}
+    (hn : 56 ≤ n) (hn' : n < 2 ^ 60) (hsp : sp.toNat % 16 = 0) (hc8 : c ≤ 8)
+    (hk : e.i.fc.nlocals + t.spb + c < 2 ^ 20) :
+    ∀ (m i : Nat) (x : Nat → BitVec 64), i + m + 1 = c →
+      x 0 = 0 → x 3 = gpAddr → x 2 = sp → x 8 = e.j → x 9 = BitVec.ofNat 64 i →
+      x 20 = BitVec.ofNat 64 c → x 11 = BitVec.ofNat 64 t.spb →
+      x 18 = e.j + 384#64 + BitVec.ofNat 64 (8 * i) → x 19 = e.j + 372#64 + BitVec.ofNat 64 i →
+      (stM e.i.fc.nlocals t i).buf.length + 15 * (c - i) + 6 < 2 ^ 28 →
+      ⊢ gP e Φ -∗ gW e n sp (stM e.i.fc.nlocals t i) -∗
+        (∀ x', ⌜Clobbers x x' matL⌝ -∗ gW e n sp (stM e.i.fc.nlocals t c) -∗
+          WP (AExpr.run ⟨&gen_stub+0xe8#64, x', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&gen_stub+0xc4#64, x, f⟩) {{ Φ }} := by
+  intro m
+  induction m using Nat.strongRecOn with
+  | _ m ih =>
+  intro i x hm x0 x3 x2 x8 x9 x20 x11 x18 x19 hl
   iintro #HP HW K
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
-  ihave #⟨%⟨hdl, hdal⟩, Hdp, Hdep⟩ := gRo_dep $$ Hfi
-  have hfp := e.hfp
-  ihave %hwf := gRo_wf $$ Hfi
-  have hlen : e.fi.fc.len ≤ 65535 := hwf.1.2.1
-  have y10 : y 10 = e.j := hc.r10
-  have y0 : y 0 = 0 := hc.r0
-  rinit y
-  have hsp0 := hc.sp
-  ihave ⟨%hg64, Hn, HW⟩ := gW_ng $$ HW
-  sl_step Hc with Hn
-  all_goals try ((try rfacts); have := e.hj; bv_omega)
-  ispecialize HW $$ Hn
-  sl_step Hc
-  rw [sext_ofNat (by omega)]
-  sl_cases c
-  rotate_left
-  · have hg : s.guards = [] := by
-      simp only [Decidable.not_not] at c
-      have := congrArg BitVec.toNat c; simp at this
-      exact List.eq_nil_of_length_eq_zero (by omega)
-    sl_step Hc
-    sl_regs z hz
-    rcarry hz
-    iapply K $$ %z %⟨by rret, trivial⟩
-    rw [genStub_nil pc e.i s hg]
-    iexact HW
-  have hg : s.guards ≠ [] := by
-    intro h0; apply c; rw [h0]; rfl
-  have hgl : 0 < s.guards.length := List.length_pos_iff.2 hg
-  ihave ⟨Hf, HW⟩ := (gW_push 6 (by omega) hn').1 $$ HW
-  rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
-  ihave ⟨⟨%w0, F0⟩, Hf⟩ := slots_succ.1 $$ Hf
-  ihave ⟨⟨%w1, F1⟩, Hf⟩ := slots_succ.1 $$ Hf
-  ihave ⟨⟨%w2, F2⟩, Hf⟩ := slots_succ.1 $$ Hf
-  ihave ⟨⟨%w3, F3⟩, Hf⟩ := slots_succ.1 $$ Hf
-  ihave ⟨⟨%w4, F4⟩, Hf⟩ := slots_succ.1 $$ Hf
-  ihave ⟨⟨%w5, F5⟩, -⟩ := slots_succ.1 $$ Hf
+  ihave ⟨Hs, HG⟩ := gW_open $$ HW
+  unfold gR jCore
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
+  ihave ⟨%hvi, HSb, HKb, HAw, HVc⟩ := jVirt_snap e.j i (by omega) $$ HV
+  have hspb : t.spb < 2 ^ 31 := hvi.2.2.2.2.2.1
+  have hkd : t.spk.getD i 0 < 256 := by
+    have : i < t.spk.length := by rw [hvi.2.2.1]; omega
+    exact hvi.2.2.2.2.2.2.2.1 _ (by simp [List.getD_eq_getElem?_getD, this])
+  have hloc := hvi.2.2.2.2.2.2.2.2.2 i
+  rinit x
+  have hpmr := e.hpm
+  sl_step Hc with HAw
+  all_goals try (have := e.hj; (try rfacts); bv_omega)
+  sl_step Hc with HKb
+  all_goals try (have := e.hj; (try rfacts); bv_omega)
   sl_steps Hc
-  all_goals try bv_omega
   sl_step Hc
-  sl_regs z hz
-  rcarry hz
-  have hw : (z 11).setWidth 32 = encJ 0 ZERO := by rw [h11]; exact encJ_111.symm
-  have hp := w_put (e := e) (Φ := Φ) (n := n - 6) (y := z) (f := f) (s := s) (by omega) (by omega) hc
-    (by omega)
-  unfold GSpec gP at hp
-  iapply hp $$ [] [HW]
+  sl_regs z1 hz1
+  rcarry hz1
+  rw [addiw_succ (by omega)] at x9
+  rw [zext8_ofNat hkd] at r12
+  rw [addw_ofNat (show i + t.spb < 2 ^ 31 by omega), Nat.add_comm i] at x11
+  ihave HV := HVc $$ HSb HKb HAw
+  ihave HW : gW e n sp (stM e.i.fc.nlocals t i) $$
+    [Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB]
+  · iapply gW_close; unfold gR jCore
+    iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB; ipureintro; exact hTL
+  have hmat := w_materialize (e := e) (Φ := Φ) (n := n) (y := z1) (f := f)
+    (s := stM e.i.fc.nlocals t i)
+    (k := t.spb + i) (kind := t.spk.getD i 0) (a := t.spa.getD i 0)
+    hn hn' ⟨x0, x3, by rw [x2]; exact hsp, r10⟩ x11 r12 r13 hkd hloc (by omega) (by omega)
+  unfold GSpec gP at hmat
+  iapply hmat $$ [] [HW]
   · iframe Hc HR HΦ Hfi
-  · iapply gW_congr (by rfacts; bv_omega) rfl $$ HW
+  · iapply gW_congr (by rfacts) rfl $$ HW
   iintro %y1 %⟨hcl, -⟩ HW
-  clear hp
-  rw [exec_put, hw]
+  clear hmat
   rcarry hcl
-  have e18 : y 18 = y1 18 := (hclT 18 (by decide)).symm
-  ihave ⟨Hl, HW⟩ := gW_len $$ HW
-  sl_step Hc with Hl
-  all_goals try ((try rfacts); have := e.hj; bv_omega)
-  ispecialize HW $$ Hl
-  ihave ⟨%hg64', Hn, HW⟩ := gW_ng $$ HW
-  sl_step Hc with Hn
-  all_goals try ((try rfacts); have := e.hj; bv_omega)
-  ispecialize HW $$ Hn
-  sl_step Hc
-  sl_step Hc
-  simp only [List.length_append, List.length_cons, List.length_nil, Nat.zero_add] at hg64' ⊢
-  rw [sext_ofNat (by omega), show (0 : BitVec 64) = BitVec.ofNat 64 0 from rfl,
-    slt_ofNat64 (by omega) (by omega)]
-  simp only [hgl, _root_.decide_true, Bool.not_true, Bool.false_eq_true, if_false]
-  sl_step Hc with F2
-  all_goals try ((try rfacts); bv_omega)
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
-  sl_regs z2 hz2
-  rcarry hz2
-  have hsp1 : (y 2 + 18446744073709551568#64).toNat % 16 = 0 := by bv_omega
-  have hlp := stub_loop (e := e) (Φ := Φ) (n := n - 6) (f := f) (gs := s.guards) (L := s.buf.length + 1)
-    (sp := y 2 + 18446744073709551568#64) (by omega) (fun g hg => by have := hgs g hg; omega) (by omega) hsp1
-    (s.guards.length - 1) 0 z2 { s with buf := s.buf ++ [encJ 0 ZERO] } (by omega) (by rfacts)
-    (by rfacts) (by rfacts) (by rfacts) (by rfacts; rfl) (by rfacts; bv_omega)
-    (by rfacts; rw [sext_ofNat (by omega)]) rfl (by simp)
-  iapply hlp $$ [] HW
-  · unfold gP; iframe Hc HR HΦ Hfi
-  iintro %z3 %hz3 HW
-  rcarry hz3
-  rw [List.drop_zero]
-  generalize ht1 : (exec (patchAll s.guards) e.i { s with buf := s.buf ++ [encJ 0 ZERO] }).2 = t1
-  have t1s := gPatchAll_same s.guards e.i { s with buf := s.buf ++ [encJ 0 ZERO] }
-  rw [ht1] at t1s
-  obtain ⟨t1l, t1g, -, t1d, -⟩ := t1s
-  clear hsp1
-  replace t1l : t1.buf.length = s.buf.length + 1 := by rw [t1l]; simp
-  sl_step Hc with F2
-  all_goals try ((try rfacts); bv_omega)
+  rw [exec_materialize _ (by unfold SmallS; omega)]
+  have hst : { stM e.i.fc.nlocals t i with
+      buf := (stM e.i.fc.nlocals t i).buf ++ matW e.i.fc.nlocals ((t.spb + i : Nat) : Int) (t.spk.getD i 0)
+        (t.spa.getD i 0) } = stM e.i.fc.nlocals t (i + 1) := by
+    simp only [stM, stubW_snoc, List.append_assoc, show t.spb + i - t.spb = i by omega]
+  rw [hst]
   sl_steps Hc
   sl_step Hc
-  sl_regs z4 hz4
-  rcarry hz4
-  have hp := w_li (e := e) (Φ := Φ) (n := n - 6) (y := z4) (f := f) (s := t1) (rd := 5) (v := (pc : Int))
-    (by omega) (by omega) ⟨by rfacts, by rfacts, by rfacts; bv_omega, by rfacts⟩ (by rfacts) (by rfacts; rw [BitVec.ofInt_natCast]) (by omega) (by omega)
-    (by omega) (by omega)
-  unfold GSpec gP at hp
-  iapply hp $$ [] [HW]
-  · iframe Hc HR HΦ Hfi
-  · iapply gW_congr (by rfacts) rfl $$ HW
-  iintro %y5 %⟨hcl5, -⟩ HW
-  clear hp
-  rcarry hcl5
-  rw [exec_LI (by omega) _ (by omega) (by omega)]
-  have hL5 := liCode_short 5 pc (by omega) (by omega)
-  rw [← e18]
-  dsimp only
-  generalize ht2 : { t1 with buf := t1.buf ++ liCode 5 pc } = t2
-  have t2l : t2.buf.length ≤ s.buf.length + 3 := by rw [← ht2]; simp; omega
-  have t2g : t2.guards = s.guards := by rw [← ht2]; exact t1g
-  have t2d : t2.deoptExit = s.deoptExit := by rw [← ht2]; simpa using t1d
-  ihave ⟨Hfn, HW⟩ := gW_fn $$ HW
-  sl_step Hc with Hfn
-  all_goals try ((try rfacts); have := e.hj; bv_omega)
-  ispecialize HW $$ Hfn
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc with Hdp
-  all_goals try ((try rfacts); bv_omega)
-  have hpcd : pc < e.fi.fc.depth.length := by omega
-  ihave Hd := gHalfs_elem e.fi.fc.depth pc e.fi.depthP hpcd $$ Hdep
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc with Hd
-  all_goals try ((try rfacts); bv_omega)
-  all_goals try ((try rfacts); rw [gShl1 (by omega)])
-  sl_step Hc
-  sl_regs z6 hz6
-  rcarry hz6
-  have hdep : e.i.fc.depthAt pc = (e.fi.fc.depth[pc]).toInt := by
-    rw [e.hfc]; unfold Sep.FnCode.depthAt; simp [hpc, List.getD_eq_getElem?_getD, hdl]
-  have hdb := BitVec.toInt_lt (x := e.fi.fc.depth[pc])
-  have hdb' := BitVec.le_toInt (x := e.fi.fc.depth[pc])
-  have hp := w_li (e := e) (Φ := Φ) (n := n - 6) (y := z6) (f := f) (s := t2) (rd := 6)
-    (v := e.i.fc.depthAt pc)
-    (by omega) (by omega) ⟨by rfacts, by rfacts, by rfacts; bv_omega, by rfacts⟩ (by rfacts)
-    (by rfacts; rw [sext16_ofInt, hdep]) (by omega) (by rw [hdep]; simp at hdb'; omega)
-    (by rw [hdep]; simp at hdb; omega) (by omega)
-  unfold GSpec gP at hp
-  iapply hp $$ [] [HW]
-  · iframe Hc HR HΦ Hfi
-  · iapply gW_congr (by rfacts) rfl $$ HW
-  iintro %y7 %⟨hcl7, -⟩ HW
-  clear hp
-  rcarry hcl7
-  have hL6 := liCode_short 6 (e.i.fc.depthAt pc) (by rw [hdep]; simp at hdb'; omega)
-    (by rw [hdep]; simp at hdb; omega)
-  rw [exec_LI (by omega) _ (by rw [hdep]; simp at hdb'; omega) (by rw [hdep]; simp at hdb; omega)]
-  dsimp only
-  generalize ht3 : { t2 with buf := t2.buf ++ liCode 6 (e.i.fc.depthAt pc) } = t3
-  have t3l : t3.buf.length ≤ s.buf.length + 5 := by rw [← ht3]; simp; omega
-  have t3d : t3.deoptExit = s.deoptExit := by rw [← ht3]; exact t2d
-  have t3g : s.buf.length + 1 ≤ t3.buf.length := by rw [← ht3, ← ht2]; simp; omega
-  sl_step Hc
-  sl_step Hc
-  ihave ⟨Hde, HW⟩ := gW_de $$ HW
-  sl_step Hc with Hde
-  all_goals try ((try rfacts); have := e.hj; bv_omega)
-  ispecialize HW $$ Hde
-  sl_step Hc
-  sl_regs z8 hz8
-  rcarry hz8
-  have hw2 : (z8 11).setWidth 32 = encJ 0 ZERO := by (try rfacts); exact encJ_111.symm
-  have hp := w_put (e := e) (Φ := Φ) (n := n - 6) (y := z8) (f := f) (s := t3) (by omega) (by omega)
-    ⟨by rfacts, by rfacts, by rfacts; bv_omega, by rfacts⟩ (by omega)
-  unfold GSpec gP at hp
-  iapply hp $$ [] [HW]
-  · iframe Hc HR HΦ Hfi
-  · iapply gW_congr (by rfacts) rfl $$ HW
-  iintro %y9 %⟨hcl9, -⟩ HW
-  clear hp
-  rw [exec_put, hw2]
-  rcarry hcl9
-  ihave ⟨Hl, HW⟩ := gW_len $$ HW
-  sl_step Hc with Hl
-  all_goals try ((try rfacts); have := e.hj; bv_omega)
-  ispecialize HW $$ Hl
-  sl_steps Hc
-  sl_step Hc
-  sl_regs z10 hz10
-  rcarry hz10
-  simp only [List.length_append, List.length_cons, List.length_nil, Nat.zero_add] at r11
-  rw [sext_ofNat (by omega), gAddiw_m1 (by omega)] at r11
-  rw [sext_ofNat (by omega), t3d] at r12
-  have hp := w_patch (e := e) (Φ := Φ) (n := n - 6) (y := z10) (f := f)
-    (s := { t3 with buf := t3.buf ++ [encJ 0 ZERO] }) (at_ := t3.buf.length) (t := s.deoptExit)
-    (by omega) ⟨by rfacts, by rfacts, by rfacts; bv_omega, by rfacts⟩ r11 r12 (by simp) (by omega)
-  unfold GSpec gP at hp
-  iapply hp $$ [] [HW]
-  · iframe Hc HR HΦ Hfi
-  · iapply gW_congr (by rfacts) rfl $$ HW
-  iintro %y11 %⟨hcl11, -⟩ HW
-  clear hp
-  rcarry hcl11
-  generalize ht4 : (exec (patchTo t3.buf.length s.deoptExit) e.i { t3 with buf := t3.buf ++ [encJ 0 ZERO] }).2 = t4
-  have t4s := gPatchTo_same t3.buf.length s.deoptExit e.i { t3 with buf := t3.buf ++ [encJ 0 ZERO] }
-  rw [ht4] at t4s
-  obtain ⟨t4l, -, -, -, -⟩ := t4s
-  replace t4l : t4.buf.length = t3.buf.length + 1 := by rw [t4l]; simp
-  have hS2 : stS2 pc e.i s = t3 := by
-    subst ht3 ht2 ht1
-    unfold stS2
-    rw [exec_LI (by decide) (pc : Int) (by omega) (by omega),
-      exec_LI (by decide) (e.i.fc.depthAt pc) (by rw [hdep]; simp at hdb'; omega)
-        (by rw [hdep]; simp at hdb; omega)]
-    rfl
-  have hS3 : stS3 pc e.i s = t4 := by unfold stS3; rw [hS2, t3d]; exact ht4
-  rw [exec_genStub pc e.i s hg, hS3]
-  iclear Hd Hdp
-  iapply stub_fin (y := y) (x := y11) (t := t4) (L0 := s.buf.length) (by omega) hn' hsp0 hclT
-    (by rfacts) (by rfacts) (by rfacts) (by rfacts)
-    (by rfacts; rw [sext_ofNat (by omega), gAddiw_m1 (by omega)]) (by rfacts; try exact e18.symm)
-    (by omega) (by omega) $$ [] HW F0 F1 F2 F3 F4 F5 K
-  unfold gP; iframe Hc HR HΦ Hfi
+  rw [x9, x20, slt_ofNat64 (by omega) (by omega)]
+  sl_cases hlt
+  · have hlt' : i + 1 < c := by simpa using hlt
+    ihave ⟨Hs, HG⟩ := gW_open $$ HW
+    unfold gR jCore
+    icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL'⟩
+    ihave ⟨-, HSb, HKb, HAw, HVc⟩ := jVirt_snap e.j 0 (by omega) $$ HV
+    sl_step Hc with HSb
+    all_goals try (have := e.hj; (try rfacts); bv_omega)
+    ihave HV := HVc $$ HSb HKb HAw
+    ihave HW : gW e n sp (stM e.i.fc.nlocals t (i + 1)) $$
+      [Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB]
+    · iapply gW_close; unfold gR jCore
+      iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB; ipureintro; exact hTL'
+    sl_regs z3 hz3
+    rcarry hz3
+    have hml := matW_len (nl := e.i.fc.nlocals) (k := t.spb + i) (kind := t.spk.getD i 0)
+      (a := t.spa.getD i 0) e.i t (by omega) hloc
+    have IH := ih (m - 1) (by omega) (i + 1) z3 (by omega) (by assumption) (by assumption) (by assumption)
+      (by assumption) (by assumption) (by assumption) (by rfacts; (try rw [sext_ofNat hspb]))
+      (by rfacts; bv_omega) (by rfacts; bv_omega)
+      (by simp only [stM, stubW_snoc, List.length_append, show t.spb + i - t.spb = i by omega] at hl hml ⊢; omega)
+    iapply IH $$ [] HW
+    · unfold gP; iframe Hc HR HΦ Hfi
+    iintro %x' %hx' HW
+    iapply K $$ %x' %((show Clobbers x z3 matL by rret).trans hx') HW
+  · have hlt' : i + 1 = c := by simp at hlt; omega
+    sl_regs z3 hz3
+    rcarry hz3
+    subst hlt'
+    iapply K $$ %z3 %(by rret) HW
 
 end SafeJIT.Jit
