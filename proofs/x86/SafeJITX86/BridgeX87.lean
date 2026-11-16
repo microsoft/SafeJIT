@@ -23,14 +23,14 @@ theorem cycle_fnstsw_ax (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc
       (f' .x87_sw).extractLsb' 11 3 = (f .x87_sw).extractLsb' 11 3 ∧
       f' .x87_ST = f .x87_ST ∧ f' .x87_tw = f .x87_tw ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 0xdf#8, .read (.AK_ifetch ()) (pc + 1) 1 0xe0#8]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0xdf#8, .read (.AK_ifetch ()) (pc + 1) 1 0xe0#8]) orc
       [⟨1, 0xdf#8⟩, ⟨1, 0xe0#8⟩] f cycle := by
   unfold TextPC at htx
   cases h
   twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
     · simp only [vectorUpdate, Sail.BitVec.extractLsb]

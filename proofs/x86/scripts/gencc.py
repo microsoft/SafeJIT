@@ -53,7 +53,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + {3+k} ∧
       f' .GPR = {gpr} ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [{', '.join(evs)}]) orc
+      f' .ZMM = f .ZMM ∧ evs = [{', '.join(evs)}]) orc
       [{', '.join(orc)}] f cycle := by
   intro {intro}
   unfold TextPC at htx
@@ -63,7 +63,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
   twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
+    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr8, gpr32, gprAt, {', '.join(intro.split())}, hcc]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])

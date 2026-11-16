@@ -21,11 +21,13 @@ spec_theorem bn_set_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFra
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(bnAt (f .GPR)[7]!)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `__bn_muladd(a, m, add)`: `a = a*m + add`, or `-1` on overflow. -/
+/-- `__bn_muladd(a, m, add)`: `a = a*m + add`, or `-1` on overflow. It also keeps `rdi` and
+`r11`: `__bn_mulpow` (compiled with interprocedural register allocation) relies on that. -/
 spec_theorem bn_muladd_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = &__bn_muladd#64) (hpr' : pm'.r = true) :
     ⊢ textCode -∗ bnAt (f .GPR)[7]! -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
-      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(bnAt (f .GPR)[7]!)) -∗
+      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(bnAt (f .GPR)[7]! ∗
+        ⌜(f' .GPR)[7]! = (f .GPR)[7]! ∧ (f' .GPR)[11]! = (f .GPR)[11]!⌝)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- `__bn_mulpow(a, base, k)`: `a *= base^k`, or `-1` on overflow. -/
@@ -49,9 +51,10 @@ spec_theorem bn_shr1_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFr
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(bnAt (f .GPR)[7]!)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `__bn_divsmall(a, d)`: `a /= d`, returning the remainder. -/
+/-- `__bn_divsmall(a, d)`: `a /= d`, returning the remainder.  `d ≠ 0` (else `div` traps). -/
 spec_theorem bn_divsmall_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    (hcfg : Cfg f) (hrip : f .RIP = &__bn_divsmall#64) (hpr' : pm'.r = true) :
+    (hcfg : Cfg f) (hrip : f .RIP = &__bn_divsmall#64) (hpr' : pm'.r = true)
+    (hd : BitVec.setWidth 32 (f .GPR)[6]! ≠ 0) :
     ⊢ textCode -∗ bnAt (f .GPR)[7]! -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(bnAt (f .GPR)[7]!)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}

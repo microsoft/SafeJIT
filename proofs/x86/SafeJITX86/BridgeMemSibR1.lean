@@ -18,7 +18,7 @@ theorem cycle_load_r32_sn0_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg 
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 4 ∧
       f' .GPR = (f .GPR).set! r (v.setWidth 64) ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x8b#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 s, .read akData ea 4 v]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x8b#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 s, .read akData ea 4 v]) orc
       [⟨1, x⟩, ⟨1, 0x8b#8⟩, ⟨1, b⟩, ⟨1, s⟩, ⟨4, v⟩] f cycle := by
   intro m r ea
   unfold TextPC at htx
@@ -27,7 +27,7 @@ theorem cycle_load_r32_sn0_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg 
   twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
+    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, m, r, ea])
@@ -44,7 +44,7 @@ theorem cycle_load_r32_sn8_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg 
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 5 ∧
       f' .GPR = (f .GPR).set! r (v.setWidth 64) ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x8b#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 s, .read (.AK_ifetch ()) (pc + 4) 1 d, .read akData ea 4 v]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x8b#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 s, .read (.AK_ifetch ()) (pc + 4) 1 d, .read akData ea 4 v]) orc
       [⟨1, x⟩, ⟨1, 0x8b#8⟩, ⟨1, b⟩, ⟨1, s⟩, ⟨1, d⟩, ⟨4, v⟩] f cycle := by
   intro m r ea
   unfold TextPC at htx
@@ -53,7 +53,7 @@ theorem cycle_load_r32_sn8_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg 
   twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
+    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, m, r, ea])
@@ -70,7 +70,7 @@ theorem cycle_load_r32_sn32_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 8 ∧
       f' .GPR = (f .GPR).set! r (v.setWidth 64) ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x8b#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 s, .read (.AK_ifetch ()) (pc + 4) 4 d, .read akData ea 4 v]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x8b#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 s, .read (.AK_ifetch ()) (pc + 4) 4 d, .read akData ea 4 v]) orc
       [⟨1, x⟩, ⟨1, 0x8b#8⟩, ⟨1, b⟩, ⟨1, s⟩, ⟨4, d⟩, ⟨4, v⟩] f cycle := by
   intro m r ea
   unfold TextPC at htx
@@ -79,7 +79,7 @@ theorem cycle_load_r32_sn32_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg
   twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
+    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, m, r, ea])
@@ -96,7 +96,7 @@ theorem cycle_load_r32_sn0 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 3 ∧
       f' .GPR = (f .GPR).set! r (v.setWidth 64) ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 0x8b#8, .read (.AK_ifetch ()) (pc + 1) 1 b, .read (.AK_ifetch ()) (pc + 2) 1 s, .read akData ea 4 v]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0x8b#8, .read (.AK_ifetch ()) (pc + 1) 1 b, .read (.AK_ifetch ()) (pc + 2) 1 s, .read akData ea 4 v]) orc
       [⟨1, 0x8b#8⟩, ⟨1, b⟩, ⟨1, s⟩, ⟨4, v⟩] f cycle := by
   intro m r ea
   unfold TextPC at htx
@@ -105,7 +105,7 @@ theorem cycle_load_r32_sn0 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
   twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
+    refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, m, r, ea])

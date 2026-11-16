@@ -253,7 +253,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = {nrip} ∧
       f' .GPR = {gpr} ∧
       {flags} ∧
-      evs = [{', '.join(evs)}]) orc
+      f' .ZMM = f .ZMM ∧ evs = [{', '.join(evs)}]) orc
       [{', '.join(orcs)}] f cycle := by
   intro {" ".join(lets)}
   unfold TextPC at htx
@@ -262,7 +262,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
   {f"have hop : Functions.group1_op (b.extractLsb' 3 3).toNat = .ALU_{alu.upper()} := by rw [hr]; rfl" + chr(10) + f"  have hcmp : (Functions.group1_op (b.extractLsb' 3 3).toNat == .ALU_CMP) = {str(alu == 'cmp').lower()} := by rw [hr]; rfl" + chr(10) + "  " if form in ("mi8", "bi") else ""}{"have hsc : s.extractLsb' 6 2 = 0#2 ∨ s.extractLsb' 6 2 = 1#2 ∨ s.extractLsb' 6 2 = 2#2 ∨ s.extractLsb' 6 2 = 3#2 := by bv_decide" + chr(10) + "  rcases hsc with hsc | hsc | hsc | hsc <;> twalk" if idx else "twalk"}
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, {"?_, ?_, ?_, ?_, ?_" if alu else "trivial, trivial, trivial, trivial, trivial"}, ?_⟩
+    refine ⟨?_, ?_, ?_, {"?_, ?_, ?_, ?_, ?_" if alu else "trivial, trivial, trivial, trivial, trivial"}, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
 {"" if jmpi else "    · simp only [BitVec.addInt]; bv_decide" + chr(10)}    all_goals (try twalk_fold) <;> (try simp only [{"Functions.zero_extend, zero_extend_eq, Int.reduceToNat, BitVec.setWidth_eq, " if jmpi else ""}{"gpr8, gpr8h, getElem!_int_sub4, " if b8 else ""}idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, {"gpr8, " if op in ("movsb", "movzb") and rr else "gpr8h, getElem!_int_sub4, " if op == "movzbh" else ""}{", ".join(lets)}])
     all_goals (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
