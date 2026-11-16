@@ -259,7 +259,7 @@ theorem w_applyFixups {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
   obtain ⟨b, fl, hce⟩ := gf_genFixups_eq s.fix e.i s
   ihave ⟨Hk, Hs, HG⟩ := (gW_split 6 hn hn').1 $$ HW
   unfold gR jCore
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HF, HGd, HT⟩, HX, Hfn, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HF, HGd, HT, HV⟩, HX, Hfn, HM, HD, HB, %hTL⟩
   unfold jFix
   icases HX with ⟨%fxP, %cap, %rest, %hfl, Hp, Hn, Hcap, Hob⟩
   unfold jPcMap
@@ -286,7 +286,7 @@ theorem w_applyFixups {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
     iapply K $$ %z %⟨by rret, trivial⟩
     iapply (gW_split 6 hn hn').2
     unfold gR jCore
-    iframe Hk Hs Hos HS He HA HJ HF HGd HT Hfn HD HB
+    iframe Hk Hs Hos HS He HA HJ HF HGd HT HV Hfn HD HB
     isplitr [Hpp Hpm]
     · unfold jFix; iexists fxP; iexists cap; iexists rest; iframe Hp Hcap Hob
       isplitr; · ipureintro; exact hfl
@@ -361,7 +361,7 @@ theorem w_applyFixups {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
     iapply (gW_split 6 hn hn').2
     unfold gR jCore
     dsimp only
-    iframe Hs Hos HS He HA HJ HF HGd HT Hfn HD HB
+    iframe Hs Hos HS He HA HJ HF HGd HT HV Hfn HD HB
     isplitl [F0 F1 F2 F3 F4 F5]
     · rw [show BitVec.ofNat 64 (8 * 6) = 48#64 from rfl]
       iapply slots_succ.2; isplitl [F0]; · iexists _; iexact F0

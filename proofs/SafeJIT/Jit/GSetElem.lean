@@ -207,7 +207,7 @@ theorem w_setElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   ihave ⟨Ha, Wa⟩ := bytesQ_read _ pc e.fi.codeP (by unfold FnCode.len at hpc; omega) $$ Hcb
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
   ihave ⟨%ps, %hty, Hps, Hk, Hcl⟩ := ty_read e.j (d - 1) (by rw [hL3t]; omega) $$ HT
   ihave ⟨Hb, Wb⟩ := bytesQ_read _ pc e.fbp (by omega) $$ HB
   have hj := e.hj
@@ -242,8 +242,8 @@ theorem w_setElem {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 
   ihave HT := Hcl $$ Hps Hk
   iclear Ha Wa
   ihave HW : gW e (n - 6) (y 2 + 18446744073709551568#64) s2 $$
-      [Hs Hos HS He HA HJ HFl HGd HT HF HX HM HD HB]
-  · unfold gW gR jCore; iframe Hs Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
+      [Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB]
+  · unfold gW gR jCore; iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
   have hsl := strategy_le e.i pc
   generalize strategy e.i pc = st at *
   generalize s2.stype.getD (d - 1) 0 = vt at *

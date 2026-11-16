@@ -93,7 +93,7 @@ theorem w_deopt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64
   ihave ⟨⟨%w3, F3⟩, -⟩ := slots_succ.1 $$ Hf
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
   unfold jGuards
   icases HGd with ⟨%vs, %hv, Hgs, Hng, Htot⟩
   obtain ⟨hg64, hvs, htk⟩ := hv
@@ -137,8 +137,10 @@ theorem w_deopt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64
     unfold gR jCore
     dsimp only
     rw [← hj0]
-    iframe Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
-    iapply slots_mv (by bv_omega) $$ Hs
+    iframe Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
+    isplitl [Hs]
+    · iapply slots_mv (by bv_omega) $$ Hs
+    ipureintro; tl_close
   · have hn64 : s.guards.length < 64 := by
       have : s.guards.length ≠ 64 := fun e => hfull (by rw [e])
       omega
@@ -160,19 +162,21 @@ theorem w_deopt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64
     have hp := w_put (e := e) (Φ := Φ) (n := n - 4) (y := z) (f := f)
       (s := { s with guards := s.guards ++ [g] }) (by omega) (by omega) hc hl
     unfold GSpec gP at hp
-    iapply hp $$ [] [Hs Hos HS He HA HJ HFl HGd HT HF HX HM HD HB]
+    iapply hp $$ [] [Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB]
     · iframe Hc HR HΦ Hfi
     · iapply gW_close; unfold gR jCore; rw [r2, ← hj0]
       dsimp only
-      iframe Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
-      iapply slots_mv (by bv_omega) $$ Hs
+      iframe Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
+      isplitl [Hs]
+      · iapply slots_mv (by bv_omega) $$ Hs
+      ipureintro; tl_close
     iintro %y1 %⟨hcl, -⟩ HW
     rw [exec_put, hw]
     rcarry hcl
     try dsimp only
     ihave ⟨Hs, HG⟩ := gW_open $$ HW
     unfold gR jCore
-    icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
+    icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
     rw [hj0]
     ihave ⟨Hlen, HJk⟩ := jBuf_len (y 10) _ $$ HJ
     ihave ⟨⟨%v0, Hg⟩, Htot, HGk⟩ := jGuards_set $$ HGd
@@ -219,22 +223,24 @@ theorem w_deopt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64
     unfold gR jCore
     dsimp only
     rw [← hj0]
-    iframe Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
-    iapply slots_mv (by bv_omega) $$ Hs
+    iframe Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
+    isplitl [Hs]
+    · iapply slots_mv (by bv_omega) $$ Hs
+    ipureintro; tl_close
 
 /-- `gR` without the `fix` table. -/
 def gRx (e : GEnv) (s : JS) : IP :=
   iprop(osIs e.os ∗ stdStreams e.os ∗ errno ∗ allocInv ∗ jCore e.j s ∗
     ptsN e.j (.own 1) rwPerm 8 e.fp ∗ jPcMap e.j s.pcMap ∗ jDE e.j s.deoptExit s.epilogue ∗
-    bytesQ e.fbp (.own 1) rwPerm e.i.fb)
+    bytesQ e.fbp (.own 1) rwPerm e.i.fb ∗ ⌜TL e.i s⌝)
 
 theorem gR_fix {e : GEnv} {s : JS} : gR e s ⊣⊢ jFix e.j s.fix ∗ gRx e s := by
   unfold gR gRx
   constructor
-  · iintro ⟨Hos, HS, He, HA, HJ, HF, HX, HM, HD, HB⟩
-    iframe Hos HS He HA HJ HF HX HM HD HB
-  · iintro ⟨HF, Hos, HS, He, HA, HJ, HX, HM, HD, HB⟩
-    iframe Hos HS He HA HJ HF HX HM HD HB
+  · iintro ⟨Hos, HS, He, HA, HJ, HF, HX, HM, HD, HB, %h⟩
+    iframe Hos HS He HA HJ HF HX HM HD HB; ipureintro; exact h
+  · iintro ⟨HF, Hos, HS, He, HA, HJ, HX, HM, HD, HB, %h⟩
+    iframe Hos HS He HA HJ HF HX HM HD HB; ipureintro; exact h
 
 omit G in
 theorem encJ_111 : encJ 0 ZERO = (111#64 : BitVec 64).setWidth 32 := by decide
@@ -268,7 +274,7 @@ theorem jtp_mid {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 
   ihave ⟨%hp, Ha, Hb2, Hk⟩ := fix_open (j := y 10) hlt hcap hF hL $$ [Hcap Hfp Hm]
   · iframe Hcap Hfp Hm
   unfold gRx jCore
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HX, HM, HD, HB, %hTL⟩
   rw [hj0]
   ihave ⟨Hlen, HJk⟩ := jBuf_len (y 10) _ $$ HJ
   icases Ha with ⟨%v1, Ha⟩
@@ -305,7 +311,7 @@ theorem jtp_mid {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 
   have hp := w_put (e := e) (Φ := Φ) (n := n) (y := y1) (f := f)
     (s := { s with fix := s.fix ++ [(s.buf.length, t)] }) hn hn' hc1 hl
   unfold GSpec gP at hp
-  iapply hp $$ [] [F0 F1 F2 F3 H20 Hs HFx Hos HS He HA HJ HFl HGd HT HX HM HD HB]
+  iapply hp $$ [] [F0 F1 F2 F3 H20 Hs HFx Hos HS He HA HJ HFl HGd HT HV HX HM HD HB]
   · iframe Hc HR HΦ Hfi
   · rw [r2']
     iapply (gW_push 4 (by omega) hn').2
@@ -319,7 +325,8 @@ theorem jtp_mid {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → BitVec 
     unfold gRx jCore
     dsimp only
     rw [← hj0]
-    iframe HFx Hos HS He HA HJ HFl HGd HT HX HM HD HB
+    iframe HFx Hos HS He HA HJ HFl HGd HT HV HX HM HD HB
+    ipureintro; tl_close
   iintro %y2 %⟨hcl, -⟩ HW
   have hcl1 : Clobbers y y1 callerSaved := by rret
   rw [r1]

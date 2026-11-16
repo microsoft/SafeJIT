@@ -322,9 +322,163 @@ theorem exec_guardBool' (k : Nat) (i : JIn) (s : JS) (h : s.stype.getD k 0 ≠ A
   rw [guardBool_eq (by simpa using h)]
   simp only [exec_bind, XOR, SLTIU, exec_put, exec_refine', exec_deoptIf']
 
+/-! ## The virtual operand stack in `struct J` -/
+
+/-- What the JIT maintains about its pending state. -/
+def vInv (pb : Nat) (pkind : List Nat) (parg : List (BitVec 64)) (spb : Nat) (spk : List Nat)
+    (spa : List (BitVec 64)) : Prop :=
+  parg.length = pkind.length ∧ pkind.length < 2 ^ 28 ∧
+  spk.length = 8 ∧ spa.length = 8 ∧ pb < 2 ^ 31 ∧ spb < 2 ^ 31 ∧
+  (∀ t ∈ pkind, t < 256) ∧ (∀ t ∈ spk, t < 256) ∧
+  (∀ k, pkind.getD k 0 = P_LOCAL → (parg.getD k 0).toNat < 2 ^ 16) ∧
+  (∀ k, spk.getD k 0 = P_LOCAL → (spa.getD k 0).toNat < 2 ^ 16)
+
+/-- `virt`, `pb`, `pkind`, `parg`, `spb`, `spk`, `spa` of the `struct J` at `j`. -/
+def jVirt (j : Addr) (virt : Bool) (pb : Nat) (pkind : List Nat) (parg : List (BitVec 64)) (spb : Nat)
+    (spk : List Nat) (spa : List (BitVec 64)) : IP :=
+  iprop(∃ pk pa : Addr, ⌜vInv pb pkind parg spb spk spa⌝ ∗
+    ptsN (j + 345#64) (.own 1) rwPerm 1 (if virt then 1 else 0) ∗
+    ptsN (j + 348#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 pb) ∗
+    ptsN (j + 352#64) (.own 1) rwPerm 8 pk ∗ ptsN (j + 360#64) (.own 1) rwPerm 8 pa ∗
+    mblock pk pkind.length (pkind.map (BitVec.ofNat 8)) ∗
+    mblock pa (8 * parg.length) (wordsBytes parg) ∗
+    ptsN (j + 368#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 spb) ∗
+    bytesAt (j + 372#64) rwPerm (spk.map (BitVec.ofNat 8)) ∗
+    bytesAt (j + 384#64) rwPerm (wordsBytes spa))
+
+theorem jVirt_inv {j : Addr} {v : Bool} {pb spb : Nat} {pk spk : List Nat} {pa spa : List (BitVec 64)} :
+    jVirt j v pb pk pa spb spk spa ⊢ ⌜vInv pb pk pa spb spk spa⌝ ∗ jVirt j v pb pk pa spb spk spa := by
+  unfold jVirt
+  iintro ⟨%pk, %pa, %hv, H⟩
+  isplitr; · ipureintro; exact hv
+  iexists pk; iexists pa; isplitr; · ipureintro; exact hv
+  iexact H
+
+omit G in
+theorem wordsBytes_split' (vs : List (BitVec 64)) (i : Nat) (h : i < vs.length) :
+    wordsBytes vs = wordsBytes (vs.take i) ++ bytesOf 8 (vs[i]) ++ wordsBytes (vs.drop (i + 1)) := by
+  have e := List.take_append_drop i vs
+  rw [List.drop_eq_getElem_cons h] at e
+  conv => lhs; rw [← e]
+  simp only [wordsBytes, List.flatMap_append, List.flatMap_cons, List.append_assoc]
+
+omit G in
+theorem wordsBytes_len (vs : List (BitVec 64)) : (wordsBytes vs).length = 8 * vs.length := by
+  induction vs with
+  | nil => rfl
+  | cons v vs ih => simp only [wordsBytes, List.flatMap_cons, List.length_append, bytesOf_length] at *; simp [ih]; omega
+
+/-- Element `i` of a word array, for update. -/
+theorem words_upd {dq : DFrac} {p : Perm} (vs : List (BitVec 64)) (i : Nat) (d : Addr) (h : i < vs.length) :
+    bytesQ d dq p (wordsBytes vs) ⊢ ptsN (d + BitVec.ofNat 64 (8 * i)) dq p 8 vs[i] ∗
+      (∀ w, ptsN (d + BitVec.ofNat 64 (8 * i)) dq p 8 w -∗ bytesQ d dq p (wordsBytes (vs.set i w))) := by
+  have hl : (wordsBytes (vs.take i)).length = 8 * i := by rw [wordsBytes_len]; simp; omega
+  have hs : ∀ w, wordsBytes (vs.set i w) = wordsBytes (vs.take i) ++ bytesOf 8 w ++ wordsBytes (vs.drop (i + 1)) := by
+    intro w
+    rw [wordsBytes_split' (vs.set i w) i (by simpa using h)]
+    simp [List.take_set_of_le, List.drop_set_of_lt]
+  rw [wordsBytes_split' vs i h, List.append_assoc]
+  iintro H
+  ihave ⟨H1, H2⟩ := (bytesQ_append _ _ d).1 $$ H
+  ihave ⟨H2, H3⟩ := (bytesQ_append _ _ _).1 $$ H2
+  rw [hl, ← ptsN_eq_bytes]
+  iframe H2
+  iintro %w H2
+  rw [hs w, List.append_assoc]
+  iapply (bytesQ_append _ _ d).2
+  iframe H1
+  rw [hl]
+  iapply (bytesQ_append _ _ _).2
+  rw [ptsN_eq_bytes]
+  iframe
+  rw [show (bytesOf 8 w).length = 8 by simp [bytesOf_length],
+    show (bytesOf 8 vs[i]).length = 8 by simp [bytesOf_length]]; iexact H3
+
+/-- Element `i` of a byte array of naturals, for update. -/
+theorem bytes8_upd {dq : DFrac} {p : Perm} (l : List Nat) (i : Nat) (d : Addr) (h : i < l.length) :
+    bytesQ d dq p (l.map (BitVec.ofNat 8)) ⊢ (d + BitVec.ofNat 64 i) ↦ₘ{dq} ⟨p, BitVec.ofNat 8 (l.getD i 0)⟩ ∗
+      (∀ b : Nat, (d + BitVec.ofNat 64 i) ↦ₘ{dq} ⟨p, BitVec.ofNat 8 b⟩ -∗ bytesQ d dq p ((l.set i b).map (BitVec.ofNat 8))) := by
+  iintro H
+  ihave ⟨Hk, Hw⟩ := bytesQ_write _ i d (by simp; omega) $$ H
+  rw [getD_map8]
+  iframe Hk
+  iintro %b Hk
+  rw [← map8_set]
+  iapply Hw $$ Hk
+
+omit G in
+theorem vInv_set {pb pb' spb : Nat} {pk spk : List Nat} {pa spa : List (BitVec 64)} {k kind : Nat} {a : BitVec 64}
+    (h : vInv pb pk pa spb spk spa) (hkd : kind < 256) (hloc : kind = P_LOCAL → a.toNat < 2 ^ 16)
+    (hpb : pb' < 2 ^ 31) : vInv pb' (pk.set k kind) (pa.set k a) spb spk spa := by
+  obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩ := h
+  refine ⟨by simp [a1], by simp [a2], a3, a4, hpb, a6, ?_, a8, ?_, a10⟩
+  · intro t ht
+    rcases List.mem_or_eq_of_mem_set ht with h | h
+    · exact a7 t h
+    · omega
+  · intro k' hk'
+    by_cases e : k' = k
+    · subst e
+      by_cases hl : k' < pk.length
+      · simp [List.getD_eq_getElem?_getD, hl] at hk'
+        have hl' : k' < pa.length := by omega
+        simp [List.getD_eq_getElem?_getD, hl']; exact hloc hk'
+      · have hl' : ¬ k' < pa.length := by omega
+        simp [List.getD_eq_getElem?_getD, hl] at hk'
+        simp [List.getD_eq_getElem?_getD, hl'] at hk' ⊢
+    · have e1 : (pk.set k kind).getD k' 0 = pk.getD k' 0 := by
+        simp [List.getD_eq_getElem?_getD, Ne.symm e]
+      have e2 : (pa.set k a).getD k' 0 = pa.getD k' 0 := by
+        simp [List.getD_eq_getElem?_getD, Ne.symm e]
+      rw [e1] at hk'; rw [e2]; exact a9 k' hk'
+
+/-- The `virt` byte. -/
+theorem jVirt_virt {j : Addr} {v : Bool} {pb spb : Nat} {pk spk : List Nat} {pa spa : List (BitVec 64)} :
+    jVirt j v pb pk pa spb spk spa ⊢ ptsN (j + 345#64) (.own 1) rwPerm 1 (if v then 1 else 0) ∗
+      (ptsN (j + 345#64) (.own 1) rwPerm 1 (if v then 1 else 0) -∗ jVirt j v pb pk pa spb spk spa) := by
+  unfold jVirt
+  iintro ⟨%ppk, %ppa, %hv, H1, H⟩
+  iframe H1
+  iintro H1
+  iexists ppk; iexists ppa
+  iframe H1 H; ipureintro; exact hv
+
+/-- `set_pending(j, k, kind, a)`: the fields it touches. -/
+theorem jVirt_setp (j : Addr) {v : Bool} {pb spb : Nat} {pk spk : List Nat} {pa spa : List (BitVec 64)}
+    (k kind : Nat) (a : BitVec 64) (hk : k < pk.length) (hkd : kind < 256)
+    (hloc : kind = P_LOCAL → a.toNat < 2 ^ 16) :
+    jVirt j v pb pk pa spb spk spa ⊢ ∃ ppk ppa : Addr, ∃ b0 : Byte, ∃ w0 : BitVec 64,
+      ⌜ppa.toNat % 8 = 0 ∧ pb < 2 ^ 31⌝ ∗
+      ptsN (j + 352#64) (.own 1) rwPerm 8 ppk ∗ (ppk + BitVec.ofNat 64 k) ↦ₘ{.own 1} ⟨rwPerm, b0⟩ ∗
+      ptsN (j + 360#64) (.own 1) rwPerm 8 ppa ∗ ptsN (ppa + BitVec.ofNat 64 (8 * k)) (.own 1) rwPerm 8 w0 ∗
+      ptsN (j + 348#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 pb) ∗
+      (∀ pb' : Nat, ⌜pb' < 2 ^ 31⌝ -∗ ptsN (j + 352#64) (.own 1) rwPerm 8 ppk -∗
+        (ppk + BitVec.ofNat 64 k) ↦ₘ{.own 1} ⟨rwPerm, BitVec.ofNat 8 kind⟩ -∗
+        ptsN (j + 360#64) (.own 1) rwPerm 8 ppa -∗ ptsN (ppa + BitVec.ofNat 64 (8 * k)) (.own 1) rwPerm 8 a -∗
+        ptsN (j + 348#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 pb') -∗
+        jVirt j v pb' (pk.set k kind) (pa.set k a) spb spk spa) := by
+  unfold jVirt mblock
+  iintro ⟨%ppk, %ppa, %hv, Hvb, Hpb, Hpk, Hpa, ⟨%hm1, K1, K2, Kb⟩, ⟨%hm2, A1, A2, Ab⟩, Hsp⟩
+  have hka : k < pa.length := by rw [hv.1]; exact hk
+  ihave ⟨Hk, Kw⟩ := bytes8_upd pk k ppk hk $$ Kb
+  ihave ⟨Ha, Aw⟩ := words_upd pa k ppa hka $$ Ab
+  iexists ppk; iexists ppa; iexists _; iexists _
+  isplitr; · ipureintro; exact ⟨by omega, hv.2.2.2.2.1⟩
+  iframe Hpk Hk Hpa Ha Hpb
+  iintro %pb' %hpb Hpk Hk Hpa Ha Hpb
+  ihave Kb := Kw $$ %kind Hk
+  ihave Ab := Aw $$ %a Ha
+  iexists ppk; iexists ppa
+  isplitr; · ipureintro; exact vInv_set hv hkd hloc hpb
+  iframe Hvb Hpb Hpk Hpa Hsp
+  isplitl [K1 K2 Kb]
+  · simp only [List.length_set]; iframe K1 K2 Kb; ipureintro; simpa using hm1
+  · simp only [List.length_set]; iframe A1 A2 Ab; ipureintro; simpa [wordsBytes_len] using hm2
+
 /-- The parts of `struct J` that the emitters touch. -/
 def jCore (j : Addr) (s : JS) : IP :=
-  iprop(jBuf j s.buf ∗ jFailed j s.failed ∗ jGuards j s.guards s.nguardsTotal ∗ jTypes j s.stype s.ssrc s.ltype)
+  iprop(jBuf j s.buf ∗ jFailed j s.failed ∗ jGuards j s.guards s.nguardsTotal ∗ jTypes j s.stype s.ssrc s.ltype ∗
+    jVirt j s.virt s.pb s.pkind s.parg s.spb s.spk s.spa)
 
 /-- The return continuation of an emitter that leaves the state `s`, with `n` stack slots. -/
 abbrev jKs (x f : Nat → BitVec 64) (os : OS) (n : Nat) (s : JS) (Φ : Byte → IP) : IP :=

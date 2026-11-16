@@ -83,7 +83,7 @@ theorem gW_pre {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   iintro HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore jPcMap mblock
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, ⟨%p, Hpp, ⟨%hm, M1, M2, Hb⟩⟩, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, ⟨%p, Hpp, ⟨%hm, M1, M2, Hb⟩⟩, HD, HB, %hTL⟩
   ihave ⟨Hlen, HJk⟩ := jBuf_len e.j _ $$ HJ
   iexists p
   isplitr
@@ -93,7 +93,7 @@ theorem gW_pre {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   ihave HJ := HJk $$ Hlen
   iapply gW_close
   unfold gR jCore jPcMap mblock
-  iframe Hs Hos HS He HA HJ HFl HGd HT HF HX HD HB
+  iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HD HB
   iexists p
   rw [hP]
   iframe Hpp M1 M2 Hb
@@ -416,12 +416,12 @@ theorem gW_clrg {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   iintro HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore jGuards
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, ⟨%vs, %hg, Hg, Hn, Ht⟩, HT⟩, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, ⟨%vs, %hg, Hg, Hn, Ht⟩, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
   iframe Hn
   iintro Hn
   iapply gW_close
   unfold gR jCore jGuards
-  iframe Hs Hos HS He HA HJ HFl HT HF HX HM HD HB
+  iframe Hs Hos HS He HA HJ HFl HT HV HF HX HM HD HB
   iexists vs
   iframe Hg Hn Ht
   ipureintro; exact ⟨by simp, hg.2.1, by simp⟩

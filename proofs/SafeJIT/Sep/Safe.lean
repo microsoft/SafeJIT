@@ -20,7 +20,6 @@ import SafeJIT.Jit.JtpBin
 import SafeJIT.Jit.LdxBin
 import SafeJIT.Jit.Li
 import SafeJIT.Jit.LiBin
-import SafeJIT.Jit.LoadStackBin
 import SafeJIT.Jit.NewArr
 import SafeJIT.Jit.ObjRt
 import SafeJIT.Jit.Ops
@@ -350,7 +349,6 @@ spec_link SafeJIT.Jit.li_bin
 spec_link SafeJIT.Jit.patch_bin
 spec_link SafeJIT.Jit.ldx_bin
 spec_link SafeJIT.Jit.sdx_bin
-spec_link SafeJIT.Jit.load_stack_bin
 spec_link SafeJIT.Jit.strategy_spec
 spec_link SafeJIT.Jit.jit_enter_spec
 spec_link SafeJIT.Jit.jit_has_entry_spec

@@ -265,7 +265,7 @@ theorem w_dup {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} 
   rcarry hcl
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
   rw [exec_SDX (by decide) (by decide) _ (by omega) (by omega)]
   dsimp only
   ihave ⟨%ps, %pq, %hpq, Hps, Hpq, Ha, Hcl⟩ := ty_copy (e.j) (d - 1) d (by rw [hst]; omega) (by rw [hst]; omega) $$ HT
@@ -308,8 +308,10 @@ theorem w_dup {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} 
   dsimp only
   simp only [Int.toNat_natCast]
   rw [show (S1 : Nat) = 9 from rfl]
-  iframe Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
-  iapply slots_mv (by bv_omega) $$ Hs
+  iframe Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
+  isplitl [Hs]
+  · iapply slots_mv (by bv_omega) $$ Hs
+  ipureintro; tl_close
 
 /-- Registers `gen_dup2`'s loop body may change. -/
 def dupL : List Nat := [1, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 28, 29, 30, 31]
@@ -387,7 +389,7 @@ theorem dup2_it {e : GEnv} {Φ : Byte → IP} {m : Nat} {z f : Nat → BitVec 64
     rfl (by rw [exec_SDX (by decide) (by decide) _ (by omega) (by omega)]) $$ HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
   dsimp only at *
   ihave ⟨%ps, %pq, %hpq, Hps, Hpq, Ha, Hcl⟩ := ty_copy (e.j) a (a + 2) (by omega) (by omega) $$ HT
   sl_steps Hc
@@ -425,7 +427,7 @@ theorem dup2_it {e : GEnv} {Φ : Byte → IP} {m : Nat} {z f : Nat → BitVec 64
   iapply K $$ %zA3 %⟨hcz, r8, r18⟩
   iapply gW_close; unfold gR jCore dupSt
   dsimp only
-  iframe Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
+  iframe Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
   iapply slots_mv (by first | rfl | (rfacts; bv_omega) | bv_omega) $$ Hs
 
 set_option maxHeartbeats 16000000 in

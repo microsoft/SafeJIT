@@ -499,7 +499,7 @@ theorem w_return {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 6
   rw [show (111#64 : BitVec 64).setWidth 32 = encJ 0 ZERO by decide]
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
   ihave ⟨Hlen, HJk⟩ := jBuf_len _ _ $$ HJ
   sl_step Hc with Hlen
   all_goals try (have := e.hj; bv_omega)
@@ -527,7 +527,7 @@ theorem w_return {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 6
     ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩ r11 r12
     (by simp only [List.length_append]; omega) hep
   ihave HJ := HJk $$ Hlen
-  iapply gspec_tail hret (by rfacts) (by rfacts; bv_omega) hpt $$ [] [Hs Hos HS He HA HJ HFl HGd HT HF HX HM HD HB F0 F1 F2 F3] K
+  iapply gspec_tail hret (by rfacts) (by rfacts; bv_omega) hpt $$ [] [Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB F0 F1 F2 F3] K
   · unfold gP; iframe Hc HR HΦ Hfi
   · iapply (gW_push 4 (by omega) hn').2
     rw [show BitVec.ofNat 64 (8 * 4) = 32#64 from rfl]
@@ -539,7 +539,9 @@ theorem w_return {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 6
     iapply gW_close
     unfold gR jCore
     dsimp only
-    iframe Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
-    iapply slots_mv (by bv_omega) $$ Hs
+    iframe Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
+    isplitl [Hs]
+    · iapply slots_mv (by bv_omega) $$ Hs
+    ipureintro; tl_close
 
 end SafeJIT.Jit

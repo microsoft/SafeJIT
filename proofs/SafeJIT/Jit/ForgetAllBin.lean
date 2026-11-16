@@ -192,7 +192,7 @@ set_option maxHeartbeats 8000000 in
 spec_holds forget_all_bin := by
   intro x f os Φ i s fp dq hx0 hsp hj hfp hst hlt
   iintro #Hc #Hnl #HM Hfn Hs Hos HS He HA HC K
-  unfold jCore jTypes; icases HC with ⟨HJ, HF, HG, ⟨%ps, %pq, %pl, %hinv, Hps, Hpq, Hpl, Ms, Mq, Ml⟩⟩
+  unfold jCore jTypes; icases HC with ⟨HJ, HF, HG, ⟨%ps, %pq, %pl, %hinv, Hps, Hpq, Hpl, Ms, Mq, Ml⟩, HV⟩
   have hss : s.ssrc.length = i.fc.maxStack := by rw [hinv.1, hst]
   have hM : i.fc.maxStack < 2 ^ 28 := hst ▸ hinv.2.1
   have hnl : i.fc.nlocals < 2 ^ 28 := by have := hinv.2.2.2.1; omega
@@ -268,7 +268,7 @@ spec_holds forget_all_bin := by
       bytesAt pq rwPerm (codeBytes (List.replicate i.fc.maxStack (BitVec.ofInt 32 (-1)))) -∗
       bytesAt pl rwPerm (List.replicate (max i.fc.nlocals 1) 0#8) -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
-    $$ [K Hos HS He HA HJ HF HG Hps Hpl Ms1 Ms2 Msb Mq1 Mq2 Ml1 Ml2]
+    $$ [K Hos HS He HA HJ HF HG HV Hps Hpl Ms1 Ms2 Msb Mq1 Mq2 Ml1 Ml2]
   · iintro %x' %hc Hs Hfn Hpq Mqb Mlb
     iapply K $$ Hfn %x' %hc [Hs] Hos HS He HA
     · iapply slots_mv (by bv_omega) $$ Hs
@@ -284,7 +284,7 @@ spec_holds forget_all_bin := by
       · intro t ht; rw [List.eq_of_mem_replicate ht]; simp; omega
     rw [e10, em, exec_forgetAll]
     unfold jCore jTypes faState mblock; dsimp only
-    iframe HJ HF HG
+    iframe HJ HF HG HV
     iexists ps; iexists pq; iexists pl
     isplitr
     · ipureintro; exact hti

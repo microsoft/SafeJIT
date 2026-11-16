@@ -46,12 +46,13 @@ theorem gW_fn {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   iintro HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR
-  icases HG with ⟨Hos, HS, He, HA, HC, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, HC, HF, HX, HM, HD, HB, %hTL⟩
   iframe HX
   iintro HX
   iapply gW_close
   unfold gR
   iframe Hs Hos HS He HA HC HF HX HM HD HB
+  ipureintro; exact hTL
 
 /-! ## `spill_locals` and `fill_locals` -/
 
@@ -59,7 +60,7 @@ theorem gW_fn {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
 def gLrTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (locReg k)
 
 omit G in
-theorem gLrTbl_img : (postText.drop 9864).take (tblB gLrTbl 5).length = tblB gLrTbl 5 := by
+theorem gLrTbl_img : (postText.drop 10576).take (tblB gLrTbl 5).length = tblB gLrTbl 5 := by
   decide +kernel
 
 omit G in
@@ -129,11 +130,11 @@ theorem spl1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64} {
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
   ihave HI := gRo_img $$ Hfi
   ihave #Hnl := gRo_nl $$ Hfi
-  ihave HT := roImg_bytes (pm := e.pm) 9864 _ gLrTbl_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := e.pm) 10576 _ gLrTbl_img (by decide) $$ HI
   have hpmr := e.hpm
   have hj := e.hj
   have hfp := e.hfp
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 5 l hl5 (&_etext#64 + BitVec.ofNat 64 9864)
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 5 l hl5 (&_etext#64 + BitVec.ofNat 64 10576)
     (&loc_regs#64 + BitVec.ofNat 64 (4 * l)) (by bv_omega) $$ HT
   rinit x
   sl_step Hc with Ht
@@ -351,11 +352,11 @@ theorem fl1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64} {s
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
   ihave HI := gRo_img $$ Hfi
   ihave #Hnl := gRo_nl $$ Hfi
-  ihave HT := roImg_bytes (pm := e.pm) 9864 _ gLrTbl_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := e.pm) 10576 _ gLrTbl_img (by decide) $$ HI
   have hpmr := e.hpm
   have hj := e.hj
   have hfp := e.hfp
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 5 l hl5 (&_etext#64 + BitVec.ofNat 64 9864)
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 5 l hl5 (&_etext#64 + BitVec.ofNat 64 10576)
     (&loc_regs#64 + BitVec.ofNat 64 (4 * l)) (by bv_omega) $$ HT
   rinit x
   sl_step Hc with Ht
@@ -722,14 +723,15 @@ theorem gW_len {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   iintro HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
   ihave ⟨Hlen, HJk⟩ := jBuf_len e.j _ $$ HJ
   iframe Hlen
   iintro Hlen
   ihave HJ := HJk $$ Hlen
   iapply gW_close
   unfold gR jCore
-  iframe Hs Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
+  iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
+  ipureintro; exact hTL
 
 omit G in
 theorem canonNan_words {r : Nat} (hr : r < 32) :

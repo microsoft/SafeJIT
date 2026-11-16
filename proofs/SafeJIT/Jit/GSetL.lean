@@ -382,8 +382,8 @@ theorem w_setLocal {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
     -- a register local
     have hL : l < NLREG := by unfold NLREG; omega
     ihave HI := gRo_img $$ Hfi
-    ihave HT := roImg_bytes (pm := e.pm) 9864 _ gLrTbl_img (by decide) $$ HI
-    ihave ⟨#Ht, -⟩ := tbl_rd _ 5 l (by omega) (&_etext#64 + BitVec.ofNat 64 9864)
+    ihave HT := roImg_bytes (pm := e.pm) 10576 _ gLrTbl_img (by decide) $$ HI
+    ihave ⟨#Ht, -⟩ := tbl_rd _ 5 l (by omega) (&_etext#64 + BitVec.ofNat 64 10576)
       (&loc_regs#64 + BitVec.ofNat 64 (4 * l)) (by bv_omega) $$ HT
     sl_steps Hc
     sl_step Hc with Ht
@@ -410,7 +410,7 @@ theorem w_setLocal {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   all_goals
     ihave ⟨Hs, HG⟩ := gW_open $$ HW
     unfold gR jCore
-    icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
+    icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
     dsimp only at *
     ihave ⟨%ps, %pq, %pl, %b0, %⟨hss, hlb, hsl⟩, Hps, Hpq, Hpl, Mq, Ha, Hb, Hcl⟩ :=
       ty_setl (e.j) (d - 1) l (by omega) hll $$ HT
@@ -462,7 +462,9 @@ theorem w_setLocal {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
       iapply gW_close
       unfold gR jCore setlSt
       dsimp only
-      iframe Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
-      iapply slots_mv (by bv_omega) $$ Hs
+      iframe Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
+      isplitl [Hs]
+      · iapply slots_mv (by bv_omega) $$ Hs
+      ipureintro; tl_close
 
 end SafeJIT.Jit

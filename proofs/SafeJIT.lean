@@ -177,7 +177,6 @@ import SafeJIT.Jit.LdxBin
 import SafeJIT.Jit.PatchBin
 import SafeJIT.Jit.DeoptBin
 import SafeJIT.Jit.JtpBin
-import SafeJIT.Jit.LoadStackBin
 import SafeJIT.Jit.ForgetAllBin
 import SafeJIT.Jit.StrategyBin
 import SafeJIT.Jit.FixLoop

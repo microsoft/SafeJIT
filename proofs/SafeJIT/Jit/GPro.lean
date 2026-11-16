@@ -9,7 +9,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 /-- The `saved` table of `gen_prologue` (the registers it saves). -/
 def gSvTbl (k : Nat) : BitVec 32 := BitVec.ofNat 32 (savedRegs.getD k 0)
 
-theorem gSvTbl_img : (postText.drop 9888).take (tblB gSvTbl 13).length = tblB gSvTbl 13 := by
+theorem gSvTbl_img : (postText.drop 10632).take (tblB gSvTbl 13).length = tblB gSvTbl 13 := by
   decide +kernel
 
 /-- The first `k` words of `saveCode 0 savedRegs`. -/
@@ -79,14 +79,14 @@ theorem gW_setDe {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   iintro HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore jDE
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, ⟨HD, HE⟩, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, ⟨HD, HE⟩, HB, %hTL⟩
   ihave ⟨Hlen, HJk⟩ := jBuf_len e.j _ $$ HJ
   iframe Hlen HD
   iintro %v Hlen HD
   ihave HJ := HJk $$ Hlen
   iapply gW_close
   unfold gR jCore jDE
-  iframe Hs Hos HS He HA HJ HFl HGd HT HF HX HM HD HE HB
+  iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HE HB
 
 theorem gW_setEp {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
     gW e n sp s ⊢ ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) ∗
@@ -96,14 +96,14 @@ theorem gW_setEp {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   iintro HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore jDE
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, ⟨HD, HE⟩, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, ⟨HD, HE⟩, HB, %hTL⟩
   ihave ⟨Hlen, HJk⟩ := jBuf_len e.j _ $$ HJ
   iframe Hlen HE
   iintro %v Hlen HE
   ihave HJ := HJk $$ Hlen
   iapply gW_close
   unfold gR jCore jDE
-  iframe Hs Hos HS He HA HJ HFl HGd HT HF HX HM HD HE HB
+  iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HE HB
 
 set_option maxHeartbeats 16000000 in
 /-- An iteration of the loop at `gen_prologue+0x60`, emitting `sd r, 8k(sp)`. -/
@@ -123,9 +123,9 @@ theorem pro_save1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
   ihave HI := gRo_img $$ Hfi
-  ihave HT := roImg_bytes (pm := e.pm) 9888 _ gSvTbl_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := e.pm) 10632 _ gSvTbl_img (by decide) $$ HI
   have hpmr := e.hpm
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 13 k hk (&_etext#64 + BitVec.ofNat 64 9888)
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 13 k hk (&_etext#64 + BitVec.ofNat 64 10632)
     (&saved#64 + BitVec.ofNat 64 (4 * k)) (by bv_omega) $$ HT
   rinit x
   sl_step Hc with Ht
@@ -227,9 +227,9 @@ theorem pro_rest1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
   ihave HI := gRo_img $$ Hfi
-  ihave HT := roImg_bytes (pm := e.pm) 9888 _ gSvTbl_img (by decide) $$ HI
+  ihave HT := roImg_bytes (pm := e.pm) 10632 _ gSvTbl_img (by decide) $$ HI
   have hpmr := e.hpm
-  ihave ⟨#Ht, -⟩ := tbl_rd _ 13 k hk (&_etext#64 + BitVec.ofNat 64 9888)
+  ihave ⟨#Ht, -⟩ := tbl_rd _ 13 k hk (&_etext#64 + BitVec.ofNat 64 10632)
     (&saved#64 + BitVec.ofNat 64 (4 * k)) (by bv_omega) $$ HT
   rinit x
   sl_step Hc with Ht

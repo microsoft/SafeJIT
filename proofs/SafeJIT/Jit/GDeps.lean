@@ -1,7 +1,6 @@
 import SafeJIT.Jit.Intf.ForgetAllBin
 import SafeJIT.Jit.Intf.LdxBin
 import SafeJIT.Jit.Intf.LiBin
-import SafeJIT.Jit.Intf.LoadStackBin
 import SafeJIT.Jit.Intf.PatchBin
 import SafeJIT.Jit.Intf.Put
 import SafeJIT.Jit.Intf.IntOps
@@ -35,7 +34,6 @@ class GDeps [G : EngineGS] : Prop where
   h_forget_all_bin : Holds SafeJIT.Jit.forget_all_bin.Stmt
   h_ldx_bin : Holds SafeJIT.Jit.ldx_bin.Stmt
   h_li_bin : Holds SafeJIT.Jit.li_bin.Stmt
-  h_load_stack_bin : Holds SafeJIT.Jit.load_stack_bin.Stmt
   h_patch_bin : Holds SafeJIT.Jit.patch_bin.Stmt
   h_put_bin : Holds SafeJIT.Jit.put_bin.Stmt
   h_scr_SEXT_W : Holds SafeJIT.Jit.scr_SEXT_W.Stmt
@@ -61,7 +59,7 @@ class GDeps [G : EngineGS] : Prop where
   h_xmalloc_spec : Holds SafeJIT.Sep.xmalloc_spec.Stmt
   h_xrealloc_spec : Holds SafeJIT.Sep.xrealloc_spec.Stmt
 
-attribute [instance] GDeps.h_ScrSeg_deoptIf GDeps.h_ScrSeg_ite GDeps.h_forget_all_bin GDeps.h_ldx_bin GDeps.h_li_bin GDeps.h_load_stack_bin GDeps.h_patch_bin GDeps.h_put_bin GDeps.h_scr_SEXT_W GDeps.h_sdx_bin GDeps.h_strategy_spec GDeps.h_wp_cjTail GDeps.h_wp_epi GDeps.h_wp_ldF GDeps.h_wp_ldx GDeps.h_wp_li GDeps.h_wp_sdx GDeps.h_wp_stF GDeps.h_bo_ret GDeps.h_flush_icache_spec GDeps.h_free_any GDeps.h_loose_eq_spec GDeps.h_memcpy_spec GDeps.h_memset_spec GDeps.h_mmap_spec GDeps.h_mprotect_spec GDeps.h_munmap_spec GDeps.h_strict_eq_spec GDeps.h_xmalloc_spec GDeps.h_xrealloc_spec
+attribute [instance] GDeps.h_ScrSeg_deoptIf GDeps.h_ScrSeg_ite GDeps.h_forget_all_bin GDeps.h_ldx_bin GDeps.h_li_bin GDeps.h_patch_bin GDeps.h_put_bin GDeps.h_scr_SEXT_W GDeps.h_sdx_bin GDeps.h_strategy_spec GDeps.h_wp_cjTail GDeps.h_wp_epi GDeps.h_wp_ldF GDeps.h_wp_ldx GDeps.h_wp_li GDeps.h_wp_sdx GDeps.h_wp_stF GDeps.h_bo_ret GDeps.h_flush_icache_spec GDeps.h_free_any GDeps.h_loose_eq_spec GDeps.h_memcpy_spec GDeps.h_memset_spec GDeps.h_mmap_spec GDeps.h_mprotect_spec GDeps.h_munmap_spec GDeps.h_strict_eq_spec GDeps.h_xmalloc_spec GDeps.h_xrealloc_spec
 
 theorem GDeps.of [G : EngineGS]
     [Holds SafeJIT.Jit.ScrSeg.deoptIf.Stmt]
@@ -69,7 +67,6 @@ theorem GDeps.of [G : EngineGS]
     [Holds SafeJIT.Jit.forget_all_bin.Stmt]
     [Holds SafeJIT.Jit.ldx_bin.Stmt]
     [Holds SafeJIT.Jit.li_bin.Stmt]
-    [Holds SafeJIT.Jit.load_stack_bin.Stmt]
     [Holds SafeJIT.Jit.patch_bin.Stmt]
     [Holds SafeJIT.Jit.put_bin.Stmt]
     [Holds SafeJIT.Jit.scr_SEXT_W.Stmt]
@@ -94,6 +91,6 @@ theorem GDeps.of [G : EngineGS]
     [Holds SafeJIT.Sep.strict_eq_spec.Stmt]
     [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
     [Holds SafeJIT.Sep.xrealloc_spec.Stmt]
-    : GDeps := ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance⟩
+    : GDeps := ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance⟩
 
 end SafeJIT.Jit

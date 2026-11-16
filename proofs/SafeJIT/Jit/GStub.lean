@@ -122,14 +122,14 @@ theorem gW_ng {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
   iintro HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore jGuards
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, ⟨%vs, %hg, Hg, Hn, Ht⟩, HT⟩, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, ⟨%vs, %hg, Hg, Hn, Ht⟩, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
   isplitr
   · ipureintro; exact hg.1
   iframe Hn
   iintro Hn
   iapply gW_close
   unfold gR jCore jGuards
-  iframe Hs Hos HS He HA HJ HFl HT HF HX HM HD HB
+  iframe Hs Hos HS He HA HJ HFl HT HV HF HX HM HD HB
   iexists vs
   iframe Hg Hn Ht
   ipureintro; exact hg
@@ -142,7 +142,7 @@ theorem gW_guard {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (k : Nat) (hk : k < s
   iintro HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore jGuards
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, ⟨%vs, %hg, Hg, Hn, Ht⟩, HT⟩, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, ⟨%vs, %hg, Hg, Hn, Ht⟩, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
   obtain ⟨h64, hvl, htk⟩ := hg
   have hkv : k < vs.length := by omega
   have ev : vs[k] = BitVec.ofNat 32 s.guards[k] := by
@@ -159,7 +159,7 @@ theorem gW_guard {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (k : Nat) (hk : k < s
   rw [← ev, List.set_getElem_self, List.append_nil]
   iapply gW_close
   unfold gR jCore jGuards
-  iframe Hs Hos HS He HA HJ HFl HT HF HX HM HD HB
+  iframe Hs Hos HS He HA HJ HFl HT HV HF HX HM HD HB
   iexists vs
   iframe Hg Hn Ht
   ipureintro; exact ⟨h64, hvl, htk⟩

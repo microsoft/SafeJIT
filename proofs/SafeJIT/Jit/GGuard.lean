@@ -17,7 +17,7 @@ theorem gW_ty {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (k : Nat) (hk : k < s.st
   iintro HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore
-  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT⟩, HF, HX, HM, HD, HB⟩
+  icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, HM, HD, HB, %hTL⟩
   ihave ⟨%ps, %ht, Hps, Hk, Hcl⟩ := ty_read e.j k hk $$ HT
   iexists ps
   isplitr; · ipureintro; exact ht
@@ -26,7 +26,8 @@ theorem gW_ty {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (k : Nat) (hk : k < s.st
   ihave HT := Hcl $$ Hps Hk
   iapply gW_close
   unfold gR jCore
-  iframe Hs Hos HS He HA HJ HFl HGd HT HF HX HM HD HB
+  iframe Hs Hos HS He HA HJ HFl HGd HT HV HF HX HM HD HB
+  ipureintro; exact hTL
 
 theorem slots6_close {a : Addr} {w0 w1 w2 w3 w4 w5 : BitVec 64} :
     ptsN a (.own 1) rwPerm 8 w0 ∗ ptsN (a + 8) (.own 1) rwPerm 8 w1 ∗ ptsN (a + 8 + 8) (.own 1) rwPerm 8 w2 ∗

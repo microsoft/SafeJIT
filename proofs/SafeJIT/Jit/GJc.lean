@@ -283,7 +283,7 @@ theorem gjc_fin {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 
   rcarry hcl
   rw [← compile_eq]
   unfold gW gR jCore
-  icases HW with ⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HGd, HT⟩, HX, Hfn, HM, HD, HB⟩
+  icases HW with ⟨Hs, Hos, HS, He, HA, ⟨HJ, HF, HGd, HT, HV⟩, HX, Hfn, HM, HD, HB, %hTL⟩
   unfold jFailed
   sl_step Hc with HF
   all_goals try (rfacts; rw [hj]; bv_omega)

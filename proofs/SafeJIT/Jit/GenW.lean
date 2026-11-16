@@ -2,7 +2,6 @@ import SafeJIT.Jit.JState
 import SafeJIT.Jit.GDeps
 import SafeJIT.Jit.ForgetAllBin
 import SafeJIT.Jit.JtpBin
-import SafeJIT.Jit.LoadStackBin
 import SafeJIT.Jit.StrategyBin
 import SafeJIT.Jit.TyLen
 import SafeJIT.Jit.Final
@@ -51,6 +50,40 @@ theorem GC.clob {e : GEnv} {y y' : Nat → BitVec 64} (h : GC e y) (hc : Clobber
   ⟨by rw [hc 0 (by decide)]; exact h.r0, by rw [hc 3 (by decide)]; exact h.r3,
    by rw [hc 2 (by decide)]; exact h.sp, h10⟩
 
+theorem ex32 (m : Nat) : BitVec.extractLsb' 0 32 (BitVec.ofNat 64 m) = BitVec.ofNat 32 m := by
+  apply BitVec.eq_of_toNat_eq; simp
+theorem ls_e1 {a b : Nat} (h : a + b < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (@BitVec.signExtend (8 * 4) 64 (BitVec.ofNat 32 a)) +
+      BitVec.extractLsb' 0 32 (BitVec.ofNat 64 b)) = BitVec.ofNat 64 (a + b) := by
+  rw [show @BitVec.signExtend (8 * 4) 64 (BitVec.ofNat 32 a) = BitVec.ofNat 64 a from sext_ofNat (by omega),
+    ex32, ex32, ← BitVec.ofNat_add]; exact sext_ofNat h
+
+theorem ls_e2 {n : Nat} (h : 8 * n < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 n) <<< 3#5) = BitVec.ofNat 64 (8 * n) := by
+  rw [ex32, show BitVec.ofNat 32 n <<< 3#5 = BitVec.ofNat 32 (8 * n) by
+    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega]
+  exact sext_ofNat h
+theorem ls_e3 {m : Nat} (h : m + 2048 < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 m) + 2048#32) = BitVec.ofNat 64 (m + 2048) := by
+  rw [ex32, show (2048#32) = BitVec.ofNat 32 2048 from rfl, ← BitVec.ofNat_add]; exact sext_ofNat h
+
+theorem ls_word (n rd : Nat) (hn : n < 256) (hrd : rd < 32) :
+    BitVec.setWidth 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32
+      (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 n) <<< 23#5) |||
+        BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 rd) <<< 7#5) ||| 307203#64))) =
+      encI ((n : Int) * 8) S1 3 rd 3 := by
+  have e : BitVec.ofInt 12 ((n : Int) * 8) = (BitVec.ofNat 64 n * 8#64).setWidth 12 := by
+    rw [show ((n : Int) * 8) = ((8 * n : Nat) : Int) by omega, BitVec.ofInt_natCast]
+    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_mul]; omega
+  unfold encI
+  rw [e, ofNat32_of_lt hrd, show S1 = 9 from rfl]
+  have : BitVec.ofNat 64 rd < 32#64 := by apply BitVec.lt_def.2; simp; omega
+  have : BitVec.ofNat 64 n < 256#64 := by apply BitVec.lt_def.2; simp; omega
+  generalize BitVec.ofNat 64 rd = R at *
+  generalize BitVec.ofNat 64 n = N at *
+  bv_decide
+
+
 variable [G : EngineGS] [GDeps]
 
 /-- `pc_map` of the `struct J` at `j`. -/
@@ -65,7 +98,7 @@ def jDE (j : Addr) (de ep : Nat) : IP := iprop(ptsN (j + 48#64) (.own 1) rwPerm 
 def gR (e : GEnv) (s : JS) : IP :=
   iprop(osIs e.os ∗ stdStreams e.os ∗ errno ∗ allocInv ∗ jCore e.j s ∗ jFix e.j s.fix ∗
     ptsN e.j (.own 1) rwPerm 8 e.fp ∗ jPcMap e.j s.pcMap ∗ jDE e.j s.deoptExit s.epilogue ∗
-    bytesQ e.fbp (.own 1) rwPerm e.i.fb)
+    bytesQ e.fbp (.own 1) rwPerm e.i.fb ∗ ⌜TL e.i s⌝)
 
 /-- The state of a generator: `n` free stack slots below `sp`, and `gR`. -/
 def gW (e : GEnv) (n : Nat) (sp : Addr) (s : JS) : IP :=
@@ -142,6 +175,12 @@ theorem gW_mono {e : GEnv} {n k : Nat} {sp : Addr} {s : JS} (hk : k ≤ n) (hn :
   · iintro HW; ihave ⟨H1, H2, HR⟩ := h.1 $$ HW; iframe H1 H2 HR
   · iintro ⟨⟨H1, HR⟩, H2⟩; iapply h.2; iframe H1 H2 HR
 
+theorem gW_tl {e : GEnv} {n : Nat} {sp : Addr} {s : JS} : gW e n sp s ⊢ ⌜TL e.i s⌝ ∗ gW e n sp s := by
+  unfold gW gR
+  iintro ⟨Hs, Hos, HS, He, HA, HC, HX, Hfn, HM, HD, HB, %h⟩
+  isplitr; · ipureintro; exact h
+  iframe Hs Hos HS He HA HC HX Hfn HM HD HB; ipureintro; exact h
+
 theorem gW_open {e : GEnv} {n : Nat} {sp : Addr} {s : JS} :
     gW e n sp s ⊢ slots (sp - BitVec.ofNat 64 (8 * n)) n ∗ gR e s := .rfl
 
@@ -154,11 +193,20 @@ theorem gW_congr {e : GEnv} {n : Nat} {sp sp' : Addr} {s s' : JS} (h1 : sp = sp'
 /-! ## The leaves -/
 
 set_option hygiene false in
+/-- `TL` of the state after a leaf, from `hTL : TL e.i s`. -/
+macro "tl_close" : tactic => `(tactic|
+  first
+  | exact hTL
+  | (unfold TL at hTL ⊢; simp only [List.length_set, List.length_append] at hTL ⊢; exact hTL)
+  | simp_all [TL]
+  | (simp_all [TL, faState]; omega))
+
+set_option hygiene false in
 /-- Open `gW` for a leaf spec that needs `k` slots and the parts of `struct J` it touches. -/
 macro "gw_open " k:num hk:term:max hn:term:max : tactic => `(tactic|
   (ihave ⟨Hk, Hs, HG⟩ := (gW_split $k $hk $hn).1 $$ HW
    unfold gR jCore
-   icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HF, HGd, HT⟩, HX, Hfn, HM, HD, HB⟩))
+   icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HF, HGd, HT, HV⟩, HX, Hfn, HM, HD, HB, %hTL⟩))
 
 set_option hygiene false in
 /-- Close `gW` after a leaf spec (with `hc : GC e y`). -/
@@ -167,7 +215,8 @@ macro "gw_close " k:num hk:term:max hn:term:max : tactic => `(tactic|
    unfold gR jCore
    rw [← hc.r10]
    dsimp only
-   iframe Hk Hs Hos HS He HA HJ HF HGd HT HX Hfn HM HD HB))
+   iframe Hk Hs Hos HS He HA HJ HF HGd HT HV HX Hfn HM HD HB
+   ipureintro; tl_close))
 
 set_option maxHeartbeats 8000000 in
 theorem w_put {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} (hn : 24 ≤ n)
@@ -238,28 +287,6 @@ theorem w_sdx {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} 
   gw_close 40 hn hn'
 
 set_option maxHeartbeats 8000000 in
-theorem w_ldstack {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {rd k : Nat}
-    (hn : 40 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 rd)
-    (h12 : y 12 = BitVec.ofNat 64 k) (hrd : rd < 32) (hk : e.i.fc.nlocals + k < 2 ^ 20)
-    (hl : s.buf.length + 7 < 2 ^ 28) :
-    ⊢ GSpec e Φ n &load_stack#64 y f s (loadStack rd (k : Int)) noRes := by
-  unfold GSpec gP
-  iintro #⟨Hc, HR, HΦ, #Hfi⟩ HW K
-  ihave #Hnl := gRo_nl $$ Hfi
-  rw [← e.hfc]
-  gw_open 40 hn hn'
-  iapply load_stack_bin y f e.os Φ e.pm s.buf rd k e.i.fc.nlocals e.fp (.own 1) hc.r0 hc.r3 hc.sp e.hpm
-    (by rw [hc.r10]; exact e.hj) e.hfp hrd h11 h12 hk hl $$ Hc HR HΦ Hnl [Hfn] Hk Hos HS He HA [HJ]
-  · rw [hc.r10]; iexact Hfn
-  · rw [hc.r10]; iexact HJ
-  iintro Hfn %y' %L %hcl Hk Hos HS He HA HJ
-  obtain ⟨hcl, hE, -⟩ := hcl
-  iapply K $$ %y' %⟨hcl, trivial⟩
-  rw [loadStack_exec, show (((e.i.fc.nlocals : Int) + (k : Int)) * 8) = (((e.i.fc.nlocals + k : Nat) : Int) * 8) by
-    push_cast; rfl, hE]
-  gw_close 40 hn hn'
-
-set_option maxHeartbeats 8000000 in
 /-- `LI(j, rd, v)` for a small `v`. -/
 theorem w_li {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {rd : Nat} {v : Int}
     (hn : 30 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 rd)
@@ -291,13 +318,13 @@ theorem w_forgetAll {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVe
   rw [← e.hfc]
   gw_open 2 hn hn'
   iapply forget_all_bin y f e.os Φ e.i s e.fp (.own 1) hc.r0 hc.sp (by rw [hc.r10]; exact e.hj) e.hfp
-    hT.1 hT.2.2 $$ Hc Hnl Hms [Hfn] Hk Hos HS He HA [HJ HF HGd HT]
+    hT.1 hT.2.2.1 $$ Hc Hnl Hms [Hfn] Hk Hos HS He HA [HJ HF HGd HT HV]
   · rw [hc.r10]; iexact Hfn
-  · rw [hc.r10]; unfold jCore; iframe HJ HF HGd HT
+  · rw [hc.r10]; unfold jCore; iframe HJ HF HGd HT HV
   iintro Hfn %y' %hcl Hk Hos HS He HA HC
   iapply K $$ %y' %⟨hcl, trivial⟩
   rw [exec_forgetAll]
-  unfold jCore; icases HC with ⟨HJ, HF, HGd, HT⟩
+  unfold jCore; icases HC with ⟨HJ, HF, HGd, HT, HV⟩
   unfold faState
   gw_close 2 hn hn'
 
