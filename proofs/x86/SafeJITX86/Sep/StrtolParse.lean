@@ -404,7 +404,7 @@ theorem p_cmp (hpr' : pm'.r = true) (k : Nat) (hk : k ≤ str.length)
 set_option hygiene false in
 /-- A register the last steps did not write. -/
 macro "kept" h:term : tactic => `(tactic| (
-  rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact $h))
+  rw [hgpr]; (try simp (disch := decide) only [vector_set!_getElem!_ne]); exact $h))
 
 set_option hygiene false in
 /-- A branch condition that a NUL character cannot satisfy. -/
@@ -526,6 +526,139 @@ theorem p_einval (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP 
     isplitl [Hn]; · iexact Hn
     isplitl [Ho]; · iexact Ho
     iexact HS
+
+set_option maxHeartbeats 4000000 in
+/-- `0x4108c1`: base 0 without a leading `0` is 10, else keep 16. -/
+theorem p_dec (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4108c1#64) (hP : PInv G0 (f .GPR))
+    (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) :
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  xstep Hc
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  have e3 := hgpr
+  xstep Hc
+  iapply p_init hpr' hr j hj hcfg hrip (by pinv hP) (by kept h6) ?_ $$ Hc HS Hn Ho HE Herr HF
+  rw [hgpr]; simp (disch := decide) only [gpr32, e1, e2, e3, vector_set!_getElem!_self]
+  generalize Gr[7]! = x; bv_decide
+
+set_option maxHeartbeats 4000000 in
+/-- `0x4109c8`: base 0 with a leading `0` is 8, else keep 16. -/
+theorem p_oct (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4109c8#64) (hP : PInv G0 (f .GPR))
+    (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) :
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  xstep Hc
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  have e3 := hgpr
+  xstep Hc
+  xstep Hc
+  iapply p_init hpr' hr j hj hcfg hrip (by pinv hP) (by kept h6) ?_ $$ Hc HS Hn Ho HE Herr HF
+  rw [hgpr]; simp (disch := decide) only [gpr32, e1, e2, e3, vector_set!_getElem!_self]
+  generalize Gr[7]! = x; bv_decide
+
+set_option maxHeartbeats 8000000 in
+/-- `0x410990`: base 0 or 16 after a leading `0`: skip a `0x`/`0X` prefix followed by a hex
+digit. -/
+theorem p_hex (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j < str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410990#64) (hP : PInv G0 (f .GPR))
+    (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) :
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  xstep Hc with HS (v := (str ++ [0]).getD (j + 1) 0)
+  · exact canonical_at (huser (j + 1) (by simp; omega)).canonical (by rw [h6]; bv_omega)
+  · exact load_at (by rw [h6]; bv_omega) (hdat.load1 (i := j + 1) (by simp; omega))
+  · exact readable_at (hdat.readable hfit hr (off := j + 1) (n := 1) (by simp; omega))
+      (by rw [h6]; bv_omega)
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · iapply p_oct hpr' hr j (by omega) hcfg hrip (by pinv hP) (by kept h6) $$ Hc HS Hn Ho HE Herr HF
+  rename_i hc
+  have hj1 : j + 1 < str.length := by
+    rcases Nat.lt_or_ge (j + 1) str.length with hh | hh
+    · exact hh
+    exfalso
+    have hl : j + 1 = str.length := by omega
+    simp (disch := decide) only [gpr32, e1, e2, Functions.RAX, vector_set!_getElem!_self] at hc
+    rw [hl, getD_len_zero] at hc
+    revert hc; decide
+  xstep Hc with HS (v := (str ++ [0]).getD (j + 2) 0)
+  · exact canonical_at (huser (j + 2) (by simp; omega)).canonical (by rw [h6]; bv_omega)
+  · exact load_at (by rw [h6]; bv_omega) (hdat.load1 (i := j + 2) (by simp; omega))
+  · exact readable_at (hdat.readable hfit hr (off := j + 2) (n := 1) (by simp; omega))
+      (by rw [h6]; bv_omega)
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · iapply p_oct hpr' hr j (by omega) hcfg hrip (by pinv hP) (by kept h6) $$ Hc HS Hn Ho HE Herr HF
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · iapply p_oct hpr' hr j (by omega) hcfg hrip (by pinv hP) (by kept h6) $$ Hc HS Hn Ho HE Herr HF
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  iapply p_init hpr' hr (j + 2) (by omega) hcfg hrip (by pinv hP) ?_ ?_ $$ Hc HS Hn Ho HE Herr HF
+  · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [h6]; bv_omega
+  · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    decide
+
+set_option maxHeartbeats 8000000 in
+/-- `0x4108b0`: dispatch on the base in EDI (0 and 16 detect a prefix; 2..36 are valid). -/
+theorem p_base (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4108b0#64) (hP : PInv G0 (f .GPR))
+    (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) :
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · xstep Hc
+    have e1 := hgpr
+    xstep Hc
+    xstep Hc
+    split at hrip
+    · rename_i hc
+      iapply p_init hpr' hr j hj hcfg hrip (by pinv hP) (by kept h6) ?_ $$ Hc HS Hn Ho HE Herr HF
+      simp (disch := decide) only [gpr32, e1, vector_set!_getElem!_self] at hc
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]
+      revert hc; generalize Gr[7]! = x; bv_decide
+    · iapply p_einval hpr' hcfg hrip (by pinv hP) $$ Hc HS Hn Ho HE Herr HF
+  xstep Hc with HS (v := (str ++ [0]).getD j 0)
+  all_goals try rw [h6]
+  · exact (huser j (by simp; omega)).canonical
+  · exact hdat.load1 (by simp; omega)
+  · exact hdat.readable hfit hr (by simp; omega)
+  xstep Hc
+  split at hrip
+  · rename_i hc
+    have hj1 : j < str.length := by
+      rcases Nat.lt_or_ge j str.length with hh | hh
+      · exact hh
+      exfalso
+      have hl : j = str.length := by omega
+      rw [hl, getD_len_zero] at hc
+      revert hc; decide
+    iapply p_hex hpr' hr j hj1 hcfg hrip (by pinv hP) (by kept h6) $$ Hc HS Hn Ho HE Herr HF
+  iapply p_dec hpr' hr j hj hcfg hrip (by pinv hP) (by kept h6) $$ Hc HS Hn Ho HE Herr HF
 
 end
 end SafeJIT.X86.Sep
