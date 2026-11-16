@@ -426,4 +426,263 @@ theorem sn_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   iapply (sn_epi hpr' hsl hcap hmc hws0 hlen hsd hE hwsl hpre hR hcfg2 hrip2 e4 e3 e5 ecs) $$ Hc Hs Hra H264 HA
     H232 H224 H216 Hlen H24 H16 H8 Hos HW HB HSs Hbn Hd Hr K
 
+theorem argsAt3 {a : Addr} {v0 v1 v2 : BitVec 64} :
+    ptsN a (.own 1) rwPerm 8 v0 ∗ ptsN (a + 8) (.own 1) rwPerm 8 v1 ∗ ptsN (a + 16) (.own 1) rwPerm 8 v2 ⊢
+      argsAt a (.own 1) rwPerm [v0, v1, v2] := by
+  simp only [argsAt]
+  rw [show a + 8 + 8 = a + 16 by bv_omega]
+  iintro ⟨H0, H1, H2⟩; iframe H0 H1 H2
+
+set_option maxHeartbeats 16000000 in
+spec_holds snprintf_spec := by
+  replace hrip : f .RIP = 0x40f5c0#64 := hrip
+  have hva' : ∀ R : List (BitVec 64), R.length = 22 →
+      (∀ i, 3 ≤ i → i < 6 → R.getD i 0 = (f .GPR)[[7, 6, 2, 1, 8, 9].getD i 0]!) →
+      ((f .GPR)[0]!.setWidth 8 ≠ 0 → ∀ j, j < 8 → R.getD (6 + 2 * j) 0 = (f .ZMM)[j]!.extractLsb' 0 64) →
+      VaF R O fs ⟨24, 48, 0⟩ args := fun R a b c => hva R ⟨a, b, c⟩
+  clear hva
+  generalize hZ : f .ZMM = Z at *
+  generalize hG : f .GPR = Gr at *
+  generalize hsp : Gr[4]! = sp at *
+  iintro #Ht #HR Hs Hos HW HB HO HSs Hbn Hd Hr K
+  ihave #Hc := sn_code $$ Ht
+  ihave ⟨Hs, H8, -⟩ := slots_pick (b := sp - 8) 193 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H16, -⟩ := slots_pick (b := sp - 16) 192 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H24, -⟩ := slots_pick (b := sp - 24) 191 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, HX⟩ := (slots_split (a := sp - 1552) (b := sp - 152) 175 16 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, H160, -⟩ := slots_pick (b := sp - 160) 174 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H168, -⟩ := slots_pick (b := sp - 168) 173 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H176, -⟩ := slots_pick (b := sp - 176) 172 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H012⟩ := (slots_split (a := sp - 1552) (b := sp - 200) 169 3 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, H208, -⟩ := slots_pick (b := sp - 208) 168 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H216, -⟩ := slots_pick (b := sp - 216) 167 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H224, -⟩ := slots_pick (b := sp - 224) 166 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H232, -⟩ := slots_pick (b := sp - 232) 165 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H240, -⟩ := slots_pick (b := sp - 240) 164 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H248, -⟩ := slots_pick (b := sp - 248) 163 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H256, -⟩ := slots_pick (b := sp - 256) 162 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H264, -⟩ := slots_pick (b := sp - 264) 161 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, Hra, -⟩ := slots_pick (b := sp - 272) 160 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨%w, H8⟩ := H8
+  rw [ptsN_eq_bytes 8 (sp - 8) w]
+  xstep Hc with H8 writes (bytesOf 8 Gr[5]!)
+  all_goals try rw [hsp]
+  all_goals try mside
+  ihave H8 := ptsN_of_bytes $$ H8
+  xstep Hc
+  ihave ⟨%w, H16⟩ := H16
+  rw [ptsN_eq_bytes 8 (sp - 16) w]
+  xstep Hc with H16 writes (bytesOf 8 Gr[3]!)
+  all_goals try rw [hsp, show sp - 8 - 8 = sp - 16 by bv_omega]
+  all_goals try mside
+  ihave H16 := ptsN_of_bytes $$ H16
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  have g4 : (f .GPR)[4]! = sp - 264 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    try rw [hsp]
+    bv_omega
+  have g5 : (f .GPR)[5]! = Gr[7]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have g3 : (f .GPR)[3]! = Gr[6]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have g6 : (f .GPR)[6]! = Gr[2]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have g : ∀ j, j ≠ 4 → j ≠ 5 → j ≠ 3 → j ≠ 6 → (f .GPR)[j]! = Gr[j]! := by
+    intro j j4 j5 j3 j6; rw [hgpr]
+    simp only [vector_set!_getElem!_ne _ _ _ _ j4.symm, vector_set!_getElem!_ne _ _ _ _ j5.symm,
+      vector_set!_getElem!_ne _ _ _ _ j3.symm, vector_set!_getElem!_ne _ _ _ _ j6.symm]
+  clear hgpr
+  generalize hG1 : f .GPR = G1 at *
+  ihave ⟨%w, H176⟩ := H176
+  rw [ptsN_eq_bytes 8 (sp - 176) w]
+  xstep Hc with H176 writes (bytesOf 8 G1[1]!)
+  all_goals try rw [g4, show sp - 264 + 88#64 = sp - 176 by bv_omega]
+  all_goals try mside
+  ihave ⟨%w, H168⟩ := H168
+  rw [ptsN_eq_bytes 8 (sp - 168) w]
+  xstep Hc with H168 writes (bytesOf 8 G1[8]!)
+  all_goals try rw [g4, show sp - 264 + 96#64 = sp - 168 by bv_omega]
+  all_goals try mside
+  ihave ⟨%w, H160⟩ := H160
+  rw [ptsN_eq_bytes 8 (sp - 160) w]
+  xstep Hc with H160 writes (bytesOf 8 G1[9]!)
+  all_goals try rw [g4, show sp - 264 + 104#64 = sp - 160 by bv_omega]
+  all_goals try mside
+  xstep Hc
+  xstep Hc
+  ihave ⟨%W, %hW, H012⟩ := slots_argsAt 3 _ $$ H012
+  ihave H176 := ptsN_of_bytes $$ H176
+  ihave H168 := ptsN_of_bytes $$ H168
+  ihave H160 := ptsN_of_bytes $$ H160
+  ihave HGW := argsAt3 $$ [H176 H168 H160]
+  · rw [show sp - 176 + 8 = sp - 168 by bv_omega, show sp - 176 + 16 = sp - 160 by bv_omega]
+    iframe H176 H168 H160
+  ihave HW6 := (argsAt_append _ _ _).2 $$ [H012 HGW]
+  · rw [hW, show sp - 200 + BitVec.ofNat 64 (8 * 3) = sp - 176 by bv_omega]; iframe H012 HGW
+  obtain ⟨w0, w1, w2, rfl⟩ : ∃ w0 w1 w2, W = [w0, w1, w2] := by
+    rcases W with _ | ⟨w0, _ | ⟨w1, _ | ⟨w2, _ | _⟩⟩⟩ <;> simp at hW; exact ⟨w0, w1, w2, rfl⟩
+  have hgw : ∀ (X : List (BitVec 64)), ∀ i, 3 ≤ i → i < 6 →
+      (([w0, w1, w2] ++ [G1[1]!, G1[8]!, G1[9]!]) ++ X).getD i 0 = Gr[[7, 6, 2, 1, 8, 9].getD i 0]! := by
+    intro X i h3 h6
+    rw [g 1 (by decide) (by decide) (by decide) (by decide), g 8 (by decide) (by decide) (by decide) (by decide),
+      g 9 (by decide) (by decide) (by decide) (by decide)]
+    rcases (by omega : i = 3 ∨ i = 4 ∨ i = 5) with rfl | rfl | rfl <;> rfl
+  by_cases hz : G1[0]!.setWidth 8 = 0
+  · rw [if_pos (by rw [hz]; decide)] at hrip
+    ihave ⟨%X, %hX, HX⟩ := slots_argsAt 16 _ $$ HX
+    ihave HA := (argsAt_append _ _ _).2 $$ [HW6 HX]
+    · rw [show sp - 200 + BitVec.ofNat 64 (8 * ([w0, w1, w2] ++ [G1[1]!, G1[8]!, G1[9]!]).length) =
+        sp - 152 by simp; bv_omega]; iframe HW6 HX
+    have hvaR := hva' _ (by simp [hX]) (hgw X)
+      (fun h => absurd (by rw [← g 0 (by decide) (by decide) (by decide) (by decide)]; exact hz) h)
+    iapply (sn_tail ‹pm'.r = true› ‹pf.r = true› ‹po.r = true› h0 hfs hpm hvaR hV hcap hmc hsl hal hws0
+      (by simp [hX]) hcfg hrip (by rw [hgpr, g4]) (by rw [hgpr, g5]) (by rw [hgpr, g3]) (by rw [hgpr, g6])
+      (fun i hi => by
+        simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
+        rw [hgpr, g i (by omega) (by omega) (by omega) (by omega)])) $$ Ht Hc HR Hs Hra H264 H256 H248 H240
+      H232 H224 H216 H208 HA H24 H16 H8 Hos HW HB HO HSs Hbn Hd Hr K
+  · rw [if_neg (by revert hz; bv_decide)] at hrip
+    ihave ⟨HX0, HX⟩ := (slots_split (a := sp - 152) (b := sp - 136) 2 14 (by bv_omega)).1 $$ HX
+    ihave ⟨HX1, HX⟩ := (slots_split (a := sp - 136) (b := sp - 120) 2 12 (by bv_omega)).1 $$ HX
+    ihave ⟨HX2, HX⟩ := (slots_split (a := sp - 120) (b := sp - 104) 2 10 (by bv_omega)).1 $$ HX
+    ihave ⟨HX3, HX⟩ := (slots_split (a := sp - 104) (b := sp - 88) 2 8 (by bv_omega)).1 $$ HX
+    ihave ⟨HX4, HX⟩ := (slots_split (a := sp - 88) (b := sp - 72) 2 6 (by bv_omega)).1 $$ HX
+    ihave ⟨HX5, HX⟩ := (slots_split (a := sp - 72) (b := sp - 56) 2 4 (by bv_omega)).1 $$ HX
+    ihave ⟨HX6, HX7⟩ := (slots_split (a := sp - 56) (b := sp - 40) 2 2 (by bv_omega)).1 $$ HX
+    ihave ⟨%b0, %hb0, HX0⟩ := fp_any_open $$ [HX0]
+    · iapply slots_any $$ HX0
+    xstep Hc with HX0 writes (bytesOf 16 (Z[0]!.extractLsb' 0 128))
+    all_goals try rw [g4, show sp - 264 + 112#64 = sp - 152 by bv_omega]
+    · apply BitVec.eq_of_toNat_eq; simp only [BitVec.extractLsb'_toNat]
+      have : (sp - 152).toNat = sp.toNat - 152 := by bv_omega
+      rw [this]; simp; omega
+    · simpa using (huser 0 (by simp [hb0])).canonical
+    · simpa using hdat.readable hfit rfl (n := 16) (off := 0) (by simp [hb0])
+    · simpa using hdat.writable hfit rfl (n := 16) (off := 0) (by simp [hb0])
+    · simpa [hb0] using writes_store (μ := μ) (a := sp - 152) (n := 16) (Z[0]!.extractLsb' 0 128)
+    · exact hdat.store hb0 (by decide) _
+    · simp [hb0]
+    ihave ⟨%b1, %hb1, HX1⟩ := fp_any_open $$ [HX1]
+    · iapply slots_any $$ HX1
+    xstep Hc with HX1 writes (bytesOf 16 (Z[1]!.extractLsb' 0 128))
+    all_goals try rw [g4, show sp - 264 + 128#64 = sp - 136 by bv_omega]
+    · apply BitVec.eq_of_toNat_eq; simp only [BitVec.extractLsb'_toNat]
+      have : (sp - 136).toNat = sp.toNat - 136 := by bv_omega
+      rw [this]; simp; omega
+    · simpa using (huser 0 (by simp [hb1])).canonical
+    · simpa using hdat.readable hfit rfl (n := 16) (off := 0) (by simp [hb1])
+    · simpa using hdat.writable hfit rfl (n := 16) (off := 0) (by simp [hb1])
+    · simpa [hb1] using writes_store (μ := μ) (a := sp - 136) (n := 16) (Z[1]!.extractLsb' 0 128)
+    · exact hdat.store hb1 (by decide) _
+    · simp [hb1]
+    ihave ⟨%b2, %hb2, HX2⟩ := fp_any_open $$ [HX2]
+    · iapply slots_any $$ HX2
+    xstep Hc with HX2 writes (bytesOf 16 (Z[2]!.extractLsb' 0 128))
+    all_goals try rw [g4, show sp - 264 + 144#64 = sp - 120 by bv_omega]
+    · apply BitVec.eq_of_toNat_eq; simp only [BitVec.extractLsb'_toNat]
+      have : (sp - 120).toNat = sp.toNat - 120 := by bv_omega
+      rw [this]; simp; omega
+    · simpa using (huser 0 (by simp [hb2])).canonical
+    · simpa using hdat.readable hfit rfl (n := 16) (off := 0) (by simp [hb2])
+    · simpa using hdat.writable hfit rfl (n := 16) (off := 0) (by simp [hb2])
+    · simpa [hb2] using writes_store (μ := μ) (a := sp - 120) (n := 16) (Z[2]!.extractLsb' 0 128)
+    · exact hdat.store hb2 (by decide) _
+    · simp [hb2]
+    ihave ⟨%b3, %hb3, HX3⟩ := fp_any_open $$ [HX3]
+    · iapply slots_any $$ HX3
+    xstep Hc with HX3 writes (bytesOf 16 (Z[3]!.extractLsb' 0 128))
+    all_goals try rw [g4, show sp - 264 + 160#64 = sp - 104 by bv_omega]
+    · apply BitVec.eq_of_toNat_eq; simp only [BitVec.extractLsb'_toNat]
+      have : (sp - 104).toNat = sp.toNat - 104 := by bv_omega
+      rw [this]; simp; omega
+    · simpa using (huser 0 (by simp [hb3])).canonical
+    · simpa using hdat.readable hfit rfl (n := 16) (off := 0) (by simp [hb3])
+    · simpa using hdat.writable hfit rfl (n := 16) (off := 0) (by simp [hb3])
+    · simpa [hb3] using writes_store (μ := μ) (a := sp - 104) (n := 16) (Z[3]!.extractLsb' 0 128)
+    · exact hdat.store hb3 (by decide) _
+    · simp [hb3]
+    ihave ⟨%b4, %hb4, HX4⟩ := fp_any_open $$ [HX4]
+    · iapply slots_any $$ HX4
+    xstep Hc with HX4 writes (bytesOf 16 (Z[4]!.extractLsb' 0 128))
+    all_goals try rw [g4, show sp - 264 + 176#64 = sp - 88 by bv_omega]
+    · apply BitVec.eq_of_toNat_eq; simp only [BitVec.extractLsb'_toNat]
+      have : (sp - 88).toNat = sp.toNat - 88 := by bv_omega
+      rw [this]; simp; omega
+    · simpa using (huser 0 (by simp [hb4])).canonical
+    · simpa using hdat.readable hfit rfl (n := 16) (off := 0) (by simp [hb4])
+    · simpa using hdat.writable hfit rfl (n := 16) (off := 0) (by simp [hb4])
+    · simpa [hb4] using writes_store (μ := μ) (a := sp - 88) (n := 16) (Z[4]!.extractLsb' 0 128)
+    · exact hdat.store hb4 (by decide) _
+    · simp [hb4]
+    ihave ⟨%b5, %hb5, HX5⟩ := fp_any_open $$ [HX5]
+    · iapply slots_any $$ HX5
+    xstep Hc with HX5 writes (bytesOf 16 (Z[5]!.extractLsb' 0 128))
+    all_goals try rw [g4, show sp - 264 + 192#64 = sp - 72 by bv_omega]
+    · apply BitVec.eq_of_toNat_eq; simp only [BitVec.extractLsb'_toNat]
+      have : (sp - 72).toNat = sp.toNat - 72 := by bv_omega
+      rw [this]; simp; omega
+    · simpa using (huser 0 (by simp [hb5])).canonical
+    · simpa using hdat.readable hfit rfl (n := 16) (off := 0) (by simp [hb5])
+    · simpa using hdat.writable hfit rfl (n := 16) (off := 0) (by simp [hb5])
+    · simpa [hb5] using writes_store (μ := μ) (a := sp - 72) (n := 16) (Z[5]!.extractLsb' 0 128)
+    · exact hdat.store hb5 (by decide) _
+    · simp [hb5]
+    ihave ⟨%b6, %hb6, HX6⟩ := fp_any_open $$ [HX6]
+    · iapply slots_any $$ HX6
+    xstep Hc with HX6 writes (bytesOf 16 (Z[6]!.extractLsb' 0 128))
+    all_goals try rw [g4, show sp - 264 + 208#64 = sp - 56 by bv_omega]
+    · apply BitVec.eq_of_toNat_eq; simp only [BitVec.extractLsb'_toNat]
+      have : (sp - 56).toNat = sp.toNat - 56 := by bv_omega
+      rw [this]; simp; omega
+    · simpa using (huser 0 (by simp [hb6])).canonical
+    · simpa using hdat.readable hfit rfl (n := 16) (off := 0) (by simp [hb6])
+    · simpa using hdat.writable hfit rfl (n := 16) (off := 0) (by simp [hb6])
+    · simpa [hb6] using writes_store (μ := μ) (a := sp - 56) (n := 16) (Z[6]!.extractLsb' 0 128)
+    · exact hdat.store hb6 (by decide) _
+    · simp [hb6]
+    ihave ⟨%b7, %hb7, HX7⟩ := fp_any_open $$ [HX7]
+    · iapply slots_any $$ HX7
+    xstep Hc with HX7 writes (bytesOf 16 (Z[7]!.extractLsb' 0 128))
+    all_goals try rw [g4, show sp - 264 + 224#64 = sp - 40 by bv_omega]
+    · apply BitVec.eq_of_toNat_eq; simp only [BitVec.extractLsb'_toNat]
+      have : (sp - 40).toNat = sp.toNat - 40 := by bv_omega
+      rw [this]; simp; omega
+    · simpa using (huser 0 (by simp [hb7])).canonical
+    · simpa using hdat.readable hfit rfl (n := 16) (off := 0) (by simp [hb7])
+    · simpa using hdat.writable hfit rfl (n := 16) (off := 0) (by simp [hb7])
+    · simpa [hb7] using writes_store (μ := μ) (a := sp - 40) (n := 16) (Z[7]!.extractLsb' 0 128)
+    · exact hdat.store hb7 (by decide) _
+    · simp [hb7]
+    ihave HX := argsAt_xw (fun j => Z[j]!.extractLsb' 0 128) 0 (sp - 152) (sp - 152) (by simp) $$ [HX0]
+    · isplitr; · simp only [xw, argsAt]; iempintro
+      iexact HX0
+    ihave HX := argsAt_xw (fun j => Z[j]!.extractLsb' 0 128) 1 (sp - 152) (sp - 136) (by bv_omega) $$ [HX HX1]
+    · iframe HX; iexact HX1
+    ihave HX := argsAt_xw (fun j => Z[j]!.extractLsb' 0 128) 2 (sp - 152) (sp - 120) (by bv_omega) $$ [HX HX2]
+    · iframe HX; iexact HX2
+    ihave HX := argsAt_xw (fun j => Z[j]!.extractLsb' 0 128) 3 (sp - 152) (sp - 104) (by bv_omega) $$ [HX HX3]
+    · iframe HX; iexact HX3
+    ihave HX := argsAt_xw (fun j => Z[j]!.extractLsb' 0 128) 4 (sp - 152) (sp - 88) (by bv_omega) $$ [HX HX4]
+    · iframe HX; iexact HX4
+    ihave HX := argsAt_xw (fun j => Z[j]!.extractLsb' 0 128) 5 (sp - 152) (sp - 72) (by bv_omega) $$ [HX HX5]
+    · iframe HX; iexact HX5
+    ihave HX := argsAt_xw (fun j => Z[j]!.extractLsb' 0 128) 6 (sp - 152) (sp - 56) (by bv_omega) $$ [HX HX6]
+    · iframe HX; iexact HX6
+    ihave HX := argsAt_xw (fun j => Z[j]!.extractLsb' 0 128) 7 (sp - 152) (sp - 40) (by bv_omega) $$ [HX HX7]
+    · iframe HX; iexact HX7
+    ihave HA := (argsAt_append _ _ _).2 $$ [HW6 HX]
+    · rw [show sp - 200 + BitVec.ofNat 64 (8 * ([w0, w1, w2] ++ [G1[1]!, G1[8]!, G1[9]!]).length) =
+        sp - 152 by simp; bv_omega]; iframe HW6 HX
+    have hvaR := hva' ([w0, w1, w2] ++ [G1[1]!, G1[8]!, G1[9]!] ++ xw (fun j => Z[j]!.extractLsb' 0 128) 8) (by simp [xw_length]) (hgw _) (fun _ j hj => by
+      rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7) with
+        rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [xw, ext_lo])
+    iapply (sn_tail ‹pm'.r = true› ‹pf.r = true› ‹po.r = true› h0 hfs hpm hvaR hV hcap hmc hsl hal hws0
+      (by simp [xw_length]) hcfg hrip (by rw [hgpr, g4]) (by rw [hgpr, g5]) (by rw [hgpr, g3]) (by rw [hgpr, g6])
+      (fun i hi => by
+        simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
+        rw [hgpr, g i (by omega) (by omega) (by omega) (by omega)])) $$ Ht Hc HR Hs Hra H264 H256 H248 H240
+      H232 H224 H216 H208 HA H24 H16 H8 Hos HW HB HO HSs Hbn Hd Hr K
+
 end SafeJIT.X86.Sep
