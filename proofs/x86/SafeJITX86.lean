@@ -197,6 +197,12 @@ import SafeJITX86.Sep.LeafPtsN
 import SafeJITX86.Sep.CompPatchJump
 import SafeJITX86.Sep.CompTokIs
 import SafeJITX86.Sep.Intf.Eq
+import SafeJITX86.Sep.Fmt
+import SafeJITX86.Sep.Vfprintf
+import SafeJITX86.Sep.Perror
+import SafeJITX86.Sep.Intf.FmtE
+import SafeJITX86.Sep.Intf.Printf
+import SafeJITX86.Sep.Intf.Snprintf
 import SafeJITX86.Bridges
 import SafeJITX86.Start
 import SafeJITX86.Sep.Libc

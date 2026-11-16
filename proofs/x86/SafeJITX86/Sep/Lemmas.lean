@@ -103,3 +103,9 @@ theorem ptsN_of_bytes {a : Addr} {p : Perm} {n : Nat} {w : BitVec (8 * n)} :
     bytesAt a p (bytesOf n w) ⊢ ptsN a (.own 1) p n w := by rw [ptsN_eq_bytes]
 
 end SafeJIT.X86.Sep
+
+/-- `bv_decide`'s enum preprocessing realizes `Iris.Stuckness.enumToBitVec` (and friends) in
+whichever module first needs them; realizing them in two sibling modules makes their common
+importer fail. Realize them here, in a shared ancestor, so downstream modules reuse them. -/
+theorem bvDecide_realize_stuckness (s t : Iris.Stuckness) (x : BitVec 8) (_ : s = t) (_ : s ≠ .NotStuck → t = .MaybeStuck) :
+    x &&& x = x := by bv_decide
