@@ -53,10 +53,6 @@ theorem tyName_ro {pm : Perm} {a : Addr} (s : String)
   isplitr; · ipureintro; exact h.2.1
   iexact H
 
-theorem leBytes_bytesOf4 (w : BitVec 32) : leBytes 4 (fun j => (bytesOf 4 w).getD j 0) = w := by
-  simp [bytesOf, leBytes]
-  bv_decide
-
 section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 

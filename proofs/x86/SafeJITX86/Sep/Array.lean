@@ -753,4 +753,401 @@ spec_holds array_new_spec := by
 
 end heap
 
+def rtNewArrayCode : List Byte :=
+  [0x41, 0x54, 0x49, 0x89, 0xfc, 0x89, 0xf7, 0x55, 0x53, 0x89, 0xf3, 0xe8, 0xc0, 0xdf, 0xff, 0xff,
+   0x48, 0x63, 0xd3, 0x4c, 0x89, 0xe6, 0x48, 0x8b, 0x78, 0x10, 0x48, 0x89, 0xc5, 0x48, 0xc1, 0xe2,
+   0x03, 0xe8, 0xea, 0x86, 0x00, 0x00, 0x48, 0x89, 0xef, 0xe8, 0x92, 0xcf, 0xff, 0xff, 0x5b, 0x48,
+   0xb8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xfc, 0xff, 0x48, 0x09, 0xe8, 0x5d, 0x41, 0x5c, 0xc3]
+
+theorem rt_new_array_code : textCode ⊢ codeAt 0x407f50#64 rtNewArrayCode :=
+  textCode_code (by decide +kernel)
+
+theorem rna_sub (x : BitVec 64) : x - 24 - 8 = x - 32 ∧ x - 32 - 144 = x - 176 := by
+  constructor <;> bv_omega
+
+theorem rna_sub2 (x : BitVec 64) : x - 32 + 8 = x - 24 := by bv_omega
+
+theorem rna_shl (n : Nat) (h : n ≤ 100000000) :
+    (BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 n)) <<< (3#8 &&& 63#8)).toNat = 8 * n := by
+  have h1 : BitVec.setWidth 32 (BitVec.ofNat 64 n) = BitVec.ofNat 32 n := by
+    apply BitVec.eq_of_toNat_eq; simp <;> omega
+  have h2 : ∀ x : BitVec 32, x < 0x8000000#32 →
+      BitVec.signExtend 64 x <<< (3#8 &&& 63#8) = BitVec.setWidth 64 x * 8#64 := by
+    intro x hx; bv_decide
+  rw [h1, h2 _ (by rw [BitVec.lt_def]; simp; omega)]
+  simp [BitVec.toNat_mul]; omega
+
+theorem rna_add (x : BitVec 64) : x - 32 + 8 + 8 = x - 16 ∧ x - 32 + 8 + 8 + 8 = x - 8 ∧
+    x - 32 + 8 + 8 + 8 + 8 = x := by
+  refine ⟨?_, ?_, ?_⟩ <;> bv_omega
+
+theorem rna_pop (x : BitVec 64) : x - 24 + 8 = x - 16 ∧ x - 16 + 8 = x - 8 ∧ x - 8 + 8 = x := by
+  refine ⟨?_, ?_, ?_⟩ <;> bv_omega
+
+theorem rna_tag (p : BitVec 64) : 0xfffc000000000000#64 ||| p = objTag ||| p := by
+  simp only [objTag]
+
+theorem rna_slot {a : Addr} {w : BitVec 64} : ⊢ bytesAt a rwPerm (qword w) -∗ slots a 1 := by
+  iintro H
+  rw [← bytesOf_qword]
+  ihave H := ptsN_of_bytes $$ H
+  iapply slots_of_ptsN $$ H
+
+theorem rna_slots {sp w0 w1 w2 w3 : BitVec 64} :
+    ⊢ slots (sp - 176) 18 -∗ bytesAt (sp - 32) rwPerm (qword w0) -∗ bytesAt (sp - 24) rwPerm (qword w1) -∗
+      bytesAt (sp - 16) rwPerm (qword w2) -∗ bytesAt (sp - 8) rwPerm (qword w3) -∗
+      slots (sp - 176) 22 := by
+  iintro Hs H0 H1 H2 H3
+  ihave H0 := rna_slot $$ H0
+  ihave H1 := rna_slot $$ H1
+  ihave H2 := rna_slot $$ H2
+  ihave H3 := rna_slot $$ H3
+  ihave Hs := slots_cat 18 1 (by bv_omega) $$ Hs H0
+  ihave Hs := slots_cat 19 1 (by bv_omega) $$ Hs H1
+  ihave Hs := slots_cat 20 1 (by bv_omega) $$ Hs H2
+  iapply slots_cat 21 1 (by bv_omega) $$ Hs H3
+
+section heap
+variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
+
+theorem rna_body {p d : Addr} {cap : Nat} {rest : List Byte} {vs : List (BitVec 64)}
+    (hcap : (List.replicate vs.length undefV).length ≤ cap ∧ 0 < cap ∧ cap < 2 ^ 28)
+    (hb : d.toNat % 16 = 0 ∧ 16 ≤ d.toNat ∧ d.toNat + 8 * cap < 2 ^ 64 ∧
+      (wordsBytes (List.replicate vs.length undefV) ++ rest).length = 8 * cap) :
+    ⊢ □ ([∗list] v ∈ vs, valOk v) -∗
+      ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (List.replicate vs.length undefV).length) -∗
+      ptsN (p + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ anyBytes (p + 12#64) 4 -∗
+      bytesQ (p + 16#64) (.own 1) rwPerm (bytesOf 8 d) -∗
+      ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat (8 * 8) (8 * cap)) -∗ mpad d (8 * cap) -∗
+      bytesAt d rwPerm (wordsBytes vs) -∗
+      bytesQ (d + BitVec.ofNat 64 (wordsBytes (List.replicate vs.length undefV)).length) (.own 1)
+        rwPerm rest -∗
+      objBody p .arr := by
+  simp only [List.length_replicate, wordsBytes_length] at hcap hb ⊢
+  iintro #Hv Hl Hcap Hpad Hdp Hh Hha Hm Hr
+  ihave Hdp := ptsN_of_bytes (n := 8) $$ Hdp
+  ihave Hm := (bytesQ_append (wordsBytes vs) rest d).2 $$ [Hm Hr]
+  · rw [wordsBytes_length]; iframe
+  ihave Hm := (mblock_eq (bs := wordsBytes vs ++ rest)).2 $$ [Hh Hha Hm]
+  · isplitr
+    · ipureintro
+      refine ⟨hb.1, hb.2.1, hb.2.2.1, ?_⟩
+      have := hb.2.2.2
+      simp only [List.length_append, wordsBytes_length, List.length_replicate] at this ⊢
+      exact this
+    iframe
+  unfold objBody arrBody arrRaw
+  iexists vs
+  isplitl
+  · iexists cap, d, rest
+    isplitr; · ipureintro; exact hcap
+    iframe
+  · iexact Hv
+
+variable [SafeJIT.Holds array_new_spec.Stmt] [SafeJIT.Holds memcpy_spec.Stmt]
+  [SafeJIT.Holds gc_add_spec.Stmt]
+
+set_option maxHeartbeats 8000000 in
+spec_holds rt_new_array_spec := by
+  replace hrip : f .RIP = 0x407f50#64 := hrip
+  generalize hG : f .GPR = Gr at *
+  generalize hsp : Gr[4]! = sp at *
+  iintro #HC #HΦ #Hv Hs HW Hb Hra K
+  unfold rtCtx
+  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  ihave #Hc := rt_new_array_code $$ Ht
+  ihave ⟨Hs, Hs4⟩ := (slots_split (a := sp - 176) (b := sp - 32) 18 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨⟨%w0, H0⟩, Hs4⟩ := slots_succ.1 $$ Hs4
+  ihave ⟨⟨%w1, H1⟩, Hs4⟩ := slots_succ.1 $$ Hs4
+  ihave ⟨⟨%w2, H2⟩, Hs4⟩ := slots_succ.1 $$ Hs4
+  ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hs4
+  rw [ptsN_eq_bytes 8 (sp - 32) w0, show sp - 32 + 8 = sp - 24 by bv_omega,
+    ptsN_eq_bytes 8 (sp - 24) w1, show sp - 24 + 8 = sp - 16 by bv_omega,
+    ptsN_eq_bytes 8 (sp - 16) w2, show sp - 16 + 8 = sp - 8 by bv_omega, ptsN_eq_bytes 8 (sp - 8) w3]
+  obtain ⟨r12, hr12⟩ : ∃ v : BitVec 64, v = Gr[12]! := ⟨_, rfl⟩
+  obtain ⟨r5, hr5⟩ : ∃ v : BitVec 64, v = Gr[5]! := ⟨_, rfl⟩
+  obtain ⟨r3, hr3⟩ : ∃ v : BitVec 64, v = Gr[3]! := ⟨_, rfl⟩
+  have hs8 : Gr[4]! - 8 = sp - 8 := by rw [hsp]
+  xstep Hc with H3 writes (bytesOf 8 r12)
+  all_goals try (rw [hs8])
+  all_goals try (subst hr12; mside)
+  rw [bytesOf_qword r12]
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  have hs16 : Gr[4]! - 8 - 8 = sp - 16 := by rw [hsp]; bv_omega
+  xstep Hc with H2 writes (bytesOf 8 r5)
+  all_goals try (rw [hs16])
+  all_goals try (subst hr5; mside)
+  all_goals try (subst hr5; simp (disch := decide) only [vector_set!_getElem!_ne]; mside)
+  rw [bytesOf_qword r5]
+  have hs24 : Gr[4]! - 8 - 8 - 8 = sp - 24 := by rw [hsp]; bv_omega
+  xstep Hc with H1 writes (bytesOf 8 r3)
+  all_goals try (rw [hs24])
+  all_goals try (subst hr3; mside)
+  all_goals try (subst hr3; simp (disch := decide) only [vector_set!_getElem!_ne]; mside)
+  rw [bytesOf_qword r3]
+  have e5 := hgpr
+  xstep Hc
+  simp only [gpr32, e5, e2] at hgpr
+  have hNl : vs.length < 2 ^ 32 := by omega
+  have hw : BitVec.setWidth 64 (BitVec.setWidth 32 Gr[6]!) = BitVec.ofNat 64 vs.length := by
+    rw [hn]; apply BitVec.eq_of_toNat_eq; simp; omega
+  have h4c : (f .GPR)[4]! = sp - 24 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [hsp]; bv_omega
+  have h7c : (f .GPR)[7]! = BitVec.ofNat 64 vs.length := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hw]
+  have h3c : (f .GPR)[3]! = BitVec.ofNat 64 vs.length := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hw]
+  have h12c : (f .GPR)[12]! = Gr[7]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have hkc : ∀ i ∈ [5, 13, 14, 15], (f .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hgpr]
+    rcases hi with rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  clear hgpr e5 e2
+  generalize hG5 : f .GPR = G5 at *
+  have hs32 : G5[4]! - 8 = sp - 32 := by
+    rw [h4c, (rna_sub sp).1]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x407f60#64 := ⟨_, rfl⟩
+  xstep Hc with H0 writes (bytesOf 8 ra1)
+  all_goals try (rw [hs32])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  have h4' : (f .GPR)[4]! = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs32]
+  have h7' : (f .GPR)[7]! = BitVec.ofNat 64 vs.length := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h7c]
+  have M := array_new_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+    hcfg hrip rfl (by rw [h7']; simp; omega)
+  rw [h4', (rna_sub sp).2, h7', BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (by omega : vs.length < 2 ^ 64)] at M
+  iapply M $$ [] HΦ Hs HW H0
+  · unfold rtCtx; isplitr; · ipureintro; exact hpm
+    isplitr; · iexact Ht
+    iexact Hro
+  iintro %f2 %hret2 ⟨%hp, Hty, Ha, Hnb, Hs, HW⟩ H0
+  obtain ⟨hcfg2, hrip2, h42, hk2⟩ := hret2
+  rw [hra1] at hrip2
+  have g4 : (f2 .GPR)[4]! = sp - 24 := by rw [h42]; exact rna_sub2 sp
+  have gk : ∀ i ∈ [5, 13, 14, 15], (f2 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    rw [hk2 i (by simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi ⊢; omega), hgpr]
+    simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;> exact hkc _ (by decide)
+  have g3 : (f2 .GPR)[3]! = BitVec.ofNat 64 vs.length := by
+    rw [hk2 3 (by decide), hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h3c]
+  have g12 : (f2 .GPR)[12]! = Gr[7]! := by
+    rw [hk2 12 (by decide), hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h12c]
+  clear hk2 h42 M hgpr h4' h7' hs32 h4c h7c h3c h12c hkc hrip
+  generalize hp0 : (f2 .GPR)[0]! = p at *
+  generalize hG6 : f2 .GPR = G6 at *
+  unfold arrRaw
+  icases Ha with ⟨%cap, %d, %rest, %hcap, Hl, Hcap, Hpad, Hdp, Hm⟩
+  ihave Hm := mblock_eq.1 $$ Hm
+  icases Hm with ⟨%hb, Hh, Hha, Hm⟩
+  ihave ⟨Hm, Hr⟩ := (bytesQ_append _ _ _).1 $$ Hm
+  rw [ptsN_eq_bytes 8 (p + 16#64) d]
+  xstep Hc
+  xstep Hc
+  xstep Hc with Hdp (v := d)
+  all_goals try (rw [hp0]; mside)
+  xstep Hc
+  xstep Hc
+  simp only [gpr32, hG6, g3] at hgpr
+  have k2 : (f2 .GPR)[2]!.toNat = (wordsBytes vs).length := by
+    rw [hgpr, wordsBytes_length]
+    simp (disch := decide) only [vector_set!_getElem!_self]
+    exact rna_shl _ (by omega)
+  have k6 : (f2 .GPR)[6]! = Gr[7]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, g12]
+  have k7 : (f2 .GPR)[7]! = d := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have k5 : (f2 .GPR)[5]! = p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hp0]
+  have k4 : (f2 .GPR)[4]! = sp - 24 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, g4]
+  have k3 : (f2 .GPR)[3]! = BitVec.ofNat 64 vs.length := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, g3]
+  have kk : ∀ i ∈ [13, 14, 15], (f2 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hgpr]
+    rcases hi with rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;> exact gk _ (by decide)
+  clear hgpr hpost4 g3 g4 g12 gk
+  generalize hG7 : f2 .GPR = G7 at *
+  have hs32' : G7[4]! - 8 = sp - 32 := by rw [k4, (rna_sub sp).1]
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x407f76#64 := ⟨_, rfl⟩
+  xstep Hc with H0 writes (bytesOf 8 ra2)
+  all_goals try (rw [hs32'])
+  all_goals try (subst hra2; mside)
+  all_goals try (rw [← bytesOf_qword] at hdat; exact hdat.store (n := 8) (by simp) (by decide) _)
+  all_goals try (rw [← bytesOf_qword] at hdat; rw [hra2]; exact hdat.store (n := 8) (by simp) (by decide) _)
+  rw [bytesOf_qword ra2]
+  have h4' : (f2 .GPR)[4]! = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs32']
+  have h2' : (f2 .GPR)[2]!.toNat = (wordsBytes vs).length := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, k2]
+  have h6' : (f2 .GPR)[6]! = Gr[7]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, k6]
+  have h7' : (f2 .GPR)[7]! = d := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, k7]
+  have M := memcpy_spec (E := E) (Φ := Φ) (bs := wordsBytes vs)
+    (ds := wordsBytes (List.replicate vs.length undefV)) (ra := ra2) (dq := dq) (dq' := .own 1)
+    (pm := ps) (pd := rwPerm) (pm' := rwPerm) hcfg hrip h2' (by simp [wordsBytes_length]) hps
+    ⟨rfl, rfl⟩ rfl
+  rw [h4', h6', h7'] at M
+  iapply M $$ Ht Hb Hm H0
+  iintro %f3 %⟨hcfg3, hrip3, r1, r8, hg3⟩ Hb Hm H0
+  rw [hra2] at hrip3
+  have q5 : (f3 .GPR)[5]! = p := by
+    rw [hg3, hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, k5]
+  have q4 : (f3 .GPR)[4]! = sp - 24 := by
+    rw [hg3]; simp (disch := decide) only [vector_set!_getElem!_self]; exact rna_sub2 sp
+  have qk : ∀ i ∈ [13, 14, 15], (f3 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hg3, hgpr]
+    rcases hi with rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;> exact kk _ (by decide)
+  rw [h6', h7']
+  clear hg3 hgpr h4' h2' h6' h7' k2 k3 k4 k5 k6 k7 kk hs32' M
+  ihave HB := rna_body hcap hb $$ Hv Hl Hcap Hpad Hdp Hh Hha Hm Hr
+  ihave ⟨HH, HWk⟩ := rtWorld_heap $$ HW
+  ihave Hty := (show ptsN p (.own 1) rwPerm 4 1#32 ⊢ ptsN p (.own 1) rwPerm 4 Kind.arr.code from .rfl) $$ Hty
+  xstep Hc
+  have q7 : (f3 .GPR)[7]! = p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, q5]
+  have q4' : (f3 .GPR)[4]! = sp - 24 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, q4]
+  have q5' : (f3 .GPR)[5]! = p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, q5]
+  have qk' : ∀ i ∈ [13, 14, 15], (f3 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hgpr]
+    rcases hi with rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;> exact qk _ (by decide)
+  clear hgpr q4 q5 qk hcfg3 hrip3
+  generalize hG8 : f3 .GPR = G8 at *
+  have hs32'' : G8[4]! - 8 = sp - 32 := by rw [q4', (rna_sub sp).1]
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x407f7e#64 := ⟨_, rfl⟩
+  xstep Hc with H0 writes (bytesOf 8 ra3)
+  all_goals try (rw [hs32''])
+  all_goals try (subst hra3; mside)
+  all_goals try (rw [← bytesOf_qword] at hdat; rw [hra3]; exact hdat.store (n := 8) (by simp) (by decide) _)
+  rw [bytesOf_qword ra3]
+  have s4 : (f3 .GPR)[4]! = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs32'']
+  have s7 : (f3 .GPR)[7]! = p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, q7]
+  have s5 : (f3 .GPR)[5]! = p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, q5']
+  have sk : ∀ i ∈ [13, 14, 15], (f3 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hgpr]
+    rcases hi with rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;> exact qk' _ (by decide)
+  have GA := gc_add_spec (LS := []) (k := .arr) (E := E) (Φ := Φ) (ra := ra3) (dq' := .own 1)
+    (pm' := rwPerm) hcfg hrip rfl trivial (by rw [s7]; exact hp)
+  rw [s4, s7] at GA
+  iapply GA $$ Ht HH Hty [] HB Hnb H0
+  · simp only [objRest]; iempintro
+  iintro %f4 %⟨hcfg4, hrip4, h44, hk4⟩ ⟨HH, Ho⟩ H0
+  rw [hra3] at hrip4
+  ihave HW := HWk $$ HH
+  have t4 : (f4 .GPR)[4]! = sp - 24 := by rw [h44]; exact rna_sub2 sp
+  have t5 : (f4 .GPR)[5]! = p := by rw [hk4 5 (by decide), s5]
+  have tk : ∀ i ∈ [13, 14, 15], (f4 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    rw [hk4 i (by simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi ⊢; omega)]
+    exact sk i hi
+  clear hk4 h44 s4 s5 s7 sk GA
+  generalize hG9 : f4 .GPR = G9 at *
+  xstep Hc with H1 (v := r3)
+  all_goals try (rw [t4])
+  all_goals try (exact hdat.load8 hfit)
+  all_goals try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword]))
+  xstep Hc
+  xstep Hc
+  have u4 : (f4 .GPR)[4]! = sp - 16 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, t4]
+    exact (rna_pop sp).1
+  have u0 : (f4 .GPR)[0]! = objTag ||| p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, t5]; exact rna_tag p
+  have u3 : (f4 .GPR)[3]! = Gr[3]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hr3]
+  have uk : ∀ i ∈ [13, 14, 15], (f4 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hgpr]
+    rcases hi with rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne] <;> exact tk _ (by decide)
+  clear hgpr t4 t5 tk
+  generalize hG10 : f4 .GPR = G10 at *
+  xstep Hc with H2 (v := r5)
+  all_goals try (rw [u4])
+  all_goals try (exact hdat.load8 hfit)
+  all_goals try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword]))
+  have v4 : (f4 .GPR)[4]! = sp - 8 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, u4]
+    exact (rna_pop sp).2.1
+  have v0 : (f4 .GPR)[0]! = objTag ||| p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, u0]
+  have vk : ∀ i ∈ [3, 5, 13, 14, 15], (f4 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hgpr]
+    rcases hi with rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, u3, hr5] <;>
+      exact uk _ (by decide)
+  clear hgpr u4 u0 u3 uk
+  generalize hG11 : f4 .GPR = G11 at *
+  xstep Hc with H3 (v := r12)
+  all_goals try (rw [v4])
+  all_goals try (exact hdat.load8 hfit)
+  all_goals try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword]))
+  have w4 : (f4 .GPR)[4]! = sp := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, v4]
+    exact (rna_pop sp).2.2
+  have w0 : (f4 .GPR)[0]! = objTag ||| p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, v0]
+  have wk : ∀ i ∈ calleeSaved, (f4 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hgpr]
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hr12] <;>
+      exact vk _ (by decide)
+  clear hgpr v4 v0 vk
+  generalize hG12 : f4 .GPR = G12 at *
+  xstep Hc with Hra (v := ra)
+  all_goals try (rw [w4])
+  all_goals try (exact hdat.load8 hfit)
+  all_goals try (simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword]))
+  have hret : XRet Gr sp ra f4 := by
+    refine ⟨hcfg, hrip, ?_, ?_⟩
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, w4]
+    · intro i hi
+      rw [hgpr]
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne] <;>
+        exact wk _ (by simp [calleeSaved])
+  have x0 : (f4 .GPR)[0]! = objTag ||| p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, w0]
+  iapply K $$ %f4 %hret [Ho Hb Hs H0 H1 H2 H3 HW] Hra
+  iexists p
+  isplitr; · ipureintro; exact x0
+  iframe Ho Hb HW
+  iapply rna_slots $$ Hs H0 H1 H2 H3
+
+end heap
+
 end SafeJIT.X86.Sep
