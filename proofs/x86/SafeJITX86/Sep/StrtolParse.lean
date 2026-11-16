@@ -660,5 +660,139 @@ theorem p_base (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ st
     iapply p_hex hpr' hr j hj1 hcfg hrip (by pinv hP) (by kept h6) $$ Hc HS Hn Ho HE Herr HF
   iapply p_dec hpr' hr j hj hcfg hrip (by pinv hP) (by kept h6) $$ Hc HS Hn Ho HE Herr HF
 
+set_option maxHeartbeats 8000000 in
+/-- `0x410887`: clear `*neg` and `*ovf`, skip a sign (storing `*neg`). -/
+theorem p_sign (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410887#64) (hP : PInv G0 (f .GPR))
+    (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) (h1 : (f .GPR)[1]! = G0[1]!) :
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
+  iintro #Hc HS ⟨%wn, Hn⟩ ⟨%wo, Ho⟩ HE Herr HF
+  rw [ptsN_eq_bytes, ptsN_eq_bytes]
+  generalize hG : f .GPR = Gr at *
+  have h9 := hP.h9
+  xstep Hc with Hn writes (bytesOf 4 0#32)
+  all_goals try wside h1
+  xstep Hc with Ho writes (bytesOf 4 0#32)
+  all_goals try wside h9
+  xstep Hc with HS (v := (str ++ [0]).getD j 0)
+  all_goals try rw [h6]
+  · exact (huser j (by simp; omega)).canonical
+  · exact hdat.load1 (by simp; omega)
+  · exact hdat.readable hfit hr (by simp; omega)
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · iapply p_base hpr' hr j hj hcfg hrip (by pinv hP) (by kept h6) $$ Hc HS [Hn] [Ho] HE Herr HF
+    · iexists 0#32; rw [ptsN_eq_bytes]; iexact Hn
+    · iexists 0#32; rw [ptsN_eq_bytes]; iexact Ho
+  rename_i hc
+  have hj1 : j < str.length := by
+    rcases Nat.lt_or_ge j str.length with hh | hh
+    · exact hh
+    exfalso
+    have hl : j = str.length := by omega
+    simp (disch := decide) only [gpr32, e1, e2, vector_set!_getElem!_self] at hc
+    rw [hl, getD_len_zero] at hc
+    revert hc; decide
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc with Hn writes (bytesOf 4 (gpr32 f 0))
+  all_goals try wside h1
+  iapply p_base hpr' hr (j + 1) hj1 hcfg hrip (by pinv hP) ?_ $$ Hc HS [Hn] [Ho] HE Herr HF
+  · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [h6]; bv_omega
+  · iexists _; rw [ptsN_eq_bytes]; iexact Hn
+  · iexists 0#32; rw [ptsN_eq_bytes]; iexact Ho
+
+/-- The whitespace loop's invariant at `0x410870` (RSI = `s + j`, a whitespace character). -/
+def pWsAt (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm) (dq : DFrac)
+    (ps : Perm) (str : List Byte) (G0 : Vector (BitVec 64) 16) (j : Nat) : Prop :=
+  ∀ f : Regs, Cfg f → f .RIP = 0x410870#64 → PInv G0 (f .GPR) →
+    (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j → (f .GPR)[1]! = G0[1]! → j < str.length →
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f
+
+set_option maxHeartbeats 8000000 in
+/-- `0x410882`: a space continues the whitespace loop. -/
+theorem p_sp (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
+    (hnext : j < str.length → pWsAt E Φ ra dq' pm' dq ps str G0 j)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410882#64) (hP : PInv G0 (f .GPR))
+    (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) (h1 : (f .GPR)[1]! = G0[1]!)
+    (h2 : (f .GPR)[2]!.setWidth 8 = (str ++ [0]).getD j 0) :
+    ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · rename_i hc
+    have hj1 : j < str.length := by
+      rcases Nat.lt_or_ge j str.length with hh | hh
+      · exact hh
+      exfalso
+      have hl : j = str.length := by omega
+      rw [hl, getD_len_zero] at h2
+      rw [h2] at hc
+      revert hc; decide
+    iapply hnext hj1 f hcfg hrip (by pinv hP) (by kept h6) (by kept h1) hj1
+      $$ Hc HS Hn Ho HE Herr HF
+  iapply p_sign hpr' hr j hj hcfg hrip (by pinv hP) (by kept h6) (by kept h1)
+    $$ Hc HS Hn Ho HE Herr HF
+
+set_option maxHeartbeats 8000000 in
+/-- `0x410870`: skip a whitespace character; `\t`..`\r` continue the loop. -/
+theorem p_ws (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat)
+    (hnext : j + 1 < str.length → pWsAt E Φ ra dq' pm' dq ps str G0 (j + 1)) :
+    pWsAt E Φ ra dq' pm' dq ps str G0 j := by
+  intro f hcfg hrip hP h6 h1 hj
+  iintro #Hc HS Hn Ho HE Herr HF
+  generalize hG : f .GPR = Gr at *
+  xstep Hc with HS (v := (str ++ [0]).getD (j + 1) 0)
+  · exact canonical_at (huser (j + 1) (by simp; omega)).canonical (by rw [h6]; bv_omega)
+  · exact load_at (by rw [h6]; bv_omega) (hdat.load1 (i := j + 1) (by simp; omega))
+  · exact readable_at (hdat.readable hfit hr (off := j + 1) (n := 1) (by simp; omega))
+      (by rw [h6]; bv_omega)
+  have e1 := hgpr
+  xstep Hc
+  have e3 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  have e4 := hgpr
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · rename_i hc
+    have hj1 : j + 1 < str.length := by
+      rcases Nat.lt_or_ge (j + 1) str.length with hh | hh
+      · exact hh
+      exfalso
+      have hl : j + 1 = str.length := by omega
+      simp (disch := decide) only [gpr32, e1, e2, e3, e4, vector_set!_getElem!_self,
+        vector_set!_getElem!_ne] at hc
+      rw [hl, getD_len_zero] at hc
+      revert hc; decide
+    iapply hnext hj1 f hcfg hrip (by pinv hP) ?_ (by kept h1) hj1 $$ Hc HS Hn Ho HE Herr HF
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [h6]; bv_omega
+  iapply p_sp hpr' hr (j + 1) (by omega) hnext hcfg hrip (by pinv hP) ?_ (by kept h1) ?_
+    $$ Hc HS Hn Ho HE Herr HF
+  · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [h6]; bv_omega
+  · rw [hgpr]; simp (disch := decide) only [gpr32, e1, e2, e3, vector_set!_getElem!_ne,
+      vector_set!_getElem!_self]
+    generalize (str ++ [0]).getD (j + 1) 0 = b; bv_decide
+
+theorem p_wsloop (hpr' : pm'.r = true) (hr : ps.r = true) :
+    ∀ n j, j + n = str.length → pWsAt E Φ ra dq' pm' dq ps str G0 j := by
+  intro n
+  induction n with
+  | zero => intro j hj f _ _ _ _ _ hlt; omega
+  | succ n ih => intro j hj; exact p_ws hpr' hr j (fun _ => ih (j + 1) (by omega))
+
 end
 end SafeJIT.X86.Sep
