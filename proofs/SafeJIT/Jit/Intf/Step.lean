@@ -89,6 +89,7 @@ theorem genStub_exec (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ [])
       (∀ g ∈ s.guards, patchOk (s.buf.getD g 0) (poff g (L + 1)) = true ∧
         s'.buf.getD g 0 = patchW (s.buf.getD g 0) (poff g (L + 1))) ∧
       -(2 ^ 20) ≤ poff n s.deoptExit ∧ poff n s.deoptExit < 2 ^ 20 ∧
+      -(2 ^ 20) ≤ poff L (n + 1) ∧ poff L (n + 1) < 2 ^ 20 ∧
       Seg s'.buf L (encJ (poff L (n + 1)) ZERO :: l0 ++ l1 ++ [encJ (poff n s.deoptExit) ZERO])) := by
   intro s' L l0 l1 n
   have e : s' = (exec (genStub pc) i s).2 := rfl
@@ -146,14 +147,16 @@ theorem genStub_exec (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ [])
   · rw [getD_set_ne (by omega), getD_app_l (by omega), hPk k hk hg]
   simp only [Bool.or_eq_false_iff, Bool.not_eq_eq_eq_not, Bool.not_false, patchOk_encJ,
     decide_eq_true_eq] at hf
-  obtain ⟨⟨hPF, ho1⟩, -⟩ := hf
+  obtain ⟨⟨hPF, ho1⟩, ho2⟩ := hf
   obtain ⟨hs, hgs⟩ := h3 hPF
-  refine ⟨hs, fun g hg => ?_, ho1.1, ho1.2, ?_⟩
+  refine ⟨hs, fun g hg => ?_, ho1.1, ho1.2, ?_, ?_, ?_⟩
   · have hgL := hgl g hg
     obtain ⟨hg1, hg2⟩ := hgs g hg (by omega)
     rw [getD_app_l hgL] at hg1 hg2
     rw [getD_set_ne (by omega), getD_app_l (by omega)]
     exact ⟨hg1, hg2⟩
+  · exact ho2.1
+  · exact ho2.2
   · apply seg_of_getD (by simp; omega)
     intro k hk
     rcases k with _ | k

@@ -532,16 +532,6 @@ end
 
 /-! ## Generic frame and global accesses -/
 
-/-- The code appended between `s` and `s'` (which only appended code). -/
-theorem CF.app' {i : JIn} {q : Nat} {s s' : JS} {ws : List W} (hs : StW s)
-    (hb : s'.buf = s.buf ++ ws) (hf : s'.fix = s.fix) (hg : s'.guards = s.guards) (hc : CF i q s s') :
-    Seg (compile i).buf s.buf.length ws := by
-  intro k hk
-  have := (hc.2 (s.buf.length + k) (Nat.le_add_right _ _) (by rw [hb]; simp; omega)).plain
-    (fun t h => by rw [hf] at h; have := hs.1.1 _ h; simp at this; omega)
-    (fun h => by rw [hg] at h; have := hs.2 _ h; omega)
-  rw [this, hb]
-  simp [List.getD_eq_getElem?_getD, hk]
 section
 variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {n : Nat}

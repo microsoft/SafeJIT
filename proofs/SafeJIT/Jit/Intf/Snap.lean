@@ -35,13 +35,16 @@ theorem TL.preInsn {i : JIn} {t : JS} (pc : Nat) (h : TL i t) : TL i (preInsn pc
   unfold SafeJIT.Jit.preInsn TL at *; simp only; split <;> split <;> simp_all [faState]
 
 theorem exec_flushBelow (i : JIn) (n : Int) (s : JS)
-    (hk : i.fc.nlocals + s.pb + min (n - s.pb).toNat NPOOL < 2 ^ 40) :
+    (hk : (s.pb : Int) < n → i.fc.nlocals + n.toNat < 2 ^ 40) :
     exec (flushBelow n) i s =
       ((), { s with buf := s.buf ++ flushW i.fc.nlocals s.pkind s.parg s.pb (min (n - s.pb).toNat NPOOL),
                     pb := if (s.pb : Int) < n then n.toNat else s.pb }) := by
   simp only [flushBelow, exec_bind, exec_get]
-  rw [exec_flushN i _ _ hk]
-  split <;> simp_all
+  by_cases h : (s.pb : Int) < n
+  · rw [exec_flushN i _ _ (by have := hk h; simp only [NPOOL]; omega)]
+    simp_all
+  · rw [show min (n - s.pb).toNat NPOOL = 0 by omega]
+    simp [flushN, flushW, if_neg h]
 
 /-- The snapshot list after `snapN k c` (from the pending list `f`, pending base `pb`). -/
 def snapL {α} (f : List α) (d : α) (pb : Nat) : Nat → Nat → List α → List α
