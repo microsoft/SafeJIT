@@ -51,9 +51,10 @@ spec_theorem bn_shr1_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFr
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(bnAt (f .GPR)[7]!)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `__bn_divsmall(a, d)`: `a /= d`, returning the remainder. -/
+/-- `__bn_divsmall(a, d)`: `a /= d`, returning the remainder.  `d ≠ 0` (else `div` traps). -/
 spec_theorem bn_divsmall_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    (hcfg : Cfg f) (hrip : f .RIP = &__bn_divsmall#64) (hpr' : pm'.r = true) :
+    (hcfg : Cfg f) (hrip : f .RIP = &__bn_divsmall#64) (hpr' : pm'.r = true)
+    (hd : BitVec.setWidth 32 (f .GPR)[6]! ≠ 0) :
     ⊢ textCode -∗ bnAt (f .GPR)[7]! -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(bnAt (f .GPR)[7]!)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
