@@ -479,4 +479,80 @@ theorem f_sf4 {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
     isplitl [Hw]; · iexact Hw
     iexact Hkp
 
+/-- The unsigned conversions. -/
+abbrev CUns (cv : Byte) : Prop := cv = 117 ∨ cv = 120 ∨ cv = 88
+
+set_option maxHeartbeats 8000000 in
+/-- `0x40f0ba`: `%u`/`%x`/`%X`. -/
+theorem f_uns {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x40f0ba#64 CUns := by
+  intro k js out c c' s1 ss' b m' os' f hD hos hcfg hrip hF h7 h13 h0 hC
+  have hint : (parseDir (P.fs.drop (i + 1))).isInt = true := by
+    rcases hC with h | h | h <;> simp [Dir.isInt, h]
+  generalize hG : f .GPR = G1 at *
+  iintro #Ht #Hc #HR HB ⟨Hfr, Hs, Hos, HK, Hva, Hkp⟩
+  ihave ⟨Hg, Hb⟩ := va_peek_gp $$ Hva
+  rw [ptsN_eq_bytes 4 P.ap]
+  xstep Hc with Hg (v := BitVec.ofNat 32 (cStar P i c).gp)
+  all_goals try rw [hF.a]
+  all_goals try mside4
+  ihave Hva := Hb $$ Hg
+  ihave Hr : fDirRes P i k out c os' $$ [Hfr Hs Hos HK Hva Hkp]
+  · isplitl [Hfr]; · iexact Hfr
+    isplitl [Hs]; · iexact Hs
+    isplitl [Hos]; · iexact Hos
+    isplitl [HK]; · iexact HK
+    isplitl [Hva]; · iexact Hva
+    iexact Hkp
+  have hg : ∀ G : Vector (BitVec 64) 16, G[2]! = BitVec.setWidth 64 (BitVec.ofNat 32 (cStar P i c).gp) →
+      G[2]!.setWidth 32 = BitVec.ofNat 32 (cStar P i c).gp := by
+    intro G h; rw [h]; simp
+  xstep Hc; xstep Hc
+  split at hrip
+  · iapply (f_uf8 hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint (hg _ (by xreg))) $$ Ht Hc HR HB Hr
+  xstep Hc; xstep Hc
+  split at hrip
+  · iapply (f_uf8 hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint (hg _ (by xreg))) $$ Ht Hc HR HB Hr
+  xstep Hc; xstep Hc
+  split at hrip
+  · iapply (f_uf8 hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint (hg _ (by xreg))) $$ Ht Hc HR HB Hr
+  iapply (f_uf4 hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint (hg _ (by xreg))) $$ Ht Hc HR HB Hr
+
+/-- The signed conversions. -/
+abbrev CSgn (cv : Byte) : Prop := cv = 100 ∨ cv = 105
+
+set_option maxHeartbeats 8000000 in
+/-- `0x40f148`: `%d`/`%i`. -/
+theorem f_sgn {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x40f148#64 CSgn := by
+  intro k js out c c' s1 ss' b m' os' f hD hos hcfg hrip hF h7 h13 h0 hC
+  have hint : (parseDir (P.fs.drop (i + 1))).isInt = true := by
+    rcases hC with h | h <;> simp [Dir.isInt, h]
+  generalize hG : f .GPR = G1 at *
+  iintro #Ht #Hc #HR HB ⟨Hfr, Hs, Hos, HK, Hva, Hkp⟩
+  ihave ⟨Hg, Hb⟩ := va_peek_gp $$ Hva
+  rw [ptsN_eq_bytes 4 P.ap]
+  xstep Hc with Hg (v := BitVec.ofNat 32 (cStar P i c).gp)
+  all_goals try rw [hF.a]
+  all_goals try mside4
+  ihave Hva := Hb $$ Hg
+  ihave Hr : fDirRes P i k out c os' $$ [Hfr Hs Hos HK Hva Hkp]
+  · isplitl [Hfr]; · iexact Hfr
+    isplitl [Hs]; · iexact Hs
+    isplitl [Hos]; · iexact Hos
+    isplitl [HK]; · iexact HK
+    isplitl [Hva]; · iexact Hva
+    iexact Hkp
+  have hg : ∀ G : Vector (BitVec 64) 16, G[0]! = BitVec.setWidth 64 (BitVec.ofNat 32 (cStar P i c).gp) →
+      G[0]!.setWidth 32 = BitVec.ofNat 32 (cStar P i c).gp := by
+    intro G h; rw [h]; simp
+  xstep Hc; xstep Hc
+  split at hrip
+  · iapply (f_sf8a hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint (hg _ (by xreg))) $$ Ht Hc HR HB Hr
+  xstep Hc; xstep Hc
+  split at hrip
+  · iapply (f_sf8a hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint (hg _ (by xreg))) $$ Ht Hc HR HB Hr
+  xstep Hc; xstep Hc
+  split at hrip
+  · iapply (f_sf8b hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint (hg _ (by xreg))) $$ Ht Hc HR HB Hr
+  iapply (f_sf4 hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint (hg _ (by xreg))) $$ Ht Hc HR HB Hr
+
 end SafeJIT.X86.Sep
