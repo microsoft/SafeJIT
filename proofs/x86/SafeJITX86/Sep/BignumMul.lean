@@ -37,32 +37,40 @@ section muladd
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
   {Gr : Vector (BitVec 64) 16}
 
+/-- `__bn_muladd`'s postcondition: `a` stays a `bn`, and `rdi`, `r11` are kept (as `__bn_mulpow`,
+compiled with interprocedural register allocation, relies on). -/
+abbrev maQ (a : Addr) (Gr : Vector (BitVec 64) 16) (f' : Regs) : IP :=
+  iprop(bnAt a ∗ ⌜(f' .GPR)[7]! = a ∧ (f' .GPR)[11]! = Gr[11]!⌝)
+
 set_option maxHeartbeats 4000000 in
 /-- `__bn_muladd`'s exits (`0x40de6e`, `0x40dec0`). -/
 theorem ma_exit (hpr' : pm'.r = true) {f : Regs} {pc : Addr} (hpc : pc = 0x40de6e#64 ∨ pc = 0x40dec0#64)
     (hcfg : Cfg f) (hrip : f .RIP = pc) (h4 : (f .GPR)[4]! = sp) (hcs : Keep Gr (f .GPR))
-    (P : IP) :
-    ⊢ codeAt 0x40de00#64 bnMuladdCode -∗ P -∗ bytesQ sp dq' pm' (qword ra) -∗
-      retK E Φ sp ra dq' pm' Gr (fun _ => P) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+    {a : Addr} (h7 : (f .GPR)[7]! = a) (h11 : (f .GPR)[11]! = Gr[11]!) :
+    ⊢ codeAt 0x40de00#64 bnMuladdCode -∗ bnAt a -∗ bytesQ sp dq' pm' (qword ra) -∗
+      retK E Φ sp ra dq' pm' Gr (maQ a Gr) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   subst h4
   iintro #Hc HP Hr K
   rcases hpc with rfl | rfl <;>
   · xstep Hc
     xret
-    iapply K $$ %f %(by xret_k) HP Hr
+    iapply K $$ %f %(by xret_k) [HP] Hr
+    isplitl [HP]; · iexact HP
+    ipureintro; exact ⟨by rg; exact h7, by rg; exact h11⟩
 
 set_option maxHeartbeats 4000000 in
 /-- `__bn_muladd`'s trim loop (`0x40de67`), at limb `j`: drop zero top limbs. -/
 theorem ma_trim (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) :
     ⊢ codeAt 0x40de00#64 bnMuladdCode -∗
       ∀ f j, ⌜Cfg f ∧ f .RIP = 0x40de67#64 ∧ (f .GPR)[7]! = a ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧
-          (f .GPR)[0]! = BitVec.ofNat 64 j ∧ (f .GPR)[2]! = 0xffffffffffffffff#64 ∧ j < 128⌝ -∗
+          (f .GPR)[0]! = BitVec.ofNat 64 j ∧ (f .GPR)[2]! = 0xffffffffffffffff#64 ∧ j < 128 ∧
+          (f .GPR)[11]! = Gr[11]!⌝ -∗
         limbs a -∗ cnt a -∗ bytesQ sp dq' pm' (qword ra) -∗
-        retK E Φ sp ra dq' pm' Gr (fun _ => bnAt a) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+        retK E Φ sp ra dq' pm' Gr (maQ a Gr) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc
   iloeb as IH
-  iintro %f %j %⟨hcfg, hrip, h7, h4, hcs, h0, h2, hj⟩ HL ⟨%k, %hk, HN⟩ Hr K
+  iintro %f %j %⟨hcfg, hrip, h7, h4, hcs, h0, h2, hj, h11⟩ HL ⟨%k, %hk, HN⟩ Hr K
   generalize hG : f .GPR = G0 at *
   subst h7 h4
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_word (b := G0[7]! + G0[0]! <<< 2#2) (4 * j) 4 (by omega)
@@ -92,7 +100,7 @@ theorem ma_trim (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toN
     rw [h0, h2] at hrip
     rcases Nat.eq_zero_or_pos j with rfl | hj0
     · simp at hrip
-      iapply (ma_exit hpr' (Or.inl rfl) hcfg hrip (by rg) (by keep) (bnAt (G0[7]!))) $$ Hc [HL HN] Hr K
+      iapply (ma_exit hpr' (Or.inl rfl) hcfg hrip (by rg) (by keep) (by rg) (by rg; exact h11)) $$ Hc [HL HN] Hr K
       iapply (bn_pack' ha) $$ HL HN
     · have hc : (BitVec.ofNat 64 j - 1#64 - 0xffffffffffffffff#64 == 0) = false := by
         simp only [beq_eq_false_iff_ne, ne_eq]; intro h; apply BitVec.toNat_ne.mpr _ h
@@ -101,10 +109,10 @@ theorem ma_trim (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toN
       have h0' : (f .GPR)[0]! = BitVec.ofNat 64 (j - 1) := by
         rg; rw [h0]; apply BitVec.eq_of_toNat_eq; simp; omega
       have h2' : (f .GPR)[2]! = 0xffffffffffffffff#64 := by rg; exact h2
-      iapply IH $$ %f %(j - 1) %⟨hcfg, hrip, by rg, by rg, by keep, h0', h2', by omega⟩ HL HN Hr K
+      iapply IH $$ %f %(j - 1) %⟨hcfg, hrip, by rg, by rg, by keep, h0', h2', by omega, by rg; exact h11⟩ HL HN Hr K
   · have : (w == 0#32) = false := by simpa using hw
     simp [this] at hrip
-    iapply (ma_exit hpr' (Or.inl rfl) hcfg hrip (by rg) (by keep) (bnAt (G0[7]!))) $$ Hc [HL HN] Hr K
+    iapply (ma_exit hpr' (Or.inl rfl) hcfg hrip (by rg) (by keep) (by rg) (by rg; exact h11)) $$ Hc [HL HN] Hr K
     iapply (bn_pack' ha) $$ HL; iexists k; isplitr; · ipureintro; exact hk
     iexact HN
 
@@ -113,9 +121,9 @@ set_option maxHeartbeats 4000000 in
 theorem ma_tail (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64)
     {f : Regs} {m : Nat} (hcfg : Cfg f) (hrip : f .RIP = 0x40de3e#64) (h7 : (f .GPR)[7]! = a)
     (h4 : (f .GPR)[4]! = sp) (hcs : Keep Gr (f .GPR)) (h9 : (f .GPR)[9]! = BitVec.ofNat 64 m)
-    (h8 : (f .GPR)[8]! = BitVec.ofNat 64 m) (hm : 1 ≤ m) (hm' : m ≤ 128) :
+    (h8 : (f .GPR)[8]! = BitVec.ofNat 64 m) (hm : 1 ≤ m) (hm' : m ≤ 128) (h11 : (f .GPR)[11]! = Gr[11]!) :
     ⊢ codeAt 0x40de00#64 bnMuladdCode -∗ limbs a -∗ cnt a -∗ bytesQ sp dq' pm' (qword ra) -∗
-        retK E Φ sp ra dq' pm' Gr (fun _ => bnAt a) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+        retK E Φ sp ra dq' pm' Gr (maQ a Gr) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HL HN Hr K
   generalize hG : f .GPR = G0 at *
   obtain ⟨x, hx1, hx2, hxm⟩ : ∃ x : BitVec 32, 1#32 ≤ x ∧ x ≤ 128#32 ∧ BitVec.ofNat 64 m = x.setWidth 64 :=
@@ -138,7 +146,7 @@ theorem ma_tail (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toN
     rg; rw [hm1, h9]; bv_decide
   have h2' : (f .GPR)[2]! = 0xffffffffffffffff#64 := by
     rg; rw [h8, h9]; bv_decide
-  iapply (ma_trim hpr' ha) $$ Hc %f %(m - 1) %⟨hcfg, hrip, by rg; exact h7, by rg; exact h4, by keep, h0', h2', by omega⟩
+  iapply (ma_trim hpr' ha) $$ Hc %f %(m - 1) %⟨hcfg, hrip, by rg; exact h7, by rg; exact h4, by keep, h0', h2', by omega, by rg; exact h11⟩
     HL HN Hr K
 
 end muladd

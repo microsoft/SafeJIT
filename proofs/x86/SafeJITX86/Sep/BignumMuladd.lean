@@ -31,12 +31,13 @@ theorem ma_loop (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toN
     ⊢ codeAt 0x40de00#64 bnMuladdCode -∗
       ∀ f i, ⌜Cfg f ∧ f .RIP = 0x40de20#64 ∧ (f .GPR)[7]! = a ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧
           (f .GPR)[2]! = a + BitVec.ofNat 64 (4 * i) ∧ (f .GPR)[10]! = a + BitVec.ofNat 64 (4 * n) ∧
-          (f .GPR)[8]! = BitVec.ofNat 64 n ∧ (f .GPR)[9]! = BitVec.ofNat 64 n ∧ i < n⌝ -∗
+          (f .GPR)[8]! = BitVec.ofNat 64 n ∧ (f .GPR)[9]! = BitVec.ofNat 64 n ∧ i < n ∧
+          (f .GPR)[11]! = Gr[11]!⌝ -∗
         limbs a -∗ cnt a -∗ bytesQ sp dq' pm' (qword ra) -∗
-        retK E Φ sp ra dq' pm' Gr (fun _ => bnAt a) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+        retK E Φ sp ra dq' pm' Gr (maQ a Gr) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc
   iloeb as IH
-  iintro %f %i %⟨hcfg, hrip, h7, h4, hcs, h2, h10, h8, h9, hi⟩ HL HN Hr K
+  iintro %f %i %⟨hcfg, hrip, h7, h4, hcs, h2, h10, h8, h9, hi, h11⟩ HL HN Hr K
   generalize hG : f .GPR = G0 at *
   subst h7 h4
   ihave ⟨⟨%w, H0⟩, HW⟩ := limbs_word (b := G0[2]!) (4 * i) 4 (by omega) h2 $$ HL
@@ -65,7 +66,7 @@ theorem ma_loop (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toN
       by_cases hn8 : n = 128
       · subst hn8
         simp at hrip
-        iapply (ma_exit hpr' (Or.inr rfl) hcfg hrip (by rg) (by keep) (bnAt (G0[7]!))) $$ Hc [HL HN] Hr K
+        iapply (ma_exit hpr' (Or.inr rfl) hcfg hrip (by rg) (by keep) (by rg) (by rg; exact h11)) $$ Hc [HL HN] Hr K
         iapply (bn_pack' ha) $$ HL HN
       · have hc : (BitVec.setWidth 32 (BitVec.ofNat 64 n) - 128#32 == 0) = false := by
           simp only [beq_eq_false_iff_ne, ne_eq]; bv_omega
@@ -108,15 +109,15 @@ theorem ma_loop (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toN
         ihave HN : cnt (G0[7]!) $$ [HN]
         · iexists _; isplitr; · ipureintro; exact hv
           rw [ptsN_eq_bytes]; iexact HN
-        iapply (ma_tail hpr' ha (m := n + 1) hcfg hrip (by rg) (by rg) (by keep) h9' h8' (by omega) (by omega))
+        iapply (ma_tail hpr' ha (m := n + 1) hcfg hrip (by rg) (by rg) (by keep) h9' h8' (by omega) (by omega) (by rg; exact h11))
           $$ Hc HL HN Hr K
     · iapply (ma_tail hpr' ha (m := n) hcfg hrip (by rg) (by rg) (by keep) (by rg; exact h9) (by rg; exact h8)
-        (by omega) hn) $$ Hc HL HN Hr K
+        (by omega) hn (by rg; exact h11)) $$ Hc HL HN Hr K
   · simp [hin] at hrip
     have h2' : (f .GPR)[2]! = G0[7]! + BitVec.ofNat 64 (4 * (i + 1)) := by
       rg; rw [h2]; bv_omega
     iapply IH $$ %f %(i + 1) %⟨hcfg, hrip, by rg, by rg, by keep, h2', by rg; exact h10, by rg; exact h8,
-      by rg; exact h9, by omega⟩ HL HN Hr K
+      by rg; exact h9, by omega, by rg; exact h11⟩ HL HN Hr K
 
 end muladd
 
@@ -153,7 +154,7 @@ spec_holds bn_muladd_spec := by
     · iexists k; isplitr; · ipureintro; exact hk
       rw [ptsN_eq_bytes]; iexact HN
     split at hrip
-    · iapply (ma_exit hpr' (Or.inl rfl) hcfg hrip (by rg) (by keep) (bnAt (Gr[7]!))) $$ Hc [HL HN] Hr K
+    · iapply (ma_exit hpr' (Or.inl rfl) hcfg hrip (by rg) (by keep) (by rg) (by rg)) $$ Hc [HL HN] Hr K
       iapply (bn_pack' ha) $$ HL HN
     · xstep Hc
       have hv : (gpr32 f 0).toNat ≤ 128 := by
@@ -178,7 +179,7 @@ spec_holds bn_muladd_spec := by
       · iexists _; isplitr; · ipureintro; exact hv
         rw [ptsN_eq_bytes]; iexact HN
       iapply (ma_tail hpr' ha (m := 1) hcfg hrip (by rg) (by rg) (by keep) (by rg) (by rg) (by omega)
-        (by omega)) $$ Hc HL HN Hr K
+        (by omega) (by rg)) $$ Hc HL HN Hr K
   · rw [if_neg (fun h => hk0 (hc.mp h))] at hrip
     have e := hgpr
     xstep Hc
@@ -202,6 +203,6 @@ spec_holds bn_muladd_spec := by
       · exact absurd (BitVec.eq_of_toNat_eq (by simpa using h)) hk0
       · exact h
     have hcs' : Keep Gr (f .GPR) := by keep
-    iapply (ma_loop hpr' ha hn) $$ Hc %f %0 %⟨hcfg, hrip, by rg, by rg, hcs', h2, h10, by rg, by rg, hkpos⟩
+    iapply (ma_loop hpr' ha hn) $$ Hc %f %0 %⟨hcfg, hrip, by rg, by rg, hcs', h2, h10, by rg, by rg, hkpos, by rg⟩
       HL HN Hr K
 end SafeJIT.X86.Sep
