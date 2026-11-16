@@ -1,6 +1,7 @@
 import SafeJITX86.Sep.Intf.PropIndex
 import SafeJITX86.Sep.Globals
 import SafeJIT.Sep.Model.SetElem
+import SafeJITX86.Sep.Intf.Runtime
 
 set_option linter.unusedSectionVars false
 /-! `prop_index` and `vm_init` in separation logic. -/
@@ -511,4 +512,191 @@ spec_holds prop_index_spec := by
     unfold giSaved
     iframe
 end heap
+
+def viCode : List Byte :=
+  [0x48, 0x83, 0xec, 0x08, 0xbf, 0x00, 0x00, 0x80, 0x00, 0xe8, 0x22, 0x0e, 0x00, 0x00, 0x48, 0x89,
+   0x05, 0xc3, 0xcf, 0x01, 0x00, 0x48, 0x05, 0x00, 0x00, 0x80, 0x00, 0x48, 0x89, 0x05, 0xae, 0xcf,
+   0x01, 0x00, 0xe8, 0x59, 0x30, 0x00, 0x00, 0xbf, 0x75, 0x23, 0x41, 0x00, 0x48, 0x83, 0xc4, 0x08,
+   0xe9, 0x2b, 0x2c, 0x00, 0x00]
+
+theorem vi_code : textCode ⊢ codeAt 0x405330#64 viCode := textCode_code (by decide +kernel)
+
+theorem vi_len {pm : Perm} : rtCtx pm ⊢ bytesQ 0x412375#64 .discard pm (sb "length" ++ [0]) :=
+  rtCtx_ro.trans (roImg_bytes (by decide +kernel))
+
+section vi
+variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
+variable [SafeJIT.Holds xmalloc_spec.Stmt] [SafeJIT.Holds install_natives_spec.Stmt]
+variable [SafeJIT.Holds prop_index_spec.Stmt]
+
+theorem vi_slot {a : Addr} {w : BitVec 64} : bytesAt a rwPerm (qword w) ⊢ slots a 1 := by
+  iintro H
+  rw [← bytesOf_qword]
+  ihave H := ptsN_of_bytes $$ H
+  iapply slots_of_ptsN $$ H
+
+theorem vi_world : rtWorld ⊣⊢ iprop(∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ heapInv ∗
+    bnAt &x#64 ∗ anyBytes &edig#64 780 ∗ sdWorld) := .rfl
+
+theorem vi_props : globalsInv ⊢ propsInv ∗ (propsInv -∗ globalsInv) := by
+  unfold globalsInv globalsAt
+  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs, HP, HR⟩
+  iframe HP
+  iintro HP
+  iexists ns, rest, vals
+  isplitl []; · ipureintro; exact hl
+  iframe Hc Hn Hv HP HR
+  isplit <;> imodintro <;> iassumption
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 16000000 in
+spec_holds vm_init_spec := by
+  replace hrip : f .RIP = 0x405330#64 := hrip
+  generalize hG : f .GPR = Gr at *
+  generalize hsp : Gr[4]! = sp at *
+  iintro #HC #HΦ Hs HV HG HW Hra K
+  ihave #Ht := rtCtx_text $$ HC
+  ihave %hpm := rtCtx_pm $$ HC
+  ihave #Hc := vi_code $$ Ht
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1648) (b := sp - 16) 204 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨H0, H1⟩ := (slots_split (a := sp - 16) (b := sp - 8) 1 1 (by bv_omega)).1 $$ Hs2
+  ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ H0
+  rw [ptsN_eq_bytes 8 (sp - 16) w0]
+  xstep Hc
+  xstep Hc
+  have hs16 : (f .GPR)[4]! - 8 = sp - 16 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp]
+    bv_omega
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40533e#64 := ⟨_, rfl⟩
+  have e1 := hgpr
+  generalize hG1 : f .GPR = G1 at *
+  xstep Hc with H0 writes (bytesOf 8 ra1)
+  all_goals unless_iris (try (rw [hs16]))
+  all_goals unless_iris (try (subst hra1; mside))
+  rw [bytesOf_qword ra1]
+  have h4c : (f .GPR)[4]! = sp - 16 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs16]
+  have h7c : (f .GPR)[7]! = 0x800000#64 := by
+    rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    try rfl
+  have hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hgpr, e1]
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  ihave ⟨%os, Hos, HSt, He, HA, HH, Hb, Hd, Hsd⟩ := vi_world.1 $$ HW
+  ihave ⟨Hs, Hs4⟩ := (slots_split (a := sp - 1648) (b := sp - 144) 188 16 (by bv_omega)).1 $$ Hs
+  ihave #HR := rtCtx_rt $$ HC
+  have M := xmalloc_spec (E := E) (Φ := Φ) (os := os) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
+    (pm := pm) hcfg hrip rfl hpm
+  rw [h4c, h7c, show sp - 16 - 128 = sp - 144 by bv_omega] at M
+  iapply M $$ Ht HR HΦ Hs4 Hos HSt He HA H0
+  iintro %f2 %hret ⟨Hm, HA, Hs4, Hos, HSt, He⟩ H0
+  obtain ⟨hcfg2, hrip2, h42, hk2⟩ := hret
+  subst hra1
+  clear M hgpr e1 hrip h4c h7c hs16 hG1
+  generalize hp : (f2 .GPR)[0]! = p at *
+  have hk' : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = Gr[i]! := fun i hi => (hk2 i hi).trans (hk i hi)
+  clear hk hk2
+  generalize hF2 : f2 .GPR = F2 at *
+  rw [show xmSize 0x800000#64 = 0x800000 from rfl]
+  unfold vmVars
+  icases HV with ⟨%a0, %b0, Hv0, Hv1⟩
+  rw [ptsN_eq_bytes 8 (&vm_stack#64), ptsN_eq_bytes 8 (&vm_stack_end#64)]
+  xstep Hc with Hv0 writes (bytesOf 8 p)
+  all_goals unless_iris (try (simp only [hp] at hdat hfit huser ⊢))
+  all_goals unless_iris (try mside)
+  xstep Hc
+  have hrax : (f2 .GPR)[0]! = p + 0x800000#64 := by
+    rw [hgpr]; first
+      | (simp (disch := decide) only [vector_set!_getElem!_self]; rw [← hp]; rfl)
+      | (rw [← hp]; exact vector_set!_getElem!_self _ _ _ (by decide))
+  have h4d : (f2 .GPR)[4]! = sp - 8 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [h42]; bv_omega
+  have hk3 : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hgpr, ← hk' i (by simp [calleeSaved]; omega)]
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  clear hgpr hzf hsf hpf hcf hof
+  generalize hF3 : f2 .GPR = F3 at *
+  xstep Hc with Hv1 writes (bytesOf 8 F3[0]!)
+  all_goals unless_iris (try mside)
+  ihave H0 := vi_slot $$ H0
+  ihave ⟨⟨%w1, H0⟩, -⟩ := slots_succ.1 $$ H0
+  rw [ptsN_eq_bytes 8 (sp - 16) w1]
+  have hs16 : (f2 .GPR)[4]! - 8 = sp - 16 := by rw [hgpr, h4d]; bv_omega
+  have e2 := hgpr
+  generalize hG5 : f2 .GPR = G5 at *
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x405357#64 := ⟨_, rfl⟩
+  xstep Hc with H0 writes (bytesOf 8 ra2)
+  all_goals unless_iris (try (rw [hs16]))
+  all_goals unless_iris (try (subst hra2; mside))
+  rw [bytesOf_qword ra2]
+  have h4c : (f2 .GPR)[4]! = sp - 16 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs16]
+  have hk : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    rw [hgpr, ← hk3 i hi, ← e2]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have M := install_natives_spec (E := E) (Φ := Φ) (ra := ra2) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+    hcfg hrip rfl (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega)
+  rw [h4c, show sp - 16 - 1632 = sp - 1648 by bv_omega] at M
+  ihave Hs : slots (sp - 1648) 204 $$ [Hs Hs4]
+  · iapply (slots_split (a := sp - 1648) (b := sp - 144) 188 16 (by bv_omega)).2; iframe
+  iapply M $$ HC HΦ Hs HG [Hos HSt He HA HH Hb Hd Hsd] H0
+  · iapply vi_world.2; iexists os; iframe
+  iintro %f3 %⟨hcfg3, hrip3, h43, hk4⟩ ⟨Hs, HG, HW⟩ H0
+  subst hra2
+  have hk5 : ∀ i ∈ calleeSaved, (f3 .GPR)[i]! = Gr[i]! := fun i hi => (hk4 i hi).trans (hk i hi)
+  clear M hk4 hk hgpr hrip h4c hs16 e2 hk3
+  generalize hF5 : f3 .GPR = F5 at *
+  ihave H0 := vi_slot $$ H0
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  have h4e : (f3 .GPR)[4]! = sp := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h43]
+    bv_omega
+  have h7e : (f3 .GPR)[7]! = 0x412375#64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    try rfl
+  have hk6 : ∀ i ∈ calleeSaved, (f3 .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    rw [hgpr, ← hk5 i hi]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have M := prop_index_spec (E := E) (Φ := Φ) (ra := ra) (dq' := dq') (pm' := pm') (pm := pm)
+    hcfg hrip hpr' (by rw [h4e]; exact hal) (by rw [h4e]; omega)
+  rw [h4e, h7e] at M
+  ihave ⟨Hs6, Hs⟩ := (slots_split (a := sp - 1648) (b := sp - 1600) 6 198 (by bv_omega)).1 $$ Hs
+  ihave Hs : slots (sp - 1600) 200 $$ [Hs H0 H1]
+  · iapply (slots_split (a := sp - 1600) (b := sp - 8) 199 1 (by bv_omega)).2; iframe H1
+    iapply (slots_split (a := sp - 1600) (b := sp - 16) 198 1 (by bv_omega)).2; iframe
+  ihave ⟨HP, HGc⟩ := vi_props $$ HG
+  iapply M $$ HC HΦ [] Hs HP HW Hra
+  · imodintro; unfold gName; iexists pm, sb "length"
+    isplitr; · ipureintro; exact hpm
+    unfold cstrQ
+    isplitr; · ipureintro; decide
+    iapply vi_len $$ HC
+  iintro %f4 %hx ⟨%i, -, -, Hs, HP, HW⟩ Hra
+  iapply K $$ %f4 %(hx.mono hk6) [Hs6 Hs HP HGc HW Hv0 Hv1 Hm] Hra
+  iexists p
+  isplitl [Hs6 Hs]
+  · iapply (slots_split (a := sp - 1648) (b := sp - 1600) 6 200 (by bv_omega)).2; iframe
+  ihave HG := HGc $$ HP
+  iframe HG HW
+  unfold vmStackIs
+  rw [hrax]
+  ihave Hv0 := ptsN_of_bytes $$ Hv0
+  ihave Hv1 := ptsN_of_bytes $$ Hv1
+  iframe
+
+end vi
 end SafeJIT.X86.Sep
