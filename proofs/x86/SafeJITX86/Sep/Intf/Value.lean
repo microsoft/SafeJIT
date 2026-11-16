@@ -38,7 +38,7 @@ of an object, `undefined` for other values; throws on `null` and `undefined` (th
 `js_error`, hence the ABI stack alignment). -/
 spec_theorem rt_get_length_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {pm : Perm} (hcfg : Cfg f) (hrip : f .RIP = &rt_get_length#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1568 ≤ (f .GPR)[4]!.toNat) :
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1576 ≤ (f .GPR)[4]!.toNat) :
     ⊢ □ rtCtx pm -∗ □ valOk (f .GPR)[7]! -∗ slots ((f .GPR)[4]! - 1568) 196 -∗ rtWorld -∗ □ Φ 1 -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(valOk (f' .GPR)[0]! ∗
