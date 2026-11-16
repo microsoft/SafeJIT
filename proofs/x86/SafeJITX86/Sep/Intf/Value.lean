@@ -24,12 +24,13 @@ spec_theorem type_name_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : D
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(tyName pm (f' .GPR)[0]! ∗ rtWorld)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `rt_truthy(v)` (`0x407250`): `0` or `1`. -/
+/-- `rt_truthy(v)` (`0x407250`): `0` or `1` in AL (a C `bool`: the upper bits of RAX are
+unspecified, as `setne %al` leaves them). -/
 spec_theorem rt_truthy_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm : Perm} (hcfg : Cfg f) (hrip : f .RIP = &rt_truthy#64) (hpr' : pm'.r = true) :
     ⊢ □ rtCtx pm -∗ □ valOk (f .GPR)[7]! -∗ rtWorld -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(
-        ⌜(f' .GPR)[0]! = 0 ∨ (f' .GPR)[0]! = 1⌝ ∗ rtWorld)) -∗
+        ⌜(f' .GPR)[0]!.setWidth 8 = 0 ∨ (f' .GPR)[0]!.setWidth 8 = 1⌝ ∗ rtWorld)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- `rt_get_length(v)` (`0x407ea0`): the length of a string or array, the `length` property
