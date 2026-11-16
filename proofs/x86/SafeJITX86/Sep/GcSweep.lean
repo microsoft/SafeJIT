@@ -394,6 +394,151 @@ theorem gc_sw_step {Lr Ld : List Addr} {o : Addr} (hok : GcOk M L FS) (hL : L = 
         by rw [hk' 14 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact g14⟩ HA Hw HK
     | _ => cases hc
 
+
+
+/-- The sweep loop from the object `o` of `L = Ld ++ o :: Lr` to its exit `0x405111`. -/
+theorem gc_sw_loop (hok : GcOk M L FS) : ∀ (Lr Ld : List Addr) (o : Addr), L = Ld ++ o :: Lr →
+    ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗
+      ∀ f, ⌜Cfg f ∧ f .RIP = 0x4050e2#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15 ∧
+          (f .GPR)[12]! = o ∧ (f .GPR)[13]! = gcx_linkA (keptL Ld S) ∧
+          (f .GPR)[14]! = BitVec.ofNat 64 (keptL Ld S).length⌝ -∗
+      allocW -∗ word8 (sp - 48) -∗ gcx_keptSeg M S (keptL Ld S) -∗
+      ([∗list] q ∈ o :: Lr, collE M (mhdr L S) S q) -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x405111#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[15]! = g15 ∧
+          (f' .GPR)[13]! = gcx_linkA (keptL L S) ∧
+          (f' .GPR)[14]! = BitVec.ofNat 64 (keptL L S).length⌝ -∗
+        allocW -∗ word8 (sp - 48) -∗ gcx_keptSeg M S (keptL L S) -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  intro Lr
+  induction Lr with
+  | nil =>
+    intro Ld o hL
+    iintro #Hc #HC %f %hf HA Hw HK Hl K
+    ihave ⟨Ho, -⟩ := BigSepL.bigSepL_cons.1 $$ Hl
+    iapply gc_sw_step (Lr := []) (Ld := Ld) (o := o) (sp := sp) (g15 := g15) hok hL $$ Hc HC %f %hf HA Hw HK Ho
+    iintro %f' %⟨hc, hr, h4, h15, -, h13, h14⟩ HA Hw HK
+    have e : keptL L S = keptL (Ld ++ [o]) S := by rw [hL]
+    rw [e]
+    iapply K $$ %f' %⟨hc, by rw [hr, if_pos rfl], h4, h15, h13, h14⟩ HA Hw HK
+  | cons o' Lr ih =>
+    intro Ld o hL
+    iintro #Hc #HC %f %hf HA Hw HK Hl K
+    ihave ⟨Ho, Hl⟩ := BigSepL.bigSepL_cons.1 $$ Hl
+    iapply gc_sw_step (Lr := o' :: Lr) (Ld := Ld) (o := o) (sp := sp) (g15 := g15) hok hL $$ Hc HC %f %hf HA Hw HK Ho
+    iintro %f' %⟨hc, hr, h4, h15, h12, h13, h14⟩ HA Hw HK
+    iapply ih (Ld ++ [o]) o' (by rw [hL]; simp) $$ Hc HC %f'
+      %⟨hc, by rw [hr, if_neg (List.cons_ne_nil _ _)], h4, h15, by rw [h12]; rfl, h13, h14⟩ HA Hw HK Hl K
+
+
+end
+
+variable (E Φ sp g15 M L) in
+/-- The sweep's exit `0x405121` (after clearing the last kept object's link), with the
+sweep's result `swDone` and the mark stack's globals. -/
+abbrev swK (S0 : List Addr) : IP := iprop(∀ (f : Regs) (S : List Addr),
+  ⌜Cfg f ∧ f .RIP = 0x405121#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15 ∧
+    (∀ p ∈ S0, p ∈ S)⌝ -∗
+  slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗ (HG.γh ↪●MAP M) -∗ swDone M L S -∗
+  word8 gcCapA -∗ word8 gcNA -∗ word8 gcStkA -∗
+  WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
+
+section
+variable {E : CoPset} {Φ : Byte → IP} {pm : Perm} {sp g15 : Addr} {M : MemF Kind} {L FS : List Addr}
+
+set_option hygiene false in
+local macro "gcfact" : tactic => `(tactic| (
+  rw [hgpr]
+  try simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  try first | rfl | decide | bv_omega | assumption))
+
+set_option maxHeartbeats 8000000 in
+/-- **The sweep** from the drain loop's exit `0x4050a8`. -/
+theorem gc_sweep {S0 : List Addr} (hok : GcOk M L FS) :
+    ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗ ptsN gcObjsA (.own 1) rwPerm 8 (gcHead L) -∗
+      swK E Φ sp g15 M L S0 -∗ drK E Φ sp g15 M L S0 := by
+  iintro #Hc #HC Hg K %f %S %d %⟨hcfg, hrip, h4, h15, h7, hS0⟩ Hs Hw HA Hγ Hm Hstk
+  ihave ⟨Hl, Hrest⟩ := gcx_heap_split hok $$ Hm
+  unfold mstkD
+  icases Hstk with ⟨%cap, %rest, %-, Hcap, Hn, Hsk, Hb⟩
+  ihave Hb := mblock_freeable $$ Hb
+  generalize hG : f .GPR = G0 at *
+  have hs48 : G0[4]! - 8 = sp - 48 := by rw [h4]; bv_omega
+  icases Hw with ⟨%w, Hw⟩
+  rw [ptsN_eq_bytes 8 (sp - 48) w]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4050ad#64 := ⟨_, rfl⟩
+  xstep Hc with Hw writes (bytesOf 8 ra1)
+  all_goals try (rw [hs48])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  iapply gc_free_call hcfg hrip (by gcfact) $$ HC HA [Hb] Hw
+  · rw [show (f .GPR)[7]! = d by gcfact]; iexact Hb
+  iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ HA Hw
+  subst hra1
+  have g15' : (f2 .GPR)[15]! = g15 := by rw [hk2 15 (by decide) (by decide) (by decide) (by decide)]; gcfact
+  clear hgpr hrip hk2
+  generalize hG2 : f2 .GPR = G2 at *
+  rw [ptsN_eq_bytes 8 gcObjsA (gcHead L)]
+  xstep Hc with Hg (v := gcHead L)
+  · rw [bytesOf_qword] at hdat hfit; exact hdat.load8 hfit
+  · have h := hdat.readable hfit rfl (n := 8) (off := 0) (by simp [bytesOf]); simp at h; exact h
+  xstep Hc
+  xstep Hc
+  rcases L with _ | ⟨o, Lr⟩
+  · rw [if_pos (by decide)] at hrip
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    xstep Hc with Hg writes (bytesOf 8 (0#64 : BitVec 64))
+    all_goals try rw [show (4334328#64 : BitVec 64) = gcObjsA from rfl]
+    · simpa using (huser 0 (by simp [bytesOf])).canonical
+    · simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp)
+    · simpa using hdat.writable hfit rfl (n := 8) (off := 0) (by simp)
+    · exact writes_store _
+    · exact hdat.store (n := 8) (by simp) (by decide) _
+    iapply K $$ %f2 %S %⟨hcfg, hrip, by gcfact, by gcfact, hS0⟩ Hs Hw HA Hγ [Hg Hrest] [Hcap] [Hn] [Hsk]
+    · iapply gcx_swDone_nil; iframe Hrest; rw [ptsN_eq_bytes]; iexact Hg
+    · iexists _; iexact Hcap
+    · iexists _; iexact Hn
+    · iexists _; iexact Hsk
+  · have ho0 : gcHead (o :: Lr) ≠ 0 := by
+      have := (hok.2.2.2.2 o (by simp)).2.1
+      show o ≠ 0; intro h; rw [h] at this; simp at this
+    rw [if_neg (by rw [beq_eq_false_iff_ne.2 ho0]; decide)] at hrip
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    have hga : gcx_linkA (keptL [] S) = 4334328#64 := rfl
+    iapply gc_sw_loop (L := o :: Lr) (S := S) (sp := sp) (g15 := g15) hok Lr [] o rfl $$ Hc HC %f2
+      %⟨hcfg, hrip, by gcfact, by gcfact, by gcfact, by rw [hga]; gcfact, by gcfact⟩ HA Hw [Hg] Hl
+    · iapply gcx_keptSeg_nil; rw [ptsN_eq_bytes]; iexact Hg
+    iintro %f3 %⟨hcfg3, hrip3, h43, h153, h133, h143⟩ HA Hw HK
+    have hnK : (keptL (o :: Lr) S).Nodup := hok.1.filter _
+    ihave ⟨%v, Hlk, Hk⟩ := gcx_kept_final hnK $$ HK
+    have hKL : ∀ q ∈ keptL (o :: Lr) S, q.toNat % 16 = 0 ∧ 16 ≤ q.toNat := fun q hq =>
+      let h := hok.2.2.2.2 q (List.mem_filter.1 hq).1; ⟨h.1, h.2.1⟩
+    have hal8 := gcx_linkA_al hKL
+    clear hgpr
+    generalize hG3 : f3 .GPR = G3 at *
+    xstep Hc
+    rw [ptsN_eq_bytes 8 (gcx_linkA (keptL (o :: Lr) S)) v]
+    xstep Hc with Hlk writes (bytesOf 8 (0#64 : BitVec 64))
+    all_goals try (simp only [hgpr] at hdat hfit huser ⊢)
+    all_goals try simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h133] at hdat hfit huser ⊢
+    all_goals try rw [BitVec.add_zero]
+    · simpa using (huser 0 (by simp [bytesOf])).canonical
+    · simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp)
+    · simpa using hdat.writable hfit rfl (n := 8) (off := 0) (by simp)
+    · exact writes_store _
+    · exact hdat.store (n := 8) (by simp) (by decide) _
+    ihave ⟨Hg, Hk⟩ := Hk $$ [Hlk]
+    · rw [ptsN_eq_bytes]; iexact Hlk
+    iapply K $$ %f3 %S %⟨hcfg, hrip, by gcfact, by gcfact, hS0⟩ Hs Hw HA Hγ [Hg Hk Hrest] [Hcap] [Hn] [Hsk]
+    · unfold swDone; iframe Hg Hk Hrest
+    · iexists _; iexact Hcap
+    · iexists _; iexact Hn
+    · iexists _; iexact Hsk
+
 end
 
 end SafeJIT.X86.Sep
