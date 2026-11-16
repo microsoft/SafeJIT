@@ -208,6 +208,36 @@ theorem expect_code : textCode ⊢ codeAt 0x402330#64 expectCode := textCode_cod
 
 section
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
+
+theorem tkX_close {a src : Addr} {bs : List Byte} {t : Tok}
+    (hb : t.off + t.len ≤ bs.length ∧ t.sb.length ≤ bs.length) :
+    ⊢ ptsN a (.own 1) rwPerm 4 t.kind -∗ word4 (a + 4#64) -∗
+      ptsN (a + 8#64) (.own 1) rwPerm 8 (src + BitVec.ofNat 64 t.off) -∗
+      ptsN (a + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 t.len) -∗
+      ptsN (a + 20#64) (.own 1) rwPerm 4 t.line -∗
+      ptsN (a + 24#64) (.own 1) rwPerm 8 t.num -∗ ptsN (a + 32#64) (.own 1) rwPerm 8 t.str -∗
+      ptsN (a + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 t.sb.length) -∗ word4 (a + 44#64) -∗
+      (⌜t.kind ≠ 2#32⌝ ∨ □ bytesQ t.str .discard rwPerm (t.sb ++ [0])) -∗ tokAtX a src bs t := by
+  iintro H0 H1 H2 H3 H4 H5 H6 H7 H8 H9
+  iapply tokAtX_eq.2
+  isplitr
+  · ipureintro; exact hb
+  iframe H0 H1 H2 H3 H4 H5 H6 H7 H8
+  iexact H9
+
+theorem cTkX_intro {c src : Addr} {bs : List Byte} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok} :
+    ⊢ lxAt c src bs o ln -∗ tokAtX (c + 32#64) src bs t1 -∗ tokAtX (c + 80#64) src bs t2 -∗
+      cTkX c src bs := by
+  iintro HL H1 H2
+  iapply cTkX_eq.2
+  iexists o, ln, t1, t2
+  iframe HL H1
+  iexact H2
+
+end
+
+section
+variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.lex_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.strncmp_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.strlen_spec.Stmt]
 
@@ -269,31 +299,6 @@ theorem acc_r0s {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
   ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs Hr
   ihave Hs := slots_cat 235 6 (by bv_omega) $$ Hs Hs6
   iapply (acc_r0 hpr' hcfg hrip h4 h13 h14 h15) $$ Hc Hs H0 H1 H2 Ha K HR
-
-theorem tkX_close {a src : Addr} {bs : List Byte} {t : Tok}
-    (hb : t.off + t.len ≤ bs.length ∧ t.sb.length ≤ bs.length) :
-    ⊢ ptsN a (.own 1) rwPerm 4 t.kind -∗ word4 (a + 4#64) -∗
-      ptsN (a + 8#64) (.own 1) rwPerm 8 (src + BitVec.ofNat 64 t.off) -∗
-      ptsN (a + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 t.len) -∗
-      ptsN (a + 20#64) (.own 1) rwPerm 4 t.line -∗
-      ptsN (a + 24#64) (.own 1) rwPerm 8 t.num -∗ ptsN (a + 32#64) (.own 1) rwPerm 8 t.str -∗
-      ptsN (a + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 t.sb.length) -∗ word4 (a + 44#64) -∗
-      (⌜t.kind ≠ 2#32⌝ ∨ □ bytesQ t.str .discard rwPerm (t.sb ++ [0])) -∗ tokAtX a src bs t := by
-  iintro H0 H1 H2 H3 H4 H5 H6 H7 H8 H9
-  iapply tokAtX_eq.2
-  isplitr
-  · ipureintro; exact hb
-  iframe H0 H1 H2 H3 H4 H5 H6 H7 H8
-  iexact H9
-
-theorem cTkX_intro {c src : Addr} {bs : List Byte} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok} :
-    ⊢ lxAt c src bs o ln -∗ tokAtX (c + 32#64) src bs t1 -∗ tokAtX (c + 80#64) src bs t2 -∗
-      cTkX c src bs := by
-  iintro HL H1 H2
-  iapply cTkX_eq.2
-  iexists o, ln, t1, t2
-  iframe HL H1
-  iexact H2
 
 set_option maxHeartbeats 8000000 in
 /-- `0x4021ce`: `accept`'s advance (`cur = next; next = lex(c)`) and return 1. -/
