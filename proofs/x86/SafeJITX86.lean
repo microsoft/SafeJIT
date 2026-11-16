@@ -278,3 +278,15 @@ import SafeJITX86.Bridges
 import SafeJITX86.Start
 import SafeJITX86.Sep.Libc
 import SafeJITX86.Sep.JsErrorProof
+import SafeJITX86.BridgeX87Any
+import SafeJITX86.Sep.Intf.Binop
+import SafeJITX86.Sep.BinopBase
+import SafeJITX86.Sep.BinopEq
+import SafeJITX86.Sep.BinopNum
+import SafeJITX86.Sep.BinopBit
+import SafeJITX86.Sep.BinopMod
+import SafeJITX86.Sep.BinopCmp
+import SafeJITX86.Sep.BinopStr
+import SafeJITX86.Sep.BinopCat
+import SafeJITX86.Sep.BinopAdd
+import SafeJITX86.Sep.Binop
