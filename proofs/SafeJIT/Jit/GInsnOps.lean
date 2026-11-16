@@ -151,8 +151,8 @@ theorem gi_tGetL {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec
   gi_u16
   sl_steps Hc
   gi_leaf (w_getLocal (e := e) (Φ := Φ) (n := n - 8) (y := z) (f := f) (s := s) (l := e.i.fc.u16 (pc + 1))
-    (d := d) (by omega) (by omega) gi_gc (by rfacts; rw [hfc, ← u16_bv]) (by rfacts)
-    (by rw [hlt, hfc]; omega) (u16_lt _ _) (by omega) (by rw [hfc]; omega) (by omega)),
+    (d := d) (by omega) gi_gc (by rfacts; rw [hfc, ← u16_bv]) (by rfacts)
+    (by rw [hlt, hfc]; omega) (u16_lt _ _) (by omega) (by rw [hfc]; omega)),
     (gi_getl (s := s) (d := (d : Int)))
 
 set_option maxHeartbeats 16000000 in
