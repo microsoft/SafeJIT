@@ -1,5 +1,6 @@
 import SafeJITX86.Sep.ToStrSimple
 import SafeJITX86.Sep.Intf.Snprintf
+import SafeJITX86.Sep.Intf.Strcpy
 
 /-! `to_string`'s `snprintf` cases: integers (`"%d"`), functions and natives
 (`"function %s() { … }"`) and plain objects (`"[object Object]"`), which format into the local
@@ -80,7 +81,7 @@ section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds fwrite_spec.Stmt] [SafeJIT.Holds libc_exit_spec.Stmt]
   [SafeJIT.Holds strlen_spec.Stmt] [SafeJIT.Holds malloc_spec.Stmt] [SafeJIT.Holds gc_add_spec.Stmt]
-  [SafeJIT.Holds snprintf_spec.Stmt]
+  [SafeJIT.Holds snprintf_spec.Stmt] [SafeJIT.Holds strcpy_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
 /-- At `snprintf`'s entry, called from one of `to_string`'s three `snprintf(buf, 64, fmt, rcx)`
@@ -378,6 +379,112 @@ theorem ts_obj {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     ⟨_, by simpa using FmtS.lits (args := []) tsObjQ (by decide) (FmtS.nil _), Nat.le_refl _⟩ (by decide) $$
     HC HΦ Hf [] Hs Hr Hl Hb Hz HW HJ K
   simp only [strsAt]; iempintro
+
+set_option maxHeartbeats 8000000 in
+/-- `0x4067e7`: `strcpy(buf, s)` of the read-only C string `cs` at RSI. -/
+theorem ts_cpy {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {nj : Nat}
+    {Gr : Vector (BitVec 64) 16} {f : Regs} {a : Addr} {cs : List Byte}
+    (hpr' : pm'.r = true) (hsl : 8 * tsWx nj ≤ sp.toNat) (hcfg : Cfg f)
+    (hrip : f .RIP = 0x4067e7#64) (h4 : (f .GPR)[4]! = sp - 216) (h6 : (f .GPR)[6]! = a)
+    (h0 : 0 ∉ cs) (hl : cs.length < 64) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ bytesQ a .discard pm (cs ++ [0]) -∗ tsB E Φ sp ra dq' pm' Gr nj -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  generalize hG : f .GPR = G0 at *
+  iintro #HC #HΦ #Hcs ⟨Hs, Hr, Hl, Hb, Hz, HW, HJ, K⟩
+  ihave #Hc := (show rtCtx pm ⊢ codeAt 0x406350#64 tsCode from
+    (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
+  ihave ⟨%hpm, #Ht, -⟩ := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from
+    by unfold rtCtx; exact .rfl) $$ HC
+  ihave ⟨%B, %hB, Hb⟩ := ts_buf _ $$ Hb
+  ihave ⟨⟨%w0, Hr⟩, -⟩ := slots_succ.1 $$ Hr
+  rw [ptsN_eq_bytes 8 (sp - 224) w0]
+  xstep Hc
+  xstep Hc
+  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by rfact [h4]
+  have e5 : (f .GPR)[5]! = sp - 120 := by rfact [h4]
+  have e7 : (f .GPR)[7]! = sp - 120 := by rfact [h4]
+  have e6 : (f .GPR)[6]! = a := by rfact [h6]
+  clear hgpr
+  generalize hG1 : f .GPR = G1 at *
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4067f4#64 := ⟨_, rfl⟩
+  xstep Hc with Hr writes (bytesOf 8 ra1)
+  all_goals try (rw [e4])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  have f4 : (f .GPR)[4]! = sp - 224 := by rfact [e4]
+  have f5 : (f .GPR)[5]! = sp - 120 := by rfact [e5]
+  have f7 : (f .GPR)[7]! = sp - 120 := by rfact [e7]
+  have f6 : (f .GPR)[6]! = a := by rfact [e6]
+  clear hgpr
+  rw [← List.take_append_drop (cs.length + 1) B]
+  ihave ⟨Hb, Hbr⟩ := (bytesQ_append _ _ (sp - 120)).1 $$ Hb
+  have S := strcpy_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (dq := .discard)
+    (ps := pm) (pd := rwPerm) (s := cs) (ds := B.take (cs.length + 1)) hcfg hrip rfl hpm rfl rfl
+    (by simp [hB]; omega)
+  rw [f4, f6, f7] at S
+  iapply S $$ Ht [] Hb Hr
+  · unfold cstrQ; isplit
+    · ipureintro; exact h0
+    · iexact Hcs
+  iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨-, -, Hb⟩ Hr
+  ihave Hr := ts_slot1 $$ Hr
+  have hlt : (B.take (cs.length + 1)).length = (cs ++ [0]).length := by simp [hB]; omega
+  rw [show (B.take (cs.length + 1)).length = (cs ++ [0]).length from hlt] at *
+  ihave Hb := (bytesQ_append _ _ (sp - 120)).2 $$ [Hb Hbr]
+  · iframe
+  have g4 : (f2 .GPR)[4]! = sp - 216 := by rw [h42]; bv_omega
+  have g5 : (f2 .GPR)[5]! = sp - 120 := (hk2 5 (by decide)).trans f5
+  clear S hk2 h42
+  generalize hGf : f2 .GPR = G2 at *
+  rw [hra1] at hrip2
+  xstep Hc
+  iapply ts_tail (cs := cs) (rest := B.drop (cs.length + 1)) hpr' hsl hcfg hrip (by rfact [g4]) (by rfact [g5])
+    (by simp [hB]; omega) h0 $$ HC HΦ Hs Hr Hl [Hb] Hz HW HJ K
+  rw [show cs ++ 0 :: B.drop (cs.length + 1) = cs ++ [0] ++ B.drop (cs.length + 1) by simp]
+  iexact Hb
+
+set_option maxHeartbeats 8000000 in
+/-- `0x4067c8`: an infinite or NaN double `v` is printed as `NaN`, `Infinity` or `-Infinity`. -/
+theorem ts_inf {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {nj : Nat}
+    {Gr : Vector (BitVec 64) 16} {f : Regs}
+    (hpr' : pm'.r = true) (hsl : 8 * tsWx nj ≤ sp.toNat) (hcfg : Cfg f)
+    (hrip : f .RIP = 0x4067c8#64) (h4 : (f .GPR)[4]! = sp - 216) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ tsB E Φ sp ra dq' pm' Gr nj -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  generalize hG : f .GPR = G0 at *
+  iintro #HC #HΦ HB
+  ihave #Hc := (show rtCtx pm ⊢ codeAt 0x406350#64 tsCode from
+    (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
+  ihave #Hn := (show rtCtx pm ⊢ bytesQ 0x412403#64 .discard pm ([78, 97, 78] ++ [0]) from (by
+    unfold rtCtx; iintro ⟨-, -, #Hro⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
+  ihave #Hm := (show rtCtx pm ⊢ bytesQ 0x412407#64 .discard pm ([45, 73, 110, 102, 105, 110, 105, 116,
+      121] ++ [0]) from (by
+    unfold rtCtx; iintro ⟨-, -, #Hro⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
+  ihave #Hi := (show rtCtx pm ⊢ bytesQ 0x412408#64 .discard pm ([73, 110, 102, 105, 110, 105, 116,
+      121] ++ [0]) from (by
+    unfold rtCtx; iintro ⟨-, -, #Hro⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  obtain ⟨hzf, hsf, -⟩ := hpost4 (by decide)
+  xstep Hc
+  by_cases hm : G0[7]! <<< (12#8 &&& 63#8) == 0
+  · rw [hm] at hrip
+    rw [BitVec.ofBool_true, if_neg (by decide)] at hrip
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    by_cases hs : G0[7]!.msb
+    · iapply ts_cpy (a := 0x412407#64) hpr' hsl hcfg hrip (by rfact [h4]) (by rfact [hs])
+        (by decide) (by decide) $$ HC HΦ Hm HB
+    · iapply ts_cpy (a := 0x412408#64) hpr' hsl hcfg hrip (by rfact [h4]) (by rfact [hs])
+        (by decide) (by decide) $$ HC HΦ Hi HB
+  · simp only [Bool.not_eq_true] at hm
+    rw [hm] at hrip
+    rw [BitVec.ofBool_false, if_pos (by decide)] at hrip
+    iapply ts_cpy (a := 0x412403#64) hpr' hsl hcfg hrip (by rfact [h4]) (by rfact [])
+      (by decide) (by decide) $$ HC HΦ Hn HB
 
 end heap
 
