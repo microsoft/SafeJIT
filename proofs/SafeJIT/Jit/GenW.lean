@@ -307,6 +307,35 @@ theorem w_li {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {
   rw [← hti, hE]
   gw_close 30 hn hn'
 
+theorem liCode_le64 (rd : Nat) (hrd : rd < 32) (v : BitVec 64) (i : JIn) (s : JS) :
+    (liCode rd v.toInt).length ≤ 11 := by
+  have h1 := BitVec.le_toInt v
+  have h2 := BitVec.toInt_lt (x := v)
+  have := (LI_bv rd v (Nat.le_refl _)).le { i with fc := { i.fc with nlocals := 0 } } s (by simp)
+  rw [exec_LI hrd _ (by omega) (by omega)] at this
+  simp at this; omega
+
+set_option maxHeartbeats 8000000 in
+/-- `LI(j, rd, v)` for any 64-bit `v`. -/
+theorem w_liAny {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {rd : Nat}
+    (hn : 48 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 rd) (hrd : rd < 32)
+    (hl : s.buf.length + 11 < 2 ^ 28) :
+    ⊢ GSpec e Φ n &LI#64 y f s (LI rd (y 12).toInt) noRes := by
+  unfold GSpec gP
+  iintro #⟨Hc, HR, HΦ, -⟩ HW K
+  gw_open 48 hn hn'
+  have hx1 := BitVec.le_toInt (y 12)
+  have hx2 := BitVec.toInt_lt (x := y 12)
+  simp only [Nat.add_one_sub_one] at hx1 hx2
+  iapply li_bin 3 (by omega) y f e.os Φ e.pm s.buf rd hc.r0 hc.r3 hc.sp e.hpm (by rw [hc.r10]; exact e.hj)
+    hrd h11 (by omega) (by omega) $$ Hc HR HΦ Hk Hos HS He HA [HJ]
+  · rw [hc.r10]; iexact HJ
+  iintro %y' %L %hcl Hk Hos HS He HA HJ
+  obtain ⟨hcl, hE, -⟩ := hcl
+  iapply K $$ %y' %⟨hcl, trivial⟩
+  rw [hE]
+  gw_close 48 hn hn'
+
 set_option maxHeartbeats 8000000 in
 theorem w_forgetAll {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS}
     (hn : 2 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (hT : TL e.i s) :

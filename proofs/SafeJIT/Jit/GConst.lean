@@ -8,27 +8,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [GDeps]
 
-set_option maxHeartbeats 8000000 in
-/-- `LI(j, rd, v)` for any 64-bit `v`. -/
-theorem w_liAny {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {rd : Nat}
-    (hn : 48 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 rd) (hrd : rd < 32)
-    (hl : s.buf.length + 11 < 2 ^ 28) :
-    ⊢ GSpec e Φ n &LI#64 y f s (LI rd (y 12).toInt) noRes := by
-  unfold GSpec gP
-  iintro #⟨Hc, HR, HΦ, -⟩ HW K
-  gw_open 48 hn hn'
-  have hx1 := BitVec.le_toInt (y 12)
-  have hx2 := BitVec.toInt_lt (x := y 12)
-  simp only [Nat.add_one_sub_one] at hx1 hx2
-  iapply li_bin 3 (by omega) y f e.os Φ e.pm s.buf rd hc.r0 hc.r3 hc.sp e.hpm (by rw [hc.r10]; exact e.hj)
-    hrd h11 (by omega) (by omega) $$ Hc HR HΦ Hk Hos HS He HA [HJ]
-  · rw [hc.r10]; iexact HJ
-  iintro %y' %L %hcl Hk Hos HS He HA HJ
-  obtain ⟨hcl, hE, -⟩ := hcl
-  iapply K $$ %y' %⟨hcl, trivial⟩
-  rw [hE]
-  gw_close 48 hn hn'
-
 def constTy (v : BitVec 64) : Nat :=
   if v >>> 48 = 0xFFF9#64 then AT_INT else if v >>> 48 < 0xFFF9#64 then AT_DOUBLE
   else if v = V_TRUE ∨ v = V_FALSE then AT_BOOL else AT_UNKNOWN
@@ -50,14 +29,6 @@ theorem exec_boxInt' (r : Nat) (i : JIn) (s : JS) :
 /-- The code `gen_const` emits before `store_stack`. -/
 def constW (v : BitVec 64) : List W :=
   if v >>> 48 = 0xFFF9#64 then liCode T0 (v.setWidth 32).toInt ++ bxW T0 else liCode T0 v.toInt
-
-theorem liCode_le64 (rd : Nat) (hrd : rd < 32) (v : BitVec 64) (i : JIn) (s : JS) :
-    (liCode rd v.toInt).length ≤ 11 := by
-  have h1 := BitVec.le_toInt v
-  have h2 := BitVec.toInt_lt (x := v)
-  have := (LI_bv rd v (Nat.le_refl _)).le { i with fc := { i.fc with nlocals := 0 } } s (by simp)
-  rw [exec_LI hrd _ (by omega) (by omega)] at this
-  simp at this; omega
 
 theorem constW_len (v : BitVec 64) (i : JIn) (s : JS) : (constW v).length ≤ 14 := by
   unfold constW; split
@@ -100,10 +71,6 @@ theorem constTy_isBool {v : BitVec 64} (h : ¬v >>> 48 = 0xFFF9#64) (hb : 65528#
   have h3 : v = V_TRUE ∨ v = V_FALSE := by
     unfold V_TRUE V_FALSE; bv_decide
   simp only [constTy, h, this, h3, if_false, if_true]
-
-omit G in
-theorem ex32_eq (x : BitVec 64) : BitVec.extractLsb' 0 32 x = x.setWidth 32 := by
-  ext i hi; simp
 
 set_option maxHeartbeats 8000000 in
 theorem w_const {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {d : Nat}
