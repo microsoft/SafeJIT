@@ -97,6 +97,18 @@ theorem Holds.store {μ : Mem} {a : Addr} {p : Perm} {bs : List Byte} (h : Holds
     h j (by omega), Mem.sub_add_ofNat a (show j < 2 ^ 64 by omega), bytesOf_getD n w j hj]
   rfl
 
+theorem leBytes_bytesOf4 (w : BitVec 32) : leBytes 4 (fun j => (bytesOf 4 w).getD j 0) = w := by
+  have key : ∀ w : BitVec 32, leBytes 4 (fun j => (bytesOf 4 w).getD j 0) = w := by
+    intro w; simp [bytesOf, leBytes]; bv_decide
+  exact key w
+
+/-- A 4-byte word held at `a` loads. -/
+theorem Holds.load4 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec 32} (h : Holds μ a p (bytesOf 4 w))
+    (hw : a.toNat + (bytesOf 4 w).length < 2 ^ 64) : μ.load a 4 = some w := by
+  have := h.load hw (n := 4) (off := 0) (by simp)
+  simp only [BitVec.ofNat_eq_ofNat, BitVec.add_zero, Nat.zero_add] at this
+  exact this.trans (congrArg some (leBytes_bytesOf4 w))
+
 variable [G : EngineGS]
 
 theorem ptsN_of_bytes {a : Addr} {p : Perm} {n : Nat} {w : BitVec (8 * n)} :

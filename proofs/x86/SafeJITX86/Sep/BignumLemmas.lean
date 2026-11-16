@@ -26,17 +26,6 @@ def setLimb (ds : List Byte) (i : Nat) (w : BitVec (8 * 4)) : List Byte :=
     (h : 4 * i + 4 ≤ ds.length) : (setLimb ds i w).length = ds.length :=
   bytes_set_word ds (4 * i) 4 w h
 
-theorem leBytes_bytesOf4 (w : BitVec (8 * 4)) : leBytes 4 (fun j => (bytesOf 4 w).getD j 0) = w := by
-  have key : ∀ w : BitVec 32, leBytes 4 (fun j => (bytesOf 4 w).getD j 0) = w := by
-    intro w; simp [bytesOf, leBytes]; bv_decide
-  exact key w
-
-/-- A 4-byte word held at `a` loads. -/
-theorem Holds.load4 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec (8 * 4)} (h : Holds μ a p (bytesOf 4 w))
-    (hw : a.toNat + (bytesOf 4 w).length < 2 ^ 64) : μ.load a 4 = some w := by
-  have := h.load hw (n := 4) (off := 0) (by simp)
-  simp only [BitVec.ofNat_eq_ofNat, BitVec.add_zero, Nat.zero_add] at this
-  exact this.trans (congrArg some (leBytes_bytesOf4 w))
 
 theorem leBytes_bytesOf8 (w : BitVec (8 * 8)) : leBytes 8 (fun j => (bytesOf 8 w).getD j 0) = w := by
   have key : ∀ w : BitVec 64, leBytes 8 (fun j => (bytesOf 8 w).getD j 0) = w := by

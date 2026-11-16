@@ -101,17 +101,6 @@ theorem st_endIn_at {e s : Addr} {n k : Nat} {v : BitVec (8 * 8)} (hal : e.toNat
 
 theorem canonical_at {a b : Addr} (hl : Canonical b) (h : a = b) : Canonical a := h ▸ hl
 
-omit G in
-theorem leBytes_bytesOf4 (w : BitVec 32) : leBytes 4 (fun j => (bytesOf 4 w).getD (0 + j) 0) = w := by
-  simp [bytesOf, leBytes]
-  bv_decide
-
-omit G in
-theorem Holds.load4 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec 32} (h : Holds μ a p (bytesOf 4 w))
-    (hw : a.toNat + (bytesOf 4 w).length < 2 ^ 64) : μ.load a 4 = some w := by
-  have := h.load hw (n := 4) (off := 0) (by simp)
-  simp only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] at this
-  exact this.trans (congrArg some (leBytes_bytesOf4 w))
 
 omit G in
 theorem Holds.readable4 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec 32} (h : Holds μ a p (bytesOf 4 w))

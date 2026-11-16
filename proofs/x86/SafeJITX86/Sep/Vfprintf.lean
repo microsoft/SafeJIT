@@ -29,13 +29,6 @@ theorem bytesOf_16 (V : BitVec 128) :
   simp only [bytesOf, List.cons_append, List.nil_append, List.cons.injEq, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> bv_decide
 
-theorem Holds.load4 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec 32} (h : Holds μ a p (bytesOf 4 w))
-    (hw : a.toNat + (bytesOf 4 w).length < 2 ^ 64) : μ.load a 4 = some w := by
-  have := h.load hw (n := 4) (off := 0) (by simp [bytesOf])
-  simp only [BitVec.ofNat_eq_ofNat, BitVec.add_zero, Nat.zero_add] at this
-  refine this.trans (congrArg some ?_)
-  simp [bytesOf, leBytes]
-  bv_decide
 
 variable [G : EngineGS]
 

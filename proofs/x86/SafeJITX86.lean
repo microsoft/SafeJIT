@@ -201,6 +201,17 @@ import SafeJITX86.Sep.Eq
 import SafeJITX86.Sep.StrtolEntry
 import SafeJITX86.Sep.Strtol
 import SafeJITX86.Sep.ZmmFrameTest
+import SafeJITX86.Sep.BignumLemmas
+import SafeJITX86.Sep.Bignum
+import SafeJITX86.Sep.BignumMul
+import SafeJITX86.Sep.BignumMuladd
+import SafeJITX86.Sep.BignumMulpow
+import SafeJITX86.Sep.BignumLeaf
+import SafeJITX86.Sep.BignumShr1
+import SafeJITX86.Sep.BignumDiv
+import SafeJITX86.Sep.BignumSub
+import SafeJITX86.Sep.BignumShl
+import SafeJITX86.Sep.BignumShlSpec
 import SafeJITX86.Sep.Fmt
 import SafeJITX86.Sep.Vfprintf
 import SafeJITX86.Sep.Perror
