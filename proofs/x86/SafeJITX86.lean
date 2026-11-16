@@ -277,3 +277,4 @@ import SafeJITX86.Sep.Intf.Snprintf
 import SafeJITX86.Bridges
 import SafeJITX86.Start
 import SafeJITX86.Sep.Libc
+import SafeJITX86.Sep.JsErrorProof
