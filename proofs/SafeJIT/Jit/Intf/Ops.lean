@@ -621,6 +621,9 @@ theorem PendAt.agree {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat} {x y : N
   split
   · rw [hy k h1 h2]
   · rfl
+theorem PendAt.mono {pk : List Nat} {pa : List (BitVec 64)} {pb pb' : Nat} {x : Nat → BitVec 64}
+    {ls st : List (BitVec 64)} (h : PendAt pk pa pb x ls st) (hb : pb ≤ pb') : PendAt pk pa pb' x ls st :=
+  ⟨by have := h.1; omega, fun k h1 h2 => h.2 k (by omega) h2⟩
 theorem PendAt.nil {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat} {x : Nat → BitVec 64}
     {ls st : List (BitVec 64)} (h : st.length ≤ pb) : PendAt pk pa pb x ls st :=
   ⟨by omega, fun k h1 h2 => by omega⟩
@@ -672,6 +675,9 @@ theorem jResP_val {k : Nat} (h1 : pb ≤ k) (h2 : k < st.length) :
 /-- The frame part of `jResP`. -/
 def jValP (pb : Nat) (st : List (BitVec 64)) : IP :=
   iprop(□ (∀ (k : Nat) (v : BitVec 64), ⌜pb ≤ k ∧ st[k]? = some v⌝ → valOk v))
+theorem jValP_mono {pb' : Nat} (hb : pb ≤ pb') : jValP pb st ⊢ jValP pb' st := by
+  unfold jValP; iintro #H; imodintro; iintro %k %v %⟨h1, h2⟩
+  iapply H $$ %k %v %⟨by omega, h2⟩
 theorem jResP_open : jResP ε Φ pk pa pb x ls st ⊢ jRes ε Φ ls (st.take pb) ∗ jValP pb st := by
   unfold jResP jValP; iintro ⟨-, R, #Hv⟩; iframe R; iexact Hv
 theorem jResP_close {pk' : List Nat} {pa' : List (BitVec 64)} {x' : Nat → BitVec 64}
@@ -889,6 +895,28 @@ spec_theorem wp_pushV {pk : List Nat} {pa : List (BitVec 64)} {pb rs : Nat} (h1 
       ▷ (jResP ε Φ (pk.set st.length P_REG) (pa.set st.length 0) (min st.length pb) (updX x (preg st.length) (x rs)) ls
           (st ++ [x rs]) -∗
         WP (AExpr.run ⟨ipc ε.B (n + 1), updX x (preg st.length) (x rs), f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }}
+
+/-- Materialize the pending slots `[k, k + c)` (`t1` and `t6` are scratch). -/
+spec_theorem wp_flushW {pk : List Nat} {pa : List (BitVec 64)} {k c : Nat}
+    (hC : Seg (compile ε.i).buf n (flushW ε.i.fc.nlocals pk pa k c)) (hr : RegsOk ε x ls)
+    (hls : ls.length = ε.i.fc.nlocals) (hkc : k + c ≤ st.length) (hm : st.length ≤ ε.i.fc.maxStack) :
+    ⊢ jCtx ε Φ -∗ jResP ε Φ pk pa k x ls st -∗
+      (∀ x' : Nat → BitVec 64, ⌜∀ j, j ≠ T1 → j ≠ T6 → x' j = x j⌝ -∗
+          jResP ε Φ pk pa (k + c) x' ls st -∗
+          WP (AExpr.run ⟨ipc ε.B (n + (flushW ε.i.fc.nlocals pk pa k c).length), x', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }}
+
+/-- `flushBelow m`: materialize the pending slots below `m`. -/
+spec_theorem wp_flushBelow {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat} {m : Int}
+    (hC : Seg (compile ε.i).buf n (flushW ε.i.fc.nlocals pk pa pb (min (m - pb).toNat NPOOL)))
+    (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hm1 : m ≤ st.length)
+    (hm : st.length ≤ ε.i.fc.maxStack) :
+    ⊢ jCtx ε Φ -∗ jResP ε Φ pk pa pb x ls st -∗
+      (∀ x' : Nat → BitVec 64, ⌜∀ j, j ≠ T1 → j ≠ T6 → x' j = x j⌝ -∗
+          jResP ε Φ pk pa (if (pb : Int) < m then m.toNat else pb) x' ls st -∗
+          WP (AExpr.run ⟨ipc ε.B (n + (flushW ε.i.fc.nlocals pk pa pb (min (m - pb).toNat NPOOL)).length),
+            x', f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }}
 
 end

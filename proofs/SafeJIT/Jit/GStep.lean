@@ -402,9 +402,6 @@ theorem step_end {e : GEnv} {Φ : Byte → IP} {n : Nat} {f y x : Nat → BitVec
   rw [show k - 1 = k - 2 + 1 by omega]
   iexact HW
 
-theorem gTL_preInsn {i : JIn} {t : JS} (pc : Nat) (h : TL i t) : TL i (preInsn pc i t) := by
-  unfold SafeJIT.Jit.preInsn TL at *; split <;> simp_all [faState]
-
 omit G in
 theorem gSw_lw (a : Nat) :
     BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.ofNat 32 a)) = BitVec.ofInt 32 (a : Int) := by
@@ -498,7 +495,7 @@ theorem step_main {e : GEnv} {Φ : Byte → IP} {n : Nat} {f y x : Nat → BitVe
   have hfc := e.hfc
   obtain ⟨k1, k2, k3, k4⟩ := gPreInsn_keep pc e.i s
   obtain ⟨f1, f2⟩ := preInsn_fix pc e.i s
-  have hT' := gTL_preInsn pc hTL
+  have hT' := TL.preInsn pc hTL
   unfold TL at hT'; rw [hfc] at hT'
   have hfl := gFixW_len_le hw
   have hp := w_insn (e := e) (Φ := Φ) (n := n - 8) (y := z) (f := f) (s := preInsn pc e.i s) (pc := pc)

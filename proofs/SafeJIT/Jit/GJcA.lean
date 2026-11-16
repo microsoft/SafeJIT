@@ -7,10 +7,6 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-theorem TL.genStep_exec (pc : Nat) (i : JIn) (s : JS) (h : TL i s) : TL i (exec (genStep pc) i s).2 := by
-  have := TL.genStep_spec pc i s h
-  simpa [exec, Std.Do.wp, Std.Do.Triple] using this
-
 /-- How far a step advances: one instruction, or a compare fused with the following branch. -/
 theorem genStep_size (pc : Nat) (i : JIn) (t : JS) :
     (exec (genStep pc) i t).1.1 = opSize (i.fc.byte pc) ∨
@@ -50,17 +46,6 @@ theorem traj_walk {i : JIn} (hW : i.fc.WalkWF) (n : Nat) (h : (traj i n).1 < i.f
     by_cases hc : (traj i n).1 < i.fc.len
     · rw [if_pos hc] at h ⊢; exact (genStep_walk hW _ (ih hc) hc).2 h
     · rw [if_neg hc] at h ⊢; exact ih h
-
-theorem TL.startState (i : JIn) : TL i (startState i) := by
-  rw [startState_eq]; simp [TL, faState]
-
-theorem traj_TL (i : JIn) (n : Nat) : TL i (traj i n).2 := by
-  induction n with
-  | zero => exact TL.startState i
-  | succ n ih =>
-    simp only [traj]; split
-    · exact TL.genStep_exec _ i _ ih
-    · exact ih
 
 theorem traj_bounds {i : JIn} (hwf : i.fc.CodeWF) (n : Nat) :
     (traj i n).2.buf.length + 200 < 2 ^ 28 ∧ (traj i n).2.deoptExit < 2 ^ 28 ∧

@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Jit.Intf.VCode
+import SafeJIT.Jit.Intf.Snap
 
 /-! The interface of `SafeJIT.Jit.Step`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/

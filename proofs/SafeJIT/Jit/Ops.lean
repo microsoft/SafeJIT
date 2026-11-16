@@ -608,6 +608,149 @@ spec_holds wp_fetch := by
 
 end
 
+/-! ### Flushing the pending slots -/
+
+/-- A state whose loads of the slot `k` read the pending slot `k`. -/
+def pendS (pk : List Nat) (pa : List (BitVec 64)) (k : Nat) : JS :=
+  ⟨[], [], [], 0, 0, [], 0, [], [], [], false, true, k, pk, pa, 0, [], []⟩
+@[simp] theorem pendS_pk {pk : List Nat} {pa : List (BitVec 64)} {k : Nat} : (pendS pk pa k).pkind = pk := rfl
+@[simp] theorem pendS_pa {pk : List Nat} {pa : List (BitVec 64)} {k : Nat} : (pendS pk pa k).parg = pa := rfl
+@[simp] theorem pendS_pb {pk : List Nat} {pa : List (BitVec 64)} {k : Nat} : (pendS pk pa k).pb = k := rfl
+
+section
+variable [G : EngineGS] [HG : HeapGS]
+variable [Holds SafeJIT.Jit.wp_epi.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
+variable [Holds SafeJIT.Jit.wp_li.Stmt]
+variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
+variable [Holds SafeJIT.Jit.wp_boxWr.Stmt]
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {n : Nat}
+  {pk : List Nat} {pa : List (BitVec 64)}
+
+/-- Store `rs`, which holds the pending slot `k`, into the frame. -/
+theorem wp_matPush {k rs : Nat} (h1 : rs < 32) (h31 : rs ≠ 31) (hk : k < st.length) (hx : x rs = st[k])
+    (hC : Seg (compile ε.i).buf n (sdxCode rs S1 (((ε.i.fc.nlocals : Int) + (k : Int)) * 8)))
+    (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hm : st.length ≤ ε.i.fc.maxStack) :
+    ⊢ jCtx ε Φ -∗ jResP ε Φ pk pa k x ls st -∗
+      (∀ x' : Nat → BitVec 64, ⌜∀ j, j ≠ T1 → j ≠ T6 → x' j = x j⌝ -∗
+          jResP ε Φ pk pa (k + 1) x' ls st -∗
+          WP (AExpr.run ⟨ipc ε.B (n + (sdxCode rs S1 (((ε.i.fc.nlocals : Int) + (k : Int)) * 8)).length), x', f⟩)
+            {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }} := by
+  iintro #Hj R K
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  ihave ⟨%hP, R⟩ := jResP_pend $$ R
+  ihave ⟨R, #Hok⟩ := jResP_val (Nat.le_refl k) hk $$ R
+  ihave ⟨R, Hv⟩ := jResP_open $$ R
+  have hlen : (st.take k).length = k := by simp; omega
+  iapply (wp_pushF (st := st.take k) h1 h31 hC hr (by rw [hls, hlen]; push_cast; rfl) (by omega) (by omega))
+    $$ Hj R
+  · rw [hx]; iexact Hok
+  iintro !> R
+  have ht : st.take k ++ [x rs] = st.take (k + 1) := by
+    rw [List.take_add_one, hx, List.getElem?_eq_getElem hk]; rfl
+  rw [ht]
+  have hP' : PendAt pk pa (k + 1) (scr x S1 (((ε.i.fc.nlocals : Int) + (k : Int)) * 8)) ls st :=
+    (hP.agree (fun j _ _ => scr_ne (preg_nT6 j))).mono (Nat.le_succ k)
+  ihave Hv := jValP_mono (Nat.le_succ k) $$ Hv
+  ihave R := jResP_close hP' $$ [R Hv]
+  · iframe R; iexact Hv
+  iapply K $$ %_ %(fun j _ e2 => scr_ne e2) R
+
+theorem wp_mat {k : Nat}
+    (hC : Seg (compile ε.i).buf n (matW ε.i.fc.nlocals k (pk.getD k 0) (pa.getD k 0)))
+    (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hk : k < st.length)
+    (hm : st.length ≤ ε.i.fc.maxStack) :
+    ⊢ jCtx ε Φ -∗ jResP ε Φ pk pa k x ls st -∗
+      (∀ x' : Nat → BitVec 64, ⌜∀ j, j ≠ T1 → j ≠ T6 → x' j = x j⌝ -∗
+          jResP ε Φ pk pa (k + 1) x' ls st -∗
+          WP (AExpr.run ⟨ipc ε.B (n + (matW ε.i.fc.nlocals k (pk.getD k 0) (pa.getD k 0)).length), x', f⟩)
+            {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc ε.B n, x, f⟩) {{ Φ }} := by
+  iintro #Hj R K
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  ihave ⟨%hP, R⟩ := jResP_pend $$ R
+  have hP1 := (hP.2 k (Nat.le_refl k) hk).1
+  rw [List.getElem?_eq_getElem hk, Option.some.injEq] at hP1
+  have hkn : ((k : Int)).toNat = k := Int.toNat_natCast k
+  unfold matW at hC ⊢
+  simp only [hkn] at hC ⊢
+  by_cases hR : pk.getD k 0 = P_REG
+  · simp only [if_pos hR] at hC ⊢
+    iapply (wp_matPush (preg_lt k) (preg_nT6 k) hk (by rw [hP1]; unfold pval; rw [if_pos hR]) hC hr hls hm)
+      $$ Hj R K
+  simp only [if_neg hR] at hC ⊢
+  by_cases hL : pk.getD k 0 = P_LOCAL ∧ (pa.getD k 0).toInt < NLREG
+  · simp only [if_pos hL] at hC ⊢
+    obtain ⟨hal, ha16⟩ := (hP.2 k (Nat.le_refl k) hk).2 hL.1
+    have hti : (pa.getD k 0).toInt = (pa.getD k 0).toNat :=
+      BitVec.toInt_eq_toNat_of_lt (by omega)
+    have hlt : (pa.getD k 0).toNat < NLREG := by have := hL.2; rw [hti] at this; omega
+    iapply (wp_matPush (locReg_lt _) (fun h => locReg_nc hlt (h ▸ (by decide : (31 : Nat) ∈ callerSaved))) hk (by
+        rw [hP1]; unfold pval; rw [if_neg hR, if_pos hL.1]
+        rw [hr.2.2.2.2.2.2.2.2.2.2 _ _ hlt (List.getElem?_eq_getElem hal)]
+        rw [List.getD_eq_getElem?_getD (l := ls), List.getElem?_eq_getElem hal]; rfl) hC hr hls hm)
+      $$ Hj R K
+  simp only [if_neg hL] at hC ⊢
+  have hlw : (if pk.getD k 0 = P_LOCAL then lLocW T1 ((pa.getD k 0).setWidth 32).toInt
+      else lConstW T1 (pa.getD k 0)) = lsW ε.i.fc.nlocals (pendS pk pa k) T1 k := by
+    rw [lsW]; dsimp only [pendS]
+    rw [if_neg (show ¬((k : Int) < (k : Int) ∨ true = false) by simp), hkn, if_neg hR]; rfl
+  rw [hlw] at hC ⊢
+  obtain ⟨c1, c2⟩ := Seg.append.1 hC
+  have W := wp_fetch (ε := ε) (Φ := Φ) (f := f) (s := pendS pk pa k) (rd := T1) (k := k) (by decide) (by decide)
+    (by decide) c1 hr hls hk (by omega) (.inr rfl)
+  simp only [pendS_pk, pendS_pa, pendS_pb] at W
+  iapply W $$ Hj R
+  iintro !> %x1 %⟨e1, e2⟩ R #Hok
+  have hT1 : ∀ j, preg j ≠ T1 := fun j h => absurd (h ▸ preg_mem j) (by decide)
+  ihave R := jResP_agree (st := st) (x := x) (y := x1) (fun j _ _ => e2 _ (hT1 j) (preg_nT6 j)) $$ R
+  have hr1 : RegsOk ε x1 ls := hr.fetch (by decide) e2
+  rw [List.length_append, ← Nat.add_assoc]
+  iapply (wp_matPush (show T1 < 32 by decide) (by decide) hk e1 c2 hr1 hls hm) $$ Hj R
+  iintro %x' %hx' R
+  iapply K $$ %x' %(fun j a b => (hx' j a b).trans (e2 j a b)) R
+
+spec_holds wp_flushW := by
+  induction c generalizing k x n with
+  | zero =>
+    simp only [flushW, List.length_nil, Nat.add_zero]
+    iintro #Hj R K
+    iapply K $$ %x %(fun _ _ _ => rfl) R
+  | succ c ih =>
+    simp only [flushW] at hC ⊢
+    obtain ⟨c1, c2⟩ := Seg.append.1 hC
+    iintro #Hj R K
+    iapply (wp_mat c1 hr hls (by omega) hm) $$ Hj R
+    iintro %x1 %e1 R
+    have hr1 : RegsOk ε x1 ls := hr.agree (fun j hj => e1 j (fun h => hj (h ▸ (by decide)))
+      (fun h => hj (h ▸ (by decide))))
+    iapply (ih c2 hr1 (by omega)) $$ Hj R
+    iintro %x' %hx' R
+    rw [show k + 1 + c = k + (c + 1) by omega, Nat.add_assoc, ← List.length_append]
+    iapply K $$ %x' %(fun j a b => (hx' j a b).trans (e1 j a b)) R
+
+spec_holds wp_flushBelow := by
+  iintro #Hj R K
+  ihave ⟨%hP, R⟩ := jResP_pend $$ R
+  by_cases hlt : (pb : Int) < m
+  · have hc : min (m - pb).toNat NPOOL = (m - pb).toNat := by
+      have := hP.1; simp only [NPOOL] at *; omega
+    rw [hc] at hC ⊢
+    rw [if_pos hlt]
+    iapply (wp_flushW hC hr hls (by omega) hm) $$ Hj R
+    iintro %x' %hx' R
+    rw [show pb + (m - pb).toNat = m.toNat by omega]
+    iapply K $$ %x' %hx' R
+  · have hc : min (m - pb).toNat NPOOL = 0 := by omega
+    rw [hc, if_neg hlt]
+    simp only [flushW, List.length_nil, Nat.add_zero]
+    iapply K $$ %x %(fun _ _ _ => rfl) R
+
+end
+
 /-! ### The virtual instructions -/
 
 section
