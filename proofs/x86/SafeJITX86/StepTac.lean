@@ -14,7 +14,11 @@ lemma `L` (possibly with named arguments for data values, e.g.
   data accesses are left as goals, in that order, followed by the
   continuation, in which `f`, `hcfg`, `hrip`, `hgpr`, `hzf`, … now describe the
   state after the instruction (the old ones are shadowed), simplified with
-  the old register facts.
+  the old register facts.  Every bridge lemma states the vector register file
+  (`f' .ZMM = f .ZMM` for the integer instructions), so `hzmm` is carried
+  along: from `hzmm : f .ZMM = Z` it is again `hzmm : f .ZMM = Z` after the
+  step, and without one it relates the new `f .ZMM` to the old (`f✝ .ZMM`),
+  and from then on to that state.
 
 Without `L`, `x86_step` tries the bridge lemmas (`cycle_*`) whose literal
 instruction bytes match the code, and uses one that applies, preferring one
@@ -317,12 +321,18 @@ def stepWith (lem : Term) : TacticM (Nat × Array Name) := do
     let some (_, _, evl) := cs.getLast!.eq? | throwError "x86_step: no event list"
     let mut l ← whnfR evl
     let mut k := off
+    let mut prev? : Option (Lean.Expr × Nat) := none
     while l.isAppOfArity ``List.cons 3 do
       let ev ← whnfR (l.getArg! 1)
       if ev.isAppOfArity ``MemEv.read 4 &&
           (ev.getArg! 0).getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
         let n ← natLit (ev.getArg! 2)
         let w ← instantiateMVars (ev.getArg! 3)
+        -- A re-fetch of the previous address (SSE bridges read the ModRM byte twice).
+        let a ← instantiateMVars (ev.getArg! 1)
+        if let some (pa, pk) := prev? then
+          if a == pa then k := pk
+        prev? := some (a, k)
         let v := leVal bs k n
         if w.isMVar then
           let wty ← whnf (← inferType w)
@@ -498,6 +508,7 @@ def bytesMatch (c : Name) (bs : Array Nat) (off : Nat) : MetaM Bool :=
     let some (_, _, evl) := (conjuncts pb).getLast!.eq? | return false
     let mut l ← whnfR evl
     let mut k := off
+    let mut prev? : Option (Lean.Expr × Nat) := none
     let mut any := false
     while l.isAppOfArity ``List.cons 3 do
       let ev ← whnfR (l.getArg! 1)
@@ -505,6 +516,10 @@ def bytesMatch (c : Name) (bs : Array Nat) (off : Nat) : MetaM Bool :=
           (ev.getArg! 0).getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
         any := true
         let some n ← evalNat (← instantiateMVars (ev.getArg! 2)) | return false
+        let a ← instantiateMVars (ev.getArg! 1)
+        if let some (pa, pk) := prev? then
+          if a == pa then k := pk
+        prev? := some (a, k)
         if k + n > bs.size then return false
         if let some v ← litVal? (ev.getArg! 3) then
           unless v == leVal bs k n do return false

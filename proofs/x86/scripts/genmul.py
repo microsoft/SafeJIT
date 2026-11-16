@@ -57,14 +57,14 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
     (htx : TextPC pc) {args} :
     {letstr}TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + {j} ∧
       f' .GPR = {gpr} ∧
-      evs = [{', '.join(evs)}]) orc
+      f' .ZMM = f .ZMM ∧ evs = [{', '.join(evs)}]) orc
       [{', '.join(orc)}] f cycle := by
 {intro_line}  unfold TextPC at htx
   cases h
   twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, gprAt, {simp_names}idx_op]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
