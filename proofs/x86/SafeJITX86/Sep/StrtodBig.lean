@@ -1,0 +1,178 @@
+/-
+`strtod`'s bignum phase (`0x410cc5`–): `num = digits * 10^e`, `den = 1`, scaled to 55
+significant bits and divided bit by bit, then rounded by `__make_double`.
+-/
+import SafeJITX86.Sep.StrtodCall
+import SafeJITX86.Sep.LibcSys
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
+
+namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
+open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open SafeJIT.Proc (Addr Mem Byte Perm OS)
+open SafeJIT.X86
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+variable [G : EngineGS]
+
+omit G in
+theorem sd_leBytes_bytesOf : ∀ (n : Nat) (w : BitVec (8 * n)),
+    leBytes n (fun j => (bytesOf n w).getD j 0) = w
+  | 0, w => by simp [leBytes]; exact (BitVec.eq_nil w).symm
+  | n + 1, w => by
+    simp only [leBytes, bytesOf, List.getD_cons_zero, List.getD_cons_succ, sd_leBytes_bytesOf n]
+    apply BitVec.eq_of_getLsbD_eq; intro i hi
+    simp only [BitVec.getLsbD_cast, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
+    by_cases h : i < 8
+    · simp [h]
+    · rw [show 8 + (i - 8) = i by omega]
+      simp [h, show i - 8 < 8 * n by omega]
+
+section
+variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
+  {Gr : Vector (BitVec 64) 16} {s e : Addr} {dq : DFrac} {ps : Perm} {str : List Byte}
+
+set_option maxHeartbeats 4000000 in
+/-- `movl $0x22,errno` at `0x410e00`, then the exit. -/
+theorem sd_e00 (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410e00#64)
+    (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
+    ⊢ codeAt 0x4109e0#64 strtodCode -∗ sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+      bytesQ sp dq' pm' (qword ra) -∗ sdP s e dq ps str -∗ errno -∗ bnAt 0x43cd40#64 -∗
+      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  generalize hG : f .GPR = G0 at *
+  iintro #Hc HF Hs Hr HP He HN HM K
+  ihave He := errno_open $$ He
+  icases He with ⟨%w, He⟩
+  xstep Hc with He writes (bytesOf 4 (0x22#32))
+  · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp)
+  · simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp)
+  · exact writes_store _
+  · exact hdat.store (n := 4) (by simp) (by decide) _
+  ihave He := errno_intro $$ He
+  iapply (sd_exit hpr' hcfg _ (.inl rfl) hrip (by rw [hgpr]; exact h4) (by rw [hgpr]; exact h15)
+    iprop(sdP s e dq ps str ∗ errno ∗ bnAt 0x43cd40#64 ∗ bnAt 0x43cb20#64)) $$ Hc HF Hs Hr [HP He HN HM] K
+  iframe HP; iframe He; iframe HN; iexact HM
+set_option maxHeartbeats 4000000 in
+/-- `0x410de2`: `errno = ERANGE` unless the result is finite (the infinity check). -/
+theorem sd_de2 (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410de2#64)
+    (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
+    ⊢ codeAt 0x4109e0#64 strtodCode -∗ sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+      bytesQ sp dq' pm' (qword ra) -∗ sdP s e dq ps str -∗ errno -∗ bnAt 0x43cd40#64 -∗
+      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  generalize hG : f .GPR = G0 at *
+  iintro #Hc HF Hs Hr HP He HN HM K
+  xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
+  split at hrip
+  · iapply (sd_e00 hpr' hcfg hrip (by rw [hgpr]; exact h4) (by rw [hgpr]; exact h15)) $$
+      Hc HF Hs Hr HP He HN HM K
+  xstep Hc
+  split at hrip
+  · iapply (sd_exit hpr' hcfg _ (.inl rfl) hrip (by rw [hgpr]; exact h4) (by rw [hgpr]; exact h15)
+      iprop(sdP s e dq ps str ∗ errno ∗ bnAt 0x43cd40#64 ∗ bnAt 0x43cb20#64)) $$ Hc HF Hs Hr [HP He HN HM] K
+    iframe HP; iframe He; iframe HN; iexact HM
+  xstep Hc
+  iapply (sd_e00 hpr' hcfg hrip (by rw [hgpr]; exact h4) (by rw [hgpr]; exact h15)) $$
+    Hc HF Hs Hr HP He HN HM K
+
+set_option maxHeartbeats 4000000 in
+/-- After `__make_double` (`0x410dd6`), or `0x410ebe` (overflow in the scaling). -/
+theorem sd_fin (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (pc : Addr)
+    (hpc : pc = 0x410dd6#64 ∨ pc = 0x410ebe#64) (hrip : f .RIP = pc)
+    (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
+    ⊢ codeAt 0x4109e0#64 strtodCode -∗ sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+      bytesQ sp dq' pm' (qword ra) -∗ sdP s e dq ps str -∗ errno -∗ bnAt 0x43cd40#64 -∗
+      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  generalize hG : f .GPR = G0 at *
+  iintro #Hc HF Hs Hr HP He HN HM K
+  rcases hpc with rfl | rfl
+  · xstep Hc; xstep Hc; xstep Hc
+    split at hrip
+    · iapply (sd_de2 hpr' hcfg hrip (by rw [hgpr]; exact h4) (by rw [hgpr]; exact h15)) $$
+        Hc HF Hs Hr HP He HN HM K
+    xstep Hc
+    split at hrip
+    · iapply (sd_e00 hpr' hcfg hrip (by rw [hgpr]; exact h4) (by rw [hgpr]; exact h15)) $$
+        Hc HF Hs Hr HP He HN HM K
+    · iapply (sd_de2 hpr' hcfg hrip (by rw [hgpr]; exact h4) (by rw [hgpr]; exact h15)) $$
+        Hc HF Hs Hr HP He HN HM K
+  · xstep Hc; xstep Hc
+    iapply (sd_e00 hpr' hcfg hrip (by rw [hgpr]; exact h4) (by rw [hgpr]; exact h15)) $$
+      Hc HF Hs Hr HP He HN HM K
+
+set_option hygiene false in
+/-- A register fact after some steps. -/
+macro "sd_r" : tactic => `(tactic| (rw [hgpr]; simp (disch := decide) only
+  [vector_set!_getElem!_self, vector_set!_getElem!_ne, h4, h15]))
+
+variable [SafeJIT.Holds SafeJIT.X86.Sep.make_double_spec.Stmt]
+  [SafeJIT.Holds SafeJIT.X86.Sep.bn_set_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.bn_muladd_spec.Stmt]
+  [SafeJIT.Holds SafeJIT.X86.Sep.bn_mulpow_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.bn_shl_spec.Stmt]
+  [SafeJIT.Holds SafeJIT.X86.Sep.bn_shr1_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.bn_bitlen_spec.Stmt]
+  [SafeJIT.Holds SafeJIT.X86.Sep.bn_cmp_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.bn_sub_spec.Stmt]
+
+/-- The head of the division loop, `0x410d88`. -/
+abbrev sdDivH (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
+    (Gr : Vector (BitVec 64) 16) (s e : Addr) (dq : DFrac) (ps : Perm) (str : List Byte) : IP :=
+  iprop(∀ f : Regs, ⌜Cfg f ∧ f .RIP = 0x410d88#64 ∧ (f .GPR)[4]! = sp - 40 ∧
+      (f .GPR)[15]! = Gr[15]!⌝ -∗
+    sdFr sp Gr -∗ slots (sp - 80) 5 -∗ bytesQ sp dq' pm' (qword ra) -∗ sdP s e dq ps str -∗
+    errno -∗ bnAt 0x43cd40#64 -∗ bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+    WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
+
+set_option maxHeartbeats 8000000 in
+/-- `0x410db1`: the loop counter; `den >>= 1` and loop, or round. -/
+theorem sd_db1 (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410db1#64)
+    (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
+    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗ sdDivH E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+      bytesQ sp dq' pm' (qword ra) -∗ sdP s e dq ps str -∗ errno -∗ bnAt 0x43cd40#64 -∗
+      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  generalize hG : f .GPR = G0 at *
+  iintro #Hc #Ht IH HF Hs Hr HP He HN HM K
+  xstep Hc; xstep Hc
+  split at hrip
+  · xstep Hc
+    iapply (sd_call iprop(bnAt 0x43cb20#64) hcfg _ 0x40e0b0#64 (by simp [sdCalls]) hrip (by sd_r)
+      (sdc_bn1 bn_shr1_spec (by sd_r) _)) $$ Hc Ht Hs HM
+    iintro %f2 %⟨hc2, hr2, h42, hk2⟩ Hs HM
+    have g15 : (f2 .GPR)[15]! = Gr[15]! := by rw [hk2 15 (by decide)]; sd_r
+    clear hk2
+    simp only [BitVec.reduceAdd] at hr2
+    generalize hG2 : f2 .GPR = G2 at *
+    xstep Hc
+    iapply IH $$ %f2 %⟨hcfg, hrip, by rw [hgpr]; exact h42, by rw [hgpr]; exact g15⟩
+      HF Hs Hr HP He HN HM K
+  · icases HN with ⟨%hal, HNd, %k, %hk, HNk⟩
+    ihave HNk := ptsN_mv (a := 0x43cd40#64 + 512) (b := 0x43cf40#64) (by decide) $$ HNk
+    rw [ptsN_eq_bytes]
+    xstep Hc with HNk (v := k)
+    · have := hdat.load hfit (n := 4) (off := 0) (by simp)
+      simp only [BitVec.ofNat_eq_ofNat, BitVec.add_zero, Nat.zero_add, sd_leBytes_bytesOf] at this
+      exact this.trans (congrArg some (sd_leBytes_bytesOf 4 k))
+    · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp)
+    xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
+    iapply (sd_call iprop(emp) hcfg _ 0x40e2b0#64 (by simp [sdCalls]) hrip (by sd_r)
+      (sdc_md _)) $$ Hc Ht Hs []
+    · iempintro
+    iintro %f2 %⟨hc2, hr2, h42, hk2⟩ Hs -
+    have g15 : (f2 .GPR)[15]! = Gr[15]! := by rw [hk2 15 (by decide)]; sd_r
+    clear hk2
+    simp only [BitVec.reduceAdd] at hr2
+    rw [← ptsN_eq_bytes]
+    ihave HNk := ptsN_mv (b := 0x43cd40#64 + 512) (by decide) $$ HNk
+    iapply sd_fin hpr' hc2 _ (Or.inl rfl) hr2 h42 g15 $$ Hc HF Hs Hr HP He [HNd HNk] HM K
+    isplitr
+    · ipureintro; exact hal
+    isplitl [HNd]
+    · iexact HNd
+    iapply cnt_pack hk; iexact HNk
+
+end
+
+end SafeJIT.X86.Sep
