@@ -48,6 +48,16 @@ theorem xj_seg_epi (i : JIn) (hf : (compile i).failed = false) :
   rw [xjStart_eq] at h ⊢
   simpa [xjDeoptB_eq, xjDeoptL] using h
 
+set_option hygiene false in
+/-- Side goals of `xjstep` at a 4-byte store or load. -/
+macro "xjside4" : tactic => `(tactic| first
+  | (simpa using (huser 0 (by simp)).canonical)
+  | (simpa using hdat.readable hfit' rfl (off := 0) (by simp))
+  | (simpa using hdat.writable hfit' rfl (off := 0) (by simp))
+  | exact writes_store _
+  | exact hdat.loadW hfit'
+  | exact hdat.store (by simp) (by decide) _)
+
 section
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
@@ -58,7 +68,7 @@ set_option maxHeartbeats 4000000 in
 theorem xwp_epi {E : CoPset} {Φ : Byte → IP} {B : Addr} {C : List Byte} {n : Nat} {f : Regs}
     {sp ra : Addr} {dq : DFrac} {pr : Perm} {Gr : Vector (BitVec 64) 16}
     (hfit : x86JitFits B C.length) (hs : JSeg C n xjEpiL) (hcfg : Cfg f) (hrip : f .RIP = jpc B n)
-    (h4 : (f .GPR)[4]! = sp - 56#64) (hpr : pr.r = true) (hsp : 64 ≤ sp.toNat) (hspf : sp.toNat + 8 < 2 ^ 64) :
+    (h4 : (f .GPR)[4]! = sp - 56#64) (hpr : pr.r = true) :
     ⊢ codeAt B C -∗ xwds (sp - 48#64) (savedRegs.reverse.map fun r => Gr[r]!) -∗
       bytesQ sp dq pr (qword ra) -∗
       (∀ f', ⌜XRet Gr sp ra f' ∧ (f' .GPR)[0]! = (f .GPR)[0]!⌝ -∗
@@ -154,6 +164,116 @@ theorem xwp_epi {E : CoPset} {Φ : Byte → IP} {B : Addr} {C : List Byte} {n : 
           vector_set!_getElem!_ne]
   iapply K $$ %f %hx [H15 H14 H13 H12 H5 H3] Hr
   iframe
+
+theorem xwds_slots : ∀ (a : Addr) (vs : List (BitVec 64)), xwds a vs ⊢ slots a vs.length
+  | _, [] => .rfl
+  | a, v :: vs => by
+    simp only [xwds, slots, List.length_cons]
+    iintro ⟨Hp, Hw⟩
+    isplitl [Hp]
+    · iexists v; iexact Hp
+    · iapply xwds_slots $$ Hw
+
+/-- Giving back `jit_enter`'s budget: the native stack, the padding word and the saved
+registers. -/
+theorem xjStk_close {ε : XJEnv} (hk : 8 * xjW ε ≤ ε.sp.toNat) :
+    xjStk ε ∗ slots (ε.sp - 56#64) 1 ∗ xjSaved ε ⊢ slots (ε.sp - BitVec.ofNat 64 (8 * xjW ε)) (xjW ε) := by
+  have hw : 64 ≤ xjW ε := by simp only [xjW, jeW]; omega
+  unfold xjSaved
+  iintro ⟨Hs, Hp, Hw⟩
+  ihave Hw := xwds_slots _ _ $$ Hw
+  ihave Hp := slots_cat (b := ε.sp - 48#64) 1 _ (by bv_omega) $$ Hp Hw
+  unfold xjStk
+  have hl : (savedRegs.reverse.map fun r => ε.Gr[r]!).length = 6 := by simp [savedRegs]
+  rw [hl]
+  have ha : ε.sp - 56#64 = ε.sp - BitVec.ofNat 64 (8 * xjW ε) + BitVec.ofNat 64 (8 * (xjW ε - 7)) := by
+    rw [show 8 * (xjW ε - 7) = 8 * xjW ε - 56 by omega]; bv_omega
+  ihave Hs := slots_cat (b := ε.sp - 56#64) _ _ ha $$ Hs Hp
+  iapply slots_mvk rfl (by omega) $$ Hs
+
+set_option maxHeartbeats 1000000 in
+spec_holds xwp_return := by
+  unfold xjCtx xjRes0
+  iintro ⟨%hc, #Hc, -, -, -, -⟩ F24 #Hv ⟨%hN, Hr, Hsv, Hpad, Hstk, F0, F8, F16, Hst, Hsl, HW, HK⟩
+  obtain ⟨hin, hfit, -, -, -, -, -, hk, -, -, hpr⟩ := hc
+  obtain ⟨hcfg, h4, -⟩ := hr
+  have hseg := xj_seg_epi ε.i hin.2.2.2.2.2.2.1
+  unfold xjSaved
+  iapply xwp_epi hfit hseg hcfg hrip h4 hpr $$ Hc Hsv Hr
+  iintro %f' %⟨hret, hax⟩ Hsv Hr
+  ihave Hs := xjStk_close hk $$ [Hstk Hpad Hsv]
+  · unfold xjSaved; iframe
+  unfold xjKontR xjKont
+  icases HK with ⟨-, HL, HK⟩
+  iapply HK $$ %HG %f' %hret [] HL Hs HW [F0 F8 F16 F24 Hst Hsl] Hr
+  · iapply epT_refl
+  unfold xjOut
+  ileft
+  isplitr
+  · ipureintro; rw [hax]; simpa [RAX] using h0
+  iframe F0 F8 F16
+  isplitr [Hst Hsl]
+  · iexists r; iframe F24; iexact Hv
+  ihave Hst := vstk_slots _ _ $$ Hst
+  ihave Hs := slots_cat _ _ (by simp) $$ Hst Hsl
+  iapply slots_mvk rfl (by simp; omega) $$ Hs
+
+set_option maxHeartbeats 4000000 in
+spec_holds xwp_exit := by
+  unfold xjCtx xjRes xjRes0
+  iintro ⟨%hc, #Hc, #Hp, -, -, -⟩ ⟨⟨%hN, Hr, Hsv, Hpad, Hstk, F0, F8, F16, Hst, Hsl, HW, HK⟩, F24⟩
+  obtain ⟨hin, hfit, -, -, -, hfr, -, hk, -, -, hpr⟩ := hc
+  obtain ⟨hcfg, h4, -, h5, -⟩ := hr
+  ihave %hfn := objAt_fn $$ Hp
+  have hms : st.length ≤ ε.fi.fc.maxStack := by
+    have := (hfn.1.2.2.2.2.2 pc (by omega)).2.2.2.1
+    rw [hd] at this; simpa using this
+  ihave ⟨F16, -⟩ := anyBytes_succ8 0 $$ F16
+  ihave ⟨F16, F20⟩ := (word8_split _).1 $$ F16
+  icases F16 with ⟨%w1, F16⟩
+  icases F20 with ⟨%w2, F20⟩
+  have e20 : ε.fr + 16 + 4 = ε.fr + 20 := by bv_omega
+  rw [e20]
+  have hs := xj_seg_deopt ε.i hin.2.2.2.2.2.2.1
+  simp only [xjDeoptL, List.cons_append, List.nil_append] at hs
+  simp only [R_FRAME, RBP, RSP, RAX, RCX] at h5 h4 h0 h1
+  generalize hG : f .GPR = G0 at *
+  rw [ptsN_eq_bytes 4 (ε.fr + 16) w1]
+  xjstep Hc hs with F16 writes (bytesOf 4 (BitVec.ofNat 32 pc))
+  all_goals try rw [h5]
+  all_goals try (simp only [gpr32, hG, h0])
+  all_goals try xjside4
+  rw [ptsN_eq_bytes 4 (ε.fr + 20) w2]
+  clear hzf hsf hpf hcf hof hzmm
+  have hG1 := hgpr
+  xjstep Hc hs with F20 writes (bytesOf 4 (BitVec.ofNat 32 st.length))
+  all_goals try simp only [h5]
+  all_goals try (simp only [gpr32, hG1, h1])
+  all_goals try xjside4
+  clear hzf hsf hpf hcf hof hzmm
+  xjstep Hc hs
+  have h4' : (f .GPR)[4]! = ε.sp - 56#64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h4
+  unfold xjSaved
+  iapply xwp_epi hfit hs hcfg hrip h4' hpr $$ Hc Hsv Hr
+  iintro %f' %⟨hret, hax⟩ Hsv Hr
+  ihave Hs := xjStk_close hk $$ [Hstk Hpad Hsv]
+  · unfold xjSaved; iframe
+  unfold xjKontR xjKont
+  icases HK with ⟨-, HL, HK⟩
+  iapply HK $$ %HG %f' %hret [] HL Hs HW [F0 F8 F16 F20 F24 Hst Hsl] Hr
+  · iapply epT_refl
+  unfold xjOut
+  iright
+  isplitr
+  · ipureintro; rw [hax, hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rfl
+  iexists pc, ls, st, ε.N - (ls.length + st.length)
+  isplitr
+  · ipureintro; omega
+  unfold frameAt
+  rw [ptsN_eq_bytes 4 (ε.fr + 16), ptsN_eq_bytes 4 (ε.fr + 20)]
+  iframe
+  ipureintro; exact ⟨hls, hd, hms⟩
 
 end
 end SafeJIT.X86.Jit
