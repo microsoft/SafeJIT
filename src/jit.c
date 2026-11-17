@@ -116,11 +116,6 @@ typedef struct J {
   uint8_t *stype; /* per operand stack slot */
   int *ssrc;      /* local the stack slot was loaded from (or -1) */
   uint8_t *ltype; /* per local */
-  /* loop facts (see check_facts) */
-  const uint64_t *lf; /* per pc: assumed types of the first NFACT locals */
-  uint64_t *nf;       /* per pc: what all jumps to the pc know (output) */
-  int *head;          /* per pc: instruction index after the fact checks */
-  bool falls;         /* the previous op may fall through */
   bool failed;
   /* virtual operand stack (see load_stack) */
   bool virt;       /* the current op keeps its result pending */
@@ -130,6 +125,11 @@ typedef struct J {
   int spb;         /* pending state at the start of the op, for its deopt stub */
   uint8_t spk[8];
   int64_t spa[8];
+  /* loop facts (see check_facts) */
+  const uint64_t *lf; /* per pc: assumed types of the first NFACT locals */
+  uint64_t *nf;       /* per pc: what all jumps to the pc know (output) */
+  int *head;          /* per pc: instruction index after the fact checks */
+  bool falls;         /* the previous op may fall through */
 } J;
 
 static GEN void put(J *j, uint32_t insn) {
