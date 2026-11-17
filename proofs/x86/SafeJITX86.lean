@@ -590,6 +590,7 @@ import SafeJITX86.Jit.PutBase
 import SafeJITX86.Jit.BoxInt
 import SafeJITX86.Jit.TagOf
 import SafeJITX86.Jit.SetBool
+import SafeJITX86.Jit.CallM
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
@@ -644,3 +645,5 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XPcMap
 import SafeJITX86.Jit.XEnter
 import SafeJITX86.Jit.Intf.XGen
+import SafeJITX86.Jit.XhStrategy
+import SafeJITX86.Jit.XhForgetAll

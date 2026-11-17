@@ -4,6 +4,8 @@ helpers (`src/x86_64/jit.c`): the per-site lemmas keep the callee-saved register
 stack pointer, and hand the extended code buffer (`xjBuf`) to a continuation (`xpPost`).
 -/
 import SafeJITX86.Jit.Intf.Emitter
+import SafeJITX86.Jit.Intf.XJState
+import SafeJITX86.Jit.AluI8
 import SafeJITX86.Sep.CompState
 
 set_option linter.unusedSectionVars false
@@ -83,5 +85,60 @@ theorem xp_emitB_len (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) 
 
 theorem xp_byte (code : List Byte) (y : Byte) : code ++ [y] = code ++ bytesOf 1 y := by
   simp only [bytesOf, List.append_cancel_left_eq, List.cons.injEq, _root_.and_true]; bv_decide
+
+section os
+variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
+variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
+
+/-- `xa8_xrealloc_os` with the allocator world as one `xjOs os`. -/
+theorem xp_xrealloc_os [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
+    {f : Regs} {os : OS} {pm : Perm} {cap n : Nat} {bs : List Byte}
+    (hcfg : Cfg f) (hrip : f .RIP = &xrealloc#64) (hpr' : pm'.r = true)
+    (h6 : (f .GPR)[6]! = BitVec.ofNat 64 n) (hn : bs.length ≤ n) (hn0 : 0 < n) (hn1 : n < 2 ^ 64) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 144) 18 -∗ xjOs os -∗ gbuf (f .GPR)[7]! cap bs -∗
+      bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
+      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(
+        slots ((f .GPR)[4]! - 144) 18 ∗ xjOs os ∗ gbuf (f' .GPR)[0]! n bs)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HR #HΦ Hs Hos Hg Hb K
+  unfold xjOs
+  icases Hos with ⟨Ho, HS, He, HA⟩
+  iapply xa8_xrealloc_os (os := os) (cap := cap) hcfg hrip hpr' h6 hn hn0 hn1 $$ HR HΦ Hs Ho HS He HA Hg Hb
+  iintro %f' %hc ⟨Hs, Ho, HS, He, HA, Hm⟩ Hr
+  iapply K $$ %f' %hc [Hs Ho HS He HA Hm] Hr
+  simp only []
+  iframe Hs; iframe Hm; iframe Ho; iframe HS; iframe He; iframe HA
+
+/-- `emit_os_spec` with the allocator world as one `xjOs os`. -/
+theorem xp_emit_os [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
+    {f : Regs} {os : OS} {pm : Perm} {dqa : DFrac} {pa : Perm} {va vd : BitVec 64} {j : Addr}
+    {bs : List Byte} {pfx w opc reg rm : Nat} {mem : Bool} {disp : Int}
+    (hcfg : Cfg f) (hrip : f .RIP = &emit#64) (hpr' : pm'.r = true) (hpa : pa.r = true)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 232 ≤ (f .GPR)[4]!.toNat)
+    (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pfx)
+    (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 w) (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 opc)
+    (h8 : (f .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 reg)
+    (h9 : (f .GPR)[9]!.setWidth 8 = if mem then 1#8 else 0#8)
+    (hva : va.setWidth 32 = BitVec.ofNat 32 rm) (hvd : vd.setWidth 32 = BitVec.ofInt 32 disp)
+    (hpfx : pfx < 256) (hw : w < 2) (hopc : opc < 65536) (hreg : reg < 16) (hrm : rm < 16)
+    (hd1 : -2 ^ 31 ≤ disp) (hd2 : disp < 2 ^ 31) (hl : bs.length + 16 < 2 ^ 29) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 224) 28 -∗ xjOs os -∗ xjBuf j bs -∗
+      bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗ ptsN ((f .GPR)[4]! + 8#64) dqa pa 8 va -∗
+      ptsN ((f .GPR)[4]! + 16#64) dqa pa 8 vd -∗
+      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
+        slots ((f .GPR)[4]! - 224) 28 ∗ xjOs os ∗ xjBuf j (bs ++ SafeJIT.X86.Jit.emitB pfx w opc reg mem rm disp) ∗
+        ptsN ((f .GPR)[4]! + 8#64) dqa pa 8 va ∗ ptsN ((f .GPR)[4]! + 16#64) dqa pa 8 vd)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HR #HΦ Hs Hos Hj Hb Ha Hd K
+  unfold xjOs
+  icases Hos with ⟨Ho, HS, He, HA⟩
+  iapply emit_os_spec (os := os) (pm := pm) hcfg hrip hpr' hpa hal hsl h7 h6 h2 h1 h8 h9 hva hvd hpfx hw
+    hopc hreg hrm hd1 hd2 hl $$ HR HΦ Hs Ho HS He HA Hj Hb Ha Hd
+  iintro %f' %hc ⟨Hs, Ho, HS, He, HA, Hj, Ha, Hd⟩ Hr
+  iapply K $$ %f' %hc [Hs Ho HS He HA Hj Ha Hd] Hr
+  simp only []
+  iframe Hs; iframe Hj; iframe Ha; iframe Hd; iframe Ho; iframe HS; iframe He; iframe HA
+
+end os
 
 end SafeJIT.X86.Sep
