@@ -55,9 +55,9 @@ theorem vb_get_prop {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {
   rw [← List.append_assoc]
   ihave ⟨Hv, Hx, #Hvv⟩ := vstk_pop (HG := HG1) (a := A.a) (vs := ls ++ s)
     (b := A.a + BitVec.ofNat 64 (8 * (ls.length + s.length))) (by simp) $$ Hv
-  have hW : 196 + 20 ≤ vcW A.nj A.d := by unfold vcW vcR; omega
+  have hW : 198 + 20 ≤ vcW A.nj A.d := by unfold vcW vcR; omega
   ihave ⟨Hk, P0, P1, P2, P3, Hr, HW, HGl, Hfc⟩ :=
-    vbFr_rpo (HG := HG1) (HG0 := HG0) (E := E) (Φ := Φ) (k := 196) hfx hW $$ Hfr
+    vbFr_rpo (HG := HG1) (HG0 := HG0) (E := E) (Φ := Φ) (k := 198) hfx hW $$ Hfr
   ihave ⟨HS, HIc, Hgc⟩ := vb_globalsInv_ic (HG := HG1) $$ HGl
   imod vb_ic_lend (HG := HG1) hk $$ Ho HW HIc with ⟨HW, Hi, Hloan⟩
   ihave ⟨⟨%w0, P0⟩, -⟩ := slots_succ.1 $$ P0
@@ -173,7 +173,7 @@ theorem vb_get_prop {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {
     (pm := A.pm) (n := fi.ics[fi.fc.u16 (pc + 1)]) hcfg hrip rfl (by rw [h4c]; bv_omega)
     (by rw [h4c]; bv_omega)
   rw [h4c, gg 7 (by decide), q7, gg 6 (by decide), q6] at M
-  ihave Hk := slots_mv (b := A.S - 160 - 1568) (by bv_omega) $$ Hk
+  ihave Hk := slots_mv (b := A.S - 160 - 1584) (by bv_omega) $$ Hk
   iapply M $$ HC Hvv Hpn Hi Hk HW HΦ P0
   iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨#Hr3, Hi, Hk, HW⟩ P0
   subst hra1
@@ -239,7 +239,7 @@ theorem vb_get_prop {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {
   ihave P2 := vb_slot_of_bytes $$ P2
   ihave P3 := vb_slot_of_bytes $$ P3
   ihave Hr := vb_slot_of_bytes $$ Hr
-  ihave Hk := slots_mv (b := A.S - 160 - BitVec.ofNat 64 (8 * 196)) (by bv_omega) $$ Hk
+  ihave Hk := slots_mv (b := A.S - 160 - BitVec.ofNat 64 (8 * 198)) (by bv_omega) $$ Hk
   ihave Hfr := Hfc $$ Hk P0 P1 P2 P3 Hr HW HGl
   have hR : VbRS A p fi f3 pc (ls.length + (s ++ [F3[0]!]).length) := by
     refine ⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩

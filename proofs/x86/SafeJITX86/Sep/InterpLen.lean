@@ -41,9 +41,9 @@ theorem vb_get_length {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
     (hfx : VbFx A p fi) : ⊢ vbCx Φ A -∗ □ vbLoop HG0 E Φ A p fi -∗ vbH HG0 E Φ A p fi Op.GET_LENGTH := by
   iintro #HX #IH
   have hW2 : 220 ≤ vcW A.nj A.d := by unfold vcW vcR; omega
-  have hS : 1704 ≤ A.S.toNat := by have := hfx.sl; omega
+  have hS : 1720 ≤ A.S.toNat := by have := hfx.sl; omega
   have hal128 : (A.S - 128).toNat % 16 = 8 := by have := hfx.al; bv_omega
-  have hsl128 : 1576 ≤ (A.S - 128).toNat := by bv_omega
+  have hsl128 : 1592 ≤ (A.S - 128).toNat := by bv_omega
   unfold vbH
   iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, h0, hrip⟩ Hs
   replace hrip : f .RIP = 0x405838#64 := by rw [hrip]; rfl
@@ -70,7 +70,7 @@ theorem vb_get_length {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
   rw [← List.append_assoc]
   ihave ⟨Hv, Hx, #Hok⟩ := vstk_pop (HG := HG1) (b := A.a + BitVec.ofNat 64 (8 * (ls.length + st.length)))
     (by simp) $$ Hv
-  have hW : 196 + 16 ≤ vcW A.nj A.d := by unfold vcW vcR; omega
+  have hW : 198 + 16 ≤ vcW A.nj A.d := by unfold vcW vcR; omega
   ihave ⟨#Ho, Hf, H104, H96, Hk, Hr, HW, HJ, Hfc⟩ := vbFr_call (HG := HG1) (HG0 := HG0) (E := E) (Φ := Φ) hfx hW $$ Hfr
   ihave ⟨⟨%w8, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (A.a + _) v, ptsN_eq_bytes 8 (A.S - 112) fi.fbP, ptsN_eq_bytes 8 (A.S - 128) w8]
@@ -169,7 +169,7 @@ theorem vb_get_length {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     have M := rt_get_length_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
       (pm := A.pm) hcfg hrip rfl (by rw [h4c]; exact hal128) (by rw [h4c]; exact hsl128)
-    rw [h4c, h7c, show A.S - 128 - (1568 : BitVec 64) = A.S - 128 - BitVec.ofNat 64 (8 * 196) by bv_omega] at M
+    rw [h4c, h7c, show A.S - 128 - (1584 : BitVec 64) = A.S - 128 - BitVec.ofNat 64 (8 * 198) by bv_omega] at M
     iapply M $$ HC Hok Hk HW HΦ Hr
     iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨#Hr0, Hk, HW⟩ Hr
     subst hra1
