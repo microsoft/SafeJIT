@@ -26,12 +26,12 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 open Em
 
 /-- The words of stack (below the return address) `parse_prec_inner` needs at nesting `n`: `46`
-per nesting level up to `1000` and `243` for the leaves. -/
-def ppS (n : Nat) : Nat := 46 * (1001 - n) + 243
+per nesting level up to `1000` and `245` for the leaves. -/
+def ppS (n : Nat) : Nat := 46 * (1001 - n) + 245
 
 theorem ppS_succ {n : Nat} (h : n ≤ 1000) : ppS (n + 1) + 46 = ppS n := by unfold ppS; omega
-theorem ppS_ge (n : Nat) : 243 ≤ ppS n := by unfold ppS; omega
-theorem ppS_le (n : Nat) : ppS n ≤ 46 * 1001 + 243 := by unfold ppS; omega
+theorem ppS_ge (n : Nat) : 245 ≤ ppS n := by unfold ppS; omega
+theorem ppS_le (n : Nat) : ppS n ≤ 46 * 1001 + 245 := by unfold ppS; omega
 
 variable [G : EngineGS]
 

@@ -105,13 +105,13 @@ spec_theorem fmt_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} 
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hpf : pf.r = true) (hprr : pr.r = true) (hpa : pa.r = true) (h0 : 0 ∉ fs)
     (hmr : m ≤ r) (hr64 : r < 2 ^ 64) (hfs : fs.length < 2 ^ 64) (hpm : pm.r = true)
     (hva : VaF R O fs c args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr ≤ m) :
-    ⊢ textCode -∗ □ fmtRo pm -∗ slots ((f .GPR)[4]! - 1280) 160 -∗ osIs os -∗
+    ⊢ textCode -∗ □ fmtRo pm -∗ slots ((f .GPR)[4]! - 1296) 162 -∗ osIs os -∗
       sinkAt os (f .GPR)[7]! acc r -∗ bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗
       vaAt (f .GPR)[2]! rsa ov c dqr pr dqa pa R O -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ os' out c',
         ⌜SameFds os os' ∧ out.length ≤ m ∧ (EObA fs args → (101#8 : Byte) ∈ out)⌝ ∗
-        slots ((f .GPR)[4]! - 1280) 160 ∗ osIs os' ∗ sinkAt os' (f .GPR)[7]! (acc ++ out) (r - out.length) ∗
+        slots ((f .GPR)[4]! - 1296) 162 ∗ osIs os' ∗ sinkAt os' (f .GPR)[7]! (acc ++ out) (r - out.length) ∗
         bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) ∗ vaAt (f .GPR)[2]! rsa ov c' dqr pr dqa pa R O ∗ strsAt ss ∗
         bnAt eBn ∗ anyBytes eDig 780)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}

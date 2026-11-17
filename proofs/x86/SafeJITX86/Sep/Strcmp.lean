@@ -49,8 +49,14 @@ theorem strcmp_code : textCode ⊢ codeAt 0x410790#64 strcmpCode := textCode_cod
 
 omit G in
 theorem neg_byte_eq_zero {b : BitVec 8}
-    (h : BitVec.setWidth 64 (BitVec.setWidth 32 0#64 - BitVec.setWidth 32 (BitVec.setWidth 64 b)) = 0) :
+    (h : (BitVec.setWidth 64 (BitVec.setWidth 32 0#64 - BitVec.setWidth 32 (BitVec.setWidth 64 b))).setWidth 32 = 0) :
     b = 0 := by
+  bv_decide
+
+omit G in
+theorem strcmp_sub_eq_zero {a b : BitVec 8}
+    (h : (BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.setWidth 64 a) -
+      BitVec.setWidth 32 (BitVec.setWidth 64 b))).setWidth 32 = 0) : a = b := by
   bv_decide
 
 section
@@ -59,7 +65,7 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {sa sb : List Byte} {dqa
 
 theorem strcmp_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
     (hrip : f .RIP = 0x4107b9#64 ∨ f .RIP = 0x4107c8#64) (r0 r1 r2 : BitVec 64)
-    (hgpr : f .GPR = ((Gr.set! 0 r0).set! 1 r1).set! 2 r2) (hr : r0 = 0 → sa = sb) :
+    (hgpr : f .GPR = ((Gr.set! 0 r0).set! 1 r1).set! 2 r2) (hr : r0.setWidth 32 = 0 → sa = sb) :
     ⊢ codeAt 0x410790#64 strcmpCode -∗ bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗
       bytesQ Gr[6]! dqb pb (sb ++ [0]) -∗ bytesQ sp dq' pm' (qword ra) -∗
       strcmpK E Φ sp ra sa sb dqa dqb dq' pa pb pm' Gr -∗
@@ -143,7 +149,7 @@ theorem strcmp_iter (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hsp : G
     simp (disch := decide) only [gpr32, e, vector_set!_getElem!_ne, vector_set!_getElem!_self] at hgpr
     iapply (strcmp_exit hsp hpr' hcfg (.inl hrip) _ (BitVec.setWidth 64 ((sb ++ [0]).getD i 0))
       (BitVec.setWidth 64 ((sa ++ [0]).getD i 0)) (by rw [hgpr]; vset_ext)
-      (fun h => absurd (sub_byte_eq_zero h).symm he)) $$ Hc Ha Hb Hr HK
+      (fun h => absurd (strcmp_sub_eq_zero h).symm he)) $$ Hc Ha Hb Hr HK
 
 
 theorem strcmp_loop (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hsp : Gr[4]! = sp)

@@ -20,11 +20,11 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 `js_error`, hence the ABI stack alignment). -/
 spec_theorem rt_get_prop_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {pm : Perm} {n : Nat} (hcfg : Cfg f) (hrip : f .RIP = &rt_get_prop#64)
-    (hpr' : pm'.r = true) (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1576 ≤ (f .GPR)[4]!.toNat) :
+    (hpr' : pm'.r = true) (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1592 ≤ (f .GPR)[4]!.toNat) :
     ⊢ □ rtCtx pm -∗ □ valOk (f .GPR)[7]! -∗ □ propName n -∗ icCell (f .GPR)[6]! n -∗
-      slots ((f .GPR)[4]! - 1568) 196 -∗ rtWorld -∗ □ Φ 1 -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
+      slots ((f .GPR)[4]! - 1584) 198 -∗ rtWorld -∗ □ Φ 1 -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(valOk (f' .GPR)[0]! ∗
-        icCell (f .GPR)[6]! n ∗ slots ((f .GPR)[4]! - 1568) 196 ∗ rtWorld)) -∗
+        icCell (f .GPR)[6]! n ∗ slots ((f .GPR)[4]! - 1584) 198 ∗ rtWorld)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 end SafeJIT.X86.Sep

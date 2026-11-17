@@ -52,7 +52,7 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   generalize hr5 : (f .GPR)[5]! = r5 at h5
   generalize hG0 : f .GPR = Gr at *
   -- `expect(c, ":")`
-  ihave ⟨Hb, Hsp, S1⟩ := lo_open 244 (by omega) hsl (a := G0[4]! - 96 - 1952) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := lo_open 246 (by omega) hsl (a := G0[4]! - 96 - 1968) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -82,9 +82,9 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk2 hgpr h42 c4 c5 c6 c7 hG1 hG hcfg hrip h4 hr5 hs96
   generalize hG2' : f2 .GPR = G2 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := lo_close 244 (by omega) hsl (a := G0[4]! - 96 - 1952) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := lo_close 246 (by omega) hsl (a := G0[4]! - 96 - 1968) (by bv_omega) $$ Hb Hsp S0
   -- `emit_op(c, DUP)`
-  ihave ⟨Hb, Hsp, S1⟩ := lo_open 231 (by omega) hsl (a := G0[4]! - 96 - 1848) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := lo_open 233 (by omega) hsl (a := G0[4]! - 96 - 1864) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -115,7 +115,7 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk3 hgpr h43 c4 c5 c6 c7 hG1 hG2 hcfg hrip g4 g5 hs96 hG2'
   generalize hG3' : f3 .GPR = G3 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := lo_close 231 (by omega) hsl (a := G0[4]! - 96 - 1848) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := lo_close 233 (by omega) hsl (a := G0[4]! - 96 - 1864) (by bv_omega) $$ Hb Hsp S0
   ihave ⟨%hb2, HE⟩ := emAt_ok $$ HE
   have ok2 : ExprOk e0 (e.emitOpEffect 2 (cPops 2) (cPushes 2)) opn 2 := by
     rw [ee_ins] at hb2 ⊢
@@ -171,7 +171,7 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   icases Hcs with ⟨%cs, %hcs, Hcs⟩
   unfold csAt
   icases Hcs with ⟨H0, Hic⟩
-  ihave ⟨Hb, Hsp, S1⟩ := lo_open 237 (by omega) hsl (a := G0[4]! - 96 - 1896) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := lo_open 239 (by omega) hsl (a := G0[4]! - 96 - 1912) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -204,7 +204,7 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk5 hgpr h45 c4 c5 c6 c7 c2 hG1 hG4 hcfg hrip g4 g5 hs96 hG4'
   generalize hG5' : f5 .GPR = G5 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := lo_close 237 (by omega) hsl (a := G0[4]! - 96 - 1896) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := lo_close 239 (by omega) hsl (a := G0[4]! - 96 - 1912) (by bv_omega) $$ Hb Hsp S0
   ihave ⟨%hb4, HE⟩ := emAt_ok $$ HE
   have ok5 : ExprOk e0 ({ e3 with nics := e3.nics + 1 }.emitIns 44 (cPops 44) (cPushes 44)
       (Em.u16b e3.nics)) opn 2 := by
@@ -212,7 +212,7 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     exact oins_ok (op := 44) ok4.bump (by decide) (by decide) rfl (eff_prop e3.nics).2.2 (by omega)
       hb4.2 hb4.1 (by onop) (by onop) (by onop) (hp := fun _ => Nat.lt_succ_of_le (u16l_le _))
   -- `emit_op(c, POP)`
-  ihave ⟨Hb, Hsp, S1⟩ := lo_open 231 (by omega) hsl (a := G0[4]! - 96 - 1848) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := lo_open 233 (by omega) hsl (a := G0[4]! - 96 - 1864) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -241,7 +241,7 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk6 hgpr h46 c4 c6 c7 hG1 hG5 hcfg hrip g4' hs96 hG5'
   generalize hG6' : f6 .GPR = G6 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := lo_close 231 (by omega) hsl (a := G0[4]! - 96 - 1848) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := lo_close 233 (by omega) hsl (a := G0[4]! - 96 - 1864) (by bv_omega) $$ Hb Hsp S0
   ihave ⟨%hb6, HE⟩ := emAt_ok $$ HE
   have ok6 : ExprOk e0 (({ e3 with nics := e3.nics + 1 }.emitIns 44 (cPops 44) (cPushes 44)
       (Em.u16b e3.nics)).emitOpEffect 1 (cPops 1) (cPushes 1)) opn 1 := by
@@ -262,7 +262,7 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   -- `accept(c, ",")`
   unfold pStX
   icases HP with ⟨HT, HX⟩
-  ihave ⟨Hb, Hsp, S1⟩ := lo_open 244 (by omega) hsl (a := G0[4]! - 96 - 1952) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := lo_open 246 (by omega) hsl (a := G0[4]! - 96 - 1968) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -290,7 +290,7 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk7 hgpr h47 c4 c6 c7 hG1 hG6 hcfg hrip g4 hs96 hG6'
   generalize hG7' : f7 .GPR = G7 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := lo_close 244 (by omega) hsl (a := G0[4]! - 96 - 1952) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := lo_close 246 (by omega) hsl (a := G0[4]! - 96 - 1968) (by bv_omega) $$ Hb Hsp S0
   ihave HP : pStX G0[7]! src bs s e6 ls $$ [HT HX]
   · unfold pStX; iframe
   xstep Hc

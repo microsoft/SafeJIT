@@ -58,7 +58,7 @@ abbrev spW (os : OS) : IP := iprop(osIs os ∗ stdStreams os ∗ errno ∗ alloc
 /-- The continuation of `rt_set_prop`'s object paths, at its return (`0x4081ba`). -/
 abbrev spK (E : CoPset) (Φ : Byte → IP) (S w ic p : Addr) (n : Nat) (os : OS) : IP :=
   iprop(∀ f', ⌜Cfg f' ∧ f' .RIP = 0x4081ba#64 ∧ (f' .GPR)[4]! = S - 56 ∧ (f' .GPR)[14]! = w⌝ -∗
-    objBodyO p -∗ icCell ic n -∗ shapesInv -∗ slots (S - 1616) 196 -∗ spW os -∗
+    objBodyO p -∗ icCell ic n -∗ shapesInv -∗ slots (S - 1632) 198 -∗ spW os -∗
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
 theorem sp_zx (n : Nat) (h : n < 2 ^ 32) :
@@ -94,7 +94,7 @@ theorem sp_tail {E : CoPset} {Φ : Byte → IP} {S w ic p sh t d w0 : Addr} {n c
       □ ([∗list] v ∈ vs, valOk v) -∗
       ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ ptsN (p + 8#64) (.own 1) rwPerm 8 w0 -∗
       ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ mblock d (8 * cap) (wordsBytes vs ++ rest) -∗
-      icCell ic n -∗ shapesInv -∗ slots (S - 1616) 196 -∗ spW os -∗ spK E Φ S w ic p n os -∗
+      icCell ic n -∗ shapesInv -∗ slots (S - 1632) 198 -∗ spW os -∗ spK E Φ S w ic p n os -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #Hx #Hsa #Hst #Hvs Hcap Hsh Hdp Hm HI HS Hs HW K
   ihave %hns := sp_shapeAt_nodup $$ Hst
@@ -241,10 +241,10 @@ theorem sp_ne0 (m : Nat) (h0 : 0 < m) (h : m < 2 ^ 64) :
     intro e; have := congrArg BitVec.toNat e; simp at this; omega
   rw [show (BitVec.ofNat 64 m == 0) = false by simpa using this]; decide
 
-theorem sp_gsplit {S : Addr} (hsl : 1624 ≤ S.toNat) :
-    slots (S - 1616) 196 ⊣⊢
-      slots (S - 1616) 178 ∗ (slots (S - 192) 8 ∗ (slots (S - 128) 8 ∗ slots (S - 64) 2)) := by
-  rw [show (196 : Nat) = 178 + (8 + (8 + 2)) from rfl]
+theorem sp_gsplit {S : Addr} (hsl : 1640 ≤ S.toNat) :
+    slots (S - 1632) 198 ⊣⊢
+      slots (S - 1632) 180 ∗ (slots (S - 192) 8 ∗ (slots (S - 128) 8 ∗ slots (S - 64) 2)) := by
+  rw [show (198 : Nat) = 180 + (8 + (8 + 2)) from rfl]
   refine (slots_split _ _ ?_).trans (sep_congr .rfl ((slots_split _ _ ?_).trans
     (sep_congr .rfl (slots_split _ _ ?_)))) <;> bv_omega
 
@@ -256,7 +256,7 @@ set_option maxHeartbeats 16000000 in
 with `realloc` if they are full, then store it (`sp_tail`). -/
 theorem sp_add {E : CoPset} {Φ : Byte → IP} {S w ic p sh t d w0 : Addr} {n cap : Nat}
     {ns : List Nat} {vs : List (BitVec 64)} {rest : List Byte} {os : OS} {pm : Perm} {f : Regs}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408232#64) (hsl : 1624 ≤ S.toNat) (h3 : (f .GPR)[3]! = t)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x408232#64) (hsl : 1640 ≤ S.toNat) (h3 : (f .GPR)[3]! = t)
     (h4 : (f .GPR)[4]! = S - 56) (h12 : (f .GPR)[12]! = p)
     (h13 : (f .GPR)[13]! = ic) (h14 : (f .GPR)[14]! = w) (h15 : (f .GPR)[15]! = sh)
     (hc : vs.length = ns.length ∧ ns.length ≤ cap ∧ 4 ≤ cap ∧ cap ≤ 8192) :
@@ -264,7 +264,7 @@ theorem sp_add {E : CoPset} {Φ : Byte → IP} {S w ic p sh t d w0 : Addr} {n ca
       □ shapeAt t (n :: ns) -∗ □ ([∗list] v ∈ vs, valOk v) -∗
       ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ ptsN (p + 8#64) (.own 1) rwPerm 8 w0 -∗
       ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ mblock d (8 * cap) (wordsBytes vs ++ rest) -∗
-      icCell ic n -∗ shapesInv -∗ slots (S - 1616) 196 -∗ spW os -∗ spK E Φ S w ic p n os -∗
+      icCell ic n -∗ shapesInv -∗ slots (S - 1632) 198 -∗ spW os -∗ spK E Φ S w ic p n os -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #HΦ #Hc #Hx #Hsa #Hst #Hvs Hcap Hsh Hdp Hm HI HS Hs HW K
   ihave #Ht := rtCtx_text $$ HC

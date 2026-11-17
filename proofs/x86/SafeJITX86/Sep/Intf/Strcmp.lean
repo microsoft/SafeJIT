@@ -13,18 +13,19 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-/-- `strcmp`'s continuation: at `ra` with RAX zero only if the strings are equal, RSP
+/-- `strcmp`'s continuation: at `ra` with EAX zero only if the strings are equal, RSP
 popped, RCX and RDX clobbered. -/
 abbrev strcmpK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (sa sb : List Byte)
     (dqa dqb dq' : DFrac) (pa pb pm' : Perm) (Gr : Vector (BitVec 64) 16) : IP :=
   iprop(∀ f', ⌜Cfg f' ∧ f' .RIP = ra ∧ ∃ r0 r1 r2 : BitVec 64,
-      f' .GPR = (((Gr.set! 0 r0).set! 1 r1).set! 2 r2).set! 4 (sp + 8) ∧ (r0 = 0 → sa = sb)⌝ -∗
+      f' .GPR = (((Gr.set! 0 r0).set! 1 r1).set! 2 r2).set! 4 (sp + 8) ∧
+        (r0.setWidth 32 = 0 → sa = sb)⌝ -∗
     bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗ bytesQ Gr[6]! dqb pb (sb ++ [0]) -∗
     bytesQ sp dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
 /-- **`strcmp`.** Called with the C strings `sa` at RDI and `sb` at RSI (`bytesQ`, any
 fraction, readable) and the return address `ra` on the stack, `strcmp` returns to `ra`
-with RAX zero only if `sa = sb`, RSP popped, RCX and RDX clobbered, and the other
+with EAX (the low half of RAX) zero only if `sa = sb`, RSP popped, RCX and RDX clobbered, and the other
 general-purpose registers unchanged. -/
 spec_theorem strcmp_spec {E : CoPset} {Φ : Byte → IP} {sa sb : List Byte} {ra : Addr}
     {dqa dqb dq' : DFrac} {pa pb pm' : Perm} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = &strcmp#64)

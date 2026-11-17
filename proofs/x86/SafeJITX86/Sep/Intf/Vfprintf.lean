@@ -35,13 +35,13 @@ spec_theorem vfprintf_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DF
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hpf : pf.r = true) (hprr : pr.r = true) (hpa : pa.r = true) (h0 : 0 ∉ fs)
     (hm : m < 2 ^ 64) (hfs : fs.length < 2 ^ 64) (hpm : pm.r = true)
     (hva : VaF R O fs c args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr ≤ m) (hfp : (f .GPR)[7]! ≠ 0)
-    (hout : OutFd os fd) (hsl : 1336 ≤ (f .GPR)[4]!.toNat) :
-    ⊢ textCode -∗ □ fmtRo pm -∗ slots ((f .GPR)[4]! - 1328) 166 -∗ osIs os -∗
+    (hout : OutFd os fd) (hsl : 1352 ≤ (f .GPR)[4]!.toNat) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ slots ((f .GPR)[4]! - 1344) 168 -∗ osIs os -∗
       fileAt (f .GPR)[7]! fd u af pos -∗ bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗
       vaAt (f .GPR)[2]! rsa ov c dqr pr dqa pa R O -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ os' c', ⌜SameFds os os'⌝ ∗
-        slots ((f .GPR)[4]! - 1328) 166 ∗ osIs os' ∗
+        slots ((f .GPR)[4]! - 1344) 168 ∗ osIs os' ∗
         (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt (f .GPR)[7]! fd u af pos) ∗
         bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) ∗ vaAt (f .GPR)[2]! rsa ov c' dqr pr dqa pa R O ∗ strsAt ss ∗
         bnAt eBn ∗ anyBytes eDig 780)) -∗
@@ -56,13 +56,13 @@ spec_theorem fprintf_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFr
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hpf : pf.r = true) (hpo : po.r = true) (h0 : 0 ∉ fs)
     (hm : m < 2 ^ 64) (hfs : fs.length < 2 ^ 64) (hpm : pm.r = true)
     (hva : ∀ R, RsaOk f 2 R → VaF R O fs ⟨16, 48, 0⟩ args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr ≤ m)
-    (hfp : (f .GPR)[7]! ≠ 0) (hout : OutFd os fd) (hsl : 1560 ≤ (f .GPR)[4]!.toNat) :
-    ⊢ textCode -∗ □ fmtRo pm -∗ slots ((f .GPR)[4]! - 1552) 194 -∗ osIs os -∗
+    (hfp : (f .GPR)[7]! ≠ 0) (hout : OutFd os fd) (hsl : 1576 ≤ (f .GPR)[4]!.toNat) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ slots ((f .GPR)[4]! - 1568) 196 -∗ osIs os -∗
       fileAt (f .GPR)[7]! fd u af pos -∗ bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗
       argsAt ((f .GPR)[4]! + 8) dqo po O -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ os', ⌜SameFds os os'⌝ ∗
-        slots ((f .GPR)[4]! - 1552) 194 ∗ osIs os' ∗
+        slots ((f .GPR)[4]! - 1568) 196 ∗ osIs os' ∗
         (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt (f .GPR)[7]! fd u af pos) ∗
         bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) ∗ argsAt ((f .GPR)[4]! + 8) dqo po O ∗ strsAt ss ∗
         bnAt eBn ∗ anyBytes eDig 780)) -∗

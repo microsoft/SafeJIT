@@ -188,7 +188,7 @@ theorem inc_err (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 ≤ G0[4]!.toNat) {f :
   iintro #Hc #HC #HΦ HV Hs HW
   generalize hG : f .GPR = Gr at *
   ihave ⟨Hs, Hs1⟩ := (slots_split (b := G0[4]! - 48) 241 1 (by bv_omega)).1 $$ Hs
-  ihave ⟨-, Hs⟩ := (slots_split (b := G0[4]! - 1824) 19 222 (by bv_omega)).1 $$ Hs
+  ihave ⟨-, Hs⟩ := (slots_split (b := G0[4]! - 1840) 17 224 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ Hs1
   rw [ptsN_eq_bytes 8 (G0[4]! - 48) w0]
   xstep Hc
@@ -204,7 +204,7 @@ theorem inc_err (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 ≤ G0[4]!.toNat) {f :
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact inc_msg) (by decide) (by decide)
-  rw [h4c, show (G0[4]! - 48 - 1776 : BitVec 64) = G0[4]! - 1824 by bv_omega] at M
+  rw [h4c, show (G0[4]! - 48 - 1792 : BitVec 64) = G0[4]! - 1840 by bv_omega] at M
   iapply M $$ HC HV Hs HW HΦ
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_op_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.store_lv_spec.Stmt]
@@ -228,7 +228,7 @@ theorem inc_C (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 �
   icases HF with ⟨H14, H13, H12, H5, H3, Hra, K⟩
   generalize hG' : f .GPR = Gr at *
   ihave ⟨Hs, Hs1⟩ := (slots_split (b := G0[4]! - 48) 241 1 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs10, Hs⟩ := (slots_split (b := G0[4]! - 1896) 10 231 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs10, Hs⟩ := (slots_split (b := G0[4]! - 1912) 8 233 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ Hs1
   rw [ptsN_eq_bytes 8 (G0[4]! - 48) w0]
   xstep Hc
@@ -253,7 +253,7 @@ theorem inc_C (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 �
   have M := emit_op_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (s := s) (e := e) (op := 32 - b) hcfg hrip rfl (by rw [c4]; bv_omega)
     (by rw [c4]; bv_omega) c6 (by omega) (by rw [(xcp_inc hb).1]; exact hs1)
-  rw [c4, c7, show (G0[4]! - 48 - 1848 : BitVec 64) = G0[4]! - 1896 by bv_omega] at M
+  rw [c4, c7, show (G0[4]! - 48 - 1864 : BitVec 64) = G0[4]! - 1912 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW Hfs HE S0
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨%hle, Hs, HW, HV, Hfs, HE⟩ S0
   subst hra1
@@ -292,7 +292,7 @@ theorem inc_C (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 �
       exact hG2.2.2.2.2.2
   rw [bytesOf_qword G0[3]!, bytesOf_qword G0[5]!, bytesOf_qword G0[12]!, bytesOf_qword G0[13]!,
     bytesOf_qword G0[14]!]
-  ihave Hs := slots_cat 10 231 (by bv_omega) $$ Hs10 Hs
+  ihave Hs := slots_cat 8 233 (by bv_omega) $$ Hs10 Hs
   ihave S0 := p_slot_of_qword $$ S0
   ihave Hs := slots_cat 241 1 (by bv_omega) $$ Hs S0
   ihave Hs := incFr_slots $$ Hs H14 H13 H12 H5 H3

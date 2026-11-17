@@ -86,7 +86,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 /-- `0x401894`: `syntax_error("unexpected character '%c'", c)`. -/
 theorem lx_uc {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x401894#64) (hP : LInv G0 (f .GPR))
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) :
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) :
     ⊢ codeAt 0x401430#64 lexCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ lxFr E Φ ra dq' pm' fa src bs G0 -∗
       cpVarsF fa -∗ rtWorld -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ HF HV HW
@@ -96,7 +96,7 @@ theorem lx_uc {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x401894#64) (hP : LInv
   have h4 := hP.h4
   generalize hG : f .GPR = Gr at *
   ihave ⟨Hs, -, -⟩ := lx_fr_open $$ HF
-  ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 96) 222 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 96) 224 1 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w3]
   xstep Hc
@@ -116,7 +116,7 @@ theorem lx_uc {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x401894#64) (hP : LInv
     (fun R hR => uc_vaF (by have := hR.2.1 1 (by decide) (by decide); simpa using this))
     (uc_fmt _ (by simp))
   rw [c4, c7] at M
-  ihave Hs := slots_mv (b := G0[4]! - 96 - 1776) (by bv_omega) $$ Hs
+  ihave Hs := slots_mv (b := G0[4]! - 96 - 1792) (by bv_omega) $$ Hs
   iapply M $$ HC HV Hs HW Hu [] HΦ
   simp only [strsAt]; iempintro
 
@@ -178,7 +178,7 @@ theorem lx_pc_cmp' (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o i : Na
   icases Hd with ⟨%h0a, #Hd⟩
   ihave ⟨Hs, H5, HF⟩ := lx_fr_open $$ HF
   ihave ⟨Ha, ⟨%we, He⟩, Hb⟩ := lx_s5b G0[4]! $$ H5
-  ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 96) 222 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 96) 224 1 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w3, ptsN_eq_bytes 8 (G0[4]! - 80) we]
   have hpl : ps.length < 0x4420 := by have := hro.2.1; simp at this; omega
@@ -241,7 +241,7 @@ theorem lx_pc_cmp' (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o i : Na
   split at hrip
   · ihave Hr := p_slot_of_qword $$ Hr
     ihave He := p_slot_of_qword $$ He
-    ihave Hs := slots_cat 222 1 (by bv_omega) $$ Hs Hr
+    ihave Hs := slots_cat 224 1 (by bv_omega) $$ Hs Hr
     ihave H5 := slots_cat 1 1 (by bv_omega) $$ Ha He
     ihave H5 := slots_cat 2 3 (by bv_omega) $$ H5 Hb
     ihave HF := HF $$ Hs H5
@@ -276,7 +276,7 @@ theorem lx_pc_cmp' (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o i : Na
   ihave Hpos := ptsN_of_bytes $$ Hpos
   ihave Hr := p_slot_of_qword $$ Hr
   ihave He := p_slot_of_qword $$ He
-  ihave Hs := slots_cat 222 1 (by bv_omega) $$ Hs Hr
+  ihave Hs := slots_cat 224 1 (by bv_omega) $$ Hs Hr
   ihave H5 := slots_cat 1 1 (by bv_omega) $$ Ha He
   ihave H5 := slots_cat 2 3 (by bv_omega) $$ H5 Hb
   ihave HF := HF $$ Hs H5
@@ -311,7 +311,7 @@ theorem lx_pc_cmp (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o i : Nat
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
-theorem lx_pn' (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat)
+theorem lx_pn' (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat)
     {o j : Nat} {pw : Addr} {ps : List Byte}
     (hw : RoHas (0x413000#64 + BitVec.ofNat 64 (8 * j)) (bytesOf 8 pw))
     (hcase : pw ≠ 0 → RoHas pw (ps ++ [0]) ∧ 0 ∉ ps ∧
@@ -348,7 +348,7 @@ theorem lx_pn' (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat)
   ihave #Hps := lx_ro (pm := pm) (fa := fa) (fn := fn) hro $$ HC
   ihave ⟨Hs, H5, HF⟩ := lx_fr_open $$ HF
   ihave ⟨Ha, ⟨%we, He⟩, Hb⟩ := lx_s5b G0[4]! $$ H5
-  ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 96) 222 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 96) 224 1 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w3, ptsN_eq_bytes 8 (G0[4]! - 80) we]
   xstep Hc
@@ -400,7 +400,7 @@ theorem lx_pn' (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat)
   xstep Hc
   ihave Hr := p_slot_of_qword $$ Hr
   ihave He := p_slot_of_qword $$ He
-  ihave Hs := slots_cat 222 1 (by bv_omega) $$ Hs Hr
+  ihave Hs := slots_cat 224 1 (by bv_omega) $$ Hs Hr
   ihave H5 := slots_cat 1 1 (by bv_omega) $$ Ha He
   ihave H5 := slots_cat 2 3 (by bv_omega) $$ H5 Hb
   ihave HF := HF $$ Hs H5
@@ -410,7 +410,7 @@ theorem lx_pn' (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat)
   · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     exact g0
 
-theorem lx_pn (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat)
+theorem lx_pn (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat)
     {o : Nat} : ∀ k j, j + k = 48 → lxPnAt E Φ ra dq' pm' pm fa fn src bs G0 o j := by
   intro k
   induction k with
@@ -430,7 +430,7 @@ set_option maxHeartbeats 8000000 in
 /-- `0x401659`: punctuation, by trying the entries of `puncts` with `strncmp` in turn. -/
 theorem lx_punct (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x401659#64)
     (hP : LInv G0 (f .GPR)) {o : Nat} {ln : BitVec 32}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat)
     (h5 : (f .GPR)[5]! = src + BitVec.ofNat 64 o) (h13 : gpr32 f 13 = ln) :
     ⊢ lxBody E Φ ra dq' pm' pm fa fn src bs G0 f o ln := by
   iintro #Hc #HC #HΦ #Hsrc HF HT HV HW HL

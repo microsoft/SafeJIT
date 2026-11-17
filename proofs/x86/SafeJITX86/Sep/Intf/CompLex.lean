@@ -53,12 +53,12 @@ character, an unterminated string) exit through `syntax_error`. -/
 spec_theorem lex_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm : Perm} {fa : Addr} {fn : List Byte} {src : Addr} {bs : List Byte} {o : Nat} {ln : BitVec 32}
     (hcfg : Cfg f) (hrip : f .RIP = &lex#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1880 ≤ (f .GPR)[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30) :
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1896 ≤ (f .GPR)[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      slots ((f .GPR)[4]! - 1872) 234 -∗ tokW (f .GPR)[7]! -∗ cpVarsF fa -∗ rtWorld -∗
+      slots ((f .GPR)[4]! - 1888) 236 -∗ tokW (f .GPR)[7]! -∗ cpVarsF fa -∗ rtWorld -∗
       lxAt (f .GPR)[6]! src bs o ln -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(⌜(f' .GPR)[0]! = (f .GPR)[7]!⌝ ∗
-        slots ((f .GPR)[4]! - 1872) 234 ∗ cpVarsF fa ∗ rtWorld ∗
+        slots ((f .GPR)[4]! - 1888) 236 ∗ cpVarsF fa ∗ rtWorld ∗
         ∃ o' ln' tk, lxAt (f .GPR)[6]! src bs o' ln' ∗ tokAtX (f .GPR)[7]! src bs tk)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 

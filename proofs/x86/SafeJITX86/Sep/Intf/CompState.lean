@@ -38,11 +38,11 @@ jump target), growing the buffers if full; a syntax error once the function has 
 spec_theorem emit_byte_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm : Perm} {fa : Addr} {fn : List Byte} {code tgt : List Byte} {depth : List (BitVec 16)}
     (hcfg : Cfg f) (hrip : f .RIP = &emit_byte#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1816 ≤ (f .GPR)[4]!.toNat) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots ((f .GPR)[4]! - 1808) 226 -∗ rtWorld -∗
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1832 ≤ (f .GPR)[4]!.toNat) :
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots ((f .GPR)[4]! - 1824) 228 -∗ rtWorld -∗
       bufAt (f .GPR)[7]! code depth tgt -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 1808) 226 ∗ rtWorld ∗ cpVarsF fa ∗
+        slots ((f .GPR)[4]! - 1824) 228 ∗ rtWorld ∗ cpVarsF fa ∗
         bufAt (f .GPR)[7]! (code ++ [(f .GPR)[6]!.setWidth 8]) (depth ++ [-1]) (tgt ++ [0]))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
@@ -51,15 +51,15 @@ before it and the pending jump target; a syntax error if the depth after it exce
 spec_theorem emit_op_effect_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {s : Addr} {e : Em} {op pops pushes : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &emit_op_effect#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1848 ≤ (f .GPR)[4]!.toNat)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1864 ≤ (f .GPR)[4]!.toNat)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 op) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 pops)
     (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 pushes) (hop : op < 256) (hpo : pops ≤ e.sp)
     (hpu : pushes ≤ 4) :
-    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots ((f .GPR)[4]! - 1840) 230 -∗ rtWorld -∗
+    ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots ((f .GPR)[4]! - 1856) 232 -∗ rtWorld -∗
       ptsN ((f .GPR)[7]! + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        ⌜e.sp - pops + pushes ≤ 30000⌝ ∗ slots ((f .GPR)[4]! - 1840) 230 ∗ rtWorld ∗ cpVarsF fa ∗
+        ⌜e.sp - pops + pushes ≤ 30000⌝ ∗ slots ((f .GPR)[4]! - 1856) 232 ∗ rtWorld ∗ cpVarsF fa ∗
         ptsN ((f .GPR)[7]! + 128#64) (.own 1) rwPerm 8 s ∗ emAt s (e.emitOpEffect op pops pushes))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 

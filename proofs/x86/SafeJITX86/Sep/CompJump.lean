@@ -49,7 +49,7 @@ spec_holds emit_jump_spec := by
   rw [hc]
   iintro #HC #HΦ HV Hs HW Hfs HE Hra K
   ihave #Hc := hTC $$ HC
-  ihave ⟨Hs, Hs2⟩ := (slots_split (b := sp - 16) 231 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (b := sp - 16) 233 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, Hs2⟩ := slots_succ.1 $$ Hs2
   ihave Hs2 := slots_mv (b := sp - 8) (by bv_omega) $$ Hs2
   ihave ⟨⟨%w1, S1⟩, -⟩ := slots_succ.1 $$ Hs2
@@ -84,7 +84,7 @@ spec_holds emit_jump_spec := by
   have M := emit_op_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (s := s) (e := e) (op := op) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h6c]; exact h6) hop hpo
-  rw [h4c, h7c, show sp - 16 - 1848 = sp - 1864 by bv_omega] at M
+  rw [h4c, h7c, show sp - 16 - 1864 = sp - 1880 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW Hfs HE S0
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨%hle, Hs, HW, HV, Hfs, HE⟩ H0
   subst hra1
@@ -110,7 +110,7 @@ spec_holds emit_jump_spec := by
   obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x401bfa#64 := ⟨_, rfl⟩
   have hs3 : G3[4]! - 8 = sp - 16 := by
     rw [e3]; simp (disch := decide) only [vector_set!_getElem!_ne, h4']; bv_omega
-  ihave ⟨Hs5, Hs⟩ := (slots_split (b := sp - 1824) 5 226 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs5, Hs⟩ := (slots_split (b := sp - 1840) 5 228 (by bv_omega)).1 $$ Hs
   ihave H0 := slots_succ.1 $$ H0
   ihave ⟨⟨%w2, S0⟩, -⟩ := H0
   rw [ptsN_eq_bytes 8 (sp - 16) w2]
@@ -127,7 +127,7 @@ spec_holds emit_jump_spec := by
   have M := emit_byte_em (E := E) (Φ := Φ) (ra := ra3) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (e := e.emitOpEffect op (cPops op) (cPushes op)) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega)
-  rw [h4c, h7c, h6c, show sp - 16 - 1808 = sp - 1824 by bv_omega] at M
+  rw [h4c, h7c, h6c, show sp - 16 - 1824 = sp - 1840 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW HE S0
   iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨Hs, HW, HV, HE⟩ H0
   subst hra3
@@ -170,7 +170,7 @@ spec_holds emit_jump_spec := by
   have M := emit_byte_em (E := E) (Φ := Φ) (ra := ra5) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (e := (e.emitOpEffect op (cPops op) (cPushes op)).emitByte 255#8) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega)
-  rw [h4c, h7c, h6c, show sp - 16 - 1808 = sp - 1824 by bv_omega] at M
+  rw [h4c, h7c, h6c, show sp - 16 - 1824 = sp - 1840 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW HE S0
   iintro %f4 %⟨hcfg4, hrip4, h44, hk4⟩ ⟨Hs, HW, HV, HE⟩ H0
   subst hra5
@@ -225,9 +225,9 @@ spec_holds emit_jump_spec := by
     omega
   ihave S1 := ptsN_of_bytes $$ S1
   ihave S1 := slots_of_ptsN $$ S1
-  ihave Hs := slots_cat 5 226 (by bv_omega) $$ Hs5 Hs
-  ihave Hs := slots_cat 231 1 (by bv_omega) $$ Hs H0
-  ihave Hs := slots_cat 232 1 (by bv_omega) $$ Hs S1
+  ihave Hs := slots_cat 5 228 (by bv_omega) $$ Hs5 Hs
+  ihave Hs := slots_cat 233 1 (by bv_omega) $$ Hs H0
+  ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs S1
   ihave HE := KE $$ Hlen
   iapply K $$ %f4 %hret [Hs HW HV Hfs HE] Hra
   simp only []
@@ -249,7 +249,7 @@ spec_holds emit_jump_back_spec := by
   rw [hc]
   iintro #HC #HΦ HV Hs HW Hfs HE Hra K
   ihave #Hc := hTC $$ HC
-  ihave ⟨Hs, Hs4⟩ := (slots_split (b := sp - 32) 230 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs4⟩ := (slots_split (b := sp - 32) 232 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, Hs4⟩ := slots_succ.1 $$ Hs4
   ihave ⟨HP, Hs4⟩ := slots_succ.1 $$ Hs4
   ihave Hs4 := slots_mv (b := sp - 16) (by bv_omega) $$ Hs4
@@ -304,7 +304,7 @@ spec_holds emit_jump_back_spec := by
   have M := emit_op_effect_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (s := s) (e := e) (op := 33) (pops := 0) (pushes := 0) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) h6c h2c h1c (by decide) (by omega) (by omega)
-  rw [h4c, h7c, show sp - 32 - 1840 = sp - 1872 by bv_omega] at M
+  rw [h4c, h7c, show sp - 32 - 1856 = sp - 1888 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW Hfs HE S0
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨%hle, Hs, HW, HV, Hfs, HE⟩ H0
   subst hra1
@@ -333,7 +333,7 @@ spec_holds emit_jump_back_spec := by
   obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x401d48#64 := ⟨_, rfl⟩
   have hs3 : G3[4]! - 8 = sp - 32 := by
     rw [e3]; simp (disch := decide) only [vector_set!_getElem!_ne, h4']; bv_omega
-  ihave ⟨Hs4, Hs⟩ := (slots_split (b := sp - 1840) 4 226 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs4, Hs⟩ := (slots_split (b := sp - 1856) 4 228 (by bv_omega)).1 $$ Hs
   ihave H0 := slots_succ.1 $$ H0
   ihave ⟨⟨%w4, S0⟩, -⟩ := H0
   rw [ptsN_eq_bytes 8 (sp - 32) w4]
@@ -351,7 +351,7 @@ spec_holds emit_jump_back_spec := by
   have M := emit_byte_em (E := E) (Φ := Φ) (ra := ra3) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (e := e.emitOpEffect 33 0 0) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega)
-  rw [h4c, h7c, h6c, show sp - 32 - 1808 = sp - 1840 by bv_omega] at M
+  rw [h4c, h7c, h6c, show sp - 32 - 1824 = sp - 1856 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW HE S0
   iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨Hs, HW, HV, HE⟩ H0
   subst hra3
@@ -409,7 +409,7 @@ spec_holds emit_jump_back_spec := by
   have M := emit_byte_em (E := E) (Φ := Φ) (ra := ra5) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (e := (e.emitOpEffect 33 0 0).emitByte (BitVec.ofNat 8 tg)) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega)
-  rw [h4c, h7c, h6c, show sp - 32 - 1808 = sp - 1840 by bv_omega] at M
+  rw [h4c, h7c, h6c, show sp - 32 - 1824 = sp - 1856 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW HE S0
   iintro %f4 %⟨hcfg4, hrip4, h44, hk4⟩ ⟨Hs, HW, HV, HE⟩ H0
   subst hra5
@@ -484,11 +484,11 @@ spec_holds emit_jump_back_spec := by
   ihave S2 := slots_of_ptsN $$ S2
   ihave S3 := ptsN_of_bytes $$ S3
   ihave S3 := slots_of_ptsN $$ S3
-  ihave Hs := slots_cat 4 226 (by bv_omega) $$ Hs4 Hs
-  ihave Hs := slots_cat 230 1 (by bv_omega) $$ Hs H0
-  ihave Hs := slots_cat 231 1 (by bv_omega) $$ Hs HP
-  ihave Hs := slots_cat 232 1 (by bv_omega) $$ Hs S2
-  ihave Hs := slots_cat 233 1 (by bv_omega) $$ Hs S3
+  ihave Hs := slots_cat 4 228 (by bv_omega) $$ Hs4 Hs
+  ihave Hs := slots_cat 232 1 (by bv_omega) $$ Hs H0
+  ihave Hs := slots_cat 233 1 (by bv_omega) $$ Hs HP
+  ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs S2
+  ihave Hs := slots_cat 235 1 (by bv_omega) $$ Hs S3
   ihave Hptr := ptsN_of_bytes $$ Hptr
   iapply K $$ %f4 %hret [Hs HW HV Hfs Hpc Hlen Hcap Hpd Hptr Bc Bd Bt H1 H2 H3 H4 H5 H6'] Hra
   simp only []

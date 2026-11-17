@@ -288,7 +288,7 @@ theorem ol_str (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     iapply (ol_name hpr' hal hsl hn hbs hsrc hok hcfg hrip (by kept n4) (by olg) (by kept n5)) $$ Hc
       HPI HC HΦ Hsrc Hgn IH HF Lo HW HGl HV HP HN
   · -- `syntax_error("property name contains a NUL character")`
-    ihave ⟨Hb, Hs222, S1⟩ := lo_open 222 (by omega) hsl (a := G0[4]! - 96 - 1776) (by bv_omega) $$ Lo
+    ihave ⟨Hb, Hs222, S1⟩ := lo_open 224 (by omega) hsl (a := G0[4]! - 96 - 1792) (by bv_omega) $$ Lo
     ihave ⟨⟨%w2, S0⟩, -⟩ := slots_succ.1 $$ S1
     rw [ptsN_eq_bytes 8 (G0[4]! - 96) w2]
     xstep Hc

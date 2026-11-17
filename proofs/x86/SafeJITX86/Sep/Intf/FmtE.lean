@@ -40,13 +40,13 @@ spec_theorem fmt_e_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac
     (hcfg : Cfg f) (hrip : f .RIP = &fmt_e#64) (hpr' : pm'.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hpm : pm.r = true) (hr : eMax width prec ≤ r) (hr64 : r < 2 ^ 64) :
     ⊢ textCode -∗ □ bytesQ &"."#64 .discard pm [46] -∗ □ bytesQ &"--"+0x1#64 .discard pm [45] -∗
-      □ eStrs pm -∗ □ padRo pm -∗ slots ((f .GPR)[4]! - 1184) 148 -∗ osIs os -∗
+      □ eStrs pm -∗ □ padRo pm -∗ slots ((f .GPR)[4]! - 1200) 150 -∗ osIs os -∗
       sinkAt os (f .GPR)[7]! acc r -∗ specAt (f .GPR)[6]! left zero width -∗
       ptsN ((f .GPR)[6]! + 16) (.own 1) rwPerm 4 prec -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ os' out zero',
         ⌜SameFds os os' ∧ out.length ≤ eMax width prec ∧ (EWant f → (101#8 : Byte) ∈ out)⌝ ∗
-        slots ((f .GPR)[4]! - 1184) 148 ∗ osIs os' ∗ sinkAt os' (f .GPR)[7]! (acc ++ out) (r - out.length) ∗
+        slots ((f .GPR)[4]! - 1200) 150 ∗ osIs os' ∗ sinkAt os' (f .GPR)[7]! (acc ++ out) (r - out.length) ∗
         specAt (f .GPR)[6]! left zero' width ∗ ptsN ((f .GPR)[6]! + 16) (.own 1) rwPerm 4 prec ∗
         bnAt eBn ∗ anyBytes eDig 780)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
