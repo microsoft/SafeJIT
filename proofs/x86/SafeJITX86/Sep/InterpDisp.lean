@@ -2,6 +2,8 @@
 The interpreter loop's dispatch (`0x405570`) and advance (`0x4056a0`).
 -/
 import SafeJITX86.Sep.InterpBase
+import SafeJIT.Sep.Model.Natives
+import SafeJIT.Sep.Model.Object
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -51,8 +53,92 @@ theorem adv_r13 {pc k : Nat} (h : pc + (1 + k) < 2 ^ 32) :
   simp only [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
+theorem u16_bytes (b1 b2 : Byte) :
+    bytesOf 2 (BitVec.ofNat 16 (b1.toNat + 256 * b2.toNat)) = [b1, b2] := by
+  have h1 := b1.isLt; have h2 := b2.isLt
+  simp only [bytesOf, List.cons.injEq, and_true]
+  constructor
+  · apply BitVec.eq_of_toNat_eq; simp; omega
+  · apply BitVec.eq_of_toNat_eq; simp; omega
+
 section
 variable [HG : HeapGS]
+
+/-- The 16-bit operand at `i` of a live function's code. -/
+theorem code_u16 {p : Addr} {fi : FnInfo} {i : Nat} (h : i + 1 < fi.fc.len) :
+    objAt p (.fn fi) ⊢ bytesQ (fi.codeP + BitVec.ofNat 64 i) .discard rwPerm
+      (bytesOf 2 (BitVec.ofNat 16 (fi.fc.u16 i))) := by
+  iintro #Ho
+  ihave #H1 := code_cell (i := i) (by omega) $$ Ho
+  ihave #H2 := code_cell (i := i + 1) h $$ Ho
+  unfold FnCode.u16 FnCode.byte
+  rw [u16_bytes, bytesQ_cons, bytesQ_cons, show fi.codeP + BitVec.ofNat 64 i + 1 =
+    fi.codeP + BitVec.ofNat 64 (i + 1) by rw [BitVec.ofNat_add, BitVec.add_assoc]; rfl]
+  iframe H1 H2
+  simp only [bytesQ]; iempintro
+
+theorem vbCx_C {Φ : Byte → IP} {A : VbAct} : vbCx Φ A ⊢ □ rtCtx A.pm := by
+  unfold vbCx; iintro #⟨H, -⟩; iexact H
+
+theorem vbCx_Φ {Φ : Byte → IP} {A : VbAct} : vbCx Φ A ⊢ □ Φ 1 := by
+  unfold vbCx; iintro #⟨-, H, -⟩; iexact H
+
+theorem vbCx_Ro {Φ : Byte → IP} {A : VbAct} : vbCx Φ A ⊢ □ vmRo A.Ee A.ob := by
+  unfold vbCx; iintro #⟨-, -, H, -⟩; iexact H
+
+theorem vbCx_V {Φ : Byte → IP} {A : VbAct} : vbCx Φ A ⊢ □ ▷ VC (G := G) (J := J) := by
+  unfold vbCx; iintro #⟨-, -, -, H⟩; iexact H
+
+theorem vbFr_a {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Addr} {fi : FnInfo} :
+    vbFr (HG := HG) HG0 E Φ A p fi ⊢ ptsN (A.S - 0x78) (.own 1) rwPerm 8 A.a ∗
+      (ptsN (A.S - 0x78) (.own 1) rwPerm 8 A.a -∗ vbFr (HG := HG) HG0 E Φ A p fi) := by
+  unfold vbFr
+  iintro ⟨Ht, Hv, #Ho, #Hcs, Ha, Hr⟩
+  iframe Ha; iintro Ha; iframe; iframe Ho; iexact Hcs
+
+theorem vbFr_gl {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Addr} {fi : FnInfo} :
+    vbFr (HG := HG) HG0 E Φ A p fi ⊢ globalsInv (HG := HG) ∗
+      (globalsInv (HG := HG) -∗ vbFr (HG := HG) HG0 E Φ A p fi) := by
+  unfold vbFr
+  iintro ⟨Ht, Hv, #Ho, #Hcs, Ha, Hf, H68, Hp, H50, H48, Hsv, Hst, ⟨HW, HGl, HJ, HD⟩, Hr⟩
+  iframe HGl; iintro HGl; iframe; iframe Ho; iframe Hcs; unfold vmWorld; iframe
+
+theorem vbFr_cs {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Addr} {fi : FnInfo} :
+    vbFr (HG := HG) HG0 E Φ A p fi ⊢ □ ([∗list] v ∈ fi.consts, valOk (HG := HG) v) ∗
+      vbFr (HG := HG) HG0 E Φ A p fi := by
+  unfold vbFr
+  iintro ⟨Ht, Hv, #Ho, #Hcs, Hr⟩
+  iframe Hcs; iframe; iframe Ho
+
+/-- Read global `i`. -/
+theorem globals_get {i : Nat} (h : i < 4096) :
+    globalsInv (HG := HG) ⊢ ∃ v, ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v ∗
+      □ valOk (HG := HG) v ∗
+      (ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v -∗ globalsInv (HG := HG)) := by
+  unfold globalsInv globalsAt
+  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs, HPo⟩
+  have hi : i < vals.length := by omega
+  ihave ⟨Hp, Hcl⟩ := args_elem vals i gVals hi $$ Hv
+  ihave #Hvi := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem hi)) $$ Hvs
+  iexists vals[i]
+  iframe Hp; isplitr; · iexact Hvi
+  iintro Hp
+  ihave Hv := Hcl $$ Hp
+  iexists ns, rest, vals
+  iframe; isplitr; · ipureintro; exact hl
+  isplit <;> iassumption
+
+/-- A constant of a live function. -/
+theorem const_cell {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.consts.length) :
+    objAt (HG := HG) p (.fn fi) ⊢ ptsN (p + 48#64) .discard rwPerm 8 fi.constsP ∗
+      ptsN (fi.constsP + BitVec.ofNat 64 (8 * i)) .discard rwPerm 8 fi.consts[i] := by
+  unfold objAt objRo objRest fnRo
+  iintro ⟨-, -, -, -, ⟨-, -, -, -, -, -, Hp, -, -, -, -, -, Hc, -⟩, -⟩
+  iframe Hp
+  have e := arr_elem (dq := .discard) (p := rwPerm) fi.consts [] i fi.constsP h
+  rw [List.append_nil] at e
+  ihave ⟨Hb, -⟩ := e $$ Hc
+  iexact Hb
 
 theorem vbFr_obj {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Addr} {fi : FnInfo} :
     vbFr (HG := HG) HG0 E Φ A p fi ⊢
