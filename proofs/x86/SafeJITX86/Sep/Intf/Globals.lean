@@ -1,5 +1,6 @@
 import SafeJIT.Holds
-import SafeJITX86.Sep.Intf.JsError
+import SafeJITX86.Sep.Intf.Runtime
+import SafeJITX86.Sep.Intf.Heap
 import SafeJITX86.Sep.Intf.Strcmp
 import SafeJIT.Sep.Model.Globals
 

@@ -1,6 +1,6 @@
 import SafeJIT.Holds
 import SafeJITX86.Sep.Intf.ToStr
-import SafeJITX86.Sep.Intf.Strncmp
+import SafeJITX86.Sep.Intf.StrncmpZ
 import SafeJITX86.Sep.Intf.Strtod
 import SafeJIT.Sep.Model.ToNum
 
