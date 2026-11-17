@@ -44,6 +44,25 @@ theorem xwh_jg (a b : Nat) (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
     · simp [he] at h1
     · have := congrArg BitVec.toNat h2; simp at this; omega
 
+theorem xwh_jle (a : Nat) (ha : a < 2 ^ 31) :
+    (BitVec.ofBool (BitVec.ofNat 32 a == 0) = 1#1 ∨
+      BitVec.ofBool (BitVec.ofNat 32 a).msb ≠
+        BitVec.ofBool ((BitVec.ofNat 32 a).ssubOverflow 0#32)) ↔ a = 0 := by
+  have hov : (BitVec.ofNat 32 a).ssubOverflow 0#32 = false := by
+    simp only [BitVec.ssubOverflow]
+    rw [BitVec.toInt_eq_toNat_of_lt (by simp; omega)]
+    simp; omega
+  have hm : (BitVec.ofNat 32 a).msb = false := by
+    rw [BitVec.msb_eq_toNat]; simp; omega
+  have hz : (BitVec.ofNat 32 a == 0) = decide (a = 0) := by
+    by_cases h : a = 0
+    · subst h; simp
+    · have : BitVec.ofNat 32 a ≠ 0 := by
+        intro h0; have := congrArg BitVec.toNat h0; simp at this; omega
+      simp [h]; exact this
+  rw [hov, hm, hz]
+  by_cases h : a = 0 <;> simp [h]
+
 theorem xwh_shl2 {i : Nat} (h : i < 2 ^ 60) : BitVec.ofNat 64 i <<< 2#2 = BitVec.ofNat 64 (4 * i) := by
   apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
 
@@ -64,6 +83,46 @@ variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
   {e : Em} {B : List (Nat × Nat)} {L : List Lp} {ls : List Loc} {n : Nat} {tb : BitVec 8}
   {G0 : Vector (BitVec 64) 16} {f : Regs} {ra1 : Addr}
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
+
+variable [SafeJIT.Holds SafeJIT.X86.Sep.free_rt.Stmt]
+  [SafeJIT.Holds SafeJIT.X86.Sep.patch_jump_spec.Stmt]
+
+set_option maxRecDepth 200000 in
+/-- `free(p)` from the body. -/
+theorem xsc_free (hcfg : Cfg f) (hrip : f .RIP = &free#64) (h4 : (f .GPR)[4]! = G0[4]! - 368) :
+    ⊢ □ cCtx pm fa fn -∗ bytesAt (G0[4]! - 368) rwPerm (qword ra1) -∗ rtWorld -∗
+      freeable (f .GPR)[7]! -∗
+      (∀ f2, ⌜XRet (f .GPR) (G0[4]! - 368) ra1 f2⌝ -∗ slots (G0[4]! - 368) 1 -∗ rtWorld -∗
+        WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC S0 HW HF K
+  ihave #Ht := lx_text' $$ HC
+  have M := free_rt (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl
+  rw [h4] at M
+  iapply M $$ Ht HW HF S0
+  iintro %f2 %hX HW S0
+  ihave S0 := p_slot_of_qword $$ S0
+  iapply K $$ %f2 %hX S0 HW
+
+set_option maxRecDepth 200000 in
+/-- `patch_jump(c, a)` from the body. -/
+theorem xsc_pj (hcfg : Cfg f) (hrip : f .RIP = &patch_jump#64) (h4 : (f .GPR)[4]! = G0[4]! - 368)
+    (h7 : (f .GPR)[7]! = G0[7]!) {a : Nat} (h6 : (f .GPR)[6]! = BitVec.ofNat 64 a) (ha : a + 1 < e.len) :
+    ⊢ □ cCtx pm fa fn -∗ bytesAt (G0[4]! - 368) rwPerm (qword ra1) -∗
+      ptsN (G0[7]! + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
+      (∀ f2, ⌜XRet (f .GPR) (G0[4]! - 368) ra1 f2⌝ -∗ slots (G0[4]! - 368) 1 -∗
+        ptsN (G0[7]! + 128#64) (.own 1) rwPerm 8 s -∗ emAt s (e.patch a) -∗
+        WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC S0 Hfs HE K
+  ihave #Ht := lx_text' $$ HC
+  have M := patch_jump_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
+    (s := s) (e := e) hcfg hrip rfl h6 ha
+  rw [h4, h7] at M
+  iapply M $$ Ht Hfs HE S0
+  iintro %f2 %hX ⟨-, Hfs, HE⟩ S0
+  ihave S0 := p_slot_of_qword $$ S0
+  iapply K $$ %f2 %hX S0 Hfs HE
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
@@ -201,3 +260,187 @@ theorem xst_wh_brk {pb : Addr} {cap : Nat} {br : List Nat} {R : List (Nat × Nat
     rw [hdr] at hI'
     iapply K $$ %f %(e.patch bi) %⟨hcfg, hrip, hG2, hX, rfl, by simpa using hI', rfl, rfl, rfl⟩ Hfs [HE] Hpb Hn HB
     unfold emAt bufAt; simp only [ptsN_eq_bytes]; iexact HE
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 64000000 in
+/-- `0x4044fe`: free the loop's patch lists and return. -/
+theorem xst_wh_fin (hx : XsE pm' G0 src bs n tb) {e6 : Em} {l : Lp} {L' : List Lp}
+    (hE : StE e e6 B L L') {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4044fe#64)
+    (hG : XsG G0 (f .GPR)) :
+    ⊢ □ cCtx pm fa fn -∗ xstF E Φ ra dq' pm' fa src bs s e B L n tb G0 -∗ xstLo G0 n tb -∗
+      slots (G0[4]! - 368) 1 -∗ slots (G0[4]! - 360) 32 -∗ lpS (G0[4]! - 104) l -∗
+      slots (G0[4]! - 56) 1 -∗ xstSt fa G0[7]! src bs s e6 ls L' n tb -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have hsl := hx.2.2.1
+  have := stS_ge n tb
+  iintro #HC HF Lo H1 H32 Hl H56 ⟨HW, HGl, HV, HP, HN, HTl, HLp, HX⟩
+  ihave #Hc := xst_c3 $$ HC
+  unfold lpS
+  icases Hl with ⟨Hnx, Hct, Hw, Hbr, Hco⟩
+  unfold plAt
+  icases Hbr with ⟨%pb, %cap, %hc, D1, D2, D3, D4⟩
+  icases Hco with ⟨%pc, %cap', %hc', E1, E2, E3, E4⟩
+  ihave D4 := gbuf_old $$ D4
+  ihave E4 := gbuf_old $$ E4
+  ihave D1 := ptsN_cong (b := G0[4]! - 360 + 272#64) (by bv_omega) rfl $$ D1
+  ihave E1 := ptsN_cong (b := G0[4]! - 360 + 288#64) (by bv_omega) rfl $$ E1
+  ihave ⟨%w0, S0⟩ := xst_slot _ $$ H1
+  have h4 := hG.1
+  have h13 := hG.2
+  generalize hG' : f .GPR = Gr at *
+  have hs8 : Gr[4]! - (8 : BitVec 64) = G0[4]! - 368 := by rw [h4]; bv_omega
+  ihave D1 : bytesAt (G0[4]! - 360 + 272#64) rwPerm (bytesOf 8 pb) $$ [D1]
+  · rw [ptsN_eq_bytes]; iexact D1
+  ihave E1 : bytesAt (G0[4]! - 360 + 288#64) rwPerm (bytesOf 8 pc) $$ [E1]
+  · rw [ptsN_eq_bytes]; iexact E1
+  xstep Hc with D1 (v := pb)
+  all_goals try (rw [h4]; first | pside | mside)
+  have s6 := hgpr
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40450b#64 := ⟨_, rfl⟩
+  xstep Hc with S0 writes (bytesOf 8 ra1)
+  all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne])
+  all_goals try (rw [s6]; simp (disch := decide) only [vector_set!_getElem!_ne])
+  all_goals try (rw [hs8])
+  all_goals try (subst hra1; mside)
+  have c4 : (f .GPR)[4]! = G0[4]! - 368 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, s6]
+    exact hs8
+  have c7 : (f .GPR)[7]! = pb := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
+  have r13 : (f .GPR)[13]! = G0[7]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, s6]; exact h13
+  rw [bytesOf_qword ra1]
+  iapply xsc_free hcfg hrip c4 $$ HC S0 HW [D4]
+  · rw [c7]; iexact D4
+  iintro %f2 %hX S0 HW
+  subst hra1
+  have hG2 := XsG.of_ret r13 hX
+  clear hgpr s6 hG' c4 c7 r13
+  ihave ⟨%w1, S0⟩ := xst_slot _ $$ S0
+  have hcfg2 := hX.1
+  have hrip2 := hX.2.1
+  have g4 := hG2.1
+  have g13 := hG2.2
+  generalize hG3 : f2 .GPR = G3 at *
+  have hs8' : G3[4]! - (8 : BitVec 64) = G0[4]! - 368 := by rw [g4]; bv_omega
+  xstep Hc with E1 (v := pc)
+  all_goals try (rw [g4]; first | pside | mside)
+  have s6 := hgpr
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x404518#64 := ⟨_, rfl⟩
+  xstep Hc with S0 writes (bytesOf 8 ra1)
+  all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne])
+  all_goals try (rw [s6]; simp (disch := decide) only [vector_set!_getElem!_ne])
+  all_goals try (rw [hs8'])
+  all_goals try (subst hra1; mside)
+  have c4 : (f2 .GPR)[4]! = G0[4]! - 368 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, s6]
+    exact hs8'
+  have c7 : (f2 .GPR)[7]! = pc := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
+  have r13 : (f2 .GPR)[13]! = G0[7]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, s6]; exact g13
+  rw [bytesOf_qword ra1]
+  iapply xsc_free hcfg hrip c4 $$ HC S0 HW [E4]
+  · rw [c7]; iexact E4
+  iintro %f3 %hX3 S0 HW
+  subst hra1
+  have hG4 := XsG.of_ret r13 hX3
+  clear hgpr s6 hG3 c4 c7 r13
+  have hcfg3 := hX3.1
+  have hrip3 := hX3.2.1
+  generalize hG5 : f3 .GPR = G5 at *
+  xstep Hc
+  ihave D1 := ptsN_of_bytes $$ D1
+  ihave E1 := ptsN_of_bytes $$ E1
+  ihave D1 := ptsN_cong (b := G0[4]! - 104 + 16#64) (by bv_omega) rfl $$ D1
+  ihave E1 := ptsN_cong (b := G0[4]! - 104 + 32#64) (by bv_omega) rfl $$ E1
+  ihave H6 := lpRaw_slots (G0[4]! - 104) l pb pc _ _ _ _ $$ [Hnx Hct Hw D1 D2 D3 E1 E2 E3]
+  · isplitl [Hnx]; · iexact Hnx
+    iframe Hct; isplitl [Hw]; · iexact Hw
+    iframe D1 D2 D3 E1 E2 E3
+  ihave H38 := slots_cat 32 6 (a := G0[4]! - 360) (by bv_omega) $$ H32 H6
+  ihave H39 := slots_cat 38 1 (a := G0[4]! - 360) (by bv_omega) $$ H38 H56
+  iapply xst_done (ls1 := ls) hx hE hcfg hrip (by rw [hgpr]; exact hG4) $$ HC [HF Lo S0 H39]
+    [HW HGl HV HP HN HTl HLp HX]
+  · isplitl [HF]; · iexact HF
+    isplitl [Lo]; · iexact Lo
+    isplitl [S0]; · iexact S0
+    iexact H39
+  · simp only [xstSt]; iframe
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 64000000 in
+/-- `0x4044a8`: patch the `break`s of the loop at `rsp + 0x100`, free its lists, and return. -/
+theorem xst_wh_chk (hx : XsE pm' G0 src bs n tb) {e6 : Em} {l : Lp} {L' : List Lp}
+    (hX : e.Ext e6) (hsp6 : e6.sp = e.sp)
+    (hI : e6.Inv (l.br.map (·, e.sp) ++ (B ++ chOpn L' e.sp))) (hL : L'.map Lp.hd = L.map Lp.hd)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4044a8#64) (hG : XsG G0 (f .GPR)) :
+    ⊢ □ cCtx pm fa fn -∗ xstF E Φ ra dq' pm' fa src bs s e B L n tb G0 -∗ xstLo G0 n tb -∗
+      slots (G0[4]! - 368) 1 -∗ slots (G0[4]! - 360) 32 -∗ lpS (G0[4]! - 104) l -∗
+      slots (G0[4]! - 56) 1 -∗ xstSt fa G0[7]! src bs s e6 ls L' n tb -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have hsl := hx.2.2.1
+  have := stS_ge n tb
+  iintro #HC HF Lo H1 H32 Hl H56 ⟨HW, HGl, HV, HP, HN, HTl, HLp, HX⟩
+  ihave #Hc := xst_c3 $$ HC
+  unfold lpS
+  icases Hl with ⟨Hnx, Hct, Hw, Hbr, Hco⟩
+  unfold plAt
+  icases Hbr with ⟨%pb, %cap, %⟨hc1, hc2⟩, D1, D2, D3, D4⟩
+  have hpl : (pl32 l.br).length = l.br.length := by simp [pl32]
+  rw [hpl] at hc1 ⊢
+  ihave D1 := ptsN_cong (b := G0[4]! - 360 + 272#64) (by bv_omega) rfl $$ D1
+  ihave D2 := ptsN_cong (b := G0[4]! - 360 + 280#64) (by bv_omega) rfl $$ D2
+  ihave D2 : bytesAt (G0[4]! - 360 + 280#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 l.br.length)) $$ [D2]
+  · rw [ptsN_eq_bytes]; iexact D2
+  have h4 := hG.1
+  have h13 := hG.2
+  generalize hG' : f .GPR = Gr at *
+  xstep Hc with D2 (v := BitVec.ofNat 32 l.br.length)
+  all_goals try (rw [h4]; pside)
+  xstep Hc
+  ihave D2 := ptsN_of_bytes $$ D2
+  have hG2 : XsG G0 (f .GPR) := by rw [hgpr]; exact hG
+  split at hrip <;> rename_i hz
+  · rw [xwh_jle _ (by omega), List.length_eq_zero_iff] at hz
+    have hI0 := hI
+    rw [hz, List.map_nil, List.nil_append] at hI0
+    iapply xst_wh_fin (ls := ls) (l := l) hx ⟨hX, hsp6, hI0, hL⟩ hcfg hrip hG2 $$ HC HF Lo H1 H32
+      [Hnx Hct Hw Hco D1 D2 D3 D4] H56 [HW HGl HV HP HN HTl HLp HX]
+    · unfold lpS plAt; iframe Hnx Hct Hw Hco
+      iexists pb, cap; isplitr; · ipureintro; rw [hpl]; exact ⟨hc1, hc2⟩
+      rw [hpl]; iframe D3 D4
+      isplitl [D1]; · iapply ptsN_cong (by bv_omega) rfl $$ D1
+      iapply ptsN_cong (by bv_omega) rfl $$ D2
+    · simp only [xstSt]; iframe
+  · rw [xwh_jle _ (by omega)] at hz
+    unfold pStX
+    icases HP with ⟨HT, Hfs, HE, Hcs, Hlc⟩
+    clear hgpr hG'
+    generalize hG3 : f .GPR = G3 at *
+    have g4 := hG2.1
+    have g13 := hG2.2
+    ihave Hfs : bytesAt (G0[7]! + 128#64) rwPerm (bytesOf 8 s) $$ [Hfs]
+    · rw [ptsN_eq_bytes]; iexact Hfs
+    xstep Hc with Hfs (v := s)
+    all_goals try (rw [g13]; first | pside | mside)
+    xstep Hc
+    have k0 : (f .GPR)[0]! = s := by xsreg
+    have k2 : (f .GPR)[2]! = BitVec.ofNat 64 0 := by xsreg; done
+    have hG4 : XsG G0 (f .GPR) := by xsg
+    ihave Hfs := ptsN_of_bytes $$ Hfs
+    iapply xst_wh_brk (pb := pb) (cap := cap) (br := l.br) (R := B ++ chOpn L' e.sp) hc1 hc2
+      l.br.length 0 f e6 (by omega) (by omega) hcfg hrip hG4 k0 k2 (by rw [List.drop_zero, hsp6]; exact hI)
+      $$ HC Hfs HE D1 D2 D4
+    iintro %f' %e' %⟨hc', hr', hx', hext, hsp', hI', hnc, hnl, hni⟩ Hfs HE D1 D2 D4
+    iapply xst_wh_fin (ls := ls) (l := l) hx ⟨hX.trans hext, hsp'.trans hsp6, hI', hL⟩ hc' hr' hx'
+      $$ HC HF Lo H1 H32 [Hnx Hct Hw Hco D1 D2 D3 D4] H56 [HW HGl HV HT Hfs HE Hcs Hlc HN HTl HLp HX]
+    · unfold lpS plAt; iframe Hnx Hct Hw Hco
+      iexists pb, cap; isplitr; · ipureintro; rw [hpl]; exact ⟨hc1, hc2⟩
+      rw [hpl]; iframe D3 D4
+      isplitl [D1]; · iapply ptsN_cong (by bv_omega) rfl $$ D1
+      iapply ptsN_cong (by bv_omega) rfl $$ D2
+    · ihave Hcs := lvCs_mono hnc hni $$ Hcs
+      simp only [xstSt, pStX]
+      rw [hnl]
+      iframe
