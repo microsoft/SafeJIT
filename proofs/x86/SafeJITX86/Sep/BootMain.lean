@@ -132,7 +132,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.main_spec.Stmt] [SafeJIT.Holds SafeJIT.X
 theorem bt_slots : slots (btS - BitVec.ofNat 64 (8 * (mW + 6))) (mW + 6) ⊢ slots (btS - 80) 10 := by
   rw [bt_mW]
   iintro H
-  ihave ⟨-, H⟩ := (slots_split (b := btS - 80) 3882598 10 (by decide)).1 $$ H
+  ihave ⟨-, H⟩ := (slots_split (b := btS - 80) 3882626 10 (by decide)).1 $$ H
   iexact H
 
 /-- **Calling `main`** from `__libc_start_main`, with the image's resources (the data
