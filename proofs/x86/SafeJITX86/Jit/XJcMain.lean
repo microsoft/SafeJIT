@@ -75,7 +75,7 @@ theorem xjc_loop {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm
     have hlt := xjc_traj_lt hn
     have hle := Jit.xjtraj_pc_le (xjcIn fi fb) (n + 1)
     iapply xjc_test (pc := (Jit.xjTraj (xjcIn fi fb) (n + 1)).1) hg' hr'
-      (by change _ < fi.fc.len + 6 at hle; omega) $$ Hfn Hpc
+      (by change _ < fi.fc.len + 6 at hle; omega) $$ HC Hfn Hpc
     iintro %g'' %⟨hg'', hr''⟩ Hpc
     by_cases h : (Jit.xjTraj (xjcIn fi fb) (n + 1)).1 < fi.fc.len
     · rw [if_pos h] at hr''

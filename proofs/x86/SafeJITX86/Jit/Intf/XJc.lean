@@ -123,9 +123,9 @@ spec_theorem xjc_iter {E : CoPset} {Φ : Byte → IP} {f g : Regs} {os : OS} {pm
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- The main loop's test (`0x40b78c`): `pc < fn->len`. -/
-spec_theorem xjc_test {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p pmp : Addr} {fi : FnInfo} {pc : Nat}
-    (hg : XJcL g S p pmp) (hrip : g .RIP = 0x40b78c#64) (hpc : pc < 2 ^ 31) :
-    ⊢ □ fnRo p fi -∗ xjcPc S pc -∗
+spec_theorem xjc_test {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm} {S p pmp : Addr} {fi : FnInfo}
+    {pc : Nat} (hg : XJcL g S p pmp) (hrip : g .RIP = 0x40b78c#64) (hpc : pc < 2 ^ 31) :
+    ⊢ □ rtCtx pm -∗ □ fnRo p fi -∗ xjcPc S pc -∗
       (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = (if pc < fi.fc.len then 0x40b650#64 else 0x40b799#64)⌝ -∗
         xjcPc S pc -∗ WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
