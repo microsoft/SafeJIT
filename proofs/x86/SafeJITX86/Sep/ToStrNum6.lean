@@ -44,7 +44,7 @@ theorem tn_6d0 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     (hrip : f .RIP = 0x4066d0#64) (h4 : (f .GPR)[4]! = sp - 216) (h5 : (f .GPR)[5]! = sp - 120)
     (h12 : (f .GPR)[12]! = sp - 120 + BitVec.ofNat 64 σ) (h13 : gpr32 f 13 = BitVec.ofNat 32 e)
     (h14 : gpr32 f 14 = BitVec.ofNat 32 (e + 1)) (h15 : (f .GPR)[15]! = BitVec.ofNat 64 K)
-    (he : e < 2 ^ 32) (hσ : σ ≤ 1) (hK1 : 1 ≤ K) (hK : K ≤ 17) (hlt : e ≤ 20 → e + 1 < K)
+    (he : e < 2 ^ 32) (hσ : σ ≤ 1) (hK : K ≤ 30) (hlt : e ≤ 20 → e + 1 < K)
     (hL : L.length = 96) (hB : B.length = 64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ nmS E Φ sp ra dq' pm' Gr nj L B -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -81,7 +81,7 @@ theorem tn_6d0 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   by_cases hx : e < 4294967290
   · rw [if_pos (by rw [ts_ult he (by omega)]; omega)] at hrip
     iapply tn_870 (B := B) (ra := ra) (dq' := dq') (Gr := Gr) σ K hpr' hsl hal hcfg hrip
-      v4 v5 v12 v15 hσ hK1 (by omega) hL hB $$ HC HΦ
+      v4 v5 v12 v15 hσ (by omega) hL hB $$ HC HΦ
     unfold nmS; iframe
   rw [if_neg (by rw [ts_ult he (by omega)]; omega)] at hrip
   have v13 : gpr32 f 13 = BitVec.ofNat 32 (4294967295 - (4294967295 - e)) := by

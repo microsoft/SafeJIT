@@ -242,7 +242,7 @@ theorem tn_870 [SafeJIT.Holds memcpy_spec.Stmt] {E : CoPset} {Φ : Byte → IP} 
     (hpr' : pm'.r = true) (hsl : 8 * tsWx nj ≤ sp.toNat) (hal : sp.toNat % 16 = 8) (hcfg : Cfg f)
     (hrip : f .RIP = 0x406870#64) (h4 : (f .GPR)[4]! = sp - 216) (h5 : (f .GPR)[5]! = sp - 120)
     (h12 : (f .GPR)[12]! = sp - 120 + BitVec.ofNat 64 σ) (h15 : (f .GPR)[15]! = BitVec.ofNat 64 K)
-    (hσ : σ ≤ 1) (hK1 : 1 ≤ K) (hK : K ≤ 32) (hL : L.length = 96) (hB : B.length = 64) :
+    (hσ : σ ≤ 1) (hK : K ≤ 32) (hL : L.length = 96) (hB : B.length = 64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ nmS E Φ sp ra dq' pm' Gr nj L B -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *

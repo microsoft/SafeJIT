@@ -57,7 +57,7 @@ variable [SafeJIT.Holds fwrite_spec.Stmt] [SafeJIT.Holds libc_exit_spec.Stmt]
 variable [SafeJIT.Holds memcpy_spec.Stmt] [SafeJIT.Holds sprintf_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x406539`: `K ≤ e + 1 ≤ 21`: copy the `K` digits, then pad with zeros. -/
+/-- `0x406539`: `K ≤ (e + 1) mod 2^32 ≤ 21`: copy the `K` digits, then pad with zeros. -/
 theorem tn_539 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {nj : Nat}
     {Gr : Vector (BitVec 64) 16} {f : Regs} {L B : List Byte} (σ e K : Nat)
     (hpr' : pm'.r = true) (hsl : 8 * tsWx nj ≤ sp.toNat) (hcfg : Cfg f)
@@ -65,7 +65,8 @@ theorem tn_539 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     (h12 : (f .GPR)[12]! = sp - 120 + BitVec.ofNat 64 σ) (h3 : gpr32 f 3 = BitVec.ofNat 32 K)
     (h15 : (f .GPR)[15]! = BitVec.ofNat 64 K)
     (h13 : gpr32 f 13 = BitVec.ofNat 32 e) (h14 : gpr32 f 14 = BitVec.ofNat 32 (e + 1))
-    (hσ : σ ≤ 1) (hK1 : 1 ≤ K) (hK : K ≤ 17) (hKe : K ≤ e + 1) (he : e + 1 ≤ 21)
+    (he32 : e < 2 ^ 32) (hσ : σ ≤ 1) (hK : K ≤ 30) (hKe : K ≤ (e + 1) % 2 ^ 32)
+    (he : (e + 1) % 2 ^ 32 ≤ 21)
     (hL : L.length = 96) (hB : B.length = 64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ nmS E Φ sp ra dq' pm' Gr nj L B -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -139,7 +140,9 @@ theorem tn_539 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   xstep Hc
   xstep Hc
   simp only [gpr32, hG3, l14, l15] at hrip
-  by_cases hEq : e + 1 = K
+  rw [show BitVec.ofNat 32 (e + 1) = BitVec.ofNat 32 ((e + 1) % 2 ^ 32) by
+    apply BitVec.eq_of_toNat_eq; simp] at hrip
+  by_cases hEq : (e + 1) % 2 ^ 32 = K
   · rw [if_pos (by rw [tsn_sle _ _ (by omega) (by omega)]; omega)] at hrip
     xstep Hc
     xstep Hc
@@ -147,6 +150,11 @@ theorem tn_539 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
       (by tsrfact [l5]) (by tsrfact [l0]) (by omega) hl1 (by omega) $$ HC HΦ
     unfold nmS; iframe
   rw [if_neg (by rw [tsn_sle _ _ (by omega) (by omega)]; omega)] at hrip
+  have hw : e + 1 < 2 ^ 32 := by
+    rcases Nat.lt_or_ge (e + 1) (2 ^ 32) with h | h
+    · exact h
+    · exfalso; rw [show e + 1 = 2 ^ 32 by omega] at hKe hEq; simp at hKe hEq; omega
+  rw [Nat.mod_eq_of_lt hw] at hKe he hEq
   have m0 : (f2 .GPR)[0]! = sp - 120 + BitVec.ofNat 64 (σ + K) := by rw [hgpr, l0]
   have m4 : (f2 .GPR)[4]! = sp - 216 := by rw [hgpr, l4]
   have m5 : (f2 .GPR)[5]! = sp - 120 := by rw [hgpr, l5]
@@ -229,7 +237,7 @@ theorem tn_523 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     (hrip : f .RIP = 0x406523#64) (h4 : (f .GPR)[4]! = sp - 216) (h5 : (f .GPR)[5]! = sp - 120)
     (h12 : (f .GPR)[12]! = sp - 120 + BitVec.ofNat 64 σ) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 K)
     (h13 : gpr32 f 13 = BitVec.ofNat 32 e) (h14 : gpr32 f 14 = BitVec.ofNat 32 (e + 1))
-    (he : e < 2 ^ 32) (hσ : σ ≤ 1) (hK1 : 1 ≤ K) (hK : K ≤ 17)
+    (he : e < 2 ^ 32) (hσ : σ ≤ 1) (hK : K ≤ 30)
     (hL : L.length = 96) (hB : B.length = 64) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ nmS E Φ sp ra dq' pm' Gr nj L B -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -263,7 +271,7 @@ theorem tn_523 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   · rw [if_pos (by rw [show BitVec.ofNat 32 (e + 1) = BitVec.ofNat 32 ((e + 1) % 2 ^ 32) by
       apply BitVec.eq_of_toNat_eq; simp, tsn_slt _ _ (by omega) (by omega)]; exact hlt)] at hrip
     iapply tn_6d0 (B := B) (ra := ra) (dq' := dq') (Gr := Gr) σ e K hpr' hsl hal hcfg hrip
-      u4 u5 u12 u13 (by rw [u14]; apply BitVec.eq_of_toNat_eq; simp) u15 he hσ hK1 (by omega)
+      u4 u5 u12 u13 (by rw [u14]; apply BitVec.eq_of_toNat_eq; simp) u15 he hσ (by omega)
       (by omega) hL hB $$ HC HΦ
     unfold nmS; iframe
   rw [if_neg (by rw [show BitVec.ofNat 32 (e + 1) = BitVec.ofNat 32 ((e + 1) % 2 ^ 32) by
@@ -279,10 +287,8 @@ theorem tn_523 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   xstep Hc
   xstep Hc
   simp only [gpr32, hGx, j14] at hrip
-  have hn : e + 1 < 2 ^ 31 := by
-    rcases Nat.lt_or_ge (e + 1) (2 ^ 32) with h | h
-    · rw [Nat.mod_eq_of_lt h] at hlt; omega
-    · rw [show e + 1 = 2 ^ 32 by omega] at hlt; simp at hlt; omega
+  rw [show BitVec.ofNat 32 (e + 1) = BitVec.ofNat 32 ((e + 1) % 2 ^ 32) by
+    apply BitVec.eq_of_toNat_eq; simp] at hrip
   have v4 : (f .GPR)[4]! = sp - 216 := by rw [hgpr]; exact u4
   have v5 : (f .GPR)[5]! = sp - 120 := by rw [hgpr]; exact u5
   have v12 : (f .GPR)[12]! = sp - 120 + BitVec.ofNat 64 σ := by rw [hgpr]; exact u12
@@ -290,14 +296,19 @@ theorem tn_523 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   have v3 : gpr32 f 3 = BitVec.ofNat 32 K := by simp only [gpr32]; rw [hgpr]; exact u3
   have v13 : gpr32 f 13 = BitVec.ofNat 32 e := by simp only [gpr32]; rw [hgpr]; exact u13
   have v14 : gpr32 f 14 = BitVec.ofNat 32 (e + 1) := by simp only [gpr32]; rw [hgpr]; exact j14
-  by_cases h21 : 21 < e + 1
-  · rw [if_pos (by rw [tsn_sgt (e + 1) 21 (by omega) (by omega)]; exact h21)] at hrip
+  by_cases h21 : 21 < (e + 1) % 2 ^ 32
+  · rw [if_pos (by rw [tsn_sgt ((e + 1) % 2 ^ 32) 21 (by omega) (by omega)]; exact h21)] at hrip
+    have hw : e + 1 < 2 ^ 32 := by
+      rcases Nat.lt_or_ge (e + 1) (2 ^ 32) with h | h
+      · exact h
+      · exfalso; rw [show e + 1 = 2 ^ 32 by omega] at h21; simp at h21
+    rw [Nat.mod_eq_of_lt hw] at h21
     iapply tn_6d0 (B := B) (ra := ra) (dq' := dq') (Gr := Gr) σ e K hpr' hsl hal hcfg hrip
-      v4 v5 v12 v13 v14 v15 he hσ hK1 (by omega) (by omega) hL hB $$ HC HΦ
+      v4 v5 v12 v13 v14 v15 he hσ hK (by omega) hL hB $$ HC HΦ
     unfold nmS; iframe
-  rw [if_neg (by rw [tsn_sgt (e + 1) 21 (by omega) (by omega)]; exact h21)] at hrip
+  rw [if_neg (by rw [tsn_sgt ((e + 1) % 2 ^ 32) 21 (by omega) (by omega)]; exact h21)] at hrip
   iapply tn_539 (B := B) (ra := ra) (dq' := dq') (Gr := Gr) σ e K hpr' hsl hcfg hrip
-    v4 v5 v12 v3 v15 v13 v14 hσ hK1 hK (by omega) (by omega) hL hB $$ HC HΦ
+    v4 v5 v12 v3 v15 v13 v14 he hσ hK (by omega) (by omega) hL hB $$ HC HΦ
   unfold nmS; iframe
 
 end heap
