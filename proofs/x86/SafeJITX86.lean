@@ -585,3 +585,7 @@ import SafeJITX86.Jit.Intf.Emitter
 import SafeJITX86.Jit.AluI8
 import SafeJITX86.Jit.Traj
 import SafeJITX86.Jit.Intf.Inv
+import SafeJITX86.Jit.Intf.XOps
+import SafeJITX86.Jit.XOpMem
+import SafeJITX86.Jit.XOpRes
+import SafeJITX86.Jit.XOpSimple
