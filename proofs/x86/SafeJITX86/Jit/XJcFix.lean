@@ -277,4 +277,143 @@ theorem xjf_step {E : CoPset} {Φ : Byte → IP} {g : Regs} {a t r : Nat} {v : I
     iapply K $$ %f %⟨hcfg, hr', r7, r9, rk⟩ Ha Ht Hv
     iexact Hb
 
+omit G HG in
+theorem xjf_fixW_cons (A B : List (Nat × Nat)) (a t : Nat) :
+    xjI32 (xjFixW (A ++ (a, t) :: B)) = xjI32 (xjFixW A) ++
+      (bytesOf 4 (BitVec.ofNat 32 a) ++ (bytesOf 4 (BitVec.ofNat 32 t) ++ xjI32 (xjFixW B))) := by
+  simp [xjI32, xjFixW, List.flatMap_append]
+
+omit G HG in
+theorem xjf_fixW_length (A : List (Nat × Nat)) : (xjI32 (xjFixW A)).length = 8 * A.length := by
+  rw [xjf_I32_length]
+  induction A with
+  | nil => rfl
+  | cons x A ih => simp only [xjFixW, List.flatMap_cons, List.length_append, List.length_cons, List.length_nil] at ih ⊢; omega
+
+omit HG in
+/-- The fixup entry after `A`. -/
+theorem xjf_fix_get {fx : Addr} (A B : List (Nat × Nat)) (a t : Nat) :
+    bytesAt fx rwPerm (xjI32 (xjFixW (A ++ (a, t) :: B))) ⊢
+      ptsN (fx + BitVec.ofNat 64 (8 * A.length)) (.own 1) rwPerm 4 (BitVec.ofNat 32 a) ∗
+      ptsN (fx + BitVec.ofNat 64 (8 * A.length) + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 t) ∗
+      (ptsN (fx + BitVec.ofNat 64 (8 * A.length)) (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗
+        ptsN (fx + BitVec.ofNat 64 (8 * A.length) + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 t) -∗
+        bytesAt fx rwPerm (xjI32 (xjFixW (A ++ (a, t) :: B)))) := by
+  rw [xjf_fixW_cons]
+  iintro H
+  ihave ⟨HA, HC⟩ := (bytesQ_append _ _ fx).1 $$ H
+  ihave ⟨HB, HC⟩ := (bytesQ_append _ _ _).1 $$ HC
+  ihave ⟨HC, HD⟩ := (bytesQ_append _ _ _).1 $$ HC
+  rw [xjf_fixW_length, ptsN_eq_bytes, ptsN_eq_bytes]
+  simp only [bytesOf_length]
+  iframe HB
+  isplitl [HC]
+  · iexact HC
+  iintro HB HC
+  iapply (bytesQ_append _ _ fx).2
+  rw [xjf_fixW_length]
+  iframe HA
+  iapply (bytesQ_append _ _ _).2
+  simp only [bytesOf_length]
+  iframe HB
+  iapply (bytesQ_append _ _ _).2
+  simp only [bytesOf_length]
+  iframe
+
+omit G HG in
+theorem xjf_gen_cons (i : Jit.JIn) (s : Jit.JS) (a t : Nat) (R : List (Nat × Nat)) {v : Int}
+    (hv : s.pcMap.getD t (-1) = v) :
+    (Jit.jexec (Jit.genFixups ((a, t) :: R)) i s).2 = (Jit.jexec (Jit.genFixups R) i
+      (if v < 0 then { s with failed := true } else { s with buf := xjSet4 s.buf a (Jit.relTo a v.toNat) })).2 := by
+  simp only [Jit.genFixups, Jit.jexec_bind, Jit.jexec_get, Jit.xjexec_ite, hv]
+  by_cases hneg : v < 0
+  · simp only [if_pos hneg, Jit.fail, Jit.jexec_modify']
+  · simp only [if_neg hneg, Jit.patchTo, Jit.jexec_modify']; rfl
+
+omit G HG in
+theorem xjf_addr_eq {fx : Addr} {m n : Nat} (hm : m < 2 ^ 27) (hn : n < 2 ^ 27) :
+    fx + BitVec.ofNat 64 (8 * m) = fx + BitVec.ofNat 64 (8 * n) ↔ m = n := by
+  constructor
+  · intro h
+    have h' : BitVec.ofNat 64 (8 * m) = BitVec.ofNat 64 (8 * n) := by simpa using congrArg (· - fx) h
+    have h' := congrArg BitVec.toNat h'
+    simp at h'; rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h'; omega
+  · rintro rfl; rfl
+
+/-- The fixup loop from `0x40b7df` with the entries `(a, t) :: R` left, after `A`. -/
+theorem xjf_loop {E : CoPset} {Φ : Byte → IP} (i : Jit.JIn) {F : List (Nat × Nat)} {fx b pmp : Addr}
+    {cap : Nat} {s0f : Bool} (hF : ∀ f ∈ F, f.1 < 2 ^ 31 ∧ f.2 < 2 ^ 31) (hFl : F.length < 2 ^ 27) :
+    ∀ (R A : List (Nat × Nat)) (a t r : Nat) (s : Jit.JS) (g : Regs), F = A ++ (a, t) :: R →
+    Cfg g → g .RIP = 0x40b7df#64 → (g .GPR)[7]! = fx + BitVec.ofNat 64 (8 * A.length) →
+    (g .GPR)[8]! = fx + BitVec.ofNat 64 (8 * F.length) → (g .GPR)[10]! = b → (g .GPR)[5]! = pmp →
+    (g .GPR)[9]! = BitVec.ofNat 64 r → r ≤ 1 → s.failed = (s0f || r == 1) →
+    (∀ f ∈ (a, t) :: R, f.1 + 4 ≤ s.buf.length ∧ f.2 < s.pcMap.length) →
+    (∀ v ∈ s.pcMap, -1 ≤ v ∧ v < 2 ^ 31) → s.buf.length < 2 ^ 31 → s.buf.length ≤ cap →
+    ⊢ codeAt 0x40b799#64 xjcFixCode -∗ bytesAt fx rwPerm (xjI32 (xjFixW F)) -∗
+      bytesAt pmp rwPerm (xjI32 (s.pcMap.map (BitVec.ofInt 32))) -∗ gbuf b cap s.buf -∗
+      (∀ g' r', ⌜Cfg g' ∧ g' .RIP = 0x40b815#64 ∧ (g' .GPR)[9]! = BitVec.ofNat 64 r' ∧ r' ≤ 1 ∧
+          (Jit.jexec (Jit.genFixups ((a, t) :: R)) i s).2.failed = (s0f || r' == 1) ∧
+          ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 7 → i ≠ 9 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
+        bytesAt fx rwPerm (xjI32 (xjFixW F)) -∗
+        bytesAt pmp rwPerm (xjI32 (s.pcMap.map (BitVec.ofInt 32))) -∗
+        gbuf b cap (Jit.jexec (Jit.genFixups ((a, t) :: R)) i s).2.buf -∗
+        WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
+  intro R
+  induction R
+  all_goals
+    intro A a t r s g hFe hcfg hrip h7 h8 h10 h5 h9 hr hinv hR hP hbl hcap
+    iintro #Hc Hf Hp Hb K
+    obtain ⟨ha4, htl⟩ := hR (a, t) List.mem_cons_self
+    have hat := hF (a, t) (by rw [hFe]; simp)
+    obtain ⟨v, htv⟩ : ∃ v, s.pcMap[t]? = some v := ⟨_, List.getElem?_eq_getElem htl⟩
+    have hv : -1 ≤ v ∧ v < 2 ^ 31 := by
+      obtain ⟨h, e⟩ := List.getElem?_eq_some_iff.1 htv; exact hP v (e ▸ List.getElem_mem h)
+    have hgetD : s.pcMap.getD t (-1) = v := by simp [List.getD_eq_getElem?_getD, htv]
+    subst hFe
+    ihave ⟨Ha, Ht, Kf⟩ := xjf_fix_get (fx := fx) A _ a t $$ Hf
+    iapply (xjf_step (bs := s.buf) (cap := cap) (P := s.pcMap) hcfg hrip h7 h8 h10 h5 h9 hr ha4 hbl htv hv
+      hat.2 hcap) $$ Hc Ha Ht Hp Hb
+    iintro %g1 %⟨c1, p1, q7, q9, qk⟩ Ha Ht Hp Hb
+    ihave Hf := Kf $$ Ha Ht
+    rw [xjf_gen_cons i s a t _ hgetD]
+    generalize hs1 : (if v < 0 then { s with failed := true } else
+      { s with buf := xjSet4 s.buf a (Jit.relTo a v.toNat) } : Jit.JS) = s1
+    have hs1p : s1.pcMap = s.pcMap := by subst hs1; split <;> rfl
+    have hs1b : s1.buf = if v < 0 then s.buf else xjSet4 s.buf a (Jit.relTo a v.toNat) := by
+      subst hs1; split <;> rfl
+    have hs1f : s1.failed = (s0f || (if v < 0 then 1 else r) == 1) := by
+      subst hs1; by_cases hneg : v < 0 <;> simp [hneg, hinv]
+    have hs1l : s1.buf.length = s.buf.length := by
+      rw [hs1b]; split <;> simp [xjSet4]
+    rw [← hs1b]
+    have q7' : (g1 .GPR)[7]! = fx + BitVec.ofNat 64 (8 * (A ++ [(a, t)]).length) := by
+      rw [q7, BitVec.add_assoc]; congr 1; apply BitVec.eq_of_toNat_eq; simp; omega
+    have hFl' : (A ++ (a, t) :: _).length < 2 ^ 27 := hFl
+    simp only [show fx + BitVec.ofNat 64 (8 * A.length) + 8#64 = fx + BitVec.ofNat 64 (8 * (A ++ [(a, t)]).length) by
+      rw [← q7, ← q7']] at p1
+  · -- nil
+    simp only [if_true] at p1
+    have hgn : ∀ s : Jit.JS, (Jit.jexec (Jit.genFixups []) i s).2 = s := fun _ => rfl
+    rw [hgn]
+    iapply K $$ %g1 %(if v < 0 then 1 else r) %⟨c1, p1, q9, by split <;> omega, hs1f, qk⟩ Hf Hp Hb
+  · rename_i y R ih
+    have hne : fx + BitVec.ofNat 64 (8 * (A ++ [(a, t)]).length) ≠
+        fx + BitVec.ofNat 64 (8 * (A ++ (a, t) :: y :: R).length) := by
+      rw [Ne, xjf_addr_eq (by simp at hFl ⊢; omega) hFl]; simp
+    rw [if_neg hne] at p1
+    obtain ⟨a2, t2⟩ := y
+    have := ih (A ++ [(a, t)]) a2 t2 (if v < 0 then 1 else r) s1 g1 (by simp) c1 p1 q7'
+      (by rw [qk 8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h8])
+      (by rw [qk 10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h10])
+      (by rw [qk 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h5]) q9
+      (by split <;> omega) hs1f
+      (fun f hf => by rw [hs1l, hs1p]; exact hR f (List.mem_cons_of_mem _ hf))
+      (by rw [hs1p]; exact hP) (by rw [hs1l]; exact hbl) (by rw [hs1l]; exact hcap)
+    rw [hs1p] at this
+    iapply this $$ Hc Hf Hp Hb
+    iintro %g' %r' %⟨c', p', q9', hr', hf', qk'⟩ Hf Hp Hb
+    iapply K $$ %g' %r' %⟨c', p', q9', hr', hf', fun j h0 h1 h2 h6 h7 h9 => by
+      rw [qk' j h0 h1 h2 h6 h7 h9, qk j h0 h1 h2 h6 h7 h9]⟩ Hf Hp Hb
+
 end SafeJIT.X86.Sep
