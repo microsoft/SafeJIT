@@ -74,11 +74,11 @@ stack arguments `O` at `RSP + 8`. -/
 spec_theorem js_error_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm pf : Perm}
     {dqf : DFrac} {fs : List Byte} {dqo : DFrac} {po : Perm} {O args : List (BitVec 64)}
     {ss : List StrR} (hcfg : Cfg f) (hrip : f .RIP = &js_error#64)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1560 ≤ (f .GPR)[4]!.toNat) (hpm : pm.r = true)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1576 ≤ (f .GPR)[4]!.toNat) (hpm : pm.r = true)
     (hpf : pf.r = true) (hpo : po.r = true) (h0 : 0 ∉ fs) (hfs : fs.length < 2 ^ 64)
     (hva : ∀ R, RsaOk f 1 R → VaF R O fs ⟨8, 48, 0⟩ args)
     (hV : ∃ mr, FmtS fs args ss mr ∧ mr < 2 ^ 64) :
-    ⊢ textCode -∗ □ fmtRo pm -∗ □ rtRo pm -∗ slots ((f .GPR)[4]! - 1552) 194 -∗ osIs os -∗
+    ⊢ textCode -∗ □ fmtRo pm -∗ □ rtRo pm -∗ slots ((f .GPR)[4]! - 1568) 196 -∗ osIs os -∗
       stdStreams os -∗ bytesQ (f .GPR)[7]! dqf pf (fs ++ [0]) -∗ argsAt ((f .GPR)[4]! + 8) dqo po O -∗
       strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -86,9 +86,9 @@ spec_theorem js_error_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} 
 /-- `js_error(fmt)` with a `%`-free format. -/
 spec_theorem js_error_lit {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm pf : Perm}
     {dqf : DFrac} {fs : List Byte} (hcfg : Cfg f) (hrip : f .RIP = &js_error#64)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1560 ≤ (f .GPR)[4]!.toNat) (hpm : pm.r = true)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1576 ≤ (f .GPR)[4]!.toNat) (hpm : pm.r = true)
     (hpf : pf.r = true) (h0 : 0 ∉ fs) (hp : 37 ∉ fs) (hfs : fs.length < 2 ^ 64) :
-    ⊢ textCode -∗ □ fmtRo pm -∗ □ rtRo pm -∗ slots ((f .GPR)[4]! - 1552) 194 -∗ osIs os -∗
+    ⊢ textCode -∗ □ fmtRo pm -∗ □ rtRo pm -∗ slots ((f .GPR)[4]! - 1568) 196 -∗ osIs os -∗
       stdStreams os -∗ bytesQ (f .GPR)[7]! dqf pf (fs ++ [0]) -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
       Φ 1 -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 

@@ -70,8 +70,8 @@ set_option maxHeartbeats 8000000 in
 /-- `0x4019ad`: "too many locals". -/
 theorem xdl_err {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {sp : Addr}
     (hcfg : Cfg f) (hrip : f .RIP = 0x4019ad#64) (h4 : (f .GPR)[4]! = sp - 40)
-    (hal : sp.toNat % 16 = 8) (hsl : 1832 ≤ sp.toNat) :
-    ⊢ codeAt 0x401930#64 dlCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1824) 222 -∗
+    (hal : sp.toNat % 16 = 8) (hsl : 1848 ≤ sp.toNat) :
+    ⊢ codeAt 0x401930#64 dlCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1840) 224 -∗
       slots (sp - 48) 1 -∗ rtWorld -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #Hc #HC #HΦ HV Hs Hs2 HW
@@ -93,7 +93,7 @@ theorem xdl_err {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {sp : Addr}
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xdl_msg) (by decide) (by decide)
-  rw [h4c, show sp - 48 - 1776 = sp - 1824 by bv_omega] at M
+  rw [h4c, show sp - 48 - 1792 = sp - 1840 by bv_omega] at M
   iapply M $$ HC HV Hs HW HΦ
 
 set_option maxRecDepth 200000 in
@@ -112,7 +112,7 @@ spec_holds declare_local_spec := by
   unfold lcAt
   icases Hl with ⟨%hok, HA, HF, Hnn, Hns, ⟨%sd, Hsd⟩, #Hnm⟩
   obtain ⟨hlen, hnl, hls⟩ := hok
-  ihave ⟨Hs, Hs6⟩ := (slots_split (b := sp - 48) 222 6 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs6⟩ := (slots_split (b := sp - 48) 224 6 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs0, Hs6⟩ := (slots_split (b := sp - 40) 1 5 (by bv_omega)).1 $$ Hs6
   ihave ⟨⟨%w5, S5⟩, Hs6⟩ := slots_succ.1 $$ Hs6
   ihave Hs6 := slots_mv (b := sp - 32) (by bv_omega) $$ Hs6
@@ -369,12 +369,12 @@ spec_holds declare_local_spec := by
   ihave S4 := ptsN_of_bytes $$ S4
   ihave S4 := slots_of_ptsN $$ S4
   ihave S5 := slots_of_ptsN $$ S5
-  ihave Hs := slots_cat 222 1 (by bv_omega) $$ Hs H0
-  ihave Hs := slots_cat 223 1 (by bv_omega) $$ Hs S5
-  ihave Hs := slots_cat 224 1 (by bv_omega) $$ Hs S4
-  ihave Hs := slots_cat 225 1 (by bv_omega) $$ Hs S3
-  ihave Hs := slots_cat 226 1 (by bv_omega) $$ Hs S2
-  ihave Hs := slots_cat 227 1 (by bv_omega) $$ Hs S1
+  ihave Hs := slots_cat 224 1 (by bv_omega) $$ Hs H0
+  ihave Hs := slots_cat 225 1 (by bv_omega) $$ Hs S5
+  ihave Hs := slots_cat 226 1 (by bv_omega) $$ Hs S4
+  ihave Hs := slots_cat 227 1 (by bv_omega) $$ Hs S3
+  ihave Hs := slots_cat 228 1 (by bv_omega) $$ Hs S2
+  ihave Hs := slots_cat 229 1 (by bv_omega) $$ Hs S1
   ihave E0 := ptsN_of_bytes $$ E0
   ihave E1 := ptsN_of_bytes $$ E1
   ihave ⟨E1, E1'⟩ := cs_split8 _ _ $$ E1

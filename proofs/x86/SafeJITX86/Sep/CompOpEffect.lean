@@ -131,8 +131,8 @@ theorem xoe_ret {Gr : Vector (BitVec 64) 16} {f : Regs} {sp : Addr}
 set_option maxHeartbeats 4000000 in
 theorem xoe_err {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {sp : Addr}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401af1#64) (h4 : (f .GPR)[4]! = sp - 24)
-    (hal : sp.toNat % 16 = 8) (hsl : 1816 ≤ sp.toNat) :
-    ⊢ codeAt 0x401a80#64 eoeCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1808) 222 -∗
+    (hal : sp.toNat % 16 = 8) (hsl : 1832 ≤ sp.toNat) :
+    ⊢ codeAt 0x401a80#64 eoeCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1824) 224 -∗
       slots (sp - 32) 1 -∗ rtWorld -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #Hc #HC #HΦ HV Hs Hs1 HW
@@ -154,7 +154,7 @@ theorem xoe_err {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {sp : Addr}
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xoe_msg) (by decide) (by decide)
-  rw [h4c, show sp - 32 - 1776 = sp - 1808 by bv_omega] at M
+  rw [h4c, show sp - 32 - 1792 = sp - 1824 by bv_omega] at M
   iapply M $$ HC HV Hs HW HΦ
 
 set_option maxHeartbeats 8000000 in
@@ -166,12 +166,12 @@ theorem xoe_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
     (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = s)
     (h0 : (f .GPR)[0]! = BitVec.setWidth 64 (BitVec.ofNat 32 n))
     (hr : ∀ i ∈ [13, 14, 15], (f .GPR)[i]! = Gr[i]!)
-    (hn : n < 30005) (hmx : mx ≤ 30000) (hal : sp.toNat % 16 = 8) (hsl : 1848 ≤ sp.toNat) :
-    ⊢ codeAt 0x401a80#64 eoeCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1840) 226 -∗
+    (hn : n < 30005) (hmx : mx ≤ 30000) (hal : sp.toNat % 16 = 8) (hsl : 1864 ≤ sp.toNat) :
+    ⊢ codeAt 0x401a80#64 eoeCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1856) 228 -∗
       slots (sp - 32) 1 -∗ rtWorld -∗ ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗
       bytesQ sp dq' pm' (qword ra) -∗ ptsN (s + 52#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 mx) -∗
-      (∀ f', ⌜XRet Gr sp ra f' ∧ n ≤ 30000⌝ -∗ slots (sp - 1840) 230 -∗ rtWorld -∗ cpVarsF fa -∗
+      (∀ f', ⌜XRet Gr sp ra f' ∧ n ≤ 30000⌝ -∗ slots (sp - 1856) 232 -∗ rtWorld -∗ cpVarsF fa -∗
         ptsN (s + 52#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (max mx n)) -∗ bytesQ sp dq' pm' (qword ra) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -197,8 +197,8 @@ theorem xoe_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
       rw [Nat.max_eq_left hm]
       iapply xoe_ret hpr' hcfg hrip (by rw [hgpr]; exact h4) (by rw [hgpr]; exact hr) $$ Hc S1 S2 S3 Hra
       iintro %f' %hret Hs3 Hra
-      ihave Hs := slots_cat 226 1 (by bv_omega) $$ Hs Hs1
-      ihave Hs := slots_cat 227 3 (by bv_omega) $$ Hs Hs3
+      ihave Hs := slots_cat 228 1 (by bv_omega) $$ Hs Hs1
+      ihave Hs := slots_cat 229 3 (by bv_omega) $$ Hs Hs3
       ihave Hmx := ptsN_of_bytes $$ Hmx
       iapply K $$ %f' %⟨hret, hle⟩ Hs HW HV Hmx Hra
     · rw [if_neg (fun h => hm ((xoe_jle (by omega) (by omega)).1 h))] at hrip
@@ -213,12 +213,12 @@ theorem xoe_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
       subst hv
       iapply xoe_ret hpr' hcfg hrip (by rw [hgpr]; exact h4) (by rw [hgpr]; exact hr) $$ Hc S1 S2 S3 Hra
       iintro %f' %hret Hs3 Hra
-      ihave Hs := slots_cat 226 1 (by bv_omega) $$ Hs Hs1
-      ihave Hs := slots_cat 227 3 (by bv_omega) $$ Hs Hs3
+      ihave Hs := slots_cat 228 1 (by bv_omega) $$ Hs Hs1
+      ihave Hs := slots_cat 229 3 (by bv_omega) $$ Hs Hs3
       ihave Hmx := ptsN_of_bytes $$ Hmx
       iapply K $$ %f' %⟨hret, hle⟩ Hs HW HV Hmx Hra
   · rw [if_pos (by rw [xoe_jg hn]; omega)] at hrip
-    ihave ⟨-, Hs⟩ := (slots_split (b := sp - 1808) 4 222 (by bv_omega)).1 $$ Hs
+    ihave ⟨-, Hs⟩ := (slots_split (b := sp - 1824) 4 224 (by bv_omega)).1 $$ Hs
     iapply xoe_err hcfg hrip (by rw [hgpr, h4]) hal (by omega) $$ Hc HC HΦ HV Hs Hs1 HW
 
 end tail
@@ -280,8 +280,8 @@ theorem xoe_mid {Gr G : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr
     (hpo : pops ≤ e.sp) (hpu : pushes ≤ 4)
     (hb : e.sp ≤ 30000 ∧ e.maxSp ≤ 30000 ∧ -1 ≤ e.lastOp ∧ e.lastOp < 2 ^ 16 ∧ -1 ≤ e.prevOp ∧
       e.prevOp < 2 ^ 16 ∧ e.barrier < 2 ^ 16)
-    (hal : sp.toNat % 16 = 8) (hsl : 1848 ≤ sp.toNat) :
-    ⊢ codeAt 0x401a80#64 eoeCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1840) 226 -∗
+    (hal : sp.toNat % 16 = 8) (hsl : 1864 ≤ sp.toNat) :
+    ⊢ codeAt 0x401a80#64 eoeCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1856) 228 -∗
       slots (sp - 32) 1 -∗ rtWorld -∗ ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ (c + 128#64) (.own 1) rwPerm (bytesOf 8 s) -∗
@@ -292,7 +292,7 @@ theorem xoe_mid {Gr G : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr
       bytesAt (s + 24680#64) rwPerm (bytesOf 8 (BitVec.ofInt 32 e.lastOp ++ BitVec.ofNat 32 e.code.length)) -∗
       ptsN (s + 24688#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 e.barrier) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(
-        ⌜e.sp - pops + pushes ≤ 30000⌝ ∗ slots (sp - 1840) 230 ∗ rtWorld ∗ cpVarsF fa ∗
+        ⌜e.sp - pops + pushes ≤ 30000⌝ ∗ slots (sp - 1856) 232 ∗ rtWorld ∗ cpVarsF fa ∗
         bytesQ (c + 128#64) (.own 1) rwPerm (bytesOf 8 s) ∗ emAt s (e.emitOpEffect op pops pushes))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst hG
@@ -446,7 +446,7 @@ spec_holds emit_op_effect_spec := by
   ihave #Hc := hTC $$ HC
   unfold emAt
   icases HE with ⟨%hb, HB, Hsp, Hmx, Hpt, Hlo, Hpo, Hbar⟩
-  ihave ⟨Hs, Hs4⟩ := (slots_split (b := sp - 32) 226 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs4⟩ := (slots_split (b := sp - 32) 228 4 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs1, Hs3⟩ := (slots_split (b := sp - 24) 1 3 (by bv_omega)).1 $$ Hs4
   ihave ⟨⟨%w0, S1⟩, Hs3⟩ := slots_succ.1 $$ Hs3
   ihave Hs3 := slots_mv (b := sp - 16) (by bv_omega) $$ Hs3
@@ -530,7 +530,7 @@ spec_holds emit_op_effect_spec := by
   have M := emit_byte_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (code := e.code) (depth := e.depth) (tgt := e.tgt) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega)
-  rw [h4c, h7c, h6c, show sp - 32 - 1808 = sp - 1840 by bv_omega] at M
+  rw [h4c, h7c, h6c, show sp - 32 - 1824 = sp - 1856 by bv_omega] at M
   ihave Hlen := ptsN_of_bytes $$ Hlen
   iapply M $$ HC HΦ HV Hs HW [Hpc Hlen Hcap Hpd Hptr Bc Bd Bt] H0
   · unfold bufAt

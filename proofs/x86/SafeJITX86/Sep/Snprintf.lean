@@ -54,7 +54,7 @@ abbrev snPost (sp : Addr) (Gr : Vector (BitVec 64) 16) (os : OS) (m : Nat) (dqf 
   fun f' => iprop(∃ os' out ws,
     ⌜SameFds os os' ∧ out.length ≤ m ∧ (EObA fs args → (101#8 : Byte) ∈ out) ∧
       SnOut Gr[6]!.toNat out ws ∧ (f' .GPR)[0]!.setWidth 32 = (pfRet out.length).setWidth 32⌝ ∗
-    slots (sp - 1552) 194 ∗ osIs os' ∗ bytesAt Gr[7]! rwPerm ws ∗
+    slots (sp - 1568) 196 ∗ osIs os' ∗ bytesAt Gr[7]! rwPerm ws ∗
     bytesQ Gr[2]! dqf pf (fs ++ [0]) ∗ argsAt (sp + 8) dqo po O ∗ strsAt ss ∗
     bnAt eBn ∗ anyBytes eDig 780)
 
@@ -86,7 +86,7 @@ theorem sn_epi {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     {Gr : Vector (BitVec 64) 16} {os os' : OS} {m : Nat} {dqf : DFrac} {pf : Perm}
     {fs : List Byte} {dqo : DFrac} {po : Perm} {R O args : List (BitVec 64)} {ss : List StrR}
     {ws0 out ws : List Byte} {c' : VaCur}
-    (hpr' : pm'.r = true) (hsl : 1560 ≤ sp.toNat)
+    (hpr' : pm'.r = true) (hsl : 1576 ≤ sp.toNat)
     (hcap : Gr[6]! ≠ 0) (hmc : m + Gr[6]!.toNat + 1 < 2 ^ 64) (hws0 : ws0.length = Gr[6]!.toNat)
     (hlen : out.length ≤ m) (hsd : SameFds os os') (hE : EObA fs args → (101#8 : Byte) ∈ out)
     (hwsl : ws.length = Gr[6]!.toNat - 1)
@@ -94,7 +94,7 @@ theorem sn_epi {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     (hR : R.length = 22) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40f674#64)
     (e4 : (f .GPR)[4]! = sp - 264) (e3 : (f .GPR)[3]! = Gr[6]!) (e5 : (f .GPR)[5]! = Gr[7]!)
     (ecs : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]!) :
-    ⊢ codeAt 0x40f5c0#64 snCode -∗ slots (sp - 1552) 160 -∗ word8 (sp - 272) -∗ word8 (sp - 264) -∗
+    ⊢ codeAt 0x40f5c0#64 snCode -∗ slots (sp - 1568) 162 -∗ word8 (sp - 272) -∗ word8 (sp - 264) -∗
       vaAt (sp - 256) (sp - 200) (sp + 8) c' (.own 1) rwPerm dqo po R O -∗
       ptsN (sp - 232) (.own 1) rwPerm 8 0#64 -∗ ptsN (sp - 224) (.own 1) rwPerm 8 Gr[7]! -∗
       ptsN (sp - 216) (.own 1) rwPerm 8 Gr[6]! -∗
@@ -211,19 +211,19 @@ theorem sn_epi {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   ihave Hlen := slots_of_ptsN $$ Hlen
   ihave H16 := slots_of_ptsN $$ H16
   ihave H8 := slots_of_ptsN $$ H8
-  ihave Hs := slots_cat 160 1 (by bv_omega) $$ Hs Hra
-  ihave Hs := slots_cat 161 1 (by bv_omega) $$ Hs H264
-  ihave Hs := slots_cat 162 1 (by bv_omega) $$ Hs Hh
-  ihave Hs := slots_cat 163 1 (by bv_omega) $$ Hs Hov
-  ihave Hs := slots_cat 164 1 (by bv_omega) $$ Hs Hrs
-  ihave Hs := slots_cat 165 1 (by bv_omega) $$ Hs H232
-  ihave Hs := slots_cat 166 1 (by bv_omega) $$ Hs H224
-  ihave Hs := slots_cat 167 1 (by bv_omega) $$ Hs H216
-  ihave Hs := slots_cat 168 1 (by bv_omega) $$ Hs Hlen
-  ihave Hs := slots_cat 169 22 (by bv_omega) $$ Hs HR
-  ihave Hs := slots_cat 191 1 (by bv_omega) $$ Hs H24
-  ihave Hs := slots_cat 192 1 (by bv_omega) $$ Hs H16
-  ihave Hs := slots_cat 193 1 (by bv_omega) $$ Hs H8
+  ihave Hs := slots_cat 162 1 (by bv_omega) $$ Hs Hra
+  ihave Hs := slots_cat 163 1 (by bv_omega) $$ Hs H264
+  ihave Hs := slots_cat 164 1 (by bv_omega) $$ Hs Hh
+  ihave Hs := slots_cat 165 1 (by bv_omega) $$ Hs Hov
+  ihave Hs := slots_cat 166 1 (by bv_omega) $$ Hs Hrs
+  ihave Hs := slots_cat 167 1 (by bv_omega) $$ Hs H232
+  ihave Hs := slots_cat 168 1 (by bv_omega) $$ Hs H224
+  ihave Hs := slots_cat 169 1 (by bv_omega) $$ Hs H216
+  ihave Hs := slots_cat 170 1 (by bv_omega) $$ Hs Hlen
+  ihave Hs := slots_cat 171 22 (by bv_omega) $$ Hs HR
+  ihave Hs := slots_cat 193 1 (by bv_omega) $$ Hs H24
+  ihave Hs := slots_cat 194 1 (by bv_omega) $$ Hs H16
+  ihave Hs := slots_cat 195 1 (by bv_omega) $$ Hs H8
   iapply K $$ %f %⟨hcfg, hrip, ?_, ?_⟩ [Hs Hos HW HB HO HSs Hbn Hd] Hr
   · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [e4'']; bv_omega
   · intro i hi
@@ -248,11 +248,11 @@ theorem sn_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (hfs : fs.length < 2 ^ 64) (hpm : pm.r = true)
     (hvaR : VaF R O fs ⟨24, 48, 0⟩ args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr ≤ m)
     (hcap : Gr[6]! ≠ 0) (hmc : m + Gr[6]!.toNat + 1 < 2 ^ 64)
-    (hsl : 1560 ≤ sp.toNat) (hal : sp.toNat % 16 = 8) (hws0 : ws0.length = Gr[6]!.toNat)
+    (hsl : 1576 ≤ sp.toNat) (hal : sp.toNat % 16 = 8) (hws0 : ws0.length = Gr[6]!.toNat)
     (hR : R.length = 22) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40f622#64)
     (h4 : (f .GPR)[4]! = sp - 264) (h5 : (f .GPR)[5]! = Gr[7]!) (h3 : (f .GPR)[3]! = Gr[6]!)
     (h6 : (f .GPR)[6]! = Gr[2]!) (hcs : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]!) :
-    ⊢ textCode -∗ codeAt 0x40f5c0#64 snCode -∗ □ fmtRo pm -∗ slots (sp - 1552) 160 -∗ word8 (sp - 272) -∗
+    ⊢ textCode -∗ codeAt 0x40f5c0#64 snCode -∗ □ fmtRo pm -∗ slots (sp - 1568) 162 -∗ word8 (sp - 272) -∗
       word8 (sp - 264) -∗ word8 (sp - 256) -∗ word8 (sp - 248) -∗ word8 (sp - 240) -∗ word8 (sp - 232) -∗
       word8 (sp - 224) -∗ word8 (sp - 216) -∗ word8 (sp - 208) -∗
       argsAt (sp - 200) (.own 1) rwPerm R -∗ word8 (sp - 24) -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗
@@ -351,7 +351,7 @@ theorem sn_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (pm := pm) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl hal' ‹pf.r = true› rfl hpo h0 (by omega)
     (by omega) hfs hpm hvaR hV
   rw [k4, k7, k2, k 6 (by decide) (by decide) (by decide) (by decide), h6,
-    show sp - 272 - 1280 = sp - 1552 by bv_omega] at M
+    show sp - 272 - 1296 = sp - 1568 by bv_omega] at M
   ihave Hra : bytesQ (sp - 272) (.own 1) rwPerm (qword ra1) $$ [Hra]
   · rw [← bytesOf_qword]; iexact Hra
   ihave ⟨HWa, HWb⟩ := (bytesQ_split ws0 (Gr[6]!.toNat - 1) Gr[7]!).1 $$ HW
@@ -446,23 +446,23 @@ spec_holds snprintf_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht #HR Hs Hos HW HB HO HSs Hbn Hd Hr K
   ihave #Hc := sn_code $$ Ht
-  ihave ⟨Hs, H8, -⟩ := slots_pick (b := sp - 8) 193 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H16, -⟩ := slots_pick (b := sp - 16) 192 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H24, -⟩ := slots_pick (b := sp - 24) 191 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, HX⟩ := (slots_split (a := sp - 1552) (b := sp - 152) 175 16 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, H160, -⟩ := slots_pick (b := sp - 160) 174 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H168, -⟩ := slots_pick (b := sp - 168) 173 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H176, -⟩ := slots_pick (b := sp - 176) 172 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H012⟩ := (slots_split (a := sp - 1552) (b := sp - 200) 169 3 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, H208, -⟩ := slots_pick (b := sp - 208) 168 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H216, -⟩ := slots_pick (b := sp - 216) 167 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H224, -⟩ := slots_pick (b := sp - 224) 166 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H232, -⟩ := slots_pick (b := sp - 232) 165 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H240, -⟩ := slots_pick (b := sp - 240) 164 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H248, -⟩ := slots_pick (b := sp - 248) 163 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H256, -⟩ := slots_pick (b := sp - 256) 162 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H264, -⟩ := slots_pick (b := sp - 264) 161 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, Hra, -⟩ := slots_pick (b := sp - 272) 160 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H8, -⟩ := slots_pick (b := sp - 8) 195 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H16, -⟩ := slots_pick (b := sp - 16) 194 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H24, -⟩ := slots_pick (b := sp - 24) 193 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, HX⟩ := (slots_split (a := sp - 1568) (b := sp - 152) 177 16 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, H160, -⟩ := slots_pick (b := sp - 160) 176 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H168, -⟩ := slots_pick (b := sp - 168) 175 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H176, -⟩ := slots_pick (b := sp - 176) 174 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H012⟩ := (slots_split (a := sp - 1568) (b := sp - 200) 171 3 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, H208, -⟩ := slots_pick (b := sp - 208) 170 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H216, -⟩ := slots_pick (b := sp - 216) 169 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H224, -⟩ := slots_pick (b := sp - 224) 168 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H232, -⟩ := slots_pick (b := sp - 232) 167 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H240, -⟩ := slots_pick (b := sp - 240) 166 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H248, -⟩ := slots_pick (b := sp - 248) 165 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H256, -⟩ := slots_pick (b := sp - 256) 164 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H264, -⟩ := slots_pick (b := sp - 264) 163 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, Hra, -⟩ := slots_pick (b := sp - 272) 162 0 rfl (by bv_omega) rfl $$ Hs
   ihave ⟨%w, H8⟩ := H8
   rw [ptsN_eq_bytes 8 (sp - 8) w]
   xstep Hc with H8 writes (bytesOf 8 Gr[5]!)

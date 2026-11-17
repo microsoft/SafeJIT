@@ -69,13 +69,13 @@ abbrev pRest (s0 pe : Addr) (dqe dqs : DFrac) (ps : Perm) (s : List Byte) : IP :
 spec_theorem perror_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pe : Addr} {dqe dqs : DFrac} {ps : Perm} {s : List Byte} {pm : Perm}
     (hcfg : Cfg f) (hrip : f .RIP = &perror#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1592 ≤ (f .GPR)[4]!.toNat) (hpe : pe ≠ 0)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1608 ≤ (f .GPR)[4]!.toNat) (hpe : pe ≠ 0)
     (hps : ps.r = true) (hsn : s.length < 2 ^ 64) (hpm : pm.r = true) :
-    ⊢ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ slots ((f .GPR)[4]! - 1584) 198 -∗ osIs os -∗
+    ⊢ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ slots ((f .GPR)[4]! - 1600) 200 -∗ osIs os -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest (f .GPR)[7]! pe dqe dqs ps s -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ os', ⌜SameFds os os'⌝ ∗
-        slots ((f .GPR)[4]! - 1584) 198 ∗ osIs os' ∗ (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) ∗
+        slots ((f .GPR)[4]! - 1600) 200 ∗ osIs os' ∗ (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) ∗
         pRest (f .GPR)[7]! pe dqe dqs ps s)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 

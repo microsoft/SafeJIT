@@ -70,7 +70,7 @@ theorem na_err {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat} {pm : Perm
   ihave #Hm := na_msg $$ HC
   ihave ⟨⟨%w0, B⟩, -⟩ := slots_succ.1 $$ B
   rw [ptsN_eq_bytes 8 (sp - 16) w0]
-  ihave ⟨-, A⟩ := (na_blk 194 (by unfold natWx seWx tnWx tsWx; omega) hsl).1 $$ A
+  ihave ⟨-, A⟩ := (na_blk 196 (by unfold natWx seWx tnWx tsWx; omega) hsl).1 $$ A
   generalize hF : f .GPR = F0 at *
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x407190#64 := ⟨_, rfl⟩
   xstep Hc
@@ -92,7 +92,7 @@ theorem na_err {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat} {pm : Perm
   have M := js_error_lit' (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (os := os) (pf := pm) (dqf := .discard) (fs := sb "RangeError: Invalid array length") hcfg hrip rfl
   rw [h4c, h7c] at M
-  ihave A := (show slots (sp - 16 - BitVec.ofNat 64 (8 * 194)) 194 ⊢ slots (sp - 16 - 1552) 194
+  ihave A := (show slots (sp - 16 - BitVec.ofNat 64 (8 * 196)) 196 ⊢ slots (sp - 16 - 1568) 196
     from .rfl) $$ A
   iapply M (by bv_omega) (by unfold natWx seWx tnWx tsWx at hsl; bv_omega) hpm (by decide) (by decide)
     (by decide) $$ HC A Hos HSt Hm Hb Hd HΦ B

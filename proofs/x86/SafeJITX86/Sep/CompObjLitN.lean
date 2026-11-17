@@ -48,7 +48,7 @@ theorem ol_name (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   generalize hG0 : f .GPR = Gr at *
   -- `k = prop_index(name)`
   ihave ⟨HPr, KGl⟩ := ol_props $$ HGl
-  ihave ⟨Hb, Hsp, S1⟩ := lo_open 200 (by omega) hsl (a := G0[4]! - 96 - 1600) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := lo_open 202 (by omega) hsl (a := G0[4]! - 96 - 1616) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -79,7 +79,7 @@ theorem ol_name (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk2 hgpr h42 c4 c7 c13 hG1 hG hcfg hrip h4 hs96 h5
   generalize hG2' : f2 .GPR = G2 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := lo_close 200 (by omega) hsl (a := G0[4]! - 96 - 1600) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := lo_close 202 (by omega) hsl (a := G0[4]! - 96 - 1616) (by bv_omega) $$ Hb Hsp S0
   ihave HGl := KGl $$ HPr
   -- `cur = next`
   unfold pStX
@@ -120,7 +120,7 @@ theorem ol_name (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   icases HF with ⟨H13, H12, H5, H3, Ht, Hra, K⟩
   ihave ⟨Htmp, Hpad⟩ := (slots_split (b := G0[4]! - 40) 6 1 (by bv_omega)).1 $$ Ht
   ihave Htw := (slots_tokW _).1 $$ Htmp
-  ihave ⟨Hb, Hsp, S1⟩ := lo_open 234 (by omega) hsl (a := G0[4]! - 96 - 1872) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := lo_open 236 (by omega) hsl (a := G0[4]! - 96 - 1888) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -157,7 +157,7 @@ theorem ol_name (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk4 hgpr h44 c4 c5 c6 c7 hG1 hG3 hcfg hrip a4 a13 a0 hs96 hG3' e5
   generalize hG4' : f4 .GPR = G4 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := lo_close 234 (by omega) hsl (a := G0[4]! - 96 - 1872) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := lo_close 236 (by omega) hsl (a := G0[4]! - 96 - 1888) (by bv_omega) $$ Hb Hsp S0
   -- `line = cur.line; next = tmp`
   ihave ⟨%hb2, K2, P2, X2, N2, L2, M2, S2, Q2, P22, #D2⟩ := tokAtX_eq.1 $$ W2
   have q52 : G0[7]! + 32#64 + 20#64 = G0[7]! + 52#64 := by bv_omega

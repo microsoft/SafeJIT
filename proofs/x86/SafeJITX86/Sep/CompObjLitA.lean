@@ -258,8 +258,8 @@ theorem ol_end (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   ihave Hs := slots_cat (ppS (n + 1) + 11) 1 (by bv_omega) $$ Hs H5
   ihave Hs := slots_cat (ppS (n + 1) + 12) 1 (by bv_omega) $$ Hs H12
   ihave Hs := slots_cat (ppS (n + 1) + 13) 1 (by bv_omega) $$ Hs H13
-  rw [show ppS (n + 1) + 13 + 1 = (ppS (n + 1) + 14 - 244) + 244 by omega]
-  ihave ⟨Hsp, Hs⟩ := (slots_split (b := G0[4]! - 1952) (ppS (n + 1) + 14 - 244) 244
+  rw [show ppS (n + 1) + 13 + 1 = (ppS (n + 1) + 14 - 246) + 246 by omega]
+  ihave ⟨Hsp, Hs⟩ := (slots_split (b := G0[4]! - 1968) (ppS (n + 1) + 14 - 246) 246
     (by bv_omega)).1 $$ Hs
   unfold pStX
   icases HP with ⟨HT, Hfs, HE, Hcs, Hlc⟩
@@ -271,8 +271,8 @@ theorem ol_end (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   iintro %f' %hret ⟨Hs, HW, HV, HT⟩ Hra
   iapply K $$ %f' %(hret.mono dk) [Hsp Hs HW HGl HV HT Hfs HE Hcs Hlc HN] Hra
   isplitl [Hsp Hs]
-  · ihave Hs := slots_cat (ppS (n + 1) + 14 - 244) 244 (by bv_omega) $$ Hsp Hs
-    rw [show ppS (n + 1) + 14 - 244 + 244 = ppS (n + 1) + 14 by omega]
+  · ihave Hs := slots_cat (ppS (n + 1) + 14 - 246) 246 (by bv_omega) $$ Hsp Hs
+    rw [show ppS (n + 1) + 14 - 246 + 246 = ppS (n + 1) + 14 by omega]
     iexact Hs
   unfold ppiPost
   iexists e

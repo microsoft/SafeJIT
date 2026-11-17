@@ -54,7 +54,7 @@ theorem inc_D (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 �
   generalize hG' : f .GPR = Gr at *
   -- emit_op_effect(c, 30, 1, 1)
   ihave ⟨Hs, Hs1⟩ := (slots_split (b := G0[4]! - 48) 241 1 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hsp, Hs⟩ := (slots_split (b := G0[4]! - 1888) 11 230 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hsp, Hs⟩ := (slots_split (b := G0[4]! - 1904) 9 232 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ Hs1
   rw [ptsN_eq_bytes 8 (G0[4]! - 48) w0]
   xstep Hc
@@ -74,7 +74,7 @@ theorem inc_D (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 �
     (pm := pm) (fa := fa) (fn := fn) (s := s) (e := lvLoad e0 kd i) (op := 30) (pops := 1)
     (pushes := 1) hcfg hrip rfl (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) (by xreg; rfl)
     (by xreg; rfl) (by xreg; rfl) (by omega) hs1 (by omega)
-  rw [c4, c7, show (G0[4]! - 48 - 1840 : BitVec 64) = G0[4]! - 1888 by bv_omega] at M
+  rw [c4, c7, show (G0[4]! - 48 - 1856 : BitVec 64) = G0[4]! - 1904 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW Hfs HE S0
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨-, Hs, HW, HV, Hfs, HE⟩ S0
   subst hra1
@@ -104,7 +104,7 @@ theorem inc_D (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 �
     (pm := pm) (fa := fa) (fn := fn) (s := s) (e := (lvLoad e0 kd i).emitOpEffect 30 1 1) (op := 2)
     (pops := 1) (pushes := 2) hcfg hrip rfl (by rw [c4]; bv_omega) (by rw [c4]; bv_omega)
     (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) (by omega) (by rw [xeOE_sp]; omega) (by omega)
-  rw [c4, c7, show (G0[4]! - 48 - 1840 : BitVec 64) = G0[4]! - 1888 by bv_omega] at M
+  rw [c4, c7, show (G0[4]! - 48 - 1856 : BitVec 64) = G0[4]! - 1904 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW Hfs HE S0
   iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨-, Hs, HW, HV, Hfs, HE⟩ S0
   subst hra2
@@ -113,9 +113,9 @@ theorem inc_D (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 �
   have g4 : (f3 .GPR)[4]! = G0[4]! - 40 := by rw [h43]; bv_omega
   clear hk3 hgpr h43 c4 c7 hG1 hG2 hcfg hrip
   generalize hG3' : f3 .GPR = G3 at *
-  ihave Hs := slots_cat 11 230 (by bv_omega) $$ Hsp Hs
+  ihave Hs := slots_cat 9 232 (by bv_omega) $$ Hsp Hs
   -- emit_op(c, 32 - b)
-  ihave ⟨Hsp, Hs⟩ := (slots_split (b := G0[4]! - 1896) 10 231 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hsp, Hs⟩ := (slots_split (b := G0[4]! - 1912) 8 233 (by bv_omega)).1 $$ Hs
   ihave S0 := p_slot_of_qword $$ S0
   ihave ⟨⟨%w2, S0⟩, -⟩ := slots_succ.1 $$ S0
   rw [ptsN_eq_bytes 8 (G0[4]! - 48) w2]
@@ -139,7 +139,7 @@ theorem inc_D (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 �
     (fa := fa) (fn := fn) (s := s) (e := ((lvLoad e0 kd i).emitOpEffect 30 1 1).emitOpEffect 2 1 2)
     (op := 32 - b) hcfg hrip rfl (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) c6 (by omega)
     (by rw [(xcp_inc hb).1, xeOE_sp, xeOE_sp]; omega)
-  rw [c4, c7, show (G0[4]! - 48 - 1848 : BitVec 64) = G0[4]! - 1896 by bv_omega] at M
+  rw [c4, c7, show (G0[4]! - 48 - 1864 : BitVec 64) = G0[4]! - 1912 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW Hfs HE S0
   iintro %f4 %⟨hcfg4, hrip4, h44, hk4⟩ ⟨-, Hs, HW, HV, Hfs, HE⟩ S0
   subst hra3
@@ -149,7 +149,7 @@ theorem inc_D (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 �
   have g4 : (f4 .GPR)[4]! = G0[4]! - 40 := by rw [h44]; bv_omega
   clear hk4 hgpr h44 c4 c6 c7 hG1 hG3 hcfg hrip
   generalize hG4' : f4 .GPR = G4 at *
-  ihave Hs := slots_cat 10 231 (by bv_omega) $$ Hsp Hs
+  ihave Hs := slots_cat 8 233 (by bv_omega) $$ Hsp Hs
   -- store_lv(c, lv)
   ihave S0 := p_slot_of_qword $$ S0
   ihave ⟨⟨%w3, S0⟩, -⟩ := slots_succ.1 $$ S0

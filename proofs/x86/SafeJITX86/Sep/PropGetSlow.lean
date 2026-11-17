@@ -161,10 +161,10 @@ set_option maxHeartbeats 16000000 in
 /-- The error tail of `rt_get_prop` (`0x408153`, `null`/`undefined` receiver): never returns. -/
 theorem gp_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp : Addr} {pm : Perm} {n : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x408153#64) (h4 : (f .GPR)[4]! = sp)
-    (hal : sp.toNat % 16 = 8) (hsl : 1576 ≤ sp.toNat)
+    (hal : sp.toNat % 16 = 8) (hsl : 1592 ≤ sp.toNat)
     (hv : (f .GPR)[7]! = 0xfffa000000000002#64 ∨ (f .GPR)[7]! = 0xfffa000000000003#64) :
     ⊢ □ rtCtx pm -∗ □ propName n -∗ ptsN ((f .GPR)[6]! + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗
-      slots (sp - 1568) 196 -∗ rtWorld -∗ Φ 1 -∗
+      slots (sp - 1584) 198 -∗ rtWorld -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #Hpn Hn Hs HW HΦ
   ihave #Ht := rtCtx_text $$ HC
@@ -176,7 +176,7 @@ theorem gp_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp : Addr} {pm : Perm
   icases Hpn with ⟨%nm, %hn, #Hpa, #Hg⟩
   unfold gName
   icases Hg with ⟨%pn, %t, %hpn, #Hts⟩
-  ihave ⟨Hs, Hf⟩ := (slots_split (a := sp - 1568) (b := sp - 16) 194 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hf⟩ := (slots_split (a := sp - 1584) (b := sp - 16) 196 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hf
   rw [show sp - 16 + 8 = sp - 8 by bv_omega]
@@ -272,7 +272,7 @@ theorem gp_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp : Addr} {pm : Perm
     (fun R hR => gpErr_vaF (hR.2.1 1 (by decide) (by decide)) (hR.2.1 2 (by decide) (by decide)))
     ⟨_, by rw [h6c, h2c]; exact gpErr_fmt _ _ [] s ss2 l2 ha hpm h0s hd, by
       simp only [geErrPre, geErrMid, geErrPost, sb]; simp; omega⟩
-  rw [h4c, h7c, show sp - 16 - 1552 = sp - 1568 by bv_omega] at M
+  rw [h4c, h7c, show sp - 16 - 1568 = sp - 1584 by bv_omega] at M
   iapply M $$ HC Hs Hos HSt Hm [] [HT2 H2s] Hb Hd HΦ H0
   · simp only [argsAt]; iempintro
   · simp only [strsAt]
