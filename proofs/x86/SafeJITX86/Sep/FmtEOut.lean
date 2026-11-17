@@ -286,4 +286,61 @@ theorem e_tail {P : EP} (hP : EOk P) {Pn neg nt fl : Nat} {w : List Byte} (hw : 
       Hc Ht Hro [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
     · unfold eOR; iframe
 
+set_option maxHeartbeats 4000000 in
+/-- `0x40ec93`: the zeros after the fraction digits (`z` of them). -/
+theorem e_zp2 {P : EP} (hP : EOk P) {Pn neg nt fl z : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ec93#64)
+    (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
+    (h12 : (f .GPR)[12]! = BitVec.ofNat 64 z) (h5 : P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl)
+    (hB : z + nt + fl ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
+    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
+      sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
+  iintro #Hc #Ht #Hro ⟨Hs, HR, H8, H16, H28, H32, H40, H48, H64, HD⟩ Hos Hk HS K
+  ihave #⟨-, Hz1⟩ := Hro
+  generalize hZ0 : f .ZMM = Z0 at *
+  generalize hG : f .GPR = G0 at *
+  xstep Hc with Hz1 (v := leBytes 16 fun j => (List.replicate 16 (48 : Byte)).getD j 0)
+  all_goals try (simpa using hdat.load hfit (n := 16) (off := 0) (by simp))
+  all_goals try (simpa using hdat.readable hfit hP.pm (n := 16) (off := 0) (by simp))
+  rw [zer16_le] at hzmm
+  xstep Hc
+  have hx : ((f .ZMM)[0]!).extractLsb' 0 128 = zer16 := by rw [hzmm]; exact xmm0_lo _ (by decide) _
+  clear hzmm
+  iapply (e_fill hP zer16_bytes (pc := 0x40eca0#64) (.inr (.inl rfl)) hcfg hrip (by xreg; exact h4) hx)
+    $$ Hc H64
+  iintro %f2 %⟨hcfg2, hrip2, hgpr2⟩ Hbuf
+  rw [hgpr] at hgpr2
+  simp only [BitVec.reduceAdd] at hrip2
+  clear hx
+  xstep Hc
+  xstep Hc
+  rw [h12] at hrip
+  have hz : z < 2 ^ 64 := by omega
+  by_cases h0 : z = 0
+  · subst h0
+    rw [if_pos (by decide)] at hrip
+    ihave Hbuf := anyBytes_of (n := 32) (by simp) $$ Hbuf
+    iapply (e_tail hP (Pn := Pn) (neg := neg) hw hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
+      (by xreg; exact h14) (fun h => by xreg; exact h5 h) (by omega) hBr hr) $$
+      Hc Ht Hro [Hs HR H8 H16 H28 H32 H40 H48 Hbuf HD] Hos Hk HS K
+    · unfold eOR; iframe
+  · rw [if_neg (by rw [show (BitVec.ofNat 64 z == 0) = false by simp; bv_omega]; decide)] at hrip
+    xstep Hc
+    have k14 : (f2 .GPR)[14]! = P.spc := by xreg; exact h14
+    have k5 : P.left ≠ 0 → (f2 .GPR)[5]! = BitVec.ofNat 64 fl := fun h => by xreg; exact h5 h
+    iapply (epadB_all (P := P) (G0 := f2 .GPR) (c := 48) (.inl rfl) (z / 32 + 1) z (by omega) (by omega) hz
+      os acc r f2 (by omega) hcfg hrip (by xreg; exact h4) (by xreg; exact h15) (by xreg; rw [h4]; rfl)
+      (by xreg; exact h12) (fun _ _ => rfl)) $$ Hc Ht Hs H8 H16 Hbuf Hos Hk
+    iintro %f' %os' %⟨hc', hr', h4', h15', -, hK, hs'⟩ Hs H8 H16 Hbuf Hos Hk
+    have hE' := eEnd_step (P := P) (acc1 := acc) (r1 := r) (d := List.replicate z 48) (B' := B - z)
+      (W := P.W) (W' := P.W) (B := B) hs' (by simp; omega) (fun h => .inl h)
+    simp only [List.length_replicate] at hE'
+    ihave K := hE' $$ K
+    ihave Hbuf := anyBytes_of (n := 32) (by simp) $$ Hbuf
+    iapply (e_tail hP (Pn := Pn) (neg := neg) hw hc' hr' h4' h15' ((hK 14 (by simp)).trans k14)
+      (fun h => (hK 5 (by simp)).trans (k5 h)) (B := B - z) (by omega) (by omega) (by omega)) $$
+      Hc Ht Hro [Hs HR H8 H16 H28 H32 H40 H48 Hbuf HD] Hos Hk HS K
+    · unfold eOR; iframe
+
 end SafeJIT.X86.Sep
