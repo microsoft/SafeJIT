@@ -589,3 +589,4 @@ import SafeJITX86.Jit.Intf.XOps
 import SafeJITX86.Jit.XOpMem
 import SafeJITX86.Jit.XOpRes
 import SafeJITX86.Jit.XOpSimple
+import SafeJITX86.Jit.XOpJmp
