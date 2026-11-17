@@ -2,6 +2,7 @@
 `lex` (`0x401430`): the prologue saves six registers and loads the lexer's position and line,
 then the blank and comment skipping of `SafeJITX86.Sep.CompLexSkip` takes over.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompLexSkip
 import SafeJITX86.Sep.Intf.CompLex
 

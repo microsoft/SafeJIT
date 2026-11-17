@@ -2,6 +2,7 @@
 The entry of `parse_int` (`0x410850`): the prologue and the first whitespace test, then
 the block lemmas of `SafeJITX86.Sep.StrtolParse`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.StrtolParse
 
 set_option linter.unusedSectionVars false

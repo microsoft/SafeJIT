@@ -18,6 +18,7 @@ The compiler's state in memory on x86: `xrealloc` on growable buffers and `emit_
     401a60: add %edx,%edx; movslq %edx,%rsi; jmp 401a1e
     401a67: mov $0x412058,%edi; xor %eax,%eax; call syntax_error
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompState
 import SafeJITX86.Sep.Intf.Runtime
 import SafeJITX86.Sep.CompErrTail

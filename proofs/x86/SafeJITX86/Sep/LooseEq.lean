@@ -2,6 +2,7 @@
 `loose_eq` (at `0x407020`, `src/runtime.c`) in the separation logic, on top of `to_number_spec`
 and `strict_eq_spec`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.LooseEq
 import SafeJITX86.Sep.LeafPtsN
 import SafeJITX86.Bridges

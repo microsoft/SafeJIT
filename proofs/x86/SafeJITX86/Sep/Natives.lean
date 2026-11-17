@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.NatMath
 import SafeJITX86.Sep.NatClock
 import SafeJITX86.Sep.NatPush

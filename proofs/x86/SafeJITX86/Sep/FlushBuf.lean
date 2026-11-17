@@ -4,6 +4,7 @@
 `flush_buf` (`0x40fd70`) writes the pending bytes with `__syscall(SYS_write, …)`,
 retrying on `EINTR` (`-4`) and setting the error flag on any other failure.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.StdioSys
 import SafeJITX86.Sep.BignumLemmas
 import SafeJITX86.Sep.LeafPtsN

@@ -3,6 +3,7 @@
 `__syscall` in chunks of at most `2^30` bytes (retrying on `EINTR`) until `size * n` bytes
 are in, end of file, or an error.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.StdioFile
 import SafeJITX86.Sep.LibcSys
 

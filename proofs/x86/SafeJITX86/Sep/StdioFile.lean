@@ -3,6 +3,7 @@
 (`0x410290`, `src/libc/stdio.c`) in the x86 separation logic: the regular-file side of
 the stdio layer, through `__syscall` and `__syscall_ret`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.FlushBuf
 
 namespace SafeJIT.X86.Sep

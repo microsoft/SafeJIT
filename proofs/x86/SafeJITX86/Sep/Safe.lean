@@ -96,10 +96,10 @@ set_option synthInstance.maxSize 100000 in
 x86.  Started on any arguments without the debugging options and on any file system, the
 executable never gets stuck (see `SafeJIT.Sep.memory_safe`). -/
 theorem memory_safe [J : SafeJIT.Sep.JitModel]
-    [∀ G : EngineGS, SafeJIT.Holds (@jit_has_entry_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@jit_enter_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@jit_compile_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@cp_spec.Stmt G)] :
+    [∀ G : EngineGS, SafeJIT.Holds (jit_has_entry_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (jit_enter_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (jit_compile_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (cp_spec.Stmt (G := G))] :
     BinarySafeOn NoDbg :=
   memory_safe_of_cp (J := J) (by intro _ _; exact cp_spec)
 

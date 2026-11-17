@@ -3,6 +3,7 @@
 logic: both append through `__stdio_write` and then flush if the stream is unbuffered
 (`af ≠ 0`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.StdioWrite
 
 namespace SafeJIT.X86.Sep

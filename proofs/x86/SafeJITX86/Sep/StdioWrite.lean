@@ -2,6 +2,7 @@
 `__stdio_write` (`0x40fdf0`, `src/libc/stdio.c`) in the x86 separation logic: append
 `p[0..n)` to the stream's buffer byte by byte, calling `flush_buf` when it is full.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.FlushBuf
 
 namespace SafeJIT.X86.Sep

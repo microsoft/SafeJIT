@@ -3,6 +3,7 @@ Calls of `__syscall` (`0x411040`) for the stdio layer: `__syscall` shuffles its
 arguments, runs `syscall` at `0x411057` and returns.  `sx_sys` packages this for any
 syscall rule; `sx_write`, `sx_read`, `sx_lseek`, `sx_close` instantiate it.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Stdio
 import SafeJITX86.Sep.LibcSys
 import SafeJITX86.Sep.Sys

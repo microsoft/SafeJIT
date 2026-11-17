@@ -2,6 +2,7 @@
 `to_number` (at `0x406d80`, `src/runtime.c`) in the separation logic, on top of `to_string_spec`,
 `strncmpz_spec` and `strtod_spec`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.ToNum
 import SafeJITX86.Sep.Intf.StrncmpZ
 import SafeJITX86.Sep.HeapLemmas

@@ -2,6 +2,7 @@
 Token-level parser helpers: `accept` (`0x402180`) and `expect` (`0x402330`).  On x86 `advance`
 is inlined into both: `cur = next` and `next = lex(c)` are 48-byte copies through XMM0–XMM5.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompTok
 import SafeJITX86.Sep.CompLexPunct
 import SafeJITX86.Sep.LeafPtsN

@@ -3,6 +3,7 @@
 against `"r"` and `"rb"` with `strcmp`, take the free `files[3]`, then `openat` through
 `__syscall` (retrying on `EINTR`) and `__syscall_ret`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.StdioFile
 import SafeJITX86.Sep.LibcSys
 import SafeJITX86.Sep.Strcmp

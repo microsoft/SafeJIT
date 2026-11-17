@@ -21,6 +21,7 @@ C string at RSI into the owned destination at RDI and returns RDI.
     410843: movb   $0x0,(%rdx)
     410846: ret
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Strcpy
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges

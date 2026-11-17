@@ -2,6 +2,7 @@
 `fclose` (`0x410470`, `src/libc/stdio.c`) in the x86 separation logic: flush, `close`
 through `__syscall` and `__syscall_ret`, then free the slot (for `files[3..]`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.StdioFile
 
 namespace SafeJIT.X86.Sep

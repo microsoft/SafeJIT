@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJIT.Holds
 import SafeJITX86.StartOn
 import SafeJITX86.Sep.Intf.Main
@@ -7,6 +8,8 @@ import SafeJIT.Sep.Model.Boot
 (`SafeJIT.Sep.Intf.Boot`). -/
 
 namespace SafeJIT.X86.Sep
+
+variable [J : SafeJIT.Sep.JitModel]
 open SafeJIT.Sep
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
@@ -17,7 +20,7 @@ executes an invalid instruction, never accesses memory outside the mappings it i
 access, and only makes well-formed system calls — including in the code its JIT compiler
 generates (modelled by `J`).  The hypothesis `hCP` is the specification of the bytecode
 compiler `compile_program`. -/
-spec_theorem memory_safe_of_cp [J : SafeJIT.Sep.JitModel]
+spec_theorem memory_safe_of_cp
     (hCP : ∀ [EngineGS] [HeapGS], ⊢ CP (J := J)) : BinarySafeOn NoDbg
 
 end SafeJIT.X86.Sep

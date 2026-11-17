@@ -1,4 +1,5 @@
 /- `fmod` (`0x40fb90`): four bit-at-a-time loops, by Löb induction. -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.MathBase
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep

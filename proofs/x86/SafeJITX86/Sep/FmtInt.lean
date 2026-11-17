@@ -1,6 +1,7 @@
 /-
 `fmt_int` (`src/libc/fmt.c`) in separation logic.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.FmtField
 
 set_option linter.unusedSectionVars false

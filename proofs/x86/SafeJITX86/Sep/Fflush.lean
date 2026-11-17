@@ -3,6 +3,7 @@
 x86 separation logic.  `fflush(NULL)` flushes `stdout` and `stderr`; `exit` does that and
 then calls `_Exit`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.FlushBuf
 import SafeJITX86.Sep.Exit
 
