@@ -252,7 +252,7 @@ theorem mn_usage {E : CoPset} {Φ : Byte → IP} {f : Regs} {S av : Addr} {pm pa
   ihave #HF := xse_fmtRo $$ HI
   ihave ⟨%v, %s, #Hv, #H0⟩ := mn_argv0 $$ HA
   have hm := mn_mW
-  ihave ⟨-, Hs, Hr⟩ := (mn_take 196 (by omega) hsl).1 $$ Hs
+  ihave ⟨-, Hs, Hr⟩ := (mn_take 198 (by omega) hsl).1 $$ Hs
   ihave ⟨%w, Hr⟩ := mn_unslot $$ Hr
   generalize hG : f .GPR = Gr at *
   xstep Hc with Hv (v := v)
@@ -276,7 +276,7 @@ theorem mn_usage {E : CoPset} {Φ : Byte → IP} {f : Regs} {S av : Addr} {pm pa
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := usage_spec (E := E) (Φ := Φ) (pm := pm) (pa := pa) (s := s) (dq := .own 1) (dq2 := .own 1)
     (thr := thr) (md := md) hcfg hrip (by rw [k4]; bv_omega) (by rw [k4]; have := mn_mW; bv_omega) hpm hpa
-  rw [k4, k7, show S - 48 - 1568 = S - 48 - BitVec.ofNat 64 (8 * 196) from rfl] at M
+  rw [k4, k7, show S - 48 - 1584 = S - 48 - BitVec.ofNat 64 (8 * 198) from rfl] at M
   iapply M $$ Ht HF HI H0 Hs Hthr Hmd HW HΦ
 
 set_option maxRecDepth 100000 in
@@ -301,9 +301,9 @@ theorem mn_big {E : CoPset} {Φ : Byte → IP} {f : Regs} {S a : Addr} {pm pa : 
   simp only [cstrQ]
   icases Hs with ⟨%h0, #Hs⟩
   have hm := mn_mW
-  ihave ⟨-, HL, Hr⟩ := (mn_take 194 (by omega) hsl).1 $$ Hsl
+  ihave ⟨-, HL, Hr⟩ := (mn_take 196 (by omega) hsl).1 $$ Hsl
   ihave ⟨%w, Hr⟩ := mn_unslot $$ Hr
-  rw [show S - 48 - BitVec.ofNat 64 (8 * 194) = S - 48 - 1552 from rfl]
+  rw [show S - 48 - BitVec.ofNat 64 (8 * 196) = S - 48 - 1568 from rfl]
   simp only [ptsN_eq_bytes]
   generalize hG : f .GPR = Gr at *
   xstep Hc with Hpe (v := pe)
@@ -367,7 +367,7 @@ theorem mn_big {E : CoPset} {Φ : Byte → IP} {f : Regs} {S a : Addr} {pm pa : 
     rfl
   have M := libc_exit_spec (E := E) (Φ := Φ) (os := os1) hcfg hrip
   rw [k4, k7] at M
-  ihave ⟨-, HL⟩ := (slots_split (a := S - 48 - 1552) (b := S - 48 - 80) 184 10 (by bv_omega)).1 $$ HL
+  ihave ⟨-, HL⟩ := (slots_split (a := S - 48 - 1568) (b := S - 48 - 80) 186 10 (by bv_omega)).1 $$ HL
   iapply M $$ Ht HL Hos [Hpo Hpe HFo HFe] HΦ
   iexists po, pe, fo, uo, ao, fd1, u1, af1, qo, pos1
   simp only [ptsN_eq_bytes]
@@ -397,9 +397,9 @@ theorem mn_perr {E : CoPset} {Φ : Byte → IP} {f : Regs} {S a : Addr} {pm pa :
     He, -, -, Hbn, Hd, -⟩
   obtain ⟨ho, he, hpo0, hpe0⟩ := hout
   have hm := mn_mW
-  ihave ⟨-, HL, Hr⟩ := (mn_take 198 (by omega) hsl).1 $$ Hsl
+  ihave ⟨-, HL, Hr⟩ := (mn_take 200 (by omega) hsl).1 $$ Hsl
   ihave ⟨%w, Hr⟩ := mn_unslot $$ Hr
-  rw [show S - 48 - BitVec.ofNat 64 (8 * 198) = S - 48 - 1584 from rfl]
+  rw [show S - 48 - BitVec.ofNat 64 (8 * 200) = S - 48 - 1600 from rfl]
   generalize hG : f .GPR = Gr at *
   xstep Hc
   have e6 := hgpr
@@ -449,7 +449,7 @@ theorem mn_perr {E : CoPset} {Φ : Byte → IP} {f : Regs} {S a : Addr} {pm pa :
     rfl
   have M := libc_exit_spec (E := E) (Φ := Φ) (os := os1) hcfg hrip
   rw [k4, k7] at M
-  ihave ⟨-, HL⟩ := (slots_split (a := S - 48 - 1584) (b := S - 48 - 80) 188 10 (by bv_omega)).1 $$ HL
+  ihave ⟨-, HL⟩ := (slots_split (a := S - 48 - 1600) (b := S - 48 - 80) 190 10 (by bv_omega)).1 $$ HL
   iapply M $$ Ht HL Hos [Hpo Hpe HFo HFe] HΦ
   iexists po, pe, fo, uo, ao, fd1, u1, af1, qo, pos1
   simp only [ptsN_eq_bytes]
