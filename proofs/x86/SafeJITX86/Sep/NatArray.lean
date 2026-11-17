@@ -381,7 +381,7 @@ theorem na_chk {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
 /-- `NatSpec`'s continuation, with the arguments, as `naF`. -/
 theorem na_fin {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm} {nj : Nat}
     {Gr : Vector (BitVec 64) 16} {dq : DFrac} {ps : Perm} {vs : List (BitVec 64)}
-    (hsl : 8 * natWx nj ≤ sp.toNat) :
+    (_hsl : 8 * natWx nj ≤ sp.toNat) :
     bytesQ Gr[7]! dq ps (wordsBytes vs) ∗
       retK E Φ sp ra dq' pm' Gr (fun f' => iprop(□ valOk (f' .GPR)[0]! ∗
         bytesQ Gr[7]! dq ps (wordsBytes vs) ∗
