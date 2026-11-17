@@ -529,3 +529,14 @@ import SafeJITX86.Sep.InterpRet
 import SafeJITX86.Sep.InterpSetElem
 import SafeJITX86.Sep.InterpUn
 import SafeJITX86.Sep.InterpVM
+import SafeJITX86.BridgeX87Rip
+import SafeJITX86.Sep.ToInt32P
+import SafeJITX86.Jit.Model
+import SafeJITX86.Jit.Exec
+import SafeJITX86.Jit.Emit
+import SafeJITX86.Jit.OpDup
+import SafeJITX86.Jit.Intf.Model
+import SafeJITX86.Jit.Intf.Emitter
+import SafeJITX86.Jit.AluI8
+import SafeJITX86.Jit.Traj
+import SafeJITX86.Jit.Intf.Inv
