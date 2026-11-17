@@ -268,4 +268,135 @@ theorem vb_bcall {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p :
     unfold vbBF
     iframe Ho Hf H104 H96 Hk Hr HW HJ Hfc
 
+set_option maxHeartbeats 8000000 in
+/-- `0x40561b`: record the operands' types in the feedback and call `rt_binop`. -/
+theorem vb_b1b {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Addr} {fi : FnInfo}
+    [SafeJIT.Holds rt_binop_spec.Stmt]
+    (hfx : VbFx A p fi) {HG1 : HeapGS} {f : Regs} {pc op : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hr : VbBR A p fi f pc op (ls.length + st.length)) (hp : VbBP A fi pc op ls st n)
+    (hrip : f .RIP = 0x40561b#64) :
+    ⊢ vbCx Φ A -∗ □ vbLoop HG0 E Φ A p fi -∗ □ valOk (HG := HG1) (f .GPR)[7]! -∗ □ valOk (HG := HG1) (f .GPR)[6]! -∗
+     
+      vstk (HG := HG1) A.a (ls ++ st) -∗ slots (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) 1 -∗
+      slots (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))) (n + 1) -∗
+      vbBF (HG := HG1) HG0 E Φ A p fi (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HX #IH #Ha #Hb Hv Ht Hsl Hfr
+  obtain ⟨hcfg, h3, h4, h5, h12, h13, h14, h15⟩ := hr
+  ihave #HC := vbCx_C $$ HX
+  ihave #Htx := rtCtx_text $$ HC
+  ihave #Hc := vcb_code $$ Htx
+  unfold vbBF
+  icases Hfr with ⟨#Ho, Hf, H104, H96, Hk, Hr, HW, HJ, Hfc⟩
+  ihave ⟨%b, Hb1, Hbc⟩ := vb_rtWorld_fb (HG := HG1) hp.hfb $$ Ho HW
+  ihave Hb1 := cell_ptsN1 $$ Hb1
+  rw [ptsN_eq_bytes 1, ptsN_eq_bytes 8 (A.S - 112)]
+  generalize hva : (f .GPR)[7]! = va at *
+  generalize hvb : (f .GPR)[6]! = vb at *
+  generalize hG : f .GPR = Gr at *
+  xstep Hc with Hf (v := fi.fbP)
+  all_goals vc_side (try rw [h4, show A.S - 120 + 8#64 = A.S - 112 by bv_omega])
+  all_goals vc_side (try pside)
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  have eb : (f .GPR)[1]! + (f .GPR)[5]! = fi.fbP + BitVec.ofNat 64 pc := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h5]
+  have g1 : ∀ i : Nat, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 7 → (f .GPR)[i]! = Gr[i]! := by
+    intro i h0 h1 h2 h6 h7; rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
+  have m6 : (f .GPR)[6]! = va := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hva]
+  have m2 : (f .GPR)[2]! = vb := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hvb]
+  clear hgpr
+  generalize hF : f .GPR = F at *
+  xstep Hc with Hb1 writes (bytesOf 1 (b ||| BitVec.setWidth 8 F[0]!)) (v := b)
+  all_goals vc_side (try rw [eb])
+  all_goals vc_side (try pside)
+  ihave HW := Hbc $$ %(b ||| BitVec.setWidth 8 F[0]!) [Hb1]
+  · iapply ptsN1_cell; rw [ptsN_eq_bytes 1]; iexact Hb1
+  try simp only [bytesAt]
+  rw [← ptsN_eq_bytes 8 (A.S - 112) fi.fbP]
+  have g2 : ∀ i : Nat, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 7 → (f .GPR)[i]! = Gr[i]! := by
+    intro i h0 h1 h2 h6 h7; rw [hgpr]; exact g1 i h0 h1 h2 h6 h7
+  have hR : VbBR A p fi f pc op (ls.length + st.length) :=
+    ⟨hcfg, (g2 3 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h3,
+      (g2 4 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h4,
+      (g2 5 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h5,
+      (g2 12 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h12,
+      (g2 13 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h13,
+      (g2 14 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h14,
+      (g2 15 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h15⟩
+  have VP := vb_bcall (HG0 := HG0) (E := E) (Φ := Φ) (HG1 := HG1) hfx hR hp (by rw [hrip]; exact Or.inl rfl)
+  rw [hgpr, m6, m2] at VP
+  iapply VP $$ HX IH Ha Hb Hv Ht Hsl
+  unfold vbBF
+  iframe Ho Hf H104 H96 Hk Hr HW HJ Hfc
+
+set_option maxHeartbeats 8000000 in
+/-- `0x405c65`: an int operation's fallback: record it in the feedback and call `rt_binop`. -/
+theorem vb_bslow {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Addr} {fi : FnInfo}
+    [SafeJIT.Holds rt_binop_spec.Stmt]
+    (hfx : VbFx A p fi) {HG1 : HeapGS} {f : Regs} {pc op : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hr : VbBR A p fi f pc op (ls.length + st.length)) (hp : VbBP A fi pc op ls st n)
+    (hrip : f .RIP = 0x405c65#64) :
+    ⊢ vbCx Φ A -∗ □ vbLoop HG0 E Φ A p fi -∗ □ valOk (HG := HG1) (f .GPR)[7]! -∗ □ valOk (HG := HG1) (f .GPR)[6]! -∗
+     
+      vstk (HG := HG1) A.a (ls ++ st) -∗ slots (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) 1 -∗
+      slots (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))) (n + 1) -∗
+      vbBF (HG := HG1) HG0 E Φ A p fi (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HX #IH #Ha #Hb Hv Ht Hsl Hfr
+  obtain ⟨hcfg, h3, h4, h5, h12, h13, h14, h15⟩ := hr
+  ihave #HC := vbCx_C $$ HX
+  ihave #Htx := rtCtx_text $$ HC
+  ihave #Hc := vcb_code $$ Htx
+  unfold vbBF
+  icases Hfr with ⟨#Ho, Hf, H104, H96, Hk, Hr, HW, HJ, Hfc⟩
+  ihave ⟨%b, Hb1, Hbc⟩ := vb_rtWorld_fb (HG := HG1) hp.hfb $$ Ho HW
+  ihave Hb1 := cell_ptsN1 $$ Hb1
+  rw [ptsN_eq_bytes 1, ptsN_eq_bytes 8 (A.S - 112)]
+  generalize hva : (f .GPR)[7]! = va at *
+  generalize hvb : (f .GPR)[6]! = vb at *
+  generalize hG : f .GPR = Gr at *
+  xstep Hc with Hf (v := fi.fbP)
+  all_goals vc_side (try rw [h4, show A.S - 120 + 8#64 = A.S - 112 by bv_omega])
+  all_goals vc_side (try pside)
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  have eb : (f .GPR)[0]! + (f .GPR)[5]! = fi.fbP + BitVec.ofNat 64 pc := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h5]
+  have g1 : ∀ i : Nat, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 7 → (f .GPR)[i]! = Gr[i]! := by
+    intro i h0 h1 h2 h6 h7; rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
+  have m6 : (f .GPR)[6]! = va := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hva]
+  have m2 : (f .GPR)[2]! = vb := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hvb]
+  clear hgpr
+  generalize hF : f .GPR = F at *
+  xstep Hc with Hb1 writes (bytesOf 1 (b ||| 2#8)) (v := b)
+  all_goals vc_side (try rw [eb])
+  all_goals vc_side (try pside)
+  ihave HW := Hbc $$ %(b ||| 2#8) [Hb1]
+  · iapply ptsN1_cell; rw [ptsN_eq_bytes 1]; iexact Hb1
+  try simp only [bytesAt]
+  rw [← ptsN_eq_bytes 8 (A.S - 112) fi.fbP]
+  have g2 : ∀ i : Nat, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 7 → (f .GPR)[i]! = Gr[i]! := by
+    intro i h0 h1 h2 h6 h7; rw [hgpr]; exact g1 i h0 h1 h2 h6 h7
+  have hR : VbBR A p fi f pc op (ls.length + st.length) :=
+    ⟨hcfg, (g2 3 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h3,
+      (g2 4 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h4,
+      (g2 5 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h5,
+      (g2 12 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h12,
+      (g2 13 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h13,
+      (g2 14 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h14,
+      (g2 15 (by decide) (by decide) (by decide) (by decide) (by decide)).trans h15⟩
+  have VP := vb_bcall (HG0 := HG0) (E := E) (Φ := Φ) (HG1 := HG1) hfx hR hp (by rw [hrip]; exact Or.inr rfl)
+  rw [hgpr, m6, m2] at VP
+  iapply VP $$ HX IH Ha Hb Hv Ht Hsl
+  unfold vbBF
+  iframe Ho Hf H104 H96 Hk Hr HW HJ Hfc
+
 end SafeJIT.X86.Sep
