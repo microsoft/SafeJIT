@@ -44,8 +44,8 @@ omit HG in
 spec_theorem jit_has_entry_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {p : Addr} {fi : FnInfo} {pc : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &jit_has_entry#64) (hpr' : pm'.r = true)
-    (hpc : (f .GPR)[6]! = BitVec.ofNat 64 pc) (hl : pc < fi.fc.len) :
-    ⊢ jitCode p fi (f .GPR)[7]! -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
+    (hpc : (f .GPR)[6]! = BitVec.ofNat 64 pc) (hl : pc < fi.fc.len) (hl' : pc < 2 ^ 31) :
+    ⊢ textCode -∗ jitCode p fi (f .GPR)[7]! -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' =>
         iprop(⌜(f' .GPR)[0]!.setWidth 8 = 0⌝ ∨ jitEntry p fi (f .GPR)[7]! pc)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}

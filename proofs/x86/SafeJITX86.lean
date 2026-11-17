@@ -618,3 +618,4 @@ import SafeJITX86.Jit.XPro
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XPcMap
 import SafeJITX86.Jit.XEnter
+import SafeJITX86.Jit.Intf.XGen
