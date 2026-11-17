@@ -184,7 +184,7 @@ theorem wp_seG {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 =
   · rw [hx']; iexact Htv
 
 /-- The `S_ARRAY` path of `SET_ELEM` after loading the operands into `A0`, `A1`, `A2`. -/
-theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 = a) (hvv : x A2 = v)
+theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 = a) (hvb : x A1 = b) (hvv : x A2 = v)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 3 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (seA (st.length : Int) ((st.length : Int) + 1) t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (seA (st.length : Int) ((st.length : Int) + 1) t) ε.i s).2 ls (st ++ [a, b, v]) -∗
@@ -206,10 +206,8 @@ theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 =
   obtain ⟨c1, c2⟩ := CF.bindK (fun σ => guardInt_spec A1 ((st.length : Int) + 1) σ) (seT_spec _ t) s1 c1
   have s2 := (gI_ext ((st.length : Int) + 1) ε.i s1).sw
   have hg2 := seT_ext (st.length : Int) t ε.i s2
-  have ir := guardInt_int A1 (st.length + 1) ε.i SA
-  push_cast at ir
   simp only [exec_bind] at hg1 ⊢
-  generalize hS2 : (exec (guardInt A1 ((st.length : Int) + 1)) ε.i SA).2 = SB at s2 c2 hg1 hg2 ir ⊢
+  generalize hS2 : (exec (guardInt A1 ((st.length : Int) + 1)) ε.i SA).2 = SB at s2 c2 hg1 hg2 ⊢
   unfold seT at c2 hg1 hg2 ⊢
   obtain ⟨c2, c3⟩ := CF.bindK arrIdx_spec (seL_spec _ t) s2 c2
   have s3 := (arrIdx_ext ε.i s2).sw
@@ -238,19 +236,30 @@ theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 =
     unfold KD
     iapply D $$ %(hg1.guards_ne hg) %x' %f %⟨hr', hf⟩ R
   iintro %x1 %⟨hr1, hx1, hx1o⟩ #Hav HW
+  ihave %hsrc := tyOk_src $$ Ht
   ihave R := HclW $$ HW
   ihave #Ht1 : tyOk SA ls st $$ [Ht Hav]
   · rw [← hS1]; iapply tyOk_guardArray; isplitl []
     · iapply tyOk_pop; iapply tyOk_pop $$ Ht
     rw [hva]; iexact Hav
   -- guardInt
-  iapply (wp_guardInt (x := x1) (f := f) (r := A1) (k := (st.length : Int) + 1) (by decide) (by decide) s1 c1) $$ Hc
+  iapply (wp_guardInt (x := x1) (f := f) (r := A1) (k := (st.length : Int) + 1) (by decide) (by decide) s1
+    hr1.2.2.2.2.2.1 c1) $$ Hc
   rw [hS2]
   iintro !>
   isplit
   · iintro %hg
     unfold KD
     iapply D $$ %(hg2.guards_ne hg) %_ %f %⟨hr1.upd (by decide) _, hf⟩ R
+  iintro %hI
+  have ir : IntRef ls st SA SB := by
+    rw [show ((st.length : Int) + 1).toNat = st.length + 1 by omega,
+      hx1o A1 (by decide) (by decide) (by decide), hvb] at hI
+    have h := guardInt_int A1 (st.length + 1) ε.i SA
+      (by rw [← hS1]; exact hsrc.congr (guardArray_ssrc _ _ _ _)) (by simp) hI
+    push_cast at h
+    rw [hS2] at h
+    exact h.prefix.prefix.prefix
   generalize hx2 : updX (if SA.stype.getD ((st.length : Int) + 1).toNat 0 = AT_INT then x1
     else updX x1 T0 (x1 A1 >>> BitVec.ofInt 6 (48 : Int))) A1
       ((x1 A1).extractLsb' 0 32 |>.signExtend 64) = x2
@@ -356,9 +365,9 @@ spec_holds wp_SE := by
     have hC := CF.app hs rfl c0
     subst hP
     iapply (wp_ld3 (a := a) (b := b) (c := v) hr hls (by omega) (by simpa [List.append_assoc] using hC)) $$ Hj R
-    iintro !> %x' %⟨hr', hxa, -, hxv⟩ R #Ha #Hb #Hv
+    iintro !> %x' %⟨hr', hxa, hxb, hxv⟩ R #Ha #Hb #Hv
     rw [← hl]
-    iapply (wp_seA hr' hxa hxv hf hls hms hs1 c1) $$ Hj D K Ha Hv Htv [] R HV
+    iapply (wp_seA hr' hxa hxb hxv hf hls hms hs1 c1) $$ Hj D K Ha Hv Htv [] R HV
     iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
     iexact Ht
   · simp only [if_neg hA] at hc ⊢

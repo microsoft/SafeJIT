@@ -482,7 +482,8 @@ theorem wp_glA (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
   iapply (tyOk_pushT (s := SB) (t := AT_INT) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr t1 t2 t3) $$ Ht1
-  · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
+  · iapply (tyV_triv (by decide) (fun h => absurd h (by decide))
+      (fun _ => by simp only [updX, A3]; simp; rw [hr2.2.2.2.1]; exact boxInt_isInt _))
 
 end
 

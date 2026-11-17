@@ -141,14 +141,14 @@ variable {i : JIn} {q : Nat} {s : JS} {E : CoPset} {B : Addr} {x f : Nat → Bit
 open Std.Do in
 /-- `guardInt r k`: deoptimize unless `x r` is an int (when not statically known), then sign-extend. -/
 spec_theorem wp_guardInt {r : Nat} {k : Int} (h1 : r < 32) (hT : r ≠ T0) (hs : StW s)
-    (hc : CF i q s (exec (guardInt r k) i s).2) :
+    (h4 : x S4 = BitVec.ofInt 64 TAG_INT) (hc : CF i q s (exec (guardInt r k) i s).2) :
     ⊢ codeAt B (compile i).buf -∗
       ▷ ((Iris.BI.BIBase.pure ((exec (guardInt r k) i s).2.guards ≠ []) -∗
             WP (AExpr.run ⟨ipc B q, updX x T0 (x r >>> BitVec.ofInt 6 (48 : Int)), f⟩)
               @ Stuckness.NotStuck; E {{ Φ }}) ∧
-         WP (AExpr.run ⟨ipc B (exec (guardInt r k) i s).2.buf.length,
+         (Iris.BI.BIBase.pure (s.stype.getD k.toNat 0 = AT_INT ∨ Sep.Bc.IsInt (x r)) -∗ WP (AExpr.run ⟨ipc B (exec (guardInt r k) i s).2.buf.length,
             updX (if s.stype.getD k.toNat 0 = AT_INT then x else updX x T0 (x r >>> BitVec.ofInt 6 (48 : Int)))
-              r ((x r).extractLsb' 0 32 |>.signExtend 64), f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+              r ((x r).extractLsb' 0 32 |>.signExtend 64), f⟩) @ Stuckness.NotStuck; E {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}
 
 end

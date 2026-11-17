@@ -28,39 +28,70 @@ theorem CF.bindK {α β} {i : JIn} {q : Nat} {s : JS} {a : JM α} {b : JM β}
   CF.bind (f := fun _ => b) ha (fun σ => hb σ) hs hc
 /-! ## Static types along the `S_INT` paths -/
 
-/-- `s'` only refines static types of `s` to `AT_INT` (which carries no information). -/
-def IntRef (s s' : JS) : Prop :=
-  s'.ssrc = s.ssrc ∧ (∀ k, s'.stype.getD k 0 = s.stype.getD k 0 ∨ s'.stype.getD k 0 = AT_INT) ∧
-    (∀ j, s'.ltype.getD j 0 = s.ltype.getD j 0 ∨ s'.ltype.getD j 0 = AT_INT)
-theorem IntRef.trans {s1 s2 s3 : JS} (h1 : IntRef s1 s2) (h2 : IntRef s2 s3) : IntRef s1 s3 := by
+/-- `s'` only refines static types of `s` to `AT_INT`, and only for slots and locals holding ints. -/
+def IntRef (ls st : List (BitVec 64)) (s s' : JS) : Prop :=
+  s'.ssrc = s.ssrc ∧
+  (∀ k, s'.stype.getD k 0 = s.stype.getD k 0 ∨
+    (s'.stype.getD k 0 = AT_INT ∧ ∀ v, st[k]? = some v → Sep.Bc.IsInt v)) ∧
+  (∀ j, s'.ltype.getD j 0 = s.ltype.getD j 0 ∨
+    (s'.ltype.getD j 0 = AT_INT ∧ ∀ v, ls[j]? = some v → Sep.Bc.IsInt v))
+theorem IntRef.trans {ls st : List (BitVec 64)} {s1 s2 s3 : JS} (h1 : IntRef ls st s1 s2)
+    (h2 : IntRef ls st s2 s3) : IntRef ls st s1 s3 := by
   refine ⟨h2.1.trans h1.1, fun k => ?_, fun j => ?_⟩
-  · rcases h2.2.1 k with e | e <;> rw [e]
-    · exact h1.2.1 k
-    · exact .inr rfl
-  · rcases h2.2.2 j with e | e <;> rw [e]
-    · exact h1.2.2 j
-    · exact .inr rfl
-theorem IntRef.ofEq {s s' : JS} (h1 : s'.stype = s.stype) (h2 : s'.ssrc = s.ssrc) (h3 : s'.ltype = s.ltype) :
-    IntRef s s' :=
+  · rcases h2.2.1 k with e | e
+    · rw [e]; exact h1.2.1 k
+    · exact .inr e
+  · rcases h2.2.2 j with e | e
+    · rw [e]; exact h1.2.2 j
+    · exact .inr e
+theorem IntRef.ofEq {ls st : List (BitVec 64)} {s s' : JS} (h1 : s'.stype = s.stype) (h2 : s'.ssrc = s.ssrc)
+    (h3 : s'.ltype = s.ltype) : IntRef ls st s s' :=
   ⟨h2, fun k => .inl (by rw [h1]), fun j => .inl (by rw [h3])⟩
-theorem getD_set_int (l : List Nat) (k k' : Nat) :
-    (l.set k' AT_INT).getD k 0 = l.getD k 0 ∨ (l.set k' AT_INT).getD k 0 = AT_INT := by
+/-- `IntRef` for a stack is also one for its prefixes. -/
+theorem IntRef.prefix {ls st t : List (BitVec 64)} {s s' : JS} (h : IntRef ls (st ++ t) s s') :
+    IntRef ls st s s' := by
+  refine ⟨h.1, fun k => ?_, h.2.2⟩
+  rcases h.2.1 k with e | ⟨e, hv⟩
+  · exact .inl e
+  · exact .inr ⟨e, fun v hk => hv v (by simp [List.getElem?_append_left (List.getElem?_eq_some_iff.1 hk).1, hk])⟩
+theorem getD_set_int' (l : List Nat) (k k' : Nat) :
+    (l.set k' AT_INT).getD k 0 = l.getD k 0 ∨ ((l.set k' AT_INT).getD k 0 = AT_INT ∧ k = k') := by
   by_cases h : k' = k
   · subst h
     by_cases hk : k' < l.length
     · right; simp [List.getD_eq_getElem?_getD, hk]
     · left; simp [List.getD_eq_getElem?_getD, hk]
   · left; simp [List.getD_eq_getElem?_getD, h]
-theorem IntRef.ofRefined {s s' : JS} {k : Nat} (h : Refined s s' k AT_INT) : IntRef s s' := by
-  refine ⟨h.2.2, fun k' => by rw [h.1]; exact getD_set_int _ _ _, fun j => ?_⟩
-  rw [h.2.1]; split
-  · exact getD_set_int _ _ _
-  · exact .inl rfl
-theorem guardInt_int (r k : Nat) (i : JIn) (s : JS) : IntRef s (exec (guardInt r (k : Int)) i s).2 := by
+/-- `guardInt r k` refines the slot `k` (holding `a`) to `AT_INT` only if `a` is an int (or the slot
+already was `AT_INT`). -/
+theorem guardInt_int {ls st : List (BitVec 64)} {a : BitVec 64} (r k : Nat) (i : JIn) (s : JS)
+    (hsrc : SrcOk s ls st) (hk : st[k]? = some a) (hI : s.stype.getD k 0 = AT_INT ∨ Sep.Bc.IsInt a) :
+    IntRef ls st s (exec (guardInt r (k : Int)) i s).2 := by
   by_cases hb : s.stype.getD k 0 = AT_INT
   · obtain ⟨e1, e2, e3⟩ := guardInt_types_triv (r := r) (i := i) hb
     exact IntRef.ofEq e1 e2 e3
-  · exact IntRef.ofRefined (guardInt_types hb)
+  have ha := hI.resolve_left hb
+  have h := guardInt_types (r := r) (i := i) hb
+  refine ⟨h.2.2, fun k' => ?_, fun j => ?_⟩
+  · rw [h.1]
+    rcases getD_set_int' s.stype k' k with e | ⟨e, rfl⟩
+    · exact .inl e
+    · exact .inr ⟨e, fun v hv => by rw [hk] at hv; cases hv; exact ha⟩
+  · rw [h.2.1]; split
+    · rename_i h0
+      rcases getD_set_int' s.ltype j (s.ssrc.getD k (-1)).toNat with e | ⟨e, ej⟩
+      · exact .inl e
+      · refine .inr ⟨e, fun v hv => ?_⟩
+        rw [ej, ← hsrc k (List.getElem?_eq_some_iff.1 hk).1 h0, hk] at hv
+        cases hv; exact ha
+    · exact .inl rfl
+/-- The fact established by falling through `guardInt r k`. -/
+def GIntOk (r : Nat) (k : Int) (s : JS) (x : Nat → BitVec 64) : Prop :=
+  s.stype.getD k.toNat 0 = AT_INT ∨ Sep.Bc.IsInt (x r)
+
+theorem SrcOk.congr {s s' : JS} {ls st : List (BitVec 64)} (h : s'.ssrc = s.ssrc) (hs : SrcOk s ls st) :
+    SrcOk s' ls st := by
+  unfold SrcOk; rw [h]; exact hs
 /-- `m` leaves the static types alone. -/
 def TyK {α} (m : JM α) : Prop :=
   ∀ i s, (exec m i s).2.stype = s.stype ∧ (exec m i s).2.ssrc = s.ssrc ∧ (exec m i s).2.ltype = s.ltype
@@ -183,6 +214,51 @@ open Std.Do in
 spec_theorem scr_guardInt {r : Nat} {k : Int} (hrc : r ∈ callerSaved) (h1 : r < 32) (hT : r ≠ T0) :
     ScrSeg (guardInt r k)
 
+open Std.Do in
+/-- Like `ScrSeg`, but falling through also establishes `P s x` about the initial state. -/
+def ScrSegP (P : JS → (Nat → BitVec 64) → Prop) (m : JM Unit) : Prop :=
+  (∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ m ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄) ∧
+  ∀ {ε : JEnv} {Φ : Byte → IP} {q : Nat} {s : JS} {x f : Nat → BitVec 64} {ls : List (BitVec 64)},
+    StW s → CF ε.i q s (exec m ε.i s).2 → RegsOk ε x ls →
+    ⊢ codeAt ε.B (compile ε.i).buf -∗
+      ((∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ls ∧ FKeep f f' ∧ (exec m ε.i s).2.guards ≠ []) -∗
+          WP (AExpr.run ⟨ipc ε.B q, x', f'⟩) {{ Φ }}) ∧
+       (∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ls ∧ FKeep f f' ∧ P s x) -∗
+          WP (AExpr.run ⟨ipc ε.B (exec m ε.i s).2.buf.length, x', f'⟩) {{ Φ }})) -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+theorem ScrSegP.bind {P : JS → (Nat → BitVec 64) → Prop} {m1 m2 : JM Unit} (h1 : ScrSegP P m1)
+    (h2 : ScrSeg m2) : ScrSegP P (m1 >>= fun _ => m2) := by
+  refine ⟨fun σ => Std.Do.Triple.bind m1 (fun _ => m2) (h1.1 σ) (fun _ => h2.1 σ), ?_⟩
+  intro ε Φ q s x f ls hs hc hr
+  obtain ⟨c0, c1⟩ := CF.bind (f := fun _ => m2) h1.1 h2.1 hs hc
+  have hs1 := (ext_exec h1.1 ε.i hs).sw
+  simp only [exec_bind] at c1 ⊢
+  iintro #Hc K
+  iapply (h1.2 hs c0 hr) $$ Hc
+  isplit
+  · iintro %x' %f' %⟨hr', hf', hg⟩
+    icases K with ⟨K, -⟩
+    iapply K $$ %x' %f' %⟨hr', hf', Ext.guards_ne (ext_exec h2.1 ε.i hs1) hg⟩
+  · iintro %x' %f' %⟨hr', hf', hP⟩
+    iapply (h2.2 (f := f') hs1 c1 hr') $$ Hc
+    isplit
+    · iintro %x'' %f'' %⟨a, b, c⟩
+      icases K with ⟨K, -⟩
+      iapply K $$ %x'' %f'' %⟨a, fkeep_trans hf' b, c⟩
+    · iintro %x'' %f'' %⟨a, b⟩
+      icases K with ⟨-, K⟩
+      iapply K $$ %x'' %f'' %⟨a, fkeep_trans hf' b, hP⟩
+
+open Std.Do in
+spec_theorem scrP_guardInt {r : Nat} {k : Int} (hrc : r ∈ callerSaved) (h1 : r < 32) (hT : r ≠ T0) :
+    ScrSegP (GIntOk r k) (guardInt r k)
+
+/-- Two consecutive int guards on `A0` (slot `k`) and `A1` (slot `k + 1`), followed by `m2`. -/
+spec_theorem scrP_g2 {k : Nat} {m : JM Unit}
+    (h2 : ScrSegP (GIntOk A1 ((k : Int) + 1)) m) :
+    ScrSegP (fun s x => GIntOk A0 (k : Int) s x ∧ GIntOk A1 ((k : Int) + 1) s x)
+      (guardInt A0 (k : Int) >>= fun _ => m)
+
 spec_theorem wp_boxWr {r : Nat} (hr : r < 32) (h0 : r ≠ 0) (hS : r ≠ S2) {i : JIn} {E : CoPset} {B : Addr} {n : Nat}
     {x f : Nat → BitVec 64} {Φ : Byte → IP} (hC : Seg (compile i).buf n (boxWr r)) :
     ⊢ codeAt B (compile i).buf -∗
@@ -199,7 +275,7 @@ theorem boxInt_isNum (v : BitVec 64) : IsNum (((v <<< 32) >>> 32) ||| INT_BOX) :
 section
 variable [HG : HeapGS]
 
-theorem tyOk_int {s s' : JS} {ls st : List (BitVec 64)} (h : IntRef s s') :
+theorem tyOk_int {s s' : JS} {ls st : List (BitVec 64)} (h : IntRef ls st s s') :
     tyOk (G := G) (HG := HG) s ls st ⊢ tyOk s' ls st := by
   unfold tyOk
   iintro ⟨%hs, #Hst, #Hls⟩
@@ -207,13 +283,13 @@ theorem tyOk_int {s s' : JS} {ls st : List (BitVec 64)} (h : IntRef s s') :
   · ipureintro; rw [h.1]; exact hs
   isplitl []
   · imodintro; iintro %k %v %hk
-    rcases h.2.1 k with e | e <;> rw [e]
+    rcases h.2.1 k with e | ⟨e, hv⟩ <;> rw [e]
     · iapply Hst $$ %k %v %hk
-    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
+    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)) (fun _ => hv v hk))
   · imodintro; iintro %j %v %hj
-    rcases h.2.2 j with e | e <;> rw [e]
+    rcases h.2.2 j with e | ⟨e, hv⟩ <;> rw [e]
     · iapply Hls $$ %j %v %hj
-    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
+    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)) (fun _ => hv v hj))
 end
 
 section

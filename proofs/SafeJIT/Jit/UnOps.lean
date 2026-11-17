@@ -24,10 +24,19 @@ theorem tyK_unIArith (op : Nat) : TyK (unIArith op) := by
     deoptIf_stype, deoptIf_ssrc, deoptIf_ltype, exec_pure]
   all_goals simp
 
-theorem intRef_unIG (op k : Nat) (i : JIn) (s : JS) : IntRef s (exec (unIG op k) i s).2 := by
+theorem guardInt_int1 {ls st : List (BitVec 64)} {a : BitVec 64} {x : Nat → BitVec 64} (i : JIn) (s : JS)
+    (hsrc : SrcOk s ls (st ++ [a])) (hP : GIntOk A0 (st.length : Int) s x) (ha : x A0 = a) :
+    IntRef ls (st ++ [a]) s (exec (guardInt A0 (st.length : Int)) i s).2 := by
+  unfold GIntOk at hP
+  rw [Int.toNat_natCast, ha] at hP
+  exact guardInt_int A0 st.length i s hsrc (by simp) hP
+
+theorem intRef_unIG {ls st : List (BitVec 64)} {a : BitVec 64} {x : Nat → BitVec 64} (op : Nat) (i : JIn)
+    (s : JS) (hsrc : SrcOk s ls (st ++ [a])) (hP : GIntOk A0 (st.length : Int) s x) (ha : x A0 = a) :
+    IntRef ls (st ++ [a]) s (exec (unIG op st.length) i s).2 := by
   simp only [unIG, exec_bind]
-  obtain ⟨t1, t2, t3⟩ := tyK_unIArith op i (exec (guardInt A0 (k : Int)) i s).2
-  exact (guardInt_int A0 k i s).trans (IntRef.ofEq t1 t2 t3)
+  obtain ⟨t1, t2, t3⟩ := tyK_unIArith op i (exec (guardInt A0 (st.length : Int)) i s).2
+  exact (guardInt_int1 i s hsrc hP ha).trans (IntRef.ofEq t1 t2 t3)
 
 section
 variable [G : EngineGS]
@@ -40,6 +49,7 @@ variable [Holds SafeJIT.Jit.scr_SEXT_W.Stmt]
 variable [Holds SafeJIT.Jit.scr_SRLI.Stmt]
 variable [Holds SafeJIT.Jit.scr_SUB.Stmt]
 variable [Holds SafeJIT.Jit.scr_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.scrP_guardInt.Stmt]
 variable [Holds SafeJIT.Jit.wp_UnG.Stmt]
 variable [Holds SafeJIT.Jit.wp_boxWr.Stmt]
 variable [Holds SafeJIT.Jit.wp_canonNan.Stmt]
@@ -88,6 +98,9 @@ theorem scr_unIArith (op : Nat) : ScrSeg (unIArith op) := by
 theorem scr_unIG (op k : Nat) : ScrSeg (unIG op k) :=
   (scr_guardInt (by decide) (by decide) (by decide)).bind (scr_unIArith op)
 
+theorem scrP_unIG (op k : Nat) : ScrSegP (GIntOk A0 (k : Int)) (unIG op k) :=
+  (scrP_guardInt (by decide) (by decide) (by decide)).bind (scr_unIArith op)
+
 end
 
 open Std.Do in
@@ -118,6 +131,7 @@ variable [Holds SafeJIT.Jit.scr_SEXT_W.Stmt]
 variable [Holds SafeJIT.Jit.scr_SRLI.Stmt]
 variable [Holds SafeJIT.Jit.scr_SUB.Stmt]
 variable [Holds SafeJIT.Jit.scr_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.scrP_guardInt.Stmt]
 variable [Holds SafeJIT.Jit.wp_UnG.Stmt]
 variable [Holds SafeJIT.Jit.wp_boxWr.Stmt]
 variable [Holds SafeJIT.Jit.wp_canonNan.Stmt]
@@ -130,7 +144,7 @@ variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- The `S_INT` arithmetic path after loading the operand. -/
-theorem wp_unIA {op : Nat} {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
+theorem wp_unIA {op : Nat} {a : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unIA op st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (unIA op st.length) ε.i s).2 ls (st ++ [a]) -∗
@@ -146,8 +160,9 @@ theorem wp_unIA {op : Nat} {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.
   obtain ⟨c0, c1⟩ := CF.bindK (unIG_spec op st.length) (intT_spec k) hs hc
   subst hk
   have s1 := (ext_exec (unIG_spec op st.length) ε.i hs).sw
-  have ir := intRef_unIG op st.length ε.i s
-  have W := (scr_unIG op st.length).2 (Φ := Φ) (f := f) hs c0 hr
+  ihave %hsrc := tyOk_src $$ Ht
+  have ir := fun hP => (intRef_unIG op ε.i s hsrc hP hva).prefix
+  have W := (scrP_unIG op st.length).2 (Φ := Φ) (f := f) hs c0 hr
   simp only [exec_bind] at c1 ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (unIG op st.length) ε.i s).2 = s2 := ⟨_, rfl⟩
   rw [hs2] at c1 s1 ir W
@@ -163,8 +178,9 @@ theorem wp_unIA {op : Nat} {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.
   · iintro %x' %f' %⟨hr', hf', hg⟩
     unfold KD
     iapply D $$ %(by simpa using hg) %x' %f' %⟨hr', hf.trans hf'⟩ R
-  · iintro %x' %f' %⟨hr', hf'⟩
+  · iintro %x' %f' %⟨hr', hf', hP⟩
     replace hf := hf.trans hf'
+    replace ir := ir hP
     iapply (wp_boxWr (show A3 < 32 by decide) (by decide) (by decide) cb) $$ Hc
     iintro !>
     have hv : IsNum (updX x' A3 (((x' A3 <<< 32) >>> 32) ||| x' S2) A3) := by
@@ -182,10 +198,11 @@ theorem wp_unIA {op : Nat} {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.
     isplit
     · iapply (tyOk_int ir)
       iapply tyOk_pop $$ Ht
-    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
+    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)) (fun _ => by
+        rw [show x' S2 = INT_BOX from hr'.2.2.2.1]; simp only [updX, A3]; simp; exact boxInt_isInt _))
 
 /-- The `S_INT` logical negation after loading the operand. -/
-theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
+theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unIN st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (unIN st.length) ε.i s).2 ls (st ++ [a]) -∗
@@ -205,8 +222,9 @@ theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
         (@storeStack_spec A3 k AT_BOOL) σ) σ) hs hc
   subst hk
   have s1 := (ext_exec (fun σ => guardInt_spec A0 (st.length : Int) σ) ε.i hs).sw
-  have ir := guardInt_int A0 st.length ε.i s
-  have W := (scr_guardInt (k := (st.length : Int)) (show A0 ∈ callerSaved by decide) (by decide) (by decide)).2
+  ihave %hsrc := tyOk_src $$ Ht
+  have ir := fun hP => (guardInt_int1 ε.i s hsrc hP hva).prefix
+  have W := (scrP_guardInt (k := (st.length : Int)) (show A0 ∈ callerSaved by decide) (by decide) (by decide)).2
     (Φ := Φ) (f := f) hs c0 hr
   simp only [exec_bind] at c1 ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (guardInt A0 (st.length : Int)) ε.i s).2 = s2 := ⟨_, rfl⟩
@@ -225,8 +243,9 @@ theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
   · iintro %x' %f' %⟨hr', hf', hg⟩
     unfold KD
     iapply D $$ %(by simpa using hg) %x' %f' %⟨hr', hf.trans hf'⟩ R
-  · iintro %x' %f' %⟨hr', hf'⟩
+  · iintro %x' %f' %⟨hr', hf', hP⟩
     replace hf := hf.trans hf'
+    replace ir := ir hP
     iapply (wp_seg (fun s => by rw [SLTIU_eq 1 (show A3 < 32 by decide) (show A0 < 32 by decide), exec_put])
       (fun s hs hc => wp_SLTIU (show A3 < 32 by decide) (show A0 < 32 by decide) hs hc)
       ca (Nat.le_of_lt (Seg.lt ca))) $$ Hc
@@ -300,20 +319,20 @@ theorem wp_UnI {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
     obtain ⟨c0, c1⟩ := CF.split (by simp) (ext_exec (fun σ => @unIN_spec st.length σ) ε.i hs1) hc
     have hC := CF.app hs rfl c0
     iapply (wp_ld1 (a := a) hr hls (by omega) hC) $$ Hj R
-    iintro !> %x' %⟨hr', -⟩ R #Ha
+    iintro !> %x' %⟨hr', hva⟩ R #Ha
     rw [← hl]
     ihave K := KF_res (P := Bc.IsBool) (Q := Bc.UnRes op a) (fun _ h _ => h) $$ K
-    iapply (wp_unIN hr' hf hls hms hs1 c1) $$ Hj D K [] R HV
+    iapply (wp_unIN hr' hva hf hls hms hs1 c1) $$ Hj D K [] R HV
     iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
     iexact Ht
   · simp only [if_neg hN] at hc ⊢
     obtain ⟨c0, c1⟩ := CF.split (by simp) (ext_exec (fun σ => @unIA_spec op st.length σ) ε.i hs1) hc
     have hC := CF.app hs rfl c0
     iapply (wp_ld1 (a := a) hr hls (by omega) hC) $$ Hj R
-    iintro !> %x' %⟨hr', -⟩ R #Ha
+    iintro !> %x' %⟨hr', hva⟩ R #Ha
     rw [← hl]
     ihave K := KF_any (P := Bc.UnRes op a) (fun _ h => absurd h (by simpa [Op.NOT] using hN)) $$ K
-    iapply (wp_unIA hr' hf hls hms hs1 c1) $$ Hj D K [] R HV
+    iapply (wp_unIA hr' hva hf hls hms hs1 c1) $$ Hj D K [] R HV
     iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
     iexact Ht
 
@@ -351,6 +370,7 @@ variable [Holds SafeJIT.Jit.scr_SEXT_W.Stmt]
 variable [Holds SafeJIT.Jit.scr_SRLI.Stmt]
 variable [Holds SafeJIT.Jit.scr_SUB.Stmt]
 variable [Holds SafeJIT.Jit.scr_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.scrP_guardInt.Stmt]
 variable [Holds SafeJIT.Jit.wp_UnG.Stmt]
 variable [Holds SafeJIT.Jit.wp_boxWr.Stmt]
 variable [Holds SafeJIT.Jit.wp_canonNan.Stmt]
@@ -363,7 +383,7 @@ variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 theorem tyV_bool {v : BitVec 64} : tyV (G := G) (HG := HG) AT_BOOL v ⊢ ⌜v = V_TRUE ∨ v = V_FALSE⌝ := by
-  unfold tyV; iintro ⟨-, %h⟩; ipureintro; exact h rfl
+  unfold tyV; iintro ⟨-, %h⟩; ipureintro; exact h.1 rfl
 
 /-- `XORI A3 A0 1; storeStack A3 k AT_BOOL` for a boolean in `A0`. -/
 theorem wp_unBT {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hb : a = V_TRUE ∨ a = V_FALSE)
@@ -537,6 +557,7 @@ variable [Holds SafeJIT.Jit.scr_SEXT_W.Stmt]
 variable [Holds SafeJIT.Jit.scr_SRLI.Stmt]
 variable [Holds SafeJIT.Jit.scr_SUB.Stmt]
 variable [Holds SafeJIT.Jit.scr_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.scrP_guardInt.Stmt]
 variable [Holds SafeJIT.Jit.wp_UnG.Stmt]
 variable [Holds SafeJIT.Jit.wp_boxWr.Stmt]
 variable [Holds SafeJIT.Jit.wp_canonNan.Stmt]
@@ -579,6 +600,7 @@ variable [Holds SafeJIT.Jit.scr_SEXT_W.Stmt]
 variable [Holds SafeJIT.Jit.scr_SRLI.Stmt]
 variable [Holds SafeJIT.Jit.scr_SUB.Stmt]
 variable [Holds SafeJIT.Jit.scr_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.scrP_guardInt.Stmt]
 variable [Holds SafeJIT.Jit.wp_UnG.Stmt]
 variable [Holds SafeJIT.Jit.wp_boxWr.Stmt]
 variable [Holds SafeJIT.Jit.wp_canonNan.Stmt]
@@ -603,6 +625,7 @@ variable [Holds SafeJIT.Jit.scr_SEXT_W.Stmt]
 variable [Holds SafeJIT.Jit.scr_SRLI.Stmt]
 variable [Holds SafeJIT.Jit.scr_SUB.Stmt]
 variable [Holds SafeJIT.Jit.scr_guardInt.Stmt]
+variable [Holds SafeJIT.Jit.scrP_guardInt.Stmt]
 variable [Holds SafeJIT.Jit.wp_UnG.Stmt]
 variable [Holds SafeJIT.Jit.wp_boxWr.Stmt]
 variable [Holds SafeJIT.Jit.wp_canonNan.Stmt]

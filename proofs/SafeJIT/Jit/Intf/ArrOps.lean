@@ -66,6 +66,11 @@ theorem guardArray_types_triv {r : Nat} {k : Nat} {i : JIn} {s : JS} (h : s.styp
     (exec (guardArray r (k : Int)) i s).2.ltype = s.ltype := by
   rw [guardArray_eq, if_pos (by simpa using h)]
   simp [gaMask, SLLI, SRLI, exec_bind, exec_put]
+theorem guardArray_ssrc (r k : Nat) (i : JIn) (s : JS) :
+    (exec (guardArray r (k : Int)) i s).2.ssrc = s.ssrc := by
+  by_cases h : s.stype.getD k 0 = AT_ARRAY
+  · exact (guardArray_types_triv (r := r) (i := i) h).2.1
+  · exact (guardArray_types (r := r) (i := i) h).2.2
 section
 open Std.Do
 
@@ -148,7 +153,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 /-- `tyV AT_ARRAY` of an array. -/
 theorem tyV_arr {v : BitVec 64} : arrV v ⊢ tyV (G := G) (HG := HG) AT_ARRAY v := by
   unfold tyV; simp only [if_true]; iintro #H; isplitl; · iexact H
-  ipureintro; intro h; exact absurd h (by decide)
+  ipureintro; exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
 /-- The type facts after `guardArray` on the top of the stack, which holds the array `v`. -/
 theorem tyOk_guardArray {r : Nat} {i : JIn} {v : BitVec 64} :
     tyOk (G := G) (HG := HG) s ls (st ++ [v]) ∗ arrV v ⊢ tyOk (exec (guardArray r (st.length : Int)) i s).2 ls st := by

@@ -737,7 +737,11 @@ spec_holds wp_CONST := by
     iapply (tyOk_pushT (by rfl) (by rfl) (by rfl))
     isplit
     · iexact Ht
-    · iapply tyV_triv (by decide) (fun h => absurd h (by decide))
+    · iapply (tyV_triv (hi := ?_) (by decide) (fun h => absurd h (by decide)))
+      intro _
+      rw [updX_same _ _ _ (show T0 ≠ 0 by decide)]
+      simp only [updX, show S2 = T0 ↔ False by decide, false_and, if_false, hr.2.2.2.1]
+      exact boxInt_isInt _
   · rw [exec_CONST_other pc st.length ε.i s hv (by omega) h] at hc ⊢
     have r := BitVec.toInt_lt (x := v)
     have r' := BitVec.le_toInt (x := v)
@@ -759,7 +763,10 @@ spec_holds wp_CONST := by
     iapply (tyOk_pushT (by rfl) (by rfl) (by rfl))
     isplit
     · iexact Ht
-    · iapply tyV_triv (constTy_arr v) (constTy_bool v)
+    · iapply (tyV_triv (hi := ?_) (constTy_arr v) (constTy_bool v))
+      intro h; split at h
+      · exact absurd h (by decide)
+      · split at h <;> exact absurd h (by decide)
 
 end
 

@@ -114,7 +114,8 @@ def arrV (v : BitVec 64) : IP := iprop(⌜v >>> 48 = 0xFFFC#64⌝ ∗ objAt (v &
 instance {v} : Persistent (arrV (G := G) (HG := HG) v) := by unfold arrV; infer_instance
 /-- What the compiler's type `t` says about the value `v`. -/
 def tyV (t : Nat) (v : BitVec 64) : IP :=
-  iprop((if t = AT_ARRAY then arrV v else emp) ∗ ⌜t = AT_BOOL → v = V_TRUE ∨ v = V_FALSE⌝)
+  iprop((if t = AT_ARRAY then arrV v else emp) ∗
+    ⌜(t = AT_BOOL → v = V_TRUE ∨ v = V_FALSE) ∧ (t = AT_INT → Sep.Bc.IsInt v)⌝)
 
 instance {t v} : Persistent (tyV (G := G) (HG := HG) t v) := by
   unfold tyV; split <;> infer_instance

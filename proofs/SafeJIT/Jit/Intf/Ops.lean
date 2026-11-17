@@ -358,7 +358,7 @@ section
 variable [G : EngineGS] [HG : HeapGS]
 
 theorem tyV_unknown {v : BitVec 64} : ⊢ tyV (G := G) (HG := HG) AT_UNKNOWN v := by
-  unfold tyV; simp [AT_UNKNOWN, AT_ARRAY, AT_BOOL]; iintro; ipureintro; trivial
+  unfold tyV; simp [AT_UNKNOWN, AT_ARRAY, AT_BOOL, AT_INT]; iintro; ipureintro; trivial
 theorem tyOk_src {s : JS} {ls st} : tyOk (G := G) (HG := HG) s ls st ⊢ ⌜SrcOk s ls st⌝ := by
   unfold tyOk; iintro ⟨%h, -, -⟩; ipureintro; exact h
 /-- Transfer the type facts to a new compiler state and frame, adding the fact `tyV t w`. -/
@@ -892,6 +892,8 @@ end
 
 /-! ### CONST -/
 
+theorem boxInt_isInt (v : BitVec 64) : Sep.Bc.IsInt (((v <<< 32) >>> 32) ||| INT_BOX) := by
+  unfold Sep.Bc.IsInt INT_BOX; bv_decide
 section
 variable [G : EngineGS] [HG : HeapGS]
 
@@ -901,9 +903,10 @@ theorem Seg.lt {C : List W} {n : Nat} {w : W} {ws : List W} (h : Seg C n (w :: w
   exact (List.getElem?_eq_some_iff.1 this).1
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
 
-theorem tyV_triv {t : Nat} {w : BitVec 64} (ht : t ≠ AT_ARRAY) (hb : t = AT_BOOL → w = V_TRUE ∨ w = V_FALSE) :
+theorem tyV_triv {t : Nat} {w : BitVec 64} (ht : t ≠ AT_ARRAY) (hb : t = AT_BOOL → w = V_TRUE ∨ w = V_FALSE)
+    (hi : t = AT_INT → Sep.Bc.IsInt w := by intro h; first | exact absurd h (by decide) | exact absurd h (by simp_all [AT_INT, AT_BOOL, AT_UNKNOWN, AT_DOUBLE, AT_ARRAY])) :
     ⊢ tyV (G := G) (HG := HG) t w := by
-  unfold tyV; simp [if_neg ht]; iintro; ipureintro; exact ⟨trivial, hb⟩
+  unfold tyV; simp [if_neg ht]; iintro; ipureintro; exact ⟨trivial, hb, hi⟩
 /-- Push a fresh value of type `t`. -/
 theorem tyOk_pushT {s s' : JS} {ls st : List (BitVec 64)} {w : BitVec 64} {t : Nat}
     (hT : s'.stype = s.stype.set st.length t)

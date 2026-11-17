@@ -43,6 +43,10 @@ the results of heap accesses, calls and globals are left unconstrained. Arithmet
 unconstrained too, except that the comparisons (`LT` … `SNE`) and `NOT` always yield a boolean
 (`Bc.BinRes`, `Bc.UnRes`), in every tier and whatever strategy the JIT picks.
 
+The JIT's compile-time type state is also proven sound (`tyV` in `Jit/Intf/Inv.lean`): a stack
+slot or local tagged `AT_BOOL` holds a boolean, and one tagged `AT_INT` holds an int
+(`Bc.IsInt`). This also holds when an int guard marks a slot and the local it was loaded from.
+
 * **The JIT** (`JH` in `Sep/Interp.lean`): entering JIT code at `⟨pc, ls, st⟩` either returns
   `r` with `Bc.Returns ⟨pc, ls, st⟩ r`, or deoptimizes to a frame reachable by `Bc.Steps`.
 * **The interpreter**: the interpreter's frame (`rsFr`, `Sep/Intf/InterpRun.lean`) carries

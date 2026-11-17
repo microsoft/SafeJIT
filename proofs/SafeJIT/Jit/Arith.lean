@@ -234,12 +234,14 @@ theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op ≤ 26) (hr : RegsO
   · iapply (tyOk_congr e1 e2 e3)
     iapply tyOk_pop
     iapply tyOk_pop $$ Ht
-  · iapply tyV_triv
+  · iapply (tyV_triv (hi := ?_))
     · split <;> decide
     · intro ht
       split at ht
       · rename_i hcmp; exact boP_bool (by omega) hP hcmp
       · exact absurd ht (by decide)
+    · intro ht
+      split at ht <;> exact absurd ht (by decide)
 
 open Std.Do in
 /-- The generic comparison fused with a conditional jump, after loading its arguments. -/
@@ -445,7 +447,7 @@ spec_holds wp_UnG := by
     subst hS
     iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
     iapply tyOk_pop $$ Ht
-  · iapply tyV_triv
+  · iapply (tyV_triv (hi := ?_))
     · split <;> decide
     · intro ht
       split at ht
@@ -453,6 +455,8 @@ spec_holds wp_UnG := by
         have := hP (by rw [BitVec.toNat_ofInt]; simp [Op.NOT] at hn; omega)
         unfold isBoolV at this; unfold V_TRUE V_FALSE; omega
       · exact absurd ht (by decide)
+    · intro ht
+      split at ht <;> exact absurd ht (by decide)
 
 end
 

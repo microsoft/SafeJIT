@@ -119,11 +119,22 @@ theorem cmpN_spec (op k : Nat) (σ : Snap) : ⦃fun _ s => ⌜Pre σ s⌝⦄ cmp
   unfold cmpN
   exact @jm_bind_spec _ _ _ _ (@g2_spec k) (@cmpT_spec op k) σ
 
-theorem intRef_g2 (k : Nat) (i : JIn) (s : JS) : IntRef s (exec (g2 k) i s).2 := by
+theorem intRef_g2 {ls st : List (BitVec 64)} {a b : BitVec 64} {x : Nat → BitVec 64} (i : JIn) (s : JS)
+    (hsrc : SrcOk s ls (st ++ [a, b]))
+    (hP : GIntOk A0 (st.length : Int) s x ∧ GIntOk A1 ((st.length : Int) + 1) s x)
+    (ha : x A0 = a) (hb : x A1 = b) : IntRef ls (st ++ [a, b]) s (exec (g2 st.length) i s).2 := by
   simp only [g2, exec_bind]
-  have h2 := guardInt_int A1 (k + 1) i (exec (guardInt A0 (k : Int)) i s).2
+  unfold GIntOk at hP
+  rw [ha, hb, Int.toNat_natCast, show ((st.length : Int) + 1).toNat = st.length + 1 by omega] at hP
+  have h1 := guardInt_int A0 st.length i s hsrc (by simp) hP.1
+  have hI2 : (exec (guardInt A0 (st.length : Int)) i s).2.stype.getD (st.length + 1) 0 = AT_INT ∨
+      Sep.Bc.IsInt b := by
+    rcases h1.2.1 (st.length + 1) with e | ⟨e, -⟩
+    · rw [e]; exact hP.2
+    · exact .inl e
+  have h2 := guardInt_int A1 (st.length + 1) i _ (hsrc.congr h1.1) (by simp) hI2
   push_cast at h2
-  exact (guardInt_int A0 k i s).trans h2
+  exact h1.trans h2
 
 theorem exec_genBinopICN {pc op k : Nat} {d : Int} {i : JIn} {s : JS}
     (h1 : strategy i pc = S_INT) (hcp : isCompare op = true) (hd : d = (k : Int) + 2)
@@ -193,13 +204,16 @@ theorem exec_genBinopIA {pc op k : Nat} {d : Int} {br : Option (Nat × Nat)} {i 
       (by omega) (by omega)]
   simp [intA, intG, exec_bind]
 
-theorem intRef_intG (op k : Nat) (i : JIn) (s : JS) : IntRef s (exec (intG op k) i s).2 := by
+theorem intRef_intG {ls st : List (BitVec 64)} {a b : BitVec 64} {x : Nat → BitVec 64} (op : Nat) (i : JIn)
+    (s : JS) (hsrc : SrcOk s ls (st ++ [a, b]))
+    (hP : GIntOk A0 (st.length : Int) s x ∧ GIntOk A1 ((st.length : Int) + 1) s x)
+    (ha : x A0 = a) (hb : x A1 = b) : IntRef ls (st ++ [a, b]) s (exec (intG op st.length) i s).2 := by
+  have h := intRef_g2 i s hsrc hP ha hb
+  simp only [g2, exec_bind] at h
   simp only [intG, exec_bind]
-  have h2 := guardInt_int A1 (k + 1) i (exec (guardInt A0 (k : Int)) i s).2
-  push_cast at h2
   obtain ⟨t1, t2, t3⟩ := tyK_genIntArith op i
-    (exec (guardInt A1 ((k : Int) + 1)) i (exec (guardInt A0 (k : Int)) i s).2).2
-  exact ((guardInt_int A0 k i s).trans h2).trans (IntRef.ofEq t1 t2 t3)
+    (exec (guardInt A1 ((st.length : Int) + 1)) i (exec (guardInt A0 (st.length : Int)) i s).2).2
+  exact h.trans (IntRef.ofEq t1 t2 t3)
 
 section
 variable [G : EngineGS]
@@ -502,17 +516,81 @@ spec_holds scr_guardInt := by
   refine ⟨fun σ => guardInt_spec _ _ σ, ?_⟩
   intro ε Φ q s x f ls hs hc hr
   iintro #Hc K
-  iapply (wp_guardInt (x := x) (f := f) h1 hT hs hc) $$ Hc
+  iapply (wp_guardInt (x := x) (f := f) h1 hT hs hr.2.2.2.2.2.1 hc) $$ Hc
   iintro !>
   isplit
   · iintro %hg
     icases K with ⟨K, -⟩
     iapply K $$ %_ %f %⟨hr.upd (show T0 ∈ callerSaved by decide) _, (fun _ _ => rfl), hg⟩
-  · icases K with ⟨-, K⟩
+  · iintro %-
+    icases K with ⟨-, K⟩
     iapply K $$ %_ %f %⟨?_, (fun _ _ => rfl)⟩
     split
     · exact hr.upd hrc _
     · exact (hr.upd (show T0 ∈ callerSaved by decide) _).upd hrc _
+
+open Std.Do in
+spec_holds scrP_guardInt := by
+  refine ⟨fun σ => guardInt_spec _ _ σ, ?_⟩
+  intro ε Φ q s x f ls hs hc hr
+  iintro #Hc K
+  iapply (wp_guardInt (x := x) (f := f) h1 hT hs hr.2.2.2.2.2.1 hc) $$ Hc
+  iintro !>
+  isplit
+  · iintro %hg
+    icases K with ⟨K, -⟩
+    iapply K $$ %_ %f %⟨hr.upd (show T0 ∈ callerSaved by decide) _, (fun _ _ => rfl), hg⟩
+  · iintro %hI
+    icases K with ⟨-, K⟩
+    iapply K $$ %_ %f %⟨?_, (fun _ _ => rfl), hI⟩
+    split
+    · exact hr.upd hrc _
+    · exact (hr.upd (show T0 ∈ callerSaved by decide) _).upd hrc _
+
+open Std.Do in
+spec_holds scrP_g2 := by
+  refine ⟨fun σ => Std.Do.Triple.bind _ (fun _ => m) (guardInt_spec A0 _ σ) (fun _ => h2.1 σ), ?_⟩
+  intro ε Φ q s x f ls hs hc hr
+  obtain ⟨c0, c1⟩ := CF.bind (f := fun _ => m) (fun σ => guardInt_spec A0 (k : Int) σ) h2.1 hs hc
+  have hs1 := (ext_exec (fun σ => guardInt_spec A0 (k : Int) σ) ε.i hs).sw
+  have hst : (exec (guardInt A0 (k : Int)) ε.i s).2.stype.getD (k + 1) 0 = s.stype.getD (k + 1) 0 := by
+    by_cases hb : s.stype.getD k 0 = AT_INT
+    · rw [(guardInt_types_triv (r := A0) (i := ε.i) hb).1]
+    · rw [(guardInt_types (r := A0) (i := ε.i) hb).1]
+      simp [List.getD_eq_getElem?_getD]
+  simp only [exec_bind] at c1 ⊢
+  iintro #Hc K
+  iapply (wp_guardInt (x := x) (f := f) (show A0 < 32 by decide) (by decide) hs hr.2.2.2.2.2.1 c0) $$ Hc
+  iintro !>
+  isplit
+  · iintro %hg
+    icases K with ⟨K, -⟩
+    iapply K $$ %_ %f %⟨hr.upd (show T0 ∈ callerSaved by decide) _, (fun _ _ => rfl),
+      Ext.guards_ne (ext_exec h2.1 ε.i hs1) hg⟩
+  · iintro %hI
+    generalize hx1 : updX (if s.stype.getD (k : Int).toNat 0 = AT_INT then x
+      else updX x T0 (x A0 >>> BitVec.ofInt 6 (48 : Int))) A0
+        ((x A0).extractLsb' 0 32 |>.signExtend 64) = x1
+    have hr1 : RegsOk ε x1 ls := by
+      rw [← hx1]; split
+      · exact hr.upd (by decide) _
+      · exact (hr.upd (show T0 ∈ callerSaved by decide) _).upd (by decide) _
+    have hx1A1 : x1 A1 = x A1 := by
+      rw [← hx1, updX_ne _ _ _ _ (by decide)]; split
+      · rfl
+      · exact updX_ne _ _ _ _ (by decide)
+    iapply (h2.2 (f := f) hs1 c1 hr1) $$ Hc
+    isplit
+    · iintro %x' %f' %⟨h1, h2, h3⟩
+      icases K with ⟨K, -⟩
+      iapply K $$ %x' %f' %⟨h1, h2, h3⟩
+    · iintro %x' %f' %⟨h1, h2, hP⟩
+      icases K with ⟨-, K⟩
+      iapply K $$ %x' %f' %⟨h1, h2, hI, ?_⟩
+      unfold GIntOk at hP ⊢
+      rw [hx1A1, show ((k : Int) + 1).toNat = k + 1 by omega, hst] at hP
+      rw [show ((k : Int) + 1).toNat = k + 1 by omega]
+      exact hP
 
 set_option maxHeartbeats 1000000 in
 theorem scr_genIntArith (op : Nat) : ScrSeg (genIntArith op) := by
@@ -565,6 +643,14 @@ theorem scr_intG (op k : Nat) : ScrSeg (intG op k) :=
 
 theorem scr_g2 (k : Nat) : ScrSeg (g2 k) :=
   (scr_guardInt (by decide) (by decide) (by decide)).bind (scr_guardInt (by decide) (by decide) (by decide))
+
+theorem scrP_intG (op k : Nat) :
+    ScrSegP (fun s x => GIntOk A0 (k : Int) s x ∧ GIntOk A1 ((k : Int) + 1) s x) (intG op k) :=
+  scrP_g2 ((scrP_guardInt (by decide) (by decide) (by decide)).bind (scr_genIntArith op))
+
+theorem scrP_g2' (k : Nat) :
+    ScrSegP (fun s x => GIntOk A0 (k : Int) s x ∧ GIntOk A1 ((k : Int) + 1) s x) (g2 k) :=
+  scrP_g2 (scrP_guardInt (by decide) (by decide) (by decide))
 
 open Std.Do in
 theorem intG_spec (op k : Nat) (σ : Snap) : ⦃fun _ s => ⌜Pre σ s⌝⦄ intG op k ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ :=
@@ -699,7 +785,7 @@ spec_holds wp_ld2 := by
   all_goals (simp only [updX, scr, A0, A1, S1, T6]; repeat' split) <;> simp_all
 
 /-- The `S_INT` arithmetic path after loading the operands. -/
-theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
+theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hvb : x A1 = b) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (intA op st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (intA op st.length) ε.i s).2 ls (st ++ [a, b]) -∗
@@ -715,8 +801,9 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep �
   obtain ⟨c0, c1⟩ := CF.bindK (intG_spec op st.length) (intT_spec k) hs hc
   subst hk
   have s1 := (ext_exec (intG_spec op st.length) ε.i hs).sw
-  have ir := intRef_intG op st.length ε.i s
-  have W := (scr_intG op st.length).2 (Φ := Φ) (f := f) hs c0 hr
+  ihave %hsrc := tyOk_src $$ Ht
+  have ir := fun hP => (intRef_intG op ε.i s hsrc hP hva hvb).prefix
+  have W := (scrP_intG op st.length).2 (Φ := Φ) (f := f) hs c0 hr
   simp only [exec_bind] at c1 ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (intG op st.length) ε.i s).2 = s2 := ⟨_, rfl⟩
   rw [hs2] at c1 s1 ir W
@@ -732,8 +819,9 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep �
   · iintro %x' %f' %⟨hr', hf', hg⟩
     unfold KD
     iapply D $$ %(by simpa using hg) %x' %f' %⟨hr', hf.trans hf'⟩ R
-  · iintro %x' %f' %⟨hr', hf'⟩
+  · iintro %x' %f' %⟨hr', hf', hP⟩
     replace hf := hf.trans hf'
+    replace ir := ir hP
     iapply (wp_boxWr (show A3 < 32 by decide) (by decide) (by decide) cb) $$ Hc
     iintro !>
     rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
@@ -754,10 +842,11 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep �
     · iapply (tyOk_int ir)
       iapply tyOk_pop
       iapply tyOk_pop $$ Ht
-    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
+    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)) (fun _ => by
+        rw [show x' S2 = INT_BOX from hr'.2.2.2.1]; simp only [updX, A3]; simp; exact boxInt_isInt _))
 
 /-- The `S_INT` comparison path (no fused branch) after loading the operands. -/
-theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
+theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hvb : x A1 = b) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (cmpN op st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (cmpN op st.length) ε.i s).2 ls (st ++ [a, b]) -∗
@@ -772,8 +861,9 @@ theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep �
   generalize hk : ((st.length : Nat) : Int) = k at hc ⊢
   obtain ⟨c0, c1⟩ := CF.bindK (g2_spec st.length) (cmpT_spec op k) hs hc
   have s1 := (ext_exec (g2_spec st.length) ε.i hs).sw
-  have ir := intRef_g2 st.length ε.i s
-  have W := (scr_g2 st.length).2 (Φ := Φ) (f := f) hs c0 hr
+  ihave %hsrc := tyOk_src $$ Ht
+  have ir := fun hP => (intRef_g2 ε.i s hsrc hP hva hvb).prefix
+  have W := (scrP_g2' st.length).2 (Φ := Φ) (f := f) hs c0 hr
   simp only [exec_bind] at c1 ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (g2 st.length) ε.i s).2 = s2 := ⟨_, rfl⟩
   rw [hs2] at c1 s1 ir W
@@ -798,8 +888,9 @@ theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep �
   · iintro %x' %f' %⟨hr', hf', hg⟩
     unfold KD
     iapply D $$ %(by simpa using hg) %x' %f' %⟨hr', hf.trans hf'⟩ R
-  · iintro %x' %f' %⟨hr', hf'⟩
+  · iintro %x' %f' %⟨hr', hf', hP⟩
     replace hf := hf.trans hf'
+    replace ir := ir hP
     iapply (wp_cmpB (show A3 < 32 by decide) (by decide) (cmpX_lt op) (cmpY_lt op) s1 c2) $$ Hc
     iintro %v %hv
     rw [exec_cmpB (show A3 < 32 by decide) (cmpX_lt op) (cmpY_lt op)]
@@ -849,18 +940,19 @@ spec_holds wp_BinIC := by
   have hC := CF.app hs rfl c0
   subst hP
   iapply (wp_ld2 (a := a) (b := b) hr hls (by omega) hC) $$ Hj R
-  iintro !> %x' %⟨hr', -, -⟩ R #Ha #Hb
+  iintro !> %x' %⟨hr', hva, hvb⟩ R #Ha #Hb
   have hl : ({ s with buf := s.buf ++ (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++
       ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8)) } : JS).buf.length =
       s.buf.length + (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).length +
         (ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8)).length := by simp; omega
   rw [← hl]
-  iapply (wp_cmpN hr' hf hls hms hs1 c1) $$ Hj D K [] R HV
+  iapply (wp_cmpN hr' hva hvb hf hls hms hs1 c1) $$ Hj D K [] R HV
   iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
   iexact Ht
 
 /-- The `S_INT` comparison path fused with a conditional jump, after loading the operands. -/
-theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
+theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x ls) (hva : x A0 = a)
+    (hvb : x A1 = b) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (cmpF st.length F op t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (cmpF st.length F op t) ε.i s).2 ls (st ++ [a, b]) -∗
@@ -872,8 +964,9 @@ theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x
   ihave #Hc := jCtx_code $$ Hj
   obtain ⟨c0, c1⟩ := CF.bindK (g2_spec st.length) (jumpToPcUnless_spec F (cmpX op) (cmpY op) t) hs hc
   have s1 := (ext_exec (g2_spec st.length) ε.i hs).sw
-  have ir := intRef_g2 st.length ε.i s
-  have W := (scr_g2 st.length).2 (Φ := Φ) (f := f) hs c0 hr
+  ihave %hsrc := tyOk_src $$ Ht
+  have ir := fun hP => (intRef_g2 ε.i s hsrc hP hva hvb).prefix
+  have W := (scrP_g2' st.length).2 (Φ := Φ) (f := f) hs c0 hr
   simp only [exec_bind] at c1 ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (g2 st.length) ε.i s).2 = s2 := ⟨_, rfl⟩
   rw [hs2] at c1 s1 ir W
@@ -883,8 +976,9 @@ theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x
   · iintro %x' %f' %⟨hr', hf', hg⟩
     unfold KD
     iapply D $$ %(by simpa [jumpToPcUnless, exec_bind, exec_jumpToPc, put] using hg) %x' %f' %⟨hr', hf.trans hf'⟩ R
-  · iintro %x' %f' %⟨hr', hf'⟩
+  · iintro %x' %f' %⟨hr', hf', hP⟩
     replace hf := hf.trans hf'
+    replace ir := ir hP
     rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
     ihave R := jRes_pop $$ R
     iapply (wp_cjTail (v := a) (cmpX_lt op) (cmpY_lt op) hF hr' hf hls hd s1 c1 (fun _ => ⟨rfl, by simp⟩) (fun _ => ⟨rfl, by simp⟩)) $$ Hj K KJ [] R HV
@@ -915,13 +1009,13 @@ spec_holds wp_BinIF := by
   have hC := CF.app hs rfl c0
   subst hP
   iapply (wp_ld2 (a := a) (b := b) hr hls (by omega) hC) $$ Hj R
-  iintro !> %x' %⟨hr', -, -⟩ R #Ha #Hb
+  iintro !> %x' %⟨hr', hva, hvb⟩ R #Ha #Hb
   have hl : ({ s with buf := s.buf ++ (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++
       ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8)) } : JS).buf.length =
       s.buf.length + (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).length +
         (ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8)).length := by simp; omega
   rw [← hl]
-  iapply (wp_cmpF hF3 hr' hf hls hd hs1 c1) $$ Hj D K KJ [] R HV
+  iapply (wp_cmpF hF3 hr' hva hvb hf hls hd hs1 c1) $$ Hj D K KJ [] R HV
   iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
   iexact Ht
 
@@ -941,13 +1035,13 @@ spec_holds wp_BinIA := by
   have hC := CF.app hs rfl c0
   subst hP
   iapply (wp_ld2 (a := a) (b := b) hr hls (by omega) hC) $$ Hj R
-  iintro !> %x' %⟨hr', -, -⟩ R #Ha #Hb
+  iintro !> %x' %⟨hr', hva, hvb⟩ R #Ha #Hb
   have hl : ({ s with buf := s.buf ++ (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++
       ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8)) } : JS).buf.length =
       s.buf.length + (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).length +
         (ldxCode A1 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1)) * 8)).length := by simp; omega
   rw [← hl]
-  iapply (wp_intA hr' hf hls hms hs1 c1) $$ Hj D K [] R HV
+  iapply (wp_intA hr' hva hvb hf hls hms hs1 c1) $$ Hj D K [] R HV
   iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
   iexact Ht
 

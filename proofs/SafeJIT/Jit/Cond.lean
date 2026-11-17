@@ -199,7 +199,7 @@ spec_holds wp_guardInt := by
     iapply (wp_SEXT_W h1 h1 hs hc) $$ Hc
     iintro !>
     icases K with ⟨-, K⟩
-    iexact K
+    iapply K; ipureintro; simp
   simp only [ht, if_false] at hc ⊢
   have p0 : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ SRLI T0 r 48 ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := fun σ => by
     rw [SRLI_eq (by decide) h1 (by decide)]; exact put_spec _ σ
@@ -236,7 +236,12 @@ spec_holds wp_guardInt := by
     iapply (wp_SEXT_W h1 h1 hg c3) $$ Hc
     iintro !>
     rw [updX_ne _ _ _ _ hT]
-    iexact K
+    iapply K; ipureintro; right
+    rename_i hb
+    rename_i hb
+    simp [brCond, BNE, updX, T0, S4] at hb
+    unfold Sep.Bc.IsInt
+    rw [hb, show (20 : Nat) = S4 from rfl, h4]; decide
 
 end
 
@@ -376,7 +381,7 @@ theorem wp_cjBool {F t : Nat} {v : BitVec 64} {RF RJ : List (BitVec 64) → List
     · unfold tyOk; icases Ht with ⟨-, #Hs, -⟩
       ihave Hv := Hs $$ %st.length %v %(by simp)
       iapply (show tyV (s.stype.getD st.length 0) v ⊢ ⌜v = V_TRUE ∨ v = V_FALSE⌝ by
-        rw [hb]; unfold tyV; iintro ⟨-, %h⟩; ipureintro; exact h rfl) $$ Hv
+        rw [hb]; unfold tyV; iintro ⟨-, %h⟩; ipureintro; exact h.1 rfl) $$ Hv
     have hS3 : x S3 = V_FALSE := hr.2.2.2.2.1
     iapply (wp_cjTail (v := v) (show A0 < 32 by decide) (show S3 < 32 by decide) hF hr hf hls hd hs cj
       (fun h => hRF hbv (by rwa [hv, hS3] at h)) (fun h => hRJ hbv (by rwa [hv, hS3] at h)))
@@ -422,13 +427,14 @@ theorem wp_cjInt {F t : Nat} {v : BitVec 64} {RF RJ : List (BitVec 64) → List 
   simp only [exec_bind]
   iintro #Hj D K KJ #Ht R #HV
   ihave #Hc := jCtx_code $$ Hj
-  iapply (wp_guardInt (x := x) (f := f) (show A0 < 32 by decide) (by decide) hs cg) $$ Hc
+  iapply (wp_guardInt (x := x) (f := f) (show A0 < 32 by decide) (by decide) hs hr.2.2.2.2.2.1 cg) $$ Hc
   iintro !>
   isplit
   · iintro %hg
     unfold KD
     iapply D $$ %(Ext.guards_ne (jtu_ext hsg) hg) %_ %f %⟨hr.upd (show T0 ∈ callerSaved by decide) _, hf⟩ R
-  · have hr1 : RegsOk ε (updX (if s.stype.getD (st.length : Int).toNat 0 = AT_INT then x
+  · iintro %hI
+    have hr1 : RegsOk ε (updX (if s.stype.getD (st.length : Int).toNat 0 = AT_INT then x
         else updX x T0 (x A0 >>> BitVec.ofInt 6 (48 : Int))) A0
           ((x A0).extractLsb' 0 32 |>.signExtend 64)) ls := by
       split
@@ -446,7 +452,8 @@ theorem wp_cjInt {F t : Nat} {v : BitVec 64} {RF RJ : List (BitVec 64) → List 
     · iapply (tyOk_refined (guardInt_types hb))
       isplitl []
       · iexact Ht
-      · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
+      · iapply (tyV_triv (by decide) (fun h => absurd h (by decide))
+          (fun _ => hv ▸ hI.resolve_left (by simpa using hb)))
 
 end
 
