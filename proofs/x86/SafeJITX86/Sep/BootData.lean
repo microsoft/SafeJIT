@@ -22,7 +22,7 @@ theorem bt_top {p : Perm} {L : List Byte} (hL : BtL L) {X : Nat} (h : X = 0x4026
   ihave ⟨H1, -⟩ := (bytesQ_append _ _ _).1 $$ H
   iexact H1
 
-theorem bt_mW : mW = 3882602 := by decide +kernel
+theorem bt_mW : mW = 3882630 := by decide +kernel
 
 section heap2
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
