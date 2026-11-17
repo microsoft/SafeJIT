@@ -75,6 +75,10 @@ theorem vbStk_close {A : VbAct} (hsl : 8 * vcW A.nj A.d ≤ A.S.toNat) :
   rw [show vcW A.nj A.d - 15 + 1 + 3 + 2 + 3 + 1 + 1 + 1 + 1 + 1 + 1 = vcW A.nj A.d by omega]
   iexact Fr
 
+theorem vb_ofBytes {a : Addr} {w : BitVec 64} :
+    bytesAt a rwPerm (bytesOf 8 w) ⊢ ptsN a (.own 1) rwPerm 8 w := by
+  rw [ptsN_eq_bytes]
+
 /-- The stack the error paths need. -/
 theorem vbStk_err {A : VbAct} (hsl : 8 * vcW A.nj A.d ≤ A.S.toNat) :
     vbStk A ⊢ slots (A.S - 0x78 - 1576) 197 := by
@@ -326,5 +330,122 @@ theorem vb_kdisp [HG : HeapGS] {E : CoPset} {Φ : Byte → IP} {A : VbAct} {f : 
   iapply vb_nat hcfg hrip q4 q10 q6 hal hsl hnj hvl ha8 hm hpr'
     $$ HC HΦ Hob Hs Hrs Hv Hsl [HW HGl HJ HD] Hra K
   simp only [vmWorld]; iframe
+
+set_option maxHeartbeats 32000000 in
+spec_holds vm_call_body_spec := by
+  iintro #IH
+  unfold VCB VCAt
+  imodintro
+  iintro %HG %E %Φ %ra %dq' %pm' %f %nj %d %n %pm %Ee %ob %vs %rs %B %⟨hpre, hrip, hpr'⟩
+    #HC #HΦ #HRo #Hv Hrs Hvs Hn Hst HWd Hra K
+  obtain ⟨hcfg, hal, hsl, hnj, hd, hargc, hvl, haal, htop, hbal, hblo, hbsz⟩ := hpre
+  replace hrip : f .RIP = 0x4053c0#64 := hrip
+  generalize hG : f .GPR = Gr at *
+  ihave #Ht := rtCtx_text $$ HC
+  ihave #Hc := vcb_code $$ Ht
+  have hW : 15 + 197 ≤ vcW nj d := by unfold vcW vcR jcW; omega
+  ihave ⟨Hlo, Htop⟩ := (slots_split_top (a := Gr[4]! - BitVec.ofNat 64 (8 * vcW nj d))
+    (b := Gr[4]! - 0x78) 15 (by omega) (by
+      obtain ⟨k, hk⟩ : ∃ k, vcW nj d = 212 + k := ⟨_, (Nat.add_sub_cancel' (by omega)).symm⟩
+      rw [hk, show 212 + k - 15 = 197 + k by omega, show 8 * (212 + k) = 1696 + 8 * k by omega,
+        show 8 * (197 + k) = 1576 + 8 * k by omega, BitVec.ofNat_add, BitVec.ofNat_add]
+      generalize BitVec.ofNat 64 (8 * k) = y
+      bv_omega)).1 $$ Hst
+  ihave ⟨Ha, Htop⟩ := (slots_split (b := Gr[4]! - 0x70) 1 14 (by bv_omega)).1 $$ Htop
+  ihave ⟨H70, Htop⟩ := (slots_split (b := Gr[4]! - 0x58) 3 11 (by bv_omega)).1 $$ Htop
+  ihave ⟨H58, Htop⟩ := (slots_split (b := Gr[4]! - 0x48) 2 9 (by bv_omega)).1 $$ Htop
+  ihave ⟨H48, Htop⟩ := (slots_split (b := Gr[4]! - 0x30) 3 6 (by bv_omega)).1 $$ Htop
+  ihave ⟨⟨%w3, S3⟩, Htop⟩ := slots_succ.1 $$ Htop
+  ihave ⟨⟨%w5, S5⟩, Htop⟩ := slots_succ.1 $$ Htop
+  ihave ⟨⟨%w12, S12⟩, Htop⟩ := slots_succ.1 $$ Htop
+  ihave ⟨⟨%w13, S13⟩, Htop⟩ := slots_succ.1 $$ Htop
+  ihave ⟨⟨%w14, S14⟩, Htop⟩ := slots_succ.1 $$ Htop
+  ihave ⟨⟨%w15, S15⟩, -⟩ := slots_succ.1 $$ Htop
+  ihave ⟨⟨%wa, Ha⟩, -⟩ := slots_succ.1 $$ Ha
+  ihave S5 := ptsN_mv (b := Gr[4]! - 0x28) (by bv_omega) $$ S5
+  ihave S12 := ptsN_mv (b := Gr[4]! - 0x20) (by bv_omega) $$ S12
+  ihave S13 := ptsN_mv (b := Gr[4]! - 0x18) (by bv_omega) $$ S13
+  ihave S14 := ptsN_mv (b := Gr[4]! - 0x10) (by bv_omega) $$ S14
+  ihave S15 := ptsN_mv (b := Gr[4]! - 8) (by bv_omega) $$ S15
+  rw [ptsN_eq_bytes 8 (Gr[4]! - 0x30), ptsN_eq_bytes 8 (Gr[4]! - 0x28), ptsN_eq_bytes 8 (Gr[4]! - 0x20),
+    ptsN_eq_bytes 8 (Gr[4]! - 0x18), ptsN_eq_bytes 8 (Gr[4]! - 0x10), ptsN_eq_bytes 8 (Gr[4]! - 8),
+    ptsN_eq_bytes 8 (Gr[4]! - 0x78)]
+  xstep Hc with S15 writes (bytesOf 8 Gr[15]!)
+  all_goals vc_side (try mside)
+  xstep Hc
+  have e14 : (f .GPR)[14]! = Gr[14]! := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]
+  xstep Hc with S14 writes (bytesOf 8 Gr[14]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]; bv_omega))
+  all_goals vc_side (try rw [show (Gr[4]! - 8 - 8 : BitVec 64) = Gr[4]! - 16 by bv_omega])
+  all_goals vc_side (try mside)
+  xstep Hc
+  have e13 : (f .GPR)[13]! = Gr[13]! := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]
+  xstep Hc with S13 writes (bytesOf 8 Gr[13]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]; bv_omega))
+  all_goals vc_side (try rw [show (Gr[4]! - 8 - 8 - 8 : BitVec 64) = Gr[4]! - 24 by bv_omega])
+  all_goals vc_side (try mside)
+  have e12 : (f .GPR)[12]! = Gr[12]! := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]
+  xstep Hc with S12 writes (bytesOf 8 Gr[12]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]; bv_omega))
+  all_goals vc_side (try rw [show (Gr[4]! - 8 - 8 - 8 - 8 : BitVec 64) = Gr[4]! - 32 by bv_omega])
+  all_goals vc_side (try mside)
+  have e5 : (f .GPR)[5]! = Gr[5]! := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]
+  xstep Hc with S5 writes (bytesOf 8 Gr[5]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]; bv_omega))
+  all_goals vc_side (try rw [show (Gr[4]! - 8 - 8 - 8 - 8 - 8 : BitVec 64) = Gr[4]! - 40 by bv_omega])
+  all_goals vc_side (try mside)
+  have e3 : (f .GPR)[3]! = Gr[3]! := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]
+  xstep Hc with S3 writes (bytesOf 8 Gr[3]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]; bv_omega))
+  all_goals vc_side (try rw [show (Gr[4]! - 8 - 8 - 8 - 8 - 8 - 8 : BitVec 64) = Gr[4]! - 48 by bv_omega])
+  all_goals vc_side (try mside)
+  xstep Hc
+  have e6 : (f .GPR)[6]! = Gr[6]! := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]
+  xstep Hc with Ha writes (bytesOf 8 Gr[6]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]; bv_omega))
+  all_goals vc_side (try rw [show (Gr[4]! - 8 - 8 - 8 - 8 - 8 - 8 - 72#64 : BitVec 64) = Gr[4]! - 120 by bv_omega])
+  all_goals vc_side (try mside)
+  have q4 : (f .GPR)[4]! = Gr[4]! - 0x78 := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]; bv_omega
+  have q7 : (f .GPR)[7]! = Gr[7]! := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]
+  have q2 : (f .GPR)[2]! = BitVec.ofNat 64 vs.length := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]; exact hargc
+  have q0 : (f .GPR)[0]! = Gr[7]! >>> 48 := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    generalize Gr[7]! = x; bv_decide
+  ihave Ha := vb_ofBytes $$ Ha
+  ihave S15 := vb_ofBytes $$ S15
+  ihave S14 := vb_ofBytes $$ S14
+  ihave S13 := vb_ofBytes $$ S13
+  ihave S12 := vb_ofBytes $$ S12
+  ihave S5 := vb_ofBytes $$ S5
+  ihave S3 := vb_ofBytes $$ S3
+  have h300 : 300 ≤ vcW nj d := by unfold vcW vcR jcW; omega
+  let A : VbAct := ⟨Gr, ra, dq', pm', pm, Ee, ob, nj, d, vs.length + n, B, rs⟩
+  ihave Hs : vbStk A $$ [Ha H70 H58 H48 S3 S5 S12 S13 S14 S15 Hlo]
+  · unfold vbStk vbSaved; iframe
+  xstep Hc
+  xstep Hc
+  have r4 : (f .GPR)[4]! = Gr[4]! - 0x78 := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]; bv_omega
+  have r7 : (f .GPR)[7]! = Gr[7]! := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]
+  have r2 : (f .GPR)[2]! = BitVec.ofNat 64 vs.length := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]; exact hargc
+  split at hrip
+  · icases HWd with ⟨HW, -, -, -⟩
+    iapply vb_tyerr (pm := pm) hcfg hrip r4 (by bv_omega) (by bv_omega) $$ HC [] [Hs] HW HΦ
+    · rw [r7]; iexact Hv
+    · iapply vbStk_err (A := A) hsl $$ Hs
+  rename_i hk
+  simp (disch := decide) only [Functions.RAX, vector_set!_getElem!_ne, vector_set!_getElem!_self] at hk
+  have hv : Gr[7]! >>> 48 = 0xFFFC#64 := by revert hk; generalize Gr[7]! = x; bv_decide
+  iapply vb_kdisp (A := A) (vs := vs) (n := n) hcfg hrip r4 r7 r2 hv hal hsl hnj hd hvl haal htop
+    hbal hblo (show rs.length + (vs.length + n) = 0x100000 by omega) rfl hpr'
+    $$ [] Hv Hs Hrs Hvs Hn HWd Hra K
+  unfold vbCx
+  isplitr; · imodintro; iexact HC
+  isplitr; · imodintro; iexact HΦ
+  isplitr; · imodintro; iexact HRo
+  first | (imodintro; iexact IH) | (imodintro; inext; iexact IH)
 
 end SafeJIT.X86.Sep
