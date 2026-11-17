@@ -83,7 +83,7 @@ theorem xvd_comma (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * vdS n + 8 ≤ G0[4]!.
   icases HF with ⟨H13, H12, H5, H3, Ht, Hra, K⟩
   ihave ⟨Htmp, Hpad⟩ := (slots_split (b := G0[4]! - 40) 6 1 (by bv_omega)).1 $$ Ht
   ihave Htw := (slots_tokW _).1 $$ Htmp
-  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 234 (by omega) hsl (a := G0[4]! - 96 - 1872) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 236 (by omega) hsl (a := G0[4]! - 96 - 1888) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   have hs96 : Gr[4]! - (8 : BitVec 64) = G0[4]! - 96 := by rw [h4]; bv_omega
@@ -110,7 +110,7 @@ theorem xvd_comma (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * vdS n + 8 ≤ G0[4]!.
   generalize hG2' : f2 .GPR = G2 at *
   have g3 : G2[3]! = G0[7]! := hG3.1
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xvd_lo_close 234 (by omega) hsl (a := G0[4]! - 96 - 1872) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := xvd_lo_close 236 (by omega) hsl (a := G0[4]! - 96 - 1888) (by bv_omega) $$ Hb Hsp S0
   -- `next = tmp; cur_line = cur.line`
   ihave ⟨%L3, %hL3, B3, W3⟩ := tkX_open $$ HT
   ihave ⟨%u0, %u1, %u2, %hu, E0, E1, E2⟩ := blk_open hL3 $$ B3

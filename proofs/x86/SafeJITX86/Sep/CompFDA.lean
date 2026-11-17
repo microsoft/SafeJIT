@@ -220,7 +220,7 @@ theorem xfd_err (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * stS n tb + 8 ≤ G0[4]!
   iintro #Hc #HC #HΦ HV Lo HW
   have := stS_ge n tb
   have := stS_le n tb
-  ihave ⟨-, Hsp, S1⟩ := xfd_lo_open 222 (by omega) hsl (a := G0[4]! - 24816 - 1776) (by bv_omega) $$ Lo
+  ihave ⟨-, Hsp, S1⟩ := xfd_lo_open 224 (by omega) hsl (a := G0[4]! - 24816 - 1792) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 24816) w0]
   generalize hG : f .GPR = Gr at *

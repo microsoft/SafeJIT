@@ -132,7 +132,7 @@ spec_holds usage_spec := by
   obtain ⟨ho, he, hpo0, hpe0⟩ := hout
   ihave ⟨HSs, %h0s, %hls⟩ := xus_argv0 $$ HA
   ihave HM := roImg_bytes xus_F_ro $$ HI
-  ihave ⟨HL, Hs⟩ := (slots_split (a := sp - 1568) (b := sp - 16) 194 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨HL, Hs⟩ := (slots_split (a := sp - 1584) (b := sp - 16) 196 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, -⟩ := slots_succ.1 $$ Hs
   rw [show sp - 16 + 8 = sp - 8 by bv_omega]
@@ -192,7 +192,7 @@ spec_holds usage_spec := by
       (hR.2.1 3 (by decide) (by decide)) (hR.2.1 4 (by decide) (by decide)))
     (let ⟨m, h1, h2⟩ := xus_fmt Gr[7]! (f .GPR)[1]! (f .GPR)[8]! s hpa h0s hls; ⟨m, h1, by omega⟩)
     (by rw [k7]; exact hpe0) he (by rw [k4]; bv_omega)
-  rw [k4, k7, k6, show sp - 16 - 1552 = sp - 1568 by bv_omega] at M
+  rw [k4, k7, k6, show sp - 16 - 1568 = sp - 1584 by bv_omega] at M
   clear hgpr
   ihave H0 : bytesQ (sp - 16) (.own 1) rwPerm (qword ra1) $$ [H0]
   · rw [← bytesOf_qword]; iexact H0
@@ -219,7 +219,7 @@ spec_holds usage_spec := by
     rfl
   have M := libc_exit_spec (E := E) (Φ := Φ) (os := os1) hcfg hrip
   rw [k4, k7, show sp - 16 - 80 = sp - 96 by bv_omega] at M
-  ihave ⟨-, HL⟩ := (slots_split (a := sp - 1568) (b := sp - 96) 184 10 (by bv_omega)).1 $$ HL
+  ihave ⟨-, HL⟩ := (slots_split (a := sp - 1584) (b := sp - 96) 186 10 (by bv_omega)).1 $$ HL
   iapply M $$ Ht HL Hos [Hpo Hpe HFo HFe] HΦ
   iexists po, pe, fo, uo, ao, fd1, u1, af1, qo, pos1
   simp only [ptsN_eq_bytes]

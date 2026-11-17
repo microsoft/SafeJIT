@@ -220,9 +220,9 @@ theorem mn_open {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
   ihave #HΦ1 := HΦ $$ %(1 : Byte)
   have hm := mn_mW
   -- vm_init()
-  ihave ⟨HL, H206, Hr⟩ := (mn_take 206 (by omega) hsl).1 $$ Hs
+  ihave ⟨HL, H206, Hr⟩ := (mn_take 208 (by omega) hsl).1 $$ Hs
   ihave ⟨%w, Hr⟩ := mn_unslot $$ Hr
-  rw [show S - 48 - BitVec.ofNat 64 (8 * 206) = S - 48 - 1648 from rfl]
+  rw [show S - 48 - BitVec.ofNat 64 (8 * 208) = S - 48 - 1664 from rfl]
   have a5 : (f .GPR)[4]! - 8 = S - 48 := by rw [h4]; bv_omega
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4010fb#64 := ⟨_, rfl⟩
   generalize hG1 : f .GPR = G1 at *
@@ -248,7 +248,7 @@ theorem mn_open {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
   have j15 : (f .GPR)[15]! = Gr[15]! := (hcs 15 (by simp [calleeSaved])).trans k15
   have j4 : (f .GPR)[4]! = S - 40 := by rw [h41]; bv_omega
   ihave H0 := mn_slot $$ H0
-  ihave Hs := (mn_take 206 (by omega) hsl).2 $$ [HL H206 H0]
+  ihave Hs := (mn_take 208 (by omega) hsl).2 $$ [HL H206 H0]
   · iframe HL H206 H0
   clear hcs h41 M hgpr hG1
   iapply mn_stack ⟨hob.1, hob.2.1, hob.2.2.1⟩ $$ Hvs HO
