@@ -125,7 +125,7 @@ theorem tsa_mid {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     rw [bytesOf_qword ra1]
     have h4c : (f .GPR)[4]! = sp - 224 := by tsrfact [hs8]
     have h7' : (f .GPR)[7]! = 0x412aa8#64 := by tsrfact [h7c]
-    ihave ⟨-, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1776) 4 194 (by bv_omega)).1 $$ Hs
+    ihave ⟨-, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1792) 2 196 (by bv_omega)).1 $$ Hs
     ihave #Hmsg := tsm_lenMsg $$ HC
     unfold rtWorldL
     icases HW with ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩
@@ -134,7 +134,7 @@ theorem tsa_mid {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
       (os := os) (pf := pm) (dqf := .discard) (fs := strLenMsg) hcfg hrip rfl
       (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) hpm
       (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    rw [h4c, h7', show sp - 224 - 1552 = sp - 1776 by bv_omega] at M
+    rw [h4c, h7', show sp - 224 - 1568 = sp - 1792 by bv_omega] at M
     iapply M $$ HC Hs Hos HS Hmsg Hbn Hd HΦ Hr
   rw [if_neg (fun h => hbig (by have := (tsm_ja _).1 h; simp at this; omega))] at hrip
   have g4 : (f .GPR)[4]! = sp - 216 := by tsrfact [f4]

@@ -91,19 +91,19 @@ theorem tsj_cyc {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   ihave Hs := slots_cat 199 12 (by bv_omega) $$ Hs H12
   ihave Hs := slots_cat 211 8 (by bv_omega) $$ Hs H8
   ihave Hs := slots_cat 219 1 (by bv_omega) $$ Hs H1
-  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1808) (b := sp - 1584) 28 192 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1808) (b := sp - 1600) 26 194 (by bv_omega)).1 $$ Hs
   ihave H3 := ts_slot1 $$ H3
   ihave H5 := ts_slot1 $$ H5
   ihave H12' := ts_slot1 $$ H12'
   ihave H13 := ts_slot1 $$ H13
   ihave H14 := ts_slot1 $$ H14
   ihave H15 := ts_slot1 $$ H15
-  ihave Hs2 := slots_cat 192 1 (by bv_omega) $$ Hs2 H3
-  ihave Hs2 := slots_cat 193 1 (by bv_omega) $$ Hs2 H5
-  ihave Hs2 := slots_cat 194 1 (by bv_omega) $$ Hs2 H12'
-  ihave Hs2 := slots_cat 195 1 (by bv_omega) $$ Hs2 H13
-  ihave Hs2 := slots_cat 196 1 (by bv_omega) $$ Hs2 H14
-  ihave Hs2 := slots_cat 197 1 (by bv_omega) $$ Hs2 H15
+  ihave Hs2 := slots_cat 194 1 (by bv_omega) $$ Hs2 H3
+  ihave Hs2 := slots_cat 195 1 (by bv_omega) $$ Hs2 H5
+  ihave Hs2 := slots_cat 196 1 (by bv_omega) $$ Hs2 H12'
+  ihave Hs2 := slots_cat 197 1 (by bv_omega) $$ Hs2 H13
+  ihave Hs2 := slots_cat 198 1 (by bv_omega) $$ Hs2 H14
+  ihave Hs2 := slots_cat 199 1 (by bv_omega) $$ Hs2 H15
   ihave He := (show ⊢ bytesQ (0x412397#64 : Addr) (.own 1) rwPerm ([] : List Byte) from .rfl)
   iapply M $$ HC HΦ Hs2 HW He Hra
   iintro %f' %hx ⟨Ho, -, Hs2, HW⟩ Hra
@@ -111,7 +111,7 @@ theorem tsj_cyc {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   unfold tsQ
   iexists []
   iframe Ho
-  ihave Hs := slots_cat 28 198 (by bv_omega) $$ Hs Hs2
+  ihave Hs := slots_cat 26 200 (by bv_omega) $$ Hs Hs2
   ihave Hd := slots_cat (tsWx nj - 226) 226 (ts_deep_top hsl) $$ Hd Hs
   rw [Nat.sub_add_cancel (tsWx_ge nj)]
   iframe Hd; iframe HW; iexact HJ

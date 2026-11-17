@@ -274,6 +274,39 @@ def tsFr (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Per
   iprop(tsSaved sp Gr ∗ slots (sp - BitVec.ofNat 64 (8 * tsWx nj)) (tsWx nj - 226) ∗
     bytesQ sp dq' pm' (qword ra) ∗ retK E Φ sp ra dq' pm' Gr (tsQ sp nj))
 
+omit G in
+theorem ts_wide_addr {sp : Addr} {nj : Nat} (hsl : 8 * tsWx nj ≤ sp.toNat) :
+    sp - 1824 = sp - BitVec.ofNat 64 (8 * tsWx nj) + BitVec.ofNat 64 (8 * (tsWx nj - 228)) := by
+  have h : 230 ≤ tsWx nj := by unfold tsWx; omega
+  apply BitVec.eq_of_toNat_eq
+  have hs := sp.isLt
+  have e : (1824 : BitVec 64).toNat = 1824 := rfl
+  simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat, e]
+  rw [Nat.mod_eq_of_lt (show 8 * tsWx nj < 2 ^ 64 by omega),
+    Nat.mod_eq_of_lt (show 8 * (tsWx nj - 228) < 2 ^ 64 by omega)]
+  omega
+
+/-- Borrow the top two of the frame's deep slots, for callees that need 200 slots below the
+frame (`str_new`). -/
+theorem ts_wide {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
+    {Gr : Vector (BitVec 64) 16} {nj : Nat} (hsl : 8 * tsWx nj ≤ sp.toNat) :
+    ⊢ slots (sp - 1808) 198 -∗ tsFr E Φ sp ra dq' pm' Gr nj -∗
+      slots (sp - 1824) 200 ∗ (slots (sp - 1824) 200 -∗ slots (sp - 1808) 198 ∗ tsFr E Φ sp ra dq' pm' Gr nj) := by
+  have hb := ts_wide_addr hsl
+  have hw : tsWx nj - 226 = (tsWx nj - 228) + 2 := by unfold tsWx; omega
+  unfold tsFr
+  rw [hw]
+  iintro Hs ⟨Hv, Hd, Hra, K⟩
+  ihave ⟨Hd, H2⟩ := (slots_split (b := sp - 1824) (tsWx nj - 228) 2 hb).1 $$ Hd
+  ihave Hw := slots_cat (a := sp - 1824) (b := sp - 1808) 2 198 (by bv_omega) $$ H2 Hs
+  isplitl [Hw]
+  · iexact Hw
+  iintro Hw
+  ihave ⟨H2, Hs⟩ := (slots_split (a := sp - 1824) (b := sp - 1808) 2 198 (by bv_omega)).1 $$ Hw
+  ihave Hd := (slots_split (b := sp - 1824) (tsWx nj - 228) 2 hb).2 $$ [Hd H2]
+  · iframe
+  iframe
+
 end fr
 
 omit G in

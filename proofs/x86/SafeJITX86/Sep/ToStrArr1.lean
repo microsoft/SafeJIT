@@ -87,9 +87,11 @@ theorem tsa_fin {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (ps := rwPerm) (dq := .own 1) (bs := bs.take pos)
     hcfg hrip rfl (by rw [g4]; bv_omega) (by rw [g4]; unfold tsWx at hsl; bv_omega) rfl
     (by rw [g6, List.length_take, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hp64]; omega)
-  rw [g4, g7, show sp - 224 - 1584 = sp - 1808 by bv_omega] at M
+  rw [g4, g7, show sp - 224 - 1600 = sp - 1824 by bv_omega] at M
+  ihave ⟨Hs, Hback⟩ := ts_wide hsl $$ Hs K
   iapply M $$ HC HΦ Hs HW Hm Hr
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨Ho, Hm, Hs, HW⟩ Hr
+  ihave ⟨Hs, K⟩ := Hback $$ Hs
   rw [hra1] at hrip2
   have k14 : (f2 .GPR)[14]! = b := (hk2 14 (by decide)).trans g14
   have k4 : (f2 .GPR)[4]! = sp - 216 := by rw [h42]; bv_omega

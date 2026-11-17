@@ -189,7 +189,7 @@ theorem tn_468 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   ihave #HF := roImg_fmt $$ Hro
   ihave #Hfs := (show roImg pm ⊢ bytesQ 0x412421#64 .discard pm ([37, 46, 42, 101] ++ [0]) from
     roImg_bytes (by decide +kernel)) $$ Hro
-  ihave ⟨Hs4, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1776) 4 194 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs4, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1792) 2 196 (by bv_omega)).1 $$ Hs
   unfold rtWorld
   icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hdg, Hsd⟩
   have S := snprintf_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (os := os) (m := 30)
@@ -200,7 +200,7 @@ theorem tn_468 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
       ((hR.2.2 (by rw [f0]; decide) 0 (by decide)).trans fz))
     (tsn_fmt_pe p x hp) (by rw [f6]; decide) (by rw [f6]; simp) (by rw [f4]; bv_omega)
     (by rw [f6]; simp; omega)
-  rw [f4, f7, f2, show sp - 224 - 1552 = sp - 1776 by bv_omega] at S
+  rw [f4, f7, f2, show sp - 224 - 1568 = sp - 1792 by bv_omega] at S
   iapply S $$ Ht HF Hs Hos Hd Hfs [] [] Hbn Hdg Hr
   · simp only [argsAt]; iempintro
   · simp only [strsAt]; iempintro
@@ -209,7 +209,7 @@ theorem tn_468 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   have hso' : SnOut 40 out ws := by rw [f6] at hso; exact hso
   obtain ⟨hL', Ee, hEl, hEe, hz⟩ := tsn_buf L ws out hL hso' hol (he (tsn_eoba_pe _ _ hx))
   ihave Hl := HkL $$ %ws %hso'.1 Hd
-  ihave Hs := slots_cat 4 194 (by bv_omega) $$ Hs4 Hs
+  ihave Hs := slots_cat 2 196 (by bv_omega) $$ Hs4 Hs
   have g4 : (f2 .GPR)[4]! = sp - 216 := by rw [h42]; bv_omega
   have g3 : (f2 .GPR)[3]! = x := (hk2 3 (by decide)).trans f3
   have g5 : BitVec.setWidth 32 (f2 .GPR)[5]! = BitVec.ofNat 32 p := by rw [hk2 5 (by decide)]; exact f5

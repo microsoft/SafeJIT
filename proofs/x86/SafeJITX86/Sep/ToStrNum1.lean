@@ -195,7 +195,7 @@ theorem tn_887 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   clear hgpr
   have hW := tsWx_ge nj
   ihave ⟨Hd, HkB⟩ := tsn_sub B o 29 (by omega) $$ Hb
-  ihave ⟨Hs6, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1760) 6 192 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs6, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1776) 4 194 (by bv_omega)).1 $$ Hs
   unfold rtWorld
   icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hdg, Hsd⟩
   have S := sprintf_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (os := os) (m := 28)
@@ -204,7 +204,7 @@ theorem tn_887 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     hcfg hrip rfl (by rw [f4]; bv_omega) hpm hpm (by decide) (by decide) hpm
     (fun R hR => tn_vaF_ecd (hR.2.1 2 (le_refl _) (by decide)) (hR.2.1 3 (by decide) (by decide)))
     (tsn_fmt_ecd _ (by simp)) (by decide) (by rw [f4]; bv_omega) (by simp; omega)
-  rw [f4, f7, f6, show sp - 224 - 1536 = sp - 1760 by bv_omega] at S
+  rw [f4, f7, f6, show sp - 224 - 1552 = sp - 1776 by bv_omega] at S
   iapply S $$ Ht HF HSr Hs Hos Hd Hfs [] [] Hbn Hdg Hr
   · simp only [argsAt]; iempintro
   · simp only [strsAt]; iempintro
@@ -213,7 +213,7 @@ theorem tn_887 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   obtain ⟨hwl, -, -⟩ := hso
   ihave Hb := HkB $$ %ws %hwl Hd
   ihave Hr := ts_slot1 $$ Hr
-  ihave Hs := slots_cat 6 192 (by bv_omega) $$ Hs6 Hs
+  ihave Hs := slots_cat 4 194 (by bv_omega) $$ Hs6 Hs
   ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hdg Hsd]
   · unfold rtWorld; iexists os'; iframe; iapply ts_std_same hsf $$ HS
   have g4 : (f2 .GPR)[4]! = sp - 216 := by rw [h42]; bv_omega

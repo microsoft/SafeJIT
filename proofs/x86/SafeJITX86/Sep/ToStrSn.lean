@@ -107,13 +107,13 @@ theorem ts_sne {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   ihave #HF := roImg_fmt $$ Hro
   unfold rtWorld
   icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
-  ihave ⟨Hs4, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1776) 4 194 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs4, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1792) 2 196 (by bv_omega)).1 $$ Hs
   have hW := tsWx_ge nj
   have S := snprintf_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (os := os) (m := m)
     (dqf := dqf) (pf := pf) (fs := fs) (dqo := .discard) (po := pm) (O := []) (args := args) (ss := ss)
     (pm := pm) (ws0 := B) hcfg hrip rfl (by rw [h4]; bv_omega) hpf hpm h0 hfs hpm hva hV
     (by rw [h6]; decide) (by rw [h6]; simp; omega) (by rw [h4]; bv_omega) (by rw [h6, hB]; rfl)
-  rw [h4, h7, h2, show sp - 224 - 1552 = sp - 1776 by bv_omega] at S
+  rw [h4, h7, h2, show sp - 224 - 1568 = sp - 1792 by bv_omega] at S
   iapply S $$ Ht HF Hs Hos Hb Hf [] Hss Hbn Hd Hr
   · simp only [argsAt]; iempintro
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨%os', %out, %ws, %⟨hsf, -, -, hso, -⟩, Hs, Hos, Hb, -, -, -, Hbn, Hd⟩ Hr
@@ -122,7 +122,7 @@ theorem ts_sne {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   have g4 : (f2 .GPR)[4]! = sp - 216 := by rw [h42]; bv_omega
   have g5 : (f2 .GPR)[5]! = sp - 120 := (hk2 5 (by decide)).trans h5
   ihave Hr := ts_slot1 $$ Hr
-  ihave Hs := slots_cat 4 194 (by bv_omega) $$ Hs4 Hs
+  ihave Hs := slots_cat 2 196 (by bv_omega) $$ Hs4 Hs
   ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
   · unfold rtWorld; iexists os'; iframe; iapply ts_std_same hsf $$ HS
   have hz : ∃ i, i < 64 ∧ ws.getD i 0 = 0 := ⟨_, by simp; omega, hw0⟩
