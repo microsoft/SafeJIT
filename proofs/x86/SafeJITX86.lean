@@ -617,3 +617,4 @@ import SafeJITX86.Jit.XBinOps
 import SafeJITX86.Jit.XStepCode
 import SafeJITX86.Jit.XPro
 import SafeJITX86.Jit.Intf.XGen
+import SafeJITX86.Jit.XhStrategy
