@@ -19,7 +19,7 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 set_option maxRecDepth 100000
 
 /-- Two adjacent words as 16 bytes. -/
-theorem pair16 (a : Addr) (x y : BitVec 64) :
+theorem vb_pair16 (a : Addr) (x y : BitVec 64) :
     ptsN a (.own 1) rwPerm 8 x ∗ ptsN (a + 8) (.own 1) rwPerm 8 y ⊣⊢
       bytesQ a (.own 1) rwPerm (bytesOf 16 (y ++ x)) := by
   rw [bytesOf_16', show (y ++ x).extractLsb' 0 64 = x by bv_decide,
@@ -44,11 +44,11 @@ theorem vb_dup2 {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
     (by simp) $$ Hv
   ihave ⟨⟨%w1, Hw1⟩, Hsl⟩ := slots_succ.1 $$ Hsl
   ihave ⟨⟨%w2, Hw2⟩, Hsl⟩ := slots_succ.1 $$ Hsl
-  ihave Hw := (pair16 _ w1 w2).1 $$ [Hw1 Hw2]
+  ihave Hw := (vb_pair16 _ w1 w2).1 $$ [Hw1 Hw2]
   · iframe
   rw [show A.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1)) =
     A.a + BitVec.ofNat 64 (8 * (ls.length + st.length)) + 8 by bv_omega]
-  ihave Hxy := (pair16 _ x y).1 $$ [Hx Hy]
+  ihave Hxy := (vb_pair16 _ x y).1 $$ [Hx Hy]
   · iframe
   have hal := hfx.fx.al
   have e1 : Gr[12]! + 18446744073709551600#64 = A.a + BitVec.ofNat 64 (8 * (ls.length + st.length)) := by

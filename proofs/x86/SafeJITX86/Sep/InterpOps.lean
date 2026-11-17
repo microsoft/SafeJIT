@@ -18,7 +18,7 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 
 set_option maxRecDepth 100000
 
-theorem u16_sh {k : Nat} (h : k < 65536) :
+theorem vb_u16_sh {k : Nat} (h : k < 65536) :
     BitVec.setWidth 64 (BitVec.ofNat 16 k) <<< 3#2 = BitVec.ofNat 64 (8 * k) := by
   have key : ∀ x : BitVec 16, BitVec.setWidth 64 x <<< 3#2 = BitVec.setWidth 64 x * 8#64 := by
     intro x; bv_decide
@@ -170,7 +170,7 @@ theorem vb_get_local {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} 
     have := (fi.fc.code.getD (pc + 1 + 1) 0).isLt; omega
   ihave ⟨#Ho, Hfr⟩ := vbFr_obj (HG := HG1) $$ Hfr
   ihave ⟨Ha, Hfc⟩ := vbFr_a (HG := HG1) $$ Hfr
-  ihave #Hu := code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
+  ihave #Hu := vb_code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
   ihave ⟨Hl, #Hlv, Hvc⟩ := vstk_read (HG := HG1) (a := A.a) (ls ++ st) _ hu $$ Hv
   ihave ⟨⟨%w, Hw⟩, Hsl⟩ := slots_succ.1 $$ Hsl
   rw [ptsN_eq_bytes 8 (A.a + _) (ls ++ st)[_], ptsN_eq_bytes 8 (A.a + _) w, ptsN_eq_bytes 8 (A.S - _) A.a]
@@ -185,7 +185,7 @@ theorem vb_get_local {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} 
   all_goals vc_side (try pside)
   xstep Hc
   xstep Hc with Hl (v := (ls ++ st)[fi.fc.u16 (pc + 1)])
-  all_goals vc_side (try rw [u16_sh hu16])
+  all_goals vc_side (try rw [vb_u16_sh hu16])
   all_goals vc_side (try pside)
   have e2 : Gr[12]! + 8#64 + 18446744073709551608#64 = A.a + BitVec.ofNat 64 (8 * (ls.length + st.length)) := by
     rw [h12]; bv_omega
@@ -231,7 +231,7 @@ theorem vb_set_local {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} 
   have hu : fi.fc.u16 (pc + 1) < (ls ++ st).length := by simp; omega
   ihave ⟨#Ho, Hfr⟩ := vbFr_obj (HG := HG1) $$ Hfr
   ihave ⟨Ha, Hfc⟩ := vbFr_a (HG := HG1) $$ Hfr
-  ihave #Hu := code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
+  ihave #Hu := vb_code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
   ihave ⟨Hl, #Hlv, Hvc⟩ := vstk_get (HG := HG1) (ls ++ st) _ A.a hu $$ Hv
   rw [ptsN_eq_bytes 8 (A.a + _) (ls ++ st)[_], ptsN_eq_bytes 8 (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) v,
     ptsN_eq_bytes 8 (A.S - _) A.a]
@@ -253,7 +253,7 @@ theorem vb_set_local {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} 
   all_goals vc_side (try pside)
   xstep Hc with Hl writes (bytesOf 8 v)
   all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]))
-  all_goals vc_side (try rw [u16_sh hu16])
+  all_goals vc_side (try rw [vb_u16_sh hu16])
   all_goals vc_side (try pside)
   xstep Hc
   simp only [bytesAt, ← ptsN_eq_bytes]
@@ -291,8 +291,8 @@ theorem vb_const {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p :
     have := (fi.fc.code.getD (pc + 1 + 1) 0).isLt; omega
   ihave ⟨#Ho, Hfr⟩ := vbFr_obj (HG := HG1) $$ Hfr
   ihave ⟨#Hcs, Hfr⟩ := vbFr_cs (HG := HG1) $$ Hfr
-  ihave #Hu := code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
-  ihave ⟨Hcp, Hce⟩ := const_cell (HG := HG1) hidx $$ Ho
+  ihave #Hu := vb_code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
+  ihave ⟨Hcp, Hce⟩ := vb_const_cell (HG := HG1) hidx $$ Ho
   ihave #Hcv := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk (HG := HG1) v)
     (List.getElem?_eq_getElem hidx)) $$ Hcs
   ihave ⟨⟨%w, Hw⟩, Hsl⟩ := slots_succ.1 $$ Hsl
@@ -309,7 +309,7 @@ theorem vb_const {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p :
   xstep Hc
   xstep Hc with Hce (v := fi.consts[fi.fc.u16 (pc + 1)])
   all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]))
-  all_goals vc_side (try rw [u16_sh hu16])
+  all_goals vc_side (try rw [vb_u16_sh hu16])
   all_goals vc_side (try pside)
   have e2 : Gr[12]! + 8#64 + 18446744073709551608#64 = A.a + BitVec.ofNat 64 (8 * (ls.length + st.length)) := by
     rw [h12]; bv_omega
@@ -336,9 +336,9 @@ theorem vb_const {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p :
   iapply slots_mv ?_ $$ Hsl
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
 
-theorem g_addr {k : Nat} (h : k < 65536) :
+theorem vb_g_addr {k : Nat} (h : k < 65536) :
     BitVec.setWidth 64 (BitVec.ofNat 16 k) <<< 3#2 + 4367136#64 = gVals + BitVec.ofNat 64 (8 * k) := by
-  rw [u16_sh h, BitVec.add_comm, show (gVals : Addr) = 0x42a320#64 from rfl]
+  rw [vb_u16_sh h, BitVec.add_comm, show (gVals : Addr) = 0x42a320#64 from rfl]
 
 set_option maxHeartbeats 8000000 in
 theorem vb_get_global {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Addr} {fi : FnInfo}
@@ -350,8 +350,8 @@ theorem vb_get_global {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
   have hu16 : fi.fc.u16 (pc + 1) < 65536 := by omega
   ihave ⟨#Ho, Hfr⟩ := vbFr_obj (HG := HG1) $$ Hfr
   ihave ⟨Hgl, Hfc⟩ := vbFr_gl (HG := HG1) $$ Hfr
-  ihave #Hu := code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
-  ihave ⟨%g, Hg, #Hgv, Hgc⟩ := globals_get (HG := HG1) hidx $$ Hgl
+  ihave #Hu := vb_code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
+  ihave ⟨%g, Hg, #Hgv, Hgc⟩ := vb_globals_get (HG := HG1) hidx $$ Hgl
   ihave ⟨⟨%w, Hw⟩, Hsl⟩ := slots_succ.1 $$ Hsl
   rw [ptsN_eq_bytes 8 (A.a + _) w, ptsN_eq_bytes 8 (gVals + _) g]
   have hal := hfx.fx.al
@@ -363,7 +363,7 @@ theorem vb_get_global {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
   xstep Hc
   xstep Hc with Hg (v := g)
   all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]))
-  all_goals vc_side (try rw [g_addr hu16])
+  all_goals vc_side (try rw [vb_g_addr hu16])
   all_goals vc_side (try pside)
   have e2 : Gr[12]! + 8#64 + 18446744073709551608#64 = A.a + BitVec.ofNat 64 (8 * (ls.length + st.length)) := by
     rw [h12]; bv_omega
@@ -406,7 +406,7 @@ theorem vb_set_global {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
     (by simp) $$ Hv
   ihave ⟨#Ho, Hfr⟩ := vbFr_obj (HG := HG1) $$ Hfr
   ihave ⟨Hgl, Hfc⟩ := vbFr_gl (HG := HG1) $$ Hfr
-  ihave #Hu := code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
+  ihave #Hu := vb_code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
   ihave ⟨%g, Hg, Hgc⟩ := globalsInv_set (HG := HG1) _ hidx $$ Hgl
   rw [ptsN_eq_bytes 8 (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) v, ptsN_eq_bytes 8 (gVals + _) g]
   have hal := hfx.fx.al
@@ -424,7 +424,7 @@ theorem vb_set_global {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
   xstep Hc
   xstep Hc with Hg writes (bytesOf 8 v)
   all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]))
-  all_goals vc_side (try rw [g_addr hu16])
+  all_goals vc_side (try rw [vb_g_addr hu16])
   all_goals vc_side (try pside)
   xstep Hc
   simp only [bytesAt, ← ptsN_eq_bytes]

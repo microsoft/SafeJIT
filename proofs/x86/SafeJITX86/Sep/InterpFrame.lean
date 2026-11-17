@@ -22,7 +22,7 @@ section
 variable [HG : HeapGS]
 
 /-- The mutable part of a live function. -/
-theorem rtWorld_fn {p : Addr} {fi : FnInfo} :
+theorem vb_rtWorld_fn {p : Addr} {fi : FnInfo} :
     ⊢ objAt p (.fn fi) -∗ rtWorld -∗ fnBody p fi ∗ (fnBody p fi -∗ rtWorld) := by
   iintro #Ho HW
   unfold objAt
@@ -39,11 +39,11 @@ theorem rtWorld_fn {p : Addr} {fi : FnInfo} :
   iexists os; iframe
 
 /-- Access to the feedback byte at `pc` of a live function. -/
-theorem rtWorld_fb {p : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.len) :
+theorem vb_rtWorld_fb {p : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.len) :
     ⊢ objAt p (.fn fi) -∗ rtWorld -∗ ∃ b : Byte, (fi.fbP + BitVec.ofNat 64 pc) ↦ₘ{.own 1} ⟨rwPerm, b⟩ ∗
       (∀ b', (fi.fbP + BitVec.ofNat 64 pc) ↦ₘ{.own 1} ⟨rwPerm, b'⟩ -∗ rtWorld) := by
   iintro #Ho HW
-  ihave ⟨Hb, Hcl⟩ := rtWorld_fn $$ Ho HW
+  ihave ⟨Hb, Hcl⟩ := vb_rtWorld_fn $$ Ho HW
   unfold fnBody
   icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nj, %hfb, Hfb, Hc, Hl, Hd, Hj, #Hjo, Hn, #Hcs⟩
   ihave ⟨Hx, Hw⟩ := bytesQ_write fb pc fi.fbP (by omega) $$ Hfb

@@ -144,7 +144,7 @@ theorem vb_unop {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
     generalize hF5 : f3 .GPR = F at *
     have gC : ∀ i, i ≠ 1 → i ≠ 2 → i ≠ 6 → F[i]! = F3[i]! := fun i h1 h2 h6 => (gB i h2).trans (gA i h1 h6)
     clear gB gA
-    ihave ⟨%b, Hb, Hbc⟩ := rtWorld_fb (HG := HG1) hfb $$ Ho HW
+    ihave ⟨%b, Hb, Hbc⟩ := vb_rtWorld_fb (HG := HG1) hfb $$ Ho HW
     ihave Hb := cell_ptsN1 $$ Hb
     rw [ptsN_eq_bytes 1]
     have g4 : F[4]! = A.S - 120 := (gC 4 (by decide) (by decide) (by decide)).trans q4

@@ -77,7 +77,7 @@ theorem vb_jif {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
   xstep Hc
   xstep Hc
   have hfb : pc < fi.fc.len := hpc
-  ihave ⟨%b, Hb, Hbc⟩ := rtWorld_fb (HG := HG1) hfb $$ Ho HW
+  ihave ⟨%b, Hb, Hbc⟩ := vb_rtWorld_fb (HG := HG1) hfb $$ Ho HW
   ihave Hb := cell_ptsN1 $$ Hb
   rw [ptsN_eq_bytes 1]
   have hW16 : 16 ≤ vcW A.nj A.d := by unfold vcW vcF; omega
@@ -207,7 +207,7 @@ theorem vb_jif {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
     | have hu16 : fi.fc.u16 (pc + 1) < 65536 := by
         unfold FnCode.u16 FnCode.byte; have := (fi.fc.code.getD (pc + 1) 0).isLt
         have := (fi.fc.code.getD (pc + 1 + 1) 0).isLt; omega
-      ihave #Hu := code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
+      ihave #Hu := vb_code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
       generalize hF4 : f3 .GPR = F4 at *
       have ec : F4[14]! + F4[5]! + 1#64 = fi.codeP + BitVec.ofNat 64 (pc + 1) := by
         rw [r14, r5]; bv_omega

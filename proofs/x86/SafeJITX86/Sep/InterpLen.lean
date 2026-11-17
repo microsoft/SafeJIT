@@ -132,7 +132,7 @@ theorem vb_get_length {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
     have g2 : ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → (f .GPR)[i]! = Gr[i]! := by rw [hF0]; exact g0
     clear hF0 g0 m2
   all_goals
-    ihave ⟨%b, Hb, Hbc⟩ := rtWorld_fb (HG := HG1) hfb $$ Ho HW
+    ihave ⟨%b, Hb, Hbc⟩ := vb_rtWorld_fb (HG := HG1) hfb $$ Ho HW
     ihave Hb := cell_ptsN1 $$ Hb
     rw [ptsN_eq_bytes 1]
     have g4 := g2 4 (by decide) (by decide) (by decide)
