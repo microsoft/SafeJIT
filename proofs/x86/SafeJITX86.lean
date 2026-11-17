@@ -384,3 +384,16 @@ import SafeJITX86.Sep.CompFinB
 import SafeJITX86.Sep.CompFinC
 import SafeJITX86.Sep.CompFinM
 import SafeJITX86.Sep.CompFin
+import SafeJITX86.Sep.CompVarDeclA
+import SafeJITX86.Sep.CompVarDeclB
+import SafeJITX86.Sep.CompVarDeclC
+import SafeJITX86.Sep.CompVarDeclD
+import SafeJITX86.Sep.CompVarDeclE
+import SafeJITX86.Sep.CompVarDeclF
+import SafeJITX86.Sep.CompVarDeclG
+import SafeJITX86.Sep.CompVarDeclH
+import SafeJITX86.Sep.CompVarDeclI
+import SafeJITX86.Sep.CompVarDeclJ
+import SafeJITX86.Sep.CompVarDeclK
+import SafeJITX86.Sep.CompVarDeclL
+import SafeJITX86.Sep.CompVarDecl
