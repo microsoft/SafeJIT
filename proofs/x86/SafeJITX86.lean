@@ -585,3 +585,10 @@ import SafeJITX86.Jit.Intf.Emitter
 import SafeJITX86.Jit.AluI8
 import SafeJITX86.Jit.Traj
 import SafeJITX86.Jit.Intf.Inv
+import SafeJITX86.Jit.XCallBridge
+import SafeJITX86.Jit.Intf.XCall
+import SafeJITX86.Jit.XCall
+import SafeJITX86.Jit.Frame
+import SafeJITX86.Jit.XStart
+import SafeJITX86.Jit.XFinal
+import SafeJITX86.Jit.XExit
