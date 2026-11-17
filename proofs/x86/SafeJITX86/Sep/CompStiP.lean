@@ -360,4 +360,61 @@ theorem xf_fclose (r : Addr) (q q' : XLs) :
   ihave H := slots_cat (a := r) 25 1 (by bv_omega) $$ H S200
   iexact H
 
+/-- The lexer state's fields at `c` as bytes at flat addresses. -/
+abbrev xlsB (c : Addr) (q : XLs) : IP :=
+  iprop(bytesAt c rwPerm (bytesOf 16 q.v0) ∗ bytesAt (c + 16#64) rwPerm (bytesOf 8 q.b) ∗
+    bytesAt (c + 24#64) rwPerm (bytesOf 4 q.ln) ∗
+    bytesAt (c + 32#64) rwPerm (bytesOf 4 q.t1.k) ∗ word4 (c + 36#64) ∗
+    bytesAt (c + 40#64) rwPerm (bytesOf 8 q.t1.o) ∗ bytesAt (c + 48#64) rwPerm (bytesOf 8 q.t1.ll) ∗
+    bytesAt (c + 56#64) rwPerm (bytesOf 8 q.t1.nm) ∗ bytesAt (c + 64#64) rwPerm (bytesOf 8 q.t1.st) ∗
+    bytesAt (c + 72#64) rwPerm (bytesOf 4 q.t1.sl) ∗ word4 (c + 76#64) ∗
+    bytesAt (c + 80#64) rwPerm (bytesOf 4 q.t2.k) ∗ word4 (c + 84#64) ∗
+    bytesAt (c + 88#64) rwPerm (bytesOf 8 q.t2.o) ∗ bytesAt (c + 96#64) rwPerm (bytesOf 8 q.t2.ll) ∗
+    bytesAt (c + 104#64) rwPerm (bytesOf 8 q.t2.nm) ∗ bytesAt (c + 112#64) rwPerm (bytesOf 8 q.t2.st) ∗
+    bytesAt (c + 120#64) rwPerm (bytesOf 4 q.t2.sl) ∗ word4 (c + 124#64))
+
+theorem xls_flat (c : Addr) (q : XLs) : xlsF c q ⊣⊢ xlsB c q := by
+  simp only [xlsF, xtkF, xlsB, ptsN_eq_bytes, BitVec.add_assoc, BitVec.reduceAdd]
+  constructor
+  · iintro ⟨A0, A1, A2, ⟨B0, B1, B2, B3, B4, B5, B6, B7⟩, C0, C1, C2, C3, C4, C5, C6, C7⟩
+    iframe
+  · iintro ⟨A0, A1, A2, B0, B1, B2, B3, B4, B5, B6, B7, C0, C1, C2, C3, C4, C5, C6, C7⟩
+    iframe
+
+/-- The `for` statement's pending jump to the exit (`-1` if none). -/
+def xfCj : Option Nat → BitVec 32
+  | none => 0xffffffff#32
+  | some p => BitVec.ofNat 32 p
+
+section
+variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
+
+/-- A statement's state besides the lexer fields. -/
+abbrev xfRs (fa c s : Addr) (e : Em) (ls : List Loc) (L : List Lp) (n : Nat) (tb : BitVec 8) : IP :=
+  iprop(rtWorld ∗ globalsInv ∗ cpVarsF fa ∗ ptsN (c + 128#64) (.own 1) rwPerm 8 s ∗ emAt s e ∗
+    lvCs s e ∗ lcAt s ls e.nlocals ∗ nestAt c n ∗ tlAt s tb ∗ lpAt s L)
+
+theorem xf_st_open {fa c src : Addr} {bs : List Byte} {s : Addr} {e : Em} {ls : List Loc}
+    {L : List Lp} {n : Nat} {tb : BitVec 8} :
+    xstSt fa c src bs s e ls L n tb ⊢ (∃ q, xlsOk src bs q ∗ xlsB c q) ∗ xfRs fa c s e ls L n tb := by
+  unfold xstSt pStX
+  iintro ⟨HW, HGl, HV, ⟨HT, Hfs, HE, Hcs, Hlc⟩, HN, HTl, HLp, HX⟩
+  ihave ⟨%q, O, F⟩ := xf_ls_open $$ [HT HX]
+  · iframe
+  isplitl [O F]
+  · iexists q; iframe O; iapply (xls_flat c q).1 $$ F
+  unfold xfRs; iframe
+
+theorem xf_st_close {fa c src : Addr} {bs : List Byte} {s : Addr} {e : Em} {ls : List Loc}
+    {L : List Lp} {n : Nat} {tb : BitVec 8} {q : XLs} :
+    xlsOk src bs q ∗ xlsB c q ∗ xfRs fa c s e ls L n tb ⊢ xstSt fa c src bs s e ls L n tb := by
+  unfold xstSt pStX
+  iintro ⟨O, F, HW, HGl, HV, Hfs, HE, Hcs, Hlc, HN, HTl, HLp⟩
+  ihave F := (xls_flat c q).2 $$ F
+  ihave ⟨HT, HX⟩ := xf_ls_close $$ [O F]
+  · iframe
+  iframe
+
+end
+
 end SafeJIT.X86.Sep
