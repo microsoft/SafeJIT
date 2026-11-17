@@ -48,9 +48,14 @@ section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {sa sb : List Byte} {dqa dqb dq' : DFrac}
   {pa pb pm' : Perm} {Gr : Vector (BitVec 64) 16} {n : Nat}
 
+theorem sub_byte_eq_zero32 {a b : BitVec 8}
+    (h : (BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.setWidth 64 a) -
+      BitVec.setWidth 32 (BitVec.setWidth 64 b))).setWidth 32 = 0) : a = b := by
+  bv_decide
+
 theorem strncmp_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
     (hrip : f .RIP = 0x410801#64 ∨ f .RIP = 0x41080a#64) (r0 r1 r8 : BitVec 64)
-    (hgpr : f .GPR = ((Gr.set! 0 r0).set! 1 r1).set! 8 r8) (hr : r0 = 0 → sa.take n = sb.take n) :
+    (hgpr : f .GPR = ((Gr.set! 0 r0).set! 1 r1).set! 8 r8) (hr : r0.setWidth 32 = 0 → sa.take n = sb.take n) :
     ⊢ codeAt 0x4107d0#64 strncmpCode -∗ bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗
       bytesQ Gr[6]! dqb pb (sb ++ [0]) -∗ bytesQ sp dq' pm' (qword ra) -∗
       strncmpK E Φ sp ra n sa sb dqa dqb dq' pa pb pm' Gr -∗
@@ -149,7 +154,7 @@ theorem strncmp_iter (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hn : G
     simp (disch := decide) only [gpr32, e, vector_set!_getElem!_ne, vector_set!_getElem!_self] at hgpr
     iapply (strncmp_exit hsp hpr' hcfg (.inl hrip) _ (BitVec.setWidth 64 ((sa ++ [0]).getD i 0))
       (BitVec.setWidth 64 ((sb ++ [0]).getD i 0)) (by rw [hgpr]; vset_ext)
-      (fun h => absurd (sub_byte_eq_zero h) he)) $$ Hc Ha Hb Hr HK
+      (fun h => absurd (sub_byte_eq_zero32 h) he)) $$ Hc Ha Hb Hr HK
 
 theorem strncmp_loop (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hn : Gr[2]!.toNat = n)
     (hsp : Gr[4]! = sp) (hra : pa.r = true) (hrb : pb.r = true) (hpr' : pm'.r = true) :
