@@ -1,5 +1,6 @@
 import SafeJITX86.Jit.Intf.XJc
 import SafeJITX86.Jit.XFinal
+import SafeJITX86.Jit.XPcMap
 import SafeJITX86.Sep.LeafPtsN
 import SafeJITX86.Bridges
 import SafeJIT.Sep.Model.CompOps
@@ -415,5 +416,275 @@ theorem xjf_loop {E : CoPset} {Φ : Byte → IP} (i : Jit.JIn) {F : List (Nat ×
     iintro %g' %r' %⟨c', p', q9', hr', hf', qk'⟩ Hf Hp Hb
     iapply K $$ %g' %r' %⟨c', p', q9', hr', hf', fun j h0 h1 h2 h6 h7 h9 => by
       rw [qk' j h0 h1 h2 h6 h7 h9, qk j h0 h1 h2 h6 h7 h9]⟩ Hf Hp Hb
+
+theorem xjf_gbuf_len {p : Addr} {cap : Nat} {bs : List Byte} :
+    gbuf p cap bs ⊢ ⌜bs.length ≤ cap⌝ ∗ gbuf p cap bs := by
+  unfold gbuf
+  iintro ⟨%rest, %hr, Ho⟩
+  isplitr
+  · ipureintro; exact hr.1
+  iexists rest; isplitr; · ipureintro; exact hr
+  iexact Ho
+
+theorem xjf_gbuf_open {p : Addr} {cap : Nat} {bs : List Byte} (hne : bs ≠ []) :
+    gbuf p cap bs ⊢ bytesAt p rwPerm bs ∗ (bytesAt p rwPerm bs -∗ gbuf p cap bs) := by
+  unfold gbuf
+  iintro ⟨%rest, %hr, Ho⟩
+  have hne' : bs ++ rest ≠ [] := by simp [hne]
+  ihave ⟨%hm, Hb, K⟩ := oldBlk_bytes hne' $$ Ho
+  ihave ⟨HA, HB⟩ := (bytesQ_append _ _ p).1 $$ Hb
+  iframe HA
+  iintro HA
+  iexists rest; isplitr; · ipureintro; exact hr
+  iapply K $$ %(bs ++ rest) %rfl
+  iapply (bytesQ_append _ _ p).2
+  iframe
+
+theorem xjf_mblock_open {p : Addr} {n : Nat} {bs : List Byte} :
+    mblock p n bs ⊢ bytesAt p rwPerm bs ∗ (bytesAt p rwPerm bs -∗ mblock p n bs) := by
+  unfold mblock
+  iintro ⟨%hm, H1, H2, Hb⟩
+  iframe Hb
+  iintro Hb
+  isplitr; · ipureintro; exact hm
+  iframe
+
+omit G HG in
+/-- The `pc_map` entries are `-1` or code offsets. -/
+theorem xjf_pcMap_bound (i : Jit.JIn) (hl : (Jit.compile i).buf.length < 2 ^ 31) :
+    ∀ v ∈ (Jit.xjLoopEnd i).pcMap, -1 ≤ v ∧ v < 2 ^ 31 := by
+  intro v hv
+  obtain ⟨t, ht, rfl⟩ := List.getElem_of_mem hv
+  have hlen : (Jit.xjLoopEnd i).pcMap.length = i.fc.len := by
+    rw [Jit.xjLoopEnd_eq]; exact (Jit.xjtraj_pcMapOK i i.fc.len).1
+  obtain ⟨v, hv', h1, h2⟩ := Jit.xjLoopEnd_pcMap i (t := t) (by omega)
+  rw [List.getElem?_eq_getElem ht] at hv'
+  cases hv'
+  refine ⟨h1, ?_⟩
+  by_cases h0 : 0 ≤ (Jit.xjLoopEnd i).pcMap[t]
+  · obtain ⟨m, -, -, he⟩ := h2 h0
+    have := Jit.xj_traj_buf_le i m; omega
+  · omega
+
+set_option maxRecDepth 10000 in
+/-- After the loop (`0x40b815`): `if (bad) j.failed = 1`. -/
+theorem xjf_tail {E : CoPset} {Φ : Byte → IP} {g : Regs} {S : Addr} {r : Nat} {fl : Bool}
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40b815#64) (h4 : (g .GPR)[4]! = S) (h9 : (g .GPR)[9]! = BitVec.ofNat 64 r)
+    (hr : r ≤ 1) :
+    ⊢ codeAt 0x40b799#64 xjcFixCode -∗ xjFailed (S + 0x60#64) fl -∗
+      (∀ g', ⌜Cfg g' ∧ (g' .RIP = 0x40c9ce#64 ∨ (g' .RIP = 0x40b826#64 ∧ (fl || r == 1) = true)) ∧
+          g' .GPR = g .GPR⌝ -∗ xjFailed (S + 0x60#64) (fl || r == 1) -∗
+        WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc Hf K
+  generalize hG : g .GPR = G0 at *
+  xstep Hc
+  xstep Hc
+  rw [h9] at hrip
+  by_cases h0 : r = 0
+  · subst h0
+    rw [if_pos (by decide)] at hrip
+    rw [show (fl || 0 == 1) = fl by simp]
+    iapply K $$ %f %⟨hcfg, Or.inl hrip, hgpr⟩ Hf
+  · have h1 : r = 1 := by omega
+    subst h1
+    rw [if_neg (by decide)] at hrip
+    unfold xjFailed
+    obtain ⟨w, hw⟩ : ∃ w : BitVec (8 * 1), (if fl = true then (1 : BitVec (8 * 1)) else 0) = w := ⟨_, rfl⟩
+    rw [hw, ptsN_eq_bytes]
+    have hA : G0[4]! + 0x1b8#64 = S + 0x60#64 + 344#64 := by rw [h4]; bv_omega
+    xstep Hc with Hf writes (bytesOf 1 1)
+    all_goals try rw [hA]
+    all_goals try pside
+    rw [show (fl || 1 == 1) = true by simp]
+    iapply K $$ %f %⟨hcfg, Or.inr ⟨hrip, rfl⟩, hgpr⟩
+    rw [if_pos rfl, ptsN_eq_bytes]; iexact Hf
+
+omit G HG in
+/-- The fixups only change the code and `failed`. -/
+theorem xjf_gen_shape (i : Jit.JIn) : ∀ (F : List (Nat × Nat)) (s : Jit.JS),
+    (Jit.jexec (Jit.genFixups F) i s).2 =
+      { s with buf := (Jit.jexec (Jit.genFixups F) i s).2.buf, failed := (Jit.jexec (Jit.genFixups F) i s).2.failed }
+  | [], s => rfl
+  | (a, t) :: F, s => by
+    rw [xjf_gen_cons i s a t F rfl]
+    split
+    · rw [xjf_gen_shape i F]
+    · rw [xjf_gen_shape i F]
+
+/-- Repack the frame and the compiler state after the fixups. -/
+theorem xjf_pack {S : Addr} {f : Regs} {p pmp b fx : Addr} {s : Jit.JS} {cap fcap : Nat}
+    (hbc : cap ≤ max 4096 (2 * s.buf.length) ∧ s.buf.length < 2 ^ 29)
+    (hfc : fcap ≤ max 64 (2 * s.fix.length) ∧ s.fix.length < 2 ^ 27 ∧ ∀ f ∈ s.fix, f.1 < 2 ^ 31 ∧ f.2 < 2 ^ 31) :
+    ⊢ slots S 1 -∗ slots (S + 8#64) 1 -∗ ptsN (S + 0x10#64) (.own 1) rwPerm 8 b -∗ slots (S + 24#64) 9 -∗
+      xjcFr1 S f p -∗ ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b -∗
+      ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
+      ptsN (S + 0x60#64 + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
+      xjPcMap (S + 0x60#64) pmp s.pcMap -∗ ptsN (S + 0x60#64 + 32#64) (.own 1) rwPerm 8 fx -∗
+      ptsN (S + 0x60#64 + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.fix.length) -∗
+      ptsN (S + 0x60#64 + 44#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 fcap) -∗
+      gbuf fx (8 * fcap) (xjI32 (xjFixW s.fix)) -∗ xjDE (S + 0x60#64) s.deoptExit s.epilogue -∗
+      xjGuards (S + 0x60#64) s.guards s.nguardsTotal -∗ xjTypes (S + 0x60#64) s.stype s.ssrc s.ltype -∗
+      xjFailed (S + 0x60#64) s.failed -∗
+      xjcFrE S f p b ∗ xjStP (S + 0x60#64) pmp b fx s := by
+  iintro H0 H8 H10 H18 H1 Hb8 Hb16 Hb20 Hgb Hpm Hf32 Hf40 Hf44 Hfg Hde Hgd Hty Hfl
+  unfold xjcFrE xjStP xjBufAt xjFixAt
+  isplitl [H0 H8 H10 H18 H1]
+  · iframe H0; iframe H8; iframe H10; iframe H18; iexact H1
+  iframe Hpm; iframe Hde; iframe Hgd; iframe Hty; iframe Hfl
+  isplitl [Hb8 Hb16 Hb20 Hgb]
+  · iexists cap; isplitr; · ipureintro; exact hbc
+    iframe Hb8; iframe Hb16; iframe Hb20; iexact Hgb
+  · iexists fcap; isplitr; · ipureintro; exact hfc
+    iframe Hf32; iframe Hf40; iframe Hf44; iexact Hfg
+
+set_option maxRecDepth 10000 in
+spec_holds xjc_fix := by
+  iintro #HC #Hfn Hfr Hst K
+  ihave #Ht := (@SafeJIT.X86.Sep.rtCtx_text G pm) $$ HC
+  have hcode := xjc_fix_code (G := G)
+  ihave #Hc := hcode $$ Ht
+  generalize hSdef : xjcS (f .GPR)[4]! = S at *
+  unfold xjcFr xjcFr0
+  icases Hfr with ⟨HS0, HS8, Hfr1⟩
+  unfold xjSt
+  icases Hst with ⟨%hfixT, Hbuf, Hpm, Hfix, Hde, Hgd, Hty, Hfl⟩
+  unfold xjBuf
+  icases Hbuf with ⟨%b, %cap, %hbc, Hb8, Hb16, Hb20, Hgb⟩
+  unfold xjFix
+  icases Hfix with ⟨%fx, %fcap, %hfc, Hf32, Hf40, Hf44, Hfg⟩
+  ihave ⟨HS8, ⟨%w0, H10⟩, HS18⟩ := slots_pick (b := S + 0x10#64) (c := S + 0x18#64) 1 9 rfl
+    (by bv_omega) (by bv_omega) $$ HS8
+  generalize hG : g .GPR = G0 at *
+  rw [ptsN_eq_bytes 8 (S + 0x60#64 + 8#64)]
+  have hA1 : G0[4]! + 104#64 = S + 0x60#64 + 8#64 := by rw [hS]; bv_omega
+  have hA2 : G0[4]! + 16#64 = S + 0x10#64 := by rw [hS]
+  have hA3 : G0[4]! + 136#64 = S + 0x60#64 + 40#64 := by rw [hS]; bv_omega
+  have hA4 : G0[4]! + 128#64 = S + 0x60#64 + 32#64 := by rw [hS]; bv_omega
+  xstep Hc with Hb8 (v := b)
+  all_goals try rw [hA1]
+  all_goals try pside
+  xstep Hc
+  rw [ptsN_eq_bytes 8 (S + 0x10#64)]
+  xstep Hc with H10 writes (bytesOf 8 b)
+  all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
+  all_goals try rw [hA2]
+  all_goals try pside
+  rw [ptsN_eq_bytes 4 (S + 0x60#64 + 40#64)]
+  xstep Hc with Hf40 (v := BitVec.ofNat 32 (Jit.xjLoopEnd (xjcIn fi fb)).fix.length)
+  all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
+  all_goals try rw [hA3]
+  all_goals try pside
+  rw [ptsN_eq_bytes 8 (S + 0x60#64 + 32#64)]
+  xstep Hc with Hf32 (v := fx)
+  all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
+  all_goals try rw [hA4]
+  all_goals try pside
+  have hFl : (Jit.xjLoopEnd (xjcIn fi fb)).fix.length < 2 ^ 27 := hfc.2.1
+  have r0 : (f .GPR)[0]! = BitVec.ofNat 64 (Jit.xjLoopEnd (xjcIn fi fb)).fix.length := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    exact cs_sext_ofNat (by omega)
+  have t0 : gpr32 f 0 = BitVec.ofNat 32 (Jit.xjLoopEnd (xjcIn fi fb)).fix.length := by
+    simp only [gpr32, r0]; apply BitVec.eq_of_toNat_eq; simp; try omega
+  xstep Hc
+  xstep Hc
+  rw [t0] at hrip
+  have hcf := Jit.xj_compile_facts (xjcIn fi fb)
+  have hcomp := Jit.xj_compile_eq (xjcIn fi fb)
+  have r4 : (f .GPR)[4]! = S := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact hS
+  have r14 : (f .GPR)[14]! = p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h14
+  have r5 : (f .GPR)[5]! = pmp := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h1
+  have r15 : (f .GPR)[15]! = fx := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+  ihave ⟨%hcapL, Hgb⟩ := xjf_gbuf_len $$ Hgb
+  by_cases hFc : (Jit.xjLoopEnd (xjcIn fi fb)).fix = []
+  · rw [hFc] at hrip
+    rw [if_pos (by simp)] at hrip
+    have hc0 : Jit.compile (xjcIn fi fb) = Jit.xjLoopEnd (xjcIn fi fb) := by rw [hcomp, hFc]; rfl
+    rw [hc0]
+    simp only [← ptsN_eq_bytes]
+    ihave ⟨HE, HP⟩ := xjf_pack (s := Jit.xjLoopEnd (xjcIn fi fb)) (cap := cap) (fcap := fcap) hbc hfc $$
+      HS0 HS8 H10 HS18 Hfr1 Hb8 Hb16 Hb20 Hgb Hpm Hf32 Hf40 Hf44 Hfg Hde Hgd Hty Hfl
+    iapply K $$ %f %b %fx %⟨hcfg, r4, r14, r5, r15, Or.inl hrip⟩ HE HP
+  · obtain ⟨⟨a, t⟩, R, hFc⟩ := List.exists_cons_of_ne_nil hFc
+    have hn : (Jit.xjLoopEnd (xjcIn fi fb)).fix.length = R.length + 1 := by rw [hFc]; simp
+    have hFl' := hFl
+    rw [hn] at hFl'
+    have hnz : (BitVec.ofNat 32 (R.length + 1) == (0 : BitVec 32)) = false := by
+      simp only [beq_eq_false_iff_ne]; intro h; have := congrArg BitVec.toNat h
+      simp at this; rw [Nat.mod_eq_of_lt (by omega)] at this; omega
+    have hmsb : (BitVec.ofNat 32 (R.length + 1)).msb = false := by
+      rw [BitVec.msb_eq_decide]; simp; rw [Nat.mod_eq_of_lt (by omega)]; omega
+    rw [hn, hnz, hmsb, if_neg (by decide)] at hrip
+    xstep Hc with H10 (v := b)
+    all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
+    all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
+    all_goals try rw [hA2]
+    all_goals try pside
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    generalize hL : Jit.xjLoopEnd (xjcIn fi fb) = L at *
+    have hfne : xjI32 (xjFixW L.fix) ≠ [] := by rw [hFc]; simp [xjI32, xjFixW, bytesOf]
+    ihave ⟨Hfb, Kfg⟩ := xjf_gbuf_open hfne $$ Hfg
+    unfold xjPcMap
+    icases Hpm with ⟨Hpp, Hmb⟩
+    ihave ⟨Hpb, Kmb⟩ := xjf_mblock_open $$ Hmb
+    have g7 : (f .GPR)[7]! = fx + BitVec.ofNat 64 (8 * ([] : List (Nat × Nat)).length) := by
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; simp
+    have g8 : (f .GPR)[8]! = fx + BitVec.ofNat 64 (8 * L.fix.length) := by
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+      rw [cs_sext_ofNat (by omega)]; congr 1
+      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
+      rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
+    have g10 : (f .GPR)[10]! = b := by
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    have g5 : (f .GPR)[5]! = pmp := by
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h1
+    have g9 : (f .GPR)[9]! = BitVec.ofNat 64 0 := by
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; try rfl
+    have g4 : (f .GPR)[4]! = S := by
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact hS
+    have g14 : (f .GPR)[14]! = p := by
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; try exact h14
+    have g15 : (f .GPR)[15]! = fx := by
+      rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; try rfl
+    have hok := (Jit.xjLoopEnd_ok (xjcIn fi fb)).1
+    rw [hL] at hok
+    have hR : ∀ x ∈ (a, t) :: R, x.1 + 4 ≤ L.buf.length ∧ x.2 < L.pcMap.length := by
+      intro x hx; rw [← hFc] at hx; exact ⟨hok x hx, hfixT x hx⟩
+    have hP := xjf_pcMap_bound (xjcIn fi fb) (by rw [hcf.2.1]; omega)
+    rw [hL] at hP
+    iapply (xjf_loop (s0f := L.failed) (xjcIn fi fb) hfc.2.2 hfc.2.1 R [] a t 0 L f (by rw [hFc]; rfl)
+      hcfg hrip g7 g8 g10 g5 g9 (by omega) (by simp) hR hP (by omega) hcapL) $$ Hc Hfb Hpb Hgb
+    iintro %g1 %r1 %⟨c1, p1, q9, hr1, hfl1, qk⟩ Hfb Hpb Hgb
+    ihave Hfg := Kfg $$ Hfb
+    ihave Hmb := Kmb $$ Hpb
+    have q4 : (g1 .GPR)[4]! = S := by rw [qk 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), g4]
+    iapply (xjf_tail (fl := L.failed) c1 p1 q4 q9 hr1) $$ Hc Hfl
+    iintro %g2 %⟨c2, p2, q2⟩ Hfl
+    generalize hres : Jit.jexec (Jit.genFixups ((a, t) :: R)) (xjcIn fi fb) L = res at *
+    have hcs : Jit.compile (xjcIn fi fb) = { L with buf := res.2.buf, failed := L.failed || r1 == 1 } := by
+      have := xjf_gen_shape (xjcIn fi fb) ((a, t) :: R) L
+      rw [hres, hFc] at this; rw [hcomp, hFc, hres, ← hfl1]; exact this
+    have hbl : res.2.buf.length = L.buf.length := by
+      have := hcf.2.1; rw [hcs] at this; exact this
+    rw [hcs, show L.buf.length = res.2.buf.length from hbl.symm]
+    simp only [← ptsN_eq_bytes]
+    ihave ⟨HE, HP⟩ := xjf_pack (s := { L with buf := res.2.buf, failed := L.failed || r1 == 1 })
+      (cap := cap) (fcap := fcap) (pmp := pmp) (by rw [hbl]; exact hbc) hfc $$
+      HS0 HS8 H10 HS18 Hfr1 Hb8 Hb16 Hb20 Hgb [Hpp Hmb] Hf32 Hf40 Hf44 Hfg Hde Hgd Hty Hfl
+    · unfold xjPcMap; isplitl [Hpp]; · iexact Hpp
+      iexact Hmb
+    have e : ∀ k, k ≠ 0 → k ≠ 1 → k ≠ 2 → k ≠ 6 → k ≠ 7 → k ≠ 9 → (g2 .GPR)[k]! = (f .GPR)[k]! := by
+      intro k a0 a1 a2 a6 a7 a9; rw [q2]; exact qk k a0 a1 a2 a6 a7 a9
+    iapply K $$ %g2 %b %fx %⟨c2, by rw [e 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), g4],
+      by rw [e 14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), g14],
+      by rw [e 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), g5],
+      by rw [e 15 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), g15], p2⟩ HE HP
 
 end SafeJIT.X86.Sep
