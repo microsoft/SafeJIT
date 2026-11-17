@@ -1,5 +1,6 @@
 import SafeJIT.Sep.Intf.CompFin
 import SafeJIT.Sep.Intf.CompStmtF
+import SafeJIT.Sep.Intf.Disasm
 
 set_option linter.unusedSectionVars false
 
@@ -15,6 +16,7 @@ variable [Holds SafeJIT.Sep.emit_op_effect_spec.Stmt]
 variable [Holds SafeJIT.Sep.gc_add_fn_spec.Stmt]
 variable [Holds SafeJIT.Sep.memset_spec.Stmt]
 variable [Holds SafeJIT.Sep.xmalloc_spec.Stmt]
+variable [Holds SafeJIT.Sep.disasm_function_spec.Stmt]
 open Em
 
 omit HG in
@@ -98,18 +100,21 @@ theorem gbuf_ics {p : Addr} {cap : Nat} {ns : List Nat} :
 
 omit HG in
 theorem cCtx_dump {pm : Perm} {fa : Addr} {fn : List Byte} :
-    cCtx pm fa fn ⊢ ptsN &opt+0xe#64 .discard rwPerm 1 0#8 := by
+    cCtx pm fa fn ⊢ ∃ b : Byte, ptsN &opt+0xe#64 .discard rwPerm 1 b := by
   unfold cCtx; iintro ⟨-, -, -, H⟩; iexact H
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 32000000 in
 
 spec_holds finish_function_spec := by
-  iintro #HC #HΦ HV Hs HW Hfs Hfn HE Hcs Hlc Hp K
+  iintro #HC #HΦ HV Hs HW HG Hfs Hfn HE Hcs Hlc Hp K
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
-  ihave Hs := slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := ffW) (k' := 196 + 4) rfl rfl $$ Hs
-  ihave ⟨Hs, H4⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (b := x 2 - 32) 196 4
+  ihave Hs := slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := ffW) (k' := 32236 + 4) rfl rfl $$ Hs
+  ihave ⟨Hs, H4⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (b := x 2 - 32) 32236 4
+    (by unfold ffW; bv_omega)).1 $$ Hs
+  ihave Hs := slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := 32236) (k' := 32040 + 196) rfl rfl $$ Hs
+  ihave ⟨Hbig, Hs⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (b := x 2 - 1600) 32040 196
     (by unfold ffW; bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, H4⟩ := slots_succ.1 $$ H4
   ihave ⟨⟨%w1, S1⟩, H4⟩ := slots_succ.1 $$ H4
@@ -139,7 +144,7 @@ spec_holds finish_function_spec := by
     (by rw [y2]; unfold ffW at hsl; bv_omega) (by rw [y10]; exact hc) hal
     (by rw [← hy]; sl_simp <;> first | rfl | (unfold undefV; rfl) | decide) $$ HC HΦ [] HV [Hs] HW [Hfs] HE Hcs
   · unfold valOk; iright; ileft; ipureintro; unfold IsSpecial ptrMask undefV; constructor <;> decide
-  · iapply slots_mv (by rw [y2]; unfold ffW; bv_omega) $$ Hs
+  · iapply slots_mv (by rw [y2]; bv_omega) $$ Hs
   · rw [y10]; iexact Hfs
   iintro %z %hz %- Hs HW HV Hfs Hcs HE
   rw [show y 1 &&& 18446744073709551614#64 = &finish_function+0x28#64 by rw [← hy]; sl_simp]
@@ -412,23 +417,21 @@ spec_holds finish_function_spec := by
   rw [show g 1 &&& 18446744073709551614#64 = &finish_function+0xc0#64 by rw [← hg]; sl_simp]
   have b0 : x2 0 = 0 := by rw [hc2 0 (by decide), g0]
   have b2 : x2 2 = x 2 - 32 := by rw [hc2 2 (by decide), g2]
-  ihave #HD := cCtx_dump $$ HC
-  sl_step Hc
-  sl_step Hc with HD
-  all_goals try bv_omega
-  sl_step Hc
-  try rw [b0]
-  rw [if_neg (show ¬¬(0#64 = 0) by decide)]
-  sl_step Hc
-  all_goals try (rw [b2]; bv_omega)
-  sl_step Hc
-  sl_step Hc
-  all_goals try (rw [b2]; bv_omega)
-  sl_step Hc
-  all_goals try (rw [b2]; bv_omega)
-  sl_step Hc
-  sl_step Hc
-  sl_regs q hq
+  -- the stack below the saved registers, and the world
+  ihave Hlow : slots (x 2 - BitVec.ofNat 64 (8 * ffW)) 32236 $$ [Hbig H6 Hs Hg]
+  · iapply slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := 32040 + 196) (k' := 32236) rfl rfl
+    iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (b := x 2 - 1600) 32040 196
+      (by unfold ffW; bv_omega)).2
+    iframe Hbig
+    iapply slots_mvk (a := x 2 - 1600) (k := 6 + 190) (k' := 196) rfl rfl
+    iapply (slots_split (a := x 2 - 1600) (b := u 2 - 1520) 6 190 (by rw [u2]; bv_omega)).2
+    isplitl [H6]; · iapply slots_mv (by rw [y2]; bv_omega) $$ H6
+    iapply slots_mvk (a := u 2 - 1520) (k := 170 + 20) (k' := 190) rfl rfl
+    iapply (slots_split (a := u 2 - 1520) (b := x 2 - 192) 170 20 (by rw [u2]; bv_omega)).2
+    iframe Hs; iapply slots_mv (by rw [g2]; bv_omega) $$ Hg
+  ihave HW : rtWorld $$ [Hos HSt He HA HH HW]
+  · iapply rtWorld_open.2; iexists os; iframe
+  ihave #Hv := objAt_valOk $$ Ho
   -- the registers
   have mo : ∀ {a b : Nat → BitVec 64} {L : List Nat}, Clobbers a b L → (∀ j ∈ L, j ∈ callerSaved) →
       Clobbers a b (1 :: 2 :: 8 :: 9 :: callerSaved) := fun h hL =>
@@ -446,62 +449,171 @@ spec_holds finish_function_spec := by
   have cr1 := cr.trans (mo hr1 (by decide))
   have cg : Clobbers x g (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← hg]; eclobu cr1
   have cx2 := cg.trans (mo hc2 cs0)
-  have cq : Clobbers x q callerSaved := by
-    intro j hj
-    rw [← hq]
-    by_cases hL : j ∈ (1 :: 2 :: 8 :: 9 :: callerSaved)
-    · have : j = 1 ∨ j = 2 ∨ j = 8 ∨ j = 9 := by
-        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hL hj; omega
-      rcases this with rfl | rfl | rfl | rfl
-      · simp [updX]
-      · simp [updX]; rw [b2]; bv_omega
-      · simp [updX]
-      · simp [updX]
-    · have : j ≠ 1 ∧ j ≠ 2 ∧ j ≠ 8 ∧ j ≠ 9 ∧ j ≠ 10 ∧ j ≠ 15 := by
-        simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hL; omega
-      simp [updX, this]; exact cx2 j hL
-  have q10 : q 10 = p := by
-    rw [← hq]; simp [updX]; rw [hc2 8 (by decide), ← hg]; sl_simp; exact b8
-  ihave #Hv := objAt_valOk $$ Ho
-  ihave HW : rtWorld $$ [Hos HSt He HA HH HW]
-  · iapply rtWorld_open.2; iexists os; iframe
-  iapply K $$ %q %⟨cq, q10⟩ Hv [S0 S1 S2 S3 H6 Hs Hg] HW HV [Hfs] Hfn
-    [La Ls Hnn Hns Hsd Hnm] [Hpc Hlen Hcap Hpd Hptr Hsp Hmx Hpt H64 H72 H76 Hlo Hpo Hbar I0 I8 I12]
-  · iapply slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := 6 + 194) (k' := ffW) rfl rfl
-    iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (b := u 2 - 1520) 6 194
-      (by rw [u2]; unfold ffW; bv_omega)).2
-    isplitl [H6]
-    · iapply slots_mv (by rw [y2]; unfold ffW; bv_omega) $$ H6
-    iapply (slots_split (a := u 2 - 1520) (b := x 2 - 192) 170 24 (by rw [u2]; bv_omega)).2
-    iframe Hs
-    iapply (slots_split (a := x 2 - 192) (b := x 2 - 32) 20 4 (by bv_omega)).2
-    isplitl [Hg]; · iapply slots_mv (by rw [g2]; bv_omega) $$ Hg
-    iapply slots_succ.2; isplitl [S0]; · iexists _; iexact S0
-    iapply slots_succ.2; isplitl [S1]; · iexists _; iexact S1
-    iapply slots_succ.2; isplitl [S2]; · iexists _; iexact S2
-    iapply slots_succ.2; isplitl [S3]; · iexists _; iexact S3
-    simp only [slots]; iempintro
-  · rw [u10]; iexact Hfs
-  · unfold lcAt; isplitl []; · ipureintro; exact hlo
-    iframe
-    imodintro; iexact Hnm
-  · unfold fsShell
-    isplitl [Hpc]; · iexists _; iexact Hpc
-    isplitl [Hlen]; · iexists _; iexact Hlen
-    isplitl [Hcap]; · iexists _; iexact Hcap
-    isplitl [Hpd]; · iexists _; iexact Hpd
-    isplitl [Hptr]; · iexists _; iexact Hptr
-    isplitl [Hsp]; · iexists _; iexact Hsp
-    isplitl [Hmx]; · iexists _; iexact Hmx
-    isplitl [Hpt]; · iexists _; iexact Hpt
-    isplitl [H64]; · iexists _; iexact H64
-    isplitl [H72]; · iexists _; iexact H72
-    isplitl [H76]; · iexists _; iexact H76
-    isplitl [Hlo]; · iexists _; iexact Hlo
-    isplitl [Hpo]; · iexists _; iexact Hpo
-    isplitl [Hbar]; · iexists _; iexact Hbar
-    isplitl [I0]; · iexists _; iexact I0
-    isplitl [I8]; · iexists _; iexact I8
-    iexists _; iexact I12
-
+  have b8' : x2 8 = p := by rw [hc2 8 (by decide)]; rw [← hg]; sl_simp; exact b8
+  have b3 : x2 3 = gpAddr := by rw [hc2 3 (by decide), g3]
+  -- `opt.dump_bytecode`
+  ihave ⟨%bd, #HD⟩ := cCtx_dump $$ HC
+  sl_step Hc
+  sl_step Hc with HD
+  all_goals try bv_omega
+  sl_step Hc
+  try rw [b0]
+  by_cases hbd : BitVec.setWidth 64 bd = 0
+  · rw [if_neg (show ¬¬(BitVec.setWidth 64 bd = 0) from fun h => h hbd)]
+    have x28 := b8'
+    sl_step Hc
+    all_goals try (rw [b2]; bv_omega)
+    sl_step Hc
+    sl_step Hc
+    all_goals try (rw [b2]; bv_omega)
+    sl_step Hc
+    all_goals try (rw [b2]; bv_omega)
+    sl_step Hc
+    sl_step Hc
+    sl_regs q hq
+    have cq : Clobbers x q callerSaved := by
+      intro j hj
+      rw [← hq]
+      by_cases hL : j ∈ (1 :: 2 :: 8 :: 9 :: callerSaved)
+      · have : j = 1 ∨ j = 2 ∨ j = 8 ∨ j = 9 := by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hL hj; omega
+        rcases this with rfl | rfl | rfl | rfl
+        · simp [updX]
+        · simp [updX]; rw [b2]; bv_omega
+        · simp [updX]
+        · simp [updX]
+      · have : j ≠ 1 ∧ j ≠ 2 ∧ j ≠ 8 ∧ j ≠ 9 ∧ j ≠ 10 ∧ j ≠ 15 := by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hL; omega
+        simp [updX, this]; exact cx2 j hL
+    have q10 : q 10 = p := by rw [← hq]; simp [updX]; exact x28
+    iapply K $$ %q %f %⟨cq, FKeep.rfl', q10⟩ Hv [S0 S1 S2 S3 Hlow] HW HG HV [Hfs] Hfn
+      [La Ls Hnn Hns Hsd Hnm] [Hpc Hlen Hcap Hpd Hptr Hsp Hmx Hpt H64 H72 H76 Hlo Hpo Hbar I0 I8 I12]
+    · iapply slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := 32236 + 4) (k' := ffW) rfl rfl
+      iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (b := x 2 - 32) 32236 4
+        (by unfold ffW; bv_omega)).2
+      iframe Hlow
+      iapply slots_succ.2; isplitl [S0]; · iexists _; iexact S0
+      iapply slots_succ.2; isplitl [S1]; · iexists _; iexact S1
+      iapply slots_succ.2; isplitl [S2]; · iexists _; iexact S2
+      iapply slots_succ.2; isplitl [S3]; · iexists _; iexact S3
+      simp only [slots]; iempintro
+    · rw [u10]; iexact Hfs
+    · unfold lcAt; isplitl []; · ipureintro; exact hlo
+      iframe
+      imodintro; iexact Hnm
+    · unfold fsShell
+      isplitl [Hpc]; · iexists _; iexact Hpc
+      isplitl [Hlen]; · iexists _; iexact Hlen
+      isplitl [Hcap]; · iexists _; iexact Hcap
+      isplitl [Hpd]; · iexists _; iexact Hpd
+      isplitl [Hptr]; · iexists _; iexact Hptr
+      isplitl [Hsp]; · iexists _; iexact Hsp
+      isplitl [Hmx]; · iexists _; iexact Hmx
+      isplitl [Hpt]; · iexists _; iexact Hpt
+      isplitl [H64]; · iexists _; iexact H64
+      isplitl [H72]; · iexists _; iexact H72
+      isplitl [H76]; · iexists _; iexact H76
+      isplitl [Hlo]; · iexists _; iexact Hlo
+      isplitl [Hpo]; · iexists _; iexact Hpo
+      isplitl [Hbar]; · iexists _; iexact Hbar
+      isplitl [I0]; · iexists _; iexact I0
+      isplitl [I8]; · iexists _; iexact I8
+      iexists _; iexact I12
+  · rw [if_pos hbd]
+    -- `disasm_function(stderr, fn)`
+    ihave ⟨%pe, #Hpe, HW⟩ := rtWorld_errP $$ HW
+    sl_step Hc with Hpe
+    all_goals try (rw [b3]; rfl)
+    sl_step Hc
+    sl_step Hc
+    sl_regs t ht
+    have t0 : t 0 = 0 := by rw [← ht]; sl_simp <;> first | rfl | exact b0
+    have t2 : t 2 = x 2 - 32 := by rw [← ht]; sl_simp; exact b2
+    have t3 : t 3 = gpAddr := by rw [← ht]; sl_simp <;> exact b3
+    have t10 : t 10 = pe := by rw [← ht]; sl_simp
+    have t11 : t 11 = p := by rw [← ht]; sl_simp; exact b8'
+    have ct : Clobbers x t (1 :: 2 :: 8 :: 9 :: callerSaved) := by rw [← ht]; eclobu cx2
+    ihave ⟨Hfa, Hln, HJ⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+      (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
+    ihave Hlow := slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := 32236) (k' := 10 + dfW 0) rfl
+      (by unfold dfW tsW; rfl) $$ Hlow
+    ihave ⟨Hl10, Hdf⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW))
+      (b := t 2 - BitVec.ofNat 64 (8 * dfW 0)) 10 (dfW 0) (by rw [t2]; unfold ffW dfW tsW; bv_omega)).1 $$ Hlow
+    ihave #Hpe' : ptsN &stderr#64 .discard rwPerm 8 (t 10) $$ []
+    · rw [t10]; iexact Hpe
+    iapply disasm_function_spec (x := t) (f := f) (nj := 0) (pm := pm)
+      (fi := ⟨e2.fc, np, addC cs undefV, e2.tgt, pc, pk, pd, pt, x1 10, ip, ns⟩) t0 t3
+      (by rw [t2]; bv_omega) (by rw [t2]; unfold dfW tsW; unfold ffW at hsl; bv_omega) hpm t11
+      $$ HR HΦ Hpe' Ho Hdf HW HG HJ
+    iintro %x3 %f3 %⟨hc3, hf3, -⟩ Hdf HW HG HJ
+    rw [show t 1 &&& 18446744073709551614#64 = &finish_function+0xf0#64 by rw [← ht]; sl_simp]
+    have cx3 := ct.trans (mo hc3 cs0)
+    have d2 : x3 2 = x 2 - 32 := by rw [hc3 2 (by decide), t2]
+    have x38 : x3 8 = p := by rw [hc3 8 (by decide)]; rw [← ht]; sl_simp; exact b8'
+    ihave HV : cpVarsF fa $$ [Hfa Hln HJ]
+    · unfold cpVarsF; iframe
+    ihave Hlow : slots (x 2 - BitVec.ofNat 64 (8 * ffW)) 32236 $$ [Hl10 Hdf]
+    · iapply slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := 10 + dfW 0) (k' := 32236) rfl
+        (by unfold dfW tsW; rfl)
+      iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW))
+        (b := t 2 - BitVec.ofNat 64 (8 * dfW 0)) 10 (dfW 0) (by rw [t2]; unfold ffW dfW tsW; bv_omega)).2
+      iframe
+    sl_step Hc
+    all_goals try (rw [d2]; bv_omega)
+    sl_step Hc
+    sl_step Hc
+    all_goals try (rw [d2]; bv_omega)
+    sl_step Hc
+    all_goals try (rw [d2]; bv_omega)
+    sl_step Hc
+    sl_step Hc
+    sl_regs q hq
+    have cq : Clobbers x q callerSaved := by
+      intro j hj
+      rw [← hq]
+      by_cases hL : j ∈ (1 :: 2 :: 8 :: 9 :: callerSaved)
+      · have : j = 1 ∨ j = 2 ∨ j = 8 ∨ j = 9 := by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hL hj; omega
+        rcases this with rfl | rfl | rfl | rfl
+        · simp [updX]
+        · simp [updX]; rw [d2]; bv_omega
+        · simp [updX]
+        · simp [updX]
+      · have : j ≠ 1 ∧ j ≠ 2 ∧ j ≠ 8 ∧ j ≠ 9 ∧ j ≠ 10 ∧ j ≠ 15 := by
+          simp only [callerSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hL; omega
+        simp [updX, this]; exact cx3 j hL
+    have q10 : q 10 = p := by rw [← hq]; simp [updX]; exact x38
+    iapply K $$ %q %f3 %⟨cq, hf3.fkeep, q10⟩ Hv [S0 S1 S2 S3 Hlow] HW HG HV [Hfs] Hfn
+      [La Ls Hnn Hns Hsd Hnm] [Hpc Hlen Hcap Hpd Hptr Hsp Hmx Hpt H64 H72 H76 Hlo Hpo Hbar I0 I8 I12]
+    · iapply slots_mvk (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (k := 32236 + 4) (k' := ffW) rfl rfl
+      iapply (slots_split (a := x 2 - BitVec.ofNat 64 (8 * ffW)) (b := x 2 - 32) 32236 4
+        (by unfold ffW; bv_omega)).2
+      iframe Hlow
+      iapply slots_succ.2; isplitl [S0]; · iexists _; iexact S0
+      iapply slots_succ.2; isplitl [S1]; · iexists _; iexact S1
+      iapply slots_succ.2; isplitl [S2]; · iexists _; iexact S2
+      iapply slots_succ.2; isplitl [S3]; · iexists _; iexact S3
+      simp only [slots]; iempintro
+    · rw [u10]; iexact Hfs
+    · unfold lcAt; isplitl []; · ipureintro; exact hlo
+      iframe
+      imodintro; iexact Hnm
+    · unfold fsShell
+      isplitl [Hpc]; · iexists _; iexact Hpc
+      isplitl [Hlen]; · iexists _; iexact Hlen
+      isplitl [Hcap]; · iexists _; iexact Hcap
+      isplitl [Hpd]; · iexists _; iexact Hpd
+      isplitl [Hptr]; · iexists _; iexact Hptr
+      isplitl [Hsp]; · iexists _; iexact Hsp
+      isplitl [Hmx]; · iexists _; iexact Hmx
+      isplitl [Hpt]; · iexists _; iexact Hpt
+      isplitl [H64]; · iexists _; iexact H64
+      isplitl [H72]; · iexists _; iexact H72
+      isplitl [H76]; · iexists _; iexact H76
+      isplitl [Hlo]; · iexists _; iexact Hlo
+      isplitl [Hpo]; · iexists _; iexact Hpo
+      isplitl [Hbar]; · iexists _; iexact Hbar
+      isplitl [I0]; · iexists _; iexact I0
+      isplitl [I8]; · iexists _; iexact I8
+      iexists _; iexact I12
 end SafeJIT.Sep

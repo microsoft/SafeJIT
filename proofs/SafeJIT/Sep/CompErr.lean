@@ -58,7 +58,7 @@ theorem syntax_error_core {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP}
       bytesQ (x 10) dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ Φ 1 -∗
       WP (AExpr.run ⟨&syntax_error#64, x, f⟩) {{ Φ }} := by
   unfold cpVarsF
-  iintro #Hc #HF #HI #HN ⟨Hfa, %wl, Hl⟩ Hs Hos
+  iintro #Hc #HF #HI #HN ⟨Hfa, ⟨%wl, Hl⟩, -⟩ Hs Hos
     ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩ HB HSs Hbn Hd HΦ
   obtain ⟨ho, he, hpo, hpe⟩ := hout
   ihave HM := roImg_str (pm := pm) 0 _ seF_img (by decide) $$ HI

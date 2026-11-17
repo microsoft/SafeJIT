@@ -43,7 +43,10 @@ LIBC_SRCS = $(wildcard src/libc/*.c) $(LIBC_START)
 LIBC_HDRS = $(wildcard src/libc/*.h src/libc/include/*.h src/libc/include/*/*.h)
 LIBC_OBJS = $(patsubst src/libc/%,$(BUILD)/libc/%.o,$(LIBC_SRCS))
 FREESTANDING = $(ARCH_FLAGS) -nostdinc -isystem src/libc/include -isystem $(shell $(CC) -print-file-name=include) \
-  -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-tree-loop-distribute-patterns
+  -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-tree-loop-distribute-patterns \
+  -ffile-prefix-map=$(CURDIR)=.
+# (-ffile-prefix-map keeps the build directory out of the debug info, so the binary,
+# which proofs/ dumps byte for byte, is the same in every checkout.)
 
 all: $(BIN)
 

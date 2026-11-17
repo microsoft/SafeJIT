@@ -140,12 +140,19 @@ theorem numRo_at (a : Addr) (h : a = &sdata+0x20#64 ∨ a = &sdata+0x28#64 ∨ a
   · iintro ⟨-, -, -, -, -, -, -, H, -⟩; iexact H
   · iintro ⟨-, -, -, -, -, -, -, -, H, -⟩; iexact H
   · iintro ⟨-, -, -, -, -, -, -, -, -, H⟩; iexact H
+/-- The debugging output's read-only data in `.data`: the opcode names `op_names`. -/
+def dbgRo : IP := bytesQ &op_names#64 .discard rwPerm (dataBytes.take 360)
+instance : Persistent dbgRo := by unfold dbgRo; infer_instance
 /-- The persistent context of the runtime: its code and read-only data. -/
 def rtCtx (pm : Perm) : IP :=
-  iprop(⌜pm.r = true⌝ ∗ textCode ∗ fmtRo pm ∗ rtRo pm ∗ (mkRo rwPerm ∗ numRo) ∗ roImg pm)
-instance {pm} : Persistent (rtCtx pm) := by unfold rtCtx roImg; infer_instance
+  iprop(⌜pm.r = true⌝ ∗ textCode ∗ fmtRo pm ∗ rtRo pm ∗ (mkRo rwPerm ∗ numRo ∗ dbgRo) ∗ roImg pm)
+instance {pm} : Persistent (rtCtx pm) := by unfold rtCtx roImg dbgRo; infer_instance
+omit HG in
 theorem rtCtx_num {pm : Perm} : rtCtx pm ⊢ numRo := by
-  unfold rtCtx; iintro ⟨-, -, -, -, ⟨-, H⟩, -⟩; iexact H
+  unfold rtCtx; iintro ⟨-, -, -, -, ⟨-, H, -⟩, -⟩; iexact H
+omit HG in
+theorem rtCtx_dbg {pm : Perm} : rtCtx pm ⊢ dbgRo := by
+  unfold rtCtx; iintro ⟨-, -, -, -, ⟨-, -, H⟩, -⟩; iexact H
 /-- `strtod`'s static scratch: `dig`, `num` and `den`. -/
 abbrev sdWorld : IP := iprop(anyBytes sdDig 801 ∗ bnAt sdNum ∗ bnAt sdDen)
 /-- The runtime's mutable world: the kernel, the standard streams, `errno`,

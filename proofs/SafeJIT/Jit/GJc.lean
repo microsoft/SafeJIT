@@ -1,4 +1,5 @@
 import SafeJIT.Jit.GJcA
+import SafeJIT.Jit.Intf.JcDbg
 
 /-! # `jit_compile`: the fixups, `install_code`, the frees and the return -/
 
@@ -8,12 +9,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 section
 variable [G : EngineGS] [GDeps]
-
-/-- The continuation of `jit_compile` (`S` its stack pointer, `n` the slots below its frame). -/
-abbrev jcK (e : GEnv) (Φ : Byte → IP) (x f : Nat → BitVec 64) (p S : Addr) (n : Nat) : IP :=
-  iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ jitOk p e.fi (x' 10) -∗
-    slots (S - BitVec.ofNat 64 (8 * n)) (n + 74) -∗ osIs e.os -∗ stdStreams e.os -∗ errno -∗ allocInv -∗
-    bytesQ e.fbp (.own 1) rwPerm e.i.fb -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})
 
 theorem pts_any {a : Addr} {n : Nat} {w : BitVec (8 * n)} : ptsN a (.own 1) rwPerm n w ⊢ anyBytes a n := by
   rw [ptsN_eq_bytes]; exact anyBytes_of (bytesOf_length _ _)
@@ -302,23 +297,97 @@ theorem gjc_out {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 64} {S j : 
   all_goals (iapply slots_succ.2; simp only [slots]; isplitl; · iexists _; iassumption)
   all_goals iempintro
 
+variable [HG : HeapGS] [Holds SafeJIT.Jit.jc_dbg.Stmt] [Holds SafeJIT.Jit.jc_fail.Stmt]
+
+/-- What `jit_compile`'s debugging output needs beyond the generator's world: the runtime context, the
+function object, the closing of the world, the globals, the join state and the native stack
+`slots (S - 8 (n + k)) k` below the generator's `n` slots. -/
+def jcD (e : GEnv) (S : Addr) (n k nj : Nat) : IP :=
+  iprop(□ rtCtx e.pm ∗ □ objAt e.fp (.fn e.fi) ∗
+    (osIs e.os -∗ stdStreams e.os -∗ errno -∗ allocInv -∗ bytesQ e.fbp (.own 1) rwPerm e.i.fb -∗ rtWorld) ∗
+    globalsInv ∗ joinSt nj ∗ slots (S - BitVec.ofNat 64 (8 * (n + k))) k)
+
+/-- The continuation of `jit_compile` (`S` its stack pointer, `n` the slots below its frame, `k` the
+slots below those). -/
+abbrev jcK (e : GEnv) (Φ : Byte → IP) (x f : Nat → BitVec 64) (p S : Addr) (n k nj : Nat) : IP :=
+  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f'⌝ -∗ jitOk p e.fi (x' 10) -∗
+    slots (S - BitVec.ofNat 64 (8 * n)) (n + 74) -∗ slots (S - BitVec.ofNat 64 (8 * (n + k))) k -∗
+    rtWorld -∗ globalsInv -∗ joinSt nj -∗
+    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
+
+omit HG in
+theorem jd_genFixups_len (fs : List (Nat × Nat)) (i : JIn) (s : JS) :
+    (exec (genFixups fs) i s).2.buf.length = s.buf.length := by
+  induction fs generalizing s with
+  | nil => rfl
+  | cons f fs ih =>
+    obtain ⟨a, t⟩ := f
+    rw [gf_genFixups_cons, ih]
+    split
+    · rfl
+    · simp only [patchTo_len]
+
+omit HG in
+/-- A `pc_map` entry that is set is the start of the code of a reachable instruction. -/
+theorem jd_compile_pcMap_le (i : JIn) {t : Nat} (ht : t < i.fc.len) {v : Int}
+    (hv : (compile i).pcMap[t]? = some v) (h0 : 0 ≤ v) :
+    v ≤ (compile i).buf.length ∧ 0 ≤ i.fc.depthAt t := by
+  obtain ⟨bb, fl, hge⟩ := gf_genFixups_eq (loopEnd i).fix i (loopEnd i)
+  have hPM : (compile i).pcMap = (loopEnd i).pcMap := by rw [compile_eq, hge]
+  have hB : (compile i).buf.length = (loopEnd i).buf.length := by rw [compile_eq, jd_genFixups_len]
+  rw [hPM] at hv
+  obtain ⟨v', hv', -, hm⟩ := loopEnd_pcMap i ht
+  rw [hv] at hv'; cases hv'
+  obtain ⟨m, -, hd, hvm⟩ := hm h0
+  refine ⟨?_, hd⟩
+  rw [hB, hvm]
+  exact_mod_cast (loopEnd_fixC i m).2.1.length_le
+
+omit HG in
+theorem jd_regs {x y y' : Nat → BitVec 64} (h : Clobbers x y jcL) (hd : JdK y y') :
+    Clobbers x y' jcL2 ∧ y' 0 = y 0 ∧ y' 2 = y 2 := by
+  refine ⟨fun r hr => ?_, hd 0 (by decide) (by decide), hd 2 (by decide) (by decide)⟩
+  simp only [jcL2, List.mem_cons, List.not_mem_nil, not_or, not_false_eq_true, and_true] at hr
+  rw [hd r (by simp only [callerSaved, List.mem_cons, List.not_mem_nil, not_or, not_false_eq_true,
+      and_true]; omega)
+    (by simp only [List.mem_cons, List.not_mem_nil, not_or, not_false_eq_true, and_true]; omega)]
+  exact h r (by
+    simp only [jcL, List.mem_cons, List.not_mem_nil, not_or, not_false_eq_true, and_true]; omega)
+
+theorem jd_alloc : rtWorld ⊢ allocInv ∗ (allocInv -∗ rtWorld) := by
+  unfold rtWorld
+  iintro ⟨%os, Hos, HS, He, HA, HR⟩
+  isplitl [HA]; · iexact HA
+  iintro HA; iexists os; iframe
+
+omit HG in
+theorem jd_join {S : Addr} {n k : Nat} (h : 8 * (n + k) ≤ S.toNat) :
+    slots (S - BitVec.ofNat 64 (8 * (n + k))) (n + k) ⊣⊢
+      slots (S - BitVec.ofNat 64 (8 * (n + k))) k ∗ slots (S - BitVec.ofNat 64 (8 * n)) n := by
+  have := slots_split (a := S - BitVec.ofNat 64 (8 * (n + k))) (b := S - BitVec.ofNat 64 (8 * n)) k n
+    (by first | bv_omega | (apply BitVec.eq_of_toNat_eq; simp; omega))
+  rwa [Nat.add_comm k n] at this
+
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in
 /-- `jit_compile+0x10c` to the return. -/
-theorem gjc_fin {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 64} {S p : Addr}
+theorem gjc_fin {e : GEnv} {Φ : Byte → IP} {n k nj : Nat} {x y f : Nat → BitVec 64} {S p : Addr}
+    {b12 b13 : BitVec 8}
     (hn : 90 ≤ n) (hn' : n < 2 ^ 60) (hj : e.j = S + 32#64) (hS : S.toNat % 16 = 0)
-    (hSx : S = x 2 - 592#64) (hsl : 8 * n ≤ S.toNat)
+    (hSx : S = x 2 - 592#64) (hsl : 8 * (n + k) ≤ S.toNat) (hkd : diW nj ≤ n + k)
     (y0 : y 0 = 0) (y3 : y 3 = gpAddr) (y2 : y 2 = S) (y9 : y 9 = e.fp) (hclT : Clobbers x y jcL)
     (hwf : e.fi.fc.CodeWF)
     (hji : (compile e.i).failed = false → 4 * (compile e.i).buf.length < 2 ^ 31 → jitIn e.fi e.i) :
-    ⊢ gP e Φ -∗ □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
-      □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗ gW e n S (loopEnd e.i) -∗
+    ⊢ gP e Φ -∗ □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, b12⟩) -∗
+      □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, b13⟩) -∗ jcD e S n k nj -∗ gW e n S (loopEnd e.i) -∗
       slots S 4 -∗ anyBytes (e.j + 346#64) 2 -∗ anyBytes (e.j + 380#64) 4 -∗ slots (S + 480#64) 6 -∗
       ptsN (S + 528#64) (.own 1) rwPerm 8 (x 22) -∗ slots (S + 536#64) 4 -∗
       ptsN (S + 568#64) (.own 1) rwPerm 8 (x 9) -∗ ptsN (S + 576#64) (.own 1) rwPerm 8 (x 8) -∗
-      ptsN (S + 584#64) (.own 1) rwPerm 8 (x 1) -∗ jcK e Φ x f p S n -∗
+      ptsN (S + 584#64) (.own 1) rwPerm 8 (x 1) -∗ jcK e Φ x f p S n k nj -∗
       WP (AExpr.run ⟨&jit_compile+0x10c#64, y, f⟩) {{ Φ }} := by
-  iintro #HP #O12 #O13 HW Fs0 HP1 HP2 Fs480 F528 Fs536 F568 F576 F584 K
+  unfold jcD
+  iintro #HP #O12 #O13 ⟨#HC, #Ho, Hcl, Hg, Hjn, Hk⟩ HW Fs0 HP1 HP2 Fs480 F528 Fs536 F568 F576 F584 K
+  have hk166 : 166 ≤ n + k := by unfold diW tsW at hkd; omega
   ihave #HP' := HP
   unfold gP
   icases HP' with ⟨Hc, HR, HΦ, Hfi⟩
@@ -390,108 +459,105 @@ theorem gjc_fin {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 
     generalize hr : y' 10 = r at *
     simp only [BitVec.reduceNot, BitVec.reduceAnd]
     sl_step Hc
-    sl_step Hc with O12
-    sl_steps Hc
-    sl_step Hc
-    split
-    · rename_i hh; exact absurd (by decide) hh
-    sl_step Hc
-    split
-    · rename_i h0
-      sl_steps Hc
-      sl_step Hc
-      ihave #RR : jitOk p e.fi 0 $$ []
-      · unfold jitOk; ileft; ipureintro; rfl
-      ihave F1 := mblock_freeable $$ [Hph Hpp Hpmbytes]
-      · iapply mblock_eq.2; isplitr; · ipureintro; exact hpm
-        isplitl [Hph]; iexact Hph; isplitl [Hpp]; iexact Hpp; iexact Hpmbytes
-      ihave F2 := mblock_freeable $$ [Hbh Hbp Hbytes]
-      · iapply mblock_eq.2; isplitr; · ipureintro; exact hbm
-        isplitl [Hbh]; iexact Hbh; isplitl [Hbp]; iexact Hbp; iexact Hbytes
-      ihave F3 := oldBlk_freeable $$ Hfo
-      ihave F4 := mblock_freeable $$ Hm1
-      ihave F5 := mblock_freeable $$ Hm2
-      ihave F6 := mblock_freeable $$ Hm3
-      ihave HJw := jJ_wand (j := e.j) (fp := e.fp) (fl := false) $$ [Hfn Hb16 Hb20 Hf40 Hf44 HD HGd HF H345 HP1 H348 H368 H372 HP2 H384]
-      · unfold jRest; iframe Hfn Hb16 Hb20 Hf40 Hf44 HD HGd H345 HP1 H348 H368 H372 HP2 H384
-        unfold jFailed; simp only [Bool.false_eq_true, if_false]; iexact HF
-      ihave Hs24 := slots_mv (b := S - 192#64) (by rfacts) $$ Hs24
-      ihave Hs := (slots_split_top (a := S - BitVec.ofNat 64 (8 * n)) (b := S - 192#64) (k := n) 24 (by omega)
-        (by apply BitVec.eq_of_toNat_eq; simp; omega)).2 $$ [Hs Hs24]
-      · iframe Hs Hs24
-      sl_regs z2 hz2
-      rcarry hz2
-      have hcl2 : Clobbers x z2 jcL2 := hclT.mono (by intro j hj; simp at hj ⊢; omega)
-      iapply gjc_out (R := fun a => iprop(jitOk p e.fi a)) (j := e.j) (Φ := Φ) (f := f) hn' hj hS hSx hsl
-        (by omega) (by rfacts) (by rfacts) hcl2 $$ Hc [RR] HA Hs [Hp24 F1] [Hb8 F2] [Hf32 F3] [H320 F4] [H328 F5]
-        [H336 F6] [H352 F7] [H360 F8] HJw Fs0 Fs480 F528 Fs536 F568 F576 F584
-      · rfacts; iexact RR
-      · iexists _; iframe Hp24 F1
-      · iexists _; iframe Hb8 F2
-      · iexists _; iframe Hf32 F3
-      · iexists _; iframe H320 F4
-      · iexists _; iframe H328 F5
-      · iexists _; iframe H336 F6
-      · iexists _; iframe H352 F7
-      · iexists _; iframe H360 F8
-      iintro %x' %hc HR' Hsl HA
-      unfold jcK
-      iapply K $$ %x' %hc HR' Hsl Hos HS He HA HB
-    · rename_i h0
-      sl_step Hc with O13
-      sl_step Hc
-      split
-      · rename_i hh; exact absurd (by decide) hh
-      unfold icRes
-      icases HIc with (%hz0 | ⟨%mem, %tab, %⟨hm8, ht4⟩, #Hj, #Htab, #Hcode, #Hpc⟩)
-      · exact absurd (hr ▸ hz0) h0
-      have hsz := compile_size_lt e.i (by rw [hfc]; omega) (by rw [hfc]; omega)
-      ihave #RR : jitOk p e.fi r $$ []
-      · unfold jitOk; iright; rw [jitCode_rv]; iexists e.i, mem, tab
-        isplitr; · ipureintro; exact ⟨hji hfl hsz, hr ▸ hm8, ht4⟩
-        isplitr; · rw [← hr]; iexact Hj
-        isplitr; · rw [← hr]; iexact Htab
-        isplitr; · iexact Hcode
-        imodintro; iintro %pc %hpc
-        unfold jcMap
-        ihave H := Hpc $$ %pc %hpc
-        unfold icOff at *; iexact H
-      ihave F1 := mblock_freeable $$ [Hph Hpp Hpmbytes]
-      · iapply mblock_eq.2; isplitr; · ipureintro; exact hpm
-        isplitl [Hph]; iexact Hph; isplitl [Hpp]; iexact Hpp; iexact Hpmbytes
-      ihave F2 := mblock_freeable $$ [Hbh Hbp Hbytes]
-      · iapply mblock_eq.2; isplitr; · ipureintro; exact hbm
-        isplitl [Hbh]; iexact Hbh; isplitl [Hbp]; iexact Hbp; iexact Hbytes
-      ihave F3 := oldBlk_freeable $$ Hfo
-      ihave F4 := mblock_freeable $$ Hm1
-      ihave F5 := mblock_freeable $$ Hm2
-      ihave F6 := mblock_freeable $$ Hm3
-      ihave HJw := jJ_wand (j := e.j) (fp := e.fp) (fl := false) $$ [Hfn Hb16 Hb20 Hf40 Hf44 HD HGd HF H345 HP1 H348 H368 H372 HP2 H384]
-      · unfold jRest; iframe Hfn Hb16 Hb20 Hf40 Hf44 HD HGd H345 HP1 H348 H368 H372 HP2 H384
-        unfold jFailed; simp only [Bool.false_eq_true, if_false]; iexact HF
-      ihave Hs24 := slots_mv (b := S - 192#64) (by rfacts) $$ Hs24
-      ihave Hs := (slots_split_top (a := S - BitVec.ofNat 64 (8 * n)) (b := S - 192#64) (k := n) 24 (by omega)
-        (by apply BitVec.eq_of_toNat_eq; simp; omega)).2 $$ [Hs Hs24]
-      · iframe Hs Hs24
-      sl_regs z2 hz2
-      rcarry hz2
-      have hcl2 : Clobbers x z2 jcL2 := hclT.mono (by intro j hj; simp at hj ⊢; omega)
-      iapply gjc_out (R := fun a => iprop(jitOk p e.fi a)) (j := e.j) (Φ := Φ) (f := f) hn' hj hS hSx hsl
-        (by omega) (by rfacts) (by rfacts) hcl2 $$ Hc [RR] HA Hs [Hp24 F1] [Hb8 F2] [Hf32 F3] [H320 F4] [H328 F5]
-        [H336 F6] [H352 F7] [H360 F8] HJw Fs0 Fs480 F528 Fs536 F568 F576 F584
-      · rfacts; try rw [hr]
-        iexact RR
-      · iexists _; iframe Hp24 F1
-      · iexists _; iframe Hb8 F2
-      · iexists _; iframe Hf32 F3
-      · iexists _; iframe H320 F4
-      · iexists _; iframe H328 F5
-      · iexists _; iframe H336 F6
-      · iexists _; iframe H352 F7
-      · iexists _; iframe H360 F8
-      iintro %x' %hc HR' Hsl HA
-      unfold jcK
-      iapply K $$ %x' %hc HR' Hsl Hos HS He HA HB
+    sl_regs z2 hz2
+    rcarry hz2
+    have hsz := compile_size_lt e.i (by rw [hfc]; omega) (by rw [hfc]; omega)
+    ihave #HIr : (jcRes r (compile e.i).buf ∗ jitOk p e.fi r) $$ [HIc]
+    · unfold icRes
+      icases HIc with (%hz0 | ⟨%mem, %tab, %⟨hm8, ht4, hm4⟩, #Hj, #Htab, #Hcode, #Hrd, #Hpc⟩)
+      · isplitl []
+        · unfold jcRes; ileft; ipureintro; exact hz0
+        · unfold jitOk; ileft; ipureintro; exact hz0
+      isplitl []
+      · unfold jcRes; iright; iexists mem
+        isplitr; · ipureintro; exact ⟨hm8, hm4⟩
+        isplitr; · iexact Hj
+        iexact Hrd
+      unfold jitOk; iright; rw [jitCode_rv]; iexists e.i, mem, tab
+      isplitr; · ipureintro; exact ⟨hji hfl hsz, hm8, ht4⟩
+      isplitr; · iexact Hj
+      isplitr; · iexact Htab
+      isplitr; · iexact Hcode
+      imodintro; iintro %pc %hpc
+      unfold jcMap
+      ihave H := Hpc $$ %pc %hpc
+      unfold icOff at *; iexact H
+    icases HIr with ⟨#HJR, #RR⟩
+    ihave Hs24 := slots_mv (b := S - 192#64) (by rfacts) $$ Hs24
+    ihave Hs := (slots_split_top (a := S - BitVec.ofNat 64 (8 * n)) (b := S - 192#64) (k := n) 24 (by omega)
+      (by apply BitVec.eq_of_toNat_eq; simp; omega)).2 $$ [Hs Hs24]
+    · iframe Hs Hs24
+    ihave Hst := (jd_join hsl).2 $$ [Hk Hs]
+    · iframe Hk Hs
+    ihave HWr := Hcl $$ Hos HS He HA HB
+    unfold jGuards
+    icases HGd with ⟨%vs, %hv, Hg56, Hg312, Hg316⟩
+    ihave Hfn := ptsN_mv (b := S + 32#64) hj $$ Hfn
+    ihave Hb16 := ptsN_mv (b := S + 48#64) (by rw [hj]; bv_omega) $$ Hb16
+    ihave Hp24 := ptsN_mv (b := S + 56#64) (by rw [hj]; bv_omega) $$ Hp24
+    ihave Hg316 := ptsN_mv (b := S + 348#64) (by rw [hj]; bv_omega) $$ Hg316
+    have hPv : ∀ (t : Nat) (v : Int), (compile e.i).pcMap[t]? = some v → 0 ≤ v →
+        v ≤ (compile e.i).buf.length ∧ 0 ≤ e.fi.fc.depthAt t := fun t v ht h0 => by
+      have htl : t < e.i.fc.len := by rw [hfc, ← hP]; exact (List.getElem?_eq_some_iff.1 ht).1
+      rw [← hfc]; exact jd_compile_pcMap_le e.i htl ht h0
+    ihave #O12' : □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, b12⟩) $$ []
+    · rw [show (&opt#64 + 12#64 : BitVec 64) = 1073873268#64 by bv_omega]; iexact O12
+    ihave #O13' : □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, b13⟩) $$ []
+    · rw [show (&opt#64 + 13#64 : BitVec 64) = 1073873269#64 by bv_omega]; iexact O13
+    iapply jc_dbg (y := z2) (f := f) (Φ := Φ) (pr := e.pm) (S := S) (fp := e.fp) (pmA := pmA) (fi := e.fi) (C := (compile e.i).buf) (P := (compile e.i).pcMap) (K := n + k) (nj := nj)
+      (r := r) (by rfacts) (by rfacts) (by rfacts) (by rfacts <;> rfl) (by rfacts) (by rfacts) hS hsl hkd e.hpm
+      hbuf.2.2.1 (by omega) hP hPv (by rw [hPM]; exact hx1)
+      $$ Hc HC HΦ Ho O12' O13' HJR Fs0 Hfn Hb16 Hp24 Hpmbytes Hg316 Fs480 Fs536 Hst HWr Hg Hjn
+    iintro %w3 %f3 %⟨hjd, h22, hfa⟩ Fs0 Hfn Hb16 Hp24 Hpmbytes Hg316 Fs480 Fs536 Hst HWr Hg Hjn
+    obtain ⟨hcl2, h30, h32⟩ := jd_regs hclT hjd
+    ihave Hfn := ptsN_mv (b := e.j) hj.symm $$ Hfn
+    ihave Hb16 := ptsN_mv (b := e.j + 16#64) (by rw [hj]; bv_omega) $$ Hb16
+    ihave Hp24 := ptsN_mv (b := e.j + 24#64) (by rw [hj]; bv_omega) $$ Hp24
+    ihave Hg316 := ptsN_mv (b := e.j + 316#64) (by rw [hj]; bv_omega) $$ Hg316
+    ihave F1 := mblock_freeable $$ [Hph Hpp Hpmbytes]
+    · iapply mblock_eq.2; isplitr; · ipureintro; exact hpm
+      isplitl [Hph]; iexact Hph; isplitl [Hpp]; iexact Hpp; iexact Hpmbytes
+    ihave F2 := mblock_freeable $$ [Hbh Hbp Hbytes]
+    · iapply mblock_eq.2; isplitr; · ipureintro; exact hbm
+      isplitl [Hbh]; iexact Hbh; isplitl [Hbp]; iexact Hbp; iexact Hbytes
+    ihave F3 := oldBlk_freeable $$ Hfo
+    ihave F4 := mblock_freeable $$ Hm1
+    ihave F5 := mblock_freeable $$ Hm2
+    ihave F6 := mblock_freeable $$ Hm3
+    ihave HJw := jJ_wand (j := e.j) (fp := e.fp) (fl := false) $$ [Hfn Hb16 Hb20 Hf40 Hf44 HD Hg56 Hg312 Hg316 HF H345 HP1 H348 H368 H372 HP2 H384]
+    · unfold jRest
+      isplitl [Hfn]; · iexact Hfn
+      isplitl [Hb16]; · iexact Hb16
+      isplitl [Hb20]; · iexact Hb20
+      isplitl [Hf40]; · iexact Hf40
+      isplitl [Hf44]; · iexact Hf44
+      isplitl [HD]; · iexact HD
+      isplitl [Hg56 Hg312 Hg316]
+      · unfold jGuards; iexists vs; isplitr; · ipureintro; exact hv
+        isplitl [Hg56]; · iexact Hg56
+        isplitl [Hg312]; · iexact Hg312
+        iexact Hg316
+      isplitl [HF]
+      · unfold jFailed; simp only [Bool.false_eq_true, if_false]; iexact HF
+      iframe H345 HP1 H348 H368 H372 HP2 H384
+    ihave ⟨Hk, Hs⟩ := (jd_join hsl).1 $$ Hst
+    ihave ⟨HA, HAc⟩ := jd_alloc $$ HWr
+    iapply gjc_out (R := fun a => iprop(jitOk p e.fi a)) (j := e.j) (Φ := Φ) (f := f3) hn' hj hS hSx (by omega)
+      (by omega) (by rw [h30]; rfacts) (by rw [h32]; rfacts) hcl2 $$ Hc [RR] HA Hs [Hp24 F1] [Hb8 F2] [Hf32 F3]
+      [H320 F4] [H328 F5] [H336 F6] [H352 F7] [H360 F8] HJw Fs0 Fs480 F528 Fs536 F568 F576 F584
+    · rw [h22]; iexact RR
+    · iexists _; iframe Hp24 F1
+    · iexists _; iframe Hb8 F2
+    · iexists _; iframe Hf32 F3
+    · iexists _; iframe H320 F4
+    · iexists _; iframe H328 F5
+    · iexists _; iframe H336 F6
+    · iexists _; iframe H352 F7
+    · iexists _; iframe H360 F8
+    iintro %x' %hc HR' Hsl HA
+    unfold jcK
+    iapply K $$ %x' %f3 %⟨hc, hfa⟩ HR' Hsl Hk [HAc HA] Hg Hjn
+    iapply HAc $$ HA
   · simp only [if_true]
     try rw [if_pos (by decide)]
     unfold jFix jTypes jPcMap jBuf
@@ -508,19 +574,23 @@ theorem gjc_fin {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 
     ihave HJw := jJ_wand (j := e.j) (fp := e.fp) (fl := true) $$ [Hfn Hb16 Hb20 Hf40 Hf44 HD HGd HF H345 HP1 H348 H368 H372 HP2 H384]
     · unfold jRest; iframe Hfn Hb16 Hb20 Hf40 Hf44 HD HGd H345 HP1 H348 H368 H372 HP2 H384
       unfold jFailed; simp only [if_true]; iexact HF
-    sl_step Hc
-    sl_step Hc with O12
-    sl_step Hc
-    split; rotate_left; · rename_i hh; exact absurd (by decide) hh
-    sl_steps Hc
-    sl_step Hc
     sl_regs z hz
     rcarry hz
-    have hcl2 : Clobbers x z jcL2 := hclT.mono (by intro j hj; simp at hj ⊢; omega)
-    iapply gjc_out (R := fun a => iprop(jitOk p e.fi a)) (j := e.j) (Φ := Φ) (f := f) hn' hj hS hSx hsl (by omega)
-      (by rfacts) (by rfacts) hcl2 $$ Hc [] HA Hs [Hp24 F1] [Hb8 F2] [Hf32 F3] [H320 F4] [H328 F5] [H336 F6] [H352 F7] [H360 F8]
+    ihave HWr := Hcl $$ Hos HS He HA HB
+    ihave Hst := (jd_join hsl).2 $$ [Hk Hs]
+    · iframe Hk Hs
+    ihave #O12' : □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, b12⟩) $$ []
+    · rw [show (&opt#64 + 12#64 : BitVec 64) = 1073873268#64 by bv_omega]; iexact O12
+    iapply jc_fail (y := z) (f := f) (Φ := Φ) (pr := e.pm) (S := S) (fp := e.fp) (fi := e.fi) (K := n + k) (by rfacts) (by rfacts) (by rfacts) (by rfacts) hS hsl
+      (by omega) e.hpm $$ Hc HC Ho O12' Hst HWr
+    iintro %w3 %f3 %⟨hjd, h22, hfa⟩ Hst HWr
+    obtain ⟨hcl2, h30, h32⟩ := jd_regs hclT hjd
+    ihave ⟨Hk, Hs⟩ := (jd_join hsl).1 $$ Hst
+    ihave ⟨HA, HAc⟩ := jd_alloc $$ HWr
+    iapply gjc_out (R := fun a => iprop(jitOk p e.fi a)) (j := e.j) (Φ := Φ) (f := f3) hn' hj hS hSx (by omega)
+      (by omega) (by rw [h30]; rfacts) (by rw [h32]; rfacts) hcl2 $$ Hc [] HA Hs [Hp24 F1] [Hb8 F2] [Hf32 F3] [H320 F4] [H328 F5] [H336 F6] [H352 F7] [H360 F8]
       HJw Fs0 Fs480 F528 Fs536 F568 F576 F584
-    · unfold jitOk; ileft; ipureintro; rfacts
+    · unfold jitOk; ileft; ipureintro; exact h22
     · iexists _; iframe Hp24 F1
     · iexists _; iframe Hb8 F2
     · iexists _; iframe Hf32 F3
@@ -531,7 +601,8 @@ theorem gjc_fin {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 
     · iexists _; iframe H360 F8
     iintro %x' %hc HR' Hsl HA
     unfold jcK
-    iapply K $$ %x' %hc HR' Hsl Hos HS He HA HB
+    iapply K $$ %x' %f3 %⟨hc, hfa⟩ HR' Hsl Hk [HAc HA] Hg Hjn
+    iapply HAc $$ HA
 
 end
 end SafeJIT.Jit

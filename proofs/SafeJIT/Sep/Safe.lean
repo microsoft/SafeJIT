@@ -1,4 +1,5 @@
 import SafeJIT.HoldsLink
+import SafeJIT.ElfCheck
 import SafeJIT.Sep.Boot
 import SafeJIT.Sep.CompProg
 import SafeJIT.Jit.Arith
@@ -15,6 +16,7 @@ import SafeJIT.Jit.Enter
 import SafeJIT.Jit.ForgetAllBin
 import SafeJIT.Jit.IntOps
 import SafeJIT.Jit.Inv
+import SafeJIT.Jit.JcDbg
 import SafeJIT.Jit.JcSpec
 import SafeJIT.Jit.JtpBin
 import SafeJIT.Jit.LdxBin
@@ -85,6 +87,8 @@ import SafeJIT.Sep.CompStmtPP
 import SafeJIT.Sep.CompTok
 import SafeJIT.Sep.CompTokIs
 import SafeJIT.Sep.CompVarDecl
+import SafeJIT.Sep.Disasm
+import SafeJIT.Sep.RvDisasm
 import SafeJIT.Sep.Eq
 import SafeJIT.Sep.Fmt
 import SafeJIT.Sep.FmtE
@@ -244,6 +248,10 @@ spec_link SafeJIT.Sep.strtod_spec
 spec_link SafeJIT.Sep.tn_5c4
 spec_link SafeJIT.Sep.ts_entry
 spec_link SafeJIT.Sep.to_string_spec
+spec_link SafeJIT.Sep.print_value_spec
+spec_link SafeJIT.Sep.disasm_insn_spec
+spec_link SafeJIT.Sep.disasm_function_spec
+spec_link SafeJIT.Sep.rv_disasm_spec
 spec_link SafeJIT.Sep.to_number_spec
 spec_link SafeJIT.Sep.to_int32_spec
 spec_link SafeJIT.Sep.bo_int
@@ -359,6 +367,8 @@ spec_link SafeJIT.Jit.patch_bin
 spec_link SafeJIT.Jit.ldx_bin
 spec_link SafeJIT.Jit.sdx_bin
 spec_link SafeJIT.Jit.strategy_spec
+spec_link SafeJIT.Jit.jc_dbg
+spec_link SafeJIT.Jit.jc_fail
 spec_link SafeJIT.Jit.jit_enter_spec
 spec_link SafeJIT.Jit.jit_has_entry_spec
 spec_link SafeJIT.Sep.memset_spec
@@ -507,10 +517,15 @@ spec_link SafeJIT.Sep.cp_spec
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 
-/-- **Memory safety of `safejit`.**  Started on any arguments without the debugging options
-and on any file system, the `safejit` executable never gets stuck: it never executes an
-invalid instruction, never accesses memory outside the mappings it is allowed to access, and
-only makes well-formed system calls — including in the code its JIT compiler generates. -/
-theorem memory_safe : BinarySafeOn NoDbg := memory_safe_of_cp (by intro _ _; exact cp_spec)
+/-- **Memory safety of `safejit`.**  Started on any arguments (including the debugging options
+`--trace-jit`, `--dump-jit` and `--dump-bytecode`) and on any file system, the `safejit`
+executable never gets stuck: it never executes an invalid instruction, never accesses memory
+outside the mappings it is allowed to access, and only makes well-formed system calls —
+including in the code its JIT compiler generates. -/
+theorem memory_safe : BinarySafe := memory_safe_of_cp (by intro _ _; exact cp_spec)
+
+/-- `memory_safe`, stated over the raw bytes of the `safejit` file (`ElfFile.file`) read through
+the ELF semantics of `Proc/Elf.lean`, so the decoded image `Image.lean` need not be trusted. -/
+theorem memory_safe_elf : ElfSafe := elfSafe_iff.2 memory_safe
 
 end SafeJIT.Sep

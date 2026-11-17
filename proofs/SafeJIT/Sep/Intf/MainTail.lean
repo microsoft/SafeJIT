@@ -31,13 +31,13 @@ NUL-terminated source `bs` (which it may keep), it returns a value it is safe to
 on a syntax error). -/
 def CP : IP := iprop(□ ∀ (x f : Nat → BitVec 64) (Φ : Byte → IP) (pm : Perm) (ob bs fname : List Byte),
   ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧ 8 * cpW ≤ (x 2).toNat ∧ ob.length = 16 ∧
-    ob.getD 14 0 = 0 ∧ bs.length ≤ 2 ^ 30 ∧ fname.length < 2 ^ 47 ∧ x 11 ≠ 0 ∧ 0 < (x 10).toNat ∧
+    bs.length ≤ 2 ^ 30 ∧ fname.length < 2 ^ 47 ∧ x 11 ≠ 0 ∧ 0 < (x 10).toNat ∧
     (x 10).toNat + bs.length < 2 ^ 64⌝ -∗
   □ rtCtx pm -∗ □ Φ 1 -∗ □ bytesQ optA .discard rwPerm ob -∗ □ cstrQ (x 11) .discard rwPerm fname -∗
   bytesAt (x 10) rwPerm (bs ++ [0]) -∗ cpVars -∗ slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW -∗
-  rtWorld -∗ globalsInv -∗
+  rtWorld -∗ globalsInv -∗ joinSt 0 -∗
   (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (objTag ||| x' 10) -∗
-    slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW -∗ rtWorld -∗ globalsInv -∗
+    slots (x 2 - BitVec.ofNat 64 (8 * cpW)) cpW -∗ rtWorld -∗ globalsInv -∗ joinSt 0 -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
   WP (AExpr.run ⟨&compile_program#64, x, f⟩) {{ Φ }})
 /-! ## The tail of `main` -/
@@ -48,11 +48,12 @@ def mtW : Nat := 172 + viW + cpW + vcW 0 0
 abbrev mtK (sp : Addr) (Φ : Byte → IP) : IP :=
   iprop(∀ (HG' : HeapGS) x' f', ⌜x' 0 = 0 ∧ x' 2 = sp ∧ x' 3 = gpAddr⌝ -∗
     slots (sp - BitVec.ofNat 64 (8 * mtW)) mtW -∗ rtWorld (HG := HG') -∗ WP (AExpr.run ⟨&main+0x1ac#64, x', f'⟩) {{ Φ }})
-/-- `opt`'s padding and debugging flags, all zero. -/
-def optRest : IP := iprop(bytesAt &opt+0x1#64 rwPerm [0, 0, 0] ∗ bytesAt &opt+0xc#64 rwPerm [0, 0, 0, 0])
+/-- `opt`'s padding, all zero. -/
+def optRest : IP := iprop(bytesAt &opt+0x1#64 rwPerm [0, 0, 0] ∗ bytesAt &opt+0xf#64 rwPerm [0])
 /-- The bytes of `opt`. -/
-def optOb (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) : List Byte :=
-  bytesOf 1 b ++ ([0, 0, 0] ++ (bytesOf 4 thr ++ (bytesOf 4 md ++ [0, 0, 0, 0])))
+def optOb (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) (tj dj db : BitVec (8 * 1)) : List Byte :=
+  bytesOf 1 b ++ ([0, 0, 0] ++ (bytesOf 4 thr ++ (bytesOf 4 md ++
+    (bytesOf 1 tj ++ (bytesOf 1 dj ++ (bytesOf 1 db ++ [0]))))))
 section tail
 variable {sp : Addr} {Φ : Byte → IP} (hsp : sp.toNat % 16 = 0) (hsl : 8 * mtW ≤ sp.toNat)
 

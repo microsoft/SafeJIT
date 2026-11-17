@@ -180,8 +180,8 @@ theorem lex_z1 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
   have hy3 : y 3 = gpAddr := (hy.1 3 (by decide)).trans hgp
   have h9 := hy.2.2.2
   iintro #HC #HΦ #Hb K HF ⟨%v0, %v1, %v2, %v3, %v4, %v5, T0, T1, T2, T3, T4, T5⟩ HV HW HL
-  ihave ⟨Va, %w, Vl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Va, ⟨%w, Vl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
   sl_step Hc
@@ -198,8 +198,8 @@ theorem lex_z1 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
   all_goals try (rw [h9]; bv_omega)
   sl_step Hc with Vl
   all_goals try (rw [hy3]; rfl)
-  ihave HV : cpVarsF fa $$ [Va Vl]
-  · unfold cpVarsF; iframe Va; iexists _; iexact Vl
+  ihave HV : cpVarsF fa $$ [Va Vl HJ0]
+  · unfold cpVarsF; iframe Va HJ0; iexists _; iexact Vl
   sl_step Hc
   sl_cases e
   · sl_regs w hw
@@ -253,8 +253,8 @@ theorem lex_z2 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
   have hy3 : y 3 = gpAddr := (hy.1 3 (by decide)).trans hgp
   have h9 := hy.2.2.2
   iintro #HC #HΦ #Hb K HF ⟨%v0, %v1, %v2, %v3, %v4, %v5, T0, T1, T2, T3, T4, T5⟩ HV HW HL
-  ihave ⟨Va, %w, Vl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Va, ⟨%w, Vl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   ihave #HR := cCtx_rt $$ HC
   ihave #Hc := rtCtx_code $$ HR
   sl_step Hc
@@ -271,8 +271,8 @@ theorem lex_z2 {y g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32}
   all_goals try (rw [h9]; bv_omega)
   sl_step Hc with Vl
   all_goals try (rw [hy3]; rfl)
-  ihave HV : cpVarsF fa $$ [Va Vl]
-  · unfold cpVarsF; iframe Va; iexists _; iexact Vl
+  ihave HV : cpVarsF fa $$ [Va Vl HJ0]
+  · unfold cpVarsF; iframe Va HJ0; iexists _; iexact Vl
   sl_regs w hw
   iapply lex_d2 hx0 hgp hsp hsl hal hal11 hbs (y := w) (o := o) (ln := ln) (by rw [← hw]; lxr hy) hg
     (by rw [← hw]; sl_simp; exact h15) (by rw [← hw]; sl_simp; exact h18)

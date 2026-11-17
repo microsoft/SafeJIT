@@ -1,4 +1,5 @@
 import SafeJIT.Jit.GFix
+import SafeJIT.Jit.Intf.JcDbg
 
 /-! # `install_code`: copying the code to executable memory and building the `JitCode` -/
 
@@ -260,10 +261,18 @@ theorem ic_slots {s : Addr} {w0 w1 w2 w3 w4 w5 : BitVec (8 * 8)} :
   iapply slots_succ.2; isplitl [F5]; · iexists _; iexact F5
   simp only [slots]; iempintro
 
+theorem ic_codeRd (C : List W) (rest : List Byte) (B : Addr) :
+    bytesQ B .discard (Perm.ofProt 5#64) (codeBytes C ++ rest) ⊢ codeRd B C := by
+  iintro H
+  ihave ⟨#H, -⟩ := (bytesQ_append _ _ B).1 $$ H
+  ihave #Hp := ic_code_ptsQ C B $$ H
+  unfold codeRd
+  iexact Hp
+
 /-- What `install_code` returns: `NULL`, or a `JitCode` with the code `C` and the `pc_map` of `P`. -/
 def icRes (r : Addr) (C : List W) (P : List Int) (n : Nat) : IP :=
-  iprop(⌜r = 0⌝ ∨ ∃ mem tab : Addr, ⌜r.toNat % 8 = 0 ∧ tab.toNat % 4 = 0⌝ ∗
-    ptsN r .discard rwPerm 8 mem ∗ ptsN (r + 16#64) .discard rwPerm 8 tab ∗ codeAt mem C ∗
+  iprop(⌜r = 0⌝ ∨ ∃ mem tab : Addr, ⌜r.toNat % 8 = 0 ∧ tab.toNat % 4 = 0 ∧ mem.toNat % 4 = 0⌝ ∗
+    ptsN r .discard rwPerm 8 mem ∗ ptsN (r + 16#64) .discard rwPerm 8 tab ∗ codeAt mem C ∗ codeRd mem C ∗
     □ (∀ pc, ⌜pc < n⌝ → ptsN (tab + BitVec.ofNat 64 (4 * pc)) .discard rwPerm 4 (icOff (P.getD pc (-1)))))
 
 set_option maxRecDepth 20000 in
@@ -441,6 +450,7 @@ theorem w_installCode {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr
   ihave #Hcode := ic_codeAt_intro (p := Perm.ofProt 5#64) (B := v) (by decide) C
     (List.replicate (pageUp (4 * C.length) - 4 * C.length) 0) (by omega) (by omega) (by omega) $$ [Hm Hk]
   · iframe Hm Hk
+  ihave #Hrd := ic_codeRd C _ v $$ Hm
   sl_step Hc
   sl_step Hc
   sl_regs z9 hz9
@@ -521,6 +531,7 @@ theorem w_installCode {y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pr
     isplitr; · iexact Hj0
     isplitr; · iapply ptsN_mv (by bv_omega) $$ Hj16
     isplitr; · iexact Hcode
+    isplitr; · iexact Hrd
     imodintro; iintro %pc %hpc
     ihave H := Hpc $$ %pc %(by rw [icOffs_length]; omega)
     rw [icOffs_getD P hpc]; iexact H

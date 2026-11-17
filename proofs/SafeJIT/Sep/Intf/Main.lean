@@ -40,8 +40,6 @@ theorem cstr_drop {a : Addr} {p : Perm} {s : List Byte} (k : Nat) (hk : k ≤ s.
   unfold cstrQ; iintro ⟨-, H⟩
   ihave ⟨-, H⟩ := (bytesQ_split (s ++ [0]) k a).1 $$ H
   rw [List.drop_append_of_le_length hk, Nat.min_eq_left (by simp; omega)]; iexact H
-/-- The debugging options, which `main_spec` excludes. -/
-def Dbg (s : List Byte) : Prop := s = sTr ∨ s = sDj ∨ s = sDb
 /-- The `argv` array at `a`: pointers to the given strings, then `NULL`. -/
 def argvAt : Addr → List (Addr × List Byte) → IP
   | a, [] => ptsN a .discard rwPerm 8 0#64
@@ -59,13 +57,17 @@ theorem argvHd_open {a : Addr} :
 /-- The script argument found so far (`s8`): none, or a C string. -/
 def fileArg (a : Addr) : IP :=
   iprop(⌜a = 0⌝ ∨ ∃ s : List Byte, ⌜a ≠ 0 ∧ s.length < 2 ^ 47⌝ ∗ cstrQ a .discard rwPerm s)
-/-- The options `main` writes: `opt.jit`, `opt.jit_threshold` and `opt.max_deopts`. -/
-def optSt : IP := iprop(∃ (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)),
+/-- The options `main` writes: `opt.jit`, `opt.jit_threshold`, `opt.max_deopts`,
+`opt.trace_jit`, `opt.dump_jit` and `opt.dump_bytecode`. -/
+def optSt : IP := iprop(∃ (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) (tj dj db : BitVec (8 * 1)),
   ptsN &opt#64 (.own 1) rwPerm 1 b ∗ ptsN &opt+0x4#64 (.own 1) rwPerm 4 thr ∗
-  ptsN &opt+0x8#64 (.own 1) rwPerm 4 md)
-theorem optSt_open : optSt ⊢ ∃ (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)),
+  ptsN &opt+0x8#64 (.own 1) rwPerm 4 md ∗ ptsN &opt+0xc#64 (.own 1) rwPerm 1 tj ∗
+  ptsN &opt+0xd#64 (.own 1) rwPerm 1 dj ∗ ptsN &opt+0xe#64 (.own 1) rwPerm 1 db)
+theorem optSt_open : optSt ⊢ ∃ (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) (tj dj db : BitVec (8 * 1)),
     ptsN &opt#64 (.own 1) rwPerm 1 b ∗ ptsN &opt+0x4#64 (.own 1) rwPerm 4 thr ∗
-    ptsN &opt+0x8#64 (.own 1) rwPerm 4 md := by unfold optSt; exact .rfl
+    ptsN &opt+0x8#64 (.own 1) rwPerm 4 md ∗ ptsN &opt+0xc#64 (.own 1) rwPerm 1 tj ∗
+    ptsN &opt+0xd#64 (.own 1) rwPerm 1 dj ∗ ptsN &opt+0xe#64 (.own 1) rwPerm 1 db := by
+  unfold optSt; exact .rfl
 /-- Read-only context of the option loop. -/
 def mCtx (pm : Perm) (Φ : Byte → IP) : IP :=
   iprop(⌜pm.r = true⌝ ∗ textCode ∗ fmtRo pm ∗ roImg pm ∗ Φ 2)
@@ -99,7 +101,7 @@ section iter
 variable {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byte} {m : Nat}
   (hb : s0.toNat + 8 * (m + 1) < 2 ^ 64) (he : e.1 ≠ 0 ∧ e.2.length < 2 ^ 47)
   (hn : 0 < m → ∀ y', MLSt sp av y' → y' 8 = s0 + 8 → y' 18 = s0 + BitVec.ofNat 64 (8 * (m + 1)) →
-    ⊢ mlAt (argvAt (s0 + 8) t) sp av f Φ pm &main+0x90#64 y') (hnd : ¬ Dbg e.2)
+    ⊢ mlAt (argvAt (s0 + 8) t) sp av f Φ pm &main+0x90#64 y')
 
 end iter
 
@@ -109,7 +111,7 @@ theorem argvAt_cons {a : Addr} {e : Addr × List Byte} {t : List (Addr × List B
 include hsp hsl hav in
 /-- The option loop over `argv[1..]`. -/
 spec_theorem ml_loop (t : List (Addr × List Byte)) {s0 : Addr} {e : Addr × List Byte}
-    {y : Nat → BitVec 64} (hnd : ∀ x ∈ e :: t, ¬ Dbg x.2) (hal : s0.toNat % 8 = 0)
+    {y : Nat → BitVec 64} (hal : s0.toNat % 8 = 0)
     (hb : s0.toNat + 8 * (t.length + 1) < 2 ^ 64)
     (hst : MLSt sp av y) (h8 : y 8 = s0) (h18 : y 18 = s0 + BitVec.ofNat 64 (8 * (t.length + 1))) :
     ⊢ mlAt (argvAt s0 (e :: t)) sp av f Φ pm &main+0x90#64 y

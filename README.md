@@ -71,10 +71,10 @@ reduce the damage. A proof can remove the bug class.
 ## What is proved
 
 ```lean
-theorem memory_safe : BinarySafeOn NoDbg  -- proofs/SafeJIT/Sep/Safe.lean
+theorem memory_safe : BinarySafe  -- proofs/SafeJIT/Sep/Safe.lean
 ```
 
-For **every** command line (without the three debugging flags `--trace-jit`, `--dump-jit` and
+For **every** command line (including the debugging flags `--trace-jit`, `--dump-jit` and
 `--dump-bytecode`) and **every** file system, the statically linked RV64 ELF binary `safejit`,
 executed instruction by instruction on the official
 [Sail RISC-V model](https://github.com/riscv/sail-riscv), never gets stuck. It never executes an
@@ -257,18 +257,28 @@ already done. Our assessment of the current proof:
    code stays immutable. The JIT fast path (`Jit/PropRt.lean`) checks the cached shape and
    loads or stores the slot directly. On a miss it calls `rt_get_prop`/`rt_set_prop`, which
    updates the cache. The shape transitions on a store are proven in `Sep/PropSet.lean`.
-2. **Register allocation with deopt metadata**, together with type facts across loops and
-   bounds-check elimination. Verified guard elimination across back-edges is the class of
-   bugs behind CVE-2019-8518. *In progress:* the first five locals now live in callee-saved
-   registers (`s0`, `s8`–`s11`). The prologue loads them, and helper calls and the deopt exit
-   spill them back to the frame (`spillCode`/`fillCode` in `Jit/Prologue.lean`), so the frame
-   is still complete whenever anyone else can observe it.
+2. ~~**Register allocation with deopt metadata.**~~ Done. The first five locals live in
+   callee-saved registers (`s0`, `s8`–`s11`). The prologue loads them, and helper calls and
+   the deopt exit spill them back to the frame (`spillCode`/`fillCode` in
+   `Jit/Prologue.lean`), so the frame is still complete whenever anyone else can observe it.
    The operand stack is virtual as well: the top stack slots may stay *pending* in a register,
    a local or a constant (`jResP` in `Jit/Ops.lean`) and are flushed to the frame before
    merge points, helper calls and exits; each op's deopt stub materializes the slots that
-   were pending at its start. This is also proven end to end.
-3. **JIT-code reclamation** (see above), together with collectable functions (closures).
-4. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
+   were pending at its start. This is proven end to end.
+3. **Type facts across loop back-edges.** The type tracker currently forgets everything at
+   merge points (`forget_all`), so every loop iteration re-checks the types of its locals.
+   Computing the facts as a fixpoint over the CFG, and proving the guard elimination sound
+   across back-edges, covers the class of bugs behind CVE-2019-8518.
+4. **Bounds-check elimination.** Array accesses always emit a bounds check (`jit.c`,
+   `gen_get_elem`). Eliminating it when an index is known to be in range (for example a loop
+   counter compared against `length`) needs range facts on top of item 3 and an invariant
+   that the array's length does not shrink in the meantime.
+5. **Wider register allocation.** Only `NLREG = 5` locals are register-allocated, and pending
+   stack slots (at most `NPOOL = 8`) are flushed at every merge point. Keeping pending state
+   across merge points (with a join of the register maps) would remove most of the remaining
+   frame traffic in loops.
+6. **JIT-code reclamation** (see above), together with collectable functions (closures).
+7. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
    of immediate practical relevance to the Linux kernel.
 
 ## Repository layout

@@ -195,17 +195,23 @@ def jcEnv (os : OS) (pm : Perm) (fi : FnInfo) (fb : List Byte) (S p : Addr) (hpm
   { os := os, pm := pm, fi := fi, i := jcIn fi fb, j := S + 32#64, fp := p, fbp := fi.fbP,
     hfc := rfl, hpm := hpm, hj := by bv_omega, hfp := hfp, hfb := rfl, hfbl := hfb, hnl := hnl }
 
+variable [HG : HeapGS] [Holds SafeJIT.Jit.jc_dbg.Stmt] [Holds SafeJIT.Jit.jc_fail.Stmt]
+
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in
 /-- `jit_compile` from `+0x68` (the allocation of `ltype`) to the return. -/
 theorem gjc_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {fi : FnInfo} {fb : List Byte}
-    {p S : Addr} (hx0 : y 0 = 0) (hgp : y 3 = gpAddr) (r2' : y 2 = S) (r9 : y 9 = p)
+    {p S : Addr} {k nj : Nat} {b12 b13 : BitVec 8} (hx0 : y 0 = 0) (hgp : y 3 = gpAddr) (r2' : y 2 = S) (r9 : y 9 = p)
     (hclT : Clobbers x y jcL) (hSx : S = x 2 - 592#64) (hS : S.toNat % 16 = 0) (hSl : 768 ≤ S.toNat)
     (hfp : p.toNat % 8 = 0) (hpm : pm.r = true) (hfb : fb.length = fi.fc.len)
     (hww : fi.fc.CodeWF ∧ fi.fc.WalkWF) (b3 : fi.fc.nlocals ≤ 65535) (b4 : 1 ≤ fi.fc.maxStack)
-    (b5 : fi.fc.maxStack ≤ 30001) (h15 : xmSize (y 15) = max fi.fc.nlocals 1) :
+    (b5 : fi.fc.maxStack ≤ 30001) (h15 : xmSize (y 15) = max fi.fc.nlocals 1)
+    (hsk : 8 * (170 + k) ≤ (x 2).toNat) (hkd : diW nj ≤ 96 + k) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ □ roImg pm -∗
-      □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗ □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
+      □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, b12⟩) -∗ □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, b13⟩) -∗
+      □ rtCtx pm -∗ □ objAt p (.fn fi) -∗
+      (osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗ rtWorld) -∗
+      globalsInv -∗ joinSt nj -∗ slots (x 2 - BitVec.ofNat 64 (8 * (170 + k))) k -∗
       slots (S - 768#64) 96 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
       bytesQ fi.fbP (.own 1) rwPerm fb -∗
       slots S 4 -∗ slots (S + 480#64) 6 -∗ ptsN (S + 528#64) (.own 1) rwPerm 8 (x 22) -∗
@@ -224,12 +230,16 @@ theorem gjc_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       (∃ a : Addr, ptsN (S + 32#64 + 328#64) (.own 1) rwPerm 8 a ∗
         mblock a (4 * fi.fc.maxStack) (List.replicate (4 * fi.fc.maxStack) 0)) -∗
       ptsN (S + 32#64 + 336#64) (.own 1) rwPerm 8 0 -∗
-      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 1360#64) 170 -∗ osIs os -∗
-        stdStreams os -∗ errno -∗ allocInv -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
-        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f'⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 1360#64) 170 -∗
+        slots (x 2 - BitVec.ofNat 64 (8 * (170 + k))) k -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile+0x68#64, y, f⟩) {{ Φ }} := by
-  iintro #Hc #HR #HΦ #Hfn #HI #O12 #O13 Hlo Hos HS He HA Hfb Fs0 Fs480 F528 Fs536 F568 F576 F584
-    HJ0 HJb HJf HJde HJg HJF H345 HP1 H348 H352 H360 H368 H372 HP2 H384 HPc HT0 HT1 HJ336 K
+  iintro #Hc #HR #HΦ #Hfn #HI #O12 #O13 #HC #Ho Hcl Hg Hjn Hk Hlo Hos HS He HA Hfb Fs0 Fs480 F528 Fs536 F568
+    F576 F584 HJ0 HJb HJf HJde HJg HJF H345 HP1 H348 H352 H360 H368 H372 HP2 H384 HPc HT0 HT1 HJ336 K
+  have hka : x 2 - BitVec.ofNat 64 (8 * (170 + k)) = S - BitVec.ofNat 64 (8 * (96 + k)) := by
+    rw [hSx]; first | bv_omega | (apply BitVec.eq_of_toNat_eq; simp; omega)
+  have hsl' : 8 * (96 + k) ≤ S.toNat := by rw [hSx]; first | bv_omega | (simp; omega)
+  ihave Hk := slots_mv hka $$ Hk
   ihave #Hm := fnRo_ms $$ Hfn
   have hms := sext_ofNat (a := fi.fc.maxStack) (by omega)
   have hsh := sh3 (n := fi.fc.maxStack) (by omega)
@@ -399,33 +409,45 @@ theorem gjc_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
     rfl rfl rfl hww.2 hx0 hgp r2' r9 hclT $$ HP [HW]
   · unfold startState; iexact HW
   iintro %y6 %⟨y60, y63, y62, y69, hcl6⟩ HW
-  have Wf := gjc_fin (e := e) (Φ := Φ) (n := 96) (x := x) (y := y6) (f := f) (S := S) (p := p) (by omega) (by omega)
-    rfl hS hSx (by omega) y60 y63 y62 y69 hcl6 hww.1 (fun a b => ⟨rfl, rfl, rfl, rfl, rfl, rfl, a, b⟩)
+  have Wf := gjc_fin (e := e) (Φ := Φ) (n := 96) (k := k) (nj := nj) (x := x) (y := y6) (f := f) (S := S) (p := p)
+    (b12 := b12) (b13 := b13) (by omega) (by omega) rfl hS hSx hsl' hkd y60 y63 y62 y69 hcl6 hww.1 (fun a b => ⟨rfl, rfl, rfl, rfl, rfl, rfl, a, b⟩)
   simp only [BitVec.reduceAdd] at Wf
-  iapply Wf $$ HP O12 O13 HW Fs0 [HP1] [HP2] Fs480 F528 Fs536 F568 F576 F584
+  iapply Wf $$ HP O12 O13 [Hcl Hg Hjn Hk] HW Fs0 [HP1] [HP2] Fs480 F528 Fs536 F568 F576 F584
+  · unfold jcD; dsimp only [e, jcEnv, jcIn]
+    isplitr; · iexact HC
+    isplitr; · iexact Ho
+    isplitl [Hcl]; · iexact Hcl
+    isplitl [Hg]; · iexact Hg
+    isplitl [Hjn]; · iexact Hjn
+    iexact Hk
   · dsimp only [e, jcEnv]; iexact HP1
   · dsimp only [e, jcEnv]; iexact HP2
   unfold jcK
   dsimp only [e, jcEnv, jcIn]
-  iintro %x' %hx' Hok Hs Hos HS He HA Hfb
-  iapply K $$ %x' %hx' Hok [Hs] Hos HS He HA Hfb
-  iapply slots_mvk (by rw [hSx]; bv_omega) rfl $$ Hs
+  iintro %x' %f' %hx' Hok Hs Hk HW Hg Hjn
+  iapply K $$ %x' %f' %hx' Hok [Hs] [Hk] HW Hg Hjn
+  · iapply slots_mvk (by rw [hSx]; bv_omega) rfl $$ Hs
+  iapply slots_mv hka.symm $$ Hk
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in
 /-- `jit_compile(fn)`. -/
 theorem gjc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Perm} {fi : FnInfo} {fb : List Byte}
-    {p : Addr} (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 1360 ≤ (x 2).toNat)
-    (h10 : x 10 = p) (hfp : p.toNat % 8 = 0) (hpm : pm.r = true) (hfb : fb.length = fi.fc.len) :
+    {p : Addr} {k nj : Nat} {b12 b13 : BitVec 8} (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
+    (hsl : 1360 ≤ (x 2).toNat) (h10 : x 10 = p) (hfp : p.toNat % 8 = 0) (hpm : pm.r = true)
+    (hfb : fb.length = fi.fc.len) (hsk : 8 * (170 + k) ≤ (x 2).toNat) (hkd : diW nj ≤ 96 + k) :
     ⊢ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ □ roImg pm -∗
-      □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗ □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) -∗
+      □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, b12⟩) -∗ □ ((&opt#64 + 13#64) ↦ₘ{.discard} ⟨rwPerm, b13⟩) -∗
+      □ rtCtx pm -∗ □ objAt p (.fn fi) -∗
+      (osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗ rtWorld) -∗
+      globalsInv -∗ joinSt nj -∗ slots (x 2 - BitVec.ofNat 64 (8 * (170 + k))) k -∗
       slots (x 2 - 1360#64) 170 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
       bytesQ fi.fbP (.own 1) rwPerm fb -∗
-      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 1360#64) 170 -∗ osIs os -∗
-        stdStreams os -∗ errno -∗ allocInv -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
-        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+      (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f'⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 1360#64) 170 -∗
+        slots (x 2 - BitVec.ofNat 64 (8 * (170 + k))) k -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
+        WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&jit_compile#64, x, f⟩) {{ Φ }} := by
-  iintro #Hc #HR #HΦ #Hfn #HI #O12 #O13 Hs Hos HS He HA Hfb K
+  iintro #Hc #HR #HΦ #Hfn #HI #O12 #O13 #HC #Ho Hcl Hg Hjn Hk Hs Hos HS He HA Hfb K
   ihave %hb := fnRo_bnd $$ Hfn
   obtain ⟨b1, b2, b3, b4, b5⟩ := hb
   ihave %hww := fnRo_ww $$ Hfn
@@ -538,23 +560,23 @@ theorem gjc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
   · sl_regs w hw
     rcarry hw
     have hnz : fi.fc.nlocals ≠ 0 := by rintro h; apply c; rw [h]; rfl
-    have Wt := gjc_tail (x := x) (y := w) (f := f) (os := os) (Φ := Φ) hx0 hgp r2' r9
+    have Wt := gjc_tail (x := x) (y := w) (f := f) (os := os) (Φ := Φ) (k := k) (nj := nj) (b12 := b12) (b13 := b13) hx0 hgp r2' r9
       (hclT.mono (by intro j hj; simp at hj ⊢; omega))
       hSx hS hSl hfp hpm hfb hww b3 b4 b5 (by
-        rw [r15]; unfold xmSize; rw [if_neg c, BitVec.toNat_ofNat]; omega)
+        rw [r15]; unfold xmSize; rw [if_neg c, BitVec.toNat_ofNat]; omega) hsk hkd
     simp only [BitVec.reduceAdd] at Wt
-    iapply Wt $$ Hc HR HΦ Hfn HI O12 O13 Hlo Hos HS He HA Hfb Fs0 Fs480 F528 Fs536 F568 F576 F584
+    iapply Wt $$ Hc HR HΦ Hfn HI O12 O13 HC Ho Hcl Hg Hjn Hk Hlo Hos HS He HA Hfb Fs0 Fs480 F528 Fs536 F568 F576 F584
         HJ0 HJb HJf HJde HJg HJF H345 HP1 H348 H352 H360 H368 H372 HP2 H384 HPc HT0 HT1 HJ336 K
   · sl_step Hc
     sl_regs w hw
     rcarry hw
     have e0 : fi.fc.nlocals = 0 := by
       have := congrArg BitVec.toNat (Classical.not_not.mp c); simp at this; omega
-    have Wt := gjc_tail (x := x) (y := w) (f := f) (os := os) (Φ := Φ) hx0 hgp r2' r9
+    have Wt := gjc_tail (x := x) (y := w) (f := f) (os := os) (Φ := Φ) (k := k) (nj := nj) (b12 := b12) (b13 := b13) hx0 hgp r2' r9
       (hclT.mono (by intro j hj; simp at hj ⊢; omega))
-      hSx hS hSl hfp hpm hfb hww b3 b4 b5 (by rw [r15, e0]; decide)
+      hSx hS hSl hfp hpm hfb hww b3 b4 b5 (by rw [r15, e0]; decide) hsk hkd
     simp only [BitVec.reduceAdd] at Wt
-    iapply Wt $$ Hc HR HΦ Hfn HI O12 O13 Hlo Hos HS He HA Hfb Fs0 Fs480 F528 Fs536 F568 F576 F584
+    iapply Wt $$ Hc HR HΦ Hfn HI O12 O13 HC Ho Hcl Hg Hjn Hk Hlo Hos HS He HA Hfb Fs0 Fs480 F528 Fs536 F568 F576 F584
         HJ0 HJb HJf HJde HJg HJF H345 HP1 H348 H352 H360 H368 H372 HP2 H384 HPc HT0 HT1 HJ336 K
 
 end

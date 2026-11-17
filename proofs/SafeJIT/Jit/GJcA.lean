@@ -32,9 +32,9 @@ theorem genStep_walk {i : JIn} (hW : i.fc.WalkWF) {pc : Nat} (t : JS) (hwk : i.f
     pc + (exec (genStep pc) i t).1.1 ≤ i.fc.len ∧
       (pc + (exec (genStep pc) i t).1.1 < i.fc.len → i.fc.Walk (pc + (exec (genStep pc) i t).1.1)) := by
   rcases genStep_size pc i t with e | ⟨h1, h2, e⟩ <;> rw [e]
-  · exact ⟨(hW pc hwk hpc).2, fun _ => hwk.step hpc⟩
+  · exact ⟨(hW pc hwk hpc).2.1, fun _ => hwk.step hpc⟩
   · have w1 : i.fc.Walk (pc + 1) := by have := hwk.step hpc; rwa [h1] at this
-    have := (hW _ w1 h2).2
+    have := (hW _ w1 h2).2.1
     refine ⟨by omega, fun _ => ?_⟩
     have := w1.step h2; rwa [Nat.add_assoc] at this
 

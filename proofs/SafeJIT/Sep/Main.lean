@@ -2,8 +2,7 @@
 `main` (`4000017c`): option parsing, reading the script, compiling it and running it.
 
 `main_spec` reduces the safety of `main` to the specifications of the runtime (`VC`, the
-interpreter) and of the bytecode compiler (`CP`).  It assumes that none of the debugging
-options `--trace-jit`, `--dump-jit` and `--dump-bytecode` is given (`NoDbg`).
+interpreter) and of the bytecode compiler (`CP`), for all command-line arguments.
 -/
 import SafeJIT.Sep.Intf.Main
 import SafeJIT.Sep.Intf.StrEq
@@ -211,6 +210,30 @@ theorem ml_next {P : IP} {y : Nat → BitVec 64} {s0 : Addr} {m : Nat} (hst : ML
       (by subst hz; sl_simp) (by subst hz; sl_simp) $$ HP HC HH [] Hs Ho HW K
     rw [show z 24 = y 24 by subst hz; sl_simp]; iexact HF
 
+/-- `s0 += 8; if (s0 != s2) loop; else exit`, after `--trace-jit` (`4000025c`). -/
+theorem ml_next_tr {P : IP} {y : Nat → BitVec 64} {s0 : Addr} {m : Nat} (hst : MLSt sp av y)
+    (h8 : y 8 = s0) (h18 : y 18 = s0 + BitVec.ofNat 64 (8 * (m + 1))) (hb : s0.toNat + 8 * (m + 1) < 2 ^ 64)
+    (hn : 0 < m → ∀ y', MLSt sp av y' → y' 8 = s0 + 8 → y' 18 = y 18 → y' 24 = y 24 →
+      ⊢ mlAt P sp av f Φ pm &main+0x90#64 y') :
+    ⊢ mlAt P sp av f Φ pm &main+0xe0#64 y := by
+  iintro #HP #HC #HH #HF Hs Ho HW K
+  ihave ⟨%hpm, #Hc, -⟩ := mCtx_open $$ HC
+  sl_step Hc
+  sl_step Hc
+  sl_cases hbr
+  · have hm : 0 < m := by
+      rcases Nat.eq_zero_or_pos m with h | h
+      · subst h; exfalso; apply hbr; rw [h8, h18]
+      · exact h
+    sl_regs z hz
+    iapply hn hm z (hst.clob (rs := [8]) (by subst hz; eclobu (fun _ _ => rfl))) (by subst hz; sl_simp; first | (rw [h8]; done) | simp [h8, updX] | trace_state)
+      (by subst hz; sl_simp) (by subst hz; sl_simp) $$ HP HC HH [] Hs Ho HW K
+    rw [show z 24 = y 24 by subst hz; sl_simp]; iexact HF
+  · sl_regs z hz
+    have hzs : MLSt sp av z := hst.clob (rs := [8]) (by subst hz; eclobu (fun _ _ => rfl))
+    iapply K $$ %_ %hzs [] Hs Ho HW
+    rw [show z 24 = y 24 by subst hz; sl_simp]; iexact HF
+
 include hsp hsl hav in
 /-- Exit through `usage(argv[0])` (`40000404`). -/
 theorem ml_usage {P : IP} {y : Nat → BitVec 64} (hst : MLSt sp av y) :
@@ -218,7 +241,7 @@ theorem ml_usage {P : IP} {y : Nat → BitVec 64} (hst : MLSt sp av y) :
   iintro #HP #HC #HH #HF Hs Ho HW K
   ihave ⟨%hpm, #Hc, #HFm, #HI, #HΦ⟩ := mCtx_open $$ HC
   ihave ⟨%p, %s, #Hp, #H0⟩ := argvHd_open $$ HH
-  ihave ⟨%b, %thr, %md, Hb, Ht, Hm⟩ := optSt_open $$ Ho
+  ihave ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩ := optSt_open $$ Ho
   have h26 := hst.s10
   sl_step Hc with Hp
   sl_step Hc
@@ -252,7 +275,7 @@ section iter
 variable {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byte} {m : Nat}
   (hb : s0.toNat + 8 * (m + 1) < 2 ^ 64) (he : e.1 ≠ 0 ∧ e.2.length < 2 ^ 47)
   (hn : 0 < m → ∀ y', MLSt sp av y' → y' 8 = s0 + 8 → y' 18 = s0 + BitVec.ofNat 64 (8 * (m + 1)) →
-    ⊢ mlAt (argvAt (s0 + 8) t) sp av f Φ pm &main+0x90#64 y') (hnd : ¬ Dbg e.2)
+    ⊢ mlAt (argvAt (s0 + 8) t) sp av f Φ pm &main+0x90#64 y')
 
 include hb hn in
 /-- Continue with the next argument (`40000204`). -/
@@ -291,7 +314,7 @@ theorem mi_file {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
   unfold fileArg; iright; iexists e.2; isplitr; · ipureintro; exact he
   iexact HS
 
-include hsp hsl hav hb he hn hnd in
+include hsp hsl hav hb he hn in
 /-- `--dump-bytecode` (`400003a0`). -/
 theorem mi_db {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
     ⊢ mlAt (miP t s0 e) sp av f Φ pm &main+0x224#64 y := by
@@ -313,9 +336,18 @@ theorem mi_db {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
   sl_cases hr
   · iapply mi_file hsp hsl hav hb he hn hs1 $$ HP HC HH [] Hs Ho HW K
     rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
-  · exfalso; exact hnd ((fun h => Or.inr (Or.inr h)) (hr1 (by simpa [hs1.ml.x0] using hr)))
+  · ihave ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩ := optSt_open $$ Ho
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_step Hc
+    sl_regs w hw
+    iapply mi_next hb hn (hs1.clob (rs := [14, 15]) (by subst hw; eclobu (fun _ _ => rfl)))
+      $$ HS HT HC HH [] Hs [Hb Ht Hm Htj Hdj Hdb] HW K
+    · rw [show w 24 = y 24 by subst hw; sl_simp; rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+    · unfold optSt; iexists _, _, _, _, _, _; iframe
 
-include hsp hsl hav hb he hn hnd in
+include hsp hsl hav hb he hn in
 /-- `--dump-jit` (`40000378`). -/
 theorem mi_dj {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
     ⊢ mlAt (miP t s0 e) sp av f Φ pm &main+0x1fc#64 y := by
@@ -335,11 +367,20 @@ theorem mi_dj {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
   rw [show z 1 &&& ~~~1#64 = &main+0x208#64 by subst hz; sl_simp]
   sl_step Hc
   sl_cases hr
-  · iapply mi_db hsp hsl hav hb he hn hnd hs1 $$ HP HC HH [] Hs Ho HW K
+  · iapply mi_db hsp hsl hav hb he hn hs1 $$ HP HC HH [] Hs Ho HW K
     rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
-  · exfalso; exact hnd ((fun h => Or.inr (Or.inl h)) (hr1 (by simpa [hs1.ml.x0] using hr)))
+  · ihave ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩ := optSt_open $$ Ho
+    have h19 := hs1.ml.s3
+    have h25 := hs1.ml.s9
+    sl_step Hc
+    sl_step Hc
+    sl_regs w hw
+    iapply mi_next hb hn (hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl)))
+      $$ HS HT HC HH [] Hs [Hb Ht Hm Htj Hdj Hdb] HW K
+    · rw [show w 24 = y 24 by subst hw; sl_simp; rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+    · unfold optSt; iexists _, _, _, _, _, _; iframe
 
-include hsp hsl hav hb he hn hnd in
+include hsp hsl hav hb he hn in
 /-- `--trace-jit` (`40000248`). -/
 theorem mi_tr {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
     ⊢ mlAt (miP t s0 e) sp av f Φ pm &main+0xcc#64 y := by
@@ -359,9 +400,18 @@ theorem mi_tr {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
   rw [show z 1 &&& ~~~1#64 = &main+0xd8#64 by subst hz; sl_simp]
   sl_step Hc
   sl_cases hr
-  · iapply mi_dj hsp hsl hav hb he hn hnd hs1 $$ HP HC HH [] Hs Ho HW K
+  · iapply mi_dj hsp hsl hav hb he hn hs1 $$ HP HC HH [] Hs Ho HW K
     rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
-  · exfalso; exact hnd (Or.inl (hr1 (by simpa [hs1.ml.x0] using hr)))
+  · ihave ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩ := optSt_open $$ Ho
+    have h19 := hs1.ml.s3
+    have h25 := hs1.ml.s9
+    sl_step Hc
+    sl_regs w hw
+    have hw' : ItSt sp av s0 m e w := hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl))
+    iapply ml_next_tr hw'.ml hw'.r8 hw'.r18 hb (fun hm y' h1 h2 h3 _ => hn hm y' h1 h2 (h3.trans hw'.r18))
+      $$ HT HC HH [] Hs [Hb Ht Hm Htj Hdj Hdb] HW K
+    · rw [show w 24 = y 24 by subst hw; sl_simp; rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
+    · unfold optSt; iexists _, _, _, _, _, _; iframe
 
 include hsp hsl hav hb hn in
 /-- `opt.jit_threshold = atoi(s1 + 16)` (`40000368`). -/
@@ -370,7 +420,7 @@ theorem mi_thrA {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) (hk : 16 ≤
   iintro #HP #HC #HH #HF Hs Ho HW K
   ihave ⟨#HT, #HS⟩ := HP
   ihave ⟨%hpm, #Hc, -⟩ := mCtx_open $$ HC
-  ihave ⟨%b, %thr, %md, Hb, Ht, Hm⟩ := optSt_open $$ Ho
+  ihave ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩ := optSt_open $$ Ho
   ihave ⟨He, Hw⟩ := rtWorld_errno $$ HW
   ihave ⟨Hs, Hs4⟩ := (slots_split_top (a := sp - 1344) (b := sp - 32) (k := 168) 4 (by omega)
     (by bv_omega)).1 $$ Hs
@@ -380,7 +430,7 @@ theorem mi_thrA {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) (hk : 16 ≤
   sl_regs z hz
   iapply atoi_spec z f .discard rwPerm (e.2.drop 16) Φ (by subst hz; sl_simp; exact hst.ml.x0)
     (by subst hz; sl_simp; exact hst.ml.gp) (by subst hz; sl_simp; rw [hst.ml.sp]; exact hsp) rfl
-    $$ Hc [Hs4] He [] [Hs Hb Ht Hm Hw K]
+    $$ Hc [Hs4] He [] [Hs Hb Ht Hm Htj Hdj Hdb Hw K]
   · rw [show z 2 = sp by subst hz; sl_simp; exact hst.ml.sp]; iexact Hs4
   · rw [show z 10 = e.1 + BitVec.ofNat 64 16 by subst hz; sl_simp; rw [hst.r9]]; iexact HB
   iintro %x1 %hc1 Hs4 He -
@@ -392,11 +442,11 @@ theorem mi_thrA {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) (hk : 16 ≤
   sl_step Hc
   sl_regs w hw
   iapply mi_next hb hn (hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl)))
-    $$ HS HT HC HH [] [Hs Hs4] [Hb Ht Hm] [He Hw] K
+    $$ HS HT HC HH [] [Hs Hs4] [Hb Ht Hm Htj Hdj Hdb] [He Hw] K
   · rw [show w 24 = y 24 by subst hw; sl_simp; rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
   · iapply (slots_split_top (a := sp - 1344) (b := sp - 32) (k := 168) 4 (by omega) (by bv_omega)).2
     rw [show z 2 = sp by subst hz; sl_simp; exact hst.ml.sp]; iframe
-  · unfold optSt; iexists _, _, _; iframe
+  · unfold optSt; iexists _, _, _, _, _, _; iframe
   · iapply Hw; iexact He
 
 include hsp hsl hav hb hn in
@@ -406,7 +456,7 @@ theorem mi_mdA {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) (hk : 13 ≤ 
   iintro #HP #HC #HH #HF Hs Ho HW K
   ihave ⟨#HT, #HS⟩ := HP
   ihave ⟨%hpm, #Hc, -⟩ := mCtx_open $$ HC
-  ihave ⟨%b, %thr, %md, Hb, Ht, Hm⟩ := optSt_open $$ Ho
+  ihave ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩ := optSt_open $$ Ho
   ihave ⟨He, Hw⟩ := rtWorld_errno $$ HW
   ihave ⟨Hs, Hs4⟩ := (slots_split_top (a := sp - 1344) (b := sp - 32) (k := 168) 4 (by omega)
     (by bv_omega)).1 $$ Hs
@@ -416,7 +466,7 @@ theorem mi_mdA {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) (hk : 13 ≤ 
   sl_regs z hz
   iapply atoi_spec z f .discard rwPerm (e.2.drop 13) Φ (by subst hz; sl_simp; exact hst.ml.x0)
     (by subst hz; sl_simp; exact hst.ml.gp) (by subst hz; sl_simp; rw [hst.ml.sp]; exact hsp) rfl
-    $$ Hc [Hs4] He [] [Hs Hb Ht Hm Hw K]
+    $$ Hc [Hs4] He [] [Hs Hb Ht Hm Htj Hdj Hdb Hw K]
   · rw [show z 2 = sp by subst hz; sl_simp; exact hst.ml.sp]; iexact Hs4
   · rw [show z 10 = e.1 + BitVec.ofNat 64 13 by subst hz; sl_simp; rw [hst.r9]]; iexact HB
   iintro %x1 %hc1 Hs4 He -
@@ -428,14 +478,14 @@ theorem mi_mdA {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) (hk : 13 ≤ 
   sl_step Hc
   sl_regs w hw
   iapply mi_next hb hn (hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl)))
-    $$ HS HT HC HH [] [Hs Hs4] [Hb Ht Hm] [He Hw] K
+    $$ HS HT HC HH [] [Hs Hs4] [Hb Ht Hm Htj Hdj Hdb] [He Hw] K
   · rw [show w 24 = y 24 by subst hw; sl_simp; rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
   · iapply (slots_split_top (a := sp - 1344) (b := sp - 32) (k := 168) 4 (by omega) (by bv_omega)).2
     rw [show z 2 = sp by subst hz; sl_simp; exact hst.ml.sp]; iframe
-  · unfold optSt; iexists _, _, _; iframe
+  · unfold optSt; iexists _, _, _, _, _, _; iframe
   · iapply Hw; iexact He
 
-include hsp hsl hav hb he hn hnd in
+include hsp hsl hav hb he hn in
 /-- `strncmp(s1, "sMd", 13)` (`40000234`). -/
 theorem mi_md {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
     ⊢ mlAt (miP t s0 e) sp av f Φ pm &main+0xb8#64 y := by
@@ -462,10 +512,10 @@ theorem mi_md {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
       rw [hz12, show sMd.length = 13 by decide +kernel] at h; omega
     iapply mi_mdA hsp hsl hav hb hn hs1 hk $$ HP HC HH [] Hs Ho HW K
     rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
-  · iapply mi_tr hsp hsl hav hb he hn hnd hs1 $$ HP HC HH [] Hs Ho HW K
+  · iapply mi_tr hsp hsl hav hb he hn hs1 $$ HP HC HH [] Hs Ho HW K
     rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
 
-include hsp hsl hav hb he hn hnd in
+include hsp hsl hav hb he hn in
 /-- `strncmp(s1, "sThr", 16)` (`40000220`). -/
 theorem mi_thr {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
     ⊢ mlAt (miP t s0 e) sp av f Φ pm &main+0xa4#64 y := by
@@ -492,7 +542,7 @@ theorem mi_thr {y : Nat → BitVec 64} (hst : ItSt sp av s0 m e y) :
       rw [hz12, show sThr.length = 16 by decide +kernel] at h; omega
     iapply mi_thrA hsp hsl hav hb hn hs1 hk $$ HP HC HH [] Hs Ho HW K
     rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
-  · iapply mi_md hsp hsl hav hb he hn hnd hs1 $$ HP HC HH [] Hs Ho HW K
+  · iapply mi_md hsp hsl hav hb he hn hs1 $$ HP HC HH [] Hs Ho HW K
     rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
 
 end iter
@@ -502,7 +552,7 @@ include hsp hsl hav in
 theorem ml_iter {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byte} {m : Nat}
     {y : Nat → BitVec 64} (hal : s0.toNat % 8 = 0) (hb : s0.toNat + 8 * (m + 1) < 2 ^ 64)
     (hn : 0 < m → ∀ y', MLSt sp av y' → y' 8 = s0 + 8 → y' 18 = s0 + BitVec.ofNat 64 (8 * (m + 1)) →
-      ⊢ mlAt (argvAt (s0 + 8) t) sp av f Φ pm &main+0x90#64 y') (hnd : ¬ Dbg e.2)
+      ⊢ mlAt (argvAt (s0 + 8) t) sp av f Φ pm &main+0x90#64 y')
     (hst : MLSt sp av y) (h8 : y 8 = s0) (h18 : y 18 = s0 + BitVec.ofNat 64 (8 * (m + 1))) :
     ⊢ mlAt (argvAt s0 (e :: t)) sp av f Φ pm &main+0x90#64 y := by
   iintro #HP #HC #HH #HF Hs Ho HW K
@@ -524,15 +574,15 @@ theorem ml_iter {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byt
   rw [show z 1 &&& ~~~1#64 = &main+0xa0#64 by subst hz; sl_simp]
   sl_step Hc
   sl_cases hr
-  · ihave ⟨%b, %thr, %md, Hb, Ht, Hm⟩ := optSt_open $$ Ho
+  · ihave ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩ := optSt_open $$ Ho
     have h19 := hs1.ml.s3
     sl_step Hc
     sl_regs w hw
     iapply mi_next hb hn (hs1.clob (rs := []) (by subst hw; eclobu (fun _ _ => rfl)))
-      $$ HS HT HC HH [] Hs [Hb Ht Hm] HW K
+      $$ HS HT HC HH [] Hs [Hb Ht Hm Htj Hdj Hdb] HW K
     · rw [show w 24 = y 24 by subst hw; rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
-    · unfold optSt; iexists _, _, _; iframe
-  · iapply mi_thr hsp hsl hav hb he hn hnd hs1 $$ [] HC HH [] Hs Ho HW K
+    · unfold optSt; iexists _, _, _, _, _, _; iframe
+  · iapply mi_thr hsp hsl hav hb he hn hs1 $$ [] HC HH [] Hs Ho HW K
     · isplitl []; · iexact HT
       iexact HS
     · rw [show x1 24 = y 24 by rw [hc1 24 (by decide)]; subst hz; sl_simp]; iexact HF
@@ -541,10 +591,10 @@ include hsp hsl hav in
 
 spec_holds ml_loop := by
   induction t generalizing s0 e y with
-  | nil => exact ml_iter hsp hsl hav hal hb (fun h => absurd h (by decide)) (hnd e (by simp)) hst h8 h18
+  | nil => exact ml_iter hsp hsl hav hal hb (fun h => absurd h (by decide)) hst h8 h18
   | cons e' t ih =>
-    refine ml_iter hsp hsl hav hal hb (fun _ y' h1 h2 h3 => ?_) (hnd e (by simp)) hst h8 h18
-    refine ih (fun x hx => hnd x (List.mem_cons_of_mem _ hx)) (by bv_omega)
+    refine ml_iter hsp hsl hav hal hb (fun _ y' h1 h2 h3 => ?_) hst h8 h18
+    refine ih (by bv_omega)
       (by simp at hb ⊢; bv_omega) h1 h2 ?_
     rw [h3]; apply BitVec.eq_of_toNat_eq
     have h8n : (8 : BitVec 64).toNat = 8 := rfl
