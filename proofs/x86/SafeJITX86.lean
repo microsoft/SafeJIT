@@ -461,6 +461,17 @@ import SafeJITX86.Sep.BootRt
 import SafeJITX86.Sep.BootData
 import SafeJITX86.Sep.Intf.Boot
 import SafeJITX86.Sep.BootMain
+import SafeJITX86.Sep.StdioSys
+import SafeJITX86.Sep.FlushBuf
+import SafeJITX86.Sep.StdioWrite
+import SafeJITX86.Sep.Fflush
+import SafeJITX86.Sep.Fputc
+import SafeJITX86.Sep.StdioFile
+import SafeJITX86.Sep.Fseek
+import SafeJITX86.Sep.Fclose
+import SafeJITX86.Sep.Fopen
+import SafeJITX86.Sep.Fread
+import SafeJITX86.Sep.PrintfFmt
 import SafeJITX86.Sep.Safe
 import SafeJITX86.Sep.ToStrCode
 import SafeJITX86.Sep.ToStrTail

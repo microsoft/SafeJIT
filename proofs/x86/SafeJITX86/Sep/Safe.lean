@@ -26,6 +26,7 @@ import SafeJITX86.Sep.Fseek
 import SafeJITX86.Sep.Fclose
 import SafeJITX86.Sep.Fopen
 import SafeJITX86.Sep.Fread
+import SafeJITX86.Sep.StdioWrite
 import SafeJITX86.Sep.Array
 import SafeJITX86.Sep.Bignum
 import SafeJITX86.Sep.BignumDiv
@@ -82,8 +83,7 @@ import SafeJITX86.Sep.ValueLen
 
 The x86-64 analogue of `SafeJIT.Sep.Safe`: `memory_safe_of_cp` (`BootMain`) with the
 bytecode compiler's specification `cp_spec`.  x86 has no concrete JIT model yet, so the
-theorem is parametric in `J`; the specifications not yet proved on x86 (`cp_spec`, and
-`stdio_write_spec`, whose statement lacks the readability of the source buffer, and the
+theorem is parametric in `J`; the specifications not yet proved on x86 (`cp_spec` and the
 JIT entry points `jit_has_entry_spec`/`jit_enter_spec`/`jit_compile_spec`) are premises;
 everything else is closed by instance search through the `spec_holds` instances
 of everything already proved. -/
@@ -96,7 +96,6 @@ set_option synthInstance.maxSize 100000 in
 x86.  Started on any arguments without the debugging options and on any file system, the
 executable never gets stuck (see `SafeJIT.Sep.memory_safe`). -/
 theorem memory_safe [J : SafeJIT.Sep.JitModel]
-    [∀ G : EngineGS, SafeJIT.Holds (@stdio_write_spec.Stmt G)]
     [∀ G : EngineGS, SafeJIT.Holds (@jit_has_entry_spec.Stmt G)]
     [∀ G : EngineGS, SafeJIT.Holds (@jit_enter_spec.Stmt G)]
     [∀ G : EngineGS, SafeJIT.Holds (@jit_compile_spec.Stmt G)]

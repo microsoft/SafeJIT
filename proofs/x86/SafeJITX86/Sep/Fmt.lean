@@ -467,7 +467,7 @@ spec_holds out_spec := by
     have hl' : bs.length = (f .GPR)[2]!.toNat := by
       rw [c 2 (by decide), g 2 (by decide) (by decide) (by decide) (by decide), hlen]
     have M := stdio_write_spec (E := E) (Φ := Φ) (os := os) (fd := fd) (u := u) (af := af) (pos := pos)
-      (dq := dq) (p := p) (bs := bs) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl hout hl'
+      (dq := dq) (p := p) (bs := bs) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl hout hl' hpr
     rw [c4, c 7 (by decide), g7, c 6 (by decide), g 6 (by decide) (by decide) (by decide) (by decide)] at M
     ihave H10 : bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) $$ [H10]
     · rw [← bytesOf_qword]; iexact H10

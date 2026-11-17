@@ -26,7 +26,7 @@ spec_theorem flush_buf_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : D
 
 /-- `__stdio_write(f, p, n)`: append `p[0..n)` to `f`'s buffer, flushing it when full. -/
 spec_theorem stdio_write_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {os : OS} {fd u af : BitVec 32} {pos : Nat} {dq : DFrac} {p : Perm} {bs : List Byte} (hcfg : Cfg f) (hrip : f .RIP = &__stdio_write#64) (hpr' : pm'.r = true) (hout : OutFd os fd) (hlen : bs.length = (f .GPR)[2]!.toNat) :
+    {os : OS} {fd u af : BitVec 32} {pos : Nat} {dq : DFrac} {p : Perm} {bs : List Byte} (hcfg : Cfg f) (hrip : f .RIP = &__stdio_write#64) (hpr' : pm'.r = true) (hout : OutFd os fd) (hlen : bs.length = (f .GPR)[2]!.toNat) (hr : p.r = true) :
     ⊢ textCode -∗ slots ((f .GPR)[4]! - 80) 10 -∗ osIs os -∗ fileAt (f .GPR)[7]! fd u af pos -∗ bytesQ (f .GPR)[6]! dq p bs -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(∃ os' pos', ⌜SameFds os os'⌝ ∗ slots ((f .GPR)[4]! - 80) 10 ∗ osIs os' ∗ fileAt (f .GPR)[7]! fd u af pos' ∗ bytesQ (f .GPR)[6]! dq p bs)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}

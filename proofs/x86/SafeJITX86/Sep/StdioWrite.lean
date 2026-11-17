@@ -329,4 +329,7 @@ theorem sw_main {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
   · simp only [swFr, ptsN_eq_bytes]; iframe HL H3 H5 H12
   · simp only [fileAt, ptsN_eq_bytes]; iframe Hfd Hu Haf Herr Hpos Hbuf; ipureintro; exact hfa
 
+spec_holds stdio_write_spec :=
+  sw_main hcfg hrip hpr' hout hlen hr
+
 end SafeJIT.X86.Sep
