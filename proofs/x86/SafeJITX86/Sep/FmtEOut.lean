@@ -169,4 +169,121 @@ theorem e_rpad {P : EP} (hP : EOk P) {Pn neg nt fl : Nat} {w : List Byte} (hw : 
     iapply (e_fin (Pn := Pn) (neg := neg) (nt := nt) hw hc' hr' h4') $$ [Hs HR H8 H16 H28 H32 H40 H48 Hbuf HD] Hos Hk HS K
     · unfold eOR; iframe
 
+/-- The exponent tail `(w.drop 8).take nt`. -/
+theorem e_w_split (a : Addr) (w : List Byte) (nt : Nat) (hw : w.length = 16) (hnt : nt ≤ 8) :
+    bytesAt a rwPerm w ⊣⊢ bytesAt a rwPerm (w.take 8) ∗ bytesAt (a + 8) rwPerm ((w.drop 8).take nt) ∗
+      bytesAt (a + 8 + BitVec.ofNat 64 nt) rwPerm ((w.drop 8).drop nt) := by
+  have h8 : min 8 w.length = 8 := by omega
+  have hn : min nt (w.drop 8).length = nt := by simp; omega
+  constructor
+  · iintro H
+    ihave ⟨H1, H2⟩ := (bytesQ_split w 8 a).1 $$ H
+    rw [h8]
+    ihave ⟨H2, H3⟩ := (bytesQ_split (w.drop 8) nt (a + BitVec.ofNat 64 8)).1 $$ H2
+    rw [hn]
+    iframe
+  · iintro ⟨H1, H2, H3⟩
+    iapply (bytesQ_split w 8 a).2
+    rw [h8]
+    isplitl [H1]; · iexact H1
+    iapply (bytesQ_split (w.drop 8) nt (a + BitVec.ofNat 64 8)).2
+    rw [hn]
+    iframe
+
+theorem EW.mem {P : EP} {nt : Nat} {w : List Byte} (hw : EW P nt w) (h : P.W) :
+    (101#8 : Byte) ∈ (w.drop 8).take nt := by
+  have h1 := hw.e h
+  have hl := hw.len
+  have hn := hw.nt1
+  have h2 : ((w.drop 8).take nt)[0]? = some 101#8 := by
+    rw [List.getElem?_take, if_pos (by omega), List.getElem?_drop]
+    rw [List.getD_eq_getElem?_getD, Option.getD_eq_iff] at h1
+    rcases h1 with h1 | ⟨h1, -⟩
+    · simpa using h1
+    · rw [List.getElem?_eq_none_iff] at h1; omega
+  exact List.mem_of_getElem? h2
+
+set_option maxHeartbeats 4000000 in
+/-- `0x40ea60`: the exponent tail, then the trailing spaces if left-justified. -/
+theorem e_tail {P : EP} (hP : EOk P) {Pn neg nt fl : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ea60#64)
+    (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
+    (h5 : P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl)
+    (hB : nt + fl ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
+    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
+      sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
+  iintro #Hc #Ht #Hro ⟨Hs, HR, H8, H16, H28, H32, H40, H48, H64, HD⟩ Hos Hk ⟨HL, HZ, HW⟩ K
+  generalize hG : f .GPR = G0 at *
+  ihave ⟨Hs0, Hs, ⟨%w0, H0⟩⟩ := e_slots_out P $$ Hs
+  rw [ptsN_eq_bytes 8 (P.S - 8) w0]
+  rw [ptsN_eq_bytes 8 (P.S + 40) _]
+  xstep Hc with H40 (v := BitVec.ofNat 64 nt)
+  all_goals try rw [h4]
+  all_goals try mside
+  xstep Hc
+  xstep Hc
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ea72#64 := ⟨_, rfl⟩
+  xstep Hc with H0 writes (bytesOf 8 ra1)
+  all_goals try rw [h4]
+  all_goals try (subst hra1; mside)
+  have hnt := hw.nt8
+  have hlen : ((w.drop 8).take nt).length = nt := by simp [hw.len]; omega
+  ihave ⟨Hw1, Hw2, Hw3⟩ := (e_w_split (P.S + 48) w nt hw.len hnt).1 $$ H48
+  have k4 : (f .GPR)[4]! = P.S - 8 := by xreg; rw [h4]
+  have k6 : (f .GPR)[6]! = P.S + 48 + 8 := by xreg; rw [h4]; bvo
+  have k7 : (f .GPR)[7]! = P.o := by xreg; exact h15
+  ihave H0 : bytesQ (P.S - 8) (.own 1) rwPerm (qword ra1) $$ [H0]
+  · rw [← bytesOf_qword]; iexact H0
+  iapply (e_out (P := P) (bs := (w.drop 8).take nt) (dq := .own 1) (p := rwPerm) hcfg hrip k4 k7
+      (by rw [hlen]; xreg; simp; omega) rfl (by omega)) $$ Ht Hs0 Hs H0 Hos Hk [Hw2]
+  · rw [k6]; iexact Hw2
+  iintro %f' %os' %hx %hs Hs Hos Hk Hw2
+  rw [k6]
+  ihave H48 := (e_w_split (P.S + 48) w nt hw.len hnt).2 $$ [Hw1 Hw2 Hw3]
+  · iframe
+  obtain ⟨hcfg', hrip', h4', hcs'⟩ := hx
+  have gC : ∀ j ∈ calleeSaved, (f' .GPR)[j]! = (f .GPR)[j]! := hcs'
+  rw [hgpr] at gC
+  clear hcfg hrip hzmm hgpr hcs'
+  have hrip : f' .RIP = 0x40ea72#64 := by rw [hrip', hra1]
+  have hcfg := hcfg'
+  have e14 : (f' .GPR)[14]! = P.spc := by
+    rw [gC 14 (by decide)]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h14
+  have e4 : (f' .GPR)[4]! = P.S := by rw [h4']; bvo
+  have e15 : (f' .GPR)[15]! = P.o := by
+    rw [gC 15 (by decide)]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h15
+  have e5 : P.left ≠ 0 → (f' .GPR)[5]! = BitVec.ofNat 64 fl := by
+    intro h; rw [gC 5 (by decide)]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h5 h
+  clear gC h4' hrip' hcfg'
+  generalize hG1 : f' .GPR = G1 at *
+  rw [ptsN_eq_bytes 4 P.spc _]
+  xstep Hc with HL (v := P.left)
+  all_goals try rw [e14]
+  · simpa using (huser 0 (by simp [bytesOf])).canonical
+  · exact hdat.loadW hfit
+  · simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf])
+  have hax : gpr32 f' 0 = P.left := by simp [gpr32, hgpr]
+  xstep Hc
+  xstep Hc
+  rw [hax] at hrip
+  ihave HS : specAt P.spc P.left zero P.width $$ [HL HZ HW]
+  · rw [← ptsN_eq_bytes]; unfold specAt; iframe
+  rw [← ptsN_eq_bytes 8 (P.S + 40) _]
+  rw [hlen]
+  have hE := eEnd_step (P := P) (acc1 := acc) (r1 := r) (d := (w.drop 8).take nt) (B' := B - nt)
+    (W := P.W) (W' := False) (B := B) hs (by omega) (fun h => .inr (hw.mem h))
+  rw [hlen] at hE
+  ihave K := hE $$ K
+  by_cases hl : P.left = 0
+  · simp [hl] at hrip
+    iapply (e_fin (Pn := Pn) (neg := neg) (nt := nt) hw.len hcfg hrip (by xreg; exact e4)) $$
+      [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
+    · unfold eOR; iframe
+  · rw [if_pos (by rw [beq_eq_false_iff_ne.mpr hl]; rfl)] at hrip
+    iapply (e_rpad hP (Pn := Pn) (neg := neg) (nt := nt) hw.len hcfg hrip (by xreg; exact e4)
+      (by xreg; exact e15) (by xreg; exact e5 hl) (B := B - nt) (by omega) (by omega) (by omega)) $$
+      Hc Ht Hro [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
+    · unfold eOR; iframe
+
 end SafeJIT.X86.Sep
