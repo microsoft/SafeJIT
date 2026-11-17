@@ -173,4 +173,191 @@ theorem xf_ls_close {c src : Addr} {bs : List Byte} {q : XLs} :
 
 end
 
+theorem xf_peel {a b : Addr} (k : Nat) (hb : b = a + 8#64) :
+    slots a (k + 1) ⊢ (∃ w : BitVec 64, bytesAt a rwPerm (bytesOf 8 w)) ∗ slots b k := by
+  subst hb
+  iintro H
+  ihave ⟨⟨%w, H1⟩, H⟩ := slots_succ.1 $$ H
+  rw [ptsN_eq_bytes 8 a w]
+  iframe H
+  iexists w; iexact H1
+
+theorem xf_cut {a b : Addr} (n m k : Nat) (hk : n + m = k) (hb : b = a + BitVec.ofNat 64 n)
+    {z : BitVec (8 * k)} :
+    bytesAt a rwPerm (bytesOf k z) ⊢
+      ∃ (x : BitVec (8 * n)) (y : BitVec (8 * m)), bytesAt a rwPerm (bytesOf n x) ∗
+        bytesAt b rwPerm (bytesOf m y) := by
+  subst hb
+  iintro H
+  ihave ⟨%x, %L, %⟨-, hL⟩, A, B⟩ := bytes_cut n m (by rw [bytesOf_length]; omega) $$ H
+  obtain ⟨y, hy⟩ := bytesOf_surj (n := m) hL
+  iexists x, y
+  rw [hy]
+  iframe
+
+theorem xf_glue {a b : Addr} (n m k : Nat) (hk : n + m = k) (hb : b = a + BitVec.ofNat 64 n)
+    {x : BitVec (8 * n)} {y : BitVec (8 * m)} :
+    bytesAt a rwPerm (bytesOf n x) ∗ bytesAt b rwPerm (bytesOf m y) ⊢
+      ∃ z : BitVec (8 * k), bytesAt a rwPerm (bytesOf k z) := by
+  subst hb
+  obtain ⟨z, hz⟩ := bytesOf_surj (n := k) (bs := bytesOf n x ++ bytesOf m y) (by simp; omega)
+  iintro H
+  ihave H := bytes_app.2 $$ H
+  iexists z; rw [hz]; iexact H
+
+theorem xf_slot1 {a : Addr} {w : BitVec (8 * 8)} : bytesAt a rwPerm (bytesOf 8 w) ⊢ slots a 1 := by
+  iintro H
+  ihave H := ptsN_of_bytes $$ H
+  iapply slots_of_ptsN $$ H
+
+/-- Snapshot S in the frame at `r` (`t1.ll` is kept in R15). -/
+def snS (r : Addr) (q : XLs) : IP :=
+  iprop(bytesAt (r + 176#64) rwPerm (bytesOf 16 q.v0) ∗
+    bytesAt (r + 136#64) rwPerm (bytesOf 8 q.b) ∗
+    bytesAt (r + 60#64) rwPerm (bytesOf 4 q.ln) ∗
+    bytesAt (r + 64#64) rwPerm (bytesOf 4 q.t1.k) ∗
+    bytesAt (r + 144#64) rwPerm (bytesOf 8 q.t1.o) ∗
+    bytesAt (r + 160#64) rwPerm (bytesOf 8 q.t1.nm) ∗
+    bytesAt (r + 16#64) rwPerm (bytesOf 8 q.t1.st) ∗
+    bytesAt (r + 120#64) rwPerm (bytesOf 4 q.t1.sl) ∗
+    bytesAt (r + 172#64) rwPerm (bytesOf 4 q.t2.k) ∗
+    bytesAt (r + 24#64) rwPerm (bytesOf 8 q.t2.o) ∗
+    bytesAt (r + 200#64) rwPerm (bytesOf 8 q.t2.ll) ∗
+    bytesAt r rwPerm (bytesOf 8 q.t2.nm) ∗
+    bytesAt (r + 152#64) rwPerm (bytesOf 8 q.t2.st) ∗
+    bytesAt (r + 12#64) rwPerm (bytesOf 4 q.t2.sl))
+
+/-- Snapshot T in the frame at `r` (`t1.k` is kept in R14D). -/
+def snT (r : Addr) (q : XLs) : IP :=
+  iprop(bytesAt (r + 32#64) rwPerm (bytesOf 16 q.v0) ∗
+    bytesAt (r + 96#64) rwPerm (bytesOf 8 q.b) ∗
+    bytesAt (r + 168#64) rwPerm (bytesOf 4 q.ln) ∗
+    bytesAt (r + 128#64) rwPerm (bytesOf 8 q.t1.o) ∗
+    bytesAt (r + 192#64) rwPerm (bytesOf 8 q.t1.ll) ∗
+    bytesAt (r + 80#64) rwPerm (bytesOf 8 q.t1.nm) ∗
+    bytesAt (r + 72#64) rwPerm (bytesOf 8 q.t1.st) ∗
+    bytesAt (r + 68#64) rwPerm (bytesOf 4 q.t1.sl) ∗
+    bytesAt (r + 56#64) rwPerm (bytesOf 4 q.t2.k) ∗
+    bytesAt (r + 48#64) rwPerm (bytesOf 8 q.t2.o) ∗
+    bytesAt (r + 112#64) rwPerm (bytesOf 8 q.t2.ll) ∗
+    bytesAt (r + 88#64) rwPerm (bytesOf 8 q.t2.nm) ∗
+    bytesAt (r + 104#64) rwPerm (bytesOf 8 q.t2.st) ∗
+    bytesAt (r + 124#64) rwPerm (bytesOf 4 q.t2.sl))
+
+theorem xf_fopen (r : Addr) :
+    slots r 26 ⊢ word4 (r + 8#64) ∗ (∃ q, snS r q) ∗ ∃ q, snT r q := by
+  iintro H
+  ihave ⟨⟨%w0, C0⟩, H⟩ := xf_peel (a := r) (b := (r + 8#64)) 25 (by bv_omega) $$ H
+  ihave ⟨⟨%w1, C1⟩, H⟩ := xf_peel (a := (r + 8#64)) (b := (r + 16#64)) 24 (by bv_omega) $$ H
+  ihave ⟨⟨%w2, C2⟩, H⟩ := xf_peel (a := (r + 16#64)) (b := (r + 24#64)) 23 (by bv_omega) $$ H
+  ihave ⟨⟨%w3, C3⟩, H⟩ := xf_peel (a := (r + 24#64)) (b := (r + 32#64)) 22 (by bv_omega) $$ H
+  ihave ⟨⟨%w4, C4⟩, H⟩ := xf_peel (a := (r + 32#64)) (b := (r + 40#64)) 21 (by bv_omega) $$ H
+  ihave ⟨⟨%w5, C5⟩, H⟩ := xf_peel (a := (r + 40#64)) (b := (r + 48#64)) 20 (by bv_omega) $$ H
+  ihave ⟨⟨%w6, C6⟩, H⟩ := xf_peel (a := (r + 48#64)) (b := (r + 56#64)) 19 (by bv_omega) $$ H
+  ihave ⟨⟨%w7, C7⟩, H⟩ := xf_peel (a := (r + 56#64)) (b := (r + 64#64)) 18 (by bv_omega) $$ H
+  ihave ⟨⟨%w8, C8⟩, H⟩ := xf_peel (a := (r + 64#64)) (b := (r + 72#64)) 17 (by bv_omega) $$ H
+  ihave ⟨⟨%w9, C9⟩, H⟩ := xf_peel (a := (r + 72#64)) (b := (r + 80#64)) 16 (by bv_omega) $$ H
+  ihave ⟨⟨%w10, C10⟩, H⟩ := xf_peel (a := (r + 80#64)) (b := (r + 88#64)) 15 (by bv_omega) $$ H
+  ihave ⟨⟨%w11, C11⟩, H⟩ := xf_peel (a := (r + 88#64)) (b := (r + 96#64)) 14 (by bv_omega) $$ H
+  ihave ⟨⟨%w12, C12⟩, H⟩ := xf_peel (a := (r + 96#64)) (b := (r + 104#64)) 13 (by bv_omega) $$ H
+  ihave ⟨⟨%w13, C13⟩, H⟩ := xf_peel (a := (r + 104#64)) (b := (r + 112#64)) 12 (by bv_omega) $$ H
+  ihave ⟨⟨%w14, C14⟩, H⟩ := xf_peel (a := (r + 112#64)) (b := (r + 120#64)) 11 (by bv_omega) $$ H
+  ihave ⟨⟨%w15, C15⟩, H⟩ := xf_peel (a := (r + 120#64)) (b := (r + 128#64)) 10 (by bv_omega) $$ H
+  ihave ⟨⟨%w16, C16⟩, H⟩ := xf_peel (a := (r + 128#64)) (b := (r + 136#64)) 9 (by bv_omega) $$ H
+  ihave ⟨⟨%w17, C17⟩, H⟩ := xf_peel (a := (r + 136#64)) (b := (r + 144#64)) 8 (by bv_omega) $$ H
+  ihave ⟨⟨%w18, C18⟩, H⟩ := xf_peel (a := (r + 144#64)) (b := (r + 152#64)) 7 (by bv_omega) $$ H
+  ihave ⟨⟨%w19, C19⟩, H⟩ := xf_peel (a := (r + 152#64)) (b := (r + 160#64)) 6 (by bv_omega) $$ H
+  ihave ⟨⟨%w20, C20⟩, H⟩ := xf_peel (a := (r + 160#64)) (b := (r + 168#64)) 5 (by bv_omega) $$ H
+  ihave ⟨⟨%w21, C21⟩, H⟩ := xf_peel (a := (r + 168#64)) (b := (r + 176#64)) 4 (by bv_omega) $$ H
+  ihave ⟨⟨%w22, C22⟩, H⟩ := xf_peel (a := (r + 176#64)) (b := (r + 184#64)) 3 (by bv_omega) $$ H
+  ihave ⟨⟨%w23, C23⟩, H⟩ := xf_peel (a := (r + 184#64)) (b := (r + 192#64)) 2 (by bv_omega) $$ H
+  ihave ⟨⟨%w24, C24⟩, H⟩ := xf_peel (a := (r + 192#64)) (b := (r + 200#64)) 1 (by bv_omega) $$ H
+  ihave ⟨⟨%w25, C25⟩, -⟩ := xf_peel (a := (r + 200#64)) (b := (r + 208#64)) 0 (by bv_omega) $$ H
+  ihave ⟨%l1, %h1, C1, D1⟩ := xf_cut 4 4 8 rfl (a := (r + 8#64)) (b := (r + 12#64)) (by bv_omega) $$ C1
+  ihave ⟨%z4, C4⟩ := xf_glue 8 8 16 rfl (a := (r + 32#64)) (b := (r + 40#64)) (by bv_omega) $$ [C4 C5]
+  · iframe
+  ihave ⟨%l7, %h7, C7, D7⟩ := xf_cut 4 4 8 rfl (a := (r + 56#64)) (b := (r + 60#64)) (by bv_omega) $$ C7
+  ihave ⟨%l8, %h8, C8, D8⟩ := xf_cut 4 4 8 rfl (a := (r + 64#64)) (b := (r + 68#64)) (by bv_omega) $$ C8
+  ihave ⟨%l15, %h15, C15, D15⟩ := xf_cut 4 4 8 rfl (a := (r + 120#64)) (b := (r + 124#64)) (by bv_omega) $$ C15
+  ihave ⟨%l21, %h21, C21, D21⟩ := xf_cut 4 4 8 rfl (a := (r + 168#64)) (b := (r + 172#64)) (by bv_omega) $$ C21
+  ihave ⟨%z22, C22⟩ := xf_glue 8 8 16 rfl (a := (r + 176#64)) (b := (r + 184#64)) (by bv_omega) $$ [C22 C23]
+  · iframe
+  isplitl [C1]; · iexists _; iapply ptsN_of_bytes $$ C1
+  isplitl [C22 C17 D7 C8 C18 C20 C2 C15 D21 C3 C25 C0 C19 D1]
+  · iexists ⟨z22, w17, h7, ⟨l8, w18, 0, w20, w2, l15⟩, ⟨h21, w3, w25, w0, w19, h1⟩⟩
+    unfold snS; iframe
+  iexists ⟨z4, w12, l21, ⟨0, w16, w24, w10, w9, h8⟩, ⟨l7, w6, w14, w11, w13, h15⟩⟩
+  unfold snT; iframe
+
+theorem xf_fclose (r : Addr) (q q' : XLs) :
+    word4 (r + 8#64) ∗ snS r q ∗ snT r q' ⊢ slots r 26 := by
+  unfold snS snT
+  iintro ⟨⟨%x8, S8⟩, ⟨S176, S136, S60, S64, S144, S160, S16, S120, S172, S24, S200, S0, S152, S12⟩, ⟨T32, T96, T168, T128, T192, T80, T72, T68, T56, T48, T112, T88, T104, T124⟩⟩
+  rw [ptsN_eq_bytes 4 (r + 8#64)]
+  ihave S0 := xf_slot1 $$ S0
+  ihave H := S0
+  ihave ⟨%g1, W1⟩ := xf_glue 4 4 8 rfl (a := (r + 8#64)) (b := (r + 12#64)) (by bv_omega) $$ [S8 S12]
+  · iframe
+  ihave W1 := xf_slot1 $$ W1
+  ihave H := slots_cat (a := r) 1 1 (by bv_omega) $$ H W1
+  ihave S16 := xf_slot1 $$ S16
+  ihave H := slots_cat (a := r) 2 1 (by bv_omega) $$ H S16
+  ihave S24 := xf_slot1 $$ S24
+  ihave H := slots_cat (a := r) 3 1 (by bv_omega) $$ H S24
+  ihave ⟨%a4, %b4, W4, W5⟩ := xf_cut 8 8 16 rfl (a := (r + 32#64)) (b := (r + 40#64)) (by bv_omega) $$ T32
+  ihave W4 := xf_slot1 $$ W4
+  ihave H := slots_cat (a := r) 4 1 (by bv_omega) $$ H W4
+  ihave W5 := xf_slot1 $$ W5
+  ihave H := slots_cat (a := r) 5 1 (by bv_omega) $$ H W5
+  ihave T48 := xf_slot1 $$ T48
+  ihave H := slots_cat (a := r) 6 1 (by bv_omega) $$ H T48
+  ihave ⟨%g7, W7⟩ := xf_glue 4 4 8 rfl (a := (r + 56#64)) (b := (r + 60#64)) (by bv_omega) $$ [T56 S60]
+  · iframe
+  ihave W7 := xf_slot1 $$ W7
+  ihave H := slots_cat (a := r) 7 1 (by bv_omega) $$ H W7
+  ihave ⟨%g8, W8⟩ := xf_glue 4 4 8 rfl (a := (r + 64#64)) (b := (r + 68#64)) (by bv_omega) $$ [S64 T68]
+  · iframe
+  ihave W8 := xf_slot1 $$ W8
+  ihave H := slots_cat (a := r) 8 1 (by bv_omega) $$ H W8
+  ihave T72 := xf_slot1 $$ T72
+  ihave H := slots_cat (a := r) 9 1 (by bv_omega) $$ H T72
+  ihave T80 := xf_slot1 $$ T80
+  ihave H := slots_cat (a := r) 10 1 (by bv_omega) $$ H T80
+  ihave T88 := xf_slot1 $$ T88
+  ihave H := slots_cat (a := r) 11 1 (by bv_omega) $$ H T88
+  ihave T96 := xf_slot1 $$ T96
+  ihave H := slots_cat (a := r) 12 1 (by bv_omega) $$ H T96
+  ihave T104 := xf_slot1 $$ T104
+  ihave H := slots_cat (a := r) 13 1 (by bv_omega) $$ H T104
+  ihave T112 := xf_slot1 $$ T112
+  ihave H := slots_cat (a := r) 14 1 (by bv_omega) $$ H T112
+  ihave ⟨%g15, W15⟩ := xf_glue 4 4 8 rfl (a := (r + 120#64)) (b := (r + 124#64)) (by bv_omega) $$ [S120 T124]
+  · iframe
+  ihave W15 := xf_slot1 $$ W15
+  ihave H := slots_cat (a := r) 15 1 (by bv_omega) $$ H W15
+  ihave T128 := xf_slot1 $$ T128
+  ihave H := slots_cat (a := r) 16 1 (by bv_omega) $$ H T128
+  ihave S136 := xf_slot1 $$ S136
+  ihave H := slots_cat (a := r) 17 1 (by bv_omega) $$ H S136
+  ihave S144 := xf_slot1 $$ S144
+  ihave H := slots_cat (a := r) 18 1 (by bv_omega) $$ H S144
+  ihave S152 := xf_slot1 $$ S152
+  ihave H := slots_cat (a := r) 19 1 (by bv_omega) $$ H S152
+  ihave S160 := xf_slot1 $$ S160
+  ihave H := slots_cat (a := r) 20 1 (by bv_omega) $$ H S160
+  ihave ⟨%g21, W21⟩ := xf_glue 4 4 8 rfl (a := (r + 168#64)) (b := (r + 172#64)) (by bv_omega) $$ [T168 S172]
+  · iframe
+  ihave W21 := xf_slot1 $$ W21
+  ihave H := slots_cat (a := r) 21 1 (by bv_omega) $$ H W21
+  ihave ⟨%a22, %b22, W22, W23⟩ := xf_cut 8 8 16 rfl (a := (r + 176#64)) (b := (r + 184#64)) (by bv_omega) $$ S176
+  ihave W22 := xf_slot1 $$ W22
+  ihave H := slots_cat (a := r) 22 1 (by bv_omega) $$ H W22
+  ihave W23 := xf_slot1 $$ W23
+  ihave H := slots_cat (a := r) 23 1 (by bv_omega) $$ H W23
+  ihave T192 := xf_slot1 $$ T192
+  ihave H := slots_cat (a := r) 24 1 (by bv_omega) $$ H T192
+  ihave S200 := xf_slot1 $$ S200
+  ihave H := slots_cat (a := r) 25 1 (by bv_omega) $$ H S200
+  iexact H
+
 end SafeJIT.X86.Sep
