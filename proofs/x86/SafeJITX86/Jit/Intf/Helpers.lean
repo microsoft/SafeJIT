@@ -17,7 +17,7 @@ def branchFwdB (cc : Option Nat) : List (BitVec 8) :=
 theorem jexec_map_get {α} (g : JS → α) (i : JIn) (s : JS) :
     jexec (g <$> (get : JM JS)) i s = (g s, s) := rfl
 
-theorem jexec_branchFwd (cc : Option Nat) (i : JIn) (s : JS) :
+theorem jexec_branchFwdB (cc : Option Nat) (i : JIn) (s : JS) :
     jexec (branchFwd cc) i s = ((s.buf ++ branchFwdB cc).length - 4,
       { s with buf := s.buf ++ branchFwdB cc }) := by
   cases cc <;> simp [branchFwd, branchFwdB, jexec_bind, len, le32, jexec_map_get]
