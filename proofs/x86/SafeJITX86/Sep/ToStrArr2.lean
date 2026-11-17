@@ -24,7 +24,8 @@ abbrev tsaGK (E : CoPset) (Φ : Byte → IP) (sp s : Addr) (dq : DFrac) (len pos
     (G0 : Vector (BitVec 64) 16) (R : IP) : IP :=
   iprop(∀ f' b' cap' bs', ⌜Cfg f' ∧ f' .RIP = 0x406a1c#64 ∧ (f' .GPR)[4]! = sp - 216 ∧
       (f' .GPR)[14]! = b' ∧ (f' .GPR)[13]! = BitVec.ofNat 64 cap' ∧ (f' .GPR)[3]! = s ∧
-      (f' .GPR)[12]! = G0[12]! ∧ (f' .GPR)[15]! = G0[15]! ∧ len + pos + 2 ≤ cap' ∧ cap' < 2 ^ 31⌝ -∗
+      (f' .GPR)[2]! = BitVec.ofNat 64 len ∧ (f' .GPR)[12]! = G0[12]! ∧ (f' .GPR)[15]! = G0[15]! ∧
+      len + pos + 2 ≤ cap' ∧ cap' < 2 ^ 31⌝ -∗
     slots (sp - 1808) 198 -∗ slots (sp - 224) 1 -∗ rtWorldL [s] -∗
     ptsN (s + 4#64) dq rwPerm 4 (BitVec.ofNat 32 len) -∗ mblock b' cap' bs' -∗ R -∗
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
@@ -194,8 +195,9 @@ theorem tsa_grow1 {E : CoPset} {Φ : Byte → IP} {sp s b : Addr} {pm : Perm} {d
   · rw [if_neg (mt (tsg_cf hc1 hlp).1 hlt)] at hrip
     have hK : Cfg f ∧ f .RIP = 0x406a1c#64 ∧ (f .GPR)[4]! = sp - 216 ∧
       (f .GPR)[14]! = b ∧ (f .GPR)[13]! = BitVec.ofNat 64 cap ∧ (f .GPR)[3]! = s ∧
+      (f .GPR)[2]! = BitVec.ofNat 64 len ∧
       (f .GPR)[12]! = G0[12]! ∧ (f .GPR)[15]! = G0[15]! ∧ len + pos + 2 ≤ cap ∧ cap < 2 ^ 31 := by
-      refine ⟨hcfg, hrip, ?_, ?_, ?_, ?_, ?_, ?_, by omega, hc1⟩ <;>
+      refine ⟨hcfg, hrip, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega, hc1⟩ <;>
         first | (rw [hk _ (by decide)]; assumption) | exact hk _ (by decide)
     iapply K $$ %f %b %cap %bs %hK Hs Hr HW Hl Hm HR'
 
