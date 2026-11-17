@@ -118,13 +118,42 @@ end tail
 
 section grow
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
-variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_gbuf.Stmt]
+variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
+
+/-- `xrealloc_gbuf` with the components of the world `xrealloc` uses instead of `rtWorld`. -/
+theorem xa8_xrealloc_os {f : Regs} {os : OS} {pm : Perm} {cap n : Nat} {bs : List Byte}
+    (hcfg : Cfg f) (hrip : f .RIP = &xrealloc#64) (hpr' : pm'.r = true)
+    (h6 : (f .GPR)[6]! = BitVec.ofNat 64 n) (hn : bs.length ≤ n) (hn0 : 0 < n) (hn1 : n < 2 ^ 64) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 144) 18 -∗ osIs os -∗ stdStreams os -∗ errno -∗
+      allocInv -∗ gbuf (f .GPR)[7]! cap bs -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
+      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(
+        slots ((f .GPR)[4]! - 144) 18 ∗ osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗
+        gbuf (f' .GPR)[0]! n bs)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HR #HΦ Hs Hos HS He HA Hg Hb K
+  unfold rtCtx
+  icases HR with ⟨%hpm, #Ht, #HI⟩
+  ihave #Hro := roImg_rt $$ HI
+  ihave ⟨%rest, %hr, Ho⟩ := (show gbuf (f .GPR)[7]! cap bs ⊢ iprop(∃ rest : List Byte,
+    ⌜bs.length ≤ cap ∧ cap ≤ bs.length + rest.length⌝ ∗ oldBlk (f .GPR)[7]! (bs ++ rest)) by
+      unfold gbuf; exact .rfl) $$ Hg
+  iapply xrealloc_spec (f := f) (os := os) (Φ := Φ) (pm := pm) (bs := bs ++ rest) hcfg hrip hpr' hpm
+    $$ Ht Hro HΦ Hs Hos HS He HA Ho Hb
+  iintro %f' %hc ⟨Hm, HA, Hs, Hos, HS, He⟩ Hr
+  have hsz : xmSize (f .GPR)[6]! = n := by
+    rw [h6]; simp only [xmSize]
+    rw [if_neg (by intro h; have := congrArg BitVec.toNat h; simp at this; omega)]; simp; omega
+  rw [hsz]
+  iapply K $$ %f' %hc [Hs Hos HS He HA Hm] Hr
+  simp only []
+  iframe Hs; iframe Hos; iframe HS; iframe He; iframe HA
+  iapply xcs_gbuf_xr (n := n) hn $$ Hm
 
 set_option maxHeartbeats 8000000 in
 /-- The grow path from `0x408da6` (`edx = rsi = nc`): `j->cap = nc; j->buf = xrealloc(j->buf, nc)`,
 then append. -/
-theorem xa8_grow {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j b : Addr} {nc : Nat}
+theorem xa8_grow {os : OS} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j b : Addr} {nc : Nat}
     {code : List Byte} {w0 : BitVec 64} {wc : BitVec 32} {y : Byte}
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x408da6#64)
     (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = j)
@@ -132,20 +161,20 @@ theorem xa8_grow {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j b : A
     (h5 : (f .GPR)[5]!.setWidth 8 = y) (hr : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]!)
     (hn : code.length < nc) (hn1 : nc < 2 ^ 31) :
     ⊢ codeAt 0x408d50#64 xa8Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 176) 18 -∗ slots (sp - 32) 1 -∗
-      rtWorld -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w0 -∗
+      osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w0 -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗
       bytesQ sp dq' pm' (qword ra) -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
       (∀ f' b', ⌜XRet Gr sp ra f'⌝ -∗ slots (sp - 176) 18 -∗ slots (sp - 32) 1 -∗ slots (sp - 24) 3 -∗
-        rtWorld -∗ bytesQ sp dq' pm' (qword ra) -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
+        osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ bytesQ sp dq' pm' (qword ra) -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
         ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 nc) -∗ gbuf b' nc (code ++ [y]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
-  iintro #Hc #HR #HΦ Hs Hs1 HW S0 S1 S2 Hra Hpb Hlen Hcap Bc K
+  iintro #Hc #HR #HΦ Hs Hs1 Hos HS He HA S0 S1 S2 Hra Hpb Hlen Hcap Bc K
   ihave ⟨⟨%w1, H0⟩, -⟩ := slots_succ.1 $$ Hs1
   rw [ptsN_eq_bytes 4 (j + 20#64) wc, ptsN_eq_bytes 8 (j + 8#64) b,
     ptsN_eq_bytes 4 (j + 16#64) (BitVec.ofNat 32 code.length), ptsN_eq_bytes 8 (sp - 32) w1]
@@ -180,11 +209,11 @@ theorem xa8_grow {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j b : A
     rw [hgpr, e1]
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [vector_set!_getElem!_ne]
-  have M := xrealloc_gbuf (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+  have M := xa8_xrealloc_os (os := os) (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (cap := code.length) (n := nc) (bs := code) hcfg hrip rfl h6c (by omega) (by omega) (by omega)
   rw [h4c, h7c, show sp - 32 - 144 = sp - 176 by bv_omega] at M
-  iapply M $$ HR HΦ Hs HW Bc H0
-  iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨Hs, HW, Bc⟩ H0
+  iapply M $$ HR HΦ Hs Hos HS He HA Bc H0
+  iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨Hs, Hos, HS, He, HA, Bc⟩ H0
   subst hra1
   ihave H0 := xeb_slot $$ H0
   clear hgpr e1 hcfg hrip
@@ -218,7 +247,7 @@ theorem xa8_grow {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j b : A
         rw [hk2 _ (by decide), hk1 _ (by decide)] <;> exact hr _ (by decide))
     hn $$ Hc S0 S1 S2 Hra Hlen Bc
   iintro %f' %hret S3 Hra Hlen Bc
-  iapply K $$ %f' %(G2[0]!) %hret Hs H0 S3 HW Hra Hpb Hlen Hcap Bc
+  iapply K $$ %f' %(G2[0]!) %hret Hs H0 S3 Hos HS He HA Hra Hpb Hlen Hcap Bc
 
 theorem xa8_gbuf_len {p : Addr} {cap : Nat} {bs : List Byte} :
     gbuf p cap bs ⊢ ⌜bs.length ≤ cap⌝ ∗ gbuf p cap bs := by
@@ -233,7 +262,7 @@ theorem xa8_gbuf_len {p : Addr} {cap : Nat} {bs : List Byte} :
 
 set_option maxHeartbeats 8000000 in
 /-- After `emit` returns (`0x408d71`): pop the stack arguments and `put8(j, bpl)`. -/
-theorem xa8_after {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr}
+theorem xa8_after {os : OS} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr}
     {bs : List Byte} {y : Byte} {w0 v1 v2 : BitVec 64}
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x408d71#64)
     (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = j)
@@ -241,14 +270,14 @@ theorem xa8_after {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Ad
     (hl : bs.length + 1 < 2 ^ 29) :
     ⊢ codeAt 0x408d50#64 xa8Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 272) 29 -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 v1 -∗ ptsN (sp - 32) (.own 1) rwPerm 8 v2 -∗
-      rtWorld -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w0 -∗
+      osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w0 -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗
       bytesQ sp dq' pm' (qword ra) -∗ xjBuf j bs -∗
-      (∀ f', ⌜XRet Gr sp ra f'⌝ -∗ slots (sp - 272) 34 -∗ rtWorld -∗ xjBuf j (bs ++ [y]) -∗
+      (∀ f', ⌜XRet Gr sp ra f'⌝ -∗ slots (sp - 272) 34 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ xjBuf j (bs ++ [y]) -∗
         bytesQ sp dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
-  iintro #Hc #HR #HΦ Hs P1 P2 HW S0 S1 S2 Hra HB K
+  iintro #Hc #HR #HΦ Hs P1 P2 Hos HS He HA S0 S1 S2 Hra HB K
   unfold xjBuf
   icases HB with ⟨%b, %cap, %⟨hc1, hc2⟩, Hpb, Hlen, Hcap, Bc⟩
   ihave ⟨%hle, Bc⟩ := xa8_gbuf_len $$ Bc
@@ -313,20 +342,20 @@ theorem xa8_after {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Ad
     xstep Hc
     have fin : ∀ (nc : Nat), bs.length < nc → nc ≤ max 4096 (2 * (bs.length + 1)) →
         ⊢ slots (sp - 272) 12 -∗
-          (∀ f', ⌜XRet Gr sp ra f'⌝ -∗ slots (sp - 272) 34 -∗ rtWorld -∗ xjBuf j (bs ++ [y]) -∗
+          (∀ f', ⌜XRet Gr sp ra f'⌝ -∗ slots (sp - 272) 34 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ xjBuf j (bs ++ [y]) -∗
             bytesQ sp dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
           (∀ (f' : Regs) (b' : Addr), ⌜XRet Gr sp ra f'⌝ -∗ slots (sp - 176) 18 -∗
-          slots (sp - 32) 1 -∗ slots (sp - 24) 3 -∗ rtWorld -∗ bytesQ sp dq' pm' (qword ra) -∗
+          slots (sp - 32) 1 -∗ slots (sp - 24) 3 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ bytesQ sp dq' pm' (qword ra) -∗
           ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
           ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (bs.length + 1)) -∗
           ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 nc) -∗ gbuf b' nc (bs ++ [y]) -∗
           WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) := by
       intro nc hn1 hn2
-      iintro Hs K %f' %b' %hret Hs18 Hs1 S3 HW Hra Hpb Hlen Hcap Bc
+      iintro Hs K %f' %b' %hret Hs18 Hs1 S3 Hos HS He HA Hra Hpb Hlen Hcap Bc
       ihave Hs := slots_cat 12 18 (by bv_omega) $$ Hs Hs18
       ihave Hs := slots_cat 30 1 (by bv_omega) $$ Hs Hs1
       ihave Hs := slots_cat 31 3 (by bv_omega) $$ Hs S3
-      iapply K $$ %f' %hret Hs HW [Hpb Hlen Hcap Bc] Hra
+      iapply K $$ %f' %hret Hs Hos HS He HA [Hpb Hlen Hcap Bc] Hra
       unfold xjBuf
       iexists b', nc
       isplitr
@@ -350,7 +379,7 @@ theorem xa8_after {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Ad
           simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
           rcases hi with rfl | rfl | rfl | rfl <;> simp (disch := decide) only [vector_set!_getElem!_ne] <;>
             exact hkr _ (by decide))
-        (by omega) (by omega) $$ Hc HR HΦ Hs18 P2 HW S0 S1 S2 Hra Hpb Hlen Hcap Bc K
+        (by omega) (by omega) $$ Hc HR HΦ Hs18 P2 Hos HS He HA S0 S1 S2 Hra Hpb Hlen Hcap Bc K
     · rw [if_pos (by
         have : BitVec.ofNat 32 bs.length ≠ 0 := by
           intro h; have := congrArg BitVec.toNat h; simp at this; omega
@@ -380,7 +409,7 @@ theorem xa8_after {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Ad
           simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
           rcases hi with rfl | rfl | rfl | rfl <;> simp (disch := decide) only [vector_set!_getElem!_ne] <;>
             exact hkr _ (by decide))
-        (by omega) (by omega) $$ Hc HR HΦ Hs18 P2 HW S0 S1 S2 Hra Hpb Hlen Hcap Bc K
+        (by omega) (by omega) $$ Hc HR HΦ Hs18 P2 Hos HS He HA S0 S1 S2 Hra Hpb Hlen Hcap Bc K
   · have hne2 : (BitVec.ofNat 32 bs.length - BitVec.ofNat 32 cap == 0) = false := by
       simp only [beq_eq_false_iff_ne]; intro h; apply hc
       have := congrArg BitVec.toNat h; simp [BitVec.toNat_sub] at this; omega
@@ -406,7 +435,7 @@ theorem xa8_after {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Ad
     iintro %f' %hret S3 Hra Hlen Bc
     ihave Hs := slots_cat 30 1 (by bv_omega) $$ Hs P2
     ihave Hs := slots_cat 31 3 (by bv_omega) $$ Hs S3
-    iapply K $$ %f' %hret Hs HW [Hpb Hlen Hcap Bc] Hra
+    iapply K $$ %f' %hret Hs Hos HS He HA [Hpb Hlen Hcap Bc] Hra
     iexists b, cap
     isplitr
     · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]; omega
@@ -431,15 +460,15 @@ theorem xa8_sw8 (x : BitVec 64) (imm : Int) (h : x.setWidth 32 = BitVec.ofInt 32
 
 section main
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
-variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_gbuf.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.emit_spec.Stmt]
+variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-spec_holds aluI8_spec := by
+spec_holds aluI8_os_spec := by
   replace hrip : f .RIP = 0x408d50#64 := hrip
   generalize hG : f .GPR = Gr at *
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   rw [hsp] at hal hsl ⊢
-  iintro #HR #HΦ Hs HW HB Hra K
+  iintro #HR #HΦ Hs Hos HS He HA HB Hra K
   ihave #Hc := (rtCtx_text.trans xa8_code) $$ HR
   ihave ⟨Hs, Hs6⟩ := (slots_split (b := sp - 48) 28 6 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w5, P5⟩, Hs6⟩ := slots_succ.1 $$ Hs6
@@ -509,7 +538,7 @@ spec_holds aluI8_spec := by
       simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h7] <;> rfl
   have h4d : (f .GPR)[4]! = sp - 48 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; bv_omega
-  have M := emit_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+  have M := emit_os_spec (os := os) (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (dqa := .own 1) (pa := rwPerm) (va := Gr[1]!) (vd := 0) (j := j) (bs := bs) (pfx := 0) (w := w)
     (opc := 0x83) (reg := op) (rm := d) (mem := false) (disp := 0) hcfg hrip rfl rfl
     (by rw [h4d]; bv_omega) (by rw [h4d]; bv_omega)
@@ -525,8 +554,8 @@ spec_holds aluI8_spec := by
     show sp - 48 + 16#64 = sp - 32 by bv_omega] at M
   ihave P4 := ptsN_of_bytes $$ P4
   ihave P3 := ptsN_of_bytes $$ P3
-  iapply M $$ HR HΦ Hs HW HB P5 P4 P3
-  iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨Hs, HW, HB, P4, P3⟩ P5
+  iapply M $$ HR HΦ Hs Hos HS He HA HB P5 P4 P3
+  iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨Hs, Hos, HS, He, HA, HB, P4, P3⟩ P5
   subst hra1
   ihave P5 := xeb_slot $$ P5
   ihave Hs := slots_cat 28 1 (by bv_omega) $$ Hs P5
@@ -541,16 +570,53 @@ spec_holds aluI8_spec := by
       simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
       rcases hi with rfl | rfl | rfl | rfl <;> exact hk _ (by decide))
     (by have := xa8_emitB_len 0 w 0x83 op false d 0; simp only [List.length_append]; omega)
-    $$ Hc HR HΦ Hs P4 P3 HW S0 S1 S2 Hra HB
-  iintro %f' %hret Hs HW HB Hra
-  iapply K $$ %f' %hret [Hs HW HB] Hra
-  isplitl [Hs]
-  · iexact Hs
-  isplitl [HW]
-  · iexact HW
+    $$ Hc HR HΦ Hs P4 P3 Hos HS He HA S0 S1 S2 Hra HB
+  iintro %f' %hret Hs Hos HS He HA HB Hra
+  iapply K $$ %f' %hret [Hs Hos HS He HA HB] Hra
+  simp only []
+  iframe Hs; iframe Hos; iframe HS; iframe He; iframe HA
   rw [aluI8B, ← List.append_assoc]
   iexact HB
 
 end main
+
+
+section rtw
+variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
+
+section
+variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
+spec_holds emit_spec := by
+  iintro #HR #HΦ Hs HW HB Hra P1 P2 K
+  unfold rtWorld; icases HW with ⟨%os, Hos, HS, He, HA, HW⟩
+  iapply emit_os_spec (os := os) hcfg hrip hpr' hpa hal hsl h7 h6 h2 h1 h8 h9 hva hvd hpfx hw hopc hreg hrm
+    hd1 hd2 hl $$ HR HΦ Hs Hos HS He HA HB Hra P1 P2
+  iintro %f' %hc ⟨Hs, Hos, HS, He, HA, HB, P1, P2⟩ Hr
+  iapply K $$ %f' %hc [Hs Hos HS He HA HW HB P1 P2] Hr
+  simp only []
+  iframe Hs
+  isplitl [Hos HS He HA HW]
+  · iexists os; iframe Hos; iframe HS; iframe He; iframe HA; iexact HW
+  iframe HB; iframe P1; iexact P2
+
+end
+
+section
+variable [SafeJIT.Holds SafeJIT.X86.Sep.aluI8_os_spec.Stmt]
+spec_holds aluI8_spec := by
+  iintro #HR #HΦ Hs HW HB Hra K
+  unfold rtWorld; icases HW with ⟨%os, Hos, HS, He, HA, HW⟩
+  iapply aluI8_os_spec (os := os) hcfg hrip hpr' hal hsl h7 h6 h2 h1 h8 hop hw hd hi1 hi2 hl
+    $$ HR HΦ Hs Hos HS He HA HB Hra
+  iintro %f' %hc ⟨Hs, Hos, HS, He, HA, HB⟩ Hr
+  iapply K $$ %f' %hc [Hs Hos HS He HA HW HB] Hr
+  simp only []
+  iframe Hs
+  isplitl [Hos HS He HA HW]
+  · iexists os; iframe Hos; iframe HS; iframe He; iframe HA; iexact HW
+  iexact HB
+end
+
+end rtw
 
 end SafeJIT.X86.Sep
