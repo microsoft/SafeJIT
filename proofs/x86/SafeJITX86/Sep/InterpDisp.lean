@@ -17,13 +17,13 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 
-theorem sx32 {n : Nat} (h : n < 2 ^ 31) :
+theorem vb_sx32 {n : Nat} (h : n < 2 ^ 31) :
     BitVec.signExtend 64 ((BitVec.ofNat 64 n).setWidth 32) = BitVec.ofNat 64 n := by
   have key : ∀ x : BitVec 64, x < 0x80000000#64 → BitVec.signExtend 64 (x.setWidth 32) = x := by
     intro x hx; bv_decide
   exact key _ (by apply BitVec.lt_def.2; simp; omega)
 
-theorem jt_addr (b : BitVec 8) : BitVec.setWidth 64 b <<< 3#2 + 4272816#64 =
+theorem vb_jt_addr (b : BitVec 8) : BitVec.setWidth 64 b <<< 3#2 + 4272816#64 =
     BitVec.ofNat 64 (0x4132b0 + 8 * b.toNat) := by
   have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4272816#64 =
       4272816#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
@@ -34,10 +34,10 @@ theorem jt_addr (b : BitVec 8) : BitVec.setWidth 64 b <<< 3#2 + 4272816#64 =
   have := b.isLt
   omega
 
-theorem ab_addr {k : Nat} (hk : k < 45) :
+theorem vb_ab_addr {k : Nat} (hk : k < 45) :
     BitVec.signExtend 64 ((BitVec.ofNat 64 k).setWidth 32) <<< 2#2 + 4272544#64 =
       BitVec.ofNat 64 (0x4131a0 + 4 * k) := by
-  rw [sx32 (by omega)]
+  rw [vb_sx32 (by omega)]
   have key : ∀ x : BitVec 64, x <<< 2#2 + 4272544#64 = 4272544#64 + x * 4#64 := by
     intro x; bv_decide
   rw [key, BitVec.ofNat_add]
@@ -46,14 +46,14 @@ theorem ab_addr {k : Nat} (hk : k < 45) :
   rw [BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
 
-theorem adv_r13 {pc k : Nat} (h : pc + (1 + k) < 2 ^ 32) :
+theorem vb_adv_r13 {pc k : Nat} (h : pc + (1 + k) < 2 ^ 32) :
     BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 pc +
       BitVec.setWidth 64 (BitVec.ofNat 32 k) + 1#64)) = BitVec.ofNat 64 (pc + (1 + k)) := by
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
-theorem u16_bytes (b1 b2 : Byte) :
+theorem vb_u16_bytes (b1 b2 : Byte) :
     bytesOf 2 (BitVec.ofNat 16 (b1.toNat + 256 * b2.toNat)) = [b1, b2] := by
   have h1 := b1.isLt; have h2 := b2.isLt
   simp only [bytesOf, List.cons.injEq, and_true]
@@ -65,14 +65,14 @@ section
 variable [HG : HeapGS]
 
 /-- The 16-bit operand at `i` of a live function's code. -/
-theorem code_u16 {p : Addr} {fi : FnInfo} {i : Nat} (h : i + 1 < fi.fc.len) :
+theorem vb_code_u16 {p : Addr} {fi : FnInfo} {i : Nat} (h : i + 1 < fi.fc.len) :
     objAt p (.fn fi) ⊢ bytesQ (fi.codeP + BitVec.ofNat 64 i) .discard rwPerm
       (bytesOf 2 (BitVec.ofNat 16 (fi.fc.u16 i))) := by
   iintro #Ho
   ihave #H1 := code_cell (i := i) (by omega) $$ Ho
   ihave #H2 := code_cell (i := i + 1) h $$ Ho
   unfold FnCode.u16 FnCode.byte
-  rw [u16_bytes, bytesQ_cons, bytesQ_cons, show fi.codeP + BitVec.ofNat 64 i + 1 =
+  rw [vb_u16_bytes, bytesQ_cons, bytesQ_cons, show fi.codeP + BitVec.ofNat 64 i + 1 =
     fi.codeP + BitVec.ofNat 64 (i + 1) by rw [BitVec.ofNat_add, BitVec.add_assoc]; rfl]
   iframe H1 H2
   simp only [bytesQ]; iempintro
@@ -111,7 +111,7 @@ theorem vbFr_cs {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
   iframe Hcs; iframe; iframe Ho
 
 /-- Read global `i`. -/
-theorem globals_get {i : Nat} (h : i < 4096) :
+theorem vb_globals_get {i : Nat} (h : i < 4096) :
     globalsInv (HG := HG) ⊢ ∃ v, ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v ∗
       □ valOk (HG := HG) v ∗
       (ptsN (gVals + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 v -∗ globalsInv (HG := HG)) := by
@@ -129,7 +129,7 @@ theorem globals_get {i : Nat} (h : i < 4096) :
   isplit <;> iassumption
 
 /-- A constant of a live function. -/
-theorem const_cell {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.consts.length) :
+theorem vb_const_cell {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.consts.length) :
     objAt (HG := HG) p (.fn fi) ⊢ ptsN (p + 48#64) .discard rwPerm 8 fi.constsP ∗
       ptsN (fi.constsP + BitVec.ofNat 64 (8 * i)) .discard rwPerm 8 fi.consts[i] := by
   unfold objAt objRo objRest fnRo
@@ -173,14 +173,16 @@ theorem vb_disp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
   ihave #Hb := cell_ptsN1 $$ Hb
   rw [ptsN_eq_bytes 1]
   have ea : (f .GPR)[14]! + BitVec.signExtend 64 (gpr32 f 13) = fi.codeP + BitVec.ofNat 64 pc := by
-    simp only [gpr32, h13, h14, sx32 (show pc < 2 ^ 31 by omega)]
+    simp only [gpr32, h13, h14, vb_sx32 (show pc < 2 ^ 31 by omega)]
   have e5 : BitVec.signExtend 64 (gpr32 f 13) = BitVec.ofNat 64 pc := by
-    simp only [gpr32, h13, sx32 (show pc < 2 ^ 31 by omega)]
+    simp only [gpr32, h13, vb_sx32 (show pc < 2 ^ 31 by omega)]
   generalize hG : f .GPR = Gr at *
   xstep Hc
   xstep Hc with Hb (v := fi.fc.code.getD pc 0)
   all_goals vc_side (try (rw [ea]))
   all_goals vc_side (try pside)
+  have e03 : (f .GPR)[3]! = BitVec.setWidth 64 (fi.fc.code.getD pc 0) := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
   xstep Hc
   xstep Hc
   xstep Hc
@@ -199,10 +201,11 @@ theorem vb_disp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
     ihave H := IH $$ %(fi.fc.byte pc) %hop
     have hR : VbRS A p fi f pc (ls.length + st.length) ∧ fi.fc.byte pc = fi.fc.byte pc ∧
         (f .GPR)[3]! = BitVec.ofNat 64 (fi.fc.byte pc) ∧ (f .GPR)[5]! = BitVec.ofNat 64 pc ∧
-        f .RIP = vbEntry (fi.fc.byte pc) := by
-      refine ⟨⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩, rfl, ?_, ?_, ?_⟩
+        (f .GPR)[0]! = BitVec.ofNat 64 (fi.fc.byte pc) ∧ f .RIP = vbEntry (fi.fc.byte pc) := by
+      refine ⟨⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩, rfl, ?_, ?_, ?_, ?_⟩
       all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne,
         vector_set!_getElem!_self, h4, h12, h13, h14, h15, e5, e3]; done)
+      all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_self, gpr32, e03]; rw [← e3]; bv_decide)
       simp only [vbEntry, hgt, hrip, if_false]
     iapply H $$ %HG1 %f %pc %ls %st %n %hR
     unfold vbResE vbRes
@@ -214,7 +217,7 @@ theorem vb_disp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
     rw [BitVec.le_def] at this; simp at this; omega
   have eaddr : BitVec.setWidth 64 b <<< 3#2 + 4272816#64 =
       BitVec.ofNat 64 (0x4132b0 + 8 * fi.fc.byte pc) := by
-    rw [← hbn]; exact jt_addr b
+    rw [← hbn]; exact vb_jt_addr b
   ihave #T := vb_jt (pm := A.pm) hlt $$ HC
   xstep Hc
   xstep Hc with T (v := BitVec.ofNat 64 (vbJt.getD (fi.fc.byte pc) 0))
@@ -225,10 +228,12 @@ theorem vb_disp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
   ihave H := IH $$ %(fi.fc.byte pc) %hop
   have hR : VbRS A p fi f pc (ls.length + st.length) ∧ fi.fc.byte pc = fi.fc.byte pc ∧
       (f .GPR)[3]! = BitVec.ofNat 64 (fi.fc.byte pc) ∧ (f .GPR)[5]! = BitVec.ofNat 64 pc ∧
-      f .RIP = vbEntry (fi.fc.byte pc) := by
-    refine ⟨⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩, rfl, ?_, ?_, ?_⟩
+      (f .GPR)[0]! = BitVec.ofNat 64 (fi.fc.byte pc) ∧ f .RIP = vbEntry (fi.fc.byte pc) := by
+    refine ⟨⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩, rfl, ?_, ?_, ?_, ?_⟩
     all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne,
       vector_set!_getElem!_self, h4, h12, h13, h14, h15, e5, e3]; done)
+    all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self,
+      gpr32, e03]; rw [← e3]; bv_decide)
     simp only [vbEntry, hlt, hrip, if_true]
   iapply H $$ %HG1 %f %pc %ls %st %n %hR
   unfold vbResE vbRes
@@ -249,7 +254,7 @@ theorem vb_adv {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
   ihave #Hc := vcb_code $$ Ht
   ihave #T := vb_ab (pm := A.pm) hop $$ HC
   have ea : BitVec.signExtend 64 (gpr32 f 3) <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4131a0 + 4 * op) := by
-    simp only [gpr32, h3]; exact ab_addr hop
+    simp only [gpr32, h3]; exact vb_ab_addr hop
   generalize hG : f .GPR = Gr at *
   xstep Hc
   xstep Hc with T (v := BitVec.ofNat 32 (opArgBytes op))
@@ -263,7 +268,7 @@ theorem vb_adv {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
     refine ⟨⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩, hrip⟩
     all_goals simp (disch := decide) only [hgpr, vector_set!_getElem!_ne,
         vector_set!_getElem!_self, h4, h12, h13, h14, h15]
-    unfold opSize; exact adv_r13 (by unfold opSize at hpc; omega)
+    unfold opSize; exact vb_adv_r13 (by unfold opSize at hpc; omega)
   unfold vbLoop
   iapply IH $$ %HG1 %f %(pc + opSize op) %ls %st %n %hR
   iexact Hs
