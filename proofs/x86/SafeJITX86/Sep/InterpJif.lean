@@ -2,7 +2,7 @@
 The interpreter's conditional jumps `JMP_IF_FALSE`, `JMP_IF_TRUE` (`0x4056b8`): record the
 operand's type in the feedback array, test it with `rt_truthy`, and jump or advance.
 -/
-import SafeJITX86.Sep.InterpOps
+import SafeJITX86.Sep.InterpFrame
 import SafeJITX86.Sep.Intf.Value
 
 set_option linter.unusedSectionVars false
@@ -16,47 +16,6 @@ open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
-
-section
-variable [HG : HeapGS]
-
-/-- The mutable part of a live function. -/
-theorem rtWorld_fn {p : Addr} {fi : FnInfo} :
-    ⊢ objAt p (.fn fi) -∗ rtWorld -∗ fnBody p fi ∗ (fnBody p fi -∗ rtWorld) := by
-  iintro #Ho HW
-  unfold objAt
-  icases Ho with ⟨-, #Hty, -⟩
-  unfold rtWorld
-  icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
-  ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
-  simp only [objBody]
-  icases Hb with ⟨Hb, Hi⟩
-  iframe Hb
-  iintro Hb
-  ihave HH := Hcl $$ [Hb Hi]
-  · iframe
-  iexists os; iframe
-
-/-- Access to the feedback byte at `pc` of a live function. -/
-theorem rtWorld_fb {p : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.len) :
-    ⊢ objAt p (.fn fi) -∗ rtWorld -∗ ∃ b : Byte, (fi.fbP + BitVec.ofNat 64 pc) ↦ₘ{.own 1} ⟨rwPerm, b⟩ ∗
-      (∀ b', (fi.fbP + BitVec.ofNat 64 pc) ↦ₘ{.own 1} ⟨rwPerm, b'⟩ -∗ rtWorld) := by
-  iintro #Ho HW
-  ihave ⟨Hb, Hcl⟩ := rtWorld_fn $$ Ho HW
-  unfold fnBody
-  icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nj, %hfb, Hfb, Hc, Hl, Hd, Hj, #Hjo, Hn, #Hcs⟩
-  ihave ⟨Hx, Hw⟩ := bytesQ_write fb pc fi.fbP (by omega) $$ Hfb
-  iexists fb.getD pc 0
-  iframe Hx
-  iintro %b' Hx
-  ihave Hfb := Hw $$ %b' Hx
-  iapply Hcl
-  iexists fb.set pc b', calls, loops, deopts, j, nj
-  iframe; isplitr; · ipureintro; simp [hfb]
-  isplitr; · iexact Hjo
-  iexact Hcs
-
-end
 
 variable [SafeJIT.Holds rt_truthy_spec.Stmt]
 
