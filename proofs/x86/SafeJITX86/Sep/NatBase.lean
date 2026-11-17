@@ -51,8 +51,45 @@ theorem nat_split {sp b : Addr} {N : Nat} (w d : Nat) (hb : b = sp - BitVec.ofNa
   rw [← e] at h1
   exact h1.trans ((sep_congr_left h2).trans sep_assoc)
 
+/-- Split off the `d` words just below the return address (`b = sp - 8 d`). -/
+theorem nat_top {sp b : Addr} {N : Nat} (d : Nat) (hb : b = sp - BitVec.ofNat 64 (8 * d))
+    (h : d ≤ N) :
+    slots (sp - BitVec.ofNat 64 (8 * N)) N ⊣⊢ slots (sp - BitVec.ofNat 64 (8 * N)) (N - d) ∗
+      slots b d := by
+  subst hb
+  have h1 := slots_split (a := sp - BitVec.ofNat 64 (8 * N)) (b := sp - BitVec.ofNat 64 (8 * d))
+    (N - d) d (by bv_omega)
+  rwa [Nat.sub_add_cancel h] at h1
+
+omit G in
+theorem nat_bytesOf_16 (w : BitVec 128) :
+    bytesOf 16 w = bytesOf 8 (w.extractLsb' 0 64) ++ bytesOf 8 (w.extractLsb' 64 64) := by
+  simp only [bytesOf, Nat.reduceMul, List.cons_append, List.nil_append, List.cons.injEq]
+  and_intros <;> first | trivial | bv_decide
+
+/-- A 16-byte buffer is two 8-byte words. -/
+theorem nat_ptsN_16 {a : Addr} {dq : DFrac} {p : Perm} (w : BitVec (8 * 16)) :
+    ptsN a dq p 16 w ⊣⊢ ptsN a dq p 8 (w.extractLsb' 0 64) ∗ ptsN (a + 8) dq p 8 (w.extractLsb' 64 64) := by
+  rw [ptsN_eq_bytes, ptsN_eq_bytes, ptsN_eq_bytes]
+  rw [nat_bytesOf_16 w]
+  exact (bytesQ_append _ _ _).trans (by simp only [bytesOf_length]; exact .rfl)
+
+theorem nat_ptsN_8_8 {a : Addr} {dq : DFrac} {p : Perm} (w0 w1 : BitVec 64) :
+    ptsN a dq p 8 w0 ∗ ptsN (a + 8) dq p 8 w1 ⊢ ptsN a dq p 16 (w1 ++ w0) := by
+  refine .trans ?_ (nat_ptsN_16 (w1 ++ w0)).2
+  rw [show (w1 ++ w0).extractLsb' 0 64 = w0 by bv_decide,
+    show (w1 ++ w0).extractLsb' 64 64 = w1 by bv_decide]
+
 section heap
-variable [HG : HeapGS]
+variable [HG : HeapGS] [J : SafeJIT.Sep.JitModel]
+
+/-- The OS state and `errno` of the runtime's world (for `clock_gettime`). -/
+theorem nat_world_os : rtWorld ⊢ ∃ os, osIs os ∗ errno ∗ (osIs os -∗ errno -∗ rtWorld) := by
+  unfold rtWorld
+  iintro ⟨%os, Hos, HS, He, HR⟩
+  iexists os; iframe Hos He
+  iintro Hos He
+  iexists os; iframe
 
 theorem nat_undef : ⊢ valOk 0xfffa000000000003#64 := by
   unfold valOk
@@ -64,7 +101,7 @@ theorem nat_arg0 {dq : DFrac} {p : Perm} (vs : List (BitVec 64)) (a : Addr) (h :
       □ valOk vs[0] ∗ ptsN a dq p 8 vs[0] ∗ (ptsN a dq p 8 vs[0] -∗ bytesQ a dq p (wordsBytes vs)) := by
   iintro ⟨#Hvs, Hb⟩
   have e := args_elem (dq := dq) (p := p) vs 0 a h
-  simp only [Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero] at e
+  simp only [Nat.mul_zero, BitVec.add_zero] at e
   ihave ⟨Hp, Hcl⟩ := e $$ Hb
   ihave #Hv := (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v) (List.getElem?_eq_getElem h)) $$ Hvs
   isplitr
