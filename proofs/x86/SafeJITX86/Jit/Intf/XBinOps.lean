@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.Inv
 
 /-! The interface of the code of the arithmetic instructions in x86 JIT code

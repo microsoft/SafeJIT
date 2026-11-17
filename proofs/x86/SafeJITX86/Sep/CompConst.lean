@@ -2,6 +2,7 @@
 `emit_const(c, val)` (`0x401f20`, `add_const` inlined) in the separation logic: the constant table
 of a `FnState`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompConst
 import SafeJITX86.Sep.Intf.CompOps
 import SafeJITX86.Sep.CompOpEffect

@@ -629,3 +629,4 @@ import SafeJITX86.Jit.XOpNewArr
 import SafeJITX86.Jit.XOpCallVM
 import SafeJITX86.Jit.XOpArrGuard
 import SafeJITX86.Jit.XOpArrElem
+import SafeJITX86.SpecParam

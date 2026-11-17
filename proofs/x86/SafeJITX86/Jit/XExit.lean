@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XFinal
 import SafeJITX86.Jit.XBinSeq
 

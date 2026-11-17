@@ -2,6 +2,7 @@
 `increment(c, lv, inc, prefix)` (`0x4024d0`): the entry, the dispatch on the lvalue kind and
 the proof of `increment_spec`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompIncC
 
 set_option linter.unusedSectionVars false

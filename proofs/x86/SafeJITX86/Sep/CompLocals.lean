@@ -2,6 +2,7 @@
 `declare_local.isra.0(fs, name)` (`0x401930`) in the separation logic: append a local to the
 locals table of a `FnState`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompLocals
 import SafeJITX86.Sep.Intf.CompErr
 import SafeJITX86.Sep.Intf.Strlen

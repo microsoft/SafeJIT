@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.NewObject
 import SafeJITX86.Sep.Array
 

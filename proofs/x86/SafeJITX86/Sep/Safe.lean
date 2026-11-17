@@ -32,20 +32,20 @@ open SafeJIT.Sep
 x86.  Started on any arguments without the debugging options and on any file system, the
 executable never gets stuck (see `SafeJIT.Sep.memory_safe`). -/
 theorem memory_safe [J : SafeJIT.Sep.JitModel]
-    [∀ G : EngineGS, SafeJIT.Holds (@libc_exit_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@vm_call_body_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@fwrite_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@ftell_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@fseek_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@fopen_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@fputc_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@flush_buf_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@fmt_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@fflush_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@fclose_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@fread_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@stdio_write_spec.Stmt G)]
-    [∀ G : EngineGS, SafeJIT.Holds (@cp_spec.Stmt G)] :
+    [∀ G : EngineGS, SafeJIT.Holds (libc_exit_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (vm_call_body_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (fwrite_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (ftell_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (fseek_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (fopen_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (fputc_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (flush_buf_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (fmt_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (fflush_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (fclose_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (fread_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (stdio_write_spec.Stmt (G := G))]
+    [∀ G : EngineGS, SafeJIT.Holds (cp_spec.Stmt (G := G))] :
     BinarySafeOn NoDbg :=
   memory_safe_of_cp (J := J) (by intro _ _; exact cp_spec)
 

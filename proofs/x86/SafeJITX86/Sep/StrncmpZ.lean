@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.StrncmpZ
 import SafeJITX86.Sep.Strncmp
 import SafeJITX86.Sep.Lemmas

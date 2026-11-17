@@ -18,6 +18,7 @@ The loop is by induction on the bytes left (`memcpy_loop`); after `i` iterations
 destination holds `bs.take i ++ ds.drop i`.  The source and destination do not
 overlap since the destination is owned.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Memcpy
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges

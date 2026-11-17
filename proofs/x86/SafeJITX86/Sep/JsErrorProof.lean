@@ -1,6 +1,7 @@
 /-
 `js_error` in separation logic: `js_error_spec` and `js_error_lit`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.VfprintfFprintf
 import SafeJITX86.Sep.Runtime
 import SafeJIT.Sep.Model.Perror

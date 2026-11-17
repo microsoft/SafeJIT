@@ -2,6 +2,7 @@
 `emit_op.isra.0(c, op)` (at `0x401b00`, `src/compiler.c`) in the separation logic: a dispatch
 on `op` computing its stack effect, tail-jumping to `emit_op_effect.isra.0`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompOps
 import SafeJITX86.Sep.LeafPtsN
 import SafeJITX86.Bridges

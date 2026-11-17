@@ -1,6 +1,7 @@
 /-
 `emit_jump(c, op)` (`0x401be0`) and `emit_jump_back(c, t)` (`0x401d20`) in the separation logic.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompOps
 import SafeJITX86.Sep.CompOpEffect
 

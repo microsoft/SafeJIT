@@ -2,6 +2,7 @@
 `parse_prec_inner` (`0x402e50`): the prologue, the prefix operators `!`, `~`, `+`, `-`
 (`accept` calls), the kind check, and `ppi_spec` by Löb induction.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompPKR
 import SafeJITX86.Sep.CompPKJ
 

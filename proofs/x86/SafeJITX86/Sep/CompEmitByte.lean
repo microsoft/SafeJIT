@@ -1,6 +1,7 @@
 /-
 `emit_byte.isra.0` (`0x4019c0`) on the whole emitter state: `emit_byte_spec` framed onto `emAt`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompOps
 import SafeJITX86.Sep.Intf.CompState
 

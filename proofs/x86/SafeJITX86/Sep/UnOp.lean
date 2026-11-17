@@ -2,6 +2,7 @@
 `rt_unop` (at `0x4079c0`, `src/runtime.c`) in the separation logic, on top of `to_number_spec`,
 `to_int32_spec`, `rt_truthy_spec`, `mk_number_spec` and `js_error_spec`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.UnOp
 import SafeJITX86.Sep.LeafPtsN
 import SafeJITX86.Sep.JsError

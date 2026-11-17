@@ -1,6 +1,7 @@
 /-
 `snprintf` in separation logic.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Snprintf
 import SafeJITX86.Sep.VfprintfFprintf
 
