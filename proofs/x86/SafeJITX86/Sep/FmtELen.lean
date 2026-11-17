@@ -23,12 +23,12 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_mulpow_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_divsmall_spec.Stmt]
 
 omit G in
-theorem bytesOf_4_4 (a b : BitVec 32) : bytesOf 4 a ++ bytesOf 4 b = bytesOf 8 (b ++ a) := by
+theorem fe_bytesOf_4_4 (a b : BitVec 32) : bytesOf 4 a ++ bytesOf 4 b = bytesOf 8 (b ++ a) := by
   simp only [bytesOf, List.cons_append, List.nil_append, List.cons.injEq, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> bv_decide
 
 omit G in
-theorem append_ne_zero {a b : BitVec 32} (h : ¬(a = 0 ∧ b = 0)) : BitVec.ofBool (b ++ a == 0) = 0#1 := by
+theorem fe_append_ne_zero {a b : BitVec 32} (h : ¬(a = 0 ∧ b = 0)) : BitVec.ofBool (b ++ a == 0) = 0#1 := by
   have : (b ++ a == 0) = false := by
     rw [beq_eq_false_iff_ne]; intro h'; apply h; constructor <;> bv_decide
   rw [this]; rfl
@@ -180,7 +180,7 @@ theorem e_len {P : EP} (hP : EOk P) {Pn neg nt nd a s : Nat} {c d : Byte} {w0 : 
   · rw [if_pos (by simp [hlt])] at hrip
     xstep Hc
     ihave HLZ : bytesQ P.spc (.own 1) rwPerm (bytesOf 8 (zero ++ P.left)) $$ [HL HZ]
-    · rw [← bytesOf_4_4]; iapply (bytesQ_append (bytesOf 4 P.left) (bytesOf 4 zero) P.spc).2
+    · rw [← fe_bytesOf_4_4]; iapply (bytesQ_append (bytesOf 4 P.left) (bytesOf 4 zero) P.spc).2
       rw [bytesOf_length, ← ptsN_eq_bytes, ← ptsN_eq_bytes, show P.spc + BitVec.ofNat 64 4 = P.spc + 4 by rfl]
       iframe
     xstep Hc with HLZ (v := zero ++ P.left)
@@ -188,7 +188,7 @@ theorem e_len {P : EP} (hP : EOk P) {Pn neg nt nd a s : Nat} {c d : Byte} {w0 : 
     all_goals try mside
     xstep Hc
     ihave ⟨HL, HZ⟩ := (bytesQ_append (bytesOf 4 P.left) (bytesOf 4 zero) P.spc).1 $$ [HLZ]
-    · rw [bytesOf_4_4]; iexact HLZ
+    · rw [fe_bytesOf_4_4]; iexact HLZ
     rw [bytesOf_length, show P.spc + BitVec.ofNat 64 4 = P.spc + 4 by rfl, ← ptsN_eq_bytes 4 P.spc P.left,
       ← ptsN_eq_bytes 4 (P.spc + 4) zero]
     ihave H28 := ptsN_of_bytes $$ H28
@@ -207,7 +207,7 @@ theorem e_len {P : EP} (hP : EOk P) {Pn neg nt nd a s : Nat} {c d : Byte} {w0 : 
       · unfold eOR; iframe
     · split at hrip
       rotate_left
-      · next h => exact absurd (append_ne_zero hlz) h
+      · next h => exact absurd (fe_append_ne_zero hlz) h
       iapply (e_sign hP (fl := P.width.toNat - L) (nd := nd) hw hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
         (by xreg; exact h14) (by xreg; exact h12) (by xreg; exact h13) k5 hneg hnd hPn
         (by simp only [eLen]; rw [if_neg hlz]; generalize (if Pn = 0 then 0 else Pn + 1) = q at *; omega) hBr hr) $$
