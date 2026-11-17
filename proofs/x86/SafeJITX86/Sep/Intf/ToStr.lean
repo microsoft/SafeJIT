@@ -22,7 +22,7 @@ def joinSt (nj : Nat) : IP :=
   iprop(⌜nj ≤ 1000⌝ ∗ ptsN &njoining#64 (.own 1) rwPerm 4 (BitVec.ofNat 32 nj) ∗ slots &joining#64 1000)
 
 /-- The stack words `to_string` needs below its return address at join depth `nj`. -/
-def tsWx (nj : Nat) : Nat := 226 + 28 * (1000 - nj)
+def tsWx (nj : Nat) : Nat := 230 + 28 * (1000 - nj)
 
 section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
