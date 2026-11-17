@@ -51,7 +51,7 @@ private theorem vb_heap_open2 {p q : Addr} {k l : Kind} (hkl : k ≠ l) :
   iapply Hcl; iframe Hc Hm2 Hk2; iexact Hro2
 
 /-- Access to the feedback byte at `pc` of a live function and to an array at once. -/
-private theorem vb_rtWorld_fbArr {p q : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.len) :
+theorem vb_rtWorld_fbArr {p q : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.len) :
     ⊢ objAt p (.fn fi) -∗ objAt q .arr -∗ rtWorld -∗ ∃ (b : Byte) (vs : List (BitVec 64)),
       (fi.fbP + BitVec.ofNat 64 pc) ↦ₘ{.own 1} ⟨rwPerm, b⟩ ∗ arrRaw q vs ∗ ([∗list] v ∈ vs, valOk v) ∗
       (∀ b', (fi.fbP + BitVec.ofNat 64 pc) ↦ₘ{.own 1} ⟨rwPerm, b'⟩ -∗ arrBody q -∗ rtWorld) := by
