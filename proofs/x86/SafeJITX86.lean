@@ -322,6 +322,11 @@ import SafeJITX86.Sep.BinopStr
 import SafeJITX86.Sep.BinopCat
 import SafeJITX86.Sep.BinopAdd
 import SafeJITX86.Sep.Binop
+import SafeJITX86.Sep.Intf.Natives
+import SafeJITX86.Sep.Intf.JitEntry
+import SafeJITX86.Sep.Intf.VmCall
+import SafeJITX86.Sep.Intf.InterpVM
+import SafeJITX86.Sep.VmCall
 import SafeJITX86.Sep.CompPopLemmas
 import SafeJITX86.Sep.CompPopBuf
 import SafeJITX86.Sep.CompPop
@@ -414,3 +419,10 @@ import SafeJITX86.Sep.CompFDF
 import SafeJITX86.Sep.CompFDG
 import SafeJITX86.Sep.CompFDH
 import SafeJITX86.Sep.CompFD
+import SafeJITX86.Sep.NatBase
+import SafeJITX86.Sep.NatMath
+import SafeJITX86.Sep.NatClock
+import SafeJITX86.Sep.NatPush
+import SafeJITX86.Sep.NatArray
+import SafeJITX86.Sep.NatPrint
+import SafeJITX86.Sep.Natives
