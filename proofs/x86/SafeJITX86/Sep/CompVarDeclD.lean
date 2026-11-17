@@ -54,7 +54,7 @@ theorem xvd_set (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   unfold pStX
   icases HP with ⟨HT, Hfs, HE, Hcs, Hlc⟩
   -- `emit_op_effect(c, op, 1, 0)`
-  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 230 (by omega) hsl (a := G0[4]! - 96 - 1840) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 232 (by omega) hsl (a := G0[4]! - 96 - 1856) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -86,9 +86,9 @@ theorem xvd_set (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   generalize hG2' : f2 .GPR = G2 at *
   have g3 : G2[3]! = G0[7]! := hG2.1
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xvd_lo_close 230 (by omega) hsl (a := G0[4]! - 96 - 1840) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := xvd_lo_close 232 (by omega) hsl (a := G0[4]! - 96 - 1856) (by bv_omega) $$ Hb Hsp S0
   -- `emit_byte(fs, slot)`
-  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 226 (by omega) hsl (a := G0[4]! - 96 - 1808) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 228 (by omega) hsl (a := G0[4]! - 96 - 1824) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0, ptsN_eq_bytes 8 (G0[7]! + 128#64) s]
   xstep Hc with Hfs (v := s)
@@ -124,9 +124,9 @@ theorem xvd_set (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   generalize hG3' : f3 .GPR = G3 at *
   have g3' : G3[3]! = G0[7]! := hG3.1
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xvd_lo_close 226 (by omega) hsl (a := G0[4]! - 96 - 1808) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := xvd_lo_close 228 (by omega) hsl (a := G0[4]! - 96 - 1824) (by bv_omega) $$ Hb Hsp S0
   -- `emit_byte(fs, slot >> 8)`
-  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 226 (by omega) hsl (a := G0[4]! - 96 - 1808) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 228 (by omega) hsl (a := G0[4]! - 96 - 1824) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -158,7 +158,7 @@ theorem xvd_set (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have hG4 : VdG G0 (f4 .GPR) := hG1.ret hk4
   have k4 : (f4 .GPR)[4]! = G0[4]! - 88 := by rw [h44]; bv_omega
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xvd_lo_close 226 (by omega) hsl (a := G0[4]! - 96 - 1808) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := xvd_lo_close 228 (by omega) hsl (a := G0[4]! - 96 - 1824) (by bv_omega) $$ Hb Hsp S0
   rw [show ((e1.emitOpEffect op 1 0).emitByte (BitVec.ofNat 8 i)).emitByte (BitVec.ofNat 8 (i / 256)) =
     e1.emitIns op 1 0 (Em.u16b i) from rfl]
   ihave ⟨%hbd, HE⟩ := emAt_ok $$ HE

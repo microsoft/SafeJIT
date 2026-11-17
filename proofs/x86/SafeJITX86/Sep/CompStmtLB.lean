@@ -176,8 +176,8 @@ spec_holds lb_spec := by
     have h7c : (f .GPR)[7]! = 0x412106#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     ihave Lo := slots_mvk (b := sp - BitVec.ofNat 64 (8 * (stS (1000 + 1) tb + 4))) rfl
-      (k' := (stS (1000 + 1) tb - 222) + 222) (by omega) $$ Lo
-    ihave ⟨-, Lo⟩ := (slots_split (b := sp - 32 - 1776) (stS (1000 + 1) tb - 222) 222
+      (k' := (stS (1000 + 1) tb - 224) + 224) (by omega) $$ Lo
+    ihave ⟨-, Lo⟩ := (slots_split (b := sp - 32 - 1792) (stS (1000 + 1) tb - 224) 224
       (by bv_omega)).1 $$ Lo
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact nest_msg) (by decide)

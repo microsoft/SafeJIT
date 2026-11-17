@@ -51,7 +51,7 @@ theorem xvd_ec (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   unfold pStX lvCs
   icases HP with ⟨HT, Hfs, HE, ⟨%cs, %hcs, Hcs⟩, Hlc⟩
   ihave ⟨%hcl, Hcs⟩ := csAt_len $$ Hcs
-  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 236 (by omega) hsl (a := G0[4]! - 96 - 1888) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 238 (by omega) hsl (a := G0[4]! - 96 - 1904) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -85,7 +85,7 @@ theorem xvd_ec (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   generalize hG2' : f2 .GPR = G2 at *
   have g3 : G2[3]! = G0[7]! := hG2.1
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xvd_lo_close 236 (by omega) hsl (a := G0[4]! - 96 - 1888) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := xvd_lo_close 238 (by omega) hsl (a := G0[4]! - 96 - 1904) (by bv_omega) $$ Hb Hsp S0
   obtain ⟨e1, he1⟩ : ∃ e1 : Em, e1 = ({ e with nconsts := (addC cs 0xfffa000000000003#64).length } : Em).emitIns
       Op.CONST 0 1 (Em.u16b (cs.idxOf 0xfffa000000000003#64)) := ⟨_, rfl⟩
   rw [← he1]

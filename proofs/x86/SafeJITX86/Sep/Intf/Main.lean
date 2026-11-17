@@ -25,9 +25,9 @@ returns, so it needs no return address. -/
 spec_theorem usage_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pa : Perm} {s : List Byte}
     {dq dq2 : DFrac} {thr md : BitVec 32}
     (hcfg : Cfg f) (hrip : f .RIP = &usage#64) (hal : (f .GPR)[4]!.toNat % 16 = 8)
-    (hsl : 1576 ≤ (f .GPR)[4]!.toNat) (hpm : pm.r = true) (hpa : pa.r = true) :
+    (hsl : 1592 ≤ (f .GPR)[4]!.toNat) (hpm : pm.r = true) (hpa : pa.r = true) :
     ⊢ textCode -∗ □ fmtRo pm -∗ □ roImg pm -∗ □ argv0 (f .GPR)[7]! pa s -∗
-      slots ((f .GPR)[4]! - 1568) 196 -∗ ptsN &opt+0x4#64 dq rwPerm 4 thr -∗
+      slots ((f .GPR)[4]! - 1584) 198 -∗ ptsN &opt+0x4#64 dq rwPerm 4 thr -∗
       ptsN &opt+0x8#64 dq2 rwPerm 4 md -∗ rtWorld -∗ Φ 2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 

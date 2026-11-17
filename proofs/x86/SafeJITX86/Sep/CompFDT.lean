@@ -52,7 +52,7 @@ theorem xfd_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   icases Hcs' with ⟨%cs, %hn, Hcs'⟩
   generalize hG0 : f .GPR = Gr at *
   -- `expect(c, "}")`
-  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 244 (by omega) hsl (a := G0[4]! - 24816 - 1952)
+  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 246 (by omega) hsl (a := G0[4]! - 24816 - 1968)
     (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 24816) w0]
@@ -92,7 +92,7 @@ theorem xfd_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk2 hgpr h42 c4 c6 c7 hG1 hG hcfg hrip h4 s6
   generalize hG2' : f2 .GPR = G2 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xfd_lo_close 244 (by omega) hsl (a := G0[4]! - 24816 - 1952) (by bv_omega)
+  ihave Lo := xfd_lo_close 246 (by omega) hsl (a := G0[4]! - 24816 - 1968) (by bv_omega)
     $$ Hb Hsp S0
   -- `finish_function(c)`
   ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 246 (by omega) hsl (a := G0[4]! - 24816 - 1968)

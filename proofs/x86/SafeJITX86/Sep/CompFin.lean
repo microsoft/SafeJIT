@@ -109,11 +109,11 @@ spec_holds finish_function_spec := by
   ihave #Hu : valOk (f .GPR)[6]! $$ []
   · rw [h6c]; unfold valOk; iright; ileft; ipureintro; exact xff_undef
   ihave ⟨%hcl, Hcs⟩ := csAt_len $$ Hcs
-  ihave ⟨H6, Hs⟩ := (slots_split (b := sp - 1920) 6 236 (by bv_omega)).1 $$ Hs
+  ihave ⟨H6, Hs⟩ := (slots_split (b := sp - 1936) 4 238 (by bv_omega)).1 $$ Hs
   have M := emit_const_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (s := s) (e := e) (cs := cs) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega)
-  rw [h4c, h7c, show sp - 32 - 1888 = sp - 1920 by bv_omega] at M
+  rw [h4c, h7c, show sp - 32 - 1904 = sp - 1936 by bv_omega] at M
   ihave Hfs := ptsN_of_bytes $$ Hfs
   iapply M $$ HC HΦ Hu Hcs HV Hs HW Hfs HE S32
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨%hsp1, Hs, HW, HV, Hfs, Hcs, HE⟩ H0
@@ -165,11 +165,11 @@ spec_holds finish_function_spec := by
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [vector_set!_getElem!_ne]
   have hpo : 1 ≤ e1.sp := by rw [ok1.2.2.1]; omega
-  ihave ⟨H12, Hs⟩ := (slots_split (b := sp - 1872) 6 230 (by bv_omega)).1 $$ Hs
+  ihave ⟨H12, Hs⟩ := (slots_split (b := sp - 1888) 6 232 (by bv_omega)).1 $$ Hs
   have M := emit_op_effect_spec (E := E) (Φ := Φ) (ra := ra2) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (s := s) (e := e1) (op := 37) (pops := 1) (pushes := 0) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) h6c h2c h1c (by decide) hpo (by decide)
-  rw [h4c, h7c, show sp - 32 - 1840 = sp - 1872 by bv_omega] at M
+  rw [h4c, h7c, show sp - 32 - 1856 = sp - 1888 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW Hfs HE S0
   iintro %f3 %⟨hcfg3, hrip3, h43, hk4⟩ ⟨%hle, Hs, HW, HV, Hfs, HE⟩ H0
   subst hra2
@@ -209,8 +209,8 @@ spec_holds finish_function_spec := by
     hpr' hcfg3 hrip3 (by rw [h43]; bv_omega) f5 fk hsl hwf (by rw [hnl2]; exact hnp) hnc2 hics hl1 hc1
   rw [hnl2, hni] at M
   ihave Hs : slots (sp - 1968) 242 $$ [H6 H12 Hs]
-  · iapply slots_cat (a := sp - 1968) (b := sp - 1872) 12 230 (by bv_omega) $$ [H6 H12] Hs
-    iapply slots_cat (a := sp - 1968) (b := sp - 1920) 6 6 (by bv_omega) $$ H6 H12
+  · iapply slots_cat (a := sp - 1968) (b := sp - 1888) 10 232 (by bv_omega) $$ [H6 H12] Hs
+    iapply slots_cat (a := sp - 1968) (b := sp - 1936) 4 6 (by bv_omega) $$ H6 H12
   ihave S24 := slots_of_ptsN $$ S24
   ihave S16 := ptsN_of_bytes $$ S16
   ihave S8 := ptsN_of_bytes $$ S8
