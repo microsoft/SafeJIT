@@ -1,4 +1,5 @@
 import SafeJITX86.SpecParam
+import SafeJITX86.Jit.Intf.XJState
 import SafeJITX86.Jit.Intf.Emitter
 
 /-! The interface of the code-buffer-only emitter helpers of `src/x86_64/jit.c` that `jit_compile`
@@ -97,96 +98,96 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 /-- `branch_fwd(j, cc)` (`0x408550`): append `jmp rel32` (`cc = -1`, `CC_ALWAYS`) or
 `jcc rel32` with a zero `rel32` (`Jit.branchFwd`); returns the offset of the `rel32` field. -/
 spec_theorem branch_fwd_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {pm : Perm} {j : Addr} {bs : List Byte} {cc : Option Nat}
+    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {cc : Option Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &branch_fwd#64) (hpr' : pm'.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 200 ≤ (f .GPR)[4]!.toNat)
     (h7 : (f .GPR)[7]! = j)
     (h6 : (f .GPR)[6]!.setWidth 32 = match cc with | none => 0xffffffff#32 | some c => BitVec.ofNat 32 c)
     (hcc : ∀ c, cc = some c → c < 16) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 192) 24 -∗ rtWorld -∗ xjBuf j bs -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 192) 24 -∗ xjOs os -∗ xjBuf j bs -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(
         ⌜(f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 ((bs ++ Jit.branchFwdB cc).length - 4)⌝ ∗
-        slots ((f .GPR)[4]! - 192) 24 ∗ rtWorld ∗ xjBuf j (bs ++ Jit.branchFwdB cc))) -∗
+        slots ((f .GPR)[4]! - 192) 24 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.branchFwdB cc))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- `CALL_M.constprop.0(j, off)` (`0x408760`), `CALL_M(j, R_HELPERS, off)` for a disp8 `off`:
 append `call [r13 + off]`. -/
 spec_theorem call_m_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {pm : Perm} {j : Addr} {bs : List Byte} {off : Int}
+    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {off : Int}
     (hcfg : Cfg f) (hrip : f .RIP = &CALL_M#64) (hpr' : pm'.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 200 ≤ (f .GPR)[4]!.toNat)
     (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofInt 32 off)
     (ho1 : -128 ≤ off) (ho2 : off < 128) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 192) 24 -∗ rtWorld -∗ xjBuf j bs -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 192) 24 -∗ xjOs os -∗ xjBuf j bs -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 192) 24 ∗ rtWorld ∗ xjBuf j (bs ++ Jit.callMB Jit.R_HELPERS off))) -∗
+        slots ((f .GPR)[4]! - 192) 24 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.callMB Jit.R_HELPERS off))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- `LI(j, d, v)` (`0x408dd0`): append a load of the 64-bit constant `v` into `d`. -/
 spec_theorem li_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {pm : Perm} {j : Addr} {bs : List Byte} {d : Nat} {v : Int}
+    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {d : Nat} {v : Int}
     (hcfg : Cfg f) (hrip : f .RIP = &LI#64) (hpr' : pm'.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 312 ≤ (f .GPR)[4]!.toNat)
     (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 d)
     (h2 : (f .GPR)[2]! = BitVec.ofInt 64 v)
     (hd : d < 16) (hv1 : -2 ^ 63 ≤ v) (hv2 : v < 2 ^ 63) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 304) 38 -∗ rtWorld -∗ xjBuf j bs -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 304) 38 -∗ xjOs os -∗ xjBuf j bs -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 304) 38 ∗ rtWorld ∗ xjBuf j (bs ++ Jit.liB d v))) -∗
+        slots ((f .GPR)[4]! - 304) 38 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.liB d v))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- `tag_of(j, r)` (`0x4093c0`): append `mov r11, r; shr r11, 48`. -/
 spec_theorem tag_of_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {pm : Perm} {j : Addr} {bs : List Byte} {r : Nat}
+    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {r : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &tag_of#64) (hpr' : pm'.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 280 ≤ (f .GPR)[4]!.toNat)
     (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 r)
     (hr : r < 16) (hl : bs.length + 32 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 272) 34 -∗ rtWorld -∗ xjBuf j bs -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 272) 34 -∗ xjOs os -∗ xjBuf j bs -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 272) 34 ∗ rtWorld ∗ xjBuf j (bs ++ Jit.tagOfB r))) -∗
+        slots ((f .GPR)[4]! - 272) 34 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.tagOfB r))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- `set_bool(j, cc)` (`0x409270`): append `setcc al; movzx eax, al; or rax, r15`. -/
 spec_theorem set_bool_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {pm : Perm} {j : Addr} {bs : List Byte} {cc : Nat}
+    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {cc : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &set_bool#64) (hpr' : pm'.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 296 ≤ (f .GPR)[4]!.toNat)
     (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 cc)
     (hcc : cc < 16) (hl : bs.length + 32 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 288) 36 -∗ rtWorld -∗ xjBuf j bs -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 288) 36 -∗ xjOs os -∗ xjBuf j bs -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 288) 36 ∗ rtWorld ∗ xjBuf j (bs ++ Jit.setBoolB cc))) -∗
+        slots ((f .GPR)[4]! - 288) 36 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.setBoolB cc))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- `box_int.constprop.0(j)` (`0x40a200`), `box_int(j, RAX)`: append `mov eax, eax; or rax, r14`. -/
 spec_theorem box_int_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {pm : Perm} {j : Addr} {bs : List Byte}
+    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = &box_int#64) (hpr' : pm'.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 184 ≤ (f .GPR)[4]!.toNat)
     (h7 : (f .GPR)[7]! = j) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 176) 22 -∗ rtWorld -∗ xjBuf j bs -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 176) 22 -∗ xjOs os -∗ xjBuf j bs -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 176) 22 ∗ rtWorld ∗ xjBuf j (bs ++ Jit.boxIntB Jit.RAX))) -∗
+        slots ((f .GPR)[4]! - 176) 22 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.boxIntB Jit.RAX))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- `canon_nan.constprop.0(j)` (`0x4090f0`), `canon_nan(j, RAX)`: append
 `cmp rax, r14; jb over; LI rax CANON_NAN` (`Jit.canonNan`, with `patch_here` resolved). -/
 spec_theorem canon_nan_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {pm : Perm} {j : Addr} {bs : List Byte}
+    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = &canon_nan#64) (hpr' : pm'.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 344 ≤ (f .GPR)[4]!.toNat)
     (h7 : (f .GPR)[7]! = j) (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 336) 42 -∗ rtWorld -∗ xjBuf j bs -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 336) 42 -∗ xjOs os -∗ xjBuf j bs -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 336) 42 ∗ rtWorld ∗ xjBuf j (bs ++ Jit.canonNanB Jit.RAX))) -∗
+        slots ((f .GPR)[4]! - 336) 42 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.canonNanB Jit.RAX))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 end heap
