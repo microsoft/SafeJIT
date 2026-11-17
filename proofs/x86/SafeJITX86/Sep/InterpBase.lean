@@ -134,7 +134,8 @@ def vbH (HG0 : HeapGS) (E : CoPset) (Φ : Byte → IP) (A : VbAct) (p : Addr) (f
     IP :=
   iprop(∀ (HG1 : HeapGS) (f : Regs) (pc : Nat) (ls st : List (BitVec 64)) (n : Nat),
     ⌜VbRS A p fi f pc (ls.length + st.length) ∧ fi.fc.byte pc = op ∧
-      (f .GPR)[3]! = BitVec.ofNat 64 op ∧ (f .GPR)[5]! = BitVec.ofNat 64 pc ∧ f .RIP = vbEntry op⌝ -∗
+      (f .GPR)[3]! = BitVec.ofNat 64 op ∧ (f .GPR)[5]! = BitVec.ofNat 64 pc ∧
+      (f .GPR)[0]! = BitVec.ofNat 64 op ∧ f .RIP = vbEntry op⌝ -∗
     vbResE HG1 HG0 E Φ A p fi pc ls st n -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
 
 end SafeJIT.X86.Sep
