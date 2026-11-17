@@ -53,11 +53,24 @@ def xjcSv (S : Addr) (f : Regs) : IP := iprop(
   ptsN (S + 0x1d8#64) (.own 1) rwPerm 8 (f .GPR)[12]! ∗ ptsN (S + 0x1e0#64) (.own 1) rwPerm 8 (f .GPR)[13]! ∗
   ptsN (S + 0x1e8#64) (.own 1) rwPerm 8 (f .GPR)[14]! ∗ ptsN (S + 0x1f0#64) (.own 1) rwPerm 8 (f .GPR)[15]!)
 
-/-- `jit_compile`'s frame, apart from the compiler state: the callee stack below `S`, the
-spills, `j.fn = p`, the padding of the `struct J`, and the saved registers. -/
-def xjcFr (S : Addr) (f : Regs) (p : Addr) : IP := iprop(
-  slots (S - 2056#64) 257 ∗ slots S 12 ∗ ptsN (S + 0x60#64) (.own 1) rwPerm 8 p ∗
+/-- `jit_compile`'s frame, apart from the compiler state and the spill slot at `S` (which holds
+the `pc` in the main loop): the callee stack below `S`, the other spills, `j.fn = p`, the
+padding of the `struct J`, and the saved registers. -/
+def xjcFr0 (S : Addr) (f : Regs) (p : Addr) : IP := iprop(
+  slots (S - 2056#64) 257 ∗ slots (S + 8#64) 11 ∗ ptsN (S + 0x60#64) (.own 1) rwPerm 8 p ∗
   anyBytes (S + 0x60#64 + 345#64) 7 ∗ slots (S + 0x1c0#64) 1 ∗ xjcSv S f)
+
+/-- `jit_compile`'s frame, apart from the compiler state. -/
+def xjcFr (S : Addr) (f : Regs) (p : Addr) : IP := iprop(slots S 1 ∗ xjcFr0 S f p)
+
+/-- The main loop's `int pc` at `S`. -/
+def xjcPc (S : Addr) (pc : Nat) : IP :=
+  iprop(ptsN S (.own 1) rwPerm 4 (BitVec.ofNat 32 pc) ∗ anyBytes (S + 4#64) 4)
+
+/-- The registers at the main loop's head (`0x40b650`) and test (`0x40b78c`): `rsp = S`,
+`r14 = fn`, `rcx = pc_map`. -/
+def XJcL (g : Regs) (S p pmp : Addr) : Prop :=
+  Cfg g ∧ (g .GPR)[4]! = S ∧ (g .GPR)[14]! = p ∧ (g .GPR)[1]! = pmp
 
 variable [HG : HeapGS]
 
@@ -77,6 +90,45 @@ spec_theorem xjc_main {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm :
         xjSt (xjcS (f .GPR)[4]! + 0x60#64) pmp (Jit.xjLoopEnd (xjcIn fi fb)) -∗
         WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
+
+/-- `jit_compile`'s entry (→ `0x40b650`, the main loop's head at `pc = 0`): the frame, the
+`struct J` (zeroed, `pc_map`, `stype`, `ssrc`, `ltype` allocated, the types forgotten) and the
+prologue. -/
+spec_theorem xjc_entry {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {p : Addr}
+    {fi : FnInfo} {fb : List Byte}
+    (hcfg : Cfg f) (hrip : f .RIP = &jit_compile#64) (hal : (f .GPR)[4]!.toNat % 16 = 8)
+    (hsl : 8 * xjcN ≤ (f .GPR)[4]!.toNat) (hp : (f .GPR)[7]! = p) (hfb : fb.length = fi.fc.len) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗
+      slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * xjcN)) xjcN -∗ xjOs os -∗
+      (∀ g pmp, ⌜XJcL g (xjcS (f .GPR)[4]!) p pmp ∧ g .RIP = 0x40b650#64⌝ -∗
+        xjcPc (xjcS (f .GPR)[4]!) 0 -∗ xjcFr0 (xjcS (f .GPR)[4]!) f p -∗ xjOs os -∗
+        xjSt (xjcS (f .GPR)[4]! + 0x60#64) pmp (Jit.xjStart (xjcIn fi fb)) -∗
+        WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
+
+/-- One iteration of the main loop (`0x40b650` → `0x40b78c`): compile the instruction at the
+`pc` of the `n`-th step (`genStep`). -/
+spec_theorem xjc_iter {E : CoPset} {Φ : Byte → IP} {f g : Regs} {os : OS} {pm : Perm} {S p pmp : Addr}
+    {fi : FnInfo} {fb : List Byte} {n : Nat}
+    (hg : XJcL g S p pmp) (hrip : g .RIP = 0x40b650#64) (hS : S.toNat % 16 = 0)
+    (hsl : 2056 ≤ S.toNat) (hfb : fb.length = fi.fc.len)
+    (hn : (Jit.xjTraj (xjcIn fi fb) n).1 < fi.fc.len) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗
+      xjcPc S (Jit.xjTraj (xjcIn fi fb) n).1 -∗ xjcFr0 S f p -∗ xjOs os -∗
+      bytesQ fi.fbP (.own 1) rwPerm fb -∗ xjSt (S + 0x60#64) pmp (Jit.xjTraj (xjcIn fi fb) n).2 -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b78c#64⌝ -∗
+        xjcPc S (Jit.xjTraj (xjcIn fi fb) (n + 1)).1 -∗ xjcFr0 S f p -∗ xjOs os -∗
+        bytesQ fi.fbP (.own 1) rwPerm fb -∗ xjSt (S + 0x60#64) pmp (Jit.xjTraj (xjcIn fi fb) (n + 1)).2 -∗
+        WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
+
+/-- The main loop's test (`0x40b78c`): `pc < fn->len`. -/
+spec_theorem xjc_test {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p pmp : Addr} {fi : FnInfo} {pc : Nat}
+    (hg : XJcL g S p pmp) (hrip : g .RIP = 0x40b78c#64) (hpc : pc < 2 ^ 31) :
+    ⊢ □ fnRo p fi -∗ xjcPc S pc -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = (if pc < fi.fc.len then 0x40b650#64 else 0x40b799#64)⌝ -∗
+        xjcPc S pc -∗ WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- **`jit_compile`, the second half** (`0x40b799` → return): the fixups, then `NULL` or the
 JIT code. `hmm` is the one fact about `mmap` the proof cannot get from its specification: a
