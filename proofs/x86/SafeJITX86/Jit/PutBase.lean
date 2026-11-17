@@ -75,6 +75,12 @@ theorem xp_open {j : Addr} {bs : List Byte} :
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ gbuf b cap bs := by
   unfold xjBuf; exact .rfl
 
+theorem xp_emitB_len (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) :
+    (SafeJIT.X86.Jit.emitB pfx w opc reg mem rm disp).length ≤ 10 := by
+  cases mem <;> simp only [SafeJIT.X86.Jit.emitB, SafeJIT.X86.Jit.memB, List.length_append,
+    apply_ite List.length, List.length_cons, List.length_nil, Bool.not_true, Bool.not_false,
+    SafeJIT.X86.Jit.le32] <;> (repeat' split) <;> omega
+
 theorem xp_byte (code : List Byte) (y : Byte) : code ++ [y] = code ++ bytesOf 1 y := by
   simp only [bytesOf, List.append_cancel_left_eq, List.cons.injEq, _root_.and_true]; bv_decide
 

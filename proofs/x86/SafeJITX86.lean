@@ -532,6 +532,7 @@ import SafeJITX86.Sep.InterpVM
 import SafeJITX86.Jit.Intf.Helpers
 import SafeJITX86.Jit.PutBase
 import SafeJITX86.Jit.BoxInt
+import SafeJITX86.Jit.TagOf
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
