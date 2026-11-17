@@ -303,7 +303,8 @@ theorem pkLo_eq : pkLo G0 n = slots (G0[4]! - BitVec.ofNat 64 (8 * ppS n)) (ppS 
   rw [show ppS n - 16 + 1 = ppS n - 15 by unfold ppS; omega]
 
 theorem pk_G (hn : n ≤ 1000) (hsl : 8 * ppS n + 8 ≤ G0[4]!.toNat) : 2320 ≤ G0[4]!.toNat := by
-  unfold ppS at hsl; omega
+  have : 291 ≤ ppS n := by unfold ppS; omega
+  omega
 
 /-- The callees' stack, with `m` words for a callee below its return address `G0[4] - 128`. -/
 theorem pk_lopen (m : Nat) (hn : n ≤ 1000) (hm : m ≤ ppS n - 16)
@@ -466,19 +467,19 @@ theorem pk_lex {o : Nat} {ln : BitVec 32} (hal : G0[4]!.toNat % 16 = 8) (hn : n 
         lxAt G0[7]! src bs o' ln' -∗ WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ #Hsrc Lo Hb HV HW HL K
-  have hm : 234 ≤ ppS n - 16 := by unfold ppS at *; omega
+  have hm : 236 ≤ ppS n - 16 := by unfold ppS at *; omega
   have hG := pk_G hn hsl
-  iapply (pk_call (E := E) (Φ := Φ) hn hsl 234 hm hc hcfg hrip h4) $$ Hc Lo
+  iapply (pk_call (E := E) (Φ := Φ) hn hsl 236 hm hc hcfg hrip h4) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   have M := lex_spec (E := E) (Φ := Φ) (ra := a + 5) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (src := src) (bs := bs) (o := o) (ln := ln) hcfg' hrip' rfl
     (by rw [h4']; bv_omega) (by rw [h4']; bv_omega) hbs
   rw [h4', hk' 7 (by decide), hk' 6 (by decide), h7, h6] at M
   ihave Htw := (slots_tokW _).1 $$ Hb
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1872) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1888) (by bv_omega) $$ Hsp
   iapply M $$ HC HΦ Hsrc Hsp Htw HV HW HL Hr
   iintro %f2 %⟨hcfg2, hrip2, hsp2, hcs2⟩ ⟨%-, Hsp, HV, HW, %o', %ln', %tk, HL, HT⟩ Hr
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 234)) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 236)) (by bv_omega) $$ Hsp
   ihave Lo := Lo $$ Hsp Hr
   iapply K $$ %f2 %o' %ln' %tk %⟨hcfg2, hrip2, ?_, ?_⟩ Lo HT HV HW HL
   · rw [hsp2]; bv_omega

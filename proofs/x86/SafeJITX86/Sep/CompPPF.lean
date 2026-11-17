@@ -45,9 +45,9 @@ theorem pp_eoe {e : Em} {op pops pushes : Nat} (hal : G0[4]!.toNat % 16 = 8) (hn
         emAt s (e.emitOpEffect op pops pushes) -∗ WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ Lo HV HW Hfs HE K
-  have hm : 230 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 232 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG := pp_G hn hsl
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 230 hm hc hcfg hrip h4) $$ Hc Lo
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 232 hm hc hcfg hrip h4) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   have M := emit_op_effect_spec (E := E) (Φ := Φ) (ra := a + 5) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (fa := fa) (fn := fn) (s := s) (e := e) (op := op) (pops := pops) (pushes := pushes)
@@ -55,10 +55,10 @@ theorem pp_eoe {e : Em} {op pops pushes : Nat} (hal : G0[4]!.toNat % 16 = 8) (hn
     (by rw [hk' 6 (by decide)]; exact h6) (by rw [hk' 2 (by decide)]; exact h2)
     (by rw [hk' 1 (by decide)]; exact h1) hop hpo hpu
   rw [h4', hk' 7 (by decide), h7] at M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1840) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1856) (by bv_omega) $$ Hsp
   iapply M $$ HC HΦ HV Hsp HW Hfs HE Hr
   iintro %f2 %⟨hcfg2, hrip2, hsp2, hcs2⟩ ⟨%hb, Hsp, HW, HV, Hfs, HE⟩ Hr
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 230)) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 232)) (by bv_omega) $$ Hsp
   ihave Lo := Lo $$ Hsp Hr
   iapply K $$ %f2 %⟨⟨hcfg2, hrip2, ?_, ?_⟩, hb⟩ Lo HV HW Hfs HE
   · rw [hsp2]; bv_omega
@@ -84,18 +84,18 @@ theorem pp_eb {e : Em} (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
         WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ Lo HV HW HE K
-  have hm : 226 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 228 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG := pp_G hn hsl
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 226 hm hc hcfg hrip h4) $$ Hc Lo
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 228 hm hc hcfg hrip h4) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   have M := emit_byte_em (E := E) (Φ := Φ) (ra := a + 5) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (fa := fa) (fn := fn) (e := e) hcfg' hrip' rfl (by rw [h4']; bv_omega)
     (by rw [h4']; bv_omega)
   rw [h4', hk' 7 (by decide), hk' 6 (by decide)] at M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1808) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1824) (by bv_omega) $$ Hsp
   iapply M $$ HC HΦ HV Hsp HW HE Hr
   iintro %f2 %⟨hcfg2, hrip2, hsp2, hcs2⟩ ⟨Hsp, HW, HV, HE⟩ Hr
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 226)) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 228)) (by bv_omega) $$ Hsp
   ihave Lo := Lo $$ Hsp Hr
   iapply K $$ %f2 %⟨hcfg2, hrip2, ?_, ?_⟩ Lo HV HW HE
   · rw [hsp2]; bv_omega

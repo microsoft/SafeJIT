@@ -60,7 +60,7 @@ theorem ppr_etail {off : Nat} (hoff : off ≤ bs.length) (hbs : bs.length ≤ 2 
   ihave #Hd := cstr_dropQ off hoff $$ Hsrc
   iunfold cstrQ at Hd
   icases Hd with ⟨%h0d, #Hd⟩
-  have hm : 222 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 224 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG := pp_G hn hsl
   generalize hG : f .GPR = Gr at *
   rcases ha with rfl | rfl
@@ -80,7 +80,7 @@ theorem ppr_etail {off : Nat} (hoff : off ≤ bs.length) (hbs : bs.length ≤ 2 
     have c1 : (f .GPR)[1]! = src + BitVec.ofNat 64 off := by
       simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
       try exact h1
-    iapply (pp_call (E := E) (Φ := Φ) hn hsl 222 hm (a := 0x402855#64) (t := 0x401350#64)
+    iapply (pp_call (E := E) (Φ := Φ) hn hsl 224 hm (a := 0x402855#64) (t := 0x401350#64)
       (by decide) hcfg hrip c4) $$ Hc Lo
     iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr -
     have M := syntax_error_spec (E := E) (Φ := Φ) (pm := pm) (pf := pm) (dqf := .discard)
@@ -95,7 +95,7 @@ theorem ppr_etail {off : Nat} (hoff : off ≤ bs.length) (hbs : bs.length ≤ 2 
         (by rw [hk' 1 (by decide), c1]; exact src_off_ne hsrc hoff) (by decide) h0d (by decide)
         (by simp; omega))
     rw [h4', hk' 7 (by decide), hk' 6 (by decide), hk' 1 (by decide), c7, c6, c1] at M
-    ihave Hsp := slots_mv (b := G0[4]! - 128 - 1776) (by bv_omega) $$ Hsp
+    ihave Hsp := slots_mv (b := G0[4]! - 128 - 1792) (by bv_omega) $$ Hsp
     iapply M $$ HC HV Hsp HW Hfm [] HΦ
     simp only [strsAt]
     isplitl []; · iexact Hw
@@ -117,7 +117,7 @@ theorem ppr_etail {off : Nat} (hoff : off ≤ bs.length) (hbs : bs.length ≤ 2 
     have c1 : (f .GPR)[1]! = src + BitVec.ofNat 64 off := by
       simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
       try exact h1
-    iapply (pp_call (E := E) (Φ := Φ) hn hsl 222 hm (a := 0x402a2b#64) (t := 0x401350#64)
+    iapply (pp_call (E := E) (Φ := Φ) hn hsl 224 hm (a := 0x402a2b#64) (t := 0x401350#64)
       (by decide) hcfg hrip c4) $$ Hc Lo
     iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr -
     have M := syntax_error_spec (E := E) (Φ := Φ) (pm := pm) (pf := pm) (dqf := .discard)
@@ -132,7 +132,7 @@ theorem ppr_etail {off : Nat} (hoff : off ≤ bs.length) (hbs : bs.length ≤ 2 
         (by rw [hk' 1 (by decide), c1]; exact src_off_ne hsrc hoff) (by decide) h0d (by decide)
         (by simp; omega))
     rw [h4', hk' 7 (by decide), hk' 6 (by decide), hk' 1 (by decide), c7, c6, c1] at M
-    ihave Hsp := slots_mv (b := G0[4]! - 128 - 1776) (by bv_omega) $$ Hsp
+    ihave Hsp := slots_mv (b := G0[4]! - 128 - 1792) (by bv_omega) $$ Hsp
     iapply M $$ HC HV Hsp HW Hfm [] HΦ
     simp only [strsAt]
     isplitl []; · iexact Hw

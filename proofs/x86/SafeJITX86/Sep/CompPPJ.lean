@@ -191,17 +191,17 @@ theorem ppj_glob {off len : Nat} (hb : off + len ≤ bs.length) (hbs : bs.length
   clear hgpr
   generalize hG5 : f3 .GPR = G5 at *
   ihave #HRc := cCtx_rt $$ HC
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 200 (by unfold ppS at *; omega) (a := 0x402e40#64)
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 202 (by unfold ppS at *; omega) (a := 0x402e40#64)
     (t := 0x405290#64) (by decide) hcfg hrip (by rw [hG5]; exact hP5.h4)) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   have M := global_index_spec (E := E) (Φ := Φ) (ra := 0x402e40#64 + 5) (dq' := .own 1)
     (pm' := rwPerm) (pm := pm) hcfg' hrip' rfl (by rw [h4']; bv_omega) (by rw [h4']; bv_omega)
   rw [h4', hk' 7 (by decide), hG5, c7] at M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1600) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1616) (by bv_omega) $$ Hsp
   iapply M $$ HRc HΦ Hgn Hsp HGl HW Hr
   iintro %f4 %⟨hcfg4, hrip4, h44, hk4⟩ ⟨%i, %⟨hi0, hi⟩, Hsp, HGl, HW⟩ Hr
   clear M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 200)) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 202)) (by bv_omega) $$ Hsp
   ihave Lo := Lo $$ Hsp Hr
   have hr4 : ppRet f3 f4 0x402e40#64 G0 := ⟨hcfg4, hrip4, by rw [h44]; bv_omega,
     fun j hj => by rw [hk4 j hj, hk' j (by rintro rfl; simp at hj), hG5]⟩

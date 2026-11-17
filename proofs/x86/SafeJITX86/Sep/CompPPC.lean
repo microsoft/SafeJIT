@@ -49,18 +49,18 @@ theorem pp_accept {p : Perm} {w : List Byte} (hp : p.r = true) (hal : G0[4]!.toN
         WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ #Hsrc #Hw Lo HV HW HT K
-  have hm : 244 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 246 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG := pp_G hn hsl
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 244 hm hc hcfg hrip h4) $$ Hc Lo
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 246 hm hc hcfg hrip h4) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   have M := accept_spec (E := E) (Φ := Φ) (ra := a + 5) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (src := src) (bs := bs) (p := p) (s := w) hcfg' hrip' rfl hp
     (by rw [h4']; bv_omega) (by rw [h4']; bv_omega) hbs
   rw [h4', hk' 7 (by decide), hk' 6 (by decide), h7] at M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1952) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1968) (by bv_omega) $$ Hsp
   iapply M $$ HC HΦ Hsrc Hw Hsp HW HV HT Hr
   iintro %f2 %⟨hcfg2, hrip2, hsp2, hcs2⟩ ⟨Hsp, HW, HV, HT⟩ Hr
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 244)) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 246)) (by bv_omega) $$ Hsp
   ihave Lo := Lo $$ Hsp Hr
   iapply K $$ %f2 %⟨hcfg2, hrip2, ?_, ?_⟩ Lo HV HW HT
   · rw [hsp2]; bv_omega
@@ -87,18 +87,18 @@ theorem pp_expect {p : Perm} {w : List Byte} (hp : p.r = true) (hal : G0[4]!.toN
         WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ #Hsrc #Hw Lo HV HW HT K
-  have hm : 244 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 246 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG := pp_G hn hsl
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 244 hm hc hcfg hrip h4) $$ Hc Lo
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 246 hm hc hcfg hrip h4) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   have M := expect_spec (E := E) (Φ := Φ) (ra := a + 5) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (src := src) (bs := bs) (p := p) (s := w) hcfg' hrip' rfl hp
     (by rw [h4']; bv_omega) (by rw [h4']; bv_omega) hbs (by rw [hk' 6 (by decide)]; exact h6) hw hsrc
   rw [h4', hk' 7 (by decide), hk' 6 (by decide), h7] at M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1952) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1968) (by bv_omega) $$ Hsp
   iapply M $$ HC HΦ Hsrc Hw Hsp HW HV HT Hr
   iintro %f2 %⟨hcfg2, hrip2, hsp2, hcs2⟩ ⟨Hsp, HW, HV, HT⟩ Hr
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 244)) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 246)) (by bv_omega) $$ Hsp
   ihave Lo := Lo $$ Hsp Hr
   iapply K $$ %f2 %⟨hcfg2, hrip2, ?_, ?_⟩ Lo HV HW HT
   · rw [hsp2]; bv_omega
@@ -123,9 +123,9 @@ theorem pp_ec (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000) (hsl : 8 * (ppS n 
         pStX G0[7]! src bs s e' ls -∗ WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ #Hv Lo HV HW HP K
-  have hm : 236 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 238 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG := pp_G hn hsl
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 236 hm hc hcfg hrip h4) $$ Hc Lo
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 238 hm hc hcfg hrip h4) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   unfold pStX
   icases HP with ⟨HT, Hfs, HE, Hcs, Hlc⟩
@@ -136,12 +136,12 @@ theorem pp_ec (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000) (hsl : 8 * (ppS n 
     (pm := pm) (fa := fa) (fn := fn) (s := s) (e := e) (cs := cs) hcfg' hrip' rfl
     (by rw [h4']; bv_omega) (by rw [h4']; bv_omega)
   rw [h4', hk' 7 (by decide), hk' 6 (by decide), h7] at M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1888) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1904) (by bv_omega) $$ Hsp
   iapply M $$ HC HΦ Hv Hcs HV Hsp HW Hfs HE Hr
   iintro %f2 %⟨hcfg2, hrip2, hsp2, hcs2⟩ ⟨%-, Hsp, HW, HV, Hfs, Hcs, HE⟩ Hr
   ihave ⟨%hb1, HE⟩ := emAt_ok $$ HE
   have ok1 := pp_const_ok hok hcs hcl hb1.2 hb1.1
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 236)) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 238)) (by bv_omega) $$ Hsp
   ihave Lo := Lo $$ Hsp Hr
   iapply K $$ %f2 %_ %⟨⟨hcfg2, hrip2, ?_, ?_⟩, ok1⟩ Lo HV HW [HT Hfs HE Hcs Hlc]
   · rw [hsp2]; bv_omega
@@ -209,15 +209,15 @@ theorem pp_err_lit {w : List Byte} (hn : n ≤ 1000) (hal : G0[4]!.toNat % 16 = 
     ⊢ codeAt 0x402620#64 ppCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ ppLo G0 n -∗ cpVarsF fa -∗
       rtWorld -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ Lo HV HW
-  have hm : 222 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 224 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG := pp_G hn hsl
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 222 hm hc hcfg hrip h4) $$ Hc Lo
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 224 hm hc hcfg hrip h4) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr -
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) (s := w) hcfg'
     hrip' (by rw [h4']; bv_omega) (by rw [h4']; bv_omega) (by rw [hk' 7 (by decide)]; exact hs) h0
     h37
   rw [h4'] at M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1776) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1792) (by bv_omega) $$ Hsp
   iapply M $$ HC HV Hsp HW HΦ
 
 end err

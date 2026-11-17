@@ -156,21 +156,21 @@ theorem pp_pn (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000) (hsl : 8 * (ppS n 
         WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ #Hsrc Lo HW HGl HV HT K
-  have hm : 244 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 246 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG := pp_G hn hsl
   ihave ⟨HPo, HGc⟩ := ol_props $$ HGl
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 244 hm hc hcfg hrip h4) $$ Hc Lo
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 246 hm hc hcfg hrip h4) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   have M := prop_name_spec (E := E) (Φ := Φ) (ra := a + 5) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (fa := fa) (fn := fn) (src := src) (bs := bs)
     hcfg' hrip' rfl (by rw [h4']; bv_omega) (by rw [h4']; bv_omega) hbs hsrc
   rw [h4', hk' 7 (by decide), h7] at M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1952) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1968) (by bv_omega) $$ Hsp
   iapply M $$ HC HΦ Hsrc Hsp HW HPo HV HT Hr
   iintro %f2 %⟨hcfg2, hrip2, hsp2, hcs2⟩ ⟨%idx, %hidx, #Hpn, Hsp, HW, HPo, HV, HT⟩ Hr
   ihave %hlt := ppp_pn_lt $$ Hpn
   ihave HGl := HGc $$ HPo
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 244)) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 246)) (by bv_omega) $$ Hsp
   ihave Lo := Lo $$ Hsp Hr
   iapply K $$ %f2 %idx %⟨⟨hcfg2, hrip2, ?_, ?_⟩, hidx, hlt⟩ Hpn Lo HW HGl HV HT
   · rw [hsp2]; bv_omega

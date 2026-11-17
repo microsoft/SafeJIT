@@ -183,19 +183,19 @@ theorem pp_lex {pm : Perm} {fa : Addr} {fn : List Byte} {src : Addr} {bs : List 
   iintro #Hc #HC #HΦ #Hsrc Lo Hb HV HW HL K
   have hp0 := ppS_ge n
   have hp1 := ppS_le n
-  have hm : 234 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 236 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG : 2008 ≤ G0[4]!.toNat := by omega
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 234 hm hc hcfg hrip h4) $$ Hc Lo
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 236 hm hc hcfg hrip h4) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   have M := lex_spec (E := E) (Φ := Φ) (ra := a + 5) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (src := src) (bs := bs) (o := o) (ln := ln) hcfg' hrip' rfl
     (by rw [h4']; bv_omega) (by rw [h4']; bv_omega) hbs
   rw [h4', hk' 7 (by decide), hk' 6 (by decide), h7, h6] at M
   ihave Htw := (slots_tokW _).1 $$ Hb
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1872) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1888) (by bv_omega) $$ Hsp
   iapply M $$ HC HΦ Hsrc Hsp Htw HV HW HL Hr
   iintro %f2 %⟨hcfg2, hrip2, hsp2, hcs2⟩ ⟨%-, Hsp, HV, HW, %o', %ln', %tk, HL, HT⟩ Hr
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 234)) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 236)) (by bv_omega) $$ Hsp
   ihave Lo := Lo $$ Hsp Hr
   iapply K $$ %f2 %o' %ln' %tk %⟨hcfg2, hrip2, ?_, ?_⟩ Lo HT HV HW HL
   · rw [hsp2]; bv_omega

@@ -45,18 +45,18 @@ theorem ppn_sv (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ #Hb Lo HW K
   ihave #HR := cCtx_rt $$ HC
-  have hm : 198 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 200 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG := pp_G hn hsl
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 198 hm hc hcfg hrip h4) $$ Hc Lo
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 200 hm hc hcfg hrip h4) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   have M := str_value_spec (E := E) (Φ := Φ) (ra := a + 5) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (ps := rwPerm) (dq := .discard) (bs := sb) hcfg' hrip' rfl
     (by rw [h4']; bv_omega) (by rw [h4']; bv_omega) rfl (by rw [hk' 6 (by decide)]; exact h6.symm)
   rw [h4', hk' 7 (by decide), h7] at M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1584) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1600) (by bv_omega) $$ Hsp
   iapply M $$ HR HΦ Hsp HW Hb Hr
   iintro %f2 %⟨hcfg2, hrip2, hsp2, hcs2⟩ ⟨%p, %hp, Ho, -, Hsp, HW⟩ Hr
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 198)) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - BitVec.ofNat 64 (8 * 200)) (by bv_omega) $$ Hsp
   ihave Lo := Lo $$ Hsp Hr
   iapply K $$ %f2 %p %⟨⟨hcfg2, hrip2, ?_, ?_⟩, hp⟩ Ho Lo HW
   · rw [hsp2]; bv_omega

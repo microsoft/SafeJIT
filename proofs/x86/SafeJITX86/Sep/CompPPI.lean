@@ -140,9 +140,9 @@ theorem pp_unexp {off : Nat} (hoff : off ≤ bs.length) (hbs : bs.length ≤ 2 ^
   have c2 : (f .GPR)[2]! = src + BitVec.ofNat 64 off := by
     simp (disch := decide) only [hgpr, s3, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try exact h14
-  have hm : 222 ≤ ppS n - 32 := by unfold ppS at *; omega
+  have hm : 224 ≤ ppS n - 32 := by unfold ppS at *; omega
   have hG := pp_G hn hsl
-  iapply (pp_call (E := E) (Φ := Φ) hn hsl 222 hm (a := 0x402cf6#64) (t := 0x401350#64) (by decide) hcfg hrip c4)
+  iapply (pp_call (E := E) (Φ := Φ) hn hsl 224 hm (a := 0x402cf6#64) (t := 0x401350#64) (by decide) hcfg hrip c4)
     $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr -
   have M := syntax_error_spec (E := E) (Φ := Φ) (pm := pm) (pf := pm) (dqf := .discard)
@@ -154,7 +154,7 @@ theorem pp_unexp {off : Nat} (hoff : off ≤ bs.length) (hbs : bs.length ≤ 2 ^
     (ueF_fmt _ _ [] _ (by rw [hk' 2 (by decide), c2]; exact src_off_ne hsrc hoff) h0d
       (by simp; omega))
   rw [h4', hk' 7 (by decide), hk' 2 (by decide), c7, c2] at M
-  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1776) (by bv_omega) $$ Hsp
+  ihave Hsp := slots_mv (b := G0[4]! - 128 - 1792) (by bv_omega) $$ Hsp
   iapply M $$ HC HV Hsp HW Hfm [] HΦ
   simp only [strsAt]
   isplitl []; · iexact Hd
