@@ -213,7 +213,7 @@ theorem vb_jt_has : ∀ op, op < 42 →
     RoHas (BitVec.ofNat 64 (0x4132b0 + 8 * op)) (qword (BitVec.ofNat 64 (vbJt.getD op 0))) := by
   decide +kernel
 
-theorem vb_ab_has : ∀ op, op < 42 →
+theorem vb_ab_has : ∀ op, op < 45 →
     RoHas (BitVec.ofNat 64 (0x4131a0 + 4 * op)) (bytesOf 4 (BitVec.ofNat 32 (opArgBytes op))) := by
   decide +kernel
 
@@ -228,7 +228,7 @@ theorem vb_jt {pm : Perm} {op : Nat} (h : op < 42) :
       (qword (BitVec.ofNat 64 (vbJt.getD op 0))) :=
   rtCtx_ro.trans (roImg_bytes (vb_jt_has op h))
 
-theorem vb_ab {pm : Perm} {op : Nat} (h : op < 42) :
+theorem vb_ab {pm : Perm} {op : Nat} (h : op < 45) :
     rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x4131a0 + 4 * op)) .discard pm
       (bytesOf 4 (BitVec.ofNat 32 (opArgBytes op))) :=
   rtCtx_ro.trans (roImg_bytes (vb_ab_has op h))

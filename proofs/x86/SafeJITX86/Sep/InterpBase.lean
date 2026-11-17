@@ -104,10 +104,10 @@ def vbRes (HG0 : HeapGS) (E : CoPset) (Φ : Byte → IP) (A : VbAct) (p : Addr) 
 end
 
 /-- The interpreter's persistent context. -/
-def vbCx (A : VbAct) : IP := iprop(
-  □ rtCtx A.pm ∗ □ vmRo A.Ee A.ob ∗ □ ▷ VC (G := G) (J := J))
+def vbCx (Φ : Byte → IP) (A : VbAct) : IP := iprop(
+  □ rtCtx A.pm ∗ □ Φ 1 ∗ □ vmRo A.Ee A.ob ∗ □ ▷ VC (G := G) (J := J))
 
-instance {A} : Persistent (vbCx (G := G) (J := J) A) := by unfold vbCx; infer_instance
+instance {Φ A} : Persistent (vbCx (G := G) (J := J) Φ A) := by unfold vbCx; infer_instance
 
 /-- The loop's registers at `pc`, with `sl` values on the VM stack. -/
 structure VbRS (A : VbAct) (p : Addr) (fi : FnInfo) (f : Regs) (pc sl : Nat) : Prop where
