@@ -3,7 +3,7 @@ import SafeJITX86.Sep.Intf.Runtime
 
 /-! # The `struct J` of `jit_compile`
 
-`xjSt j s` holds the whole compiler state `s : Jit.JS` in the x86 `struct J` at `j`:
+`xjSt j pmp s` holds the whole compiler state `s : Jit.JS` in the x86 `struct J` at `j`:
 
 | field | offset | |
 |---|---|---|
@@ -47,8 +47,8 @@ variable [G : EngineGS]
 /-- The allocator part of the runtime world (what `xrealloc` needs). -/
 def xjOs (os : OS) : IP := iprop(osIs os ∗ stdStreams os ∗ errno ∗ allocInv)
 
-/-- `pc_map` (one `int` per bytecode byte). -/
-def xjPcMap (j : Addr) (P : List Int) : IP := iprop(∃ p : Addr, ptsN (j + 24#64) (.own 1) rwPerm 8 p ∗
+/-- `pc_map` (one `int` per bytecode byte) at `p`. -/
+def xjPcMap (j p : Addr) (P : List Int) : IP := iprop(ptsN (j + 24#64) (.own 1) rwPerm 8 p ∗
   mblock p (4 * P.length) (xjI32 (P.map (BitVec.ofInt 32))))
 
 /-- `fix`, `nfix`, `cap_fix`: a growable array of `(at, target_pc)` pairs. -/
@@ -79,9 +79,10 @@ def xjTypes (j : Addr) (st : List Nat) (ss : List Int) (lt : List Nat) : IP :=
 def xjFailed (j : Addr) (b : Bool) : IP :=
   ptsN (j + 344#64) (.own 1) rwPerm 1 (if b then (1 : BitVec (8 * 1)) else 0)
 
-/-- The compiler state `s` in the `struct J` at `j`. -/
-def xjSt (j : Addr) (s : Jit.JS) : IP :=
-  iprop(xjBuf j s.buf ∗ xjPcMap j s.pcMap ∗ xjFix j s.fix ∗ xjDE j s.deoptExit s.epilogue ∗
+/-- The compiler state `s` in the `struct J` at `j`, with `pc_map` at `pmp` (which
+`jit_compile` caches in a register). -/
+def xjSt (j pmp : Addr) (s : Jit.JS) : IP :=
+  iprop(xjBuf j s.buf ∗ xjPcMap j pmp s.pcMap ∗ xjFix j s.fix ∗ xjDE j s.deoptExit s.epilogue ∗
     xjGuards j s.guards s.nguardsTotal ∗ xjTypes j s.stype s.ssrc s.ltype ∗ xjFailed j s.failed)
 
 end SafeJIT.X86.Sep
