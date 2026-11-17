@@ -348,7 +348,7 @@ theorem xtr_deoptIf {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P : Regs → Prop}
 end
 
 
-theorem jexec_jumpToPcIf (c t : Nat) (i : JIn) (s : JS) :
+theorem xb_jexec_jumpToPcIf (c t : Nat) (i : JIn) (s : JS) :
     (jexec (jumpToPcIf (some c) t) i s).2 = { s with buf := s.buf ++ [0x0f, 128#8 ||| BitVec.ofNat 8 c, 0, 0, 0, 0], fix := s.fix ++ [(s.buf.length + 2, t)] } := by
   simp [jumpToPcIf, jexec_bind, jexec_branchFwd_some]
 
@@ -394,7 +394,7 @@ theorem xwp_jumpToPcIf {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E :
        (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
-  rw [jexec_jumpToPcIf] at hc ⊢
+  rw [xb_jexec_jumpToPcIf] at hc ⊢
   obtain ⟨hpm, hj⟩ := xb_seg_fix hc hs
   have hcfg := hr.1
   have hlt := (hc.2 (s.buf.length + 5) (by omega) (by simp)).1
