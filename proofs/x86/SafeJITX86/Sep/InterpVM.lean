@@ -1,0 +1,199 @@
+/-
+`vm_call_body` (`0x4053c0`) meets `VCB`: the prologue checks that the callee is a function
+(else a `TypeError`), tail-calls a native, or sets up the frame of a JS function and runs the
+interpreter loop (`SafeJITX86.Sep.InterpEntH`).
+-/
+import SafeJITX86.Sep.InterpEntH
+import SafeJITX86.Sep.Intf.InterpVM
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
+
+namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
+open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open SafeJIT.Proc (Addr Mem Byte Perm OS)
+open SafeJIT.X86
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
+
+set_option maxRecDepth 100000
+
+section
+variable [HG : HeapGS]
+
+/-- A live function's constants are valid. -/
+theorem vb_rtWorld_consts {p : Addr} {fi : FnInfo} :
+    ⊢ objAt p (.fn fi) -∗ rtWorld -∗ rtWorld ∗ □ [∗list] v ∈ fi.consts, valOk v := by
+  iintro #Ho HW
+  ihave ⟨Hb, Hcl⟩ := vb_rtWorld_fn $$ Ho HW
+  unfold fnBody
+  icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nj, %hfb, Hfb, Hc, Hl, Hd, Hj, #Hjo, Hn, #Hcs⟩
+  isplitl [Hcl Hfb Hc Hl Hd Hj Hn]
+  · iapply Hcl
+    iexists fb, calls, loops, deopts, j, nj
+    iframe; isplitr; · ipureintro; exact hfb
+    isplitr; · iexact Hjo
+    iexact Hcs
+  iexact Hcs
+
+/-- A native's function pointer. -/
+theorem vb_nat_fp {p : Addr} :
+    objAt p .nat ⊢ ∃ fp : Addr, ⌜fp ∈ nativeFns⌝ ∗ ptsN (p + 16#64) .discard rwPerm 8 fp := by
+  unfold objAt; simp only [objRo, objRest]; iintro ⟨-, -, -, -, H⟩; iexact H
+
+/-- The native stack after the prologue's pushes: the `args` slot at `S - 0x78`, the frame's
+other slots, the saved registers, and the rest. -/
+def vbStk (A : VbAct) : IP := iprop(
+  ptsN (A.S - 0x78) (.own 1) rwPerm 8 A.a ∗ slots (A.S - 0x70) 3 ∗ slots (A.S - 0x58) 2 ∗
+  slots (A.S - 0x48) 3 ∗ vbSaved A ∗
+  slots (A.S - BitVec.ofNat 64 (8 * vcW A.nj A.d)) (vcW A.nj A.d - 15))
+
+theorem vbStk_close {A : VbAct} (hsl : 8 * vcW A.nj A.d ≤ A.S.toNat) :
+    vbStk A ⊢ slots (A.S - BitVec.ofNat 64 (8 * vcW A.nj A.d)) (vcW A.nj A.d) := by
+  have hF : 15 ≤ vcW A.nj A.d := by unfold vcW vcR jcW; omega
+  unfold vbStk vbSaved
+  iintro ⟨Ha, H70, H58, H48, ⟨S3, S5, S12, S13, S14, S15⟩, Hst⟩
+  ihave S3 := slots_of_ptsN $$ S3
+  ihave S5 := slots_of_ptsN $$ S5
+  ihave S12 := slots_of_ptsN $$ S12
+  ihave S13 := slots_of_ptsN $$ S13
+  ihave S14 := slots_of_ptsN $$ S14
+  ihave S15 := slots_of_ptsN $$ S15
+  ihave Ha := slots_of_ptsN $$ Ha
+  ihave Fr := slots_cat (vcW A.nj A.d - 15) 1 (by bv_omega) $$ Hst Ha
+  ihave Fr := slots_cat (vcW A.nj A.d - 15 + 1) 3 (by bv_omega) $$ Fr H70
+  ihave Fr := slots_cat (vcW A.nj A.d - 15 + 1 + 3) 2 (by bv_omega) $$ Fr H58
+  ihave Fr := slots_cat (vcW A.nj A.d - 15 + 1 + 3 + 2) 3 (by bv_omega) $$ Fr H48
+  ihave Fr := slots_cat (vcW A.nj A.d - 15 + 1 + 3 + 2 + 3) 1 (by bv_omega) $$ Fr S3
+  ihave Fr := slots_cat (vcW A.nj A.d - 15 + 1 + 3 + 2 + 3 + 1) 1 (by bv_omega) $$ Fr S5
+  ihave Fr := slots_cat (vcW A.nj A.d - 15 + 1 + 3 + 2 + 3 + 1 + 1) 1 (by bv_omega) $$ Fr S12
+  ihave Fr := slots_cat (vcW A.nj A.d - 15 + 1 + 3 + 2 + 3 + 1 + 1 + 1) 1 (by bv_omega) $$ Fr S13
+  ihave Fr := slots_cat (vcW A.nj A.d - 15 + 1 + 3 + 2 + 3 + 1 + 1 + 1 + 1) 1 (by bv_omega) $$ Fr S14
+  ihave Fr := slots_cat (vcW A.nj A.d - 15 + 1 + 3 + 2 + 3 + 1 + 1 + 1 + 1 + 1) 1 (by bv_omega) $$ Fr S15
+  rw [show vcW A.nj A.d - 15 + 1 + 3 + 2 + 3 + 1 + 1 + 1 + 1 + 1 + 1 = vcW A.nj A.d by omega]
+  iexact Fr
+
+/-- The stack the error paths need. -/
+theorem vbStk_err {A : VbAct} (hsl : 8 * vcW A.nj A.d ≤ A.S.toNat) :
+    vbStk A ⊢ slots (A.S - 0x78 - 1576) 197 := by
+  have hw : 15 + 197 ≤ vcW A.nj A.d := by unfold vcW vcR jcW; omega
+  unfold vbStk
+  iintro ⟨-, -, -, -, -, Hst⟩
+  ihave ⟨-, H⟩ := (slots_split_top (a := A.S - BitVec.ofNat 64 (8 * vcW A.nj A.d))
+    (b := A.S - 0x78 - 1576) (k := vcW A.nj A.d - 15) 197 (by omega) (by
+      obtain ⟨k, hk⟩ : ∃ k, vcW A.nj A.d = 212 + k := ⟨_, (Nat.add_sub_cancel' (by omega)).symm⟩
+      rw [hk, show 212 + k - 15 - 197 = k by omega, show 8 * (212 + k) = 1696 + 8 * k by omega,
+        BitVec.ofNat_add]
+      generalize BitVec.ofNat 64 (8 * k) = y
+      bv_omega)).1 $$ Hst
+  iexact H
+
+end
+
+variable [SafeJIT.Holds nativeFns_spec.Stmt]
+
+set_option maxHeartbeats 16000000 in
+/-- `0x405408`: the callee is a native: restore the callee-saved registers and tail-call it
+with `args` and `argc`. -/
+theorem vb_nat [HG : HeapGS] {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Addr} {f : Regs}
+    {vs : List (BitVec 64)} {n : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x405408#64) (h4 : (f .GPR)[4]! = A.S - 0x78)
+    (h10 : (f .GPR)[10]! = p) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 vs.length)
+    (hal : A.S.toNat % 16 = 8) (hsl : 8 * vcW A.nj A.d ≤ A.S.toNat) (hnj : A.nj ≤ 1000)
+    (hvl : vs.length < 2 ^ 31) (ha8 : A.a.toNat % 8 = 0) (hm : vs.length + n = A.m)
+    (hpr' : A.pm'.r = true) :
+    ⊢ □ rtCtx A.pm -∗ □ Φ 1 -∗ □ objAt p .nat -∗ vbStk A -∗ vstk A.B A.rs -∗ vstk A.a vs -∗
+      slots (A.a + BitVec.ofNat 64 (8 * vs.length)) n -∗ vmWorld A.nj A.d -∗
+      bytesQ A.S A.dq A.pm' (qword A.ra) -∗
+      retK E Φ A.S A.ra A.dq A.pm' A.Gr (vcQ A.S A.a A.nj A.d A.m A.B A.rs) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC #HΦ #Ho Hs Hrs Hv Hsl ⟨HW, HGl, HJ, HD⟩ Hra K
+  ihave #Ht := rtCtx_text $$ HC
+  ihave #Hc := vcb_code $$ Ht
+  ihave ⟨%fp, %hfp, #HF⟩ := vb_nat_fp $$ Ho
+  unfold vbStk vbSaved
+  icases Hs with ⟨Ha, H70, H58, H48, ⟨S3, S5, S12, S13, S14, S15⟩, Hst⟩
+  rw [ptsN_eq_bytes 8 (p + 16#64), ptsN_eq_bytes 8 (A.S - 0x78), ptsN_eq_bytes 8 (A.S - 0x30),
+    ptsN_eq_bytes 8 (A.S - 0x28), ptsN_eq_bytes 8 (A.S - 0x20), ptsN_eq_bytes 8 (A.S - 0x18),
+    ptsN_eq_bytes 8 (A.S - 0x10), ptsN_eq_bytes 8 (A.S - 8)]
+  generalize hG : f .GPR = Gr at *
+  xstep Hc with HF (v := fp)
+  all_goals vc_side (try rw [h10])
+  all_goals vc_side (try pside)
+  xstep Hc with Ha (v := A.a)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h4]))
+  all_goals vc_side (try mside)
+  xstep Hc
+  xstep Hc with S3 (v := A.Gr[3]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]))
+  all_goals vc_side (try (rw [show (A.S - 120 + 72#64 : BitVec 64) = A.S - 0x30 by bv_omega]))
+  all_goals vc_side (try mside)
+  xstep Hc with S5 (v := A.Gr[5]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]))
+  all_goals vc_side (try (rw [show (A.S - 120 + 72#64 + 8 : BitVec 64) = A.S - 0x28 by bv_omega]))
+  all_goals vc_side (try mside)
+  xstep Hc with S12 (v := A.Gr[12]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]))
+  all_goals vc_side (try (rw [show (A.S - 120 + 72#64 + 8 + 8 : BitVec 64) = A.S - 0x20 by bv_omega]))
+  all_goals vc_side (try mside)
+  xstep Hc with S13 (v := A.Gr[13]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]))
+  all_goals vc_side (try (rw [show (A.S - 120 + 72#64 + 8 + 8 + 8 : BitVec 64) = A.S - 0x18 by bv_omega]))
+  all_goals vc_side (try mside)
+  xstep Hc with S14 (v := A.Gr[14]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]))
+  all_goals vc_side (try (rw [show (A.S - 120 + 72#64 + 8 + 8 + 8 + 8 : BitVec 64) = A.S - 0x10 by bv_omega]))
+  all_goals vc_side (try mside)
+  xstep Hc with S15 (v := A.Gr[15]!)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]))
+  all_goals vc_side (try (rw [show (A.S - 120 + 72#64 + 8 + 8 + 8 + 8 + 8 : BitVec 64) = A.S - 8 by bv_omega]))
+  all_goals vc_side (try mside)
+  xstep Hc
+  have g4 : (f .GPR)[4]! = A.S := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]
+    bv_omega
+  have g7 : (f .GPR)[7]! = A.a := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have g6 : (f .GPR)[6]! = BitVec.ofNat 64 vs.length := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h6]
+  have gk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = A.Gr[i]! := by
+    intro i hi
+    simp only [calleeSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  clear hgpr
+  simp only [← ptsN_eq_bytes] at *
+  ihave Hs := vbStk_close hsl $$ [Ha H70 H58 H48 S3 S5 S12 S13 S14 S15 Hst]
+  · unfold vbStk vbSaved; iframe
+  have hw : natWx A.nj ≤ vcW A.nj A.d := by unfold vcW vcR; omega
+  have e := slots_split_top (natWx A.nj) hw (a := A.S - BitVec.ofNat 64 (8 * vcW A.nj A.d))
+    (b := A.S - BitVec.ofNat 64 (8 * natWx A.nj)) (by
+      generalize vcW A.nj A.d = V at hsl hw; generalize natWx A.nj = W at hw; bv_omega)
+  ihave ⟨Hlo, Hn⟩ := e.1 $$ Hs
+  ihave ⟨Hv, #Hvs⟩ := vstk_valOk vs _ $$ Hv
+  ihave Hb := vstk_bytes vs _ $$ Hv
+  have M := nativeFns_spec hfp (E := E) (Φ := Φ) (ra := A.ra) (dq' := A.dq) (pm' := A.pm') (f := f)
+    (nj := A.nj) (pm := A.pm) (ps := rwPerm) (dq := .own 1) (vs := vs) hcfg hrip hpr'
+    (by rw [g4]; exact hal) (by rw [g4]; unfold vcW vcR at hsl; omega) hnj hvl g6
+    (by rw [g7]; exact ha8) rfl
+  rw [g4, g7] at M
+  iapply M $$ HC HΦ Hvs Hb Hn HW HJ Hra
+  iintro %f' %hx ⟨#Hr, Hb, Hl, HW, HJ⟩ Hra
+  ihave Hb := bytes_slots vs.length _ _ (wordsBytes_length vs) $$ Hb
+  ihave Hm := (slots_split (a := A.a) (b := A.a + BitVec.ofNat 64 (8 * vs.length)) vs.length n rfl).2
+    $$ [Hb Hsl]
+  · iframe
+  ihave Hs := e.2 $$ [Hlo Hl]
+  · iframe
+  ihave Hm := slots_mvk rfl hm $$ Hm
+  iapply K $$ %f' %(hx.mono (fun i hi => by rw [gk i hi])) [Hr Hrs Hm Hs HW HGl HJ HD] Hra
+  unfold vcQ vmWorld
+  iexists HG
+  isplitr
+  · iapply epT_refl
+  iframe
+  iexact Hr
+
+end SafeJIT.X86.Sep
