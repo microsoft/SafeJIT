@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XJc
 import SafeJITX86.Jit.XJcPc
 import SafeJITX86.Sep.FmtEBase

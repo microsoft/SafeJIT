@@ -14,6 +14,7 @@ low byte of its argument, needing only its code.
     4111ca: syscall
     4111cc: jmp    4111b8
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Exit
 import SafeJITX86.Sep.StepTac
 import SafeJITX86.Bridges

@@ -13,6 +13,7 @@ inlined `put8(j, imm)`.
     408db2: movslq 0x10(%rbx),%rdx; mov %rax,0x8(%rbx); jmp 408d80
     408dc0: add %edx,%edx; movslq %edx,%rsi; jmp 408da6
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.Emitter
 import SafeJITX86.Sep.CompState
 

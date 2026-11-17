@@ -2,6 +2,7 @@
 `object_literal` (`0x403794`): the prologue (`NEW_OBJECT`) and the loop head `0x4037af`
 (`}` ends the literal; a string key is interned, any other key goes through `prop_name`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompObjLitS
 import SafeJITX86.Sep.Intf.CompPropName
 

@@ -1,5 +1,6 @@
 /- `strtod`'s `__make_double` (`0x40e2b0`): a normalising loop (by Löb induction) and the
 rounding code, whose join points are separate lemmas. -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.MathBase
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep

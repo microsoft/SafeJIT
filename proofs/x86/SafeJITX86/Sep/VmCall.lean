@@ -3,6 +3,7 @@
 since the last collection, then tail-calls `vm_call_body`. The roots are the callee, the VM stack
 up to the arguments' end and the globals.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.VmCall
 import SafeJITX86.Sep.Intf.InterpVM
 import SafeJITX86.Sep.Lemmas

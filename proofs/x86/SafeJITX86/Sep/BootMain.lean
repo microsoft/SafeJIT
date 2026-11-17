@@ -8,6 +8,7 @@ globals carved out of the data segment (`bt_seg3_boot`), a fresh heap and the `a
 `memory_safe_of_cp` chains it with the start-up code (`safeOn_of_main`) and the adequacy
 of the separation logic (`bt_adequacy`, which also hands out the shape and loan maps).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.BootData
 import SafeJITX86.Sep.Intf.Boot
 import SafeJITX86.Sep.Lemmas
@@ -232,9 +233,10 @@ theorem bt_wp {b0 b3 : List Byte} (hL : BtL b3) {μ₀ : Mem} {sp lo hi : Addr}
 
 end btMain
 
-variable [∀ G : EngineGS, SafeJIT.Holds (@SafeJIT.X86.Sep.main_spec.Stmt G)]
-  [∀ G : EngineGS, SafeJIT.Holds (@SafeJIT.X86.Sep.vm_call_spec.Stmt G)]
-  [∀ G : EngineGS, SafeJIT.Holds (@SafeJIT.X86.Sep.libc_exit_spec.Stmt G)] in
+variable [J : SafeJIT.Sep.JitModel] in
+variable [∀ G : EngineGS, SafeJIT.Holds (SafeJIT.X86.Sep.main_spec.Stmt (G := G))]
+  [∀ G : EngineGS, SafeJIT.Holds (SafeJIT.X86.Sep.vm_call_spec.Stmt (G := G))]
+  [∀ G : EngineGS, SafeJIT.Holds (SafeJIT.X86.Sep.libc_exit_spec.Stmt (G := G))] in
 omit G in
 spec_holds memory_safe_of_cp := by
   refine safeOn_of_main fun n σ hm => ?_

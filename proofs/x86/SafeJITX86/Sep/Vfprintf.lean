@@ -1,6 +1,7 @@
 /-
 `vfprintf` and `fprintf` in separation logic.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Vfprintf
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges

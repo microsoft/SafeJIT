@@ -14,6 +14,7 @@
     4012f0: movb   $0x1,0x38(%rax)
     4012f4: ret
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompPatchJump
 import SafeJITX86.Sep.LeafPtsN
 import SafeJITX86.Bridges

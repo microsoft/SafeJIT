@@ -16,6 +16,7 @@ and the return address it is given, and returns the length.
 Each instruction is one `xstep`; the loop is by induction on the bytes left
 (`strlen_loop`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Strlen
 import SafeJITX86.Sep.StepTac
 import SafeJITX86.BridgeStack

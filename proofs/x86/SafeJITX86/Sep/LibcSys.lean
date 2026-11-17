@@ -31,6 +31,7 @@ The syscall wrappers of `src/libc/syscall.c` in the x86 separation logic.
     4110da: mov    %edi,errno
     4110e0: jmp    4110cc
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.LibcSys
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges

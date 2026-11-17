@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.PropSetSlow
 import SafeJITX86.Sep.PropSetErr
 

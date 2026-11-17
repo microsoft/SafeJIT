@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.Inv
 
 /-! The interface of helper calls in x86 JIT code (`SafeJITX86.Jit.XCall`): `callHelper h`

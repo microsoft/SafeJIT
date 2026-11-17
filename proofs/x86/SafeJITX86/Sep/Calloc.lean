@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Calloc
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges

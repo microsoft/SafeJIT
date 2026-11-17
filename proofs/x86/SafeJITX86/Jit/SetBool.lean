@@ -2,6 +2,7 @@
 `set_bool` (`0x409270`, `src/x86_64/jit.c`): `emit` of `setcc al` and `movzx eax, al`, and three
 inlined `put8`s appending `or rax, r15`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.PutBase
 import SafeJITX86.Jit.Intf.Helpers
 

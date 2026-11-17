@@ -2,6 +2,7 @@
 `expect` (`0x402330`): `cur` must be `s`, else `syntax_error`; then advance (inlined, as in
 `accept`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompTok
 
 set_option linter.unusedSectionVars false
