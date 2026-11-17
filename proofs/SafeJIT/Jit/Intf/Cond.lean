@@ -259,8 +259,8 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 /-- The final jump of a conditional jump: fall through (with the condition popped) or jump. -/
 spec_theorem wp_cjTail {F a b t : Nat} (ha : a < 32) (hb : b < 32) (hF : BrF3 F) (hr : RegsOk ε x ls)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
-    (hc : CF ε.i q s (exec (jumpToPcUnless F a b t) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (jumpToPcUnless F a b t) ε.i s).2 st.length -∗ ▷ KJ ε Φ t -∗
+    {hd' : List Int} (hh : s.head = hd') (hc : CF ε.i q s (exec (jumpToPcUnless F a b t) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (jumpToPcUnless F a b t) ε.i s).2 st.length -∗ ▷ KJ ε Φ t hd' -∗
       tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
@@ -338,7 +338,7 @@ spec_theorem wp_CJ {op : Nat} {v : BitVec 64} (hop : op = Op.JMP_IF_FALSE ∨ op
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [v]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 s ls (st ++ [v]) -∗
       KF ε Φ (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 st.length -∗
-      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ tyOk s ls (st ++ [v]) -∗
+      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) s.head -∗ tyOk s ls (st ++ [v]) -∗
       jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [v]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 

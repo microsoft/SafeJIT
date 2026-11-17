@@ -1,4 +1,5 @@
 import SafeJIT.Jit.Cd
+import SafeJIT.Jit.HeadKeep
 
 set_option linter.unusedSectionVars false
 
@@ -513,10 +514,47 @@ theorem exec_deoptIf (f3 a b : Nat) (i : JIn) (s : JS) (h : s.guards.length ≠ 
   simp [deoptIf, exec_bind, h, branchFwd, put]
 
 omit G in
+open Std.Do in
+/-- The emitters keep the loop heads (see `SafeJIT.Jit.HeadKeep`). -/
+theorem head_exec {α} {e : JM α}
+    (he : ∀ hd, Std.Do.Triple e (fun _ s => ⌜s.head = hd⌝) (⇓ _ _ s => ⌜s.head = hd⌝))
+    (i : JIn) (s : JS) : (exec e i s).2.head = s.head :=
+  triple_exec (he s.head) i s rfl
+
+omit G in
+/-- `jumpToPcUnless` keeps the guards and the type state. -/
+theorem jtu_keeps (F a b t : Nat) (i : JIn) (s : JS) :
+    (exec (jumpToPcUnless F a b t) i s).2.guards = s.guards ∧ (exec (jumpToPcUnless F a b t) i s).2.stype = s.stype ∧
+    (exec (jumpToPcUnless F a b t) i s).2.ssrc = s.ssrc ∧ (exec (jumpToPcUnless F a b t) i s).2.ltype = s.ltype := by
+  simp only [jumpToPcUnless, exec_bind, put, exec_modify]
+  exact triple_exec (jumpToPc_keeps_t t s.guards s.stype s.ssrc s.ltype) i _ ⟨rfl, rfl, rfl, rfl⟩
+
+/-- `jump_to_pc` jumps straight to the head of the loop at `t` (the code is there already and
+the local types imply its facts). -/
+def jHead (i : JIn) (s : JS) (t : Nat) : Prop :=
+  0 ≤ s.head.getD t (-1) ∧ impliesF s.ltype (nfact i) (i.lf.getD t 0) = true
+
+instance {i s t} : Decidable (jHead i s t) := by unfold jHead; infer_instance
+
+/-- Where `jump_to_pc` from the state `s` ends up (in the final code). -/
+def jdest (i : JIn) (s : JS) (t : Nat) : Nat :=
+  if jHead i s t then (s.head.getD t (-1)).toNat else lab i t
+
+omit G in
 theorem exec_jumpToPc (t : Nat) (i : JIn) (s : JS) :
+    exec (jumpToPc t) i s = if jHead i s t then exec (jumpBack (s.head.getD t (-1)).toNat) i s else ((),
+      { s with buf := s.buf ++ [encJ 0 ZERO], fix := s.fix ++ [(s.buf.length, t)] }) := by
+  unfold jHead
+  simp only [jumpToPc, exec_bind, exec_get, exec_read, exec_ite]
+  split
+  · rfl
+  · simp [exec_bind, put]
+
+omit G in
+theorem exec_jumpToPc_fix (t : Nat) (i : JIn) (s : JS) (h : ¬ jHead i s t) :
     exec (jumpToPc t) i s = ((),
       { s with buf := s.buf ++ [encJ 0 ZERO], fix := s.fix ++ [(s.buf.length, t)] }) := by
-  simp [jumpToPc, exec_bind, put]
+  rw [exec_jumpToPc, if_neg h]
 
 omit G in
 theorem Cd.some {i : JIn} {q : Nat} {s : JS} {k : Nat} {w : W} (hc : Cd i q s k)
@@ -577,55 +615,6 @@ theorem wp_deoptIf {f3 a b : Nat} (h1 : a < 32) (h2 : b < 32) (hf : BrF3 f3) (hs
   simp only [List.length_append, List.length_cons, List.length_nil]
   exact wp_encB (hk.some (by rw [List.getD_eq_getElem?_getD]; exact hw)) h1 h2 hf ho
 
-theorem jumpToPc_ok {t : Nat} (hc : CF i q s (exec (jumpToPc t) i s).2) :
-    0 ≤ (loopEnd i).pcMap.getD t (-1) := by
-  rw [exec_jumpToPc] at hc
-  exact ((hc.2 s.buf.length (Nat.le_refl _) (by simp)).2.1 t (by simp)).1
-
-/-- A jump to the code of the bytecode `t`. -/
-theorem wp_jumpToPc {t : Nat} (hc : CF i q s (exec (jumpToPc t) i s).2) :
-    ⊢ codeAt B (compile i).buf -∗ ▷ WP (AExpr.run ⟨ipc B (lab i t), x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} -∗
-      WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
-  rw [exec_jumpToPc] at hc
-  have hk := hc.2 s.buf.length (Nat.le_refl _) (by simp)
-  obtain ⟨-, ho, hw⟩ := hk.2.1 t (by simp)
-  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
-    List.getElem?_cons_zero, Option.getD_some] at ho hw
-  rw [patchW_encJ _ _ (by decide)] at hw
-  exact wp_encJ (hk.some (by rw [List.getD_eq_getElem?_getD]; exact hw)) ho
-
-/-- `if !(a <f3> b) goto t`. -/
-theorem wp_jumpToPcUnless {f3 a b t : Nat} (h1 : a < 32) (h2 : b < 32) (hf : BrF3 f3) (hs : StW s)
-    (hc : CF i q s (exec (jumpToPcUnless f3 a b t) i s).2) :
-    0 ≤ (loopEnd i).pcMap.getD t (-1) ∧
-    (⊢ codeAt B (compile i).buf -∗
-      ▷ (if brCond f3 (x a) (x b) then
-          WP (AExpr.run ⟨ipc B (exec (jumpToPcUnless f3 a b t) i s).2.buf.length, x, f⟩)
-            @ Stuckness.NotStuck; E {{ Φ }}
-         else ▷ WP (AExpr.run ⟨ipc B (lab i t), x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
-      WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}) := by
-  let s1 : JS := { s with buf := s.buf ++ [encB 8 b a f3] }
-  have e : exec (jumpToPcUnless f3 a b t) i s = exec (jumpToPc t) i s1 := by
-    simp [jumpToPcUnless, exec_bind, put, s1]
-  rw [e] at hc ⊢
-  have he : Ext s s1 := ext_exec (e := put (encB 8 b a f3)) (fun σ => put_spec _ σ) i hs
-  have hs1 : StW s1 := he.sw
-  obtain ⟨c0, c1⟩ := CF.split (by simp [s1]) (ext_exec (fun σ => jumpToPc_spec t σ) i hs1) hc
-  refine ⟨jumpToPc_ok c1, ?_⟩
-  have hC := CF.put hs rfl c0
-  rw [encB_eq _ h2 h1 hf] at hC
-  have hl : (exec (jumpToPc t) i s1).2.buf.length = s.buf.length + 2 := by simp [exec_jumpToPc, s1]
-  rw [hl]
-  iintro #Hc H
-  iapply (wp_jit_br (t := s.buf.length + 2) (by rw [hC]; congr 3; omega) hf h1 h2 (by omega) (by omega))
-    $$ Hc
-  iintro !>
-  split
-  · iexact H
-  · have := wp_jumpToPc (B := B) (x := x) (f := f) (E := E) (Φ := Φ) c1
-    simp only [s1, List.length_append, List.length_cons, List.length_nil] at this
-    iapply this $$ Hc H
-
 omit G in
 theorem exec_jumpBack (t : Nat) (i : JIn) (s : JS) :
     exec (jumpBack t) i s = exec (patchTo s.buf.length t) i { s with buf := s.buf ++ [encJ 0 ZERO] } := by
@@ -642,6 +631,71 @@ theorem wp_jumpBack {t : Nat} (hs : StW s) (hc : CF i q s (exec (jumpBack t) i s
     List.getElem?_cons_zero, Option.getD_some] at ho hC
   rw [patchW_encJ _ _ (by decide)] at hC
   exact wp_encJ hC ho
+
+theorem jumpToPc_len (t : Nat) (i : JIn) (s : JS) :
+    (exec (jumpToPc t) i s).2.buf.length = s.buf.length + 1 := by
+  rw [exec_jumpToPc]; split
+  · simp [exec_jumpBack, exec_patchTo]
+  · simp
+
+theorem jumpToPc_ok {t : Nat} (hc : CF i q s (exec (jumpToPc t) i s).2) (hj : ¬ jHead i s t) :
+    0 ≤ (loopEnd i).pcMap.getD t (-1) := by
+  rw [exec_jumpToPc_fix _ _ _ hj] at hc
+  exact ((hc.2 s.buf.length (Nat.le_refl _) (by simp)).2.1 t (by simp)).1
+
+/-- A jump to the code of the bytecode `t`: its head or its entry. -/
+theorem wp_jumpToPc {t : Nat} (hs : StW s) (hc : CF i q s (exec (jumpToPc t) i s).2) :
+    ⊢ codeAt B (compile i).buf -∗ ▷ WP (AExpr.run ⟨ipc B (jdest i s t), x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} -∗
+      WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }} := by
+  unfold jdest
+  by_cases hj : jHead i s t
+  · rw [if_pos hj]
+    rw [exec_jumpToPc, if_pos hj] at hc
+    exact wp_jumpBack hs hc
+  rw [if_neg hj]
+  rw [exec_jumpToPc_fix _ _ _ hj] at hc
+  have hk := hc.2 s.buf.length (Nat.le_refl _) (by simp)
+  obtain ⟨-, ho, hw⟩ := hk.2.1 t (by simp)
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+    List.getElem?_cons_zero, Option.getD_some] at ho hw
+  rw [patchW_encJ _ _ (by decide)] at hw
+  exact wp_encJ (hk.some (by rw [List.getD_eq_getElem?_getD]; exact hw)) ho
+
+/-- `if !(a <f3> b) goto t`. -/
+theorem wp_jumpToPcUnless {f3 a b t : Nat} (h1 : a < 32) (h2 : b < 32) (hf : BrF3 f3) (hs : StW s)
+    (hc : CF i q s (exec (jumpToPcUnless f3 a b t) i s).2) :
+    (¬ jHead i s t → 0 ≤ (loopEnd i).pcMap.getD t (-1)) ∧
+    (⊢ codeAt B (compile i).buf -∗
+      ▷ (if brCond f3 (x a) (x b) then
+          WP (AExpr.run ⟨ipc B (exec (jumpToPcUnless f3 a b t) i s).2.buf.length, x, f⟩)
+            @ Stuckness.NotStuck; E {{ Φ }}
+         else ▷ WP (AExpr.run ⟨ipc B (jdest i s t), x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) @ Stuckness.NotStuck; E {{ Φ }}) := by
+  let s1 : JS := { s with buf := s.buf ++ [encB 8 b a f3] }
+  have e : exec (jumpToPcUnless f3 a b t) i s = exec (jumpToPc t) i s1 := by
+    simp [jumpToPcUnless, exec_bind, put, s1]
+  have ej : jHead i s1 t ↔ jHead i s t := Iff.rfl
+  have ed : jdest i s1 t = jdest i s t := rfl
+  rw [e, ← ed]
+  rw [e] at hc
+  have he : Ext s s1 := ext_exec (e := put (encB 8 b a f3)) (fun σ => put_spec _ σ) i hs
+  have hs1 : StW s1 := he.sw
+  obtain ⟨c0, c1⟩ := CF.split (by simp [s1]) (ext_exec (fun σ => jumpToPc_spec t σ) i hs1) hc
+  refine ⟨fun hj => jumpToPc_ok c1 (by rwa [ej]), ?_⟩
+  have hC := CF.put hs rfl c0
+  rw [encB_eq _ h2 h1 hf] at hC
+  have hl : (exec (jumpToPc t) i s1).2.buf.length = s.buf.length + 2 := by
+    rw [jumpToPc_len]; simp [s1]
+  rw [hl]
+  iintro #Hc H
+  iapply (wp_jit_br (t := s.buf.length + 2) (by rw [hC]; congr 3; omega) hf h1 h2 (by omega) (by omega))
+    $$ Hc
+  iintro !>
+  split
+  · iexact H
+  · have := wp_jumpToPc (B := B) (x := x) (f := f) (E := E) (Φ := Φ) hs1 c1
+    simp only [s1, List.length_append, List.length_cons, List.length_nil] at this
+    iapply this $$ Hc H
 
 /-- A forward branch `g ← branchFwd f3 a b; body; patchHere g`: the branch skips the code of `body`
 (from `s1` to `s2`). -/

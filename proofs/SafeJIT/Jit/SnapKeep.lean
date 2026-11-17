@@ -63,7 +63,7 @@ theorem SDX_spec (rd b off) : ⦃fun _ s => ⌜SK σ s⌝⦄ (SDX rd b off) ⦃�
 theorem jumpFwd_spec : ⦃fun _ s => ⌜SK σ s⌝⦄ jumpFwd ⦃⇓ _ _ s => ⌜SK σ s⌝⦄ := by mvcgen [jumpFwd] <;> tl
 theorem jumpBack_spec (t) : ⦃fun _ s => ⌜SK σ s⌝⦄ (jumpBack t) ⦃⇓ _ _ s => ⌜SK σ s⌝⦄ := by mvcgen [jumpBack] <;> tl
 theorem jumpToPc_spec (t) : ⦃fun _ s => ⌜SK σ s⌝⦄ (jumpToPc t) ⦃⇓ _ _ s => ⌜SK σ s⌝⦄ := by
-  mvcgen [jumpToPc] <;> tl
+  mvcgen [jumpToPc, jumpBack_spec] <;> tl
 attribute [local spec] LDX_spec SDX_spec jumpFwd_spec jumpBack_spec jumpToPc_spec
 theorem jumpToPcUnless_spec (f a b t) :
     ⦃fun _ s => ⌜SK σ s⌝⦄ (jumpToPcUnless f a b t) ⦃⇓ _ _ s => ⌜SK σ s⌝⦄ := by mvcgen [jumpToPcUnless] <;> tl

@@ -121,6 +121,13 @@ def tyOk (s : JS) (ls st : List (BitVec 64)) : IP := iprop(
 
 instance {s ls st} : Persistent (tyOk (G := G) (HG := HG) s ls st) := by
   unfold tyOk; infer_instance
+/-- The local types `lt` hold of the locals `ls`. -/
+def ltV (lt : List Nat) (ls : List (BitVec 64)) : IP :=
+  iprop(□ (∀ j v, ⌜ls[j]? = some v⌝ → tyV (lt.getD j 0) v))
+instance {lt ls} : Persistent (ltV (G := G) (HG := HG) lt ls) := by
+  unfold ltV; infer_instance
+theorem tyOk_ltV {s : JS} {ls st} : tyOk (G := G) (HG := HG) s ls st ⊢ ltV s.ltype ls := by
+  unfold tyOk ltV; iintro ⟨-, -, #H⟩; iexact H
 theorem tyV_epoch {HG1 : HeapGS} {R : List (BitVec 64)} {t : Nat} {v : BitVec 64} (hv : v ∈ R) :
     epT HG HG1 R ⊢ tyV (HG := HG) t v -∗ tyV (HG := HG1) t v := by
   unfold tyV

@@ -94,7 +94,10 @@ theorem sP_fields (hnl : i.fc.nlocals < 2 ^ 20) :
     (sP i m).spa = snapL (s0 i m).parg 0 (pb1 i m) (pb1 i m) (c2 i m) (s0 i m).spa := by
   rw [sP_eq i m hnl]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-theorem TL_s0 : TL i (s0 i m) := (traj_TL i m).preInsn _
+theorem TL_sE : TL i (sE i m) := (traj_TL i m).preInsn _
+
+theorem TL_s0 : TL i (s0 i m) :=
+  preBody_inv (P := TL) (fun f => TL.checkFacts_spec f) (fun pc v => TL.setHead_spec pc v) (TL_sE i m)
 
 theorem TL_sP (hnl : i.fc.nlocals < 2 ^ 20) : TL i (sP i m) := by
   obtain ⟨-, -, -, e4, e5, e6, e7, e8, -, e10, e11⟩ := sP_fields i m hnl

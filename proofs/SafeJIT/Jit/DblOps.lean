@@ -686,9 +686,12 @@ spec_holds wp_BinDF := by
   have eT := ext_exec (@dcF_spec op F (ε.i.fc.u16 (pc + 2))) ε.i s1
   have ty := tyK_dblL st.length ε.i s (by omega)
   have W := hX.2.2 (Φ := Φ) (q := q) (f := f) hls (by simp; omega) hV.virt hs c0 hr
+  have hh2 : (exec (dblL st.length) ε.i s).2.head = s.head := by
+    simp only [dblL, exec_bind]
+    rw [head_exec (fun hd => HK.loadDouble_spec hd _ _), head_exec (fun hd => HK.loadDouble_spec hd _ _)]
   simp only [exec_bind] at c1 eT ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (dblL st.length) ε.i s).2 = s2 := ⟨_, rfl⟩
-  rw [hs2] at c1 s1 W ty eT
+  rw [hs2] at c1 s1 W ty eT hh2
   rw [hs2]
   iapply W $$ Hj R
   isplit
@@ -701,9 +704,15 @@ spec_holds wp_BinDF := by
     obtain ⟨c2, c3⟩ := CF.bindK (@fcmp_spec op) (@jumpToPcUnless_spec F A3 ZERO (ε.i.fc.u16 (pc + 2))) s1 c1
     have s3 := (ext_exec (@fcmp_spec op) ε.i s1).sw
     have ty3 := tyK_fcmp op ε.i s2
+    have hh4 : (exec (fcmp op) ε.i s2).2.head = s.head := by
+      rw [← hh2]; unfold fcmp; repeat' split
+      all_goals first
+        | (rw [FLT_D_eq (by decide) (by decide) (by decide), exec_put])
+        | (rw [FLE_D_eq (by decide) (by decide) (by decide), exec_put])
+        | (rw [FEQ_D_eq (by decide) (by decide) (by decide), exec_put])
     simp only [exec_bind]
     obtain ⟨s4, hs4⟩ : ∃ s4, (exec (fcmp op) ε.i s2).2 = s4 := ⟨_, rfl⟩
-    rw [hs4] at c3 s3 ty3
+    rw [hs4] at c3 s3 ty3 hh4
     iapply (wp_fcmp (x := x') (f := f') s1 c2) $$ Hc
     iintro %v %hv
     rw [hs4]
@@ -711,7 +720,7 @@ spec_holds wp_BinDF := by
     ihave R := jResP_pop $$ R
     ihave R := (jResP_pop (v := a)).trans (jResP_to hpb) $$ R
     iapply (wp_cjTail (show A3 < 32 by decide) (show ZERO < 32 by decide) hF3
-      (hr'.1.upd (show A3 ∈ callerSaved by decide) _) hf hls hd s3 c3) $$ Hj K KJ [] R HV
+      (hr'.1.upd (show A3 ∈ callerSaved by decide) _) hf hls hd s3 hh4 c3) $$ Hj K KJ [] R HV
     iapply (tyOk_congr (s := s) (ty3.1.trans ty.1) (ty3.2.1.trans ty.2.1) (ty3.2.2.trans ty.2.2))
     iapply tyOk_pop
     iapply tyOk_pop $$ Ht

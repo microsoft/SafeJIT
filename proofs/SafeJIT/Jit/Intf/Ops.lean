@@ -1053,7 +1053,7 @@ end
 
 /-- A compiler state whose code is the first `n` words of `C`. -/
 def jsAt (C : List W) (n : Nat) : JS :=
-  ⟨C.take n, [], [], 0, 0, [], 0, [], [], [], false, false, 0, [], [], 0, [], []⟩
+  ⟨C.take n, [], [], 0, 0, [], 0, [], [], [], false, false, 0, [], [], 0, [], [], []⟩
 theorem jsAt_stw (C : List W) (n : Nat) : StW (jsAt C n) :=
   ⟨⟨fun _ h => by simp [jsAt] at h, by simp [jsAt], by simp [jsAt]⟩, fun _ h => by simp [jsAt] at h⟩
 theorem jsAt_cf {i : JIn} {q n : Nat} {ws : List W} (hC : Seg (compile i).buf n ws)
@@ -1205,12 +1205,13 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 def KD (ε : JEnv) (Φ : Byte → IP) (q : Nat) (s : JS) (ls st : List (BitVec 64)) : IP := iprop(
   ⌜s.guards ≠ []⌝ -∗ ∀ (x f : Nat → BitVec 64), ⌜RegsOk ε x ls ∧ FKeep ε.f0 f⌝ -∗ jRes ε Φ ls st -∗
     WP (AExpr.run ⟨ipc ε.B q, x, f⟩) {{ Φ }})
-/-- The code of the bytecode `t` (a jump target, so no type information is needed). -/
-def KJ (ε : JEnv) (Φ : Byte → IP) (t : Nat) : IP := iprop(
-  ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
-    ⌜RegsOk ε x ls ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ ε.i.fc.depthAt t = st.length ∧
-      0 ≤ (loopEnd ε.i).pcMap.getD t (-1)⌝ -∗
-    jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B (lab ε.i t), x, f⟩) {{ Φ }})
+/-- The code of the bytecode `t` (a jump target), jumped to from a state with the loop heads `hd`:
+its head if the local types imply its loop facts (`jHead`), else its entry. -/
+def KJ (ε : JEnv) (Φ : Byte → IP) (t : Nat) (hd : List Int) : IP := iprop(
+  ∀ (s : JS) (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
+    ⌜s.head = hd ∧ RegsOk ε x ls ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧
+      ε.i.fc.depthAt t = st.length ∧ (¬ jHead ε.i s t → 0 ≤ (loopEnd ε.i).pcMap.getD t (-1))⌝ -∗
+    ltV s.ltype ls -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B (jdest ε.i s t), x, f⟩) {{ Φ }})
 /-- An instruction without feedback deoptimizes. -/
 spec_theorem wp_NOFB {op : Nat} {d : Int} (h : collectsFeedback op ∧ fbAt ε.i pc = 0) (hr : RegsOk ε x ls)
     (hf : FKeep ε.f0 f) (hs : StW s) (hc : CF ε.i q s (exec (genInsn pc op d) ε.i s).2) :
@@ -1220,8 +1221,8 @@ spec_theorem wp_NOFB {op : Nat} {d : Int} (h : collectsFeedback op ∧ fbAt ε.i
 /-- `JMP t`. -/
 spec_theorem wp_JMP (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 1)) = st.length)
-    (hc : CF ε.i q s (exec (genInsn pc Op.JMP st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ jRes ε Φ ls st -∗ ▷ VC -∗
+    (hs : StW s) (hc : CF ε.i q s (exec (genInsn pc Op.JMP st.length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) s.head -∗ ltV s.ltype ls -∗ jRes ε Φ ls st -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end

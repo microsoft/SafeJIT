@@ -94,6 +94,7 @@ variable [Holds SafeJIT.Jit.wp_ldx.Stmt]
 variable [Holds SafeJIT.Jit.wp_li.Stmt]
 variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 variable [Holds SafeJIT.Jit.wp_stub.Stmt]
+variable [Holds SafeJIT.Jit.wp_checkFacts.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)}
 
 theorem jCtx_facts {ε : JEnv} {Φ : Byte → IP} :

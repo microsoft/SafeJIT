@@ -13,6 +13,7 @@ import SafeJIT.Jit.DeoptBin
 import SafeJIT.Jit.Dispatch
 import SafeJIT.Jit.Emit
 import SafeJIT.Jit.Enter
+import SafeJIT.Jit.Facts
 import SafeJIT.Jit.ForgetAllBin
 import SafeJIT.Jit.IntOps
 import SafeJIT.Jit.Inv
@@ -338,6 +339,7 @@ spec_link SafeJIT.Jit.wp_ld1
 spec_link SafeJIT.Jit.wp_GL
 spec_link SafeJIT.Jit.wp_GLG
 spec_link SafeJIT.Jit.wp_guardArray
+spec_link SafeJIT.Jit.wp_checkFacts
 spec_link SafeJIT.Jit.wp_GE
 spec_link SafeJIT.Jit.wp_GEG
 spec_link SafeJIT.Jit.wp_arrIdx

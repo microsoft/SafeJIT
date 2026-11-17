@@ -349,6 +349,24 @@ set_option maxRecDepth 10000 in
     ⦃fun _ s => ⌜Pre σ s⌝⦄ (genBody pc op d) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
   mvcgen [genBody] <;> simp_all +zetaDelta [Pre, Pfx]
 
+@[spec] theorem checkOne_spec (l t σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (checkOne l t) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [checkOne] <;> simp_all
+
+@[spec] theorem checkN_spec (f l n σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (checkN f l n) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [checkN]
+  | succ n ih => mvcgen [checkN, ih] <;> simp_all
+
+@[spec] theorem checkFacts_spec (f σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (checkFacts f) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [checkFacts]
+
+@[spec] theorem setHead_spec (pc v σ) :
+    ⦃fun _ s => ⌜Pre σ s⌝⦄ (setHead pc v) ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ := by
+  mvcgen [setHead] <;> simp_all [Pre, Pfx]
+
 /-- One step of the main loop leaves the state so far alone (whatever the pending guards). -/
 theorem genStep_spec' (pc σ) (h : σ.P.length ≤ pc) (hG : σ.G = []) :
     ⦃fun _ s => ⌜Pfx σ s⌝⦄ (genStep pc) ⦃⇓ _ _ s => ⌜Pfx σ s⌝⦄ := by

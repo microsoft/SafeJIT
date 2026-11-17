@@ -81,9 +81,16 @@ def preInsn (pc : Nat) (i : JIn) (s : JS) : JS :=
   let s3 := if i.tgts.getD pc 0 ≠ 0 then faState i { s2 with pb := d.toNat } else s2
   { s3 with pcMap := s3.pcMap.set pc s3.buf.length }
 
+/-- The state after the checks of the loop facts (at a target) and `setHead`: where the code of
+the body starts. -/
+def preBody (pc : Nat) (i : JIn) (s : JS) : JS :=
+  let s1 := preInsn pc i s
+  let s2 := if i.tgts.getD pc 0 ≠ 0 then (exec (checkFacts (i.lf.getD pc 0)) i s1).2 else s1
+  { s2 with head := s2.head.set pc s2.buf.length }
+
 /-- The result of `genBody` in a reachable step. -/
 def postStub (pc : Nat) (i : JIn) (s : JS) : Nat × JS :=
-  exec (genBody pc (i.fc.byte pc) (i.fc.depthAt pc)) i (preInsn pc i s)
+  exec (genBody pc (i.fc.byte pc) (i.fc.depthAt pc)) i (preBody pc i s)
 
 theorem genStep_exec (pc : Nat) (i : JIn) (s : JS) :
     exec (genStep pc) i s =
@@ -98,7 +105,8 @@ theorem genStep_exec (pc : Nat) (i : JIn) (s : JS) :
   by_cases hd : i.fc.depthAt pc < 0 <;> by_cases ht : i.tgts.getD pc 0 ≠ 0 <;>
     by_cases hp : i.fc.depthAt pc < (s.pb : Int) <;>
     simp only [genStep, exec_bind, exec_read, exec_setPcMap, exec_pure, exec_modify,
-      exec_get, exec_len, exec_forgetAll, postStub, preInsn, hd, ht, hp, if_true, if_false, ne_eq,
+      exec_get, exec_len, exec_forgetAll, postStub, preBody, preInsn, hd, ht, hp, if_true, if_false, ne_eq,
+      setHead,
       not_false_eq_true] <;> rfl
 
 theorem take_of_prefix {α} {l₁ l₂ : List α} {n : Nat} (h : l₁.take n <+: l₂)
@@ -122,6 +130,29 @@ theorem preInsn_pcMap (pc : Nat) (i : JIn) (s : JS) :
     (preInsn pc i s).pcMap = (s.pcMap.set pc (-1)).set pc s.buf.length := by
   simp only [preInsn]; split <;> split <;> simp [faState]
 
+theorem exec_setHead (pc : Nat) (v : Int) (i : JIn) (s : JS) :
+    exec (setHead pc v) i s = ((), { s with head := s.head.set pc v }) := (Eq.trans rfl rfl)
+
+/-- An invariant of `checkFacts` and `setHead` carries over from `preInsn` to `preBody`. -/
+theorem preBody_inv {P : JIn → JS → Prop}
+    (hc : ∀ f, ⦃fun i s => ⌜P i s⌝⦄ checkFacts f ⦃⇓ _ i s => ⌜P i s⌝⦄)
+    (hh : ∀ pc v, ⦃fun i s => ⌜P i s⌝⦄ setHead pc v ⦃⇓ _ i s => ⌜P i s⌝⦄)
+    {pc : Nat} {i : JIn} {s : JS} (h : P i (preInsn pc i s)) : P i (preBody pc i s) := by
+  have hx : ∀ {m : JM Unit}, ⦃fun i s => ⌜P i s⌝⦄ m ⦃⇓ _ i s => ⌜P i s⌝⦄ → ∀ s, P i s → P i (exec m i s).2 :=
+    fun hm s hs => by have := hm i s hs; simpa [exec, wp, Triple] using this
+  have h2 : P i (if i.tgts.getD pc 0 ≠ 0 then (exec (checkFacts (i.lf.getD pc 0)) i (preInsn pc i s)).2
+      else preInsn pc i s) := by
+    split
+    · exact hx (hc _) _ h
+    · exact h
+  have := hx (hh pc (if i.tgts.getD pc 0 ≠ 0 then (exec (checkFacts (i.lf.getD pc 0)) i (preInsn pc i s)).2
+      else preInsn pc i s).buf.length) _ h2
+  simpa only [preBody, exec_setHead] using this
+
+theorem preBody_pre {σ : Snap} {pc : Nat} {i : JIn} {s : JS} (h : Pre σ (preInsn pc i s)) :
+    Pre σ (preBody pc i s) :=
+  preBody_inv (P := fun _ s => Pre σ s) (fun f => checkFacts_spec f σ) (fun pc v => setHead_spec pc v σ) h
+
 theorem postStub_spec (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
     let s' := (postStub pc i s).2
     s.buf <+: s'.buf ∧ s'.pcMap.length = s.pcMap.length ∧
@@ -134,7 +165,7 @@ theorem postStub_spec (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
     ⟨pfx_snap _ _ (by show FixC 0 0 _ _; rw [hf, hb]; exact hw), by simp [snap],
       by simp only [preInsn]; split <;> split <;> simp [faState]⟩
   have h1 := triple_exec (genBody_spec pc (i.fc.byte pc) (i.fc.depthAt pc) _
-    (by simp [snap]; omega) (by simp only [snap])) i _ h0
+    (by simp [snap]; omega) (by simp only [snap])) i _ (preBody_pre h0)
   obtain ⟨⟨hB, hP, hL, -, -, hF, hC⟩, -⟩ := h1
   simp only [snap, hf, hb] at hB hF hC
   exact ⟨hB, hL.trans hl, take_of_prefix hP (hL.trans rfl), hF, hC.1⟩

@@ -612,7 +612,7 @@ end
 
 /-- A state whose loads of the slot `k` read the pending slot `k`. -/
 def pendS (pk : List Nat) (pa : List (BitVec 64)) (k : Nat) : JS :=
-  ⟨[], [], [], 0, 0, [], 0, [], [], [], false, true, k, pk, pa, 0, [], []⟩
+  ⟨[], [], [], 0, 0, [], 0, [], [], [], false, true, k, pk, pa, 0, [], [], []⟩
 @[simp] theorem pendS_pk {pk : List Nat} {pa : List (BitVec 64)} {k : Nat} : (pendS pk pa k).pkind = pk := rfl
 @[simp] theorem pendS_pa {pk : List Nat} {pa : List (BitVec 64)} {k : Nat} : (pendS pk pa k).parg = pa := rfl
 @[simp] theorem pendS_pb {pk : List Nat} {pa : List (BitVec 64)} {k : Nat} : (pendS pk pa k).pb = k := rfl
@@ -1084,14 +1084,11 @@ spec_holds wp_NOFB := by
 
 spec_holds wp_JMP := by
   rw [exec_JMP] at hc
-  have hpm : 0 ≤ (loopEnd ε.i).pcMap.getD (ε.i.fc.u16 (pc + 1)) (-1) := by
-    have hc' := hc; rw [exec_jumpToPc] at hc'
-    exact ((hc'.2 s.buf.length (Nat.le_refl _) (by simp)).2.1 _ (by simp)).1
-  iintro #Hj K R #HV
+  iintro #Hj K #Hl R #HV
   ihave #Hc := jCtx_code $$ Hj
-  iapply (wp_jumpToPc hc) $$ Hc
+  iapply (wp_jumpToPc hs hc) $$ Hc
   iintro !>
-  unfold KJ; iapply K $$ %x %f %ls %st %⟨hr, hf, hls, hd, hpm⟩ R
+  unfold KJ; iapply K $$ %s %x %f %ls %st %⟨rfl, hr, hf, hls, hd, jumpToPc_ok hc⟩ Hl R
   iintro !>; iexact HV
 
 end
