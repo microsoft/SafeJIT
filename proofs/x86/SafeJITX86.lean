@@ -499,3 +499,6 @@ import SafeJITX86.Sep.InterpRet
 import SafeJITX86.Sep.InterpSetElem
 import SafeJITX86.Sep.InterpUn
 import SafeJITX86.Sep.InterpVM
+import SafeJITX86.Jit.Intf.Helpers
+import SafeJITX86.Jit.PutBase
+import SafeJITX86.Jit.BoxInt
