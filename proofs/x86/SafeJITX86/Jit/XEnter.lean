@@ -349,3 +349,10 @@ theorem xjit_enter {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm
       unfold xjOut; iexact Hout
     · iexact F24
   · iexact HV
+
+section xjEnterHolds
+attribute [local instance] x86Jit
+
+spec_holds jit_enter_spec := xjit_enter hrip hpr' hpre
+
+end xjEnterHolds
