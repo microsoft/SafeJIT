@@ -196,4 +196,135 @@ theorem vb_nat [HG : HeapGS] {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Ad
   iframe
   iexact Hr
 
+variable [SafeJIT.Holds jit_has_entry_spec.Stmt] [SafeJIT.Holds jit_enter_spec.Stmt]
+  [SafeJIT.Holds jit_compile_spec.Stmt] [SafeJIT.Holds rt_binop_spec.Stmt]
+  [SafeJIT.Holds rt_unop_spec.Stmt] [SafeJIT.Holds rt_truthy_spec.Stmt]
+  [SafeJIT.Holds rt_get_length_spec.Stmt] [SafeJIT.Holds rt_get_prop_spec.Stmt]
+  [SafeJIT.Holds rt_set_prop_spec.Stmt] [SafeJIT.Holds rt_new_array_spec.Stmt]
+  [SafeJIT.Holds rt_new_object_spec.Stmt] [SafeJIT.Holds rt_get_elem_spec.Stmt]
+  [SafeJIT.Holds rt_set_elem_spec.Stmt] [SafeJIT.Holds gc_spec.Stmt]
+  [SafeJIT.Holds type_name_spec.Stmt] [SafeJIT.Holds js_error_spec.Stmt]
+  [SafeJIT.Holds js_error_lit.Stmt]
+
+set_option maxHeartbeats 32000000 in
+/-- `0x4053e5`: dispatch on the callee's kind: a JS function, a native, or a `TypeError`. -/
+theorem vb_kdisp [HG : HeapGS] {E : CoPset} {Φ : Byte → IP} {A : VbAct} {f : Regs} {v : BitVec 64}
+    {vs : List (BitVec 64)} {n : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4053e5#64) (h4 : (f .GPR)[4]! = A.S - 0x78)
+    (h7 : (f .GPR)[7]! = v) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 vs.length)
+    (hv : v >>> 48 = 0xFFFC#64)
+    (hal : A.S.toNat % 16 = 8) (hsl : 8 * vcW A.nj A.d ≤ A.S.toNat) (hnj : A.nj ≤ 1000)
+    (hd : A.d ≤ 20000) (hvl : vs.length < 2 ^ 31) (ha8 : A.a.toNat % 8 = 0)
+    (htop : A.a.toNat + 8 * A.m = A.Ee.toNat) (hbal : A.B.toNat % 8 = 0)
+    (hblo : A.B.toNat + 8 * A.rs.length = A.a.toNat) (hbsz : A.rs.length + A.m = 0x100000)
+    (hm : vs.length + n = A.m) (hpr' : A.pm'.r = true) :
+    ⊢ vbCx Φ A -∗ □ valOk v -∗ vbStk A -∗ vstk A.B A.rs -∗ vstk A.a vs -∗
+      slots (A.a + BitVec.ofNat 64 (8 * vs.length)) n -∗ vmWorld A.nj A.d -∗
+      bytesQ A.S A.dq A.pm' (qword A.ra) -∗
+      retK E Φ A.S A.ra A.dq A.pm' A.Gr (vcQ A.S A.a A.nj A.d A.m A.B A.rs) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HX #Hva Hs Hrs Hv Hsl HWd Hra K
+  ihave #HC := vbCx_C $$ HX
+  ihave #HΦ := vbCx_Φ $$ HX
+  ihave #HRo := vbCx_Ro $$ HX
+  ihave #Htx := rtCtx_text $$ HC
+  ihave #Hc := vcb_code $$ Htx
+  ihave Hv' := valOk_open v $$ Hva
+  icases Hv' with (%hn | %hs' | ⟨%k, %-, #Hob⟩)
+  · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
+  · exfalso; obtain ⟨h1, -⟩ := hs'; bv_decide
+  icases HWd with ⟨HW, HGl, HJ, HD⟩
+  ihave ⟨%dqT, Hty, HretT⟩ := rtWorld_ty $$ HW Hob
+  rw [ptsN_eq_bytes 4 (v &&& ptrMask)]
+  generalize hG : f .GPR = Gr at *
+  have eq : 281474976710655#64 &&& Gr[7]! = v &&& ptrMask := by
+    rw [h7]; unfold ptrMask; bv_decide
+  xstep Hc
+  have e2 : gpr32 f 2 = (BitVec.ofNat 64 vs.length).setWidth 32 := by
+    unfold gpr32; simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h2]
+  xstep Hc
+  xstep Hc
+  xstep Hc with Hty (v := k.code)
+  all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, eq]))
+  all_goals vc_side (try pside)
+  rw [← ptsN_eq_bytes 4 (v &&& ptrMask)]
+  ihave HW := HretT $$ Hty
+  xstep Hc
+  have e0 : gpr32 f 0 = k.code := by
+    unfold gpr32
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    apply BitVec.eq_of_toNat_eq; simp
+  have g4 : (f .GPR)[4]! = A.S - 0x78 := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h4]
+  have g7 : (f .GPR)[7]! = v := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h7]
+  have g10 : (f .GPR)[10]! = v &&& ptrMask := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, eq]
+  have g15 : (f .GPR)[15]! = v &&& ptrMask := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, eq]
+  have g6 : (f .GPR)[6]! = BitVec.ofNat 64 vs.length := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [e2, vb_zx32 hvl]
+  clear hgpr
+  have e0F : (f .GPR)[0]!.setWidth 32 = k.code := e0
+  generalize hF : f .GPR = F at *
+  have hw : 300 ≤ vcW A.nj A.d := by unfold vcW vcR jcW; omega
+  have s0 : (A.S - 0x78).toNat % 16 = 0 := by bv_omega
+  have s1 : 1576 + 8 ≤ (A.S - 0x78).toNat := by bv_omega
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · rename_i hk
+    rw [e0] at hk
+    have q4 : (f .GPR)[4]! = A.S - 0x78 := by rw [hgpr, g4]
+    have q10 : (f .GPR)[10]! = v &&& ptrMask := by rw [hgpr, g10]
+    have q15 : (f .GPR)[15]! = v &&& ptrMask := by rw [hgpr, g15]
+    have q6 : (f .GPR)[6]! = BitVec.ofNat 64 vs.length := by rw [hgpr, g6]
+    rcases k with cs | - | fi | - | -
+    all_goals try (exfalso; revert hk; simp [Kind.code]; done)
+    ihave %hfn := objAt_fn $$ Hob
+    ihave %hpa := objAt_al $$ Hob
+    ihave ⟨HW, #Hcs⟩ := vb_rtWorld_consts $$ Hob HW
+    ihave %hpm := (show rtCtx A.pm ⊢ ⌜A.pm.r = true⌝ by
+      iintro H; ihave ⟨%h, -⟩ := (show rtCtx A.pm ⊢ iprop(⌜A.pm.r = true⌝ ∗ textCode ∗ roImg A.pm) from .rfl) $$ H
+      ipureintro; exact h) $$ HC
+    ihave %hro := (show vmRo A.Ee A.ob ⊢ ⌜A.ob.length = 16 ∧ A.ob.getD 12 0 = 0 ∧ A.Ee.toNat % 8 = 0 ∧
+        A.Ee.toNat ≤ 2 ^ 47 ∧ A.ob.getD 13 0 = 0⌝ by
+      unfold vmRo; iintro ⟨%h, -⟩; ipureintro; exact h) $$ HRo
+    have hx : fi.fc.nlocals + fi.fc.maxStack ≤ A.m → A.d < 20000 → VbFx A (v &&& ptrMask) fi :=
+      fun hfit hd' => ⟨⟨hfn.1, hfn.2.2.1, ha8, htop, hro.2.2.2.1, hfit, hfn.2.2.2.2.2.2.2⟩,
+        hal, hsl, hnj, hd', hbal, hblo, hbsz, hpr', hpm, hpa.1, hpa.2, ⟨hro.1, hro.2.1, hro.2.2.2.2⟩⟩
+    unfold vbStk
+    icases Hs with ⟨Ha, H70, H58, H48, Hsv, Hst⟩
+    iapply vb_pfn (HG0 := HG) (HG1 := HG) (E := E) hx hsl hal hd ha8 htop hcfg q4 q15 q10 q6 hrip hvl hm
+      $$ HX H48 Hv Hsl HW [Ha H70 H58 Hsv Hst HGl HJ HD Hra K Hrs]
+    unfold vbFrI
+    isplitl []
+    · iapply epT_refl
+    iframe
+    isplitr
+    · imodintro; iexact Hob
+    imodintro; iexact Hcs
+  rename_i hk2
+  have e0' : gpr32 f 0 = k.code := by unfold gpr32; rw [hgpr]; exact e0F
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · have T := vb_tyerr (pm := A.pm) (E := E) (Φ := Φ) hcfg hrip ?_ s0 s1
+    · iapply T $$ HC [] [Hs] HW HΦ
+      · rw [hgpr, g7]; iexact Hva
+      · iapply vbStk_err hsl $$ Hs
+    rw [hgpr, g4]
+  rename_i hk
+  rw [e0'] at hk
+  rw [e0] at hk2
+  have q4 : (f .GPR)[4]! = A.S - 0x78 := by rw [hgpr, g4]
+  have q10 : (f .GPR)[10]! = v &&& ptrMask := by rw [hgpr, g10]
+  have q6 : (f .GPR)[6]! = BitVec.ofNat 64 vs.length := by rw [hgpr, g6]
+  rcases k with cs | - | fi | - | -
+  all_goals try (exfalso; revert hk hk2; simp [Kind.code]; done)
+  iapply vb_nat hcfg hrip q4 q10 q6 hal hsl hnj hvl ha8 hm hpr'
+    $$ HC HΦ Hob Hs Hrs Hv Hsl [HW HGl HJ HD] Hra K
+  simp only [vmWorld]; iframe
+
 end SafeJIT.X86.Sep
