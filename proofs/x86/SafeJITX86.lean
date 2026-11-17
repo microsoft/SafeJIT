@@ -385,3 +385,15 @@ import SafeJITX86.Sep.NatPush
 import SafeJITX86.Sep.NatArray
 import SafeJITX86.Sep.NatPrint
 import SafeJITX86.Sep.Natives
+import SafeJITX86.Sep.Intf.CompProg
+import SafeJITX86.Sep.Intf.Main
+import SafeJITX86.Sep.Usage
+import SafeJITX86.Sep.MainBase
+import SafeJITX86.Sep.MainTail
+import SafeJITX86.Sep.MainRd
+import SafeJITX86.Sep.MainOpen
+import SafeJITX86.Sep.MainLoop
+import SafeJITX86.Sep.MainIter
+import SafeJITX86.Sep.MainLat
+import SafeJITX86.Sep.MainHead
+import SafeJITX86.Sep.Main
