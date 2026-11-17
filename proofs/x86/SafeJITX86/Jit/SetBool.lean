@@ -40,8 +40,8 @@ def xsbCode : List Byte :=
    0x00, 0x00, 0xeb, 0xd5]
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
-variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_gbuf.Stmt]
-variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_spec.Stmt]
+variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {os : OS}
+variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 variable {E : CoPset} {Φ : Byte → IP}
 
 theorem xsb_code : textCode ⊢ codeAt 0x409270#64 xsbCode := textCode_code (by decide +kernel)
@@ -100,11 +100,11 @@ theorem xsb_g1 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x409389#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x4092c9#64) :
-    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ rtWorld -∗
+    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
-      (∀ f' (b' : Addr), ⌜xpPost Gr s Np f'⌝ -∗ slots (s - 152) 19 -∗ rtWorld -∗
+      (∀ f' (b' : Addr), ⌜xpPost Gr s Np f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
         ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 nc) -∗ gbuf b' nc (code ++ [0x4c#8]) -∗
@@ -147,7 +147,7 @@ theorem xsb_g1 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
     simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
       (first | (rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne]) | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne])) <;> exact hr _ (by decide)
-  have M := xrealloc_gbuf (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+  have M := xp_xrealloc_os (os := os) (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (cap := code.length) (n := nc) (bs := code) hcfg hrip rfl h6c (by omega) (by omega) (by omega)
   rw [h4c, h7c, show s - 8 - 144 = s - 152 by bv_omega] at M
   iapply M $$ HR HΦ Hs HW Bc H0
@@ -191,8 +191,8 @@ set_option maxHeartbeats 8000000 in
 theorem xsb_s1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = 0x4092aa#64) (h4 : (f .GPR)[4]! = s - 32) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ rtWorld -∗ xjBuf j bs -∗
-      (∀ f', ⌜xpPost Gr s (fun r => r = 0x4092c9#64) f'⌝ -∗ slots (s - 152) 19 -∗ rtWorld -∗ xjBuf j (bs ++ [0x4c#8]) -∗
+    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xpPost Gr s (fun r => r = 0x4092c9#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [0x4c#8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
@@ -362,11 +362,11 @@ theorem xsb_g2 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40930e#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x4092e0#64) :
-    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ rtWorld -∗
+    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
-      (∀ f' (b' : Addr), ⌜xpPost Gr s Np f'⌝ -∗ slots (s - 152) 19 -∗ rtWorld -∗
+      (∀ f' (b' : Addr), ⌜xpPost Gr s Np f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
         ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 nc) -∗ gbuf b' nc (code ++ [0x9#8]) -∗
@@ -409,7 +409,7 @@ theorem xsb_g2 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
     simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
       (first | (rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne]) | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne])) <;> exact hr _ (by decide)
-  have M := xrealloc_gbuf (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+  have M := xp_xrealloc_os (os := os) (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (cap := code.length) (n := nc) (bs := code) hcfg hrip rfl h6c (by omega) (by omega) (by omega)
   rw [h4c, h7c, show s - 8 - 144 = s - 152 by bv_omega] at M
   iapply M $$ HR HΦ Hs HW Bc H0
@@ -453,8 +453,8 @@ set_option maxHeartbeats 8000000 in
 theorem xsb_s2 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = 0x4092c9#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ rtWorld -∗ xjBuf j bs -∗
-      (∀ f', ⌜xpPost Gr s (fun r => r = 0x4092e0#64) f'⌝ -∗ slots (s - 152) 19 -∗ rtWorld -∗ xjBuf j (bs ++ [0x9#8]) -∗
+    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xpPost Gr s (fun r => r = 0x4092e0#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [0x9#8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
@@ -669,11 +669,11 @@ theorem xsb_g3 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x409336#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x409354#64) :
-    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ rtWorld -∗
+    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
-      (∀ f' (b' : Addr), ⌜xpPost Gr s Np f'⌝ -∗ slots (s - 152) 19 -∗ rtWorld -∗
+      (∀ f' (b' : Addr), ⌜xpPost Gr s Np f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
         ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 nc) -∗ gbuf b' nc (code ++ [0xf8#8]) -∗
@@ -716,7 +716,7 @@ theorem xsb_g3 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
     simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
       (first | (rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne]) | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne])) <;> exact hr _ (by decide)
-  have M := xrealloc_gbuf (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+  have M := xp_xrealloc_os (os := os) (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (cap := code.length) (n := nc) (bs := code) hcfg hrip rfl h6c (by omega) (by omega) (by omega)
   rw [h4c, h7c, show s - 8 - 144 = s - 152 by bv_omega] at M
   iapply M $$ HR HΦ Hs HW Bc H0
@@ -759,8 +759,8 @@ set_option maxHeartbeats 8000000 in
 theorem xsb_s3 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = 0x4092e0#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ rtWorld -∗ xjBuf j bs -∗
-      (∀ f', ⌜xpPost Gr s (fun r => r = 0x4092f7#64 ∨ r = 0x409354#64) f'⌝ -∗ slots (s - 152) 19 -∗ rtWorld -∗ xjBuf j (bs ++ [0xf8#8]) -∗
+    ⊢ codeAt 0x409270#64 xsbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xpPost Gr s (fun r => r = 0x4092f7#64 ∨ r = 0x409354#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [0xf8#8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
@@ -975,7 +975,7 @@ spec_holds set_bool_spec := by
       simp (disch := decide) only [vector_set!_getElem!_ne]
   have hopc : 0x0f90 ||| cc < 65536 := by
     have := Nat.or_lt_two_pow (show 0x0f90 < 2 ^ 16 by decide) (show cc < 2 ^ 16 by omega); simpa using this
-  have M := emit_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+  have M := xp_emit_os (os := os) (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (dqa := .own 1) (pa := rwPerm) (va := 0) (vd := 0) (j := j) (bs := bs) (pfx := 0) (w := 0)
     (opc := 0x0f90 ||| cc) (reg := 0) (rm := 0) (mem := false) (disp := 0) hcfg hrip rfl rfl
     (by rw [h4d]; bv_omega) (by rw [h4d]; bv_omega)
@@ -1038,7 +1038,7 @@ spec_holds set_bool_spec := by
   have h4g : (f2 .GPR)[4]! = sp - 48 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h42]; exact xe2
   have hEL1 := xp_emitB_len 0 0 (0x0f90 ||| cc) 0 false 0 0
-  have M2 := emit_spec (E := E) (Φ := Φ) (ra := ra2) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+  have M2 := xp_emit_os (os := os) (E := E) (Φ := Φ) (ra := ra2) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (dqa := .own 1) (pa := rwPerm) (va := 0) (vd := 0) (j := j)
     (bs := bs ++ SafeJIT.X86.Jit.emitB 0 0 (0x0f90 ||| cc) 0 false 0 0) (pfx := 0) (w := 0)
     (opc := 0x0fb6) (reg := 0) (rm := 0) (mem := false) (disp := 0) hcfg hrip rfl rfl
