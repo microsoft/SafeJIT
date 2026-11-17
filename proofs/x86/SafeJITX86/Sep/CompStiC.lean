@@ -58,7 +58,7 @@ theorem xsc_acc (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &a
   have := ppS_ge n
   ihave %hpm := lx_pm' $$ HC
   ihave #Hs := ol_lit hro h0 $$ HC
-  ihave ⟨Hb, Hsp⟩ := xst_lo_open 244 (by omega) hsl (a := G0[4]! - 368 - 1952) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp⟩ := xst_lo_open 246 (by omega) hsl (a := G0[4]! - 368 - 1968) (by bv_omega) $$ Lo
   have M := accept_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (src := src) (bs := bs) (p := pm) (s := str) hcfg hrip rfl hpm
     (by rw [h4]; bv_omega) (by rw [h4]; bv_omega) hbs
@@ -66,7 +66,7 @@ theorem xsc_acc (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &a
   iapply M $$ HC HΦ Hsrc Hs Hsp HW HV HT S0
   iintro %f2 %hX ⟨Hsp, HW, HV, HT⟩ S0
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xst_lo_close 244 (by omega) hsl (a := G0[4]! - 368 - 1952) (by bv_omega) $$ Hb Hsp
+  ihave Lo := xst_lo_close 246 (by omega) hsl (a := G0[4]! - 368 - 1968) (by bv_omega) $$ Hb Hsp
   iapply K $$ %f2 %⟨hX, trivial⟩ Lo S0 [HW HV HT]
   iframe
 
@@ -88,7 +88,7 @@ theorem xsc_exp (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &e
   have := ppS_ge n
   ihave %hpm := lx_pm' $$ HC
   ihave #Hs := ol_lit hro h0 $$ HC
-  ihave ⟨Hb, Hsp⟩ := xst_lo_open 244 (by omega) hsl (a := G0[4]! - 368 - 1952) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp⟩ := xst_lo_open 246 (by omega) hsl (a := G0[4]! - 368 - 1968) (by bv_omega) $$ Lo
   have M := expect_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (src := src) (bs := bs) (p := pm) (s := str) hcfg hrip rfl hpm
     (by rw [h4]; bv_omega) (by rw [h4]; bv_omega) hbs (by rw [h6]; exact ha0) hs32 hsrc
@@ -96,7 +96,7 @@ theorem xsc_exp (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &e
   iapply M $$ HC HΦ Hsrc Hs Hsp HW HV HT S0
   iintro %f2 %hX ⟨Hsp, HW, HV, HT⟩ S0
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xst_lo_close 244 (by omega) hsl (a := G0[4]! - 368 - 1952) (by bv_omega) $$ Hb Hsp
+  ihave Lo := xst_lo_close 246 (by omega) hsl (a := G0[4]! - 368 - 1968) (by bv_omega) $$ Hb Hsp
   iapply K $$ %f2 %⟨hX, trivial⟩ Lo S0 [HW HV HT]
   iframe
 
@@ -129,7 +129,7 @@ theorem xsc_eoe (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &e
   have := stS_ge n tb
   have := stS_le n tb
   have := ppS_ge n
-  ihave ⟨Hb, Hsp⟩ := xst_lo_open 230 (by omega) hsl (a := G0[4]! - 368 - 1840) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp⟩ := xst_lo_open 232 (by omega) hsl (a := G0[4]! - 368 - 1856) (by bv_omega) $$ Lo
   have M := emit_op_effect_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (fa := fa) (fn := fn) (s := s) (e := e) hcfg hrip rfl
     (by rw [h4]; bv_omega) (by rw [h4]; bv_omega) h6 h2 h1 hop hpo hpu
@@ -137,7 +137,7 @@ theorem xsc_eoe (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &e
   iapply M $$ HC HΦ HV Hsp HW Hfs HE S0
   iintro %f2 %hX ⟨%hp, Hsp, HW, HV, Hfs, HE⟩ S0
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xst_lo_close 230 (by omega) hsl (a := G0[4]! - 368 - 1840) (by bv_omega) $$ Hb Hsp
+  ihave Lo := xst_lo_close 232 (by omega) hsl (a := G0[4]! - 368 - 1856) (by bv_omega) $$ Hb Hsp
   iapply K $$ %f2 %⟨hX, hp⟩ Lo S0 [HW HV Hfs HE]
   iframe
 
@@ -160,7 +160,7 @@ theorem xsc_ej (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &em
   have := stS_ge n tb
   have := stS_le n tb
   have := ppS_ge n
-  ihave ⟨Hb, Hsp⟩ := xst_lo_open 233 (by omega) hsl (a := G0[4]! - 368 - 1864) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp⟩ := xst_lo_open 235 (by omega) hsl (a := G0[4]! - 368 - 1880) (by bv_omega) $$ Lo
   have M := emit_jump_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (fa := fa) (fn := fn) (s := s) (e := e) hcfg hrip rfl
     (by rw [h4]; bv_omega) (by rw [h4]; bv_omega) h6 hop hpo
@@ -168,7 +168,7 @@ theorem xsc_ej (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &em
   iapply M $$ HC HΦ HV Hsp HW Hfs HE S0
   iintro %f2 %hX ⟨%hp, Hsp, HW, HV, Hfs, HE⟩ S0
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xst_lo_close 233 (by omega) hsl (a := G0[4]! - 368 - 1864) (by bv_omega) $$ Hb Hsp
+  ihave Lo := xst_lo_close 235 (by omega) hsl (a := G0[4]! - 368 - 1880) (by bv_omega) $$ Hb Hsp
   iapply K $$ %f2 %⟨hX, hp⟩ Lo S0 [HW HV Hfs HE]
   iframe
 
@@ -190,7 +190,7 @@ theorem xsc_ejb (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &e
   have := stS_ge n tb
   have := stS_le n tb
   have := ppS_ge n
-  ihave ⟨Hb, Hsp⟩ := xst_lo_open 234 (by omega) hsl (a := G0[4]! - 368 - 1872) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp⟩ := xst_lo_open 236 (by omega) hsl (a := G0[4]! - 368 - 1888) (by bv_omega) $$ Lo
   have M := emit_jump_back_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (fa := fa) (fn := fn) (s := s) (e := e) hcfg hrip rfl
     (by rw [h4]; bv_omega) (by rw [h4]; bv_omega) h6 ht
@@ -198,7 +198,7 @@ theorem xsc_ejb (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &e
   iapply M $$ HC HΦ HV Hsp HW Hfs HE S0
   iintro %f2 %hX ⟨%hp, Hsp, HW, HV, Hfs, HE⟩ S0
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xst_lo_close 234 (by omega) hsl (a := G0[4]! - 368 - 1872) (by bv_omega) $$ Hb Hsp
+  ihave Lo := xst_lo_close 236 (by omega) hsl (a := G0[4]! - 368 - 1888) (by bv_omega) $$ Hb Hsp
   iapply K $$ %f2 %⟨hX, hp⟩ Lo S0 [HW HV Hfs HE]
   iframe
 
@@ -251,7 +251,7 @@ theorem xsc_ec (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &em
   have := stS_ge n tb
   have := stS_le n tb
   have := ppS_ge n
-  ihave ⟨Hb, Hsp⟩ := xst_lo_open 236 (by omega) hsl (a := G0[4]! - 368 - 1888) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp⟩ := xst_lo_open 238 (by omega) hsl (a := G0[4]! - 368 - 1904) (by bv_omega) $$ Lo
   have M := emit_const_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (fa := fa) (fn := fn) (s := s) (e := e) (cs := cs) hcfg hrip rfl
     (by rw [h4]; bv_omega) (by rw [h4]; bv_omega)
@@ -259,7 +259,7 @@ theorem xsc_ec (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &em
   iapply M $$ HC HΦ Hv Hcs HV Hsp HW Hfs HE S0
   iintro %f2 %hX ⟨%hp, Hsp, HW, HV, Hfs, Hcs, HE⟩ S0
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xst_lo_close 236 (by omega) hsl (a := G0[4]! - 368 - 1888) (by bv_omega) $$ Hb Hsp
+  ihave Lo := xst_lo_close 238 (by omega) hsl (a := G0[4]! - 368 - 1904) (by bv_omega) $$ Hb Hsp
   iapply K $$ %f2 %⟨hX, hp⟩ Lo S0 [HW HV Hfs HE Hcs]
   iframe
 
@@ -280,7 +280,7 @@ theorem xsc_eb (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &em
   have := stS_ge n tb
   have := stS_le n tb
   have := ppS_ge n
-  ihave ⟨Hb, Hsp⟩ := xst_lo_open 226 (by omega) hsl (a := G0[4]! - 368 - 1808) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp⟩ := xst_lo_open 228 (by omega) hsl (a := G0[4]! - 368 - 1824) (by bv_omega) $$ Lo
   have M := emit_byte_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (fa := fa) (fn := fn) (code := code) (tgt := tgt) (depth := depth) hcfg hrip rfl
     (by rw [h4]; bv_omega) (by rw [h4]; bv_omega)
@@ -288,7 +288,7 @@ theorem xsc_eb (hx : XsE pm' G0 src bs n tb) (hcfg : Cfg f) (hrip : f .RIP = &em
   iapply M $$ HC HΦ HV Hsp HW HB S0
   iintro %f2 %hX ⟨Hsp, HW, HV, HB⟩ S0
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xst_lo_close 226 (by omega) hsl (a := G0[4]! - 368 - 1808) (by bv_omega) $$ Hb Hsp
+  ihave Lo := xst_lo_close 228 (by omega) hsl (a := G0[4]! - 368 - 1824) (by bv_omega) $$ Hb Hsp
   iapply K $$ %f2 %⟨hX, trivial⟩ Lo S0 [HW HV HB]
   iframe
 

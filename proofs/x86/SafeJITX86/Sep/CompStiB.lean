@@ -97,8 +97,8 @@ theorem xst_tacc (hx : XsE pm' G0 src bs n tb) {e1 : Em} {ls1 : List Loc} {L1 : 
     bytesOf_qword G0[14]!, bytesOf_qword G0[15]!]
   ihave H6 := xst_saved6 $$ S3 S5 S12 S13 S14 S15
   ihave Hs := xst_join hsl $$ Lo H1 H39 H6
-  ihave Hs := slots_mvk rfl (k' := (stS n tb - 244) + 244) (by omega) $$ Hs
-  ihave ⟨Hs, H244⟩ := (slots_split (b := G0[4]! - 1952) (stS n tb - 244) 244 (by bv_omega)).1 $$ Hs
+  ihave Hs := slots_mvk rfl (k' := (stS n tb - 246) + 246) (by omega) $$ Hs
+  ihave ⟨Hs, H246⟩ := (slots_split (b := G0[4]! - 1968) (stS n tb - 246) 246 (by bv_omega)).1 $$ Hs
   have c4 : (f .GPR)[4]! = G0[4]! := by xsreg; rw [m4]; bv_omega
   have c7 : (f .GPR)[7]! = G0[7]! := by xsreg; exact m7
   have c6 : (f .GPR)[6]! = 0x41251e#64 := by xsreg; exact m6
@@ -112,12 +112,12 @@ theorem xst_tacc (hx : XsE pm' G0 src bs n tb) {e1 : Em} {ls1 : List Loc} {L1 : 
     (fa := fa) (fn := fn) (src := src) (bs := bs) (p := pm) (s := [59]) hcfg hrip hpr' hpm
     (by rw [c4]; exact hal) (by rw [c4]; omega) hbs
   rw [c4, c7, c6] at M
-  iapply M $$ HC HΦ Hsrc Hsm H244 HW HV HT Hra
-  iintro %f' %hX ⟨H244, HW, HV, HT⟩ Hra
-  iapply K $$ %f' %(hX.mono (fun i hi => (ck i hi))) [Hs H244 HW HGl HV HT Hfs HE Hcs Hlc HN HTl HLp HX]
+  iapply M $$ HC HΦ Hsrc Hsm H246 HW HV HT Hra
+  iintro %f' %hX ⟨H246, HW, HV, HT⟩ Hra
+  iapply K $$ %f' %(hX.mono (fun i hi => (ck i hi))) [Hs H246 HW HGl HV HT Hfs HE Hcs Hlc HN HTl HLp HX]
     Hra
-  isplitl [Hs H244]
-  · ihave Hs := slots_cat (stS n tb - 244) 244 (by bv_omega) $$ Hs H244
+  isplitl [Hs H246]
+  · ihave Hs := slots_cat (stS n tb - 246) 246 (by bv_omega) $$ Hs H246
     iapply slots_mvk rfl (by omega) $$ Hs
   unfold stPost pStX
   iexists e1, ls1, L1

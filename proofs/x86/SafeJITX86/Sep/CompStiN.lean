@@ -60,7 +60,7 @@ theorem xsc_ebe (hx : XsE pm' G0 src bs n tb) {f : Regs} {ra1 : Addr} (hcfg : Cf
   have := stS_ge n tb
   have := stS_le n tb
   have := ppS_ge n
-  ihave ⟨Hb, Hsp⟩ := xst_lo_open 226 (by omega) hsl (a := G0[4]! - 368 - 1808) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp⟩ := xst_lo_open 228 (by omega) hsl (a := G0[4]! - 368 - 1824) (by bv_omega) $$ Lo
   have M := emit_byte_em (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (fa := fa) (fn := fn) (e := e1) hcfg hrip rfl
     (by rw [h4]; bv_omega) (by rw [h4]; bv_omega)
@@ -68,7 +68,7 @@ theorem xsc_ebe (hx : XsE pm' G0 src bs n tb) {f : Regs} {ra1 : Addr} (hcfg : Cf
   iapply M $$ HC HΦ HV Hsp HW HE S0
   iintro %f2 %hX ⟨Hsp, HW, HV, HE⟩ S0
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xst_lo_close 226 (by omega) hsl (a := G0[4]! - 368 - 1808) (by bv_omega) $$ Hb Hsp
+  ihave Lo := xst_lo_close 228 (by omega) hsl (a := G0[4]! - 368 - 1824) (by bv_omega) $$ Hb Hsp
   iapply K $$ %f2 %⟨hX, trivial⟩ Lo S0 [HW HV HE]
   iframe
 

@@ -504,7 +504,7 @@ theorem xst_err (hx : XsE pm' G0 src bs n tb) {f : Regs} (hcfg : Cfg f)
   have := stS_ge n tb
   have := stS_le n tb
   have := ppS_ge n
-  ihave ⟨-, Hsp⟩ := xst_lo_open 222 (by omega) hsl (a := G0[4]! - 368 - 1776) (by bv_omega) $$ Lo
+  ihave ⟨-, Hsp⟩ := xst_lo_open 224 (by omega) hsl (a := G0[4]! - 368 - 1792) (by bv_omega) $$ Lo
   ihave ⟨%w0, S0⟩ := xst_slot _ $$ H1
   have h4 := hG.1
   generalize hG' : f .GPR = Gr at *
