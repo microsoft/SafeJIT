@@ -80,9 +80,10 @@ def xjFailed (j : Addr) (b : Bool) : IP :=
   ptsN (j + 344#64) (.own 1) rwPerm 1 (if b then (1 : BitVec (8 * 1)) else 0)
 
 /-- The compiler state `s` in the `struct J` at `j`, with `pc_map` at `pmp` (which
-`jit_compile` caches in a register). -/
+`jit_compile` caches in a register). The targets of the fixups index `pc_map` (the final
+fixup loop reads `pc_map[target_pc]`). -/
 def xjSt (j pmp : Addr) (s : Jit.JS) : IP :=
-  iprop(xjBuf j s.buf ∗ xjPcMap j pmp s.pcMap ∗ xjFix j s.fix ∗ xjDE j s.deoptExit s.epilogue ∗
+  iprop(⌜∀ x ∈ s.fix, x.2 < s.pcMap.length⌝ ∗ xjBuf j s.buf ∗ xjPcMap j pmp s.pcMap ∗ xjFix j s.fix ∗ xjDE j s.deoptExit s.epilogue ∗
     xjGuards j s.guards s.nguardsTotal ∗ xjTypes j s.stype s.ssrc s.ltype ∗ xjFailed j s.failed)
 
 end SafeJIT.X86.Sep
