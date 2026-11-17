@@ -12,7 +12,7 @@ open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The bytes of `rt_set_elem`, `0x407c50`–`0x407e19`. -/
-def seCode : List Byte :=
+def seElCode : List Byte :=
   [0x41, 0x55, 0x48, 0x89, 0xf8, 0x41, 0x54, 0x48, 0xc1, 0xe8, 0x30, 0x55, 0x48, 0x89, 0xd5, 0x53,
    0x48, 0x83, 0xec, 0x08, 0x48, 0x3d, 0xfc, 0xff, 0x00, 0x00, 0x74, 0x2c, 0x48, 0xb8, 0xfe, 0xff,
    0xff, 0xff, 0xff, 0xff, 0x05, 0x00, 0x48, 0x01, 0xf8, 0x48, 0x83, 0xf8, 0x01, 0x0f, 0x86, 0x72,
@@ -45,7 +45,7 @@ def seCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem se_code : textCode ⊢ codeAt 0x407c50#64 seCode := textCode_code (by decide +kernel)
+theorem seEl_code : textCode ⊢ codeAt 0x407c50#64 seElCode := textCode_code (by decide +kernel)
 
 /-- `rt_set_elem`'s saved registers: RBX, RBP, R12 and R13 below the return address. -/
 abbrev seFr (sp : Addr) (Gr : Vector (BitVec 64) 16) : IP :=
@@ -78,7 +78,7 @@ section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
 /-- The continuation of `rt_set_elem_spec`. -/
-abbrev seK (E : CoPset) (Φ : Byte → IP) (Gr : Vector (BitVec 64) 16) (sp ra : Addr) (dq' : DFrac)
+abbrev seElK (E : CoPset) (Φ : Byte → IP) (Gr : Vector (BitVec 64) 16) (sp ra : Addr) (dq' : DFrac)
     (pm' : Perm) (nj : Nat) : IP :=
   retK E Φ sp ra dq' pm' Gr (fun f' => iprop(⌜(f' .GPR)[0]! = Gr[2]!⌝ ∗
     slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (seWx nj) ∗ rtWorld ∗ joinSt nj))
@@ -109,9 +109,9 @@ theorem se_pops {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 8 * seWx nj ≤ sp.toNat) (hrip : f .RIP = pc)
     (h4 : (f .GPR)[4]! = sp - 32) (h0 : (f .GPR)[0]! = Gr[2]!) (h14 : (f .GPR)[14]! = Gr[14]!)
     (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x407c50#64 seCode -∗ seFr sp Gr -∗
+    ⊢ codeAt 0x407c50#64 seElCode -∗ seFr sp Gr -∗
       slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ rtWorld -∗ joinSt nj -∗
-      bytesQ sp dq' pm' (qword ra) -∗ seK E Φ Gr sp ra dq' pm' nj -∗
+      bytesQ sp dq' pm' (qword ra) -∗ seElK E Φ Gr sp ra dq' pm' nj -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc ⟨H3, H5, H12, H13⟩ Hs HW HJ Hra K
   generalize hF : f .GPR = F0 at *
@@ -156,9 +156,9 @@ theorem se_ret {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 8 * seWx nj ≤ sp.toNat) (hrip : f .RIP = 0x407c83#64)
     (h4 : (f .GPR)[4]! = sp - 40) (h5 : (f .GPR)[5]! = Gr[2]!) (h14 : (f .GPR)[14]! = Gr[14]!)
     (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x407c50#64 seCode -∗ seFr sp Gr -∗
+    ⊢ codeAt 0x407c50#64 seElCode -∗ seFr sp Gr -∗
       slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ rtWorld -∗ joinSt nj -∗
-      bytesQ sp dq' pm' (qword ra) -∗ seK E Φ Gr sp ra dq' pm' nj -∗
+      bytesQ sp dq' pm' (qword ra) -∗ seElK E Φ Gr sp ra dq' pm' nj -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Fr Hs HW HJ Hra K
   generalize hF : f .GPR = F0 at *
@@ -176,10 +176,10 @@ theorem se_store {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
     (hi : i < 2 ^ 32) (h4 : (f .GPR)[4]! = sp - 40) (h5 : (f .GPR)[5]! = Gr[2]!)
     (h7 : (f .GPR)[7]! = d) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 i)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x407c50#64 seCode -∗ ptsN (d + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 w -∗
+    ⊢ codeAt 0x407c50#64 seElCode -∗ ptsN (d + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 w -∗
       (ptsN (d + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 Gr[2]! -∗ rtWorld) -∗ seFr sp Gr -∗
       slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ joinSt nj -∗
-      bytesQ sp dq' pm' (qword ra) -∗ seK E Φ Gr sp ra dq' pm' nj -∗
+      bytesQ sp dq' pm' (qword ra) -∗ seElK E Φ Gr sp ra dq' pm' nj -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc He Hcl Fr Hs HJ Hra K
   generalize hF : f .GPR = F0 at *
