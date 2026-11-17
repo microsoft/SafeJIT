@@ -34,6 +34,7 @@
     40134d: pop    %r12
     40134f: ret
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompTokIs
 import SafeJITX86.Sep.Intf.Strlen
 import SafeJITX86.Sep.Intf.Strncmp

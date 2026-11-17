@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Gc
 import SafeJITX86.Sep.Intf.Runtime
 import SafeJIT.Sep.Model.SetElem

@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJIT.Holds
 import SafeJITX86.Sep.Intf.Vfprintf
 import SafeJITX86.Sep.Intf.Strlen

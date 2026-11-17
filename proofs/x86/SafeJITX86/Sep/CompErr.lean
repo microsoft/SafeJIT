@@ -3,6 +3,7 @@
 registers, then print `file:line: SyntaxError: `, the message and a newline, and `exit(1)`
 (`serr_tail`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompErrTail
 
 set_option linter.unusedSectionVars false

@@ -1,6 +1,7 @@
 /-
 The formatting sink of `src/libc/fmt.c` in separation logic: `out`, `field` and `fmt_int`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Fmt
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges

@@ -2,6 +2,7 @@
 `finish_function(c)` (`0x403d00`) in the separation logic: emit `return undefined` and publish
 the function of `c->fs` as a heap object.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompFinM
 import SafeJITX86.Sep.Intf.CompFin
 import SafeJITX86.Sep.Intf.CompState

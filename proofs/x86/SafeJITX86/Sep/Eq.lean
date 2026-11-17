@@ -1,6 +1,7 @@
 /-
 `strict_eq` (at `0x405e10`, `src/runtime.c`) in the separation logic, on top of `memcmp_spec`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Eq
 import SafeJITX86.Sep.Intf.Memcmp
 import SafeJITX86.Sep.LeafPtsN

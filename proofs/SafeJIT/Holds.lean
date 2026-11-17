@@ -43,8 +43,19 @@ open Lean Elab Command Term Meta
 /-- Instance classes tagged `@[spec_param]` (such as `EngineGS`) are parameters of a
 specification statement `foo_spec.Stmt`; all other section variables are quantified
 inside it. -/
-initialize specParamAttr : TagAttribute ←
-  registerTagAttribute `spec_param "class of specification parameters"
+initialize specParamExt : SimplePersistentEnvExtension Name NameSet ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := NameSet.insert
+    addImportedFn := fun as => as.foldl (fun s a => a.foldl NameSet.insert s) {} }
+
+/-- Unlike a tag attribute, `@[spec_param]` may also be added to an imported class (as
+the x86 development does for `JitModel`). -/
+initialize registerBuiltinAttribute {
+    name := `spec_param
+    descr := "class of specification parameters"
+    add := fun decl _ kind => do
+      unless kind == .global do throwError "`spec_param` must be global"
+      modifyEnv (specParamExt.addEntry · decl) }
 
 /-- The number of leading binders of each statement `foo_spec.Stmt` that its proof
 `spec_holds` takes as parameters: the section variables and the signature's binders. -/
@@ -53,7 +64,7 @@ initialize specArityExt : MapDeclarationExtension Nat ← mkMapDeclarationExtens
 /-- Whether a binder of type `ty` is a specification parameter. -/
 def isSpecParam (env : Environment) (ty : Expr) : Bool :=
   match ty.getAppFn.constName? with
-  | some c => specParamAttr.hasTag env c
+  | some c => (specParamExt.getState env).contains c
   | none => false
 
 /-- Whether a binder of type `ty` is a (possibly quantified) `Holds` assumption. -/

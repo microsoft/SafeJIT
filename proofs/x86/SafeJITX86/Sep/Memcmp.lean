@@ -20,6 +20,7 @@ bytes of both ranges and returns zero only if they agree.
     410750: xor    %eax,%eax
     410752: ret
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Memcmp
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges

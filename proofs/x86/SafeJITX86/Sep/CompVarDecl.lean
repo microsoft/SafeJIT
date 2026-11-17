@@ -1,6 +1,7 @@
 /-
 `var_declaration` (`0x4038d0`) meets `vd_spec`: the prologue, then the declarator loop.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompVarDeclL
 import SafeJITX86.Sep.Intf.CompVarDecl
 

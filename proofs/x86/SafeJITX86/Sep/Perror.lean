@@ -1,6 +1,7 @@
 /-
 `perror` in separation logic.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Perror
 import SafeJITX86.Sep.Intf.Stdio
 import SafeJITX86.Sep.Lemmas

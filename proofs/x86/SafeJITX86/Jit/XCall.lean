@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XCall
 import SafeJITX86.Jit.XCallBridge
 import SafeJITX86.Sep.StepTac

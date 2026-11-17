@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJIT.Holds
 import SafeJITX86.Jit.Traj
 import SafeJITX86.Jit.Emit

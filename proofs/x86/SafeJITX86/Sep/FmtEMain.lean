@@ -1,6 +1,7 @@
 /-
 `fmt_e`: the prologue (`0x40e730`–`0x40e794`) and the whole function, with 150 stack slots.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.FmtEPro
 import SafeJITX86.Sep.FmtENan
 

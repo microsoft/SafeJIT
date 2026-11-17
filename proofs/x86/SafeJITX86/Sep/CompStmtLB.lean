@@ -2,6 +2,7 @@
 `loop_body(c, loop)` (`0x404c20`): push the loop, compile the body one nesting level deeper, pop
 the loop.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompPPrec
 import SafeJITX86.Sep.Intf.CompStmtE
 import SafeJIT.Sep.Model.CompStmtB

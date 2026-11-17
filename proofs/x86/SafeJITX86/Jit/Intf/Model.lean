@@ -17,10 +17,9 @@ namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
 open SafeJIT.Proc (Addr Byte)
 
-/-- The JIT code at `mem`, `n` bytes long, lies below `0x7fff00000000`, where the step bridges
-(`TextPC`) can execute it. Not implied by `MmapOk` (which only bounds by `2^47`); see the
-JIT notes in the worker report. -/
-def x86JitFits (mem : Addr) (n : Nat) : Prop := mem.toNat + n ≤ 0x7fff00000000
+/-- The JIT code at `mem`, `n` bytes long, lies below `userTop = 0x7ffffffff000`, where the step bridges
+(`TextPC`) can execute it. -/
+def x86JitFits (mem : Addr) (n : Nat) : Prop := mem.toNat + n ≤ 0x7ffffffff000
 
 /-- `i` is an input of `jit_compile` for `fi` from which it compiled without failing. -/
 def x86JitIn (fi : FnInfo) (i : Jit.JIn) : Prop :=

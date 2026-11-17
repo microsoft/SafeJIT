@@ -1,4 +1,5 @@
 import SafeJITX86.Jit.OpDup
+import SafeJITX86.Jit.Intf.XBinOps
 
 /-! # Which code `genInsn` emits for the binary and unary operators
 
@@ -7,12 +8,6 @@ import SafeJITX86.Jit.OpDup
 
 namespace SafeJIT.X86.Jit
 open SafeJIT.Sep
-
-/-- `genInsn` fuses the comparison at `pc` with the conditional jump after it. -/
-def xbFused (i : JIn) (pc op : Nat) : Prop :=
-  isCompare op ∧ pc + opSize op < i.fc.len ∧
-    (i.fc.byte (pc + opSize op) = Sep.Op.JMP_IF_FALSE ∨ i.fc.byte (pc + opSize op) = Sep.Op.JMP_IF_TRUE) ∧
-    i.tgts.getD (pc + opSize op) 0 = 0
 
 theorem jexec_genInsn_binN {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hb : isBinop op)
     (hfb : fbAt i pc ≠ 0) (hn : ¬ xbFused i pc op) :

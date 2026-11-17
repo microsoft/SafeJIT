@@ -1,6 +1,7 @@
 /-
 `usage(argv0)` (`0x405dd0`): print the usage text to `stderr` with `fprintf` and `exit(2)`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Main
 import SafeJITX86.Sep.CompErrTail
 
