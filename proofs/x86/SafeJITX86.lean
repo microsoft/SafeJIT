@@ -378,3 +378,10 @@ import SafeJITX86.Sep.PropSetErr
 import SafeJITX86.Sep.PropSetHit
 import SafeJITX86.Sep.PropSetSlow
 import SafeJITX86.Sep.PropSet
+import SafeJITX86.Sep.NatBase
+import SafeJITX86.Sep.NatMath
+import SafeJITX86.Sep.NatClock
+import SafeJITX86.Sep.NatPush
+import SafeJITX86.Sep.NatArray
+import SafeJITX86.Sep.NatPrint
+import SafeJITX86.Sep.Natives
