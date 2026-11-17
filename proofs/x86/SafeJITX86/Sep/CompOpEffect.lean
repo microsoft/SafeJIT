@@ -3,6 +3,7 @@
 logic: record the op position, `emit_byte(op)`, store the depth and jump-target flag, update the
 stack depth (a syntax error past `30000`) and its maximum.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompState
 import SafeJITX86.Sep.CompErrTail
 

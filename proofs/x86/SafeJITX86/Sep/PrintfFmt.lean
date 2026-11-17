@@ -1,6 +1,7 @@
 /-
 `__fmt`: the loop by induction, and the prologue (`fmt_spec`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.PrintfP10
 
 set_option linter.unusedSectionVars false

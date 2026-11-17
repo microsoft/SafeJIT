@@ -2,6 +2,7 @@
 `function_declaration` (`0x403df0`) meets `fd_spec`: the prologue (saving registers and
 probing the stack), the checks that the function is declared at the top level, and the rest.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompFDG
 import SafeJITX86.Sep.CompFDH
 import SafeJITX86.Sep.Intf.CompFD

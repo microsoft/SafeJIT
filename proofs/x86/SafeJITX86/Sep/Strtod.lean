@@ -1,6 +1,7 @@
 /-
 `strtod` (x86): `strtod_spec`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.StrtodHead
 
 set_option linter.unusedSectionVars false

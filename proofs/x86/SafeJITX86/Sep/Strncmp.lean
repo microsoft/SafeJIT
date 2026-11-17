@@ -23,6 +23,7 @@ two C strings and returns zero only if their first `n` bytes agree.
     410808: xor    %eax,%eax
     41080a: ret
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Strncmp
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges

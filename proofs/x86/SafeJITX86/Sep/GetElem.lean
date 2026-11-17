@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.GetElemErr
 
 set_option linter.unusedSectionVars false

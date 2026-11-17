@@ -2,6 +2,7 @@
 `add_patch(&v, &n, &cap, at)` (`0x4018c0`) in the separation logic: append a jump site to a
 loop's `breaks`/`continues` list, growing it with `xrealloc` when full.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompPatch
 import SafeJITX86.Sep.CompOpEffect
 

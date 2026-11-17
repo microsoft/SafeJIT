@@ -2,6 +2,7 @@
 `rt_binop` (at `0x407310`, `src/runtime.c`) in the separation logic: the prologue, the
 bad-operator error and the jump table into the per-operator pieces (`Binop*.lean`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.BinopAdd
 import SafeJITX86.Sep.BinopCmp
 import SafeJITX86.Sep.BinopMod

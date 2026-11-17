@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Globals
 import SafeJITX86.Sep.HeapLemmas
 import SafeJITX86.Sep.JsError

@@ -2,6 +2,7 @@
 `parse_prec` (`0x403760`): bump `c->nesting`, call `parse_prec_inner` and drop the nesting again;
 and `ppix_use`, the use of the `parse_prec_inner` specification `PPIX` at a call.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompParse
 import SafeJITX86.Sep.Intf.CompErr
 import SafeJITX86.Sep.StrtolParse

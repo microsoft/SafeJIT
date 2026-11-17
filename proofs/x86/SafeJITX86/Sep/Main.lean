@@ -2,6 +2,7 @@
 **`main`** (`0x401030`): the prologue (saving RBX, RBP, R12–R14), `argc ≤ 1` (`usage`), and the
 option loop from its first argument (`SafeJITX86.Sep.MainHead`), proving `main_spec`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.MainHead
 
 set_option linter.unusedSectionVars false

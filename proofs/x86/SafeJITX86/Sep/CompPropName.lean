@@ -2,6 +2,7 @@
 `prop_name` (`0x401d70`): the copy-and-intern path and the entry (the error path and the advance
 are in `CompPropNameAdv`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompPropNameAdv
 import SafeJITX86.Sep.Intf.Memcpy
 import SafeJITX86.Sep.Intf.Runtime

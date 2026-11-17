@@ -4,6 +4,7 @@
 registers preserved.  The loops of `fmod` and `__make_double` are proved by Löb
 induction: no termination argument is needed.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.MathFmod
 import SafeJITX86.Sep.MathMakeDouble
 namespace SafeJIT.X86.Sep

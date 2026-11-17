@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Array
 import SafeJITX86.Sep.Intf.Memcpy
 import SafeJITX86.Sep.Runtime

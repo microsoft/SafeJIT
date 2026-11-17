@@ -3,6 +3,7 @@
 (else a `TypeError`), tail-calls a native, or sets up the frame of a JS function and runs the
 interpreter loop (`SafeJITX86.Sep.InterpEntH`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.InterpEntH
 import SafeJITX86.Sep.Intf.InterpVM
 
