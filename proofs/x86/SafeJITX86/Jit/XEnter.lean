@@ -356,3 +356,10 @@ attribute [local instance] x86Jit
 spec_holds jit_enter_spec := xjit_enter hrip hpr' hpre
 
 end xjEnterHolds
+
+section xjHasEntryHolds
+variable [J : JitModel]
+
+spec_holds jit_has_entry_spec := xjit_has_entry hcfg hrip hpr' hpc hl hl'
+
+end xjHasEntryHolds
