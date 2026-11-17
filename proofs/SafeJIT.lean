@@ -57,6 +57,7 @@ import SafeJIT.Sep.Strtod
 import SafeJIT.Sep.Runtime
 import SafeJIT.Sep.Memset
 import SafeJIT.Sep.Bytecode
+import SafeJIT.Sep.BcSem
 import SafeJIT.Sep.CompEm
 import SafeJIT.Sep.CompErr
 import SafeJIT.Sep.CompState
