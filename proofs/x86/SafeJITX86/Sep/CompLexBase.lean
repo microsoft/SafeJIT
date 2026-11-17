@@ -210,24 +210,24 @@ theorem lx_tok_intro {t src : Addr} {bs : List Byte} {tk : Tok}
 
 /-- `lex`'s stack words back as `slots`. -/
 theorem lx_slots {S : Addr} {v0 v1 v2 v3 v4 v5 : BitVec 64} :
-    ⊢ slots (S - 1872) 223 -∗ slots (S - 88) 5 -∗ bytesAt (S - 48) rwPerm (qword v0) -∗
+    ⊢ slots (S - 1888) 225 -∗ slots (S - 88) 5 -∗ bytesAt (S - 48) rwPerm (qword v0) -∗
       bytesAt (S - 40) rwPerm (qword v1) -∗ bytesAt (S - 32) rwPerm (qword v2) -∗
       bytesAt (S - 24) rwPerm (qword v3) -∗ bytesAt (S - 16) rwPerm (qword v4) -∗
-      bytesAt (S - 8) rwPerm (qword v5) -∗ slots (S - 1872) 234 := by
+      bytesAt (S - 8) rwPerm (qword v5) -∗ slots (S - 1888) 236 := by
   iintro Hs H5 A B C D E F
-  ihave H := slots_cat 223 5 (by bv_omega) $$ Hs H5
+  ihave H := slots_cat 225 5 (by bv_omega) $$ Hs H5
   ihave A := p_slot_of_qword $$ A
-  ihave H := slots_cat 228 1 (by bv_omega) $$ H A
+  ihave H := slots_cat 230 1 (by bv_omega) $$ H A
   ihave B := p_slot_of_qword $$ B
-  ihave H := slots_cat 229 1 (by bv_omega) $$ H B
+  ihave H := slots_cat 231 1 (by bv_omega) $$ H B
   ihave C := p_slot_of_qword $$ C
-  ihave H := slots_cat 230 1 (by bv_omega) $$ H C
+  ihave H := slots_cat 232 1 (by bv_omega) $$ H C
   ihave D := p_slot_of_qword $$ D
-  ihave H := slots_cat 231 1 (by bv_omega) $$ H D
+  ihave H := slots_cat 233 1 (by bv_omega) $$ H D
   ihave E := p_slot_of_qword $$ E
-  ihave H := slots_cat 232 1 (by bv_omega) $$ H E
+  ihave H := slots_cat 234 1 (by bv_omega) $$ H E
   ihave F := p_slot_of_qword $$ F
-  iapply (slots_cat 233 1 (by bv_omega)) $$ H F
+  iapply (slots_cat 235 1 (by bv_omega)) $$ H F
 
 set_option hygiene false in
 /-- A 4-byte store side goal whose value is register `e`-rewritten to `h`. -/
@@ -253,7 +253,7 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
 /-- What `lex` gives back on return. -/
 abbrev lxQ (fa src : Addr) (bs : List Byte) (G0 : Vector (BitVec 64) 16) (f' : Regs) : IP :=
-  iprop(⌜(f' .GPR)[0]! = G0[7]!⌝ ∗ slots (G0[4]! - 1872) 234 ∗ cpVarsF fa ∗ rtWorld ∗
+  iprop(⌜(f' .GPR)[0]! = G0[7]!⌝ ∗ slots (G0[4]! - 1888) 236 ∗ cpVarsF fa ∗ rtWorld ∗
     ∃ o' ln' tk, lxAt G0[6]! src bs o' ln' ∗ tokAtX G0[7]! src bs tk)
 
 /-- `lex`'s frame: the six saved registers, the scratch words, the callees' stack, the return
@@ -263,7 +263,7 @@ abbrev lxFr (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Per
   iprop(ptsN (G0[4]! - 48) (.own 1) rwPerm 8 G0[3]! ∗ ptsN (G0[4]! - 40) (.own 1) rwPerm 8 G0[5]! ∗
     ptsN (G0[4]! - 32) (.own 1) rwPerm 8 G0[12]! ∗ ptsN (G0[4]! - 24) (.own 1) rwPerm 8 G0[13]! ∗
     ptsN (G0[4]! - 16) (.own 1) rwPerm 8 G0[14]! ∗ ptsN (G0[4]! - 8) (.own 1) rwPerm 8 G0[15]! ∗
-    slots (G0[4]! - 88) 5 ∗ slots (G0[4]! - 1872) 223 ∗ bytesQ G0[4]! dq' pm' (qword ra) ∗
+    slots (G0[4]! - 88) 5 ∗ slots (G0[4]! - 1888) 225 ∗ bytesQ G0[4]! dq' pm' (qword ra) ∗
     retK E Φ G0[4]! ra dq' pm' G0 (lxQ fa src bs G0))
 
 /-- `lex`'s body from the registers `f`, with the lexer at `src + o`, line `ln`. -/
@@ -275,9 +275,9 @@ abbrev lxBody (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : P
     lxAt G0[6]! src bs o ln -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
 
 /-- Take the scratch words and the callees' stack out of `lex`'s frame. -/
-theorem lx_fr_open : lxFr E Φ ra dq' pm' fa src bs G0 ⊢ slots (G0[4]! - 1872) 223 ∗
+theorem lx_fr_open : lxFr E Φ ra dq' pm' fa src bs G0 ⊢ slots (G0[4]! - 1888) 225 ∗
     slots (G0[4]! - 88) 5 ∗
-    (slots (G0[4]! - 1872) 223 -∗ slots (G0[4]! - 88) 5 -∗ lxFr E Φ ra dq' pm' fa src bs G0) := by
+    (slots (G0[4]! - 1888) 225 -∗ slots (G0[4]! - 88) 5 -∗ lxFr E Φ ra dq' pm' fa src bs G0) := by
   iintro ⟨Hb, Hp, H12, H13, H14, H15, Hs5, Hs, Hr, K⟩
   iframe Hs Hs5
   iintro Hs Hs5

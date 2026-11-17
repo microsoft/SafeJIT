@@ -178,12 +178,12 @@ theorem xpp_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
   ihave Hs := slots_cat 231 1 (by bv_omega) $$ Hs S1
   ihave Hs := slots_cat 232 1 (by bv_omega) $$ Hs S2
   ihave Hs := slots_cat 233 1 (by bv_omega) $$ Hs S3
-  ihave ⟨H4, Hs⟩ := (slots_split (b := sp - 1840) 4 230 (by bv_omega)).1 $$ Hs
+  ihave ⟨H4, Hs⟩ := (slots_split (b := sp - 1856) 2 232 (by bv_omega)).1 $$ Hs
   iapply M $$ HC HΦ HV Hs HW Hfs HE Hra
   iintro %f4 %hret ⟨-, Hs, HW, HV, Hfs, HE⟩ Hra
   iapply K $$ %f4 %(hret.mono hkf) [Hs H4 HW HV Hfs HE] Hra
   simp only []
-  ihave Hs := slots_cat 4 230 (by bv_omega) $$ H4 Hs
+  ihave Hs := slots_cat 2 232 (by bv_omega) $$ H4 Hs
   rw [show e.emitIns Op.POP 1 0 [] = e.emitOpEffect 1 1 0 from rfl]
   iframe
 

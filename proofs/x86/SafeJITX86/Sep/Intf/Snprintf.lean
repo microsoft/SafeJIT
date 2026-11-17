@@ -28,15 +28,15 @@ spec_theorem snprintf_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DF
     (hfs : fs.length < 2 ^ 64) (hpm : pm.r = true)
     (hva : ∀ R, RsaOk f 3 R → VaF R O fs ⟨24, 48, 0⟩ args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr ≤ m)
     (hcap : (f .GPR)[6]! ≠ 0) (hmc : m + (f .GPR)[6]!.toNat + 1 < 2 ^ 64)
-    (hsl : 1560 ≤ (f .GPR)[4]!.toNat) (hws0 : ws0.length = (f .GPR)[6]!.toNat) :
-    ⊢ textCode -∗ □ fmtRo pm -∗ slots ((f .GPR)[4]! - 1552) 194 -∗ osIs os -∗
+    (hsl : 1576 ≤ (f .GPR)[4]!.toNat) (hws0 : ws0.length = (f .GPR)[6]!.toNat) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ slots ((f .GPR)[4]! - 1568) 196 -∗ osIs os -∗
       bytesAt (f .GPR)[7]! rwPerm ws0 -∗ bytesQ (f .GPR)[2]! dqf pf (fs ++ [0]) -∗
       argsAt ((f .GPR)[4]! + 8) dqo po O -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(∃ os' out ws,
         ⌜SameFds os os' ∧ out.length ≤ m ∧ (EObA fs args → (101#8 : Byte) ∈ out) ∧
           SnOut (f .GPR)[6]!.toNat out ws ∧ (f' .GPR)[0]!.setWidth 32 = (pfRet out.length).setWidth 32⌝ ∗
-        slots ((f .GPR)[4]! - 1552) 194 ∗ osIs os' ∗ bytesAt (f .GPR)[7]! rwPerm ws ∗
+        slots ((f .GPR)[4]! - 1568) 196 ∗ osIs os' ∗ bytesAt (f .GPR)[7]! rwPerm ws ∗
         bytesQ (f .GPR)[2]! dqf pf (fs ++ [0]) ∗ argsAt ((f .GPR)[4]! + 8) dqo po O ∗ strsAt ss ∗
         bnAt eBn ∗ anyBytes eDig 780)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -53,15 +53,15 @@ spec_theorem sprintf_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFr
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hpf : pf.r = true) (hpo : po.r = true) (h0 : 0 ∉ fs)
     (hfs : fs.length < 2 ^ 64) (hpm : pm.r = true)
     (hva : ∀ R, RsaOk f 2 R → VaF R O fs ⟨16, 48, 0⟩ args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr ≤ m)
-    (hm : m + 2 < 2 ^ 64) (hsl : 1544 ≤ (f .GPR)[4]!.toNat) (hws0 : ws0.length = m + 1) :
-    ⊢ textCode -∗ □ fmtRo pm -∗ □ sprRo pm -∗ slots ((f .GPR)[4]! - 1536) 192 -∗ osIs os -∗
+    (hm : m + 2 < 2 ^ 64) (hsl : 1560 ≤ (f .GPR)[4]!.toNat) (hws0 : ws0.length = m + 1) :
+    ⊢ textCode -∗ □ fmtRo pm -∗ □ sprRo pm -∗ slots ((f .GPR)[4]! - 1552) 194 -∗ osIs os -∗
       bytesAt (f .GPR)[7]! rwPerm ws0 -∗ bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗
       argsAt ((f .GPR)[4]! + 8) dqo po O -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(∃ os' out ws,
         ⌜SameFds os os' ∧ out.length ≤ m ∧ (EObA fs args → (101#8 : Byte) ∈ out) ∧
           SnOut (m + 1) out ws ∧ (f' .GPR)[0]!.setWidth 32 = (pfRet out.length).setWidth 32⌝ ∗
-        slots ((f .GPR)[4]! - 1536) 192 ∗ osIs os' ∗ bytesAt (f .GPR)[7]! rwPerm ws ∗
+        slots ((f .GPR)[4]! - 1552) 194 ∗ osIs os' ∗ bytesAt (f .GPR)[7]! rwPerm ws ∗
         bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) ∗ argsAt ((f .GPR)[4]! + 8) dqo po O ∗ strsAt ss ∗
         bnAt eBn ∗ anyBytes eDig 780)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}

@@ -34,8 +34,8 @@ spec_holds lex_spec := by
   unfold rtCtx
   icases HR with ⟨%hpm, #Ht, #Hro⟩
   ihave #Hc := lex_code $$ Ht
-  ihave ⟨Hs, Hs6⟩ := (slots_split (a := G0[4]! - 1872) (b := G0[4]! - 48) 228 6 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, Hs5⟩ := (slots_split (a := G0[4]! - 1872) (b := G0[4]! - 88) 223 5 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs6⟩ := (slots_split (a := G0[4]! - 1888) (b := G0[4]! - 48) 230 6 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs5⟩ := (slots_split (a := G0[4]! - 1888) (b := G0[4]! - 88) 225 5 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs6⟩ := slots_succ.1 $$ Hs6
   ihave ⟨⟨%w1, H1⟩, Hs6⟩ := slots_succ.1 $$ Hs6
   ihave ⟨⟨%w2, H2⟩, Hs6⟩ := slots_succ.1 $$ Hs6
@@ -142,7 +142,7 @@ spec_holds lex_spec := by
     · iexact Hpos
     · iexact Hln
   have hal' : G0[4]!.toNat % 16 = 8 := hal
-  have hsl' : 1880 ≤ G0[4]!.toNat := hsl
+  have hsl' : 1896 ≤ G0[4]!.toNat := hsl
   iapply ((lx_all hpr' hal' hsl' hbs (bs.length + 1) o (by omega)).2.2 f ln hcfg hrip hP hol h3 h5 h13)
     $$ Hc HC HΦ Hsrc HF HT HV HW HL
 

@@ -77,12 +77,12 @@ theorem len_fmt (a : Addr) (s : List Byte) {dq : DFrac} {pm : Perm}
     exact FmtS.lits lenPost (by decide +kernel) (FmtS.nil _)
 
 
-theorem le_a (x : BitVec 64) : x - 16 = x - 1568 + BitVec.ofNat 64 (8 * 194) ∧ x - 16 + 8 = x - 8 ∧
-    x - 8 - 8 = x - 16 ∧ x - 16 - 1552 = x - 1568 ∧ x - 16 + 8 - 8 = x - 16 := by
+theorem le_a (x : BitVec 64) : x - 16 = x - 1584 + BitVec.ofNat 64 (8 * 196) ∧ x - 16 + 8 = x - 8 ∧
+    x - 8 - 8 = x - 16 ∧ x - 16 - 1568 = x - 1584 ∧ x - 16 + 8 - 8 = x - 16 := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> bv_omega
 
-theorem le_al {x : BitVec 64} (hal : x.toNat % 16 = 8) (hsl : 1576 ≤ x.toNat) :
-    (x - 16).toNat % 16 = 8 ∧ 1560 ≤ (x - 16).toNat := by
+theorem le_al {x : BitVec 64} (hal : x.toNat % 16 = 8) (hsl : 1592 ≤ x.toNat) :
+    (x - 16).toNat % 16 = 8 ∧ 1576 ≤ (x - 16).toNat := by
   constructor <;> bv_omega
 
 section heap
@@ -93,8 +93,8 @@ set_option maxHeartbeats 8000000 in
 /-- The error tail of `rt_get_length` (`0x407f2d`, `null`/`undefined` receiver): never returns. -/
 theorem len_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Addr}
     (hcfg : Cfg f) (hrip : f .RIP = 0x407f2d#64) (hsp : (f .GPR)[4]! = sp)
-    (hal : sp.toNat % 16 = 8) (hsl : 1576 ≤ sp.toNat) :
-    ⊢ □ rtCtx pm -∗ □ valOk (f .GPR)[7]! -∗ slots (sp - 1568) 196 -∗ rtWorld -∗ Φ 1 -∗
+    (hal : sp.toNat % 16 = 8) (hsl : 1592 ≤ sp.toNat) :
+    ⊢ □ rtCtx pm -∗ □ valOk (f .GPR)[7]! -∗ slots (sp - 1584) 198 -∗ rtWorld -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = Gr at *
   iintro #HC #Hv Hs HW HΦ
@@ -104,7 +104,7 @@ theorem len_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Add
   ihave #HR := roImg_rt $$ Hro
   ihave #HF := roImg_fmt $$ Hro
   ihave #HB := len_ro $$ Hro
-  ihave ⟨Hs, Hf⟩ := (slots_split (a := sp - 1568) (b := sp - 16) 194 2 (le_a sp).1).1 $$ Hs
+  ihave ⟨Hs, Hf⟩ := (slots_split (a := sp - 1584) (b := sp - 16) 196 2 (le_a sp).1).1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ Hf
   rw [ptsN_eq_bytes 8 (sp - 16) w1, ptsN_eq_bytes 8 (sp - 16 + 8) w0, (le_a sp).2.1]

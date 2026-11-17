@@ -166,14 +166,14 @@ theorem vf_join (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {os os' : OS}
     (hs : SameFds os os') (hout : OutFd os fd) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40fecd#64)
     (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = Gr[7]!)
     (hcs : ∀ i ∈ calleeSaved, i ≠ 3 → (f .GPR)[i]! = Gr[i]!) :
-    ⊢ codeAt 0x40fea0#64 vfCode -∗ slots (sp - 1328) 160 -∗ word8 (sp - 48) -∗
+    ⊢ codeAt 0x40fea0#64 vfCode -∗ slots (sp - 1344) 162 -∗ word8 (sp - 48) -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[7]! -∗ word8 (sp - 32) -∗ word8 (sp - 24) -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 len -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[3]! -∗ osIs os' -∗
       fileAt Gr[7]! fd u af pos -∗
       bytesQ Gr[6]! dqf pf (fs ++ [0]) -∗ vaAt Gr[2]! rsa ov c' dqr pr dqa pa R O -∗ strsAt ss -∗
       bnAt eBn -∗ anyBytes eDig 780 -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(∃ os' c', ⌜SameFds os os'⌝ ∗
-        slots (sp - 1328) 166 ∗ osIs os' ∗
+        slots (sp - 1344) 168 ∗ osIs os' ∗
         (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt Gr[7]! fd u af pos) ∗
         bytesQ Gr[6]! dqf pf (fs ++ [0]) ∗ vaAt Gr[2]! rsa ov c' dqr pr dqa pa R O ∗ strsAt ss ∗
         bnAt eBn ∗ anyBytes eDig 780)) -∗
@@ -187,12 +187,12 @@ theorem vf_join (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {os os' : OS}
   ihave H0 := slots_of_word $$ H0
   ihave H2 := slots_of_word $$ H2
   ihave H3 := slots_of_word $$ H3
-  ihave Hs := slots_cat 160 1 (by bv_omega) $$ Hs H0
-  ihave Hs := slots_cat 161 1 (by bv_omega) $$ Hs H1
-  ihave Hs := slots_cat 162 1 (by bv_omega) $$ Hs H2
-  ihave Hs := slots_cat 163 1 (by bv_omega) $$ Hs H3
-  ihave Hs := slots_cat 164 1 (by bv_omega) $$ Hs Hl
-  ihave Hs := slots_cat 165 1 (by bv_omega) $$ Hs H5
+  ihave Hs := slots_cat 162 1 (by bv_omega) $$ Hs H0
+  ihave Hs := slots_cat 163 1 (by bv_omega) $$ Hs H1
+  ihave Hs := slots_cat 164 1 (by bv_omega) $$ Hs H2
+  ihave Hs := slots_cat 165 1 (by bv_omega) $$ Hs H3
+  ihave Hs := slots_cat 166 1 (by bv_omega) $$ Hs Hl
+  ihave Hs := slots_cat 167 1 (by bv_omega) $$ Hs H5
   iapply K $$ %f' %⟨hc', hr', h4', ?_⟩ [Hs Hos HF HB HA HSs Hbn Hd] Hr
   · intro i hi
     by_cases i3 : i = 3
@@ -214,12 +214,12 @@ spec_holds vfprintf_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht #HR Hs Hos HF HB HA HSs Hbn Hd Hr K
   ihave #Hc := vf_code $$ Ht
-  ihave ⟨Hs, ⟨%w5, H5⟩, -⟩ := slots_pick (b := sp - 8) 165 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, ⟨%w4, H4⟩, -⟩ := slots_pick (b := sp - 16) 164 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, ⟨%w3, H3⟩, -⟩ := slots_pick (b := sp - 24) 163 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, ⟨%w2, H2⟩, -⟩ := slots_pick (b := sp - 32) 162 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, ⟨%w1, H1⟩, -⟩ := slots_pick (b := sp - 40) 161 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, ⟨%w0, H0⟩, -⟩ := slots_pick (b := sp - 48) 160 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, ⟨%w5, H5⟩, -⟩ := slots_pick (b := sp - 8) 167 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, ⟨%w4, H4⟩, -⟩ := slots_pick (b := sp - 16) 166 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, ⟨%w3, H3⟩, -⟩ := slots_pick (b := sp - 24) 165 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, ⟨%w2, H2⟩, -⟩ := slots_pick (b := sp - 32) 164 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, ⟨%w1, H1⟩, -⟩ := slots_pick (b := sp - 40) 163 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, ⟨%w0, H0⟩, -⟩ := slots_pick (b := sp - 48) 162 0 rfl (by bv_omega) rfl $$ Hs
   rw [ptsN_eq_bytes 8 (sp - 8) w5]
   xstep Hc with H5 writes (bytesOf 8 Gr[3]!)
   all_goals try rw [hsp]
@@ -285,7 +285,7 @@ spec_holds vfprintf_spec := by
     (pm' := rwPerm) hcfg hrip rfl hal' ‹pf.r = true› ‹pr.r = true› ‹pa.r = true› h0 (Nat.le_refl _) hm hfs hpm hva hV
   rw [k4, k7, k 6 (by decide) (by decide), k 2 (by decide) (by decide), g 6 (by decide) (by decide),
     g 2 (by decide) (by decide)] at M
-  ihave Hs := slots_mv (b := sp - 48 - 1280) (by bv_omega) $$ Hs
+  ihave Hs := slots_mv (b := sp - 48 - 1296) (by bv_omega) $$ Hs
   ihave H1 := ptsN_of_bytes $$ H1
   rw [g 7 (by decide) (by decide)]
   ihave ⟨H1a, H1b⟩ := (ptsN_halves 8 _ _).1 $$ H1
@@ -358,7 +358,7 @@ spec_holds vfprintf_spec := by
   · isplitr; · ipureintro; exact hfa
     iframe Hfd Hu Haf Hw4 Hpos Hbuf
   rw [show sp - 40 + 8 + 8 + 8 = sp - 16 by bv_omega, show sp - 40 + 8 + 8 = sp - 24 by bv_omega,
-    show sp - 40 + 8 = sp - 32 by bv_omega, show sp - 48 - 1280 = sp - 1328 by bv_omega]
+    show sp - 40 + 8 = sp - 32 by bv_omega, show sp - 48 - 1296 = sp - 1344 by bv_omega]
   ihave H5 := ptsN_of_bytes $$ H5
   by_cases hw : af' = 0
   · rw [if_neg (by rw [hw]; decide)] at hrip
@@ -368,7 +368,7 @@ spec_holds vfprintf_spec := by
     iapply (vf_join (os := os) (os' := os') hpr' hsd hout2 hcfg hrip e4 e3 ecs) $$ Hc Hs H0 H1 Hw1 Hw2 Hlen H5 Hos HF HB HA HSs Hbn Hd Hr K
   · rw [if_pos (by revert hw; bv_decide)] at hrip
     xstep Hc
-    ihave ⟨Hs, Hs6⟩ := (slots_split (a := sp - 1328) (b := sp - 96) 154 6 (by bv_omega)).1 $$ Hs
+    ihave ⟨Hs, Hs6⟩ := (slots_split (a := sp - 1344) (b := sp - 96) 156 6 (by bv_omega)).1 $$ Hs
     ihave H0 : bytesAt (sp - 48) rwPerm (bytesOf 8 ra1) $$ [H0]
     · rw [bytesOf_qword]; iexact H0
     obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40fef8#64 := ⟨_, rfl⟩
@@ -404,7 +404,7 @@ spec_holds vfprintf_spec := by
     clear hk3 h43 kk k4 k7 hgpr
     generalize hG4 : f3 .GPR = G4 at *
     xstep Hc
-    ihave Hs := (slots_split (a := sp - 1328) (b := sp - 96) 154 6 (by bv_omega)).2 $$ [$Hs $Hs6]
+    ihave Hs := (slots_split (a := sp - 1344) (b := sp - 96) 156 6 (by bv_omega)).2 $$ [$Hs $Hs6]
     ihave H0 : word8 (sp - 48) $$ [H0]
     · iexists ra2; rw [ptsN_eq_bytes, bytesOf_qword]; iexact H0
     iapply (vf_join (os := os) (os' := os'') hpr' (hsd.trans hs2) hout2 hcfg hrip

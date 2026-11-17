@@ -34,7 +34,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 /-- `0x401d83`: copy `cur`'s text into a fresh `xmalloc(len + 1)` block, NUL-terminate it, intern
 it with `prop_index` and advance. -/
-theorem pn_ok (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1960 ≤ G0[4]!.toNat)
+theorem pn_ok (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1976 ≤ G0[4]!.toNat)
     (hbs : bs.length ≤ 2 ^ 30) {t : Tok} {f : Regs} (hcfg : Cfg f)
     (hrip : f .RIP = 0x401d83#64) (h4 : (f .GPR)[4]! = G0[4]! - 72) (h3 : (f .GPR)[3]! = G0[7]!)
     (h7 : (f .GPR)[7]! = G0[7]!) (h12 : (f .GPR)[12]! = G0[12]!)
@@ -51,7 +51,7 @@ theorem pn_ok (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1960 �
   generalize hG : f .GPR = Gr at *
   ihave ⟨%hb, X1, N1, T⟩ := tk_sl $$ T
   icases HF with ⟨H3, H5, Htmp, Hs, Hra, K⟩
-  ihave ⟨Hs, Hs16⟩ := (slots_split (b := G0[4]! - 208) 218 17 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs16⟩ := (slots_split (b := G0[4]! - 208) 220 17 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs16, Hr⟩ := (slots_split (b := G0[4]! - 80) 16 1 (by bv_omega)).1 $$ Hs16
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 80) w3]
@@ -238,19 +238,19 @@ theorem pn_ok (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1960 �
   have M := prop_index_spec (E := E) (Φ := Φ) (ra := ra3) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     hcfg hrip rfl (by rw [c4]; bv_omega) (by rw [c4]; bv_omega)
   rw [c4, c7] at M
-  ihave Hs := slots_cat 218 16 (by bv_omega) $$ Hs Hs16
-  ihave ⟨Hs, Hs200⟩ := (slots_split (b := G0[4]! - 1680) 34 200 (by bv_omega)).1 $$ Hs
-  ihave Hs200 := slots_mv (b := G0[4]! - 80 - 1600) (by bv_omega) $$ Hs200
+  ihave Hs := slots_cat 220 16 (by bv_omega) $$ Hs Hs16
+  ihave ⟨Hs, Hs200⟩ := (slots_split (b := G0[4]! - 1696) 34 202 (by bv_omega)).1 $$ Hs
+  ihave Hs200 := slots_mv (b := G0[4]! - 80 - 1616) (by bv_omega) $$ Hs200
   iapply M $$ HRc HΦ Hgn Hs200 HP HW Hr
   iintro %f4 %⟨hcfg4, hrip4, h44, hk4⟩ ⟨%i, %hi0, #Hpn, Hs200, HP, HW⟩ Hr
   subst hra3
   clear M
   ihave %hi := (show propName i ⊢ ⌜i < 4096⌝ by
     unfold propName; iintro ⟨%a, %h, -⟩; ipureintro; exact h) $$ Hpn
-  ihave Hs200 := slots_mv (b := G0[4]! - 1680) (by bv_omega) $$ Hs200
-  ihave Hs := slots_cat 34 200 (by bv_omega) $$ Hs Hs200
+  ihave Hs200 := slots_mv (b := G0[4]! - 1696) (by bv_omega) $$ Hs200
+  ihave Hs := slots_cat 34 202 (by bv_omega) $$ Hs Hs200
   ihave Hr := p_slot_of_qword $$ Hr
-  ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs Hr
+  ihave Hs := slots_cat 236 1 (by bv_omega) $$ Hs Hr
   ihave HF : pnFr E Φ ra dq' pm' fa src bs G0 $$ [H3 H5 Htmp Hs Hra K]
   · unfold pnFr; iframe
   obtain ⟨k3, k12, k13, k14, k15⟩ := gk
@@ -270,7 +270,7 @@ spec_holds prop_name_spec := by
   unfold rtCtx
   icases HR with ⟨%hpm, #Ht, #Hro⟩
   ihave #Hc := pn_code $$ Ht
-  ihave ⟨Hs, Hs9⟩ := (slots_split (b := G0[4]! - 72) 235 9 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs9⟩ := (slots_split (b := G0[4]! - 72) 237 9 (by bv_omega)).1 $$ Hs
   ihave ⟨Htmp, Hs2⟩ := (slots_split (b := G0[4]! - 16) 7 2 (by bv_omega)).1 $$ Hs9
   ihave ⟨H3, H5⟩ := (slots_split (b := G0[4]! - 8) 1 1 (by bv_omega)).1 $$ Hs2
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ H3

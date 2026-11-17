@@ -65,7 +65,7 @@ abbrev giSaved (sp : Addr) (Gr : Vector (BitVec 64) 16) : IP :=
 abbrev giK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) : IP :=
   retK E Φ sp ra dq' pm' Gr (fun f' => iprop(∃ i : Nat,
-    ⌜(f' .GPR)[0]! = BitVec.ofNat 64 i ∧ i < 4096⌝ ∗ slots (sp - 1600) 200 ∗ globalsInv ∗ rtWorld))
+    ⌜(f' .GPR)[0]! = BitVec.ofNat 64 i ∧ i < 4096⌝ ∗ slots (sp - 1616) 202 ∗ globalsInv ∗ rtWorld))
 
 set_option hygiene false in
 /-- Pop a spill at `sp - k`. -/
@@ -88,7 +88,7 @@ theorem gi_exit {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (hrip : f .RIP = 0x4052d7#64 ∨ f .RIP = 0x405314#64) (h4 : (f .GPR)[4]! = sp - 32)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 i) (hi : i < 4096) :
-    ⊢ codeAt 0x405290#64 giCode -∗ slots (sp - 1600) 196 -∗ giSaved sp Gr -∗ globalsInv -∗ rtWorld -∗
+    ⊢ codeAt 0x405290#64 giCode -∗ slots (sp - 1616) 198 -∗ giSaved sp Gr -∗ globalsInv -∗ rtWorld -∗
       bytesQ sp dq' pm' (qword ra) -∗ giK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs ⟨H3, H2, H1, H0⟩ HG HW Hra K
@@ -122,10 +122,10 @@ theorem gi_exit {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     ihave H1 := gi_slot $$ H1
     ihave H2 := gi_slot $$ H2
     ihave H3 := gi_slot $$ H3
-    ihave Hs := slots_cat 196 1 (by bv_omega) $$ Hs H0
-    ihave Hs := slots_cat 197 1 (by bv_omega) $$ Hs H1
-    ihave Hs := slots_cat 198 1 (by bv_omega) $$ Hs H2
-    iapply (slots_cat 199 1 (by bv_omega)) $$ Hs H3
+    ihave Hs := slots_cat 198 1 (by bv_omega) $$ Hs H0
+    ihave Hs := slots_cat 199 1 (by bv_omega) $$ Hs H1
+    ihave Hs := slots_cat 200 1 (by bv_omega) $$ Hs H2
+    iapply (slots_cat 201 1 (by bv_omega)) $$ Hs H3
 
 theorem gi_list_set_mid {α} : ∀ (ns : List α) (r : α) (rt : List α) (a : α),
     (ns ++ r :: rt).set ns.length a = (ns ++ [a]) ++ rt
@@ -155,7 +155,7 @@ theorem gi_add {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     (h5 : (f .GPR)[5]! = Gr[7]!) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 ns.length)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 ns.length)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) (hn : ns.length < 4096) :
-    ⊢ codeAt 0x405290#64 giCode -∗ □ gName Gr[7]! -∗ slots (sp - 1600) 196 -∗ giSaved sp Gr -∗
+    ⊢ codeAt 0x405290#64 giCode -∗ □ gName Gr[7]! -∗ slots (sp - 1616) 198 -∗ giSaved sp Gr -∗
       globalsAt ns rest vals -∗ rtWorld -∗
       bytesQ sp dq' pm' (qword ra) -∗ giK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -248,12 +248,12 @@ set_option maxHeartbeats 8000000 in
 /-- `0x4052e0`: the name is new; fail if the table is full. -/
 theorem gi_miss {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm}
     {Gr : Vector (BitVec 64) 16} {f : Regs} {ns rest vals : List (BitVec 64)} (hpr' : pm'.r = true)
-    (hal : sp.toNat % 16 = 8) (hsl : 1600 ≤ sp.toNat)
+    (hal : sp.toNat % 16 = 8) (hsl : 1616 ≤ sp.toNat)
     (hcfg : Cfg f) (hrip : f .RIP = 0x4052e0#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h5 : (f .GPR)[5]! = Gr[7]!) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 ns.length)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 ns.length)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x405290#64 giCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName Gr[7]! -∗ slots (sp - 1600) 196 -∗
+    ⊢ codeAt 0x405290#64 giCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName Gr[7]! -∗ slots (sp - 1616) 198 -∗
       giSaved sp Gr -∗ globalsAt ns rest vals -∗ rtWorld -∗
       bytesQ sp dq' pm' (qword ra) -∗ giK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -270,7 +270,7 @@ theorem gi_miss {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
       rw [hN]; decide
     rw [hz, if_pos rfl] at hrip
     clear hzf hsf hpf hcf hof
-    ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1600) (b := sp - 48) 194 2 (by bv_omega)).1 $$ Hs
+    ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1616) (b := sp - 48) 196 2 (by bv_omega)).1 $$ Hs
     ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ Hs2
     rw [ptsN_eq_bytes 8 (sp - 48) w0]
     xstep Hc; xstep Hc
@@ -292,7 +292,7 @@ theorem gi_miss {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     icases HW with ⟨%os, Hos, HSt, -, -, -, Hb, Hd, -⟩
     have M := js_error_lit' (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
       (os := os) (pf := pm) (dqf := .discard) (fs := sb "too many globals") hcfg hrip rfl
-    rw [h4c, h7c, show sp - 48 - 1552 = sp - 1600 by bv_omega] at M
+    rw [h4c, h7c, show sp - 48 - 1568 = sp - 1616 by bv_omega] at M
     ihave %hpm := rtCtx_pm $$ HC
     iapply M (by bv_omega) (by bv_omega) hpm (by decide) (by decide) (by decide)
       $$ HC Hs Hos HSt Hm Hb Hd HΦ H0
@@ -331,12 +331,12 @@ theorem gi_read {ns rest vals : List (BitVec 64)} (i : Nat) (h : i < ns.length) 
   isplit <;> imodintro <;> iassumption
 
 theorem gi_reslot {sp : Addr} {w0 : BitVec 64} :
-    ⊢ slots (sp - 1600) 194 -∗ bytesAt (sp - 48) rwPerm (qword w0) -∗ slots (sp - 48 + 8) 1 -∗
-      slots (sp - 1600) 196 := by
+    ⊢ slots (sp - 1616) 196 -∗ bytesAt (sp - 48) rwPerm (qword w0) -∗ slots (sp - 48 + 8) 1 -∗
+      slots (sp - 1616) 198 := by
   iintro Hs H0 H1
   ihave H0 := gi_slot $$ H0
-  ihave Hs := slots_cat 194 1 (by bv_omega) $$ Hs H0
-  iapply (slots_cat 195 1 (by bv_omega)) $$ Hs H1
+  ihave Hs := slots_cat 196 1 (by bv_omega) $$ Hs H0
+  iapply (slots_cat 197 1 (by bv_omega)) $$ Hs H1
 
 /-- The search loop at `0x4052b9`, at name `i`. -/
 abbrev giLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' pm : Perm)
@@ -345,7 +345,7 @@ abbrev giLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' 
     (f .GPR)[3]! = BitVec.ofNat 64 i → (f .GPR)[5]! = Gr[7]! →
     (f .GPR)[12]! = BitVec.ofNat 64 ns.length → (f .GPR)[13]! = BitVec.ofNat 64 ns.length →
     (f .GPR)[14]! = Gr[14]! → (f .GPR)[15]! = Gr[15]! →
-    ⊢ codeAt 0x405290#64 giCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName Gr[7]! -∗ slots (sp - 1600) 196 -∗
+    ⊢ codeAt 0x405290#64 giCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName Gr[7]! -∗ slots (sp - 1616) 198 -∗
       giSaved sp Gr -∗ globalsAt ns rest vals -∗ rtWorld -∗
       bytesQ sp dq' pm' (qword ra) -∗ giK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -353,7 +353,7 @@ abbrev giLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' 
 set_option maxHeartbeats 8000000 in
 theorem gi_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm}
     {Gr : Vector (BitVec 64) 16} {ns rest vals : List (BitVec 64)} (hpr' : pm'.r = true)
-    (hal : sp.toNat % 16 = 8) (hsl : 1600 ≤ sp.toNat) (i : Nat) (hi : i < ns.length)
+    (hal : sp.toNat % 16 = 8) (hsl : 1616 ≤ sp.toNat) (i : Nat) (hi : i < ns.length)
     (hnext : i + 1 < ns.length → giLoop E Φ sp ra dq' pm' pm Gr ns rest vals (i + 1)) :
     giLoop E Φ sp ra dq' pm' pm Gr ns rest vals i := by
   intro f hcfg hrip h4 h3 h5 h12 h13 h14 h15
@@ -370,7 +370,7 @@ theorem gi_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   all_goals unless_iris (try (simpa using (huser 0 (by simp [qword])).canonical))
   ihave HG := Hgcl $$ Hp
   xstep Hc
-  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1600) (b := sp - 48) 194 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1616) (b := sp - 48) 196 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs3⟩ := slots_succ.1 $$ Hs2
   rw [ptsN_eq_bytes 8 (sp - 48) w0]
   have hs48 : (f .GPR)[4]! - 8 = sp - 48 := by
@@ -483,7 +483,7 @@ theorem gi_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
 
 theorem gi_loop {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm}
     {Gr : Vector (BitVec 64) 16} {ns rest vals : List (BitVec 64)} (hpr' : pm'.r = true)
-    (hal : sp.toNat % 16 = 8) (hsl : 1600 ≤ sp.toNat) :
+    (hal : sp.toNat % 16 = 8) (hsl : 1616 ≤ sp.toNat) :
     ∀ k i, i + k + 1 = ns.length → giLoop E Φ sp ra dq' pm' pm Gr ns rest vals i := by
   intro k
   induction k with
@@ -520,7 +520,7 @@ spec_holds global_index_spec := by
   unfold rtCtx
   icases HC with ⟨%hpm, #Ht, #Hro⟩
   ihave #Hc := gi_code $$ Ht
-  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1600) (b := sp - 32) 196 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1616) (b := sp - 32) 198 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs2⟩ := slots_succ.1 $$ Hs2
   ihave ⟨⟨%w1, H1⟩, Hs2⟩ := slots_succ.1 $$ Hs2
   ihave ⟨⟨%w2, H2⟩, Hs2⟩ := slots_succ.1 $$ Hs2
@@ -594,7 +594,7 @@ spec_holds global_index_spec := by
   subst hb13 hb12 hb5 hb3
   ihave HG := HG $$ Hcnt
   have hal' : sp.toNat % 16 = 8 := hal
-  have hsl' : 1600 ≤ sp.toNat := hsl
+  have hsl' : 1616 ≤ sp.toNat := hsl
   ihave #HC : □ rtCtx pm $$ []
   · imodintro; unfold rtCtx; isplitr
     · ipureintro; exact hpm

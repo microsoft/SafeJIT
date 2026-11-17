@@ -133,10 +133,10 @@ variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
 /-- The resources of `emit_op` (all but the code). -/
 def xopR (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm) (Gr : Vector (BitVec 64) 16)
     (pm : Perm) (fa : Addr) (fn : List Byte) (s : Addr) (e : Em) (op : Nat) : IP :=
-  iprop(□ cCtx pm fa fn ∗ □ Φ 1 ∗ cpVarsF fa ∗ slots (Gr[4]! - 1848) 231 ∗ rtWorld ∗
+  iprop(□ cCtx pm fa fn ∗ □ Φ 1 ∗ cpVarsF fa ∗ slots (Gr[4]! - 1864) 233 ∗ rtWorld ∗
     ptsN (Gr[7]! + 128#64) (.own 1) rwPerm 8 s ∗ emAt s e ∗ bytesQ Gr[4]! dq' pm' (qword ra) ∗
     retK E Φ Gr[4]! ra dq' pm' Gr (fun _ => iprop(
-      ⌜e.sp - cPops op + cPushes op ≤ 30000⌝ ∗ slots (Gr[4]! - 1848) 231 ∗ rtWorld ∗ cpVarsF fa ∗
+      ⌜e.sp - cPops op + cPushes op ≤ 30000⌝ ∗ slots (Gr[4]! - 1864) 233 ∗ rtWorld ∗ cpVarsF fa ∗
       ptsN (Gr[7]! + 128#64) (.own 1) rwPerm 8 s ∗
       emAt s (e.emitOpEffect op (cPops op) (cPushes op)))))
 
@@ -145,7 +145,7 @@ theorem xop_go {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401a80#64) (hpr' : pm'.r = true)
     (hk : ∀ i ∈ [3, 4, 5, 7, 12, 13, 14, 15], (f .GPR)[i]! = Gr[i]!)
-    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1856 ≤ Gr[4]!.toNat)
+    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1872 ≤ Gr[4]!.toNat)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 op)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 (cPops op))
     (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 (cPushes op)) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
@@ -157,10 +157,10 @@ theorem xop_go {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {
   rw [hk 4 (by decide), hk 7 (by decide)] at M
   unfold xopR
   iintro ⟨#HC, #HΦ, HV, Hs, HW, Hfs, HE, Hra, K⟩
-  ihave ⟨Hs1, Hs⟩ := (slots_split (b := Gr[4]! - 1840) 1 230 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs1, Hs⟩ := (slots_split (b := Gr[4]! - 1856) 1 232 (by bv_omega)).1 $$ Hs
   iapply M $$ HC HΦ HV Hs HW Hfs HE Hra
   iintro %f' %hret ⟨%hle, Hs, HW, HV, Hfs, HE⟩ Hra
-  ihave Hs := slots_cat 1 230 (by bv_omega) $$ Hs1 Hs
+  ihave Hs := slots_cat 1 232 (by bv_omega) $$ Hs1 Hs
   have hret' := hret.mono (Gr := Gr) (fun i hi => by
     simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
     exact hk i (by simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false]; omega))
@@ -171,7 +171,7 @@ theorem xop_go {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {
 theorem xop_j32 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte}
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401b32#64) (hpr' : pm'.r = true) (hx : XS (f .GPR) Gr op)
-    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1856 ≤ Gr[4]!.toNat)
+    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1872 ≤ Gr[4]!.toNat)
     (h2 : gpr32 f 2 = BitVec.ofNat 32 (cPops op)) (h1 : gpr32 f 1 = BitVec.ofNat 32 (cPushes op)) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
     ⊢ □ codeAt 0x401b00#64 opCode -∗ xopR E Φ ra dq' pm' Gr pm fa fn s e op -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -184,7 +184,7 @@ theorem xop_j32 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} 
 theorem xop_jd0 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte}
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401bd0#64) (hpr' : pm'.r = true) (hx : XS (f .GPR) Gr op)
-    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1856 ≤ Gr[4]!.toNat)
+    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1872 ≤ Gr[4]!.toNat)
     (h2 : cPops op = 2) (h1 : gpr32 f 1 = BitVec.ofNat 32 (cPushes op)) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
     ⊢ □ codeAt 0x401b00#64 opCode -∗ xopR E Φ ra dq' pm' Gr pm fa fn s e op -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -197,7 +197,7 @@ theorem xop_jd0 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} 
 theorem xop_j69 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte}
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401b69#64) (hpr' : pm'.r = true) (hx : XS (f .GPR) Gr op)
-    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1856 ≤ Gr[4]!.toNat)
+    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1872 ≤ Gr[4]!.toNat)
     (h2 : cPops op = 1) (h1 : gpr32 f 1 = BitVec.ofNat 32 (cPushes op)) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
     ⊢ □ codeAt 0x401b00#64 opCode -∗ xopR E Φ ra dq' pm' Gr pm fa fn s e op -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -210,7 +210,7 @@ theorem xop_j69 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} 
 theorem xop_jb5 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte}
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401bb5#64) (hpr' : pm'.r = true) (hx : XS (f .GPR) Gr op)
-    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1856 ≤ Gr[4]!.toNat)
+    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1872 ≤ Gr[4]!.toNat)
     (h2 : cPops op = 0) (h1 : gpr32 f 1 = BitVec.ofNat 32 (cPushes op)) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
     ⊢ □ codeAt 0x401b00#64 opCode -∗ xopR E Φ ra dq' pm' Gr pm fa fn s e op -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -224,7 +224,7 @@ theorem xop_jb5 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} 
 theorem xop_jb0 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte}
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401bb0#64) (hpr' : pm'.r = true) (hx : XS (f .GPR) Gr op)
-    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1856 ≤ Gr[4]!.toNat)
+    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1872 ≤ Gr[4]!.toNat)
     (h2 : cPops op = 0) (h1 : cPushes op = 1) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
     ⊢ □ codeAt 0x401b00#64 opCode -∗ xopR E Φ ra dq' pm' Gr pm fa fn s e op -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -235,7 +235,7 @@ theorem xop_jb0 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} 
 theorem xop_j40 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte}
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401b40#64) (hpr' : pm'.r = true) (hx : XS (f .GPR) Gr op)
-    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1856 ≤ Gr[4]!.toNat)
+    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1872 ≤ Gr[4]!.toNat)
     (h2 : cPops op = 2) (h1 : cPushes op = 4) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
     ⊢ □ codeAt 0x401b00#64 opCode -∗ xopR E Φ ra dq' pm' Gr pm fa fn s e op -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -252,7 +252,7 @@ set_option maxHeartbeats 8000000 in
 theorem xop_m61 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte}
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401b61#64) (hpr' : pm'.r = true) (hx : XS (f .GPR) Gr op)
-    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1856 ≤ Gr[4]!.toNat)
+    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1872 ≤ Gr[4]!.toNat)
     (h1 : gpr32 f 1 = BitVec.ofNat 32 (cPushes op)) (_hle : op ≤ 44)
     (hp : cPops op = if 8 ≤ op ∧ op ≤ 26 then 2 else 1) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
     ⊢ □ codeAt 0x401b00#64 opCode -∗ xopR E Φ ra dq' pm' Gr pm fa fn s e op -∗
@@ -278,7 +278,7 @@ set_option maxHeartbeats 8000000 in
 theorem xop_m75 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte}
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401b75#64) (hpr' : pm'.r = true) (hx : XS (f .GPR) Gr op)
-    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1856 ≤ Gr[4]!.toNat)
+    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1872 ≤ Gr[4]!.toNat)
     (hle : op ≤ 44) (hpu : cPushes op = 1) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
     ⊢ □ codeAt 0x401b00#64 opCode -∗ xopR E Φ ra dq' pm' Gr pm fa fn s e op -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -323,7 +323,7 @@ theorem xop_m75 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} 
 theorem xop_main {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte}
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401b00#64) (hpr' : pm'.r = true) (hx : XS (f .GPR) Gr op)
-    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1856 ≤ Gr[4]!.toNat)
+    (hal : Gr[4]!.toNat % 16 = 8) (hsl : 1872 ≤ Gr[4]!.toNat)
      (hop : op < 256) (hpo : cPops op ≤ e.sp) :
     ⊢ □ codeAt 0x401b00#64 opCode -∗ xopR E Φ ra dq' pm' Gr pm fa fn s e op -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
