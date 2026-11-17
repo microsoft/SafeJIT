@@ -236,4 +236,120 @@ theorem vb_jcomp {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} 
     iexists fb, calls, loops, deopts, jn, _; iframe; isplitr; · ipureintro; exact hfb
     iexact Hcs
 
+set_option maxHeartbeats 32000000 in
+/-- **`JMP`** (`0x4059b0`): jump to the target; at a loop header, try on-stack replacement into
+the function's JIT code (compiling it once the loop is hot). -/
+theorem vb_jmp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Addr} {fi : FnInfo}
+    (hfx : VbFx A p fi) :
+    ⊢ vbCx Φ A -∗ □ vbLoop HG0 E Φ A p fi -∗ vbH HG0 E Φ A p fi Op.JMP := by
+  vb_pre 0x4059b0#64
+  obtain ⟨-, hdt, hl3⟩ := vb_jmp_wf hop hw
+  have htg := hfx.fx.tg pc (by rw [hd]; omega) (.inl hop)
+  have ht := depth_pc hdt
+  have hu16 : fi.fc.u16 (pc + 1) < 65536 := by
+    unfold FnCode.u16 FnCode.byte; have := (fi.fc.code.getD (pc + 1) 0).isLt
+    have := (fi.fc.code.getD (pc + 1 + 1) 0).isLt; omega
+  have hs : ls.length = fi.fc.nlocals ∧ fi.fc.depthAt (fi.fc.u16 (pc + 1)) = st.length ∧
+      st.length ≤ fi.fc.maxStack ∧ ls.length + st.length + n = A.m := ⟨hls, hdt, hsm, hm⟩
+  ihave ⟨#Ho, Hfr⟩ := vbFr_obj (HG := HG1) $$ Hfr
+  ihave #Hu := vb_code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
+  have ec : Gr[14]! + Gr[5]! + 1#64 = fi.codeP + BitVec.ofNat 64 (pc + 1) := by
+    rw [h14, h5]; bv_omega
+  xstep Hc with Hu (v := BitVec.ofNat 16 (fi.fc.u16 (pc + 1)))
+  all_goals vc_side (try rw [ec])
+  all_goals vc_side (try pside)
+  have a3 : (f .GPR)[3]! = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_self]
+    apply BitVec.eq_of_toNat_eq; simp; omega
+  have hR : VbRS A p fi f pc (ls.length + st.length) := by
+    refine ⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h4, h12, h13, h14, h15]
+  obtain ⟨_, a4, a12, a13, a14, a15⟩ := hR
+  clear hgpr
+  generalize hG2 : f .GPR = Gr2 at *
+  xstep Hc
+  xstep Hc
+  have hR2 : VbRS A p fi f pc (ls.length + st.length) := by
+    refine ⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, a4, a12, a13, a14, a15]
+  have b3 : (f .GPR)[3]! = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by
+    simp (disch := decide) only [hgpr, a3]
+  split at hrip <;> rename_i hb
+  · iapply vb_jgo (HG1 := HG1) hR2 b3 hu16 hrip $$ Hc IH [Hv Hsl Hfr]
+    unfold vbResE vbRes
+    iframe
+    ipureintro; exact hs
+  ihave #HRo := vbCx_Ro $$ HX
+  ihave #O0 := vb_ro_b 0 (by decide) $$ HRo
+  ihave #O0 := cell_ptsN1 $$ O0
+  rw [ptsN_eq_bytes 1 (&opt#64 + BitVec.ofNat 64 0)]
+  xstep Hc with O0 (v := A.ob.getD 0 0)
+  all_goals vc_side (try pside)
+  xstep Hc
+  have hR3 : VbRS A p fi f pc (ls.length + st.length) := by
+    refine ⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, a4, a12, a13, a14, a15]
+  have c3 : (f .GPR)[3]! = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by
+    simp (disch := decide) only [hgpr, a3]
+  split at hrip <;> rename_i hb
+  · iapply vb_jgo (HG1 := HG1) hR3 c3 hu16 hrip $$ Hc IH [Hv Hsl Hfr]
+    unfold vbResE vbRes
+    iframe
+    ipureintro; exact hs
+  ihave ⟨HW, Hfr⟩ := vbFrW_open (HG := HG1) $$ Hfr
+  ihave ⟨Hb, Hcl⟩ := vb_rtWorld_fn $$ Ho HW
+  unfold fnBody
+  icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, Hjo, Hn, #Hcs⟩
+  rw [ptsN_eq_bytes 1 (p + 112#64) nb]
+  xstep Hc with Hn (v := nb)
+  all_goals vc_side (try rw [a15])
+  all_goals vc_side (try pside)
+  xstep Hc
+  have hR4 : VbRS A p fi f pc (ls.length + st.length) := by
+    refine ⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, a4, a12, a13, a14, a15]
+  have d3 : (f .GPR)[3]! = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by
+    simp (disch := decide) only [hgpr, a3]
+  ihave Hn := ptsN_of_bytes $$ Hn
+  split at hrip <;> rename_i hb
+  · iapply vb_jgo (HG1 := HG1) hR4 d3 hu16 hrip $$ Hc IH [Hv Hsl Hfr Hcl Hfb Hca Hlo Hde Hj Hjo Hn]
+    unfold vbResE vbRes
+    iframe Hv Hsl
+    isplitr; · ipureintro; exact hs
+    iapply vbFrW_close
+    iframe Hfr
+    iapply Hcl
+    iexists fb, calls, loops, deopts, j, nb; iframe; isplitr; · ipureintro; exact hfb
+    iexact Hcs
+  rw [ptsN_eq_bytes 8 (p + 104#64) j]
+  xstep Hc with Hj (v := j)
+  all_goals vc_side (try rw [a15])
+  all_goals vc_side (try pside)
+  xstep Hc
+  xstep Hc
+  have hR5 : VbRS A p fi f pc (ls.length + st.length) := by
+    refine ⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, a4, a12, a13, a14, a15]
+  have e3 : (f .GPR)[3]! = BitVec.ofNat 64 (fi.fc.u16 (pc + 1)) := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, a3]
+  have e7 : (f .GPR)[7]! = j := by
+    simp (disch := decide) only [hgpr, vector_set!_getElem!_self]
+  ihave Hj := ptsN_of_bytes $$ Hj
+  split at hrip <;> rename_i hz
+  · have hj0 : j = 0 := by
+      revert hz; cases h : (j == 0) <;> simp_all
+    subst hj0
+    iapply vb_jcomp hfx hR5 e3 ht htg hs hrip $$ HX IH [Hcl Hfb Hca Hlo Hde Hj Hjo Hn] Hv Hsl Hfr
+    iapply Hcl
+    iexists fb, calls, loops, deopts, 0, nb; iframe; isplitr; · ipureintro; exact hfb
+    iexact Hcs
+  · have hj0 : j ≠ 0 := by
+      intro h; subst h; simp at hz
+    ihave #Hjc := vb_jitOk_code hj0 $$ Hjo
+    iapply vb_jtry hfx hR5 e3 e7 ht htg hs hrip $$ HX IH Hjc Hj [Hcl Hfb Hca Hlo Hde Hn] Hv Hsl Hfr
+    iintro %j' Hj Hjo
+    iapply Hcl
+    iexists fb, calls, loops, deopts, j', nb; iframe; isplitr; · ipureintro; exact hfb
+    iexact Hcs
+
 end SafeJIT.X86.Sep
