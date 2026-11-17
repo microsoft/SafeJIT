@@ -224,7 +224,6 @@ spec_holds finish_function_spec := by
   isplitl []
   · ipureintro; exact h0
   · iexact Hv
-  all_goals sorry
 
 end main
 
