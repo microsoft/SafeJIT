@@ -438,3 +438,10 @@ import SafeJITX86.Sep.MainIter
 import SafeJITX86.Sep.MainLat
 import SafeJITX86.Sep.MainHead
 import SafeJITX86.Sep.Main
+import SafeJITX86.StartOn
+import SafeJITX86.Sep.BootSeg3
+import SafeJITX86.Sep.BootRt
+import SafeJITX86.Sep.BootData
+import SafeJITX86.Sep.Intf.Boot
+import SafeJITX86.Sep.BootMain
+import SafeJITX86.Sep.Safe
