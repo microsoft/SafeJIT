@@ -78,6 +78,49 @@ theorem xtym_guardBoolT {ls st : List (BitVec 64)} {k : Int} (hk : k.toNat < st.
   xtym_guardBool RAX hk fun v hv => by
     rw [List.getElem?_eq_getElem hk] at hv; cases hv; exact hb
 
+/-- Code on `rax` that only clobbers `rax` (and the flags). -/
+theorem xtr_raxop {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} {m : JM Unit}
+    (hm : m = TEST 0 RAX RAX ∨ m = NEG 0 RAX ∨ m = NOT 0 RAX ∨ m = ALUI ALU_ADD 0 RAX 1 ∨
+      m = ALUI ALU_SUB 0 RAX 1)
+    (hA : XFr [RAX] A) : XTr ε q s m R A A := by
+  rcases hm with rfl | rfl | rfl | rfl | rfl
+  all_goals
+    xjplain
+    obtain ⟨hr', F⟩ := xb_fin (rs := [RAX]) hr hcfg hgpr (by xjfr <;> rfl) (by decide)
+    iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf⟩ HR
+
+theorem xtr_boxInt {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop}
+    (hA : XFr [RAX] A) : XTr ε q s (boxInt RAX) R A (fun g => A g ∧ IsNum (g .GPR)[RAX]!) := by
+  xjplain
+  obtain ⟨hr', F⟩ := xb_fin (rs := [RAX]) hr hcfg hgpr (by xjfr) (by decide)
+  iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf, ?_⟩ HR
+  have h14 := hr.2.2.2.2.2.2.1
+  simp only [R_INTBOX, R14] at h14
+  simp only [hgpr]; xjget
+  rw [h14]; unfold IsNum INT_BOX; right; bv_decide
+
+set_option maxHeartbeats 1000000 in
+/-- `setBool c`: a boolean in `rax`. -/
+theorem xtr_setBool {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} {c : Nat}
+    (hc : c = CC_E ∨ c = CC_NE ∨ c = CC_L ∨ c = CC_GE ∨ c = CC_LE ∨ c = CC_G)
+    (hA : XFr [RAX] A) : XTr ε q s (setBool c) R A (fun g => A g ∧ xbBool (g .GPR)[RAX]!) := by
+  rcases hc with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [CC_E, CC_NE, CC_L, CC_GE, CC_LE, CC_G]
+  all_goals
+  xjplain
+  obtain ⟨hr', F⟩ := xb_fin (rs := [RAX]) hr hcfg hgpr (by xjfr) (by decide)
+  iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf, ?_⟩ HR
+  have h15 := hr.2.2.2.2.2.2.2
+  simp only [R_FALSE, R15] at h15
+  simp only [hgpr]; xjget
+  rw [h15]
+  unfold xbBool V_TRUE V_FALSE
+  generalize gprAt _ 0 = x
+  split <;> bv_decide
+
+theorem xtr_deoptT {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c : Nat} (hc : c < 16) :
+    XTr ε q s (deoptIf (some c)) R (fun _ => True) (fun _ => True) :=
+  XTr.conseq (xtr_deoptIf hc (fun _ _ _ _ _ _ _ _ _ h => h)) (fun _ h => h) (fun _ _ => trivial)
+
 section
 variable [HG : HeapGS]
 
