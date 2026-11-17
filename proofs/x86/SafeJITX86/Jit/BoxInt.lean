@@ -2,6 +2,7 @@
 `box_int.constprop.0` (`0x40a200`, `src/x86_64/jit.c`): `box_int(j, RAX)`, five inlined `put8`s
 appending `mov eax, eax; or rax, r14`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.PutBase
 import SafeJITX86.Jit.Intf.Helpers
 

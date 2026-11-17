@@ -1,6 +1,7 @@
 /-
 `sprintf` in separation logic.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Snprintf
 
 set_option linter.unusedSectionVars false

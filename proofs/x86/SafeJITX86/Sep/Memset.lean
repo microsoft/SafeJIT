@@ -27,6 +27,7 @@
 
 An odd length peels off the first byte; the loop then stores two bytes per iteration.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Memset
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges

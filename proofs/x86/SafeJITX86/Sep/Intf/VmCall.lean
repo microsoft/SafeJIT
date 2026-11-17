@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJIT.Holds
 import SafeJITX86.Sep.Intf.Natives
 import SafeJITX86.Sep.Intf.Binop

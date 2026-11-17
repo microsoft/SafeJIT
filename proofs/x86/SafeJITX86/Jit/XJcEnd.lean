@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XJc
 
 /-! # `jit_compile`'s second half from the fixups and the end -/

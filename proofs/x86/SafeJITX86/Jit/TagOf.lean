@@ -2,6 +2,7 @@
 `tag_of` (`0x4093c0`, `src/x86_64/jit.c`): `emit` of `mov r11, r` and four inlined `put8`s
 appending `shr r11, 48`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.PutBase
 import SafeJITX86.Jit.Intf.Helpers
 

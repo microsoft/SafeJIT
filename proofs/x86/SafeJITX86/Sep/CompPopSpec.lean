@@ -1,6 +1,7 @@
 /-
 `emit_pop` on x86: the top-level `spec_holds emit_pop_spec`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompPopMain
 
 set_option linter.unusedSectionVars false

@@ -26,6 +26,7 @@ two C strings and returns zero only if they are equal.
     4107c9: movzbl (%rsi),%ecx
     4107cc: jmp    4107b7
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Strcmp
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges

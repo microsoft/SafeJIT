@@ -46,9 +46,9 @@ structure Cfg (f : Regs) : Prop where
 theorem ExecPost.cfg {entry sp : BitVec 64} {f : Regs} (h : ExecPost entry sp f) : Cfg f := by
   cases h; constructor <;> assumption
 
-/-- Instruction addresses: the text segment lies far below the canonical hole;
-the bound also leaves room for a 15-byte instruction. -/
-def TextPC (pc : BitVec 64) : Prop := pc < 0x7fff00000000#64
+/-- Instruction addresses: below `userTop` (`2^47 - 4096`, the top of user space), which
+leaves room for a 15-byte instruction below the canonical hole. -/
+def TextPC (pc : BitVec 64) : Prop := pc < 0x7ffffffff000#64
 
 /-- Low 32 bits of GPR `i`. -/
 def gpr32 (f : Regs) (i : Nat) : BitVec 32 := ((f .GPR)[i]!).setWidth 32

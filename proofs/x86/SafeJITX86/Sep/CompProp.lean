@@ -2,6 +2,7 @@
 `emit_prop(c, op, nm)` (`0x401c20`) in the separation logic: a property access with a fresh
 inline cache.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompProp
 import SafeJITX86.Sep.Intf.CompOps
 import SafeJITX86.Sep.Intf.CompErr

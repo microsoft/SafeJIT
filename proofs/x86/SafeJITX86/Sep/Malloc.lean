@@ -23,6 +23,7 @@ over the shared model `SafeJIT.Sep.Model.Malloc`.
     40f7d9: nopl   0x0(%rax)
     40f7e0: ret
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.Malloc
 import SafeJITX86.Sep.StepTac
 import SafeJITX86.Bridges

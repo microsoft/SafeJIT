@@ -1,6 +1,7 @@
 /-
 `load_lv(c, lv)` (`0x4023e0`) and `store_lv(c, lv)` (`0x402230`) in the separation logic.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompLv
 import SafeJITX86.Sep.Intf.CompOps
 import SafeJITX86.Sep.Intf.CompProp

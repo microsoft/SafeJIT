@@ -2,6 +2,7 @@
 `primary_postfix` (`0x402620`): the postfix loop head `0x402680` (by Löb induction: the loop
 invariant `ppH`), the prologue, and the specification `pp_spec`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompPPQ
 import SafeJITX86.Sep.CompPPS
 import SafeJITX86.Sep.CompPPW

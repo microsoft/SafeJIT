@@ -2,6 +2,7 @@
 `to_int32.part.0` (`0x406f50`): `to_number`, then the reduction modulo `2^32` (x87 `fprem`, and
 `fmod` when the remainder is a NaN), proving `to_int32_spec`.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.BinopMod
 import SafeJITX86.Sep.Intf.ToInt32
 import SafeJITX86.BridgeX87Rip

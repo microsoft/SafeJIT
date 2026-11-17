@@ -4,6 +4,7 @@ The wrappers `strtoull` (`0x410f10`), `strtol` (`0x410f50`) and `atoi` (`0x410fc
 (`sp - 8`) and `*ovf` (`sp - 4`), calls `parse_int` and reads the flags back; `strtol`
 and `atoi` may also write `errno`.  Only safety is specified.
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.StrtolParse
 
 set_option linter.unusedSectionVars false

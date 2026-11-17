@@ -1,4 +1,6 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XJState
+import SafeJITX86.Jit.Intf.Emitter
 
 /-! The interface of the code-buffer-only emitter helpers of `src/x86_64/jit.c` that `jit_compile`
 calls: `branch_fwd`, `CALL_M.constprop.0`, `LI`, `tag_of`, `set_bool`, `box_int.constprop.0` and

@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Value
 import SafeJITX86.Sep.Runtime
 import SafeJITX86.Sep.HeapStr

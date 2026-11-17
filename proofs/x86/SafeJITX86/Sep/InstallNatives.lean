@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Globals
 import SafeJITX86.Sep.Intf.Runtime
 

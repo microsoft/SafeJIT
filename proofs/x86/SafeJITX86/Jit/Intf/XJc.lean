@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJIT.Holds
 import SafeJITX86.Jit.Intf.XJState
 import SafeJITX86.Jit.Intf.Model
@@ -190,7 +191,7 @@ spec_theorem xjc_fin {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {
 /-- **`jit_compile`, the second half** (`0x40b799` → return): the fixups, then `NULL` or the
 JIT code. `hmm` is the one fact about `mmap` the proof cannot get from its specification: a
 mapping ends below the bound of the step bridges (`x86JitFits`). It is false as long as
-`x86JitFits` is stricter than `MmapOk` (the bridges' `TextPC` bound `0x7fff00000000` is below
+`x86JitFits` is stricter than `MmapOk` (the bridges' `TextPC` bound `0x7ffffffff000` is below
 `userTop`); once `TextPC` is relaxed to `userTop` it is provable and is to be discharged. -/
 spec_theorem xjc_end {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f g : Regs}
     {os : OS} {pm : Perm} {Ee : Addr} {ob : List Byte} {p pmp : Addr} {fi : FnInfo} {fb : List Byte}

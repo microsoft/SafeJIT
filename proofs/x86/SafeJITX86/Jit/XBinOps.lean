@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XBinOps
 import SafeJITX86.Jit.XBinDblB
 import SafeJITX86.Jit.XPcMap

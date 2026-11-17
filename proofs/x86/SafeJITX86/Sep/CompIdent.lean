@@ -2,6 +2,7 @@
 `expect_ident` (`0x401e20`): the copy-and-advance tail and the entry (the keyword search and
 the advance are in `CompIdentKw`).
 -/
+import SafeJITX86.SpecParam
 import SafeJITX86.Sep.CompIdentKw
 import SafeJITX86.Sep.Intf.Memcpy
 import SafeJITX86.Sep.Intf.Runtime
