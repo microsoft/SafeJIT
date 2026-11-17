@@ -373,3 +373,14 @@ import SafeJITX86.Sep.PropSetErr
 import SafeJITX86.Sep.PropSetHit
 import SafeJITX86.Sep.PropSetSlow
 import SafeJITX86.Sep.PropSet
+import SafeJITX86.Sep.Intf.CompFin
+import SafeJITX86.Sep.Intf.CompVarDecl
+import SafeJITX86.Sep.Intf.CompStmtDef
+import SafeJITX86.Sep.Intf.CompStmtE
+import SafeJITX86.Sep.Intf.CompFD
+import SafeJITX86.Sep.Intf.CompStmtG
+import SafeJITX86.Sep.CompFinLemmas
+import SafeJITX86.Sep.CompFinB
+import SafeJITX86.Sep.CompFinC
+import SafeJITX86.Sep.CompFinM
+import SafeJITX86.Sep.CompFin
