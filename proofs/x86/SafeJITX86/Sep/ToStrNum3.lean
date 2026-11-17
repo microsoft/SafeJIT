@@ -23,6 +23,20 @@ theorem ofNat_add2 (x : BitVec 64) (a b : Nat) :
     x + BitVec.ofNat 64 a + BitVec.ofNat 64 b = x + BitVec.ofNat 64 (a + b) := by
   bv_omega
 
+theorem and_m8 (x : BitVec 64) : x &&& 0xfffffffffffffff8#64 = x >>> 3 <<< 3 := by
+  rw [BitVec.shiftLeft_ushiftRight]; rfl
+
+theorem al8 (sp : BitVec 64) (σ : Nat) (hal : sp.toNat % 16 = 8) (hσ : σ ≤ 1) :
+    (sp - 120#64 + BitVec.ofNat 64 σ + 8#64) &&& 0xfffffffffffffff8#64 = sp - 112#64 := by
+  rw [and_m8]; bv_omega
+
+set_option hygiene false in
+/-- The side goals of a load at offset `o` of the region `hdat`, the address by `rs`. -/
+macro "bl " o:term:max " [" rs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| first
+  | exact can_at huser (off := $o) (by omega) (by first | (simp only [$rs,*]; done) | (simp only [$rs,*]; bv_omega))
+  | exact hdat.ld_at hfit (off := $o) (by omega) (by first | (simp only [$rs,*]; done) | (simp only [$rs,*]; bv_omega))
+  | exact hdat.rd_at hfit rfl (off := $o) (by omega) (by first | (simp only [$rs,*]; done) | (simp only [$rs,*]; bv_omega)))
+
 section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds fwrite_spec.Stmt] [SafeJIT.Holds libc_exit_spec.Stmt]
