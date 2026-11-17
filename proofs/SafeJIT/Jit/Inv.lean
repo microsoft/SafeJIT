@@ -77,7 +77,7 @@ spec_holds wp_exit := by
   · ipureintro; exact ha0.trans (updX_same _ _ _ (by decide))
   iexists pc, ls, st, ε.N - (ls.length + st.length)
   isplitr
-  · ipureintro; omega
+  · ipureintro; exact ⟨by omega, by omega, hR⟩
   unfold frameAt
   iframe
   ipureintro; exact ⟨hls, hd, hms⟩

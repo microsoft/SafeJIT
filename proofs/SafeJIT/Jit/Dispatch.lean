@@ -101,7 +101,8 @@ theorem CodeWF.pc32 {m : FnCode} (h : m.CodeWF) {pc : Nat} (hpc : pc < m.len) : 
 
 /-- The deopt stub of step `m`. -/
 theorem KD_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len)
-    (hd : ε.i.fc.depthAt (traj ε.i m).1 = st.length) (hls : ls.length = ε.i.fc.nlocals) :
+    (hd : ε.i.fc.depthAt (traj ε.i m).1 = st.length) (hls : ls.length = ε.i.fc.nlocals)
+    (hR : ε.Reach ⟨(traj ε.i m).1, ls, st⟩) :
     ⊢ jCtx ε Φ -∗ KD ε Φ ((stepS ε.i m).buf.length + 1) (stepS ε.i m) ls st := by
   iintro #Hj
   ihave %hp := jCtx_facts $$ Hj
@@ -116,12 +117,13 @@ theorem KD_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len)
     (liCode T0 (traj ε.i m).1).length + (liCode T1 (ε.i.fc.depthAt (traj ε.i m).1)).length by
       unfold stepS; omega] at ho1 ho2 hC
   unfold stepS
-  iapply (wp_stub hr hf hpc hd hls hC ho1 ho2) $$ Hj R
+  iapply (wp_stub hr hf hpc hd hls hC ho1 ho2 hR) $$ Hj R
 
 /-- Falling through to the next step `m + 1`. -/
 theorem KF_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1)
-    (n : Nat) (hn : ε.i.fc.depthAt (traj ε.i (m + 1)).1 = n) :
-    ⊢ jCtx ε Φ -∗ SS ε Φ (m + 1) -∗ KF ε Φ (stepS ε.i m) n := by
+    (n : Nat) (hn : ε.i.fc.depthAt (traj ε.i (m + 1)).1 = n) {R : List (BitVec 64) → List (BitVec 64) → Prop}
+    (hRR : ∀ ls' st', R ls' st' → ε.Reach ⟨(traj ε.i (m + 1)).1, ls', st'⟩) :
+    ⊢ jCtx ε Φ -∗ SS ε Φ (m + 1) -∗ KF ε Φ (stepS ε.i m) n R := by
   iintro #Hj #HS
   ihave %hp := jCtx_facts $$ Hj
   obtain ⟨hok, hwf, -⟩ := hp
@@ -130,7 +132,7 @@ theorem KF_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.
   obtain ⟨t1, t2, t3⟩ := traj_succ_ty hok m hpc (CodeWF.pc32 hwf hpc) hd'
   have hpc' : (traj ε.i (m + 1)).1 < ε.i.fc.len := depthAt_nonneg (by omega)
   unfold KF
-  iintro %x %f %ls %st %⟨hr, hf, hls, hst⟩ #Ht R HV
+  iintro %x %f %ls %st %⟨hr, hf, hls, hst, hR⟩ #Ht R HV
   ihave #Ht' : tyOk (preInsn (traj ε.i (m + 1)).1 ε.i (traj ε.i (m + 1)).2) ls st $$ []
   · by_cases htg : ε.i.tgts.getD (traj ε.i (m + 1)).1 0 ≠ 0
     · iapply (tyOk_pre_tgt htg)
@@ -142,22 +144,23 @@ theorem KF_step (m : Nat) (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.
   unfold SS
   by_cases hg : (stepS ε.i m).guards = []
   · rw [show (stepS ε.i m).buf.length = (traj ε.i (m + 1)).2.buf.length from hN0 hg]
-    iapply HS $$ %x %f %ls %st %⟨hpc', by omega, hr, hf, hls⟩ Ht' R HV
+    iapply HS $$ %x %f %ls %st %⟨hpc', by omega, hr, hf, hls, hRR _ _ hR⟩ Ht' R HV
   · obtain ⟨hN, hl0, hl1, -, -, hseg⟩ := hG hg
     have h0 := (Seg.cons.1 hseg).1
     ihave #Hc := jCtx_code $$ Hj
     unfold stepS
     iapply (wp_encJ h0 (by rw [patchOk_encJ]; simp only [poff, decide_eq_true_eq]; omega)) $$ Hc
     iintro !>
-    iapply HS $$ %x %f %ls %st %⟨hpc', by omega, hr, hf, hls⟩ Ht' R
+    iapply HS $$ %x %f %ls %st %⟨hpc', by omega, hr, hf, hls, hRR _ _ hR⟩ Ht' R
     inext; iexact HV
 
 /-- A jump target (marked by `tgts`) is the code of some step, with no type facts. -/
-theorem KJ_of {t : Nat} (ht : ε.i.tgts.getD t 0 ≠ 0) :
-    ⊢ □ ▷ (∀ m, SS ε Φ m) -∗ ▷ KJ ε Φ t := by
+theorem KJ_of {t : Nat} (ht : ε.i.tgts.getD t 0 ≠ 0) {R : List (BitVec 64) → List (BitVec 64) → Prop}
+    (hRR : ∀ ls st, R ls st → ε.Reach ⟨t, ls, st⟩) :
+    ⊢ □ ▷ (∀ m, SS ε Φ m) -∗ ▷ KJ ε Φ t R := by
   iintro #IH !>
   unfold KJ
-  iintro %x %f %ls %st %⟨hr, hf, hls, hd, hpm⟩ R HV
+  iintro %x %f %ls %st %⟨hr, hf, hls, hd, hpm, hR⟩ R HV
   have htl : t < ε.i.fc.len := depthAt_nonneg (by omega)
   obtain ⟨v, hv, -, hm⟩ := loopEnd_pcMap ε.i htl
   have hgv : (loopEnd ε.i).pcMap.getD t (-1) = v := by rw [List.getD_eq_getElem?_getD, hv]; rfl
@@ -169,13 +172,15 @@ theorem KJ_of {t : Nat} (ht : ε.i.tgts.getD t 0 ≠ 0) :
   ispecialize IH $$ %m
   unfold SS
   ihave Ht := tyOk_pre_tgt (s := (traj ε.i m).2) (ls := ls) (st := st) ht
-  iapply IH $$ %x %f %ls %st %⟨by rw [hmt]; exact htl, by rw [hmt]; exact hd, hr, hf, hls⟩ Ht R HV
+  iapply IH $$ %x %f %ls %st %⟨by rw [hmt]; exact htl, by rw [hmt]; exact hd, hr, hf, hls, by rw [hmt]; exact hRR _ _ hR⟩ Ht R HV
 
 /-- What remains to be shown for step `m`. -/
 def SGoal (ε : JEnv) (Φ : Byte → IP) (m : Nat) (x f : Nat → BitVec 64) (ls st : List (BitVec 64)) : IP := iprop(
   jCtx ε Φ -∗ □ ▷ (∀ m', SS ε Φ m') -∗
-  □ (∀ n : Nat, ⌜ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (n : Int)⌝ -∗
-    ∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ KF (HG := HG1) ε Φ (stepS ε.i m) n) -∗
+  □ (∀ (n : Nat) (R : List (BitVec 64) → List (BitVec 64) → Prop),
+    ⌜ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (n : Int)⌝ -∗
+    ⌜∀ ls' st', R ls' st' → ε.Reach ⟨(traj ε.i (m + 1)).1, ls', st'⟩⌝ -∗
+    ∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ KF (HG := HG1) ε Φ (stepS ε.i m) n R) -∗
   tyOk (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2) ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗
   WP (AExpr.run ⟨ipc ε.B (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2).buf.length, x, f⟩) {{ Φ }})
 
@@ -199,6 +204,21 @@ theorem SPre.setup {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   rw [P.d, Int.toNat_natCast] at hw
   refine ⟨hs, hc, by unfold stepS; rw [P.d, hop], hn, hw⟩
 
+omit G HG in
+/-- The frames related by `R` to that of step `m` are reachable if the bytecode steps to them. -/
+theorem SPre.reach {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
+    {R : List (BitVec 64) → List (BitVec 64) → Prop} {t : Nat}
+    (h : ∀ ls' st', R ls' st' → Bc.Steps ε.i.fc ε.i.consts ⟨(traj ε.i m).1, ls, st⟩ ⟨t, ls', st'⟩) :
+    ∀ ls' st', R ls' st' → ε.Reach ⟨t, ls', st'⟩ :=
+  fun _ _ hr => P.rc.trans (h _ _ hr)
+
+omit G HG in
+theorem SPre.next {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
+    {R : List (BitVec 64) → List (BitVec 64) → Prop} {pc' : Nat} (he : (traj ε.i (m + 1)).1 = pc')
+    (h : ∀ ls' st', R ls' st' → Bc.Steps ε.i.fc ε.i.consts ⟨(traj ε.i m).1, ls, st⟩ ⟨pc', ls', st'⟩) :
+    ∀ ls' st', R ls' st' → ε.Reach ⟨(traj ε.i (m + 1)).1, ls', st'⟩ := by
+  rw [he]; exact P.reach h
+
 theorem SG_CONST {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.CONST) : ⊢ SGoal ε Φ m x f ls st := by
   obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
@@ -207,7 +227,8 @@ theorem SG_CONST {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   opsimp [hop] at hms hu hnx en
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en]; exact hnx) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RConst ls st (ε.i.consts.getD (ε.i.fc.u16 ((traj ε.i m).1 + 1)) 0)) %(by rw [en]; exact hnx)
+    %(P.next (pc' := (traj ε.i m).1 + 3) (by omega) (by rintro _ _ ⟨rfl, w, hw, rfl⟩; exact .single (.const hop hw))) %HG Hj
   iapply (wp_CONST P.r P.f P.ls hu (by omega) hs hc) $$ Hj K Ht R HV
 
 omit G HG in
@@ -221,6 +242,18 @@ theorem split1 {α} {l : List α} (h : 1 ≤ l.length) : ∃ a v, l = a ++ [v] :
   obtain ⟨v, rfl⟩ := List.length_eq_one_iff.1 hb
   exact ⟨a, v, rfl⟩
 
+omit G HG in
+theorem split2 {α} {l : List α} (h : 2 ≤ l.length) : ∃ r a b, l = r ++ [a, b] := by
+  obtain ⟨r, t, rfl, ht⟩ := split_last l 2 h
+  match t, ht with
+  | [a, b], _ => exact ⟨r, a, b, rfl⟩
+
+omit G HG in
+theorem split3 {α} {l : List α} (h : 3 ≤ l.length) : ∃ r a b c, l = r ++ [a, b, c] := by
+  obtain ⟨r, t, rfl, ht⟩ := split_last l 3 h
+  match t, ht with
+  | [a, b, c], _ => exact ⟨r, a, b, c, rfl⟩
+
 theorem SG_POP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.POP) : ⊢ SGoal ε Φ m x f ls st := by
   obtain ⟨hs, hc, eS, en, hw⟩ := P.setup hop
@@ -230,7 +263,8 @@ theorem SG_POP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   obtain ⟨st, v, rfl⟩ := split1 hp
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %st.length %(by rw [en, hnx]; try simp) %HG Hj
+  ihave K := HK $$ %st.length %(RPush ls st []) %(by rw [en, hnx]; try simp)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by rintro _ _ ⟨rfl, rfl⟩; rw [List.append_nil]; exact .single (.pop hop))) %HG Hj
   iapply (wp_POP P.r P.f P.ls) $$ Hj K Ht R HV
 
 theorem SG_DUP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -241,7 +275,8 @@ theorem SG_DUP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   opsimp [hop] at hp hms hnx en
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RPush ls st (st.drop (st.length - 1))) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by obtain ⟨s0, v, rfl⟩ := split1 hp; rintro _ _ ⟨rfl, rfl⟩; simpa using Bc.Steps.single (Bc.Step.dup (fc := ε.i.fc) (cs := ε.i.consts) (st := s0) (v := v) hop))) %HG Hj
   iapply (wp_DUP (n := st.length - 1) P.r P.f P.ls (by omega) (by omega) hs hc) $$ Hj K Ht R HV
 
 theorem SG_DUP2 {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -252,7 +287,8 @@ theorem SG_DUP2 {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   opsimp [hop] at hp hms hnx en
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 2) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 2) %(RPush ls st (st.drop (st.length - 2))) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by obtain ⟨s0, u, v, rfl⟩ := split2 hp; rintro _ _ ⟨rfl, rfl⟩; simpa using Bc.Steps.single (Bc.Step.dup2 (fc := ε.i.fc) (cs := ε.i.consts) (st := s0) (u := u) (v := v) hop))) %HG Hj
   iapply (wp_DUP2 (n := st.length - 2) P.r P.f P.ls (by omega) (by omega) hs hc) $$ Hj K Ht R HV
 
 theorem SG_GET_LOCAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -263,7 +299,8 @@ theorem SG_GET_LOCAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls s
   opsimp [hop] at hp hms hu hnx en
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RPush ls st [ls.getD (ε.i.fc.u16 ((traj ε.i m).1 + 1)) 0]) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 3) (by omega) (by rintro _ _ ⟨rfl, rfl⟩; exact .single (.getLocal hop (by rw [P.ls]; exact hu)))) %HG Hj
   iapply (wp_GET_LOCAL P.r P.f P.ls (by rw [P.ls]; exact hu) (by omega) hs hc) $$ Hj K Ht R HV
 
 theorem SG_SET_LOCAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -276,7 +313,8 @@ theorem SG_SET_LOCAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls s
   simp only [List.length_append, List.length_singleton] at hm0
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %st.length %(by rw [en, hnx]; try simp) %HG Hj
+  ihave K := HK $$ %st.length %(RPush (ls.set (ε.i.fc.u16 ((traj ε.i m).1 + 1)) v) st []) %(by rw [en, hnx]; try simp)
+    %(P.next (pc' := (traj ε.i m).1 + 3) (by omega) (by rintro _ _ ⟨rfl, rfl⟩; rw [List.append_nil]; exact .single (.setLocal hop (by rw [P.ls]; exact hu)))) %HG Hj
   iapply (wp_SET_LOCAL P.r P.f P.ls (by rw [P.ls]; exact hu) (by omega) hs hc) $$ Hj K Ht R HV
 
 theorem SG_GET_GLOBAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -287,7 +325,8 @@ theorem SG_GET_GLOBAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls 
   opsimp [hop] at hp hms hu hnx en
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 3) (by omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.getGlobal r hop))) %HG Hj
   iapply (wp_GET_GLOBAL P.r P.f P.ls hu (by omega) hs hc) $$ Hj K Ht R HV
 
 theorem SG_SET_GLOBAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -300,20 +339,9 @@ theorem SG_SET_GLOBAL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls 
   simp only [List.length_append, List.length_singleton] at hm0
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %st.length %(by rw [en, hnx]; try simp) %HG Hj
+  ihave K := HK $$ %st.length %(RPush ls st []) %(by rw [en, hnx]; try simp)
+    %(P.next (pc' := (traj ε.i m).1 + 3) (by omega) (by rintro _ _ ⟨rfl, rfl⟩; rw [List.append_nil]; exact .single (.setGlobal hop))) %HG Hj
   iapply (wp_SET_GLOBAL P.r P.f P.ls hu (by omega) hs hc) $$ Hj K Ht R HV
-
-omit G HG in
-theorem split2 {α} {l : List α} (h : 2 ≤ l.length) : ∃ r a b, l = r ++ [a, b] := by
-  obtain ⟨r, t, rfl, ht⟩ := split_last l 2 h
-  match t, ht with
-  | [a, b], _ => exact ⟨r, a, b, rfl⟩
-
-omit G HG in
-theorem split3 {α} {l : List α} (h : 3 ≤ l.length) : ∃ r a b c, l = r ++ [a, b, c] := by
-  obtain ⟨r, t, rfl, ht⟩ := split_last l 3 h
-  match t, ht with
-  | [a, b, c], _ => exact ⟨r, a, b, c, rfl⟩
 
 omit G HG in
 theorem effect_un {m : FnCode} {pc : Nat} (h1 : 27 ≤ m.byte pc) (h2 : m.byte pc ≤ 32) :
@@ -342,7 +370,7 @@ theorem SG_NOFB {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
     (hop : ε.i.fc.byte (traj ε.i m).1 = c) (h : collectsFeedback c ∧ fbAt ε.i (traj ε.i m).1 = 0) :
     ⊢ SGoal ε Φ m x f ls st := by
   obtain ⟨hs, hc, eS, -, -⟩ := P.setup hop
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls P.rc; rw [eS] at hD
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   ihave D := hD $$ Hj
@@ -359,11 +387,12 @@ theorem SG_Un {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c :
   have hnx := hnx ⟨by simp [Op.JMP]; omega, by simp [Op.RETURN]; omega⟩
   obtain ⟨st, a, rfl⟩ := split1 hp
   simp only [List.length_append, List.length_singleton] at hm0 hnx
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls P.rc; rw [eS] at hD
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.unop r (by rw [hop]; exact h1) (by rw [hop]; exact h2)))) %HG Hj
   iapply (wp_Un h1 h2 hfb P.r P.f P.ls hm0 hs hc) $$ Hj D K Ht R HV
 
 theorem SG_GL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -375,11 +404,12 @@ theorem SG_GL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   opsimp [hop] at hp hnx en
   obtain ⟨st, a, rfl⟩ := split1 hp
   simp only [List.length_append, List.length_singleton] at hm0 hnx
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls P.rc; rw [eS] at hD
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.getLength r hop))) %HG Hj
   iapply (wp_GL hfb P.r P.f P.ls hm0 hs hc) $$ Hj D K Ht R HV
 
 theorem SG_GE {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -391,11 +421,12 @@ theorem SG_GE {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   opsimp [hop] at hp hnx en
   obtain ⟨st, a, b, rfl⟩ := split2 hp
   simp only [List.length_append, List.length_cons, List.length_nil] at hm0 hnx
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls P.rc; rw [eS] at hD
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.getElem r hop))) %HG Hj
   iapply (wp_GE hfb P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
 
 theorem SG_SE {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -407,11 +438,12 @@ theorem SG_SE {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   opsimp [hop] at hp hnx en
   obtain ⟨st, a, b, v, rfl⟩ := split3 hp
   simp only [List.length_append, List.length_cons, List.length_nil] at hm0 hnx
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls P.rc; rw [eS] at hD
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RPush ls st [v]) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by rintro _ _ ⟨rfl, rfl⟩; exact .single (.setElem hop))) %HG Hj
   iapply (wp_SE hfb P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
 
 theorem SG_NA {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -424,7 +456,8 @@ theorem SG_NA {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   simp only [List.length_append, hes] at hm0 hms hnx
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 3) (by omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.newArray r hop (by omega)))) %HG Hj
   iapply (wp_NA hes.symm P.r P.f P.ls (by omega) (by omega) hs hc) $$ Hj K Ht R HV
 
 theorem SG_NO {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -435,7 +468,8 @@ theorem SG_NO {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   opsimp [hop] at hms hnx en
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.newObject r hop))) %HG Hj
   iapply (wp_NO hop P.r P.f P.ls (by omega) hs hc) $$ Hj K Ht R HV
 
 theorem SG_GP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -448,7 +482,8 @@ theorem SG_GP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   simp only [List.length_append, List.length_singleton] at hms hnx
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en]; simpa [opSize, opArgBytes] using hnx) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en]; simpa [opSize, opArgBytes] using hnx)
+    %(P.next (pc' := (traj ε.i m).1 + 3) (by simp only [opSize, opArgBytes] at en; simp at en; omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.getProp r hop))) %HG Hj
   iapply (wp_GP hop hd P.r P.f P.ls hms hs hc) $$ Hj K Ht R HV
 
 theorem SG_SP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -462,7 +497,8 @@ theorem SG_SP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   simp only [List.length_append, List.length_cons, List.length_nil] at hms hnx
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en]; simpa [opSize, opArgBytes] using hnx) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en]; simpa [opSize, opArgBytes] using hnx)
+    %(P.next (pc' := (traj ε.i m).1 + 3) (by simp only [opSize, opArgBytes] at en; simp at en; omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.setProp r hop))) %HG Hj
   iapply (wp_SP hop hd P.r P.f P.ls hms hs hc) $$ Hj K Ht R HV
 
 theorem SG_CALL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -480,7 +516,8 @@ theorem SG_CALL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   simp only [List.length_append, List.length_cons, hb] at hm0 hms hnx
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega)
+  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 2) (by omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.call r hop (by omega))))
   iapply (wp_CALL hb.symm P.r P.f P.ls (by omega) hs hc) $$ Hj K Ht R HV
 
 theorem SG_JMP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
@@ -491,7 +528,8 @@ theorem SG_JMP {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   have ht := P.tg _ (by rw [P.d]; omega) (Or.inl hop)
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave J := KJ_of ht $$ IH
+  ihave J := KJ_of ht (R := RPush ls st [])
+    (P.reach (by rintro _ _ ⟨rfl, rfl⟩; rw [List.append_nil]; exact .single (.jmp hop))) $$ IH
   iapply (wp_JMP P.r P.f P.ls (by rw [hj]; try simp) hc) $$ Hj J R HV
 
 theorem SG_CJ {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c : Nat}
@@ -501,16 +539,20 @@ theorem SG_CJ {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c :
   obtain ⟨-, -, hp, hm0, -, -, -, -, -, hj, hnx, -⟩ := hw
   rw [genInsn_ret0 (by rcases hc' with rfl | rfl <;> simp [isBinop, Op.ADD, Op.SNE, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE])] at en
   have ht := P.tg _ (by rw [P.d]; omega) (Or.inr (hop ▸ hc'))
-  rcases hc' with rfl | rfl <;> opsimp [hop] at hp hj hnx en <;>
+  have hc0 := hc'
+  rcases hc' with h | h <;> opsimp [hop, h] at hp hj hnx en <;>
   · obtain ⟨st, v, rfl⟩ := split1 hp
     simp only [List.length_append, List.length_singleton] at hm0 hnx hj
-    have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+    have hD := KD_step (Φ := Φ) m P.pc P.d P.ls P.rc; rw [eS] at hD
     unfold SGoal; rw [eS]
     iintro #Hj #IH #HK #Ht R HV
     ihave D := hD $$ Hj
-    ihave K := HK $$ %st.length %(by rw [en, hnx]; try omega) %HG Hj
-    ihave J := KJ_of ht $$ IH
-    iapply (wp_CJ (by simp) hfb P.r P.f P.ls (by rw [hj]; try omega) (by omega) hs hc) $$ Hj D K J Ht R HV
+    ihave K := HK $$ %st.length %(RCJ ls st v (!decide (c = Op.JMP_IF_TRUE))) %(by rw [en, hnx]; try omega)
+      %(P.next (pc' := (traj ε.i m).1 + 3) (by omega)
+        (by rintro _ _ ⟨rfl, rfl, ht⟩; exact .single (Bc.cj_fall hop hc0 ht))) %HG Hj
+    ihave J := KJ_of ht (R := RCJ ls st v (decide (c = Op.JMP_IF_TRUE)))
+      (P.reach (by rintro _ _ ⟨rfl, rfl, ht⟩; exact .single (Bc.cj_jump hop hc0 ht))) $$ IH
+    iapply (wp_CJ hc0 hfb P.r P.f P.ls (by rw [hj]; try omega) (by omega) hs hc) $$ Hj D K J Ht R HV
 
 omit G HG in
 theorem preInsn_epilogue (i : JIn) (m : Nat) :
@@ -529,7 +571,7 @@ theorem SG_RETURN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   iclear HV
-  iapply (wp_RETURN P.r P.f P.ls (by omega) hs (preInsn_epilogue _ _) hc) $$ Hj R
+  iapply (wp_RETURN P.r P.f P.ls (by omega) hs (preInsn_epilogue _ _) hc ⟨_, P.rc, hop, by simp⟩) $$ Hj R
 
 theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c : Nat}
     (hop : ε.i.fc.byte (traj ε.i m).1 = c) (h1 : 8 ≤ c) (h2 : c ≤ 26) (hfb : fbAt ε.i (traj ε.i m).1 ≠ 0)
@@ -543,11 +585,12 @@ theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
   have hnx := hnx ⟨by simp [Op.JMP]; omega, by simp [Op.RETURN]; omega⟩
   obtain ⟨st, a, b, rfl⟩ := split2 hp
   simp only [List.length_append, List.length_cons, List.length_nil] at hm0 hnx
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls P.rc; rw [eS] at hD
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(by rw [en, hnx]; try omega) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.binop r (by rw [hop]; exact h1) (by rw [hop]; exact h2)))) %HG Hj
   by_cases hI : strategy ε.i (traj ε.i m).1 = S_INT
   · cases hcp : isCompare c
     · iapply (wp_BinIA hb hfb hI hcp P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
@@ -581,12 +624,18 @@ theorem SG_BinF {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
     have e1 : ((↑(st.length + 2 - 2 + 1) : Int).toNat - 1) = st.length := by omega
     rcases hj1 with h | h <;> opsimp [h] at hj hnx1 en <;> rw [e1] at hj hnx1 <;>
       exact ⟨by rw [en]; exact hnx1, hj⟩
-  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls; rw [eS] at hD
+  have hpn : (traj ε.i (m + 1)).1 = (traj ε.i m).1 + 4 := by
+    rcases hj1 with h | h <;> opsimp [h] at en <;> omega
+  have hb1 : Op.ADD ≤ ε.i.fc.byte (traj ε.i m).1 := by rw [hop]; exact h1
+  have hb2 : ε.i.fc.byte (traj ε.i m).1 ≤ Op.SNE := by rw [hop]; exact h2
+  have hD := KD_step (Φ := Φ) m P.pc P.d P.ls P.rc; rw [eS] at hD
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %st.length %hk.1 %HG Hj
-  ihave J := KJ_of ht $$ IH
+  ihave K := HK $$ %st.length %(RPush ls st []) %hk.1
+    %(P.next hpn (by rintro _ _ ⟨rfl, rfl⟩; rw [List.append_nil]; exact Bc.fused_fall hb1 hb2 hj1)) %HG Hj
+  ihave J := KJ_of ht (R := RPush ls st [])
+    (P.reach (by rintro _ _ ⟨rfl, rfl⟩; rw [List.append_nil]; exact Bc.fused_jump hb1 hb2 hj1)) $$ IH
   by_cases hI : strategy ε.i (traj ε.i m).1 = S_INT
   · iapply (wp_BinIF hb hfb hu hI P.r P.f P.ls (by omega) hk.2 hs hc) $$ Hj D K J Ht R HV
   by_cases hD2 : strategy ε.i (traj ε.i m).1 = S_DOUBLE
@@ -643,11 +692,13 @@ theorem SG_all {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) : �
 
 theorem HK_of {m : Nat} (hpc : (traj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.i.fc.depthAt (traj ε.i m).1) :
     ⊢ □ (∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ SS (HG := HG1) ε Φ (m + 1)) -∗
-      □ (∀ n : Nat, ⌜ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (n : Int)⌝ -∗
-        ∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ KF (HG := HG1) ε Φ (stepS ε.i m) n) := by
-  iintro #HS !> %n %hn %HG1 #Hj1
+      □ (∀ (n : Nat) (R : List (BitVec 64) → List (BitVec 64) → Prop),
+        ⌜ε.i.fc.depthAt (traj ε.i (m + 1)).1 = (n : Int)⌝ -∗
+        ⌜∀ ls' st', R ls' st' → ε.Reach ⟨(traj ε.i (m + 1)).1, ls', st'⟩⌝ -∗
+        ∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗ KF (HG := HG1) ε Φ (stepS ε.i m) n R) := by
+  iintro #HS !> %n %R %hn %hRR %HG1 #Hj1
   ihave #HS1 := HS $$ %HG1 Hj1
-  iapply (KF_step (HG := HG1) m hpc hd0 n hn) $$ Hj1 HS1
+  iapply (KF_step (HG := HG1) m hpc hd0 n hn hRR) $$ Hj1 HS1
 
 /-- One step of the main loop, given the next in any heap epoch. -/
 theorem SS_step (m : Nat) : ⊢ jCtx ε Φ -∗ □ ▷ (∀ m', SS ε Φ m') -∗
@@ -661,8 +712,8 @@ theorem SS_step (m : Nat) : ⊢ jCtx ε Φ -∗ □ ▷ (∀ m', SS ε Φ m') -�
     exact absurd ⟨hpc, by omega⟩ hp
   ihave #HK := HK_of (Φ := Φ) hp.1 hp.2 $$ HS
   unfold SS
-  iintro !> %x %f %ls %st %⟨hpc, hd, hr, hf, hls⟩ #Ht R HV
-  have P : SPre ε m x f ls st := ⟨hpc, hd, hr, hf, hls, hok, hwf, htg⟩
+  iintro !> %x %f %ls %st %⟨hpc, hd, hr, hf, hls, hrc⟩ #Ht R HV
+  have P : SPre ε m x f ls st := ⟨hpc, hd, hr, hf, hrc, hls, hok, hwf, htg⟩
   have hd' : ¬ ε.i.fc.depthAt (traj ε.i m).1 < 0 := by omega
   have hbl := (step_code hok m hpc (CodeWF.pc32 hwf hpc) hd').2.2.2.1
   rw [← hbl]

@@ -49,7 +49,7 @@ spec_holds wp_stub := by
   iapply (wp_jit_j h2' ho1 ho2) $$ Hc
   inext
   iapply (wp_exit (ls := ls) (st := st) (pc := pc) ((hr.upd (by decide) _).upd (by decide) _) hf
-    (hfc ▸ hpc) (hfc ▸ hd) (hfc ▸ hls) ?_ ?_) $$ Hj R
+    (hfc ▸ hpc) (hfc ▸ hd) (hfc ▸ hls) ?_ ?_ hR) $$ Hj R
   · rw [updX_ne _ _ _ _ (by decide), updX_same _ _ _ (by decide)]; exact extract_ofInt pc (by omega)
   · rw [updX_same _ _ _ (by decide), hd]; exact extract_ofInt _ (by omega)
 

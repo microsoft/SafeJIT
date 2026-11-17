@@ -104,7 +104,7 @@ spec_holds wp_NO := by
   iintro !> R
   unfold KF
   simp only [List.length_append]
-  iapply K $$ %_ %f %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %f %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf, hls, by simp, rfl, _, rfl⟩ [] R HV
   iapply (tyOk_pushT (s := SD) (t := AT_UNKNOWN) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr e1 e2 e3) $$ Ht

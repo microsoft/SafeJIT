@@ -258,11 +258,17 @@ section
 variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
+/-- The frame after a conditional jump on `v` that the truthiness `b` of `v` takes. -/
+def RCJ (ls st : List (BitVec 64)) (v : BitVec 64) (b : Bool) (ls' st' : List (BitVec 64)) : Prop :=
+  ls' = ls ∧ st' = st ∧ Bc.Truthy v b
+
 /-- The final jump of a conditional jump: fall through (with the condition popped) or jump. -/
-spec_theorem wp_cjTail {F a b t : Nat} {v : BitVec 64} (ha : a < 32) (hb : b < 32) (hF : BrF3 F) (hr : RegsOk ε x ls)
+spec_theorem wp_cjTail {F a b t : Nat} {v : BitVec 64} {RF RJ : List (BitVec 64) → List (BitVec 64) → Prop}
+    (ha : a < 32) (hb : b < 32) (hF : BrF3 F) (hr : RegsOk ε x ls)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
-    (hc : CF ε.i q s (exec (jumpToPcUnless F a b t) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (jumpToPcUnless F a b t) ε.i s).2 st.length -∗ ▷ KJ ε Φ t -∗
+    (hc : CF ε.i q s (exec (jumpToPcUnless F a b t) ε.i s).2)
+    (hRF : brCond F (x a) (x b) = true → RF ls st) (hRJ : brCond F (x a) (x b) = false → RJ ls st) :
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (jumpToPcUnless F a b t) ε.i s).2 st.length RF -∗ ▷ KJ ε Φ t RJ -∗
       tyOk s ls st -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
@@ -335,8 +341,9 @@ spec_theorem wp_CJ {op : Nat} {v : BitVec 64} (hop : op = Op.JMP_IF_FALSE ∨ op
     (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 1)) = st.length) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [v]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 ls (st ++ [v]) -∗
-      KF ε Φ (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 st.length -∗
-      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
+      KF ε Φ (exec (genInsn pc op (st ++ [v]).length) ε.i s).2 st.length
+        (RCJ ls st v (!decide (op = Op.JMP_IF_TRUE))) -∗
+      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) (RCJ ls st v (decide (op = Op.JMP_IF_TRUE))) -∗ tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end

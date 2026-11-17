@@ -340,7 +340,7 @@ theorem wp_getLengthH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) 
 theorem wp_glG {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (glG (st.length : Int)) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (glG (st.length : Int)) ε.i s).2 (st.length + 1) -∗ □ valOk a -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (glG (st.length : Int)) ε.i s).2 (st.length + 1) (RAny ls st) -∗ □ valOk a -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold glG at hc ⊢
@@ -366,7 +366,7 @@ theorem wp_glG {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hf : FKeep
   iintro !> R
   unfold KF
   simp only [List.length_append]
-  iapply K $$ %_ %(f') %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf.trans hfk, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %(f') %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf.trans hfk, hls, by simp, rfl, _, rfl⟩ [] R HV
   iapply (tyOk_pushT (s := s2) (t := AT_UNKNOWN) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr e1 e2 e3)
@@ -408,7 +408,7 @@ theorem wp_glA (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (glA (st.length : Int)) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (glA (st.length : Int)) ε.i s).2 ls (st ++ [x A0]) -∗
-      KF ε Φ (exec (glA (st.length : Int)) ε.i s).2 (st.length + 1) -∗ □ valOk (x A0) -∗
+      KF ε Φ (exec (glA (st.length : Int)) ε.i s).2 (st.length + 1) (RAny ls st) -∗ □ valOk (x A0) -∗
       tyOk s ls (st ++ [x A0]) -∗ jRes ε Φ ls (st ++ [x A0]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold glA at hc ⊢
@@ -478,7 +478,7 @@ theorem wp_glA (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
   iintro !> R
   unfold KF
   simp only [List.length_append, boxWr, List.length_cons, List.length_nil]
-  iapply K $$ %_ %f %ls %(st ++ [_]) %⟨((hr2.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %f %ls %(st ++ [_]) %⟨((hr2.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _, rfl⟩ [] R HV
   iapply (tyOk_pushT (s := SB) (t := AT_INT) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr t1 t2 t3) $$ Ht1

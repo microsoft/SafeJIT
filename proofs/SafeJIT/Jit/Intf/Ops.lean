@@ -512,10 +512,20 @@ theorem RegsOk.setR {ε : JEnv} {x : Nat → BitVec 64} {ls : List (BitVec 64)} 
     · rw [List.getElem?_set_ne (Ne.symm e)] at hv
       rw [updX_ne _ _ _ _ (fun h => e (locReg_inj hj hu h))]; exact hl j v hj hv
 
-/-- Falling through to the end `s` of the instruction's code with `n` stack entries. -/
-def KF (ε : JEnv) (Φ : Byte → IP) (s : JS) (n : Nat) : IP := iprop(
+/-- The locals stay `ls` and the stack becomes `st ++ vs`. -/
+def RPush (ls st vs : List (BitVec 64)) (ls' st' : List (BitVec 64)) : Prop := ls' = ls ∧ st' = st ++ vs
+/-- The locals stay `ls` and the stack becomes `st` plus a value that `CONST` may push for `c`. -/
+def RConst (ls st : List (BitVec 64)) (c : BitVec 64) (ls' st' : List (BitVec 64)) : Prop :=
+  ls' = ls ∧ ∃ w, Bc.ConstVal c w ∧ st' = st ++ [w]
+/-- The locals stay `ls` and the stack becomes `st` plus some value (a runtime result). -/
+def RAny (ls st : List (BitVec 64)) (ls' st' : List (BitVec 64)) : Prop := ls' = ls ∧ ∃ r, st' = st ++ [r]
+
+/-- Falling through to the end `s` of the instruction's code with `n` stack entries, and locals
+and stack related by `R` to the frame before (the instruction's bytecode semantics). -/
+def KF (ε : JEnv) (Φ : Byte → IP) (s : JS) (n : Nat) (R : List (BitVec 64) → List (BitVec 64) → Prop) :
+    IP := iprop(
   ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
-    ⌜RegsOk ε x ls ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ st.length = n⌝ -∗
+    ⌜RegsOk ε x ls ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ st.length = n ∧ R ls st⌝ -∗
     tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗
     WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }})
 theorem jCtx_frm {ε : JEnv} {Φ : Byte → IP} :
@@ -554,7 +564,8 @@ spec_theorem wp_GET_LOCAL {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 6
     {pc q : Nat} {s : JS} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hj : ε.i.fc.u16 (pc + 1) < ls.length) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Op.GET_LOCAL st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.GET_LOCAL st.length) ε.i s).2 (st.length + 1) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.GET_LOCAL st.length) ε.i s).2 (st.length + 1)
+        (RPush ls st [ls.getD (ε.i.fc.u16 (pc + 1)) 0]) -∗
       tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end
@@ -719,7 +730,7 @@ theorem tyOk_pop {s : JS} {ls st : List (BitVec 64)} {v : BitVec 64} :
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
 
 theorem wp_POP {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.POP (st ++ [v]).length) ε.i s).2 st.length -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.POP (st ++ [v]).length) ε.i s).2 st.length (RPush ls st []) -∗
       tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj K #Ht R HV
@@ -727,11 +738,11 @@ theorem wp_POP {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls :
   ihave R := jRes_pop $$ R
   ihave #Ht := tyOk_pop $$ Ht
   unfold KF
-  iapply K $$ %x %f %ls %st %⟨hr, hf, hls, rfl⟩ Ht R HV
+  iapply K $$ %x %f %ls %st %⟨hr, hf, hls, rfl, rfl, by simp⟩ Ht R HV
 spec_theorem wp_DUP {n : Nat} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hn : st.length = n + 1) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Op.DUP st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.DUP st.length) ε.i s).2 (st.length + 1) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.DUP st.length) ε.i s).2 (st.length + 1) (RPush ls st (st.drop n)) -∗
       tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 theorem tyOk_congr {s s' : JS} {ls st : List (BitVec 64)} (hT : s'.stype = s.stype)
@@ -741,19 +752,19 @@ theorem tyOk_congr {s s' : JS} {ls st : List (BitVec 64)} (hT : s'.stype = s.sty
 spec_theorem wp_DUP2 {n : Nat} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hn : st.length = n + 2) (hms : st.length + 1 < ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Op.DUP2 st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.DUP2 st.length) ε.i s).2 (st.length + 2) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.DUP2 st.length) ε.i s).2 (st.length + 2) (RPush ls st (st.drop n)) -∗
       tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 spec_theorem wp_GET_GLOBAL (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hg : ε.i.fc.u16 (pc + 1) < 4096) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Op.GET_GLOBAL st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.GET_GLOBAL st.length) ε.i s).2 (st.length + 1) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.GET_GLOBAL st.length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
       tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 spec_theorem wp_SET_GLOBAL {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hg : ε.i.fc.u16 (pc + 1) < 4096) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Op.SET_GLOBAL (st ++ [v]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.SET_GLOBAL (st ++ [v]).length) ε.i s).2 st.length -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.SET_GLOBAL (st ++ [v]).length) ε.i s).2 st.length (RPush ls st []) -∗
       tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
@@ -766,7 +777,8 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 spec_theorem wp_SET_LOCAL {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hu : ε.i.fc.u16 (pc + 1) < ls.length) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Op.SET_LOCAL (st ++ [v]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.SET_LOCAL (st ++ [v]).length) ε.i s).2 st.length -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.SET_LOCAL (st ++ [v]).length) ε.i s).2 st.length
+        (RPush (ls.set (ε.i.fc.u16 (pc + 1)) v) st []) -∗
       tyOk s ls (st ++ [v]) -∗ jRes ε Φ ls (st ++ [v]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
@@ -892,7 +904,8 @@ theorem tyOk_pushT {s s' : JS} {ls st : List (BitVec 64)} {w : BitVec 64} {t : N
 spec_theorem wp_CONST (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hu : ε.i.fc.u16 (pc + 1) < ε.i.fc.nconsts) (hms : st.length < ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Op.CONST st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.CONST st.length) ε.i s).2 (st.length + 1) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Op.CONST st.length) ε.i s).2 (st.length + 1)
+        (RConst ls st (ε.i.consts.getD (ε.i.fc.u16 (pc + 1)) 0)) -∗
       tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end
@@ -910,11 +923,13 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 def KD (ε : JEnv) (Φ : Byte → IP) (q : Nat) (s : JS) (ls st : List (BitVec 64)) : IP := iprop(
   ⌜s.guards ≠ []⌝ -∗ ∀ (x f : Nat → BitVec 64), ⌜RegsOk ε x ls ∧ FKeep ε.f0 f⌝ -∗ jRes ε Φ ls st -∗
     WP (AExpr.run ⟨ipc ε.B q, x, f⟩) {{ Φ }})
-/-- The code of the bytecode `t` (a jump target, so no type information is needed). -/
-def KJ (ε : JEnv) (Φ : Byte → IP) (t : Nat) : IP := iprop(
+/-- The code of the bytecode `t` (a jump target, so no type information is needed), with locals and
+stack related by `R` to the frame before. -/
+def KJ (ε : JEnv) (Φ : Byte → IP) (t : Nat) (R : List (BitVec 64) → List (BitVec 64) → Prop) :
+    IP := iprop(
   ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
     ⌜RegsOk ε x ls ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ ε.i.fc.depthAt t = st.length ∧
-      0 ≤ (loopEnd ε.i).pcMap.getD t (-1)⌝ -∗
+      0 ≤ (loopEnd ε.i).pcMap.getD t (-1) ∧ R ls st⌝ -∗
     jRes ε Φ ls st -∗ ▷ VC -∗ WP (AExpr.run ⟨ipc ε.B (lab ε.i t), x, f⟩) {{ Φ }})
 /-- An instruction without feedback deoptimizes. -/
 spec_theorem wp_NOFB {op : Nat} {d : Int} (h : collectsFeedback op ∧ fbAt ε.i pc = 0) (hr : RegsOk ε x ls)
@@ -926,7 +941,7 @@ spec_theorem wp_NOFB {op : Nat} {d : Int} (h : collectsFeedback op ∧ fbAt ε.i
 spec_theorem wp_JMP (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 1)) = st.length)
     (hc : CF ε.i q s (exec (genInsn pc Op.JMP st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ jRes ε Φ ls st -∗ ▷ VC -∗
+    ⊢ jCtx ε Φ -∗ ▷ KJ ε Φ (ε.i.fc.u16 (pc + 1)) (RPush ls st []) -∗ jRes ε Φ ls st -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end
@@ -952,7 +967,8 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 /-- `RETURN`: store the result into the frame and leave through the epilogue. -/
 spec_theorem wp_RETURN {v : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length < ε.i.fc.maxStack) (hs : StW s) (hep : s.epilogue = epiOff ε.i)
-    (hc : CF ε.i q s (exec (genInsn pc Op.RETURN (st ++ [v]).length) ε.i s).2) :
+    (hc : CF ε.i q s (exec (genInsn pc Op.RETURN (st ++ [v]).length) ε.i s).2)
+    (hR : ∃ S, ε.Reach S ∧ Bc.Ret ε.i.fc S v) :
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls (st ++ [v]) -∗ WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 end

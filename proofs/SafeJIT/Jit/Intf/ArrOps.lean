@@ -172,7 +172,7 @@ spec_theorem wp_GL {pc : Nat} {a : BitVec 64} (hfb : fbAt ε.i pc ≠ 0)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗
-      KF ε Φ (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2 (st.length + 1) -∗
+      KF ε Φ (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 

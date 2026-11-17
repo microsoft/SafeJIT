@@ -142,7 +142,7 @@ theorem wp_setElemH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (h
 theorem wp_seG {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 = a) (hvb : x A1 = b) (hvv : x A2 = v)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 3 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (seG (st.length : Int) t) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (seG (st.length : Int) t) ε.i s).2 (st.length + 1) -∗ □ valOk a -∗ □ valOk b -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (seG (st.length : Int) t) ε.i s).2 (st.length + 1) (RPush ls st [v]) -∗ □ valOk a -∗ □ valOk b -∗
       □ valOk v -∗ □ tyV t v -∗ tyOk s ls (st ++ [a, b, v]) -∗ jRes ε Φ ls (st ++ [a, b, v]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold seG at hc ⊢
@@ -174,7 +174,7 @@ theorem wp_seG {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 =
   iintro !> R
   unfold KF
   simp only [List.length_append]
-  iapply K $$ %_ %(f') %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf.trans hfk, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %(f') %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf.trans hfk, hls, by simp, rfl, by rw [hx']⟩ [] R HV
   iapply (tyOk_pushT (s := s2) (t := t) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr e1 e2 e3)
@@ -188,7 +188,7 @@ theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 =
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 3 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (seA (st.length : Int) ((st.length : Int) + 1) t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (seA (st.length : Int) ((st.length : Int) + 1) t) ε.i s).2 ls (st ++ [a, b, v]) -∗
-      KF ε Φ (exec (seA (st.length : Int) ((st.length : Int) + 1) t) ε.i s).2 (st.length + 1) -∗ □ valOk a -∗
+      KF ε Φ (exec (seA (st.length : Int) ((st.length : Int) + 1) t) ε.i s).2 (st.length + 1) (RPush ls st [v]) -∗ □ valOk a -∗
       □ valOk v -∗ □ tyV t v -∗ tyOk s ls (st ++ [a, b, v]) -∗ jRes ε Φ ls (st ++ [a, b, v]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold seA at hc ⊢
@@ -323,7 +323,7 @@ theorem wp_seA {a b v : BitVec 64} {t : Nat} (hr : RegsOk ε x ls) (hva : x A0 =
   iintro !> R
   unfold KF
   simp only [List.length_append]
-  iapply K $$ %_ %f %ls %(st ++ [_]) %⟨hry.scr _ _, hf, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %f %ls %(st ++ [y A2]) %⟨hry.scr _ _, hf, hls, by simp, rfl, by rw [hyA2]⟩ [] R HV
   iapply (tyOk_pushT (s := SD) (t := t) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr u1 u2 u3)

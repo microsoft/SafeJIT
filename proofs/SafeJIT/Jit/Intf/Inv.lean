@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Jit.Intf.Prologue
 import SafeJIT.Sep.Intf.InterpRun
+import SafeJIT.Sep.BcSem
 
 /-! The interface of `SafeJIT.Jit.Inv`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -73,6 +74,10 @@ structure JEnv where
   /-- the roots below the frame: the VM stack from `Bl` up to `a` -/
   Bl : Addr
   rs : List (BitVec 64)
+  /-- the bytecode frame at entry -/
+  s0 : Bc.St
+/-- The bytecode frame `S` is reachable from the frame at entry. -/
+def JEnv.Reach (ε : JEnv) (S : Bc.St) : Prop := Bc.Steps ε.i.fc ε.i.consts ε.s0 S
 /-- The register locals hold the first `NLREG` locals `ls`. -/
 def LocOk (x : Nat → BitVec 64) (ls : List (BitVec 64)) : Prop :=
   ∀ j v, j < NLREG → ls[j]? = some v → x (locReg j) = v
@@ -164,8 +169,10 @@ def jKont (ε : JEnv) (Φ : Byte → IP) : IP := iprop(
     vmWorld (HG := HG') ε.nj (ε.d + 1) -∗
     ((⌜x' 10 = 0⌝ ∗ ptsN ε.fr (.own 1) rwPerm 8 ε.p ∗
         ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a ∗ anyBytes (ε.fr + 16) 8 ∗
-        (∃ r : BitVec 64, ptsN (ε.fr + 24) (.own 1) rwPerm 8 r ∗ □ valOk (HG := HG') r) ∗ slots ε.a ε.N) ∨
-      (⌜x' 10 = 1⌝ ∗ ∃ pc' ls' st' n', ⌜pc' < ε.fi.fc.len ∧ ls'.length + st'.length + n' = ε.N⌝ ∗
+        (∃ r : BitVec 64, ptsN (ε.fr + 24) (.own 1) rwPerm 8 r ∗ □ valOk (HG := HG') r ∗
+          ⌜∃ S, ε.Reach S ∧ Bc.Ret ε.i.fc S r⌝) ∗ slots ε.a ε.N) ∨
+      (⌜x' 10 = 1⌝ ∗ ∃ pc' ls' st' n', ⌜pc' < ε.fi.fc.len ∧ ls'.length + st'.length + n' = ε.N ∧
+          ε.Reach ⟨pc', ls', st'⟩⌝ ∗
         frameAt (HG := HG') ε.fr ε.p ε.fi ε.a pc' ls' st' n')) -∗
     WP (AExpr.run ⟨ε.x0 RA &&& ~~~1#64, x', f'⟩) {{ Φ }})
 /-- The continuation with the roots below the frame. -/
@@ -270,7 +277,7 @@ theorem jRes_ofM {ε : JEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} : jRe
 def SS (ε : JEnv) (Φ : Byte → IP) (m : Nat) : IP := iprop(
   □ ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
     ⌜(traj ε.i m).1 < ε.i.fc.len ∧ ε.i.fc.depthAt (traj ε.i m).1 = st.length ∧ RegsOk ε x ls ∧
-      FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals⌝ -∗
+      FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ ε.Reach ⟨(traj ε.i m).1, ls, st⟩⌝ -∗
     tyOk (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2) ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗
     WP (AExpr.run ⟨ipc ε.B (traj ε.i m).2.buf.length, x, f⟩) {{ Φ }})
 
@@ -380,7 +387,7 @@ spec_theorem wp_exit {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {l
     {pc : Nat} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hpc : pc < ε.fi.fc.len)
     (hd : ε.fi.fc.depthAt pc = st.length) (hls : ls.length = ε.fi.fc.nlocals)
     (h0 : (x T0).extractLsb' 0 32 = BitVec.ofNat 32 pc)
-    (h1 : (x T1).extractLsb' 0 32 = BitVec.ofNat 32 st.length) :
+    (h1 : (x T1).extractLsb' 0 32 = BitVec.ofNat 32 st.length) (hR : ε.Reach ⟨pc, ls, st⟩) :
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗ WP (AExpr.run ⟨ipc ε.B (proCode ε.i).length, x, f⟩) {{ Φ }}
 
 end

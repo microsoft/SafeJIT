@@ -91,14 +91,15 @@ section
 variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
-theorem KF_pcMap (p : List Int) (n : Nat) : KF ε Φ { s with pcMap := p } n = KF ε Φ s n := rfl
+theorem KF_pcMap (p : List Int) (n : Nat) (R : List (BitVec 64) → List (BitVec 64) → Prop) :
+    KF ε Φ { s with pcMap := p } n R = KF ε Φ s n R := rfl
 /-- A binary operator compiled to a call of `rt_binop` (no feedback-based strategy). -/
 spec_theorem wp_BinGN {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
     (hn : ¬ binFused ε.i pc op) (h1 : strategy ε.i pc ≠ S_INT) (h2 : strategy ε.i pc ≠ S_DOUBLE)
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
@@ -108,8 +109,8 @@ spec_theorem wp_BinGF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 2)) = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 st.length -∗
-      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 2)) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 st.length (RPush ls st []) -∗
+      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 2)) (RPush ls st []) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
@@ -119,7 +120,7 @@ spec_theorem wp_UnG {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op �
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 

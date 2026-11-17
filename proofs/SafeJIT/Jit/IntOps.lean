@@ -703,7 +703,7 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep �
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (intA op st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (intA op st.length) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (intA op st.length) ε.i s).2 (st.length + 1) -∗
+      KF ε Φ (exec (intA op st.length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold intA at hc ⊢
@@ -748,7 +748,7 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep �
     iintro !> R
     unfold KF
     simp only [List.length_append, boxWr, List.length_cons, List.length_nil]
-    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp⟩ [] R HV
+    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _, rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s2) (t := AT_INT) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_int ir)
@@ -761,7 +761,7 @@ theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep �
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (cmpN op st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (cmpN op st.length) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (cmpN op st.length) ε.i s).2 (st.length + 1) -∗
+      KF ε Φ (exec (cmpN op st.length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold cmpN at hc ⊢
@@ -824,7 +824,7 @@ theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep �
     iintro !> R
     unfold KF
     simp only [List.length_append, List.length_cons, List.length_nil]
-    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp⟩ [] R HV
+    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _, rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s2) (t := AT_BOOL) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_int ir)
@@ -863,7 +863,7 @@ theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x
     (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (cmpF st.length F op t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (cmpF st.length F op t) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (cmpF st.length F op t) ε.i s).2 st.length -∗ ▷ KJ ε Φ t -∗
+      KF ε Φ (exec (cmpF st.length F op t) ε.i s).2 st.length (RPush ls st []) -∗ ▷ KJ ε Φ t (RPush ls st []) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold cmpF at hc ⊢
@@ -886,7 +886,7 @@ theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x
     replace hf := hf.trans hf'
     rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
     ihave R := jRes_pop $$ R
-    iapply (wp_cjTail (v := a) (cmpX_lt op) (cmpY_lt op) hF hr' hf hls hd s1 c1) $$ Hj K KJ [] R HV
+    iapply (wp_cjTail (v := a) (cmpX_lt op) (cmpY_lt op) hF hr' hf hls hd s1 c1 (fun _ => ⟨rfl, by simp⟩) (fun _ => ⟨rfl, by simp⟩)) $$ Hj K KJ [] R HV
     iapply (tyOk_int ir)
     iapply tyOk_pop
     iapply tyOk_pop $$ Ht

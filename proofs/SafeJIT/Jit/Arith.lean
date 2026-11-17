@@ -194,7 +194,7 @@ theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op < 2 ^ 32) (hr : Reg
     (hc : CF ε.i q s (exec (callHelper H_BINOP >>= fun _ => binTail op ((st ++ [a, b]).length : Int) none) ε.i s).2) :
     ⊢ jCtx ε Φ -∗
       KF ε Φ (exec (callHelper H_BINOP >>= fun _ => binTail op ((st ++ [a, b]).length : Int) none) ε.i s).2
-        (st.length + 1) -∗
+        (st.length + 1) (RAny ls st) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ □ valOk a -∗ □ valOk b -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj K #Ht R #Ha #Hb HV
@@ -224,7 +224,7 @@ theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op < 2 ^ 32) (hr : Reg
   iintro !> R
   unfold KF
   simp only [List.length_append]
-  iapply K $$ %_ %(f') %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf.trans hfk, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %(f') %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf.trans hfk, hls, by simp, rfl, _, rfl⟩ [] R HV
   iapply (tyOk_pushT (s := s2) (t := if isCompare op then AT_BOOL else AT_UNKNOWN) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr e1 e2 e3)
@@ -245,7 +245,7 @@ theorem wp_binGenSome {op nop t : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls)
     (hc : CF ε.i q s (exec (callHelper H_BINOP >>= fun _ => binTail op ((st ++ [a, b]).length : Int) (some (nop, t))) ε.i s).2) :
     ⊢ jCtx ε Φ -∗
       KF ε Φ (exec (callHelper H_BINOP >>= fun _ => binTail op ((st ++ [a, b]).length : Int) (some (nop, t))) ε.i s).2
-        st.length -∗ ▷ KJ ε Φ t -∗
+        st.length (RPush ls st []) -∗ ▷ KJ ε Φ t (RPush ls st []) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ □ valOk a -∗ □ valOk b -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj K KJ #Ht R #Ha #Hb #HV
@@ -265,7 +265,7 @@ theorem wp_binGenSome {op nop t : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls)
   rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
   ihave R := jRes_pop $$ R
   iapply (wp_cjTail (v := a) (show A0 < 32 by decide) (show S3 < 32 by decide)
-    (by unfold BrF3; split <;> decide) hr' (hf.trans hfk) hls hd s1 c1) $$ Hj K KJ [] R HV
+    (by unfold BrF3; split <;> decide) hr' (hf.trans hfk) hls hd s1 c1 (fun _ => ⟨rfl, by simp⟩) (fun _ => ⟨rfl, by simp⟩)) $$ Hj K KJ [] R HV
   iapply (tyOk_congr e1 e2 e3)
   iapply tyOk_pop
   iapply tyOk_pop $$ Ht
@@ -430,7 +430,7 @@ spec_holds wp_UnG := by
   iintro !> R
   unfold KF
   simp only [List.length_append]
-  iapply K $$ %_ %(f') %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf.trans hfk, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %(f') %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf.trans hfk, hls, by simp, rfl, _, rfl⟩ [] R HV
   iapply (tyOk_pushT (s := s2) (t := if op = Op.NOT then AT_BOOL else AT_UNKNOWN) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr e1 e2 e3)

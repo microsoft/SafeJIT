@@ -267,7 +267,7 @@ spec_holds jit_enter_spec := by
     rw [hP _ (by decide)]; unfold proX; simp (disch := decide) only [updX_ne]
     rw [show y A1 = y 11 from rfl, hy11, hjm, sext_ofInt4 _ (by omega)]; unfold ipc; apply and_not1'; bv_omega
   rw [hA1]
-  let ε : JEnv := ⟨i, mem, x 11, p, fi, a, ls.length + st.length + n, y, f, nj, d, pm, E, ob, Bl, rs⟩
+  let ε : JEnv := ⟨i, mem, x 11, p, fi, a, ls.length + st.length + n, y, f, nj, d, pm, E, ob, Bl, rs, ⟨pc, ls, st⟩⟩
   ihave #HJ : jCtx ε Φ $$ []
   · unfold jCtx; isplitr
     · ipureintro
@@ -302,7 +302,7 @@ spec_holds jit_enter_spec := by
     slots (x 2 - BitVec.ofNat 64 (8 * (jeW + vcW nj (d + 1)))) (jeW - 14 + vcW nj (d + 1)) by rw [hc8]) $$ Hs
   have hn1 : (~~~1#64 : BitVec 64) = 18446744073709551614#64 := by decide
   unfold SS
-  iapply HSm $$ %x' %f %ls %st %⟨hP1, hP2, hRO, fun _ _ => rfl, hP3⟩ [] [Hw Hpad Hs F0 F8 F16 F20 F24 Hv Hsl HW K HL] [HV]
+  iapply HSm $$ %x' %f %ls %st %⟨hP1, hP2, hRO, fun _ _ => rfl, hP3, by simp only [ε, JEnv.Reach]; rw [hm1]; exact .refl _⟩ [] [Hw Hpad Hs F0 F8 F16 F20 F24 Hv Hsl HW K HL] [HV]
   · by_cases h0 : pc = 0
     · have := hm0 h0; subst this
       have e : preInsn (traj i 0).1 i (traj i 0).2 = preInsn 0 i (startState i) := rfl
@@ -336,7 +336,25 @@ spec_holds jit_enter_spec := by
     rw [show RA = 1 from rfl, hy1, hn1]
     iapply K $$ %HG' %x' %f' %⟨hxy.trans hc', hf'⟩ T HL' [Hs'] HW' [Hr]
     · rw [hySP]; iexact Hs'
-    · unfold frameAt; iexact Hr
+    · unfold frameAt
+      icases Hr with (⟨%h0, A, B, C, ⟨%r, P, #V, %⟨S, hS, hRet⟩⟩, Sl⟩ |
+        ⟨%h1, %pc', %ls', %st', %n', %⟨h1a, h1b, h1c⟩, Fr⟩)
+      · ileft
+        isplitr; · ipureintro; exact h0
+        isplitl [A]; · iexact A
+        isplitl [B]; · iexact B
+        isplitl [C]; · iexact C
+        isplitl [P]
+        · iexists r
+          isplitl [P]; · iexact P
+          isplitr; · iexact V
+          ipureintro; rw [← hfc, ← hcs]; exact ⟨S, hS, hRet⟩
+        iexact Sl
+      · iright
+        isplitr; · ipureintro; exact h1
+        iexists pc', ls', st', n'
+        isplitr; · ipureintro; exact ⟨h1a, h1b, by rw [← hfc, ← hcs]; exact h1c⟩
+        iexact Fr
   · inext; iexact HV
 
 end SafeJIT.Jit

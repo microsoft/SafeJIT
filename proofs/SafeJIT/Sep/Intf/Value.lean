@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Object
+import SafeJIT.Sep.BcSem
 
 /-! The interface of `SafeJIT.Sep.Value`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -37,13 +38,18 @@ set_option hygiene false in
 macro "truthy_fin " k:ident : tactic => `(tactic| (
   iapply $k:ident $$ [] HW; ipureintro
   refine ⟨by unfold callerSaved; clobbers, fun r h1 h2 h3 => by simp [updF, h2, h3], ?_⟩
-  simp only [updX]; simp
-  try exact Classical.em _
-  try (split <;> simp_all)))
+  refine ⟨?_, ?_⟩
+  · simp only [updX]; simp
+    try exact Classical.em _
+    try (split <;> simp_all)
+  · unfold Bc.Truthy Bc.vTrue Bc.vFalse
+    simp only [updX]; simp only [reduceIte, decide_eq_true_eq]
+    bv_decide))
 /-- `rt_truthy(v)` (`40009330`): `0` or `1`. -/
 spec_theorem rt_truthy_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} (hx0 : x 0 = 0) :
     ⊢ □ rtCtx pm -∗ □ valOk (x 10) -∗ rtWorld -∗
-      (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧ (x' 10 = 0 ∨ x' 10 = 1)⌝ -∗ rtWorld -∗
+      (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧ (x' 10 = 0 ∨ x' 10 = 1) ∧
+        Bc.Truthy (x 10) (decide (x' 10 = 1))⌝ -∗ rtWorld -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&rt_truthy#64, x, f⟩) {{ Φ }}
 

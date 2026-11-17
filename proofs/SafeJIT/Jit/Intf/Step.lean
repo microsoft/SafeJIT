@@ -191,7 +191,7 @@ spec_theorem wp_stub {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {l
     (ho1 : -(2 ^ 20) ≤ poff (q + (liCode T0 pc).length + (liCode T1 (ε.i.fc.depthAt pc)).length)
         (proCode ε.i).length)
     (ho2 : poff (q + (liCode T0 pc).length + (liCode T1 (ε.i.fc.depthAt pc)).length)
-        (proCode ε.i).length < 2 ^ 20) :
+        (proCode ε.i).length < 2 ^ 20) (hR : ε.Reach ⟨pc, ls, st⟩) :
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗ WP (AExpr.run ⟨ipc ε.B q, x, f⟩) {{ Φ }}
 
 end

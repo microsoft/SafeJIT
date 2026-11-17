@@ -538,7 +538,7 @@ spec_holds wp_BinDA := by
     iintro !> R
     unfold KF
     simp only [List.length_append]
-    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp⟩ [] R HV
+    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _, rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s4) (t := AT_DOUBLE) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_congr (s := s) (ty3.1.trans ty.1) (ty3.2.1.trans ty.2.1)
@@ -621,7 +621,7 @@ spec_holds wp_BinDC := by
     iintro !> R
     unfold KF
     simp only [List.length_append, List.length_cons, List.length_nil]
-    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp⟩ [] R HV
+    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _, rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s6) (t := AT_BOOL) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_congr (s := s) (ty5.1.trans (ty3.1.trans ty.1)) (ty5.2.1.trans (ty3.2.1.trans ty.2.1))
@@ -676,7 +676,7 @@ spec_holds wp_BinDF := by
     rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
     ihave R := jRes_pop $$ R
     iapply (wp_cjTail (v := a) (show A3 < 32 by decide) (show ZERO < 32 by decide) hF3
-      (hr'.upd (show A3 ∈ callerSaved by decide) _) hf hls hd s3 c3) $$ Hj K KJ [] R HV
+      (hr'.upd (show A3 ∈ callerSaved by decide) _) hf hls hd s3 c3 (fun _ => ⟨rfl, by simp⟩) (fun _ => ⟨rfl, by simp⟩)) $$ Hj K KJ [] R HV
     iapply (tyOk_congr (s := s) (ty3.1.trans ty.1) (ty3.2.1.trans ty.2.1) (ty3.2.2.trans ty.2.2))
     iapply tyOk_pop
     iapply tyOk_pop $$ Ht

@@ -44,7 +44,8 @@ spec_theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : 
     (hms : st.length + 1 + args.length ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.CALL (st ++ c :: args).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ (∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗
-        KF (HG := HG1) ε Φ (exec (genInsn pc Sep.Op.CALL (st ++ c :: args).length) ε.i s).2 (st.length + 1)) -∗
+        KF (HG := HG1) ε Φ (exec (genInsn pc Sep.Op.CALL (st ++ c :: args).length) ε.i s).2 (st.length + 1)
+          (RAny ls st)) -∗
       tyOk s ls (st ++ c :: args) -∗ jRes ε Φ ls (st ++ c :: args) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 

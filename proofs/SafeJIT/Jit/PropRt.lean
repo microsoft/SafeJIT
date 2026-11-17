@@ -519,7 +519,7 @@ spec_holds wp_GP := by
       (s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++
         gpW (nlr ε.i) ++ sdxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length by
       simp only [List.length_append, ← hL, gpW_length]; omega]
-    iapply K $$ %_ %f %ls %(st ++ [x4 A0]) %⟨hr4.scr _ _, hf, hls, by simp⟩ [] R [HV]
+    iapply K $$ %_ %f %ls %(st ++ [x4 A0]) %⟨hr4.scr _ _, hf, hls, by simp, rfl, _, rfl⟩ [] R [HV]
     · iapply (tyOk_pushT (s := s) (t := AT_UNKNOWN) (by simp) (by simp) (by simp))
       isplit
       · iapply tyOk_pop $$ Ht
@@ -973,7 +973,7 @@ spec_holds wp_SP := by
         ldxCode A2 S1 ((↑ε.i.fc.nlocals + ↑(st.length + 1)) * 8) ++ spW (nlr ε.i) ++
         sdxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length by
       simp only [List.length_append, ← hL, spW_length]; omega]
-    iapply K $$ %_ %f %ls %(st ++ [x4 A0]) %⟨hr4.scr _ _, hf, hls, by simp⟩ [] R [HV]
+    iapply K $$ %_ %f %ls %(st ++ [x4 A0]) %⟨hr4.scr _ _, hf, hls, by simp, rfl, _, rfl⟩ [] R [HV]
     · iapply (tyOk_pushT (s := s) (t := s.stype.getD (st.length + 1) 0) (by simp) (by simp) (by simp))
       isplit
       · iapply tyOk_pop; iapply tyOk_pop $$ Ht

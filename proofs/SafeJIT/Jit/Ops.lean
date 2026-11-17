@@ -229,7 +229,8 @@ spec_holds wp_GET_LOCAL := by
     unfold KF
     simp only [List.length_append]
     iapply K $$ %(scr x S1 (((ε.i.fc.nlocals : Int) + st.length) * 8))
-      %f %ls %(st ++ [(ls ++ st)[j]'hjlt]) %⟨hr.scr _ _, hf, hls, by simp⟩ [] R HV
+      %f %ls %(st ++ [(ls ++ st)[j]'hjlt]) %⟨hr.scr _ _, hf, hls, by simp, rfl,
+        by rw [hvj]; simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (show j < ls.length by omega), Option.getD_some]⟩ [] R HV
     iapply (tyOk_mono (s := s) (s.ltype.getD j 0) ((ls ++ st)[j]'hjlt)
       (src_push (s := s) (r := (j : Int)) (by rfl) (fun _ => by simpa using hlj) hsrc)
       (wit_push (s := s) (by rfl)) (fun j' v h => .inl (wit_keepL (by rfl) j' v h)))
@@ -273,7 +274,8 @@ spec_holds wp_GET_LOCAL := by
   rw [exec_SDX (by decide) (by decide) _ o3 o4]
   unfold KF
   iapply K $$ %(scr (updX (scr x S1 (localOff j)) T0 (ls ++ st)[j]) S1 (((ε.i.fc.nlocals : Int) + st.length) * 8))
-    %f %ls %(st ++ [(ls ++ st)[j]]) %⟨hr1.scr _ _, hf, hls, by simp⟩ [] R HV
+    %f %ls %(st ++ [(ls ++ st)[j]]) %⟨hr1.scr _ _, hf, hls, by simp, rfl,
+      by rw [hvj]; simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (show j < ls.length by omega), Option.getD_some]⟩ [] R HV
   iapply (tyOk_mono (s := s) (s.ltype.getD j 0) ((ls ++ st)[j])
     (src_push (s := s) (r := (j : Int)) (by rfl) (fun _ => by simpa using hlj) hsrc)
     (wit_push (s := s) (by rfl)) (fun j' v h => .inl (wit_keepL (by rfl) j' v h)))
@@ -332,7 +334,7 @@ spec_holds wp_DUP := by
   unfold KF
   simp only [List.length_append, Nat.add_assoc]
   iapply K $$ %(scr (updX (scr x S1 (((ε.i.fc.nlocals : Int) + n) * 8)) T0 v) S1
-      (((ε.i.fc.nlocals : Int) + (n + 1)) * 8)) %f %ls %(st ++ [v]) %⟨hr1.scr _ _, hf, hls, by simp [hn]⟩ [] R HV
+      (((ε.i.fc.nlocals : Int) + (n + 1)) * 8)) %f %ls %(st ++ [v]) %⟨hr1.scr _ _, hf, hls, by simp [hn], rfl, by rw [Bc.drop_one hn hsn]⟩ [] R HV
   iapply (tyOk_mono (s := s) (s.stype.getD n 0) v
     (src_push (s := s) (r := s.ssrc.getD n (-1)) (by simp [hn])
       (fun h0 => by rw [← hsrc n (by omega) h0]; exact hsn) hsrc)
@@ -423,7 +425,8 @@ spec_holds wp_DUP2 := by
   ihave #Ht1 := tyOk_dup (s := s) (s' := { s with stype := s.stype.set (n + 2) (s.stype.getD n 0), ssrc := s.ssrc.set (n + 2) (s.ssrc.getD n (-1)) }) (ls := ls) hsa (by simp [hn]) (by simp [hn]) rfl $$ Ht
   unfold KF
   simp only [List.length_append, Nat.add_assoc]
-  iapply K $$ %_ %f %ls %(st ++ [a] ++ [b]) %⟨hr3.scr _ _, hf, hls, by simp [hn]⟩ [] R HV
+  iapply K $$ %_ %f %ls %(st ++ [a] ++ [b]) %⟨hr3.scr _ _, hf, hls, by simp [hn], rfl,
+    by rw [Bc.drop_two hn hsa (hsb'.trans hsb)]; simp⟩ [] R HV
   iapply (tyOk_dup (k := n + 1) (by rw [← hsb', hsb'.trans hsb])
     (by simp [hn, List.getD_eq_getElem?_getD, List.getElem?_set])
     (by simp [hn, List.getD_eq_getElem?_getD, List.getElem?_set]) (by rfl)) $$ Ht1
@@ -447,7 +450,7 @@ spec_holds wp_GET_GLOBAL := by
   rw [updX_same _ _ _ (show T0 ≠ 0 by decide)]
   unfold KF
   simp only [List.length_append]
-  iapply K $$ %_ %f %ls %(st ++ [v]) %⟨hr1.scr _ _, hf, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %f %ls %(st ++ [v]) %⟨hr1.scr _ _, hf, hls, by simp, rfl, v, rfl⟩ [] R HV
   iapply (tyOk_pushU (by rfl) (by rfl) (by rfl)) $$ Ht
 
 spec_holds wp_SET_GLOBAL := by
@@ -474,7 +477,7 @@ spec_holds wp_SET_GLOBAL := by
   ihave R := jRes_pop $$ R
   unfold KF
   simp only [List.length_append]
-  iapply K $$ %_ %f %ls %st %⟨hr1.scr _ _, hf, hls, rfl⟩ [] R HV
+  iapply K $$ %_ %f %ls %st %⟨hr1.scr _ _, hf, hls, rfl, rfl, by simp⟩ [] R HV
   iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
   iapply tyOk_pop $$ Ht
 
@@ -547,7 +550,7 @@ spec_holds wp_SET_LOCAL := by
     ihave %hsrc := tyOk_src $$ Ht
     unfold KF
     simp only [List.length_append]
-    iapply K $$ %_ %f %(ls.set u v) %st %⟨(hr.scr _ _).setR hl v, hf, by simp [hls], rfl⟩ [] R HV
+    iapply K $$ %_ %f %(ls.set u v) %st %⟨(hr.scr _ _).setR hl v, hf, by simp [hls], rfl, rfl, by simp⟩ [] R HV
     iapply (tyOk_mono0 (s := s) (ls := ls) (st := st ++ [v]) (src_setL (by rfl) hsrc)
       (by exact fun k v h => wit_pop k v h) (wit_setL (by rfl))) $$ Ht
   simp only [hl, if_false] at hc ⊢
@@ -574,7 +577,7 @@ spec_holds wp_SET_LOCAL := by
   unfold KF
   simp only [List.length_append]
   rw [Nat.add_assoc]
-  iapply K $$ %_ %f %(ls.set u w) %st %⟨(hr1.scr _ _).setM (by omega) w, hf, by simp [hls], rfl⟩ [] R HV
+  iapply K $$ %_ %f %(ls.set u w) %st %⟨(hr1.scr _ _).setM (by omega) w, hf, by simp [hls], rfl, rfl, by simp⟩ [] R HV
   iapply (tyOk_mono0 (s := s) (ls := ls) (st := st ++ [w]) (src_setL (by rfl) hsrc)
     (by exact fun k v h => wit_pop k v h) (wit_setL (by rfl))) $$ Ht
 
@@ -721,10 +724,16 @@ spec_holds wp_CONST := by
       simp only [updX, show S2 = T0 ↔ False by decide, false_and, if_false, hr.2.2.2.1]
       exact isNum_box _
     iintro !> R
+    have hw : (updX x T0 (BitVec.ofInt 64 (v.setWidth 32).toInt) T0 <<< 32 >>> 32 |||
+        updX x T0 (BitVec.ofInt 64 (v.setWidth 32).toInt) S2) = (v &&& 0xFFFFFFFF#64) ||| 0xFFF9000000000000#64 := by
+      rw [updX_same _ _ _ (show T0 ≠ 0 by decide), updX_ne _ _ _ _ (show S2 ≠ T0 by decide), hr.2.2.2.1,
+        SafeJIT.Proc.ofInt_toInt_ext]
+      unfold INT_BOX; bv_decide
     unfold KF
     simp only [List.length_append, Nat.add_assoc, boxW, List.length_cons, List.length_nil, Nat.zero_add,
       show ∀ k, 1 + (1 + (1 + k)) = 3 + k from fun k => by omega]
-    iapply K $$ %_ %f %ls %_ %⟨hr1.scr _ _, hf, hls, by simp⟩ [] R HV
+    iapply K $$ %_ %f %ls %_ %⟨hr1.scr _ _, hf, hls, by simp, (⟨rfl, _,
+      by rw [updX_same _ _ _ (show T0 ≠ 0 by decide), hw, hv]; exact .inr ⟨h, rfl⟩, rfl⟩ : RConst _ _ _ _ _)⟩ [] R HV
     iapply (tyOk_pushT (by rfl) (by rfl) (by rfl))
     isplit
     · iexact Ht
@@ -746,7 +755,7 @@ spec_holds wp_CONST := by
     rw [updX_same _ _ _ (show T0 ≠ 0 by decide)]
     unfold KF
     simp only [List.length_append, Nat.add_assoc]
-    iapply K $$ %_ %f %ls %_ %⟨hr1.scr _ _, hf, hls, by simp⟩ [] R HV
+    iapply K $$ %_ %f %ls %_ %⟨hr1.scr _ _, hf, hls, by simp, (⟨rfl, _, by rw [hv]; exact .inl rfl, rfl⟩ : RConst _ _ _ _ _)⟩ [] R HV
     iapply (tyOk_pushT (by rfl) (by rfl) (by rfl))
     isplit
     · iexact Ht
@@ -793,7 +802,7 @@ spec_holds wp_JMP := by
   ihave #Hc := jCtx_code $$ Hj
   iapply (wp_jumpToPc hc) $$ Hc
   iintro !>
-  unfold KJ; iapply K $$ %x %f %ls %st %⟨hr, hf, hls, hd, hpm⟩ R
+  unfold KJ; iapply K $$ %x %f %ls %st %⟨hr, hf, hls, hd, hpm, rfl, by simp⟩ R
   iintro !>; iexact HV
 
 end
@@ -881,7 +890,10 @@ spec_holds wp_RETURN := by
   isplitl [F24]
   · iexists w
     rw [updX_same _ _ _ (by decide)]
-    iframe F24; iexact Hv
+    iframe F24
+    isplitl []
+    · iexact Hv
+    · ipureintro; exact hR
   have := hlm.1
   iapply (slots_close (vs := lm ++ (st ++ [w])) (k := lm.length + (st ++ [w]).length) (by simp) (by simp; omega)) $$ [Hvs Hsl]
   isplitl [Hvs]; · iexact Hvs

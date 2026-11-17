@@ -184,7 +184,7 @@ theorem wp_getElemH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (h
 theorem wp_geG {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hvb : x A1 = b) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (geG (st.length : Int)) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (geG (st.length : Int)) ε.i s).2 (st.length + 1) -∗ □ valOk a -∗ □ valOk b -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (geG (st.length : Int)) ε.i s).2 (st.length + 1) (RAny ls st) -∗ □ valOk a -∗ □ valOk b -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold geG at hc ⊢
@@ -213,7 +213,7 @@ theorem wp_geG {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hvb : x
   iintro !> R
   unfold KF
   simp only [List.length_append]
-  iapply K $$ %_ %(f') %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf.trans hfk, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %(f') %ls %(st ++ [x' A0]) %⟨hr'.scr _ _, hf.trans hfk, hls, by simp, rfl, _, rfl⟩ [] R HV
   iapply (tyOk_pushT (s := s2) (t := AT_UNKNOWN) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr e1 e2 e3)
@@ -259,7 +259,7 @@ theorem wp_geA {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FK
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (geA (st.length : Int) ((st.length : Int) + 1)) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (geA (st.length : Int) ((st.length : Int) + 1)) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (geA (st.length : Int) ((st.length : Int) + 1)) ε.i s).2 (st.length + 1) -∗ □ valOk a -∗
+      KF ε Φ (exec (geA (st.length : Int) ((st.length : Int) + 1)) ε.i s).2 (st.length + 1) (RAny ls st) -∗ □ valOk a -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold geA at hc ⊢
@@ -383,7 +383,7 @@ theorem wp_geA {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FK
   iintro !> R
   unfold KF
   simp only [List.length_append]
-  iapply K $$ %_ %f %ls %(st ++ [_]) %⟨hr4.scr _ _, hf, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %f %ls %(st ++ [_]) %⟨hr4.scr _ _, hf, hls, by simp, rfl, _, rfl⟩ [] R HV
   iapply (tyOk_pushT (s := SD) (t := AT_UNKNOWN) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr u1 u2 u3)

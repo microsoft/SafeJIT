@@ -75,6 +75,7 @@ structure SPre (ε : JEnv) (m : Nat) (x f : Nat → BitVec 64) (ls st : List (Bi
   d : ε.i.fc.depthAt (traj ε.i m).1 = st.length
   r : RegsOk ε x ls
   f : FKeep ε.f0 f
+  rc : ε.Reach ⟨(traj ε.i m).1, ls, st⟩
   ls : ls.length = ε.i.fc.nlocals
   ok : (compile ε.i).failed = false
   wf : ε.i.fc.CodeWF
