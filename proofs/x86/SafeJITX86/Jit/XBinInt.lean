@@ -269,6 +269,38 @@ theorem xtr_xbBinIntOp {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {op : Nat} :
     refine XTr.bind (xap_genIntArith op) (fun _ => by unfold boxInt; xap) xtr_genIntArith ?_
     exact XTr.conseq (xtr_boxInt F) (fun _ h => h) (fun g hg => ⟨fun hn => absurd hn h, fun _ => hg.2⟩)
 
+
+/-- `xwp_jumpToPcIf` with a later on the taken edge (paid by the jump itself). -/
+theorem xwp_jumpToPcIfL {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
+    {Φ : Byte → IP} {f : Regs} (hc16 : c < 16)
+    (hc : XCF ε.i q s (jexec (jumpToPcIf (some c) t) ε.i s).2) (hs : XStB s)
+    (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hlen : (compile ε.i).buf.length < 2 ^ 31)
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) :
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
+      (▷ (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjLab ε.i t) ∧ 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1)⌝ -∗ R -∗
+          WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
+       (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
+          WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  rw [xb_jexec_jumpToPcIf] at hc ⊢
+  obtain ⟨hpm, hj⟩ := xb_seg_fix hc hs
+  have hcfg := hr.1
+  have hlt := (hc.2 (s.buf.length + 5) (by omega) (by simp)).1
+  iintro #Hc HR HK
+  have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ c = 10 ∨
+    c = 11 ∨ c = 12 ∨ c = 13 ∨ c = 14 ∨ c = 15 := by omega
+  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [BitVec.reduceOr] at hj
+    xjstep Hc hj
+    have hr' := xb_regs_same hr hcfg hgpr
+    split at hrip
+    · icases HK with ⟨HJ, -⟩
+      iapply HJ $$ %f %⟨hr', by
+        rw [hrip, show s.buf.length + 6 = s.buf.length + 2 + 4 by omega, xb_jpc_rel _ (by omega) hlab], hpm⟩ HR
+    · icases HK with ⟨-, HK⟩
+      iapply HK $$ %f %⟨hr', by simp [hrip]⟩ HR
+
 section
 variable [HG : HeapGS]
 
@@ -322,6 +354,90 @@ theorem xwp_binInt {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (Bit
   · cases hn : isCompare op
     · rw [hn] at ht; exact absurd ht (by decide)
     · exact h.1 hn
+
+
+/-- A typed operation `m` followed by a conditional jump to the bytecode `t` (with the stack
+popped to `n` entries on both edges). -/
+theorem xwp_tyJump {α} {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
+    {m : JM α} {P Q : Regs → Prop} {cc t n : Nat}
+    (hm : 8 * ε.N ≤ 0x800000 → XTr ε q s m (xjRes ε Φ ls st) P Q) (ha : XAp m)
+    (hty : ∀ g, Q g → xbAl ls st s → XTyW ls st s (jexec m ε.i s).2) {kb : Nat}
+    (hP : (∀ v, st[kb]? = some v → s.stype.getD kb 0 = AT_BOOL → xbBool v) → P f)
+    (hcc16 : cc < 16) (hn : n ≤ st.length) (hdep : ε.i.fc.depthAt t = n) (hlab : xjLab ε.i t < 2 ^ 31)
+    (hq : q < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
+    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
+    (hc : XCF ε.i q s (jexec (m >>= fun _ => jumpToPcIf (some cc) t) ε.i s).2) :
+    ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (m >>= fun _ => jumpToPcIf (some cc) t) ε.i s).2 n -∗
+      ▷ xjKJ ε Φ t -∗ xjKD ε Φ q (jexec (m >>= fun _ => jumpToPcIf (some cc) t) ε.i s).2 ls st -∗
+      xtyOk s ls st -∗ xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
+  obtain ⟨c1, c2⟩ := XCF.bind ha (fun _ => xap_jumpToPcIf _ _) hc
+  rw [jexec_bind]
+  have x1 := ha ε.i s
+  have T0 := hm
+  generalize hs1 : (jexec m ε.i s).2 = s1 at c1 c2 x1 hty ⊢
+  have hs1B : XStB s1 := x1.stB hs.stB
+  iintro #Hx HKF HKJ HKD Hty HR HVC
+  ihave ⟨%hx, #Hc⟩ := xb_ctx $$ Hx
+  obtain ⟨hin, hfit, hEe, hnj⟩ := hx
+  have hlen := hin.2.2.2.2.2.2.2
+  ihave ⟨%hN, HR⟩ := xb_res_hN hEe $$ HR
+  ihave %hal := xb_ty_al $$ Hty
+  ihave %hB := xb_ty_boolAt (kb := kb) $$ Hty
+  have T := T0 hN ε.msk Φ f (by rw [hs1]; exact c1) hs.stB hfit hlen hq hr hrip (hP hB)
+  rw [hs1] at T
+  iapply T $$ Hc HR
+  isplit
+  · iapply (xb_kd rfl (xap_jumpToPcIf cc t ε.i _)) $$ HKD
+  iintro %g1 %⟨hr1, hrip1, hQ⟩ HR
+  iapply (xwp_jumpToPcIfL (R := xjRes ε Φ ls st) hcc16 c2 hs1B hfit hlen hlab hr1 hrip1) $$ Hc HR
+  isplit
+  · inext
+    iintro %g %⟨hrg, hripg, hpm⟩ HR
+    ihave HR := xb_res_pop (k := n) hn $$ HR
+    unfold xjKJ
+    iapply HKJ $$ %g %ls %(st.take n) %⟨hrg, hripg, hls, by rw [List.length_take, Nat.min_eq_left hn]; exact hdep, hpm⟩ HR
+    inext; iexact HVC
+  · iintro %g %⟨hrg, hripg⟩ HR
+    ihave HR := xb_res_pop (k := n) hn $$ HR
+    ihave Hty := xb_ty_W (hty g1 hQ hal) $$ Hty
+    ihave Hty := xb_ty_W (XTyW.of_tys (ls := ls) (st := st) (xtk_jumpToPcIf (some cc) t ε.i s1)) $$ Hty
+    ihave Hty := xb_ty_pop n $$ Hty
+    unfold xjKF
+    iapply HKF $$ %g %ls %(st.take n) %⟨hrg, hripg, hls, by rw [List.length_take, Nat.min_eq_left hn]⟩ Hty HR
+    inext; iexact HVC
+
+theorem jexec_genBinop_intF {pc op b t : Nat} {d : Int} {i : JIn} {s : JS} (hst : strategy i pc = S_INT)
+    (hcmp : isCompare op) :
+    (jexec (genBinop pc op d (some (b, t))) i s).2 = (jexec ((xbBinIntLd (d - 2) (d - 1) >>= fun _ =>
+      ALU ALU_CMP 1 RAX RCX) >>= fun _ => jumpToPcIf (some (if b = Sep.Op.JMP_IF_TRUE then compareCc op
+        else compareCc op ^^^ 1)) t) i s).2 := by
+  simp only [genBinop, jexec_bind, jexec_read, hst, if_true, xbBinIntLd, bind_assoc, hcmp]
+  simp
+
+/-- **Fused int compare-and-branch.** -/
+theorem xwp_binIntF {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op b t : Nat}
+    {d : Int} {s : JS} (hst : strategy ε.i pc = S_INT) (hcmp : isCompare op) (hd2 : 2 ≤ d)
+    (hd : st.length = d.toNat) (hq : q < 2 ^ 31) (hdep : ε.i.fc.depthAt t = d.toNat - 2)
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
+    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
+    (hc : XCF ε.i q s (jexec (genBinop pc op d (some (b, t))) ε.i s).2) :
+    ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genBinop pc op d (some (b, t))) ε.i s).2 (d.toNat - 2) -∗
+      ▷ xjKJ ε Φ t -∗ xjKD ε Φ q (jexec (genBinop pc op d (some (b, t))) ε.i s).2 ls st -∗
+      xtyOk s ls st -∗ xjRes ε Φ ls st -∗
+      ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
+  rw [jexec_genBinop_intF hst hcmp] at hc ⊢
+  have hka : (d - 2).toNat < st.length := by omega
+  have hkb : (d - 1).toNat < st.length := by omega
+  refine xwp_tyJump (kb := 0) (P := fun _ => True) (Q := fun _ => True)
+    (fun hN => XTr.bind (xap_xbBinIntLd _ _) (fun _ => xap_ALU _ _ _ _)
+      (xtr_xbBinIntLd hls (by omega) hka (by omega) hkb hN)
+      ((xtr_inog (A := fun _ => True) (by simp) (fun _ _ _ h => h)).conseq (fun _ _ => trivial) (fun _ h => h)))
+    (XAp.bind (xap_xbBinIntLd _ _) fun _ => xap_ALU _ _ _ _) ?_ (fun _ => trivial) ?_ (by omega) (by rw [hdep]; omega) hlab
+    hq hr hrip hls hs hc
+  · intro g _ ha
+    exact XTyM.bind (xtym_xbBinIntLd hka hkb) (fun _ => XTyM.of_tk (by xtk)) ε.i s ha
+  · rcases xb_compareCc op with h | h | h | h | h | h <;> rw [h] <;> split <;> decide
 
 end
 end
