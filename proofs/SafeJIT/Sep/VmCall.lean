@@ -36,9 +36,10 @@ theorem rtWorld_gcCL : rtWorld ⊢ ∃ c l : BitVec 64, ptsN gcCountA (.own 1) r
   iexists l; iexact Hl
 
 /-- Move `vm_call`'s continuation to other registers that agree on the callee-saved ones. -/
-theorem vcKR_regs {x y f g : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP}
+theorem vcKR_regs {x y f g : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {c : Addr}
+    {vs : List (BitVec 64)}
     (hc : Clobbers x y callerSaved) (h11 : y 11 = x 11) (hg : FKeep f g) :
-    vcKR x f nj d m Φ ⊢ vcKR y g nj d m Φ := by
+    vcKR x f nj d c vs m Φ ⊢ vcKR y g nj d c vs m Φ := by
   have h1 : y 1 = x 1 := hc 1 (by decide)
   have h2 : y 2 = x 2 := hc 2 (by decide)
   unfold vcKR
@@ -46,9 +47,9 @@ theorem vcKR_regs {x y f g : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP
   iexists B, rs
   isplitr; · ipureintro; rw [h11]; exact hB
   iframe HL
-  iintro %HG' %x' %f' %⟨hc', hf'⟩ #T #Hv HL Hm Hs HW
+  iintro %HG' %x' %f' %⟨hc', hf'⟩ #T #Hv #Hcs HL Hm Hs HW
   rw [h1]
-  iapply HK $$ %HG' %x' %f' %⟨hc.trans hc', fun r hr => (hf' r hr).trans (hg r hr)⟩ T Hv HL [Hm] [Hs] HW
+  iapply HK $$ %HG' %x' %f' %⟨hc.trans hc', fun r hr => (hf' r hr).trans (hg r hr)⟩ T Hv Hcs HL [Hm] [Hs] HW
   · rw [h11]; iexact Hm
   · rw [h2]; iexact Hs
 
@@ -152,6 +153,7 @@ spec_holds vm_call_spec := by
       (fun v h => List.mem_cons_of_mem _ (List.mem_append_left _ h)) $$ T
     ihave HK := vcKR_mk (HG := HG) (HG1 := HG') hB $$ T' HL HK
     ihave HK := vcKR_regs (HG := HG') (y := z) (g := f') hcz hz11 hf $$ HK
+    rw [← hz10] at *
     unfold VCB
     iapply HB $$ %HG' %z %f' %nj %d %n %Φ %pm %E %ob %vs [] HC HΦ HRo [] [Hvs] [Hsl]
       [Hst Hg H0 H1 H2 H3 H4 H5] [HW HGl HJ HD] HK
@@ -195,6 +197,7 @@ spec_holds vm_call_spec := by
     have hz2 : z 2 = x 2 := hcz 2 (by decide)
     ihave HW := HWc $$ Hcnt Hlim
     ihave HK := vcKR_regs (y := z) (g := f) hcz hz11 FKeep.rfl' $$ HK
+    rw [← hz10] at *
     unfold VCB
     iapply HB $$ %HG %z %f %nj %d %n %Φ %pm %E %ob %vs [] HC HΦ HRo [] [Hvs] [Hsl]
       [Hst H0 H1 H2 H3 H4 H5] [HW HGl HJ HD] HK

@@ -69,7 +69,7 @@ theorem vc_nat {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
       word8 (x 2 - 160 + 128) -∗ ptsN (x 2 - 160 + 88) (.own 1) rwPerm 8 (x 23) -∗
       ptsN (x 2 - 160 + 136) (.own 1) rwPerm 8 (x 9) -∗ ptsN (x 2 - 160 + 152) (.own 1) rwPerm 8 (x 1) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
-      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d m Φ -∗ vstk (x 11) vs -∗
+      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d p vs m Φ -∗ vstk (x 11) vs -∗
       slots (x 11 + BitVec.ofNat 64 (8 * vs.length)) n -∗ rtWorld -∗
       WP (AExpr.run ⟨&vm_call_body+0x40#64, y, g⟩) {{ Φ }} := by
   subst hm
@@ -129,7 +129,8 @@ theorem vc_nat {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
   ihave Hs := e.2 $$ [Hlo Hl]
   · iframe
   iapply vcKR_ret $$ HK %x' %f' %⟨fun j hj => (hc' j hj).trans (hzc j hj),
-    fun r hr => (hf' r hr).trans (hg r hr)⟩ Hr Hm Hs
+    fun r hr => (hf' r hr).trans (hg r hr)⟩ Hr [] Hm Hs
+  · iapply callSpec_nat $$ Ho
   simp only [vmWorld]; iframe
 /-- The type error at `40005094`, from `vm_call`'s prologue. -/
 theorem vc_tyerr' {y g : Nat → BitVec 64} {v : BitVec 64} (hsp : (x 2).toNat % 16 = 0)

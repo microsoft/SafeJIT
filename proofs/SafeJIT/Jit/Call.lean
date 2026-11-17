@@ -344,7 +344,7 @@ spec_holds wp_CALL := by
         iapply vstk_push hcA
         iframe Hv Hc0 Hok
       unfold vcK
-      iintro %HG' %x' %f' %hk #T #Hv HL Hsl Hl HW
+      iintro %HG' %x' %f' %hk #T #Hv - HL Hsl Hl HW
       rw [g1]
       iapply K $$ %x' %f' %⟨Clobbers.trans (fun j hj => gx j (by rintro rfl; exact hj (by decide))
           (by rintro rfl; exact hj (by decide)) (by rintro rfl; exact hj (by decide))

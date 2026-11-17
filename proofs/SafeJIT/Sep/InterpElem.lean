@@ -150,6 +150,7 @@ theorem ge_tail {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by rw [hnext]; omega, by omega, by omega⟩
   rw [← List.append_assoc]
+  ihave Hfr := rsFr_step (pc := pc) (ls := ls) (Bc.Step.getElem (y 10) hop) $$ Hfr
   iframe Hv Hfr
   iapply slots_mv ?_ $$ Hsl
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
@@ -418,18 +419,18 @@ theorem vstk_ops3 {a : Addr} {vs : List (BitVec 64)} {va vb vc : BitVec 64} :
   · imodintro; iexact Hvc
 
 /-- The loop frame's two scratch words `0(sp)` and `8(sp)`, with a callee's stack. -/
-theorem rsFr_call2 {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (x 2).toNat) :
-    rsFr x f nj d m Φ p a ⊢ (∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗
+theorem rsFrV_call2 {vs : List (BitVec 64)} {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (x 2).toNat) :
+    rsFrV x f nj d m Φ p a vs ⊢ (∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗
       (∃ w, ptsN (x 2 - 160 + 8) (.own 1) rwPerm 8 w) ∗
       slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k ∗ rtWorld ∗ joinSt nj ∗
       (∀ w w', ptsN (x 2 - 160) (.own 1) rwPerm 8 w -∗ ptsN (x 2 - 160 + 8) (.own 1) rwPerm 8 w' -∗
-        slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k -∗ rtWorld -∗ joinSt nj -∗ rsFr x f nj d m Φ p a) := by
+        slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k -∗ rtWorld -∗ joinSt nj -∗ rsFrV x f nj d m Φ p a vs) := by
   have hF : vcF = 20 := rfl
   have : 20 ≤ vcW nj d := by unfold vcW vcF; omega
   have := hx
   have hb : x 2 - 160 - BitVec.ofNat 64 (8 * k) = x 2 - BitVec.ofNat 64 (8 * vcW nj d) +
       BitVec.ofNat 64 (8 * (vcW nj d - vcF - k)) := by rw [hF] at hk ⊢; bv_omega
-  unfold rsFr
+  unfold rsFrV
   iintro ⟨H1, H2, H3, H4, H5, H6, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
   ihave ⟨⟨%w, H0⟩, H1⟩ := slots_succ.1 $$ H1
   ihave ⟨⟨%w1, Hx⟩, H1⟩ := slots_succ.1 $$ H1
@@ -447,6 +448,15 @@ theorem rsFr_call2 {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ 
   isplitl [HW]; · iexact HW
   isplitl [HG]; · iexact HG
   iframe
+theorem rsFr_call2 {pc : Nat} {ls st : List (BitVec 64)} {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (x 2).toNat) :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ (∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗
+      (∃ w, ptsN (x 2 - 160 + 8) (.own 1) rwPerm 8 w) ∗
+      slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k ∗ rtWorld ∗ joinSt nj ∗
+      (∀ w w', ptsN (x 2 - 160) (.own 1) rwPerm 8 w -∗ ptsN (x 2 - 160 + 8) (.own 1) rwPerm 8 w' -∗
+        slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k -∗ rtWorld -∗ joinSt nj -∗ rsFr x f nj d m Φ p fi a pc ls st) :=
+  rsFr_liftK (fun R => iprop((∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗ (∃ w, ptsN (x 2 - 160 + 8) (.own 1) rwPerm 8 w) ∗ slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k ∗ rtWorld ∗ joinSt nj ∗ (∀ w w', ptsN (x 2 - 160) (.own 1) rwPerm 8 w -∗ ptsN (x 2 - 160 + 8) (.own 1) rwPerm 8 w' -∗ slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k -∗ rtWorld -∗ joinSt nj -∗ R)))
+    (fun hPQ => by iintro ⟨H1, H5, H2, H3, H4, H⟩; iframe H1 H5 H2 H3 H4; iintro %w %w' H0 Hx H8 HW HJ; iapply hPQ; iapply H $$ H0 Hx H8 HW HJ)
+    (fun _ => rsFrV_call2 hk hx)
 
 /-- The registers at the end of `SET_ELEM`: the loop's, with `s0` the opcode and `t1` the stack
 pointer after the instruction. -/
@@ -480,7 +490,7 @@ theorem SH.clob {y y' : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
 set_option maxHeartbeats 8000000 in
 /-- `40004ca4`: store `a2` over the array operand and advance. -/
 theorem sx_tail {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {va vb vc : BitVec 64}
-    {n : Nat} (hfx : Fix fi a E m) (hb : SN x y fi p a pc ls st) (hg : FKeep f g) :
+    {n : Nat} (hfx : Fix fi a E m) (hb : SN x y fi p a pc ls st) (hg : FKeep f g) (hvc : y 12 = vc) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 12) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb, vc]) n -∗
       WP (AExpr.run ⟨&vm_call_body+0x650#64, y, g⟩) {{ Φ }} := by
@@ -526,6 +536,7 @@ theorem sx_tail {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by rw [hnext]; omega, by omega, by omega⟩
   rw [← List.append_assoc]
+  ihave Hfr := rsFr_stepE (pc' := pc + 1) (ls' := ls) (st' := st ++ [y 12]) (Bc.Step.setElem hop) (by rw [hvc]) $$ Hfr
   iframe Hv Hfr
   iapply slots_mv ?_ $$ Hsl
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
@@ -582,7 +593,8 @@ theorem sx_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   ihave Hfr := Hfc $$ H0 H1 Hl HW HJ
   sl_regs w hw
   iapply sx_tail (va := va) (vb := vb) (vc := vc) hfx (hb.toSN.clob (by rw [← hw]; eclobu hx1)
-    (by rw [← hw]; sl_simp; try (subst hz; sl_simp))) (hg.trans hf1) $$ HR IH [] [Hv Hsl Hfr]
+    (by rw [← hw]; sl_simp; try (subst hz; sl_simp))) (hg.trans hf1)
+    (by rw [← hw]; sl_simp; try (subst hz; sl_simp; exact h12)) $$ HR IH [] [Hv Hsl Hfr]
   · rw [show w 12 = vc by rw [← hw]; sl_simp; try (subst hz; sl_simp; exact h12)]; iexact Hvc
   unfold rsRes
   rw [show ls ++ (st ++ [va, vb, vc]) = (ls ++ st) ++ [va, vb, vc] by simp]
@@ -706,7 +718,7 @@ theorem sx_fast {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     ihave Hfr := Hfc $$ HW
     sl_regs w' hw'
     iapply sx_tail (va := va) (vb := vb) (vc := vc) hfx (hb.toSN.clob (by rw [← hw']; eclobu (fun _ _ => rfl))
-      (by rw [← hw']; sl_simp)) hg $$ HR IH [] [Hst Hsl Hfr]
+      (by rw [← hw']; sl_simp)) hg (by rw [← hw']; sl_simp; try exact hw12) $$ HR IH [] [Hst Hsl Hfr]
     · rw [show w' 12 = vc by rw [← hw']; sl_simp; try exact hw12]; iexact Hvc
     unfold rsRes; iframe; ipureintro; exact hs
   all_goals
@@ -760,6 +772,7 @@ spec_holds op_setelem := by
   ihave Hs : rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb, vc]) n $$ [Hv Ha Hb Hc3 Hsl Hfr]
   · unfold rsRes
     rw [show (st ++ [va, vb, vc]).length = (st ++ [va, vb] ++ [vc]).length by simp]
+    ihave Hfr := rsFr_eq (st' := st ++ [va, vb, vc]) (by simp) $$ Hfr
     iframe Hsl Hfr
     isplitr
     · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]

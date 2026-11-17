@@ -102,6 +102,7 @@ theorem bin_st {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by rw [hnext]; omega, by omega, by omega⟩
   rw [← List.append_assoc]
+  ihave Hfr := rsFr_step (pc := pc) (ls := ls) (Bc.Step.binop (y 10) (by simp only [Op.ADD]; omega) (by simp only [Op.SNE]; omega)) $$ Hfr
   iframe Hv Hfr
   iapply slots_mv ?_ $$ Hsl
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega

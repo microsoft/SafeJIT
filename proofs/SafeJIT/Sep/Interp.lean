@@ -58,49 +58,83 @@ def vcW (nj d : Nat) : Nat := vcF + vcR nj + (20000 - d) * vcL
 `to_string`, and `call_depth`. -/
 abbrev vmWorld (nj d : Nat) : IP := iprop(rtWorld ∗ globalsInv ∗ joinSt nj ∗ cdIs d)
 
+/-- The locals of a bytecode function's frame on entry with the arguments `vs`: the first
+`nparams` arguments (missing ones `undefined`), then `undefined`. -/
+def entryLs (fi : FnInfo) (vs : List (BitVec 64)) : List (BitVec 64) :=
+  vs.take (min vs.length fi.nparams) ++ List.replicate (fi.fc.nlocals - min vs.length fi.nparams) undefV
+
+/-- `r` is a possible result of calling the object at `c` with the arguments `vs`: if `c` is a
+bytecode function, its code returns `r` from its entry frame (`Bc.Returns`). -/
+def callSpec (c : Addr) (vs : List (BitVec 64)) (r : BitVec 64) : IP :=
+  iprop(□ ∀ fi : FnInfo, objAt c (.fn fi) -∗ ⌜Bc.Returns fi.fc fi.consts ⟨0, entryLs fi vs, []⟩ r⌝)
+
+instance {c vs r} : Persistent (callSpec (G := G) c vs r) := by unfold callSpec; infer_instance
+
+theorem objAt_agree' {p : Addr} {k k' : Kind} : ⊢ objAt p k -∗ objAt p k' -∗ ⌜k = k'⌝ := by
+  unfold objAt tyIs; iintro ⟨-, H1, -⟩ ⟨-, H2, -⟩
+  iapply ghost_map_elem_agree HG.γh p _ _ k k'; iframe
+
+theorem callSpec_fn {c : Addr} {fi : FnInfo} {vs : List (BitVec 64)} {r : BitVec 64}
+    (h : Bc.Returns fi.fc fi.consts ⟨0, entryLs fi vs, []⟩ r) : objAt c (.fn fi) ⊢ callSpec c vs r := by
+  unfold callSpec
+  iintro #Ho !> %fi' #Ho'
+  ihave %e := objAt_agree' $$ Ho Ho'
+  cases e
+  ipureintro; exact h
+
+theorem callSpec_nat {c : Addr} {vs : List (BitVec 64)} {r : BitVec 64} :
+    objAt c .nat ⊢ callSpec c vs r := by
+  unfold callSpec
+  iintro #Ho !> %fi' #Ho'
+  ihave %e := objAt_agree' $$ Ho Ho'
+  cases e
+
 /-- The continuation of `vm_call(callee, args, argc)`, whose callers' frames below `args` hold the
 values `rs` at `B` (the *lower roots*): in a later heap epoch `HG'` that kept the objects of `rs`, a
 valid value in `a0`, the lower roots and the VM stack from `args` on (`m` words) handed back. -/
-abbrev vcK (x f : Nat → BitVec 64) (nj d : Nat) (B : Addr) (rs : List (BitVec 64)) (m : Nat)
-    (Φ : Byte → IP) : IP :=
+abbrev vcK (x f : Nat → BitVec 64) (nj d : Nat) (c : Addr) (vs : List (BitVec 64)) (B : Addr)
+    (rs : List (BitVec 64)) (m : Nat) (Φ : Byte → IP) : IP :=
   iprop(∀ (HG' : HeapGS) (x' f' : Nat → BitVec 64), ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗
-    epT HG HG' rs -∗ □ valOk (HG := HG') (x' 10) -∗ vstk (HG := HG') B rs -∗
+    epT HG HG' rs -∗ □ valOk (HG := HG') (x' 10) -∗ callSpec (HG := HG') c vs (x' 10) -∗
+    vstk (HG := HG') B rs -∗
     slots (x 11) m -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗
     vmWorld (HG := HG') nj d -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 
 /-- `vm_call`'s continuation with its lower roots, which lie right below `args` and start at
 `vm_stack` (the `m` words from `args` on end at `vm_stack_end`). -/
-def vcKR (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) : IP :=
+def vcKR (x f : Nat → BitVec 64) (nj d : Nat) (c : Addr) (vs : List (BitVec 64)) (m : Nat)
+    (Φ : Byte → IP) : IP :=
   iprop(∃ (B : Addr) (rs : List (BitVec 64)),
     ⌜B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat ∧ rs.length + m = 0x100000⌝ ∗
-    vstk B rs ∗ vcK x f nj d B rs m Φ)
+    vstk B rs ∗ vcK x f nj d c vs B rs m Φ)
 
 /-- Return from `vm_call` without changing the heap epoch. -/
-theorem vcKR_ret {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} :
-    vcKR x f nj d m Φ ⊢ ∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗
-      slots (x 11) m -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
+theorem vcKR_ret {x f : Nat → BitVec 64} {nj d m : Nat} {c : Addr} {vs : List (BitVec 64)}
+    {Φ : Byte → IP} :
+    vcKR x f nj d c vs m Φ ⊢ ∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗
+      callSpec c vs (x' 10) -∗ slots (x 11) m -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }} := by
   unfold vcKR
-  iintro ⟨%B, %rs, -, Hl, HK⟩ %x' %f' %h #Hv Hm Hs HW
-  iapply HK $$ %HG %x' %f' %h [] Hv Hl Hm Hs HW
+  iintro ⟨%B, %rs, -, Hl, HK⟩ %x' %f' %h #Hv #Hc Hm Hs HW
+  iapply HK $$ %HG %x' %f' %h [] Hv Hc Hl Hm Hs HW
   iapply epT_refl
 
 /-- Move the continuation to a later epoch that kept its lower roots. -/
-theorem vcK_epoch {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {B : Addr}
-    {rs R : List (BitVec 64)} (h : ∀ v ∈ rs, v ∈ R) :
-    epT HG HG1 R ⊢ vcK (HG := HG) x f nj d B rs m Φ -∗ vcK (HG := HG1) x f nj d B rs m Φ := by
-  iintro #T HK %HG' %x' %f' %hc #T' Hv Hl Hm Hs HW
-  iapply HK $$ %HG' %x' %f' %hc [] Hv Hl Hm Hs HW
+theorem vcK_epoch {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {c : Addr}
+    {vs : List (BitVec 64)} {Φ : Byte → IP} {B : Addr} {rs R : List (BitVec 64)} (h : ∀ v ∈ rs, v ∈ R) :
+    epT HG HG1 R ⊢ vcK (HG := HG) x f nj d c vs B rs m Φ -∗ vcK (HG := HG1) x f nj d c vs B rs m Φ := by
+  iintro #T HK %HG' %x' %f' %hc #T' Hv Hcs Hl Hm Hs HW
+  iapply HK $$ %HG' %x' %f' %hc [] Hv Hcs Hl Hm Hs HW
   iapply epT_trans (HG := HG) (HG' := HG1) (HG'' := HG') $$ [] T'
   iapply epT_mono (HG := HG) (HG' := HG1) h $$ T
 
 /-- Rebuild the continuation with its lower roots in a later epoch. -/
-theorem vcKR_mk {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {B : Addr}
-    {rs : List (BitVec 64)}
+theorem vcKR_mk {HG1 : HeapGS} {x f : Nat → BitVec 64} {nj d m : Nat} {c : Addr}
+    {vs : List (BitVec 64)} {Φ : Byte → IP} {B : Addr} {rs : List (BitVec 64)}
     (hB : B.toNat % 8 = 0 ∧ B.toNat + 8 * rs.length = (x 11).toNat ∧ rs.length + m = 0x100000) :
-    epT HG HG1 rs ⊢ vstk (HG := HG1) B rs -∗ vcK (HG := HG) x f nj d B rs m Φ -∗
-      vcKR (HG := HG1) x f nj d m Φ := by
+    epT HG HG1 rs ⊢ vstk (HG := HG1) B rs -∗ vcK (HG := HG) x f nj d c vs B rs m Φ -∗
+      vcKR (HG := HG1) x f nj d c vs m Φ := by
   iintro #T Hl HK
   unfold vcKR
   iexists B, rs
@@ -160,7 +194,7 @@ def VC : IP := iprop(□ ∀ (_ : HeapGS) (x f : Nat → BitVec 64) (nj d n : Na
     (x 11).toNat + 8 * (vs.length + n) = E.toNat⌝ -∗
   □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ □ valOk (x 10) -∗ vstk (x 11) vs -∗ slots (x 11 + BitVec.ofNat 64 (8 * vs.length)) n -∗
   slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
-  vcKR x f nj d (vs.length + n) Φ -∗
+  vcKR x f nj d (x 10 &&& ptrMask) vs (vs.length + n) Φ -∗
   WP (AExpr.run ⟨&vm_call#64, x, f⟩) {{ Φ }})
 
 instance : Persistent (VC (G := G)) := by unfold VC; infer_instance
@@ -173,7 +207,7 @@ def VCB : IP := iprop(□ ∀ (_ : HeapGS) (x f : Nat → BitVec 64) (nj d n : N
     (x 11).toNat + 8 * (vs.length + n) = E.toNat⌝ -∗
   □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ □ valOk (x 10) -∗ vstk (x 11) vs -∗ slots (x 11 + BitVec.ofNat 64 (8 * vs.length)) n -∗
   slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d) -∗ vmWorld nj d -∗
-  vcKR x f nj d (vs.length + n) Φ -∗
+  vcKR x f nj d (x 10 &&& ptrMask) vs (vs.length + n) Φ -∗
   WP (AExpr.run ⟨&vm_call_body#64, x, f⟩) {{ Φ }})
 
 instance : Persistent (VCB (G := G)) := by unfold VCB; infer_instance

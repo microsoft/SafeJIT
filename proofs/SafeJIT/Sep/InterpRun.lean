@@ -148,9 +148,15 @@ spec_holds op_get_local := by
   isplitr
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by simpa [opSize, opArgBytes, Op.GET_LOCAL] using hnext, hd1, by omega⟩
-  iframe Hv Hfr
-  iapply slots_mv ?_ $$ Hsl
-  simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  iframe Hv
+  isplitl [Hsl]
+  · iapply slots_mv ?_ $$ Hsl
+    simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  have hi : fi.fc.u16 (pc + 1) < ls.length := by omega
+  iapply rsFr_stepE (Bc.Step.getLocal hop hi) ?_ $$ Hfr
+  simp only [Bc.St.mk.injEq, true_and]
+  refine ⟨rfl, ?_⟩
+  rw [List.getElem_append_left hi]; simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
 
 set_option maxHeartbeats 8000000 in
 
@@ -194,7 +200,9 @@ spec_holds op_pop := by
   isplitr
   · ipureintro; simp at hm hnext hsm ⊢
     exact ⟨hls, by simpa using hnext, by omega, by omega⟩
-  iframe Hv Hfr Hsl
+  iframe Hv Hsl
+  iapply rsFr_stepE (Bc.Step.pop hop) ?_ $$ Hfr
+  rfl
 
 set_option maxHeartbeats 8000000 in
 
@@ -240,9 +248,13 @@ spec_holds op_dup := by
   isplitr
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by omega, by omega, by omega⟩
-  iframe Hv Hfr
-  iapply slots_mv ?_ $$ Hsl
-  simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  iframe Hv
+  isplitl [Hsl]
+  · iapply slots_mv ?_ $$ Hsl
+    simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  obtain ⟨st0, v0, rfl⟩ := pop1 (show 1 ≤ st.length by omega)
+  iapply rsFr_stepE (Bc.Step.dup hop) ?_ $$ Hfr
+  simp
 
 set_option maxHeartbeats 8000000 in
 
@@ -300,9 +312,21 @@ spec_holds op_dup2 := by
   isplitr
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by omega, by omega, by omega⟩
-  iframe Hv Hfr
-  iapply slots_mv ?_ $$ Hsl
-  simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  iframe Hv
+  isplitl [Hsl]
+  · iapply slots_mv ?_ $$ Hsl
+    simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  obtain ⟨st1, v1, rfl⟩ := pop1 (show 1 ≤ st.length by omega)
+  obtain ⟨st0, v0, rfl⟩ := pop1 (show 1 ≤ st1.length by simp at *; omega)
+  iapply rsFr_stepE2 (Bc.Step.dup2 (pc := pc) (ls := ls) (st := st0) (u := v0) (v := v1) hop) (by simp) ?_ $$ Hfr
+  simp only [Bc.St.mk.injEq, true_and]
+  simp only [List.append_assoc, List.singleton_append, List.length_append, List.length_cons,
+    List.length_nil]
+  rw [List.getElem_append_right (by omega), List.getElem_append_right (by omega),
+    List.getElem_append_right (by omega), List.getElem_append_right (by omega)]
+  have h1 : ls.length + (st0.length + (0 + 1 + 1)) - 2 - ls.length - st0.length = 0 := by omega
+  have h2 : ls.length + (st0.length + (0 + 1 + 1)) - 1 - ls.length - st0.length = 1 := by omega
+  simp [h1, h2]
 
 set_option maxHeartbeats 8000000 in
 
@@ -365,7 +389,9 @@ spec_holds op_set_local := by
   · ipureintro; simp only [List.length_set]
     exact ⟨hls, by omega, by omega, by omega⟩
   rw [List.length_set]
-  iframe Hv Hfr Hsl
+  iframe Hv Hsl
+  iapply rsFr_stepE (Bc.Step.setLocal hop (by omega)) ?_ $$ Hfr
+  rfl
 
 set_option maxHeartbeats 8000000 in
 
@@ -424,9 +450,12 @@ spec_holds op_const := by
   isplitr
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by omega, by omega, by omega⟩
-  iframe Hv Hfr
-  iapply slots_mv ?_ $$ Hsl
-  simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  iframe Hv
+  isplitl [Hsl]
+  · iapply slots_mv ?_ $$ Hsl
+    simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  iapply rsFr_stepE (Bc.Step.const (w := fi.consts[fi.fc.u16 (pc + 1)]) hop (.inl (by simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hidx]))) ?_ $$ Hfr
+  rfl
 
 set_option maxHeartbeats 8000000 in
 
@@ -485,9 +514,12 @@ spec_holds op_get_global := by
   isplitr
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by omega, by omega, by omega⟩
-  iframe Hv Hfr
-  iapply slots_mv ?_ $$ Hsl
-  simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  iframe Hv
+  isplitl [Hsl]
+  · iapply slots_mv ?_ $$ Hsl
+    simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
+  iapply rsFr_stepE (Bc.Step.getGlobal _ hop) ?_ $$ Hfr
+  rfl
 
 set_option maxHeartbeats 8000000 in
 
@@ -550,7 +582,9 @@ spec_holds op_set_global := by
   isplitr
   · ipureintro
     exact ⟨hls, by omega, by omega, by omega⟩
-  iframe Hv Hfr Hsl
+  iframe Hv Hsl
+  iapply rsFr_stepE (Bc.Step.setGlobal hop) ?_ $$ Hfr
+  rfl
 
 end run
 end SafeJIT.Sep

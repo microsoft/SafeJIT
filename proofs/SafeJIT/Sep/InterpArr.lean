@@ -133,6 +133,7 @@ spec_holds op_newarr := by
   isplitr
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by rw [hnext]; congr 1; omega, by omega, by omega⟩
+  ihave Hfr := rsFr_step (pc := pc) (ls := ls) (Bc.Step.newArray (x1 10) hop hes) $$ Hfr
   iframe Hv Hfr
   iapply slots_mv ?_ $$ Hsl
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega

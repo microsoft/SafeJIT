@@ -41,7 +41,7 @@ spec_theorem vc_fn {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n : Nat}
       word8 (x 2 - 160 + 128) -∗ ptsN (x 2 - 160 + 88) (.own 1) rwPerm 8 (x 23) -∗
       ptsN (x 2 - 160 + 136) (.own 1) rwPerm 8 (x 9) -∗ ptsN (x 2 - 160 + 152) (.own 1) rwPerm 8 (x 1) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
-      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d m Φ -∗ vstk a vs -∗
+      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d p vs m Φ -∗ vstk a vs -∗
       slots (a + BitVec.ofNat 64 (8 * vs.length)) n -∗ rtWorld -∗
       WP (AExpr.run ⟨&vm_call_body+0x60#64, y, g⟩) {{ Φ }}
 

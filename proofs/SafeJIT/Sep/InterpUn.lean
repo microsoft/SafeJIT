@@ -73,6 +73,11 @@ theorem un_st {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {v
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by first | (rw [hnext]; done) | (rw [hnext]; omega), by omega, by omega⟩
   rw [← List.append_assoc, show w 10 = y 10 by rw [← hw]; sl_simp]
+  have hst : Bc.Step fi.fc fi.consts ⟨pc, ls, st ++ [v]⟩ ⟨pc + 1, ls, st ++ [y 10]⟩ := by
+    rcases hop with h | h
+    · exact .unop _ (by simp only [Op.NEG]; omega) (by simp only [Op.DEC]; omega)
+    · exact .getLength _ h
+  ihave Hfr := rsFr_step hst $$ Hfr
   iframe Hv Hfr
   iapply slots_mv ?_ $$ Hsl
   simp only [List.length_append, List.length_cons, List.length_nil]
@@ -290,14 +295,15 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
 /-- `400049cc`: record the feedback bits `a5`, call `rt_truthy` on `a0` (the popped condition) and
 either advance or jump to the target. -/
-theorem jif_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+theorem jif_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat} {v : BitVec 64}
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hrs : RS x y fi p a pc (ls.length + st.length))
     (hg : FKeep f g) (h8 : y 8 = BitVec.ofNat 64 (fi.fc.byte pc))
     (h13 : y 13 = fi.codeP + BitVec.ofNat 64 pc) (hop : fi.fc.byte pc = 34 ∨ fi.fc.byte pc = 35)
     (hd : fi.fc.depthAt pc = ((st.length + 1 : Nat) : Int)) (hls : ls.length = fi.fc.nlocals)
-    (hsm : st.length + 1 ≤ fi.fc.maxStack) (hm : ls.length + st.length + (n + 1) = m) :
+    (hsm : st.length + 1 ≤ fi.fc.maxStack) (hm : ls.length + st.length + (n + 1) = m) (hyv : y 10 = v) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗ vstk a (ls ++ st) -∗
-      slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (n + 1) -∗ rsFr x f nj d m Φ p a -∗
+      slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (n + 1) -∗
+      rsFr x f nj d m Φ p fi a pc ls (st ++ [v]) -∗
       WP (AExpr.run ⟨&vm_call_body+0x378#64, y, g⟩) {{ Φ }} := by
   iintro #HR IH #Hr Hv Hsl Hfr
   have hpc := depth_pc hd
@@ -324,14 +330,16 @@ theorem jif_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   have hzA : Clobbers y z (1 :: callerSaved) := by subst hz; eclobu (fun _ _ => rfl)
   iapply rt_truthy_spec (x := z) (pm := pm) (by subst hz; sl_simp; try exact h0) $$ HC [] HW
   · rw [show z 10 = y 10 by subst hz; sl_simp]; iexact Hr
-  iintro %x1 %f1 %⟨hc1, hf1, h10⟩ HW
+  iintro %x1 %f1 %⟨hc1, hf1, h10, htr⟩ HW
+  rw [show z 10 = y 10 by subst hz; sl_simp, hyv] at htr
   sl_ret hz
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
-  have e8 : x1 8 = 34#64 ∨ x1 8 = 35#64 := by
-    rw [(hx1 8 (by decide)).trans h8]; rcases hop with h | h <;> rw [h] <;> simp
-  rcases h10 with e10 | e10 <;> rcases e8 with e8 | e8 <;> rw [updX_eta e8, updX_eta e10]
+  have hx8 := (hx1 8 (by decide)).trans h8
+  rcases h10 with e10 | e10 <;> rcases hop with hb | hb <;>
+    have e8 : x1 8 = BitVec.ofNat 64 (fi.fc.byte pc) := hx8 <;> rw [hb] at e8 <;>
+    rw [updX_eta e8, updX_eta e10]
   all_goals
     sl_step Hc
     sl_step Hc
@@ -348,7 +356,7 @@ set_option hygiene false in
 macro "jif_go" : tactic => `(tactic| (
   sl_regs w hw
   iapply jif_call (y := w) hfx hxf ?rs hg (by rw [← hw]; sl_simp; exact h8)
-    (by rw [← hw]; sl_simp; exact h13) hop (by omega) hls (by omega) (by omega) $$ HR IH [] Hv Hsl Hfr
+    (by rw [← hw]; sl_simp; exact h13) hop (by omega) hls (by omega) (by omega) (by rw [← hw]; sl_simp) $$ HR IH [] Hv Hsl Hfr
   case rs => rs_close hw
   rw [show w 10 = v by rw [← hw]; sl_simp]; iexact Htv))
 

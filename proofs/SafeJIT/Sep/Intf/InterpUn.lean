@@ -53,6 +53,9 @@ macro "jif_regs" : tactic => `(tactic| (
 set_option hygiene false in
 macro "jif_adv" : tactic => `(tactic| (
   jif_regs
+  ihave Hfr := rsFr_stepE (pc' := pc + 3) (ls' := ls) (st' := st)
+    (Bc.Step.jmpIf _ (by simp [hb, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE]) htr)
+    (by simp [e10, hb, Op.JMP_IF_TRUE]) $$ Hfr
   iapply run_adv (pc := pc) (ls := ls) (st := st) (n := n + 1) ?rs (hg.trans hf1.fkeep)
     (by rw [← hw]; sl_simp; first | exact k8 | (rw [← e8]; exact k8)) (by omega) (by rw [hsz]; have := hfx.wf.2.1; omega) $$ HR IH
   case rs => rs_close hw
@@ -61,6 +64,9 @@ macro "jif_adv" : tactic => `(tactic| (
 set_option hygiene false in
 macro "jif_jmp" : tactic => `(tactic| (
   jif_regs
+  ihave Hfr := rsFr_stepE (pc' := fi.fc.u16 (pc + 1)) (ls' := ls) (st' := st)
+    (Bc.Step.jmpIf _ (by simp [hb, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE]) htr)
+    (by simp [e10, hb, Op.JMP_IF_TRUE]) $$ Hfr
   ihave IH := runLoop_here $$ IH
   unfold runLoopAt
   iapply IH $$ %w %f1 %(fi.fc.u16 (pc + 1)) %ls %st %(n + 1) [] [Hv Hsl Hfr]

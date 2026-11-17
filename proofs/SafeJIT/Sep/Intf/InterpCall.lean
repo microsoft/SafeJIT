@@ -29,10 +29,11 @@ variable {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {pm : Perm}
   {ob : List Byte} {p : Addr} {fi : FnInfo} {a : Addr}
 
 /-- `vm_call`'s epilogue at `40004d2c`: return `a0` to the caller, handing back the VM stack. -/
-spec_theorem vc_ret {y g : Nat → BitVec 64} (hxf : XF x nj d) (h0 : y 0 = 0) (h3 : y 3 = gpAddr)
+spec_theorem vc_ret {y g : Nat → BitVec 64} {vs : List (BitVec 64)} (hxf : XF x nj d) (h0 : y 0 = 0) (h3 : y 3 = gpAddr)
     (h4 : Clobbers x y loopRegs) (h2 : y 2 = x 2 - 160) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr)
     (hg : FKeep f g) :
-    ⊢ textCode -∗ □ valOk (y 10) -∗ slots (x 11) m -∗ rsFr x f nj d m Φ p a -∗
+    ⊢ textCode -∗ □ valOk (y 10) -∗ □ callSpec p vs (y 10) -∗ slots (x 11) m -∗
+      rsFrV x f nj d m Φ p a vs -∗
       WP (AExpr.run ⟨&vm_call_body+0x6d8#64, y, g⟩) {{ Φ }}
 
 /-- `RETURN` (`40004d28`): return the top of the operand stack from `vm_call`. -/

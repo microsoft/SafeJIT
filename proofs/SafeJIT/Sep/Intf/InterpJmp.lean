@@ -59,14 +59,15 @@ theorem ptsN_84 {a : Addr} {w : BitVec (8 * 8)} :
   iframe H1
   iapply bytesQ_mv (by simp only [bytesOf_length]; rfl) $$ H2
 /-- The loop's frame resources besides `rtWorld` and the `struct Frame` at `sp + 16`. -/
-def rsFrX (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) : IP := iprop(
+def rsFrX (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p : Addr) (vs : List (BitVec 64)) :
+    IP := iprop(
   slots (x 2 - 160) 2 ∗ slots (x 2 - 112) 1 ∗ vcSaved (x 2 - 160) x ∗
   slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) ∗ globalsInv ∗ joinSt nj ∗
-  cdIs (d + 1) ∗ vcKR x f nj d m Φ)
-theorem rsFr_x {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a : Addr} :
-    rsFr x f nj d m Φ p a ⊣⊢ rtWorld ∗ rsFrX x f nj d m Φ ∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p ∗
+  cdIs (d + 1) ∗ vcKR x f nj d p vs m Φ)
+theorem rsFr_x {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a : Addr} {vs : List (BitVec 64)} :
+    rsFrV x f nj d m Φ p a vs ⊣⊢ rtWorld ∗ rsFrX x f nj d m Φ p vs ∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p ∗
       ptsN (x 2 - 136) (.own 1) rwPerm 8 a ∗ word8 (x 2 - 128) ∗ word8 (x 2 - 120) := by
-  unfold rsFr rsFrX
+  unfold rsFrV rsFrX
   constructor
   · iintro ⟨H1, H2, H3, H4, H5, H6, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
     ihave ⟨H5, H5'⟩ := slots_succ.1 $$ H5

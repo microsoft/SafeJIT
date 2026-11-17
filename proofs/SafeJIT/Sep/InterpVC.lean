@@ -87,9 +87,10 @@ theorem vc_resume {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
     (h0 : y 0 = 0) (h3 : y 3 = gpAddr) (h4 : Clobbers x y loopRegs) (h2 : y 2 = x 2 - 160)
     (h19 : y 19 = optA) (hg : FKeep f g) (hpc : pc < fi.fc.len)
-    (hm : ls.length + st.length + n = m) :
+    (hm : ls.length + st.length + n = m) {vs : List (BitVec 64)}
+    (hbs : Bc.Steps fi.fc fi.consts ⟨0, entryLs fi vs, []⟩ ⟨pc, ls, st⟩) :
     ⊢ rcx pm Φ E ob p fi -∗ frameAt (x 2 - 144) p fi a pc ls st n -∗ rtWorld -∗
-      rsFrX x f nj d m Φ -∗ WP (AExpr.run ⟨&vm_call_body+0x1a4#64, y, g⟩) {{ Φ }} := by
+      rsFrX x f nj d m Φ p vs -∗ WP (AExpr.run ⟨&vm_call_body+0x1a4#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hfa HW Hx
   ihave ⟨#HC, -, -, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -128,6 +129,7 @@ theorem vc_resume {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
   isplitr
   · ipureintro; exact ⟨hls', hd', hsm', hm⟩
   iframe Hv Hsl
+  iapply rsFr_intro hbs
   iapply rsFr_x.2
   iframe HW Hx F0
   isplitl [F8]; · iapply ptsN_mv (by bv_omega) $$ F8
@@ -151,12 +153,13 @@ theorem vcSaved_mk {s : Addr} {x : Nat → BitVec 64} :
 
 /-- `vm_call`'s frame after its prologue (`call_depth` already incremented): `fn`, `args`,
 `pc = sp = 0` and `ret = undefined` at `sp + 16`. -/
-def vcPre (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p a : Addr) : IP := iprop(
+def vcPre (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p a : Addr)
+    (vs : List (BitVec 64)) : IP := iprop(
   slots (x 2 - 160) 2 ∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p ∗ ptsN (x 2 - 136) (.own 1) rwPerm 8 a ∗
   ptsN (x 2 - 128) (.own 1) rwPerm 8 0#64 ∗ ptsN (x 2 - 120) (.own 1) rwPerm 8 undefV ∗
   slots (x 2 - 112) 1 ∗ vcSv (x 2 - 160) x ∗ vcSu (x 2 - 160) ∗
   slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) ∗ globalsInv ∗ joinSt nj ∗
-  cdIs (d + 1) ∗ vcKR x f nj d m Φ)
+  cdIs (d + 1) ∗ vcKR x f nj d p vs m Φ)
 
 /-- The registers after `vm_call`'s prologue. -/
 structure VP (x y : Nat → BitVec 64) (p a : Addr) (L : Nat) : Prop where
@@ -185,10 +188,11 @@ theorem VP.clob {y y' : Nat → BitVec 64} {L : Nat} (h : VP x y p a L)
 set_option maxHeartbeats 16000000 in
 /-- `40004a50`: no JIT code; save the remaining registers and run the loop from `pc = 0`. -/
 theorem vc_interp {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
+    {vs : List (BitVec 64)} (hle : ls = entryLs fi vs)
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
     (hy : VP x y p a fi.fc.nlocals) (hg : FKeep f g) (hls : ls.length = fi.fc.nlocals)
     (hm : ls.length + n = m) :
-    ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a -∗ vstk a ls -∗
+    ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a vs -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗
       WP (AExpr.run ⟨&vm_call_body+0x3fc#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hp Hv Hsl HW
@@ -227,7 +231,8 @@ theorem vc_interp {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
   · ipureintro; exact ⟨hls, hd0, Nat.zero_le _, by simp; omega⟩
   simp only [List.append_nil, List.length_nil, Nat.add_zero]
   iframe Hv Hsl
-  unfold rsFr
+  iapply rsFr_intro (vs := vs) (by subst hle; exact .refl _)
+  unfold rsFrV
   iframe H1 F0 F8 H7 HK
   isplitl [F16]; · iexists _; iexact F16
   isplitl [F24 H6]
@@ -255,14 +260,15 @@ theorem vcFr_close' (x : Nat → BitVec 64) {p a : Addr} (hx : 160 ≤ (x 2).toN
 set_option maxHeartbeats 16000000 in
 /-- `4000479c`: the JIT code returned `ret` in the frame; return it from `vm_call`. -/
 theorem vc_ret0 {y g : Nat → BitVec 64} {L : Nat} (hxf : XF x nj d) (hx0 : x 0 = 0)
+    {vs : List (BitVec 64)}
     (hx3 : x 3 = gpAddr) (hxa : x 11 = a) (hy : VP x y p a L) (hg : FKeep f g) :
     ⊢ textCode -∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p -∗ ptsN (x 2 - 136) (.own 1) rwPerm 8 a -∗
-      anyBytes (x 2 - 128) 8 -∗ (∃ r : BitVec 64, ptsN (x 2 - 120) (.own 1) rwPerm 8 r ∗ □ valOk r) -∗
+      anyBytes (x 2 - 128) 8 -∗ (∃ r : BitVec 64, ptsN (x 2 - 120) (.own 1) rwPerm 8 r ∗ □ valOk r ∗ □ callSpec p vs r) -∗
       slots a m -∗ slots (x 2 - 160) 2 -∗ slots (x 2 - 112) 1 -∗ vcSv (x 2 - 160) x -∗
       vcSu (x 2 - 160) -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
-      vmWorld nj (d + 1) -∗ vcKR x f nj d m Φ -∗
+      vmWorld nj (d + 1) -∗ vcKR x f nj d p vs m Φ -∗
       WP (AExpr.run ⟨&vm_call_body+0x148#64, y, g⟩) {{ Φ }} := by
-  iintro #Hc F0 F8 F16 ⟨%r, F24, #Hr⟩ Hsl H1 H6 Hs Hu H7 ⟨HW, HG, HJ, HD⟩ HK
+  iintro #Hc F0 F8 F16 ⟨%r, F24, #Hr, #Hcs⟩ Hsl H1 H6 Hs Hu H7 ⟨HW, HG, HJ, HD⟩ HK
   have hsl := hxf.sl
   have hsp := hxf.sp
   have h24 : 24 ≤ vcW nj d := by unfold vcW vcR jcW; omega
@@ -332,8 +338,9 @@ theorem vc_ret0 {y g : Nat → BitVec 64} {L : Nat} (hxf : XF x nj d) (hx0 : x 0
     unfold vcSv; iframe
   ihave Hs := vcStack_close x hsl $$ [Hs H7]
   · iframe
-  iapply vcKR_ret $$ HK %w %g %⟨hc, hg⟩ [] [Hsl] [Hs] [HW HG HJ HD]
+  iapply vcKR_ret $$ HK %w %g %⟨hc, hg⟩ [] [] [Hsl] [Hs] [HW HG HJ HD]
   · rw [hv]; iexact Hr
+  · rw [hv]; iexact Hcs
   · rw [hxa]; iexact Hsl
   · iexact Hs
   · ihave HD := (show ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d) ⊢ cdIs d from .rfl) $$ HD
@@ -346,13 +353,15 @@ set_option maxHeartbeats 16000000 in
 /-- `400047d8`: the JIT code deoptimized to the state in the frame; save the remaining
 registers, record the deoptimization and resume the loop. -/
 theorem vc_deopt {y g : Nat → BitVec 64} {L pc : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    {vs : List (BitVec 64)}
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
     (hy : VP x y p a L) (hg : FKeep f g) (hpc : pc < fi.fc.len)
-    (hm : ls.length + st.length + n = m) :
+    (hm : ls.length + st.length + n = m)
+    (hbs : Bc.Steps fi.fc fi.consts ⟨0, entryLs fi vs, []⟩ ⟨pc, ls, st⟩) :
     ⊢ rcx pm Φ E ob p fi -∗ frameAt (x 2 - 144) p fi a pc ls st n -∗ rtWorld -∗
       slots (x 2 - 160) 2 -∗ slots (x 2 - 112) 1 -∗ vcSv (x 2 - 160) x -∗ vcSu (x 2 - 160) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗ globalsInv -∗ joinSt nj -∗
-      cdIs (d + 1) -∗ vcKR x f nj d m Φ -∗ WP (AExpr.run ⟨&vm_call_body+0x184#64, y, g⟩) {{ Φ }} := by
+      cdIs (d + 1) -∗ vcKR x f nj d p vs m Φ -∗ WP (AExpr.run ⟨&vm_call_body+0x184#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hfa HW H1 H5 Hs Hu H7 HG HJ HD HK
   ihave ⟨#HC, -, #HRo, #Ho, -⟩ := rcx_open $$ HR
   ihave #Hc := rtCtx_text $$ HC
@@ -399,7 +408,7 @@ theorem vc_deopt {y g : Nat → BitVec 64} {L pc : Nat} {ls st : List (BitVec 64
     ((hc1 0 (by decide)).trans (by rw [← hw]; sl_simp; try exact h0))
     ((hc1 3 (by decide)).trans (by rw [← hw]; sl_simp; try exact h3)) hx1
     ((hc1 2 (by decide)).trans (by rw [← hw]; sl_simp; try exact h2))
-    ((hc1 19 (by decide)).trans (by rw [← hw]; sl_simp; try exact h19)) (hg.trans hg1) hpc hm $$ HR
+    ((hc1 19 (by decide)).trans (by rw [← hw]; sl_simp; try exact h19)) (hg.trans hg1) hpc hm hbs $$ HR
     [F0 F8 F16 F20 F24 Hv Hsl] HW [H1 H5 H7 H8 Hs Hu_8 Hu_20 Hu_24 Hu_25 Hu_26 Hu_27 HG HJ HD HK]
   · unfold frameAt
     isplitr; · ipureintro; exact hfa
@@ -416,10 +425,11 @@ set_option maxHeartbeats 16000000 in
 /-- `4000478c`: run the JIT code `j` from `pc = 0`, then return its result or resume the loop
 after a deoptimization. -/
 theorem vc_enter {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j : Addr}
+    {vs : List (BitVec 64)} (hle : ls = entryLs fi vs)
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
     (hy : VP x y p a fi.fc.nlocals) (hg : FKeep f g) (h10 : y 10 = j)
     (hls : ls.length = fi.fc.nlocals) (hm : ls.length + n = m) :
-    ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a -∗ vstk a ls -∗
+    ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a vs -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗ □ jitCode p fi j -∗
       WP (AExpr.run ⟨&vm_call_body+0x138#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hp Hv Hsl HW #Hjc
@@ -502,7 +512,10 @@ theorem vc_enter {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j 
     · iexact F0
     · iapply ptsN_mv (by bv_omega) $$ F8
     · rw [show x 2 - 144 + 16 = x 2 - 128 by bv_omega]; iexact F16
-    · icases F24 with ⟨%r, F24, #Hr, %_⟩; iexists r; iframe Hr; iapply ptsN_mv (by bv_omega) $$ F24
+    · icases F24 with ⟨%r, F24, #Hr, %hret⟩; iexists r; iframe Hr
+      isplitl [F24]; · iapply ptsN_mv (by bv_omega) $$ F24
+      ihave ⟨-, -, -, #Ho1, -⟩ := rcx_open (HG := HG1) $$ HR1
+      iapply callSpec_fn (by subst hle; exact hret) $$ Ho1
     · iapply slots_mvk rfl (by simp; omega) $$ Hs'
     · isplitl [HW]; · iexact HW
       isplitl [HG]; · iexact HG
@@ -510,16 +523,17 @@ theorem vc_enter {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j 
   · sl_step Hc
     simp (config := {decide := true}) only [h10', ↓reduceIte, not_false_eq_true]
     iapply vc_deopt (y := x') (pc := pc') (ls := ls') (st := st') (n := n') hfx hxf hx0 hx3 hxa
-      (hy.clob hyx) hfg hh.1 (by simp at hh; omega) $$ HR1 [Hfa] HW H1 H6 Hs Hu H7 HG HJ HD HK
+      (hy.clob hyx) hfg hh.1 (by simp at hh; omega) (by subst hle; exact hh.2.2) $$ HR1 [Hfa] HW H1 H6 Hs Hu H7 HG HJ HD HK
     rw [← hw11]; iexact Hfa
 
 set_option maxHeartbeats 16000000 in
 /-- `40004788`: enter the function's JIT code `j` if there is any, else interpret it. -/
 theorem vc_jit {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j : Addr}
+    {vs : List (BitVec 64)} (hle : ls = entryLs fi vs)
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
     (hy : VP x y p a fi.fc.nlocals) (hg : FKeep f g) (h10 : y 10 = j)
     (hls : ls.length = fi.fc.nlocals) (hm : ls.length + n = m) :
-    ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a -∗ vstk a ls -∗
+    ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a vs -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗ □ jitOk p fi j -∗
       WP (AExpr.run ⟨&vm_call_body+0x134#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hp Hv Hsl HW #Hjo
@@ -528,8 +542,8 @@ theorem vc_jit {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j : 
   have h0 := hy.h0
   sl_step Hc
   sl_cases hb
-  · iapply vc_interp hfx hxf hx0 hx3 hxa hy hg hls hm $$ HR Hp Hv Hsl HW
-  · iapply vc_enter hfx hxf hx0 hx3 hxa hy hg h10 hls hm $$ HR Hp Hv Hsl HW
+  · iapply vc_interp hle hfx hxf hx0 hx3 hxa hy hg hls hm $$ HR Hp Hv Hsl HW
+  · iapply vc_enter hle hfx hxf hx0 hx3 hxa hy hg h10 hls hm $$ HR Hp Hv Hsl HW
     have hj : j ≠ 0 := by rw [← h10]; intro e; apply hb; simp [e, h0]
     iapply jitOk_code hj $$ Hjo
 
@@ -537,10 +551,11 @@ set_option maxHeartbeats 16000000 in
 /-- `40004a08`: the call count reached `opt.jit_threshold`; compile the function if the JIT is
 on and it has no code yet, then enter its code or interpret it. -/
 theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j : Addr}
+    {vs : List (BitVec 64)} (hle : ls = entryLs fi vs)
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
     (hy : VP x y p a fi.fc.nlocals) (hg : FKeep f g) (h10 : y 10 = j)
     (hls : ls.length = fi.fc.nlocals) (hm : ls.length + n = m) :
-    ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a -∗ vstk a ls -∗
+    ⊢ rcx pm Φ E ob p fi -∗ vcPre x f nj d m Φ p a vs -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗ □ jitOk p fi j -∗
       WP (AExpr.run ⟨&vm_call_body+0x3b4#64, y, g⟩) {{ Φ }} := by
   iintro #HR Hp Hv Hsl HW #Hjo
@@ -560,7 +575,7 @@ theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j :
   have hy1 : VP x w1 p a fi.fc.nlocals := hy.clob (by rw [← hw1]; eclobu (fun _ _ => rfl))
   have h1_10 : w1 10 = j := by rw [← hw1]; sl_simp; exact h10
   sl_cases hb
-  · iapply vc_jit hfx hxf hx0 hx3 hxa hy1 hg h1_10 hls hm $$ HR Hp Hv Hsl HW Hjo
+  · iapply vc_jit hle hfx hxf hx0 hx3 hxa hy1 hg h1_10 hls hm $$ HR Hp Hv Hsl HW Hjo
   ihave ⟨Hb, Hcl⟩ := rtWorld_fn $$ Ho HW
   unfold fnBody
   icases Hb with ⟨%fb, %calls, %loops, %deopts, %j0, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, Hjo0, Hn, #Hcs⟩
@@ -574,10 +589,10 @@ theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j :
   · iexists fb, calls, loops, deopts, j0, nb; iframe; isplitr; · ipureintro; exact hfb
     iexact Hcs
   sl_cases hb
-  · iapply vc_jit hfx hxf hx0 hx3 hxa hy2 hg h2_10 hls hm $$ HR Hp Hv Hsl HW Hjo
+  · iapply vc_jit hle hfx hxf hx0 hx3 hxa hy2 hg h2_10 hls hm $$ HR Hp Hv Hsl HW Hjo
   sl_step Hc
   sl_cases hb
-  · iapply vc_enter hfx hxf hx0 hx3 hxa hy2 hg h2_10 hls hm $$ HR Hp Hv Hsl HW
+  · iapply vc_enter hle hfx hxf hx0 hx3 hxa hy2 hg h2_10 hls hm $$ HR Hp Hv Hsl HW
     have hj : j ≠ 0 := by rw [← h2_10]; intro e; apply hb; simp [e, hy2.h0]
     iapply jitOk_code hj $$ Hjo
   have hd0 : fi.fc.depthAt 0 = ((0 : Nat) : Int) := hfx.wf.1
@@ -621,7 +636,7 @@ theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j :
   sl_cases hb
   · have hj : z 10 ≠ 0 := by intro e; apply hb; simp [e, hy4.h0]
     ihave #Hjc := jitOk_code hj $$ Hjo'
-    iapply vc_enter hfx hxf hx0 hx3 hxa hy4 hfg rfl hls hm $$ HR [H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK]
+    iapply vc_enter hle hfx hxf hx0 hx3 hxa hy4 hfg rfl hls hm $$ HR [H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK]
       Hv Hsl HW Hjc
     unfold vcPre; iframe
   unfold vcSu
@@ -655,7 +670,7 @@ theorem vc_tier {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j :
   ihave ⟨F16, F20⟩ := ptsN_84' (u := BitVec.ofNat 32 0) (v := BitVec.ofNat 32 0) (by decide)
     (by decide) $$ F16
   iapply vc_resume (y := v) (pc := 0) (ls := ls) (st := []) (n := n) hfx hxf hx0 hx3 hxa hy5.h0 hy5.h3
-    hy5.h4 hy5.h2 hy5.h19 hfg hpc0 (by simp; omega) $$ HR [F0 F8 F16 F20 F24 Hv Hsl] HW
+    hy5.h4 hy5.h2 hy5.h19 hfg hpc0 (by simp; omega) (by subst hle; exact .refl _) $$ HR [F0 F8 F16 F20 F24 Hv Hsl] HW
     [H1 H6 H7 Hs Hu_8 Hu_20 Hu_24 Hu_25 Hu_26 Hu_27 HG HJ HD HK]
   · unfold frameAt
     isplitr; · ipureintro; exact ⟨hls, by simpa using hd0, by simp⟩
@@ -880,6 +895,7 @@ set_option maxHeartbeats 16000000 in
 /-- `40004740`: fill in the frame, bump `call_depth` and the call count, and tier up or
 enter the function. -/
 theorem vc_cnt' {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
+    {vs : List (BitVec 64)} (hle : ls = entryLs fi vs)
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
     (h0 : y 0 = 0) (h3 : y 3 = gpAddr) (h4 : Clobbers x y loopRegs) (h2 : y 2 = x 2 - 160)
     (h9 : y 9 = a) (h11 : y 11 = BitVec.ofNat 64 d) (h21 : y 21 = BitVec.ofNat 64 fi.fc.nlocals)
@@ -889,7 +905,7 @@ theorem vc_cnt' {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
     ⊢ rcx pm Φ E ob p fi -∗ slots (x 2 - 160) 2 -∗ word8 (x 2 - 144) -∗ word8 (x 2 - 136) -∗
       word8 (x 2 - 128) -∗ word8 (x 2 - 120) -∗ slots (x 2 - 112) 1 -∗ vcSv (x 2 - 160) x -∗
       vcSu (x 2 - 160) -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
-      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d m Φ -∗ vstk a ls -∗
+      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d p vs m Φ -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗
       WP (AExpr.run ⟨&vm_call_body+0xec#64, y, g⟩) {{ Φ }} := by
   iintro #HR H1 ⟨%u0, F0⟩ ⟨%u8, F8⟩ ⟨%u16, F16⟩ ⟨%u24, F24⟩ H6 Hs Hu H7 HG HJ HD HK Hv Hsl HW
@@ -951,9 +967,9 @@ theorem vc_cnt' {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
       all_goals first | assumption | (lclob h4) | rfl
     have hw10 : w 10 = j0 := by rw [← hw]; sl_simp
     first
-      | iapply vc_tier hfx hxf hx0 hx3 hxa hy hg hw10 hls hm $$ HR
+      | iapply vc_tier hle hfx hxf hx0 hx3 hxa hy hg hw10 hls hm $$ HR
           [H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK] Hv Hsl HW Hjo
-      | iapply vc_jit hfx hxf hx0 hx3 hxa hy hg hw10 hls hm $$ HR
+      | iapply vc_jit hle hfx hxf hx0 hx3 hxa hy hg hw10 hls hm $$ HR
           [H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK] Hv Hsl HW Hjo
     unfold vcPre; iframe
 
@@ -961,6 +977,7 @@ set_option maxHeartbeats 16000000 in
 /-- `40004740`, ending the heap epoch first: only the objects reachable from the VM stack below
 the new frame and from its locals survive. -/
 theorem vc_cnt {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
+    {vs : List (BitVec 64)} (hle : ls = entryLs fi vs)
     (hfx : Fix fi a E m) (hxf : XF x nj d) (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (hxa : x 11 = a)
     (h0 : y 0 = 0) (h3 : y 3 = gpAddr) (h4 : Clobbers x y loopRegs) (h2 : y 2 = x 2 - 160)
     (h9 : y 9 = a) (h11 : y 11 = BitVec.ofNat 64 d) (h21 : y 21 = BitVec.ofNat 64 fi.fc.nlocals)
@@ -970,7 +987,7 @@ theorem vc_cnt {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
     ⊢ rcx pm Φ E ob p fi -∗ slots (x 2 - 160) 2 -∗ word8 (x 2 - 144) -∗ word8 (x 2 - 136) -∗
       word8 (x 2 - 128) -∗ word8 (x 2 - 120) -∗ slots (x 2 - 112) 1 -∗ vcSv (x 2 - 160) x -∗
       vcSu (x 2 - 160) -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
-      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d m Φ -∗ vstk a ls -∗
+      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d p vs m Φ -∗ vstk a ls -∗
       slots (a + BitVec.ofNat 64 (8 * ls.length)) n -∗ rtWorld -∗
       WP (AExpr.run ⟨&vm_call_body+0xec#64, y, g⟩) {{ Φ }} := by
   iintro #HR H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK Hv Hsl HW
@@ -986,7 +1003,7 @@ theorem vc_cnt {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat}
   ihave HK := vcKR_mk (HG := HG) (HG1 := HG1) hB $$ [] HL HK
   · iapply epT_mono (HG := HG) (HG' := HG1) (fun v h => List.mem_append_left _ h) $$ T
   ihave #HR1 := rcx_epoch (HG := HG) (HG1 := HG1) $$ T HR
-  iapply vc_cnt' (HG := HG1) hfx hxf hx0 hx3 hxa h0 h3 h4 h2 h9 h11 h21 h23 k8 k20 k24 k25 k26 k27 hg hls hm
+  iapply vc_cnt' (HG := HG1) hle hfx hxf hx0 hx3 hxa h0 h3 h4 h2 h9 h11 h21 h23 k8 k20 k24 k25 k26 k27 hg hls hm
     $$ HR1 H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK Hv Hsl HW
 
 theorem vstk_args {b : Addr} (vs : List (BitVec 64)) (c n : Nat) (hc : c ≤ vs.length) :
@@ -1013,11 +1030,12 @@ theorem vc_args {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n c : Nat}
     (h14 : y 14 = BitVec.ofNat 64 fi.fc.nlocals) (h21 : y 21 = BitVec.ofNat 64 fi.fc.nlocals)
     (h23 : y 23 = p) (k8 : y 8 = x 8) (k20 : y 20 = x 20) (k24 : y 24 = x 24) (k25 : y 25 = x 25)
     (k26 : y 26 = x 26) (k27 : y 27 = x 27) (hg : FKeep f g)
-    (hcL : c ≤ fi.fc.nlocals) (hcv : c ≤ vs.length) (hm : vs.length + n = m) :
+    (hcL : c ≤ fi.fc.nlocals) (hcv : c ≤ vs.length) (hm : vs.length + n = m)
+    (hcm : c = min vs.length fi.nparams) :
     ⊢ rcx pm Φ E ob p fi -∗ slots (x 2 - 160) 2 -∗ word8 (x 2 - 144) -∗ word8 (x 2 - 136) -∗
       word8 (x 2 - 128) -∗ word8 (x 2 - 120) -∗ slots (x 2 - 112) 1 -∗ vcSv (x 2 - 160) x -∗
       vcSu (x 2 - 160) -∗ slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) -∗
-      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d m Φ -∗ vstk a vs -∗
+      globalsInv -∗ joinSt nj -∗ cdIs d -∗ vcKR x f nj d p vs m Φ -∗ vstk a vs -∗
       slots (a + BitVec.ofNat 64 (8 * vs.length)) n -∗ rtWorld -∗
       WP (AExpr.run ⟨&vm_call_body+0xac#64, y, g⟩) {{ Φ }} := by
   iintro #HR H1 F0 F8 F16 F24 H6 Hs Hu H7 HG HJ HD HK Hv Hsl HW
@@ -1041,7 +1059,8 @@ theorem vc_args {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n c : Nat}
         Nat.mod_eq_of_lt (show fi.fc.nlocals < 2 ^ 64 by omega)] at hb
       omega
     sl_regs w hw
-    iapply vc_cnt (ls := vs.take c) (n := vs.length - c + n) hfx hxf hx0 hx3 hxa
+    iapply vc_cnt (ls := vs.take c) (n := vs.length - c + n) (vs := vs)
+      (by unfold entryLs; rw [← hcm, ← hcL', Nat.sub_self]; simp) hfx hxf hx0 hx3 hxa
       (by rw [← hw]; sl_simp; try exact h0) (by rw [← hw]; sl_simp; exact h3) (by rw [← hw]; lclob h4)
       (by rw [← hw]; sl_simp; exact h2) (by rw [← hw]; sl_simp; exact h9)
       (by rw [← hw]; sl_simp; exact h11) (by rw [← hw]; sl_simp; exact h21)
@@ -1080,7 +1099,8 @@ theorem vc_args {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n c : Nat}
     (List.replicate (fi.fc.nlocals - c - 1 + 1) undefV) (by simp [Nat.min_eq_left hcv])).2 $$ [Hv Hfv]
   · iframe
   iapply vc_cnt (ls := vs.take c ++ List.replicate (fi.fc.nlocals - c - 1 + 1) undefV)
-      (n := vs.length + n - fi.fc.nlocals) hfx hxf hx0 hx3 hxa
+      (n := vs.length + n - fi.fc.nlocals) (vs := vs)
+      (by unfold entryLs; rw [← hcm, show fi.fc.nlocals - c - 1 + 1 = fi.fc.nlocals - c by omega]) hfx hxf hx0 hx3 hxa
       (by rw [hyw 0 (by decide), ← hw]; sl_simp; try exact h0)
       (by rw [hyw 3 (by decide), ← hw]; sl_simp; exact h3) hy4
       (by rw [hyw 2 (by decide), ← hw]; sl_simp; exact h2)
@@ -1214,7 +1234,7 @@ spec_holds vc_fn := by
       (by rw [← hw]; sl_simp; exact hk 8 (by decide)) (by rw [← hw]; sl_simp; exact hk 20 (by decide))
       (by rw [← hw]; sl_simp; exact hk 24 (by decide)) (by rw [← hw]; sl_simp; exact hk 25 (by decide))
       (by rw [← hw]; sl_simp; exact hk 26 (by decide)) (by rw [← hw]; sl_simp; exact hk 27 (by decide))
-      hg (by omega) (Nat.le_refl _) hm
+      hg (by omega) (Nat.le_refl _) hm (by omega)
       $$ HR H1 F0 F8 F16 F24 H6 [S88 S96 S104 S120 S128 S136 S152] Hu H7 HG HJ HD HK Hv Hsl HW
     unfold vcSv; sl_saved Sv : savedAt (x 2 - 160) x vcSvL; iexact Sv
   have hc : fi.nparams ≤ vs.length := by
@@ -1233,7 +1253,7 @@ spec_holds vc_fn := by
     (by rw [← hw]; sl_simp; exact hk 8 (by decide)) (by rw [← hw]; sl_simp; exact hk 20 (by decide))
     (by rw [← hw]; sl_simp; exact hk 24 (by decide)) (by rw [← hw]; sl_simp; exact hk 25 (by decide))
     (by rw [← hw]; sl_simp; exact hk 26 (by decide)) (by rw [← hw]; sl_simp; exact hk 27 (by decide))
-    hg hnp hc hm
+    hg hnp hc hm (by omega)
     $$ HR H1 F0 F8 F16 F24 H6 [S88 S96 S104 S120 S128 S136 S152] Hu H7 HG HJ HD HK Hv Hsl HW
   unfold vcSv; sl_saved Sv : savedAt (x 2 - 160) x vcSvL; iexact Sv
 

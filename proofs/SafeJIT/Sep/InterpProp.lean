@@ -55,17 +55,17 @@ variable {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {pm : Perm}
   {ob : List Byte} {p : Addr} {fi : FnInfo} {a : Addr}
 
 /-- `rsFr_call`, with the shapes and the inline-cache loans of the globals. -/
-theorem rsFr_callG {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (x 2).toNat) :
-    rsFr x f nj d m Φ p a ⊢ (∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗
+theorem rsFrV_callG {vs : List (BitVec 64)} {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (x 2).toNat) :
+    rsFrV x f nj d m Φ p a vs ⊢ (∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗
       slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k ∗ rtWorld ∗ shapesInv ∗ icLoans ∗
       (∀ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w -∗ slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k -∗
-        rtWorld -∗ shapesInv -∗ icLoans -∗ rsFr x f nj d m Φ p a) := by
+        rtWorld -∗ shapesInv -∗ icLoans -∗ rsFrV x f nj d m Φ p a vs) := by
   have hF : vcF = 20 := rfl
   have : 20 ≤ vcW nj d := by unfold vcW vcF; omega
   have := hx
   have hb : x 2 - 160 - BitVec.ofNat 64 (8 * k) = x 2 - BitVec.ofNat 64 (8 * vcW nj d) +
       BitVec.ofNat 64 (8 * (vcW nj d - vcF - k)) := by rw [hF] at hk ⊢; bv_omega
-  unfold rsFr
+  unfold rsFrV
   iintro ⟨H1, H2, H3, H4, H5, H6, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
   ihave ⟨HS, HI, Hgk⟩ := globalsInv_ic $$ HG
   ihave ⟨⟨%w, H0⟩, H1⟩ := slots_succ.1 $$ H1
@@ -81,6 +81,14 @@ theorem rsFr_callG {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ 
   isplitl [HW]; · iexact HW
   isplitl [HS HI Hgk]; · iapply Hgk $$ HS HI
   iframe
+theorem rsFr_callG {pc : Nat} {ls st : List (BitVec 64)} {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (x 2).toNat) :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ (∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗
+      slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k ∗ rtWorld ∗ shapesInv ∗ icLoans ∗
+      (∀ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w -∗ slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k -∗
+        rtWorld -∗ shapesInv -∗ icLoans -∗ rsFr x f nj d m Φ p fi a pc ls st) :=
+  rsFr_liftK (fun R => iprop((∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗ slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k ∗ rtWorld ∗ shapesInv ∗ icLoans ∗ (∀ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w -∗ slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k -∗ rtWorld -∗ shapesInv -∗ icLoans -∗ R)))
+    (fun hPQ => by iintro ⟨H1, H2, H3, H5, H4, H⟩; iframe H1 H2 H3 H5 H4; iintro %w H0 H8 HW HS HI; iapply hPQ; iapply H $$ H0 H8 HW HS HI)
+    (fun _ => rsFrV_callG hk hx)
 
 omit G HG in
 theorem ic_u16v (b1 b2 : Byte) :
@@ -222,6 +230,7 @@ theorem ip_new {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by rw [hnext], by omega, by omega⟩
   rw [← List.append_assoc]
+  ihave Hfr := rsFr_step (pc := pc) (ls := ls) (Bc.Step.newObject (x1 10) hop) $$ Hfr
   iframe Hv Hfr
   iapply slots_mv ?_ $$ Hsl
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
@@ -373,6 +382,7 @@ theorem ip_get {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by rw [hnext]; try (push_cast; omega), by omega, by omega⟩
   rw [← List.append_assoc]
+  ihave Hfr := rsFr_step (pc := pc) (ls := ls) (Bc.Step.getProp (x1 10) hop) $$ Hfr
   iframe Hv Hfr
   iapply slots_mv ?_ $$ Hsl
   simp only [List.length_append, List.length_cons, List.length_nil]; try bv_omega
@@ -531,6 +541,7 @@ theorem ip_set {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by rw [hnext]; try (push_cast; omega), by omega, by omega⟩
   rw [← List.append_assoc]
+  ihave Hfr := rsFr_step (pc := pc) (ls := ls) (Bc.Step.setProp vw hop) $$ Hfr
   iframe Hv Hfr
   iapply slots_succ.2
   isplitl [Hy]

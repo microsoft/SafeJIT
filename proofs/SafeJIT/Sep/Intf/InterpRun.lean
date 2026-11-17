@@ -159,12 +159,73 @@ structure RS (x y : Nat → BitVec 64) (fi : FnInfo) (p a : Addr) (pc sl : Nat) 
   h25 : y 25 = 41#64
   h26 : y 26 = fi.codeP
   h27 : y 27 = &op_operand_bytes#64
-/-- The interpreter loop's resources besides the VM stack. -/
-def rsFr (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p a : Addr) : IP := iprop(
+/-- The interpreter loop's resources besides the VM stack, in the call of `p` with the
+arguments `vs`. -/
+def rsFrV (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p a : Addr) (vs : List (BitVec 64)) :
+    IP := iprop(
   slots (x 2 - 160) 2 ∗ ptsN (x 2 - 144) (.own 1) rwPerm 8 p ∗ ptsN (x 2 - 136) (.own 1) rwPerm 8 a ∗
   word8 (x 2 - 128) ∗ slots (x 2 - 120) 2 ∗ vcSaved (x 2 - 160) x ∗
   slots (x 2 - BitVec.ofNat 64 (8 * vcW nj d)) (vcW nj d - vcF) ∗ vmWorld nj (d + 1) ∗
-  vcKR x f nj d m Φ)
+  vcKR x f nj d p vs m Φ)
+/-- The interpreter loop's resources besides the VM stack, at the frame `⟨pc, ls, st⟩`, which the
+bytecode reaches from the entry frame of the call. -/
+def rsFr (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p : Addr) (fi : FnInfo) (a : Addr)
+    (pc : Nat) (ls st : List (BitVec 64)) : IP := iprop(
+  ∃ vs : List (BitVec 64), ⌜Bc.Steps fi.fc fi.consts ⟨0, entryLs fi vs, []⟩ ⟨pc, ls, st⟩⌝ ∗
+    rsFrV x f nj d m Φ p a vs)
+/-- Advance the frame of the loop's resources along the bytecode. -/
+theorem rsFr_steps {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} {pc pc' : Nat} {ls st ls' st' : List (BitVec 64)}
+    (h : Bc.Steps fi.fc fi.consts ⟨pc, ls, st⟩ ⟨pc', ls', st'⟩) :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ rsFr x f nj d m Φ p fi a pc' ls' st' := by
+  unfold rsFr
+  iintro ⟨%vs, %hs, H⟩
+  iexists vs; iframe H; ipureintro; exact hs.trans h
+theorem rsFr_step {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} {pc pc' : Nat} {ls st ls' st' : List (BitVec 64)}
+    (h : Bc.Step fi.fc fi.consts ⟨pc, ls, st⟩ ⟨pc', ls', st'⟩) :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ rsFr x f nj d m Φ p fi a pc' ls' st' :=
+  rsFr_steps (.single h)
+theorem rsFr_stepE {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} {pc pc' : Nat} {ls st ls' st' : List (BitVec 64)} {t : Bc.St}
+    (h : Bc.Step fi.fc fi.consts ⟨pc, ls, st⟩ t) (e : t = ⟨pc', ls', st'⟩) :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ rsFr x f nj d m Φ p fi a pc' ls' st' :=
+  rsFr_step (e ▸ h)
+theorem rsFr_stepE2 {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} {pc pc' : Nat} {ls st ls' st' : List (BitVec 64)} {s t : Bc.St}
+    (h : Bc.Step fi.fc fi.consts s t) (e0 : s = ⟨pc, ls, st⟩) (e : t = ⟨pc', ls', st'⟩) :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ rsFr x f nj d m Φ p fi a pc' ls' st' :=
+  rsFr_step (e0 ▸ e ▸ h)
+theorem rsFr_intro {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} {pc : Nat} {ls st vs : List (BitVec 64)}
+    (h : Bc.Steps fi.fc fi.consts ⟨0, entryLs fi vs, []⟩ ⟨pc, ls, st⟩) :
+    rsFrV x f nj d m Φ p a vs ⊢ rsFr x f nj d m Φ p fi a pc ls st := by
+  unfold rsFr; iintro H; iexists vs; iframe H; ipureintro; exact h
+theorem rsFr_eq {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} {pc : Nat} {ls st st' : List (BitVec 64)} (h : st = st') :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ rsFr x f nj d m Φ p fi a pc ls st' := h ▸ .rfl
+/-- Lift a lemma about `rsFrV` to `rsFr`. -/
+theorem rsFr_lift {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} {pc : Nat} {ls st : List (BitVec 64)} {A B : IP}
+    (h : ∀ vs, rsFrV x f nj d m Φ p a vs ⊢ A ∗ (B -∗ rsFrV x f nj d m Φ p a vs)) :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ A ∗ (B -∗ rsFr x f nj d m Φ p fi a pc ls st) := by
+  unfold rsFr
+  iintro ⟨%vs, %hs, H⟩
+  ihave ⟨HA, Hc⟩ := h vs $$ H
+  iframe HA; iintro HB; iexists vs; isplitr; · ipureintro; exact hs
+  iapply Hc $$ HB
+/-- Lift a lemma about `rsFrV` in a monotone context `K` to `rsFr`. -/
+theorem rsFr_liftK {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} {pc : Nat} {ls st : List (BitVec 64)} (K : IP → IP)
+    (hK : ∀ {P Q : IP}, (P ⊢ Q) → K P ⊢ K Q)
+    (h : ∀ vs, rsFrV x f nj d m Φ p a vs ⊢ K (rsFrV x f nj d m Φ p a vs)) :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ K (rsFr x f nj d m Φ p fi a pc ls st) := by
+  unfold rsFr
+  iintro ⟨%vs, %hs, H⟩
+  ihave H := h vs $$ H
+  iapply hK ?_ $$ H
+  iintro H; iexists vs; isplitr; · ipureintro; exact hs
+  iexact H
 /-- The resources of the interpreter loop at `pc` with locals `ls`, operand stack `st` and `n`
 free VM stack words, in the activation `vm_call(callee, a, …)` called with `x`. -/
 def rsRes (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p : Addr) (fi : FnInfo) (a : Addr)
@@ -172,7 +233,7 @@ def rsRes (x f : Nat → BitVec 64) (nj d m : Nat) (Φ : Byte → IP) (p : Addr)
   ⌜ls.length = fi.fc.nlocals ∧ fi.fc.depthAt pc = st.length ∧ st.length ≤ fi.fc.maxStack ∧
     ls.length + st.length + n = m⌝ ∗
   vstk a (ls ++ st) ∗ slots (a + BitVec.ofNat 64 (8 * (ls.length + st.length))) n ∗
-  rsFr x f nj d m Φ p a)
+  rsFr x f nj d m Φ p fi a pc ls st)
 /-- The interpreter's persistent context. -/
 def rcx (pm : Perm) (Φ : Byte → IP) (E : Addr) (ob : List Byte) (p : Addr) (fi : FnInfo) : IP := iprop(
   □ rtCtx pm ∗ □ Φ 1 ∗ □ vmRo E ob ∗ □ objAt p (.fn fi) ∗ □ ([∗list] v ∈ fi.consts, valOk v) ∗
@@ -299,17 +360,21 @@ theorem pop1 {st : List (BitVec 64)} (h : 1 ≤ st.length) : ∃ s v, st = s ++ 
 theorem slots_give1 {b c : Addr} {n : Nat} {w : BitVec 64} (hc : c = b + 8) :
     ptsN b (.own 1) rwPerm 8 w ∗ slots c n ⊢ slots b (n + 1) := by
   subst hc; iintro ⟨H, Hs⟩; iapply slots_succ.2; iframe Hs; iexists w; iexact H
-theorem rsFr_globals {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a : Addr} :
-    rsFr x f nj d m Φ p a ⊢ globalsInv ∗ (globalsInv -∗ rsFr x f nj d m Φ p a) := by
-  unfold rsFr
+theorem rsFr_globals {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} {pc : Nat} {ls st : List (BitVec 64)} :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ globalsInv ∗ (globalsInv -∗ rsFr x f nj d m Φ p fi a pc ls st) := by
+  refine rsFr_lift fun vs => ?_
+  unfold rsFrV
   iintro ⟨H1, H2, H3, H4, H5, H6, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
   iframe HG; iintro HG; iframe H1 H2 H3 H4 H5 H6 H7 HK
   isplitl [HW]; · iexact HW
   isplitl [HG]; · iexact HG
   iframe
-theorem rsFr_world {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p a : Addr} :
-    rsFr x f nj d m Φ p a ⊢ rtWorld ∗ (rtWorld -∗ rsFr x f nj d m Φ p a) := by
-  unfold rsFr
+theorem rsFr_world {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {p : Addr} {fi : FnInfo}
+    {a : Addr} {pc : Nat} {ls st : List (BitVec 64)} :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ rtWorld ∗ (rtWorld -∗ rsFr x f nj d m Φ p fi a pc ls st) := by
+  refine rsFr_lift fun vs => ?_
+  unfold rsFrV
   iintro ⟨H1, H2, H3, H4, H5, H6, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
   iframe HW; iintro HW; iframe H1 H2 H3 H4 H5 H6 H7 HK
   isplitl [HW]; · iexact HW

@@ -28,17 +28,17 @@ theorem RS.clob {y y' : Nat → BitVec 64} {pc sl : Nat} (h : RS x y fi p a pc s
   refine ⟨?_, ?_, h4.trans (hc.mono fun _ => lr_of_cs), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (rw [hc _ (by decide)]; assumption)
 /-- `rt_binop`'s stack and world inside the loop's frame, and the scratch word `0(sp)`. -/
-theorem rsFr_call {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (x 2).toNat) :
-    rsFr x f nj d m Φ p a ⊢ (∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗
+theorem rsFrV_call {vs : List (BitVec 64)} {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (x 2).toNat) :
+    rsFrV x f nj d m Φ p a vs ⊢ (∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗
       slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k ∗ rtWorld ∗ joinSt nj ∗
       (∀ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w -∗ slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k -∗
-        rtWorld -∗ joinSt nj -∗ rsFr x f nj d m Φ p a) := by
+        rtWorld -∗ joinSt nj -∗ rsFrV x f nj d m Φ p a vs) := by
   have hF : vcF = 20 := rfl
   have : 20 ≤ vcW nj d := by unfold vcW vcF; omega
   have := hx
   have hb : x 2 - 160 - BitVec.ofNat 64 (8 * k) = x 2 - BitVec.ofNat 64 (8 * vcW nj d) +
       BitVec.ofNat 64 (8 * (vcW nj d - vcF - k)) := by rw [hF] at hk ⊢; bv_omega
-  unfold rsFr
+  unfold rsFrV
   iintro ⟨H1, H2, H3, H4, H5, H6, H7, ⟨HW, HG, HJ, HD⟩, HK⟩
   ihave ⟨⟨%w, H0⟩, H1⟩ := slots_succ.1 $$ H1
   ihave ⟨H7, H8⟩ := (slots_split_top k hk hb).1 $$ H7
@@ -53,6 +53,14 @@ theorem rsFr_call {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (
   isplitl [HW]; · iexact HW
   isplitl [HG]; · iexact HG
   iframe
+theorem rsFr_call {pc : Nat} {ls st : List (BitVec 64)} {k : Nat} (hk : k ≤ vcW nj d - vcF) (hx : 8 * vcW nj d ≤ (x 2).toNat) :
+    rsFr x f nj d m Φ p fi a pc ls st ⊢ (∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗
+      slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k ∗ rtWorld ∗ joinSt nj ∗
+      (∀ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w -∗ slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k -∗
+        rtWorld -∗ joinSt nj -∗ rsFr x f nj d m Φ p fi a pc ls st) :=
+  rsFr_liftK (fun R => iprop((∃ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w) ∗ slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k ∗ rtWorld ∗ joinSt nj ∗ (∀ w, ptsN (x 2 - 160) (.own 1) rwPerm 8 w -∗ slots (x 2 - 160 - BitVec.ofNat 64 (8 * k)) k -∗ rtWorld -∗ joinSt nj -∗ R)))
+    (fun hPQ => by iintro ⟨H1, H2, H3, H4, H⟩; iframe H1 H2 H3 H4; iintro %w H0 H8 HW HJ; iapply hPQ; iapply H $$ H0 H8 HW HJ)
+    (fun _ => rsFrV_call hk hx)
 /-- The operands on top of the VM stack are valid. -/
 theorem vstk_ops {a : Addr} {vs : List (BitVec 64)} {va vb : BitVec 64} :
     vstk a (vs ++ [va, vb]) ⊢ vstk a (vs ++ [va, vb]) ∗ □ valOk va ∗ □ valOk vb := by

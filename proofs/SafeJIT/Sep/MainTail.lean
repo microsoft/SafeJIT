@@ -324,7 +324,7 @@ theorem mt_call {x f : Nat → BitVec 64} {pm : Perm} {p E : Addr} {ob : List By
   isplitl []; · ipureintro; exact ⟨hp, by rw [hz11]; simp, by simp⟩
   isplitl []; · simp only [vstk]; iempintro
   unfold vcK
-  iintro %HG1 %x1 %f1 %⟨hc1, -⟩ - - - - Hv8 ⟨HW, -, -, -⟩
+  iintro %HG1 %x1 %f1 %⟨hc1, -⟩ - - - - - Hv8 ⟨HW, -, -, -⟩
   rw [show z 1 &&& 18446744073709551614#64 = &main+0x1a4#64 by rw [← hz]; sl_simp]
   iapply mt_fin (HG := HG1) hsp hsl (x := x1) (f := f1) (by rw [hc1 0 (by decide), ← hz]; sl_simp; try exact hx0)
     (by rw [hc1 2 (by decide), hz2]) (by rw [hc1 3 (by decide), ← hz]; sl_simp; exact hgp)
