@@ -397,3 +397,4 @@ import SafeJITX86.Sep.CompVarDeclJ
 import SafeJITX86.Sep.CompVarDeclK
 import SafeJITX86.Sep.CompVarDeclL
 import SafeJITX86.Sep.CompVarDecl
+import SafeJITX86.Sep.CompStmtLB
