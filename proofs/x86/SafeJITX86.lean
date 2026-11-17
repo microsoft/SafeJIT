@@ -627,3 +627,4 @@ import SafeJITX86.Jit.XOpElemGen
 import SafeJITX86.Jit.XOpObjNew
 import SafeJITX86.Jit.XOpNewArr
 import SafeJITX86.Jit.XOpCallVM
+import SafeJITX86.Jit.XOpArrGuard
