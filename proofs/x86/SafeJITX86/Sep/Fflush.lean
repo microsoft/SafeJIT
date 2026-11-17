@@ -17,7 +17,7 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
 /-- The bytes of `fflush`, `0x40fe60`–`0x40fe9c`. -/
-def ffCode : List Byte :=
+def fflCode : List Byte :=
   [0x53, 0x48, 0x85, 0xff, 0x74, 0x1a, 0x48, 0x89, 0xfb, 0xe8, 0x02, 0xff, 0xff, 0xff, 0x8b, 0x43,
    0x0c, 0x5b, 0xf7, 0xd8, 0x19, 0xc0, 0xc3, 0x66, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x48, 0x8b, 0x3d, 0x01, 0x73, 0x00, 0x00, 0xe8, 0xe4, 0xfe, 0xff, 0xff, 0x48, 0x8b, 0x3d, 0xed,
@@ -30,7 +30,7 @@ def exCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem ff_code : textCode ⊢ codeAt 0x40fe60#64 ffCode := textCode_code (by decide +kernel)
+theorem ffl_code : textCode ⊢ codeAt 0x40fe60#64 fflCode := textCode_code (by decide +kernel)
 theorem ex_code : textCode ⊢ codeAt 0x4111d0#64 exCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 8000000 in
@@ -39,7 +39,7 @@ spec_holds fflush_spec := by
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos HFl Hr K
-  ihave #Hc := ff_code $$ Ht
+  ihave #Hc := ffl_code $$ Ht
   ihave ⟨HL, Hs⟩ := (slots_split (a := sp - 64) (b := sp - 16) 6 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hs
@@ -125,7 +125,7 @@ theorem ff_null {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hst⟩ Hr K
   obtain ⟨hoo, hoe, hpo0, hpe0⟩ := hst
-  ihave #Hc := ff_code $$ Ht
+  ihave #Hc := ffl_code $$ Ht
   ihave ⟨HL, Hs⟩ := (slots_split (a := sp - 64) (b := sp - 16) 6 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hs

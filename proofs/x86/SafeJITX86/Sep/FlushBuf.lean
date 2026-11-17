@@ -19,7 +19,7 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
 /-- The bytes of `flush_buf`, `0x40fd70`–`0x40fdee`. -/
-def flCode : List Byte :=
+def fbufCode : List Byte :=
   [0x41, 0x54, 0x45, 0x31, 0xe4, 0x55, 0x48, 0x8d, 0x6f, 0x18, 0x53, 0x48, 0x8b, 0x4f, 0x10, 0x48,
    0x89, 0xfb, 0x48, 0x85, 0xc9, 0x75, 0x15, 0xeb, 0x58, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
    0x49, 0x01, 0xc4, 0x48, 0x8b, 0x4b, 0x10, 0x49, 0x39, 0xcc, 0x73, 0x45, 0x8b, 0x43, 0x0c, 0x85,
@@ -31,7 +31,7 @@ def flCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem fl_code : textCode ⊢ codeAt 0x40fd70#64 flCode := textCode_code (by decide +kernel)
+theorem fl_code : textCode ⊢ codeAt 0x40fd70#64 fbufCode := textCode_code (by decide +kernel)
 
 /-- R13–R15 of `G` are those of `Gr` (the other callee-saved registers are on the stack). -/
 def flKeep (Gr G : Vector (BitVec 64) 16) : Prop := G[13]! = Gr[13]! ∧ G[14]! = Gr[14]! ∧ G[15]! = Gr[15]!
@@ -144,7 +144,7 @@ set_option maxHeartbeats 4000000 in
 theorem fl_exit (hpr' : pm'.r = true) {f : Regs} {os : OS} {pos : Nat} (hcfg : Cfg f)
     (hrip : f .RIP = 0x40fde1#64) (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = fp)
     (hk : flKeep Gr (f .GPR)) (hs : SameFds os0 os) :
-    ⊢ codeAt 0x40fd70#64 flCode -∗ flFr sp Gr -∗ osIs os -∗ fileAt fp fd u af pos -∗
+    ⊢ codeAt 0x40fd70#64 fbufCode -∗ flFr sp Gr -∗ osIs os -∗ fileAt fp fd u af pos -∗
       bytesQ sp dq' pm' (qword ra) -∗ flK E Φ sp ra dq' pm' Gr os0 fp fd u af -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc ⟨HL, H3, H5, H12⟩ Hos ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩ Hr K
@@ -185,7 +185,7 @@ theorem fl_next (hpr' : pm'.r = true) {f : Regs} {os : OS} {w pos : Nat} (hcfg :
     (hrip : f .RIP = 0x40fd93#64) (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = fp)
     (h5 : (f .GPR)[5]! = fp + 24) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 w)
     (hk : flKeep Gr (f .GPR)) (hs : SameFds os0 os) (hw : w ≤ pos) :
-    ⊢ codeAt 0x40fd70#64 flCode -∗ flLoop E Φ sp ra dq' pm' Gr os0 fp fd u af pos -∗ flFr sp Gr -∗
+    ⊢ codeAt 0x40fd70#64 fbufCode -∗ flLoop E Φ sp ra dq' pm' Gr os0 fp fd u af pos -∗ flFr sp Gr -∗
       osIs os -∗ fileAt fp fd u af pos -∗ bytesQ sp dq' pm' (qword ra) -∗
       flK E Φ sp ra dq' pm' Gr os0 fp fd u af -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc L HF Hos ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩ Hr K
@@ -213,7 +213,7 @@ theorem fl_next (hpr' : pm'.r = true) {f : Regs} {os : OS} {w pos : Nat} (hcfg :
 
 set_option maxHeartbeats 16000000 in
 /-- The loop at `0x40fd9c`: stop on the error flag, else `write` the pending bytes. -/
-theorem fl_loop (hpr' : pm'.r = true) {pos : Nat} (hout : OutFd os0 fd) :
+theorem fbuf_loop (hpr' : pm'.r = true) {pos : Nat} (hout : OutFd os0 fd) :
     ⊢ textCode -∗ flLoop E Φ sp ra dq' pm' Gr os0 fp fd u af pos := by
   iintro #Ht
   ihave #Hc := fl_code $$ Ht
@@ -446,7 +446,7 @@ spec_holds flush_buf_spec := by
     have k3' : (f .GPR)[3]! = Gr[7]! := by rw [hgpr]; exact k3
     iapply (fl_exit hpr' hcfg hrip k4' k3' hk' (SameFds.refl os)) $$ Hc HF Hos HFl Hr K
   rw [if_pos (fl_ne0 hp4 hp0)] at hrip
-  ihave L := fl_loop (E := E) (Φ := Φ) (sp := sp) (ra := ra) (dq' := dq') (Gr := Gr) (fd := fd) (u := u)
+  ihave L := fbuf_loop (E := E) (Φ := Φ) (sp := sp) (ra := ra) (dq' := dq') (Gr := Gr) (fd := fd) (u := u)
     (af := af) (fp := Gr[7]!) (pos := pos) hpr' (hout hp0) $$ Ht
   have hpre : Cfg f ∧ f .RIP = 0x40fd9c#64 ∧ (f .GPR)[4]! = sp - 24 ∧ (f .GPR)[3]! = Gr[7]! ∧
       (f .GPR)[5]! = Gr[7]! + 24 ∧ (f .GPR)[12]! = BitVec.ofNat 64 0 ∧

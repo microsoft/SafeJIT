@@ -34,7 +34,7 @@ abbrev swFr (sp : Addr) (Gr : Vector (BitVec 64) 16) : IP :=
     ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! ∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]!)
 
 /-- `__stdio_write`'s return. -/
-abbrev swK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
+abbrev swrK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) (os0 : OS) (fp : Addr) (fd u af : BitVec 32) (src : Addr)
     (dq : DFrac) (p : Perm) (bs : List Byte) : IP :=
   retK E Φ sp ra dq' pm' Gr (fun _ => iprop(∃ os' pos', ⌜SameFds os0 os'⌝ ∗ slots (sp - 80) 10 ∗
@@ -61,7 +61,7 @@ abbrev swLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' 
       (f .GPR)[5]! = fp ∧ (f .GPR)[1]! = BitVec.ofNat 64 q ∧ flKeep Gr (f .GPR) ∧ SameFds os0 os ∧
       i < bs.length ∧ q ≤ 4096⌝ -∗
     swFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗ bytesQ sp dq' pm' (qword ra) -∗
-    swK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
+    swrK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
 
 omit G in
 theorem sw_d {src : Addr} {i n : Nat} (hn : n < 2 ^ 64) (hi : i < n) :
@@ -84,7 +84,7 @@ theorem sw_exit (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg
     (hrip : f .RIP = 0x40fe48#64) (h4 : (f .GPR)[4]! = sp - 24)
     (hk : flKeep Gr (f .GPR)) (hs : SameFds os0 os) :
     ⊢ codeAt 0x40fdf0#64 swCode -∗ swFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗
-      bytesQ sp dq' pm' (qword ra) -∗ swK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
+      bytesQ sp dq' pm' (qword ra) -∗ swrK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc ⟨HL, H3, H5, H12⟩ Hos HF Hb Hr K
   generalize hG : f .GPR = G0 at *
@@ -122,7 +122,7 @@ theorem sw_store (hpr' : pm'.r = true) (hpr : p.r = true) {f : Regs} {os : OS} {
     (hs : SameFds os0 os) (hi : i < bs.length) (hq : q < 4096) (hn : bs.length < 2 ^ 64) :
     ⊢ codeAt 0x40fdf0#64 swCode -∗ swLoop E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
       swFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗
-      bytesQ sp dq' pm' (qword ra) -∗ swK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
+      bytesQ sp dq' pm' (qword ra) -∗ swrK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc L HF Hos ⟨%hfp, Hfd, Hu, Haf, ⟨%e, Herr⟩, Hpos, Hbuf⟩ Hb Hr K
   unfold anyBytes
