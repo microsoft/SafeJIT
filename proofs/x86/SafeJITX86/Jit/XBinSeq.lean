@@ -582,4 +582,236 @@ theorem xtr_fwd {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P P' Q : Regs → Prop
       iapply T $$ Hc HR HK
 end
 
+/-! ## Two-armed local branches -/
+
+theorem XExt.fix_mem {s s' : JS} (h : XExt s s') {f : Nat × Nat} (hm : f ∈ s'.fix) :
+    f ∈ s.fix ∨ s.buf.length ≤ f.1 ∧ f.1 + 4 ≤ s'.buf.length := by
+  obtain ⟨-, ⟨fs, ef, hf⟩, -, -⟩ := h
+  rw [ef] at hm; rcases List.mem_append.1 hm with hm | hm
+  · exact .inl hm
+  · exact .inr (hf f hm)
+
+theorem XExt.guard_mem {s s' : JS} (h : XExt s s') {g : Nat} (hm : g ∈ s'.guards) :
+    g ∈ s.guards ∨ s.buf.length ≤ g ∧ g + 4 ≤ s'.buf.length := by
+  obtain ⟨-, -, ⟨gs, eg, hg⟩, -⟩ := h
+  rw [eg] at hm; rcases List.mem_append.1 hm with hm | hm
+  · exact .inl hm
+  · exact .inr (hg g hm)
+
+theorem XExt.fix_sub {s s' : JS} (h : XExt s s') {f : Nat × Nat} (hm : f ∈ s.fix) : f ∈ s'.fix := by
+  obtain ⟨-, ⟨fs, ef, -⟩, -, -⟩ := h; rw [ef]; exact List.mem_append_left _ hm
+
+theorem XExt.guard_sub {s s' : JS} (h : XExt s s') {g : Nat} (hm : g ∈ s.guards) : g ∈ s'.guards := by
+  obtain ⟨-, -, ⟨gs, eg, -⟩, -⟩ := h; rw [eg]; exact List.mem_append_left _ hm
+
+theorem XExt.getD {s s' : JS} (h : XExt s s') {k : Nat} (hk : k < s.buf.length) :
+    s'.buf.getD k 0 = s.buf.getD k 0 := by
+  obtain ⟨⟨bs, eb⟩, -⟩ := h; rw [eb, xb_getD_app_l hk]
+
+theorem xbPatch_getD {a : Nat} {s : JS} (ha : a + 4 ≤ s.buf.length) (k : Nat) :
+    (xbPatch a s).buf.getD k 0 =
+      if xjIn32 a k then (le32 (relTo a s.buf.length)).getD (k - a) 0 else s.buf.getD k 0 := by
+  simp only [xbPatch]; rw [xb_set4_getD _ _ _ _ ha]
+
+theorem XCd.mono {i : JIn} {q : Nat} {s s' : JS} {k : Nat} (h : XCd i q s' k)
+    (hf1 : ∀ f ∈ s.fix, f ∈ s'.fix) (hf2 : ∀ f ∈ s'.fix, f ∈ s.fix ∨ ¬ xjIn32 f.1 k)
+    (hg1 : ∀ g ∈ s.guards, g ∈ s'.guards) (hg2 : ∀ g ∈ s'.guards, g ∈ s.guards ∨ ¬ xjIn32 g k)
+    (hb : s.buf.getD k 0 = s'.buf.getD k 0) : XCd i q s k := by
+  obtain ⟨c1, c2, c3, c4⟩ := h
+  have nf : (∀ a t, (a, t) ∈ s.fix → ¬ xjIn32 a k) → ∀ a t, (a, t) ∈ s'.fix → ¬ xjIn32 a k :=
+    fun hn a t hm hin => (hf2 _ hm).elim (fun h => hn a t h hin) (fun h => h hin)
+  refine ⟨c1, fun a t hm => c2 a t (hf1 _ hm), fun hn g hm => c3 (nf hn) g (hg1 _ hm), fun hn hng => ?_⟩
+  rw [hb]; exact c4 (nf hn) fun g hm hin => (hg2 g hm).elim (fun h => hng g h hin) (fun h => h hin)
+
+/-- `if c then (skip to els) else thn; jmp end; els:` — a two-armed local branch. -/
+def xbIte (c : Nat) (thn els : JM Unit) : JM Unit := do
+  let a ← branchFwd (some c)
+  thn
+  let d ← jumpFwd
+  patchHere a
+  els
+  patchHere d
+
+/-- The state after the `jmp` of `xbIte`. -/
+def xbSJ (s : JS) : JS := { s with buf := s.buf ++ [0xe9, 0, 0, 0, 0] }
+
+@[simp] theorem xbSJ_buf (s : JS) : (xbSJ s).buf = s.buf ++ [0xe9, 0, 0, 0, 0] := rfl
+@[simp] theorem xbSJ_fix (s : JS) : (xbSJ s).fix = s.fix := rfl
+@[simp] theorem xbSJ_guards (s : JS) : (xbSJ s).guards = s.guards := rfl
+@[simp] theorem xbSJ_failed (s : JS) : (xbSJ s).failed = s.failed := rfl
+
+theorem jexec_jumpFwd (i : JIn) (s : JS) : jexec jumpFwd i s = (s.buf.length + 1, xbSJ s) := by
+  simp [jumpFwd, branchFwd, jexec_bind, put8, len, le32, jexec_map, xbSJ]
+
+theorem jexec_xbIte (c : Nat) (thn els : JM Unit) (i : JIn) (s : JS) :
+    (jexec (xbIte c thn els) i s).2 = xbPatch ((jexec thn i (xbS1 c s)).2.buf.length + 1)
+      (jexec els i (xbPatch (s.buf.length + 2) (xbSJ (jexec thn i (xbS1 c s)).2))).2 := by
+  simp only [xbIte, jexec_bind, jexec_branchFwd_some, jexec_jumpFwd, jexec_patchHere, xbPatch, xbS1,
+    xbSJ_buf]
+
+theorem xb_ite_split {i : JIn} {q c : Nat} {s : JS} {thn els : JM Unit} (ht : XAp thn) (he : XAp els)
+    (hc : XCF i q s (jexec (xbIte c thn els) i s).2) (hs : XStB s) :
+    XCF i q (xbS1 c s) (jexec thn i (xbS1 c s)).2 ∧
+    XCF i q (xbPatch (s.buf.length + 2) (xbSJ (jexec thn i (xbS1 c s)).2))
+      (jexec els i (xbPatch (s.buf.length + 2) (xbSJ (jexec thn i (xbS1 c s)).2))).2 ∧
+    JSeg (compile i).buf s.buf.length ([0x0f, 128#8 ||| BitVec.ofNat 8 c] ++
+      le32 (relTo (s.buf.length + 2) ((jexec thn i (xbS1 c s)).2.buf.length + 5))) ∧
+    JSeg (compile i).buf (jexec thn i (xbS1 c s)).2.buf.length ([0xe9] ++
+      le32 (relTo ((jexec thn i (xbS1 c s)).2.buf.length + 1)
+        (jexec els i (xbPatch (s.buf.length + 2) (xbSJ (jexec thn i (xbS1 c s)).2))).2.buf.length)) := by
+  rw [jexec_xbIte] at hc
+  generalize hT : (jexec thn i (xbS1 c s)).2 = T at hc ⊢
+  generalize hU : (jexec els i (xbPatch (s.buf.length + 2) (xbSJ T))).2 = U at hc ⊢
+  have XT : XExt (xbS1 c s) T := hT ▸ ht i _
+  have XU : XExt (xbPatch (s.buf.length + 2) (xbSJ T)) U := hU ▸ he i _
+  have lT := XT.len; have lU := XU.len
+  simp only [xbS1_buf, xbPatch_len, xbSJ_buf, List.length_append, List.length_cons,
+    List.length_nil] at lT lU
+  -- the bytes of the final code
+  have hF : ∀ k, s.buf.length ≤ k → k < U.buf.length → (xbPatch (T.buf.length + 1) U).buf.getD k 0 =
+      if xjIn32 (T.buf.length + 1) k then (le32 (relTo (T.buf.length + 1) U.buf.length)).getD (k - (T.buf.length + 1)) 0
+      else if xjIn32 (s.buf.length + 2) k then (le32 (relTo (s.buf.length + 2) (T.buf.length + 5))).getD (k - (s.buf.length + 2)) 0
+      else if k < s.buf.length + 2 then [0x0f, 128#8 ||| BitVec.ofNat 8 c].getD (k - s.buf.length) 0
+      else if k < T.buf.length then T.buf.getD k 0
+      else if k < T.buf.length + 5 then [0xe9, 0, 0, 0, 0].getD (k - T.buf.length) 0
+      else U.buf.getD k 0 := fun k hk0 hk => by
+    rw [xbPatch_getD (by omega)]
+    split; · rfl
+    by_cases h5 : k < T.buf.length + 5
+    · rw [XU.getD (by simp; omega), xbPatch_getD (by simp; omega)]
+      simp only [xbSJ_buf, List.length_append, List.length_cons, List.length_nil]
+      split; · rfl
+      by_cases hT' : k < T.buf.length
+      · rw [xb_getD_app_l hT']
+        by_cases h2 : k < s.buf.length + 2
+        · rw [if_pos h2, XT.getD (by simp; omega), xbS1_buf, xb_getD_app_r hk0]
+          rcases (by omega : k - s.buf.length = 0 ∨ k - s.buf.length = 1) with h | h <;> rw [h] <;> rfl
+        · rw [if_neg h2, if_pos hT']
+      · rw [if_neg (show ¬ k < s.buf.length + 2 by omega), if_neg hT', xb_getD_app_r (by omega)]
+    · rw [if_neg (show ¬ xjIn32 (s.buf.length + 2) k by omega), if_neg (show ¬ k < s.buf.length + 2 by omega),
+        if_neg (show ¬ k < T.buf.length by omega), if_neg h5]
+  have hfU : ∀ f ∈ U.fix, f.1 + 4 ≤ s.buf.length ∨ (s.buf.length + 6 ≤ f.1 ∧ f.1 + 4 ≤ T.buf.length) ∨
+      T.buf.length + 5 ≤ f.1 := fun f hm => by
+    rcases XU.fix_mem hm with hm | hm
+    · rcases XT.fix_mem hm with hm | hm
+      · exact .inl (hs.1 f hm)
+      · simp at hm; exact .inr (.inl ⟨by omega, hm.2⟩)
+    · simp at hm; exact .inr (.inr hm.1)
+  have hgU : ∀ g ∈ U.guards, g + 4 ≤ s.buf.length ∨ (s.buf.length + 6 ≤ g ∧ g + 4 ≤ T.buf.length) ∨
+      T.buf.length + 5 ≤ g := fun g hm => by
+    rcases XU.guard_mem hm with hm | hm
+    · rcases XT.guard_mem hm with hm | hm
+      · exact .inl (hs.2 g hm)
+      · simp at hm; exact .inr (.inl ⟨by omega, hm.2⟩)
+    · simp at hm; exact .inr (.inr hm.1)
+  have hfail : U.failed = false := hc.1
+  have hend := (hc.2 (U.buf.length - 1) (by omega) (by simp; omega)).1
+  -- the code at `k`, outside all patched fields
+  have hplain : ∀ k, s.buf.length ≤ k → k < s.buf.length + 2 ∨ T.buf.length ≤ k ∧ k < T.buf.length + 1 ∨
+      xjIn32 (s.buf.length + 2) k ∨ xjIn32 (T.buf.length + 1) k →
+      (compile i).buf.getD k 0 = (xbPatch (T.buf.length + 1) U).buf.getD k 0 := fun k hk0 hk => by
+    refine (hc.2 k hk0 (by simp; omega)).2.2.2 (fun a t hm hin => ?_) (fun g hm hin => ?_)
+    · have := hfU _ hm; simp at this; omega
+    · have := hgU _ hm; omega
+  refine ⟨⟨by have := XU.2.2.2 hfail; simpa using this, fun k hk1 hk2 => ?_⟩, ⟨hfail, fun k hk1 hk2 => ?_⟩,
+    xb_jseg_of_getD ?_ fun k hk => ?_, xb_jseg_of_getD ?_ fun k hk => ?_⟩
+  · simp only [xbS1_buf, List.length_append, List.length_cons, List.length_nil] at hk1
+    refine (hc.2 k (by omega) (by simp; omega)).mono (fun f hm => XU.fix_sub hm)
+      (fun f hm => (XU.fix_mem hm).elim .inl fun h => .inr (by simp at h; omega))
+      (fun g hm => XU.guard_sub hm)
+      (fun g hm => (XU.guard_mem hm).elim .inl fun h => .inr (by simp at h; omega)) ?_
+    rw [hF k (by omega) (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hk2]
+  · simp only [xbPatch_len, xbSJ_buf, List.length_append, List.length_cons, List.length_nil] at hk1
+    refine (hc.2 k (by omega) (by simpa using hk2)).congr rfl rfl ?_
+    rw [xbPatch_getD (by omega), if_neg (by omega)]
+  · simp [le32]; omega
+  · simp only [List.length_append, List.length_cons, List.length_nil, le32] at hk
+    rw [hplain _ (by omega) (by omega), hF _ (by omega) (by omega), if_neg (by omega)]
+    by_cases h2 : k < 2
+    · rw [if_neg (by omega), if_pos (by omega)]
+      rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl <;> simp
+    · rw [if_pos (by omega), show s.buf.length + k - (s.buf.length + 2) = k - 2 by omega]
+      rcases (by omega : k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5) with rfl | rfl | rfl | rfl <;> rfl
+  · simp [le32]; omega
+  · simp only [List.length_append, List.length_cons, List.length_nil, le32] at hk
+    rw [hplain _ (by omega) (by omega), hF _ (by omega) (by omega)]
+    by_cases h1 : k < 1
+    · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+      rcases (by omega : k = 0) with rfl; simp
+    · rw [if_pos (by omega), show T.buf.length + k - (T.buf.length + 1) = k - 1 by omega]
+      rcases (by omega : k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with rfl | rfl | rfl | rfl <;> rfl
+
+section
+open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open SafeJIT.Proc (Addr Mem Byte Perm OS)
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+variable [G : EngineGS]
+set_option maxRecDepth 100000
+
+set_option maxHeartbeats 1000000 in
+/-- **A two-armed local branch**: if `c` holds run `els`, otherwise `thn` (then jump over `els`). -/
+theorem xtr_ite {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P Pt Pe Q : Regs → Prop} {c : Nat}
+    {thn els : JM Unit} (hc16 : c < 16) (ht : XAp thn) (he : XAp els) (hP : XStab P) (hQ : XStab Q)
+    (tt : XTr ε q (xbS1 c s) thn R Pt Q) (te : ∀ s', XTr ε q s' els R Pe Q)
+    (htk : ∀ f, P f → ccHolds f ((128#8 ||| BitVec.ofNat 8 c).extractLsb' 0 4) → Pe f)
+    (hnt : ∀ f, P f → ¬ ccHolds f ((128#8 ||| BitVec.ofNat 8 c).extractLsb' 0 4) → Pt f) :
+    XTr ε q s (xbIte c thn els) R P Q := by
+  intro E Φ f hc hs hfit hlen hq hr hrip hPf
+  obtain ⟨hc1, hc2, hj, hjm⟩ := xb_ite_split ht he hc hs
+  have hs1 := hs.s1 c
+  have XT := ht ε.i (xbS1 c s)
+  have hsT := XT.stB hs1
+  rw [jexec_xbIte] at hc
+  simp only [jexec_xbIte, xbPatch_guards, xbPatch_len]
+  generalize hT : (jexec thn ε.i (xbS1 c s)).2 = T at hc hc1 hc2 hj hjm XT hsT ⊢
+  have XU := he ε.i (xbPatch (s.buf.length + 2) (xbSJ T))
+  generalize hU : (jexec els ε.i (xbPatch (s.buf.length + 2) (xbSJ T))).2 = U at hc hc2 hjm XU ⊢
+  have lT := XT.len; have lU := XU.len
+  simp only [xbS1_buf, xbPatch_len, xbSJ_buf, List.length_append, List.length_cons,
+    List.length_nil] at lT lU
+  have hsT2 : XStB (xbPatch (s.buf.length + 2) (xbSJ T)) :=
+    ⟨fun f hm => by have := hsT.1 f hm; simp; omega, fun g hm => by have := hsT.2 g hm; simp; omega⟩
+  have hend := (hc.2 (U.buf.length - 1) (by omega) (by simp; omega)).1
+  have hcfg := hr.1
+  iintro #Hc HR HK
+  have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ c = 10 ∨
+    c = 11 ∨ c = 12 ∨ c = 13 ∨ c = 14 ∨ c = 15 := by omega
+  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [BitVec.reduceOr] at hj
+    xjstep Hc hj
+    have hr' := xb_regs_same hr hcfg hgpr
+    have hPg := hP _ _ hgpr hzf hsf hpf hcf hof hzmm hPf
+    split at hrip
+    · have T1 := te _ E Φ _ (by rw [hU]; exact hc2) hsT2 hfit hlen hq hr' (by
+        rw [hrip, show s.buf.length + 6 = s.buf.length + 2 + 4 by omega, xb_jpc_rel _ (by omega) (by omega)]
+        simp) (htk _ hPg (by
+          simp only [BitVec.reduceOr, BitVec.reduceExtractLsb', ccHolds_o, ccHolds_no, ccHolds_b, ccHolds_ae,
+            ccHolds_e, ccHolds_ne, ccHolds_be, ccHolds_a, ccHolds_s, ccHolds_ns, ccHolds_p, ccHolds_np,
+            ccHolds_l, ccHolds_ge, ccHolds_le, ccHolds_g, hzf, hsf, hpf, hcf, hof]
+          assumption))
+      rw [hU] at T1
+      iapply T1 $$ Hc HR HK
+    · have T1 := tt E Φ _ (by rw [hT]; exact hc1) hs1 hfit hlen hq hr' (by simp [hrip]) (hnt _ hPg (by
+          simp only [BitVec.reduceOr, BitVec.reduceExtractLsb', ccHolds_o, ccHolds_no, ccHolds_b, ccHolds_ae,
+            ccHolds_e, ccHolds_ne, ccHolds_be, ccHolds_a, ccHolds_s, ccHolds_ns, ccHolds_p, ccHolds_np,
+            ccHolds_l, ccHolds_ge, ccHolds_le, ccHolds_g, hzf, hsf, hpf, hcf, hof]
+          assumption))
+      rw [hT] at T1
+      iapply T1 $$ Hc HR
+      isplit
+      · iintro %hne
+        icases HK with ⟨HD, -⟩
+        iapply HD $$ %(fun h => hne (List.eq_nil_iff_forall_not_mem.2 fun g hm =>
+          List.eq_nil_iff_forall_not_mem.1 h g (XU.guard_sub hm)))
+      · iintro %g1 %⟨hr1, hrip1, hQ1⟩ HR
+        have hcfg1 := hr1.1
+        xjstep Hc hjm
+        have hr2 := xb_regs_same hr1 hcfg hgpr
+        icases HK with ⟨-, HK⟩
+        iapply HK $$ %f %⟨hr2, by
+          rw [hrip, show T.buf.length + 5 = T.buf.length + 1 + 4 by omega, xb_jpc_rel _ (by omega) (by omega)],
+          hQ _ _ hgpr hzf hsf hpf hcf hof hzmm hQ1⟩ HR
+end
+
 end SafeJIT.X86.Jit
