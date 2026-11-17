@@ -14,28 +14,28 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-theorem sx_ofNat (m : Nat) (h : m < 2 ^ 31) :
+theorem tsn_sx_ofNat (m : Nat) (h : m < 2 ^ 31) :
     BitVec.signExtend 64 (BitVec.ofNat 32 m) = BitVec.ofNat 64 m := by
   rw [BitVec.signExtend_eq_setWidth_of_msb_false (by rw [BitVec.msb_eq_decide]; simp; omega)]
   apply BitVec.eq_of_toNat_eq; simp; omega
 
-theorem ofNat_add2 (x : BitVec 64) (a b : Nat) :
+theorem tsn_ofNat_add2 (x : BitVec 64) (a b : Nat) :
     x + BitVec.ofNat 64 a + BitVec.ofNat 64 b = x + BitVec.ofNat 64 (a + b) := by
   bv_omega
 
-theorem and_m8 (x : BitVec 64) : x &&& 0xfffffffffffffff8#64 = x >>> 3 <<< 3 := by
+theorem tsn_and_m8 (x : BitVec 64) : x &&& 0xfffffffffffffff8#64 = x >>> 3 <<< 3 := by
   rw [BitVec.shiftLeft_ushiftRight]; rfl
 
-theorem al8 (sp : BitVec 64) (σ : Nat) (hal : sp.toNat % 16 = 8) (hσ : σ ≤ 1) :
+theorem tsn_al8 (sp : BitVec 64) (σ : Nat) (hal : sp.toNat % 16 = 8) (hσ : σ ≤ 1) :
     (sp - 120#64 + BitVec.ofNat 64 σ + 8#64) &&& 0xfffffffffffffff8#64 = sp - 112#64 := by
-  rw [and_m8]; bv_omega
+  rw [tsn_and_m8]; bv_omega
 
 set_option hygiene false in
 /-- The side goals of a load at offset `o` of the region `hdat`, the address by `rs`. -/
-macro "bl " o:term:max " [" rs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| first
-  | exact can_at huser (off := $o) (by omega) (by first | (simp only [$rs,*]; done) | (simp only [$rs,*]; bv_omega))
-  | exact hdat.ld_at hfit (off := $o) (by omega) (by first | (simp only [$rs,*]; done) | (simp only [$rs,*]; bv_omega))
-  | exact hdat.rd_at hfit rfl (off := $o) (by omega) (by first | (simp only [$rs,*]; done) | (simp only [$rs,*]; bv_omega)))
+macro "tsbl " o:term:max " [" rs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| first
+  | exact ts_can_at huser (off := $o) (by omega) (by first | (simp only [$rs,*]; done) | (simp only [$rs,*]; bv_omega))
+  | exact hdat.ts_ld_at hfit (off := $o) (by omega) (by first | (simp only [$rs,*]; done) | (simp only [$rs,*]; bv_omega))
+  | exact hdat.ts_rd_at hfit rfl (off := $o) (by omega) (by first | (simp only [$rs,*]; done) | (simp only [$rs,*]; bv_omega)))
 
 section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
@@ -62,20 +62,20 @@ theorem tn_92c {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   ihave #Hc := ts_code $$ Ht
   simp only [gpr32, hG] at h14 h15
   xstep Hc
-  have i15 : BitVec.setWidth 32 (f .GPR)[15]! = BitVec.ofNat 32 K := by g32 [h15]
-  have i14 : BitVec.setWidth 32 (f .GPR)[14]! = BitVec.ofNat 32 n := by g32 [h14]
+  have i15 : BitVec.setWidth 32 (f .GPR)[15]! = BitVec.ofNat 32 K := by tsg32 [h15]
+  have i14 : BitVec.setWidth 32 (f .GPR)[14]! = BitVec.ofNat 32 n := by tsg32 [h14]
   xstep Hc
-  have j15 : BitVec.setWidth 32 (f .GPR)[15]! = BitVec.ofNat 32 (K - n) := by g32 [i14, i15]
+  have j15 : BitVec.setWidth 32 (f .GPR)[15]! = BitVec.ofNat 32 (K - n) := by tsg32 [i14, i15]
   xstep Hc
-  xstep Hc with Hb writes (bput B (σ + n) 1 0x2e#8)
+  xstep Hc with Hb writes (tsPut B (σ + n) 1 0x2e#8)
   all_goals try (rw [show G0[12]! + G0[8]! = sp - 120 + BitVec.ofNat 64 (σ + n) by
     rw [h12, h8]; bv_omega])
-  bw (σ + n) [hB]
-  have k15 : BitVec.setWidth 32 (f .GPR)[15]! = BitVec.ofNat 32 (K - n) := by g32 [j15]
+  tsbw (σ + n) [hB]
+  have k15 : BitVec.setWidth 32 (f .GPR)[15]! = BitVec.ofNat 32 (K - n) := by tsg32 [j15]
   xstep Hc
-  have k15b : BitVec.setWidth 32 (f .GPR)[15]! = BitVec.ofNat 32 (K - n) := by g32 [k15]
+  have k15b : BitVec.setWidth 32 (f .GPR)[15]! = BitVec.ofNat 32 (K - n) := by tsg32 [k15]
   have sx : BitVec.signExtend 64 (gpr32 f 15) = BitVec.ofNat 64 (K - n) := by
-    simp only [gpr32]; rw [k15b]; exact sx_ofNat _ (by omega)
+    simp only [gpr32]; rw [k15b]; exact tsn_sx_ofNat _ (by omega)
   iterate 3 xstep Hc
   ihave ⟨⟨%w0, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (sp - 224) w0]
@@ -84,8 +84,8 @@ theorem tn_92c {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   all_goals try (rw [show G0[4]! - 8 = sp - 224 by rw [h4]; bv_omega])
   all_goals try (subst hra1; mside)
   rw [bytesOf_qword ra1]
-  iapply tn_cpy (16 + n) (σ + n + 1) (K - n) (by omega) (by simp only [bput_len]; omega) hcfg hrip
-    (by rfact [h4])
+  iapply tn_cpy (16 + n) (σ + n + 1) (K - n) (by omega) (by simp only [tsPut_len]; omega) hcfg hrip
+    (by tsrfact [h4])
     (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
         rw [h6, h8]; bv_omega)
     (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
@@ -107,9 +107,9 @@ theorem tn_92c {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   xstep Hc
   xstep Hc
   have e2 : (f2 .GPR)[2]! = sp - 120 + BitVec.ofNat 64 (σ + 1 + K) := by
-    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [k0, k15, ofNat_add2, show σ + n + 1 + (K - n) = σ + 1 + K by omega]
-  iapply tn_end (B := B2) (ra := ra) (dq' := dq') (Gr := Gr) (σ + 1 + K) hpr' hsl hcfg hrip (by rfact [k4]) (by rfact [k5])
-    e2 (by omega) hL (by simp only [bput_len] at hl2; omega) $$ HC HΦ
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [k0, k15, tsn_ofNat_add2, show σ + n + 1 + (K - n) = σ + 1 + K by omega]
+  iapply tn_end (B := B2) (ra := ra) (dq' := dq') (Gr := Gr) (σ + 1 + K) hpr' hsl hcfg hrip (by tsrfact [k4]) (by tsrfact [k5])
+    e2 (by omega) hL (by simp only [tsPut_len] at hl2; omega) $$ HC HΦ
   unfold nmS; iframe
 
 end heap

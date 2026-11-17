@@ -15,48 +15,48 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
 omit G in
-theorem bput_len {ds : List Byte} {off n : Nat} {w : BitVec (8 * n)} :
-    (bput ds off n w).length = min off ds.length + n + (ds.length - (off + n)) := by
-  simp [bput, bytesOf_length]; omega
+theorem tsPut_len {ds : List Byte} {off n : Nat} {w : BitVec (8 * n)} :
+    (tsPut ds off n w).length = min off ds.length + n + (ds.length - (off + n)) := by
+  simp [tsPut, bytesOf_length]; omega
 
 omit G in
-theorem can_at {a x : Addr} {ds : List Byte} {off : Nat}
+theorem ts_can_at {a x : Addr} {ds : List Byte} {off : Nat}
     (huser : ∀ i, i < ds.length → UserAddr (a + BitVec.ofNat 64 i)) (h : off < ds.length)
     (e : x = a + BitVec.ofNat 64 off) : Canonical x :=
   e ▸ (huser off h).canonical
 
 omit G in
-theorem writes_at' {μ : Mem} {a x : Addr} {len off n : Nat} (hn : off + n ≤ len) (hl : len < 2 ^ 64)
+theorem ts_writes_at' {μ : Mem} {a x : Addr} {len off n : Nat} (hn : off + n ≤ len) (hl : len < 2 ^ 64)
     (e : x = a + BitVec.ofNat 64 off) (w : BitVec (8 * n)) : Writes a len μ (μ.store x n w) :=
-  e ▸ writes_at hn hl w
+  e ▸ ts_writes_at hn hl w
 
 omit G in
-theorem Holds.bput' {μ : Mem} {a x : Addr} {p : Perm} {ds : List Byte} (h : Holds μ a p ds)
+theorem Holds.tsPut' {μ : Mem} {a x : Addr} {p : Perm} {ds : List Byte} (h : Holds μ a p ds)
     (hw : ds.length < 2 ^ 64) {off n : Nat} (hn : off + n ≤ ds.length)
     (e : x = a + BitVec.ofNat 64 off) (w : BitVec (8 * n)) :
-    Holds (μ.store x n w) a p (SafeJIT.X86.Sep.bput ds off n w) :=
-  e ▸ h.bput hw hn w
+    Holds (μ.store x n w) a p (SafeJIT.X86.Sep.tsPut ds off n w) :=
+  e ▸ h.tsPut hw hn w
 
 set_option hygiene false in
 /-- The side goals of a byte access at offset `o` of the region `hdat`, the address by `rs`. -/
-macro "bside " o:term:max " [" rs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| first
-  | exact can_at huser (off := $o) (by simp only [bput_len, $rs,*] at *; omega)
+macro "tsbside " o:term:max " [" rs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| first
+  | exact ts_can_at huser (off := $o) (by simp only [tsPut_len, $rs,*] at *; omega)
       (by first | (simp only [gpr32, $rs,*]; done) | (simp only [gpr32, $rs,*]; bv_omega) | bv_omega)
-  | exact hdat.ld_at hfit (off := $o) (by simp only [bput_len, $rs,*] at *; omega)
+  | exact hdat.ts_ld_at hfit (off := $o) (by simp only [tsPut_len, $rs,*] at *; omega)
       (by first | (simp only [gpr32, $rs,*]; done) | (simp only [gpr32, $rs,*]; bv_omega) | bv_omega)
-  | exact hdat.rd_at hfit rfl (off := $o) (by simp only [bput_len, $rs,*] at *; omega)
+  | exact hdat.ts_rd_at hfit rfl (off := $o) (by simp only [tsPut_len, $rs,*] at *; omega)
       (by first | (simp only [gpr32, $rs,*]; done) | (simp only [gpr32, $rs,*]; bv_omega) | bv_omega)
-  | exact hdat.wr_at hfit rfl (off := $o) (by simp only [bput_len, $rs,*] at *; omega)
+  | exact hdat.ts_wr_at hfit rfl (off := $o) (by simp only [tsPut_len, $rs,*] at *; omega)
       (by first | (simp only [gpr32, $rs,*]; done) | (simp only [gpr32, $rs,*]; bv_omega) | bv_omega)
-  | exact writes_at' (off := $o) (by simp only [bput_len, $rs,*] at *; omega)
-      (by simp only [bput_len, $rs,*] at *; omega) (by first | (simp only [gpr32, $rs,*]; done) | (simp only [gpr32, $rs,*]; bv_omega) | bv_omega) _
-  | exact hdat.bput' (by simp only [bput_len, $rs,*] at *; omega) (off := $o)
-      (by simp only [bput_len, $rs,*] at *; omega) (by first | (simp only [gpr32, $rs,*]; done) | (simp only [gpr32, $rs,*]; bv_omega) | bv_omega) _
-  | (simp only [bput_len, $rs,*] at *; omega))
+  | exact ts_writes_at' (off := $o) (by simp only [tsPut_len, $rs,*] at *; omega)
+      (by simp only [tsPut_len, $rs,*] at *; omega) (by first | (simp only [gpr32, $rs,*]; done) | (simp only [gpr32, $rs,*]; bv_omega) | bv_omega) _
+  | exact hdat.tsPut' (by simp only [tsPut_len, $rs,*] at *; omega) (off := $o)
+      (by simp only [tsPut_len, $rs,*] at *; omega) (by first | (simp only [gpr32, $rs,*]; done) | (simp only [gpr32, $rs,*]; bv_omega) | bv_omega) _
+  | (simp only [tsPut_len, $rs,*] at *; omega))
 
 set_option hygiene false in
 /-- A register fact from the `set!` chain in `hgpr`. -/
-macro "rfact" " [" rs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
+macro "tsrfact" " [" rs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
   rw [hgpr]
   simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, gpr32, $rs,*]
   try first | rfl | decide | bv_omega))
@@ -80,48 +80,48 @@ theorem ts_cp4 {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp p : Addr} {B D : L
   generalize hG : f .GPR = G0 at *
   iintro #Hc Hb Hd K
   xstep Hc with Hb (v := leBytes 4 fun j => B.getD (0 + j) 0)
-  all_goals try bside 0 [h4]
-  have a3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by rfact [h3]
-  have a6 : (f .GPR)[6]! = p + 8 := by rfact [h6]
-  have a4 : (f .GPR)[4]! = G0[4]! := by rfact []
-  have a5 : (f .GPR)[5]! = sp - 120 := by rfact [h5]
-  have a15 : (f .GPR)[15]! = G0[15]! := by rfact []
+  all_goals try tsbside 0 [h4]
+  have a3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by tsrfact [h3]
+  have a6 : (f .GPR)[6]! = p + 8 := by tsrfact [h6]
+  have a4 : (f .GPR)[4]! = G0[4]! := by tsrfact []
+  have a5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h5]
+  have a15 : (f .GPR)[15]! = G0[15]! := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   xstep Hc
   have b3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, gpr32]; rw [hG1, a3]; bv_omega
-  have b6 : (f .GPR)[6]! = p + 8 := by rfact [a6]
-  have b4 : (f .GPR)[4]! = G0[4]! := by rfact [a4]
-  have b5 : (f .GPR)[5]! = sp - 120 := by rfact [a5]
-  have b15 : (f .GPR)[15]! = G0[15]! := by rfact [a15]
+  have b6 : (f .GPR)[6]! = p + 8 := by tsrfact [a6]
+  have b4 : (f .GPR)[4]! = G0[4]! := by tsrfact [a4]
+  have b5 : (f .GPR)[5]! = sp - 120 := by tsrfact [a5]
+  have b15 : (f .GPR)[15]! = G0[15]! := by tsrfact [a15]
   clear hgpr a3 a4 a5 a6 a15
   generalize hG1b : f .GPR = G1b at *
   obtain ⟨w1, hw1⟩ : ∃ w, w = gpr32 f 0 := ⟨_, rfl⟩
-  xstep Hc with Hd writes (bput D 0 4 w1)
-  all_goals try (subst hw1; bside 0 [b6, hD])
-  have c3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by rfact [b3]
-  have c4 : (f .GPR)[4]! = G0[4]! := by rfact [b4]
-  have c5 : (f .GPR)[5]! = sp - 120 := by rfact [b5]
-  have c6 : (f .GPR)[6]! = p + 8 := by rfact [b6]
-  have c15 : (f .GPR)[15]! = G0[15]! := by rfact [b15]
+  xstep Hc with Hd writes (tsPut D 0 4 w1)
+  all_goals try (subst hw1; tsbside 0 [b6, hD])
+  have c3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by tsrfact [b3]
+  have c4 : (f .GPR)[4]! = G0[4]! := by tsrfact [b4]
+  have c5 : (f .GPR)[5]! = sp - 120 := by tsrfact [b5]
+  have c6 : (f .GPR)[6]! = p + 8 := by tsrfact [b6]
+  have c15 : (f .GPR)[15]! = G0[15]! := by tsrfact [b15]
   clear hgpr b3 b4 b5 b6 b15
   generalize hG2 : f .GPR = G2 at *
   xstep Hc with Hb (v := leBytes 4 fun j => B.getD (len - 4 + j) 0)
-  all_goals try bside (len - 4) [c5, c3]
-  have d4 : (f .GPR)[4]! = G0[4]! := by rfact [c4]
-  have d6 : (f .GPR)[6]! = p + 8 := by rfact [c6]
-  have d3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by rfact [c3]
-  have d15 : (f .GPR)[15]! = G0[15]! := by rfact [c15]
+  all_goals try tsbside (len - 4) [c5, c3]
+  have d4 : (f .GPR)[4]! = G0[4]! := by tsrfact [c4]
+  have d6 : (f .GPR)[6]! = p + 8 := by tsrfact [c6]
+  have d3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by tsrfact [c3]
+  have d15 : (f .GPR)[15]! = G0[15]! := by tsrfact [c15]
   clear hgpr c3 c4 c5 c6 c15
   generalize hG3 : f .GPR = G3 at *
-  xstep Hc with Hd writes (bput (bput D 0 4 w1) (len - 4) 4 (gpr32 f 0))
-  all_goals try bside (len - 4) [d6, d3, hD]
+  xstep Hc with Hd writes (tsPut (tsPut D 0 4 w1) (len - 4) 4 (gpr32 f 0))
+  all_goals try tsbside (len - 4) [d6, d3, hD]
   xstep Hc
   iapply K $$ %f %_ %⟨hcfg, hrip, ?_, ?_, ?_⟩ Hb Hd
-  · rfact [d4]
-  · rfact [d15]
-  · simp only [bput_len, hD]; omega
+  · tsrfact [d4]
+  · tsrfact [d15]
+  · simp only [tsPut_len, hD]; omega
 
 theorem ts_ult {a b : Nat} (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) :
     (BitVec.ofBool ((BitVec.ofNat 32 a).usubOverflow (BitVec.ofNat 32 b)) = 1#1) ↔ a < b := by
@@ -161,41 +161,41 @@ theorem ts_cploop {E : CoPset} {Φ : Byte → IP} {sp p : Addr} {B : List Byte} 
     generalize hG : f .GPR = G0 at *
     iintro #Hc Hb Hd K
     xstep Hc
-    have a0 : (f .GPR)[0]! = BitVec.ofNat 64 (8 * k) := by rfact [h0]
+    have a0 : (f .GPR)[0]! = BitVec.ofNat 64 (8 * k) := by tsrfact [h0]
     have a2 : (f .GPR)[2]! = BitVec.ofNat 64 (8 * k) := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, gpr32]; rw [hG, h0]; bv_omega
-    have a3 : (f .GPR)[3]! = BitVec.ofNat 64 m := by rfact [h3]
-    have a4 : (f .GPR)[4]! = G0[4]! := by rfact []
-    have a5 : (f .GPR)[5]! = sp - 120 := by rfact [h5]
-    have a6 : (f .GPR)[6]! = p + 8 := by rfact [h6]
-    have a15 : (f .GPR)[15]! = G0[15]! := by rfact []
+    have a3 : (f .GPR)[3]! = BitVec.ofNat 64 m := by tsrfact [h3]
+    have a4 : (f .GPR)[4]! = G0[4]! := by tsrfact []
+    have a5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h5]
+    have a6 : (f .GPR)[6]! = p + 8 := by tsrfact [h6]
+    have a15 : (f .GPR)[15]! = G0[15]! := by tsrfact []
     clear hgpr
     generalize hG1 : f .GPR = G1 at *
     xstep Hc
     have b0 : (f .GPR)[0]! = BitVec.ofNat 64 (8 * k + 8) := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, gpr32]; rw [hG1, a0]; bv_omega
-    have b2 : (f .GPR)[2]! = BitVec.ofNat 64 (8 * k) := by rfact [a2]
-    have b3 : (f .GPR)[3]! = BitVec.ofNat 64 m := by rfact [a3]
-    have b4 : (f .GPR)[4]! = G0[4]! := by rfact [a4]
-    have b5 : (f .GPR)[5]! = sp - 120 := by rfact [a5]
-    have b6 : (f .GPR)[6]! = p + 8 := by rfact [a6]
-    have b15 : (f .GPR)[15]! = G0[15]! := by rfact [a15]
+    have b2 : (f .GPR)[2]! = BitVec.ofNat 64 (8 * k) := by tsrfact [a2]
+    have b3 : (f .GPR)[3]! = BitVec.ofNat 64 m := by tsrfact [a3]
+    have b4 : (f .GPR)[4]! = G0[4]! := by tsrfact [a4]
+    have b5 : (f .GPR)[5]! = sp - 120 := by tsrfact [a5]
+    have b6 : (f .GPR)[6]! = p + 8 := by tsrfact [a6]
+    have b15 : (f .GPR)[15]! = G0[15]! := by tsrfact [a15]
     clear hgpr a0 a2 a3 a4 a5 a6 a15 hzf hcf hsf hpf hof
     generalize hG2 : f .GPR = G2 at *
     xstep Hc with Hb (v := leBytes 8 fun j => B.getD (8 * k + j) 0)
-    all_goals try bside (8 * k) [b5, b2]
-    have c0 : (f .GPR)[0]! = BitVec.ofNat 64 (8 * k + 8) := by rfact [b0]
-    have c2 : (f .GPR)[2]! = BitVec.ofNat 64 (8 * k) := by rfact [b2]
-    have c3 : (f .GPR)[3]! = BitVec.ofNat 64 m := by rfact [b3]
-    have c4 : (f .GPR)[4]! = G0[4]! := by rfact [b4]
-    have c5 : (f .GPR)[5]! = sp - 120 := by rfact [b5]
-    have c6 : (f .GPR)[6]! = p + 8 := by rfact [b6]
-    have c15 : (f .GPR)[15]! = G0[15]! := by rfact [b15]
+    all_goals try tsbside (8 * k) [b5, b2]
+    have c0 : (f .GPR)[0]! = BitVec.ofNat 64 (8 * k + 8) := by tsrfact [b0]
+    have c2 : (f .GPR)[2]! = BitVec.ofNat 64 (8 * k) := by tsrfact [b2]
+    have c3 : (f .GPR)[3]! = BitVec.ofNat 64 m := by tsrfact [b3]
+    have c4 : (f .GPR)[4]! = G0[4]! := by tsrfact [b4]
+    have c5 : (f .GPR)[5]! = sp - 120 := by tsrfact [b5]
+    have c6 : (f .GPR)[6]! = p + 8 := by tsrfact [b6]
+    have c15 : (f .GPR)[15]! = G0[15]! := by tsrfact [b15]
     clear hgpr b0 b2 b3 b4 b5 b6 b15
     generalize hG3 : f .GPR = G3 at *
     obtain ⟨w, hw⟩ : ∃ w, w = G3[7]! := ⟨_, rfl⟩
-    xstep Hc with Hd writes (bput D (8 * k) 8 w)
-    all_goals try (subst hw; bside (8 * k) [c6, c2, hD])
+    xstep Hc with Hd writes (tsPut D (8 * k) 8 w)
+    all_goals try (subst hw; tsbside (8 * k) [c6, c2, hD])
     have e0 : gpr32 f 0 = BitVec.ofNat 32 (8 * k + 8) := by simp only [gpr32, hgpr, c0]; bv_omega
     have e3 : gpr32 f 3 = BitVec.ofNat 32 m := by simp only [gpr32, hgpr, c3]; bv_omega
     have d0 : (f .GPR)[0]! = BitVec.ofNat 64 (8 * k + 8) := by rw [hgpr, c0]
@@ -223,11 +223,11 @@ theorem ts_cploop {E : CoPset} {Φ : Byte → IP} {sp p : Addr} {B : List Byte} 
       iapply K $$ %f %_ %⟨hcfg, hrip, ?_, ?_, ?_⟩ Hb Hd
       · rw [hgpr, r4]
       · rw [hgpr, r15]
-      · simp only [bput_len, hD]; omega
+      · simp only [tsPut_len, hD]; omega
     rw [if_pos (by rw [ts_ult (by omega) (by omega)]; omega)] at hrip
-    have M := ih n (by omega) (k + 1) f (bput D (8 * k) 8 w) (by omega) hcfg hrip
+    have M := ih n (by omega) (k + 1) f (tsPut D (8 * k) 8 w) (by omega) hcfg hrip
       (by rw [hgpr, r0]; congr 1) (by rw [hgpr, r3]) (by rw [hgpr, r5]) (by rw [hgpr, r6])
-      (by simp only [bput_len, hD]; omega)
+      (by simp only [tsPut_len, hD]; omega)
     rw [hgpr, r4, r15] at M
     iapply M $$ Hc Hb Hd K
 
@@ -252,36 +252,36 @@ theorem ts_cp8 {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp p : Addr} {B D : L
   xstep Hc
   have a0 : (f .GPR)[0]! = BitVec.ofNat 64 len := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, gpr32]; rw [hG, h3]; bv_omega
-  have a3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by rfact [h3]
-  have a4 : (f .GPR)[4]! = G0[4]! := by rfact []
-  have a5 : (f .GPR)[5]! = sp - 120 := by rfact [h5]
-  have a6 : (f .GPR)[6]! = p + 8 := by rfact [h6]
-  have a15 : (f .GPR)[15]! = G0[15]! := by rfact []
+  have a3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by tsrfact [h3]
+  have a4 : (f .GPR)[4]! = G0[4]! := by tsrfact []
+  have a5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h5]
+  have a6 : (f .GPR)[6]! = p + 8 := by tsrfact [h6]
+  have a15 : (f .GPR)[15]! = G0[15]! := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   xstep Hc
   have b3 : (f .GPR)[3]! = BitVec.ofNat 64 (len - 1) := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, gpr32]; rw [hG1, a3]; bv_omega
-  have b0 : (f .GPR)[0]! = BitVec.ofNat 64 len := by rfact [a0]
-  have b4 : (f .GPR)[4]! = G0[4]! := by rfact [a4]
-  have b5 : (f .GPR)[5]! = sp - 120 := by rfact [a5]
-  have b6 : (f .GPR)[6]! = p + 8 := by rfact [a6]
-  have b15 : (f .GPR)[15]! = G0[15]! := by rfact [a15]
+  have b0 : (f .GPR)[0]! = BitVec.ofNat 64 len := by tsrfact [a0]
+  have b4 : (f .GPR)[4]! = G0[4]! := by tsrfact [a4]
+  have b5 : (f .GPR)[5]! = sp - 120 := by tsrfact [a5]
+  have b6 : (f .GPR)[6]! = p + 8 := by tsrfact [a6]
+  have b15 : (f .GPR)[15]! = G0[15]! := by tsrfact [a15]
   clear hgpr a0 a3 a4 a5 a6 a15 hzf hcf hsf hpf hof
   generalize hG2 : f .GPR = G2 at *
   xstep Hc with Hb (v := leBytes 8 fun j => B.getD (len - 8 + j) 0)
-  all_goals try bside (len - 8) [b5, b0]
-  have c0 : (f .GPR)[0]! = BitVec.ofNat 64 len := by rfact [b0]
-  have c3 : (f .GPR)[3]! = BitVec.ofNat 64 (len - 1) := by rfact [b3]
-  have c4 : (f .GPR)[4]! = G0[4]! := by rfact [b4]
-  have c5 : (f .GPR)[5]! = sp - 120 := by rfact [b5]
-  have c6 : (f .GPR)[6]! = p + 8 := by rfact [b6]
-  have c15 : (f .GPR)[15]! = G0[15]! := by rfact [b15]
+  all_goals try tsbside (len - 8) [b5, b0]
+  have c0 : (f .GPR)[0]! = BitVec.ofNat 64 len := by tsrfact [b0]
+  have c3 : (f .GPR)[3]! = BitVec.ofNat 64 (len - 1) := by tsrfact [b3]
+  have c4 : (f .GPR)[4]! = G0[4]! := by tsrfact [b4]
+  have c5 : (f .GPR)[5]! = sp - 120 := by tsrfact [b5]
+  have c6 : (f .GPR)[6]! = p + 8 := by tsrfact [b6]
+  have c15 : (f .GPR)[15]! = G0[15]! := by tsrfact [b15]
   clear hgpr b0 b3 b4 b5 b6 b15
   generalize hG3 : f .GPR = G3 at *
   obtain ⟨w2, hw2⟩ : ∃ w, w = G3[2]! := ⟨_, rfl⟩
-  xstep Hc with Hd writes (bput D (len - 8) 8 w2)
-  all_goals try (subst hw2; bside (len - 8) [c6, c0, hD])
+  xstep Hc with Hd writes (tsPut D (len - 8) 8 w2)
+  all_goals try (subst hw2; tsbside (len - 8) [c6, c0, hD])
   have e3 : gpr32 f 3 = BitVec.ofNat 32 (len - 1) := by simp only [gpr32, hgpr, c3]; bv_omega
   have d3 : (f .GPR)[3]! = BitVec.ofNat 64 (len - 1) := by rw [hgpr, c3]
   have d4 : (f .GPR)[4]! = G0[4]! := by rw [hgpr, c4]
@@ -305,28 +305,28 @@ theorem ts_cp8 {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp p : Addr} {B D : L
     iapply K $$ %f %_ %⟨hcfg, hrip, ?_, ?_, ?_⟩ Hb Hd
     · rw [hgpr, r4]
     · rw [hgpr, r15]
-    · simp only [bput_len, hD]; omega
+    · simp only [tsPut_len, hD]; omega
   rw [if_neg (by rw [ts_ult (by omega) (by omega)]; omega)] at hrip
   have hj : (f .GPR)[3]! = BitVec.ofNat 64 (len - 1) := by rw [hgpr, r3]
   xstep Hc
   have s3 : (f .GPR)[3]! = BitVec.ofNat 64 (8 * ((len - 1) / 8)) := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, gpr32]; rw [hj]
     exact ts_and8 _ (by omega)
-  have s4 : (f .GPR)[4]! = G0[4]! := by rfact [r4]
-  have s5 : (f .GPR)[5]! = sp - 120 := by rfact [r5]
-  have s6 : (f .GPR)[6]! = p + 8 := by rfact [r6]
-  have s15 : (f .GPR)[15]! = G0[15]! := by rfact [r15]
+  have s4 : (f .GPR)[4]! = G0[4]! := by tsrfact [r4]
+  have s5 : (f .GPR)[5]! = sp - 120 := by tsrfact [r5]
+  have s6 : (f .GPR)[6]! = p + 8 := by tsrfact [r6]
+  have s15 : (f .GPR)[15]! = G0[15]! := by tsrfact [r15]
   clear hgpr r3 r4 r5 r6 r15
   generalize hG6 : f .GPR = G6 at *
   xstep Hc
-  have t0 : (f .GPR)[0]! = BitVec.ofNat 64 (8 * 0) := by rfact []
-  have t3 : (f .GPR)[3]! = BitVec.ofNat 64 (8 * ((len - 1) / 8)) := by rfact [s3]
-  have t5 : (f .GPR)[5]! = sp - 120 := by rfact [s5]
-  have t6 : (f .GPR)[6]! = p + 8 := by rfact [s6]
+  have t0 : (f .GPR)[0]! = BitVec.ofNat 64 (8 * 0) := by tsrfact []
+  have t3 : (f .GPR)[3]! = BitVec.ofNat 64 (8 * ((len - 1) / 8)) := by tsrfact [s3]
+  have t5 : (f .GPR)[5]! = sp - 120 := by tsrfact [s5]
+  have t6 : (f .GPR)[6]! = p + 8 := by tsrfact [s6]
   have M := ts_cploop (E := E) (Φ := Φ) (sp := sp) (p := p) (B := B) (len := len)
-    (m := 8 * ((len - 1) / 8)) hB (by omega) (by omega) hl64 ((len - 1) / 8 - 1) 0 f (bput D (len - 8) 8 w2) (by omega)
-    hcfg hrip t0 t3 t5 t6 (by simp only [bput_len, hD]; omega)
-  rw [show (f .GPR)[4]! = G0[4]! by rfact [s4], show (f .GPR)[15]! = G0[15]! by rfact [s15]] at M
+    (m := 8 * ((len - 1) / 8)) hB (by omega) (by omega) hl64 ((len - 1) / 8 - 1) 0 f (tsPut D (len - 8) 8 w2) (by omega)
+    hcfg hrip t0 t3 t5 t6 (by simp only [tsPut_len, hD]; omega)
+  rw [show (f .GPR)[4]! = G0[4]! by tsrfact [s4], show (f .GPR)[15]! = G0[15]! by tsrfact [s15]] at M
   iapply M $$ Hc Hb Hd K
 
 set_option maxHeartbeats 4000000 in
@@ -343,28 +343,28 @@ theorem ts_cp2 {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp p : Addr} {B D : L
   xstep Hc
   have b3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, gpr32]; rw [hG, h3]; bv_omega
-  have b4 : (f .GPR)[4]! = G0[4]! := by rfact []
-  have b5 : (f .GPR)[5]! = sp - 120 := by rfact [h5]
-  have b6 : (f .GPR)[6]! = p + 8 := by rfact [h6]
-  have b15 : (f .GPR)[15]! = G0[15]! := by rfact []
+  have b4 : (f .GPR)[4]! = G0[4]! := by tsrfact []
+  have b5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h5]
+  have b6 : (f .GPR)[6]! = p + 8 := by tsrfact [h6]
+  have b15 : (f .GPR)[15]! = G0[15]! := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   xstep Hc with Hb (v := leBytes 2 fun j => B.getD (len - 2 + j) 0)
-  all_goals try bside (len - 2) [b5, b3]
-  have c3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by rfact [b3]
-  have c4 : (f .GPR)[4]! = G0[4]! := by rfact [b4]
-  have c6 : (f .GPR)[6]! = p + 8 := by rfact [b6]
-  have c15 : (f .GPR)[15]! = G0[15]! := by rfact [b15]
+  all_goals try tsbside (len - 2) [b5, b3]
+  have c3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by tsrfact [b3]
+  have c4 : (f .GPR)[4]! = G0[4]! := by tsrfact [b4]
+  have c6 : (f .GPR)[6]! = p + 8 := by tsrfact [b6]
+  have c15 : (f .GPR)[15]! = G0[15]! := by tsrfact [b15]
   clear hgpr b3 b4 b5 b6 b15
   generalize hG2 : f .GPR = G2 at *
   obtain ⟨w, hw⟩ : ∃ w, w = G2[0]!.setWidth 16 := ⟨_, rfl⟩
-  xstep Hc with Hd writes (bput D (len - 2) 2 w)
-  all_goals try (subst hw; bside (len - 2) [c6, c3, hD])
+  xstep Hc with Hd writes (tsPut D (len - 2) 2 w)
+  all_goals try (subst hw; tsbside (len - 2) [c6, c3, hD])
   xstep Hc
   iapply K $$ %f %_ %⟨hcfg, hrip, ?_, ?_, ?_⟩ Hb Hd
-  · rfact [c4]
-  · rfact [c15]
-  · simp only [bput_len, hD]; omega
+  · tsrfact [c4]
+  · tsrfact [c15]
+  · simp only [tsPut_len, hD]; omega
 
 set_option maxHeartbeats 4000000 in
 theorem ts_copy {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp p : Addr} {B D : List Byte} {len : Nat}
@@ -408,29 +408,29 @@ theorem ts_copy {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp p : Addr} {B D : 
     iapply K $$ %f %D %⟨hcfg, hrip, by rw [hgpr], by rw [hgpr], hD⟩ Hb Hd
   rw [show (BitVec.ofNat 32 len == 0) = false by simp; bv_omega, if_neg (by decide)] at hrip
   xstep Hc with Hb (v := leBytes 1 fun j => B.getD (0 + j) 0)
-  all_goals try bside 0 [hgpr, h4]
-  have a3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by rfact [h3]
-  have a4 : (f .GPR)[4]! = G0[4]! := by rfact []
-  have a5 : (f .GPR)[5]! = sp - 120 := by rfact [h5]
-  have a6 : (f .GPR)[6]! = p + 8 := by rfact [h6]
-  have a15 : (f .GPR)[15]! = G0[15]! := by rfact []
+  all_goals try tsbside 0 [hgpr, h4]
+  have a3 : (f .GPR)[3]! = BitVec.ofNat 64 len := by tsrfact [h3]
+  have a4 : (f .GPR)[4]! = G0[4]! := by tsrfact []
+  have a5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h5]
+  have a6 : (f .GPR)[6]! = p + 8 := by tsrfact [h6]
+  have a15 : (f .GPR)[15]! = G0[15]! := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   obtain ⟨w, hw⟩ : ∃ w, w = G1[0]!.setWidth 8 := ⟨_, rfl⟩
-  xstep Hc with Hd writes (bput D 0 1 w)
-  all_goals try (subst hw; bside 0 [a6, hD])
+  xstep Hc with Hd writes (tsPut D 0 1 w)
+  all_goals try (subst hw; tsbside 0 [a6, hD])
   xstep Hc
   xstep Hc
   rw [a3] at hrip
   by_cases h2 : 2 ≤ len
   · rw [if_pos (by rw [ts_b2 _ (by omega)]; omega)] at hrip
-    have M := ts_cp2 (E := E) (Φ := Φ) (D := bput D 0 1 w) hcfg hrip (by rw [hgpr, a5]) (by rw [hgpr, a3])
-      (by rw [hgpr, a6]) hB h2 (by omega) (by simp only [bput_len, hD]; omega)
+    have M := ts_cp2 (E := E) (Φ := Φ) (D := tsPut D 0 1 w) hcfg hrip (by rw [hgpr, a5]) (by rw [hgpr, a3])
+      (by rw [hgpr, a6]) hB h2 (by omega) (by simp only [tsPut_len, hD]; omega)
     rw [hgpr, a4, a15] at M
     iapply M $$ Hc Hb Hd K
   rw [if_neg (by rw [ts_b2 _ (by omega)]; omega)] at hrip
   iapply K $$ %f %_ %⟨hcfg, hrip, by rw [hgpr, a4], by rw [hgpr, a15], ?_⟩ Hb Hd
-  simp only [bput_len, hD]; omega
+  simp only [tsPut_len, hD]; omega
 variable [SafeJIT.Holds fwrite_spec.Stmt] [SafeJIT.Holds libc_exit_spec.Stmt]
 
 set_option maxHeartbeats 4000000 in
@@ -451,10 +451,10 @@ theorem ts_oom {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} 
   rw [ptsN_eq_bytes 8 &stderr#64, ptsN_eq_bytes 8 (sp - 16) w0]
   ihave #Hc := ts_code $$ Ht
   xstep Hc; xstep Hc; xstep Hc
-  have h7 : (f .GPR)[7]! = 0x4123ea#64 := by rfact []
-  have h2 : (f .GPR)[2]! = 14#64 := by rfact []
-  have h6 : (f .GPR)[6]! = 1#64 := by rfact []
-  have h4 : (f .GPR)[4]! = sp - 8 := by rfact [h4]
+  have h7 : (f .GPR)[7]! = 0x4123ea#64 := by tsrfact []
+  have h2 : (f .GPR)[2]! = 14#64 := by tsrfact []
+  have h6 : (f .GPR)[6]! = 1#64 := by tsrfact []
+  have h4 : (f .GPR)[4]! = sp - 8 := by tsrfact [h4]
   clear hgpr
   oomtail 0x406ba1#64 0x406bab#64
 

@@ -134,7 +134,7 @@ theorem ts_sne {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     generalize hGf : f2 .GPR = G2 at *
     ihave #Hc := ts_code $$ Ht
     xstep Hc
-    iapply ts_fin hpr' hsl hcfg hrip (by rfact [g4]) (by rfact [g5]) hws hz $$ HC HΦ Hs Hr Hl Hb Hz HW HJ K
+    iapply ts_fin hpr' hsl hcfg hrip (by tsrfact [g4]) (by tsrfact [g5]) hws hz $$ HC HΦ Hs Hr Hl Hb Hz HW HJ K
 
 set_option maxHeartbeats 8000000 in
 /-- Integers (`0x406598`): `snprintf(buf, 64, "%d", v)`. -/
@@ -159,11 +159,11 @@ theorem ts_int {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   xstep Hc
   xstep Hc
   xstep Hc
-  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by rfact [h4]
-  have e5 : (f .GPR)[5]! = sp - 120 := by rfact [h4]
-  have e7 : (f .GPR)[7]! = sp - 120 := by rfact [h4]
-  have e6 : (f .GPR)[6]! = 64#64 := by rfact []
-  have e2 : (f .GPR)[2]! = 0x412361#64 := by rfact []
+  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by tsrfact [h4]
+  have e5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h4]
+  have e7 : (f .GPR)[7]! = sp - 120 := by tsrfact [h4]
+  have e6 : (f .GPR)[6]! = 64#64 := by tsrfact []
+  have e2 : (f .GPR)[2]! = 0x412361#64 := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4065b1#64 := ⟨_, rfl⟩
@@ -172,8 +172,8 @@ theorem ts_int {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   all_goals try (subst hra1; mside)
   rw [bytesOf_qword ra1]
   iapply ts_sne (ra1 := ra1) (fa := 0x412361#64) (fs := [37, 100]) (args := [(f .GPR)[1]!]) (ss := [])
-    (m := 64) (Or.inl hra1) hpr' hsl hal hcfg hrip (by rfact [e4]) (by rfact [e5]) (by rfact [e7])
-    (by rfact [e6]) (by rfact [e2]) hB hpm (by decide) (by decide)
+    (m := 64) (Or.inl hra1) hpr' hsl hal hcfg hrip (by tsrfact [e4]) (by tsrfact [e5]) (by tsrfact [e7])
+    (by tsrfact [e6]) (by tsrfact [e2]) hB hpm (by decide) (by decide)
     (fun R hR => ts_vaF_d (hR.2.1 3 (le_refl _) (by decide))) (fmt_d _ (by simp)) (by decide) $$
     HC HΦ Hf [] Hs Hr Hl Hb Hz [HW] HJ K
   · simp only [strsAt]; iempintro
@@ -210,12 +210,12 @@ theorem ts_fn {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' 
   xstep Hc
   xstep Hc
   xstep Hc
-  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by rfact [h4]
-  have e5 : (f .GPR)[5]! = sp - 120 := by rfact [h4]
-  have e7 : (f .GPR)[7]! = sp - 120 := by rfact [h4]
-  have e6 : (f .GPR)[6]! = 64#64 := by rfact []
-  have e2 : (f .GPR)[2]! = 0x41242c#64 := by rfact []
-  have e1 : (f .GPR)[1]! = nm := by rfact []
+  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by tsrfact [h4]
+  have e5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h4]
+  have e7 : (f .GPR)[7]! = sp - 120 := by tsrfact [h4]
+  have e6 : (f .GPR)[6]! = 64#64 := by tsrfact []
+  have e2 : (f .GPR)[2]! = 0x41242c#64 := by tsrfact []
+  have e1 : (f .GPR)[1]! = nm := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x406845#64 := ⟨_, rfl⟩
@@ -223,10 +223,10 @@ theorem ts_fn {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' 
   all_goals try (rw [e4])
   all_goals try (subst hra1; mside)
   rw [bytesOf_qword ra1]
-  have f1 : (f .GPR)[1]! = nm := by rfact [e1]
+  have f1 : (f .GPR)[1]! = nm := by tsrfact [e1]
   iapply ts_sne (ra1 := ra1) (fa := 0x41242c#64) (fs := tsFnPre ++ 37 :: 115 :: 40 :: fnQ) (args := [nm])
-    (ss := [⟨nm, .discard, pn, sn⟩]) (Or.inr (Or.inr hra1)) hpr' hsl hal hcfg hrip (by rfact [e4])
-    (by rfact [e5]) (by rfact [e7]) (by rfact [e6]) (by rfact [e2]) hB hpm (by decide) (by decide)
+    (ss := [⟨nm, .discard, pn, sn⟩]) (Or.inr (Or.inr hra1)) hpr' hsl hal hcfg hrip (by tsrfact [e4])
+    (by tsrfact [e5]) (by tsrfact [e7]) (by tsrfact [e6]) (by tsrfact [e2]) hB hpm (by decide) (by decide)
     (fun R hR => ts_vaF_named fnQ (by decide) ((hR.2.1 3 (le_refl _) (by decide)).trans f1))
     ⟨_, ts_named_fmt fnQ (by decide) nm [] sn hnm hpn h0s, le_refl _⟩ (by simp [tsFnPre, fnQ]; omega) $$
     HC HΦ Hf [] Hs Hr Hl Hb Hz [HW] HJ K
@@ -262,9 +262,9 @@ theorem ts_nat {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   xstep Hc
   xstep Hc
   xstep Hc
-  have a1 : (f .GPR)[1]! = p := by rfact [h1]
-  have a4 : (f .GPR)[4]! = sp - 216 := by rfact [h4]
-  have a2 : (f .GPR)[2]! = 0x412ad0#64 := by rfact []
+  have a1 : (f .GPR)[1]! = p := by tsrfact [h1]
+  have a4 : (f .GPR)[4]! = sp - 216 := by tsrfact [h4]
+  have a2 : (f .GPR)[2]! = 0x412ad0#64 := by tsrfact []
   clear hgpr
   generalize hGa : f .GPR = Ga at *
   xstep Hc with Hnp (v := nm)
@@ -278,12 +278,12 @@ theorem ts_nat {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   xstep Hc
   xstep Hc
   xstep Hc
-  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by rfact [a4]
-  have e5 : (f .GPR)[5]! = sp - 120 := by rfact [a4]
-  have e7 : (f .GPR)[7]! = sp - 120 := by rfact [a4]
-  have e6 : (f .GPR)[6]! = 64#64 := by rfact []
-  have e2 : (f .GPR)[2]! = 0x412ad0#64 := by rfact [a2]
-  have e1 : (f .GPR)[1]! = nm := by rfact []
+  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by tsrfact [a4]
+  have e5 : (f .GPR)[5]! = sp - 120 := by tsrfact [a4]
+  have e7 : (f .GPR)[7]! = sp - 120 := by tsrfact [a4]
+  have e6 : (f .GPR)[6]! = 64#64 := by tsrfact []
+  have e2 : (f .GPR)[2]! = 0x412ad0#64 := by tsrfact [a2]
+  have e1 : (f .GPR)[1]! = nm := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x406424#64 := ⟨_, rfl⟩
@@ -291,10 +291,10 @@ theorem ts_nat {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   all_goals try (rw [e4])
   all_goals try (subst hra1; mside)
   rw [bytesOf_qword ra1]
-  have f1 : (f .GPR)[1]! = nm := by rfact [e1]
+  have f1 : (f .GPR)[1]! = nm := by tsrfact [e1]
   iapply ts_sne (ra1 := ra1) (fa := 0x412ad0#64) (fs := tsFnPre ++ 37 :: 115 :: 40 :: natQ) (args := [nm])
-    (ss := [⟨nm, .discard, pn, sn⟩]) (Or.inr (Or.inl hra1)) hpr' hsl hal hcfg hrip (by rfact [e4])
-    (by rfact [e5]) (by rfact [e7]) (by rfact [e6]) (by rfact [e2]) hB hpm (by decide) (by decide)
+    (ss := [⟨nm, .discard, pn, sn⟩]) (Or.inr (Or.inl hra1)) hpr' hsl hal hcfg hrip (by tsrfact [e4])
+    (by tsrfact [e5]) (by tsrfact [e7]) (by tsrfact [e6]) (by tsrfact [e2]) hB hpm (by decide) (by decide)
     (fun R hR => ts_vaF_named natQ (by decide) ((hR.2.1 3 (le_refl _) (by decide)).trans f1))
     ⟨_, ts_named_fmt natQ (by decide) nm [] sn hnm hpn h0s, le_refl _⟩ (by simp [tsFnPre, natQ]; omega) $$
     HC HΦ Hf [] Hs Hr Hl Hb Hz [HW] HJ K
@@ -334,9 +334,9 @@ theorem ts_obj {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   xstep Hc
   xstep Hc
   xstep Hc
-  have a1 : (f .GPR)[1]! = p := by rfact [h1]
-  have a4 : (f .GPR)[4]! = sp - 216 := by rfact [h4]
-  have a2 : (f .GPR)[0]! = 0x412411#64 := by rfact []
+  have a1 : (f .GPR)[1]! = p := by tsrfact [h1]
+  have a4 : (f .GPR)[4]! = sp - 216 := by tsrfact [h4]
+  have a2 : (f .GPR)[0]! = 0x412411#64 := by tsrfact []
   clear hgpr
   generalize hGa : f .GPR = Ga at *
   xstep Hc with Hnp (v := sh)
@@ -350,11 +350,11 @@ theorem ts_obj {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   xstep Hc
   xstep Hc
   xstep Hc
-  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by rfact [a4]
-  have e5 : (f .GPR)[5]! = sp - 120 := by rfact [a4]
-  have e7 : (f .GPR)[7]! = sp - 120 := by rfact [a4]
-  have e6 : (f .GPR)[6]! = 64#64 := by rfact []
-  have e2 : (f .GPR)[2]! = 0x412411#64 := by rfact [a2]
+  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by tsrfact [a4]
+  have e5 : (f .GPR)[5]! = sp - 120 := by tsrfact [a4]
+  have e7 : (f .GPR)[7]! = sp - 120 := by tsrfact [a4]
+  have e6 : (f .GPR)[6]! = 64#64 := by tsrfact []
+  have e2 : (f .GPR)[2]! = 0x412411#64 := by tsrfact [a2]
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x406424#64 := ⟨_, rfl⟩
@@ -372,8 +372,8 @@ theorem ts_obj {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   ihave HW : rtWorld $$ [Hos HS He HA HH Hbn Hd Hsd]
   · unfold rtWorld; iexists os; iframe
   iapply ts_sne (ra1 := ra1) (fa := 0x412411#64) (fs := tsObjQ) (args := []) (ss := [])
-    (m := tsObjQ.length + 0)    (Or.inr (Or.inl hra1)) hpr' hsl hal hcfg hrip (by rfact [e4])
-    (by rfact [e5]) (by rfact [e7]) (by rfact [e6]) (by rfact [e2]) hB hpm (by decide) (by decide)
+    (m := tsObjQ.length + 0)    (Or.inr (Or.inl hra1)) hpr' hsl hal hcfg hrip (by tsrfact [e4])
+    (by tsrfact [e5]) (by tsrfact [e7]) (by tsrfact [e6]) (by tsrfact [e2]) hB hpm (by decide) (by decide)
     (fun R _ => by simpa using (ts_vaF_lits (R := R) (O := []) (c := ⟨24, 48, 0⟩) (args := []) tsObjQ
       (by decide) (VaF.nil _ _)))
     ⟨_, by simpa using FmtS.lits (args := []) tsObjQ (by decide) (FmtS.nil _), Nat.le_refl _⟩ (by decide) $$
@@ -400,10 +400,10 @@ theorem ts_cpy {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   rw [ptsN_eq_bytes 8 (sp - 224) w0]
   xstep Hc
   xstep Hc
-  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by rfact [h4]
-  have e5 : (f .GPR)[5]! = sp - 120 := by rfact [h4]
-  have e7 : (f .GPR)[7]! = sp - 120 := by rfact [h4]
-  have e6 : (f .GPR)[6]! = a := by rfact [h6]
+  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by tsrfact [h4]
+  have e5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h4]
+  have e7 : (f .GPR)[7]! = sp - 120 := by tsrfact [h4]
+  have e6 : (f .GPR)[6]! = a := by tsrfact [h6]
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4067f4#64 := ⟨_, rfl⟩
@@ -411,10 +411,10 @@ theorem ts_cpy {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   all_goals try (rw [e4])
   all_goals try (subst hra1; mside)
   rw [bytesOf_qword ra1]
-  have f4 : (f .GPR)[4]! = sp - 224 := by rfact [e4]
-  have f5 : (f .GPR)[5]! = sp - 120 := by rfact [e5]
-  have f7 : (f .GPR)[7]! = sp - 120 := by rfact [e7]
-  have f6 : (f .GPR)[6]! = a := by rfact [e6]
+  have f4 : (f .GPR)[4]! = sp - 224 := by tsrfact [e4]
+  have f5 : (f .GPR)[5]! = sp - 120 := by tsrfact [e5]
+  have f7 : (f .GPR)[7]! = sp - 120 := by tsrfact [e7]
+  have f6 : (f .GPR)[6]! = a := by tsrfact [e6]
   clear hgpr
   rw [← List.take_append_drop (cs.length + 1) B]
   ihave ⟨Hb, Hbr⟩ := (bytesQ_append _ _ (sp - 120)).1 $$ Hb
@@ -438,7 +438,7 @@ theorem ts_cpy {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   generalize hGf : f2 .GPR = G2 at *
   rw [hra1] at hrip2
   xstep Hc
-  iapply ts_tail (cs := cs) (rest := B.drop (cs.length + 1)) hpr' hsl hcfg hrip (by rfact [g4]) (by rfact [g5])
+  iapply ts_tail (cs := cs) (rest := B.drop (cs.length + 1)) hpr' hsl hcfg hrip (by tsrfact [g4]) (by tsrfact [g5])
     (by simp [hB]; omega) h0 $$ HC HΦ Hs Hr Hl [Hb] Hz HW HJ K
   rw [show cs ++ 0 :: B.drop (cs.length + 1) = cs ++ [0] ++ B.drop (cs.length + 1) by simp]
   iexact Hb
@@ -476,14 +476,14 @@ theorem ts_inf {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     xstep Hc
     xstep Hc
     by_cases hs : G0[7]!.msb
-    · iapply ts_cpy (a := 0x412407#64) hpr' hsl hcfg hrip (by rfact [h4]) (by rfact [hs])
+    · iapply ts_cpy (a := 0x412407#64) hpr' hsl hcfg hrip (by tsrfact [h4]) (by tsrfact [hs])
         (by decide) (by decide) $$ HC HΦ Hm HB
-    · iapply ts_cpy (a := 0x412408#64) hpr' hsl hcfg hrip (by rfact [h4]) (by rfact [hs])
+    · iapply ts_cpy (a := 0x412408#64) hpr' hsl hcfg hrip (by tsrfact [h4]) (by tsrfact [hs])
         (by decide) (by decide) $$ HC HΦ Hi HB
   · simp only [Bool.not_eq_true] at hm
     rw [hm] at hrip
     rw [BitVec.ofBool_false, if_pos (by decide)] at hrip
-    iapply ts_cpy (a := 0x412403#64) hpr' hsl hcfg hrip (by rfact [h4]) (by rfact [])
+    iapply ts_cpy (a := 0x412403#64) hpr' hsl hcfg hrip (by tsrfact [h4]) (by tsrfact [])
       (by decide) (by decide) $$ HC HΦ Hn HB
 
 end heap

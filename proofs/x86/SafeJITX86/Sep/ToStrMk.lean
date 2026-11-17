@@ -39,9 +39,9 @@ theorem ts_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   rw [ptsN_eq_bytes 8 (sp - 224) w0]
   have hlen : cs.length < 64 := by simp at hB; omega
   xstep Hc
-  have e7 : (f .GPR)[7]! = sp - 120 := by rfact [h5]
-  have e5 : (f .GPR)[5]! = sp - 120 := by rfact [h5]
-  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by rfact [h4]
+  have e7 : (f .GPR)[7]! = sp - 120 := by tsrfact [h5]
+  have e5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h5]
+  have e4 : (f .GPR)[4]! - 8 = sp - 224 := by tsrfact [h4]
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4065b9#64 := ⟨_, rfl⟩
@@ -49,9 +49,9 @@ theorem ts_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   all_goals try (rw [e4])
   all_goals try (subst hra1; mside)
   rw [bytesOf_qword ra1]
-  have h4' : (f .GPR)[4]! = sp - 224 := by rfact [e4]
-  have h7' : (f .GPR)[7]! = sp - 120 := by rfact [e7]
-  have h5' : (f .GPR)[5]! = sp - 120 := by rfact [e5]
+  have h4' : (f .GPR)[4]! = sp - 224 := by tsrfact [e4]
+  have h7' : (f .GPR)[7]! = sp - 120 := by tsrfact [e7]
+  have h5' : (f .GPR)[5]! = sp - 120 := by tsrfact [e5]
   clear hgpr
   rw [show cs ++ 0 :: rest = (cs ++ [0]) ++ rest by simp]
   ihave ⟨Hb, Hbr⟩ := (bytesQ_append (cs ++ [0]) rest (sp - 120)).1 $$ Hb
@@ -74,9 +74,9 @@ theorem ts_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   have m7 : (f2 .GPR)[7]!.toNat = cs.length + 9 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, l0]
     simp; omega
-  have m3 : (f2 .GPR)[3]! = BitVec.ofNat 64 cs.length := by rfact [l0]
-  have m5 : (f2 .GPR)[5]! = sp - 120 := by rfact [l5]
-  have m4 : (f2 .GPR)[4]! - 8 = sp - 224 := by rfact [l4]
+  have m3 : (f2 .GPR)[3]! = BitVec.ofNat 64 cs.length := by tsrfact [l0]
+  have m5 : (f2 .GPR)[5]! = sp - 120 := by tsrfact [l5]
+  have m4 : (f2 .GPR)[4]! - 8 = sp - 224 := by tsrfact [l4]
   clear hgpr
   generalize hG3 : f2 .GPR = G3 at *
   obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x4065c5#64 := ⟨_, rfl⟩
@@ -86,11 +86,11 @@ theorem ts_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   all_goals try (rw [← bytesOf_qword] at hdat; exact hdat.store (n := 8) (by simp) (by decide) _)
   all_goals try (rw [← bytesOf_qword] at hdat; rw [hra2]; exact hdat.store (n := 8) (by simp) (by decide) _)
   rw [bytesOf_qword ra2]
-  have h4' : (f2 .GPR)[4]! = sp - 224 := by rfact [m4]
+  have h4' : (f2 .GPR)[4]! = sp - 224 := by tsrfact [m4]
   have h7' : (f2 .GPR)[7]!.toNat = cs.length + 9 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact m7
-  have p3 : (f2 .GPR)[3]! = BitVec.ofNat 64 cs.length := by rfact [m3]
-  have p5 : (f2 .GPR)[5]! = sp - 120 := by rfact [m5]
+  have p3 : (f2 .GPR)[3]! = BitVec.ofNat 64 cs.length := by tsrfact [m3]
+  have p5 : (f2 .GPR)[5]! = sp - 120 := by tsrfact [m5]
   clear hgpr
   ihave ⟨Hs, Hs4⟩ := (slots_split (a := sp - 1808) (b := sp - 256) 194 4 (by bv_omega)).1 $$ Hs
   have M := malloc_spec (E := E) (Φ := Φ) (os := os) (ra := ra2) (dq' := .own 1) (pm' := rwPerm)
@@ -108,7 +108,7 @@ theorem ts_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   xstep Hc
   xstep Hc
   rw [show sp - 224 - 32 = sp - 256 by bv_omega]
-  have q4 : (f3 .GPR)[4]! = sp - 216 := by rfact [n4]
+  have q4 : (f3 .GPR)[4]! = sp - 216 := by tsrfact [n4]
   by_cases hv : v = 0
   · subst hv
     rw [if_pos (by rw [h03]; decide)] at hrip
@@ -125,10 +125,10 @@ theorem ts_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   ihave Hn := mblock_eq.1 $$ Hn
   icases Hn with ⟨%hmb, HbS, HbP, Hm⟩
   ihave ⟨Hty, Hl0, Hm, Hn⟩ := str_blk $$ Hm
-  have q0 : (f3 .GPR)[0]! = v := by rfact [h03]
-  have q3 : (f3 .GPR)[3]! = BitVec.ofNat 64 cs.length := by rfact [n3]
-  have q5 : (f3 .GPR)[5]! = sp - 120 := by rfact [n5]
-  have q15 : (f3 .GPR)[15]! = v := by rfact [h03]
+  have q0 : (f3 .GPR)[0]! = v := by tsrfact [h03]
+  have q3 : (f3 .GPR)[3]! = BitVec.ofNat 64 cs.length := by tsrfact [n3]
+  have q5 : (f3 .GPR)[5]! = sp - 120 := by tsrfact [n5]
+  have q15 : (f3 .GPR)[15]! = v := by tsrfact [h03]
   clear hgpr h03 n3 n4 n5
   generalize hG5 : f3 .GPR = G5 at *
   rw [ptsN_eq_bytes 4 v]
@@ -136,12 +136,12 @@ theorem ts_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   all_goals try (rw [q0])
   all_goals try nside
   xstep Hc
-  have r0 : (f3 .GPR)[0]! = v := by rfact [q0]
-  have r3 : (f3 .GPR)[3]! = BitVec.ofNat 64 cs.length := by rfact [q3]
-  have r4 : (f3 .GPR)[4]! = sp - 216 := by rfact [q4]
-  have r5 : (f3 .GPR)[5]! = sp - 120 := by rfact [q5]
-  have r6 : (f3 .GPR)[6]! = v + 8 := by rfact [q0]
-  have r15 : (f3 .GPR)[15]! = v := by rfact [q15]
+  have r0 : (f3 .GPR)[0]! = v := by tsrfact [q0]
+  have r3 : (f3 .GPR)[3]! = BitVec.ofNat 64 cs.length := by tsrfact [q3]
+  have r4 : (f3 .GPR)[4]! = sp - 216 := by tsrfact [q4]
+  have r5 : (f3 .GPR)[5]! = sp - 120 := by tsrfact [q5]
+  have r6 : (f3 .GPR)[6]! = v + 8 := by tsrfact [q0]
+  have r15 : (f3 .GPR)[15]! = v := by tsrfact [q15]
   clear hgpr q0 q3 q4 q5 q15
   generalize hG6 : f3 .GPR = G6 at *
   have he3 : gpr32 f3 3 = BitVec.ofNat 32 cs.length := by simp only [gpr32, hG6, r3]; bv_omega
@@ -179,9 +179,9 @@ theorem ts_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   clear C hgpr hrip r0 r3 r4 r5 r6 r15 he3
   generalize hG7 : f4 .GPR = G7 at *
   xstep Hc
-  have s7 : (f4 .GPR)[7]! = v := by rfact [h154]
-  have s15 : (f4 .GPR)[15]! = v := by rfact [h154]
-  have s4 : (f4 .GPR)[4]! - 8 = sp - 224 := by rfact [h44]
+  have s7 : (f4 .GPR)[7]! = v := by tsrfact [h154]
+  have s15 : (f4 .GPR)[15]! = v := by tsrfact [h154]
+  have s4 : (f4 .GPR)[4]! - 8 = sp - 224 := by tsrfact [h44]
   clear hgpr
   generalize hG8 : f4 .GPR = G8 at *
   obtain ⟨ra3, hra3⟩ : ∃ w : BitVec 64, w = 0x40660d#64 := ⟨_, rfl⟩
@@ -191,9 +191,9 @@ theorem ts_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   all_goals try (rw [← bytesOf_qword] at hdat; exact hdat.store (n := 8) (by simp) (by decide) _)
   all_goals try (rw [← bytesOf_qword] at hdat; rw [hra3]; exact hdat.store (n := 8) (by simp) (by decide) _)
   rw [bytesOf_qword ra3]
-  have t4 : (f4 .GPR)[4]! = sp - 224 := by rfact [s4]
-  have t7 : (f4 .GPR)[7]! = v := by rfact [s7]
-  have t15 : (f4 .GPR)[15]! = v := by rfact [s15]
+  have t4 : (f4 .GPR)[4]! = sp - 224 := by tsrfact [s4]
+  have t7 : (f4 .GPR)[7]! = v := by tsrfact [s7]
+  have t15 : (f4 .GPR)[15]! = v := by tsrfact [s15]
   ihave Hty := (show ptsN v (.own 1) rwPerm 4 0#32 ⊢ ptsN v (.own 1) rwPerm 4 (Kind.str D').code
     from .rfl) $$ Hty
   rw [← hD']

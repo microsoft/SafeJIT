@@ -169,19 +169,19 @@ theorem ts_code : textCode ⊢ codeAt 0x406350#64 tsCode := textCode_code (by de
 /-! ## Stores into owned bytes -/
 
 /-- `ds` with the `n` bytes of `w` at `off`. -/
-def bput (ds : List Byte) (off n : Nat) (w : BitVec (8 * n)) : List Byte :=
+def tsPut (ds : List Byte) (off n : Nat) (w : BitVec (8 * n)) : List Byte :=
   ds.take off ++ bytesOf n w ++ ds.drop (off + n)
 
 omit G in
-theorem bput_length {ds : List Byte} {off n : Nat} {w : BitVec (8 * n)} (h : off + n ≤ ds.length) :
-    (bput ds off n w).length = ds.length := by
-  simp [bput, bytesOf_length]; omega
+theorem tsPut_length {ds : List Byte} {off n : Nat} {w : BitVec (8 * n)} (h : off + n ≤ ds.length) :
+    (tsPut ds off n w).length = ds.length := by
+  simp [tsPut, bytesOf_length]; omega
 
 omit G in
-theorem bput_getD {ds : List Byte} {off n : Nat} {w : BitVec (8 * n)} (h : off + n ≤ ds.length)
-    (j : Nat) : (bput ds off n w).getD j 0 =
+theorem tsPut_getD {ds : List Byte} {off n : Nat} {w : BitVec (8 * n)} (h : off + n ≤ ds.length)
+    (j : Nat) : (tsPut ds off n w).getD j 0 =
       if off ≤ j ∧ j < off + n then w.extractLsb' (8 * (j - off)) 8 else ds.getD j 0 := by
-  simp only [bput, List.getD_eq_getElem?_getD]
+  simp only [tsPut, List.getD_eq_getElem?_getD]
   by_cases h1 : j < off
   · rw [List.append_assoc, List.getElem?_append_left (by simp; omega), List.getElem?_take_of_lt h1,
       if_neg (by omega)]
@@ -196,12 +196,12 @@ theorem bput_getD {ds : List Byte} {off n : Nat} {w : BitVec (8 * n)} (h : off +
     rw [show off + n + (j - (min off ds.length + n)) = j by omega]
 
 omit G in
-theorem Holds.bput {μ : Mem} {a : Addr} {p : Perm} {ds : List Byte} (h : Holds μ a p ds)
+theorem Holds.tsPut {μ : Mem} {a : Addr} {p : Perm} {ds : List Byte} (h : Holds μ a p ds)
     (hw : ds.length < 2 ^ 64) {off n : Nat} (hn : off + n ≤ ds.length) (w : BitVec (8 * n)) :
-    Holds (μ.store (a + BitVec.ofNat 64 off) n w) a p (SafeJIT.X86.Sep.bput ds off n w) := by
+    Holds (μ.store (a + BitVec.ofNat 64 off) n w) a p (SafeJIT.X86.Sep.tsPut ds off n w) := by
   intro j hj
-  rw [bput_length hn] at hj
-  rw [Mem.store_apply, bput_getD hn]
+  rw [tsPut_length hn] at hj
+  rw [Mem.store_apply, tsPut_getD hn]
   have hsub : (a + BitVec.ofNat 64 j - (a + BitVec.ofNat 64 off)).toNat =
       if off ≤ j then j - off else 2 ^ 64 - (off - j) := by
     rw [show a + BitVec.ofNat 64 j - (a + BitVec.ofNat 64 off) = BitVec.ofNat 64 j - BitVec.ofNat 64 off
@@ -215,7 +215,7 @@ theorem Holds.bput {μ : Mem} {a : Addr} {p : Perm} {ds : List Byte} (h : Holds 
     split <;> omega
 
 omit G in
-theorem writes_at {μ : Mem} {a : Addr} {len off n : Nat} (hn : off + n ≤ len) (hl : len < 2 ^ 64)
+theorem ts_writes_at {μ : Mem} {a : Addr} {len off n : Nat} (hn : off + n ≤ len) (hl : len < 2 ^ 64)
     (w : BitVec (8 * n)) : Writes a len μ (μ.store (a + BitVec.ofNat 64 off) n w) := by
   intro x hx
   rw [Mem.store_apply, if_neg]
@@ -227,19 +227,19 @@ theorem writes_at {μ : Mem} {a : Addr} {len off n : Nat} (hn : off + n ≤ len)
   omega
 
 omit G in
-theorem Holds.ld_at {μ : Mem} {a x : Addr} {p : Perm} {ds : List Byte} (h : Holds μ a p ds)
+theorem Holds.ts_ld_at {μ : Mem} {a x : Addr} {p : Perm} {ds : List Byte} (h : Holds μ a p ds)
     (hw : a.toNat + ds.length < 2 ^ 64) {n off : Nat} (hn : off + n ≤ ds.length)
     (e : x = a + BitVec.ofNat 64 off) : μ.load x n = some (leBytes n fun j => ds.getD (off + j) 0) :=
   e ▸ h.load hw hn
 
 omit G in
-theorem Holds.rd_at {μ : Mem} {a x : Addr} {p : Perm} {ds : List Byte} (h : Holds μ a p ds)
+theorem Holds.ts_rd_at {μ : Mem} {a x : Addr} {p : Perm} {ds : List Byte} (h : Holds μ a p ds)
     (hw : a.toNat + ds.length < 2 ^ 64) (hq : p.r = true) {n off : Nat} (hn : off + n ≤ ds.length)
     (e : x = a + BitVec.ofNat 64 off) : μ.readable x n :=
   e ▸ h.readable hw hq hn
 
 omit G in
-theorem Holds.wr_at {μ : Mem} {a x : Addr} {p : Perm} {ds : List Byte} (h : Holds μ a p ds)
+theorem Holds.ts_wr_at {μ : Mem} {a x : Addr} {p : Perm} {ds : List Byte} (h : Holds μ a p ds)
     (hw : a.toNat + ds.length < 2 ^ 64) (hq : p.w = true) {n off : Nat} (hn : off + n ≤ ds.length)
     (e : x = a + BitVec.ofNat 64 off) : μ.writable x n :=
   e ▸ h.writable hw hq hn

@@ -14,20 +14,20 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-theorem sw8_of {x : BitVec 64} {n : Nat} (h : BitVec.setWidth 32 x = BitVec.ofNat 32 n) :
+theorem tsn_sw8_of {x : BitVec 64} {n : Nat} (h : BitVec.setWidth 32 x = BitVec.ofNat 32 n) :
     BitVec.setWidth 8 x = BitVec.setWidth 8 (BitVec.ofNat 64 n) := by
   have := congrArg (BitVec.setWidth 8) h
   rw [BitVec.setWidth_setWidth_of_le _ (by omega)] at this
   rw [this]; apply BitVec.eq_of_toNat_eq; simp; try omega
 
-theorem ad_bk (b : BitVec 64) (a n k : Nat) (hk : k ≤ a + n) (hn : n < 2 ^ 32) (ha : a < 2 ^ 32)
+theorem tsn_ad_bk (b : BitVec 64) (a n k : Nat) (hk : k ≤ a + n) (hn : n < 2 ^ 32) (ha : a < 2 ^ 32)
     (c : BitVec 64) (hc : c = BitVec.ofNat 64 (2 ^ 64 - k)) :
     b + BitVec.ofNat 64 a + BitVec.setWidth 64 (BitVec.ofNat 32 n) + c = b + BitVec.ofNat 64 (a + n - k) := by
   subst hc; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
 
 set_option hygiene false in
 /-- The register facts `tn_92c` needs, re-derived from the `set!` chain. -/
-macro "ufacts" : tactic => `(tactic| (
+macro "tsufacts" : tactic => `(tactic| (
   have u4 : (f .GPR)[4]! = sp - 216 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h4
   have u5 : (f .GPR)[5]! = sp - 120 := by
@@ -36,7 +36,7 @@ macro "ufacts" : tactic => `(tactic| (
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h12
   have u8 : (f .GPR)[8]! = BitVec.ofNat 64 n := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, gpr32, hG, h14]
-    exact sx_ofNat _ (by omega)
+    exact tsn_sx_ofNat _ (by omega)
   have u6 : (f .GPR)[6]! = sp - 216 + 16 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]; rfl
   have u14 : gpr32 f 14 = BitVec.ofNat 32 n := by
@@ -44,7 +44,7 @@ macro "ufacts" : tactic => `(tactic| (
   have u15 : gpr32 f 15 = BitVec.ofNat 32 K := by
     simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h15))
 
-theorem ofb_ne (n : Nat) (h0 : 0 < n) (h : n < 4) :
+theorem tsn_ofb_ne (n : Nat) (h0 : 0 < n) (h : n < 4) :
     ¬ (BitVec.ofBool (BitVec.ofNat 32 n == 0) = 1#1) := by
   have H : ∀ m : Fin 4, 0 < m.val → ¬ (BitVec.ofBool (BitVec.ofNat 32 m.val == 0) = 1#1) := by decide
   exact H ⟨n, h⟩ h0
@@ -75,7 +75,7 @@ theorem tn_8f8 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   simp only [gpr32, hG] at h14 h15
   xstep Hc
   xstep Hc
-  have i14 : gpr32 f 14 = BitVec.ofNat 32 n := by g32n [h14]
+  have i14 : gpr32 f 14 = BitVec.ofNat 32 n := by tsg32n [h14]
   xstep Hc
   xstep Hc
   rw [i14] at hrip
@@ -87,7 +87,7 @@ theorem tn_8f8 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h12
   have u8 : (f .GPR)[8]! = BitVec.ofNat 64 n := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, gpr32, hG, h14]
-    exact sx_ofNat _ (by omega)
+    exact tsn_sx_ofNat _ (by omega)
   have u6 : (f .GPR)[6]! = sp - 216 + 16 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]; rfl
   have u14 : gpr32 f 14 = BitVec.ofNat 32 n := by
@@ -102,79 +102,79 @@ theorem tn_8f8 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   rw [if_neg (by rw [ts_uge (by omega) (by omega)]; omega)] at hrip
   xstep Hc
   xstep Hc
-  rw [sw8_of h14] at hrip
+  rw [tsn_sw8_of h14] at hrip
   by_cases h4n : 4 ≤ n
   · rw [if_pos (by rw [ts_b4 n (by omega)]; omega)] at hrip
     xstep Hc with Hl (v := leBytes 4 fun j => L.getD (16 + j) 0)
-    all_goals try bside 16 [h4, hL]
+    all_goals try tsbside 16 [h4, hL]
     obtain ⟨w1, hw1⟩ : ∃ w, w = gpr32 f 0 := ⟨_, rfl⟩
-    xstep Hc with Hb writes (bput B σ 4 w1)
-    all_goals try (subst hw1; bside σ [h12, hB])
-    have k14 : BitVec.setWidth 32 (f .GPR)[14]! = BitVec.ofNat 32 n := by g32n [h14]
+    xstep Hc with Hb writes (tsPut B σ 4 w1)
+    all_goals try (subst hw1; tsbside σ [h12, hB])
+    have k14 : BitVec.setWidth 32 (f .GPR)[14]! = BitVec.ofNat 32 n := by tsg32n [h14]
     have k14' : gpr32 f 14 = BitVec.ofNat 32 n := k14
     xstep Hc
-    have k0 : BitVec.setWidth 32 (f .GPR)[0]! = BitVec.ofNat 32 n := by g32n [k14]; try simp
+    have k0 : BitVec.setWidth 32 (f .GPR)[0]! = BitVec.ofNat 32 n := by tsg32n [k14]; try simp
     have k0' : gpr32 f 0 = BitVec.ofNat 32 n := k0
     xstep Hc with Hl (v := leBytes 4 fun j => L.getD (16 + n - 4 + j) 0)
-    all_goals try rw [h4, k14', ad_bk _ 16 n 4 (by omega) (by omega) (by omega) _ rfl]
-    all_goals try bside (16 + n - 4) [hL]
+    all_goals try rw [h4, k14', tsn_ad_bk _ 16 n 4 (by omega) (by omega) (by omega) _ rfl]
+    all_goals try tsbside (16 + n - 4) [hL]
     obtain ⟨w2, hw2⟩ : ∃ w, w = gpr32 f 2 := ⟨_, rfl⟩
-    have hB1 : (bput B σ 4 w1).length = 64 := by simp only [bput_len]; omega
-    generalize bput B σ 4 w1 = B1 at hB1 ⊢
-    xstep Hc with Hb writes (bput B1 (σ + n - 4) 4 w2)
-    all_goals try rw [h12, k0', ad_bk _ σ n 4 (by omega) (by omega) (by omega) _ rfl]
-    all_goals try (subst hw2; bside (σ + n - 4) [hB1])
+    have hB1 : (tsPut B σ 4 w1).length = 64 := by simp only [tsPut_len]; omega
+    generalize tsPut B σ 4 w1 = B1 at hB1 ⊢
+    xstep Hc with Hb writes (tsPut B1 (σ + n - 4) 4 w2)
+    all_goals try rw [h12, k0', tsn_ad_bk _ σ n 4 (by omega) (by omega) (by omega) _ rfl]
+    all_goals try (subst hw2; tsbside (σ + n - 4) [hB1])
     xstep Hc
-    ufacts
-    iapply tn_92c (B := bput B1 (σ + n - 4) 4 w2)
+    tsufacts
+    iapply tn_92c (B := tsPut B1 (σ + n - 4) 4 w2)
       (ra := ra) (dq' := dq') (Gr := Gr) σ n K hpr' hsl hcfg hrip u4 u5 u12 u8 u6 u14 u15 hσ hn hK hL
-      (by simp only [bput_len]; omega) $$ HC HΦ
+      (by simp only [tsPut_len]; omega) $$ HC HΦ
     unfold nmS; iframe
   rw [if_neg (by rw [ts_b4 n (by omega)]; omega)] at hrip
-  have t14 : gpr32 f 14 = BitVec.ofNat 32 n := by g32n [h14]
+  have t14 : gpr32 f 14 = BitVec.ofNat 32 n := by tsg32n [h14]
   xstep Hc
   xstep Hc
   rw [t14] at hrip
   by_cases h0 : n = 0
   · rw [if_pos (by rw [h0]; decide)] at hrip
-    ufacts
+    tsufacts
     iapply tn_92c (B := B)
       (ra := ra) (dq' := dq') (Gr := Gr) σ n K hpr' hsl hcfg hrip u4 u5 u12 u8 u6 u14 u15 hσ hn hK hL
       hB $$ HC HΦ
     unfold nmS; iframe
-  rw [if_neg (ofb_ne n (by omega) (by omega))] at hrip
+  rw [if_neg (tsn_ofb_ne n (by omega) (by omega))] at hrip
   xstep Hc with Hl (v := leBytes 1 fun j => L.getD (16 + j) 0)
-  all_goals try bside 16 [h4, hL]
-  xstep Hc with Hb writes (bput B σ 1 (leBytes 1 fun j => L.getD (16 + j) 0))
-  all_goals try bside σ [h12, hB]
+  all_goals try tsbside 16 [h4, hL]
+  xstep Hc with Hb writes (tsPut B σ 1 (leBytes 1 fun j => L.getD (16 + j) 0))
+  all_goals try tsbside σ [h12, hB]
   xstep Hc
   xstep Hc
-  rw [sw8_of h14] at hrip
-  have hB1 : (bput B σ 1 (leBytes 1 fun j => L.getD (16 + j) 0)).length = 64 := by simp only [bput_len]; omega
-  generalize bput B σ 1 (leBytes 1 fun j => L.getD (16 + j) 0) = B1 at hB1 ⊢
+  rw [tsn_sw8_of h14] at hrip
+  have hB1 : (tsPut B σ 1 (leBytes 1 fun j => L.getD (16 + j) 0)).length = 64 := by simp only [tsPut_len]; omega
+  generalize tsPut B σ 1 (leBytes 1 fun j => L.getD (16 + j) 0) = B1 at hB1 ⊢
   by_cases h2n : 2 ≤ n
   · rw [if_pos (by rw [ts_b2 n (by omega)]; omega)] at hrip
-    have k14 : BitVec.setWidth 32 (f .GPR)[14]! = BitVec.ofNat 32 n := by g32n [h14]
+    have k14 : BitVec.setWidth 32 (f .GPR)[14]! = BitVec.ofNat 32 n := by tsg32n [h14]
     have k14' : gpr32 f 14 = BitVec.ofNat 32 n := k14
     xstep Hc
-    have k0 : BitVec.setWidth 32 (f .GPR)[0]! = BitVec.ofNat 32 n := by g32n [k14]; try simp
+    have k0 : BitVec.setWidth 32 (f .GPR)[0]! = BitVec.ofNat 32 n := by tsg32n [k14]; try simp
     have k0' : gpr32 f 0 = BitVec.ofNat 32 n := k0
     xstep Hc with Hl (v := leBytes 2 fun j => L.getD (16 + n - 2 + j) 0)
-    all_goals try rw [h4, k14', ad_bk _ 16 n 2 (by omega) (by omega) (by omega) _ rfl]
-    all_goals try bside (16 + n - 2) [hL]
+    all_goals try rw [h4, k14', tsn_ad_bk _ 16 n 2 (by omega) (by omega) (by omega) _ rfl]
+    all_goals try tsbside (16 + n - 2) [hL]
     obtain ⟨w2, hw2⟩ : ∃ w, w = BitVec.setWidth 16 (BitVec.setWidth 64
       (leBytes 2 fun j => L.getD (16 + n - 2 + j) 0)) := ⟨_, rfl⟩
-    xstep Hc with Hb writes (bput B1 (σ + n - 2) 2 w2)
-    all_goals try rw [h12, k14', ad_bk _ σ n 2 (by omega) (by omega) (by omega) _ rfl]
-    all_goals try (subst hw2; bside (σ + n - 2) [hB1])
+    xstep Hc with Hb writes (tsPut B1 (σ + n - 2) 2 w2)
+    all_goals try rw [h12, k14', tsn_ad_bk _ σ n 2 (by omega) (by omega) (by omega) _ rfl]
+    all_goals try (subst hw2; tsbside (σ + n - 2) [hB1])
     xstep Hc
-    ufacts
-    iapply tn_92c (B := bput B1 (σ + n - 2) 2 w2)
+    tsufacts
+    iapply tn_92c (B := tsPut B1 (σ + n - 2) 2 w2)
       (ra := ra) (dq' := dq') (Gr := Gr) σ n K hpr' hsl hcfg hrip u4 u5 u12 u8 u6 u14 u15 hσ hn hK hL
-      (by simp only [bput_len]; omega) $$ HC HΦ
+      (by simp only [tsPut_len]; omega) $$ HC HΦ
     unfold nmS; iframe
   rw [if_neg (by rw [ts_b2 n (by omega)]; omega)] at hrip
-  ufacts
+  tsufacts
   iapply tn_92c (B := B1)
     (ra := ra) (dq' := dq') (Gr := Gr) σ n K hpr' hsl hcfg hrip u4 u5 u12 u8 u6 u14 u15 hσ hn hK hL
     hB1 $$ HC HΦ

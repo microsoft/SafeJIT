@@ -53,14 +53,14 @@ theorem ts_true {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   ihave #Hc := (show rtCtx pm ⊢ codeAt 0x406350#64 tsCode from
     (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
   ihave ⟨%B, %hB, Hb⟩ := ts_buf _ $$ Hb
-  xstep Hc with Hb writes (bput B 0 4 0x65757274#32)
-  all_goals try bside 0 [h4]
+  xstep Hc with Hb writes (tsPut B 0 4 0x65757274#32)
+  all_goals try tsbside 0 [h4]
   xstep Hc
-  xstep Hc with Hb writes (bput (bput B 0 4 0x65757274#32) 4 1 0#8)
-  all_goals try bside 4 [h4, hB]
+  xstep Hc with Hb writes (tsPut (tsPut B 0 4 0x65757274#32) 4 1 0#8)
+  all_goals try tsbside 4 [h4, hB]
   xstep Hc
-  iapply ts_fin hpr' hsl hcfg hrip (by rfact [h4]) (by rfact [h4]) (by simp only [bput_len, hB]; omega)
-    ⟨4, by omega, by rw [bput_getD (by simp only [bput_len, hB]; omega), if_pos (by omega)]; rfl⟩ $$
+  iapply ts_fin hpr' hsl hcfg hrip (by tsrfact [h4]) (by tsrfact [h4]) (by simp only [tsPut_len, hB]; omega)
+    ⟨4, by omega, by rw [tsPut_getD (by simp only [tsPut_len, hB]; omega), if_pos (by omega)]; rfl⟩ $$
     HC HΦ Hs Hr Hl Hb Hz HW HJ K
 
 set_option maxHeartbeats 4000000 in
@@ -77,24 +77,24 @@ theorem ts_false {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
     (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
   ihave ⟨%B, %hB, Hb⟩ := ts_buf _ $$ Hb
   xstep Hc
-  have a4 : (f .GPR)[4]! = sp - 216 := by rfact [h4]
-  have a6 : (f .GPR)[6]! = 0x65#64 := by rfact []
+  have a4 : (f .GPR)[4]! = sp - 216 := by tsrfact [h4]
+  have a6 : (f .GPR)[6]! = 0x65#64 := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
-  xstep Hc with Hb writes (bput B 0 4 0x736c6166#32)
-  all_goals try bside 0 [a4]
+  xstep Hc with Hb writes (tsPut B 0 4 0x736c6166#32)
+  all_goals try tsbside 0 [a4]
   xstep Hc
-  have b4 : (f .GPR)[4]! = sp - 216 := by rfact [a4]
-  have b5 : (f .GPR)[5]! = sp - 120 := by rfact [a4]
-  have b6 : (f .GPR)[6]! = 0x65#64 := by rfact [a6]
+  have b4 : (f .GPR)[4]! = sp - 216 := by tsrfact [a4]
+  have b5 : (f .GPR)[5]! = sp - 120 := by tsrfact [a4]
+  have b6 : (f .GPR)[6]! = 0x65#64 := by tsrfact [a6]
   clear hgpr
   generalize hG2 : f .GPR = G2 at *
   obtain ⟨w, hw⟩ : ∃ w : BitVec 16, w = G2[6]!.setWidth 16 := ⟨_, rfl⟩
-  xstep Hc with Hb writes (bput (bput B 0 4 0x736c6166#32) 4 2 w)
-  all_goals try (subst hw; bside 4 [b4, hB])
+  xstep Hc with Hb writes (tsPut (tsPut B 0 4 0x736c6166#32) 4 2 w)
+  all_goals try (subst hw; tsbside 4 [b4, hB])
   xstep Hc
-  iapply ts_fin hpr' hsl hcfg hrip (by rfact [b4]) (by rfact [b5]) (by simp only [bput_len, hB]; omega)
-    ⟨5, by omega, by rw [bput_getD (by simp only [bput_len, hB]; omega), if_pos (by omega)]; rw [hw, b6]; rfl⟩ $$
+  iapply ts_fin hpr' hsl hcfg hrip (by tsrfact [b4]) (by tsrfact [b5]) (by simp only [tsPut_len, hB]; omega)
+    ⟨5, by omega, by rw [tsPut_getD (by simp only [tsPut_len, hB]; omega), if_pos (by omega)]; rw [hw, b6]; rfl⟩ $$
     HC HΦ Hs Hr Hl Hb Hz HW HJ K
 
 set_option maxHeartbeats 4000000 in
@@ -110,14 +110,14 @@ theorem ts_null {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   ihave #Hc := (show rtCtx pm ⊢ codeAt 0x406350#64 tsCode from
     (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
   ihave ⟨%B, %hB, Hb⟩ := ts_buf _ $$ Hb
-  xstep Hc with Hb writes (bput B 0 4 0x6c6c756e#32)
-  all_goals try bside 0 [h4]
+  xstep Hc with Hb writes (tsPut B 0 4 0x6c6c756e#32)
+  all_goals try tsbside 0 [h4]
   xstep Hc
-  xstep Hc with Hb writes (bput (bput B 0 4 0x6c6c756e#32) 4 1 0#8)
-  all_goals try bside 4 [h4, hB]
+  xstep Hc with Hb writes (tsPut (tsPut B 0 4 0x6c6c756e#32) 4 1 0#8)
+  all_goals try tsbside 4 [h4, hB]
   xstep Hc
-  iapply ts_fin hpr' hsl hcfg hrip (by rfact [h4]) (by rfact [h4]) (by simp only [bput_len, hB]; omega)
-    ⟨4, by omega, by rw [bput_getD (by simp only [bput_len, hB]; omega), if_pos (by omega)]; rfl⟩ $$
+  iapply ts_fin hpr' hsl hcfg hrip (by tsrfact [h4]) (by tsrfact [h4]) (by simp only [tsPut_len, hB]; omega)
+    ⟨4, by omega, by rw [tsPut_getD (by simp only [tsPut_len, hB]; omega), if_pos (by omega)]; rfl⟩ $$
     HC HΦ Hs Hr Hl Hb Hz HW HJ K
 
 set_option maxHeartbeats 4000000 in
@@ -136,20 +136,20 @@ theorem ts_undef {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
   xstep Hc
   xstep Hc
   xstep Hc
-  have a4 : (f .GPR)[4]! = sp - 216 := by rfact [h4]
-  have a5 : (f .GPR)[5]! = sp - 120 := by rfact [h4]
-  have a0 : (f .GPR)[0]! = 0x656e696665646e75#64 := by rfact []
-  have a1 : (f .GPR)[1]! = 0x64#64 := by rfact []
+  have a4 : (f .GPR)[4]! = sp - 216 := by tsrfact [h4]
+  have a5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h4]
+  have a0 : (f .GPR)[0]! = 0x656e696665646e75#64 := by tsrfact []
+  have a1 : (f .GPR)[1]! = 0x64#64 := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
-  xstep Hc with Hb writes (bput B 0 8 G1[0]!)
-  all_goals try bside 0 [a4]
+  xstep Hc with Hb writes (tsPut B 0 8 G1[0]!)
+  all_goals try tsbside 0 [a4]
   obtain ⟨w, hw⟩ : ∃ w : BitVec 16, w = G1[1]!.setWidth 16 := ⟨_, rfl⟩
-  xstep Hc with Hb writes (bput (bput B 0 8 G1[0]!) 8 2 w)
-  all_goals try (subst hw; bside 8 [a4, hB])
+  xstep Hc with Hb writes (tsPut (tsPut B 0 8 G1[0]!) 8 2 w)
+  all_goals try (subst hw; tsbside 8 [a4, hB])
   xstep Hc
-  iapply ts_fin hpr' hsl hcfg hrip (by rfact [a4]) (by rfact [a5]) (by simp only [bput_len, hB]; omega)
-    ⟨9, by omega, by rw [bput_getD (by simp only [bput_len, hB]; omega), if_pos (by omega)]; rw [hw, a1]; rfl⟩ $$
+  iapply ts_fin hpr' hsl hcfg hrip (by tsrfact [a4]) (by tsrfact [a5]) (by simp only [tsPut_len, hB]; omega)
+    ⟨9, by omega, by rw [tsPut_getD (by simp only [tsPut_len, hB]; omega), if_pos (by omega)]; rw [hw, a1]; rfl⟩ $$
     HC HΦ Hs Hr Hl Hb Hz HW HJ K
 
 set_option maxHeartbeats 4000000 in
@@ -167,17 +167,17 @@ theorem ts_zero {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   ihave ⟨%B, %hB, Hb⟩ := ts_buf _ $$ Hb
   xstep Hc
   xstep Hc
-  have a4 : (f .GPR)[4]! = sp - 216 := by rfact [h4]
-  have a5 : (f .GPR)[5]! = sp - 120 := by rfact [h4]
-  have a8 : (f .GPR)[8]! = 0x30#64 := by rfact []
+  have a4 : (f .GPR)[4]! = sp - 216 := by tsrfact [h4]
+  have a5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h4]
+  have a8 : (f .GPR)[8]! = 0x30#64 := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   obtain ⟨w, hw⟩ : ∃ w : BitVec 16, w = G1[8]!.setWidth 16 := ⟨_, rfl⟩
-  xstep Hc with Hb writes (bput B 0 2 w)
-  all_goals try (subst hw; bside 0 [a4])
+  xstep Hc with Hb writes (tsPut B 0 2 w)
+  all_goals try (subst hw; tsbside 0 [a4])
   xstep Hc
-  iapply ts_fin hpr' hsl hcfg hrip (by rfact [a4]) (by rfact [a5]) (by simp only [bput_len, hB]; omega)
-    ⟨1, by omega, by rw [bput_getD (by simp only [bput_len, hB]; omega), if_pos (by omega)]; rw [hw, a8]; rfl⟩ $$
+  iapply ts_fin hpr' hsl hcfg hrip (by tsrfact [a4]) (by tsrfact [a5]) (by simp only [tsPut_len, hB]; omega)
+    ⟨1, by omega, by rw [tsPut_getD (by simp only [tsPut_len, hB]; omega), if_pos (by omega)]; rw [hw, a8]; rfl⟩ $$
     HC HΦ Hs Hr Hl Hb Hz HW HJ K
 
 end heap
