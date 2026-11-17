@@ -2,7 +2,7 @@
 The interpreter's conditional jumps `JMP_IF_FALSE`, `JMP_IF_TRUE` (`0x4056b8`): record the
 operand's type in the feedback array, test it with `rt_truthy`, and jump or advance.
 -/
-import SafeJITX86.Sep.InterpOps
+import SafeJITX86.Sep.InterpFrame
 import SafeJITX86.Sep.Intf.Value
 
 set_option linter.unusedSectionVars false
@@ -17,47 +17,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 
-section
-variable [HG : HeapGS]
-
-/-- The mutable part of a live function. -/
-theorem rtWorld_fn {p : Addr} {fi : FnInfo} :
-    ⊢ objAt p (.fn fi) -∗ rtWorld -∗ fnBody p fi ∗ (fnBody p fi -∗ rtWorld) := by
-  iintro #Ho HW
-  unfold objAt
-  icases Ho with ⟨-, #Hty, -⟩
-  unfold rtWorld
-  icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
-  ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
-  simp only [objBody]
-  icases Hb with ⟨Hb, Hi⟩
-  iframe Hb
-  iintro Hb
-  ihave HH := Hcl $$ [Hb Hi]
-  · iframe
-  iexists os; iframe
-
-/-- Access to the feedback byte at `pc` of a live function. -/
-theorem rtWorld_fb {p : Addr} {fi : FnInfo} {pc : Nat} (hpc : pc < fi.fc.len) :
-    ⊢ objAt p (.fn fi) -∗ rtWorld -∗ ∃ b : Byte, (fi.fbP + BitVec.ofNat 64 pc) ↦ₘ{.own 1} ⟨rwPerm, b⟩ ∗
-      (∀ b', (fi.fbP + BitVec.ofNat 64 pc) ↦ₘ{.own 1} ⟨rwPerm, b'⟩ -∗ rtWorld) := by
-  iintro #Ho HW
-  ihave ⟨Hb, Hcl⟩ := rtWorld_fn $$ Ho HW
-  unfold fnBody
-  icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nj, %hfb, Hfb, Hc, Hl, Hd, Hj, #Hjo, Hn, #Hcs⟩
-  ihave ⟨Hx, Hw⟩ := bytesQ_write fb pc fi.fbP (by omega) $$ Hfb
-  iexists fb.getD pc 0
-  iframe Hx
-  iintro %b' Hx
-  ihave Hfb := Hw $$ %b' Hx
-  iapply Hcl
-  iexists fb.set pc b', calls, loops, deopts, j, nj
-  iframe; isplitr; · ipureintro; simp [hfb]
-  isplitr; · iexact Hjo
-  iexact Hcs
-
-end
-
 variable [SafeJIT.Holds rt_truthy_spec.Stmt]
 
 set_option maxRecDepth 100000
@@ -68,7 +27,7 @@ theorem vb_jif {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
     ⊢ vbCx Φ A -∗ □ vbLoop HG0 E Φ A p fi -∗ vbH HG0 E Φ A p fi op := by
   iintro #HX #IH
   unfold vbH
-  iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, hrip⟩ Hs
+  iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, h0, hrip⟩ Hs
   replace hrip : f .RIP = 0x4056b8#64 := by rw [hrip]; rcases hop' with rfl | rfl <;> rfl
   have hsz : opSize op = 3 := by rcases hop' with rfl | rfl <;> rfl
   have he : fi.fc.effect pc = (1, 0) := by
@@ -118,7 +77,7 @@ theorem vb_jif {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
   xstep Hc
   xstep Hc
   have hfb : pc < fi.fc.len := hpc
-  ihave ⟨%b, Hb, Hbc⟩ := rtWorld_fb (HG := HG1) hfb $$ Ho HW
+  ihave ⟨%b, Hb, Hbc⟩ := vb_rtWorld_fb (HG := HG1) hfb $$ Ho HW
   ihave Hb := cell_ptsN1 $$ Hb
   rw [ptsN_eq_bytes 1]
   have hW16 : 16 ≤ vcW A.nj A.d := by unfold vcW vcF; omega
@@ -248,7 +207,7 @@ theorem vb_jif {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
     | have hu16 : fi.fc.u16 (pc + 1) < 65536 := by
         unfold FnCode.u16 FnCode.byte; have := (fi.fc.code.getD (pc + 1) 0).isLt
         have := (fi.fc.code.getD (pc + 1 + 1) 0).isLt; omega
-      ihave #Hu := code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
+      ihave #Hu := vb_code_u16 (HG := HG1) (i := pc + 1) (by omega) $$ Ho
       generalize hF4 : f3 .GPR = F4 at *
       have ec : F4[14]! + F4[5]! + 1#64 = fi.codeP + BitVec.ofNat 64 (pc + 1) := by
         rw [r14, r5]; bv_omega
