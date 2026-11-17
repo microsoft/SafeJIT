@@ -6,7 +6,7 @@ set_option linter.unusedSectionVars false
 /-! # x86 JIT: jumps, deoptimization without feedback, `RETURN`
 
 `jmp rel32` (to a bytecode's code, to the deopt stub, to the epilogue) and the `spec_holds`
-proofs of `xwp_NOFB`, `xwp_JMP` and `xwp_RETURN` (interfaces in `Jit/Intf/XOps.lean`). -/
+proofs of `xwp_JMP` and `xwp_RETURN` (interfaces in `Jit/Intf/XOps.lean`). -/
 
 namespace SafeJIT.X86.Jit
 open SafeJIT.Sep SafeJIT.X86.Sep
@@ -129,21 +129,6 @@ section
 variable [G : EngineGS] [HG : HeapGS]
 variable {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
 set_option maxRecDepth 100000
-
-spec_holds xwp_NOFB := by
-  have hg64 : s.guards.length ≠ 64 := fun h' => by
-    have := hc.1; rw [xo_ex_NOFB h, xo_ex_deopt0_fail _ _ h'] at this; cases this
-  rw [xo_ex_NOFB h, xo_ex_deopt0 _ _ hg64] at hc ⊢
-  have hj := xo_seg_jmpg hc hs.stB
-  iintro #Hx HD HR
-  ihave ⟨%hx, #Hc⟩ := xo_ctx $$ Hx
-  obtain ⟨hin, hfit, -, -⟩ := hx
-  have hlt := (hc.2 (s.buf.length + 4) (by omega) (by simp)).1
-  have hlen := hin.2.2.2.2.2.2.2
-  iapply xo_wp_jmp hfit hj hr.1 hrip (by omega) hq $$ Hc
-  iintro !> %g %⟨hcfg, hgpr, hripg⟩
-  unfold xjKD
-  iapply HD $$ %(by simp) %g %⟨xb_regs_same hr hcfg hgpr, hripg⟩ HR
 
 spec_holds xwp_JMP := by
   rw [xo_ex_JMP] at hc

@@ -80,13 +80,6 @@ spec_theorem xwp_CONST (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.lengt
       xtyOk s ls st -∗ xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
 
-/-- An instruction without feedback deoptimizes. -/
-spec_theorem xwp_NOFB {op : Nat} {d : Int} (h : collectsFeedback op ∧ fbAt ε.i pc = 0)
-    (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) (hq : q < 2 ^ 31) (hs : XStW s)
-    (hc : XCF ε.i q s (jexec (genInsn pc op d) ε.i s).2) :
-    ⊢ xjCtx ε Φ -∗ xjKD ε Φ q (jexec (genInsn pc op d) ε.i s).2 ls st -∗ xjRes ε Φ ls st -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
-
 /-- `JMP t`. -/
 spec_theorem xwp_JMP (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
     (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 1)) = st.length)
