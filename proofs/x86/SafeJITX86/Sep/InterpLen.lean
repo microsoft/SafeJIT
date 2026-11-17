@@ -45,7 +45,7 @@ theorem vb_get_length {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
   have hal128 : (A.S - 128).toNat % 16 = 8 := by have := hfx.al; bv_omega
   have hsl128 : 1576 ≤ (A.S - 128).toNat := by bv_omega
   unfold vbH
-  iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, hrip⟩ Hs
+  iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, h0, hrip⟩ Hs
   replace hrip : f .RIP = 0x405838#64 := by rw [hrip]; rfl
   have he : fi.fc.effect pc = (1, 1) := by
     unfold FnCode.effect

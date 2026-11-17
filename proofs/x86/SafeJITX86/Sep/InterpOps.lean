@@ -33,7 +33,7 @@ set_option hygiene false in
 macro "vb_pre " addr:term : tactic => `(tactic| (
   iintro #HX #IH
   unfold vbH
-  iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, hrip⟩ Hs
+  iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, h0, hrip⟩ Hs
   replace hrip : f .RIP = $addr := by rw [hrip]; rfl
   unfold vbResE vbRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩
@@ -67,7 +67,7 @@ theorem vb_pop {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
     ⊢ vbCx Φ A -∗ □ vbLoop HG0 E Φ A p fi -∗ vbH HG0 E Φ A p fi Op.POP := by
   iintro #HX #IH
   unfold vbH
-  iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, hrip⟩ Hs
+  iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, h0, hrip⟩ Hs
   replace hrip : f .RIP = 0x405808#64 := by rw [hrip]; rfl
   unfold vbResE vbRes
   icases Hs with ⟨%hs, Hv, Hsl, Hfr⟩

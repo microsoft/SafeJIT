@@ -181,6 +181,8 @@ theorem vb_disp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
   xstep Hc with Hb (v := fi.fc.code.getD pc 0)
   all_goals vc_side (try (rw [ea]))
   all_goals vc_side (try pside)
+  have e03 : (f .GPR)[3]! = BitVec.setWidth 64 (fi.fc.code.getD pc 0) := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
   xstep Hc
   xstep Hc
   xstep Hc
@@ -199,10 +201,11 @@ theorem vb_disp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
     ihave H := IH $$ %(fi.fc.byte pc) %hop
     have hR : VbRS A p fi f pc (ls.length + st.length) ∧ fi.fc.byte pc = fi.fc.byte pc ∧
         (f .GPR)[3]! = BitVec.ofNat 64 (fi.fc.byte pc) ∧ (f .GPR)[5]! = BitVec.ofNat 64 pc ∧
-        f .RIP = vbEntry (fi.fc.byte pc) := by
-      refine ⟨⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩, rfl, ?_, ?_, ?_⟩
+        (f .GPR)[0]! = BitVec.ofNat 64 (fi.fc.byte pc) ∧ f .RIP = vbEntry (fi.fc.byte pc) := by
+      refine ⟨⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩, rfl, ?_, ?_, ?_, ?_⟩
       all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne,
         vector_set!_getElem!_self, h4, h12, h13, h14, h15, e5, e3]; done)
+      all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_self, gpr32, e03]; rw [← e3]; bv_decide)
       simp only [vbEntry, hgt, hrip, if_false]
     iapply H $$ %HG1 %f %pc %ls %st %n %hR
     unfold vbResE vbRes
@@ -225,10 +228,12 @@ theorem vb_disp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
   ihave H := IH $$ %(fi.fc.byte pc) %hop
   have hR : VbRS A p fi f pc (ls.length + st.length) ∧ fi.fc.byte pc = fi.fc.byte pc ∧
       (f .GPR)[3]! = BitVec.ofNat 64 (fi.fc.byte pc) ∧ (f .GPR)[5]! = BitVec.ofNat 64 pc ∧
-      f .RIP = vbEntry (fi.fc.byte pc) := by
-    refine ⟨⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩, rfl, ?_, ?_, ?_⟩
+      (f .GPR)[0]! = BitVec.ofNat 64 (fi.fc.byte pc) ∧ f .RIP = vbEntry (fi.fc.byte pc) := by
+    refine ⟨⟨hcfg, ?_, ?_, ?_, ?_, ?_⟩, rfl, ?_, ?_, ?_, ?_⟩
     all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne,
       vector_set!_getElem!_self, h4, h12, h13, h14, h15, e5, e3]; done)
+    all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self,
+      gpr32, e03]; rw [← e3]; bv_decide)
     simp only [vbEntry, hlt, hrip, if_true]
   iapply H $$ %HG1 %f %pc %ls %st %n %hR
   unfold vbResE vbRes

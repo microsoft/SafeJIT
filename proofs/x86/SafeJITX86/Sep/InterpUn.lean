@@ -34,7 +34,7 @@ theorem vb_unop {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
   have hE : vbEntry op = 0x405640#64 := by
     unfold vbEntry; rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
   unfold vbH
-  iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, hrip⟩ Hs
+  iintro %HG1 %f %pc %ls %st %n %⟨hrs, hop, h3, h5, h0, hrip⟩ Hs
   rw [hE] at hrip
   have he : fi.fc.effect pc = (1, 1) := by
     unfold FnCode.effect
