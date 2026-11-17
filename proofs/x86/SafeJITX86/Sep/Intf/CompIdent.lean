@@ -23,14 +23,14 @@ error. -/
 spec_theorem expect_ident_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {src : Addr} {bs : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = &expect_ident#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1976 ≤ (f .GPR)[4]!.toNat)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1992 ≤ (f .GPR)[4]!.toNat)
     (hbs : bs.length ≤ 2 ^ 30) (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
-      slots ((f .GPR)[4]! - 1968) 246 -∗ rtWorld -∗ cpVarsF fa -∗ cTkX (f .GPR)[7]! src bs -∗
+      slots ((f .GPR)[4]! - 1984) 248 -∗ rtWorld -∗ cpVarsF fa -∗ cTkX (f .GPR)[7]! src bs -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(∃ nm : List Byte,
         ⌜nm.length ≤ bs.length ∧ (f' .GPR)[0]! ≠ 0⌝ ∗ cstrQ (f' .GPR)[0]! .discard rwPerm nm ∗
-        slots ((f .GPR)[4]! - 1968) 246 ∗ rtWorld ∗ cpVarsF fa ∗ cTkX (f .GPR)[7]! src bs)) -∗
+        slots ((f .GPR)[4]! - 1984) 248 ∗ rtWorld ∗ cpVarsF fa ∗ cTkX (f .GPR)[7]! src bs)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 end heap

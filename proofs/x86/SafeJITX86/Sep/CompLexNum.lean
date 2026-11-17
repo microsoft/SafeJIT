@@ -125,7 +125,7 @@ theorem lx_dec (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
   ihave #Hd := lx_cstr $$ Hd
   ihave ⟨Hs, H5, HF⟩ := lx_fr_open $$ HF
   ihave ⟨Ha, ⟨%we, He⟩, Hb⟩ := lx_s5 G0[4]! $$ H5
-  ihave ⟨Hs, Hs10⟩ := (slots_split (b := G0[4]! - 176) 212 11 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs10⟩ := (slots_split (b := G0[4]! - 176) 214 11 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs10, Hr⟩ := (slots_split (b := G0[4]! - 96) 10 1 (by bv_omega)).1 $$ Hs10
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w3]
@@ -168,8 +168,8 @@ theorem lx_dec (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
   ihave He := lx_endQ $$ He
   ihave Hs10 := slots_mv (b := G0[4]! - 176) (by bv_omega) $$ Hs10
   ihave Hr := p_slot_of_qword $$ Hr
-  ihave Hs := slots_cat 212 10 (by bv_omega) $$ Hs Hs10
-  ihave Hs := slots_cat 222 1 (by bv_omega) $$ Hs Hr
+  ihave Hs := slots_cat 214 10 (by bv_omega) $$ Hs Hs10
+  ihave Hs := slots_cat 224 1 (by bv_omega) $$ Hs Hr
   ihave HF := HF $$ Hs
   have g5 : (f2 .GPR)[5]! = src + BitVec.ofNat 64 o := by
     rw [hk2 5 (by decide), c5]
@@ -258,7 +258,7 @@ theorem lx_hex (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
   ihave #Ht := lx_text $$ HC
   ihave ⟨Hs, H5, HF⟩ := lx_fr_open $$ HF
   ihave ⟨Ha, ⟨%we, He⟩, Hb⟩ := lx_s5 G0[4]! $$ H5
-  ihave ⟨Hs, Hs6⟩ := (slots_split (b := G0[4]! - 144) 216 7 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs6⟩ := (slots_split (b := G0[4]! - 144) 218 7 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs6, Hr⟩ := (slots_split (b := G0[4]! - 96) 6 1 (by bv_omega)).1 $$ Hs6
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w3]
@@ -300,8 +300,8 @@ theorem lx_hex (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
   ihave He := lx_endQ2 $$ He
   ihave Hs6 := slots_mv (b := G0[4]! - 144) (by bv_omega) $$ Hs6
   ihave Hr := p_slot_of_qword $$ Hr
-  ihave Hs := slots_cat 216 6 (by bv_omega) $$ Hs Hs6
-  ihave Hs := slots_cat 222 1 (by bv_omega) $$ Hs Hr
+  ihave Hs := slots_cat 218 6 (by bv_omega) $$ Hs Hs6
+  ihave Hs := slots_cat 224 1 (by bv_omega) $$ Hs Hr
   ihave HF := HF $$ Hs
   have g5 : (f2 .GPR)[5]! = src + BitVec.ofNat 64 o := by
     rw [hk2 5 (by decide), c5]

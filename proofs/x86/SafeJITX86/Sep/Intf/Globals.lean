@@ -57,22 +57,22 @@ theorem globalsInv_set (i : Nat) (hi : i < 4096) :
 /-- `global_index(name)` (`0x405290`): the index of the global `name`, added if new. -/
 spec_theorem global_index_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {pm : Perm} (hcfg : Cfg f) (hrip : f .RIP = &global_index#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1600 ≤ (f .GPR)[4]!.toNat) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName (f .GPR)[7]! -∗ slots ((f .GPR)[4]! - 1600) 200 -∗ globalsInv -∗
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1616 ≤ (f .GPR)[4]!.toNat) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName (f .GPR)[7]! -∗ slots ((f .GPR)[4]! - 1616) 202 -∗ globalsInv -∗
       rtWorld -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(∃ i : Nat,
         ⌜(f' .GPR)[0]! = BitVec.ofNat 64 i ∧ i < 4096⌝ ∗
-        slots ((f .GPR)[4]! - 1600) 200 ∗ globalsInv ∗ rtWorld)) -∗
+        slots ((f .GPR)[4]! - 1616) 202 ∗ globalsInv ∗ rtWorld)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- `install_natives()` (`0x4083b0`): bind each native's global to a fresh native-function object. -/
 spec_theorem install_natives_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {pm : Perm} (hcfg : Cfg f) (hrip : f .RIP = &install_natives#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1632 ≤ (f .GPR)[4]!.toNat) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 1632) 204 -∗ globalsInv -∗ rtWorld -∗
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1648 ≤ (f .GPR)[4]!.toNat) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 1648) 206 -∗ globalsInv -∗ rtWorld -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 1632) 204 ∗ globalsInv ∗ rtWorld)) -∗
+        slots ((f .GPR)[4]! - 1648) 206 ∗ globalsInv ∗ rtWorld)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 end SafeJIT.X86.Sep

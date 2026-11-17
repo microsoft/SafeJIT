@@ -34,7 +34,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 /-- `0x401e90`: copy `cur`'s text into a fresh `xmalloc(len + 1)` block, NUL-terminate it and
 advance. -/
-theorem ei_ok (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1976 ≤ G0[4]!.toNat)
+theorem ei_ok (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1992 ≤ G0[4]!.toNat)
     (hbs : bs.length ≤ 2 ^ 30) {t : Tok} : eiOkAt E Φ ra dq' pm' pm fa fn src bs G0 t := by
   intro f hcfg hrip hP
   iintro #Hc #HC #HΦ #Hsrc HF HW HV HR T
@@ -50,7 +50,7 @@ theorem ei_ok (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1976 �
   generalize hG : f .GPR = Gr at *
   ihave ⟨%hb, X1, N1, T⟩ := tk_sl $$ T
   ihave ⟨Hs, HF⟩ := ei_fr_open $$ HF
-  ihave ⟨Hs, Hs16⟩ := (slots_split (b := G0[4]! - 224) 218 17 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs16⟩ := (slots_split (b := G0[4]! - 224) 220 17 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs16, Hr⟩ := (slots_split (b := G0[4]! - 96) 16 1 (by bv_omega)).1 $$ Hs16
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w3]
@@ -207,8 +207,8 @@ theorem ei_ok (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1976 �
     iexact HB
   ihave T := T $$ X1 N1
   ihave Hr := p_slot_of_qword $$ Hr
-  ihave Hs := slots_cat 218 16 (by bv_omega) $$ Hs Hs16
-  ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs Hr
+  ihave Hs := slots_cat 220 16 (by bv_omega) $$ Hs Hs16
+  ihave Hs := slots_cat 236 1 (by bv_omega) $$ Hs Hr
   ihave HF := HF $$ Hs
   ihave HW : rtWorld $$ [Hos HSt Herr HA HW]
   · unfold rtWorld; iexists os; iframe Hos HSt Herr HA HW
@@ -233,7 +233,7 @@ spec_holds expect_ident_spec := by
   unfold rtCtx
   icases HR with ⟨%hpm, #Ht, #Hro⟩
   ihave #Hc := ei_code $$ Ht
-  ihave ⟨Hs, Hs5⟩ := (slots_split (b := G0[4]! - 40) 241 5 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs5⟩ := (slots_split (b := G0[4]! - 40) 243 5 (by bv_omega)).1 $$ Hs
   ihave ⟨H3, Hs5⟩ := (slots_split (b := G0[4]! - 32) 1 4 (by bv_omega)).1 $$ Hs5
   ihave ⟨H5, Hs5⟩ := (slots_split (b := G0[4]! - 24) 1 3 (by bv_omega)).1 $$ Hs5
   ihave ⟨H12, Hs5⟩ := (slots_split (b := G0[4]! - 16) 1 2 (by bv_omega)).1 $$ Hs5
@@ -289,7 +289,7 @@ spec_holds expect_ident_spec := by
   ihave K0 := ptsN_of_bytes $$ K0
   split at hrip
   · ihave T1 := tkX_close hb1 $$ K0 P1 X1 N1 L1 M1 S1 B1 P2 D1
-    ihave ⟨Hs, -⟩ := (slots_split (b := G0[4]! - 88) 235 6 (by bv_omega)).1 $$ Hs
+    ihave ⟨Hs, -⟩ := (slots_split (b := G0[4]! - 88) 237 6 (by bv_omega)).1 $$ Hs
     iapply (ei_err hal hsl hbs hsrc hcfg hrip r4 r5) $$ Hc HC HΦ Hsrc Hs HW HV T1
   have q48 : G0[7]! + 32#64 + 16#64 = G0[7]! + 48#64 := by bv_omega
   rw [q48, ptsN_eq_bytes 4 (G0[7]! + 48#64)]
@@ -309,7 +309,7 @@ spec_holds expect_ident_spec := by
   ihave N1 := ptsN_of_bytes $$ N1
   rw [← q48]
   ihave T1 := tkX_close hb1 $$ K0 P1 X1 N1 L1 M1 S1 B1 P2 D1
-  ihave ⟨Hs, Htmp⟩ := (slots_split (b := G0[4]! - 88) 235 6 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Htmp⟩ := (slots_split (b := G0[4]! - 88) 237 6 (by bv_omega)).1 $$ Hs
   ihave HF : eiFr E Φ ra dq' pm' fa src bs G0 $$ [H3 H5 H12 H13 H14 Htmp Hs Hra K]
   · unfold eiFr; iframe
   ihave HR : eiRest G0[7]! src bs $$ [HL T2]

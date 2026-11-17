@@ -40,7 +40,7 @@ theorem sp_found {E : CoPset} {Φ : Byte → IP} {S w ic p sh d : Addr} {n cap m
     ⊢ codeAt 0x408180#64 spCode -∗ □ valOk w -∗ □ shapeAt sh ns -∗ □ ([∗list] v ∈ vs, valOk v) -∗
       ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ ptsN (p + 8#64) (.own 1) rwPerm 8 sh -∗
       ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ mblock d (8 * cap) (wordsBytes vs ++ rest) -∗
-      icCell ic n -∗ shapesInv -∗ slots (S - 1616) 196 -∗ spW os -∗ spK E Φ S w ic p n os -∗
+      icCell ic n -∗ shapesInv -∗ slots (S - 1632) 198 -∗ spW os -∗ spK E Φ S w ic p n os -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #Hx #Hsa #Hvs Hcap Hsh Hdp Hm HI HS Hs HW K
   unfold mblock
@@ -132,7 +132,7 @@ theorem sp_fast {E : CoPset} {Φ : Byte → IP} {S w ic p sh d nx : Addr} {n cap
       ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ mblock d (8 * cap) (wordsBytes vs ++ rest) -∗
       ptsN ic (.own 1) rwPerm 8 sh -∗ ptsN (ic + 8#64) (.own 1) rwPerm 8 nx -∗
       ptsN (ic + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗ ptsN (ic + 20#64) (.own 1) rwPerm 4 sl -∗
-      shapesInv -∗ slots (S - 1616) 196 -∗ spW os -∗ spK E Φ S w ic p n os -∗
+      shapesInv -∗ slots (S - 1632) 198 -∗ spW os -∗ spK E Φ S w ic p n os -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #Hx #Hsa #Hvs #Hok Hcap Hsh Hdp Hm Hi0 Hi1 Hi2 Hi3 HS Hs HW K
   ihave %hs0 := gp_shapeAt_ne0 $$ Hsa

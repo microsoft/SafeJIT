@@ -295,7 +295,7 @@ spec_holds syntax_error_spec := by
   ihave #Hc := se_code $$ Ht
   ihave #HF := xse_fmtRo $$ Hro
   ihave #HM := roImg_bytes xse_F_ro $$ Hro
-  ihave ⟨HL, Hs⟩ := (slots_split (a := sp - 1776) (b := sp - 224) 194 28 (by bv_omega)).1 $$ Hs
+  ihave ⟨HL, Hs⟩ := (slots_split (a := sp - 1792) (b := sp - 224) 196 28 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs5, Hs⟩ := (slots_split (a := sp - 224) (b := sp - 184) 5 23 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
   rw [show sp - 184 + 8 = sp - 176 by bv_omega]

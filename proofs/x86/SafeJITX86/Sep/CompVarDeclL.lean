@@ -51,7 +51,7 @@ theorem xvd_loop (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have h3 : Gr[3]! = G0[7]! := hG.1
   unfold pStX
   icases HP with ⟨HT, Hfs, HE, Hcs, Hlc⟩
-  ihave ⟨Hb, Hs, S1⟩ := xvd_lo_open 246 (by omega) hsl (a := G0[4]! - 96 - 1968) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hs, S1⟩ := xvd_lo_open 248 (by omega) hsl (a := G0[4]! - 96 - 1984) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -77,7 +77,7 @@ theorem xvd_loop (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk2 hgpr h42 c4 c7 hG1 hs96
   icases HQ with ⟨%nm, %⟨hnm, -⟩, #Hnm, Hs, HW, HV, HT⟩
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xvd_lo_close 246 (by omega) hsl (a := G0[4]! - 96 - 1968) (by bv_omega) $$ Hb Hs S0
+  ihave Lo := xvd_lo_close 248 (by omega) hsl (a := G0[4]! - 96 - 1984) (by bv_omega) $$ Hb Hs S0
   ihave HP : pStX G0[7]! src bs s e ls $$ [HT Hfs HE Hcs Hlc]
   · unfold pStX; iframe
   obtain ⟨p, hp⟩ : ∃ p, (f2 .GPR)[0]! = p := ⟨_, rfl⟩

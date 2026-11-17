@@ -133,7 +133,7 @@ theorem xvd_after (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   generalize hG4' : f .GPR = G4 at *
   ihave #HR := cCtx_rt $$ HC
   ihave #Hgn := xvd_gname $$ Hnm
-  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 200 (by omega) hsl (a := G0[4]! - 96 - 1600) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 202 (by omega) hsl (a := G0[4]! - 96 - 1616) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -157,7 +157,7 @@ theorem xvd_after (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have q4 : (f2 .GPR)[4]! = G0[4]! - 88 := by rw [h42]; bv_omega
   clear hk2 hgpr h42 c4 c7 hG5 hcfg hrip hs96
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xvd_lo_close 200 (by omega) hsl (a := G0[4]! - 96 - 1600) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := xvd_lo_close 202 (by omega) hsl (a := G0[4]! - 96 - 1616) (by bv_omega) $$ Hb Hsp S0
   xstep Hc
   have r5 : (f2 .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 i := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]

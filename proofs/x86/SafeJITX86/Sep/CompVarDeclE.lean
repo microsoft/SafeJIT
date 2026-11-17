@@ -62,7 +62,7 @@ theorem xvd_dl (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   icases HP with ⟨HT, Hfs, HE, Hcs, Hlc⟩
   ihave ⟨%hlo, Hlc⟩ := xvd_lcAt_ok $$ Hlc
   have hnl : e1.nlocals < 65536 := by have := hlo.2.1; omega
-  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 228 (by omega) hsl (a := G0[4]! - 96 - 1824) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := xvd_lo_open 230 (by omega) hsl (a := G0[4]! - 96 - 1840) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   xstep Hc
@@ -89,7 +89,7 @@ theorem xvd_dl (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk2 hgpr h42 c4 c7 c6 hG1 hcfg hrip hs96
   generalize hG2' : f2 .GPR = G2 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xvd_lo_close 228 (by omega) hsl (a := G0[4]! - 96 - 1824) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := xvd_lo_close 230 (by omega) hsl (a := G0[4]! - 96 - 1840) (by bv_omega) $$ Hb Hsp S0
   xstep Hc
   xstep Hc
   xstep Hc

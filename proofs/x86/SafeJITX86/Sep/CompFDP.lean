@@ -56,7 +56,7 @@ theorem xfd_param (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   unfold pStX
   icases HP with ⟨HT, Hfs, HE, Hcs, Hlc⟩
   -- `name = expect_ident(c)`
-  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 246 (by omega) hsl (a := G0[4]! - 24816 - 1968)
+  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 248 (by omega) hsl (a := G0[4]! - 24816 - 1984)
     (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 24816) w0]
@@ -83,7 +83,7 @@ theorem xfd_param (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk2 hgpr h42 c4 c7 hG1 hs8 hcfg hrip h4 hG
   icases HQ with ⟨%name, %⟨hnm, -⟩, #Hnm, Hsp, HW, HV, HT⟩
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xfd_lo_close 246 (by omega) hsl (a := G0[4]! - 24816 - 1968) (by bv_omega)
+  ihave Lo := xfd_lo_close 248 (by omega) hsl (a := G0[4]! - 24816 - 1984) (by bv_omega)
     $$ Hb Hsp S0
   obtain ⟨q, hq⟩ : ∃ q, (f2 .GPR)[0]! = q := ⟨_, rfl⟩
   rw [hq]
@@ -95,7 +95,7 @@ theorem xfd_param (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   all_goals try mside
   ihave Hfs := ptsN_of_bytes $$ Hfs
   xstep Hc
-  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 228 (by omega) hsl (a := G0[4]! - 24816 - 1824)
+  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 230 (by omega) hsl (a := G0[4]! - 24816 - 1840)
     (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 24816) w0]
@@ -132,7 +132,7 @@ theorem xfd_param (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk3 hgpr h43 c4 c7 c6 hG2 hG3 hcfg hrip s6 k4
   generalize hG3' : f3 .GPR = G3 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xfd_lo_close 228 (by omega) hsl (a := G0[4]! - 24816 - 1824) (by bv_omega)
+  ihave Lo := xfd_lo_close 230 (by omega) hsl (a := G0[4]! - 24816 - 1840) (by bv_omega)
     $$ Hb Hsp S0
   -- `fn->nparams++`
   have hS8 : G3[4]! + 56#64 = xfdS G0 + 8#64 := by rw [g4]; bv_omega

@@ -77,7 +77,7 @@ theorem xfd_setup (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hgpr h4 h7 h14 h15
   generalize hG1 : f .GPR = G1 at *
   -- `name = expect_ident(c)`
-  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 246 (by omega) hsl (a := G0[4]! - 24816 - 1968)
+  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 248 (by omega) hsl (a := G0[4]! - 24816 - 1984)
     (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 24816) w0]
@@ -112,7 +112,7 @@ theorem xfd_setup (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   rw [hq] at hq0
   rw [hq]
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xfd_lo_close 246 (by omega) hsl (a := G0[4]! - 24816 - 1968) (by bv_omega)
+  ihave Lo := xfd_lo_close 248 (by omega) hsl (a := G0[4]! - 24816 - 1984) (by bv_omega)
     $$ Hb Hsp S0
   generalize hG2 : f2 .GPR = G2 at *
   -- `idx = global_index(name)`
@@ -129,7 +129,7 @@ theorem xfd_setup (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   generalize hG3 : f2 .GPR = G3 at *
   ihave #HR := cCtx_rt $$ HC
   ihave #Hgn := xfd_gname $$ Hnm
-  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 200 (by omega) hsl (a := G0[4]! - 24816 - 1600)
+  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 202 (by omega) hsl (a := G0[4]! - 24816 - 1616)
     (by bv_omega) $$ Lo
   ihave ⟨⟨%w1, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 24816) w1]
@@ -160,7 +160,7 @@ theorem xfd_setup (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have g14 : (f3 .GPR)[14]! = G0[14]! := by rw [hk3 14 (by decide)]; exact d14
   have g15 : (f3 .GPR)[15]! = G0[15]! := by rw [hk3 15 (by decide)]; exact d15
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xfd_lo_close 200 (by omega) hsl (a := G0[4]! - 24816 - 1600) (by bv_omega)
+  ihave Lo := xfd_lo_close 202 (by omega) hsl (a := G0[4]! - 24816 - 1616) (by bv_omega)
     $$ Hb Hsp S0
   iapply (xfd_alloc (nm := nm) (sn := sn) hpr' hal hsl hbs hsrc hI htb hn hi ⟨hq0, hsn⟩
     hcfg3 hrip3 g4 r0 g3 g12 g13 g14 g15) $$ Hc HS HC HΦ Hsrc Hnm HF Lo S6 Z HW HGl HV HT Hfs

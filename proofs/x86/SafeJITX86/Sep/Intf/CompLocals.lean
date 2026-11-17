@@ -22,12 +22,12 @@ next slot, returned in EAX; a syntax error if there are too many. -/
 spec_theorem declare_local_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm : Perm} {fa : Addr} {fn : List Byte} {ls : List Loc} {nl : Nat} {name : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = &declare_local#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1832 ≤ (f .GPR)[4]!.toNat) (hn : name.length < 2 ^ 31) :
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1848 ≤ (f .GPR)[4]!.toNat) (hn : name.length < 2 ^ 31) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ (f .GPR)[6]! .discard rwPerm name -∗ cpVarsF fa -∗
-      slots ((f .GPR)[4]! - 1824) 228 -∗ rtWorld -∗ lcAt (f .GPR)[7]! ls nl -∗
+      slots ((f .GPR)[4]! - 1840) 230 -∗ rtWorld -∗ lcAt (f .GPR)[7]! ls nl -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(∃ d,
-        ⌜(f' .GPR)[0]! = BitVec.ofNat 64 nl⌝ ∗ slots ((f .GPR)[4]! - 1824) 228 ∗ rtWorld ∗ cpVarsF fa ∗
+        ⌜(f' .GPR)[0]! = BitVec.ofNat 64 nl⌝ ∗ slots ((f .GPR)[4]! - 1840) 230 ∗ rtWorld ∗ cpVarsF fa ∗
         lcAt (f .GPR)[7]! (ls ++ [⟨(f .GPR)[6]!, name, nl, d⟩]) (nl + 1))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 

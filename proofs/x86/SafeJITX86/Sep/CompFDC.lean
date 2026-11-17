@@ -92,7 +92,7 @@ theorem xfd_comma (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * stS n tb + 8 ≤ G0[4
   rw [← hv0]
   ispecialize W2 $$ %(G0[7]! + 32#64) B
   -- `next = lex(c)` (into the scratch token at `rsp`)
-  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 234 (by omega) hsl (a := G0[4]! - 24816 - 1872)
+  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 236 (by omega) hsl (a := G0[4]! - 24816 - 1888)
     (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 24816) w0]
@@ -120,7 +120,7 @@ theorem xfd_comma (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * stS n tb + 8 ≤ G0[4
   generalize hG2' : f2 .GPR = G2 at *
   have g3 : G2[3]! = G0[7]! := hG3.1
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xfd_lo_close 234 (by omega) hsl (a := G0[4]! - 24816 - 1872) (by bv_omega)
+  ihave Lo := xfd_lo_close 236 (by omega) hsl (a := G0[4]! - 24816 - 1888) (by bv_omega)
     $$ Hb Hsp S0
   -- `next = tmp; cur_line = cur.line`
   ihave ⟨%L3, %hL3, B3, W3⟩ := tkX_open $$ HT

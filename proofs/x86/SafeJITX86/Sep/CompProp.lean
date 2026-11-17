@@ -117,19 +117,19 @@ theorem xep_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 op)
     (h3 : (f .GPR)[3]!.setWidth 32 = BitVec.ofNat 32 n) (hn : n < 65536)
     (h15 : (f .GPR)[15]! = Gr[15]!)
-    (hal : sp.toNat % 16 = 8) (hsl : 1904 ≤ sp.toNat) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
-    ⊢ codeAt 0x401c20#64 epCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1896) 232 -∗
+    (hal : sp.toNat % 16 = 8) (hsl : 1920 ≤ sp.toNat) (hop : op < 256) (hpo : cPops op ≤ e.sp) :
+    ⊢ codeAt 0x401c20#64 epCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1912) 234 -∗
       rtWorld -∗ ptsN (sp - 40) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[5]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[12]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[13]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[14]! -∗
       ptsN (c + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(⌜e.sp - cPops op + cPushes op ≤ 30000⌝ ∗
-        slots (sp - 1896) 237 ∗ rtWorld ∗ cpVarsF fa ∗ ptsN (c + 128#64) (.own 1) rwPerm 8 s ∗
+        slots (sp - 1912) 239 ∗ rtWorld ∗ cpVarsF fa ∗ ptsN (c + 128#64) (.own 1) rwPerm 8 s ∗
         emAt s (e.emitIns op (cPops op) (cPushes op) (Em.u16b n)))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #Hc #HC #HΦ HV Hs HW S5 S4 S3 S2 S1 Hfs HE Hra K
-  ihave ⟨Hs, Hs2⟩ := (slots_split (b := sp - 48) 231 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (b := sp - 48) 233 1 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ Hs2
   rw [ptsN_eq_bytes 8 (sp - 48) w0]
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x401c91#64 := ⟨_, rfl⟩
@@ -153,7 +153,7 @@ theorem xep_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
   have M := emit_op_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (s := s) (e := e) (op := op) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) h6c hop hpo
-  rw [h4c, h7c, show sp - 48 - 1848 = sp - 1896 by bv_omega] at M
+  rw [h4c, h7c, show sp - 48 - 1864 = sp - 1912 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW Hfs HE S0
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨%hle, Hs, HW, HV, Hfs, HE⟩ H0
   subst hra1
@@ -173,7 +173,7 @@ theorem xep_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
   obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x401ca0#64 := ⟨_, rfl⟩
   have hs3 : G3[4]! - 8 = sp - 48 := by
     rw [e3]; simp (disch := decide) only [vector_set!_getElem!_ne, h4']; bv_omega
-  ihave ⟨Hs5, Hs⟩ := (slots_split (b := sp - 1856) 5 226 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs5, Hs⟩ := (slots_split (b := sp - 1872) 5 228 (by bv_omega)).1 $$ Hs
   ihave H0 := slots_succ.1 $$ H0
   ihave ⟨⟨%w4, S0⟩, -⟩ := H0
   rw [ptsN_eq_bytes 8 (sp - 48) w4]
@@ -192,7 +192,7 @@ theorem xep_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
   have M := emit_byte_em (E := E) (Φ := Φ) (ra := ra3) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (e := e.emitOpEffect op (cPops op) (cPushes op)) hcfg hrip rfl
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega)
-  rw [h4c, h7c, h6c, show sp - 48 - 1808 = sp - 1856 by bv_omega] at M
+  rw [h4c, h7c, h6c, show sp - 48 - 1824 = sp - 1872 by bv_omega] at M
   iapply M $$ HC HΦ HV Hs HW HE S0
   iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨Hs, HW, HV, HE⟩ H0
   subst hra3
@@ -267,21 +267,21 @@ theorem xep_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
   ihave S4 := slots_of_ptsN $$ S4
   ihave S5 := ptsN_of_bytes $$ S5
   ihave S5 := slots_of_ptsN $$ S5
-  ihave Hs := slots_cat 5 226 (by bv_omega) $$ Hs5 Hs
-  ihave Hs := slots_cat 231 1 (by bv_omega) $$ Hs H0
-  ihave Hs := slots_cat 232 1 (by bv_omega) $$ Hs S5
-  ihave Hs := slots_cat 233 1 (by bv_omega) $$ Hs S4
-  ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs S3
-  ihave Hs := slots_cat 235 1 (by bv_omega) $$ Hs S2
-  ihave Hs := slots_cat 236 1 (by bv_omega) $$ Hs S1
-  ihave ⟨H11, Hs⟩ := (slots_split (b := sp - 1808) 11 226 (by bv_omega)).1 $$ Hs
+  ihave Hs := slots_cat 5 228 (by bv_omega) $$ Hs5 Hs
+  ihave Hs := slots_cat 233 1 (by bv_omega) $$ Hs H0
+  ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs S5
+  ihave Hs := slots_cat 235 1 (by bv_omega) $$ Hs S4
+  ihave Hs := slots_cat 236 1 (by bv_omega) $$ Hs S3
+  ihave Hs := slots_cat 237 1 (by bv_omega) $$ Hs S2
+  ihave Hs := slots_cat 238 1 (by bv_omega) $$ Hs S1
+  ihave ⟨H11, Hs⟩ := (slots_split (b := sp - 1824) 11 228 (by bv_omega)).1 $$ Hs
   iapply M $$ HC HΦ HV Hs HW HE Hra
   iintro %f4 %hret ⟨Hs, HW, HV, HE⟩ Hra
   iapply K $$ %f4 %(hret.mono hkf) [Hs H11 HW HV Hfs HE] Hra
   simp only []
   isplitr
   · ipureintro; omega
-  ihave Hs := slots_cat 11 226 (by bv_omega) $$ H11 Hs
+  ihave Hs := slots_cat 11 228 (by bv_omega) $$ H11 Hs
   iframe
   rw [show e.emitIns op (cPops op) (cPushes op) (Em.u16b n) =
     ((e.emitOpEffect op (cPops op) (cPushes op)).emitByte (BitVec.ofNat 8 n)).emitByte
@@ -292,7 +292,7 @@ theorem xep_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
 abbrev xepK (sp ra : Addr) (dq' : DFrac) (pm' : Perm) (Gr : Vector (BitVec 64) 16) (fa c s : Addr) (e : Em)
     (op : Nat) : IP :=
   retK E Φ sp ra dq' pm' Gr (fun _ => iprop(
-    ⌜e.sp - cPops op + cPushes op ≤ 30000⌝ ∗ slots (sp - 1896) 237 ∗ rtWorld ∗ cpVarsF fa ∗
+    ⌜e.sp - cPops op + cPushes op ≤ 30000⌝ ∗ slots (sp - 1912) 239 ∗ rtWorld ∗ cpVarsF fa ∗
     ptsN (c + 128#64) (.own 1) rwPerm 8 s ∗ icTab s (e.nics + 1) ∗
     emAt s ({ e with nics := e.nics + 1 }.emitIns op (cPops op) (cPushes op) (Em.u16b e.nics))))
 
@@ -306,10 +306,10 @@ theorem xep_store {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr
     (h7 : (f .GPR)[7]! = p) (h3 : (f .GPR)[3]!.setWidth 32 = BitVec.ofNat 32 ns.length)
     (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofNat 32 op)
     (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nm) (h15 : (f .GPR)[15]! = Gr[15]!)
-    (hal : sp.toNat % 16 = 8) (hsl : 1904 ≤ sp.toNat)
+    (hal : sp.toNat % 16 = 8) (hsl : 1920 ≤ sp.toNat)
     (hne : ns.length = e.nics) (hlt : ns.length < cap) (hcap : cap < 2 ^ 17) (hn : ns.length < 65535)
     (hop : op < 256) (hpo : cPops op ≤ e.sp) :
-    ⊢ codeAt 0x401c20#64 epCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1896) 232 -∗
+    ⊢ codeAt 0x401c20#64 epCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1912) 234 -∗
       rtWorld -∗ ptsN (sp - 40) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[5]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[12]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[13]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -424,10 +424,10 @@ theorem xep_grow {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
     (h6 : (f .GPR)[6]! = BitVec.ofNat 64 (24 * nc))
     (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofNat 32 op)
     (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nm) (h15 : (f .GPR)[15]! = Gr[15]!)
-    (hal : sp.toNat % 16 = 8) (hsl : 1904 ≤ sp.toNat)
+    (hal : sp.toNat % 16 = 8) (hsl : 1920 ≤ sp.toNat)
     (hne : ns.length = e.nics) (hlt : ns.length < nc) (hnc : nc < 2 ^ 17) (hn : ns.length < 65535)
     (hop : op < 256) (hpo : cPops op ≤ e.sp) :
-    ⊢ codeAt 0x401c20#64 epCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1896) 232 -∗
+    ⊢ codeAt 0x401c20#64 epCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1912) 234 -∗
       rtWorld -∗ ptsN (sp - 40) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[5]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[12]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[13]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -442,8 +442,8 @@ theorem xep_grow {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
   generalize hG : f .GPR = G0 at *
   iintro #Hc #HC #HΦ HV Hs HW S5 S4 S3 S2 S1 Hfs HE Hra H0 H8 H12 Bg #Hns #Hnm K
   ihave #HR := cCtx_rt $$ HC
-  ihave ⟨Hs, Hs2⟩ := (slots_split (b := sp - 48) 231 1 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, H18⟩ := (slots_split (b := sp - 192) 213 18 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (b := sp - 48) 233 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, H18⟩ := (slots_split (b := sp - 192) 215 18 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ Hs2
   rw [ptsN_eq_bytes 8 (sp - 48) w0, ptsN_eq_bytes 4 (s + 24708#64)]
   obtain ⟨v, hv⟩ : ∃ v : BitVec 32, v = BitVec.ofNat 32 nc := ⟨_, rfl⟩
@@ -501,8 +501,8 @@ theorem xep_grow {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr}
   ihave H8 := ptsN_of_bytes $$ H8
   ihave H12 := ptsN_of_bytes $$ H12
   ihave H0 := ptsN_of_bytes $$ H0
-  ihave Hs := slots_cat 213 18 (by bv_omega) $$ Hs H18
-  ihave Hs := slots_cat 231 1 (by bv_omega) $$ Hs H0'
+  ihave Hs := slots_cat 215 18 (by bv_omega) $$ Hs H18
+  ihave Hs := slots_cat 233 1 (by bv_omega) $$ Hs H0'
   iapply xep_store (Gr := Gr) (p := v) (cap := nc) (nm := nm) hpr' hcfg hrip
     (by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h4'])
     (by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]; rw [hk2' 5 (by decide), h5])
@@ -540,7 +540,7 @@ spec_holds emit_prop_spec := by
   ihave #Hc := hTC $$ HC
   unfold icTab
   icases Hic with ⟨%p, %cap, %ns, %hns, H0, H8, H12, Bg, #Hns⟩
-  ihave ⟨Hs, Hs5⟩ := (slots_split (b := sp - 40) 232 5 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs5⟩ := (slots_split (b := sp - 40) 234 5 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S5⟩, Hs4⟩ := slots_succ.1 $$ Hs5
   ihave Hs4 := slots_mv (b := sp - 32) (by bv_omega) $$ Hs4
   ihave ⟨⟨%w1, S4⟩, Hs3⟩ := slots_succ.1 $$ Hs4
@@ -599,8 +599,8 @@ spec_holds emit_prop_spec := by
   have hje := xep_je (x := ns.length) (k := 65535) (by omega) (by omega)
   by_cases hff : ns.length = 65535
   · rw [if_pos (hje.2 hff)] at hrip
-    ihave ⟨Hs, Hs2⟩ := (slots_split (b := sp - 48) 231 1 (by bv_omega)).1 $$ Hs
-    ihave ⟨Hs9, Hs⟩ := (slots_split (b := sp - 1824) 9 222 (by bv_omega)).1 $$ Hs
+    ihave ⟨Hs, Hs2⟩ := (slots_split (b := sp - 48) 233 1 (by bv_omega)).1 $$ Hs
+    ihave ⟨Hs9, Hs⟩ := (slots_split (b := sp - 1840) 9 224 (by bv_omega)).1 $$ Hs
     ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ Hs2
     rw [ptsN_eq_bytes 8 (sp - 48) w0]
     xstep Hc
@@ -619,7 +619,7 @@ spec_holds emit_prop_spec := by
       rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xep_msg) (by decide) (by decide)
-    rw [h4c, show sp - 48 - 1776 = sp - 1824 by bv_omega] at M
+    rw [h4c, show sp - 48 - 1792 = sp - 1840 by bv_omega] at M
     iapply M $$ HC HV Hs HW HΦ
   rw [if_neg (fun h => hff (hje.1 h))] at hrip
   xstep Hc

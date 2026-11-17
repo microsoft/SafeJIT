@@ -183,13 +183,13 @@ theorem serr_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : O
     {dqf : DFrac} {fs : List Byte} {args R : List (BitVec 64)} {ss : List StrR} {fa : Addr}
     {fn : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = 0x4013af#64) (h4 : (f .GPR)[4]! = sp - 216)
-    (hal : sp.toNat % 16 = 8) (hsl : 1784 ≤ sp.toNat) (hpm : pm.r = true) (hpfr : pf.r = true)
+    (hal : sp.toNat % 16 = 8) (hsl : 1800 ≤ sp.toNat) (hpm : pm.r = true) (hpfr : pf.r = true)
     (h0 : 0 ∉ fs) (hfs : fs.length < 2 ^ 64) (hR : R.length = 22)
     (hva : VaF R [] fs ⟨8, 48, 0⟩ args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr < 2 ^ 64)
     (hfa : fa ≠ 0) (hfn0 : 0 ∉ fn) (hfn : fn.length < 2 ^ 47) :
     ⊢ codeAt 0x401350#64 seCode -∗ textCode -∗ □ fmtRo pm -∗
       □ bytesQ 0x412000#64 .discard pm (xseF ++ [0]) -∗ □ bytesQ fa .discard rwPerm (fn ++ [0]) -∗
-      cpVarsF fa -∗ slots (sp - 1776) 194 -∗ slots (sp - 224) 5 -∗
+      cpVarsF fa -∗ slots (sp - 1792) 196 -∗ slots (sp - 224) 5 -∗
       argsAt (sp - 184) (.own 1) rwPerm R -∗ osIs os -∗ stdStreams os -∗ bnAt eBn -∗
       anyBytes eDig 780 -∗ bytesQ (f .GPR)[3]! dqf pf (fs ++ [0]) -∗ strsAt ss -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -270,7 +270,7 @@ theorem serr_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : O
       (by rw [hR.2.1 3 (by decide) (by decide)]; exact k1))
     (let ⟨m, h1, h2⟩ := xse_F_fmt fa (wl.setWidth 64) fn hfa hfn0; ⟨m, h1, h2⟩)
     (by rw [k7]; exact hpe0) he (by rw [k4]; bv_omega)
-  rw [k4, k7, k6, show sp - 224 - 1552 = sp - 1776 by bv_omega] at M
+  rw [k4, k7, k6, show sp - 224 - 1568 = sp - 1792 by bv_omega] at M
   clear hgpr
   ihave H0 : bytesQ (sp - 224) (.own 1) rwPerm (qword ra1) $$ [H0]
   · rw [← bytesOf_qword]; iexact H0
@@ -310,9 +310,9 @@ theorem serr_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : O
     (ra := ra2) (dq' := .own 1) (pm' := rwPerm)
     hcfg hrip rfl (by rw [k4]; bv_omega) hpfr rfl rfl h0 hmr hfs hpm hva ⟨mr, hF, Nat.le_refl _⟩
     (by rw [k7]; exact hpe0) (let ⟨c, h⟩ := hout1; ⟨c, by rw [hs1.1]; exact h⟩) (by rw [k4]; bv_omega)
-  rw [k4, k7, k6, k2, show sp - 224 - 1328 = sp - 1552 by bv_omega] at M
+  rw [k4, k7, k6, k2, show sp - 224 - 1344 = sp - 1568 by bv_omega] at M
   clear hgpr
-  ihave ⟨HL0, HL⟩ := (slots_split (a := sp - 1776) (b := sp - 1552) 28 166 (by bv_omega)).1 $$ HL
+  ihave ⟨HL0, HL⟩ := (slots_split (a := sp - 1792) (b := sp - 1568) 28 168 (by bv_omega)).1 $$ HL
   subst hv1' hv2' hv3 hv4
   ihave HV := xse_vaAt sp R hR $$ [H2 H2b H3 H4 HR]
   · iframe H2 H2b H3 H4 HR
@@ -343,7 +343,7 @@ theorem serr_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : O
     (ra := ra3) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl hout2'
   rw [k4, k6, show sp - 224 - 128 = sp - 352 by bv_omega] at M
   clear hgpr
-  ihave ⟨HL0, HL⟩ := (slots_split (a := sp - 1552) (b := sp - 352) 150 16 (by bv_omega)).1 $$ HL
+  ihave ⟨HL0, HL⟩ := (slots_split (a := sp - 1568) (b := sp - 352) 152 16 (by bv_omega)).1 $$ HL
   ihave H0 : bytesQ (sp - 224) (.own 1) rwPerm (qword ra3) $$ [H0]
   · rw [← bytesOf_qword]; iexact H0
   iapply M $$ Ht HL Hos HFe H0

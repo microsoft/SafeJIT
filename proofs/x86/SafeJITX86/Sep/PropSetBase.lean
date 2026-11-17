@@ -60,8 +60,8 @@ abbrev spFr (S : Addr) (Gr : Vector (BitVec 64) 16) : IP :=
     bytesAt (S - 32) rwPerm (qword Gr[12]!) ∗ bytesAt (S - 24) rwPerm (qword Gr[13]!) ∗
     bytesAt (S - 16) rwPerm (qword Gr[14]!) ∗ bytesAt (S - 8) rwPerm (qword Gr[15]!))
 
-theorem sp_close {S : Addr} {Gr : Vector (BitVec 64) 16} (hsl : 1624 ≤ S.toNat) :
-    ⊢ spFr S Gr -∗ slots (S - 1616) 196 -∗ slots (S - 1616) 202 := by
+theorem sp_close {S : Addr} {Gr : Vector (BitVec 64) 16} (hsl : 1640 ≤ S.toNat) :
+    ⊢ spFr S Gr -∗ slots (S - 1632) 198 -∗ slots (S - 1632) 204 := by
   iintro ⟨H3, H5, H12, H13, H14, H15⟩ Hs
   ihave H3 := ge_slot $$ H3
   ihave H5 := ge_slot $$ H5
@@ -69,12 +69,12 @@ theorem sp_close {S : Addr} {Gr : Vector (BitVec 64) 16} (hsl : 1624 ≤ S.toNat
   ihave H13 := ge_slot $$ H13
   ihave H14 := ge_slot $$ H14
   ihave H15 := ge_slot $$ H15
-  ihave Hs := slots_cat 196 1 (by bv_omega) $$ Hs H3
-  ihave Hs := slots_cat 197 1 (by bv_omega) $$ Hs H5
-  ihave Hs := slots_cat 198 1 (by bv_omega) $$ Hs H12
-  ihave Hs := slots_cat 199 1 (by bv_omega) $$ Hs H13
-  ihave Hs := slots_cat 200 1 (by bv_omega) $$ Hs H14
-  iapply (slots_cat 201 1 (by bv_omega)) $$ Hs H15
+  ihave Hs := slots_cat 198 1 (by bv_omega) $$ Hs H3
+  ihave Hs := slots_cat 199 1 (by bv_omega) $$ Hs H5
+  ihave Hs := slots_cat 200 1 (by bv_omega) $$ Hs H12
+  ihave Hs := slots_cat 201 1 (by bv_omega) $$ Hs H13
+  ihave Hs := slots_cat 202 1 (by bv_omega) $$ Hs H14
+  iapply (slots_cat 203 1 (by bv_omega)) $$ Hs H15
 
 set_option hygiene false in
 local macro "sp_ld" : tactic => `(tactic| (
@@ -103,10 +103,10 @@ set_option maxHeartbeats 8000000 in
 /-- `0x4081c1`: restore RBX, RBP, R12–R15 and return. -/
 theorem sp_pops {E : CoPset} {Φ : Byte → IP} {S ra w : Addr} {dq' : DFrac} {pm' : Perm}
     {Gr : Vector (BitVec 64) 16} {f : Regs}
-    (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 1624 ≤ S.toNat) (hrip : f .RIP = 0x4081c1#64)
+    (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 1640 ≤ S.toNat) (hrip : f .RIP = 0x4081c1#64)
     (h4 : (f .GPR)[4]! = S - 48) (h0 : (f .GPR)[0]! = w) :
-    ⊢ codeAt 0x408180#64 spCode -∗ spFr S Gr -∗ slots (S - 1616) 196 -∗ bytesQ S dq' pm' (qword ra) -∗
-      (∀ f', ⌜XRet Gr S ra f' ∧ (f' .GPR)[0]! = w⌝ -∗ slots (S - 1616) 202 -∗
+    ⊢ codeAt 0x408180#64 spCode -∗ spFr S Gr -∗ slots (S - 1632) 198 -∗ bytesQ S dq' pm' (qword ra) -∗
+      (∀ f', ⌜XRet Gr S ra f' ∧ (f' .GPR)[0]! = w⌝ -∗ slots (S - 1632) 204 -∗
         bytesQ S dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc ⟨H3, H5, H12, H13, H14, H15⟩ Hs Hra K
@@ -144,10 +144,10 @@ set_option maxHeartbeats 4000000 in
 /-- `0x4081ba`: drop the padding and return R14 (`add $8,%rsp; mov %r14,%rax`, then the pops). -/
 theorem sp_ret {E : CoPset} {Φ : Byte → IP} {S ra w : Addr} {dq' : DFrac} {pm' : Perm}
     {Gr : Vector (BitVec 64) 16} {f : Regs}
-    (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 1624 ≤ S.toNat) (hrip : f .RIP = 0x4081ba#64)
+    (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 1640 ≤ S.toNat) (hrip : f .RIP = 0x4081ba#64)
     (h4 : (f .GPR)[4]! = S - 56) (h14 : (f .GPR)[14]! = w) :
-    ⊢ codeAt 0x408180#64 spCode -∗ spFr S Gr -∗ slots (S - 1616) 196 -∗ bytesQ S dq' pm' (qword ra) -∗
-      (∀ f', ⌜XRet Gr S ra f' ∧ (f' .GPR)[0]! = w⌝ -∗ slots (S - 1616) 202 -∗
+    ⊢ codeAt 0x408180#64 spCode -∗ spFr S Gr -∗ slots (S - 1632) 198 -∗ bytesQ S dq' pm' (qword ra) -∗
+      (∀ f', ⌜XRet Gr S ra f' ∧ (f' .GPR)[0]! = w⌝ -∗ slots (S - 1632) 204 -∗
         bytesQ S dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Fr Hs Hra K

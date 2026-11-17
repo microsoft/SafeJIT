@@ -18,11 +18,11 @@ theorem ge_prefix {a : Addr} {dq : DFrac} {p : Perm} (s t : List Byte) :
   ihave ⟨H, -⟩ := (bytesQ_append _ _ a).1 $$ H
   iexact H
 
-/-- The 194 words below `sp - 16` that `js_error` needs, out of `to_string`'s block. -/
+/-- The 196 words below `sp - 16` that `js_error` needs, out of `to_string`'s block. -/
 theorem ge_js {sp : Addr} {nj : Nat} (hsl : 8 * geWx nj ≤ sp.toNat) :
-    slots (sp - 16 - BitVec.ofNat 64 (8 * tsWx nj)) (tsWx nj) ⊢ slots (sp - 16 - 1552) 194 := by
-  have h := slots_split (a := sp - 16 - BitVec.ofNat 64 (8 * tsWx nj)) (b := sp - 16 - 1552)
-    (tsWx nj - 194) 194 (by unfold geWx tnWx at hsl; unfold tsWx at hsl ⊢; bv_omega)
+    slots (sp - 16 - BitVec.ofNat 64 (8 * tsWx nj)) (tsWx nj) ⊢ slots (sp - 16 - 1568) 196 := by
+  have h := slots_split (a := sp - 16 - BitVec.ofNat 64 (8 * tsWx nj)) (b := sp - 16 - 1568)
+    (tsWx nj - 196) 196 (by unfold geWx tnWx at hsl; unfold tsWx at hsl ⊢; bv_omega)
   rw [Nat.sub_add_cancel (by unfold tsWx; omega)] at h
   iintro H
   ihave ⟨-, H⟩ := h.1 $$ H
