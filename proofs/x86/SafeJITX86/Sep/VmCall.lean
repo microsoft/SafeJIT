@@ -21,7 +21,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-def vmCallCode : List Byte :=
+def vbVmCallCode : List Byte :=
   [0x55, 0x48, 0x89, 0xf5, 0x48, 0x83, 0xec, 0x10, 0x48, 0x8b, 0x05, 0xe9, 0x1d, 0x01, 0x00, 0x48,
    0x39, 0x05, 0x4a, 0xcf, 0x01, 0x00, 0x73, 0x10, 0x48, 0x83, 0xc4, 0x10, 0x48, 0x89, 0xee, 0x5d,
    0xeb, 0x2e, 0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0x48, 0x63, 0xc2, 0x89, 0x54, 0x24, 0x0c, 0x48,
@@ -30,13 +30,13 @@ def vmCallCode : List Byte :=
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 
-theorem vm_call_code : textCode ⊢ codeAt 0x405370#64 vmCallCode := textCode_code (by decide +kernel)
+theorem vb_vm_call_code : textCode ⊢ codeAt 0x405370#64 vbVmCallCode := textCode_code (by decide +kernel)
 
 section
 variable [HG : HeapGS]
 
 /-- `gc_count` and `gc_limit`, out of the runtime's world. -/
-theorem rtWorld_gcCL : rtWorld ⊢ ∃ c l : BitVec 64, ptsN &gc_count#64 (.own 1) rwPerm 8 c ∗
+theorem vb_rtWorld_gcCL : rtWorld ⊢ ∃ c l : BitVec 64, ptsN &gc_count#64 (.own 1) rwPerm 8 c ∗
     ptsN &gc_limit#64 (.own 1) rwPerm 8 l ∗
     (ptsN &gc_count#64 (.own 1) rwPerm 8 c -∗ ptsN &gc_limit#64 (.own 1) rwPerm 8 l -∗ rtWorld) := by
   unfold rtWorld heapInv heapL gcSt
@@ -53,7 +53,7 @@ theorem rtWorld_gcCL : rtWorld ⊢ ∃ c l : BitVec 64, ptsN &gc_count#64 (.own 
   iexists l; iexact Hl
 
 /-- The globals' values as a `vstk`, to be put back in any epoch where they are still valid. -/
-theorem globals_vstk : globalsInv ⊢ ∃ vals : List (BitVec 64), ⌜vals.length = 4096⌝ ∗
+theorem vb_globals_vstk : globalsInv ⊢ ∃ vals : List (BitVec 64), ⌜vals.length = 4096⌝ ∗
     vstk gVals vals ∗ ∀ HG' : HeapGS, vstk (HG := HG') gVals vals -∗ globalsInv (HG := HG') := by
   unfold globalsInv globalsAt
   iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs, HPo⟩
@@ -71,7 +71,7 @@ theorem globals_vstk : globalsInv ⊢ ∃ vals : List (BitVec 64), ⌜vals.lengt
   iexact Hvs'
 
 /-- An 8-byte stack slot as two 4-byte words. -/
-theorem slot_w4 {a : Addr} : slots a 1 ⊣⊢ word4 a ∗ word4 (a + 4) := by
+theorem vb_slot_w4 {a : Addr} : slots a 1 ⊣⊢ word4 a ∗ word4 (a + 4) := by
   constructor
   · iintro H
     ihave ⟨⟨%v, H⟩, -⟩ := slots_succ.1 $$ H
@@ -92,7 +92,7 @@ theorem slot_w4 {a : Addr} : slots a 1 ⊣⊢ word4 a ∗ word4 (a + 4) := by
 
 end
 
-theorem sx_shl3 {n : Nat} (h : n < 2 ^ 31) :
+theorem vb_sx_shl3 {n : Nat} (h : n < 2 ^ 31) :
     BitVec.signExtend 64 ((BitVec.ofNat 64 n).setWidth 32) <<< 3#2 = BitVec.ofNat 64 (8 * n) := by
   have key : ∀ x : BitVec 64, x < 0x80000000#64 →
       BitVec.signExtend 64 (x.setWidth 32) <<< 3#2 = x * 8#64 := by
@@ -100,7 +100,7 @@ theorem sx_shl3 {n : Nat} (h : n < 2 ^ 31) :
   rw [key _ (by apply BitVec.lt_def.2; simp; omega)]
   apply BitVec.eq_of_toNat_eq; simp; omega
 
-theorem zx32 {n : Nat} (h : n < 2 ^ 31) :
+theorem vb_zx32 {n : Nat} (h : n < 2 ^ 31) :
     BitVec.setWidth 64 ((BitVec.ofNat 64 n).setWidth 32) = BitVec.ofNat 64 n := by
   apply BitVec.eq_of_toNat_eq; simp; omega
 
@@ -147,7 +147,7 @@ spec_holds vm_call_spec := by
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   ihave #Ht := rtCtx_text $$ HC
-  ihave #Hc := vm_call_code $$ Ht
+  ihave #Hc := vb_vm_call_code $$ Ht
   have hW : 30 ≤ vcW nj d := by unfold vcW vcR; omega
   have e8 : sp - 8 = sp - BitVec.ofNat 64 (8 * vcW nj d) + BitVec.ofNat 64 (8 * (vcW nj d - 1)) := by
     generalize vcW nj d = V at hW hsl ⊢; bv_omega
@@ -161,7 +161,7 @@ spec_holds vm_call_spec := by
   all_goals try mside
   xstep Hc
   xstep Hc
-  ihave ⟨%c, %l, Hcnt, Hlim, HWc⟩ := rtWorld_gcCL $$ HW
+  ihave ⟨%c, %l, Hcnt, Hlim, HWc⟩ := vb_rtWorld_gcCL $$ HW
   rw [ptsN_eq_bytes 8 &gc_count#64 c, ptsN_eq_bytes 8 &gc_limit#64 l]
   xstep Hc with Hlim (v := l)
   all_goals vc_side (try pside)
@@ -177,7 +177,7 @@ spec_holds vm_call_spec := by
     ihave ⟨Hg, H32⟩ := (slots_split (b := sp - 32) 26 3 (by bv_omega)).1 $$ Hg
     ihave ⟨H32, H24⟩ := (slots_split (b := sp - 24) 1 2 (by bv_omega)).1 $$ H32
     ihave ⟨H24, H16⟩ := (slots_split (b := sp - 16) 1 1 (by bv_omega)).1 $$ H24
-    ihave ⟨H16, ⟨%w12, H12⟩⟩ := slot_w4.1 $$ H16
+    ihave ⟨H16, ⟨%w12, H12⟩⟩ := vb_slot_w4.1 $$ H16
     ihave ⟨⟨%w24, H24⟩, -⟩ := slots_succ.1 $$ H24
     ihave ⟨⟨%w32, H32⟩, -⟩ := slots_succ.1 $$ H32
     rw [show sp - 16 + 4 = sp - 12 by bv_omega, ptsN_eq_bytes 4 (sp - 12) w12,
@@ -206,7 +206,7 @@ spec_holds vm_call_spec := by
       simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     have g6 : (f .GPR)[6]! = Gr[6]! + BitVec.ofNat 64 (8 * vs.length) := by
       simp (disch := decide) only [hgpr, e0, gpr32, vector_set!_getElem!_ne, vector_set!_getElem!_self]
-      rw [hargc, sx_shl3 hvl]
+      rw [hargc, vb_sx_shl3 hvl]
     clear e0 e1 e2 hgpr
     generalize hF : f .GPR = F at *
     obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4053ac#64 := ⟨_, rfl⟩
@@ -232,7 +232,7 @@ spec_holds vm_call_spec := by
     have hBE : B = Ee - 0x800000#64 := by
       apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_sub]; simp; omega
     rw [← hBE]
-    ihave ⟨%vals, %hvals, Hgv, Hgcl⟩ := globals_vstk $$ HGl
+    ihave ⟨%vals, %hvals, Hgv, Hgcl⟩ := vb_globals_vstk $$ HGl
     ihave Hvs := (vstk_roots rs vs hblo).1 $$ [Hrs Hvs]
     · iframe
     ihave HW := HWc $$ Hcnt Hlim
@@ -277,7 +277,7 @@ spec_holds vm_call_spec := by
         simp (disch := decide) only [kk]
     have h2 : (f .GPR)[2]! = Gr[2]! := by
       simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self]
-      rw [hargc, zx32 hvl]
+      rw [hargc, vb_zx32 hvl]
     have h4 : (f .GPR)[4]! = sp := by
       simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h42]
       bv_omega
@@ -290,7 +290,7 @@ spec_holds vm_call_spec := by
     rw [← ptsN_eq_bytes 4 (sp - 12) _, ← ptsN_eq_bytes 8 (sp - 24) Gr[7]!,
       ← ptsN_eq_bytes 8 (sp - 8) Gr[5]!, ← bytesOf_qword 0x4053ac#64,
       ← ptsN_eq_bytes 8 (sp - 32) _]
-    ihave H16 := slot_w4.2 $$ [H16 H12]
+    ihave H16 := vb_slot_w4.2 $$ [H16 H12]
     · iframe H16; rw [show sp - 16 + 4 = sp - 12 by bv_omega]; iexists _; iexact H12
     ihave H32 := slots_of_ptsN $$ H32
     ihave H24 := slots_of_ptsN $$ H24
