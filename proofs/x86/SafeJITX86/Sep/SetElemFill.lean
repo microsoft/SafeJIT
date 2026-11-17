@@ -22,7 +22,7 @@ def seLoopK (E : CoPset) (Φ : Byte → IP) (Gr : Vector (BitVec 64) 16) (b : Ad
 /-- The fill loop at `0x407dc0`, at word `j` of `n`. -/
 abbrev seLoop (E : CoPset) (Φ : Byte → IP) (Gr : Vector (BitVec 64) 16) (b : Addr) (n j : Nat) : Prop :=
   ∀ f : Regs, Cfg f → f .RIP = 0x407dc0#64 → f .GPR = fillG Gr b j →
-    ⊢ codeAt 0x407c50#64 seCode -∗
+    ⊢ codeAt 0x407c50#64 seElCode -∗
       bytesAt b rwPerm (wordsBytes (List.replicate j undefV)) -∗
       anyBytes (b + BitVec.ofNat 64 (8 * j)) (8 * (n - j)) -∗
       seLoopK E Φ Gr b n -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}

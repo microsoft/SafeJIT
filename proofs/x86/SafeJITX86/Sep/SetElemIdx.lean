@@ -64,9 +64,9 @@ theorem se_idx {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     (h3 : (f .GPR)[3]! = p) (h4 : (f .GPR)[4]! = sp - 40) (h5 : (f .GPR)[5]! = Gr[2]!)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 i) (h14 : (f .GPR)[14]! = Gr[14]!)
     (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk Gr[2]! -∗ codeAt 0x407c50#64 seCode -∗ □ objAt p .arr -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk Gr[2]! -∗ codeAt 0x407c50#64 seElCode -∗ □ objAt p .arr -∗
       rtWorld -∗ seFr sp Gr -∗ slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ joinSt nj -∗
-      bytesQ sp dq' pm' (qword ra) -∗ seK E Φ Gr sp ra dq' pm' nj -∗
+      bytesQ sp dq' pm' (qword ra) -∗ seElK E Φ Gr sp ra dq' pm' nj -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #HΦ #Hv #Hc #Ha HW Fr Hs HJ Hra K
   ihave ⟨%os, %vs, Hraw, Hvs, Hos, HS, HE, HA, Hcl⟩ := rtWorld_arrA $$ Ha HW
@@ -208,9 +208,9 @@ theorem se_int {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     (hrip : f .RIP = 0x407d08#64)
     (h3 : (f .GPR)[3]! = p) (h4 : (f .GPR)[4]! = sp - 40) (h5 : (f .GPR)[5]! = Gr[2]!)
     (h6 : (f .GPR)[6]! = x) (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk Gr[2]! -∗ codeAt 0x407c50#64 seCode -∗ □ objAt p .arr -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk Gr[2]! -∗ codeAt 0x407c50#64 seElCode -∗ □ objAt p .arr -∗
       rtWorld -∗ seFr sp Gr -∗ slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ joinSt nj -∗
-      bytesQ sp dq' pm' (qword ra) -∗ seK E Φ Gr sp ra dq' pm' nj -∗
+      bytesQ sp dq' pm' (qword ra) -∗ seElK E Φ Gr sp ra dq' pm' nj -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #HΦ #Hv #Hc #Ha HW Fr Hs HJ Hra K
   have q0 : gpr32 f 6 = BitVec.setWidth 32 x := by rw [gpr32, h6]
@@ -248,15 +248,15 @@ local macro "se_c" : tactic => `(tactic|
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 16000000 in
 /-- `0x407cbc`: a non-`int32` index: `to_number`, then the range and integrality checks. -/
-theorem se_num {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm} {nj : Nat}
+theorem seEl_num {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm} {nj : Nat}
     {pm : Perm} {Gr : Vector (BitVec 64) 16} {f : Regs} {p : Addr} {x : BitVec 64}
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 8 * seWx nj ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
     (hrip : f .RIP = 0x407cbc#64)
     (h3 : (f .GPR)[3]! = p) (h4 : (f .GPR)[4]! = sp - 40) (h5 : (f .GPR)[5]! = Gr[2]!)
     (h6 : (f .GPR)[6]! = x) (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk Gr[2]! -∗ □ valOk x -∗ codeAt 0x407c50#64 seCode -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk Gr[2]! -∗ □ valOk x -∗ codeAt 0x407c50#64 seElCode -∗
       □ objAt p .arr -∗ rtWorld -∗ seFr sp Gr -∗ slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗
-      joinSt nj -∗ bytesQ sp dq' pm' (qword ra) -∗ seK E Φ Gr sp ra dq' pm' nj -∗
+      joinSt nj -∗ bytesQ sp dq' pm' (qword ra) -∗ seElK E Φ Gr sp ra dq' pm' nj -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #HΦ #Hv #Hx #Hc #Ha HW Fr Hs HJ Hra K
   ihave #Hl := ge_lim $$ HC

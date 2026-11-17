@@ -82,18 +82,18 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
 set_option maxHeartbeats 8000000 in
 /-- `0x407dd0`: set the length to `i + 1`, then store at `0x407d1b`. -/
-theorem se_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm} {nj : Nat}
+theorem seEl_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm} {nj : Nat}
     {Gr : Vector (BitVec 64) 16} {f : Regs} {p d : Addr} {i : Nat} {x : BitVec 32}
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 8 * seWx nj ≤ sp.toNat) (hrip : f .RIP = 0x407dd0#64)
     (hi : i + 1 < 2 ^ 32) (h3 : (f .GPR)[3]! = p) (h4 : (f .GPR)[4]! = sp - 40)
     (h5 : (f .GPR)[5]! = Gr[2]!) (h7 : (f .GPR)[7]! = d) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 i)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x407c50#64 seCode -∗ ptsN (p + 4#64) (.own 1) rwPerm 4 x -∗
+    ⊢ codeAt 0x407c50#64 seElCode -∗ ptsN (p + 4#64) (.own 1) rwPerm 4 x -∗
       (ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (i + 1)) -∗ ∃ w,
         ptsN (d + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 w ∗
         (ptsN (d + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 Gr[2]! -∗ rtWorld)) -∗ seFr sp Gr -∗
       slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ joinSt nj -∗
-      bytesQ sp dq' pm' (qword ra) -∗ seK E Φ Gr sp ra dq' pm' nj -∗
+      bytesQ sp dq' pm' (qword ra) -∗ seElK E Φ Gr sp ra dq' pm' nj -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hal Q Fr Hs HJ Hra K
   generalize hF : f .GPR = F0 at *
@@ -118,7 +118,7 @@ theorem se_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
 
 set_option maxHeartbeats 4000000 in
 /-- `0x407dd0` with the opened array: reassemble it around the stored slot. -/
-theorem se_tail' {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm} {nj : Nat}
+theorem seEl_tail' {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm} {nj : Nat}
     {Gr : Vector (BitVec 64) 16} {f : Regs} {p d : Addr} {vs : List (BitVec 64)} {rest : List Byte}
     {cap i : Nat} {x : BitVec 32} {w : BitVec 64}
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 8 * seWx nj ≤ sp.toNat) (hrip : f .RIP = 0x407dd0#64)
@@ -128,7 +128,7 @@ theorem se_tail' {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
     (h3 : (f .GPR)[3]! = p) (h4 : (f .GPR)[4]! = sp - 40)
     (h5 : (f .GPR)[5]! = Gr[2]!) (h7 : (f .GPR)[7]! = d) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 i)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x407c50#64 seCode -∗ ptsN (p + 4#64) (.own 1) rwPerm 4 x -∗
+    ⊢ codeAt 0x407c50#64 seElCode -∗ ptsN (p + 4#64) (.own 1) rwPerm 4 x -∗
       ptsN (p + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ anyBytes (p + 12#64) 4 -∗
       ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) -∗
       mpad d (8 * cap) -∗ bytesAt d rwPerm (wordsBytes vs) -∗
@@ -138,10 +138,10 @@ theorem se_tail' {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
       bytesAt (d + BitVec.ofNat 64 (8 * i) + 8#64) rwPerm (rest.drop (8 * (i - vs.length) + 8)) -∗
       ([∗list] v ∈ vs, valOk v) -∗ □ valOk Gr[2]! -∗ (arrBody p -∗ rtWorld) -∗ seFr sp Gr -∗
       slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ joinSt nj -∗
-      bytesQ sp dq' pm' (qword ra) -∗ seK E Φ Gr sp ra dq' pm' nj -∗
+      bytesQ sp dq' pm' (qword ra) -∗ seElK E Φ Gr sp ra dq' pm' nj -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hal Hacap Hpad Hd Hdh Hdp Hb1 Hfill He Hb4 Hvs #Hv Hcl Fr Hs HJ Hra K
-  iapply (se_tail hpr' hcfg hsl hrip (by omega) h3 h4 h5 h7 h12 h14 h15) $$ Hc Hal [Hacap Hpad Hd Hdh Hdp
+  iapply (seEl_tail hpr' hcfg hsl hrip (by omega) h3 h4 h5 h7 h12 h14 h15) $$ Hc Hal [Hacap Hpad Hd Hdh Hdp
     Hb1 Hfill He Hb4 Hvs Hcl] Fr Hs HJ Hra K
   iintro Hal
   iexists w
@@ -165,13 +165,13 @@ theorem se_fill {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (h4 : (f .GPR)[4]! = sp - 40) (h5 : (f .GPR)[5]! = Gr[2]!) (h7 : (f .GPR)[7]! = d)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 i) (h14 : (f .GPR)[14]! = Gr[14]!)
     (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x407c50#64 seCode -∗ ptsN (p + 4#64) (.own 1) rwPerm 4 x -∗
+    ⊢ codeAt 0x407c50#64 seElCode -∗ ptsN (p + 4#64) (.own 1) rwPerm 4 x -∗
       ptsN (p + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ anyBytes (p + 12#64) 4 -∗
       ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) -∗
       mpad d (8 * cap) -∗ bytesAt d rwPerm (wordsBytes vs ++ rest) -∗
       ([∗list] v ∈ vs, valOk v) -∗ □ valOk Gr[2]! -∗ (arrBody p -∗ rtWorld) -∗ seFr sp Gr -∗
       slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ joinSt nj -∗
-      bytesQ sp dq' pm' (qword ra) -∗ seK E Φ Gr sp ra dq' pm' nj -∗
+      bytesQ sp dq' pm' (qword ra) -∗ seElK E Φ Gr sp ra dq' pm' nj -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hal Hacap Hpad Hd Hdh Hdp Hdat Hvs #Hv Hcl Fr Hs HJ Hra K
   have hr' : 8 * (i + 1 - vs.length) ≤ rest.length := by
@@ -195,7 +195,7 @@ theorem se_fill {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
       simp only [List.replicate_zero, wordsBytes, List.flatMap_nil, bytesQ_nil]
       iempintro
     iclear Hany
-    iapply (se_tail' hpr' hcfg hsl hrip hli hic hcap hr hdm (by rw [hgpr]; exact h3)
+    iapply (seEl_tail' hpr' hcfg hsl hrip hli hic hcap hr hdm (by rw [hgpr]; exact h3)
       (by rw [hgpr]; exact h4) (by rw [hgpr]; exact h5) (by rw [hgpr]; exact h7) (by rw [hgpr]; exact h12)
       (by rw [hgpr]; exact h14) (by rw [hgpr]; exact h15)) $$ Hc Hal Hacap Hpad Hd Hdh Hdp Hb1 Hfill He Hb4
       Hvs Hv Hcl Fr Hs HJ Hra K
@@ -256,7 +256,7 @@ theorem se_fill {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
       Hdp Hb1 He Hb4 Hvs Hcl Fr Hs HJ Hra K]
   · unfold seLoopK
     iintro %f' %⟨hc', hrp, hg'⟩ Hfill
-    iapply (se_tail' hpr' hc' hsl hrp hli hic hcap hr hdm
+    iapply (seEl_tail' hpr' hc' hsl hrp hli hic hcap hr hdm
       (by rw [hg']; simp (disch := decide) only [fillG, vector_set!_getElem!_ne]; exact g3)
       (by rw [hg']; simp (disch := decide) only [fillG, vector_set!_getElem!_ne]; exact g4)
       (by rw [hg']; simp (disch := decide) only [fillG, vector_set!_getElem!_ne]; exact g5)

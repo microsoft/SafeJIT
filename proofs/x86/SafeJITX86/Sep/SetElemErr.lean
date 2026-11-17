@@ -73,7 +73,7 @@ theorem se_cst {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat} {pm : Perm
     (hfs : fs.length < 2 ^ 64)
     (hcfg : Cfg f) (hsl : 8 * seWx nj ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
     (hrip : f .RIP = pc) (h4 : (f .GPR)[4]! = sp - 40) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x407c50#64 seCode -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x407c50#64 seElCode -∗
       slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ rtWorld -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #HΦ #Hc Hs HW
@@ -120,7 +120,7 @@ theorem se_tyErr {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat} {pm : Pe
     (hcfg : Cfg f) (hsl : 8 * seWx nj ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
     (hrip : f .RIP = 0x407df5#64) (h4 : (f .GPR)[4]! = sp - 40) (h7 : (f .GPR)[7]! = a)
     (hv : a = 0xfffa000000000002#64 ∨ a = 0xfffa000000000003#64) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x407c50#64 seCode -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x407c50#64 seElCode -∗
       slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ rtWorld -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #HΦ #Hc Hs HW

@@ -60,7 +60,7 @@ spec_holds rt_set_elem_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #HC #HΦ #Ha #Hi #Hv Hs HW HJ Hra K
   ihave #Ht := rtCtx_text $$ HC
-  ihave #Hc := se_code $$ Ht
+  ihave #Hc := seEl_code $$ Ht
   ihave ⟨Hs, ⟨%w3, H3⟩, ⟨%w5, H5⟩, ⟨%w12, H12⟩, ⟨%w13, H13⟩⟩ := se_open hsl $$ Hs
   rw [ptsN_eq_bytes 8 (sp - 8) w13, ptsN_eq_bytes 8 (sp - 16) w12, ptsN_eq_bytes 8 (sp - 24) w5,
     ptsN_eq_bytes 8 (sp - 32) w3]
@@ -167,7 +167,7 @@ spec_holds rt_set_elem_spec := by
             ((g 4 (by decide)).trans h4d) ((g 5 (by decide)).trans h5d) ((g 6 (by decide)).trans h6d)
             ((g 14 (by decide)).trans h14d) ((g 15 (by decide)).trans h15d)) $$
             HC HΦ Hv Hc Ho HW Fr Hs HJ Hra K
-        · iapply (se_num (pm := pm) hpr' hcfg hsl hal hrip ((g 3 (by decide)).trans h3p)
+        · iapply (seEl_num (pm := pm) hpr' hcfg hsl hal hrip ((g 3 (by decide)).trans h3p)
             ((g 4 (by decide)).trans h4d) ((g 5 (by decide)).trans h5d) ((g 6 (by decide)).trans h6d)
             ((g 14 (by decide)).trans h14d) ((g 15 (by decide)).trans h15d)) $$
             HC HΦ Hv Hi Hc Ho HW Fr Hs HJ Hra K

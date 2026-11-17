@@ -33,7 +33,7 @@ theorem se_dbl {E : CoPset} {Φ : Byte → IP} {Gq : Vector (BitVec 64) 16} (i :
     (h12 : Gq[12]! = BitVec.ofNat 64 i) :
     ∀ (n c : Nat) (f : Regs), i + 1 - c ≤ n → 0 < c → c ≤ i → Cfg f → f .RIP = 0x407d58#64 →
       f .GPR = Gq.set! 13 (BitVec.ofNat 64 c) →
-      ⊢ codeAt 0x407c50#64 seCode -∗
+      ⊢ codeAt 0x407c50#64 seElCode -∗
         (∀ f' c', ⌜i < c' ∧ c' ≤ 2 * i ∧ Cfg f' ∧ f' .RIP = 0x407d60#64 ∧
           f' .GPR = Gq.set! 13 (BitVec.ofNat 64 c')⌝ -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -104,7 +104,7 @@ theorem se_grow {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (h7 : (f .GPR)[7]! = d) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 i)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 cap) (h14 : (f .GPR)[14]! = Gr[14]!)
     (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk Gr[2]! -∗ codeAt 0x407c50#64 seCode -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk Gr[2]! -∗ codeAt 0x407c50#64 seElCode -∗
       ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 vs.length) -∗
       ptsN (p + 8#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ anyBytes (p + 12#64) 4 -∗
       ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ ptsN (d - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 (8 * cap)) -∗
@@ -112,7 +112,7 @@ theorem se_grow {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
       (arrBody p -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ rtWorld) -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ seFr sp Gr -∗
       slots (sp - BitVec.ofNat 64 (8 * seWx nj)) (tnWx nj + 2) -∗ joinSt nj -∗
-      bytesQ sp dq' pm' (qword ra) -∗ seK E Φ Gr sp ra dq' pm' nj -∗
+      bytesQ sp dq' pm' (qword ra) -∗ seElK E Φ Gr sp ra dq' pm' nj -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #HΦ #Hv #Hc Hal Hacap Hpad Hd Hdh Hdp Hdat Hvs Hcl Hos HS He HA Fr Hs HJ Hra K
   ihave #Ht := rtCtx_text $$ HC
