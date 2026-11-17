@@ -196,4 +196,60 @@ theorem vb_bint {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
     · rw [hk] at hrip; simp [vbBjt] at hrip
       vb_bi_fin vb_bt_cc1a
 
+set_option maxHeartbeats 8000000 in
+/-- `0x4055a4`: the operands' tags (in RDI, RSI) select the int fast path or the slow path. -/
+theorem vb_btag {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Addr} {fi : FnInfo}
+    [SafeJIT.Holds rt_binop_spec.Stmt]
+    (hfx : VbFx A p fi) {HG1 : HeapGS} {f : Regs} {pc op : Nat} {ls st : List (BitVec 64)} {n : Nat}
+    (hr : VbBR A p fi f pc op (ls.length + st.length)) (hp : VbBP A fi pc op ls st n)
+    (h0 : (f .GPR)[0]! = BitVec.ofNat 64 op) (hop8 : 8 ≤ op) (hop26 : op ≤ 26)
+    (hrip : f .RIP = 0x4055a4#64) :
+    ⊢ vbCx Φ A -∗ □ vbLoop HG0 E Φ A p fi -∗ □ valOk (HG := HG1) (f .GPR)[7]! -∗
+      □ valOk (HG := HG1) (f .GPR)[6]! -∗
+      vstk (HG := HG1) A.a (ls ++ st) -∗ slots (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) 1 -∗
+      slots (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))) (n + 1) -∗
+      vbBF (HG := HG1) HG0 E Φ A p fi (A.a + BitVec.ofNat 64 (8 * (ls.length + st.length + 1))) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  vb_bi_pre
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  split at hrip
+  · guard_hyp hrip : f .RIP = 0x405ac0#64
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    split at hrip
+    · guard_hyp hrip : f .RIP = 0x4055f4#64
+      vb_bi_fin vb_b4f4
+    · guard_hyp hrip : f .RIP = 0x405ad2#64
+      have h0f : (f .GPR)[0]! = BitVec.ofNat 64 op := by
+        simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h0]
+      have hR : VbBR A p fi f pc op (ls.length + st.length) := by
+        refine ⟨hcfg, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+          simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h3, h4, h5, h12, h13, h14, h15]
+      have m7 : (f .GPR)[7]! = va := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, hva]
+      have m6 : (f .GPR)[6]! = vb := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, hvb]
+      have VP := vb_bint (HG0 := HG0) (E := E) (Φ := Φ) (HG1 := HG1) hfx hR hp h0f hop8 hop26 (by rw [hrip])
+      rw [m7, m6] at VP
+      iapply VP $$ HX IH Ha Hb Hv Ht Hsl Hfr
+  · guard_hyp hrip : f .RIP = 0x4055bf#64
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    split at hrip
+    all_goals try (guard_hyp hrip : f .RIP = 0x4055cd#64; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc)
+    all_goals
+      xstep Hc
+      xstep Hc
+      xstep Hc
+      split at hrip
+      · guard_hyp hrip : f .RIP = 0x40561b#64
+        vb_bi_fin vb_b1b
+      · guard_hyp hrip : f .RIP = 0x4055f4#64
+        vb_bi_fin vb_b4f4
+
 end SafeJIT.X86.Sep
