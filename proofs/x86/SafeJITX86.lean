@@ -592,3 +592,17 @@ import SafeJITX86.Jit.Frame
 import SafeJITX86.Jit.XStart
 import SafeJITX86.Jit.XFinal
 import SafeJITX86.Jit.XExit
+import SafeJITX86.Jit.XBinStep
+import SafeJITX86.Jit.XBinBridge
+import SafeJITX86.Jit.XBinExec
+import SafeJITX86.Jit.XBinSeq
+import SafeJITX86.Jit.XBinIns
+import SafeJITX86.Jit.XBinRes
+import SafeJITX86.Jit.XBinTy
+import SafeJITX86.Jit.XBinRun
+import SafeJITX86.Jit.XBinGen
+import SafeJITX86.Jit.XBinTyped
+import SafeJITX86.Jit.XBinUn
+import SafeJITX86.Jit.XBinDbl
+import SafeJITX86.Jit.XBinInt
+import SafeJITX86.Jit.XBinDblB
