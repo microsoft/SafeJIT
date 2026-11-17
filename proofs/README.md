@@ -34,6 +34,28 @@ from an initial state of the program is *not stuck*. The process language
 | a syscall outside the contract (unknown number, bad pointer, bad flags) | `-EFAULT`/`-EINVAL`/... | no step |
 | `exit_group(n)` | exit | value `n` |
 
+### Functional correctness of the execution tiers
+
+Beyond safety, the proof threads a refinement of the bytecode semantics `Bc.Step`
+(`Sep/BcSem.lean`) through both execution tiers. `Bc.Step` is exact on the program counter,
+the locals, the operand stack and the constants. The runtime, the heap and calls are oracles:
+the results of binops, unops, heap accesses, calls and globals are left unconstrained.
+
+* **The JIT** (`JH` in `Sep/Interp.lean`): entering JIT code at `⟨pc, ls, st⟩` either returns
+  `r` with `Bc.Returns ⟨pc, ls, st⟩ r`, or deoptimizes to a frame reachable by `Bc.Steps`.
+* **The interpreter**: the interpreter's frame (`rsFr`, `Sep/Intf/InterpRun.lean`) carries
+  `Bc.Steps` from the function's entry state `⟨0, entryLs fi vs, []⟩`. Every opcode, OSR entry
+  and deoptimization extends this.
+* **`vm_call`** (`VC`): its continuation receives `callSpec c vs r`. If the callee `c` is a
+  bytecode function, then `r` is a `Bc.Returns` of its entry frame, whichever tiers ran it.
+
+Limitations:
+
+* `Truthy` only covers booleans.
+* Constants may be reboxed integers.
+* `callSpec` says nothing about native callees.
+* None of this appears in the top-level `Safe` statement: it is an invariant of the proof.
+
 ## The trusted base
 
 * **The Sail RISC-V model** and the free-monad Sail library (`vendor/lean-sail`).
