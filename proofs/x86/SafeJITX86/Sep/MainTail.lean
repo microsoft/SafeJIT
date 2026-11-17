@@ -248,6 +248,77 @@ theorem mn_vmc {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : D
   iapply (mn_take (vcW 0 0) (by omega) hsl).2
   iframe HL Hv8 H0
 
+theorem mn_vmRo_opt {Ee : Addr} {ob : List Byte} : vmRo Ee ob ⊢ bytesQ &opt#64 .discard rwPerm ob := by
+  unfold vmRo; iintro ⟨-, -, H, -⟩; iexact H
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 16000000 in
+/-- `0x40118b`: `compile_program(buf, fname)`, then `mn_vmc`. -/
+theorem mn_cp {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DFrac} {pm' : Perm}
+    {Gr : Vector (BitVec 64) 16} {pm pf : Perm} {Ee B a buf : Addr} {ob bs fname : List Byte}
+    (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x40118b#64)
+    (h4 : (f .GPR)[4]! = S - 40) (h15 : (f .GPR)[15]! = Gr[15]!)
+    (h13 : (f .GPR)[13]! = a) (h12 : (f .GPR)[12]! = buf)
+    (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat)
+    (hBE : Ee - 0x800000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x800000 = Ee.toNat)
+    (hob : ob.getD 14 0 = 0) (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0)
+    (hbs : bs.length ≤ 2 ^ 30) (hb0 : 0 < buf.toNat) (hbe : buf.toNat + bs.length < 2 ^ 64) :
+    ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ vmRo Ee ob -∗
+      □ cstrQ a .discard pf fname -∗ bytesAt buf rwPerm (bs ++ [0]) -∗ cpVars -∗
+      slots B 0x100000 -∗ slots (mnLo S) (mW + 1) -∗ rtWorld -∗ globalsInv -∗ joinSt 0 -∗ cdIs 0 -∗
+      mnSaved S Gr -∗ mnK E Φ S ra dq' pm' Gr -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HV #HP #HC #HΦ #HR #Hn Hb Hcv Hk Hs HW HGl HJ HD HS K
+  ihave #HΦ1 := HΦ $$ %(1 : Byte)
+  ihave #Ho := mn_vmRo_opt $$ HR
+  ihave ⟨%hro, -⟩ := mn_vmRo $$ HR
+  have hm := mn_mW
+  ihave ⟨HL, Hv8, Hr⟩ := (mn_take cpW (by omega) hsl).1 $$ Hs
+  ihave ⟨%w, Hr⟩ := mn_unslot $$ Hr
+  generalize hG : f .GPR = Gr0 at *
+  xstep Hc
+  xstep Hc
+  have e1 := hgpr
+  have a5 : (f .GPR)[4]! - 8 = S - 48 := by
+    rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; bv_omega
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x401196#64 := ⟨_, rfl⟩
+  clear_stale
+  generalize hG1 : f .GPR = G1 at *
+  xstep Hc with Hr writes (bytesOf 8 ra1)
+  all_goals (try (rw [a5]))
+  all_goals (try (subst hra1; mside))
+  have k4 : (f .GPR)[4]! = S - 48 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a5]
+  have k6 : (f .GPR)[6]! = a := by
+    rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h13]
+  have k7 : (f .GPR)[7]! = buf := by
+    rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h12]
+  have k15 : (f .GPR)[15]! = Gr[15]! := by
+    rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, h15]
+  ihave H0 : bytesQ (S - 48) (.own 1) rwPerm (qword ra1) $$ [Hr]
+  · rw [← bytesOf_qword]; iexact Hr
+  unfold CP
+  iapply HP $$ %E %Φ %ra1 %(.own 1) %rwPerm %f %pm %pf %ob %bs %fname
+    %⟨hcfg, hrip, rfl, by rw [k4]; bv_omega, by rw [k4]; bv_omega, hro.1, hob, hbs, hfp, hfn,
+      by rw [k6]; exact ha, by rw [k7]; exact hb0, by rw [k7]; exact hbe⟩ HC HΦ1 Ho [] [Hb] Hcv [Hv8] HW HGl [H0]
+  · rw [k6]; iexact Hn
+  · rw [k7]; iexact Hb
+  · rw [k4]; iexact Hv8
+  · rw [k4]; iexact H0
+  rw [k4]
+  iintro %f %hx ⟨#Hv, Hv8, HW, HGl⟩ H0
+  obtain ⟨hcfg, hrip, h41, hcs⟩ := hx
+  rw [hra1] at hrip
+  have j15 : (f .GPR)[15]! = Gr[15]! := (hcs 15 (by simp [calleeSaved])).trans k15
+  have j4 : (f .GPR)[4]! = S - 40 := by rw [h41]; bv_omega
+  ihave H0 := mn_slot $$ H0
+  ihave Hs := (mn_take cpW (by omega) hsl).2 $$ [HL Hv8 H0]
+  · iframe HL Hv8 H0
+  iapply mn_vmc hpr' hcfg hrip j4 j15 rfl hal hsl hBE hB hE $$ Hc HV HC HΦ HR Hv Hk Hs [HW HGl HJ HD] HS K
+  isplitl [HW]; · iexact HW
+  isplitl [HGl]; · iexact HGl
+  isplitl [HJ]; · iexact HJ
+  iexact HD
+
 end tail
 
 end SafeJIT.X86.Sep
