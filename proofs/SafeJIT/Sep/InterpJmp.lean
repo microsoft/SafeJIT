@@ -780,7 +780,7 @@ theorem osr_jit {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)
   have hfg : FKeep f f' := hg.trans hg'
   have hx'0 : x' 0 = 0 := (hyx 0 (by decide)).trans h0
   icases Hw with ⟨HW, HG, HJ, HD⟩
-  icases R with (⟨%h10, F0, F8, F16, ⟨%r, F24, #Hr⟩, Hs⟩ | ⟨%h10, %pc', %ls', %st', %n', %hh, Hfa⟩)
+  icases R with (⟨%h10, F0, F8, F16, ⟨%r, F24, #Hr, %_⟩, Hs⟩ | ⟨%h10, %pc', %ls', %st', %n', %hh, Hfa⟩)
   · sl_step Hc
     simp (config := {decide := true}) only [h10, ↓reduceIte, not_true]
     have hx'2 : x' 2 = x 2 - 160 := (hc 2 (by decide)).trans hw2

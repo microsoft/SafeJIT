@@ -5,6 +5,7 @@ JIT's entry points (`jit_compile`, `jit_has_entry`, `jit_enter`). JIT code calls
 `vm_call` (through `rt_call`), so `jit_enter`'s specification may assume `▷ VC`.
 -/
 import SafeJIT.Sep.Epoch
+import SafeJIT.Sep.BcSem
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -218,10 +219,12 @@ def JH : IP := iprop(
       vmWorld (HG := HG') nj (d + 1) -∗
       ((⌜x' 10 = 0⌝ ∗ ptsN (x 11) (.own 1) rwPerm 8 p ∗
           ptsN (x 11 + 8) (.own 1) rwPerm 8 a ∗ anyBytes (x 11 + 16) 8 ∗
-          (∃ r : BitVec 64, ptsN (x 11 + 24) (.own 1) rwPerm 8 r ∗ □ valOk (HG := HG') r) ∗
+          (∃ r : BitVec 64, ptsN (x 11 + 24) (.own 1) rwPerm 8 r ∗ □ valOk (HG := HG') r ∗
+            ⌜Bc.Returns fi.fc fi.consts ⟨pc, ls, st⟩ r⌝) ∗
           slots a (ls.length + st.length + n)) ∨
         (⌜x' 10 = 1⌝ ∗ ∃ pc' ls' st' n', ⌜pc' < fi.fc.len ∧ ls'.length + st'.length + n' =
-          ls.length + st.length + n⌝ ∗ frameAt (HG := HG') (x 11) p fi a pc' ls' st' n')) -∗
+          ls.length + st.length + n ∧
+          Bc.Steps fi.fc fi.consts ⟨pc, ls, st⟩ ⟨pc', ls', st'⟩⌝ ∗ frameAt (HG := HG') (x 11) p fi a pc' ls' st' n')) -∗
       WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
     WP (AExpr.run ⟨&jit_enter#64, x, f⟩) {{ Φ }}))
 

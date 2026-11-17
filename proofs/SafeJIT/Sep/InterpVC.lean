@@ -502,7 +502,7 @@ theorem vc_enter {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j 
     · iexact F0
     · iapply ptsN_mv (by bv_omega) $$ F8
     · rw [show x 2 - 144 + 16 = x 2 - 128 by bv_omega]; iexact F16
-    · icases F24 with ⟨%r, F24, #Hr⟩; iexists r; iframe Hr; iapply ptsN_mv (by bv_omega) $$ F24
+    · icases F24 with ⟨%r, F24, #Hr, %_⟩; iexists r; iframe Hr; iapply ptsN_mv (by bv_omega) $$ F24
     · iapply slots_mvk rfl (by simp; omega) $$ Hs'
     · isplitl [HW]; · iexact HW
       isplitl [HG]; · iexact HG
