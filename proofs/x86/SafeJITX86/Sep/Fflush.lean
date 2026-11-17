@@ -234,7 +234,7 @@ omit G in
 theorem ex_w8 (x : BitVec 64) :
     (BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 x)))).setWidth 8 =
       x.setWidth 8 := by
-  bv_decide
+  ext i hi; simp [BitVec.getElem_setWidth]
 
 set_option maxHeartbeats 8000000 in
 spec_holds libc_exit_spec := by
