@@ -41,10 +41,10 @@ theorem bo_split_ts {sp : Addr} {nj : Nat} :
 
 theorem bo_split_err {sp : Addr} {nj : Nat} :
     slots (sp - BitVec.ofNat 64 (8 * boWx nj)) (t32Wx nj) ⊣⊢
-      slots (sp - BitVec.ofNat 64 (8 * boWx nj)) (t32Wx nj - 194) ∗ slots (sp - 96 - 1552) 194 := by
-  have e : t32Wx nj = t32Wx nj - 194 + 194 := by unfold t32Wx tnWx tsWx; omega
+      slots (sp - BitVec.ofNat 64 (8 * boWx nj)) (t32Wx nj - 196) ∗ slots (sp - 96 - 1568) 196 := by
+  have e : t32Wx nj = t32Wx nj - 196 + 196 := by unfold t32Wx tnWx tsWx; omega
   conv => lhs; rw [e]
-  exact slots_split _ 194 (by unfold boWx t32Wx tnWx tsWx; bv_omega)
+  exact slots_split _ 196 (by unfold boWx t32Wx tnWx tsWx; bv_omega)
 
 theorem bs_b1 : bytesOf 1 (0 : BitVec (8 * 1)) = [0] := by decide
 

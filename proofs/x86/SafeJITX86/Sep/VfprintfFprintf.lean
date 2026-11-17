@@ -105,7 +105,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.vfprintf_spec.Stmt]
 /-- `fprintf`'s postcondition. -/
 abbrev fpPost (sp : Addr) (Gr : Vector (BitVec 64) 16) (os : OS) (dqf : DFrac) (pf : Perm) (fs : List Byte)
     (dqo : DFrac) (po : Perm) (O : List (BitVec 64)) (ss : List StrR) : IP :=
-  iprop(∃ os', ⌜SameFds os os'⌝ ∗ slots (sp - 1552) 194 ∗ osIs os' ∗
+  iprop(∃ os', ⌜SameFds os os'⌝ ∗ slots (sp - 1568) 196 ∗ osIs os' ∗
     (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt Gr[7]! fd u af pos) ∗
     bytesQ Gr[6]! dqf pf (fs ++ [0]) ∗ argsAt (sp + 8) dqo po O ∗ strsAt ss ∗ bnAt eBn ∗ anyBytes eDig 780)
 
@@ -117,11 +117,11 @@ theorem fp_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (hpr' : pm'.r = true) (hpf : pf.r = true) (hpo : po.r = true) (h0 : 0 ∉ fs)
     (hm : m < 2 ^ 64) (hfs : fs.length < 2 ^ 64) (hpm : pm.r = true)
     (hvaR : VaF R O fs ⟨16, 48, 0⟩ args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr ≤ m)
-    (hfp : Gr[7]! ≠ 0) (hout : OutFd os fd) (hsl : 1560 ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
+    (hfp : Gr[7]! ≠ 0) (hout : OutFd os fd) (hsl : 1576 ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
     (hR : R.length = 22) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ff66#64)
     (h4 : (f .GPR)[4]! = sp - 216) (h7 : (f .GPR)[7]! = Gr[7]!) (h6 : (f .GPR)[6]! = Gr[6]!)
     (hcs : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]!) :
-    ⊢ textCode -∗ codeAt 0x40ff10#64 fpCode -∗ □ fmtRo pm -∗ slots (sp - 1552) 166 -∗ word8 (sp - 224) -∗
+    ⊢ textCode -∗ codeAt 0x40ff10#64 fpCode -∗ □ fmtRo pm -∗ slots (sp - 1568) 168 -∗ word8 (sp - 224) -∗
       word8 (sp - 216) -∗ word8 (sp - 208) -∗ word8 (sp - 200) -∗ word8 (sp - 192) -∗
       argsAt (sp - 184) (.own 1) rwPerm R -∗ word8 (sp - 8) -∗ osIs os -∗ fileAt Gr[7]! fd u af pos -∗
       bytesQ Gr[6]! dqf pf (fs ++ [0]) -∗ argsAt (sp + 8) dqo po O -∗ strsAt ss -∗ bnAt eBn -∗
@@ -190,7 +190,7 @@ theorem fp_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (pm := pm) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl hal' ‹pf.r = true› rfl hpo h0 hm hfs hpm
     hvaR hV (by rw [k 7 (by decide) (by decide) (by decide), h7]; exact hfp) hout (by rw [k4]; bv_omega)
   rw [k4, k2, k 7 (by decide) (by decide) (by decide), k 6 (by decide) (by decide) (by decide), h7, h6,
-    show sp - 224 - 1328 = sp - 1552 by bv_omega] at M
+    show sp - 224 - 1344 = sp - 1568 by bv_omega] at M
   ihave Hra : bytesQ (sp - 224) (.own 1) rwPerm (qword ra1) $$ [Hra]
   · rw [← bytesOf_qword]; iexact Hra
   iapply M $$ Ht HR Hs Hos HF HB [H208 H204 H200 H192 HA HO] HSs Hbn Hd Hra
@@ -232,13 +232,13 @@ theorem fp_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   rw [hR]
   ihave H216 := slots_of_word $$ H216
   ihave H8 := slots_of_word $$ H8
-  ihave Hs := slots_cat 166 1 (by bv_omega) $$ Hs Hra
-  ihave Hs := slots_cat 167 1 (by bv_omega) $$ Hs H216
-  ihave Hs := slots_cat 168 1 (by bv_omega) $$ Hs Hh
-  ihave Hs := slots_cat 169 1 (by bv_omega) $$ Hs Hov
-  ihave Hs := slots_cat 170 1 (by bv_omega) $$ Hs Hrs
-  ihave Hs := slots_cat 171 22 (by bv_omega) $$ Hs HR
-  ihave Hs := slots_cat 193 1 (by bv_omega) $$ Hs H8
+  ihave Hs := slots_cat 168 1 (by bv_omega) $$ Hs Hra
+  ihave Hs := slots_cat 169 1 (by bv_omega) $$ Hs H216
+  ihave Hs := slots_cat 170 1 (by bv_omega) $$ Hs Hh
+  ihave Hs := slots_cat 171 1 (by bv_omega) $$ Hs Hov
+  ihave Hs := slots_cat 172 1 (by bv_omega) $$ Hs Hrs
+  ihave Hs := slots_cat 173 22 (by bv_omega) $$ Hs HR
+  ihave Hs := slots_cat 195 1 (by bv_omega) $$ Hs H8
   iapply K $$ %f2 %⟨hcfg, hrip, ?_, ?_⟩ [Hs Hos HF HB HO HSs Hbn Hd] Hr
   · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [e4]; bv_omega
   · intro i hi
@@ -262,18 +262,18 @@ spec_holds fprintf_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht #HR Hs Hos HF HB HO HSs Hbn Hd Hr K
   ihave #Hc := fp_code $$ Ht
-  ihave ⟨Hs, H8, -⟩ := slots_pick (b := sp - 8) 193 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, HX⟩ := (slots_split (a := sp - 1552) (b := sp - 136) 177 16 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, H144, -⟩ := slots_pick (b := sp - 144) 176 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H152, -⟩ := slots_pick (b := sp - 152) 175 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H160, -⟩ := slots_pick (b := sp - 160) 174 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H168, -⟩ := slots_pick (b := sp - 168) 173 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H01⟩ := (slots_split (a := sp - 1552) (b := sp - 184) 171 2 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, H192, -⟩ := slots_pick (b := sp - 192) 170 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H200, -⟩ := slots_pick (b := sp - 200) 169 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H208, -⟩ := slots_pick (b := sp - 208) 168 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, H216, -⟩ := slots_pick (b := sp - 216) 167 0 rfl (by bv_omega) rfl $$ Hs
-  ihave ⟨Hs, Hra, -⟩ := slots_pick (b := sp - 224) 166 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H8, -⟩ := slots_pick (b := sp - 8) 195 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, HX⟩ := (slots_split (a := sp - 1568) (b := sp - 136) 179 16 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, H144, -⟩ := slots_pick (b := sp - 144) 178 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H152, -⟩ := slots_pick (b := sp - 152) 177 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H160, -⟩ := slots_pick (b := sp - 160) 176 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H168, -⟩ := slots_pick (b := sp - 168) 175 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H01⟩ := (slots_split (a := sp - 1568) (b := sp - 184) 173 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, H192, -⟩ := slots_pick (b := sp - 192) 172 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H200, -⟩ := slots_pick (b := sp - 200) 171 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H208, -⟩ := slots_pick (b := sp - 208) 170 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, H216, -⟩ := slots_pick (b := sp - 216) 169 0 rfl (by bv_omega) rfl $$ Hs
+  ihave ⟨Hs, Hra, -⟩ := slots_pick (b := sp - 224) 168 0 rfl (by bv_omega) rfl $$ Hs
   xstep Hc
   have g4 : (f .GPR)[4]! = sp - 216 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [hsp]; bv_omega

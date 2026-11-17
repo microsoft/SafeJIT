@@ -108,7 +108,7 @@ theorem ol_head (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   · -- any other key: `prop_name(c)`
     ihave HT := cTkX_intro $$ HL T1 T2
     ihave ⟨HPr, KGl⟩ := ol_props $$ HGl
-    ihave ⟨Hb, Hsp, S1⟩ := lo_open 244 (by omega) hsl (a := G0[4]! - 96 - 1952) (by bv_omega) $$ Lo
+    ihave ⟨Hb, Hsp, S1⟩ := lo_open 246 (by omega) hsl (a := G0[4]! - 96 - 1968) (by bv_omega) $$ Lo
     ihave ⟨⟨%w1, S0⟩, -⟩ := slots_succ.1 $$ S1
     rw [ptsN_eq_bytes 8 (G0[4]! - 96) w1]
     xstep Hc
@@ -137,7 +137,7 @@ theorem ol_head (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     clear hk3 hgpr h43 c4 c7 hG4 hG3 hcfg hrip hs r3 r4
     generalize hG3' : f3 .GPR = G3 at *
     ihave S0 := p_slot_of_qword $$ S0
-    ihave Lo := lo_close 244 (by omega) hsl (a := G0[4]! - 96 - 1952) (by bv_omega) $$ Hb Hsp S0
+    ihave Lo := lo_close 246 (by omega) hsl (a := G0[4]! - 96 - 1968) (by bv_omega) $$ Hb Hsp S0
     ihave HGl := KGl $$ HPr
     xstep Hc
     have d5 : (f3 .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 i := by
@@ -217,7 +217,7 @@ spec_holds object_literal_spec := by
   xstep Hc
   xstep Hc
   -- `emit_op(c, NEW_OBJECT)`
-  ihave ⟨Hb, Hsp, S1⟩ := lo_open 231 (by omega) hsl (a := G0[4]! - 96 - 1848) (by bv_omega) $$ Lo
+  ihave ⟨Hb, Hsp, S1⟩ := lo_open 233 (by omega) hsl (a := G0[4]! - 96 - 1864) (by bv_omega) $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w0]
   have hs88 : (f .GPR)[4]! = G0[4]! - 88 := by
@@ -253,7 +253,7 @@ spec_holds object_literal_spec := by
   have hG2 : OlG G0 (f2 .GPR) := hG1.ret hk2
   have g4 : (f2 .GPR)[4]! = G0[4]! - 88 := by rw [h42]; bv_omega
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := lo_close 231 (by omega) hsl (a := G0[4]! - 96 - 1848) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := lo_close 233 (by omega) hsl (a := G0[4]! - 96 - 1864) (by bv_omega) $$ Hb Hsp S0
   ihave ⟨%hb1, HE⟩ := emAt_ok $$ HE
   have ok1 : ExprOk e (e.emitOpEffect 42 (cPops 42) (cPushes 42)) opn 1 := by
     rw [ee_ins] at hb1 ⊢

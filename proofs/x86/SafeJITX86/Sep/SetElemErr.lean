@@ -12,11 +12,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-/-- The 194 words below `sp - 48` that `js_error` needs, out of `to_number`'s block. -/
+/-- The 196 words below `sp - 48` that `js_error` needs, out of `to_number`'s block. -/
 theorem se_js {sp : Addr} {nj : Nat} (_hsl : 8 * seWx nj ≤ sp.toNat) :
-    slots (sp - 48 - BitVec.ofNat 64 (8 * tnWx nj)) (tnWx nj) ⊢ slots (sp - 48 - 1552) 194 := by
-  have h := slots_split (a := sp - 48 - BitVec.ofNat 64 (8 * tnWx nj)) (b := sp - 48 - 1552)
-    (tnWx nj - 194) 194 (by unfold tnWx tsWx; bv_omega)
+    slots (sp - 48 - BitVec.ofNat 64 (8 * tnWx nj)) (tnWx nj) ⊢ slots (sp - 48 - 1568) 196 := by
+  have h := slots_split (a := sp - 48 - BitVec.ofNat 64 (8 * tnWx nj)) (b := sp - 48 - 1568)
+    (tnWx nj - 196) 196 (by unfold tnWx tsWx; bv_omega)
   rw [Nat.sub_add_cancel (by unfold tnWx tsWx; omega)] at h
   iintro H
   ihave ⟨-, H⟩ := h.1 $$ H

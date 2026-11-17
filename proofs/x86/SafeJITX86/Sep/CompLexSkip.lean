@@ -34,7 +34,7 @@ set_option maxHeartbeats 8000000 in
 /-- `0x4016ef`: `_` and `$` start identifiers, quotes strings, anything else is punctuation. -/
 theorem lx_chain (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4016ef#64)
     (hP : LInv G0 (f .GPR)) {o : Nat} {ln : BitVec 32}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hc0 : (bs ++ [0]).getD o 0 ≠ 0)
     (h5 : (f .GPR)[5]! = src + BitVec.ofNat 64 o) (h13 : gpr32 f 13 = ln) :
     ⊢ lxBody E Φ ra dq' pm' pm fa fn src bs G0 f o ln := by
@@ -69,7 +69,7 @@ set_option maxHeartbeats 8000000 in
 /-- `0x4015b4`: a letter starts an identifier, anything else goes on to `0x4016ef`. -/
 theorem lx_tail (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4015b4#64)
     (hP : LInv G0 (f .GPR)) {o : Nat} {ln : BitVec 32}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hc0 : (bs ++ [0]).getD o 0 ≠ 0)
     (h5 : (f .GPR)[5]! = src + BitVec.ofNat 64 o) (h13 : gpr32 f 13 = ln) :
     ⊢ lxBody E Φ ra dq' pm' pm fa fn src bs G0 f o ln := by
@@ -91,7 +91,7 @@ set_option maxHeartbeats 8000000 in
 /-- `0x40162c`: dispatch on the token's first byte (in BL), not NUL. -/
 theorem lx_disp (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40162c#64)
     (hP : LInv G0 (f .GPR)) {o : Nat} {ln : BitVec 32}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hol : o ≤ bs.length) (hc0 : (bs ++ [0]).getD o 0 ≠ 0)
     (h3 : BitVec.setWidth 8 (f .GPR)[3]! = (bs ++ [0]).getD o 0)
     (h5 : (f .GPR)[5]! = src + BitVec.ofNat 64 o) (h13 : gpr32 f 13 = ln) :
@@ -177,7 +177,7 @@ set_option maxHeartbeats 8000000 in
 /-- `0x40148f`: publish the line in `cur_line`, then EOF or a token. -/
 theorem lx_pe (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40148f#64)
     (hP : LInv G0 (f .GPR)) {o : Nat} {ln : BitVec 32}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hol : o ≤ bs.length)
     (h3 : BitVec.setWidth 8 (f .GPR)[3]! = (bs ++ [0]).getD o 0)
     (h5 : (f .GPR)[5]! = src + BitVec.ofNat 64 o) (h13 : gpr32 f 13 = ln) :
@@ -481,7 +481,7 @@ set_option maxHeartbeats 8000000 in
 /-- `0x4014e0`: a `/` at `src + o`, maybe starting a comment. -/
 theorem lx_cmt (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4014e0#64)
     (hP : LInv G0 (f .GPR)) {o : Nat} {ln : BitVec 32}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hol : o < bs.length) (hs : (bs ++ [0]).getD o 0 = 0x2f#8)
     (h5 : (f .GPR)[5]! = src + BitVec.ofNat 64 o) (h13 : gpr32 f 13 = ln)
     (hT : ∀ k, o < k → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401450#64 k) :
@@ -752,7 +752,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 /-- `0x401485`: more blanks, a comment, or the start of a token. -/
 theorem lx_p (hpr' : pm'.r = true) {o : Nat}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hW : (bs ++ [0]).getD o 0 ≠ 0 → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401460#64 o)
     (hT : ∀ k, o < k → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401450#64 k) :
     LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401485#64 o := by
@@ -807,7 +807,7 @@ theorem lx_top (hpr' : pm'.r = true) {o : Nat}
 
 /-- Every state of the blank and comment skipping, by induction on the bytes left. -/
 theorem lx_all (hpr' : pm'.r = true)
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30) :
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30) :
     ∀ d o, bs.length + 1 ≤ o + d →
       ((bs ++ [0]).getD o 0 ≠ 0 → LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401460#64 o) ∧
       LxSt E Φ ra dq' pm' pm fa fn src bs G0 0x401485#64 o ∧

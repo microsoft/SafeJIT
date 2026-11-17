@@ -446,10 +446,10 @@ theorem uo_fmt (a : List (BitVec 64)) (h : 1 ≤ a.length) :
 
 theorem uo_split_err {sp : Addr} {nj : Nat} (hsl : 8 * uoWx nj ≤ sp.toNat) :
     slots (sp - BitVec.ofNat 64 (8 * uoWx nj)) (t32Wx nj) ⊣⊢
-      slots (sp - BitVec.ofNat 64 (8 * uoWx nj)) (t32Wx nj - 194) ∗ slots (sp - 16 - 1552) 194 := by
-  have e : t32Wx nj = t32Wx nj - 194 + 194 := by unfold t32Wx tnWx tsWx; omega
+      slots (sp - BitVec.ofNat 64 (8 * uoWx nj)) (t32Wx nj - 196) ∗ slots (sp - 16 - 1568) 196 := by
+  have e : t32Wx nj = t32Wx nj - 196 + 196 := by unfold t32Wx tnWx tsWx; omega
   conv => lhs; rw [e]
-  exact slots_split _ 194 (by unfold uoWx t32Wx tnWx tsWx at hsl ⊢; bv_omega)
+  exact slots_split _ 196 (by unfold uoWx t32Wx tnWx tsWx at hsl ⊢; bv_omega)
 
 theorem uo_tab0 {pm : Perm} :
     rtCtx pm ⊢ bytesQ 0x413538#64 .discard pm (qword 0x407a20#64) :=

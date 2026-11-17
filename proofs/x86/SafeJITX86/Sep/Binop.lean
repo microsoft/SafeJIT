@@ -73,10 +73,10 @@ theorem bo_fmt (a : List (BitVec 64)) (h : 1 ≤ a.length) :
 
 theorem bo_split_bad {sp : Addr} {nj : Nat} :
     slots (sp - BitVec.ofNat 64 (8 * boWx nj)) (t32Wx nj) ⊣⊢
-      slots (sp - BitVec.ofNat 64 (8 * boWx nj)) (t32Wx nj - 194) ∗ slots (sp - 96 - 1552) 194 := by
-  have e : t32Wx nj = t32Wx nj - 194 + 194 := by unfold t32Wx tnWx tsWx; omega
+      slots (sp - BitVec.ofNat 64 (8 * boWx nj)) (t32Wx nj - 196) ∗ slots (sp - 96 - 1568) 196 := by
+  have e : t32Wx nj = t32Wx nj - 196 + 196 := by unfold t32Wx tnWx tsWx; omega
   conv => lhs; rw [e]
-  exact slots_split _ 194 (by unfold boWx t32Wx tnWx tsWx; bv_omega)
+  exact slots_split _ 196 (by unfold boWx t32Wx tnWx tsWx; bv_omega)
 
 theorem bo_case (t : BitVec 32)
     (h : ¬(BitVec.ofBool (t.usubOverflow 18#32) = 0#1 ∧ BitVec.ofBool (t - 18#32 == 0) = 0#1)) :

@@ -46,14 +46,14 @@ set_option maxHeartbeats 8000000 in
 /-- `0x402347`: `expect`'s error exit, `syntax_error(exF, s, cur.len, cur.start)`. -/
 theorem exp_err {E : CoPset} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte} {src : Addr}
     {bs : List Byte} {p : Perm} {s : List Byte} {G0 : Vector (BitVec 64) 16} {t : Tok}
-    (hp : p.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1960 ≤ G0[4]!.toNat)
+    (hp : p.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1976 ≤ G0[4]!.toNat)
     (hbs : bs.length ≤ 2 ^ 30) (hs0 : G0[6]! ≠ 0) (hsl32 : s.length < 2 ^ 32) (h0s : 0 ∉ s)
     (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) {f : Regs} (hcfg : Cfg f)
     (hrip : f .RIP = 0x402347#64) (h4 : (f .GPR)[4]! = G0[4]! - 72) (h3 : (f .GPR)[3]! = G0[7]!)
     (h5 : (f .GPR)[5]! = G0[6]!) :
     ⊢ codeAt 0x402330#64 expectCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗
       □ cstrQ src .discard rwPerm bs -∗ □ bytesQ G0[6]! .discard p (s ++ [0]) -∗
-      slots (G0[4]! - 1952) 235 -∗ rtWorld -∗ cpVarsF fa -∗ tokAtX (G0[7]! + 32#64) src bs t -∗
+      slots (G0[4]! - 1968) 237 -∗ rtWorld -∗ cpVarsF fa -∗ tokAtX (G0[7]! + 32#64) src bs t -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ #Hsrc #Hs0 Hs HW HV T
   ihave #HR := cCtx_rt $$ HC
@@ -78,8 +78,8 @@ theorem exp_err {E : CoPset} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : Li
   xstep Hc
   xstep Hc
   xstep Hc
-  ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 80) 234 1 (by bv_omega)).1 $$ Hs
-  ihave ⟨-, Hs⟩ := (slots_split (b := G0[4]! - 1856) 12 222 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 80) 236 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨-, Hs⟩ := (slots_split (b := G0[4]! - 1872) 12 224 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 80) w3]
   have hs : (f .GPR)[4]! = G0[4]! - 72 := by
@@ -108,7 +108,7 @@ theorem exp_err {E : CoPset} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : Li
     (exF_fmt _ _ _ [] p hp s _ (by rw [c6]; exact hs0) (by rw [c1]; exact src_off_ne hsrc (by omega))
       h0s h0d hsl32 (by simp; omega))
   rw [c4, c7, c6, c1] at M
-  ihave Hs := slots_mv (b := G0[4]! - 80 - 1776) (by bv_omega) $$ Hs
+  ihave Hs := slots_mv (b := G0[4]! - 80 - 1792) (by bv_omega) $$ Hs
   iapply M $$ HC HV Hs HW Hfm [] HΦ
   simp only [strsAt]
   isplitl []; · iexact Hs0
@@ -121,15 +121,15 @@ set_option maxHeartbeats 40000000 in
 theorem exp_adv {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {pm : Perm} {fa : Addr} {fn : List Byte} {src : Addr} {bs : List Byte}
     {G0 : Vector (BitVec 64) 16} (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
-    (hsl : 1960 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30) {f : Regs} (hcfg : Cfg f)
+    (hsl : 1976 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30) {f : Regs} (hcfg : Cfg f)
     (hrip : f .RIP = 0x402380#64) (h4 : (f .GPR)[4]! = G0[4]! - 72) (h3 : (f .GPR)[3]! = G0[7]!)
     (h12 : (f .GPR)[12]! = G0[12]!) (h13 : (f .GPR)[13]! = G0[13]!) (h14 : (f .GPR)[14]! = G0[14]!)
     (h15 : (f .GPR)[15]! = G0[15]!) {o : Nat} {ln : BitVec 32} {t1 t2 : Tok} :
     ⊢ codeAt 0x402330#64 expectCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗
-      □ cstrQ src .discard rwPerm bs -∗ slots (G0[4]! - 1952) 242 -∗
+      □ cstrQ src .discard rwPerm bs -∗ slots (G0[4]! - 1968) 244 -∗
       bytesAt (G0[4]! - 16) rwPerm (bytesOf 8 G0[3]!) -∗
       bytesAt (G0[4]! - 8) rwPerm (bytesOf 8 G0[5]!) -∗ bytesQ G0[4]! dq' pm' (qword ra) -∗
-      retK E Φ G0[4]! ra dq' pm' G0 (fun _ => iprop(slots (G0[4]! - 1952) 244 ∗
+      retK E Φ G0[4]! ra dq' pm' G0 (fun _ => iprop(slots (G0[4]! - 1968) 246 ∗
         rtWorld ∗ cpVarsF fa ∗ cTkX G0[7]! src bs)) -∗
       rtWorld -∗ cpVarsF fa -∗ lxAt G0[7]! src bs o ln -∗ tokAtX (G0[7]! + 32#64) src bs t1 -∗
       tokAtX (G0[7]! + 80#64) src bs t2 -∗
@@ -168,7 +168,7 @@ theorem exp_adv {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
   · isplitl [D0]; iexact D0; isplitl [D1]; iexact D1; iexact D2
   rw [← hv]
   ispecialize W2 $$ %(G0[7]! + 32#64) B
-  ihave ⟨Hs, Hs8⟩ := (slots_split (b := G0[4]! - 80) 234 8 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs8⟩ := (slots_split (b := G0[4]! - 80) 236 8 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, Hr⟩, Hs7⟩ := slots_succ.1 $$ Hs8
   ihave Hs7 := slots_mv (b := G0[4]! - 72) (by bv_omega) $$ Hs7
   ihave ⟨Hs6, Hpad⟩ := (slots_split (b := G0[4]! - 24) 6 1 (by bv_omega)).1 $$ Hs7
@@ -190,7 +190,7 @@ theorem exp_adv {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
     (fa := fa) (fn := fn) (src := src) (bs := bs) (o := o) (ln := ln) hcfg hrip rfl
     (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) hbs
   rw [c4, c7, c6] at M
-  ihave Hs := slots_mv (b := G0[4]! - 80 - 1872) (by bv_omega) $$ Hs
+  ihave Hs := slots_mv (b := G0[4]! - 80 - 1888) (by bv_omega) $$ Hs
   iapply M $$ HC HΦ Hsrc Hs Htw HV HW HL Hr
   iintro %f2 %⟨hcfg2, hrip2, hsp2, hcs2⟩ ⟨%h0, Hs, HV, HW, %o', %ln', %tk, HL, HT⟩ Hr
   rw [hra3] at hrip2
@@ -270,9 +270,9 @@ theorem exp_adv {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
   ihave T1 := tkX_close hb2 $$ K2 P2 X2 N2 L2 M2 S2 Q2 P22 D2
   ihave HT := cTkX_intro $$ HL T1 W3
   ihave Hr := p_slot_of_qword $$ Hr
-  ihave Hs := slots_mv (b := G0[4]! - 1952) (by bv_omega) $$ Hs
-  ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs Hr
-  ihave Hs := slots_cat 235 6 (by bv_omega) $$ Hs Hs6
+  ihave Hs := slots_mv (b := G0[4]! - 1968) (by bv_omega) $$ Hs
+  ihave Hs := slots_cat 236 1 (by bv_omega) $$ Hs Hr
+  ihave Hs := slots_cat 237 6 (by bv_omega) $$ Hs Hs6
   simp only [bytesOf_qword]
   have g4' : G2[4]! = G0[4]! - 72 := g4
   xstep Hc
@@ -282,11 +282,11 @@ theorem exp_adv {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
   all_goals try sload g4'
   xstep Hc with Hra (v := ra)
   all_goals try sload g4'
-  ihave Hs := slots_cat 241 1 (by bv_omega) $$ Hs Hpad
+  ihave Hs := slots_cat 243 1 (by bv_omega) $$ Hs Hpad
   ihave H1 := p_slot_of_qword $$ H1
   ihave H2 := p_slot_of_qword $$ H2
-  ihave Hs := slots_cat 242 1 (by bv_omega) $$ Hs H1
-  ihave Hs := slots_cat 243 1 (by bv_omega) $$ Hs H2
+  ihave Hs := slots_cat 244 1 (by bv_omega) $$ Hs H1
+  ihave Hs := slots_cat 245 1 (by bv_omega) $$ Hs H2
   iapply K $$ %f2 %⟨hcfg, hrip, ?_, ?_⟩ [Hs HW HV HT] Hra
   · rw [hgpr, vector_set!_getElem!_self _ _ _ (by decide), g4']; bv_omega
   · simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false]
@@ -309,7 +309,7 @@ spec_holds expect_spec := by
   ihave #Hc := expect_code $$ Ht
   iunfold cstrQ at Hstr
   icases Hstr with ⟨%h0s, #Hs0⟩
-  ihave ⟨Hs, Hs2⟩ := (slots_split (a := G0[4]! - 1952) (b := G0[4]! - 16) 242 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := G0[4]! - 1968) (b := G0[4]! - 16) 244 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, Hs2⟩ := slots_succ.1 $$ Hs2
   ihave ⟨⟨%w2, H2⟩, -⟩ := slots_succ.1 $$ Hs2
   have a8 : G0[4]! - (16 : Addr) + (8 : Addr) = G0[4]! - (8 : Addr) := by bv_omega
@@ -343,11 +343,11 @@ spec_holds expect_spec := by
     have q : (f .GPR)[4]! = G0[4]! - 72 ∧ (f .GPR)[3]! = G0[7]! ∧ (f .GPR)[5]! = G0[6]! := by
       refine ⟨?_, ?_, ?_⟩ <;> rw [hgpr] <;> simp (disch := decide) only [vector_set!_getElem!_ne,
         vector_set!_getElem!_self] <;> bv_omega
-    ihave ⟨Hs, -⟩ := (slots_split (b := G0[4]! - 72) 235 7 (by bv_omega)).1 $$ Hs
+    ihave ⟨Hs, -⟩ := (slots_split (b := G0[4]! - 72) 237 7 (by bv_omega)).1 $$ Hs
     iapply (exp_err hp hal hsl hbs hs0 hsl32 h0s hsrc hcfg hrip q.1 q.2.1 q.2.2)
       $$ Hc HC HΦ Hsrc Hs0 Hs HW HV T1
   xstep Hc
-  ihave ⟨Hs, Hs8⟩ := (slots_split (b := G0[4]! - 80) 234 8 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs8⟩ := (slots_split (b := G0[4]! - 80) 236 8 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, Hr⟩, Hs7⟩ := slots_succ.1 $$ Hs8
   rw [ptsN_eq_bytes 8 (G0[4]! - 80) w3]
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x402368#64 := ⟨_, rfl⟩
@@ -401,7 +401,7 @@ spec_holds expect_spec := by
       refine ⟨?_, ?_, ?_⟩ <;> rw [hgpr] <;> simp (disch := decide) only [vector_set!_getElem!_ne,
         vector_set!_getElem!_self, g3, g4, g5]
     ihave Hr := p_slot_of_qword $$ Hr
-    ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs Hr
+    ihave Hs := slots_cat 236 1 (by bv_omega) $$ Hs Hr
     iapply (exp_err hp hal hsl hbs hs0 hsl32 h0s hsrc hcfg hrip q.1 q.2.1 q.2.2)
       $$ Hc HC HΦ Hsrc Hs0 Hs HW HV T1
   have q40 : G0[7]! + 32#64 + 8#64 = G0[7]! + 40#64 := by bv_omega
@@ -459,7 +459,7 @@ spec_holds expect_spec := by
       refine ⟨?_, ?_, ?_⟩ <;> rw [hgpr] <;> simp (disch := decide) only [vector_set!_getElem!_ne,
         vector_set!_getElem!_self, k.1, k.2.1, k.2.2.1]
     ihave Hr := p_slot_of_qword $$ Hr
-    ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs Hr
+    ihave Hs := slots_cat 236 1 (by bv_omega) $$ Hs Hr
     iapply (exp_err hp hal hsl hbs hs0 hsl32 h0s hsrc hcfg hrip q.1 q.2.1 q.2.2)
       $$ Hc HC HΦ Hsrc Hs0 Hs HW HV T1
   have q : (f3 .GPR)[4]! = G0[4]! - 72 ∧ (f3 .GPR)[3]! = G0[7]! ∧ (f3 .GPR)[12]! = G0[12]! ∧
@@ -467,8 +467,8 @@ spec_holds expect_spec := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [hgpr] <;> simp (disch := decide) only [vector_set!_getElem!_ne,
       vector_set!_getElem!_self, k.1, k.2.1, k.2.2.2.1, k.2.2.2.2.1, k.2.2.2.2.2.1, k.2.2.2.2.2.2]
   ihave Hr := p_slot_of_qword $$ Hr
-  ihave Hs := slots_cat 234 1 (by bv_omega) $$ Hs Hr
-  ihave Hs := slots_cat 235 7 (by bv_omega) $$ Hs Hs7
+  ihave Hs := slots_cat 236 1 (by bv_omega) $$ Hs Hr
+  ihave Hs := slots_cat 237 7 (by bv_omega) $$ Hs Hs7
   iapply (exp_adv hpr' hal hsl hbs hcfg hrip q.1 q.2.1 q.2.2.1 q.2.2.2.1 q.2.2.2.2.1 q.2.2.2.2.2)
     $$ Hc HC HΦ Hsrc Hs H1 H2 Hra K HW HV HL T1 T2
 

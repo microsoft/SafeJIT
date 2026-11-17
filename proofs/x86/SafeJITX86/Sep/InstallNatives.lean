@@ -217,7 +217,7 @@ abbrev inSaved (sp : Addr) (Gr : Vector (BitVec 64) 16) : IP :=
 /-- `install_natives`'s continuation. -/
 abbrev inK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) : IP :=
-  retK E Φ sp ra dq' pm' Gr (fun _ => iprop(slots (sp - 1632) 204 ∗ globalsInv ∗ rtWorld))
+  retK E Φ sp ra dq' pm' Gr (fun _ => iprop(slots (sp - 1648) 206 ∗ globalsInv ∗ rtWorld))
 
 set_option hygiene false in
 /-- Pop a spill. -/
@@ -238,7 +238,7 @@ theorem in_exit {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     {Gr : Vector (BitVec 64) 16} {f : Regs} (hpr' : pm'.r = true) (hcfg : Cfg f)
     (hrip : f .RIP = 0x40840f#64) (h4 : (f .GPR)[4]! = sp - 24)
     (h13 : (f .GPR)[13]! = Gr[13]!) (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x4083b0#64 inCode -∗ slots (sp - 1632) 201 -∗ inSaved sp Gr -∗ globalsInv -∗ rtWorld -∗
+    ⊢ codeAt 0x4083b0#64 inCode -∗ slots (sp - 1648) 203 -∗ inSaved sp Gr -∗ globalsInv -∗ rtWorld -∗
       bytesQ sp dq' pm' (qword ra) -∗ inK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs ⟨H2, H1, H0⟩ HG HW Hra K
@@ -265,9 +265,9 @@ theorem in_exit {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   ihave H0 := in_slot $$ H0
   ihave H1 := in_slot $$ H1
   ihave H2 := in_slot $$ H2
-  ihave Hs := slots_cat 201 1 (by bv_omega) $$ Hs H0
-  ihave Hs := slots_cat 202 1 (by bv_omega) $$ Hs H1
-  iapply (slots_cat 203 1 (by bv_omega)) $$ Hs H2
+  ihave Hs := slots_cat 203 1 (by bv_omega) $$ Hs H0
+  ihave Hs := slots_cat 204 1 (by bv_omega) $$ Hs H1
+  iapply (slots_cat 205 1 (by bv_omega)) $$ Hs H2
 
 /-- The loop head `0x4083c8` for native `j`. -/
 abbrev inLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' pm : Perm)
@@ -275,7 +275,7 @@ abbrev inLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' 
   ∀ f : Regs, Cfg f → f .RIP = 0x4083c8#64 → (f .GPR)[4]! = sp - 24 →
     (f .GPR)[5]! = 0x413580#64 + BitVec.ofNat 64 (16 * j) → (f .GPR)[12]! = objTag →
     (f .GPR)[13]! = Gr[13]! → (f .GPR)[14]! = Gr[14]! → (f .GPR)[15]! = Gr[15]! →
-    ⊢ codeAt 0x4083b0#64 inCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 1632) 201 -∗ inSaved sp Gr -∗
+    ⊢ codeAt 0x4083b0#64 inCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 1648) 203 -∗ inSaved sp Gr -∗
       globalsInv -∗ rtWorld -∗ bytesQ sp dq' pm' (qword ra) -∗ inK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
@@ -298,7 +298,7 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 16000000 in
 theorem in_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm}
     {Gr : Vector (BitVec 64) 16} (hpr' : pm'.r = true)
-    (hal : sp.toNat % 16 = 8) (hsl : 1632 ≤ sp.toNat) (j : Nat) (hj : j < 6)
+    (hal : sp.toNat % 16 = 8) (hsl : 1648 ≤ sp.toNat) (j : Nat) (hj : j < 6)
     (hnext : j + 1 < 6 → inLoop E Φ sp ra dq' pm' pm Gr (j + 1)) {v : Addr}
     (f2 : Regs) (hcfg : Cfg f2) (hrip : f2 .RIP = 0x4083f7#64) (e4 : (f2 .GPR)[4]! = sp - 24)
     (e3 : (f2 .GPR)[3]! = v ||| objTag)
@@ -307,7 +307,7 @@ theorem in_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (e13 : (f2 .GPR)[13]! = Gr[13]!) (e14 : (f2 .GPR)[14]! = Gr[14]!) (e15 : (f2 .GPR)[15]! = Gr[15]!) :
     ⊢ codeAt 0x4083b0#64 inCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt v .nat -∗
       □ cstrQ (inNames.getD j 0) .discard pm (inStrs.getD j []) -∗
-      slots (sp - 1632) 200 -∗ slots (sp - 32) 1 -∗ inSaved sp Gr -∗
+      slots (sp - 1648) 202 -∗ slots (sp - 32) 1 -∗ inSaved sp Gr -∗
       globalsInv -∗ rtWorld -∗ bytesQ sp dq' pm' (qword ra) -∗ inK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ #Ho #Hstr Hs H0 HS HG HW Hra K
@@ -333,7 +333,7 @@ theorem in_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
       simp (disch := decide) only [vector_set!_getElem!_ne]
   have M := global_index_spec (E := E) (Φ := Φ) (ra := ra2) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     hcfg hrip rfl (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega)
-  rw [h4c, h7c, show sp - 32 - 1600 = sp - 1632 by bv_omega] at M
+  rw [h4c, h7c, show sp - 32 - 1616 = sp - 1648 by bv_omega] at M
   iapply M $$ HC HΦ [] Hs HG HW H0
   · imodintro; unfold gName; iexists pm, inStrs.getD j []
     isplitr; · ipureintro; exact hpm
@@ -365,7 +365,7 @@ theorem in_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   · imodintro; rw [BitVec.or_comm]; iapply objAt_valOk; iexact Ho
   xstep Hc
   xstep Hc
-  ihave Hs := slots_cat 200 1 (by bv_omega) $$ Hs H0
+  ihave Hs := slots_cat 202 1 (by bv_omega) $$ Hs H0
   have ek : ∀ k, k ≠ 0 → (f3 .GPR)[k]! = F3[k]! := fun k hk => by
     rw [hgpr]; exact vector_set!_getElem!_ne _ _ _ _ (Ne.symm hk)
   have e4 : (f3 .GPR)[4]! = sp - 24 := by rw [ek 4 (by decide), h43]; bv_omega
@@ -390,7 +390,7 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 16000000 in
 theorem in_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm}
     {Gr : Vector (BitVec 64) 16} (hpr' : pm'.r = true)
-    (hal : sp.toNat % 16 = 8) (hsl : 1632 ≤ sp.toNat) (j : Nat) (hj : j < 6)
+    (hal : sp.toNat % 16 = 8) (hsl : 1648 ≤ sp.toNat) (j : Nat) (hj : j < 6)
     (hnext : j + 1 < 6 → inLoop E Φ sp ra dq' pm' pm Gr (j + 1)) :
     inLoop E Φ sp ra dq' pm' pm Gr j := by
   intro f hcfg hrip h4 h5 h12 h13 h14 h15
@@ -399,7 +399,7 @@ theorem in_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   ihave %hpm := rtCtx_pm $$ HC
   unfold rtWorld
   icases HW with ⟨%os, Hos, HSt, He, HA, HH, Hb, Hd, Hsd⟩
-  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1632) (b := sp - 64) 196 5 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1648) (b := sp - 64) 198 5 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs4, Hs2⟩ := (slots_split (a := sp - 64) (b := sp - 32) 4 1 (by bv_omega)).1 $$ Hs2
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ Hs2
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
@@ -449,7 +449,7 @@ theorem in_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   by_cases hv : v = 0
   · subst hv
     rw [if_pos (by decide)] at hrip
-    ihave ⟨Hs, Hs10⟩ := (slots_split (a := sp - 1632) (b := sp - 144) 186 10 (by bv_omega)).1 $$ Hs
+    ihave ⟨Hs, Hs10⟩ := (slots_split (a := sp - 1648) (b := sp - 144) 188 10 (by bv_omega)).1 $$ Hs
     ihave Hx := slots_cat 10 4 (by bv_omega) $$ Hs10 Hs4
     ihave Hx := slots_cat 14 1 (by bv_omega) $$ Hx H0
     icases HS with ⟨-, -, H3⟩
@@ -514,7 +514,7 @@ theorem in_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     · iexists nativeFns.getD j 0; iframe Hf16; ipureintro; exact in_fn_mem j hj
   ihave HW : rtWorld $$ [Hos HSt He HA HH Hb Hd Hsd]
   · unfold rtWorld; iexists os; iframe
-  ihave Hs := slots_cat 196 4 (by bv_omega) $$ Hs Hs4
+  ihave Hs := slots_cat 198 4 (by bv_omega) $$ Hs Hs4
   have e4 : (f2 .GPR)[4]! = sp - 24 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h42]; bv_omega
   have e3 : (f2 .GPR)[3]! = v ||| objTag := by
@@ -538,7 +538,7 @@ theorem in_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
 
 theorem in_loop {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm}
     {Gr : Vector (BitVec 64) 16} (hpr' : pm'.r = true)
-    (hal : sp.toNat % 16 = 8) (hsl : 1632 ≤ sp.toNat) :
+    (hal : sp.toNat % 16 = 8) (hsl : 1648 ≤ sp.toNat) :
     ∀ k j, j + k + 1 = 6 → inLoop E Φ sp ra dq' pm' pm Gr j := by
   intro k
   induction k with
@@ -554,7 +554,7 @@ spec_holds install_natives_spec := by
   iintro #HC #HΦ Hs HG HW Hra K
   ihave #Ht := rtCtx_text $$ HC
   ihave #Hc := in_code $$ Ht
-  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1632) (b := sp - 24) 201 3 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1648) (b := sp - 24) 203 3 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w1, H1⟩, Hs2⟩ := slots_succ.1 $$ Hs2
   ihave ⟨⟨%w2, H2⟩, Hs2⟩ := slots_succ.1 $$ Hs2
   ihave ⟨⟨%w3, H3⟩, -⟩ := slots_succ.1 $$ Hs2
