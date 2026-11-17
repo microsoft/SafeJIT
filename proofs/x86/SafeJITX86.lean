@@ -322,3 +322,8 @@ import SafeJITX86.Sep.BinopStr
 import SafeJITX86.Sep.BinopCat
 import SafeJITX86.Sep.BinopAdd
 import SafeJITX86.Sep.Binop
+import SafeJITX86.Sep.CompPopLemmas
+import SafeJITX86.Sep.CompPopBuf
+import SafeJITX86.Sep.CompPop
+import SafeJITX86.Sep.CompPopMain
+import SafeJITX86.Sep.CompPopSpec
