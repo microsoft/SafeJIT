@@ -216,14 +216,14 @@ abbrev eEnd (P : EP) (B : Nat) (W' : Prop) (os1 : OS) (acc1 : List Byte) (r1 : N
     slots (P.S - 280) 35 -∗ eRest P -∗ word8 (P.S + 8) -∗ word8 (P.S + 16) -∗
     (∃ pv : BitVec 32, ptsN (P.S + 28) (.own 1) rwPerm 4 pv) -∗ word8 (P.S + 32) -∗ word8 (P.S + 40) -∗
     anyBytes (P.S + 48) 48 -∗ osIs os' -∗ sinkAt os' P.o (acc1 ++ e) (r1 - e.length) -∗
-    specAt P.spc P.left zero' P.width -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }})
+    specAt P.spc P.left zero' P.width -∗ anyBytes eDig 780 -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }})
 
 /-- Emitting `d` first. -/
 theorem eEnd_step {P : EP} {os1 os2 : OS} {acc1 : List Byte} {r1 : Nat} {d : List Byte} {B B' : Nat}
     {W W' : Prop} (hs : SameFds os1 os2) (hB : d.length + B' ≤ B) (hW : W → W' ∨ (101#8 : Byte) ∈ d) :
     eEnd P B W os1 acc1 r1 ⊢ eEnd P B' W' os2 (acc1 ++ d) (r1 - d.length) := by
-  iintro K %f %os' %e %zv %⟨hc, hr, h4, hs', he, hw⟩ HL HR H8 H16 Hpv H32 H40 H48 Hos Hk HS
-  iapply K $$ %f %os' %(d ++ e) %zv [] HL HR H8 H16 Hpv H32 H40 H48 Hos [Hk] HS
+  iintro K %f %os' %e %zv %⟨hc, hr, h4, hs', he, hw⟩ HL HR H8 H16 Hpv H32 H40 H48 Hos Hk HS HD
+  iapply K $$ %f %os' %(d ++ e) %zv [] HL HR H8 H16 Hpv H32 H40 H48 Hos [Hk] HS HD
   · ipureintro
     refine ⟨hc, hr, h4, hs.trans hs', by simp; omega, fun h => ?_⟩
     rcases hW h with h' | h'
@@ -267,9 +267,9 @@ theorem e_close (P : EP) :
 set_option maxHeartbeats 4000000 in
 /-- `0x40ea7d`: the epilogue. -/
 theorem e_exit {P : EP} (hP : EOk P) :
-    ⊢ textCode -∗ eKeep P -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ eEnd P (eMax P.width P.prec) P.W P.os P.acc P.r := by
-  iintro #Ht ⟨⟨Hp15, Hp14, Hp13, Hp12, Hp5, Hp3⟩, Hpr, Hra, K⟩ Hbn Hd
-  iintro %f %os' %e %zv %⟨hcfg, hrip, h4, hs, he, hw⟩ HL HR H8 H16 Hpv H32 H40 H48 Hos Hk HS
+    ⊢ textCode -∗ eKeep P -∗ bnAt eBn -∗ eEnd P (eMax P.width P.prec) P.W P.os P.acc P.r := by
+  iintro #Ht ⟨⟨Hp15, Hp14, Hp13, Hp12, Hp5, Hp3⟩, Hpr, Hra, K⟩ Hbn
+  iintro %f %os' %e %zv %⟨hcfg, hrip, h4, hs, he, hw⟩ HL HR H8 H16 Hpv H32 H40 H48 Hos Hk HS Hd
   ihave #Hc := fe_code $$ Ht
   ihave Hs := e_close P $$ [HL HR H8 H16 Hpv H32 H40 H48]
   · iframe
