@@ -243,6 +243,112 @@ theorem xst_rundef (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp)
     ipureintro; rw [emitIns_nc]
   rw [emitIns_nl]; iexact Hlc
 
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 64000000 in
+/-- `0x40423d`: `return`'s value: `undefined` if `cur` is `;` or `}`, else an expression. -/
+theorem xst_rchk (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp)) {f : Regs}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40423d#64) (hG : XsG G0 (f .GPR)) :
+    ⊢ □ PPIX -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
+      xstFr E Φ ra dq' pm' fa src bs s e B L n tb G0 -∗
+      xstSt fa G0[7]! src bs s e ls L n tb -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #PP #HC #HΦ #Hsrc HFr ⟨HW, HGl, HV, HP, HN, HTl, HLp, HX⟩
+  ihave #Hc := xst_c2 $$ HC
+  unfold pStX
+  icases HP with ⟨HT, HPr⟩
+  ihave ⟨%o, %ln, %t1, %t2, HL, H1t, H2t⟩ := cTkX_eq.1 $$ HT
+  ihave ⟨%ht1, K0, P1, K2, K3, K4, K5, K6, K7, P2, KD⟩ := tokAtX_eq.1 $$ H1t
+  ihave K : ∀ f', ⌜Cfg f' ∧ (f' .RIP = 0x40424d#64 ∨ f' .RIP = 0x4043fa#64) ∧ XsG G0 (f' .GPR)⌝ -∗
+      ptsN (G0[7]! + 32#64) (.own 1) rwPerm 4 t1.kind -∗
+      ptsN (G0[7]! + 32#64 + 8#64) (.own 1) rwPerm 8 (src + BitVec.ofNat 64 t1.off) -∗
+      ptsN (G0[7]! + 32#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 t1.len) -∗
+      WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}
+    $$ [HFr HW HGl HV HN HTl HLp HX HL H2t HPr P1 K4 K5 K6 K7 P2 KD]
+  · iintro %f' %⟨hc', hr', hg'⟩ K0 K2 K3
+    ihave H1t := tkX_close ht1 $$ K0 P1 K2 K3 K4 K5 K6 K7 P2 KD
+    ihave HT := cTkX_intro $$ HL H1t H2t
+    rcases hr' with hr' | hr'
+    · iapply xst_rexp hx hI hc' hr' hg' $$ PP HC HΦ Hsrc HFr [HW HGl HV HT HPr HN HTl HLp HX]
+      simp only [xstSt, pStX]
+      iframe
+    · iapply xst_rundef hx hI hc' hr' hg' $$ HC HΦ Hsrc HFr [HW HGl HV HT HPr HN HTl HLp HX]
+      simp only [xstSt, pStX]
+      iframe
+  have h13 := hG.2
+  have h4 := hG.1
+  generalize hG' : f .GPR = Gr at *
+  rw [show G0[7]! + 32#64 + 16#64 = G0[7]! + 48#64 by bv_omega,
+    show G0[7]! + 32#64 + 8#64 = G0[7]! + 40#64 by bv_omega]
+  rw [ptsN_eq_bytes 4 (G0[7]! + 32#64), ptsN_eq_bytes 4 (G0[7]! + 48#64),
+    ptsN_eq_bytes 8 (G0[7]! + 40#64)]
+  xstep Hc with K0 (v := t1.kind)
+  all_goals try (rw [h13])
+  all_goals try pside4
+  have s1 := hgpr
+  xstep Hc
+  have s2 := hgpr
+  xstep Hc
+  have s3 := hgpr
+  xstep Hc
+  have kk : ∀ i, i ≠ 0 → (f .GPR)[i]! = Gr[i]! := by
+    intro i hi; simp (disch := omega) only [hgpr, s3, s2, s1, vector_set!_getElem!_ne]
+  split at hrip
+  rotate_left
+  · iapply K $$ %f %⟨hcfg, Or.inl hrip, ⟨(kk 4 (by decide)).trans h4, (kk 13 (by decide)).trans h13⟩⟩
+      K0 K2 K3
+  have k13 : (f .GPR)[13]! = G0[7]! := (kk 13 (by decide)).trans h13
+  have k4 : (f .GPR)[4]! = G0[4]! - 360 := (kk 4 (by decide)).trans h4
+  clear kk hgpr s1 s2 s3 hG'
+  generalize hG2 : f .GPR = G2 at *
+  xstep Hc with K3 (v := BitVec.ofNat 32 t1.len)
+  all_goals try (rw [k13])
+  all_goals try pside4
+  have u1 := hgpr
+  xstep Hc
+  have kk : ∀ i, i ≠ 0 → (f .GPR)[i]! = G2[i]! := by
+    intro i hi; simp (disch := omega) only [hgpr, u1, vector_set!_getElem!_ne]
+  have hG3 : XsG G0 (f .GPR) := ⟨(kk 4 (by decide)).trans k4, (kk 13 (by decide)).trans k13⟩
+  split at hrip
+  · iapply K $$ %f %⟨hcfg, Or.inl hrip, hG3⟩ K0 K2 K3
+  clear kk u1 hgpr
+  have m13 := hG3.2
+  have m4 := hG3.1
+  generalize hG4 : f .GPR = G4 at *
+  xstep Hc with K2 (v := src + BitVec.ofNat 64 t1.off)
+  all_goals try (rw [m13])
+  all_goals try mside
+  have v1 := hgpr
+  have h0 : (f .GPR)[0]! = src + BitVec.ofNat 64 t1.off := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+  ihave Hs := lx_cstr $$ Hsrc
+  xstep Hc with Hs (v := (bs ++ [0]).getD t1.off 0)
+  all_goals try rw [h0]
+  · exact (huser t1.off (by simp; omega)).canonical
+  · exact hdat.load1 (by simp; omega)
+  · exact hdat.readable hfit rfl (by simp; omega)
+  have w1 := hgpr
+  xstep Hc
+  have w2 := hgpr
+  xstep Hc
+  have kk : ∀ i, i ≠ 0 → (f .GPR)[i]! = G4[i]! := by
+    intro i hi; simp (disch := omega) only [hgpr, w2, w1, v1, vector_set!_getElem!_ne]
+  have hG5 : XsG G0 (f .GPR) := ⟨(kk 4 (by decide)).trans m4, (kk 13 (by decide)).trans m13⟩
+  split at hrip
+  · iapply K $$ %f %⟨hcfg, Or.inr hrip, hG5⟩ K0 K2 K3
+  clear kk w1 w2 v1 hgpr h0
+  have n13 := hG5.2
+  have n4 := hG5.1
+  generalize hG6 : f .GPR = G6 at *
+  xstep Hc
+  have x1 := hgpr
+  xstep Hc
+  have kk : ∀ i, i ≠ 0 → (f .GPR)[i]! = G6[i]! := by
+    intro i hi; simp (disch := omega) only [hgpr, x1, vector_set!_getElem!_ne]
+  have hG7 : XsG G0 (f .GPR) := ⟨(kk 4 (by decide)).trans n4, (kk 13 (by decide)).trans n13⟩
+  split at hrip
+  · iapply K $$ %f %⟨hcfg, Or.inl hrip, hG7⟩ K0 K2 K3
+  · iapply K $$ %f %⟨hcfg, Or.inr hrip, hG7⟩ K0 K2 K3
+
 end
 
 end SafeJIT.X86.Sep
