@@ -519,6 +519,10 @@ def RConst (ls st : List (BitVec 64)) (c : BitVec 64) (ls' st' : List (BitVec 64
   ls' = ls ∧ ∃ w, Bc.ConstVal c w ∧ st' = st ++ [w]
 /-- The locals stay `ls` and the stack becomes `st` plus some value (a runtime result). -/
 def RAny (ls st : List (BitVec 64)) (ls' st' : List (BitVec 64)) : Prop := ls' = ls ∧ ∃ r, st' = st ++ [r]
+/-- The locals stay `ls` and the stack becomes `st` plus a value satisfying `P`. -/
+def RRes (ls st : List (BitVec 64)) (P : BitVec 64 → Prop) (ls' st' : List (BitVec 64)) : Prop :=
+  ls' = ls ∧ ∃ r, P r ∧ st' = st ++ [r]
+theorem isBool_of {v : BitVec 64} (h : v = V_TRUE ∨ v = V_FALSE) : Bc.IsBool v := h
 
 /-- Falling through to the end `s` of the instruction's code with `n` stack entries, and locals
 and stack related by `R` to the frame before (the instruction's bytecode semantics). -/
@@ -528,6 +532,18 @@ def KF (ε : JEnv) (Φ : Byte → IP) (s : JS) (n : Nat) (R : List (BitVec 64) �
     ⌜RegsOk ε x ls ∧ FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals ∧ st.length = n ∧ R ls st⌝ -∗
     tyOk s ls st -∗ jRes ε Φ ls st -∗ ▷ VC -∗
     WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }})
+/-- A continuation for fewer results is one for more. -/
+theorem KF_mono {ε : JEnv} {Φ : Byte → IP} {s : JS} {n : Nat} {R R' : List (BitVec 64) → List (BitVec 64) → Prop}
+    (h : ∀ ls' st', R' ls' st' → R ls' st') : KF ε Φ s n R ⊢ KF ε Φ s n R' := by
+  unfold KF
+  iintro K %x %f %ls' %st' %⟨h1, h2, h3, h4, h5⟩ Ht R HV
+  iapply K $$ %x %f %ls' %st' %⟨h1, h2, h3, h4, h _ _ h5⟩ Ht R HV
+theorem KF_any {ε : JEnv} {Φ : Byte → IP} {s : JS} {n : Nat} {ls st : List (BitVec 64)} {P : BitVec 64 → Prop} (h : ∀ r, P r) :
+    KF ε Φ s n (RRes ls st P) ⊢ KF ε Φ s n (RAny ls st) :=
+  KF_mono fun _ _ ⟨e, r, hr⟩ => ⟨e, r, h r, hr⟩
+theorem KF_res {ε : JEnv} {Φ : Byte → IP} {s : JS} {n : Nat} {ls st : List (BitVec 64)} {P Q : BitVec 64 → Prop} (h : ∀ r, P r → Q r) :
+    KF ε Φ s n (RRes ls st Q) ⊢ KF ε Φ s n (RRes ls st P) :=
+  KF_mono fun _ _ ⟨e, r, hp, hr⟩ => ⟨e, r, h r hp, hr⟩
 theorem jCtx_frm {ε : JEnv} {Φ : Byte → IP} :
     jCtx ε Φ ⊢ ⌜ε.i.fc.nlocals + ε.i.fc.maxStack ≤ ε.N ∧ ε.a.toNat % 8 = 0 ∧
       ε.a.toNat + 8 * ε.N < 2 ^ 64 ∧ ε.i.globals = globalsAddr ∧ ε.i.fc.nlocals ≤ 65535 ∧

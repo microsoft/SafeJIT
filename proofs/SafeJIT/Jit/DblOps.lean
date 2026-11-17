@@ -621,7 +621,8 @@ spec_holds wp_BinDC := by
     iintro !> R
     unfold KF
     simp only [List.length_append, List.length_cons, List.length_nil]
-    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _, rfl⟩ [] R HV
+    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _,
+      by rw [hv']; exact isBool_of (boxBool_tf hw), rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s6) (t := AT_BOOL) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_congr (s := s) (ty5.1.trans (ty3.1.trans ty.1)) (ty5.2.1.trans (ty3.2.1.trans ty.2.1))

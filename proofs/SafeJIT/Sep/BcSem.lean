@@ -9,7 +9,8 @@ which instruction runs next, the values moved between the constants, the locals 
 stack, and the values left untouched. The values that the runtime computes (arithmetic, property
 and element reads, calls, globals) are unconstrained: this semantics does not model the heap, and
 floating point is opaque in the ISA model, so neither the interpreter nor the JIT can be shown to
-compute any particular one of them. Only the truthiness of booleans is fixed (`Bc.Truthy`): the
+compute any particular one of them, except that comparisons and `NOT` give booleans (`Bc.BinRes`,
+`Bc.UnRes`). Only the truthiness of booleans is fixed (`Bc.Truthy`): the
 JIT tests the truthiness of values that its type state calls int32s by their low 32 bits, and that
 type state is not (yet) proved to be sound for int32s, so it is only known to agree with
 `rt_truthy` on booleans.
@@ -39,6 +40,16 @@ may be truthy or not. -/
 def Truthy (v : BitVec 64) (b : Bool) : Prop :=
   (v = vTrue → b = true) ∧ (v = vFalse → b = false)
 
+/-- A boolean. -/
+def IsBool (v : BitVec 64) : Prop := v = vTrue ∨ v = vFalse
+
+/-- What is fixed about the result `r` of the binary operator `op` on `a` and `b`: the comparisons
+(`LT` … `SNE`) give a boolean. -/
+def BinRes (op : Nat) (_a _b r : BitVec 64) : Prop := 19 ≤ op → IsBool r
+
+/-- What is fixed about the result `r` of the unary operator `op` on `a`: `NOT` gives a boolean. -/
+def UnRes (op : Nat) (_a r : BitVec 64) : Prop := op = 28 → IsBool r
+
 /-- The value `w` that `CONST` pushes for the constant `c`: `c` itself, or for an int32 the
 canonical boxing of its low 32 bits (the JIT reboxes int32 constants, so constants whose bits
 32 to 47 are not zero, which the compiler never makes, become canonical). -/
@@ -67,10 +78,10 @@ inductive Step (fc : FnCode) (cs : List (BitVec 64)) : St → St → Prop
   | setGlobal {pc : Nat} {ls st : List (BitVec 64)} {v : BitVec 64} :
       fc.byte pc = Op.SET_GLOBAL → Step fc cs ⟨pc, ls, st ++ [v]⟩ ⟨pc + 3, ls, st⟩
   | binop {pc : Nat} {ls st : List (BitVec 64)} {a b : BitVec 64} (r : BitVec 64) :
-      Op.ADD ≤ fc.byte pc → fc.byte pc ≤ Op.SNE →
+      Op.ADD ≤ fc.byte pc → fc.byte pc ≤ Op.SNE → BinRes (fc.byte pc) a b r →
       Step fc cs ⟨pc, ls, st ++ [a, b]⟩ ⟨pc + 1, ls, st ++ [r]⟩
   | unop {pc : Nat} {ls st : List (BitVec 64)} {a : BitVec 64} (r : BitVec 64) :
-      Op.NEG ≤ fc.byte pc → fc.byte pc ≤ Op.DEC →
+      Op.NEG ≤ fc.byte pc → fc.byte pc ≤ Op.DEC → UnRes (fc.byte pc) a r →
       Step fc cs ⟨pc, ls, st ++ [a]⟩ ⟨pc + 1, ls, st ++ [r]⟩
   | jmp {pc : Nat} {ls st : List (BitVec 64)} :
       fc.byte pc = Op.JMP → Step fc cs ⟨pc, ls, st⟩ ⟨fc.u16 (pc + 1), ls, st⟩
@@ -156,6 +167,11 @@ theorem Truthy.false_ : Truthy vFalse false := ⟨fun h => absurd h (by decide),
 theorem Truthy.other {v : BitVec 64} (b : Bool) (h1 : v ≠ vTrue) (h2 : v ≠ vFalse) : Truthy v b :=
   ⟨fun h => absurd h h1, fun h => absurd h h2⟩
 
+theorem isBool_ite (b : Bool) : IsBool (if b then vTrue else vFalse) := by
+  cases b
+  · exact Or.inr rfl
+  · exact Or.inl rfl
+
 /-- A boolean with truthiness `b`. -/
 theorem truthy_of (b : Bool) : Truthy (if b then vTrue else vFalse) b := by
   cases b
@@ -168,7 +184,7 @@ theorem fused_steps {fc : FnCode} {cs : List (BitVec 64)} {pc : Nat} {ls st : Li
     (hj : fc.byte (pc + 1) = Op.JMP_IF_FALSE ∨ fc.byte (pc + 1) = Op.JMP_IF_TRUE) (bb : Bool) :
     Steps fc cs ⟨pc, ls, st ++ [a, b]⟩
       ⟨if bb = decide (fc.byte (pc + 1) = Op.JMP_IF_TRUE) then fc.u16 (pc + 2) else pc + 4, ls, st⟩ :=
-  .step (.binop (if bb then vTrue else vFalse) h1 h2) (.single (.jmpIf (pc := pc + 1) bb hj (truthy_of bb)))
+  .step (.binop (if bb then vTrue else vFalse) h1 h2 (fun _ => isBool_ite bb)) (.single (.jmpIf (pc := pc + 1) bb hj (truthy_of bb)))
 theorem fused_fall {fc : FnCode} {cs : List (BitVec 64)} {pc : Nat} {ls st : List (BitVec 64)} {a b : BitVec 64}
     (h1 : Op.ADD ≤ fc.byte pc) (h2 : fc.byte pc ≤ Op.SNE)
     (hj : fc.byte (pc + 1) = Op.JMP_IF_FALSE ∨ fc.byte (pc + 1) = Op.JMP_IF_TRUE) :

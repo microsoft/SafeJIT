@@ -391,9 +391,11 @@ theorem SG_Un {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c :
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en, hnx]; try omega)
-    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.unop r (by rw [hop]; exact h1) (by rw [hop]; exact h2)))) %HG Hj
-  iapply (wp_Un h1 h2 hfb P.r P.f P.ls hm0 hs hc) $$ Hj D K Ht R HV
+  ihave K := HK $$ %(st.length + 1) %(RRes ls st (Bc.UnRes c a)) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by
+      rintro _ _ ⟨rfl, r, hr, rfl⟩
+      exact .single (.unop r (by rw [hop]; exact h1) (by rw [hop]; exact h2) (by rw [hop]; exact hr)))) %HG Hj
+  iapply (wp_Un h1 h2 hfb hop P.r P.f P.ls hm0 hs hc) $$ Hj D K Ht R HV
 
 theorem SG_GL {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st)
     (hop : ε.i.fc.byte (traj ε.i m).1 = Op.GET_LENGTH) (hfb : fbAt ε.i (traj ε.i m).1 ≠ 0) :
@@ -589,16 +591,25 @@ theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %(st.length + 1) %(RAny ls st) %(by rw [en, hnx]; try omega)
-    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by rintro _ _ ⟨rfl, r, rfl⟩; exact .single (.binop r (by rw [hop]; exact h1) (by rw [hop]; exact h2)))) %HG Hj
+  ihave K := HK $$ %(st.length + 1) %(RRes ls st (Bc.BinRes c a b)) %(by rw [en, hnx]; try omega)
+    %(P.next (pc' := (traj ε.i m).1 + 1) (by omega) (by
+      rintro _ _ ⟨rfl, r, hr, rfl⟩
+      exact .single (.binop r (by rw [hop]; exact h1) (by rw [hop]; exact h2) (by rw [hop]; exact hr)))) %HG Hj
   by_cases hI : strategy ε.i (traj ε.i m).1 = S_INT
   · cases hcp : isCompare c
-    · iapply (wp_BinIA hb hfb hI hcp P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
-    · iapply (wp_BinIC hb hfb hI hcp hn P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
+    · have hlt : c < 19 := by simp [isCompare, Op.LT, Sep.Op.SNE] at hcp; omega
+      ihave K := KF_any (P := Bc.BinRes c a b) (fun r (h : 19 ≤ c) => absurd h (by omega)) $$ K
+      iapply (wp_BinIA hb hfb hI hcp P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
+    · ihave K := KF_res (P := Bc.IsBool) (Q := Bc.BinRes c a b) (fun r hr _ => hr) $$ K
+      iapply (wp_BinIC hb hfb hI hcp hn P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
   by_cases hD2 : strategy ε.i (traj ε.i m).1 = S_DOUBLE
   · by_cases hA : isDArith c
-    · iapply (wp_BinDA hb hfb hD2 hA P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
-    · iapply (wp_BinDC hb hfb hD2 hA hn P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
+    · have hlt : c < 19 := by
+        simp only [isDArith, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV] at hA; omega
+      ihave K := KF_any (P := Bc.BinRes c a b) (fun r (h : 19 ≤ c) => absurd h (by omega)) $$ K
+      iapply (wp_BinDA hb hfb hD2 hA P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
+    · ihave K := KF_res (P := Bc.IsBool) (Q := Bc.BinRes c a b) (fun r hr _ => hr) $$ K
+      iapply (wp_BinDC hb hfb hD2 hA hn P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
   iclear D
   iapply (wp_BinGN hb hfb hn hI hD2 P.r P.f P.ls (by omega) hs hc) $$ Hj K Ht R HV
 

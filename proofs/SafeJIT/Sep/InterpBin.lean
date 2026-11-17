@@ -61,7 +61,8 @@ theorem BH0.clob {y y' : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)
 set_option maxHeartbeats 8000000 in
 /-- `40004900`: store the result `a0` over the first operand and advance. -/
 theorem bin_st {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {va vb : BitVec 64}
-    {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g) :
+    {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g)
+    (hR : Bc.BinRes (fi.fc.byte pc) va vb (y 10)) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
       WP (AExpr.run ⟨&vm_call_body+0x2ac#64, y, g⟩) {{ Φ }} := by
@@ -102,7 +103,7 @@ theorem bin_st {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
   · ipureintro; simp only [List.length_append, List.length_cons, List.length_nil]
     exact ⟨hls, by rw [hnext]; omega, by omega, by omega⟩
   rw [← List.append_assoc]
-  ihave Hfr := rsFr_step (pc := pc) (ls := ls) (Bc.Step.binop (y 10) (by simp only [Op.ADD]; omega) (by simp only [Op.SNE]; omega)) $$ Hfr
+  ihave Hfr := rsFr_step (pc := pc) (ls := ls) (Bc.Step.binop (y 10) (by simp only [Op.ADD]; omega) (by simp only [Op.SNE]; omega) hR) $$ Hfr
   iframe Hv Hfr
   iapply slots_mv ?_ $$ Hsl
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
@@ -110,7 +111,8 @@ theorem bin_st {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {
 set_option maxHeartbeats 8000000 in
 /-- `40004f08`: record an `int32` result in the feedback, then store it. -/
 theorem bin_fb1 {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {va vb : BitVec 64}
-    {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g) :
+    {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g)
+    (hR : Bc.BinRes (fi.fc.byte pc) va vb (y 10)) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
       WP (AExpr.run ⟨&vm_call_body+0x8b4#64, y, g⟩) {{ Φ }} := by
@@ -133,14 +135,16 @@ theorem bin_fb1 {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   ihave Hfr := Hfc $$ HW
   sl_regs w hw
   iapply bin_st (va := va) (vb := vb) hfx (hb.clob (by rw [← hw]; eclobu (fun _ _ => rfl))
-    (by rw [← hw]; sl_simp)) hg $$ HR IH [] [Hv Hsl Hfr]
+    (by rw [← hw]; sl_simp)) hg
+    (by rw [show w 10 = y 10 by rw [← hw]; sl_simp]; exact hR) $$ HR IH [] [Hv Hsl Hfr]
   · rw [show w 10 = y 10 by rw [← hw]; sl_simp]; iexact Hr
   unfold rsRes; iframe; ipureintro; exact hs
 
 set_option maxHeartbeats 8000000 in
 /-- `40004f40`: box the `int32` in `a4`. -/
 theorem bin_box {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {va vb : BitVec 64}
-    {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g) :
+    {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g)
+    (hlt : fi.fc.byte pc < 19) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
       WP (AExpr.run ⟨&vm_call_body+0x8ec#64, y, g⟩) {{ Φ }} := by
@@ -150,7 +154,7 @@ theorem bin_box {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   iterate 6 sl_step Hc
   sl_regs w hw
   iapply bin_fb1 (va := va) (vb := vb) hfx (hb.clob (by rw [← hw]; eclobu (fun _ _ => rfl))
-    (by rw [← hw]; sl_simp)) hg $$ HR IH [] Hs
+    (by rw [← hw]; sl_simp)) hg (fun h => absurd h (by omega)) $$ HR IH [] Hs
   iapply isNum_valOk
   have := hb.h0; rw [← hw]; sl_simp; unfold IsNum; right; bv_decide
 
@@ -196,8 +200,11 @@ theorem bin_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
     $$ HC HΦ [] [] Hl HW HJ
   · rw [show z 11 = va by subst hz; sl_simp; exact h11]; iexact Hva
   · rw [show z 12 = vb by subst hz; sl_simp; exact h12]; iexact Hvb
-  iintro %x1 %f1 %⟨hc1, hf1⟩ #Hr %_ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1⟩ #Hr %hP Hl HW HJ
   sl_ret hz
+  have hR1 : Bc.BinRes (fi.fc.byte pc) va vb (x1 10) := fun h =>
+    hP (by rw [show z 10 = BitVec.ofNat 64 (fi.fc.byte pc) by subst hz; sl_simp; exact h8]
+           simp only [BitVec.toNat_ofNat]; omega)
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
@@ -207,7 +214,8 @@ theorem bin_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   ihave Hfr := Hfc $$ H0 Hl HW HJ
   sl_regs w hw
   iapply bin_st (va := va) (vb := vb) hfx (hb.toBH0.clob (by rw [← hw]; eclobu hx1)
-    (by rw [← hw]; sl_simp)) (hg.trans hf1) $$ HR IH [] [Hv Hsl Hfr]
+    (by rw [← hw]; sl_simp)) (hg.trans hf1)
+    (by rw [show w 10 = x1 10 by rw [← hw]; sl_simp]; exact hR1) $$ HR IH [] [Hv Hsl Hfr]
   · rw [show w 10 = x1 10 by rw [← hw]; sl_simp]; iexact Hr
   unfold rsRes
   rw [show ls ++ (st ++ [va, vb]) = (ls ++ st) ++ [va, vb] by simp]
@@ -261,8 +269,11 @@ theorem bin_gen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     $$ HC HΦ [] [] Hl HW HJ
   · rw [show z 11 = va by subst hz; sl_simp; exact h11]; iexact Hva
   · rw [show z 12 = vb by subst hz; sl_simp; exact h12]; iexact Hvb
-  iintro %x1 %f1 %⟨hc1, hf1⟩ #Hr %_ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1⟩ #Hr %hP Hl HW HJ
   sl_ret hz
+  have hR1 : Bc.BinRes (fi.fc.byte pc) va vb (x1 10) := fun h =>
+    hP (by rw [show z 10 = BitVec.ofNat 64 (fi.fc.byte pc) by subst hz; sl_simp; exact h8]
+           simp only [BitVec.toNat_ofNat]; omega)
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
@@ -271,7 +282,8 @@ theorem bin_gen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   ihave Hfr := Hfc $$ H0 Hl HW HJ
   sl_regs w hw
   iapply bin_st (va := va) (vb := vb) hfx (hb.toBH0.clob (by rw [← hw]; eclobu hx1)
-    (by rw [← hw]; sl_simp)) (hg.trans hf1) $$ HR IH [] [Hv Hsl Hfr]
+    (by rw [← hw]; sl_simp)) (hg.trans hf1)
+    (by rw [show w 10 = x1 10 by rw [← hw]; sl_simp]; exact hR1) $$ HR IH [] [Hv Hsl Hfr]
   · rw [show w 10 = x1 10 by rw [← hw]; sl_simp]; iexact Hr
   unfold rsRes
   rw [show ls ++ (st ++ [va, vb]) = (ls ++ st) ++ [va, vb] by simp]
@@ -321,11 +333,16 @@ set_option hygiene false in
 macro "bin_fin" : tactic => `(tactic| first
   | (sl_regs w hw
      iapply bin_box (va := va) (vb := vb) hfx (hb.toBH0.clob (by rw [← hw]; eclobu (fun _ _ => rfl))
-       (by rw [← hw]; sl_simp)) hg $$ HR IH Hs)
+       (by rw [← hw]; sl_simp)) hg (by omega) $$ HR IH Hs)
   | bin_go bin_slow
   | (sl_regs w hw
      iapply bin_fb1 (va := va) (vb := vb) hfx (hb.toBH0.clob (by rw [← hw]; eclobu (fun _ _ => rfl))
-       (by rw [← hw]; sl_simp)) hg $$ HR IH [] Hs
+       (by rw [← hw]; sl_simp)) hg
+       (fun h19 => by
+         first
+         | (exfalso; omega)
+         | (rw [← hw]; sl_simp; unfold Bc.IsBool Bc.vTrue Bc.vFalse; first | bv_decide | (split <;> bv_decide)))
+       $$ HR IH [] Hs
      iapply special_valOk; rw [← hw]; sl_simp; unfold IsSpecial ptrMask
      first | bv_decide | (split <;> bv_decide)))
 
@@ -351,7 +368,7 @@ theorem bin_int {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   have hk9 : fi.fc.byte pc - 9 < 18 := by omega
   ihave ⟨Ht, -⟩ := tbl_rd binTbl 18 _ hk9 (&_etext#64 + BitVec.ofNat 64 7212)
     (&rodata+0x1c2c#64 + BitVec.ofNat 64 (4 * (fi.fc.byte pc - 9))) (by bv_omega) $$ HT
-  generalize fi.fc.byte pc = k at h15 hop hk8 hk9 ⊢
+  generalize hkk : fi.fc.byte pc = k at h15 hop hk8 hk9 ⊢
   have hk : k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 ∨ k = 17 ∨ k = 18 ∨ k = 19 ∨ k = 20 ∨ k = 21 ∨ k = 22 ∨ k = 23 ∨ k = 24 ∨ k = 25 ∨ k = 26 := by omega
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals

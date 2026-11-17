@@ -39,7 +39,9 @@ from an initial state of the program is *not stuck*. The process language
 Beyond safety, the proof threads a refinement of the bytecode semantics `Bc.Step`
 (`Sep/BcSem.lean`) through both execution tiers. `Bc.Step` is exact on the program counter,
 the locals, the operand stack and the constants. The runtime, the heap and calls are oracles:
-the results of binops, unops, heap accesses, calls and globals are left unconstrained.
+the results of heap accesses, calls and globals are left unconstrained. Arithmetic results are
+unconstrained too, except that the comparisons (`LT` … `SNE`) and `NOT` always yield a boolean
+(`Bc.BinRes`, `Bc.UnRes`), in every tier and whatever strategy the JIT picks.
 
 * **The JIT** (`JH` in `Sep/Interp.lean`): entering JIT code at `⟨pc, ls, st⟩` either returns
   `r` with `Bc.Returns ⟨pc, ls, st⟩ r`, or deoptimizes to a frame reachable by `Bc.Steps`.

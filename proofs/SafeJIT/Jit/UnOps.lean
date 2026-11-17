@@ -189,7 +189,7 @@ theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unIN st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (unIN st.length) ε.i s).2 ls (st ++ [a]) -∗
-      KF ε Φ (exec (unIN st.length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
+      KF ε Φ (exec (unIN st.length) ε.i s).2 (st.length + 1) (RRes ls st Bc.IsBool) -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold unIN at hc ⊢
@@ -254,7 +254,8 @@ theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     iintro !> R
     unfold KF
     simp only [List.length_append, List.length_cons, List.length_nil]
-    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _, rfl⟩ [] R HV
+    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _,
+      by rw [hv']; exact isBool_of (boxBool_tf hv), rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s2) (t := AT_BOOL) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_int ir)
@@ -280,7 +281,7 @@ theorem wp_UnI {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗
-      KF ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
+      KF ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) (RRes ls st (Bc.UnRes op a)) -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj D K #Ht R HV
@@ -301,6 +302,7 @@ theorem wp_UnI {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
     iapply (wp_ld1 (a := a) hr hls (by omega) hC) $$ Hj R
     iintro !> %x' %⟨hr', -⟩ R #Ha
     rw [← hl]
+    ihave K := KF_res (P := Bc.IsBool) (Q := Bc.UnRes op a) (fun _ h _ => h) $$ K
     iapply (wp_unIN hr' hf hls hms hs1 c1) $$ Hj D K [] R HV
     iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
     iexact Ht
@@ -310,6 +312,7 @@ theorem wp_UnI {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
     iapply (wp_ld1 (a := a) hr hls (by omega) hC) $$ Hj R
     iintro !> %x' %⟨hr', -⟩ R #Ha
     rw [← hl]
+    ihave K := KF_any (P := Bc.UnRes op a) (fun _ h => absurd h (by simpa [Op.NOT] using hN)) $$ K
     iapply (wp_unIA hr' hf hls hms hs1 c1) $$ Hj D K [] R HV
     iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
     iexact Ht
@@ -366,7 +369,7 @@ theorem tyV_bool {v : BitVec 64} : tyV (G := G) (HG := HG) AT_BOOL v ⊢ ⌜v = 
 theorem wp_unBT {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hb : a = V_TRUE ∨ a = V_FALSE)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unBT st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (unBT st.length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (unBT st.length) ε.i s).2 (st.length + 1) (RRes ls st Bc.IsBool) -∗
       tyOk s ls st -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold unBT at hc ⊢
@@ -400,7 +403,8 @@ theorem wp_unBT {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hb : a = 
   iintro !> R
   unfold KF
   simp only [List.length_append, List.length_cons, List.length_nil]
-  iapply K $$ %_ %f %ls %(st ++ [_]) %⟨((hr.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _, rfl⟩ [] R HV
+  iapply K $$ %_ %f %ls %(st ++ [_]) %⟨((hr.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _,
+      by rw [hw]; exact isBool_of hb', rfl⟩ [] R HV
   iapply (tyOk_pushT (s := s) (t := AT_BOOL) (by simp [eT.1]) (by simp [eT.2.1]) (by simp [eT.2.2]))
   isplit
   · iexact Ht
@@ -411,7 +415,7 @@ theorem wp_unB {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hf : FKeep
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unB st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (unB st.length) ε.i s).2 ls (st ++ [a]) -∗
-      KF ε Φ (exec (unB st.length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
+      KF ε Φ (exec (unB st.length) ε.i s).2 (st.length + 1) (RRes ls st Bc.IsBool) -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold unB at hc ⊢
@@ -452,7 +456,7 @@ theorem wp_UnB {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗
-      KF ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
+      KF ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) (RRes ls st (Bc.UnRes op a)) -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj D K #Ht R HV
@@ -471,6 +475,7 @@ theorem wp_UnB {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
   iapply (wp_ld1 (a := a) hr hls (by omega) hC) $$ Hj R
   iintro !> %x' %⟨hr', hv⟩ R #Ha
   rw [← hl]
+  ihave K := KF_res (P := Bc.IsBool) (Q := Bc.UnRes op a) (fun _ h _ => h) $$ K
   iapply (wp_unB hr' hv hf hls hms hs1 c1) $$ Hj D K [] R HV
   iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
   iexact Ht
@@ -725,7 +730,14 @@ spec_holds wp_Un := by
   by_cases h2 : strategy ε.i pc = S_BOOL
   · iapply (wp_UnB ho1 ho2 hfb h2 hr hf hls hms hs hc) $$ Hj D K Ht R HV
   by_cases h3 : strategy ε.i pc = S_DOUBLE
-  · by_cases hT : op = Op.TONUM
+  · have hn : op ≠ 28 := by
+      rintro rfl
+      simp only [strategy, hop] at h3
+      repeat' split at h3
+      all_goals simp_all [S_DOUBLE, S_BOOL, S_INT, S_GENERIC, S_ARRAY, S_NO_FEEDBACK, Op.NOT, Sep.Op.GET_ELEM,
+        Sep.Op.SET_ELEM, Sep.Op.GET_LENGTH, Sep.Op.JMP_IF_FALSE, Sep.Op.JMP_IF_TRUE]
+    ihave K := KF_any (P := Bc.UnRes op a) (fun _ h => absurd h hn) $$ K
+    by_cases hT : op = Op.TONUM
     · iapply (wp_UnDN ho1 ho2 hfb h3 hT hr hf hls hms hs hc) $$ Hj D K Ht R HV
     · iapply (wp_UnDA ho1 ho2 hfb h3 hT hr hf hls hms hs hc) $$ Hj D K Ht R HV
   · iapply (wp_UnG ho1 ho2 hfb h1 h2 h3 hr hf hls hms hs hc) $$ Hj K Ht R HV
