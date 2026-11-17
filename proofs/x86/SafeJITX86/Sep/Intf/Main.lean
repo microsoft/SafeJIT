@@ -25,7 +25,7 @@ returns, so it needs no return address. -/
 spec_theorem usage_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pa : Perm} {s : List Byte}
     {dq dq2 : DFrac} {thr md : BitVec 32}
     (hcfg : Cfg f) (hrip : f .RIP = &usage#64) (hal : (f .GPR)[4]!.toNat % 16 = 8)
-    (hsl : 1568 ≤ (f .GPR)[4]!.toNat) (hpm : pm.r = true) (hpa : pa.r = true) :
+    (hsl : 1576 ≤ (f .GPR)[4]!.toNat) (hpm : pm.r = true) (hpa : pa.r = true) :
     ⊢ textCode -∗ □ fmtRo pm -∗ □ roImg pm -∗ □ argv0 (f .GPR)[7]! pa s -∗
       slots ((f .GPR)[4]! - 1568) 196 -∗ ptsN &opt+0x4#64 dq rwPerm 4 thr -∗
       ptsN &opt+0x8#64 dq2 rwPerm 4 md -∗ rtWorld -∗ Φ 2 -∗
@@ -44,25 +44,41 @@ def optRest : IP := iprop(bytesAt &opt+0x1#64 rwPerm [0, 0, 0] ∗ bytesAt &opt+
 slot of its callees. -/
 def mW : Nat := 256 + cpW + vcW 0 0
 
+/-- The `argv` array at `a`, readable with permission `pa`: pointers to the given (short)
+C strings, then `NULL`. -/
+def mnArgv (pa : Perm) : Addr → List (Addr × List Byte) → IP
+  | a, [] => bytesQ a .discard pa (qword 0)
+  | a, e :: t => iprop(bytesQ a .discard pa (qword e.1) ∗ ⌜e.1 ≠ 0 ∧ e.2.length < 2 ^ 47⌝ ∗
+      cstrQ e.1 .discard pa e.2 ∗ mnArgv pa (a + 8) t)
+
+instance {pa a l} : Persistent (mnArgv (G := G) pa a l) := by
+  induction l generalizing a with
+  | nil => simp only [mnArgv]; infer_instance
+  | cons e t ih => simp only [mnArgv, cstrQ]; infer_instance
+
+/-- What `main` hands back on return: 0 in RAX, its stack, and the world (in a later heap
+epoch). -/
+abbrev mainPost (sp : Addr) (f' : Regs) : IP :=
+  iprop(⌜(f' .GPR)[0]! = 0⌝ ∗ slots (sp - BitVec.ofNat 64 (8 * (mW + 6))) (mW + 6) ∗
+    ∃ HG' : HeapGS, rtWorld (HG := HG'))
+
 /-- **`main(argc, argv)`** (`0x401030`): parse the options, read the script, compile it with
 `compile_program` (`CP`), run it with `vm_call` (`VC`), flush `stdout` and return 0, or exit
 (via `usage`, `perror` or `fprintf`) on bad usage or an unreadable script.  None of the
 debugging options `--trace-jit`, `--dump-jit` and `--dump-bytecode` may be given. -/
 spec_theorem main_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {pm : Perm} {args : List (Addr × List Byte)} {fd0 af0 : BitVec 32} {pos0 : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = &main#64) (hpr' : pm'.r = true)
+    {pm pa : Perm} {args : List (Addr × List Byte)} {fd0 af0 : BitVec 32} {pos0 : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = &main#64) (hpr' : pm'.r = true) (hpa : pa.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ (f .GPR)[4]!.toNat)
     (h7 : (f .GPR)[7]!.setWidth 32 = BitVec.ofNat 32 args.length)
-    (hav : (f .GPR)[6]!.toNat % 8 = 0) (hab : (f .GPR)[6]!.toNat + 8 * (args.length + 1) < 2 ^ 64)
+    (hab : (f .GPR)[6]!.toNat + 8 * (args.length + 1) < 2 ^ 64)
     (hlen : args.length < 2 ^ 31) (hnd : ∀ a ∈ args.drop 1, ¬ Dbg a.2) :
-    ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗ □ argvAt (f .GPR)[6]! args -∗
+    ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ mnArgv pa (f .GPR)[6]! args -∗
       optSt -∗ optRest -∗ vmVars -∗ fileAt fopenSlot fd0 0 af0 pos0 -∗ rtWorld -∗ globalsInv -∗
       cpVars -∗ joinSt 0 -∗ cdIs 0 -∗
       slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * (mW + 6))) (mW + 6) -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
-      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(⌜(f' .GPR)[0]! = 0⌝ ∗
-        slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * (mW + 6))) (mW + 6) ∗
-        ∃ HG' : HeapGS, rtWorld (HG := HG'))) -∗
+      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (mainPost (f .GPR)[4]!) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 end SafeJIT.X86.Sep
