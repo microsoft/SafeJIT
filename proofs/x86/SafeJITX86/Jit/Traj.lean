@@ -1,0 +1,50 @@
+import SafeJITX86.Jit.Exec
+
+/-! # The trajectory of the x86 compile model's main loop
+
+The states the main loop of `compile` goes through (as `SafeJIT.Jit.traj` on RV64):
+`xjTraj i m` is the (pc, state) pair after `m` steps; `xjPreInsn` is the state right before
+`genInsn` in a step; `xjLab i t` is the byte offset of the code of bytecode `t` in the final
+code (`pc_map[t]`). -/
+
+namespace SafeJIT.X86.Jit
+open SafeJIT.Sep
+
+/-- `forgetAll`'s state. -/
+def xjFaState (i : JIn) (s : JS) : JS :=
+  { s with stype := List.replicate i.fc.maxStack AT_UNKNOWN
+           ltype := List.replicate (max i.fc.nlocals 1) AT_UNKNOWN
+           ssrc := List.replicate i.fc.maxStack (-1) }
+
+/-- The state before `genInsn` in a reachable step at `pc` from `s`. -/
+def xjPreInsn (pc : Nat) (i : JIn) (s : JS) : JS :=
+  let s1 := { s with pcMap := s.pcMap.set pc (-1) }
+  let s2 := if i.tgts.getD pc 0 ≠ 0 then xjFaState i s1 else s1
+  { s2 with pcMap := s2.pcMap.set pc s2.buf.length, guards := [] }
+
+/-- The state after the prologue, where the main loop starts. -/
+def xjStart (i : JIn) : JS := (jexec genPrologue i (xjFaState i (initState i))).2
+
+/-- The state after the main loop. -/
+def xjLoopEnd (i : JIn) : JS := (jexec (genFrom i.fc.len 0) i (xjStart i)).2
+
+/-- The (pc, state) pairs of the main loop: the state after `n` steps (it stays put once the
+pc is past the end). -/
+def xjTraj (i : JIn) : Nat → Nat × JS
+  | 0 => (0, xjStart i)
+  | n + 1 =>
+    let p := xjTraj i n
+    if p.1 < i.fc.len then (p.1 + (jexec (genStep p.1) i p.2).1.1, (jexec (genStep p.1) i p.2).2)
+    else p
+
+/-- The byte offset of the code of bytecode `t` in the final code. -/
+def xjLab (i : JIn) (t : Nat) : Nat := ((xjLoopEnd i).pcMap.getD t (-1)).toNat
+
+@[simp] theorem jexec_forgetAll (i : JIn) (s : JS) : jexec forgetAll i s = ((), xjFaState i s) := rfl
+
+theorem xj_compile_eq (i : JIn) :
+    compile i = (jexec (genFixups (xjLoopEnd i).fix) i (xjLoopEnd i)).2 := by
+  show (jexec compileM i (initState i)).2 = _
+  simp only [compileM, jexec_bind, jexec_forgetAll, jexec_read, jexec_get, xjLoopEnd, xjStart]
+
+end SafeJIT.X86.Jit
