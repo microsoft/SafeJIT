@@ -290,7 +290,7 @@ spec_holds syntax_error_spec := by
   generalize hZ : f .ZMM = Z at *
   unfold cCtx rtCtx rtWorld
   iintro #HC HV Hs ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ HB HSs HΦ
-  icases HC with ⟨⟨%hpm, #Ht, #Hro⟩, %hc, #HN, -⟩
+  icases HC with ⟨⟨%hpm, #Ht, #Hro⟩, %hc, ⟨%pq, %hpq, #HN⟩, -⟩
   obtain ⟨hfa, hfn0, hfn⟩ := hc
   ihave #Hc := se_code $$ Ht
   ihave #HF := xse_fmtRo $$ Hro
@@ -385,7 +385,7 @@ spec_holds syntax_error_spec := by
     have hR : (w0 :: s1 :: s2 :: s3 :: s4 :: s5 :: X).length = 22 := by simp [hX]
     ihave HR := xse_rsa sp w0 s1 s2 s3 s4 s5 X $$ [H0 Hr1 Hr2 Hr3 Hr4 Hr5 HX]
     · iframe H0 Hr1 Hr2 Hr3 Hr4 Hr5 HX
-    have T := serr_tail (E := E) (Φ := Φ) (os := os) (dqf := dqf) (ss := ss) hcfg hrip h4 hal hsl hpm hpfr
+    have T := serr_tail (E := E) (pq := pq) hpq (Φ := Φ) (os := os) (dqf := dqf) (ss := ss) hcfg hrip h4 hal hsl hpm hpfr
       h0 hfs hR (hva _ ⟨hR, hRg X, fun h => absurd hal0 h⟩) hV hfa hfn0 hfn
     rw [h3] at T
     iapply T $$ Hc Ht HF HM HN HV HL Hs5 HR Hos HS Hbn Hd HB HSs HΦ
@@ -449,7 +449,7 @@ spec_holds syntax_error_spec := by
       obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl :
         j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 := by omega
       all_goals exact xse_lo _
-    have T := serr_tail (E := E) (Φ := Φ) (os := os) (dqf := dqf) (ss := ss) hcfg hrip h4 hal hsl hpm hpfr
+    have T := serr_tail (E := E) (pq := pq) hpq (Φ := Φ) (os := os) (dqf := dqf) (ss := ss) hcfg hrip h4 hal hsl hpm hpfr
       h0 hfs hR (hva _ ⟨hR, hRg (xseX Z), fun _ => hRx⟩) hV hfa hfn0 hfn
     rw [h3] at T
     iapply T $$ Hc Ht HF HM HN HV HL Hs5 HR Hos HS Hbn Hd HB HSs HΦ
