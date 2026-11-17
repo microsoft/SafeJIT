@@ -13,6 +13,9 @@ import SafeJIT.Proc.BridgeFence
 import SafeJIT.Proc.Step
 import SafeJIT.Proc.ISA
 import SafeJIT.Image
+import SafeJIT.Proc.Elf
+import SafeJIT.ElfFile
+import SafeJIT.ElfCheck
 import SafeJIT.ImageFacts
 import SafeJIT.Proc.Logic
 import SafeJIT.Proc.MemFacts

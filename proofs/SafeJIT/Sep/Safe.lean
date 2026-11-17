@@ -1,4 +1,5 @@
 import SafeJIT.HoldsLink
+import SafeJIT.ElfCheck
 import SafeJIT.Sep.Boot
 import SafeJIT.Sep.CompProg
 import SafeJIT.Jit.Arith
@@ -515,5 +516,9 @@ executable never gets stuck: it never executes an invalid instruction, never acc
 outside the mappings it is allowed to access, and only makes well-formed system calls —
 including in the code its JIT compiler generates. -/
 theorem memory_safe : BinarySafe := memory_safe_of_cp (by intro _ _; exact cp_spec)
+
+/-- `memory_safe`, stated over the raw bytes of the `safejit` file (`ElfFile.file`) read through
+the ELF semantics of `Proc/Elf.lean`, so the decoded image `Image.lean` need not be trusted. -/
+theorem memory_safe_elf : ElfSafe := elfSafe_iff.2 memory_safe
 
 end SafeJIT.Sep
