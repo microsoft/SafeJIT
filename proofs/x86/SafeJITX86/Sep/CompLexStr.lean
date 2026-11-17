@@ -62,7 +62,7 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 /-- `0x4018ad`: `syntax_error("unterminated string")`. -/
 theorem lx_us {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4018ad#64) (hP : LInv G0 (f .GPR))
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) :
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) :
     ⊢ codeAt 0x401430#64 lexCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ lxFr E Φ ra dq' pm' fa src bs G0 -∗
       cpVarsF fa -∗ rtWorld -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HC #HΦ HF HV HW
@@ -72,7 +72,7 @@ theorem lx_us {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4018ad#64) (hP : LInv
   have h4 := hP.h4
   generalize hG : f .GPR = Gr at *
   ihave ⟨Hs, -, -⟩ := lx_fr_open $$ HF
-  ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 96) 222 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 96) 224 1 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w3]
   xstep Hc
@@ -93,7 +93,7 @@ theorem lx_us {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4018ad#64) (hP : LInv
       simpa using this)
     ⟨_, by simpa using FmtS.lits usA (by decide) (FmtS.nil []), by decide⟩
   rw [c4, c7] at M
-  ihave Hs := slots_mv (b := G0[4]! - 96 - 1776) (by bv_omega) $$ Hs
+  ihave Hs := slots_mv (b := G0[4]! - 96 - 1792) (by bv_omega) $$ Hs
   iapply M $$ HC HV Hs HW Hu [] HΦ
   simp only [strsAt]; iempintro
 
@@ -311,7 +311,7 @@ set_option maxHeartbeats 8000000 in
 /-- `0x40179b`: a line or source end is unterminated; otherwise advance past the byte, decoding a
 backslash escape. -/
 theorem lx_sl {o n : Nat} {ln : BitVec 32} {q : Byte} {buf : Addr} {i k : Nat}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hn : o + n + 1 ≤ bs.length)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hn : o + n + 1 ≤ bs.length)
     (hterm : (bs ++ [0]).getD (o + n + 1) 0 = 0 ∨ (bs ++ [0]).getD (o + n + 1) 0 = 10)
     (hW1 : lxSWAt E Φ ra dq' pm' pm fa fn src bs G0 o n ln q buf (i + 1) k)
     (hW2 : lxSWAt E Φ ra dq' pm' pm fa fn src bs G0 o n ln q buf (i + 2) k) :
@@ -422,7 +422,7 @@ theorem lx_sl_vac {o n : Nat} {ln : BitVec 32} {q : Byte} {buf : Addr} {i k : Na
 /-- The string loop, from every position. -/
 theorem lx_sloop (hpr' : pm'.r = true) {o n : Nat} {ln : BitVec 32} {q : Byte} {buf : Addr}
     (hq0 : q ≠ 0) (hbs : bs.length ≤ 2 ^ 30) (hn : o + n + 1 ≤ bs.length)
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat)
     (hterm : (bs ++ [0]).getD (o + n + 1) 0 = 0 ∨ (bs ++ [0]).getD (o + n + 1) 0 = 10) :
     ∀ d i, o + n + 2 ≤ i + d → (∀ k, lxSLAt E Φ ra dq' pm' pm fa fn src bs G0 o n ln q buf i k) ∧
       (∀ k, lxSLAt E Φ ra dq' pm' pm fa fn src bs G0 o n ln q buf (i + 1) k) := by
@@ -441,7 +441,7 @@ set_option maxHeartbeats 8000000 in
 anything else enters the loop. -/
 theorem lx_sx (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40174d#64)
     (hP : LInv G0 (f .GPR)) {o n : Nat} {ln : BitVec 32} {q : Byte}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hq0 : q ≠ 0) (hn : o + n + 1 ≤ bs.length)
     (hterm : (bs ++ [0]).getD (o + n + 1) 0 = 0 ∨ (bs ++ [0]).getD (o + n + 1) 0 = 10)
     (h3 : (f .GPR)[3]! = q.setWidth 64) (h5 : (f .GPR)[5]! = src + BitVec.ofNat 64 o)
@@ -458,7 +458,7 @@ theorem lx_sx (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0
   generalize hG : f .GPR = Gr at *
   simp only [gpr32, hG] at h13
   ihave ⟨Hs, H5, HF⟩ := lx_fr_open $$ HF
-  ihave ⟨Hs, Hs16⟩ := (slots_split (b := G0[4]! - 224) 206 17 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs16⟩ := (slots_split (b := G0[4]! - 224) 208 17 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs16, Hr⟩ := (slots_split (b := G0[4]! - 96) 16 1 (by bv_omega)).1 $$ Hs16
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w3]
@@ -503,8 +503,8 @@ theorem lx_sx (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0
   icases Hm with ⟨%hmb, -, -, Hb⟩
   ihave Hs16 := slots_mv (b := G0[4]! - 224) (by bv_omega) $$ Hs16
   ihave Hr := p_slot_of_qword $$ Hr
-  ihave Hs := slots_cat 206 16 (by bv_omega) $$ Hs Hs16
-  ihave Hs := slots_cat 222 1 (by bv_omega) $$ Hs Hr
+  ihave Hs := slots_cat 208 16 (by bv_omega) $$ Hs Hs16
+  ihave Hs := slots_cat 224 1 (by bv_omega) $$ Hs Hr
   ihave HF := HF $$ Hs H5
   ihave HW : rtWorld $$ [Hos HSt Herr HA HW]
   · unfold rtWorld; iexists os; iframe Hos HSt Herr HA HW
@@ -588,7 +588,7 @@ def lxSCAt (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 theorem lx_scnt (hpr' : pm'.r = true) {o : Nat} {ln : BitVec 32} {q : Byte} {m : Nat}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hq0 : q ≠ 0) (hnext : lxSCAt E Φ ra dq' pm' pm fa fn src bs G0 o ln q (m + 1)) :
     lxSCAt E Φ ra dq' pm' pm fa fn src bs G0 o ln q m := by
   intro f hcfg hrip hP h3 h5 h13 h0 hm
@@ -647,7 +647,7 @@ theorem lx_scnt (hpr' : pm'.r = true) {o : Nat} {ln : BitVec 32} {q : Byte} {m :
       (.inl (by revert hc1; bv_decide)) $$ Hc HC HΦ Hsrc HF HT HV HW HL
 
 theorem lx_scnt_all (hpr' : pm'.r = true) {o : Nat} {ln : BitVec 32} {q : Byte}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hq0 : q ≠ 0) : ∀ d m, o + 1 + m + d = bs.length →
       lxSCAt E Φ ra dq' pm' pm fa fn src bs G0 o ln q m := by
   intro d
@@ -662,7 +662,7 @@ set_option maxHeartbeats 8000000 in
 /-- `0x40170f`: a string literal opened by the quote at `src + o`. -/
 theorem lx_str (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40170f#64)
     (hP : LInv G0 (f .GPR)) {o : Nat} {ln : BitVec 32}
-    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1880 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
+    (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hq : (bs ++ [0]).getD o 0 ≠ 0)
     (h5 : (f .GPR)[5]! = src + BitVec.ofNat 64 o) (h13 : gpr32 f 13 = ln) :
     ⊢ lxBody E Φ ra dq' pm' pm fa fn src bs G0 f o ln := by

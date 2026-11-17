@@ -45,7 +45,7 @@ theorem pi_inv : propsInv ⊣⊢ ∃ N, piAt N := .rfl
 abbrev piK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) : IP :=
   retK E Φ sp ra dq' pm' Gr (fun f' => iprop(∃ i : Nat,
-    ⌜(f' .GPR)[0]! = BitVec.ofNat 64 i⌝ ∗ □ propName i ∗ slots (sp - 1600) 200 ∗ propsInv ∗ rtWorld))
+    ⌜(f' .GPR)[0]! = BitVec.ofNat 64 i⌝ ∗ □ propName i ∗ slots (sp - 1616) 202 ∗ propsInv ∗ rtWorld))
 
 set_option maxHeartbeats 8000000 in
 /-- The epilogues at `0x407fd7` and `0x408002`: return property `i` in RAX. -/
@@ -54,7 +54,7 @@ theorem pi_exit {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (hrip : f .RIP = 0x407fd7#64 ∨ f .RIP = 0x408002#64) (h4 : (f .GPR)[4]! = sp - 32)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 i) :
-    ⊢ codeAt 0x407f90#64 piCode -∗ □ propName i -∗ slots (sp - 1600) 196 -∗ giSaved sp Gr -∗ propsInv -∗
+    ⊢ codeAt 0x407f90#64 piCode -∗ □ propName i -∗ slots (sp - 1616) 198 -∗ giSaved sp Gr -∗ propsInv -∗
       rtWorld -∗ bytesQ sp dq' pm' (qword ra) -∗ piK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #Hi Hs ⟨H3, H2, H1, H0⟩ HG HW Hra K
@@ -89,10 +89,10 @@ theorem pi_exit {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     ihave H1 := gi_slot $$ H1
     ihave H2 := gi_slot $$ H2
     ihave H3 := gi_slot $$ H3
-    ihave Hs := slots_cat 196 1 (by bv_omega) $$ Hs H0
-    ihave Hs := slots_cat 197 1 (by bv_omega) $$ Hs H1
-    ihave Hs := slots_cat 198 1 (by bv_omega) $$ Hs H2
-    iapply (slots_cat 199 1 (by bv_omega)) $$ Hs H3
+    ihave Hs := slots_cat 198 1 (by bv_omega) $$ Hs H0
+    ihave Hs := slots_cat 199 1 (by bv_omega) $$ Hs H1
+    ihave Hs := slots_cat 200 1 (by bv_omega) $$ Hs H2
+    iapply (slots_cat 201 1 (by bv_omega)) $$ Hs H3
 
 set_option maxHeartbeats 8000000 in
 /-- `0x407fe9`: intern the name as property number `N`. -/
@@ -102,7 +102,7 @@ theorem pi_add {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     (h5 : (f .GPR)[5]! = Gr[7]!) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 N)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 N)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) (hn : N < 4096) :
-    ⊢ codeAt 0x407f90#64 piCode -∗ □ gName Gr[7]! -∗ slots (sp - 1600) 196 -∗ giSaved sp Gr -∗
+    ⊢ codeAt 0x407f90#64 piCode -∗ □ gName Gr[7]! -∗ slots (sp - 1616) 198 -∗ giSaved sp Gr -∗
       piAt N -∗ rtWorld -∗
       bytesQ sp dq' pm' (qword ra) -∗ piK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -173,12 +173,12 @@ set_option maxHeartbeats 8000000 in
 /-- `0x407fe0`: the name is new; fail if the table is full. -/
 theorem pi_miss {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm}
     {Gr : Vector (BitVec 64) 16} {f : Regs} {N : Nat} (hpr' : pm'.r = true)
-    (hal : sp.toNat % 16 = 8) (hsl : 1600 ≤ sp.toNat)
+    (hal : sp.toNat % 16 = 8) (hsl : 1616 ≤ sp.toNat)
     (hcfg : Cfg f) (hrip : f .RIP = 0x407fe0#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h5 : (f .GPR)[5]! = Gr[7]!) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 N)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 N)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x407f90#64 piCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName Gr[7]! -∗ slots (sp - 1600) 196 -∗
+    ⊢ codeAt 0x407f90#64 piCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName Gr[7]! -∗ slots (sp - 1616) 198 -∗
       giSaved sp Gr -∗ piAt N -∗ rtWorld -∗
       bytesQ sp dq' pm' (qword ra) -∗ piK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -194,7 +194,7 @@ theorem pi_miss {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
       rw [hN]; decide
     rw [hz, if_pos rfl] at hrip
     clear hzf hsf hpf hcf hof
-    ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1600) (b := sp - 48) 194 2 (by bv_omega)).1 $$ Hs
+    ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1616) (b := sp - 48) 196 2 (by bv_omega)).1 $$ Hs
     ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ Hs2
     rw [ptsN_eq_bytes 8 (sp - 48) w0]
     xstep Hc; xstep Hc
@@ -216,7 +216,7 @@ theorem pi_miss {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     icases HW with ⟨%os, Hos, HSt, -, -, -, Hb, Hd, -⟩
     have M := js_error_lit' (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
       (os := os) (pf := pm) (dqf := .discard) (fs := sb "too many property names") hcfg hrip rfl
-    rw [h4c, h7c, show sp - 48 - 1552 = sp - 1600 by bv_omega] at M
+    rw [h4c, h7c, show sp - 48 - 1568 = sp - 1616 by bv_omega] at M
     ihave %hpm := rtCtx_pm $$ HC
     iapply M (by bv_omega) (by bv_omega) hpm (by decide) (by decide) (by decide)
       $$ HC Hs Hos HSt Hm Hb Hd HΦ H0
@@ -241,7 +241,7 @@ abbrev piLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' 
     (f .GPR)[3]! = BitVec.ofNat 64 i → (f .GPR)[5]! = Gr[7]! →
     (f .GPR)[12]! = BitVec.ofNat 64 N → (f .GPR)[13]! = BitVec.ofNat 64 N →
     (f .GPR)[14]! = Gr[14]! → (f .GPR)[15]! = Gr[15]! →
-    ⊢ codeAt 0x407f90#64 piCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName Gr[7]! -∗ slots (sp - 1600) 196 -∗
+    ⊢ codeAt 0x407f90#64 piCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName Gr[7]! -∗ slots (sp - 1616) 198 -∗
       giSaved sp Gr -∗ piAt N -∗ rtWorld -∗
       bytesQ sp dq' pm' (qword ra) -∗ piK E Φ sp ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -261,7 +261,7 @@ theorem pi_read {N i : Nat} (h : i < N) : piAt N ⊢ ⌜N ≤ 4096⌝ ∗ □ pr
 set_option maxHeartbeats 8000000 in
 theorem pi_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm}
     {Gr : Vector (BitVec 64) 16} {N : Nat} (hpr' : pm'.r = true)
-    (hal : sp.toNat % 16 = 8) (hsl : 1600 ≤ sp.toNat) (i : Nat) (hi : i < N)
+    (hal : sp.toNat % 16 = 8) (hsl : 1616 ≤ sp.toNat) (i : Nat) (hi : i < N)
     (hnext : i + 1 < N → piLoop E Φ sp ra dq' pm' pm Gr N (i + 1)) :
     piLoop E Φ sp ra dq' pm' pm Gr N i := by
   intro f hcfg hrip h4 h3 h5 h12 h13 h14 h15
@@ -279,7 +279,7 @@ theorem pi_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   all_goals unless_iris (try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])))
   all_goals unless_iris (try (simpa using (huser 0 (by simp [qword])).canonical))
   xstep Hc
-  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1600) (b := sp - 48) 194 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1616) (b := sp - 48) 196 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs3⟩ := slots_succ.1 $$ Hs2
   rw [ptsN_eq_bytes 8 (sp - 48) w0]
   have hs48 : (f .GPR)[4]! - 8 = sp - 48 := by
@@ -393,7 +393,7 @@ theorem pi_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
 
 theorem pi_loop {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm}
     {Gr : Vector (BitVec 64) 16} {N : Nat} (hpr' : pm'.r = true)
-    (hal : sp.toNat % 16 = 8) (hsl : 1600 ≤ sp.toNat) :
+    (hal : sp.toNat % 16 = 8) (hsl : 1616 ≤ sp.toNat) :
     ∀ k i, i + k + 1 = N → piLoop E Φ sp ra dq' pm' pm Gr N i := by
   intro k
   induction k with
@@ -410,7 +410,7 @@ spec_holds prop_index_spec := by
   unfold rtCtx
   icases HC with ⟨%hpm, #Ht, #Hro⟩
   ihave #Hc := pi_code $$ Ht
-  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1600) (b := sp - 32) 196 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1616) (b := sp - 32) 198 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs2⟩ := slots_succ.1 $$ Hs2
   ihave ⟨⟨%w1, H1⟩, Hs2⟩ := slots_succ.1 $$ Hs2
   ihave ⟨⟨%w2, H2⟩, Hs2⟩ := slots_succ.1 $$ Hs2
@@ -488,7 +488,7 @@ spec_holds prop_index_spec := by
   · unfold piAt; isplitr; · ipureintro; exact hlen
     iframe
   have hal' : sp.toNat % 16 = 8 := hal
-  have hsl' : 1600 ≤ sp.toNat := hsl
+  have hsl' : 1616 ≤ sp.toNat := hsl
   ihave #HC : □ rtCtx pm $$ []
   · imodintro; unfold rtCtx; isplitr
     · ipureintro; exact hpm
@@ -558,7 +558,7 @@ spec_holds vm_init_spec := by
   ihave #Ht := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #Hc := vi_code $$ Ht
-  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1648) (b := sp - 16) 204 2 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1664) (b := sp - 16) 206 2 (by bv_omega)).1 $$ Hs
   ihave ⟨H0, H1⟩ := (slots_split (a := sp - 16) (b := sp - 8) 1 1 (by bv_omega)).1 $$ Hs2
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ H0
   rw [ptsN_eq_bytes 8 (sp - 16) w0]
@@ -586,7 +586,7 @@ spec_holds vm_init_spec := by
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [vector_set!_getElem!_ne]
   ihave ⟨%os, Hos, HSt, He, HA, HH, Hb, Hd, Hsd⟩ := vi_world.1 $$ HW
-  ihave ⟨Hs, Hs4⟩ := (slots_split (a := sp - 1648) (b := sp - 144) 188 16 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs4⟩ := (slots_split (a := sp - 1664) (b := sp - 144) 190 16 (by bv_omega)).1 $$ Hs
   ihave #HR := rtCtx_rt $$ HC
   have M := xmalloc_spec (E := E) (Φ := Φ) (os := os) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) hcfg hrip rfl hpm
@@ -645,9 +645,9 @@ spec_holds vm_init_spec := by
       simp (disch := decide) only [vector_set!_getElem!_ne]
   have M := install_natives_spec (E := E) (Φ := Φ) (ra := ra2) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     hcfg hrip rfl (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega)
-  rw [h4c, show sp - 16 - 1632 = sp - 1648 by bv_omega] at M
-  ihave Hs : slots (sp - 1648) 204 $$ [Hs Hs4]
-  · iapply (slots_split (a := sp - 1648) (b := sp - 144) 188 16 (by bv_omega)).2; iframe
+  rw [h4c, show sp - 16 - 1648 = sp - 1664 by bv_omega] at M
+  ihave Hs : slots (sp - 1664) 206 $$ [Hs Hs4]
+  · iapply (slots_split (a := sp - 1664) (b := sp - 144) 190 16 (by bv_omega)).2; iframe
   iapply M $$ HC HΦ Hs HG [Hos HSt He HA HH Hb Hd Hsd] H0
   · iapply vi_world.2; iexists os; iframe
   iintro %f3 %⟨hcfg3, hrip3, h43, hk4⟩ ⟨Hs, HG, HW⟩ H0
@@ -674,10 +674,10 @@ spec_holds vm_init_spec := by
   have M := prop_index_spec (E := E) (Φ := Φ) (ra := ra) (dq' := dq') (pm' := pm') (pm := pm)
     hcfg hrip hpr' (by rw [h4e]; exact hal) (by rw [h4e]; omega)
   rw [h4e, h7e] at M
-  ihave ⟨Hs6, Hs⟩ := (slots_split (a := sp - 1648) (b := sp - 1600) 6 198 (by bv_omega)).1 $$ Hs
-  ihave Hs : slots (sp - 1600) 200 $$ [Hs H0 H1]
-  · iapply (slots_split (a := sp - 1600) (b := sp - 8) 199 1 (by bv_omega)).2; iframe H1
-    iapply (slots_split (a := sp - 1600) (b := sp - 16) 198 1 (by bv_omega)).2; iframe
+  ihave ⟨Hs6, Hs⟩ := (slots_split (a := sp - 1664) (b := sp - 1616) 6 200 (by bv_omega)).1 $$ Hs
+  ihave Hs : slots (sp - 1616) 202 $$ [Hs H0 H1]
+  · iapply (slots_split (a := sp - 1616) (b := sp - 8) 201 1 (by bv_omega)).2; iframe H1
+    iapply (slots_split (a := sp - 1616) (b := sp - 16) 200 1 (by bv_omega)).2; iframe
   ihave ⟨HP, HGc⟩ := vi_props $$ HG
   iapply M $$ HC HΦ [] Hs HP HW Hra
   · imodintro; unfold gName; iexists pm, sb "length"
@@ -689,7 +689,7 @@ spec_holds vm_init_spec := by
   iapply K $$ %f4 %(hx.mono hk6) [Hs6 Hs HP HGc HW Hv0 Hv1 Hm] Hra
   iexists p
   isplitl [Hs6 Hs]
-  · iapply (slots_split (a := sp - 1648) (b := sp - 1600) 6 200 (by bv_omega)).2; iframe
+  · iapply (slots_split (a := sp - 1664) (b := sp - 1616) 6 202 (by bv_omega)).2; iframe
   ihave HG := HGc $$ HP
   iframe HG HW
   unfold vmStackIs

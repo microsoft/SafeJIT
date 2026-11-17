@@ -34,11 +34,11 @@ theorem np_msg {pm : Perm} :
     rtCtx pm ⊢ bytesQ 0x412498#64 .discard pm (sb "TypeError: push: not an array" ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
-/-- The 194 words below `sp - 32` that `js_error` needs. -/
+/-- The 196 words below `sp - 32` that `js_error` needs. -/
 theorem np_js {sp : Addr} {nj : Nat} (_hsl : 8 * natWx nj ≤ sp.toNat) :
-    slots (sp - BitVec.ofNat 64 (8 * natWx nj)) (natWx nj - 4) ⊢ slots (sp - 32 - 1552) 194 := by
-  have h := slots_split (a := sp - BitVec.ofNat 64 (8 * natWx nj)) (b := sp - 32 - 1552)
-    (natWx nj - 4 - 194) 194 (by unfold natWx seWx tnWx tsWx at *; bv_omega)
+    slots (sp - BitVec.ofNat 64 (8 * natWx nj)) (natWx nj - 4) ⊢ slots (sp - 32 - 1568) 196 := by
+  have h := slots_split (a := sp - BitVec.ofNat 64 (8 * natWx nj)) (b := sp - 32 - 1568)
+    (natWx nj - 4 - 196) 196 (by unfold natWx seWx tnWx tsWx at *; bv_omega)
   rw [Nat.sub_add_cancel (by unfold natWx seWx tnWx tsWx; omega)] at h
   iintro H
   ihave ⟨-, H⟩ := h.1 $$ H

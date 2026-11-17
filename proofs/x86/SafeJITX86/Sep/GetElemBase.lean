@@ -72,12 +72,12 @@ theorem ge_close {sp : Addr} {nj : Nat} {w : BitVec 64} (hsl : 8 * geWx nj ≤ s
   iapply (slots_cat (tnWx nj + 1) 1 ?_) $$ Hs H3
   unfold geWx at hsl; bv_omega
 
-/-- The 198 words below `sp - 16` that `str_new` needs, out of `to_number`'s block. -/
+/-- The 200 words below `sp - 16` that `str_new` needs, out of `to_number`'s block. -/
 theorem ge_sn {sp : Addr} {nj : Nat} (hsl : 8 * geWx nj ≤ sp.toNat) :
     slots (sp - 16 - BitVec.ofNat 64 (8 * tnWx nj)) (tnWx nj) ⊣⊢
-      slots (sp - 16 - BitVec.ofNat 64 (8 * tnWx nj)) (tnWx nj - 198) ∗ slots (sp - 16 - 1584) 198 := by
-  have h := slots_split (a := sp - 16 - BitVec.ofNat 64 (8 * tnWx nj)) (b := sp - 16 - 1584)
-    (tnWx nj - 198) 198 (by unfold geWx at hsl; unfold tnWx tsWx at hsl ⊢; bv_omega)
+      slots (sp - 16 - BitVec.ofNat 64 (8 * tnWx nj)) (tnWx nj - 200) ∗ slots (sp - 16 - 1600) 200 := by
+  have h := slots_split (a := sp - 16 - BitVec.ofNat 64 (8 * tnWx nj)) (b := sp - 16 - 1600)
+    (tnWx nj - 200) 200 (by unfold geWx at hsl; unfold tnWx tsWx at hsl ⊢; bv_omega)
   rwa [Nat.sub_add_cancel (by unfold tnWx tsWx; omega)] at h
 
 section heap

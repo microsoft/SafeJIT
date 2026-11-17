@@ -70,7 +70,7 @@ theorem f_wbody {P : FP} {i k : Nat} {out : List Byte} {c : VaCur} {os' : OS} {W
         BitVec.ofNat 32 (v * 10 + (((P.fs ++ [0]).getD q 0).toNat - 48)) := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, g0]
       exact dig_step _ _ hdg h2
-    iapply (hK f hcfg hrip (by xfr) (by xreg; exact h7) (by xreg; exact h6)
+    iapply (hK f hcfg hrip (by xfr) (by pfxreg; exact h7) (by pfxreg; exact h6)
       (by rw [if_pos hs]; exact h2')) $$ Ht Hc HR HB Hfr Hres
   · rw [if_pos hs] at hrip
     iapply (hK f hcfg hrip (by xfr) (by rw [hgpr]; exact h7) (by rw [hgpr]; exact h6)
@@ -108,21 +108,21 @@ theorem f_wloop {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
     have hw' : (if w < 214748354 then w * 10 + (((P.fs ++ [0]).getD (q + 1) 0).toNat - 48) else w) < 2 ^ 31 := by
       split <;> omega
     iapply (f_wbody (q := q + 1) (v := w) (ih (q + 1) _ (by omega) hq' hw'
-        (by rw [hpn, pnum_step (by omega), if_pos hdg])) hcfg hrip (by xfr) (by xreg; exact h7)
-      (by xreg; rw [h6, adr_1]) (by xreg) hdg (by xreg; exact h2) hw) $$ Ht Hc HR HB Hfr Hres
+        (by rw [hpn, pnum_step (by omega), if_pos hdg])) hcfg hrip (by xfr) (by pfxreg; exact h7)
+      (by pfxreg; rw [h6, adr_1]) (by pfxreg) hdg (by pfxreg; exact h2) hw) $$ Ht Hc HR HB Hfr Hres
   · rw [if_neg hdg] at hrip
     have hpe : pw (P.fs.drop (i + 1)) = (false, w, P.fs.drop (q + 1)) := by
       rw [hpn, pnum_step (by omega), if_neg hdg]
     have hws : (parseDir (P.fs.drop (i + 1))).wstar = false := by rw [pd_wstar, hpe]
     have hn : (vaTake P.R P.O (List.replicate (nW P i) false) c).2 = c := by
       simp only [nW, hws]; rfl
-    have g2 : gpr32 f 2 = BitVec.ofNat 32 w := by unfold gpr32; xreg; exact h2
+    have g2 : gpr32 f 2 = BitVec.ofNat 32 w := by unfold gpr32; pfxreg; exact h2
     xstep Hc
     rw [g2] at hgpr
     xstep Hc
-    have T := f_wend hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) (p := q + 1) (by omega)
-      (by xreg; rw [h6, adr_1]) (by xreg)
-      (by xreg; rw [wA_num hws, pd_wlit, hpe]; exact sext_ofNat hw) (by rw [hpe]) hPv (W0 := W0)
+    have T := f_wend hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) (p := q + 1) (by omega)
+      (by pfxreg; rw [h6, adr_1]) (by pfxreg)
+      (by pfxreg; rw [wA_num hws, pd_wlit, hpe]; exact sext_ofNat hw) (by rw [hpe]) hPv (W0 := W0)
     rw [hn] at T
     iapply T $$ Ht Hc HR HB Hfr Hres
 
@@ -161,8 +161,8 @@ theorem f_wsel {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
         split <;> omega
       xstep Hc
       iapply (f_wbody (q := p) (v := 0) (f_wloop hP hIH hD hos hPv _ p _ rfl hp' hw'
-          (by rw [hpn, pnum_step hp, if_pos hdg])) hcfg hrip (by xfr) (by xreg; exact h7)
-        (by xreg; exact h6) (by xreg; exact h0) hdg (by xreg <;> rfl) (by decide)) $$ Ht Hc HR HB Hfr Hres
+          (by rw [hpn, pnum_step hp, if_pos hdg])) hcfg hrip (by xfr) (by pfxreg; exact h7)
+        (by pfxreg; exact h6) (by pfxreg; exact h0) hdg (by pfxreg <;> rfl) (by decide)) $$ Ht Hc HR HB Hfr Hres
     · rw [if_pos hdg] at hrip
       have hpe : pw (P.fs.drop (i + 1)) = (false, 0, P.fs.drop p) := by
         rw [hpn, pnum_step hp, if_neg hdg]
@@ -172,9 +172,9 @@ theorem f_wsel {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
       xstep Hc
       xstep Hc
       xstep Hc
-      have T := f_wend hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) hp
-        (by xreg; exact h6) (by xreg; exact h0)
-        (by xreg; rw [wA_num hws, pd_wlit, hpe]) (by rw [hpe]) hPv (W0 := W0)
+      have T := f_wend hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) hp
+        (by pfxreg; exact h6) (by pfxreg; exact h0)
+        (by pfxreg; rw [wA_num hws, pd_wlit, hpe]) (by rw [hpe]) hPv (W0 := W0)
       rw [hn] at T
       iapply T $$ Ht Hc HR HB Hfr Hres
 

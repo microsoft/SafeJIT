@@ -34,7 +34,7 @@ theorem cmovs_eq (x : BitVec 32) :
 abbrev fPCell (P : FP) (i k : Nat) (out : List Byte) (c' : VaCur) (os' : OS) (Pv : BitVec 32) (a : Addr) (dq : DFrac)
     (p : Perm) (v : BitVec 64) : IP :=
   iprop(fFr P.sp ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k)) Pv ∗
-    slots (P.sp - 1280) 149 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
+    slots (P.sp - 1296) 151 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
     ptsN a dq p 8 v ∗ (ptsN a dq p 8 v -∗ vaAt P.ap P.rsa P.ov c' P.dqr P.pr P.dqa P.pa P.R P.O) ∗ fKeep P)
 
 set_option maxHeartbeats 8000000 in
@@ -60,22 +60,22 @@ theorem f_pst {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out 
   all_goals try mside
   ihave Hva := Hw $$ Hx
   xstep Hc
-  have a0 : gpr32 f 0 = v.extractLsb' 0 32 := by unfold gpr32; xreg; bv_decide
+  have a0 : gpr32 f 0 = v.extractLsb' 0 32 := by unfold gpr32; pfxreg; bv_decide
   xstep Hc
   rw [a0] at hsf
-  have a0 : gpr32 f 0 = v.extractLsb' 0 32 := by unfold gpr32; xreg; bv_decide
-  have a2 : gpr32 f 2 = 0xffffffff#32 := by unfold gpr32; xreg <;> rfl
+  have a0 : gpr32 f 0 = v.extractLsb' 0 32 := by unfold gpr32; pfxreg; bv_decide
+  have a2 : gpr32 f 2 = 0xffffffff#32 := by unfold gpr32; pfxreg <;> rfl
   xstep Hc
   rw [a0, a2] at hgpr
   xstep Hc
   have hpv : gpr32 f 0 = (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k) := by
-    unfold gpr32 Dir.precVA Dir.argW; rw [pd_prec, hpp, ← hv]; dsimp only; xreg
+    unfold gpr32 Dir.precVA Dir.argW; rw [pd_prec, hpp, ← hv]; dsimp only; pfxreg
     exact cmovs_eq _
   rw [ptsN_eq_bytes 4 (P.sp - 72 + 16)]
   xstep Hc with Hpv writes (bytesOf 4 ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)))
   all_goals try rw [h4, s_paddr _ _ rfl]
   all_goals try rw [hpv]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hpv := ptsN_of_bytes $$ Hpv
   xstep Hc with HB (v := (P.fs ++ [0]).getD (q + 2) 0)
   all_goals try rw [h13, BitVec.add_zero, adr_2]
@@ -83,8 +83,8 @@ theorem f_pst {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out 
   all_goals try (simpa using hdat.load1 (i := q + 2) (by simp; omega))
   all_goals try (simpa using hdat.readable hfit hP.pf (n := 1) (off := q + 2) (by simp; omega))
   xstep Hc
-  iapply (f_len hP hIH k js out c c' s1 ss' b m' os' f (q + 2) hD hos hcfg hrip (by xfr) (by xreg; exact h7)
-    (by xreg; rw [h13, adr_2]) (by xreg) hq (by rw [hpp])) $$ Ht Hc HR HB
+  iapply (f_len hP hIH k js out c c' s1 ss' b m' os' f (q + 2) hD hos hcfg hrip (by xfr) (by pfxreg; exact h7)
+    (by pfxreg; rw [h13, adr_2]) (by pfxreg) hq (by rw [hpp])) $$ Ht Hc HR HB
   isplitl [Hsp Hpv Hfr]
   · isplitl [Hsp]; · iexact Hsp
     isplitl [Hpv]; · iexact Hpv

@@ -74,12 +74,12 @@ theorem f_pct {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
     · exact absurd rfl hne
     icases HBf with ⟨%buf, %cap, %ws, Hbuf, Hcap, %⟨hlr, hws, hpre⟩, Hws⟩
     rw [ptsN_eq_bytes 8 (P.o + 8 + 8 + 8), ptsN_eq_bytes 8 (P.o + 8 + 8) cap, ptsN_eq_bytes 8 (P.o + 8) buf]
-    have g3 : (f .GPR)[3]! = P.o := by xreg; exact hF.o
+    have g3 : (f .GPR)[3]! = P.o := by pfxreg; exact hF.o
     xstep Hc with Hlen (v := BitVec.ofNat 64 (P.acc ++ out).length)
     all_goals try rw [hF.o, show P.o + 24#64 = P.o + 8 + 8 + 8 by bv_omega]
     all_goals try mside
     xstep Hc
-    have g3 : (f .GPR)[3]! = P.o := by xreg; exact hF.o
+    have g3 : (f .GPR)[3]! = P.o := by pfxreg; exact hF.o
     xstep Hc with Hcap (v := cap)
     all_goals try rw [hF.o, show P.o + 16#64 = P.o + 8 + 8 by bv_omega]
     all_goals try mside
@@ -118,7 +118,7 @@ theorem f_pct {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
       ihave Hbuf : ptsN (P.o + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
       · rw [ptsN_eq_bytes]; iexact Hbuf
       iapply (f_fin hD hIH [37] (by simpa using hb) (fun hc => absurd (h37.symm.trans hc) (by decide)) hos hcfg
-        hrip (by xfr) (by xreg; exact h13)) $$ Ht Hc HR HB Hfr
+        hrip (by xfr) (by pfxreg; exact h13)) $$ Ht Hc HR HB Hfr
       isplitl [Hs]; · iexact Hs
       isplitl [Hos]; · iexact Hos
       isplitr [Hva Hkp]
@@ -146,7 +146,7 @@ theorem f_pct {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
       ihave Hbuf : ptsN (P.o + 8) sinkQ rwPerm 8 buf $$ [Hbuf]
       · rw [ptsN_eq_bytes]; iexact Hbuf
       iapply (f_fin hD hIH [37] (by simpa using hb) (fun hc => absurd (h37.symm.trans hc) (by decide)) hos hcfg
-        hrip (by xfr) (by xreg; exact h13)) $$ Ht Hc HR HB Hfr
+        hrip (by xfr) (by pfxreg; exact h13)) $$ Ht Hc HR HB Hfr
       isplitl [Hs]; · iexact Hs
       isplitl [Hos]; · iexact Hos
       isplitr [Hva Hkp]
@@ -165,21 +165,21 @@ theorem f_pct {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
     icases HT with (⟨%h, -⟩ | ⟨%hne, Hw1, Hw2, %fd, %u, %af, %pos, %hout, HF⟩)
     · exact absurd h hf
     xstep Hc; xstep Hc
-    ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 148 1 (by bv_omega)).1 $$ Hs
-    ihave ⟨Hs, Hs1⟩ := (slots_split (b := P.sp - 176) 138 10 (by bv_omega)).1 $$ Hs
+    ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 150 1 (by bv_omega)).1 $$ Hs
+    ihave ⟨Hs, Hs1⟩ := (slots_split (b := P.sp - 176) 140 10 (by bv_omega)).1 $$ Hs
     ihave ⟨%w, Hra⟩ := slots1_word _ $$ Hs2
     rw [ptsN_eq_bytes 8 (P.sp - 96) w]
     obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f4d1#64 := ⟨_, rfl⟩
     xstep Hc with Hra writes (bytesOf 8 ra1)
     all_goals try rw [hF.s, show P.sp - 88 - 8 = P.sp - 96 by bv_omega]
     all_goals try (subst hra1; mside)
-    have q4 : (f .GPR)[4]! = P.sp - 96 := by xreg; rw [hF.s]; bv_omega
-    have q7 : (f .GPR)[7]! = fp := by xreg
-    have q6 : (f .GPR)[6]! = &"%"#64 := by xreg
-    have q2 : (f .GPR)[2]! = 1#64 := by xreg
+    have q4 : (f .GPR)[4]! = P.sp - 96 := by pfxreg; rw [hF.s]; bv_omega
+    have q7 : (f .GPR)[7]! = fp := by pfxreg
+    have q6 : (f .GPR)[6]! = &"%"#64 := by pfxreg
+    have q2 : (f .GPR)[2]! = 1#64 := by pfxreg
     have qS : ∀ j ∈ [3, 5, 12, 13, 14, 15], (f .GPR)[j]! = G1[j]! := by
       intro j hj; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
-      rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> xreg
+      rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> pfxreg
     have M := stdio_write_spec (E := P.E) (Φ := P.Φ) (os := os') (fd := fd) (u := u) (af := af) (pos := pos)
       (dq := .discard) (p := P.pm) (bs := [37]) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl hout
       (by rw [q2]; rfl)
@@ -200,8 +200,8 @@ theorem f_pct {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
     generalize hG2 : f' .GPR = G2 at *
     ihave Hra : slots (P.sp - 96) 1 $$ [Hra]
     · iapply slots_of_ptsN (w := ra1); rw [ptsN_eq_bytes, bytesOf_qword]; iexact Hra
-    ihave Hs := slots_cat 138 10 (by bv_omega) $$ Hs Hs1
-    ihave Hs := slots_cat 148 1 (by bv_omega) $$ Hs Hra
+    ihave Hs := slots_cat 140 10 (by bv_omega) $$ Hs Hs1
+    ihave Hs := slots_cat 150 1 (by bv_omega) $$ Hs Hra
     rw [ptsN_eq_bytes 8 (P.o + 8 + 8 + 8)]
     xstep Hc with Hlen (v := BitVec.ofNat 64 (P.acc ++ out).length)
     all_goals try rw [hF'.o, show P.o + 24#64 = P.o + 8 + 8 + 8 by bv_omega]
@@ -218,7 +218,7 @@ theorem f_pct {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
       rw [← BitVec.ofNat_add]; congr 1; simp only [List.length_append, List.length_singleton]; omega
     iapply (f_fin hD hIH [37] (by simpa using hb) (fun hc => absurd (h37.symm.trans hc) (by decide))
       (hos.trans hs) hcfg hrip (by rw [hgpr]; exact hF'.set 0 _ (by decide) |>.set 2 _ (by decide))
-      (by xreg; exact h13')) $$ Ht Hc HR HB Hfr
+      (by pfxreg; exact h13')) $$ Ht Hc HR HB Hfr
     isplitl [Hs]; · iexact Hs
     isplitl [Hos]; · iexact Hos
     isplitr [Hva Hkp]

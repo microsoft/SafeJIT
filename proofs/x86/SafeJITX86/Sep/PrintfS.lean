@@ -22,7 +22,7 @@ abbrev fSt (P : FP) (i k : Nat) (out : List Byte) (c' : VaCur) (os' : OS) (a : A
     (bs : List Byte) (Q : IP) : IP :=
   iprop(fFr P.sp ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
       ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) ∗
-    slots (P.sp - 1280) 149 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
+    slots (P.sp - 1296) 151 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
     vaAt P.ap P.rsa P.ov c' P.dqr P.pr P.dqa P.pa P.R P.O ∗
     bytesQ a dq p (bs ++ [0]) ∗ Q ∗ (bytesQ a dq p (bs ++ [0]) -∗ Q -∗ fKeep P))
 
@@ -49,11 +49,11 @@ theorem f_s320 {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : Va
   rw [ptsN_eq_bytes 4 (P.sp - 72 + 4)]
   xstep Hc with Hz writes (bytesOf 4 0#32)
   all_goals try rw [haddr]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hz := ptsN_of_bytes $$ Hz
   xstep Hc
-  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 148 1 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, Hs1⟩ := (slots_split (b := P.sp - 104) 147 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 150 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs1⟩ := (slots_split (b := P.sp - 104) 149 1 (by bv_omega)).1 $$ Hs
   ihave H96 := slots1_word _ $$ Hs2
   ihave ⟨%w1, H104⟩ := slots1_word _ $$ Hs1
   rw [ptsN_eq_bytes 8 (P.sp - 104) w1]
@@ -66,9 +66,9 @@ theorem f_s320 {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : Va
   have hbl : ((bs ++ [0]).take n).length = n := by simp; omega
   have hmn : min n (bs ++ [0]).length = n := by simp; omega
   ihave ⟨Hb, Hr⟩ := (bytesQ_split (bs ++ [0]) n a).1 $$ Hb
-  iapply (f_fcall hP hD hos hIH hcfg hrip (by xreg; exact hF.o) (by xreg; exact haddr2)
-    (by xreg; exact hF.z) (by xreg; exact hF.a) (by xreg; exact hF.r14) (by xreg; exact hF.r15)
-    (by xreg; exact h13) hne (body := (bs ++ [0]).take n) (dqb := dq) (pb := p)
+  iapply (f_fcall hP hD hos hIH hcfg hrip (by pfxreg; exact hF.o) (by pfxreg; exact haddr2)
+    (by pfxreg; exact hF.z) (by pfxreg; exact hF.a) (by pfxreg; exact hF.r14) (by pfxreg; exact hF.r15)
+    (by pfxreg; exact h13) hne (body := (bs ++ [0]).take n) (dqb := dq) (pb := p)
     (Q := iprop(word8 (P.sp - 80) ∗ bytesQ (a + BitVec.ofNat 64 n) dq p ((bs ++ [0]).drop n) ∗ Q ∗
       (bytesQ a dq p (bs ++ [0]) -∗ Q -∗ fKeep P)))
     hp (by rw [hbl]; exact hbn))
@@ -77,12 +77,12 @@ theorem f_s320 {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : Va
     isplitl [Hz]; · iexact Hz
     iexact Hwd
   · rw [hbl]; iexact H104
-  · have h9' : (f .GPR)[9]! = a := by xreg; exact h9
+  · have h9' : (f .GPR)[9]! = a := by pfxreg; exact h9
     rw [h9']; iexact Hb
   · rw [hmn]; iframe H80 Hr HQ Hw
   iintro Hb ⟨H80, Hr, HQ, Hw⟩
   isplitl [H80]; · iexact H80
-  have h9' : (f .GPR)[9]! = a := by xreg; exact h9
+  have h9' : (f .GPR)[9]! = a := by pfxreg; exact h9
   rw [h9']
   iapply Hw $$ [Hb Hr] HQ
   iapply (bytesQ_split (bs ++ [0]) n a).2
@@ -151,8 +151,8 @@ theorem f_sbl {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
     rw [if_neg (by rw [beq_eq_false_iff_ne.2 (mt hz.1 hl)]; decide)] at hrip
     xstep Hc
     iapply (ih (j + 1) f (by omega) (by omega) (by omega) hcfg hrip (by rw [hgpr]; exact hF.set 0 _ (by decide))
-      (by xreg; exact h13) (by xreg; rw [h0, BitVec.ofNat_add]) (by xreg; exact h2)
-      (by xreg; exact h9)) $$ Ht Hc HR HB
+      (by pfxreg; exact h13) (by pfxreg; rw [h0, BitVec.ofNat_add]) (by pfxreg; exact h2)
+      (by pfxreg; exact h9)) $$ Ht Hc HR HB
     isplitl [Hfr]; · iexact Hfr
     isplitl [Hs]; · iexact Hs
     isplitl [Hos]; · iexact Hos

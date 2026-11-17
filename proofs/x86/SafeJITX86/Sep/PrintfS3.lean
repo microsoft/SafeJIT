@@ -21,7 +21,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.field_spec.Stmt]
 abbrev fSR (P : FP) (i k : Nat) (out : List Byte) (c' : VaCur) (os' : OS) : IP :=
   iprop(fFr P.sp ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
       ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) ∗
-    slots (P.sp - 1280) 149 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
+    slots (P.sp - 1296) 151 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
     vaAt P.ap P.rsa P.ov c' P.dqr P.pr P.dqa P.pa P.R P.O ∗ fKeep P)
 
 set_option maxHeartbeats 8000000 in
@@ -54,7 +54,7 @@ theorem f_snull {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   · rw [if_pos h6] at hgpr
     iapply (f_s22d (a := &"(null)"#64) (dq := .discard) (p := P.pm) (bs := [40, 110, 117, 108, 108, 41])
       (Q := fKeep P) hP hD hos hIH hne (by decide) (by simpa using hb6) hP.pm hcfg hrip
-      (by rw [hgpr]; exact hF' _) (by xreg; exact h13) (by xreg; rw [hPv]; exact h1) (by xreg)) $$ Ht Hc HR HB
+      (by rw [hgpr]; exact hF' _) (by pfxreg; exact h13) (by pfxreg; rw [hPv]; exact h1) (by pfxreg)) $$ Ht Hc HR HB
     isplitl [Hfr]; · iexact Hfr
     isplitl [Hs]; · iexact Hs
     isplitl [Hos]; · iexact Hos
@@ -66,7 +66,7 @@ theorem f_snull {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   · rw [if_neg h6] at hgpr
     iapply (f_s22d (a := &"[jit] OSR into %s at pc %d\n"+0x1b#64) (dq := .discard) (p := P.pm) (bs := [])
       (Q := fKeep P) hP hD hos hIH hne (by decide) (by simp; omega) hP.pm hcfg hrip
-      (by rw [hgpr]; exact hF' _) (by xreg; exact h13) (by xreg; rw [hPv]; exact h1) (by xreg)) $$ Ht Hc HR HB
+      (by rw [hgpr]; exact hF' _) (by pfxreg; exact h13) (by pfxreg; rw [hPv]; exact h1) (by pfxreg)) $$ Ht Hc HR HB
     isplitl [Hfr]; · iexact Hfr
     isplitl [Hs]; · iexact Hs
     isplitl [Hos]; · iexact Hos

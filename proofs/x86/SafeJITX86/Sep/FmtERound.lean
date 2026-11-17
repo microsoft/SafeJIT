@@ -67,8 +67,8 @@ theorem e_r0 {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds : L
   xstep Hc
   ihave HM := eMD_eMR P Pn neg up ex ds hds $$ [Hs HR H8 H12 H16 H20 H28 H32 H40 H48 H64 HD]
   · unfold eMD; iframe
-  iapply (e_exp hP (nd := nd) hcfg hrip (by xreg; exact h4) (by xreg; exact h15) (by xreg; exact h14)
-    (by xreg; exact h12) (by xreg; exact h13) hW hneg hnd hPn hB hBw hBr hr) $$ Hc Ht Hro Hdot Hm HM Hos Hk HS K
+  iapply (e_exp hP (nd := nd) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15) (by pfxreg; exact h14)
+    (by pfxreg; exact h12) (by pfxreg; exact h13) hW hneg hnd hPn hB hBw hBr hr) $$ Hc Ht Hro Hdot Hm HM Hos Hk HS K
 
 omit G in
 theorem fe_sub_eq (a b : BitVec 8) : BitVec.ofBool (a - b == 0) = 1#1 ↔ a = b := by
@@ -130,7 +130,7 @@ theorem e_carry_step {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32}
     all_goals try exact writes_store1 (show k < ds.length by omega) _
     all_goals try exact hdat.store1 (by omega) (show k < ds.length by omega) _
     xstep Hc
-    have r2 : gpr32 f 2 = (BitVec.ofNat 64 k - 1#64).setWidth 32 := by simp only [gpr32]; xreg; rw [h2]
+    have r2 : gpr32 f 2 = (BitVec.ofNat 64 k - 1#64).setWidth 32 := by simp only [gpr32]; pfxreg; rw [h2]
     xstep Hc
     xstep Hc
     rw [r2] at hrip
@@ -150,18 +150,18 @@ theorem e_carry_step {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32}
       ihave HM := eMD_eMR P Pn neg up ex ((ds.set 0 0#8).set 0 1#8) (by simp [hds]) $$
         [Hs HR H8 H12 H16 H20 H28 H32 H40 H48 H64 HD]
       · unfold eMD; iframe
-      iapply (e_exp hP (nd := nd) hcfg hrip (by xreg; exact h4) (by xreg; exact h15) (by xreg; exact h14)
-        (by xreg; exact h12) (by xreg; exact h13) hW hneg hnd hPn hB hBw hBr hr) $$ Hc Ht Hro Hdot Hm HM Hos Hk HS K
+      iapply (e_exp hP (nd := nd) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15) (by pfxreg; exact h14)
+        (by pfxreg; exact h12) (by pfxreg; exact h13) hW hneg hnd hPn hB hBw hBr hr) $$ Hc Ht Hro Hdot Hm HM Hos Hk HS K
     · rw [if_neg (by rw [fe_km1 hk]; exact hk0)] at hrip
       iapply (hnext (by omega) (ds := ds.set k 0#8) (by simp [hds])
-        ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
-          hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip (by xreg; exact h13)
-        (by xreg; rw [h2]; apply BitVec.eq_of_toNat_eq; simp; omega)) $$
+        ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
+          hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip (by pfxreg; exact h13)
+        (by pfxreg; rw [h2]; apply BitVec.eq_of_toNat_eq; simp; omega)) $$
         Hc Ht Hro Hdot Hm [Hs HR H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hos Hk HS K
       unfold eMD; iframe
   · rw [if_neg (by rw [fe_sub_eq]; exact h9)] at hrip
     have g2 : gpr32 f 2 = BitVec.ofNat 32 k := by
-      simp only [gpr32]; first | xreg | skip
+      simp only [gpr32]; first | pfxreg | skip
       try rw [hgpr]
       rw [h2]
       apply BitVec.eq_of_toNat_eq; simp <;> omega
@@ -178,8 +178,8 @@ theorem e_carry_step {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32}
     all_goals try exact hdat.store1 (by omega) (show k < ds.length by omega) _
     xstep Hc
     iapply (e_r0 hP (nd := nd) (ex := ex) (ds := ds.set k (ds.getD k 0 + 1)) (by simp [hds])
-      ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
-        hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip (by xreg; exact h13) hnd) $$
+      ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
+        hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip (by pfxreg; exact h13) hnd) $$
       Hc Ht Hro Hdot Hm [Hs HR H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hos Hk HS K
     unfold eMD; iframe
 

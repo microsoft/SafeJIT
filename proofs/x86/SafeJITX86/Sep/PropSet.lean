@@ -14,8 +14,8 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
 /-- Open `rt_set_prop`'s six save slots at the top of its frame. -/
-theorem sp_open {S : Addr} (hsl : 1624 ≤ S.toNat) :
-    slots (S - 1616) 202 ⊢ slots (S - 1616) 196 ∗
+theorem sp_open {S : Addr} (hsl : 1640 ≤ S.toNat) :
+    slots (S - 1632) 204 ⊢ slots (S - 1632) 198 ∗
       (∃ w : BitVec 64, ptsN (S - 48) (.own 1) rwPerm 8 w) ∗
       (∃ w : BitVec 64, ptsN (S - 40) (.own 1) rwPerm 8 w) ∗
       (∃ w : BitVec 64, ptsN (S - 32) (.own 1) rwPerm 8 w) ∗
@@ -23,7 +23,7 @@ theorem sp_open {S : Addr} (hsl : 1624 ≤ S.toNat) :
       (∃ w : BitVec 64, ptsN (S - 16) (.own 1) rwPerm 8 w) ∗
       (∃ w : BitVec 64, ptsN (S - 8) (.own 1) rwPerm 8 w) := by
   iintro Hs
-  ihave ⟨Hs, H⟩ := (slots_split (b := S - 48) 196 6 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, H⟩ := (slots_split (b := S - 48) 198 6 (by bv_omega)).1 $$ Hs
   ihave ⟨H1, H⟩ := slots_succ.1 $$ H
   ihave ⟨H2, H⟩ := slots_succ.1 $$ H
   ihave ⟨H3, H⟩ := slots_succ.1 $$ H
@@ -56,7 +56,7 @@ set_option maxHeartbeats 8000000 in
 /-- `0x4081e5`: a plain object in RDI and R12; compare its shape with the inline cache in RSI. -/
 theorem sp_obj {E : CoPset} {Φ : Byte → IP} {S w ic p sh d : Addr} {n cap : Nat}
     {ns : List Nat} {vs : List (BitVec 64)} {rest : List Byte} {os : OS} {pm : Perm} {f : Regs}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4081e5#64) (hsl : 1624 ≤ S.toNat)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4081e5#64) (hsl : 1640 ≤ S.toNat)
     (h4 : (f .GPR)[4]! = S - 56) (h6 : (f .GPR)[6]! = ic) (h7 : (f .GPR)[7]! = p)
     (h12 : (f .GPR)[12]! = p) (h13 : (f .GPR)[13]! = ic) (h14 : (f .GPR)[14]! = w)
     (hc : vs.length = ns.length ∧ ns.length ≤ cap ∧ 4 ≤ cap ∧ cap ≤ 8192) :
@@ -64,7 +64,7 @@ theorem sp_obj {E : CoPset} {Φ : Byte → IP} {S w ic p sh d : Addr} {n cap : N
       □ propName n -∗ □ ([∗list] v ∈ vs, valOk v) -∗
       ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ ptsN (p + 8#64) (.own 1) rwPerm 8 sh -∗
       ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ mblock d (8 * cap) (wordsBytes vs ++ rest) -∗
-      icCell ic n -∗ shapesInv -∗ slots (S - 1616) 196 -∗ spW os -∗ spK E Φ S w ic p n os -∗
+      icCell ic n -∗ shapesInv -∗ slots (S - 1632) 198 -∗ spW os -∗ spK E Φ S w ic p n os -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #HΦ #Hc #Hx #Hsa #Hpn #Hvs Hcap Hsh Hdp Hm HI HS Hs HW K
   generalize hF : f .GPR = F0 at *
@@ -113,11 +113,11 @@ set_option maxHeartbeats 4000000 in
 /-- `0x4081dd`, the object in RDI not a plain object (its kind code `c ≠ 4`): return the value. -/
 theorem sp_nonobj {E : CoPset} {Φ : Byte → IP} {S ra w p : Addr} {dq' : DFrac} {pm' : Perm}
     {Gr : Vector (BitVec 64) 16} {f : Regs} {dq : DFrac} {c : BitVec 32}
-    (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 1624 ≤ S.toNat) (hrip : f .RIP = 0x4081dd#64)
+    (hpr' : pm'.r = true) (hcfg : Cfg f) (hsl : 1640 ≤ S.toNat) (hrip : f .RIP = 0x4081dd#64)
     (h4 : (f .GPR)[4]! = S - 56) (h7 : (f .GPR)[7]! = p) (h14 : (f .GPR)[14]! = w) (hc : c ≠ 4#32) :
-    ⊢ codeAt 0x408180#64 spCode -∗ ptsN p dq rwPerm 4 c -∗ spFr S Gr -∗ slots (S - 1616) 196 -∗
+    ⊢ codeAt 0x408180#64 spCode -∗ ptsN p dq rwPerm 4 c -∗ spFr S Gr -∗ slots (S - 1632) 198 -∗
       bytesQ S dq' pm' (qword ra) -∗
-      (∀ f', ⌜XRet Gr S ra f' ∧ (f' .GPR)[0]! = w⌝ -∗ ptsN p dq rwPerm 4 c -∗ slots (S - 1616) 202 -∗
+      (∀ f', ⌜XRet Gr S ra f' ∧ (f' .GPR)[0]! = w⌝ -∗ ptsN p dq rwPerm 4 c -∗ slots (S - 1632) 204 -∗
         bytesQ S dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Ht Fr Hs Hra K

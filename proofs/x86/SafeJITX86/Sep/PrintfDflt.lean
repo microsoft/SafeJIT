@@ -36,7 +36,7 @@ theorem f_dflt {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x40f4a
   xstep Hc
   rw [a0] at hgpr
   xstep Hc
-  have a2 : gpr32 f 2 = BitVec.setWidth 32 cv := by unfold gpr32; xreg; bv_decide
+  have a2 : gpr32 f 2 = BitVec.setWidth 32 cv := by unfold gpr32; pfxreg; bv_decide
   xstep Hc; xstep Hc
   rw [a2] at hzf
   rw [r0] at hgpr
@@ -45,8 +45,8 @@ theorem f_dflt {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x40f4a
   · rw [if_pos (by rcases he with rfl | rfl <;> decide)] at hrip
     have hce : (parseDir (P.fs.drop (i + 1))).conv = 101 ∨ (parseDir (P.fs.drop (i + 1))).conv = 69 := by
       rw [hcv]; exact he.symm
-    iapply (f_e hP hD hos hIH hcfg hrip (by xfr) (by xreg; exact h13) hce
-      (by rw [hcv]; xreg; generalize gprAt _ 1 = y; bv_decide)) $$ Ht Hc HR HB Hres
+    iapply (f_e hP hD hos hIH hcfg hrip (by xfr) (by pfxreg; exact h13) hce
+      (by rw [hcv]; pfxreg; generalize gprAt _ 1 = y; bv_decide)) $$ Ht Hc HR HB Hres
   · have key : ∀ x : BitVec 8, ¬(x = 69 ∨ x = 101) → ¬(BitVec.ofBool (BitVec.setWidth 8
         (BitVec.setWidth 64 (BitVec.setWidth 32 x &&& 4294967263#32)) - 69#8 == 0) = 1#1) := by
       intro x; bv_decide
@@ -57,14 +57,14 @@ theorem f_dflt {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x40f4a
     by_cases h37 : cv = 37
     · subst h37
       rw [if_neg (by decide)] at hrip
-      iapply (f_pct hP hD hos hIH hcfg hrip (by xfr) (by xreg; exact h13) hcv) $$ Ht Hc HR HB Hres
+      iapply (f_pct hP hD hos hIH hcfg hrip (by xfr) (by pfxreg; exact h13) hcv) $$ Ht Hc HR HB Hres
     · rw [if_pos (by revert h37; generalize cv = x; intro h; bv_decide)] at hrip
       have hna : (parseDir (P.fs.drop (i + 1))).hasArg = false := by
         simp only [CDflt, not_or] at hC he
         obtain ⟨c1, c2, c3, c4, c5, c6, c7⟩ := hC
         simp [Dir.hasArg, Dir.isInt, hcv]
         exact ⟨⟨⟨⟨⟨⟨⟨⟨c5, c6⟩, c2⟩, c3⟩, c1⟩, c4⟩, c7⟩, he.2⟩, he.1⟩
-      iapply (f_verb hP hD hos hIH hcfg hrip (by xfr) (by xreg; exact h7) (by xreg; exact h13) hna
+      iapply (f_verb hP hD hos hIH hcfg hrip (by xfr) (by pfxreg; exact h7) (by pfxreg; exact h13) hna
         (by rw [hcv]; exact h37)) $$ Ht Hc HR HB Hres
 
 end SafeJIT.X86.Sep

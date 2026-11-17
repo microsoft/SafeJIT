@@ -105,17 +105,17 @@ theorem oom_tail_val {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : 
   oomtail 0x406342#64 0x40634c#64
 
 theorem sn_sub (x : BitVec 64) : x - 8 - 8 = x - 16 ∧ x - 16 - 8 = x - 24 ∧ x - 24 - 8 = x - 32 ∧
-    x - 32 - 32 = x - 64 ∧ x - 8 - 8 - 8 - 8 = x - 32 ∧ x - 32 - 1552 = x - 1584 := by
+    x - 32 - 32 = x - 64 ∧ x - 8 - 8 - 8 - 8 = x - 32 ∧ x - 32 - 1568 = x - 1600 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> bv_omega
 
-theorem sn_al {x : BitVec 64} (hal : x.toNat % 16 = 8) (hsl : 1592 ≤ x.toNat) :
-    (x - 32).toNat % 16 = 8 ∧ 1560 ≤ (x - 32).toNat := by
+theorem sn_al {x : BitVec 64} (hal : x.toNat % 16 = 8) (hsl : 1608 ≤ x.toNat) :
+    (x - 32).toNat % 16 = 8 ∧ 1576 ≤ (x - 32).toNat := by
   constructor <;> bv_omega
 
-theorem sn_off (x : BitVec 64) : x - 144 = x - 1584 + BitVec.ofNat 64 (8 * 180) ∧
+theorem sn_off (x : BitVec 64) : x - 144 = x - 1600 + BitVec.ofNat 64 (8 * 182) ∧
     x - 32 - 32 = x - 144 + BitVec.ofNat 64 (8 * 10) ∧ x - 32 = x - 144 + BitVec.ofNat 64 (8 * 14) ∧
     x - 24 = x - 144 + BitVec.ofNat 64 (8 * 15) ∧ x - 32 + 8 = x - 16 - 8 ∧
-    x - 64 = x - 1584 + BitVec.ofNat 64 (8 * 190) ∧ x - 16 - 128 = x - 144 := by
+    x - 64 = x - 1600 + BitVec.ofNat 64 (8 * 192) ∧ x - 16 - 128 = x - 144 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> bv_omega
 
 theorem sn_len (x : BitVec 64) (h : x.toNat ≤ 1073741799) : (x + 9#64).toNat = x.toNat + 9 := by
@@ -133,19 +133,19 @@ theorem sn_p (x : BitVec 64) : x - 32 + 8 - 8 = x - 32 ∧ x - 32 + 8 = x - 24 �
 theorem sn_b1 : bytesOf 1 (0 : BitVec (8 * 1)) = [0] := by decide
 
 theorem sn_slots {sp w0 w1 w2 w3 : BitVec 64} :
-    ⊢ slots (sp - 1584) 190 -∗ slots (sp - 32 - 32) 4 -∗ bytesAt (sp - 32) rwPerm (qword w0) -∗
+    ⊢ slots (sp - 1600) 192 -∗ slots (sp - 32 - 32) 4 -∗ bytesAt (sp - 32) rwPerm (qword w0) -∗
       bytesAt (sp - 24) rwPerm (qword w1) -∗ bytesAt (sp - 16) rwPerm (qword w2) -∗
-      bytesAt (sp - 8) rwPerm (qword w3) -∗ slots (sp - 1584) 198 := by
+      bytesAt (sp - 8) rwPerm (qword w3) -∗ slots (sp - 1600) 200 := by
   iintro Hs Hs4 H0 H1 H2 H3
   ihave H0 := rna_slot $$ H0
   ihave H1 := rna_slot $$ H1
   ihave H2 := rna_slot $$ H2
   ihave H3 := rna_slot $$ H3
-  ihave Hs := slots_cat 190 4 (by bv_omega) $$ Hs Hs4
-  ihave Hs := slots_cat 194 1 (by bv_omega) $$ Hs H0
-  ihave Hs := slots_cat 195 1 (by bv_omega) $$ Hs H1
-  ihave Hs := slots_cat 196 1 (by bv_omega) $$ Hs H2
-  iapply slots_cat 197 1 (by bv_omega) $$ Hs H3
+  ihave Hs := slots_cat 192 4 (by bv_omega) $$ Hs Hs4
+  ihave Hs := slots_cat 196 1 (by bv_omega) $$ Hs H0
+  ihave Hs := slots_cat 197 1 (by bv_omega) $$ Hs H1
+  ihave Hs := slots_cat 198 1 (by bv_omega) $$ Hs H2
+  iapply slots_cat 199 1 (by bv_omega) $$ Hs H3
 
 section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
@@ -163,7 +163,7 @@ spec_holds str_new_specL := by
   ihave #Hc := str_new_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
   icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
-  ihave ⟨Hs, Hf⟩ := (slots_split (a := sp - 1584) (b := sp - 32) 194 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hf⟩ := (slots_split (a := sp - 1600) (b := sp - 32) 196 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, H3⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w2, H2⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w1, H1⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -258,7 +258,7 @@ spec_holds str_new_specL := by
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h5c, h12c] <;>
       exact hkc _ (by decide)
-  ihave ⟨Hs, Hs4⟩ := (slots_split (a := sp - 1584) (b := sp - 64) 190 4 (sn_off sp).2.2.2.2.2.1).1 $$ Hs
+  ihave ⟨Hs, Hs4⟩ := (slots_split (a := sp - 1600) (b := sp - 64) 192 4 (sn_off sp).2.2.2.2.2.1).1 $$ Hs
   have M := malloc_spec (E := E) (Φ := Φ) (os := os) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     hcfg hrip rfl
   rw [h4', h7', (sn_sub sp).2.2.2.1] at M
@@ -278,7 +278,7 @@ spec_holds str_new_specL := by
     xstep Hc; xstep Hc; xstep Hc
     ihave H3 := slot_of_qword' $$ H3
     ihave H2 := slot_of_qword' $$ H2
-    ihave ⟨-, Hs⟩ := (slots_split (a := sp - 1584) (b := sp - 144) 180 10 (sn_off sp).1).1 $$ Hs
+    ihave ⟨-, Hs⟩ := (slots_split (a := sp - 1600) (b := sp - 144) 182 10 (sn_off sp).1).1 $$ Hs
     ihave Hs := slots_cat 10 4 (sn_off sp).2.1 $$ Hs Hs4
     ihave Hs := slots_cat 14 1 (sn_off sp).2.2.1 $$ Hs H3
     ihave Hs := slots_cat 15 1 (sn_off sp).2.2.2.1 $$ Hs H2
@@ -578,7 +578,7 @@ spec_holds str_value_spec := by
   ihave #Hc := str_val_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
   icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
-  ihave ⟨Hs, Hf⟩ := (slots_split (a := sp - 1584) (b := sp - 32) 194 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hf⟩ := (slots_split (a := sp - 1600) (b := sp - 32) 196 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, H3⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w2, H2⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%w1, H1⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -673,7 +673,7 @@ spec_holds str_value_spec := by
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h5c, h12c] <;>
       exact hkc _ (by decide)
-  ihave ⟨Hs, Hs4⟩ := (slots_split (a := sp - 1584) (b := sp - 64) 190 4 (sn_off sp).2.2.2.2.2.1).1 $$ Hs
+  ihave ⟨Hs, Hs4⟩ := (slots_split (a := sp - 1600) (b := sp - 64) 192 4 (sn_off sp).2.2.2.2.2.1).1 $$ Hs
   have M := malloc_spec (E := E) (Φ := Φ) (os := os) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     hcfg hrip rfl
   rw [h4', h7', (sn_sub sp).2.2.2.1] at M
@@ -693,7 +693,7 @@ spec_holds str_value_spec := by
     xstep Hc; xstep Hc; xstep Hc
     ihave H3 := slot_of_qword' $$ H3
     ihave H2 := slot_of_qword' $$ H2
-    ihave ⟨-, Hs⟩ := (slots_split (a := sp - 1584) (b := sp - 144) 180 10 (sn_off sp).1).1 $$ Hs
+    ihave ⟨-, Hs⟩ := (slots_split (a := sp - 1600) (b := sp - 144) 182 10 (sn_off sp).1).1 $$ Hs
     ihave Hs := slots_cat 10 4 (sn_off sp).2.1 $$ Hs Hs4
     ihave Hs := slots_cat 14 1 (sn_off sp).2.2.1 $$ Hs H3
     ihave Hs := slots_cat 15 1 (sn_off sp).2.2.2.1 $$ Hs H2

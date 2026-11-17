@@ -49,8 +49,8 @@ theorem f_icall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB ⟨⟨⟨%l, %z, Hsp⟩, Hpv, Hj, H88, H80, H48, H40⟩, Hs, Hos, HK, Hva, Hkp⟩
   ihave ⟨-, -, -, -, ⟨%du, %dl, %hd, #Hdu, #Hdl⟩, #Hm, -, -, #Hpad⟩ := HR
-  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 148 1 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs0, Hs⟩ := (slots_split (b := P.sp - 432) 106 42 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 150 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs0, Hs⟩ := (slots_split (b := P.sp - 432) 108 42 (by bv_omega)).1 $$ Hs
   ihave ⟨%w, Hra⟩ := slots1_word _ $$ Hs2
   rw [ptsN_eq_bytes 8 (P.sp - 96) w]
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = pc + 5 := ⟨_, rfl⟩
@@ -60,17 +60,17 @@ theorem f_icall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
     xstep Hc with Hra writes (bytesOf 8 ra1)
     all_goals try rw [hF.s, show P.sp - 88 - 8 = P.sp - 96 by bv_omega]
     all_goals try (subst hra1; mside)
-    have q4 : (f .GPR)[4]! = P.sp - 96 := by xreg; rw [hF.s]; bv_omega
-    have q7 : (f .GPR)[7]! = P.o := by xreg; exact h7
-    have q6 : (f .GPR)[6]! = P.sp - 72 := by xreg; exact h6
+    have q4 : (f .GPR)[4]! = P.sp - 96 := by pfxreg; rw [hF.s]; bv_omega
+    have q7 : (f .GPR)[7]! = P.o := by pfxreg; exact h7
+    have q6 : (f .GPR)[6]! = P.sp - 72 := by pfxreg; exact h6
     have qS : ∀ j ∈ [3, 5, 12, 13, 14, 15], (f .GPR)[j]! = G1[j]! := by
       intro j hj; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
-      rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> xreg
+      rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> pfxreg
     have M := fmt_int_spec (E := P.E) (Φ := P.Φ) (os := os') (acc := P.acc ++ out) (r := P.r - out.length)
       (left := l) (zero := z) (width := (parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
       (prec := (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) (pm := P.pm) (ra := ra1) (dq' := .own 1)
-      (pm' := rwPerm) hcfg hrip rfl (by rw [q4]; bv_omega) hP.pm hd.1 hd.2 (by xreg; exact hneg)
-      (by xreg; exact hb1) (by xreg; exact hb2) (by omega)
+      (pm' := rwPerm) hcfg hrip rfl (by rw [q4]; bv_omega) hP.pm hd.1 hd.2 (by pfxreg; exact hneg)
+      (by pfxreg; exact hb1) (by pfxreg; exact hb2) (by omega)
     rw [q4, q7, q6, show P.sp - 96 - 336 = P.sp - 432 by bv_omega] at M
     ihave Hra : bytesQ (P.sp - 96) (.own 1) rwPerm (qword ra1) $$ [Hra]
     · rw [← bytesOf_qword]; iexact Hra
@@ -87,8 +87,8 @@ theorem f_icall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
     generalize hG2 : f' .GPR = G2 at *
     ihave Hra : slots (P.sp - 96) 1 $$ [Hra]
     · iapply slots_of_ptsN (w := ra1); rw [ptsN_eq_bytes, bytesOf_qword]; iexact Hra
-    ihave Hs := slots_cat 106 42 (by bv_omega) $$ Hs0 Hs
-    ihave Hs := slots_cat 148 1 (by bv_omega) $$ Hs Hra
+    ihave Hs := slots_cat 108 42 (by bv_omega) $$ Hs0 Hs
+    ihave Hs := slots_cat 150 1 (by bv_omega) $$ Hs Hra
     xstep Hc
     ihave Hfr : fFr P.sp ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
         ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) $$ [Hsp Hpv Hj H88 H80 H48 H40]
@@ -119,14 +119,14 @@ theorem f_ucall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hres
   xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
-  have a0 : gpr32 f 0 = 10#32 := by unfold gpr32; xreg; rfl
-  have a8 : gpr32 f 8 = 16#32 := by unfold gpr32; xreg; rfl
+  have a0 : gpr32 f 0 = 10#32 := by unfold gpr32; pfxreg; rfl
+  have a8 : gpr32 f 8 = 16#32 := by unfold gpr32; pfxreg; rfl
   xstep Hc
   rw [a0, a8] at hgpr
   xstep Hc
-  iapply (f_icall hP (Or.inl rfl) hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint
-    (by xreg; exact hF.o) (by xreg; rw [hF.s]; bv_omega) (Or.inl (by xreg; rfl))
-    (by xreg; split <;> simp) (by xreg; split <;> simp)) $$ Ht Hc HR HB Hres
+  iapply (f_icall hP (Or.inl rfl) hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint
+    (by pfxreg; exact hF.o) (by pfxreg; rw [hF.s]; bv_omega) (Or.inl (by pfxreg; rfl))
+    (by pfxreg; split <;> simp) (by pfxreg; split <;> simp)) $$ Ht Hc HR HB Hres
 
 set_option maxHeartbeats 8000000 in
 /-- `0x40f3bd`: `%d`/`%i` with the value in RDX and its sign in RCX. -/
@@ -141,8 +141,8 @@ theorem f_scall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hres
   xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
-  iapply (f_icall hP (Or.inr rfl) hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint
-    (by xreg; exact hF.o) (by xreg; rw [hF.s]; bv_omega)
-    (by xreg; generalize G1[1]! = x; bv_decide) (by xreg; simp) (by xreg; simp)) $$ Ht Hc HR HB Hres
+  iapply (f_icall hP (Or.inr rfl) hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint
+    (by pfxreg; exact hF.o) (by pfxreg; rw [hF.s]; bv_omega)
+    (by pfxreg; generalize G1[1]! = x; bv_decide) (by pfxreg; simp) (by pfxreg; simp)) $$ Ht Hc HR HB Hres
 
 end SafeJIT.X86.Sep

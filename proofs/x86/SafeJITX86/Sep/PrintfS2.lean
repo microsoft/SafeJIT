@@ -68,13 +68,13 @@ theorem f_sul {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
     have hz := cstr_getD_eq_zero h0s (j := j) hjl
     rw [if_neg (by rw [beq_eq_false_iff_ne.2 (mt hz.1 (by omega))]; decide)] at hrip
     xstep Hc
-    have g1 : gpr32 f 1 = G1[1]!.setWidth 32 := by unfold gpr32; xreg
+    have g1 : gpr32 f 1 = G1[1]!.setWidth 32 := by unfold gpr32; pfxreg
     xstep Hc
     xstep Hc
     rw [g1, h1, if_pos (by decide)] at hrip
     iapply (ih (j + 1) f (by omega) (by omega) hcfg hrip (by rw [hgpr]; exact hF.set 0 _ (by decide))
-      (by xreg; exact h13) (by xreg; rw [h0, BitVec.ofNat_add]) (by xreg; exact h1)
-      (by xreg; exact h9)) $$ Ht Hc HR HB
+      (by pfxreg; exact h13) (by pfxreg; rw [h0, BitVec.ofNat_add]) (by pfxreg; exact h1)
+      (by pfxreg; exact h9)) $$ Ht Hc HR HB
     isplitl [Hfr]; · iexact Hfr
     isplitl [Hs]; · iexact Hs
     isplitl [Hos]; · iexact Hos
@@ -108,7 +108,7 @@ theorem f_s22d {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : Va
   xstep Hc
   xstep Hc
   xstep Hc
-  have g1b : gpr32 f 1 = Pv := by unfold gpr32; xreg; exact h1
+  have g1b : gpr32 f 1 = Pv := by unfold gpr32; pfxreg; exact h1
   xstep Hc
   xstep Hc
   rw [g1a] at hgpr
@@ -118,10 +118,10 @@ theorem f_s22d {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : Va
   · rw [if_neg (by rw [hm]; decide)] at hrip
     xstep Hc
     iapply (f_sbl hP hD hos hIH hne (q := Pv.toNat) (by omega) h0s hbb hp Pv.toNat 0 f (by omega) (by omega)
-      (by omega) hcfg hrip (by rw [hgpr]; exact hF') (by xreg; exact h13) (by xreg)
-      (by xreg; exact sext_pos _ hm) (by xreg; exact h9)) $$ Ht Hc HR HB H
+      (by omega) hcfg hrip (by rw [hgpr]; exact hF') (by pfxreg; exact h13) (by pfxreg)
+      (by pfxreg; exact sext_pos _ hm) (by pfxreg; exact h9)) $$ Ht Hc HR HB H
   · rw [if_pos (by rw [hm]; decide)] at hrip
     iapply (f_sul hP hD hos hIH hne h0s hbb hp bs.length 0 f (by omega) (by omega) hcfg hrip (by rw [hgpr]; exact hF')
-      (by xreg; exact h13) (by xreg) (by xreg; rw [h1]; exact hm) (by xreg; exact h9)) $$ Ht Hc HR HB H
+      (by pfxreg; exact h13) (by pfxreg) (by pfxreg; rw [h1]; exact hm) (by pfxreg; exact h9)) $$ Ht Hc HR HB H
 
 end SafeJIT.X86.Sep

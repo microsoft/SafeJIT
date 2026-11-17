@@ -79,21 +79,21 @@ theorem e_exp {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up : BitVec 32} {f : Regs
   have c2 : up = 0 → gpr32 f 8 = 0xffffffff#32 := by
     intro hu; subst hu; simp [gpr32, hgpr]; decide
   xstep Hc
-  have c2' : up = 0 → gpr32 f 8 = 0xffffffff#32 := by intro hu; subst hu; simp only [gpr32]; xreg; simp; decide
+  have c2' : up = 0 → gpr32 f 8 = 0xffffffff#32 := by intro hu; subst hu; simp only [gpr32]; pfxreg; simp; decide
   xstep Hc
   have c3 : up = 0 → gpr32 f 8 = 0x20#32 := by
-    intro hu; subst hu; simp only [gpr32]; xreg; rw [c2' rfl]; rfl
+    intro hu; subst hu; simp only [gpr32]; pfxreg; rw [c2' rfl]; rfl
   xstep Hc
-  have c4 : up = 0 → gpr32 f 8 = 0x20#32 := by intro hu; subst hu; simp only [gpr32]; xreg; rw [c2' rfl]; rfl
+  have c4 : up = 0 → gpr32 f 8 = 0x20#32 := by intro hu; subst hu; simp only [gpr32]; pfxreg; rw [c2' rfl]; rfl
   iterate 2 xstep Hc
-  have a8 : (f .GPR)[4]! + 56#64 = P.S + 48 + BitVec.ofNat 64 8 := by xreg; rw [h4]; bvo
+  have a8 : (f .GPR)[4]! + 56#64 = P.S + 48 + BitVec.ofNat 64 8 := by pfxreg; rw [h4]; bvo
   have he8 : up = 0 → ((f .GPR)[8]!).setWidth 8 = 101#8 := by
-    intro hu; xreg; rw [c4 hu]; rfl
-  have k4 : (f .GPR)[4]! = P.S := by xreg; exact h4
-  have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by xreg; exact h12
-  have k13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd := by xreg; exact h13
-  have k14 : (f .GPR)[14]! = P.spc := by xreg; exact h14
-  have k15 : (f .GPR)[15]! = P.o := by xreg; exact h15
+    intro hu; pfxreg; rw [c4 hu]; rfl
+  have k4 : (f .GPR)[4]! = P.S := by pfxreg; exact h4
+  have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by pfxreg; exact h12
+  have k13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd := by pfxreg; exact h13
+  have k14 : (f .GPR)[14]! = P.spc := by pfxreg; exact h14
+  have k15 : (f .GPR)[15]! = P.o := by pfxreg; exact h15
   generalize hG1 : f .GPR = G1 at *
   have hk8 : 8 < (w.set 7 ((G0[2]!).setWidth 8)).length := by simp; omega
   xstep Hc with H48 writes ((w.set 7 ((G0[2]!).setWidth 8)).set 8 ((G1[8]!).setWidth 8))
@@ -141,20 +141,20 @@ theorem e_exp {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up : BitVec 32} {f : Regs
     xstep Hc
     ihave H40 := ptsN_of_bytes $$ H40
     iapply (e_len hP (Pn := Pn) (nd := nd) (a := 2) (s := 3) (EW.of_set hw2 hw28 (by omega) (by omega) (by omega)
-      (by omega)) hw2 (by omega) (by omega) hcfg hrip (by xreg; exact k4) (by xreg; exact k15) (by xreg; exact k14)
-      (by xreg; exact k12) (by xreg; exact k13) (by xreg) (by xreg) rfl rfl hneg hnd hPn (hBe 4 (by omega))
+      (by omega)) hw2 (by omega) (by omega) hcfg hrip (by pfxreg; exact k4) (by pfxreg; exact k15) (by pfxreg; exact k14)
+      (by pfxreg; exact k12) (by pfxreg; exact k13) (by pfxreg) (by pfxreg) rfl rfl hneg hnd hPn (hBe 4 (by omega))
       hBw hBr hr) $$ Hc Ht Hro Hdot Hm [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
     · unfold eOR; iframe
   · xstep Hc with H40 writes (bytesOf 8 (BitVec.ofNat 64 5))
     all_goals try rw [k4]
     all_goals try mside
     iterate 4 xstep Hc
-    have b4 : (f .GPR)[4]! = P.S := by xreg; exact k4
-    have b12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by xreg; exact k12
-    have b13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd := by xreg; exact k13
-    have b14 : (f .GPR)[14]! = P.spc := by xreg; exact k14
-    have b15 : (f .GPR)[15]! = P.o := by xreg; exact k15
-    have b6 : (f .GPR)[6]! = BitVec.ofNat 64 4 := by xreg
+    have b4 : (f .GPR)[4]! = P.S := by pfxreg; exact k4
+    have b12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by pfxreg; exact k12
+    have b13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd := by pfxreg; exact k13
+    have b14 : (f .GPR)[14]! = P.spc := by pfxreg; exact k14
+    have b15 : (f .GPR)[15]! = P.o := by pfxreg; exact k15
+    have b6 : (f .GPR)[6]! = BitVec.ofNat 64 4 := by pfxreg
     generalize hG2 : f .GPR = G2 at *
     have hk10 : 10 < w2.length := by omega
     have a10 : G2[4]! + 58#64 = P.S + 48 + BitVec.ofNat 64 10 := by rw [b4]; bvo
@@ -173,8 +173,8 @@ theorem e_exp {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up : BitVec 32} {f : Regs
       rw [List.getD_eq_getElem?_getD, List.getElem?_set_ne (by omega), ← List.getD_eq_getElem?_getD]
       exact hw28 h
     iapply (e_len hP (Pn := Pn) (nd := nd) (a := 3) (s := 4) (EW.of_set hw3 hw38 (by omega) (by omega) (by omega)
-      (by omega)) hw3 (by omega) (by omega) hcfg hrip (by xreg; exact b4) (by xreg; exact b15) (by xreg; exact b14)
-      (by xreg; exact b12) (by xreg; exact b13) (by xreg) (by xreg; exact b6) rfl rfl hneg hnd hPn (hBe 5 (by omega))
+      (by omega)) hw3 (by omega) (by omega) hcfg hrip (by pfxreg; exact b4) (by pfxreg; exact b15) (by pfxreg; exact b14)
+      (by pfxreg; exact b12) (by pfxreg; exact b13) (by pfxreg) (by pfxreg; exact b6) rfl rfl hneg hnd hPn (hBe 5 (by omega))
       hBw hBr hr) $$ Hc Ht Hro Hdot Hm [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
     · unfold eOR; iframe
 
@@ -232,21 +232,21 @@ theorem e_zero {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} {f : Regs}
   all_goals try rw [h4]
   all_goals try mside
   have c2 : up = 0 → gpr32 f 0 = 0xffffffff#32 := by
-    intro hu; subst hu; simp only [gpr32]; xreg; simp; decide
+    intro hu; subst hu; simp only [gpr32]; pfxreg; simp; decide
   xstep Hc
   have c3 : up = 0 → gpr32 f 0 = 0x20#32 := by
-    intro hu; subst hu; simp only [gpr32]; xreg; rw [c2 rfl]; rfl
+    intro hu; subst hu; simp only [gpr32]; pfxreg; rw [c2 rfl]; rfl
   xstep Hc
   have he8 : up = 0 → ((f .GPR)[0]!).setWidth 8 = 101#8 := by
-    intro hu; xreg; rw [c3 hu]; rfl
-  have k4 : (f .GPR)[4]! = P.S := by xreg; exact h4
-  have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by xreg; exact h12
-  have k13 : (f .GPR)[13]!.setWidth 32 = 0 := by xreg; exact h13
-  have k14 : (f .GPR)[14]! = P.spc := by xreg; exact h14
-  have k15 : (f .GPR)[15]! = P.o := by xreg; exact h15
-  have k6 : (f .GPR)[6]! = BitVec.ofNat 64 3 := by xreg
-  have k2 : (f .GPR)[2]! = 48#64 := by xreg
-  have k1 : (f .GPR)[1]! = 48#64 := by xreg
+    intro hu; pfxreg; rw [c3 hu]; rfl
+  have k4 : (f .GPR)[4]! = P.S := by pfxreg; exact h4
+  have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by pfxreg; exact h12
+  have k13 : (f .GPR)[13]!.setWidth 32 = 0 := by pfxreg; exact h13
+  have k14 : (f .GPR)[14]! = P.spc := by pfxreg; exact h14
+  have k15 : (f .GPR)[15]! = P.o := by pfxreg; exact h15
+  have k6 : (f .GPR)[6]! = BitVec.ofNat 64 3 := by pfxreg
+  have k2 : (f .GPR)[2]! = 48#64 := by pfxreg
+  have k1 : (f .GPR)[1]! = 48#64 := by pfxreg
   generalize hG1 : f .GPR = G1 at *
   have hk8 : 8 < w2.length := by omega
   have a8 : G1[4]! + 56#64 = P.S + 48 + BitVec.ofNat 64 8 := by rw [k4]; bvo
@@ -269,8 +269,8 @@ theorem e_zero {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} {f : Regs}
   ihave H8 : word8 (P.S + 8) $$ [H8]
   · iexists _; iexact H8
   iapply (e_len hP (Pn := Pn) (nd := 0) (nt := 4) (a := 2) (s := 3) (EW.of_set hw3 hw38 (by omega) (by omega) (by omega)
-    (by omega)) hw3 (by omega) (by omega) hcfg hrip (by xreg; exact k4) (by xreg; exact k15) (by xreg; exact k14)
-    (by xreg; exact k12) (by xreg; exact k13) (by xreg) (by xreg; exact k6) rfl rfl hneg (by omega) hPn
+    (by omega)) hw3 (by omega) (by omega) hcfg hrip (by pfxreg; exact k4) (by pfxreg; exact k15) (by pfxreg; exact k14)
+    (by pfxreg; exact k12) (by pfxreg; exact k13) (by pfxreg) (by pfxreg; exact k6) rfl rfl hneg (by omega) hPn
     (by simp only [eLen]; split <;> omega) hBw hBr hr) $$ Hc Ht Hro Hdot Hm [Hs HR H8 H16 H28 H32 H40 H48 H64 HD]
     Hos Hk HS K
   · unfold eOR; iframe

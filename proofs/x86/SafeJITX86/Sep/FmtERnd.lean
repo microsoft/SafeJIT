@@ -67,14 +67,14 @@ theorem e_round {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds 
     all_goals try exact hdat.load1 (i := 0) (by omega)
     all_goals try exact hdat.readable hfit rfl (by omega)
     have q7 : gpr32 f 7 = BitVec.ofNat 32 nd := by
-      rw [← k7]; simp only [gpr32]; xreg; rw [hG]
+      rw [← k7]; simp only [gpr32]; pfxreg; rw [hG]
     xstep Hc
     xstep Hc
     xstep Hc
     ihave HM := eMD_eMR P Pn neg up ex ds hds $$ [Hs HR H8 H12 H16 H20 H28 H32 H40 H48 H64 HD]
     · unfold eMD; iframe
-    iapply (e_exp hP (nd := nd) hcfg hrip (by xreg; exact h4) (by xreg; exact h15) (by xreg; exact h14)
-      (by xreg; exact h12) (by xreg; rw [q7]; apply BitVec.eq_of_toNat_eq; simp) hW hneg hnd hPn hB hBw hBr hr) $$
+    iapply (e_exp hP (nd := nd) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15) (by pfxreg; exact h14)
+      (by pfxreg; exact h12) (by pfxreg; rw [q7]; apply BitVec.eq_of_toNat_eq; simp) hW hneg hnd hPn hB hBw hBr hr) $$
       Hc Ht Hro Hdot Hm HM Hos Hk HS K
   · rw [if_neg (by rw [fe_jae64 hPn hnd]; exact hge)] at hrip
     rw [ptsN_eq_bytes 4 (P.S + 28) _]
@@ -86,7 +86,7 @@ theorem e_round {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds 
     ihave H28 := ptsN_of_bytes $$ H28
     xstep Hc
     have g13 : gpr32 f 13 = BitVec.ofNat 32 (Pn + 1) := by
-      simp only [gpr32]; xreg; apply BitVec.eq_of_toNat_eq; simp <;> omega
+      simp only [gpr32]; pfxreg; apply BitVec.eq_of_toNat_eq; simp <;> omega
     have ea : BitVec.signExtend 64 (gpr32 f 13) + 4441312#64 = eDig + BitVec.ofNat 64 (Pn + 1) := by
       rw [g13, fe_sext (by omega), show eDig = 0x43c4e0#64 from rfl, BitVec.add_comm]
     xstep Hc
@@ -96,27 +96,27 @@ theorem e_round {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds 
     all_goals try exact (huser (Pn + 1) hl).canonical
     all_goals try exact hdat.load1 (i := Pn + 1) hl
     all_goals try exact hdat.readable hfit rfl hl
-    have q7 : gpr32 f 7 = BitVec.ofNat 32 nd := by rw [← k7]; simp only [gpr32]; xreg; rw [hG]
+    have q7 : gpr32 f 7 = BitVec.ofNat 32 nd := by rw [← k7]; simp only [gpr32]; pfxreg; rw [hG]
     have q13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 (Pn + 1) := by
-      xreg; apply BitVec.eq_of_toNat_eq; simp <;> omega
+      pfxreg; apply BitVec.eq_of_toNat_eq; simp <;> omega
     xstep Hc
     split at hrip
-    · iapply (e_half hP hds ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
-          hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip (by xreg; apply BitVec.eq_of_toNat_eq; simp <;> omega) (by rw [← k7]; simp only [gpr32]; xreg; rw [hG])
+    · iapply (e_half hP hds ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
+          hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip (by pfxreg; apply BitVec.eq_of_toNat_eq; simp <;> omega) (by rw [← k7]; simp only [gpr32]; pfxreg; rw [hG])
           hnd (by omega)) $$ Hc Ht Hro Hdot Hm [Hs HR H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hos Hk HS K
       unfold eMD; iframe
     · have q1 : gpr32 f 1 = BitVec.ofNat 32 Pn := by
-        simp only [gpr32]; xreg; apply BitVec.eq_of_toNat_eq; simp
+        simp only [gpr32]; pfxreg; apply BitVec.eq_of_toNat_eq; simp
       xstep Hc
       xstep Hc
       split at hrip
       · iapply (e_carry hP (nd := Pn + 1) (by omega) Pn (by omega) hds
-          ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
-            hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip (by xreg; apply BitVec.eq_of_toNat_eq; simp <;> omega) (by xreg; rw [q1, fe_sext hPn])) $$
+          ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
+            hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip (by pfxreg; apply BitVec.eq_of_toNat_eq; simp <;> omega) (by pfxreg; rw [q1, fe_sext hPn])) $$
           Hc Ht Hro Hdot Hm [Hs HR H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hos Hk HS K
         unfold eMD; iframe
       · iapply (e_r0 hP (nd := Pn + 1) hds
-          ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
-            hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip (by xreg; apply BitVec.eq_of_toNat_eq; simp <;> omega) (by omega)) $$
+          ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
+            hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip (by pfxreg; apply BitVec.eq_of_toNat_eq; simp <;> omega) (by omega)) $$
           Hc Ht Hro Hdot Hm [Hs HR H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hos Hk HS K
         unfold eMD; iframe

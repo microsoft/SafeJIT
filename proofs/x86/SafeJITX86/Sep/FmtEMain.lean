@@ -176,7 +176,7 @@ theorem e_main {P : EP} (hP : EOk P) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
   all_goals try rw [hu]
   all_goals try simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   all_goals try rw [g4, show P.S + 8#64 = P.S + 8 by bvo]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave H8 := ptsN_of_bytes $$ H8
   xstep Hc
   have k : ∀ j ∈ [2, 4, 7, 12, 13, 14, 15, 1, 3, 5], (f .GPR)[j]! = G1[j]! := by
@@ -189,7 +189,7 @@ theorem e_main {P : EP} (hP : EOk P) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
   xstep Hc with HZ writes (bytesOf 4 (P.zero &&& a)) (v := P.zero)
   all_goals try rw [ha]
   all_goals try rw [k 14 (by simp), g14, show P.spc + 4#64 = P.spc + 4 by bvo]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave HZ := ptsN_of_bytes $$ HZ
   have e13 : gpr32 f 13 = (x >>> (52#8 &&& 63#8)).setWidth 32 &&& 2047#32 := by
     unfold gpr32; rw [hgpr, k 13 (by simp), g13]; simp
@@ -234,24 +234,7 @@ theorem e_main {P : EP} (hP : EOk P) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
       isplitl [HZ]; · iexact HZ
       iexact HWd
 
-/-- `fmt_e_spec` with the 150 stack slots `fmt_e` needs (the interface's 148 are two short: the
-NaN/infinity path calls `field` with the deepest stack). -/
-theorem fmt_e_spec150 {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {os : OS} {acc : List Byte} {r : Nat} {left zero : BitVec 32} {width : BitVec 64} {prec : BitVec 32}
-    {pm : Perm}
-    (hcfg : Cfg f) (hrip : f .RIP = &fmt_e#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hpm : pm.r = true) (hr : eMax width prec ≤ r) (hr64 : r < 2 ^ 64) :
-    ⊢ textCode -∗ □ bytesQ &"."#64 .discard pm [46] -∗ □ bytesQ &"--"+0x1#64 .discard pm [45] -∗
-      □ eStrs pm -∗ □ padRo pm -∗ slots ((f .GPR)[4]! - 1200) 150 -∗ osIs os -∗
-      sinkAt os (f .GPR)[7]! acc r -∗ specAt (f .GPR)[6]! left zero width -∗
-      ptsN ((f .GPR)[6]! + 16) (.own 1) rwPerm 4 prec -∗ bnAt eBn -∗ anyBytes eDig 780 -∗
-      bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
-      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ os' out zero',
-        ⌜SameFds os os' ∧ out.length ≤ eMax width prec ∧ (EWant f → (101#8 : Byte) ∈ out)⌝ ∗
-        slots ((f .GPR)[4]! - 1200) 150 ∗ osIs os' ∗ sinkAt os' (f .GPR)[7]! (acc ++ out) (r - out.length) ∗
-        specAt (f .GPR)[6]! left zero' width ∗ ptsN ((f .GPR)[6]! + 16) (.own 1) rwPerm 4 prec ∗
-        bnAt eBn ∗ anyBytes eDig 780)) -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} :=
+spec_holds fmt_e_spec :=
   e_main (P := ⟨E, Φ, ra, dq', pm', f .GPR, os, acc, r, left, zero, width, prec, pm, EWant f⟩)
     ⟨hpr', hal, hpm, hr, hr64⟩ hcfg hrip rfl rfl
 

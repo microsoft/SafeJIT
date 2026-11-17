@@ -64,7 +64,7 @@ theorem f_cld {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
   rw [ptsN_eq_bytes 4 (P.sp - 72 + 4)]
   xstep Hc with Hz writes (bytesOf 4 0#32)
   all_goals try rw [hF.s, show P.sp - 88 + 20#64 = P.sp - 72 + 4 by bv_omega]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hz := ptsN_of_bytes $$ Hz
   xstep Hc
   ihave ⟨⟨%bs, %hl, H7⟩, ⟨%b0, H1⟩⟩ := (word8_last _).1 $$ H80
@@ -76,8 +76,8 @@ theorem f_cld {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
   all_goals try (simpa using hdat.writable hfit rfl (n := 1) (off := 0) (by simp [bytesOf]))
   all_goals try (have := hdat.readable hfit rfl (n := 1) (off := 0) (by simp); simpa using this)
   all_goals try (subst hch; exact hdat.store (n := 1) (by simp) (by decide) _)
-  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 148 1 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, Hs1⟩ := (slots_split (b := P.sp - 104) 147 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 150 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs1⟩ := (slots_split (b := P.sp - 104) 149 1 (by bv_omega)).1 $$ Hs
   ihave H96 := slots1_word _ $$ Hs2
   ihave ⟨%w1, H104⟩ := slots1_word _ $$ Hs1
   rw [ptsN_eq_bytes 8 (P.sp - 104) w1]
@@ -86,12 +86,12 @@ theorem f_cld {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
   all_goals try mside
   ihave H104 := ptsN_of_bytes $$ H104
   xstep Hc
-  have h9 : (f .GPR)[9]! = P.sp - 80 + 7 := by xreg; exact haddr3
+  have h9 : (f .GPR)[9]! = P.sp - 80 + 7 := by pfxreg; exact haddr3
   have hb1 : (bytesOf 1 ch).length = 1 := by simp [bytesOf]
   have hbo : bytesOf 1 ch = [ch] := by simp [bytesOf]
-  iapply (f_fcall hP hD hos hIH hcfg hrip (by xreg; exact hF.o) (by xreg; exact haddr4)
-    (by xreg; exact hF.z) (by xreg; exact hF.a) (by xreg; exact hF.r14) (by xreg; exact hF.r15)
-    (by xreg; exact h13) hne (body := bytesOf 1 ch) (dqb := .own 1) (pb := rwPerm) (Q := iprop(bytesAt (P.sp - 80) rwPerm bs ∗ fKeep P))
+  iapply (f_fcall hP hD hos hIH hcfg hrip (by pfxreg; exact hF.o) (by pfxreg; exact haddr4)
+    (by pfxreg; exact hF.z) (by pfxreg; exact hF.a) (by pfxreg; exact hF.r14) (by pfxreg; exact hF.r15)
+    (by pfxreg; exact h13) hne (body := bytesOf 1 ch) (dqb := .own 1) (pb := rwPerm) (Q := iprop(bytesAt (P.sp - 80) rwPerm bs ∗ fKeep P))
     rfl (by rw [hb1]; exact hbc))
     $$ Ht Hc HR HB [Hl Hz Hwd] Hpv Hj H88 H48 H40 Hs [H104] H96 Hos HK Hva [H1] [H7 Hkp]
   · iexists l, 0#32; isplitl [Hl]; · iexact Hl
@@ -141,7 +141,7 @@ theorem f_cf {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCu
     have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; rw [hgpr]; exact h2
     xstep Hc
     rw [a1] at hgpr
-    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; xreg; exact h2
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; pfxreg; exact h2
     xstep Hc
     rw [a1] at hgpr
     rw [ptsN_eq_bytes 8 (P.ap + 8 + 8)]
@@ -149,16 +149,16 @@ theorem f_cf {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCu
     all_goals try rw [hF.a, show P.ap + 16#64 = P.ap + 8 + 8 by bv_omega]
     all_goals try mside
     rw [ptsN_eq_bytes 4 P.ap]
-    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp + 8#32 := by unfold gpr32; xreg; simp
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp + 8#32 := by unfold gpr32; pfxreg; simp
     xstep Hc with Hg writes (bytesOf 4 (BitVec.ofNat 32 (c0.gp + 8)))
     all_goals try rw [hF.a]
     all_goals try rw [a1, ofNat32_add8]
-    all_goals try mside4
+    all_goals try pfmside4
     ihave Hg := ptsN_of_bytes $$ Hg
     ihave ⟨Hx, Hw⟩ := Hw $$ Hg Hr
-    have T := f_cld hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hcv
+    have T := f_cld hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hcv
       (a := P.rsa + BitVec.ofNat 64 c0.gp) (dq := P.dqr) (p := P.pr) (v := P.R.getD (c0.gp / 8) 0)
-      (by xreg; exact rsa_gp _ _ hgp) hP.prr
+      (by pfxreg; exact rsa_gp _ _ hgp) hP.prr
     rw [← hc'] at T
     iapply T $$ Ht Hc HR HB
     isplitl [Hfr]; · iexact Hfr
@@ -184,8 +184,8 @@ theorem f_cf {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCu
     xstep Hc
     ihave Ho := ptsN_of_bytes $$ Ho
     ihave ⟨Hx, Hw⟩ := Hw $$ Ho
-    have T := f_cld hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hcv
-      (a := P.ov + BitVec.ofNat 64 (8 * c0.k)) (dq := P.dqa) (p := P.pa) (v := P.O.getD c0.k 0) (by xreg) hP.pa
+    have T := f_cld hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hcv
+      (a := P.ov + BitVec.ofNat 64 (8 * c0.k)) (dq := P.dqa) (p := P.pa) (v := P.O.getD c0.k 0) (by pfxreg) hP.pa
     rw [← hc'] at T
     iapply T $$ Ht Hc HR HB
     isplitl [Hfr]; · iexact Hfr
@@ -204,7 +204,7 @@ theorem f_chr {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x40f1b0
   rw [ptsN_eq_bytes 4 P.ap]
   xstep Hc with Hg (v := BitVec.ofNat 32 (cStar P i c).gp)
   all_goals try rw [hF.a]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hva := Hb $$ Hg
   ihave Hr : fDirRes P i k out c os' $$ [Hfr Hs Hos HK Hva Hkp]
   · isplitl [Hfr]; · iexact Hfr
@@ -213,6 +213,6 @@ theorem f_chr {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x40f1b0
     isplitl [HK]; · iexact HK
     isplitl [Hva]; · iexact Hva
     iexact Hkp
-  iapply (f_cf hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hcv (by xreg; simp)) $$ Ht Hc HR HB Hr
+  iapply (f_cf hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hcv (by pfxreg; simp)) $$ Ht Hc HR HB Hr
 
 end SafeJIT.X86.Sep

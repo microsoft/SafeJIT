@@ -76,7 +76,7 @@ theorem f_wneg {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
   rw [ptsN_eq_bytes 4 (P.sp - 72)]
   xstep Hc with Hl writes (bytesOf 4 1#32)
   all_goals try rw [h4, show P.sp - 88 + 16#64 = P.sp - 72 by bv_omega]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hl := ptsN_of_bytes $$ Hl
   have g0 : gpr32 f Functions.RAX = w := by unfold gpr32; rw [hgpr, rax0]; exact h0
   xstep Hc
@@ -87,8 +87,8 @@ theorem f_wneg {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
     xstep Hc
     xstep Hc
     xstep Hc
-    iapply (f_wsend hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) hp (by xreg; exact h6)
-      (by xreg; rw [wA_neg hws hw hneg, if_pos hm]; rfl) hpw hPv) $$ Ht Hc HR HB [Hl Hz Hw Hpv Hfr] Hrs
+    iapply (f_wsend hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) hp (by pfxreg; exact h6)
+      (by pfxreg; rw [wA_neg hws hw hneg, if_pos hm]; rfl) hpw hPv) $$ Ht Hc HR HB [Hl Hz Hw Hpv Hfr] Hrs
     iapply fFr_l1
     isplitl [Hl]; · iexact Hl
     isplitl [Hz]; · iexact Hz
@@ -100,12 +100,12 @@ theorem f_wneg {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
     xstep Hc
     rw [g0] at hgpr
     xstep Hc
-    have g1 : gpr32 f 0 = 0 - w := by unfold gpr32; xreg; bv_decide
+    have g1 : gpr32 f 0 = 0 - w := by unfold gpr32; pfxreg; bv_decide
     xstep Hc
     rw [g1] at hgpr
     xstep Hc
-    iapply (f_wsend hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) hp (by xreg; exact h6)
-      (by xreg; rw [wA_neg hws hw hneg, if_neg hm]) hpw hPv) $$ Ht Hc HR HB [Hl Hz Hw Hpv Hfr] Hrs
+    iapply (f_wsend hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) hp (by pfxreg; exact h6)
+      (by pfxreg; rw [wA_neg hws hw hneg, if_neg hm]) hpw hPv) $$ Ht Hc HR HB [Hl Hz Hw Hpv Hfr] Hrs
     iapply fFr_l1
     isplitl [Hl]; · iexact Hl
     isplitl [Hz]; · iexact Hz
@@ -133,10 +133,10 @@ theorem f_wpos {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
   rw [ptsN_eq_bytes 4 (P.sp - 72)]
   xstep Hc with Hl (v := l)
   all_goals try rw [h4, show P.sp - 88 + 16#64 = P.sp - 72 by bv_omega]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hl := ptsN_of_bytes $$ Hl
-  iapply (f_wsend hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) hp (by xreg; exact h6)
-    (by xreg; rw [wA_pos hws rfl hpos]; exact h0) hpw hPv) $$ Ht Hc HR HB [Hl Hz Hw Hpv Hfr] Hrs
+  iapply (f_wsend hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) hp (by pfxreg; exact h6)
+    (by pfxreg; rw [wA_pos hws rfl hpos]; exact h0) hpw hPv) $$ Ht Hc HR HB [Hl Hz Hw Hpv Hfr] Hrs
   isplitl [Hl Hz Hw]
   · iexists l, z
     isplitl [Hl]; · iexact Hl

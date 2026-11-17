@@ -52,11 +52,11 @@ theorem e_mulpow {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
   all_goals try (subst hra1; mside)
   ihave Hra : bytesQ (P.S - 8) (.own 1) rwPerm (qword ra1) $$ [Hra]
   · rw [← bytesOf_qword]; iexact Hra
-  have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by xreg; exact h12
-  have k14 : (f .GPR)[14]! = P.spc := by xreg; exact h14
-  have k15 : (f .GPR)[15]! = P.o := by xreg; exact h15
+  have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by pfxreg; exact h12
+  have k14 : (f .GPR)[14]! = P.spc := by pfxreg; exact h14
+  have k15 : (f .GPR)[15]! = P.o := by pfxreg; exact h15
   have M := bn_mulpow_spec (E := P.E) (Φ := P.Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl
-  rw [show (f .GPR)[7]! = eBn by xreg; try rfl, show (f .GPR)[4]! = P.S - 8 by xreg; rw [h4],
+  rw [show (f .GPR)[7]! = eBn by pfxreg; try rfl, show (f .GPR)[4]! = P.S - 8 by pfxreg; rw [h4],
     show P.S - 8 - 32 = P.S - 40 by bvo] at M
   iapply M $$ Ht Hbn Hs3 Hra
   iintro %f' %hx ⟨Hbn, Hs3⟩ Hra
@@ -101,11 +101,11 @@ theorem e_bn_neg {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
   xstep Hc with H16 writes (bytesOf 4 v)
   all_goals try rw [h4, show P.S + 16#64 = P.S + 16 by bv_omega]
   all_goals try rw [hv]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave H16 := ptsN_of_bytes $$ H16
   xstep Hc
   iapply (e_mulpow hP (ex := v) hst hds
-    ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
+    ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
       hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip) $$
     Hc Ht Hro Hdot Hm [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hbn Hos Hk HS HKp
   unfold eMS; iframe
@@ -122,7 +122,7 @@ theorem e_bn_shl_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
   rw [ptsN_eq_bytes 4 (P.S + 16) _]
   xstep Hc with H16 writes (bytesOf 4 0#32)
   all_goals try rw [h4, show P.S + 16#64 = P.S + 16 by bv_omega]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave H16 := ptsN_of_bytes $$ H16
   iapply (e_div hP (ex := 0#32) hst hds
     ⟨hcfg, by rw [hgpr]; exact h4, by rw [hgpr]; exact h15, by rw [hgpr]; exact h14, by rw [hgpr]; exact h12,
@@ -158,11 +158,11 @@ theorem e_bn_set_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
   all_goals try (subst hra1; mside)
   ihave Hra : bytesQ (P.S - 8) (.own 1) rwPerm (qword ra1) $$ [Hra]
   · rw [← bytesOf_qword]; iexact Hra
-  have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by xreg; exact h12
-  have k14 : (f .GPR)[14]! = P.spc := by xreg; exact h14
-  have k15 : (f .GPR)[15]! = P.o := by xreg; exact h15
+  have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by pfxreg; exact h12
+  have k14 : (f .GPR)[14]! = P.spc := by pfxreg; exact h14
+  have k15 : (f .GPR)[15]! = P.o := by pfxreg; exact h15
   have M := bn_shl_spec (E := P.E) (Φ := P.Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl
-  rw [show (f .GPR)[7]! = eBn by xreg; try rfl, show (f .GPR)[4]! = P.S - 8 by xreg; rw [h4],
+  rw [show (f .GPR)[7]! = eBn by pfxreg; try rfl, show (f .GPR)[4]! = P.S - 8 by pfxreg; rw [h4],
     show P.S - 8 - 16 = P.S - 24 by bvo] at M
   iapply M $$ Ht Hbn Hs3 Hra
   iintro %f' %hx ⟨Hbn, Hs3⟩ Hra
@@ -193,11 +193,11 @@ theorem e_bn_sub_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
   obtain ⟨v, hv⟩ : ∃ v : BitVec 32, v = 0xfffffbce#32 := ⟨_, rfl⟩
   xstep Hc with H16 writes (bytesOf 4 v)
   all_goals try rw [h4, show P.S + 16#64 = P.S + 16 by bv_omega]
-  all_goals try (subst hv; mside4)
+  all_goals try (subst hv; pfmside4)
   ihave H16 := ptsN_of_bytes $$ H16
   xstep Hc
   iapply (e_mulpow hP (ex := v) hst hds
-    ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
+    ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
       hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip) $$
     Hc Ht Hro Hdot Hm [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hbn Hos Hk HS HKp
   unfold eMS; iframe
@@ -223,11 +223,11 @@ theorem e_bn_set {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} {pc ra : 
     all_goals try (subst hra; mside)
     ihave Hra : bytesQ (P.S - 8) (.own 1) rwPerm (qword ra) $$ [Hra]
     · rw [← bytesOf_qword]; iexact Hra
-    have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by xreg; exact h12
-    have k14 : (f .GPR)[14]! = P.spc := by xreg; exact h14
-    have k15 : (f .GPR)[15]! = P.o := by xreg; exact h15
+    have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by pfxreg; exact h12
+    have k14 : (f .GPR)[14]! = P.spc := by pfxreg; exact h14
+    have k15 : (f .GPR)[15]! = P.o := by pfxreg; exact h15
     have M := bn_set_spec (E := P.E) (Φ := P.Φ) (ra := ra) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl
-    rw [show (f .GPR)[7]! = eBn by xreg; try rfl, show (f .GPR)[4]! = P.S - 8 by xreg; rw [h4]] at M
+    rw [show (f .GPR)[7]! = eBn by pfxreg; try rfl, show (f .GPR)[4]! = P.S - 8 by pfxreg; rw [h4]] at M
     iapply M $$ Ht Hbn Hra
     iintro %f' %hx Hbn Hra
     obtain ⟨hcfg', hrip', h4', hcs'⟩ := hx

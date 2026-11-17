@@ -129,7 +129,7 @@ theorem e_body {P : EP} (hP : EOk P) {f : Regs} {up : BitVec 32} {neg : Nat} {ze
   rw [ptsN_eq_bytes 4 (P.spc + 16) P.prec]
   xstep Hc with Hp (v := P.prec)
   all_goals try rw [h14, show P.spc + 16#64 = P.spc + 16 by bvo]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hp := ptsN_of_bytes $$ Hp
   obtain ⟨v, hv⟩ : ∃ v : BitVec 32, gpr32 f 0 = v := ⟨_, rfl⟩
   have hvp : v = P.prec := by
@@ -139,7 +139,7 @@ theorem e_body {P : EP} (hP : EOk P) {f : Regs} {up : BitVec 32} {neg : Nat} {ze
   xstep Hc with H28 writes (bytesOf 4 v)
   all_goals try rw [hv]
   all_goals try rw [h4, show P.S + 28#64 = P.S + 28 by bvo]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave H28 := ptsN_of_bytes $$ H28
   subst hvp
   have e0 : gpr32 f 0 = P.prec := by
@@ -158,8 +158,8 @@ theorem e_body {P : EP} (hP : EOk P) {f : Regs} {up : BitVec 32} {neg : Nat} {ze
     rw [ptsN_eq_bytes 4 (P.S + 28) _]
     xstep Hc with H28 writes (bytesOf 4 v6)
     all_goals try rw [h4, show P.S + 28#64 = P.S + 28 by bvo]
-    all_goals try (subst hv6; mside4)
-    all_goals try mside4
+    all_goals try (subst hv6; pfmside4)
+    all_goals try pfmside4
     ihave H28 := ptsN_of_bytes $$ H28
     xstep Hc
     subst hv6

@@ -93,8 +93,8 @@ theorem f_disp {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
         18446744073709551528#64))) - 32#8 == 0) = 0#1) ∧ CDflt x := by
       intro x hx; unfold CDflt; bv_decide
     rw [if_pos (key _ hja).1] at hrip
-    iapply (f_dflt hP hIH k js out c c' s1 ss' b m' os' f hD hos hcfg hrip (by xfr) (by xreg; exact h7)
-      (by xreg; exact h13 hz) (by xreg; rw [hcv]; exact h0) (by rw [hcv]; exact (key _ hja).2)) $$ Ht Hc HR HB Hres
+    iapply (f_dflt hP hIH k js out c c' s1 ss' b m' os' f hD hos hcfg hrip (by xfr) (by pfxreg; exact h7)
+      (by pfxreg; exact h13 hz) (by pfxreg; rw [hcv]; exact h0) (by rw [hcv]; exact (key _ hja).2)) $$ Ht Hc HR HB Hres
   have key : ∀ x : BitVec 8, ¬ 32#8 < x - 88#8 → ¬(BitVec.ofBool ((BitVec.setWidth 8 (BitVec.setWidth 64
       (BitVec.setWidth 32 (BitVec.setWidth 64 x + 18446744073709551528#64)))).usubOverflow 32#8) = 0#1 ∧
       BitVec.ofBool (BitVec.setWidth 8 (BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.setWidth 64 x +
@@ -116,8 +116,8 @@ theorem f_disp {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
       ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
         fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
     intro pc C hH hr hC
-    exact hH k js out c c' s1 ss' b m' os' f hD hos hcfg hr (by xfr) (by xreg; exact h7) (by xreg; exact h13 hz)
-      (by xreg; rw [hcv]; exact h0) (by rw [hcv]; exact hC)
+    exact hH k js out c c' s1 ss' b m' os' f hD hos hcfg hr (by xfr) (by pfxreg; exact h7) (by pfxreg; exact h13 hz)
+      (by pfxreg; rw [hcv]; exact h0) (by rw [hcv]; exact hC)
   by_cases hu : cv = 88 ∨ cv = 117 ∨ cv = 120
   · rw [show tgtX cv = 0x40f0ba#64 by unfold tgtX; rw [if_pos hu]] at hrip
     iapply (hcom _ _ (f_uns hP hIH) hrip (by rcases hu with h | h | h <;> simp [CUns, h])) $$ Ht Hc HR HB Hres

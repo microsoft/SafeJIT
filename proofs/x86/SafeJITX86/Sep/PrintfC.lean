@@ -35,7 +35,7 @@ theorem f_fcall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
       ptsN (P.sp - 72 + 16) (.own 1) rwPerm 4 ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) -∗
       (∃ j : BitVec 32, ptsN (P.sp - 72 + 16 + 4) (.own 1) rwPerm 4 j) -∗
       word8 (P.sp - 88) -∗ word8 (P.sp - 48) -∗ word8 (P.sp - 40) -∗
-      slots (P.sp - 1280) 147 -∗ ptsN (P.sp - 104) (.own 1) rwPerm 8 (BitVec.ofNat 64 body.length) -∗
+      slots (P.sp - 1296) 149 -∗ ptsN (P.sp - 104) (.own 1) rwPerm 8 (BitVec.ofNat 64 body.length) -∗
       word8 (P.sp - 96) -∗ osIs os' -∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) -∗
       vaAt P.ap P.rsa P.ov c' P.dqr P.pr P.dqa P.pa P.R P.O -∗
       bytesQ (f .GPR)[9]! dqb pb body -∗ Q -∗ (bytesQ (f .GPR)[9]! dqb pb body -∗ Q -∗ word8 (P.sp - 80) ∗ fKeep P) -∗
@@ -48,8 +48,8 @@ theorem f_fcall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB ⟨%l, %z, Hsp⟩ Hpv Hj H88 H48 H40 Hs H104 H96 Hos HK Hva Hb HQ Hw
   ihave ⟨-, -, -, -, -, -, -, -, #Hpad⟩ := HR
-  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 112) 146 1 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs0, Hs⟩ := (slots_split (b := P.sp - 368) 114 32 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 112) 148 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs0, Hs⟩ := (slots_split (b := P.sp - 368) 116 32 (by bv_omega)).1 $$ Hs
   ihave ⟨%w, Hra⟩ := slots1_word _ $$ Hs2
   xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
   rw [ptsN_eq_bytes 8 (P.sp - 112) w]
@@ -57,15 +57,15 @@ theorem f_fcall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   xstep Hc with Hra writes (bytesOf 8 ra1)
   all_goals try rw [h4, show P.sp - 104 - 8 = P.sp - 112 by bv_omega]
   all_goals try (subst hra1; mside)
-  have q4 : (f .GPR)[4]! = P.sp - 112 := by xreg; rw [h4]; bv_omega
-  have q7 : (f .GPR)[7]! = P.o := by xreg; exact h3
-  have q6 : (f .GPR)[6]! = P.sp - 72 := by xreg; rw [h4]; bv_omega
-  have q1 : (f .GPR)[1]! = BitVec.ofNat 64 ([] : List Byte).length := by xreg; rfl
-  have q8 : (f .GPR)[8]! = BitVec.ofNat 64 0 := by xreg
-  have q9 : (f .GPR)[9]! = G1[9]! := by xreg
+  have q4 : (f .GPR)[4]! = P.sp - 112 := by pfxreg; rw [h4]; bv_omega
+  have q7 : (f .GPR)[7]! = P.o := by pfxreg; exact h3
+  have q6 : (f .GPR)[6]! = P.sp - 72 := by pfxreg; rw [h4]; bv_omega
+  have q1 : (f .GPR)[1]! = BitVec.ofNat 64 ([] : List Byte).length := by pfxreg; rfl
+  have q8 : (f .GPR)[8]! = BitVec.ofNat 64 0 := by pfxreg
+  have q9 : (f .GPR)[9]! = G1[9]! := by pfxreg
   have qS : ∀ j ∈ [3, 5, 12, 13, 14, 15], (f .GPR)[j]! = G1[j]! := by
     intro j hj; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
-    rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> xreg
+    rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> pfxreg
   have M := field_spec (E := P.E) (Φ := P.Φ) (os := os') (acc := P.acc ++ out) (r := P.r - out.length)
     (left := l) (zero := z) (width := W) (dqp := .own 1) (pp := rwPerm) (pre := []) (zeros := 0)
     (dqb := dqb) (pb := pb) (body := body) (dqn := .own 1) (pn := rwPerm) (pm := P.pm) (ra := ra1)
@@ -85,8 +85,8 @@ theorem f_fcall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   generalize hG2 : f .GPR = G2 at *
   ihave Hra : slots (P.sp - 112) 1 $$ [Hra]
   · iapply slots_of_ptsN (w := ra1); rw [ptsN_eq_bytes, bytesOf_qword]; iexact Hra
-  ihave Hs := slots_cat 114 32 (by bv_omega) $$ Hs0 Hs
-  ihave Hs := slots_cat 146 1 (by bv_omega) $$ Hs Hra
+  ihave Hs := slots_cat 116 32 (by bv_omega) $$ Hs0 Hs
+  ihave Hs := slots_cat 148 1 (by bv_omega) $$ Hs Hra
   ihave ⟨%w96, H96⟩ := H96
   rw [ptsN_eq_bytes 8 (P.sp - 104), ptsN_eq_bytes 8 (P.sp - 96)]
   xstep Hc with H104 (v := BitVec.ofNat 64 body.length)
@@ -112,8 +112,8 @@ theorem f_fcall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   ihave H96 := ptsN_of_bytes $$ H96
   ihave H104 := slots_of_ptsN $$ H104
   ihave H96 := slots_of_ptsN $$ H96
-  ihave Hs := slots_cat 147 1 (by bv_omega) $$ Hs H104
-  ihave Hs := slots_cat 148 1 (by bv_omega) $$ Hs H96
+  ihave Hs := slots_cat 149 1 (by bv_omega) $$ Hs H104
+  ihave Hs := slots_cat 150 1 (by bv_omega) $$ Hs H96
   ihave ⟨H80, Hkp⟩ := Hw $$ Hb HQ
   ihave Hfr : fFr P.sp W ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) $$ [Hsp Hpv Hj H88 H80 H48 H40]
   · isplitl [Hsp]; · iexists l, z; iexact Hsp

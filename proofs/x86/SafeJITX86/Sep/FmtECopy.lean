@@ -105,9 +105,9 @@ theorem e_copy_step {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} 
   rw [e] at hrip
   have hst' : (ds.set j (st.getD (nd - j - 1) 0)).length = 780 := by simp [hds]
   have hK : eRK P Pn neg up f os acc r B zero :=
-    ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
+    ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
       hW, hneg, hPn, hB, hBw, hBr, hr⟩
-  have q7 : gpr32 f 7 = BitVec.ofNat 32 nd := by rw [← k7]; simp only [gpr32]; xreg; rw [hG]
+  have q7 : gpr32 f 7 = BitVec.ofNat 32 nd := by rw [← k7]; simp only [gpr32]; pfxreg; rw [hG]
   by_cases hlt : j + 1 < nd
   · rw [if_pos (by
       have : BitVec.ofNat 64 (nd - j - 1) ≠ 0 := by
@@ -115,15 +115,15 @@ theorem e_copy_step {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} 
       have hb : (BitVec.ofNat 64 (nd - j - 1) == 0) = false := by simpa using this
       rw [hb]; rfl)] at hrip
     iapply (hnext hlt hst hst' hK hrip
-      (by xreg; rw [h0]; have := fe_dec1 (P.S + 64) (nd - (j + 1))
+      (by pfxreg; rw [h0]; have := fe_dec1 (P.S + 64) (nd - (j + 1))
           rw [show nd - (j + 1) + 1 = nd - j by omega] at this; rw [← this]; bv_omega)
-      (by xreg; rw [h2, BitVec.ofNat_add]; bv_omega) (by xreg; exact h3) (by xreg; exact h1) q7) $$
+      (by pfxreg; rw [h2, BitVec.ofNat_add]; bv_omega) (by pfxreg; exact h3) (by pfxreg; exact h1) q7) $$
       Hc Ht Hro Hdot Hm [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hos Hk HS K
     unfold eMS; iframe
   · rw [if_neg (by rw [show nd - j - 1 = 0 by omega]; decide)] at hrip
     ihave HM := eMS_eMD P Pn neg up ex st _ hst $$ [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD]
     · unfold eMS; iframe
-    iapply (e_round hP hst' hK hrip (by xreg; exact h1) q7 hnd) $$ Hc Ht Hro Hdot Hm HM Hos Hk HS K
+    iapply (e_round hP hst' hK hrip (by pfxreg; exact h1) q7 hnd) $$ Hc Ht Hro Hdot Hm HM Hos Hk HS K
 
 theorem e_copy {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} (hnd : nd ≤ 780) (n : Nat) :
     ∀ j, j + n = nd → j < nd → eCP P Pn neg nd up ex j := by
@@ -154,9 +154,9 @@ theorem e_trimmed {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (c : 
   generalize hG : f .GPR = G0 at *
   xstep Hc
   have g1' : gpr32 f 1 = BitVec.ofNat 32 c := by
-    simp only [gpr32]; xreg; rw [h1]; apply BitVec.eq_of_toNat_eq; simp <;> omega
+    simp only [gpr32]; pfxreg; rw [h1]; apply BitVec.eq_of_toNat_eq; simp <;> omega
   have g7 : gpr32 f 7 = BitVec.ofNat 32 c := by
-    simp only [gpr32]; xreg; rw [g1]; apply BitVec.eq_of_toNat_eq; simp
+    simp only [gpr32]; pfxreg; rw [g1]; apply BitVec.eq_of_toNat_eq; simp
   xstep Hc
   xstep Hc
   rw [g1'] at hrip
@@ -180,8 +180,8 @@ theorem e_trimmed {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (c : 
     xstep Hc
     ihave HM := eMS_eMR P Pn neg up ex st ds hst hds $$ [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD]
     · unfold eMS; iframe
-    iapply (e_exp hP (nd := 0) hcfg hrip (by xreg; exact h4) (by xreg; exact h15) (by xreg; exact h14)
-      (by xreg; exact h12) (by xreg; rfl) hW hneg (by omega) hPn hB hBw hBr hr) $$
+    iapply (e_exp hP (nd := 0) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15) (by pfxreg; exact h14)
+      (by pfxreg; exact h12) (by pfxreg; rfl) hW hneg (by omega) hPn hB hBw hBr hr) $$
       Hc Ht Hro Hdot Hm HM Hos Hk HS K
   · rw [if_neg (by
       have : BitVec.ofNat 32 c ≠ 0 := by
@@ -191,16 +191,16 @@ theorem e_trimmed {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (c : 
     xstep Hc
     xstep Hc
     have g1'' : gpr32 f 1 = BitVec.ofNat 32 c := by
-      simp only [gpr32]; xreg; rw [h1]; apply BitVec.eq_of_toNat_eq; simp <;> omega
+      simp only [gpr32]; pfxreg; rw [h1]; apply BitVec.eq_of_toNat_eq; simp <;> omega
     xstep Hc
     xstep Hc
     xstep Hc
     xstep Hc
     iapply (e_copy hP (nd := c) hc c 0 (by omega) (by omega) hst hds
-      (hK f hcfg (by xreg) (by xreg) (by xreg) (by xreg)) hrip
-      (by xreg; rw [g1'', fe_sext (by omega), h4]; simp)
-      (by xreg; rfl) (by xreg; rw [h4]; rfl) (by xreg; rw [g1'', fe_sext (by omega)])
-      (by simp only [gpr32]; xreg; rw [g1]; apply BitVec.eq_of_toNat_eq; simp)) $$
+      (hK f hcfg (by pfxreg) (by pfxreg) (by pfxreg) (by pfxreg)) hrip
+      (by pfxreg; rw [g1'', fe_sext (by omega), h4]; simp)
+      (by pfxreg; rfl) (by pfxreg; rw [h4]; rfl) (by pfxreg; rw [g1'', fe_sext (by omega)])
+      (by simp only [gpr32]; pfxreg; rw [g1]; apply BitVec.eq_of_toNat_eq; simp)) $$
       Hc Ht Hro Hdot Hm [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hos Hk HS K
     unfold eMS; iframe
 
@@ -243,15 +243,15 @@ theorem e_trim_step {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (c 
     xstep Hc
     xstep Hc
     split at hrip
-    · iapply (e_trimmed hP c hc hst hds (hK f hcfg (by xreg) (by xreg) (by xreg) (by xreg)) hrip
-        (by xreg; exact h1) (by xreg; exact h2)) $$
+    · iapply (e_trimmed hP c hc hst hds (hK f hcfg (by pfxreg) (by pfxreg) (by pfxreg) (by pfxreg)) hrip
+        (by pfxreg; exact h1) (by pfxreg; exact h2)) $$
         Hc Ht Hro Hdot Hm [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hos Hk HS K
       unfold eMS; iframe
     · xstep Hc
-      iapply (hprev (c - 1) (by omega) hst hds (hK f hcfg (by xreg) (by xreg) (by xreg) (by xreg)) hrip
-        (by xreg; rw [h1]; have := fe_dec1 0 (c - 1)
+      iapply (hprev (c - 1) (by omega) hst hds (hK f hcfg (by pfxreg) (by pfxreg) (by pfxreg) (by pfxreg)) hrip
+        (by pfxreg; rw [h1]; have := fe_dec1 0 (c - 1)
             rw [show c - 1 + 1 = c by omega] at this; simpa using this)
-        (by xreg; exact h2)) $$
+        (by pfxreg; exact h2)) $$
         Hc Ht Hro Hdot Hm [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hos Hk HS K
       unfold eMS; iframe
 
@@ -281,6 +281,6 @@ theorem e_trim0 {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (nb : N
   xstep Hc
   xstep Hc
   iapply (e_trim hP nb hnb hst hds
-    ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
+    ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
       hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip
-    (by xreg; rw [h5, fe_sext (by omega)]) (by xreg; rfl)) $$ Hc Ht Hro Hdot Hm HM Hos Hk HS K
+    (by pfxreg; rw [h5, fe_sext (by omega)]) (by pfxreg; rfl)) $$ Hc Ht Hro Hdot Hm HM Hos Hk HS K

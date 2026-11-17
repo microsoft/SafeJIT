@@ -81,9 +81,9 @@ theorem f_prec {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
     rw [ptsN_eq_bytes 4 P.ap]
     xstep Hc with Hg (v := BitVec.ofNat 32 c0.gp)
     all_goals try rw [hF.a]
-    all_goals try mside4
+    all_goals try pfmside4
     ihave Hva := Hb $$ Hg
-    have g2 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; xreg; simp
+    have g2 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; pfxreg; simp
     xstep Hc; xstep Hc
     rw [g2] at hrip
     by_cases hgp : c0.gp < 48
@@ -93,10 +93,10 @@ theorem f_prec {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
         intro x; bv_decide
       rw [if_neg (key _ (gp_le _ hgp rfl))] at hrip
       ihave ⟨%-, Hg, Hr, Hw⟩ := va_gp hgp $$ Hva
-      have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; xreg; simp
+      have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; pfxreg; simp
       xstep Hc
       rw [a1] at hgpr
-      have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; xreg; simp
+      have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp := by unfold gpr32; pfxreg; simp
       xstep Hc
       rw [a1] at hgpr
       rw [ptsN_eq_bytes 8 (P.ap + 8 + 8)]
@@ -104,16 +104,16 @@ theorem f_prec {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
       all_goals try rw [hF.a, show P.ap + 16#64 = P.ap + 8 + 8 by bv_omega]
       all_goals try mside
       rw [ptsN_eq_bytes 4 P.ap]
-      have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp + 8#32 := by unfold gpr32; xreg; simp
+      have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.gp + 8#32 := by unfold gpr32; pfxreg; simp
       xstep Hc with Hg writes (bytesOf 4 (BitVec.ofNat 32 (c0.gp + 8)))
       all_goals try rw [hF.a]
       all_goals try rw [a1, ofNat32_add8]
-      all_goals try mside4
+      all_goals try pfmside4
       ihave Hg := ptsN_of_bytes $$ Hg
       ihave ⟨Hx, Hw⟩ := Hw $$ Hg Hr
-      have T := f_pst hP hIH hD hos hcfg hrip (by xfr') (by xreg; exact h7) (q := q) (by omega)
-        (by xreg; exact h13) hpp (a := P.rsa + BitVec.ofNat 64 c0.gp) (dq := P.dqr) (p := P.pr)
-        (v := P.R.getD (c0.gp / 8) 0) (by xreg; exact rsa_gp _ _ hgp) hP.prr hval (Pv := Pv)
+      have T := f_pst hP hIH hD hos hcfg hrip (by xfr') (by pfxreg; exact h7) (q := q) (by omega)
+        (by pfxreg; exact h13) hpp (a := P.rsa + BitVec.ofNat 64 c0.gp) (dq := P.dqr) (p := P.pr)
+        (v := P.R.getD (c0.gp / 8) 0) (by pfxreg; exact rsa_gp _ _ hgp) hP.prr hval (Pv := Pv)
       try rw [hcs] at T
       rw [← hc'] at T
       iapply T $$ Ht Hc HR HB
@@ -140,9 +140,9 @@ theorem f_prec {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
       xstep Hc
       ihave Ho := ptsN_of_bytes $$ Ho
       ihave ⟨Hx, Hw⟩ := Hw $$ Ho
-      have T := f_pst hP hIH hD hos hcfg hrip (by xfr') (by xreg; exact h7) (q := q) (by omega)
-        (by xreg; exact h13) hpp (a := P.ov + BitVec.ofNat 64 (8 * c0.k)) (dq := P.dqa) (p := P.pa)
-        (v := P.O.getD c0.k 0) (by xreg) hP.pa hval (Pv := Pv)
+      have T := f_pst hP hIH hD hos hcfg hrip (by xfr') (by pfxreg; exact h7) (q := q) (by omega)
+        (by pfxreg; exact h13) hpp (a := P.ov + BitVec.ofNat 64 (8 * c0.k)) (dq := P.dqa) (p := P.pa)
+        (v := P.O.getD c0.k 0) (by pfxreg) hP.pa hval (Pv := Pv)
       try rw [hcs] at T
       rw [← hc'] at T
       iapply T $$ Ht Hc HR HB
@@ -175,11 +175,11 @@ theorem f_prec {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
         split <;> omega
       xstep Hc
       iapply (f_pbody (q := q + 1) (v := 0) (f_ploop hP hIH hD hos _ (q + 1) _ rfl hq' hw'
-          (by rw [hpp, pnum_step (by omega), if_pos hdg])) hcfg hrip (by xfr) (by xreg; exact h7)
-        (by xreg; rw [h13, adr_1]) (by xreg) hdg (by xreg <;> rfl) (by decide)) $$ Ht Hc HR HB Hres
+          (by rw [hpp, pnum_step (by omega), if_pos hdg])) hcfg hrip (by xfr) (by pfxreg; exact h7)
+        (by pfxreg; rw [h13, adr_1]) (by pfxreg) hdg (by pfxreg <;> rfl) (by decide)) $$ Ht Hc HR HB Hres
     · rw [if_pos hdg] at hrip
-      iapply (f_pend hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) (q := q + 1) (v := 0) (by omega)
-        (by xreg; rw [h13, adr_1]) (by xreg) (by xreg <;> rfl)
+      iapply (f_pend hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) (q := q + 1) (v := 0) (by omega)
+        (by pfxreg; rw [h13, adr_1]) (by pfxreg) (by pfxreg <;> rfl)
         (by rw [hpp, pnum_step (by omega), if_neg hdg])) $$ Ht Hc HR HB Hres
 
 end SafeJIT.X86.Sep

@@ -40,10 +40,10 @@ and a newline to `stderr`, and exit with status 1. -/
 spec_theorem syntax_error_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pf : Perm} {dqf : DFrac}
     {fs : List Byte} {args : List (BitVec 64)} {ss : List StrR} {fa : Addr} {fn : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = &syntax_error#64) (hal : (f .GPR)[4]!.toNat % 16 = 8)
-    (hsl : 1784 ≤ (f .GPR)[4]!.toNat) (hpf : pf.r = true) (h0 : 0 ∉ fs) (hfs : fs.length < 2 ^ 64)
+    (hsl : 1800 ≤ (f .GPR)[4]!.toNat) (hpf : pf.r = true) (h0 : 0 ∉ fs) (hfs : fs.length < 2 ^ 64)
     (hva : ∀ R, RsaOk f 1 R → VaF R [] fs ⟨8, 48, 0⟩ args)
     (hV : ∃ mr, FmtS fs args ss mr ∧ mr < 2 ^ 64) :
-    ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots ((f .GPR)[4]! - 1776) 222 -∗ rtWorld -∗
+    ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots ((f .GPR)[4]! - 1792) 224 -∗ rtWorld -∗
       bytesQ (f .GPR)[7]! dqf pf (fs ++ [0]) -∗ strsAt ss -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
@@ -51,9 +51,9 @@ spec_theorem syntax_error_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pf
 spec_theorem syntax_error_lit {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {fa : Addr}
     {fn : List Byte} {s : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = &syntax_error#64) (hal : (f .GPR)[4]!.toNat % 16 = 8)
-    (hsl : 1784 ≤ (f .GPR)[4]!.toNat) (hs : RoHas (f .GPR)[7]! (s ++ [0])) (h0 : 0 ∉ s)
+    (hsl : 1800 ≤ (f .GPR)[4]!.toNat) (hs : RoHas (f .GPR)[7]! (s ++ [0])) (h0 : 0 ∉ s)
     (h37 : 37 ∉ s) :
-    ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots ((f .GPR)[4]! - 1776) 222 -∗ rtWorld -∗ Φ 1 -∗
+    ⊢ □ cCtx pm fa fn -∗ cpVarsF fa -∗ slots ((f .GPR)[4]! - 1792) 224 -∗ rtWorld -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 end heap

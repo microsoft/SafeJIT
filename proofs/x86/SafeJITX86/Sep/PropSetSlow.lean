@@ -25,7 +25,7 @@ set_option maxHeartbeats 16000000 in
 in R15, the value in R14). -/
 theorem sp_slow {E : CoPset} {Φ : Byte → IP} {S w ic p sh d : Addr} {n cap : Nat}
     {ns : List Nat} {vs : List (BitVec 64)} {rest : List Byte} {os : OS} {pm : Perm} {f : Regs}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4081f2#64) (hsl : 1624 ≤ S.toNat)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4081f2#64) (hsl : 1640 ≤ S.toNat)
     (h4 : (f .GPR)[4]! = S - 56) (h6 : (f .GPR)[6]! = ic) (h12 : (f .GPR)[12]! = p)
     (h13 : (f .GPR)[13]! = ic) (h14 : (f .GPR)[14]! = w) (h15 : (f .GPR)[15]! = sh)
     (hc : vs.length = ns.length ∧ ns.length ≤ cap ∧ 4 ≤ cap ∧ cap ≤ 8192) :
@@ -33,7 +33,7 @@ theorem sp_slow {E : CoPset} {Φ : Byte → IP} {S w ic p sh d : Addr} {n cap : 
       □ propName n -∗ □ ([∗list] v ∈ vs, valOk v) -∗
       ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ ptsN (p + 8#64) (.own 1) rwPerm 8 sh -∗
       ptsN (p + 16#64) (.own 1) rwPerm 8 d -∗ mblock d (8 * cap) (wordsBytes vs ++ rest) -∗
-      icCell ic n -∗ shapesInv -∗ slots (S - 1616) 196 -∗ spW os -∗ spK E Φ S w ic p n os -∗
+      icCell ic n -∗ shapesInv -∗ slots (S - 1632) 198 -∗ spW os -∗ spK E Φ S w ic p n os -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #HΦ #Hc #Hx #Hsa #Hpn #Hvs Hcap Hsh Hdp Hm HI HS Hs HW K
   ihave %hn4 := sp_propName_lt $$ Hpn

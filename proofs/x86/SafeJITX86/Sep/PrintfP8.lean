@@ -45,9 +45,9 @@ theorem f_wstar {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
   rw [ptsN_eq_bytes 4 P.ap]
   xstep Hc with Hg (v := BitVec.ofNat 32 c.gp)
   all_goals try rw [hF.a]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hva := Hb $$ Hg
-  have g2 : gpr32 f 0 = BitVec.ofNat 32 c.gp := by unfold gpr32; xreg; simp
+  have g2 : gpr32 f 0 = BitVec.ofNat 32 c.gp := by unfold gpr32; pfxreg; simp
   xstep Hc; xstep Hc
   rw [g2] at hrip
   have hc1 : (vaTake P.R P.O (List.replicate (nW P i) false) c).2 = (vaNext P.R P.O false c).2 := by
@@ -59,10 +59,10 @@ theorem f_wstar {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
       intro x; bv_decide
     rw [if_neg (key _ (gp_le _ hgp rfl))] at hrip
     ihave ⟨%-, Hg, Hr, Hw⟩ := va_gp hgp $$ Hva
-    have a1 : gpr32 f 0 = BitVec.ofNat 32 c.gp := by unfold gpr32; xreg; simp
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c.gp := by unfold gpr32; pfxreg; simp
     xstep Hc
     rw [a1] at hgpr
-    have a1 : gpr32 f 0 = BitVec.ofNat 32 c.gp := by unfold gpr32; xreg; simp
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c.gp := by unfold gpr32; pfxreg; simp
     xstep Hc
     rw [a1] at hgpr
     rw [ptsN_eq_bytes 8 (P.ap + 8 + 8)]
@@ -70,11 +70,11 @@ theorem f_wstar {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
     all_goals try rw [hF.a, show P.ap + 16#64 = P.ap + 8 + 8 by bv_omega]
     all_goals try mside
     rw [ptsN_eq_bytes 4 P.ap]
-    have a1 : gpr32 f 0 = BitVec.ofNat 32 c.gp + 8#32 := by unfold gpr32; xreg; simp
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c.gp + 8#32 := by unfold gpr32; pfxreg; simp
     xstep Hc with Hg writes (bytesOf 4 (BitVec.ofNat 32 (c.gp + 8)))
     all_goals try rw [hF.a]
     all_goals try rw [a1, ofNat32_add8]
-    all_goals try mside4
+    all_goals try pfmside4
     ihave Hg := ptsN_of_bytes $$ Hg
     ihave ⟨Hx, Hw⟩ := Hw $$ Hg Hr
     rw [ptsN_eq_bytes 8 _ (P.R.getD (c.gp / 8) 0)]
@@ -86,15 +86,15 @@ theorem f_wstar {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
     ihave Hva := Hw $$ Hx
     have hA : Dir.argW (P.args.drop k) 0 = (P.R.getD (c.gp / 8) 0).extractLsb' 0 32 := by
       unfold Dir.argW; rw [hval]
-    have g3 : gpr32 f 0 = Dir.argW (P.args.drop k) 0 := by unfold gpr32; xreg; rw [hA]; bv_decide
+    have g3 : gpr32 f 0 = Dir.argW (P.args.drop k) 0 := by unfold gpr32; pfxreg; rw [hA]; bv_decide
     xstep Hc
     xstep Hc
     rw [g3] at hrip
     simp only [vaNext_gp hgp] at hc1
     by_cases hm : (Dir.argW (P.args.drop k) 0).msb = true
     · rw [hm, if_pos (by decide)] at hrip
-      have T := f_wneg hP hIH hD hos hcfg hrip (by xfr') (by xreg; exact h7) hp (by xreg; exact h6) hws
-        (by xreg; rw [hA]; bv_decide) hm hpw' hPv (W0 := W0)
+      have T := f_wneg hP hIH hD hos hcfg hrip (by xfr') (by pfxreg; exact h7) hp (by pfxreg; exact h6) hws
+        (by pfxreg; rw [hA]; bv_decide) hm hpw' hPv (W0 := W0)
       rw [hc1] at T
       iapply T $$ Ht Hc HR HB Hfr
       isplitl [Hs]; · iexact Hs
@@ -104,8 +104,8 @@ theorem f_wstar {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
       iexact Hkp
     · rw [Bool.not_eq_true] at hm
       rw [hm, if_neg (by decide)] at hrip
-      have T := f_wpos hP hIH hD hos hcfg hrip (by xfr') (by xreg; exact h7) hp (by xreg; exact h6) hws
-        (by xreg; rw [hA]) hm hpw' hPv (W0 := W0)
+      have T := f_wpos hP hIH hD hos hcfg hrip (by xfr') (by pfxreg; exact h7) hp (by pfxreg; exact h6) hws
+        (by pfxreg; rw [hA]) hm hpw' hPv (W0 := W0)
       rw [hc1] at T
       iapply T $$ Ht Hc HR HB Hfr
       isplitl [Hs]; · iexact Hs
@@ -130,21 +130,21 @@ theorem f_wstar {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
     ihave ⟨Hx, Hw⟩ := Hw $$ Ho
     rw [ptsN_eq_bytes 8 _ (P.O.getD c.k 0)]
     xstep Hc with Hx (v := (P.O.getD c.k 0).extractLsb' 0 32)
-    all_goals try xreg
+    all_goals try pfxreg
     all_goals try (simpa using hdat.readable hfit hP.pa (n := 4) (off := 0) (by simp [bytesOf_qword, qword]))
     all_goals try exact hdat.load4of8 hfit
     all_goals try mside
     ihave Hva := Hw $$ Hx
     have hA : Dir.argW (P.args.drop k) 0 = (P.O.getD c.k 0).extractLsb' 0 32 := by
       unfold Dir.argW; rw [hval]
-    have g3 : gpr32 f 0 = Dir.argW (P.args.drop k) 0 := by unfold gpr32; xreg; rw [hA]; bv_decide
+    have g3 : gpr32 f 0 = Dir.argW (P.args.drop k) 0 := by unfold gpr32; pfxreg; rw [hA]; bv_decide
     xstep Hc
     xstep Hc
     rw [g3] at hrip
     by_cases hm : (Dir.argW (P.args.drop k) 0).msb = true
     · rw [hm, if_neg (by decide)] at hrip
-      have T := f_wneg hP hIH hD hos hcfg hrip (by xfr') (by xreg; exact h7) hp (by xreg; exact h6) hws
-        (by xreg; rw [hA]; bv_decide) hm hpw' hPv (W0 := W0)
+      have T := f_wneg hP hIH hD hos hcfg hrip (by xfr') (by pfxreg; exact h7) hp (by pfxreg; exact h6) hws
+        (by pfxreg; rw [hA]; bv_decide) hm hpw' hPv (W0 := W0)
       rw [hc1] at T
       iapply T $$ Ht Hc HR HB Hfr
       isplitl [Hs]; · iexact Hs
@@ -154,8 +154,8 @@ theorem f_wstar {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
       iexact Hkp
     · rw [Bool.not_eq_true] at hm
       rw [hm, if_pos (by decide)] at hrip
-      have T := f_wpos hP hIH hD hos hcfg hrip (by xfr') (by xreg; exact h7) hp (by xreg; exact h6) hws
-        (by xreg; rw [hA]) hm hpw' hPv (W0 := W0)
+      have T := f_wpos hP hIH hD hos hcfg hrip (by xfr') (by pfxreg; exact h7) hp (by pfxreg; exact h6) hws
+        (by pfxreg; rw [hA]) hm hpw' hPv (W0 := W0)
       rw [hc1] at T
       iapply T $$ Ht Hc HR HB Hfr
       isplitl [Hs]; · iexact Hs

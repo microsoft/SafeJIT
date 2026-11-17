@@ -401,7 +401,7 @@ structure FOk (P : FP) : Prop where
 /-- `__fmt`'s postcondition. -/
 abbrev fPost (P : FP) : IP :=
   iprop(∃ os' out c', ⌜SameFds P.os os' ∧ out.length ≤ P.m ∧ (EObA P.fs P.args → (101#8 : Byte) ∈ out)⌝ ∗
-    slots (P.sp - 1280) 160 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
+    slots (P.sp - 1296) 162 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
     bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) ∗ vaAt P.ap P.rsa P.ov c' P.dqr P.pr P.dqa P.pa P.R P.O ∗
     strsAt P.ss ∗ bnAt eBn ∗ anyBytes eDig 780)
 
@@ -419,7 +419,7 @@ abbrev fKeep (P : FP) : IP :=
 
 /-- The resources of the loop. -/
 abbrev fRes (P : FP) (out : List Byte) (c : VaCur) (os' : OS) : IP :=
-  iprop(slots (P.sp - 1280) 149 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
+  iprop(slots (P.sp - 1296) 151 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
     vaAt P.ap P.rsa P.ov c P.dqr P.pr P.dqa P.pa P.R P.O ∗ fKeep P)
 
 /-- The loop invariant at format position `i`, `k` arguments and `js` strings consumed. -/
@@ -524,4 +524,4 @@ theorem fs_seg_len {fs : List Byte} {i n : Nat} (h : i + n ≤ fs.length) : ((fs
 
 set_option hygiene false in
 /-- A register of `f .GPR` after `xstep`, in terms of the register file before. -/
-macro "xreg" : tactic => `(tactic| (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]))
+macro "pfxreg" : tactic => `(tactic| (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]))

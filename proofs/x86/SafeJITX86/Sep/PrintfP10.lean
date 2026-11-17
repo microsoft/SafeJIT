@@ -51,7 +51,7 @@ theorem f_fl {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out :
     rw [ptsN_eq_bytes 4 (P.sp - 72)]
     xstep Hc with Hl writes (bytesOf 4 1#32)
     all_goals try rw [h4, show P.sp - 88 + 16#64 = P.sp - 72 by bv_omega]
-    all_goals try mside4
+    all_goals try pfmside4
     ihave Hl := ptsN_of_bytes $$ Hl
     iapply (f_wsel hP hIH hD hos hcfg hrip (by xfr) (by rw [hgpr]; exact h7) hp (by rw [hgpr]; exact h6)
       (by rw [hgpr]; exact h0) hf hPv) $$ Ht Hc HR HB [Hl Hz Hw Hpv Hfr] Hres
@@ -93,7 +93,7 @@ theorem f_fend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
     rw [ptsN_eq_bytes 4 (P.sp - 72 + 4)]
     xstep Hc with Hz writes (bytesOf 4 1#32)
     all_goals try rw [h4, show P.sp - 88 + 20#64 = P.sp - 72 + 4 by bv_omega]
-    all_goals try mside4
+    all_goals try pfmside4
     ihave Hz := ptsN_of_bytes $$ Hz
     iapply (f_fl hP hIH hD hos hcfg hrip (by xfr) (by rw [hgpr]; exact h7) hp (by rw [hgpr]; exact h6)
       (by rw [hgpr]; exact h0) hf hPv) $$ Ht Hc HR HB [Hl Hz Hw Hpv Hfr] Hres
@@ -139,7 +139,7 @@ theorem f_fstep {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
     xstep Hc
     xstep Hc
     xstep Hc
-    iapply (ih hq' (Or.inl h45) f hcfg hrip (by xfr) (by xreg; exact h7) (by xreg; rw [h6, adr_1])) $$ Ht Hc HR HB Hfr Hres
+    iapply (ih hq' (Or.inl h45) f hcfg hrip (by xfr) (by pfxreg; exact h7) (by pfxreg; rw [h6, adr_1])) $$ Ht Hc HR HB Hfr Hres
   · rw [if_pos h45] at hrip
     xstep Hc
     xstep Hc
@@ -149,11 +149,11 @@ theorem f_fstep {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
       have hq' : q < P.fs.length := fz_lt hq (by rw [h48]; decide)
       xstep Hc
       xstep Hc
-      iapply (ih hq' (Or.inr h48) f hcfg hrip (by xfr) (by xreg; exact h7) (by xreg; rw [h6, adr_1])) $$ Ht Hc HR HB Hfr Hres
+      iapply (ih hq' (Or.inr h48) f hcfg hrip (by xfr) (by pfxreg; exact h7) (by pfxreg; rw [h6, adr_1])) $$ Ht Hc HR HB Hfr Hres
     · rw [if_pos h48] at hrip
       have hf' : (pflags (P.fs.drop (i + 1)) false false).2.2 = P.fs.drop q := by
         rw [hf, pflags_step hq, if_neg (by rintro (h | h) <;> contradiction)]
-      iapply (f_fend hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) hq (by xreg; exact h6) (by xreg)
+      iapply (f_fend hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) hq (by pfxreg; exact h6) (by pfxreg)
         hf' hPv) $$ Ht Hc HR HB Hfr Hres
 
 /-- The flags loop. -/
@@ -192,7 +192,7 @@ theorem f_dir {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fDirAt P i := by
   xstep Hc with Hp writes (bytesOf 4 Pv)
   all_goals try rw [h4, show P.sp - 88 + 32#64 = P.sp - 56 by bv_omega]
   all_goals try rw [← hPv]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hp := ptsN_of_bytes $$ Hp
   xstep Hc
   xstep Hc
@@ -213,7 +213,7 @@ theorem f_dir {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fDirAt P i := by
   xstep Hc
   ihave ⟨Hl, Hz⟩ := (ptsN8_split _ _).1 $$ H72
   iapply (f_floop hP hIH hD hos (W0 := W0) (Pv := Pv) hPv _ (i + 1) rfl (by omega) rfl f hcfg hrip
-    (by xfr) (by xreg; exact h7) (by xreg; rw [h7, adr_1])) $$ Ht Hc HR HB [Hl Hz H64 Hp Hj H88 H80 H48 H40] Hres
+    (by xfr) (by pfxreg; exact h7) (by pfxreg; rw [h7, adr_1])) $$ Ht Hc HR HB [Hl Hz H64 Hp Hj H88 H80 H48 H40] Hres
   isplitl [Hl Hz H64]
   · iexists _, _
     isplitl [Hl]; · iexact Hl

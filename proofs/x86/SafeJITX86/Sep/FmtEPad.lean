@@ -101,18 +101,18 @@ theorem epadA_iter {P : EP} {G0 : Vector (BitVec 64) 16} {c : Byte} {pc X : Addr
     xstep Hc
     xstep Hc with H8 writes (bytesOf 8 (BitVec.ofNat 64 (min m 32)))
     all_goals try rw [h4]
-    all_goals try (xreg; done)
+    all_goals try (pfxreg; done)
     all_goals try mside
     xstep Hc with H0 writes (bytesOf 8 ra1)
     all_goals try rw [h4]
     all_goals try (subst hra1; mside)
-    have k4 : (f .GPR)[4]! = P.S - 8 := by xreg; rw [h4]
-    have k2 : (f .GPR)[2]! = BitVec.ofNat 64 (min m 32) := by xreg
-    have k6 : (f .GPR)[6]! = P.S + 64 := by xreg; exact h3
-    have k7 : (f .GPR)[7]! = P.o := by xreg; exact h15
+    have k4 : (f .GPR)[4]! = P.S - 8 := by pfxreg; rw [h4]
+    have k2 : (f .GPR)[2]! = BitVec.ofNat 64 (min m 32) := by pfxreg
+    have k6 : (f .GPR)[6]! = P.S + 64 := by pfxreg; exact h3
+    have k7 : (f .GPR)[7]! = P.o := by pfxreg; exact h15
     have kS : ∀ j ∈ [3, 5, 12, 13, 14, 15], (f .GPR)[j]! = Gr[j]! := by
       intro j hj; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
-      rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> xreg
+      rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> pfxreg
     ihave ⟨Hb1, Hb2⟩ := (bytesAt_rep_add (P.S + 64) c (min m 32) (32 - min m 32)).1 $$ [Hbuf]
     · rw [show min m 32 + (32 - min m 32) = 32 by omega]; iexact Hbuf
     ihave H0 : bytesQ (P.S - 8) (.own 1) rwPerm (qword ra1) $$ [H0]
@@ -243,10 +243,10 @@ theorem epadB_iter {P : EP} {G0 : Vector (BitVec 64) 16} {c : Byte} {pc X : Addr
     xstep Hc with H0 writes (bytesOf 8 ra1)
     all_goals try rw [h4]
     all_goals try (subst hra1; mside)
-    have k4 : (f .GPR)[4]! = P.S - 8 := by xreg; rw [h4]
-    have k2 : (f .GPR)[2]! = BitVec.ofNat 64 (min m 32) := by xreg
-    have k6 : (f .GPR)[6]! = P.S + 64 := by xreg; exact h3
-    have k7 : (f .GPR)[7]! = P.o := by xreg; exact h15
+    have k4 : (f .GPR)[4]! = P.S - 8 := by pfxreg; rw [h4]
+    have k2 : (f .GPR)[2]! = BitVec.ofNat 64 (min m 32) := by pfxreg
+    have k6 : (f .GPR)[6]! = P.S + 64 := by pfxreg; exact h3
+    have k7 : (f .GPR)[7]! = P.o := by pfxreg; exact h15
     ihave ⟨Hb1, Hb2⟩ := (bytesAt_rep_add (P.S + 64) c (min m 32) (32 - min m 32)).1 $$ [Hbuf]
     · rw [show min m 32 + (32 - min m 32) = 32 by omega]; iexact Hbuf
     ihave H0 : bytesQ (P.S - 8) (.own 1) rwPerm (qword ra1) $$ [H0]

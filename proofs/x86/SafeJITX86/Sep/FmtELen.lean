@@ -59,20 +59,20 @@ theorem e_sp1 {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw 
   xstep Hc
   have hx : ((f .ZMM)[0]!).extractLsb' 0 128 = spc16 := by rw [hzmm]; exact xmm0_lo _ (by decide) _
   clear hzmm
-  iapply (e_fill hP spc16_bytes (pc := 0x40ecfa#64) (.inl rfl) hcfg hrip (by xreg; exact h4) hx)
+  iapply (e_fill hP spc16_bytes (pc := 0x40ecfa#64) (.inl rfl) hcfg hrip (by pfxreg; exact h4) hx)
     $$ Hc H64
   iintro %f2 %⟨hcfg2, hrip2, hgpr2⟩ Hbuf
   rw [hgpr] at hgpr2
   simp only [BitVec.reduceAdd] at hrip2
   clear hx
   xstep Hc
-  have k12 : (f2 .GPR)[12]! = BitVec.ofNat 64 Pn := by xreg; exact h12
-  have k13 : (f2 .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd := by xreg; exact h13
-  have k14 : (f2 .GPR)[14]! = P.spc := by xreg; exact h14
-  have k5 : (f2 .GPR)[5]! = BitVec.ofNat 64 fl := by xreg; exact h5
+  have k12 : (f2 .GPR)[12]! = BitVec.ofNat 64 Pn := by pfxreg; exact h12
+  have k13 : (f2 .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd := by pfxreg; exact h13
+  have k14 : (f2 .GPR)[14]! = P.spc := by pfxreg; exact h14
+  have k5 : (f2 .GPR)[5]! = BitVec.ofNat 64 fl := by pfxreg; exact h5
   iapply (epadA_all (P := P) (G0 := f2 .GPR) (c := 32) (.inl rfl) (fl / 32 + 1) fl hfl (by omega) (by omega)
-    os acc r f2 (by omega) hcfg hrip (by xreg; exact h4) (by xreg; exact h15) (by xreg; rw [h4]; rfl)
-    (by xreg; exact h5) (fun _ _ => rfl)) $$ Hc Ht Hs H8 H16 Hbuf Hos Hk
+    os acc r f2 (by omega) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15) (by pfxreg; rw [h4]; rfl)
+    (by pfxreg; exact h5) (fun _ _ => rfl)) $$ Hc Ht Hs H8 H16 Hbuf Hos Hk
   iintro %f' %os' %⟨hc', hr', h4', h15', -, hK, hs'⟩ Hs H8 H16 Hbuf Hos Hk
   have hE' := eEnd_step (P := P) (acc1 := acc) (r1 := r) (d := List.replicate fl 32) (B' := B - fl)
     (W := P.W) (W' := P.W) (B := B) hs' (by simp; omega) (fun h => .inl h)
@@ -197,19 +197,19 @@ theorem e_len {P : EP} (hP : EOk P) {Pn neg nt nd a s : Nat} {c d : Byte} {w0 : 
     ihave HS : specAt P.spc P.left zero P.width $$ [HL HZ HW]
     · rw [← ptsN_eq_bytes]; unfold specAt; iframe
     have k5 : (f .GPR)[5]! = BitVec.ofNat 64 (P.width.toNat - L) := by
-      xreg; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def]; simp; omega)]; simp; omega
+      pfxreg; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def]; simp; omega)]; simp; omega
     by_cases hlz : P.left = 0 ∧ zero = 0
     · rw [hlz.1, hlz.2, if_neg (by decide)] at hrip
-      iapply (e_sp1 hP (fl := P.width.toNat - L) (nd := nd) hw hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
-        (by xreg; exact h14) (by xreg; exact h12) (by xreg; exact h13) k5 (by omega) hlz.1 hlz.2 hneg hnd hPn
+      iapply (e_sp1 hP (fl := P.width.toNat - L) (nd := nd) hw hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
+        (by pfxreg; exact h14) (by pfxreg; exact h12) (by pfxreg; exact h13) k5 (by omega) hlz.1 hlz.2 hneg hnd hPn
         (by simp only [eLen]; generalize (if Pn = 0 then 0 else Pn + 1) = q at *; omega) hBr hr) $$
         Hc Ht Hro Hdot Hm [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
       · unfold eOR; iframe
     · split at hrip
       rotate_left
       · next h => exact absurd (fe_append_ne_zero hlz) h
-      iapply (e_sign hP (fl := P.width.toNat - L) (nd := nd) hw hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
-        (by xreg; exact h14) (by xreg; exact h12) (by xreg; exact h13) k5 hneg hnd hPn
+      iapply (e_sign hP (fl := P.width.toNat - L) (nd := nd) hw hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
+        (by pfxreg; exact h14) (by pfxreg; exact h12) (by pfxreg; exact h13) k5 hneg hnd hPn
         (by simp only [eLen]; rw [if_neg hlz]; generalize (if Pn = 0 then 0 else Pn + 1) = q at *; omega) hBr hr) $$
         Hc Ht Hro Hdot Hm [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
       · unfold eOR; iframe
@@ -220,8 +220,8 @@ theorem e_len {P : EP} (hP : EOk P) {Pn neg nt nd a s : Nat} {c d : Byte} {w0 : 
     ihave H40 := ptsN_of_bytes $$ H40
     ihave HS : specAt P.spc P.left zero P.width $$ [HL HZ HW]
     · rw [← ptsN_eq_bytes]; unfold specAt; iframe
-    iapply (e_sign hP (fl := 0) (nd := nd) hw hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
-      (by xreg; exact h14) (by xreg; exact h12) (by xreg; exact h13) (by xreg) hneg hnd hPn
+    iapply (e_sign hP (fl := 0) (nd := nd) hw hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
+      (by pfxreg; exact h14) (by pfxreg; exact h12) (by pfxreg; exact h13) (by pfxreg) hneg hnd hPn
       (by simp only [eLen]; rw [hLd]; split <;> omega) hBr hr) $$
       Hc Ht Hro Hdot Hm [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
     · unfold eOR; iframe

@@ -23,15 +23,15 @@ syntax error if the function already has `65535` of them. -/
 spec_theorem emit_prop_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm : Perm} {fa : Addr} {fn : List Byte} {s : Addr} {e : Em} {nm op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &emit_prop#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1904 ≤ (f .GPR)[4]!.toNat)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1920 ≤ (f .GPR)[4]!.toNat)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 op) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 nm)
     (hop : op < 256) (hpo : cPops op ≤ e.sp) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ propName nm -∗ icTab s e.nics -∗ cpVarsF fa -∗
-      slots ((f .GPR)[4]! - 1896) 237 -∗ rtWorld -∗
+      slots ((f .GPR)[4]! - 1912) 239 -∗ rtWorld -∗
       ptsN ((f .GPR)[7]! + 128#64) (.own 1) rwPerm 8 s -∗ emAt s e -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(
-        ⌜e.sp - cPops op + cPushes op ≤ 30000⌝ ∗ slots ((f .GPR)[4]! - 1896) 237 ∗ rtWorld ∗ cpVarsF fa ∗
+        ⌜e.sp - cPops op + cPushes op ≤ 30000⌝ ∗ slots ((f .GPR)[4]! - 1912) 239 ∗ rtWorld ∗ cpVarsF fa ∗
         ptsN ((f .GPR)[7]! + 128#64) (.own 1) rwPerm 8 s ∗ icTab s (e.nics + 1) ∗
         emAt s ({ e with nics := e.nics + 1 }.emitIns op (cPops op) (cPushes op) (Em.u16b e.nics)))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}

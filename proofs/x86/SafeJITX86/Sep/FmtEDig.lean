@@ -82,8 +82,8 @@ theorem eDL_tail {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {z
       xstep Hc
       have e : BitVec.ofNat 64 Pn - BitVec.ofNat 64 i = BitVec.ofNat 64 (Pn - i) := by
         apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_sub]; omega
-      iapply (e_zp2 hP (fl := fl) (z := Pn - i) hw hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
-        (by xreg; exact h14) (by xreg; rw [h12, h3, e]) (fun h => by xreg; exact h5 h) (by omega) hBr hr) $$
+      iapply (e_zp2 hP (fl := fl) (z := Pn - i) hw hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
+        (by pfxreg; exact h14) (by pfxreg; rw [h12, h3, e]) (fun h => by pfxreg; exact h5 h) (by omega) hBr hr) $$
         Hc Ht Hro HO Hos Hk HS K
     · rw [(ofBool_sub_eq_zero (by omega) hk64).2 heq] at hrip
       simp at hrip
@@ -194,8 +194,8 @@ theorem eDL_iter {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {z
       ihave Hk := sinkAt_buf (os := os) (r := r - 1) ho hlr' hws' hpre' $$ [Hfp Hlen Hbuf Hcap Hws]
       · rw [eL]; iframe
       iapply (eDL_tail hP hw hk hkP hPn (.inr rfl) (i + 1) hi1 hnext os (acc ++ [b]) (r - 1) (B - 1) f hcfg hrip
-        (by xreg; exact h4) (by xreg; exact h15) (by xreg; exact h14) (by xreg; rw [h3, BitVec.ofNat_add])
-        (by xreg; exact h13) (by xreg; exact h12) (fun h => by xreg; exact h5 h) hB1 (by omega) (by omega)) $$
+        (by pfxreg; exact h4) (by pfxreg; exact h15) (by pfxreg; exact h14) (by pfxreg; rw [h3, BitVec.ofNat_add])
+        (by pfxreg; exact h13) (by pfxreg; exact h12) (fun h => by pfxreg; exact h5 h) hB1 (by omega) (by omega)) $$
         Hc Ht Hro [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
       · unfold eOR; iframe
     · obtain ⟨hlr', hws', hpre'⟩ := sinkBuf_put_skip b hr1 hlr hws hpre hc
@@ -213,8 +213,8 @@ theorem eDL_iter {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {z
       ihave Hk := sinkAt_buf (os := os) (r := r - 1) ho hlr' hws' hpre' $$ [Hfp Hlen Hbuf Hcap Hws]
       · rw [eL]; iframe
       iapply (eDL_tail hP hw hk hkP hPn (.inl rfl) (i + 1) hi1 hnext os (acc ++ [b]) (r - 1) (B - 1) f hcfg hrip
-        (by xreg; exact h4) (by xreg; exact h15) (by xreg; exact h14) (by xreg; rw [h3, BitVec.ofNat_add])
-        (by xreg; exact h13) (by xreg; exact h12) (fun h => by xreg; exact h5 h) hB1 (by omega) (by omega)) $$
+        (by pfxreg; exact h4) (by pfxreg; exact h15) (by pfxreg; exact h14) (by pfxreg; rw [h3, BitVec.ofNat_add])
+        (by pfxreg; exact h13) (by pfxreg; exact h12) (fun h => by pfxreg; exact h5 h) hB1 (by omega) (by omega)) $$
         Hc Ht Hro [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
       · unfold eOR; iframe
   · rw [if_pos (by rw [show (fp == 0) = false by simpa using hf]; rfl)] at hrip
@@ -231,16 +231,16 @@ theorem eDL_iter {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {z
     all_goals try (subst hra1; mside)
     ihave Hra : bytesQ (P.S - 8) (.own 1) rwPerm (qword ra1) $$ [Hra]
     · rw [← bytesOf_qword]; iexact Hra
-    have q6 : (f .GPR)[6]! = P.S + 64 := by xreg; rw [h4]; bv_omega
-    have q2 : (f .GPR)[2]! = 1#64 := by xreg
-    have k3 : (f .GPR)[3]! = BitVec.ofNat 64 (i + 1) := by xreg; rw [h3, BitVec.ofNat_add]
-    have k5 : P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl := fun h => by xreg; exact h5 h
-    have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by xreg; exact h12
-    have k13 : (f .GPR)[13]! = BitVec.ofNat 64 k := by xreg; exact h13
-    have k14 : (f .GPR)[14]! = P.spc := by xreg; exact h14
-    have k15 : (f .GPR)[15]! = P.o := by xreg; exact h15
+    have q6 : (f .GPR)[6]! = P.S + 64 := by pfxreg; rw [h4]; bv_omega
+    have q2 : (f .GPR)[2]! = 1#64 := by pfxreg
+    have k3 : (f .GPR)[3]! = BitVec.ofNat 64 (i + 1) := by pfxreg; rw [h3, BitVec.ofNat_add]
+    have k5 : P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl := fun h => by pfxreg; exact h5 h
+    have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by pfxreg; exact h12
+    have k13 : (f .GPR)[13]! = BitVec.ofNat 64 k := by pfxreg; exact h13
+    have k14 : (f .GPR)[14]! = P.spc := by pfxreg; exact h14
+    have k15 : (f .GPR)[15]! = P.o := by pfxreg; exact h15
     iapply (e_write (P := P) (bs := [b]) (dq := .own 1) (p := rwPerm) (fp := fp) hcfg hrip
-      (by xreg; rw [h4]) (by xreg) hout (by rw [q2]; rfl)) $$ Ht Hs Hra Hos HF [H64]
+      (by pfxreg; rw [h4]) (by pfxreg) hout (by rw [q2]; rfl)) $$ Ht Hs Hra Hos HF [H64]
     · rw [q6]; iexact H64
     iintro %f' %os' %pos' %⟨hx, hs⟩ Hs Hos HF H64
     obtain ⟨hcfg', hrip', h4', hcs'⟩ := hx
@@ -280,8 +280,8 @@ theorem eDL_iter {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {z
     simp only [List.append_nil, List.length_nil, Nat.sub_zero] at hE2
     ihave K := hE2 $$ K
     iapply (eDL_tail hP hw hk hkP hPn (.inl rfl) (i + 1) hi1 hnext os' (acc ++ [b]) (r - 1) (B - 1) f' hcfg hrip
-      (by xreg; exact e4) (by xreg; exact m15) (by xreg; exact m14) (by xreg; exact m3)
-      (by xreg; exact m13) (by xreg; exact m12) (fun h => by xreg; exact m5 h) hB1 (by omega) (by omega)) $$
+      (by pfxreg; exact e4) (by pfxreg; exact m15) (by pfxreg; exact m14) (by pfxreg; exact m3)
+      (by pfxreg; exact m13) (by pfxreg; exact m12) (fun h => by pfxreg; exact m5 h) hB1 (by omega) (by omega)) $$
       Hc Ht Hro [Hs HR H8 H16 H28 H32 H40 H48 H64 HD] Hos Hk HS K
     · unfold eOR; iframe
 
@@ -344,11 +344,11 @@ theorem e_digs {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw
     xstep Hc
     xstep Hc
     have k13 : (f .GPR)[13]! = BitVec.ofNat 64 (min (nd - 1) Pn) := by
-      xreg; rw [g13, h12, sext_nd (by omega) hnd, cmova_min]; congr 1; simp; omega
-    have k3 : (f .GPR)[3]! = BitVec.ofNat 64 0 := by xreg; try rfl
+      pfxreg; rw [g13, h12, sext_nd (by omega) hnd, cmova_min]; congr 1; simp; omega
+    have k3 : (f .GPR)[3]! = BitVec.ofNat 64 0 := by pfxreg; try rfl
     iapply (eDL_all hP (fl := fl) (zero := zero) hw (k := min (nd - 1) Pn) (by omega) (by omega) (by omega)
-      (min (nd - 1) Pn - 1) 0 (by omega) os acc r B f hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
-      (by xreg; exact h14) k3 k13 (by xreg; exact h12) (fun h => by xreg; exact h5 h) (by omega) hBr hr) $$
+      (min (nd - 1) Pn - 1) 0 (by omega) os acc r B f hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
+      (by pfxreg; exact h14) k3 k13 (by pfxreg; exact h12) (fun h => by pfxreg; exact h5 h) (by omega) hBr hr) $$
       Hc Ht Hro HO Hos Hk HS K
 
 end SafeJIT.X86.Sep

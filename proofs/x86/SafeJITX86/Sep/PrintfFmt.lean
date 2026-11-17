@@ -59,7 +59,7 @@ spec_holds fmt_spec := by
     all_goals try (simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword]))
     have hx : XRet Gr sp ra f := by
       refine ⟨hcfg, hrip, ?_, fun j hj => ?_⟩
-      · xreg; rw [hsp]
+      · pfxreg; rw [hsp]
       · rw [hgpr]
         simp only [calleeSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
         rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -73,8 +73,8 @@ spec_holds fmt_spec := by
     simp only [List.append_nil, List.length_nil, Nat.sub_zero]
     iframe
   rw [if_neg (by rw [beq_eq_false_iff_ne.2 (mt hz.1 (by omega))]; decide)] at hrip
-  ihave ⟨Hs, H4⟩ := (slots_split (a := sp - 1280) (b := sp - 32) 156 4 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, Hfr⟩ := (slots_split (a := sp - 1280) (b := sp - 88) 149 7 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, H4⟩ := (slots_split (a := sp - 1296) (b := sp - 32) 158 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hfr⟩ := (slots_split (a := sp - 1296) (b := sp - 88) 151 7 (by bv_omega)).1 $$ Hs
   ihave ⟨H4, H8, -⟩ := slots_pick (b := sp - 8) 3 0 rfl (by bv_omega) rfl $$ H4
   ihave ⟨H4, H16, -⟩ := slots_pick (b := sp - 16) 2 0 rfl (by bv_omega) rfl $$ H4
   ihave ⟨H4, H24, -⟩ := slots_pick (b := sp - 24) 1 0 rfl (by bv_omega) rfl $$ H4

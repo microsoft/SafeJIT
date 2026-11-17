@@ -22,7 +22,7 @@ abbrev fCell (P : FP) (i k : Nat) (out : List Byte) (c' : VaCur) (os' : OS) (a :
     (v : BitVec 64) : IP :=
   iprop(fFr P.sp ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
       ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) ∗
-    slots (P.sp - 1280) 149 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
+    slots (P.sp - 1296) 151 ∗ osIs os' ∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) ∗
     ptsN a dq p 8 v ∗ (ptsN a dq p 8 v -∗ vaAt P.ap P.rsa P.ov c' P.dqr P.pr P.dqa P.pa P.R P.O) ∗ fKeep P)
 
 set_option maxHeartbeats 8000000 in
@@ -44,7 +44,7 @@ theorem f_uld8 {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : Va
   all_goals try (simpa using hdat.readable hfit hp (n := 8) (off := 0) (by simp [bytesOf_qword, qword]))
   all_goals try mside
   ihave Hva := Hw $$ Hx
-  iapply (f_ucall hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint) $$ Ht Hc HR HB
+  iapply (f_ucall hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint) $$ Ht Hc HR HB
   isplitl [Hfr]; · iexact Hfr
   isplitl [Hs]; · iexact Hs
   isplitl [Hos]; · iexact Hos
@@ -82,12 +82,12 @@ theorem f_uld4 {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : Va
   xstep Hc; xstep Hc
   split at hrip
   · xstep Hc; xstep Hc
-    iapply (f_ucall hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint) $$ Ht Hc HR HB Hr
+    iapply (f_ucall hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint) $$ Ht Hc HR HB Hr
   xstep Hc; xstep Hc
   split at hrip
-  · iapply (f_ucall hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint) $$ Ht Hc HR HB Hr
+  · iapply (f_ucall hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint) $$ Ht Hc HR HB Hr
   xstep Hc; xstep Hc
-  iapply (f_ucall hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint) $$ Ht Hc HR HB Hr
+  iapply (f_ucall hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint) $$ Ht Hc HR HB Hr
 
 set_option maxHeartbeats 8000000 in
 /-- `0x40f3b7`: `%d`/`%i` with a 64-bit argument at RDX. -/
@@ -117,7 +117,7 @@ theorem f_sld8a {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
     isplitl [Hva]; · iexact Hva
     iexact Hkp
   xstep Hc
-  iapply (f_scall hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint) $$ Ht Hc HR HB Hr
+  iapply (f_scall hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint) $$ Ht Hc HR HB Hr
 
 set_option maxHeartbeats 8000000 in
 /-- `0x40f47f`: `%d`/`%i` (`%zd`) with a 64-bit argument at RDX. -/
@@ -147,7 +147,7 @@ theorem f_sld8b {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
     isplitl [Hva]; · iexact Hva
     iexact Hkp
   xstep Hc; xstep Hc
-  iapply (f_scall hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint) $$ Ht Hc HR HB Hr
+  iapply (f_scall hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint) $$ Ht Hc HR HB Hr
 
 set_option maxHeartbeats 8000000 in
 /-- `0x40f17e`: `%d`/`%i` with a 32-bit argument at RDX. -/
@@ -178,11 +178,11 @@ theorem f_sld4 {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : Va
     iexact Hkp
   xstep Hc; xstep Hc; xstep Hc; xstep Hc
   split at hrip
-  · iapply (f_scall hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint) $$ Ht Hc HR HB Hr
+  · iapply (f_scall hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint) $$ Ht Hc HR HB Hr
   xstep Hc; xstep Hc; xstep Hc; xstep Hc
   split at hrip
-  · iapply (f_scall hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint) $$ Ht Hc HR HB Hr
+  · iapply (f_scall hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint) $$ Ht Hc HR HB Hr
   xstep Hc; xstep Hc; xstep Hc
-  iapply (f_scall hP hD hos hIH hcfg hrip (by xfr') (by xreg; exact h13) hint) $$ Ht Hc HR HB Hr
+  iapply (f_scall hP hD hos hIH hcfg hrip (by xfr') (by pfxreg; exact h13) hint) $$ Ht Hc HR HB Hr
 
 end SafeJIT.X86.Sep

@@ -142,12 +142,12 @@ spec_holds parse_prec_spec := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8]; bv_omega
     have h7c : (f .GPR)[7]! = 0x412106#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-    have hp243 : ppS (1000 + 1) = 21 + 222 := by decide
+    have hp243 : ppS (1000 + 1) = 21 + 224 := by decide
     rw [hp243]
-    ihave ⟨-, Hs⟩ := (slots_split (b := G0[4]! - 1792) 21 222 (by bv_omega)).1 $$ Hs
+    ihave ⟨-, Hs⟩ := (slots_split (b := G0[4]! - 1808) 21 224 (by bv_omega)).1 $$ Hs
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact nest_msg) (by decide) (by decide)
-    rw [h4c, show (G0[4]! - 16 - 1776 : BitVec 64) = G0[4]! - 1792 by bv_omega] at M
+    rw [h4c, show (G0[4]! - 16 - 1792 : BitVec 64) = G0[4]! - 1808 by bv_omega] at M
     iapply M $$ HC HV Hs HW HΦ
   · have hn1 : n + 1 ≤ 1000 := by
       have := ppr_le h1 hz; rw [BitVec.le_def] at this; simp at this; omega

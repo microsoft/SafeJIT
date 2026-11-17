@@ -15,7 +15,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 set_option hygiene false in
 /-- The side conditions of a 4-byte access to owned bytes. -/
-macro "mside4" : tactic => `(tactic| first
+macro "pfmside4" : tactic => `(tactic| first
   | (simpa using (huser 0 (by simp [bytesOf])).canonical)
   | exact hdat.load4 hfit
   | (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf]))
@@ -132,9 +132,9 @@ theorem f_verb {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : Va
   rw [← hin] at hI
   ihave Hfr := fFr_close _ _ _ $$ Hfr
   rw [hv]
-  iapply (f_out hP hcfg hrip (by rw [hgpr]; exact hF.set 2 _ (by decide)) (by xreg; exact h7)
-    (by xreg; rw [h13, h7]; simp only [nxt]; rw [← hin, sub_ofNat _ _ _ (by omega) (by omega)]; congr 1; omega)
-    (by xreg; rw [h13]; simp only [nxt]; rw [hin]) (by omega) (by omega) hos hI (hIH _ (by omega)))
+  iapply (f_out hP hcfg hrip (by rw [hgpr]; exact hF.set 2 _ (by decide)) (by pfxreg; exact h7)
+    (by pfxreg; rw [h13, h7]; simp only [nxt]; rw [← hin, sub_ofNat _ _ _ (by omega) (by omega)]; congr 1; omega)
+    (by pfxreg; rw [h13]; simp only [nxt]; rw [hin]) (by omega) (by omega) hos hI (hIH _ (by omega)))
     $$ Ht Hc HR HB Hfr HRs
 
 end SafeJIT.X86.Sep

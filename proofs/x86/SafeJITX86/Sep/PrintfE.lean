@@ -38,7 +38,7 @@ theorem f_e_tail {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : 
     ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fFr P.sp ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
         ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) -∗
-      slots (P.sp - 1280) 149 -∗ osIs os' -∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) -∗
+      slots (P.sp - 1296) 151 -∗ osIs os' -∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) -∗
       ptsN a dq p 8 ((P.args.drop k).getD (parseDir (P.fs.drop (i + 1))).valSlot 0) -∗
       (ptsN a dq p 8 ((P.args.drop k).getD (parseDir (P.fs.drop (i + 1))).valSlot 0) -∗
         vaAt P.ap P.rsa P.ov c' P.dqr P.pr P.dqa P.pa P.R P.O) -∗
@@ -61,11 +61,11 @@ theorem f_e_tail {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : 
   clear hzmm
   xstep Hc
   have g1 : gpr32 f 1 = if (parseDir (P.fs.drop (i + 1))).conv = 69 then 1#32 else 0#32 := by
-    unfold gpr32; xreg; exact h1
+    unfold gpr32; pfxreg; exact h1
   xstep Hc
   rw [g1] at hgpr
   xstep Hc
-  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 148 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 150 1 (by bv_omega)).1 $$ Hs
   ihave ⟨%w, Hra⟩ := slots1_word _ $$ Hs2
   rw [ptsN_eq_bytes 8 (P.sp - 96) w]
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f53a#64 := ⟨_, rfl⟩
@@ -73,19 +73,19 @@ theorem f_e_tail {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : 
   all_goals try rw [hF.s, show P.sp - 88 - 8 = P.sp - 96 by bv_omega]
   all_goals try (subst hra1; mside)
   rw [← hzmm] at hx0
-  have q4 : (f .GPR)[4]! = P.sp - 96 := by xreg; rw [hF.s]; bv_omega
-  have q7 : (f .GPR)[7]! = P.o := by xreg; exact hF.o
-  have q6 : (f .GPR)[6]! = P.sp - 72 := by xreg; rw [hF.s]; bv_omega
+  have q4 : (f .GPR)[4]! = P.sp - 96 := by pfxreg; rw [hF.s]; bv_omega
+  have q7 : (f .GPR)[7]! = P.o := by pfxreg; exact hF.o
+  have q6 : (f .GPR)[6]! = P.sp - 72 := by pfxreg; rw [hF.s]; bv_omega
   have q2 : (f .GPR)[2]!.setWidth 32 = if (parseDir (P.fs.drop (i + 1))).conv = 69 then 1#32 else 0#32 := by
-    xreg; split <;> rfl
+    pfxreg; split <;> rfl
   have qS : ∀ j ∈ [3, 5, 12, 13, 14, 15], (f .GPR)[j]! = G1[j]! := by
     intro j hj; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
-    rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> xreg
+    rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> pfxreg
   have M := fmt_e_spec (E := P.E) (Φ := P.Φ) (os := os') (acc := P.acc ++ out) (r := P.r - out.length)
     (left := l) (zero := z) (width := (parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
     (prec := (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) (pm := P.pm) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl
     (by rw [q4]; bv_omega) hP.pm (by omega) (by omega)
-  rw [q4, q7, q6, show P.sp - 96 - 1184 = P.sp - 1280 by bv_omega] at M
+  rw [q4, q7, q6, show P.sp - 96 - 1200 = P.sp - 1296 by bv_omega] at M
   ihave ⟨-, -, -, -, -, #Hm, #Hd, #He, #Hpad⟩ := HR
   ihave Hra : bytesQ (P.sp - 96) (.own 1) rwPerm (qword ra1) $$ [Hra]
   · rw [← bytesOf_qword]; iexact Hra
@@ -104,7 +104,7 @@ theorem f_e_tail {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : 
   generalize hG2 : f' .GPR = G2 at *
   ihave Hra : slots (P.sp - 96) 1 $$ [Hra]
   · iapply slots_of_ptsN (w := ra1); rw [ptsN_eq_bytes, bytesOf_qword]; iexact Hra
-  ihave Hs := slots_cat 148 1 (by bv_omega) $$ Hs Hra
+  ihave Hs := slots_cat 150 1 (by bv_omega) $$ Hs Hra
   xstep Hc
   ihave Hfr : fFr P.sp ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
       ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) $$ [Hsp Hpv Hj H88 H80 H48 H40]
@@ -155,10 +155,10 @@ theorem f_e {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur
   rw [ptsN_eq_bytes 4 (P.ap + 4)]
   xstep Hc with Hf (v := BitVec.ofNat 32 c0.fp)
   all_goals try rw [hF.a, show P.ap + 4#64 = P.ap + 4 by bv_omega]
-  all_goals try mside4
+  all_goals try pfmside4
   xstep Hc
   have ha32 : gpr32 f Functions.RAX = BitVec.ofNat 32 c0.fp := by
-    unfold gpr32; rw [show (f .GPR)[Functions.RAX]! = (f .GPR)[0]! from rfl]; xreg; simp
+    unfold gpr32; rw [show (f .GPR)[Functions.RAX]! = (f .GPR)[0]! from rfl]; pfxreg; simp
   xstep Hc; xstep Hc
   rw [ha32] at hrip
   have h1' : ∀ G : Vector (BitVec 64) 16, G[1]! = BitVec.setWidth 64 (BitVec.setWidth 8 G1[1]!) →
@@ -174,10 +174,10 @@ theorem f_e {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur
       intro x; bv_decide
     rw [if_neg (key _ hle)] at hrip
     ihave ⟨%-, Hf, Hr, Hw⟩ := va_fp hfp $$ Hva
-    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.fp := by unfold gpr32; xreg; simp
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.fp := by unfold gpr32; pfxreg; simp
     xstep Hc
     rw [a1] at hgpr
-    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.fp := by unfold gpr32; xreg; simp
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.fp := by unfold gpr32; pfxreg; simp
     xstep Hc
     rw [a1] at hgpr
     rw [ptsN_eq_bytes 8 (P.ap + 8 + 8)]
@@ -185,18 +185,18 @@ theorem f_e {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur
     all_goals try rw [hF.a, show P.ap + 16#64 = P.ap + 8 + 8 by bv_omega]
     all_goals try mside
     rw [ptsN_eq_bytes 4 (P.ap + 4)]
-    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.fp + 16#32 := by unfold gpr32; xreg; simp
+    have a1 : gpr32 f 0 = BitVec.ofNat 32 c0.fp + 16#32 := by unfold gpr32; pfxreg; simp
     xstep Hc with Hf writes (bytesOf 4 (BitVec.ofNat 32 (c0.fp + 16)))
     all_goals try rw [hF.a, show P.ap + 4#64 = P.ap + 4 by bv_omega]
     all_goals try rw [a1]
     all_goals try rw [show BitVec.ofNat 32 c0.fp + 16#32 = BitVec.ofNat 32 (c0.fp + 16) by
       apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]]
-    all_goals try mside4
+    all_goals try pfmside4
     ihave Hf := ptsN_of_bytes $$ Hf
     ihave ⟨Hx, Hw⟩ := Hw $$ Hf Hr
-    have T := f_e_tail hP hD hos hIH hcfg hrip (by xfr) (by xreg; exact h13) hce (h1' _ (by xreg))
+    have T := f_e_tail hP hD hos hIH hcfg hrip (by xfr) (by pfxreg; exact h13) hce (h1' _ (by pfxreg))
       (a := P.rsa + BitVec.ofNat 64 c0.fp) (dq := P.dqr) (p := P.pr)
-      (by xreg; rw [BitVec.add_comm]; congr 1; apply BitVec.eq_of_toNat_eq; simp; omega) hP.prr
+      (by pfxreg; rw [BitVec.add_comm]; congr 1; apply BitVec.eq_of_toNat_eq; simp; omega) hP.prr
     rw [← hval, ← hc'] at T
     iapply T $$ Ht Hc HR HB Hfr Hs Hos HK Hx Hw Hkp
   · have hfp' : c0.fp = 176 := by omega
@@ -215,8 +215,8 @@ theorem f_e {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur
     xstep Hc
     ihave Ho := ptsN_of_bytes $$ Ho
     ihave ⟨Hx, Hw⟩ := Hw $$ Ho
-    have T := f_e_tail hP hD hos hIH hcfg hrip (by xfr) (by xreg; exact h13) hce (h1' _ (by xreg))
-      (a := P.ov + BitVec.ofNat 64 (8 * c0.k)) (dq := P.dqa) (p := P.pa) (by xreg) hP.pa
+    have T := f_e_tail hP hD hos hIH hcfg hrip (by xfr) (by pfxreg; exact h13) hce (h1' _ (by pfxreg))
+      (a := P.ov + BitVec.ofNat 64 (8 * c0.k)) (dq := P.dqa) (p := P.pa) (by pfxreg) hP.pa
     rw [← hval, ← hc'] at T
     iapply T $$ Ht Hc HR HB Hfr Hs Hos HK Hx Hw Hkp
 

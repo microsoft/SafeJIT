@@ -101,7 +101,7 @@ theorem f_pbody {P : FP} {i k : Nat} {out : List Byte} {c : VaCur} {os' : OS} {P
         BitVec.ofNat 32 (v * 10 + (((P.fs ++ [0]).getD q 0).toNat - 48)) := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, g0]
       exact dig_step _ _ hdg h2
-    iapply (hK f hcfg hrip (by xfr) (by xreg; exact h7) (by xreg; exact h13)
+    iapply (hK f hcfg hrip (by xfr) (by pfxreg; exact h7) (by pfxreg; exact h13)
       (by rw [if_pos hs]; exact h2')) $$ Ht Hc HR HB Hres
   · rw [if_pos hs] at hrip
     iapply (hK f hcfg hrip (by xfr) (by rw [hgpr]; exact h7) (by rw [hgpr]; exact h13)
@@ -139,11 +139,11 @@ theorem f_ploop {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
     have hw' : (if w < 214748354 then w * 10 + (((P.fs ++ [0]).getD (q + 1) 0).toNat - 48) else w) < 2 ^ 31 := by
       split <;> omega
     iapply (f_pbody (q := q + 1) (v := w) (ih (q + 1) _ (by omega) hq' hw'
-        (by rw [hpp, pnum_step (by omega), if_pos hdg])) hcfg hrip (by xfr) (by xreg; exact h7)
-      (by xreg; rw [h13, adr_1]) (by xreg) hdg (by xreg; exact h2) hw) $$ Ht Hc HR HB Hres
+        (by rw [hpp, pnum_step (by omega), if_pos hdg])) hcfg hrip (by xfr) (by pfxreg; exact h7)
+      (by pfxreg; rw [h13, adr_1]) (by pfxreg) hdg (by pfxreg; exact h2) hw) $$ Ht Hc HR HB Hres
   · rw [if_neg hdg] at hrip
-    iapply (f_pend hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) (q := q + 1) (v := w) (by omega)
-      (by xreg; rw [h13, adr_1]) (by xreg) (by xreg; exact h2)
+    iapply (f_pend hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) (q := q + 1) (v := w) (by omega)
+      (by pfxreg; rw [h13, adr_1]) (by pfxreg) (by pfxreg; exact h2)
       (by rw [hpp, pnum_step (by omega), if_neg hdg])) $$ Ht Hc HR HB Hres
 
 end SafeJIT.X86.Sep

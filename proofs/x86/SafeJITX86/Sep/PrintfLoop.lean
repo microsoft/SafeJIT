@@ -30,21 +30,21 @@ theorem f_out {P : FP} (hP : FOk P) {i n k' js' : Nat} {out : List Byte} {c' : V
   iintro #Ht #Hc #HR HB Hfr ⟨Hs, Hos, Hk, Hva, HK⟩
   xstep Hc
   xstep Hc
-  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 148 1 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, Hs1⟩ := (slots_split (b := P.sp - 208) 134 14 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 150 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs1⟩ := (slots_split (b := P.sp - 208) 136 14 (by bv_omega)).1 $$ Hs
   ihave ⟨%w, Hra⟩ := slots1_word _ $$ Hs2
   rw [ptsN_eq_bytes 8 (P.sp - 96) w]
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40eedf#64 := ⟨_, rfl⟩
   xstep Hc with Hra writes (bytesOf 8 ra1)
   all_goals try rw [hF.s, show P.sp - 88 - 8 = P.sp - 96 by bv_omega]
   all_goals try (subst hra1; mside)
-  have q4 : (f .GPR)[4]! = P.sp - 96 := by xreg; rw [hF.s]; bv_omega
-  have q7 : (f .GPR)[7]! = P.o := by xreg; exact hF.o
-  have q6 : (f .GPR)[6]! = P.fmt + BitVec.ofNat 64 i := by xreg; exact h7
-  have q2 : (f .GPR)[2]! = BitVec.ofNat 64 n := by xreg; exact h2
+  have q4 : (f .GPR)[4]! = P.sp - 96 := by pfxreg; rw [hF.s]; bv_omega
+  have q7 : (f .GPR)[7]! = P.o := by pfxreg; exact hF.o
+  have q6 : (f .GPR)[6]! = P.fmt + BitVec.ofNat 64 i := by pfxreg; exact h7
+  have q2 : (f .GPR)[2]! = BitVec.ofNat 64 n := by pfxreg; exact h2
   have qS : ∀ j ∈ [3, 5, 12, 13, 14, 15], (f .GPR)[j]! = G1[j]! := by
     intro j hj; simp only [List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
-    rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> xreg
+    rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> pfxreg
   have hsl := fs_seg_len hin
   have M := out_spec (E := P.E) (Φ := P.Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (os := os')
     (acc := P.acc ++ out) (dq := P.dqf) (p := P.pf) (bs := (P.fs.drop i).take n) (r := P.r - out.length)
@@ -71,8 +71,8 @@ theorem f_out {P : FP} (hP : FOk P) {i n k' js' : Nat} {out : List Byte} {c' : V
     iframe HB1; iexact HB2
   ihave Hra : slots (P.sp - 96) 1 $$ [Hra]
   · iapply slots_of_ptsN (w := ra1); rw [ptsN_eq_bytes, bytesOf_qword]; iexact Hra
-  ihave Hs := slots_cat 134 14 (by bv_omega) $$ Hs Hs1
-  ihave Hs := slots_cat 148 1 (by bv_omega) $$ Hs Hra
+  ihave Hs := slots_cat 136 14 (by bv_omega) $$ Hs Hs1
+  ihave Hs := slots_cat 150 1 (by bv_omega) $$ Hs Hra
   iapply (hL k' js' (out ++ (P.fs.drop i).take n) c' os2 f' hI (hos.trans hs) hcfg' (by rw [hrip', hra1]) hF' h13')
     $$ Ht Hc HR HB Hfr
   simp only [fRes, List.append_assoc, List.length_append, hsl,
@@ -128,8 +128,8 @@ theorem f_end {P : FP} (hP : FOk P) {i n k js : Nat} {out : List Byte} {c : VaCu
   xstep Hc
   have hl := FInv.lit hI hin hc
   have hfs := hP.fsl
-  iapply (f_out hP hcfg hrip (by rw [hgpr]; exact hF.set 13 _ (by decide)) (by xreg; exact h7) (by xreg; exact h2)
-    (by xreg; rw [h7, h2, ofNat_addr]) hin hl.2 hos hl.1 (hIH _ (by omega))) $$ Ht Hc HR HB Hfr HRs
+  iapply (f_out hP hcfg hrip (by rw [hgpr]; exact hF.set 13 _ (by decide)) (by pfxreg; exact h7) (by pfxreg; exact h2)
+    (by pfxreg; rw [h7, h2, ofNat_addr]) hin hl.2 hos hl.1 (hIH _ (by omega))) $$ Ht Hc HR HB Hfr HRs
 
 set_option maxHeartbeats 4000000 in
 /-- The literal scan loop at `0x40eec0`: bytes `i ..= i + j` are literal. -/
@@ -157,14 +157,14 @@ theorem f_scan {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c : VaCur
   xstep Hc
   have hz := cstr_getD_eq_zero hP.h0 (j := i + (j + 1)) (by omega)
   have hF' : FR P (f .GPR) := by rw [hgpr]; exact (hF.set 2 _ (by decide)).set 0 _ (by decide)
-  have h7' : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i := by xreg; exact h7
-  have h2' : (f .GPR)[2]! = BitVec.ofNat 64 (j + 1) := by xreg; rw [h2]; apply BitVec.eq_of_toNat_eq; simp
+  have h7' : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i := by pfxreg; exact h7
+  have h2' : (f .GPR)[2]! = BitVec.ofNat 64 (j + 1) := by pfxreg; rw [h2]; apply BitVec.eq_of_toNat_eq; simp
   by_cases hl : i + (j + 1) = P.fs.length
   · rw [hz.2 hl, if_pos (by decide)] at hrip
     iapply (f_end hP hcfg hrip hF' h7' h2' (by omega) (by omega) (fun t ht => hc t (by omega)) hos hI hIH)
       $$ Ht Hc HR HB Hfr HRs
   rw [if_neg (by rw [beq_eq_false_iff_ne.2 (mt hz.1 hl)]; decide)] at hrip
-  have h0' : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD (i + (j + 1)) 0) := by xreg
+  have h0' : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD (i + (j + 1)) 0) := by pfxreg
   generalize hG2 : f .GPR = G2 at *
   xstep Hc
   xstep Hc
@@ -228,7 +228,7 @@ theorem f_body {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c : VaCur
   xstep Hc
   xstep Hc
   have hF' : FR P (f .GPR) := by rw [hgpr]; exact (hF.set 0 _ (by decide)).set 2 _ (by decide)
-  iapply (f_scan hP hos hI hIH _ 0 f rfl hcfg hrip hF' (by xreg; exact h7) (by xreg) (by omega)
+  iapply (f_scan hP hos hI hIH _ 0 f rfl hcfg hrip hF' (by pfxreg; exact h7) (by pfxreg) (by omega)
     (fun t ht => by rw [show t = 0 by omega]; exact h37)) $$ Ht Hc HR HB Hfr HRs
 
 set_option maxHeartbeats 4000000 in
@@ -251,7 +251,7 @@ theorem f_head {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) (hD : fDirAt P i)
   · have hl : i ≠ P.fs.length := by omega
     rw [if_pos (by rw [beq_eq_false_iff_ne.2 (mt hz.1 hl)]; decide)] at hrip
     have hF' : FR P (f .GPR) := by rw [hgpr]; exact (hF.set 0 _ (by decide)).set 7 _ (by decide)
-    iapply (f_body hP hos hI hIH hD hcfg hrip hF' (by xreg; exact h13) (by xreg) (by omega))
+    iapply (f_body hP hos hI hIH hD hcfg hrip hF' (by pfxreg; exact h13) (by pfxreg) (by omega))
       $$ Ht Hc HR HB Hfr HRs
   have hl : i = P.fs.length := by omega
   rw [hz.2 hl, if_neg (by decide)] at hrip
@@ -278,7 +278,7 @@ theorem f_head {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) (hD : fDirAt P i)
   all_goals try (simpa using hdat.readable hfit hP.pr' (n := 8) (off := 0) (by simp [qword]))
   have hx : XRet P.Gr P.sp P.ra f := by
     refine ⟨hcfg, hrip, ?_, fun j hj => ?_⟩
-    · xreg; rw [hF.s]; bv_omega
+    · pfxreg; rw [hF.s]; bv_omega
     · rw [hgpr]
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj
       rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -293,11 +293,11 @@ theorem f_head {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) (hD : fDirAt P i)
   ihave H24 := slots_of_ptsN $$ H24
   ihave H16 := slots_of_ptsN $$ H16
   ihave H8 := slots_of_ptsN $$ H8
-  ihave Hs := slots_cat 149 7 (by bv_omega) $$ Hs Hfr
-  ihave Hs := slots_cat 156 1 (by bv_omega) $$ Hs H32
-  ihave Hs := slots_cat 157 1 (by bv_omega) $$ Hs H24
-  ihave Hs := slots_cat 158 1 (by bv_omega) $$ Hs H16
-  ihave Hs := slots_cat 159 1 (by bv_omega) $$ Hs H8
+  ihave Hs := slots_cat 151 7 (by bv_omega) $$ Hs Hfr
+  ihave Hs := slots_cat 158 1 (by bv_omega) $$ Hs H32
+  ihave Hs := slots_cat 159 1 (by bv_omega) $$ Hs H24
+  ihave Hs := slots_cat 160 1 (by bv_omega) $$ Hs H16
+  ihave Hs := slots_cat 161 1 (by bv_omega) $$ Hs H8
   obtain ⟨-, -, -, -, ⟨mr, -, hm⟩, he⟩ := hI
   iapply K $$ %f %hx [Hs Hos Hk HB Hva Hstr Hbn Hd] Hra
   iexists os', out, c

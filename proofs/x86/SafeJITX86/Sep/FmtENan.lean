@@ -67,14 +67,14 @@ theorem e_nan_call {P : EP} (hP : EOk P) {f : Regs} {T : Addr} {bs : List Byte} 
   all_goals try rw [h4, show P.S - 8#64 - 8 - 8 = P.S - 24 by bvo]
   all_goals try (subst hra1; mside)
   rw [← ptsN_eq_bytes 8 (P.S + 32) (BitVec.ofNat 64 neg)]
-  have q4 : (f .GPR)[4]! = P.S - 24 := by xreg; rw [h4]; bvo
-  have q7 : (f .GPR)[7]! = P.o := by xreg; exact h15
-  have q6 : (f .GPR)[6]! = P.spc := by xreg; exact h14
-  have q2 : (f .GPR)[2]! = 0x41222b#64 := by xreg
-  have q9 : (f .GPR)[9]! = T := by xreg; exact h9
+  have q4 : (f .GPR)[4]! = P.S - 24 := by pfxreg; rw [h4]; bvo
+  have q7 : (f .GPR)[7]! = P.o := by pfxreg; exact h15
+  have q6 : (f .GPR)[6]! = P.spc := by pfxreg; exact h14
+  have q2 : (f .GPR)[2]! = 0x41222b#64 := by pfxreg
+  have q9 : (f .GPR)[9]! = T := by pfxreg; exact h9
   have q1 : (f .GPR)[1]! = BitVec.ofNat 64 (List.replicate neg (45 : Byte)).length := by
-    xreg; rw [List.length_replicate]
-  have q8 : (f .GPR)[8]! = BitVec.ofNat 64 0 := by xreg
+    pfxreg; rw [List.length_replicate]
+  have q8 : (f .GPR)[8]! = BitVec.ofNat 64 0 := by pfxreg
   have hal' : (f .GPR)[4]!.toNat % 16 = 8 := by have := hP.al; rw [q4]; bvo
   have hfo := fieldOut_len' P.left zero P.width (List.replicate neg (45 : Byte)) 0 bs
   have hmx : (fieldOut P.left zero P.width (List.replicate neg (45 : Byte)) 0 bs).length ≤
@@ -124,7 +124,7 @@ theorem e_nan_call {P : EP} (hP : EOk P) {f : Regs} {T : Addr} {bs : List Byte} 
   ihave Hs := slots_cat 34 1 (by bvo) $$ Hs H8
   iapply K $$ %f %os' [] Hs H32 Hos Hk HS
   ipureintro
-  exact ⟨hcfg, hrip, by xreg; rw [h4']; bvo, hs⟩
+  exact ⟨hcfg, hrip, by pfxreg; rw [h4']; bvo, hs⟩
 
 /-- The frame of the NaN/infinity path, as the epilogue wants it. -/
 theorem e_nan_frame (P : EP) (up : BitVec 32) :
@@ -205,17 +205,17 @@ theorem e_nan {P : EP} (hP : EOk P) (hW : ¬ P.W) {f : Regs} {up : BitVec 32} {n
     rw [e2] at hgpr
     by_cases hu : up = 0
     · have q9 : (f .GPR)[9]! = 0x412583#64 := by rw [hgpr]; simp [hu]
-      iapply (e_nan_go hP hW (bs := [110, 97, 110]) hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
-        (by xreg; exact h14) q9 hneg rfl) $$ Hc Ht Hro Hm Hnan Hs H0 H8 H12 H16 H24 H32 H40 H48 H64 HD Hos Hk HS K
+      iapply (e_nan_go hP hW (bs := [110, 97, 110]) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
+        (by pfxreg; exact h14) q9 hneg rfl) $$ Hc Ht Hro Hm Hnan Hs H0 H8 H12 H16 H24 H32 H40 H48 H64 HD Hos Hk HS K
     · have q9 : (f .GPR)[9]! = 0x41258f#64 := by
         have hb : (up == 0#32) = false := beq_eq_false_iff_ne.mpr hu
         rw [hgpr]; simp [hb]
-      iapply (e_nan_go hP hW (bs := [78, 65, 78]) hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
-        (by xreg; exact h14) q9 hneg rfl) $$ Hc Ht Hro Hm HNAN Hs H0 H8 H12 H16 H24 H32 H40 H48 H64 HD Hos Hk HS K
+      iapply (e_nan_go hP hW (bs := [78, 65, 78]) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
+        (by pfxreg; exact h14) q9 hneg rfl) $$ Hc Ht Hro Hm HNAN Hs H0 H8 H12 H16 H24 H32 H40 H48 H64 HD Hos Hk HS K
   · rw [ptsN_eq_bytes 4 (P.S + 8) up]
     xstep Hc with H8 (v := up)
     all_goals try rw [h4, show P.S + 8#64 = P.S + 8 by bvo]
-    all_goals try mside4
+    all_goals try pfmside4
     ihave H8 := ptsN_of_bytes $$ H8
     xstep Hc
     xstep Hc
@@ -227,12 +227,12 @@ theorem e_nan {P : EP} (hP : EOk P) (hW : ¬ P.W) {f : Regs} {up : BitVec 32} {n
     rw [e5] at hgpr
     by_cases hu : up = 0
     · have q9 : (f .GPR)[9]! = 0x412587#64 := by rw [hgpr]; simp [hu]
-      iapply (e_nan_go hP hW (bs := [105, 110, 102]) hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
-        (by xreg; exact h14) q9 hneg rfl) $$ Hc Ht Hro Hm Hinf Hs H0 H8 H12 H16 H24 H32 H40 H48 H64 HD Hos Hk HS K
+      iapply (e_nan_go hP hW (bs := [105, 110, 102]) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
+        (by pfxreg; exact h14) q9 hneg rfl) $$ Hc Ht Hro Hm Hinf Hs H0 H8 H12 H16 H24 H32 H40 H48 H64 HD Hos Hk HS K
     · have q9 : (f .GPR)[9]! = 0x41258b#64 := by
         have hb : (up == 0#32) = false := beq_eq_false_iff_ne.mpr hu
         rw [hgpr]; simp [hb]
-      iapply (e_nan_go hP hW (bs := [73, 78, 70]) hcfg hrip (by xreg; exact h4) (by xreg; exact h15)
-        (by xreg; exact h14) q9 hneg rfl) $$ Hc Ht Hro Hm HINF Hs H0 H8 H12 H16 H24 H32 H40 H48 H64 HD Hos Hk HS K
+      iapply (e_nan_go hP hW (bs := [73, 78, 70]) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
+        (by pfxreg; exact h14) q9 hneg rfl) $$ Hc Ht Hro Hm HINF Hs H0 H8 H12 H16 H24 H32 H40 H48 H64 HD Hos Hk HS K
 
 end SafeJIT.X86.Sep

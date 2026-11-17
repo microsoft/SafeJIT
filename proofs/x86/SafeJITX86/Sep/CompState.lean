@@ -600,8 +600,8 @@ set_option maxHeartbeats 4000000 in
 /-- `0x401a67`: `syntax_error("function too large")`. -/
 theorem xeb_err {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {sp : Addr}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401a67#64) (h4 : (f .GPR)[4]! = sp - 24)
-    (hal : sp.toNat % 16 = 8) (hsl : 1816 ≤ sp.toNat) :
-    ⊢ codeAt 0x4019c0#64 ebCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1808) 222 -∗
+    (hal : sp.toNat % 16 = 8) (hsl : 1832 ≤ sp.toNat) :
+    ⊢ codeAt 0x4019c0#64 ebCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ cpVarsF fa -∗ slots (sp - 1824) 224 -∗
       slots (sp - 32) 1 -∗ rtWorld -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #Hc #HC #HΦ HV Hs Hs1 HW
@@ -623,7 +623,7 @@ theorem xeb_err {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {sp : Addr}
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xeb_msg) (by decide) (by decide)
-  rw [h4c, show sp - 32 - 1776 = sp - 1808 by bv_omega] at M
+  rw [h4c, show sp - 32 - 1792 = sp - 1824 by bv_omega] at M
   iapply M $$ HC HV Hs HW HΦ
 
 set_option maxHeartbeats 8000000 in
@@ -640,8 +640,8 @@ spec_holds emit_byte_spec := by
   ihave #Hc := hTC $$ HC
   unfold bufAt
   icases HB with ⟨%pc, %pd, %pt, %cap, %hinv, Hpc, Hlen, Hcap, Hpd, Hpt, Bc, Bd, Bt⟩
-  ihave ⟨Hs, Hs4⟩ := (slots_split (b := sp - 32) 222 4 (by bv_omega)).1 $$ Hs
-  ihave ⟨Hs, Hs18⟩ := (slots_split (b := sp - 176) 204 18 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs4⟩ := (slots_split (b := sp - 32) 224 4 (by bv_omega)).1 $$ Hs
+  ihave ⟨Hs, Hs18⟩ := (slots_split (b := sp - 176) 206 18 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs1, Hs3⟩ := (slots_split (b := sp - 24) 1 3 (by bv_omega)).1 $$ Hs4
   ihave ⟨⟨%w0, S0⟩, Hs3⟩ := slots_succ.1 $$ Hs3
   ihave Hs3 := slots_mv (b := sp - 16) (by bv_omega) $$ Hs3
@@ -674,7 +674,7 @@ spec_holds emit_byte_spec := by
   rw [cs_sext_ofNat (by omega)] at hgpr
   by_cases hz : code.length = 0xffff
   · rw [if_pos (by rw [hz]; decide)] at hrip
-    ihave Hs := slots_cat (b := sp - 176) 204 18 (by bv_omega) $$ Hs Hs18
+    ihave Hs := slots_cat (b := sp - 176) 206 18 (by bv_omega) $$ Hs Hs18
     iapply xeb_err (sp := sp) hcfg hrip
       (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
       hal hsl $$ Hc HC HΦ HV Hs Hs1 HW
@@ -721,9 +721,9 @@ spec_holds emit_byte_spec := by
     iapply xeb_g0 (Gr := Gr) (sp := sp) (s := s) (pm := pm) hpr' hcfg hrip h4 h3 h2 h5 hr hl hd ht
       $$ Hc HR HΦ Hs18 Hs1 HW S0 S1 S2 Hra Hpc Hlen Hcap Hpd Hpt Bc Bd Bt
     iintro %f' %hret Hs18 Hs1 Hs3 HW Hra B
-    ihave Hs := slots_cat (b := sp - 176) 204 18 (by bv_omega) $$ Hs Hs18
+    ihave Hs := slots_cat (b := sp - 176) 206 18 (by bv_omega) $$ Hs Hs18
     ihave Hs1 := slots_cat (b := sp - 24) 1 3 (by bv_omega) $$ Hs1 Hs3
-    ihave Hs := slots_cat (b := sp - 32) (204 + 18) (1 + 3) (by bv_omega) $$ Hs Hs1
+    ihave Hs := slots_cat (b := sp - 32) (206 + 18) (1 + 3) (by bv_omega) $$ Hs Hs1
     iapply K $$ %f' %hret [Hs HW HV B] Hra
     isplitl [Hs]
     · iexact Hs
@@ -753,9 +753,9 @@ spec_holds emit_byte_spec := by
         rcases hi with rfl | rfl | rfl | rfl <;> simp (disch := decide) only [vector_set!_getElem!_ne])
       (by omega) hcap hd ht $$ Hc S0 S1 S2 Hra Hpc Hlen Hpd Bc Bd Bt
     iintro %f' %hret Hs3 Hra Hpc Hlen Hpd Bc Bd Bt
-    ihave Hs := slots_cat (b := sp - 176) 204 18 (by bv_omega) $$ Hs Hs18
+    ihave Hs := slots_cat (b := sp - 176) 206 18 (by bv_omega) $$ Hs Hs18
     ihave Hs1 := slots_cat (b := sp - 24) 1 3 (by bv_omega) $$ Hs1 Hs3
-    ihave Hs := slots_cat (b := sp - 32) (204 + 18) (1 + 3) (by bv_omega) $$ Hs Hs1
+    ihave Hs := slots_cat (b := sp - 32) (206 + 18) (1 + 3) (by bv_omega) $$ Hs Hs1
     iapply K $$ %f' %hret [Hs HW HV Hpc Hlen Hcap Hpd Hpt Bc Bd Bt] Hra
     isplitl [Hs]
     · iexact Hs

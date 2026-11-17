@@ -17,12 +17,12 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 /-- `prop_index(name)` (`0x407f90`): the index of the property `name`, interned if new. -/
 spec_theorem prop_index_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {pm : Perm} (hcfg : Cfg f) (hrip : f .RIP = &prop_index#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1600 ≤ (f .GPR)[4]!.toNat) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName (f .GPR)[7]! -∗ slots ((f .GPR)[4]! - 1600) 200 -∗ propsInv -∗
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1616 ≤ (f .GPR)[4]!.toNat) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ gName (f .GPR)[7]! -∗ slots ((f .GPR)[4]! - 1616) 202 -∗ propsInv -∗
       rtWorld -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(∃ i : Nat,
         ⌜(f' .GPR)[0]! = BitVec.ofNat 64 i⌝ ∗ □ propName i ∗
-        slots ((f .GPR)[4]! - 1600) 200 ∗ propsInv ∗ rtWorld)) -∗
+        slots ((f .GPR)[4]! - 1616) 202 ∗ propsInv ∗ rtWorld)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- `vm_stack` and `vm_stack_end` before `vm_init`. -/
@@ -35,11 +35,11 @@ def vmStackIs (p : Addr) : IP := iprop(ptsN &vm_stack#64 (.own 1) rwPerm 8 p ∗
 /-- `vm_init()` (`0x405330`): allocate the value stack, install the natives and intern `"length"`. -/
 spec_theorem vm_init_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {pm : Perm} (hcfg : Cfg f) (hrip : f .RIP = &vm_init#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1648 ≤ (f .GPR)[4]!.toNat) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 1648) 206 -∗ vmVars -∗ globalsInv -∗ rtWorld -∗
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 1664 ≤ (f .GPR)[4]!.toNat) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 1664) 208 -∗ vmVars -∗ globalsInv -∗ rtWorld -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ p,
-        slots ((f .GPR)[4]! - 1648) 206 ∗ vmStackIs p ∗ globalsInv ∗ rtWorld)) -∗
+        slots ((f .GPR)[4]! - 1664) 208 ∗ vmStackIs p ∗ globalsInv ∗ rtWorld)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 end SafeJIT.X86.Sep

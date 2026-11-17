@@ -157,14 +157,14 @@ theorem f_lenH {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
     xstep Hc
     xstep Hc
     xstep Hc
-    iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) (q := q + 2) (by omega)
-      (by xreg; rw [h13, adr_2]) (by xreg) (by rw [hpp]; exact plen_q_two hq (by decide) hx hxy)) $$ Ht Hc HR HB Hres
+    iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) (q := q + 2) (by omega)
+      (by pfxreg; rw [h13, adr_2]) (by pfxreg) (by rw [hpp]; exact plen_q_two hq (by decide) hx hxy)) $$ Ht Hc HR HB Hres
   · rw [if_neg hxy] at hrip
     xstep Hc
     xstep Hc
     xstep Hc
-    iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) (q := q + 1) (by omega)
-      (by xreg; rw [h13, adr_1]) (by xreg) (by rw [hpp]; exact plen_q_one hq (by decide) hx (Or.inr hxy))) $$ Ht Hc HR HB Hres
+    iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) (q := q + 1) (by omega)
+      (by pfxreg; rw [h13, adr_1]) (by pfxreg) (by rw [hpp]; exact plen_q_one hq (by decide) hx (Or.inr hxy))) $$ Ht Hc HR HB Hres
 
 set_option maxHeartbeats 8000000 in
 /-- `L` at `0x40f2b0`. -/
@@ -198,14 +198,14 @@ theorem f_lenL {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
     xstep Hc
     xstep Hc
     xstep Hc
-    iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) (q := q + 2) (by omega)
-      (by xreg; rw [h13, adr_2]) (by xreg) (by rw [hpp]; exact plen_q_two hq (by decide) hx hxy)) $$ Ht Hc HR HB Hres
+    iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) (q := q + 2) (by omega)
+      (by pfxreg; rw [h13, adr_2]) (by pfxreg) (by rw [hpp]; exact plen_q_two hq (by decide) hx hxy)) $$ Ht Hc HR HB Hres
   · rw [if_neg hxy] at hrip
     xstep Hc
     xstep Hc
     xstep Hc
-    iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) (q := q + 1) (by omega)
-      (by xreg; rw [h13, adr_1]) (by xreg) (by rw [hpp]; exact plen_q_one hq (by decide) hx (Or.inr hxy))) $$ Ht Hc HR HB Hres
+    iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) (q := q + 1) (by omega)
+      (by pfxreg; rw [h13, adr_1]) (by pfxreg) (by rw [hpp]; exact plen_q_one hq (by decide) hx (Or.inr hxy))) $$ Ht Hc HR HB Hres
 
 set_option maxHeartbeats 8000000 in
 theorem f_len5 {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fLenAt P i 0x40efc5#64 := by
@@ -244,12 +244,12 @@ theorem f_len5 {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fLenAt P i 0x40
     xstep Hc
     xstep Hc
     xstep Hc
-    iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) (q := q + 1) (by omega)
-      (by xreg; rw [h13, adr_1]) (by xreg) (by rw [hpp]; exact plen_q_one hq (by decide) hz (Or.inl rfl)))
+    iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) (q := q + 1) (by omega)
+      (by pfxreg; rw [h13, adr_1]) (by pfxreg) (by rw [hpp]; exact plen_q_one hq (by decide) hz (Or.inl rfl)))
       $$ Ht Hc HR HB Hres
   rw [if_pos hz] at hrip
-  iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) hq
-    (by xreg; exact h13) (by xreg; exact h0) (by rw [hpp]; exact plen_q_other hq hh hl hz)) $$ Ht Hc HR HB Hres
+  iapply (f_dispq hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) hq
+    (by pfxreg; exact h13) (by pfxreg; exact h0) (by rw [hpp]; exact plen_q_other hq hh hl hz)) $$ Ht Hc HR HB Hres
 
 set_option maxHeartbeats 8000000 in
 /-- `0x40efbc`: the `-` flag clears the `0` flag. -/
@@ -268,7 +268,7 @@ theorem f_len {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fLenAt P i 0x40e
   xstep Hc with Hz writes (bytesOf 4 0#32)
   all_goals try rw [hF.s, show P.sp - 88 + 20#64 = P.sp - 72 + 4 by bv_omega]
   all_goals try rw [g5]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hz := ptsN_of_bytes $$ Hz
   iapply (f_len5 hP hIH k js out c c' s1 ss' b m' os' f q hD hos hcfg hrip (by xfr) (by rw [hgpr]; exact h7)
       (by rw [hgpr]; exact h13) (by rw [hgpr]; exact h0) hq hpp) $$ Ht Hc HR HB

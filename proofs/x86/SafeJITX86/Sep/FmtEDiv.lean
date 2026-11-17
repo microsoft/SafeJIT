@@ -73,23 +73,23 @@ theorem e_div_byte {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m :
   xstep Hc
   rw [e] at hrip
   have hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero :=
-    ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
+    ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
       hW, hneg, hPn, hB, hBw, hBr, hr⟩
   have hst' : (st.set (m + j) v).length = 808 := by simp [hst]
   have k6 : (f .GPR)[6]! = P.S + 64 + BitVec.ofNat 64 (m + (j + 1)) := by
-    xreg; rw [h6, show m + (j + 1) = (m + j) + 1 by omega, BitVec.ofNat_add (m + j)]; bv_omega
+    pfxreg; rw [h6, show m + (j + 1) = (m + j) + 1 by omega, BitVec.ofNat_add (m + j)]; bv_omega
   by_cases hlt : j + 1 < 9
   · rw [if_pos (by
       have : BitVec.ofNat 64 (8 - j) ≠ 0 := by
         intro h; have := congrArg BitVec.toNat h; simp at this; omega
       have hb : (BitVec.ofNat 64 (8 - j) == 0) = false := by simpa using this
       rw [hb]; rfl)] at hrip
-    iapply (hnext hlt hst' hds hK hrip k6 (by xreg; exact h3) (by xreg; exact h5) (by xreg; exact h13)) $$
+    iapply (hnext hlt hst' hds hK hrip k6 (by pfxreg; exact h3) (by pfxreg; exact h5) (by pfxreg; exact h13)) $$
       Hc Ht Hro Hdot Hm [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hbn Hos Hk HS HKp
     unfold eMS; iframe
   · obtain rfl : j = 8 := by omega
     rw [if_neg (by decide)] at hrip
-    iapply (hexit hst' hds hK hrip k6 (by xreg; exact h3) (by xreg; exact h5) (by xreg; exact h13)) $$
+    iapply (hexit hst' hds hK hrip k6 (by pfxreg; exact h3) (by pfxreg; exact h5) (by pfxreg; exact h13)) $$
       Hc Ht Hro Hdot Hm [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hbn Hos Hk HS HKp
     unfold eMS; iframe
 
@@ -153,19 +153,19 @@ theorem e_div_chunk {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m 
     · iexact HNd
     iapply cnt_pack hk; iexact HNk
   have g5 : gpr32 f 5 = BitVec.ofNat 32 m := by
-    simp only [gpr32]; xreg; rw [h5]; apply BitVec.eq_of_toNat_eq; simp <;> omega
+    simp only [gpr32]; pfxreg; rw [h5]; apply BitVec.eq_of_toNat_eq; simp <;> omega
   xstep Hc
   xstep Hc
-  have g10 : gpr32 f 10 = k := by simp only [gpr32]; xreg; simp
+  have g10 : gpr32 f 10 = k := by simp only [gpr32]; pfxreg; simp
   xstep Hc
   xstep Hc
   rw [g10] at hrip
   have hmsb : k.msb = false := by rw [BitVec.msb_eq_toNat]; simp; omega
   rw [hmsb] at hrip
   have g5' : gpr32 f 5 = BitVec.ofNat 32 (m + 9) := by
-    simp only [gpr32]; xreg; rw [g5]; apply BitVec.eq_of_toNat_eq; simp <;> omega
+    simp only [gpr32]; pfxreg; rw [g5]; apply BitVec.eq_of_toNat_eq; simp <;> omega
   have hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero :=
-    ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
+    ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
       hW, hneg, hPn, hB, hBw, hBr, hr⟩
   by_cases hk0 : k = 0
   · subst hk0
@@ -178,16 +178,16 @@ theorem e_div_chunk {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m 
     xstep Hc
     rw [g5', show (771#32 : BitVec 32) = BitVec.ofNat 32 771 from rfl] at hrip
     have hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero :=
-      ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
+      ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
         hW, hneg, hPn, hB, hBw, hBr, hr⟩
     by_cases hlt : m + 9 ≤ 771
     · rw [if_pos ((fe_jle32 (by omega) (by omega)).2 hlt)] at hrip
-      iapply (hloop hlt hst hds hK hrip (by xreg; rw [h3, BitVec.ofNat_add]; bv_omega)
-        (by xreg; rw [g5]; apply BitVec.eq_of_toNat_eq; simp; omega) (by xreg; exact h13)) $$
+      iapply (hloop hlt hst hds hK hrip (by pfxreg; rw [h3, BitVec.ofNat_add]; bv_omega)
+        (by pfxreg; rw [g5]; apply BitVec.eq_of_toNat_eq; simp; omega) (by pfxreg; exact h13)) $$
         Hc Ht Hro Hdot Hm HM Hbn Hos Hk HS HKp
     · rw [if_neg (fun h => hlt ((fe_jle32 (by omega) (by omega)).1 h))] at hrip
       iapply (e_div_done hP (m + 9) (by omega) hst hds hK hrip (by
-        simp only [gpr32]; xreg; rw [g5]; apply BitVec.eq_of_toNat_eq; simp <;> omega)) $$
+        simp only [gpr32]; pfxreg; rw [g5]; apply BitVec.eq_of_toNat_eq; simp <;> omega)) $$
         Hc Ht Hro Hdot Hm HM Hbn Hos Hk HS HKp
 
 
@@ -209,15 +209,15 @@ theorem e_div_head {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m :
   all_goals try (subst hra1; mside)
   ihave Hra : bytesQ (P.S - 8) (.own 1) rwPerm (qword ra1) $$ [Hra]
   · rw [← bytesOf_qword]; iexact Hra
-  have k3 : (f .GPR)[3]! = P.S + 73 + BitVec.ofNat 64 m := by xreg; exact h3
-  have k5 : (f .GPR)[5]! = BitVec.ofNat 64 m := by xreg; exact h5
-  have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by xreg; exact h12
-  have k13 : (f .GPR)[13]! = 0xcccccccd#64 := by xreg; exact h13
-  have k14 : (f .GPR)[14]! = P.spc := by xreg; exact h14
-  have k15 : (f .GPR)[15]! = P.o := by xreg; exact h15
+  have k3 : (f .GPR)[3]! = P.S + 73 + BitVec.ofNat 64 m := by pfxreg; exact h3
+  have k5 : (f .GPR)[5]! = BitVec.ofNat 64 m := by pfxreg; exact h5
+  have k12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn := by pfxreg; exact h12
+  have k13 : (f .GPR)[13]! = 0xcccccccd#64 := by pfxreg; exact h13
+  have k14 : (f .GPR)[14]! = P.spc := by pfxreg; exact h14
+  have k15 : (f .GPR)[15]! = P.o := by pfxreg; exact h15
   have M := bn_divsmall_spec (E := P.E) (Φ := P.Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl
-    (by xreg; decide)
-  rw [show (f .GPR)[7]! = eBn by xreg; try rfl, show (f .GPR)[4]! = P.S - 8 by xreg; rw [h4]] at M
+    (by pfxreg; decide)
+  rw [show (f .GPR)[7]! = eBn by pfxreg; try rfl, show (f .GPR)[4]! = P.S - 8 by pfxreg; rw [h4]] at M
   iapply M $$ Ht Hbn Hra
   iintro %f' %hx Hbn Hra
   obtain ⟨hcfg', hrip', h4', hcs'⟩ := hx
@@ -242,10 +242,10 @@ theorem e_div_head {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m :
   xstep Hc
   xstep Hc
   iapply (e_div_bytes hP m hm (e_div_chunk hP m hm hloop) 0 (by omega) hst hds
-    ⟨hcfg, by xreg; exact e4, by xreg; exact m15, by xreg; exact m14, by xreg; exact m12,
+    ⟨hcfg, by pfxreg; exact e4, by pfxreg; exact m15, by pfxreg; exact m14, by pfxreg; exact m12,
       hW, hneg, hPn, hB, hBw, hBr, hr⟩ hrip
-    (by xreg; rw [m3]; simp only [Nat.add_zero]; bv_omega) (by xreg; exact m3) (by xreg; exact m5)
-    (by xreg; exact m13)) $$ Hc Ht Hro Hdot Hm [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hbn Hos Hk HS HKp
+    (by pfxreg; rw [m3]; simp only [Nat.add_zero]; bv_omega) (by pfxreg; exact m3) (by pfxreg; exact m5)
+    (by pfxreg; exact m13)) $$ Hc Ht Hro Hdot Hm [Hs H0 H24 H8 H12 H16 H20 H28 H32 H40 H48 H64 HD] Hbn Hos Hk HS HKp
   unfold eMS; iframe
 
 
@@ -288,28 +288,28 @@ theorem e_div {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32}
   xstep Hc
   xstep Hc
   xstep Hc
-  have g9 : gpr32 f 9 = k := by simp only [gpr32]; xreg; simp
+  have g9 : gpr32 f 9 = k := by simp only [gpr32]; pfxreg; simp
   xstep Hc
   xstep Hc
   rw [g9] at hrip
   have hmsb : k.msb = false := by rw [BitVec.msb_eq_toNat]; simp; omega
   rw [hmsb] at hrip
   have hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero :=
-    ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
+    ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
       hW, hneg, hPn, hB, hBw, hBr, hr⟩
   by_cases hk0 : k = 0
   · subst hk0
     rw [if_pos (by decide)] at hrip
-    iapply (e_div_done hP 0 (by omega) hst hds hK hrip (by simp only [gpr32]; xreg; rfl)) $$
+    iapply (e_div_done hP 0 (by omega) hst hds hK hrip (by simp only [gpr32]; pfxreg; rfl)) $$
       Hc Ht Hro Hdot Hm HM Hbn Hos Hk HS HKp
   · rw [if_neg (by
       have hb : (k == 0) = false := by simpa using hk0
       rw [hb]; decide)] at hrip
     xstep Hc
     have hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero :=
-      ⟨hcfg, by xreg; exact h4, by xreg; exact h15, by xreg; exact h14, by xreg; exact h12,
+      ⟨hcfg, by pfxreg; exact h4, by pfxreg; exact h15, by pfxreg; exact h14, by pfxreg; exact h12,
         hW, hneg, hPn, hB, hBw, hBr, hr⟩
-    iapply (e_div_loop hP 0 (by omega) hst hds hK hrip (by xreg; rw [h4]; bv_omega) (by xreg)
-      (by xreg)) $$ Hc Ht Hro Hdot Hm HM Hbn Hos Hk HS HKp
+    iapply (e_div_loop hP 0 (by omega) hst hds hK hrip (by pfxreg; rw [h4]; bv_omega) (by pfxreg)
+      (by pfxreg)) $$ Hc Ht Hro Hdot Hm HM Hbn Hos Hk HS HKp
 
 end SafeJIT.X86.Sep

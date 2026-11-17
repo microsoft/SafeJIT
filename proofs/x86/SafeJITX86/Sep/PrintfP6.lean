@@ -44,15 +44,15 @@ theorem f_wend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
   rw [ptsN_eq_bytes 4 (P.sp - 72)]
   xstep Hc with Hl (v := l)
   all_goals try rw [h4, show P.sp - 88 + 16#64 = P.sp - 72 by bv_omega]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hl := ptsN_of_bytes $$ Hl
   xstep Hc
   xstep Hc
   simp (disch := decide) only [rax0, vector_set!_getElem!_ne, h0, sw8, cmp8] at hrip
   by_cases hdot : (P.fs ++ [0]).getD p 0 = 46#8
   · rw [if_pos hdot] at hrip
-    iapply (f_prec hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) (q := p)
-      (fz_lt hp (by rw [hdot]; decide)) (by xreg; exact h13) hdot hpw) $$ Ht Hc HR HB
+    iapply (f_prec hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) (q := p)
+      (fz_lt hp (by rw [hdot]; decide)) (by pfxreg; exact h13) hdot hpw) $$ Ht Hc HR HB
     isplitl [Hl Hz Hw Hpv Hfr]
     · isplitl [Hl Hz Hw]
       · iexists l, z
@@ -71,8 +71,8 @@ theorem f_wend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
       unfold cStar; rw [hvs]
     have hpv : (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k) = Pv := by
       unfold Dir.precVA; rw [pd_prec, hpp, hPv]
-    iapply (f_len hP hIH k js out c c' s1 ss' b m' os' f p hD hos hcfg hrip (by xfr) (by xreg; exact h7)
-      (by xreg; exact h13) (by xreg; exact h0) hp (by rw [hpp]; exact hpw)) $$ Ht Hc HR HB
+    iapply (f_len hP hIH k js out c c' s1 ss' b m' os' f p hD hos hcfg hrip (by xfr) (by pfxreg; exact h7)
+      (by pfxreg; exact h13) (by pfxreg; exact h0) hp (by rw [hpp]; exact hpw)) $$ Ht Hc HR HB
     isplitl [Hl Hz Hw Hpv Hfr]
     · isplitl [Hl Hz Hw]
       · iexists l, z
@@ -118,8 +118,8 @@ theorem f_wsend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
   simp (disch := decide) only [rax0, vector_set!_getElem!_ne, vector_set!_getElem!_self, sw8, cmp8n] at hrip
   by_cases hdot : (P.fs ++ [0]).getD (p + 1) 0 = 46#8
   · rw [if_neg (fun h => h hdot)] at hrip
-    iapply (f_prec hP hIH hD hos hcfg hrip (by xfr) (by xreg; exact h7) (q := p + 1)
-      (fz_lt (by omega) (by rw [hdot]; decide)) (by xreg; rw [h6, adr_1]) hdot hpw) $$ Ht Hc HR HB
+    iapply (f_prec hP hIH hD hos hcfg hrip (by xfr) (by pfxreg; exact h7) (q := p + 1)
+      (fz_lt (by omega) (by rw [hdot]; decide)) (by pfxreg; rw [h6, adr_1]) hdot hpw) $$ Ht Hc HR HB
     isplitl [Hl Hz Hw Hpv Hfr]
     · isplitl [Hl Hz Hw]
       · iexists l, z
@@ -137,8 +137,8 @@ theorem f_wsend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
       unfold cStar; rw [hvs]
     have hpv : (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k) = Pv := by
       unfold Dir.precVA; rw [pd_prec, hpw, hpp, hPv]
-    iapply (f_len hP hIH k js out c c' s1 ss' b m' os' f (p + 1) hD hos hcfg hrip (by xfr) (by xreg; exact h7)
-      (by xreg; rw [h6, adr_1]) (by xreg) (by omega) (by rw [hpw, hpp])) $$ Ht Hc HR HB
+    iapply (f_len hP hIH k js out c c' s1 ss' b m' os' f (p + 1) hD hos hcfg hrip (by xfr) (by pfxreg; exact h7)
+      (by pfxreg; rw [h6, adr_1]) (by pfxreg) (by omega) (by rw [hpw, hpp])) $$ Ht Hc HR HB
     isplitl [Hl Hz Hw Hpv Hfr]
     · isplitl [Hl Hz Hw]
       · iexists l, z

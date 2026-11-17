@@ -44,7 +44,7 @@ theorem f_pend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
   xstep Hc with Hpv writes (bytesOf 4 (BitVec.ofNat 32 v))
   all_goals try rw [h4, s_paddr _ _ rfl]
   all_goals try rw [g2]
-  all_goals try mside4
+  all_goals try pfmside4
   ihave Hpv := ptsN_of_bytes $$ Hpv
   xstep Hc
   iapply (f_len hP hIH k js out c c' s1 ss' b m' os' f q hD hos hcfg hrip (by xfr) (by rw [hgpr]; exact h7)
