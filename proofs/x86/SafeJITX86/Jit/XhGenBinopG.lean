@@ -475,3 +475,169 @@ theorem xgbo_pre [SafeJIT.Holds li_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.emi
   iapply K $$ %f8 %⟨hR8, hrip8, hk⟩
   simp only [xgboPreB, List.append_assoc]
   iexact HF
+
+set_option maxHeartbeats 8000000 in
+/-- The unfused result store's set-up: `cmp r13d, -1; jne …; …; push rax; push 3` (`0x40a4ad` to the
+`call emit` at `0x40a4ee`). -/
+theorem xgbo_una {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {nl k op : Nat}
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a4ad#64) (h13 : (f .GPR)[13]!.setWidth 32 = 0xffffffff#32)
+    (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op) (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 k)
+    (hnl : nl + k < 2 ^ 20) (hop : op < 2 ^ 31) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
+    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗
+      xgboF sp j p pmp dq os [] s -∗
+      (∀ f' w, ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a4ee#64 ∧
+          (∀ i ∈ [3, 13, 14, 15], (f' .GPR)[i]! = (f .GPR)[i]!) ∧
+          (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = 0#32 ∧ (f' .GPR)[2]!.setWidth 32 = 1#32 ∧
+          (f' .GPR)[1]!.setWidth 32 = 0x89#32 ∧ (f' .GPR)[8]!.setWidth 32 = 0#32 ∧
+          (f' .GPR)[9]!.setWidth 8 = 1#8 ∧ w.setWidth 32 = BitVec.ofNat 32 ((nl + k) * 8) ∧
+          (f' .GPR)[12]! = BitVec.ofNat 64 k ∧
+          (f' .GPR)[5]!.setWidth 8 = BitVec.ofNat 8 (if Jit.isCompare op then 3 else 0)⌝ -∗
+        xgboF sp j p pmp dq os [3#64, w] s -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  obtain ⟨hcfg, h4, h3⟩ := hR
+  simp only [List.length_nil, Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.sub_zero] at h4
+  generalize hG : f .GPR = G0 at *
+  unfold xgboF
+  iintro #Hc #Pnl ⟨Hp, Pj, Hos, HS⟩ K
+  have hx13 : gpr32 f 13 = 0xffffffff#32 := by simp only [gpr32]; rw [hG]; exact h13
+  xstep Hc
+  xstep Hc
+  rw [hx13] at hrip
+  replace hrip : f .RIP = 0x40a4b7#64 := by rw [hrip]; decide
+  clear hzf hsf hpf hcf hof
+  rw [ptsN_eq_bytes 8 j, ← h3]
+  xstep Hc with Pj (v := p)
+  all_goals try (rw [hgpr])
+  all_goals try mside
+  rw [h3]
+  have hx5 : gpr32 f 5 = BitVec.ofNat 32 op := by
+    simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h5
+  xstep Hc
+  rw [hx5] at hgpr
+  xstep Hc
+  xstep Hc
+  have e1 := hgpr
+  generalize hG1 : f .GPR = G1 at *
+  have hx5' : gpr32 f 5 = BitVec.ofNat 32 op - 19#32 := by
+    simp only [gpr32]; rw [hG1, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    bv_omega
+  xstep Hc
+  rw [hx5'] at hcf
+  clear hzf hsf hpf hof
+  xstep Hc
+  have g0 : G1[0]! = p := by rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  rw [ptsN_eq_bytes 4 (p + 20#64)]
+  xstep Hc with Pnl (v := BitVec.ofNat 32 nl)
+  all_goals try (rw [g0])
+  all_goals try xgbo_side
+  have hx5'' : gpr32 f 5 = BitVec.ofNat 32 op - 19#32 := by
+    simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    bv_omega
+  xstep Hc
+  clear hzf hsf hpf hcf hof
+  have e2 := hgpr
+  generalize hG2 : f .GPR = G2 at *
+  xstep Hc
+  xstep Hc
+  clear hzf hsf hpf hcf hof
+  have hb : gpr32 f 5 = 0#32 - (BitVec.ofBool ((BitVec.ofNat 32 op - 19#32).usubOverflow 8#32)).setWidth 32 := by
+    simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [e2]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    bv_omega
+  xstep Hc
+  rw [hb] at hgpr
+  clear hzf hsf hpf hcf hof
+  have hx7 : gpr32 f 7 = BitVec.ofNat 32 nl := by
+    simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [e2]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    bv_omega
+  have hx12 : gpr32 f 12 = BitVec.ofNat 32 k := by
+    simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [e2]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    exact h12
+  xstep Hc
+  rw [hx7, hx12] at hgpr
+  clear hzf hsf hpf hcf hof
+  have hx12' : gpr32 f 12 = BitVec.ofNat 32 k := by
+    simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [e2]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    exact h12
+  xstep Hc
+  rw [hx12', cs_sext_ofNat (by omega)] at hgpr
+  have hx7' : gpr32 f 7 = BitVec.ofNat 32 nl + BitVec.ofNat 32 k := by
+    simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    bv_omega
+  xstep Hc
+  rw [hx7'] at hgpr
+  xstep Hc
+  have hx0 : gpr32 f 0 = BitVec.ofNat 32 nl + BitVec.ofNat 32 k := by
+    simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; bv_omega
+  xstep Hc
+  rw [hx0] at hgpr
+  clear hzf hsf hpf hcf hof
+  generalize hwd : BitVec.setWidth 64 ((BitVec.ofNat 32 nl + BitVec.ofNat 32 k) <<< (3#8 &&& 31#8)) = wd at hgpr
+  have e3 := hgpr
+  generalize hG3 : f .GPR = G3 at *
+  have g4 : G3[4]! = sp - 56 := by
+    rw [e3, e2, e1]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h4
+  have g0' : G3[0]! = wd := by rw [e3]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  ihave ⟨⟨%w0, Hw⟩, Kp⟩ := xgbo_push (sp := sp) (l := []) (by simp) $$ Hp
+  simp only [List.length_nil, Nat.zero_add, Nat.mul_one, BitVec.ofNat_eq_ofNat]
+  xstep Hc with Hw writes (bytesOf 8 wd)
+  all_goals try (rw [g4])
+  all_goals try (rw [g0'])
+  all_goals try mside
+  ihave Hp := Kp $$ %wd Hw
+  have e4 := hgpr
+  generalize hG4 : f .GPR = G4 at *
+  have g4' : G4[4]! = sp - 56 - 8 := by rw [e4]; simp (disch := decide) only [vector_set!_getElem!_self, g4]
+  ihave ⟨⟨%w1, Hw⟩, Kp⟩ := xgbo_push (sp := sp) (l := [wd]) (by simp) $$ Hp
+  rw [show sp - 56 - BitVec.ofNat 64 (8 * ([wd].length + 1)) = sp - 56 - 8 - 8 by simp; bv_omega]
+  xstep Hc with Hw writes (bytesOf 8 3#64)
+  all_goals try (rw [g4'])
+  all_goals try mside
+  ihave Hp := Kp $$ %(3#64) Hw
+  have r4 : (f .GPR)[4]! = sp - 56 - BitVec.ofNat 64 (8 * 2) := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, g4']; bv_omega
+  have rr : ∀ i, i ≠ 4 → (f .GPR)[i]! = G3[i]! := by
+    intro i hi; rw [hgpr, e4]; simp (disch := omega) only [vector_set!_getElem!_ne]
+  have r3 : (f .GPR)[3]! = j := by
+    rw [rr 3 (by decide), e3, e2, e1]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h3
+  have rk : ∀ i ∈ [3, 13, 14, 15], (f .GPR)[i]! = G0[i]! := by
+    intro i hi
+    have : i ≠ 4 ∧ i ≠ 0 ∧ i ≠ 2 ∧ i ≠ 9 ∧ i ≠ 6 ∧ i ≠ 8 ∧ i ≠ 1 ∧ i ≠ 7 ∧ i ≠ 5 ∧ i ≠ 12 := by
+      simp at hi; omega
+    rw [rr i this.1, e3, e2, e1]; simp (disch := omega) only [vector_set!_getElem!_ne]
+  have r7 : (f .GPR)[7]! = j := by
+    rw [rr 7 (by decide), e3, e2, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    exact h3
+  have r6 : (f .GPR)[6]!.setWidth 32 = 0#32 := by
+    rw [rr 6 (by decide), e3, e2, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+  have r2 : (f .GPR)[2]!.setWidth 32 = 1#32 := by
+    rw [rr 2 (by decide), e3, e2, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+  have r1 : (f .GPR)[1]!.setWidth 32 = 0x89#32 := by
+    rw [rr 1 (by decide), e3, e2, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+  have r8 : (f .GPR)[8]!.setWidth 32 = 0#32 := by
+    rw [rr 8 (by decide), e3, e2, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+  have r9 : (f .GPR)[9]!.setWidth 8 = 1#8 := by
+    rw [rr 9 (by decide), e3, e2, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+  have r12 : (f .GPR)[12]! = BitVec.ofNat 64 k := by
+    rw [rr 12 (by decide), e3]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have hB : (BitVec.ofNat 32 op - 19#32).usubOverflow 8#32 = Jit.isCompare op := by
+    simp only [BitVec.usubOverflow, Jit.isCompare, Jit.Op.LT, Sep.Op.SNE]
+    rw [Bool.eq_iff_iff]; simp only [decide_eq_true_eq, Bool.and_eq_true]
+    constructor
+    · intro h; bv_omega
+    · intro h; bv_omega
+  have r5 : (f .GPR)[5]!.setWidth 8 = BitVec.ofNat 8 (if Jit.isCompare op then 3 else 0) := by
+    rw [rr 5 (by decide), e3]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [hB]; cases Jit.isCompare op <;> rfl
+  have rw' : wd.setWidth 32 = BitVec.ofNat 32 ((nl + k) * 8) := by
+    subst hwd; apply BitVec.eq_of_toNat_eq; simp [Nat.shiftLeft_eq]
+    rw [Nat.add_mul]
+  iapply K $$ %f %wd %⟨⟨hcfg, r4, r3⟩, hrip, rk, r7, r6, r2, r1, r8, r9, rw', r12, r5⟩
+  iframe
