@@ -265,10 +265,17 @@ already done. Our assessment of the current proof:
    a local or a constant (`jResP` in `Jit/Ops.lean`) and are flushed to the frame before
    merge points, helper calls and exits; each op's deopt stub materializes the slots that
    were pending at its start. This is proven end to end.
-3. **Type facts across loop back-edges.** The type tracker currently forgets everything at
-   merge points (`forget_all`), so every loop iteration re-checks the types of its locals.
-   Computing the facts as a fixpoint over the CFG, and proving the guard elimination sound
-   across back-edges, covers the class of bugs behind CVE-2019-8518.
+3. ~~**Type facts across loop back-edges.**~~ Done. A merge point may start with checks of
+   assumed types `lf[pc]` of the first 16 locals (`check_facts` in `jit.c`), deoptimizing if
+   they fail; the code after the checks (the loop head) knows those types. A backward jump
+   whose type state implies the facts skips the checks and jumps straight to the head, so a
+   loop no longer re-checks its locals' types on every iteration. `jit_compile` runs
+   `compile_pass` twice: the first pass records the facts all jumps to each pc agree on
+   (`note_jump`), and the second compiles with them (falling back to no facts if it fails).
+   The facts are only hints: the proof (`checkFacts` in the model, `Jit/GNote.lean`,
+   `Jit/JcLoop.lean`, `Jit/JcSpec.lean`) shows that *any* `lf` is safe, because the checks
+   establish the facts at a head and a jump to the head is only emitted when its state
+   implies them. This covers the class of bugs behind CVE-2019-8518.
 4. **Bounds-check elimination.** Array accesses always emit a bounds check (`jit.c`,
    `gen_get_elem`). Eliminating it when an index is known to be in range (for example a loop
    counter compared against `length`) needs range facts on top of item 3 and an invariant
