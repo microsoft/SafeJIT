@@ -174,7 +174,6 @@ spec_theorem xjc_fix {E : CoPset} {Φ : Byte → IP} {f g : Regs} {pm : Perm} {p
 compilation failed, else `mmap` the code and build its `JitCode`; free the compiler state. -/
 spec_theorem xjc_fin {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f g : Regs}
     {os : OS} {pm : Perm} {Ee : Addr} {ob : List Byte} {p pmp b fx : Addr} {fi : FnInfo} {fb : List Byte}
-    (hmm : ∀ (mem : Addr) (n : Nat), MmapOk mem n → x86JitFits mem n)
     (hcfg : Cfg g) (hal : (f .GPR)[4]!.toNat % 16 = 8)
     (hsl : 8 * xjcN ≤ (f .GPR)[4]!.toNat) (hS : (g .GPR)[4]! = xjcS (f .GPR)[4]!)
     (h14 : (g .GPR)[14]! = p) (h5 : (g .GPR)[5]! = pmp) (h15 : (g .GPR)[15]! = fx)
@@ -189,13 +188,9 @@ spec_theorem xjc_fin {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- **`jit_compile`, the second half** (`0x40b799` → return): the fixups, then `NULL` or the
-JIT code. `hmm` is the one fact about `mmap` the proof cannot get from its specification: a
-mapping ends below the bound of the step bridges (`x86JitFits`). It is false as long as
-`x86JitFits` is stricter than `MmapOk` (the bridges' `TextPC` bound `0x7ffffffff000` is below
-`userTop`); once `TextPC` is relaxed to `userTop` it is provable and is to be discharged. -/
+JIT code. -/
 spec_theorem xjc_end {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f g : Regs}
     {os : OS} {pm : Perm} {Ee : Addr} {ob : List Byte} {p pmp : Addr} {fi : FnInfo} {fb : List Byte}
-    (hmm : ∀ (mem : Addr) (n : Nat), MmapOk mem n → x86JitFits mem n)
     (hcfg : Cfg g) (hrip : g .RIP = 0x40b799#64) (hal : (f .GPR)[4]!.toNat % 16 = 8)
     (hsl : 8 * xjcN ≤ (f .GPR)[4]!.toNat) (hS : (g .GPR)[4]! = xjcS (f .GPR)[4]!)
     (h14 : (g .GPR)[14]! = p) (h1 : (g .GPR)[1]! = pmp) (hpr' : pm'.r = true) :
