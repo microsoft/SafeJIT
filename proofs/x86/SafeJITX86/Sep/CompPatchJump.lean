@@ -108,6 +108,7 @@ spec_holds patch_jump_spec := by
   iapply K $$ %f %hret [-Hr] Hr
   subst hone
   dsimp only [Em.patch, Em.len]
+  isplitr; · ipureintro; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]
   obtain ⟨b1, b2, b3, b4, b5, b6, -⟩ := hb
   isplitl [Hfs]; · iexact Hfs
   isplitr; · ipureintro; exact ⟨b1, b2, b3, b4, b5, b6, by omega⟩

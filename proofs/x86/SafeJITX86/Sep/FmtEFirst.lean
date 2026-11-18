@@ -146,7 +146,7 @@ theorem e_dot {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw 
     have k14 : (f .GPR)[14]! = P.spc := by pfxreg; exact h14
     have k15 : (f .GPR)[15]! = P.o := by pfxreg; exact h15
     iapply (e_write (P := P) (bs := [46]) (dq := .discard) (p := P.pm) (fp := fp) hcfg hrip
-      (by pfxreg; rw [h4]) (by pfxreg) hout (by rw [q2]; rfl)) $$ Ht Hs Hra Hos HF [Hdot]
+      (by pfxreg; rw [h4]) (by pfxreg) hout (by rw [q2]; rfl) hP.pm) $$ Ht Hs Hra Hos HF [Hdot]
     · rw [q6]; iexact Hdot
     iintro %f' %os' %pos' %⟨hx, hs⟩ Hs Hos HF -
     obtain ⟨hcfg', hrip', h4', hcs'⟩ := hx
@@ -404,7 +404,7 @@ theorem e_first {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (h
     have k14 : (f .GPR)[14]! = P.spc := by pfxreg; exact h14
     have k15 : (f .GPR)[15]! = P.o := by pfxreg; exact h15
     iapply (e_write (P := P) (bs := [w.getD 7 0]) (dq := .own 1) (p := rwPerm) (fp := fp) hcfg hrip
-      (by pfxreg; rw [h4]) (by pfxreg) hout (by rw [q2]; rfl)) $$ Ht Hs Hra Hos HF [Hw7]
+      (by pfxreg; rw [h4]) (by pfxreg) hout (by rw [q2]; rfl) rfl) $$ Ht Hs Hra Hos HF [Hw7]
     · rw [q6]; iexact Hw7
     iintro %f' %os' %pos' %⟨hx, hs⟩ Hs Hos HF Hw7
     rw [q6]
