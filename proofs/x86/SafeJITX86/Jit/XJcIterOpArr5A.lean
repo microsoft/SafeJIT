@@ -90,7 +90,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS]
+variable [G : EngineGS] [HG : HeapGS] [J : SafeJIT.Sep.JitModel]
 
 /-- `0x40c1b6` … `0x40c27e`: `GET_LENGTH`. -/
 def xjo5aL41Code : List Byte :=
@@ -168,5 +168,128 @@ def xjo5aA40Code : List Byte :=
    0x01, 0x00, 0x00, 0x48, 0x83, 0xc4, 0x20, 0xe9, 0xed, 0xe6, 0xff, 0xff]
 
 theorem xjo5a_a40_code : textCode ⊢ codeAt 0x40cf77#64 xjo5aA40Code := textCode_code (by decide +kernel)
+
+section
+variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_array_spec.Stmt]
+
+/-- `guard_array` on the compiler state. -/
+theorem xjo5a_garr {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {j pmp ra : Addr}
+    {i : Jit.JIn} {s : Jit.JS}{k : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = &guard_array#64)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 344 ≤ (f .GPR)[4]!.toNat)
+    (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 k)
+    (hk : k < s.stype.length) (hl : s.buf.length + 1024 < 2 ^ 29) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * 42)) 42 -∗ xjOs os -∗
+      xjSt j pmp s -∗ bytesAt (f .GPR)[4]! rwPerm (bytesOf 8 ra) -∗
+      (∀ f', ⌜XRet (f .GPR) (f .GPR)[4]! ra f'⌝ -∗ slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * 42)) (42 + 1) -∗
+        xjOs os -∗ xjSt j pmp (Jit.jexec (Jit.guardArray 7 (k : Int)) i s).2 -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HR #HΦ Hs Hos Hst Hra K
+  rw [bytesOf_qword ra]
+  rw [show BitVec.ofNat 64 (8 * 42) = 336 from rfl]
+  iapply xh_guard_array_spec (os := os) (pm := pm) (dq' := .own 1) (pm' := rwPerm) (E := E) (Φ := Φ) (ra := ra)
+    (i := i) hcfg hrip rfl hal hsl h7 h6 hk hl $$ HR HΦ Hs Hos Hst Hra
+  iintro %f' %hr ⟨Hs, Hos, Hst⟩ Hra
+  rw [show Jit.RDI = 7 from rfl]
+  have R := xjo7_ra (a := (f .GPR)[4]!) (k := 42) (w := ra)
+  rw [show BitVec.ofNat 64 (8 * 42) = 336 from rfl, bytesOf_qword] at R
+  ihave Hs := R $$ [Hs Hra]
+  · iframe
+  iapply K $$ %f' %hr Hs Hos Hst
+
+end
+
+section
+variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_int_spec.Stmt]
+
+/-- `guard_int` on the compiler state. -/
+theorem xjo5a_gint {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {j pmp ra : Addr}
+    {i : Jit.JIn} {s : Jit.JS}{r k : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = &guard_int#64)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 360 ≤ (f .GPR)[4]!.toNat)
+    (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 r)
+    (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 k)
+    (hr : r < 16) (hk : k < s.stype.length) (hl : s.buf.length + 1024 < 2 ^ 29) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * 44)) 44 -∗ xjOs os -∗
+      xjSt j pmp s -∗ bytesAt (f .GPR)[4]! rwPerm (bytesOf 8 ra) -∗
+      (∀ f', ⌜XRet (f .GPR) (f .GPR)[4]! ra f'⌝ -∗ slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * 44)) (44 + 1) -∗
+        xjOs os -∗ xjSt j pmp (Jit.jexec (Jit.guardInt r (k : Int)) i s).2 -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HR #HΦ Hs Hos Hst Hra K
+  rw [bytesOf_qword ra]
+  rw [show BitVec.ofNat 64 (8 * 44) = 352 from rfl]
+  iapply xh_guard_int_spec (os := os) (pm := pm) (dq' := .own 1) (pm' := rwPerm) (E := E) (Φ := Φ) (ra := ra)
+    (i := i) hcfg hrip rfl hal hsl h7 h6 h2 hr hk hl $$ HR HΦ Hs Hos Hst Hra
+  iintro %f' %hr ⟨Hs, Hos, Hst⟩ Hra
+  have R := xjo7_ra (a := (f .GPR)[4]!) (k := 44) (w := ra)
+  rw [show BitVec.ofNat 64 (8 * 44) = 352 from rfl, bytesOf_qword] at R
+  ihave Hs := R $$ [Hs Hra]
+  · iframe
+  iapply K $$ %f' %hr Hs Hos Hst
+
+end
+
+section
+variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_elem_addr_spec.Stmt]
+
+/-- `elem_addr` on the compiler state. -/
+theorem xjo5a_eaddr {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {j pmp ra : Addr}
+    {i : Jit.JIn} {s : Jit.JS}
+    (hcfg : Cfg f) (hrip : f .RIP = &elem_addr#64)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 328 ≤ (f .GPR)[4]!.toNat)
+    (h7 : (f .GPR)[7]! = j) (hl : s.buf.length + 1024 < 2 ^ 29) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * 40)) 40 -∗ xjOs os -∗
+      xjSt j pmp s -∗ bytesAt (f .GPR)[4]! rwPerm (bytesOf 8 ra) -∗
+      (∀ f', ⌜XRet (f .GPR) (f .GPR)[4]! ra f'⌝ -∗ slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * 40)) (40 + 1) -∗
+        xjOs os -∗ xjSt j pmp (Jit.jexec Jit.elemAddr i s).2 -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HR #HΦ Hs Hos Hst Hra K
+  rw [bytesOf_qword ra]
+  rw [show BitVec.ofNat 64 (8 * 40) = 320 from rfl]
+  iapply xh_elem_addr_spec (os := os) (pm := pm) (dq' := .own 1) (pm' := rwPerm) (E := E) (Φ := Φ) (ra := ra)
+    (i := i) hcfg hrip rfl hal hsl h7 hl $$ HR HΦ Hs Hos Hst Hra
+  iintro %f' %hr ⟨Hs, Hos, Hst⟩ Hra
+  have R := xjo7_ra (a := (f .GPR)[4]!) (k := 40) (w := ra)
+  rw [show BitVec.ofNat 64 (8 * 40) = 320 from rfl, bytesOf_qword] at R
+  ihave Hs := R $$ [Hs Hra]
+  · iframe
+  iapply K $$ %f' %hr Hs Hos Hst
+
+end
+
+section
+variable [SafeJIT.Holds SafeJIT.X86.Sep.box_int_spec.Stmt]
+
+/-- `box_int` on the compiler state. -/
+theorem xjo5a_boxint {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {j pmp ra : Addr}
+    {i : Jit.JIn} {s : Jit.JS}
+    (hcfg : Cfg f) (hrip : f .RIP = &box_int#64)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 184 ≤ (f .GPR)[4]!.toNat)
+    (h7 : (f .GPR)[7]! = j) (hl : s.buf.length + 16 < 2 ^ 29) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * 22)) 22 -∗ xjOs os -∗
+      xjSt j pmp s -∗ bytesAt (f .GPR)[4]! rwPerm (bytesOf 8 ra) -∗
+      (∀ f', ⌜XRet (f .GPR) (f .GPR)[4]! ra f'⌝ -∗ slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * 22)) (22 + 1) -∗
+        xjOs os -∗ xjSt j pmp (Jit.jexec (Jit.boxInt 0) i s).2 -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HR #HΦ Hs Hos Hst Hra K
+  ihave ⟨Hb, Hst⟩ := xjo5_st_buf $$ Hst
+  rw [bytesOf_qword ra]
+  rw [show BitVec.ofNat 64 (8 * 22) = 176 from rfl]
+  iapply box_int_spec (os := os) (pm := pm) (dq' := .own 1) (pm' := rwPerm) (E := E) (Φ := Φ) (ra := ra)
+    hcfg hrip rfl hal hsl h7 hl $$ HR HΦ Hs Hos Hb Hra
+  iintro %f' %hr ⟨Hs, Hos, Hb⟩ Hra
+  ihave Hst := Hst $$ %_ Hb
+  rw [Jit.jexec_boxInt, show Jit.RAX = 0 from rfl]
+  have R := xjo7_ra (a := (f .GPR)[4]!) (k := 22) (w := ra)
+  rw [show BitVec.ofNat 64 (8 * 22) = 176 from rfl, bytesOf_qword] at R
+  ihave Hs := R $$ [Hs Hra]
+  · iframe
+  iapply K $$ %f' %hr Hs Hos Hst
+
+end
 
 end SafeJIT.X86.Sep
