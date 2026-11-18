@@ -807,3 +807,5 @@ import SafeJITX86.Jit.XhGuardArrayB
 import SafeJITX86.Jit.XhGuardArrayK
 import SafeJITX86.Jit.XhGuardArrayP
 import SafeJITX86.Jit.XhGuardArray
+import SafeJITX86.Jit.XJcEntD0
+import SafeJITX86.Jit.XJcEntD1
