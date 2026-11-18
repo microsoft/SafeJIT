@@ -958,3 +958,7 @@ import SafeJITX86.Jit.XJcIterOpUnDblU4
 import SafeJITX86.Jit.XJcIterOpUnDblU5
 import SafeJITX86.Jit.XJcIterOpUnDblU6
 import SafeJITX86.Jit.XJcIterOpUnDblW
+import SafeJITX86.Jit.XJcIterCaseHolds
+import SafeJITX86.Jit.XJcIterOpAll
+import SafeJITX86.Jit.XJcIterOpUnGen
+import SafeJITX86.Jit.XJcIterOpUnGenB
