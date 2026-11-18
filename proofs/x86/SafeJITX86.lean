@@ -818,6 +818,7 @@ import SafeJITX86.Jit.XhGenBinopG
 import SafeJITX86.Jit.XhGenBinopU
 import SafeJITX86.Jit.XhGenBinopF
 import SafeJITX86.Jit.XhGenBinopN
+import SafeJITX86.Jit.XhGenBinop
 import SafeJITX86.Jit.Xh14IcC1
 import SafeJITX86.Jit.Xh14IcC2
 import SafeJITX86.Jit.Xh14IcC3
