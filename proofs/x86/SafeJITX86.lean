@@ -811,3 +811,4 @@ import SafeJITX86.Jit.XJcEntD0
 import SafeJITX86.Jit.XJcEntD1
 import SafeJITX86.Jit.XJcEntD2
 import SafeJITX86.Jit.XJcEntD3
+import SafeJITX86.Jit.XJcEntD4
