@@ -1,4 +1,5 @@
 import SafeJIT.Holds
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XJState
 import SafeJITX86.Jit.Intf.Helpers
 

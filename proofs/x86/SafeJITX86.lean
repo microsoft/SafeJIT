@@ -506,6 +506,17 @@ import SafeJITX86.Sep.BootRt
 import SafeJITX86.Sep.BootData
 import SafeJITX86.Sep.Intf.Boot
 import SafeJITX86.Sep.BootMain
+import SafeJITX86.Sep.StdioSys
+import SafeJITX86.Sep.FlushBuf
+import SafeJITX86.Sep.StdioWrite
+import SafeJITX86.Sep.Fflush
+import SafeJITX86.Sep.Fputc
+import SafeJITX86.Sep.StdioFile
+import SafeJITX86.Sep.Fseek
+import SafeJITX86.Sep.Fclose
+import SafeJITX86.Sep.Fopen
+import SafeJITX86.Sep.Fread
+import SafeJITX86.Sep.PrintfFmt
 import SafeJITX86.Sep.Safe
 import SafeJITX86.Sep.ToStrCode
 import SafeJITX86.Sep.ToStrTail
@@ -579,6 +590,7 @@ import SafeJITX86.Jit.PutBase
 import SafeJITX86.Jit.BoxInt
 import SafeJITX86.Jit.TagOf
 import SafeJITX86.Jit.SetBool
+import SafeJITX86.Jit.CallM
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
@@ -680,3 +692,5 @@ import SafeJITX86.Sep.CompProgI
 import SafeJITX86.Sep.CompProgJ
 import SafeJITX86.Sep.CompProgK
 import SafeJITX86.Sep.CompProg
+import SafeJITX86.Jit.XhStrategy
+import SafeJITX86.Jit.XhForgetAll
