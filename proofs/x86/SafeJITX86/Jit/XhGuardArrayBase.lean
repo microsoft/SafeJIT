@@ -211,6 +211,48 @@ theorem xga_jexec (k : Nat) (i : JIn) (s : JS) :
     rfl
 end model
 
+/-- The body registers: `rsp = sp - 40` (five pushes), `rbx = j`, `r12 = k`, `r15` unchanged. -/
+def xgaR (sp j : Addr) (k : Nat) (r15 : BitVec 64) (f : Regs) : Prop :=
+  Cfg f ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[3]! = j ∧ (f .GPR)[12]! = BitVec.ofNat 64 k ∧ (f .GPR)[15]! = r15
+
+/-- Split the body scratch for a call: `a` low slots, the callee's `n` slots below the return
+address, and the return-address slot `sp - 48`. -/
+theorem xga_open (sp b : Addr) (a n : Nat) (h : a + n = 36) (hb : b = sp - 48 - BitVec.ofNat 64 (8 * n)) :
+    slots (sp - 336) 37 ⊣⊢ slots (sp - 336) a ∗ slots b n ∗ slots (sp - 48) 1 := by
+  have e : 37 = a + (n + 1) := by omega
+  rw [e]
+  refine (slots_split (b := b) a (n + 1) (by subst hb; apply BitVec.eq_of_toNat_eq; simp; bv_omega)).trans ?_
+  refine sep_congr .rfl (slots_split (b := sp - 48) n 1 (by subst hb; bv_omega))
+
+section q
+variable [J : SafeJIT.Sep.JitModel]
+
+/-- The continuation of a body segment ending at a pc satisfying `Np` in state `s`. -/
+def xgaQ (E : CoPset) (Φ : Byte → IP) (sp j pmp : Addr) (k : Nat) (r15 : BitVec 64) (os : OS)
+    (Np : BitVec 64 → Prop) (s : Jit.JS) : IP :=
+  iprop(∀ f', ⌜xgaR sp j k r15 f' ∧ Np (f' .RIP)⌝ -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
+    WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
+
+theorem xga_xjT {j pmp : Addr} {s : Jit.JS} :
+    xjSt j pmp s ⊢ xjTypes j s.stype s.ssrc s.ltype ∗
+      (∀ st ss lt, xjTypes j st ss lt -∗ xjSt j pmp { s with stype := st, ssrc := ss, ltype := lt }) := by
+  unfold xjSt
+  iintro ⟨%h, H1, H2, H3, H4, H5, HT, H6⟩
+  iframe HT
+  iintro %st %ss %lt HT
+  iframe
+  ipureintro; exact h
+
+theorem xga_xjB {j pmp : Addr} {s : Jit.JS} :
+    xjSt j pmp s ⊢ xjBuf j s.buf ∗ (∀ bs, xjBuf j bs -∗ xjSt j pmp { s with buf := bs }) := by
+  unfold xjSt
+  iintro ⟨%h, H1, H2, H3, H4, H5, HT, H6⟩
+  iframe H1
+  iintro %bs H1
+  iframe
+  ipureintro; exact h
+end q
+
 section epi
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
