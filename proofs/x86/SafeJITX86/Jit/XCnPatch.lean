@@ -110,4 +110,36 @@ theorem xcn_pi {f : Regs} {j b : Addr} {cap : Nat} {bs A C : List Byte} {x : Byt
       (A ++ [x] ++ C).drop (A.length + 1) by simp [xcn_b1]]
     iexact Bc
 
+/-- The whole patch loop: overwrite the four zero bytes after `P` with `le32 10`. -/
+theorem xcn_patch {f : Regs} {j b : Addr} {cap : Nat} {P T : List Byte}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x409193#64) (h3 : (f .GPR)[3]! = j)
+    (h5 : (f .GPR)[5]! = 0#64) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 P.length)
+    (h6 : (f .GPR)[6]!.setWidth 32 = 10#32) (hA : P.length + 4 + T.length < 2 ^ 31) :
+    ⊢ codeAt 0x4090f0#64 xcnCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
+      gbuf b cap (P ++ [0#8, 0#8, 0#8, 0#8] ++ T) -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x4091ad#64 ∧ ∀ k ∈ [3, 4, 12, 13, 14, 15], (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+        ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (P ++ Jit.le32 10#32 ++ T) -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc Hpb Bc K
+  iapply (xcn_pi (i := 0) (A := P) (x := 0#8) (C := [0#8, 0#8, 0#8] ++ T) (by simp) (by decide) hcfg hrip h3
+    (by rw [h5]; try rfl) h0 h6 (by simp; omega)) $$ Hc Hpb Bc
+  iintro %f1 %⟨hc1, hr1, h51, h01, h61, hk1⟩ Hpb Bc
+  have h31 : (f1 .GPR)[3]! = j := by rw [hk1 3 (by simp), h3]
+  iapply (xcn_pi (i := 1) (A := P ++ [xcnY 0]) (x := 0#8) (C := [0#8, 0#8] ++ T) (by simp) (by decide) hc1
+    (by simpa using hr1) h31 h51 (by simpa using h01) h61 (by simp; omega)) $$ Hc Hpb Bc
+  iintro %f2 %⟨hc2, hr2, h52, h02, h62, hk2⟩ Hpb Bc
+  have h32 : (f2 .GPR)[3]! = j := by rw [hk2 3 (by simp), h31]
+  iapply (xcn_pi (i := 2) (A := P ++ [xcnY 0] ++ [xcnY 1]) (x := 0#8) (C := [0#8] ++ T) (by simp) (by decide) hc2
+    (by simpa using hr2) h32 h52 (by simpa [Nat.add_assoc] using h02) h62 (by simp; omega)) $$ Hc Hpb Bc
+  iintro %f3 %⟨hc3, hr3, h53, h03, h63, hk3⟩ Hpb Bc
+  have h33 : (f3 .GPR)[3]! = j := by rw [hk3 3 (by simp), h32]
+  iapply (xcn_pi (i := 3) (A := P ++ [xcnY 0] ++ [xcnY 1] ++ [xcnY 2]) (x := 0#8) (C := T) (by simp) (by decide) hc3
+    (by simpa using hr3) h33 h53 (by simpa [Nat.add_assoc] using h03) h63 (by simp; omega)) $$ Hc Hpb Bc
+  iintro %f4 %⟨hc4, hr4, -, -, -, hk4⟩ Hpb Bc
+  iapply K $$ %f4 %⟨hc4, by simpa using hr4, ?_⟩ Hpb [Bc]
+  · intro k hk; rw [hk4 k hk, hk3 k hk, hk2 k hk, hk1 k hk]
+  · rw [xcn_le32]; simp only [List.append_assoc, List.cons_append, List.nil_append]
+    iexact Bc
+
 end SafeJIT.X86.Sep
