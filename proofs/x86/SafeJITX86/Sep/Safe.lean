@@ -308,8 +308,8 @@ search in `memory_safe`. -/
 options and on any file system, the `safejit-x86_64` executable never gets stuck: it never
 executes an invalid instruction, never accesses memory outside the mappings it is allowed to
 access, and only makes well-formed system calls — including in the code its JIT compiler
-generates.  Premise: the specification of the JIT compiler (`jit_compile_spec`), still to be
-proved on x86. -/
+generates.  Premise: the specification of the JIT compiler (`jit_compile_spec`), discharged in
+`SafeFinal.memory_safe_final`. -/
 theorem memory_safe
     [∀ G : EngineGS, SafeJIT.Holds (jit_compile_spec.Stmt (G := G) (J := x86Jit))] :
     BinarySafeOn NoDbg :=
