@@ -3,7 +3,7 @@
 (`xgbi_cmp_spec`) or the arithmetic ops (`xgbi_ar_spec`); proves `xgbo_int_spec`.
 -/
 import SafeJITX86.Jit.XhGenBinop
-import SafeJITX86.Jit.XhGenBinopIH
+import SafeJITX86.Jit.XhGenBinopIP
 import SafeJITX86.Jit.XhGenBinopI3
 
 set_option linter.unusedSectionVars false
