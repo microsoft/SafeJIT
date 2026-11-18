@@ -841,3 +841,14 @@ import SafeJITX86.Jit.XJcIterOpObjB
 import SafeJITX86.Jit.XJcIterOpObjD
 import SafeJITX86.Jit.XJcIterOpObjNT
 import SafeJITX86.Jit.XJcIterOpObjN
+import SafeJITX86.Jit.XJcIterOpObjGA
+import SafeJITX86.Jit.XJcIterOpObjGB
+import SafeJITX86.Jit.XJcIterOpObjGC
+import SafeJITX86.Jit.XJcIterOpObjGP
+import SafeJITX86.Jit.XJcIterOpObjGD
+import SafeJITX86.Jit.XJcIterOpObjGL
+import SafeJITX86.Jit.XJcIterOpObjGE
+import SafeJITX86.Jit.XJcIterOpObjGE1
+import SafeJITX86.Jit.XJcIterOpObjGE2
+import SafeJITX86.Jit.XJcIterOpObjGF
+import SafeJITX86.Jit.XJcIterOpObjG
