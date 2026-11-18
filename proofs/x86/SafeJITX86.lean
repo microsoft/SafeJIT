@@ -853,3 +853,7 @@ import SafeJITX86.Jit.XJcIterOpW7B
 import SafeJITX86.Jit.XJcIterOpW7R1
 import SafeJITX86.Jit.XJcIterOpW7R2
 import SafeJITX86.Jit.XJcIterOpW7R3
+import SafeJITX86.Jit.XJcIterOpW7C0
+import SafeJITX86.Jit.XJcIterOpW7C1
+import SafeJITX86.Jit.XJcIterOpW7C2
+import SafeJITX86.Jit.XJcIterOpW7C3
