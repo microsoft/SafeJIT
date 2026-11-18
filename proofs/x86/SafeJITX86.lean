@@ -828,6 +828,10 @@ import SafeJITX86.Jit.XhGenBinopD7A
 import SafeJITX86.Jit.XhGenBinopD7B
 import SafeJITX86.Jit.XhGenBinopD7C
 import SafeJITX86.Jit.XhGenBinopD7D
+import SafeJITX86.Jit.XhGenBinopD7E
+import SafeJITX86.Jit.XhGenBinopD7F
+import SafeJITX86.Jit.XhGenBinopD
+import SafeJITX86.Jit.XhGenBinopIH
 import SafeJITX86.Jit.Xh14IcC1
 import SafeJITX86.Jit.Xh14IcC2
 import SafeJITX86.Jit.Xh14IcC3
@@ -974,3 +978,7 @@ import SafeJITX86.Jit.XJcIterOpUnDblU4
 import SafeJITX86.Jit.XJcIterOpUnDblU5
 import SafeJITX86.Jit.XJcIterOpUnDblU6
 import SafeJITX86.Jit.XJcIterOpUnDblW
+import SafeJITX86.Jit.XJcIterCaseHolds
+import SafeJITX86.Jit.XJcIterOpAll
+import SafeJITX86.Jit.XJcIterOpUnGen
+import SafeJITX86.Jit.XJcIterOpUnGenB
