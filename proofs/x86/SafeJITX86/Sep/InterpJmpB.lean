@@ -378,11 +378,11 @@ theorem vb_jtry {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> rw [hgpr] <;>
       simp (disch := decide) only [vector_set!_getElem!_ne]
   have M := jit_has_entry_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
-    (p := p) (fi := fi) (pc := t) hcfg (by rw [hrip]; try rfl) rfl q6 ht
+    (p := p) (fi := fi) (pc := t) hcfg (by rw [hrip]; try rfl) rfl q6 ht (by omega)
   rw [q4, q7] at M
   simp only [bytesAt]
   rw [bytesOf_qword ra1]
-  iapply M $$ Hjc Hr
+  iapply M $$ Ht Hjc Hr
   iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ R Hr
   subst hra1
   simp only []

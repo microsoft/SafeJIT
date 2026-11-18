@@ -26,7 +26,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_divsmall_spec.Stmt]
 theorem e_write {P : EP} {os : OS} {fd u af : BitVec 32} {pos : Nat} {dq : DFrac} {p : Perm}
     {bs : List Byte} {ra1 fp : Addr} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40fdf0#64)
     (h4 : (f .GPR)[4]! = P.S - 8) (h7 : (f .GPR)[7]! = fp) (hout : OutFd os fd)
-    (hlen : bs.length = (f .GPR)[2]!.toNat) :
+    (hlen : bs.length = (f .GPR)[2]!.toNat) (hpr : p.r = true) :
     ⊢ textCode -∗ slots (P.S - 280) 34 -∗ bytesQ (P.S - 8) (.own 1) rwPerm (qword ra1) -∗
       osIs os -∗ fileAt fp fd u af pos -∗ bytesQ (f .GPR)[6]! dq p bs -∗
       (∀ f' os' pos', ⌜XRet (f .GPR) (P.S - 8) ra1 f' ∧ SameFds os os'⌝ -∗
@@ -36,7 +36,7 @@ theorem e_write {P : EP} {os : OS} {fd u af : BitVec 32} {pos : Nat} {dq : DFrac
   iintro Ht Hs Hra Hos HF Hb K
   ihave ⟨Hs0, Hs⟩ := (slots_split (b := P.S - 88) 24 10 (by bvo)).1 $$ Hs
   have M := stdio_write_spec (E := P.E) (Φ := P.Φ) (os := os) (fd := fd) (u := u) (af := af) (pos := pos)
-    (dq := dq) (p := p) (bs := bs) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl hout hlen
+    (dq := dq) (p := p) (bs := bs) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl hout hlen hpr
   rw [h4, h7, show P.S - 8 - 80 = P.S - 88 by bvo] at M
   iapply M $$ Ht Hs Hos HF Hb Hra
   iintro %f' %hx ⟨%os', %pos', %hs, Hs, Hos, HF, Hb⟩ Hra
@@ -240,7 +240,7 @@ theorem eDL_iter {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {z
     have k14 : (f .GPR)[14]! = P.spc := by pfxreg; exact h14
     have k15 : (f .GPR)[15]! = P.o := by pfxreg; exact h15
     iapply (e_write (P := P) (bs := [b]) (dq := .own 1) (p := rwPerm) (fp := fp) hcfg hrip
-      (by pfxreg; rw [h4]) (by pfxreg) hout (by rw [q2]; rfl)) $$ Ht Hs Hra Hos HF [H64]
+      (by pfxreg; rw [h4]) (by pfxreg) hout (by rw [q2]; rfl) rfl) $$ Ht Hs Hra Hos HF [H64]
     · rw [q6]; iexact H64
     iintro %f' %os' %pos' %⟨hx, hs⟩ Hs Hos HF H64
     obtain ⟨hcfg', hrip', h4', hcs'⟩ := hx
