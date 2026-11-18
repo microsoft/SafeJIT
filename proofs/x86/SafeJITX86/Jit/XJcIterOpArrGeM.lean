@@ -18,7 +18,7 @@ def xjo12GeS1 (i : JIn) (d : Nat) (s : JS) : JS :=
 def xjo12GeA (i : JIn) (d : Nat) (s : JS) : JS :=
   xjo12Sst (jexec (emit 0 1 0x89 0 true 3 (((i.fc.nlocals + (d - 2)) * 8 : Nat) : Int)) i
     (jexec (emit 0 1 0x8b 0 true 11 0) i (jexec elemAddr i (jexec (guardInt 6 ((d - 1 : Nat) : Int)) i
-      (jexec (guardArray 7 ((d - 2 : Nat) : Int)) i s).2).2).2).2).2 (d - 2) 0
+      (jexec (guardArray RDI ((d - 2 : Nat) : Int)) i s).2).2).2).2).2 (d - 2) 0
 
 /-- The generic path (`CALL_M(j, H_GET_ELEM)`). -/
 def xjo12GeG (i : JIn) (d : Nat) (s : JS) : JS :=
@@ -34,6 +34,7 @@ theorem xjo12_genInsn_39' (pc d : Nat) (i : JIn) (s : JS) (hfk : ¬ fbAt i pc = 
     show ((i.fc.nlocals : Int) + ((d : Int) - 1)) * 8 = (((i.fc.nlocals + (d - 1)) * 8 : Nat) : Int) by omega,
     show (d : Int) - 2 = ((d - 2 : Nat) : Int) by omega, show (d : Int) - 1 = ((d - 1 : Nat) : Int) by omega,
     Int.toNat_natCast]
+  rfl
 
 theorem xjo12_S1_buf (i : JIn) (d : Nat) (s : JS) : (xjo12GeS1 i d s).buf.length ≤ s.buf.length + 24 := by
   have h1 := (xg_emit 0 1 0x8b 7 true 3 (((i.fc.nlocals + (d - 2)) * 8 : Nat) : Int)).le i s
