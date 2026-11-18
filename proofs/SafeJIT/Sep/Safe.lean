@@ -316,6 +316,7 @@ spec_link SafeJIT.Jit.scr_SUB
 spec_link SafeJIT.Jit.scr_guardInt
 spec_link SafeJIT.Jit.scrP_guardInt
 spec_link SafeJIT.Jit.scrP_g2
+spec_link SafeJIT.Jit.scrV_guardInt
 spec_link SafeJIT.Jit.wp_BinIA
 spec_link SafeJIT.Jit.wp_BinIC
 spec_link SafeJIT.Jit.wp_BinIF

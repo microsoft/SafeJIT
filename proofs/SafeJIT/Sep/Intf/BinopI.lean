@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.BinopF
+import SafeJIT.Sep.BcSem
 
 /-! The interface of `SafeJIT.Sep.BinopI`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -37,33 +38,38 @@ macro "bo_t32" hv:term:max Hv:ident : tactic => `(tactic| (
   have hc9 : x1 9 = x 12 := by rw [hc1 9 (by decide)]; exact hz9
   have hgK : FKeep f f1 := hg0.trans hf1.fkeep
   clear hz0 hz3 hz2 hz10 hzA hz9))
+/-- `r` is the int32 result of the bitwise operator `o` on `a` and `b`. -/
+def ioQ (o : Nat) (a b r : BitVec 64) : Prop :=
+  ∀ w, Bc.bitOp o (Bc.lo32 a) (Bc.lo32 b) = some w → r = Bc.mkInt w
 set_option hygiene false in
-/-- Close at `40009568` (possibly after one `j`) via `bo_int`. -/
-macro "bo_ifin" : tactic => `(tactic| (
+/-- Close at `40009568` (possibly after one `j`) via `bo_int`, proving its `P` with `tac`. -/
+macro "bo_ifinP " o:term:max tac:tacticSeq : tactic => `(tactic| (
   first
   | (sl_regs v hv
-     iapply bo_int hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩ hgK $$ Hc
-     isplitl [HU H1 HS H7 H8 H9]
-     · isplitl [HU]; · iexact HU
-       isplitl [H1]; · iexact H1
-       iframe HS H7 H8 H9
-     iframe Hl HW HJ K)
+     iapply bo_int hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩ hgK (P := fun r => Bc.IsInt (x 12) → ioQ $o (y 8) (x 12) r) (hP := by $tac) $$ Hc
+     · isplitl [HU H1 HS H7 H8 H9]
+       · isplitl [HU]; · iexact HU
+         isplitl [H1]; · iexact H1
+         iframe HS H7 H8 H9
+       iframe Hl HW HJ K)
   | (sl_step Hc
      sl_regs v hv
-     iapply bo_int hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩ hgK $$ Hc
-     isplitl [HU H1 HS H7 H8 H9]
-     · isplitl [HU]; · iexact HU
-       isplitl [H1]; · iexact H1
-       iframe HS H7 H8 H9
-     iframe Hl HW HJ K)))
+     iapply bo_int hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩ hgK (P := fun r => Bc.IsInt (x 12) → ioQ $o (y 8) (x 12) r) (hP := by $tac) $$ Hc
+     · isplitl [HU H1 HS H7 H8 H9]
+       · isplitl [HU]; · iexact HU
+         isplitl [H1]; · iexact H1
+         iframe HS H7 H8 H9
+       iframe Hl HW HJ K)))
 set_option hygiene false in
-macro "bo_i2p" : tactic => `(tactic| (
+macro "bo_i2p" o:term:max : tactic => `(tactic| (
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_cases h1
-  · sl_step Hc; bo_ifin
+  · sl_step Hc
+    bo_ifinP $o (intro hI w hw; simp only [Bc.bitOp, Option.some.injEq, reduceIte, Nat.reduceEqDiff] at hw; subst hw; subst hv; sl_simp; rw [h9]; unfold Bc.mkInt Bc.lo32; bv_decide)
   sl_step Hc
   bo_t32 (x 12) Hb
-  sl_step Hc; bo_ifin))
+  sl_step Hc
+  bo_ifinP $o (intro hI; exfalso; unfold Bc.IsInt at hI; rw [h9] at h1; bv_decide)))
 set_option hygiene false in
 /-- Close at `400094f0` (after `fcvt.d.wu` and `j`) via `bo_num`. -/
 macro "bo_nfin" : tactic => `(tactic| (
@@ -82,11 +88,12 @@ variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
 include hx0 hgp hsp hsl
 
 /-- `&`, `|`, `^`, `>>`, `<<`: `to_int32(a)`, then `bo_i2`. -/
-spec_theorem bo_iop {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
-    (h9 : y 9 = x 12) (h10 : y 10 = x 11)
-    (hpc : pc = &rt_binop+0x140#64 ∨ pc = &rt_binop+0x1a4#64 ∨ pc = &rt_binop+0x1e4#64 ∨ pc = &rt_binop+0x224#64 ∨
-      pc = &rt_binop+0x264#64) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
+spec_theorem bo_iop {y g : Nat → BitVec 64} {pc : Addr} {o : Nat} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
+    (h9 : y 9 = x 12) (h10 : y 10 = x 11) (h11 : y 11 = x 11)
+    (hpc : (pc = &rt_binop+0x140#64 ∧ o = 13) ∨ (pc = &rt_binop+0x1a4#64 ∧ o = 14) ∨ (pc = &rt_binop+0x1e4#64 ∧ o = 15) ∨
+      (pc = &rt_binop+0x224#64 ∧ o = 17) ∨ (pc = &rt_binop+0x264#64 ∧ o = 16)) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗
+      boM x f nj Φ (fun r => Bc.IsInt (x 11) → Bc.IsInt (x 12) → ioQ o (x 11) (x 12) r) -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }}
 
 /-- `>>>`: `mk_number((uint32_t)to_int32(a) >> (to_int32(b) & 31))`. -/

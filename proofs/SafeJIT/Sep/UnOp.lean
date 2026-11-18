@@ -158,7 +158,8 @@ set_option maxHeartbeats 8000000 in
 /-- `~`: an `int32` directly, anything else through `to_int32`. -/
 theorem uo_bnot {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : UO x y) (hg : FKeep f g)
     (h10 : y 10 = x 11) (h11 : y 11 = x 11) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ uoM x f nj Φ -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗
+      uoM x f nj Φ (fun r => Bc.IsInt (x 11) → r = Bc.mkInt (~~~ Bc.lo32 (x 11))) -∗
       WP (AExpr.run ⟨&rt_unop+0x9c#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
@@ -169,7 +170,7 @@ theorem uo_bnot {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : UO x y) (hg 
   sl_cases hi
   · sl_step Hc
     sl_step Hc
-    uo_bn_fin hyA hg
+    uo_bn_fin hyA hg (intro _; subst hv; sl_simp; rw [h11]; unfold Bc.mkInt Bc.lo32; bv_decide)
   sl_step Hc
   sl_regs z hz
   have hz0 : z 0 = 0 := by subst hz; sl_simp; try exact (hyA 0 (by decide)).trans hx0
@@ -188,7 +189,7 @@ theorem uo_bnot {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : UO x y) (hg 
   have hx12 : x1 2 = x 2 - 16 := by rw [hc1 2 (by decide)]; exact hz2
   ihave Hl := slots_mv (b := x 2 - BitVec.ofNat 64 (8 * uoW nj)) (by rw [hz2]; unfold uoW; bv_omega) $$ Hl
   have hx10 : x1 0 = 0 := (hx1A 0 (by decide)).trans hx0
-  uo_bn_fin hx1A (hg.trans (FAg4.fkeep hf1))
+  uo_bn_fin hx1A (hg.trans (FAg4.fkeep hf1)) (intro ha; exfalso; unfold Bc.IsInt at ha; rw [h11] at hi; exact hi ha)
 
 end uo
 
@@ -288,6 +289,11 @@ spec_holds rt_unop_spec := by
     intro h
     have e : x 10 = 28#64 := BitVec.eq_of_toNat_eq (by simp [h])
     rw [e] at ht; subst ht; decide
+  have hcb : (x 10).toNat = 29 →
+      BitVec.signExtend 64 (uoTgt t.toNat) &&& 18446744073709551614#64 = &rt_unop+0x9c#64 := by
+    intro h
+    have e : x 10 = 29#64 := BitVec.eq_of_toNat_eq (by simp [h])
+    rw [e] at ht; subst ht; decide
   iterate 5 sl_step Hc
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
   ihave HT := roImg_bytes (pm := pm) 7364 _ uoTgt_img (by decide) $$ HI
@@ -297,7 +303,7 @@ spec_holds rt_unop_spec := by
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact uoT_al _ hj
   ihave ⟨Ht, -⟩ := tbl_rd _ 6 _ hj (&_etext#64 + BitVec.ofNat 64 7364) (v 15) (by rw [hva, uoT_B]) $$ HT
   have hP := uoTgt_cases _ hj
-  generalize uoTgt t.toNat = w at hP hcm ⊢
+  generalize uoTgt t.toNat = w at hP hcm hcb ⊢
   clear hva hj htl hbad ht
   iapply (wp_text_load 7384 (by decide) rfl (by exact (by decide : (&rt_unop+0x2c#64 : BitVec 64) = textAddr 7384)) rfl
     ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
@@ -316,16 +322,19 @@ spec_holds rt_unop_spec := by
   have h10 : y 10 = x 11 := by subst hy hv; sl_simp
   have h11 : y 11 = x 11 := by subst hy hv; sl_simp
   have hg : FKeep f f := fun _ _ => rfl
-  generalize BitVec.signExtend 64 w &&& 18446744073709551614#64 = p at hP hcm ⊢
+  generalize BitVec.signExtend 64 w &&& 18446744073709551614#64 = p at hP hcm hcb ⊢
   rcases hP with hpc | rfl | rfl
-  · ihave K := uoK_mono (P := uoP (x 10)) (Q := fun _ => True) (fun r _ h => absurd (hcm h) (by
-      rcases hpc with rfl | rfl | rfl | rfl <;> decide)) $$ K
+  · ihave K := uoK_mono (P := uoP (x 10) (x 11)) (Q := fun _ => True) (fun r _ => ⟨fun h => absurd (hcm h) (by
+      rcases hpc with rfl | rfl | rfl | rfl <;> decide), fun h => absurd (hcb h) (by
+      rcases hpc with rfl | rfl | rfl | rfl <;> decide)⟩) $$ K
     iapply uo_num hx0 hgp hsp hsl hnj hyU hg h10 hpc $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
     uo_asm
-  · ihave K := uoK_mono (P := uoP (x 10)) (Q := isBoolV) (fun r hb _ => hb) $$ K
+  · ihave K := uoK_mono (P := uoP (x 10) (x 11)) (Q := isBoolV)
+      (fun r hb => ⟨fun _ => hb, fun h => absurd (hcb h) (by decide)⟩) $$ K
     iapply uo_not hx0 hgp hsp hsl hyU hg h10 $$ HC Ha [H0 H1 Hl HW HJ K]
     uo_asm
-  · ihave K := uoK_mono (P := uoP (x 10)) (Q := fun _ => True) (fun r _ h => absurd (hcm h) (by decide)) $$ K
+  · ihave K := uoK_mono (P := uoP (x 10) (x 11)) (Q := fun r => Bc.IsInt (x 11) → r = Bc.mkInt (~~~ Bc.lo32 (x 11)))
+      (fun r hr => ⟨fun h => absurd (hcm h) (by decide), fun _ => hr⟩) $$ K
     iapply uo_bnot hx0 hgp hsp hsl hnj hyU hg h10 h11 $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
     uo_asm
 

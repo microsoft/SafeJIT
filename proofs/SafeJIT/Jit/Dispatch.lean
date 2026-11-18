@@ -598,17 +598,36 @@ theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
   by_cases hI : strategy ε.i (traj ε.i m).1 = S_INT
   · cases hcp : isCompare c
     · have hlt : c < 19 := by simp [isCompare, Op.LT, Sep.Op.SNE] at hcp; omega
-      ihave K := KF_any (P := Bc.BinRes c a b) (fun r (h : 19 ≤ c) => absurd h (by omega)) $$ K
+      ihave K := KF_res (Q := Bc.BinRes c a b) (fun r hr => ⟨fun (h : 19 ≤ c) => absurd h (by omega), hr⟩) $$ K
       iapply (wp_BinIA hb hfb hI hcp P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
-    · ihave K := KF_res (P := Bc.IsBool) (Q := Bc.BinRes c a b) (fun r hr _ => hr) $$ K
+    · have hge : 19 ≤ c := by simp [isCompare, Op.LT, Sep.Op.SNE] at hcp; omega
+      ihave K := KF_res (P := Bc.IsBool) (Q := Bc.BinRes c a b)
+        (fun r hr => ⟨fun _ => hr, fun _ _ w hw => absurd (Bc.bitOp_range hw).2 (by omega)⟩) $$ K
       iapply (wp_BinIC hb hfb hI hcp hn P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
   by_cases hD2 : strategy ε.i (traj ε.i m).1 = S_DOUBLE
   · by_cases hA : isDArith c
     · have hlt : c < 19 := by
         simp only [isDArith, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV] at hA; omega
-      ihave K := KF_any (P := Bc.BinRes c a b) (fun r (h : 19 ≤ c) => absurd h (by omega)) $$ K
+      have hlt' : c < 13 := by
+        simp only [isDArith, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV] at hA; omega
+      ihave K := KF_any (P := Bc.BinRes c a b) (fun r => ⟨fun (h : 19 ≤ c) => absurd h (by omega),
+        fun _ _ w hw => absurd (Bc.bitOp_range hw).1 (by omega)⟩) $$ K
       iapply (wp_BinDA hb hfb hD2 hA P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
-    · ihave K := KF_res (P := Bc.IsBool) (Q := Bc.BinRes c a b) (fun r hr _ => hr) $$ K
+    · have hdb : ¬ (13 ≤ c ∧ c ≤ 17) := by
+        rintro ⟨h13, h17⟩
+        have hd : doubleOk c = false := by
+          simp only [doubleOk, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV, Op.LT, Op.LE, Op.GT, Op.GE, Op.EQ,
+            Op.NE, Op.SEQ, Sep.Op.SNE, Sep.Op.NEG, Op.INC, Sep.Op.DEC, Op.TONUM, decide_eq_false_iff_not]
+          omega
+        have hn : ¬ (c = Sep.Op.GET_ELEM ∨ c = Sep.Op.SET_ELEM ∨ c = Sep.Op.GET_LENGTH) := by
+          simp only [Sep.Op.GET_ELEM, Sep.Op.SET_ELEM, Sep.Op.GET_LENGTH]; omega
+        have hn' : ¬ (c = Sep.Op.JMP_IF_FALSE ∨ c = Sep.Op.JMP_IF_TRUE ∨ c = Op.NOT) := by
+          simp only [Sep.Op.JMP_IF_FALSE, Sep.Op.JMP_IF_TRUE, Op.NOT]; omega
+        simp only [strategy, hop, hd, if_neg hn, if_neg hn'] at hD2
+        repeat' split at hD2
+        all_goals simp_all [S_DOUBLE, S_INT, S_GENERIC, S_NO_FEEDBACK]
+      ihave K := KF_res (P := Bc.IsBool) (Q := Bc.BinRes c a b)
+        (fun r hr => ⟨fun _ => hr, fun _ _ w hw => absurd (Bc.bitOp_range hw) hdb⟩) $$ K
       iapply (wp_BinDC hb hfb hD2 hA hn P.r P.f P.ls (by omega) hs hc) $$ Hj D K Ht R HV
   iclear D
   iapply (wp_BinGN hb hfb hn hI hD2 P.r P.f P.ls (by omega) hs hc) $$ Hj K Ht R HV
@@ -637,7 +656,8 @@ theorem SG_BinF {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
       exact ⟨by rw [en]; exact hnx1, hj⟩
   have hpn : (traj ε.i (m + 1)).1 = (traj ε.i m).1 + 4 := by
     rcases hj1 with h | h <;> opsimp [h] at en <;> omega
-  have hb1 : Op.ADD ≤ ε.i.fc.byte (traj ε.i m).1 := by rw [hop]; exact h1
+  have hb1 : 19 ≤ ε.i.fc.byte (traj ε.i m).1 := by
+    rw [hop]; have := hu.1; simp [isCompare, Op.LT] at this; omega
   have hb2 : ε.i.fc.byte (traj ε.i m).1 ≤ Op.SNE := by rw [hop]; exact h2
   have hD := KD_step (Φ := Φ) m P.pc P.d P.ls P.rc; rw [eS] at hD
   unfold SGoal; rw [eS]

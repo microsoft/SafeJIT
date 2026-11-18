@@ -40,8 +40,12 @@ Beyond safety, the proof threads a refinement of the bytecode semantics `Bc.Step
 (`Sep/BcSem.lean`) through both execution tiers. `Bc.Step` is exact on the program counter,
 the locals, the operand stack and the constants. The runtime, the heap and calls are oracles:
 the results of heap accesses, calls and globals are left unconstrained. Arithmetic results are
-unconstrained too, except that the comparisons (`LT` … `SNE`) and `NOT` always yield a boolean
-(`Bc.BinRes`, `Bc.UnRes`), in every tier and whatever strategy the JIT picks.
+unconstrained too, with these exceptions (`Bc.BinRes`, `Bc.UnRes`), which hold in every tier and
+whatever strategy the JIT picks:
+* the comparisons (`LT` … `SNE`) and `NOT` always yield a boolean;
+* on ints, the bitwise operators `&`, `|`, `^`, `<<`, `>>` yield exactly the int
+  `Bc.mkInt (Bc.bitOp op (lo32 a) (lo32 b))`;
+* on an int, `~` yields exactly `Bc.mkInt (~~~ lo32 a)`.
 
 The JIT's compile-time type state is also proven sound (`tyV` in `Jit/Intf/Inv.lean`): a stack
 slot or local tagged `AT_BOOL` holds a boolean, and one tagged `AT_INT` holds an int

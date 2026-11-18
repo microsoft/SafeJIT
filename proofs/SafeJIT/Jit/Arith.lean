@@ -77,14 +77,15 @@ theorem uoW_le : uoW ε.nj ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
 /-- `rt_binop(a0 = op, a1, a2)`. -/
 theorem wp_binopH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_BINOP) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ □ valOk (x A1) -∗ □ valOk (x A2) -∗ jRes ε Φ ls st -∗
-      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FKeep f f' ∧ boP (x A0) (x' A0)⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
+      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FKeep f f' ∧ boP (x A0) (x A1) (x A2) (x' A0)⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_BINOP) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha #Hb R K
-  iapply (wp_rtCall (Q := iprop(□ valOk (x A1) ∗ □ valOk (x A2))) (P := boP (x A0)) (show H_BINOP < 11 by decide) boW_le
+  iapply (wp_rtCall (Q := iprop(□ valOk (x A1) ∗ □ valOk (x A2))) (P := boP (x A0) (x A1) (x A2)) (show H_BINOP < 11 by decide) boW_le
     (fun y g h0 h3 h16 hsl h10 h11 h12 hnj => by
       iintro #HC #HΦ ⟨#Ha, #Hb⟩ Hl HW HJ K
       rw [show helperFn H_BINOP = &rt_binop#64 by decide, show x A0 = y 10 from h10.symm]
+      rw [show boP (y 10) (x A1) (x A2) = boP (y 10) (y 11) (y 12) by rw [h11, h12]; rfl]
       iapply (rt_binop_spec (pm := ε.pm) h0 h3 h16 hsl hnj) $$ HC HΦ [] [] Hl HW HJ K
       · rw [h11, show x A1 = x 11 from rfl]; imodintro; iexact Ha
       · rw [h12, show x A2 = x 12 from rfl]; imodintro; iexact Hb)
@@ -96,14 +97,15 @@ theorem wp_binopH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs 
 /-- `rt_unop(a0 = op, a1)`. -/
 theorem wp_unopH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_UNOP) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ □ valOk (x A1) -∗ jRes ε Φ ls st -∗
-      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FKeep f f' ∧ uoP (x A0) (x' A0)⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
+      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FKeep f f' ∧ uoP (x A0) (x A1) (x' A0)⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_UNOP) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha R K
-  iapply (wp_rtCall (Q := iprop(□ valOk (x A1))) (P := uoP (x A0)) (show H_UNOP < 11 by decide) uoW_le
+  iapply (wp_rtCall (Q := iprop(□ valOk (x A1))) (P := uoP (x A0) (x A1)) (show H_UNOP < 11 by decide) uoW_le
     (fun y g h0 h3 h16 hsl h10 h11 _ hnj => by
       iintro #HC #HΦ #Ha Hl HW HJ K
       rw [show helperFn H_UNOP = &rt_unop#64 by decide, show x A0 = y 10 from h10.symm]
+      rw [show uoP (y 10) (x A1) = uoP (y 10) (y 11) by rw [h11]; rfl]
       iapply (rt_unop_spec (pm := ε.pm) h0 h3 h16 hsl hnj) $$ HC HΦ [] Hl HW HJ K
       rw [h11, show x A1 = x 11 from rfl]; imodintro; iexact Ha)
     hr hls hs hc) $$ Hj Ha R K
@@ -165,12 +167,12 @@ theorem binG_spec (op : Nat) (d : Int) (br : Option (Nat × Nat)) (σ : Snap) :
 
 end
 
-theorem boP_bool {op : Nat} {r : BitVec 64} (hop : op < 2 ^ 32) (h : boP (BitVec.ofInt 64 (op : Int)) r)
+theorem boP_bool {op : Nat} {a b r : BitVec 64} (hop : op < 2 ^ 32) (h : boP (BitVec.ofInt 64 (op : Int)) a b r)
     (hc : isCompare op = true) : r = V_TRUE ∨ r = V_FALSE := by
   have e : (BitVec.ofInt 64 (op : Int)).toNat = op := by
     rw [BitVec.toNat_ofInt]; omega
   unfold isCompare at hc; simp [Op.LT, Sep.Op.SNE] at hc
-  have := h (by rw [e]; exact ⟨hc.1, hc.2⟩)
+  have := h.1 (by rw [e]; exact ⟨hc.1, hc.2⟩)
   unfold isBoolV at this; unfold V_TRUE V_FALSE; omega
 
 section
@@ -215,10 +217,10 @@ theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op ≤ 26) (hr : RegsO
   · rw [h1]; iexact Ha
   · rw [h2]; iexact Hb
   iintro !> %x' %f' %⟨hr', hfk, hP⟩ #Hr R
-  rw [h0] at hP
-  have hB : Bc.BinRes op a b (x' A0) := fun h19 => by
-    have := hP (by rw [BitVec.toNat_ofInt]; omega)
-    exact this
+  rw [h0, h1, h2] at hP
+  have e : (BitVec.ofInt 64 (op : Int)).toNat = op := by rw [BitVec.toNat_ofInt]; omega
+  have hB : Bc.BinRes op a b (x' A0) :=
+    ⟨fun h19 => hP.1 (by rw [e]; omega), fun ha hb u hu => hP.2 ha hb u (by rw [e]; exact hu)⟩
   rw [hs2]
   rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
   ihave R := jRes_pop $$ R
@@ -430,9 +432,10 @@ spec_holds wp_UnG := by
   iapply (wp_unopH (x := x2) (ls := ls) (st := st ++ [a]) hr2 hls hs1 c2) $$ Hj [] R
   · rw [hx1]; iexact Ha
   iintro !> %x' %f' %⟨hr', hfk, hP⟩ #Hr R
-  have hB : Bc.UnRes op a (x' A0) := fun hn => by
-    rw [hx0] at hP
-    exact hP (by rw [BitVec.toNat_ofInt]; omega)
+  rw [hx0, hx1] at hP
+  have e : (BitVec.ofInt 64 (op : Int)).toNat = op := by rw [BitVec.toNat_ofInt]; omega
+  have hB : Bc.UnRes op a (x' A0) :=
+    ⟨fun hn => hP.1 (by rw [e]; exact hn), fun hn => hP.2 (by rw [e]; exact hn)⟩
   rw [hs2]
   iapply (wp_stF (ls := ls) (st := st ++ [a]) (j := ε.i.fc.nlocals + st.length) (show A0 < 32 by decide)
     (by decide) hC2 hr' (by push_cast; rfl) (by simp; omega) (by omega) (ls' := ls) (st' := st ++ [x' A0])
@@ -451,8 +454,8 @@ spec_holds wp_UnG := by
     · split <;> decide
     · intro ht
       split at ht
-      · rename_i hn; rw [hx0] at hP
-        have := hP (by rw [BitVec.toNat_ofInt]; simp [Op.NOT] at hn; omega)
+      · rename_i hn
+        have := hP.1 (by rw [e]; simp [Op.NOT] at hn; omega)
         unfold isBoolV at this; unfold V_TRUE V_FALSE; omega
       · exact absurd ht (by decide)
     · intro ht

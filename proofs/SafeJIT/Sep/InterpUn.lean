@@ -42,7 +42,7 @@ set_option maxHeartbeats 8000000 in
 /-- `40004968`: replace the top of the stack by `a0` and advance. -/
 theorem un_st {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {v : BitVec 64}
     {n : Nat} (hfx : Fix fi a E m) (hb : UH0 x y fi p a pc ls st) (hg : FKeep f g)
-    (hR : fi.fc.byte pc = 28 → Bc.IsBool (y 10)) :
+    (hR : Bc.UnRes (fi.fc.byte pc) v (y 10)) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [v]) n -∗
       WP (AExpr.run ⟨&vm_call_body+0x314#64, y, g⟩) {{ Φ }} := by
@@ -87,7 +87,7 @@ set_option maxHeartbeats 8000000 in
 /-- `40004958`: record the feedback bits `a5`, then store `a0`. -/
 theorem un_fb {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {v : BitVec 64}
     {n : Nat} (hfx : Fix fi a E m) (hb : UH0 x y fi p a pc ls st) (hg : FKeep f g)
-    (hR : fi.fc.byte pc = 28 → Bc.IsBool (y 10)) :
+    (hR : Bc.UnRes (fi.fc.byte pc) v (y 10)) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ □ valOk (y 10) -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [v]) n -∗
       WP (AExpr.run ⟨&vm_call_body+0x304#64, y, g⟩) {{ Φ }} := by
@@ -109,7 +109,7 @@ theorem un_fb {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {v
   ihave Hfr := Hfc $$ HW
   sl_regs w hw
   iapply un_st (v := v) hfx (hb.clob (by rw [← hw]; eclobu (fun _ _ => rfl))) hg
-    (fun h => by rw [show w 10 = y 10 by rw [← hw]; sl_simp]; exact hR h) $$ HR IH [] [Hv Hsl Hfr]
+    (by rw [show w 10 = y 10 by rw [← hw]; sl_simp]; exact hR) $$ HR IH [] [Hv Hsl Hfr]
   · rw [show w 10 = y 10 by rw [← hw]; sl_simp]; iexact Hr
   unfold rsRes; iframe; ipureintro; exact hs
 
@@ -117,7 +117,7 @@ set_option hygiene false in
 macro "un_go" : tactic => `(tactic| (
   sl_regs w hw
   iapply un_fb hfx (hrs.clob (by rw [← hw]; eclobu hx1)) (hg.trans hf1)
-    (fun h => by rw [show w 10 = x1 10 by rw [← hw]; sl_simp]; exact hR1 h) $$ HR IH [] Hs
+    (by rw [show w 10 = x1 10 by rw [← hw]; sl_simp]; exact hR1) $$ HR IH [] Hs
   rw [show w 10 = x1 10 by rw [← hw]; sl_simp]; iexact Hr))
 
 set_option maxHeartbeats 16000000 in
@@ -159,8 +159,11 @@ spec_holds op_unop := by
   · rw [show z 11 = v by subst hz; sl_simp]; iexact Htv
   iintro %x1 %f1 %⟨hc1, hf1⟩ #Hr %hP Hl HW HJ
   sl_ret hz
-  have hR1 : fi.fc.byte pc = 28 → Bc.IsBool (x1 10) := fun h =>
-    hP (by rw [show z 10 = BitVec.ofNat 64 (fi.fc.byte pc) by subst hz; sl_simp; exact h8, h]; rfl)
+  have e10 : z 10 = BitVec.ofNat 64 (fi.fc.byte pc) := by subst hz; sl_simp; exact h8
+  have e11 : z 11 = v := by subst hz; sl_simp
+  rw [e10, e11] at hP
+  have hR1 : Bc.UnRes (fi.fc.byte pc) v (x1 10) :=
+    ⟨fun h => hP.1 (by rw [h]; rfl), fun h => hP.2 (by rw [h]; rfl)⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
@@ -181,7 +184,7 @@ set_option maxHeartbeats 16000000 in
 /-- `40004aec`: record the feedback bits `a5` and call `rt_get_length` on the top of the stack. -/
 theorem gl_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {v : BitVec 64}
     {n : Nat} (hfx : Fix fi a E m) (hxf : XF x nj d) (hb : UH0 x y fi p a pc ls st) (hg : FKeep f g)
-    (hgl : fi.fc.byte pc ≠ 28) :
+    (hgl : fi.fc.byte pc = 41) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [v]) n -∗
       WP (AExpr.run ⟨&vm_call_body+0x498#64, y, g⟩) {{ Φ }} := by
@@ -232,14 +235,14 @@ theorem gl_call {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   · iframe Hv Ht; iexact Htv
   sl_step Hc
   sl_regs w hw
-  iapply un_st (v := v) hfx (hb.clob (by rw [← hw]; eclobu hx1)) hg (fun h => absurd h hgl) $$ HR IH [] [Hv Hsl Hfr]
+  iapply un_st (v := v) hfx (hb.clob (by rw [← hw]; eclobu hx1)) hg ⟨fun h => by omega, fun h => by omega⟩ $$ HR IH [] [Hv Hsl Hfr]
   · rw [show w 10 = x1 10 by rw [← hw]; sl_simp]; iexact Hr
   unfold rsRes; rw [← List.append_assoc]; iframe; ipureintro; exact ⟨hls, hd, hsm, hm⟩
 
 set_option hygiene false in
 macro "gl_go" : tactic => `(tactic| (
   sl_regs w hw
-  iapply gl_call hfx hxf (hrs.clob (by rw [← hw]; eclobu (fun _ _ => rfl))) hg (by rw [hop]; decide) $$ HR IH Hs))
+  iapply gl_call hfx hxf (hrs.clob (by rw [← hw]; eclobu (fun _ _ => rfl))) hg hop $$ HR IH Hs))
 
 set_option maxHeartbeats 16000000 in
 

@@ -25,8 +25,10 @@ theorem roImg_bytes {pm : Perm} (j : Nat) (s : List Byte)
 /-- The jump table's targets for the comparisons. -/
 def CmpT (p : BitVec 64) : Prop :=
   p = &rt_binop+0x48#64 ∨ p = &rt_binop+0xc0#64 ∨ p = &rt_binop+0x37c#64 ∨ p = &rt_binop+0x398#64 ∨ p = &rt_binop+0x2e8#64
-/-- What `rt_binop(op, …)` returns besides a valid value: a boolean for the comparisons. -/
-def boP (o r : BitVec 64) : Prop := 19 ≤ o.toNat ∧ o.toNat ≤ 26 → isBoolV r
+/-- What `rt_binop(op, a, b)` returns besides a valid value: a boolean for the comparisons, and
+the exact int32 result for the bitwise operators on int32s. -/
+def boP (o a b r : BitVec 64) : Prop :=
+  (19 ≤ o.toNat ∧ o.toNat ≤ 26 → isBoolV r) ∧ (Bc.IsInt a → Bc.IsInt b → ioQ o.toNat a b r)
 set_option hygiene false in
 /-- Assemble `boM` from the frame pieces. -/
 local macro "bo_mk" : tactic => `(tactic| (
@@ -52,7 +54,7 @@ spec_theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → I
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * boW nj ≤ (x 2).toNat)
     (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (boW nj) -∗ rtWorld -∗ joinSt nj -∗ boK x f nj Φ (boP (x 10)) -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (boW nj) -∗ rtWorld -∗ joinSt nj -∗ boK x f nj Φ (boP (x 10) (x 11) (x 12)) -∗
       WP (AExpr.run ⟨&rt_binop#64, x, f⟩) {{ Φ }}
 
 end SafeJIT.Sep

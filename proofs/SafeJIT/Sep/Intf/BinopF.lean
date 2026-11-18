@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Binop
+import SafeJIT.Sep.BcSem
 
 /-! The interface of `SafeJIT.Sep.BinopF`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -135,8 +136,9 @@ spec_theorem bo_num {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
     ⊢ □ rtCtx pm -∗ boM x f nj Φ -∗ WP (AExpr.run ⟨&rt_binop+0x104#64, y, g⟩) {{ Φ }}
 
 /-- `40009568`: box the `int32` in `a0` and return. -/
-spec_theorem bo_int {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
-    ⊢ □ textCode -∗ boM x f nj Φ -∗ WP (AExpr.run ⟨&rt_binop+0x17c#64, y, g⟩) {{ Φ }}
+spec_theorem bo_int {y g : Nat → BitVec 64} {P : BitVec 64 → Prop} (hy : BO x y) (hg : FKeep f g)
+    (hP : P (Bc.mkInt (Bc.lo32 (y 10))) := by trivial) :
+    ⊢ □ textCode -∗ boM x f nj Φ P -∗ WP (AExpr.run ⟨&rt_binop+0x17c#64, y, g⟩) {{ Φ }}
 
 end bo
 

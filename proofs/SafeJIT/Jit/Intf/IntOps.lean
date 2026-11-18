@@ -249,6 +249,101 @@ theorem ScrSegP.bind {P : JS → (Nat → BitVec 64) → Prop} {m1 m2 : JM Unit}
       icases K with ⟨-, K⟩
       iapply K $$ %x'' %f'' %⟨a, fkeep_trans hf' b, hP⟩
 
+theorem lo32_sext (v : BitVec 64) : Sep.Bc.lo32 ((v.extractLsb' 0 32).signExtend 64) = Sep.Bc.lo32 v := by
+  unfold Sep.Bc.lo32; bv_decide
+
+/-- The int `boxWr` makes of `v` (with `S2 = INT_BOX`). -/
+abbrev boxV (v : BitVec 64) : BitVec 64 := ((v <<< 32) >>> 32) ||| INT_BOX
+
+open Std.Do in
+/-- Like `ScrSegP`, but `P s x x'` may also relate the registers `x'` at the end to the initial
+ones `x`. -/
+def ScrSegV (P : JS → (Nat → BitVec 64) → (Nat → BitVec 64) → Prop) (m : JM Unit) : Prop :=
+  (∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ m ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄) ∧
+  ∀ {ε : JEnv} {Φ : Byte → IP} {q : Nat} {s : JS} {x f : Nat → BitVec 64} {ls : List (BitVec 64)},
+    StW s → CF ε.i q s (exec m ε.i s).2 → RegsOk ε x ls →
+    ⊢ codeAt ε.B (compile ε.i).buf -∗
+      ((∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ls ∧ FKeep f f' ∧ (exec m ε.i s).2.guards ≠ []) -∗
+          WP (AExpr.run ⟨ipc ε.B q, x', f'⟩) {{ Φ }}) ∧
+       (∀ x' f', Iris.BI.BIBase.pure (RegsOk ε x' ls ∧ FKeep f f' ∧ P s x x') -∗
+          WP (AExpr.run ⟨ipc ε.B (exec m ε.i s).2.buf.length, x', f'⟩) {{ Φ }})) -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+
+open Std.Do in
+theorem ScrSegV.bind {P Q R : JS → (Nat → BitVec 64) → (Nat → BitVec 64) → Prop} {m1 m2 : JM Unit}
+    (h1 : ScrSegV P m1) (h2 : ScrSegV Q m2)
+    (hR : ∀ i s x y z, P s x y → Q (exec m1 i s).2 y z → R s x z) : ScrSegV R (m1 >>= fun _ => m2) := by
+  refine ⟨fun σ => Std.Do.Triple.bind m1 (fun _ => m2) (h1.1 σ) (fun _ => h2.1 σ), ?_⟩
+  intro ε Φ q s x f ls hs hc hr
+  obtain ⟨c0, c1⟩ := CF.bind (f := fun _ => m2) h1.1 h2.1 hs hc
+  have hs1 := (ext_exec h1.1 ε.i hs).sw
+  simp only [exec_bind] at c1 ⊢
+  iintro #Hc K
+  iapply (h1.2 hs c0 hr) $$ Hc
+  isplit
+  · iintro %x' %f' %⟨hr', hf', hg⟩
+    icases K with ⟨K, -⟩
+    iapply K $$ %x' %f' %⟨hr', hf', Ext.guards_ne (ext_exec h2.1 ε.i hs1) hg⟩
+  · iintro %x' %f' %⟨hr', hf', hP⟩
+    iapply (h2.2 (f := f') hs1 c1 hr') $$ Hc
+    isplit
+    · iintro %x'' %f'' %⟨a, b, c⟩
+      icases K with ⟨K, -⟩
+      iapply K $$ %x'' %f'' %⟨a, fkeep_trans hf' b, c⟩
+    · iintro %x'' %f'' %⟨a, b, hQ⟩
+      icases K with ⟨-, K⟩
+      iapply K $$ %x'' %f'' %⟨a, fkeep_trans hf' b, hR ε.i s x x' x'' hP hQ⟩
+
+theorem ScrSegV.mono {P Q : JS → (Nat → BitVec 64) → (Nat → BitVec 64) → Prop} {m : JM Unit}
+    (h : ScrSegV P m) (hPQ : ∀ s x y, P s x y → Q s x y) : ScrSegV Q m := by
+  refine ⟨h.1, ?_⟩
+  intro ε Φ q s x f ls hs hc hr
+  iintro #Hc K
+  iapply (h.2 hs hc hr) $$ Hc
+  isplit
+  · iintro %x' %f' %hh
+    icases K with ⟨K, -⟩
+    iapply K $$ %x' %f' %hh
+  · iintro %x' %f' %⟨a, b, c⟩
+    icases K with ⟨-, K⟩
+    iapply K $$ %x' %f' %⟨a, b, hPQ _ _ _ c⟩
+
+theorem ScrSegV.ofScr {m : JM Unit} (h : ScrSeg m) : ScrSegV (fun _ _ _ => True) m := by
+  refine ⟨h.1, ?_⟩
+  intro ε Φ q s x f ls hs hc hr
+  iintro #Hc K
+  iapply (h.2 (f := f) hs hc hr) $$ Hc
+  isplit
+  · iintro %x' %f' %hh
+    icases K with ⟨K, -⟩
+    iapply K $$ %x' %f' %hh
+  · iintro %x' %f' %⟨a, b⟩
+    icases K with ⟨-, K⟩
+    iapply K $$ %x' %f' %⟨a, b, trivial⟩
+
+open Std.Do in
+theorem ScrSegV.instr {m : JM Unit} {rd : Nat} (hrd : rd ∈ callerSaved) (h0 : rd ≠ 0)
+    (hsp : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ m ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄) (g : (Nat → BitVec 64) → BitVec 64)
+    (hw : ∀ {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP},
+      StW s → CF i q s (exec m i s).2 →
+      ⊢ codeAt B (compile i).buf -∗
+        ▷ WP (AExpr.run ⟨ipc B (exec m i s).2.buf.length, updX x rd (g x), f⟩) {{ Φ }} -∗
+        WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) {{ Φ }}) :
+    ScrSegV (fun _ x x' => x' rd = g x) m := by
+  refine ⟨hsp, ?_⟩
+  intro ε Φ q s x f ls hs hc hr
+  iintro #Hc K
+  iapply (hw hs hc) $$ Hc
+  iintro !>
+  icases K with ⟨-, K⟩
+  iapply K $$ %_ %_ %⟨hr.upd hrd _, (fun _ _ => rfl), updX_same _ _ _ h0⟩
+
+open Std.Do in
+/-- `guardInt r k` also sign-extends `r` and leaves the registers other than `r` and `T0` alone. -/
+spec_theorem scrV_guardInt {r : Nat} {k : Int} (hrc : r ∈ callerSaved) (h1 : r < 32) (hT : r ≠ T0) :
+    ScrSegV (fun s x x' => GIntOk r k s x ∧ x' r = ((x r).extractLsb' 0 32).signExtend 64 ∧
+      ∀ j, j ≠ r → j ≠ T0 → x' j = x j) (guardInt r k)
+
 open Std.Do in
 spec_theorem scrP_guardInt {r : Nat} {k : Int} (hrc : r ∈ callerSaved) (h1 : r < 32) (hT : r ≠ T0) :
     ScrSegP (GIntOk r k) (guardInt r k)
@@ -340,7 +435,9 @@ spec_theorem wp_BinIA {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
+      KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1)
+        (RRes ls st (fun r => Sep.Bc.IsInt a → Sep.Bc.IsInt b → ∀ w,
+          Sep.Bc.bitOp op (Sep.Bc.lo32 a) (Sep.Bc.lo32 b) = some w → r = Sep.Bc.mkInt w)) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 

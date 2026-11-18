@@ -653,6 +653,108 @@ theorem scrP_g2' (k : Nat) :
   scrP_g2 (scrP_guardInt (by decide) (by decide) (by decide))
 
 open Std.Do in
+spec_holds scrV_guardInt := by
+  refine ⟨fun σ => guardInt_spec _ _ σ, ?_⟩
+  intro ε Φ q s x f ls hs hc hr
+  iintro #Hc K
+  iapply (wp_guardInt (x := x) (f := f) h1 hT hs hr.2.2.2.2.2.1 hc) $$ Hc
+  iintro !>
+  isplit
+  · iintro %hg
+    icases K with ⟨K, -⟩
+    iapply K $$ %_ %f %⟨hr.upd (show T0 ∈ callerSaved by decide) _, (fun _ _ => rfl), hg⟩
+  · iintro %hI
+    icases K with ⟨-, K⟩
+    have hr0 : r ≠ 0 := by rintro rfl; exact absurd hrc (by decide)
+    have hR : RegsOk ε (updX (if s.stype.getD k.toNat 0 = AT_INT then x
+        else updX x T0 (x r >>> BitVec.ofInt 6 (48 : Int))) r ((x r).extractLsb' 0 32 |>.signExtend 64)) ls := by
+      split
+      · exact hr.upd hrc _
+      · exact (hr.upd (show T0 ∈ callerSaved by decide) _).upd hrc _
+    iapply K $$ %_ %f %⟨hR, (fun _ _ => rfl), hI, updX_same _ _ _ hr0, fun j hj hjT => by
+      rw [updX_ne _ _ _ _ hj]; split
+      · rfl
+      · exact updX_ne _ _ _ _ hjT⟩
+
+/-- The bitwise operators of `genIntArith` compute `bitOp` of the low 32 bits of `A0` and `A1`. -/
+def ArithV (op : Nat) (y z : Nat → BitVec 64) : Prop :=
+  ∀ w, Sep.Bc.bitOp op (Sep.Bc.lo32 (y A0)) (Sep.Bc.lo32 (y A1)) = some w → boxV (z A3) = Sep.Bc.mkInt w
+
+set_option maxHeartbeats 1000000 in
+theorem scrV_genIntArith (op : Nat) : ScrSegV (fun _ y z => ArithV op y z) (genIntArith op) := by
+  have cA3 : A3 ∈ callerSaved := by decide
+  by_cases hb : 13 ≤ op ∧ op ≤ 17
+  · have : op = 13 ∨ op = 14 ∨ op = 15 ∨ op = 16 ∨ op = 17 := by omega
+    have hA3 : A3 < 32 := by decide
+    have hA0 : A0 < 32 := by decide
+    have hA1 : A1 < 32 := by decide
+    rcases this with rfl | rfl | rfl | rfl | rfl
+    · rw [show genIntArith 13 = AND A3 A0 A1 from rfl]
+      refine (ScrSegV.instr cA3 (by decide) (fun σ => by rw [AND_eq hA3 hA0 hA1]; exact put_spec _ σ)
+        (fun x => x A0 &&& x A1) (fun hs hc => wp_AND (E := ⊤) hA3 hA0 hA1 hs hc)).mono ?_
+      intro _ y z h w hw
+      simp only [Sep.Bc.bitOp, Option.some.injEq, reduceIte] at hw
+      subst hw; rw [h]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
+    · rw [show genIntArith 14 = OR A3 A0 A1 from rfl]
+      refine (ScrSegV.instr cA3 (by decide) (fun σ => by rw [OR_eq hA3 hA0 hA1]; exact put_spec _ σ)
+        (fun x => x A0 ||| x A1) (fun hs hc => wp_OR (E := ⊤) hA3 hA0 hA1 hs hc)).mono ?_
+      intro _ y z h w hw
+      simp only [Sep.Bc.bitOp, Option.some.injEq, reduceIte, Nat.reduceEqDiff] at hw
+      subst hw; rw [h]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
+    · rw [show genIntArith 15 = XOR A3 A0 A1 from rfl]
+      refine (ScrSegV.instr cA3 (by decide) (fun σ => by rw [XOR_eq hA3 hA0 hA1]; exact put_spec _ σ)
+        (fun x => x A0 ^^^ x A1) (fun hs hc => wp_XOR (E := ⊤) hA3 hA0 hA1 hs hc)).mono ?_
+      intro _ y z h w hw
+      simp only [Sep.Bc.bitOp, Option.some.injEq, reduceIte, Nat.reduceEqDiff] at hw
+      subst hw; rw [h]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
+    · rw [show genIntArith 16 = SLLW A3 A0 A1 from rfl]
+      refine (ScrSegV.instr cA3 (by decide) (fun σ => by rw [SLLW_eq hA3 hA0 hA1]; exact put_spec _ σ)
+        (fun x => ((x A0).extractLsb' 0 32 <<< (x A1).extractLsb' 0 5).signExtend 64)
+        (fun hs hc => wp_SLLW (E := ⊤) hA3 hA0 hA1 hs hc)).mono ?_
+      intro _ y z h w hw
+      simp only [Sep.Bc.bitOp, Option.some.injEq, reduceIte, Nat.reduceEqDiff] at hw
+      subst hw; rw [h]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
+    · rw [show genIntArith 17 = SRAW A3 A0 A1 from rfl]
+      refine (ScrSegV.instr cA3 (by decide) (fun σ => by rw [SRAW_eq hA3 hA0 hA1]; exact put_spec _ σ)
+        (fun x => (((x A0).extractLsb' 0 32).sshiftRight ((x A1).extractLsb' 0 5).toNat).signExtend 64)
+        (fun hs hc => wp_SRAW (E := ⊤) hA3 hA0 hA1 hs hc)).mono ?_
+      intro _ y z h w hw
+      simp only [Sep.Bc.bitOp, Option.some.injEq, reduceIte, Nat.reduceEqDiff] at hw
+      subst hw; rw [h]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
+  · exact (ScrSegV.ofScr (scr_genIntArith op)).mono fun _ _ _ _ w hw => absurd (Sep.Bc.bitOp_range hw) hb
+
+theorem guardInt_stype_succ {k : Nat} {i : JIn} {s : JS} :
+    (exec (guardInt A0 (k : Int)) i s).2.stype.getD (k + 1) 0 = s.stype.getD (k + 1) 0 := by
+  by_cases hb : s.stype.getD k 0 = AT_INT
+  · rw [(guardInt_types_triv (r := A0) (i := i) hb).1]
+  · rw [(guardInt_types (r := A0) (i := i) hb).1]
+    simp [List.getD_eq_getElem?_getD]
+
+/-- `intG` with the values of the bitwise operators. -/
+theorem scrV_intG (op k : Nat) :
+    ScrSegV (fun s x x' => GIntOk A0 (k : Int) s x ∧ GIntOk A1 ((k : Int) + 1) s x ∧
+      ∀ w, Sep.Bc.bitOp op (Sep.Bc.lo32 (x A0)) (Sep.Bc.lo32 (x A1)) = some w →
+        boxV (x' A3) = Sep.Bc.mkInt w) (intG op k) := by
+  unfold intG
+  refine ScrSegV.bind (scrV_guardInt (r := A0) (k := (k : Int)) (by decide) (by decide) (by decide))
+    (ScrSegV.bind (scrV_guardInt (r := A1) (k := (k : Int) + 1) (by decide) (by decide) (by decide))
+      (scrV_genIntArith op)
+      (R := fun s y z => GIntOk A1 ((k : Int) + 1) s y ∧ ∀ w,
+        Sep.Bc.bitOp op (Sep.Bc.lo32 (y A0)) (Sep.Bc.lo32 (y A1)) = some w → boxV (z A3) = Sep.Bc.mkInt w)
+      ?_) ?_
+  · intro i s y y' z ⟨hg, h1, h2⟩ hQ
+    refine ⟨hg, fun w hw => hQ w ?_⟩
+    rw [h1, lo32_sext, h2 A0 (by decide) (by decide)]; exact hw
+  · intro i s x y z ⟨hg, h1, h2⟩ ⟨hg2, hQ⟩
+    refine ⟨hg, ?_, fun w hw => hQ w ?_⟩
+    · unfold GIntOk at hg2 ⊢
+      rw [h2 A1 (by decide) (by decide), show ((k : Int) + 1).toNat = k + 1 by omega,
+        guardInt_stype_succ] at hg2
+      rw [show ((k : Int) + 1).toNat = k + 1 by omega]
+      exact hg2
+    · rw [h1, lo32_sext, h2 A1 (by decide) (by decide)]; exact hw
+
+open Std.Do in
 theorem intG_spec (op k : Nat) (σ : Snap) : ⦃fun _ s => ⌜Pre σ s⌝⦄ intG op k ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄ :=
   (scr_intG op k).1 σ
 
@@ -789,7 +891,9 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 =
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (intA op st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (intA op st.length) ε.i s).2 ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (intA op st.length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
+      KF ε Φ (exec (intA op st.length) ε.i s).2 (st.length + 1)
+        (RRes ls st (fun r => Sep.Bc.IsInt a → Sep.Bc.IsInt b → ∀ w,
+          Sep.Bc.bitOp op (Sep.Bc.lo32 a) (Sep.Bc.lo32 b) = some w → r = Sep.Bc.mkInt w)) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold intA at hc ⊢
@@ -803,7 +907,7 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 =
   have s1 := (ext_exec (intG_spec op st.length) ε.i hs).sw
   ihave %hsrc := tyOk_src $$ Ht
   have ir := fun hP => (intRef_intG op ε.i s hsrc hP hva hvb).prefix
-  have W := (scrP_intG op st.length).2 (Φ := Φ) (f := f) hs c0 hr
+  have W := (scrV_intG op st.length).2 (Φ := Φ) (f := f) hs c0 hr
   simp only [exec_bind] at c1 ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (intG op st.length) ε.i s).2 = s2 := ⟨_, rfl⟩
   rw [hs2] at c1 s1 ir W
@@ -819,9 +923,9 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 =
   · iintro %x' %f' %⟨hr', hf', hg⟩
     unfold KD
     iapply D $$ %(by simpa using hg) %x' %f' %⟨hr', hf.trans hf'⟩ R
-  · iintro %x' %f' %⟨hr', hf', hP⟩
+  · iintro %x' %f' %⟨hr', hf', hP1, hP2, hV⟩
     replace hf := hf.trans hf'
-    replace ir := ir hP
+    replace ir := ir ⟨hP1, hP2⟩
     iapply (wp_boxWr (show A3 < 32 by decide) (by decide) (by decide) cb) $$ Hc
     iintro !>
     rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
@@ -836,7 +940,10 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 =
     iintro !> R
     unfold KF
     simp only [List.length_append, boxWr, List.length_cons, List.length_nil]
-    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _, rfl⟩ [] R HV
+    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _,
+      fun _ _ w hw => by
+        rw [show x' S2 = INT_BOX from hr'.2.2.2.1, updX_same _ _ _ (by decide)]
+        rw [← hva, ← hvb] at hw; exact hV w hw, rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s2) (t := AT_INT) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_int ir)

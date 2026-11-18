@@ -123,7 +123,10 @@ spec_holds bo_int := by
   iapply K $$ %z %g [] [] [] [HU H1 HS H7 H8 H9 Hl] HW HJ
   · ipureintro; exact ⟨by subst hz; restore_clob hyA, hg⟩
   · iapply isNum_valOk; subst hz; sl_simp; rw [(hyA 0 (by decide)).trans hx0]; unfold IsNum; right; bv_decide
-  · ipureintro; trivial
+  · ipureintro
+    have e : z 10 = Bc.mkInt (Bc.lo32 (y 10)) := by
+      subst hz; sl_simp; rw [(hyA 0 (by decide)).trans hx0]; unfold Bc.mkInt Bc.lo32; bv_decide
+    rw [e]; exact hP
   iapply bo_close x nj hsl
   iframe Hl
   isplitl [HU]; · iexact HU

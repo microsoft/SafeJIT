@@ -18,8 +18,9 @@ abbrev uoK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 6
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗ ⌜P (x' 10)⌝ -∗
     slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) -∗ rtWorld -∗ joinSt nj -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
-/-- `rt_unop`'s result predicate: `!` returns a boolean. -/
-def uoP (o r : BitVec 64) : Prop := o.toNat = 28 → isBoolV r
+/-- `rt_unop`'s result predicate: `!` returns a boolean, and `~` of an int32 its complement. -/
+def uoP (o a r : BitVec 64) : Prop :=
+  (o.toNat = 28 → isBoolV r) ∧ (o.toNat = 29 → Bc.IsInt a → r = Bc.mkInt (~~~ Bc.lo32 a))
 theorem uo_close (x : Nat → BitVec 64) (nj : Nat) (hsl : 8 * uoW nj ≤ (x 2).toNat) {c : BitVec 64} :
     (word8 (x 2 - 16) ∗ sv (x 2 - 8) c) ∗ slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (t32W nj) ⊢
       slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) := by
@@ -74,7 +75,7 @@ macro "uo_tn" : tactic => `(tactic| (
   · iframe Hlo; iapply slots_mv (by rw [hz2]) $$ Hl))
 set_option hygiene false in
 /-- At `40009a70`: `~a0`, boxed as an `int32`, and return. -/
-macro "uo_bn_fin" hxA:ident hf:term : tactic => `(tactic| (
+macro "uo_bn_fin" hxA:ident hf:term:max hp:tacticSeq : tactic => `(tactic| (
   sl_step Hc with H1
   iterate 8 sl_step Hc
   sl_regs v hv
@@ -82,7 +83,7 @@ macro "uo_bn_fin" hxA:ident hf:term : tactic => `(tactic| (
   · ipureintro; exact ⟨by subst hv; restore_clob $hxA, $hf⟩
   · iapply isNum_valOk
     subst hv; sl_simp; unfold IsNum; right; bv_decide
-  · ipureintro; trivial
+  · ipureintro; ($hp)
   iapply uo_close x nj hsl
   iframe Hl H0
   iapply ptsN_mv (by bv_omega) $$ H1))
@@ -103,7 +104,7 @@ spec_theorem rt_unop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP
     (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗
       slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) -∗ rtWorld -∗ joinSt nj -∗
-      uoK x f nj Φ (uoP (x 10)) -∗
+      uoK x f nj Φ (uoP (x 10) (x 11)) -∗
       WP (AExpr.run ⟨&rt_unop#64, x, f⟩) {{ Φ }}
 
 end SafeJIT.Sep

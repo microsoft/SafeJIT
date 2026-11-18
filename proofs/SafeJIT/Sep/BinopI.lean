@@ -18,9 +18,10 @@ variable [HG : HeapGS]
 
 set_option hygiene false in
 /-- Continue in `bo_i2` at `pc`. -/
-macro "bo_to2" pc:term:max : tactic => `(tactic| (
+macro "bo_to2" pc:term:max o:term:max hk:tacticSeq : tactic => `(tactic| (
   sl_regs v hv
-  iapply bo_i2 hx0 hgp hsp hsl (y := v) (pc := $pc) hnj ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩
+  ihave K := boK_mono (Q := fun r => Bc.IsInt (x 12) → ioQ $o (v 8) (x 12) r) (by $hk) $$ K
+  iapply bo_i2 hx0 hgp hsp hsl (y := v) (pc := $pc) (o := $o) hnj ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩
     hgK (by subst hv; sl_simp; first | exact h9 | exact hc9) (by simp) $$ HC HΦ Hb
   isplitl [HU H1 HS H7 H8 H9]
   · isplitl [HU]; · iexact HU
@@ -29,13 +30,13 @@ macro "bo_to2" pc:term:max : tactic => `(tactic| (
   iframe Hl HW HJ K))
 
 set_option hygiene false in
-macro "bo_iopp" pc:term:max : tactic => `(tactic| (
+macro "bo_iopp" pc:term:max o:term:max : tactic => `(tactic| (
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_cases h1
-  · bo_to2 $pc
+  · bo_to2 $pc $o (intro r hq ha hb w hw; refine hq hb w ?_; rw [← hw]; congr 1; subst hv; sl_simp; rw [h11]; unfold Bc.lo32; bv_decide)
   bo_t32 (x 11) Ha
   sl_step Hc
-  bo_to2 $pc))
+  bo_to2 $pc $o (intro r _ ha; exfalso; unfold Bc.IsInt at ha; rw [h11] at h1; exact h1 ha)))
 
 section bo
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
@@ -44,11 +45,12 @@ include hx0 hgp hsp hsl
 
 set_option maxHeartbeats 16000000 in
 /-- The second halves of `&`, `|`, `^`, `>>`, `<<`: `to_int32(b)`, then the operation. -/
-theorem bo_i2 {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
+theorem bo_i2 {y g : Nat → BitVec 64} {pc : Addr} {o : Nat} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12)
-    (hpc : pc = &rt_binop+0x15c#64 ∨ pc = &rt_binop+0x1c0#64 ∨ pc = &rt_binop+0x200#64 ∨ pc = &rt_binop+0x240#64 ∨
-      pc = &rt_binop+0x280#64) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
+    (hpc : (pc = &rt_binop+0x15c#64 ∧ o = 13) ∨ (pc = &rt_binop+0x1c0#64 ∧ o = 14) ∨ (pc = &rt_binop+0x200#64 ∧ o = 15) ∨
+      (pc = &rt_binop+0x240#64 ∧ o = 17) ∨ (pc = &rt_binop+0x280#64 ∧ o = 16)) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 12) -∗
+      boM x f nj Φ (fun r => Bc.IsInt (x 12) → ioQ o (y 8) (x 12) r) -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hb ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
@@ -56,13 +58,13 @@ theorem bo_i2 {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : BO
   have hcA := hy.1
   have hgK := hg
   have hg0 := hg
-  rcases hpc with rfl | rfl | rfl | rfl | rfl
-  · bo_i2p
-  · bo_i2p
-  · bo_i2p
-  · bo_i2p
+  rcases hpc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · bo_i2p 13
+  · bo_i2p 14
+  · bo_i2p 15
+  · bo_i2p 17
   · sl_step Hc
-    bo_i2p
+    bo_i2p 16
 
 set_option maxHeartbeats 16000000 in
 
@@ -73,12 +75,12 @@ spec_holds bo_iop := by
   have hcA := hy.1
   have hgK := hg
   have hg0 := hg
-  rcases hpc with rfl | rfl | rfl | rfl | rfl
-  · bo_iopp &rt_binop+0x15c#64
-  · bo_iopp &rt_binop+0x1c0#64
-  · bo_iopp &rt_binop+0x200#64
-  · bo_iopp &rt_binop+0x240#64
-  · bo_iopp &rt_binop+0x280#64
+  rcases hpc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · bo_iopp &rt_binop+0x15c#64 13
+  · bo_iopp &rt_binop+0x1c0#64 14
+  · bo_iopp &rt_binop+0x200#64 15
+  · bo_iopp &rt_binop+0x240#64 17
+  · bo_iopp &rt_binop+0x280#64 16
 
 set_option maxHeartbeats 16000000 in
 /-- The second half of `>>>`. -/
