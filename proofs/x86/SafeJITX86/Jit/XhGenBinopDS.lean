@@ -36,7 +36,7 @@ of `jump_to_pc_if`. -/
 spec_theorem xgbd_cmp_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm} {os : OS} {i : Jit.JIn} {s2 : Jit.JS} {op d : Nat}
     {br : Option (Nat × Nat)}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a53d#64) (h8 : (f .GPR)[8]! = p)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a53d#64)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (d - 2))
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 (d - 1))
