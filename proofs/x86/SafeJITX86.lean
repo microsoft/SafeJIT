@@ -1006,3 +1006,12 @@ import SafeJITX86.Jit.XJcIterOpObjSF
 import SafeJITX86.Jit.XJcIterOpObjST
 import SafeJITX86.Jit.XJcIterOpObjSX
 import SafeJITX86.Jit.XJcIterOpObjS
+import SafeJITX86.Jit.XhGenBinopIDivM
+import SafeJITX86.Jit.XhGenBinopIDivC
+import SafeJITX86.Jit.XhGenBinopIDivD
+import SafeJITX86.Jit.XhGenBinopIDivE
+import SafeJITX86.Jit.XhGenBinopIDivB
+import SafeJITX86.Jit.XhGenBinopIDivP
+import SafeJITX86.Jit.XhGenBinopIDivQ
+import SafeJITX86.Jit.XhGenBinopIDivR
+import SafeJITX86.Jit.XhGenBinopIDiv
