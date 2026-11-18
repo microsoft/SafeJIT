@@ -297,3 +297,136 @@ theorem xje_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p : Addr}
     by rw [hg3]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact c6_15⟩ [V0 V1 V2 V3 V4 V5] B
   simp only [xjcSv, hG, ptsN_eq_bytes]
   iframe
+
+theorem xje_zp {a b : Addr} (n k : Nat) (hb : a + BitVec.ofNat 64 n = b)
+    (hz : List.replicate n (0 : Byte) = bytesOf n (0 : BitVec (8 * n))) :
+    bytesAt a rwPerm (List.replicate (n + k) 0) ⊢ ptsN a (.own 1) rwPerm n 0 ∗ bytesAt b rwPerm (List.replicate k 0) := by
+  subst hb; rw [ptsN_eq_bytes, ← hz]; exact (bytesAt_replicate_add a n k).1
+
+/-- The zeroed `struct J` at `S + 0x60`, field by field. -/
+theorem xje_zsplit {S : Addr} : bytesAt (S + 0x60#64) rwPerm (List.replicate 352 0) ⊢
+    ptsN (S + 0x60#64) (.own 1) rwPerm 8 0 ∗ ptsN (S + 0x68#64) (.own 1) rwPerm 8 0 ∗
+    ptsN (S + 0x70#64) (.own 1) rwPerm 4 0 ∗ ptsN (S + 0x74#64) (.own 1) rwPerm 4 0 ∗
+    ptsN (S + 0x78#64) (.own 1) rwPerm 8 0 ∗ ptsN (S + 0x80#64) (.own 1) rwPerm 8 0 ∗
+    ptsN (S + 0x88#64) (.own 1) rwPerm 4 0 ∗ ptsN (S + 0x8c#64) (.own 1) rwPerm 4 0 ∗
+    ptsN (S + 0x90#64) (.own 1) rwPerm 4 0 ∗ ptsN (S + 0x94#64) (.own 1) rwPerm 4 0 ∗
+    bytesAt (S + 0x98#64) rwPerm (List.replicate 256 0) ∗
+    ptsN (S + 0x198#64) (.own 1) rwPerm 4 0 ∗ ptsN (S + 0x19c#64) (.own 1) rwPerm 4 0 ∗
+    ptsN (S + 0x1a0#64) (.own 1) rwPerm 8 0 ∗ ptsN (S + 0x1a8#64) (.own 1) rwPerm 8 0 ∗
+    ptsN (S + 0x1b0#64) (.own 1) rwPerm 8 0 ∗ ptsN (S + 0x1b8#64) (.own 1) rwPerm 1 0 ∗
+    anyBytes (S + 0x1b9#64) 7 := by
+  iintro H
+  ihave ⟨H0, H⟩ := xje_zp (b := S + 0x68#64) 8 344 (by bv_omega) (by decide) $$ H
+  ihave ⟨H1, H⟩ := xje_zp (b := S + 0x70#64) 8 336 (by bv_omega) (by decide) $$ H
+  ihave ⟨H2, H⟩ := xje_zp (b := S + 0x74#64) 4 332 (by bv_omega) (by decide) $$ H
+  ihave ⟨H3, H⟩ := xje_zp (b := S + 0x78#64) 4 328 (by bv_omega) (by decide) $$ H
+  ihave ⟨H4, H⟩ := xje_zp (b := S + 0x80#64) 8 320 (by bv_omega) (by decide) $$ H
+  ihave ⟨H5, H⟩ := xje_zp (b := S + 0x88#64) 8 312 (by bv_omega) (by decide) $$ H
+  ihave ⟨H6, H⟩ := xje_zp (b := S + 0x8c#64) 4 308 (by bv_omega) (by decide) $$ H
+  ihave ⟨H7, H⟩ := xje_zp (b := S + 0x90#64) 4 304 (by bv_omega) (by decide) $$ H
+  ihave ⟨H8, H⟩ := xje_zp (b := S + 0x94#64) 4 300 (by bv_omega) (by decide) $$ H
+  ihave ⟨H9, H⟩ := xje_zp (b := S + 0x98#64) 4 296 (by bv_omega) (by decide) $$ H
+  ihave ⟨HG, H⟩ := (bytesAt_replicate_add _ 256 40).1 $$ H
+  ihave H := bytesAt_mv (b := S + 0x198#64) (by bv_omega) $$ H
+  ihave ⟨H10, H⟩ := xje_zp (b := S + 0x19c#64) 4 36 (by bv_omega) (by decide) $$ H
+  ihave ⟨H11, H⟩ := xje_zp (b := S + 0x1a0#64) 4 32 (by bv_omega) (by decide) $$ H
+  ihave ⟨H12, H⟩ := xje_zp (b := S + 0x1a8#64) 8 24 (by bv_omega) (by decide) $$ H
+  ihave ⟨H13, H⟩ := xje_zp (b := S + 0x1b0#64) 8 16 (by bv_omega) (by decide) $$ H
+  ihave ⟨H14, H⟩ := xje_zp (b := S + 0x1b8#64) 8 8 (by bv_omega) (by decide) $$ H
+  ihave ⟨H15, H⟩ := xje_zp (b := S + 0x1b9#64) 1 7 (by bv_omega) (by decide) $$ H
+  ihave H := anyBytes_of (n := 7) (by simp) $$ H
+  iframe
+
+theorem xje_mvb {a b : Addr} {bs : List Byte} (h : a = b) : bytesAt a rwPerm bs ⊢ bytesAt b rwPerm bs :=
+  h ▸ .rfl
+
+theorem xje_mb {p : Addr} {n m : Nat} {bs cs : List Byte} (hn : n = m) (hb : bs = cs) :
+    mblock p n bs ⊢ mblock p m cs := hn ▸ hb ▸ .rfl
+
+theorem xje_i32z (n : Nat) : xjI32 ((List.replicate n (0 : Int)).map (BitVec.ofInt 32)) = List.replicate (4 * n) 0 := by
+  rw [xjn_zeros, List.map_replicate]; rfl
+
+theorem xje_b8z (n : Nat) : (List.replicate n (0 : Nat)).map (BitVec.ofNat 8) = List.replicate n (0 : Byte) := by
+  rw [List.map_replicate]; rfl
+
+/-- The `struct J` at `S + 0x60` after the four `xmalloc`s holds `initState i`. -/
+theorem xje_init {S pmp ps pq pl : Addr} {i : Jit.JIn} (hms : i.fc.maxStack ≤ 30001)
+    (hnl : i.fc.nlocals ≤ 65535) :
+    ptsN (S + 0x68#64) (.own 1) rwPerm 8 0 ∗ ptsN (S + 0x70#64) (.own 1) rwPerm 4 0 ∗
+    ptsN (S + 0x74#64) (.own 1) rwPerm 4 0 ∗ ptsN (S + 0x78#64) (.own 1) rwPerm 8 pmp ∗
+    mblock pmp (4 * i.fc.len) (List.replicate (4 * i.fc.len) 0) ∗
+    ptsN (S + 0x80#64) (.own 1) rwPerm 8 0 ∗ ptsN (S + 0x88#64) (.own 1) rwPerm 4 0 ∗
+    ptsN (S + 0x8c#64) (.own 1) rwPerm 4 0 ∗ ptsN (S + 0x90#64) (.own 1) rwPerm 4 0 ∗
+    ptsN (S + 0x94#64) (.own 1) rwPerm 4 0 ∗ bytesAt (S + 0x98#64) rwPerm (List.replicate 256 0) ∗
+    ptsN (S + 0x198#64) (.own 1) rwPerm 4 0 ∗ ptsN (S + 0x19c#64) (.own 1) rwPerm 4 0 ∗
+    ptsN (S + 0x1a0#64) (.own 1) rwPerm 8 ps ∗ ptsN (S + 0x1a8#64) (.own 1) rwPerm 8 pq ∗
+    ptsN (S + 0x1b0#64) (.own 1) rwPerm 8 pl ∗
+    mblock ps i.fc.maxStack (List.replicate i.fc.maxStack 0) ∗
+    mblock pq (4 * i.fc.maxStack) (List.replicate (4 * i.fc.maxStack) 0) ∗
+    mblock pl (max i.fc.nlocals 1) (List.replicate (max i.fc.nlocals 1) 0) ∗
+    ptsN (S + 0x1b8#64) (.own 1) rwPerm 1 0 ⊢ xjSt (S + 0x60#64) pmp (Jit.initState i) := by
+  iintro ⟨B8, B16, B20, P24, Mp, F32, F40, F44, D48, D52, Gs, G312, G316, T320, T328, T336, Ms, Mq, Ml, Fl⟩
+  unfold xjSt
+  simp only [Jit.initState]
+  isplitr
+  · ipureintro; simp
+  isplitl [B8 B16 B20]
+  · unfold xjBuf
+    iexists 0, 0
+    isplitr
+    · ipureintro; simp
+    ihave B8 := xje_mv (b := S + 0x60#64 + 8#64) (by bv_omega) $$ B8
+    ihave B16 := xje_mv (b := S + 0x60#64 + 16#64) (by bv_omega) $$ B16
+    ihave B20 := xje_mv (b := S + 0x60#64 + 20#64) (by bv_omega) $$ B20
+    iframe B8; iframe B16; iframe B20; iapply gbuf_nil0
+  isplitl [P24 Mp]
+  · unfold xjPcMap
+    ihave P24 := xje_mv (b := S + 0x60#64 + 24#64) (by bv_omega) $$ P24
+    iframe P24
+    rw [List.length_replicate, xje_i32z]
+    iexact Mp
+  isplitl [F32 F40 F44]
+  · unfold xjFix
+    iexists 0, 0
+    isplitr
+    · ipureintro; simp
+    ihave F32 := xje_mv (b := S + 0x60#64 + 32#64) (by bv_omega) $$ F32
+    ihave F40 := xje_mv (b := S + 0x60#64 + 40#64) (by bv_omega) $$ F40
+    ihave F44 := xje_mv (b := S + 0x60#64 + 44#64) (by bv_omega) $$ F44
+    iframe F32; iframe F40; iframe F44
+    simp only [Nat.mul_zero, xjFixW, List.flatMap_nil, xjI32, List.flatMap_nil, List.map_nil]
+    iapply gbuf_nil0
+  isplitl [D48 D52]
+  · unfold xjDE
+    ihave D48 := xje_mv (b := S + 0x60#64 + 48#64) (by bv_omega) $$ D48
+    ihave D52 := xje_mv (b := S + 0x60#64 + 52#64) (by bv_omega) $$ D52
+    iframe D48; iexact D52
+  isplitl [Gs G312 G316]
+  · unfold xjGuards
+    iexists List.replicate 64 0
+    isplitr
+    · ipureintro; simp
+    ihave Gs := xje_mvb (b := S + 0x60#64 + 56#64) (by bv_omega) $$ Gs
+    ihave G312 := xje_mv (b := S + 0x60#64 + 312#64) (by bv_omega) $$ G312
+    ihave G316 := xje_mv (b := S + 0x60#64 + 316#64) (by bv_omega) $$ G316
+    rw [← xjn_zeros 64]
+    iframe Gs; iframe G312; iexact G316
+  isplitl [T320 T328 T336 Ms Mq Ml]
+  · unfold xjTypes
+    iexists ps, pq, pl
+    isplitr
+    · ipureintro
+      have h1 : 1 ≤ max i.fc.nlocals 1 := Nat.le_max_right _ _
+      have h2 : max i.fc.nlocals 1 ≤ 65535 := Nat.max_le.2 ⟨hnl, by omega⟩
+      refine ⟨by simp, by simp; omega, by simpa using h1, by simp; omega, ?_, ?_, ?_⟩ <;> intro t ht <;>
+        simp only [List.length_replicate, List.mem_replicate] at ht ⊢ <;> omega
+    ihave T320 := xje_mv (b := S + 0x60#64 + 320#64) (by bv_omega) $$ T320
+    ihave T328 := xje_mv (b := S + 0x60#64 + 328#64) (by bv_omega) $$ T328
+    ihave T336 := xje_mv (b := S + 0x60#64 + 336#64) (by bv_omega) $$ T336
+    iframe T320; iframe T328; iframe T336
+    rw [List.length_replicate, List.length_replicate, List.length_replicate, xje_b8z, xje_b8z, xje_i32z]
+    iframe Ms; iframe Mq; iexact Ml
+  · unfold xjFailed
+    ihave Fl := xje_mv (b := S + 0x60#64 + 344#64) (by bv_omega) $$ Fl
+    simp only [Bool.false_eq_true, if_false]
+    iexact Fl
