@@ -824,6 +824,7 @@ import SafeJITX86.Jit.XhGenBinopDS
 import SafeJITX86.Jit.XhGenBinopDL
 import SafeJITX86.Jit.XhGenBinopDA
 import SafeJITX86.Jit.XhGenBinopDB
+import SafeJITX86.Jit.XhGenBinopD
 import SafeJITX86.Jit.Xh14IcC1
 import SafeJITX86.Jit.Xh14IcC2
 import SafeJITX86.Jit.Xh14IcC3
