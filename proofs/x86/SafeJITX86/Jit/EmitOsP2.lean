@@ -272,4 +272,60 @@ theorem xeo12_pM1a {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Ad
   rw [vector_set!_getElem!_self _ _ _ (by decide), hy, List.append_assoc, List.singleton_append]
   iexact K
 
+/-- The ModRM, SIB and displacement bytes (`x5 = (reg % 8) <<< 3 ||| rm % 8`, `r8 = rm % 8`). -/
+def xeoPM (mem : Bool) (x5 r8 : Nat) (disp : Int) : List Byte :=
+  if !mem then [BitVec.ofNat 8 (0xc0 ||| x5)] else
+    BitVec.ofNat 8 (SafeJIT.X86.Jit.modOf r8 disp <<< 6 ||| x5) ::
+      xeoPRm r8 (SafeJIT.X86.Jit.modOf r8 disp) disp
+
+set_option maxHeartbeats 8000000 in
+/-- The r/m operand (`0x40893c`): `test r14b, r14b; je 0x408b18; test r12d, r12d; jne 0x4089a8`. -/
+theorem xeo12_pMem {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
+    {x5 r8 : Nat} {disp : Int} {mem : Bool}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40893c#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hr : xpK Gr f) (h5 : Gr[5]!.setWidth 8 = BitVec.ofNat 8 x5) (hx5 : x5 < 64)
+    (h12 : Gr[12]!.setWidth 32 = BitVec.ofInt 32 disp) (hd1 : -2 ^ 31 ≤ disp) (hd2 : disp < 2 ^ 31)
+    (h13 : Gr[13]!.setWidth 32 = BitVec.ofNat 32 r8) (hr8 : r8 < 8)
+    (h14 : Gr[14]!.setWidth 8 = if mem then 1#8 else 0#8)
+    (hl : bs.length + 6 < 2 ^ 29) :
+    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      xeoK E Φ os s j (bs ++ xeoPM mem x5 r8 disp) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have hx14 : (f .GPR)[14]!.setWidth 8 = if mem then 1#8 else 0#8 := by rw [hr 14 (by decide)]; exact h14
+  iintro #Hc #HR #HΦ Hs HW HB K
+  xstep Hc
+  rw [hx14] at hzf
+  xstep Hc
+  cases mem
+  · replace hrip : f .RIP = 0x408b18#64 := by rw [hrip]; decide
+    iapply xeo12_pM0 (E := E) (Φ := Φ) (os := os) (pm := pm) (Gr := Gr) hcfg hrip
+      (by rw [hgpr]; exact h4) hj (fun i hi => by rw [hgpr]; exact hr i hi) h5 hx5 (by omega)
+      $$ Hc HR HΦ Hs HW HB
+    rw [show [BitVec.ofNat 8 (0xc0 ||| x5)] = xeoPM false x5 r8 disp from rfl]
+    iexact K
+  replace hrip : f .RIP = 0x408945#64 := by rw [hrip]; decide
+  have hx12 : gpr32 f 12 = BitVec.ofInt 32 disp := by
+    simp only [gpr32]; rw [hgpr, hr 12 (by decide)]; exact h12
+  xstep Hc
+  rw [hx12] at hzf
+  xstep Hc
+  rw [show xeoPM true x5 r8 disp = BitVec.ofNat 8 (SafeJIT.X86.Jit.modOf r8 disp <<< 6 ||| x5) ::
+      xeoPRm r8 (SafeJIT.X86.Jit.modOf r8 disp) disp from rfl]
+  by_cases hd : disp = 0
+  · subst hd
+    replace hrip : f .RIP = 0x40894a#64 := by rw [hrip]; decide
+    iapply xeo12_pM1b (E := E) (Φ := Φ) (os := os) (pm := pm) (Gr := Gr) hcfg hrip
+      (by rw [hgpr]; exact h4) hj (fun i hi => by rw [hgpr]; exact hr i hi) h5 hx5 h12 rfl hd1 hd2 h13 hr8
+      (by omega) $$ Hc HR HΦ Hs HW HB K
+  · have hne : (BitVec.ofInt 32 disp == 0) = false := by
+      simp only [beq_eq_false_iff_ne, ne_eq]
+      intro h; apply hd
+      have := congrArg BitVec.toNat h
+      simp [BitVec.toNat_ofInt] at this
+      omega
+    replace hrip : f .RIP = 0x4089a8#64 := by rw [hrip, hne]; decide
+    iapply xeo12_pM1a (E := E) (Φ := Φ) (os := os) (pm := pm) (Gr := Gr) hcfg hrip
+      (by rw [hgpr]; exact h4) hj (fun i hi => by rw [hgpr]; exact hr i hi) h5 hx5 h12 hd hd1 hd2 h13 hr8
+      (by omega) $$ Hc HR HΦ Hs HW HB K
+
 end SafeJIT.X86.Sep
