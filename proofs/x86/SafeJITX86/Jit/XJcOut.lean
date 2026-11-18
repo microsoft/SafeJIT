@@ -405,7 +405,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
       rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm h4), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h7)]) $$ Ht HA Hx HW
   clear hgpr hrip hcfg
   iintro %f1 %⟨hcfg, hrip, h41, hk1⟩ HA HW
-  subst hra1
+  rw [hra1] at hrip
   generalize hG1 : f1 .GPR = G1 at *
   rw [ptsN_eq_bytes 8 (S + 0x10#64) b]
   xstep Hc with H10 (v := b)
@@ -422,7 +422,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
       rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm h4), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h7)]; exact hk1 i h0 h1 h2 h4 h7) $$ Ht HA Hx HW
   clear hgpr hrip hcfg
   iintro %f2 %⟨hcfg, hrip, h42, hk2⟩ HA HW
-  subst hra2
+  rw [hra2] at hrip
   generalize hG2 : f2 .GPR = G2 at *
   xstep Hc
   obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40b850#64 := ⟨_, rfl⟩
@@ -436,7 +436,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
       rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm h4), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h7)]; exact hk2 i h0 h1 h2 h4 h7) $$ Ht HA Hx HW
   clear hgpr hrip hcfg
   iintro %f3 %⟨hcfg, hrip, h43, hk3⟩ HA HW
-  subst hra3
+  rw [hra3] at hrip
   generalize hG3 : f3 .GPR = G3 at *
   rw [ptsN_eq_bytes 8 (S + 0x60#64 + 320#64) ps]
   xstep Hc with Hps (v := ps)
@@ -454,7 +454,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
       rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm h4), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h7)]; exact hk3 i h0 h1 h2 h4 h7) $$ Ht HA Hx HW
   clear hgpr hrip hcfg
   iintro %f4 %⟨hcfg, hrip, h44, hk4⟩ HA HW
-  subst hra4
+  rw [hra4] at hrip
   generalize hG4 : f4 .GPR = G4 at *
   rw [ptsN_eq_bytes 8 (S + 0x60#64 + 328#64) pq]
   xstep Hc with Hpq (v := pq)
@@ -472,7 +472,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
       rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm h4), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h7)]; exact hk4 i h0 h1 h2 h4 h7) $$ Ht HA Hx HW
   clear hgpr hrip hcfg
   iintro %f5 %⟨hcfg, hrip, h45, hk5⟩ HA HW
-  subst hra5
+  rw [hra5] at hrip
   generalize hG5 : f5 .GPR = G5 at *
   rw [ptsN_eq_bytes 8 (S + 0x60#64 + 336#64) pl]
   xstep Hc with Hpl (v := pl)
@@ -490,7 +490,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
       rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm h4), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h7)]; exact hk5 i h0 h1 h2 h4 h7) $$ Ht HA Hx HW
   clear hgpr hrip hcfg
   iintro %f6 %⟨hcfg, hrip, h46, hk6⟩ HA HW
-  subst hra6
+  rw [hra6] at hrip
   iapply xjn_pops (S := S) (R := R) hcfg hrip h46 hT
     (by rw [hk6 12 (by decide) (by decide) (by decide) (by decide) (by decide), h12]) hpr' $$ Hc Hsv Hra
   iintro %f %hx HSv Hra
