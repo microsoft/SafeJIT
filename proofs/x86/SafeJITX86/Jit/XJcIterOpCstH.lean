@@ -83,10 +83,10 @@ theorem xjo5_const_w {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.consts.lengt
 
 
 set_option maxHeartbeats 8000000 in
-theorem xjo5_csth {E : CoPset} {Φ : Byte → IP} {f : Regs} {p : Addr} {fi : FnInfo} {pc : Nat}
+theorem xjo5_csth {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {p : Addr} {fi : FnInfo} {pc : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40c90d#64) (h11 : (f .GPR)[11]! = fi.codeP + BitVec.ofNat 64 (pc + 1))
     (h14 : (f .GPR)[14]! = p) (hpc : pc + 2 < fi.fc.len) (hu : fi.fc.u16 (pc + 1) < fi.consts.length) :
-    ⊢ □ textCode -∗ □ fnRo p fi -∗
+    ⊢ □ rtCtx pm -∗ □ fnRo p fi -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c954#64 ∧
           (f' .GPR)[2]! = Jit.constVal (fi.consts.getD (fi.fc.u16 (pc + 1)) 0) ∧
           (f' .GPR)[15]!.setWidth 8 = BitVec.ofNat 8 (Jit.xjoCT (fi.consts.getD (fi.fc.u16 (pc + 1)) 0)) ∧
@@ -94,9 +94,9 @@ theorem xjo5_csth {E : CoPset} {Φ : Byte → IP} {f : Regs} {p : Addr} {fi : Fn
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
-  iintro #HT #Hfn K
-  ihave #Hc := xjo5_csth_code $$ HT
-  ihave #Hi := xjo5_csti_code $$ HT
+  iintro #HR #Hfn K
+  ihave #Hc := (rtCtx_text.trans xjo5_csth_code) $$ HR
+  ihave #Hi := (rtCtx_text.trans xjo5_csti_code) $$ HR
   ihave #Hu := xjo5_code_u16 (i := pc + 1) (by omega) $$ Hfn
   ihave #Hcp := xjo5_constsP $$ Hfn
   ihave #Hv := xjo5_const_w hu $$ Hfn
