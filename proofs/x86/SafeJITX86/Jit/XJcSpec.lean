@@ -1,3 +1,4 @@
+import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XJc
 import SafeJITX86.Sep.Intf.JitEntry
 
@@ -82,5 +83,12 @@ theorem xjit_compile {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {
     iframe; isplitr; · ipureintro; exact hfb
     isplitr; · iexact Hjo
     iexact Hcs
+
+section xjCompileHolds
+attribute [local instance] x86Jit
+
+spec_holds jit_compile_spec := xjit_compile hcfg hrip hpr' hal hsl hp hnj
+
+end xjCompileHolds
 
 end SafeJIT.X86.Sep
