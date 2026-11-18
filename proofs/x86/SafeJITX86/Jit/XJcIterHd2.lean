@@ -204,6 +204,77 @@ theorem xji_fa {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi 
     simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hk
     rcases hk with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [vector_set!_getElem!_ne] <;> exact this
+theorem xji_fn_tg {p : Addr} {fi : FnInfo} : fnRo p fi ⊢ ⌜fi.tgts.length = fi.fc.len⌝ ∗
+    ptsN (p + 72#64) .discard rwPerm 8 fi.tgtP ∗ bytesQ fi.tgtP .discard rwPerm fi.tgts := by
+  unfold fnRo
+  iintro ⟨%hwf, -, -, -, -, -, -, -, -, Htp, -, -, -, -, Htg, -⟩
+  iframe
+  ipureintro; exact hwf.2.2.2.1
+
+set_option maxHeartbeats 8000000 in
+/-- The jump-target test (`0x40b68d` → `0x40b69c`): `forget_all(j)` if `pc` is a jump target. -/
+theorem xji_hdb {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi : FnInfo} {i : Jit.JIn}
+    {s : Jit.JS} {pc b d : Nat} (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40b68d#64)
+    (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p) (h1 : (g .GPR)[1]! = pmp)
+    (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h6 : (g .GPR)[6]! = fi.codeP)
+    (h10 : (g .GPR)[10]! = BitVec.ofNat 64 b) (h5 : (g .GPR)[5]! = BitVec.ofNat 64 d)
+    (h0 : (g .GPR)[0]! = BitVec.ofNat 64 d)
+    (hb : b < 2 ^ 32) (hd : d < 2 ^ 32) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
+    (hpc : pc < fi.fc.len) (hfc : i.fc = fi.fc) (hti : i.tgts = fi.tgts)
+    (hst : s.stype.length = fi.fc.maxStack) (hlt : s.ltype.length = max fi.fc.nlocals 1) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ slots (S - 2056#64) 257 -∗ slots (S + 8#64) 11 -∗
+      ptsN (S + 0x60#64) (.own 1) rwPerm 8 p -∗ xjSt (S + 0x60#64) pmp s -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b69c#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[1]! = pmp ∧
+          (g' .GPR)[6]! = fi.codeP ∧ (g' .GPR)[10]! = BitVec.ofNat 64 b ∧
+          (g' .GPR)[0]! = BitVec.ofNat 64 d ∧ ∀ k ∈ calleeSaved, (g' .GPR)[k]! = (g .GPR)[k]!⌝ -∗
+        slots (S - 2056#64) 257 -∗ slots (S + 8#64) 11 -∗ ptsN (S + 0x60#64) (.own 1) rwPerm 8 p -∗
+        xjSt (S + 0x60#64) pmp (if i.tgts.getD pc 0 ≠ 0 then Jit.xjFaState i s else s) -∗
+        WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HR #HΦ #Hfn Hlo Hhi Hp Hst K
+  ihave #Ht := (@SafeJIT.X86.Sep.rtCtx_text G pm) $$ HR
+  ihave #Hc := (xji_hd_code (G := G)) $$ Ht
+  ihave ⟨%htl, #Htp, #Htg⟩ := xji_fn_tg $$ Hfn
+  ihave ⟨#Hb, -⟩ := bytesQ_read _ pc _ (by omega) $$ Htg
+  ihave #Hb := cell_ptsN1 $$ Hb
+  rw [ptsN_eq_bytes 1, ptsN_eq_bytes 8 (p + 72#64) fi.tgtP]
+  generalize hG : g .GPR = G0 at *
+  xstep Hc with Htp (v := fi.tgtP)
+  all_goals try rw [h14]
+  all_goals try pside
+  xstep Hc with Hb (v := fi.tgts.getD pc 0)
+  all_goals try rw [h13]
+  all_goals try pside
+  xstep Hc
+  have hk : ∀ k ∈ calleeSaved, (f .GPR)[k]! = G0[k]! := by
+    intro k hk
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hk
+    rw [hgpr]
+    rcases hk with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  rw [hti]
+  by_cases ht : fi.tgts.getD pc 0 = 0
+  · have hr : f .RIP = 0x40b69c#64 := by rw [hrip, ht]; rfl
+    simp only [ht, ne_eq, not_true_eq_false, if_false]
+    iapply K $$ %f %⟨hcfg, hr, ?_, ?_, ?_, ?_, ?_, hk⟩ Hlo Hhi Hp Hst
+    all_goals rw [hgpr]
+    all_goals simp (disch := decide) only [vector_set!_getElem!_ne, h4, h1, h6, h10, h0]
+  · have hr : f .RIP = 0x40b8e0#64 := by
+      have : (fi.tgts.getD pc 0 == 0) = false := by simpa using ht
+      rw [hrip, this]; rfl
+    simp only [ne_eq, ht, not_false_eq_true, if_true]
+    have M := xji_fa (E := E) (Φ := Φ) (pm := pm) (S := S) (p := p) (pmp := pmp) (fi := fi) (i := i)
+      (s := s) (b := b) (d := d) f hcfg hr
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4])
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h14])
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h1])
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h10])
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h5])
+      hb hd hS hsl hfc hst hlt
+    iapply M $$ HR HΦ Hfn Hlo Hhi Hp Hst
+    iintro %g' %⟨hc', hr', h4', h1', h6', h10', h0', hk'⟩
+    iapply K $$ %g' %⟨hc', hr', h4', h1', h6', h10', h0', fun k hk2 => (hk' k hk2).trans (hk k hk2)⟩
+
 end
 
 end SafeJIT.X86.Sep
