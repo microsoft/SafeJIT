@@ -5,11 +5,13 @@ import SafeJITX86.Jit.XJcIterOpUnBool
 import SafeJITX86.Jit.XJcIterOpObjN
 import SafeJITX86.Jit.XJcIterOpObjG
 import SafeJITX86.Jit.XJcIterOpObjS
+import SafeJITX86.Jit.XJcIterOpArrOk38
+import SafeJITX86.Jit.XJcIterOpArrOk39
+import SafeJITX86.Jit.XJcIterOpArr5X
 
 /-! # `xji_case`
 
-From `xjo5_ok_final`, with the opcodes still open (`XjoOK 38`–`40`) as `Holds` assumptions, to be
-discharged by instances `⟨…⟩` once proved. -/
+From `xjo5_ok_final` and the per-opcode `XjoOK` lemmas. -/
 
 set_option linter.unusedSectionVars false
 
@@ -39,10 +41,8 @@ variable [G : EngineGS] [HG : HeapGS]
   [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_array_spec.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.xh_gen_ic_check_spec.Stmt]
 
-variable [h38 : SafeJIT.Holds (XjoOK 38)] [h39 : SafeJIT.Holds (XjoOK 39)] [h40 : SafeJIT.Holds (XjoOK 40)]
-
 spec_holds xji_case := by
-  exact xjo5_case_of (xjo5_ok_final xjo14_un_int xjo14_un_bool h38.out h39.out h40.out xjo5_ok41
+  exact xjo5_case_of (xjo5_ok_final xjo14_un_int xjo14_un_bool xjo11_ok38 xjo12_ok39 xjo5_ok40 xjo5_ok41
     ⟨fun hS hsl _ hn hop hd _ hbuf hg => xjo10_newobj hS hsl hn hop hd hbuf hg⟩
     ⟨fun hS hsl _ hn hop hd _ hbuf hg => xjo10_getprop hS hsl hn hop hd hbuf hg⟩
     ⟨fun hS hsl _ hn hop hd _ hbuf hg => xjo10_setprop hS hsl hn hop hd hbuf hg⟩) hS hsl hfb hn hop hd hfk hbuf hg
