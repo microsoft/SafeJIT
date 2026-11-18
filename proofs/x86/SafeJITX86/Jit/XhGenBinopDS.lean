@@ -48,7 +48,7 @@ spec_theorem xgbd_cmp_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 
     (hd : 2 ≤ d) (hds : d ≤ s2.stype.length) (hnl : i.fc.nlocals + d < 2 ^ 20)
     (hbr : ∀ o t, br = some (o, t) → Jit.isCompare op = true ∧ (o = 34 ∨ o = 35) ∧ t < s2.pcMap.length ∧ t < 2 ^ 31)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
-    (hF : s2.fix.length + 1 < 2 ^ 27) (hl : s2.buf.length + 1024 < 2 ^ 29) :
+    (hF : s2.fix.length + 1 < 2 ^ 27) (hl : s2.buf.length + 1088 < 2 ^ 29) :
     ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗ xgboF sp j p pmp dq os [] s2 -∗
       xgboFr sp Gr ra dq' pm' -∗
