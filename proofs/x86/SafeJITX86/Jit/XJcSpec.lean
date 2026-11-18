@@ -45,10 +45,8 @@ theorem xjc_rtWorld_fnOs {p : Addr} {fi : FnInfo} :
 
 variable [SafeJIT.Holds xjc_main.Stmt] [SafeJIT.Holds xjc_end.Stmt]
 
-/-- **`jit_compile(fn)`** (`0x40b280`) for the x86 JIT: `jit_compile_spec` with `J := x86Jit`.
-`hmm` is `xjc_end`'s assumption on `mmap`. -/
-theorem xjit_compile (hmm : ∀ (mem : Addr) (n : Nat), MmapOk mem n → x86JitFits mem n)
-    {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
+/-- **`jit_compile(fn)`** (`0x40b280`) for the x86 JIT: `jit_compile_spec` with `J := x86Jit`. -/
+theorem xjit_compile {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {nj : Nat} {pm : Perm} {Ee : Addr} {ob : List Byte} {p : Addr} {fi : FnInfo}
     (hcfg : Cfg f) (hrip : f .RIP = &jit_compile#64) (hpr' : pm'.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 8 * jcW ≤ (f .GPR)[4]!.toNat)
@@ -71,7 +69,7 @@ theorem xjit_compile (hmm : ∀ (mem : Addr) (n : Nat), MmapOk mem n → x86JitF
   ihave ⟨Hlow, Hs⟩ := hsplit.1 $$ Hs
   iapply xjc_main (fi := fi) (fb := fb) hcfg hrip hal hN hp hfb $$ HC HΦ Hfn Hs Hos Hfb
   iintro %g %pmp %⟨hg, hgr, hgs, hg14, hg1⟩ Hfr Hos Hfb HJ
-  iapply xjc_end hmm hg hgr hal hN hgs hg14 hg1 hpr' $$ HC HΦ Hfn Hvm Hfr Hos HJ Hra
+  iapply xjc_end hg hgr hal hN hgs hg14 hg1 hpr' $$ HC HΦ Hfn Hvm Hfr Hos HJ Hra
   iintro %f' %hr ⟨Hok, Hs, Hos⟩ Hra
   iapply K $$ %f' %hr [Hok Hs Hos Hlow Hfb Hca Hlo Hde Hjp Hn Hg Hj Hcl] Hra
   dsimp only

@@ -816,3 +816,15 @@ import SafeJITX86.Jit.Xh14IcSites
 import SafeJITX86.Jit.Xh14Lemmas
 import SafeJITX86.Jit.Xh14Tac
 import SafeJITX86.Jit.XhIcCheck
+import SafeJITX86.Jit.XJcEntD0
+import SafeJITX86.Jit.XJcEntD1
+import SafeJITX86.Jit.XJcEntD2
+import SafeJITX86.Jit.XJcEntD3
+import SafeJITX86.Jit.XJcEntD4
+import SafeJITX86.Jit.XJcEntD5
+import SafeJITX86.Jit.XJcEntD6
+import SafeJITX86.Jit.XJcEntD7
+import SafeJITX86.Jit.XJcEntD8
+import SafeJITX86.Jit.XJcEntD9
+import SafeJITX86.Jit.XJcEntD10
+import SafeJITX86.Jit.XJcEntD11
