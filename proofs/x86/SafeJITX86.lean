@@ -649,6 +649,8 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XPcMap
 import SafeJITX86.Jit.XEnter
 import SafeJITX86.Jit.Intf.XGen
+import SafeJITX86.Jit.XhStrategy
+import SafeJITX86.Jit.XhForgetAll
 import SafeJITX86.Jit.XDispBase
 import SafeJITX86.Jit.XDispDup
 import SafeJITX86.Jit.XDisp
@@ -696,8 +698,6 @@ import SafeJITX86.Sep.CompProgI
 import SafeJITX86.Sep.CompProgJ
 import SafeJITX86.Sep.CompProgK
 import SafeJITX86.Sep.CompProg
-import SafeJITX86.Jit.XhStrategy
-import SafeJITX86.Jit.XhForgetAll
 import SafeJITX86.Jit.Intf.XJState
 import SafeJITX86.Jit.Intf.XJc
 import SafeJITX86.Jit.XJcEnd
