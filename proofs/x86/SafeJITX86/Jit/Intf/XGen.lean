@@ -47,7 +47,7 @@ spec_theorem xh_forget_all_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq'
 
 /-- `strategy.isra.0(code, feedback, pc)` (`0x4084b0`), `strategy(fn, pc)` with `fn->code` and
 `fn->feedback` passed directly: the code-generation strategy of the instruction at `pc`
-(`Jit.strategy`). A leaf. -/
+(`Jit.strategy`). A leaf; it writes only `rax`, `rcx`, `rdx` and `rdi`. -/
 spec_theorem xh_strategy_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm : Perm} {dqc dqf : DFrac} {i : Jit.JIn} {pc : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &strategy#64) (hpr' : pm'.r = true)
@@ -57,7 +57,8 @@ spec_theorem xh_strategy_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ bytesQ (f .GPR)[7]! dqc rwPerm i.fc.code -∗ bytesQ (f .GPR)[6]! dqf rwPerm i.fb -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(
-        ⌜(f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (Jit.strategy i pc)⌝ ∗
+        ⌜(f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (Jit.strategy i pc) ∧
+          ∀ k, k ≠ 0 → k ≠ 1 → k ≠ 2 → k ≠ 4 → k ≠ 7 → (f' .GPR)[k]! = (f .GPR)[k]!⌝ ∗
         bytesQ (f .GPR)[7]! dqc rwPerm i.fc.code ∗ bytesQ (f .GPR)[6]! dqf rwPerm i.fb)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
@@ -194,7 +195,7 @@ spec_theorem xh_gen_binop_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' 
     (hd : 2 ≤ d) (hds : d ≤ s.stype.length) (hnl : fi.fc.nlocals + d < 2 ^ 20)
     (hbr : ∀ o t, br = some (o, t) → Jit.isCompare op = true ∧
       (o = Op.JMP_IF_FALSE ∨ o = Op.JMP_IF_TRUE) ∧ t < s.pcMap.length ∧ t < 2 ^ 31)
-    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1024 < 2 ^ 29) :
+    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 2048 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ slots ((f .GPR)[4]! - 432) 54 -∗ ptsN j dq rwPerm 8 p -∗
       bytesQ fi.fbP dqf rwPerm fb -∗ xjOs os -∗ xjSt j pmp s -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
