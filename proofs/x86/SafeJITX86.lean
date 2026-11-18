@@ -1020,3 +1020,12 @@ import SafeJITX86.Jit.XJcIterOpUnInt
 import SafeJITX86.Jit.XhGenBinopI
 import SafeJITX86.Jit.XhGenBinopI0
 import SafeJITX86.Jit.XhGenBinopIS
+import SafeJITX86.Jit.XhGenBinopI1
+import SafeJITX86.Jit.XhGenBinopI2
+import SafeJITX86.Jit.XhGenBinopI3
+import SafeJITX86.Jit.XhGenBinopIA
+import SafeJITX86.Jit.XhGenBinopIC
+import SafeJITX86.Jit.XhGenBinopIC1
+import SafeJITX86.Jit.XhGenBinopIC2
+import SafeJITX86.Jit.XhGenBinopIM
+import SafeJITX86.Jit.XhGenBinopIP
