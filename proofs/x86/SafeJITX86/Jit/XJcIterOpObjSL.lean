@@ -16,14 +16,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-def xjoSlCode : List Byte :=
+def xjo10SlCode : List Byte :=
   [0x45, 0x85, 0xff, 0x7e, 0x3f, 0x44, 0x8b, 0x44, 0x24, 0x70, 0x48, 0x8b, 0x7c, 0x24, 0x68, 0x4e,
    0x8d, 0x4c, 0xbd, 0x00, 0x48, 0x63, 0x55, 0x00, 0x45, 0x89, 0xc2, 0x8d, 0x4a, 0x04, 0x48, 0x01,
    0xfa, 0x41, 0x29, 0xca, 0x31, 0xc9, 0x44, 0x89, 0xd6, 0x48, 0x83, 0xc2, 0x01, 0xd3, 0xee, 0x83,
    0xc1, 0x08, 0x40, 0x88, 0x72, 0xff, 0x83, 0xf9, 0x20, 0x75, 0xeb, 0x48, 0x83, 0xc5, 0x04, 0x49,
    0x39, 0xe9, 0x75, 0xd0]
 
-theorem xjo10_sl_code : textCode ⊢ codeAt 0x40bbdf#64 xjoSlCode := textCode_code (by decide +kernel)
+theorem xjo10_sl_code : textCode ⊢ codeAt 0x40bbdf#64 xjo10SlCode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
@@ -35,7 +35,7 @@ theorem xjo10_slB {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bi
     (hcfg : Cfg g) (hrip : g .RIP = 0x40bc05#64) (h2 : (g .GPR)[2]! = b + BitVec.ofNat 64 (a + k))
     (h1 : (g .GPR)[1]! = BitVec.ofNat 64 (8 * k)) (h10 : gpr32 g 10 = D) (hk : k < 4) (hak : a + k < bs.length)
     (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40bbdf#64 xjoSlCode -∗ gbuf b cap bs -∗
+    ⊢ codeAt 0x40bbdf#64 xjo10SlCode -∗ gbuf b cap bs -∗
       (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40bc1a#64 else 0x40bc05#64) ∧
           (g' .GPR)[2]! = b + BitVec.ofNat 64 (a + (k + 1)) ∧ (g' .GPR)[1]! = BitVec.ofNat 64 (8 * (k + 1)) ∧
           gpr32 g' 10 = D ∧ ∀ i, i ≠ 1 → i ≠ 2 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
@@ -92,7 +92,7 @@ theorem xjo10_slP {E : CoPset} {Φ : Byte → IP} {g : Regs} {a : Nat} {D : BitV
     {cap : Nat} {b : Addr}
     (hcfg : Cfg g) (hrip : g .RIP = 0x40bc05#64) (h2 : (g .GPR)[2]! = b + BitVec.ofNat 64 a)
     (h1 : (g .GPR)[1]! = 0#64) (h10 : gpr32 g 10 = D) (hak : a + 4 ≤ bs.length) (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40bbdf#64 xjoSlCode -∗ gbuf b cap bs -∗
+    ⊢ codeAt 0x40bbdf#64 xjo10SlCode -∗ gbuf b cap bs -∗
       (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bc1a#64 ∧
           ∀ i, i ≠ 1 → i ≠ 2 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         gbuf b cap (xjSet4 bs a D) -∗
@@ -124,7 +124,7 @@ theorem xjo10_slI {E : CoPset} {Φ : Byte → IP} {g : Regs} {a L : Nat} {bs : L
     (hcfg : Cfg g) (hrip : g .RIP = 0x40bbf3#64) (h5 : (g .GPR)[5]! = r) (h7 : (g .GPR)[7]! = b)
     (h8 : (g .GPR)[8]! = BitVec.ofNat 64 L) (hak : a + 4 ≤ bs.length) (hc : bs.length ≤ cap)
     (hL : bs.length < 2 ^ 29) (hLL : L < 2 ^ 29) :
-    ⊢ codeAt 0x40bbdf#64 xjoSlCode -∗ ptsN r (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗ gbuf b cap bs -∗
+    ⊢ codeAt 0x40bbdf#64 xjo10SlCode -∗ ptsN r (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗ gbuf b cap bs -∗
       (∀ g', ⌜Cfg g' ∧ g' .RIP = (if r + 4#64 = (g .GPR)[9]! then 0x40bc23#64 else 0x40bbf3#64) ∧
           (g' .GPR)[5]! = r + 4#64 ∧
           ∀ i, i ≠ 1 → i ≠ 2 → i ≠ 5 → i ≠ 6 → i ≠ 10 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
@@ -206,7 +206,7 @@ theorem xjo10_spL {E : CoPset} {Φ : Byte → IP} {f : Regs} {S pmp : Addr} {s :
     (hcfg : Cfg f) (hrip : f .RIP = 0x40bbdf#64) (h4 : (f .GPR)[4]! = S) (h5 : (f .GPR)[5]! = S + 0x50#64)
     (h15 : (f .GPR)[15]! = 3#64)
     (ha0 : a0 + 4 ≤ s.buf.length) (ha1 : a1 + 4 ≤ s.buf.length) (ha2 : a2 + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x40bbdf#64 xjoSlCode -∗ xjSt (S + 0x60#64) pmp s -∗
+    ⊢ codeAt 0x40bbdf#64 xjo10SlCode -∗ xjSt (S + 0x60#64) pmp s -∗
       ptsN (S + 0x50#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 a0) -∗
       ptsN (S + 0x54#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 a1) -∗
       ptsN (S + 0x58#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 a2) -∗
