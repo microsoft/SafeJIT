@@ -641,6 +641,10 @@ import SafeJITX86.Jit.XOpNewArr
 import SafeJITX86.Jit.XOpCallVM
 import SafeJITX86.Jit.XOpArrGuard
 import SafeJITX86.Jit.XOpArrElem
+import SafeJITX86.Jit.XIcBase
+import SafeJITX86.Jit.XIcCheck
+import SafeJITX86.Jit.XIcGet
+import SafeJITX86.Jit.XIcSet
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XPcMap
 import SafeJITX86.Jit.XEnter
