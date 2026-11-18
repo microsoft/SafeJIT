@@ -44,7 +44,7 @@ spec_theorem xgbo_int_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 
 
 /-- The double path of `gen_binop` (`0x40a520`, `strategy = S_DOUBLE`). -/
 spec_theorem xgbo_dbl_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p pmp : Addr}
-    {dq dq' : DFrac} {pm' : Perm} {os : OS} {i : Jit.JIn} {s : Jit.JS} {pc op d : Nat} {br : Option (Nat × Nat)}
+    {dq dq' : DFrac} {pm' : Perm} {os : OS} {i : Jit.JIn} {s : Jit.JS} {pc op d : Nat} {br : Option (Nat × Nat)} {fi : FnInfo}
     (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a520#64) (h8 : (f .GPR)[8]! = p)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (d - 2))
@@ -53,13 +53,13 @@ spec_theorem xgbo_dbl_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 
       | none => (f .GPR)[13]!.setWidth 32 = 0xffffffff#32
       | some (o, t) => (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 o ∧
           (f .GPR)[14]!.setWidth 32 = BitVec.ofNat 32 t)
-    (hst : Jit.strategy i pc = Jit.S_DOUBLE) (hop : Jit.isBinop op = true)
+    (hfc : i.fc = fi.fc) (hst : Jit.strategy i pc = Jit.S_DOUBLE) (hop : Jit.isBinop op = true)
     (hd : 2 ≤ d) (hds : d ≤ s.stype.length) (hnl : i.fc.nlocals + d < 2 ^ 20)
     (hbr : ∀ o t, br = some (o, t) → Jit.isCompare op = true ∧ (o = 34 ∨ o = 35) ∧ t < s.pcMap.length ∧ t < 2 ^ 31)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 2048 < 2 ^ 29) :
     ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
-      □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗ xgboF sp j p pmp dq os [] s -∗
+      □ fnRo p fi -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp (Jit.jexec (Jit.genBinop pc op (d : Int) br) i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -137,8 +137,8 @@ spec_holds xh_gen_binop_spec := by
       hal hsl hpr' hF (by omega) $$ Hc HR HΦ Pnl HF Fr K'
   by_cases h2 : Jit.strategy i pc = 2
   · rw [show xgboDisp (Jit.strategy i pc) = 0x40a520#64 by simp [xgboDisp, h2]] at hrip1
-    iapply xgbo_dbl_spec hR1 hrip1 q8 q5 q12 q15 h13 h2 hop hd hds hnl' hbr'
-      hal hsl hpr' hF (by omega) $$ Hc HR HΦ Pnl HF Fr K'
+    iapply xgbo_dbl_spec hR1 hrip1 q8 q5 q12 q15 h13 hfc h2 hop hd hds hnl' hbr'
+      hal hsl hpr' hF (by omega) $$ Hc HR HΦ Hfn HF Fr K'
   rw [show xgboDisp (Jit.strategy i pc) = 0x40a415#64 by simp [xgboDisp, h1, h2]] at hrip1
   iapply xgbo_gp (i := i) (s := s) (br := br) hR1 hrip1 q5 q12 q15 h13 ⟨h1, h2⟩ hop' hd hds hnl'
     (fun o t h => (hbr' o t h).2) hal hsl hpr' hF (by omega) $$ Hc HR HΦ Pnl HF Fr K'
