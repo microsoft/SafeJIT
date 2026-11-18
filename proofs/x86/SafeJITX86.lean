@@ -886,3 +886,7 @@ import SafeJITX86.Jit.XJcIterOpCond4
 import SafeJITX86.Jit.XJcIterOpCond5
 import SafeJITX86.Jit.XJcIterOpCondM
 import SafeJITX86.Jit.XJcIterOpSst
+import SafeJITX86.Jit.XJcIterOpW7C0
+import SafeJITX86.Jit.XJcIterOpW7C1
+import SafeJITX86.Jit.XJcIterOpW7C2
+import SafeJITX86.Jit.XJcIterOpW7C3
