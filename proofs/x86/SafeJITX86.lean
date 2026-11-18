@@ -1070,3 +1070,6 @@ import SafeJITX86.Jit.XJcIterOpArrGe0
 import SafeJITX86.Jit.XJcIterOpArrGeA
 import SafeJITX86.Jit.XJcIterOpArrGeG
 import SafeJITX86.Jit.XJcIterOpArrOk39
+import SafeJITX86.Jit.XJcIterOpArr5X
+import SafeJITX86.Jit.XJcIterOpArr5Y
+import SafeJITX86.Jit.XJcIterOpArr5Z
