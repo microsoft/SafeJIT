@@ -195,7 +195,7 @@ spec_theorem xh_gen_binop_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' 
     (hd : 2 ≤ d) (hds : d ≤ s.stype.length) (hnl : fi.fc.nlocals + d < 2 ^ 20)
     (hbr : ∀ o t, br = some (o, t) → Jit.isCompare op = true ∧
       (o = Op.JMP_IF_FALSE ∨ o = Op.JMP_IF_TRUE) ∧ t < s.pcMap.length ∧ t < 2 ^ 31)
-    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1024 < 2 ^ 29) :
+    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 2048 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ slots ((f .GPR)[4]! - 432) 54 -∗ ptsN j dq rwPerm 8 p -∗
       bytesQ fi.fbP dqf rwPerm fb -∗ xjOs os -∗ xjSt j pmp s -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(

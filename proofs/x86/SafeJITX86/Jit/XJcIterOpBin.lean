@@ -83,7 +83,7 @@ theorem xjo14_bin_nf {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm
     (h10 : (g .GPR)[10]! = BitVec.ofNat 64 op) (hop : Jit.isBinop op = true)
     (hpc : pc < fi.fc.len) (hpfb : pc < fb.length) (hpc' : pc < 2 ^ 31)
     (hd : 2 ≤ d) (hds : d ≤ s.stype.length) (hnl : fi.fc.nlocals + d < 2 ^ 20)
-    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1024 < 2 ^ 29) :
+    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 2048 < 2 ^ 29) :
     ⊢ xjoGoal E Φ fr g os pm S p pmp fi fb pc op s
       (0, (Jit.jexec (Jit.genBinop pc op d none) (xjcIn fi fb) s).2) := by
   have hop' : op < 2 ^ 32 := by simp [Jit.isBinop, Sep.Op.SNE] at hop; omega
@@ -262,7 +262,7 @@ theorem xjo14_bin_fu {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm
     (ht : fi.fc.u16 (pc + 1 + 1) < s.pcMap.length) (hpm : pc + 1 < s.pcMap.length)
     (hpl : (Jit.jexec (Jit.genBinop pc op d (some (nop, fi.fc.u16 (pc + 1 + 1)))) (xjcIn fi fb) s).2.pcMap.length
       = s.pcMap.length)
-    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1024 < 2 ^ 29) :
+    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 2048 < 2 ^ 29) :
     ⊢ xjoGoal E Φ fr g os pm S p pmp fi fb pc op s
       (opSize nop, (Jit.jexec (Jit.setPcMap (pc + 1) (-1)) (xjcIn fi fb)
         (Jit.jexec (Jit.genBinop pc op d (some (nop, fi.fc.u16 (pc + 1 + 1)))) (xjcIn fi fb) s).2).2) := by
