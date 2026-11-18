@@ -225,4 +225,157 @@ theorem xjo14_cjI {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
 
 end
 
+section
+variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
+variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_jump_to_pc_if_spec.Stmt]
+variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_bool_spec.Stmt]
+
+set_option maxHeartbeats 8000000 in
+/-- `0x40d25a`: `guard_bool(j, RDI, k)` unless `stype[k]` is `AT_BOOL`, then `0x40d283`. -/
+theorem xjo14_cjBo {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
+    {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op t k : Nat} {s : Jit.JS}
+    (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40d25a#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
+    (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
+    (h10 : (g .GPR)[10]!.setWidth 32 = BitVec.ofNat 32 op) (h15 : (g .GPR)[15]! = BitVec.ofNat 64 t)
+    (h5 : (g .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 k) (h2 : (g .GPR)[2]! = BitVec.ofNat 64 k)
+    (hop : op = 34 ∨ op = 35) (hk : k < s.stype.length) (hk' : k < 2 ^ 31) (hl0 : s.buf.length + 1024 < 2 ^ 29)
+    (ht : t < (Jit.jexec (Jit.guardBool 7 (k : Int)) (xjcIn fi fb) s).2.pcMap.length) (ht' : t < 2 ^ 31)
+    (hF : (Jit.jexec (Jit.guardBool 7 (k : Int)) (xjcIn fi fb) s).2.fix.length + 1 < 2 ^ 27)
+    (hl : (Jit.jexec (Jit.guardBool 7 (k : Int)) (xjcIn fi fb) s).2.buf.length + 1040 < 2 ^ 29) :
+    ⊢ xjoGoal E Φ fr g os pm S p pmp fi fb pc op s
+      (0, (Jit.jexec (Jit.jumpToPcIf (some (if op = 35 then 5 else 4)) t) (xjcIn fi fb)
+        (Jit.jexec (Jit.emit 0 1 0x39 15 false 7 0) (xjcIn fi fb)
+          (Jit.jexec (Jit.guardBool 7 (k : Int)) (xjcIn fi fb) s).2).2).2) := by
+  unfold xjoGoal
+  iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K
+  ihave #Hc := (rtCtx_text.trans xjo14_cjb_code) $$ HR
+  ihave ⟨%ps, %hT, Pps, Bk, Kst⟩ := xjo14_sty (pmp := pmp) hk $$ Hst
+  rw [show S + 0x60#64 + 320#64 = S + 0x1a0#64 by bv_omega]
+  generalize hG : g .GPR = G0 at *
+  xstep Hc with Pps (v := ps)
+  all_goals try (rw [h4])
+  all_goals try mside
+  all_goals try pside
+  xstep Hc with Bk (v := (BitVec.ofNat 8 (s.stype.getD k 0) : BitVec (8 * 1)))
+  all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h2])
+  all_goals try mside
+  all_goals try pside
+  have hq : (BitVec.ofNat 8 (s.stype.getD k 0) - 3#8 == 0) = decide (s.stype.getD k 0 = 3) := by
+    by_cases h : s.stype.getD k 0 = 3
+    · rw [h]; decide
+    · rw [decide_eq_false h, beq_eq_false_iff_ne]; intro he
+      have h2 : BitVec.ofNat 8 (s.stype.getD k 0) = 3#8 := by bv_omega
+      have := congrArg BitVec.toNat h2; simp only [BitVec.toNat_ofNat] at this
+      rw [Nat.mod_eq_of_lt hT] at this; exact h this
+  rw [hq] at hzf
+  xstep Hc
+  ihave Hst := Kst $$ Pps Bk
+  have hcs0 : ∀ i, i ≠ 0 → (f .GPR)[i]! = G0[i]! := by
+    intro i h0
+    rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm h0)]
+  by_cases h3s : s.stype.getD k 0 = 3
+  · simp only [h3s, decide_true, ↓reduceIte] at hrip
+    have e := Jit.xjo14_gb_id 7 (k : Int) (xjcIn fi fb) s (by simpa using h3s)
+    rw [e] at ht hF hl
+    rw [e]
+    have T := xjo14_cjB (E := E) (Φ := Φ) (fr := fr) (os := os) (pm := pm) (pmp := pmp) (fi := fi) (fb := fb)
+      (s := s) hS hsl hcfg hrip (by rw [hcs0 4 (by decide), h4]) (by rw [hcs0 14 (by decide), h14])
+      (by rw [hcs0 13 (by decide), h13]) (by rw [hcs0 3 (by decide), h3]) (by rw [hcs0 12 (by decide), h12])
+      (by rw [hcs0 10 (by decide), h10]) (by rw [hcs0 15 (by decide), h15]) hop ht ht' hF hl
+    unfold xjoGoal at T
+    iapply T $$ HR HΦ Hfn Hpc Hfr Hos Hfb Hst K
+  simp only [h3s, decide_false, Bool.false_eq_true, ↓reduceIte] at hrip
+  rw [if_neg (by decide)] at hrip
+  ihave ⟨Hp, Hs8, Hs16, Hs, Kfr⟩ := xjo14_fr_open2 41 (by decide) $$ Hfr
+  rw [show BitVec.ofNat 64 (8 * 41) = 328#64 from rfl]
+  ihave ⟨%x8, %y8, Hx8, Hy8⟩ := xji_sl4 $$ Hs8
+  ihave ⟨Hs40, Hs1⟩ := (slots_split (a := S - 328#64) (b := S - 8#64) 40 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨%w0, H0⟩ := xjo5_cell $$ Hs1
+  generalize hG1 : f .GPR = G1 at *
+  have g5 : gpr32 f 5 = BitVec.ofNat 32 k := by
+    simp only [gpr32]; rw [hG1, hcs0 5 (by decide)]; exact h5
+  xstep Hc
+  rw [g5] at hgpr
+  xstep Hc
+  xstep Hc
+  have g10 : gpr32 f 10 = BitVec.ofNat 32 op := by
+    simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]
+    rw [hcs0 10 (by decide)]; exact h10
+  have hs4 : (f .GPR)[4]! = S := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [hcs0 4 (by decide), h4]
+  have hG14 : G1[4]! = S := by rw [hcs0 4 (by decide), h4]
+  xstep Hc with Hx8 writes (bytesOf 4 (BitVec.ofNat 32 op))
+  all_goals try rw [hG14]
+  all_goals try rw [hs4]
+  all_goals try rw [g10]
+  all_goals try xji_side
+  have e1 := hgpr
+  have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, hG14]; rfl
+  generalize hG2 : f .GPR = G2 at *
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d27e#64 := ⟨_, rfl⟩
+  xstep Hc with H0 writes (bytesOf 8 ra1)
+  all_goals try (rw [hs8])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  have h4c : (f .GPR)[4]! = S - 8#64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8]
+  have h7c : (f .GPR)[7]! = S + 0x60#64 := by
+    rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [hcs0 4 (by decide), h4]
+  have h6c : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 7 := by
+    rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+  have h2c : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 k := by
+    rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    apply BitVec.eq_of_toNat_eq; simp
+  have hk1 : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]! := by
+    intro i hi
+    have := hcs0 i (by rintro rfl; simp [calleeSaved] at hi)
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rw [hgpr, e1, ← this]
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have hb3 : s.stype.getD k 0 ≠ Jit.AT_BOOL := h3s
+  have M := xh_guard_bool_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (os := os)
+    (pm := pm) (j := S + 0x60#64) (pmp := pmp) (i := xjcIn fi fb) (s := s) (r := 7) (k := k)
+    hcfg hrip rfl (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) h7c h6c h2c (by decide) hk hb3 hl0
+  rw [h4c, show S - 8#64 - 320 = S - 328#64 by bv_omega] at M
+  iapply M $$ HR HΦ Hs40 Hos Hst H0
+  iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨Hs40, Hos, Hst⟩ H0
+  subst hra1
+  ihave H0 := xji_slot $$ H0
+  have hk2' : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = G0[i]! := fun i hi => (hk2 i hi).trans (hk1 i hi)
+  have h4' : (f2 .GPR)[4]! = S := by rw [h42]; bv_omega
+  clear hk2 hk1 h6c h7c h4c h2c hs8 e1 hcfg hrip h42 M
+  ihave Hs := (slots_split (a := S - 328#64) (b := S - 8#64) 40 1 (by bv_omega)).2 $$ [Hs40 H0]
+  · iframe
+  generalize hG3 : f2 .GPR = G3 at *
+  xstep Hc with Hx8 (v := BitVec.ofNat 32 op)
+  all_goals try (rw [h4'])
+  all_goals try pside
+  have hcs : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]! := by
+    intro i hi
+    have := hk2' i hi
+    rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (by rintro rfl; simp [calleeSaved] at hi), this]
+  have q4 : (f .GPR)[4]! = S := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4']
+  have q10 : (f .GPR)[10]!.setWidth 32 = BitVec.ofNat 32 op := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+    apply BitVec.eq_of_toNat_eq; simp
+  ihave Hfr := Kfr $$ %(BitVec.ofNat 32 op) Hp Hx8 [Hy8] Hs16 Hs
+  · iexists y8; iexact Hy8
+  ihave Hfr := xjo14_fr8_close $$ Hfr
+  have T := xjo14_cjB (E := E) (Φ := Φ) (fr := fr) (os := os) (pm := pm) (pmp := pmp) (fi := fi) (fb := fb)
+    (s := (Jit.jexec (Jit.guardBool 7 (k : Int)) (xjcIn fi fb) s).2) hS hsl hcfg hrip q4
+    ((hcs 14 (by simp [calleeSaved])).trans h14)
+    ((hcs 13 (by simp [calleeSaved])).trans h13) ((hcs 3 (by simp [calleeSaved])).trans h3)
+    ((hcs 12 (by simp [calleeSaved])).trans h12) q10 ((hcs 15 (by simp [calleeSaved])).trans h15)
+    hop ht ht' hF hl
+  unfold xjoGoal at T
+  iapply T $$ HR HΦ Hfn Hpc Hfr Hos Hfb Hst K
+
+end
+
 end SafeJIT.X86.Sep
