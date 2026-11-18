@@ -248,6 +248,5 @@ theorem xjo5_slt {E : CoPset} {Φ : Byte → IP} {f : Regs} {S pmp : Addr} {s : 
     simp only [vector_set!_getElem!_ne _ _ _ _ (Ne.symm a), vector_set!_getElem!_ne _ _ _ _ (Ne.symm b),
       vector_set!_getElem!_ne _ _ _ _ (Ne.symm c)]⟩ Ppq Mq
 
-  all_goals sorry
 
 end SafeJIT.X86.Sep
