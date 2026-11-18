@@ -1,5 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpBin2
 import SafeJITX86.Jit.XJcIterOpCondM
+import SafeJITX86.Jit.XhGuardIntBase
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -48,6 +49,108 @@ def xjo14CjICode : List Byte :=
 theorem xjo14_cj_code : textCode ⊢ codeAt 0x40be66#64 xjo14CjCode := textCode_code (by decide +kernel)
 theorem xjo14_cjb_code : textCode ⊢ codeAt 0x40d25a#64 xjo14CjBCode := textCode_code (by decide +kernel)
 theorem xjo14_cji_code : textCode ⊢ codeAt 0x40d60d#64 xjo14CjICode := textCode_code (by decide +kernel)
+
+/-- `jit_compile`'s frame with the spill slot at `S + 8` holding `v` (the opcode, across calls). -/
+def xjo14Fr8 (S : Addr) (f : Regs) (p : Addr) (v : BitVec 32) : IP :=
+  iprop(bytesAt (S + 8#64) rwPerm (bytesOf 4 v) ∗
+    (∃ y : BitVec 32, bytesAt (S + 8#64 + 4#64) rwPerm (bytesOf 4 y)) ∗ slots (S + 16#64) 10 ∗ xjcFr1 S f p)
+
+theorem xjo14_fr8_close {S : Addr} {f : Regs} {p : Addr} {v : BitVec 32} :
+    xjo14Fr8 S f p v ⊢ xjcFr0 S f p := by
+  unfold xjo14Fr8 xjcFr0
+  iintro ⟨H1, ⟨%y, H2⟩, H3, H4⟩
+  ihave H := xji_sl4c (a := S + 8#64) (x := v) (y := y) $$ [H1 H2]
+  · iframe H1; iexact H2
+  ihave H := (slots_split (a := S + 8#64) (b := S + 16#64) 1 10 (by bv_omega)).2 $$ [H H3]
+  · iframe H; iexact H3
+  iframe
+
+/-- Opening `xjo14Fr8`: `j.fn`, the spill at `S + 8` and `m` slots below `S`. -/
+theorem xjo14_fr8_open {S : Addr} {f : Regs} {p : Addr} {v : BitVec 32} (m : Nat) (hm : m ≤ 257) :
+    xjo14Fr8 S f p v ⊢ bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) ∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 v) ∗
+      slots (S - BitVec.ofNat 64 (8 * m)) m ∗
+      (bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 v) -∗
+        slots (S - BitVec.ofNat 64 (8 * m)) m -∗ xjo14Fr8 S f p v) := by
+  have e := slots_split_top (a := S - 2056#64) (b := S - BitVec.ofNat 64 (8 * m)) (k := 257) m hm
+    (by apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, BitVec.toNat_sub]; omega)
+  unfold xjo14Fr8 xjcFr1
+  iintro ⟨H8, Hy, H16, Hs, Hp, Hr⟩
+  ihave ⟨Hs1, Hs2⟩ := e.1 $$ Hs
+  rw [ptsN_eq_bytes]
+  iframe Hs2 Hp H8
+  iintro Hp H8 Hs2
+  iframe H8 Hy H16
+  isplitl [Hs1 Hs2]
+  · iapply e.2; iframe
+  iframe
+
+/-- Opening `jit_compile`'s frame with both spill slots at `S + 8` and `S + 16`. -/
+theorem xjo14_fr_open2 {S : Addr} {f : Regs} {p : Addr} (m : Nat) (hm : m ≤ 257) :
+    xjcFr0 S f p ⊢ bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) ∗ slots (S + 8#64) 1 ∗ slots (S + 16#64) 1 ∗
+      slots (S - BitVec.ofNat 64 (8 * m)) m ∗
+      (∀ v : BitVec 32, bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 v) -∗
+        (∃ y : BitVec 32, bytesAt (S + 8#64 + 4#64) rwPerm (bytesOf 4 y)) -∗ slots (S + 16#64) 1 -∗
+        slots (S - BitVec.ofNat 64 (8 * m)) m -∗ xjo14Fr8 S f p v) := by
+  have e := slots_split_top (a := S - 2056#64) (b := S - BitVec.ofNat 64 (8 * m)) (k := 257) m hm
+    (by apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, BitVec.toNat_sub]; omega)
+  have e2 := slots_split (a := S + 8#64) (b := S + 16#64) 1 10 (by bv_omega)
+  have e3 := slots_split (a := S + 16#64) (b := S + 24#64) 1 9 (by bv_omega)
+  unfold xjcFr0 xjcFr1
+  iintro ⟨Ha, Hs, Hp, Hr⟩
+  ihave ⟨Hs1, Hs2⟩ := e.1 $$ Hs
+  ihave ⟨Ha1, Ha2⟩ := e2.1 $$ Ha
+  ihave ⟨Ha2, Ha3⟩ := e3.1 $$ Ha2
+  rw [ptsN_eq_bytes]
+  iframe Hs2 Hp Ha1 Ha2
+  iintro %v Hp H8 Hy H16 Hs2
+  unfold xjo14Fr8 xjcFr1
+  iframe H8 Hy
+  isplitl [H16 Ha3]
+  · iapply e3.2; iframe
+  isplitl [Hs1 Hs2]
+  · iapply e.2; iframe
+  rw [ptsN_eq_bytes]
+  iframe
+
+/-- The type byte `stype[k]` of the compiler state. -/
+theorem xjo14_sty {j pmp : Addr} {s : Jit.JS} {k : Nat} (hk : k < s.stype.length) :
+    xjSt j pmp s ⊢ ∃ ps : Addr, ⌜s.stype.getD k 0 < 256⌝ ∗ bytesAt (j + 320#64) rwPerm (bytesOf 8 ps) ∗
+      bytesAt (ps + BitVec.ofNat 64 k) rwPerm (bytesOf 1 (BitVec.ofNat 8 (s.stype.getD k 0) : BitVec (8 * 1))) ∗
+      (bytesAt (j + 320#64) rwPerm (bytesOf 8 ps) -∗
+        bytesAt (ps + BitVec.ofNat 64 k) rwPerm (bytesOf 1 (BitVec.ofNat 8 (s.stype.getD k 0) : BitVec (8 * 1))) -∗
+        xjSt j pmp s) := by
+  iintro HS
+  ihave ⟨HT, Hback⟩ := xgi_xjT $$ HS
+  unfold xjTypes
+  icases HT with ⟨%ps, %pq, %pl, %hinv, Pps, Ppq, Ppl, Ms, Mq, Ml⟩
+  unfold mblock
+  icases Ms with ⟨%hms, Ms1, Ms2, Ms⟩
+  ihave ⟨Bk, Kb⟩ := xgi_byte_at _ k ps (by simp; omega) $$ Ms
+  have hb : (s.stype.map (BitVec.ofNat 8))[k]! = BitVec.ofNat 8 (s.stype.getD k 0) := by
+    simp [List.getD_eq_getElem?_getD, hk]
+  have hT : s.stype.getD k 0 < 256 := by
+    apply hinv.2.2.2.2.1; simp [List.getD_eq_getElem?_getD, hk]
+  have hqs : (s.stype.map (BitVec.ofNat 8)).set k (s.stype.map (BitVec.ofNat 8))[k]! =
+      s.stype.map (BitVec.ofNat 8) := by
+    rw [getElem!_pos _ k (by simp; omega)]; exact List.set_getElem_self _
+  rw [hb] at hqs
+  rw [hb]
+  iexists ps
+  rw [ptsN_eq_bytes 8 (j + 320#64) ps]
+  iframe Pps Bk
+  isplitr
+  · ipureintro; exact hT
+  iintro Pps Bk
+  ihave Ms := Kb $$ %(BitVec.ofNat 8 (s.stype.getD k 0) : BitVec (8 * 1)) Bk
+  rw [hqs]
+  iapply Hback
+  iexists ps, pq, pl
+  isplitr
+  · ipureintro; exact hinv
+  rw [ptsN_eq_bytes 8 (j + 320#64) ps]
+  iframe Pps; iframe Ppq; iframe Ppl; iframe Mq; iframe Ml
+  iframe
+  ipureintro; exact hms
 
 section
 variable [HG : HeapGS]
