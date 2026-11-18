@@ -103,6 +103,7 @@ macro "xhs_ret" : tactic => `(tactic| (
   iapply K $$ %f %hret [Hcd Hfb] Hra
   isplitr
   · ipureintro
+    refine ⟨?_, fun k k0 k1 k2 k4 k7 => by rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]⟩
     rw [hgpr]
     simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne]
     rw [xh_strategy_bv, hb]
