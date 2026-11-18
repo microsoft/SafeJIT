@@ -184,6 +184,5 @@ theorem xjo5_dupt {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp 
       simp only [vector_set!_getElem!_ne _ _ _ _ (Ne.symm h0'), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h1'),
         vector_set!_getElem!_ne _ _ _ _ (Ne.symm h2')]
   · iexact HS
-  all_goals sorry
 
 end SafeJIT.X86.Sep
