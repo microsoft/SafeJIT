@@ -1035,3 +1035,6 @@ import SafeJITX86.Jit.XhGenBinopIC1
 import SafeJITX86.Jit.XhGenBinopIC2
 import SafeJITX86.Jit.XhGenBinopIM
 import SafeJITX86.Jit.XhGenBinopIP
+import SafeJITX86.Jit.XhGenBinopIL7A
+import SafeJITX86.Jit.XhGenBinopIL7B
+import SafeJITX86.Jit.XhGenBinopIL7S
