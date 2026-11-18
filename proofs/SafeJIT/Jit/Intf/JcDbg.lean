@@ -13,9 +13,9 @@ namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep SafeJIT.Image
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The registers `jit_compile`'s debugging output keeps: all but the caller-saved ones, `ra`,
-`s0`, `s1` and `s6`. -/
-def JdK (y y' : Nat → BitVec 64) : Prop := ∀ r, r ∉ callerSaved → r ∉ [1, 8, 9, 22] → y' r = y r
+/-- The registers `compile_pass`'s debugging output keeps: all but the caller-saved ones, `ra`,
+`s0`, `s1`, `s2`, `s3` and `s6`. -/
+def JdK (y y' : Nat → BitVec 64) : Prop := ∀ r, r ∉ callerSaved → r ∉ [1, 8, 9, 18, 19, 22] → y' r = y r
 
 section
 variable [G : EngineGS]
@@ -36,7 +36,7 @@ end
 section
 variable [G : EngineGS] [HG : HeapGS]
 
-/-- `40010178` (`+0x12c`) to `+0x144`: after `install_code` returned `r` (in `a0`), the compiled
+/-- `+0x170` to `+0x3f4`: after `install_code` returned `r` (in `a0`), the compiled
 function's `opt.trace_jit` line (or the failure line if `r` is `NULL`) and `opt.dump_jit` listing,
 on the native stack `slots (S - 8 K) K` below the frame; `s6 = r`. -/
 spec_theorem jc_dbg {y f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : FnInfo}
@@ -51,25 +51,25 @@ spec_theorem jc_dbg {y f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi
       jcRes r C -∗ slots S 4 -∗ ptsN (S + 32#64) (.own 1) rwPerm 8 fp -∗
       ptsN (S + 48#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 C.length) -∗ ptsN (S + 56#64) (.own 1) rwPerm 8 pmA -∗
       bytesAt pmA rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗ ptsN (S + 348#64) (.own 1) rwPerm 4 g -∗
-      slots (S + 480#64) 6 -∗ slots (S + 536#64) 4 -∗
+      slots (S + 512#64) 6 -∗ slots (S + 568#64) 2 -∗
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
       (∀ y' f', ⌜JdK y y' ∧ y' 22 = r ∧ FAgS f f'⌝ -∗
         slots S 4 -∗ ptsN (S + 32#64) (.own 1) rwPerm 8 fp -∗
         ptsN (S + 48#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 C.length) -∗ ptsN (S + 56#64) (.own 1) rwPerm 8 pmA -∗
         bytesAt pmA rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗ ptsN (S + 348#64) (.own 1) rwPerm 4 g -∗
-        slots (S + 480#64) 6 -∗ slots (S + 536#64) 4 -∗
+        slots (S + 512#64) 6 -∗ slots (S + 568#64) 2 -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
-        WP (AExpr.run ⟨&compile_pass+0x144#64, y', f'⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&compile_pass+0x3f4#64, y', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&compile_pass+0x170#64, y, f⟩) {{ Φ }}
 
-/-- `4001046c` (`+0x420`) to `+0x144`: a failed compilation's `opt.trace_jit` line; `s6 = NULL`. -/
+/-- `+0x468` to `+0x3f4`: a failed compilation's `opt.trace_jit` line; `s6 = NULL`. -/
 spec_theorem jc_fail {y f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : FnInfo} {S fp : Addr}
     {K : Nat} {b12 : BitVec 8} (y0 : y 0 = 0) (y2 : y 2 = S) (y3 : y 3 = gpAddr) (y9 : y 9 = fp)
     (hS : S.toNat % 16 = 0) (hK : 8 * K ≤ S.toNat) (hK1 : 166 ≤ K) (hpr : pr.r = true) :
     ⊢ textCode -∗ □ rtCtx pr -∗ □ objAt fp (.fn fi) -∗ □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, b12⟩) -∗
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
       (∀ y' f', ⌜JdK y y' ∧ y' 22 = 0 ∧ FAgS f f'⌝ -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
-        WP (AExpr.run ⟨&compile_pass+0x144#64, y', f'⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&compile_pass+0x3f4#64, y', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&compile_pass+0x468#64, y, f⟩) {{ Φ }}
 
 end

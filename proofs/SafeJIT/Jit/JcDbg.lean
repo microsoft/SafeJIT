@@ -444,7 +444,7 @@ theorem jd_sep_str {pr : Perm} {v : BitVec 64} (hv : v = 0x40018218#64 ∨ v = 0
 end
 
 /-- The registers `jit_compile`'s debugging output may change. -/
-def jd_C : List Nat := [1, 8, 9, 22] ++ callerSaved
+def jd_C : List Nat := [1, 8, 9, 18, 19, 22] ++ callerSaved
 
 theorem jd_JdK {y z : Nat → BitVec 64} (h : Clobbers y z jd_C) : JdK y z := fun r h1 h2 =>
   h r (by simp only [jd_C, List.mem_append, not_or]; exact ⟨h2, h1⟩)
@@ -471,7 +471,6 @@ spec_holds jc_fail := by
   sl_step Hc
   sl_cases hb
   · sl_step Hc
-    sl_step Hc
     iapply K $$ %_ %f %⟨jd_JdK (by eclobu (fun _ _ => rfl)), by sl_simp, jd_fR⟩ Hs HW
   ihave ⟨%pe, #Hpe, HW⟩ := rtWorld_errP $$ HW
   ihave ⟨%nm, %pn, %s, %⟨hpn, hnm, h0, hsl⟩, #H8, #Hs0⟩ := jd_objAt_name $$ Ho
@@ -540,6 +539,19 @@ theorem jd_open6 {a : Addr} : slots a 6 ⊢ (∃ w : BitVec 64, ptsN a (.own 1) 
   isplitl [H3]; · iexact H3
   isplitl [H4]; · iexact H4
   iexact H5
+theorem jd_open2 {a : Addr} : slots a 2 ⊢ (∃ w : BitVec 64, ptsN a (.own 1) rwPerm 8 w) ∗
+    (∃ w : BitVec 64, ptsN (a + 8#64) (.own 1) rwPerm 8 w) := by
+  simp only [slots, BitVec.add_assoc, BitVec.reduceAdd]
+  iintro ⟨H0, H1, -⟩
+  isplitl [H0]; · iexact H0
+  iexact H1
+
+theorem jd_close2 {a : Addr} : (∃ w : BitVec 64, ptsN a (.own 1) rwPerm 8 w) ∗
+    (∃ w : BitVec 64, ptsN (a + 8#64) (.own 1) rwPerm 8 w) ⊢ slots a 2 := by
+  simp only [slots, BitVec.add_assoc, BitVec.reduceAdd]
+  iintro ⟨H0, H1⟩
+  iframe H0 H1
+
 theorem jd_close4 {a : Addr} : (∃ w : BitVec 64, ptsN a (.own 1) rwPerm 8 w) ∗
     (∃ w : BitVec 64, ptsN (a + 8#64) (.own 1) rwPerm 8 w) ∗ (∃ w : BitVec 64, ptsN (a + 16#64) (.own 1) rwPerm 8 w) ∗
     (∃ w : BitVec 64, ptsN (a + 24#64) (.own 1) rwPerm 8 w) ⊢ slots a 4 := by
@@ -1336,7 +1348,7 @@ theorem jd_loop {y : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : FnI
           ptsN (S + 56#64) (.own 1) rwPerm 8 pmA -∗
           bytesAt pmA rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
           slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
-          WP (AExpr.run ⟨&compile_pass+0x3f8#64, z', f'⟩) {{ Φ }}) -∗
+          WP (AExpr.run ⟨&compile_pass+0x3cc#64, z', f'⟩) {{ Φ }}) -∗
         WP (AExpr.run ⟨&compile_pass+0x224#64, z, f⟩) {{ Φ }} := by
   have hKr : rvW ≤ K := by have := tsW_ge nj; unfold diW at hKd; unfold rvW; omega
   intro n
@@ -1440,7 +1452,7 @@ theorem jd_loop {y : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : FnI
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 32000000 in
-/-- `+0x1cc`: the `opt.dump_jit` listing, back to `+0x144`. -/
+/-- `+0x1a8`: the `opt.dump_jit` listing, to `+0x3f4`. -/
 theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : FnInfo}
     {S fp r mem pmA : Addr} {C : List W} {P : List Int} {nj K : Nat} {g : BitVec 32}
     (hz : Clobbers y z jd_C) (z0 : z 0 = 0) (z2 : z 2 = S) (z3 : z 3 = gpAddr) (z22 : z 22 = r)
@@ -1454,21 +1466,21 @@ theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
       slots S 4 -∗ ptsN (S + 32#64) (.own 1) rwPerm 8 fp -∗
       ptsN (S + 48#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 C.length) -∗ ptsN (S + 56#64) (.own 1) rwPerm 8 pmA -∗
       bytesAt pmA rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗ ptsN (S + 348#64) (.own 1) rwPerm 4 g -∗
-      slots (S + 480#64) 6 -∗ slots (S + 536#64) 4 -∗
+      slots (S + 512#64) 6 -∗ slots (S + 568#64) 2 -∗
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
       (∀ y' f', ⌜Clobbers y y' jd_C ∧ y' 22 = r ∧ FAgS f f'⌝ -∗
         slots S 4 -∗ ptsN (S + 32#64) (.own 1) rwPerm 8 fp -∗
         ptsN (S + 48#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 C.length) -∗ ptsN (S + 56#64) (.own 1) rwPerm 8 pmA -∗
         bytesAt pmA rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗ ptsN (S + 348#64) (.own 1) rwPerm 4 g -∗
-        slots (S + 480#64) 6 -∗ slots (S + 536#64) 4 -∗
+        slots (S + 512#64) 6 -∗ slots (S + 568#64) 2 -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
-        WP (AExpr.run ⟨&compile_pass+0x144#64, y', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&compile_pass+0x1cc#64, z, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&compile_pass+0x3f4#64, y', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x1a8#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #HC #H1 #Ho #Hr #HCd HS4 H32 H48 H56 HPb Hg HG6 HF4 Hs HW HG HJ K
   have hdK : 218 ≤ K := by have := tsW_ge nj; unfold diW at hKd; omega
   ihave ⟨⟨%w0, H0⟩, ⟨%w8, H8⟩, ⟨%w16, H16⟩, ⟨%w24, H24⟩⟩ := jd_open4 $$ HS4
   ihave ⟨G0, ⟨%v1, G1⟩, ⟨%v2, G2⟩, ⟨%v3, G3⟩, ⟨%v4, G4⟩, ⟨%v5, G5⟩⟩ := jd_open6 $$ HG6
-  ihave ⟨⟨%u0, F0⟩, ⟨%u1, F1⟩, ⟨%u2, F2⟩, ⟨%u3, F3⟩⟩ := jd_open4 $$ HF4
+  ihave ⟨⟨%u0, F0⟩, ⟨%u1, F1⟩⟩ := jd_open2 $$ HF4
   ihave %hal := objAt_al $$ Ho
   ihave ⟨%pe, #Hpe, HW⟩ := rtWorld_errP $$ HW
   ihave ⟨%nm, %pn, %s, %⟨hpn, hnm, h0, hsl⟩, #Hn8, #Hs0⟩ := jd_objAt_name $$ Ho
@@ -1498,12 +1510,6 @@ theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
   sl_step Hc
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F2
-  all_goals try (rw [z2])
-  all_goals try bv_omega
-  sl_step Hc with F1
-  all_goals try (rw [z2])
-  all_goals try bv_omega
   sl_step Hc with H16
   all_goals try (rw [z2])
   all_goals try bv_omega
@@ -1541,17 +1547,14 @@ theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
   have e9 : z2' 9 = pe := (e 9 (by decide)).trans (by rw [← hz1]; sl_simp)
   have e21 : z2' 21 = fp := (e 21 (by decide)).trans (by rw [← hz1]; sl_simp)
   have e22 : z2' 22 = r := (e 22 (by decide)).trans (by rw [← hz1]; sl_simp; exact z22)
-  have eS : ∀ j ∈ [18, 19, 20, 23, 24, 25, 26, 27], z2' j = y j := by
+  have eS : ∀ j ∈ [20, 23, 24, 25, 26, 27], z2' j = y j := by
     intro j hj
-    rw [e j (by simp at hj; rcases hj with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)]
+    rw [e j (by simp at hj; rcases hj with rfl|rfl|rfl|rfl|rfl|rfl <;> decide)]
     rw [← hz1]; simp at hj
-    rcases hj with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> (sl_simp; exact hz _ (by decide))
+    rcases hj with rfl|rfl|rfl|rfl|rfl|rfl <;> (sl_simp; exact hz _ (by decide))
   sl_step Hc with Hlen
   all_goals try (rw [e21])
   all_goals try bv_omega
-  sl_step Hc
-  sl_step Hc
-  sl_step Hc
   sl_step Hc
   sl_cases hb0
   case pos =>
@@ -1576,7 +1579,7 @@ theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
   all_goals try bv_omega
   sl_step Hc
   sl_step Hc
-  sl_step Hc with F3
+  sl_step Hc with F1
   all_goals try (rw [e2])
   all_goals try bv_omega
   sl_step Hc with G3
@@ -1585,6 +1588,9 @@ theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
   sl_step Hc with G1
   all_goals try (rw [e2])
   all_goals try bv_omega
+  sl_step Hc
+  sl_step Hc
+  sl_step Hc
   sl_step Hc
   sl_step Hc with H24
   all_goals try (rw [e2])
@@ -1604,12 +1610,6 @@ theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
   · rw [z12]; iexact Hs
   iintro %z' %f' %w' %⟨gE', kp, hg⟩ H0 H8 H16 H24 H48 H56 HPb Hs HW HG HJ
   have k2 := gE'.r2
-  sl_step Hc with F3
-  all_goals try (rw [k2])
-  all_goals try bv_omega
-  sl_step Hc with F2
-  all_goals try (rw [k2])
-  all_goals try bv_omega
   sl_step Hc with F1
   all_goals try (rw [k2])
   all_goals try bv_omega
@@ -1633,13 +1633,13 @@ theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
   all_goals try bv_omega
   sl_step Hc
   sl_regs y4 hy4
-  have C4 : Clobbers z' y4 [18, 19, 20, 21, 23, 24, 25, 26, 27] := by subst hy4; eclobu (fun _ _ => rfl)
+  have C4 : Clobbers z' y4 [20, 21, 23, 24, 25, 26, 27] := by subst hy4; eclobu (fun _ _ => rfl)
   have hcl : Clobbers y y4 jd_C := by
     intro j hj
-    by_cases hm : j ∈ [18, 19, 20, 21, 23, 24, 25, 26, 27]
+    by_cases hm : j ∈ [20, 21, 23, 24, 25, 26, 27]
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
       rw [← hy4]
-      rcases hm with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> sl_simp <;>
+      rcases hm with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> sl_simp <;>
         first | exact hz _ (by decide) | exact eS _ (by decide)
     · rw [C4 j hm]
       refine gE'.ro j (fun h => hj (List.mem_append_right _ h)) ?_
@@ -1650,7 +1650,7 @@ theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
   have h22 : y4 22 = r := by
     rw [C4 22 (by decide), kp 22 (by decide) (by decide), ← hz3]; sl_simp; exact e22
   iapply K $$ %y4 %f' %⟨hcl, h22, fun q a b c => (hg q a b c).trans (hg2 q a b c)⟩ [H0 H8 H16 H24] H32 H48 H56 HPb Hg [G0 G1 G2 G3 G4 G5]
-    [F0 F1 F2 F3] Hs HW HG HJ
+    [F0 F1] Hs HW HG HJ
   · iapply jd_close4
     isplitl [H0]; · iexists _; iexact H0
     isplitl [H8]; · iexists _; iexact H8
@@ -1663,11 +1663,9 @@ theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
     isplitl [G3]; · iexists _; iexact G3
     isplitl [G4]; · iexists _; iexact G4
     iexists _; iexact G5
-  · iapply jd_close4
+  · iapply jd_close2
     isplitl [F0]; · iexists _; iexact F0
-    isplitl [F1]; · iexists _; iexact F1
-    isplitl [F2]; · iexists _; iexact F2
-    iexists _; iexact F3
+    iexists _; iexact F1
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 32000000 in
@@ -1679,18 +1677,18 @@ spec_holds jc_dbg := by
   sl_step Hc
   sl_step Hc
   sl_cases hb
-  case neg =>
+  case pos =>
     sl_step Hc
     sl_cases hb2
-    case pos =>
+    case neg =>
       sl_step Hc
       sl_step Hc
-      iapply K $$ %_ %f %⟨jd_JdK (by eclobu (fun _ _ => rfl)), by sl_simp; rw [← y10, hb2], jd_fR⟩ HS4 H32 H48 H56 HPb Hg HG6 HF4 Hs HW HG HJ
+      iapply K $$ %_ %f %⟨jd_JdK (by eclobu (fun _ _ => rfl)), by sl_simp; rw [← y10]; first | exact (Classical.not_not.1 hb2).symm | exact Classical.not_not.1 hb2, jd_fR⟩ HS4 H32 H48 H56 HPb Hg HG6 HF4 Hs HW HG HJ
     sl_step Hc with O13
     all_goals try (rw [y8])
     sl_step Hc
     sl_cases hb3
-    case neg =>
+    case pos =>
       iapply K $$ %_ %f %⟨jd_JdK (by eclobu (fun _ _ => rfl)), by sl_simp; exact y10, jd_fR⟩ HS4 H32 H48 H56 HPb Hg HG6 HF4 Hs HW HG HJ
     unfold jcRes
     icases Hjc with (%hr0 | ⟨%mem, %⟨hr8, hm4⟩, #Hr, #HCd⟩)
