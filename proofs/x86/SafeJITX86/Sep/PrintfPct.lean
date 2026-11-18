@@ -182,7 +182,7 @@ theorem f_pct {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
       rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> pfxreg
     have M := stdio_write_spec (E := P.E) (Φ := P.Φ) (os := os') (fd := fd) (u := u) (af := af) (pos := pos)
       (dq := .discard) (p := P.pm) (bs := [37]) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl hout
-      (by rw [q2]; rfl)
+      (by rw [q2]; rfl) hP.pm
     rw [q4, q7, q6, show P.sp - 96 - 80 = P.sp - 176 by bv_omega] at M
     ihave ⟨-, #Hp, -⟩ := HR
     ihave Hra : bytesQ (P.sp - 96) (.own 1) rwPerm (qword ra1) $$ [Hra]

@@ -27,7 +27,8 @@ def cpVarsF (fa : Addr) : IP :=
 /-- The compiler's persistent context: the runtime's, and the NUL-terminated file name `fn` at
 `fa` (`cur_filename`), and `opt.dump_bytecode = 0`. -/
 def cCtx (pm : Perm) (fa : Addr) (fn : List Byte) : IP :=
-  iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 47⌝ ∗ bytesQ fa .discard rwPerm (fn ++ [0]) ∗
+  iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 47⌝ ∗
+    (∃ pq : Perm, ⌜pq.r = true⌝ ∗ bytesQ fa .discard pq (fn ++ [0])) ∗
     ptsN &opt+0xe#64 .discard rwPerm 1 0#8)
 instance {pm fa fn} : Persistent (cCtx pm fa fn) := by unfold cCtx; infer_instance
 theorem cCtx_rt {pm : Perm} {fa : Addr} {fn : List Byte} : cCtx pm fa fn ⊢ rtCtx pm := by

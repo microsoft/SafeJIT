@@ -69,9 +69,9 @@ theorem xse_lits {t : List Byte} {args : List (BitVec 64)} {ss : List StrR} {m :
     exact FmtS.lit _ _ _ _ _ (fun e => hl (e ▸ List.mem_cons_self ..))
       (xse_lits l (fun e => hl (List.mem_cons_of_mem _ e)) h)
 
-theorem xse_F_fmt (a l : BitVec 64) (s : List Byte) (ha : a ≠ 0) (h0 : 0 ∉ s) :
-    ∃ m, FmtS xseF [a, l] [⟨a, .discard, rwPerm, s⟩] m ∧ m ≤ s.length + 100 :=
-  ⟨_, FmtS.dS (r := xseT1) rfl ha rfl rfl h0 <| FmtS.lit _ _ _ _ _ (by decide) <|
+theorem xse_F_fmt (a l : BitVec 64) (s : List Byte) (pq : Perm) (hpq : pq.r = true) (ha : a ≠ 0) (h0 : 0 ∉ s) :
+    ∃ m, FmtS xseF [a, l] [⟨a, .discard, pq, s⟩] m ∧ m ≤ s.length + 100 :=
+  ⟨_, FmtS.dS (r := xseT1) rfl ha rfl hpq h0 <| FmtS.lit _ _ _ _ _ (by decide) <|
     xse_dD (r := xseT2) rfl <| by
       simpa using xse_lits (t := []) (args := []) (ss := []) xseT2 (by decide +kernel) (FmtS.nil _),
     by dsimp only; rw [show xseT2.length = 15 by decide +kernel]; omega⟩
@@ -181,14 +181,14 @@ set_option maxHeartbeats 16000000 in
 /-- From `0x4013af`, with the register save area `R` filled in: the three calls and `exit`. -/
 theorem serr_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : OS} {pm pf : Perm}
     {dqf : DFrac} {fs : List Byte} {args R : List (BitVec 64)} {ss : List StrR} {fa : Addr}
-    {fn : List Byte}
+    {fn : List Byte} {pq : Perm} (hpq : pq.r = true)
     (hcfg : Cfg f) (hrip : f .RIP = 0x4013af#64) (h4 : (f .GPR)[4]! = sp - 216)
     (hal : sp.toNat % 16 = 8) (hsl : 1800 ≤ sp.toNat) (hpm : pm.r = true) (hpfr : pf.r = true)
     (h0 : 0 ∉ fs) (hfs : fs.length < 2 ^ 64) (hR : R.length = 22)
     (hva : VaF R [] fs ⟨8, 48, 0⟩ args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr < 2 ^ 64)
     (hfa : fa ≠ 0) (hfn0 : 0 ∉ fn) (hfn : fn.length < 2 ^ 47) :
     ⊢ codeAt 0x401350#64 seCode -∗ textCode -∗ □ fmtRo pm -∗
-      □ bytesQ 0x412000#64 .discard pm (xseF ++ [0]) -∗ □ bytesQ fa .discard rwPerm (fn ++ [0]) -∗
+      □ bytesQ 0x412000#64 .discard pm (xseF ++ [0]) -∗ □ bytesQ fa .discard pq (fn ++ [0]) -∗
       cpVarsF fa -∗ slots (sp - 1792) 196 -∗ slots (sp - 224) 5 -∗
       argsAt (sp - 184) (.own 1) rwPerm R -∗ osIs os -∗ stdStreams os -∗ bnAt eBn -∗
       anyBytes eDig 780 -∗ bytesQ (f .GPR)[3]! dqf pf (fs ++ [0]) -∗ strsAt ss -∗ Φ 1 -∗
@@ -263,12 +263,12 @@ theorem serr_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : O
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := fprintf_spec (E := E) (Φ := Φ) (os := os) (fd := fe) (u := ue) (af := ae) (pos := qe)
     (m := fn.length + 100) (dqf := .discard) (pf := pm) (fs := xseF) (dqo := .own 1) (po := rwPerm)
-    (O := []) (args := [fa, wl.setWidth 64]) (ss := [⟨fa, .discard, rwPerm, fn⟩]) (pm := pm)
+    (O := []) (args := [fa, wl.setWidth 64]) (ss := [⟨fa, .discard, pq, fn⟩]) (pm := pm)
     (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     hcfg hrip rfl (by rw [k4]; bv_omega) hpm rfl (by decide +kernel) (by omega) (by decide +kernel) hpm
     (fun R hR => xse_F_va (by rw [hR.2.1 2 (by decide) (by decide)]; exact k2)
       (by rw [hR.2.1 3 (by decide) (by decide)]; exact k1))
-    (let ⟨m, h1, h2⟩ := xse_F_fmt fa (wl.setWidth 64) fn hfa hfn0; ⟨m, h1, h2⟩)
+    (let ⟨m, h1, h2⟩ := xse_F_fmt fa (wl.setWidth 64) fn pq hpq hfa hfn0; ⟨m, h1, h2⟩)
     (by rw [k7]; exact hpe0) he (by rw [k4]; bv_omega)
   rw [k4, k7, k6, show sp - 224 - 1568 = sp - 1792 by bv_omega] at M
   clear hgpr
