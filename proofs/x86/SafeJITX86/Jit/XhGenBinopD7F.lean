@@ -28,7 +28,7 @@ theorem xgbd7_ft [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Hold
     (h14 : V[14]!.setWidth 32 = BitVec.ofNat 32 t) (hng : V[15]!.setWidth 32 = 0x18#32 ↔ ng)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (ht : t < s.pcMap.length) (ht' : t < 2 ^ 31)
-    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1040 < 2 ^ 29) :
+    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1034 < 2 ^ 29) :
     ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp
@@ -66,7 +66,7 @@ theorem xgbd7_tfu [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Hol
     (h14 : V[14]!.setWidth 32 = BitVec.ofNat 32 t) (hng : V[15]!.setWidth 32 = 0x18#32 ↔ ng)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (ht : t < s.pcMap.length) (ht' : t < 2 ^ 31)
-    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1040 < 2 ^ 29) :
+    (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1034 < 2 ^ 29) :
     ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [va, vd] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp
