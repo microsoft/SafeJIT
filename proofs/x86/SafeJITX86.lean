@@ -836,3 +836,8 @@ import SafeJITX86.Jit.XJcIterHdG
 import SafeJITX86.Jit.XJcIterEq
 import SafeJITX86.Jit.XJcIterPos
 import SafeJITX86.Jit.XJcIter
+import SafeJITX86.Jit.XJcIterOpObjM
+import SafeJITX86.Jit.XJcIterOpObjB
+import SafeJITX86.Jit.XJcIterOpObjD
+import SafeJITX86.Jit.XJcIterOpObjNT
+import SafeJITX86.Jit.XJcIterOpObjN
