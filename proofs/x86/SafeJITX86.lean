@@ -633,3 +633,6 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XPcMap
 import SafeJITX86.Jit.XEnter
 import SafeJITX86.Jit.Intf.XGen
+import SafeJITX86.Jit.XDispBase
+import SafeJITX86.Jit.XDispDup
+import SafeJITX86.Jit.XDisp
