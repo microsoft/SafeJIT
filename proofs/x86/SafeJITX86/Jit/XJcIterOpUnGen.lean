@@ -319,6 +319,46 @@ theorem xjo5u_genA {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm :
   rw [show (xjcIn fi fb).fc.nlocals = fi.fc.nlocals from rfl]
   iapply B $$ HR HΦ Hfn Hpc Hfr Hos Hfb Hst K
 
+set_option maxHeartbeats 8000000 in
+/-- **Unary operators, generic strategy** (`0x40d66a`): `genUnop`'s `H_UNOP` helper call. -/
+theorem xjo14_un_gen : xjo14UnGen := by
+  unfold xjo14UnGen xjo14UnBr
+  intro E Φ fr g os pm S p pmp fi fb n pc op d hS hsl hfb hn hop hb hd hfk hbuf hP hcfg hrip h4 h14 h13 h3
+    h12 h5 h11 h1 h8 h6 h10 h15 h0
+  obtain ⟨hP1, hP3, hP2⟩ := hP
+  have hTL := Jit.xji_TL_preInsn pc (xjcIn fi fb) _ (Jit.xji_traj_TL (xjcIn fi fb) n)
+  have hs1 : opSize op = 1 := by
+    simp only [opSize, opArgBytes]; rw [if_neg (by omega), if_neg (by omega)]
+  rw [← hs1] at h12
+  have hop8 : op < 256 := by omega
+  unfold xjoGoal8
+  iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K
+  ihave %⟨hwf, -, -, -, -, -⟩ := xjo5_fnro $$ Hfn
+  have hi := (hwf.2.2.2.2.2 pc (by omega))
+  rw [hd] at hi
+  obtain ⟨-, -, hpop, hdm, -, -, -, -, -, -, -, -⟩ := hi
+  simp only [Int.toNat_natCast, FnCode.effect, hop] at hpop hdm
+  simp only [Op.CONST, Op.GET_LOCAL, Op.GET_GLOBAL, Op.POP, Op.SET_LOCAL, Op.SET_GLOBAL, Op.JMP_IF_FALSE,
+    Op.JMP_IF_TRUE, Op.RETURN, Op.DUP, Op.DUP2, Op.ADD, Op.SNE, Op.JMP, Op.CALL, Op.NEW_ARRAY, Op.GET_ELEM,
+    Op.SET_ELEM] at hpop
+  have hd1 : 1 ≤ d := by
+    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_neg (by omega), if_neg (by omega)] at hpop
+    simpa using hpop
+  have hnl := hwf.2.2.1
+  have hms := hwf.2.2.2.1
+  rw [Jit.xjo5u_genUnop_gen pc op d _ _ hd1 hP1 hP3 hP2] at hbuf ⊢
+  generalize Jit.xjPreInsn pc (xjcIn fi fb) (Jit.xjTraj (xjcIn fi fb) n).2 = s at *
+  have A := xjo5u_genA (E := E) (Φ := Φ) (fr := fr) (os := os) (pm := pm) (pmp := pmp) (fb := fb)
+    (fi := fi) (s := s) (k := d - 1) hS hsl hcfg hrip h4 h14 h13 h3 h12 h5 h15 h10 hop8
+    (by rw [hTL.1, show (xjcIn fi fb).fc = fi.fc from rfl]; omega) (by omega)
+    (by rw [show Jit.storeStack 0 = Jit.storeStack Jit.RAX from rfl, Jit.xjo14_ui_stEq] at hbuf
+        simp only [Jit.jexec_emit, Jit.jexec_LI, List.length_append] at hbuf; omega)
+  unfold xjoGoal8 at A
+  iapply A $$ HR HΦ Hfn Hpc Hfr Hos Hfb Hst K
+
 end
+
 
 end SafeJIT.X86.Sep
