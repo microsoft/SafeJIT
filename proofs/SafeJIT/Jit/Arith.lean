@@ -435,7 +435,7 @@ spec_holds wp_UnG := by
   rw [hx0, hx1] at hP
   have e : (BitVec.ofInt 64 (op : Int)).toNat = op := by rw [BitVec.toNat_ofInt]; omega
   have hB : Bc.UnRes op a (x' A0) :=
-    ⟨fun hn => hP.1 (by rw [e]; exact hn), fun hn => hP.2 (by rw [e]; exact hn)⟩
+    ⟨fun hn => (hP.1 (by rw [e]; exact hn)).2, fun hn => hP.2 (by rw [e]; exact hn)⟩
   rw [hs2]
   iapply (wp_stF (ls := ls) (st := st ++ [a]) (j := ε.i.fc.nlocals + st.length) (show A0 < 32 by decide)
     (by decide) hC2 hr' (by push_cast; rfl) (by simp; omega) (by omega) (ls' := ls) (st' := st ++ [x' A0])
@@ -455,7 +455,7 @@ spec_holds wp_UnG := by
     · intro ht
       split at ht
       · rename_i hn
-        have := hP.1 (by rw [e]; simp [Op.NOT] at hn; omega)
+        have := (hP.1 (by rw [e]; simp [Op.NOT] at hn; omega)).1
         unfold isBoolV at this; unfold V_TRUE V_FALSE; omega
       · exact absurd ht (by decide)
     · intro ht

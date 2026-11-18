@@ -163,7 +163,7 @@ spec_holds op_unop := by
   have e11 : z 11 = v := by subst hz; sl_simp
   rw [e10, e11] at hP
   have hR1 : Bc.UnRes (fi.fc.byte pc) v (x1 10) :=
-    ⟨fun h => hP.1 (by rw [h]; rfl), fun h => hP.2 (by rw [h]; rfl)⟩
+    ⟨fun h => (hP.1 (by rw [h]; rfl)).2, fun h => hP.2 (by rw [h]; rfl)⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2

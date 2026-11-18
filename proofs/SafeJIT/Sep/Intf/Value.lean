@@ -42,7 +42,7 @@ macro "truthy_fin " k:ident : tactic => `(tactic| (
   · simp only [updX]; simp
     try exact Classical.em _
     try (split <;> simp_all)
-  · unfold Bc.Truthy Bc.vTrue Bc.vFalse
+  · unfold Bc.Truthy Bc.vTrue Bc.vFalse Bc.vNull Bc.vUndef Bc.IsInt Bc.lo32
     simp only [updX]; simp only [reduceIte, decide_eq_true_eq]
     bv_decide))
 /-- `rt_truthy(v)` (`40009330`): `0` or `1`. -/

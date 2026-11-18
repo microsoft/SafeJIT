@@ -453,6 +453,14 @@ variable [G : EngineGS] [HG : HeapGS]
 theorem tyOk_getS {s : JS} {ls st : List (BitVec 64)} {k : Nat} {v : BitVec 64} (h : st[k]? = some v) :
     tyOk (G := G) (HG := HG) s ls st ⊢ tyV (s.stype.getD k 0) v := by
   unfold tyOk; iintro ⟨-, #H, -⟩; iapply H $$ %k %v %h
+/-- The type state's fact that the top of the stack `v` is an int. -/
+theorem tyOk_topInt {s : JS} {ls st : List (BitVec 64)} {v : BitVec 64} :
+    tyOk (G := G) (HG := HG) s ls (st ++ [v]) ⊢ ⌜s.stype.getD st.length 0 = AT_INT → Sep.Bc.IsInt v⌝ := by
+  have h : ∀ t, tyV (G := G) (HG := HG) t v ⊢ ⌜t = AT_INT → Sep.Bc.IsInt v⌝ := fun t => by
+    unfold tyV; iintro ⟨-, %h⟩; ipureintro; exact h.2
+  iintro #Ht
+  ihave #Ha := tyOk_getS (s := s) (ls := ls) (st := st ++ [v]) (k := st.length) (v := v) (by simp) $$ Ht
+  iapply h $$ Ha
 end
 
 /-! ## The continuation of an instruction's code -/

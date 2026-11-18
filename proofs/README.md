@@ -42,7 +42,8 @@ the locals, the operand stack and the constants. The runtime, the heap and calls
 the results of heap accesses, calls and globals are left unconstrained. Arithmetic results are
 unconstrained too, with these exceptions (`Bc.BinRes`, `Bc.UnRes`), which hold in every tier and
 whatever strategy the JIT picks:
-* the comparisons (`LT` … `SNE`) and `NOT` always yield a boolean;
+* the comparisons (`LT` … `SNE`) always yield a boolean;
+* `NOT` yields exactly the boolean negating the truthiness of its operand (`Bc.NotRes`);
 * on ints, the bitwise operators `&`, `|`, `^`, `<<`, `>>` yield exactly the int
   `Bc.mkInt (Bc.bitOp op (lo32 a) (lo32 b))`;
 * on an int, `~` yields exactly `Bc.mkInt (~~~ lo32 a)`.
@@ -50,6 +51,10 @@ whatever strategy the JIT picks:
 The JIT's compile-time type state is also proven sound (`tyV` in `Jit/Intf/Inv.lean`): a stack
 slot or local tagged `AT_BOOL` holds a boolean, and one tagged `AT_INT` holds an int
 (`Bc.IsInt`). This also holds when an int guard marks a slot and the local it was loaded from.
+
+Truthiness (`Bc.Truthy`, used by `NOT` and the conditional jumps) is exact for `true`, `false`,
+`null`, `undefined` and ints (truthy iff the low 32 bits are not zero), in `rt_truthy` and in
+the JIT's boolean and int strategies.
 
 * **The JIT** (`JH` in `Sep/Interp.lean`): entering JIT code at `⟨pc, ls, st⟩` either returns
   `r` with `Bc.Returns ⟨pc, ls, st⟩ r`, or deoptimizes to a frame reachable by `Bc.Steps`.
@@ -61,7 +66,7 @@ slot or local tagged `AT_BOOL` holds a boolean, and one tagged `AT_INT` holds an
 
 Limitations:
 
-* `Truthy` only covers booleans.
+* `Truthy` leaves doubles, strings and other objects open.
 * Constants may be reboxed integers.
 * `callSpec` says nothing about native callees.
 * None of this appears in the top-level `Safe` statement: it is an invariant of the proof.

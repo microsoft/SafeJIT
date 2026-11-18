@@ -119,7 +119,7 @@ theorem uo_num {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : U
 set_option maxHeartbeats 8000000 in
 /-- `!`: `rt_truthy`, then box the negated boolean. -/
 theorem uo_not {y g : Nat → BitVec 64} (hy : UO x y) (hg : FKeep f g) (h10 : y 10 = x 11) :
-    ⊢ □ rtCtx pm -∗ □ valOk (x 11) -∗ uoM x f nj Φ isBoolV -∗
+    ⊢ □ rtCtx pm -∗ □ valOk (x 11) -∗ uoM x f nj Φ (fun r => isBoolV r ∧ Bc.NotRes (x 11) r) -∗
       WP (AExpr.run ⟨&rt_unop+0x7c#64, y, g⟩) {{ Φ }} := by
   iintro #HC #Ha ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
@@ -148,8 +148,11 @@ theorem uo_not {y g : Nat → BitVec 64} (hy : UO x y) (hg : FKeep f g) (h10 : y
     subst hv; sl_simp
     rcases hb with h | h <;> (simp only [h, hx10]; unfold IsSpecial ptrMask; decide)
   · ipureintro
+    obtain ⟨h01, ht⟩ := hb
+    rw [hz10] at ht
     subst hv; sl_simp
-    rcases hb with h | h <;> (simp only [h, hx10]; unfold isBoolV; decide)
+    refine ⟨?_, _, ht, ?_⟩ <;> rcases h01 with h | h <;>
+      (simp only [h, isBoolV, Bc.vTrue, Bc.vFalse]; decide)
   iapply uo_close x nj hsl
   iframe Hl H0
   iapply ptsN_mv (by bv_omega) $$ H1
@@ -329,7 +332,7 @@ spec_holds rt_unop_spec := by
       rcases hpc with rfl | rfl | rfl | rfl <;> decide)⟩) $$ K
     iapply uo_num hx0 hgp hsp hsl hnj hyU hg h10 hpc $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
     uo_asm
-  · ihave K := uoK_mono (P := uoP (x 10) (x 11)) (Q := isBoolV)
+  · ihave K := uoK_mono (P := uoP (x 10) (x 11)) (Q := fun r => isBoolV r ∧ Bc.NotRes (x 11) r)
       (fun r hb => ⟨fun _ => hb, fun h => absurd (hcb h) (by decide)⟩) $$ K
     iapply uo_not hx0 hgp hsp hsl hyU hg h10 $$ HC Ha [H0 H1 Hl HW HJ K]
     uo_asm

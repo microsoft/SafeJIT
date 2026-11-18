@@ -234,7 +234,7 @@ theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKe
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unIN st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (unIN st.length) ε.i s).2 ls (st ++ [a]) -∗
-      KF ε Φ (exec (unIN st.length) ε.i s).2 (st.length + 1) (RRes ls st Bc.IsBool) -∗
+      KF ε Φ (exec (unIN st.length) ε.i s).2 (st.length + 1) (RRes ls st (Bc.NotRes a)) -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold unIN at hc ⊢
@@ -252,7 +252,8 @@ theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKe
   have s1 := (ext_exec (fun σ => guardInt_spec A0 (st.length : Int) σ) ε.i hs).sw
   ihave %hsrc := tyOk_src $$ Ht
   have ir := fun hP => (guardInt_int1 ε.i s hsrc hP hva).prefix
-  have W := (scrP_guardInt (k := (st.length : Int)) (show A0 ∈ callerSaved by decide) (by decide) (by decide)).2
+  ihave %htI := tyOk_topInt $$ Ht
+  have W := (scrV_guardInt (k := (st.length : Int)) (show A0 ∈ callerSaved by decide) (by decide) (by decide)).2
     (Φ := Φ) (f := f) hs c0 hr
   simp only [exec_bind] at c1 ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (guardInt A0 (st.length : Int)) ε.i s).2 = s2 := ⟨_, rfl⟩
@@ -271,8 +272,12 @@ theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKe
   · iintro %x' %f' %⟨hr', hf', hg⟩
     unfold KD
     iapply D $$ %(by simpa using hg) %x' %f' %⟨hr', hf.trans hf'⟩ R
-  · iintro %x' %f' %⟨hr', hf', hP⟩
+  · iintro %x' %f' %⟨hr', hf', hP, hA0, -⟩
     replace hf := hf.trans hf'
+    have hI : Bc.IsInt a := by
+      rcases hP with h | h
+      · exact htI (by simpa using h)
+      · exact hva ▸ h
     replace ir := ir hP
     iapply (wp_seg (fun s => by rw [SLTIU_eq 1 (show A3 < 32 by decide) (show A0 < 32 by decide), exec_put])
       (fun s hs hc => wp_SLTIU (show A3 < 32 by decide) (show A0 < 32 by decide) hs hc)
@@ -287,6 +292,10 @@ theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKe
     simp only []
     generalize hvd : (if x' A0 < BitVec.signExtend 64 (BitVec.ofInt 12 1) then (1 : BitVec 64) else 0) = v
     have hv : v = 0#64 ∨ v = 1#64 := by subst hvd; split <;> simp
+    have hn : Bc.NotRes a (v ||| V_FALSE) := by
+      have e : v ||| V_FALSE = if Bc.lo32 a = 0 then Bc.vTrue else Bc.vFalse := by
+        subst hvd; rw [hA0, hva]; unfold Bc.lo32 Bc.vTrue Bc.vFalse V_FALSE; bv_decide
+      rw [e]; exact Bc.NotRes.int hI
     have e : updX (updX x' A3 v) A3 (updX x' A3 v A3 ||| updX x' A3 v S3) = updX x' A3 (v ||| V_FALSE) := by
       rw [updX_updX_same, show updX x' A3 v S3 = x' S3 by simp [updX, A3, S3],
         show x' S3 = V_FALSE from hr'.2.2.2.2.1]
@@ -302,7 +311,7 @@ theorem wp_unIN {a : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKe
     unfold KF
     simp only [List.length_append, List.length_cons, List.length_nil]
     iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨((hr'.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _,
-      by rw [hv']; exact isBool_of (boxBool_tf hv), rfl⟩ [] R HV
+      by rw [hv']; exact hn, rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s2) (t := AT_BOOL) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_int ir)
@@ -349,7 +358,7 @@ theorem wp_UnI {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
     iapply (wp_ld1 (a := a) hr hls (by omega) hC) $$ Hj R
     iintro !> %x' %⟨hr', hva⟩ R #Ha
     rw [← hl]
-    ihave K := KF_res (P := Bc.IsBool) (Q := Bc.UnRes op a)
+    ihave K := KF_res (P := Bc.NotRes a) (Q := Bc.UnRes op a)
       (fun _ h => ⟨fun _ => h, fun h29 => absurd (hN.symm.trans h29) (by decide)⟩) $$ K
     iapply (wp_unIN hr' hva hf hls hms hs1 c1) $$ Hj D K [] R HV
     iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
@@ -420,7 +429,7 @@ theorem tyV_bool {v : BitVec 64} : tyV (G := G) (HG := HG) AT_BOOL v ⊢ ⌜v = 
 theorem wp_unBT {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hb : a = V_TRUE ∨ a = V_FALSE)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unBT st.length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (unBT st.length) ε.i s).2 (st.length + 1) (RRes ls st Bc.IsBool) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (unBT st.length) ε.i s).2 (st.length + 1) (RRes ls st (Bc.NotRes a)) -∗
       tyOk s ls st -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold unBT at hc ⊢
@@ -444,7 +453,13 @@ theorem wp_unBT {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hb : a = 
   rw [hs2, hv]
   simp only []
   obtain ⟨hb', hsp⟩ := notB hb
-  generalize a ^^^ (BitVec.ofInt 12 (1 : Int)).signExtend 64 = w at hb' hsp
+  have hn : Bc.NotRes a (a ^^^ (BitVec.ofInt 12 (1 : Int)).signExtend 64) := by
+    rcases hb with rfl | rfl
+    · rw [show V_TRUE ^^^ (BitVec.ofInt 12 (1 : Int)).signExtend 64 = Bc.vFalse by decide]
+      exact Bc.NotRes.true_
+    · rw [show V_FALSE ^^^ (BitVec.ofInt 12 (1 : Int)).signExtend 64 = Bc.vTrue by decide]
+      exact Bc.NotRes.false_
+  generalize a ^^^ (BitVec.ofInt 12 (1 : Int)).signExtend 64 = w at hb' hsp hn
   have hw : updX x A3 w A3 = w := by simp [updX, A3]
   iapply (wp_stF (ls := ls) (st := st ++ [a]) (j := ε.i.fc.nlocals + st.length) (show A3 < 32 by decide)
     (by decide) hC (hr.upd (show A3 ∈ callerSaved by decide) _) (by push_cast; rfl) (by simp; omega) (by omega)
@@ -455,7 +470,7 @@ theorem wp_unBT {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hb : a = 
   unfold KF
   simp only [List.length_append, List.length_cons, List.length_nil]
   iapply K $$ %_ %f %ls %(st ++ [_]) %⟨((hr.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp, rfl, _,
-      by rw [hw]; exact isBool_of hb', rfl⟩ [] R HV
+      by rw [hw]; exact hn, rfl⟩ [] R HV
   iapply (tyOk_pushT (s := s) (t := AT_BOOL) (by simp [eT.1]) (by simp [eT.2.1]) (by simp [eT.2.2]))
   isplit
   · iexact Ht
@@ -466,7 +481,7 @@ theorem wp_unB {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hf : FKeep
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (unB st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (unB st.length) ε.i s).2 ls (st ++ [a]) -∗
-      KF ε Φ (exec (unB st.length) ε.i s).2 (st.length + 1) (RRes ls st Bc.IsBool) -∗
+      KF ε Φ (exec (unB st.length) ε.i s).2 (st.length + 1) (RRes ls st (Bc.NotRes a)) -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold unB at hc ⊢
@@ -526,7 +541,7 @@ theorem wp_UnB {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
   iapply (wp_ld1 (a := a) hr hls (by omega) hC) $$ Hj R
   iintro !> %x' %⟨hr', hv⟩ R #Ha
   rw [← hl]
-  ihave K := KF_res (P := Bc.IsBool) (Q := Bc.UnRes op a)
+  ihave K := KF_res (P := Bc.NotRes a) (Q := Bc.UnRes op a)
     (fun _ h => ⟨fun _ => h, fun h29 => absurd h29 hn29⟩) $$ K
   iapply (wp_unB hr' hv hf hls hms hs1 c1) $$ Hj D K [] R HV
   iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))

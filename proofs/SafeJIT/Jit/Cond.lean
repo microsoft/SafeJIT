@@ -412,8 +412,8 @@ theorem wp_cjInt {F t : Nat} {v : BitVec 64} {RF RJ : List (BitVec 64) → List 
     (hF : BrF3 F) (hr : RegsOk ε x ls) (hv : x A0 = v)
     (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (guardInt A0 (st.length : Int) >>= fun _ => jumpToPcUnless F A0 ZERO t) ε.i s).2)
-    (hRF : brCond F ((v.extractLsb' 0 32).signExtend 64) 0 = true → RF ls st)
-    (hRJ : brCond F ((v.extractLsb' 0 32).signExtend 64) 0 = false → RJ ls st) :
+    (hRF : Bc.IsInt v → brCond F ((v.extractLsb' 0 32).signExtend 64) 0 = true → RF ls st)
+    (hRJ : Bc.IsInt v → brCond F ((v.extractLsb' 0 32).signExtend 64) 0 = false → RJ ls st) :
     ⊢ jCtx ε Φ -∗
       KD ε Φ q (exec (guardInt A0 (st.length : Int) >>= fun _ => jumpToPcUnless F A0 ZERO t) ε.i s).2
         ls (st ++ [v]) -∗
@@ -427,6 +427,7 @@ theorem wp_cjInt {F t : Nat} {v : BitVec 64} {RF RJ : List (BitVec 64) → List 
   simp only [exec_bind]
   iintro #Hj D K KJ #Ht R #HV
   ihave #Hc := jCtx_code $$ Hj
+  ihave %htI := tyOk_topInt $$ Ht
   iapply (wp_guardInt (x := x) (f := f) (show A0 < 32 by decide) (by decide) hs hr.2.2.2.2.2.1 cg) $$ Hc
   iintro !>
   isplit
@@ -441,9 +442,13 @@ theorem wp_cjInt {F t : Nat} {v : BitVec 64} {RF RJ : List (BitVec 64) → List 
       · exact hr.upd (by decide) _
       · exact (hr.upd (show T0 ∈ callerSaved by decide) _).upd (by decide) _
     have h0 := hr1.1
+    have hvI : Bc.IsInt v := by
+      rcases hI with h | h
+      · exact htI (by simpa using h)
+      · exact hv ▸ h
     iapply (wp_cjTail (v := v) (show A0 < 32 by decide) (show ZERO < 32 by decide) hF hr1 hf hls hd hsg cj
-      (fun h => hRF (by rwa [show ZERO = 0 from rfl, h0, updX_same _ _ _ (by decide), hv] at h))
-      (fun h => hRJ (by rwa [show ZERO = 0 from rfl, h0, updX_same _ _ _ (by decide), hv] at h)))
+      (fun h => hRF hvI (by rwa [show ZERO = 0 from rfl, h0, updX_same _ _ _ (by decide), hv] at h))
+      (fun h => hRJ hvI (by rwa [show ZERO = 0 from rfl, h0, updX_same _ _ _ (by decide), hv] at h)))
       $$ Hj K KJ [] R HV
     by_cases hb : s.stype.getD st.length 0 = AT_INT
     · obtain ⟨e1, e2, e3⟩ := guardInt_types_triv (r := A0) (i := ε.i) hb
@@ -555,14 +560,15 @@ theorem cjR_bool {op : Nat} (hop : op = Op.JMP_IF_FALSE ∨ op = Op.JMP_IF_TRUE)
     (hb : v = V_TRUE ∨ v = V_FALSE) :
     (brCond (cjF op) v V_FALSE = true → Bc.Truthy v (!decide (op = Op.JMP_IF_TRUE))) ∧
     (brCond (cjF op) v V_FALSE = false → Bc.Truthy v (decide (op = Op.JMP_IF_TRUE))) := by
-  unfold Bc.Truthy
+  unfold Bc.Truthy Bc.IsInt Bc.vTrue Bc.vFalse Bc.vNull Bc.vUndef
   rcases hop with rfl | rfl <;> rcases hb with rfl | rfl <;> decide
 
 omit G HG in
-theorem cjR_int {op : Nat} (hop : op = Op.JMP_IF_FALSE ∨ op = Op.JMP_IF_TRUE) {v : BitVec 64} :
+theorem cjR_int {op : Nat} (hop : op = Op.JMP_IF_FALSE ∨ op = Op.JMP_IF_TRUE) {v : BitVec 64}
+    (hi : Bc.IsInt v) :
     (brCond (cjF op) ((v.extractLsb' 0 32).signExtend 64) 0 = true → Bc.Truthy v (!decide (op = Op.JMP_IF_TRUE))) ∧
     (brCond (cjF op) ((v.extractLsb' 0 32).signExtend 64) 0 = false → Bc.Truthy v (decide (op = Op.JMP_IF_TRUE))) := by
-  unfold Bc.Truthy Bc.vTrue Bc.vFalse
+  unfold Bc.Truthy Bc.IsInt Bc.lo32 Bc.vTrue Bc.vFalse Bc.vNull Bc.vUndef at *
   rcases hop with rfl | rfl <;> simp +decide only [cjF, brCond, BEQ, BNE] <;> bv_decide
 
 omit G HG in
@@ -626,7 +632,7 @@ spec_holds wp_CJ := by
       iapply (ld hC) $$ Hj R
       iintro !> %x' %⟨hr', hv'⟩ R #Hv
       iapply (wp_cjInt (v := v) (cjF_br op) hr' hv' hf hls hd hs1 c1
-        (fun h => ⟨rfl, rfl, (cjR_int hop).1 h⟩) (fun h => ⟨rfl, rfl, (cjR_int hop).2 h⟩)) $$ Hj D K KJ [] R HV
+        (fun hi h => ⟨rfl, rfl, (cjR_int hop hi).1 h⟩) (fun hi h => ⟨rfl, rfl, (cjR_int hop hi).2 h⟩)) $$ Hj D K KJ [] R HV
       iapply (tyOk_congr (s := s) (s' := { s with buf := s.buf ++ L }) rfl rfl rfl) $$ Ht
     · rw [if_neg h2] at hc ⊢
       obtain ⟨hC, c1⟩ := split (cjG_spec _ _) hc

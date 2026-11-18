@@ -10,8 +10,8 @@ stack, and the values left untouched. The values that the runtime computes (arit
 and element reads, calls, globals) are unconstrained: this semantics does not model the heap, and
 floating point is opaque in the ISA model, so neither the interpreter nor the JIT can be shown to
 compute any particular one of them, with these exceptions (`Bc.BinRes`, `Bc.UnRes`): comparisons
-and `NOT` give booleans, and the bitwise operators and `BNOT` on int32s give their exact int32
-results. Only the truthiness of booleans is fixed (`Bc.Truthy`).
+give booleans, `NOT` negates the truthiness, and the bitwise operators and `BNOT` on int32s give their exact int32
+results. The truthiness of booleans, `null`, `undefined` and int32s is fixed (`Bc.Truthy`).
 
 The interpreter and the JIT code are both proved to follow `Bc.Steps`: in particular every
 deoptimization hands the interpreter a frame that the bytecode reaches from the frame at entry.
@@ -33,16 +33,18 @@ def vUndef : BitVec 64 := 0xFFFA000000000003#64
 /-- An int32 value (`is_int`). -/
 def IsInt (v : BitVec 64) : Prop := v >>> 48 = 0xFFF9#64
 
-/-- `b` is the truthiness of `v` as far as it is fixed here: `true` and `false`. Any other value
-may be truthy or not. -/
+/-- The int32 of an int32 value (`as_int`): its low 32 bits. -/
+def lo32 (v : BitVec 64) : BitVec 32 := v.setWidth 32
+
+/-- `b` is the truthiness of `v` (`rt_truthy`) as far as it is fixed here: `true` is truthy,
+`false`, `null` and `undefined` are falsy, and an int32 is truthy iff it is not zero. Any other
+value (doubles, strings and other objects) may be truthy or not. -/
 def Truthy (v : BitVec 64) (b : Bool) : Prop :=
-  (v = vTrue → b = true) ∧ (v = vFalse → b = false)
+  (v = vTrue → b = true) ∧ (v = vFalse ∨ v = vNull ∨ v = vUndef → b = false) ∧
+  (IsInt v → (b = true ↔ lo32 v ≠ 0))
 
 /-- A boolean. -/
 def IsBool (v : BitVec 64) : Prop := v = vTrue ∨ v = vFalse
-
-/-- The int32 of an int32 value (`as_int`): its low 32 bits. -/
-def lo32 (v : BitVec 64) : BitVec 32 := v.setWidth 32
 
 /-- The value of the int32 `w` (`mk_int`). -/
 def mkInt (w : BitVec 32) : BitVec 64 := w.setWidth 64 ||| 0xFFF9000000000000#64
@@ -63,10 +65,13 @@ def BinRes (op : Nat) (a b r : BitVec 64) : Prop :=
   (19 ≤ op → IsBool r) ∧
   (IsInt a → IsInt b → ∀ w, bitOp op (lo32 a) (lo32 b) = some w → r = mkInt w)
 
-/-- What is fixed about the result `r` of the unary operator `op` on `a`: `NOT` gives a boolean,
-and `~` (`BNOT`) of an int32 gives its complement. -/
+/-- The result `r` of `NOT` on `a`: the boolean negating the truthiness of `a`. -/
+def NotRes (a r : BitVec 64) : Prop := ∃ b, Truthy a b ∧ r = if b then vFalse else vTrue
+
+/-- What is fixed about the result `r` of the unary operator `op` on `a`: `NOT` negates the
+truthiness of `a` (`NotRes`), and `~` (`BNOT`) of an int32 gives its complement. -/
 def UnRes (op : Nat) (a r : BitVec 64) : Prop :=
-  (op = 28 → IsBool r) ∧ (op = 29 → IsInt a → r = mkInt (~~~ lo32 a))
+  (op = 28 → NotRes a r) ∧ (op = 29 → IsInt a → r = mkInt (~~~ lo32 a))
 
 theorem bitOp_range {op : Nat} {x y w : BitVec 32} (h : bitOp op x y = some w) : 13 ≤ op ∧ op ≤ 17 := by
   unfold bitOp at h; repeat' split at h
@@ -182,12 +187,28 @@ theorem Returns.of_steps {fc : FnCode} {cs : List (BitVec 64)} {s t : St} {r : B
     (h : Steps fc cs s t) (hr : Returns fc cs t r) : Returns fc cs s r :=
   let ⟨u, h1, h2⟩ := hr; ⟨u, h.trans h1, h2⟩
 
-theorem Truthy.true_ : Truthy vTrue true := ⟨fun _ => rfl, fun h => absurd h (by decide)⟩
+theorem Truthy.true_ : Truthy vTrue true := by
+  unfold Truthy IsInt vTrue vFalse vNull vUndef; decide
 
-theorem Truthy.false_ : Truthy vFalse false := ⟨fun h => absurd h (by decide), fun _ => rfl⟩
+theorem Truthy.false_ : Truthy vFalse false := by
+  unfold Truthy IsInt vTrue vFalse vNull vUndef; decide
 
-theorem Truthy.other {v : BitVec 64} (b : Bool) (h1 : v ≠ vTrue) (h2 : v ≠ vFalse) : Truthy v b :=
-  ⟨fun h => absurd h h1, fun h => absurd h h2⟩
+theorem NotRes.isBool {a r : BitVec 64} (h : NotRes a r) : IsBool r := by
+  obtain ⟨b, -, rfl⟩ := h; cases b
+  · exact Or.inl rfl
+  · exact Or.inr rfl
+
+theorem NotRes.true_ : NotRes vTrue vFalse := ⟨true, Truthy.true_, rfl⟩
+
+theorem NotRes.false_ : NotRes vFalse vTrue := ⟨false, Truthy.false_, rfl⟩
+
+/-- `NOT` of an int32: `true` iff it is zero. -/
+theorem NotRes.int {a : BitVec 64} (h : IsInt a) :
+    NotRes a (if lo32 a = 0 then vTrue else vFalse) := by
+  refine ⟨decide (lo32 a ≠ 0), ?_, ?_⟩
+  · refine ⟨fun e => absurd (e ▸ h) (by unfold IsInt vTrue; decide), fun e => absurd h ?_, fun _ => by simp⟩
+    rcases e with rfl | rfl | rfl <;> simp only [IsInt, vFalse, vNull, vUndef] <;> decide
+  · by_cases h0 : lo32 a = 0 <;> simp [h0]
 
 theorem isBool_ite (b : Bool) : IsBool (if b then vTrue else vFalse) := by
   cases b
