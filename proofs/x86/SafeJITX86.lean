@@ -848,3 +848,8 @@ import SafeJITX86.Jit.XJcIterHdG
 import SafeJITX86.Jit.XJcIterEq
 import SafeJITX86.Jit.XJcIterPos
 import SafeJITX86.Jit.XJcIter
+import SafeJITX86.Jit.XJcIterOpW7M
+import SafeJITX86.Jit.XJcIterOpW7B
+import SafeJITX86.Jit.XJcIterOpW7R1
+import SafeJITX86.Jit.XJcIterOpW7R2
+import SafeJITX86.Jit.XJcIterOpW7R3
