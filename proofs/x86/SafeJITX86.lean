@@ -699,6 +699,7 @@ import SafeJITX86.Sep.CompProg
 import SafeJITX86.Jit.XhStrategy
 import SafeJITX86.Jit.XhForgetAll
 import SafeJITX86.Jit.XhJumpToPcIf
+import SafeJITX86.Jit.XhElemAddr
 import SafeJITX86.Jit.Intf.XJState
 import SafeJITX86.Jit.Intf.XJc
 import SafeJITX86.Jit.XJcEnd
