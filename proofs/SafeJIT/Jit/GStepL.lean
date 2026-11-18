@@ -11,27 +11,27 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [GDeps]
 
 /-- `falls` of the loop fields (any value). -/
-theorem jLoop_fl (j : Addr) (i : JIn) (hd : List Int) :
-    jLoop j i hd ⊢ ∃ fl : BitVec 8, ptsN (j + 472#64) (.own 1) rwPerm 1 fl ∗
-      (∀ fl' : BitVec 8, ptsN (j + 472#64) (.own 1) rwPerm 1 fl' -∗ jLoop j i hd) := by
+theorem jLoop_fl (j : Addr) (i : JIn) {pl pn : Addr} (hd : List Int) :
+    jLoop j i pl pn hd ⊢ ∃ fl : BitVec 8, ptsN (j + 472#64) (.own 1) rwPerm 1 fl ∗
+      (∀ fl' : BitVec 8, ptsN (j + 472#64) (.own 1) rwPerm 1 fl' -∗ jLoop j i pl pn hd) := by
   unfold jLoop
-  iintro ⟨%pl, %pn, %ph, %nf, %fl, %h, Hpl, Ml, Hpn, Mn, Hph, Mh, Hfl⟩
+  iintro ⟨%ph, %nf, %fl, %h, Hpl, Ml, Hpn, Mn, Hph, Mh, Hfl⟩
   iexists fl
   iframe Hfl
   iintro %fl' Hfl
-  iexists pl; iexists pn; iexists ph; iexists nf; iexists fl'
+  iexists ph; iexists nf; iexists fl'
   iframe Hpl Ml Hpn Mn Hph Mh Hfl; ipureintro; exact h
 
 /-- Write `head[t] := v`. -/
-theorem jLoop_hdW (j : Addr) (i : JIn) (hd : List Int) (t : Nat) (v : Int) (ht : t < i.fc.len)
+theorem jLoop_hdW (j : Addr) (i : JIn) {pl pn : Addr} (hd : List Int) (t : Nat) (v : Int) (ht : t < i.fc.len)
     (hv : -1 ≤ v ∧ v < 2 ^ 28) :
-    jLoop j i hd ⊢ ∃ (ph : Addr) (w : BitVec 32), ⌜ph.toNat % 4 = 0⌝ ∗ ptsN (j + 464#64) (.own 1) rwPerm 8 ph ∗
+    jLoop j i pl pn hd ⊢ ∃ (ph : Addr) (w : BitVec 32), ⌜ph.toNat % 4 = 0⌝ ∗ ptsN (j + 464#64) (.own 1) rwPerm 8 ph ∗
       ptsN (ph + BitVec.ofNat 64 (4 * t)) (.own 1) rwPerm 4 w ∗
       (ptsN (j + 464#64) (.own 1) rwPerm 8 ph -∗
         ptsN (ph + BitVec.ofNat 64 (4 * t)) (.own 1) rwPerm 4 (BitVec.ofInt 32 v) -∗
-        jLoop j i (hd.set t v)) := by
+        jLoop j i pl pn (hd.set t v)) := by
   unfold jLoop mblock
-  iintro ⟨%pl, %pn, %ph, %nf, %fl, %h, Hpl, Ml, Hpn, Mn, Hph, ⟨%hmh, H1, H2, Hb⟩, Hfl⟩
+  iintro ⟨%ph, %nf, %fl, %h, Hpl, Ml, Hpn, Mn, Hph, ⟨%hmh, H1, H2, Hb⟩, Hfl⟩
   obtain ⟨hlf, hnf, hhd, hrng⟩ := h
   have hth : t < hd.length := by omega
   ihave ⟨Hv, Hw⟩ := code_upd (hd.map (BitVec.ofInt 32)) [] ph t (by simpa using hth) $$ [Hb]
@@ -41,7 +41,7 @@ theorem jLoop_hdW (j : Addr) (i : JIn) (hd : List Int) (t : Nat) (v : Int) (ht :
   iframe Hph Hv
   iintro Hph Hv
   ihave Hb := Hw $$ %(BitVec.ofInt 32 v) Hv
-  iexists pl; iexists pn; iexists ph; iexists nf; iexists fl
+  iexists ph; iexists nf; iexists fl
   isplitr
   · ipureintro
     refine ⟨hlf, hnf, by simp [hhd], ?_⟩
@@ -80,13 +80,15 @@ theorem gW_lf {e : GEnv} {n : Nat} {sp : Addr} {s : JS} (t : Nat) (ht : t < e.i.
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jMaps
   icases HG with ⟨Hos, HS, He, HA, HC, HX, Hfn, ⟨HPm, HL⟩, HD, HB, %hTL⟩
-  ihave ⟨%pl, %ph, %⟨hpl, -⟩, Hpl, Hlf, Hph, Hhd, HLk⟩ := jLoop_rd e.j e.i s.head t ht $$ HL
+  obtain ⟨pl, hpl0⟩ : ∃ pl, e.lfp = pl := ⟨_, rfl⟩
+  rw [hpl0]
+  ihave ⟨%ph, %⟨hpl, -⟩, Hpl, Hlf, Hph, Hhd, HLk⟩ := jLoop_rd e.j e.i s.head t ht $$ HL
   iexists pl
   isplitr; · ipureintro; exact hpl
   iframe Hpl Hlf
   iintro Hpl Hlf
   ihave HL := HLk $$ Hpl Hlf Hph Hhd
-  iapply gW_close; unfold gR jMaps
+  iapply gW_close; unfold gR jMaps; rw [hpl0]
   iframe Hs Hos HS He HA HC HX Hfn HPm HL HD HB; ipureintro; exact hTL
 
 /-- Write `head[t] := v`, with `len` (read). -/

@@ -416,6 +416,7 @@ macro "jtp_tofix" : tactic => `(tactic| (
   sl_regs z hz
   rcarry hz
   ihave HL := HLk $$ Hpl Hlf Hph Hhd
+  rw [← hpl0]
   rw [exec_jumpToPc_fix _ _ _ hnj]
   rw [show y 2 + 18446744073709551584#64 = y 2 - 32#64 by bv_omega]
   iapply jtp_fix (y := y) (z := z) (t := t) (by omega) hn' ‹GC e y› hl hF (Clobbers.mono hclT (by decide)) r0
@@ -434,6 +435,7 @@ set_option hygiene false in
 /-- `w_jtp` from `+0x8c` when `jHead` holds (`hjh`): `put(j, J 0)` and tail call `patch_to`. -/
 macro "jtp_back" : tactic => `(tactic| (
   ihave HL := HLk $$ Hpl Hlf Hph Hhd
+  rw [← hpl0]
   sl_steps Hc
   sl_step Hc
   sl_regs z2 hz2
@@ -558,7 +560,9 @@ theorem w_jtp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} 
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore jMaps
   icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, ⟨HPm, HL⟩, HD, HB, %hTL⟩
-  ihave ⟨%pl, %ph, %⟨hpl, hph, hh1, hh2⟩, Hpl, Hlf, Hph, Hhd, HLk⟩ := jLoop_rd e.j e.i s.head t ht $$ HL
+  obtain ⟨pl, hpl0⟩ : ∃ pl, e.lfp = pl := ⟨_, rfl⟩
+  rw [hpl0]
+  ihave ⟨%ph, %⟨hpl, hph, hh1, hh2⟩, Hpl, Hlf, Hph, Hhd, HLk⟩ := jLoop_rd e.j e.i s.head t ht $$ HL
   have hj := e.hj
   sl_step Hc with Hph
   all_goals try (rfacts; bv_omega)

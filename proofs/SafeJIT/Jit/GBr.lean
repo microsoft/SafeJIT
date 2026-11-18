@@ -231,7 +231,7 @@ theorem w_deopt {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64
 /-- `gR` without the `fix` table. -/
 def gRx (e : GEnv) (s : JS) : IP :=
   iprop(osIs e.os ∗ stdStreams e.os ∗ errno ∗ allocInv ∗ jCore e.j s ∗
-    ptsN e.j (.own 1) rwPerm 8 e.fp ∗ jMaps e.j e.i s.pcMap s.head ∗ jDE e.j s.deoptExit s.epilogue ∗
+    ptsN e.j (.own 1) rwPerm 8 e.fp ∗ jMaps e.j e.i e.lfp e.nfp s.pcMap s.head ∗ jDE e.j s.deoptExit s.epilogue ∗
     bytesQ e.fbp (.own 1) rwPerm e.i.fb ∗ ⌜TL e.i s⌝)
 
 theorem gR_fix {e : GEnv} {s : JS} : gR e s ⊣⊢ jFix e.j s.fix ∗ gRx e s := by

@@ -69,29 +69,29 @@ theorem nj_loop {f : Nat → BitVec 64} {Φ : Byte → IP} {pl : Addr} {lt : Lis
       nj_fin
 
 /-- `nf[t]` of the loop fields. -/
-theorem jLoop_nf (j : Addr) (i : JIn) (hd : List Int) (t : Nat) (ht : t < i.fc.len) :
-    jLoop j i hd ⊢ ∃ (pn : Addr) (v : BitVec 64), ⌜pn.toNat % 8 = 0⌝ ∗ ptsN (j + 456#64) (.own 1) rwPerm 8 pn ∗
+theorem jLoop_nf (j : Addr) (i : JIn) {pl pn : Addr} (hd : List Int) (t : Nat) (ht : t < i.fc.len) :
+    jLoop j i pl pn hd ⊢ ∃ (v : BitVec 64), ⌜pn.toNat % 8 = 0⌝ ∗ ptsN (j + 456#64) (.own 1) rwPerm 8 pn ∗
       ptsN (pn + BitVec.ofNat 64 (8 * t)) (.own 1) rwPerm 8 v ∗
       (∀ w, ptsN (j + 456#64) (.own 1) rwPerm 8 pn -∗ ptsN (pn + BitVec.ofNat 64 (8 * t)) (.own 1) rwPerm 8 w -∗
-        jLoop j i hd) := by
+        jLoop j i pl pn hd) := by
   unfold jLoop mblock
-  iintro ⟨%pl, %pn, %ph, %nf, %fl, %h, Hpl, Ml, Hpn, ⟨%hm, N1, N2, Nb⟩, Hph, Mh, Hfl⟩
+  iintro ⟨%ph, %nf, %fl, %h, Hpl, Ml, Hpn, ⟨%hm, N1, N2, Nb⟩, Hph, Mh, Hfl⟩
   have htn : t < nf.length := by omega
   ihave ⟨Hv, Nw⟩ := words_upd nf t pn htn $$ Nb
-  iexists pn; iexists nf[t]
+  iexists nf[t]
   isplitr; · ipureintro; omega
   iframe Hpn Hv
   iintro %w Hpn Hv
   ihave Nb := Nw $$ %w Hv
-  iexists pl; iexists pn; iexists ph; iexists (nf.set t w); iexists fl
+  iexists ph; iexists (nf.set t w); iexists fl
   isplitr; · ipureintro; simp only [List.length_set]; exact h
   iframe Hpl Ml Hpn Hph Mh Hfl
   simp only [List.length_set]
   iframe N1 N2 Nb; ipureintro; simp only [wordsBytes_len, List.length_set] at hm ⊢; exact hm
 
 /-- `lf[t]` and `head[t]` of the loop fields (read-only). -/
-theorem jLoop_rd (j : Addr) (i : JIn) (hd : List Int) (t : Nat) (ht : t < i.fc.len) :
-    jLoop j i hd ⊢ ∃ (pl ph : Addr), ⌜pl.toNat % 8 = 0 ∧ ph.toNat % 4 = 0 ∧ -1 ≤ hd.getD t (-1) ∧
+theorem jLoop_rd (j : Addr) (i : JIn) {pl pn : Addr} (hd : List Int) (t : Nat) (ht : t < i.fc.len) :
+    jLoop j i pl pn hd ⊢ ∃ (ph : Addr), ⌜pl.toNat % 8 = 0 ∧ ph.toNat % 4 = 0 ∧ -1 ≤ hd.getD t (-1) ∧
         hd.getD t (-1) < 2 ^ 28⌝ ∗
       ptsN (j + 448#64) (.own 1) rwPerm 8 pl ∗ ptsN (pl + BitVec.ofNat 64 (8 * t)) (.own 1) rwPerm 8 (i.lf.getD t 0) ∗
       ptsN (j + 464#64) (.own 1) rwPerm 8 ph ∗
@@ -100,9 +100,9 @@ theorem jLoop_rd (j : Addr) (i : JIn) (hd : List Int) (t : Nat) (ht : t < i.fc.l
         ptsN (pl + BitVec.ofNat 64 (8 * t)) (.own 1) rwPerm 8 (i.lf.getD t 0) -∗
         ptsN (j + 464#64) (.own 1) rwPerm 8 ph -∗
         ptsN (ph + BitVec.ofNat 64 (4 * t)) (.own 1) rwPerm 4 (BitVec.ofInt 32 (hd.getD t (-1))) -∗
-        jLoop j i hd) := by
+        jLoop j i pl pn hd) := by
   unfold jLoop mblock
-  iintro ⟨%pl, %pn, %ph, %nf, %fl, %h, Hpl, ⟨%hml, L1, L2, Lb⟩, Hpn, Mn, Hph, ⟨%hmh, H1, H2, Hb⟩, Hfl⟩
+  iintro ⟨%ph, %nf, %fl, %h, Hpl, ⟨%hml, L1, L2, Lb⟩, Hpn, Mn, Hph, ⟨%hmh, H1, H2, Hb⟩, Hfl⟩
   obtain ⟨hlf, hnf, hhd, hrng⟩ := h
   have htl : t < i.lf.length := by omega
   have hth : t < hd.length := by omega
@@ -112,7 +112,7 @@ theorem jLoop_rd (j : Addr) (i : JIn) (hd : List Int) (t : Nat) (ht : t < i.fc.l
   ihave ⟨Lv, Lw⟩ := words_upd i.lf t pl htl $$ Lb
   ihave ⟨Hv, Hw⟩ := code_upd (hd.map (BitVec.ofInt 32)) [] ph t (by simpa using hth) $$ [Hb]
   · rw [List.append_nil]; iexact Hb
-  iexists pl; iexists ph
+  iexists ph
   isplitr; · ipureintro; rw [hhd']; exact ⟨by omega, by omega, hr.1, hr.2⟩
   rw [hlf', hhd']
   simp only [List.getElem_map]
@@ -121,7 +121,7 @@ theorem jLoop_rd (j : Addr) (i : JIn) (hd : List Int) (t : Nat) (ht : t < i.fc.l
   ihave Lb := Lw $$ %i.lf[t] Lv
   ihave Hb := Hw $$ %(BitVec.ofInt 32 hd[t]) Hv
   rw [List.set_getElem_self] at *
-  iexists pl; iexists pn; iexists ph; iexists nf; iexists fl
+  iexists ph; iexists nf; iexists fl
   isplitr; · ipureintro; exact ⟨hlf, hnf, hhd, hrng⟩
   iframe Hpl Hpn Mn Hph Hfl
   isplitl [L1 L2 Lb]
@@ -225,7 +225,7 @@ macro "nj_close" L:term:max x11:term:max : tactic => `(tactic| (
     simp only [updX]; simp; repeat rw [if_neg (by omega)]
   iapply gW_close
   unfold gR jCore jMaps
-  rw [← hj0]
+  rw [← hj0, hpn0]
   iframe Hos HS He HA HJ HFl HGd HT HV HF HX HPm HL HD HB Hs
   ipureintro; exact hTL))
 
@@ -241,7 +241,9 @@ theorem w_noteJump {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
   unfold gR jCore jMaps
   icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HFl, HGd, HT, HV⟩, HF, HX, ⟨HPm, HL⟩, HD, HB, %hTL⟩
-  ihave ⟨%pn, %v, %hpn, Hpn, Hv, HLk⟩ := jLoop_nf e.j e.i s.head t ht $$ HL
+  obtain ⟨pn, hpn0⟩ : ∃ pn, e.nfp = pn := ⟨_, rfl⟩
+  rw [hpn0]
+  ihave ⟨%v, %hpn, Hpn, Hv, HLk⟩ := jLoop_nf e.j e.i s.head t ht $$ HL
   ihave ⟨%pl, Hpl, Hlt, HTk⟩ := jTypes_lt e.j $$ HT
   have hj0 : e.j = y 10 := hc.r10.symm
   have hj := e.hj
