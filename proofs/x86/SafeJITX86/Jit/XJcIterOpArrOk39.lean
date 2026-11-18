@@ -18,4 +18,6 @@ variable [G : EngineGS] [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spe
 theorem xjo12_ok39 : XjoOK 39 :=
   ⟨fun hS hsl hfb hn hop hd hfk hbuf hg => xjo12_ge hS hsl hfb hn hop hd hfk hbuf hg⟩
 
+instance xjo12_ok39_holds : SafeJIT.Holds (XjoOK 39) := ⟨xjo12_ok39⟩
+
 end SafeJIT.X86.Sep

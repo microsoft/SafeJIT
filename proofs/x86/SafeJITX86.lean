@@ -1066,3 +1066,7 @@ import SafeJITX86.Jit.XhGenBinopIL14a
 import SafeJITX86.Jit.XhGenBinopIL7H
 import SafeJITX86.Jit.XhGenBinopIMod14
 import SafeJITX86.Jit.XhGenBinopIMod14a
+import SafeJITX86.Jit.XJcIterOpArrGe0
+import SafeJITX86.Jit.XJcIterOpArrGeA
+import SafeJITX86.Jit.XJcIterOpArrGeG
+import SafeJITX86.Jit.XJcIterOpArrOk39
