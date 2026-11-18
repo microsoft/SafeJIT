@@ -701,6 +701,15 @@ import SafeJITX86.Jit.XhForgetAll
 import SafeJITX86.Jit.XhJumpToPcIf
 import SafeJITX86.Jit.XhElemAddr
 import SafeJITX86.Jit.XhGuardBool
+import SafeJITX86.Jit.XhGuardIntBase
+import SafeJITX86.Jit.XhGuardIntC
+import SafeJITX86.Jit.XhGuardIntI
+import SafeJITX86.Jit.XhGuardIntD
+import SafeJITX86.Jit.XhGuardIntR
+import SafeJITX86.Jit.XhGuardIntB
+import SafeJITX86.Jit.XhGuardIntP
+import SafeJITX86.Jit.XhGuardIntT
+import SafeJITX86.Jit.XhGuardInt
 import SafeJITX86.Jit.Intf.XJState
 import SafeJITX86.Jit.Intf.XJc
 import SafeJITX86.Jit.XJcEnd
