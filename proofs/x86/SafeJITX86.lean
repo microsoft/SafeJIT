@@ -620,3 +620,4 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XGen
 import SafeJITX86.Jit.XhStrategy
 import SafeJITX86.Jit.XhForgetAll
+import SafeJITX86.Jit.XhJumpToPcIf
