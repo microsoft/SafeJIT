@@ -25,6 +25,7 @@ import SafeJITX86.Jit.XhJumpToPcIf
 import SafeJITX86.Jit.XhLoadDouble
 import SafeJITX86.Jit.XhStrategy
 import SafeJITX86.Jit.AluI8
+import SafeJITX86.Jit.EmitOs
 import SafeJITX86.SpecParam
 
 /-! Unconditional memory safety of the x86 binary, modulo the `Holds` instances
@@ -33,10 +34,8 @@ that are still unproved (explicit section variables below). -/
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
 
--- Remaining proof obligations (no `spec_holds` yet). `xji_case`'s eventual proof
+-- Remaining proof obligation (no `spec_holds` yet). `xji_case`'s eventual proof
 -- (Jit/XJcIter* files) will additionally consume `xh_gen_binop_spec`.
-variable [∀ G : EngineGS,
-    SafeJIT.Holds (emit_os_spec.Stmt (G := G) (J := x86Jit))]
 variable [∀ G : EngineGS, SafeJIT.Holds (xji_case.Stmt (G := G))]
 
 theorem memory_safe_final : BinarySafeOn NoDbg := by
