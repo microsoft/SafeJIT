@@ -113,7 +113,7 @@ theorem w_insn {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64}
     (hcs : e.i.consts = e.fi.consts) (hti : e.i.tgts = e.fi.tgts) (hics : e.i.ics = e.fi.icsP)
     (hst : s.stype.length = e.fi.fc.maxStack) (hlt : s.ltype.length = max e.fi.fc.nlocals 1)
     (hl : s.buf.length + 100 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) (hep : s.epilogue < 2 ^ 28)
-    (hw : FixW s) (hg : s.guards = []) (hpl : s.pcMap.length = e.fi.fc.len) :
+    (hw : FixW s) (hg : ∀ g ∈ s.guards, g < s.buf.length) (hpl : s.pcMap.length = e.fi.fc.len) :
     ⊢ GSpec e Φ n &gen_insn#64 y f s (genInsn pc op (d : Int)) insnRes := by
   have hfc := e.hfc
   have hlen : e.fi.fc.len = e.fi.fc.code.length := rfl

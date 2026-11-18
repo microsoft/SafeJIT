@@ -42,7 +42,7 @@ theorem sext_ofInt32 {h : Int} (h1 : -2 ^ 31 ≤ h) (h2 : h < 2 ^ 31) :
   rw [BitVec.toInt_signExtend_of_le (by omega), BitVec.toInt_ofInt, BitVec.toInt_ofInt]
   rw [Int.bmod_eq_of_le (by omega) (by omega), Int.bmod_eq_of_le (by omega) (by omega)]
 omit G in
-theorem slt_ofInt0 {h : Int} (h1 : -2 ^ 31 ≤ h) (h2 : h < 2 ^ 31) :
+theorem gjtp_slt_ofInt0 {h : Int} (h1 : -2 ^ 31 ≤ h) (h2 : h < 2 ^ 31) :
     (BitVec.ofInt 64 h).slt 0 = decide (h < 0) := by
   rw [BitVec.slt, BitVec.toInt_ofInt, Int.bmod_eq_of_le (by omega) (by omega)]; simp
 omit G in
@@ -568,7 +568,7 @@ theorem w_jtp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} 
   all_goals try (rfacts; rw [shl2]; done)
   rw [sext_ofInt32 (by omega) (by omega)]
   sl_step Hc
-  rw [slt_ofInt0 (by omega) (by omega)]
+  rw [gjtp_slt_ofInt0 (by omega) (by omega)]
   by_cases hneg : s.head.getD t (-1) < 0
   · have hd : decide (s.head.getD t (-1) < 0) = true := decide_eq_true hneg
     simp only [hd, ↓reduceIte]

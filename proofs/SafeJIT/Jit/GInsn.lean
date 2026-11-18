@@ -112,8 +112,9 @@ theorem gi_binF {op : Nat} (h1 : 8 ≤ op) (h2 : op ≤ 26) (hfb : fbAt i pc ≠
 end
 
 theorem genBinop_keep' (pc op : Nat) (d : Int) (br : Option (Nat × Nat)) (i : JIn) (s : JS) (hw : FixW s)
-    (hg : s.guards = []) : (exec (genBinop pc op d br) i s).2.pcMap = s.pcMap := by
-  have h0 : Pre (snap s s.pcMap.length) s := ⟨pfx_snap s _ hw, by simp [snap], by simp [snap, hg], by simp [hg]⟩
+    (hg : ∀ g ∈ s.guards, g < s.buf.length) : (exec (genBinop pc op d br) i s).2.pcMap = s.pcMap := by
+  have h0 : Pre { snap s s.pcMap.length with G := s.guards } s :=
+    ⟨pfx_snap s _ hw, List.prefix_refl _, by simp, hg⟩
   obtain ⟨⟨-, hP, hL, -⟩, -⟩ := triple_exec (genBinop_spec pc op d br _) i s h0
   simp only [snap, List.take_length] at hP hL
   exact (hP.eq_of_length hL.symm).symm
@@ -373,7 +374,7 @@ structure GiH (e : GEnv) (n : Nat) (y x : Nat → BitVec 64) (s : JS) (pc op d :
   hF : s.fix.length + 1 < 2 ^ 28
   hep : s.epilogue < 2 ^ 28
   hw : FixW s
-  hg : s.guards = []
+  hg : ∀ g ∈ s.guards, g < s.buf.length
   hpl : s.pcMap.length = e.fi.fc.len
 
 /-- The resources of `gen_insn` after its prologue, running from `T` with register file `x`. -/
