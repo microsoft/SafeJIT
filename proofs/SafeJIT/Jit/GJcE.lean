@@ -233,7 +233,7 @@ theorem gjc_tail {x y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : 
       (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f'⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 1360#64) 170 -∗
         slots (x 2 - BitVec.ofNat 64 (8 * (170 + k))) k -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x68#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&compile_pass+0xa8#64, y, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn #HI #O12 #O13 #HC #Ho Hcl Hg Hjn Hk Hlo Hos HS He HA Hfb Fs0 Fs480 F528 Fs536 F568
     F576 F584 HJ0 HJb HJf HJde HJg HJF H345 HP1 H348 H352 H360 H368 H372 HP2 H384 HPc HT0 HT1 HJ336 K
   have hka : x 2 - BitVec.ofNat 64 (8 * (170 + k)) = S - BitVec.ofNat 64 (8 * (96 + k)) := by
@@ -446,7 +446,7 @@ theorem gjc_main {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm : Pe
       (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f'⌝ -∗ jitOk p fi (x' 10) -∗ slots (x 2 - 1360#64) 170 -∗
         slots (x 2 - BitVec.ofNat 64 (8 * (170 + k))) k -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&compile_pass#64, x, f⟩) {{ Φ }} := by
   iintro #Hc #HR #HΦ #Hfn #HI #O12 #O13 #HC #Ho Hcl Hg Hjn Hk Hs Hos HS He HA Hfb K
   ihave %hb := fnRo_bnd $$ Hfn
   obtain ⟨b1, b2, b3, b4, b5⟩ := hb

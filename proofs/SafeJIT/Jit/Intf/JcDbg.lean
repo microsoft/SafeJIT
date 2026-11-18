@@ -59,8 +59,8 @@ spec_theorem jc_dbg {y f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi
         bytesAt pmA rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗ ptsN (S + 348#64) (.own 1) rwPerm 4 g -∗
         slots (S + 480#64) 6 -∗ slots (S + 536#64) 4 -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
-        WP (AExpr.run ⟨&jit_compile+0x144#64, y', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x12c#64, y, f⟩) {{ Φ }}
+        WP (AExpr.run ⟨&compile_pass+0x144#64, y', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x170#64, y, f⟩) {{ Φ }}
 
 /-- `4001046c` (`+0x420`) to `+0x144`: a failed compilation's `opt.trace_jit` line; `s6 = NULL`. -/
 spec_theorem jc_fail {y f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : FnInfo} {S fp : Addr}
@@ -69,8 +69,8 @@ spec_theorem jc_fail {y f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {f
     ⊢ textCode -∗ □ rtCtx pr -∗ □ objAt fp (.fn fi) -∗ □ ((&opt#64 + 12#64) ↦ₘ{.discard} ⟨rwPerm, b12⟩) -∗
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
       (∀ y' f', ⌜JdK y y' ∧ y' 22 = 0 ∧ FAgS f f'⌝ -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
-        WP (AExpr.run ⟨&jit_compile+0x144#64, y', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x420#64, y, f⟩) {{ Φ }}
+        WP (AExpr.run ⟨&compile_pass+0x144#64, y', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x468#64, y, f⟩) {{ Φ }}
 
 end
 

@@ -566,7 +566,7 @@ variable [Holds SafeJIT.Sep.disasm_insn_spec.Stmt]
 variable [Holds SafeJIT.Jit.strategy_spec.Stmt]
 
 /-- Where the feedback loop goes after bit `j - 1`. -/
-def jd_fbNext (j : Nat) : Addr := if j < 5 then &jit_compile+0x364#64 else &jit_compile+0x39c#64
+def jd_fbNext (j : Nat) : Addr := if j < 5 then &compile_pass+0x338#64 else &compile_pass+0x370#64
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
@@ -578,7 +578,7 @@ theorem jd_fbtail {y z f : Nat → BitVec 64} {Φ : Byte → IP} {S pe : Addr} {
       (∀ z', ⌜jd_E y z' S pe ∧ jd_Kp z z' [1, 24, 27] ∧ z' 27 = BitVec.ofNat 64 (j + 1) ∧
           z' 24 = 0x4001aa18#64 + BitVec.ofNat 64 (8 * (j + 1))⌝ -∗
         WP (AExpr.run ⟨jd_fbNext (j + 1), z', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x390#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&compile_pass+0x364#64, z, f⟩) {{ Φ }} := by
   iintro #Hc K
   sl_step Hc
   sl_step Hc
@@ -592,7 +592,7 @@ theorem jd_fbtail {y z f : Nat → BitVec 64} {Φ : Byte → IP} {S pe : Addr} {
     exact sext_ofNat (by omega)
   have ek : z1 27 = BitVec.ofNat 64 (j + 1) := by rw [← hz1]; sl_simp; exact ek0
   rw [ek0, h26]
-  rw [show (if ¬BitVec.ofNat 64 (j + 1) = 5#64 then (1073808304#64 : BitVec 64) else 1073808360#64) =
+  rw [show (if ¬BitVec.ofNat 64 (j + 1) = 5#64 then (1073809200#64 : BitVec 64) else 1073809256#64) =
     jd_fbNext (j + 1) by
       unfold jd_fbNext; have : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 := by omega
       rcases this with rfl | rfl | rfl | rfl | rfl <;> decide]
@@ -611,8 +611,8 @@ theorem jd_fbcall {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {S 
     ⊢ textCode -∗ □ rtCtx pr -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
       (∀ z' f', ⌜jd_E y z' S pe ∧ jd_Kp z z' [1] ∧ FAgS f f'⌝ -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗
-        rtWorld -∗ WP (AExpr.run ⟨&jit_compile+0x390#64, z', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x384#64, z, f⟩) {{ Φ }} := by
+        rtWorld -∗ WP (AExpr.run ⟨&compile_pass+0x364#64, z', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x358#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #HC #Hpe Hs HW K
   obtain ⟨o1, o2, o3⟩ := jd_fbNames_ok j hj
   ihave ⟨#Hp, #Hn⟩ := jd_ro_tbl (pr := pr) jd_fbNames 10776 jd_fbNames_img (by decide) j
@@ -669,7 +669,7 @@ theorem jd_fbstep {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {S 
           z' 24 = 0x4001aa18#64 + BitVec.ofNat 64 (8 * (j + 1)) ∧ FAgS f f'⌝ -∗
         ptsN (S + 24#64) (.own 1) rwPerm 8 0x40019618#64 -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
         WP (AExpr.run ⟨jd_fbNext (j + 1), z', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x364#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&compile_pass+0x338#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #HC #Hpe H24 Hs HW K
   have fin : ∀ z3, jd_E y z3 S pe → jd_Kp z z3 [1] → z3 10 = pe → z3 11 = 0x40019638#64 →
       (z3 12 = 0x40018218#64 ∨ z3 12 = 0x40019618#64) →
@@ -679,7 +679,7 @@ theorem jd_fbstep {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {S 
           z' 24 = 0x4001aa18#64 + BitVec.ofNat 64 (8 * (j + 1)) ∧ FAgS f f'⌝ -∗
           ptsN (S + 24#64) (.own 1) rwPerm 8 0x40019618#64 -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
           WP (AExpr.run ⟨jd_fbNext (j + 1), z', f'⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&jit_compile+0x384#64, z3, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&compile_pass+0x358#64, z3, f⟩) {{ Φ }} := by
     intro z3 g3 kp3 h10 h11 h12
     have q : ∀ r ∈ [24, 26, 27], z3 r = z r := by
       intro r hr; simp at hr; exact kp3 r (by rcases hr with rfl | rfl | rfl <;> decide)
@@ -738,8 +738,8 @@ theorem jd_fb {y : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {S pe : Add
         ptsN (S + 24#64) (.own 1) rwPerm 8 0x40019618#64 -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
         (∀ z' f', ⌜jd_E y z' S pe ∧ jd_Kp z z' [1, 24, 27] ∧ FAgS f f'⌝ -∗
           ptsN (S + 24#64) (.own 1) rwPerm 8 0x40019618#64 -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
-          WP (AExpr.run ⟨&jit_compile+0x39c#64, z', f'⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&jit_compile+0x364#64, z, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨&compile_pass+0x370#64, z', f'⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&compile_pass+0x338#64, z, f⟩) {{ Φ }} := by
   intro n
   induction n with
   | zero =>
@@ -778,8 +778,8 @@ theorem jd_fbk {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
         ptsN S (.own 1) rwPerm 8 w0 -∗ ptsN (S + 8#64) (.own 1) rwPerm 8 0x4001a950#64 -∗
         ptsN (S + 24#64) (.own 1) rwPerm 8 0x40019618#64 -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
-        WP (AExpr.run ⟨&jit_compile+0x3d8#64, z', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x31c#64, z, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&compile_pass+0x3ac#64, z', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x2f0#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #HC #Hpe #Ho H0 H8 H24 Hs HW K
   have z0 : z 0 = 0 := g.r0
   ihave #Hfn := jd_objAt_fnRo $$ Ho
@@ -957,8 +957,8 @@ theorem jd_step {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {S pe
         (∀ z' f', ⌜jd_E y z' S pe ∧ jd_Kp z z' [1, 8, 24] ∧ z' 8 = BitVec.ofNat 64 (k + 1) ∧
             z' 24 = mem + BitVec.ofNat 64 (4 * (k + 1)) ∧ FAgS f f'⌝ -∗
           slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
-          WP (AExpr.run ⟨if k + 1 < e then &jit_compile+0x27c#64 else &jit_compile+0x2bc#64, z', f'⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&jit_compile+0x27c#64, z, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨if k + 1 < e then &compile_pass+0x250#64 else &compile_pass+0x290#64, z', f'⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&compile_pass+0x250#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #HC #Hpe #HCd Hs HW K
   have z0 := g.r0
   ihave #Hw : ptsN (mem + BitVec.ofNat 64 (4 * k)) .discard (Perm.ofProt 5#64) 4 (C.getD k 0) $$ [HCd]
@@ -1050,8 +1050,8 @@ theorem jd_inner {y : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {S pe me
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
         (∀ z' f', ⌜jd_E y z' S pe ∧ jd_Kp z z' [1, 8, 24] ∧ z' 8 = BitVec.ofNat 64 e ∧ FAgS f f'⌝ -∗
           slots (S - BitVec.ofNat 64 (8 * K)) K -∗
-          rtWorld -∗ WP (AExpr.run ⟨&jit_compile+0x2bc#64, z', f'⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&jit_compile+0x27c#64, z, f⟩) {{ Φ }} := by
+          rtWorld -∗ WP (AExpr.run ⟨&compile_pass+0x290#64, z', f'⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&compile_pass+0x250#64, z, f⟩) {{ Φ }} := by
   intro n
   induction n with
   | zero =>
@@ -1082,8 +1082,8 @@ theorem jd_nl {y z f : Nat → BitVec 64} {Φ : Byte → IP} {fi : FnInfo} {S pe
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
       (∀ z', ⌜jd_E y z' S pe ∧ jd_Kp z z' [1, 8] ∧ z' 15 = BitVec.ofNat 64 fi.fc.len ∧ z' 8 = z 18⌝ -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
-        WP (AExpr.run ⟨&jit_compile+0x3ec#64, z', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x3d8#64, z, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&compile_pass+0x3c0#64, z', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x3ac#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #Hpe #Ho Hs HW K
   have z0 : z 0 = 0 := g.r0
   ihave #Hfn := jd_objAt_fnRo $$ Ho
@@ -1133,8 +1133,8 @@ theorem jd_line {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi :
         ptsN S (.own 1) rwPerm 8 w' -∗ ptsN (S + 8#64) (.own 1) rwPerm 8 0x4001a950#64 -∗
         ptsN (S + 24#64) (.own 1) rwPerm 8 0x40019618#64 -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
-        WP (AExpr.run ⟨&jit_compile+0x3ec#64, z', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x2c0#64, z, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&compile_pass+0x3c0#64, z', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x294#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #HC #H1 #Hpe #Ho H0 H8 H24 Hs HW HG HJ K
   have z0 : z 0 = 0 := g.r0
   ihave #Hfn := jd_objAt_fnRo $$ Ho
@@ -1251,8 +1251,8 @@ theorem jd_mid {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
       (∀ z' f', ⌜jd_E y z' S pe ∧ jd_Kp z z' [1, 8, 24, 27] ∧ z' 15 = BitVec.ofNat 64 fi.fc.len ∧
           z' 8 = BitVec.ofNat 64 (max k e) ∧ FAgS f f'⌝ -∗
         ptsN (S + 16#64) (.own 1) rwPerm 8 mem -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
-        WP (AExpr.run ⟨&jit_compile+0x2c0#64, z', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x268#64, z, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&compile_pass+0x294#64, z', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x23c#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #HC #Hpe #Ho #HCd H16 Hs HW K
   have z0 : z 0 = 0 := g.r0
   ihave #Hfn := jd_objAt_fnRo $$ Ho
@@ -1298,8 +1298,8 @@ theorem jd_inc {y z f : Nat → BitVec 64} {Φ : Byte → IP} {S pe : Addr} {pc 
     ⊢ textCode -∗
       (∀ z', ⌜jd_E y z' S pe ∧ jd_Kp z z' [19, 20] ∧ z' 15 = BitVec.ofNat 64 len ∧
           z' 19 = BitVec.ofNat 64 (pc + 1) ∧ z' 20 = BitVec.ofNat 64 (pc + 1)⌝ -∗
-        WP (AExpr.run ⟨&jit_compile+0x250#64, z', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x3ec#64, z, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&compile_pass+0x224#64, z', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x3c0#64, z, f⟩) {{ Φ }} := by
   iintro #Hc K
   have z0 : z 0 = 0 := g.r0
   sl_step Hc
@@ -1336,8 +1336,8 @@ theorem jd_loop {y : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : FnI
           ptsN (S + 56#64) (.own 1) rwPerm 8 pmA -∗
           bytesAt pmA rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
           slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
-          WP (AExpr.run ⟨&jit_compile+0x3f8#64, z', f'⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&jit_compile+0x250#64, z, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨&compile_pass+0x3f8#64, z', f'⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&compile_pass+0x224#64, z, f⟩) {{ Φ }} := by
   have hKr : rvW ≤ K := by have := tsW_ge nj; unfold diW at hKd; unfold rvW; omega
   intro n
   induction n with
@@ -1462,8 +1462,8 @@ theorem jd_hdr {y z f : Nat → BitVec 64} {Φ : Byte → IP} {pr : Perm} {fi : 
         bytesAt pmA rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗ ptsN (S + 348#64) (.own 1) rwPerm 4 g -∗
         slots (S + 480#64) 6 -∗ slots (S + 536#64) 4 -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
-        WP (AExpr.run ⟨&jit_compile+0x144#64, y', f'⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x1cc#64, z, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&compile_pass+0x144#64, y', f'⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x1cc#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #HC #H1 #Ho #Hr #HCd HS4 H32 H48 H56 HPb Hg HG6 HF4 Hs HW HG HJ K
   have hdK : 218 ≤ K := by have := tsW_ge nj; unfold diW at hKd; omega
   ihave ⟨⟨%w0, H0⟩, ⟨%w8, H8⟩, ⟨%w16, H16⟩, ⟨%w24, H24⟩⟩ := jd_open4 $$ HS4

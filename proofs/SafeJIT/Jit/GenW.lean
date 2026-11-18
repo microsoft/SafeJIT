@@ -90,6 +90,19 @@ variable [G : EngineGS] [GDeps]
 def jPcMap (j : Addr) (P : List Int) : IP := iprop(∃ p : Addr, ptsN (j + 24#64) (.own 1) rwPerm 8 p ∗
   mblock p (4 * P.length) (codeBytes (P.map (BitVec.ofInt 32))))
 
+/-- The loop-fact fields of the `struct J` at `j`: `lf` (the facts of `i`), `nf` (any contents),
+`head` (`hd`) and `falls` (any value). -/
+def jLoop (j : Addr) (i : JIn) (hd : List Int) : IP := iprop(∃ (pl pn ph : Addr) (nf : List (BitVec 64))
+    (fl : BitVec 8), ⌜i.lf.length = i.fc.len ∧ nf.length = i.fc.len ∧ hd.length = i.fc.len ∧
+      ∀ v ∈ hd, -1 ≤ v ∧ v < 2 ^ 28⌝ ∗
+  ptsN (j + 448#64) (.own 1) rwPerm 8 pl ∗ mblock pl (8 * i.lf.length) (wordsBytes i.lf) ∗
+  ptsN (j + 456#64) (.own 1) rwPerm 8 pn ∗ mblock pn (8 * nf.length) (wordsBytes nf) ∗
+  ptsN (j + 464#64) (.own 1) rwPerm 8 ph ∗ mblock ph (4 * hd.length) (codeBytes (hd.map (BitVec.ofInt 32))) ∗
+  ptsN (j + 472#64) (.own 1) rwPerm 1 fl)
+
+/-- The per-pc arrays of the `struct J` at `j`: `pc_map` and the loop facts. -/
+def jMaps (j : Addr) (i : JIn) (P hd : List Int) : IP := iprop(jPcMap j P ∗ jLoop j i hd)
+
 /-- `deopt_exit`/`epilogue` of the `struct J` at `j`. -/
 def jDE (j : Addr) (de ep : Nat) : IP := iprop(ptsN (j + 48#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 de) ∗
   ptsN (j + 52#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ep))
@@ -97,7 +110,7 @@ def jDE (j : Addr) (de ep : Nat) : IP := iprop(ptsN (j + 48#64) (.own 1) rwPerm 
 /-- Everything the generators own besides the stack: the world, `struct J` and the feedback. -/
 def gR (e : GEnv) (s : JS) : IP :=
   iprop(osIs e.os ∗ stdStreams e.os ∗ errno ∗ allocInv ∗ jCore e.j s ∗ jFix e.j s.fix ∗
-    ptsN e.j (.own 1) rwPerm 8 e.fp ∗ jPcMap e.j s.pcMap ∗ jDE e.j s.deoptExit s.epilogue ∗
+    ptsN e.j (.own 1) rwPerm 8 e.fp ∗ jMaps e.j e.i s.pcMap s.head ∗ jDE e.j s.deoptExit s.epilogue ∗
     bytesQ e.fbp (.own 1) rwPerm e.i.fb ∗ ⌜TL e.i s⌝)
 
 /-- The state of a generator: `n` free stack slots below `sp`, and `gR`. -/

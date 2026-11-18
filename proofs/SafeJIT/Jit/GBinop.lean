@@ -16,9 +16,9 @@ def brTgV : Option (Nat × Nat) → BitVec 64
   | none => 0
   | some (_, t) => BitVec.ofNat 64 t
 
-def brOk : Option (Nat × Nat) → Prop
+def brOk (L : Nat) : Option (Nat × Nat) → Prop
   | none => True
-  | some (o, t) => o < 256 ∧ t < 2 ^ 16
+  | some (o, t) => o < 256 ∧ t < 2 ^ 16 ∧ t < L
 
 def genBinopGeneric (op : Nat) (ka kb : Int) (branch : Option (Nat × Nat)) : JM Unit := do
   LI A0 op
@@ -59,7 +59,7 @@ theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bi
     {br : Option (Nat × Nat)}
     (hn : 60 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 op)
     (h12 : y 12 = BitVec.ofNat 64 d) (h13 : y 13 = brOpV br) (h14 : y 14 = brTgV br)
-    (hop : op < 256) (hbr : brOk br) (hd2 : 2 ≤ d)
+    (hop : op < 256) (hbr : brOk e.i.fc.len br) (hd2 : 2 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
     (hl : s.buf.length + 38 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_binop_generic#64 y f s
@@ -180,6 +180,7 @@ theorem w_binopGeneric {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bi
         (by omega) hn' hc5 r11 (by rw [r12]; rfl) (by rw [r13]; rfl) (by rw [r14]; rfl)
         (by split <;> decide) (by decide) (by decide)
         (by have := chW_len e.i 0; simp only [chW, List.length_append, List.length_cons, List.length_nil] at this ⊢; omega) (by simp only; omega)
+        hbr.2.2
       unfold GSpec gP at hs
       sl_step Hc
       iapply hs $$ [] [HW F0 F1 F2 F3 F4 F5 F6 F7]

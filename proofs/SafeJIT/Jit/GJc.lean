@@ -196,7 +196,7 @@ theorem gjc_out {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec 64} {S j : 
       (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ R (x' 10) -∗
         slots (S - BitVec.ofNat 64 (8 * n)) (n + 74) -∗ allocInv -∗
         WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0x144#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&compile_pass+0x144#64, y, f⟩) {{ Φ }} := by
   iintro #Hc HRr HA Hs ⟨%w1, H1, F1⟩ ⟨%w2, H2, F2⟩ ⟨%w3, H3, F3⟩ ⟨%w4, H4, F4⟩ ⟨%w5, H5, F5⟩ ⟨%w6, H6, F6⟩ ⟨%w7, H7, F7⟩ ⟨%w8, H8, F8⟩
     HJ Fs0 Fs480 F528 Fs536 F568 F576 F584 K
   generalize hr : y 22 = r at *
@@ -384,7 +384,7 @@ theorem gjc_fin {e : GEnv} {Φ : Byte → IP} {n k nj : Nat} {x y f : Nat → Bi
       ptsN (S + 528#64) (.own 1) rwPerm 8 (x 22) -∗ slots (S + 536#64) 4 -∗
       ptsN (S + 568#64) (.own 1) rwPerm 8 (x 9) -∗ ptsN (S + 576#64) (.own 1) rwPerm 8 (x 8) -∗
       ptsN (S + 584#64) (.own 1) rwPerm 8 (x 1) -∗ jcK e Φ x f p S n k nj -∗
-      WP (AExpr.run ⟨&jit_compile+0x10c#64, y, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&compile_pass+0x14c#64, y, f⟩) {{ Φ }} := by
   unfold jcD
   iintro #HP #O12 #O13 ⟨#HC, #Ho, Hcl, Hg, Hjn, Hk⟩ HW Fs0 HP1 HP2 Fs480 F528 Fs536 F568 F576 F584 K
   have hk166 : 166 ≤ n + k := by unfold diW tsW at hkd; omega

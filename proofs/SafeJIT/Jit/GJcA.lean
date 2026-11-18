@@ -175,9 +175,9 @@ theorem gjc_iter {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
       (∀ y', ⌜y' 0 = 0 ∧ y' 3 = gpAddr ∧ y' 2 = S ∧ y' 9 = e.fp ∧
           y' 8 = BitVec.ofNat 64 (pc + (exec (genStep pc) e.i s).1.1) ∧ Clobbers x y' jcL⌝ -∗
         gW e n S (exec (genStep pc) e.i s).2 -∗
-        WP (AExpr.run ⟨if pc + (exec (genStep pc) e.i s).1.1 < e.fi.fc.len then &jit_compile+0xf4#64
-          else &jit_compile+0x10c#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0xf4#64, y, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨if pc + (exec (genStep pc) e.i s).1.1 < e.fi.fc.len then &compile_pass+0x134#64
+          else &compile_pass+0x14c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x134#64, y, f⟩) {{ Φ }} := by
   iintro #HP HW K
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
@@ -206,8 +206,8 @@ theorem gjc_iter {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
   sl_step Hc
   rw [h10, y8, gSext_add (by omega), sext_ofNat (by omega), slt_ofNat64 (by omega) (by omega),
     Nat.add_comm k pc,
-    show (if decide (pc + k < e.fi.fc.len) = true then (1073807680#64 : BitVec 64) else 1073807704#64) =
-      (if pc + k < e.fi.fc.len then 1073807680#64 else 1073807704#64) by
+    show (if decide (pc + k < e.fi.fc.len) = true then (1073808684#64 : BitVec 64) else 1073808708#64) =
+      (if pc + k < e.fi.fc.len then 1073808684#64 else 1073808708#64) by
         by_cases hc : pc + k < e.fi.fc.len <;> simp [hc]]
   sl_regs z2 hz2
   rcarry hz2
@@ -224,8 +224,8 @@ theorem gjc_loop_aux {e : GEnv} {Φ : Byte → IP} {n : Nat} {x f : Nat → BitV
     ⊢ gP e Φ -∗ gW e n S (traj e.i m).2 -∗
       (∀ y', ⌜y' 0 = 0 ∧ y' 3 = gpAddr ∧ y' 2 = S ∧ y' 9 = e.fp ∧
           y' 8 = BitVec.ofNat 64 e.fi.fc.len ∧ Clobbers x y' jcL⌝ -∗
-        gW e n S (loopEnd e.i) -∗ WP (AExpr.run ⟨&jit_compile+0x10c#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0xf4#64, y, f⟩) {{ Φ }} := by
+        gW e n S (loopEnd e.i) -∗ WP (AExpr.run ⟨&compile_pass+0x14c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x134#64, y, f⟩) {{ Φ }} := by
   have hfc := e.hfc
   have hWW' : e.i.fc.WalkWF := hfc ▸ hWW
   have hwf' : e.i.fc.CodeWF := hfc ▸ hwf
@@ -272,8 +272,8 @@ theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
     (hclT : Clobbers x y jcL) :
     ⊢ gP e Φ -∗ gW e n S (startState e.i) -∗
       (∀ y', ⌜y' 0 = 0 ∧ y' 3 = gpAddr ∧ y' 2 = S ∧ y' 9 = e.fp ∧ Clobbers x y' jcL⌝ -∗
-        gW e n S (loopEnd e.i) -∗ WP (AExpr.run ⟨&jit_compile+0x10c#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&jit_compile+0xe8#64, y, f⟩) {{ Φ }} := by
+        gW e n S (loopEnd e.i) -∗ WP (AExpr.run ⟨&compile_pass+0x14c#64, y', f⟩) {{ Φ }}) -∗
+      WP (AExpr.run ⟨&compile_pass+0x128#64, y, f⟩) {{ Φ }} := by
   iintro #HP HW K
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
@@ -291,8 +291,8 @@ theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
   rcarry hz
   have hfc := e.hfc
   by_cases h0 : 0 < e.fi.fc.len
-  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073807704#64 : BitVec 64) else 1073807680#64) =
-      1073807680#64 by simp [h0]]
+  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073808708#64 : BitVec 64) else 1073808684#64) =
+      1073808684#64 by simp [h0]]
     have := gjc_loop_aux (Φ := Φ) (f := f) hn hn' hj hS hcs hti hics hwf.1 hWW e.fi.fc.len 0 z
       (by simp only [traj]; omega) (by simp only [traj]; omega) (by rfacts) (by rfacts) (by rfacts)
       (by rfacts) (by rw [r8]; rfl) hclT
@@ -301,8 +301,8 @@ theorem gjc_loop {e : GEnv} {Φ : Byte → IP} {n : Nat} {x y f : Nat → BitVec
     · unfold gP; iframe Hc HR HΦ Hfi
     iintro %y' %⟨z0, z3, z2, z9, -, zc⟩ HW
     iapply K $$ %y' %⟨z0, z3, z2, z9, zc⟩ HW
-  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073807704#64 : BitVec 64) else 1073807680#64) =
-      1073807704#64 by simp [h0]]
+  · rw [show (if (!decide (0 < e.fi.fc.len)) = true then (1073808708#64 : BitVec 64) else 1073808684#64) =
+      1073808708#64 by simp [h0]]
     have hle := traj_end e.i 0 (by rw [hfc]; simp only [traj]; omega)
     simp only [traj] at hle
     rw [hle]

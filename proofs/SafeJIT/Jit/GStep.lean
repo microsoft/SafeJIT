@@ -154,8 +154,8 @@ theorem step_loopA {f : Nat → BitVec 64} {Φ : Byte → IP} (p : Addr) (E : Na
       ⊢ textCode -∗ bytesAt p rwPerm (codeBytes (P.map (BitVec.ofInt 32))) -∗
         (∀ x', ⌜Clobbers x x' [15]⌝ -∗
           bytesAt p rwPerm (codeBytes ((gClr (j + 1) (m + 1) P).map (BitVec.ofInt 32))) -∗
-          WP (AExpr.run ⟨&gen_step+0x280#64, x', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&gen_step+0x274#64, x, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨&gen_step+0x2e0#64, x', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&gen_step+0x2d0#64, x, f⟩) {{ Φ }} := by
   intro m
   induction m with
   | zero =>
@@ -203,7 +203,7 @@ theorem step_loopB {f : Nat → BitVec 64} {Φ : Byte → IP} (p : Addr) (E : Na
         (∀ x', ⌜Clobbers x x' [11, 15]⌝ -∗
           bytesAt p rwPerm (codeBytes ((gClr j (m + 1) P).map (BitVec.ofInt 32))) -∗
           WP (AExpr.run ⟨&gen_step+0x1d4#64, x', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&gen_step+0x1c4#64, x, f⟩) {{ Φ }} := by
+        WP (AExpr.run ⟨&gen_step+0x218#64, x, f⟩) {{ Φ }} := by
   intro m
   induction m with
   | zero =>
@@ -353,7 +353,7 @@ theorem step_end {e : GEnv} {Φ : Byte → IP} {n : Nat} {f y x : Nat → BitVec
       (∀ y', ⌜Clobbers y y' callerSaved ∧ y' 10 = BitVec.ofNat 64 k⌝ -∗
         gW e n (y 2) (exec (clearPcMap (pc + 1) (k - 1)) e.i t).2 -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gen_step+0x1a8#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_step+0x1fc#64, x, f⟩) {{ Φ }} := by
   iintro #HP HW HF K
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
@@ -415,7 +415,7 @@ theorem step_stub {e : GEnv} {Φ : Byte → IP} {n : Nat} {f y x : Nat → BitVe
       (∀ y', ⌜Clobbers y y' callerSaved ∧ y' 10 = BitVec.ofNat 64 k⌝ -∗
         gW e n (y 2) (exec (clearPcMap (pc + 1) (k - 1)) e.i (exec (genStub pc) e.i t).2).2 -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gen_step+0x19c#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_step+0x1f0#64, x, f⟩) {{ Φ }} := by
   iintro #HP HW HF K
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩
@@ -800,7 +800,7 @@ theorem snap_go {f : Nat → BitVec 64} {Φ : Byte → IP} (j ppk ppa : Addr) (p
         bytesAt (j + 372#64) rwPerm ((snapL pk 0 pb pb c L).map (BitVec.ofNat 8)) -∗
         bytesAt (j + 384#64) rwPerm (wordsBytes (snapL pa 0 pb pb c A)) -∗
         WP (AExpr.run ⟨&gen_step+0x160#64, x', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gen_step+0x114#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_step+0x158#64, x, f⟩) {{ Φ }} := by
   iintro #Hc Hk1 Ha1 Hk Ha Sk Sa K
   rinit x
   sl_step Hc
@@ -1109,7 +1109,7 @@ theorem step_mid {e : GEnv} {Φ : Byte → IP} {n : Nat} {f y x : Nat → BitVec
         gW e n (y 2) (exec (clearPcMap (pc + 1) (opSize op + (exec (genBody pc op d) e.i u).1 - 1))
           e.i (exec (genBody pc op d) e.i u).2).2 -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨&gen_step+0xac#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨&gen_step+0xec#64, x, f⟩) {{ Φ }} := by
   iintro #HP Hpp HB Hl HWk HF K
   unfold gP
   icases HP with ⟨Hc, HR, HΦ, Hfi⟩

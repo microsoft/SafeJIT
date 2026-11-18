@@ -213,7 +213,8 @@ theorem gi_tJmp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 
   gi_u16
   sl_steps Hc
   gi_leaf (w_jtp (e := e) (Φ := Φ) (n := n - 8) (y := z) (f := f) (s := s) (t := e.i.fc.u16 (pc + 1))
-    (by omega) (by omega) gi_gc (by rfacts; rw [hfc, ← u16_bv]) (by omega) hF),
+    (by omega) (by omega) gi_gc (by rfacts; rw [hfc, ← u16_bv])
+    (by rw [hfc]; exact iwf_tgt hi0 (.inl (by rw [hop]; rfl))) (by omega) hF),
     (gi_jmp (s := s) (d := (d : Int)))
 
 set_option maxHeartbeats 16000000 in
@@ -265,7 +266,8 @@ theorem gi_tCond {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec
   sl_steps Hc
   gi_leaf (w_condJump (e := e) (Φ := Φ) (n := n - 8) (y := z) (f := f) (s := s) (pc := pc) (op := op) (d := d)
     (t := e.i.fc.u16 (pc + 1)) (by omega) (by omega) gi_gc (by rfacts) (by rfacts) (by rfacts)
-    (by rfacts; rw [hfc, ← u16_bv]) hpc (by omega) (u16_lt _ _) hpop (by rw [hfc]; omega) (by omega)
+    (by rfacts; rw [hfc, ← u16_bv]) hpc (by omega) (u16_lt _ _)
+    (by rw [hfc]; exact iwf_tgt hi0 (.inr (by rw [hop]; rcases ho with rfl | rfl <;> decide))) hpop (by rw [hfc]; omega) (by omega)
     (by omega) hF),
     (gi_cj (s := s) (d := (d : Int)) ho hfb)
 
