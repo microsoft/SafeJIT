@@ -1,5 +1,4 @@
-import SafeJITX86.Jit.XJcIterOpArr5V
-import SafeJITX86.Jit.XJcIterOpArr5W
+import SafeJITX86.Jit.XJcIterOpArr5Z
 import SafeJITX86.Jit.XJcIterOpUn
 import SafeJITX86.Jit.XJcIterOpCase
 
@@ -23,7 +22,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJI
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_array_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_int_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_elem_addr_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.xh_strategy_spec.Stmt]
 
-set_option maxHeartbeats 16000000 in
+set_option maxHeartbeats 8000000 in
 theorem xjo5_ok40 : XjoOK 40 := ⟨by
   intro E Φ fr g os pm S p pmp fi fb n pc d hS hsl hfb hn hop hd hfk hbuf hg
   have hbl := Jit.xjo5_len_le pc 40 d (xjcIn fi fb) n
@@ -71,9 +70,6 @@ theorem xjo5_ok40 : XjoOK 40 := ⟨by
   simp only [Nat.reduceMul, Nat.reduceAdd, Nat.reduceSub] at L
   ihave ⟨Hs0, Hs28, ⟨%wa, Ha⟩, ⟨%wb, Hb⟩, ⟨%wc, Hcc⟩, Hz⟩ := L $$ Hs
   rw [show S - 24#64 + 8#64 = S - 16#64 by bv_omega, show S - 24#64 + 16#64 = S - 8#64 by bv_omega]
-  unfold xjcPc
-  icases Hpc with ⟨Hpc, Hpa⟩
-  rw [ptsN_eq_bytes 4 S]
   generalize hG : g .GPR = G0 at *
   -- lea -2(%rbp),%eax; lea -3(%rbp),%r15d; mov $0x8b,%ecx; mov $1,%r9d
   xstep Hc
@@ -235,18 +231,20 @@ theorem xjo5_ok40 : XjoOK 40 := ⟨by
   have u3 : (f3 .GPR)[3]! = BitVec.ofNat 64 (pc + 1) := by rw [hk3' 3 (by simp [calleeSaved]), s3]
   have u12 : (f3 .GPR)[12]! = BitVec.ofNat 64 (pc + 1) := by rw [hk3' 12 (by simp [calleeSaved]), s12]
   clear hk3 hk1 hk3' h6c h7c h4c h2c h1c h8c h9c hcfg hrip h43 M
-  generalize (Jit.jexec (Jit.emit 0 1 0x8b 7 true 3 (((fi.fc.nlocals + (d - 3) : Nat) : Int) * 8))
-    (xjcIn fi fb) s).2 = st1 at *
   have U := xjo5_unlay (S := S) 33 3 (by decide) (by decide)
   simp only [Nat.reduceMul, Nat.reduceAdd, Nat.reduceSub] at U
   ihave Hs := U $$ [Hs0 Hs31 Hz]
   · iframe
-  have L2 := xjo5_lay (S := S) 33 5 (by decide) (by decide)
-  simp only [Nat.reduceMul, Nat.reduceAdd, Nat.reduceSub] at L2
-  ihave ⟨Hs0, Hs28, ⟨%wa, Ha⟩, ⟨%wb, Hb⟩, ⟨%wc, Hcc⟩, Hz⟩ := L2 $$ Hs
-  rw [show S - 40#64 + 8#64 = S - 32#64 by bv_omega, show S - 40#64 + 16#64 = S - 24#64 by bv_omega]
-  trace_state
-  sorry⟩
+  ihave Hfr := Kfr $$ %(BitVec.ofNat 32 (d - 2)) Hp Hx8 [Hy8] Hs16 Hs
+  · iexists y8; iexact Hy8
+  have T := xjo5x_B (E := E) (Φ := Φ) (fr := fr) (os := os) (pm := pm) (pmp := pmp) (fi := fi) (fb := fb)
+    (pc := pc) (d := d) (s := s) (S := S) (p := p) hS hsl hcfg3 hrip3 h4' u5 u15 u14 u13 u3 u12
+    hd3 hdm hms hnl hn hfb hwf.2.1 hT1 hsty (by omega)
+  unfold xjoGoal8 at T
+  iapply T $$ HR HΦ Hfn Hpc Hfr Hos Hfb Hst K
+⟩
+
+instance xjo5_ok40_holds : SafeJIT.Holds (XjoOK 40) := ⟨xjo5_ok40⟩
 
 end
 
