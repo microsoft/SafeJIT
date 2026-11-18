@@ -890,3 +890,5 @@ import SafeJITX86.Jit.XJcIterOpCond4
 import SafeJITX86.Jit.XJcIterOpCond5
 import SafeJITX86.Jit.XJcIterOpCondM
 import SafeJITX86.Jit.XJcIterOpSst
+import SafeJITX86.Jit.XJcIterOpUnBoolA
+import SafeJITX86.Jit.XJcIterOpUnBoolB
