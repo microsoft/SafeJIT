@@ -525,6 +525,74 @@ theorem xje_pfirst {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {S p : A
   obtain ⟨hr', h13', h3', h12'⟩ := hlt (by omega)
   iapply K $$ %f' %(G5[0]!) %⟨hc', hr', h4', h14', h7', h15', h13', h3', h12'⟩ Hs Hos P68 P70 P74 Bc
 
+theorem xje_tq {pm : Perm} {a : Addr} {r : Nat} (h : RoHas a (bytesOf 4 (BitVec.ofNat 32 r))) :
+    rtCtx pm ⊢ ptsN a .discard pm 4 (BitVec.ofNat 32 r) := by
+  rw [ptsN_eq_bytes]; exact rtCtx_ro.trans (roImg_bytes h)
+
+/-- The bytes of the inlined `PUSH`es. -/
+abbrev xjePB : List Byte := (Jit.savedRegs.map Jit.xjPushB).flatten
+
+set_option maxHeartbeats 16000000 in
+/-- The whole `PUSH` loop, `0x40b319` → `0x40b395`: a fresh 4096-byte buffer holding `xjePB`. -/
+theorem xje_push {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {S p : Addr} {pm : Perm}
+    {v1 : BitVec 64} {v2 v3 : BitVec 32}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40b319#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
+    (h13 : (f .GPR)[13]! = 0x4139b0#64) (h15 : (f .GPR)[15]! = 0x4139c8#64)
+    (h3 : (f .GPR)[3]! = 0#64) (h12 : (f .GPR)[12]! = 0#64) (hS : S.toNat % 16 = 0) (hS2 : 2056 ≤ S.toNat)
+    (hS3 : S.toNat + 0x1c8 < 2 ^ 47) :
+    ⊢ codeAt 0x40b280#64 xjeCA -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152#64) 19 -∗ xjOs os -∗
+      ptsN (S + 0x68#64) (.own 1) rwPerm 8 v1 -∗ ptsN (S + 0x70#64) (.own 1) rwPerm 4 v2 -∗
+      ptsN (S + 0x74#64) (.own 1) rwPerm 4 v3 -∗
+      (∀ f' b, ⌜Cfg f' ∧ f' .RIP = 0x40b395#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[14]! = p⌝ -∗
+        slots (S - 152#64) 19 -∗ xjOs os -∗ ptsN (S + 0x68#64) (.own 1) rwPerm 8 b -∗
+        ptsN (S + 0x70#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 xjePB.length) -∗
+        ptsN (S + 0x74#64) (.own 1) rwPerm 4 4096#32 -∗ gbuf b 4096 xjePB -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HR #HΦ Hs Hos P68 P70 P74 K
+  ihave %hpm := rtCtx_pm $$ HR
+  ihave #Q0 := xje_tq (pm := pm) (a := 0x4139b0#64) (r := 3) (by decide +kernel) $$ HR
+  ihave #Q1 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x4139b0 + 4 * 1)) (r := 5) (by decide +kernel) $$ HR
+  ihave #Q2 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x4139b0 + 4 * 2)) (r := 12) (by decide +kernel) $$ HR
+  ihave #Q3 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x4139b0 + 4 * 3)) (r := 13) (by decide +kernel) $$ HR
+  ihave #Q4 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x4139b0 + 4 * 4)) (r := 14) (by decide +kernel) $$ HR
+  ihave #Q5 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x4139b0 + 4 * 5)) (r := 15) (by decide +kernel) $$ HR
+  iapply xje_pfirst (E := E) (Φ := Φ) (S := S) (p := p) hcfg hrip h4 h14 h13 h15 h3 h12 hS hS2 hS3 $$
+    Hc HR HΦ Hs Hos Q0 P68 P70 P74
+  iintro %f1 %b %⟨c1, r1, a1, e1, g1, t1, d1, x1, w1⟩ Hs Hos P68 P70 P74 Bc
+  iapply xje_plo (E := E) (Φ := Φ) (k := 1) (r := 5) (S := S) (p := p) (b := b) (code := [0x53#8])
+    c1 r1 a1 e1 (by rw [d1]) t1 g1 (by rw [x1]; try rfl) w1 hpm (by decide) (by decide) (by decide) $$
+    Hc Q1 P70 P74 Bc
+  iintro %f2 %⟨c2, a2, e2, g2, t2, -, h2⟩ P70 P74 Bc
+  obtain ⟨r2, d2, x2, w2⟩ := h2 (by decide)
+  iapply xje_phi (E := E) (Φ := Φ) (k := 2) (r := 12) (S := S) (p := p) (b := b)
+    (code := [0x53#8] ++ Jit.xjPushB 5)
+    c2 r2 a2 e2 (by rw [d2]) t2 g2 x2 w2 hpm (by decide) (by decide) (by decide) (by decide) $$
+    Hc Q2 P70 P74 Bc
+  iintro %f3 %⟨c3, a3, e3, g3, t3, -, h3⟩ P70 P74 Bc
+  obtain ⟨r3, d3, x3, w3⟩ := h3 (by decide)
+  iapply xje_phi (E := E) (Φ := Φ) (k := 3) (r := 13) (S := S) (p := p) (b := b)
+    (code := [0x53#8] ++ Jit.xjPushB 5 ++ Jit.xjPushB 12)
+    c3 r3 a3 e3 (by rw [d3]) t3 g3 x3 w3 hpm (by decide) (by decide) (by decide) (by decide) $$
+    Hc Q3 P70 P74 Bc
+  iintro %f4 %⟨c4, a4, e4, g4, t4, -, h4⟩ P70 P74 Bc
+  obtain ⟨r4, d4, x4, w4⟩ := h4 (by decide)
+  iapply xje_phi (E := E) (Φ := Φ) (k := 4) (r := 14) (S := S) (p := p) (b := b)
+    (code := [0x53#8] ++ Jit.xjPushB 5 ++ Jit.xjPushB 12 ++ Jit.xjPushB 13)
+    c4 r4 a4 e4 (by rw [d4]) t4 g4 x4 w4 hpm (by decide) (by decide) (by decide) (by decide) $$
+    Hc Q4 P70 P74 Bc
+  iintro %f5 %⟨c5, a5, e5, g5, t5, -, h5⟩ P70 P74 Bc
+  obtain ⟨r5, d5, x5, w5⟩ := h5 (by decide)
+  iapply xje_phi (E := E) (Φ := Φ) (k := 5) (r := 15) (S := S) (p := p) (b := b)
+    (code := [0x53#8] ++ Jit.xjPushB 5 ++ Jit.xjPushB 12 ++ Jit.xjPushB 13 ++ Jit.xjPushB 14)
+    c5 r5 a5 e5 (by rw [d5]) t5 g5 x5 w5 hpm (by decide) (by decide) (by decide) (by decide) $$
+    Hc Q5 P70 P74 Bc
+  iintro %f6 %⟨c6, a6, e6, -, -, h6, -⟩ P70 P74 Bc
+  have hE : [0x53#8] ++ Jit.xjPushB 5 ++ Jit.xjPushB 12 ++ Jit.xjPushB 13 ++ Jit.xjPushB 14 ++
+      Jit.xjPushB 15 = xjePB := by decide
+  rw [hE]
+  iapply K $$ %f6 %b %⟨c6, h6 rfl, a6, e6⟩ Hs Hos P68 P70 P74 Bc
+
 end grow
 
 end SafeJIT.X86.Sep
