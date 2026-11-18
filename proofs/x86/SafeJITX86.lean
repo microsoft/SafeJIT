@@ -873,3 +873,4 @@ import SafeJITX86.Jit.Xh14LdGen
 import SafeJITX86.Jit.Xh14LdLoop
 import SafeJITX86.Jit.Xh14LdPatch
 import SafeJITX86.Jit.XhLoadDouble
+import SafeJITX86.Jit.XJcEntE
