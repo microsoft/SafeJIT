@@ -649,3 +649,14 @@ import SafeJITX86.Sep.CompStiZC
 import SafeJITX86.Sep.CompStiZD
 import SafeJITX86.Sep.CompStiZE
 import SafeJITX86.Sep.CompStiZF
+import SafeJITX86.Sep.CompProgA
+import SafeJITX86.Sep.CompProgT
+import SafeJITX86.Sep.CompProgL
+import SafeJITX86.Sep.CompProgD
+import SafeJITX86.Sep.CompProgE
+import SafeJITX86.Sep.CompProgR
+import SafeJITX86.Sep.CompProgS
+import SafeJITX86.Sep.CompProgI
+import SafeJITX86.Sep.CompProgJ
+import SafeJITX86.Sep.CompProgK
+import SafeJITX86.Sep.CompProg
