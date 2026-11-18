@@ -1,9 +1,15 @@
 import SafeJITX86.Jit.XJcIterOpAll
+import SafeJITX86.Jit.XJcIterOpArr5M
+import SafeJITX86.Jit.XJcIterOpUnInt
+import SafeJITX86.Jit.XJcIterOpUnBool
+import SafeJITX86.Jit.XJcIterOpObjN
+import SafeJITX86.Jit.XJcIterOpObjG
+import SafeJITX86.Jit.XJcIterOpObjS
 
 /-! # `xji_case`
 
-From `xjo5_ok_final`, with the pieces still open (`xjo14UnInt`, `xjo14UnBool`, `XjoOK 38`–`44`)
-as `Holds` assumptions, to be discharged by instances `⟨…⟩` once proved. -/
+From `xjo5_ok_final`, with the opcodes still open (`XjoOK 38`–`40`) as `Holds` assumptions, to be
+discharged by instances `⟨…⟩` once proved. -/
 
 set_option linter.unusedSectionVars false
 
@@ -27,13 +33,18 @@ variable [G : EngineGS] [HG : HeapGS]
   [SafeJIT.Holds SafeJIT.X86.Sep.tag_of_spec.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.canon_nan_spec.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.xh_load_double_spec.Stmt]
-  [hI : SafeJIT.Holds xjo14UnInt] [hB : SafeJIT.Holds xjo14UnBool]
-  [h38 : SafeJIT.Holds (XjoOK 38)] [h39 : SafeJIT.Holds (XjoOK 39)] [h40 : SafeJIT.Holds (XjoOK 40)]
-  [h41 : SafeJIT.Holds (XjoOK 41)] [h42 : SafeJIT.Holds (XjoOK 42)] [h43 : SafeJIT.Holds (XjoOK 43)]
-  [h44 : SafeJIT.Holds (XjoOK 44)]
+  [SafeJIT.Holds SafeJIT.X86.Sep.box_int_spec.Stmt]
+  [SafeJIT.Holds SafeJIT.X86.Sep.aluI8_os_spec.Stmt]
+  [SafeJIT.Holds SafeJIT.X86.Sep.set_bool_spec.Stmt]
+  [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_array_spec.Stmt]
+  [SafeJIT.Holds SafeJIT.X86.Sep.xh_gen_ic_check_spec.Stmt]
+
+variable [h38 : SafeJIT.Holds (XjoOK 38)] [h39 : SafeJIT.Holds (XjoOK 39)] [h40 : SafeJIT.Holds (XjoOK 40)]
 
 spec_holds xji_case := by
-  exact xjo5_case_of (xjo5_ok_final hI.out hB.out h38.out h39.out h40.out h41.out h42.out h43.out h44.out)
-    hS hsl hfb hn hop hd hfk hbuf hg
+  exact xjo5_case_of (xjo5_ok_final xjo14_un_int xjo14_un_bool h38.out h39.out h40.out xjo5_ok41
+    ⟨fun hS hsl _ hn hop hd _ hbuf hg => xjo10_newobj hS hsl hn hop hd hbuf hg⟩
+    ⟨fun hS hsl _ hn hop hd _ hbuf hg => xjo10_getprop hS hsl hn hop hd hbuf hg⟩
+    ⟨fun hS hsl _ hn hop hd _ hbuf hg => xjo10_setprop hS hsl hn hop hd hbuf hg⟩) hS hsl hfb hn hop hd hfk hbuf hg
 
 end SafeJIT.X86.Sep
