@@ -83,7 +83,9 @@ theorem xjo5_ok40 : XjoOK 40 := ⟨by
   have hx0 : gpr32 f 0 = BitVec.ofNat 32 (d - 2) := by
     simp only [gpr32]; rw [hgpr]
     simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h5]
-    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
+    rw [show BitVec.ofNat 64 d + 18446744073709551614#64 = BitVec.ofNat 64 (d - 2) by
+      apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_add]; simp only [BitVec.toNat_ofNat]; omega]
+    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
   have hsp0 : (f .GPR)[4]! = S := by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]
   obtain ⟨w1, hw1⟩ : ∃ w : BitVec 32, w = BitVec.ofNat 32 (d - 2) := ⟨_, rfl⟩
   xstep Hc with Hx8 writes (bytesOf 4 w1)
@@ -96,7 +98,13 @@ theorem xjo5_ok40 : XjoOK 40 := ⟨by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h5]
   have r15 : (f .GPR)[15]! = BitVec.ofNat 64 (d - 3) := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h5]
-    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
+    rw [show BitVec.ofNat 64 d + 18446744073709551613#64 = BitVec.ofNat 64 (d - 3) by
+      apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_add]; simp only [BitVec.toNat_ofNat]; omega]
+    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
+  have r1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 0x8b := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
+  have r9 : (f .GPR)[9]!.setWidth 8 = if true then 1#8 else 0#8 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl
   have r14 : (f .GPR)[14]! = p := by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h14]
   have r13 : (f .GPR)[13]! = BitVec.ofNat 64 pc := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h13]
@@ -153,14 +161,12 @@ theorem xjo5_ok40 : XjoOK 40 := ⟨by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     all_goals rfl
   have s1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 0x8b := by
-    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-    all_goals rfl
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, r1]
   have s8 : (f .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 7 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     all_goals rfl
   have s9 : (f .GPR)[9]!.setWidth 8 = if true then 1#8 else 0#8 := by
-    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-    all_goals rfl
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, r9]
   have s5 : (f .GPR)[5]! = BitVec.ofNat 64 (d - 1) := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_sub]; omega
