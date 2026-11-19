@@ -143,8 +143,8 @@ The engine supports a real JavaScript subset: numbers (int32 and double), string
 arrays, objects (with hidden classes and inline caches), recursive functions and all the usual
 operators and control flow. It runs the benchmarks 2–20× faster with the JIT than without. It
 is also small: no closures or exceptions, a simple non-moving mark-sweep garbage collector for
-strings, arrays and objects (JIT code is never freed), and only a baseline JIT with no register
-allocation.
+strings, arrays and objects (JIT code is never freed), and only a baseline JIT with simple
+register allocation (five locals and a virtual operand stack).
 
 ## Related work
 
