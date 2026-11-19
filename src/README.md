@@ -12,7 +12,8 @@ A small JavaScript engine written in C (~3k lines, plus a ~1.3k-line freestandin
   guards its assumptions, and **deoptimizes** back to the interpreter when a guard fails,
 * **on-stack replacement (OSR)** at loop headers, and
 * a small RV64 disassembler, so you can read the code the JIT generates, and
-* a second, **unverified x86-64 backend** (`src/x86_64/jit.c`) for running natively on x86 hosts.
+* a second, **x86-64 backend** (`src/x86_64/jit.c`) for running natively on x86 hosts, also
+  proved safe (`proofs/x86/`).
 
 ```
  source ──► compiler.c ──► bytecode ──► interp.c ──(hot + feedback)──► jit.c ──► RV64 code
@@ -46,10 +47,10 @@ elsewhere). `test`, `robustness` and `bench` accept `ARCH` too:
 make ARCH=x86_64 test robustness bench
 ```
 
-The x86-64 build is **not verified**: the proofs cover the RISC-V binary only. `src/x86_64/jit.c`
-is a port of `src/jit.c` with the same frame layout, strategies, guards and deopt protocol. Its
-bytecode-level logic (`strategy()`, abstract types) is a copy, because refactoring `src/jit.c`
-would change the verified binary. Keep the two in sync. The RISC-V build is unaffected by
+The x86-64 build is verified separately (`proofs/x86/`, against the Sail x86-64 model; the
+debugging flags are excluded). `src/x86_64/jit.c` is a port of `src/jit.c` with the same frame
+layout, strategies, guards and deopt protocol. Its bytecode-level logic (`strategy()`, abstract
+types) is a copy, because refactoring `src/jit.c` would change the verified binary. Keep the two in sync. The RISC-V build is unaffected by
 `ARCH=x86_64`: its sources, flags and link order are unchanged.
 
 Neither binary uses glibc: both link against `src/libc`, a small freestanding
@@ -218,7 +219,7 @@ Pinned registers: `s1` = slots, `s2` = int tag, `s3` = `false`, `s4` = `0xFFF9`,
 | `src/jit.c` | RV64 encoders, strategies, guards, code generation |
 | `src/runtime.c` | generic JS semantics (conversions, `+`, comparisons, number printing), builtins |
 | `src/rvdisasm.c` | RV64IMD disassembler |
-| `src/x86_64/jit.c` | unverified x86-64 JIT backend (port of `src/jit.c`) |
+| `src/x86_64/jit.c` | x86-64 JIT backend (port of `src/jit.c`) |
 | `src/libc/` | freestanding C library; `sysnr.h`, `syscall.c` and `start.S` (`x86_64/start.S`) are per-architecture |
 | `proofs/` | Lean 4 proof that the binary never crashes (see `proofs/README.md`) |
 
