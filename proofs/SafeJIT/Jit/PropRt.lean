@@ -10,66 +10,81 @@ set_option linter.unusedSectionVars false
 namespace SafeJIT.Jit
 open SafeJIT.Proc SafeJIT.Sep
 
-def gpW : List W := [0x3055293#32, 0x3a0313#32, 73568867#32, 0x1051293#32, 0x102d293#32, 0x2e303#32,
-  0x400693#32, 47388771#32, 0x82b303#32, 0x5b683#32, 47387235#32, 0x85b683#32, 433763#32, 0x145e683#32,
-  0x102b283#32, 0x369693#32, 0xd282b3#32, 0x2b503#32, 12583023#32, 0x48b3283#32, 0x280e7#32]
 
-theorem exec_gp (pc : Nat) (d : Int) (i : JIn) (s : JS)
+theorem exec_gp (pc : Nat) (d : Int) (i : JIn) (s : JS) (hv : s.virt = false)
     (o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (d - 1)) * 8) (o2 : ((i.fc.nlocals : Int) + (d - 1)) * 8 < 2 ^ 63) :
     (exec (genGetProp pc d) i s).2 = { s with
-      buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) ++ liCode A1 (icAddr i pc) ++ gpW ++
-        sdxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8),
+      buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) ++ liCode A1 (icAddr i pc) ++
+        gpW (nlr i) ++ sdxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8),
       stype := s.stype.set (d - 1).toNat AT_UNKNOWN, ssrc := s.ssrc.set (d - 1).toNat (-1) } := by
   have hl1 : -2 ^ 63 ≤ icAddr i pc := by unfold icAddr; have := @BitVec.le_toInt 64 (i.ics + BitVec.ofNat 64 (IC_SIZE * i.fc.u16 (pc + 1))); omega
   have hl2 : icAddr i pc < 2 ^ 63 := by unfold icAddr; have := @BitVec.toInt_lt 64 (i.ics + BitVec.ofNat 64 (IC_SIZE * i.fc.u16 (pc + 1))); omega
+  have hn := nlr_le i
   rw [exec_genGetProp]
-  simp only [loadStack_exec, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2,
+  simp only [loadStack_exec, hv, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2,
     exec_LI (show A1 < 32 by decide) _ hl1 hl2, exec_put, exec_patchTo,
-    exec_storeStack (show A0 < 32 by decide) _ _ o1 o2]
+    hv]
   generalize s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) ++ liCode A1 (icAddr i pc) = P
+  generalize nlr i = n at hn ⊢
   have hp : ∀ a b : Nat, poff (P.length + a) (P.length + b) = ((b : Int) - a) * 4 := by
     intro a b; unfold poff; push_cast; omega
-  simp only [icW, List.append_assoc, List.cons_append, List.nil_append, hp,
+  have hp2 : poff (P.length + 18) (P.length + 19 + (n + 2)) = (((3 + n : Nat) : Int) * 4) := by
+    unfold poff; push_cast; omega
+  simp only [icW, List.append_assoc, List.cons_append, List.nil_append, hp, hp2,
     List.set_append_right _ _ (Nat.le_add_right _ _),
     Nat.add_sub_cancel_left]
-  simp (config := {decide := true}) [patchW, patchOk, retB, retJ, encB, encJ, gpW]
+  simp (config := {decide := true}) [patchW, patchOk, retB, encB, gpW, gpH, retJ_111]
+  rw [exec_storeStackM (show A0 < 32 by decide) _ _ (by simp [hv]) o1 o2]
+  simp
+  intro h; unfold NLREG at hn; omega
 
-def spW : List W := [0x3055293#32, 0x3a0313#32, 73569891#32, 0x1051293#32, 0x102d293#32, 0x2e303#32,
-  0x400693#32, 47389795#32, 0x82b303#32, 0x5b683#32, 47388259#32, 0x145e683#32, 0x102b303#32, 0x369693#32,
-  0xd30333#32, 0xc33023#32, 0x85b683#32, 427107#32, 0xd2b423#32, 0x60513#32, 12583023#32, 0x50b3283#32,
-  0x280e7#32]
 
-theorem exec_sp (pc : Nat) (d : Int) (i : JIn) (s : JS)
+
+theorem exec_sp (pc : Nat) (d : Int) (i : JIn) (s : JS) (hv : s.virt = false)
     (o1 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (d - 2)) * 8) (o2 : ((i.fc.nlocals : Int) + (d - 2)) * 8 < 2 ^ 63)
     (o3 : -2 ^ 63 ≤ ((i.fc.nlocals : Int) + (d - 1)) * 8) (o4 : ((i.fc.nlocals : Int) + (d - 1)) * 8 < 2 ^ 63) :
     (exec (genSetProp pc d) i s).2 = { s with
       buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 2)) * 8) ++ liCode A1 (icAddr i pc) ++
-        ldxCode A2 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) ++ spW ++
+        ldxCode A2 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) ++ spW (nlr i) ++
         sdxCode A0 S1 (((i.fc.nlocals : Int) + (d - 2)) * 8),
       stype := s.stype.set (d - 2).toNat (s.stype.getD (d - 1).toNat 0),
       ssrc := s.ssrc.set (d - 2).toNat (-1) } := by
   have hl1 : -2 ^ 63 ≤ icAddr i pc := by unfold icAddr; have := @BitVec.le_toInt 64 (i.ics + BitVec.ofNat 64 (IC_SIZE * i.fc.u16 (pc + 1))); omega
   have hl2 : icAddr i pc < 2 ^ 63 := by unfold icAddr; have := @BitVec.toInt_lt 64 (i.ics + BitVec.ofNat 64 (IC_SIZE * i.fc.u16 (pc + 1))); omega
+  have hn := nlr_le i
   rw [exec_genSetProp]
-  simp only [loadStack_exec, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2,
+  simp only [loadStack_exec, hv, exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) _ o1 o2,
     exec_LDX (show A2 < 32 by decide) (show S1 < 32 by decide) _ o3 o4,
     exec_LI (show A1 < 32 by decide) _ hl1 hl2, exec_put, exec_patchTo,
-    exec_storeStack (show A0 < 32 by decide) _ _ o1 o2]
+    hv]
   generalize s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + (d - 2)) * 8) ++ liCode A1 (icAddr i pc) ++
     ldxCode A2 S1 (((i.fc.nlocals : Int) + (d - 1)) * 8) = P
+  generalize nlr i = n at hn ⊢
   have hp : ∀ a b : Nat, poff (P.length + a) (P.length + b) = ((b : Int) - a) * 4 := by
     intro a b; unfold poff; push_cast; omega
-  simp only [icW, List.append_assoc, List.cons_append, List.nil_append, hp,
+  have hp2 : poff (P.length + 20) (P.length + 21 + (n + 2)) = (((3 + n : Nat) : Int) * 4) := by
+    unfold poff; push_cast; omega
+  simp only [icW, List.append_assoc, List.cons_append, List.nil_append, hp, hp2,
     List.set_append_right _ _ (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
-  simp (config := {decide := true}) [patchW, patchOk, retB, retJ, encB, encJ, spW]
+  simp (config := {decide := true}) [patchW, patchOk, retB, encB, spW, spH, retJ_111]
+  rw [exec_storeStackM (show A0 < 32 by decide) _ _ (by simp [hv]) o1 o2]
+  simp
+  intro h; unfold NLREG at hn; omega
+
+theorem gpW_split (n : Nat) : gpW n = (gpH ++ [encJ (((3 + n : Nat) : Int) * 4) 0]) ++ (spillCode 0 n ++
+    [(Instr.ld (rg T0) (rg S6) (BitVec.ofInt 12 ((H_GET_PROP * 8 : Nat) : Int))).encode,
+     (Instr.jalr (rg RA) (rg T0) (BitVec.ofInt 12 0)).encode]) := by
+  have e1 : (Instr.ld (rg T0) (rg S6) (BitVec.ofInt 12 ((H_GET_PROP * 8 : Nat) : Int))).encode = 0x48b3283#32 := by decide
+  have e2 : (Instr.jalr (rg RA) (rg T0) (BitVec.ofInt 12 0)).encode = 0x280e7#32 := by decide
+  rw [e1, e2]; simp [gpW]
 
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std SafeJIT.Image
 
 theorem exec_callHelper (h : Nat) (i : JIn) (s : JS) :
-    (exec (callHelper h) i s).2 = { s with buf := s.buf ++
+    (exec (callHelper h) i s).2 = { s with buf := s.buf ++ spillCode 0 (nlr i) ++
       [(Instr.ld (rg T0) (rg S6) (BitVec.ofInt 12 ((h * 8 : Nat) : Int))).encode,
        (Instr.jalr (rg RA) (rg T0) (BitVec.ofInt 12 0)).encode] } := by
-  simp [callHelper, exec_bind, LD_eq _ (show T0 < 32 by decide) (show S6 < 32 by decide),
+  simp [callHelper, exec_bind, exec_spillLocals, LD_eq _ (show T0 < 32 by decide) (show S6 < 32 by decide),
     JALR_eq _ (show RA < 32 by decide) (show T0 < 32 by decide)]
 
 /-- The code facts of words that the final code holds, after a state that ends with neither fixups
@@ -194,20 +209,23 @@ variable [Holds SafeJIT.Sep.rt_set_prop_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 omit G HG in
-theorem gpW_le : 174 ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem gpW_le : 174 ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
-/-- The miss path of `GET_PROP`: the call of `rt_get_prop` at `L + 19`. -/
-theorem wp_gpMiss {L nm : Nat} {v a : BitVec 64} {s0 : JS} (hr : RegsOk ε x) (hv : x A0 = v) (ha : x A1 = a)
+/-- The miss path of `GET_PROP`: the call of `rt_get_prop` at `L + 19`. The caller lends the inline
+cache cell out of the spilled frame. -/
+theorem wp_gpMiss {L nm : Nat} {v a : BitVec 64} {s0 : JS} (hr : RegsOk ε x ls)
+    (hls : ls.length = ε.i.fc.nlocals) (hv : x A0 = v) (ha : x A1 = a)
     (hal : a.toNat % 8 = 0) (hs0 : StW s0) (hl0 : s0.buf.length = L + 19)
     (hc0 : CF ε.i q s0 (exec (callHelper H_GET_PROP) ε.i s0).2) :
-    ⊢ jCtx ε Φ -∗ □ valOk v -∗ □ propName nm -∗ icCell a nm -∗
-      slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * 174)) 174 -∗ rtWorld -∗ joinSt ε.nj -∗
-      (∀ x', ⌜RegsOk ε x'⌝ -∗ □ valOk (x' A0) -∗ icCell a nm -∗
-        slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * 174)) 174 -∗ rtWorld -∗ joinSt ε.nj -∗
-        WP (AExpr.run ⟨ipc ε.B (L + 21), x', f⟩) {{ Φ }}) -∗
+    ⊢ jCtx ε Φ -∗ □ valOk v -∗ □ propName nm -∗ jRes ε Φ ls st -∗
+      ▷ (jResM ε Φ ls st ==∗ icCell a nm ∗
+        slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * 174)) 174 ∗ rtWorld ∗ joinSt ε.nj ∗
+        (∀ x', ⌜RegsOk ε x' ls⌝ -∗ □ valOk (x' A0) -∗ icCell a nm -∗
+          slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * 174)) 174 -∗ rtWorld -∗ joinSt ε.nj -∗
+          WP (AExpr.run ⟨ipc ε.B (L + 21 + nlr ε.i), x', f⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc ε.B (L + 19), x, f⟩) {{ Φ }} := by
-  iintro #Hj #Hv #Hpn Hi Hl HW HJ K
+  iintro #Hj #Hv #Hpn R K
   rw [← hl0]
   have hv10 : x 10 = v := hv
   have ha11 : x 11 = a := ha
@@ -226,27 +244,35 @@ theorem wp_gpMiss {L nm : Nat} {v a : BitVec 64} {s0 : JS} (hr : RegsOk ε x) (h
       isplitl []
       · imodintro; iexact Hv'
       · iexact Hi)
-    hr hs0 hc0) $$ Hj [Hi] Hl HW HJ
+    hr hls hs0 hc0) $$ Hj R
+  iintro !> R
+  imod K $$ R with ⟨Hi, Hl, HW, HJ, K⟩
+  imodintro
+  isplitl [Hi]
   · isplitl []; · imodintro; iexact Hv
     isplitl []; · imodintro; iexact Hpn
     iexact Hi
-  iintro !> %x' %hr' ⟨#Hv', Hi⟩ Hl HW HJ
-  rw [callHelper_len, hl0]
+  iframe Hl HW HJ
+  iintro %x' %hr' ⟨#Hv', Hi⟩ Hl HW HJ
+  rw [callHelper_len, hl0, show L + 19 + nlr ε.i + 2 = L + 21 + nlr ε.i by omega]
   iapply K $$ %x' %hr' [] Hi Hl HW HJ
   imodintro; rw [show x' A0 = x' 10 from rfl]; iexact Hv'
 
 /-- The inline part of `GET_PROP` (`gpW`, from `L`): the cache hit loads the property into `a0`
 and jumps to `L + 21`; anything else goes to the call at `L + 19`. -/
-theorem wp_gpBody {B : Addr} {C : List W} {L nm : Nat} {v a : BitVec 64}
-    (hS : Seg C L gpW) (hx0 : x 0 = 0) (h20 : x 20 = BitVec.ofInt 64 TAG_INT) (hv : x 10 = v) (ha : x 11 = a)
+theorem wp_gpBody {B : Addr} {C : List W} {L nm n : Nat} {v a : BitVec 64} (hn : n ≤ 5)
+    (hS : Seg C L (gpW n)) (hx0 : x 0 = 0) (h20 : x 20 = BitVec.ofInt 64 TAG_INT) (hv : x 10 = v) (ha : x 11 = a)
     (hal : a.toNat % 8 = 0) :
     ⊢ codeAt B C -∗ □ valOk v -∗ icCell a nm -∗ rtWorld -∗
       ((∀ x', ⌜∀ j, j ≠ 5 → j ≠ 6 → j ≠ 13 → x' j = x j⌝ -∗ icCell a nm -∗ rtWorld -∗
           WP (AExpr.run ⟨ipc B (L + 19), x', f⟩) {{ Φ }}) ∧
         (∀ x', ⌜∀ j, j ≠ 5 → j ≠ 6 → j ≠ 13 → j ≠ 10 → x' j = x j⌝ -∗ □ valOk (x' 10) -∗ icCell a nm -∗
-          rtWorld -∗ WP (AExpr.run ⟨ipc B (L + 21), x', f⟩) {{ Φ }})) -∗
+          rtWorld -∗ WP (AExpr.run ⟨ipc B (L + 21 + n), x', f⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc B L, x, f⟩) {{ Φ }} := by
   iintro #Hc #Hv Hi HW K
+  rw [gpW_split] at hS
+  obtain ⟨hS1, hJ⟩ := Seg.append.1 hS
+  obtain ⟨hS, hJ⟩ := Seg.append.1 hS1
   have c0 : C[L + 0]? = some (Instr.srli (rg 5) (rg 10) (BitVec.ofInt 6 48)).encode := by gpc 0
   have c1 : C[L + 1]? = some (Instr.addi (rg 6) (rg 20) (BitVec.ofInt 12 3)).encode := by gpc 1
   have c2 : C[L + 2]? = some (brInstr 1 (rg 5) (rg 6) ((((L + 19 : Nat) : Int) - ((L + 2 : Nat) : Int)) * 4)).encode := by gpc 2
@@ -342,7 +368,11 @@ theorem wp_gpBody {B : Addr} {C : List W} {L nm : Nat} {v a : BitVec 64}
   have c16 : C[L + 16]? = some (Instr.add (rg 5) (rg 5) (rg 13)).encode := by gpc 16
   have c17 : C[L + 17]? = some (Instr.ld (rg 10) (rg 5) (BitVec.ofInt 12 0)).encode := by gpc 17
   have c18 : C[L + 18]? = some (jalInstr (rg 0)
-    ((((L + 21 : Nat) : Int) - ((L + 18 : Nat) : Int)) * 4)).encode := by gpc 18
+    ((((L + 21 + n : Nat) : Int) - ((L + 18 : Nat) : Int)) * 4)).encode := by
+    have := (Seg.cons.1 hJ).1
+    rw [show L + gpH.length = L + 18 from rfl] at this
+    rw [this, encJ_eq _ (by decide), show (((L + 21 + n : Nat) : Int) - ((L + 18 : Nat) : Int)) * 4 =
+      (((3 + n : Nat) : Int)) * 4 by push_cast; omega]
   subst hb1 hb2
   ihave %hs0 := shapeAt_ne0 $$ Hsa
   ihave ⟨%ns', Hsa', Hc'⟩ := (show icOk nm sh 0 w3 ⊢ iprop(∃ ns', shapeAt sh ns' ∗
@@ -409,10 +439,23 @@ theorem jCtx_obj : jCtx ε Φ ⊢ ⌜ε.i.ics = ε.fi.icsP ∧ ε.i.fc = ε.fi.f
   isplitl []; · ipureintro; exact ⟨hc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2, hc.2.1⟩
   iexact Ho
 
-omit G HG in
-theorem gpW_split : gpW = gpW.take 19 ++
-    [(Instr.ld (rg T0) (rg S6) (BitVec.ofInt 12 ((H_GET_PROP * 8 : Nat) : Int))).encode,
-     (Instr.jalr (rg RA) (rg T0) (BitVec.ofInt 12 0)).encode] := by decide
+
+/-- Borrow the world and the globals out of `jRes`. -/
+theorem jRes_worldG : jRes ε Φ ls st ⊢ rtWorld ∗ globalsInv ∗ (rtWorld -∗ globalsInv -∗ jRes ε Φ ls st) := by
+  unfold jRes jResM
+  iintro ⟨%lm, %hl, ⟨%hN, Hw, Hs, F0, F8, F16, F24, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, HK⟩, #Hl⟩
+  iframe HW HG
+  iintro HW HG
+  iexists lm
+  isplitr; · ipureintro; exact hl
+  isplitr []
+  · isplitl []; · ipureintro; exact hN
+    iframe
+    isplitl [HW]; · iexact HW
+    isplitl [HG]; · iexact HG
+    isplitl [HJ]; · iexact HJ
+    iexact HD
+  iexact Hl
 
 spec_holds wp_GP := by
   iintro #Hj K #Ht R HV
@@ -429,19 +472,27 @@ spec_holds wp_GP := by
   simp only [List.length_append, List.length_singleton] at hc ⊢
   have o1 : -2 ^ 63 ≤ ((ε.i.fc.nlocals : Int) + (((st.length + 1 : Nat) : Int) - 1)) * 8 := by omega
   have o2 : ((ε.i.fc.nlocals : Int) + (((st.length + 1 : Nat) : Int) - 1)) * 8 < 2 ^ 63 := by omega
-  rw [exec_gp pc _ ε.i s o1 o2] at hc ⊢
+  rw [exec_gp pc _ ε.i s hvf o1 o2] at hc ⊢
   have e1 : ((ε.i.fc.nlocals : Int) + (((st.length + 1 : Nat) : Int) - 1)) * 8 =
       ((ε.i.fc.nlocals : Int) + st.length) * 8 := by omega
   rw [e1] at hc ⊢
   have hC := CF.app' hs (ws := ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) ++
-    liCode A1 (icAddr ε.i pc) ++ gpW ++ sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8))
+    liCode A1 (icAddr ε.i pc) ++ gpW (nlr ε.i) ++ sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8))
     (by simp only [List.append_assoc]) (by rfl) (by rfl) hc
   obtain ⟨⟨⟨hC1, hC2⟩, hC3⟩, hC4⟩ := Seg.append.1 hC |>.imp (Seg.append.1 · |>.imp Seg.append.1 id) id
   have hl1 : -2 ^ 63 ≤ icAddr ε.i pc := by unfold icAddr; have := @BitVec.le_toInt 64 (ε.i.ics + BitVec.ofNat 64 (IC_SIZE * ε.i.fc.u16 (pc + 1))); omega
   have hl2 : icAddr ε.i pc < 2 ^ 63 := by unfold icAddr; have := @BitVec.toInt_lt 64 (ε.i.ics + BitVec.ofNat 64 (IC_SIZE * ε.i.fc.u16 (pc + 1))); omega
   ihave ⟨%hlen, R⟩ := jRes_len $$ R
-  iapply (wp_ld1 (n := s.buf.length) hr hls (by simp at hlen; omega) hC1) $$ Hj R
-  iintro !> %x1 %⟨hr1, hx1⟩ R #Hv
+  have hja : ε.i.fc.nlocals + st.length < (ls ++ (st ++ [v])).length := by simp; omega
+  have hva : (ls ++ (st ++ [v]))[ε.i.fc.nlocals + st.length] = v := by
+    rw [List.getElem_append_right (by omega)]; simp [hls]
+  iapply (wp_ldF (ls := ls) (st := st ++ [v]) (j := ε.i.fc.nlocals + st.length) (show A0 < 32 by decide)
+    hC1 hr (by push_cast; rfl) hja (by omega)) $$ Hj R
+  rw [hva]
+  iintro !> R #Hv
+  have hr1 := (hr.scr S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).upd (j := A0) (by decide) v
+  generalize hx1' : updX (scr x S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) A0 v = x1 at hr1 ⊢
+  have hx1 : x1 A0 = v := by rw [← hx1']; simp [updX, A0]
   iapply (wp_li (show A1 < 32 by decide) (by decide) (icAddr ε.i pc) hl1 hl2 hC2 hr1.1) $$ Hc
   inext
   have hr2 := hr1.upd (show A1 ∈ callerSaved by decide) (BitVec.ofInt 64 (icAddr ε.i pc))
@@ -455,29 +506,31 @@ spec_holds wp_GP := by
   have hal : (Sep.icAddr ε.fi k).toNat % 8 = 0 := by
     unfold Sep.icAddr; rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   ihave #Hpn := (BigSepL.bigSepL_lookup (Φ := fun _ n => propName n) (List.getElem?_eq_getElem hk)) $$ Hns
-  ihave ⟨%hN, Hvs, Hsl, Hl, HW, HG, HJ, Hcl⟩ := jRes_frameRtG gpW_le $$ R
+  ihave ⟨HW, HG, Rcl⟩ := jRes_worldG $$ R
   ihave ⟨HS, HIc, HGcl⟩ := globalsInv_ic $$ HG
   imod (ic_lend hk) $$ Ho HW HIc with ⟨HW, Hi, Hloan⟩
-  simp only [List.length_append, ← Nat.add_assoc, show gpW.length = 21 by decide] at hC3 hC4
-  generalize hL : s.buf.length + (ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length +
-    (liCode A1 (icAddr ε.i pc)).length = L at hC3 hC4 ⊢
-  ihave Kc : ∀ x4, ⌜RegsOk ε x4⌝ -∗ □ valOk (x4 A0) -∗ icCell (Sep.icAddr ε.fi k) ε.fi.ics[k] -∗
-      slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * 174)) 174 -∗ rtWorld -∗ joinSt ε.nj -∗
-      WP (AExpr.run ⟨ipc ε.B (L + 21), x4, f⟩) {{ Φ }} $$ [K HV Hvs Hsl Hcl HS HGcl Hloan]
-  · iintro %x4 %hr4 #Hv4 Hi Hl HW HJ
+  ihave Kr : icCell (Sep.icAddr ε.fi k) ε.fi.ics[k] -∗ rtWorld ==∗ jRes ε Φ ls (st ++ [v]) $$ [HS HGcl Hloan Rcl]
+  · iintro Hi HW
     imod (ic_return hk) $$ Ho HW Hi Hloan with ⟨HW, HIc⟩
     ihave HG := HGcl $$ HS HIc
-    ihave R := Hcl $$ %ls %(st ++ [v]) %hN Hvs Hsl Hl HW HG HJ
+    imodintro; iapply Rcl $$ HW HG
+  have hn5 : nlr ε.i ≤ 5 := nlr_le ε.i
+  simp only [List.length_append, ← Nat.add_assoc, gpW_length] at hC3 hC4
+  generalize hL : s.buf.length + (ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length +
+    (liCode A1 (icAddr ε.i pc)).length = L at hC3 hC4 ⊢
+  ihave Kc : ∀ x4, ⌜RegsOk ε x4 ls⌝ -∗ □ valOk (x4 A0) -∗ jRes ε Φ ls (st ++ [v]) -∗
+      WP (AExpr.run ⟨ipc ε.B (L + 21 + nlr ε.i), x4, f⟩) {{ Φ }} $$ [K HV]
+  · iintro %x4 %hr4 #Hv4 R
     iapply (wp_stF (ls := ls) (st := st ++ [v]) (j := ε.i.fc.nlocals + st.length) (show A0 < 32 by decide)
       (by decide) hC4 hr4 (by push_cast; rfl) (by simp; omega) (by omega) (ls' := ls)
       (st' := st ++ [x4 A0])
       ⟨by rw [← hls, List.set_append_right _ _ (by omega)]; simp, rfl⟩) $$ Hj R Hv4
     iintro !> R
     unfold KF
-    rw [show L + 21 + (sdxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length =
-      (s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++ gpW ++
-        sdxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length by
-      simp only [List.length_append, ← hL, show gpW.length = 21 by decide]]
+    rw [show L + 21 + nlr ε.i + (sdxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length =
+      (s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++
+        gpW (nlr ε.i) ++ sdxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length by
+      simp only [List.length_append, ← hL, gpW_length]; omega]
     iapply K $$ %_ %f %ls %(st ++ [x4 A0]) %⟨hr4.scr _ _, hf, hls, by simp⟩ [] R [HV]
     · iapply (tyOk_pushT (s := s) (t := AT_UNKNOWN) (by simp) (by simp) (by simp))
       isplit
@@ -486,29 +539,45 @@ spec_holds wp_GP := by
     · inext; iexact HV
   have hx10 : x2 10 = v := by rw [← hx2]; exact hx1
   have hx11 : x2 11 = Sep.icAddr ε.fi k := by rw [← hx2, ← hA]; simp [updX, A1]
-  iapply (wp_gpBody (x := x2) (f := f) hC3 hr2.1 hr2.2.2.2.2.2.1 hx10 hx11 hal) $$ Hc Hv Hi HW
+  iapply (wp_gpBody (x := x2) (f := f) hn5 hC3 hr2.1 hr2.2.2.2.2.2.1 hx10 hx11 hal) $$ Hc Hv Hi HW
   isplit
   · iintro %x' %hx' Hi HW
-    have hr' : RegsOk ε x' := hr2.agree (fun j hj => hx' j (fun h => hj (h ▸ by decide))
+    imod Kr $$ Hi HW with R
+    have hr' : RegsOk ε x' ls := hr2.agree (fun j hj => hx' j (fun h => hj (h ▸ by decide))
       (fun h => hj (h ▸ by decide)) (fun h => hj (h ▸ by decide)))
     rw [gpW_split] at hC3
     have hC5 := (Seg.append.1 hC3).2
-    simp only [show (gpW.take 19).length = 19 by decide] at hC5
-    have hs0 : StW { s with buf := s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++ gpW.take 19, failed := false } :=
-      StW.app hs (by simp only [List.append_assoc]; exact List.prefix_append _ _) rfl rfl
-    have hl0 : (s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++
-        liCode A1 (icAddr ε.i pc) ++ gpW.take 19).length = L + 19 := by
-      simp only [List.length_append, ← hL, show (gpW.take 19).length = 19 by decide]
-    have hc0 : CF ε.i q { s with buf := s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++ gpW.take 19, failed := false } (exec (callHelper H_GET_PROP) ε.i { s with buf := s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++ gpW.take 19, failed := false }).2 := by
+    simp only [show (gpH ++ [encJ (((3 + nlr ε.i : Nat) : Int) * 4) 0]).length = 19 from rfl] at hC5
+    generalize hP : s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++
+      (gpH ++ [encJ (((3 + nlr ε.i : Nat) : Int) * 4) 0]) = P
+    have hs0 : StW { s with buf := P, failed := false } :=
+      StW.app hs (by rw [← hP]; simp only [List.append_assoc]; exact List.prefix_append _ _) rfl rfl
+    have hl0 : P.length = L + 19 := by
+      rw [← hP]; simp only [List.length_append, ← hL]; rfl
+    have hc0 : CF ε.i q { s with buf := P, failed := false } (exec (callHelper H_GET_PROP) ε.i { s with buf := P, failed := false }).2 := by
       rw [exec_callHelper]
-      exact CF.ofSeg (StW.app (s' := { s with buf := s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++ gpW.take 19 }) hs (by simp only [List.append_assoc]; exact List.prefix_append _ _) rfl rfl) (hl0 ▸ hC5)
+      have := CF.ofSeg (q := q) (s := { s with buf := P }) (StW.app hs (by rw [← hP]; simp only [List.append_assoc]; exact List.prefix_append _ _) rfl rfl) (hl0 ▸ hC5)
+      simpa only [List.append_assoc] using this
     have hxa : x' A0 = v := by rw [show x' A0 = x' 10 from rfl, hx' 10 (by decide) (by decide) (by decide), hx10]
     have hxb : x' A1 = Sep.icAddr ε.fi k := by rw [show x' A1 = x' 11 from rfl, hx' 11 (by decide) (by decide) (by decide), hx11]
-    iapply (wp_gpMiss (f := f) (nm := ε.fi.ics[k]) hr' hxa hxb hal hs0 hl0 hc0) $$ Hj Hv Hpn Hi Hl HW HJ Kc
+    iapply (wp_gpMiss (f := f) (nm := ε.fi.ics[k]) hr' hls hxa hxb hal hs0 hl0 hc0) $$ Hj Hv Hpn R
+    iintro !> R
+    ihave ⟨%hN, Hvs, Hsl, Hl, HW, HG, HJ, Hcl⟩ := jResM_frameRtG gpW_le $$ R
+    ihave ⟨HS, HIc, HGcl⟩ := globalsInv_ic $$ HG
+    imod (ic_lend hk) $$ Ho HW HIc with ⟨HW, Hi, Hloan⟩
+    imodintro
+    iframe Hi Hl HW HJ
+    iintro %x4 %hr4 #Hv4 Hi Hl HW HJ
+    imod (ic_return hk) $$ Ho HW Hi Hloan with ⟨HW, HIc⟩
+    ihave HG := HGcl $$ HS HIc
+    ihave R := Hcl $$ %ls %(st ++ [v]) %hN Hvs Hsl Hl HW HG HJ
+    ihave R := jRes_ofM $$ R
+    iapply Kc $$ %x4 %hr4 Hv4 R
   · iintro %x' %hx' #Hv' Hi HW
-    have hr' : RegsOk ε x' := hr2.agree (fun j hj => hx' j (fun h => hj (h ▸ by decide))
+    imod Kr $$ Hi HW with R
+    have hr' : RegsOk ε x' ls := hr2.agree (fun j hj => hx' j (fun h => hj (h ▸ by decide))
       (fun h => hj (h ▸ by decide)) (fun h => hj (h ▸ by decide)) (fun h => hj (h ▸ by decide)))
-    iapply Kc $$ %x' %hr' [] Hi Hl HW HJ
+    iapply Kc $$ %x' %hr' [] R
     rw [show x' A0 = x' 10 from rfl]; iexact Hv'
 
 end
@@ -542,16 +611,19 @@ theorem wp_jit_sd' {E : CoPset} {B : Addr} {C : List W} {n : Nat} {rs base : Nat
 /-- The inline part of `SET_PROP` (`spW`, from `L`): the cache hit stores the value `w` (in `a2`)
 into the object, moves the object along the cached transition, puts `w` into `a0` and jumps to
 `L + 23`; anything else goes to the call at `L + 21`. -/
-theorem wp_spBody {B : Addr} {C : List W} {L nm : Nat} {v a w : BitVec 64}
-    (hS : Seg C L spW) (hx0 : x 0 = 0) (h20 : x 20 = BitVec.ofInt 64 TAG_INT) (hv : x 10 = v) (ha : x 11 = a)
+theorem wp_spBody {B : Addr} {C : List W} {L nm n : Nat} {v a w : BitVec 64} (hn : n ≤ 5)
+    (hS : Seg C L (spW n)) (hx0 : x 0 = 0) (h20 : x 20 = BitVec.ofInt 64 TAG_INT) (hv : x 10 = v) (ha : x 11 = a)
     (hw : x 12 = w) (hal : a.toNat % 8 = 0) :
     ⊢ codeAt B C -∗ □ valOk v -∗ □ valOk w -∗ icCell a nm -∗ rtWorld -∗
       ((∀ x', ⌜∀ j, j ≠ 5 → j ≠ 6 → j ≠ 13 → x' j = x j⌝ -∗ icCell a nm -∗ rtWorld -∗
           WP (AExpr.run ⟨ipc B (L + 21), x', f⟩) {{ Φ }}) ∧
         (∀ x', ⌜(∀ j, j ≠ 5 → j ≠ 6 → j ≠ 13 → j ≠ 10 → x' j = x j) ∧ x' 10 = w⌝ -∗ icCell a nm -∗
-          rtWorld -∗ WP (AExpr.run ⟨ipc B (L + 23), x', f⟩) {{ Φ }})) -∗
+          rtWorld -∗ WP (AExpr.run ⟨ipc B (L + 23 + n), x', f⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc B L, x, f⟩) {{ Φ }} := by
   iintro #Hc #Hv #Hw Hi HW K
+  rw [spW_split] at hS
+  obtain ⟨hS1, hJ⟩ := Seg.append.1 hS
+  obtain ⟨hS, hJ⟩ := Seg.append.1 hS1
   have c0 : C[L + 0]? = some (Instr.srli (rg 5) (rg 10) (BitVec.ofInt 6 48)).encode := by spc 0
   have c1 : C[L + 1]? = some (Instr.addi (rg 6) (rg 20) (BitVec.ofInt 12 3)).encode := by spc 1
   have c2 : C[L + 2]? = some (brInstr 1 (rg 5) (rg 6) ((((L + 21 : Nat) : Int) - ((L + 2 : Nat) : Int)) * 4)).encode := by spc 2
@@ -636,7 +708,11 @@ theorem wp_spBody {B : Addr} {C : List W} {L nm : Nat} {v a w : BitVec 64}
   have c17 : C[L + 17]? = some (brInstr 0 (rg 13) (rg 0) ((((L + 19 : Nat) : Int) - ((L + 17 : Nat) : Int)) * 4)).encode := by spc 17
   have c18 : C[L + 18]? = some (Instr.sd (rg 5) (rg 13) ((BitVec.ofInt 12 8).extractLsb' 5 7) ((BitVec.ofInt 12 8).extractLsb' 0 5)).encode := by spc 18
   have c19 : C[L + 19]? = some (Instr.addi (rg 10) (rg 12) (BitVec.ofInt 12 0)).encode := by spc 19
-  have c20 : C[L + 20]? = some (jalInstr (rg 0) ((((L + 23 : Nat) : Int) - ((L + 20 : Nat) : Int)) * 4)).encode := by spc 20
+  have c20 : C[L + 20]? = some (jalInstr (rg 0) ((((L + 23 + n : Nat) : Int) - ((L + 20 : Nat) : Int)) * 4)).encode := by
+    have := (Seg.cons.1 hJ).1
+    rw [show L + spH.length = L + 20 from rfl] at this
+    rw [this, encJ_eq _ (by decide), show (((L + 23 + n : Nat) : Int) - ((L + 20 : Nat) : Int)) * 4 =
+      (((3 + n : Nat) : Int)) * 4 by push_cast; omega]
   ihave %hs0 := shapeAt_ne0 $$ Hsa
   ihave ⟨%ns', #Hsa', #Hc'⟩ := (show icOk nm sh w1 w3 ⊢ iprop(∃ ns', shapeAt sh ns' ∗
       (⌜w1 = 0 ∧ w3.toNat < ns'.length⌝ ∨ ⌜w1 ≠ 0 ∧ w3.toNat = ns'.length ∧ ns'.length < 4⌝ ∗
@@ -753,25 +829,24 @@ variable [Holds SafeJIT.Sep.rt_set_prop_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 omit G HG in
-theorem spW_le : 178 ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem spW_le : 178 ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
-omit G HG in
-theorem spW_split : spW = spW.take 21 ++
-    [(Instr.ld (rg T0) (rg S6) (BitVec.ofInt 12 ((H_SET_PROP * 8 : Nat) : Int))).encode,
-     (Instr.jalr (rg RA) (rg T0) (BitVec.ofInt 12 0)).encode] := by decide
 
-/-- The miss path of `SET_PROP`: the call of `rt_set_prop` at `L + 21`. -/
-theorem wp_spMiss {L nm : Nat} {v a w : BitVec 64} {s0 : JS} (hr : RegsOk ε x) (hv : x A0 = v) (ha : x A1 = a)
+/-- The miss path of `SET_PROP`: the call of `rt_set_prop` at `L + 21`. The caller lends the inline
+cache cell and the shapes out of the spilled frame. -/
+theorem wp_spMiss {L nm : Nat} {v a w : BitVec 64} {s0 : JS} (hr : RegsOk ε x ls)
+    (hls : ls.length = ε.i.fc.nlocals) (hv : x A0 = v) (ha : x A1 = a)
     (hw : x A2 = w) (hal : a.toNat % 8 = 0) (hs0 : StW s0) (hl0 : s0.buf.length = L + 21)
     (hc0 : CF ε.i q s0 (exec (callHelper H_SET_PROP) ε.i s0).2) :
-    ⊢ jCtx ε Φ -∗ □ valOk v -∗ □ valOk w -∗ □ propName nm -∗ icCell a nm -∗
-      slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * 178)) 178 -∗ rtWorld -∗ shapesInv -∗ joinSt ε.nj -∗
-      (∀ x', ⌜RegsOk ε x' ∧ x' A0 = w⌝ -∗ icCell a nm -∗
-        slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * 178)) 178 -∗ rtWorld -∗ shapesInv -∗ joinSt ε.nj -∗
-        WP (AExpr.run ⟨ipc ε.B (L + 23), x', f⟩) {{ Φ }}) -∗
+    ⊢ jCtx ε Φ -∗ □ valOk v -∗ □ valOk w -∗ □ propName nm -∗ jRes ε Φ ls st -∗
+      ▷ (jResM ε Φ ls st ==∗ icCell a nm ∗ shapesInv ∗
+        slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * 178)) 178 ∗ rtWorld ∗ joinSt ε.nj ∗
+        (∀ x', ⌜RegsOk ε x' ls ∧ x' A0 = w⌝ -∗ icCell a nm -∗ shapesInv -∗
+          slots (ε.x0 SP - 112 - BitVec.ofNat 64 (8 * 178)) 178 -∗ rtWorld -∗ joinSt ε.nj -∗
+          WP (AExpr.run ⟨ipc ε.B (L + 23 + nlr ε.i), x', f⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc ε.B (L + 21), x, f⟩) {{ Φ }} := by
-  iintro #Hj #Hv #Hw #Hpn Hi Hl HW HS HJ K
+  iintro #Hj #Hv #Hw #Hpn R K
   rw [← hl0]
   have hv10 : x 10 = v := hv
   have ha11 : x 11 = a := ha
@@ -791,14 +866,19 @@ theorem wp_spMiss {L nm : Nat} {v a w : BitVec 64} {s0 : JS} (hr : RegsOk ε x) 
       isplitl []
       · ipureintro; exact he
       · iframe)
-    hr hs0 hc0) $$ Hj [Hi HS] Hl HW HJ
+    hr hls hs0 hc0) $$ Hj R
+  iintro !> R
+  imod K $$ R with ⟨Hi, HS, Hl, HW, HJ, K⟩
+  imodintro
+  isplitl [Hi HS]
   · isplitl []; · imodintro; iexact Hv
     isplitl []; · imodintro; iexact Hw
     isplitl []; · imodintro; iexact Hpn
     iframe
-  iintro !> %x' %hr' ⟨%he, Hi, HS⟩ Hl HW HJ
-  rw [callHelper_len, hl0]
-  iapply K $$ %x' %⟨hr', he⟩ Hi Hl HW HS HJ
+  iframe Hl HW HJ
+  iintro %x' %hr' ⟨%he, Hi, HS⟩ Hl HW HJ
+  rw [callHelper_len, hl0, show L + 21 + nlr ε.i + 2 = L + 23 + nlr ε.i by omega]
+  iapply K $$ %x' %⟨hr', he⟩ Hi HS Hl HW HJ
 
 spec_holds wp_SP := by
   iintro #Hj K #Ht R HV
@@ -819,7 +899,7 @@ spec_holds wp_SP := by
   have o2 : ((ε.i.fc.nlocals : Int) + (((st.length + (0 + 1 + 1) : Nat) : Int) - 2)) * 8 < 2 ^ 63 := by omega
   have o3 : -2 ^ 63 ≤ ((ε.i.fc.nlocals : Int) + (((st.length + (0 + 1 + 1) : Nat) : Int) - 1)) * 8 := by omega
   have o4 : ((ε.i.fc.nlocals : Int) + (((st.length + (0 + 1 + 1) : Nat) : Int) - 1)) * 8 < 2 ^ 63 := by omega
-  rw [exec_sp pc _ ε.i s o1 o2 o3 o4] at hc ⊢
+  rw [exec_sp pc _ ε.i s hvf o1 o2 o3 o4] at hc ⊢
   have e1 : ((ε.i.fc.nlocals : Int) + (((st.length + (0 + 1 + 1) : Nat) : Int) - 2)) * 8 =
       ((ε.i.fc.nlocals : Int) + st.length) * 8 := by omega
   have e2 : ((ε.i.fc.nlocals : Int) + (((st.length + (0 + 1 + 1) : Nat) : Int) - 1)) * 8 =
@@ -831,7 +911,7 @@ spec_holds wp_SP := by
   generalize hA0 : ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) = cA at hc ⊢
   generalize hA2 : ldxCode A2 S1 (((ε.i.fc.nlocals : Int) + (st.length + 1 : Nat)) * 8) = cB at hc ⊢
   generalize hSD : sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) = cS at hc ⊢
-  have hC := CF.app' hs (ws := cA ++ liCode A1 (icAddr ε.i pc) ++ cB ++ spW ++ cS)
+  have hC := CF.app' hs (ws := cA ++ liCode A1 (icAddr ε.i pc) ++ cB ++ spW (nlr ε.i) ++ cS)
     (by simp only [List.append_assoc]) (by rfl) (by rfl) hc
   obtain ⟨⟨⟨⟨hC1, hC2⟩, hC2b⟩, hC3⟩, hC4⟩ :=
     Seg.append.1 hC |>.imp (Seg.append.1 · |>.imp (Seg.append.1 · |>.imp Seg.append.1 id) id) id
@@ -873,21 +953,23 @@ spec_holds wp_SP := by
   have hal : (Sep.icAddr ε.fi k).toNat % 8 = 0 := by
     unfold Sep.icAddr; rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   ihave #Hpn := (BigSepL.bigSepL_lookup (Φ := fun _ n => propName n) (List.getElem?_eq_getElem hk)) $$ Hns
-  ihave ⟨%hN, Hvs, Hsl, Hl, HW, HG, HJ, Hcl⟩ := jRes_frameRtG spW_le $$ R
+  ihave ⟨HW, HG, Rcl⟩ := jRes_worldG $$ R
   ihave ⟨HS, HIc, HGcl⟩ := globalsInv_ic $$ HG
   imod (ic_lend hk) $$ Ho HW HIc with ⟨HW, Hi, Hloan⟩
+  ihave Kr : icCell (Sep.icAddr ε.fi k) ε.fi.ics[k] -∗ rtWorld ==∗ jRes ε Φ ls (st ++ [o, w]) $$ [HS HGcl Hloan Rcl]
+  · iintro Hi HW
+    imod (ic_return hk) $$ Ho HW Hi Hloan with ⟨HW, HIc⟩
+    ihave HG := HGcl $$ HS HIc
+    imodintro; iapply Rcl $$ HW HG
+  have hn5 : nlr ε.i ≤ 5 := nlr_le ε.i
   subst hSD
-  simp only [List.length_append, ← Nat.add_assoc, show spW.length = 23 by decide] at hC3 hC4
+  simp only [List.length_append, ← Nat.add_assoc, spW_length] at hC3 hC4
   generalize hL : s.buf.length + (ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length +
     (liCode A1 (icAddr ε.i pc)).length +
     (ldxCode A2 S1 ((↑ε.i.fc.nlocals + ↑(st.length + 1)) * 8)).length = L at hC3 hC4 ⊢
-  ihave Kc : ∀ x4, ⌜RegsOk ε x4 ∧ x4 A0 = w⌝ -∗ icCell (Sep.icAddr ε.fi k) ε.fi.ics[k] -∗
-      slots (ε.x0 SP - 64 - BitVec.ofNat 64 (8 * 178)) 178 -∗ rtWorld -∗ shapesInv -∗ joinSt ε.nj -∗
-      WP (AExpr.run ⟨ipc ε.B (L + 23), x4, f⟩) {{ Φ }} $$ [K HV Hvs Hsl Hcl HGcl Hloan]
-  · iintro %x4 %⟨hr4, hx4⟩ Hi Hl HW HS HJ
-    imod (ic_return hk) $$ Ho HW Hi Hloan with ⟨HW, HIc⟩
-    ihave HG := HGcl $$ HS HIc
-    ihave R := Hcl $$ %ls %(st ++ [o, w]) %hN Hvs Hsl Hl HW HG HJ
+  ihave Kc : ∀ x4, ⌜RegsOk ε x4 ls ∧ x4 A0 = w⌝ -∗ jRes ε Φ ls (st ++ [o, w]) -∗
+      WP (AExpr.run ⟨ipc ε.B (L + 23 + nlr ε.i), x4, f⟩) {{ Φ }} $$ [K HV]
+  · iintro %x4 %⟨hr4, hx4⟩ R
     rw [show st ++ [o, w] = (st ++ [o]) ++ [w] by simp] at *
     ihave R := jRes_pop $$ R
     ihave #Hv4 : □ valOk (x4 A0) $$ []
@@ -898,11 +980,11 @@ spec_holds wp_SP := by
       ⟨by rw [← hls, List.set_append_right _ _ (by omega)]; simp, rfl⟩) $$ Hj R Hv4
     iintro !> R
     unfold KF
-    rw [show L + 23 + (sdxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length =
+    rw [show L + 23 + nlr ε.i + (sdxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length =
       (s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++
-        ldxCode A2 S1 ((↑ε.i.fc.nlocals + ↑(st.length + 1)) * 8) ++ spW ++
+        ldxCode A2 S1 ((↑ε.i.fc.nlocals + ↑(st.length + 1)) * 8) ++ spW (nlr ε.i) ++
         sdxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8)).length by
-      simp only [List.length_append, ← hL, show spW.length = 23 by decide]]
+      simp only [List.length_append, ← hL, spW_length]; omega]
     iapply K $$ %_ %f %ls %(st ++ [x4 A0]) %⟨hr4.scr _ _, hf, hls, by simp⟩ [] R [HV]
     · iapply (tyOk_pushT (s := s) (t := s.stype.getD (st.length + 1) 0) (by simp) (by simp) (by simp))
       isplit
@@ -912,29 +994,47 @@ spec_holds wp_SP := by
   have hx10 : x3 10 = o := by rw [← hx3, ← hx2, ← hx1]; simp only [updX, scr, A0, A1, A2, S1, T6]; (repeat' split) <;> simp_all
   have hx11 : x3 11 = Sep.icAddr ε.fi k := by rw [← hx3, ← hx2, ← hA]; simp only [updX, scr, A0, A1, A2, S1, T6]; (repeat' split) <;> simp_all
   have hx12 : x3 12 = w := by rw [← hx3]; simp [updX, A2]
-  iapply (wp_spBody (x := x3) (f := f) hC3 hr3.1 hr3.2.2.2.2.2.1 hx10 hx11 hx12 hal) $$ Hc Hv Hw Hi HW
+  iapply (wp_spBody (x := x3) (f := f) hn5 hC3 hr3.1 hr3.2.2.2.2.2.1 hx10 hx11 hx12 hal) $$ Hc Hv Hw Hi HW
   isplit
   · iintro %x' %hx' Hi HW
-    have hr' : RegsOk ε x' := hr3.agree (fun j hj => hx' j (fun h => hj (h ▸ by decide))
+    imod Kr $$ Hi HW with R
+    have hr' : RegsOk ε x' ls := hr3.agree (fun j hj => hx' j (fun h => hj (h ▸ by decide))
       (fun h => hj (h ▸ by decide)) (fun h => hj (h ▸ by decide)))
     rw [spW_split] at hC3
     have hC5 := (Seg.append.1 hC3).2
-    simp only [show (spW.take 21).length = 21 by decide] at hC5
-    have hs0 : StW { s with buf := s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++ ldxCode A2 S1 ((↑ε.i.fc.nlocals + ↑(st.length + 1)) * 8) ++ spW.take 21, failed := false } :=
-      StW.app hs (by simp only [List.append_assoc]; exact List.prefix_append _ _) rfl rfl
-    have hl0 : (s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++ ldxCode A2 S1 ((↑ε.i.fc.nlocals + ↑(st.length + 1)) * 8) ++ spW.take 21).length = L + 21 := by
-      simp only [List.length_append, ← hL, show (spW.take 21).length = 21 by decide]
-    have hc0 : CF ε.i q { s with buf := s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++ ldxCode A2 S1 ((↑ε.i.fc.nlocals + ↑(st.length + 1)) * 8) ++ spW.take 21, failed := false } (exec (callHelper H_SET_PROP) ε.i { s with buf := s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++ ldxCode A2 S1 ((↑ε.i.fc.nlocals + ↑(st.length + 1)) * 8) ++ spW.take 21, failed := false }).2 := by
+    simp only [show (spH ++ [encJ (((3 + nlr ε.i : Nat) : Int) * 4) 0]).length = 21 from rfl] at hC5
+    generalize hP : s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++
+      ldxCode A2 S1 ((↑ε.i.fc.nlocals + ↑(st.length + 1)) * 8) ++
+      (spH ++ [encJ (((3 + nlr ε.i : Nat) : Int) * 4) 0]) = P
+    have hs0 : StW { s with buf := P, failed := false } :=
+      StW.app hs (by rw [← hP]; simp only [List.append_assoc]; exact List.prefix_append _ _) rfl rfl
+    have hl0 : P.length = L + 21 := by
+      rw [← hP]; simp only [List.length_append, ← hL]; rfl
+    have hc0 : CF ε.i q { s with buf := P, failed := false } (exec (callHelper H_SET_PROP) ε.i { s with buf := P, failed := false }).2 := by
       rw [exec_callHelper]
-      exact CF.ofSeg (StW.app (s' := { s with buf := s.buf ++ ldxCode A0 S1 ((↑ε.i.fc.nlocals + ↑st.length) * 8) ++ liCode A1 (icAddr ε.i pc) ++ ldxCode A2 S1 ((↑ε.i.fc.nlocals + ↑(st.length + 1)) * 8) ++ spW.take 21 }) hs (by simp only [List.append_assoc]; exact List.prefix_append _ _) rfl rfl) (hl0 ▸ hC5)
+      have := CF.ofSeg (q := q) (s := { s with buf := P }) (StW.app hs (by rw [← hP]; simp only [List.append_assoc]; exact List.prefix_append _ _) rfl rfl) (hl0 ▸ hC5)
+      simpa only [List.append_assoc] using this
     have hxa : x' A0 = o := by rw [show x' A0 = x' 10 from rfl, hx' 10 (by decide) (by decide) (by decide), hx10]
     have hxb : x' A1 = Sep.icAddr ε.fi k := by rw [show x' A1 = x' 11 from rfl, hx' 11 (by decide) (by decide) (by decide), hx11]
     have hxc : x' A2 = w := by rw [show x' A2 = x' 12 from rfl, hx' 12 (by decide) (by decide) (by decide), hx12]
-    iapply (wp_spMiss (f := f) (nm := ε.fi.ics[k]) hr' hxa hxb hxc hal hs0 hl0 hc0) $$ Hj Hv Hw Hpn Hi Hl HW HS HJ Kc
+    iapply (wp_spMiss (f := f) (nm := ε.fi.ics[k]) hr' hls hxa hxb hxc hal hs0 hl0 hc0) $$ Hj Hv Hw Hpn R
+    iintro !> R
+    ihave ⟨%hN, Hvs, Hsl, Hl, HW, HG, HJ, Hcl⟩ := jResM_frameRtG spW_le $$ R
+    ihave ⟨HS, HIc, HGcl⟩ := globalsInv_ic $$ HG
+    imod (ic_lend hk) $$ Ho HW HIc with ⟨HW, Hi, Hloan⟩
+    imodintro
+    iframe Hi HS Hl HW HJ
+    iintro %x4 %hr4 Hi HS Hl HW HJ
+    imod (ic_return hk) $$ Ho HW Hi Hloan with ⟨HW, HIc⟩
+    ihave HG := HGcl $$ HS HIc
+    ihave R := Hcl $$ %ls %(st ++ [o, w]) %hN Hvs Hsl Hl HW HG HJ
+    ihave R := jRes_ofM $$ R
+    iapply Kc $$ %x4 %hr4 R
   · iintro %x' %⟨hx', he⟩ Hi HW
-    have hr' : RegsOk ε x' := hr3.agree (fun j hj => hx' j (fun h => hj (h ▸ by decide))
+    imod Kr $$ Hi HW with R
+    have hr' : RegsOk ε x' ls := hr3.agree (fun j hj => hx' j (fun h => hj (h ▸ by decide))
       (fun h => hj (h ▸ by decide)) (fun h => hj (h ▸ by decide)) (fun h => hj (h ▸ by decide)))
-    iapply Kc $$ %x' %⟨hr', he⟩ Hi Hl HW HS HJ
+    iapply Kc $$ %x' %⟨hr', he⟩ R
 
 end
 end SafeJIT.Jit

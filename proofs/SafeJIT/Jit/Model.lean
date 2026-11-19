@@ -60,6 +60,14 @@ def A0 := 10
 def A1 := 11
 def A2 := 12
 def A3 := 13
+def A4 := 14
+def A5 := 15
+def A6 := 16
+def A7 := 17
+def T2 := 7
+def T3 := 28
+def T4 := 29
+def T5 := 30
 def T6 := 31
 def FT0 := 0
 def FT1 := 1
@@ -77,6 +85,16 @@ def S5 := 21
 def S6 := 22
 /-- `vm_globals` -/
 def S7 := 23
+def S0 := 8
+def S8 := 24
+def S9 := 25
+def S10 := 26
+def S11 := 27
+
+/-- The first `NLREG` locals live in these callee-saved registers. -/
+def NLREG := 5
+def locRegs : List Nat := [S0, S8, S9, S10, S11]
+def locReg (l : Nat) : Nat := locRegs.getD l 0
 
 def BEQ := 0
 def BNE := 1
@@ -214,6 +232,17 @@ structure JS where
   ssrc : List Int
   ltype : List Nat
   failed : Bool
+  /-- the current op keeps its result pending -/
+  virt : Bool
+  /-- stack slots `[pb, depth)` are pending -/
+  pb : Nat
+  pkind : List Nat
+  /-- the local (`P_LOCAL`) or the value (`P_CONST`) of a pending slot -/
+  parg : List (BitVec 64)
+  /-- the pending state at the start of the op, for its deopt stub -/
+  spb : Nat
+  spk : List Nat
+  spa : List (BitVec 64)
 
 abbrev JM := ReaderT JIn (StateM JS)
 
@@ -383,7 +412,24 @@ def deoptIf (f3 rs1 rs2 : Nat) : JM Unit := do
     let g ← branchFwd f3 rs1 rs2
     modify fun s => { s with guards := s.guards ++ [g], nguardsTotal := s.nguardsTotal + 1 }
 
+/-- The number of register locals of the function. -/
+def nlreg : JM Nat := return min (← read).fc.nlocals NLREG
+
+/-- `sd R(l), 8l(s1)` for the `n` register locals from `l` on. -/
+def spillN : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | l, n + 1 => do SD (locReg l) S1 (l * 8); spillN (l + 1) n
+
+/-- `ld R(l), 8l(s1)` for the `n` register locals from `l` on. -/
+def fillN : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | l, n + 1 => do LD (locReg l) S1 (l * 8); fillN (l + 1) n
+
+def spillLocals : JM Unit := do spillN 0 (← nlreg)
+def fillLocals : JM Unit := do fillN 0 (← nlreg)
+
 def callHelper (h : Nat) : JM Unit := do
+  spillLocals
   LD T0 S6 (h * 8)
   JALR RA T0 0
 
@@ -392,13 +438,76 @@ def callHelper (h : Nat) : JM Unit := do
 def localOff (i : Int) : Int := i * 8
 def stackOff (k : Int) : JM Int := return ((← read).fc.nlocals + k) * 8
 
-def loadStack (rd : Nat) (k : Int) : JM Unit := do LDX rd S1 (← stackOff k)
+def boxInt (r : Nat) : JM Unit := do
+  SLLI r r 32
+  SRLI r r 32
+  OR r r S2
+
+def boxBool (r : Nat) : JM Unit := OR r r S3
+
+/-! ## The virtual operand stack -/
+
+def P_MEM := 0
+def P_REG := 1
+def P_LOCAL := 2
+def P_CONST := 3
+def NPOOL := 8
+/-- `INT_MAX`: `pb` after an op that left nothing pending -/
+def INT_MAX : Nat := 2 ^ 31 - 1
+def pool : List Nat := [A4, A5, A6, A7, T2, T3, T4, T5]
+/-- The register of pending slot `k`. -/
+def preg (k : Nat) : Nat := pool.getD (k % NPOOL) 0
+
+def loadLocal (rd : Nat) (l : Int) : JM Unit :=
+  if l < NLREG then ADDI rd (locReg l.toNat) 0 else LDX rd S1 (localOff l)
+
+def loadConst (rd : Nat) (v : BitVec 64) : JM Unit :=
+  if v >>> 48 = 0xFFF9#64 then do
+    LI rd (v.setWidth 32).toInt
+    boxInt rd
+  else LI rd v.toInt
+
+def loadStack (rd : Nat) (k : Int) : JM Unit := do
+  let s ← get
+  if k < s.pb ∨ s.virt = false then LDX rd S1 (← stackOff k)
+  else if s.pkind.getD k.toNat 0 = P_REG then ADDI rd (preg k.toNat) 0
+  else if s.pkind.getD k.toNat 0 = P_LOCAL then loadLocal rd ((s.parg.getD k.toNat 0).setWidth 32).toInt
+  else loadConst rd (s.parg.getD k.toNat 0)
+
+def setPending (k : Int) (kind : Nat) (a : BitVec 64) : JM Unit :=
+  modify fun s => { s with pkind := s.pkind.set k.toNat kind, parg := s.parg.set k.toNat a,
+                           pb := if k < s.pb then k.toNat else s.pb }
 
 def stypeAt (k : Int) : JM Nat := return (← get).stype.getD k.toNat 0
 
 def storeStack (rs : Nat) (k : Int) (t : Nat) : JM Unit := do
-  SDX rs S1 (← stackOff k)
+  if (← get).virt then
+    ADDI (preg k.toNat) rs 0
+    setPending k P_REG 0
+  else SDX rs S1 (← stackOff k)
   modify fun s => { s with stype := s.stype.set k.toNat t, ssrc := s.ssrc.set k.toNat (-1) }
+
+/-- Write the pending slot `k` (of the given kind) to the frame. -/
+def materialize (k : Int) (kind : Nat) (a : BitVec 64) : JM Unit := do
+  if kind = P_REG then SDX (preg k.toNat) S1 (← stackOff k)
+  else if kind = P_LOCAL ∧ a.toInt < NLREG then SDX (locReg a.toNat) S1 (← stackOff k)
+  else
+    if kind = P_LOCAL then loadLocal T1 (a.setWidth 32).toInt else loadConst T1 a
+    SDX T1 S1 (← stackOff k)
+
+/-- Materialize the `c` pending slots from `k` on. -/
+def flushN : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | k, c + 1 => do
+    let s ← get
+    materialize k (s.pkind.getD k 0) (s.parg.getD k 0)
+    flushN (k + 1) c
+
+/-- Flush the pending slots below `n`. -/
+def flushBelow (n : Int) : JM Unit := do
+  let pb := (← get).pb
+  flushN pb (min (n - pb).toNat NPOOL)
+  if (pb : Int) < n then modify fun s => { s with pb := n.toNat }
 
 def refine (k : Int) (t : Nat) : JM Unit := do
   modify fun s => { s with stype := s.stype.set k.toNat t }
@@ -464,12 +573,6 @@ def canonNan (r : Nat) : JM Unit := do
   SLLI r r 36
   patchHere ok
 
-def boxInt (r : Nat) : JM Unit := do
-  SLLI r r 32
-  SRLI r r 32
-  OR r r S2
-
-def boxBool (r : Nat) : JM Unit := OR r r S3
 
 /-! ## Strategies -/
 
@@ -830,7 +933,7 @@ def genGetLength (pc : Nat) (d : Int) : JM Unit := do
     storeStack A3 k AT_INT
 
 /-- The registers the prologue saves, in order. -/
-def savedRegs : List Nat := [RA, S1, S2, S3, S4, S5, S6, S7]
+def savedRegs : List Nat := [RA, S1, S2, S3, S4, S5, S6, S7, S0, S8, S9, S10, S11]
 
 /-- `sd r, 8i(sp)` for the registers `rs` from slot `i` on. -/
 def saveRegs : Nat → List Nat → JM Unit
@@ -844,7 +947,7 @@ def restoreRegs : Nat → List Nat → JM Unit
 
 /-- Prologue (the entry point), deopt exit and epilogue. -/
 def genPrologue : JM Unit := do
-  ADDI SP SP (-64)
+  ADDI SP SP (-112)
   saveRegs 0 savedRegs
   ADDI S5 A0 0
   LD S1 A0 F_SLOTS
@@ -853,16 +956,18 @@ def genPrologue : JM Unit := do
   LI S4 TAG_INT
   LI S6 (← read).helpers.toInt
   LI S7 (← read).globals.toInt
+  fillLocals
   JALR ZERO A1 0
   let de ← len
   modify fun s => { s with deoptExit := de }
+  spillLocals
   SW T0 S5 F_PC
   SW T1 S5 F_SP
   ADDI A0 ZERO 1
   let ep ← len
   modify fun s => { s with epilogue := ep }
   restoreRegs 0 savedRegs
-  ADDI SP SP 64
+  ADDI SP SP 112
   JALR ZERO RA 0
 
 /-! ## The main loop -/
@@ -874,6 +979,16 @@ def setPcMap (pc : Nat) (v : Int) : JM Unit :=
 def clearPcMap (a : Nat) : Nat → JM Unit
   | 0 => pure ()
   | n + 1 => do setPcMap a (-1); clearPcMap (a + 1) n
+
+/-- Give the pending copies of local `l` among the `c` slots from `k` on their own register. -/
+def convLocal (l : Nat) : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | k, c + 1 => do
+    let s ← get
+    if s.pkind.getD k 0 = P_LOCAL ∧ s.parg.getD k 0 = BitVec.ofNat 64 l then
+      loadLocal (preg k) l
+      modify fun s => { s with pkind := s.pkind.set k P_REG }
+    convLocal l (k + 1) c
 
 /-- The code of the instruction `op` at `pc` (operand stack depth `d`). Returns the size of a
 conditional jump fused into it (or `0`). -/
@@ -889,35 +1004,34 @@ def genInsn (pc op : Nat) (d : Int) : JM Nat := do
     let v := i.consts.getD u16 0
     let t := if v >>> 48 = 0xFFF9#64 then AT_INT else if v >>> 48 < 0xFFF9#64 then AT_DOUBLE
       else if v = V_TRUE ∨ v = V_FALSE then AT_BOOL else AT_UNKNOWN
-    if v >>> 48 = 0xFFF9#64 then
-      LI T0 (v.setWidth 32).toInt
-      boxInt T0
-    else LI T0 v.toInt
-    storeStack T0 d t
+    setPending d P_CONST v
+    modify fun s => { s with stype := s.stype.set d.toNat t, ssrc := s.ssrc.set d.toNat (-1) }
   else if op = Sep.Op.POP then pure ()
   else if op = Sep.Op.DUP then
-    loadStack T0 (d - 1)
-    SDX T0 S1 (← stackOff d)
+    loadStack (preg d.toNat) (d - 1)
+    setPending d P_REG 0
     modify fun s => { s with stype := s.stype.set d.toNat (s.stype.getD (d - 1).toNat 0),
                              ssrc := s.ssrc.set d.toNat (s.ssrc.getD (d - 1).toNat (-1)) }
   else if op = Sep.Op.DUP2 then
-    loadStack T0 (d - 2)
-    SDX T0 S1 (← stackOff d)
+    loadStack (preg d.toNat) (d - 2)
+    setPending d P_REG 0
     modify fun s => { s with stype := s.stype.set d.toNat (s.stype.getD (d - 2).toNat 0),
                              ssrc := s.ssrc.set d.toNat (s.ssrc.getD (d - 2).toNat (-1)) }
-    loadStack T0 (d - 1)
-    SDX T0 S1 (← stackOff (d + 1))
+    loadStack (preg (d + 1).toNat) (d - 1)
+    setPending (d + 1) P_REG 0
     modify fun s => { s with
       stype := s.stype.set (d + 1).toNat (s.stype.getD (d - 1).toNat 0),
       ssrc := s.ssrc.set (d + 1).toNat (s.ssrc.getD (d - 1).toNat (-1)) }
   else if op = Sep.Op.GET_LOCAL then
-    LDX T0 S1 (localOff u16)
-    SDX T0 S1 (← stackOff d)
+    setPending d P_LOCAL (BitVec.ofNat 64 u16)
     modify fun s => { s with stype := s.stype.set d.toNat (s.ltype.getD u16 0),
                              ssrc := s.ssrc.set d.toNat u16 }
   else if op = Sep.Op.SET_LOCAL then
-    loadStack T0 (d - 1)
-    SDX T0 S1 (localOff u16)
+    convLocal u16 (← get).pb (min (d - 1 - (← get).pb).toNat NPOOL)
+    if u16 < NLREG then loadStack (locReg u16) (d - 1)
+    else
+      loadStack T0 (d - 1)
+      SDX T0 S1 (localOff u16)
     modify fun s => { s with
       ssrc := (List.range s.ssrc.length).map fun (k : Nat) =>
         if (k : Int) < d - 1 ∧ s.ssrc.getD k (-1) = (u16 : Int) then -1 else s.ssrc.getD k (-1)
@@ -965,15 +1079,77 @@ def genInsn (pc op : Nat) (d : Int) : JM Nat := do
   else genUnop pc op d
   return 0
 
+/-- Materialize the `c` slots of the snapshot from slot `k` on. -/
+def stubN : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | k, c + 1 => do
+    let s ← get
+    materialize k (s.spk.getD (k - s.spb) 0) (s.spa.getD (k - s.spb) 0)
+    stubN (k + 1) c
+
+/-- How many of the top stack slots the op at `pc` (depth `d`) can take pending, or `-1`
+if it needs all slots flushed. -/
+def virtKeep (pc op : Nat) (d : Int) : JM Int := do
+  let i ← read
+  let fc := i.fc
+  if collectsFeedback op ∧ fbAt i pc = 0 then return -1
+  let s := strategy i pc
+  if op = Sep.Op.CONST ∨ op = Sep.Op.POP ∨ op = Sep.Op.DUP ∨ op = Sep.Op.DUP2 ∨
+      op = Sep.Op.GET_LOCAL ∨ op = Sep.Op.SET_LOCAL ∨ op = Sep.Op.GET_GLOBAL ∨
+      op = Sep.Op.SET_GLOBAL then return d
+  if op = Sep.Op.JMP_IF_FALSE ∨ op = Sep.Op.JMP_IF_TRUE then
+    return if s = S_BOOL ∨ s = S_INT ∨ (← stypeAt (d - 1)) = AT_BOOL then 1 else -1
+  if op = Sep.Op.GET_ELEM ∨ op = Sep.Op.SET_ELEM ∨ op = Sep.Op.GET_LENGTH then
+    return if s = S_ARRAY then d else -1
+  if op = Sep.Op.JMP ∨ op = Sep.Op.CALL ∨ op = Sep.Op.RETURN ∨ op = Sep.Op.NEW_ARRAY ∨
+      (42 ≤ op ∧ op ≤ 44) then return -1
+  if isBinop op then
+    if s ≠ S_INT ∧ s ≠ S_DOUBLE then return -1
+    let next := pc + opSize op
+    let nop := fc.byte next
+    if isCompare op ∧ next < fc.len ∧ (nop = Sep.Op.JMP_IF_FALSE ∨ nop = Sep.Op.JMP_IF_TRUE) ∧
+        i.tgts.getD next 0 = 0 then return 2
+    return d
+  return if s = S_INT ∨ s = S_BOOL ∨ s = S_DOUBLE then d else -1
+
+/-- Copy the pending kinds of the `c` slots from `k` on into the snapshot. -/
+def snapN : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | k, c + 1 => do
+    modify fun s => { s with spk := s.spk.set (k - s.pb) (s.pkind.getD k 0),
+                             spa := s.spa.set (k - s.pb) (s.parg.getD k 0) }
+    snapN (k + 1) c
+
 /-- The deopt stub shared by the guards of the instruction at `guardPc`. -/
 def genStub (guardPc : Nat) : JM Unit := do
   if (← get).guards.length ≠ 0 then
     let over ← jumpFwd
     patchAll (← get).guards
+    let s ← get
+    stubN s.spb (min ((← read).fc.depthAt guardPc - s.spb).toNat NPOOL)
     LI T0 guardPc
     LI T1 ((← read).fc.depthAt guardPc)
     jumpBack (← get).deoptExit
     patchHere over
+
+/-- The code of the reachable instruction at `pc` (after its `pc_map` entry is set): the flush
+of the slots it can't take pending, the op, the flush before a following merge point and the
+deopt stub. Returns the extra bytecode bytes consumed (by a fused jump). -/
+def genBody (pc op : Nat) (d : Int) : JM Nat := do
+  let fc := (← read).fc
+  let keep ← virtKeep pc op d
+  modify fun s => { s with virt := decide (0 ≤ keep) }
+  let keep := if keep < 0 then 0 else keep
+  let keep := if keep > (NPOOL - 2 : Nat) then ((NPOOL - 2 : Nat) : Int) else keep
+  flushBelow (d - keep)
+  modify fun s => { s with spb := s.pb }
+  snapN (← get).pb (min (d - (← get).pb).toNat NPOOL)
+  let extra ← genInsn pc op d
+  if !(← get).virt then modify fun s => { s with pb := INT_MAX }
+  let next := pc + opSize op + extra
+  if next < fc.len ∧ (← read).tgts.getD next 0 ≠ 0 then flushBelow (fc.depthAt next)
+  genStub pc
+  return extra
 
 /-- One iteration of the main loop: the code of the instruction at `pc` (if reachable).
 Returns the number of bytecode bytes consumed. -/
@@ -986,11 +1162,13 @@ def genStep (pc : Nat) : JM {k : Nat // 0 < k} := do
     clearPcMap (pc + 1) (opSize op - 1)
     return ⟨opSize op, by simp only [opSize]; omega⟩
   else
-    if (← read).tgts.getD pc 0 ≠ 0 then forgetAll
-    setPcMap pc (← len)
     modify fun s => { s with guards := [] }
-    let extra ← genInsn pc op d
-    genStub pc
+    if d < (← get).pb then modify fun s => { s with pb := d.toNat }
+    if (← read).tgts.getD pc 0 ≠ 0 then
+      modify fun s => { s with pb := d.toNat }
+      forgetAll
+    setPcMap pc (← len)
+    let extra ← genBody pc op d
     clearPcMap (pc + 1) (opSize op + extra - 1)
     return ⟨opSize op + extra, by simp only [opSize]; omega⟩
 
@@ -1015,7 +1193,9 @@ def initState (i : JIn) : JS :=
   { buf := [], pcMap := List.replicate i.fc.len 0, fix := [], deoptExit := 0, epilogue := 0,
     guards := [], nguardsTotal := 0, stype := List.replicate i.fc.maxStack 0,
     ssrc := List.replicate i.fc.maxStack 0, ltype := List.replicate (max i.fc.nlocals 1) 0,
-    failed := false }
+    failed := false, virt := false, pb := 0, pkind := List.replicate (max i.fc.maxStack 1) 0,
+    parg := List.replicate (max i.fc.maxStack 1) 0, spb := 0, spk := List.replicate 8 0,
+    spa := List.replicate 8 0 }
 
 /-- The whole compiler. -/
 def compileM : JM Unit := do

@@ -118,6 +118,16 @@ theorem CF.put {i : JIn} {q : Nat} {s s' : JS} {w : W} (hs : StW s)
     (fun t h => Nat.lt_irrefl _ (hs.1.1 _ h)) (fun h => Nat.lt_irrefl _ (hs.2 _ h))
   simpa [List.getD_eq_getElem?_getD] using this
 
+theorem CF.app' {i : JIn} {q : Nat} {s s' : JS} {ws : List W} (hs : StW s)
+    (hb : s'.buf = s.buf ++ ws) (hf : s'.fix = s.fix) (hg : s'.guards = s.guards) (hc : CF i q s s') :
+    Seg (compile i).buf s.buf.length ws := by
+  intro k hk
+  have := (hc.2 (s.buf.length + k) (Nat.le_add_right _ _) (by rw [hb]; simp; omega)).plain
+    (fun t h => by rw [hf] at h; have := hs.1.1 _ h; simp at this; omega)
+    (fun h => by rw [hg] at h; have := hs.2 _ h; omega)
+  rw [this, hb]
+  simp [List.getD_eq_getElem?_getD, hk]
+
 /-! ## The code of a step -/
 
 theorem retB_retB (w : W) (o1 o2 : Int) : retB (retB w o1) o2 = retB w o2 := by
@@ -169,90 +179,272 @@ theorem traj_succ_eq (i : JIn) (m : Nat) (hpc : (traj i m).1 < i.fc.len)
   simp only [traj, if_pos hpc, genStep_exec, if_neg hd]
   exact ⟨(clearPcMap_fix ..).2, (clearPcMap_fix ..).1, clearPcMap_failed .., (Nat.add_assoc _ _ _).symm⟩
 
-/-- **The code of a step** at a reachable instruction: the code of `genInsn` (by `CF`) and, if
-there are guards, the jump over the deopt stub and the stub. `N` is where the next step's code
-starts. -/
-theorem step_code {i : JIn} (hok : (compile i).failed = false) (m : Nat)
-    (hpc : (traj i m).1 < i.fc.len) (hpc32 : (traj i m).1 < 2 ^ 31)
-    (hd : ¬i.fc.depthAt (traj i m).1 < 0) :
+/-- The clamped count of top slots the op can take pending. -/
+def keepC (k : Int) : Int :=
+  if (if k < 0 then 0 else k) > ((NPOOL - 2 : Nat) : Int) then ((NPOOL - 2 : Nat) : Int)
+  else if k < 0 then 0 else k
+
+theorem exec_map_get {α} (g : JS → α) (i : JIn) (s : JS) : exec (g <$> get) i s = (g s, s) := rfl
+
+theorem exec_virtKeep (pc op : Nat) (d : Int) (i : JIn) (s : JS) :
+    (exec (virtKeep pc op d) i s).2 = s := by
+  simp only [virtKeep, exec_bind, exec_read, exec_get, exec_ite, exec_pure, stypeAt]
+  repeat' split
+  all_goals first | rfl | simp [exec_bind, exec_get, exec_pure, exec_map_get]
+
+/-! ### The states of the code generation of step `m` -/
+namespace St
+variable (i : JIn) (m : Nat)
+
+/-- When the step sets its `pc_map` entry. -/
+def s0 : JS := preInsn (traj i m).1 i (traj i m).2
+/-- `virtKeep`'s result. -/
+def keep : Int := (exec (virtKeep (traj i m).1 (i.fc.byte (traj i m).1) (i.fc.depthAt (traj i m).1)) i (s0 i m)).1
+/-- After the flush of the slots the op can't take pending. -/
+def F1 : JS := (exec (flushBelow (i.fc.depthAt (traj i m).1 - keepC (keep i m))) i
+  { s0 i m with virt := decide (0 ≤ keep i m) }).2
+/-- At the start of the op's code (after the snapshot of the pending slots). -/
+def sP : JS := (exec (snapN (F1 i m).pb (min (i.fc.depthAt (traj i m).1 - (F1 i m).pb).toNat NPOOL)) i
+  { F1 i m with spb := (F1 i m).pb }).2
+/-- `genInsn`'s result. -/
+def ins : Nat × JS := exec (genInsn (traj i m).1 (i.fc.byte (traj i m).1) (i.fc.depthAt (traj i m).1)) i (sP i m)
+/-- At the end of the op's code. -/
+def S1 : JS := (ins i m).2
+/-- With the pending base of a non-virtual op reset. -/
+def S2 : JS := (exec (if !(S1 i m).virt then modify fun s => { s with pb := INT_MAX } else pure ()) i (S1 i m)).2
+/-- The next pc. -/
+def nx : Nat := (traj i m).1 + opSize (i.fc.byte (traj i m).1) + (ins i m).1
+/-- After the flush before a following merge point. -/
+def S3 : JS := (exec (if nx i m < i.fc.len ∧ i.tgts.getD (nx i m) 0 ≠ 0 then
+  flushBelow (i.fc.depthAt (nx i m)) else pure ()) i (S2 i m)).2
+
+theorem S2_eq : S2 i m = if !(S1 i m).virt then { S1 i m with pb := INT_MAX } else S1 i m := by
+  simp only [S2, exec_ite, exec_modify, exec_pure]; split <;> rfl
+
+theorem S3_eq : S3 i m = if nx i m < i.fc.len ∧ i.tgts.getD (nx i m) 0 ≠ 0 then
+    (exec (flushBelow (i.fc.depthAt (nx i m))) i (S2 i m)).2 else S2 i m := by
+  simp only [S3, exec_ite, exec_pure]; split <;> rfl
+
+theorem keepC_nonneg (k : Int) : 0 ≤ keepC k := by
+  unfold keepC; simp only [NPOOL]; repeat' split
+  all_goals omega
+
+/-- The pending base after the flush before the op. -/
+def pb1 : Nat := if ((s0 i m).pb : Int) < i.fc.depthAt (traj i m).1 - keepC (keep i m) then
+  (i.fc.depthAt (traj i m).1 - keepC (keep i m)).toNat else (s0 i m).pb
+/-- The code of the flush before the op. -/
+def fw1 : List W := flushW i.fc.nlocals (s0 i m).pkind (s0 i m).parg (s0 i m).pb
+  (min (i.fc.depthAt (traj i m).1 - keepC (keep i m) - (s0 i m).pb).toNat NPOOL)
+/-- The number of pending slots in the snapshot. -/
+def c2 : Nat := min (i.fc.depthAt (traj i m).1 - pb1 i m).toNat NPOOL
+
+theorem sP_eq (hnl : i.fc.nlocals < 2 ^ 20) :
+    sP i m = { (s0 i m) with
+      buf := (s0 i m).buf ++ fw1 i m, virt := decide (0 ≤ keep i m), pb := pb1 i m, spb := pb1 i m,
+      spk := snapL (s0 i m).pkind 0 (pb1 i m) (pb1 i m) (c2 i m) (s0 i m).spk,
+      spa := snapL (s0 i m).parg 0 (pb1 i m) (pb1 i m) (c2 i m) (s0 i m).spa } := by
+  have hdb := depthAt_lt i.fc (traj i m).1
+  have hk := keepC_nonneg (keep i m)
+  unfold sP F1
+  rw [exec_flushBelow i _ _ (fun _ => by omega), exec_snapN]
+  rfl
+
+/-- Whether the op is followed by a merge point (where everything is flushed). -/
+abbrev cnd : Prop := nx i m < i.fc.len ∧ i.tgts.getD (nx i m) 0 ≠ 0
+/-- The code of the flush before a following merge point. -/
+def fw3 : List W := flushW i.fc.nlocals (S1 i m).pkind (S1 i m).parg (S2 i m).pb
+  (min (i.fc.depthAt (nx i m) - (S2 i m).pb).toNat NPOOL)
+
+theorem S2_fields : (S2 i m).buf = (S1 i m).buf ∧ (S2 i m).fix = (S1 i m).fix ∧
+    (S2 i m).guards = (S1 i m).guards ∧ (S2 i m).pkind = (S1 i m).pkind ∧ (S2 i m).parg = (S1 i m).parg ∧
+    (S2 i m).failed = (S1 i m).failed := by
+  rw [S2_eq]; split <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem S3_eq' (hnl : i.fc.nlocals < 2 ^ 20) :
+    S3 i m = if cnd i m then { (S2 i m) with
+        buf := (S1 i m).buf ++ fw3 i m,
+        pb := if ((S2 i m).pb : Int) < i.fc.depthAt (nx i m) then (i.fc.depthAt (nx i m)).toNat
+          else (S2 i m).pb }
+      else S2 i m := by
+  have hdb := depthAt_lt i.fc (nx i m)
+  obtain ⟨e1, -, -, e4, e5, -⟩ := S2_fields i m
+  rw [S3_eq]; unfold cnd; split
+  · rw [exec_flushBelow i _ _ (fun _ => by omega)]; simp only [fw3, e1, e4, e5]
+  · rfl
+
+theorem S3_fields (hnl : i.fc.nlocals < 2 ^ 20) : (S3 i m).fix = (S1 i m).fix ∧
+    (S3 i m).guards = (S1 i m).guards ∧ (S3 i m).failed = (S1 i m).failed ∧
+    (S3 i m).spb = (S1 i m).spb ∧ (S3 i m).spk = (S1 i m).spk ∧ (S3 i m).spa = (S1 i m).spa ∧
+    (S3 i m).deoptExit = (S1 i m).deoptExit ∧
+    (S3 i m).buf = (if cnd i m then (S1 i m).buf ++ fw3 i m else (S1 i m).buf) := by
+  rw [S3_eq' i m hnl, S2_eq]; split <;> split <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+end St
+
+theorem postStub_eq (i : JIn) (m : Nat) :
+    postStub (traj i m).1 i (traj i m).2 = ((St.ins i m).1, (exec (genStub (traj i m).1) i (St.S3 i m)).2) := by
+  have e := exec_virtKeep (traj i m).1 (i.fc.byte (traj i m).1) (i.fc.depthAt (traj i m).1) i (St.s0 i m)
+  simp only [postStub, genBody, exec_bind, exec_read, exec_get, exec_modify]
+  rw [show preInsn (traj i m).1 i (traj i m).2 = St.s0 i m from rfl]
+  generalize hk : exec (virtKeep _ _ _) i (St.s0 i m) = K at e
+  obtain ⟨k, K⟩ := K
+  dsimp only at e; subst e
+  have ek : St.keep i m = k := by simp only [St.keep, hk]
+  rw [← ek]
+  dsimp only
+  rw [show (if (if St.keep i m < 0 then 0 else St.keep i m) > ((NPOOL - 2 : Nat) : Int) then
+      ((NPOOL - 2 : Nat) : Int) else if St.keep i m < 0 then 0 else St.keep i m) = keepC (St.keep i m)
+      from rfl]
+  rw [St.S3_eq, St.S2_eq]
+  split
+  · rename_i h1
+    have h1' : (!(St.S1 i m).virt) = true := h1
+    rw [if_pos h1']
+    simp only [exec_bind, exec_modify, exec_read, exec_pure, exec_get]
+    split
+    · rename_i h2
+      have h2' : St.nx i m < i.fc.len ∧ i.tgts.getD (St.nx i m) 0 ≠ 0 := h2
+      rw [if_pos h2']; rfl
+    · rename_i h2
+      have h2' : ¬(St.nx i m < i.fc.len ∧ i.tgts.getD (St.nx i m) 0 ≠ 0) := h2
+      rw [if_neg h2']; rfl
+  · rename_i h1
+    have h1' : ¬(!(St.S1 i m).virt) = true := h1
+    rw [if_neg h1']
+    simp only [exec_bind, exec_modify, exec_read, exec_pure, exec_get]
+    split
+    · rename_i h2
+      have h2' : St.nx i m < i.fc.len ∧ i.tgts.getD (St.nx i m) 0 ≠ 0 := h2
+      rw [if_pos h2']; rfl
+    · rename_i h2
+      have h2' : ¬(St.nx i m < i.fc.len ∧ i.tgts.getD (St.nx i m) 0 ≠ 0) := h2
+      rw [if_neg h2']; rfl
+
+/-- **The code of a step** at a reachable instruction: the flush before the op, the code of
+`genInsn` (by `CF`), the flush before a following merge point and, if there are guards, the jump
+over the deopt stub and the stub. `N` is where the next step's code starts. -/
+theorem step_code {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.CodeWF) (m : Nat)
+    (hpc : (traj i m).1 < i.fc.len) (hd : ¬i.fc.depthAt (traj i m).1 < 0) :
     let pc := (traj i m).1
-    let s0 := preInsn pc i (traj i m).2
-    let S1 := (exec (genInsn pc (i.fc.byte pc) (i.fc.depthAt pc)) i s0).2
+    let s0 := St.s0 i m
+    let sP := St.sP i m
+    let S1 := St.S1 i m
+    let S3 := St.S3 i m
     let N := (traj i (m + 1)).2.buf.length
-    let l0 := liCode T0 pc
+    let l0 := stubW i.fc.nlocals S3.spb S3.spk S3.spa S3.spb (min (i.fc.depthAt pc - S3.spb).toNat NPOOL) ++
+      liCode T0 pc
     let l1 := liCode T1 (i.fc.depthAt pc)
-    StW s0 ∧ Ext s0 S1 ∧ CF i (S1.buf.length + 1) s0 S1 ∧
-    s0.buf.length = (traj i m).2.buf.length ∧
-    (S1.guards = [] → S1.buf.length = N) ∧
-    (S1.guards ≠ [] → N = S1.buf.length + 1 + l0.length + l1.length + 1 ∧
-      l0.length ≤ 2 ∧ l1.length ≤ 2 ∧
+    StW s0 ∧ s0.buf.length = (traj i m).2.buf.length ∧
+    Seg (compile i).buf s0.buf.length (St.fw1 i m) ∧
+    StW sP ∧ Ext sP S1 ∧ CF i (S3.buf.length + 1) sP S1 ∧
+    (St.cnd i m → Seg (compile i).buf S1.buf.length (St.fw3 i m)) ∧
+    (S1.guards = [] → S3.buf.length = N) ∧
+    (S1.guards ≠ [] → N = S3.buf.length + 1 + l0.length + l1.length + 1 ∧
       -(2 ^ 20) ≤ poff (N - 1) (proCode i).length ∧ poff (N - 1) (proCode i).length < 2 ^ 20 ∧
-      Seg (compile i).buf S1.buf.length
-        (encJ (poff S1.buf.length N) ZERO :: l0 ++ l1 ++ [encJ (poff (N - 1) (proCode i).length) ZERO])) := by
-  intro pc s0 S1 N l0 l1
-  have hd' : ¬i.fc.depthAt pc < 0 := hd
-  have hp' : pc < 2 ^ 31 := hpc32
+      -(2 ^ 20) ≤ poff S3.buf.length N ∧ poff S3.buf.length N < 2 ^ 20 ∧
+      Seg (compile i).buf S3.buf.length
+        (encJ (poff S3.buf.length N) ZERO :: l0 ++ l1 ++ [encJ (poff (N - 1) (proCode i).length) ZERO])) ∧
+    StW S3 := by
+  intro pc s0 sP S1 S3 N l0 l1
+  have hnl : i.fc.nlocals < 2 ^ 20 := by have := hwf.2.2.1; omega
+  have hp' : pc < 2 ^ 31 := by have := hwf.2.1; omega
   have hdb := depthAt_lt i.fc pc
-  obtain ⟨hf0, hb0⟩ := preInsn_fix pc i (traj i m).2
+  obtain ⟨hf0, hb0⟩ : s0.fix = (traj i m).2.fix ∧ s0.buf = (traj i m).2.buf := preInsn_fix pc i (traj i m).2
   have hw := traj_fixW i m
-  have hg0 : s0.guards = [] := by simp only [s0, preInsn]
+  have hg0 : s0.guards = [] := by
+    show (preInsn pc i (traj i m).2).guards = []; unfold preInsn; dsimp only; repeat' split
+    all_goals rfl
   have hs0 : StW s0 := ⟨by show FixC 0 0 _ _; rw [hf0, hb0]; exact hw, by simp [hg0]⟩
-  have he : Ext s0 S1 := triple_exec (genInsn_spec pc _ _ (snapE s0) (by simp [snapE])) i s0 (Ext.refl hs0)
+  -- the pre part
+  have eP := St.sP_eq i m hnl
+  have hP0 : Ext s0 sP := by
+    have x1 : Pre (snapE s0) { s0 with virt := decide (0 ≤ St.keep i m) } := Ext.refl hs0
+    have x2 : Pre (snapE s0) (St.F1 i m) := triple_exec (flushBelow_spec _ (snapE s0)) i _ x1
+    exact triple_exec (snapN_spec _ _ (snapE s0)) i _
+      (show Pre (snapE s0) { (St.F1 i m) with spb := (St.F1 i m).pb } from x2)
+  have hsP := hP0.sw
+  have he : Ext sP S1 := triple_exec (genInsn_spec pc _ _ (snapE sP) (by simp [snapE])) i sP (Ext.refl hsP)
   have hs1 := he.sw
+  -- the post part
+  obtain ⟨f1, f2, f3, f4, f5, f6, f7, f8⟩ := St.S3_fields i m hnl
+  have he3 : Ext S1 S3 := by
+    have x1 : Pre (snapE S1) (St.S2 i m) := by rw [St.S2_eq]; split <;> exact Ext.refl hs1
+    show Pre (snapE S1) (St.S3 i m)
+    rw [St.S3_eq]; split
+    · exact triple_exec (flushBelow_spec _ (snapE S1)) i _ x1
+    · exact x1
+  have hs3 := he3.sw
   obtain ⟨tb, tf, tfl, -⟩ := traj_succ_eq i m hpc hd
+  rw [postStub_eq] at tb tf tfl
   have hfl := traj_failed hok (m + 1)
   have hcl := compile_len i (m + 1)
-  have hde : S1.deoptExit = (proCode i).length := by
-    rw [he.1.2.2.2.1]
+  have hde : S3.deoptExit = (proCode i).length := by
+    rw [f7, he.1.2.2.2.1]; show sP.deoptExit = _; rw [hP0.1.2.2.2.1]
     show s0.deoptExit = _
-    have : s0.deoptExit = (traj i m).2.deoptExit := by simp only [s0, preInsn]; split <;> rfl
+    have : s0.deoptExit = (traj i m).2.deoptExit := by
+      show (preInsn pc i (traj i m).2).deoptExit = _; unfold preInsn; dsimp only; repeat' split
+      all_goals rfl
     rw [this, (traj_exits i m).1, startState_eq]
+  have hd' : ¬i.fc.depthAt pc < 0 := hd
   have hdl : -2 ^ 63 ≤ i.fc.depthAt pc ∧ i.fc.depthAt pc < 2 ^ 63 := by omega
-  have hl0 : l0.length ≤ 2 := liCode_short _ _ (by omega) (by omega)
-  have hl1 : l1.length ≤ 2 := liCode_short _ _ (by omega) (by omega)
-  -- the state after the stub
-  by_cases hg : S1.guards = []
-  · have e2 : (postStub pc i (traj i m).2).2 = S1 := genStub_nil pc i S1 hg
-    rw [e2] at tb tf tfl
-    refine ⟨hs0, he, ⟨by rw [← tfl]; exact hfl, fun k hk1 hk2 => ?_⟩, by rw [hb0], fun _ => by simp only [N, tb],
-      fun h => absurd hg h⟩
-    have hk3 : k < (traj i (m + 1)).2.buf.length := by rw [tb]; exact hk2
-    obtain ⟨c1, c2⟩ := final_code i hok (m + 1) k hk3
-    rw [tb, tf] at c1 c2
-    refine ⟨Nat.lt_of_lt_of_le hk3 hcl, c1, fun _ h => by rw [hg] at h; simp at h, fun h _ => c2 h⟩
-  · obtain ⟨g1, g2, g3, g4⟩ := genStub_exec pc i S1 hg hs1.2 (by omega) hdl.1 hdl.2
-    have e2 : (postStub pc i (traj i m).2).2 = (exec (genStub pc) i S1).2 := rfl
-    rw [e2] at tb tf tfl
-    rw [tfl] at hfl
-    obtain ⟨g0, g5, g6, g7, g8⟩ := g4 hfl
-    have hfix : (exec (genStub pc) i S1).2.fix = S1.fix := by rw [g1]
-    rw [hfix] at tf
-    have hN : N = S1.buf.length + 1 + l0.length + l1.length + 1 := by simp only [N, tb, g2]; rfl
-    refine ⟨hs0, he, ⟨g0, fun k hk1 hk2 => ?_⟩, by rw [hb0], fun h => absurd h hg, fun _ => ⟨hN, hl0, hl1, ?_⟩⟩
-    · have hk3 : k < (traj i (m + 1)).2.buf.length := by rw [tb, g2]; omega
+  -- `CF` for all the code of the step up to the stub
+  have hCF : CF i (S3.buf.length + 1) s0 S3 ∧ (S1.guards = [] → S3.buf.length = N) ∧
+      (S1.guards ≠ [] → N = S3.buf.length + 1 + l0.length + l1.length + 1 ∧
+        -(2 ^ 20) ≤ poff (N - 1) (proCode i).length ∧ poff (N - 1) (proCode i).length < 2 ^ 20 ∧
+        -(2 ^ 20) ≤ poff S3.buf.length N ∧ poff S3.buf.length N < 2 ^ 20 ∧
+        Seg (compile i).buf S3.buf.length
+          (encJ (poff S3.buf.length N) ZERO :: l0 ++ l1 ++ [encJ (poff (N - 1) (proCode i).length) ZERO])) := by
+    by_cases hg : S1.guards = []
+    · have hg3 : S3.guards = [] := by rw [f2]; exact hg
+      have e2 : (exec (genStub pc) i S3).2 = S3 := genStub_nil pc i S3 hg3
+      rw [e2] at tb tf tfl
+      refine ⟨⟨by rw [← tfl]; exact hfl, fun k hk1 hk2 => ?_⟩, fun _ => by simp only [N, tb],
+        fun h => absurd hg h⟩
+      have hk3 : k < (traj i (m + 1)).2.buf.length := by rw [tb]; exact hk2
       obtain ⟨c1, c2⟩ := final_code i hok (m + 1) k hk3
       rw [tb, tf] at c1 c2
-      refine ⟨Nat.lt_of_lt_of_le hk3 hcl, fun t ht => ?_, fun hn hk => ?_, fun hn hk => ?_⟩
-      · obtain ⟨d1, d2, d3⟩ := c1 t ht
-        by_cases hkg : k ∈ S1.guards
-        · rw [(g5 k hkg).2] at d2 d3
-          rw [patchOk_patchW] at d2; rw [patchW_patchW] at d3
-          exact ⟨d1, d2, d3⟩
-        · rw [g3 k hkg hk2] at d2 d3; exact ⟨d1, d2, d3⟩
-      · rw [c2 hn, (g5 k hk).2]; exact ⟨(g5 k hk).1, rfl⟩
-      · rw [c2 hn, g3 k hk hk2]
-    · rw [hde] at g6 g7 g8
-      have hN1 : N - 1 = S1.buf.length + 1 + l0.length + l1.length := by omega
-      rw [hN1]
-      refine ⟨g6, g7, ?_⟩
-      have g8' : Seg (traj i (m + 1)).2.buf S1.buf.length
-          (encJ (poff S1.buf.length N) ZERO :: l0 ++ l1 ++
-            [encJ (poff (S1.buf.length + 1 + l0.length + l1.length) (proCode i).length) ZERO]) := by
-        rw [tb, hN]; exact g8
-      refine seg_traj (n := m + 1) hok g8' ?_ (fun k t h => by rw [tf] at h; exact Or.inl (hs1.1.1 _ h))
-      have : (traj i (m + 1)).2.buf.length = N := rfl
-      rw [this]
-      simp only [List.length_cons, List.length_append, List.length_nil]
-      omega
+      refine ⟨Nat.lt_of_lt_of_le hk3 hcl, c1, fun _ h => by rw [hg3] at h; simp at h, fun h _ => c2 h⟩
+    · have hg3 : S3.guards ≠ [] := by rw [f2]; exact hg
+      obtain ⟨g1, g2, g3, g4⟩ := genStub_exec pc i S3 hg3 hs3.2 (by omega) hdl.1 hdl.2 hnl
+      rw [tfl] at hfl
+      obtain ⟨g0, g5, g6, g7, g6', g7', g8⟩ := g4 hfl
+      have hfix : (exec (genStub pc) i S3).2.fix = S3.fix := by rw [g1]
+      rw [hfix] at tf
+      have hN : N = S3.buf.length + 1 + l0.length + l1.length + 1 := by
+        show (traj i (m + 1)).2.buf.length = _; rw [tb]; exact g2
+      refine ⟨⟨g0, fun k hk1 hk2 => ?_⟩, fun h => absurd h hg, fun _ => ⟨hN, ?_⟩⟩
+      · have hk3 : k < (traj i (m + 1)).2.buf.length := by rw [tb, g2]; omega
+        obtain ⟨c1, c2⟩ := final_code i hok (m + 1) k hk3
+        rw [tb, tf] at c1 c2
+        refine ⟨Nat.lt_of_lt_of_le hk3 hcl, fun t ht => ?_, fun hn hk => ?_, fun hn hk => ?_⟩
+        · obtain ⟨d1, d2, d3⟩ := c1 t ht
+          by_cases hkg : k ∈ S3.guards
+          · rw [(g5 k hkg).2] at d2 d3
+            rw [patchOk_patchW] at d2; rw [patchW_patchW] at d3
+            exact ⟨d1, d2, d3⟩
+          · rw [g3 k hkg hk2] at d2 d3; exact ⟨d1, d2, d3⟩
+        · rw [c2 hn, (g5 k hk).2]; exact ⟨(g5 k hk).1, rfl⟩
+        · rw [c2 hn, g3 k hk hk2]
+      · rw [hde] at g6 g7 g8
+        have hN1 : N - 1 = S3.buf.length + 1 + l0.length + l1.length := by omega
+        rw [hN1]
+        rw [show S3.buf.length + 1 + l0.length + l1.length + 1 = N by omega] at g6' g7' g8
+        refine ⟨g6, g7, g6', g7', ?_⟩
+        have g8' : Seg (traj i (m + 1)).2.buf S3.buf.length
+            (encJ (poff S3.buf.length N) ZERO :: l0 ++ l1 ++
+              [encJ (poff (S3.buf.length + 1 + l0.length + l1.length) (proCode i).length) ZERO]) := by
+          rw [tb]; exact g8
+        refine seg_traj (n := m + 1) hok g8' ?_ (fun k t h => by rw [tf] at h; exact Or.inl (hs3.1.1 _ h))
+        have : (traj i (m + 1)).2.buf.length = N := rfl
+        rw [this]
+        simp only [List.length_cons, List.length_append, List.length_nil]
+        omega
+  obtain ⟨hc3, hN0, hG⟩ := hCF
+  obtain ⟨hcS1, hc13⟩ := CF.split (Nat.le_trans hP0.len he.len) he3 hc3
+  obtain ⟨hc0P, hcP1⟩ := CF.split hP0.len he hcS1
+  refine ⟨hs0, by rw [hb0], ?_, hsP, he, hcP1, fun hc => ?_, hN0, hG, hs3⟩
+  · exact CF.app' hs0 (by show (St.sP i m).buf = _; rw [eP]) (by show (St.sP i m).fix = _; rw [eP])
+      (by show (St.sP i m).guards = _; rw [eP]) hc0P
+  · refine CF.app' hs1 (by rw [f8, if_pos hc]) f1 f2 hc13
 
 end SafeJIT.Jit

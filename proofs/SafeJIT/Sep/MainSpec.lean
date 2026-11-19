@@ -90,7 +90,7 @@ theorem main_usage {z f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {S a
       Φ 2 -∗ WP (AExpr.run ⟨&main+0x288#64, z, f⟩) {{ Φ }} := by
   iintro #Hc #HFm #HI #HH Hs Ho HW HΦ
   ihave ⟨%p, %s, #Hp, #H0⟩ := argvHd_open $$ HH
-  ihave ⟨%b, %thr, %md, -, Ht, Hm⟩ := optSt_open $$ Ho
+  ihave ⟨%b, %thr, %md, %tj, %dj, %db, -, Ht, Hm, -, -, -⟩ := optSt_open $$ Ho
   sl_step Hc with Hp
   sl_step Hc
   sl_regs w hw
@@ -182,7 +182,7 @@ spec_holds main_spec := by
       iexact HΦ2
     icases HM with #HM
     iapply ml_loop (sp := x 2 - 112) (av := x 11) (f := f) (Φ := Φ) (pm := pm) hS16
-      (by unfold mtW at hS; omega) hav t (fun a ha => hnd a (by simpa using ha))
+      (by unfold mtW at hS; omega) hav t
       (by rw [BitVec.toNat_add]; simp; omega) (by simp at hab ⊢; bv_omega) hst h8 h18
       $$ HT HM HH [] [H168] Ho HW
     · rw [show z 24 = 0 by rw [← hz]; sl_simp]; unfold fileArg; ileft; ipureintro; rfl

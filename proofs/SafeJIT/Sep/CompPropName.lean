@@ -120,8 +120,7 @@ theorem pn_err {y g : Nat → BitVec 64} {t1 : Tok}
     (pnF_fmt _ _ _ _ (by rw [v12]; exact src_off_ne hsrc (by omega)) h0d (by simp; omega))
     $$ HC HV [Hs] HW [HM] [] HΦ
   · rw [← hv]; sl_simp; rw [h2, show x 2 - 80 - 1440 = x 2 - 1520 by bv_omega]; iexact Hs
-  · rw [show v 10 = &_etext#64 + BitVec.ofNat 64 200 by rw [← hv]; sl_simp; try rfl]
-    try rw [show (1073805336#64 : BitVec 64) = &_etext#64 + BitVec.ofNat 64 200 by decide]
+  · rw [show v 10 = (1073840328#64 : BitVec 64) by rw [← hv]; sl_simp; try rfl]
     iexact HM
   · simp only [strsAt]; rw [v12]
     isplitl []; · iexact Hdb
@@ -331,8 +330,8 @@ theorem pn_ok {y : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
   all_goals try (rw [e8]; bv_omega)
   ihave K2 := ptsN_join8 _ _ $$ [K2a K2b]
   · iframe
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
@@ -362,13 +361,13 @@ theorem pn_ok {y : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t1 t2 : Tok}
     clob_fix (clob_fix (clob_fix (clob_fix hA (by rw [← hw]; sl_simp))
       (by rw [← hw]; sl_simp; rw [e2]; bv_omega)) (by rw [← hw]; sl_simp)) (by rw [← hw]; sl_simp)
   iapply K $$ %w %f' %i %⟨hC, hf', by rw [← hw]; sl_simp; exact e9⟩ HPn
-    [Hs A32 T0 T1 T2 T3 T4 T5 S9 S8 S1] HW HPo [Hfa Hl]
+    [Hs A32 T0 T1 T2 T3 T4 T5 S9 S8 S1] HW HPo [Hfa Hl HJ0]
     [HL K0 K1 K2 K3 K4 K5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply pn_frame; iframe Hs
     isplitl [T0 T1 T2 T3 T4 T5]
     · iexists _, _, _, _, _, _; iframe
     iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   unfold cTk; iexists o', ln', t2, tk
   iframe HL
   isplitl [K0 K1 K2 K3 K4 K5 ND]

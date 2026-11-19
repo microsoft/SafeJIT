@@ -625,8 +625,8 @@ spec_holds pi_minus := by
   have eA : Clobbers v x' (1 :: callerSaved) := uA.trans (hc'.mono (by decide))
   rw [show (&parse_prec_inner+0x8a8#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x8a8#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc
@@ -659,8 +659,8 @@ spec_holds pi_minus := by
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc with Hl
   all_goals try (rw [e3]; rfl)
-  ihave HV : cpVarsF fa $$ [Hfa Hl]
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  ihave HV : cpVarsF fa $$ [Hfa Hl HJ0]
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   sl_step Hc
   ihave H6 : tokW (x 2 - 192) $$ [T0 T1 T2 T3 T4 T5]
   · iexists _, _, _, _, _, _; iframe

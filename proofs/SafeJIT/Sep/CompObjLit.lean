@@ -141,8 +141,8 @@ abbrev olL : List Nat := 1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: 21 :: 22 :: calle
 /-- The registers in `object_literal`'s loop: `s0 = c`, `s6 = &c->cur`, `s4 = TK_STR` and
 `s2`, `s3`, `s5` the high part of the read-only strings. -/
 def OLR (x v : Nat → BitVec 64) : Prop :=
-  Clobbers x v olL ∧ v 2 = x 2 - 64 ∧ v 8 = x 10 ∧ v 22 = x 10 + 32#64 ∧ v 18 = 0x40010000#64 ∧
-    v 19 = 0x40010000#64 ∧ v 20 = 2#64 ∧ v 21 = 0x40010000#64
+  Clobbers x v olL ∧ v 2 = x 2 - 64 ∧ v 8 = x 10 ∧ v 22 = x 10 + 32#64 ∧ v 18 = 0x40018000#64 ∧
+    v 19 = 0x40018000#64 ∧ v 20 = 2#64 ∧ v 21 = 0x40018000#64
 
 omit G HG in
 theorem OLR.r0 {x v : Nat → BitVec 64} (h : OLR x v) (hx0 : x 0 = 0) : v 0 = 0 :=

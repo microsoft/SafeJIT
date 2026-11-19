@@ -19,11 +19,11 @@ variable [G : EngineGS]
 
 set_option linter.unusedSectionVars false
 
-/-- `.rodata` at `&rodata+0x26c4` (320 bytes): `CSWTCH.28`, which holds absolute addresses. -/
-def perrB : List Byte := (postText.drop 0x26c4).take 320
+/-- `.rodata` at `&rodata+0x2444` (320 bytes): `CSWTCH.28`, which holds absolute addresses. -/
+def perrB : List Byte := (postText.drop 0x2444).take 320
 /-- `perror`'s read-only data: the message strings and `CSWTCH.28`. -/
 abbrev perrRo (pm : Perm) : IP :=
-  iprop(bytesQ &rodata+0x14d4#64 .discard pm perrA ∗ bytesQ &rodata+0x26c4#64 .discard pm perrB)
+  iprop(bytesQ &rodata+0x13bc#64 .discard pm perrA ∗ bytesQ &rodata+0x2444#64 .discard pm perrB)
 section perk
 variable (x f : Nat → BitVec 64) (os : OS) (pe : Addr) (dqe dqs : DFrac) (ps : Perm) (s : List Byte)
   (Φ : Byte → IP)

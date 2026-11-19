@@ -133,7 +133,7 @@ spec_theorem fflush_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hf : x 10
 /-- libc's `stdout` and `stderr` pointers and the two output streams they point to. -/
 abbrev stdStreams (os : OS) : IP :=
   iprop(∃ (po pe : Addr) (fo uo ao fe ue ae : BitVec 32) (qo qe : Nat),
-    ptsN &stdout#64 (.own 1) rwPerm 8 po ∗ ptsN &stderr#64 (.own 1) rwPerm 8 pe ∗
+    ptsN &stdout#64 (.own 1) rwPerm 8 po ∗ ptsN &stderr#64 .discard rwPerm 8 pe ∗
     fileAt po fo uo ao qo ∗ fileAt pe fe ue ae qe ∗ ⌜OutFd os fo ∧ OutFd os fe ∧ po ≠ 0 ∧ pe ≠ 0⌝)
 /-- `exit(status)` (`4000e000`): flush `stdout` and `stderr` and terminate with `status`. -/
 spec_theorem libc_exit_spec (hx0 : x 0 = 0) (hsp : (x 2).toNat % 16 = 0) (hgp : x 3 = gpAddr) :

@@ -118,7 +118,8 @@ inductive Walk : Nat → Prop
 
 /-- The linear decoding from `0` only meets valid opcodes and stays within the code. -/
 def WalkWF : Prop :=
-  ∀ pc, m.Walk pc → pc < m.len → m.byte pc < Op.COUNT ∧ pc + opSize (m.byte pc) ≤ m.len
+  ∀ pc, m.Walk pc → pc < m.len → m.byte pc < Op.COUNT ∧ pc + opSize (m.byte pc) ≤ m.len ∧
+    0 ≤ m.depthAt pc
 
 /-- `tgts` (the compiler's `is_target`) marks the target of every reachable jump. The JIT
 resets its abstract types only at marked pcs, so its type facts hold at every jump target. -/

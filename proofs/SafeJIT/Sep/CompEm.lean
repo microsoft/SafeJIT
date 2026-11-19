@@ -1468,7 +1468,7 @@ theorem finish {e : Em} (hI : e.Inv []) {l : Nat} (hl : e.lastOp = l) (hr : e.by
     have hlt : pc < e.len := hlt
     have hd := (hw pc hp).2 hlt
     have := hwf pc (by rw [depthAt_fc]; rw [if_pos hlt]; exact hd)
-    exact ⟨this.1, this.2.1⟩
+    exact ⟨this.1, this.2.1, by rw [depthAt_fc, if_pos hlt]; exact hd⟩
   · intro pc hpc hj
     rw [depthAt_fc] at hpc
     split at hpc

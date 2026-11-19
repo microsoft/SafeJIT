@@ -21,21 +21,13 @@ theorem vmRo_b {E : Addr} {ob : List Byte} (k : Nat) (hk : k < 16) :
   ihave ⟨Hb, -⟩ := bytesQ_read _ k _ (by omega) $$ Hb
   iexact Hb
 omit HG in
-/-- `opt.trace_jit` is off. -/
+/-- `opt.trace_jit`. -/
 theorem vmRo_tj {E : Addr} {ob : List Byte} :
-    vmRo E ob ⊢ (optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩ := by
-  unfold vmRo; iintro ⟨%h, -, Hb, -⟩
-  ihave ⟨Hb, -⟩ := bytesQ_read _ 12 _ (by omega) $$ Hb
-  iapply (show ∀ b : Byte, b = 0 → ((optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, b⟩ ⊢
-    (optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) from fun b hb => hb ▸ .rfl) _ h.2.1 $$ Hb
+    vmRo E ob ⊢ (optA + 12#64) ↦ₘ{.discard} ⟨rwPerm, ob.getD 12 0⟩ := vmRo_b 12 (by omega)
 omit HG in
-/-- `opt.dump_jit` is off. -/
+/-- `opt.dump_jit`. -/
 theorem vmRo_dj {E : Addr} {ob : List Byte} :
-    vmRo E ob ⊢ (optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩ := by
-  unfold vmRo; iintro ⟨%h, -, Hb, -⟩
-  ihave ⟨Hb, -⟩ := bytesQ_read _ 13 _ (by omega) $$ Hb
-  iapply (show ∀ b : Byte, b = 0 → ((optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, b⟩ ⊢
-    (optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, 0⟩) from fun b hb => hb ▸ .rfl) _ h.2.2.2.2 $$ Hb
+    vmRo E ob ⊢ (optA + 13#64) ↦ₘ{.discard} ⟨rwPerm, ob.getD 13 0⟩ := vmRo_b 13 (by omega)
 omit HG in
 /-- A 4-byte field of `opt`. -/
 theorem vmRo_w4 {E : Addr} {ob : List Byte} (k : Nat) (hk : k + 4 ≤ 16) :
@@ -83,14 +75,18 @@ section deopt
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {E : Addr} {ob : List Byte} {p : Addr}
   {fi : FnInfo} {fr : Addr}
 
-/-- `handle_deopt(f)` (`40004484`): count the deoptimization of `f->fn`, drop its JIT code
-and reset its tiering counters, or disable the JIT for it once `opt.max_deopts` is reached. -/
-spec_theorem handle_deopt_spec (hx0 : x 0 = 0) (h10 : x 10 = fr) (hsp : (x 2).toNat % 16 = 0)
-    (hsp2 : 32 ≤ (x 2).toNat) (hfr : fr.toNat % 8 = 0) :
-    ⊢ textCode -∗ □ vmRo E ob -∗ □ objAt p (.fn fi) -∗ ptsN fr (.own 1) rwPerm 8 p -∗
-      slots (x 2 - 32) 4 -∗ rtWorld -∗
-      (∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ ptsN fr (.own 1) rwPerm 8 p -∗ slots (x 2 - 32) 4 -∗
-        rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }}) -∗
+/-- `handle_deopt(f)` (`40004cac`): count the deoptimization of `f->fn`, drop its JIT code
+and reset its tiering counters, or disable the JIT for it once `opt.max_deopts` is reached.
+With `opt.trace_jit` it reports this on `stderr` (naming the opcode at the frame's `pc`); its
+stack covers its frame and `fprintf`'s. -/
+spec_theorem handle_deopt_spec {pm : Perm} {pc : Nat} (hx0 : x 0 = 0) (hx3 : x 3 = gpAddr) (h10 : x 10 = fr)
+    (hsp : (x 2).toNat % 16 = 0) (hsp2 : 1360 ≤ (x 2).toNat) (hfr : fr.toNat % 8 = 0)
+    (hd : 0 ≤ fi.fc.depthAt pc) :
+    ⊢ □ rtCtx pm -∗ □ vmRo E ob -∗ □ objAt p (.fn fi) -∗ ptsN fr (.own 1) rwPerm 8 p -∗
+      ptsN (fr + 16) (.own 1) rwPerm 4 (BitVec.ofNat 32 pc) -∗ slots (x 2 - 1360) 170 -∗ rtWorld -∗
+      (∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ ptsN fr (.own 1) rwPerm 8 p -∗
+        ptsN (fr + 16) (.own 1) rwPerm 4 (BitVec.ofNat 32 pc) -∗ slots (x 2 - 1360) 170 -∗
+        rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨&handle_deopt#64, x, f⟩) {{ Φ }}
 
 end deopt

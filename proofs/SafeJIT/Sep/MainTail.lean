@@ -33,7 +33,7 @@ def tbA : List Byte := sb ": not a regular file or too large\n"
 def tbF : List Byte := 37 :: 115 :: tbA
 
 omit G HG in
-theorem tbF_img : (postText.drop 2936).take (tbF.length + 1) = tbF ++ [0] := by
+theorem tbF_img : (postText.drop 2656).take (tbF.length + 1) = tbF ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -78,14 +78,14 @@ theorem mt_big :
   obtain ⟨ho, he, hpo, hpe⟩ := hout
   ihave ⟨%h0s, HB⟩ := (show cstrQ a .discard rwPerm fn ⊢ ⌜0 ∉ fn⌝ ∗ bytesQ a .discard rwPerm (fn ++ [0])
     from by unfold cstrQ; exact .rfl) $$ HS
-  ihave HM := roImg_str (pm := pm) 2936 _ tbF_img (by decide) $$ HI
+  ihave HM := roImg_str (pm := pm) 2656 _ tbF_img (by decide) $$ HI
   ihave ⟨-, Hs⟩ := (slots_split (a := y 2 - 1376) (b := y 2 - 1328) 6 166 (by bv_omega)).1 $$ Hs
   sl_step Hc with Hpe
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_regs z hz
   have hz2 : z 2 = y 2 := by rw [← hz]; sl_simp
   have hz0 : z 0 = 0 := by rw [← hz]; sl_simp; try exact hx0
-  have hz11 : z 11 = &rodata+0xb78#64 := by rw [← hz]; sl_simp
+  have hz11 : z 11 = &rodata+0xa60#64 := by rw [← hz]; sl_simp
   have hz10 : z 10 = pe := by rw [← hz]; sl_simp
   iapply fprintf_spec (x := z) (fs := tbF) (ss := [⟨a, .discard, rwPerm, fn⟩])
     (m := max fn.length 6 + (tbA.length + 0))
@@ -132,7 +132,7 @@ theorem mt_perr :
   have hz2 : z 2 = y 2 := by rw [← hz]; sl_simp
   have hz0 : z 0 = 0 := by rw [← hz]; sl_simp; try exact hx0
   have hz10 : z 10 = a := by rw [← hz]; sl_simp; exact h24
-  iapply perror_spec (x := z) (pe := pe) (s := fn) (dqe := .own 1) (dqs := .discard) hz0 (by rw [hz2]; exact hsl) (by rw [hz2]; exact hsp)
+  iapply perror_spec (x := z) (pe := pe) (s := fn) (dqe := .discard) (dqs := .discard) hz0 (by rw [hz2]; exact hsl) (by rw [hz2]; exact hsp)
     (by rw [← hz]; sl_simp; exact hgp) hpe (ps := rwPerm) rfl (by omega) pm hpm
     $$ Hc HF HP [Hs] Hos [HFe] [Hpe He Hbn Hd]
   · rw [hz2]; iexact Hs
@@ -177,7 +177,7 @@ omit HG in
 /-- Turn the fresh VM stack into what `vm_call` needs: `vm_stack_end` read-only, the stack as
 free words, and `vm_stack_end ≤ 2^47`. -/
 theorem mt_stack {r : ARegs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
-    (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0) :
+    (hob : ob.length = 16) :
     ⊢ vmStackIs p -∗ □ bytesQ optA .discard rwPerm ob -∗
       (∀ E : Addr, ⌜p.toNat % 8 = 0 ∧ p.toNat + 0x800000 = E.toNat⌝ -∗ □ vmRo E ob -∗
         ptsN &vm_stack#64 .discard rwPerm 8 p -∗ slots p 0x100000 -∗ WP (AExpr.run r) {{ Φ }}) -∗
@@ -196,7 +196,7 @@ theorem mt_stack {r : ARegs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
     · omega
     · rw [BitVec.toNat_add]; simp; omega
   · unfold vmRo; isplitr
-    · ipureintro; refine ⟨hob.1, hob.2.1, ?_, ?_, hob.2.2⟩ <;> rw [BitVec.toNat_add] <;>
+    · ipureintro; refine ⟨hob, ?_, ?_⟩ <;> rw [BitVec.toNat_add] <;>
         simp <;> rw [BitVec.toNat_add] at hu' <;> simp at hu' <;> omega
     isplitl; · iexact HE
     isplitl; · iexact HO
@@ -220,18 +220,19 @@ theorem rtW_close {os : OS} : rtW os ⊢ rtWorld := by
 /-! ## The tail of `main` -/
 
 omit G in
-theorem optOb_ok (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) :
-    (optOb b thr md).length = 16 ∧ (optOb b thr md).getD 12 0 = 0 ∧ (optOb b thr md).getD 13 0 = 0 ∧
-      (optOb b thr md).getD 14 0 = 0 := by
+theorem optOb_ok (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) (tj dj db : BitVec (8 * 1)) :
+    (optOb b thr md tj dj db).length = 16 := by
   simp [optOb, bytesOf]
 
 omit HG in
-theorem opt_bytes {b : BitVec (8 * 1)} {thr md : BitVec (8 * 4)} :
+theorem opt_bytes {b : BitVec (8 * 1)} {thr md : BitVec (8 * 4)} {tj dj db : BitVec (8 * 1)} :
     ⊢ ptsN optA (.own 1) rwPerm 1 b -∗ ptsN &opt+0x4#64 (.own 1) rwPerm 4 thr -∗
-      ptsN &opt+0x8#64 (.own 1) rwPerm 4 md -∗ optRest -∗ bytesAt optA rwPerm (optOb b thr md) := by
+      ptsN &opt+0x8#64 (.own 1) rwPerm 4 md -∗ ptsN &opt+0xc#64 (.own 1) rwPerm 1 tj -∗
+      ptsN &opt+0xd#64 (.own 1) rwPerm 1 dj -∗ ptsN &opt+0xe#64 (.own 1) rwPerm 1 db -∗ optRest -∗
+      bytesAt optA rwPerm (optOb b thr md tj dj db) := by
   unfold optRest optOb
   simp only [ptsN_eq_bytes]
-  iintro Hb Ht Hm ⟨H1, H2⟩
+  iintro Hb Ht Hm Htj Hdj Hdb ⟨H1, H2⟩
   iapply (bytesQ_append _ _ _).2; isplitl [Hb]; · iexact Hb
   rw [show optA + BitVec.ofNat 64 (bytesOf 1 b).length = &opt+0x1#64 by simp; rfl]
   iapply (bytesQ_append _ _ _).2; isplitl [H1]; · iexact H1
@@ -240,6 +241,12 @@ theorem opt_bytes {b : BitVec (8 * 1)} {thr md : BitVec (8 * 4)} :
   rw [show (&opt+0x4#64 : Addr) + BitVec.ofNat 64 (bytesOf 4 thr).length = &opt+0x8#64 by simp]
   iapply (bytesQ_append _ _ _).2; isplitl [Hm]; · iexact Hm
   rw [show (&opt+0x8#64 : Addr) + BitVec.ofNat 64 (bytesOf 4 md).length = &opt+0xc#64 by simp]
+  iapply (bytesQ_append _ _ _).2; isplitl [Htj]; · iexact Htj
+  rw [show (&opt+0xc#64 : Addr) + BitVec.ofNat 64 (bytesOf 1 tj).length = &opt+0xd#64 by simp]
+  iapply (bytesQ_append _ _ _).2; isplitl [Hdj]; · iexact Hdj
+  rw [show (&opt+0xd#64 : Addr) + BitVec.ofNat 64 (bytesOf 1 dj).length = &opt+0xe#64 by simp]
+  iapply (bytesQ_append _ _ _).2; isplitl [Hdb]; · iexact Hdb
+  rw [show (&opt+0xe#64 : Addr) + BitVec.ofNat 64 (bytesOf 1 db).length = &opt+0xf#64 by simp]
   iexact H2
 
 section tail
@@ -365,7 +372,7 @@ theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List B
     {fd u af : BitVec 32}
     (hx0 : x 0 = 0) (hx2 : x 2 = sp) (hgp : x 3 = gpAddr) (hn : (x 8).toNat ≤ &__ehdr_start)
     (hfn : fn.length < 2 ^ 47) (ha : x 24 ≠ 0)
-    (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0 ∧ ob.getD 14 0 = 0)
+    (hob : ob.length = 16)
     (hfd : FileFd os fd) :
     ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗
       □ cstrQ (x 24) .discard rwPerm fn -∗ □ bytesQ optA .discard rwPerm ob -∗ vmStackIs p -∗
@@ -378,7 +385,7 @@ theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List B
   ihave HΦ1 : □ Φ 1 $$ []
   · imodintro; iapply HΦ
   icases HΦ1 with #HΦ1
-  iapply mt_stack ⟨hob.1, hob.2.1, hob.2.2.1⟩ $$ Hvs HO
+  iapply mt_stack hob $$ Hvs HO
   iintro %E %⟨hp8, hE⟩ #HVR Hp Hk
   -- xmalloc(n + 1)
   ihave ⟨Hs, H18⟩ := (mt_top hsl 18 (by unfold mtW; omega)).1 $$ Hs
@@ -469,8 +476,8 @@ theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List B
   ihave ⟨Hs, Hcs⟩ := (mt_top hsl cpW (by unfold mtW; omega)).1 $$ Hs
   unfold CP
   iapply HP $$ %q %f %Φ %pm %ob %bs' %fn %_ HC HΦ1 HO [] [HB H1] Hcp [Hcs]
-    [Hos HSt He HA HH Hbn Hd Hsd] HG
-  · refine ⟨hq0, hq3, by rw [hq2]; exact hsp, by rw [hq2]; unfold mtW at hsl; omega, hob.1, hob.2.2.2,
+    [Hos HSt He HA HH Hbn Hd Hsd] HG HJ
+  · refine ⟨hq0, hq3, by rw [hq2]; exact hsp, by rw [hq2]; unfold mtW at hsl; omega, hob,
       by rw [hbl]; simp; omega, hfn, by rw [hq11]; exact ha, by rw [hq10]; simp only [List.length_replicate] at hmb; omega,
       by rw [hq10, hbl]; simp only [List.length_replicate] at hmb ⊢; omega⟩
   · rw [hq11]; iexact HS
@@ -481,7 +488,7 @@ theorem mt_comp {x f : Nat → BitVec 64} {pm : Perm} {p : Addr} {ob fn : List B
     iexact H1
   · iapply slots_mv (by rw [hq2]) $$ Hcs
   · iapply (rtW_close (os := os2)); unfold rtW; iframe
-  iintro %x4 %f4 %⟨hc4, -⟩ #Hv Hcs HW HG
+  iintro %x4 %f4 %⟨hc4, -⟩ #Hv Hcs HW HG HJ
   rw [show q 1 &&& 18446744073709551614#64 = &main+0x18c#64 by rw [← hq]; sl_simp]
   ihave Hs := (mt_top hsl cpW (by unfold mtW; omega)).2 $$ [Hs Hcs]
   · iframe Hs; iapply slots_mv (by rw [hq2]) $$ Hcs
@@ -496,7 +503,7 @@ set_option maxHeartbeats 16000000 in
 theorem mt_open {x f : Nat → BitVec 64} {pm : Perm} {ob fn : List Byte} {fd0 af0 : BitVec 32}
     {pos0 : Nat} (hx0 : x 0 = 0) (hx2 : x 2 = sp) (hgp : x 3 = gpAddr) (ha : x 24 ≠ 0)
     (hfn : fn.length < 2 ^ 47)
-    (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0 ∧ ob.getD 14 0 = 0) :
+    (hob : ob.length = 16) :
     ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ perrRo pm -∗
       □ cstrQ (x 24) .discard rwPerm fn -∗ □ bytesQ optA .discard rwPerm ob -∗ vmVars -∗
       fileAt fopenSlot fd0 0 af0 pos0 -∗ rtWorld -∗ globalsInv -∗ cpVars -∗ joinSt 0 -∗ cdIs 0 -∗
@@ -524,9 +531,9 @@ theorem mt_open {x f : Nat → BitVec 64} {pm : Perm} {ob fn : List Byte} {fd0 a
     rw [hc1 j hj, ← hz]; simp [updX, h1]
   -- fopen(path, "rb")
   ihave ⟨%os, Hos, HSt, He, HA, HH, Hbn, Hd, Hsd⟩ := rtWorld_open.1 $$ HW
-  ihave #Hr := ro_cstr (pm := pm) 5328 [114] &"r"#64 rfl (by decide +kernel) (by decide)
+  ihave #Hr := ro_cstr (pm := pm) 5048 [114] &"r"#64 rfl (by decide +kernel) (by decide)
     (by decide) $$ HI
-  ihave #Hrb := ro_cstr (pm := pm) 2928 [114, 98] &"rb"#64 rfl (by decide +kernel) (by decide)
+  ihave #Hrb := ro_cstr (pm := pm) 2648 [114, 98] &"rb"#64 rfl (by decide +kernel) (by decide)
     (by decide) $$ HI
   ihave ⟨Hs, H6⟩ := (mt_top hsl 6 (by unfold mtW; omega)).1 $$ Hs
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
@@ -676,7 +683,7 @@ spec_holds mt_entry := by
   iintro #HV #HP #HC #HΦ #HE #HH #HF Ho Hr Hvv Hfo HW HG Hcp HJ Hcd Hs K
   ihave #Hc := rtCtx_text $$ HC
   ihave ⟨%hpm, #HFm, #HR, #HI⟩ := rtCtx_open $$ HC
-  ihave ⟨%b, %thr, %md, Hb, Ht, Hm⟩ := optSt_open $$ Ho
+  ihave ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩ := optSt_open $$ Ho
   icases HF with (%h0 | ⟨%fn, %⟨ha, hfn⟩, #HS⟩)
   · ihave HΦ2 : □ Φ 2 $$ []
     · imodintro; iapply HΦ
@@ -702,7 +709,7 @@ spec_holds mt_entry := by
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    ihave Hob := opt_bytes $$ Hb Ht Hm Hr
+    ihave Hob := opt_bytes $$ Hb Ht Hm Htj Hdj Hdb Hr
     imod bytesQ_persist _ _ _ $$ Hob with #Hob
     sl_step Hc
     sl_cases hb
@@ -712,16 +719,16 @@ spec_holds mt_entry := by
       sl_step Hc
       sl_cases h1
       · sl_regs w hw
-        iapply mt_open hsp hsl (x := w) (fn := fn) (ob := optOb b thr md) (by subst hw; sl_simp; exact hst.x0)
+        iapply mt_open hsp hsl (x := w) (fn := fn) (ob := optOb b thr md tj dj db) (by subst hw; sl_simp; exact hst.x0)
           (by subst hw; sl_simp; exact hst.sp) (by subst hw; sl_simp; exact hst.gp)
-          (by subst hw; sl_simp; exact ha) hfn (optOb_ok _ _ _) $$ HV HP HC HΦ HE [] [] Hvv Hfo HW HG Hcp HJ Hcd Hs K
+          (by subst hw; sl_simp; exact ha) hfn (optOb_ok _ _ _ _ _ _) $$ HV HP HC HΦ HE [] [] Hvv Hfo HW HG Hcp HJ Hcd Hs K
         · rw [show w 24 = y 24 by subst hw; sl_simp]; iexact HS
         · iexact Hob
       · exfalso; apply h1; rw [hst.x0]; decide
     · sl_regs w hw
-      iapply mt_open hsp hsl (x := w) (fn := fn) (ob := optOb b thr md) (by subst hw; sl_simp; exact hst.x0)
+      iapply mt_open hsp hsl (x := w) (fn := fn) (ob := optOb b thr md tj dj db) (by subst hw; sl_simp; exact hst.x0)
         (by subst hw; sl_simp; exact hst.sp) (by subst hw; sl_simp; exact hst.gp)
-        (by subst hw; sl_simp; exact ha) hfn (optOb_ok _ _ _) $$ HV HP HC HΦ HE [] [] Hvv Hfo HW HG Hcp HJ Hcd Hs K
+        (by subst hw; sl_simp; exact ha) hfn (optOb_ok _ _ _ _ _ _) $$ HV HP HC HΦ HE [] [] Hvv Hfo HW HG Hcp HJ Hcd Hs K
       · rw [show w 24 = y 24 by subst hw; sl_simp]; iexact HS
       · iexact Hob
 

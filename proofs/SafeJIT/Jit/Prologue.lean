@@ -23,11 +23,6 @@ variable [G : EngineGS]
 
 variable [Holds SafeJIT.Jit.wp_li.Stmt]
 
-omit G in
-theorem slot_off (k : Nat) (hk : k < 256) (s : Addr) :
-    s + (BitVec.ofInt 12 ((k : Int) * 8)).signExtend 64 = s + BitVec.ofNat 64 (8 * k) := by
-  rw [sext_12_64 _ (by omega) (by omega), show (k : Int) * 8 = ((8 * k : Nat) : Int) by omega,
-    BitVec.ofInt_natCast]
 
 theorem wp_save {E : CoPset} {B : Addr} {C : List W} {f : Nat → BitVec 64} {Φ : Byte → IP} :
     ∀ (rs : List Nat) (k n : Nat) (x : Nat → BitVec 64) (a : Addr),
@@ -106,12 +101,6 @@ theorem loadX_map (y : Nat → BitVec 64) :
       · subst e; simp [updX, h j List.mem_cons_self]
       · simp [hj, e, updX]
 
-omit G in
-theorem seg_start {i : JIn} (hok : (compile i).failed = false) :
-    Seg (compile i).buf 0 (proCode i ++ deoptCode ++ epiCode) := by
-  have h := seg_traj (i := i) (n := 0) (p := 0) (ws := proCode i ++ deoptCode ++ epiCode) hok
-  simp only [traj, startState_eq, Nat.zero_add] at h
-  exact h (fun k hk => by simp) (Nat.le_refl _) (fun k t ht => by simp [faState, initState] at ht)
 
 omit G in
 theorem sext0 : (0#12).signExtend 64 = 0#64 := by decide
@@ -119,21 +108,23 @@ theorem sext0 : (0#12).signExtend 64 = 0#64 := by decide
 spec_holds wp_epi := by
   obtain ⟨-, hs⟩ := Seg.append.1 (seg_start hok)
   obtain ⟨hr, hs⟩ := Seg.append.1 hs
-  simp only [List.length_append, deoptCode, Nat.zero_add, List.length_cons, List.length_nil] at hr hs
-  have hrl : (restoreCode 0 savedRegs).length = 8 := by decide
-  simp only [Seg.cons, hrl] at hs
+  have hpe : (proCode i ++ deoptCode i).length = epiOff i := by
+    simp only [List.length_append, deoptCode_length, epiOff]; omega
+  rw [hpe] at hr hs
+  have hrl : (restoreCode 0 savedRegs).length = 13 := by decide
+  simp only [Seg.cons, hrl, Nat.zero_add] at hr hs
   iintro #Hc Hw H
   iapply (wp_restore savedRegs (savedRegs.map x0) 0 _ x (x SP) (by decide) (by simp) (by decide) hal
     (by simp) hr) $$ Hc Hw
   iintro Hw
-  have hl : savedRegs.length = 8 := rfl
+  have hl : savedRegs.length = 13 := rfl
   rw [hl]
   iapply (wp_jit_addi hs.1 (by decide) (by decide)) $$ Hc
   inext
   iapply (wp_jit_jalr hs.2.1 (by decide) (by decide)) $$ Hc
   inext
   have hlx := loadX_map x0 savedRegs x (by decide)
-  have e64 : BitVec.signExtend 64 (BitVec.ofInt 12 64) = 64#64 := by decide
+  have e112 : BitVec.signExtend 64 (BitVec.ofInt 12 112) = 112#64 := by decide
   have e0 : BitVec.signExtend 64 (BitVec.ofInt 12 0) = 0#64 := by decide
   have hpc : ∀ v, updX (loadX x savedRegs (savedRegs.map x0)) SP v RA = x0 RA := by
     intro v; simp only [updX, hlx]; simp [savedRegs, RA, SP]
@@ -142,8 +133,9 @@ spec_holds wp_epi := by
   · ipureintro
     refine ⟨fun j hj => ?_, ?_⟩
     rotate_left
-    · simp only [updX, hlx]; simp [savedRegs, A0, SP, ZERO, RA, S1, S2, S3, S4, S5, S6, S7]
-    simp only [updX, hlx, e64]
+    · simp only [updX, hlx]
+      simp [savedRegs, A0, SP, ZERO, RA, S0, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11]
+    simp only [updX, hlx, e112]
     simp only [show ZERO = 0 from rfl, ne_eq, not_true_eq_false, _root_.and_false, if_false]
     by_cases h0 : j = SP
     · subst h0; simp only [show SP ≠ 0 by decide, not_false_eq_true, _root_.and_self, if_true,
@@ -157,7 +149,9 @@ spec_holds wp_epi := by
 spec_holds wp_deopt := by
   obtain ⟨hs, -⟩ := Seg.append.1 (seg_start hok)
   obtain ⟨-, hs⟩ := Seg.append.1 hs
-  simp only [deoptCode, Seg.cons, Nat.zero_add] at hs
+  simp only [deoptCode, Nat.zero_add] at hs
+  obtain ⟨-, hs⟩ := Seg.append.1 hs
+  simp only [spillCode_length, Seg.cons] at hs
   iintro #Hc H1 H2 H
   iapply (wp_jit_sw hs.1 (by decide) (by decide) (congrArg _ (by decide)) (by bv_omega) rfl rfl) $$ Hc H1
   iintro !> H1
@@ -167,14 +161,16 @@ spec_holds wp_deopt := by
   iintro !>
   have e1 : x ZERO + BitVec.signExtend 64 (BitVec.ofInt 12 1) = 1 := by
     rw [show ZERO = 0 from rfl, hx0]; decide
-  rw [e1, show (proCode i).length + 1 + 1 + 1 = (proCode i).length + 3 by omega]
+  rw [e1, show (proCode i).length + nlr i + 1 + 1 + 1 = epiOff i by unfold epiOff; omega]
   iapply H $$ H1 H2
 
 spec_holds wp_pro := by
   obtain ⟨hp, -⟩ := Seg.append.1 (seg_start hok)
   obtain ⟨hp, -⟩ := Seg.append.1 hp
   simp only [proCode] at hp
-  obtain ⟨hp, hj⟩ := Seg.append.1 hp
+  obtain ⟨hp, -⟩ := Seg.append.1 hp
+  obtain ⟨hp, -⟩ := Seg.append.1 hp
+  simp only [proCode0] at hp
   obtain ⟨hp, h7⟩ := Seg.append.1 hp
   obtain ⟨hp, h6⟩ := Seg.append.1 hp
   obtain ⟨hp, h4⟩ := Seg.append.1 hp
@@ -182,22 +178,22 @@ spec_holds wp_pro := by
   obtain ⟨hp, h2⟩ := Seg.append.1 hp
   obtain ⟨hp, hal2⟩ := Seg.append.1 hp
   obtain ⟨ha, hsv⟩ := Seg.append.1 hp
-  have hsl : (saveCode 0 savedRegs).length = 8 := by decide
+  have hsl : (saveCode 0 savedRegs).length = 13 := by decide
   simp only [List.length_append, List.length_cons, List.length_nil, hsl, Nat.zero_add, Seg.cons]
-    at ha hsv hal2 h2 h3 h4 h6 h7 hj
+    at ha hsv hal2 h2 h3 h4 h6 h7
   iintro #Hc Hs Hl H
   iapply (wp_jit_addi ha.1 (by decide) (by decide)) $$ Hc
   iintro !>
-  have e1 : x SP + BitVec.signExtend 64 (BitVec.ofInt 12 (-64)) = x SP - 64 := by
-    have : BitVec.signExtend 64 (BitVec.ofInt 12 (-64)) = -64#64 := by decide
+  have e1 : x SP + BitVec.signExtend 64 (BitVec.ofInt 12 (-112)) = x SP - 112 := by
+    have : BitVec.signExtend 64 (BitVec.ofInt 12 (-112)) = -112#64 := by decide
     rw [this]; bv_omega
   rw [e1]
-  have hm : savedRegs.map (updX x SP (x SP - 64)) = savedRegs.map x :=
+  have hm : savedRegs.map (updX x SP (x SP - 112)) = savedRegs.map x :=
     List.map_congr_left fun r hr => by
       have : r ≠ SP := by revert hr; decide +revert
       simp [updX, this]
   rw [show (0 : Nat) + 1 = 1 from rfl]
-  iapply (wp_save' savedRegs 0 1 8 (updX x SP (x SP - 64)) (x SP - 64) rfl (by decide) (by decide)
+  iapply (wp_save' savedRegs 0 1 13 (updX x SP (x SP - 112)) (x SP - 112) rfl (by decide) (by decide)
     (by rw [updX_same _ _ _ (by decide)]; bv_omega) (by rw [updX_same _ _ _ (by decide)]; bv_omega) hsv) $$ Hc Hs
   iintro Hw
   rw [hm]
@@ -219,12 +215,18 @@ spec_holds wp_pro := by
   iintro !>
   iapply (wp_li (by decide) (by decide) _ r4.1 r4.2 h7 (by simp [hx0])) $$ Hc
   iintro !>
-  iapply (wp_jit_jalr hj.1 (by decide) (by decide)) $$ Hc
-  iintro !>
+  have hlen : (proCode0 i).length = 1 + 13 + (1 + 1) + (liCode S2 INT_BOX.toInt).length +
+      (liCode S3 V_FALSE.toInt).length + (liCode S4 TAG_INT).length + (liCode S6 i.helpers.toInt).length +
+      (liCode S7 i.globals.toInt).length := by
+    simp only [proCode0, List.length_append, List.length_cons, List.length_nil, hsl]
+  rw [← hlen]
   have e0 : BitVec.signExtend 64 (BitVec.ofInt 12 0) = 0#64 := by decide
-  simp only [e0, BitVec.add_zero, BitVec.ofInt_toInt, show ZERO = 0 from rfl, updX_zero]
+  simp only [e0, BitVec.add_zero, BitVec.ofInt_toInt]
   simp (disch := decide) only [updX_ne]
   unfold proX; iapply H $$ Hw Hl
+
+
+
 
 end
 

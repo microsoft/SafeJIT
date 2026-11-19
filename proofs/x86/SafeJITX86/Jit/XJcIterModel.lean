@@ -116,9 +116,9 @@ theorem xji_genStep_walk {i : JIn} (hW : i.fc.WalkWF) {pc : Nat} (s : JS) (hs : 
       (pc + (jexec (genStep pc) i s).1.1 < i.fc.len →
         i.fc.Walk (pc + (jexec (genStep pc) i s).1.1)) := by
   rcases xji_genStep_size pc i s hs with e | ⟨h1, e⟩ <;> rw [e]
-  · exact ⟨(hW pc hwk hpc).2, fun _ => hwk.step hpc⟩
+  · exact ⟨(hW pc hwk hpc).2.1, fun _ => hwk.step hpc⟩
   · have w1 := hwk.step hpc
-    have := (hW _ w1 h1).2
+    have := (hW _ w1 h1).2.1
     refine ⟨by omega, fun _ => ?_⟩
     have := w1.step h1; rwa [Nat.add_assoc] at this
 

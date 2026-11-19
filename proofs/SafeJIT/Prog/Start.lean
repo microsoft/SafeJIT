@@ -284,20 +284,20 @@ theorem binarySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEnt
   wp_step; wp_step; wp_step; wp_step; wp_step
   rotate_left
   · refine ⟨by unfold DataAddr; decide, ?_⟩
-    rw [show (1141092904#64 : Addr) = dataSegment.vaddr + BitVec.ofNat 64 (0x4026230 - 8) by decide]
+    rw [show (1141137960#64 : Addr) = dataSegment.vaddr + BitVec.ofNat 64 (0x4026230 - 8) by decide]
     exact top_rw hd _ (by decide)
-  have hb8 : (1141092904#64 : Addr).toNat + 8 ≤ 2 ^ 37 := by decide
+  have hb8 : (1141137960#64 : Addr).toNat + 8 ≤ 2 ^ 37 := by decide
   have hl1 : ∀ a : Addr, lo.toNat ≤ a.toNat → a.toNat + 8 ≤ 2 ^ 64 →
-      (σ.mem.store (1141092904#64) 8 1073805128#64).load a 8 = σ.mem.load a 8 :=
+      (σ.mem.store (1141137960#64) 8 1073791644#64).load a 8 = σ.mem.load a 8 :=
     fun a h1 h2 => load_high hb8 (by omega) h2
   have hr1 : ∀ (a : Addr) m, lo.toNat ≤ a.toNat → a.toNat + m ≤ hi'.toNat →
-      (σ.mem.store (1141092904#64) 8 1073805128#64).readable a m :=
+      (σ.mem.store (1141137960#64) 8 1073791644#64).readable a m :=
     fun a m h1 h2 => (can_store_iff _).2 (hcan a m h1 h2)
   have hc1 : ∀ a : Addr, lo.toNat ≤ a.toNat →
-      (σ.mem.store (1141092904#64) 8 1073805128#64) a = σ.mem a :=
+      (σ.mem.store (1141137960#64) 8 1073791644#64) a = σ.mem a :=
     fun a h1 => store_high hb8 (by omega)
   rw [hx2]
-  generalize hμ1 : σ.mem.store (1141092904#64) 8 1073805128#64 = μ₁ at hl1 hr1 hc1 ⊢
+  generalize hμ1 : σ.mem.store (1141137960#64) 8 1073791644#64 = μ₁ at hl1 hr1 hc1 ⊢
   by_cases hS : 2 ^ 47 < sp₀.toNat + 16
   · rw [if_pos (by rw [BitVec.lt_def]; simp; omega)]
     exact start_fail n _ f _ _ (by simpa using hx0)
@@ -320,7 +320,7 @@ theorem binarySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEnt
   · rw [if_pos (by rw [BitVec.lt_def, ecnd, eN]; omega)]
     exact start_fail n _ f _ _ (by simpa using hx0)
   rw [if_neg (by rw [BitVec.lt_def, ecnd, eN]; omega)]
-  have tail : ∀ x' : Nat → BitVec 64, x' 0 = 0 → x' 2 = 1141092896#64 → x' 3 = 1073875584#64 →
+  have tail : ∀ x' : Nat → BitVec 64, x' 0 = 0 → x' 2 = 1141137952#64 → x' 3 = 1073920640#64 →
       x' 8 = 0 → x' 11 = sp₀ + 8 → x' 17 = BitVec.ofNat 64 argv.length →
       (∀ i, i < argv.length → ∀ p, μ₁.load (sp₀ + BitVec.ofNat 64 (8 * (i + 1))) 8 = some p →
         p.toNat + (argv.getD i []).length < 2 ^ 47) →
@@ -330,7 +330,7 @@ theorem binarySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEnt
     rotate_left
     · rw [← hμ1]; refine ⟨by unfold DataAddr; decide, ?_⟩
       unfold readable writable; rw [can_store_iff, can_store_iff]
-      rw [show (1141092888#64 : Addr) = dataSegment.vaddr + BitVec.ofNat 64 (0x4026230 - 24) by decide]
+      rw [show (1141137944#64 : Addr) = dataSegment.vaddr + BitVec.ofNat 64 (0x4026230 - 24) by decide]
       exact top_rw hd _ (by decide)
     have hclamp := StackFrame.clamp hf (by omega) fun i hi q hq => by
       have := hstr i hi q (by

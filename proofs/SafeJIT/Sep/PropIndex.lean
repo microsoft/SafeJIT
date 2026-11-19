@@ -27,7 +27,7 @@ theorem propsInv_eq : propsInv ⊣⊢ ∃ N, propsAt N := .rfl
 def pixMsg : List Byte := sb "too many property names"
 
 omit G HG in
-theorem pix_img : (postText.drop 3592).take (pixMsg.length + 1) = pixMsg ++ [0] := by decide +kernel
+theorem pix_img : (postText.drop 3312).take (pixMsg.length + 1) = pixMsg ++ [0] := by decide +kernel
 
 section pi
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
@@ -139,7 +139,7 @@ theorem pix_miss {z : Nat → BitVec 64} {N : Nat}
   sl_cases hfull
   · ihave ⟨%hpm, #HF, #HR, HI⟩ := rtCtx_open $$ HC
     ihave ⟨%os, Hos, HSt, -, -, -, Hbn, Hd, -⟩ := rtWorld_open.1 $$ HW
-    ihave HM := roImg_str (pm := pm) 3592 _ pix_img (by decide) $$ HI
+    ihave HM := roImg_str (pm := pm) 3312 _ pix_img (by decide) $$ HI
     iterate 3 sl_step Hc
     sl_regs v hv
     iapply js_error_lit (x := v) (fs := pixMsg) (by subst hv; sl_simp; try exact hz0)

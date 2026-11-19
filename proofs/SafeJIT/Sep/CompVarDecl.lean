@@ -352,8 +352,8 @@ theorem vd_adv2e20 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (&var_declaration+0x270#64 &&& 18446744073709551614#64 : BitVec 64) = &var_declaration+0x270#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc
@@ -388,12 +388,12 @@ theorem vd_adv2e20 {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
   sl_step Hc
   sl_regs w hw
   have hA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu eA
-  iapply K $$ %w %f' %⟨hA, hf'⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl]
+  iapply K $$ %w %f' %⟨hA, hf'⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply (vd_carve hx0 hgp hsp hsl hal hals hbs hsrc hn 192 (by omega)).2; iframe Hlo
     rw [show x 2 - 144 - BitVec.ofNat 64 (8 * 192) = x 2 - 144 - 1536 by rfl]; iexact Hs
   · iexists _, _, _, _, _, _; iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   unfold cTk; iexists o', ln', t2, tk
   iframe HL
   isplitl [C0 C1 C2 C3 C4 C5 ND]
@@ -475,8 +475,8 @@ theorem vd_adv2d0c {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (&var_declaration+0x15c#64 &&& 18446744073709551614#64 : BitVec 64) = &var_declaration+0x15c#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc with HX
   all_goals try (rw [e8]; bv_omega)
   sl_step Hc
@@ -534,8 +534,8 @@ theorem vd_adv2d0c {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
       (by rw [← hw]; sl_simp; try exact e0) (by rw [← hw]; sl_simp; exact e3)
       (by rw [w2]; bv_omega) (by rw [w2]; bv_omega)
       (by rw [← hw]; sl_simp; try rfl) nest_img (by unfold postTextLen; omega) (by decide) (by decide) (by decide) $$ HC
-      [Hfa Hl] [Hs] HW HΦ
-    · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+      [Hfa Hl HJ0] [Hs] HW HΦ
+    · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
     rw [w2]; iexact Hs
   have hn1 : n < 1000 := by
     apply Classical.byContradiction; intro hc
@@ -543,12 +543,12 @@ theorem vd_adv2d0c {v g : Nat → BitVec 64} {o : Nat} {ln : BitVec 32} {t2 : To
     subst this; exact hb (by decide)
   sl_regs w hw
   have hA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu eA
-  iapply K $$ %w %f' %⟨hA, hf', hn1⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl]
+  iapply K $$ %w %f' %⟨hA, hf', hn1⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD] [HX]
   · iapply (vd_carve hx0 hgp hsp hsl hal hals hbs hsrc hn 192 (by omega)).2; iframe Hlo
     rw [show x 2 - 144 - BitVec.ofNat 64 (8 * 192) = x 2 - 144 - 1536 by rfl]; iexact Hs
   · iexists _, _, _, _, _, _; iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   · unfold cTk; iexists o', ln', t2, tk
     iframe HL
     isplitl [C0 C1 C2 C3 C4 C5 ND]

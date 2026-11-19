@@ -358,7 +358,7 @@ theorem tn_778 {y g : Nat → BitVec 64} {A B : List Byte} (P : Nat) (hP : P ≤
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HFm := rtCtx_fmt $$ HC
-  ihave #Hd := (rtCtx_ro.trans ((roImg_str 0xc48 [101, 37, 99, 37, 100] (by decide +kernel) (by decide)).trans
+  ihave #Hd := (rtCtx_ro.trans ((roImg_str 0xb30 [101, 37, 99, 37, 100] (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"e%c%d"#64 .discard pm ([101, 37, 99, 37, 100] ++ [0]) from .rfl))) $$ HC
   rw [show tsW nj - 32 = tsW nj - 32 - 166 + 166 by omega]
   ihave ⟨Hl, Hs⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * tsW nj)) (b := x 2 - 1584)
@@ -1276,10 +1276,10 @@ retry with precision `p + 1` or go to the sign check. -/
 theorem tn_60c {y g : Nat → BitVec 64} {A B : List Byte} (p : Nat) (hp : p ≤ 16) (dv : BitVec 64)
     (T E : Nat) (b : Nat → Byte) (hT : T ≤ 30) (hET : E < T) (hbE : b E = 101#8) (hbT : b T = 0)
     (hb : ∀ j, j ≤ T → A[24 + j]? = some (b j)) (hy : NS x y) (hg : FN f g)
-    (h8 : y 8 = BitVec.ofNat 64 p) (h9 : y 9 = (&"%.*e"#64 - 912#64)) (h18 : y 18 = 17#64) (hg8 : g 8 = dv)
+    (h8 : y 8 = BitVec.ofNat 64 p) (h9 : y 9 = (&"%.*e"#64 + 1240#64)) (h18 : y 18 = 17#64) (hg8 : g 8 = dv)
     (hA : A.length = 64) (hB : B.length = 64)
     (ih : p + 1 ≤ 16 → ∀ {y g : Nat → BitVec 64} {A : List Byte}, NS x y → FN f g →
-      y 8 = BitVec.ofNat 64 (p + 1) → y 9 = (&"%.*e"#64 - 912#64) → y 18 = 17#64 → g 8 = dv → A.length = 64 →
+      y 8 = BitVec.ofNat 64 (p + 1) → y 9 = (&"%.*e"#64 + 1240#64) → y 18 = 17#64 → g 8 = dv → A.length = 64 →
       ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ nmM x f nj Φ A B -∗ WP (AExpr.run ⟨&to_string+0xfc#64, y, g⟩) {{ Φ }}) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ nmM x f nj Φ A B -∗ WP (AExpr.run ⟨&to_string+0x114#64, y, g⟩) {{ Φ }} := by
   have hy2 := hy.2
@@ -1314,7 +1314,7 @@ theorem tn_60c {y g : Nat → BitVec 64} {A B : List Byte} (p : Nat) (hp : p ≤
   iintro %x' %f' %⟨hcl, hfa⟩ Hs ⟨%ds', %hds', Hstr, -, He, Hsd, Hnum, Hden⟩
   have hpc : w 1 &&& 18446744073709551614#64 = &to_string+0x120#64 := by subst hw; sl_simp
   rw [hpc]; clear hpc
-  have e9 : x' 9 = (&"%.*e"#64 - 912#64) := by rw [hcl 9 (by decide)]; subst hw; sl_simp; exact h9
+  have e9 : x' 9 = (&"%.*e"#64 + 1240#64) := by rw [hcl 9 (by decide)]; subst hw; sl_simp; exact h9
   have e8 : x' 8 = BitVec.ofNat 64 p := by rw [hcl 8 (by decide)]; subst hw; sl_simp; exact h8
   have e18 : x' 18 = 17#64 := by rw [hcl 18 (by decide)]; subst hw; sl_simp; exact h18
   have e0 : x' 0 = 0 := by rw [hcl 0 (by decide)]; subst hw; sl_simp; try exact hy0
@@ -1372,10 +1372,10 @@ set_option maxHeartbeats 8000000 in
 /-- `400085f4`: `snprintf(tmp, 40, "%.*e", p, dv)`. -/
 theorem tn_5f4 {y g : Nat → BitVec 64} {A B : List Byte} (p : Nat) (hp : p ≤ 16) (dv : BitVec 64)
     (hfin : dv >>> 52#6 &&& 2047#64 ≠ 2047#64) (hy : NS x y) (hg : FN f g)
-    (h8 : y 8 = BitVec.ofNat 64 p) (h9 : y 9 = (&"%.*e"#64 - 912#64)) (h18 : y 18 = 17#64) (hg8 : g 8 = dv)
+    (h8 : y 8 = BitVec.ofNat 64 p) (h9 : y 9 = (&"%.*e"#64 + 1240#64)) (h18 : y 18 = 17#64) (hg8 : g 8 = dv)
     (hA : A.length = 64) (hB : B.length = 64)
     (ih : p + 1 ≤ 16 → ∀ {y g : Nat → BitVec 64} {A : List Byte}, NS x y → FN f g →
-      y 8 = BitVec.ofNat 64 (p + 1) → y 9 = (&"%.*e"#64 - 912#64) → y 18 = 17#64 → g 8 = dv → A.length = 64 →
+      y 8 = BitVec.ofNat 64 (p + 1) → y 9 = (&"%.*e"#64 + 1240#64) → y 18 = 17#64 → g 8 = dv → A.length = 64 →
       ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ nmM x f nj Φ A B -∗ WP (AExpr.run ⟨&to_string+0xfc#64, y, g⟩) {{ Φ }}) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ nmM x f nj Φ A B -∗ WP (AExpr.run ⟨&to_string+0xfc#64, y, g⟩) {{ Φ }} := by
   have hy2 := hy.2
@@ -1385,7 +1385,7 @@ theorem tn_5f4 {y g : Nat → BitVec 64} {A B : List Byte} (p : Nat) (hp : p ≤
   ihave #Hc := rtCtx_text $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HFm := rtCtx_fmt $$ HC
-  ihave #Hd := (rtCtx_ro.trans ((roImg_str 0xc40 [37, 46, 42, 101] (by decide +kernel) (by decide)).trans
+  ihave #Hd := (rtCtx_ro.trans ((roImg_str 0xb28 [37, 46, 42, 101] (by decide +kernel) (by decide)).trans
     (show _ ⊢ bytesQ &"%.*e"#64 .discard pm ([37, 46, 42, 101] ++ [0]) from .rfl))) $$ HC
   rw [show tsW nj - 32 = tsW nj - 32 - 166 + 166 by omega]
   ihave ⟨Hl, Hs⟩ := (slots_split (a := x 2 - BitVec.ofNat 64 (8 * tsW nj)) (b := x 2 - 1584)
@@ -1422,7 +1422,7 @@ theorem tn_5f4 {y g : Nat → BitVec 64} {A B : List Byte} (p : Nat) (hp : p ≤
   have hfn : FN f f' := fun r h1 h2 h3 h4 => (hfa r h2).trans (hg r h1 h2 h3 h4)
   have hxw : Clobbers x x' (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: 20 :: 21 :: 22 :: callerSaved) :=
     Clobbers.trans (show Clobbers x w _ by subst hw; eclobu hy.1) (Clobbers.mono hcl (by simp [callerSaved]))
-  have e9 : x' 9 = (&"%.*e"#64 - 912#64) := by rw [hcl 9 (by decide)]; subst hw; sl_simp; exact h9
+  have e9 : x' 9 = (&"%.*e"#64 + 1240#64) := by rw [hcl 9 (by decide)]; subst hw; sl_simp; exact h9
   have e8 : x' 8 = BitVec.ofNat 64 p := by rw [hcl 8 (by decide)]; subst hw; sl_simp; exact h8
   have e18 : x' 18 = 17#64 := by rw [hcl 18 (by decide)]; subst hw; sl_simp; exact h18
   have e2 : x' 2 = x 2 - 256 := by rw [hcl 2 (by decide)]; exact hw2
@@ -1451,7 +1451,7 @@ theorem tn_5f4 {y g : Nat → BitVec 64} {A B : List Byte} (p : Nat) (hp : p ≤
 /-- The precision loop from `&to_string+0xfc`. -/
 theorem tn_loop (dv : BitVec 64) (hfin : dv >>> 52#6 &&& 2047#64 ≠ 2047#64) {B : List Byte}
     (hB : B.length = 64) : ∀ d p {y g : Nat → BitVec 64} {A : List Byte}, p + d = 16 → NS x y → FN f g →
-      y 8 = BitVec.ofNat 64 p → y 9 = (&"%.*e"#64 - 912#64) → y 18 = 17#64 → g 8 = dv → A.length = 64 →
+      y 8 = BitVec.ofNat 64 p → y 9 = (&"%.*e"#64 + 1240#64) → y 18 = 17#64 → g 8 = dv → A.length = 64 →
       ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ nmM x f nj Φ A B -∗ WP (AExpr.run ⟨&to_string+0xfc#64, y, g⟩) {{ Φ }} := by
   intro d
   induction d with

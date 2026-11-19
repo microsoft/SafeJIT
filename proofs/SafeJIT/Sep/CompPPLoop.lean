@@ -159,7 +159,7 @@ theorem lvPN_prop {i : Nat} : propName i ⊢ lvPN 4#32 i := by
 
 /-- The array-literal loop invariant (`s1 = m` elements so far). -/
 def AL (x f v g : Nat → BitVec 64) (e e' : Em) (opn : List (Nat × Nat)) (m : Nat) : Prop :=
-  PPR x v ∧ FB f g ∧ v 18 = BitVec.ofNat 64 m ∧ v 9 = 1#64 ∧ v 19 = (0x40010000#64 : Addr) ∧
+  PPR x v ∧ FB f g ∧ v 18 = BitVec.ofNat 64 m ∧ v 9 = 1#64 ∧ v 19 = (0x40018000#64 : Addr) ∧
     v 20 = 1000#64 ∧ v 21 = 93#64 ∧ ExprOk e e' opn m
 
 /-- The array-literal loop head `40001ef4` (the Löb hypothesis). -/

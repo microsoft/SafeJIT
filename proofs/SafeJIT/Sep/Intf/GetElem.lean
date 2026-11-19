@@ -20,7 +20,7 @@ abbrev geK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
 /-- Registers inside `rt_get_elem`'s frame. -/
 def GE (x y : Nat → BitVec 64) : Prop := Clobbers x y (1 :: 2 :: 8 :: callerSaved) ∧ y 2 = x 2 - 16
 omit G HG in
-theorem geErr_img : (postText.drop 3320).take (geErrF.length + 1) = geErrF ++ [0] := by
+theorem geErr_img : (postText.drop 3040).take (geErrF.length + 1) = geErrF ++ [0] := by
   decide +kernel
 section ge
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}

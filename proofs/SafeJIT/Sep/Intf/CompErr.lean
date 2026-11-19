@@ -13,15 +13,17 @@ variable [G : EngineGS] [HG : HeapGS]
 
 /-! ### Directives with a known parse -/
 
-/-- `cur_filename = fa` and `cur_line`. -/
+/-- `cur_filename = fa` and `cur_line`, and `to_string`'s join state at depth `0` (which
+`finish_function` needs to print the bytecode). -/
 def cpVarsF (fa : Addr) : IP :=
-  iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗ ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w)
+  iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0)
 /-- The compiler's persistent context: the runtime's, and the NUL-terminated file name `fn` at
-`fa` (`cur_filename`), and `opt.dump_bytecode = 0`. -/
+`fa` (`cur_filename`), and read access to `opt.dump_bytecode` (any value). -/
 def cCtx (pm : Perm) (fa : Addr) (fn : List Byte) : IP :=
   iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 47⌝ ∗ bytesQ fa .discard rwPerm (fn ++ [0]) ∗
-    ptsN &opt+0xe#64 .discard rwPerm 1 0#8)
-instance {pm fa fn} : Persistent (cCtx pm fa fn) := by unfold cCtx rtCtx roImg; infer_instance
+    ∃ b : Byte, ptsN &opt+0xe#64 .discard rwPerm 1 b)
+instance {pm fa fn} : Persistent (cCtx pm fa fn) := by unfold cCtx rtCtx roImg dbgRo; infer_instance
 omit HG in
 theorem cCtx_rt {pm : Perm} {fa : Addr} {fn : List Byte} : cCtx pm fa fn ⊢ rtCtx pm := by
   unfold cCtx; iintro ⟨H, -⟩; iexact H

@@ -10,8 +10,9 @@ failed Sail model assertion, an access to unmapped or protected memory --
 including executing JIT code that was not made executable -- and any
 syscall outside the trusted contract.
 
-The goal of the project is `Safe safejit.entry safejit.segments` for the ELF
-image of `safejit` (see `tools/` for the dump).
+The goal of the project is `Safe (Elf.entry file) (Elf.segments file)`, together with
+`Elf.Wf file`, where `file` is the raw bytes of `safejit` (`Image.ElfSafe`; see
+`Proc/Elf.lean` for the ELF semantics and `ElfFile.lean` for the dump).
 -/
 import SafeJIT.Proc.Init
 

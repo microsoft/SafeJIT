@@ -1,5 +1,4 @@
 import SafeJIT.Holds
-import SafeJIT.Jit.Intf.JcFin
 import SafeJIT.Sep.Intf.VmCall
 import SafeJIT.Jit.Intf.Enter
 

@@ -71,7 +71,8 @@ theorem lo32_sext_inc (a : BitVec 32) :
     BitVec.extractLsb' 0 32 (BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (a.signExtend 64 + 1#64))) =
       a + 1#32 := by bv_decide
 omit LY J in
-/-- The native stack (in words) `finish_function` needs: its frame and `emit_const`'s. -/
-def ffW : Nat := 200
+/-- The native stack (in words) `finish_function` needs: its frame and `disasm_function`'s
+(`dfW 0`, which covers `emit_const`'s). -/
+def ffW : Nat := 32240
 
 end SafeJIT.Sep

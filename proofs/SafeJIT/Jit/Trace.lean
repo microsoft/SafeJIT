@@ -73,16 +73,17 @@ def faState (i : JIn) (s : JS) : JS :=
 
 @[simp] theorem exec_forgetAll (i : JIn) (s : JS) : exec forgetAll i s = ((), faState i s) := (Eq.trans rfl rfl)
 
-/-- The state before `genInsn` in a reachable step. -/
+/-- The state when a reachable step sets its `pc_map` entry (no code emitted yet). -/
 def preInsn (pc : Nat) (i : JIn) (s : JS) : JS :=
-  let s1 := { s with pcMap := s.pcMap.set pc (-1) }
-  let s2 := if i.tgts.getD pc 0 ≠ 0 then faState i s1 else s1
-  { s2 with pcMap := s2.pcMap.set pc s2.buf.length, guards := [] }
+  let d := i.fc.depthAt pc
+  let s1 := { s with pcMap := s.pcMap.set pc (-1), guards := [] }
+  let s2 := if d < (s1.pb : Int) then { s1 with pb := d.toNat } else s1
+  let s3 := if i.tgts.getD pc 0 ≠ 0 then faState i { s2 with pb := d.toNat } else s2
+  { s3 with pcMap := s3.pcMap.set pc s3.buf.length }
 
-/-- The state after `genInsn` and `genStub` in a reachable step. -/
+/-- The result of `genBody` in a reachable step. -/
 def postStub (pc : Nat) (i : JIn) (s : JS) : Nat × JS :=
-  let r := exec (genInsn pc (i.fc.byte pc) (i.fc.depthAt pc)) i (preInsn pc i s)
-  (r.1, (exec (genStub pc) i r.2).2)
+  exec (genBody pc (i.fc.byte pc) (i.fc.depthAt pc)) i (preInsn pc i s)
 
 theorem genStep_exec (pc : Nat) (i : JIn) (s : JS) :
     exec (genStep pc) i s =
@@ -95,9 +96,10 @@ theorem genStep_exec (pc : Nat) (i : JIn) (s : JS) :
          (exec (clearPcMap (pc + 1) (SafeJIT.Sep.opSize (i.fc.byte pc) + (postStub pc i s).1 - 1)) i
             (postStub pc i s).2).2) := by
   by_cases hd : i.fc.depthAt pc < 0 <;> by_cases ht : i.tgts.getD pc 0 ≠ 0 <;>
-    simp only [genStep, exec_bind, exec_read, exec_setPcMap, exec_ite, exec_pure, exec_modify,
-      exec_len, exec_forgetAll, postStub, preInsn, hd, ht, if_true, if_false, ne_eq,
-      not_false_eq_true, Decidable.not_not] <;> rfl
+    by_cases hp : i.fc.depthAt pc < (s.pb : Int) <;>
+    simp only [genStep, exec_bind, exec_read, exec_setPcMap, exec_pure, exec_modify,
+      exec_get, exec_len, exec_forgetAll, postStub, preInsn, hd, ht, hp, if_true, if_false, ne_eq,
+      not_false_eq_true] <;> rfl
 
 theorem take_of_prefix {α} {l₁ l₂ : List α} {n : Nat} (h : l₁.take n <+: l₂)
     (hl : l₂.length = l₁.length) : l₂.take n = l₁.take n := by
@@ -110,7 +112,15 @@ theorem take_of_prefix {α} {l₁ l₂ : List α} {n : Nat} (h : l₁.take n <+:
 
 theorem preInsn_fix (pc : Nat) (i : JIn) (s : JS) :
     (preInsn pc i s).fix = s.fix ∧ (preInsn pc i s).buf = s.buf := by
-  simp only [preInsn]; split <;> exact ⟨rfl, rfl⟩
+  simp only [preInsn]; split <;> split <;> exact ⟨rfl, rfl⟩
+
+theorem preInsn_len (pc : Nat) (i : JIn) (s : JS) :
+    (preInsn pc i s).pcMap.length = s.pcMap.length := by
+  simp only [preInsn]; split <;> split <;> simp [faState]
+
+theorem preInsn_pcMap (pc : Nat) (i : JIn) (s : JS) :
+    (preInsn pc i s).pcMap = (s.pcMap.set pc (-1)).set pc s.buf.length := by
+  simp only [preInsn]; split <;> split <;> simp [faState]
 
 theorem postStub_spec (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
     let s' := (postStub pc i s).2
@@ -119,14 +129,13 @@ theorem postStub_spec (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
     s.fix <+: s'.fix ∧ FixC s.buf.length s.fix.length s'.fix s'.buf.length := by
   intro s'
   obtain ⟨hf, hb⟩ := preInsn_fix pc i s
-  have hl : (preInsn pc i s).pcMap.length = s.pcMap.length := by
-    simp only [preInsn]; split <;> simp [faState]
+  have hl := preInsn_len pc i s
   have h0 : Pre (snap (preInsn pc i s) (pc + 1)) (preInsn pc i s) :=
-    ⟨pfx_snap _ _ (by show FixC 0 0 _ _; rw [hf, hb]; exact hw), by simp [snap], by simp [preInsn]⟩
-  have h1 := triple_exec (genInsn_spec pc (i.fc.byte pc) (i.fc.depthAt pc) _
-    (by simp [snap]; omega)) i _ h0
-  have h2 := triple_exec (genStub_spec pc _ rfl) i _ h1
-  obtain ⟨⟨hB, hP, hL, -, -, hF, hC⟩, -⟩ := h2
+    ⟨pfx_snap _ _ (by show FixC 0 0 _ _; rw [hf, hb]; exact hw), by simp [snap],
+      by simp only [preInsn]; split <;> split <;> simp [faState]⟩
+  have h1 := triple_exec (genBody_spec pc (i.fc.byte pc) (i.fc.depthAt pc) _
+    (by simp [snap]; omega) (by simp only [snap])) i _ h0
+  obtain ⟨⟨hB, hP, hL, -, -, hF, hC⟩, -⟩ := h1
   simp only [snap, hf, hb] at hB hF hC
   exact ⟨hB, hL.trans hl, take_of_prefix hP (hL.trans rfl), hF, hC.1⟩
 
@@ -167,7 +176,7 @@ theorem genStep_pcMap (pc : Nat) (i : JIn) (s : JS) (hw : FixW s) :
     obtain ⟨pb, pl, pt, -⟩ := postStub_spec pc i s hw
     have hbuf : (preInsn pc i s).pcMap.take (pc + 1) =
         (s.pcMap.set pc (s.buf.length : Int)).take (pc + 1) := by
-      simp only [preInsn]; split <;> simp [faState]
+      rw [preInsn_pcMap]; simp
     rw [hbuf] at pt
     have key : ∀ j ≤ pc, (postStub pc i s).2.pcMap[j]? = (s.pcMap.set pc (s.buf.length : Int))[j]? := by
       intro j hj

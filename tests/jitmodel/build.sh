@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")/../.."
 mkdir -p build/jitmodel
 { echo 'static void jitmodel_dump();'
-  sed 's/^  JitCode \*jc = NULL;$/  jitmodel_dump(fn, j);\n  JitCode *jc = NULL;/' src/jit.c
+  sed 's/^  apply_fixups(j);$/  apply_fixups(j);\n  jitmodel_dump(fn, j);/' src/jit.c
   cat tests/jitmodel/hook.c; } > build/jitmodel/jit.c
 grep -q 'jitmodel_dump(fn, j);' build/jitmodel/jit.c
 cp src/*.h build/jitmodel/

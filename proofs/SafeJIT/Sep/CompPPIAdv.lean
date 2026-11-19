@@ -88,8 +88,8 @@ spec_holds pi_adv2344 := by
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (&parse_prec_inner+0x26c#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x26c#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc
@@ -124,12 +124,12 @@ spec_holds pi_adv2344 := by
   sl_regs w hw
   have eB : Clobbers v x' (1 :: callerSaved) := eA.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; rcases hj with h | h <;> simp [h]
   have hA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu eB
-  iapply K $$ %w %f' %⟨hA, hf', trivial⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl]
+  iapply K $$ %w %f' %⟨hA, hf', trivial⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply (pi_carve 192 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 192 - BitVec.ofNat 64 (8 * 192) = x 2 - 192 - 1536 by rfl]; iexact Hs
   · iexists _, _, _, _, _, _; iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   unfold cTk; iexists o', ln', t2, tk
   iframe HL
   isplitl [C0 C1 C2 C3 C4 C5 ND]
@@ -204,8 +204,8 @@ spec_holds pi_adv2744 := by
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (&parse_prec_inner+0x66c#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x66c#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc
@@ -240,12 +240,12 @@ spec_holds pi_adv2744 := by
   sl_regs w hw
   have eB : Clobbers v x' (1 :: callerSaved) := eA.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; rcases hj with h | h <;> simp [h]
   have hA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu eB
-  iapply K $$ %w %f' %⟨hA, hf', trivial⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl]
+  iapply K $$ %w %f' %⟨hA, hf', trivial⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply (pi_carve 192 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 192 - BitVec.ofNat 64 (8 * 192) = x 2 - 192 - 1536 by rfl]; iexact Hs
   · iexists _, _, _, _, _, _; iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   unfold cTk; iexists o', ln', t2, tk
   iframe HL
   isplitl [C0 C1 C2 C3 C4 C5 ND]
@@ -320,8 +320,8 @@ spec_holds pi_adv287c := by
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (&parse_prec_inner+0x7ac#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x7ac#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc
@@ -358,12 +358,12 @@ spec_holds pi_adv287c := by
   have eB : Clobbers v x' (1 :: callerSaved) := eA.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; rcases hj with h | h <;> simp [h]
   have hA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu eB
   have x0 : w 10 = x 10 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
-  iapply K $$ %w %f' %⟨hA, hf', x0⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl]
+  iapply K $$ %w %f' %⟨hA, hf', x0⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply (pi_carve 192 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 192 - BitVec.ofNat 64 (8 * 192) = x 2 - 192 - 1536 by rfl]; iexact Hs
   · iexists _, _, _, _, _, _; iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   unfold cTk; iexists o', ln', t2, tk
   iframe HL
   isplitl [C0 C1 C2 C3 C4 C5 ND]
@@ -438,8 +438,8 @@ spec_holds pi_adv2988 := by
     uA.trans (hc'.mono fun j hj => by simp only [List.mem_cons] at hj ⊢; simp [hj])
   rw [show (&parse_prec_inner+0x97c#64 &&& 18446744073709551614#64 : BitVec 64) = &parse_prec_inner+0x97c#64 by decide]
   ihave ⟨%htk, T0, T1, T2, T3, T4, T5, TD⟩ := tokAt_eq.1 $$ HT
-  ihave ⟨Hfa, %wl, Hl⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
-    ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) from .rfl) $$ HV
+  ihave ⟨Hfa, ⟨%wl, Hl⟩, HJ0⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
   sl_step Hc
   all_goals try (rw [e2]; bv_omega)
   sl_step Hc
@@ -484,13 +484,13 @@ spec_holds pi_adv2988 := by
   have x1 : w 11 = b56 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
   have x2 : w 12 = v 9 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
   have x3 : w 13 = 0 := by rw [← hw]; sl_simp <;> first | rfl | exact e8 | exact eA 9 (by decide) | (rw [e0]; rfl) | (rw [e0]; bv_decide)
-  have x4 : w 21 = (0x40011000#64 : Addr) := by rw [← hw]; sl_simp
-  iapply K $$ %w %f' %⟨hA, hf', x0, x1, x2, x3, x4⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] S56 HW [Hfa Hl]
+  have x4 : w 21 = (0x40019000#64 : Addr) := by rw [← hw]; sl_simp
+  iapply K $$ %w %f' %⟨hA, hf', x0, x1, x2, x3, x4⟩ [Hlo Hs] [T0 T1 T2 T3 T4 T5] S56 HW [Hfa Hl HJ0]
     [HL C0 C1 C2 C3 C4 C5 N0 N1 N2 N3 N4 N5 ND TD]
   · iapply (pi_carve 192 (by omega) hsl).2; iframe Hlo
     rw [show x 2 - 192 - BitVec.ofNat 64 (8 * 192) = x 2 - 192 - 1536 by rfl]; iexact Hs
   · iexists _, _, _, _, _, _; iframe
-  · unfold cpVarsF; iframe Hfa; iexists _; iexact Hl
+  · unfold cpVarsF; iframe Hfa HJ0; iexists _; iexact Hl
   unfold cTk; iexists o', ln', t2, tk
   iframe HL
   isplitl [C0 C1 C2 C3 C4 C5 ND]

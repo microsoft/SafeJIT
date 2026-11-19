@@ -23,9 +23,5 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 omit LY J in
 /-- The native stack `compile_program` may use (a bound its proof establishes). -/
 def cpW : Nat := 2000000
-omit LY J in
-/-- The bytes of `opt`. -/
-def optOb (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) : List Byte :=
-  bytesOf 1 b ++ ([0, 0, 0] ++ (bytesOf 4 thr ++ (bytesOf 4 md ++ [0, 0, 0, 0])))
 
 end SafeJIT.Sep

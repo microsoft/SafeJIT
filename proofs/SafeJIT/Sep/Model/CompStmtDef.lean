@@ -125,9 +125,9 @@ omit LY J in
 /-- The native stack (in words) `statement_inner` needs at nesting `n`: two frames per level
 (`statement_inner` and `loop_body`), the expression parser's stack, room for a rejected
 `function_declaration` (which allocates its frame before checking the scope), and, at the top
-level (`tb ≠ 0`), an accepted one. -/
+level (`tb ≠ 0`), an accepted one (with `finish_function` printing the bytecode). -/
 def stW (n : Nat) (tb : BitVec 8) : Nat :=
-  100 * (1001 - n) + ppW n + 3800 + (if tb = 0#8 then 0 else 3400)
+  100 * (1001 - n) + ppW n + 3800 + (if tb = 0#8 then 0 else 35400)
 omit LY J in
 /-- What a statement leaves: `e'` extends `e` at the same depth, and the loops on the chain
 collected more `break`s and `continue`s. -/

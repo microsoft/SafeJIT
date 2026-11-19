@@ -66,6 +66,14 @@ theorem guardArray_types_triv {r : Nat} {k : Nat} {i : JIn} {s : JS} (h : s.styp
     (exec (guardArray r (k : Int)) i s).2.ltype = s.ltype := by
   rw [guardArray_eq, if_pos (by simpa using h)]
   simp [gaMask, SLLI, SRLI, exec_bind, exec_put]
+theorem preg_nT01 (k : Nat) : preg k ≠ T0 ∧ preg k ≠ T1 :=
+  ⟨fun h => absurd (h ▸ preg_mem k) (by decide), fun h => absurd (h ▸ preg_mem k) (by decide)⟩
+
+theorem pk_LWU (rd b : Nat) (o : Int) : PK (LWU rd b o) := by unfold LWU; pk_tac
+
+theorem pk_guardArray (r : Nat) (k : Int) : PK (guardArray r k) := by
+  unfold guardArray stypeAt SRLI ADDI SLLI LWU; pk_tac
+
 section
 open Std.Do
 
@@ -90,17 +98,18 @@ theorem deoptIf_guards' {F a b : Nat} {i : JIn} {q : Nat} {s : JS}
   · rw [exec_deoptIf _ _ _ _ _ hg]; simp
 section
 variable [G : EngineGS] [HG : HeapGS]
-variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {q : Nat} {s : JS}
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {q : Nat} {s : JS} {ls st : List (BitVec 64)}
 
 /-- `guardArray r k`: deoptimize unless `x r` is an array (when not statically known), and strip
 its tag. -/
 spec_theorem wp_guardArray {r : Nat} {k : Int} (h1 : r < 32) (hrc : r ∈ callerSaved) (hr0 : r ≠ 0)
-    (hT0 : r ≠ T0) (hT1 : r ≠ T1) (hr : RegsOk ε x) (hs : StW s)
+    (hT0 : r ≠ T0) (hT1 : r ≠ T1) (hr : RegsOk ε x ls) (hs : StW s)
     (hc : CF ε.i q s (exec (guardArray r k) ε.i s).2) :
     ⊢ codeAt ε.B (compile ε.i).buf -∗ □ valOk (x r) -∗ □ tyV (s.stype.getD k.toNat 0) (x r) -∗ rtWorld -∗
-      ((∀ x', ⌜RegsOk ε x' ∧ (exec (guardArray r k) ε.i s).2.guards ≠ []⌝ -∗ rtWorld -∗
+      ((∀ x', ⌜RegsOk ε x' ls ∧ (exec (guardArray r k) ε.i s).2.guards ≠ [] ∧
+            ∀ j, j ≠ r → j ≠ T0 → j ≠ T1 → x' j = x j⌝ -∗ rtWorld -∗
           WP (AExpr.run ⟨ipc ε.B q, x', f⟩) {{ Φ }}) ∧
-       (∀ x', ⌜RegsOk ε x' ∧ x' r = x r &&& ptrMask ∧ ∀ j, j ≠ r → j ≠ T0 → j ≠ T1 → x' j = x j⌝ -∗
+       (∀ x', ⌜RegsOk ε x' ls ∧ x' r = x r &&& ptrMask ∧ ∀ j, j ≠ r → j ≠ T0 → j ≠ T1 → x' j = x j⌝ -∗
           □ arrV (x r) -∗ rtWorld -∗
           WP (AExpr.run ⟨ipc ε.B (exec (guardArray r k) ε.i s).2.buf.length, x', f⟩) {{ Φ }})) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
@@ -117,13 +126,13 @@ theorem exec_GL {pc : Nat} {d : Int} {i : JIn} {s : JS} (hfb : fbAt i pc ≠ 0) 
     exec (genInsn pc Sep.Op.GET_LENGTH d) i s = (0, (exec (genGetLength pc d) i s).2) := by
   simp_all +decide [genInsn, exec_bind, exec_read, exec_map]
 theorem exec_genGetLength {pc k : Nat} {d : Int} {i : JIn} {s : JS} (hd : d = (k : Int) + 1)
-    (hn : i.fc.nlocals + k + 1 < 2 ^ 59) :
+    (hn : i.fc.nlocals + k + 1 < 2 ^ 40) :
     exec (genGetLength pc d) i s = exec (if strategy i pc = S_ARRAY then glA k else glG k) i
-      { s with buf := s.buf ++ ldxCode A0 S1 (((i.fc.nlocals : Int) + k) * 8) } := by
+      { s with buf := s.buf ++ lsW i.fc.nlocals s A0 k } := by
   subst hd
   have e1 : (k : Int) + 1 - 1 = k := by omega
-  simp only [genGetLength, exec_bind, exec_read, e1, loadStack_exec,
-    exec_LDX (show A0 < 32 by decide) (show S1 < 32 by decide) (((i.fc.nlocals : Int) + k) * 8) (by omega) (by omega)]
+  simp only [genGetLength, exec_bind, exec_read, e1,
+    exec_loadStack (show A0 < 32 by decide) i (show SmallS i (k : Int) by unfold SmallS; omega)]
   by_cases h : strategy i pc = S_ARRAY
   · simp [h, glA, glT, glB, exec_bind]
   · simp [h, glG, exec_bind]
@@ -166,13 +175,22 @@ section
 variable [G : EngineGS] [HG : HeapGS]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
-/-- `GET_LENGTH`, whatever the strategy. -/
-spec_theorem wp_GL {pc : Nat} {a : BitVec 64} (hfb : fbAt ε.i pc ≠ 0)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+/-- `GET_LENGTH` with the `S_ARRAY` strategy (on the virtual stack). -/
+spec_theorem wp_GL {pc : Nat} {a : BitVec 64} (hfb : fbAt ε.i pc ≠ 0) (hA : strategy ε.i pc = S_ARRAY)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s) (hV : VOk ε.i s (st.length + 1))
+    (hc : CF ε.i q s (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2) :
+    ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2 s ls (st ++ [a]) -∗
+      KFP ε Φ (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2 (st.length + 1) -∗
+      tyOk s ls (st ++ [a]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a]) -∗ ▷ VC -∗
+      WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
+
+/-- `GET_LENGTH` compiled to a call of `rt_get_length`. -/
+spec_theorem wp_GLG {pc : Nat} {a : BitVec 64} (hfb : fbAt ε.i pc ≠ 0) (hA : strategy ε.i pc ≠ S_ARRAY)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hvf : s.virt = false)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2 ls (st ++ [a]) -∗
-      KF ε Φ (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2 (st.length + 1) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc Sep.Op.GET_LENGTH (st ++ [a]).length) ε.i s).2 (st.length + 1) -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 

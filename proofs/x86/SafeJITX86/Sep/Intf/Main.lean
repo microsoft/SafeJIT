@@ -40,6 +40,9 @@ def optSt : IP := iprop(∃ (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)),
   ptsN &opt+0x8#64 (.own 1) rwPerm 4 md)
 /-- `opt`'s padding and debugging flags, all zero. -/
 def optRest : IP := iprop(bytesAt &opt+0x1#64 rwPerm [0, 0, 0] ∗ bytesAt &opt+0xc#64 rwPerm [0, 0, 0, 0])
+/-- The bytes of `opt` (the debugging flags zero). -/
+def optOb (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) : List Byte :=
+  bytesOf 1 b ++ ([0, 0, 0] ++ (bytesOf 4 thr ++ (bytesOf 4 md ++ [0, 0, 0, 0])))
 
 /-- The native stack (in words) `main` needs below its saved registers and the return-address
 slot of its callees. -/

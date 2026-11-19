@@ -47,8 +47,8 @@ def tgtL (c : Byte) : BitVec 32 :=
 /-- The `.rodata` that `__fmt` and its callees read. -/
 abbrev fmtRo (pm : Perm) : IP :=
   iprop(bytesQ &fr+0x100#64 .discard pm (tblB (fun k => tgt0 (BitVec.ofNat 8 (k + 69))) 52) ∗
-    bytesQ &rodata+0x2528#64 .discard pm (tblB (fun k => tgtH (BitVec.ofNat 8 (k + 69))) 52) ∗
-    bytesQ &rodata+0x25f8#64 .discard pm (tblB (fun k => tgtL (BitVec.ofNat 8 (k + 69))) 52) ∗
+    bytesQ &rodata+0x22a8#64 .discard pm (tblB (fun k => tgtH (BitVec.ofNat 8 (k + 69))) 52) ∗
+    bytesQ &rodata+0x2378#64 .discard pm (tblB (fun k => tgtL (BitVec.ofNat 8 (k + 69))) 52) ∗
     bytesQ &"%"#64 .discard pm [37] ∗ bytesQ &"    %4x:  %08x  "+0x10#64 .discard pm [0] ∗
     bytesQ &"(null)"#64 .discard pm [40, 110, 117, 108, 108, 41, 0] ∗
     (∃ du dl : List Byte, ⌜du.length = 16 ∧ dl.length = 16⌝ ∗

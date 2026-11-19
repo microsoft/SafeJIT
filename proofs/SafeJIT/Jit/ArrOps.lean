@@ -41,6 +41,8 @@ variable [Holds SafeJIT.Jit.wp_rtCall.Stmt]
 variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 variable [Holds SafeJIT.Sep.rt_get_length_spec.Stmt]
+variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
 variable {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP}
 
 open Std.Do in
@@ -125,6 +127,8 @@ variable [Holds SafeJIT.Jit.wp_rtCall.Stmt]
 variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 variable [Holds SafeJIT.Sep.rt_get_length_spec.Stmt]
+variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
 variable {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP}
 
 /-- The registers after `gaTy r k` on an object of kind `kd`. -/
@@ -225,7 +229,9 @@ variable [Holds SafeJIT.Jit.wp_rtCall.Stmt]
 variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 variable [Holds SafeJIT.Sep.rt_get_length_spec.Stmt]
-variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {q : Nat} {s : JS}
+variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
+variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 theorem arrV_of {v : BitVec 64} {kd : Kind} (ht : v >>> 48 = 0xFFFC#64) (hk : kd = .arr) :
     objAt (v &&& ptrMask) kd ⊢ arrV (G := G) (HG := HG) v := by
@@ -250,7 +256,7 @@ spec_holds wp_guardArray := by
   obtain ⟨c1, c2⟩ := CF.bindK (gaMask_spec r) (gaTy_spec r k) s1 c1
   have s2 := (ext_exec (gaMask_spec r) ε.i s1).sw
   simp only [exec_bind]
-  have hr1 : RegsOk ε (gaTagX x r) := (hr.upd (show T0 ∈ callerSaved by decide) _).upd (show T1 ∈ callerSaved by decide) _
+  have hr1 : RegsOk ε (gaTagX x r) ls := (hr.upd (show T0 ∈ callerSaved by decide) _).upd (show T1 ∈ callerSaved by decide) _
   have e1 : gaTagX x r r = x r := by unfold gaTagX; rw [updX_ne _ _ _ _ hT1, updX_ne _ _ _ _ hT0]
   iapply (wp_gaTag (f := f) (Φ := Φ) h1 hr.2.2.2.2.2.1 hs c0) $$ Hc
   iintro !>
@@ -264,34 +270,35 @@ spec_holds wp_guardArray := by
     · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide
     · exfalso; obtain ⟨h, -⟩ := hsp; rw [htg] at h; exact absurd h (by decide)
     generalize hx2 : updX (gaTagX x r) r (x r &&& ptrMask) = x2
-    have hr2 : RegsOk ε x2 := hx2 ▸ hr1.upd hrc _
+    have hr2 : RegsOk ε x2 ls := hx2 ▸ hr1.upd hrc _
     have e2 : x2 r = x r &&& ptrMask := by rw [← hx2]; exact updX_same _ _ _ hr0
     ihave ⟨%dq, Hp, Hret⟩ := rtWorld_ty $$ HW Hob
     iapply (wp_gaTy (x := x2) (f := f) (k := k) h1 hr2.1 e2 s2 c2) $$ Hc Hob Hp
     iintro Hp
     ihave HW := Hret $$ Hp
     iintro !>
-    have hr3 : RegsOk ε (gaTyX x2 kd) :=
+    have hr3 : RegsOk ε (gaTyX x2 kd) ls :=
       (hr2.upd (show T0 ∈ callerSaved by decide) _).upd (show T1 ∈ callerSaved by decide) _
+    have f2 : ∀ j, j ≠ r → j ≠ T0 → j ≠ T1 → gaTyX x2 kd j = x j := by
+      intro j h0 h1' h2'
+      unfold gaTyX; rw [updX_ne _ _ _ _ h2', updX_ne _ _ _ _ h1', ← hx2,
+        updX_ne _ _ _ _ h0]
+      unfold gaTagX; rw [updX_ne _ _ _ _ h2', updX_ne _ _ _ _ h1']
     by_cases hk : kd = .arr
     · rw [if_pos hk]
       have f1 : gaTyX x2 kd r = x r &&& ptrMask := by
         unfold gaTyX; rw [updX_ne _ _ _ _ hT1, updX_ne _ _ _ _ hT0, e2]
-      have f2 : ∀ j, j ≠ r → j ≠ T0 → j ≠ T1 → gaTyX x2 kd j = x j := by
-        intro j h0 h1' h2'
-        unfold gaTyX; rw [updX_ne _ _ _ _ h2', updX_ne _ _ _ _ h1', ← hx2,
-          updX_ne _ _ _ _ h0]
-        unfold gaTagX; rw [updX_ne _ _ _ _ h2', updX_ne _ _ _ _ h1']
       icases K with ⟨-, K⟩
       ihave Ha : □ arrV (x r) $$ [Hob]
       · imodintro; iapply (arrV_of htg hk) $$ Hob
       iapply K $$ %_ %⟨hr3, f1, f2⟩ Ha HW
     · rw [if_neg hk]
       icases K with ⟨K, -⟩
-      iapply K $$ %_ %⟨hr3, gaTy_guards s2 c2⟩ HW
+      iapply K $$ %_ %⟨hr3, gaTy_guards s2 c2, f2⟩ HW
   · rw [if_neg htg]
     icases K with ⟨K, -⟩
-    iapply K $$ %_ %⟨hr1, Ext.guards_ne (ext_exec (gaMT_spec r k) ε.i s1) (gaTag_guards hs c0)⟩ HW
+    iapply K $$ %_ %⟨hr1, Ext.guards_ne (ext_exec (gaMT_spec r k) ε.i s1) (gaTag_guards hs c0),
+      fun j _ h1' h2' => by unfold gaTagX; rw [updX_ne _ _ _ _ h2', updX_ne _ _ _ _ h1']⟩ HW
 
 end
 
@@ -313,16 +320,18 @@ variable [Holds SafeJIT.Jit.wp_rtCall.Stmt]
 variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 variable [Holds SafeJIT.Sep.rt_get_length_spec.Stmt]
+variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 omit G HG in
-theorem glW_le : 172 ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem glW_le : 172 ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
 /-- `rt_get_length(a0)`. -/
-theorem wp_getLengthH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_GET_LENGTH) ε.i s).2) :
+theorem wp_getLengthH (hr : RegsOk ε x ls) (hls : ls.length = ε.i.fc.nlocals) (hs : StW s) (hc : CF ε.i q s (exec (callHelper H_GET_LENGTH) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ □ valOk (x A0) -∗ jRes ε Φ ls st -∗
-      ▷ (∀ x' f', ⌜RegsOk ε x' ∧ FKeep f f' ∧ True⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
+      ▷ (∀ x' f', ⌜RegsOk ε x' ls ∧ FKeep f f' ∧ True⌝ -∗ □ valOk (x' A0) -∗ jRes ε Φ ls st -∗
         WP (AExpr.run ⟨ipc ε.B (exec (callHelper H_GET_LENGTH) ε.i s).2.buf.length, x', f'⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj #Ha R K
@@ -334,12 +343,12 @@ theorem wp_getLengthH (hr : RegsOk ε x) (hs : StW s) (hc : CF ε.i q s (exec (c
       · rw [h10, show x 10 = x A0 from rfl]; imodintro; iexact Ha
       iintro %x' %hcl #Hv Hl HW
       iapply K $$ %x' %g %⟨hcl, fun _ _ => rfl⟩ Hv %trivial Hl HW HJ)
-    hr hs hc) $$ Hj Ha R K
+    hr hls hs hc) $$ Hj Ha R K
 
 /-- The generic path of `GET_LENGTH` after loading the operand into `A0`. -/
-theorem wp_glG {a : BitVec 64} (hr : RegsOk ε x) (hv : x A0 = a) (hf : FKeep ε.f0 f)
+theorem wp_glG {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
-    (hc : CF ε.i q s (exec (glG (st.length : Int)) ε.i s).2) :
+    (hvf : s.virt = false) (hc : CF ε.i q s (exec (glG (st.length : Int)) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KF ε Φ (exec (glG (st.length : Int)) ε.i s).2 (st.length + 1) -∗ □ valOk a -∗
       tyOk s ls (st ++ [a]) -∗ jRes ε Φ ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
@@ -354,9 +363,11 @@ theorem wp_glG {a : BitVec 64} (hr : RegsOk ε x) (hv : x A0 = a) (hf : FKeep ε
   simp only [exec_bind] at c3 ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (callHelper H_GET_LENGTH) ε.i s).2 = s2 := ⟨_, rfl⟩
   rw [hs2] at c3 s2w e1 e2 e3
-  rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c3 ⊢
+  have hv2 : s2.virt = false := by rw [← hs2, callHelper_virt, hvf]
+  rw [exec_storeStackM (show A0 < 32 by decide) _ _ hv2 (by omega) (by omega)] at c3
+  rw [exec_storeStackM (show A0 < 32 by decide) _ _ (hs2 ▸ hv2) (by omega) (by omega)]
   have hC2 := CF.app' s2w (ws := sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c3
-  iapply (wp_getLengthH (x := x) (ls := ls) (st := st ++ [a]) hr hs c2) $$ Hj [] R
+  iapply (wp_getLengthH (x := x) (ls := ls) (st := st ++ [a]) hr hls hs c2) $$ Hj [] R
   · rw [hv]; iexact Ha
   iintro !> %x' %f' %⟨hr', hfk, -⟩ #Hr R
   rw [hs2]
@@ -401,16 +412,20 @@ variable [Holds SafeJIT.Jit.wp_rtCall.Stmt]
 variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 variable [Holds SafeJIT.Sep.rt_get_length_spec.Stmt]
+variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- The `S_ARRAY` path of `GET_LENGTH` after loading the operand into `A0`. -/
-theorem wp_glA (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
+theorem wp_glA (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
+    (hV : VOk ε.i s (st.length + 1)) {p : JS} (hpk : p.pkind = s.pkind) (hpa : p.parg = s.parg) (hpp : p.pb = s.pb)
     (hc : CF ε.i q s (exec (glA (st.length : Int)) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KD ε Φ q (exec (glA (st.length : Int)) ε.i s).2 ls (st ++ [x A0]) -∗
-      KF ε Φ (exec (glA (st.length : Int)) ε.i s).2 (st.length + 1) -∗ □ valOk (x A0) -∗
-      tyOk s ls (st ++ [x A0]) -∗ jRes ε Φ ls (st ++ [x A0]) -∗ ▷ VC -∗
+    ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (glA (st.length : Int)) ε.i s).2 p ls (st ++ [x A0]) -∗
+      KFP ε Φ (exec (glA (st.length : Int)) ε.i s).2 (st.length + 1) -∗ □ valOk (x A0) -∗
+      tyOk s ls (st ++ [x A0]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [x A0]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
+  rw [show ∀ X st', KDP ε Φ q X p ls st' = KDP ε Φ q X s ls st' from fun _ _ => by unfold KDP; rw [hpk, hpa, hpp]]
   unfold glA at hc ⊢
   iintro #Hj D K #Ha #Ht R HV
   ihave %hp := jCtx_frm $$ Hj
@@ -418,8 +433,9 @@ theorem wp_glA (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
   ihave #Hc := jCtx_code $$ Hj
   obtain ⟨c0, c1⟩ := CF.bindK (fun σ => guardArray_spec A0 (st.length : Int) σ) (glT_spec _) hs hc
   have s1 := (ext_exec (fun σ => guardArray_spec A0 (st.length : Int) σ) ε.i hs).sw
+  obtain ⟨p1, p2, p3, p4⟩ := pk_guardArray A0 (st.length : Int) ε.i s
   simp only [exec_bind]
-  generalize hS1 : (exec (guardArray A0 (st.length : Int)) ε.i s).2 = SA at s1 c1 ⊢
+  generalize hS1 : (exec (guardArray A0 (st.length : Int)) ε.i s).2 = SA at s1 c1 p1 p2 p3 p4 ⊢
   have hgd : Ext SA (exec (glT (st.length : Int)) ε.i SA).2 := glT_ext _ ε.i s1
   obtain ⟨c1, c2⟩ := glT_cf s1 c1
   unfold glT at hgd ⊢
@@ -429,16 +445,22 @@ theorem wp_glA (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
   simp only [exec_bind] at hgd c2 ⊢
   ihave #Hty : □ tyV (s.stype.getD ((st.length : Int)).toNat 0) (x A0) $$ [Ht]
   · rw [Int.toNat_natCast]; imodintro; iapply (tyOk_getS (by simp)) $$ Ht
+  ihave ⟨%hP, R⟩ := jResP_pend $$ R
+  ihave ⟨R, Hvp⟩ := jResP_open $$ R
   ihave ⟨HW, HclW⟩ := jRes_world $$ R
   iapply (wp_guardArray (x := x) (f := f) (r := A0) (k := st.length) (by decide) (by decide) (by decide)
     (by decide) (by decide) hr hs c0) $$ Hc Ha Hty HW
   rw [hS1]
   isplit
-  · iintro %x' %⟨hr', hg⟩ HW
+  · iintro %x' %⟨hr', hg, hfr⟩ HW
     ihave R := HclW $$ HW
-    unfold KD
+    ihave R := jResP_close (pk' := s.pkind) (pa' := s.parg) (x' := x')
+      (hP.agree (fun k _ _ => hfr _ (preg_nA0 k) (preg_nT01 k).1 (preg_nT01 k).2)) $$ [R Hvp]
+    · isplitl [R]; · iexact R
+      iexact Hvp
+    unfold KDP
     iapply D $$ %(hgd.guards_ne hg) %x' %f %⟨hr', hf⟩ R
-  iintro %x' %⟨hr', hx', -⟩ #Hav HW
+  iintro %x' %⟨hr', hx', hfr⟩ #Hav HW
   ihave R := HclW $$ HW
   ihave #Ht1 : tyOk SA ls st $$ [Ht Hav]
   · rw [← hS1]; iapply tyOk_guardArray; isplitl []; · iexact Ht
@@ -456,29 +478,38 @@ theorem wp_glA (hr : RegsOk ε x) (hf : FKeep ε.f0 f)
   iintro !> Hl
   ihave HW := Hcl2 $$ Hl
   ihave R := Hcl $$ HW
+  ihave R := jResP_close (pk' := s.pkind) (pa' := s.parg) (x' := x) hP $$ [R Hvp]
+  · isplitl [R]; · iexact R
+    iexact Hvp
+  ihave R := jResP_pop $$ R
   obtain ⟨t1, t2, t3⟩ := ty_LWU A3 A0 AR_LEN ε.i SA
-  generalize hS2 : (exec (LWU A3 A0 AR_LEN) ε.i SA).2 = SB at s2 c2 t1 t2 t3 ⊢
+  obtain ⟨u1, u2, u3, u4⟩ := pk_LWU A3 A0 AR_LEN ε.i SA
+  generalize hS2 : (exec (LWU A3 A0 AR_LEN) ε.i SA).2 = SB at s2 c2 t1 t2 t3 u1 u2 u3 u4 ⊢
   rw [exec_boxInt (show A3 < 32 by decide)] at c2 ⊢
-  rw [exec_storeStack (show A3 < 32 by decide) _ _ (by omega) (by omega)] at c2 ⊢
-  have hC := CF.app' s2 (ws := boxWr A3 ++ sdxCode A3 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8))
-    (by simp) (by rfl) (by rfl) c2
+  rw [exec_storeStack (show A3 < 32 by decide) _ (by unfold SmallS; omega)] at c2 ⊢
+  simp only [ssW, u4, p4, hV.virt, if_true, _root_.true_and, Int.toNat_natCast, ite_min, u1, u2, u3, p1, p2, p3]
+    at c2 ⊢
+  have hC := CF.app' s2 (ws := boxWr A3 ++ [wMV (preg st.length) A3]) (by simp) (by rfl) (by rfl) c2
   obtain ⟨cb, cs⟩ := Seg.append.1 hC
   rw [show (boxWr A3).length = 3 from rfl] at cs
   have hr2 := hr'.upd (show A3 ∈ callerSaved by decide) ((BitVec.ofNat 32 n).setWidth 64)
-  generalize updX x' A3 ((BitVec.ofNat 32 n).setWidth 64) = x2 at hr2 ⊢
+  have hx2 : ∀ k, updX x' A3 ((BitVec.ofNat 32 n).setWidth 64) (preg k) = x (preg k) := fun k => by
+    rw [updX_ne _ _ _ _ (nA3 k)]; exact hfr _ (preg_nA0 k) (preg_nT01 k).1 (preg_nT01 k).2
+  generalize updX x' A3 ((BitVec.ofNat 32 n).setWidth 64) = x2 at hr2 hx2 ⊢
   iapply (wp_boxWr (show A3 < 32 by decide) (by decide) (by decide) cb) $$ Hc
   iintro !>
   have hv : IsNum (updX x2 A3 (((x2 A3 <<< 32) >>> 32) ||| x2 S2) A3) := by
     rw [show x2 S2 = INT_BOX from hr2.2.2.2.1]; simp only [updX, A3]; simp; exact boxInt_isNum _
-  iapply (wp_stF (ls := ls) (st := st ++ [x A0]) (j := ε.i.fc.nlocals + st.length) (show A3 < 32 by decide)
-    (by decide) cs (hr2.upd (show A3 ∈ callerSaved by decide) _) (by push_cast; rfl) (by simp; omega) (by omega)
-    (ls' := ls) (st' := st ++ [updX x2 A3 (((x2 A3 <<< 32) >>> 32) ||| x2 S2) A3])
-    ⟨by rw [← hls, List.set_append_right _ _ (by omega)]; simp, rfl⟩) $$ Hj R []
+  generalize hx3 : updX x2 A3 (((x2 A3 <<< 32) >>> 32) ||| x2 S2) = x3 at hv ⊢
+  have hr3 : RegsOk ε x3 ls := hx3 ▸ hr2.upd (show A3 ∈ callerSaved by decide) _
+  ihave R := jResP_agree (y := x3) (fun k _ _ => by rw [← hx3, updX_ne _ _ _ _ (nA3 k), hx2]) $$ R
+  iapply (wp_pushV (pk := s.pkind) (pa := s.parg) (pb := s.pb) (st := st) (rs := A3) (show A3 < 32 by decide) cs
+    (by have := hV.pb; simp only [NPOOL]; omega) (by have := hV.pk; omega) (by have := hV.pa; omega)) $$ Hj R []
   · imodintro; iapply (isNum_valOk hv)
   iintro !> R
-  unfold KF
+  unfold KFP
   simp only [List.length_append, boxWr, List.length_cons, List.length_nil]
-  iapply K $$ %_ %f %ls %(st ++ [_]) %⟨((hr2.upd (show A3 ∈ callerSaved by decide) _).scr _ _), hf, hls, by simp⟩ [] R HV
+  iapply K $$ %_ %f %ls %(st ++ [_]) %⟨hr3.upd (preg_cs _) _, hf, hls, by simp⟩ [] R HV
   iapply (tyOk_pushT (s := SB) (t := AT_INT) (by simp) (by simp) (by simp))
   isplit
   · iapply (tyOk_congr t1 t2 t3) $$ Ht1
@@ -496,11 +527,17 @@ variable [Holds SafeJIT.Jit.wp_rtCall.Stmt]
 variable [Holds SafeJIT.Jit.wp_sdx.Stmt]
 variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 variable [Holds SafeJIT.Sep.rt_get_length_spec.Stmt]
+variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
+variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 omit G HG in
 theorem glA_ext (k : Int) (i : JIn) {s : JS} (h : StW s) : Ext s (exec (glA k) i s).2 :=
   ext_exec (fun σ => @jm_bind_spec _ _ (guardArray A0 k) (glT k) (fun σ => guardArray_spec A0 k σ) (glT_spec k) σ) i h
+
+theorem lsW_lenA (s : JS) (k : Nat) :
+    ({ s with buf := s.buf ++ lsW ε.i.fc.nlocals s A0 k } : JS).buf.length =
+      s.buf.length + (lsW ε.i.fc.nlocals s A0 k).length := by simp
 
 spec_holds wp_GL := by
   iintro #Hj D K #Ht R HV
@@ -509,31 +546,43 @@ spec_holds wp_GL := by
   have e := exec_genGetLength (i := ε.i) (s := s) (k := st.length) (d := (st ++ [a]).length) (pc := pc)
     (by simp) (by omega)
   rw [exec_GL hfb, e] at hc ⊢
-  simp only at hc ⊢
-  have hs1 : StW { s with buf := s.buf ++ ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) } :=
+  simp only [if_pos hA] at hc ⊢
+  have hs1 : StW { s with buf := s.buf ++ lsW ε.i.fc.nlocals s A0 st.length } := StW.app hs (by simp) rfl rfl
+  obtain ⟨c0, c1⟩ := CF.split (by simp) (glA_ext _ ε.i hs1) hc
+  have hC := CF.app hs rfl c0
+  iapply (wp_ld1 (a := a) hr hV.virt hls (by omega) hC) $$ Hj R
+  iintro !> %x' %⟨hr', hx'⟩ R #Ha
+  rw [← lsW_lenA]
+  subst hx'
+  iapply (wp_glA hr'.1 hf hls hms hs1 ⟨hV.1, hV.2, hV.3, hV.4⟩ (p := s) rfl rfl rfl c1) $$ Hj D K Ha [] R HV
+  iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
+  iexact Ht
+
+spec_holds wp_GLG := by
+  iintro #Hj K #Ht R HV
+  ihave %hp := jCtx_frm $$ Hj
+  obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  have e := exec_genGetLength (i := ε.i) (s := s) (k := st.length) (d := (st ++ [a]).length) (pc := pc)
+    (by simp) (by omega)
+  rw [exec_GL hfb, e, lsW_nv hvf] at hc ⊢
+  simp only [if_neg hA] at hc ⊢
+  have hs1 : StW { s with buf := s.buf ++ ldxCode A0 S1 ((ε.i.fc.nlocals + (st.length : Int)) * 8) } :=
     StW.app hs (by simp) rfl rfl
-  have hl : ({ s with buf := s.buf ++ ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8) } : JS).buf.length =
-      s.buf.length + (ldxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)).length := by simp
-  by_cases hA : strategy ε.i pc = S_ARRAY
-  · simp only [if_pos hA] at hc ⊢
-    obtain ⟨c0, c1⟩ := CF.split (by simp) (glA_ext _ ε.i hs1) hc
-    have hC := CF.app hs rfl c0
-    iapply (wp_ld1 (a := a) hr hls (by omega) hC) $$ Hj R
-    iintro !> %x' %⟨hr', hx'⟩ R #Ha
-    rw [← hl]
-    subst hx'
-    iapply (wp_glA hr' hf hls hms hs1 c1) $$ Hj D K Ha [] R HV
-    iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
-    iexact Ht
-  · simp only [if_neg hA] at hc ⊢
-    obtain ⟨c0, c1⟩ := CF.split (by simp) (ext_exec (fun σ => glG_spec _ σ) ε.i hs1) hc
-    have hC := CF.app hs rfl c0
-    iapply (wp_ld1 (a := a) hr hls (by omega) hC) $$ Hj R
-    iintro !> %x' %⟨hr', hx'⟩ R #Ha
-    rw [← hl]
-    iapply (wp_glG hr' hx' hf hls hms hs1 c1) $$ Hj K Ha [] R HV
-    iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
-    iexact Ht
+  obtain ⟨c0, c1⟩ := CF.split (by simp) (ext_exec (fun σ => glG_spec _ σ) ε.i hs1) hc
+  have hC := CF.app hs rfl c0
+  have hja : ε.i.fc.nlocals + st.length < (ls ++ (st ++ [a])).length := by simp; omega
+  have hva : (ls ++ (st ++ [a]))[ε.i.fc.nlocals + st.length] = a := by
+    rw [List.getElem_append_right (by omega)]; simp [hls]
+  iapply (wp_ldF (ls := ls) (st := st ++ [a]) (j := ε.i.fc.nlocals + st.length) (show A0 < 32 by decide)
+    hC hr (by push_cast; rfl) hja (by omega)) $$ Hj R
+  rw [hva]
+  iintro !> R #Ha
+  have hr1 := (hr.scr S1 ((ε.i.fc.nlocals + (st.length : Int)) * 8)).upd (j := A0) (by decide) a
+  rw [show s.buf.length + (ldxCode A0 S1 ((ε.i.fc.nlocals + (st.length : Int)) * 8)).length =
+    ({ s with buf := s.buf ++ ldxCode A0 S1 ((ε.i.fc.nlocals + (st.length : Int)) * 8) } : JS).buf.length by simp]
+  iapply (wp_glG hr1 (by simp [updX, A0]) hf hls hms hs1 hvf c1) $$ Hj K Ha [] R HV
+  iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
+  iexact Ht
 
 end
 

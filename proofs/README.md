@@ -73,7 +73,16 @@ from an initial state of the program is *not stuck*. The process language
   The initial stack (`StackFrame`) lies in `[2^37, 2^56)`. Linux places it below
   `STACK_TOP`, which is 2^38, 2^47, or (on Sv57 before Linux 6.6) up to 2^56, with at
   most 1 GiB of randomization.
-* **The ELF dump** of the binary into Lean (to come).
+* **The ELF loader** (`Proc/Elf.lean`): how an ELF64 executable's entry point and PT_LOAD
+  segments are read from its bytes, and the well-formedness conditions `Elf.Wf` we require
+  (a RISC-V executable without an interpreter, segments inside the file, `filesz ≤ memsz`, no
+  address wrap-around, page-congruent offsets, and disjoint ascending segments).
+* **The raw file dump** `SafeJIT/ElfFile.lean` (`tools/elf2raw.py`), which stores the bytes
+  of `safejit` as 32-byte words. `lake env lean --run tools/CheckElfFile.lean ../safejit`
+  checks it byte-for-byte against the binary. The decoded image `Image.lean` and its
+  generator `tools/elf2lean.py` are *not* trusted: `ElfCheck.lean` proves by
+  `decide +kernel` that reading `ElfFile.file` with `Proc/Elf.lean` gives exactly
+  `Image.entry` and `Image.segments`.
 
 Floating point is *not* trusted. The model's softfloat operations are opaque functions,
 and the engine's safety does not depend on their results: NaN-boxing canonicalizes every
@@ -214,12 +223,21 @@ before it is used.
    It contains the entry point, both PT_LOAD segments as `Segment`s (`segments`), and
    `.text` as a list of decoded `TWord`s (an `Instr` or `ecall`). The tool checks that every
    word decodes uniquely and re-encodes exactly (`tools/check_text.py` gives the coverage
-   report). The top-level goal is `BinarySafe := Safe entry segments`. `ImageFacts.lean` proves:
+   report). The working goal is `BinarySafe := Safe entry segments`. `ImageFacts.lean` proves:
    - `text_fetch`: if the text segment is loaded, then fetching at `textAddr k` returns
      `text[k].encode` and the bytes are executable;
    - `stepOK_text`: one cycle at a non-`ecall` text word is safe, and its effect is
      `Instr.Sem`;
    - `atEcall_text`.
+
+   `tools/elf2raw.py ../safejit` generates `SafeJIT/ElfFile.lean`, the raw bytes of the file.
+   `ElfCheck.lean` proves `Elf.Wf file`, `Elf.entry file = Image.entry` and
+   `Elf.segments file = Image.segments` by `decide +kernel` (word-level comparisons, about
+   80 s), hence `elfSafe_iff : ElfSafe ↔ BinarySafe`, where
+   `ElfSafe := Elf.Wf file ∧ Safe (Elf.entry file) (Elf.segments file)` is the trusted goal.
+   The build is reproducible (`-ffile-prefix-map` in the `Makefile`), so after `make clean`
+   and `make safejit` the three generated files match the committed ones. To regenerate
+   them after changing the C code, run `elf2lean.py`, `elf2syms.py` and `elf2raw.py`.
 
    `tools/elf2syms.py ../safejit` generates `SafeJIT/Symbols.lean` from the ELF symbol
    table and the anonymous `.rodata` strings. Proofs write addresses symbolically:
@@ -288,7 +306,7 @@ before it is used.
        it. `spillsIn lo hi` collects the spills of a code range, for shrink-wrapped
        prologues (`vm_call`'s `vcSv`/`vcSaved`). Address matching uses local equations
        such as `h2 : y 2 = x 2 - 160`. Examples: `main_save`/`main_epi`
-       (`Sep/MainSpec.lean`), `jc_save`/`jc_frees`/`jc_frame` (`Jit/JcEntry`, `Jit/JcFin`),
+       (`Sep/MainSpec.lean`), `gjc_main`/`gjc_fin` (`Jit/GJcE`, `Jit/GJc`),
        `vc_ret`, `vcFr_close` and `vc_deopt` (`Sep/InterpCall`, `Sep/InterpVC`).
        `wordsAt S sv` owns the same slots with any contents (`vm_call`'s not-yet-filled
        `vcSu`, `fmt_e`'s late spills `eLateL`); `sl_words` builds it. `global_index`,
@@ -385,7 +403,8 @@ before it is used.
    `jh_holds` (`Jit/JcSpec.lean`) packages this as the `JH` clause the interpreter assumes.
 7. **Adequacy**: `safe_of_safeN` and its instantiation `binarySafe_of_wp` (done);
    `binarySafe_of_main` reduces `BinarySafe` to the safety of `main`.
-8. **The main theorem**: `memory_safe : BinarySafeOn NoDbg` (`Sep/Safe.lean`) is proven,
+8. **The main theorem**: `memory_safe : BinarySafe` (`Sep/Safe.lean`), for all command-line
+   arguments including the debugging options `--trace-jit`, `--dump-jit` and `--dump-bytecode`, is proven,
    with no `sorry`. It combines `memory_safe_of_cp` (`Sep/Boot.lean`) with the specification of the
    bytecode compiler, `cp_spec : ⊢ CP` (`Sep/CompProg.lean`), once `spec_link` has closed
-   every specification.
+   every specification. `memory_safe_elf : ElfSafe` restates it over the raw ELF file.

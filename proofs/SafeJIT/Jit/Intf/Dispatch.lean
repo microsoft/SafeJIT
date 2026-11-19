@@ -40,8 +40,27 @@ theorem genInsn_ret0 {pc op : Nat} {d : Int} {i : JIn} {s : JS}
           i.tgts.getD (pc + 1) 0 = 0) := fun hF => h ⟨hb, hfb, hF⟩
       rw [h1]; simp only [hF, if_false, ite_self]
   · simp only [hb, if_false, ite_self, Bool.false_eq_true]
+/-- At a jump target nothing is pending. -/
+theorem preInsn_pb_tgt {pc : Nat} {i : JIn} {s : JS} (ht : i.tgts.getD pc 0 ≠ 0) :
+    (preInsn pc i s).pb = (i.fc.depthAt pc).toNat := by
+  unfold preInsn; dsimp only; rw [if_pos ht]; split <;> rfl
+
 section
 variable [G : EngineGS] [HG : HeapGS]
+
+/-- The specification of the code of step `m` of the main loop (at a reachable instruction): the
+stack slots from the pending base on are pending as the compiler's state says. -/
+def SS (ε : JEnv) (Φ : Byte → IP) (m : Nat) : IP := iprop(
+  □ ∀ (x f : Nat → BitVec 64) (ls st : List (BitVec 64)),
+    ⌜(traj ε.i m).1 < ε.i.fc.len ∧ ε.i.fc.depthAt (traj ε.i m).1 = st.length ∧ RegsOk ε x ls ∧
+      FKeep ε.f0 f ∧ ls.length = ε.i.fc.nlocals⌝ -∗
+    tyOk (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2) ls st -∗
+    jResP ε Φ (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2).pkind (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2).parg
+      (preInsn (traj ε.i m).1 ε.i (traj ε.i m).2).pb x ls st -∗ ▷ VC -∗
+    WP (AExpr.run ⟨ipc ε.B (traj ε.i m).2.buf.length, x, f⟩) {{ Φ }})
+
+instance {ε Φ m} : Persistent (SS (G := G) (HG := HG) ε Φ m) := by unfold SS; infer_instance
+
 variable {ε : JEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)}
 
 /-- The forgotten type state says nothing. -/
@@ -73,7 +92,7 @@ macro "opsimp" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" loc:(Lean.Parser.Tactic
 structure SPre (ε : JEnv) (m : Nat) (x f : Nat → BitVec 64) (ls st : List (BitVec 64)) : Prop where
   pc : (traj ε.i m).1 < ε.i.fc.len
   d : ε.i.fc.depthAt (traj ε.i m).1 = st.length
-  r : RegsOk ε x
+  r : RegsOk ε x ls
   f : FKeep ε.f0 f
   ls : ls.length = ε.i.fc.nlocals
   ok : (compile ε.i).failed = false

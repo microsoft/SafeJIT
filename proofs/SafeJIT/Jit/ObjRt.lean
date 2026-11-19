@@ -31,8 +31,8 @@ variable [Holds SafeJIT.Sep.rt_new_object_spec.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- The root shape, out of the globals' invariant in `jRes`. -/
-theorem jRes_root : jRes ε Φ ls st ⊢ □ shapeAt rootShapeA [] ∗ jRes ε Φ ls st := by
-  unfold jRes
+theorem jResM_root : jResM ε Φ ls st ⊢ □ shapeAt rootShapeA [] ∗ jResM ε Φ ls st := by
+  unfold jResM
   iintro ⟨%hN, Hw, Hs, F0, F8, F16, F24, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, HK⟩
   ihave ⟨HS, HL, Hcl⟩ := globalsInv_ic $$ HG
   ihave ⟨#Hr, HS⟩ := shapesInv_root $$ HS
@@ -45,8 +45,19 @@ theorem jRes_root : jRes ε Φ ls st ⊢ □ shapeAt rootShapeA [] ∗ jRes ε �
   isplitl [HJ]; · iexact HJ
   iexact HD
 
+theorem jRes_root : jRes ε Φ ls st ⊢ □ shapeAt rootShapeA [] ∗ jRes ε Φ ls st := by
+  unfold jRes
+  iintro ⟨%lm, %hl, R, #Hl⟩
+  ihave ⟨#Hr, R⟩ := jResM_root $$ R
+  isplitl []; · iexact Hr
+  iexists lm
+  iframe R
+  isplitr
+  · ipureintro; exact hl
+  iexact Hl
+
 omit G HG in
-theorem noW_le : 18 ≤ jeW - 8 + vcW ε.nj (ε.d + 1) := by
+theorem noW_le : 18 ≤ jeW - 14 + vcW ε.nj (ε.d + 1) := by
   unfold vcW vcR; omega
 
 spec_holds wp_NO := by
@@ -62,9 +73,9 @@ spec_holds wp_NO := by
   obtain ⟨e1, e2, e3⟩ := callHelper_types H_NEW_OBJECT ε.i s
   simp only [exec_bind]
   generalize hS4 : (exec (callHelper H_NEW_OBJECT) ε.i s).2 = SD at s4 c4 e1 e2 e3 ⊢
-  rw [exec_storeStack (show A0 < 32 by decide) _ _ (by omega) (by omega)] at c4 ⊢
+  have hvD : SD.virt = false := by rw [← hS4, callHelper_virt, hvf]
+  rw [exec_storeStackM (show A0 < 32 by decide) _ _ hvD (by omega) (by omega)] at c4 ⊢
   ihave ⟨#Hsh, R⟩ := jRes_root $$ R
-  ihave ⟨%hN, Hv, Hsl, Hl, HW, HJ, Hcl⟩ := jRes_frameRt noW_le $$ R
   iapply (wp_rtCallG (W := 18) (Q := iprop(□ shapeAt rootShapeA []))
     (Q2 := fun x' => iprop(∃ p, ⌜x' 10 = objTag ||| p⌝ ∗ objAt p .obj))
     (show H_NEW_OBJECT < 11 by decide) noW_le
@@ -77,10 +88,16 @@ spec_holds wp_NO := by
       iapply K $$ %x' %hcl [Hob] [Hl] HW
       · iexists p; iframe; ipureintro; exact hp
       iexact Hl)
-    hr hs c3) $$ Hj Hsh Hl HW HJ
+    hr hls hs c3) $$ Hj R
+  iintro !> R
+  imodintro
+  ihave ⟨Hl, HW, HJ, Hcl⟩ := jResM_rt noW_le $$ R
+  isplitl []; · iexact Hsh
+  iframe Hl HW HJ
   rw [hS4]
-  iintro !> %x' %hr' ⟨%p, %hp, #Hob⟩ Hl HW HJ
-  ihave R := Hcl $$ %ls %st %hN Hv Hsl Hl HW HJ
+  iintro %x' %hr' ⟨%p, %hp, #Hob⟩ Hl HW HJ
+  ihave R := Hcl $$ Hl HW HJ
+  ihave R := jRes_ofM $$ R
   have hC := CF.app' s4 (ws := sdxCode A0 S1 (((ε.i.fc.nlocals : Int) + st.length) * 8)) (by simp) (by rfl) (by rfl) c4
   iapply (wp_pushF (ls := ls) (st := st) (rs := A0) (show A0 < 32 by decide) (by decide) hC hr'
     (by rw [hls]; push_cast; rfl) (by omega) (by omega)) $$ Hj R []

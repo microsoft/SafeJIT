@@ -16,7 +16,10 @@ SRCS = $(wildcard src/*.c)
 LIBC_START = src/libc/start.S
 # No compressed instructions (RV64G): the verified decoder handles 32-bit words only.
 # Linked at 1 GiB, clear of the Sail platform's CLINT at 32 MiB (see proofs/).
-ARCH_FLAGS = -march=rv64g -mabi=lp64d -Wl,-Ttext-segment=0x40000000
+# src/safejit.ld fixes the layout so that changing jit.c (linked last) moves no other code
+# or data, which would otherwise invalidate address-specific proofs.
+ARCH_FLAGS = -march=rv64g -mabi=lp64d -Wl,-Ttext-segment=0x40000000 -Wl,-T,src/safejit.ld
+LDSCRIPT = src/safejit.ld
 else ifeq ($(ARCH),x86_64)
 CROSS ?=
 RUN ?=
@@ -25,6 +28,7 @@ BUILD = build/x86_64
 SRCS = $(filter-out src/jit.c src/rvdisasm.c,$(wildcard src/*.c)) $(wildcard src/x86_64/*.c)
 LIBC_START = src/libc/x86_64/start.S
 ARCH_FLAGS = -fcf-protection=none
+LDSCRIPT =
 else
 $(error unsupported ARCH=$(ARCH); use riscv64 or x86_64)
 endif
@@ -39,15 +43,18 @@ LIBC_SRCS = $(wildcard src/libc/*.c) $(LIBC_START)
 LIBC_HDRS = $(wildcard src/libc/*.h src/libc/include/*.h src/libc/include/*/*.h)
 LIBC_OBJS = $(patsubst src/libc/%,$(BUILD)/libc/%.o,$(LIBC_SRCS))
 FREESTANDING = $(ARCH_FLAGS) -nostdinc -isystem src/libc/include -isystem $(shell $(CC) -print-file-name=include) \
-  -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-tree-loop-distribute-patterns
+  -nostdlib -static -fno-stack-protector -fno-pie -no-pie -fno-tree-loop-distribute-patterns \
+  -ffile-prefix-map=$(CURDIR)=.
+# (-ffile-prefix-map keeps the build directory out of the debug info, so the binary,
+# which proofs/ dumps byte for byte, is the same in every checkout.)
 
 all: $(BIN)
 
-$(BIN): $(SRCS) $(HDRS) $(LIBC_OBJS)
-	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(SRCS) $(LIBC_OBJS)
+$(BIN): $(SRCS) $(HDRS) $(LIBC_OBJS) $(LDSCRIPT)
+	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(filter-out src/jit.c,$(SRCS)) $(LIBC_OBJS) $(filter src/jit.c,$(SRCS))
 
 # The libc itself is additionally built with -ffreestanding (no builtins).
-$(BUILD)/libc/%.o: src/libc/% $(LIBC_HDRS)
+$(BUILD)/libc/%.o: src/libc/% $(LIBC_HDRS) $(LDSCRIPT)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(FREESTANDING) -ffreestanding -fno-math-errno -c -o $@ $<
 

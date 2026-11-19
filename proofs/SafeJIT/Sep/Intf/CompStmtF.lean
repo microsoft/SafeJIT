@@ -28,8 +28,8 @@ include hE hn
 init clause. -/
 spec_theorem st_3a84 {v g : Nat → BitVec 64} {ls : List Loc} (R : SR3 x v) (hF : FKeep f g)
     (hI : e.Inv (B ++ chOpn L e.sp)) (hC : ChCt e L)
-    (h9 : v 9 = (0x40010000#64 : Addr)) (h18 : v 18 = (0x40010000#64 : Addr)) (h19 : v 19 = (0x40010000#64 : Addr))
-    (h20 : v 20 = (0x40010000#64 : Addr)) :
+    (h9 : v 9 = (0x40018000#64 : Addr)) (h18 : v 18 = (0x40018000#64 : Addr)) (h19 : v 19 = (0x40018000#64 : Addr))
+    (h20 : v 20 = (0x40018000#64 : Addr)) :
     ⊢ STI -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗
       stB3 x f Φ fa src bs s e B L n tb -∗ pSt (x 10) src bs s e ls -∗ lpAt s L -∗
       WP (AExpr.run ⟨&statement_inner+0x564#64, v, g⟩) {{ Φ }}

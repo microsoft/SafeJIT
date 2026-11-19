@@ -34,8 +34,8 @@ theorem globalsAt_read {ns rest vals : List (BitVec 64)} (i : Nat) (h : i < ns.l
     globalsAt ns rest vals ⊢ ⌜ns.length + rest.length = 4096⌝ ∗
       ptsN (gNames + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 ns[i] ∗ □ gName ns[i] ∗
       (ptsN (gNames + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 ns[i] -∗ globalsAt ns rest vals) := by
-  have h' : i < (ns ++ rest).length := by simp; omega
-  have e := args_elem (dq := .own 1) (p := rwPerm) (ns ++ rest) i gNames h'
+  have h' : i < (ns ++ rest.map fun _ => 0).length := by simp; omega
+  have e := args_elem (dq := .own 1) (p := rwPerm) (ns ++ rest.map fun _ => 0) i gNames h'
   rw [List.getElem_append_left h] at e
   unfold globalsAt
   iintro ⟨%hl, Hc, Hn, Hv, #Hns, #Hvs, HPo⟩
@@ -113,15 +113,16 @@ theorem gi_new {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)}
     cases rest with
     | nil => simp at hl1; omega
     | cons r rt => exact ⟨r, rt, rfl⟩
-  have hin : ns.length < (ns ++ r :: rt).length := by simp
+  have hin : ns.length < (ns ++ 0 :: rt.map fun _ => 0).length := by simp
   have hz3 : z 3 = gpAddr := by rw [hz 3 (by decide)]; exact hgp
   have hsh : z 18 <<< 3#6 = BitVec.ofNat 64 (8 * ns.length) := by
     have key : ∀ v : BitVec 64, v <<< 3#6 = v * 8#64 := by intro v; bv_decide
     rw [hz18, key]; apply BitVec.eq_of_toNat_eq; simp; omega
   have hiv : ns.length < vals.length := by omega
-  ihave Hnm := (show bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ r :: rt)) ⊢
-    bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ r :: rt) ++ []) by rw [List.append_nil]) $$ Hnm
-  ihave ⟨Hn1, Hncl⟩ := arr_set (ns ++ r :: rt) [] ns.length gNames hin $$ Hnm
+  ihave Hnm := (show bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ (r :: rt).map fun _ => 0)) ⊢
+    bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ 0 :: rt.map fun _ => 0) ++ []) by
+      rw [List.map_cons, List.append_nil]) $$ Hnm
+  ihave ⟨Hn1, Hncl⟩ := arr_set (ns ++ 0 :: rt.map fun _ => 0) [] ns.length gNames hin $$ Hnm
   ihave Hvl := (show bytesQ gVals (.own 1) rwPerm (wordsBytes vals) ⊢
     bytesQ gVals (.own 1) rwPerm (wordsBytes vals ++ []) by rw [List.append_nil]) $$ Hvl
   ihave ⟨Hv1, Hvcl⟩ := arr_set vals [] ns.length gVals hiv $$ Hvl
@@ -159,8 +160,8 @@ theorem gi_new {z : Nat → BitVec 64} {ns rest vals : List (BitVec 64)}
   · ipureintro; simp at hl1 ⊢; omega
   iframe Hcnt
   isplitl [Hn1]
-  · iapply (show bytesQ gNames (.own 1) rwPerm (wordsBytes ((ns ++ r :: rt).set ns.length (z 19)) ++ []) ⊢
-      bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ [x 10] ++ rt)) by
+  · iapply (show bytesQ gNames (.own 1) rwPerm (wordsBytes ((ns ++ 0 :: rt.map fun _ => 0).set ns.length (z 19)) ++ []) ⊢
+      bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ [x 10] ++ rt.map fun _ => 0)) by
         rw [list_set_mid, hz19, List.append_nil])
     iexact Hn1
   isplitl [Hv1]
@@ -403,7 +404,7 @@ def natTbl : List (BitVec 64) :=
 def natNames : List (List Byte) := [sb "print", sb "sqrt", sb "floor", sb "Array", sb "push", sb "clock"]
 
 omit G HG in
-theorem natTbl_img : (postText.drop 8032).take (wordsBytes natTbl).length = wordsBytes natTbl := by decide +kernel
+theorem natTbl_img : (postText.drop 7392).take (wordsBytes natTbl).length = wordsBytes natTbl := by decide +kernel
 
 omit G HG in
 theorem natTbl_name : ∀ j, j < 6 → natTbl[2 * j]? = some (&"print"#64 + BitVec.ofNat 64 (8 * j)) := by
@@ -421,7 +422,7 @@ theorem natTbl_fn (j : Nat) (hj : j < 6) : ∃ fp, natTbl[2 * j + 1]? = some fp 
 
 omit G HG in
 theorem natNames_img : ∀ j, j < 6 →
-    (postText.drop (3672 + 8 * j)).take ((natNames.getD j []).length + 1) = natNames.getD j [] ++ [0] := by
+    (postText.drop (3392 + 8 * j)).take ((natNames.getD j []).length + 1) = natNames.getD j [] ++ [0] := by
   decide +kernel
 
 omit G HG in
@@ -434,11 +435,11 @@ theorem nat_gName {pm : Perm} (j : Nat) (hj : j < 6) :
       ⌜pm.r = true⌝ := by
   unfold rtCtx
   iintro ⟨%hpm, -, -, -, -, HI⟩
-  ihave H := roImg_str (pm := pm) (3672 + 8 * j) _ (natNames_img j hj) (by unfold postTextLen; omega) $$ HI
+  ihave H := roImg_str (pm := pm) (3392 + 8 * j) _ (natNames_img j hj) (by unfold postTextLen; omega) $$ HI
   isplitl [H]
   · unfold cstrQ
     isplitl []; · ipureintro; exact (natNames_ok j hj).1
-    rw [show &"print"#64 + BitVec.ofNat 64 (8 * j) = &_etext#64 + BitVec.ofNat 64 (3672 + 8 * j) by
+    rw [show &"print"#64 + BitVec.ofNat 64 (8 * j) = &_etext#64 + BitVec.ofNat 64 (3392 + 8 * j) by
       apply BitVec.eq_of_toNat_eq; simp; omega]
     iexact H
   · ipureintro; exact hpm
@@ -447,8 +448,8 @@ theorem nat_gName {pm : Perm} (j : Nat) (hj : j < 6) :
 theorem natTbl_ro {pm : Perm} : rtCtx pm ⊢ bytesQ &natives#64 .discard pm (wordsBytes natTbl) := by
   unfold rtCtx
   iintro ⟨-, -, -, -, -, HI⟩
-  have L := roImg_bytes (pm := pm) 8032 (wordsBytes natTbl) natTbl_img (by unfold postTextLen; omega)
-  rw [show (&_etext#64 + BitVec.ofNat 64 8032) = &natives#64 by decide] at L
+  have L := roImg_bytes (pm := pm) 7392 (wordsBytes natTbl) natTbl_img (by unfold postTextLen; omega)
+  rw [show (&_etext#64 + BitVec.ofNat 64 7392) = &natives#64 by decide] at L
   iapply L $$ HI
 
 omit HG in

@@ -13,7 +13,9 @@ them. Every step of the main loop preserves this (they are only ever `set`).
 namespace SafeJIT.Jit
 
 def TL (i : JIn) (s : JS) : Prop :=
-  s.stype.length = i.fc.maxStack ∧ s.ssrc.length = i.fc.maxStack ∧ s.ltype.length = max i.fc.nlocals 1
+  s.stype.length = i.fc.maxStack ∧ s.ssrc.length = i.fc.maxStack ∧ s.ltype.length = max i.fc.nlocals 1 ∧
+  s.pkind.length = max i.fc.maxStack 1 ∧ s.parg.length = max i.fc.maxStack 1 ∧
+  s.spk.length = NPOOL ∧ s.spa.length = NPOOL
 
 attribute [local spec] ADD SUB SLT SLTU XOR OR AND MUL DIV REM ADDW SUBW SLLW SRLW SRAW ADDI SLTIU XORI ANDI
   SLLI SRLI ADDIW LD LWU SD SW LUI JALR SEXT_W FADD_D FSUB_D FMUL_D FDIV_D FNEG_D FLE_D FLT_D FEQ_D FCVT_D_W
@@ -58,12 +60,61 @@ theorem jumpToPcUnless_spec (f a b t) :
     ⦃fun i s => ⌜TL i s⌝⦄ (jumpToPcUnless f a b t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [jumpToPcUnless] <;> tl
 theorem deoptIf_spec (f a b) : ⦃fun i s => ⌜TL i s⌝⦄ (deoptIf f a b) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [deoptIf] <;> tl
+theorem spillN_spec (l n) : ⦃fun i s => ⌜TL i s⌝⦄ (spillN l n) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [spillN] <;> tl
+  | succ n ih => mvcgen [spillN, ih] <;> tl
+theorem fillN_spec (l n) : ⦃fun i s => ⌜TL i s⌝⦄ (fillN l n) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [fillN] <;> tl
+  | succ n ih => mvcgen [fillN, ih] <;> tl
+attribute [local spec] spillN_spec fillN_spec
+theorem spillLocals_spec : ⦃fun i s => ⌜TL i s⌝⦄ spillLocals ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [spillLocals, nlreg] <;> tl
+theorem fillLocals_spec : ⦃fun i s => ⌜TL i s⌝⦄ fillLocals ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [fillLocals, nlreg] <;> tl
+attribute [local spec] spillLocals_spec fillLocals_spec
 theorem callHelper_spec (h) : ⦃fun i s => ⌜TL i s⌝⦄ (callHelper h) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [callHelper] <;> tl
+theorem loadLocal_spec (r l) : ⦃fun i s => ⌜TL i s⌝⦄ (loadLocal r l) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [loadLocal] <;> tl
+theorem boxInt_spec (r) : ⦃fun i s => ⌜TL i s⌝⦄ (boxInt r) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [boxInt] <;> tl
+attribute [local spec] loadLocal_spec boxInt_spec
+theorem loadConst_spec (r v) : ⦃fun i s => ⌜TL i s⌝⦄ (loadConst r v) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [loadConst] <;> tl
+attribute [local spec] loadConst_spec
 theorem loadStack_spec (r k) : ⦃fun i s => ⌜TL i s⌝⦄ (loadStack r k) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [loadStack] <;> tl
+theorem setPending_spec (k t a) : ⦃fun i s => ⌜TL i s⌝⦄ (setPending k t a) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [setPending] <;> tl
+attribute [local spec] setPending_spec
 theorem storeStack_spec (r k t) : ⦃fun i s => ⌜TL i s⌝⦄ (storeStack r k t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [storeStack] <;> tl
+theorem materialize_spec (k t a) : ⦃fun i s => ⌜TL i s⌝⦄ (materialize k t a) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [materialize] <;> tl
+attribute [local spec] materialize_spec
+theorem flushN_spec (k n) : ⦃fun i s => ⌜TL i s⌝⦄ (flushN k n) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [flushN] <;> tl
+  | succ n ih => mvcgen [flushN, ih] <;> tl
+attribute [local spec] flushN_spec
+theorem flushBelow_spec (n) : ⦃fun i s => ⌜TL i s⌝⦄ (flushBelow n) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [flushBelow] <;> tl
+theorem convLocal_spec (l k n) : ⦃fun i s => ⌜TL i s⌝⦄ (convLocal l k n) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [convLocal] <;> tl
+  | succ n ih => mvcgen [convLocal, ih] <;> tl
+theorem stubN_spec (k n) : ⦃fun i s => ⌜TL i s⌝⦄ (stubN k n) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [stubN] <;> tl
+  | succ n ih => mvcgen [stubN, ih] <;> tl
+theorem snapN_spec (k n) : ⦃fun i s => ⌜TL i s⌝⦄ (snapN k n) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [snapN] <;> tl
+  | succ n ih => mvcgen [snapN, ih] <;> tl
+theorem virtKeep_spec (pc op d) : ⦃fun i s => ⌜TL i s⌝⦄ (virtKeep pc op d) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [virtKeep] <;> tl
+attribute [local spec] flushBelow_spec convLocal_spec stubN_spec snapN_spec virtKeep_spec
 theorem refine_spec (k t) : ⦃fun i s => ⌜TL i s⌝⦄ (refine k t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [refine] <;> tl
 theorem forgetAll_spec : ⦃fun i s => ⌜TL i s⌝⦄ forgetAll ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
@@ -79,9 +130,8 @@ theorem guardArray_spec (r k) : ⦃fun i s => ⌜TL i s⌝⦄ (guardArray r k) �
 theorem loadDouble_spec (r k) : ⦃fun i s => ⌜TL i s⌝⦄ (loadDouble r k) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [loadDouble] <;> tl
 theorem canonNan_spec (r) : ⦃fun i s => ⌜TL i s⌝⦄ (canonNan r) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [canonNan] <;> tl
-theorem boxInt_spec (r) : ⦃fun i s => ⌜TL i s⌝⦄ (boxInt r) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [boxInt] <;> tl
 theorem boxBool_spec (r) : ⦃fun i s => ⌜TL i s⌝⦄ (boxBool r) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [boxBool] <;> tl
-attribute [local spec] guardInt_spec guardBool_spec guardArray_spec loadDouble_spec canonNan_spec boxInt_spec
+attribute [local spec] guardInt_spec guardBool_spec guardArray_spec loadDouble_spec canonNan_spec
   boxBool_spec
 theorem genIntArith_spec (op) : ⦃fun i s => ⌜TL i s⌝⦄ (genIntArith op) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [genIntArith] <;> tl
@@ -137,7 +187,7 @@ theorem clearPcMap_spec (a k) : ⦃fun i s => ⌜TL i s⌝⦄ (clearPcMap a k) �
   | succ k ih => mvcgen [clearPcMap, ih] <;> tl
 attribute [local spec] genStub_spec clearPcMap_spec
 theorem genStep_spec (pc) : ⦃fun i s => ⌜TL i s⌝⦄ (genStep pc) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
-  mvcgen [genStep] <;> tl
+  mvcgen [genStep, genBody] <;> tl
 
 end TL
 

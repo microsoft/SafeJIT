@@ -26,10 +26,10 @@ omit HG in
 theorem rtCtx_sdRo {pm : Perm} : rtCtx pm ⊢ sdRo pm := by
   refine rtCtx_ro.trans ?_
   unfold roImg
-  refine (bytesQ_split postText 0xc00 _).1.trans (sep_elim_right.trans ?_)
+  refine (bytesQ_split postText 0xae8 _).1.trans (sep_elim_right.trans ?_)
   rw [postText_length, Nat.min_eq_left (by decide)]
   refine (bytesQ_split _ 8 _).1.trans (sep_elim_left.trans ?_)
-  rw [show (postText.drop 0xc00).take 8 = [73, 110, 102, 105, 110, 105, 116, 121] by decide +kernel]
+  rw [show (postText.drop 0xae8).take 8 = [73, 110, 102, 105, 110, 105, 116, 121] by decide +kernel]
   exact .rfl
 section nm
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}

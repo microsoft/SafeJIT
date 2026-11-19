@@ -365,9 +365,10 @@ theorem vc_deopt {y g : Nat → BitVec 64} {L pc : Nat} {ls st : List (BitVec 64
   icases Hfa with ⟨%hfa, F0, F8, F16, F20, F24, Hv, Hsl⟩
   unfold vcSu
   sl_unsave Hu
-  have hb : x 2 - 160 - BitVec.ofNat 64 (8 * 4) = x 2 - BitVec.ofNat 64 (8 * vcW nj d) +
-      BitVec.ofNat 64 (8 * (vcW nj d - vcF - 4)) := by rw [hF]; bv_omega
-  ihave ⟨H7, H8⟩ := (slots_split_top 4 (by omega) hb).1 $$ H7
+  have h170 : 170 ≤ vcW nj d - vcF := by unfold vcW vcR jcW; omega
+  have hb : x 2 - 160 - BitVec.ofNat 64 (8 * 170) = x 2 - BitVec.ofNat 64 (8 * vcW nj d) +
+      BitVec.ofNat 64 (8 * (vcW nj d - vcF - 170)) := by rw [hF]; bv_omega
+  ihave ⟨H7, H8⟩ := (slots_split_top 170 h170 hb).1 $$ H7
   sl_step Hc
   sl_step Hc
   try any_goals (first | (rw [h2]; bv_omega) | bv_omega)
@@ -384,11 +385,13 @@ theorem vc_deopt {y g : Nat → BitVec 64} {L pc : Nat} {ls st : List (BitVec 64
   sl_step Hc
   sl_regs w hw
   have hwL : Clobbers x w loopRegs := by rw [← hw]; lclob h4
-  iapply handle_deopt_spec (x := w) (by subst hw; sl_simp; try exact h0) rfl (by subst hw; sl_simp; rw [h2]; bv_omega)
-    (by subst hw; sl_simp; rw [h2]; bv_omega) (by subst hw; sl_simp; rw [h2]; bv_omega) $$ Hc HRo Ho [F0] [H8] HW
-  · subst hw; sl_simp; rw [h2]; iapply ptsN_mv (by bv_omega) $$ F0
+  iapply handle_deopt_spec (x := w) (pm := pm) (pc := pc) (fr := x 2 - 144)
+    (by subst hw; sl_simp; try exact h0) (by subst hw; sl_simp; try exact h3)
+    (by subst hw; sl_simp; rw [h2]; bv_omega)
+    (by subst hw; sl_simp; rw [h2]; bv_omega) (by subst hw; sl_simp; rw [h2]; bv_omega)
+    (by bv_omega) (by have := hfa.2.1; omega) $$ HC HRo Ho F0 F16 [H8] HW
   · subst hw; sl_simp; rw [h2]; iapply slots_mv (by bv_omega) $$ H8
-  iintro %x1 %hc1 F0 H8 HW
+  iintro %x1 %f1 %⟨hc1, hg1⟩ F0 F16 H8 HW
   sl_ret hw
   have hx1 : Clobbers x x1 loopRegs :=
     hwL.trans (hc1.mono fun _ h => lr_of_cs (List.mem_cons_of_mem _ h))
@@ -396,18 +399,17 @@ theorem vc_deopt {y g : Nat → BitVec 64} {L pc : Nat} {ls st : List (BitVec 64
     ((hc1 0 (by decide)).trans (by rw [← hw]; sl_simp; try exact h0))
     ((hc1 3 (by decide)).trans (by rw [← hw]; sl_simp; try exact h3)) hx1
     ((hc1 2 (by decide)).trans (by rw [← hw]; sl_simp; try exact h2))
-    ((hc1 19 (by decide)).trans (by rw [← hw]; sl_simp; try exact h19)) hg hpc hm $$ HR
+    ((hc1 19 (by decide)).trans (by rw [← hw]; sl_simp; try exact h19)) (hg.trans hg1) hpc hm $$ HR
     [F0 F8 F16 F20 F24 Hv Hsl] HW [H1 H5 H7 H8 Hs Hu_8 Hu_20 Hu_24 Hu_25 Hu_26 Hu_27 HG HJ HD HK]
   · unfold frameAt
     isplitr; · ipureintro; exact hfa
-    isplitl [F0]; · subst hw; sl_simp; rw [h2]; iapply ptsN_mv (by bv_omega) $$ F0
     iframe
   unfold rsFrX
   iframe H1 H5 HG HJ HD HK
   sl_saved U : savedAt (x 2 - 160) x vcDeoptL
   isplitl [Hs U]
   · iapply vcSaved_mk; iframe
-  iapply (slots_split_top 4 (by omega) hb).2; iframe H7
+  iapply (slots_split_top 170 h170 hb).2; iframe H7
   subst hw; sl_simp; rw [h2]; iapply slots_mv (by bv_omega) $$ H8
 
 set_option maxHeartbeats 16000000 in
@@ -1099,7 +1101,7 @@ theorem vc_args {y g : Nat → BitVec 64} {vs : List (BitVec 64)} {n c : Nat}
 omit HG in
 theorem vmRo_E {E : Addr} {ob : List Byte} :
     vmRo E ob ⊢ ⌜E.toNat ≤ 2 ^ 47⌝ ∗ ptsN vmEndA .discard rwPerm 8 E := by
-  unfold vmRo; iintro ⟨%h, H, -⟩; iframe H; ipureintro; exact h.2.2.2.1
+  unfold vmRo; iintro ⟨%h, H, -⟩; iframe H; ipureintro; exact h.2.2
 
 set_option maxHeartbeats 4000000 in
 theorem vc_ovf' {y g : Nat → BitVec 64} (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * vcW nj d ≤ (x 2).toNat)

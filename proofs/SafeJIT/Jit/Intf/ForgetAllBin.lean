@@ -1,6 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Memset
-import SafeJIT.Jit.Intf.GuardBin
+import SafeJIT.Jit.JState
 
 /-! The interface of `SafeJIT.Jit.ForgetAllBin`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/

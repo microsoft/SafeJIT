@@ -1,18 +1,11 @@
 import SafeJIT.HoldsLink
+import SafeJIT.ElfCheck
 import SafeJIT.Sep.Boot
 import SafeJIT.Sep.CompProg
 import SafeJIT.Jit.Arith
 import SafeJIT.Jit.ArrElem
 import SafeJIT.Jit.ArrOps
 import SafeJIT.Jit.ArrSet
-import SafeJIT.Jit.BinopCmp
-import SafeJIT.Jit.BinopDbl
-import SafeJIT.Jit.BinopFr
-import SafeJIT.Jit.BinopGen
-import SafeJIT.Jit.BinopInt
-import SafeJIT.Jit.BinopMd
-import SafeJIT.Jit.BinopTl
-import SafeJIT.Jit.BinopTop
 import SafeJIT.Jit.Call
 import SafeJIT.Jit.Cond
 import SafeJIT.Jit.DblOps
@@ -21,46 +14,15 @@ import SafeJIT.Jit.Dispatch
 import SafeJIT.Jit.Emit
 import SafeJIT.Jit.Enter
 import SafeJIT.Jit.ForgetAllBin
-import SafeJIT.Jit.GuardArrBin
-import SafeJIT.Jit.GuardBin
-import SafeJIT.Jit.GuardIntBin
-import SafeJIT.Jit.IcCheckBin
 import SafeJIT.Jit.IntOps
 import SafeJIT.Jit.Inv
-import SafeJIT.Jit.JcBinop
-import SafeJIT.Jit.JcCall
-import SafeJIT.Jit.JcCase
-import SafeJIT.Jit.JcCond
-import SafeJIT.Jit.JcDisp
-import SafeJIT.Jit.JcElem
-import SafeJIT.Jit.JcEntry
-import SafeJIT.Jit.JcExit
-import SafeJIT.Jit.JcFin
-import SafeJIT.Jit.JcFrame
-import SafeJIT.Jit.JcHead
-import SafeJIT.Jit.JcIter
-import SafeJIT.Jit.JcLen
-import SafeJIT.Jit.JcLoop
-import SafeJIT.Jit.JcNew
-import SafeJIT.Jit.JcObj
-import SafeJIT.Jit.JcOps
-import SafeJIT.Jit.JcPro
-import SafeJIT.Jit.JcRet
-import SafeJIT.Jit.JcSet
+import SafeJIT.Jit.JcDbg
 import SafeJIT.Jit.JcSpec
-import SafeJIT.Jit.JcStep
-import SafeJIT.Jit.JcUnop
-import SafeJIT.Jit.JcUnopI
 import SafeJIT.Jit.JtpBin
 import SafeJIT.Jit.LdxBin
 import SafeJIT.Jit.Li
 import SafeJIT.Jit.LiBin
-import SafeJIT.Jit.LoadDblBin
-import SafeJIT.Jit.LoadStackBin
 import SafeJIT.Jit.NewArr
-import SafeJIT.Jit.ObjOpBin
-import SafeJIT.Jit.ObjOpSet
-import SafeJIT.Jit.ObjOpTop
 import SafeJIT.Jit.ObjRt
 import SafeJIT.Jit.Ops
 import SafeJIT.Jit.PatchBin
@@ -125,6 +87,8 @@ import SafeJIT.Sep.CompStmtPP
 import SafeJIT.Sep.CompTok
 import SafeJIT.Sep.CompTokIs
 import SafeJIT.Sep.CompVarDecl
+import SafeJIT.Sep.Disasm
+import SafeJIT.Sep.RvDisasm
 import SafeJIT.Sep.Eq
 import SafeJIT.Sep.Fmt
 import SafeJIT.Sep.FmtE
@@ -284,6 +248,10 @@ spec_link SafeJIT.Sep.strtod_spec
 spec_link SafeJIT.Sep.tn_5c4
 spec_link SafeJIT.Sep.ts_entry
 spec_link SafeJIT.Sep.to_string_spec
+spec_link SafeJIT.Sep.print_value_spec
+spec_link SafeJIT.Sep.disasm_insn_spec
+spec_link SafeJIT.Sep.disasm_function_spec
+spec_link SafeJIT.Sep.rv_disasm_spec
 spec_link SafeJIT.Sep.to_number_spec
 spec_link SafeJIT.Sep.to_int32_spec
 spec_link SafeJIT.Sep.bo_int
@@ -319,6 +287,13 @@ spec_link SafeJIT.Sep.op_set_local
 spec_link SafeJIT.Sep.run_adv
 spec_link SafeJIT.Jit.wp_exit
 spec_link SafeJIT.Jit.wp_stub
+spec_link SafeJIT.Jit.wp_boxWr
+spec_link SafeJIT.Jit.wp_pushV
+spec_link SafeJIT.Jit.wp_fetch
+spec_link SafeJIT.Jit.wp_flushW
+spec_link SafeJIT.Jit.wp_flushBelow
+spec_link SafeJIT.Jit.wp_mvW
+spec_link SafeJIT.Jit.wp_convLocal
 spec_link SafeJIT.Jit.wp_CONST
 spec_link SafeJIT.Jit.wp_DUP
 spec_link SafeJIT.Jit.wp_DUP2
@@ -349,9 +324,8 @@ spec_link SafeJIT.Jit.scr_guardInt
 spec_link SafeJIT.Jit.wp_BinIA
 spec_link SafeJIT.Jit.wp_BinIC
 spec_link SafeJIT.Jit.wp_BinIF
-spec_link SafeJIT.Jit.wp_boxWr
 spec_link SafeJIT.Jit.wp_ld2
-spec_link SafeJIT.Jit.scrR_ldD
+spec_link SafeJIT.Jit.scrF_ldD
 spec_link SafeJIT.Jit.scr_FCVT_D_W
 spec_link SafeJIT.Jit.scr_FMV_X_D
 spec_link SafeJIT.Jit.scr_SRLI
@@ -362,10 +336,13 @@ spec_link SafeJIT.Jit.wp_canonNan
 spec_link SafeJIT.Jit.wp_Un
 spec_link SafeJIT.Jit.wp_ld1
 spec_link SafeJIT.Jit.wp_GL
+spec_link SafeJIT.Jit.wp_GLG
 spec_link SafeJIT.Jit.wp_guardArray
 spec_link SafeJIT.Jit.wp_GE
+spec_link SafeJIT.Jit.wp_GEG
 spec_link SafeJIT.Jit.wp_arrIdx
 spec_link SafeJIT.Jit.wp_SE
+spec_link SafeJIT.Jit.wp_SEG
 spec_link SafeJIT.Sep.op_bin
 spec_link SafeJIT.Sep.op_getlen
 spec_link SafeJIT.Sep.op_jif
@@ -387,107 +364,15 @@ spec_link SafeJIT.Jit.SS_all
 spec_link SafeJIT.Jit.put_bin
 spec_link SafeJIT.Jit.li_bin
 spec_link SafeJIT.Jit.patch_bin
-spec_link SafeJIT.Jit.deopt_bin
-spec_link SafeJIT.Jit.guard_bool_bin
-spec_link SafeJIT.Jit.guard_int_bin
-spec_link SafeJIT.Jit.jtp_bin
 spec_link SafeJIT.Jit.ldx_bin
 spec_link SafeJIT.Jit.sdx_bin
-spec_link SafeJIT.Jit.load_stack_bin
-spec_link SafeJIT.Jit.load_double_bin
-spec_link SafeJIT.Jit.gb_st
-spec_link SafeJIT.Jit.gb_st0
-spec_link SafeJIT.Jit.w_deopt
-spec_link SafeJIT.Jit.w_gint
-spec_link SafeJIT.Jit.w_ldbl
-spec_link SafeJIT.Jit.w_ldstack
-spec_link SafeJIT.Jit.w_li
-spec_link SafeJIT.Jit.w_patch
-spec_link SafeJIT.Jit.w_put
-spec_link SafeJIT.Jit.w_sdx
-spec_link SafeJIT.Jit.gb_boxBool
-spec_link SafeJIT.Jit.gb_boxInt
-spec_link SafeJIT.Jit.gb_br
-spec_link SafeJIT.Jit.gb_jtp
-spec_link SafeJIT.Jit.gb_op1
-spec_link SafeJIT.Jit.gb_op2
-spec_link SafeJIT.Jit.gb_ovf
-spec_link SafeJIT.Jit.gb_putBool
-spec_link SafeJIT.Jit.gb_ushr
-spec_link SafeJIT.Jit.gb_cEQ
-spec_link SafeJIT.Jit.gb_cGE
-spec_link SafeJIT.Jit.gb_cGT
-spec_link SafeJIT.Jit.gb_cLE
-spec_link SafeJIT.Jit.gb_cLT
-spec_link SafeJIT.Jit.gb_cNE
-spec_link SafeJIT.Jit.gb_div
-spec_link SafeJIT.Jit.gb_mod
-spec_link SafeJIT.Jit.gb_mul
-spec_link SafeJIT.Jit.gb_int
-spec_link SafeJIT.Jit.gb_dbl
-spec_link SafeJIT.Jit.gb_gen
 spec_link SafeJIT.Jit.strategy_spec
-spec_link SafeJIT.Jit.gen_binop_bin
+spec_link SafeJIT.Jit.jc_dbg
+spec_link SafeJIT.Jit.jc_fail
 spec_link SafeJIT.Jit.jit_enter_spec
 spec_link SafeJIT.Jit.jit_has_entry_spec
 spec_link SafeJIT.Sep.memset_spec
 spec_link SafeJIT.Jit.forget_all_bin
-spec_link SafeJIT.Jit.guard_array_bin
-spec_link SafeJIT.Jit.jc_getg
-spec_link SafeJIT.Jit.jc_tail
-spec_link SafeJIT.Jit.jc_tail2
-spec_link SafeJIT.Jit.w_ldx
-spec_link SafeJIT.Jit.jc_const
-spec_link SafeJIT.Jit.jc_dup
-spec_link SafeJIT.Jit.jc_dup2
-spec_link SafeJIT.Jit.jc_getl
-spec_link SafeJIT.Jit.jc_jmp
-spec_link SafeJIT.Jit.jc_setg
-spec_link SafeJIT.Jit.jc_setl
-spec_link SafeJIT.Jit.w_jtp
-spec_link SafeJIT.Jit.w_lix
-spec_link SafeJIT.Jit.ic_check_bin
-spec_link SafeJIT.Jit.jc_binop
-spec_link SafeJIT.Jit.jc_call
-spec_link SafeJIT.Jit.jc_post
-spec_link SafeJIT.Jit.jc_test
-spec_link SafeJIT.Jit.jc_put4
-spec_link SafeJIT.Jit.jc_ui_bnot
-spec_link SafeJIT.Jit.jc_ui_incdec
-spec_link SafeJIT.Jit.jc_ui_neg
-spec_link SafeJIT.Jit.jc_ui_not
-spec_link SafeJIT.Jit.jc_ui_tonum
-spec_link SafeJIT.Jit.jc_un_gen
-spec_link SafeJIT.Jit.jc_unop
-spec_link SafeJIT.Jit.w_gbool
-spec_link SafeJIT.Jit.jc_glen
-spec_link SafeJIT.Jit.w_garr
-spec_link SafeJIT.Jit.jc_gelem
-spec_link SafeJIT.Jit.jc_selem
-spec_link SafeJIT.Jit.jc_disp
-spec_link SafeJIT.Jit.jc_cjump
-spec_link SafeJIT.Jit.jc_new
-spec_link SafeJIT.Jit.jc_ret
-spec_link SafeJIT.Jit.jc_case
-spec_link SafeJIT.Jit.oo_get
-spec_link SafeJIT.Jit.oo_new
-spec_link SafeJIT.Jit.w_oicc
-spec_link SafeJIT.Jit.w_oldst
-spec_link SafeJIT.Jit.w_oli
-spec_link SafeJIT.Jit.w_opatch
-spec_link SafeJIT.Jit.w_oput
-spec_link SafeJIT.Jit.w_osdx
-spec_link SafeJIT.Jit.oo_set
-spec_link SafeJIT.Jit.gen_obj_op_bin
-spec_link SafeJIT.Jit.jc_obj
-spec_link SafeJIT.Jit.jc_head
-spec_link SafeJIT.Jit.w_forgetAll
-spec_link SafeJIT.Jit.jc_step
-spec_link SafeJIT.Jit.jc_loop
-spec_link SafeJIT.Jit.jc_body
-spec_link SafeJIT.Jit.jc_main
-spec_link SafeJIT.Jit.jc_fix
-spec_link SafeJIT.Jit.jc_fin
 spec_link SafeJIT.Sep.op_call
 spec_link SafeJIT.Sep.op_return
 spec_link SafeJIT.Sep.vc_ret
@@ -632,10 +517,15 @@ spec_link SafeJIT.Sep.cp_spec
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
 
-/-- **Memory safety of `safejit`.**  Started on any arguments without the debugging options
-and on any file system, the `safejit` executable never gets stuck: it never executes an
-invalid instruction, never accesses memory outside the mappings it is allowed to access, and
-only makes well-formed system calls — including in the code its JIT compiler generates. -/
-theorem memory_safe : BinarySafeOn NoDbg := memory_safe_of_cp (by intro _ _; exact cp_spec)
+/-- **Memory safety of `safejit`.**  Started on any arguments (including the debugging options
+`--trace-jit`, `--dump-jit` and `--dump-bytecode`) and on any file system, the `safejit`
+executable never gets stuck: it never executes an invalid instruction, never accesses memory
+outside the mappings it is allowed to access, and only makes well-formed system calls —
+including in the code its JIT compiler generates. -/
+theorem memory_safe : BinarySafe := memory_safe_of_cp (by intro _ _; exact cp_spec)
+
+/-- `memory_safe`, stated over the raw bytes of the `safejit` file (`ElfFile.file`) read through
+the ELF semantics of `Proc/Elf.lean`, so the decoded image `Image.lean` need not be trusted. -/
+theorem memory_safe_elf : ElfSafe := elfSafe_iff.2 memory_safe
 
 end SafeJIT.Sep

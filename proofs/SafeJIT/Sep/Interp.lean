@@ -27,16 +27,16 @@ abbrev optA : Addr := &opt#64
 def cdIs (d : Nat) : IP := ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d)
 
 /-- The interpreter's read-only globals: `vm_stack_end = E`, the options `opt`, whose
-bytes are `ob`, and `vm_stack = E - 8 MiB`. For now `opt.trace_jit` and `opt.dump_jit` are off. -/
+bytes are `ob`, and `vm_stack = E - 8 MiB`. -/
 def vmRo (E : Addr) (ob : List Byte) : IP := iprop(
-  ⌜ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ E.toNat % 8 = 0 ∧ E.toNat ≤ 2 ^ 47 ∧ ob.getD 13 0 = 0⌝ ∗
+  ⌜ob.length = 16 ∧ E.toNat % 8 = 0 ∧ E.toNat ≤ 2 ^ 47⌝ ∗
   ptsN vmEndA .discard rwPerm 8 E ∗ bytesQ optA .discard rwPerm ob ∗
   ptsN &vm_stack#64 .discard rwPerm 8 (E - 0x800000#64))
 
 instance {E ob} : Persistent (vmRo E ob) := by unfold vmRo; infer_instance
 
 /-- The deepest native stack `jit_compile` may use. -/
-def jcW : Nat := 4096
+def jcW : Nat := 40000
 /-- Enough native stack for any runtime function the interpreter calls. -/
 def vcR (nj : Nat) : Nat := natW nj + boW nj + uoW nj + geW nj + seW nj + 172 + 24 + jcW
 /-- The native stack `vm_call` needs at `call_depth = d`. -/

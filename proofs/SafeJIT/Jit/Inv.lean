@@ -8,8 +8,10 @@ set_option linter.unusedSectionVars false
 # The invariant of JIT code
 
 While the JIT code of a call runs, the registers hold the pinned values set up by the prologue,
-and the VM frame in memory is always a consistent interpreter state: the code keeps no values in
-registers across bytecode instructions. On top of that, the compiler's type facts hold of the
+and the first `NLREG` locals live in the registers `locRegs` (`LocOk`). Apart from the register
+locals, whose slots may be stale, the VM frame in memory is a consistent interpreter state
+(`jRes`); spilling the register locals makes it fully consistent (`jResM`), which is what the
+runtime functions and the deopt exit see. On top of that, the compiler's type facts hold of the
 values (`tyOk`); the code relies on `AT_ARRAY` and `AT_BOOL` facts to omit guards.
 
 `SS ε m` is the specification of the code of the `m`-th step of the main loop.
@@ -30,10 +32,17 @@ variable [Holds SafeJIT.Jit.wp_epi.Stmt]
 /-! ## Leaving JIT code -/
 
 spec_holds wp_exit := by
-  unfold jCtx jRes
-  iintro ⟨%hc, #Hc, #Hp, -, -, -⟩ ⟨%hN, Hw, Hstk, F0, F8, F16, F24, Hv, Hsl, HW, HK⟩
+  iintro #Hj R
+  ihave %hc : ⌜(compile ε.i).failed = false ∧ ε.i.fc = ε.fi.fc⌝ $$ [Hj]
+  · unfold jCtx; icases Hj with ⟨%h, -⟩; ipureintro; exact ⟨h.1, h.2.1⟩
+  ihave H := (wp_spill (f := f) hr (hc.2 ▸ hls) (seg_spill hc.1)) $$ Hj R
+  iapply H
+  iintro R
+  unfold jCtx jResM savedW
+  icases Hj with ⟨%hc, #Hc, #Hp, -, -, -⟩
+  icases R with ⟨%hN, ⟨Hw, Hpad⟩, Hstk, F0, F8, F16, F24, Hv, Hsl, HW, HK⟩
   obtain ⟨hok, -, -, -, -, -, -, -, -, hfr, hsp0, hk, -⟩ := hc
-  obtain ⟨hx0, hsp, -, -, -, -, hS5, -, -, hxo⟩ := hr
+  obtain ⟨hx0, hsp, -, -, -, -, hS5, -, -, hxo, -⟩ := hr
   ihave %hfn := objAt_fn $$ Hp
   have hms : st.length ≤ ε.fi.fc.maxStack := by
     have := (hfn.1.2.2.2.2.2 pc (by omega)).2.2.2.1
@@ -57,9 +66,8 @@ spec_holds wp_exit := by
   rw [updX_ne _ _ _ _ (by decide), hsp] at he
   iapply he $$ Hc Hw
   iintro %x' %⟨hcl, ha0⟩ Hw
-  ihave Hs := jStk_close hk $$ [Hstk Hw]
-  · isplitl [Hstk]; · iexact Hstk
-    iexact Hw
+  ihave Hs := jStk_close hk $$ [Hstk Hw Hpad]
+  · unfold savedW; iframe
   unfold jKontR jKont
   icases HK with ⟨-, HL, HK⟩
   iapply HK $$ %HG %x' %f %⟨hcl, hf⟩ [] HL Hs HW

@@ -40,8 +40,8 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 
 /-- `CALL argc` on the stack `st ++ c :: args` with `args.length = argc`. -/
 spec_theorem wp_CALL {pc : Nat} {c : BitVec 64} {args : List (BitVec 64)} (hb : ε.i.fc.byte (pc + 1) = args.length)
-    (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hms : st.length + 1 + args.length ≤ ε.i.fc.maxStack) (hs : StW s)
+    (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
+    (hms : st.length + 1 + args.length ≤ ε.i.fc.maxStack) (hs : StW s) (hvf : s.virt = false)
     (hc : CF ε.i q s (exec (genInsn pc Sep.Op.CALL (st ++ c :: args).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ (∀ HG1 : HeapGS, jCtx (HG := HG1) ε Φ -∗
         KF (HG := HG1) ε Φ (exec (genInsn pc Sep.Op.CALL (st ++ c :: args).length) ε.i s).2 (st.length + 1)) -∗

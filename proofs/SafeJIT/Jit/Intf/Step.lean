@@ -1,5 +1,6 @@
 import SafeJIT.Holds
-import SafeJIT.Jit.Intf.Inv
+import SafeJIT.Jit.Intf.VCode
+import SafeJIT.Jit.Intf.Snap
 
 /-! The interface of `SafeJIT.Jit.Step`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -67,14 +68,19 @@ theorem patchAll_exec (gs : List Nat) (i : JIn) (s : JS) :
         · have := hf2 k hm hk
           rw [getD_set_ne he] at this
           exact this
+theorem depthAt_lt (m : FnCode) (pc : Nat) : m.depthAt pc < 2 ^ 15 := by
+  unfold FnCode.depthAt; split
+  · have := BitVec.toInt_lt (x := m.depth.getD pc 0); simpa using this
+  · decide
 /-- **`genStub`** with pending guards: a jump over the stub, `LI T0 pc; LI T1 d`, a jump to the
 deopt exit; the guards are patched to the stub. -/
 theorem genStub_exec (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ [])
     (hgl : ∀ g ∈ s.guards, g < s.buf.length) (hpc : pc < 2 ^ 32)
-    (hd1 : -2 ^ 63 ≤ i.fc.depthAt pc) (hd2 : i.fc.depthAt pc < 2 ^ 63) :
+    (hd1 : -2 ^ 63 ≤ i.fc.depthAt pc) (hd2 : i.fc.depthAt pc < 2 ^ 63) (hnl : i.fc.nlocals < 2 ^ 20) :
     let s' := (exec (genStub pc) i s).2
     let L := s.buf.length
-    let l0 := liCode T0 pc
+    let l0 := stubW i.fc.nlocals s.spb s.spk s.spa s.spb (min (i.fc.depthAt pc - s.spb).toNat NPOOL) ++
+      liCode T0 pc
     let l1 := liCode T1 (i.fc.depthAt pc)
     let n := L + 1 + l0.length + l1.length
     s' = { s with buf := s'.buf, failed := s'.failed } ∧ s'.buf.length = n + 1 ∧
@@ -83,6 +89,7 @@ theorem genStub_exec (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ [])
       (∀ g ∈ s.guards, patchOk (s.buf.getD g 0) (poff g (L + 1)) = true ∧
         s'.buf.getD g 0 = patchW (s.buf.getD g 0) (poff g (L + 1))) ∧
       -(2 ^ 20) ≤ poff n s.deoptExit ∧ poff n s.deoptExit < 2 ^ 20 ∧
+      -(2 ^ 20) ≤ poff L (n + 1) ∧ poff L (n + 1) < 2 ^ 20 ∧
       Seg s'.buf L (encJ (poff L (n + 1)) ZERO :: l0 ++ l1 ++ [encJ (poff n s.deoptExit) ZERO])) := by
   intro s' L l0 l1 n
   have e : s' = (exec (genStub pc) i s).2 := rfl
@@ -94,9 +101,11 @@ theorem genStub_exec (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ [])
     List.length_append, List.length_singleton, Nat.add_sub_cancel] at e
   obtain ⟨h0, h1, h2, h3⟩ := patchAll_exec s.guards i { s with buf := s.buf ++ [encJ 0 ZERO] }
   generalize hP : (exec (patchAll s.guards) i { s with buf := s.buf ++ [encJ 0 ZERO] }).2 = P at e h0 h1 h2 h3
-  have e0 := exec_LI (rd := T0) (by decide) pc (by omega) (by omega) i P
-  generalize (exec (LI T0 ↑pc) i P) = Q at e e0
-  subst e0
+  have hsp : P.spb = s.spb ∧ P.spk = s.spk ∧ P.spa = s.spa := by rw [h0]; exact ⟨rfl, rfl, rfl⟩
+  have hdl := depthAt_lt i.fc pc
+  rw [exec_stubN i _ _ (fun h => by simp only [NPOOL] at h ⊢; omega), hsp.1, hsp.2.1, hsp.2.2] at e
+  rw [exec_LI (rd := T0) (by decide) pc (by omega) (by omega)] at e
+  simp only [List.append_assoc] at e
   rw [exec_LI (by decide) _ hd1 hd2] at e
   simp only [List.length_append, List.length_singleton] at e h1 h2 h3
   subst e
@@ -106,8 +115,10 @@ theorem genStub_exec (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ [])
   subst h0
   simp only [List.length_append, List.length_singleton, List.length_set]
   simp only [n, l0, l1, L] at *
-  generalize liCode T0 ↑pc = l0 at *
+  simp only [← List.length_append] at *
+  generalize stubW _ _ _ _ _ _ ++ liCode T0 ↑pc = l0 at *
   generalize liCode T1 (i.fc.depthAt pc) = l1 at *
+  simp only [List.length_append, ← Nat.add_assoc] at *
   have hLg : s.buf.length ∉ s.guards := fun h => Nat.lt_irrefl _ (hgl _ h)
   have hPL : PB.getD s.buf.length 0 = encJ 0 ZERO := by
     rw [h2 _ hLg, getD_app_r (Nat.le_refl _)]; simp
@@ -136,35 +147,40 @@ theorem genStub_exec (pc : Nat) (i : JIn) (s : JS) (hg : s.guards ≠ [])
   · rw [getD_set_ne (by omega), getD_app_l (by omega), hPk k hk hg]
   simp only [Bool.or_eq_false_iff, Bool.not_eq_eq_eq_not, Bool.not_false, patchOk_encJ,
     decide_eq_true_eq] at hf
-  obtain ⟨⟨hPF, ho1⟩, -⟩ := hf
+  obtain ⟨⟨hPF, ho1⟩, ho2⟩ := hf
   obtain ⟨hs, hgs⟩ := h3 hPF
-  refine ⟨hs, fun g hg => ?_, ho1.1, ho1.2, ?_⟩
+  refine ⟨hs, fun g hg => ?_, ho1.1, ho1.2, ?_, ?_, ?_⟩
   · have hgL := hgl g hg
     obtain ⟨hg1, hg2⟩ := hgs g hg (by omega)
     rw [getD_app_l hgL] at hg1 hg2
     rw [getD_set_ne (by omega), getD_app_l (by omega)]
     exact ⟨hg1, hg2⟩
+  · exact ho2.1
+  · exact ho2.2
   · apply seg_of_getD (by simp; omega)
     intro k hk
     rcases k with _ | k
     · rw [show s.buf.length + 0 = s.buf.length from rfl, getD_set_eq (by simp; omega)]; rfl
     · rw [getD_set_ne (by omega), getD_app_r (by omega), show s.buf.length + (k + 1) - PB.length = k by omega]
       rfl
-theorem RegsOk.upd {ε : JEnv} {x : Nat → BitVec 64} (h : RegsOk ε x) {j : Nat} (hj : j ∈ callerSaved)
-    (v : BitVec 64) : RegsOk ε (updX x j v) := by
+section
+variable [G : EngineGS]
+
+theorem RegsOk.upd {ε : JEnv} {x : Nat → BitVec 64} {ls : List (BitVec 64)} (h : RegsOk ε x ls) {j : Nat} (hj : j ∈ callerSaved)
+    (v : BitVec 64) : RegsOk ε (updX x j v) ls := by
   have hj' : j ≠ 0 ∧ j ≠ SP ∧ j ≠ S1 ∧ j ≠ S2 ∧ j ≠ S3 ∧ j ≠ S4 ∧ j ≠ S5 ∧ j ≠ S6 ∧ j ≠ S7 := by
     simp only [callerSaved, List.mem_cons, List.not_mem_nil, or_false] at hj
     simp only [SP, S1, S2, S3, S4, S5, S6, S7]; omega
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
-  refine ⟨by rw [updX_ne _ _ _ _ (Ne.symm hj'.1), h0], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun k hk _ _ => ?_⟩ <;>
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hl⟩ := h
+  refine ⟨by rw [updX_ne _ _ _ _ (Ne.symm hj'.1), h0], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun k hk _ _ => ?_,
+    hl.agree fun k hk => updX_ne _ _ _ _ (by rintro rfl; exact hk hj)⟩ <;>
     (try rw [updX_ne _ _ _ _ (by omega)]) <;> try assumption
   rw [updX_ne _ _ _ _ (by rintro rfl; exact hk hj)]; exact h9 k hk ‹_› ‹_›
-theorem depthAt_lt (m : FnCode) (pc : Nat) : m.depthAt pc < 2 ^ 15 := by
-  unfold FnCode.depthAt; split
-  · have := BitVec.toInt_lt (x := m.depth.getD pc 0); simpa using this
-  · decide
+end
+
 section
 variable [G : EngineGS] [HG : HeapGS]
+
 
 theorem jCtx_code {ε : JEnv} {Φ : Byte → IP} : jCtx ε Φ ⊢ codeAt ε.B (compile ε.i).buf := by
   unfold jCtx; iintro ⟨-, Hc, -⟩; iexact Hc
@@ -176,7 +192,7 @@ theorem jCtx_pure {ε : JEnv} {Φ : Byte → IP} :
   ipureintro; exact ⟨hc.1, hc.2.1, hfn.1, hfn.2.2.2.2.2.2.2, hc.2.2.2.1⟩
 /-- **The deopt stub** `LI T0 pc; LI T1 d; j deoptExit` deoptimizes at `pc`. -/
 spec_theorem wp_stub {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)}
-    {pc q : Nat} (hr : RegsOk ε x) (hf : FKeep ε.f0 f) (hpc : pc < ε.i.fc.len)
+    {pc q : Nat} (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hpc : pc < ε.i.fc.len)
     (hd : ε.i.fc.depthAt pc = st.length) (hls : ls.length = ε.i.fc.nlocals)
     (hC : Seg (compile ε.i).buf q (liCode T0 pc ++ liCode T1 (ε.i.fc.depthAt pc) ++
       [encJ (poff (q + (liCode T0 pc).length + (liCode T1 (ε.i.fc.depthAt pc)).length)
