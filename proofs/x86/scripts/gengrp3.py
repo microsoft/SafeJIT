@@ -67,7 +67,7 @@ def lemma(op, pre):
         if op=='neg': conj += ["f' .CF = BitVec.ofBool ((0 : BitVec %d).usubOverflow a)" % w, "f' .OF = BitVec.ofBool ((0 : BitVec %d).ssubOverflow a)" % w]
         elif op=='cmp8': conj += ["f' .CF = BitVec.ofBool (a.usubOverflow c)", "f' .OF = BitVec.ofBool (a.ssubOverflow c)"]
         else: conj += ["f' .CF = 0", "f' .OF = 0"]
-    conj.append(f"evs = [{', '.join(evs)}]")
+    conj.append(f"f' .ZMM = f .ZMM ∧ evs = [{', '.join(evs)}]")
     pfx = {'rexw':'REX.W ','rex':'REX ','none':''}[pre]
     enc = {'neg':'F7 /3','not':'F7 /2','test8':'84 /r','testi8':'F6 /0 ib','testi8h':'F6 /0 ib','cmp8':'38 /r','testi32':'F7 /0 id'}[op]
     asm = {'neg':f'neg r{w}','not':f'not r{w}','test8':'test r/m8, r8','testi8':'test r/m8, imm8','testi8h':'test AH..BH, imm8','cmp8':'cmp r/m8, r8','testi32':f'test r/m{w}, imm32'}[op]
@@ -78,7 +78,7 @@ def lemma(op, pre):
     hyps = " ".join([hb] + extra)
     letstr = "\n    ".join(lets)
     body = " ∧\n      ".join(conj)
-    refine = ", ".join(["?_"]*len(conj))
+    refine = ", ".join(["?_"]*(len(conj)-1) + ["trivial", "?_"])
     return f"""set_option maxHeartbeats 0 in
 /-- {desc}. -/
 theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)

@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.CompPPIUn
 import SafeJIT.Sep.CompIncOk
+import SafeJIT.Sep.Model.CompPPIPost
 
 /-! The interface of `SafeJIT.Sep.CompPPIPost`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -11,10 +12,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 open Em
 
-theorem LvOk.nl {r : BitVec 64} {e e' : Em} {kd : BitVec 32} {i : Nat} (h : LvOk r e kd i)
-    (hn : e'.nlocals = e.nlocals) : LvOk r e' kd i := by
-  obtain ⟨a, b, c, d, l, g⟩ := h
-  exact ⟨a, b, c, d, fun k => hn ▸ l k, g⟩
 /-- `load_lv` on top of `k` further slots. -/
 theorem lvLoad_okK {e0 e : Em} {opn : List (Nat × Nat)} {kd : BitVec 32} {i k : Nat}
     (h : ExprOk e0 e opn (k + lvW kd)) (hlv : LvC e kd i)

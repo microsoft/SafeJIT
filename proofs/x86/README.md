@@ -359,13 +359,21 @@ other hypotheses (e.g. `Canonical`) and does not check that the lemmas build.
 Function proofs are Iris weakest preconditions, as on RV64 (there is no
 `SafeN`-level function spec).
 
+As on RV64 (`SafeJIT/Holds.lean`), proofs depend on specifications, not on
+other proofs. `Intf/X.lean` states the specifications of module `X` with
+`spec_theorem`, together with the continuations and lemmas callers use. `X` imports only its callees' interfaces, assumes their statements as
+`[SafeJIT.Holds foo_spec.Stmt]` and proves its own with `spec_holds`.
+`Lemmas.lean` holds helpers shared by the proofs (`vset_ext`, `mside`), and
+`Libc.lean` closes the specifications callees first with `spec_link`.
+
 * The ghost state and byte ranges are shared with RV64:
   `SafeJIT.Sep.Ghost` (`EngineGS`, `↦ₘ`, `osIs`), `SafeJIT.Sep.PtsN`,
   `SafeJIT.Sep.Bytes` (`bytesQ`, `bytesAt`, `cstrQ`) and
   `SafeJIT.Sep.BootMem` (initial cells, `memBytes`).
 * Shared runtime models (`SafeJIT.Sep.Model.Malloc`: size classes,
   `allocInv`, `mblock`; `SafeJIT.Sep.Model.Heap`: shapes, objects and the
-  heap invariant `heapL`) are instantiated through `Sep/Layout.lean`, the
+  heap invariant `heapL`; `SafeJIT.Sep.Model.Errno`: `errno`) are
+  instantiated through `Sep/Layout.lean`, the
   `Layout` instance built from the x86 symbol addresses. The heap model also
   needs a `JitModel` instance, which awaits a model of the x86 JIT
   (`src/x86_64/jit.c`).
@@ -375,25 +383,54 @@ Function proofs are Iris weakest preconditions, as on RV64 (there is no
 * `Res.lean`: the state interpretation and `sep_adequacy`.
 * `Rules.lean`: `codeAt a bs` (persistent code), the cycle rules `wp_step`
   (code only), `wp_step_r` (and a data range) and `wp_step_w` (and an
-  owned range it overwrites), and `wp_exit` for `exit_group`. Each reduces
+  owned range it overwrites), `wp_exit` for `exit_group` and
+  `wp_syscall_ret` for syscalls that return. Each reduces
   to a pure `StepS` obligation over every memory holding the footprint.
+* `Text.lean`: `textCode`, read-only ownership of `.text` (seg1), as on RV64.
+  Specifications take `textCode` and start at `&f#64`. Each proof cuts its own
+  code out of it (`textCode_code`, checked against the image's pages by
+  `decide +kernel`) and calls other functions by passing `textCode` on, so a
+  spec does not list the code of what it calls.
 * `StepTac.lean`: `xstep Hc [with Hd [writes ds']] (x := e)*` applies the
   matching rule and discharges `StepS` with `x86_step`'s machinery
   (`StepTac.lean` handles both `SafeN` and `StepS` goals). Data loads and
   accesses come back as goals with hypotheses `hdat`/`hfit`.
-* `Strlen.lean`: `strlen_spec`. With `codeAt`, a C string at RDI (any
+* `Strlen.lean`: `strlen_spec`. With `textCode`, a C string at RDI (any
   fraction) and the return address on the stack, `strlen` gives the
   continuation `strlenK` the resources back with RAX = length, RSP popped,
   the other GPRs unchanged. The loop is by induction on the bytes left.
+  Addresses are canonical because user addresses (`UserAddr`, from the
+  state interpretation) are, so neither spec takes a `Canonical` hypothesis.
 * `Memcpy.lean`: `memcpy_spec`. With the source (any fraction) and the
   owned destination holding `ds`, the destination holds `bs` afterwards;
   RAX = RDI, RCX and R8 clobbered. Ownership makes a non-overlap
   hypothesis unnecessary. The loop invariant is `bs.take i ++ ds.drop i`.
-* `Exit.lean`: `exit_spec`. `_Exit` needs only its code and exits with the
+* `Memset.lean`: `memset_spec` (the owned destination holds `n` copies of
+  the low byte of RSI). `Memcmp.lean`: `memcmp_spec`; `Strcmp.lean`:
+  `strcmp_spec`; `Strncmp.lean`: `strncmp_spec`. The comparisons return RAX
+  zero only if the (first `n`) bytes agree, as in the RV64 specs.
+* `Sys.lean`: `wp_sys_mmap`, the anonymous `mmap` syscall. On success the
+  kernel's fresh zero pages come back as an owned `bytesAt` (`MmapOk`:
+  page-aligned, below `Sys.userTop`); on failure RAX is an error code.
+* `LibcSys.lean`: `mmap_spec`, the libc wrapper. The continuation `mmapK`
+  gets RAX = `-1` (errno set) or the fresh pages, RSP popped and RBX, RBP,
+  RSI, R9, R12–R15 unchanged. `x86_step` decides the `Canonical` side
+  condition of RIP-relative accesses (instance in `Bridges.lean`).
+* `Malloc.lean`: `size_class_spec`. `MallocReuse.lean`, `MallocBump.lean`,
+  `MallocMain.lean`: `malloc_spec`, with continuation `mallocK`: RAX = `0` or a
+  zero-filled `mblock`, RSP popped, RBX, RBP and R12–R15 unchanged (`MRet`).
+  It reuses a block from its size class's free list, carves one off the current
+  chunk, maps a new chunk, or maps a huge block directly.
+* `Free.lean`: `free_spec` (also `free(NULL)`). `Calloc.lean`: `calloc_spec`
+  (`malloc(n * m)`, or `0` on overflow). `Realloc.lean`: `realloc_spec`, which
+  returns `0` or `p` (keeping the old block) or a grown block holding the old
+  bytes followed by zeros (freeing the old one). Its stack use is
+  `slots (rsp - 64) 8`.
+* `Exit.lean`: `exit_spec`. `_Exit` needs only `textCode` and exits with the
   low byte of RDI.
 * `Boot.lean`: `safe_of_mainSep`. The binary is `Safe` given `MainSepSpec`:
   from `main`'s entry, with the image's segments (seg0 and seg2 read-only,
-  seg1 as `codeAt`, seg3 owned with the start-up code's three stack words),
+  seg1 as `textCode`, seg3 owned with the start-up code's three stack words),
   the persistent `argv` array (`argvAt`) and the initial kernel state,
   `main` runs safely. This covers the return into `__libc_start_main` and
   `exit`, since `main` owns all of the text and its return-address slot.

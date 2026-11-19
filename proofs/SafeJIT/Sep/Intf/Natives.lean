@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.SetElem
+import SafeJIT.Sep.Model.Natives
 
 /-! The interface of `SafeJIT.Sep.Natives`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -17,13 +18,6 @@ abbrev natK (x f : Nat → BitVec 64) (nj : Nat) (dq : DFrac) (ps : Perm) (vs : 
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗
     bytesQ (x 10) dq ps (wordsBytes vs) -∗ slots (x 2 - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗
     joinSt nj -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
-/-- Argument `i` of a native. -/
-theorem args_elem {dq : DFrac} {p : Perm} (vs : List (BitVec 64)) (i : Nat) (a : Addr) (h : i < vs.length) :
-    bytesQ a dq p (wordsBytes vs) ⊢ ptsN (a + BitVec.ofNat 64 (8 * i)) dq p 8 vs[i] ∗
-      (ptsN (a + BitVec.ofNat 64 (8 * i)) dq p 8 vs[i] -∗ bytesQ a dq p (wordsBytes vs)) := by
-  have e := arr_elem (dq := dq) (p := p) vs [] i a h
-  simp only [List.append_nil] at e
-  exact e
 /-- The length field of a live array, with the rest of the world. -/
 theorem rtWorld_arrLen {a : Addr} :
     ⊢ objAt a .arr -∗ rtWorld -∗ ∃ n : Nat, ⌜n < 2 ^ 28⌝ ∗ ptsN (a + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) ∗
@@ -41,19 +35,6 @@ theorem rtWorld_arrLen {a : Addr} :
   iexists vs; iframe Hvs
   iexists cap, d, rest; iframe
   ipureintro; exact hc
-theorem num_valOk {v : BitVec 64} (h : IsNum v) : ⊢ valOk v := by
-  unfold valOk; ileft; ipureintro; exact h
-theorem int_valOk {v : BitVec 64} (h : v >>> 48 = 0xFFF9#64) : ⊢ valOk v := by
-  unfold valOk; ileft; ipureintro; exact Or.inr h
-omit G HG in
-theorem mkInt_tag (n : BitVec 32) : (BitVec.setWidth 64 n ||| 18446744073709551609#64 <<< 48#6) >>> 48 = 0xFFF9#64 := by
-  bv_decide
-omit G HG in
-theorem mkInt_tag0 (n : BitVec 32) :
-    (BitVec.setWidth 64 n ||| (0 + 18446744073709551609#64) <<< 48#6) >>> 48 = 0xFFF9#64 := by
-  bv_decide
-/-- `nat_push`'s stack: its 2-word frame above `rt_set_elem`'s. -/
-def pushW (nj : Nat) : Nat := seW nj + 2
 section push
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
 variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)
@@ -112,8 +93,6 @@ local macro "push_call" : tactic => `(tactic| (
   · iapply push_close hsl; iframe Hl
     isplitl [H0]; · iexists _; iexact H0
     iexists _; iexact H1))
-/-- `nat_floor`'s and `nat_sqrt`'s stack: a 2-word frame above `to_number`'s. -/
-def flW (nj : Nat) : Nat := tnW nj + 2
 section fl
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm} {dq : DFrac} {ps : Perm}
   {vs : List (BitVec 64)}
@@ -321,10 +300,6 @@ local macro "na_new" : tactic => `(tactic| (
     isplitl [H0]; · first | iexact H0 | (iexists _; iexact H0)
     iexists _; iexact H1
   · iapply rtWorld_open.2; iexists os; iframe))
-theorem objTag_or0 (p : BitVec 64) : p ||| (0 + 18446744073709551615#64) <<< 50#6 = objTag ||| p := by
-  simp only [objTag]; bv_decide
-/-- `nat_clock`'s stack: its 4-word frame. -/
-def clkW : Nat := 4
 /-- `stdout` out of the world, with the wand putting it back after writes. -/
 theorem rtWorld_out : rtWorld ⊢ ∃ os po fo uo ao qo, osIs os ∗ ptsN &stdout#64 (.own 1) rwPerm 8 po ∗
     fileAt po fo uo ao qo ∗ ⌜OutFd os fo⌝ ∗
@@ -388,15 +363,6 @@ theorem rtWorld_out_str {p : Addr} {cs : List Byte} :
   iapply rtWorld_open.2; iexists os'; iframe
   iexists po, pe, fo, uo, ao, fe, ue, ae, q', qe; iframe
   ipureintro; exact ⟨ho.of_same hs, he.of_same hs, hpo, hpe⟩
-/-- `nat_print`'s stack: its 6-word frame above `to_string`'s. -/
-def prW (nj : Nat) : Nat := tsW nj + 6
-omit G in
-theorem addiw_succ {i : Nat} (h : i + 1 < 2 ^ 31) :
-    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 i + 1#64)) = BitVec.ofNat 64 (i + 1) := by
-  have key : ∀ w : BitVec 64, w < 2147483647#64 →
-      BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (w + 1#64)) = w + 1#64 := by
-    intro w; bv_decide
-  rw [key _ (by rw [BitVec.lt_def]; simp; omega)]; bv_omega
 section pr
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm} {dq : DFrac} {ps : Perm}
   {vs : List (BitVec 64)}
@@ -455,8 +421,6 @@ end pr
 
 /-! ## A uniform specification of the natives -/
 
-/-- A stack frame large enough for every native. -/
-def natW (nj : Nat) : Nat := pushW nj + flW nj + prW nj + clkW
 /-- The function pointer `fp` behaves as a native: called with the values `vs` at `x 10`,
 it returns a valid value to `x 1`, keeping the callee-saved registers. -/
 def NatSpec (fp : Addr) : Prop :=

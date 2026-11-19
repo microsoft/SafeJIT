@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Globals
+import SafeJIT.Sep.Model.PropIndex
 
 /-! The interface of `SafeJIT.Sep.PropIndex`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -35,8 +36,6 @@ def vmVars : IP := iprop(∃ a b : BitVec 64, ptsN &vm_stack#64 (.own 1) rwPerm 
 /-- The interpreter's value stack: `vm_stack = p`, `vm_stack_end = p + 8 MiB`, and the block. -/
 def vmStackIs (p : Addr) : IP := iprop(ptsN &vm_stack#64 (.own 1) rwPerm 8 p ∗
   ptsN &vm_stack_end#64 (.own 1) rwPerm 8 (p + 0x800000#64) ∗ mblock p 0x800000 (List.replicate 0x800000 0))
-/-- `vm_init`'s stack: its own frame and `install_natives`'. -/
-def viW : Nat := inW + 2
 section vminit
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm}
 variable (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0)

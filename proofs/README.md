@@ -323,8 +323,9 @@ before it is used.
    - Shared models of runtime data structures live in `Sep/Model/`:
      `Sep/Model/Malloc.lean` (size classes, `allocInv`, `mblock`) and `Sep/Model/Heap.lean`
      (shapes, objects, the collector's state and `heapL`/`heapInv`, with their ghost-state
-     lemmas). They refer to globals only through the class `Sep/Layout.lean` (`malloc`'s,
-     the shapes', the collector's and the natives' addresses), and to JIT code only through
+     lemmas) and `Sep/Model/Errno.lean` (`errno`). The kernel-facing byte lemmas
+     (`bytes_alloc`, `bytes_free`, `pageUp`, `osIs_agree`, …) are in `Sep/Bytes.lean`. They refer to globals only through the class `Sep/Layout.lean` (`malloc`'s,
+     the shapes', the collector's, the natives' and `errno`'s addresses), and to JIT code only through
      the class `JitModel` (`Sep/Model/Heap.lean`). Each target provides instances:
      `Sep/LayoutRV.lean` and `rvJit` (`Sep/Intf/Heap.lean`, from `Jit.compile`) here.
      `LayoutRV` tags `Layout.cur = &cur#64` and friends `@[simp, bitvec_to_nat]`, so

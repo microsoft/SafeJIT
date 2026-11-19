@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.InterpBin
+import SafeJIT.Sep.Model.InterpCall
 
 /-! The interface of `SafeJIT.Sep.InterpCall`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -21,9 +22,6 @@ theorem vcStack_close (x : Nat → BitVec 64) {nj d : Nat} (hx : 8 * vcW nj d �
   iapply slots_mvk rfl (show vcW nj d - vcF + 20 = vcW nj d by omega) $$ [H1 H2]
   iapply (slots_split (b := x 2 - 160) (vcW nj d - vcF) 20 (by rw [hF]; bv_omega)).2
   iframe
-omit G HG in
-theorem call_sp {s : BitVec 64} {k : Nat} (h1 : s.toNat % 16 = 0) (h2 : 8 * k + 160 ≤ s.toNat) :
-    (s - 160).toNat % 16 = 0 ∧ 8 * k ≤ (s - 160).toNat := by bv_omega
 section run
 variable {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {pm : Perm} {E : Addr}
   {ob : List Byte} {p : Addr} {fi : FnInfo} {a : Addr}

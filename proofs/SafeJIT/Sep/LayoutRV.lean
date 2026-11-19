@@ -27,6 +27,7 @@ instance rvLayout : Layout where
   natArray := &nat_array#64
   natPush := &nat_push#64
   natClock := &nat_clock#64
+  errno := &errno#64
 
 /-! The fields are the symbols' numerals, for `simp` and `bv_omega`. -/
 
@@ -49,5 +50,6 @@ instance rvLayout : Layout where
 @[simp, bitvec_to_nat] theorem natArray_rv : (Layout.natArray : Addr) = &nat_array#64 := rfl
 @[simp, bitvec_to_nat] theorem natPush_rv : (Layout.natPush : Addr) = &nat_push#64 := rfl
 @[simp, bitvec_to_nat] theorem natClock_rv : (Layout.natClock : Addr) = &nat_clock#64 := rfl
+@[simp, bitvec_to_nat] theorem errno_rv : (Layout.errno : Addr) = &errno#64 := rfl
 
 end SafeJIT.Sep

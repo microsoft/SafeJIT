@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.BinopE
 import SafeJIT.Sep.Intf.BinopA
+import SafeJIT.Sep.Model.BinopC
 
 /-! The interface of `SafeJIT.Sep.BinopC`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -12,8 +13,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 variable [HG : HeapGS]
 
-theorem valOk_open (v : BitVec 64) : valOk v ⊢
-    ⌜IsNum v⌝ ∨ ⌜IsSpecial v⌝ ∨ ∃ k, ⌜v >>> 48 = 0xFFFC#64⌝ ∗ objAt (v &&& ptrMask) k := .rfl
 set_option hygiene false in
 /-- At `400094c0`: close via `bo_ret` with a boolean in `a0`. -/
 macro "bo_cret" : tactic => `(tactic| (

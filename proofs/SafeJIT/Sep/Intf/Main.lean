@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.StrEq
 import SafeJIT.Sep.Intf.BinopS
+import SafeJIT.Sep.Model.Main
 
 /-! The interface of `SafeJIT.Sep.Main`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -13,9 +14,6 @@ variable [G : EngineGS] [HG : HeapGS]
 
 /-! ## `usage` -/
 
-/-- `argv[0]` as `usage` prints it: `NULL`, or a short C string. -/
-def argv0 (a : Addr) (pa : Perm) (s : List Byte) : IP :=
-  iprop(⌜a = 0 ∧ s = []⌝ ∨ (⌜a ≠ 0 ∧ s.length < 2 ^ 47⌝ ∗ cstrQ a .discard pa s))
 /-- `usage(argv0)` (`40007fc0`): print the usage text to `stderr` and `exit(2)`. -/
 spec_theorem usage_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pa : Perm} {s : List Byte}
     {dq dq' : DFrac} {thr md : BitVec 32}
@@ -27,36 +25,11 @@ spec_theorem usage_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm pa : Pe
 
 /-! ## Option parsing -/
 
-def sTr : List Byte := sb "--trace-jit"
-def sDj : List Byte := sb "--dump-jit"
-def sDb : List Byte := sb "--dump-bytecode"
 theorem ro_cstr {pm : Perm} (j : Nat) (s : List Byte) (a : Addr) (ha : &_etext#64 + BitVec.ofNat 64 j = a)
     (h : (postText.drop j).take (s.length + 1) = s ++ [0]) (hj : j ≤ postTextLen) (h0 : 0 ∉ s) :
     roImg pm ⊢ cstrQ a .discard pm s := by
   unfold cstrQ; iintro H; isplitr; · ipureintro; exact h0
   rw [← ha]; iapply roImg_str j s h hj; iexact H
-theorem cstr_drop {a : Addr} {p : Perm} {s : List Byte} (k : Nat) (hk : k ≤ s.length) :
-    cstrQ a .discard p s ⊢ bytesQ (a + BitVec.ofNat 64 k) .discard p (s.drop k ++ [0]) := by
-  unfold cstrQ; iintro ⟨-, H⟩
-  ihave ⟨-, H⟩ := (bytesQ_split (s ++ [0]) k a).1 $$ H
-  rw [List.drop_append_of_le_length hk, Nat.min_eq_left (by simp; omega)]; iexact H
-/-- The `argv` array at `a`: pointers to the given strings, then `NULL`. -/
-def argvAt : Addr → List (Addr × List Byte) → IP
-  | a, [] => ptsN a .discard rwPerm 8 0#64
-  | a, e :: t => iprop(ptsN a .discard rwPerm 8 e.1 ∗ ⌜e.1 ≠ 0 ∧ e.2.length < 2 ^ 47⌝ ∗
-      cstrQ e.1 .discard rwPerm e.2 ∗ argvAt (a + 8) t)
-instance {a l} : Persistent (argvAt (G := G) a l) := by
-  induction l generalizing a with
-  | nil => simp only [argvAt]; infer_instance
-  | cons e t ih => simp only [argvAt]; infer_instance
-/-- `argv[0]` (for `usage`). -/
-def argvHd (a : Addr) : IP := iprop(∃ (p : Addr) (s : List Byte), ptsN a .discard rwPerm 8 p ∗ argv0 p rwPerm s)
-theorem argvHd_open {a : Addr} :
-    argvHd a ⊢ ∃ (p : Addr) (s : List Byte), ptsN a .discard rwPerm 8 p ∗ argv0 p rwPerm s := by
-  unfold argvHd; exact .rfl
-/-- The script argument found so far (`s8`): none, or a C string. -/
-def fileArg (a : Addr) : IP :=
-  iprop(⌜a = 0⌝ ∨ ∃ s : List Byte, ⌜a ≠ 0 ∧ s.length < 2 ^ 47⌝ ∗ cstrQ a .discard rwPerm s)
 /-- The options `main` writes: `opt.jit`, `opt.jit_threshold`, `opt.max_deopts`,
 `opt.trace_jit`, `opt.dump_jit` and `opt.dump_bytecode`. -/
 def optSt : IP := iprop(∃ (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) (tj dj db : BitVec (8 * 1)),
@@ -105,9 +78,6 @@ variable {t : List (Addr × List Byte)} {s0 : Addr} {e : Addr × List Byte} {m :
 
 end iter
 
-theorem argvAt_cons {a : Addr} {e : Addr × List Byte} {t : List (Addr × List Byte)} :
-    argvAt a (e :: t) ⊢ ptsN a .discard rwPerm 8 e.1 ∗ ⌜e.1 ≠ 0 ∧ e.2.length < 2 ^ 47⌝ ∗
-      cstrQ e.1 .discard rwPerm e.2 ∗ argvAt (a + 8) t := .rfl
 include hsp hsl hav in
 /-- The option loop over `argv[1..]`. -/
 spec_theorem ml_loop (t : List (Addr × List Byte)) {s0 : Addr} {e : Addr × List Byte}

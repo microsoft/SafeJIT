@@ -1,6 +1,8 @@
 safejit
 safejit-x86_64
 safejit-host
+/juicy
+/juicy-x86_64
 build/
 tests/libc/obj/
 tests/libc/difftest

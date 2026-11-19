@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.CompStmtB
+import SafeJIT.Sep.Model.CompStmtC
 
 /-! The interface of `SafeJIT.Sep.CompStmtC`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -15,39 +16,6 @@ open Em
 
 /-! ## Pure facts -/
 
-omit G HG in
-theorem filter_key {a d : Nat} {opn : List (Nat × Nat)} (h : (((a, d) :: opn).map Prod.fst).Nodup) :
-    ((a, d) :: opn).filter (·.1 ≠ a) = opn := by
-  simp only [List.map_cons, List.nodup_cons] at h
-  rw [List.filter_cons_of_neg (by simp)]
-  apply List.filter_eq_self.2
-  intro p hp
-  simp only [ne_eq, decide_eq_true_eq]
-  intro hpa
-  exact h.1 (hpa ▸ List.mem_map_of_mem (f := Prod.fst) hp)
-omit G HG in
-/-- Patching the newest open jump. -/
-theorem Em.patch_inv' {e : Em} {a d : Nat} {opn : List (Nat × Nat)} (hI : e.Inv ((a, d) :: opn))
-    (hd : d = e.sp) : (e.patch a).Inv opn ∧ e.Ext (e.patch a) := by
-  subst hd
-  have := e.patch_inv hI (List.mem_cons_self ..)
-  rwa [filter_key hI.2.2.2.2.2.2.2.2.2.2.2.1] at this
-omit G HG in
-@[simp] theorem Em.patch_sp (e : Em) (a : Nat) : (e.patch a).sp = e.sp := rfl
-omit G HG in
-@[simp] theorem Em.patch_nc (e : Em) (a : Nat) : (e.patch a).nconsts = e.nconsts := rfl
-omit G HG in
-@[simp] theorem Em.patch_nl (e : Em) (a : Nat) : (e.patch a).nlocals = e.nlocals := rfl
-omit G HG in
-@[simp] theorem Em.patch_ni (e : Em) (a : Nat) : (e.patch a).nics = e.nics := rfl
-omit G HG in
-theorem ChCt.ext {e e' : Em} {L L' : List Lp} (h : ChCt e L) (hX : e.Ext e') (hs : e'.sp = e.sp)
-    (hL : L'.map Lp.hd = L.map Lp.hd) : ChCt e' L' := by
-  intro l' hl' t ht
-  have hm : l'.hd ∈ L.map Lp.hd := hL ▸ List.mem_map_of_mem hl'
-  obtain ⟨l, hl, he⟩ := List.mem_map.1 hm
-  have hct : l.ct = l'.ct := congrArg Prod.snd he
-  rw [hs]; exact hX.2.1 _ _ (h l hl t (hct ▸ ht))
 /-! ## Calls -/
 
 section calls

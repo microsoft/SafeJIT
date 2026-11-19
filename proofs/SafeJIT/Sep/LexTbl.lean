@@ -4,6 +4,7 @@
 import SafeJIT.Sep.Intf.BinopT
 import SafeJIT.Sep.Intf.CompState
 import SafeJIT.Sep.Intf.Main
+import SafeJIT.Sep.Model.LexTbl
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -40,20 +41,8 @@ theorem pc_len0 : (pcS 0).length = 4 := by decide +kernel
 
 theorem pc_w0 : pcW 0 = &">>>="#64 := rfl
 
-/-- `"unexpected character '"`, `%c`, `"'"`. -/
-def ucA : List Byte := cMsg "unexpected character '"
-
 theorem uc_img : (postText.drop 56).take ((ucA ++ 37 :: [99, 39]).length + 1) = (ucA ++ 37 :: [99, 39]) ++ [0] := by
   decide +kernel
-
-theorem uc_fmt (args : List (BitVec 64)) (h : 1 ≤ args.length) :
-    ∃ mr, FmtS (ucA ++ 37 :: [99, 39]) args [] mr ∧ mr < 2 ^ 64 := by
-  obtain ⟨a, args, rfl⟩ : ∃ a r, args = a :: r := by
-    cases args with
-    | nil => simp at h
-    | cons a r => exact ⟨a, r, rfl⟩
-  exact ⟨_, FmtS.lits ucA (by decide) (FmtS.dC (r := [39]) rfl (FmtS.lit _ _ _ _ _ (by decide) (FmtS.nil _))),
-    by simp [ucA, cMsg]⟩
 
 variable [G : EngineGS] [HG : HeapGS]
 

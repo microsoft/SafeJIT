@@ -128,60 +128,6 @@ theorem size_class_spec (x f : Nat → BitVec 64) (hx0 : x 0 = 0) (hn : (x 10).t
   refine ⟨Clobbers.trans (by clobbers) (hcl.mono (by simp)), ?_⟩
   rw [hx', mclass, if_neg hs]; rfl
 
-/-! ## Bytes -/
-
-theorem anyB_mv {a b : Addr} {n : Nat} (h : a = b) : anyBytes a n ⊢ anyBytes b n := h ▸ .rfl
-
-theorem anyB_split (a : Addr) (m k : Nat) :
-    anyBytes a (m + k) ⊢ anyBytes a m ∗ anyBytes (a + BitVec.ofNat 64 m) k := by
-  unfold anyBytes
-  iintro ⟨%bs, %h, H⟩
-  ihave ⟨H1, H2⟩ := (bytesQ_split bs m a).1 $$ H
-  isplitl [H1]
-  · iexists bs.take m; isplitr; · ipureintro; simp; omega
-    iexact H1
-  · iexists bs.drop m; isplitr; · ipureintro; simp; omega
-    rw [show min m bs.length = m by omega]; iexact H2
-
-theorem anyB_word (a : Addr) (k : Nat) :
-    anyBytes a (8 + k) ⊢ (∃ w : BitVec (8 * 8), ptsN a (.own 1) rwPerm 8 w) ∗
-      anyBytes (a + 8#64) k := by
-  iintro H
-  ihave ⟨H1, H2⟩ := anyB_split a 8 k $$ H
-  isplitl [H1]
-  · unfold anyBytes
-    icases H1 with ⟨%bs, %h, H1⟩
-    obtain ⟨w, hw⟩ := bytesOf_surj (n := 8) h
-    iexists w; rw [ptsN_eq_bytes, hw]; iexact H1
-  · iexact H2
-
-theorem zero_word (a : Addr) {w : BitVec (8 * 8)} (hw : w = 0) : ptsN a (.own 1) rwPerm 8 w ⊢
-    bytesAt a rwPerm (List.replicate 8 0) := by
-  subst hw; rw [ptsN_eq_bytes]; exact .rfl
-
-/-- Carve a block of capacity `r ≥ n` (plus its header) off the front of `L ≥ r + 16`
-zero bytes. -/
-theorem carve (c : Addr) (n r L : Nat) (hn : n ≤ r) (hL : r + 16 ≤ L) :
-    bytesAt c rwPerm (List.replicate L 0) ⊢
-      ptsN c (.own 1) rwPerm 8 0 ∗ anyBytes (c + 8) 8 ∗
-      bytesAt (c + 16) rwPerm (List.replicate n 0) ∗
-      anyBytes (c + 16 + BitVec.ofNat 64 n) (r - n) ∗
-      bytesAt (c + BitVec.ofNat 64 (r + 16)) rwPerm (List.replicate (L - (r + 16)) 0) := by
-  rw [show L = 8 + (8 + (n + ((r - n) + (L - (r + 16))))) by omega]
-  refine (bytesAt_replicate_add _ _ _).1.trans (sep_mono ?_ ?_)
-  · rw [ptsN_eq_bytes]; exact .rfl
-  refine (bytesAt_replicate_add _ _ _).1.trans (sep_mono ?_ ?_)
-  · exact zeros_any _
-  refine (bytesAt_replicate_add _ _ _).1.trans (sep_mono ?_ ?_)
-  · exact bytesAt_mv (by bv_omega)
-  refine (bytesAt_replicate_add _ _ _).1.trans (sep_mono ?_ ?_)
-  · exact (zeros_any _).trans (anyB_mv (by bv_omega))
-  rw [show 8 + (8 + (n + (r - n + (L - (r + 16))))) - (r + 16) = L - (r + 16) by omega]
-  refine bytesAt_mv ?_
-  apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
-
-/-! ## The allocator's state -/
-
 /-! ## `malloc` -/
 
 set_option maxHeartbeats 2000000 in
@@ -270,30 +216,6 @@ theorem m_exit (x y f : Nat → BitVec 64) (Φ : Byte → IP) (w : BitVec (8 * 8
   iapply K $$ %_ [] Hh H4 H5
   ipureintro
   exact ⟨clob_ret hcl rfl rfl (by rw [h2]; bv_omega) (by decide), by simp⟩
-
-/-- Assemble a block from its header, padding and contents. -/
-theorem mblock_mk (p : Addr) (n : Nat) (w : BitVec (8 * 8)) (hw : w = BitVec.ofNat _ n)
-    (h : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ n ≤ 2 ^ 40 ∧ p.toNat + mcap n < 2 ^ 64) :
-    ptsN (p - 16) (.own 1) rwPerm 8 w ∗ anyBytes (p - 8) 8 ∗
-      bytesAt p rwPerm (List.replicate n 0) ∗ anyBytes (p + BitVec.ofNat 64 n) (mcap n - n) ⊢
-      mblock p n (List.replicate n 0) := by
-  have := (mclass_spec h.2.2.1).2.1
-  subst hw
-  iintro ⟨Hh, H8, Hb, Hp⟩
-  unfold mblock mpad
-  iframe Hh Hb
-  isplitr; · ipureintro; simp; omega
-  iframe H8 Hp; ipureintro; exact ⟨h.2.2.1, h.2.2.2⟩
-
-/-- `cap` zero bytes as an `n`-byte block's contents and padding. -/
-theorem zeros_mblock (p : Addr) (n : Nat) (hn : n ≤ 2 ^ 40) :
-    bytesAt p rwPerm (List.replicate (mcap n) 0) ⊢
-      bytesAt p rwPerm (List.replicate n 0) ∗ anyBytes (p + BitVec.ofNat 64 n) (mcap n - n) := by
-  have := (mclass_spec hn).2.1
-  rw [show mcap n = n + (mcap n - n) by omega]
-  refine (bytesAt_replicate_add _ _ _).1.trans (sep_mono .rfl ?_)
-  rw [show n + (mcap n - n) - n = mcap n - n by omega]
-  exact zeros_any _
 
 set_option maxHeartbeats 4000000 in
 /-- Reusing the head `p` of the free list of class `k` (`+0xb4`): unlink it, zero its
@@ -474,22 +396,6 @@ theorem m_fail (x y f : Nat → BitVec 64) (Φ : Byte → IP) (hy0 : y 0 = 0)
   refine clob_drop 9 (rs := 9 :: callerSaved) (clob_drop 8 (rs := 8 :: 9 :: callerSaved)
     (clob_drop 2 (rs := 2 :: 8 :: 9 :: callerSaved) (clob_drop 1 hZ ?_ (by decide)) ?_ (by decide))
     ?_ (by decide)) ?_ (by decide) <;> simp [updX, h2] <;> bv_omega
-
-theorem arenaInv_open : arenaInv ⊢ ∃ c e : Addr,
-    ptsN curAddr (.own 1) rwPerm 8 c ∗ ptsN endAddr (.own 1) rwPerm 8 e ∗
-    ⌜c.toNat ≤ e.toNat ∧ c.toNat % 16 = 0⌝ ∗
-    bytesAt c rwPerm (List.replicate (e.toNat - c.toNat) 0) := .rfl
-
-theorem arenaInv_intro {c e a : Addr} {L : Nat} (ha : a = c) (hL : L = e.toNat - c.toNat)
-    (hle : c.toNat ≤ e.toNat) (hal : c.toNat % 16 = 0) :
-    ptsN curAddr (.own 1) rwPerm 8 c ∗ ptsN endAddr (.own 1) rwPerm 8 e ∗
-      bytesAt a rwPerm (List.replicate L 0) ⊢ arenaInv := by
-  rw [ha, hL]
-  iintro ⟨Hc, He, Hb⟩
-  unfold arenaInv
-  iexists c, e
-  iframe Hc He Hb
-  ipureintro; exact ⟨hle, hal⟩
 
 set_option maxHeartbeats 8000000 in
 /-- A fresh block of at most a chunk (`+0x54`): carve it off the arena, after mapping a

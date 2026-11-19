@@ -40,6 +40,24 @@ theorem ccap_le {k : Nat} (h : 64 < k) (h' : k ≤ 94) : ccap k ≤ 2 ^ 40 := by
 omit G in
 theorem ccap_94 : ccap 94 = 2 ^ 40 := by decide
 omit G in
+theorem mulhu_zero {a b : BitVec 64}
+    (h : BitVec.extractLsb' 64 64 (BitVec.setWidth 128 a * BitVec.setWidth 128 b) = 0) :
+    (a * b).toNat = a.toNat * b.toNat := by
+  have ha := a.isLt; have hb := b.isLt
+  have hp : a.toNat * b.toNat < 2 ^ 128 := by
+    have := Nat.mul_lt_mul_of_lt_of_lt ha hb; simpa using this
+  have h2 := congrArg BitVec.toNat h
+  simp only [BitVec.extractLsb'_toNat, BitVec.toNat_mul, BitVec.toNat_setWidth,
+    Nat.mod_eq_of_lt (Nat.lt_trans ha (by decide : 2^64 < 2^128)),
+    Nat.mod_eq_of_lt (Nat.lt_trans hb (by decide : 2^64 < 2^128)), Nat.mod_eq_of_lt hp,
+    Nat.shiftRight_eq_div_pow] at h2
+  have : a.toNat * b.toNat < 2 ^ 64 := by
+    have h3 : a.toNat * b.toNat / 2 ^ 64 < 2 ^ 64 :=
+      Nat.div_lt_of_lt_mul (by simpa [← Nat.pow_add] using hp)
+    rw [Nat.mod_eq_of_lt h3] at h2
+    exact (Nat.div_eq_zero_iff_lt (by decide)).1 h2
+  rw [BitVec.toNat_mul, Nat.mod_eq_of_lt this]
+omit G in
 theorem bigCls_spec (n : Nat) (hn : n ≤ 2 ^ 40) :
     ∀ c k, 64 < k → k ≤ 94 → c = ccap k →
       k ≤ bigCls n c k ∧ bigCls n c k ≤ 94 ∧ n ≤ ccap (bigCls n c k) := by
@@ -120,15 +138,65 @@ theorem word_zero (a : Addr) : bytesAt a rwPerm (List.replicate 8 0) ⊢
   rw [ptsN_eq_bytes]; exact .rfl
 theorem zeros_any {a : Addr} (n : Nat) : bytesAt a rwPerm (List.replicate n 0) ⊢ anyBytes a n :=
   anyB_of (by simp)
+theorem anyB_mv {a b : Addr} {n : Nat} (h : a = b) : anyBytes a n ⊢ anyBytes b n := h ▸ .rfl
+
+theorem anyB_split (a : Addr) (m k : Nat) :
+    anyBytes a (m + k) ⊢ anyBytes a m ∗ anyBytes (a + BitVec.ofNat 64 m) k := by
+  unfold anyBytes
+  iintro ⟨%bs, %h, H⟩
+  ihave ⟨H1, H2⟩ := (bytesQ_split bs m a).1 $$ H
+  isplitl [H1]
+  · iexists bs.take m; isplitr; · ipureintro; simp; omega
+    iexact H1
+  · iexists bs.drop m; isplitr; · ipureintro; simp; omega
+    rw [show min m bs.length = m by omega]; iexact H2
+
+theorem anyB_word (a : Addr) (k : Nat) :
+    anyBytes a (8 + k) ⊢ (∃ w : BitVec (8 * 8), ptsN a (.own 1) rwPerm 8 w) ∗
+      anyBytes (a + 8#64) k := by
+  iintro H
+  ihave ⟨H1, H2⟩ := anyB_split a 8 k $$ H
+  isplitl [H1]
+  · unfold anyBytes
+    icases H1 with ⟨%bs, %h, H1⟩
+    obtain ⟨w, hw⟩ := bytesOf_surj (n := 8) h
+    iexists w; rw [ptsN_eq_bytes, hw]; iexact H1
+  · iexact H2
+
+theorem zero_word (a : Addr) {w : BitVec (8 * 8)} (hw : w = 0) : ptsN a (.own 1) rwPerm 8 w ⊢
+    bytesAt a rwPerm (List.replicate 8 0) := by
+  subst hw; rw [ptsN_eq_bytes]; exact .rfl
+
+/-- Carve a block of capacity `r ≥ n` (plus its header) off the front of `L ≥ r + 16`
+zero bytes. -/
+theorem carve (c : Addr) (n r L : Nat) (hn : n ≤ r) (hL : r + 16 ≤ L) :
+    bytesAt c rwPerm (List.replicate L 0) ⊢
+      ptsN c (.own 1) rwPerm 8 0 ∗ anyBytes (c + 8) 8 ∗
+      bytesAt (c + 16) rwPerm (List.replicate n 0) ∗
+      anyBytes (c + 16 + BitVec.ofNat 64 n) (r - n) ∗
+      bytesAt (c + BitVec.ofNat 64 (r + 16)) rwPerm (List.replicate (L - (r + 16)) 0) := by
+  rw [show L = 8 + (8 + (n + ((r - n) + (L - (r + 16))))) by omega]
+  refine (bytesAt_replicate_add _ _ _).1.trans (sep_mono ?_ ?_)
+  · rw [ptsN_eq_bytes]; exact .rfl
+  refine (bytesAt_replicate_add _ _ _).1.trans (sep_mono ?_ ?_)
+  · exact zeros_any _
+  refine (bytesAt_replicate_add _ _ _).1.trans (sep_mono ?_ ?_)
+  · exact bytesAt_mv (by bv_omega)
+  refine (bytesAt_replicate_add _ _ _).1.trans (sep_mono ?_ ?_)
+  · exact (zeros_any _).trans (anyB_mv (by bv_omega))
+  rw [show 8 + (8 + (n + (r - n + (L - (r + 16))))) - (r + 16) = L - (r + 16) by omega]
+  refine bytesAt_mv ?_
+  apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
+
 /-! ## The allocator's state -/
 
-variable [L : Layout]
+variable [Ly : Layout]
 
 
 /-- The allocator's globals. -/
-abbrev curAddr : Addr := L.cur
-abbrev endAddr : Addr := L.end_
-abbrev binsAddr : Addr := L.bins
+abbrev curAddr : Addr := Ly.cur
+abbrev endAddr : Addr := Ly.end_
+abbrev binsAddr : Addr := Ly.bins
 /-- The free list of class `k` from `h`: blocks `p` with their header (the link) and
 `ccap k` bytes. -/
 def freeL (k : Nat) : Addr → List Addr → IP
@@ -204,5 +272,71 @@ theorem allocInv_boot :
   · iapply binsFrom_zero 95 0
     iapply bytesAt_mv _ $$ Hb
     simp
+
+/-- Assemble a block from its header, padding and contents. -/
+theorem mblock_mk (p : Addr) (n : Nat) (w : BitVec (8 * 8)) (hw : w = BitVec.ofNat _ n)
+    (h : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ n ≤ 2 ^ 40 ∧ p.toNat + mcap n < 2 ^ 64) :
+    ptsN (p - 16) (.own 1) rwPerm 8 w ∗ anyBytes (p - 8) 8 ∗
+      bytesAt p rwPerm (List.replicate n 0) ∗ anyBytes (p + BitVec.ofNat 64 n) (mcap n - n) ⊢
+      mblock p n (List.replicate n 0) := by
+  have := (mclass_spec h.2.2.1).2.1
+  subst hw
+  iintro ⟨Hh, H8, Hb, Hp⟩
+  unfold mblock mpad
+  iframe Hh Hb
+  isplitr; · ipureintro; simp; omega
+  iframe H8 Hp; ipureintro; exact ⟨h.2.2.1, h.2.2.2⟩
+
+/-- `cap` zero bytes as an `n`-byte block's contents and padding. -/
+theorem zeros_mblock (p : Addr) (n : Nat) (hn : n ≤ 2 ^ 40) :
+    bytesAt p rwPerm (List.replicate (mcap n) 0) ⊢
+      bytesAt p rwPerm (List.replicate n 0) ∗ anyBytes (p + BitVec.ofNat 64 n) (mcap n - n) := by
+  have := (mclass_spec hn).2.1
+  rw [show mcap n = n + (mcap n - n) by omega]
+  refine (bytesAt_replicate_add _ _ _).1.trans (sep_mono .rfl ?_)
+  rw [show n + (mcap n - n) - n = mcap n - n by omega]
+  exact zeros_any _
+
+theorem arenaInv_open : arenaInv ⊢ ∃ c e : Addr,
+    ptsN curAddr (.own 1) rwPerm 8 c ∗ ptsN endAddr (.own 1) rwPerm 8 e ∗
+    ⌜c.toNat ≤ e.toNat ∧ c.toNat % 16 = 0⌝ ∗
+    bytesAt c rwPerm (List.replicate (e.toNat - c.toNat) 0) := .rfl
+
+theorem arenaInv_intro {c e a : Addr} {L : Nat} (ha : a = c) (hL : L = e.toNat - c.toNat)
+    (hle : c.toNat ≤ e.toNat) (hal : c.toNat % 16 = 0) :
+    ptsN curAddr (.own 1) rwPerm 8 c ∗ ptsN endAddr (.own 1) rwPerm 8 e ∗
+      bytesAt a rwPerm (List.replicate L 0) ⊢ arenaInv := by
+  rw [ha, hL]
+  iintro ⟨Hc, He, Hb⟩
+  unfold arenaInv
+  iexists c, e
+  iframe Hc He Hb
+  ipureintro; exact ⟨hle, hal⟩
+
+/-- An allocated block as `free` sees it: its header and its whole capacity. -/
+theorem mblock_open {p : Addr} {n : Nat} {bs : List Byte} : mblock p n bs ⊢
+    ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ n ≤ 2 ^ 40 ∧ p.toNat + mcap n < 2 ^ 64⌝ ∗
+    ptsN (p - 16) (.own 1) rwPerm 8 (BitVec.ofNat _ n) ∗ anyBytes (p - 8) 8 ∗ anyBytes p (mcap n) := by
+  unfold mblock mpad
+  iintro ⟨%h, Hh, ⟨%hp, H8, Hr⟩, Hb⟩
+  have := (mclass_spec hp.1).2.1
+  iframe Hh H8
+  isplitl []; · ipureintro; exact ⟨h.1, h.2.1, hp.1, hp.2⟩
+  iapply (anyB_cast rfl (show n + (mcap n - n) = mcap n by omega))
+  iapply anyB_app
+  isplitl [Hb]; · iapply anyB_of h.2.2.2 $$ Hb
+  iexact Hr
+
+theorem mblock_eq {p : Addr} {n : Nat} {bs : List Byte} : mblock p n bs ⊣⊢
+    ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat + n < 2 ^ 64 ∧ bs.length = n⌝ ∗
+    ptsN (p - 16) (.own 1) rwPerm 8 (BitVec.ofNat _ n) ∗ mpad p n ∗ bytesAt p rwPerm bs :=
+  .rfl
+
+theorem bytesAt_zeros_split (a : Addr) {m n : Nat} (h : m ≤ n) :
+    bytesAt a rwPerm (List.replicate n 0) ⊢
+      bytesAt a rwPerm (List.replicate m 0) ∗
+      bytesAt (a + BitVec.ofNat 64 m) rwPerm (List.replicate (n - m) 0) := by
+  have := (bytesAt_replicate_add a m (n - m)).1
+  rwa [Nat.add_sub_cancel' h] at this
 
 end SafeJIT.Sep

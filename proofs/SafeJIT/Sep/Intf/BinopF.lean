@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Binop
+import SafeJIT.Sep.Model.BinopF
 
 /-! The interface of `SafeJIT.Sep.BinopF`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -34,23 +35,8 @@ elab "sl_ret " hz:ident : tactic => withMainContext do
   evalTactic (← `(tactic| (generalize hpc_ : $pc = pc_; rw [← $hz:ident] at hpc_; sl_simp at hpc_; subst hpc_)))
 end tac
 
-omit G in
-theorem FAgS.fkeep {f g : Nat → BitVec 64} (h : FAgS f g) : FKeep f g := fun r hr => h r (by omega) (by omega) (by omega)
-omit G in
-theorem FAg4.fkeep {f g : Nat → BitVec 64} (h : FAg4 f g) : FKeep f g := fun r hr => h r (by omega) (by omega) (by omega) (by omega)
-omit G in
-theorem FKeep.trans {f g h : Nat → BitVec 64} (a : FKeep f g) (b : FKeep g h) : FKeep f h := fun r hr =>
-  (b r hr).trans (a r hr)
 theorem rtCtx_mk {pm : Perm} : rtCtx pm ⊢ mkRo rwPerm := by
   unfold rtCtx; iintro ⟨-, -, -, -, ⟨H, -⟩, -⟩; iexact H
-theorem isNum_valOk {v : BitVec 64} (h : IsNum v) : ⊢ valOk v := by
-  unfold valOk; iintro; ileft; ipureintro; exact h
-/-- `rt_binop`'s stack: its 10-word frame above `to_int32`'s (the deepest callee). -/
-def boW (nj : Nat) : Nat := t32W nj + 10
-theorem boW_ge (nj : Nat) : 222 ≤ boW nj := by
-  have := tsW_ge nj; unfold boW t32W tnW; omega
-/-- The booleans `true` and `false`. -/
-def isBoolV (r : BitVec 64) : Prop := r = 0xFFFA000000000001#64 ∨ r = 0xFFFA000000000000#64
 /-- The continuation of `rt_binop`: a valid value in `a0`, of which `P` holds. -/
 abbrev boK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 64 → Prop := fun _ => True) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗ ⌜P (x' 10)⌝ -∗

@@ -32,5 +32,7 @@ class Layout where
   natArray : Addr
   natPush : Addr
   natClock : Addr
+  /-- libc's `errno` -/
+  errno : Addr
 
 end SafeJIT.Sep

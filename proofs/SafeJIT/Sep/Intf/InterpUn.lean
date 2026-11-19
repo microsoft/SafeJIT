@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.InterpBin
+import SafeJIT.Sep.Model.InterpUn
 
 /-! The interface of `SafeJIT.Sep.InterpUn`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -15,8 +16,6 @@ section run
 variable {x f : Nat → BitVec 64} {nj d m : Nat} {Φ : Byte → IP} {pm : Perm} {E : Addr}
   {ob : List Byte} {p : Addr} {fi : FnInfo} {a : Addr}
 
-/-- The opcodes that replace the top of the stack. -/
-def UnOp (op : Nat) : Prop := (27 ≤ op ∧ op ≤ 32) ∨ op = 41
 /-- The registers inside a unary instruction: the loop's, with `s0` the opcode. -/
 structure UH0 (x y : Nat → BitVec 64) (fi : FnInfo) (p a : Addr) (pc : Nat) (ls st : List (BitVec 64)) :
     Prop extends RS x y fi p a pc (ls.length + st.length + 1) where
@@ -36,15 +35,6 @@ spec_theorem op_getlen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVe
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗ rsRes x f nj d m Φ p fi a pc ls st n -∗
       WP (AExpr.run ⟨&vm_call_body+0x480#64, y, g⟩) {{ Φ }}
 
-omit G HG in
-theorem u16_v (b1 b2 : Byte) :
-    BitVec.setWidth 64 b2 <<< (8#6) ||| BitVec.setWidth 64 b1 =
-      BitVec.ofNat 64 (b1.toNat + 256 * b2.toNat) := by
-  have h1 := b1.isLt; have h2 := b2.isLt
-  have e : BitVec.ofNat 64 (b1.toNat + 256 * b2.toNat) =
-      BitVec.setWidth 64 b1 + 256#64 * BitVec.setWidth 64 b2 := by
-    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_mul, BitVec.toNat_add]
-  rw [e]; bv_decide
 set_option hygiene false in
 macro "jif_regs" : tactic => `(tactic| (
   sl_regs w hw

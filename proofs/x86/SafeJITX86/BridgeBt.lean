@@ -31,7 +31,7 @@ theorem cycle_bt_rr64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 4 ∧
       f' .GPR = f .GPR ∧
       f' .ZF = f .ZF ∧ f' .CF = (a >>> (c &&& 63#64)).setWidth 1 ∧
-      evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x0f#8, .read (.AK_ifetch ()) (pc + 2) 1 0xa3#8, .read (.AK_ifetch ()) (pc + 3) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x0f#8, .read (.AK_ifetch ()) (pc + 2) 1 0xa3#8, .read (.AK_ifetch ()) (pc + 3) 1 b]) orc
       [⟨1, x⟩, ⟨1, 0x0f#8⟩, ⟨1, 0xa3#8⟩, ⟨1, b⟩] f cycle := by
   intro m r a c
   unfold TextPC at htx
@@ -39,7 +39,7 @@ theorem cycle_bt_rr64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
   twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, trivial, ?_⟩
     · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, m, r, a, c]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])

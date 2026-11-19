@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.BinopD
 import SafeJIT.Sep.Intf.BinopI
+import SafeJIT.Sep.Model.BinopT
 
 /-! The interface of `SafeJIT.Sep.BinopT`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -25,8 +26,6 @@ theorem roImg_bytes {pm : Perm} (j : Nat) (s : List Byte)
 /-- The jump table's targets for the comparisons. -/
 def CmpT (p : BitVec 64) : Prop :=
   p = &rt_binop+0x48#64 ∨ p = &rt_binop+0xc0#64 ∨ p = &rt_binop+0x37c#64 ∨ p = &rt_binop+0x398#64 ∨ p = &rt_binop+0x2e8#64
-/-- What `rt_binop(op, …)` returns besides a valid value: a boolean for the comparisons. -/
-def boP (o r : BitVec 64) : Prop := 19 ≤ o.toNat ∧ o.toNat ≤ 26 → isBoolV r
 set_option hygiene false in
 /-- Assemble `boM` from the frame pieces. -/
 local macro "bo_mk" : tactic => `(tactic| (

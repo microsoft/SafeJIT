@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.CompFs
+import SafeJIT.Sep.Model.CompFD
 
 /-! The interface of `SafeJIT.Sep.CompFD`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -17,14 +18,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [HG : HeapGS]
 open Em
 
-omit HG in
-theorem fd_s1 {a : Addr} {w : BitVec (8 * 8)} : ptsN a (.own 1) rwPerm 8 w ⊢ slots a 1 := by
-  iintro H; iapply slots_succ.2; isplitl [H]
-  · iexists _; iexact H
-  · iempintro
-omit HG in
-theorem fd_s1e {a : Addr} : slots a 1 ⊢ ∃ w : BitVec (8 * 8), ptsN a (.own 1) rwPerm 8 w := by
-  iintro H; ihave ⟨H, -⟩ := slots_succ.1 $$ H; iexact H
 section fd0
 set_option linter.unusedSectionVars false
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}

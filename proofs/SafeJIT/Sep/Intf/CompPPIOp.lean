@@ -2,6 +2,7 @@ import SafeJIT.Holds
 import SafeJIT.Sep.Intf.CompPPIW
 import SafeJIT.Sep.CompPPIE
 import SafeJIT.Sep.Intf.CompPPIAdv
+import SafeJIT.Sep.Model.CompPPIOp
 
 /-! The interface of `SafeJIT.Sep.CompPPIOp`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -25,20 +26,6 @@ theorem pil_cl {x f v v' g : Nat → BitVec 64} {e e' : Em} {opn : List (Nat × 
   · rw [hc 20 fun h' => (hL 20 h').2.2.2.1 rfl]; exact h20
   · rw [hc 25 fun h' => (hL 25 h').2.2.2.2.2.2.2 rfl]; exact h25
   · rw [hc 24 fun h' => (hL 24 h').2.2.2.2.2.2.1 rfl]; exact h24
-omit G HG in
-@[simp] theorem eoe_nc (e : Em) (op a b : Nat) : (e.emitOpEffect op a b).nconsts = e.nconsts := rfl
-omit G HG in
-@[simp] theorem eoe_nl (e : Em) (op a b : Nat) : (e.emitOpEffect op a b).nlocals = e.nlocals := rfl
-omit G HG in
-@[simp] theorem eoe_ni (e : Em) (op a b : Nat) : (e.emitOpEffect op a b).nics = e.nics := rfl
-omit G HG in
-theorem add1 {p : Nat} (h : p < 2 ^ 16) :
-    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 p + 1#64)) = BitVec.ofNat 64 (p + 1) := by
-  have k : ∀ b : BitVec 64, b < 0x10000#64 → BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (b + 1#64)) =
-      b + 1#64 := by
-    intro b; bv_decide
-  rw [k _ (by rw [BitVec.lt_def]; simp; omega)]
-  apply BitVec.eq_of_toNat_eq; simp
 section pi
 set_option linter.unusedSectionVars false
 variable {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : List Byte}

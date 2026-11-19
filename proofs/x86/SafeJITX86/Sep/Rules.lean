@@ -38,7 +38,8 @@ structure Chunk where
   bs : List Byte
 
 def Chunk.Holds (μ : Mem) (k : Chunk) : Prop :=
-  Sep.Holds μ k.a k.p k.bs ∧ k.a.toNat + k.bs.length < 2 ^ 64
+  Sep.Holds μ k.a k.p k.bs ∧ k.a.toNat + k.bs.length < 2 ^ 64 ∧
+    ∀ i < k.bs.length, UserAddr (k.a + BitVec.ofNat 64 i)
 
 /-- The pure obligation of a cycle from registers `f` in memory `μ`. -/
 def StepS (f : Regs) (μ : Mem) (os : OS) (Q : Regs → Mem → Prop) : Prop :=
@@ -189,7 +190,7 @@ theorem chunks_lookup {h : MemF Cell} {μ : Mem} (hok : MemOK h μ) :
     ipureintro
     intro k' hk'
     rcases List.mem_cons.1 hk' with rfl | hk'
-    · exact ⟨fun i hi => hok.sub _ _ (h0 i hi), fits_of_user hok h0⟩
+    · exact ⟨fun i hi => hok.sub _ _ (h0 i hi), fits_of_user hok h0, fun i hi => hok.user _ _ (h0 i hi)⟩
     · exact h1 k' hk'
 
 /-! ## Lifting -/
@@ -248,7 +249,8 @@ theorem wp_cycle {E : CoPset} {f : Regs} (ks : List Chunk) {Post : Regs → Prop
 there. -/
 theorem wp_cycle_w {E : CoPset} {f : Regs} (ks : List Chunk) (a : Addr) (p : Perm)
     (bs bs' : List Byte) {Post : Regs → Prop} {Φ : Byte → IP} (hlen : bs'.length = bs.length)
-    (hS : ∀ μ os, (∀ k ∈ ks, k.Holds μ) → Holds μ a p bs → a.toNat + bs.length < 2 ^ 64 → StepS f μ os fun f' μ' =>
+    (hS : ∀ μ os, (∀ k ∈ ks, k.Holds μ) → Holds μ a p bs → a.toNat + bs.length < 2 ^ 64 →
+      (∀ i < bs.length, UserAddr (a + BitVec.ofNat 64 i)) → StepS f μ os fun f' μ' =>
       Writes a bs.length μ μ' ∧ Holds μ' a p bs' ∧ Post f') :
     ⊢ chunks ks -∗ bytesAt a p bs -∗ ▷ (chunks ks -∗ bytesAt a p bs' -∗ ∀ f', ⌜Post f'⌝ -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -260,7 +262,8 @@ theorem wp_cycle_w {E : CoPset} {f : Regs} (ks : List Chunk) (a : Addr) (p : Per
   ihave %hks := chunks_lookup hok ks $$ Hauth Hk
   ihave %hb := bytesQ_lookup bs a $$ Hauth Hb
   have hfit := fits_of_user hok hb
-  obtain ⟨hred, hall⟩ := (hS m.mem m.os hks (fun i hi => hok.sub _ _ (hb i hi)) hfit).astep (m := m)
+  obtain ⟨hred, hall⟩ := (hS m.mem m.os hks (fun i hi => hok.sub _ _ (hb i hi)) hfit
+    (fun i hi => hok.user _ _ (hb i hi))).astep (m := m)
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   isplitr
@@ -326,6 +329,48 @@ theorem wp_syscall_exit {E : CoPset} {f : Regs} (ks : List Chunk) {c : Byte} {Φ
       ipureintro; exact hok
     · iapply wp_value' (Expr := AExpr) $$ HΦ
 
+/-- **A `syscall` that returns.**  The caller updates the ghost state for each
+possible kernel outcome; RCX and R11 are clobbered arbitrarily. -/
+theorem wp_syscall_ret {E : CoPset} {f : Regs} (ks : List Chunk) {Φ : Byte → IP}
+    (hS : ∀ μ os, (∀ k ∈ ks, k.Holds μ) → atSyscall ⟨f, μ, os⟩) (htf : f .TF = 0)
+    (hnx : ∀ μ os c, ¬ sysStep (f.gpr 0) (sysArg f) μ os (.exit c)) :
+    ⊢ chunks ks -∗
+      (∀ h μ os, (G.γm ↪●MAP h) -∗ ⌜MemOK h μ⌝ -∗ (G.γo ↪VAR{.own (1 : Qp).half} os) ==∗
+        ⌜∃ o, sysStep (f.gpr 0) (sysArg f) μ os o⌝ ∗
+        ∀ r μ' os', ⌜sysStep (f.gpr 0) (sysArg f) μ os (.ret r μ' os')⌝ ==∗
+          ∃ h', (G.γm ↪●MAP h') ∗ ⌜MemOK h' μ'⌝ ∗ (G.γo ↪VAR{.own (1 : Qp).half} os') ∗
+            ∀ rcx r11, WP (AExpr.run ((f.set .GPR (sysRetGprs f r rcx r11)).set .RIP (f .RIP + 2)))
+              @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro Hk H
+  iapply wp_run
+  simp only [memInterp]
+  iintro %m ⟨%h, Hauth, %hok, Hos⟩
+  ihave %hks := chunks_lookup hok ks $$ Hauth Hk
+  have ha := hS m.mem m.os hks
+  imod H $$ %h %m.mem %m.os Hauth %hok Hos with ⟨%hprog, H⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  isplitr
+  · ipureintro
+    obtain ⟨o, ho⟩ := hprog
+    cases o with
+    | exit c => exact absurd ho (hnx _ _ c)
+    | ret v μ os => exact ⟨_, _, AStep.sysRet v 0 0 μ os ha htf ho⟩
+  iintro !> %e' %m' %hs
+  cases hs with
+  | cycle _ _ hns _ _ => exact (hns ha).elim
+  | sysExit c _ _ ho => exact absurd ho (hnx _ _ c)
+  | sysRet v rcx r11 μ' os' _ _ ho =>
+    imod H $$ %v %μ' %os' %ho with ⟨%h', Hauth, %hok', Hos, Hwp⟩
+    imod Hclose with -
+    imodintro
+    isplitl [Hauth Hos]
+    · iexists h'
+      iframe Hauth Hos
+      ipureintro; exact hok'
+    · iapply Hwp
+
 /-! ## Code-relative rules
 
 Code is owned read-only (`codeAt`, persistent); `Holds` of the code is
@@ -358,13 +403,15 @@ theorem wp_step {E : CoPset} {f : Regs} {a : Addr} {bs : List Byte} {Post : Regs
 theorem wp_step_r {E : CoPset} {f : Regs} {a d : Addr} {bs ds : List Byte} {dq : DFrac} {p : Perm}
     {Post : Regs → Prop} {Φ : Byte → IP}
     (hS : ∀ μ os, (codeSeg a bs).loaded μ → Holds μ d p ds → d.toNat + ds.length < 2 ^ 64 →
+      (∀ i < ds.length, UserAddr (d + BitVec.ofNat 64 i)) →
       StepS f μ os fun f' μ' => μ' = μ ∧ Post f') :
     ⊢ codeAt a bs -∗ bytesQ d dq p ds -∗
       ▷ (bytesQ d dq p ds -∗ ∀ f', ⌜Post f'⌝ -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hd H
   iapply (wp_cycle [⟨a, .discard, ⟨true, false, true⟩, bs⟩, ⟨d, dq, p, ds⟩]
-    fun μ os hk => hS μ os (hk _ (.head _)).1 (hk _ (.tail _ (.head _))).1 (hk _ (.tail _ (.head _))).2) $$ [Hc Hd]
+    fun μ os hk => hS μ os (hk _ (.head _)).1 (hk _ (.tail _ (.head _))).1 (hk _ (.tail _ (.head _))).2.1
+      (hk _ (.tail _ (.head _))).2.2) $$ [Hc Hd]
   · simp only [chunks]; isplitl [Hc]
     · iexact Hc
     · isplitl [Hd]
@@ -378,6 +425,7 @@ theorem wp_step_r {E : CoPset} {f : Regs} {a d : Addr} {bs ds : List Byte} {dq :
 theorem wp_step_w {E : CoPset} {f : Regs} {a d : Addr} {bs : List Byte} (ds ds' : List Byte)
     {p : Perm} {Post : Regs → Prop} {Φ : Byte → IP} (hlen : ds'.length = ds.length)
     (hS : ∀ μ os, (codeSeg a bs).loaded μ → Holds μ d p ds → d.toNat + ds.length < 2 ^ 64 →
+      (∀ i < ds.length, UserAddr (d + BitVec.ofNat 64 i)) →
       StepS f μ os fun f' μ' => Writes d ds.length μ μ' ∧ Holds μ' d p ds' ∧ Post f') :
     ⊢ codeAt a bs -∗ bytesAt d p ds -∗
       ▷ (bytesAt d p ds' -∗ ∀ f', ⌜Post f'⌝ -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -404,6 +452,7 @@ theorem wp_exit {E : CoPset} {f : Regs} {a : Addr} {bs : List Byte} {c : Byte} {
   · iempintro
 
 /-! ## Accessing owned bytes -/
+
 
 omit G in
 theorem Holds.load {μ : Mem} {a : Addr} {p : Perm} {bs : List Byte} (h : Holds μ a p bs)

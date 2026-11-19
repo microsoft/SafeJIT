@@ -14,6 +14,8 @@ low byte of its argument, needing only its code.
     4111ca: syscall
     4111cc: jmp    4111b8
 -/
+import SafeJITX86.SpecParam
+import SafeJITX86.Sep.Intf.Exit
 import SafeJITX86.Sep.StepTac
 import SafeJITX86.Bridges
 
@@ -30,13 +32,13 @@ def exitCode : List Byte :=
 
 variable [G : EngineGS]
 
-/-- **`_Exit`.** `_Exit` exits with the low byte of RDI. -/
-theorem exit_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x4111b0#64) :
-    ⊢ codeAt 0x4111b0#64 exitCode -∗ Φ ((f .GPR)[7]!.setWidth 8) -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+theorem exit_code : textCode ⊢ codeAt 0x4111b0#64 exitCode := textCode_code (by decide +kernel)
+
+spec_holds exit_spec := by
+  replace hrip : f .RIP = 0x4111b0#64 := hrip
   generalize hG : f .GPR = Gr at *
-  iintro #Hc HΦ
+  iintro #Ht HΦ
+  ihave #Hc := exit_code $$ Ht
   xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
   have h0 : f.gpr 0 = 0xe7#64 := by simp [Regs.gpr, hgpr]
   have hc : (sysArg f 0).setWidth 8 = Gr[7]!.setWidth 8 := by

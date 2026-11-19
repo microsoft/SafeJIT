@@ -1,8 +1,8 @@
 # SafeJIT: a JIT engine verified down to the machine code
 
 SafeJIT is a small JavaScript engine with a **speculating JIT compiler**, together with a
-machine-checked proof, in Lean 4, that **its compiled RISC-V binary never crashes on any input,
-including while it runs the machine code that its JIT generates at run time**.
+machine-checked proof, in Lean 4, that **its compiled RISC-V and x86-64 binaries never crash on
+any input, including while it runs the machine code that its JIT generates at run time**.
 
 It is a demonstrator. The engine is small, but the theorem has the shape we would want for a
 production JIT engine, and it covers the part of a JIT that is hardest to get right:
@@ -10,11 +10,11 @@ type speculation, guards, deoptimization and on-stack replacement. We think it s
 end-to-end, binary-level verification of complete JIT engines for real languages is now feasible.
 
 ```
- source ──► compiler ──► bytecode ──► interpreter ──(hot + type feedback)──► JIT ──► RV64 code
+ source ──► compiler ──► bytecode ──► interpreter ──(hot + type feedback)──► JIT ──► RV64/x86-64
                                           ▲                                             │
                                           └────────── deopt (guard failed) ◄────────────┘
             └──────────────────── all of it, plus runtime and libc, as one ELF binary ───────┘
-                                   proved safe against the Sail RISC-V ISA model
+                         proved safe against the Sail RISC-V and x86-64 ISA models
 ```
 
 * [`src/README.md`](src/README.md) describes the engine: language subset, value representation,
@@ -83,20 +83,34 @@ protection (including fetching from JIT code that has not been made executable),
 well-formed system calls. This holds for any JavaScript program the user supplies and any type
 feedback it produces. The proof has no `sorry`.
 
+The same engine also builds as a statically linked x86-64 ELF binary `safejit-x86_64`, with its
+own JIT backend (`src/x86_64/jit.c`). A separate Lean workspace (`proofs/x86/`) proves the
+same property for it against the [Sail x86-64 model](https://github.com/shina-lab/sail-x86),
+for every command line without the debugging flags:
+
+```lean
+theorem memory_safe_final : BinarySafeOn NoDbg  -- proofs/x86/SafeJITX86/Sep/SafeFinal.lean
+```
+
 The theorem is about the **binary**. It covers everything in it:
 
 * the lexer, parser and bytecode compiler (proved to emit well-formed bytecode);
 * the interpreter, its type-feedback recording, tier-up, OSR entry and deopt resume;
 * the **JIT compiler** `jit_compile`, and the code it generates for every well-formed function
   and every feedback: speculative int/double/bool/array fast paths, type guards, guard
-  elimination from abstract types, fused compare-and-branch, deopt stubs and OSR entry points;
+  elimination from abstract types, type facts carried across loop back-edges (RISC-V: loop
+  heads check assumed local types once, back-edges that imply them skip the checks, and
+  `jit_compile` infers the facts in a first compilation pass), fused compare-and-branch,
+  register allocation of locals and of a virtual operand stack (with deopt metadata), object
+  inline caches, deopt stubs and OSR entry points;
 * re-entrancy between JIT code and the interpreter (JIT code calls back into `vm_call`);
 * the runtime (NaN-boxed values, strings, arrays, conversions, number printing) and builtins;
 * a freestanding libc (`malloc`, exact `strtod` and `printf("%e")`, stdio, syscall wrappers),
   `_start` and the program's startup.
 
-The **trusted base** is the Sail RISC-V model (with the F/D extensions), a model of a Linux
-user process (one hart, page protections, a contract for 11 system calls), the Lean kernel, and
+The **trusted base** is the Sail RISC-V model (with the F/D extensions) or the Sail x86-64
+model (pinned to an x86-64-v1 CPU; see [`proofs/model-x86/README.md`](proofs/model-x86/README.md)),
+a model of a Linux user process (one hart, page protections, a contract for 11 system calls), the Lean kernel, and
 `bv_decide`. The C compiler, assembler and linker are **not** trusted. Floating point is not trusted
 either: no safety argument depends on the result of a floating-point instruction.
 
@@ -131,8 +145,8 @@ The engine supports a real JavaScript subset: numbers (int32 and double), string
 arrays, objects (with hidden classes and inline caches), recursive functions and all the usual
 operators and control flow. It runs the benchmarks 2–20× faster with the JIT than without. It
 is also small: no closures or exceptions, a simple non-moving mark-sweep garbage collector for
-strings, arrays and objects (JIT code is never freed), and only a baseline JIT with no register
-allocation.
+strings, arrays and objects (JIT code is never freed), and only a baseline JIT with simple
+register allocation (five locals and a virtual operand stack).
 
 ## Related work
 
@@ -149,7 +163,7 @@ allocation.
 | CakeML, [POPL 2014](https://doi.org/10.1145/2535838.2535841) / [JFP 2019](https://doi.org/10.1017/S0956796818000229) | ML compiler and runtime | machine code | functional correctness | no (AOT) |
 | Islaris, [PLDI 2022](https://doi.org/10.1145/3519939.3523434) | machine-code fragments | Sail Arm/RISC-V | functional correctness | – |
 | xv6iris, [arXiv 2026](https://arxiv.org/abs/2609.04043) | the xv6 kernel and user programs | RISC-V binary, Sail | functional correctness | – |
-| **SafeJIT** | **whole engine: compiler, interpreter, speculating JIT and its output, runtime, libc** | **RISC-V binary, Sail** | **safety for all inputs** | **yes, plus OSR** |
+| **SafeJIT** | **whole engine: compiler, interpreter, speculating JIT and its output, runtime, libc** | **RISC-V and x86-64 binaries, Sail** | **safety for all inputs** | **yes, plus OSR** |
 
 There are two lines of prior work. Work on **speculation and deopt** (sourir, CoreJIT) proves the
 key compiler ideas correct on models and IRs, but stops before the interpreter, runtime and
@@ -184,9 +198,11 @@ exists. Verified-compiler research is still needed, now inside binary-level proo
 
 ## Development effort
 
-SafeJIT was built in **about ten working days** (23 Oct – 9 Nov 2026, with interruptions)
-by **one AI agent guided by one researcher**. The engine, the libc, the tests, the Lean model of
-the JIT, the binary-level proofs and the proof tooling were all produced in that time.
+An initial, RISC-V-only version of SafeJIT was built in **about ten working days**
+(23 Oct – 9 Nov 2026, with interruptions) by **one AI agent guided by one researcher**. The
+engine, the libc, the tests, the Lean model of the JIT, the binary-level proofs and the proof
+tooling were all produced in that time. The figures below are for that initial version; they do
+not include later work such as the x86-64 backend and its proof.
 
 | | lines |
 |---|---|
@@ -212,19 +228,15 @@ already done. Our assessment of the current proof:
 * **Builtins and library**: the easiest part. Each native function is proved separately against
   a fixed interface (`NatSpec` in `Sep/Natives.lean`). Adding one is linear work and does not
   touch the JIT proof.
-* **Objects, closures, exceptions**: these fit. Each new heap kind extends the heap
+* **Closures, exceptions**: these fit. Each new heap kind extends the heap
   invariant (`Kind`, `objBody` in `Sep/Heap.lean`) and the interpreter's opcode proofs. JIT
-  fast paths for them have the same shape as the existing array path: tag guard, kind guard,
-  bounds or shape check, then a direct access.
+  fast paths for them have the same shape as the existing array and object paths: tag guard,
+  kind guard, bounds or shape check, then a direct access.
 * **More optimizations**: these depend on the optimization.
-  * Carrying type facts across loop back-edges (a CFG fixpoint) only changes which abstract
-    types the JIT uses. Safety already goes through the soundness of those types (`tyOk`), so
-    this is cheap.
-  * **Register allocation** breaks the current simplifying invariant that the interpreter frame
-    is complete at every bytecode boundary (`Jit/Inv.lean`). Deopt then needs metadata that maps
-    registers to frame slots. This is the main step from a baseline JIT toward V8-style deopt,
-    and it is a real change to the JIT invariant. We expect it to be manageable, because deopt
-    and OSR are already proved against an explicit description of the frame.
+  * Carrying type facts across loop back-edges (done for RISC-V) only changed which abstract
+    types the JIT uses. Safety already went through the soundness of those types (`tyOk`); the
+    new obligation was that a back-edge only skips a loop head's checks when its state implies
+    them, and that any inferred facts are sound (they are only hints).
   * An optimizing tier (SSA, inlining, bounds-check elimination, LICM) is where most production
     JIT bugs are. It is verified-compiler work at scale. The structure (a Lean model that is
     proved safe, and a binary proved to refine it) carries over. The binary refinement is
@@ -252,40 +264,16 @@ already done. Our assessment of the current proof:
 
 ### Suggested next targets, in order of value
 
-1. ~~**Objects with hidden classes and inline caches.**~~ Done. Objects have immortal
-   shapes (`shapesInv`), and property access goes through data-driven inline caches, so JIT
-   code stays immutable. The JIT fast path (`Jit/PropRt.lean`) checks the cached shape and
-   loads or stores the slot directly. On a miss it calls `rt_get_prop`/`rt_set_prop`, which
-   updates the cache. The shape transitions on a store are proven in `Sep/PropSet.lean`.
-2. ~~**Register allocation with deopt metadata.**~~ Done. The first five locals live in
-   callee-saved registers (`s0`, `s8`–`s11`). The prologue loads them, and helper calls and
-   the deopt exit spill them back to the frame (`spillCode`/`fillCode` in
-   `Jit/Prologue.lean`), so the frame is still complete whenever anyone else can observe it.
-   The operand stack is virtual as well: the top stack slots may stay *pending* in a register,
-   a local or a constant (`jResP` in `Jit/Ops.lean`) and are flushed to the frame before
-   merge points, helper calls and exits; each op's deopt stub materializes the slots that
-   were pending at its start. This is proven end to end.
-3. ~~**Type facts across loop back-edges.**~~ Done. A merge point may start with checks of
-   assumed types `lf[pc]` of the first 16 locals (`check_facts` in `jit.c`), deoptimizing if
-   they fail; the code after the checks (the loop head) knows those types. A backward jump
-   whose type state implies the facts skips the checks and jumps straight to the head, so a
-   loop no longer re-checks its locals' types on every iteration. `jit_compile` runs
-   `compile_pass` twice: the first pass records the facts all jumps to each pc agree on
-   (`note_jump`), and the second compiles with them (falling back to no facts if it fails).
-   The facts are only hints: the proof (`checkFacts` in the model, `Jit/GNote.lean`,
-   `Jit/JcLoop.lean`, `Jit/JcSpec.lean`) shows that *any* `lf` is safe, because the checks
-   establish the facts at a head and a jump to the head is only emitted when its state
-   implies them. This covers the class of bugs behind CVE-2019-8518.
-4. **Bounds-check elimination.** Array accesses always emit a bounds check (`jit.c`,
+1. **Bounds-check elimination.** Array accesses always emit a bounds check (`jit.c`,
    `gen_get_elem`). Eliminating it when an index is known to be in range (for example a loop
-   counter compared against `length`) needs range facts on top of item 3 and an invariant
+   counter compared against `length`) needs range facts on top of the loop type facts and an invariant
    that the array's length does not shrink in the meantime.
-5. **Wider register allocation.** Only `NLREG = 5` locals are register-allocated, and pending
+2. **Wider register allocation.** Only `NLREG = 5` locals are register-allocated, and pending
    stack slots (at most `NPOOL = 8`) are flushed at every merge point. Keeping pending state
    across merge points (with a join of the register maps) would remove most of the remaining
    frame traffic in loops.
-6. **JIT-code reclamation** (see above), together with collectable functions (closures).
-7. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
+3. **JIT-code reclamation** (see above), together with collectable functions (closures).
+4. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
    of immediate practical relevance to the Linux kernel.
 
 ## Repository layout
@@ -304,7 +292,8 @@ sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
 make && make test
 qemu-riscv64 ./safejit bench/mandel.js
 proofs/tools/setup.sh && (cd proofs && lake build)   # check the proof (long)
-make ARCH=x86_64 test                                # unverified native x86-64 build
+make ARCH=x86_64 test                                # native x86-64 build
+(cd proofs/x86 && lake build)                        # check the x86-64 proof (long)
 ```
 
 ## Contributing

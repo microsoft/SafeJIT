@@ -14,12 +14,14 @@ On an Iris goal `… ⊢ WP (AExpr.run f) {{ Φ }}`, with pure hypotheses
 The instruction is run with `x86_step`'s machinery: named arguments are passed
 to the bridge lemma (`xstep Hc with Hd (v := x)`).  Side conditions and data
 accesses are left as goals, with `hdat : Holds μ d p ds` and
-`hfit : d.toNat + ds.length < 2 ^ 64` about the memory `μ` (`Holds.load`,
+`hfit : d.toNat + ds.length < 2 ^ 64` and `huser` (the bytes are at user, hence
+canonical, addresses: `UserAddr.canonical`) about the memory `μ` (`Holds.load`,
 `Holds.can`, `Holds.store1`, `writes_store1`), followed by the continuation, in
 which `f`, `hcfg`, `hrip`, `hgpr`, … describe the state after the instruction.
 -/
 import SafeJITX86.StepTac
 import SafeJITX86.Sep.Rules
+import SafeJITX86.BridgeMemBase
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -35,6 +37,13 @@ theorem stepS_cycle {f : Regs} {μ : Mem} {os : OS} {ans : List Ans} {P : Regs �
     (hQ : ∀ f' evs, P f' evs → ∃ μ', Serves μ evs μ' ∧ Q f' μ') : StepS f μ os Q :=
   ⟨hns, wpS_cycle_of_tfin (σ := ⟨f, μ, os⟩) h fun f' evs hp =>
     let ⟨μ', hs, hq⟩ := hQ f' evs hp; ⟨μ', hs, rfl, hq⟩⟩
+
+/-- Owned bytes are at canonical addresses. -/
+theorem UserAddr.canonical {a : Addr} (h : UserAddr a) : Canonical a := by
+  simp only [UserAddr, SafeJIT.Proc.Sys.userTop] at h
+  refine .inl (BitVec.eq_of_toNat_eq ?_)
+  simp [Nat.shiftRight_eq_div_pow]
+  rw [Nat.div_eq_of_lt (by omega)]
 
 namespace StepTac
 open Lean Meta Elab Tactic
@@ -82,7 +91,7 @@ syntax (name := xstepStx) "xstep " ident (" with " ident (" writes " term:max)?)
     | none => pure []
   -- The step.
   setGoals [gS]
-  let ids := [`μ, `os, `hcode] ++ (if hd?.isSome then [`hdat, `hfit] else [])
+  let ids := [`μ, `os, `hcode] ++ (if hd?.isSome then [`hdat, `hfit, `huser] else [])
   let ids := ids.toArray.map mkIdent
   evalTactic (← `(tactic| intro $ids*))
   let news ← stepAuto args false

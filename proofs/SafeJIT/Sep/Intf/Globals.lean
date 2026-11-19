@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Natives
+import SafeJIT.Sep.Model.Globals
 
 /-! The interface of `SafeJIT.Sep.Globals`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -17,10 +18,6 @@ abbrev gCount : Addr := &vm_nglobals#64
 abbrev gNames : Addr := &vm_global_names#64
 /-- `vm_globals`. -/
 abbrev gVals : Addr := &vm_globals#64
-/-- The property names: `nprops` is `N`, names below `N` are interned, and the rest of
-`vm_prop_names` is free. -/
-def propsInv : IP := iprop(∃ N : Nat, ⌜N ≤ 4096⌝ ∗ ptsN npropsA (.own 1) rwPerm 4 (BitVec.ofNat 32 N) ∗
-  (□ ∀ i, ⌜i < N⌝ → propName i) ∗ anyBytes (propNamesA + BitVec.ofNat 64 (8 * N)) (8 * (4096 - N)))
 /-- The globals: the names `ns` of the `ns.length ≤ 4096` globals defined so far, the
 unused name slots `rest` (all `NULL`), and `4096` valid values. -/
 def globalsAt (ns rest vals : List (BitVec 64)) : IP := iprop(
@@ -29,8 +26,6 @@ def globalsAt (ns rest vals : List (BitVec 64)) : IP := iprop(
   bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ rest.map fun _ => 0)) ∗ bytesQ gVals (.own 1) rwPerm (wordsBytes vals) ∗
   □ ([∗list] a ∈ ns, gName a) ∗ □ ([∗list] v ∈ vals, valOk v) ∗ propsInv ∗ shapesInv ∗ icLoans)
 def globalsInv : IP := iprop(∃ ns rest vals, globalsAt ns rest vals)
-/-- `global_index`'s stack: its 8-word frame above `js_error`'s 170. -/
-def giW : Nat := 178
 /-- The continuation of `global_index`: an index below `4096`. -/
 abbrev giK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x' (i : Nat), ⌜Clobbers x x' callerSaved ∧ x' 10 = BitVec.ofNat 64 i ∧ i < 4096⌝ -∗
@@ -123,8 +118,6 @@ theorem globalsInv_set (i : Nat) (hi : i < 4096) :
   · imodintro; iapply valOks_set vals i w h'; isplit
     · iexact Hvs
     · imodintro; iexact Hw
-/-- `install_natives`'s stack: its 8-word frame above `global_index`'s. -/
-def inW : Nat := 186
 abbrev inK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ slots (x 2 - BitVec.ofNat 64 (8 * inW)) inW -∗ globalsInv -∗
     rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f⟩) {{ Φ }})

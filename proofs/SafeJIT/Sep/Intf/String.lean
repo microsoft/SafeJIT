@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Prog.Spec
 import SafeJIT.Sep.Tactic
+import SafeJIT.Sep.Model.String
 
 /-! The interface of `SafeJIT.Sep.String`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -11,24 +12,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-omit G in
-theorem setWidth_byte_inj' {b c : BitVec 8} (h : b.setWidth 64 = c.setWidth 64) : b = c := by
-  bv_decide
-omit G in
-theorem cstr_getD_lt {s : List Byte} {i : Nat} (h0 : 0 ∉ s) (hi : i < s.length) :
-    (s ++ [0]).getD i 0 ≠ 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hi, List.getElem?_eq_getElem hi]
-  exact fun h => h0 (h ▸ List.getElem_mem hi)
-omit G in
-theorem cstr_getD_len (s : List Byte) : (s ++ [0]).getD s.length 0 = 0 := by
-  simp [List.getD_eq_getElem?_getD]
-omit G in
-/-- A NUL inside `s ++ [0]` is the terminator. -/
-theorem cstr_getD_zero {s : List Byte} {i : Nat} (h0 : 0 ∉ s) (hi : i ≤ s.length)
-    (hz : (s ++ [0]).getD i 0 = 0) : i = s.length := by
-  rcases Nat.lt_or_eq_of_le hi with h | h
-  · exact absurd hz (cstr_getD_lt h0 h)
-  · exact h
 abbrev cmpRegs : List Nat := [10, 11, 12, 13, 14, 15]
 /-! ## `strcmp`
 
@@ -65,9 +48,6 @@ spec_theorem strcmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Pe
 ```
 -/
 
-/-- `strncmp`'s result: `0` only if the strings agree on their first `n` bytes. -/
-abbrev NcmpRes (n : Nat) (sa sb : List Byte) (r : BitVec 64) : Prop :=
-  r = 0 → min n sa.length = min n sb.length
 /-- `strncmp(a, b, n)` reads (prefixes of) the two C strings; it returns `0` only if they
 agree on their first `n` bytes. -/
 spec_theorem strncmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Perm) (hra : pa.r = true)
@@ -116,10 +96,6 @@ spec_theorem memcmp_spec (x f : Nat → BitVec 64) (dqa dqb : DFrac) (pa pb : Pe
 ```
 -/
 
-abbrev mvRegs : List Nat := [12, 13, 14, 15]
-omit G in
-@[simp] theorem extract_setWidth_byte (b : Byte) : BitVec.extractLsb' 0 8 (BitVec.setWidth 64 b) = b := by
-  bv_decide
 /-! ## `strcpy`
 
 ```

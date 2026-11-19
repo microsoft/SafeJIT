@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Stdio
+import SafeJIT.Sep.Model.Bignum
 
 /-! The interface of `SafeJIT.Sep.Bignum`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -12,22 +13,6 @@ variable [G : EngineGS]
 
 set_option linter.unusedSectionVars false
 
-/-- A well-formed `bn` at `a`. -/
-abbrev bnAt (a : Addr) : IP :=
-  iprop(⌜a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64⌝ ∗
-    (∃ ds : List Byte, ⌜ds.length = 512⌝ ∗ bytesAt a rwPerm ds) ∗
-    ∃ k : BitVec (8 * 4), ⌜k.toNat ≤ 128⌝ ∗ ptsN (a + 512) (.own 1) rwPerm 4 k)
-theorem cnt_pack {a : Addr} {k : BitVec (8 * 4)} (h : k.toNat ≤ 128) :
-    ptsN a (.own 1) rwPerm 4 k ⊢ ∃ k : BitVec (8 * 4), ⌜k.toNat ≤ 128⌝ ∗ ptsN a (.own 1) rwPerm 4 k := by
-  iintro H; iexists k; isplitr; · ipureintro; exact h
-  iexact H
-omit G in
-theorem sext32_le128 {k : BitVec 32} (h : k.toNat ≤ 128) :
-    BitVec.signExtend 64 k = BitVec.ofNat 64 k.toNat := by
-  have : k ≤ 128#32 := by rw [BitVec.le_def]; simpa using h
-  have e : BitVec.ofNat 64 k.toNat = k.setWidth 64 := by
-    apply BitVec.eq_of_toNat_eq; simp
-  rw [e]; bv_decide
 /-- The continuation of a `bn` routine on `a`. -/
 abbrev bnK (x f : Nat → BitVec 64) (a : Addr) (Φ : Byte → IP) : IP :=
   iprop(∀ x', ⌜Clobbers x x' callerSaved⌝ -∗ bnAt a -∗
@@ -83,12 +68,6 @@ include hx0 ha
 
 end shl
 
-omit G in
-theorem slt_ofNat {c p : Nat} (hc : c < 2 ^ 63) (h : p ≤ 1000) :
-    BitVec.slt (BitVec.ofNat 64 c) (BitVec.ofNat 64 p) = decide (c < p) := by
-  simp only [BitVec.slt, BitVec.toInt, BitVec.toNat_ofNat]
-  rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  by_cases h0 : c < p <;> simp [h0] <;> omega
 /-- `__bn_shl(a, s)` (`4000ad94`): `a <<= s`, or `-1` on overflow. -/
 spec_theorem bn_shl_spec (x f : Nat → BitVec 64) (Φ : Byte → IP) (hx0 : x 0 = 0) :
     ⊢ textCode -∗ bnAt (x 10) -∗ bnK x f (x 10) Φ -∗ WP (AExpr.run ⟨&__bn_shl#64, x, f⟩) {{ Φ }}

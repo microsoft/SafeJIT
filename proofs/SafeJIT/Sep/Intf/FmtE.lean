@@ -1,6 +1,7 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.Fmt
 import SafeJIT.Sep.Intf.Bignum
+import SafeJIT.Sep.Model.FmtE
 
 /-! The interface of `SafeJIT.Sep.FmtE`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -19,8 +20,6 @@ set_option linter.unusedSectionVars false
 abbrev eBn : Addr := &x#64
 /-- `fmt_e`'s static digit buffer `edig` (780 bytes). -/
 abbrev eDig : Addr := &edig#64
-/-- A bound on the length of `fmt_e`'s output. -/
-def eMax (width : BitVec 64) (prec : BitVec 32) : Nat := max width.toNat (14 + prec.toInt.toNat)
 /-- `fmt_e`'s output contains an `e`: lowercase and a finite argument. -/
 def EWant (x f : Nat → BitVec 64) : Prop := x 12 = 0 ∧ f 10 >>> 52#6 &&& 2047#64 ≠ 2047#64
 /-- The registers `fmt_e`'s body may change (before restoring them). -/
@@ -135,65 +134,6 @@ end epad
 
 set_option autoImplicit false
 
-omit G in
-/-- The buffer facts after `put(b)` stored `b` (room left). -/
-theorem sinkBuf_put_st {acc ws : List Byte} {r cap : Nat} (b : Byte) (hr : 1 ≤ r)
-    (hlr : acc.length + r + 1 < 2 ^ 64) (hws : ws.length = min (acc.length + r) (cap - 1))
-    (hpre : ∀ j, j < acc.length → j < cap - 1 → ws.getD j 0 = acc.getD j 0) (hc : acc.length + 1 < cap) :
-    acc.length < ws.length ∧ (acc ++ [b]).length + (r - 1) + 1 < 2 ^ 64 ∧
-      (ws.set acc.length b).length = min ((acc ++ [b]).length + (r - 1)) (cap - 1) ∧
-      ∀ j, j < (acc ++ [b]).length → j < cap - 1 → (ws.set acc.length b).getD j 0 = (acc ++ [b]).getD j 0 := by
-  have hk : acc.length < ws.length := by rw [hws]; omega
-  refine ⟨hk, by simp; omega, by simp [hws]; omega, ?_⟩
-  have := getD_set_ext (b := b) (Q := fun j => j < cap - 1) (L := acc ++ [b]) hk
-    (fun j h1 h2 => by rw [hpre j h1 h2, getD_append_l h1]) (by rw [getD_append_r (by omega)]; simp)
-  simpa using this
-omit G in
-/-- The buffer facts after `put(b)` skipped the store (buffer full). -/
-theorem sinkBuf_put_skip {acc ws : List Byte} {r cap : Nat} (b : Byte) (hr : 1 ≤ r)
-    (hlr : acc.length + r + 1 < 2 ^ 64) (hws : ws.length = min (acc.length + r) (cap - 1))
-    (hpre : ∀ j, j < acc.length → j < cap - 1 → ws.getD j 0 = acc.getD j 0) (hc : ¬ acc.length + 1 < cap) :
-    (acc ++ [b]).length + (r - 1) + 1 < 2 ^ 64 ∧ ws.length = min ((acc ++ [b]).length + (r - 1)) (cap - 1) ∧
-      ∀ j, j < (acc ++ [b]).length → j < cap - 1 → ws.getD j 0 = (acc ++ [b]).getD j 0 := by
-  refine ⟨by simp; omega, by simp [hws]; omega, fun j h1 h2 => ?_⟩
-  rw [hpre j (by omega) h2, getD_append_l (by omega)]
-/-- Close a buffer-mode sink. -/
-theorem sinkAt_buf {os : OS} {o : Addr} {acc : List Byte} {r : Nat} {buf cap : BitVec 64} {ws : List Byte}
-    (ho : o.toNat % 8 = 0 ∧ o.toNat + 32 < 2 ^ 64) (hlr : acc.length + r + 1 < 2 ^ 64)
-    (hws : ws.length = min (acc.length + r) (cap.toNat - 1))
-    (hpre : ∀ j, j < acc.length → j < cap.toNat - 1 → ws.getD j 0 = acc.getD j 0) :
-    ptsN o sinkQ rwPerm 8 0 ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
-      ptsN (o + 8) sinkQ rwPerm 8 buf ∗ ptsN (o + 8 + 8) sinkQ rwPerm 8 cap ∗ bytesAt buf rwPerm ws ⊢
-      sinkAt os o acc r := by
-  iintro ⟨Hfp, Hlen, Hbuf, Hcap, Hws⟩
-  unfold sinkAt
-  isplitr; · ipureintro; exact ho
-  iexists 0
-  isplitl [Hfp]; · iexact Hfp
-  isplitl [Hlen]; · iexact Hlen
-  ileft; isplitr; · ipureintro; rfl
-  iexists buf, cap, ws
-  isplitl [Hbuf]; · iexact Hbuf
-  isplitl [Hcap]; · iexact Hcap
-  isplitr; · ipureintro; exact ⟨hlr, hws, hpre⟩
-  iexact Hws
-/-- Close a `FILE`-mode sink. -/
-theorem sinkAt_file {os : OS} {o : Addr} {acc : List Byte} {r : Nat} {fp : BitVec 64} {fd u af : BitVec 32}
-    {pos : Nat} (ho : o.toNat % 8 = 0 ∧ o.toNat + 32 < 2 ^ 64) (hfp : fp ≠ 0) (hout : OutFd os fd) :
-    ptsN o sinkQ rwPerm 8 fp ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
-      word8 (o + 8) ∗ word8 (o + 8 + 8) ∗ fileAt fp fd u af pos ⊢ sinkAt os o acc r := by
-  iintro ⟨Hfp, Hlen, Hw1, Hw2, HF⟩
-  unfold sinkAt
-  isplitr; · ipureintro; exact ho
-  iexists fp
-  isplitl [Hfp]; · iexact Hfp
-  isplitl [Hlen]; · iexact Hlen
-  iright; isplitr; · ipureintro; exact hfp
-  isplitl [Hw1]; · iexact Hw1
-  isplitl [Hw2]; · iexact Hw2
-  iexists fd, u, af, pos
-  isplitr; · ipureintro; exact hout
-  iexact HF
 section ek
 variable (x f : Nat → BitVec 64) (os : OS) (acc : List Byte) (r : Nat) (left : BitVec 32) (width : BitVec 64)
   (prec : BitVec 32) (Φ : Byte → IP)
@@ -224,8 +164,6 @@ end ek
 section eout
 variable {x f : Nat → BitVec 64} {left : BitVec 32} {width : BitVec 64} {prec : BitVec 32} {Φ : Byte → IP}
 
-theorem slots_four' (a : Addr) : slots a 4 ⊢ word8 a ∗ word8 (a + 8) ∗ word8 (a + 8 + 8) ∗ word8 (a + 8 + 8 + 8) :=
-  slots_four a
 set_option hygiene false in
 /-- Store the chunk word at `sp + 40` … `sp + 64` from `HT : slots (x 2 - 904) 100`, giving `Hch`, `HT`. -/
 macro "e_chunk" c:term:max w:term:max : tactic => `(tactic| (
@@ -326,21 +264,6 @@ theorem clob_upd {x y : Nat → BitVec 64} {rs : List Nat} {j : Nat} {v : BitVec
   simp only [updX, this, false_and, if_false]; exact h i hi
 /-- `Clobbers x (updX … y …) rs` from `h : Clobbers x y rs`, one update at a time. -/
 macro "eclobu" h:term : tactic => `(tactic| repeat' (first | exact $h | refine clob_upd ?_ (by decide)))
-theorem anyBytes_open (a : Addr) (n : Nat) :
-    anyBytes a n ⊢ ∃ bs : List Byte, ⌜bs.length = n⌝ ∗ bytesAt a rwPerm bs := by
-  unfold anyBytes; exact .rfl
-theorem sinkAt_open (os : OS) (o : Addr) (acc : List Byte) (r : Nat) :
-    sinkAt os o acc r ⊢ ⌜o.toNat % 8 = 0 ∧ o.toNat + 32 < 2 ^ 64⌝ ∗ ∃ fp : BitVec 64,
-      ptsN o sinkQ rwPerm 8 fp ∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 acc.length) ∗
-      ((⌜fp = 0⌝ ∗ sinkBuf o acc r) ∨ (⌜fp ≠ 0⌝ ∗ sinkFile os o fp)) := by
-  unfold sinkAt; exact .rfl
-theorem slot_close (a : Addr) (k : Nat) (bs : List Byte) (h : bs.length = 8) :
-    bytesAt a rwPerm bs ∗ slots (a + 8) k ⊢ slots a (k + 1) := by
-  iintro ⟨Hb, Hs⟩
-  ihave Hb := bytes_slots 1 a bs (by simp [h]) $$ Hb
-  ihave ⟨Hw, -⟩ := slots_succ.1 $$ Hb
-  iapply slots_succ.2; isplitl [Hw]; · iexact Hw
-  iexact Hs
 set_option hygiene false in
 /-- Return the digit slot to `HT` and `edig` to `anyBytes`. -/
 macro "edig_close" : tactic => `(tactic| (

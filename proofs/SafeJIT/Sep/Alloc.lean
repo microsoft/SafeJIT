@@ -63,20 +63,6 @@ theorem calloc_spec (x f : Nat → BitVec 64) (os : OS) (hx0 : x 0 = 0) (hgp : x
   · ipureintro; (try unfold callerSaved); clobbers
   · ileft; ipureintro; sl_simp
 
-/-- An allocated block as `free` sees it: its header and its whole capacity. -/
-theorem mblock_open {p : Addr} {n : Nat} {bs : List Byte} : mblock p n bs ⊢
-    ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ n ≤ 2 ^ 40 ∧ p.toNat + mcap n < 2 ^ 64⌝ ∗
-    ptsN (p - 16) (.own 1) rwPerm 8 (BitVec.ofNat _ n) ∗ anyBytes (p - 8) 8 ∗ anyBytes p (mcap n) := by
-  unfold mblock mpad
-  iintro ⟨%h, Hh, ⟨%hp, H8, Hr⟩, Hb⟩
-  have := (mclass_spec hp.1).2.1
-  iframe Hh H8
-  isplitl []; · ipureintro; exact ⟨h.1, h.2.1, hp.1, hp.2⟩
-  iapply (anyB_cast rfl (show n + (mcap n - n) = mcap n by omega))
-  iapply anyB_app
-  isplitl [Hb]; · iapply anyB_of h.2.2.2 $$ Hb
-  iexact Hr
-
 set_option maxHeartbeats 2000000 in
 /-- `free`'s class loop (`+0x20`): `a5` the capacity of class `a4`, `a3` the size. -/
 theorem free_loop (f : Nat → BitVec 64) (n : Nat) (hn : n ≤ 2 ^ 40) (Φ : Byte → IP) :

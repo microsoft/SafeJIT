@@ -142,3 +142,8 @@ import SafeJITX86.BridgeX87Base
 import SafeJITX86.BridgeX87
 import SafeJITX86.BridgeRepB
 import SafeJITX86.StepTac
+
+/-- `x86_step` discharges closed side conditions by `decide`; RIP-relative
+accesses have a `Canonical` one. -/
+instance SafeJIT.X86.Canonical.decidable : DecidablePred SafeJIT.X86.Canonical :=
+  fun a => by unfold SafeJIT.X86.Canonical; infer_instance

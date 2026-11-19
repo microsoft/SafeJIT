@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.LibcSys
+import SafeJIT.Sep.Model.Math
 
 /-! The interface of `SafeJIT.Sep.Math`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -10,7 +11,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-abbrev mathRegs : List Nat := [6, 10, 11, 12, 13, 14, 15, 16, 17]
 /-- The continuation of a pure `double` function. -/
 def mathK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x' r, ⌜Clobbers x x' mathRegs⌝ -∗

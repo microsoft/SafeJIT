@@ -26,5 +26,6 @@ instance x86Layout : SafeJIT.Sep.Layout where
   natArray := &nat_array#64
   natPush := &nat_push#64
   natClock := &nat_clock#64
+  errno := &errno#64
 
 end SafeJIT.X86.Sep

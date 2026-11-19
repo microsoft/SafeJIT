@@ -213,4 +213,115 @@ theorem bytesQ_persist {p : Perm} :
     imod bytesQ_persist bs (a + 1) dq $$ Hr with Hr
     imodintro; iframe
 
+
+/-! ## Allocating and freeing owned bytes -/
+
+omit G in
+theorem range_step {a x : Addr} {n : Nat} (hn : n + 1 < 2 ^ 64) (g : Nat → Option Cell)
+    (old : Option Cell) :
+    (if Mem.inRange (a + 1) n x then g ((x - (a + 1)).toNat + 1) else if a = x then g 0 else old) =
+      if Mem.inRange a (n + 1) x then g (x - a).toNat else old := by
+  by_cases hx : x = a
+  · subst hx
+    have : Mem.inRange (x + 1) n x = false := by
+      simp only [Mem.inRange, decide_eq_false_iff_not, Nat.not_lt]; bv_omega
+    rw [this]; simp [Mem.inRange]
+  · have he : ¬ a = x := fun h => hx h.symm
+    by_cases hr : Mem.inRange (a + 1) n x = true
+    · have hr' : Mem.inRange a (n + 1) x = true := (inRange_succ hn).2 (.inr ⟨hx, hr⟩)
+      rw [if_pos hr, if_pos hr', sub_succ hx]
+    · have hr' : ¬ Mem.inRange a (n + 1) x = true := fun h =>
+        ((inRange_succ hn).1 h).elim hx (fun h => hr h.2)
+      rw [if_neg hr, if_neg hr', if_neg he]
+
+/-- Allocate fresh owned bytes. -/
+theorem bytes_alloc {h : MemF Cell} (p : Perm) :
+    ∀ (n : Nat) (a : Addr), (∀ x, Mem.inRange a n x = true → get? h x = none) → n < 2 ^ 64 →
+    ⊢ (G.γm ↪●MAP h) ==∗ ∃ h' : MemF Cell, (G.γm ↪●MAP h') ∗ bytesAt a p (List.replicate n 0) ∗
+      ⌜∀ x, get? h' x = if Mem.inRange a n x then some ⟨p, 0⟩ else get? h x⌝
+  | 0, a, _, _ => by
+    iintro Hauth
+    imodintro
+    iexists h
+    iframe Hauth
+    isplit
+    · simp only [List.replicate, bytesQ_nil]; iempintro
+    · ipureintro; intro x; simp [Mem.inRange]
+  | n + 1, a, hfree, hn => by
+    simp only [List.replicate, bytesQ, ptsC]
+    iintro Hauth
+    imod (ghost_map_insert (H := MemF) a ⟨p, 0⟩ (hfree a (by simp [Mem.inRange]))) $$ Hauth
+      with ⟨Hauth, H0⟩
+    imod (bytes_alloc p n (a + 1) (h := insert h a ⟨p, 0⟩) (fun x hx => by
+        have hne : a ≠ x := by
+          rintro rfl
+          simp only [Mem.inRange, decide_eq_true_eq] at hx; bv_omega
+        rw [LawfulPartialMap.get?_insert, if_neg hne]
+        exact hfree x ((inRange_succ hn).2 (.inr ⟨fun h => hne h.symm, hx⟩))) (by omega)) $$ Hauth
+      with ⟨%h', Hauth, Hrest, %hh'⟩
+    imodintro
+    iexists h'
+    iframe Hauth
+    isplitl [H0 Hrest]
+    · iframe H0 Hrest
+    · ipureintro
+      intro x
+      rw [hh' x, LawfulPartialMap.get?_insert]
+      exact range_step hn (fun _ => some ⟨p, 0⟩) _
+
+/-- Give up owned bytes. -/
+theorem bytes_free {h : MemF Cell} {p : Perm} :
+    ∀ (bs : List Byte) (a : Addr), bs.length < 2 ^ 64 →
+    ⊢ (G.γm ↪●MAP h) -∗ bytesAt a p bs ==∗ ∃ h' : MemF Cell, (G.γm ↪●MAP h') ∗
+      ⌜∀ x, get? h' x = if Mem.inRange a bs.length x then none else get? h x⌝
+  | [], a, _ => by
+    iintro Hauth _
+    imodintro
+    iexists h
+    iframe Hauth
+    ipureintro; intro x; simp [Mem.inRange]
+  | b :: bs, a, hn => by
+    simp only [bytesQ, ptsC]
+    iintro Hauth ⟨H0, Hrest⟩
+    imod (ghost_map_delete (H := MemF) a _) $$ Hauth H0 with Hauth
+    imod (bytes_free bs (a + 1) (by simp at hn; omega)) $$ Hauth Hrest with ⟨%h', Hauth, %hh'⟩
+    imodintro
+    iexists h'
+    iframe Hauth
+    ipureintro
+    intro x
+    rw [hh' x, LawfulPartialMap.get?_delete, List.length_cons]
+    exact range_step hn (fun _ => none) _
+
+omit G in
+theorem inRange_iff {a x : Addr} {n : Nat} (hn : n ≤ 2 ^ 64) :
+    Mem.inRange a n x = true ↔ ∃ i < n, x = a + BitVec.ofNat 64 i := by
+  simp only [Mem.inRange, decide_eq_true_eq]
+  constructor
+  · intro h; exact ⟨_, h, by bv_omega⟩
+  · rintro ⟨i, hi, rfl⟩; rw [Mem.sub_add_ofNat a (by omega)]; exact hi
+
+/-- The length of a mapping of `n` bytes: whole pages. -/
+def pageUp (n : Nat) : Nat := (n + pageSize - 1) / pageSize * pageSize
+
+omit G in
+theorem pageUp_of_aligned {n : Nat} (h : n % pageSize = 0) : pageUp n = n := by
+  simp only [pageUp, pageSize] at *; omega
+
+omit G in
+theorem inRange_mono {a x : Addr} {m n : Nat} (h : m ≤ n) (hr : Mem.inRange a m x = true) :
+    Mem.inRange a n x = true := by
+  simp only [Mem.inRange, decide_eq_true_eq] at *; omega
+
+/-! ## Kernel state -/
+
+theorem osIs_agree {os os' : OS} :
+    ⊢ (G.γo ↪VAR{.own (1 : Qp).half} os) -∗ osIs os' -∗ ⌜os = os'⌝ := by
+  simp only [osIs]
+  iintro H1 H2
+  iapply ghost_var_agree $$ H1 H2
+
+omit G in
+theorem isErr_neg_one : Sys.isErr (-1) := ⟨1, by decide, by decide, rfl⟩
+
 end SafeJIT.Sep

@@ -3,7 +3,7 @@
 #   sudo apt install gcc-riscv64-linux-gnu qemu-user
 # On a native riscv64 machine use: make CROSS= RUN=
 #
-# ARCH=x86_64 builds ./safejit-x86_64 instead, with the (unverified) x86-64 JIT
+# ARCH=x86_64 builds ./safejit-x86_64 instead, with the x86-64 JIT
 # backend in src/x86_64/. On an x86-64 host it runs natively:
 #   make ARCH=x86_64 test
 ARCH ?= riscv64

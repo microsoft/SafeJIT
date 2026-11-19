@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.ToStrArr
+import SafeJIT.Sep.Model.ToNum
 
 /-! The interface of `SafeJIT.Sep.ToNum`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -13,15 +14,11 @@ variable [HG : HeapGS]
 
 /-! ## `to_number` (`40008ea0`) -/
 
-/-- `to_number`'s stack: its 6-word frame above `to_string`'s. -/
-def tnW (nj : Nat) : Nat := tsW nj + 6
 /-- The continuation of `to_number`. -/
 abbrev tnK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f'⌝ -∗
     slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) -∗ rtWorld -∗ joinSt nj -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
-omit G HG in
-theorem tsW_le (nj : Nat) : tsW nj ≤ 32202 := by unfold tsW; omega
 omit G HG in
 theorem cmp_sub (j : Nat) (hj : j ∈ cmpRegs) : j ∈ callerSaved := by
   simp only [cmpRegs, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj

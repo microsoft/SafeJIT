@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.Sep.Intf.GcRoots
+import SafeJIT.Sep.Model.GcDrain
 
 /-! The interface of `SafeJIT.Sep.GcDrain`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -11,17 +12,6 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 variable [HG : HeapGS]
 
-/-- The mark stack holding `T` in the block `d`. -/
-def mstkD (d : Addr) (T : List Addr) : IP := iprop(∃ (cap : Nat) (rest : List Byte),
-  ⌜T.length ≤ cap ∧ 0 < cap⌝ ∗ ptsN gcCapA (.own 1) rwPerm 8 (BitVec.ofNat 64 cap) ∗
-  ptsN gcNA (.own 1) rwPerm 8 (BitVec.ofNat 64 T.length) ∗ ptsN gcStkA (.own 1) rwPerm 8 d ∗
-  mblock d (8 * cap) (wordsBytes T ++ rest))
-omit HG in
-theorem mstk_d {T : List Addr} : mstk T ⊣⊢ ∃ d, mstkD d T := by
-  unfold mstk mstkD
-  constructor
-  · iintro ⟨%cap, %d, %rest, H⟩; iexists d, cap, rest; iexact H
-  · iintro ⟨%d, %cap, %rest, H⟩; iexists cap, d, rest; iexact H
 /-- The continuation of the drain loop: everything marked is scanned. -/
 abbrev drK (M : MemF Kind) (L S0 : List Addr) (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ y' S', ⌜Clobbers x y' (1 :: 8 :: 9 :: 20 :: callerSaved) ∧ (∀ p ∈ S0, p ∈ S')⌝ -∗
