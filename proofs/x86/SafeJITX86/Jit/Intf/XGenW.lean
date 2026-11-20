@@ -370,4 +370,62 @@ theorem xgspec_congr {α β} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Na
     XGSpec e Φ E n f s m r ⊢ XGSpec e Φ E n f s m' r' :=
   xgspecR_congr hs fun f' => by iintro %h; ipureintro; exact hq f' h
 
+/-! ## The code-buffer-only helpers -/
+
+theorem xgW_buf0 {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
+    xgW e n sp s ⊢ slots (sp - BitVec.ofNat 64 (8 * n)) n ∗ xjOs e.os ∗ xjBuf e.j s.buf ∗
+      (∀ bs, slots (sp - BitVec.ofNat 64 (8 * n)) n -∗ xjOs e.os -∗ xjBuf e.j bs -∗
+        xgW e n sp { s with buf := bs }) := by
+  unfold xgW xgR xjSt
+  iintro ⟨%hk, Hs, Hos, ⟨%hfx, Hb, HS⟩, Hfn, HL, Hfb, %ht⟩
+  iframe Hs Hos Hb
+  iintro %bs Hs Hos Hb
+  dsimp only
+  iframe Hs Hos Hb HS Hfn HL Hfb
+  isplitr; · ipureintro; exact hk
+  isplitr; · ipureintro; exact hfx
+  ipureintro; exact ht
+
+/-- Open `xgW` for a code-buffer-only helper (`emit`, `LI`, `branch_fwd`, `tag_of`): its `K`
+stack slots, the allocator's world and the code buffer; any new buffer closes it again. -/
+theorem xgW_buf {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} (K : Nat) (hK : K ≤ n) :
+    xgW e n sp s ⊢ slots (sp - BitVec.ofNat 64 (8 * K)) K ∗ xjOs e.os ∗ xjBuf e.j s.buf ∗
+      (∀ bs, slots (sp - BitVec.ofNat 64 (8 * K)) K -∗ xjOs e.os -∗ xjBuf e.j bs -∗
+        xgW e n sp { s with buf := bs }) := by
+  iintro H
+  ihave ⟨%hn, H⟩ := xgW_sp $$ H
+  ihave ⟨HK, Hr⟩ := xgW_mono (k := K) hK $$ H
+  ihave ⟨Hs, Hos, Hb, Hcl⟩ := xgW_buf0 $$ HK
+  iframe Hs Hos Hb
+  iintro %bs Hs Hos Hb
+  iapply xgW_unmono (e := e) (s := { s with buf := bs }) hK hn
+  iframe Hr
+  iapply Hcl $$ Hs Hos Hb
+
+/-- A code-buffer-only helper: its raw specification (on `xjBuf`, appending `B`) gives the
+calling convention, if the model only appends `B` (`hm`). -/
+theorem xgspecR_of_buf {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {m : Jit.JM α} {P : IP} {Q : α → Regs → IP} (K : Nat) (hK : K ≤ n) {B : List Byte} {a : α}
+    {Q' : Regs → IP} (hm : Jit.jexec m e.i s = (a, { s with buf := s.buf ++ B }))
+    (raw : 8 * n ≤ (f .GPR)[4]!.toNat → ⊢ ∀ (ra : Addr) (dq' : DFrac) (pm' : Perm), ⌜pm'.r = true⌝ -∗ gP e Φ -∗
+      slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * K)) K -∗ xjOs e.os -∗ xjBuf e.j s.buf -∗ P -∗
+      bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
+      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(Q' f' ∗
+        slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * K)) K ∗ xjOs e.os ∗ xjBuf e.j (s.buf ++ B))) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
+    (hQ : ∀ f', Q' f' ⊢ Q a f') :
+    ⊢ XGSpecR e Φ E n f s m P Q := by
+  unfold XGSpecR
+  iintro %ra %dq %pm %hpm #HP HW HPr Hr Hk
+  ihave ⟨%hn, HW⟩ := xgW_sp $$ HW
+  ihave ⟨Hs, Hos, Hb, Hcl⟩ := xgW_buf K hK $$ HW
+  iapply (raw hn) $$ %ra %dq %pm %hpm HP Hs Hos Hb HPr Hr
+  iintro %f' %hr ⟨HQ, Hs, Hos, Hb⟩ Hr
+  iapply Hk $$ %f' %hr [HQ Hs Hos Hb Hcl] Hr
+  rw [hm]
+  dsimp only
+  ihave HQ := hQ f' $$ HQ
+  iframe HQ
+  iapply Hcl $$ Hs Hos Hb
+
 end SafeJIT.X86.Sep

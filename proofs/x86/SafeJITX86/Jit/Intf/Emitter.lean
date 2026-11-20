@@ -57,6 +57,8 @@ spec_theorem emit_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac}
         ptsN ((f .GPR)[4]! + 8#64) dqa pa 8 va ∗ ptsN ((f .GPR)[4]! + 16#64) dqa pa 8 vd)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
+end heap
+
 /-- `emit_spec` with the runtime's world split into the components `put8`'s `xrealloc` uses
 (`osIs os ∗ stdStreams os ∗ errno ∗ allocInv`), leaving the rest of `rtWorld` (e.g. the heap) to
 the caller.  `emit(j, pfx, w, opc, reg, mem, rm, disp)` (`0x40c1c0`): append the instruction
@@ -82,7 +84,5 @@ spec_theorem emit_os_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFr
         slots ((f .GPR)[4]! - 224) 28 ∗ osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ xjBuf j (bs ++ SafeJIT.X86.Jit.emitB pfx w opc reg mem rm disp) ∗
         ptsN ((f .GPR)[4]! + 8#64) dqa pa 8 va ∗ ptsN ((f .GPR)[4]! + 16#64) dqa pa 8 vd)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
-
-end heap
 
 end SafeJIT.X86.Sep

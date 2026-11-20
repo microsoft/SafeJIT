@@ -2,9 +2,11 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XJState
 import SafeJITX86.Jit.Intf.Emitter
 
-/-! The interface of the code-buffer-only emitter helpers of `src/x86_64/jit.c` that `jit_compile`
-calls: `branch_fwd`, `CALL_M.constprop.0`, `LI`, `tag_of`, `set_bool`, `box_int.constprop.0` and
-`canon_nan.constprop.0`. Each appends to the code buffer (`xjBuf`) exactly the bytes its model in
+/-! The interface of the non-`GEN` helpers of `src/x86_64/jit.c` that the code generators call
+(besides `emit`, `Intf/Emitter`, and `note_jump`, `Intf/XGenLeaf`): `branch_fwd`, `LI`,
+`tag_of` and `strategy.isra.0`. These are raw (`retK`) specifications on the code buffer only
+(`xjBuf`); `Jit/XGenBuf` lifts them to the generators' calling convention (`XGSpec`). The
+buffer-only helpers each append to the code buffer (`xjBuf`) exactly the bytes its model in
 `SafeJIT.X86.Jit` appends (the `jexec_*` lemmas give the bytes in closed form). -/
 
 namespace SafeJIT.X86.Jit
@@ -92,10 +94,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-section heap
-variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
-
-/-- `branch_fwd(j, cc)` (`0x40ba50`): append `jmp rel32` (`cc = -1`, `CC_ALWAYS`) or
+/-- `branch_fwd(j, cc)` (`0x40bc70`): append `jmp rel32` (`cc = -1`, `CC_ALWAYS`) or
 `jcc rel32` with a zero `rel32` (`Jit.branchFwd`); returns the offset of the `rel32` field. -/
 spec_theorem branch_fwd_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {cc : Option Nat}
@@ -111,21 +110,7 @@ spec_theorem branch_fwd_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : 
         slots ((f .GPR)[4]! - 192) 24 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.branchFwdB cc))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `CALL_M.constprop.0(j, off)` (`0x40bc60`), `CALL_M(j, R_HELPERS, off)` for a disp8 `off`:
-append `call [r13 + off]`. -/
-spec_theorem call_m_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {off : Int}
-    (hcfg : Cfg f) (hrip : f .RIP = &CALL_M#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 200 ≤ (f .GPR)[4]!.toNat)
-    (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofInt 32 off)
-    (ho1 : -128 ≤ off) (ho2 : off < 128) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 192) 24 -∗ xjOs os -∗ xjBuf j bs -∗
-      bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
-      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 192) 24 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.callMB Jit.R_HELPERS off))) -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
-
-/-- `LI(j, d, v)` (`0x40c2d0`): append a load of the 64-bit constant `v` into `d`. -/
+/-- `LI(j, d, v)` (`0x40c680`): append a load of the 64-bit constant `v` into `d`. -/
 spec_theorem li_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {d : Nat} {v : Int}
     (hcfg : Cfg f) (hrip : f .RIP = &LI#64) (hpr' : pm'.r = true)
@@ -139,7 +124,7 @@ spec_theorem li_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {
         slots ((f .GPR)[4]! - 304) 38 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.liB d v))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `tag_of(j, r)` (`0x40c8c0`): append `mov r11, r; shr r11, 48`. -/
+/-- `tag_of(j, r)` (`0x40dcd0`): append `mov r11, r; shr r11, 48`. -/
 spec_theorem tag_of_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {r : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &tag_of#64) (hpr' : pm'.r = true)
@@ -152,44 +137,21 @@ spec_theorem tag_of_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFra
         slots ((f .GPR)[4]! - 272) 34 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.tagOfB r))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `set_bool(j, cc)` (`0x40c770`): append `setcc al; movzx eax, al; or rax, r15`. -/
-spec_theorem set_bool_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {cc : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = &set_bool#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 296 ≤ (f .GPR)[4]!.toNat)
-    (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 cc)
-    (hcc : cc < 16) (hl : bs.length + 32 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 288) 36 -∗ xjOs os -∗ xjBuf j bs -∗
+/-- `strategy.isra.0(code, feedback, pc)` (`0x40bb60`), `strategy(fn, pc)` with `fn->code` and
+`fn->feedback` passed directly: the code-generation strategy of the instruction at `pc`
+(`Jit.strategy`). A leaf; it writes only `rax`, `rcx`, `rdx` and `rdi`. -/
+spec_theorem strategy_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
+    {pm : Perm} {dqc dqf : DFrac} {i : Jit.JIn} {pc : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = &strategy#64) (hpr' : pm'.r = true)
+    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 8 ≤ (f .GPR)[4]!.toNat)
+    (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 pc)
+    (hpc : pc < i.fc.code.length) (hpf : pc < i.fb.length) (hpc' : pc < 2 ^ 31) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ bytesQ (f .GPR)[7]! dqc rwPerm i.fc.code -∗ bytesQ (f .GPR)[6]! dqf rwPerm i.fb -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
-      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 288) 36 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.setBoolB cc))) -∗
+      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(
+        ⌜(f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (Jit.strategy i pc) ∧
+          ∀ k, k ≠ 0 → k ≠ 1 → k ≠ 2 → k ≠ 4 → k ≠ 7 → (f' .GPR)[k]! = (f .GPR)[k]!⌝ ∗
+        bytesQ (f .GPR)[7]! dqc rwPerm i.fc.code ∗ bytesQ (f .GPR)[6]! dqf rwPerm i.fb)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
-
-/-- `box_int.constprop.0(j)` (`0x40d700`), `box_int(j, RAX)`: append `mov eax, eax; or rax, r14`. -/
-spec_theorem box_int_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = &box_int#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 184 ≤ (f .GPR)[4]!.toNat)
-    (h7 : (f .GPR)[7]! = j) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 176) 22 -∗ xjOs os -∗ xjBuf j bs -∗
-      bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
-      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 176) 22 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.boxIntB Jit.RAX))) -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
-
-/-- `canon_nan.constprop.0(j)` (`0x40c5f0`), `canon_nan(j, RAX)`: append
-`cmp rax, r14; jb over; LI rax CANON_NAN` (`Jit.canonNan`, with `patch_here` resolved). -/
-spec_theorem canon_nan_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {os : OS} {pm : Perm} {j : Addr} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = &canon_nan#64) (hpr' : pm'.r = true)
-    (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 344 ≤ (f .GPR)[4]!.toNat)
-    (h7 : (f .GPR)[7]! = j) (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots ((f .GPR)[4]! - 336) 42 -∗ xjOs os -∗ xjBuf j bs -∗
-      bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
-      retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
-        slots ((f .GPR)[4]! - 336) 42 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.canonNanB Jit.RAX))) -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
-
-end heap
 
 end SafeJIT.X86.Sep
