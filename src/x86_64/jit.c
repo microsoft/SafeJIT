@@ -94,12 +94,12 @@ typedef struct J {
   uint8_t *stype; /* per operand stack slot */
   int *ssrc;      /* local the stack slot was loaded from (or -1) */
   uint8_t *ltype; /* per local */
+  bool failed;
   /* loop facts (see check_facts) */
   const uint64_t *lf; /* per pc: assumed types of the first NFACT locals */
   uint64_t *nf;       /* per pc: the facts of the jumps seen to pc */
   int *head;          /* per pc: offset of the code after the fact checks, or -1 */
   bool falls;         /* the previous op may fall through */
-  bool failed;
 } J;
 
 static void put8(J *j, int b) {
