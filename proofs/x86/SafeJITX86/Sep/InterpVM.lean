@@ -293,12 +293,12 @@ theorem vb_kdisp [HG : HeapGS] {E : CoPset} {Φ : Byte → IP} {A : VbAct} {f : 
     ihave %hpm := (show rtCtx A.pm ⊢ ⌜A.pm.r = true⌝ by
       iintro H; ihave ⟨%h, -⟩ := rtCtx_tr $$ H
       ipureintro; exact h) $$ HC
-    ihave %hro := (show vmRo A.Ee A.ob ⊢ ⌜A.ob.length = 16 ∧ A.ob.getD 12 0 = 0 ∧ A.Ee.toNat % 8 = 0 ∧
-        A.Ee.toNat ≤ 2 ^ 47 ∧ A.ob.getD 13 0 = 0⌝ by
+    ihave %hro := (show vmRo A.Ee A.ob ⊢ ⌜A.ob.length = 16 ∧ A.Ee.toNat % 8 = 0 ∧
+        A.Ee.toNat ≤ 2 ^ 47⌝ by
       unfold vmRo; iintro ⟨%h, -⟩; ipureintro; exact h) $$ HRo
     have hx : fi.fc.nlocals + fi.fc.maxStack ≤ A.m → A.d < 20000 → VbFx A (v &&& ptrMask) fi :=
-      fun hfit hd' => ⟨⟨hfn.1, hfn.2.2.1, ha8, htop, hro.2.2.2.1, hfit, hfn.2.2.2.2.2.2.2⟩,
-        hal, hsl, hnj, hd', hbal, hblo, hbsz, hpr', hpm, hpa.1, hpa.2, ⟨hro.1, hro.2.1, hro.2.2.2.2⟩⟩
+      fun hfit hd' => ⟨⟨hfn.1, hfn.2.2.1, ha8, htop, hro.2.2, hfit, hfn.2.2.2.2.2.2.2⟩,
+        hal, hsl, hnj, hd', hbal, hblo, hbsz, hpr', hpm, hpa.1, hpa.2, hro.1⟩
     unfold vbStk
     icases Hs with ⟨Ha, H70, H58, H48, Hsv, Hst⟩
     iapply vb_pfn (HG0 := HG) (HG1 := HG) (E := E) hx hsl hal hd ha8 htop hcfg q4 q15 q10 q6 hrip hvl hm

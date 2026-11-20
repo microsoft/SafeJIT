@@ -67,7 +67,7 @@ structure VbFx (A : VbAct) (p : Addr) (fi : FnInfo) : Prop where
   pr : A.pm.r = true
   pal : p.toNat % 16 = 0
   p47 : p.toNat < 2 ^ 47
-  ob : A.ob.length = 16 ∧ A.ob.getD 12 0 = 0 ∧ A.ob.getD 13 0 = 0
+  ob : A.ob.length = 16
 
 section
 variable [HG : HeapGS]

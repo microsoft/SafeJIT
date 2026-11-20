@@ -2,7 +2,7 @@
 `handle_deopt(f)` (`0x405170`): count a deoptimization of `f->fn`, drop its JIT code and reset
 its tiering counters, or disable the JIT for it once `opt.max_deopts` is reached.
 -/
-import SafeJITX86.Sep.InterpFrame
+import SafeJITX86.Sep.InterpTrace
 import SafeJIT.Sep.Model.Strtol
 
 set_option linter.unusedSectionVars false
