@@ -7,7 +7,8 @@ import SafeJITX86.Sep.Intf.JitEntry
 `xjit_compile` is `jit_compile_spec` (`Sep/Intf/JitEntry`) for the x86 JIT (`J := x86Jit`), from
 its two halves `xjc_main` and `xjc_end`: the function's body is opened in the runtime's world
 for the whole compilation (its type feedback is the compiler's input), and the allocator part
-of the world (`xjOs`) is all the compiler uses. -/
+of the world (`xjOs`) is all the compiler's first half uses; the second half takes the whole
+world back (for the debugging output). -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -17,12 +18,6 @@ open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
-
-theorem xjc_objAt_fnRo {p : Addr} {fi : FnInfo} : objAt p (.fn fi) ⊢ fnRo p fi := by
-  unfold objAt objRo
-  simp only [objRest]
-  iintro ⟨-, -, -, -, H, -⟩
-  iexact H
 
 /-- The world, opened at a live function: its allocator part and its body. -/
 theorem xjc_rtWorld_fnOs {p : Addr} {fi : FnInfo} :
@@ -70,19 +65,18 @@ theorem xjit_compile {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {
   ihave ⟨Hlow, Hs⟩ := hsplit.1 $$ Hs
   iapply xjc_main (fi := fi) (fb := fb) hcfg hrip hal hN hp hfb $$ HC HΦ Hfn Hs Hos Hfb
   iintro %g %pmp %⟨hg, hgr, hgs, hg14, hg1⟩ Hfr Hos Hfb HJ
-  iapply xjc_end hg hgr hal hN hgs hg14 hg1 hpr' $$ HC HΦ Hfn Hvm Hfr Hos HJ Hra
-  iintro %f' %hr ⟨Hok, Hs, Hos⟩ Hra
-  iapply K $$ %f' %hr [Hok Hs Hos Hlow Hfb Hca Hlo Hde Hjp Hn Hg Hj Hcl] Hra
-  dsimp only
-  iframe Hok Hg Hj
-  isplitl [Hlow Hs]
-  · iapply hsplit.2
-    iframe Hlow Hs
-  · iapply Hcl $$ Hos
-    iexists fb, calls, loops, deopts, j, nb
+  ihave HW := Hcl $$ Hos [Hfb Hca Hlo Hde Hjp Hn]
+  · iexists fb, calls, loops, deopts, j, nb
     iframe; isplitr; · ipureintro; exact hfb
     isplitr; · iexact Hjo
     iexact Hcs
+  iapply xjc_end hg hgr hal hsl hgs hg14 hg1 hpr' $$ HC HΦ Ho Hvm Hfr Hlow HW Hg Hj HJ Hra
+  iintro %f' %hr ⟨Hok, Hs, Hlow, HW, Hg, Hj⟩ Hra
+  iapply K $$ %f' %hr [Hok Hs Hlow HW Hg Hj] Hra
+  dsimp only
+  iframe Hok HW Hg Hj
+  iapply hsplit.2
+  iframe Hlow Hs
 
 section xjCompileHolds
 attribute [local instance] x86Jit

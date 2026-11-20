@@ -99,6 +99,12 @@ def xjcFrE (S : Addr) (f : Regs) (p b : Addr) : IP := iprop(slots S 1 ∗ slots 
 
 variable [HG : HeapGS]
 
+theorem xjc_objAt_fnRo {p : Addr} {fi : FnInfo} : objAt p (.fn fi) ⊢ fnRo p fi := by
+  unfold objAt objRo
+  simp only [objRest]
+  iintro ⟨-, -, -, -, H, -⟩
+  iexact H
+
 /-- **`jit_compile`, the first half** (entry → `0x40b799`): set up the frame and the
 `struct J`, emit the prologue and compile every instruction. At `0x40b799`, `rsp = S`,
 `r14 = fn` and `rcx` is the `pc_map`. -/
@@ -171,35 +177,41 @@ spec_theorem xjc_fix {E : CoPset} {Φ : Byte → IP} {f g : Regs} {pm : Perm} {p
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- The end of `jit_compile` (`0x40c9ce`, or the failure path `0x40b826`): `NULL` if the
-compilation failed, else `mmap` the code and build its `JitCode`; free the compiler state. -/
+compilation failed, else `mmap` the code and build its `JitCode`; the debugging output
+(`opt.trace_jit`, `opt.dump_jit`); free the compiler state. The native stack below the frame
+(`jcW - xjcN` words) is for the debugging output. -/
 spec_theorem xjc_fin {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f g : Regs}
-    {os : OS} {pm : Perm} {Ee : Addr} {ob : List Byte} {p pmp b fx : Addr} {fi : FnInfo} {fb : List Byte}
+    {nj : Nat} {pm : Perm} {Ee : Addr} {ob : List Byte} {p pmp b fx : Addr} {fi : FnInfo} {fb : List Byte}
     (hcfg : Cfg g) (hal : (f .GPR)[4]!.toNat % 16 = 8)
-    (hsl : 8 * xjcN ≤ (f .GPR)[4]!.toNat) (hS : (g .GPR)[4]! = xjcS (f .GPR)[4]!)
+    (hsl : 8 * jcW ≤ (f .GPR)[4]!.toNat) (hS : (g .GPR)[4]! = xjcS (f .GPR)[4]!)
     (h14 : (g .GPR)[14]! = p) (h5 : (g .GPR)[5]! = pmp) (h15 : (g .GPR)[15]! = fx)
     (hrip : g .RIP = 0x40c9ce#64 ∨ (g .RIP = 0x40b826#64 ∧ (Jit.compile (xjcIn fi fb)).failed = true))
     (hpr' : pm'.r = true) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ □ vmRo Ee ob -∗
-      xjcFrE (xjcS (f .GPR)[4]!) f p b -∗ xjOs os -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt p (.fn fi) -∗ □ vmRo Ee ob -∗
+      xjcFrE (xjcS (f .GPR)[4]!) f p b -∗
+      slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * jcW)) (jcW - xjcN) -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
       xjStP (xjcS (f .GPR)[4]! + 0x60#64) pmp b fx (Jit.compile (xjcIn fi fb)) -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(jitOk p fi (f' .GPR)[0]! ∗
-        slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * xjcN)) xjcN ∗ xjOs os)) -∗
+        slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * xjcN)) xjcN ∗
+        slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * jcW)) (jcW - xjcN) ∗ rtWorld ∗ globalsInv ∗ joinSt nj)) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
 /-- **`jit_compile`, the second half** (`0x40b799` → return): the fixups, then `NULL` or the
-JIT code. -/
+JIT code, and the debugging output. -/
 spec_theorem xjc_end {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f g : Regs}
-    {os : OS} {pm : Perm} {Ee : Addr} {ob : List Byte} {p pmp : Addr} {fi : FnInfo} {fb : List Byte}
+    {nj : Nat} {pm : Perm} {Ee : Addr} {ob : List Byte} {p pmp : Addr} {fi : FnInfo} {fb : List Byte}
     (hcfg : Cfg g) (hrip : g .RIP = 0x40b799#64) (hal : (f .GPR)[4]!.toNat % 16 = 8)
-    (hsl : 8 * xjcN ≤ (f .GPR)[4]!.toNat) (hS : (g .GPR)[4]! = xjcS (f .GPR)[4]!)
+    (hsl : 8 * jcW ≤ (f .GPR)[4]!.toNat) (hS : (g .GPR)[4]! = xjcS (f .GPR)[4]!)
     (h14 : (g .GPR)[14]! = p) (h1 : (g .GPR)[1]! = pmp) (hpr' : pm'.r = true) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ □ vmRo Ee ob -∗
-      xjcFr (xjcS (f .GPR)[4]!) f p -∗ xjOs os -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt p (.fn fi) -∗ □ vmRo Ee ob -∗
+      xjcFr (xjcS (f .GPR)[4]!) f p -∗
+      slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * jcW)) (jcW - xjcN) -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
       xjSt (xjcS (f .GPR)[4]! + 0x60#64) pmp (Jit.xjLoopEnd (xjcIn fi fb)) -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(jitOk p fi (f' .GPR)[0]! ∗
-        slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * xjcN)) xjcN ∗ xjOs os)) -∗
+        slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * xjcN)) xjcN ∗
+        slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * jcW)) (jcW - xjcN) ∗ rtWorld ∗ globalsInv ∗ joinSt nj)) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
 end SafeJIT.X86.Sep

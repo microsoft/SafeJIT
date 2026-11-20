@@ -1,4 +1,5 @@
 import SafeJITX86.Jit.XJcFix
+import SafeJITX86.Jit.Intf.XJcDbg
 import SafeJITX86.Sep.Intf.Free
 import SafeJITX86.Sep.Intf.Memcpy
 import SafeJIT.Sep.Model.Alloc
@@ -221,18 +222,33 @@ theorem xjn_zeros (n : Nat) : List.replicate (4 * n) (0 : Byte) = xjI32 (List.re
     simp only [xjI32, List.flatMap_cons]
     rfl
 
-/-- A zero byte of `opt` (`trace_jit` or `dump_jit`). -/
-theorem xjn_ro {E : Addr} {ob : List Byte} (k : Nat) (hk : k = 12 ∨ k = 13) :
-    vmRo E ob ⊢ ptsN (&opt#64 + BitVec.ofNat 64 k) .discard rwPerm 1 0#8 := by
+/-- A byte of `opt` (`trace_jit` at `+12`, `dump_jit` at `+13`). -/
+theorem xjn_ro {E : Addr} {ob : List Byte} (k : Nat) (hk : k < 16) :
+    vmRo E ob ⊢ ptsN (&opt#64 + BitVec.ofNat 64 k) .discard rwPerm 1 (ob.getD k 0) := by
   iintro #H
-  ihave %h := (show vmRo E ob ⊢ ⌜ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0⌝ by
-    unfold vmRo; iintro ⟨%h, -⟩; ipureintro; exact ⟨h.1, h.2.1, h.2.2.2.2⟩) $$ H
   ihave Hb := (show vmRo E ob ⊢ (&opt#64 + BitVec.ofNat 64 k) ↦ₘ{.discard} ⟨rwPerm, ob.getD k 0⟩ by
     unfold vmRo; iintro ⟨%h', -, Hb, -⟩
-    ihave ⟨Hb, -⟩ := bytesQ_read _ k _ (by rcases hk with rfl | rfl <;> omega) $$ Hb
+    ihave ⟨Hb, -⟩ := bytesQ_read _ k _ (by omega) $$ Hb
     iexact Hb) $$ H
-  rw [show ob.getD k 0 = 0 by rcases hk with rfl | rfl <;> first | exact h.2.1 | exact h.2.2]
   iapply cell_ptsN1 $$ Hb
+
+theorem xjn_rtWorld_alloc [HeapGS] : rtWorld ⊢ allocInv ∗ (allocInv -∗ rtWorld) := by
+  unfold rtWorld
+  iintro ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
+  iframe HA; iintro HA; iexists os; iframe
+
+theorem xjn_rtWorld_os [HeapGS] : rtWorld ⊢ ∃ os, xjOs os ∗ (xjOs os -∗ rtWorld) := by
+  unfold rtWorld xjOs
+  iintro ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
+  iexists os; iframe Hos HS He HA
+  iintro ⟨Hos, HS, He, HA⟩; iexists os; iframe
+
+/-- The native stack below the frame. -/
+theorem xjn_frE_low {S : Addr} {f : Regs} {p b : Addr} :
+    xjcFrE S f p b ⊢ slots (S - 2056#64) 257 ∗ (slots (S - 2056#64) 257 -∗ xjcFrE S f p b) := by
+  unfold xjcFrE xjcFr1
+  iintro ⟨HS0, HS8, H10, HS18, Hsl, Hfp, Hpad, HS1c0, Hsv⟩
+  iframe Hsl; iintro Hsl; iframe
 
 variable [HG : HeapGS] [SafeJIT.Holds free_spec.Stmt]
 
@@ -510,29 +526,41 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
   iexact H
 
 
+section
+variable [SafeJIT.Holds xjc_ftr.Stmt]
+
 set_option maxHeartbeats 4000000 in
-/-- The failure path `0x40b826`: return `NULL`. -/
-theorem xjn_fail {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx ra Ee : Addr} {ob : List Byte}
-    {s : Jit.JS} {dq' : DFrac} {pm' : Perm}
+/-- The failure path `0x40b826`: the `trace_jit` line, return `NULL`. -/
+theorem xjn_fail {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {pm : Perm} {S p pmp b fx ra Ee : Addr}
+    {ob : List Byte} {fi : FnInfo} {s : Jit.JS} {dq' : DFrac} {pm' : Perm}
     (hcfg : Cfg g) (hrip : g .RIP = 0x40b826#64) (hS : (g .GPR)[4]! = S) (hT : S = xjcS (f0 .GPR)[4]!)
-    (h5 : (g .GPR)[5]! = pmp) (h15 : (g .GPR)[15]! = fx) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40b826#64 xjcOutCode -∗ textCode -∗ □ vmRo Ee ob -∗ allocInv -∗ xjcFrE S f0 p b -∗
+    (hal : (f0 .GPR)[4]!.toNat % 16 = 8) (hsl : 8 * xjcN ≤ (f0 .GPR)[4]!.toNat)
+    (h5 : (g .GPR)[5]! = pmp) (h14 : (g .GPR)[14]! = p) (h15 : (g .GPR)[15]! = fx) (hpr' : pm'.r = true) :
+    ⊢ codeAt 0x40b826#64 xjcOutCode -∗ textCode -∗ □ rtCtx pm -∗ □ vmRo Ee ob -∗ □ objAt p (.fn fi) -∗
+      rtWorld -∗ xjcFrE S f0 p b -∗
       xjStP (S + 0x60#64) pmp b fx s -∗ bytesQ (f0 .GPR)[4]! dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet (f0 .GPR) (f0 .GPR)[4]! ra f' ∧ (f' .GPR)[0]! = 0⌝ -∗
-        slots ((f0 .GPR)[4]! - BitVec.ofNat 64 (8 * xjcN)) xjcN -∗ allocInv -∗
+        slots ((f0 .GPR)[4]! - BitVec.ofNat 64 (8 * xjcN)) xjcN -∗ rtWorld -∗
         bytesQ (f0 .GPR)[4]! dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
-  iintro #Hc #Ht #Hro HA Hfr Hst Hra K
-  ihave #O12 := xjn_ro 12 (Or.inl rfl) $$ Hro
-  rw [show (&opt#64 + BitVec.ofNat 64 12 : Addr) = 0x41717c#64 from rfl, ptsN_eq_bytes 1 0x41717c#64 0#8]
-  generalize hG : g .GPR = G0 at *
-  xstep Hc with O12 (v := 0#8)
-  all_goals try pside
-  xstep Hc
-  first | (rw [if_pos (by decide)] at hrip) | (rw [if_neg (by decide)] at hrip)
+  iintro #Hc #Ht #HC #Hro #Hob HW Hfr Hst Hra K
+  ihave ⟨Hsl, Kf⟩ := xjn_frE_low $$ Hfr
+  have hS16 : S.toNat % 16 = 0 := by subst hT; unfold xjcS; unfold xjcN at hsl; bv_omega
+  have hS2 : 2056 ≤ S.toNat := by subst hT; unfold xjcS; unfold xjcN at hsl; bv_omega
+  iapply xjc_ftr hcfg hrip hS h14 hS16 hS2 $$ HC Hro Hob Hsl HW
+  iintro %g1 %⟨hc1, hr1, k4, k5, k12, k15⟩ Hsl HW
+  ihave Hfr := Kf $$ Hsl
+  ihave ⟨HA, KW⟩ := xjn_rtWorld_alloc $$ HW
+  clear hcfg hrip
+  generalize hG : g1 .GPR = G0 at *
   xstep Hc
   iapply xjn_out (S := S) (pmp := pmp) (fx := fx) (R := 0) hcfg hrip (by xjnr <;> simp_all) hT
-    (by xjnr <;> simp_all) (by xjnr <;> simp_all) (by xjnr <;> simp_all) hpr' $$ Hc Ht HA Hfr Hst Hra K
+    (by xjnr <;> simp_all) (by xjnr <;> simp_all) (by xjnr <;> simp_all) hpr' $$ Hc Ht HA Hfr Hst Hra
+  iintro %f' %hx HS HA Hra
+  ihave HW := KW $$ HA
+  iapply K $$ %f' %hx HS HW Hra
+
+end
 
 omit G in
 theorem xjn_set_step {ws : List (BitVec 32)} {k n : Nat} (hk : k < n) (hn : ws.length = n) :
