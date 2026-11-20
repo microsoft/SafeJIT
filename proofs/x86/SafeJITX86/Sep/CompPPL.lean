@@ -151,7 +151,7 @@ theorem ppl_id {off len : Nat} (hb : off + len ≤ bs.length) (hbs : bs.length �
   ihave S6 := (slots_tokW _).2 $$ Htw
   -- `cur_line = line`
   iunfold cpVarsF at HV
-  icases HV with ⟨Hfn, %w, Hcl⟩
+  icases HV with ⟨Hfn, ⟨%w, Hcl⟩, HJ0⟩
   rw [ptsN_eq_bytes 4 (&cur_line#64)]
   have el0 : gpr32 f5 0 = t2.line := by simp only [gpr32]; rw [hG5']; exact b0
   xstep Hc with Hcl writes (bytesOf 4 t2.line)
@@ -165,8 +165,8 @@ theorem ppl_id {off len : Nat} (hb : off + len ≤ bs.length) (hbs : bs.length �
     | exact hdat.store (n := 4) (by simp [bytesOf]) (by decide) _
     | skip
   ihave Hcl := ptsN_of_bytes $$ Hcl
-  ihave HV : cpVarsF fa $$ [Hfn Hcl]
-  · iunfold cpVarsF; iframe Hfn; iexists _; iexact Hcl
+  ihave HV : cpVarsF fa $$ [Hfn Hcl HJ0]
+  · iunfold cpVarsF; iframe Hfn HJ0; iexists _; iexact Hcl
   ihave HT := cTkX_intro $$ HL T1 W3
   ihave HPs : pStX G0[7]! src bs s e0 ls $$ [HT Hfs HE Hcs Hlc]
   · unfold pStX; iframe

@@ -76,7 +76,7 @@ theorem xcp_cp2 (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * cpW ≤ G0[4]!.toNat) {
   all_goals try pside4
   have r1 := hgpr
   iunfold cpVarsF at HV
-  icases HV with ⟨Hfn, %w, Hcl⟩
+  icases HV with ⟨Hfn, ⟨%w, Hcl⟩, HJ0⟩
   rw [ptsN_eq_bytes 4 (&cur_line#64)]
   have e0 : gpr32 f 0 = tk1.line := by
     simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne,
@@ -93,8 +93,8 @@ theorem xcp_cp2 (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * cpW ≤ G0[4]!.toNat) {
     | exact hdat.store (n := 4) (by simp [bytesOf]) (by decide) _
     | skip
   ihave Hcl := ptsN_of_bytes $$ Hcl
-  ihave HV : cpVarsF fa $$ [Hfn Hcl]
-  · iunfold cpVarsF; iframe Hfn; iexists _; iexact Hcl
+  ihave HV : cpVarsF fa $$ [Hfn Hcl HJ0]
+  · iunfold cpVarsF; iframe Hfn HJ0; iexists _; iexact Hcl
   have g4 : (f .GPR)[4]! = G0[4]! - 24936 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h4
   xstep Hc with E0 writes (bytesOf 16 v0)

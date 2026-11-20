@@ -19,14 +19,14 @@ open Em
 nesting level its frame (46 words with the return address) and `loop_body`'s (4 words), the
 expression parser's stack, room for a rejected `function_declaration` (which probes its
 `3102`-word frame before checking the scope), and, at the top level (`tb ≠ 0`), an accepted
-one. -/
+one (including `finish_function`'s `ffWx` words). -/
 def stS (n : Nat) (tb : BitVec 8) : Nat :=
-  100 * (1001 - n) + ppS n + 3400 + (if tb = 0#8 then 0 else 3400)
+  100 * (1001 - n) + ppS n + 3400 + (if tb = 0#8 then 0 else 31400)
 
 theorem stS_ge (n : Nat) (tb : BitVec 8) : ppS n + 3400 ≤ stS n tb := by
   unfold stS; split <;> omega
 
-theorem stS_le (n : Nat) (tb : BitVec 8) : stS n tb ≤ 160000 := by
+theorem stS_le (n : Nat) (tb : BitVec 8) : stS n tb ≤ 200000 := by
   unfold stS ppS; split <;> omega
 
 theorem stS_succ {n : Nat} (tb : BitVec 8) (h : n ≤ 1000) : stS (n + 1) tb + 146 = stS n tb := by

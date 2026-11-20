@@ -186,14 +186,14 @@ theorem lx_pe (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0
   generalize hG : f .GPR = Gr at *
   simp only [gpr32, hG] at h13
   iunfold cpVarsF at HV
-  icases HV with ⟨Hfn, %w, Hcl⟩
+  icases HV with ⟨Hfn, ⟨%w, Hcl⟩, HJ0⟩
   rw [ptsN_eq_bytes 4 (&cur_line#64)]
   xstep Hc with Hcl writes (bytesOf 4 ln)
   all_goals try cside
   all_goals try (simp only [gpr32, hG, h13]; cside)
   ihave Hcl := ptsN_of_bytes $$ Hcl
-  ihave HV : cpVarsF fa $$ [Hfn Hcl]
-  · iunfold cpVarsF; iframe Hfn; iexists _; iexact Hcl
+  ihave HV : cpVarsF fa $$ [Hfn Hcl HJ0]
+  · iunfold cpVarsF; iframe Hfn HJ0; iexists _; iexact Hcl
   xstep Hc
   xstep Hc
   split at hrip
@@ -550,14 +550,14 @@ theorem lx_cmt (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
   · xstep Hc
     have g13 : gpr32 f 13 = ln := by simp only [gpr32]; kept h13
     iunfold cpVarsF at HV
-    icases HV with ⟨Hfn, %w, Hcl⟩
+    icases HV with ⟨Hfn, ⟨%w, Hcl⟩, HJ0⟩
     rw [ptsN_eq_bytes 4 (&cur_line#64)]
     xstep Hc with Hcl writes (bytesOf 4 ln)
     all_goals try cside
     all_goals try (rw [g13]; cside)
     ihave Hcl := ptsN_of_bytes $$ Hcl
-    ihave HV : cpVarsF fa $$ [Hfn Hcl]
-    · iunfold cpVarsF; iframe Hfn; iexists _; iexact Hcl
+    ihave HV : cpVarsF fa $$ [Hfn Hcl HJ0]
+    · iunfold cpVarsF; iframe Hfn HJ0; iexists _; iexact Hcl
     xstep Hc
     xstep Hc
     split at hrip
@@ -613,14 +613,14 @@ theorem lx_cmt (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 
   xstep Hc
   have c13 : gpr32 f 13 = ln := by simp only [gpr32]; kept g13
   iunfold cpVarsF at HV
-  icases HV with ⟨Hfn, %w, Hcl⟩
+  icases HV with ⟨Hfn, ⟨%w, Hcl⟩, HJ0⟩
   rw [ptsN_eq_bytes 4 (&cur_line#64)]
   xstep Hc with Hcl writes (bytesOf 4 ln)
   all_goals try cside
   all_goals try (rw [c13]; cside)
   ihave Hcl := ptsN_of_bytes $$ Hcl
-  ihave HV : cpVarsF fa $$ [Hfn Hcl]
-  · iunfold cpVarsF; iframe Hfn; iexists _; iexact Hcl
+  ihave HV : cpVarsF fa $$ [Hfn Hcl HJ0]
+  · iunfold cpVarsF; iframe Hfn HJ0; iexists _; iexact Hcl
   xstep Hc
   xstep Hc
   xstep Hc

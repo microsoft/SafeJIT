@@ -34,7 +34,7 @@ theorem xfd_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     (hsl : 8 * stS n tb + 8 ≤ G0[4]!.toNat) (hbs : bs.length ≤ 2 ^ 30)
     (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) (hI : e.Inv (B ++ chOpn L e.sp))
     {p nm : Addr} {ig np : Nat} {e' : Em} {ls' : List Loc} (hI' : e'.Inv []) (hnp : np ≤ e'.nlocals)
-    (hig : ig < 4096) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x403f87#64)
+    (hig : ig < 4096) (htb : tb ≠ 0) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x403f87#64)
     (h4 : (f .GPR)[4]! = G0[4]! - 24808) (hG : FdG G0 (f .GPR) ig nm) :
     ⊢ codeAt 0x403df0#64 xfdCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗
       □ cstrQ src .discard rwPerm bs -∗ xfdR E Φ ra dq' pm' fa src bs s e B L ls n tb G0 p nm np -∗
@@ -95,8 +95,10 @@ theorem xfd_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   ihave Lo := xfd_lo_close 246 (by omega) hsl (a := G0[4]! - 24816 - 1968) (by bv_omega)
     $$ Hb Hsp S0
   -- `finish_function(c)`
-  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open 246 (by omega) hsl (a := G0[4]! - 24816 - 1968)
-    (by bv_omega) $$ Lo
+  have hffw : ffWx = 28262 := rfl
+  have hstb : 28263 ≤ stS n tb - 3101 := by unfold stS ppS; split; (next h => exact absurd h htb); omega
+  ihave ⟨Hb, Hsp, S1⟩ := xfd_lo_open ffWx (by omega) hsl
+    (a := G0[4]! - 24816 - BitVec.ofNat 64 (8 * ffWx)) rfl $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 24816) w0]
   xstep Hc
@@ -120,10 +122,11 @@ theorem xfd_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     exact hG2.1
   have M := finish_function_spec (E := E) (Φ := Φ) (ra := ra2) (dq' := .own 1) (pm' := rwPerm)
     (pm := pm) (fa := fa) (fn := fn) (s := xfdS G0) (p := p) (nm := nm) (e := e') (cs := cs)
-    (ls := ls') (np := np) hcfg hrip rfl (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) hI' hn hnp
+    (ls := ls') (np := np) hcfg hrip rfl (by rw [c4]; bv_omega)
+    (by rw [c4]; bv_omega) hI' hn hnp
   rw [c4, c7] at M
-  iapply M $$ HC HΦ HV Hsp HW Hfs Hp HE' Hcs' Hlc' Hfn S0
-  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨%hp0, #Hv, Hsp, HW, HV, Hfs, Hp, Hlc', Hsh⟩ S0
+  iapply M $$ HC HΦ HV Hsp HW HGl Hfs Hp HE' Hcs' Hlc' Hfn S0
+  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨%hp0, #Hv, Hsp, HW, HGl, HV, Hfs, Hp, Hlc', Hsh⟩ S0
   subst hra2
   clear M
   have hG3 : FdG G0 (f3 .GPR) ig nm := hG1.ret hk3
@@ -131,7 +134,7 @@ theorem xfd_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   clear hk3 hgpr h43 c4 c7 hG1 hG2 hcfg g4 s6
   generalize hG3' : f3 .GPR = G3 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xfd_lo_close 246 (by omega) hsl (a := G0[4]! - 24816 - 1968) (by bv_omega)
+  ihave Lo := xfd_lo_close ffWx (by omega) hsl (a := G0[4]! - 24816 - BitVec.ofNat 64 (8 * ffWx)) rfl
     $$ Hb Hsp S0
   -- restore `c->fs`, store the function's global
   have hS : xfdS G0 = G0[4]! - 24760 := rfl

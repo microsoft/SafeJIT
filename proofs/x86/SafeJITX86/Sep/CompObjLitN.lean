@@ -211,7 +211,7 @@ theorem ol_name (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   ihave Ht := slots_cat 6 1 (by bv_omega) $$ Hs6 Hpad
   -- `cur_line = line`
   iunfold cpVarsF at HV
-  icases HV with ⟨Hfn, %w, Hcl⟩
+  icases HV with ⟨Hfn, ⟨%w, Hcl⟩, HJ0⟩
   rw [ptsN_eq_bytes 4 (&cur_line#64)]
   have el0 : gpr32 f5 0 = t2.line := by simp only [gpr32]; rw [hG5']; exact b0
   xstep Hc with Hcl writes (bytesOf 4 t2.line)
@@ -225,8 +225,8 @@ theorem ol_name (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     | exact hdat.store (n := 4) (by simp [bytesOf]) (by decide) _
     | skip
   ihave Hcl := ptsN_of_bytes $$ Hcl
-  ihave HV : cpVarsF fa $$ [Hfn Hcl]
-  · iunfold cpVarsF; iframe Hfn; iexists _; iexact Hcl
+  ihave HV : cpVarsF fa $$ [Hfn Hcl HJ0]
+  · iunfold cpVarsF; iframe Hfn HJ0; iexists _; iexact Hcl
   xstep Hc
   have hG7 : OlG G0 (f5 .GPR) := by first | exact hG6 | olg
   have d4 : (f5 .GPR)[4]! = G0[4]! - 88 := by

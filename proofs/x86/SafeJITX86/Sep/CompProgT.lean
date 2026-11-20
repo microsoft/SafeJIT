@@ -42,8 +42,9 @@ theorem xcp_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * 
   icases Hcs with ⟨%cs, %hn, Hcs⟩
   generalize hG0 : f .GPR = Gr at *
   -- `finish_function(c)`
-  ihave ⟨Hb, Hsp, S1⟩ := xcp_lo_open 246 (by rw [hc]; omega) hsl (a := G0[4]! - 24944 - 1968)
-    (by bv_omega) $$ Lo
+  have hffw : ffWx = 28262 := rfl
+  ihave ⟨Hb, Hsp, S1⟩ := xcp_lo_open ffWx (by rw [hc]; omega) hsl
+    (a := G0[4]! - 24944 - BitVec.ofNat 64 (8 * ffWx)) rfl $$ Lo
   ihave ⟨⟨%w0, S0⟩, -⟩ := slots_succ.1 $$ S1
   rw [ptsN_eq_bytes 8 (G0[4]! - 24944) w0]
   rw [hc] at hsl
@@ -71,8 +72,8 @@ theorem xcp_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * 
     (cs := cs) (ls := ls') (np := 0) hcfg hrip rfl (by rw [c4]; bv_omega) (by rw [c4]; bv_omega)
     hI' hn (Nat.zero_le _)
   rw [c4, c7] at M
-  iapply M $$ HC HΦ HV Hsp HW Hfs Hp HE Hcs Hlc Hfn S0
-  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨%hp0, #Hv, Hsp, HW, HV, Hfs, Hp, Hlc, Hsh⟩ S0
+  iapply M $$ HC HΦ HV Hsp HW HGl Hfs Hp HE Hcs Hlc Hfn S0
+  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨%hp0, #Hv, Hsp, HW, HGl, HV, Hfs, Hp, Hlc, Hsh⟩ S0
   subst hra2
   clear M
   have hG3 : XcpG G0 (f3 .GPR) := hG1.ret hk3
@@ -80,8 +81,8 @@ theorem xcp_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * 
   clear hk3 hgpr h43 c4 c7 hG1 hG hcfg s6
   generalize hG3' : f3 .GPR = G3 at *
   ihave S0 := p_slot_of_qword $$ S0
-  ihave Lo := xcp_lo_close 246 (by rw [hc]; omega) (by rw [hc]; omega)
-    (a := G0[4]! - 24944 - 1968) (by bv_omega) $$ Hb Hsp S0
+  ihave Lo := xcp_lo_close ffWx (by rw [hc]; omega) (by rw [hc]; omega)
+    (a := G0[4]! - 24944 - BitVec.ofNat 64 (8 * ffWx)) rfl $$ Hb Hsp S0
   -- epilogue
   xstep Hc
   have k4 : (f3 .GPR)[4]! = G0[4]! - 16 := by
@@ -116,14 +117,16 @@ theorem xcp_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * 
   ihave Hs := slots_cat (cpW - 3117 + 6 + 18 + 3089 + 2) 1 (by rw [hc]; bv_omega) $$ Hs H3
   ihave Hs := slots_cat (cpW - 3117 + 6 + 18 + 3089 + 2 + 1) 1 (by rw [hc]; bv_omega) $$ Hs H5
   rw [show cpW - 3117 + 6 + 18 + 3089 + 2 + 1 + 1 = cpW by rw [hc]]
-  iapply K $$ %f3 %⟨hcfg, hrip, ?_, ?_⟩ [Hs HW HGl] Hra
+  iunfold cpVarsF at HV
+  icases HV with ⟨-, -, HJ0⟩
+  iapply K $$ %f3 %⟨hcfg, hrip, ?_, ?_⟩ [Hs HW HGl HJ0] Hra
   · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, k4]; bv_omega
   · simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false]
     rintro j (rfl | rfl | rfl | rfl | rfl | rfl) <;> rw [hgpr] <;>
       simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, k14.1,
         k14.2.1, k14.2.2.1, k14.2.2.2]
   unfold xcpPost
-  isplitr [Hs HW HGl]
+  isplitr [Hs HW HGl HJ0]
   · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, k0]
     rw [BitVec.or_comm]; iexact Hv
   iframe
