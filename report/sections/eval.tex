@@ -52,11 +52,16 @@ every local lives in memory, so its speedups are smaller, 2.6--9.3$\times$.
 did not measure.)
 
 To put the numbers in context, \cref{tab:bench} also shows Node.js~18 on the
-same programs (with a small prelude that defines \code{print}). Node's times
-include about 0.09\,s of startup. Subtracting it, V8's optimizing tiers are
-3--4$\times$ faster than \safejit's x86-64 JIT on \code{loop} and \code{mandel}
-and roughly on par on \code{fib} and \code{sieve}; V8's
-interpreter (\code{--jitless}) is slower than \safejit's x86-64 JIT on all four.
+same programs (with a small prelude that defines \code{print}). End to end, \safejit's
+x86-64 JIT is faster than Node on \code{fib}, \code{mandel} and \code{sieve}
+and about as fast on \code{loop}, and V8's interpreter
+(\code{--jitless}) is slower than \safejit's JIT on all four. But Node's times
+include about 0.09\,s of startup, which dominates runs this short, while
+\safejit starts in under a millisecond. Subtracting the startup gives only a
+rough estimate of V8's optimizing tiers: about 2.9$\times$ faster than
+\safejit's x86-64 JIT on \code{loop}, 1.3$\times$ on \code{mandel}, on par on
+\code{sieve}, and about 2$\times$ slower on \code{fib}, where the startup is
+most of Node's time. A precise comparison would time the kernels in-process.
 We do not claim more than that \safejit's JIT is a real JIT: it gives the kind of
 speedup that justifies a baseline tier, on the kinds of code that baseline tiers
 are for.
@@ -98,18 +103,21 @@ proof.
 \subsection{Proof size and cost}
 
 \Cref{tab:size} shows the size of the development. The RISC-V proof is about
-221k lines of Lean, of which 57k are generated: the Sail model and the bridge
-lemmas produced by scripts. The x86-64 proof is about 264k lines. In total, the
+221k lines of Lean, of which 57k are generated: the dump of the ELF image and
+its symbols, and the instruction datatype. The generated Sail models are not
+counted. The x86-64 proof is about 264k lines, of which 12k are generated: the
+image, the symbols and the bridge lemmas produced by scripts. In total, the
 two proofs are about 485k lines of Lean for 6.5k lines of C, a ratio of
-about 75:1 (63:1 excluding generated code). For the initial version (4.4k lines
+about 75:1 (64:1 excluding generated code). For the initial version (4.4k lines
 of C and 194k lines of Lean), the ratio was 45:1; the JIT optimizations added
 after it (register allocation, the virtual stack, loop facts) are where the
 proof grew fastest.
 
 \begin{table}
-\caption{Size in lines. Lean lines include generated code (in parentheses
-where significant). \emph{Sep} is the separation-logic layer with the
-program proofs; \emph{Jit} is the JIT model and its proofs.}
+\caption{Size in lines. Indented rows are included in the row above;
+\emph{generated} is included in the total. \emph{Sep} is the
+separation-logic layer with the program proofs; \emph{Jit} is the JIT model
+and its proofs. The generated Sail models are not counted.}
 \label{tab:size}
 \small
 \begin{tabular}{@{}lr@{\hspace{2em}}lr@{}}
@@ -117,21 +125,26 @@ program proofs; \emph{Jit} is the JIT model and its proofs.}
 \multicolumn{2}{@{}l}{C (engine + libc)} & \multicolumn{2}{l@{}}{Lean, RISC-V} \\
 \midrule
 engine (\code{src})   & 3{,}868 & \emph{Sep}  & 103{,}540 \\
-libc                  & 1{,}545 & \emph{Jit}  & 51{,}095 \\
-RISC-V \code{jit.c}   & (1{,}376) & compiler & 38{,}457 \\
-x86-64 \code{jit.c}   & 1{,}063 & interpreter & 7{,}870 \\
+\quad RISC-V \code{jit.c} & 1{,}376 & \quad compiler & 38{,}457 \\
+libc                  & 1{,}545 & \quad interpreter & 7{,}870 \\
+x86-64 \code{jit.c}   & 1{,}063 & \quad GC & 4{,}145 \\
+                      &         & \emph{Jit}  & 51{,}095 \\
                       &         & process model & 7{,}748 \\
-                      &         & GC & 4{,}145 \\
+                      &         & ELF image, symbols & 55{,}783 \\
+                      &         & other & 2{,}655 \\
 \cmidrule{3-4}
                       &         & total & 220{,}821 \\
-                      &         & \quad (generated) & (57{,}488) \\
+                      &         & \quad generated & 57{,}488 \\
 \midrule
 total C               & 6{,}476 & \multicolumn{2}{l@{}}{Lean, x86-64} \\
 \cmidrule{3-4}
                       &         & \emph{Sep} & 138{,}829 \\
                       &         & \emph{Jit} & 101{,}323 \\
                       &         & bridges & 16{,}197 \\
+                      &         & other & 7{,}466 \\
+\cmidrule{3-4}
                       &         & total & 263{,}815 \\
+                      &         & \quad generated & 12{,}022 \\
 \bottomrule
 \end{tabular}
 \end{table}

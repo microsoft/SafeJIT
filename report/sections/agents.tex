@@ -3,8 +3,9 @@
 
 All of \safejit (the engine, the libc, the tests, the Lean models, the proofs and
 the proof tooling) was written by AI agents: Claude Opus~5.5 running in the
-GitHub Copilot CLI, guided by one researcher. Nearly all of the 1{,}418
-non-merge commits carry an agent's session identifier; the researcher's own
+GitHub Copilot CLI, guided by one researcher. Of the 1{,}411 non-merge
+commits on the main branch before this report, 1{,}395 carry an agent's
+session identifier; the researcher's own
 commits are a handful of README edits and housekeeping. This section describes
 how the work was organized, what it cost, and what we learned. We think
 this is the most important result of the project: not that a small JIT can be
@@ -97,7 +98,9 @@ the proof depends on (\cref{sec:theorem}).
 
 \begin{table}
 \caption{Effort. Model time is the sum of the durations of model requests,
-including concurrent ones. Tokens include cached input.}
+including concurrent ones. Tokens include cached input. The \emph{all} column
+also includes the sessions for the initial engine, the adversarial review and
+tooling, so it exceeds the sum of the other two.}
 \label{tab:effort}
 \small
 \begin{tabular}{@{}lrrr@{}}
@@ -141,8 +144,11 @@ the elaborator accepted but the kernel rejected).
 
 \paragraph{Mechanical size is cheap.}
 The proof is about 75 times the size of the code. For humans this would be
-prohibitive: seL4's proof took about 20 person-years~\cite{sel4}. xv6iris, also
-built with agents, took 102 days including its framework~\cite{xv6iris}. For agents, the size of a proof matters much less
+prohibitive: seL4's verification took about 20 person-years of effort, of
+which about 11 were for the seL4-specific proof and the rest for frameworks
+and tools~\cite{sel4}. xv6iris, also built with agents, took 102 calendar days
+including its framework~\cite{xv6iris}. (Person-years and calendar days are
+different units; \safejit took 29 calendar days.) For agents, the size of a proof matters much less
 than its difficulty, and much of \safejit's proof is easy but long:
 symbolic execution of straight-line code, one lemma per instruction form,
 one template lemma per opcode. Investments that make proofs more

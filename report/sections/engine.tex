@@ -60,7 +60,7 @@ against Node.js in four tiering configurations: interpreter only, the default
 threshold, a threshold of one, and a threshold of two with effectively unlimited
 deopts.
 
-Every resource limit is a clean error rather than undefined behaviour: syntactic
+Every resource limit is a clean error rather than undefined behavior: syntactic
 nesting (1{,}000), bytecode, constants and locals per function (65{,}535 each),
 operand-stack depth (30{,}000), call depth (20{,}000), string length
 ($2^{30}-25$), nested array-to-string conversions, and source size (1~GiB). Out
@@ -83,7 +83,7 @@ how the proof found that this was not always guaranteed).
 \toprule
 top 16 bits & meaning \\
 \midrule
-\code{< 0xFFF9} & double (NaNs canonicalized to \code{0x7FF8\ldots}) \\
+\code{< 0xFFF9} & double (any bit pattern) \\
 \code{0xFFF9} & int32 in the low 32 bits \\
 \code{0xFFFA} & false = 0, true = 1, null = 2, undefined = 3 \\
 \code{0xFFFC} & pointer to a heap object \\
@@ -91,15 +91,19 @@ top 16 bits & meaning \\
 \end{tabular}
 \end{table}
 
-A double whose bit pattern reads back as another type would be a type
-confusion. Every double result is therefore canonicalized by an \emph{integer}
-test: bits at or above \code{0xFFF9}${}\ll 48$ become the canonical NaN. This
-happens in \cc{mk_double} and after every floating-point instruction that the
-JIT emits. RISC-V already produces canonical NaNs, but the integer test means
-that safety does not depend on floating-point semantics at all, and on x86-64
-the default NaN is \code{0xFFF8\ldots}, which the check also handles. As a
-consequence, the ISA models' floating-point operations can remain opaque
-functions in the proof.
+Every bit pattern below \code{0xFFF9}${}\ll 48$ is a valid double, including
+the positive canonical NaN \code{0x7FF8\ldots} and x86-64's default NaN
+\code{0xFFF8\ldots}. Only negative NaNs with a nonzero payload in bits 48--50
+collide with the tags, and a double whose bit pattern reads back as another
+type would be a type confusion. Every double result is therefore checked by an
+\emph{integer} test: bits at or above \code{0xFFF9}${}\ll 48$ are replaced by
+the canonical NaN. The JIT emits this test after every floating-point
+instruction; \cc{mk_double} in C also canonicalizes every NaN. RISC-V
+arithmetic produces only canonical NaNs, but x86-64 propagates NaN payloads,
+so on real hardware the test is needed. In the proof, the ISA models'
+floating-point operations remain opaque functions that may return any bits;
+the integer test is what makes safety independent of floating-point
+semantics.
 
 \subsection{Bytecode}
 
@@ -124,8 +128,8 @@ function is compiled. A function call then enters the JIT code at pc~0, and a
 back-edge enters it at the loop header by OSR. When JIT code deoptimizes, the
 interpreter throws the code away and resumes at the failing instruction, which
 now records the feedback that would have prevented the deopt; the function is
-recompiled once it is hot again. After eight deopts a function stays
-interpreted.
+recompiled once it is hot again. After $N$ deopts a function stays
+interpreted, where $N$ is set by \code{--max-deopts} and defaults to 8.
 
 Calls between functions, including calls from JIT code, go through
 \cc{vm_call}. It checks the call depth, sets up the callee's frame on a separate
@@ -294,8 +298,8 @@ collection. At that point every live value is the callee, a slot on the VM
 stack, or a global; NaN-boxing makes pointers precise, and no C local, machine
 register or JIT code holds a collectible object across a call. Functions,
 natives and shapes are immortal. JIT code is never freed: each function is
-compiled at most eight times, so the code leaked by deopts is bounded by a constant multiple of the
-program size.
+compiled at most $N$ times, so the code leaked by deopts is bounded by $N$
+times a constant multiple of the program size.
 
 The libc (\code{src/libc}) is written to be easy to verify: straight-line code,
 bounded loops, fixed-size buffers and no heap use in the number conversions.
@@ -315,8 +319,8 @@ peculiarities. \code{idiv} traps on division by zero and on
 \code{INT\_MIN / -1}, so the divisor is checked first and the division is done
 in 64 bits. Overflow is detected with the OF flag. \code{ucomisd} sets
 ZF/PF/CF for unordered operands, so comparisons are chosen so that NaN operands
-give false. The default NaN is \code{0xFFF8\ldots}, so canonicalization after
-every FP operation is required, not just defensive. The stack must be 16-byte
+give false. SSE arithmetic propagates NaN payloads, so the check after every
+FP operation is required on real hardware, not just defensive. The stack must be 16-byte
 aligned at calls into C helpers. Everything else (compiler, interpreter,
 runtime, collector and most of the libc) is the same C code, compiled with
 GCC for x86-64-v1.

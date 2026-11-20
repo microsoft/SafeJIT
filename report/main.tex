@@ -39,9 +39,10 @@
   eliminated guard or a missing deoptimization becomes memory corruption.
   We present \safejit, a small JavaScript engine with a speculating baseline JIT,
   together with a machine-checked proof in Lean~4 that its statically linked
-  RISC-V and x86-64 executables \emph{never crash, on any input}. The theorem is
-  about the shipped binaries, executed instruction by instruction on the official
-  Sail ISA models, and it covers everything in them: the parser and bytecode
+  RISC-V and x86-64 executables \emph{never crash, on any input}, in a model
+  of a Linux user process. The theorem is about the shipped binaries, executed
+  instruction by instruction on Sail ISA models (for RISC-V, the official
+  one), and it covers everything in them: the parser and bytecode
   compiler, the interpreter and its type-feedback recording, the JIT compiler,
   all machine code the JIT can generate for any program and any feedback (type
   guards, guard elimination, loop type facts, register allocation with

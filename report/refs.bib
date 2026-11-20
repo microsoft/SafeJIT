@@ -35,17 +35,18 @@
 
 @misc{lockdown,
   author       = {{Apple}},
-  title        = {About {Lockdown Mode}},
+  title        = {Harden Your Devices with {Lockdown Mode}},
   howpublished = {Apple Personal Safety User Guide},
   year         = {2024},
-  url          = {https://support.apple.com/en-am/guide/personal-safety/ipsd5baf79d0/web}
+  url          = {https://support.apple.com/guide/personal-safety/harden-your-devices-with-lockdown-mode-ipsd5baf79d0/web}
 }
 
 @inproceedings{fuzzilli,
   author    = {Samuel Gro{\ss} and Simon Koch and Lukas Bernhard and Thorsten Holz and Martin Johns},
   title     = {{FUZZILLI}: Fuzzing for {JavaScript} {JIT} Compiler Vulnerabilities},
   booktitle = {Network and Distributed System Security Symposium (NDSS)},
-  year      = {2023}
+  year      = {2023},
+  doi       = {10.14722/ndss.2023.24290}
 }
 
 @inproceedings{jitpicking,
@@ -57,13 +58,14 @@
   doi       = {10.1145/3548606.3560624}
 }
 
-@inproceedings{sourir,
+@article{sourir,
   author    = {Olivier Fl{\"u}ckiger and Gabriel Scherer and Ming-Ho Yee and Aviral Goel and Amal Ahmed and Jan Vitek},
   title     = {Correctness of Speculative Optimizations with Dynamic Deoptimization},
-  booktitle = {Proc.\ ACM Program.\ Lang.\ (POPL)},
+  journal   = {Proc.\ ACM Program.\ Lang.},
   volume    = {2},
   number    = {POPL},
   year      = {2018},
+  pages     = {49:1--49:28},
   doi       = {10.1145/3158137}
 }
 
@@ -145,14 +147,17 @@
   author    = {Evan Johnson and David Thien and Yousef Alhessi and Shravan Narayan and Fraser Brown and Sorin Lerner and Tyler McMullen and Stefan Savage and Deian Stefan},
   title     = {{\emph{Doveryai, no Proveryai}}: {SFI} Safety for Native-Compiled {Wasm}},
   booktitle = {Network and Distributed System Security Symposium (NDSS)},
-  year      = {2021}
+  year      = {2021},
+  doi       = {10.14722/ndss.2021.24078}
 }
 
 @inproceedings{vwasm,
   author    = {Jay Bosamiya and Wen Shih Lim and Bryan Parno},
   title     = {Provably-Safe Multilingual Software Sandboxing using {WebAssembly}},
   booktitle = {USENIX Security Symposium},
-  year      = {2022}
+  year      = {2022},
+  pages     = {1975--1992},
+  url       = {https://www.usenix.org/conference/usenixsecurity22/presentation/bosamiya}
 }
 
 @inproceedings{crocus,
@@ -195,9 +200,10 @@
   author        = {M. Frans Kaashoek and Nickolai Zeldovich},
   title         = {Extending Concurrent Separation Logic to the Hardware Level to Verify the xv6 {OS} Kernel on {RISC-V} with {AI} Agents},
   year          = {2026},
-  eprint        = {2609.04043},
+  eprint        = {2609.04043v3},
   archivePrefix = {arXiv},
   primaryClass  = {cs.LO},
+  note          = {Version 3},
   doi           = {10.48550/arXiv.2609.04043}
 }
 
@@ -235,6 +241,7 @@
   author       = {{Lean community}},
   title        = {iris-lean: {Iris} in {Lean} 4},
   howpublished = {GitHub repository},
+  year         = {2026},
   url          = {https://github.com/leanprover-community/iris-lean}
 }
 
@@ -268,7 +275,9 @@
 
 @misc{sail-x86,
   author       = {Rui Ueyama},
-  howpublished = {\url{https://github.com/shina-lab/sail-x86}}
+  title        = {sail-x86},
+  year         = {2026},
+  howpublished = {\url{https://github.com/shina-lab/sail-x86/tree/1829cb6ecc5f924b0fd920582953a2402357a12a}}
 }
 
 @inproceedings{deopt92,
@@ -305,4 +314,96 @@
   eprint        = {1902.05178},
   archivePrefix = {arXiv},
   primaryClass  = {cs.PL}
+}
+
+@misc{edge-enhanced,
+  author       = {{Microsoft}},
+  title        = {Enhance Your Security on the Web with {Microsoft Edge}},
+  howpublished = {Microsoft Support},
+  year         = {2025},
+  url          = {https://support.microsoft.com/en-us/edge/enhance-your-security-on-the-web-with-microsoft-edge}
+}
+
+@misc{cve-2019-8518,
+  author       = {Samuel Gro{\ss}},
+  title        = {{JavaScriptCore}: {OOB} Access in {FTL} {JIT} due to {LICM} Moving Array Access before the Bounds Check},
+  howpublished = {Project Zero issue 42450850 (CVE-2019-8518)},
+  year         = {2019},
+  url          = {https://project-zero.issues.chromium.org/issues/42450850}
+}
+
+@misc{v8-wasm-spec,
+  author       = {Daniel Lehmann and Matthias Liedtke},
+  title        = {Speculative Optimizations for {WebAssembly} using Deopts and Inlining},
+  howpublished = {V8 blog},
+  year         = {2025},
+  month        = jun,
+  url          = {https://v8.dev/blog/wasm-speculative-optimizations}
+}
+
+@inproceedings{jitawa,
+  author    = {Magnus O. Myreen and Jared Davis},
+  title     = {A Verified Runtime for a Verified Theorem Prover},
+  booktitle = {Interactive Theorem Proving (ITP)},
+  series    = {LNCS},
+  volume    = {6898},
+  year      = {2011},
+  pages     = {265--280},
+  doi       = {10.1007/978-3-642-22863-6_20}
+}
+
+@inproceedings{icarus,
+  author    = {Naomi Smith and Abhishek Sharma and John Renner and David Thien and Fraser Brown and Hovav Shacham and Ranjit Jhala and Deian Stefan},
+  title     = {Icarus: Trustworthy Just-In-Time Compilers with Symbolic Meta-Execution},
+  booktitle = {ACM Symposium on Operating Systems Principles (SOSP)},
+  year      = {2024},
+  pages     = {473--487},
+  doi       = {10.1145/3694715.3695949}
+}
+
+@article{cakeml-eval,
+  author    = {Thomas Sewell and Magnus O. Myreen and Yong Kiam Tan and Ramana Kumar and Alexander Mihajlovic and Oskar Abrahamsson and Scott Owens},
+  title     = {Cakes That Bake Cakes: Dynamic Computation in {CakeML}},
+  journal   = {Proc.\ ACM Program.\ Lang.},
+  volume    = {7},
+  number    = {PLDI},
+  year      = {2023},
+  pages     = {1121--1144},
+  doi       = {10.1145/3591266}
+}
+
+@inproceedings{traces,
+  author    = {Shu-yu Guo and Jens Palsberg},
+  title     = {The Essence of Compiling with Traces},
+  booktitle = {ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages (POPL)},
+  year      = {2011},
+  pages     = {563--574},
+  doi       = {10.1145/1926385.1926450}
+}
+
+@inproceedings{osr-distilled,
+  author    = {Daniele Cono D'Elia and Camil Demetrescu},
+  title     = {On-Stack Replacement, Distilled},
+  booktitle = {ACM SIGPLAN Conference on Programming Language Design and Implementation (PLDI)},
+  year      = {2018},
+  pages     = {166--180},
+  doi       = {10.1145/3192366.3192396}
+}
+
+@inproceedings{turbotv,
+  author    = {Seungwan Kwon and Jaeseong Kwon and Wooseok Kang and Juneyoung Lee and Kihong Heo},
+  title     = {Translation Validation for {JIT} Compiler in the {V8} {JavaScript} Engine},
+  booktitle = {IEEE/ACM International Conference on Software Engineering (ICSE)},
+  year      = {2024},
+  pages     = {1--12},
+  doi       = {10.1145/3597503.3639189}
+}
+
+@inproceedings{cai-smc,
+  author    = {Hongxu Cai and Zhong Shao and Alexander Vaynberg},
+  title     = {Certified Self-Modifying Code},
+  booktitle = {ACM SIGPLAN Conference on Programming Language Design and Implementation (PLDI)},
+  year      = {2007},
+  pages     = {66--77},
+  doi       = {10.1145/1250734.1250743}
 }

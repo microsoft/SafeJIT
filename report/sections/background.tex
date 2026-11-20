@@ -32,8 +32,9 @@ confusion, and it is the standard first step of a JIT exploit.
 
 Sail~\cite{sail} is a language for describing instruction set architectures.
 The official RISC-V model~\cite{sail-riscv} is maintained by RISC-V International
-and is the golden reference for the ISA; a Sail model of x86-64 also
-exists~\cite{sail-x86}. Sail compiles models to theorem provers, including
+and is the golden reference for the ISA; for x86-64 we use an
+independent Sail model, written from Intel's manual and hardware
+behavior~\cite{sail-x86}. Sail compiles models to theorem provers, including
 Lean~4. In the Lean backend we use (a free-monad fork of lean-sail inherited
 from xv6iris~\cite{xv6iris}), the model is a Lean program in a free monad
 whose effects (memory reads and writes, \code{undefined} values, barriers) are

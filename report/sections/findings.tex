@@ -44,8 +44,11 @@ the proofs of the start-up code and of \code{mmap}'s callers failed. Now
 \code{argv} string lies at or above $2^{47}$, and the \code{mmap} wrapper
 unmaps any mapping that reaches above $2^{47}$ and fails with
 \code{ENOMEM}, so that \code{malloc} and \code{jit\_compile} fail cleanly.
-The checks are in the shared libc, so the x86-64 build has them too, and its
-proof uses them in the same way.
+The checks are in the shared libc, so the x86-64 build has them too. The
+x86-64 model, however, follows Linux's default 47-bit address space with
+4-level paging: its \code{mmap} contract and initial stack stay below
+$2^{47}-4096$, so its proof steps through the checks but never has to handle
+a successful high-address allocation or a high initial stack.
 
 \paragraph{A lesson about the trusted base.}
 Both bugs survived a mechanized proof for a while because the trusted model

@@ -2,7 +2,7 @@
 \label{sec:jit}
 
 The JIT is the reason for the project, and its proof is the largest part:
-51,095 lines on RISC-V and 101,323 on x86. This section explains how it is
+51{,}095 lines on RISC-V and 101{,}323 on x86. This section explains how it is
 structured. The central difficulty is that the JIT's output is not a fixed
 piece of code. It depends on the function's bytecode, which the attacker
 controls, on the type feedback, which the attacker also controls, and on the
@@ -68,9 +68,12 @@ pages with \code{mmap} (read-write), copies the code, and calls
 returns \code{NULL}. In the logic, \code{mmap} returns \lean{bytesAt} with
 write permission, \code{mprotect} converts it to a discarded (read-only)
 fraction with execute permission, and only the flush rule produces the
-\lean{cleanAt} tokens that \lean{instrAt} needs. Read-only ownership is
-persistent and duplicable, so the code can be shared by any number of
-activations, and nothing can write to it.
+\lean{cleanAt} tokens that \lean{instrAt} needs. This is W$\oplus$X: code pages are
+never writable and executable at the same time, are never made writable
+again, and are never patched. That is why read-only ownership of code can be
+persistent and duplicable: the code can be shared by any number of
+activations, nothing can write to it, and the proof needs no reasoning about
+self-modifying code.
 
 \subsection{The safety invariant}
 

@@ -256,7 +256,7 @@ for any code that satisfies it. \lean{CodeWF} requires
   a jump's target and an instruction's fall-through successor have the depth
   that the instruction leaves, so control cannot fall off the end of the code;
 \item no instruction to underflow the stack, and both the depth before and
-  after an instruction to be at most \code{max\_stack} $\le 30001$;
+  after an instruction to be at most \code{max\_stack} $\le 30{,}001$;
 \item execution to start at $\mathit{pc} = 0$ with an empty stack.
 \end{itemize}
 A second predicate, \lean{WalkWF}, says that decoding the code linearly
@@ -268,7 +268,7 @@ through the recursive-descent parser. The compiler's
 specification \lean{cp_spec} says that \code{compile\_program}, given any byte string
 as source code, either exits with a syntax error or returns a valid function
 object, so \lean{CodeWF} holds for every function it creates. With
-38,457 lines, the compiler proof is the largest single component other
+38{,}457 lines, the compiler proof is the largest single component other
 than the JIT. One reason is that the lexer, the parser and the emitter are
 all intertwined in one pass over the source.
 
@@ -321,7 +321,7 @@ JavaScript error satisfies \code{$\Phi$ 1}.}
 Stack overflow is a crash, so every specification accounts for native stack
 usage: \lean{slots (x 2 - 8 * w) w} gives a function $w$ words of stack. The
 interpreter's budget \lean{vcW nj d} depends on the JS call depth \lean{d}
-(limited to 20000) and on \lean{nj}, the number of arrays that
+(limited to 20{,}000) and on \lean{nj}, the number of arrays that
 \code{to\_string} is currently joining (at most 1000, to detect cycles). The C code
 checks these limits before recursing, and the binary's static 64\,MiB stack is
 large enough for the worst case. The libc's start-up code switches to this

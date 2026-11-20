@@ -60,8 +60,8 @@ The structure of our proof carries over, but the effort will be larger.
 \paragraph{Memory reclamation.}
 The collector frees strings, arrays and objects, but not functions or JIT code.
 Functions are immortal anyway, and since a function is compiled at most
-eight times, the code leaked by deopts is bounded by a constant multiple of
-the program's size. Reclaiming code becomes necessary once functions can die,
+$N$ times (the \code{--max-deopts} limit, 8 by default), the code leaked by
+deopts is at most $N$ times a constant multiple of the program's size. Reclaiming code becomes necessary once functions can die,
 and it is a cross-cutting change: code ownership (\lean{codeAt}) is a
 persistent fact in the proof, so a running activation would need
 non-persistent evidence that its code stays mapped. We plan to keep the live
@@ -87,8 +87,10 @@ In order of value, the next steps are:
 \item \textbf{Bounds-check elimination.} Array accesses always check the index.
   Eliminating the check when the index is known to be in range, such as a loop
   counter compared against \code{length}, needs range facts on top of the loop type
-  facts, and an invariant that the array does not shrink in the meantime. This
-  is the optimization behind CVE-2019-8518.
+  facts, and an invariant that the array does not shrink in the meantime. Bugs
+  in this area are subtle: in CVE-2019-8518, loop-invariant code motion
+  hoisted an array access ahead of the bounds check that guarded
+  it~\cite{cve-2019-8518}.
 \item \textbf{Wider register allocation.} Only five locals live in registers,
   and pending stack slots are flushed at every merge point. Keeping pending state
   across merges would remove most of the remaining frame traffic in loops.
