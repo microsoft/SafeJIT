@@ -26,13 +26,13 @@ def roByte (k : Nat) : Byte :=
 
 /-- The bytes `bs` lie in `.rodata` at `a`. -/
 def RoHas (a : Addr) (bs : List Byte) : Prop :=
-  0x418000 ≤ a.toNat ∧ a.toNat - 0x418000 + bs.length ≤ 0x441c ∧
+  0x418000 ≤ a.toNat ∧ a.toNat - 0x418000 + bs.length ≤ 0x48a0 ∧
     ∀ i < bs.length, roByte (a.toNat - 0x418000 + i) = bs.getD i 0
 
 instance (a : Addr) (bs : List Byte) : Decidable (RoHas a bs) := by
   unfold RoHas; infer_instance
 
-theorem segBytes_seg2_getD {k : Nat} (hk : k < 0x441c) :
+theorem segBytes_seg2_getD {k : Nat} (hk : k < 0x48a0) :
     (segBytes Image.seg2).getD k 0 = roByte k := by
   rw [segBytes_getD (by simpa [Image.seg2] using hk)]
   simp only [Image.seg2]
@@ -53,7 +53,7 @@ instance {pm} : Persistent (roImg pm) := by unfold roImg; infer_instance
 theorem roImg_bytes {pm : Perm} {a : Addr} {bs : List Byte} (h : RoHas a bs) :
     roImg pm ⊢ bytesQ a .discard pm bs := by
   obtain ⟨hlo, hn, hb⟩ := h
-  have hlen : (segBytes Image.seg2).length = 0x441c := segBytes_length _
+  have hlen : (segBytes Image.seg2).length = 0x48a0 := segBytes_length _
   have hget : ∀ i < bs.length, (segBytes Image.seg2).getD (a.toNat - (0x418000#64 : Addr).toNat + i) 0
       = bs.getD i 0 := fun i hi => by
     rw [segBytes_seg2_getD (by simp; omega)]; simpa using hb i hi

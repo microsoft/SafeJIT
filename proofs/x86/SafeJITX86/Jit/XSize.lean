@@ -121,7 +121,7 @@ theorem xg_patchHere (a : Nat) : XGrows (patchHere a) 0 := by unfold patchHere; 
 theorem xg_jumpBack (t : Nat) : XGrows (jumpBack t) 6 := by
   unfold jumpBack jumpFwd; xgrows_le [xg_branchFwd, xg_patchTo]
 theorem xg_jumpToPcIf (cc : Option Nat) (t : Nat) : XGrows (jumpToPcIf cc t) 6 := by
-  unfold jumpToPcIf; xgrows_le [xg_branchFwd]
+  unfold jumpToPcIf; xgrows_le [xg_branchFwd, xg_patchTo]
 theorem xg_deoptIf (cc : Option Nat) : XGrows (deoptIf cc) 6 := by
   unfold deoptIf; xgrows_le [xg_branchFwd]
 theorem xg_patchAll : ∀ gs : List Nat, XGrows (patchAll gs) 0
@@ -132,7 +132,10 @@ theorem xg_patchAll : ∀ gs : List Nat, XGrows (patchAll gs) 0
 macro "xunfold_emit" : tactic => `(tactic| try simp only [MOV, MOV32, LOAD, LOAD32, STORE, STORE32,
   LEA, ALU, TEST, IMUL, IDIV, NEG, NOT, SHIFT_CL, MOVSXD, SETCC, MOVZX8, «RET», JMP_R, CALL_M,
   MOVQ_XR, MOVQ_RX, ADDSD, MULSD, SUBSD, DIVSD, CVTSI2SD32, UCOMISD, callHelper, jumpFwd,
-  loadStack, stackOff, stypeAt, storeStack, refine, tagOf, boxInt, boxBool, setBool])
+  loadStack, stackOff, stypeAt, storeStack, refine, tagOf, boxInt, boxBool, setBool, genBinopInt,
+  genBinopDouble, genBinopGeneric, genUnopInt, genUnopBool, genUnopDouble, genUnopGeneric, genConst,
+  genDup, genDup2, genGetLocal, genSetLocal, genGetGlobal, genSetGlobal, genCall, genReturn,
+  genNewArray])
 
 theorem xg_guardInt (r : Nat) (k : Int) : XGrows (guardInt r k) 64 := by
   unfold guardInt; xunfold_emit; xgrows_le [xg_emit, xg_SHIFTI, xg_ALUI, xg_deoptIf]
@@ -214,11 +217,29 @@ theorem xg_genStub (pc : Nat) : XGrows (genStub pc) 64 := by
 
 theorem xg_forgetAll : XGrows forgetAll 0 := by unfold forgetAll; xgrows_le
 
-theorem xg_genStep (pc : Nat) : XGrows (genStep pc) 1100 := by
-  unfold genStep
-  xgrows_le [xg_setPcMap, xg_clearPcMap, xg_forgetAll, xg_genInsn, xg_genStub]
+theorem xg_checkOne (l t : Nat) : XGrows (checkOne l t) 128 := by
+  unfold checkOne; xunfold_emit; xgrows_le [xg_emit, xg_ALUI, xg_SHIFTI, xg_deoptIf]
 
-theorem xg_genFrom (L : Nat) : ∀ n pc, L - pc = n → XGrows (genFrom L pc) (1100 * n)
+theorem xg_checkN (f : BitVec 64) : ∀ n l, XGrows (checkN f l n) (128 * n)
+  | 0, l => by unfold checkN; xgrows_le
+  | n + 1, l => by
+    unfold checkN
+    xgrows_le [xg_checkOne, xg_checkN f n (l + 1)]
+
+theorem xg_checkFacts (f : BitVec 64) : XGrows (checkFacts f) 2048 := by
+  unfold checkFacts
+  exact XGrows.read_bind fun i => (xg_checkN f _ 0).mono
+    (by have : nfact i ≤ 16 := Nat.min_le_right _ _; omega)
+
+theorem xg_setHead (pc : Nat) (v : Int) : XGrows (setHead pc v) 0 := by
+  unfold setHead; xgrows_le
+
+theorem xg_genStep (pc : Nat) : XGrows (genStep pc) 4096 := by
+  unfold genStep
+  xgrows_le [xg_setPcMap, xg_clearPcMap, xg_forgetAll, xg_checkFacts, xg_setHead, xg_genInsn,
+    xg_genStub]
+
+theorem xg_genFrom (L : Nat) : ∀ n pc, L - pc = n → XGrows (genFrom L pc) (4096 * n)
   | n, pc, hn => by
     rw [genFrom]
     by_cases h : pc < L
@@ -247,8 +268,9 @@ theorem xg_genFixups : ∀ fs : List (Nat × Nat), XGrows (genFixups fs) 0
   | [] => by unfold genFixups; xgrows_le
   | f :: fs => by unfold genFixups; xgrows_le [xg_patchTo, xg_genFixups fs]
 
-/-- The JIT code of a function is at most `256 + 1100 * len` bytes. -/
-theorem xjc_compile_size (i : JIn) : (compile i).buf.length ≤ 256 + 1100 * i.fc.len := by
+/-- The JIT code of a function is at most `256 + 4096 * len` bytes (an instruction compiles to at
+most `1024` bytes, plus up to `2048` bytes of loop-fact checks at a merge point). -/
+theorem xjc_compile_size (i : JIn) : (compile i).buf.length ≤ 256 + 4096 * i.fc.len := by
   have e : compile i = (jexec compileM i (initState i)).2 := rfl
   rw [e]; unfold compileM; simp only [jexec_bind, jexec_read, jexec_get]
   have h1 := xg_forgetAll.le i (initState i)
@@ -262,7 +284,7 @@ theorem xjc_compile_size (i : JIn) : (compile i).buf.length ≤ 256 + 1100 * i.f
   omega
 
 theorem xjc_compile_size_lt (i : JIn) (hL : i.fc.len ≤ 65535) :
-    (compile i).buf.length < 2 ^ 27 := by
+    (compile i).buf.length < 2 ^ 28 := by
   have := xjc_compile_size i; omega
 
 end SafeJIT.X86.Jit

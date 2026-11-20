@@ -27,7 +27,8 @@ def dupB (nl : Nat) (d : Int) : List Byte :=
 
 theorem jexec_genInsn_dup (pc : Nat) (d : Int) (i : JIn) (s : JS) :
     (jexec (genInsn pc Sep.Op.DUP d) i s).2.buf = s.buf ++ dupB i.fc.nlocals d := by
-  simp (config := { decide := true }) only [genInsn, loadStack, stackOff, ite_false, ite_true]
+  simp (config := { decide := true }) only [genInsn, genDup, loadStack, stackOff, ite_false,
+    ite_true]
   simp [jexec_bind, jexec_map, dupB]
 
 variable [G : EngineGS]
