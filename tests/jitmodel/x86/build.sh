@@ -6,7 +6,7 @@ make -s ARCH=x86_64 safejit-x86_64
 B=build/jitmodel-x86
 mkdir -p $B/x86_64
 { echo 'static void jitmodel_dump();'
-  sed 's/^  JitCode \*jc = NULL;$/  jitmodel_dump(fn, j);\n  JitCode *jc = NULL;/' src/x86_64/jit.c
+  sed 's/^  JitCode \*jc = j->failed/  jitmodel_dump(fn, j);\n  JitCode *jc = j->failed/' src/x86_64/jit.c
   cat tests/jitmodel/x86/hook.c; } > $B/x86_64/jit.c
 grep -q 'jitmodel_dump(fn, j);' $B/x86_64/jit.c
 cp src/*.h $B/

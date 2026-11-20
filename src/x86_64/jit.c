@@ -78,6 +78,8 @@ struct JitCode {
 /* What we statically know about a value in a slot. */
 enum { AT_UNKNOWN, AT_INT, AT_DOUBLE, AT_BOOL, AT_ARRAY };
 
+#define GEN __attribute__((noipa))
+
 typedef struct J {
   Function *fn;
   uint8_t *buf;
@@ -258,7 +260,7 @@ static void note_jump(J *j, int pc) {
 /* Jump (if cc) to the code of bytecode `target_pc` (patched at the end, or
  * now to the head of a loop whose facts we know). rel32 reaches everywhere,
  * so unlike RV64 no branch-over-jump is needed. */
-static void jump_to_pc_if(J *j, int cc, int target_pc) {
+static GEN void jump_to_pc_if(J *j, int cc, int target_pc) {
   note_jump(j, target_pc);
   if (j->head[target_pc] >= 0 && implies(j, j->lf[target_pc])) {
     patch_to(j, branch_fwd(j, cc), j->head[target_pc]);
@@ -274,7 +276,7 @@ static void jump_to_pc_if(J *j, int cc, int target_pc) {
 
 /* A speculation guard: if (cc) deoptimize. All guards of an instruction
  * branch to a shared stub emitted after the instruction. */
-static void deopt_if(J *j, int cc) {
+static GEN void deopt_if(J *j, int cc) {
   if (j->nguards == 64) {
     j->failed = true;
     return;
@@ -297,15 +299,15 @@ static void *const helpers[] = {
     [H_SET_PROP] = (void *)rt_set_prop,
 };
 /* Arguments in rdi, rsi, rdx; result in rax. */
-static void call_helper(J *j, int h) { CALL_M(j, R_HELPERS, h * 8); }
+static GEN void call_helper(J *j, int h) { CALL_M(j, R_HELPERS, h * 8); }
 
 /* ======================================================================
  * Frame access, boxing, guards
  * ==================================================================== */
 static int local_off(int i) { return i * 8; }
 static int stack_off(J *j, int k) { return (j->fn->nlocals + k) * 8; }
-static void load_stack(J *j, int rd, int k) { LOAD(j, rd, R_SLOTS, stack_off(j, k)); }
-static void store_stack(J *j, int rs, int k, int type) {
+static GEN void load_stack(J *j, int rd, int k) { LOAD(j, rd, R_SLOTS, stack_off(j, k)); }
+static GEN void store_stack(J *j, int rs, int k, int type) {
   STORE(j, R_SLOTS, stack_off(j, k), rs);
   j->stype[k] = (uint8_t)type;
   j->ssrc[k] = -1;
@@ -313,12 +315,12 @@ static void store_stack(J *j, int rs, int k, int type) {
 
 /* We learned that stack slot k has type t; if it was loaded from a local
  * that hasn't been overwritten since, the local has that type too. */
-static void refine(J *j, int k, int t) {
+static GEN void refine(J *j, int k, int t) {
   j->stype[k] = (uint8_t)t;
   if (j->ssrc[k] >= 0) j->ltype[j->ssrc[k]] = (uint8_t)t;
 }
 
-static void forget_all(J *j) {
+static GEN void forget_all(J *j) {
   memset(j->stype, AT_UNKNOWN, j->fn->max_stack);
   memset(j->ltype, AT_UNKNOWN, j->fn->nlocals ? j->fn->nlocals : 1);
   for (int k = 0; k < j->fn->max_stack; k++) j->ssrc[k] = -1;
@@ -332,7 +334,7 @@ static void tag_of(J *j, int r) {
 
 /* Value in r (from stack slot k) must be an int32; unbox it in place
  * (sign-extended to 64 bits). */
-static void guard_int(J *j, int r, int k) {
+static GEN void guard_int(J *j, int r, int k) {
   if (j->stype[k] != AT_INT) {
     tag_of(j, r);
     ALUI(j, ALU_CMP, 0, T0, TAG_INT);
@@ -342,7 +344,7 @@ static void guard_int(J *j, int r, int k) {
   MOVSXD(j, r, r);
 }
 
-static void guard_bool(J *j, int r, int k) {
+static GEN void guard_bool(J *j, int r, int k) {
   if (j->stype[k] == AT_BOOL) return;
   MOV(j, T0, r);
   ALU(j, ALU_XOR, 1, T0, R_FALSE); /* 0 or 1 if r is a boolean */
@@ -352,7 +354,7 @@ static void guard_bool(J *j, int r, int k) {
 }
 
 /* Value in r must be an Array; replace r by the Array pointer. */
-static void guard_array(J *j, int r, int k) {
+static GEN void guard_array(J *j, int r, int k) {
   if (j->stype[k] != AT_ARRAY) {
     tag_of(j, r);
     ALUI(j, ALU_CMP, 0, T0, TAG_OBJ);
@@ -369,7 +371,7 @@ static void guard_array(J *j, int r, int k) {
 }
 
 /* The checks of the loop facts f at a merge point; afterwards we know them. */
-static void check_facts(J *j, uint64_t f) {
+static GEN void check_facts(J *j, uint64_t f) {
   for (int l = 0; l < nfact(j); l++) {
     int t = fact(f, l);
     if (t == AT_UNKNOWN || t > AT_ARRAY) continue;
@@ -397,7 +399,7 @@ static void check_facts(J *j, uint64_t f) {
 
 /* Load stack slot k as a double into xmm register x (converting int32 if
  * needed). */
-static void load_double(J *j, int x, int k) {
+static GEN void load_double(J *j, int x, int k) {
   load_stack(j, T1, k);
   if (j->stype[k] == AT_INT) {
     CVTSI2SD32(j, x, T1);
@@ -419,7 +421,7 @@ static void load_double(J *j, int x, int k) {
 }
 
 /* Replace r by the canonical NaN if its tag would not read back as a double. */
-static void canon_nan(J *j, int r) {
+static GEN void canon_nan(J *j, int r) {
   ALU(j, ALU_CMP, 1, r, R_INTBOX);
   int ok = branch_fwd(j, CC_B);
   LI(j, r, (int64_t)CANON_NAN);
@@ -427,11 +429,11 @@ static void canon_nan(J *j, int r) {
 }
 
 /* Box the int32 in the low half of r. */
-static void box_int(J *j, int r) {
+static GEN void box_int(J *j, int r) {
   MOV32(j, r, r);
   ALU(j, ALU_OR, 1, r, R_INTBOX);
 }
-static void box_bool(J *j, int r) { ALU(j, ALU_OR, 1, r, R_FALSE); }
+static GEN void box_bool(J *j, int r) { ALU(j, ALU_OR, 1, r, R_FALSE); }
 
 /* rax = boxed (cc ? true : false). */
 static void set_bool(J *j, int cc) {
@@ -491,7 +493,7 @@ static int compare_cc(int op) {
 
 /* Binary operation. a = slot d-2, b = slot d-1, result -> slot d-2.
  * If branch_op is a conditional jump, the comparison is fused with it. */
-static void gen_binop(J *j, int pc, int op, int d, int branch_op, int branch_target) {
+static GEN void gen_binop(J *j, int pc, int op, int d, int branch_op, int branch_target) {
   int ka = d - 2, kb = d - 1;
   int s = strategy(j->fn, pc);
   bool fused = branch_op >= 0;
@@ -635,7 +637,7 @@ static void gen_binop(J *j, int pc, int op, int d, int branch_op, int branch_tar
   store_stack(j, RAX, ka, is_compare(op) ? AT_BOOL : AT_UNKNOWN);
 }
 
-static void gen_unop(J *j, int pc, int op, int d) {
+static GEN void gen_unop(J *j, int pc, int op, int d) {
   int k = d - 1;
   int s = strategy(j->fn, pc);
   if (s == S_INT) {
@@ -701,7 +703,7 @@ static void gen_unop(J *j, int pc, int op, int d) {
   store_stack(j, RAX, k, op == OP_NOT ? AT_BOOL : AT_UNKNOWN);
 }
 
-static void gen_cond_jump(J *j, int pc, int op, int d, int target) {
+static GEN void gen_cond_jump(J *j, int pc, int op, int d, int target) {
   int k = d - 1;
   int s = strategy(j->fn, pc);
   bool jump_when = op == OP_JMP_IF_TRUE;
@@ -733,7 +735,7 @@ static void elem_addr(J *j) {
   ALU(j, ALU_ADD, 1, T0, RSI);
 }
 
-static void gen_get_elem(J *j, int pc, int d) {
+static GEN void gen_get_elem(J *j, int pc, int d) {
   int ka = d - 2, ki = d - 1;
   load_stack(j, RDI, ka);
   load_stack(j, RSI, ki);
@@ -749,7 +751,7 @@ static void gen_get_elem(J *j, int pc, int d) {
   store_stack(j, RAX, ka, AT_UNKNOWN);
 }
 
-static void gen_set_elem(J *j, int pc, int d) {
+static GEN void gen_set_elem(J *j, int pc, int d) {
   int ka = d - 3, ki = d - 2, kv = d - 1;
   load_stack(j, RDI, ka);
   load_stack(j, RSI, ki);
@@ -772,7 +774,7 @@ static void gen_set_elem(J *j, int pc, int d) {
  * Branches to the miss path (`miss[0..n)`) are returned in `miss`. Leaves the
  * object pointer in T0 on the hit path. Clobbers T1 and RCX only, so the
  * helper's arguments (RDI, RSI, RDX) survive to the miss path. */
-static int gen_ic_check(J *j, int obj, int ic, int *miss) {
+static GEN int gen_ic_check(J *j, int obj, int ic, int *miss) {
   int n = 0;
   tag_of(j, obj);
   ALUI(j, ALU_CMP, 0, T0, TAG_OBJ);
@@ -790,7 +792,7 @@ static int gen_ic_check(J *j, int obj, int ic, int *miss) {
   return n;
 }
 
-static void gen_get_prop(J *j, int pc, int d) {
+static GEN void gen_get_prop(J *j, int pc, int d) {
   int k = d - 1, miss[4];
   load_stack(j, RDI, k);
   LI(j, RSI, (int64_t)(uintptr_t)&j->fn->ics[read_u16(j->fn->code + pc + 1)]);
@@ -810,7 +812,7 @@ static void gen_get_prop(J *j, int pc, int d) {
   store_stack(j, RAX, k, AT_UNKNOWN);
 }
 
-static void gen_set_prop(J *j, int pc, int d) {
+static GEN void gen_set_prop(J *j, int pc, int d) {
   int ko = d - 2, kv = d - 1, miss[3];
   int vtype = j->stype[kv];
   load_stack(j, RDI, ko);
@@ -835,7 +837,7 @@ static void gen_set_prop(J *j, int pc, int d) {
   store_stack(j, RAX, ko, vtype);
 }
 
-static void gen_obj_op(J *j, int pc, int d) {
+static GEN void gen_obj_op(J *j, int pc, int d) {
   int op = j->fn->code[pc];
   if (op == OP_NEW_OBJECT) {
     call_helper(j, H_NEW_OBJECT);
@@ -847,7 +849,7 @@ static void gen_obj_op(J *j, int pc, int d) {
   }
 }
 
-static void gen_get_length(J *j, int pc, int d) {
+static GEN void gen_get_length(J *j, int pc, int d) {
   int k = d - 1;
   load_stack(j, RDI, k);
   if (strategy(j->fn, pc) != S_ARRAY) {
@@ -866,7 +868,7 @@ static void gen_get_length(J *j, int pc, int d) {
  * and jumps straight to native_target, which is pc 0 for a normal call or
  * a loop header for OSR. */
 static const int saved[] = {RBX, RBP, R12, R13, R14, R15};
-static void gen_prologue(J *j) {
+static GEN void gen_prologue(J *j) {
   for (int i = 0; i < 6; i++) PUSH(j, saved[i]);
   /* return address + 6 pushes: realign rsp to 16 for helper calls */
   ALUI(j, ALU_SUB, 1, RSP, 8);
@@ -932,10 +934,205 @@ static void dump(J *j, JitCode *jc) {
   }
 }
 
+static GEN void gen_const(J *j, Value v, int d) {
+  int t = is_int(v) ? AT_INT : is_double(v) ? AT_DOUBLE : is_bool(v) ? AT_BOOL : AT_UNKNOWN;
+  LI(j, T0, (int64_t)(is_int(v) ? mk_int(as_int(v)) : v));
+  store_stack(j, T0, d, t);
+}
+
+static GEN void gen_dup(J *j, int d) {
+  load_stack(j, T0, d - 1);
+  STORE(j, R_SLOTS, stack_off(j, d), T0);
+  j->stype[d] = j->stype[d - 1];
+  j->ssrc[d] = j->ssrc[d - 1];
+}
+
+static GEN void gen_dup2(J *j, int d) {
+  for (int i = 0; i < 2; i++) {
+    load_stack(j, T0, d - 2 + i);
+    STORE(j, R_SLOTS, stack_off(j, d + i), T0);
+    j->stype[d + i] = j->stype[d - 2 + i];
+    j->ssrc[d + i] = j->ssrc[d - 2 + i];
+  }
+}
+
+static GEN void gen_get_local(J *j, int l, int d) {
+  LOAD(j, T0, R_SLOTS, local_off(l));
+  STORE(j, R_SLOTS, stack_off(j, d), T0);
+  j->stype[d] = j->ltype[l];
+  j->ssrc[d] = l;
+}
+
+static GEN void gen_set_local(J *j, int l, int d) {
+  load_stack(j, T0, d - 1);
+  STORE(j, R_SLOTS, local_off(l), T0);
+  for (int k = 0; k < d - 1; k++)
+    if (j->ssrc[k] == l) j->ssrc[k] = -1;
+  j->ltype[l] = j->stype[d - 1];
+}
+
+static GEN void gen_get_global(J *j, int g, int d) {
+  LOAD(j, T0, R_GLOBALS, g * 8);
+  store_stack(j, T0, d, AT_UNKNOWN);
+}
+
+static GEN void gen_set_global(J *j, int g, int d) {
+  load_stack(j, T0, d - 1);
+  STORE(j, R_GLOBALS, g * 8, T0);
+}
+
+static GEN void gen_call(J *j, int argc, int d) {
+  int k = d - 1 - argc;
+  MOV(j, RDI, R_FRAME);
+  LI(j, RSI, j->fn->nlocals + k);
+  LI(j, RDX, argc);
+  call_helper(j, H_CALL);
+  store_stack(j, RAX, k, AT_UNKNOWN);
+}
+
+static GEN void gen_return(J *j, int d) {
+  load_stack(j, RAX, d - 1);
+  STORE(j, R_FRAME, offsetof(Frame, ret), RAX);
+  ALU(j, ALU_XOR, 0, RAX, RAX);
+  jump_back(j, j->epilogue);
+}
+
+static GEN void gen_new_array(J *j, int n, int d) {
+  int k = d - n;
+  LEA(j, RDI, R_SLOTS, stack_off(j, k));
+  LI(j, RSI, n);
+  call_helper(j, H_NEW_ARRAY);
+  store_stack(j, RAX, k, AT_UNKNOWN);
+}
+
+/* The code of the instruction op at pc (operand stack depth d). Returns the
+ * size of a conditional jump fused into it (or 0). */
+static GEN int gen_insn(J *j, int pc, int op, int d) {
+  Function *fn = j->fn;
+  int next = pc + op_size(op);
+  const uint8_t *arg = fn->code + pc + 1;
+  if (collects_feedback(op) && !fn->feedback[pc]) {
+    /* Never executed by the interpreter: deoptimize if we ever get here
+     * ("soft deopt", see ../jit.c). */
+    deopt_if(j, CC_ALWAYS);
+    return 0;
+  }
+  switch (op) {
+  case OP_CONST: gen_const(j, fn->consts[read_u16(arg)], d); break;
+  case OP_POP: break;
+  case OP_DUP: gen_dup(j, d); break;
+  case OP_DUP2: gen_dup2(j, d); break;
+  case OP_GET_LOCAL: gen_get_local(j, read_u16(arg), d); break;
+  case OP_SET_LOCAL: gen_set_local(j, read_u16(arg), d); break;
+  case OP_GET_GLOBAL: gen_get_global(j, read_u16(arg), d); break;
+  case OP_SET_GLOBAL: gen_set_global(j, read_u16(arg), d); break;
+  case OP_JMP: jump_to_pc_if(j, CC_ALWAYS, read_u16(arg)); break;
+  case OP_JMP_IF_FALSE: case OP_JMP_IF_TRUE: gen_cond_jump(j, pc, op, d, read_u16(arg)); break;
+  case OP_CALL: gen_call(j, arg[0], d); break;
+  case OP_RETURN: gen_return(j, d); break;
+  case OP_NEW_ARRAY: gen_new_array(j, read_u16(arg), d); break;
+  case OP_GET_ELEM: gen_get_elem(j, pc, d); break;
+  case OP_SET_ELEM: gen_set_elem(j, pc, d); break;
+  case OP_GET_LENGTH: gen_get_length(j, pc, d); break;
+  case OP_NEW_OBJECT: case OP_GET_PROP: case OP_SET_PROP:
+    gen_obj_op(j, pc, d);
+    break;
+  default:
+    if (is_binop(op)) {
+      /* Fuse "compare; JMP_IF_*" unless something jumps between them. */
+      int nop = next < fn->code_len ? fn->code[next] : -1;
+      if (is_compare(op) && (nop == OP_JMP_IF_FALSE || nop == OP_JMP_IF_TRUE) &&
+          !fn->is_target[next]) {
+        gen_binop(j, pc, op, d, nop, read_u16(fn->code + next + 1));
+        j->pc_map[next] = -1;
+        next += op_size(nop);
+      } else {
+        gen_binop(j, pc, op, d, -1, 0);
+      }
+    } else {
+      gen_unop(j, pc, op, d);
+    }
+  }
+  return next - pc - op_size(op);
+}
+
+/* Deopt stub shared by the guards of the instruction at guard_pc:
+ *   jmp over; stub: eax = pc; ecx = depth; jmp deopt_exit; over: */
+static GEN void gen_stub(J *j, int guard_pc) {
+  if (j->nguards) {
+    int over = jump_fwd(j);
+    for (int i = 0; i < j->nguards; i++) patch_here(j, j->guards[i]);
+    LI(j, RAX, guard_pc);
+    LI(j, RCX, j->fn->depth[guard_pc]);
+    jump_back(j, j->deopt_exit);
+    patch_here(j, over);
+  }
+}
+
+/* One iteration of the main loop: the code of the instruction at pc (if
+ * reachable). Returns the number of bytecode bytes consumed. */
+static GEN int gen_step(J *j, int pc) {
+  Function *fn = j->fn;
+  int op = fn->code[pc], size = op_size(op);
+  j->pc_map[pc] = -1;
+  int d = fn->depth[pc];
+  if (d < 0) { /* unreachable */
+    for (int i = 1; i < size; i++) j->pc_map[pc + i] = -1;
+    j->falls = false;
+    return size;
+  }
+  j->nguards = 0;
+  if (fn->is_target[pc]) { /* control-flow merge point */
+    if (j->falls) note_jump(j, pc);
+    forget_all(j);
+  }
+  j->pc_map[pc] = j->len;
+  if (fn->is_target[pc]) check_facts(j, j->lf[pc]);
+  j->head[pc] = j->len;
+  size += gen_insn(j, pc, op, d);
+  j->falls = op != OP_JMP && op != OP_RETURN;
+  gen_stub(j, pc);
+  for (int i = pc + 1; i < pc + size; i++) j->pc_map[i] = -1;
+  return size;
+}
+
+/* Patch the jumps to bytecode pcs. */
+static GEN void apply_fixups(J *j) {
+  for (int i = 0; i < j->nfix; i++) {
+    int target = j->pc_map[j->fix[i].target_pc];
+    if (target < 0) j->failed = true; /* can't happen for verified bytecode */
+    else patch_to(j, j->fix[i].at, target);
+  }
+}
+
+/* Copy the code to executable memory. */
+static GEN JitCode *install_code(J *j) {
+  JitCode *jc = NULL;
+  size_t size = ((size_t)j->len + 4095) & ~(size_t)4095;
+  void *mem = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  if (mem != MAP_FAILED) {
+    memcpy(mem, j->buf, j->len);
+    /* W^X: make it executable only after writing it. x86 keeps the
+     * instruction cache coherent, so no flush is needed. */
+    if (mprotect(mem, size, PROT_READ | PROT_EXEC) != 0) {
+      munmap(mem, size);
+      mem = MAP_FAILED;
+    }
+  }
+  if (mem != MAP_FAILED) {
+    jc = xmalloc(sizeof(JitCode));
+    jc->mem = mem;
+    jc->size = size;
+    jc->code_len = j->len;
+    jc->pc_map = xmalloc(j->fn->code_len * sizeof(int));
+    for (int pc = 0; pc < j->fn->code_len; pc++) jc->pc_map[pc] = j->pc_map[pc];
+  }
+  return jc;
+}
+
 /* One code generation pass with loop facts lf (recording the facts of the
  * jumps in nf); installs the code if `install`. */
-static __attribute__((noipa)) JitCode *compile_pass(Function *fn, const uint64_t *lf, uint64_t *nf,
-                                                    bool install) {
+static GEN JitCode *compile_pass(Function *fn, const uint64_t *lf, uint64_t *nf, bool install) {
   J j0 = {0}, *j = &j0;
   j->fn = fn;
   j->lf = lf;
@@ -950,174 +1147,9 @@ static __attribute__((noipa)) JitCode *compile_pass(Function *fn, const uint64_t
   forget_all(j);
   gen_prologue(j);
 
-  for (int pc = 0; pc < fn->code_len;) {
-    int op = fn->code[pc], size = op_size(op);
-    j->pc_map[pc] = -1;
-    int d = fn->depth[pc];
-    if (d < 0) { /* unreachable */
-      for (int i = 1; i < size; i++) j->pc_map[pc + i] = -1;
-      j->falls = false;
-      pc += size;
-      continue;
-    }
-    j->nguards = 0;
-    if (fn->is_target[pc]) { /* control-flow merge point */
-      if (j->falls) note_jump(j, pc);
-      forget_all(j);
-    }
-    j->pc_map[pc] = j->len;
-    if (fn->is_target[pc]) check_facts(j, lf[pc]);
-    j->head[pc] = j->len;
-    j->falls = op != OP_JMP && op != OP_RETURN;
-    int guard_pc = pc, next = pc + size;
-    const uint8_t *arg = fn->code + pc + 1;
-
-    if (collects_feedback(op) && !fn->feedback[pc]) {
-      /* Never executed by the interpreter: deoptimize if we ever get here
-       * ("soft deopt", see ../jit.c). */
-      deopt_if(j, CC_ALWAYS);
-      op = -1;
-    }
-
-    switch (op) {
-    case -1: break;
-    case OP_CONST: {
-      Value v = fn->consts[read_u16(arg)];
-      int t = is_int(v) ? AT_INT : is_double(v) ? AT_DOUBLE : is_bool(v) ? AT_BOOL : AT_UNKNOWN;
-      LI(j, T0, (int64_t)(is_int(v) ? mk_int(as_int(v)) : v));
-      store_stack(j, T0, d, t);
-      break;
-    }
-    case OP_POP: break;
-    case OP_DUP:
-      load_stack(j, T0, d - 1);
-      STORE(j, R_SLOTS, stack_off(j, d), T0);
-      j->stype[d] = j->stype[d - 1];
-      j->ssrc[d] = j->ssrc[d - 1];
-      break;
-    case OP_DUP2:
-      for (int i = 0; i < 2; i++) {
-        load_stack(j, T0, d - 2 + i);
-        STORE(j, R_SLOTS, stack_off(j, d + i), T0);
-        j->stype[d + i] = j->stype[d - 2 + i];
-        j->ssrc[d + i] = j->ssrc[d - 2 + i];
-      }
-      break;
-    case OP_GET_LOCAL: {
-      int l = read_u16(arg);
-      LOAD(j, T0, R_SLOTS, local_off(l));
-      STORE(j, R_SLOTS, stack_off(j, d), T0);
-      j->stype[d] = j->ltype[l];
-      j->ssrc[d] = l;
-      break;
-    }
-    case OP_SET_LOCAL: {
-      int l = read_u16(arg);
-      load_stack(j, T0, d - 1);
-      STORE(j, R_SLOTS, local_off(l), T0);
-      for (int k = 0; k < d - 1; k++)
-        if (j->ssrc[k] == l) j->ssrc[k] = -1;
-      j->ltype[l] = j->stype[d - 1];
-      break;
-    }
-    case OP_GET_GLOBAL:
-      LOAD(j, T0, R_GLOBALS, read_u16(arg) * 8);
-      store_stack(j, T0, d, AT_UNKNOWN);
-      break;
-    case OP_SET_GLOBAL:
-      load_stack(j, T0, d - 1);
-      STORE(j, R_GLOBALS, read_u16(arg) * 8, T0);
-      break;
-    case OP_JMP: jump_to_pc_if(j, CC_ALWAYS, read_u16(arg)); break;
-    case OP_JMP_IF_FALSE: case OP_JMP_IF_TRUE: gen_cond_jump(j, pc, op, d, read_u16(arg)); break;
-    case OP_CALL: {
-      int argc = arg[0], k = d - 1 - argc;
-      MOV(j, RDI, R_FRAME);
-      LI(j, RSI, fn->nlocals + k);
-      LI(j, RDX, argc);
-      call_helper(j, H_CALL);
-      store_stack(j, RAX, k, AT_UNKNOWN);
-      break;
-    }
-    case OP_RETURN:
-      load_stack(j, RAX, d - 1);
-      STORE(j, R_FRAME, offsetof(Frame, ret), RAX);
-      ALU(j, ALU_XOR, 0, RAX, RAX);
-      jump_back(j, j->epilogue);
-      break;
-    case OP_NEW_ARRAY: {
-      int n = read_u16(arg), k = d - n;
-      LEA(j, RDI, R_SLOTS, stack_off(j, k));
-      LI(j, RSI, n);
-      call_helper(j, H_NEW_ARRAY);
-      store_stack(j, RAX, k, AT_UNKNOWN);
-      break;
-    }
-    case OP_GET_ELEM: gen_get_elem(j, pc, d); break;
-    case OP_SET_ELEM: gen_set_elem(j, pc, d); break;
-    case OP_GET_LENGTH: gen_get_length(j, pc, d); break;
-    case OP_NEW_OBJECT: case OP_GET_PROP: case OP_SET_PROP:
-      gen_obj_op(j, pc, d);
-      break;
-    default:
-      if (is_binop(op)) {
-        /* Fuse "compare; JMP_IF_*" unless something jumps between them. */
-        int nop = next < fn->code_len ? fn->code[next] : -1;
-        if (is_compare(op) && (nop == OP_JMP_IF_FALSE || nop == OP_JMP_IF_TRUE) &&
-            !fn->is_target[next]) {
-          gen_binop(j, pc, op, d, nop, read_u16(fn->code + next + 1));
-          j->pc_map[next] = -1;
-          next += op_size(nop);
-        } else {
-          gen_binop(j, pc, op, d, -1, 0);
-        }
-      } else {
-        gen_unop(j, pc, op, d);
-      }
-    }
-
-    /* Deopt stub shared by this instruction's guards:
-     *   jmp over; stub: eax = pc; ecx = depth; jmp deopt_exit; over: */
-    if (j->nguards) {
-      int over = jump_fwd(j);
-      for (int i = 0; i < j->nguards; i++) patch_here(j, j->guards[i]);
-      LI(j, RAX, guard_pc);
-      LI(j, RCX, fn->depth[guard_pc]);
-      jump_back(j, j->deopt_exit);
-      patch_here(j, over);
-    }
-    for (int i = pc + 1; i < next; i++) j->pc_map[i] = -1;
-    pc = next;
-  }
-
-  for (int i = 0; i < j->nfix; i++) {
-    int target = j->pc_map[j->fix[i].target_pc];
-    if (target < 0) j->failed = true; /* can't happen for verified bytecode */
-    else patch_to(j, j->fix[i].at, target);
-  }
-
-  JitCode *jc = NULL;
-  if (!j->failed && install) {
-    size_t size = ((size_t)j->len + 4095) & ~(size_t)4095;
-    void *mem = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (mem != MAP_FAILED) {
-      memcpy(mem, j->buf, j->len);
-      /* W^X: make it executable only after writing it. x86 keeps the
-       * instruction cache coherent, so no flush is needed. */
-      if (mprotect(mem, size, PROT_READ | PROT_EXEC) != 0) {
-        munmap(mem, size);
-        mem = MAP_FAILED;
-      }
-    }
-    if (mem != MAP_FAILED) {
-      jc = xmalloc(sizeof(JitCode));
-      jc->mem = mem;
-      jc->size = size;
-      jc->code_len = j->len;
-      jc->pc_map = xmalloc(fn->code_len * sizeof(int));
-      for (int pc = 0; pc < fn->code_len; pc++) jc->pc_map[pc] = j->pc_map[pc];
-    }
-  }
+  for (int pc = 0; pc < fn->code_len;) pc += gen_step(j, pc);
+  apply_fixups(j);
+  JitCode *jc = j->failed || !install ? NULL : install_code(j);
   if (install && opt.trace_jit) {
     if (jc)
       fprintf(stderr, "[jit] compiled %s: %d bytecode bytes -> %d x86-64 bytes, %d guards\n",
