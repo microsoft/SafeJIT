@@ -45,7 +45,7 @@ theorem mn_it1b {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x401097#64)
     (hg : mnRg (f .GPR) S e1 c (mnHi c t.length) r av Gr[15]!)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat) (hpa : pa.r = true)
-    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64) (hnd : ∀ x ∈ t, ¬ Dbg x.2) (hns : ¬ Dbg s)
+    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64)
     (he : e1 ≠ 0 ∧ s.length < 2 ^ 47)
     (IH : mnLatP E Φ S ra dq' pm' Gr pm pa av args fd0 af0 pos0 t) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗
@@ -120,9 +120,9 @@ theorem mn_it1b {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
   split at hrip
   · rename_i hz
     have hk := mn_take_len (by decide) (hr0 (mn_eax1 hz))
-    iapply mn_md hcfg hrip (by rw [hgpr]; exact hg2) hal hsl hpa hc hnd hk IH
+    iapply mn_md hcfg hrip (by rw [hgpr]; exact hg2) hal hsl hpa hc hk IH
       $$ Hc HV HP HC HΦ HA HT HF He2 HO HR HW Hs HFr
-  iapply mn_it2 hpr' hcfg hrip (by rw [hgpr]; exact hg2) hal hsl hpa hc hnd hns he IH
+  iapply mn_it2 hpr' hcfg hrip (by rw [hgpr]; exact hg2) hal hsl hpa hc he IH
     $$ Hc HV HP HC HΦ HA HT HF He2 HO HR HW Hs HFr
 
 set_option maxRecDepth 100000 in
@@ -134,7 +134,7 @@ theorem mn_it1a {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x40107d#64)
     (hg : mnRg (f .GPR) S e1 c (mnHi c t.length) r av Gr[15]!)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat) (hpa : pa.r = true)
-    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64) (hnd : ∀ x ∈ t, ¬ Dbg x.2) (hns : ¬ Dbg s)
+    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64)
     (he : e1 ≠ 0 ∧ s.length < 2 ^ 47)
     (IH : mnLatP E Φ S ra dq' pm' Gr pm pa av args fd0 af0 pos0 t) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗
@@ -209,9 +209,9 @@ theorem mn_it1a {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
   split at hrip
   · rename_i hz
     have hk := mn_take_len (by decide) (hr0 (mn_eax1 hz))
-    iapply mn_thr hcfg hrip (by rw [hgpr]; exact hg2) hal hsl hpa hc hnd hk IH
+    iapply mn_thr hcfg hrip (by rw [hgpr]; exact hg2) hal hsl hpa hc hk IH
       $$ Hc HV HP HC HΦ HA HT HF He2 HO HR HW Hs HFr
-  iapply mn_it1b hpr' hcfg hrip (by rw [hgpr]; exact hg2) hal hsl hpa hc hnd hns he IH
+  iapply mn_it1b hpr' hcfg hrip (by rw [hgpr]; exact hg2) hal hsl hpa hc he IH
     $$ Hc HV HP HC HΦ HA HT HF He2 HO HR HW Hs HFr
 
 set_option maxRecDepth 100000 in
@@ -223,7 +223,7 @@ theorem mn_it {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x401068#64)
     (hg : mnRg (f .GPR) S (f .GPR)[3]! c (mnHi c t.length) r av Gr[15]!)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat) (hpa : pa.r = true)
-    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64) (hnd : ∀ x ∈ (e1, s) :: t, ¬ Dbg x.2)
+    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64)
     (IH : mnLatP E Φ S ra dq' pm' Gr pm pa av args fd0 af0 pos0 t) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗
       □ mnArgv pa av args -∗ □ mnArgv pa c ((e1, s) :: t) -∗ □ mnFA pa r -∗
@@ -236,8 +236,6 @@ theorem mn_it {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
   ihave #HI := rtCtx_ro $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   have hm := mn_mW
-  have hns : ¬ Dbg s := hnd _ List.mem_cons_self
-  have hnd' : ∀ x ∈ t, ¬ Dbg x.2 := fun x hx => hnd x (List.mem_cons_of_mem _ hx)
   unfold cstrQ
   icases He with ⟨%h0s, #Hes⟩
   ihave #Hl := mn_lit (pm := pm) mn_ro_nojit mn_ne_nojit $$ HI
@@ -303,9 +301,9 @@ theorem mn_it {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
   xstep Hc
   xstep Hc
   split at hrip
-  · iapply mn_nj hcfg hrip (by rw [hgpr]; have h := hg2; rw [← hg2.2.1] at h; exact h) hc hnd' IH
+  · iapply mn_nj hcfg hrip (by rw [hgpr]; have h := hg2; rw [← hg2.2.1] at h; exact h) hc IH
       $$ Hc HV HP HC HΦ HA HT HF HO HR HW Hs HFr
-  iapply mn_it1a hpr' hcfg hrip (by rw [hgpr]; exact hg2) hal hsl hpa hc hnd' hns he IH
+  iapply mn_it1a hpr' hcfg hrip (by rw [hgpr]; exact hg2) hal hsl hpa hc he IH
     $$ Hc HV HP HC HΦ HA HT HF He0 HO HR HW Hs HFr
 
 theorem mn_lat_nil {c : Addr} : c + 8#64 - mnHi c ([] : List (Addr × List Byte)).length = 0 := by
@@ -344,37 +342,69 @@ theorem mn_lat {E : CoPset} {Φ : Byte → IP} {S ra : Addr} {dq' : DFrac} {pm' 
   intro t
   induction t with
   | nil =>
-    intro f c r hcfg hrip hg hc hnd
-    iintro #Hc #HV #HP #HC #HΦ #HA #HT #HF HO HR HW Hs HFr
-    generalize hG : f .GPR = G0 at *
-    xstep Hc
-    xstep Hc
-    xstep Hc
-    rw [hg.2.2.1, hg.2.2.2.1, mn_lat_nil, if_pos (by decide)] at hrip
-    obtain ⟨g4, -, -, -, g13, g14, g15⟩ := hg
-    iapply mn_exit hpr' hcfg hrip
-      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact g4)
-      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact g15)
-      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact g13)
-      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact g14) hal hsl hpa
-      $$ Hc HV HP HC HΦ HA HF HO HR HW Hs HFr
+    refine ⟨?_, ?_⟩
+    · intro f c r hcfg hrip hg hc
+      iintro #Hc #HV #HP #HC #HΦ #HA #HT #HF HO HR HW Hs HFr
+      generalize hG : f .GPR = G0 at *
+      xstep Hc
+      xstep Hc
+      xstep Hc
+      rw [hg.2.2.1, hg.2.2.2.1, mn_lat_nil, if_pos (by decide)] at hrip
+      obtain ⟨g4, -, -, -, g13, g14, g15⟩ := hg
+      iapply mn_exit hpr' hcfg hrip
+        (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact g4)
+        (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact g15)
+        (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact g13)
+        (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact g14) hal hsl hpa
+        $$ Hc HV HP HC HΦ HA HF HO HR HW Hs HFr
+    · intro f c r hcfg hrip hg hc
+      iintro #Hc #HV #HP #HC #HΦ #HA #HT #HF HO HR HW Hs HFr
+      generalize hG : f .GPR = G0 at *
+      xstep Hc
+      xstep Hc
+      have h0 : c + 8 - mnHi c ([] : List (Addr × List Byte)).length = 0 := mn_lat_nil
+      rw [hg.2.2.1, hg.2.2.2.1, h0, if_neg (by decide)] at hrip
+      xstep Hc
+      obtain ⟨g4, -, -, -, g13, g14, g15⟩ := hg
+      iapply mn_exit hpr' hcfg hrip
+        (by rw [hgpr]; exact g4)
+        (by rw [hgpr]; exact g15)
+        (by rw [hgpr]; exact g13)
+        (by rw [hgpr]; exact g14) hal hsl hpa
+        $$ Hc HV HP HC HΦ HA HF HO HR HW Hs HFr
   | cons e t ih =>
     obtain ⟨e1, s⟩ := e
-    intro f c r hcfg hrip hg hc hnd
-    simp only [List.length_cons] at hg hc
-    iintro #Hc #HV #HP #HC #HΦ #HA #HT #HF HO HR HW Hs HFr
-    generalize hG : f .GPR = G0 at *
-    xstep Hc
-    xstep Hc
-    xstep Hc
-    rw [hg.2.2.1, hg.2.2.2.1, if_neg (mn_nz (mn_lat_ne hc))] at hrip
-    obtain ⟨g4, -, g5, g12, g13, g14, g15⟩ := hg
-    have hg' : mnRg (f .GPR) S (f .GPR)[3]! (c + 8) (mnHi (c + 8) t.length) r av Gr[15]! := by
-      rw [hgpr]
-      simp (disch := decide) only [mnRg, vector_set!_getElem!_ne, vector_set!_getElem!_self]
-      exact ⟨g4, trivial, by rw [g5]; rfl, by rw [g12, mn_lat_hi hc], g13, g14, g15⟩
-    iapply mn_it hpr' hcfg hrip hg' hal hsl hpa (mn_lat_c hc) hnd ih
-      $$ Hc HV HP HC HΦ HA HT HF HO HR HW Hs HFr
+    refine ⟨?_, ?_⟩
+    · intro f c r hcfg hrip hg hc
+      simp only [List.length_cons] at hg hc
+      iintro #Hc #HV #HP #HC #HΦ #HA #HT #HF HO HR HW Hs HFr
+      generalize hG : f .GPR = G0 at *
+      xstep Hc
+      xstep Hc
+      xstep Hc
+      rw [hg.2.2.1, hg.2.2.2.1, if_neg (mn_nz (mn_lat_ne hc))] at hrip
+      obtain ⟨g4, -, g5, g12, g13, g14, g15⟩ := hg
+      have hg' : mnRg (f .GPR) S (f .GPR)[3]! (c + 8) (mnHi (c + 8) t.length) r av Gr[15]! := by
+        rw [hgpr]
+        simp (disch := decide) only [mnRg, vector_set!_getElem!_ne, vector_set!_getElem!_self]
+        exact ⟨g4, trivial, by rw [g5]; rfl, by rw [g12, mn_lat_hi hc], g13, g14, g15⟩
+      iapply mn_it hpr' hcfg hrip hg' hal hsl hpa (mn_lat_c hc) ih
+        $$ Hc HV HP HC HΦ HA HT HF HO HR HW Hs HFr
+    · intro f c r hcfg hrip hg hc
+      simp only [List.length_cons] at hg hc
+      iintro #Hc #HV #HP #HC #HΦ #HA #HT #HF HO HR HW Hs HFr
+      generalize hG : f .GPR = G0 at *
+      xstep Hc
+      xstep Hc
+      have h0 : c + 8 - mnHi c (t.length + 1) ≠ 0 := mn_lat_ne hc
+      rw [hg.2.2.1, hg.2.2.2.1, if_pos (mn_z h0)] at hrip
+      obtain ⟨g4, g3, g5, g12, g13, g14, g15⟩ := hg
+      have hg' : mnRg (f .GPR) S (f .GPR)[3]! (c + 8) (mnHi (c + 8) t.length) r av Gr[15]! := by
+        rw [hgpr]
+        simp (disch := decide) only [mnRg, vector_set!_getElem!_ne, vector_set!_getElem!_self]
+        exact ⟨g4, trivial, g5, by rw [g12, mn_lat_hi hc], g13, g14, g15⟩
+      iapply mn_it hpr' hcfg hrip hg' hal hsl hpa (mn_lat_c hc) ih
+        $$ Hc HV HP HC HΦ HA HT HF HO HR HW Hs HFr
 
 end hd
 
