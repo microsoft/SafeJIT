@@ -299,6 +299,34 @@ theorem xgW_ret {e : XGEnv} {n : Nat} {c ra : Addr} {s : Jit.JS} (h8 : 8 ≤ c.t
   ihave H := ptsN_of_bytes $$ Hr
   iapply slots_of_ptsN $$ H
 
+/-! ## Opening the state -/
+
+/-- The `fn` field (`j->fn`). -/
+theorem xgW_fn {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
+    xgW e n sp s ⊢ ptsN e.j (.own 1) rwPerm 8 e.fp ∗ (ptsN e.j (.own 1) rwPerm 8 e.fp -∗ xgW e n sp s) := by
+  unfold xgW xgR
+  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
+  iframe Hfn
+  iintro Hfn
+  iframe Hs Hos HS Hfn HL Hfb
+  isplitr <;> ipureintro <;> assumption
+
+/-- The abstract types (`stype`, `ssrc`, `ltype`): any new ones of the same lengths close it. -/
+theorem xgW_types {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
+    xgW e n sp s ⊢ ⌜XTL e.i s⌝ ∗ xjTypes e.j s.stype s.ssrc s.ltype ∗
+      (∀ st ss lt, ⌜st.length = s.stype.length ∧ ss.length = s.ssrc.length ∧ lt.length = s.ltype.length⌝ -∗
+        xjTypes e.j st ss lt -∗ xgW e n sp { s with stype := st, ssrc := ss, ltype := lt }) := by
+  unfold xgW xgR xjSt
+  iintro ⟨%hk, Hs, Hos, ⟨%hfx, Hb, Hpm, Hfx, Hde, Hg, HT, Hf⟩, Hfn, HL, Hfb, %ht⟩
+  isplitr; · ipureintro; exact ht
+  iframe HT
+  iintro %st %ss %lt %⟨h1, h2, h3⟩ HT
+  iframe Hs Hos Hb Hpm Hfx Hde Hg HT Hf Hfn HL Hfb
+  obtain ⟨t1, t2, t3, t4, t5, t6⟩ := ht
+  isplitr; · ipureintro; exact hk
+  isplitr; · ipureintro; exact hfx
+  ipureintro; exact ⟨h1 ▸ t1, h2 ▸ t2, h3 ▸ t3, t4, t5, t6⟩
+
 /-! ## Calls between generators -/
 
 /-- Call a generator (after the `call`: `rsp = c - 8` holds the return address `ra`). The

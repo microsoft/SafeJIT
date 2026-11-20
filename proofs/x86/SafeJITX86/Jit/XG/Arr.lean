@@ -1,0 +1,89 @@
+import SafeJITX86.Jit.Intf.XGenW
+
+/-! # Array entries of the compiler state (`stype`, `ssrc`, `ltype`, …)
+
+Cutting one entry (a byte, an `int`) out of an `mblock`, with a closure that puts any new value
+back (`List.set`). -/
+
+set_option linter.unusedSectionVars false
+
+namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
+open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open SafeJIT.Proc (Addr Mem Byte Perm OS)
+open SafeJIT.X86
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+theorem xg_i32_len (vs : List (BitVec 32)) : (xjI32 vs).length = 4 * vs.length := by
+  induction vs <;> simp_all [xjI32]; try omega
+
+theorem xg_i32_set (vs : List (BitVec 32)) (n : Nat) (w : BitVec 32) (h : n < vs.length) :
+    xjI32 (vs.set n w) = (xjI32 vs).take (4 * n) ++ bytesOf 4 w ++ (xjI32 vs).drop (4 * n + 4) := by
+  induction vs generalizing n with
+  | nil => simp at h
+  | cons v vs ih =>
+    cases n with
+    | zero => simp [xjI32]
+    | succ n =>
+      simp only [List.set_cons_succ, List.length_cons] at h ⊢
+      have := ih n (by omega)
+      simp only [xjI32, List.flatMap_cons] at this ⊢
+      rw [this]
+      have hv : (bytesOf 4 v).length = 4 := by simp [bytesOf]
+      rw [show 4 * (n + 1) = (bytesOf 4 v).length + 4 * n by omega,
+        show (bytesOf 4 v).length + 4 * n + 4 = (bytesOf 4 v).length + (4 * n + 4) by omega,
+        List.take_append, List.drop_append]
+      simp only [List.take_of_length_le (show (bytesOf 4 v).length ≤ (bytesOf 4 v).length + 4 * n by omega),
+        List.drop_of_length_le (show (bytesOf 4 v).length ≤ (bytesOf 4 v).length + (4 * n + 4) by omega)]
+      simp
+
+theorem xg_set1 (L : List Byte) (k : Nat) (h : k < L.length) (b : BitVec 8) :
+    L.set k b = L.take k ++ bytesOf 1 (b : BitVec (8 * 1)) ++ L.drop (k + 1) := by
+  rw [List.set_eq_take_append_cons_drop]
+  simp [h, bytesOf]
+
+variable [G : EngineGS]
+
+/-- Byte `k` of an `mblock`, to be overwritten. -/
+theorem xg_mset8 {p : Addr} {n : Nat} {L : List Byte} {k : Nat} (h : k < L.length) :
+    mblock p n L ⊢ ptsN (p + BitVec.ofNat 64 k) (.own 1) rwPerm 1 (L[k] : BitVec (8 * 1)) ∗
+      (∀ b : BitVec 8, ptsN (p + BitVec.ofNat 64 k) (.own 1) rwPerm 1 (b : BitVec (8 * 1)) -∗
+        mblock p n (L.set k b)) := by
+  unfold mblock
+  iintro ⟨%hm, H1, H2, H3⟩
+  have E := (bytesQ_set_word (dq := .own 1) (p := rwPerm) L k 1 p (L[k] : BitVec (8 * 1)) (by omega)).symm
+  rw [← xg_set1 L k h, List.set_getElem_self] at E
+  ihave ⟨A, P, C⟩ := E.1 $$ H3
+  iframe P
+  iintro %b P
+  isplitr
+  · ipureintro; simp only [List.length_set]; exact hm
+  iframe H1 H2
+  rw [xg_set1 L k h b]
+  iapply (bytesQ_set_word L k 1 p (b : BitVec (8 * 1)) (by omega)).1
+  iframe
+
+/-- `int` `k` of an `mblock`, to be overwritten. -/
+theorem xg_mset32 {p : Addr} {n : Nat} {vs : List (BitVec 32)} {k : Nat} (h : k < vs.length) :
+    mblock p n (xjI32 vs) ⊢ ptsN (p + BitVec.ofNat 64 (4 * k)) (.own 1) rwPerm 4 vs[k] ∗
+      (∀ w : BitVec 32, ptsN (p + BitVec.ofNat 64 (4 * k)) (.own 1) rwPerm 4 w -∗
+        mblock p n (xjI32 (vs.set k w))) := by
+  unfold mblock
+  iintro ⟨%hm, H1, H2, H3⟩
+  have hl : 4 * k + 4 ≤ (xjI32 vs).length := by rw [xg_i32_len]; omega
+  have hg : xjI32 vs = (xjI32 vs).take (4 * k) ++ bytesOf 4 vs[k] ++ (xjI32 vs).drop (4 * k + 4) := by
+    have := xg_i32_set vs k vs[k] h
+    rwa [List.set_getElem_self] at this
+  have E := (bytesQ_set_word (dq := .own 1) (p := rwPerm) (xjI32 vs) (4 * k) 4 p vs[k] hl).symm
+  rw [← hg] at E
+  ihave ⟨A, P, C⟩ := E.1 $$ H3
+  iframe P
+  iintro %w P
+  isplitr
+  · ipureintro; rw [xg_i32_len, List.length_set, ← xg_i32_len]; exact hm
+  iframe H1 H2
+  rw [xg_i32_set vs k w h]
+  iapply (bytesQ_set_word (xjI32 vs) (4 * k) 4 p w hl).1
+  iframe
+
+end SafeJIT.X86.Sep
