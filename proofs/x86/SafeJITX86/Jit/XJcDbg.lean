@@ -568,4 +568,122 @@ theorem xjd_dump {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {Ee : Ad
   · iapply (xjd_sl4 (a := S + 0x40#64) (b := S + 0x48#64) (c := S + 0x50#64)
       (d := S + 0x58#64) (by bv_omega) (by bv_omega) (by bv_omega)).2; iframe
 
+set_option maxHeartbeats 16000000 in
+set_option maxRecDepth 200000 in
+spec_holds xjc_dbg := by
+  iintro #HC #HΦ #HRo #Ho #HRv #HCv HP HF Hs HW Hg Hj K
+  ihave #Ht := SafeJIT.X86.Sep.rtCtx_text $$ HC
+  ihave #Hc := xjd_dc $$ Ht
+  ihave %hpm := rtCtx_pm $$ HC
+  ihave #O := xjd_ro 12 (by decide) $$ HRo
+  rw [ptsN_eq_bytes 1 (&opt#64 + BitVec.ofNat 64 12)]
+  generalize hG : g .GPR = G0 at *
+  xstep Hc with O (v := ob.getD 12 0)
+  all_goals try pside
+  xstep Hc
+  split at hrip <;> rename_i hb
+  case isFalse =>
+    iapply xjd_dump (f := f) (pq := pc) (gt := gt) hcfg hrip (by rw [hgpr]; exact hS) (by rw [hgpr]; exact h5)
+      (by rw [hgpr]; exact h10) (by rw [hgpr]; exact h12) hal hK hKd hK1 hpc hC hP hL hPv hP1 $$
+      HC HΦ HRo Ho HRv HCv HP HF Hs HW Hg Hj
+    iintro %f' %⟨hc', hr', h4', h5', h12', h15'⟩ HP HF Hs HW Hg Hj
+    iapply K $$ %f' [] HP HF Hs HW Hg Hj
+    ipureintro; refine ⟨hc', hr', ?_, ?_, ?_, ?_⟩
+    · rw [h4', hS]
+    · rw [h5', h5]
+    · rw [h12', h12]
+    · rw [h15', hgpr]
+  clear hzf hsf hpf hcf hof hb
+  unfold xjdFr
+  icases HF with ⟨H0, H8, H18, H3c, H40, H60, H19c⟩
+  rw [ptsN_eq_bytes 4 (S + 0x3c#64), ptsN_eq_bytes 4 (S + 0x19c#64)]
+  ihave ⟨%nm, %pn, %s, %⟨hpn, hnm, h0s, hsn⟩, #Hn, #Hs'⟩ := xjd_objAt_name $$ Ho
+  ihave ⟨-, #O40, -, -⟩ := xjd_objAt_f $$ Ho
+  ihave ⟨%pe, #Hpe, HW⟩ := rtWorld_errP $$ HW
+  ihave #Hnb := (show ptsN (p + 8#64) .discard rwPerm 8 nm ⊢ bytesQ (p + 8#64) .discard rwPerm (bytesOf 8 nm) by
+    rw [ptsN_eq_bytes]) $$ Hn
+  ihave #Hpb := (show ptsN &stderr#64 .discard rwPerm 8 pe ⊢ bytesQ &stderr#64 .discard rwPerm (bytesOf 8 pe) by
+    rw [ptsN_eq_bytes]) $$ Hpe
+  ihave #HB := (rtCtx_ro.trans (roImg_bytes xjd_ro_tr)) $$ HC
+  ihave ⟨%x0, %y0, H0a, H0b⟩ := xjd_s2h $$ H0
+  xstep Hc with O40 (v := BitVec.ofNat 32 fi.fc.len)
+  all_goals try (rw [h14]; first | pside | mside)
+  xstep Hc with Hnb (v := nm)
+  all_goals try (rw [h14]; first | pside | mside)
+  xstep Hc
+  xstep Hc
+  xstep Hc with H3c (v := BitVec.ofNat 32 C.length)
+  all_goals try (rw [hS]; first | pside | mside)
+  xstep Hc with H19c (v := gt)
+  all_goals try (rw [hS]; first | pside | mside)
+  have d10 : gpr32 f 10 = 0#32 := by
+    simp only [gpr32, hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h10
+  xstep Hc with H0a writes (bytesOf 4 (0#32 : BitVec 32))
+  all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [hS])
+  all_goals try rw [hS]
+  all_goals try rw [d10]
+  all_goals try pside
+  xstep Hc with Hpb (v := pe)
+  all_goals try (first | pside | mside)
+  ihave ⟨Hs, Hr⟩ := (xjd_stk_ra (S := S) (K := K) (by omega) hK).1 $$ Hs
+  ihave ⟨%w, Hr⟩ := xjd_unslot $$ Hr
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40cc10#64 := ⟨_, rfl⟩
+  xstep Hc with Hr writes (bytesOf 8 ra)
+  all_goals try (rw [hS])
+  all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [hS])
+  all_goals try (subst hra; mside)
+  have q4 : (f .GPR)[4]! = S - 8#64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [hS]; rfl
+  have q6 : (f .GPR)[6]! = 0x412c40#64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have q7 : (f .GPR)[7]! = pe := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have q2 : (f .GPR)[2]! = nm := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  obtain ⟨mr, hmr, hV⟩ := xjd_tr_fmt nm (f .GPR)[1]! (f .GPR)[8]! (f .GPR)[9]! pn s hnm hpn h0s
+  have M := xjd_fprintf (E := E) (Φ := Φ) (K := K) (pm := pm) (S := S) (pe := pe) (ra := ra) (dqf := .discard)
+    (pf := pm) (fs := xjdTrF) (args := [nm, (f .GPR)[1]!, (f .GPR)[8]!, (f .GPR)[9]!])
+    (ss := [⟨nm, .discard, pn, s⟩])
+    hcfg hrip q4 hal hK hK1 q7 hpm (by decide +kernel) (by decide +kernel)
+    (fun R hR => xjd_tr_va (by rw [hR.2.1 2 (by decide) (by decide)]; exact q2)
+      (hR.2.1 3 (by decide) (by decide)) (hR.2.1 4 (by decide) (by decide))
+      (hR.2.1 5 (by decide) (by decide))) hV (by omega)
+  rw [q6] at M
+  ihave HSs : strsAt [⟨nm, .discard, pn, s⟩] $$ []
+  · simp only [strsAt]; iframe Hs'
+  iapply M $$ HC Hpe Hs HW HB HSs Hr
+  iintro %f1 %⟨hcfg1, hrip1, h41, hk1⟩ Hs HW - -
+  rw [hra] at hrip1
+  have k : ∀ i ∈ calleeSaved, (f1 .GPR)[i]! = (f .GPR)[i]! := hk1
+  have k4 : (f1 .GPR)[4]! = S := by rw [h41]; bv_omega
+  have k5 : (f1 .GPR)[5]! = pmp := by
+    rw [k 5 (by decide), hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h5
+  have k12 : (f1 .GPR)[12]! = R := by
+    rw [k 12 (by decide), hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h12
+  have k15 : (f1 .GPR)[15]! = G0[15]! := by
+    rw [k 15 (by decide), hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]
+  clear hgpr hk1 h41 k M hzf hsf hpf hcf hof
+  generalize hG2 : f1 .GPR = G2 at *
+  xstep Hc with H0a (v := 0#32)
+  all_goals try (rw [k4]; first | pside | mside)
+  xstep Hc
+  ihave H0 : slots S 1 $$ [H0a H0b]
+  · iapply xjd_h2s; isplitl [H0a]
+    · iexact H0a
+    · iexact H0b
+  rw [← ptsN_eq_bytes 4 (S + 0x3c#64), ← ptsN_eq_bytes 4 (S + 0x19c#64)]
+  ihave HF : xjdFr S p C.length gt $$ [H0 H8 H18 H3c H40 H60 H19c]
+  · unfold xjdFr; iframe
+  iapply xjd_dump (f := f) (pq := pc) (gt := gt) hcfg hrip (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; assumption) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; assumption)
+    (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rfl) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; assumption) hal hK hKd hK1 hpc hC hP hL hPv hP1 $$
+    HC HΦ HRo Ho HRv HCv HP HF Hs HW Hg Hj
+  iintro %f' %⟨hc', hr', h4', h5', h12', h15'⟩ HP HF Hs HW Hg Hj
+  unfold xjdFr
+  iapply K $$ %f' [] HP HF Hs HW Hg Hj
+  ipureintro; refine ⟨hc', hr', ?_, ?_, ?_, ?_⟩
+  · rw [h4', hS]
+  · rw [h5', h5]
+  · rw [h12', h12]
+  · rw [h15', hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact k15
+
 end SafeJIT.X86.Sep
