@@ -491,140 +491,141 @@ static int compare_cc(int op) {
   }
 }
 
-/* Binary operation. a = slot d-2, b = slot d-1, result -> slot d-2.
- * If branch_op is a conditional jump, the comparison is fused with it. */
-static GEN void gen_binop(J *j, int pc, int op, int d, int branch_op, int branch_target) {
+/* Binary operation by strategy (see gen_binop). */
+static GEN void gen_binop_int(J *j, int op, int d, int branch_op, int branch_target) {
   int ka = d - 2, kb = d - 1;
-  int s = strategy(j->fn, pc);
   bool fused = branch_op >= 0;
   /* For a fused compare+branch: jump to target if the result is
    * `jump_when`. */
   bool jump_when = branch_op == OP_JMP_IF_TRUE;
-
-  if (s == S_INT) {
-    load_stack(j, RAX, ka);
-    load_stack(j, RCX, kb);
-    guard_int(j, RAX, ka);
-    guard_int(j, RCX, kb);
-    if (is_compare(op)) {
-      int cc = compare_cc(op);
-      ALU(j, ALU_CMP, 1, RAX, RCX);
-      if (fused) {
-        jump_to_pc_if(j, jump_when ? cc : cc ^ 1, branch_target);
-        return;
-      }
-      set_bool(j, cc);
-      store_stack(j, RAX, ka, AT_BOOL);
+  load_stack(j, RAX, ka);
+  load_stack(j, RCX, kb);
+  guard_int(j, RAX, ka);
+  guard_int(j, RCX, kb);
+  if (is_compare(op)) {
+    int cc = compare_cc(op);
+    ALU(j, ALU_CMP, 1, RAX, RCX);
+    if (fused) {
+      jump_to_pc_if(j, jump_when ? cc : cc ^ 1, branch_target);
       return;
     }
+    set_bool(j, cc);
+    store_stack(j, RAX, ka, AT_BOOL);
+    return;
+  }
+  switch (op) {
+  case OP_ADD: ALU(j, ALU_ADD, 0, RAX, RCX); deopt_if(j, CC_O); break;
+  case OP_SUB: ALU(j, ALU_SUB, 0, RAX, RCX); deopt_if(j, CC_O); break;
+  case OP_MUL: {
+    MOV(j, RDX, RAX);
+    IMUL(j, 0, RDX, RCX);
+    deopt_if(j, CC_O);
+    TEST(j, 0, RDX, RDX);
+    int nonzero = branch_fwd(j, CC_NE); /* 0 * negative = -0 */
+    MOV(j, T0, RAX);
+    ALU(j, ALU_OR, 0, T0, RCX);
+    deopt_if(j, CC_S);
+    patch_here(j, nonzero);
+    MOV(j, RAX, RDX);
+    break;
+  }
+  case OP_DIV: {
+    TEST(j, 1, RCX, RCX);
+    deopt_if(j, CC_E);
+    TEST(j, 1, RAX, RAX);
+    int nonzero = branch_fwd(j, CC_NE); /* 0 / negative = -0 */
+    TEST(j, 1, RCX, RCX);
+    deopt_if(j, CC_S);
+    patch_here(j, nonzero);
+    /* 64-bit division of sign-extended int32s: cannot overflow */
+    CQO(j);
+    IDIV(j, 1, RCX);
+    TEST(j, 1, RDX, RDX);
+    deopt_if(j, CC_NE); /* not exact */
+    MOVSXD(j, T0, RAX);
+    ALU(j, ALU_CMP, 1, T0, RAX);
+    deopt_if(j, CC_NE); /* INT_MIN / -1 */
+    break;
+  }
+  case OP_MOD: {
+    TEST(j, 1, RCX, RCX);
+    deopt_if(j, CC_E);
+    MOV(j, T0, RAX);
+    CQO(j);
+    IDIV(j, 1, RCX);
+    TEST(j, 1, RDX, RDX);
+    int nonzero = branch_fwd(j, CC_NE); /* -4 % 2 = -0 */
+    TEST(j, 1, T0, T0);
+    deopt_if(j, CC_S);
+    patch_here(j, nonzero);
+    MOV(j, RAX, RDX);
+    break;
+  }
+  case OP_BAND: ALU(j, ALU_AND, 0, RAX, RCX); break;
+  case OP_BOR: ALU(j, ALU_OR, 0, RAX, RCX); break;
+  case OP_BXOR: ALU(j, ALU_XOR, 0, RAX, RCX); break;
+  /* 32-bit shifts mask the count to 5 bits, as JS does */
+  case OP_SHL: SHIFT_CL(j, SH_SHL, 0, RAX); break;
+  case OP_SHR: SHIFT_CL(j, SH_SAR, 0, RAX); break;
+  case OP_USHR:
+    SHIFT_CL(j, SH_SHR, 0, RAX);
+    TEST(j, 0, RAX, RAX);
+    deopt_if(j, CC_S); /* result >= 2^31 isn't an int32 */
+    break;
+  }
+  box_int(j, RAX);
+  store_stack(j, RAX, ka, AT_INT);
+}
+
+static GEN void gen_binop_double(J *j, int op, int d, int branch_op, int branch_target) {
+  int ka = d - 2, kb = d - 1;
+  bool fused = branch_op >= 0;
+  bool jump_when = branch_op == OP_JMP_IF_TRUE;
+  load_double(j, XMM0, ka);
+  load_double(j, XMM1, kb);
+  switch (op) {
+  case OP_ADD: ADDSD(j, XMM0, XMM1); break;
+  case OP_SUB: SUBSD(j, XMM0, XMM1); break;
+  case OP_MUL: MULSD(j, XMM0, XMM1); break;
+  case OP_DIV: DIVSD(j, XMM0, XMM1); break;
+  default: {
+    bool negate = op == OP_NE || op == OP_SNE;
+    /* Unordered sets CF, ZF and PF: "above"/"above or equal" are false
+     * then, and equality must also check "not parity". */
     switch (op) {
-    case OP_ADD: ALU(j, ALU_ADD, 0, RAX, RCX); deopt_if(j, CC_O); break;
-    case OP_SUB: ALU(j, ALU_SUB, 0, RAX, RCX); deopt_if(j, CC_O); break;
-    case OP_MUL: {
-      MOV(j, RDX, RAX);
-      IMUL(j, 0, RDX, RCX);
-      deopt_if(j, CC_O);
-      TEST(j, 0, RDX, RDX);
-      int nonzero = branch_fwd(j, CC_NE); /* 0 * negative = -0 */
-      MOV(j, T0, RAX);
-      ALU(j, ALU_OR, 0, T0, RCX);
-      deopt_if(j, CC_S);
-      patch_here(j, nonzero);
-      MOV(j, RAX, RDX);
+    case OP_LT: UCOMISD(j, XMM1, XMM0); SETCC(j, CC_A, RAX); break;
+    case OP_GT: UCOMISD(j, XMM0, XMM1); SETCC(j, CC_A, RAX); break;
+    case OP_LE: UCOMISD(j, XMM1, XMM0); SETCC(j, CC_AE, RAX); break;
+    case OP_GE: UCOMISD(j, XMM0, XMM1); SETCC(j, CC_AE, RAX); break;
+    default:
+      UCOMISD(j, XMM0, XMM1);
+      SETCC(j, CC_E, RAX);
+      SETCC(j, CC_NP, RCX);
+      ALU(j, ALU_AND, 0, RAX, RCX);
       break;
     }
-    case OP_DIV: {
-      TEST(j, 1, RCX, RCX);
-      deopt_if(j, CC_E);
-      TEST(j, 1, RAX, RAX);
-      int nonzero = branch_fwd(j, CC_NE); /* 0 / negative = -0 */
-      TEST(j, 1, RCX, RCX);
-      deopt_if(j, CC_S);
-      patch_here(j, nonzero);
-      /* 64-bit division of sign-extended int32s: cannot overflow */
-      CQO(j);
-      IDIV(j, 1, RCX);
-      TEST(j, 1, RDX, RDX);
-      deopt_if(j, CC_NE); /* not exact */
-      MOVSXD(j, T0, RAX);
-      ALU(j, ALU_CMP, 1, T0, RAX);
-      deopt_if(j, CC_NE); /* INT_MIN / -1 */
-      break;
-    }
-    case OP_MOD: {
-      TEST(j, 1, RCX, RCX);
-      deopt_if(j, CC_E);
-      MOV(j, T0, RAX);
-      CQO(j);
-      IDIV(j, 1, RCX);
-      TEST(j, 1, RDX, RDX);
-      int nonzero = branch_fwd(j, CC_NE); /* -4 % 2 = -0 */
-      TEST(j, 1, T0, T0);
-      deopt_if(j, CC_S);
-      patch_here(j, nonzero);
-      MOV(j, RAX, RDX);
-      break;
-    }
-    case OP_BAND: ALU(j, ALU_AND, 0, RAX, RCX); break;
-    case OP_BOR: ALU(j, ALU_OR, 0, RAX, RCX); break;
-    case OP_BXOR: ALU(j, ALU_XOR, 0, RAX, RCX); break;
-    /* 32-bit shifts mask the count to 5 bits, as JS does */
-    case OP_SHL: SHIFT_CL(j, SH_SHL, 0, RAX); break;
-    case OP_SHR: SHIFT_CL(j, SH_SAR, 0, RAX); break;
-    case OP_USHR:
-      SHIFT_CL(j, SH_SHR, 0, RAX);
+    MOVZX8(j, RAX, RAX);
+    if (fused) {
+      bool jump_if_set = jump_when != negate;
       TEST(j, 0, RAX, RAX);
-      deopt_if(j, CC_S); /* result >= 2^31 isn't an int32 */
-      break;
-    }
-    box_int(j, RAX);
-    store_stack(j, RAX, ka, AT_INT);
-    return;
-  }
-
-  if (s == S_DOUBLE) {
-    load_double(j, XMM0, ka);
-    load_double(j, XMM1, kb);
-    switch (op) {
-    case OP_ADD: ADDSD(j, XMM0, XMM1); break;
-    case OP_SUB: SUBSD(j, XMM0, XMM1); break;
-    case OP_MUL: MULSD(j, XMM0, XMM1); break;
-    case OP_DIV: DIVSD(j, XMM0, XMM1); break;
-    default: {
-      bool negate = op == OP_NE || op == OP_SNE;
-      /* Unordered sets CF, ZF and PF: "above"/"above or equal" are false
-       * then, and equality must also check "not parity". */
-      switch (op) {
-      case OP_LT: UCOMISD(j, XMM1, XMM0); SETCC(j, CC_A, RAX); break;
-      case OP_GT: UCOMISD(j, XMM0, XMM1); SETCC(j, CC_A, RAX); break;
-      case OP_LE: UCOMISD(j, XMM1, XMM0); SETCC(j, CC_AE, RAX); break;
-      case OP_GE: UCOMISD(j, XMM0, XMM1); SETCC(j, CC_AE, RAX); break;
-      default:
-        UCOMISD(j, XMM0, XMM1);
-        SETCC(j, CC_E, RAX);
-        SETCC(j, CC_NP, RCX);
-        ALU(j, ALU_AND, 0, RAX, RCX);
-        break;
-      }
-      MOVZX8(j, RAX, RAX);
-      if (fused) {
-        bool jump_if_set = jump_when != negate;
-        TEST(j, 0, RAX, RAX);
-        jump_to_pc_if(j, jump_if_set ? CC_NE : CC_E, branch_target);
-        return;
-      }
-      if (negate) ALUI(j, ALU_XOR, 0, RAX, 1);
-      box_bool(j, RAX);
-      store_stack(j, RAX, ka, AT_BOOL);
+      jump_to_pc_if(j, jump_if_set ? CC_NE : CC_E, branch_target);
       return;
     }
-    }
-    MOVQ_RX(j, RAX, XMM0);
-    canon_nan(j, RAX);
-    store_stack(j, RAX, ka, AT_DOUBLE);
+    if (negate) ALUI(j, ALU_XOR, 0, RAX, 1);
+    box_bool(j, RAX);
+    store_stack(j, RAX, ka, AT_BOOL);
     return;
   }
+  }
+  MOVQ_RX(j, RAX, XMM0);
+  canon_nan(j, RAX);
+  store_stack(j, RAX, ka, AT_DOUBLE);
+}
 
+static GEN void gen_binop_generic(J *j, int op, int d, int branch_op, int branch_target) {
+  int ka = d - 2, kb = d - 1;
+  bool fused = branch_op >= 0;
+  bool jump_when = branch_op == OP_JMP_IF_TRUE;
   LI(j, RDI, op);
   load_stack(j, RSI, ka);
   load_stack(j, RDX, kb);
@@ -637,70 +638,89 @@ static GEN void gen_binop(J *j, int pc, int op, int d, int branch_op, int branch
   store_stack(j, RAX, ka, is_compare(op) ? AT_BOOL : AT_UNKNOWN);
 }
 
-static GEN void gen_unop(J *j, int pc, int op, int d) {
-  int k = d - 1;
+/* Binary operation. a = slot d-2, b = slot d-1, result -> slot d-2.
+ * If branch_op is a conditional jump, the comparison is fused with it. */
+static GEN void gen_binop(J *j, int pc, int op, int d, int branch_op, int branch_target) {
   int s = strategy(j->fn, pc);
-  if (s == S_INT) {
-    load_stack(j, RAX, k);
-    guard_int(j, RAX, k);
-    switch (op) {
-    case OP_NEG:
-      TEST(j, 0, RAX, RAX);
-      deopt_if(j, CC_E); /* -0 */
-      NEG(j, 0, RAX);
-      deopt_if(j, CC_O); /* -INT_MIN */
-      break;
-    case OP_INC: case OP_DEC:
-      ALUI(j, op == OP_INC ? ALU_ADD : ALU_SUB, 0, RAX, 1);
-      deopt_if(j, CC_O);
-      break;
-    case OP_BNOT: NOT(j, 0, RAX); break;
-    case OP_TONUM: break;
-    case OP_NOT:
-      TEST(j, 0, RAX, RAX);
-      set_bool(j, CC_E);
-      store_stack(j, RAX, k, AT_BOOL);
-      return;
-    }
-    box_int(j, RAX);
-    store_stack(j, RAX, k, AT_INT);
-    return;
-  }
-  if (s == S_BOOL) { /* OP_NOT */
-    load_stack(j, RAX, k);
-    guard_bool(j, RAX, k);
-    ALUI(j, ALU_XOR, 1, RAX, 1);
+  if (s == S_INT) gen_binop_int(j, op, d, branch_op, branch_target);
+  else if (s == S_DOUBLE) gen_binop_double(j, op, d, branch_op, branch_target);
+  else gen_binop_generic(j, op, d, branch_op, branch_target);
+}
+
+static GEN void gen_unop_int(J *j, int op, int d) {
+  int k = d - 1;
+  load_stack(j, RAX, k);
+  guard_int(j, RAX, k);
+  switch (op) {
+  case OP_NEG:
+    TEST(j, 0, RAX, RAX);
+    deopt_if(j, CC_E); /* -0 */
+    NEG(j, 0, RAX);
+    deopt_if(j, CC_O); /* -INT_MIN */
+    break;
+  case OP_INC: case OP_DEC:
+    ALUI(j, op == OP_INC ? ALU_ADD : ALU_SUB, 0, RAX, 1);
+    deopt_if(j, CC_O);
+    break;
+  case OP_BNOT: NOT(j, 0, RAX); break;
+  case OP_TONUM: break;
+  case OP_NOT:
+    TEST(j, 0, RAX, RAX);
+    set_bool(j, CC_E);
     store_stack(j, RAX, k, AT_BOOL);
     return;
   }
-  if (s == S_DOUBLE) {
-    if (op == OP_TONUM) {
-      if (j->stype[k] == AT_INT || j->stype[k] == AT_DOUBLE) return;
-      load_stack(j, RAX, k);
-      tag_of(j, RAX);
-      ALUI(j, ALU_CMP, 0, T0, TAG_INT);
-      deopt_if(j, CC_A); /* tag > 0xFFF9: not a number */
-      return;
-    }
-    load_double(j, XMM0, k);
-    if (op == OP_NEG) {
-      MOVQ_RX(j, RAX, XMM0);
-      BTC(j, RAX, 63);
-    } else {
-      LI(j, T0, 1);
-      CVTSI2SD32(j, XMM1, T0);
-      if (op == OP_INC) ADDSD(j, XMM0, XMM1);
-      else SUBSD(j, XMM0, XMM1);
-      MOVQ_RX(j, RAX, XMM0);
-    }
-    canon_nan(j, RAX);
-    store_stack(j, RAX, k, AT_DOUBLE);
+  box_int(j, RAX);
+  store_stack(j, RAX, k, AT_INT);
+}
+
+static GEN void gen_unop_bool(J *j, int d) { /* OP_NOT */
+  int k = d - 1;
+  load_stack(j, RAX, k);
+  guard_bool(j, RAX, k);
+  ALUI(j, ALU_XOR, 1, RAX, 1);
+  store_stack(j, RAX, k, AT_BOOL);
+}
+
+static GEN void gen_unop_double(J *j, int op, int d) {
+  int k = d - 1;
+  if (op == OP_TONUM) {
+    if (j->stype[k] == AT_INT || j->stype[k] == AT_DOUBLE) return;
+    load_stack(j, RAX, k);
+    tag_of(j, RAX);
+    ALUI(j, ALU_CMP, 0, T0, TAG_INT);
+    deopt_if(j, CC_A); /* tag > 0xFFF9: not a number */
     return;
   }
+  load_double(j, XMM0, k);
+  if (op == OP_NEG) {
+    MOVQ_RX(j, RAX, XMM0);
+    BTC(j, RAX, 63);
+  } else {
+    LI(j, T0, 1);
+    CVTSI2SD32(j, XMM1, T0);
+    if (op == OP_INC) ADDSD(j, XMM0, XMM1);
+    else SUBSD(j, XMM0, XMM1);
+    MOVQ_RX(j, RAX, XMM0);
+  }
+  canon_nan(j, RAX);
+  store_stack(j, RAX, k, AT_DOUBLE);
+}
+
+static GEN void gen_unop_generic(J *j, int op, int d) {
+  int k = d - 1;
   LI(j, RDI, op);
   load_stack(j, RSI, k);
   call_helper(j, H_UNOP);
   store_stack(j, RAX, k, op == OP_NOT ? AT_BOOL : AT_UNKNOWN);
+}
+
+static GEN void gen_unop(J *j, int pc, int op, int d) {
+  int s = strategy(j->fn, pc);
+  if (s == S_INT) gen_unop_int(j, op, d);
+  else if (s == S_BOOL) gen_unop_bool(j, d);
+  else if (s == S_DOUBLE) gen_unop_double(j, op, d);
+  else gen_unop_generic(j, op, d);
 }
 
 static GEN void gen_cond_jump(J *j, int pc, int op, int d, int target) {
