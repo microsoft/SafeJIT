@@ -647,114 +647,139 @@ def genDblCompare (op : Nat) : JM Unit := do
 
 /-- Binary operation: `a` = slot `d-2`, `b` = slot `d-1`, result → slot `d-2`. With
 `branch = some (op', target)` the comparison is fused with the conditional jump `op'`. -/
-def genBinop (pc op : Nat) (d : Int) (branch : Option (Nat × Nat)) : JM Unit := do
+def genBinopInt (op : Nat) (d : Int) (branch : Option (Nat × Nat)) : JM Unit := do
   let ka := d - 2
   let kb := d - 1
-  let s := strategy (← read) pc
   let jumpWhen := branch.map (·.1) = some Sep.Op.JMP_IF_TRUE
-  if s = S_INT then
-    loadStack RAX ka
-    loadStack RCX kb
-    guardInt RAX ka
-    guardInt RCX kb
-    if isCompare op then
-      let cc := compareCc op
-      ALU ALU_CMP 1 RAX RCX
-      match branch with
-      | some (_, target) => jumpToPcIf (some (if jumpWhen then cc else cc ^^^ 1)) target
-      | none =>
-        setBool cc
-        storeStack RAX ka AT_BOOL
-    else
-      genIntArith op
-      boxInt RAX
-      storeStack RAX ka AT_INT
-  else if s = S_DOUBLE then
-    loadDouble XMM0 ka
-    loadDouble XMM1 kb
-    if op = Sep.Op.ADD ∨ op = Op.SUB ∨ op = Op.MUL ∨ op = Op.DIV then
-      if op = Sep.Op.ADD then ADDSD XMM0 XMM1
-      else if op = Op.SUB then SUBSD XMM0 XMM1
-      else if op = Op.MUL then MULSD XMM0 XMM1
-      else DIVSD XMM0 XMM1
-      MOVQ_RX RAX XMM0
-      canonNan RAX
-      storeStack RAX ka AT_DOUBLE
-    else
-      let negate := op = Op.NE ∨ op = Sep.Op.SNE
-      genDblCompare op
-      MOVZX8 RAX RAX
-      match branch with
-      | some (_, target) =>
-        TEST 0 RAX RAX
-        jumpToPcIf (some (if jumpWhen ≠ negate then CC_NE else CC_E)) target
-      | none =>
-        if negate then ALUI ALU_XOR 0 RAX 1
-        boxBool RAX
-        storeStack RAX ka AT_BOOL
+  loadStack RAX ka
+  loadStack RCX kb
+  guardInt RAX ka
+  guardInt RCX kb
+  if isCompare op then
+    let cc := compareCc op
+    ALU ALU_CMP 1 RAX RCX
+    match branch with
+    | some (_, target) => jumpToPcIf (some (if jumpWhen then cc else cc ^^^ 1)) target
+    | none =>
+      setBool cc
+      storeStack RAX ka AT_BOOL
   else
-    LI RDI op
-    loadStack RSI ka
-    loadStack RDX kb
-    callHelper H_BINOP
+    genIntArith op
+    boxInt RAX
+    storeStack RAX ka AT_INT
+
+def genBinopDouble (op : Nat) (d : Int) (branch : Option (Nat × Nat)) : JM Unit := do
+  let ka := d - 2
+  let kb := d - 1
+  let jumpWhen := branch.map (·.1) = some Sep.Op.JMP_IF_TRUE
+  loadDouble XMM0 ka
+  loadDouble XMM1 kb
+  if op = Sep.Op.ADD ∨ op = Op.SUB ∨ op = Op.MUL ∨ op = Op.DIV then
+    if op = Sep.Op.ADD then ADDSD XMM0 XMM1
+    else if op = Op.SUB then SUBSD XMM0 XMM1
+    else if op = Op.MUL then MULSD XMM0 XMM1
+    else DIVSD XMM0 XMM1
+    MOVQ_RX RAX XMM0
+    canonNan RAX
+    storeStack RAX ka AT_DOUBLE
+  else
+    let negate := op = Op.NE ∨ op = Sep.Op.SNE
+    genDblCompare op
+    MOVZX8 RAX RAX
     match branch with
     | some (_, target) =>
-      ALU ALU_CMP 1 RAX R_FALSE
-      jumpToPcIf (some (if jumpWhen then CC_NE else CC_E)) target
-    | none => storeStack RAX ka (if isCompare op then AT_BOOL else AT_UNKNOWN)
+      TEST 0 RAX RAX
+      jumpToPcIf (some (if jumpWhen ≠ negate then CC_NE else CC_E)) target
+    | none =>
+      if negate then ALUI ALU_XOR 0 RAX 1
+      boxBool RAX
+      storeStack RAX ka AT_BOOL
+
+def genBinopGeneric (op : Nat) (d : Int) (branch : Option (Nat × Nat)) : JM Unit := do
+  let ka := d - 2
+  let kb := d - 1
+  let jumpWhen := branch.map (·.1) = some Sep.Op.JMP_IF_TRUE
+  LI RDI op
+  loadStack RSI ka
+  loadStack RDX kb
+  callHelper H_BINOP
+  match branch with
+  | some (_, target) =>
+    ALU ALU_CMP 1 RAX R_FALSE
+    jumpToPcIf (some (if jumpWhen then CC_NE else CC_E)) target
+  | none => storeStack RAX ka (if isCompare op then AT_BOOL else AT_UNKNOWN)
+
+/-- Binary operation: `a` = slot `d-2`, `b` = slot `d-1`, result in slot `d-2`; a comparison
+is fused with the conditional jump `branch` (op, target), if any. -/
+def genBinop (pc op : Nat) (d : Int) (branch : Option (Nat × Nat)) : JM Unit := do
+  let s := strategy (← read) pc
+  if s = S_INT then genBinopInt op d branch
+  else if s = S_DOUBLE then genBinopDouble op d branch
+  else genBinopGeneric op d branch
+
+def genUnopInt (op : Nat) (d : Int) : JM Unit := do
+  let k := d - 1
+  loadStack RAX k
+  guardInt RAX k
+  if op = Op.NOT then
+    TEST 0 RAX RAX
+    setBool CC_E
+    storeStack RAX k AT_BOOL
+  else
+    if op = Sep.Op.NEG then
+      TEST 0 RAX RAX
+      deoptIf (some CC_E)
+      NEG 0 RAX
+      deoptIf (some CC_O)
+    else if op = Op.INC ∨ op = Sep.Op.DEC then
+      ALUI (if op = Op.INC then ALU_ADD else ALU_SUB) 0 RAX 1
+      deoptIf (some CC_O)
+    else if op = Op.BNOT then NOT 0 RAX
+    boxInt RAX
+    storeStack RAX k AT_INT
+
+def genUnopBool (d : Int) : JM Unit := do
+  let k := d - 1
+  loadStack RAX k
+  guardBool RAX k
+  ALUI ALU_XOR 1 RAX 1
+  storeStack RAX k AT_BOOL
+
+def genUnopDouble (op : Nat) (d : Int) : JM Unit := do
+  let k := d - 1
+  if op = Op.TONUM then
+    let t ← stypeAt k
+    if t = AT_INT ∨ t = AT_DOUBLE then return
+    loadStack RAX k
+    tagOf RAX
+    ALUI ALU_CMP 0 T0 TAG_INT
+    deoptIf (some CC_A)
+  else
+    loadDouble XMM0 k
+    if op = Sep.Op.NEG then
+      MOVQ_RX RAX XMM0
+      BTC RAX 63
+    else
+      LI T0 1
+      CVTSI2SD32 XMM1 T0
+      if op = Op.INC then ADDSD XMM0 XMM1 else SUBSD XMM0 XMM1
+      MOVQ_RX RAX XMM0
+    canonNan RAX
+    storeStack RAX k AT_DOUBLE
+
+def genUnopGeneric (op : Nat) (d : Int) : JM Unit := do
+  let k := d - 1
+  LI RDI op
+  loadStack RSI k
+  callHelper H_UNOP
+  storeStack RAX k (if op = Op.NOT then AT_BOOL else AT_UNKNOWN)
 
 def genUnop (pc op : Nat) (d : Int) : JM Unit := do
-  let k := d - 1
   let s := strategy (← read) pc
-  if s = S_INT then
-    loadStack RAX k
-    guardInt RAX k
-    if op = Op.NOT then
-      TEST 0 RAX RAX
-      setBool CC_E
-      storeStack RAX k AT_BOOL
-    else
-      if op = Sep.Op.NEG then
-        TEST 0 RAX RAX
-        deoptIf (some CC_E)
-        NEG 0 RAX
-        deoptIf (some CC_O)
-      else if op = Op.INC ∨ op = Sep.Op.DEC then
-        ALUI (if op = Op.INC then ALU_ADD else ALU_SUB) 0 RAX 1
-        deoptIf (some CC_O)
-      else if op = Op.BNOT then NOT 0 RAX
-      boxInt RAX
-      storeStack RAX k AT_INT
-  else if s = S_BOOL then
-    loadStack RAX k
-    guardBool RAX k
-    ALUI ALU_XOR 1 RAX 1
-    storeStack RAX k AT_BOOL
-  else if s = S_DOUBLE then
-    if op = Op.TONUM then
-      let t ← stypeAt k
-      if t = AT_INT ∨ t = AT_DOUBLE then return
-      loadStack RAX k
-      tagOf RAX
-      ALUI ALU_CMP 0 T0 TAG_INT
-      deoptIf (some CC_A)
-    else
-      loadDouble XMM0 k
-      if op = Sep.Op.NEG then
-        MOVQ_RX RAX XMM0
-        BTC RAX 63
-      else
-        LI T0 1
-        CVTSI2SD32 XMM1 T0
-        if op = Op.INC then ADDSD XMM0 XMM1 else SUBSD XMM0 XMM1
-        MOVQ_RX RAX XMM0
-      canonNan RAX
-      storeStack RAX k AT_DOUBLE
-  else
-    LI RDI op
-    loadStack RSI k
-    callHelper H_UNOP
-    storeStack RAX k (if op = Op.NOT then AT_BOOL else AT_UNKNOWN)
+  if s = S_INT then genUnopInt op d
+  else if s = S_BOOL then genUnopBool d
+  else if s = S_DOUBLE then genUnopDouble op d
+  else genUnopGeneric op d
 
 def genCondJump (pc op : Nat) (d : Int) (target : Nat) : JM Unit := do
   let k := d - 1
@@ -955,6 +980,72 @@ def clearPcMap (a : Nat) : Nat → JM Unit
 def constVal (v : BitVec 64) : BitVec 64 :=
   if v >>> 48 = 0xFFF9#64 then INT_BOX ||| (v.setWidth 32).setWidth 64 else v
 
+def genConst (v : BitVec 64) (d : Int) : JM Unit := do
+  let t := if v >>> 48 = 0xFFF9#64 then AT_INT else if v >>> 48 < 0xFFF9#64 then AT_DOUBLE
+    else if v = V_TRUE ∨ v = V_FALSE then AT_BOOL else AT_UNKNOWN
+  LI T0 (constVal v).toInt
+  storeStack T0 d t
+
+def genDup (d : Int) : JM Unit := do
+  loadStack T0 (d - 1)
+  STORE R_SLOTS (← stackOff d) T0
+  modify fun s => { s with stype := s.stype.set d.toNat (s.stype.getD (d - 1).toNat 0),
+                           ssrc := s.ssrc.set d.toNat (s.ssrc.getD (d - 1).toNat (-1)) }
+
+def genDup2 (d : Int) : JM Unit := do
+  loadStack T0 (d - 2)
+  STORE R_SLOTS (← stackOff d) T0
+  modify fun s => { s with stype := s.stype.set d.toNat (s.stype.getD (d - 2).toNat 0),
+                           ssrc := s.ssrc.set d.toNat (s.ssrc.getD (d - 2).toNat (-1)) }
+  loadStack T0 (d - 1)
+  STORE R_SLOTS (← stackOff (d + 1)) T0
+  modify fun s => { s with
+    stype := s.stype.set (d + 1).toNat (s.stype.getD (d - 1).toNat 0),
+    ssrc := s.ssrc.set (d + 1).toNat (s.ssrc.getD (d - 1).toNat (-1)) }
+
+def genGetLocal (l : Nat) (d : Int) : JM Unit := do
+  LOAD T0 R_SLOTS (localOff l)
+  STORE R_SLOTS (← stackOff d) T0
+  modify fun s => { s with stype := s.stype.set d.toNat (s.ltype.getD l 0),
+                           ssrc := s.ssrc.set d.toNat l }
+
+def genSetLocal (l : Nat) (d : Int) : JM Unit := do
+  loadStack T0 (d - 1)
+  STORE R_SLOTS (localOff l) T0
+  modify fun s => { s with
+    ssrc := (List.range s.ssrc.length).map fun (k : Nat) =>
+      if (k : Int) < d - 1 ∧ s.ssrc.getD k (-1) = (l : Int) then -1 else s.ssrc.getD k (-1)
+    ltype := s.ltype.set l (s.stype.getD (d - 1).toNat 0) }
+
+def genGetGlobal (g : Nat) (d : Int) : JM Unit := do
+  LOAD T0 R_GLOBALS (g * 8)
+  storeStack T0 d AT_UNKNOWN
+
+def genSetGlobal (g : Nat) (d : Int) : JM Unit := do
+  loadStack T0 (d - 1)
+  STORE R_GLOBALS (g * 8) T0
+
+def genCall (argc : Nat) (d : Int) : JM Unit := do
+  let k := d - 1 - argc
+  MOV RDI R_FRAME
+  LI RSI ((← read).fc.nlocals + k)
+  LI RDX argc
+  callHelper H_CALL
+  storeStack RAX k AT_UNKNOWN
+
+def genReturn (d : Int) : JM Unit := do
+  loadStack RAX (d - 1)
+  STORE R_FRAME F_RET RAX
+  ALU ALU_XOR 0 RAX RAX
+  jumpBack (← get).epilogue
+
+def genNewArray (n : Nat) (d : Int) : JM Unit := do
+  let k := d - n
+  LEA RDI R_SLOTS (← stackOff k)
+  LI RSI n
+  callHelper H_NEW_ARRAY
+  storeStack RAX k AT_UNKNOWN
+
 /-- The code of the instruction `op` at `pc` (operand stack depth `d`). Returns the size of a
 conditional jump fused into it (or `0`). -/
 def genInsn (pc op : Nat) (d : Int) : JM Nat := do
@@ -965,67 +1056,19 @@ def genInsn (pc op : Nat) (d : Int) : JM Nat := do
   if collectsFeedback op ∧ fbAt i pc = 0 then
     deoptIf none
     return 0
-  if op = Sep.Op.CONST then
-    let v := i.consts.getD u16 0
-    let t := if v >>> 48 = 0xFFF9#64 then AT_INT else if v >>> 48 < 0xFFF9#64 then AT_DOUBLE
-      else if v = V_TRUE ∨ v = V_FALSE then AT_BOOL else AT_UNKNOWN
-    LI T0 (constVal v).toInt
-    storeStack T0 d t
+  if op = Sep.Op.CONST then genConst (i.consts.getD u16 0) d
   else if op = Sep.Op.POP then pure ()
-  else if op = Sep.Op.DUP then
-    loadStack T0 (d - 1)
-    STORE R_SLOTS (← stackOff d) T0
-    modify fun s => { s with stype := s.stype.set d.toNat (s.stype.getD (d - 1).toNat 0),
-                             ssrc := s.ssrc.set d.toNat (s.ssrc.getD (d - 1).toNat (-1)) }
-  else if op = Sep.Op.DUP2 then
-    loadStack T0 (d - 2)
-    STORE R_SLOTS (← stackOff d) T0
-    modify fun s => { s with stype := s.stype.set d.toNat (s.stype.getD (d - 2).toNat 0),
-                             ssrc := s.ssrc.set d.toNat (s.ssrc.getD (d - 2).toNat (-1)) }
-    loadStack T0 (d - 1)
-    STORE R_SLOTS (← stackOff (d + 1)) T0
-    modify fun s => { s with
-      stype := s.stype.set (d + 1).toNat (s.stype.getD (d - 1).toNat 0),
-      ssrc := s.ssrc.set (d + 1).toNat (s.ssrc.getD (d - 1).toNat (-1)) }
-  else if op = Sep.Op.GET_LOCAL then
-    LOAD T0 R_SLOTS (localOff u16)
-    STORE R_SLOTS (← stackOff d) T0
-    modify fun s => { s with stype := s.stype.set d.toNat (s.ltype.getD u16 0),
-                             ssrc := s.ssrc.set d.toNat u16 }
-  else if op = Sep.Op.SET_LOCAL then
-    loadStack T0 (d - 1)
-    STORE R_SLOTS (localOff u16) T0
-    modify fun s => { s with
-      ssrc := (List.range s.ssrc.length).map fun (k : Nat) =>
-        if (k : Int) < d - 1 ∧ s.ssrc.getD k (-1) = (u16 : Int) then -1 else s.ssrc.getD k (-1)
-      ltype := s.ltype.set u16 (s.stype.getD (d - 1).toNat 0) }
-  else if op = Sep.Op.GET_GLOBAL then
-    LOAD T0 R_GLOBALS (u16 * 8)
-    storeStack T0 d AT_UNKNOWN
-  else if op = Sep.Op.SET_GLOBAL then
-    loadStack T0 (d - 1)
-    STORE R_GLOBALS (u16 * 8) T0
+  else if op = Sep.Op.DUP then genDup d
+  else if op = Sep.Op.DUP2 then genDup2 d
+  else if op = Sep.Op.GET_LOCAL then genGetLocal u16 d
+  else if op = Sep.Op.SET_LOCAL then genSetLocal u16 d
+  else if op = Sep.Op.GET_GLOBAL then genGetGlobal u16 d
+  else if op = Sep.Op.SET_GLOBAL then genSetGlobal u16 d
   else if op = Sep.Op.JMP then jumpToPcIf none u16
   else if op = Sep.Op.JMP_IF_FALSE ∨ op = Sep.Op.JMP_IF_TRUE then genCondJump pc op d u16
-  else if op = Sep.Op.CALL then
-    let argc := fc.byte (pc + 1)
-    let k := d - 1 - argc
-    MOV RDI R_FRAME
-    LI RSI (fc.nlocals + k)
-    LI RDX argc
-    callHelper H_CALL
-    storeStack RAX k AT_UNKNOWN
-  else if op = Sep.Op.RETURN then
-    loadStack RAX (d - 1)
-    STORE R_FRAME F_RET RAX
-    ALU ALU_XOR 0 RAX RAX
-    jumpBack (← get).epilogue
-  else if op = Sep.Op.NEW_ARRAY then
-    let k := d - u16
-    LEA RDI R_SLOTS (← stackOff k)
-    LI RSI u16
-    callHelper H_NEW_ARRAY
-    storeStack RAX k AT_UNKNOWN
+  else if op = Sep.Op.CALL then genCall (fc.byte (pc + 1)) d
+  else if op = Sep.Op.RETURN then genReturn d
+  else if op = Sep.Op.NEW_ARRAY then genNewArray u16 d
   else if op = Sep.Op.GET_ELEM then genGetElem pc d
   else if op = Sep.Op.SET_ELEM then genSetElem pc d
   else if op = Sep.Op.GET_LENGTH then genGetLength pc d
