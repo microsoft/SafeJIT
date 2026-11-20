@@ -77,7 +77,7 @@ theorem xst_tacc (hx : XsE pm' G0 src bs n tb) {e1 : Em} {ls1 : List Loc} {L1 : 
   xstep Hc
   have m4 : (f .GPR)[4]! = G0[4]! - 48 := by xsreg; exact k4
   have m7 : (f .GPR)[7]! = G0[7]! := by xsreg; exact k13
-  have m6 : (f .GPR)[6]! = 0x4198a2#64 := by xsreg
+  have m6 : (f .GPR)[6]! = 0x41817c#64 := by xsreg
   clear hgpr
   generalize hG2 : f .GPR = G2 at *
   xstep Hc with S3 (v := G0[3]!)
@@ -101,7 +101,7 @@ theorem xst_tacc (hx : XsE pm' G0 src bs n tb) {e1 : Em} {ls1 : List Loc} {L1 : 
   ihave ⟨Hs, H246⟩ := (slots_split (b := G0[4]! - 1968) (stS n tb - 246) 246 (by bv_omega)).1 $$ Hs
   have c4 : (f .GPR)[4]! = G0[4]! := by xsreg; rw [m4]; bv_omega
   have c7 : (f .GPR)[7]! = G0[7]! := by xsreg; exact m7
-  have c6 : (f .GPR)[6]! = 0x4198a2#64 := by xsreg; exact m6
+  have c6 : (f .GPR)[6]! = 0x41817c#64 := by xsreg; exact m6
   have ck : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]! := by
     simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false]
     rintro j (rfl | rfl | rfl | rfl | rfl | rfl) <;> rw [hgpr] <;>

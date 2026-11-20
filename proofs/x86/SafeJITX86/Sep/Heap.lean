@@ -261,7 +261,7 @@ spec_holds gc_add_fn_spec := by
     bv_decide
   clear hzmm
   xstep Hc with Hfn (b := (0 : BitVec 8) + (0x05 : BitVec 8))
-    (d := (0 : BitVec 32) + (0x1d3a6 : BitVec 32)) (v := c)
+    (d := (0 : BitVec 32) + (0x283a6 : BitVec 32)) (v := c)
   all_goals try (simp only [gcFnsA_x86] at hdat hfit ⊢; mside)
   have hz : (f2 .ZMM)[0]!.extractLsb' 0 128 = c ++ p := by
     rw [hzmm]

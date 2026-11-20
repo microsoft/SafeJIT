@@ -31,7 +31,7 @@ def vmVars : IP := iprop(∃ a b : BitVec 64, ptsN &vm_stack#64 (.own 1) rwPerm 
   ptsN &vm_stack_end#64 (.own 1) rwPerm 8 b)
 /-- The interpreter's value stack: `vm_stack = p`, `vm_stack_end = p + 8 MiB`, and the block. -/
 def vmStackIs (p : Addr) : IP := iprop(ptsN &vm_stack#64 (.own 1) rwPerm 8 p ∗
-  ptsN &vm_stack_end#64 (.own 1) rwPerm 8 (p + 0x80b000#64) ∗ mblock p 0x80b000 (List.replicate 0x80b000 0))
+  ptsN &vm_stack_end#64 (.own 1) rwPerm 8 (p + 0x800000#64) ∗ mblock p 0x800000 (List.replicate 0x800000 0))
 
 /-- `vm_init()` (`0x405330`): allocate the value stack, install the natives and intern `"length"`. -/
 spec_theorem vm_init_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}

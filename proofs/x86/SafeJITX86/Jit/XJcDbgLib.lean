@@ -48,14 +48,14 @@ theorem xjd_ro_semi : RoHas 0x4198a0#64 (sb "  ;") := by decide +kernel
 /-- `0x4198a4`: `"   feedback="`. -/
 theorem xjd_ro_fbk : RoHas 0x4198a4#64 (sb "   feedback=") := by decide +kernel
 /-- The separators of the feedback list: `","` and `""`. -/
-theorem xjd_ro_com : RoHas 0x418119#64 (sb "," ++ [0]) := by decide +kernel
-theorem xjd_ro_emp : RoHas 0x418399#64 ([] ++ [0]) := by decide +kernel
+theorem xjd_ro_com : RoHas 0x4197f9#64 (sb "," ++ [0]) := by decide +kernel
+theorem xjd_ro_emp : RoHas 0x4197f8#64 ([] ++ [0]) := by decide +kernel
 
 /-- `0x419ba0`: the names of the feedback bits. -/
-def xjdNm : List (BitVec 64) := [0x4184d2, 0x419b80, 0x419b84, 0x419b89, 0x419b8d]
+def xjdNm : List (BitVec 64) := [0x419b7c, 0x419b80, 0x419b84, 0x419b89, 0x419b8d]
 def xjdNmS : List (List Byte) := [sb "int", sb "dbl", sb "bool", sb "arr", sb "other"]
 /-- `0x419c20`: `strategy_names`. -/
-def xjdSt : List (BitVec 64) := [0x419be8, 0x4184d2, 0x419bf0, 0x419b84, 0x4184b2, 0x419bfd]
+def xjdSt : List (BitVec 64) := [0x419be8, 0x419b7c, 0x419bf0, 0x419b84, 0x419bf7, 0x419bfd]
 def xjdStS : List (List Byte) :=
   [sb "generic", sb "int", sb "double", sb "bool", sb "array", sb "deopt"]
 
