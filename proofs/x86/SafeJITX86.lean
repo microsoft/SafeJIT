@@ -897,6 +897,14 @@ import SafeJITX86.Jit.XJcIterOpInv
 import SafeJITX86.Jit.XJcIterOpJmp
 import SafeJITX86.Jit.XJcIterOpPop
 import SafeJITX86.Jit.XJcOut
+import SafeJITX86.Jit.Intf.XJcDbg
+import SafeJITX86.Jit.XJcDbgBase
+import SafeJITX86.Jit.XJcDbgFtr
+import SafeJITX86.Jit.XJcDbgLib
+import SafeJITX86.Jit.XJcDbgRow
+import SafeJITX86.Jit.XJcDbgIns
+import SafeJITX86.Jit.XJcDbgLine
+import SafeJITX86.Jit.XJcDbg
 import SafeJITX86.Jit.Xh14LdBase
 import SafeJITX86.Jit.Xh14LdEpi
 import SafeJITX86.Jit.Xh14LdG1
