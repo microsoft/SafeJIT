@@ -118,6 +118,10 @@ abbrev noRes {α} : α → Regs → Prop := fun _ _ => True
 /-- The 32-bit result `x` in `eax`. -/
 abbrev eaxRes : Nat → Regs → Prop := fun x f' => (f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 x
 
+/-- A condition code `cc` (`none`: `CC_ALWAYS = -1`) as an `int` argument. -/
+abbrev ccW (cc : Option Nat) : BitVec 32 :=
+  match cc with | none => 0xffffffff#32 | some c => BitVec.ofNat 32 c
+
 /-- The register facts at the entry `a` of a generator. -/
 structure XGC (e : XGEnv) (f : Regs) (a : Addr) : Prop where
   cfg : Cfg f
