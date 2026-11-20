@@ -29,15 +29,35 @@ theorem xo_ex_deopt0_fail (i : JIn) (s : JS) (h : s.guards.length = 64) :
     (jexec (deoptIf none) i s).2.failed = true := by
   simp [deoptIf, jexec_bind, h, fail]
 
-theorem xo_ex_JMP (pc : Nat) (d : Int) (i : JIn) (s : JS) :
-    (jexec (genInsn pc Sep.Op.JMP d) i s).2 = { s with buf := s.buf ++ [0xe9, 0, 0, 0, 0], fix := s.fix ++ [(s.buf.length + 1, i.fc.u16 (pc + 1))] } := by
-  simp +decide [genInsn, jexec_bind, jexec_map, jumpToPcIf, branchFwd, put8, len, le32]
-
 theorem xo_set4_jmp (l : List Byte) (r : BitVec 32) :
     ((((l ++ [0xe9, 0, 0, 0, 0]).set (l.length + 1) (r.extractLsb' 0 8)).set (l.length + 1 + 1)
       (r.extractLsb' 8 8)).set (l.length + 1 + 2) (r.extractLsb' 16 8)).set (l.length + 1 + 3)
       (r.extractLsb' 24 8) = l ++ ([0xe9] ++ le32 r) := by
   simp only [Nat.add_assoc, Nat.reduceAdd, xb_set_app]
+  simp [le32]
+
+theorem xo_ex_JMP (pc : Nat) (d : Int) (i : JIn) (s : JS) (hj : ¬ xjHead i s (i.fc.u16 (pc + 1))) :
+    (jexec (genInsn pc Sep.Op.JMP d) i s).2 = { s with buf := s.buf ++ [0xe9, 0, 0, 0, 0], fix := s.fix ++ [(s.buf.length + 1, i.fc.u16 (pc + 1))] } := by
+  have e : (jexec (genInsn pc Sep.Op.JMP d) i s).2 = (jexec (jumpToPcIf none (i.fc.u16 (pc + 1))) i s).2 := by
+    simp +decide [genInsn, jexec_bind, jexec_map]
+  unfold xjHead at hj
+  rw [e]; simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read]
+  rw [if_neg hj]
+  simp [jexec_bind, branchFwd, put8, len, le32, jexec_map]
+
+theorem xo_ex_JMP_head (pc : Nat) (d : Int) (i : JIn) (s : JS) (hj : xjHead i s (i.fc.u16 (pc + 1))) :
+    (jexec (genInsn pc Sep.Op.JMP d) i s).2 = { s with buf := s.buf ++
+      ([0xe9] ++ le32 (relTo (s.buf.length + 1) (s.head.getD (i.fc.u16 (pc + 1)) (-1)).toNat)) } := by
+  have e : (jexec (genInsn pc Sep.Op.JMP d) i s).2 = (jexec (jumpToPcIf none (i.fc.u16 (pc + 1))) i s).2 := by
+    simp +decide [genInsn, jexec_bind, jexec_map]
+  unfold xjHead at hj
+  rw [e]; simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read]
+  rw [if_pos hj]
+  simp only [jexec_bind, patchTo, jexec_modify]
+  rw [jexec_branchFwd]
+  dsimp only [xjBrOp]
+  congr 1
+  rw [← xo_set4_jmp]
   simp [le32]
 
 /-- The code of `RETURN` after the load of the result. -/
@@ -47,7 +67,7 @@ def xoRetB (o : Nat) (ep : Nat) : List Byte :=
 theorem xo_ex_RETURN (pc : Nat) (d : Int) (i : JIn) (s : JS) :
     (jexec (genInsn pc Sep.Op.RETURN d) i s).2 = { s with buf := (s.buf ++ ldB RAX R_SLOTS ((i.fc.nlocals + (d - 1)) * 8) ++
       xoRetB (s.buf ++ ldB RAX R_SLOTS ((i.fc.nlocals + (d - 1)) * 8)).length s.epilogue) } := by
-  simp +decide [genInsn, jexec_bind, jexec_map, stackOff, loadStack, jumpBack, jumpFwd, branchFwd, put8, len, patchTo, ALU, jexec_emit, ALU_XOR, RAX]
+  simp +decide [genInsn, genReturn, jexec_bind, jexec_map, stackOff, loadStack, jumpBack, jumpFwd, branchFwd, put8, len, patchTo, ALU, jexec_emit, ALU_XOR, RAX]
   generalize ldB 0 R_SLOTS _ = L1
   have hE : emitB 0 0 49 0 false 0 0 = [49, 192] := by decide
   rw [hE, show le32 0#32 = [0, 0, 0, 0] from rfl]
@@ -76,7 +96,7 @@ theorem xo_seg_jmpg {i : JIn} {q : Nat} {s : JS} {g : Nat}
     · rw [c.2.2.2 nf (fun g hm h => by
         simp only [List.mem_append, List.mem_singleton] at hm
         rcases hm with hm | hm
-        · have := hs.2 _ hm; omega
+        · have := hs.2.1 _ hm; omega
         · omega)]
       rw [xb_getD_app_r (by omega), Nat.add_sub_cancel_left]
       rcases (by omega : k = 0) with rfl; rfl
@@ -100,7 +120,7 @@ theorem xo_seg_jmpf {i : JIn} {q : Nat} {s : JS} {t : Nat}
           rcases hm with hm | hm
           · have := hs.1 _ hm; simp at this; omega
           · cases hm; omega)
-        (fun g hm h => by have := hs.2 _ hm; omega)]
+        (fun g hm h => by have := hs.2.1 _ hm; omega)]
       rw [xb_getD_app_r (by omega), Nat.add_sub_cancel_left]
       rcases (by omega : k = 0) with rfl; rfl
     · rw [(c.2.1 (s.buf.length + 1) t (by simp) (by omega)).2]
@@ -131,17 +151,32 @@ variable {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {
 set_option maxRecDepth 100000
 
 spec_holds xwp_JMP := by
-  rw [xo_ex_JMP] at hc
-  obtain ⟨hpm, hj⟩ := xo_seg_jmpf hc hs.stB
-  iintro #Hx HK HR HVC
+  iintro #Hx HK #Ht HR HVC
   ihave ⟨%hx, #Hc⟩ := xo_ctx $$ Hx
   obtain ⟨hin, hfit, -, -⟩ := hx
-  have hlt := (hc.2 (s.buf.length + 4) (by omega) (by simp)).1
   have hlen := hin.2.2.2.2.2.2.2
-  iapply xo_wp_jmp hfit hj hr.1 hrip (by omega) hlab $$ Hc
-  iintro !> %g %⟨hcfg, hgpr, hripg⟩
+  ihave #L := xtyOk_ltV $$ Ht
   unfold xjKJ
-  iapply HK $$ %g %ls %st %⟨xb_regs_same hr hcfg hgpr, hripg, hls, hd, hpm⟩ HR HVC
+  by_cases hjh : xjHead ε.i s (ε.i.fc.u16 (pc + 1))
+  · rw [xo_ex_JMP_head _ _ _ _ hjh] at hc
+    have hj := XCF.seg hc rfl rfl rfl hs.stB (by simp)
+    have hlt := (hc.2 (s.buf.length + 4) (by omega) (by simp [le32])).1
+    have hhb := hs.2.2 (ε.i.fc.u16 (pc + 1))
+    have hh0 := hjh.1
+    have hdst : xjDest ε.i s (ε.i.fc.u16 (pc + 1)) = (s.head.getD (ε.i.fc.u16 (pc + 1)) (-1)).toNat :=
+      if_pos hjh
+    iapply xo_wp_jmp hfit hj hr.1 hrip (by omega) (by omega) $$ Hc
+    iintro !> %g %⟨hcfg, hgpr, hripg⟩
+    iapply HK $$ %s %g %ls %st %⟨rfl, xb_regs_same hr hcfg hgpr, by rw [hripg, hdst], hls, hd,
+      fun h => absurd hjh h⟩ L HR HVC
+  · rw [xo_ex_JMP _ _ _ _ hjh] at hc
+    obtain ⟨hpm, hj⟩ := xo_seg_jmpf hc hs.stB
+    have hlt := (hc.2 (s.buf.length + 4) (by omega) (by simp)).1
+    have hdst : xjDest ε.i s (ε.i.fc.u16 (pc + 1)) = xjLab ε.i (ε.i.fc.u16 (pc + 1)) := if_neg hjh
+    iapply xo_wp_jmp hfit hj hr.1 hrip (by omega) hlab $$ Hc
+    iintro !> %g %⟨hcfg, hgpr, hripg⟩
+    iapply HK $$ %s %g %ls %st %⟨rfl, xb_regs_same hr hcfg hgpr, by rw [hripg, hdst], hls, hd,
+      fun _ => hpm⟩ L HR HVC
 
 /-- **Loading stack entry `k` into `r`** (`mov r, [r_slots + 8 (nlocals + k)]`). -/
 theorem xo_wp_ldstkR {Φ0 : Byte → IP} {E : CoPset} {Φ' : Byte → IP}

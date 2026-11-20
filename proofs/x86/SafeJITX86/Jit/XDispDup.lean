@@ -18,7 +18,7 @@ theorem xj_ex_DUP (pc : Nat) (d : Int) (i : JIn) (s : JS) :
       buf := s.buf ++ ldB T0 R_SLOTS ((i.fc.nlocals + (d - 1)) * 8) ++ stB R_SLOTS ((i.fc.nlocals + d) * 8) T0,
       stype := s.stype.set d.toNat (s.stype.getD (d - 1).toNat 0),
       ssrc := s.ssrc.set d.toNat (s.ssrc.getD (d - 1).toNat (-1)) } := by
-  simp +decide [genInsn, jexec_bind, jexec_map, stackOff, loadStack]
+  simp +decide [genInsn, genDup, jexec_bind, jexec_map, stackOff, loadStack]
 
 section
 variable [G : EngineGS] [HG : HeapGS]

@@ -17,14 +17,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 theorem xo_ex_POP (pc : Nat) (d : Int) (i : JIn) (s : JS) :
     (jexec (genInsn pc Sep.Op.POP d) i s).2 = s := by
-  simp +decide [genInsn, jexec_map]
+  simp +decide [genInsn, genGetLocal, genSetLocal, genGetGlobal, genSetGlobal, genDup2, genDup, genConst, jexec_map]
 
 theorem xo_ex_GET_LOCAL (pc : Nat) (d : Int) (i : JIn) (s : JS) :
     (jexec (genInsn pc Sep.Op.GET_LOCAL d) i s).2 = { s with
       buf := s.buf ++ ldB T0 R_SLOTS (i.fc.u16 (pc + 1) * 8) ++ stB R_SLOTS ((i.fc.nlocals + d) * 8) T0,
       stype := s.stype.set d.toNat (s.ltype.getD (i.fc.u16 (pc + 1)) 0),
       ssrc := s.ssrc.set d.toNat (i.fc.u16 (pc + 1)) } := by
-  simp +decide [genInsn, jexec_bind, jexec_map, stackOff, localOff]
+  simp +decide [genInsn, genGetLocal, genSetLocal, genGetGlobal, genSetGlobal, genDup2, genDup, genConst, jexec_bind, jexec_map, stackOff, localOff]
 
 theorem xo_ex_SET_LOCAL (pc : Nat) (d : Int) (i : JIn) (s : JS) :
     (jexec (genInsn pc Sep.Op.SET_LOCAL d) i s).2 = { s with
@@ -32,18 +32,18 @@ theorem xo_ex_SET_LOCAL (pc : Nat) (d : Int) (i : JIn) (s : JS) :
       ssrc := (List.range s.ssrc.length).map fun (k : Nat) =>
         if (k : Int) < d - 1 ∧ s.ssrc.getD k (-1) = (i.fc.u16 (pc + 1) : Int) then -1 else s.ssrc.getD k (-1),
       ltype := s.ltype.set (i.fc.u16 (pc + 1)) (s.stype.getD (d - 1).toNat 0) } := by
-  simp +decide [genInsn, jexec_bind, jexec_map, stackOff, localOff, loadStack]
+  simp +decide [genInsn, genGetLocal, genSetLocal, genGetGlobal, genSetGlobal, genDup2, genDup, genConst, jexec_bind, jexec_map, stackOff, localOff, loadStack]
 
 theorem xo_ex_GET_GLOBAL (pc : Nat) (d : Int) (i : JIn) (s : JS) :
     (jexec (genInsn pc Sep.Op.GET_GLOBAL d) i s).2 = { s with
       buf := s.buf ++ ldB T0 R_GLOBALS (i.fc.u16 (pc + 1) * 8) ++ stB R_SLOTS ((i.fc.nlocals + d) * 8) T0,
       stype := s.stype.set d.toNat AT_UNKNOWN, ssrc := s.ssrc.set d.toNat (-1) } := by
-  simp +decide [genInsn, jexec_bind, jexec_map, stackOff, storeStack]
+  simp +decide [genInsn, genGetLocal, genSetLocal, genGetGlobal, genSetGlobal, genDup2, genDup, genConst, jexec_bind, jexec_map, stackOff, storeStack]
 
 theorem xo_ex_SET_GLOBAL (pc : Nat) (d : Int) (i : JIn) (s : JS) :
     (jexec (genInsn pc Sep.Op.SET_GLOBAL d) i s).2 = { s with
       buf := s.buf ++ ldB T0 R_SLOTS ((i.fc.nlocals + (d - 1)) * 8) ++ stB R_GLOBALS (i.fc.u16 (pc + 1) * 8) T0 } := by
-  simp +decide [genInsn, jexec_bind, jexec_map, stackOff, loadStack]
+  simp +decide [genInsn, genGetLocal, genSetLocal, genGetGlobal, genSetGlobal, genDup2, genDup, genConst, jexec_bind, jexec_map, stackOff, loadStack]
 
 theorem xo_ex_DUP2 (pc : Nat) (d : Int) (i : JIn) (s : JS) :
     (jexec (genInsn pc Sep.Op.DUP2 d) i s).2 = { s with
@@ -53,7 +53,7 @@ theorem xo_ex_DUP2 (pc : Nat) (d : Int) (i : JIn) (s : JS) :
         ((s.stype.set d.toNat (s.stype.getD (d - 2).toNat 0)).getD (d - 1).toNat 0),
       ssrc := (s.ssrc.set d.toNat (s.ssrc.getD (d - 2).toNat (-1))).set (d + 1).toNat
         ((s.ssrc.set d.toNat (s.ssrc.getD (d - 2).toNat (-1))).getD (d - 1).toNat (-1)) } := by
-  simp +decide [genInsn, jexec_bind, jexec_map, stackOff, loadStack]
+  simp +decide [genInsn, genGetLocal, genSetLocal, genGetGlobal, genSetGlobal, genDup2, genDup, genConst, jexec_bind, jexec_map, stackOff, loadStack]
 
 /-- The type `CONST` records for the constant `v`. -/
 def xoCT (v : BitVec 64) : Nat :=

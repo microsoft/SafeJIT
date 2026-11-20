@@ -55,7 +55,7 @@ spec_theorem xwp_BinF {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (
     (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
     (hc : XCF ε.i q s (jexec (genInsn pc op st.length) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genInsn pc op st.length) ε.i s).2 (st.length - 2) -∗
-      ▷ xjKJ ε Φ (ε.i.fc.u16 (pc + 2)) -∗
+      ▷ xjKJ ε Φ (ε.i.fc.u16 (pc + 2)) s.head -∗
       xjKD ε Φ q (jexec (genInsn pc op st.length) ε.i s).2 ls st -∗ xtyOk s ls st -∗
       xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}

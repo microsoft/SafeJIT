@@ -34,7 +34,7 @@ code of an instruction (`genInsn`, from the state `s`) is specified by lemmas of
 ```
 (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) (hls : ls.length = ε.i.fc.nlocals)
 (hs : XStW s) (hc : XCF ε.i q s (jexec (genInsn pc op d) ε.i s).2) :
-⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genInsn pc op d) ε.i s).2 n' -∗ [▷ xjKJ ε Φ t -∗]
+⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genInsn pc op d) ε.i s).2 n' -∗ [▷ xjKJ ε Φ t s.head -∗]
   [xjKD ε Φ q (jexec (genInsn pc op d) ε.i s).2 ls st -∗] xtyOk s ls st -∗ xjRes ε Φ ls st -∗
   ▷ VC -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
 ```
@@ -145,6 +145,13 @@ def xtyOk (s : JS) (ls st : List (BitVec 64)) : IP := iprop(
   □ (∀ j v, ⌜ls[j]? = some v⌝ → xtyV (s.ltype.getD j 0) v))
 instance {s ls st} : Persistent (xtyOk (G := G) (HG := HG) s ls st) := by
   unfold xtyOk; infer_instance
+/-- The type facts `lt` about the locals `ls`. -/
+def xltV (lt : List Nat) (ls : List (BitVec 64)) : IP :=
+  iprop(□ (∀ j v, ⌜ls[j]? = some v⌝ → xtyV (lt.getD j 0) v))
+instance {lt ls} : Persistent (xltV (G := G) (HG := HG) lt ls) := by
+  unfold xltV; infer_instance
+theorem xtyOk_ltV {s : JS} {ls st} : xtyOk (G := G) (HG := HG) s ls st ⊢ xltV s.ltype ls := by
+  unfold xtyOk xltV; iintro ⟨-, -, #H⟩; iexact H
 
 /-! ## The resources -/
 
@@ -215,12 +222,14 @@ def xjKF (ε : XJEnv) (Φ : Byte → IP) (s : JS) (n : Nat) : IP := iprop(
     xtyOk s ls st -∗ xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
     WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }})
 
-/-- The code of the bytecode `t` (a jump target, so no type information is needed). -/
-def xjKJ (ε : XJEnv) (Φ : Byte → IP) (t : Nat) : IP := iprop(
-  ∀ (f : Regs) (ls st : List (BitVec 64)),
-    ⌜XRegsOk ε f ∧ f .RIP = jpc ε.B (xjLab ε.i t) ∧ ls.length = ε.i.fc.nlocals ∧
-      ε.i.fc.depthAt t = st.length ∧ 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1)⌝ -∗
-    xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
+/-- A jump from a state `s` with the loop heads `hd` to the bytecode `t` (a jump target): to the
+head of `t` if `s`'s local types imply its loop facts (`xjHead`), else to its entry. Only the types
+of the locals are needed. -/
+def xjKJ (ε : XJEnv) (Φ : Byte → IP) (t : Nat) (hd : List Int) : IP := iprop(
+  ∀ (s : JS) (f : Regs) (ls st : List (BitVec 64)),
+    ⌜s.head = hd ∧ XRegsOk ε f ∧ f .RIP = jpc ε.B (xjDest ε.i s t) ∧ ls.length = ε.i.fc.nlocals ∧
+      ε.i.fc.depthAt t = st.length ∧ (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗
+    xltV s.ltype ls -∗ xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
     WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }})
 
 /-- The deopt stub `q` of the current instruction (it exists if the instruction has guards):

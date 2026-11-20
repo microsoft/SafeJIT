@@ -46,7 +46,7 @@ def xbUnIntPre (op : Nat) (k : Int) : JM Unit := do
 theorem jexec_genUnop_int {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hst : strategy i pc = S_INT) :
     (jexec (genUnop pc op d) i s).2 = (jexec (xbUnIntPre op (d - 1) >>= fun _ =>
       storeStack RAX (d - 1) (if op = Op.NOT then AT_BOOL else AT_INT)) i s).2 := by
-  simp only [genUnop, jexec_bind, jexec_read, hst, xbUnIntPre, xbUnIntOp, xbUnIntCore, bind_assoc, if_true]
+  simp only [genUnop, genUnopInt, jexec_bind, jexec_read, hst, xbUnIntPre, xbUnIntOp, xbUnIntCore, bind_assoc, if_true]
   by_cases h : op = Op.NOT
   · simp [h, jexec_bind]
   · simp only [h, if_false]
@@ -62,7 +62,7 @@ theorem jexec_genUnop_int {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hst : stra
 theorem jexec_genUnop_bool {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hst : strategy i pc = S_BOOL) :
     (jexec (genUnop pc op d) i s).2 =
       (jexec (xbUnBoolPre (d - 1) >>= fun _ => storeStack RAX (d - 1) AT_BOOL) i s).2 := by
-  simp only [genUnop, jexec_bind, jexec_read, hst, xbUnBoolPre, bind_assoc]
+  simp only [genUnop, genUnopBool, jexec_bind, jexec_read, hst, xbUnBoolPre, bind_assoc]
   simp [S_BOOL, S_INT, jexec_bind]
 
 section

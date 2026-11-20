@@ -29,7 +29,7 @@ spec_theorem xwp_CJ {op : Nat} {v : BitVec 64} (hop : op = Sep.Op.JMP_IF_FALSE �
     (hc : XCF ε.i q s (jexec (genInsn pc op ((st ++ [v]).length : Int)) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKD ε Φ q (jexec (genInsn pc op ((st ++ [v]).length : Int)) ε.i s).2 ls (st ++ [v]) -∗
       xjKF ε Φ (jexec (genInsn pc op ((st ++ [v]).length : Int)) ε.i s).2 st.length -∗
-      ▷ xjKJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ xtyOk s ls (st ++ [v]) -∗ xjRes ε Φ ls (st ++ [v]) -∗
+      ▷ xjKJ ε Φ (ε.i.fc.u16 (pc + 1)) s.head -∗ xtyOk s ls (st ++ [v]) -∗ xjRes ε Φ ls (st ++ [v]) -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
 
 /-- `CALL argc` on the stack `st ++ c :: args` with `args.length = argc` (calling back into the

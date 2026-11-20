@@ -32,14 +32,14 @@ theorem jexec_genUnop_gen {pc op : Nat} {d : Int} {i : JIn} {s : JS}
     (jexec (genUnop pc op d) i s).2 =
       (jexec (do xbUnPre op d; callHelper H_UNOP
                  storeStack RAX (d - 1) (if op = Op.NOT then AT_BOOL else AT_UNKNOWN)) i s).2 := by
-  simp only [genUnop, jexec_bind, jexec_read, hst.1, hst.2.1, hst.2.2, if_false, xbUnPre]
+  simp only [genUnop, genUnopGeneric, jexec_bind, jexec_read, hst.1, hst.2.1, hst.2.2, if_false, xbUnPre]
 
 theorem jexec_genBinop_gen {pc op : Nat} {d : Int} {i : JIn} {s : JS}
     (hst : strategy i pc ≠ S_INT ∧ strategy i pc ≠ S_DOUBLE) :
     (jexec (genBinop pc op d none) i s).2 =
       (jexec (do xbGenPre op d; callHelper H_BINOP
                  storeStack RAX (d - 2) (if isCompare op then AT_BOOL else AT_UNKNOWN)) i s).2 := by
-  simp only [genBinop, jexec_bind, jexec_read, hst.1, hst.2, if_false, xbGenPre]
+  simp only [genBinop, genBinopGeneric, jexec_bind, jexec_read, hst.1, hst.2, if_false, xbGenPre]
 
 theorem jexec_genBinop_genF {pc op : Nat} {d : Int} {i : JIn} {s : JS} {b t : Nat}
     (hst : strategy i pc ≠ S_INT ∧ strategy i pc ≠ S_DOUBLE) :
@@ -49,7 +49,7 @@ theorem jexec_genBinop_genF {pc op : Nat} {d : Int} {i : JIn} {s : JS} {b t : Na
         callHelper H_BINOP
         ALU ALU_CMP 1 RAX R_FALSE
         jumpToPcIf (some (if b = Sep.Op.JMP_IF_TRUE then CC_NE else CC_E)) t) i s).2 := by
-  simp only [genBinop, jexec_bind, jexec_read, hst.1, hst.2, if_false, xbGenPre, Option.map_some,
+  simp only [genBinop, genBinopGeneric, jexec_bind, jexec_read, hst.1, hst.2, if_false, xbGenPre, Option.map_some,
     Option.some.injEq]
 
 theorem xb_jexec_callHelper (h : Nat) (hh : h < 2) (i : JIn) (s : JS) :
@@ -60,8 +60,11 @@ theorem xb_jexec_callHelper (h : Nat) (hh : h < 2) (i : JIn) (s : JS) :
   all_goals first | omega | (simp [emitB, memB, rexOf, modOf, xjCallB, R_HELPERS, RSP]; try decide)
 
 theorem xap_jumpToPcIf (c t : Nat) : XAp (jumpToPcIf (some c) t) := fun i s => by
-  rw [xb_jexec_jumpToPcIf]
-  exact ⟨⟨_, rfl⟩, ⟨_, rfl, by simp⟩, ⟨[], by simp, by simp⟩, id⟩
+  by_cases hj : xjHead i s t
+  · rw [xb_jexec_jumpToPcIf_head _ _ _ _ hj]
+    exact ⟨⟨_, rfl⟩, ⟨[], by simp, by simp⟩, ⟨[], by simp, by simp⟩, id, rfl⟩
+  · rw [xb_jexec_jumpToPcIf _ _ _ _ hj]
+    exact ⟨⟨_, rfl⟩, ⟨_, rfl, by simp⟩, ⟨[], by simp, by simp⟩, id, rfl⟩
 
 theorem xap_callHelper (h : Nat) : XAp (callHelper h) := xap_emit _ _ _ _ _ _ _
 theorem xtk_callHelper (h : Nat) : XTk (callHelper h) := xtk_emit _ _ _ _ _ _ _
@@ -267,7 +270,7 @@ theorem xwp_binGenF [SafeJIT.Holds xwp_rtCall.Stmt] [SafeJIT.Holds rt_binop_spec
     (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
     (hc : XCF ε.i q s (jexec (genBinop pc op d (some (b, t))) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genBinop pc op d (some (b, t))) ε.i s).2 (d.toNat - 2) -∗
-      ▷ xjKJ ε Φ t -∗ xjKD ε Φ q (jexec (genBinop pc op d (some (b, t))) ε.i s).2 ls st -∗
+      ▷ xjKJ ε Φ t s.head -∗ xjKD ε Φ q (jexec (genBinop pc op d (some (b, t))) ε.i s).2 ls st -∗
       xtyOk s ls st -∗ xjRes ε Φ ls st -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   have hop' : 8 ≤ op ∧ op ≤ 26 := by
@@ -330,8 +333,10 @@ theorem xwp_binGenF [SafeJIT.Holds xwp_rtCall.Stmt] [SafeJIT.Holds rt_binop_spec
   isplit
   · iintro %g %⟨hrg, hripg, hpm⟩ HR
     ihave HR := xb_res_pop (k := (d - 2).toNat) (by omega) $$ HR
+    ihave Hty := xb_ty_W (XTyW.of_tys (ls := ls) (st := st) (k3.trans (k2.trans k1))) $$ Hty
+    ihave L := xtyOk_ltV $$ Hty
     unfold xjKJ
-    iapply HKJ $$ %g %ls %_ %⟨hrg, hripg, hls, by simp; omega, hpm⟩ HR
+    iapply HKJ $$ %_ %g %ls %_ %⟨x3.head.trans (x2.head.trans x1.head), hrg, hripg, hls, by simp; omega, hpm⟩ L HR
     inext; iexact HVC
   · iintro %g %⟨hrg, hripg⟩ HR
     ihave HR := xb_res_pop (k := (d - 2).toNat) (by omega) $$ HR

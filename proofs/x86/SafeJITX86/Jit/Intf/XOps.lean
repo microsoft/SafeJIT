@@ -85,7 +85,8 @@ spec_theorem xwp_JMP (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
     (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 1)) = st.length)
     (hlab : xjLab ε.i (ε.i.fc.u16 (pc + 1)) < 2 ^ 31) (hs : XStW s)
     (hc : XCF ε.i q s (jexec (genInsn pc Sep.Op.JMP (st.length : Int)) ε.i s).2) :
-    ⊢ xjCtx ε Φ -∗ ▷ xjKJ ε Φ (ε.i.fc.u16 (pc + 1)) -∗ xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
+    ⊢ xjCtx ε Φ -∗ ▷ xjKJ ε Φ (ε.i.fc.u16 (pc + 1)) s.head -∗ xtyOk s ls st -∗ xjRes ε Φ ls st -∗
+      ▷ VC (G := G) (J := x86Jit) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
 
 /-- `RETURN`: store the result into the frame and leave through the epilogue. -/

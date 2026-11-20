@@ -19,7 +19,7 @@ theorem xb_ext_patch {s0 s1 : JS} {a : Nat} (h : XExt s0 s1) (ha : s0.buf.length
   let r := relTo a s1.buf.length
   refine ⟨⟨(((bs.set (a - s0.buf.length) (r.extractLsb' 0 8)).set (a - s0.buf.length + 1) (r.extractLsb' 8 8)).set
     (a - s0.buf.length + 2) (r.extractLsb' 16 8)).set (a - s0.buf.length + 3) (r.extractLsb' 24 8), ?_⟩, ⟨fs, by simp [ef], fun f hm => ?_⟩, ⟨gs, by simp [eg], fun g hm => ?_⟩,
-    by simpa using hl⟩
+    by simpa [xbPatch] using hl⟩
   · obtain ⟨j, rfl⟩ : ∃ j, a = s0.buf.length + j := ⟨a - s0.buf.length, by omega⟩
     simp only [xbPatch, r]
     rw [eb]
@@ -28,7 +28,7 @@ theorem xb_ext_patch {s0 s1 : JS} {a : Nat} (h : XExt s0 s1) (ha : s0.buf.length
   · have := hg g hm; simp only [xbPatch_len]; omega
 
 theorem xb_ext_app (s : JS) (bs : List Byte) : XExt s { s with buf := s.buf ++ bs } :=
-  ⟨⟨bs, rfl⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id⟩
+  ⟨⟨bs, rfl⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id, rfl⟩
 
 theorem xap_xbIte (c : Nat) {thn els : JM Unit} (ht : XAp thn) (he : XAp els) :
     XAp (xbIte c thn els) := fun i s => by
@@ -218,7 +218,7 @@ theorem jexec_genUnop_dbl {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hst : stra
     (hop : op ≠ Op.TONUM) :
     (jexec (genUnop pc op d) i s).2 =
       (jexec (xbUnDblPre op (d - 1) >>= fun _ => storeStack RAX (d - 1) AT_DOUBLE) i s).2 := by
-  simp only [genUnop, jexec_bind, jexec_read, hst, xbUnDblPre, xbUnDblOp]
+  simp only [genUnop, genUnopDouble, jexec_bind, jexec_read, hst, xbUnDblPre, xbUnDblOp]
   simp only [S_DOUBLE, S_INT, S_BOOL, hop]
   by_cases h1 : op = Sep.Op.NEG
   · simp [h1, jexec_bind]
@@ -231,7 +231,7 @@ theorem jexec_genUnop_tonum {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hst : st
     (hop : op = Op.TONUM) :
     (jexec (genUnop pc op d) i s).2 = (jexec (xbUnTonum (s.stype.getD (d - 1).toNat 0) (d - 1)) i s).2 := by
   subst hop
-  simp only [genUnop, jexec_bind, jexec_read, hst, xbUnTonum, stypeAt]
+  simp only [genUnop, genUnopDouble, jexec_bind, jexec_read, hst, xbUnTonum, stypeAt]
   simp only [S_DOUBLE, S_INT, S_BOOL]
   simp [jexec_bind]
   split <;> simp [jexec_bind]
