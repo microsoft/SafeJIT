@@ -141,7 +141,7 @@ spec_holds main_spec := by
   · rw [if_pos (mn_jle_t (by
       rw [BitVec.le_def]; simp only [BitVec.toNat_ofNat]; omega))] at hrip
     unfold optSt
-    icases HO with ⟨%b, %thr, %md, -, Ht, Hm⟩
+    icases HO with ⟨%b, %thr, %md, %tj, %dj, %db, -, Ht, Hm, -, -, -⟩
     ihave #HΦ2 := HΦ $$ %(2 : Byte)
     subst hgpr
     iapply mn_usage hcfg hrip h4 h14 hal hsl hpa $$ Hc HC HA Hs Ht Hm HW HΦ2
@@ -168,10 +168,9 @@ spec_holds main_spec := by
     · exact mn_r12 _ _ _ (by rw [l7, h7]) hlen
     · rfl
   have hc : (Gr[6]! + 8).toNat + 8 * (t'.length + 1) < 2 ^ 64 := by bv_omega
-  have hnd' : ∀ x ∈ (e1, s) :: t', ¬ Dbg x.2 := by simpa using hnd
   ihave #HA2 := mn_argv_tl $$ HA
   ihave #HFA := mn_fa0 (pa := pa)
-  iapply mn_it hpr' hcfg hrip hg hal hsl hpa hc hnd' (mn_lat hpr' hal hsl hpa t') $$
+  iapply mn_it hpr' hcfg hrip hg hal hsl hpa hc (mn_lat hpr' hal hsl hpa t') $$
     Hc HV HP HC HΦ HA HA2 HFA HO HR HW Hs
   isplitl [HFo]; · iexact HFo
   isplitl [Hvv]; · iexact Hvv

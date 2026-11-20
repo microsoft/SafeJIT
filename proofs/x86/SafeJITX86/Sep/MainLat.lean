@@ -23,14 +23,6 @@ macro "mnside4" : tactic => `(tactic| first
   | exact writes_store _
   | exact hdat.store (n := 4) (by simp [bytesOf]) (by decide) _)
 
-set_option hygiene false in
-macro "mnside1" : tactic => `(tactic| first
-  | (simpa using (huser 0 (by simp [bytesOf])).canonical)
-  | (simpa using hdat.readable hfit rfl (n := 1) (off := 0) (by simp [bytesOf]))
-  | (simpa using hdat.writable hfit rfl (n := 1) (off := 0) (by simp [bytesOf]))
-  | exact writes_store _
-  | exact hdat.store (n := 1) (by simp [bytesOf]) (by decide) _)
-
 section lat
 variable [SafeJIT.Holds usage_spec.Stmt] [SafeJIT.Holds fprintf_spec.Stmt]
   [SafeJIT.Holds perror_spec.Stmt] [SafeJIT.Holds libc_exit_spec.Stmt]
@@ -49,7 +41,7 @@ theorem mn_thr {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : D
     (hcfg : Cfg f) (hrip : f .RIP = 0x4011d0#64)
     (hg : mnRg (f .GPR) S e1 c (mnHi c t.length) r av Gr[15]!)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat) (hpa : pa.r = true)
-    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64) (hnd : ∀ x ∈ t, ¬ Dbg x.2)
+    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64)
     (hk : 16 ≤ s.length)
     (IH : mnLatP E Φ S ra dq' pm' Gr pm pa av args fd0 af0 pos0 t) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗
@@ -62,7 +54,7 @@ theorem mn_thr {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : D
   have hm := mn_mW
   ihave #Hd := cstr_drop 16 hk $$ He
   unfold optSt
-  icases HO with ⟨%b, %thr, %md, Hb, Ht, Hm⟩
+  icases HO with ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩
   unfold rtWorld
   icases HW with ⟨%os, Hos, HSt, Her, HAl, HH, Hbn, Hed, Hsd⟩
   ihave ⟨HL, H6, Hr⟩ := (mn_take 6 (by omega) hsl).1 $$ Hs
@@ -116,12 +108,12 @@ theorem mn_thr {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : D
   xstep Hc
   ihave Ht : ptsN &opt+0x4#64 (.own 1) rwPerm 4 (G0[0]!.setWidth 32) $$ [Ht]
   · rw [ptsN_eq_bytes]; iexact Ht
-  ihave HO : optSt $$ [Hb Ht Hm]
-  · unfold optSt; iexists b, _, md; iframe
+  ihave HO : optSt $$ [Hb Ht Hm Htj Hdj Hdb]
+  · unfold optSt; iexists b, _, md, _, _, _; iframe
   ihave HW := mnW_mk $$ Hos HSt Her HAl HH Hbn Hed Hsd
   have hg3 : mnRg (f2 .GPR) S (f2 .GPR)[3]! c (mnHi c t.length) r av Gr[15]! := by
     rw [hgpr]; have h := hg2; rw [← hg2.2.1] at h; exact h
-  iapply IH f2 c r hcfg hrip hg3 hc hnd $$ Hc HV HP HC HΦ HA HT HF HO HR HW Hs HFr
+  iapply IH.1 f2 c r hcfg hrip hg3 hc $$ Hc HV HP HC HΦ HA HT HF HO HR HW Hs HFr
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 32000000 in
@@ -132,7 +124,7 @@ theorem mn_md {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
     (hcfg : Cfg f) (hrip : f .RIP = 0x401208#64)
     (hg : mnRg (f .GPR) S e1 c (mnHi c t.length) r av Gr[15]!)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat) (hpa : pa.r = true)
-    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64) (hnd : ∀ x ∈ t, ¬ Dbg x.2)
+    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64)
     (hk : 13 ≤ s.length)
     (IH : mnLatP E Φ S ra dq' pm' Gr pm pa av args fd0 af0 pos0 t) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗
@@ -145,7 +137,7 @@ theorem mn_md {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
   have hm := mn_mW
   ihave #Hd := cstr_drop 13 hk $$ He
   unfold optSt
-  icases HO with ⟨%b, %thr, %md, Hb, Ht, Hm⟩
+  icases HO with ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩
   unfold rtWorld
   icases HW with ⟨%os, Hos, HSt, Her, HAl, HH, Hbn, Hed, Hsd⟩
   ihave ⟨HL, H6, Hr⟩ := (mn_take 6 (by omega) hsl).1 $$ Hs
@@ -199,12 +191,12 @@ theorem mn_md {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
   xstep Hc
   ihave Hm : ptsN &opt+0x8#64 (.own 1) rwPerm 4 (G0[0]!.setWidth 32) $$ [Hm]
   · rw [ptsN_eq_bytes]; iexact Hm
-  ihave HO : optSt $$ [Hb Ht Hm]
-  · unfold optSt; iexists b, thr, _; iframe
+  ihave HO : optSt $$ [Hb Ht Hm Htj Hdj Hdb]
+  · unfold optSt; iexists b, thr, _, _, _, _; iframe
   ihave HW := mnW_mk $$ Hos HSt Her HAl HH Hbn Hed Hsd
   have hg3 : mnRg (f2 .GPR) S (f2 .GPR)[3]! c (mnHi c t.length) r av Gr[15]! := by
     rw [hgpr]; have h := hg2; rw [← hg2.2.1] at h; exact h
-  iapply IH f2 c r hcfg hrip hg3 hc hnd $$ Hc HV HP HC HΦ HA HT HF HO HR HW Hs HFr
+  iapply IH.1 f2 c r hcfg hrip hg3 hc $$ Hc HV HP HC HΦ HA HT HF HO HR HW Hs HFr
 
 /-- `0x401058`: `--no-jit`, `opt.no_jit = 0`. -/
 theorem mn_nj {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DFrac} {pm' : Perm}
@@ -212,7 +204,7 @@ theorem mn_nj {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
     {fd0 af0 : BitVec 32} {pos0 : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401058#64)
     (hg : mnRg (f .GPR) S (f .GPR)[3]! c (mnHi c t.length) r av Gr[15]!)
-    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64) (hnd : ∀ x ∈ t, ¬ Dbg x.2)
+    (hc : c.toNat + 8 * (t.length + 1) < 2 ^ 64)
     (IH : mnLatP E Φ S ra dq' pm' Gr pm pa av args fd0 af0 pos0 t) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗
       □ mnArgv pa av args -∗ □ mnArgv pa (c + 8) t -∗ □ mnFA pa r -∗
@@ -221,7 +213,7 @@ theorem mn_nj {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HV #HP #HC #HΦ #HA #HT #HF HO HR HW Hs HFr
   unfold optSt
-  icases HO with ⟨%b, %thr, %md, Hb, Ht, Hm⟩
+  icases HO with ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩
   ihave Hb : bytesQ &opt#64 (.own 1) rwPerm (bytesOf 1 b) $$ [Hb]
   · rw [← ptsN_eq_bytes]; iexact Hb
   generalize hG : f .GPR = G0 at *
@@ -229,9 +221,9 @@ theorem mn_nj {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
   all_goals (try mnside1)
   ihave Hb : ptsN &opt#64 (.own 1) rwPerm 1 0#8 $$ [Hb]
   · rw [ptsN_eq_bytes]; iexact Hb
-  ihave HO : optSt $$ [Hb Ht Hm]
-  · unfold optSt; iexists _, thr, md; iframe
-  iapply IH f c r hcfg hrip (by rw [hgpr]; exact hg) hc hnd $$ Hc HV HP HC HΦ HA HT HF HO HR HW Hs HFr
+  ihave HO : optSt $$ [Hb Ht Hm Htj Hdj Hdb]
+  · unfold optSt; iexists _, thr, md, _, _, _; iframe
+  iapply IH.1 f c r hcfg hrip (by rw [hgpr]; exact hg) hc $$ Hc HV HP HC HΦ HA HT HF HO HR HW Hs HFr
 
 end lat
 

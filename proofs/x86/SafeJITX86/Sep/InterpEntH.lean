@@ -77,7 +77,7 @@ theorem vb_jg20000 {d : Nat} (hd : d ≤ 20000) :
   generalize BitVec.ofNat 32 d = x at *
   bv_decide
 
-variable [SafeJIT.Holds jit_has_entry_spec.Stmt] [SafeJIT.Holds jit_enter_spec.Stmt]
+variable [SafeJIT.Holds jit_has_entry_spec.Stmt] [SafeJIT.Holds jit_enter_spec.Stmt] [SafeJIT.Holds fprintf_spec.Stmt]
   [SafeJIT.Holds jit_compile_spec.Stmt] [SafeJIT.Holds rt_binop_spec.Stmt]
   [SafeJIT.Holds rt_unop_spec.Stmt] [SafeJIT.Holds rt_truthy_spec.Stmt]
   [SafeJIT.Holds rt_get_length_spec.Stmt] [SafeJIT.Holds rt_get_prop_spec.Stmt]
@@ -114,8 +114,8 @@ theorem vb_pfn {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p
   have hnl := hw.1.2.2.1
   have hms := hw.1.2.2.2.1
   ihave ⟨Ha, HD, Hfc⟩ := vbFrI_open (HG := HG1) $$ Hfr
-  ihave ⟨%hro, #HEe, -⟩ := (show vmRo A.Ee A.ob ⊢ iprop(⌜A.ob.length = 16 ∧ A.ob.getD 12 0 = 0 ∧
-      A.Ee.toNat % 8 = 0 ∧ A.Ee.toNat ≤ 2 ^ 47 ∧ A.ob.getD 13 0 = 0⌝ ∗
+  ihave ⟨%hro, #HEe, -⟩ := (show vmRo A.Ee A.ob ⊢ iprop(⌜A.ob.length = 16 ∧
+      A.Ee.toNat % 8 = 0 ∧ A.Ee.toNat ≤ 2 ^ 47⌝ ∗
       ptsN &vm_stack_end#64 .discard rwPerm 8 A.Ee ∗ True) by
     unfold vmRo; iintro ⟨%h, H, -⟩; iframe H; ipureintro; exact h) $$ HRo
   unfold cdIs

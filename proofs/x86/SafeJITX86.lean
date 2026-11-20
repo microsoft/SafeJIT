@@ -560,6 +560,7 @@ import SafeJITX86.Sep.InterpBinT
 import SafeJITX86.Sep.InterpCall
 import SafeJITX86.Sep.InterpCode
 import SafeJITX86.Sep.InterpDeopt
+import SafeJITX86.Sep.InterpTrace
 import SafeJITX86.Sep.InterpDisp
 import SafeJITX86.Sep.InterpDupPair
 import SafeJITX86.Sep.InterpElem

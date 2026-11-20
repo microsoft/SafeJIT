@@ -416,7 +416,7 @@ theorem mn_perr {E : CoPset} {Φ : Byte → IP} {f : Regs} {S a : Addr} {pm pa :
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a5]
   have k7 : (f .GPR)[7]! = a := by
     rw [hgpr, e6]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h13]
-  have M := perror_spec (E := E) (Φ := Φ) (os := os) (pe := pe) (dqe := .own 1) (dqs := .discard)
+  have M := perror_spec (E := E) (Φ := Φ) (os := os) (pe := pe) (dqe := .discard) (dqs := .discard)
     (ps := pa) (s := s) (pm := pm) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     hcfg hrip rfl (by rw [k4]; bv_omega) (by rw [k4]; bv_omega) hpe0 hpa (by omega) hpm
   rw [k4, k7] at M

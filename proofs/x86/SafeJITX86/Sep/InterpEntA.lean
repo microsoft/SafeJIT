@@ -283,6 +283,7 @@ theorem vb_presume {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct
   isplitl []; · iexact Ho
   iexact Hcs
 
+variable [SafeJIT.Holds fprintf_spec.Stmt] in
 set_option maxHeartbeats 16000000 in
 /-- `0x405530`: after a deoptimization of JIT code entered at `pc = 0`, record it with
 `handle_deopt` and resume the loop at the frame's `pc` and `sp`. -/
@@ -299,7 +300,10 @@ theorem vb_pdeopt {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
       vbFrP (HG := HG1) HG0 E Φ A p fi -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have hsl := hfx.sl
   have hal := hfx.al
-  have hW : 17 ≤ vcW A.nj A.d := by unfold vcW vcF; omega
+  have hpc := depth_pc hs.2.1
+  have hlen := hfx.fx.wf.2.1
+  have hW : 214 ≤ vcW A.nj A.d := by unfold vcW vcF vcR jcW; omega
+  have hop : fi.fc.byte pc < 45 := (wf_at hfx.fx.wf hs.2.1).1
   iintro #HX #IH Hpc Hsp H40 Hv Hsl HW Hfr
   ihave #HC := vbCx_C $$ HX
   ihave #HRo := vbCx_Ro $$ HX
@@ -309,10 +313,10 @@ theorem vb_pdeopt {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
   unfold vbFrP
   icases Hfr with ⟨Ht0, Hrs, #Ho, #Hcs, Ha, H70, Hp, H50, Hsv, Hst, HGl, HJ, HD, Hra, K⟩
   ihave Hst := slots_mvk (a := A.S - BitVec.ofNat 64 (8 * vcW A.nj A.d))
-    (k := vcW A.nj A.d - 15) (k' := (vcW A.nj A.d - 17) + (1 + 1)) rfl (by omega) $$ Hst
+    (k := vcW A.nj A.d - 15) (k' := (vcW A.nj A.d - 214) + (198 + 1)) rfl (by omega) $$ Hst
   ihave ⟨Hlo, Hst⟩ := (slots_split (a := A.S - BitVec.ofNat 64 (8 * vcW A.nj A.d))
-    (b := A.S - 136) (vcW A.nj A.d - 17) (1 + 1) (by bv_omega)).1 $$ Hst
-  ihave ⟨H136, Hr⟩ := (slots_split (a := A.S - 136) (b := A.S - 128) 1 1 (by bv_omega)).1 $$ Hst
+    (b := A.S - 1712) (vcW A.nj A.d - 214) (198 + 1) (by bv_omega)).1 $$ Hst
+  ihave ⟨H136, Hr⟩ := (slots_split (a := A.S - 1712) (b := A.S - 128) 198 1 (by bv_omega)).1 $$ Hst
   ihave ⟨⟨%w8, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (A.S - 128) w8]
   generalize hG : f .GPR = Gr at *
@@ -329,22 +333,25 @@ theorem vb_pdeopt {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct}
   have h7c : (f .GPR)[7]! = A.S - 0x58 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, h4]
     bv_omega
-  have M := vb_hdeopt (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
-    (Ee := A.Ee) (ob := A.ob) (p := p) (fi := fi) hcfg hrip rfl h7c
+  have M := vb_hdeopt (E := E) (Φ := Φ) (ra := ra1) (pm := A.pm)
+    (Ee := A.Ee) (ob := A.ob) (p := p) (fi := fi) (pc := pc) hcfg hrip h7c
+    (by rw [h4c]; bv_omega) (by rw [h4c]; unfold vcW vcF vcR jcW at hsl; bv_omega) hpc (by omega) hop
   rw [h4c] at M
-  iapply M $$ Hhd HRo Ho Hp [H136] HW Hr
+  iapply M $$ Hhd HRo HC Ho Hp [Hpc] [H136] HW Hr
+  · iapply ptsN_mv (by bv_omega) $$ Hpc
   · iapply slots_mv (by bv_omega) $$ H136
-  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨Hp, H136, HW⟩ Hr
+  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨Hp, Hpc, H136, HW⟩ Hr
+  ihave Hpc := ptsN_mv (show A.S - 0x58 + 16#64 = A.S - 0x48 by bv_omega) $$ Hpc
   subst hra1
   have q4 : (f3 .GPR)[4]! = A.S - 0x78 := by rw [h43]; bv_omega
   try simp only [bytesAt]
-  ihave Hst := slots_cat (a := A.S - 136) (b := A.S - 128) 1 1 (by bv_omega) $$ [H136] [Hr]
+  ihave Hst := slots_cat (a := A.S - 1712) (b := A.S - 128) 198 1 (by bv_omega) $$ [H136] [Hr]
   · iapply slots_mv (by bv_omega) $$ H136
   · rw [← bytesOf_qword]; ihave H := ptsN_of_bytes $$ Hr; iapply slots_of_ptsN $$ H
   ihave Hst := slots_cat (a := A.S - BitVec.ofNat 64 (8 * vcW A.nj A.d))
-    (b := A.S - 136) (vcW A.nj A.d - 17) (1 + 1) (by bv_omega) $$ Hlo Hst
+    (b := A.S - 1712) (vcW A.nj A.d - 214) (198 + 1) (by bv_omega) $$ Hlo Hst
   ihave Hst := slots_mvk (a := A.S - BitVec.ofNat 64 (8 * vcW A.nj A.d))
-    (k := (vcW A.nj A.d - 17) + (1 + 1)) (k' := vcW A.nj A.d - 15) rfl (by omega) $$ Hst
+    (k := (vcW A.nj A.d - 214) + (198 + 1)) (k' := vcW A.nj A.d - 15) rfl (by omega) $$ Hst
   iapply vb_presume (HG1 := HG1) hfx hcfg3 q4 hrip3 hs $$ HX IH Hpc Hsp H40 Hv Hsl HW
   unfold vbFrP
   iframe

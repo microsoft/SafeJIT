@@ -166,7 +166,7 @@ theorem mn_fin {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : D
   ipureintro; exact ⟨ho.of_same hs1, he.of_same hs1, hpo0, hpe0⟩
 
 theorem mn_vmRo {Ee : Addr} {ob : List Byte} : vmRo Ee ob ⊢
-    ⌜ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ Ee.toNat % 8 = 0 ∧ Ee.toNat ≤ 2 ^ 47 ∧ ob.getD 13 0 = 0⌝ ∗
+    ⌜ob.length = 16 ∧ Ee.toNat % 8 = 0 ∧ Ee.toNat ≤ 2 ^ 47⌝ ∗
       ptsN &vm_stack#64 .discard rwPerm 8 (Ee - 0x800000#64) := by
   unfold vmRo; iintro ⟨%h, -, -, H⟩; iframe H; ipureintro; exact h
 
@@ -261,7 +261,7 @@ theorem mn_cp {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
     (h13 : (f .GPR)[13]! = a) (h12 : (f .GPR)[12]! = buf)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat)
     (hBE : Ee - 0x800000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x800000 = Ee.toNat)
-    (hob : ob.getD 14 0 = 0) (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0)
+    (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0)
     (hbs : bs.length ≤ 2 ^ 30) (hb0 : 0 < buf.toNat) (hbe : buf.toNat + bs.length < 2 ^ 64) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ vmRo Ee ob -∗
       □ cstrQ a .discard pf fname -∗ bytesAt buf rwPerm (bs ++ [0]) -∗ cpVars -∗
@@ -298,14 +298,14 @@ theorem mn_cp {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
   · rw [← bytesOf_qword]; iexact Hr
   unfold CP
   iapply HP $$ %E %Φ %ra1 %(.own 1) %rwPerm %f %pm %pf %ob %bs %fname
-    %⟨hcfg, hrip, rfl, by rw [k4]; bv_omega, by rw [k4]; bv_omega, hro.1, hob, hbs, hfp, hfn,
-      by rw [k6]; exact ha, by rw [k7]; exact hb0, by rw [k7]; exact hbe⟩ HC HΦ1 Ho [] [Hb] Hcv [Hv8] HW HGl [H0]
+    %⟨hcfg, hrip, rfl, by rw [k4]; bv_omega, by rw [k4]; bv_omega, hro.1, hbs, hfp, hfn,
+      by rw [k6]; exact ha, by rw [k7]; exact hb0, by rw [k7]; exact hbe⟩ HC HΦ1 Ho [] [Hb] Hcv [Hv8] HW HGl HJ [H0]
   · rw [k6]; iexact Hn
   · rw [k7]; iexact Hb
   · rw [k4]; iexact Hv8
   · rw [k4]; iexact H0
   rw [k4]
-  iintro %f %hx ⟨#Hv, Hv8, HW, HGl⟩ H0
+  iintro %f %hx ⟨#Hv, Hv8, HW, HGl, HJ⟩ H0
   obtain ⟨hcfg, hrip, h41, hcs⟩ := hx
   rw [hra1] at hrip
   have j15 : (f .GPR)[15]! = Gr[15]! := (hcs 15 (by simp [calleeSaved])).trans k15

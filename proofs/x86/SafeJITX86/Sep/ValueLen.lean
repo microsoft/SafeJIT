@@ -100,7 +100,7 @@ theorem len_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Add
   generalize hG : f .GPR = Gr at *
   iintro #HC #Hv Hs HW HΦ
   ihave #HC2 := rtCtx_tr $$ HC
-  icases HC2 with ⟨%hpm, #Ht, #Hro, -⟩
+  icases HC2 with ⟨%hpm, #Ht, #Hro⟩
   ihave #Hc := rt_len_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
   ihave #HF := roImg_fmt $$ Hro

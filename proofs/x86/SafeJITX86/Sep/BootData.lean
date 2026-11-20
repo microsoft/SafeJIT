@@ -22,7 +22,7 @@ theorem bt_top {p : Perm} {L : List Byte} (hL : BtL L) {X : Nat} (h : X = 0x4026
   ihave ⟨H1, -⟩ := (bytesQ_append _ _ _).1 $$ H
   iexact H1
 
-theorem bt_mW : mW = 3882630 := by decide +kernel
+theorem bt_mW : mW = 3908534 := by decide +kernel
 
 section heap2
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
@@ -46,7 +46,7 @@ theorem bt_seg3_boot {L : List Byte} (hL : BtL L) (fs : List Byte → Option (Li
   imod bytesQ_persist _ _ _ $$ Hdb with #Hdb
   ihave ⟨Hgl, H⟩ := bt_cut hL _ &gc_limit#64 (bytesOf 8 (100000 : BitVec (8 * 8))) (by decide) (by decide)
     (by decide +kernel) $$ H
-  ihave ⟨Ho, H⟩ := bt_cut hL _ &opt#64 (optOb 1 200 8) (by decide) (by decide) (by decide +kernel) $$ H
+  ihave ⟨Ho, H⟩ := bt_cut hL _ &opt#64 (optOb 1 200 8 0 0 0) (by decide) (by decide) (by decide +kernel) $$ H
   ihave ⟨Wpe, H⟩ := bt_cut hL _ &stderr#64 (bytesOf 8 (&files+0x2030#64)) (by decide) (by decide)
     (by decide +kernel) $$ H
   imod bytesQ_persist _ _ _ $$ Wpe with Wpe

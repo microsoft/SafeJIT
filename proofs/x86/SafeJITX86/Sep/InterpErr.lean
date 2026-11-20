@@ -75,7 +75,7 @@ theorem vb_tyerr {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Ad
   generalize hG : f .GPR = Gr at *
   iintro #HC #Hv Hs HW HΦ
   ihave #HC2 := rtCtx_tr $$ HC
-  icases HC2 with ⟨%hpm, #Ht, #Hro, -⟩
+  icases HC2 with ⟨%hpm, #Ht, #Hro⟩
   ihave #Hc := vcb_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
   ihave #HF := roImg_fmt $$ Hro
@@ -157,7 +157,7 @@ theorem vb_ovf {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Addr
   generalize hG : f .GPR = Gr at *
   iintro #HC Hs HW HΦ
   ihave #HC2 := rtCtx_tr $$ HC
-  icases HC2 with ⟨%hpm, #Ht, #Hro, -⟩
+  icases HC2 with ⟨%hpm, #Ht, #Hro⟩
   ihave #Hc := vcb_code $$ Ht
   ihave #HB := vb_ovf_ro $$ Hro
   ihave ⟨Hs, H1⟩ := (slots_split (a := sp - 1576) (b := sp - 8) 196 1 (by bv_omega)).1 $$ Hs

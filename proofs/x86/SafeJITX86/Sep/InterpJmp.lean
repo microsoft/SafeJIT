@@ -17,6 +17,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 
 variable [SafeJIT.Holds jit_has_entry_spec.Stmt] [SafeJIT.Holds jit_enter_spec.Stmt]
+variable [SafeJIT.Holds fprintf_spec.Stmt]
   [SafeJIT.Holds jit_compile_spec.Stmt]
 
 set_option maxRecDepth 100000
@@ -179,7 +180,7 @@ theorem vb_jcomp {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} 
   clear hk3 qs
   obtain ⟨jn, hjn⟩ : ∃ x, (f3 .GPR)[0]! = x := ⟨_, rfl⟩
   rw [hjn]
-  ihave ⟨Hb, Hcl⟩ := vb_rtWorld_fn $$ Ho HW
+  ihave ⟨Hb, Hcl⟩ := rtWorld_fnX $$ Ho HW
   unfold fnBody
   icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, -, Hn, #Hcs⟩
   rw [ptsN_eq_bytes 8 (p + 104#64) j]
@@ -207,8 +208,8 @@ theorem vb_jcomp {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} 
       rw [hjn] at hz; intro h; subst h; simp at hz
     ihave #Hjc := vb_jitOk_code hj0 $$ Hjo
     iapply vb_jtry hfx hR4 r3 r7 ht htg hs hrip $$ HX IH Hjc Hj [Hcl Hfb Hca Hlo Hde Hn] Hv Hsl Hfr
-    iintro %j' Hj Hjo
-    iapply Hcl
+    iapply wX_mono $$ Hcl
+    unfold jitW; iintro ⟨%j', Hj, Hjo⟩
     iexists fb, calls, loops, deopts, j', nb; iframe; isplitr; · ipureintro; exact hfb
     iexact Hcs
   · have hj0 : jn = 0 := by
@@ -232,7 +233,7 @@ theorem vb_jcomp {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} 
     isplitr; · ipureintro; exact hs
     iapply vbFrW_close
     iframe Hfr
-    iapply Hcl
+    iapply wX_close $$ Hcl
     iexists fb, calls, loops, deopts, jn, _; iframe; isplitr; · ipureintro; exact hfb
     iexact Hcs
 
@@ -297,7 +298,7 @@ theorem vb_jmp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
     iframe
     ipureintro; exact hs
   ihave ⟨HW, Hfr⟩ := vbFrW_open (HG := HG1) $$ Hfr
-  ihave ⟨Hb, Hcl⟩ := vb_rtWorld_fn $$ Ho HW
+  ihave ⟨Hb, Hcl⟩ := rtWorld_fnX $$ Ho HW
   unfold fnBody
   icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nb, %hfb, Hfb, Hca, Hlo, Hde, Hj, Hjo, Hn, #Hcs⟩
   rw [ptsN_eq_bytes 1 (p + 112#64) nb]
@@ -318,7 +319,7 @@ theorem vb_jmp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
     isplitr; · ipureintro; exact hs
     iapply vbFrW_close
     iframe Hfr
-    iapply Hcl
+    iapply wX_close $$ Hcl
     iexists fb, calls, loops, deopts, j, nb; iframe; isplitr; · ipureintro; exact hfb
     iexact Hcs
   rw [ptsN_eq_bytes 8 (p + 104#64) j]
@@ -340,15 +341,15 @@ theorem vb_jmp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
       revert hz; cases h : (j == 0) <;> simp_all
     subst hj0
     iapply vb_jcomp hfx hR5 e3 ht htg hs hrip $$ HX IH [Hcl Hfb Hca Hlo Hde Hj Hjo Hn] Hv Hsl Hfr
-    iapply Hcl
+    iapply wX_close $$ Hcl
     iexists fb, calls, loops, deopts, 0, nb; iframe; isplitr; · ipureintro; exact hfb
     iexact Hcs
   · have hj0 : j ≠ 0 := by
       intro h; subst h; simp at hz
     ihave #Hjc := vb_jitOk_code hj0 $$ Hjo
     iapply vb_jtry hfx hR5 e3 e7 ht htg hs hrip $$ HX IH Hjc Hj [Hcl Hfb Hca Hlo Hde Hn] Hv Hsl Hfr
-    iintro %j' Hj Hjo
-    iapply Hcl
+    iapply wX_mono $$ Hcl
+    unfold jitW; iintro ⟨%j', Hj, Hjo⟩
     iexists fb, calls, loops, deopts, j', nb; iframe; isplitr; · ipureintro; exact hfb
     iexact Hcs
 

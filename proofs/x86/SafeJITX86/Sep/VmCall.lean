@@ -239,7 +239,7 @@ spec_holds vm_call_spec := by
     ihave HW := HWc $$ Hcnt Hlim
     have M := gc_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
       (B := B) (R := rs ++ vs) (vals := vals) hcfg hrip rfl (by
-        have := Ee.isLt; obtain ⟨-, -, -, hE, -⟩ := hro
+        have := Ee.isLt; obtain ⟨-, -, hE⟩ := hro
         rw [h6c, BitVec.toNat_add, List.length_append, BitVec.toNat_ofNat]
         omega) hvals
     rw [h4c, h7c, show sp - 32 - 208 = sp - 240 by bv_omega] at M
